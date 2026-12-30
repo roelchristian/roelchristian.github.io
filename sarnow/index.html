@@ -23,20 +23,17 @@
       document.querySelectorAll('[data-mode]').forEach(button=>{
         button.setAttribute('aria-pressed',button.dataset.mode===appearance);
       });
-      const toggle=document.getElementById('theme-toggle');
-      if(toggle) {
-        toggle.setAttribute('aria-pressed',dark);
-        toggle.title=dark?'Use light mode':'Use dark mode';
-      }
+      document.documentElement.dataset.appearance=appearance;
       window.dispatchEvent(new Event('themechange'));
     }
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=lake-craft-1">
+  <link rel="stylesheet" href="./style.css?v=riding-settings-1">
+  <link rel="stylesheet" href="./settings.css?v=riding-settings-1">
 </head>
 <body>
-  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Press R to mount or dismount and H for controls."></canvas>
+  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Press R to mount or dismount, comma for settings and H for controls."></canvas>
   <div class="shading"></div>
   <header>
     <img src="./arms.svg" alt="">
@@ -52,7 +49,9 @@
     <button id="pad-toggle" aria-label="On-screen controls" aria-pressed="false" aria-controls="pads" title="On-screen controls (C)">
       <svg viewBox="0 0 24 24"><path d="M7 5H17Q20 5 21 10L23 18Q22 22 18 19L15 16H9L6 19Q2 22 1 18L3 10Q4 5 7 5Z M5 11H11 M8 8V14 M15 12H17 M18 9H20"/></svg>
     </button>
-    <button id="theme-toggle" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+    <button id="settings-toggle" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" aria-keyshortcuts="," title="Settings (,)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.7 4.3 10.2 1.7 13.8 1.7 14.3 4.3 15.8 4.9 18.0 3.4 20.6 6.0 19.1 8.2 19.7 9.7 22.3 10.2 22.3 13.8 19.7 14.3 19.1 15.8 20.6 18.0 18.0 20.6 15.8 19.1 14.3 19.7 13.8 22.3 10.2 22.3 9.7 19.7 8.2 19.1 6.0 20.6 3.4 18.0 4.9 15.8 4.3 14.3 1.7 13.8 1.7 10.2 4.3 9.7 4.9 8.2 3.4 6.0 6.0 3.4 8.2 4.9Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+    </button>
     <button id="help" aria-label="Tour controls" title="Controls (H)">?</button>
     <button id="fullscreen" aria-label="Full screen" title="Full screen (F)">
       <svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
@@ -145,6 +144,7 @@
       <dt>Viewpoints</dt><dd>1–9, 0</dd>
       <dt>Village well</dt><dd>V</dd>
       <dt>On-screen controls</dt><dd>C</dd>
+      <dt>Settings</dt><dd>Comma</dd>
       <dt>Full screen</dt><dd>F</dd>
       <dt>Hide interface</dt><dd>Space</dd>
     </dl>
@@ -165,7 +165,6 @@
     document.querySelectorAll('[data-mode]').forEach(button=>{
       button.onclick=()=>setTheme(button.dataset.mode);
     });
-    document.getElementById('theme-toggle').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
     applyTheme();
 
     // Version the entire graph together. A query on main.js alone does not
@@ -190,7 +189,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
+        const modules=['main','settings','preferences','coats','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

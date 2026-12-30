@@ -1,0 +1,70 @@
+#settings {
+  --inset:clamp(14px,5vw,24px);
+  padding:0; width:min(420px,94vw); max-height:92vh; max-height:92dvh;
+  font-size:15px; overflow:hidden;
+}
+#settings[open] { display:flex; flex-direction:column }
+.settings-head,.settings-buttons,#settings summary,.setting-switch {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.settings-head { padding:14px var(--inset) 10px }
+.settings-body { padding:2px var(--inset) 16px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
+#settings fieldset { padding:0; margin:0 0 10px; border:0; min-width:0 }
+#settings legend { width:100%; padding:0; margin-bottom:8px; font-weight:600 }
+#settings output { float:right; font-size:14px; font-weight:500; color:var(--text2); font-variant-numeric:tabular-nums }
+#settings input { margin:0; cursor:pointer }
+#settings .choices { display:flex; gap:2px; padding:4px; background:var(--subtle); border-radius:13px }
+#settings .choices label { position:relative; flex:1; cursor:pointer }
+#settings .choices input { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+#settings .choices span {
+  display:grid; place-items:center; height:36px; border-radius:9px;
+  font-weight:600; font-size:14px; color:var(--text2);
+}
+#settings .choices input:focus-visible + span { outline:3px solid #3998ed; outline-offset:2px }
+#settings .appearance input:checked + span { color:var(--teal); background:var(--surface); box-shadow:0 1px 4px #1c403524 }
+.setting-switch { min-height:46px; cursor:pointer; border-bottom:1px solid var(--line) }
+.setting-switch input {
+  appearance:none; -webkit-appearance:none; flex:none; width:40px; height:24px;
+  background:var(--text2); padding:3px; border-radius:12px;
+}
+.setting-switch input::before { content:''; display:block; width:18px; height:18px; background:white; border-radius:50% }
+.setting-switch input:checked { background:var(--accent) }
+.setting-switch input:checked::before { transform:translateX(16px); background:var(--on-accent) }
+#settings summary { cursor:pointer; list-style:none; min-height:48px; font-weight:600 }
+#settings summary::-webkit-details-marker { display:none }
+#settings summary small { margin-left:auto; color:var(--text2); font-weight:400 }
+#settings summary svg { margin-right:10px }
+#settings details[open] small { display:none }
+#settings details[open] svg { transform:rotate(180deg) }
+#settings details[open] summary { margin-bottom:4px }
+#settings details legend { font-weight:400 }
+#settings .coats { gap:10px; padding:3px; background:none }
+#settings .coats span {
+  height:40px; box-shadow:inset 0 0 0 1px #0002;
+  background:linear-gradient(130deg,var(--mane) 26%,var(--crest) 27%,var(--body) 75%);
+}
+#settings .coats input:checked + span { outline:2px solid var(--accent); outline-offset:2px }
+#settings .coats input:focus-visible + span { box-shadow:inset 0 0 0 3px white,inset 0 0 0 5px #222 }
+.setting-range { margin-top:12px }
+.setting-range input { display:block; width:100%; height:34px; accent-color:var(--accent) }
+.settings-buttons { border-top:1px solid var(--line); padding-top:12px }
+.settings-buttons button { border-radius:12px; font-size:14px; font-weight:600; min-height:42px }
+#settings .reset { color:var(--text2) }
+#settings .reset:hover { color:var(--ink) }
+#settings .done { padding-inline:24px; background:var(--ink); color:var(--surface) }
+@media (forced-colors:active) {
+  .setting-switch input { appearance:auto }
+  .setting-switch input::before { display:none }
+  #settings .coats span { forced-color-adjust:none }
+  #settings .choices input:checked + span { outline:2px solid Highlight }
+}
+@media (min-width:900px) {
+  #settings { margin-right:var(--edge); width:min(400px,38vw) }
+  #settings::backdrop { background:#10161c25; backdrop-filter:none; -webkit-backdrop-filter:none }
+}
+#settings .coats .coat-grey {
+  background:
+    radial-gradient(closest-side,#fff4,transparent) 1px 0/16px 15px,
+    radial-gradient(closest-side,#fff3,transparent) 8px 6px/15px 13px,
+    linear-gradient(130deg,var(--mane) 26%,var(--crest) 27%,var(--body) 75%);
+}

@@ -6,6 +6,8 @@ import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
 import {travel,eyeHeight} from './travel.js';
 import {walkingPads} from './pads.js';
+import {createSettings} from './settings.js';
+import {preferences} from './preferences.js';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
@@ -19,11 +21,42 @@ const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to move · Right pad or drag to look';
 const defaultHint=hint.textContent;
 const well=views.findIndex(v=>v.label==='Well');
-if(touch) $('#pad-toggle').click();
-else setTimeout(()=>{hint.style.opacity=0;},5500);
+if(!touch) setTimeout(()=>{hint.style.opacity=0;},5500);
+
+const preferencesStore=preferences(touch,reducedMotion);
+let settings;
+const settingsButton=$('#settings-toggle');
+settingsButton.addEventListener('click',resetInput);
+const syncSettings=createSettings(changeSetting,()=>{
+  preferencesStore.reset();
+  window.setTheme('system');
+});
+const settingsDialog=$('#settings');
+function applySettings() {
+  settings=preferencesStore.current();
+  camera.coat=settings.coat;
+  camera.fov=settings.fov;
+  document.body.classList.toggle('reduce-motion',settings.reducedMotion);
+  $('#ride-help').hidden=!settings.hints && !camera.water;
+  updateMap.setMinimap(settings.minimap);
+  pads.setVisible(settings.pads);
+  syncSettings({...settings,theme:document.documentElement.dataset.appearance});
+}
+function changeSetting(key,value) {
+  if(key==='theme') return window.setTheme(value);
+  preferencesStore.set(key,value);
+  applySettings();
+}
+window.addEventListener('themechange',applySettings);
+reducedMotion.addEventListener('change',applySettings);
+$('#map-toggle').onclick=()=>changeSetting('minimap',!settings.minimap);
+$('#pad-toggle').onclick=()=>changeSetting('pads',!settings.pads);
+applySettings();
+
 // Keep the chosen mode across destinations, suspending it in aerial views.
 function syncRide() {
   camera.mounted=riding&&!survey;
+  $('#ride-help').hidden=!settings.hints;
   document.body.classList.toggle('mounted',camera.mounted);
   hint.textContent=survey?'Choose a ground view to walk or ride':defaultHint;
   pads.setMounted(camera.mounted,survey);
@@ -73,10 +106,15 @@ window.addEventListener('keydown',e=>{
     if(shortcut>=0 || e.code==='KeyV') updateMap.visit(shortcut>=0?shortcut:well);
     return;
   }
+  if(settingsDialog.open) {
+    if(e.code==='Comma' && !e.repeat) settingsDialog.close();
+    return;
+  }
   if(e.code==='KeyH' && !e.repeat) {help();return;}
   if(dialog.open || (e.code==='Space' && e.target.tagName==='BUTTON')) return;
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
+  if(e.code==='Comma') {settingsButton.click();return;}
   keys.add(e.code);
   if(e.code==='ShiftLeft'||e.code==='ShiftRight') pads.setShift(true,e.timeStamp);
   if(shortcut>=0) go(shortcut);
@@ -100,8 +138,9 @@ canvas.onpointerdown=e=>{
 };
 canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId) return;
-  camera.yaw-=(e.clientX-drag.x)*.0046;
-  camera.pitch=clamp(camera.pitch+(e.clientY-drag.y)*.0046,-1.48,1.4);
+  const scale=.0046*settings.sensitivity/100;
+  camera.yaw-=(e.clientX-drag.x)*scale;
+  camera.pitch=clamp(camera.pitch+(e.clientY-drag.y)*scale,-1.48,1.4);
   drag.x=e.clientX; drag.y=e.clientY;
   hint.style.opacity=0;
 };
@@ -110,9 +149,10 @@ const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 function step(dt,still) {
   const pad=pads.read(dt);
   const turn=pad.turn+pressed('ArrowRight')-pressed('ArrowLeft');
-  camera.pitch=clamp(camera.pitch+pad.tilt*dt*1.10,-1.48,1.4);
+  const look=dt*settings.sensitivity/100;
+  camera.pitch=clamp(camera.pitch+pad.tilt*look*1.10,-1.48,1.4);
   if(turn || pad.tilt) hint.style.opacity=0;
-  camera.yaw+=turn*dt*1.49;
+  camera.yaw+=turn*look*1.49;
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
@@ -120,6 +160,8 @@ function step(dt,still) {
   const water=motion.tooDeep?'deep':motion.wading?'ford':'';
   if(camera.water!==water) {
     camera.water=water;
+    // Preserve the dismount and deep-water notices even with hints off.
+    $('#ride-help').hidden=!settings.hints && !water;
     pads.setWater(water);
     if(ride && !survey) {
       ride.disabled=motion.wading;
@@ -172,7 +214,7 @@ export function start() {
   resize(); window.addEventListener('resize',resize);
   let previous=0;
   function frame(now) {
-    const still=reducedMotion.matches;
+    const still=settings.reducedMotion;
     step(Math.min(.1,(now-previous)*.001),still);
     updateMap(survey);
     previous=now;
@@ -182,6 +224,10 @@ export function start() {
   }
   frame(performance.now());
   if(params.has('map')) updateMap.open(params.get('map'));
+  else if(params.has('settings')) {
+    settingsButton.click();
+    if(params.get('settings')==='advanced') settingsDialog.querySelector('details').open=true;
+  }
 }
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
 canvas.addEventListener('webglcontextrestored',()=>location.reload());

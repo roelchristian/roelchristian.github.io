@@ -517,9 +517,10 @@ export function estateMap(camera,go,resetInput) {
   $('#navigate').onclick=()=>open('estate');
   $('#location').onclick=()=>open(region(current()));
   mini.onclick=()=>open(region(current()));
-  toggle.onclick=()=>{
-    mini.hidden=!mini.hidden;
-    toggle.setAttribute('aria-pressed',!mini.hidden);
+  update.setMinimap=visible=>{
+    if(visible===!mini.hidden) return;
+    mini.hidden=!visible;
+    toggle.setAttribute('aria-pressed',visible);
     previous='';
   };
   plan.oncancel=e=>{if(mapOnly)e.preventDefault();};

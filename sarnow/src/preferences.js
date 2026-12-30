@@ -1,0 +1,37 @@
+import {COATS} from './coats.js';
+
+// Keep only explicit choices so the touch and motion defaults can follow
+// the device. Appearance has its own pre-paint storage key in index.html.
+const key='sarnow-settings';
+export function parsePreferences(text) {
+  let saved;
+  try { saved=JSON.parse(text); } catch { return {}; }
+  if(!saved || typeof saved!=='object') return {};
+  const result={};
+  for(const name of ['minimap','pads','hints','reducedMotion']) {
+    if(typeof saved[name]==='boolean') result[name]=saved[name];
+  }
+  if(COATS.some(c=>c.id===saved.coat)) result.coat=saved.coat;
+  const {fov,sensitivity}=saved;
+  if(Number.isInteger(fov) && fov>=45 && fov<=85) result.fov=fov;
+  if(Number.isInteger(sensitivity) && sensitivity>=50 && sensitivity<=200 && sensitivity%10===0)
+    result.sensitivity=sensitivity;
+  return result;
+}
+
+export function preferences(touch,systemMotion) {
+  let chosen={};
+  try { chosen=parsePreferences(localStorage.getItem(key)); } catch {}
+  function save() {
+    try {
+      if(Object.keys(chosen).length) localStorage.setItem(key,JSON.stringify(chosen));
+      else localStorage.removeItem(key);
+    } catch {} // Private windows may allow changes only for this visit.
+  }
+  return {
+    current:()=>({minimap:true,pads:touch,hints:true,reducedMotion:systemMotion.matches,
+      coat:COATS[0].id,fov:57,sensitivity:100,...chosen}),
+    set(name,value) { chosen[name]=value; save(); },
+    reset() { chosen={}; save(); }
+  };
+}

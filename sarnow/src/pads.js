@@ -138,19 +138,20 @@ export function walkingPads(camera) {
     move.clear();look.clear();
     lastTap=-Infinity;
   }
-  toggle.onclick=()=>{
+  function setVisible(visible) {
+    if(visible===!pads.hidden) return;
     clear();
-    pads.hidden=!pads.hidden;
-    toggle.setAttribute('aria-pressed',!pads.hidden);
+    pads.hidden=!visible;
+    toggle.setAttribute('aria-pressed',visible);
     updatePace();
-  };
+  }
   pace.onclick=()=>{
     selected=(selected+1)%(mounted?saddle.length:foot.length);
     lastTap=-Infinity;
     updatePace();
   };
   document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;};
-  return {clear,setMounted,setShift,setWater,read(dt) {
+  return {clear,setVisible,setMounted,setShift,setWater,read(dt) {
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);
     return {x,y,turn,tilt,quick:current()>0,galloping:current()===2};
   }};

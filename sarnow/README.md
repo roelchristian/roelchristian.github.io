@@ -20,7 +20,9 @@ Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial s
 
 Open the [estate map](./?map=estate) directly, or use `?map=palace`, `?map=park` or `?map=village`. In browsers without WebGL 2 the app opens as a map and centres on each place selected. IBM Plex Sans is served locally under the [SIL Open Font License](fonts/OFL.txt).
 
-The moon or sun in the toolbar switches between light and dark. The map header offers Light, Dark and Match system. The last choice is remembered in local storage where available. The interface and maps change appearance independently of the daylight in the walk.
+Open Settings with the cog in the toolbar or the comma key. Choose System, Light or Dark for the interface and maps, toggle the minimap, on-screen controls and riding hints, or reduce motion. The map header offers the same appearance choices. Water warnings remain visible when riding hints are off.
+
+Under [Advanced](./?view=shallows&ride&settings=advanced), choose a bay, chestnut, black, dapple grey or palomino coat. Changes appear immediately on horseback. Look sensitivity affects dragging, the right pad and the arrow keys. Field of view adjusts the camera on foot, on horseback and in aerial views. Choices are saved in this browser where storage is available. Restore defaults returns to bay and follows the device preferences for appearance, touch controls and reduced motion.
 
 From the terrace, descend the central steps, take the paved walk round the [fountain](./?view=fountain) and continue along the avenue to the pier. Just above the landing a short gravel path branches south to the [Seehalle](./?view=seehalle). The Park directory places you under its roof facing the lake. The northern cross-walk leads between the orange trees to the [orangery](./?view=orangery). The carriage court is reached by going round the wings.
 
@@ -93,8 +95,9 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | renderer.js | Camera, visibility, local shadow map and planar lake reflection |
 | map.js | North-up minimap, heading and interactive estate plan |
 | pads.js | Simultaneous pointer controls, pace and levelling |
-| horse.js | Rider’s view of the horse, bridle, reins and gait animation |
+| settings.js, settings.css, preferences.js | Settings dialogue and saved device choices |
+| horse.js, coats.js | Rider’s view of the horse, bridle, reins and gait animation |
 | travel.js | Foot and mounted speeds, collision steps and eye height |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/settings.mjs` to check coat palettes, saved settings and device defaults. Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.

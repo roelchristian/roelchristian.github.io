@@ -138,7 +138,7 @@ export function renderer(canvas) {
     const {width,height}=canvas;
     const angle=gateAngle(x,z,still);
     cast(x,z,angle);
-    const aspect=width/height, fy=1.86*Math.min(1,Math.sqrt(aspect)), fx=fy/aspect;
+    const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
     const lakeVisible=z>135 || (z> -5 && forward[2]>-.45) || pitch<-.25;
@@ -181,11 +181,11 @@ export function renderer(canvas) {
     // The horse is local to the rider. A flick of its ear need not
     // invalidate the reflection or keep an idle scene redrawing.
     const flick=camera.mounted && !still ? earFlick(seconds) : 0;
-    const pose=camera.mounted ? [camera.stride,camera.pace,camera.wake,flick].join(',') : '';
+    const pose=camera.mounted ? [camera.stride,camera.pace,camera.wake,flick,camera.coat].join(',') : '';
     // Keep the jets moving when the camera faces back towards the palace.
     const fountainVisible=Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
-    const key=[x,y,z,yaw,pitch,width,height].join(',');
+    const key=[x,y,z,yaw,pitch,width,height,fy,still].join(',');
     if(key!==last && lakeVisible) pass(true);
     if(key!==last || pose!==lastHorse || ((lakeVisible || fountainVisible || x< -480) && seconds-lastWater>1/30)) {
       pass(false);

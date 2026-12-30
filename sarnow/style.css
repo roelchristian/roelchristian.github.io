@@ -69,7 +69,6 @@ dd { margin:0; font-weight:600; text-align:right }
 #plan[open] { display:grid; grid-template-columns:minmax(0,1fr) clamp(240px,25vw,286px); grid-template-rows:auto minmax(0,1fr) }
 .map-head { grid-column:1/-1; display:flex; align-items:center; gap:16px; padding:16px 19px 16px 24px; border-bottom:1px solid var(--line) }
 .map-head h2 { flex:1 }
-#theme-toggle[aria-pressed=false] svg:last-child,#theme-toggle[aria-pressed=true] svg:first-child { display:none }
 #themes button { display:grid; place-items:center; width:36px; height:34px; border-radius:9px; color:var(--text2) }
 #themes svg { width:17px }
 .search input::placeholder { color:var(--text2); opacity:1 }
@@ -218,4 +217,5 @@ dd { margin:0; font-weight:600; text-align:right }
   .mounted #pads:not([hidden]) ~ footer { bottom:auto; top:calc(var(--top) + 60px) }
   .mounted nav button { padding-inline:12px }
 }
+body.reduce-motion * { transition:none !important }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important } }

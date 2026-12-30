@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {COATS} from '../src/coats.js';
+import {preferences,parsePreferences} from '../src/preferences.js';
+
+assert.deepEqual(COATS.map(c=>c.id),['bay','chestnut','black','grey','palomino']);
+for(const c of COATS) {
+  assert.equal(c.mane.length,5);
+  for(const rgb of [c.body,c.crest,c.face,c.muzzle,c.tip,...c.mane])
+    assert.ok(Number.isInteger(rgb) && rgb>=0 && rgb<=0xffffff);
+  assert.equal(parsePreferences(JSON.stringify({coat:c.id})).coat,c.id);
+}
+
+for(const t of [null,'not JSON','null','{}','{"coat":"other","pads":"no","fov":-1,"sensitivity":99}'])
+  assert.deepEqual(parsePreferences(t),{});
+assert.deepEqual(parsePreferences('{"fov":180,"minimap":false,"hints":true,"coat":"grey","__proto__":1}'),
+  {minimap:false,hints:true,coat:'grey'});
+
+const store=new Map();
+globalThis.localStorage={
+  getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)
+};
+const system={matches:false};
+const prefs=preferences(true,system);
+assert.equal(prefs.current().pads,true);
+prefs.set('coat','grey');
+prefs.set('sensitivity',140);
+system.matches=true;
+assert.equal(prefs.current().reducedMotion,true);
+prefs.set('reducedMotion',false);
+const restored=preferences(false,system);
+assert.deepEqual(restored.current(),{minimap:true,pads:false,hints:true,reducedMotion:false,
+  coat:'grey',fov:57,sensitivity:140});
+restored.reset();
+assert.equal(store.size,0);
+assert.equal(restored.current().reducedMotion,true);
+assert.equal(restored.current().coat,'bay');
+Object.defineProperty(globalThis,'localStorage',{get(){ throw Error('Storage unavailable'); }});
+const privateVisit=preferences(true,system);
+privateVisit.set('coat','black');
+assert.equal(privateVisit.current().coat,'black');
+privateVisit.reset();
+assert.equal(privateVisit.current().coat,'bay');
+console.log('Coats, settings, device defaults, invalid and unavailable storage passed.');
