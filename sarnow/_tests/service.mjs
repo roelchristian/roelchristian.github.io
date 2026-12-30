@@ -72,3 +72,28 @@ walk(8.47,5.06);walk(6.92,5.06);walk(6.92,2.125);
 walk(5,2.125);near(c.serviceRise,0);
 walk(5,20.84);assert.equal(serviceDoor(c).side,'S');
 console.log('Annexe stair, upper passage, room labels, save and return passed.');
+
+// Check the whole width of each outside entrance, including both jambs.
+// Testing only the middle missed a press protruding into the larder door.
+for(const b of kitchen.doors.filter(b=>b.side)) {
+  for(const item of kitchen.items) {
+    const [across,depth,w,d]=b.vertical ?
+      [item.s-b.s,Math.abs(item.e-b.e),item.d,item.w] :
+      [item.e-b.e,Math.abs(item.s-b.s),item.w,item.d];
+    assert.ok(depth-d/2>=1.2 || Math.abs(across)-w/2>=b.width/2,
+      b.side+' entrance obstructed by '+item.kind);
+  }
+}
+const oven=kitchen.items.find(b=>b.kind==='oven');
+for(const b of kitchen.windows) {
+  const along=b.vertical?'s':'e',depth=b.vertical?'e':'s';
+  const span=b.vertical?'d':'w',thickness=b.vertical?'w':'d';
+  assert.ok(Math.abs(oven[depth]-b[depth])-oven[thickness]/2>1 ||
+    Math.abs(oven[along]-b[along])>(oven[span]+b.width)/2,'Oven covers a window');
+  for(const wall of kitchen.walls) {
+    if(wall[span]>.25 || Math.abs(wall[depth]-b[depth])-wall[thickness]/2>.46) continue;
+    assert.ok(Math.abs(wall[along]-b[along])>(wall[span]+b.width)/2,
+      'Partition crosses window at '+b.side+' '+b[along]);
+  }
+}
+console.log('Kitchen thresholds, window reveals and bakehouse clearances passed.');

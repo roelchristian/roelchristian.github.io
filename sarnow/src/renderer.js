@@ -1,4 +1,4 @@
-import {buildService,serviceLight,serviceFragment} from './serviceInterior.js';
+import {buildService,serviceLight,serviceFragment,kitchenDepth} from './serviceInterior.js';
 import {house} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
@@ -232,6 +232,24 @@ export function renderer(canvas) {
   let last='', lastWater=-1, drawHorse, lastHorse;
   let palace, rooms,drawDoors,chapelMesh,fall,serviceShader,serviceWash;
   const serviceMeshes=new Map();
+  const kitchenSize=Math.min(size,1536);
+  let kitchenCaster,kitchenSun;
+  function castKitchen(mesh) {
+    const sun=light.solar;
+    if(sun[1]<=.01 || (!origin && kitchenSun &&
+      Math.hypot(...sun.map((v,i)=>v-kitchenSun[i]))<.001)) return;
+    kitchenCaster??=program(kitchenDepth,'void main(){}');
+    kitchenSun=sun;
+    origin=null; // Force a new exterior pass when leaving the building.
+    gl.bindFramebuffer(FB,shadowBuffer);
+    gl.viewport(0,0,kitchenSize,kitchenSize);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(kitchenCaster.p);
+    gl.uniform3fv(kitchenCaster.u.kitchenSun,sun);
+    draw(mesh);
+    gl.bindFramebuffer(FB,null);
+    gl.viewport(0,0,canvas.width,canvas.height);
+  }
   const seeFloors=new Map();
   let light, litMinute, pending, lastLight=-Infinity;
   function lighting(u) {
@@ -318,8 +336,12 @@ export function renderer(canvas) {
           serviceMeshes.set(camera.service,mesh);
         }
         gl.bindTexture(T,serviceWash);
+        const interior=serviceMeshes.get(camera.service);
+        if(camera.service==='kitchen') castKitchen(interior);
         set(serviceShader);
-        draw(serviceMeshes.get(camera.service));
+        gl.uniform3fv(serviceShader.u.kitchenSun,kitchenSun??light.sun);
+        gl.uniform1f(serviceShader.u.kitchenScale,kitchenSize/size);
+        draw(interior);
         return;
       }
       if(camera.inPalace) {

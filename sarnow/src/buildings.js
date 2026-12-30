@@ -1,5 +1,5 @@
 import {kitchen,lower,upper,flight} from './servicePlan.js';
-import {roomAt} from './illumination.js';
+import {roomAt,lantern} from './illumination.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {buildings,walls,crossings} from './grounds.js';
 import {buildSeehaus} from './seehaus.js';
@@ -70,15 +70,175 @@ export function frame(x,y,z,angle=0) {
   return {p,block,roof,bay};
 }
 
-// Both elevations use the openings of the corresponding indoor plan.
+// Service court. Cut the openings out of the plaster face so the windows
+// have real reveals when seen obliquely along either covered way.
+function kitchenFront(x,y,z,w,d,h) {
+  const {block,roof}=frame(x,y,z);
+  const lime=0xe6cfa5, sash=0xf3e7ca, zinc=0x49605c, shadow=0x51493c;
+  const openings=[...kitchen.windows,...kitchen.doors.filter(b=>b.side)];
+  const sill=1.15, head=sill+2.42, doorHead=.29+2.21;
+  for(const [side,dx,dz] of [['N',-1,0],['S',1,0],['W',0,1],['E',0,-1]]) {
+    const face=frame(x+dx*w/2,y,z+dz*d/2,Math.atan2(-dx,dz));
+    const {block:piece,p}=face;
+    const span=dx?d:w-.48, along=b=>(b.x-x)*dz-(b.z-z)*dx;
+    // Set back the joinery 16 cm. Use single faces for shallow mouldings.
+    const panel=(u,a,v,r,b,col)=>quad(p(u-r/2,a,v),p(u+r/2,a,v),
+      p(u+r/2,a+b,v),p(u-r/2,a+b,v),col);
+    function wall(a,b,top) {
+      const mid=(a+b)/2;
+      surface(13);
+      piece(mid,-.3,-.09,b-a,.84,.3,plinth);
+      surface(16);
+      piece(mid,.54,-.072,b-a,.07,.336,0xcfbfa1);
+      surface(30);
+      piece(mid,.61,-.12,b-a,top-.61,.24,lime);
+    }
+    let start=-span/2;
+    const bays=openings.filter(b=>b.side===side).sort((a,b)=>along(a)-along(b));
+    for(const b of bays) {
+      const u=along(b), r=b.width, door=kitchen.doors.includes(b);
+      const top=door?doorHead:head, low=door?.29:sill;
+      wall(start,u-r/2,head);
+      start=u+r/2;
+      if(door) piece(u,top,-.12,r,head-top,.24,lime);
+      else wall(u-r/2,u+r/2,sill);
+      surface(16);
+      for(const k of [-1,1]) piece(u+k*(r/2+.06),low,.017,.12,top-low,.045,cream);
+      piece(u,top,.017,r+.24,.154,.048,cream);
+      piece(u,top+.154,.053,r+.38,.069,.124,trim);
+      piece(u,top+.02,.061,.193,.222,.081,0xdac7a9);
+      if(door) {
+        piece(u,-.06,.344,r+.4,.204,.68,plinth);
+        piece(u,.144,.083,r+.31,.146,.55,0xcdbea5);
+        piece(u,.249,.09,r+.36,.041,.592,0xe3d5bb);
+        surface(17);
+        panel(u,low,-.16,r,2.21,0x70472c);
+        for(const k of [-1,1]) {
+          const mid=u+k*r*.23;
+          piece(u+k*(r/2-.037),low,-.113,.074,2.21,.13,shadow);
+          for(const [a,t] of [[.46,.68],[1.325,1.03]]) {
+            panel(mid,a,-.149,r*.39,t,0x412d20);
+            panel(mid,a+.022,-.141,r*.39-.044,t-.044,0xb68054);
+            piece(mid,a+.049,-.128,r*.39-.098,t-.098,.036,0x895835);
+          }
+          for(const a of [.61,2.15]) piece(u+k*(r/2-.087),a,-.075,.036,.14,.042,iron);
+        }
+        piece(u,low,-.125,.044,2.21,.087,0x513826);
+        surface(18);
+        piece(u+.092,1.18,-.098,.06,.19,.034,0xa67640);
+        piece(u+.09,1.283,-.06,.034,.034,.077,0xd3a15c);
+        piece(u+.151,1.273,-.021,.157,.051,.042,0xc99957);
+        surface(0);
+        panel(u+.092,1.212,-.078,.014,.036,0x34281f);
+        for(const k of [-1,1]) panel(u+k*r*.238,.32,-.136,r*.425,.104,0x80633e);
+        // Bracket lamps at the two covered ways and the delivery steps.
+        if(side==='S'||side==='E'||side==='N'&&b.e>14) {
+          const a=u+r/2+.39;
+          piece(a,2.51,.045,.115,.35,.096,iron);
+          piece(a,2.772,.218,.044,.042,.442,iron);
+          ring(...p(a,2.664,.363),.042,.116,.026,iron,8);
+          ring(...p(a,2.57,.363),.193,.106,.066,zinc,8);
+          surface(2,lantern(p(a,2.428,.363),.171));
+          piece(a,2.274,.363,.213,.308,.213,0xe4d1a8);
+          surface(0);
+          for(const i of [-1,1]) for(const j of [-1,1])
+            piece(a+i*.108,2.267,.363+j*.108,.022,.322,.022,iron);
+          for(const t of [2.24,2.556]) piece(a,t,.363,.258,.041,.258,iron);
+        }
+        if(side==='W'||side==='S') {
+          const a=u-r/2-.375;
+          piece(a,0,.32,.376,.069,.32,plinth);
+          for(const i of [-1,1]) piece(a+i*.13,.069,.32,.032,.173,.035,iron);
+          piece(a,.17,.32,.281,.051,.023,iron);
+        }
+      } else {
+        const room=kitchen.rooms.find(t=>b.e>=t.l&&b.e<=t.r&&b.s>=t.n&&b.s<=t.s);
+        // The lamps within one room are extinguished together.
+        surface(15,b.guarded?0:roomAt([room.l,room.n,room.r],1));
+        panel(u,sill,-.16,r,head-sill,glass);
+        surface(17);
+        for(const k of [-1,1]) piece(u+k*(r/2-.035),sill,-.127,.07,2.42,.087,sash);
+        for(let i=0;i<=3;i++) panel(u,sill+2.36*i/3,-.107,r,.06,sash);
+        piece(u,sill,-.102,.076,2.42,.096,sash);
+        surface(16);
+        piece(u,sill-.104,-.031,r+.39,.104,.378,0xd4c3a7);
+        piece(u,sill-.14,.055,r+.22,.036,.083,0x9f886d);
+        if(b.guarded) {
+          // Iron guards and a high air grille on the two larder windows.
+          surface(0);
+          for(let i=-3;i<=3;i++) piece(u+i*r/8,sill,.003,.021,2.42,.027,iron);
+          for(const a of [1.44,3.26]) piece(u,a,.019,r+.1,.037,.038,iron);
+        }
+        if(b.vent) {
+          surface(0);
+          panel(u,3.86,.014,.82,.24,0x34352e);
+          for(let i=0;i<4;i++) piece(u,3.875+i*.06,.04,.79,.035,.08,zinc);
+        }
+      }
+    }
+    wall(start,span/2,head);
+    piece(0,head,-.12,span,h-head,.24,lime);
+    // Zinc eaves, collector heads and iron rainwater pipes beside the quoins.
+    surface(0);
+    piece(0,h-.15,.5,span+(dx?1.14:1.36),.135,.146,zinc);
+    if(dx) for(const k of [-1,1]) {
+      const u=k*(span/2-.79);
+      ring(...p(u,.09,.176),.068,h-.56,.062,zinc,8);
+      for(const a of [.15,1.42,3.02,h-.53]) ring(...p(u,a,.176),.081,.057,.081,iron,8);
+      piece(u,h-.48,.178,.23,.258,.24,zinc);
+      piece(u,h-.263,.299,.295,.121,.49,iron);
+      piece(u,.026,.246,.14,.112,.27,zinc);
+    }
+  }
+  surface(16);
+  for(const i of [-1,1]) for(const j of [-1,1]) {
+    for(let n=0;n<10;n++) {
+      const a=n%2?.36:.53;
+      block(i*(w/2-a/2+.046),.61+n*.396,j*(d/2-a/2+.046),a,.374,a,cream);
+    }
+    block(i*(w/2-.24),-.28,j*(d/2-.24),.692,.89,.692,plinth);
+  }
+  block(0,h-.48,0,w+.19,.103,d+.19,0xc7b28f);
+  block(0,h-.377,0,w+.34,.153,d+.34,cream);
+  block(0,h-.224,0,w+.57,.071,d+.57,trim);
+  const ridge=h+3.9;
+  roof(0,h,0,w+1,d+1,3.9,.12,d-w*.79,slate);
+  block(0,ridge-.04,0,.23,.104,d-w*.79,0x424f52);
+  // Separate stacks over the range hood and the shorter bakehouse flue.
+  for(const [e,s,top,r,n] of [[6.84,6.25,ridge+1.2,1.54,3],[1.28,11.83,ridge-.36,.93,2]]) {
+    const u=kitchen.north+s-x,v=kitchen.west-e-z;
+    surface(37);
+    block(u,h,v,.81,top-h,r,brick);
+    block(u,top-.36,v,.92,.09,r+.11,0x934d37);
+    block(u,top-.155,v,.99,.155,r+.18,0xa65d3f);
+    surface(16);
+    block(u,top,v,1.07,.1,r+.26,0xb3a692);
+    surface(0);
+    for(let i=0;i<n;i++) {
+      const a=v+r*((i+.5)/n-.5);
+      ring(x+u,y+top+.1,z+a,.202,.43,.157,0x965335,10);
+      ring(x+u,y+top+.53,z+a,.181,.065,.185,0xae6342,10);
+      ring(x+u,y+top+.595,z+a,.143,.005,.143,0x382f2b,10);
+    }
+  }
+  // Slatted timber ridge ventilator over the long preparation table.
+  block(0,ridge-.4,0,1.24,1.05,4.5,0x302d28);
+  for(let i=0;i<6;i++) block(0,ridge+.103*i,0,1.36,.062,4.62,zinc);
+  for(const k of [-1,1]) for(let i=-2;i<=2;i++)
+    block(k*.664,ridge-.05,i*1.119,.091,.75,.096,0x8d947e);
+  roof(0,ridge+.79,0,1.75,5.03,.48,.11,3.68,slate);
+  surface(0);
+}
+
+// Both floors of the annexe follow the indoor plan.
 function serviceFront(p) {
   const y=.29+(p.upper?flight:0);
   for(const b of [...p.windows,...p.doors]) {
     if(!b.side) continue;
     const door=p.doors.includes(b);
     const face=frame(b.x,22,b.z,b.vertical?0:Math.PI/2);
-    const sill=door?0:p===kitchen?.86:.79;
-    face.bay(0,y+sill,0,b.width,door?2.21:p===kitchen?2.42:1.76,
+    const sill=door?0:.79;
+    face.bay(0,y+sill,0,b.width,door?2.21:1.76,
       b.vertical?b.dz:-b.dx,door?'door':'window');
     if(door) for(let i=0;i<2;i++) {
       const a=.52-i*.26;
@@ -93,6 +253,7 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
   const {block,roof,bay}=frame(x,base,z,angle);
   const yard=['shed','stable','carriage','coach','harness'].includes(kind);
   const two=kind==='annexe', lime=kind==='gardener';
+  if(kind==='kitchen') return kitchenFront(x,base,z,w,d,h);
   if(yardKinds.includes(kind)) {
     roof(0,h,0,W+1,D+1,Math.min(3.9,D*.34),Math.max(.5,W-D*.79),.12,slate);
     const rise=Math.min(3.9,D*.34);
@@ -113,9 +274,9 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
     block(a,h+rise-2,.52,.75,3.1,.7,brick);
     block(a,h+rise+1,.52,1,.21,.97,plinth);
   }
-  if(two || kind==='kitchen') {
-    serviceFront(two?lower:kitchen);
-    if(two) serviceFront(upper);
+  if(two) {
+    serviceFront(lower);
+    serviceFront(upper);
     return;
   }
   for(const side of [-1,1]) {

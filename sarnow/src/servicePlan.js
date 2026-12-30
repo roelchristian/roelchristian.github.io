@@ -38,8 +38,8 @@ function cookhouse() {
   face('N',18.5,1.65,true); face('E',9.125,1.46,true);
   face('N',7.7,1.48,true); face('S',14,1.52,true); face('W',5.26,1.36,true);
   for(const e of [2.95,10.95,14.6,22.95,25.65]) face('N',e,1.46);
-  for(const e of [3,7,10.5,17.5,21,25]) face('S',e,1.48);
-  for(const s of [2.8,10]) face('W',s,1.38);
+  for(const e of [4.15,7.35,10.5,17.5,20.74,25]) face('S',e,1.48);
+  for(const s of [2.8,8.35]) face('W',s,1.38);
   for(const s of [2.35,5.08,11.18]) face('E',s,1.32);
   wall(true,6.15,.45,12.55,[[2.1,1.35],[10.65,1.36]],.24);
   wall(false,6.5,.45,6.03,[[3.7,1.25]],.2);
@@ -48,6 +48,10 @@ function cookhouse() {
   room('Cold larder',0,0,6.15,6.5); room('Bakehouse',0,6.5,6.15,13);
   room('Scullery',21.75,0,28,6.4); room('Serving pantry',21.75,6.4,28,13);
   room('Great kitchen',6.15,0,21.75,13);
+  for(const b of p.windows) {
+    b.guarded=b.e<6.15 && b.s<6.5;
+    b.vent=b.guarded || (b.side==='E' && b.s<3);
+  }
   item('range',7.12,6.25,1.65,5.76);
   item('work',13.3,6.3,2.28,4.85);
   item('dresser',12,.9,5.7,.78);
@@ -55,7 +59,7 @@ function cookhouse() {
   item('rack',21.31,6.08,.59,3.25,-1);
   item('chop',10,11.45,3.2,1.3);
   item('dresser',18.4,12.12,4.65,.77,-1);
-  item('rack',.83,2.73,.68,4.23);
+  item('rack',.83,2.51,.68,3.78);
   item('shelf',5.62,4.61,.66,2.94,-1);
   item('chop',3.25,3.62,1.6,1);
   item('oven',1.66,11.35,2.28,2.25);
@@ -66,7 +70,7 @@ function cookhouse() {
   item('shelf',27.14,4.66,.7,2.81,-1);
   item('dresser',24.89,12.13,4.78,.74,-1);
   item('pass',23.25,10.98,1.8,.98);
-  item('dresser',23.5,6.96,2.98,.76);
+  item('dresser',23.18,6.96,2.34,.76);
   p.lamps.push([3,3],[3,9.3],[10.55,5.5],[16.6,5.5],[14,10.5],[25,3.65],[25,9.5]);
   return p;
 }

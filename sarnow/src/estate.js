@@ -291,7 +291,7 @@ export const views=[
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
   {label:'Orangery',x:-10,z:49.5,yaw:-Math.PI/2,pitch:.145},
   {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
-  {label:'Kitchen court',x:47,z:-20,yaw:.074,pitch:.071},
+  {label:'Kitchen court',x:43.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},
   {label:'Grotto',x:-27,z:271,yaw:0,pitch:.16},
   {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
