@@ -2,6 +2,9 @@ import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {galleryHeight as H,spiral} from '../src/libraryGallery.js';
 import {insidePalace,palaceStep} from '../src/palaceAccess.js';
+import {northViews} from '../src/northViews.js';
+import {buildLibrary} from '../src/library.js';
+import {localMesh} from '../src/mesh.js';
 import {storey} from '../src/palaceStairs.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {indoorTitle,palaceRoom} from '../src/indoorMap.js';
@@ -76,4 +79,26 @@ assert.ok(!insidePalace(spiral.s,-11-spiral.e));
 assert.ok(insidePalace(-11.44,-5.01));
 assert.ok(palaceRoom(-19.48,-5.42,storey).includes('gallery'));
 assert.equal(palaceRoom(-21.96,-5.26,0),'9 · Map room');
+// The reading positions must stand in free space on the correct level.
+for(const [name,number] of Object.entries({
+  'library-table':8,'library-catalogue':8,'library-bindings':8,'library-chair':8,
+  'map-table':9,'map-globe':9,'map-instruments':9,'map-survey':9
+})) {
+  const [e,x,,,upper]=northViews[name];
+  assert(!upper && insidePalace(x,-11-e),name);
+  assert(palaceRoom(x,-11-e,0).startsWith(number+' · '),name);
+}
+const packed=localMesh(buildLibrary).data.bytes;
+assert(packed.length<8*1024*1024,'Library and gallery geometry');
+const count=new Map();
+for(let i=0;i<packed.length;i+=60) {
+  assert(packed[i+12] || packed[i+13] || packed[i+14],'Collapsed library face');
+  const type=packed[i+19];
+  count.set(type,(count.get(type)??0)+1);
+}
+// Each of the globe's 51 longitudes has two polar caps and 49 quads.
+// Check that the curled sheet still uses the printed survey throughout.
+assert.equal(count.get(103),51*(2+49*2));
+assert(count.get(102)>2);
+for(const id of [67,68,101,104,105,106,108,109]) assert(count.get(id)>0);
 console.log('Library gallery, both landings, handrails, refresh and return passed.');

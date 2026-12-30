@@ -9,19 +9,34 @@ export function raster(width,height,pixels) {
   // In camera space the two gradients satisfy dot(gradient, vertex)
   // = its texture coordinate. The same planes hold after near clipping.
   let sheet,origin,ux,uy,uz,vx,vy,vz,mask,accent,shade;
-  function spray(p,colour,atlas,tile,a,b,c,channel=0,mark=0) {
+  let printWidth=0,printHeight=0,light=1;
+  function planes(p,au,av,bu,bv,cu,cv) {
     const ax=p[4]*p[8]-p[5]*p[7],ay=p[5]*p[6]-p[3]*p[8],az=p[3]*p[7]-p[4]*p[6];
     const bx=p[7]*p[2]-p[8]*p[1],by=p[8]*p[0]-p[6]*p[2],bz=p[6]*p[1]-p[7]*p[0];
     const cx=p[1]*p[5]-p[2]*p[4],cy=p[2]*p[3]-p[0]*p[5],cz=p[0]*p[4]-p[1]*p[3];
     const det=ax*p[0]+ay*p[1]+az*p[2];
-    if(Math.abs(det)<1e-10) return;
-    const k=(tileSize-1)/det;
-    ux=k*(ax*(a&1)+bx*(b&1)+cx*(c&1))/focal;
-    uy=k*(ay*(a&1)+by*(b&1)+cy*(c&1))/focal;
-    uz=k*(az*(a&1)+bz*(b&1)+cz*(c&1));
-    vx=k*(ax*(a>>1&1)+bx*(b>>1&1)+cx*(c>>1&1))/focal;
-    vy=k*(ay*(a>>1&1)+by*(b>>1&1)+cy*(c>>1&1))/focal;
-    vz=k*(az*(a>>1&1)+bz*(b>>1&1)+cz*(c>>1&1));
+    if(Math.abs(det)<1e-10) return false;
+    const k=1/det;
+    ux=k*(ax*au+bx*bu+cx*cu)/focal;
+    uy=k*(ay*au+by*bu+cy*cu)/focal;
+    uz=k*(az*au+bz*bu+cz*cu);
+    vx=k*(ax*av+bx*bv+cx*cv)/focal;
+    vy=k*(ay*av+by*bv+cy*cv)/focal;
+    vz=k*(az*av+bz*bv+cz*cv);
+    return true;
+  }
+  // Read the same packed UV bytes used by the palace shader. The two
+  // planes remain perspective-correct when the visitor leans over a map.
+  function print(p,bytes,at,plate,exposure) {
+    if(!planes(p,bytes[at+16],bytes[at+17],bytes[at+36],bytes[at+37],bytes[at+56],bytes[at+57])) return;
+    printWidth=plate.width;printHeight=plate.height;
+    sheet=plate.data;light=exposure;
+    draw(p,0);
+    sheet=null;printWidth=0;
+  }
+  function spray(p,colour,atlas,tile,a,b,c,channel=0,mark=0) {
+    const t=tileSize-1;
+    if(!planes(p,t*(a&1),t*(a>>1&1),t*(b&1),t*(b>>1&1),t*(c&1),t*(c>>1&1))) return;
     origin=(tile&3)*tileSize+(tile>>2)*tileSize*sheetSize;
     sheet=atlas;mask=channel;accent=mark;
     // Precompute a cooler shadow colour per triangle for the dark halves
@@ -55,6 +70,15 @@ export function raster(width,height,pixels) {
         if(z<depth[i]) continue;
         if(sheet) {
           const x=i-row*width-cx,y=cy-row;
+          if(printWidth) {
+            const k=1/(255*z);
+            const u=Math.min(printWidth-1,Math.max(0,(ux*x+uy*y+uz)*k*printWidth|0));
+            const v=Math.min(printHeight-1,Math.max(0,(vx*x+vy*y+vz)*k*printHeight|0));
+            const n=4*(v*printWidth+u);
+            depth[i]=z;
+            pixels[i]=0xff000000 | (sheet[n]*light) | (sheet[n+1]*light*.971<<8) | (sheet[n+2]*light*.904<<16);
+            continue;
+          }
           const u=(ux*x+uy*y+uz)/z|0,v=(vx*x+vy*y+vz)/z|0;
           const index=4*(origin+v*sheetSize+u);
           if(sheet[index+3]<100) continue;
@@ -85,5 +109,5 @@ export function raster(width,height,pixels) {
     }
     for(let i=6;i<n;i+=3) triangle(q[0],q[1],q[2],q[i-3],q[i-2],q[i-1],q[i],q[i+1],q[i+2],colour);
   }
-  return {depth,draw,spray,begin(f,clip=.12){near=clip;focal=f;depth.fill(0);}};
+  return {depth,draw,spray,print,begin(f,clip=.12){near=clip;focal=f;depth.fill(0);}};
 }

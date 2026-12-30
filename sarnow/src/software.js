@@ -225,6 +225,45 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     };
     art.src=new URL('../stations.webp',import.meta.url).href;
   }
+  // Decode only on approaching the library. Crop the existing atlas
+  // once at reading resolution, keeping the large source images off the
+  // software renderer’s permanent heap and out of the outdoor path.
+  let plates;
+  function libraryPrints() {
+    plates=[];
+    const load=(name,regions)=>{
+      const art=new Image();
+      art.decoding='async';
+      art.onload=()=>{
+        const tile=document.createElement('canvas');
+        for(const [id,x,y,w,h,scale] of regions) {
+          tile.width=Math.round(w*scale);
+          tile.height=Math.round(h*scale);
+          const paint=tile.getContext('2d',{willReadFrequently:true});
+          if(!paint) return;
+          paint.imageSmoothingQuality='high';
+          paint.drawImage(art,x,y,w,h,0,0,tile.width,tile.height);
+          plates[id]=paint.getImageData(0,0,tile.width,tile.height);
+          if(id===101) {
+            // The faded dyes follow the wool finish in the WebGL view.
+            const {data}=plates[id];
+            for(let k=0;k<data.length;k+=4) {
+              const yarn=.26*data[k]+.61*data[k+1]+.13*data[k+2];
+              data[k]=.63*data[k]+.2*yarn+21;
+              data[k+1]=.63*data[k+1]+.2*yarn+18;
+              data[k+2]=.63*data[k+2]+.2*yarn+14;
+            }
+          }
+        }
+        tile.width=tile.height=1;
+        last='';
+      };
+      art.src=new URL('../'+name+'.webp',import.meta.url).href;
+    };
+    load('collections',[[101,3,1027,506,1018,.5],[103,1,2,2046,1019,.375],
+      [104,516,1028,760,760,.625],[105,1284,1412,760,376,.625],[108,1284,1028,760,376,.5]]);
+    load('surveys',[[68,5,4,1014,989,.75],[102,1029,4,1014,926,.625]]);
+  }
   function room(id,build) {
     if(!rooms.has(id)) {
       if(yardPlans.has(id)) {
@@ -268,6 +307,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const {width:w,height:h}=canvas;
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
     if(parish===funeral && !requested) loadPanel();
+    if(inPalace && !plates && x< -6 && x> -32 && z> -14 && z<1) libraryPrints();
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
@@ -523,7 +563,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // Keep short-range water coordinates through the depth test.
           if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
             colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];
-          if(!inside && tile>=0 && tile<=4) {
+          if(roomView && plates?.[kind]) {
+            const illumination=(.83+.12*Math.abs(ny))*(1-.34*dusk);
+            buffer.print(p,bytes,a,plates[kind],illumination);
+          } else if(!inside && tile>=0 && tile<=4) {
             const plate=(bytes[a+16]&3)+4*(bytes[a+17]&3);
             let channel=0,mark=0;
             if(tile===4 && (blossom||fruit)) {

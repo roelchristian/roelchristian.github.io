@@ -1,3 +1,5 @@
+import {seat,readersTools,instrumentTray,scroll,prismLamp,dispatch,lathe} from './libraryCraft.js';
+import {glaze as ceramic,glass} from './jozefLight.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {buildGallery,galleryHeight} from './libraryGallery.js';
 // Plate XXXI, rooms 8 and 9. Metres east and south, as in palacePlan.
@@ -62,8 +64,11 @@ function print(a,b,c,d,id,index=0,l=0,r=255,t=0,v=255) {
 }
 export const bindings=[0x903f2d,0x764334,0x422f26,0x364b40,0x334958,0x824a27,0x5d2722,
   0xb7874e,0xb49965,0x46302d,0x5d3923,0x6b5232,0x2d3631,0x643539];
-export function books(p,left,w,y,space,random,folio) {
+export function books(p,left,w,y,space,random,folio,layout) {
   let x=left, colour,height,thick,stamp,number,series=0;
+  // The additional random stream belongs to the library alone. Leave the
+  // book presses elsewhere in the house in their original order.
+  const gap=layout && layout()<.31?left+w*(.32+.46*layout()):Infinity;
   while(x<left+w-.035) {
     if(series--<=0) {
       colour=bindings[Math.floor(random()*bindings.length)];
@@ -73,11 +78,14 @@ export function books(p,left,w,y,space,random,folio) {
       stamp=folio?12+Math.floor(random()*4):Math.floor(random()*16);
       number=series?1:0;
     }
-    const end=Math.min(left+w,x+thick), top=y+height;
+    const end=Math.min(left+w,x+thick);
+    const withdrawn=x<=gap && gap<end && end<left+w-.1;
+    const lean=withdrawn?Math.min(.074,.24*height):0;
+    const top=y+Math.sqrt(height*height-lean*lean);
     const z=.143+.056*random(),c=tint(colour,.86+.25*random());
     const l=x+.0015,r=end-.0015;
-    const a=p(l,z,y),b=p(r,z,y),u=p(l,z,top),v=p(r,z,top);
-    const L=p(l,-.112,top),R=p(r,-.112,top);
+    const a=p(l,z,y),b=p(r,z,y),u=p(l+lean,z,top),v=p(r+lean,z,top);
+    const L=p(l+lean,-.112,top),R=p(r+lean,-.112,top);
     quad(L,u,v,R,tint(paper,.77));
     quad(a,u,L,p(l,-.112,y),tint(c,.68));
     quad(b,v,R,p(r,-.112,y),tint(c,.68));
@@ -88,9 +96,15 @@ export function books(p,left,w,y,space,random,folio) {
     const spine=(t,k)=>(((t?255-number:number)<<16)|(k<<8)|(stamp*16+bindings.indexOf(colour)));
     tri(u,v,b,spine(0,0),spine(1,0),spine(1,255));
     tri(a,u,b,spine(0,255),spine(0,0),spine(1,255));
+    if(layout && layout()<.025 && space-height>.039) {
+      material(0);
+      const m=(l+r)/2+lean;
+      quad(p(m-.008,z-.038,top),p(m+.008,z-.038,top),
+        p(m+.013,z-.021,top+.034),p(m-.003,z-.021,top+.032),0xe6d3a8);
+    }
     if(number) number++;
     material(61);
-    x=end;
+    x=end+lean+(withdrawn?.015:0);
   }
 }
 
@@ -99,6 +113,7 @@ function cabinet([e,s,w,n,face,kind],random) {
   const plans=kind==='plans', folio=kind==='folios';
   const h=plans?1.04:folio?2.89:3.93, d=plans?(face==='W'?.51:.71):.46, f=d/2;
   const bay=(w-.08)/n;
+  const layout=randomStream(Math.round(23*e+496*s+212*w));
   material(61);
   B(0,-f+.032,.04,w,.055,h-.09,0x281911);
   B(0,0,.02,w+.06,d+.04,.12,dark);
@@ -130,15 +145,25 @@ function cabinet([e,s,w,n,face,kind],random) {
       for(let k=0;k<7;k++) {
         const y=.19+.097*k;
         B(x,0,y,width,d,.088,k%2?oak:0x885436);
-        B(x,f+.009,y+.019,.117,.024,.055,brass);
+        // Lip and matching label holder on the graduated flat files.
+        material(61);
+        B(x,f+.005,y+.077,width-.027,.012,.006,edge);
+        material(69);
+        B(x,f+.009,y+.019,.117,.024,.055,0x987449);
         print(p(x-.047,f+.028,y+.064),p(x+.047,f+.028,y+.064),
           p(x+.047,f+.028,y+.026),p(x-.047,f+.028,y+.026),106,k);
+        material(69);
         for(const side of sides) {
           const u=x+side*width*.31;
-          for(const i of sides) B(u+.047*i,f+.031,y+.041,.014,.047,.016,brass);
-          B(u,f+.058,y+.037,.105,.015,.014,brass);
+          const bail=(a,r)=>p(u+.062*r*Math.cos(a),f+.012+.047*Math.sin(a),y+.055-.031*r*Math.sin(a));
+          for(let i=0;i<7;i++) {
+            const a=i*Math.PI/7,b=a+Math.PI/7;
+            quad(bail(a,.88),bail(a,1.12),bail(b,1.12),bail(b,.88),i<4?0xb79860:0x826339);
+          }
+          for(const i of sides) B(u+.061*i,f+.009,y+.042,.021,.02,.023,0x9e7b45);
         }
       }
+      material(61);
       continue;
     }
     for(const sign of sides) {
@@ -154,94 +179,63 @@ function cabinet([e,s,w,n,face,kind],random) {
       const y=.76+k*step;
       B(x,0,y,width,d+.024,.034,oak);
       B(x,f+.015,y+.023,width,.014,.011,edge);
-      books(p,x-width/2+.006,width-.012,y+.034,step-.034,random,folio);
+      const flat=layout()<.10;
+      const left=x-width/2+.006;
+      if(flat) {
+        // Small quartos are sometimes laid on their sides in a short bay.
+        for(let a=0;a<3;a++) {
+          const m=left+.148+.007*Math.cos(k+a),t=y+.035+a*.057;
+          const cover=[0x4d2c29,0x344e45,0x64432f][a];
+          material(107);
+          B(m,.054,t,.266,.248,.054,cover);
+          material(0);
+          B(m,.178,t+.006,.249,.005,.041,0xceba94);
+          B(m,.181,t+.019,.247,.002,.002,0x92785b);
+          material(61);
+        }
+      }
+      const skip=flat?.293:0;
+      books(p,left+skip,width-.012-skip,y+.034,step-.034,random,folio,layout);
     }
   }
 }
 
 function light(x,s,h,small=false) {
-  const {turn:T}=frame(x,s);
-  const scale=small?.74:1;
-  material(69);
-  T(0,0,h,.128,.037,.116,brass);
-  T(0,0,h+.037,.106,.062,.037,brass);
-  T(0,0,h+.099,.021,.205,.021,brass);
-  T(0,0,h+.304,.047,.071,.08,brass);
-  T(0,0,h+.375,.081,.066,.049,brass);
-  // Flared opaline shade with an exposed chimney and a gallery.
-  material(100);
-  const shade=.158*scale;
-  T(0,0,h+.441,.058,.029,shade,0xffe6b6,24);
-  T(0,0,h+.47,shade,.021,shade,0xffe6b6,24);
-  T(0,0,h+.491,shade,.079,shade*.86,0xffedc2,24);
-  T(0,0,h+.57,shade*.86,.065,shade*.54,0xffedc2,24);
-  T(0,0,h+.635,shade*.54,.027,.053,0xffefcc,24);
-  material(69);
-  for(const [y,r] of [[.437,.066],[.471,shade+.003],[.662,.056]])
-    T(0,0,h+y,r,.012,r,brass,24);
-  material(0);
-  T(0,0,h+.674,.037,.091,.034,0xd4d0b7);
-  T(0,0,h+.765,.035,.003,.033,dark);
-  material(61);
+  prismLamp(frame(x,s),h,small);
 }
-function chair([e,s,dir]) {
-  const {block:B,turn:T}=frame(e,s,dir>0?'S':'N');
-  material(61);
-  for(const x of [-.24,.24]) {
-    for(const z of [-.22,.22]) {
-      T(x,z,0,.036,.067,.049,edge);
-      T(x,z,.067,.032,.274,.053,oak);
-      B(x,z,.34,.083,.083,.097,dark);
-    }
-    B(x,-.235,.43,.065,.072,.635,oak);
-    T(x,-.235,1.065,.05,.072,.02,brass);
-    T(x,.18,.48,.032,.164,.024,oak);
-    B(x,-.013,.64,.076,.53,.062,oak);
-  }
-  const wide=e< -7;
-  B(0,0,.38,wide?.68:.58,wide?.65:.56,.046,oak);
-  material(107);
-  B(0,0,.426,wide?.66:.565,wide?.63:.55,.065,hide);
-  B(0,-.238,.576,.48,.08,.468,hide);
-  if(wide) {
-    B(0,-.283,.51,.67,.12,.61,hide);
-    for(const side of sides) {
-      B(side*.289,0,.454,.116,.59,.253,hide);
-      B(side*.29,0,.689,.143,.609,.051,0x873d2f);
-    }
-  }
-  material(61);
 
-  B(0,-.237,1.016,.585,.099,.067,oak);
-  material(69);
-  for(const side of sides) {
-    for(let i=-4;i<=4;i++) for(const h of [.605,.98])
-      B(.049*i,-.238+side*.041,h,.012,.009,.012,brass);
-    for(let i=0;i<7;i++) B(side*.199,-.193,.65+i*.047,.012,.009,.012,brass);
-  }
-  material(61);
+function chair([e,s,dir]) {
+  seat(frame(e,s,dir>0?'S':'N'),e< -7);
 }
 
 const readingDrop=.074;
 function table([e,s,w,d]) {
   const drop=s> -20?readingDrop:0;
-  const {block:B,turn:T}=frame(e,s,'S',-drop);
+  const {block:B,p}=frame(e,s,'S',-drop);
   material(61);
   for(const side of sides) {
     const x=side*(w/2-.145);
     for(const a of sides) {
       const z=a*(d/2-.145);
-      T(x,z,drop,.102,.078,.117,dark);
-      T(x,z,.078+drop,.117,.08,.058,oak);
-      T(x,z,.158+drop,.058,.276-drop,.094,oak);
-      T(x,z,.434,.094,.065,.058,edge);
-      T(x,z,.499,.06,.07,.092,brass);
+      lathe(p,x,z,drop,[[0,.081],[.032,.089,dark],[.055,.102,edge],
+        [.083,.106,inset],[.109,.092,oak],[.137,.063,edge],
+        [.16,.059,inset],[.347-drop,.081,oak],[.389-drop,.096,edge],
+        [.427-drop,.094,oak],[.458-drop,.067,inset],[.476-drop,.063,edge],
+        [.499-drop,.068,oak],[.526-drop,.093,edge],[.572-drop,.095,oak]],14);
       B(x,z,.569,.19,.19,.14,oak);
     }
     B(x,0,.62,.114,d-.28,.13,inset);
     for(let k=-1;k<=1;k++) {
       B(x+side*.059,k*(d-.48)/3,.619,.027,(d-.48)/3-.013,.117,oak);
-      B(x+side*.089,k*(d-.48)/3,.653,.052,.115,.036,brass);
+      const centre=k*(d-.48)/3;
+      material(69);
+      for(const i of sides) B(x+side*.083,centre+i*.069,.678,.03,.021,.018,brass);
+      const pull=(a,r)=>p(x+side*(.09+.036*Math.sin(a)),centre+.069*r*Math.cos(a),.686-.049*r*Math.sin(a));
+      for(let i=0;i<10;i++) {
+        const a=i*Math.PI/10,b=a+Math.PI/10;
+        quad(pull(a,.89),pull(a,1.11),pull(b,1.11),pull(b,.89),0xab884d);
+      }
+      material(61);
     }
     B(0,side*(d/2-.14),.6,w-.27,.105,.137,inset);
   }
@@ -289,7 +283,10 @@ function openBook(e,s) {
     }
     quad(leaf(.33,-.186),leaf(.33,.186),p(.33*i,.186,.865),p(.33*i,-.186,.865),paper);
   }
-  B(0,.152,.899,.011,.148,.003,hide);
+  material(122);
+  B(0,.143,.899,.011,.115,.003,hide);
+  quad(p(-.006,.199,.902),p(.006,.199,.902),p(.021,.253,.854),p(.008,.253,.854),hide);
+  material(61);
 }
 
 // A brass meridian, a graduated horizon and hand-coloured gores.
@@ -304,10 +301,9 @@ function globeStand() {
   T(0,0,.56,.047,.061,.026,dark);
   for(let j=0;j<4;j++) {
     const a=j*TAU/4,x=.343*Math.sin(a),z=.343*Math.cos(a);
-    T(x,z,.075,.042,.083,.025,oak);
-    T(x,z,.158,.025,.636,.016,oak);
-    T(x,z,.794,.016,.071,.036,edge);
-    T(x,z,.865,.036,.057,.036,dark);
+    lathe(p,x,z,.075,[[0,.042],[.059,.036,oak],[.08,.029,edge],[.118,.035,dark],
+      [.161,.021,oak],[.53,.016,oak],[.633,.025,edge],[.69,.023,oak],
+      [.717,.032,dark],[.748,.026,edge],[.775,.042,oak],[.841,.046,dark]],10);
   }
   const polar=(a,r,y)=>p(Math.cos(a)*r,Math.sin(a)*r,y);
   for(let i=0;i<64;i++) {
@@ -323,6 +319,26 @@ function globeStand() {
       quad(m(a,r,1),m(a,r,-1),m(b,r,-1),m(b,r,1),0xa97939);
     }
   }
+  // Brass pivots follow the tilt printed into the gores. Scribe the
+  // meridian in five-degree divisions along both edges of the ring.
+  material(69);
+  for(const sign of sides) {
+    const pivot=(h,r,a)=>{
+      const x=.392*h+.92*r*Math.cos(a),z=r*Math.sin(a);
+      return p(.81*x-.586*z,.586*x+.81*z,.96+.92*h-.392*r*Math.cos(a));
+    };
+    for(let j=0;j<12;j++) {
+      const a=j*TAU/12,b=a+TAU/12;
+      quad(pivot(.313*sign,.009,a),pivot(.313*sign,.009,b),
+        pivot(.361*sign,.009,b),pivot(.361*sign,.009,a),brass);
+      tri(pivot(.36*sign,.014,a),pivot(.36*sign,.014,b),pivot(.373*sign,0,0),0xb8924e);
+    }
+    const mark=(a,r)=>p(.81*r*Math.cos(a)-.0065*sign,.586*r*Math.cos(a)+.0086*sign,.96+Math.sin(a)*r);
+    for(let j=0;j<72;j++) {
+      const a=j*TAU/72,r=j%3?.34:.332;
+      quad(mark(a,r),mark(a,.346),mark(a+.005,.346),mark(a+.005,r),dark);
+    }
+  }
   // The poles sit in the meridian, with Europe facing the library door.
   const sphere=(u,v)=>{
     const a=(u-90)*TAU/255,b=(127.5-v)*Math.PI/255;
@@ -332,7 +348,14 @@ function globeStand() {
     return p(.81*east-.586*across,.586*east+.81*across,.96+.92*latitude-.392*along);
   };
   for(let x=0;x<255;x+=5) for(let y=0;y<255;y+=5) {
-    print(sphere(x,y),sphere(x+5,y),sphere(x+5,y+5),sphere(x,y+5),103,0,x,x+5,y,y+5);
+    // Each cap closes with a single fan. A rectangular last row would
+    // collapse two corners onto the same pole and lose the face normal.
+    if(y===0 || y===250) {
+      material(103);
+      const pole=y===0?0:255, row=y===0?5:250;
+      const uv=(i,j)=>(i<<16)|(j<<8);
+      tri(sphere(x,pole),sphere(x,row),sphere(x+5,row),uv(x+2,pole),uv(x,row),uv(x+5,row));
+    } else print(sphere(x,y),sphere(x+5,y),sphere(x+5,y+5),sphere(x,y+5),103,0,x,x+5,y,y+5);
   }
   material(69);
   for(let i=0;i<180;i++) {
@@ -363,19 +386,22 @@ function maps() {
   elevation.block(0,.043,2.938,1.44,.022,.722,brass);
   print(elevation.p(-.7,.056,3.64),elevation.p(.7,.056,3.64),
     elevation.p(.7,.056,2.957),elevation.p(-.7,.056,2.957),108);
-  const table=frame(-3.52,-24.62),sheet=(x,z)=>table.p(x,z,.862);
+  // A folded survey, with a slight cockle in the two unweighted margins.
+  // Preserve the same UV rectangle and keep the four weights in contact.
+  const table=frame(-3.52,-24.62);
+  material(0);
   table.block(0,0,.854,1.16,1.09,.006,paper);
-  rect(sheet(-.55,-.503),sheet(.55,-.503),sheet(.55,.503),sheet(-.55,.503),102);
-  for(const z of [-.793,-.68,.746]) {
-    const roll=(x,a,r)=>table.p(x,z+r*Math.cos(a),.902+r*Math.sin(a));
-    for(let i=0;i<12;i++) {
-      const a=i*TAU/12,b=(i+1)*TAU/12;
-      for(const [u,v,col] of [[-.52,-.19,paper],[-.19,-.16,hide],[-.16,.51,paper]]) {
-        quad(roll(u,a,.047),roll(v,a,.047),roll(v,b,.047),roll(u,b,.047),col);
-      }
-      for(const x of [-.52,.51]) quad(roll(x,a,.047),roll(x,b,.047),roll(x,b,.026),roll(x,a,.026),0xdcc28e);
-    }
+  const sheet=(u,v)=>{
+    const x=u/255-.5,z=v/255-.5;
+    const curl=Math.max(0,Math.abs(z)-.382)*Math.max(0,1-5*x*x);
+    return table.p(x*1.10,z*1.006,.862+.061*curl*(1+.45*Math.cos(24*x)));
+  };
+  for(const [a,b] of [[0,32],[32,223],[223,255]]) for(let x=0;x<255;x+=15) {
+    print(sheet(x,a),sheet(x+15,a),sheet(x+15,b),sheet(x,b),102,0,x,x+15,a,b);
   }
+  scroll(table,-.885,-.019,.047,.047,hide);
+  scroll(table,-.688,.025,.054,-.058,baize);
+  scroll(table,.751,.038,.051,.122,hide);
   material(69);
   // A hinged pair of dividers with steel points, and four paperweights.
   for(const i of sides) {
@@ -403,6 +429,12 @@ function maps() {
   material(61);
   table.block(-.555,0,.864,.045,1.20,.019,edge);
   for(let i=0;i<48;i++) table.block(-.547,i*.025-.59,.884,i%4?.01:.026,.003,.002,dark);
+  for(const sign of sides) {
+    material(69);
+    table.block(-.555,sign*.596,.863,.046,.015,.023,0xa37a42);
+    table.turn(-.565,sign*.596,.886,.003,.001,.003,dark,8);
+  }
+  material(61);
 }
 
 // Gathered curtains are made up in strips. The brass tie pinches the
@@ -423,14 +455,18 @@ function curtains(s,mapRoom) {
     };
     for(let j=0;j<24;j++) for(let k=0;k<levels.length-1;k++) {
       const tape=k===2 || !j || !k || k===5;
-      material(tape?69:0);
-      const silk=mapRoom?0x885b38:0x30574e;
+      material(tape?122:123);
+      const silk=mapRoom?0x716353:0x36554f;
       quad(fold(k,j),fold(k,j+1),fold(k+1,j+1),fold(k+1,j),
-        tint(tape?brass:silk,.78+.22*Math.cos((j+.5)*TAU/4)));
+        tint(tape?0xaa9470:silk,.78+.22*Math.cos((j+.5)*TAU/4)));
     }
     material(69);
     B(side*.862,.175,1.295,.018,.018,.29,brass);
-    ring(...p(side*.862,.175,1.16),.048,.135,.021,brass,9);
+    material(122);
+    lathe(p,side*.862,.175,1.12,[[0,.044],[.032,.049,0x967d50],
+      [.137,.018,0xb59b67],[.149,.026,0x765b42],[.169,.028,0xb9a16f],
+      [.195,.017,0x967549],[.208,0,0xab9161]],10);
+    material(69);
     for(let j=0;j<6;j++) B(side*(.528+j*.106),.066,4.365,.022,.109,.078,brass);
   }
   material(61);
@@ -465,7 +501,7 @@ function ladder() {
 function tiledStove() {
   const {block:B,turn:T}=frame(stove[0],stove[1],'E');
   const glaze=0x6f9380, lip=0xa4b39a, deep=0x375547;
-  material(0);
+  material(ceramic);
   B(0,0,0,.932,.92,.097,0x65574c);
   B(0,0,.097,.867,.86,.094,0xcabfa6);
   B(0,0,.191,.792,.766,.125,deep);
@@ -522,7 +558,7 @@ function writingSet() {
   for(const x of [.174,.386]) {
     material(69);
     T(x,.192,.889,.06,.017,.056,brass);
-    material(0);
+    material(glass);
     T(x,.192,.906,.047,.067,.041,0x26312f,8);
     material(69);
     T(x,.192,.973,.043,.013,.044,brass);
@@ -569,17 +605,8 @@ function portfolios() {
     for(const a of sides) D(x+.232*a,.006,y+.001,.023,.468,.057,0xb9874e);
   }
   // An open case of drawing instruments, on the narrow chest.
-  const {block:C}=frame(-1.803,-24.05,'W');
-  C(0,0,1.04,.482,.243,.052,dark);
-  C(0,0,1.092,.46,.21,.006,0x273842);
-  C(0,-.115,1.092,.481,.022,.224,oak);
-  C(0,-.102,1.105,.452,.009,.198,0x364641);
-  material(69);
-  for(let i=0;i<4;i++) {
-    C(-.018,-.074+i*.048,1.098,.299-i*.028,.011,.012,brass);
-    C(.161-i*.014,-.074+i*.048,1.098,.051,.013,.014,dark);
-  }
-  material(61);
+  instrumentTray(frame(-1.803,-24.05,'W'));
+  dispatch(frame(-2.46,-27.285));
 }
 
 function pendant(e,s,h) {
@@ -667,7 +694,7 @@ function chandelier() {
 }
 
 function fittings() {
-  for(const s of [-11.95,-15.42,-19,-22.58]) curtains(s,s< -20);
+  for(const s of [-11.95,-15.42,-19,-22.58,-26.05]) curtains(s,s< -20);
   buildGallery();
   ladder();
   tiledStove();
@@ -680,6 +707,14 @@ function fittings() {
 function rug(e,s,w,d) {
   const {p}=frame(e,s);
   rect(p(-w/2,-d/2,.011),p(w/2,-d/2,.011),p(w/2,d/2,.011),p(-w/2,d/2,.011),101);
+  const rand=randomStream(614);
+  material(122);
+  for(const sign of sides) for(let j=0;j<144;j++) {
+    const x=w*(j/144-.5), z=d/2*sign, t=z+sign*(.04+.038*rand());
+    quad(p(x,z,.01),p(x+.019,z,.01),p(x+.019,t,.003),p(x+.004,t,.003),
+      tint(0xb29b78,.82+.23*rand()));
+  }
+  material(61);
 }
 export function buildLibrary() {
   const random=randomStream(1895);
@@ -691,10 +726,13 @@ export function buildLibrary() {
   tables.forEach(table);
   fittings();
   chairs.forEach(chair);
-  const {turn:T}=frame(...stand);
-  T(0,0,0,.21,.061,.19,dark);
-  T(0,0,.061,.12,.55,.047,oak);
-  T(0,0,.611,.27,.055,.27,oak,24);
+  const {p}=frame(...stand);
+  material(61);
+  lathe(p,0,0,0,[[0,.196],[.021,.215,dark],[.036,.21,edge],[.066,.158,oak],
+    [.078,.105,dark],[.104,.068,edge],[.174,.091,oak],[.231,.062,oak],
+    [.244,.065,edge],[.263,.043,dark],[.474,.031,oak],[.509,.052,edge],
+    [.545,.044,oak],[.597,.106,oak],[.61,.131,dark],[.617,.253,oak],[.63,.27,edge],
+    [.655,.27,oak],[.664,.248,dark],[.666,.216,oak],[.666,0,oak]],20);
   light(...stand,.666,true);
   light(-4.07,-16.09,.854-readingDrop);
   light(-3.24,-27.32,1.04);
@@ -702,6 +740,7 @@ export function buildLibrary() {
     for(let k=0;k<3;k++) volume(e,s,y+k*.078,[hide,baize,dark][k],random()*.37);
   }
   openBook(-4.1,-14.74);
+  readersTools(frame(-4.07,-16.09,'S',-readingDrop));
   maps();
   globeStand();
   material(0);

@@ -3,7 +3,7 @@ import {raster} from '../src/raster.js';
 
 const width=9,height=7,centre=3*width+4;
 const pixels=new Uint32Array(width*height);
-const {draw,begin,depth}=raster(width,height,pixels);
+const {draw,begin,depth,print}=raster(width,height,pixels);
 function reset() {
   pixels.fill(0);
   begin(4);
@@ -76,5 +76,23 @@ assert(depth.every(d=>d===0));
 face(point(-200,-200),point(250,-200),point(4,250));
 assert.equal(count(),pixels.length);
 assert(depth.every(d=>d===1));
+
+// A four-texel sheet at a grazing angle. Halfway across the projected
+// triangle the near edge supplies four fifths of the texture coordinate.
+const plate={width:4,height:1,data:new Uint8Array(16)};
+for(let i=0;i<4;i++) plate.data[4*i]=40+i*42;
+const uv=new Uint8Array(60);
+uv[36]=255;
+reset();
+print([...point(0,0,4),...point(8,0,1),...point(0,8,4)],uv,0,plate,1);
+assert.equal(pixels[centre]&255,166);
+assert.equal(pixels[centre-3]&255,82);
+assert.equal(depth[centre],.625);
+panel();
+assert.equal(pixels[centre]&255,166);
+assert.equal(pixels[centre-3],2);
+// A plain, closer face must no longer sample the plate.
+face(a,b,c,3);face(d,c,a,3);
+assert.equal(pixels[centre],3);
 
 console.log('Software projection, shared edges, occlusion and camera clipping passed.');

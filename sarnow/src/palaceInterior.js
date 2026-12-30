@@ -1,3 +1,4 @@
+import {libraryFunctions,libraryLighting} from './libraryLight.js';
 import {privateLightGLSL,privateShading} from './jozefLight.js';
 import {palaceFloor,palaceLift} from './palaceThresholds.js';
 import {palaceLight,windowGlow} from './illumination.js';
@@ -208,6 +209,7 @@ in float room;
 ${windowGlow}
 float noise(vec2 p){return texture(grain,p/256.).r;}
 ${privateLightGLSL}
+${libraryFunctions}
 // Lamp positions, mirror elevations and floor finishes use survey heights.
 void shadePalace(vec3 pos, vec3 view) {
   vec3 N=dot(n,view)>0.?n:-n;
@@ -408,14 +410,7 @@ void shadePalace(vec3 pos, vec3 view) {
   }
   // Keep the light cut-off inside the masonry. The exposed faces are
   // at z = -9.53 and -2.84, where interpolated positions can straddle it.
-  if((!upper || pos.x> -20.8) && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77) {
-    float lamp=min(length(pos-vec3(-16.09,23.336,-6.93)),min(length(pos-vec3(-17.83,23.22,-3.84)),length(pos-vec3(-27.32,23.6,-7.76))));
-    lit+=base*vec3(1.,.72,.33)*(.18+.67*dusk)/(1.+lamp*lamp*1.83);
-    vec3 pendant=pos.x> -20.8?vec3(-15.64,27.48,-5.72):vec3(-24.62,25.07,-7.48);
-    vec3 ray=pendant-pos;
-    float pool=(.48+.52*max(0.,dot(N,normalize(ray))))/(1.+.56*dot(ray,ray));
-    lit+=base*vec3(1.,.79,.55)*(.13+1.23*dusk)*pool;
-  }
+  ${libraryLighting}
   if(!upper && pos.x> -10. && pos.x<28.) {
     // Light pools under the lustres and the smaller cloakroom pendant.
     float lamp=min(length(pos-vec3(0.,25.4,-17.97)),length(vec3(abs(pos.x)-5.43,pos.y-25.4,pos.z+4.77)));

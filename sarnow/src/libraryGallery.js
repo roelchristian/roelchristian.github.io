@@ -171,6 +171,43 @@ function stair() {
   newel(E-.978,S,0);
 }
 
+// The joists are let into the gallery floor. Scrolls and small bosses
+// fill the angle between each wrought-iron brace and its top plate.
+function bracket(e,s,de,ds) {
+  const at=(t,h)=>[e+de*t,s+ds*t,H+h];
+  paint(0);
+  rod(at(0,-1.07),at(1,-.36),.041,iron);
+  rod(at(0,-.36),at(1,-.36),.049,iron);
+  rod(at(0,-1.13),at(0,-.36),.055,iron);
+  const [x,z]=at(0,0);
+  block(x,z,H-1.153,de?.055:.145,de?.145:.055,.838,iron);
+  const span=Math.hypot(de,ds);
+  const curl=t=>{
+    const a=t*TAU*1.25,r=.19-.14*t;
+    return at(.207+r*Math.sin(a)/span,-.593+r*Math.cos(a));
+  };
+  for(let j=0;j<16;j++) rod(curl(j/16),curl((j+1)/16),.014,iron,5);
+  paint(69);
+  for(const [u,h] of [[.013,-1.047],[.921,-.404]]) {
+    const [x,z,y]=at(u,h);
+    rod([x+.062*ds/span,z-.062*de/span,y],[x-.062*ds/span,z+.062*de/span,y],.037,bronze,8);
+  }
+}
+
+function soffit(e,s,w,d) {
+  // Recessed panels viewed from below, with a narrow bead on the return.
+  const rect=(k,h)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>point(e+x*(w/2-k),s+z*(d/2-k),H-h));
+  paint(61);
+  const a=rect(0,.331),b=rect(.028,.36),c=rect(.046,.36),v=rect(.073,.335);
+  for(let j=0;j<4;j++) {
+    const k=(j+1)%4;
+    quad(a[j],a[k],b[k],b[j],walnut);
+    quad(b[j],b[k],c[k],c[j],0x90603e);
+    quad(c[j],c[k],v[k],v[j],0x503524);
+  }
+  quad(...v,0x67402e);
+}
+
 export function buildGallery() {
   for(const [e,s,u,v] of deck) {
     paint(61);
@@ -188,16 +225,10 @@ export function buildGallery() {
     paint(69);band(H-.108,.073,.014,gilt);
     railing(e,s,u,v);
   }
-  // The joists return into the masonry piers between case bays.
-  paint(0);
-  for(const s of [-14.18,-16.45,-17.75,-19.24]) {
-    rod([-1.96,s,H-1.07],[east[0]+.06,s,H-.37],.04,iron);
-    rod([-1.96,s,H-.37],[east[0]+.05,s,H-.37],.049,iron);
-  }
-  for(const e of [-7.35,-5.18,-4.11,-3.05]) {
-    rod([e,-20.04,H-1.07],[e,-18.9,H-.37],.04,iron);
-    rod([e,-20.04,H-.37],[e,-18.9,H-.37],.049,iron);
-  }
+  for(let i=0;i<6;i++) soffit(-7.71+i*1.14,-19.72,1.108,1.59);
+  for(let i=0;i<5;i++) soffit(-2.45,-18.3+i*1.06,1.83,1.02);
+  for(const s of [-14.18,-16.45,-17.75,-19.24]) bracket(-1.51,s,-1.91,0);
+  for(const e of [-7.35,-5.18,-4.11,-3.05]) bracket(e,-20.54,0,1.64);
   paint(61);
   block(-5.93,-18.77,H+.217,.635,.074,.599,walnut);
   paint(0);

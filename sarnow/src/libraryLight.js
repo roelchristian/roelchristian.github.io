@@ -1,0 +1,139 @@
+// Positions here are in the unraised palace frame used by shadePalace.
+// The library has two ranks of west windows. The map room has only one.
+import {glass,glaze,wallSilk} from './jozefLight.js';
+
+export const libraryFunctions=`
+float westBay(float x,bool maps) {
+  if(maps) return x< -24.315?-26.05:-22.58;
+  return x< -17.21?-19.:x< -13.685?-15.42:-11.95;
+}
+float libraryPane(vec2 hit,vec2 slope,bool maps,float penumbra) {
+  float centre=westBay(hit.x,maps);
+  bool high=!maps && hit.y>5.;
+  float sill=high?6.49:1.21,head=high?10.14:4.05;
+  float dx=abs(hit.x-centre);
+  float outer=max(abs(hit.x+.71*slope.x-centre)-.74,hit.y+.71*slope.y-head);
+  float rim=max(outer,max(dx-.68,max(sill-hit.y,hit.y-head)));
+  float bar=min(dx-.038,abs(dx-.37)-.016);
+  float rail=head-.63;
+  bar=min(bar,abs(hit.y-rail)-.033);
+  if(hit.y<rail) {
+    float spacing=(rail-sill)/3.;
+    bar=min(bar,min(abs(hit.y-sill-spacing),abs(hit.y-sill-2.*spacing))-.016);
+  }
+  return (1.-smoothstep(-penumbra,penumbra,rim))*(.29+.71*smoothstep(-penumbra,penumbra,bar));
+}
+float librarySun(vec3 p,bool maps) {
+  if(solar.z<.10 || solar.y<.012) return 0.;
+  vec2 slope=solar.xy/solar.z;
+  float reach=-2.76-p.z;
+  vec2 hit=p.xy+slope*reach;
+  float pass=libraryPane(hit,slope,maps,.017+.018*reach);
+  // Moving from the gallery side towards an upper light, rays which
+  // would first have to pass through the solid deck are occluded.
+  if(!maps && hit.y>5. && p.y<5.36) {
+    vec2 deck=p.xz+(5.36-p.y)*solar.xz/solar.y;
+    if(deck.x< -18.83 || (deck.y< -7.52 && deck.x< -13.49)) pass=0.;
+  }
+  return pass*smoothstep(.012,.16,solar.y);
+}
+float readingShade(vec2 q) {
+  float shade=insetShade(q-vec2(-.03,1.23),vec2(.342,.20),.048);
+  shade=max(shade,insetShade(q-vec2(.143,-1.191),vec2(.281,.19),.022));
+  shade=max(shade,insetShade(q-vec2(.28,-.872),vec2(.192,.098),.037));
+  shade=max(shade,insetShade(q-vec2(-.34,-1.),vec2(.128,.17),.055));
+  shade=max(shade,insetShade(q-vec2(.48,.66),vec2(.13,.17),.042));
+  shade=max(shade,insetShade(q-vec2(.338,.313),vec2(.179,.127),.048));
+  return max(shade,insetShade(q-vec2(-.415,.736),vec2(.145,.057),.025));
+}
+float planShade(vec2 q) {
+  float edge=insetShade(q,vec2(.58,.545),.017);
+  float roll=min(abs(q.y+.885-.047*(q.x+.019)),min(abs(q.y+.688+.058*(q.x-.025)),abs(q.y-.751-.122*(q.x-.038))));
+  return max(.62*edge,(1.-smoothstep(.015,.09,roll))*(1.-smoothstep(.446,.51,abs(q.x))));
+}
+`;
+
+export const libraryLighting=`
+  if((!upper || pos.x> -20.8) && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77) {
+    bool maps=pos.x< -20.8;
+    vec3 p=vec3(pos.x,pos.y-22.,pos.z);
+    vec3 V=normalize(view),ray=reflect(-V,N);
+    float side=westBay(p.x,maps);
+    vec3 window=vec3(side,p.y>5.1?8.26:2.66,-2.65);
+    if(maps) window.y=2.66;
+    vec3 lightDir=normalize(window-p);
+    vec3 lamp=maps?vec3(-27.32,1.585,-7.76):vec3(-16.09,1.315,-6.93);
+    vec3 low=lamp-p;
+    vec3 other=vec3(-17.83,1.204,-3.84)-p;
+    if(!maps && dot(other,other)<dot(low,low)) low=other;
+    float d2=dot(low,low);
+    vec3 lampDir=low*inversesqrt(max(.0001,d2));
+    vec3 pendant=(maps?vec3(-24.62,3.07,-7.48):vec3(-15.64,5.48,-5.72))-p;
+    float pool=(.58+.42*max(0.,dot(N,normalize(pendant))))/(1.+.25*dot(pendant,pendant));
+    float nearLamp=(.53+.47*max(0.,dot(N,lampDir)))/(1.+2.94*d2);
+    float daylight=1.-dusk, grazing=1.-clamp(dot(V,N),0.,1.);
+    float resin=max(0.,dot(ray,lightDir));
+    vec3 warm=vec3(1.,.72,.402);
+    float daylightPatch=librarySun(p,maps);
+    float screen=1.;
+    if(!maps && p.y<5.04) {
+      // Shadow of the two arms of the gallery falls on the cases.
+      float depth=max(-18.83-p.x,min(-7.52-p.z,-13.49-p.x));
+      screen=1.-.27*smoothstep(-.35,1.,depth)*smoothstep(.4,4.63,p.y);
+    }
+    lit*=screen*(.887+.14*daylight*dot(N,lightDir));
+    lit+=base*beam*daylightPatch*(.16+.62*max(0.,dot(N,solar)))*screen;
+    lit+=base*warm*((.085+1.28*dusk)*nearLamp+(.166+1.24*dusk)*pool);
+    if(type==61. || type==65. || type==69. || type==107. || type==${glass}. || type==${glaze}.) {
+      bool bright=type==69. || type==${glass}. || type==${glaze}.;
+      float gloss=bright?.34:type==107.?.116:.073;
+      float spec=bright?54.:16.;
+      float moon=pow(resin,spec);
+      float lampGlint=pow(max(0.,dot(ray,lampDir)),spec*.81);
+      lit+=gloss*(moon*ambientTint+warm*lampGlint*(.14+3.8*dusk)/(1.+d2));
+      lit+=gloss*grazing*grazing*(.145*ambientTint+.09*dusk*warm);
+      if(type==61.) {
+        vec2 q=abs(N.y)>.62?p.xz:vec2(abs(N.x)>.62?p.z:p.x,p.y);
+        float curl=noise(q*vec2(5.2,1.9));
+        float grainLine=noise(vec2(49.*q.x+4.*curl,2.1*q.y));
+        lit*=.872+.179*grainLine+.077*curl;
+      }
+    } else if(type==67.) {
+      float spine=abs(pictureUV.x-.5);
+      float curl=cos(spine*3.14159);
+      float edgeWear=(1.-smoothstep(.014,.055,abs(spine-.43)))*smoothstep(.42,.83,noise(p.xy*86.));
+      lit+=vec3(.062,.046,.03)*edgeWear;
+      float raised=pow(max(0.,curl),4.);
+      lit+=raised*(.045*ambientTint*resin+warm*.11*dusk*pool);
+      lit*=.74+.26*smoothstep(0.,.13,1.-pictureUV.y);
+    } else if(type==109.) {
+      vec2 q=vec2(-11.-p.z,p.x)-(maps?vec2(-3.52,-24.62):vec2(-4.07,-15.97));
+      lit*=1.-.39*(maps?planShade(q):readingShade(q));
+      lit+=.05*grazing*ambientTint*base;
+    } else if(type==102. || type==105. || type==68. || type==104.) {
+      float fold=abs(fract(pictureUV.x*4.+.5)-.5);
+      float sep=1.-smoothstep(.002,.011,fold);
+      vec2 border=min(pictureUV,1.-pictureUV);
+      float age=1.-smoothstep(0.,.042,min(border.x,border.y));
+      lit*=1.-.11*age-(type==102.?.075*sep:0.);
+      if(type==102.) {
+        vec2 q=abs(vec2(-7.48-p.z,p.x+24.62));
+        lit*=.72+.28*smoothstep(.031,.063,length(q-vec2(.497,.466)));
+      }
+      if(type==68. || type==104.) lit+=.067*ambientTint*pow(resin,20.);
+    } else if(type==103.) {
+      // Printed globe gores under a thin, slightly glossy varnish.
+      vec3 gn=normalize(p-vec3(-23.73,.96,-3.74));
+      float seam=abs(fract(pictureUV.x*12.+.5)-.5);
+      lit*=.89+.18*dot(gn,lightDir)-.11*(1.-smoothstep(.002,.019,seam));
+      lit+=.122*ambientTint*pow(max(0.,dot(reflect(-V,gn),lightDir)),19.);
+    } else if(type==101. || type==${wallSilk}.) {
+      vec2 q=type==101.?p.xz:vec2(abs(N.x)>.6?p.z:p.x,p.y);
+      float thread=noise(q*vec2(164.,258.));
+      lit*=.962+.076*thread;
+    }
+    // Roll off the brightest whites on the open catalogue and surveys.
+    vec3 excess=max(lit-.75,vec3(0.));
+    lit=min(lit,vec3(.75))+excess/(1.+3.94*excess);
+  }
+`;
