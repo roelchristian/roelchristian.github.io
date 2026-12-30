@@ -31,6 +31,18 @@ export function atStair(camera) {
     (camera.x-spiral.x)*(p[0]-spiral.x)+(camera.z-spiral.z)*(p[2]-spiral.z)>2;
 }
 
+// Test the next walking substep against the opening in the rail. A pass
+// across the landing or a step away from the flight must leave it alone.
+export function enterStair(camera,dx,dz) {
+  const x=camera.x+dx-spiral.x,z=camera.z+dz-spiral.z;
+  if(x*x+z*z>1.94**2) return false;
+  const a=camera.gallery?exit:0,c=Math.cos(a),s=Math.sin(a);
+  const along=x*c+z*s,across=z*c-x*s;
+  if(along<=0 || Math.abs(across)>along*Math.tan(mouth)) return false;
+  if(dx*c+dz*s>=-.55*Math.hypot(dx,dz)) return false;
+  return startStair(camera);
+}
+
 // The outer rail opens radially at both landings. Ease from the flight
 // to the gallery, facing the palace through the gap between two columns.
 const smooth=t=>t*t*(3-2*t);

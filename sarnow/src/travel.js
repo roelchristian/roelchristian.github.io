@@ -1,4 +1,4 @@
-import {clearFloor,upper} from './belvedere.js';
+import {clearFloor,upper,enterStair} from './belvedere.js';
 import {valleyLimit} from './valleyPlan.js';
 import {palaceStep} from './palaceAccess.js';
 import {followRoad} from './roadFollow.js';
@@ -13,6 +13,7 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
 export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
+  if(camera.stair) return;
   const riding=mounted && !survey && !camera.inChurch && !camera.inPalace;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
   const scale=1/Math.max(1,Math.hypot(f,r));
@@ -49,6 +50,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
         camera.x=clamp(x,-valleyLimit,valleyLimit);
         camera.z=clamp(z,-valleyLimit,valleyLimit);
       } else {
+        if(!riding && !camera.inChurch && !camera.inPalace && enterStair(camera,dx,dz)) return;
         if(dx && clear(x,camera.z)) camera.x=x;
         if(dz && clear(camera.x,z)) camera.z=z;
         if(riding) {

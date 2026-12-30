@@ -1,4 +1,4 @@
-import {atStair,startStair,walkStair} from './belvedere.js';
+import {walkStair} from './belvedere.js';
 import {readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {storey} from './palaceStairs.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
@@ -21,7 +21,7 @@ import {preferences} from './preferences.js';
 const $=selector=>document.querySelector(selector);
 const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
 const keys=new Set(), camera={boats:[createBoat(),createBoat(true)]};
-const boatAction=$('#boat-action'), stairAction=$('#stair-action');
+const boatAction=$('#boat-action');
 const pads=walkingPads(camera);
 const updateMap=estateMap(camera,go,resetInput);
 const ride=$('#ride-toggle'), door=$('#church-door');
@@ -111,32 +111,7 @@ function go(i) {
   updateBoatAction();
   canvas.focus({preventScroll:true});
 }
-function stairAvailable() {
-  return !survey && !camera.boat && !camera.mounted && !camera.stair && atStair(camera);
-}
-function updateStair() {
-  const show=stairAvailable();
-  if(!show) {
-    if(!stairAction.hidden) stairAction.hidden=true;
-    return;
-  }
-  const key=camera.gallery?'X':'E';
-  if(!stairAction.hidden && stairAction.getAttribute('aria-keyshortcuts')===key) return;
-  stairAction.setAttribute('aria-keyshortcuts',key);
-  stairAction.querySelector('kbd').textContent=key;
-  stairAction.querySelector('span').textContent=camera.gallery?'Go downstairs':'Climb spiral stair';
-  stairAction.hidden=false;
-}
-function useStair() {
-  if(!stairAvailable()) return;
-  resetInput();
-  startStair(camera);
-  updateStair();
-  canvas.focus({preventScroll:true});
-}
-stairAction.onclick=useStair;
 function updateDoor() {
-  updateStair();
   const footOnly=onIsland(camera.x,camera.z)||shedFloor(camera.x,camera.z)!==null;
   const steps=!indoors()&&!survey&&(footOnly||onSteps(camera.x,camera.z));
   if(steps!==camera.footOnly) {
@@ -268,8 +243,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
-  if(e.code===(indoors()||camera.boat||camera.gallery?'KeyX':'KeyE')) {
-    if(stairAvailable()) {useStair();return;}
+  if(e.code===(indoors()||camera.boat?'KeyX':'KeyE')) {
     if(camera.boat || mooredBoat()) useBoat();
     else useDoor();
   }

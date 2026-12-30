@@ -29,7 +29,10 @@ for(const skip of [false,true]) {
   assert.ok(atStair(c));
   assert.equal(indoorTitle(c),'Belvedere');
   for(const up of [true,false]) {
-    assert.ok(startStair(c));
+    assert.ok(!c.stair);
+    c.yaw=up?-Math.PI/2:-3*Math.PI/4;
+    move(1,2);
+    assert.equal(c.stair?.down,!up);
     assert.equal(startStair(c),false);
     assert.equal(indoorTitle(c),'Spiral stair');
     let frames=0,rotation=0;
@@ -55,6 +58,7 @@ for(const skip of [false,true]) {
     if(up) {
       const landing={...c};
       for(let i=0;i<48;i++) {
+        c.stair=null;
         Object.assign(c,landing,{yaw:i*Math.PI/24});
         move(1,16);
         assert.equal(c.y,upper+eye);
@@ -62,6 +66,7 @@ for(const skip of [false,true]) {
         assert.ok(onIsland(c.x,c.z));
         assert.ok(Math.hypot(c.x-centre.x,c.z-centre.z)<=4.47);
       }
+      c.stair=null;
       Object.assign(c,landing);
       move(1,10);
       assert.ok(!atStair(c));
@@ -72,6 +77,32 @@ for(const skip of [false,true]) {
   c.yaw=0;
   move(1,74);
   assert.ok(c.z<432 && !c.gallery);
+}
+// Entry follows the direction of travel, independently of look direction.
+// Check both mouths across frame rates, including running and touch.
+for(const gallery of [false,true]) {
+  const angle=gallery?-Math.PI/4:0;
+  const place=(along,across)=>({
+    x:spiral.x+along*Math.cos(angle)-across*Math.sin(angle),
+    z:spiral.z+along*Math.sin(angle)+across*Math.cos(angle),
+    y:(gallery?upper:lower)+eye,yaw:angle-Math.PI/2,pitch:0,gallery
+  });
+  for(const dt of [1/60,.1]) for(const mode of [{},{touch:true},{quick:true}]) {
+    const c=place(2.24,.25);
+    for(let i=0;i<.6/dt && !c.stair;i++) travel(c,dt,{f:1,...mode},{});
+    assert.equal(c.stair?.down,gallery);
+  }
+  for(const [f,r] of [[0,0],[-1,0],[0,1],[0,-1]]) {
+    const c=place(1.82,0);
+    travel(c,.1,{f,r},{});
+    assert.ok(!c.stair);
+  }
+  const outside=place(1.88,1.2);
+  travel(outside,.1,{f:1,quick:true},{});
+  assert.ok(!outside.stair);
+  const survey=place(2,0);
+  travel(survey,.1,{f:1,survey:true},{});
+  assert.ok(!survey.stair);
 }
 const boat=createBoat();
 moorAtIsland(boat);

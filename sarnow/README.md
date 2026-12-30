@@ -32,7 +32,7 @@ The map marks the two available berths while afloat. Press X or tap **Go ashore*
 
 ## Island Belvedere
 
-Follow the path from the jetty past the wooden seat to the [Island Belvedere](./?view=belvedere). Four marble benches stand between the columns on the ground floor. Approach the foot of the spiral stair and press E or tap **Climb spiral stair**. The stair winds up 36 treads to the open gallery facing the palace. Walk round the gallery for views across the lake. Return to the stair and press X or tap **Go downstairs**. Reduced motion takes you directly to the other landing.
+Follow the path from the jetty past the wooden seat to the [Island Belvedere](./?view=belvedere). Four marble benches stand between the columns on the ground floor. Walk into the opening at the foot of the spiral stair to start climbing automatically. The stair winds up 36 treads to the open gallery facing the palace. Walk round the gallery for views across the lake. Walk into the opening at the upper landing to descend automatically. Reduced motion takes you directly to the other landing.
 
 The minimap shows the stair and the current floor. Choosing Island Belvedere directly from the estate map leaves the green skiff at the island jetty for the return to the landing. Both boats and both floors of the Belvedere are included in Basic.
 
