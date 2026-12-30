@@ -255,7 +255,7 @@ function press({B,w,d}) {
   B(0,0,2.598,w,d,.082,ebony);
   B(0,0,2.68,w+.08,d+.09,.087,chestnut);
 }
-function clock({B,p}) {
+export function clock({B,p}) {
   B(0,0,0,.945,.52,.27,ebony);
   B(0,0,.27,.76,.47,1.81,walnut);
   B(0,.24,.48,.53,.036,1.38,ebony);

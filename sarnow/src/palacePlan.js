@@ -1,13 +1,14 @@
 import {inWell,galleryStep,galleryHeight,clearLibraryFoot} from './libraryGallery.js';
 import {northGround,northFirst} from './northWing.js';
 import {greatSaloonFurniture} from './greatSaloon.js';
+import {upperHallFurniture} from './upperHall.js';
 import {southGround,southFirst} from './southWing.js';
 import {furniture} from './library.js';
 import {hallFurniture} from './halls.js';
 import {salonFurniture} from './salons.js';
 
 export const groundFurniture=[...furniture,...hallFurniture,...salonFurniture,...southGround,...northGround];
-export const firstFurniture=[...southFirst,...greatSaloonFurniture,...northFirst];
+export const firstFurniture=[...southFirst,...greatSaloonFurniture,...upperHallFurniture,...northFirst];
 
 // Plates XXXI and XXXII. Metres east and south of the centre of the cross passage.
 // World x is south, world z is -11 - east. Keep the survey coordinates

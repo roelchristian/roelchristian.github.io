@@ -450,6 +450,7 @@ function step(dt,still) {
 
 // Survey metres east and south, then the direction of the view.
 const palaceViews={
+  'upper-hall':[5.55,-5.04,1.22,.075,true],
   ...northViews,
   'cellars':[-5.03,-10.99,-1.69,.064,cellarHeight(-10.99)],
   'attic':[4.69,-9.10,1.51,.17,atticRise],

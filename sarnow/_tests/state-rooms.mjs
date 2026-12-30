@@ -4,6 +4,7 @@ import {firstFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {palaceStep,crossPalace,thresholds} from '../src/palaceAccess.js';
 import {greatSaloonFurniture,buildGreatSaloon} from '../src/greatSaloon.js';
 import {storey,buildPalaceStairs} from '../src/palaceStairs.js';
+import {buildUpperHall,upperHallFurniture} from '../src/upperHall.js';
 import {buildHalls} from '../src/halls.js';
 import {localMesh} from '../src/mesh.js';
 import {upperDoors,doorAngle} from '../src/palaceDoors.js';
@@ -19,19 +20,35 @@ for(const d of doors) {
 }
 const light=lightMap(firstPlan);
 assert(greatSaloonFurniture.length>0);
-for(const rect of greatSaloonFurniture) {
+assert(upperHallFurniture.length>0);
+for(const rect of [...greatSaloonFurniture,...upperHallFurniture]) {
   assert(firstFurniture.includes(rect));
   const [a,b,c,d]=rect,e=(a+c)/2,s=(b+d)/2;
   assert(!canWalkPalace(s,-11-e,firstPlan));
   assert(light[4*(Math.floor(10*(e+15))+512*Math.floor(10*(s+44.8)))+3]>0);
 }
-for(const build of [buildGreatSaloon,buildHalls,buildPalaceStairs]) {
+for(const build of [buildGreatSaloon,buildUpperHall,buildHalls,buildPalaceStairs]) {
   const {data}=localMesh(build);
   assert(data.count>0 && data.count%3===0);
   for(let i=0;i<data.count;i++) {
     for(let j=0;j<3;j++) assert(Number.isFinite(data.xyz[i*5+j]));
     assert.equal(data.bytes[i*20+15],3);
   }
+}
+
+// No furniture cuts across the reception route or the court window axis.
+for(let t=-5.9;t<=5.9;t+=.1) {
+  for(const offset of [-.5,0,.5]) {
+    const e=5.55+.42*(t+5.9)/11.8+offset;
+    assert(canWalkPalace(t,-11-e,firstPlan),'Stair to anteroom at '+[e,t]);
+  }
+}
+for(let e=-2;e<=11.7;e+=.1) for(const s of [-.8,0,.8])
+  assert(canWalkPalace(s,-11-e,firstPlan),'Saloon to court windows at '+[e,s]);
+for(const [a,b,c,d] of upperHallFurniture) {
+  assert(a>1.5 && c<12.29 && b> -5.76 && d<5.76);
+  for(const e of [3.34,10.67]) for(const s of [-4.72,4.72])
+    assert(Math.hypot(Math.max(a-e,0,e-c),Math.max(b-s,0,s-d))>.44);
 }
 
 // Follow both returns from the same court entry, also checking descent.

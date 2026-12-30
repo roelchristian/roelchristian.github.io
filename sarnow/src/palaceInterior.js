@@ -5,6 +5,7 @@ import {atticPlan} from './atticPlan.js';
 import {buildAttic,atticFloorGLSL} from './attic.js';
 import {buildCellars} from './cellars.js';
 import {buildGreatSaloon} from './greatSaloon.js';
+import {buildUpperHall} from './upperHall.js';
 import {terraceDoor} from './terraceDoor.js';
 import {buildLibrary,libraryGLSL} from './library.js';
 import {box,quad,tri,surface} from './mesh.js';
@@ -141,6 +142,7 @@ export function buildInterior() {
   buildLibrary();
   buildHalls();
   buildGreatSaloon();
+  buildUpperHall();
   buildSalons();
   buildSouthWing();
   buildNorthWing();
@@ -260,11 +262,12 @@ void main() {
     color=vec4(glass,clamp(alpha,.055,.91));
     return;
   } else if(type==111.) {
-    // Silvered pier glasses. Project the opposite bank of five windows
-    // into the plate, with a soft fall-off at the edge of the silver.
-    vec2 hit=pos.xy-view.xy*(.29-pos.z)/max(.1,view.z);
+    // The upper hall faces three court windows, the saloon five garden windows.
+    bool court=pos.z< -12.;
+    float span=court?pos.z+23.29:.29-pos.z;
+    vec2 hit=pos.xy-view.xy*span/max(.1,court?-view.z:view.z);
     float bay=abs(mod(hit.x+2.,4.)-2.);
-    float d=max(max(bay-.84,abs(hit.x)-8.84),abs(hit.y-30.31)-1.76);
+    float d=max(max(bay-.84,abs(hit.x)-(court?4.84:8.84)),abs(hit.y-30.31)-1.76);
     float panes=smoothstep(.015,.1,min(bay,abs(mod(hit.y-28.48,.75)-.375)));
     float gleam=(1.-smoothstep(-.1,.1,d))*(.61+.39*panes);
     base=mix(base,vec3(.55,.64,.61),.54)+.35*gleam*(1.-.8*dusk)+.04*tex;
@@ -362,9 +365,10 @@ void main() {
   ${southLighting}
   ${northLighting}
   if(h<.025) lit*=1.-.46*irradiance.a;
-  if(upper && abs(pos.x)<10. && pos.z> -9.75) {
-    // Pair of candle lustres over the two parquet stars.
-    vec3 ray=vec3(abs(pos.x)-5.43,pos.y-31.16,pos.z+4.77);
+  bool hall=abs(pos.x)<5.93 && pos.z< -12.33 && pos.z> -24.;
+  if(upper && (hall || (abs(pos.x)<10. && pos.z> -9.75))) {
+    // A single lustre in the hall, a pair over the saloon parquet stars.
+    vec3 ray=hall?pos-vec3(0.,31.16,-17.9):vec3(abs(pos.x)-5.43,pos.y-31.16,pos.z+4.77);
     float pool=(.62-.38*dot(N,normalize(ray)))/(1.+.24*dot(ray,ray));
     lit+=base*vec3(1.,.78,.49)*(.22+1.52*dusk)*pool;
   }

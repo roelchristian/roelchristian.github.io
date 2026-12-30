@@ -31,7 +31,7 @@ function piece(e,s,face,draw,w=0,d=0) {
   });
 }
 
-function lustre({p,R}) {
+export function lustre({p,R}) {
   // Concentric plaster and gold soffit, with the leaves picked out below.
   const at=(a,r,y)=>p(r*Math.cos(a),r*Math.sin(a),y);
   const band=(r,q,y,h,c,n=48)=>{
