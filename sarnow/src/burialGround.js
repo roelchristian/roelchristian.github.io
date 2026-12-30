@@ -1,3 +1,5 @@
+import {grassWind,flowerWind} from './herbs.js';
+import {inscription} from './lettering.js';
 // Churchyard stones and the enclosed burial ground behind the presbytery.
 import {graves,rails,calvary,gate,boundaryTrees} from './burialPlan.js';
 import {box,quad,tri,ring,tint,randomStream,surface,TAU} from './mesh.js';
@@ -13,23 +15,17 @@ function stroke(f,x,y,u,v,z,w,c) {
   const d=w/(2*Math.hypot(x-u,y-v)),a=(v-y)*d,b=(x-u)*d;
   quad(f.p(x+a,y+b,z),f.p(x-a,y-b,z),f.p(u-a,v-b,z),f.p(u+a,v+b,z),c);
 }
-// Five rows of three points give the dates their narrow carved figures.
-const numerals=['139DB51','31D','3158CE','01274BDC','1682E','2067BDC',
-  '239DB76','02C','157BD9731','DB513685'].map(s=>[...s].map(c=>parseInt(c,16)));
 function year(f,h,z,size,n,c) {
-  for(const [i,digit] of [...String(n)].entries()) {
-    const points=numerals[digit];
-    // Seen from the local -z side, the reader’s right is local -x.
-    const pt=k=>[-size*((i-1.5)*.88+(k%3-1)*.26),h-size*Math.floor(k/3)/4];
-    for(let j=1;j<points.length;j++) stroke(f,...pt(points[j-1]),...pt(points[j]),z,size*.081,c);
-  }
+  // Seen from the local -z side, the reader’s right is local -x.
+  // The small grave markers use fewer curve subdivisions than Calvary.
+  inscription(String(n),(x,y)=>f.p(-size*x/9,h-size+size*y/9,z),c,29,size<.1);
 }
 
 // Tufts take root at the foot of posts and on the less tended graves.
 function grass(x,z,r,n) {
-  surface(3);
   for(let i=0;i<n;i++) {
     const a=TAU*r(),d=r()*.29,u=x+d*Math.cos(a),v=z+d*Math.sin(a),y=terrain(u,v);
+    grassWind(3,y);
     const h=.08+.23*r(),green=tint(pick(r,[0x63753c,0x9b914a,0x73843e]),.8+r()*.34);
     for(let j=0;j<5;j++) {
       const t=a+j*2.4,c=Math.cos(t),s=Math.sin(t);
@@ -67,7 +63,7 @@ function mound(g,r) {
   if(r()<.32 || g.source==='atlas' || g.source==='walk') {
     const bloom=pick(r,[0xe5dbb8,0x8b7eaa,0xc6b4c8,0xf9e3ce,0xaf5140]);
     const x0=x+(r()-.5)*w*.3,z0=z-l*(.23+.32*r()),y=terrain(x0,z0)+high*.79;
-    surface(3);
+    flowerWind(3,y);
     for(let j=0;j<14;j++) {
       const a=j*2.4,u=Math.sin(a),v=Math.cos(a),d=.11+.18*r();
       const tip=[x0+u*d,y+.09+r()*.13,z0+v*d];
@@ -228,11 +224,7 @@ function enclosure() {
   block(0,1.72,0,.218,3.82,.219,0x493422);
   block(0,4.21,0,2.14,.2,.22,0x543b28);
   block(0,4.97,-.119,.48,.18,.052,lime);
-  for(const [i,segments] of ['17','6082','602548','17'].entries()) {
-    const pt=k=>[-(i-1.5)*.1-(k%3-1)*.03,5.11-.056*Math.floor(k/3)];
-    for(let j=1;j<segments.length;j++)
-      stroke(f,...pt(segments[j-1]),...pt(segments[j]),-.15,.011,iron);
-  }
+  inscription('INRI',(u,v)=>p(-u*.012,5+v*.012,-.15),iron);
   year(f,1.17,-.426,.142,1864,iron);
   for(let j=0;j<24;j++) {
     const a=TAU*j/24,u=.285*Math.cos(a),v=.285*Math.sin(a);

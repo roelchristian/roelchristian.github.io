@@ -1,7 +1,8 @@
 import {palaceFloor} from './palaceThresholds.js';
+import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {plume} from './estateTrees.js';
-import {winterBoughs,TAU,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
+import {treeWind,winterBoughs,TAU,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
 import {terrain,trees} from './estate.js';
 
 const centre=-45.2, turf=0x89964a, gravel=0xdac5a6;
@@ -214,7 +215,7 @@ function ovalBed(rand) {
 // Short, overlapping fans of grass. The blade tips catch more light than
 // their bases. Use the same subpixel culling as the other fine foliage.
 function grass(rand,x,y,z,h,col,n=4) {
-  surface(3);
+  grassWind(3,y);
   const a=TAU*rand();
   for(let j=0;j<n;j++) {
     const t=a+j*2.4,u=sin(t),v=cos(t),s=.009+.012*rand();
@@ -252,7 +253,7 @@ function courtLawns(rand) {
       const x=sign*(18.3+7.9*rand()),z=-62+37.6*rand();
       const y=palaceFloor+.061+.052*rand();
       grass(rand,x,palaceFloor,z,.088,0x718439,7);
-      surface(92);
+      flowerWind(92,palaceFloor);
       tri([x-.006,palaceFloor,z],[x+.006,palaceFloor,z],[x,y,z+.018],0x778244);
       for(let j=0;j<5;j++) {
         const a=t+j*TAU/5;
@@ -276,7 +277,7 @@ function underplant(rand) {
         const b=t+k*2.4;
         leaflet(x,y,z,b,.14+.23*rand(),.11+.16*rand(),tint(0x859266,.71+.39*rand()));
       }
-      surface(93);
+      flowerWind(93,y);
       for(let k=0;k<4;k++) {
         const u=x+.15*sin(t+2.4*k),v=z+.15*cos(t+2.4*k),h=y+.27+.23*rand();
         const tip=[u,h,v];
@@ -313,7 +314,11 @@ function spray(rand,x,y,z,a,r,col) {
 // The two short rows on XVIII are kept below the eaves. The crowns are
 // open underneath, with a compact core and smaller sprays at the extremities.
 function lime(rand,x,z,h,open=false) {
-  const y=terrain(x,z),r=h*(open?.337:.29),trunk=h*.022;
+  const y=terrain(x,z);
+  treeWind('lime',y,h,()=>growLime(rand,x,y,z,h,open));
+}
+function growLime(rand,x,y,z,h,open) {
+  const r=h*(open?.337:.29),trunk=h*.022;
   const detail=randomStream(Math.round(x*913+z*1217));
   const hue=tint(open?0x587535:0x607b36,.91+.14*detail());
   trees.push([x,z,.55]);

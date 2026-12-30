@@ -1,4 +1,5 @@
 import {palaceFloor} from './palaceThresholds.js';
+import {windFrame,windOffset,windMargin} from './wind.js';
 import {createBirds} from './birds.js';
 import {plumes,softwareSmoke} from './hearths.js';
 import {softwareWear} from './roadWear.js';
@@ -10,7 +11,7 @@ import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFirewor
 import {hillSheet,hillMask} from './hillWalk.js';
 import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
-import {batches,localMesh,cross,ring,tri,surface} from './mesh.js';
+import {treeWind,leafTile,batches,localMesh,cross,ring,tri,surface} from './mesh.js';
 import {windowLights} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
@@ -50,7 +51,7 @@ function prepare({data},rigs=[],currents) {
     const end=Math.min(start+192,count);
     let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0;
     for(let i=start;i<end;i+=3) {
-      const k=i*5,kind=bytes[i*20+19],pad=kind===250?1.5:kind===6?9.3:kind===8||kind===9?7:kind>=80&&kind<88?4:0;
+      const k=i*5,kind=bytes[i*20+19],pad=kind===250?1.5:kind===6?9.3:kind===8||kind===9?7:kind>=80&&kind<88?4:windMargin(kind,bytes[i*20+15]);
       if(kind===7 && currents) {
         const id=currents.push(currentMap(xyz,bytes,i))-1;
         bytes[i*20+16]=id>>8;
@@ -59,7 +60,7 @@ function prepare({data},rigs=[],currents) {
       let size=0;
       for(let j=k;j<k+15;j+=5) {
         const x=xyz[j],y=xyz[j+1],z=xyz[j+2];
-        l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y-(kind===6?9.3:0));t=Math.max(t,y+(kind===6?9.3:kind===250?.56:0));
+        l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y-(kind===6?9.3:pad>0 && pad<1?.12:0));t=Math.max(t,y+(kind===6?9.3:kind===250?.56:0));
         n=Math.min(n,z-pad);f=Math.max(f,z+pad);
         size=Math.max(size,Math.abs(x-xyz[k]),Math.abs(y-xyz[k+1]),Math.abs(z-xyz[k+2]));
       }
@@ -139,16 +140,18 @@ function grove(i,j) {
       const h=(fir?25:oak?19:beech?22:15)*s;
       const r=(fir?4.3:oak?6.1:beech?5.3:3.7)*s;
       const turn=.78*x+.57*z,leaf=70+Math.floor(10*((.3187*x+.2131*z)%1+1)%10);
-      surface(39);
-      ring(x,y-1,z,.4*s,h*.86,.07*s,0x604731,4);
-      for(let j=0;j<5;j++) {
-        const a=turn+2.4*j,c=Math.cos(a),d=Math.sin(a);
-        const u=r*(fir?.89-.16*j:.73-.09*j),v=y+h*(fir?.26+.145*j:.48+.09*j);
-        const b=y+h*(fir?.25+.145*j:.29+.09*j);
-        tri([x-d*.14,b,z+c*.14],[x+d*.14,b,z-c*.14],[x+c*u,v,z+d*u],0x604731);
-        if(fir) spray(x,v,z,u*2.6,h*.34,0x395938,a,.31,1);
-        else spray(x+c*u*.6,v,z+d*u*.6,r*1.74,h*.53,oak?0x637637:beech?0x516c34:0x718541,a+1.35,.32,0,leaf);
-      }
+      treeWind(species,y,h,()=>{
+        surface(39);
+        ring(x,y-1,z,.4*s,h*.86,.07*s,0x604731,4);
+        for(let j=0;j<5;j++) {
+          const a=turn+2.4*j,c=Math.cos(a),d=Math.sin(a);
+          const u=r*(fir?.89-.16*j:.73-.09*j),v=y+h*(fir?.26+.145*j:.48+.09*j);
+          const b=y+h*(fir?.25+.145*j:.29+.09*j);
+          tri([x-d*.14,b,z+c*.14],[x+d*.14,b,z-c*.14],[x+c*u,v,z+d*u],0x604731);
+          if(fir) spray(x,v,z,u*2.6,h*.34,0x395938,a,.31,1);
+          else spray(x+c*u*.6,v,z+d*u*.6,r*1.74,h*.53,oak?0x637637:beech?0x516c34:0x718541,a+1.35,.32,0,leaf);
+        }
+      });
     }
   });
 }
@@ -156,6 +159,8 @@ function grove(i,j) {
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
   const smoke=plumes(),foliage=leafSheet();
+  const breeze=new Float32Array(4),shift=new Float32Array(3);
+  const treeResponse=[1,2,3,4,5,6,7,4,6,7,5,3];
   let wear;
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
@@ -244,7 +249,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace && palaceWindows(camera,seen);
     const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
-    if(last===key && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    const windDue=!still && !parish && !camera.inSee && (!enclosed || throughWindow) && seconds-lastWater>=1/12;
+    if(last===key && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    windFrame(weather,seconds,still || (enclosed && !throughWindow),breeze);
     movingStud=false;
     visibleWater=false;
     lastWater=seconds;
@@ -346,9 +353,20 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             launch=1.05+1.92*bytes[a+17]/255;
             if(age>launch/4.905) continue;
           }
+          const tag=normals[a+15],mask=kind>=69 && kind<80;
+          const tile=tag<0 && mask?leafTile(tag):-1;
+          const tree=tag<=-6 && (kind===39 || kind===249 || mask);
+          const herb=tag>0 && (kind===3 || (kind>=70&&kind<80) || kind===92 || kind===93);
+          const sway=!inside && breeze[2]>0 && ((tree && distance<128)||(herb && distance<46));
+          const profile=sway?(tree?treeResponse[Math.floor((-6-tag)/10)]:8+Math.floor((tag-1)/31)):0;
           for(let j=0,k=i*5;j<9;j+=3,k+=5) {
             const u=xyz[k],v=xyz[k+1],q=xyz[k+2];
-            if(kind===250) {
+            if(profile) {
+              const value=normals[k*4+15];
+              const bend=tree?((-6-value)%10)/9:((value-1)%31)/30;
+              windOffset(shift,u,v,q,x,z,profile,bend,breeze);
+              project(j,u+shift[0],v+shift[1],q+shift[2]);
+            } else if(kind===250) {
               project(j,u-age*(.56+1.41*bytes[a+17]/255),v+age*(launch-4.905*age),q+age*1.18*(bytes[a+18]/255-.5));
             } else if(movingStud && kind>=firstJoint) {
               studPoint(bones,kind,bytes[k*4+15]/127,u,v,q,moved);
@@ -378,7 +396,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             r=161;g=122;b=78;
           }
           if(!inside && (kind===3||kind>=70&&kind<80)) {
-            if(normals[a+15]===-5) {
+            if(tile===4) {
               const bloom=.5*smooth((weather.day-110)/11)*smooth((138-weather.day)/11);
               r+=(246-r)*bloom;g+=(211-g)*bloom;b+=(197-b)*bloom;
             }
@@ -416,8 +434,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // Keep short-range water coordinates through the depth test.
           if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
             colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];
-          if(!inside && normals[a+15]<0 && kind>=69 && kind<80)
-            buffer.spray(p,colour,foliage,(-1-normals[a+15])&3,bytes[a+18],bytes[a+38],bytes[a+58]);
+          if(!inside && tile>=0 && tile<=4)
+            buffer.spray(p,colour,foliage,tile&3,bytes[a+18],bytes[a+38],bytes[a+58]);
           else buffer.draw(p,colour);
           total++;
         }

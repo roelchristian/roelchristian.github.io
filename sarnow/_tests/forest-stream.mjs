@@ -1,3 +1,4 @@
+import {leafTile} from '../src/mesh.js';
 import assert from 'node:assert/strict';
 import {forestRender} from '../src/forestRender.js';
 import {terrain} from '../src/estate.js';
@@ -42,7 +43,7 @@ const draw=forestRender(gl,b=>{
   const crown={radius:0,height:0,hazel:false};
   for(let i=0;i<b.count;i++) {
     for(let k=0;k<3;k++) assert.ok(Number.isFinite(xyz[i*5+k]));
-    const kind=bytes[i*20+19],tile=255-bytes[i*20+15];
+    const kind=bytes[i*20+19],tile=leafTile((bytes[i*20+15]<<24)>>24);
     if(kind===39) continue; // bare wood
     assert.ok(tile===0 || tile===1 || tile===3,'Solid crown in the woodland');
     assert.equal(kind,tile===1?69:94,'Evergreen and deciduous calendar');

@@ -1,5 +1,6 @@
 // Plates XXXVII, XXXIX and XLI. The open turf and the line of sight
 // between the middle arch and the island are kept clear.
+import {reedWind,flowerWind} from './herbs.js';
 import {lantern} from './illumination.js';
 import {house,toHill} from './grounds.js';
 import {ring,box,tri,quad,tint,surface,TAU,randomStream} from './mesh.js';
@@ -77,13 +78,13 @@ function border(u,v,terrain,rnd) {
     const [a,b]=toHill(u+du,v+dv),spire=dv<-.12;
     const h=base+.33+.19*rnd()+(spire?.31:0);
     const green=tint(spire?0x4c5e30:0x516a3a,.77+.39*rnd());
-    surface(71+j%6);
+    flowerWind(71+j%6,base+.04);
     for(let k=0;k<7;k++) {
       const t=k*2.4+j,dx=.242*Math.cos(t),dz=.242*Math.sin(t);
       tri([a,base+.033,b],[a+dx,base+.24,b+dz],[a+dx*.64-dz*.44,base+.39,b+dz*.64+dx*.44],tint(green,.81+.055*k));
     }
     tri([a-.017,base+.04,b],[a+.017,base+.04,b],[a,h,b],green);
-    surface(92);
+    flowerWind(92,base+.04);
     const colour=spire?0x9081a1:Math.cos(du*2+u)>.21?0xc98980:0xf0e1bc;
     for(let i=0;i<(spire?8:5);i++) {
       const t=i*2.4+j,r=spire?.072-i*.004:.099,dx=r*Math.cos(t),dz=r*Math.sin(t);
@@ -254,10 +255,10 @@ function shoreRushes(s,terrain,rnd) {
       const v=(lo+hi)/2;
       if(terrain(...toHill(u,v))>.18) lo=v; else hi=v;
     }
-    surface(3);
     for(let j=0;j<12;j++) {
       const [x,z]=toHill(u+rnd()*1.7,lo+rnd()*2.5-1),y=terrain(x,z);
       if(y<-.27 || y>.64) continue;
+      reedWind(3,y);
       for(let k=0;k<6;k++) {
         const a=TAU*rnd(),dx=Math.sin(a),dz=Math.cos(a);
         tri([x-.036*dz,y-.22,z+.036*dx],[x+.036*dz,y-.22,z-.036*dx],

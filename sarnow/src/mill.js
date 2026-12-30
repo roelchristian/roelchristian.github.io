@@ -1,5 +1,6 @@
 // Lower mill, Plate XXV B. Footprints registered on the western bridge.
 // The plan gives no elevations. The timber framing and machinery are conjectural.
+import {sedgeWind} from './herbs.js';
 import {mill as mainMill,wheel} from './millPlan.js';
 import {ribbon,spray} from './current.js';
 import {roomAt} from './illumination.js';
@@ -67,12 +68,14 @@ function buildRace(terrain) {
          (z<228 && x< -447 && x> -461) || rnd()<.29) continue;
       const y=terrain(x,z)-.055,h=.24+.38*rnd();
       if(j%4===0) ring(x,y,z,h*.398,h*.237,h*.208,tint(stone,.62+.35*rnd()),6);
+      sedgeWind(3,y);
       for(let k=0;k<12;k++) {
         const angle=rnd()*TAU,u=Math.cos(angle),v=Math.sin(angle);
         const point=(r,w,H)=>[x+u*r+v*w,y+H,z+v*r-u*w];
         tri(point(.081,-.031,0),point(.081,.031,0),point(.08+rnd()*.31,0,h*(.53+.71*rnd())),
           tint(k%4?0x737735:0xab904a,.72+.37*rnd()));
       }
+      surface(0);
     }
   }
   // Timber sill beneath the overfall and an iron trash rack at the

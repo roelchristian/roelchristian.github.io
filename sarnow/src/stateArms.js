@@ -1,3 +1,4 @@
+import {inscription} from './lettering.js';
 // Herb Sarn, after the painted reception-room carving in the family
 // dossier. Draw in elevation, from the top down. Depth is measured in
 // millimetres from the plaster. Positive x is the viewer's right.
@@ -131,23 +132,6 @@ export function stateArms(point) {
 
 export const familyMotto='AD FONTES AQUARUM';
 
-// Inscriptional capitals. The two coordinates run across the band and
-// down from the cap line. Keep the tail of Q below the baseline.
-const letters={
-  A:[[0,10,4,0,8,10],[1.4,6.7,6.6,6.7],[-.7,10,1.6,10],[6.3,10,8.7,10]],
-  D:[[1,0,1,10],[0,0,4,0,6.4,.8,7.7,2.6,8,5,7.7,7.4,6.4,9.2,4,10,0,10]],
-  F:[[0,0,7,0,7,1.6],[1,0,1,10],[0,10,3,10],[1,4.8,5.5,4.8],[5.5,3.7,5.5,5.9]],
-  O:[[4,0,6,.5,7.6,2.5,8,5,7.6,7.5,6,9.5,4,10,2,9.5,.4,7.5,0,5,.4,2.5,2,.5,4,0]],
-  N:[[0,0,1,0,7,10,7,0],[1,0,1,10],[0,10,2,10],[6,0,8,0]],
-  T:[[0,1.6,0,0,8,0,8,1.6],[4,0,4,10],[2.5,10,5.5,10]],
-  E:[[7,1.6,7,0,0,0],[1,0,1,10],[0,10,7,10,7.5,8.3],[1,4.8,5.5,4.8],[5.5,3.7,5.5,5.9]],
-  S:[[6.7,2.2,6.4,.6,4.6,0,2.6,0,.9,.9,.5,2.4,1.4,3.8,6,6,7,7.4,6.6,9,5,10,2.5,10,.5,9.3,.2,7.7]],
-  U:[[0,0,2.4,0],[1,0,1,7,1.7,9,3.4,10,5.1,10,6.7,9,7.4,7,7.4,0],[6.2,0,8.4,0]],
-  R:[[0,0,4.8,0,6.6,.8,7.2,2.6,6.6,4.1,4.7,5.1,1,5.1],[1,0,1,10],[0,10,2.3,10],[4.2,5.1,7,9.5,8,10]],
-  M:[[0,0,1,0,4.5,8.4,8,0,9,0],[1,0,1,10],[0,10,2,10],[8,0,8,10],[7,10,9,10]]
-};
-letters.Q=[...letters.O,[4.6,8.2,6.6,10.6,9,11.5]];
-
 function scroll(p,sweep) {
   for(const s of sides) {
     const curl=(path,c,z)=>sweep(path.map(([x,y,r])=>[x*s,y,r]),c,z,9);
@@ -162,16 +146,5 @@ function scroll(p,sweep) {
       [50,55,2,8,bronze],[55,61,8,0,burnish],[61,62,0,-18,bronze]])
       quad(band(a,u,d),band(b,u,d),band(b,v,h),band(a,v,h),c);
   }
-  const advance=c=>c===' '?5:c==='M'?11:10;
-  let cursor=-[...familyMotto].reduce((n,c)=>n+advance(c),0)/2;
-  for(const c of familyMotto) {
-    const point=(x,y)=>band((cursor+x+1)*4.18,(y-5)*5.9,7);
-    for(const line of letters[c]??[]) for(let j=2;j<line.length;j+=2) {
-      const x=line[j-2],y=line[j-1],u=line[j],v=line[j+1];
-      const k=.62/Math.hypot(u-x,v-y),dx=(u-x)*k,dy=(v-y)*k;
-      quad(point(x-dy-.32*dx,y+.74*dx-.25*dy),point(x+dy-.32*dx,y-.74*dx-.25*dy),
-        point(u+dy+.32*dx,v-.74*dx+.25*dy),point(u-dy+.32*dx,v+.74*dx+.25*dy),0xf3dab0);
-    }
-    cursor+=advance(c);
-  }
+  inscription(familyMotto,(x,y)=>band(x*4.65,(4.5-y)*6.53,7),0xf3dab0,660/4.65);
 }

@@ -1,3 +1,4 @@
+import {inscription} from './lettering.js';
 // The hill prospect has no connection with the stair on the island.
 // In the terrace frame u points right and v back towards the bridleway.
 import {ring,box,quad,tri,surface,TAU,tint,randomStream} from './mesh.js';
@@ -143,35 +144,15 @@ function bench(site) {
   }
 }
 
-// Cut capitals on a six by nine grid. Each pair is one vertex of a
-// hairline. The same strokes work on the inclined brass and tapering stone.
-const letters={
-  A:'003960 1555',C:'6859190801105061',D:'00094968614000',E:'69090060 0555',
-  F:'000969 0555',G:'68591908011050616434',I:'0020 1019 0929',L:'090060',
-  M:'0009346960',N:'00096069',O:'105061685919080110',P:'00095968655404',
-  Q:'105061685919080110 3360',R:'00095968655404 3460',S:'685919080615546361501001',
-  T:'0969 3930',V:'093069',W:'0910355069',X:'0069 0960',Y:'093469 3430',
-  Ł:'090060 0246',Ś:'685919080615546361501001',
-  0:'105061685919080110',1:'073930 1060',2:'08195968650060',3:'096935546361501001',
-  4:'64044940',5:'690905546361501001',6:'685919080110506164551504',7:'096920',
-  8:'105061645515040110 1555685919080515',9:'0150616859190806155566'
-};
 function stroke(p,x,y,X,Y,width,col) {
   const q=width*.5/Math.hypot(X-x,Y-y),a=(X-x)*q,b=(Y-y)*q;
   quad(p(x-b-a*.48,y+a-b*.48),p(X-b+a*.48,Y+a+b*.48),
        p(X+b+a*.48,Y-a+b*.48),p(x+b-a*.48,y-a-b*.48),col);
 }
 function capitals(p,text,u,h,size,col=0x433d30) {
-  const k=size/9,advance=ch=>ch==='I'?4.5:ch===' '?4:8.5;
-  let x=u-([...text].reduce((n,ch)=>n+advance(ch),0)-2.5)*k*.5;
-  for(const ch of text) {
-    if(ch!==' ') for(const path of letters[ch].split(' ')) {
-      for(let j=2;j<path.length;j+=2)
-        stroke(p,x+path[j-2]*k,h+path[j-1]*k,x+path[j]*k,h+path[j+1]*k,k,col);
-    }
-    if(ch==='Ś') stroke(p,x+2*k,h+10*k,x+4*k,h+12*k,k,col);
-    x+=k*advance(ch);
-  }
+  const k=size/9;
+  const width=[...text].reduce((n,ch)=>n+(ch==='I'?4.5:ch===' '?4:8.5),-2.5);
+  inscription(text,(x,y)=>p(u+x*k,h+y*k),col,width);
 }
 
 function obelisk() {
@@ -204,7 +185,7 @@ function obelisk() {
   capitals(cut,'FECISTI',0,.684,.039);
   for(const t of [-1,1]) stroke(cut,t*.024,.614,t*.122,.614,.0038,0x877248);
   quad(cut(-.012,.614),cut(0,.626),cut(.012,.614),cut(0,.602),0x877248);
-  capitals(cut,'MDCCCXLVIII',0,.505,.032,0x695535);
+  capitals(cut,'MDCCCXLVIII',0,.502,.036,0x695535);
 }
 
 function brass() {

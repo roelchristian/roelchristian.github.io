@@ -1,3 +1,4 @@
+import {sedgeWind} from './herbs.js';
 import {estateTree} from './estateTrees.js';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
 import {along,flights,railLines} from './hillWalk.js';
@@ -44,9 +45,9 @@ function handrail([x,z,u,v],i) {
 // Low, irregular clumps of woodrush and broad leaves on the cut banks.
 // Deep roots keep them grounded where the survey triangles meet the slope.
 function verge(x,z,rng) {
-  surface(3);
   for(let j=0;j<3;j++) {
     const a=x+rng()*.61,b=z+rng()*.61,y=terrain(a,b),size=.16+.37*rng();
+    sedgeWind(3,y);
     const green=tint(j?0x647731:0x425c29,.88+rng()*.23);
     for(let k=0;k<7;k++) {
       const t=k*2.4+rng()*.42,dx=size*Math.cos(t),dz=size*Math.sin(t);

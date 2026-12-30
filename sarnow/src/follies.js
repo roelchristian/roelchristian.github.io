@@ -1,3 +1,4 @@
+import {reedWind} from './herbs.js';
 import {buildGallery,clearFloor,centre,lower,upper} from './belvedere.js';
 // Pleasure-ground buildings. Locations follow XVI and XXV, elevations
 // and joinery are conjectural. Datum is the surface of the Great Lake.
@@ -258,7 +259,7 @@ function islandBelvedere() {
 // rushes grow at the actual waterline, in the lee of the timber structures.
 function rushes() {
   const seed=randomStream(1890);
-  surface(3);
+  reedWind(3,0);
   for(const centre of [-42,-40,-38,-24,-22,-19,-15,-13,-6,-5,-1,11,13,16]) {
     for(let i=0;i<16;i++) {
       const x=centre+2.35*(seed()-.5);

@@ -1,6 +1,6 @@
 // Each profile describes the mature half-spread, the first fork and the
 // turn of the lower scaffold branches. Heights come from the estate plans.
-import {tri,quad,ring,tint,randomStream,surface,TAU} from './mesh.js';
+import {treeWind,tri,quad,ring,tint,randomStream,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 
 const profiles={
@@ -69,6 +69,10 @@ function conifer(x,y,z,h,w,detail,rng,spruce) {
 // Static woodland, orchard rows and individual trees. A separate stream
 // keeps changes to a branch from moving the next tree or any nearby path.
 export function estateTree(x,y,z,h,w,kind,detail=false,colour) {
+  treeWind(kind,y,h,()=>growTree(x,y,z,h,w,kind,detail,colour));
+}
+
+function growTree(x,y,z,h,w,kind,detail,colour) {
   const rng=randomStream(Math.round(x*9973+z*871)),leaf=70+Math.floor(rng()*10);
   if(kind==='fir' || kind==='spruce') return conifer(x,y,z,h,w,detail,rng,kind==='spruce');
   const profile=profiles[kind];

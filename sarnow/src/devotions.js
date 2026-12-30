@@ -1,3 +1,4 @@
+import {inscription} from './lettering.js';
 // Fittings beneath the west gallery and the Stations in the window bays.
 import {quad,tri,ring,surface} from './mesh.js';
 import {bronze,ebony,gold,walnut,cross,rosette} from './fittings.js';
@@ -68,16 +69,7 @@ function station(f,v,i) {
   // independently of the resolution of the Passion scenes.
   const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV'][i];
   block(5.382,y-.114,v,.047,.099,.28,ebony);
-  const line=(a,b)=>{
-    const pt=(x,t)=>p(5.35,y-.099+t*.071,v+x);
-    quad(pt(a-.006,0),pt(a+.006,0),pt(b+.006,1),pt(b-.006,1),gold);
-  };
-  [...roman].forEach((letter,j)=>{
-    const c=(j-(roman.length-1)/2)*.057;
-    if(letter==='I') line(c,c);
-    if(letter==='V') {line(c,c-.019);line(c,c+.019);}
-    if(letter==='X') {line(c+.02,c-.02);line(c-.02,c+.02);}
-  });
+  inscription(roman,(x,t)=>p(5.35,y-.099+t*.0079,v+x*.0073),gold);
   stationPainting(p,v,i,w,h,y);
 }
 

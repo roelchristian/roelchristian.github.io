@@ -26,6 +26,10 @@ From the [park gate](./?view=gate&ride&date=05-21) the inner files of limes foll
 
 At the [Water meadows](./?view=meadows&date=06-20), red and white clover grows amongst taller grasses and scattered flowers. Reeds stand in the [shallows](./?view=shallows) with sedges behind them. The [winter ride](./?view=wood&ride&season=winter) exposes the high forks of the beeches, lower oak boughs and hazel stools beneath the oaks. Individual planting choices and flowering dates are interpretations.
 
+A gust travels through neighbouring crowns and across the grass in real time, even with the clock accelerated. Oaks and walnuts move slowly, willow tips trail and the reeds bend in longer waves than the sedges. Rain and snow strengthen the wind. Reduced motion holds the planting still. Movement fades out over 58–128 m for trees and 18–46 m for low plants. The wind uses the existing vertex stream and leaves the cached sun shadows at rest.
+
+The [Belweder obelisk](./?view=obelisk&time=11:00) opens on the marble inscription. The letters here and on the estate's memorials use proportional Roman capitals drawn with curved outlines.
+
 ## The working estate
 
 Follow the [village road](./?view=village&ride) past the household plots to the [inn](./?view=inn&time=11:30). The high road carries two pairs of wheel marks. Narrower lanes have a single pair. There are gaps in the drainage ditches at the entrances to the holdings. Rain darkens the verges and wheel marks.

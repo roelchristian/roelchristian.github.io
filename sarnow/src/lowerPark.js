@@ -1,5 +1,6 @@
+import {grassWind} from './herbs.js';
 import {toHill} from './grounds.js';
-import {randomStream,surface,tint,tri,TAU} from './mesh.js';
+import {treeWind,randomStream,surface,tint,tri,TAU} from './mesh.js';
 
 // On the outer edge of the first bend, looking down the gravel walk.
 export const lowerView={label:'Lower park',slug:'lower-park',aliases:'park walk lower walk benches',
@@ -59,21 +60,23 @@ export function buildShrubberies(crown,terrain) {
       const y=terrain(a,b),size=h*(.45+.27*rand()+.4*Math.sin(t*Math.PI));
       // Coppiced stems fan from one stool. Leave their forks in winter.
       const col=tint(green,.85+.28*rand());
-      for(let j=0;j<4;j++) {
-        const turn=angle+j*2.4,dx=size*Math.cos(turn),dz=size*Math.sin(turn);
-        const tip=[a+dx*.59,y+size*(.55+.28*rand()),b+dz*.59];
-        const fork=[a+dx*.21,y+size*.31,b+dz*.21];
-        surface(39);
-        tri([a-.06,y-.19,b-.045],[a+.06,y-.19,b+.045],tip,0x574330);
-        tri(fork,[fork[0]+dz*.054,fork[1],fork[2]-dx*.054],[tip[0]+dz*.22,tip[1]-.13,tip[2]-dx*.22],0x705540);
-        surface(kind);
-        crown(...tip,size*(.43+.23*rand()),size*.48,tint(col,.86+.26*rand()),5,rand);
-      }
+      treeWind('hazel',y,size*1.28,()=>{
+        for(let j=0;j<4;j++) {
+          const turn=angle+j*2.4,dx=size*Math.cos(turn),dz=size*Math.sin(turn);
+          const tip=[a+dx*.59,y+size*(.55+.28*rand()),b+dz*.59];
+          const fork=[a+dx*.21,y+size*.31,b+dz*.21];
+          surface(39);
+          tri([a-.06,y-.19,b-.045],[a+.06,y-.19,b+.045],tip,0x574330);
+          tri(fork,[fork[0]+dz*.054,fork[1],fork[2]-dx*.054],[tip[0]+dz*.22,tip[1]-.13,tip[2]-dx*.22],0x705540);
+          surface(kind);
+          crown(...tip,size*(.43+.23*rand()),size*.48,tint(col,.86+.26*rand()),5,rand);
+        }
+      });
       // Tufts of coarse grass emerge from the outer lip of the thicket.
-      surface(3);
       for(let i=0;i<5;i++) {
         const s=angle+2.4*i,r=size*(.92+rand()*.62);
         const p=a+r*Math.cos(s),q=b+r*Math.sin(s),base=terrain(p,q);
+        grassWind(3,base);
         for(let j=0;j<5;j++) {
           const w=s+j*2.4,dx=Math.cos(w),dz=Math.sin(w),reach=.14+.23*rand();
           tri([p-.046*dz,base-.13,q+.046*dx],[p+.046*dz,base-.13,q-.046*dx],

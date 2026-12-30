@@ -3,7 +3,7 @@
 import {toHill} from './grounds.js';
 import {estateTree,plume} from './estateTrees.js';
 import {terrain,trees} from './estate.js';
-import {TAU,randomStream,quad,tri,tint,surface} from './mesh.js';
+import {treeWind,TAU,randomStream,quad,tri,tint,surface} from './mesh.js';
 
 const oak={bark:0x544534,leaf:0x536931,spread:.49,girth:.031,arms:15};
 const beech={bark:0x787468,leaf:0x48612f,spread:.38,girth:.024,arms:11};
@@ -42,6 +42,10 @@ function join(a,b,col) {
 }
 
 function specimen(kind,x,z,h) {
+  const name=kind===oak?'oak':kind===birch?'birch':'beech';
+  treeWind(name,terrain(x,z),h,()=>growSpecimen(kind,x,z,h));
+}
+function growSpecimen(kind,x,z,h) {
   const rand=randomStream(Math.round(9973*x+871*z)),phase=TAU*rand();
   const leaf=70+Math.floor(10*rand()),hue=tint(kind.leaf,.91+.16*rand());
   const silver=kind===birch,old=kind===oak;

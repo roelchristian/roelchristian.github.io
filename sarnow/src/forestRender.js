@@ -1,4 +1,4 @@
-import {localMesh,tri,ring,tint,surface,TAU} from './mesh.js';
+import {treeWind,localMesh,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
 import {woodedPatch,valleyLimit} from './forestPlan.js';
@@ -83,7 +83,7 @@ function deciduous(name,close) {
       spray(...fork,width*.85,height*.78,tint(tone,1+.09*side),angle,side*.96);
     }
   }
-  if(close && oak) hazel();
+  if(close && oak) treeWind('hazel',0,2.4,hazel);
 }
 
 function silverFir(close) {
@@ -129,11 +129,13 @@ function tree(name,close) {
     silverFir(close);
     // A low patch on just one side of the roots. The turn of the
     // individual tree puts it on different sides of the ride.
-    if(close) for(let j=0;j<5;j++) {
-      const a=.56*j,d=.93+.18*cos(5*j);
-      spray(d*cos(a),.15,d*sin(a),1.12,1.06+.25*sin(4*j),
-        tint(0x5c7434,.86+.14*sin(5*j)),a+1.57,.55*sin(4*j),3);
-    }
+    if(close) treeWind('hazel',0,.9,()=>{
+      for(let j=0;j<5;j++) {
+        const a=.56*j,d=.93+.18*cos(5*j);
+        spray(d*cos(a),.15,d*sin(a),1.12,1.06+.25*sin(4*j),
+          tint(0x5c7434,.86+.14*sin(5*j)),a+1.57,.55*sin(4*j),3);
+      }
+    });
   } else deciduous(name,close);
 }
 
@@ -192,7 +194,7 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
     gl.vertexAttribDivisor(3,1);
     return block;
   }
-  const models=species.map(name=>[true,false].map(close=>model(()=>tree(name,close))));
+  const models=species.map(name=>[true,false].map(close=>model(()=>treeWind(name,0,trees[name].h,()=>tree(name,close)))));
   const far=[false,true].map(fir=>model(()=>distant(fir)));
   const woods=indexWoods(),resident=new Set();
   function plant(p) {

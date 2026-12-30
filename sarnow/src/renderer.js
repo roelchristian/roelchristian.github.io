@@ -1,4 +1,5 @@
 import {palaceFloor} from './palaceThresholds.js';
+import {windFrame} from './wind.js';
 import {createBirds} from './birds.js';
 import {birdRenderer} from './birdRender.js';
 import {wearMask} from './roadWear.js';
@@ -396,6 +397,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let flock;
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1;
+  const breeze=new Float32Array(4);
   let last='', lastWater=-1, drawHorse, lastHorse;
   let streamX,streamZ,nearStream=false;
   const bones=poseBuffer();
@@ -547,6 +549,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       : viewTest(position,forward,right,up,fx,fy);
     const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
     const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
+    windFrame(report,seconds,still || !outdoors,breeze);
     const fires=smoke.collect(x,z,outdoors,light.hour,report);
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
     // From the crest, a level gaze takes in both millponds. The near-bank
@@ -653,6 +656,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform4fv(land.u.wickets,wickets);
       gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);
       gl.uniform1f(land.u.clock,seconds);
+      gl.uniform4fv(land.u.breeze,breeze);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
       if(camera.service==='mill') {
@@ -863,7 +867,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const millDue=!still && seconds-lastWater>1/24 && (camera.service==='mill'
       ? inView(driveBounds) : !enclosed && Math.abs(x+455)<65 && Math.abs(z-230)<65 &&
         inView({l:-460,r:-450,b:.24,t:9.49,n:227,f:233}));
-    if(birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    // No additional pass on a ride. Only wake an otherwise idle outdoor
+    // view at a limited rate, leaving shadows and reflections on their budgets.
+    const windDue=breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
+    if(windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);

@@ -1,5 +1,6 @@
 // Low colonies on the lower walk. The seats and the new oaks leave the
 // gravel side open, with the ferns tucked into the shade behind the seats.
+import {grassWind,flowerWind,sedgeWind} from './herbs.js';
 import {terrain} from './estate.js';
 import {tri,quad,tint,surface,randomStream,TAU} from './mesh.js';
 
@@ -7,7 +8,7 @@ const {sin,cos}=Math;
 
 function fern(x,y,z,rand) {
   const a=TAU*rand(),size=.52+.32*rand();
-  surface(72+Math.floor(5*rand()));
+  sedgeWind(72+Math.floor(5*rand()),y);
   // The older fronds bow down, the new ones stand nearly upright.
   for(let i=0;i<6;i++) {
     const angle=a+i*2.4,u=cos(angle),v=sin(angle);
@@ -34,7 +35,7 @@ function flower(x,y,z,rand,bell) {
   const height=(bell?.34:.43)+rand()*.23;
   const point=(r,w,h)=>[x+r*u-w*v,y+h,z+r*v+w*u];
   const tip=point(.094,0,height);
-  surface(73+Math.floor(4*rand()));
+  flowerWind(73+Math.floor(4*rand()),y);
   tri(point(-.01,0,-.08),point(.01,0,-.08),tip,0x677a38);
   tri(point(0,-.01,-.08),point(0,.01,-.08),tip,0x526631);
   for(const s of [-1,1]) {
@@ -43,7 +44,7 @@ function flower(x,y,z,rand,bell) {
   }
   // Late leaf thresholds let the flowers open after the basal foliage
   // and fade before it on both the full and software renderers.
-  surface(78+(rand()<.48?1:0));
+  flowerWind(78+(rand()<.48?1:0),y);
   if(bell) {
     // Pendant blue cups, each flaring to five points.
     const blue=tint(0x7874bd,.85+.38*rand());
@@ -93,7 +94,7 @@ export function buildParkFlora() {
       const y=terrain(X,Z);
       plant(X,y,Z,rand,bell);
       const green=tint(0x728237,.79+.36*rand());
-      surface(71);
+      grassWind(71,y);
       for(let j=0;j<8;j++) {
         const q=rand()*TAU,dx=cos(q),dz=sin(q),h=.11+.24*rand();
         tri([X-dz*.026,y-.08,Z+dx*.026],[X+dz*.026,y-.08,Z-dx*.026],

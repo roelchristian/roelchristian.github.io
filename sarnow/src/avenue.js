@@ -1,12 +1,13 @@
 // Plates XVI and XVIII share a six-metre drive. Measure planting intervals
 // along it, independently of the number of vertices used to survey a bend.
+import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {plume} from './estateTrees.js';
 import {limeDrive} from './parkroads.js';
 import {roads} from './grounds.js';
 import {gateX} from './parkGate.js';
 import {terrain,trees} from './estate.js';
-import {randomStream,ring,tri,quad,tint,surface,TAU} from './mesh.js';
+import {treeWind,randomStream,ring,tri,quad,tint,surface,TAU} from './mesh.js';
 
 function alignment() {
   const line=[...limeDrive,...roads[0][0].slice(1)];
@@ -52,7 +53,11 @@ export function markDrive(data,size) {
 
 const {sin,cos}=Math;
 function avenueTree(x,z,h,rand,chestnut) {
-  const y=terrain(x,z),r=h*((chestnut?.36:.275)+.073*rand()),w=h*(.019+rand()*.009);
+  const y=terrain(x,z);
+  return treeWind(chestnut?'chestnut':'lime',y,h,()=>growAvenueTree(x,y,z,h,rand,chestnut));
+}
+function growAvenueTree(x,y,z,h,rand,chestnut) {
+  const r=h*((chestnut?.36:.275)+.073*rand()),w=h*(.019+rand()*.009);
   const hue=chestnut?tint(0x486830,.84+.29*rand()):[0x637836,0x73833a,0x576f31,0x657b38,0x596f36][Math.floor(rand()*5)];
   const bark=tint(chestnut?0x50392d:0x594b3c,.82+.32*rand());
   const phase=TAU*rand(),lean=h*(rand()-.5)*.099;
@@ -153,7 +158,7 @@ function verge(point,run,occupied) {
     for(let i=0;i<width*6;i++) {
       const [x,z]=point(d+(rand()-.5)*width*1.8,side*(off+.62*(rand()-.5)));
       const y=terrain(x,z),h=height*(.46+rand()*.72);
-      surface(3);
+      grassWind(3,y);
       for(let j=0;j<5;j++) {
         const t=TAU*rand(),u=cos(t),v=sin(t),s=.034+rand()*.043;
         const r=h*(.24+.63*rand());
@@ -161,7 +166,7 @@ function verge(point,run,occupied) {
           [x-v*r,y+h*(.57+rand()*.55),z+u*r],tint(hue,.74+rand()*.49));
       }
       if(bloom && rand()<.36) {
-        surface(93);
+        flowerWind(93,y);
         const tip=[x+.065,y+h+.14,z+.014];
         tri([x-.014,y-.09,z],[x+.014,y-.09,z+.016],tip,0x767c39);
         for(let j=0;j<4;j++) {

@@ -1,5 +1,6 @@
 // Hay meadows on plate II and the ragged waterline of XVII. Everything
 // belongs to the existing terrain cells and uses their distance thinning.
+import {grassWind,flowerWind,reedWind,sedgeWind} from './herbs.js';
 import {lake,shore} from './estate.js';
 import {meadows,park} from './landPlan.js';
 import {roads,villageLots} from './grounds.js';
@@ -42,7 +43,7 @@ function pathIndex() {
 
 function tuft(x,y,z,h,rng) {
   const a=rng()*TAU,c=tint(0x758736,.76+.43*rng());
-  surface(71+Math.floor(rng()*4));
+  grassWind(71+Math.floor(rng()*4),y);
   for(let j=0;j<5;j++) {
     const u=cos(a+j*2.4),v=sin(a+j*2.4),r=(.14+.66*rng())*h;
     const b=x+.26*u*r,d=z+.26*v*r,w=.011+.016*rng();
@@ -66,7 +67,7 @@ function bloom(x,y,z,kind,rng) {
   const clover=kind<2,a=TAU*rng(),h=(clover?.19:.41)+rng()*(clover?.14:.21);
   const p=(t,r,v)=>[x+cos(t)*r,y+v,z+sin(t)*r];
   const tip=p(a,.065,h);
-  surface(73);
+  flowerWind(73,y);
   tri(p(a,-.013,-.055),p(a,.013,-.055),tip,0x537434);
   tri(p(a-1.57,.011,-.055),p(a+1.57,.011,-.055),tip,0x70813a);
   // Three broad leaflets, each folded along the midrib.
@@ -80,7 +81,7 @@ function bloom(x,y,z,kind,rng) {
     }
   }
   // Flower heads emerge after the grass and die back before the stems.
-  surface(78+kind%2);
+  flowerWind(78+kind%2,y);
   const col=[0xc75477,0xf3e6cf,0x9075c5,0xffcf42,0xfff9e3][kind];
   const petal=(t,r,v)=>[tip[0]+cos(t)*r,tip[1]+v+.3*sin(t-a)*r,tip[2]+sin(t)*r];
   if(clover) {
@@ -141,7 +142,7 @@ function waterside(x,y,z,reed,rng) {
   const a=rng()*TAU,h=reed?1.36+.84*rng():.39+.41*rng();
   const p=(t,r,w,v)=>[x+cos(t)*r-sin(t)*w,y+v,z+sin(t)*r+cos(t)*w];
   if(reed) {
-    surface(3);
+    reedWind(3,y);
     const lean=.08+.23*rng(),r=lean*h;
     quad(p(a,0,-.013,-.14),p(a,0,.013,-.14),p(a,r,.009,h),p(a,r,-.009,h),0xa79854);
     quad(p(a,-.012,0,-.14),p(a,.012,0,-.14),p(a,r+.009,0,h),p(a,r-.009,0,h),0x8f8543);
@@ -152,7 +153,7 @@ function waterside(x,y,z,reed,rng) {
         tri(top,[top[0]+.073*cos(t),top[1]+.15,top[2]+.073*sin(t)],tip,0x91673b,0xc4a473,0xc2af84);
       }
     }
-    surface(71);
+    reedWind(71,y);
     for(let i=0;i<5;i++) {
       const f=.11+i*.136,t=a+i*2.4;
       const base=p(a,r*f,0,h*f-.14*(1-f));
@@ -162,7 +163,7 @@ function waterside(x,y,z,reed,rng) {
       tri(b,c,leaf(.43-.026*i,.043,.17+.043*i),0x738744,0x819348,0xa9ae5d);
     }
   } else {
-    surface(72);
+    sedgeWind(72,y);
     for(let j=0;j<7;j++) {
       const t=a+j*2.4,d=h*(.96-.11*j),v=h*(.51+.074*j)*(.72+.34*rng());
       const col=tint(0x617a37,.78+.42*rng());

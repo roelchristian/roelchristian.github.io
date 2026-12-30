@@ -1,3 +1,4 @@
+import {inscription as capitals} from './lettering.js';
 // Older family vault beneath the sanctuary. The stone is lifted from
 // the chapel side. The stair and its well belong to the lower mesh.
 import {box,quad,ring,surface,tint,TAU} from './mesh.js';
@@ -25,26 +26,8 @@ const b=(x,y,z,w,h,d,c)=>box(...p(x,y,z),w,h,d,c);
 const signs=[-1,1];
 
 // Short lapidary inscriptions. No personal names or dates are assumed.
-const capitals={
-  D:[[0,0,0,10,4,10,7,7,7,3,4,0,0,0]],
-  O:[[2,0,0,2,0,8,2,10,5,10,7,8,7,2,5,0,2,0]],
-  M:[[0,0,0,10,3.5,4,7,10,7,0]],
-  P:[[0,0,0,10,5,10,7,8,7,6,5,4,0,4]],
-  A:[[0,0,3.5,10,7,0],[1,3,6,3]],
-  X:[[0,0,7,10],[7,0,0,10]],
-  V:[[0,10,3.5,0,7,10]],
-  I:[[3.5,0,3.5,10],[1,0,6,0],[1,10,6,10]],
-  R:[[0,0,0,10,5,10,7,8,7,6,5,4,0,4],[3,4,7,0]]
-};
 function inscription(word,height,at,col) {
-  const scale=height/10;
-  [...word].forEach((letter,i)=>{
-    const pt=(x,y)=>at((x-3.5+12*(i-(word.length-1)/2))*scale,y*scale);
-    for(const path of capitals[letter]) for(let j=0;j<path.length-2;j+=2) {
-      const [x,y,u,v]=path.slice(j,j+4),f=.6/Math.hypot(u-x,v-y),a=f*(v-y),d=f*(x-u);
-      quad(pt(x+a,y+d),pt(x-a,y-d),pt(u-a,v-d),pt(u+a,v+d),col);
-    }
-  });
+  capitals(word,(x,y)=>at(x*height/9,y*height/9),col);
 }
 
 export function buildChapelMemorials() {

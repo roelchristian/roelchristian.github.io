@@ -1,4 +1,5 @@
 import {westFoot} from './palaceThresholds.js';
+import {sedgeWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {buildGroundcover} from './groundcover.js';
 import {nearDrain,cut} from './roadWear.js';
@@ -313,10 +314,12 @@ function woodland() {
         tree(p,q,5+seed()*6,false,0x546d3d,Math.sin(p*.52+q*.21)>.31?'pollard':'alder');
       for(let k=0;k<14;k++) {
         const u=p+seed()*1.3-.65,v=q+seed()*1.3-.65,y=terrain(u,v)-.12;
+        sedgeWind(3,y+.12);
         tri([u-.11,y,v],[u+.08,y,v+.12],[u+seed()*.4,y+.46+seed()*.68,v],k%3?0x778040:0xa6a059);
       }
     }
   }
+  surface(0);
   buildAvenue((x,z)=>occupied.has(key(x,z)));
   // Preserve the original planting seeds on the lake side and in the
   // established clumps, independent of the avenue's number of trees.

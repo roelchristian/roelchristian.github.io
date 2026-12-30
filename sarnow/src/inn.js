@@ -1,3 +1,4 @@
+import {grassWind} from './herbs.js';
 import {hearth} from './hearths.js';
 // Street elevation after Plate VIII. All joinery is laid out in the same
 // local frame as the floor plan, including the return into the kitchen.
@@ -166,7 +167,7 @@ export function innFront(terrain,frame) {
     }
   }
   const rand=randomStream(1857);
-  surface(3);
+  grassWind(3,y-.33);
   for(const a of [-12.47,-10.38,-7.23,-4.48,4.5,7.24,10.4,12.1]) for(let i=0;i<11;i++) {
     const x=a+.86*rand(),z=5.52+.43*rand();
     for(let j=0;j<5;j++) tri(p(x-.028,-.447,z),p(x+.032,-.447,z),

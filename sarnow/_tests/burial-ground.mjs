@@ -25,7 +25,9 @@ for(let i=0;i<mesh.data.count;i+=6) {
   const [x,y,z]=mesh.data.xyz.subarray(5*i,5*i+3);
   if(Math.abs(x-cx-.426)<.0002 && y<top+.01 && y>top-.16) date.push(z-cz);
 }
-assert.equal(date.length,20);
+// Rounded counters in the 8 and 6 must occupy their own stations.
+assert(date.filter(z=>z>0 && z<.12).length>=24);
+assert(date.filter(z=>z<0 && z>-.12).length>=12);
 assert(date[0]>date[1] && date[1]>.17 && date.at(-1)<-.14);
 for(const [i,g] of graves.entries()) {
   const {x,z,length,width}=g;

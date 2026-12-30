@@ -1,5 +1,6 @@
 // Plate XVII fixes the wooded shore. A light timber stage and a short
 // gravel walk serve the clearing between the existing trees.
+import {reedWind,sedgeWind} from './herbs.js';
 import {box,ring,tri,tint,randomStream,surface,TAU} from './mesh.js';
 
 export const islandPier={x:-99,z:395};
@@ -88,7 +89,6 @@ function bench(terrain) {
 function undergrowth(terrain,rnd) {
   // Broken stretches of rushes leave the water at the pier clear. Lower,
   // spreading clumps of sedge and woodruff follow the shaded walk uphill.
-  surface(3);
   for(const [a,b] of [[-109,406.8],[-104,405.3],[-94.5,402.3],[-89,405],
       [-79,424],[-60,461],[-85,489],[-123,438],[-135,406],
       [-96,411],[-106,414],[-97,418],[-104,422],[-104,427],[-99,429]]) {
@@ -96,6 +96,7 @@ function undergrowth(terrain,rnd) {
       const x=a+4*rnd()-2,z=b+2*rnd()-1,y=terrain(x,z);
       if(y<-.36) continue;
       const wet=y<.59,h=wet?.7+.68*rnd():.21+.27*rnd();
+      if(wet) reedWind(3,y); else sedgeWind(3,y);
       const base=[x,y-.36,z],colour=tint(wet?0x88944b:0x537637,.74+.34*rnd());
       for(let i=0;i<8;i++) {
         const angle=i*2.4+j,u=Math.cos(angle),v=Math.sin(angle),r=.15+.34*rnd();

@@ -1,3 +1,4 @@
+import {windGLSL} from './wind.js';
 import {harvestClip,harvestColour} from './harvestSeason.js';
 import {innMotion} from './innMotion.js';
 import {wearGLSL} from './roadWear.js';
@@ -85,6 +86,9 @@ vec3 shadowPosition(vec3 p){
 }
 `;
 export const meshVertex = scene+lightSpace+`
+#ifndef PALACE_INTERIOR
+${windGLSL}
+#endif
 layout(location=0) in vec3 vertex;
 layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
@@ -146,6 +150,21 @@ void main(){
   // Limewashed walls carry the height of their footing in the spare
   // byte. Keep it out of the window-light lookup after decoding.
   if(kind==50.) { pictureUV.x=.5*room-12.;room=0.; }
+  // Decode the plant byte before interpolation. Only the original tile
+  // number reaches the fragment shader, including on bare winter limbs.
+  float response=0.,bend=0.;
+  if(room<=-6. && (kind==39. || kind==249. || (kind>=69. && kind<80.))) {
+    float code=-6.-room,profile=floor(code*.1);
+    response=profile<7.?profile+1.:profile==7.?4.:profile==8.?6.:
+             profile==9.?7.:profile==10.?5.:3.;
+    bend=(code-10.*profile)/9.;
+    room=(kind==39. || kind==249. || profile==11.) ? 0. : -1.-max(0.,profile-6.);
+  } else if(room>0. && (kind==3. || (kind>=70. && kind<80.) || kind==92. || kind==93.)) {
+    float code=room-1.,profile=floor(code/31.);
+    response=8.+profile;
+    bend=(code-31.*profile)/30.;
+    room=0.;
+  }
   if(room<0. && kind>=69. && kind<80.) {
     float tile=mod(-1.-room,4.);
     vec2 corner=vec2(mod(paint.b,2.),mod(floor(paint.b*.5),2.));
@@ -190,6 +209,9 @@ void main(){
     pigment.rgb*=.91+.19*cos(turn*3.1);
     if(paint.a==3.) pigment.r+=.044*sin(turn);
   }
+  // Evaluate in world coordinates after the woodland instance transform.
+  // Cached sun maps retain the resting silhouette between light updates.
+  if(response>0. && !depthOnly) pos+=windOffset(pos,eye,response,bend);
 #endif
 #ifdef STUD_INTERIOR
   if(kind>=${firstJoint}.) {

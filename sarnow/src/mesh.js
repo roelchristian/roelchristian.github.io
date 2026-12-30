@@ -57,27 +57,63 @@ class Vertices {
     const v=(this.count++-this.#start)*5, k=v*4;
     xyz[v]=x; xyz[v+1]=y; xyz[v+2]=z;
     for(let i=0;i<3;i++) bytes[k+12+i]=Math.round(n[i]*127);
-    bytes[k+15]=room;
+    bytes[k+15]=herb || species ? plantTag(kind,y) : room;
     bytes[k+16]=col>>16; bytes[k+17]=col>>8;
     bytes[k+18]=col; bytes[k+19]=kind;
   }
 }
 
 let material = 0, room = 0;
-export function surface(id,light=0) { material=id; room=light; }
+export function surface(id,light=0) { material=id; room=light; herb=0; }
+
+// Plant metadata lives in the existing signed room byte. A blade bends
+// progressively along its length. Positive values are reserved for herbs
+// on outdoor plant surfaces. A normal surface call ends that assignment.
+let herb=0,base=0,scale=0,species=0,root=0,height=0;
+export function windSurface(kind,group,y,h) {
+  surface(kind);
+  herb=1+(group-8)*31;
+  base=y; scale=30/h;
+}
+const groups={oak:1,walnut:1,beech:2,chestnut:2,lime:3,hornbeam:3,fir:4,spruce:4,
+  alder:5,birch:5,apple:5,pear:5,willow:6,pollard:6,hazel:7};
+export function treeWind(name,y,h,build) {
+  const previous=species,foot=root,size=height;
+  herb=0;
+  species=groups[name];root=y;height=h;
+  try {return build();} finally {species=previous;root=foot;height=size;}
+}
+// Negative codes 1–5 are still sprays. 6–125 carry a species/tile pair
+// and one of ten flex levels. Avoid displacing the base of the trunk.
+function plantTag(kind,y) {
+  if(herb) return herb+Math.round(Math.min(30,Math.max(0,(y-base)*scale)));
+  const blade=kind>=69 && kind<80 || kind===94;
+  if(!blade && kind!==39 && kind!==249) return room;
+  const profile=!blade || room===-1 ? species-1 : room===0 ? 11 : 5-room;
+  const f=Math.min(1,Math.max(0,(y-root)/height));
+  let bend=f*(.22+.78*f);
+  // The ends of pendant willow switches are freer than their shoulders.
+  if(room===-3) bend=.57+.38*(1-f);
+  return -6-profile*10-Math.round(9*bend);
+}
+export function leafTile(tag) {
+  if(tag>=-5) return -1-tag;
+  return Math.max(0,Math.floor((-6-tag)/10)-6);
+}
 
 // Moving parts have their own local coordinates, independent of terrain cells.
 let target;
 export function localMesh(build) {
-  const previous=target, paint=material, light=room;
+  const previous=target, paint=material, light=room, tree=species, group=herb, foot=base, slope=scale;
   target={x:0,z:0,radius:0,data:new Vertices()};
-  surface(0);
+  surface(0);species=0;
   try {
     build();
     return target;
   } finally {
     target=previous;
     surface(paint,light);
+    species=tree;herb=group;base=foot;scale=slope;
   }
 }
 
@@ -177,10 +213,10 @@ export function winterBoughs(x,y,z,h,r,detail=false) {
 // select an atlas tile. The two low colour bits give exact corner UVs
 // without widening the vertex stream, including in the shadow pass.
 export function leafQuad(a,b,c,d,colour,tile,kind,flip) {
-  const paint=material,light=room;
+  const paint=material,light=room,group=herb;
   surface(kind,-1-tile);
   const left=(colour&~3)+flip,right=left^1;
   tri(a,b,c,left,right,right+2);
   tri(a,c,d,left,right+2,left+2);
-  surface(paint,light);
+  surface(paint,light);herb=group;
 }
