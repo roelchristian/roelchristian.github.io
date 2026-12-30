@@ -1,4 +1,5 @@
 import {seeRoom} from './seeAccess.js';
+import {readAt} from './forestFinds.js';
 import {woodView,warningDistance,toEdge} from './valleyPlan.js';
 import {valleyLimit,treeLine,boundary,inWoods,clearCentre} from './forestPlan.js';
 import {woods,meadows,fields,landViews} from './landPlan.js';
@@ -399,6 +400,11 @@ function draw(canvas,camera,viewport,span,cache,building) {
       ctx.fillStyle=colours().dot;ctx.fill();
     }
   }
+  // A find belongs to the observer, never to a pan or a directory search.
+  if(camera.wayside && (!full || scale*1900>Math.min(w,h))) {
+    const f=camera.wayside;
+    star(ctx,point(camera.x,camera.z),point(f.x,f.z));
+  }
   if(cache) {
     cache.x=camera.x;cache.z=camera.z;cache.scale=scale;
     if(cache.image.width!==canvas.width || cache.image.height!==canvas.height) {
@@ -407,6 +413,30 @@ function draw(canvas,camera,viewport,span,cache,building) {
     cache.image.getContext('2d').drawImage(canvas,0,0);
   }
   arrow(ctx,camera.yaw,...point(camera.x,camera.z),full?28:22);
+}
+
+// At a wide zoom a short leader prevents the position arrow from
+// swallowing the star. The leader ends at the object's true position.
+function star(ctx,[u,v],[x,y]) {
+  const d=Math.hypot(x-u,y-v);
+  ctx.save();
+  if(d<22) {
+    const a=Math.atan2(y-v,x-u);
+    ctx.beginPath(); ctx.moveTo(x,y);
+    x=u+22*Math.cos(a); y=v+22*Math.sin(a);
+    ctx.lineTo(x,y);ctx.strokeStyle='#765026';ctx.lineWidth=1.3;ctx.stroke();
+  }
+  ctx.translate(x,y);
+  ctx.beginPath();ctx.arc(0,0,8,0,2*Math.PI);
+  ctx.fillStyle='#543916';ctx.fill();
+  ctx.lineWidth=1.5;ctx.strokeStyle='#fff5ce';ctx.stroke();
+  ctx.beginPath();
+  for(let j=0;j<8;j++) {
+    const a=j*Math.PI/4,r=j%2?2.45:6.6;
+    ctx.lineTo(r*Math.sin(a),r*Math.cos(a));
+  }
+  ctx.closePath();ctx.fillStyle='#ffda7b';ctx.fill();
+  ctx.restore();
 }
 
 // A single blue position marker is shared by the two maps.
@@ -777,12 +807,13 @@ export function estateMap(camera,go,resetInput) {
       wasInPalace=camera.inPalace;
       lastInterior=building;
     }
-    const title=building||areaTitle(camera,miniSpan());
+    const find=camera.wayside,range=find?distance(camera,find):Infinity;
+    const title=find?(range<=readAt?find.title:'✦ '+Math.ceil(range)+' m'):building||areaTitle(camera,miniSpan());
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label','Open map · '+title);
     }
-    const name=camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
+    const name=range<=readAt?find.title:camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
       distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
     if($('#location span').textContent!==name) $('#location span').textContent=name;

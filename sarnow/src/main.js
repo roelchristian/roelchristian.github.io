@@ -1,5 +1,6 @@
 import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
+import {finds,nearby,discoveries} from './forestFinds.js';
 import {toEdge,warning,warningDistance,returnDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
 import {readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
@@ -403,13 +404,28 @@ export function start() {
     updateBoatAction();
   }
   pads.restorePaces(saved?.paces);
+  const collection=discoveries(saved?.finds),card=$('#wood-find');
+  let lastFind=null;
+  function checkVerge(now,distance) {
+    const site=survey || returnUntil>now || distance>warningDistance+100?null:nearby(camera.x,camera.z);
+    camera.wayside=site;
+    const d=site?Math.hypot(site.x-camera.x,site.z-camera.z):Infinity;
+    const found=collection.visit(site,d,now);
+    if(found===lastFind) return;
+    lastFind=found;
+    card.hidden=!found;
+    if(!found) return;
+    card.querySelector('b').textContent=site.title;
+    card.querySelector('small').textContent=found.count+' of '+finds.length;
+    card.querySelector('div').textContent=site.line;
+  }
   const render=webgl && renderer(canvas);
   clock=estateClock(params);
   clock.configure(settings);
   resumeClock(clock,saved?.clock);
   const snapshot=()=>({
     position:position(camera,riding,survey),paces:pads.paces(),
-    clock:clock.snapshot(),
+    clock:clock.snapshot(),finds:collection.snapshot(),
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
     panel:plan.open?'map':settingsDialog.open?'settings':dialog.open?'guide':
       !$('#time-panel').hidden?'time':null,
@@ -456,6 +472,7 @@ export function start() {
       returnUntil=performance.now()+6000;
     }
     if(!returning) {
+      checkVerge(now,remaining);
       boundaryNotice(remaining,now);
       updateMap(survey);
     }

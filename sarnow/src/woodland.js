@@ -1,5 +1,6 @@
 // One stand per jittered grid cell. The walk and the renderer ask for
 // the same tree independently, even before its patch is in sight.
+import {nearby} from './forestFinds.js';
 import {valleyRoads} from './valleyPlan.js';
 import {inWoods,clearCentre} from './forestPlan.js';
 import {watercourse} from './valleyWater.js';
@@ -12,6 +13,7 @@ for(const [line,width] of valleyRoads) for(let i=1;i<line.length;i++) {
     l:Math.min(x,a)-r,h:Math.max(x,a)+r,m:Math.min(z,b)-r,n:Math.max(z,b)+r});
 }
 function clearing(x,z) {
+  if(nearby(x,z,6)) return true;
   for(const s of rides) {
     if(x<s.l || x>s.h || z<s.m || z>s.n) continue;
     const u=x-s.x,v=z-s.z,t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)/s.len));

@@ -3,7 +3,10 @@ import {boundary,treeLine,inWoods,clearCentre,woodedPatch} from '../src/forestPl
 import {fields,meadows} from '../src/landPlan.js';
 import {valleyLimit,forestRoads,toEdge,returnDistance,warning,woodView} from '../src/valleyPlan.js';
 import {hitsTrunk,sapling,spacing} from '../src/woodland.js';
-import {canStand,views} from '../src/estate.js';
+import {finds,nearby,discoveries} from '../src/forestFinds.js';
+import {localMesh} from '../src/mesh.js';
+import {buildWayside} from '../src/wayside.js';
+import {canStand,views,terrain} from '../src/estate.js';
 import {areaTitle,matches} from '../src/map.js';
 import {travel} from '../src/travel.js';
 
@@ -47,12 +50,40 @@ for(let i=101;i<=450;i++) assert.ok(warning(i)<warning(i-1));
 assert.deepEqual(matches('forest ride'),[views.indexOf(woodView)]);
 assert.equal(areaTitle(woodView,215),'Outer woods');
 assert.equal(forestRoads.length,6);
-for(const [line] of forestRoads) {
+assert.equal(finds.length,forestRoads.length);
+const {data}=localMesh(()=>buildWayside(terrain));
+assert.ok(data.count>0);
+for(let i=0;i<data.count;i++) for(let j=0;j<3;j++) assert.ok(Number.isFinite(data.xyz[i*5+j]));
+const book=discoveries();
+for(const [index,[line,width]] of forestRoads.entries()) {
+  const site=finds[index],{x:a,z:b,angle,title}=site;
+  assert.ok(inWoods(a,b) && toEdge(a,b)>returnDistance+90 && toEdge(a,b)<450-16);
+  assert.deepEqual(matches(title),[]);
+  assert.equal(nearby(a+91,b),null);
+  assert.equal(nearby(a+89,b),site);
+  for(const mounted of [true,false]) {
+    assert.ok(!canStand(a,b,mounted));
+    assert.ok(canStand(a-(width/2+2.4)*Math.sin(angle),b+(width/2+2.4)*Math.cos(angle),mounted));
+  }
+  assert.equal(book.visit(site,17,0),null);
+  assert.equal(book.visit(site,16,1).count,index+1);
+  assert.equal(book.visit(site,5,2).count,index+1);
+  assert.equal(book.visit(site,30,4000).site,site);
+  assert.equal(book.visit(site,30,7000),null);
+  assert.equal(book.visit(null,Infinity,8000),null);
+  let passed=false;
   assert.ok(toEdge(...line.at(-1))>0 && toEdge(...line.at(-1))<5);
   const [x,z]=line[1],[u,v]=line[2];
   const cam={x,z,yaw:Math.atan2(u-x,z-v),y:0},motion={};
-  for(let i=0;i<830 && toEdge(cam.x,cam.z)>returnDistance;i++)
+  for(let i=0;i<830 && toEdge(cam.x,cam.z)>returnDistance;i++) {
     travel(cam,.1,{mounted:true,f:1,galloping:true,followRoads:true,still:true},motion);
+    if(nearby(cam.x,cam.z,16)===site) passed=true;
+  }
+  assert.ok(passed,'Road following missed '+title);
   assert.ok(toEdge(cam.x,cam.z)<=returnDistance,'Could not ride to the boundary from '+[x,z]);
 }
-console.log('Woodland coverage, trunk collisions, six forest rides and warning distances passed.');
+const restored=discoveries([...book.snapshot(),'unknown',finds[0].id]);
+assert.equal(restored.count,6);
+assert.equal(restored.visit(finds[0],6,0).count,6);
+assert.equal(restored.visit(null,Infinity,1),null);
+console.log('Woodland coverage, wayside discoveries, trunk collisions, six forest rides and warning distances passed.');

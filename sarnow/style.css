@@ -35,6 +35,17 @@ svg { width:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linec
 #boundary-note strong { font-size:14px; font-weight:600 }
 #boundary-note span { margin-left:10px; font-variant-numeric:tabular-nums; color:#ffcea0 }
 #boundary-note p { margin-top:2px; color:#faf6f0 }
+#wood-find { margin-top:9px; padding-top:8px; border-top:1px solid #ffffff42; color:#ffe5ad }
+#wood-find b { font-weight:600; font-size:14px }
+#wood-find b::before { content:'✦'; margin-right:7px; color:#ffce69 }
+#wood-find small { float:right; line-height:20px; margin-left:8px; font-size:12px; font-variant-numeric:tabular-nums }
+#wood-find div { margin-top:2px; color:#fff }
+#boundary-note:has(#wood-find:not([hidden])) svg { align-self:flex-start }
+@media (max-height:520px) and (max-width:550px) {
+  #wood-find { margin-top:4px; padding-top:4px }
+  #wood-find b { font-size:12px }
+  #wood-find small { display:none }
+}
 @media (max-width:940px) {
   #boundary-note { top:auto; bottom:calc(var(--bottom) + 72px) }
   body:has(#boundary-note[data-state]) #hint { visibility:hidden }
