@@ -13,7 +13,14 @@ const routes=roadRoutes.map(({points,width})=>{
     length+=span;
   }
   const loop=Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<.01;
-  return {segments,length,loop,radius:width/2};
+  // Reject remote roads before projecting onto individual bends.
+  let left=Infinity,right=-Infinity,near=Infinity,far=-Infinity;
+  const radius=width/2;
+  for(const [x,z] of points) {
+    left=Math.min(left,x-radius);right=Math.max(right,x+radius);
+    near=Math.min(near,z-radius);far=Math.max(far,z+radius);
+  }
+  return {segments,length,loop,radius,left,right,near,far};
 });
 
 function project(route,x,z) {
@@ -36,7 +43,7 @@ function project(route,x,z) {
 function choose(x,z,u,v,previous) {
   let best=Infinity,choice;
   for(const route of routes) {
-    if(route===previous) continue;
+    if(route===previous || x<route.left || x>route.right || z<route.near || z>route.far) continue;
     const hit=project(route,x,z);
     if(hit.distance>route.radius) continue;
     const alignment=u*hit.segment.u+v*hit.segment.v;

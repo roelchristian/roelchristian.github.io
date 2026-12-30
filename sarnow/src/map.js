@@ -168,7 +168,10 @@ function drawRoads(ctx,centre,scale,verge,gravel) {
     ctx.strokeStyle=colour;
     for(const [width,path] of roadPaths) {
       if(scale<.45 && width<2.1 && (width!==hillRoads[1][1] || scale<.15)) continue;
-      ctx.lineWidth=(Math.max(width>=3?2.4:1.3,width*scale)+extra)/scale;
+      // At valley scale distinguish the high road, carriage drives, cart
+      // lanes and walks. Close in, the surveyed width takes over.
+      const minimum=width>=7?3.2:width>=5?2.45:width>=3.5?1.75:width>=2.5?1.25:.95;
+      ctx.lineWidth=(Math.max(minimum,width*scale)+extra*Math.min(1,minimum/2))/scale;
       ctx.stroke(path);
     }
   }

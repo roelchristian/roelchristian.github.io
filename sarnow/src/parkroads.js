@@ -74,9 +74,12 @@ export const lowerWalk=path(2.4,[grove,[756,374],[756,336],
   [774,294],bank,[881,239],[927,249],[997,308],[1040,335],[1084,341],[1120,328],drive]);
 path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8),[656,166],lane,[742,197],bank]);
 path(2,[[632,92],...crossing(669,121,.54,-.84),[724,155]]);
-path(4.4,[turn,[715,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
+export const millRoad=path(4.4,[turn,[715,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
   [788,127],[819,99],[867,107],[912,91],[943,68],[992,65]]);
-path(5.4,[[76,225],[302,168],[517,164],[590,134],[632,92],mill,[645,22]],false);
+// Climb obliquely along the wooded shoulder beyond the mill. The first
+// station is common to the timber road on II.
+export const timberApproach=path(5.4,[[76,225],[154,205],[239,193],[309,202],
+  [387,208],[446,191],[495,159],[543,143],[590,134],[632,92],mill,[645,22]]);
 path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819,99]],false);
 // Meet the mill lane on XI at (-491, 20.5), between the two bends.
 path(3.5,[[917,88],[913,36],[930.45,24.9]],false);
@@ -90,8 +93,11 @@ path(5.4,[split,[1146,468],[1192,522],[1208,577],stable]);
 export const orchardRoad=path(4.4,[[1125.7,661.8],[1130.1,660.7],stable],false);
 path(3.2,[[1129.43,613.51],[1136,616],[1136,657]],false);
 path(3.9,[[1069.18,704.04],[1109,723],[1124,742],[1124,757],[1175,770],farm,[1262,781]]);
-path(4.2,[farm,[1171,830],[1126,900],[1262,1030]],false);
-path(3.2,[[1199.4,803],[1262,803]],false);
+// Keep the bridleway and stair path junctions on the original survey.
+export const southLane=path(4.2,[farm,[1199.4,803],[1166,838],[1131,879],
+  [1126,900],[1145,920],[1229.78947,999.21052],[1262,1030]]);
+// The cottage walk already runs along the backs of the plots.
+path(2.1,[[1199.4,803],[1203.8,804.8]],false);
 
 // Short gravel spurs at both open ends of the summer-house.
 path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);

@@ -94,20 +94,6 @@ export function hillHeight(x,z,base) {
     h+=6*ease((x-490)/115)*(1-ease((x-618)/100))*ease((z+259)/69)*(1-ease((z+137)/90));
 
   }
-  // Cart track to the long fields rounds the eastern shoulder on
-  // a gentler grade. Leave the level farm enclosures to valleyRelief.
-  if(x>420 && x<1180 && z<0) {
-    const road=x<542?-420+(542-x)*139.09/119.27:
-      x<870?-420+(x-542)*40/328:-380+(x-870)*292/310;
-    const grade=Math.min(40.5+(x-542)*.131,85,63+(1180-x)*.086);
-    const q=ease((x-420)/82)*ease((1180-x)/70)*(1-ease((Math.abs(z-road)-2)/52));
-    const side=z-road;
-    h+=(grade+side*.32*ease((Math.abs(side)-2.5)/16)*ease((x-555)/150)*ease((1090-x)/250)-h)*q;
-    if(x<585 && z< -420) {
-      const d=Math.abs(x-542-(z+420)*.365);
-      h+=(40.5+(z+420)*.117-h)*ease((-420-z)/22)*ease((z+529)/31)*(1-ease(d/40));
-    }
-  }
   const cell=nearby(x,z);
   if(cell) {
     const foot=nearest(cell,x,z,false);

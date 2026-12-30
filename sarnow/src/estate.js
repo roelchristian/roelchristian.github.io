@@ -1,3 +1,4 @@
+import {setGrades,roadGrade} from './roadGrade.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
@@ -75,8 +76,10 @@ export function lakeMargin(x,z) {
   return Math.min(bank,4+Math.hypot(x-clamp(x,-16,-2),z-342),
     4+Math.hypot(x+31,z-319),4+Math.hypot(x-islandPier.x,z-islandPier.z));
 }
+const survey=(x,z)=>valleyHeight(x,z,parkHeight);
+setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 export function terrain(x,z) {
-  return valleyHeight(x,z,parkHeight)-cut(x,z);
+  return roadGrade(x,z,survey(x,z))-cut(x,z);
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
