@@ -102,7 +102,7 @@ Watch the limes in the [palace court](./?view=court). Crows and blackbirds rest 
 
 Compare [rain on the lake](./?view=shore&date=06-18&time=09:25&weather=heavy) with the [puddles beside the well](./?view=village&date=06-18&time=09:25&weather=heavy). In the skiff, look over the stern while turning to see the older wake follow the curve. The two oars leave smaller eddies at the ends of their strokes.
 
-[Stand among the reeds by the boathouse](./?view=shore&weather=clear&date=06-18&time=09:25) to see the stones beneath the water and the lily pads in the lee of the bank. For a comparison of road surfaces, follow the [forest ride](./?view=wood&ride) and approach the [park gate](./?view=gate&ride).
+[Stand among the reeds by the boathouse](./?view=shore&weather=clear&date=06-18&time=09:25) to see the stones beneath the water and the lily pads in the lee of the bank.
 
 Start inside the [boathouse](./?view=boathouse) for the cream skiff, or choose the [landing](./?view=landing) for the green one. You can also walk in through the boathouse doors from the lake circuit. Press E or tap **Board boat**. Boarding at the landing dismounts a rider. The shed and island are for pedestrians.
 
@@ -137,6 +137,8 @@ Drag to look around. Use WASD to walk, the arrow keys to turn and move, and hold
 The on-screen pads also work with a mouse. Hold or slide on the left to move and the right to look. The left centre button cycles through the paces and the right levels the view. Press C or use the gamepad icon to toggle the pads.
 
 Press R or select the horse in the toolbar to mount or dismount where you stand. Trot at 5.5 m/s, hold Shift to canter at 11 m/s, or double-tap Shift to select a gallop at 16 m/s. Tap Shift once more to return to a trot. On a touch screen, tap the centre of the left pad to cycle through trot, canter and gallop. Release the movement control to stop at any pace. The right pad turns the horse. Moving sideways or backing up takes shorter steps. The reduced motion setting stills the horse’s head and the rise and fall of the saddle.
+
+The [main drive](./?view=gate&ride) has pale rolled gravel and a trimmed verge. By the [village inn](./?view=inn&weather=light) rain gathers in the ruts on the darker earth and stone. On quieter carriage roads, grass grows between the wheel tracks. The [lower park walks](./?view=lower-park) have a single worn strip. The map distinguishes the same four surfaces.
 
 On horseback, hold W, ↑ or the forward pad to follow a road in either direction. The horse eases towards the centre and keeps to the same road at crossings. Steer with the arrow keys, drag or use the right pad to take a branch or leave the road. Release forward to stop. **Follow roads on horseback** is on by default in Settings. It covers the drives, village roads, wider lanes and lake circuit. Narrow footpaths remain under manual control.
 

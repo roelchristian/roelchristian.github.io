@@ -92,47 +92,62 @@ float flint(vec2 p,float d) {
   vec2 pieces=texture(grain,mat2(.276,.163,-.163,.276)*p+.019*grit).ba-.5;
   return (.39*grit.x+.26*grit.y+.29*pieces.x+.18*pieces.y)*(1.-smoothstep(19.,38.,d));
 }
-vec3 roadFinishAt(vec2 p,float d,float forest,float wear,inout float path,vec3 colour) {
+// Decode the filtered material only on the road. The survey outside
+// the local sheet defaults to an estate track, with a metalled high road.
+vec3 roadTypes(vec2 lane,float central,float walk) {
+  float code=mix(.432,lane.g/max(.002,lane.r),central*smoothstep(.01,.16,lane.r));
+  float foot=max(walk,1.-smoothstep(.06,.34,code));
+  float lime=smoothstep(.76,.96,code)*(1.-foot);
+  float village=smoothstep(.48,.64,code)*(1.-foot-lime);
+  return vec3(lime,village,foot);
+}
+vec3 roadColour(vec3 kind,float forest,float walk) {
+  vec3 track=mix(vec3(.606,.503,.371),vec3(.445,.355,.239),forest);
+  vec3 path=mix(vec3(.55,.428,.277),vec3(.70,.605,.444),walk);
+  return track*(1.-kind.x-kind.y-kind.z)+vec3(.727,.659,.551)*kind.x
+        +vec3(.494,.387,.29)*kind.y+path*kind.z;
+}
+vec3 roadFinishAt(vec2 p,float d,float forest,float wear,inout float path,vec3 colour,vec3 kind,float central) {
   if(path<.006 || d>225.) return colour;
   float near=1.-smoothstep(105.,225.,d);
   float rough=noise(p*.48)-.5, soil=noise(p*.095)-.5;
   float chip=flint(p,d);
   float mottle=rough+.62*soil+chip;
   float formal=(1.-smoothstep(79.,132.,abs(p.x)))*(1.-smoothstep(85.,154.,abs(p.y)));
-  float outside=smoothstep(408.,800.,max(abs(p.x),abs(p.y)));
-  float rural=max(forest,max(outside,.79*smoothstep(390.,485.,-p.x)));
-  // The finer rolled gravel near the house becomes a warmer sandy
-  // macadam along the high road and compact earth on field tracks.
-  colour-=vec3(.142,.157,.157)*rural*(1.-.74*forest);
   float broken=4.*path*(1.-path);
-  float shift=(.16+.46*(1.-formal))*mottle;
+  // Formal borders retain their cut line. Earth verges break up at
+  // two scales, with finer grit and darker exposed soil at the edge.
+  float loose=(1.-.68*kind.x)*(1.-.6*formal);
+  float shift=(.16+.58*loose)*(mottle-.066+.64*chip);
   float edge=clamp(path+broken*shift,0.,1.);
-  path=mix(path,smoothstep(.075,.938,edge),near);
-  colour+=near*(chip*(.78+.46*broken-.23*formal)+.106*rough+.066*soil);
-  colour-=vec3(.113,.104,.087)*broken*near*(1.-.57*formal);
-  if(d<110. && formal<.95) {
+  path=mix(path,smoothstep(.05,.96,edge),near);
+  colour+=near*(chip*(.84+.46*broken+.12*kind.x-.35*kind.z)
+          +(.095+.083*kind.y)*rough+.075*soil);
+  colour-=vec3(.116,.102,.083)*broken*near*(.52+.53*loose+.38*kind.z+.42*weatherFx.y);
+  float carriage=max(0.,1.-kind.x-kind.y-kind.z);
+  // Village lanes and the main drive already have dedicated rut
+  // surveys. Do not superimpose a second pair across their junctions.
+  if(d<110. && formal<.95 && carriage>.015) {
     vec2 road=sectionAt(p);
     float radius=road.y;
     if(radius>1.27) {
-      float fade=(1.-smoothstep(49.,110.,d))*(1.-formal)*smoothstep(.29,.89,path);
-      // The long high road carries two pairs of tracks. Leave the
-      // specialised marks on the avenue, farm and village sheets intact.
+      float fade=(1.-smoothstep(49.,110.,d))*(1.-formal)*smoothstep(.29,.89,path)*carriage*(1.-abs(wear));
       float across=abs(road.x+.24*soil+.11*rough);
       float wide=smoothstep(3.35,3.73,radius);
       float axle=mix(across,abs(across-1.56-.16*soil),wide);
       float rut=abs(axle-.733+.068*mottle);
-      float worn=(1.-smoothstep(.036,.24,rut))*smoothstep(-.43,.28,.15+mottle);
+      float worn=(1.-smoothstep(.036,.26,rut))*smoothstep(-.43,.28,.15+mottle);
       float lip=1.-smoothstep(.0,.09,abs(rut-.225));
       float seam=smoothstep(.47,.95,across/radius+.068*mottle);
-      float centre=(1.-smoothstep(.057,.48,axle))*smoothstep(-.21,.36,mottle);
-      float garden=(1.-smoothstep(384.,480.,abs(p.x)))*(1.-smoothstep(165.,219.,-p.y))
-        *(1.-smoothstep(129.,213.,p.y));
-      float local=max(garden,max(abs(wear),wide*(1.-outside)));
-      float earth=(1.-local)*(.51+.49*rural);
-      float stain=(worn*(.137+.116*weatherFx.y)-.034*lip)*(1.-.9*local);
-      colour+=fade*(vec3(-.11,-.117,-.111)*seam*(.46+.56*earth)-stain);
+      float centre=(1.-smoothstep(.057,.52,axle))*smoothstep(-.23,.38,mottle);
+      float stain=worn*(.135+.116*weatherFx.y)-.032*lip;
+      colour-=fade*(vec3(.078,.082,.073)*seam+stain+vec3(.11,.116,.081)*wide*(1.-central));
       colour=mix(colour,vec3(.405,.416,.225)+.149*mottle,
-        fade*earth*centre*(.36+.45*forest)*(1.-.83*wide)*(.45+.55*cycle.x));
+        fade*centre*(.53+.25*forest)*(1.-.91*wide)*(.45+.55*cycle.x));
+    } else {
+      // Beyond the village the sparse section sheet contains all cart
+      // roads. The remaining lines are narrow paths across the fields.
+      colour-=vec3(.054,.075,.094)*(1.-central)*(1.-smoothstep(49.,110.,d))*(1.-forest);
     }
   }
   return colour;

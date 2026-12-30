@@ -603,15 +603,18 @@ void main(){
     base=mix(base,vec3(.26,.29,.12),forest);
     float central=1.-smoothstep(740.,798.,max(abs(atlas.x),abs(atlas.y)));
     ${hillTrack}
-    float path=mix(texture(tracks,region).r,texture(lanes,atlas/1600.+.5).r,central);
+    vec2 lane=texture(lanes,atlas/1600.+.5).rg;
+    float path=mix(texture(tracks,region).r,lane.r,central);
     path=max(path,hill);
     path=mix(path,texture(walks,local/216.+.5).r,1.-smoothstep(96.,107.,max(abs(local.x),abs(local.y))));
-    float walk=abs(pos.x+9.*smoothstep(174.,307.,pos.z));
-    path=max(path,(1.-smoothstep(2.2,2.6,walk))*step(85.,pos.z)*step(pos.z,314.));
+    float walk=(1.-smoothstep(2.2,2.6,abs(pos.x+9.*smoothstep(174.,307.,pos.z))+.18*grit))
+               *step(85.,pos.z)*step(pos.z,314.);
+    path=max(path,walk);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
-    float wear=wearAt(pos.xz);
-    vec3 gravel=mix(vec3(.84,.75,.61),vec3(.56,.475,.34),forest)-vec3(.19,.18,.16)*smoothstep(.34,.86,abs(wear));
-    gravel=roadFinishAt(pos.xz,length(view),forest,wear,path,gravel);
+    float wear=wearAt(pos.xz+vec2(grit,-grit)*.093);
+    vec3 kind=roadTypes(lane,central,walk);
+    vec3 gravel=roadColour(kind,forest,walk)-vec3(.118,.105,.088)*smoothstep(.27,.86,abs(wear))*(.84+.73*grit);
+    gravel=roadFinishAt(pos.xz,length(view),forest,wear,path,gravel,kind,central);
     base=turfDetail(base,pos.xz,length(view),(1.-forest)*(1.-field.a)*(1.-path));
     base=mix(base,gravel,path);
     base*=1.-.26*central*texture(canopy,atlas/1600.+.5).r;
@@ -761,7 +764,9 @@ void main(){
       }
       base=mix(base,litter+.12*tex+.09*blade+.09*grass,forest);
       float track=smoothstep(.12,.86,texture(tracks,regional).r);
-      float drive=mix(track,texture(lanes,atlas).r,edge);
+      vec2 drift=vec2(blade,swath)*.38+vec2(swath,tex)*.21;
+      vec2 surface=texture(lanes,atlas+drift/1600.).rg;
+      float drive=mix(track,surface.r,edge);
       vec2 verge=vec2(tex,grass)*.065+vec2(swath,blade)*.036;
       drive=mix(drive,texture(walks,(site+verge)/216.+.5).r,nearHouse);
       vec2 canopyShift=sun.xz*(4./(1600.*max(.42,sun.y)));
@@ -772,8 +777,10 @@ void main(){
       base=mix(base,vec3(.65,.34,.105)+.16*tex,fallen);
       ${hillTrack}
       pathCover=max(max(walk,drive),smoothstep(.16,.83,hill+.085*blade));
-      vec3 gravel=mix(vec3(.852,.777,.645),vec3(.59,.485,.32)+.14*swath,forest);
-      gravel=mix(gravel,vec3(.68,.555,.389)+.14*swath+.055*grass,hill);
+      vec3 kind=roadTypes(surface,edge,walk);
+      vec3 gravel=roadColour(kind,forest,walk)+swath*(.082+.085*kind.y+.064*forest);
+      gravel=mix(gravel,vec3(.563,.449,.304)+.14*swath+.055*grass,hill);
+      float sweepWear=0.;
       // Seehaus gravel. Follow the two semicircles and their common
       // tangents. Let each wheel mark break up before the outer drives.
       if(abs(pos.x-hillOrigin.x)<60. && abs(pos.z-hillOrigin.y)<67. && d<104.) {
@@ -784,6 +791,7 @@ void main(){
         float track=(1.-smoothstep(.022,.23,wear))*(.55+.49*blade+.33*swath+.38*grit);
         float border=1.-smoothstep(.13,.55,abs(abs(bend)-2.25+.27*blade));
         float fade=1.-smoothstep(54.,104.,d);
+        sweepWear=fade*(1.-smoothstep(2.3,3.8,abs(bend)));
         gravel+=fade*(.147*grit-.085*border-vec3(.131,.127,.111)*track*(1.+.64*wetness));
         float lay=sin(2.58*(q.x*.82+q.y*.57)+.41*blade);
         float mown=1.-smoothstep(26.,49.,length(q));
@@ -799,7 +807,7 @@ void main(){
         float lane=(1.-smoothstep(3.4,4.9,lateral))*smoothstep(-467.,-460.,pos.x)
                   *(1.-smoothstep(-83.,-70.,pos.z)*smoothstep(-34.,-14.,pos.x));
         if(lane>0.) {
-          float scatter=blade*.22+tex*.18+swath*.25;
+          float scatter=blade*.29+tex*.17+swath*.32;
           float tyre=abs(lateral-.76-scatter*.41-.15*swath);
           float wear=(1.-smoothstep(.044,.27,tyre))*(.57+.69*swath+.32*blade+.21*tex);
           float shoulder=smoothstep(1.9,3.15,lateral+scatter);
@@ -821,21 +829,21 @@ void main(){
       // collect first in the wheel marks and on the broken shoulders.
       float wear=0.;
       if(pos.x< -408. || (pos.x>0. && pos.z< -58.)) {
-        wear=wearAt(pos.xz+verge);
+        wear=wearAt(pos.xz+verge+vec2(blade,swath)*.086);
         if(interior.w==0.) pools=roadPools(pos,d,N.y,pathCover,wear,tex);
         float shoulder=4.*drive*(1.-drive);
         float rut=smoothstep(.12,.95,wear+.19*blade+.16*tex);
-        rut*=.32+.68*smoothstep(-.38,.14,swath+.36*blade+.38*(noise(pos.xz*.46)-.5));
+        rut*=.13+.87*smoothstep(-.27,.23,swath+.48*blade+.84*(noise(pos.xz*.46)-.5));
         float foot=smoothstep(.07,.82,-wear+.2*blade);
         float mud=clamp((.56+swath+.43*blade+.22*tex+.47*wetness)*shoulder,0.,1.);
         float damp=wetness*.54+cycle.w*.22;
         float lip=smoothstep(.18,.55,wear)*(1.-rut);
-        float stain=rut*(.145+.18*swath+.11*blade+.14*damp)+.13*foot;
+        float stain=rut*(.108+.11*swath+.085*blade+.14*damp)+.13*foot;
         gravel+=vec3(.036*lip)-vec3(1.,1.08,1.07)*stain;
         gravel=mix(gravel,vec3(.43,.343,.233)+.08*swath-.23*damp,mud*.83);
         pathCover=clamp(pathCover+.21*mud+.085*shoulder*blade,0.,1.);
       }
-      gravel=roadFinishAt(pos.xz,d,forest,wear,pathCover,gravel);
+      gravel=roadFinishAt(pos.xz,d,forest,max(sweepWear,abs(wear)),pathCover,gravel,kind,edge);
       float turf=(1.-forest)*(1.-parcel.a+.85*meadow)*(1.-pathCover);
       base=turfDetail(base,pos.xz,d,turf);
       base=mix(base,gravel+.112*tex+.068*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);

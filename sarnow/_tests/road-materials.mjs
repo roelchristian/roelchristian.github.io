@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {roads,roadMaterial,roadMask,finish,gardenLink} from '../src/grounds.js';
+import {limeDrive,lakeCircuit,millRoad,orchardRoad} from '../src/parkroads.js';
+import {approachRoads} from '../src/approach.js';
+import {highRoad,villageRoads} from '../src/villagePlan.js';
+import {timberRoad,upperRoad,lowerRoad} from '../src/valleyPlan.js';
+import {hillRoads} from '../src/hillWalk.js';
+
+// Width alone cannot tell the farm lane from the drive, or the market
+// from a turning court. Test the surveyed routes used by both renderers.
+const material=line=>roadMaterial(roads.find(([points])=>points===line));
+for(const line of [approachRoads[0][0],limeDrive]) assert.equal(material(line),finish.drive);
+for(const line of [highRoad,upperRoad,lowerRoad]) assert.equal(material(line),finish.village);
+for(const line of [timberRoad,orchardRoad,millRoad,approachRoads[4][0]])
+  assert.equal(material(line),finish.carriage);
+for(const line of [lakeCircuit,gardenLink]) assert.equal(material(line),finish.foot);
+assert.deepEqual(hillRoads.map(roadMaterial),[finish.carriage,finish.foot]);
+for(const route of villageRoads) assert.equal(roadMaterial(route),route[1]<2.5?finish.foot:finish.village);
+assert.ok(finish.foot<finish.carriage && finish.carriage<finish.village && finish.village<finish.drive);
+
+// At a feathered edge bilinear sampling must preserve the surface,
+// even when the neighbouring pixel contains nothing but grass.
+const pixels=new Uint8ClampedArray([
+  finish.drive,0,0,127, finish.village,0,0,85,
+  finish.carriage,0,0,0, finish.foot,0,0,222
+]);
+const ctx={
+  setTransform(){},fillRect(){},beginPath(){},lineTo(){},stroke(){},ellipse(){},fill(){},
+  getImageData(){return {data:pixels};}
+};
+globalThis.document={createElement:()=>({getContext:()=>ctx})};
+try {
+  const coverage=roadMask(2);
+  const hardware=roadMask(2,1600,-190,172,true);
+  const cpu=roadMask(2,1600,-190,172,'software');
+  assert.deepEqual([...coverage],[127,85,0,222]);
+  assert.deepEqual([...hardware],[127,127,85,58,0,0,222,0]);
+  assert.deepEqual(cpu.cover,coverage);
+  assert.deepEqual([...cpu.finish],[255,174,110,0]);
+} finally {
+  delete globalThis.document;
+}

@@ -30,7 +30,7 @@ import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
 import {terrain} from './estate.js';
 import {bindings} from './library.js';
-import {roadMask,wicketLeaves,house,fromHill} from './grounds.js';
+import {roadMask,finish,wicketLeaves,house,fromHill} from './grounds.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {wicketAngles} from './roseWall.js';
 import {sapling,spacing} from './woodland.js';
@@ -112,7 +112,7 @@ function pathCover(x,z,walks,drive,roads,regional,hill) {
   let alpha=0;
   if(near>96) {
     const edge=Math.max(Math.abs(x+190),Math.abs(z-172));
-    if(edge<798) alpha=coverage(roads,2048,1023.5+(x+190)*1.28,1023.5+(z-172)*1.28);
+    if(edge<798) alpha=coverage(roads,1440,719.5+(x+190)*.9,719.5+(z-172)*.9);
     if(edge>739) {
       const f=768/valleyLimit;
       const track=coverage(regional,1536,767.5+x*f,767.5+z*f);
@@ -179,7 +179,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const smoke=plumes(),foliage=leafSheet();
   const breeze=new Float32Array(4),shift=new Float32Array(3);
   const treeResponse=[1,2,3,4,5,6,7,4,6,7,5,3];
-  let wear,sections;
+  let wear,sections,materials;
   const section=new Float32Array(2),chips=new Uint8Array(256*256*4);
   aggregate(chips);
   const turfMap=softTurf(),trackSkiff=skiffTrail();
@@ -240,7 +240,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     land.sort((a,b)=>range(a)-range(b));
     walks=roadMask(2048,216,12,0);
     drive=roadMask(1024,144,house.x,house.z);
-    roads=roadMask(2048);
+    ({cover:roads,finish:materials}=roadMask(1440,1600,-190,172,'software'));
     wear=softwareWear(coverage);
     sections=roadSheet();
     hill=hillMask(1024);
@@ -599,7 +599,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if((!enclosed || throughWindow) && Math.abs(sp)<1/Math.hypot(1,focal*2/h)+.16)
       softwareRidges(camera,weather,sky,project,p,buffer,rgb,w/(2*focal));
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
-    const gravel=rgb((206-73*wet)*ambient[0],(183-57*wet)*ambient[1],(146-34*wet)*ambient[2]);
+    const tintRoad=(r,g,b)=>rgb(r*ambient[0]*(1-.34*wet),g*ambient[1]*(1-.31*wet),b*ambient[2]*(1-.25*wet));
+    const lime=tintRoad(189,171,143),earth=tintRoad(131,102,77),
+      gravel=tintRoad(159,132,96),footpathTint=tintRoad(141,111,73),sand=tintRoad(180,155,116);
     function brighten(col,f) {
       return rgb((col&255)+f*flash.r,((col>>8)&255)+f*flash.g,((col>>16)&255)+f*flash.b);
     }
@@ -722,7 +724,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           pixels[i]=rgb(panel.data[j]*brightness,panel.data[j+1]*brightness,panel.data[j+2]*brightness);
           continue;
         }
-        const cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
+        let cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
         let turf=frost || (pixels[i]|0xff000000);
         // Resolve crops only at visible ground pixels, before painting lanes.
         if(fields && !frost && cover<1 && Math.abs(wx)<2400 && Math.abs(wz)<2400) {
@@ -763,20 +765,31 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
         }
         if(cover<=0) {pixels[i]=turf;continue;}
-        let road=flash?brighten(gravel,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0)):gravel;
-        let q=cover;
+        let code=finish.carriage;
+        const localRoad=Math.abs(wx+190)<798 && Math.abs(wz-172)<798;
+        if(localRoad) {
+          const at=Math.floor((wx+990)*.9)+1440*Math.floor((wz+628)*.9);
+          if(roads[at]) code=materials[at];
+        }
+        const formal=wz>85 && wz<314 && Math.abs(wx+9*smooth((wz-174)/133))<2.7;
+        let road=formal?sand:code>214?lime:code>142?earth:code>55?gravel:footpathTint;
+        let q=1;
         if(inv>1/116) {
           const fade=smooth((116-1/inv)/67),edge=4*cover*(1-cover);
-          const country=smooth((Math.max(Math.abs(wx),Math.abs(wz))-390)/435);
           const grit=inv>.07?shingle(wx,wz)*smooth((inv-.07)*19):0;
+          const clod=Math.sin(.61*wx+.42*wz);
+          if(edge>0) cover=Math.min(1,Math.max(0,cover+edge*fade*(grit/240+.07*clod-.025)*(code>214?.32:1)));
           let mark=0;
-          if(country>.01 && roadSection(sections,wx,wz,section)) {
-            const axle=Math.abs(section[0]+.092*Math.sin(wx*.29+wz*.24));
+          if(!formal && code>55 && code<=142 && roadSection(sections,wx,wz,section)) {
+            if(!localRoad && section[1]>3.3) road=earth;
+            const axle=Math.abs(section[0]+.092*clod);
             const rut=Math.abs((section[1]>3.3?Math.abs(axle-1.56):axle)-.73);
-            mark=country*(1-smooth((rut-.042)/.26))*(.15+.14*wet);
-          }
-          q*=1+fade*(grit/198+.044*Math.sin(.61*wx+.42*wz)-.105*edge-.23*country-mark);
+            mark=(1-smooth((rut-.042)/.26))*(.116+.14*wet)*(.74+.26*clod);
+          } else if(!localRoad) road=footpathTint;
+          q+=fade*(grit/(road===footpathTint?320:198)+.044*clod-.117*edge-mark);
         }
+        if(flash) road=brighten(road,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
+        q*=cover;
         if(wx< -408 || (wx>0 && wz< -58)) {
           const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+wet);
           if(wet>.36 && inv>1/42 && mark>.08 && !frost) {
@@ -786,7 +799,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             road=rgb((road&255)*(1-f)+(hazeR+drops*ambient[0])*f,((road>>8)&255)*(1-f)+(hazeG+drops*ambient[1])*f,
               ((road>>16)&255)*(1-f)+(hazeB+drops*ambient[2])*f);
           }
-          q*=1-.48*mark-.41*mud;
+          q*=1-(.26+.14*wet)*mark-.41*mud;
         } else if(cover>=1 && q===1) {pixels[i]=road;continue;}
         const a=1-cover;
         pixels[i]=rgb((turf&255)*a+(road&255)*q,((turf>>8)&255)*a+((road>>8)&255)*q,

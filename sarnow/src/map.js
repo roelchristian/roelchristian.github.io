@@ -33,7 +33,7 @@ import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,fall,terrain,onIsland} from './estate.js';
-import {gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {roadMaterial,finish,gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -47,13 +47,13 @@ export function heading(yaw) {
 const palettes={
   light:{
     paper:'#ebefe6',ink:'#697d70',lakeInk:'#528798',water:'#8fc8d9',shallows:'#d2f0ef',ice:'#d7e8ed',lawn:'#c8ddba',
-    wall:'#88786c',gravel:'#fffefa',wood:'#dae7d4',verge:'#ac9978',bridge:'#765234',deck:'#f3dcb3',highway:'#ffedbd',drive:'#fffdf6',track:'#fcfaed',path:'#927d61',
+    wall:'#88786c',gravel:'#fffefa',wood:'#dae7d4',verge:'#ac9978',bridge:'#765234',deck:'#f3dcb3',highway:'#f3d4a6',drive:'#fffdf6',track:'#f8ebd4',footway:'#ede2cc',path:'#927d61',
     fence:'#736448',roof:'#aa9888',house:'#b6a99c',glass:'#9ebbb2',hedge:'#a6be9b',
     rose:'#e4b7ad',contour:'#a18a65a6',route:'#25617b',stone:'#ab9a70',dot:'#176853',arrow:'#196be3',halo:'#ffffff'
   },
   dark:{
     paper:'#303236',ink:'#616469',lakeInk:'#79acba',water:'#305975',shallows:'#68a5b8',ice:'#8196a6',lawn:'#515c53',
-    wall:'#d3c6b8',gravel:'#858990',wood:'#3b4141',verge:'#242325',bridge:'#f2c58a',deck:'#9d8467',highway:'#edce92',drive:'#dfd8c7',track:'#b3aa99',path:'#b9ab93',
+    wall:'#d3c6b8',gravel:'#858990',wood:'#3b4141',verge:'#242325',bridge:'#f2c58a',deck:'#9d8467',highway:'#edce92',drive:'#dfd8c7',track:'#b3aa99',footway:'#a39681',path:'#b9ab93',
     fence:'#797c80',roof:'#b4a79a',house:'#aba299',glass:'#79959e',hedge:'#829088',
     rose:'#ba9092',contour:'#c6b9a487',route:'#99d6ff',stone:'#99938b',dot:'#e0e4eb',arrow:'#81bdff',halo:'#1d1f23'
   }
@@ -165,10 +165,11 @@ let roadPaths;
 function drawRoads(ctx,centre,scale) {
   if(!roadPaths) {
     roadPaths=new Map();
-    for(const [points,width] of [[walk,5],...roads,...hillRoads]) {
+    for(const route of [[walk,5],...roads,...hillRoads]) {
+      const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
       const through=throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
-      const key=through?-width:width;
-      if(!roadPaths.has(key)) roadPaths.set(key,{width,through,path:new Path2D()});
+      const key=(through?-width:width)+'/'+material;
+      if(!roadPaths.has(key)) roadPaths.set(key,{width,through,material,path:new Path2D()});
       const {path}=roadPaths.get(key);
       path.moveTo(-points[0][1],points[0][0]);
       for(let i=1;i<points.length;i++) path.lineTo(-points[i][1],points[i][0]);
@@ -181,14 +182,14 @@ function drawRoads(ctx,centre,scale) {
   ctx.save();
   ctx.scale(scale,scale);
   ctx.translate(centre.z,-centre.x);
-  const {verge,highway,drive,track,path:trail,gravel}=colours();
+  const {verge,highway,drive,track,footway,path:trail,gravel}=colours();
   // On a phone the entire forest can fit in 80 pixels. Thin the line
   // work continuously as the map recedes to keep the lake unobscured.
   const pen=.39+.61*fall(.012,.12,scale);
   // Let paths recede before the carriage roads. Lay the verges first
   // so there is no line across the mouth of a side turning.
   for(const outline of [true,false]) {
-    for(const {width,path,through} of roadPaths) {
+    for(const {width,path,through,material} of roadPaths) {
       const foot=width<2.5;
       if(scale<.15 && width<2.45) continue;
       if(scale<.45 && width<2.1 && !through) continue;
@@ -197,7 +198,8 @@ function drawRoads(ctx,centre,scale) {
       const fine=foot && pixels<1.8;
       if(outline && fine) continue;
       ctx.lineWidth=(pixels+(outline?pen*(foot?.94:1.52):0))/scale;
-      const fill=width>8?gravel:width>=7?highway:width>=5?drive:track;
+      const fill=material===finish.drive?drive:material===finish.village?highway:
+        material===finish.foot?footway:width>8?gravel:track;
       ctx.strokeStyle=outline?verge:fine?trail:fill;
       ctx.stroke(path);
     }

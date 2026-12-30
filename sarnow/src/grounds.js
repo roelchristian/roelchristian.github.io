@@ -145,7 +145,7 @@ walk(2,[[84,-76],[126.4,-76]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
-import {parkRoads,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
+import {parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {approachRoads} from './approach.js';
 import {millPaths,millFences} from './mill.js';
 import {villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
@@ -217,23 +217,38 @@ export const crossings=[[47,-37,10,4.2],[61,-50.5,2.15,7]];
 export const roses=[];
 for(const x of [47.8,61.3]) for(const z of [26,37,48,59]) roses.push([x,z]);
 
-// Paint the same centre lines used in the map into a small, one-channel
-// ground mask. Sampling it in world space follows the hills without floating.
-export function roadMask(size,span=1600,cx=-190,cz=172) {
+// The local road sheet carries both coverage and surface. Paint through
+// routes last, so wheel tracks continue across the mouths of side paths.
+// The high road keeps its village finish through the last cottages.
+const villageLanes=new Set([...villageRoads,...edgeRoads,...housePaths,...civicPaths,
+  ...valleyRoads.slice(0,2)]);
+const principal=new Set([...paths.slice(0,3),approachRoads[0]]);
+export const finish={foot:0,carriage:110,village:174,drive:255};
+export function roadMaterial(route) {
+  const [line,width]=route;
+  if(principal.has(route) || line===limeDrive) return finish.drive;
+  if(width<2.5) return finish.foot;
+  return villageLanes.has(route)?finish.village:finish.carriage;
+}
+const surfaces=[...roads,[islandWalk,1.55]].sort((a,b)=>roadMaterial(a)-roadMaterial(b));
+export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
   const k=size/span;
   ctx.setTransform(k,0,0,k,size/2-cx*k,size/2-cz*k);
   ctx.lineCap=ctx.lineJoin='round';
-  ctx.strokeStyle='#fff';
+  ctx.fillStyle='rgb('+finish.carriage+',0,0)';
   for(const [x,z,w,d] of gravelCourts) ctx.fillRect(x-w/2,z-d/2,w,d);
-  for(const [points,width] of [...roads,[islandWalk,1.55]]) {
+  for(const route of surfaces) {
+    const [points,width]=route;
+    ctx.strokeStyle='rgb('+roadMaterial(route)+',0,0)';
     ctx.lineWidth=width;
     ctx.beginPath();
     for(const [x,z] of points) ctx.lineTo(x,z);
     ctx.stroke();
   }
+  ctx.fillStyle='#000';
   // Shallow gravel bays, with a softer worn edge under each bench.
   // Paint on the existing slope so no paving can float above the turf.
   for(const {x,z,c,s,angle} of parkSeats) {
@@ -253,11 +268,33 @@ export function roadMask(size,span=1600,cx=-190,cz=172) {
     for(const [x,z] of points) ctx.lineTo(x,z);
     ctx.fill();
   }
+  ctx.fillStyle='rgb('+finish.carriage+',0,0)';
   for(const outline of forecourt) fill(outline);
   ctx.globalCompositeOperation='destination-out';
   fill(turf);
   const data=ctx.getImageData(0,0,size,size).data;
   canvas.width=0;
+  if(material==='software') {
+    // Separate planes keep bilinear coverage cheap on the CPU. The
+    // second plane is only consulted for visible pixels on a road.
+    const cover=new Uint8Array(size*size),finish=new Uint8Array(size*size);
+    for(let i=0;i<cover.length;i++) {
+      cover[i]=data[i*4+3];
+      finish[i]=data[i*4];
+    }
+    return {cover,finish};
+  }
+  if(material) {
+    // Premultiply to keep the verge the colour of the road when sampling
+    // across grass or reducing the sheet for distant views.
+    const pair=new Uint8Array(2*size*size);
+    for(let i=0;i<data.length;i+=4) {
+      const a=data[i+3];
+      pair[i>>1]=a;
+      pair[(i>>1)+1]=Math.round(data[i]*a/255);
+    }
+    return pair;
+  }
   const channel=new Uint8Array(size*size);
   for(let i=0;i<channel.length;i++) channel[i]=data[4*i+3];
   return channel;

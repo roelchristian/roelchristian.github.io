@@ -279,7 +279,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const laneSize=Math.min(lightweight?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
-  texture(3,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize));
+  // Two channels at 1/sqrt(2) the linear size keep the local sheet
+  // within the original texture budget. Preserve the fine garden mask.
+  const localSize=Math.min(lightweight?1084:2168,laneSize);
+  texture(3,localSize,localSize,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,roadMask(localSize,1600,-190,172,true));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Keep the sharper palace and village masks inside the regional sheet.
