@@ -2,6 +2,8 @@ import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 1–3. The garden lustres hang over the two parquet
 // stars. Keep the court-to-terrace axis and the approach to stair A clear.
 import {box,quad,tri,ring,surface,tint,TAU,randomStream} from './mesh.js';
+import {upholstered} from './palaceTextiles.js';
+import {turning} from './stairCraft.js';
 import {carveShield} from './sarnRelief.js';
 
 const point=(e,s,y)=>[s,palaceFloor+y,-11-e], use=id=>surface(id,3);
@@ -22,7 +24,11 @@ const fittings=[
   [9.2,-7.97,1.23,.52,'W',clock],
 ];
 for(const i of sides) {
-  fittings.push([1.91,3.29*i,1.98,.61,'E',glass],
+  // Set the chairs just outside the compass roses, close to the sofas.
+  fittings.push([-4.12,i*5.43,1.04,1.04,'S',saloonTable],
+    [-4.12,i*4.35,.79,.78,i>0?'S':'N',fauteuil],
+    [-4.12,i*6.51,.79,.78,i>0?'N':'S',fauteuil],
+    [1.91,3.29*i,1.98,.61,'E',glass],
     [8.57,5.31*i,2.03,.63,i>0?'N':'S',seat],
     [-2.06,5.43*i,2.98,.95,'W',seat],
     [-2.26,8.5*i,1.19,1.16,'W',stove],
@@ -43,9 +49,14 @@ function fit([e,s,w,d,face,make]) {
   make({B,T,p,w,d,e,s});
 }
 
-function seat({B,p,w,d,e}) {
+function fauteuil({p,B,T,w,d}) {
+  upholstered({p,B,R:T,use},w,d,0x577568);
+}
+
+function seat({B,p,w,d,e,T}) {
   const upholstered=e<0, sofa=d>.8;
-  const wood=upholstered?0xb89353:walnut, cloth=sofa?green:upholstered?0x718e7c:red;
+  if(upholstered && !sofa) return fauteuil({p,B,T,w,d});
+  const wood=sofa?0xb89353:walnut, cloth=sofa?green:red;
   const l=w/2-.067,r=d/2-.055;
   for(const i of sides) {
     for(const j of sides) {
@@ -57,10 +68,12 @@ function seat({B,p,w,d,e}) {
     B(i*l,-r,.44,.084,.085,.59,wood);
   }
   B(0,0,.314,w-.05,d-.07,.105,wood);
-  use(0);
+  use(123);
   B(0,0,.419,w-.15,d-.038,.098,cloth);
+  use(61);
   B(0,-r,.887,w,.107,.123,wood);
   if(sofa) {
+    use(123);
     B(0,-r+.059,.515,w-.16,.156,.461,cloth);
     for(let i=-5;i<=5;i++) B(i*.224,-r+.141,.817,.025,.019,.025,gold);
     // Three cushions with piped fronts and a pair of bolsters.
@@ -111,6 +124,14 @@ function glass({B,T,p,w,d}) {
   for(const i of sides) B(i*(w/2-.081),.133-r,1.21,.043,.038,2.26,gold);
   B(0,.094-r,3.47,w+.075,.177,.067,gold);
   if(w>1.6) {
+    // Mitred bevels and a line of water gilding along the sight edge.
+    const corner=(i,j,t)=>p(i*(w/2-.15-t),.142-r+t*.25,2.345+j*(1.018-t));
+    for(const i of sides) {
+      quad(corner(i,-1,0),corner(i,1,0),corner(i,1,.035),corner(i,-1,.035),i>0?0xd2dad0:0x738781);
+      quad(corner(-1,i,0),corner(1,i,0),corner(1,i,.035),corner(-1,i,.035),i>0?0x738781:0xc9d2c5);
+      B(i*(w/2-.141),.144-r,1.313,.018,.014,2.064,gold);
+      B(0,.144-r,2.345+i*1.027-.009,w-.264,.014,.018,gold);
+    }
     // A tray and the corner of a visitor's card.
     use(69);
     T(0,.049,.957,.149,.029,.19,bronze,16);
@@ -217,6 +238,7 @@ function cloakRail({B,T,w,p}) {
     const cloth=[0x303138,0x4b3d30,0,0x354049,0,0,0x795340][i+3];
     const hem=.451+i*.056;
     // Draped wool, lighter shoulder cape and two turned lapels.
+    use(123);
     const fold=(j,y,r)=>p(x+r*Math.cos(j*TAU/12),.07+(.1+.027*(j%2))*Math.sin(j*TAU/12),y);
     for(let j=0;j<12;j++) {
       const c=tint(cloth,j%2?.83:1.13);
@@ -280,16 +302,25 @@ export function clock({B,p}) {
 // Gathered silk curtains at the four tall garden windows. Each pleat
 // runs unbroken through the narrow waist of the tie-back to the hem.
 function silk(s) {
-  use(0);
+  use(69);
   block(-10.79,s,4.39,.152,2.56,.081,bronze);
   for(const i of sides) {
-    const fold=(k,y,w,x)=>point(-10.775+.065*(k%2),s+i*(x+w*k/10),y);
+    use(123);
+    const fold=(k,y,w,x)=>point(-10.775+.065*(k%2)+.026*Math.sin(k*1.7+y),
+      s+i*(x+w*k/10),y+(y<.1?.018*Math.cos(k*1.4+s):0));
     const profile=[[.085,.51,.709],[1.53,.209,.943],[3.35,.48,.671],[4.398,.71,.439]];
     for(let k=0;k<10;k++) {
       for(let j=0;j<3;j++) {
         const a=profile[j],b=profile[j+1];
         quad(fold(k,...a),fold(k+1,...a),fold(k+1,...b),fold(k,...b),k%2?green:0x70917b);
       }
+    }
+    use(69);
+    // A weighted cord follows the inner edge of the gathered drop.
+    for(let j=1;j<profile.length;j++) {
+      const a=profile[j-1],b=profile[j];
+      const edge=(v,t)=>point(-10.737+.026*Math.sin(v[0]),s+i*(v[2]+t),v[0]);
+      quad(edge(a,0),edge(a,.016),edge(b,.016),edge(b,0),0xc9a66b);
     }
     block(-10.74,s+i*1.045,1.51,.137,.237,.058,gold);
     turn(-10.646,s+i*.979,1.233,.055,.278,.012,gold,6);
@@ -341,7 +372,10 @@ function pendant(e,s,count) {
 export function buildHalls() {
   plasterwork();
   courtDoor();
-  for(const side of sides) landscape(side);
+  for(const side of sides) {
+    landscape(side);
+    hallBay(side);
+  }
   fittings.forEach(fit);
   for(const i of sides) {
     for(const s of [4,8]) silk(i*s);
@@ -370,6 +404,8 @@ function plasterwork() {
   for(const side of sides) {
     for(const e of [3.34,10.67]) {
       const s=side*4.72;
+      columnDress(e,s);
+      use(0);
       turn(e,s,.855,.312,.052,.316,ashlar,16);
       turn(e,s,4.26,.269,.045,.266,ochre,16);
       turn(e,s,4.32,.261,.03,.282,ivory,16);
@@ -566,4 +602,106 @@ function courtDoor() {
     }
     use(0);
   }
+}
+
+// Four shallow marble panels on each die. The leaves stand proud of
+// the bell, their tips curling out just beneath the square abacus.
+function columnDress(e,s) {
+  use(16);
+  for(let i=0;i<4;i++) {
+    const a=i*TAU/4,x=Math.cos(a),z=Math.sin(a);
+    const p=(u,r,h)=>point(e+x*r-z*u,s+z*r+x*u,h);
+    for(const [r,w,h,c] of [[.372,.325,.157,bronze],[.375,.311,.143,stone],
+        [.378,.28,.112,0x8a796a],[.38,.266,.098,0x526257]]) {
+      quad(p(-w,r,.355-h),p(w,r,.355-h),p(w,r,.355+h),p(-w,r,.355+h),c);
+    }
+  }
+  use(0);
+  for(let i=0;i<16;i++) {
+    const a=i*TAU/16;
+    const P=(u,r,h)=>point(e+r*Math.cos(a)-u*Math.sin(a),s+r*Math.sin(a)+u*Math.cos(a),h);
+    const root=P(0,.273,4.412),spine=P(0,.39,4.58),tip=P(0,.424,4.637);
+    for(const j of sides) {
+      const edge=P(j*.068,.357,4.59);
+      tri(root,edge,spine,j<0?stone:ivory);
+      tri(spine,edge,tip,j<0?0xb99e75:stone);
+      tri(tip,edge,P(0,.391,4.669),ivory);
+    }
+  }
+}
+
+// Recessed olive scagliola and a raised plaster patera over each bench.
+function hallBay(side) {
+  const p=(x,y,d)=>point(8.57+x,side*(5.71-d),y);
+  use(16);
+  for(const [w,h,d,c] of [[2.82,2.82,.042,0xb6a183],[2.74,2.74,.068,ivory],
+      [2.6,2.6,.081,stone],[2.54,2.54,.089,bronze],[2.51,2.51,.093,0x899584]]) {
+    block(8.57,side*(5.71-d/2),2.77-h/2,w,d,h,c);
+  }
+  use(0);
+  const P=(a,r,d)=>p(r*Math.cos(a),2.77+r*Math.sin(a),d);
+  for(let j=0;j<48;j++) {
+    const a=j*TAU/48,b=(j+1)*TAU/48;
+    for(const [r,t,d,h,c] of [[.94,.97,.096,.134,stone],[.97,1.01,.134,.134,ivory],
+        [1.01,1.04,.134,.096,0xc3aa82],[.82,.836,.098,.098,gold],[.147,.204,.19,.11,stone]]) {
+      quad(P(a,r,d),P(a,t,h),P(b,t,h),P(b,r,d),c);
+    }
+    tri(p(0,2.77,.24),P(a,.147,.19),P(b,.147,.19),gold);
+    if(j%2) continue;
+    const ridge=P(a,.52,.208);
+    for(const k of sides) {
+      const wing=P(a+.114*k,.46,.128);
+      tri(P(a,.174,.137),wing,ridge,k>0?stone:ivory);
+      tri(ridge,wing,P(a,j%4?.624:.787,.098),k>0?0xb5a280:ivory);
+    }
+  }
+}
+
+// Matched walnut centre tables with a narrow satinwood band.
+function saloonTable({p,T,B,s}) {
+  use(61);
+  turning(p,0,0,0,[[0,.29],[.04,.29,ebony],[.068,.27,chestnut],[.095,.148,walnut],
+    [.15,.095,chestnut],[.21,.124,walnut],[.312,.094,chestnut],[.416,.061,walnut],
+    [.436,.078,bronze],[.46,.078,gold],[.592,.105,walnut],[.657,.234,chestnut],
+    [.674,.48,ebony],[.741,.48,walnut],[.754,.52,chestnut],[.776,.52,walnut],
+    [.782,.509,chestnut],[.782,.464,walnut],[.782,.448,0xc69b5b],[.782,0,0x835238]],24);
+  if(s<0) {
+    B(0,0,.782,.617,.617,.024,ebony);
+    B(0,0,.806,.592,.592,.004,0xd5b280);
+    const at=(i,j)=>p((i-4)*.07,(j-4)*.07,.812);
+    for(let i=0;i<8;i++) for(let j=i%2;j<8;j+=2)
+      quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),0x53352b);
+    for(const [i,j] of [[0,0],[6,0],[1,1],[4,2],[3,3],[7,3],[2,4],[5,5],[1,5],[6,6],[3,7]]) {
+      const x=(i-3.5)*.07,z=(j-3.5)*.07,c=j<4?0x341f16:ivory;
+      T(x,z,.812,.029,.012,.029,c,10);
+      T(x,z,.824,.024,.004,.022,tint(c,.8),10);
+    }
+    return;
+  }
+  use(69);
+  const blue=0x44647d;
+  for(const k of sides) {
+    const x=.095*k,z=k*.253;
+    turning(p,x,z,.782,[[0,.052],[.015,.094,ivory],[.02,.094,gold],[.009,.045,ivory],
+      [.009,.025,ivory],[.053,.052,ivory],[.068,.053,blue],[.074,.053,gold],
+      [.074,.048,ivory],[.066,.047,ivory],[.066,0,0x703921]],14);
+    porcelainLoop(p,x+k*.064,z,.827,k*.023,.024,.006);
+  }
+  turning(p,0,0,.782,[[0,.067],[.013,.074,gold],[.066,.117,ivory],[.124,.125,ivory],
+    [.166,.112,blue],[.213,.066,ivory],[.221,.079,gold],[.246,.024,ivory],
+    [.27,.018,blue],[.277,0,gold]],20);
+  porcelainLoop(p,-.132,0,.912,.067,.087,.012);
+  const spout=(j,u)=>p(.082+.16*u,.036*(1-.63*u)*Math.cos(j*TAU/10),
+    .864+.14*u*u+.042*(1-.66*u)*Math.sin(j*TAU/10));
+  for(let i=0;i<10;i++) for(let j=0;j<5;j++)
+    quad(spout(i,j/5),spout(i+1,j/5),spout(i+1,(j+1)/5),spout(i,(j+1)/5),j===4?gold:ivory);
+}
+
+function porcelainLoop(p,x,z,h,w,r,t) {
+  const at=(i,j)=>{
+    const a=i*TAU/14,b=j*TAU/5;
+    return p(x+(w+t*Math.cos(b))*Math.cos(a),z+t*Math.sin(b),h+(r+t*Math.cos(b))*Math.sin(a));
+  };
+  for(let i=0;i<14;i++) for(let j=0;j<5;j++)
+    quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),ivory);
 }
