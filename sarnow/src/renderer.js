@@ -32,7 +32,7 @@ import {horse,earFlick} from './horse.js';
 import {terrain,trees,lakeMargin} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
-import {meshVertex,meshFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
+import {meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
 export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   const budget=resolutionBudget();
@@ -54,7 +54,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   }
   // Compile before building the estate, while the large vertex arrays are
   // still unallocated. The lighter path uses one landscape for every pass.
-  const solid=program(meshVertex,(lightweight?'#define LIGHT_VIEW\n':'#define SOLID_VIEW\n')+meshFragment);
+  const solid=program(meshVertex,lightweight?lightFragment:'#define SOLID_VIEW\n'+meshFragment);
   const cut=lightweight?solid:program(meshVertex,meshFragment);
   const depth=program(meshVertex,'void main(){}');
   const waterSky=program(screenVertex,screenFragment);
@@ -62,6 +62,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   buildScene();
   if(gl.isContextLost()) throw new GraphicsError('The browser lost its 3D graphics context.');
   for(const land of new Set([solid,cut])) {
+    if(!land.u.lampCount) continue;
     gl.useProgram(land.p);
     gl.uniform1i(land.u.lampCount,lamps.size);
     if(lamps.size) gl.uniform4fv(land.u['lamps[0]'],[...lamps.values()].flat());
@@ -197,9 +198,11 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   texture(4,1600,1600,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,cover);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  texture(5,weatherWidth,weatherHeight,gl.R8,gl.RED,gl.UNSIGNED_BYTE,wallWeather());
-  gl.generateMipmap(T);
-  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  if(!lightweight) {
+    texture(5,weatherWidth,weatherHeight,gl.R8,gl.RED,gl.UNSIGNED_BYTE,wallWeather());
+    gl.generateMipmap(T);
+    gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  }
   // Ten centimetres per texel resolves narrow garden walks and the two wickets.
   texture(6,maskSize,maskSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(maskSize,216,12,0));
   gl.generateMipmap(T);

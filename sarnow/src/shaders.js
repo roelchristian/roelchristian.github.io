@@ -6,7 +6,7 @@ import {house,wicketLeaves} from './grounds.js';
 import {skyGLSL} from './sky.js';
 import {illumination} from './illumination.js';
 
-export const frame = `
+const scene = `
 uniform vec3 eye, rightDir, upDir, forwardDir;
 uniform vec2 lens;
 uniform sampler2D grain;
@@ -29,7 +29,8 @@ uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
 uniform float ordinal;
 uniform vec4 front; // cloud, rain, snowfall and haze
 uniform float heat;
-`+skyGLSL;
+`;
+export const frame=scene+skyGLSL;
 
 export const lightSpace = `
 uniform vec3 shadowOrigin, shadowDir;
@@ -39,7 +40,7 @@ vec3 shadowPosition(vec3 p){
   return vec3(dot(v,axis)/126.,dot(v,cross(shadowDir,axis))/109.,-dot(v,shadowDir)/220.);
 }
 `;
-export const meshVertex = frame+lightSpace+`
+export const meshVertex = scene+lightSpace+`
 layout(location=0) in vec3 vertex;
 layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
@@ -155,6 +156,71 @@ void main(){
   float z=dot(d,forwardDir);
   gl_Position= depthOnly ? vec4(shadowPosition(pos),1.) :
     vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,z*1.00004-.24,z);
+}`;
+
+// Compile a separate small programme on recovery. Keep the same survey,
+// texture coordinates and depth atlas, without procedural surface treatments,
+// the loop over all lamps or the atmospheric scattering code.
+export const lightFragment=scene+lightSpace+`
+in vec3 pos,n;
+flat in vec4 pigment;
+in vec2 pictureUV;
+flat in float room;
+out vec4 color;
+uniform vec4 interior;
+uniform bool mirrored;
+uniform highp sampler2DShadow shade;
+uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy;
+uniform sampler2D paintings,feasts,stations,statuary;
+void main(){
+  if(mirrored && pos.y<0.) discard;
+  if(interior.w==3.) {
+    vec3 q=pos-interior.xyz;
+    vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
+    if(q.y<-.02 && p.x< -5.25 && p.x> -25.5 && p.y<-.2 && p.y> -10.4) discard;
+  }
+  vec3 view=eye-pos;
+  vec3 N=dot(n,view)>0.?n:-n;
+  vec3 uv=shadowPosition(pos+N*.069)*.5+.5;
+  float fade=smoothstep(.44,.499,max(abs(uv.x-.5),abs(uv.y-.5)));
+  float shadow=mix(texture(shade,uv-vec3(0.,0.,.00022)),1.,fade);
+  vec3 base=pigment.rgb;
+  float t=pigment.a;
+  float grit=noise(pos.xz*16.+pos.y*4.)-.5;
+  float snow=0.;
+  if(t==1.) {
+    vec2 local=pos.xz-vec2(12.,0.);
+    vec2 atlas=pos.xz-vec2(-190.,172.);
+    vec2 region=pos.xz/${2*valleyLimit}.+.5;
+    vec4 field=texture(parcels,pos.xz/4800.+.5);
+    base=mix(base,field.rgb,field.a);
+    base=mix(base,vec3(.26,.29,.12),texture(woodFloor,region).r);
+    float central=1.-smoothstep(740.,798.,max(abs(atlas.x),abs(atlas.y)));
+    float path=mix(texture(tracks,region).r,texture(lanes,atlas/1600.+.5).r,central);
+    path=mix(path,texture(walks,local/216.+.5).r,1.-smoothstep(96.,107.,max(abs(local.x),abs(local.y))));
+    float walk=abs(pos.x+9.*smoothstep(174.,307.,pos.z));
+    path=max(path,(1.-smoothstep(2.2,2.6,walk))*step(85.,pos.z)*step(pos.z,314.));
+    base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
+    base=mix(base,vec3(.84,.75,.61),path);
+    base*=1.-.26*central*texture(canopy,atlas/1600.+.5).r;
+    snow=1.-.65*path;
+  } else if(t==60.) base=texture(paintings,pictureUV).rgb;
+  else if(t==63.) base=texture(feasts,pictureUV).rgb;
+  else if(t==64.) base=texture(stations,pictureUV).rgb;
+  else if(t==65.) base=texture(statuary,pictureUV).rgb;
+  else if(t>=70. && t<80.) base=mix(base,vec3(.67,.34,.09),.81*cycle.z);
+  else if(t==4. || t==11. || t==42. || t==69. || t==34. || t==3.) snow=max(0.,N.y);
+  else if(t==5. || t==35. || t==14.) snow=.4;
+  else if(t==2. || t==15. || t==22.) base=mix(base,vec3(.69,.8,.89),.38);
+  else if(t==7. || t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
+  base=mix(base,vec3(.88,.91,.93),cycle.w*snow)+.055*grit;
+  float direct=max(0.,dot(N,sun))*shadow;
+  vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
+  if(interior.w>0.) lit+=base*(vec3(.23,.19,.13)+dusk*vec3(.28,.16,.08));
+  if(room>0. && room<=121.) lit+=vec3(1.,.63,.26)*dusk*(room==121.?.96:.41);
+  if(t==62.) lit+=vec3(1.,.72,.22);
+  float mist=1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view));
+  color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,mist),t==22.?.24:1.);
 }`;
 
 export const meshFragment=frame+lightSpace+illumination+`
@@ -365,7 +431,6 @@ void main(){
     vec3 landscape=mix(vec3(.25,.36,.30),atmosphere(reflected),sky);
     base=mix(base,landscape,.32+.32*edge*edge)+.08*sky;
     direct*=.31;
-#ifndef LIGHT_VIEW
   }else if(type==20. && (ordinal<106. || ordinal>304.)){
     base=mix(vec3(.36,.42,.419),vec3(.79,.859,.87),snow)+.07*tex;
   }else if(type==20.){ // Parterre basin and tazza
@@ -597,7 +662,6 @@ void main(){
       base=mix(base,vec3(.867,.784,.656)+.09*tex,.39+.32*lime);
       base*=.79+.21*smoothstep(.36,.86,p.y+.11*tex);
     }
-#endif
   }else{base+=.035*tex;}
   // Broken snow on turf and beds, less on swept gravel and steep roofs.
   // Explicit material IDs keep interiors, boats and the horse clear.

@@ -4,7 +4,7 @@ import {prepareDetail} from '../src/detail.js';
 
 const page='https://example.org/sarnow/?view=bridge&ride&time=16:00#walk';
 const attempts=[];
-for(const mode of ['light','map',null]) {
+for(const mode of ['light','software','map',null]) {
   const before=attempts.length;
   const recovery=graphicsRecovery(attempts.at(-1)??page,url=>attempts.push(url));
   recovery.recover(); // synchronous compilation failure

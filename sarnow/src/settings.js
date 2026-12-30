@@ -62,6 +62,7 @@ export function createSettings(onChange,onReset) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         ${toggle('renderStats','Show FPS and rendering statistics','Frame rate, peak frame time, draw calls, triangles and resolution.')}
+        <small id="graphics-status" style="white-space:pre-line;overflow-wrap:anywhere"></small>
         <fieldset>
           <legend>Horse coat <output></output></legend>
           <div class="choices coats">${COATS.map(swatch).join('')}</div>

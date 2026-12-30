@@ -1,0 +1,257 @@
+import {raster} from './raster.js';
+import {batches,localMesh,cross,ring,surface} from './mesh.js';
+import {daylight} from './daylight.js';
+import {viewTest} from './visibility.js';
+import {terrain} from './estate.js';
+import {bindings} from './library.js';
+import {roadMask,wicketLeaves,house,fromHill} from './grounds.js';
+import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
+import {wicketAngles} from './roseWall.js';
+import {sapling,spacing} from './woodland.js';
+import {clearCentre,valleyLimit} from './forestPlan.js';
+import {buildInterior} from './palaceInterior.js';
+import {palaceVisibility} from './palaceRender.js';
+import {palaceDoors} from './palaceDoors.js';
+import {family} from './churchPlan.js';
+import {buildFamilyChapel} from './familyChapel.js';
+import {buildService} from './serviceInterior.js';
+import {upperHouse,northCellar} from './seeLevels.js';
+import {skiffParts,skiffPose,skiffHome,boathouseHome} from './landing.js';
+import {model as horseModel} from './horse.js';
+import {COATS} from './coats.js';
+
+// Compact the procedural meshes once. Small contiguous runs retain their
+// world bounds, so most rooms and distant ornament never reach projection.
+function prepare({data}) {
+  const {count}=data,bytes=data.bytes.slice(0,count*20);
+  const xyz=new Float32Array(bytes.buffer),normals=new Int8Array(bytes.buffer);
+  const runs=[],sizes=new Float32Array(count/3);
+  for(let start=0;start<count;start+=192) {
+    const end=Math.min(start+192,count);
+    let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0;
+    for(let i=start;i<end;i+=3) {
+      const k=i*5,kind=bytes[i*20+19],pad=kind===8||kind===9?7:kind>=80&&kind<88?4:0;
+      let size=0;
+      for(let j=k;j<k+15;j+=5) {
+        const x=xyz[j],y=xyz[j+1],z=xyz[j+2];
+        l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y);t=Math.max(t,y);
+        n=Math.min(n,z-pad);f=Math.max(f,z+pad);
+        size=Math.max(size,Math.abs(x-xyz[k]),Math.abs(y-xyz[k+1]),Math.abs(z-xyz[k+2]));
+      }
+      sizes[i/3]=size;
+      max=Math.max(max,size);
+    }
+    runs.push({l,r,b,t,n,f,start,end,max});
+  }
+  return {xyz,bytes,normals,runs,sizes};
+}
+const byte=x=>Math.max(0,Math.min(255,x))|0;
+const rgb=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
+function turn(x,z,angle) {
+  const c=Math.cos(angle),s=Math.sin(angle);
+  return [c,0,-s,0,0,1,0,0,s,0,c,0,x-c*x-s*z,0,z+s*x-c*z,1];
+}
+function grove(i,j) {
+  return localMesh(()=>{
+    for(let a=0;a<12;a++) for(let b=0;b<12;b++) {
+      const tree=sapling(i*12+a,j*12+b);
+      if(!tree) continue;
+      const {x,z,scale:s,fir}=tree,y=terrain(x,z);
+      surface(39);
+      ring(x,y-1,z,.4*s,10*s,.2*s,0x604731,4);
+      surface(fir?69:73);
+      ring(x,y+4*s,z,4*s,10*s,fir?2.1*s:5*s,fir?0x324e37:0x526735,5);
+      ring(x,y+14*s,z,fir?2.1*s:5*s,(fir?10:6)*s,0,fir?0x416142:0x637e40,5);
+    }
+  });
+}
+
+export function softwareRenderer(canvas,ctx,buildScene,meter) {
+  const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
+  let image,pixels,buffer,land,roads,regional,craft,doors,drawLeaf,horse,last='';
+  function room(id,build) {
+    if(!rooms.has(id)) rooms.set(id,prepare(localMesh(build)));
+    return rooms.get(id);
+  }
+  function outside() {
+    if(land) return;
+    buildScene();
+    land=[];
+    for(const block of batches.values()) {land.push(prepare(block));block.data=null;}
+    batches.clear();
+    roads=roadMask(2048);
+    regional=roadMask(1536,2*valleyLimit,0,0);
+    craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
+      Object.entries(skiffParts(home)).map(([key,mesh])=>[key,prepare(mesh)])));
+  }
+  return (camera,seconds,still,minutes,running,weather)=>{
+    const {width:w,height:h}=canvas;
+    const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
+    const enclosed=inPalace||service||parish===family;
+    const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
+      camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,still].join();
+    const now=performance.now();
+    if(meter.enabled) meter.poll(now,false);
+    if(last===key && !meter.needsFrame) return true;
+    if(!image || image.width!==w || image.height!==h) {
+      image=ctx.createImageData(w,h);
+      pixels=new Uint32Array(image.data.buffer);
+      buffer=raster(w,h,pixels);
+    }
+    if(!enclosed) outside();
+    const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+    const forward=[sy*cp,sp,-cy*cp],right=[cy,0,sy],up=cross(right,forward);
+    const focal=.5*Math.min(h,Math.sqrt(w*h))/Math.tan((camera.fov??57)*Math.PI/360);
+    const halfX=w/(2*focal),halfY=h/(2*focal);
+    const seen=viewTest([x,y,z],forward,right,up,2*focal/w,2*focal/h);
+    const visible=inPalace?palaceVisibility(camera,seen):seen;
+    const {sun,ambient,beam,dusk}=daylight(minutes,weather.day);
+    const cloud=weather.sky[0],snow=weather.cycle[3];
+    const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
+    buffer.begin(focal);
+    const transforms=[];
+    for(const side of [-1,1]) transforms[side<0?8:9]=turn(gateX,gateZ+side*hinge,side*gateAngle(x,z,still));
+    const angles=wicketAngles(x,z,still);
+    wicketLeaves.forEach((g,i)=>transforms[i+80]=turn(g.x,g.z,g.swing*angles[g.index]));
+    function project(k,a,b,c) {
+      a-=x;b-=y;c-=z;
+      const d=sy*a-cy*c;
+      p[k]=cy*a+sy*c;p[k+1]=cp*b-sp*d;p[k+2]=sp*b+cp*d;
+    }
+    function draw(mesh,matrix,cutCellar=false) {
+      const {xyz,bytes,normals,runs,sizes}=mesh;
+      let total=0;
+      for(const run of runs) {
+        if(!matrix && !visible(run)) continue;
+        const distance=matrix?0:Math.max(0,x-run.r,run.l-x,y-run.t,run.b-y,z-run.f,run.n-z);
+        const limit=distance*(distance>100?1.4:.64)/focal;
+        if(run.max<limit || distance>Math.max(800,y*4)) continue;
+        for(let i=run.start;i<run.end;i+=3) {
+          if(sizes[i/3]<limit) continue;
+          const a=i*20,kind=bytes[a+19];
+          if(!enclosed && ((kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
+            (kind===21 && (weather.day<106||weather.day>304)) || kind===22)) continue;
+          if(cutCellar && run.b<house.floor-.02 && xyz[i*5+1]<house.floor-.02) {
+            const [u,v]=fromHill(xyz[i*5],xyz[i*5+2]);
+            if(u< -5.25 && u> -25.5 && v<-.2 && v> -10.4) continue;
+          }
+          const m=matrix||(!enclosed && transforms[kind]);
+          for(let j=0,k=i*5;j<9;j+=3,k+=5) {
+            const u=xyz[k],v=xyz[k+1],q=xyz[k+2];
+            if(m) project(j,m[0]*u+m[4]*v+m[8]*q+m[12],m[1]*u+m[5]*v+m[9]*q+m[13],m[2]*u+m[6]*v+m[10]*q+m[14]);
+            else project(j,u,v,q);
+          }
+          if(p[2]<.12 && p[5]<.12 && p[8]<.12) continue;
+          const far=Math.max(p[2],p[5],p[8]);
+          if(Math.min(p[0],p[3],p[6])>far*halfX || Math.max(p[0],p[3],p[6])< -far*halfX ||
+            Math.min(p[1],p[4],p[7])>far*halfY || Math.max(p[1],p[4],p[7])< -far*halfY) continue;
+          const nx=normals[a+12]/127,ny=normals[a+13]/127,nz=normals[a+14]/127;
+          const light=Math.abs(nx*sun[0]+ny*sun[1]+nz*sun[2])*(1-.7*cloud);
+          const shade=.56+.17*Math.abs(ny);
+          const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)/740);
+          let r=bytes[a+16],g=bytes[a+17],b=bytes[a+18];
+          // In the WebGL mesh some colours encode atlas coordinates or a binding index.
+          if(inPalace && kind===67) {
+            const col=bindings[b&15]??0x744331;
+            r=col>>16;g=(col>>8)&255;b=col&255;
+          } else if(inPalace && (kind===68 || kind>=101 && kind<=108 && kind!==107)) {
+            r=213;g=191;b=151;
+          } else if(inPalace && kind===66) {r=238;g=242;b=244;}
+          else if(!inPalace && !service && (kind===60 || kind>=63 && kind<=65)) {
+            r=161;g=122;b=78;
+          }
+          if(!enclosed && (kind===3||kind>=70&&kind<80)) {
+            r+=weather.cycle[2]*76;g-=weather.cycle[2]*29;
+          }
+          if(enclosed) {
+            const warm=(.73+.19*Math.abs(ny)+.09*nx)*(1-.35*dusk);
+            r*=warm*1.11;g*=warm;b*=warm*.91;
+          } else {
+            r*=shade*ambient[0]+light*beam[0];
+            g*=shade*ambient[1]+light*beam[1];
+            b*=(shade+.09)*ambient[2]+light*beam[2];
+          }
+          let colour=rgb(r+(hazeR-r)*fog,g+(hazeG-g)*fog,b+(hazeB-b)*fog);
+          if(!enclosed && kind===1) colour&=0x00ffffff; // road mask after the depth test
+          buffer.draw(p,colour);
+          total++;
+        }
+      }
+      if(meter.enabled && total) meter.count(3*total);
+    }
+    if(inPalace) {
+      draw(room('palace',buildInterior));
+      drawLeaf=draw;
+      doors??=palaceDoors(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m));
+      doors(x,z,still,camera.palaceRise,visible);
+    } else if(service) draw(room(service,()=>buildService(service)));
+    else if(parish===family) draw(room('chapel',buildFamilyChapel));
+    else {
+      for(const mesh of land) draw(mesh,null,camera.inSee);
+      if(camera.inSee) for(const level of [upperHouse,northCellar]) draw(room(level,level.build));
+      const span=spacing*12;
+      if(Math.max(Math.abs(x),Math.abs(z))>clearCentre-360) {
+        const u=Math.floor(x/span),v=Math.floor(z/span);
+        for(const [key,patch] of woods) if(Math.abs(patch.i-u)>5||Math.abs(patch.j-v)>5) woods.delete(key);
+        for(let i=u-4;i<=u+4;i++) for(let j=v-4;j<=v+4;j++) {
+          const key=i*1000+j;
+          if(!woods.has(key)) woods.set(key,{i,j,mesh:prepare(grove(i,j))});
+          draw(woods.get(key).mesh);
+        }
+      }
+      for(const boat of camera.boats) {
+        const parts=craft[+boat.inside],pose=skiffPose(boat,still);
+        draw(parts.hull,pose.hull);
+        for(const oar of pose.oars) draw(parts.oar,oar);
+        if(boat.home) draw(parts.ropes);
+      }
+    }
+    if(mounted) {
+      horse??=horseModel();
+      const c=COATS.find(c=>c.id===coat)??COATS[0];
+      const palette=[c.body,c.crest,c.face,c.muzzle,c.tip,...c.mane,0x392016,0xd5a451,0x49291d,0xab7161];
+      const swing=still?0:.018*Math.min(2,camera.pace)*Math.sin(camera.stride);
+      for(let i=0;i<horse.length;i+=39) {
+        for(let j=0,k=i;j<9;j+=3,k+=13) {
+          const u=horse[k],v=horse[k+1],q=horse[k+2];
+          p[j]=u+swing*q;p[j+1]=v*cp-q*sp;p[j+2]=v*sp+q*cp;
+        }
+        const col=palette[horse[i+6]],s=horse[i+7]*(.72+.28*Math.abs(horse[i+4]))*ambient[0];
+        buffer.draw(p,rgb((col>>16)*s,((col>>8)&255)*s,(col&255)*s));
+      }
+      if(meter.enabled) meter.count(horse.length/13);
+    }
+    // Resolve the sky, lake plane and gravel against the nearest actual surface.
+    const depth=buffer.depth;
+    const gravel=rgb(206*ambient[0],183*ambient[1],146*ambient[2]);
+    const ice=weather.ice||0;
+    for(let row=0,i=0;row<h;row++) {
+      const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
+      const k=Math.min(1,Math.max(0,dy*1.9))*(1-cloud*.8);
+      const sky=rgb(hazeR*(1-.57*k),hazeG*(1-.3*k),hazeB*(1-.06*k));
+      const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
+      for(let col=0;col<w;col++,i++) {
+        const inv=depth[i],u=(col-(w-1)*.5)/focal;
+        if(!enclosed && dy<0 && y>0 && -dy>y*inv) {
+          const wx=x-(sy*d+cy*u)*y/dy,wz=z-(-cy*d+sy*u)*y/dy;
+          if(wx> -400 && wx<400 && wz>200 && wz<800) {pixels[i]=water;continue;}
+        }
+        if(!inv) {pixels[i]=sky;continue;}
+        if(pixels[i]>>>24) continue;
+        const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
+        const local=Math.abs(wx+190)<800 && Math.abs(wz-172)<800;
+        const mask=local?roads:regional,size=local?2048:1536,f=size/(local?1600:2*valleyLimit);
+        const a=Math.floor(size/2+f*(local?wx+190:wx)),b=Math.floor(size/2+f*(local?wz-172:wz));
+        const curve=Math.min(1,Math.max(0,(wz-174)/133));
+        const shoreWalk=wz>85 && wz<314 && Math.abs(wx+9*curve*curve*(3-2*curve))<2.4;
+        if(shoreWalk || (a>=0 && b>=0 && a<size && b<size && mask[b*size+a]>80)) pixels[i]=gravel;
+        else if(snow>.35) pixels[i]=rgb(208*ambient[0],214*ambient[1],222*ambient[2]);
+        else pixels[i]|=0xff000000;
+      }
+    }
+    ctx.putImageData(image,0,0);
+    last=key;
+    if(meter.enabled) meter.submitted(now,w,h,w/innerWidth);
+    return true;
+  };
+}

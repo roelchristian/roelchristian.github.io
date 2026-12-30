@@ -58,7 +58,7 @@ function print(a,b,c,d,id,index=0,l=0,r=255,t=0,v=255) {
   tri(a,c,d,col(l,t),col(r,v),col(l,v));
   material(61);
 }
-const bindings=[0x903f2d,0x764334,0x422f26,0x364b40,0x334958,0x824a27,0x5d2722,
+export const bindings=[0x903f2d,0x764334,0x422f26,0x364b40,0x334958,0x824a27,0x5d2722,
   0xb7874e,0xb49965,0x46302d,0x5d3923,0x6b5232,0x2d3631,0x643539];
 export function books(p,left,w,y,space,random,folio) {
   let x=left, colour,height,thick,stamp,number,series=0;

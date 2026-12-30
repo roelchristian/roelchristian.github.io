@@ -87,7 +87,7 @@ const sub=(a,b)=>a.map((x,i)=>x-b[i]);
 const add=(a,b,s)=>a.map((x,i)=>x+b[i]*s);
 const leather=10, brass=11, saddle=12, lining=13;
 
-function model(){
+export function model(){
   const data=[], rng=randomStream(35);
   // Surface grid with shared normals. Join the ends for closed sections.
   function surface(rows,count,section,material=0,closed=true) {

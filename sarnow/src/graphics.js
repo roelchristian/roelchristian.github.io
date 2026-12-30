@@ -8,12 +8,13 @@ export function graphicsRecovery(href,replace) {
   let pending=false;
   return {
     light:mode==='light',
+    software:mode==='software',
     map:mode==='map',
     get pending(){return pending;},
     recover() {
       if(pending || mode==='map') return;
       pending=true;
-      url.searchParams.set('graphics',mode==='light'?'map':'light');
+      url.searchParams.set('graphics',mode==='light'?'software':mode==='software'?'map':'light');
       url.searchParams.set('resume','1');
       replace(url);
     }

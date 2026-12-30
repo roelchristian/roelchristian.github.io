@@ -21,6 +21,7 @@ import {estateClock} from './daylight.js';
 import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
+import {softwareRenderer} from './software.js';
 import {renderer} from './renderer.js';
 import {renderStats} from './renderStats.js';
 import {graphicsRecovery,GraphicsError} from './graphics.js';
@@ -463,12 +464,23 @@ const palaceViews={
   'table-linen':[12.4,33.31,-.91,-.08]
 };
 
+const diagnosticKey='sarnow-last-graphics-error';
+function recordGraphicsError(message) {
+  try {sessionStorage.setItem(diagnosticKey,message.slice(0,500));} catch {}
+}
+function graphicsStatus(mode) {
+  let message='';
+  try {message=sessionStorage.getItem(diagnosticKey);} catch {}
+  const status=$('#graphics-status');
+  if(status) status.textContent='Renderer · '+mode+(message?'\nLast graphics error · '+message:'');
+}
+
 export function start() {
   const overlay=$('#status');
   const recovery=graphicsRecovery(location.href,url=>{
     if(overlay) {
       const progress=overlay.querySelector('#progress');
-      if(progress) progress.textContent=recovery.light?'Opening the estate map…':'Restoring the 3D view with lighter graphics…';
+      if(progress) progress.textContent=recovery.light?'Opening the software 3D view…':'Restoring the 3D view with lighter graphics…';
       document.body.append(overlay);
     }
     // Allow the visit's context-loss and pagehide listeners to save the camera.
@@ -476,6 +488,7 @@ export function start() {
   });
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
+    if(!recovery.pending) recordGraphicsError(event.statusMessage || 'WebGL lost its graphics context.');
     mapFade?.hidePopover?.();
     viewReady?.();
     viewReady=null;
@@ -485,6 +498,7 @@ export function start() {
     return openTour(recovery);
   } catch(error) {
     if(!(error instanceof GraphicsError)) throw error;
+    recordGraphicsError(error.message);
     console.warn(error);
     recovery.recover();
     return false;
@@ -552,9 +566,15 @@ function openTour(recovery) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
   }
   const saved=readVisit();
-  const webgl=!recovery.map && canvas.getContext('webgl2',{alpha:false,antialias:!recovery.light});
+  const requestGL=!recovery.map && !recovery.software;
+  const webgl=requestGL && canvas.getContext('webgl2',{alpha:false,antialias:!recovery.light});
+  if(requestGL && !webgl) recordGraphicsError('The browser could not create a WebGL 2 context.');
+  const software=!recovery.map && !webgl && canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+  const buildScene=()=>{buildPark();buildPalace();};
   let renderScale=1;
-  const render=webgl && renderer(canvas,resize,webgl,recovery.light,()=>{buildPark();buildPalace();},meter);
+  const render=webgl?renderer(canvas,resize,webgl,recovery.light,buildScene,meter):
+    software && softwareRenderer(canvas,software,buildScene,meter);
+  graphicsStatus(software?'Software 3D':webgl?(recovery.light?'WebGL 2 · light':'WebGL 2'):'Map');
   const restored=resumePosition(saved?.position);
   if(restored) {
     Object.assign(camera,restored);
@@ -598,15 +618,15 @@ function openTour(recovery) {
       !$('#time-panel').hidden?'time':null,
     advanced:settingsDialog.querySelector('details').open
   });
-  if(!webgl) {
+  if(!render) {
     updateMap.browse();
-    if(recovery.map || recovery.light) {
+    if(recovery.map || recovery.light || recovery.software) {
       const note=$('#map-note'),retry=document.createElement('a');
       note.textContent='3D graphics unavailable. ';
       const url=new URL(location.href);
-      url.searchParams.set('graphics','light');
+      url.searchParams.set('graphics','software');
       retry.href=url.href;
-      retry.textContent='Retry the 3D walk';
+      retry.textContent='Open software 3D walk';
       note.append(retry);
     }
     updateMap.restore(saved?.map,survey);
@@ -625,7 +645,7 @@ function openTour(recovery) {
   document.addEventListener('visibilitychange',visibility);
   function resize(scale=renderScale) {
     renderScale=scale;
-    const ratio=scale*Math.min(2,devicePixelRatio,Math.sqrt((recovery.light?1100000:2550000)/(innerWidth*innerHeight)));
+    const ratio=scale*Math.min(2,devicePixelRatio,Math.sqrt((software?440000:recovery.light?1100000:2550000)/(innerWidth*innerHeight)));
     const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w) canvas.width=w;
     if(canvas.height!==h) canvas.height=h;
@@ -634,7 +654,7 @@ function openTour(recovery) {
   const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
   let previous=0,red=0;
   function frame(now) {
-    if(recovery.pending || webgl.isContextLost()) return;
+    if(recovery.pending || (webgl && webgl.isContextLost())) return;
     const minutes=clock.tick();
     camera.lakeFrozen=clock.weather.frozen;
     if(camera.boat && camera.lakeFrozen) useBoat(true);
