@@ -1,5 +1,6 @@
 import {seeRoom} from './seeAccess.js';
 import {readAt} from './forestFinds.js';
+import {sapling,spacing} from './woodland.js';
 import {woodView,warningDistance,toEdge} from './valleyPlan.js';
 import {valleyLimit,treeLine,boundary,inWoods,clearCentre} from './forestPlan.js';
 import {woods,meadows,fields,landViews} from './landPlan.js';
@@ -200,7 +201,42 @@ function reliefLines() {
 }
 // The map and the small moving plan share the same north-up contours.
 let forest,perimeter;
-function forestOnMap(ctx,centre,scale,dark) {
+// Sample the same stands as the walk. At high magnification each symbol
+// sits on its own trunk. At valley scale a tree stands for a whole copse.
+function canopy(ctx,centre,scale,w,h,dark) {
+  const separation=scale<.04?8:14;
+  const step=Math.max(1,2**Math.round(Math.log2(separation/(spacing*scale))));
+  const metres=step*spacing;
+  const from=(x,size)=>Math.floor((x-(size/2+12)/scale)/metres);
+  const ax=from(centre.x,h),az=from(centre.z,w);
+  const bx=-from(-centre.x,h),bz=-from(-centre.z,w);
+  const firs=new Path2D(),crowns=new Path2D();
+  for(let i=ax;i<bx;i++) for(let j=az;j<bz;j++) {
+    // Vary the selected cell within each stand, anchored to map metres.
+    let bits=Math.imul(i,15823)^Math.imul(j,332873);
+    bits=Math.imul(bits^(bits>>>16),0x7feb352d);
+    const t=sapling(i*step+((bits>>>4)%step),j*step+((bits>>>17)%step));
+    if(!t) continue;
+    const x=(centre.z-t.z)*scale,y=(t.x-centre.x)*scale;
+    const r=Math.min(metres*scale*.29,scale<.04?2.3:5.2)*t.scale;
+    if(t.fir) {
+      firs.moveTo(x,y-1.35*r);
+      firs.lineTo(x+.76*r,y+.06*r); firs.lineTo(x+.43*r,y+.06*r);
+      firs.lineTo(x+r,y+r); firs.lineTo(x-r,y+r);
+      firs.lineTo(x-.43*r,y+.06*r); firs.lineTo(x-.76*r,y+.06*r);
+      firs.closePath();
+      firs.rect(x-.15*r,y+r,.3*r,.36*r);
+    } else {
+      crowns.moveTo(x+r,y-.2*r);
+      crowns.arc(x,y-.2*r,r,0,Math.PI*2);
+      crowns.rect(x-.15*r,y+.7*r,.3*r,.66*r);
+    }
+  }
+  ctx.fillStyle=dark?'#58896e':'#78a681';ctx.fill(crowns);
+  ctx.fillStyle=dark?'#80ad8d':'#497956';ctx.fill(firs);
+}
+
+function forestOnMap(ctx,centre,scale,dark,w,h) {
   if(!forest) {
     perimeter=new Path2D();
     for(const [x,z] of boundary) perimeter.lineTo(-z,x);
@@ -213,12 +249,28 @@ function forestOnMap(ctx,centre,scale,dark) {
   ctx.save();
   ctx.scale(scale,scale);
   ctx.translate(centre.z,-centre.x);
-  ctx.fillStyle=dark?'#38483f':'#c5dcbf';
+  ctx.fillStyle=dark?'#2b5346':'#a2c9a2';
   ctx.fill(forest,'evenodd');
-  ctx.lineWidth=1.15/scale;
-  ctx.strokeStyle=dark?'#789280':'#8eaf94';
+  ctx.lineWidth=.9/scale;
+  ctx.strokeStyle=dark?'#669478':'#78a181';
+  ctx.stroke(forest);
+  ctx.lineWidth=1.35/scale;
+  ctx.strokeStyle=dark?'#9dc4a0':'#507958';
   ctx.stroke(perimeter);
+  ctx.clip(forest,'evenodd');
+  ctx.translate(-centre.z,centre.x);
+  ctx.scale(1/scale,1/scale);
+  canopy(ctx,centre,scale,w,h,dark);
   ctx.restore();
+}
+
+const wideSpan=3800,maxSpan=areas.valley.width+80;
+// The last zoom steps ease from tracking the rider to fitting the entire
+// forest, leaving space for the area caption along the bottom edge.
+export function miniFrame(camera,span,w) {
+  const wide=fall(wideSpan,maxSpan,span);
+  const scale=(w-26*wide)/span;
+  return {x:camera.x*(1-wide)+9*wide/scale,z:camera.z*(1-wide),scale};
 }
 
 function draw(canvas,camera,viewport,span,cache,building) {
@@ -233,14 +285,14 @@ function draw(canvas,camera,viewport,span,cache,building) {
     ctx.restore();
     return;
   }
-  const centre=viewport||camera;
-  const scale=viewport?viewport.scale:w/span;
+  const centre=viewport||miniFrame(camera,span,w);
+  const scale=centre.scale;
   const full=!!viewport, detail=full && scale>.59;
   const point=(x,z)=>project(x,z,centre,scale);
   // Looking around only changes the heading. Reuse the paper and tree layer.
   if(cache && cache.x===camera.x && cache.z===camera.z && cache.scale===scale) {
     ctx.drawImage(cache.image,-w/2,-h/2,w,h);
-    arrow(ctx,camera.yaw,0,0,22);
+    arrow(ctx,camera.yaw,...point(camera.x,camera.z),22);
     return;
   }
   function line(points,stroke,width,fill) {
@@ -267,7 +319,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
   for(const [polys,fill] of [[woods,wood],[fields,dark?'#4b4741':'#efead7'],[meadows,lawn]])
     for(const outline of polys) line(outline,fill,.6,fill);
   if(Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre)
-    forestOnMap(ctx,centre,scale,dark);
+    forestOnMap(ctx,centre,scale,dark,w,h);
   for(const [points,width] of [...channels,[millRace,4]]) {
     line(points,lakeInk,width*scale+.93);
     line(points,water,width*scale);
@@ -392,7 +444,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     indoorMap(ctx,camera,colours(),scale);
     ctx.restore();
   }
-  if(!full) {
+  if(!full && span<wideSpan) {
     // Bake local dots into the minimap background with the roads and buildings.
     for(const i of visibleViews(camera,span,span)) {
       const [a,b]=point(...positions[i]);
@@ -403,7 +455,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     }
   }
   // A find belongs to the observer, never to a pan or a directory search.
-  if(camera.wayside && (!full || scale*1900>Math.min(w,h))) {
+  if(camera.wayside && (full?scale*1900>Math.min(w,h):span<wideSpan)) {
     const f=camera.wayside;
     star(ctx,point(camera.x,camera.z),point(f.x,f.z));
   }
@@ -474,7 +526,6 @@ export function estateMap(camera,go,resetInput) {
   let viewport,ids=[],previous='',focus=-1,mapOnly=false,lastSurvey=false;
   let dots=[],directoryKey='',results=[],savedView=null;
   // An indoor wheel adjustment must leave the outdoor zoom intact.
-  const maxSpan=areas.valley.width+80;
   let manualSpan, indoorSpan, lastInterior, wasInPalace;
   // Ease out far enough to see the approaching edge. A visitor's manual
   // zoom always takes precedence over the automatic framing.
@@ -587,7 +638,8 @@ export function estateMap(camera,go,resetInput) {
       fit({...building,width:building.width+24,height:building.height+24});
     } else {
       const span=miniSpan();
-      fit({...camera,width:span,height:span});
+      const wide=fall(wideSpan,maxSpan,span);
+      fit({x:camera.x*(1-wide),z:camera.z*(1-wide),width:span,height:span});
     }
     directoryKey='';
     paint();
@@ -810,7 +862,7 @@ export function estateMap(camera,go,resetInput) {
       lastInterior=building;
     }
     const find=camera.wayside,range=find?distance(camera,find):Infinity;
-    const title=find?(range<=readAt?find.title:'✦ '+Math.ceil(range)+' m'):building||areaTitle(camera,miniSpan());
+    const title=find && miniSpan()<wideSpan?(range<=readAt?find.title:'✦ '+Math.ceil(range)+' m'):building||areaTitle(camera,miniSpan());
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label','Open map · '+title);

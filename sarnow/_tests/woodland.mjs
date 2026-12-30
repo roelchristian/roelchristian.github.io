@@ -7,9 +7,21 @@ import {finds,nearby,discoveries} from '../src/forestFinds.js';
 import {localMesh} from '../src/mesh.js';
 import {buildWayside} from '../src/wayside.js';
 import {canStand,views,terrain} from '../src/estate.js';
-import {areaTitle,matches} from '../src/map.js';
+import {areaTitle,matches,areas,miniFrame,project} from '../src/map.js';
 import {travel} from '../src/travel.js';
 
+// Zooming all the way out from any forest road must show the opposite
+// side of the valley too, with room below the tree line for the caption.
+for(const [road] of forestRoads) for(const w of [86,102,128,168]) {
+  const [x,z]=road.at(-1),rider={x,z};
+  const local=miniFrame(rider,1120,w);
+  assert.deepEqual(project(x,z,local,local.scale),[0,0]);
+  const valley=miniFrame(rider,areas.valley.width+80,w);
+  for(const [a,b] of boundary) {
+    const [u,v]=project(a,b,valley,valley.scale);
+    assert.ok(Math.abs(u)<w/2 && v>-w/2 && v<w/2-21);
+  }
+}
 assert.equal(returnDistance,100);
 // Check the rendered contours directly, including the indentation between
 // the two western headlands. Neither the old square nor a circle will pass.
