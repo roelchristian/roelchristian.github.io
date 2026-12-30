@@ -200,7 +200,7 @@ void main(){
     room=0.;
   }
   if(kind==39.) pictureUV=vec2(response,bend);
-  if(room<0. && kind>=69. && kind<80.) {
+  if(room<0. && ((kind>=69. && kind<80.) || kind==93.)) {
     vec2 cell=mod(paint.rg,4.);
     vec2 corner=vec2(mod(paint.b,2.),mod(floor(paint.b*.5),2.));
     pictureUV=(cell+corner)*.25;
@@ -1111,6 +1111,10 @@ void main(){
       direct=.16*strength+.42*direct+.42*shadow*strength;
     }
     direct=(.28+.72*direct)*(.6+.4*shadow);
+    if(detailed && type==93. && d<24.) {
+      float wax=pow(max(0.,dot(reflect(-sun,N),normalize(view))),24.);
+      base+=vec3(.15,.17,.13)*wax*strength*shadow*(1.-smoothstep(6.,24.,d));
+    }
     base+=tex*.052;
     if((pos.x> -474. && pos.x<20. && pos.z< -24. && pos.z> -268. && type>=70.) ||
        max(abs(pos.x),abs(pos.z))>${clearCentre}. || abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {

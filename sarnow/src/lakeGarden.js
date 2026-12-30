@@ -1,3 +1,4 @@
+import {citrusCrown} from './citrus.js';
 import {sward,bush,boxSprig} from './botany.js';
 // Plates XXXVII, XXXIX and XLI. The open turf and the line of sight
 // between the middle arch and the island are kept clear.
@@ -26,19 +27,7 @@ function citrus(u,v,y,trees,rnd) {
   ring(x,y+.66,z,.057,.64,.042,0x71563c,7);
   // Rounded crowns with leaves and a few last fruits below the canopy.
   const h=y+1.49+rnd()*.13,r=.566+rnd()*.13;
-  for(let j=0;j<13;j++) {
-    const a=j*2.4,d=Math.sqrt(j/13)*r*.79,k=.26+.11*rnd();
-    const b=x+d*Math.sin(a),c=z+d*Math.cos(a),base=h+.30-.56*j/13;
-    const col=tint(0x486432,1.14-j*.018+.15*rnd());
-    ring(b,base-k*.93,c,.05,k,k,col,6);
-    ring(b,base,c,k,k*.91,.056,tint(col,1.17),6);
-    for(let i=0;i<5;i++) {
-      const t=a+i*1.25,dx=Math.cos(t)*k,dz=Math.sin(t)*k;
-      tri([b+dx*.83,base,c+dz*.83],[b+dx*1.34,base+.104,c+dz*1.34],
-          [b+dx-dz*.26,base+.08,c+dz+dx*.26],tint(col,1.41));
-    }
-    if(j>5 && j%2) ring(b+k*Math.sin(a),base-.09,c+k*Math.cos(a),.043,.074,.031,0xd89028,6);
-  }
+  citrusCrown(x,h,z,r,true);
   surface(0);
 }
 

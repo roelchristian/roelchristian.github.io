@@ -441,7 +441,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             (kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
             (kind===33 && (weather.day<151||weather.day>282)) ||
             (kind===92 && (weather.day<110||weather.day>287)) ||
-            (kind===93 && (weather.day<135||weather.day>278)) ||
+            ((kind===93 || kind===102) && (weather.day<135||weather.day>278)) ||
+            ((kind===107 || kind===101) && weather.day>=135 && weather.day<=278) ||
             (kind===21 && (weather.temp<=0||weather.day<106||weather.day>304)) || kind===22)) continue;
           if(cutCellar && run.b<house.floor-.02 && xyz[i*5+1]<house.floor-.02) {
             const [u,v]=fromHill(xyz[i*5],xyz[i*5+2]);
@@ -465,7 +466,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             sprayY=age*(h-4.905*age);
             sprayZ=age*.68*Math.sin(tag*2.4);
           }
-          const mask=kind>=69 && kind<80;
+          const mask=kind>=69 && kind<80 || kind===93 || kind===107;
           const tile=tag<0 && mask?leafTile(tag):-1;
           const tree=tag<=-6 && (kind===39 || kind===249 || mask);
           const herb=tag>0 && (kind===3 || (kind>=70&&kind<80) || kind===92 || kind===93);

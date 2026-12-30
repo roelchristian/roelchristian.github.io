@@ -40,6 +40,19 @@ export function flowers(x,y,z,h,kind) {
   plant(['daisy','cornflower','buttercup'][kind%3],x,y,z,h);
 }
 
+// A raised midrib and two gently drooping margins, shared by the
+// evergreen tubs and the longer leaves of untrimmed shrubs.
+export function foldedLeaf(root,a,length,width,slope,colour) {
+  const mid=step(root,a,length*.49,length*(.49*slope+.13));
+  const tip=step(root,a,length,length*slope);
+  for(const s of [-1,1]) {
+    const edge=step(mid,a+s*1.57,length*width,-.096*length);
+    const side=tint(colour,s<0?.8:1.06);
+    tri(root,mid,edge,tint(side,.71),tint(side,1.12),side);
+    tri(mid,tip,edge,tint(side,1.12),tint(side,1.19),side);
+  }
+}
+
 // Box leaves occur in opposite pairs, with the next pair at right angles.
 // The uncut sprays of deciduous shrubs have longer arching internodes.
 function leafyShoot(clipped) {
@@ -65,6 +78,18 @@ function leafyShoot(clipped) {
           const edge=step(centre,angle+side*1.57,size*.37,-.11*size);
           tri(q,edge,tip,tint(c,.65),tint(c,1+.17*side),tint(c,1.23));
         }
+      }
+      if(!clipped && (i===2 || i===3)) {
+        const t=a+(i===2?-1:1)*1.17;
+        const fork=step(q,t,.18+.14*rand(),.09+.14*rand());
+        surface(39);
+        branch([q,fork],[.009,0],t,0x695333);
+        surface(72+j%5);
+        for(let k=-1;k<=1;k++)
+          foldedLeaf(fork,t+k*1.16,.112+.044*rand(),.32,.53*rand()-.08,
+            tint(0x61803b,.79+.45*rand()));
+      } else if(clipped && i===4) {
+        foldedLeaf(q,a,.039,.39,.49,0x7b9448);
       }
       p=q;
     }
@@ -139,7 +164,7 @@ export function grassFan(x=0,y=0,z=0,seed=1832,mown=false) {
 
 // Carry a continuous triangular section through each bend. The transverse
 // axes are perpendicular to the local tangent, even on pendant switches.
-function branch(points,widths,azimuth,bark) {
+export function branch(points,widths,azimuth,bark) {
   const across=[-sin(azimuth),0,cos(azimuth)];
   let last;
   for(let j=0;j<points.length;j++) {

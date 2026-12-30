@@ -1,4 +1,5 @@
-import {sward,boxSprig} from './botany.js';
+import {citrusCrown} from './citrus.js';
+import {sward,boxSprig,foldedLeaf} from './botany.js';
 // Plate XVIII. Draw one quarter in metres from the fountain, then
 // reflect it about the two gravel walks. The broad mitre leaves room
 // for a continuous circular promenade (11 / sqrt(2) m to the edging).
@@ -92,7 +93,7 @@ function edging(sx,sz,y,rng) {
     [.97,.35,0x415d38],[1,.105,0x334b30]],y,rng);
 }
 
-// Small irregular crowns, also used for the lobes of citrus foliage.
+// Small irregular crowns behind the flowers.
 function tuft(x,y,z,r,h,col,rng,n=5,base=y-h) {
   const phase=rng()*TAU;
   const point=i=>{
@@ -133,8 +134,9 @@ function flowering(x,y,z,r,col,rng,base,petals=92) {
     surface(3);
     // Leaves emerging between the flower heads.
     const t=a+1.36;
-    const leaf=[x+r*Math.cos(t),y+r*.77,z+r*Math.sin(t)];
-    tri([x,y,z],[x+r*.28*Math.sin(t),y+.08,z-r*.28*Math.cos(t)],leaf,0x64813f);
+    const foot=[x+.44*r*Math.cos(t),y+.36*r,z+.44*r*Math.sin(t)];
+    foldedLeaf(foot,t,r*.62,.31,.71,0x64813f);
+    foldedLeaf(foot,t+.78,r*.52,.36,.16,0x516f35);
   }
 }
 function bed(rows,y,col,rng) {
@@ -362,16 +364,6 @@ function quarter(sx,sz,y,trees,rng) {
   }
 }
 
-function orange(x,y,z,r) {
-  const p=(i,h)=>[x+r*.83*Math.cos(i*TAU/6),y+h*r,z+r*.83*Math.sin(i*TAU/6)];
-  for(let i=0;i<6;i++) {
-    const a=p(i,-.46), b=p(i+1,-.46), c=p(i+1,.46), d=p(i,.46);
-    tri(a,b,[x,y-r,z],0xc35f18);
-    quad(a,b,c,d,0xf88a18);
-    tri(c,d,[x,y+r,z],0xffb645);
-  }
-}
-
 // Plate XXIII, B. Tapered staves, three hoops, a lifting ring at each
 // side and a small relief facing the walk or gallery aisle.
 export function citrus(x,y,z,face,rng,winter=false) {
@@ -401,35 +393,7 @@ export function citrus(x,y,z,face,rng,winter=false) {
   const h=y+2.5+rng()*.18;
   surface(winter?107:93);
   ring(x,y+.885,z,.07,1.23,.046,0x6b4a2e,7);
-  tuft(x,h,z,1,1.07,0x35572b,rng,12);
-  for(let i=0;i<21;i++) {
-    const t=i*2.4,k=(i-10)/11,r=Math.sqrt(1-k*k);
-    const u=Math.cos(t)*r,v=Math.sin(t)*r;
-    const leafColour=tint(0x47702d,.78+.32*rng());
-    tuft(x+.72*u,h+.73*k,z+.72*v,.379,.35,leafColour,rng);
-    const tip=[x+1.01*u,h+1.01*k,z+1.01*v];
-    const edge=j=>{
-      const a=j*TAU/9;
-      return [tip[0]+.237*(Math.sin(t)*Math.cos(a)+k*Math.cos(t)*Math.sin(a)),
-        tip[1]-.237*r*Math.sin(a),tip[2]+.237*(k*Math.sin(t)*Math.sin(a)-Math.cos(t)*Math.cos(a))];
-    };
-    for(let j=0;j<9;j++) {
-      tri(edge(j),edge(j+1),[x+.7*u,h+.7*k,z+.7*v],tint(leafColour,.92));
-      tri(edge(j),edge(j+1),[x+1.12*u,h+1.12*k,z+1.12*v],tint(leafColour,1.05+.14*Math.sin(j)));
-    }
-    // Pairs of glossy lanceolate leaves at the tips of the current growth.
-    for(let j=0;j<11;j++) {
-      const a=t+j*2.4,b=a+.75*Math.sin(j*3.71);
-      const l=Math.sin(a)*.286,m=Math.cos(a)*.286;
-      const p=[x+.86*u+l,h+.83*k+.213*Math.sin(3*a),z+.86*v+m];
-      const dx=.208*Math.sin(b),dz=.208*Math.cos(b);
-      const tip=[p[0]+dx,p[1]+.15*Math.sin(a*3.3),p[2]+dz];
-      for(const s of [-1,1])
-        tri(p,[p[0]+dx*.46+s*dz*.24,(p[1]+tip[1])*.5+.028,p[2]+dz*.46-s*dx*.24],
-          tip,s>0?0x62833e:0x45652b);
-    }
-    if(rng()<.82) orange(x+1.133*u,h+1.1*k-.04,z+1.133*v,.049+rng()*.013);
-  }
+  citrusCrown(x,h,z,1,false,winter?107:93);
 }
 
 export function buildParterre(y,trees,terrain,finish=.051) {
