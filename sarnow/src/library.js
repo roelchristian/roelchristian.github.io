@@ -108,6 +108,30 @@ export function books(p,left,w,y,space,random,folio,layout) {
   }
 }
 
+// Mitred stringing, a quartered veneer and a small turned brass pull.
+// Only the exposed faces need modelling on the cupboard fronts.
+function pressDoor(p,u,z,w,hand) {
+  const at=(a,b,t)=>p(u+a*w,z+t,.466+b*.378);
+  material(61);
+  for(const i of sides) for(const j of sides) {
+    quad(at(0,0,.001),at(i*.46,0,.001),at(i*.46,j*.46,.001),at(0,j*.46,.001),
+      i===j?0x754227:0x814c2f);
+    const edge=(a,b)=>at(i*a,j*b,.002);
+    quad(edge(0,.455),edge(.455,.455),edge(.44,.44),edge(0,.44),0xc59458);
+    quad(edge(.455,0),edge(.455,.455),edge(.44,.44),edge(.44,0),0xc59458);
+    quad(edge(0,.31),edge(.31,0),edge(.295,0),edge(0,.295),0x4a281b);
+  }
+  const eye=(a,r,d)=>p(hand+r*Math.cos(a),z+d,.531+r*Math.sin(a));
+  material(69);
+  for(let k=0;k<10;k++) {
+    const a=k*TAU/10,b=(k+1)*TAU/10;
+    tri(eye(a,.026,.004),eye(b,.026,.004),eye(0,0,.017),0x947041);
+    quad(eye(a,.009,.012),eye(b,.009,.012),eye(b,.017,.033),eye(a,.017,.033),0x785129);
+    tri(eye(a,.017,.033),eye(b,.017,.033),eye(0,0,.041),k<5?brass:0x976532);
+  }
+  material(61);
+}
+
 function cabinet([e,s,w,n,face,kind],random) {
   const {p,block:B}=frame(e,s,face,kind==='upper'?galleryHeight:0);
   const plans=kind==='plans', folio=kind==='folios';
@@ -172,13 +196,23 @@ function cabinet([e,s,w,n,face,kind],random) {
       B(u,f+.006,.232,width/2-.084,.017,.468,edge);
       B(u,f+.017,.254,width/2-.119,.018,.424,inset);
       B(u,f+.028,.277,width/2-.16,.015,.378,oak);
-      B(x+sign*.05,f+.037,.51,.034,.055,.042,brass);
+      pressDoor(p,u,f+.0355,width/2-.16,x+sign*.051);
     }
+    // The lower rail carries the press number in an aged brass frame.
+    material(69);
+    B(x,f+.029,.719,.148,.019,.073,0x99703a);
+    print(p(x-.062,f+.041,.781),p(x+.062,f+.041,.781),
+      p(x+.062,f+.041,.73),p(x-.062,f+.041,.73),106,j);
     const rows=folio?4:9,step=(h-.94)/rows;
     for(let k=0;k<rows;k++) {
       const y=.76+k*step;
       B(x,0,y,width,d+.024,.034,oak);
       B(x,f+.015,y+.023,width,.014,.011,edge);
+      // A fine half-round bead below the shelf lip, darker at its return.
+      const leftEdge=x-width/2,rightEdge=x+width/2;
+      for(const [a,b,end,h,c] of [[.012,.023,.019,.017,edge],[.019,.017,.019,.009,oak],[.019,.009,.012,0,dark]]) {
+        quad(p(leftEdge,f+a,y+b),p(rightEdge,f+a,y+b),p(rightEdge,f+end,y+h),p(leftEdge,f+end,y+h),c);
+      }
       const flat=layout()<.10;
       const left=x-width/2+.006;
       if(flat) {
@@ -246,6 +280,22 @@ function table([e,s,w,d]) {
   material(109);
   B(0,0,.85,w-.18,d-.18,.003,baize);
   material(61);
+  // A narrow inner fillet turns round a stamped leaf at each corner.
+  material(69);
+  for(const i of sides) for(const j of sides) {
+    const corner=(u,v)=>p(i*(w/2-.114-u),j*(d/2-.114-v),.855);
+    const line=(a,b,c,e)=>quad(corner(a,b),corner(c,b),corner(c,e),corner(a,e),0xb38641);
+    line(.018,.091,.021,d/2-.114);
+    line(.091,.018,w/2-.114,.021);
+    for(let k=0;k<8;k++) {
+      const arc=(n,r)=>corner(.091-r*Math.cos(n*TAU/32),.091-r*Math.sin(n*TAU/32));
+      quad(arc(k,.07),arc(k,.073),arc(k+1,.073),arc(k+1,.07),0xb38641);
+    }
+    for(const a of [.32,.785,1.25]) {
+      const leaf=(t,r)=>corner(.007+t*Math.cos(a)-r*Math.sin(a),.007+t*Math.sin(a)+r*Math.cos(a));
+      quad(leaf(.004,0),leaf(.028,.006),leaf(.049,0),leaf(.028,-.006),brass);
+    }
+  }
   for(const sign of sides) {
     B(sign*(w/2-.114),0,.853,.005,d-.224,.001,brass);
     B(0,sign*(d/2-.114),.853,w-.224,.005,.001,brass);
@@ -259,6 +309,13 @@ function volume(e,s,h,colour,angle=0) {
   material(107);
   for(const t of [0,.071]) part(0,0,t,.33,.236,.007,colour);
   part(0,0,.007,.312,.22,.064,0xdbc493);
+  // Uneven gatherings beneath the boards, visible on the three cut edges.
+  material(0);
+  for(const t of [.013,.021,.032,.038,.051,.063]) {
+    part(0,-.11,t,.31,.002,.0014,0xaf905e);
+    for(const i of sides) part(i*.156,0,t,.002,.217,.0014,0xb79a65);
+  }
+  material(107);
   part(0,.112,.002,.329,.017,.074,colour);
   for(const u of [-.142,-.086,.086,.142]) part(u,.121,.005,.005,.006,.069,brass);
   for(const i of sides) {
@@ -269,7 +326,10 @@ function volume(e,s,h,colour,angle=0) {
 }
 function openBook(e,s) {
   const {p,block:B}=frame(e,s,'S',-readingDrop);
+  material(107);
   B(0,0,.854,.684,.4,.012,hide);
+  material(0);
+  B(0,0,.866,.659,.371,.008,0xd9ba87);
   for(const i of sides) {
     const leaf=(x,z)=>p(x*i,z,.899+.029*Math.sin(9.6*x));
     for(let j=0;j<15;j++) {
@@ -280,6 +340,16 @@ function openBook(e,s) {
         const z=side*.186;
         quad(leaf(a,z),leaf(b,z),p(b*i,z,.865),p(a*i,z,.865),0xdcbf88);
       }
+    }
+    material(0);
+    for(let j=1;j<=5;j++) {
+      const h=.865+.005*j;
+      for(const side of sides) {
+        const z=.1865*side;
+        quad(p(0,z,h),p(.33*i,z,h),p(.33*i,z,h+.0014),p(0,z,h+.0014),0xaf8a55);
+      }
+      const x=.3305*i;
+      quad(p(x,-.186,h),p(x,.186,h),p(x,.186,h+.0014),p(x,-.186,h+.0014),0xb69360);
     }
     quad(leaf(.33,-.186),leaf(.33,.186),p(.33*i,.186,.865),p(.33*i,-.186,.865),paper);
   }
@@ -761,6 +831,13 @@ export const libraryGLSL=`
     float band=abs(fract((y-.074)*count+.5)-.5);
     float aa=min(.46,fwidth(y)*count*.52);
     float gold=1.-smoothstep(.013-aa,.028+aa,band);
+    // A raised cord between two fillets. Suppress the finer impressions
+    // as soon as several compartments share a pixel.
+    float closeDetail=1.-smoothstep(.06,.29,aa);
+    float cord=fract((y-.074)*count+.5)-.5;
+    base*=1.+closeDetail*(.24*exp(-850.*cord*cord)-.31*exp(-480.*(cord-.047)*(cord-.047)));
+    float rules=1.-smoothstep(.006,.018+aa,abs(band-.074));
+    gold+=closeDetail*.63*rules;
     float size=.78/count;
     vec2 cartouche=vec2(uv.x,(y-.092)/size);
     vec2 title=vec2(float(label%12),float(label/12));
@@ -774,6 +851,13 @@ export const libraryGLSL=`
     vec2 numberUV=vec2(512.+128.*(volume-1.),1954.)+clamp(numeral,0.,1.)*vec2(128.,92.);
     float digit=texture(collections,numberUV/2048.).r;
     if(volume>0. && numeral.y>0. && numeral.y<1.) gold+=digit;
+    // A blind lozenge or a small gilt fleuron in the lower panels.
+    vec2 tool=vec2(x*2.,2.*abs(band-.5));
+    float lozenge=1.-smoothstep(.026,.055+aa,abs(tool.x+tool.y-.57));
+    float petal=1.-smoothstep(.07,.125+aa,length(vec2(max(tool.x,tool.y)-.20,min(tool.x,tool.y))));
+    float die=closeDetail*step(2.1,(y-.074)*count)*step(y,.91);
+    if(label%3==0) base*=1.-.36*die*lozenge;
+    else gold+=die*(label%3==1?.66*petal:.45*lozenge);
     float curl=cos(3.14*x);
     base=mix(base,vec3(.99,.77,.39),clamp(gold*.85,0.,1.));
     base*=(.53+.57*curl+.13*tex)*(.72+.28*smoothstep(0.,.16,y));

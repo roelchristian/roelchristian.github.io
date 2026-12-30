@@ -78,6 +78,17 @@ const lakeBounds={
 };
 
 export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress,classic=false) {
+  // Decode the printed sheets alongside shader preparation on direct entry.
+  // Reuse the same images below and keep the ordinary approach lazy.
+  const prints=new Map();
+  if(/^(library|map-)/.test(new URLSearchParams(globalThis.location?.search).get('view') || '')) {
+    for(const file of ['collections.webp','surveys.webp']) {
+      const art=new Image();
+      art.decoding='async';
+      art.src=new URL('../'+file,import.meta.url).href;
+      prints.set(file,art);
+    }
+  }
   const vegetation=vegetationBudget(),budget=resolutionBudget(),renderDensity=viewDensity();
   const {FRAMEBUFFER:FB,TEXTURE_2D:T,DEPTH_ATTACHMENT:DEPTH}=gl;
   function program(vertex,fragment) {
@@ -338,10 +349,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     return ()=>{
       if(requested) return;
       requested=true;
-      const art=new Image();
-      art.decoding='async';
-      art.onload=async()=>{
-        try { await art.decode(); } catch { /* Some browsers only support onload. */ }
+      const art=prints.get(file) ?? new Image();
+      prints.delete(file);
+      const uploadArt=()=>{
         if(gl.isContextLost()) return;
         gl.activeTexture(gl.TEXTURE0+unit);
         gl.bindTexture(T,panels);
@@ -350,7 +360,15 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
         last='';
       };
-      art.src=new URL('../'+file,import.meta.url).href;
+      if(art.complete && art.naturalWidth) return uploadArt();
+      art.onload=async()=>{
+        try { await art.decode(); } catch { /* Some browsers only support onload. */ }
+        uploadArt();
+      };
+      if(!art.src || art.complete) {
+        art.decoding='async';
+        art.src=new URL('../'+file,import.meta.url).href;
+      }
     };
   }
   // WebGL 2 guarantees at least 32 combined units. The palace pass

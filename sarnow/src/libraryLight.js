@@ -42,8 +42,10 @@ float readingShade(vec2 q) {
   shade=max(shade,insetShade(q-vec2(.143,-1.191),vec2(.281,.19),.022));
   shade=max(shade,insetShade(q-vec2(.28,-.872),vec2(.192,.098),.037));
   shade=max(shade,insetShade(q-vec2(-.34,-1.),vec2(.128,.17),.055));
-  shade=max(shade,insetShade(q-vec2(.48,.66),vec2(.13,.17),.042));
   shade=max(shade,insetShade(q-vec2(.338,.313),vec2(.179,.127),.048));
+  shade=max(shade,insetShade(q-vec2(.48,.66),vec2(.125,.168),.086));
+  shade=max(shade,insetShade(q-vec2(.47,1.23),vec2(.073,.094),.014));
+  shade=max(shade,insetShade(q-vec2(-.414,.895),vec2(.076,.033),.022));
   return max(shade,insetShade(q-vec2(-.415,.736),vec2(.145,.057),.025));
 }
 float planShade(vec2 q) {
@@ -101,13 +103,22 @@ export const libraryLighting=`
     } else if(type==67.) {
       float spine=abs(pictureUV.x-.5);
       float curl=cos(spine*3.14159);
-      float edgeWear=(1.-smoothstep(.014,.055,abs(spine-.43)))*smoothstep(.42,.83,noise(p.xy*86.));
+      float edgeWear=(1.-smoothstep(.014,.055,abs(spine-.43)))*smoothstep(.42,.83,noise(vec2(p.x+p.z,p.y)*86.));
+      // A calf binding catches a narrow strip of the nearest window.
+      float shoulder=pictureUV.x-.5;
+      float sideLight=dot(lightDir,cross(N,vec3(0.,1.,0.)));
+      float glint=shoulder-.23*sideLight;
+      float pores=noise(vec2(p.x+p.z,p.y)*182.);
+      lit*=.94+.108*pores;
+      lit+=ambientTint*daylight*.084*exp(-78.*glint*glint)*(.5+.5*pores);
       lit+=vec3(.062,.046,.03)*edgeWear;
       float raised=pow(max(0.,curl),4.);
       lit+=raised*(.045*ambientTint*resin+warm*.11*dusk*pool);
       lit*=.74+.26*smoothstep(0.,.13,1.-pictureUV.y);
     } else if(type==109.) {
       vec2 q=vec2(-11.-p.z,p.x)-(maps?vec2(-3.52,-24.62):vec2(-4.07,-15.97));
+      vec2 rim=(maps?vec2(.58,1.05):vec2(.61,1.54))-abs(q);
+      lit*=.82+.18*smoothstep(0.,.035,min(rim.x,rim.y));
       lit*=1.-.39*(maps?planShade(q):readingShade(q));
       lit+=.05*grazing*ambientTint*base;
     } else if(type==102. || type==105. || type==68. || type==104.) {
@@ -127,6 +138,14 @@ export const libraryLighting=`
       float seam=abs(fract(pictureUV.x*12.+.5)-.5);
       lit*=.89+.18*dot(gn,lightDir)-.11*(1.-smoothstep(.002,.019,seam));
       lit+=.122*ambientTint*pow(max(0.,dot(reflect(-V,gn),lightDir)),19.);
+    } else if(type==123. && p.z> -3.55) {
+      // The silk on the west windows has a subdued, self-coloured diaper.
+      vec2 st=p.xy*vec2(10.,6.);
+      vec2 diamond=abs(fract(st)-.5);
+      float line=abs(diamond.x+diamond.y-.5);
+      float fade=1.-smoothstep(.04,.36,length(fwidth(st)));
+      lit*=1.-fade*.14*(1.-smoothstep(.012,.052,line));
+      lit+=base*ambientTint*.16*grazing*grazing;
     } else if(type==101. || type==${wallSilk}.) {
       vec2 q=type==101.?p.xz:vec2(abs(N.x)>.6?p.z:p.x,p.y);
       float thread=noise(q*vec2(164.,258.));
