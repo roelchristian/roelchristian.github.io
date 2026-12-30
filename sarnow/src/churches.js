@@ -1,6 +1,6 @@
 import {buildFuneraryExterior} from './funeraryChapel.js';
 import {funeralSite} from './churchPlan.js';
-import {hood,portal,tower,naveTrim,chancelRoof,sacristy,parishHouse,gateIron} from './parishExterior.js';
+import {hood,portal,marianNiche,tower,naveTrim,chancelRoof,sacristy,parishHouse,gateIron} from './parishExterior.js';
 import {buildTower} from './belfry.js';
 import {buildCerkiewInterior} from './cerkiew.js';
 import {lantern} from './illumination.js';
@@ -145,7 +145,7 @@ function latinChurch() {
     light(f,u-1.12,3.8*s,s,12.82,1.05,3.1);
   }
   light(west,0,17.5,1,12.82,1.25,3.1);
-  light(west,0,17.5,1,5.75,1.75,3.31);
+  marianNiche(west);
   westPortal(west);
   for(const s of [-1,1]) {
     block(0,9.54,s*6.36,28.26,.16,.2,lead);

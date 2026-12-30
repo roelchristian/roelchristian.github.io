@@ -1,6 +1,7 @@
 // The white church on Plate V. All profiles are measured from the wall
 // face, so the window dressings can turn the corner on the west tower.
 import {quad,tri,ring,tint,surface,randomStream,TAU} from './mesh.js';
+import {immaculata} from './statuary.js';
 
 const chalk=0xfff3d5, sand=0xd7bf97, shadow=0x95816b, ashlar=0xb9a584;
 const oak=0x794f34, dark=0x493329, iron=0x413e37, zinc=0x546263, gold=0xd2a455;
@@ -403,5 +404,49 @@ export function parishHouse(f,flank,w,d,shed) {
   canopy(f,z,1.44,2.85,.824,1.185);
   block(0,3.02,z+1.217,.061,.38,.045,chalk);
   block(0,3.24,z+1.217,.246,.046,.043,chalk);
+  surface(0);
+}
+
+// The lower blind light on the west tower becomes a shell-headed niche.
+// Its bed stands just beyond the shaft at 17.50, clear of the stair.
+export function marianNiche(f) {
+  const {p,block}=f, foot=6.02,spring=8.23,r=.96;
+  const back=17.515,lip=17.98,blue=0x465964;
+  const arch=(i,radius,z)=>p(radius*Math.cos(i*Math.PI/24),spring+radius*Math.sin(i*Math.PI/24),z);
+  surface(16);
+  // A curved reveal and a fluted half dome, with a continuous roll moulding.
+  for(let i=0;i<24;i++) {
+    const side=(j,h)=>p(r*Math.cos(j*Math.PI/24),h,lip-(lip-back)*Math.sin(j*Math.PI/24));
+    quad(side(i,foot),side(i+1,foot),side(i+1,spring),side(i,spring),blue);
+    const shell=(j,t)=>arch(j,r*Math.cos(t),lip-(lip-back)*Math.sin(t));
+    for(let k=0;k<6;k++) {
+      const a=k*Math.PI/14,b=(k+1)*Math.PI/14;
+      quad(shell(i,a),shell(i+1,a),shell(i+1,b),shell(i,b),tint(blue,(i%2?1.08:.96)-.036*k));
+    }
+    tri(shell(i,6*Math.PI/14),shell(i+1,6*Math.PI/14),p(0,spring,back),blue);
+  }
+  for(const [a,b,z,c] of [[r,1.03,18.035,chalk],[1.03,1.19,17.975,sand],
+    [1.19,1.235,18.03,shadow],[1.235,1.31,18.095,chalk]]) {
+    for(const s of sides) block(s*(a+b)/2,foot,(z+17.49)/2,b-a,spring-foot,z-17.49,c);
+    for(let i=0;i<24;i++) {
+      quad(arch(i,a,z),arch(i,b,z),arch(i+1,b,z),arch(i+1,a,z),c);
+      for(const k of [a,b]) {
+        const depth=k===r?lip:k===1.31?17.49:k===1.235?18.03:17.975;
+        if(z>depth) quad(arch(i,k,depth),arch(i,k,z),arch(i+1,k,z),arch(i+1,k,depth),c);
+      }
+    }
+  }
+  for(const s of sides) {
+    block(s*1.14,spring-.09,17.81,.46,.124,.65,ashlar);
+    block(s*1.14,spring+.034,17.84,.49,.065,.67,chalk);
+    block(s*1.12,foot,17.82,.408,.138,.66,ashlar);
+  }
+  block(0,9.18,17.88,.231,.42,.57,sand);
+  block(0,9.56,17.9,.317,.091,.61,chalk);
+  // The projecting sill leaves the peak of the IHS pediment exposed.
+  for(const [y,w,h,z,d,c] of [[5.781,2.4,.082,17.84,.72,ashlar],
+    [5.863,2.61,.096,17.9,.86,sand],[5.959,2.79,.061,17.935,.914,chalk]])
+    block(0,y,z,w,h,d,c);
+  immaculata(f);
   surface(0);
 }

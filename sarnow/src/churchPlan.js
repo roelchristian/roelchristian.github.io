@@ -15,6 +15,7 @@ export const greek={label:'Cerkiew',x:greekX,z:greekZ,door:-14,floor:.5};
 
 // Optional walking starts, without extra pins in the village.
 export const parishViews={
+  immaculata:[-.86,25.5,.115,.51],
   'church-apse':[11,-37,-2.60,.35],
   'church-south':[21,10,-1.23,.39],
   'presbytery':[-19,1.6,-1.94,.116]

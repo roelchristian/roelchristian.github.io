@@ -6,8 +6,24 @@ import {ground,canStand,terrain,views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {buildPark} from '../src/park.js';
 import {buildPalace} from '../src/palace.js';
+import {frame} from '../src/buildings.js';
+import {localMesh} from '../src/mesh.js';
+import {marianNiche} from '../src/parishExterior.js';
 import {lamps} from '../src/illumination.js';
 
+// Keep the whole niche above the IHS, outside the west stair and below
+// the string course. Check the gilded details separately from the stone.
+const niche=localMesh(()=>marianNiche(frame(0,0,0))).data;
+let stars=false,crescent=false;
+for(let i=0;i<niche.count;i++) {
+  const x=niche.xyz[5*i],y=niche.xyz[5*i+1],z=niche.xyz[5*i+2];
+  assert(Math.abs(x)<1.5 && y>5.77 && y<9.96 && z>17.46 && z<18.47);
+  if(niche.bytes[20*i+19]===18) {
+    if(y>8.85) stars=true;
+    if(y<6.4) crescent=true;
+  }
+}
+assert.ok(stars && crescent);
 buildPark();
 buildPalace();
 assert.ok(lamps.size<=24);

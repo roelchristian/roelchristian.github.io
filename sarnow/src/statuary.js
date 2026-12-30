@@ -216,3 +216,134 @@ export function highAltarWing(f,s) {
   for(let i=0;i<3;i++) taper(f,18.205,2.923,s*(.72+.714*i),1.276-.112*i);
   flowers(f,17.765,2.59,1.375*s,.91,ivory,553+s);
 }
+
+// West portal. The carving faces the churchyard (+z). Dimensions are
+// metres above the cloud, with the supporting foot to the viewer's right.
+export function immaculata({p}) {
+  const stone=0xfff1d6,shade=0xc1ae94,fold=0xe1d3bb,gilt=0xca9233;
+  const {sin,cos}=Math;
+  const at=(x,y,z)=>p(x,6.32+y,18.024+z);
+  // Horizontal sections [height, centre, projection, half-width, half-depth].
+  function form(rows,c,n=12,pt=at,flute=0) {
+    let last;
+    for(const [y,x,z,w,d] of rows) {
+      const next=Array.from({length:n},(_,i)=>{
+        const a=i*TAU/n,b=a+.28*y;
+        const r=1+flute*(.61*sin(9*b)+.34*cos(6*b-y)+.32*sin(14*b));
+        return pt(x+w*sin(a)*r,y,z+d*cos(a)*r);
+      });
+      if(last) for(let i=0;i<n;i++) {
+        const j=(i+1)%n;
+        quad(last[i],last[j],next[j],next[i],c);
+      }
+      last=next;
+    }
+  }
+  surface(16);
+  for(const [y,w,h,r,c] of [[6.02,.504,.065,.504,shade],[6.085,.479,.083,.411,fold],
+    [6.168,.433,.043,.433,stone]]) ring(...p(0,y,18.024),w,h,r,c,24,.78);
+  for(const [x,y,z,r] of [[0,-.072,0,.239],[-.189,-.064,.047,.153],[.193,-.062,.042,.15],
+    [-.099,-.059,.142,.118],[.092,-.088,.151,.114]]) {
+    form([[-.61,.1],[-.4,.79],[0,1],[.46,.77],[.69,.08]].map(([h,k])=>[y+h*r,x,z,r*k,r*k*.81]),fold);
+  }
+
+  // The gown falls from the high girdle. A lifted mantle crosses the
+  // knees diagonally and falls in longer folds at her left elbow.
+  form([[.01,0,0,.355,.254],[.072,0,0,.344,.235],[.27,.009,0,.301,.211],
+    [.54,.038,.025,.255,.181],[.83,.053,.025,.243,.18],[1.17,.037,0,.198,.147],
+    [1.33,.015,0,.182,.131],[1.56,-.001,.006,.249,.169],[1.727,-.012,0,.257,.141],
+    [1.817,-.024,0,.138,.105],[1.92,-.032,.02,.091,.088]],stone,36,at,.116);
+  form([[.031,.068,-.051,.319,.23],[.196,.051,-.084,.377,.226],
+    [.657,.029,-.095,.358,.228],[1.103,.025,-.098,.324,.212],
+    [1.438,.001,-.084,.326,.209],[1.722,-.013,-.058,.316,.191],
+    [1.813,-.019,-.03,.187,.151],[1.88,-.038,0,.112,.106]],fold,30,at,.153);
+  const swag=(u,t)=>{
+    const a=2.55*u-1.22;
+    const y=1.314-.46*t+(.18+.172*t)*sin(a)-(.105+.17*t)*cos(a);
+    const r=.018*sin(11*t+1.38*a)+.012*cos(17*t-1.2*a)+.008*sin(26*t+2*a);
+    return at(.032+(.308+.05*t+r)*sin(a),y,(.261+r)*cos(a)+.022-.032*t**9);
+  };
+  for(let i=0;i<18;i++) for(let j=0;j<14;j++) {
+    const a=i/18,b=(i+1)/18,t=j/14,k=(j+1)/14;
+    quad(swag(a,t),swag(b,t),swag(b,k),swag(a,k),j===13?stone:fold);
+  }
+  // The hanging edge of the mantle turns back on itself at the hip.
+  form([[.08,.318,-.042,.026,.032],[.275,.307,.006,.078,.117],
+    [.527,.279,.051,.121,.135],[.754,.276,.059,.09,.114],
+    [.94,.304,.08,.097,.154],[1.13,.309,.087,.091,.103],
+    [1.306,.313,.077,.068,.087]],fold,16,at,.18);
+  for(const s of [-1,1]) {
+    // Sleeves sweep in from the elbows towards the joined hands.
+    const arm=(x,y,z)=>at(s*x-.016,y+.017*s,z);
+    form([[1.148,.324,.083,.019,.022],[1.213,.335,.081,.087,.126],
+      [1.341,.33,.074,.12,.15],[1.559,.27,.02,.116,.165],
+      [1.715,.225,-.004,.107,.132],[1.792,.166,-.019,.079,.096]],fold,16,arm,.124);
+    form([[1.25,.306,.12,.097,.078],[1.33,.274,.175,.137,.121],
+      [1.424,.192,.216,.128,.116],[1.513,.123,.244,.098,.092],
+      [1.566,.092,.256,.079,.083]],stone,16,arm,.13);
+    form([[1.526,.109,.249,.093,.097],[1.558,.084,.257,.092,.09],
+      [1.578,.079,.26,.079,.076]],shade,14,arm);
+    form([[1.542,.082,.259,.053,.054],[1.617,.045,.276,.049,.064],
+      [1.689,.027,.282,.03,.061],[1.786,.015,.27,.017,.046],
+      [1.837,.011,.258,.008,.014]],stone,12,arm);
+    for(let i=0;i<4;i++) {
+      const z=.24+i*.024;
+      form([[1.691,.05,z+.004,.011,.014],[1.763,.029,z,.012,.012],
+        [1.837-.012*Math.abs(1-i),.012,z-.012,.005,.006]],stone,6,arm);
+    }
+  }
+
+  // The bowed head is turned a little to one side, towards the steps.
+  const head=(x,y,z)=>{
+    const h=y*.928-z*.372,d=z*.928+y*.372;
+    return at(-.044+x*.986-d*.167,2.071+h,.061+d*.986+x*.167);
+  };
+  form([[-.181,0,.062,.018,.031],[-.153,0,.046,.07,.087],
+    [-.09,0,.018,.114,.127],[.002,0,.001,.136,.152],[.084,0,0,.131,.142],
+    [.151,0,-.015,.102,.113],[.199,0,-.011,.018,.021]],stone,20,head);
+  form([[-.082,0,.148,.024,.011],[-.063,0,.166,.023,.025],
+    [.01,0,.142,.012,.016],[.046,0,.138,.017,.012]],fold,8,head);
+  for(const s of [-1,1]) {
+    for(const [y,w,c] of [[.024,.081,shade],[-.008,.07,0x907a65],[-.109,.036,0x9b806a]]) {
+      const a=y<-.08?0:.023;
+      const lip=(t,h)=>head(s*(a+t*w),y+.011*sin(t*Math.PI)+h,(a ? .156 : .147)-t*t*(a ? .049 : .007));
+      for(let j=0;j<5;j++) quad(lip(j/5,0),lip(j/5,.009),lip((j+1)/5,.009),lip((j+1)/5,0),c);
+    }
+  }
+  // The veil arches over the brow, then opens out over both shoulders.
+  const hood=(a,t)=>head((.167+.029*t)*sin(a),(.211+.021*t)*cos(a),.148-.297*t-.026*sin(a)**2);
+  for(let i=0;i<22;i++) for(let j=0;j<5;j++) {
+    const a=(i-11)*Math.PI/22,b=a+Math.PI/22;
+    quad(hood(a,j/5),hood(b,j/5),hood(b,(j+1)/5),hood(a,(j+1)/5),j===0?stone:fold);
+  }
+  for(const s of [-1,1]) {
+    const edge=(t,k)=>{
+      const start=hood(s*Math.PI/2,k);
+      const end=at(-.02+s*(.256+.076*sin(4*k)),1.462+.19*sin(k*3.14),.19-.428*k);
+      return start.map((v,i)=>v+(end[i]-v)*t+(i===0?s*.024*sin(13*k)*t:0));
+    };
+    for(let j=0;j<14;j++) for(let i=0;i<4;i++) {
+      const k=j/14,l=(j+1)/14;
+      quad(edge(i/4,k),edge(i/4,l),edge((i+1)/4,l),edge((i+1)/4,k),j===0?stone:fold);
+    }
+  }
+
+  // The gilt crescent and twelve stars are fixed metalwork, unlit.
+  surface(18);
+  for(let i=0;i<32;i++) {
+    const moon=(j,k)=>{const t=j/16-1;return at(.427*t,.336*t*t-.092+k*.105*(1-t*t),.302-.144*t*t);};
+    quad(moon(i,0),moon(i,1),moon(i+1,1),moon(i+1,0),gilt);
+  }
+  const halo=(a,r)=>at(-.048+r*sin(a),2.261+r*cos(a),-.083);
+  for(let i=0;i<60;i++) {
+    const a=TAU*i/60,b=TAU*(i+1)/60;
+    quad(halo(a,.433),halo(b,.433),halo(b,.445),halo(a,.445),gilt);
+  }
+  for(let i=0;i<12;i++) {
+    const a=i*TAU/12;
+    const star=j=>{const b=j*TAU/10,r=j%2?.03:.074;
+      return at(-.048+.439*sin(a)+r*sin(b),2.261+.439*cos(a)+r*cos(b),-.062);};
+    for(let j=0;j<10;j++) tri(halo(a,.439),star(j),star(j+1),gilt);
+  }
+  surface(0);
+}
