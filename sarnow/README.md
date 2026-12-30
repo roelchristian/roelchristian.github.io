@@ -154,7 +154,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | palace-landscape.js | Carriage sweep, lime trees, court planting and runnels |
 | palace.js, palaceBays.js, palaceFronts.js, palaceRoofs.js | Palace ranges, joinery, portal, terrace and roof geometry |
 | palacePlan.js, palaceFirst.js, palaceAccess.js | Plates XXXI–XXXII partitions, doorways, thresholds and collision checks |
-| library.js, surveys.webp | Library and map-room furniture, clearances and survey sheets |
+| library.js, surveys.webp, collections.webp | Library and map-room fittings, clearances and survey sheets. The catalogue, wall plans and overdoor use plates XV, XVI and XIX of the Sarnów Bau-Atlas. Globe coastlines derive from Natural Earth via QGIS, with political boundaries dissolved. |
 | palaceInterior.js, palaceRooms.js, palaceStairs.js | Ground and first floors, stair flights and interior light |
 | indoorMap.js | Room names and interior minimaps |
 | palacePalette.js, palaceOrnament.js, palaceWeather.js | Wheat-cream finishes, heraldry, fittings and the six strips of window shading |

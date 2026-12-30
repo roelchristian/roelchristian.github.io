@@ -17,11 +17,14 @@ const cases=[
   [-7.625,-21.29,.83,1,'N','folios'],[-3.59,-21.29,3.32,3,'N','folios'],
   [-1.76,-24.95,2.86,3,'W','plans'],[-3.39,-27.29,2.46,2,'S','plans']
 ];
-const chairs=[[-4.07,-18.18,1],[-4.07,-13.76,-1],[-7.37,-18.86,1],[-7.37,-11.71,-1]];
+const chairs=[[-4.07,-18.18,1],[-4.07,-13.76,-1],[-7.25,-18.86,1],[-7.24,-11.71,-1]];
 const tables=[[-4.07,-15.97,1.40,3.26],[-3.52,-24.62,1.34,2.28]];
-const globe=[-7.26,-23.73],stand=[-7.49,-17.83];
+const globe=[-7.26,-23.73],stand=[-7.16,-17.83];
+const steps=[-2.44,-12.24,1.02,.56], stove=[-7.58,-13.68,.94,.92];
+const rollRack=[-7.41,-24.43,1.09,.5];
 const loose=[
-  ...tables,...chairs.map(([e,s])=>[e,s,.64,.68]),[...globe,.88,.88],[...stand,.56,.56]
+  steps, stove, rollRack,
+  ...tables,...chairs.map(([e,s])=>[e,s,e< -7?.76:.64,e< -7?.78:.68]),[...globe,.88,.88],[...stand,.56,.56]
 ];
 const fixtures=cases.map(([e,s,w,,face,kind])=>{
   const d=kind==='plans'?(face==='W'?.57:.78):.53;
@@ -31,9 +34,9 @@ const fixtures=cases.map(([e,s,w,,face,kind])=>{
 export const furniture=[...fixtures,...loose].map(([e,s,w,d])=>[e-w/2,s-d/2,e+w/2,s+d/2]);
 
 // Local x runs along the front, z points into the room.
-function frame(e,s,face='S') {
+function frame(e,s,face='S',rise=0) {
   const [a,b]=({N:[-1,0],S:[1,0],W:[0,-1],E:[0,1]})[face];
-  const p=(x,z,h)=>point(e+x*a+z*b,s+z*a-x*b,h);
+  const p=(x,z,h)=>point(e+x*a+z*b,s+z*a-x*b,h+rise);
   const block=(x,z,h,w,d,r,c)=>box(...p(x,z,h),a?d:w,r,a?w:d,c);
   const turn=(x,z,h,r,t,k,c,n=12)=>ring(...p(x,z,h),r,t,k,c,n);
   return {p,block,turn};
@@ -46,19 +49,30 @@ function rect(a,b,c,d,id) {
   tri(a,c,d,0x000000,0xffff00,0x00ff00);
   material(61);
 }
+// A single sheet for the carpet, globe, catalogue, hanging plans and type.
+// The third byte selects a region or a drawer number.
+function print(a,b,c,d,id,index=0,l=0,r=255,t=0,v=255) {
+  material(id);
+  const col=(x,y)=>(x<<16)|(y<<8)|index;
+  tri(a,b,c,col(l,t),col(r,t),col(r,v));
+  tri(a,c,d,col(l,t),col(r,v),col(l,v));
+  material(61);
+}
 const bindings=[0x903f2d,0x764334,0x422f26,0x364b40,0x334958,0x824a27,0x5d2722,
   0xb7874e,0xb49965,0x46302d,0x5d3923,0x6b5232,0x2d3631,0x643539];
 function books(p,left,w,y,space,random,folio) {
-  let x=left, colour,height,thick,series=0;
+  let x=left, colour,height,thick,stamp,number,series=0;
   while(x<left+w-.035) {
     if(series--<=0) {
       colour=bindings[Math.floor(random()*bindings.length)];
       height=(space-.015)*(.69+.30*random());
       thick=(folio?.065:.031)+random()*(folio?.048:.041);
-      series=random()<.22?Math.floor(3+random()*11):0;
+      series=random()<.22?Math.floor(2+random()*10):0;
+      stamp=folio?12+Math.floor(random()*4):Math.floor(random()*16);
+      number=series?1:0;
     }
     const end=Math.min(left+w,x+thick), top=y+height;
-    const z=.155+.038*random(),c=tint(colour,.86+.25*random());
+    const z=.143+.056*random(),c=tint(colour,.86+.25*random());
     const l=x+.0015,r=end-.0015;
     const a=p(l,z,y),b=p(r,z,y),u=p(l,z,top),v=p(r,z,top);
     const L=p(l,-.112,top),R=p(r,-.112,top);
@@ -67,9 +81,12 @@ function books(p,left,w,y,space,random,folio) {
     quad(b,v,R,p(r,-.112,y),tint(c,.68));
     // The face has rounded edges, bands and a lettering piece in the shader.
     material(67);
-    const spine=(t,k)=>((Math.round(255*t)<<16)|(k<<8)|(bindings.indexOf(colour)+1));
+    // WebGL uses the final vertex of both triangles for flat pigment.
+    // Store a set's volume number in the right edge's red byte.
+    const spine=(t,k)=>(((255-number)*t<<16)|(k<<8)|(stamp*16+bindings.indexOf(colour)));
     tri(u,v,b,spine(0,0),spine(1,0),spine(1,255));
-    tri(u,b,a,spine(0,0),spine(1,255),spine(0,255));
+    tri(a,u,b,spine(0,255),spine(0,0),spine(1,255));
+    if(number) number++;
     material(61);
     x=end;
   }
@@ -87,6 +104,17 @@ function cabinet([e,s,w,n,face,kind],random) {
   for(const [dy,extra,t,c] of [[-.17,.03,.09,dark],[-.08,.082,.04,edge],[-.04,.12,.04,oak]])
     B(0,0,h+dy,w+extra,d+extra,t,c);
   B(0,f+.017,h-.129,w+.034,.014,.014,brass);
+  if(!plans) {
+    B(0,f+.025,h-.211,w+.03,.08,.042,edge);
+    for(let k=.05;k<w;k+=.086) B(k-w/2,f+.032,h-.244,.046,.047,.039,oak);
+    // The ladder hooks onto the rail, clear of the book spines.
+    if(!folio) {
+      for(let j=0;j<=n;j++) B((j-n/2)*bay,f+.064,3.064,.042,.127,.032,brass);
+      material(69);
+      B(0,f+.131,3.064,w,.035,.035,brass);
+      material(61);
+    }
+  }
   for(let j=0;j<=n;j++) {
     const x=(j-n/2)*bay;
     B(x,0,.18,.081,d,h-.35,oak);
@@ -101,8 +129,13 @@ function cabinet([e,s,w,n,face,kind],random) {
         const y=.19+.097*k;
         B(x,0,y,width,d,.088,k%2?oak:0x885436);
         B(x,f+.009,y+.019,.117,.024,.055,brass);
-        B(x,f+.023,y+.027,.093,.008,.036,paper);
-        for(const side of sides) B(x+side*width*.31,f+.028,y+.031,.105,.056,.021,brass);
+        print(p(x-.047,f+.028,y+.064),p(x+.047,f+.028,y+.064),
+          p(x+.047,f+.028,y+.026),p(x-.047,f+.028,y+.026),106,k);
+        for(const side of sides) {
+          const u=x+side*width*.31;
+          for(const i of sides) B(u+.047*i,f+.031,y+.041,.014,.047,.016,brass);
+          B(u,f+.058,y+.037,.105,.015,.014,brass);
+        }
       }
       continue;
     }
@@ -133,13 +166,21 @@ function light(x,s,h,small=false) {
   T(0,0,h+.099,.021,.205,.021,brass);
   T(0,0,h+.304,.047,.071,.08,brass);
   T(0,0,h+.375,.081,.066,.049,brass);
+  // Flared opaline shade with an exposed chimney and a gallery.
   material(100);
-  T(0,0,h+.441,.062,.072,.165*scale,0xfff2c1,20);
-  T(0,0,h+.513,.165*scale,.105,.118*scale,0xffedc2,20);
-  T(0,0,h+.618,.118*scale,.052,.053,0xf7dfaa,20);
+  const shade=.158*scale;
+  T(0,0,h+.441,.058,.029,shade,0xffe6b6,24);
+  T(0,0,h+.47,shade,.021,shade,0xffe6b6,24);
+  T(0,0,h+.491,shade,.079,shade*.86,0xffedc2,24);
+  T(0,0,h+.57,shade*.86,.065,shade*.54,0xffedc2,24);
+  T(0,0,h+.635,shade*.54,.027,.053,0xffefcc,24);
   material(69);
-  T(0,0,h+.67,.061,.021,.056,brass);
-  T(0,0,h+.691,.038,.09,.04,0xc6b493);
+  for(const [y,r] of [[.437,.066],[.471,shade+.003],[.662,.056]])
+    T(0,0,h+y,r,.012,r,brass,24);
+  material(0);
+  T(0,0,h+.674,.037,.091,.034,0xd4d0b7);
+  T(0,0,h+.765,.035,.003,.033,dark);
+  material(61);
 }
 function chair([e,s,dir]) {
   const {block:B,turn:T}=frame(e,s,dir>0?'S':'N');
@@ -155,23 +196,42 @@ function chair([e,s,dir]) {
     T(x,.18,.48,.032,.164,.024,oak);
     B(x,-.013,.64,.076,.53,.062,oak);
   }
-  B(0,0,.395,.58,.563,.075,oak);
-  B(0,0,.47,.557,.54,.071,hide);
-  B(0,-.238,.63,.48,.08,.397,hide);
+  const wide=e< -7;
+  B(0,0,.38,wide?.68:.58,wide?.65:.56,.046,oak);
+  material(107);
+  B(0,0,.426,wide?.66:.565,wide?.63:.55,.065,hide);
+  B(0,-.238,.576,.48,.08,.468,hide);
+  if(wide) {
+    B(0,-.283,.51,.67,.12,.61,hide);
+    for(const side of sides) {
+      B(side*.289,0,.454,.116,.59,.253,hide);
+      B(side*.29,0,.689,.143,.609,.051,0x873d2f);
+    }
+  }
+  material(61);
+
   B(0,-.237,1.016,.585,.099,.067,oak);
-  for(let i=-3;i<=3;i++) B(.06*i,-.192,.986,.014,.014,.014,brass);
+  material(69);
+  for(const side of sides) {
+    for(let i=-4;i<=4;i++) for(const h of [.605,.98])
+      B(.049*i,-.238+side*.041,h,.012,.009,.012,brass);
+    for(let i=0;i<7;i++) B(side*.199,-.193,.65+i*.047,.012,.009,.012,brass);
+  }
+  material(61);
 }
 
+const readingDrop=.074;
 function table([e,s,w,d]) {
-  const {block:B,turn:T}=frame(e,s);
+  const drop=s> -20?readingDrop:0;
+  const {block:B,turn:T}=frame(e,s,'S',-drop);
   material(61);
   for(const side of sides) {
     const x=side*(w/2-.145);
     for(const a of sides) {
       const z=a*(d/2-.145);
-      T(x,z,.01,.102,.068,.117,dark);
-      T(x,z,.078,.117,.08,.058,oak);
-      T(x,z,.158,.058,.276,.094,oak);
+      T(x,z,drop,.102,.078,.117,dark);
+      T(x,z,.078+drop,.117,.08,.058,oak);
+      T(x,z,.158+drop,.058,.276-drop,.094,oak);
       T(x,z,.434,.094,.065,.058,edge);
       T(x,z,.499,.06,.07,.092,brass);
       B(x,z,.569,.19,.19,.14,oak);
@@ -187,93 +247,120 @@ function table([e,s,w,d]) {
   B(0,0,.77,w,d,.052,edge);
   B(0,0,.822,w-.032,d-.032,.024,oak);
   B(0,0,.846,w-.154,d-.154,.004,brass);
+  material(109);
   B(0,0,.85,w-.18,d-.18,.003,baize);
+  material(61);
+  for(const sign of sides) {
+    B(sign*(w/2-.114),0,.853,.005,d-.224,.001,brass);
+    B(0,sign*(d/2-.114),.853,w-.224,.005,.001,brass);
+  }
 }
 
 function volume(e,s,h,colour,angle=0) {
-  const p=point(e,s,h);
-  for(const [dh,w,t,c] of [[0,.33,.01,colour],[.01,.312,.058,paper],[.068,.33,.01,colour]]) {
-    box(p[0],p[1]+dh,p[2],w,t,.236,c,angle);
+  const [x,y,z]=point(e,s,h);
+  const part=(u,v,t,w,d,r,c)=>box(x+u*Math.cos(angle)-v*Math.sin(angle),y+t,
+    z+v*Math.cos(angle)+u*Math.sin(angle),w,r,d,c,angle);
+  material(107);
+  for(const t of [0,.071]) part(0,0,t,.33,.236,.007,colour);
+  part(0,0,.007,.312,.22,.064,0xdbc493);
+  part(0,.112,.002,.329,.017,.074,colour);
+  for(const u of [-.142,-.086,.086,.142]) part(u,.121,.005,.005,.006,.069,brass);
+  for(const i of sides) {
+    part(.144*i,0,.078,.004,.192,.001,brass);
+    part(0,.096*i,.078,.292,.004,.001,brass);
   }
+  material(61);
 }
 function openBook(e,s) {
-  const {p,block:B}=frame(e,s);
-  B(0,0,.854,.59,.4,.021,hide);
+  const {p,block:B}=frame(e,s,'S',-readingDrop);
+  B(0,0,.854,.684,.4,.012,hide);
   for(const i of sides) {
-    const leaf=(x,z,t=0)=>p(x*i,z,.895+.054*Math.sin(9.6*x)+t);
-    for(let j=0;j<9;j++) {
-      const a=j*.031,b=a+.031;
-      quad(leaf(a,-.183),leaf(b,-.183),leaf(b,.183),leaf(a,.183),paper);
+    const leaf=(x,z)=>p(x*i,z,.899+.029*Math.sin(9.6*x));
+    for(let j=0;j<15;j++) {
+      const a=j*.022,b=a+.022;
+      const uv=k=>Math.round(127.5+i*8.5*k);
+      print(leaf(a,-.186),leaf(b,-.186),leaf(b,.186),leaf(a,.186),105,0,uv(j),uv(j+1));
       for(const side of sides) {
-        const z=side*.183;
-        quad(leaf(a,z),leaf(b,z),p(b*i,z,.872),p(a*i,z,.872),0xceae77);
+        const z=side*.186;
+        quad(leaf(a,z),leaf(b,z),p(b*i,z,.865),p(a*i,z,.865),0xdcbf88);
       }
     }
-    for(let k=0;k<22;k++) {
-      const z=-.145+k*.013;
-      for(let j=1;j<(k%7===6?5:8);j++) {
-        const a=j*.031,b=a+.031;
-        quad(leaf(a,z,.002),leaf(b,z,.002),leaf(b,z+.004,.002),leaf(a,z+.004,.002),0x785632);
-      }
-    }
+    quad(leaf(.33,-.186),leaf(.33,.186),p(.33*i,.186,.865),p(.33*i,-.186,.865),paper);
   }
-  B(.067,0,.95,.014,.47,.003,hide);
+  B(0,.152,.899,.011,.148,.003,hide);
 }
 
 // A brass meridian, a graduated horizon and hand-coloured gores.
 function globeStand() {
   const {turn:T,p}=frame(...globe);
   material(61);
-  T(0,0,0,.285,.09,.23,oak,20);
+  T(0,0,0,.379,.066,.362,oak,24);
+  T(0,0,.066,.362,.024,.351,dark,24);
   T(0,0,.09,.14,.17,.069,dark);
   T(0,0,.26,.069,.21,.134,oak);
   T(0,0,.47,.134,.09,.047,brass);
+  T(0,0,.56,.047,.061,.026,dark);
   for(let j=0;j<4;j++) {
-    const a=j*TAU/4;
-    T(.279*Math.sin(a),.279*Math.cos(a),.066,.024,.877,.029,oak);
+    const a=j*TAU/4,x=.343*Math.sin(a),z=.343*Math.cos(a);
+    T(x,z,.075,.042,.083,.025,oak);
+    T(x,z,.158,.025,.636,.016,oak);
+    T(x,z,.794,.016,.071,.036,edge);
+    T(x,z,.865,.036,.057,.036,dark);
   }
   const polar=(a,r,y)=>p(Math.cos(a)*r,Math.sin(a)*r,y);
   for(let i=0;i<64;i++) {
     const a=i*TAU/64,b=(i+1)*TAU/64;
     quad(polar(a,.39,.96),polar(b,.39,.96),polar(b,.39,.91),polar(a,.39,.91),oak);
     quad(polar(a,.39,.96),polar(b,.39,.96),polar(b,.334,.96),polar(a,.334,.96),i%4?paper:brass);
-    const meridian=(u,r)=>p(r*Math.cos(u)*.81,r*Math.cos(u)*.586,.96+Math.sin(u)*r);
-    quad(meridian(a,.328),meridian(a,.347),meridian(b,.347),meridian(b,.328),brass);
+    quad(polar(a,.39,.91),polar(b,.39,.91),polar(b,.334,.91),polar(a,.334,.91),dark);
+    quad(polar(a,.334,.91),polar(b,.334,.91),polar(b,.334,.96),polar(a,.334,.96),edge);
+    const m=(u,r,k)=>p(r*Math.cos(u)*.81-.006*k,r*Math.cos(u)*.586+.008*k,.96+Math.sin(u)*r);
+    for(const k of sides) {
+      quad(m(a,.328,k),m(a,.347,k),m(b,.347,k),m(b,.328,k),brass);
+      const r=k>0?.347:.328;
+      quad(m(a,r,1),m(a,r,-1),m(b,r,-1),m(b,r,1),0xa97939);
+    }
   }
-  // Schematic shorelines, longitude and latitude in degrees.
-  const land=[
-    [[-17,15],[-9,36],[11,37],[32,31],[43,12],[51,11],[40,-10],[33,-25],[19,-35],[11,-16],[9,3],[-13,5]],
-    [[-9,36],[-7,44],[7,54],[5,58],[26,71],[47,65],[83,75],[130,71],[178,65],[144,55],[127,35],[105,20],[101,5],[92,22],[77,8],[68,24],[54,27],[44,14],[33,31],[14,42]],
-    [[-164,68],[-131,71],[-95,74],[-56,50],[-83,32],[-88,18],[-76,9],[-95,16],[-119,34],[-132,54],[-165,60]],
-    [[-80,9],[-65,12],[-35,-7],[-48,-26],[-68,-55],[-75,-41],[-73,-19],[-82,-6]],
-    [[111,-21],[138,-12],[153,-26],[144,-39],[130,-31],[116,-35]],
-    [[-60,80],[-19,78],[-44,59],[-55,67]]
-  ];
-  const inside=(poly,x,y)=>poly.reduce((hit,[u,v],i)=>{
-    const [a,b]=poly[(i+1)%poly.length];
-    return (v>y)!==(b>y) && x<u+(a-u)*(y-v)/(b-v)?!hit:hit;
-  },false);
+  // The poles sit in the meridian, with Europe facing the library door.
   const sphere=(u,v)=>{
-    const a=u*TAU/360,b=v*TAU/360,r=.318*Math.cos(b);
-    return p(r*Math.sin(a),r*Math.cos(a),.96+.318*Math.sin(b));
+    const a=(u-90)*TAU/255,b=(127.5-v)*Math.PI/255;
+    const r=.318*Math.cos(b),latitude=.318*Math.sin(b);
+    const along=r*Math.sin(a), across=r*Math.cos(a);
+    const east=.92*along+.392*latitude;
+    return p(.81*east-.586*across,.586*east+.81*across,.96+.92*latitude-.392*along);
   };
-  material(0);
-  for(let a=-180;a<180;a+=4) for(let b=-90;b<90;b+=3) {
-    const j=land.findIndex(poly=>inside(poly,a+2,b+2));
-    const colour=j<0?0x79979a:[0xb28854,0xbfaa75,0x9b935d,0xb07f53,0xc3955c,0xd8cbac][j];
-    quad(sphere(a,b),sphere(a+4,b),sphere(a+4,b+3),sphere(a,b+3),tint(colour,(a%20===0||b%15===0)?.89:1));
+  for(let x=0;x<255;x+=5) for(let y=0;y<255;y+=5) {
+    print(sphere(x,y),sphere(x+5,y),sphere(x+5,y+5),sphere(x,y+5),103,0,x,x+5,y,y+5);
   }
+  material(69);
+  for(let i=0;i<180;i++) {
+    const a=i*TAU/180, r=i%5?.376:.348;
+    quad(polar(a,r,.961),polar(a,.388,.961),polar(a+.005,.388,.961),polar(a+.005,r,.961),dark);
+  }
+  material(61);
 }
 
 function maps() {
   // Plate II hung on the north wall. Plate III lies open on the baize.
-  const {p,block:B}=frame(-3.33,-27.65);
+  const {p,block:B}=frame(-3.33,-27.68);
   material(61);
   B(0,0,1.25,2.73,.096,2.73,dark);
   B(0,.056,1.29,2.65,.038,2.65,brass);
   B(0,.079,1.33,2.57,.036,2.57,oak);
   B(0,.103,1.352,2.526,.026,2.526,paper);
   rect(p(-1.19,.119,3.805),p(1.19,.119,3.805),p(1.19,.119,1.425),p(-1.19,.119,1.425),68);
+  // The park and the west elevation, taken from plates XVI and XIX.
+  const east=frame(-1.50,-24.94,'W');
+  east.block(0,0,1.59,2.09,.071,1.99,dark);
+  east.block(0,.036,1.623,2.025,.036,1.924,edge);
+  east.block(0,.058,1.657,1.959,.021,1.856,brass);
+  print(east.p(-.961,.071,3.49),east.p(.961,.071,3.49),
+    east.p(.961,.071,1.68),east.p(-.961,.071,1.68),104);
+  const elevation=frame(-6.129,-20.545,'S');
+  elevation.block(0,0,2.901,1.512,.082,.796,dark);
+  elevation.block(0,.043,2.938,1.44,.022,.722,brass);
+  print(elevation.p(-.7,.056,3.64),elevation.p(.7,.056,3.64),
+    elevation.p(.7,.056,2.957),elevation.p(-.7,.056,2.957),108);
   const table=frame(-3.52,-24.62),sheet=(x,z)=>table.p(x,z,.862);
   table.block(0,0,.854,1.16,1.09,.006,paper);
   rect(sheet(-.55,-.503),sheet(.55,-.503),sheet(.55,.503),sheet(-.55,.503),102);
@@ -288,11 +375,246 @@ function maps() {
     }
   }
   material(69);
-  for(const i of sides) box(...table.p(i*.053,.247,.863),.35,.014,.014,brass,i*.31);
-  table.turn(0,.079,.865,.023,.018,.023,brass);
+  // A hinged pair of dividers with steel points, and four paperweights.
+  for(const i of sides) {
+    const arm=(t,w,l,c)=>box(...table.p(i*Math.sin(.31)*t,.079+Math.cos(.31)*t,.864),l,.011,w,c,-i*.31);
+    arm(.118,.015,.236,brass);
+    arm(.257,.009,.042,0x535154);
+    arm(.299,.005,.046,0x878879);
+    for(const j of sides) {
+      table.turn(i*.497,j*.466,.862,.034,.019,.034,0x524037);
+      table.turn(i*.497,j*.466,.881,.034,.014,.017,brass);
+    }
+  }
+  table.turn(0,.079,.863,.023,.018,.023,brass);
+  table.turn(0,.079,.881,.01,.004,.01,dark);
+  // Graduated semicircle with a pierced centre.
+  const arc=(a,r)=>table.p(.285+r*Math.cos(a),-.223-r*Math.sin(a),.866);
+  for(let i=0;i<60;i++) {
+    const a=i*Math.PI/60,b=(i+1)*Math.PI/60;
+    quad(arc(a,.123),arc(b,.123),arc(b,.097),arc(a,.097),brass);
+    const mark=(u,r)=>{const v=arc(u,r);v[1]+=.002;return v;};
+    const r=i%5?.114:.103;
+    quad(mark(a,r),mark(a,.122),mark(a+.012,.122),mark(a+.012,r),dark);
+  }
+  table.block(.285,-.223,.863,.253,.016,.006,brass);
   material(61);
-  table.block(-.58,0,.864,.045,1.20,.019,edge);
-  for(let i=0;i<48;i++) table.block(-.57,i*.025-.59,.884,i%4?.01:.026,.003,.002,dark);
+  table.block(-.555,0,.864,.045,1.20,.019,edge);
+  for(let i=0;i<48;i++) table.block(-.547,i*.025-.59,.884,i%4?.01:.026,.003,.002,dark);
+}
+
+// Gathered curtains are made up in strips. The brass tie pinches the
+// folds to one side, leaving the casement and its sill exposed.
+function curtains(s,mapRoom) {
+  const {p,block:B}=frame(-7.887,s,'E');
+  material(69);
+  B(0,.01,4.418,2.38,.046,.048,brass);
+  for(const side of sides) {
+    B(side*1.2,.01,4.4,.086,.083,.083,brass);
+    B(side*1.04,-.116,4.392,.059,.294,.074,oak);
+    const levels=[[.11,.81,.54],[.145,.81,.54],[1.53,.955,.21],
+      [1.619,.955,.21],[2.68,.88,.455],[4.326,.791,.605],[4.406,.791,.605]];
+    const fold=(k,j)=>{
+      const [h,x,w]=levels[k], t=j/24;
+      return p(side*(x+(t-.5)*w),.106+.056*Math.cos(j*TAU/4)*w/.55,
+        h+(k===0?.017*Math.sin(t*TAU*3):0));
+    };
+    for(let j=0;j<24;j++) for(let k=0;k<levels.length-1;k++) {
+      const tape=k===2 || !j || !k || k===5;
+      material(tape?69:0);
+      const silk=mapRoom?0x885b38:0x30574e;
+      quad(fold(k,j),fold(k,j+1),fold(k+1,j+1),fold(k+1,j),
+        tint(tape?brass:silk,.78+.22*Math.cos((j+.5)*TAU/4)));
+    }
+    material(69);
+    B(side*.862,.175,1.295,.018,.018,.29,brass);
+    ring(...p(side*.862,.175,1.16),.048,.135,.021,brass,9);
+    for(let j=0;j<6;j++) B(side*(.528+j*.106),.066,4.365,.022,.109,.078,brass);
+  }
+  material(61);
+}
+
+function ladder() {
+  const {p,block:B}=frame(steps[0],steps[1],'W');
+  const depth=h=>.455-h*.283;
+  material(61);
+  for(const side of sides) {
+    const x=.245*side;
+    // Raked side rails with square feet and hooks over the fixed bar.
+    const end=(i,j,h)=>p(x+i*.024,depth(h)+.043*j,h);
+    for(const i of sides) {
+      quad(end(i,1,0),end(i,-1,0),end(i,-1,3.19),end(i,1,3.19),oak);
+      quad(end(1,i,0),end(-1,i,0),end(-1,i,3.19),end(1,i,3.19),edge);
+    }
+    B(x,.444,0,.058,.098,.071,dark);
+    material(69);
+    B(x,-.467,3.133,.058,.163,.062,brass);
+    B(x,-.536,3.039,.057,.029,.125,brass);
+    material(61);
+  }
+  for(let j=1;j<=10;j++) {
+    const h=j*.277;
+    B(0,depth(h),h,.458,.119,.034,oak);
+    B(0,depth(h)+.06,h+.018,.457,.009,.016,edge);
+  }
+}
+
+// A flued tiled stove on the masonry pier between the library windows.
+function tiledStove() {
+  const {block:B,turn:T}=frame(stove[0],stove[1],'E');
+  const glaze=0x6f9380, lip=0xa4b39a, deep=0x375547;
+  material(0);
+  B(0,0,0,.932,.92,.097,0x65574c);
+  B(0,0,.097,.867,.86,.094,0xcabfa6);
+  B(0,0,.191,.792,.766,.125,deep);
+  B(0,-.445,2.44,.18,.288,.17,0x393027);
+  for(let j=0;j<10;j++) {
+    const top=j>=4, y=.316+j*.246+(top?.11:0), w=top?.688:.788;
+    B(0,0,y,w-.019,w-.019,.246,deep);
+    for(let i=-1;i<=1;i++) for(const side of sides) {
+      const u=i*w/3, z=side*(w/2-.009);
+      for(const front of [false,true]) {
+        const tile=(offset,width,h,r,col)=>B(front?u:z+side*offset,front?z+side*offset:u,y+h,
+          front?width:.016,front?.016:width,r,col);
+        tile(0,w/3-.005,.003,.239,glaze);
+        tile(.009,w/3-.04,.019,.207,lip);
+        tile(.014,w/3-.055,.027,.19,glaze);
+      }
+    }
+  }
+  for(const [y,w] of [[1.3,.88],[2.886,.794]]) {
+    B(0,0,y,w-.035,w-.035,.049,deep);
+    B(0,0,y+.049,w,w,.038,lip);
+    B(0,0,y+.087,w-.04,w-.04,.023,glaze);
+  }
+  for(const [y,h] of [[.361,.157],[.576,.408]]) {
+    B(0,.422,y,.457,.049,h,brass);
+    B(0,.45,y+.019,.411,.02,h-.038,0x271f1c);
+    for(let i=-4;i<=4;i++) B(i*.04,.462,y+.037,.013,.012,h-.074,0x68543a);
+    B(.185,.476,y+h*.42,.073,.056,.033,brass);
+  }
+  T(0,0,2.996,.192,.088,.127,glaze);
+  T(0,0,3.084,.127,.139,.05,lip);
+  T(0,0,3.223,.05,.052,.016,glaze);
+  material(61);
+}
+
+function writingSet() {
+  const {block:B,turn:T,p}=frame(-4.07,-17.028,'S',-readingDrop);
+  // A blotting book, two sheets, a steel pen and the inkstand.
+  material(107);
+  B(.143,-.133,.854,.564,.377,.016,0x61291f);
+  B(.143,-.133,.87,.518,.354,.005,0xbc8c72);
+  material(0);
+  box(...p(.152,-.126,.875),.31,.003,.229,paper,.081);
+  for(let j=0;j<12;j++) {
+    const x=.055+j*.016;
+    for(let i=0;i<4;i++) {
+      const z=-.222+i*.048;
+      box(...p(x-.08*(z+.126),z,.879),.027+.019*Math.abs(Math.sin(i*7+j)),.001,.002,0x584833,.081);
+    }
+  }
+  material(61);
+  B(.28,.186,.854,.386,.194,.023,dark);
+  B(.28,.186,.877,.367,.171,.012,edge);
+  for(const x of [.174,.386]) {
+    material(69);
+    T(x,.192,.889,.06,.017,.056,brass);
+    material(0);
+    T(x,.192,.906,.047,.067,.041,0x26312f,8);
+    material(69);
+    T(x,.192,.973,.043,.013,.044,brass);
+    T(x,.192,.986,.044,.023,.012,brass);
+  }
+  material(61);
+  box(...p(.342,-.129,.877),.167,.011,.012,dark,-.185);
+  material(69);
+  box(...p(.36,-.036,.877),.026,.009,.009,brass,-.185);
+  // Slips left at the reader's right beside the catalogue.
+  material(0);
+  for(let i=0;i<3;i++) box(...point(-3.60+i*.018,-14.747+i*.013,.854-readingDrop+i*.002),
+    .164,.002,.103,paper,.06+i*.08);
+  material(61);
+}
+
+function portfolios() {
+  const rack=frame(rollRack[0],rollRack[1]);
+  const B=rack.block,T=rack.turn;
+  material(61);
+  B(0,0,.033,1.08,.489,.109,dark);
+  for(const a of sides) {
+    for(const b of sides) B(a*.505,b*.209,.139,.054,.055,.65,oak);
+    for(const y of [.203,.692]) {
+      B(0,a*.208,y,1.059,.046,.083,edge);
+      B(a*.506,0,y,.054,.402,.083,oak);
+    }
+  }
+  for(let i=-2;i<=2;i++) {
+    B(.193*i,0,.704,.022,.394,.056,oak);
+    for(const j of sides) {
+      const x=i*.193+j*.041,z=.093*j,r=.048+.013*Math.cos(i*17+j);
+      const h=.958+.221*Math.sin(23*i+j);
+      T(x,z,.142,r,h,r,j===1?paper:0xcdac79);
+      T(x,z,h+.142,r*.65,.002,r*.65,inset);
+      T(x,z,.825,r+.002,.029,r+.002,i%2?baize:hide);
+    }
+  }
+  const {block:D}=frame(-1.79,-24.99,'W');
+  for(let j=0;j<3;j++) {
+    const x=.027*j,y=1.04+j*.057;
+    D(x,0,y,.713,.451,.057,j%2?hide:baize);
+    D(x,.222,y+.009,.674,.016,.039,paper);
+    for(const a of sides) D(x+.232*a,.006,y+.001,.023,.468,.057,0xb9874e);
+  }
+  // An open case of drawing instruments, on the narrow chest.
+  const {block:C}=frame(-1.803,-24.05,'W');
+  C(0,0,1.04,.482,.243,.052,dark);
+  C(0,0,1.092,.46,.21,.006,0x273842);
+  C(0,-.115,1.092,.481,.022,.224,oak);
+  C(0,-.102,1.105,.452,.009,.198,0x364641);
+  material(69);
+  for(let i=0;i<4;i++) {
+    C(-.018,-.074+i*.048,1.098,.299-i*.028,.011,.012,brass);
+    C(.161-i*.014,-.074+i*.048,1.098,.051,.013,.014,dark);
+  }
+  material(61);
+}
+
+function pendant(e,s,h) {
+  const {turn:T,block:B}=frame(e,s);
+  material(0);
+  T(0,0,4.864,.332,.083,.46,0xd2bfa1,32);
+  T(0,0,4.926,.531,.022,.544,0xe4d5b9,32);
+  material(69);
+  T(0,0,4.77,.052,.102,.185,brass,20);
+  T(0,0,h,.019,4.78-h,.019,brass);
+  for(const y of [h-.07,h+.28,h+.58]) {
+    T(0,0,y,.039,.061,.092,brass);
+    T(0,0,y+.061,.092,.058,.039,brass);
+  }
+  for(let i=0;i<4;i++) {
+    const x=.43*Math.sin(i*TAU/4),z=.43*Math.cos(i*TAU/4);
+    B(x/2,z/2,h+.012,Math.abs(x)+.033,Math.abs(z)+.033,.032,brass);
+    T(x,z,h-.044,.023,.134,.048,brass);
+    T(x,z,h+.09,.053,.045,.109,brass);
+    material(100);
+    T(x,z,h+.135,.087,.078,.141,0xffe3a5,16);
+    T(x,z,h+.213,.141,.089,.126,0xffebbd,16);
+    T(x,z,h+.302,.126,.071,.063,0xffefcb,16);
+    material(69);
+    T(x,z,h+.373,.072,.011,.069,brass);
+  }
+  material(61);
+}
+
+function fittings() {
+  for(const s of [-11.95,-15.42,-19,-22.58]) curtains(s,s< -20);
+  ladder();
+  tiledStove();
+  writingSet();
+  portfolios();
+  pendant(-4.07,-15.97,3.01);
+  pendant(-3.52,-24.62,2.84);
 }
 
 function rug(e,s,w,d) {
@@ -304,18 +626,19 @@ export function buildLibrary() {
   rug(-4.21,-15.61,3.67,6.97);
   for(const item of cases) cabinet(item,random);
   tables.forEach(table);
+  fittings();
   chairs.forEach(chair);
   const {turn:T}=frame(...stand);
   T(0,0,0,.21,.061,.19,dark);
   T(0,0,.061,.12,.55,.047,oak);
   T(0,0,.611,.27,.055,.27,oak,24);
   light(...stand,.666,true);
-  light(-4.07,-16.09,.854);
+  light(-4.07,-16.09,.854-readingDrop);
   light(-3.24,-27.32,1.04);
-  for(const [e,s,y] of [[-4.41,-16.97,.854],[-3.64,-15.02,.854],[-3.87,-27.29,1.04]]) {
+  for(const [e,s,y] of [[-4.41,-16.97,.854-readingDrop],[-3.59,-15.31,.854-readingDrop],[-3.87,-27.29,1.04]]) {
     for(let k=0;k<3;k++) volume(e,s,y+k*.078,[hide,baize,dark][k],random()*.37);
   }
-  openBook(-4.1,-14.84);
+  openBook(-4.1,-14.74);
   maps();
   globeStand();
   material(0);
@@ -327,17 +650,33 @@ export const libraryGLSL=`
   if(type==67.) {
     const vec3 leather[14]=vec3[14](${bindings.map(c=>'vec3('+[16,8,0].map(n=>((c>>n&255)/255).toFixed(3)).join(',')+')').join(',')});
     vec2 uv=pictureUV;
+    uv.x/=pigment.r;
+    float volume=round(255.*(1.-pigment.r));
     float y=uv.y,x=abs(uv.x-.5);
-    base=leather[int(pigment.b*255.+.5)-1];
-    float band=abs(fract((y-.072)*4.72+.5)-.5);
-    float aa=min(.48,fwidth(y)*2.35);
-    float gold=1.-smoothstep(.036-aa,.06+aa,band);
-    if(y>.105 && y<.25) {
-      base*=.56;
-      if(x<.32) gold+=.67*(1.-smoothstep(.08,.32,abs(fract(y*26.)-.5)))*(1.-smoothstep(.012,.048,fwidth(y)));
+    int code=int(pigment.b*255.+.5);
+    int label=code/16;
+    base=leather[code%16];
+    float count=4.+float(label%3);
+    float band=abs(fract((y-.074)*count+.5)-.5);
+    float aa=min(.46,fwidth(y)*count*.52);
+    float gold=1.-smoothstep(.013-aa,.028+aa,band);
+    float size=.78/count;
+    vec2 cartouche=vec2(uv.x,(y-.092)/size);
+    vec2 title=vec2(float(label%12),float(label/12));
+    vec2 st=(vec2(512.,1792.)+(title+clamp(cartouche,0.,1.))*vec2(128.,80.))/2048.;
+    float stamp=texture(collections,st).r;
+    if(cartouche.y>0.&&cartouche.y<1.) {
+      base=mix(base,label%2==0?vec3(.23,.076,.042):vec3(.083,.116,.09),.67);
+      gold+=stamp;
     }
-    base=mix(base,vec3(.98,.73,.33),gold*.85);
-    base*=.75+.29*cos(x*3.2)+.16*tex;
+    vec2 numeral=vec2(uv.x,(y-.096-1./count)*count*1.65);
+    vec2 numberUV=vec2(512.+128.*(volume-1.),1954.)+clamp(numeral,0.,1.)*vec2(128.,92.);
+    float digit=texture(collections,numberUV/2048.).r;
+    if(volume>0. && numeral.y>0. && numeral.y<1.) gold+=digit;
+    float curl=cos(3.14*x);
+    base=mix(base,vec3(.99,.77,.39),clamp(gold*.85,0.,1.));
+    base*=(.53+.57*curl+.13*tex)*(.72+.28*smoothstep(0.,.16,y));
+    base+=.045*pow(max(0.,curl),9.);
   } else if(type==68.||type==102.) {
     vec2 uv=pictureUV*vec2(.495,type==68.?.966:.904)+vec2(type==68.?.0025:.5025,.004);
     base=texture(surveys,uv).rgb*vec3(1.,.965,.86)+tex*.042;
@@ -345,18 +684,34 @@ export const libraryGLSL=`
   } else if(type==69.) {
     base+=vec3(.33,.26,.12)*pow(abs(dot(normalize(view),N)),14.);
   } else if(type==100.) {
-    color=vec4(base*(.98+.26*dusk),1.);
+    float glow=.89+.19*max(0.,dot(N,normalize(view)))+.14*dusk;
+    color=vec4(base*glow,1.);
     return;
-  } else if(type==101.) {
-    vec2 q=(pictureUV-.5)*vec2(3.67,6.97);
-    vec2 dist=vec2(1.835,3.485)-abs(q);
-    float edge=min(dist.x,dist.y);
-    vec2 repeat=abs(fract(q*3.)-.5);
-    float diamond=repeat.x+repeat.y;
-    base=vec3(.52,.16,.12);
-    if(edge<.35) base=vec3(.135,.24,.23);
-    if(abs(edge-.076)<.019 || abs(edge-.30)<.017 || abs(edge-.393)<.012) base=vec3(.87,.62,.34);
-    if(abs(diamond-.35)<.052 || diamond<.095) base=mix(base,vec3(.89,.65,.39),edge<.35?.81:.34);
-    base+=tex*.13;
+  } else if(type==109.) {
+    base+=.068*(noise(pos.xz*235.)-.5);
+    // Contact under the reading lamp and the rolled plans.
+    if(pos.x> -20.) base*=1.-.46*exp(-37.*dot(pos.xz-vec2(-16.09,-6.93),pos.xz-vec2(-16.09,-6.93)));
+    else if(abs(pos.z+7.48)<.52) {
+      float d=min(abs(pos.x+23.874),min(abs(pos.x+25.413),abs(pos.x+25.30)));
+      base*=1.-.45*exp(-d*24.);
+    }
+  } else if(type==107.) {
+    // Grained leather, with a restrained sheen at grazing angles.
+    float tooth=noise((pos.xz+pos.y*vec2(.59,.81))*330.);
+    base*=.94+.14*tooth;
+    base+=vec3(.121,.087,.063)*pow(1.-abs(dot(N,normalize(view))),3.);
+  } else if(type==101.||(type>=103.&&type<=108.)) {
+    vec2 uv=pictureUV;
+    vec4 region=vec4(3.,1027.,506.,1018.);
+    if(type==103.) region=vec4(1.,2.,2046.,1019.);
+    if(type==104.) region=vec4(516.,1028.,760.,760.);
+    if(type==105.) region=vec4(1284.,1412.,760.,376.);
+    if(type==106.) region=vec4(512.+128.*round(pigment.b*255.),1954.,128.,92.);
+    if(type==108.) region=vec4(1284.,1028.,760.,376.);
+    base=texture(collections,(region.xy+uv*region.zw)/2048.,-.42).rgb;
+    if(type==106.) base=mix(vec3(.9,.79,.55),vec3(.16,.081,.052),base.r);
+    if(type==105.) base*=1.-.33*exp(-abs(uv.x-.5)*78.);
+    if(type==103.) base*=.73+.3*max(0.,dot(N,vec3(.4,.8,.46)));
+    base+=tex*(type==101.?.12:.046);
   }
 `;
