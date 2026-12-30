@@ -9,9 +9,11 @@ const cream=0xefdfc2, stone=0xd9c9ab, shade=0xae9d83, bronze=0x42655a;
 // The stag stands across the garden axis, with its head turned towards
 // the lake. Coordinates are measured from the bronze ground under its feet.
 function castStag(base) {
-  const coat=0x345049, dark=0x233733, edge=0x49675a, gold=0xc59142;
+  const coat=0x425951, dark=0x253a35, edge=0x647565, gold=0xb18a50;
   const world=([x,y,z])=>[x+.025,base+y,51+z];
-  const head=([x,y,z])=>[.58+.84*x-.54*z,1.68+y,.54*x+.84*z];
+  const turn=.87;
+  const head=([x,y,z])=>[.548+Math.cos(turn)*x-Math.sin(turn)*z,1.68+y,
+    .035+Math.sin(turn)*x+Math.cos(turn)*z];
   // Successive oval sections through the trunk, up the legs or across
   // the ears. Keep the section axes fixed at a bent knee or hock.
   function form(axis,rows,col=coat,n=10,transform=p=>p) {
@@ -25,20 +27,36 @@ function castStag(base) {
       }
       if(last) for(let i=0;i<n;i++) {
         const k=(i+1)%n;
-        if(!r) tri(last[i],last[k],loop[i],col);
-        else quad(last[i],last[k],loop[k],loop[i],col);
+        // High planes wear warm. The lower flanks retain their dark patina.
+        const tone=tint(col,axis===0?.97+.141*Math.cos(TAU*(i+.5)/n):.996+.051*Math.cos(TAU*i/n));
+        if(!r) tri(last[i],last[k],loop[i],tone);
+        else quad(last[i],last[k],loop[k],loop[i],tone);
       }
       last=loop;
     }
   }
   surface(32);
-  form(0,[[-.75,1.08,0,.035],[-.71,1.06,0,.14,.13],[-.57,1.04,0,.22,.206],
-    [-.39,1.04,0,.218,.206],[-.22,1.02,0,.206,.202],[.07,1,0,.266,.25],
-    [.29,1.025,0,.31,.245],[.425,1.048,0,.275,.214],[.54,1.07,0,.18,.14],
-    [.61,1.12,0,0]],coat,16);
-  form(1,[[.335,.86,0,.166,.18],[.354,1.12,0,.248,.224],[.357,1.32,0,.228,.176],
-    [.42,1.48,0,.17,.144],[.51,1.6,0,.136,.119],[.584,1.715,0,.118,.106],
-    [.59,1.77,0,.071]],coat,14);
+  form(0,[[-.75,1.067,0,.047],[-.725,1.072,0,.139,.13],[-.659,1.078,0,.217,.175],
+    [-.565,1.067,0,.254,.205],[-.44,1.064,0,.243,.203],[-.319,1.047,0,.231,.188],
+    [-.22,1.022,0,.249,.199],[-.074,.998,0,.28,.229],[.065,.985,0,.308,.251],
+    [.219,.993,0,.337,.254],[.312,1.018,0,.343,.244],[.425,1.038,0,.305,.219],
+    [.507,1.075,0,.254,.182],[.57,1.116,0,.165,.127],[.6,1.135,0,0]],coat,24);
+  form(1,[[.346,.864,0,.158,.174],[.372,1.118,0,.248,.225],[.345,1.276,0,.265,.193],
+    [.353,1.359,.004,.237,.173],[.396,1.451,.011,.192,.161],[.452,1.538,.022,.167,.139],
+    [.502,1.626,.028,.14,.128],[.539,1.715,.035,.116,.106],[.55,1.787,.035,.054]],coat,20);
+  // Combed locks at the brisket and throat, with shorter ridges on the nape.
+  for(const side of [-1,1]) {
+    for(let i=0;i<7;i++) {
+      const t=i/6,x=.54+.074*t,h=1.07+.39*t,z=side*(.113-.045*t);
+      form(1,[[x-.039,h+.096,z,.039,.029],[x,h,z,.077,.041],
+        [x-.023,h-.086,z+.006*side,.059,.036],[x-.042,h-.166,z*.95,0]],i%2?0x42564b:0x384f46,7);
+    }
+    for(let i=0;i<7;i++) {
+      const t=i/6,h=1.307+.274*t,x=.104+.245*t*t;
+      form(1,[[x+.054,h+.052,.045*side,.047,.021],[x,h,.043*side,.041,.03],
+        [x-.069,h-.055,.062*side,0]],0x3a4f46,6);
+    }
+  }
   form(1,[[-.64,1.18,0,.062],[-.75,1.11,0,.058,.07],[-.8,1,0,.044,.054],
     [-.805,.934,0,0]],dark,8);
   // Paired haunches and hocks, offset in stride. A bent foreleg is clear
@@ -46,18 +64,18 @@ function castStag(base) {
   for(const side of [-1,1]) {
     const z=side*.145,dx=.093*side;
     form(1,[[-.526,1.205,z*.65,.12,.085],[-.516,1.074,z*.72,.189,.13],
-      [-.52,.886,z*.82,.169,.112],[-.52+dx*.5,.727,z,.114,.084],
+      [-.494,.899,z*.89,.17,.124],[-.456+dx*.36,.748,z,.128,.093],[-.535+dx*.7,.638,z,.084,.075],
       [-.63+dx,.54,z,.068,.057],[-.69+dx,.415,z,.049,.045],
       [-.673+dx,.36,z,.037],[-.616+dx,.132,z,.028],[-.608+dx,.091,z,.039],
       [-.578+dx,.045,z,.033]],coat,10);
     const raised=side>0;
-    form(1,[[.295,1.231,z*.8,.097,.08],[.354,1.04,z*.82,.151,.115],
+    form(1,[[.263,1.266,z*.97,.082,.074],[.318,1.16,z*1.14,.133,.109],[.343,1.009,z*1.18,.141,.113],
       [.32,.816,z,.1,.071],...(raised?
-      [[.435,.662,z,.075,.063],[.625,.535,z,.057,.054],[.634,.484,z,.048,.04],
-       [.51,.331,z,.038,.034],[.432,.254,z,.034],[.433,.204,z,.034]]:
+      [[.455,.699,z,.071,.061],[.669,.611,z,.061,.052],[.693,.558,z,.051,.042],
+       [.658,.519,z,.042,.033],[.514,.407,z,.037,.034],[.478,.347,z,.043],[.491,.293,z,.034]]:
       [[.326,.64,z,.06,.052],[.315,.422,z,.045],[.316,.371,z,.039],
        [.324,.135,z,.027],[.323,.103,z,.037],[.351,.042,z,.032]])],coat,10);
-    for(const [x,y] of [[-.58+dx,0],raised?[.435,.153]:[.351,0]]) {
+    for(const [x,y] of [[-.58+dx,0],raised?[.491,.24]:[.351,0]]) {
       for(const split of [-1,1]) {
         form(1,[[x,y+.07,z+.014*split,.031,.018],[x+.02,y+.025,z+.019*split,.058,.022],
           [x+.027,y,z+.021*split,.064,.023],[x+.027,y-.004,z+.021*split,0]],dark,7);
@@ -65,22 +83,43 @@ function castStag(base) {
     }
   }
   // Long facial plane, tapering lower jaw and a blunt, dark muzzle.
-  form(0,[[-.118,.02,0,.049],[-.06,.026,0,.12,.113],[.046,.017,0,.148,.122],
-    [.137,.018,0,.111,.095],[.241,.002,0,.078,.075],[.331,-.005,0,.069,.073],
-    [.366,.002,0,.044,.061],[.37,.002,0,0]],coat,12,head);
-  form(0,[[.327,.018,0,.043,.066],[.37,.015,0,.038,.059],[.387,.015,0,0]],dark,10,head);
+  form(0,[[-.119,.026,0,.069],[-.072,.027,0,.123,.106],[.012,.038,0,.154,.131],
+    [.086,.049,0,.138,.119],[.159,.053,0,.11,.093],[.24,.038,0,.08,.078],
+    [.321,.022,0,.072,.073],[.366,.021,0,.053,.063],[.39,.026,0,0]],coat,18,head);
+  form(0,[[.297,.045,0,.048,.066],[.352,.041,0,.055,.079],[.389,.047,0,.04,.067],
+    [.399,.044,0,0]],dark,14,head);
+  form(0,[[.024,-.027,0,.091,.096],[.101,-.042,0,.074,.084],[.245,-.045,0,.034,.064],
+    [.337,-.035,0,.03,.067],[.378,-.019,0,0]],0x3a4b42,14,head);
   for(const side of [-1,1]) {
-    form(2,[[-.04,.049,.063*side,.04,.029],[-.087,.085,.163*side,.054,.061],
-      [-.14,.127,.232*side,.044,.053],[-.2,.183,.302*side,0]],edge,8,head);
-    form(0,[[.065,.052,.101*side,.01],[.095,.056,.106*side,.02,.012],
-      [.126,.057,.093*side,0]],0x142622,8,head);
+    const face=(rows,c,n=10)=>form(0,rows.map(([x,y,z,r,w])=>[x,y,z*side,r,w]),c,n,head);
+    // The shell of the ear turns forward around a recessed hollow.
+    const ear=(u,v,d)=>world(head([-.029-.171*u+.071*v+d,.065+.171*u+.058*v,side*(.068+.242*u)]));
+    for(const k of [-1,1]) {
+      let prev;
+      for(const [u,w] of [[0,.18],[.28,.74],[.54,1],[.8,.64],[1,.018]]) {
+        const row=[ear(u,0,-.031),ear(u,k*w,0),ear(u,k*w*.76,.015),ear(u,0,-.013)];
+        if(prev) for(let j=0;j<3;j++) quad(prev[j],prev[j+1],row[j+1],row[j],[coat,edge,dark][j]);
+        prev=row;
+      }
+    }
+    face([[.043,.081,.104,.017],[.086,.089,.119,.03,.019],[.144,.079,.091,0]],edge);
+    face([[.059,.061,.115,.011],[.093,.057,.121,.023,.016],[.135,.058,.102,0]],0x162521);
+    face([[.092,.067,.135,.003],[.098,.066,.136,.005],[.104,.066,.135,0]],0xa58f69,6);
+    face([[.33,.059,.074,.008],[.361,.054,.078,.015,.005],[.382,.04,.067,0]],0x101d1b);
+    face([[.218,-.023,.054,.002],[.314,-.016,.066,.005],[.38,-.004,.045,0]],0x18241e,6);
+    // Cast coronets around the antler roots.
+    for(let j=0;j<9;j++) {
+      const t=j*TAU/9,x=-.008+.038*Math.cos(t),z=side*(.083+.038*Math.sin(t));
+      form(1,[[x,.135,z,.009],[x,.157,z,.014],[x,.183,z,0]],0x897451,6,head);
+    }
   }
 
   // Gilt beams, brow tines and forked crowns. Each branch tapers along
   // its own tangent, so the tips stay pointed even on a horizontal tine.
   surface(18);
   function branch(side,rows) {
-    const points=rows.map(([x,y,z])=>world(head([x,y,z*side])));
+    // Ease the main beams through the forks. Stagger the crowns slightly.
+    const points=rows.map(([x,y,z])=>world(head([x+side*.046*y,y*(side<0?.96:1),z*side*(1+.25*y)])));
     let last;
     for(let j=0;j<points.length;j++) {
       const p=points[j],a=points[j-1]||p,b=points[j+1]||p,r=rows[j][3];
@@ -100,14 +139,31 @@ function castStag(base) {
   }
   for(const s of [-1,1]) {
     branch(s,[[0,.095,.067,.041],[-.012,.179,.097,.037],[-.096,.301,.186,.033],
-      [-.241,.436,.274,.029],[-.383,.563,.331,.024],[-.473,.70,.314,.018],[-.489,.824,.262,0]]);
-    branch(s,[[-.02,.192,.109,.024],[.105,.229,.157,.018],[.205,.318,.174,0]]);
+      [-.241,.436,.274,.029],[-.383,.563,.331,.024],[-.438,.63,.333,.022],[-.473,.70,.314,.018],[-.48,.774,.294,.011],[-.453,.824,.262,0]]);
+    branch(s,[[-.02,.192,.109,.024],[.105,.229,.157,.018],[.192,.291,.176,.011],[.226,.357,.17,0]]);
     branch(s,[[-.105,.31,.194,.023],[-.018,.407,.238,.016],[.044,.524,.235,0]]);
     branch(s,[[-.247,.441,.28,.022],[-.189,.556,.311,.015],[-.154,.699,.29,0]]);
-    branch(s,[[-.385,.566,.331,.02],[-.537,.603,.375,.014],[-.652,.698,.386,0]]);
+    branch(s,[[-.385,.566,.331,.02],[-.537,.603,.375,.014],[-.626,.667,.386,.008],[-.66,.735,.37,0]]);
     branch(s,[[-.453,.67,.316,.017],[-.38,.749,.34,.011],[-.341,.867,.351,0]]);
   }
   surface(0);
+}
+
+// Software rasteriser. Resolve rings only on visible water, folding the
+// plan into a sector per nozzle, or a sector per spillway close to the bowl.
+export function basinLight(x,z,t,upper=false) {
+  z-=51;
+  const r=Math.sqrt(x*x+z*z),sheet=!upper && r<2.45;
+  const step=sheet||upper?TAU/6:TAU/12,phase=sheet?TAU/8:upper?TAU/24:0;
+  const a=Math.round((Math.atan2(z,x)-phase)/step)*step+phase;
+  const u=Math.cos(a),v=Math.sin(a);
+  const dx=x*u+z*v-(upper?1.034:sheet?1.87:3.06);
+  const dz=Math.max(0,Math.abs(x*v-z*u)-(sheet?.22:0));
+  const d=Math.sqrt(dx*dx+dz*dz);
+  const chop=Math.sin(19*x+4*z+2*t)+Math.sin(32*z-11*x-3*t);
+  const ring=Math.max(0,1-d*1.15)*Math.cos(41*d-8*t+chop*.42);
+  return 14*ring+chop*4+Math.max(0,1-4.3*d)*71-
+    Math.max(0,r-3.61)*72-Math.max(0,1.48-r)*37;
 }
 
 export function buildFountain(gravel=20.351) {
@@ -227,11 +283,26 @@ export function buildFountain(gravel=20.351) {
   ring(0,gravel+1.99,51,.50,.125,.69,0x304e46,40,.72);
   ring(0,gravel+2.106,51,.705,.035,.738,edge,40,.7);
   ring(0,gravel+2.14,51,.76,.056,.74,0x345349,48,.68);
+  // Low shoulders of cast rock support the hind hooves at the edge of the oval.
+  for(const s of [-1,1]) {
+    ring(-.55+s*.093,gravel+2.139,51+s*.145,.151,.065,.093,0x44584e,11,.68);
+    ring(.39,gravel+2.152,51+s*.136,.131,.049,.097,0x4c5d50,12,.63);
+  }
   castStag(gravel+2.196);
 
   surface(20);
-  ring(0,gravel+water-.03,51,3.91,.03,3.91,0x528b88,96);
-  ring(0,gravel+lip-.057,51,1.11,.027,1.11,0x71a29a,48);
+  ring(0,gravel+water-.03,51,3.91,.03,3.91,0x507776,96);
+  ring(0,gravel+lip-.057,51,1.11,.027,1.11,0x648e87,48);
+
+  // Each small drop carries a phase in the spare vertex byte. Keep the three
+  // vertices together through the full ballistic arc in both renderers.
+  function drop(x,z,size) {
+    surface(21,1+Math.floor(126*rng()));
+    const y=gravel+water+.013;
+    tri([x-size,y,z],[x+size,y,z],[x,y+2.24*size,z],0xd8e9e4);
+    tri([x,y,z-size],[x,y,z+size],[x,y+2.24*size,z],0xb2d1d1);
+    surface(21);
+  }
 
   // Scalloped spillways between alternate jets. The little bronze
   // channels carry the overflow across the rim, clear of the carving.
@@ -255,37 +326,52 @@ export function buildFountain(gravel=20.351) {
     for(let j=0;j<9;j++) {
       const offset=(j-4)*.046;
       const flow=(t,s)=>{
-        const split=Math.max(0,t-.36);
+        const split=Math.max(0,t-.24);
         const r=1.31+.56*t+split*(.063*Math.cos(j*2.7)+.018*Math.sin(t*26+j));
         const y=.034-(lip+.05-water)*t*t;
-        return channel(r,y,offset*(1+.21*t)+s*(.0255-.012*split)+split*.011*Math.sin(t*22+j*1.66));
+        return channel(r,y,offset*(1+.21*t)+s*(.0255-.009*split)+split*.011*Math.sin(t*22+j*1.66));
       };
-      const pale=j%3===0?0xc5e7e7:j%3===1?0x7db9c7:0x98cad2;
+      const pale=tint(0xabccca,.87+.21*rng());
       quad(channel(1.076,-.036,offset*.76-.018),channel(1.076,-.036,offset*.76+.018),flow(0,1),flow(0,-1),pale);
       for(let k=0;k<12;k++) quad(flow(k/12,-1),flow(k/12,1),flow((k+1)/12,1),flow((k+1)/12,-1),pale);
       const [x,,z]=flow(1,0);
-      ring(x,gravel+water-.007,z,.105,.038+.038*rng(),.032,0xc5e4df,6);
+      ring(x,gravel+water-.007,z,.089,.024+.026*rng(),.032,0xb2d4cf,7);
+      for(let k=0;k<3;k++) drop(x,z,.006+.009*rng());
     }
   }
 
-  // A tapered, four-sided stream, taking its cross-section normal to
-  // the parabola. Water accelerates and narrows on its way down.
+  // Set the bore of the nozzle to the launch tangent. The radius follows
+  // conservation of flow (area times speed) through the crest of the arc.
   function jet(a,r,y,reach,rise,drop,width) {
-    let last;
-    for(let i=0;i<=16;i++) {
-      const t=i/16, slope=rise-2*drop*t, w=width*(1-.42*t);
+    const u=Math.cos(a),v=Math.sin(a),speed=Math.hypot(reach,rise);
+    function section(t,w) {
       const [x,h,z]=point(r+reach*t,y+rise*t-drop*t*t,a);
-      const u=Math.cos(a), v=Math.sin(a), k=w/Math.hypot(slope,reach);
-      const section=[];
-      for(const sign of [-1,1]) {
-        section.push([x+sign*w*v,h,z-sign*w*u],
-          [x+sign*k*u*slope,h-sign*k*reach,z+sign*k*v*slope]);
+      const slope=rise-2*drop*t, k=w/Math.hypot(slope,reach);
+      const row=[];
+      for(let i=0;i<6;i++) {
+        const b=i*TAU/6,along=k*Math.sin(b),side=w*Math.cos(b);
+        row.push([x+side*v+along*u*slope,h-along*reach,z-side*u+along*v*slope]);
       }
-      if(last) for(let j=0;j<4;j++) {
-        const next=(j+1)%4;
-        quad(last[j],last[next],section[next],section[j],j%2?0xc0dedd:0x80b4c6);
+      return row;
+    }
+    let last;
+    function join(row,col) {
+      if(last) for(let i=0;i<6;i++) {
+        const j=(i+1)%6;
+        quad(last[i],last[j],row[j],row[i],Array.isArray(col)?col[i]:col);
       }
-      last=section;
+      last=row;
+    }
+    surface(32);
+    for(const [h,w] of [[-.076,2.1],[-.026,1.66],[-.018,1.95],[0,1.95],[.003,1.07]])
+      join(section(h/speed,w*width),h<-.018?bronze:edge);
+    surface(21);
+    last=null;
+    const glints=[0x99bbbc,0xd6e7e0,0xb7d2d1,0x83aead,0xaccccd,0xd5e1df];
+    const count=reach>1?24:14;
+    for(let i=0;i<=count;i++) {
+      const t=i/count,velocity=Math.hypot(reach,rise-2*drop*t);
+      join(section(t,width*Math.sqrt(speed/velocity)),glints);
     }
   }
   for(let i=0;i<12;i++) {
@@ -297,7 +383,7 @@ export function buildFountain(gravel=20.351) {
       surface(18);
       ring(sx,sy,sz,.056,.064,.036,edge,10);
       surface(21);
-      jet(b,.79,lip+.018,.244,1.05,1.1,.013);
+      jet(b,.79,lip+.038,.244,1.05,1.118,.011);
     }
     const [x,y,z]=point(1.18,lip,a);
     surface(32);
@@ -311,18 +397,14 @@ export function buildFountain(gravel=20.351) {
     // Keep the arcs below the stag’s body. Land them on the
     // existing splash rings whatever the height of the tazza.
     const rise=1.64;
-    jet(a,1.18,lip+.119,1.88,rise,lip+.119+rise-water,.022);
+    jet(a,1.18,lip+.158,1.88,rise,lip+.158+rise-water,.018);
 
     const [u,v,w]=point(3.06,water,a);
     ring(u,v-.006,w,.122,.036,.048,0x99bfb7,12);
     for(let k=0;k<14;k++) {
       const b=TAU*k/14, dx=Math.cos(b), dz=Math.sin(b);
       const r=.05+rng()*.108;
-      const d=.12+.128*rng(),e=.014+.015*rng();
-      const bead=[u+d*dx,v+.074+.155*rng(),w+d*dz];
-      const [px,py,pz]=bead;
-      tri([px-e,py,pz],[px+e,py,pz],[px,py+1.9*e,pz+e],0xdbf3f2);
-      tri([px,py,pz-e],[px,py,pz+e],[px+e,py+1.9*e,pz],0xb3def3);
+      drop(u+.052*dx,w+.052*dz,.005+.009*rng());
       tri([u+.035*dx,v+.007,w+.035*dz],[u+.038*dx-.051*dz,v+.02,w+.038*dz+.051*dx],
         [u+r*dx,v+.043+rng()*.064,w+r*dz],0xd0e2de);
     }

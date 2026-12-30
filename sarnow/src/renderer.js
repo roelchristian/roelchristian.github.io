@@ -36,6 +36,7 @@ import {forestMask,valleyLimit} from './forestPlan.js';
 import {buildSeeGlass} from './seehaus.js';
 import {buildGlass} from './orangery-detail.js';
 import {glassRoom} from './glassPlan.js';
+import {rosePlantings} from './rose-detail.js';
 import {peonyRenderer} from './peonies.js';
 import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
@@ -219,6 +220,18 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.uniformMatrix4fv(portalModel,false,matrix);
     draw(leaf);
   });
+  const plants=rosePlantings(build=>{
+    const block=localMesh(build);
+    upload(block);
+    return block;
+  });
+  function drawRoses(program,x,z,test,coarse) {
+    plants(x,z,test,(block,matrix)=>{
+      gl.uniformMatrix4fv(program.u.model,false,matrix);
+      draw(block);
+    },coarse);
+    gl.uniformMatrix4fv(program.u.model,false,resetModel);
+  }
   const drawPeonies=peonyRenderer(gl,upload,terrain,commands);
   const drawForest=forestRender(gl,upload,terrain,()=>{last='';},commands);
   function draw(block) {
@@ -385,6 +398,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(classic) draw(b);
       else drawVisible(b,lit);
     }
+    drawRoses(depth,x,z,lit,true);
     drawPeonies(...origin,season.day,true);
     drawForest(origin[0],origin[2]);
     return true;
@@ -758,6 +772,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         draw(clapper);
         gl.uniformMatrix4fv(land.u.model,false,resetModel);
       }
+      drawRoses(land,x,z,landscape,reflect);
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105));
       // Test the skiffs at their current positions. The moving hulls receive

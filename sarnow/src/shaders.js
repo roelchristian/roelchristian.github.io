@@ -262,6 +262,16 @@ void main(){
       pos.y+=side*((.065*boil+.042*tail)*(.98+.55*wave+.42*chop)+.009*chop);
     }
   }
+  if(kind==21. && room>0.) {
+    if(depthOnly || distance(eye,vertex)>38.) {
+      gl_Position=vec4(2.,2.,2.,1.);
+      return;
+    }
+    float launch=1.02+mod(room,11.)*.102;
+    float age=fract(clock*4.905/launch+room/127.)*launch/4.905;
+    pos+=age*vec3(.68*cos(room*2.4),launch-4.905*age,.68*sin(room*2.4));
+    room=0.;
+  }
   if(kind==250.) {
     float age=fract(clock*${strokes}+paint.r/256.)/${strokes};
     float launch=1.05+1.92*pigment.g;
@@ -921,12 +931,14 @@ void main(){
     vec2 p=pos.xz-vec2(0.,51.);
     float r=length(p);
     // Fold the pool into sectors centred on each jet's point of impact.
-    float sector=r>1.2?.52359878:1.04719755;
-    float phase=r>1.2?0.:.26179939;
+    // The lower pool continues underneath the overhanging tazza.
+    bool upperPool=pos.y>21.8;
+    float sector=upperPool?1.04719755:.52359878;
+    float phase=upperPool?.26179939:0.;
     float angle=floor((atan(p.y,p.x)-phase)/sector+.5)*sector+phase;
-    vec2 delta=p-vec2(cos(angle),sin(angle))*(r>1.2?3.06:1.034);
+    vec2 delta=p-vec2(cos(angle),sin(angle))*(upperPool?1.034:3.06);
     // Between the narrow jets, six wider spillways break on the inner pool.
-    if(r>1.2 && r<2.53) {
+    if(!upperPool && r<2.45) {
       float a=floor((atan(p.y,p.x)-.78539816)/1.04719755+.5)*1.04719755+.78539816;
       vec2 axis=vec2(cos(a),sin(a));
       delta=p-1.87*axis;
@@ -941,14 +953,23 @@ void main(){
     vec3 reflection=reflect(-normalize(view),normalize(vec3(slope.x,1.,slope.y)));
     float sunspot=pow(max(dot(reflection,sun),0.),90.);
     base=mix(base,vec3(.79,.86,.91),.09+.39*pow(1.-abs(view.y/d),3.));
-    base+=.082*wave+.085*grainB+.65*sunspot*strength;
+    // Reflection of the bowl underside and the inner face of the coping.
+    vec2 atBowl=p+reflection.xz*1.12/max(.075,reflection.y);
+    float bowl=(1.-smoothstep(.91,1.27,length(atBowl)))*step(1.2,r);
+    base=mix(base,vec3(.287,.318,.269),.61*bowl);
+    float coping=smoothstep(3.76,3.95,length(p+reflection.xz*.14/max(.075,reflection.y)));
+    base=mix(base,vec3(.59,.555,.47),.51*coping);
+    base*=.77+.23*smoothstep(.81,1.56,r)*(1.-smoothstep(3.63,3.9,r));
+    base+=.068*wave+.073*grainB+.65*sunspot*strength;
     base+=vec3(.36,.32,.28)*(1.-smoothstep(.07,.23,w+.1*grainB));
     direct*=.72;
   }else if(type==21.){ // Moving glints follow the falling water
     float travel=length(pos.xz-vec2(0.,51.))-.34*pos.y;
+    float sparkle=pow(max(0.,dot(reflect(-normalize(view),N),sun)),35.);
+    base+=.47*sparkle*strength+.084*(1.-abs(dot(N,normalize(view))));
     float fleck=noise(vec2(travel*29.-clock*31.,pos.x*8.));
     float glint=smoothstep(.7,.93,fleck);
-    base+=.39*(fleck-.35)+.22*glint;
+    base+=.24*(fleck-.45)+.26*glint;
     if(length(pos.xz-vec2(0.,51.))<2.12) {
       float streak=noise(pos.xz*32.+clock*vec2(1.,.35));
       base+=.26*(streak-.53);

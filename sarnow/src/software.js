@@ -1,3 +1,5 @@
+import {rosePlantings} from './rose-detail.js';
+import {basinLight} from './fountain.js';
 import {glassRoom} from './glassPlan.js';
 import {softwareRidges} from './carpathians.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -209,9 +211,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     }
     return rooms.get(id);
   }
+  let drawRoses;
   function outside() {
     if(land) return;
     buildScene();
+    drawRoses=rosePlantings(build=>({...prepare(localMesh(build)),rose:true}));
     land=[];
     for(const block of batches.values()) {land.push(prepare(block,[],currents));block.data=null;}
     batches.clear();
@@ -370,7 +374,17 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             launch=1.05+1.92*bytes[a+17]/255;
             if(age>launch/4.905) continue;
           }
-          const tag=normals[a+15],mask=kind>=69 && kind<80;
+          const tag=normals[a+15];
+          let sprayX=0,sprayY=0,sprayZ=0;
+          if(!inside && kind===21 && tag>0) {
+            if(distance>38) continue;
+            const h=1.02+(tag%11)*.102;
+            const age=(seconds*4.905/h+tag/127)%1*h/4.905;
+            sprayX=age*.68*Math.cos(tag*2.4);
+            sprayY=age*(h-4.905*age);
+            sprayZ=age*.68*Math.sin(tag*2.4);
+          }
+          const mask=kind>=69 && kind<80;
           const tile=tag<0 && mask?leafTile(tag):-1;
           const tree=tag<=-6 && (kind===39 || kind===249 || mask);
           const herb=tag>0 && (kind===3 || (kind>=70&&kind<80) || kind===92 || kind===93);
@@ -383,7 +397,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               const bend=tree?((-6-value)%10)/9:((value-1)%31)/30;
               windOffset(shift,u,v,q,x,z,profile,bend,breeze);
               project(j,u+shift[0],v+shift[1],q+shift[2]);
-            } else if(kind===250) {
+            } else if(sprayY) project(j,u+sprayX,v+sprayY,q+sprayZ);
+            else if(kind===250) {
               project(j,u-age*(.56+1.41*bytes[a+17]/255),v+age*(launch-4.905*age),q+age*1.18*(bytes[a+18]/255-.5));
             } else if(movingStud && kind>=firstJoint) {
               studPoint(bones,kind,bytes[k*4+15]/127,u,v,q,moved);
@@ -395,7 +410,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const far=Math.max(p[2],p[5],p[8]);
           if(Math.min(p[0],p[3],p[6])>far*halfX || Math.max(p[0],p[3],p[6])< -far*halfX ||
             Math.min(p[1],p[4],p[7])>far*halfY || Math.max(p[1],p[4],p[7])< -far*halfY) continue;
-          const nx=normals[a+12]/127,ny=normals[a+13]/127,nz=normals[a+14]/127;
+          let nx=normals[a+12]/127,ny=normals[a+13]/127,nz=normals[a+14]/127;
+          if(mesh.rose) {
+            const localX=nx;
+            nx=localX*matrix[0]+nz*matrix[8];
+            nz=localX*matrix[2]+nz*matrix[10];
+          }
           const light=Math.abs(nx*sun[0]+ny*sun[1]+nz*sun[2])*(1-.7*cloud);
           const shade=.56+.17*Math.abs(ny);
           const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)/hazeRange);
@@ -453,6 +473,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(parish===funeral && kind===64 && panel) colour=0;
           if(!inside && kind===38 && frost) colour=frost;
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
+          if(!inside && kind===20 && Math.min(p[2],p[5],p[8])<32)
+            colour=weather.day<106||weather.day>304 ? rgb(116*ambient[0],124*ambient[1],122*ambient[2]) : 0xfc000000;
           // Keep short-range water coordinates through the depth test.
           if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
             colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];
@@ -488,7 +510,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     } else doors?.reset();
     if(inPalace) {
       // Use the same park and lake behind open casements in software.
-      if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
+      if(throughWindow) {
+        for(const mesh of land) draw(mesh,null,false,true);
+        drawRoses(x,z,throughWindow,(mesh,matrix)=>draw(mesh,matrix,false,true),true);
+      }
     } else if(service==='mill') {
       draw(room(service,buildMillRooms));
       if(seen(driveBounds)) for(const rotor of rotors) draw(room(rotor,rotor.build),rotor.pose(seconds));
@@ -501,6 +526,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     else if(parish===family) draw(room('chapel',buildFamilyChapel));
     else {
       for(const mesh of land) draw(mesh,null,camera.inSee);
+      drawRoses(x,z,box=>seen(box) && !hidden(box),draw);
       if(camera.inSee) for(const level of [upperHouse,northCellar]) draw(room(level,level.build));
       const span=spacing*12;
       if(Math.max(Math.abs(x),Math.abs(z))>clearCentre-360) {
@@ -580,6 +606,14 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
         }
         if(!inv) {pixels[i]=sky;continue;}
+        if((pixels[i]>>>24)===252) {
+          const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
+          const light=basinLight(wx,wz,seconds,y+dy/inv>21.8)+32*(1-Math.min(1,-dy*2));
+          visibleWater=true;
+          pixels[i]=rgb((79+light)*ambient[0],(119+light)*ambient[1],(118+light)*ambient[2]);
+          if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
+          continue;
+        }
         if((pixels[i]>>>24)===253) {
           const face=pixels[i],t=1-veil;
           pixels[i]=rgb((face&255)*t+hazeR*veil,((face>>8)&255)*t+hazeG*veil,((face>>16)&255)*t+hazeB*veil);

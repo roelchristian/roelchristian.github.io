@@ -595,6 +595,8 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations.obelisk=destinations.carpathians='Belweder';
   destinations['apple-trees']='Orchard fork';
   destinations['rose-walk']='Terrace';
+  destinations['old-roses']='Rose garden';
+  destinations.stag='Parterre';
   destinations.meadows='Water meadows';
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
   if(entry==='millrace'||Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
@@ -723,6 +725,10 @@ async function openTour(recovery,webgl,progress,recover) {
   if(entry==='west-front') {
     const x=-1.65,z=32;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.055,pitch:.193});
+  }
+  if(entry==='old-roses' || entry==='stag') {
+    const [x,z,yaw,pitch]=entry==='old-roses'?[51.16,36.95,-1.59,-.303]:[-1.56,55.69,.324,.175];
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='fountain') {
     const x=-1.75,z=61.5;

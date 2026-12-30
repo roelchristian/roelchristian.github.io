@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {clump,peonyView,borders,buildBorders} from '../src/peonies.js';
 import {matches} from '../src/map.js';
 import {views,terrain} from '../src/estate.js';
-import {buildFountain} from '../src/fountain.js';
+import {basinLight,buildFountain} from '../src/fountain.js';
 import {buildParterre,citrus,inParterreBed,urnCentres} from '../src/garden-detail.js';
 import {buildChapel} from '../src/chapel-detail.js';
 import {buildRoseGarden} from '../src/rose-detail.js';
@@ -49,6 +49,33 @@ assert.ok(canStand(peonyView.x,peonyView.z));
 for(const term of ['peonies','Duchesse de Nemours','piwonie'])
   assert.deepEqual(matches(term),[views.indexOf(peonyView)]);
 check(buildFountain,[16,18,20,21,32,67]);
+for(const [x,z] of [[51.16,36.95],[-1.56,55.69]]) assert.ok(canStand(x,z));
+// Each point of impact must remain brighter than the quiet part of the basin.
+// Includes both the short jets on the tazza and the wider sheets below.
+for(const [n,r,offset] of [[12,3.06,0],[6,1.034,TAU/24],[6,1.87,TAU/8]]) {
+  for(let i=0;i<n;i++) {
+    const a=offset+i*TAU/n;
+    const light=(d,t)=>basinLight(d*Math.cos(a),51+d*Math.sin(a),t,r<1.2);
+    assert.ok(light(r,0)>light(2.48,0));
+    assert.notEqual(light(r,.3),light(r,.8));
+    if(r<1.2) assert.ok(light(r,0)>basinLight(r*Math.cos(a),51+r*Math.sin(a),0));
+  }
+}
+{
+  const {data:{bytes,xyz,count}}=localMesh(buildFountain);
+  const phases=new Set();
+  let top=0;
+  for(let j=0;j<count;j+=3) {
+    const k=20*j;
+    if(bytes[k+19]===18) for(let v=j;v<j+3;v++) top=Math.max(top,xyz[v*5+1]-20.351);
+    if(bytes[k+19]!==21 || !bytes[k+15]) continue;
+    assert.equal(bytes[k+15],bytes[k+35]);
+    assert.equal(bytes[k+15],bytes[k+55]);
+    phases.add(bytes[k+15]);
+  }
+  assert.ok(phases.size>80,phases.size);
+  assert.ok(top>4.72 && top<4.75,top);
+}
 check(function parterre(){buildParterre(terrain(0,51),[],terrain)},[16,18,32,34,67,92]);
 // Test the finished shields in situ, including the seasonally hidden tubs.
 function relief(data,plane,material,marble) {
@@ -87,7 +114,7 @@ for(const [x,z] of urnCentres) for(let i=0;i<24;i++) {
   assert.ok(inParterreBed(x+.91*Math.cos(a),z+.91*Math.sin(a)),'Urn projects over the walk');
 }
 check(buildChapel,[11,16,17,18,30,31,32]);
-check(buildRoseGarden,[16,17,33,34,35,36]);
+check(buildRoseGarden,[16,17,33,34,35,36,93]);
 check(buildPalaceLandscape,[3,16,33,34,35,36,38,39,92,93]);
 
 check(function roseWall(){buildRoseWall(frame,finial)},[16,37,44,...wicketLeaves.map((_,i)=>firstLeaf+i)]);

@@ -8,10 +8,11 @@ import {trees,terrain} from './estate.js';
 
 const iron=0x30453f;
 const {sin,cos}=Math;
-const varieties=[
-  [0xffddae,0xdb8554],[0xdd5367,0x92243d],[0xffc6c6,0xcf687a],[0xfff4d4,0xe8bc78],
-  [0xf79b99,0xc14c5f],[0xffebd4,0xe8a477],[0xc93a58,0x821d3b],[0xffbba1,0xd25f52]
-];
+// Group the old roses by colour. The deeper damasks flank the crossing,
+// with ivory and shell pink at the ends of the walks.
+const ivory=[0xfff3dc,0xd6ab83], alba=[0xf9e7df,0xd69896],
+  centifolia=[0xf2c0bf,0xb96879], damask=[0xcc7785,0x842f49];
+const varieties=[ivory,centifolia,damask,alba,alba,damask,centifolia,ivory];
 const along=(p,d,r)=>p.map((v,i)=>v+d[i]*r);
 
 // Tubes for the canes, trellis and iron seat brackets.
@@ -34,60 +35,190 @@ function leaf(p,a,d,h,col) {
   tri(p,tip,along(mid,v,-d*.28),tint(col,.78));
 }
 
-// Two offset whorls cup a darker centre. Local axes tilt the open
-// flowers out towards the visitor and keep the buds more upright.
-function flower(p,a,tilt,r,[outer,inner],rng) {
+// A compound leaf, with opposed pairs and a larger terminal leaflet.
+// The fold down the midrib catches the light on one half at a time.
+function spray(p,a,d,h,c,far) {
+  if(far) {
+    surface(93);
+    leaf(p,a,d,h,c);
+    leaf(p,a+.72,d*.58,h*.78,c);
+    leaf(p,a-.72,d*.58,h*.85,c);
+    return;
+  }
+  surface(93);
+  const u=[cos(a),0,sin(a)],v=[-sin(a),0,cos(a)];
+  const at=(t,w=0)=>[p[0]+d*(u[0]*t+v[0]*w),p[1]+h*t+.045*sin(t*3.14),p[2]+d*(u[2]*t+v[2]*w)];
+  const leaflet=(t,l,w,b)=> {
+    const root=at(t),tip=at(t+l,w),m=at(t+l*.51,w*.51);
+    m[1]+=.015; tip[1]-=.012;
+    for(const k of [-1,1]) {
+      const edge=at(t+l*.45+k*w*.32,w*.42-k*l*.32);
+      edge[1]-=.009;
+      const tone=tint(c,b*(k===1?1.13:.91));
+      if(w!==0) {
+        tri(root,edge,tip,tone,tone,tint(c,b*1.15));
+        continue;
+      }
+      tri(root,edge,m,tone,tone,c);
+      tri(m,edge,tip,tone,tone,tint(c,b*1.16));
+    }
+  };
+  tri(at(0,-.014),at(0,.014),at(.73),0x758344);
+  for(let i=0;i<2;i++) for(const s of [-1,1])
+    leaflet(.17+i*.235+.021*s,.18+.022*i,s*(.29+.047*i),.83+.094*i);
+  leaflet(.63,.403,0,1.07);
+}
+
+// Each head has its own tilted calyx, overlapping guard petals, and
+// progressively tighter folds. Keep the petal edges lighter than the throat.
+function flower(p,a,tilt,r,[outer,inner],source,far=false,stage=source()) {
+  const rng=randomStream(source()*4294967296);
   const u=[-sin(a),0,cos(a)],v=[-cos(a)*cos(tilt),sin(tilt),-sin(a)*cos(tilt)];
   const axis=cross(v,u), phase=rng()*TAU;
   const point=(t,s,h)=>along(along(along(p,u,r*s*cos(t)),v,r*s*sin(t)),axis,r*h);
+  const bud=stage<.19, open=stage>.52, spread=bud?.31:open?1:.714;
   surface(33);
-  for(let j=0;j<2;j++) {
-    const count=j?4:5, size=j?.62:1;
-    for(let i=0;i<count;i++) {
-      const t=phase+(i+.36*j)*TAU/count, h=(j?.86:.49)+rng()*.15;
-      const left=point(t-.77,size*.68,h-.12),right=point(t+.77,size*.74,h-.17);
-      const rim=point(t+.14,size*(1+.07*sin(t*3)),h), centre=point(t,size*.41,h-.24);
-      const colour=tint(j?inner:outer,.87+.21*rng());
-      tri(p,left,right,tint(colour,.82));
-      tri(left,rim,centre,colour);
-      tri(centre,rim,right,tint(colour,1.07));
+  if(far) {
+    const mid=point(0,0,.72);
+    const rim=i=>point(phase+TAU*i/6,spread*(open?.95:.83),open?.52:1.02);
+    for(let i=0;i<6;i++) {
+      const l=rim(i),b=rim(i+1);
+      tri(p,l,b,outer);
+      tri(mid,l,b,inner,outer,outer);
+    }
+    return;
+  }
+  for(let j=0;j<5;j++) {
+    const t=phase+TAU*j/5;
+    tri(point(t-.52,.14,-.08),point(t+.52,.14,-.08),
+        point(t,bud?.39:.72,bud?.88:.05),0x547039);
+  }
+  const shade=.9+.15*rng(), blush=tint(outer,shade);
+  // Ruffled rims turn outwards on the oldest flowers. Adjacent folds
+  // overlap unevenly so no gaps open when viewed from beneath the head.
+  const rows=bud?[[4,1,1.12],[3,.66,1.18]]:
+    [[5,1,open?.46:.84],[5,.755,open?.665:1],[4,.49,.882],[3,.267,.921]];
+  for(const [j,[n,size,top]] of rows.entries()) {
+    const radius=spread*size;
+    for(let i=0;i<n;i++) {
+      const t=phase+j*2.4+i*TAU/n+.14*rng(),h=top+.144*rng();
+      const half=3.92/n;
+      const col=tint(j===0?blush:j===1&&!bud?outer:inner,.83+rng()*.19);
+      const rim=tint(col,1.16), vein=tint(col,.76);
+      const base=point(t-.35,radius*.083,.04+j*.112);
+      const edge=radius*(bud?.56:open?1.06:.88);
+      const l=point(t-half,radius*.75,h*.71),b=point(t+half,radius*.81,h*.65);
+      const m=point(t,radius*(open?.68:1),h*.63);
+      const q=point(t-.47*half,edge,h),s=point(t+.47*half,edge*.98,h+.04);
+      tri(base,l,m,vein,col,col); tri(base,m,b,vein,col,col);
+      if(!j && !bud) {
+        const left=point(t-half*.81,edge*.93,h*.92);
+        const right=point(t+half*.82,edge*.94,h*.88);
+        tri(l,left,m,col,rim,col); tri(left,q,m,rim,rim,col);
+        tri(m,s,right,col,rim,rim); tri(m,right,b,col,rim,col);
+      } else {
+        tri(l,q,m,col,rim,col); tri(m,s,b,col,rim,col);
+      }
+      if(j<2 && !bud) {
+        const notch=point(t+.04,edge*.965,h-.045);
+        tri(m,q,notch,col,rim,rim); tri(m,notch,s,col,rim,rim);
+      } else tri(m,q,s,col,rim,rim);
     }
   }
-  const core=point(0,0,.96);
-  for(let i=0;i<4;i++) tri(core,point(i*TAU/4,.32,.59),point((i+1)*TAU/4,.32,.59),tint(inner,.87+.22*rng()));
+  const core=point(0,0,bud?1.26:.874);
+  for(let i=0;i<6;i++) {
+    const t=phase+i*TAU/6;
+    tri(core,point(t,spread*.235,.78),point(t+TAU/6,spread*.235,.78),tint(inner,.71+.19*rng()));
+  }
 }
 
-function shrub(x,z,tall,colours,rng) {
-  const h=(tall?1.62:1.06)+.23*rng(), w=tall?.86:.79;
-  const green=tint(0x456838,.86+.21*rng()), phase=rng()*TAU;
+function shrub(x,z,tall,colours,rng,far) {
+  const h=(tall?1.53:1.02)+.25*rng(), w=tall?.84:.76;
+  const green=tint(0x47603b,.82+.255*rng()),phase=rng()*TAU;
   const pt=(a,r,y)=>[x+w*r*cos(a),ground+y*h,z+w*r*sin(a)];
-  surface(34);
-  const rows=[[.29,.09],[.8,.41],[.94,.66],[.61,.9]].map(([r,y])=>
-    Array.from({length:10},(_,i)=>pt(i*TAU/10+phase+rng()*.19,r*(.78+rng()*.38),y+rng()*.133)));
-  for(let i=0;i<10;i++) {
-    const k=(i+1)%10;
-    for(let j=1;j<rows.length;j++) {
-      const l=rows[j-1],u=rows[j];
-      quad(l[i],l[k],u[k],u[i],tint(green,.42+.16*j+.16*rng()));
+  // Old wood, arching laterals and fresh tips. The shaded middle is open
+  // enough to see through to other stems, especially after leaf fall.
+  for(let i=0;i<11;i++) {
+    const a=phase+i*2.4+.23*rng(), r=i<7?.76+.24*rng():.09+.5*rng();
+    const high=1.12-.31*r*r+.18*rng();
+    let prev=pt(a,.11,.081);
+    for(let j=1;j<=5;j++) {
+      const t=j/5, q=pt(a+.25*sin(j+i),.09+(r-.09)*t**1.35,.08+(high-.08)*t+.062*sin(t*3));
+      surface(0);
+      rod(prev,q,.017-.011*t,j<3?0x5d5132:0x526039,3);
+      const side=j%2?1:-1;
+      if(j<5) {
+        const b=a+side*(.82+.43*rng());
+        spray(q,b,.235+.129*rng(),.175*rng()-.085,tint(green,.69+.51*t),far);
+        spray(q,a-side*.6,.21+.126*rng(),rng()*.15-.06,tint(green,.74+.52*t),far);
+        if(j===3 || (j===4 && i%3===0)) {
+          const tip=along(q,[cos(b),.55+rng()*.44,sin(b)],.16+.087*rng());
+          surface(0);
+          rod(q,tip,.006,0x586337,3);
+          spray(tip,b+.42,.22,rng()*.11-.08,tint(green,1.17),far);
+          if(j===4) flower(tip,b,.46+rng()*.44,.055+.018*rng(),colours,rng,far,.24*rng());
+        }
+      } else {
+        spray(along(prev,q.map((v,k)=>v-prev[k]),.61),a-1.34,.177,.05,tint(green,1.18),far);
+        flower(q,a,r*(.67+.773*rng()),.064+.036*rng(),colours,rng,far);
+      }
+      prev=q;
     }
-    tri(rows[3][i],rows[3][k],pt(0,0,1),tint(green,.93+rng()*.16));
-    surface(3);
-    for(const j of [1,2,3]) for(const t of [-1,0,1])
-      leaf(rows[j][i],i*TAU/10+phase+t,.14+.16*rng(),rng()*.27-.13,tint(green,.86+.49*rng()));
-    surface(34);
   }
-  // Outer sprays nod over the lip of the bed. Younger flowers cluster at the crown.
-  for(let i=0;i<12;i++) {
-    const a=phase+i*2.4, r=i<7?.91+.18*rng():.13+.51*rng();
-    const p=pt(a,r,1.1-.27*r*r+.13*rng());
-    const q=pt(a,r*.61,Math.min(.89-.18*r,(p[1]-ground-.29)/h));
-    surface(3);
-    // Crossed strips keep the slender stems visible from above and in profile.
-    for(const d of [[.011,0,0],[0,0,.011]])
-      quad(along(q,d,-1),along(q,d,1),along(p,d,1),along(p,d,-1),0x51602e);
-    const node=along(q,p.map((v,i)=>v-q[i]),.48);
-    for(const side of [-1,1]) leaf(node,a+side,.19,.11,tint(green,1.32));
-    flower(p,a,r*1.14,.074+.048*rng(),colours,rng);
+}
+
+// Short drifts of blue-grey catmint inside the box. Leave intervals
+// of visible earth beneath the taller, more spreading roses.
+function underplant(x,z,a,rng) {
+  for(let i=0;i<8;i++) {
+    const t=a+.223*(rng()-.5),d=2.105+.104*rng()-.22*cos(6*t);
+    const base=[x+d*cos(t),ground+.096,z+d*sin(t)];
+    const b=rng()*TAU,h=.28+.28*rng();
+    const p=f=>along(base,[.142*cos(b),h,.142*sin(b)],f);
+    surface(93);
+    tri(along(base,[.007,0,0],1),along(base,[0,0,.006],1),p(1),0x71805a);
+    for(let k=1;k<6;k++) leaf(p(k*.119),b+2.4*k,.097,.049,tint(0x788769,.79+.36*rng()));
+    surface(33);
+    for(let k=0;k<5;k++) {
+      const q=p(.74+k*.058),t=b+k*2.4;
+      tri(q,along(q,[cos(t),.69,sin(t)],.031),p(.813+k*.058),k%2?0x9488ac:0xb3a6bf);
+    }
+  }
+}
+
+function mulch(x,z,colours) {
+  const rand=randomStream(8743*x+z*219);
+  for(let i=0;i<224;i++) {
+    const a=rand()*TAU,r=Math.sqrt(rand())*(2.32-.22*cos(6*a));
+    const h=ground+.136-r*.0165;
+    const root=[x+r*cos(a),h,z+r*sin(a)];
+    const q=TAU*rand(),u=[cos(q),0,sin(q)],v=[-sin(q),0,cos(q)];
+    if(i%7===0) {
+      surface(33);
+      const tip=along(root,u,.043);
+      tip[1]+=.012;
+      for(const side of [-1,1]) {
+        const edge=along(along(root,u,.027),v,side*.024);
+        edge[1]+=.007;
+        tri(root,edge,tip,tint(colours[0],.66+rand()*.27));
+      }
+    } else {
+      surface(36);
+      tri(root,along(along(root,v,.033),[0,1,0],.009),along(root,u,.03+rand()*.086),
+        tint(0x574334,.57+.65*rand()));
+    }
+  }
+  // A loose ground layer of cranesbill in the gaps between the stools.
+  for(let j=0;j<6;j++) {
+    const angle=j*TAU/6+.13*(rand()-.5);
+    for(let k=0;k<19;k++) {
+      const a=angle+.34*(rand()-.5),r=1.04+rand()*1.1;
+      const p=[x+r*cos(a),ground+.091,z+r*sin(a)];
+      const t=rand()*TAU;
+      surface(93);
+      for(let l=0;l<7;l++)
+        leaf(p,t+l*2.4,.112+.174*rand(),.142+rand()*.226,tint(0x4a603e,.71+rand()*.52));
+    }
   }
 }
 
@@ -102,19 +233,20 @@ function bed(x,z,colours,rng) {
   const rows=Array.from({length:48},(_,i)=>section(i));
   for(let i=0;i<48;i++) {
     const l=rows[i],r=rows[(i+1)%48];
-    const tones=[0xad7153,0xd69d76,0x37532c,0x537636,0x65843c,0x506d34,0x384b27];
+    const tones=[0x978671,0xc5b598,0x273f2c,0x445b36,0x526a44,0x405736,0x32462d];
     for(let j=0;j<tones.length;j++) {
       surface(j<2?16:34);
       quad(l[j],r[j],r[j+1],l[j+1],tint(tones[j],.94+.12*rng()));
     }
     surface(36);
-    tri(l[7],r[7],[x,ground+.135,z],0x634331);
+    tri(l[7],r[7],[x,ground+.135,z],0x44372c);
   }
+  mulch(x,z,colours);
   for(let j=0;j<6;j++) {
-    const a=(j+.5)*TAU/6;
-    shrub(x+1.7*cos(a),z+1.7*sin(a),false,colours,rng);
+    const a=(j+.5)*TAU/6+.097*(rng()-.5);
+    const drift=a+.32;
+    for(let k=-1;k<=1;k++) if(!k || rng()>.46) underplant(x,z,drift+k*.176,rng);
   }
-  shrub(x,z,true,colours,rng);
   trees.push([x,z,3]);
 }
 
@@ -237,11 +369,11 @@ function arch(rng) {
       for(let j=1;j<=20;j++) {
         const t=(j-10)*.148, radius=1.56+.057*sin(j*1.94);
         const q=[x+(j===1?(k?.2:-.2):.15*sin(j*.91+k)),ground+2.07+(t<0?t*1.4:radius*sin(t)),42+s*radius*cos(Math.max(t,0))];
-        surface(3);
+        surface(0);
         rod(prev,q,.019,0x68502e,3);
         const a=rng()*TAU;
-        for(let l=0;l<6;l++) leaf(q,a+l*TAU/6,.18+rng()*.16,.22*rng()-.09,tint(0x4d7438,.74+.49*rng()));
-        if(j>2) flower(q,a,1.24,.071+.041*rng(),varieties[k?3:1],rng);
+        for(const side of [-1,1]) spray(q,a+side*1.44,.24+rng()*.14,.23*rng()-.12,tint(0x496337,.74+.49*rng()));
+        if(j>2) flower(q,a,1.24,.071+.041*rng(),k?ivory:alba,rng);
         prev=q;
       }
     }
@@ -250,7 +382,7 @@ function arch(rng) {
 
 // Short canes fanned against wires on the inside of the garden wall.
 // Keep them within the depth of the pier plinths at both wickets.
-function trainedRoses(x,z,side,colours,rng) {
+function trainedRoses(x,z,side,colours,rng,far) {
   const point=(u,h,d)=>[x+side*d,ground+h,z+u];
   surface(36);
   box(...point(0,.001,.359),.308,.039,3.62,0x755638);
@@ -266,20 +398,19 @@ function trainedRoses(x,z,side,colours,rng) {
       const t=i/9;
       const u=j*.786*Math.sin(t*1.58)+.11*Math.sin(8*t+j*2.3);
       const q=point(u,t*h,.302+rng()*.096);
-      surface(3);
+      surface(0);
       rod(prev,q,.016-.009*t,0x61573a,3);
-      for(let k=0;k<5;k++) leaf(q,side*1.37*Math.sin(k*2.4+i)+(side<0?Math.PI:0),
-        .092+rng()*.175,rng()*.245-.09,tint(0x526e32,.78+rng()*.44));
+      spray(q,(side<0?Math.PI:0)+1.42*sin(i*2.4+j),.23+.116*rng(),.21*rng()-.096,tint(0x526c3a,.81+.41*rng()),far);
       // Laterals break up the lines of the fan between the three wires.
       if(i%2===0) {
         const b=[q[0]+side*.069,q[1]+.093,q[2]+.31*sin(i*1.47+j)];
+        surface(0);
         rod(q,b,.008,0x496136,3);
-        for(let k=0;k<6;k++) leaf(b,(side<0?Math.PI:0)+1.51*sin(k*2.4+i),
-          .114+rng()*.091,rng()*.241-.101,tint(0x57733d,.73+.53*rng()));
-        if(i>2 && rng()<.4) flower(b,side<0?Math.PI:0,1.26,.081,colours,rng);
+        spray(b,(side<0?Math.PI:0)+1.38*sin(i+j),.255,.17*rng()-.09,tint(0x536d3c,.8+.37*rng()),far);
+        if(i>2 && rng()<.4) flower(b,side<0?Math.PI:0,1.26,.081,colours,rng,far);
       }
       if(i===9 || (i>3 && rng()<.36))
-        flower(q,(side<0?Math.PI:0)+rng()-.5,1.23,.066+rng()*.031,colours,rng);
+        flower(q,(side<0?Math.PI:0)+rng()-.5,1.23,.066+rng()*.031,colours,rng,far);
       prev=q;
     }
   }
@@ -287,7 +418,7 @@ function trainedRoses(x,z,side,colours,rng) {
 
 // A few of the older climbers reach over the coping. Work in wall
 // coordinates so the same branches can be seen from both sides.
-function rambler(x,z,angle,colour,rng) {
+function rambler(x,z,angle,colour,rng,far) {
   const c=cos(angle),s=sin(angle);
   const p=(u,h,v)=>[x+c*v-s*u,ground+h,z+s*v+c*u];
   for(let j=-2;j<=2;j++) {
@@ -300,23 +431,21 @@ function rambler(x,z,angle,colour,rng) {
       const height=t*top-.59*Math.max(0,turn-.51)*2;
       const u=spread*t+.107*sin(5*t+j)+.51*j*turn;
       const q=p(u,height,d+.046*sin(i*.89+j));
-      surface(3);
+      surface(0);
       rod(prev,q,.017-.009*t,0x60502f,3);
-      for(let k=0;k<7;k++) {
-        const a=angle+(d<0?Math.PI:0)+1.55*sin(1.98*k+i);
-        const col=tint(0x496632,.74+.61*rng());
-        leaf(q,a,.107+.111*rng(),rng()*.25-.126,col);
-      }
+      const heading=angle+(d<0?Math.PI:0);
+      spray(q,heading+1.48*sin(i*2.39),.25+.096*rng(),.23*rng()-.117,tint(0x496336,.8+.52*rng()),far);
       if(i>6 && (i===15 || rng()<.19)) {
         const a=angle+(d<0?Math.PI:0)+rng()-.5;
         const bud=along(q,[cos(a),.42,sin(a)],.119);
+        surface(0);
         rod(q,bud,.009,0x486334,3);
-        flower(bud,a,1.1,.069+rng()*.04,colour,rng);
+        flower(bud,a,1.1,.069+rng()*.04,colour,rng,far);
       }
       prev=q;
     }
   }
-  surface(3);
+  surface(93);
   for(let i=-10;i<=10;i++) {
     const q=p(i*.088,.025,.317+rng()*.089);
     for(let j=0;j<7;j++)
@@ -331,11 +460,49 @@ export function buildRoseGarden() {
   for(const [i,[x,z]] of roses.entries()) bed(x,z,varieties[i],rng);
   for(const site of roseSeats) seat(site);
   arch(rng);
+  surface(0);
+}
+
+// Reuse the same eight bush forms and four wall forms on both sides of
+// the walk. The local vertical datum is the garden level. All rotations
+// are about a plant's own root and preserve its height and normals.
+export function rosePlantings(make) {
+  const plants=[],forms=new Map(),rand=randomStream(461920);
+  function add(x,z,a,id,build,radius) {
+    if(!forms.has(id)) {
+      const model=far=>make(()=>build(randomStream(49031+id*3037),far));
+      forms.set(id,[model(false),model(true)]);
+    }
+    const c=cos(a),s=sin(a);
+    const matrix=new Float32Array([c,0,s,0, 0,1,0,0, -s,0,c,0, x,0,z,1]);
+    plants.push({matrix,x,z,l:x-radius,r:x+radius,n:z-radius,f:z+radius,
+      b:ground-.12,t:ground+2.56,range:10+5*rand(),models:forms.get(id)});
+  }
+  for(const [i,[x,z]] of roses.entries()) {
+    const id=i<4?i:7-i;
+    for(let j=0;j<6;j++) {
+      const a=(j+.5)*TAU/6+.097*(rand()-.5);
+      add(x+1.7*cos(a),z+1.7*sin(a),rand()*TAU,id,
+        (rng,far)=>shrub(0,0,false,varieties[id],rng,far),1.28);
+    }
+    add(x,z,rand()*TAU,id+4,(rng,far)=>shrub(0,0,true,varieties[id],rng,far),1.36);
+  }
   for(const side of [-1,1]) for(const [i,z] of [21.75,32.75,38.25,45.75,51.25,62.25].entries())
-    trainedRoses(side>0?41:68,z,side,varieties[(i%2)?3:2],rng);
+    add(side>0?41:68,z,side>0?0:Math.PI,8+i%2,
+      (rng,far)=>trainedRoses(0,0,1,i%2?ivory:alba,rng,far),2.36);
   for(const [x,z,a,col] of [[68,39,0,2],[68,45.4,0,3],[68,27,0,2],[68,59,0,3],
     [41,33,2,3],[41,47,2,2],[41,57,2,3],[50.9,19,1,2],[58.4,19,1,3],
     [44.5,19,-1,3],[59,65,-1,2],[48,65,1,2]])
-    rambler(x,z,a*Math.PI/2,varieties[col],rng);
-  surface(0);
+    add(x,z,a*Math.PI/2,col+8,(rng,far)=>rambler(0,0,0,col===2?centifolia:ivory,rng,far),2.25);
+
+  // Vary the changeover per plant. A rider keeps the fine petal folds
+  // nearby, and only the silhouette of the far side of the enclosure.
+  return (x,z,test,draw,coarse=false)=>{
+    if(Math.abs(x-54.5)>185 || Math.abs(z-42)>195) return;
+    for(const plant of plants) {
+      const d=Math.hypot(x-plant.x,z-plant.z);
+      if(d>165 || !test(plant)) continue;
+      draw(plant.models[+(coarse || d>plant.range)],plant.matrix);
+    }
+  };
 }

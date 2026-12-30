@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {roads} from '../src/grounds.js';
 import {rosePoint,approachLength,roseAxis,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
 import {canStand,ground,terrain} from '../src/estate.js';
-import {buildRoseGarden} from '../src/rose-detail.js';
+import {buildRoseGarden,rosePlantings} from '../src/rose-detail.js';
 import {localMesh} from '../src/mesh.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
@@ -10,7 +10,29 @@ import {palaceFloor} from '../src/palaceThresholds.js';
 // Building the beds registers their real collisions, including the two
 // nearest the new turning space. Inspect both edges of the garden path.
 const garden=localMesh(buildRoseGarden);
-assert.ok(garden.data.count/3<111000,'Rose walk and plantings exceed the garden budget');
+let triangles=garden.data.count/3;
+const renderPlants=rosePlantings(build=>{
+  const {data:{count,bytes,xyz}}=localMesh(build);
+  triangles+=count/3;
+  for(let i=0;i<count;i++) {
+    assert.ok(Number.isFinite(xyz[5*i]+xyz[5*i+1]+xyz[5*i+2]));
+    const j=i*20;
+    assert.ok(bytes[j+12] || bytes[j+13] || bytes[j+14]);
+  }
+  return count;
+});
+assert.ok(triangles<111000,'Rose walk and plantings exceed the garden budget');
+let near=0,far=0,plants=0;
+renderPlants(51,37,()=>true,(count,matrix)=>{
+  near+=count;
+  assert.ok(matrix[12]>40 && matrix[12]<69 && matrix[14]>=19 && matrix[14]<=65);
+  plants++;
+});
+renderPlants(51,37,()=>true,count=>far+=count,true);
+assert.equal(plants,8*7+24);
+assert.ok(far<near);
+renderPlants(51,37,()=>false,()=>assert.fail('Hidden rose'));
+console.log(triangles,'triangles including shared rose models.');
 const [line,width]=roads.find(([p])=>p[0][0]===42 && p[0][1]===4.8);
 assert.equal(width,roseWidth);
 assert.deepEqual(line.slice(-2),[[roseAxis,19],[roseAxis,65]]);
