@@ -1,12 +1,16 @@
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 import {terrain,shore,trees} from './estate.js';
 
-import {buildCourts} from './buildings.js';
+import {buildHouses} from './houses.js';
+import {buildCivic} from './civic.js';
+import {buildCourts,frame} from './buildings.js';
 import {buildFountain} from './fountain.js';
 import {buildFollies} from './follies.js';
 import {buildFarm} from './farm.js';
+import {buildApproach} from './approach.js';
+import {buildChurches} from './churches.js';
 import {buildMill} from './mill.js';
-import {bank,buildBridges} from './waterways.js';
+import {bank,buildBridges,channels} from './waterways.js';
 import {buildLodges} from './outer.js';
 import {limeDrive} from './parkroads.js';
 import {roads,lodges} from './grounds.js';
@@ -19,9 +23,9 @@ const greens=[0x465e32,0x607b39,0x354f32,0x75873e,0x4f6b33,0x394f2f];
 function meadow() {
   surface(1);
   const coords=[];
-  for(let v=-1350;v<1710;) {
+  for(let v=-1940;v<1710;) {
     coords.push(v);
-    v+=v< -600 || v>860?68:v< -192 || v>179?7:4;
+    v+=v< -975 || v>860?68:v< -192 || v>179?7:4;
   }
   const rows=coords.map(z=>coords.map(x=>[x,terrain(x,z),z]));
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
@@ -53,7 +57,7 @@ function meadow() {
   // Successive wooded ridges close the valley.
   for(let j=0;j<3;j++) {
     function edge(t,top) {
-      const r=760+j*247;
+      const r=760+j*247+758*Math.max(0,-Math.sin(t));
       const y=top?88+j*46+23*Math.sin(9*t+j)+18*Math.sin(t*17)+10*Math.sin(t*41+j)+rng()*11:-5;
       return [Math.sin(t)*r,y,Math.cos(t)*r+155];
     }
@@ -61,7 +65,7 @@ function meadow() {
     const first=a;
     for(let i=1;i<=260;i++) {
       const t=TAU*i/260,b=i===260?first:edge(t,true);
-      quad([a[0],-5,a[2]],a,b,[b[0],-5,b[2]],[0x435b50,0x3a5655,0x455763][j]);
+      quad([a[0],-35,a[2]],a,b,[b[0],-35,b[2]],[0x435b50,0x3a5655,0x455763][j]);
       a=b;
     }
   }
@@ -144,8 +148,39 @@ function woodland() {
   }
   for(let i=0;i<1280;i++) {
     const x=(rng()-.5)*1340,z=rng()*1320-410;
-    if(x<508 && x> -502 && z<802 && z> -365) continue;
+    if(x<508 && z<802 && z> -410 && (x> -502 || z<315)) continue;
     plant(x,z,10+rng()*18,false);
+  }
+  // Field boundaries beyond the village, with gaps between successive
+  // copses. Keep the gardens, market and both bridge approaches open.
+  const seed=randomStream(1869);
+  for(const [a,b,dx,dz,count] of [[-939,-199,42,213,218],[-897,64,31,85,79],
+    [-767,223,90,61,77],[-647,254,52,80,71],[-516,355,35,65,28],
+    [-809,-361,51,117,69],[-735,-434,46,98,57],[-559,-465,74,29,39],
+    [-458,-225,19,57,22],[-487,53,11,30,17],[-821,-248,16,14,9]]) {
+    for(let j=0;j<count;j++) {
+      const t=seed()*TAU,r=Math.sqrt(seed()),x=a+Math.sin(t)*r*dx,z=b+Math.cos(t)*r*dz;
+      if(x> -505 && x< -460 && Math.abs(z-34)<7) continue;
+      plant(x,z,7+seed()*14,false);
+    }
+  }
+  // Alders and short patches of sedge mark the lower reach.
+  const channel=channels[0][0];
+  for(let j=1;j<channel.length;j++) {
+    const [a,b]=channel[j-1],[x,z]=channel[j],d=Math.hypot(x-a,z-b);
+    if(x> -500 || z< -457) continue;
+    for(let i=0;i<d;i+=2.2) {
+      const sign=seed()<.5?1:-1;
+      const offset=sign*(4.2+seed()*1.8);
+      const p=a+((x-a)*i-(z-b)*offset)/d,q=b+((z-b)*i+(x-a)*offset)/d;
+      if(occupied.has(key(p,q)) || bank(p,q)<.45) continue;
+      if(seed()<.17 && (q> -138 || q< -244) && !(p> -559 && q<14 && q> -36))
+        tree(p,q,5+seed()*6,false,0x546d3d);
+      for(let k=0;k<14;k++) {
+        const u=p+seed()*1.3-.65,v=q+seed()*1.3-.65,y=terrain(u,v)-.12;
+        tri([u-.11,y,v],[u+.08,y,v+.12],[u+seed()*.4,y+.46+seed()*.68,v],k%3?0x778040:0xa6a059);
+      }
+    }
   }
   // Four rows of limes take the sweep of the drive beyond the lodges.
   const drive=limeDrive;
@@ -281,5 +316,7 @@ function garden() {
 
 export function buildPark() {
   meadow(); garden(); woodland(); buildFollies();
-  buildBridges(); buildLodges(); buildMill(); buildFarm(tree);
+  buildBridges(); buildLodges(); buildMill(tree,terrain); buildFarm(tree);
+  buildApproach(tree,terrain); buildChurches(tree);
+  buildHouses(tree,terrain); buildCivic(tree,terrain,frame);
 }

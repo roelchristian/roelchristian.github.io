@@ -1,9 +1,9 @@
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {fountainRadius} from './fountain.js';
-import {bank,deck} from './waterways.js';
+import {bank,deck,streamLevel} from './waterways.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
-import {lodges,buildings,walls as boundaries,housesUnderGlass,fromHill,house} from './grounds.js';
+import {lodges,buildings,walls as gardenWalls,villageLots,fences,housesUnderGlass,fromHill,house} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -51,8 +51,34 @@ export function terrain(x,z) {
   if(x < -90 && z>133) park-=fall(133,236,z)*fall(90,150,-x)*8;
   const mill=Math.max(Math.abs(x+466)-45,Math.abs(z-212)-78);
   if(mill<170) park+=(.6-park)*(1-fall(0,170,mill));
-  park+=(24-park)*(1-fall(25,85,Math.hypot(x+467,z+36)));
-  if(z<95) return park;
+  // Section XXX. The avenue climbs from the village to the gate
+  // (341.5 m), then to the long bend and the court at 370 m.
+  if(x< -110 && z<270) {
+    const north=fall(-110,-260,x)*(1-fall(49,134,z));
+    const terrace=-10.5+4*fall(-636,-467,x)+.061*Math.max(0,x+467);
+    const hill=fall(-688,-872,x)*(3+rough*.65);
+    const valley=terrace+hill;
+    park+=(valley-park)*north;
+    if(x< -463) {
+      const stream=streamLevel(z);
+      const plain=stream+.85+.3*fall(-627,-678,x)+hill;
+      park+=(plain-park)*fall(-463,-550,x)*(1-fall(210,270,z));
+    }
+    if(x< -460) {
+      const margin=bank(x,z);
+      if(margin<25) {
+        const low=streamLevel(z)+Math.min(.6,margin*.29);
+        park=low+(park-low)*fall(10,25,margin);
+        // The skew crossing needs a longer abutment at its downstream corner.
+        const a=x+610.602,b=z+222.359;
+        const end=Math.max(Math.abs(Math.abs(a*.65079-b*.75926)-10.3)-1.2,Math.abs(a*.75926+b*.65079)-3.5);
+        park+=(-11.05-park)*(1-fall(0,2.4,end));
+      }
+      const cottage=Math.max(Math.abs(x+535)-25,Math.abs(z+10)-21);
+      park+=(-9.15-park)*(1-fall(0,10,cottage));
+    }
+  }
+  if(z<95 || (x< -460 && z<255)) return park;
   const d=shore(x,z);
   if(d<0) return Math.max(-3,d*.25,Math.min(4.6,-signedDistance(x,z,island)*.24));
   const slope=.14*d+fall(0,160,d)*(2.8+rough*1.65);
@@ -90,6 +116,8 @@ export function ground(x,z) {
   return terrain(x,z);
 }
 
+const boundaries=[...gardenWalls,...fences];
+const properties=villageLots.map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle)]);
 const walls=[
   ...[...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
@@ -100,7 +128,7 @@ const walls=[
 ];
 export const trees=[];
 export function canStand(x,z) {
-  if(Math.abs(x)>512 || z>820 || z< -370) return false;
+  if(x< -914 || x>512 || z>820 || z< -475) return false;
   if(onLanding(x,z)) return true;
   if(blockedFolly(x,z)) return false;
   const crossing=deck(x,z);
@@ -115,6 +143,7 @@ export function canStand(x,z) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
+  if(x> -467 && x< -462.8 && Math.abs(Math.abs(z+35.6)-4.15)<.33) return false;
   if(Math.abs(x+467)<1 && Math.abs(Math.abs(z+35.6)-4.8)<.97) return false;
   if(z>200 && shore(x,z)<2.4) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
@@ -124,6 +153,10 @@ export function canStand(x,z) {
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;
     if(Math.abs(v)>9.4 && Math.abs(v)<10.8 && Math.abs(Math.abs(u)-1.68)<.58) return false;
     if(Math.hypot(x+136.8,z-89.6)<7.1) return false;
+  }
+  if(x< -465) for(const [a,b,w,d,c,s] of properties) {
+    const u=x-a,v=z-b;
+    if(Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
   }
   for(const [a,b,c,d] of boundaries) {
     const t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1);
@@ -151,5 +184,16 @@ export const views=[
   {label:'Lower mill',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
   {label:'Home farm',x:92,z:-280,yaw:1.61,pitch:.08},
-  {label:'Gate lodges',x:-440,z:-39,yaw:-1.69,pitch:.078}
+  {label:'Gate lodges',x:-440,z:-39,yaw:-1.69,pitch:.078},
+  {label:'Upper mill site',x:414,z:533,yaw:1.27,pitch:-.09},
+  {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
+  {label:'Park bridge',x:-616,z:-154,yaw:-1.48,pitch:.065},
+  {label:'Well',x:-676.62,z:-114.11,yaw:-2.08,pitch:.12},
+  {label:'Latin church',x:-712,z:-57,yaw:-1.25,pitch:.21},
+  {label:'Cerkiew',x:-713,z:-86,yaw:.025,pitch:.21},
+  {label:'Inn',x:-653.32,z:-159.74,yaw:-.97,pitch:.095},
+  {label:'Drohobycz road',x:-596,z:-240,yaw:-2.42,pitch:.058},
+  {label:'Village survey',x:-530,z:-167,y:153,yaw:-1.75,pitch:-.73},
+  {label:'Forge',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
+  {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10}
 ];

@@ -1,10 +1,22 @@
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
 // Widths are in metres. The small races at the mill are in mill.js.
-import {box,ring,tint,randomStream} from './mesh.js';
+import {village} from './villagePlan.js';
+import {box,ring,tint,randomStream,quad,surface} from './mesh.js';
+// The lower reach falls away from the lake. Its own water surface
+// follows the bed down to the two crossings on the village sheet.
+const reach=[[-493,223],[-508,199],[-517,159],[-526,119],[-541,57],
+  ...[[178,765],[216,748],[296,730],[338,719],[380,689],[415,649],[449,623],
+    [482,606],[510,599],[534,599],[557,601],[587,605],[616,614],[643,641],
+    [671,657],[694,654],[712,653],[731,664],[754,672],[790,672],[846,660],[887,650],
+    [925,652],[968,663],[1040,679],[1210,656],[1420,613]].map(p=>village(...p))];
+export function streamLevel(z) {
+  const t=Math.min(1,Math.max(0,(210-z)/224));
+  return -11.65*t*t*(3-2*t);
+}
 export const channels=[
   [[[-308,362],[-322,359],[-331.81818,354.54545],[-348,349],[-361,342],
     [-378.18182,326.36364],[-385,310],[-392,279],[-397,266],[-403.63636,258.18182],
-    [-414,255],[-442.72727,254.54545],[-475,254.54545],[-484,247],[-493,223],[-534,181]],7],
+    [-414,255],[-442.72727,254.54545],[-475,254.54545],[-484,247],...reach],7],
   [[[-95,638],[-100,672],[-108,704],[-112.72727,727.27273],[-123,756],[-131,786],[-137,845]],4],
   [[[327,524],[350,527],[366,524],[394,527],[406.36364,535.45455],
     [424,546],[455,547],[479,561],[520,585]],6]
@@ -13,12 +25,14 @@ export const channels=[
 export const bridges=[
   [-331.81818,354.54545,-.4,.9165,3.7],[-112.72727,727.27273,.998,.063,3.3],
   [406.36364,535.45455,.67,-.7424,3.4],[-442.72727,254.54545,0,-1,5.3],
-  [-403.63636,258.18182,.54,-.84,3.1],[-378.18182,326.36364,.6,-.8,3.1]
+  [-403.63636,258.18182,.54,-.84,3.1],[-378.18182,326.36364,.6,-.8,3.1],
+  [...village(557,601),.998014,.063,6.4,-11.65],
+  [...village(694,654),.65079,-.75926,7.1,-11.65]
 ];
 export function bank(x,z) {
   let distance=Infinity;
   for(let i=0;i<channels.length;i++) {
-    if(i===0 && (x> -240 || z>460 || z<90) ||
+    if(i===0 && (x> -240 || z>460 || (x> -480 && z<90) || (x< -690 && z<200)) ||
        i===1 && (x< -220 || x>0 || z<550) ||
        i===2 && (x<245 || z<420 || z>690)) continue;
     const [line,w]=channels[i];
@@ -35,18 +49,35 @@ export function bank(x,z) {
 
 // null = on land, false = a railing, number = height of the deck.
 export function deck(x,z) {
-  for(const [a,b,u,v,w] of bridges) {
+  for(const [a,b,u,v,w,level=0] of bridges) {
     if(Math.abs(x-a)>11 || Math.abs(z-b)>11) continue;
     const along=Math.abs((x-a)*u+(z-b)*v),across=Math.abs((x-a)*v-(z-b)*u);
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
-    if(along<9.45 && across<w/2) return along<9?.85:.725;
+    if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
   }
   return null;
 }
 export function buildBridges() {
   const roll=randomStream(1749);
-  for(const [i,[a,b,u,v,w]] of bridges.entries()) {
-    const beam=(s,t,y,l,d,h,col)=>box(a+s*u-t*v,y,b+s*v+t*u,l,h,d,col,Math.atan2(v,u));
+  surface(7);
+  // Join short cross-sections, sampling the same level as the banks.
+  let prev;
+  for(let j=1;j<reach.length;j++) {
+    const [a,b]=reach[j-1],[c,d]=reach[j],n=Math.ceil(Math.hypot(c-a,d-b)/3);
+    const angle=k=>{
+      const p=reach[Math.max(k-1,0)],q=reach[Math.min(k+1,reach.length-1)];
+      return Math.atan2(q[1]-p[1],q[0]-p[0]);
+    };
+    for(let i=j===1?0:1;i<=n;i++) {
+      const t=i/n,x=a+(c-a)*t,z=b+(d-b)*t,r=angle(j-1)*(1-t)+angle(j)*t;
+      const row=[-4.6,4.6].map(s=>[x-s*Math.sin(r),streamLevel(z+s*Math.cos(r))+.015,z+s*Math.cos(r)]);
+      if(prev) quad(...prev,row[1],row[0],0x598b87);
+      prev=row;
+    }
+  }
+  surface(0);
+  for(const [i,[a,b,u,v,w,level=0]] of bridges.entries()) {
+    const beam=(s,t,y,l,d,h,col)=>box(a+s*u-t*v,y+level,b+s*v+t*u,l,h,d,col,Math.atan2(v,u));
     for(let j=0;j<60;j++) beam(-8.85+j*.3,0,.64,.292,w,.21,tint(0x926d48,.84+.33*roll()));
     for(const side of [-1,1]) {
       const t=side*(w/2-.11);

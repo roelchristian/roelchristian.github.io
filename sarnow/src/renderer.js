@@ -71,36 +71,46 @@ export function renderer(canvas) {
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Soft contact shadows under the distant trees, beyond the detailed
   // shadow map. One metre per texel keeps the second mask small.
-  const cover=new Uint8Array(1280*1280);
+  const cover=new Uint8Array(1600*1600);
   for(const [a,b,r] of trees) {
     const radius=Math.max(2,(r-.37)*14);
     if(r>1) continue;
     for(let i=-radius;i<=radius;i++) for(let j=-radius;j<=radius;j++) {
-      const x=Math.round(a+640+i+radius*.45),z=Math.round(b+412+j-radius*.42);
-      if(x<0 || z<0 || x>=1280 || z>=1280) continue;
+      const x=Math.round(a+990+i+radius*.45),z=Math.round(b+628+j-radius*.42);
+      if(x<0 || z<0 || x>=1600 || z>=1600) continue;
       const opacity=Math.max(0,1-(i*i+j*j)/(radius*radius));
-      cover[z*1280+x]=Math.max(cover[z*1280+x],opacity*250);
+      cover[z*1600+x]=Math.max(cover[z*1600+x],opacity*250);
     }
   }
-  texture(4,1280,1280,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cover);
+  texture(4,1600,1600,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cover);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
 
-  // The sun is fixed. Render the shadow map only once.
+  // Keep the shadows at walking scale. Reuse the same texture as the
+  // visitor moves between the court, mill, village and gate.
   const size=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const shadow=texture(1,size,size,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
   gl.texParameteri(T,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
-  gl.bindFramebuffer(FB,gl.createFramebuffer());
+  const shadowBuffer=gl.createFramebuffer();
+  gl.bindFramebuffer(FB,shadowBuffer);
   gl.framebufferTexture2D(FB,DEPTH,T,shadow,0);
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
-  gl.viewport(0,0,size,size);
-  gl.clear(gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(depth.p);
-  gl.uniform1i(depth.u.depthOnly,1);
-  for(const b of blocks) if(Math.hypot(b.x,b.z-35)<205+b.radius) draw(b);
+  let origin;
+  function cast(x,z) {
+    if(origin && Math.hypot(origin[0]-x,origin[2]-z)<91) return;
+    origin=Math.hypot(x,z-35)<91?[0,17,35]:
+      [Math.round(x/80)*80,x< -490?0:12,Math.round(z/80)*80];
+    gl.bindFramebuffer(FB,shadowBuffer);
+    gl.viewport(0,0,size,size);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(depth.p);
+    gl.uniform1i(depth.u.depthOnly,1);
+    gl.uniform3fv(depth.u.shadowOrigin,origin);
+    for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) draw(b);
+  }
 
   const mirror=gl.createFramebuffer(), w=640,h=400;
   gl.bindFramebuffer(FB,mirror);
@@ -116,6 +126,7 @@ export function renderer(canvas) {
   return (camera,seconds)=>{
     const {x,y,z,yaw,pitch}=camera;
     const {width,height}=canvas;
+    cast(x,z);
     const aspect=width/height, fy=1.86*Math.min(1,Math.sqrt(aspect)), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
@@ -138,6 +149,8 @@ export function renderer(canvas) {
         gl.uniform2f(loc.lens,fx,fy);
       }
       set(land);
+      gl.uniform1f(land.u.clock,seconds);
+      gl.uniform3fv(land.u.shadowOrigin,origin);
       gl.uniform1i(land.u.mirrored,reflect);
       for(const b of blocks) {
         const dot=v=>(b.x-x)*v[0]+(15-eye[1])*v[1]+(b.z-z)*v[2];
@@ -154,7 +167,7 @@ export function renderer(canvas) {
     }
     const key=[x,y,z,yaw,pitch,width,height].join(',');
     if(key!==last && lakeVisible) pass(true);
-    if(key!==last || (lakeVisible && seconds-lastWater>1/30)) {
+    if(key!==last || ((lakeVisible || x< -480) && seconds-lastWater>1/30)) {
       pass(false);
       lastWater=seconds;
     }

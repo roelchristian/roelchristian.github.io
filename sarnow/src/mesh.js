@@ -39,7 +39,7 @@ let material = 0;
 export function surface(id) { material = id; }
 
 export function tri(a,b,c,color) {
-  const size=Math.max(Math.abs(a[0]),Math.abs(a[2]))<220?64:256;
+  const size=Math.max(Math.abs(a[0]),Math.abs(a[2]))<220 || (a[0]< -395 && a[0]> -960 && Math.abs(a[2])<410)?64:256;
   const i=Math.floor(a[0]/size), j=Math.floor(a[2]/size);
   const id=size*100000+i*1000+j;
   let block = batches.get(id);

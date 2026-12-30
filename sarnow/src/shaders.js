@@ -18,9 +18,10 @@ vec3 atmosphere(vec3 dir) {
 `;
 
 const lightSpace = `
+uniform vec3 shadowOrigin;
 vec3 shadowPosition(vec3 p){
   vec3 axis=normalize(vec3(sun.z,0.,-sun.x));
-  vec3 v=p-vec3(0.,17.,35.);
+  vec3 v=p-shadowOrigin;
   return vec3(dot(v,axis)/126.,dot(v,cross(sun,axis))/109.,-dot(v,sun)/220.);
 }
 `;
@@ -33,9 +34,16 @@ flat out vec4 pigment;
 uniform bool depthOnly;
 void main(){
   pos=vertex; n=normal; pigment=vec4(paint.rgb/255.,paint.a);
-  vec3 d=vertex-eye;
+  if(paint.a==6.){
+    float a=-clock*.31;
+    mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
+    vec2 hub=vec2(-454.98,4.86);
+    pos.xy=hub+rot*(vertex.xy-hub);
+    n.xy=rot*n.xy;
+  }
+  vec3 d=pos-eye;
   float z=dot(d,forwardDir);
-  gl_Position= depthOnly ? vec4(shadowPosition(vertex),1.) :
+  gl_Position= depthOnly ? vec4(shadowPosition(pos),1.) :
     vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,z*1.00012-.24,z);
 }`;
 
@@ -62,13 +70,15 @@ void main(){
     float blade=noise(pos.xz*1.7)-.5;
     float swath=noise(pos.xz*.12)-.5;
     base+=vec3(.13,.12,.06)*swath+.085*blade+.1*tex;
-    base=mix(vec3(.60,.53,.355),base,smoothstep(.08,1.7,pos.y));
+    float waterline=-11.65*smoothstep(0.,224.,210.-pos.z)*smoothstep(425.,514.,-pos.x);
+    float sand=(1.-smoothstep(.08,1.7,pos.y-waterline))*smoothstep(80.,132.,pos.z);
+    base=mix(base,vec3(.60,.53,.355),sand);
     // Continuous gravel route from the parterre, bending to the pier.
     float offset=9.*smoothstep(174.,307.,pos.z);
     float path=abs(pos.x+offset)-2.4-.21*blade;
     float walk=(1.-smoothstep(-.18,.27,path))*step(85.,pos.z)*step(pos.z,314.);
-    vec2 atlas=(pos.xz-vec2(0.,228.))/1280.+.5;
-    float edge=1.-smoothstep(601.,634.,max(abs(pos.x),abs(pos.z-228.)));
+    vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
+    float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
     float drive=texture(lanes,atlas).r*edge;
     direct*=1.-texture(canopy,atlas).r*edge*(1.-weight);
     base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade,max(walk,drive));
@@ -85,6 +95,10 @@ void main(){
     base+=.075*line*(1.-smoothstep(45.,145.,d))+.045*tex;
   }else if(type==5.){ // gravel
     base+=.18*tex+.075*(noise(pos.xz*2.)-.5);
+  }else if(type==7.){
+    float waves=noise(pos.xz*vec2(1.3,5.)+clock*vec2(.14,.74));
+    base+=.16*(waves-.5)+.045*tex;
+    direct*=.72;
   }else{base+=.035*tex;}
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
   vec3 lit=base*(ambient+vec3(.65,.54,.37)*direct);
@@ -108,14 +122,14 @@ uniform bool skyOnly;
 void main(){
   vec2 s=screen/lens;
   vec3 ray=normalize(forwardDir+s.x*rightDir+s.y*upDir);
-  if(skyOnly || ray.y>=-.0001){
+  if(skyOnly || eye.y<=0. || ray.y>=-.0001){
     color=vec4(atmosphere(ray),1.);
     gl_FragDepth=1.;
     return;
   }
   float d=-eye.y/ray.y;
   vec3 p=eye+d*ray;
-  if(p.z<128. || p.z>900. || abs(p.x)>560.){
+  if(p.z<128. || p.z>900. || abs(p.x)>560. || (p.x< -381. && p.z<190. || p.x< -495. && p.z<215.)){
     color=vec4(atmosphere(ray),1.);
     gl_FragDepth=1.;
     return;

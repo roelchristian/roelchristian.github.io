@@ -82,9 +82,9 @@ assert.deepEqual(lakeCircuit[0],lakeCircuit.at(-1));
 const length=lakeCircuit.slice(1).reduce((s,[x,z],i)=>
   s+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
 assert.equal(Math.round(length),2053);
-for(const [x,z,dx,dz,w] of bridges) {
+for(const [x,z,dx,dz,w,level=0] of bridges) {
   assert.ok(canStand(x,z));
-  assert.equal(ground(x,z),.85);
+  assert.equal(ground(x,z),level+.85);
   assert.ok(!canStand(x-dz*w/2,z+dx*w/2));
 }
 for(const [x,z] of [...farmBuildings,...millBuildings,...lodges]) assert.ok(!canStand(x,z));
@@ -94,3 +94,25 @@ assert.ok(canStand(-442.73,232.58) && !canStand(-450,230.33));
 assert.ok(!canStand(-390,285) && !canStand(-108,704));
 assert.ok(!canStand(fountainRadius,51) && canStand(fountainRadius+.4,51));
 console.log(Math.round(length)+' m lake circuit, crossings, outbuildings and fountain passed.');
+
+// Plates IV, XI and XXX. Join the high road to the palace drive. The
+// bridge centres, unguarded banks and the gate are separate test points.
+import {village,highRoad,churchLots} from '../src/villagePlan.js';
+import {approachRoads} from '../src/approach.js';
+import {limeDrive} from '../src/parkroads.js';
+import {houseLots} from '../src/houses.js';
+import {civicLots} from '../src/civic.js';
+import {millPaths} from '../src/mill.js';
+const drive=approachRoads[0][0];
+assert.ok(highRoad.some(p=>Math.hypot(p[0]-drive[0][0],p[1]-drive[0][1])<.01));
+assert.ok(Math.hypot(...drive.at(-1).map((v,i)=>v-limeDrive[0][i]))<.01);
+assert.ok(Math.abs(ground(-467,-35.6)+6.5)<.05);
+for(const point of [[557,601],[694,654]]) {
+  assert.ok(canStand(...village(...point)));
+  assert.ok(Math.abs(ground(...village(...point))+10.8)<.01);
+}
+assert.ok(!canStand(...village(510,599)));
+assert.ok(canStand(...village(629,545))); // covered passage
+assert.ok(canStand(...millPaths[0][0].at(-1))); // open board in the byre
+for(const [x,z] of [...churchLots,...houseLots,...civicLots]) assert.ok(!canStand(x,z));
+console.log('Village lots, churchyards, street, bridges, inn passage, mill path and gate passed.');

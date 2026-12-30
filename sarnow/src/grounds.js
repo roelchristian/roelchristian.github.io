@@ -61,7 +61,14 @@ road(2,[[1032,1155],[1032,1290]],false);
 road(4.6,[[1137,1155],[1137,1290]],false);
 import {parkRoads} from './parkroads.js';
 import {farmRoads,farmWalls} from './farmPlan.js';
-export const roads=paths.concat(parkRoads,farmRoads);
+import {approachRoads} from './approach.js';
+import {millPaths,millFences} from './mill.js';
+import {villageRoads,churchRoads,churchLots,churchFences} from './villagePlan.js';
+import {houseLots,houseFences,housePaths} from './houses.js';
+import {civicLots,civicFences,civicPaths} from './civic.js';
+export const villageLots=[...churchLots,...houseLots,...civicLots];
+export const fences=[...millFences,...churchFences,...houseFences,...civicFences];
+export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths);
 
 export const house={x:-130,z:111.3,angle:-.31,floor:16.05};
 const c=Math.cos(house.angle),s=Math.sin(house.angle);
@@ -126,8 +133,8 @@ export function roadMask(size) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
-  const k=size/1280;
-  ctx.setTransform(k,0,0,k,size/2,size/2-228*k);
+  const k=size/1600;
+  ctx.setTransform(k,0,0,k,size/2+190*k,size/2-172*k);
   ctx.lineCap=ctx.lineJoin='round';
   ctx.strokeStyle='#fff';
   for(const [points,width] of roads) {
@@ -141,4 +148,4 @@ export function roadMask(size) {
   for(let i=0;i<channel.length;i++) channel[i]=data[4*i+3];
   return channel;
 }
-export const lodges=[[-467,-23,10,12],[-467,-48,10,12],[424,530,9,12],[-312,331,18,8]];
+export const lodges=[[-467,-23,10,12],[-467,-48,10,12],[-312,331,18,8]];

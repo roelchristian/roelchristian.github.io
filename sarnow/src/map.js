@@ -3,7 +3,7 @@ import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
 import {lake,island,trees,views,fall} from './estate.js';
-import {lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -16,7 +16,7 @@ export function heading(yaw) {
 const paper='#e9e7cc', ink='#4f523b', lakeInk='#5a878e', water='#abd1d2';
 const lawn='#b9c492', wall='#895c46', gravel='#fff6dc';
 const north={x:0,z:225};
-const group=i=>i>=9?'park':i>=5?'upper':'all';
+const group=i=>i>=19?'village':i>=9?'park':i>=5?'upper':'all';
 const number=i=>i>=9?String.fromCharCode(65+i-9):i+1;
 
 const walk=Array.from({length:48},(_,i)=>{
@@ -43,9 +43,11 @@ function draw(canvas,camera,full,survey,cache) {
   const {ctx,w,h}=context(canvas);
   const tab=full && document.querySelector('#plan-title [aria-pressed=true]').id;
   const detail=tab==='upper';
-  const centre=full?(detail?{x:-28,z:9}:north):camera;
+  const village=tab==='village', estate=tab==='all';
+  const centre=full?(village?{x:-674,z:-127}:detail?{x:-28,z:9}:estate?{x:-170,z:160}:north):camera;
   const span=survey?1150:225+175*fall(115,315,camera.z);
-  const scale=full?(detail?Math.min(w/419,h/368):Math.min(w/1250,h/1090)):w/span;
+  const [ew,ns]=village?[496,435]:detail?[419,368]:estate?[1510,1460]:[1250,1090];
+  const scale=full?Math.min(w/ew,h/ns):w/span;
   const point=(x,z)=>project(x,z,centre,scale);
   // Looking around only changes the heading. Reuse the paper and tree layer.
   if(cache && cache.x===camera.x && cache.z===camera.z && cache.scale===scale) {
@@ -108,6 +110,12 @@ function draw(canvas,camera,full,survey,cache) {
     const d=x===-442.73?4.5:9;
     line([[x-a*d,z-b*d],[x+a*d,z+b*d]],'#845f40',Math.max(1,w*scale));
   }
+  for(const [x,z,a,b] of fences) line([[x,z],[a,b]],'#736448',.8);
+  for(const [x,z,a,b,angle=0] of villageLots) {
+    const c=Math.cos(angle),s=Math.sin(angle);
+    line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
+      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,'#ae8060');
+  }
   for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
   for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
     rect(x-a/2,z-b/2,a,b,'#a27d5a');
@@ -149,7 +157,13 @@ function draw(canvas,camera,full,survey,cache) {
   ellipse(-98,450,7,7,gravel,ink,1.4);
   if(full) {
     const size=Math.min(17,w*.037);
-    if(detail) {
+    if(village) {
+      label('Burial ground',-857,-78,size*.85);
+      label('School',-814,-155,size*.84);
+      label('Millstream',-587,20,size*.93,'#2d6470');
+      label('Gardens',-760,-298,size*.86);
+      label('Park gate',-482,-39,size*.87);
+    }else if(detail) {
       label('Lake house',-178,99,size*.87);
       label('Lime walk',-68,-85,size*.89);
       label('Orangery',-102,46,size*.88);
@@ -165,9 +179,10 @@ function draw(canvas,camera,full,survey,cache) {
       label('Beeches',-261,671,size*.86);
       label('Home farm',144,-249,size*.82);
       if(tab==='park') {
-        label('Deer walk',369,207,size*.84);
+        label('Deer walk',395,183,size*.84);
         label('Lower park',-299,22,size*.88);
       }else{
+        label('Sarnów',-796,-130,size);
         label('Lower mill',-419,157,size*.82);
         label('Deer walk',367,246,size*.86);
       }
@@ -190,7 +205,9 @@ function draw(canvas,camera,full,survey,cache) {
     // Separate the three closely spaced garden and court markers with leaders.
     const markers=[[-187,183],[-202,-95],[225,52],[-126,329],[-371,63],
                    [-77,159],[22,101],[107,88],[3,-133],
-                   [-86,185],[106,298],[218,13],[-390,456],[-412,116],[342,308],[37,-294],[-350,-156]];
+                   [-86,185],[106,298],[218,13],[-390,456],[-412,116],[342,308],[37,-294],[-350,-156],
+                   [355,585],[-462,300],[-562,-112],[-634,-48],[-792,-19],[-771,-126],
+                   [-716,-211],[-569,-304],[-501,-218],[-752,74],[-687,-329]];
     views.forEach((view,i)=>{
       // Keep the arrow clear even when walking under a numbered pin.
       const pin=document.querySelectorAll('.pin')[i];
@@ -198,7 +215,7 @@ function draw(canvas,camera,full,survey,cache) {
       if(pin.hidden) return;
       const [cx,cz]=markers[i];
       if(Math.hypot(camera.x-cx,camera.z-cz)*scale<26)
-        markers[i]=[cx+(detail?(cx>0?-37:37):(cx>0?-108:108)),cz];
+        markers[i]=[cx+(village?(cx< -680?44:-44):detail?(cx>0?-37:37):(cx>0?-108:108)),cz];
       const [u,v]=point(...markers[i]);
       pin.style.left=(50+100*u/w)+'%';
       pin.style.top=(50+100*v/h)+'%';
@@ -207,7 +224,8 @@ function draw(canvas,camera,full,survey,cache) {
     });
   }else{
     // Short bearings to the two principal destinations when off the sheet.
-    const signs=[[0,-11,'Palace'],[-9,335,'Lake']]
+    const signs=(camera.x< -270?[[-685,-101,'Village'],[-467,-36,'Gate'],[-450,229,'Mill']]:
+      [[0,-11,'Palace'],[-9,335,'Lake'],[-685,-101,'Village']])
       .map(([x,z,name])=>[...point(x,z),name])
       .sort(([a,b],[c,d])=>Math.hypot(a,b)-Math.hypot(c,d));
     let last;
@@ -255,13 +273,14 @@ export function estateMap(camera,go,resetInput) {
   function expand() {
     resetInput();
     plan.showModal();
-    select(group(views.findIndex(v=>v.label===camera.label)));
+    select(camera.x< -519 && camera.z<125?'village':group(views.findIndex(v=>v.label===camera.label)));
   }
   const tabs=document.querySelectorAll('#plan-title button');
   function select(tab) {
     tabs.forEach(b=>b.setAttribute('aria-pressed',b.id===tab));
     document.querySelectorAll('#places button').forEach((b,i)=>{b.hidden=tab!==group(i);});
     sheet.setAttribute('aria-label',tab==='upper'?'The court and upper garden, Plate XVIII':
+      tab==='village'?'Sarnów village and its two bridges, Plate IV':
       tab==='park'?'The pleasure grounds, Plate XVI':'Plan of the whole estate');
     draw(sheet,camera,true,survey);
   }

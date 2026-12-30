@@ -1,0 +1,214 @@
+// Village street, Plates IV, V and VII–VIII. Local u runs along the
+// frontage from left to right. Positive v points out towards the road.
+import {village} from './villagePlan.js';
+import {box,ring,quad,tri,tint,TAU,randomStream} from './mesh.js';
+
+const stone=0xaba08a, lime=0xf4e5be, oak=0x906340, timber=0x603f2b,
+  slate=0x505956, tile=0x924d35, shingle=0x745944, brass=0xe1b048;
+const site=(u,v,w,d,angle=0)=>[...village(u,v),w,d,angle-Math.PI/2];
+const inn=site(596,521,27,10.5,.591),gate=site(629,545,9.6,7.4,.591);
+const school=site(520,306,19,12),forge=site(155,409,14.2,6.6,.255);
+const doctor=site(758,626,17,10,.43), shop=site(665,583,14,8,.65);
+const office=site(301,434,19,7.6,.23), cottage=site(280,356,17,10);
+const yard=[
+  site(598,502,8.7,7.5,.591),site(584,477,16,5.7,-.98),
+  site(618,462,23.8,7.1,.591),site(513,269,7,4.1)
+];
+const well=site(445.5,496,3.3,3.3), pump=site(599,480,1.9,1.9);
+const carts=[
+  [367,461],[375,460],[382,460],[390,463],[398,465],[405,466],[413,467],
+  [411,479,1.22],[419,484,1.22],
+  [373,507],[381,508],[389,510],[397,512],[410,515],[418,517],[425,519],[435,522],
+  [465,545],[474,548],[484,551],[497,555],[626,510,-.98]
+].map(([u,v,a],i)=>site(u,v,1.8,3.8,a??(.1*Math.sin(i*2)+.13)));
+const offset=([x,z,,,a],u,v,w,d)=>[x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a),w,d,a];
+export const civicLots=[inn,school,forge,office,cottage,shop,doctor,well,pump,...yard,...carts];
+for(const side of [-1,1]) {
+  civicLots.push(offset(gate,side*3.69,0,2.15,7.5));
+  civicLots.push(offset(inn,side*8.6,6.4,4,.6));
+}
+export const civicPaths=[
+  // The broad gravel standing on both verges of the high road (V).
+  [17,[[368,480],[397,488],[434,502]]],
+  [15,[[370,494],[410,506],[456,520],[504,536]]],
+  [9.5,[[598,491],[618,493],[646,504]]],
+  [2.5,[[298,468],[301,445]]],[2,[[155,429],[155,418]]],
+  [2.3,[[442,308],[457,307],[470,304],[498,306]]],
+  [2.1,[[431,503],[440,497]]],[2.5,[[567,558],[583,539]]],
+  [2.3,[[645,614],[659,592]]],[1.6,[[597,487],[606,488],[627,495]]],
+  [1.7,[[744,640],[736,633],[737,618]]]
+].map(([width,p])=>[p.map(q=>village(...q)),width]);
+const lines=[
+  [[529,373],[497,370],[465,312]],[[469,294],[507,254],[577,252],[598,313],[564,362],[554,365]],
+  [[551,509],[595,440],[679,492],[637,559],[634,556]],
+  [[736,585],[736,546],[822,546],[822,606],[786,606]],[[770,606],[736,606],[736,585]]
+];
+export const civicFences=lines.flatMap(points=>points.slice(1).map((q,i)=>[...village(...points[i]),...village(...q)]));
+
+export function buildCivic(tree,terrain,frame) {
+  function local([x,z,,,a],terrain) {
+    return frame(x,terrain(x,z),z,a);
+  }
+  function bench({block},u,v,w) {
+    for(const s of [-1,1]) block(u+s*w*.38,.01,v,.18,.44,.48,timber);
+    block(u,.45,v,w,.1,.52,oak);
+  }
+  function house(lot,terrain,plaster,cover,h,n,style='window') {
+    const f=local(lot,terrain),{block,bay,roof}=f,[,,w,d]=lot;
+    const rise=Math.min(4.46,d*.408),eaves=lot===inn?2.25:.7;
+    block(0,-1.15,0,w+.17,1.48,d+.17,stone);
+    block(0,.32,0,w,h-.32,d,plaster);
+    block(0,h-.32,0,w+.32,.28,d+.3,tint(plaster,.86));
+    roof(0,h,(eaves-.7)/2,w+1.25,d+eaves+.7,rise,w*.7,.12,cover);
+    if(n>1) for(const k of (w>21?[-1,1]:[1])) {
+      const u=k*w*.28;
+      block(u,h+rise-1.5,-.3,.82,2.17,.77,tile);
+      block(u,h+rise+.62,-.3,1,.16,.93,lime);
+    }
+    for(const s of [-1,1]) {
+      for(let j=0;j<n;j++) {
+        const u=((j+.5)/n-.5)*w,door=j===Math.floor(n/2);
+        const wide=style==='barn' || lot===forge;
+        if(door) {
+          bay(u,.24,s*d/2,wide?3.35:1.56,wide?2.61:2.42,s,wide?'barn':'door');
+          block(u,-.25,s*(d/2+.4),wide?3.7:2.15,.48,.74,stone);
+        } else bay(u,1.01,s*d/2,lot===shop?2.4:1.35,lot===school?2.15:1.61,s,style);
+      }
+      const side=frame(lot[0],terrain(lot[0],lot[1]),lot[1],lot[4]+Math.PI/2);
+      if(n>1) for(const t of [-1,1]) side.bay(t*d*.23,.99,s*w/2,1.21,1.63,s,'window');
+    }
+    return f;
+  }
+
+  function publicHouse(terrain) {
+    const f=house(inn,terrain,0xf0dfbc,shingle,3.65,9,'shutter');
+    const {p,block}=f;
+    // Nine bays, the two little dormers and benches beneath the verandah.
+    block(0,3.31,7.08,27.5,.22,.22,oak);
+    for(let j=0;j<=9;j++) {
+      const u=j*2.96-13.32;
+      block(u,-.26,7.08,.18,3.7,.18,oak);
+      block(u,-.3,7.08,.36,.66,.36,stone);
+      for(const s of [-1,1]) {
+        quad(p(u,2.68,7.08),p(u,2.93,7.08),p(u+s*.52,3.36,7.08),p(u+s*.72,3.36,7.08),oak);
+      }
+    }
+    for(const s of [-1,1]) {
+      bench(f,8.6*s,6.4,4);
+      const u=4.57*s;
+      block(u,5.13,4.19,.98,1.06,1.7,timber);
+      block(u,5.21,5.05,.73,.86,.06,0x47514c);
+      block(u,5.18,5.1,.07,.99,.07,lime);
+      tri(p(u-.87,6.18,5.2),p(u+.87,6.18,5.2),p(u,6.88,5.2),lime);
+      for(const k of [-1,1]) quad(p(u+.89*k,6.18,5.22),p(u,6.92,5.22),p(u,6.92,1.6),p(u+.89*k,6.18,1.6),timber);
+    }
+    for(let j=0;j<12;j++) ring(...p(-4.45+.45*Math.cos(j*TAU/12),2.48+.45*Math.sin(j*TAU/12),7.27),.18,.22,.14,j%3?0x495524:brass,6);
+    // The leaves are drawn back against the sides of the cart passage.
+    const g=local(gate,terrain);
+    g.roof(0,3.96,0,10,8.2,2.93,6.6,.1,shingle);
+    for(const s of [-1,1]) {
+      g.block(s*3.69,-.35,0,2.15,4.26,7.5,oak);
+      for(let j=0;j<13;j++) g.block(s*2.57,.12,3.24-j*.29,.09,3.42,.263,tint(timber,.9+.07*(j%4)));
+      for(const h of [.45,3.24]) g.block(s*2.49,h,1.51,.1,.16,3.8,0x41382a);
+      for(const k of [-1,1]) g.block(s*2.52,-.41,k*3.68,.29,4.33,.32,timber);
+    }
+    g.block(0,3.54,0,9.5,.31,7.6,timber);
+  }
+
+  function drawWell(lot,terrain,r) {
+    const [x,z]=lot,y=terrain(x,z);
+    ring(x,y-.3,z,r,.93,r,stone,20);
+    ring(x,y+.63,z,r+.04,.17,r+.04,0xe5d7b9,20);
+    ring(x,y+.81,z,r-.24,.015,r-.24,0x263937,20);
+    for(const s of [-1,1]) box(x,y+.7,z+s*(r-.1),.18,1.88,.18,timber);
+    box(x,y+2.52,z,.22,.21,r*2+.53,oak);
+    box(x,y+.8,z,.036,1.8,.036,0xbaa475);
+    ring(x+.25,y+.82,z+r-.25,.15,.33,.21,oak,9);
+    ring(x+.25,y+1.14,z+r-.25,.211,.04,.211,0x372e26,9);
+  }
+
+  // Light carts on the two verges, with open spoked wheels and long shafts.
+  function cart(lot,terrain,index) {
+    const {p,block}=local(lot,terrain), wood=tint(oak,.75+.11*(index%5));
+    block(0,.65,0,1.43,.14,2.68,wood);
+    block(0,.58,0,2.01,.12,.19,timber);
+    for(const s of [-1,1]) {
+      block(s*.43,.68,-2.15,.09,.09,2.4,wood);
+      for(let i=0;i<3;i++) block(s*.71,.8+i*.19,0,.1,.16,2.64,wood);
+      for(const k of [-1,1]) block(s*.72,.74,k*1.17,.14,.67,.14,timber);
+      const point=(t,r,w)=>p(s*w,.63+r*Math.cos(t),r*Math.sin(t));
+      for(let j=0;j<12;j++) {
+        const a=j*TAU/12,b=(j+1)*TAU/12;
+        quad(point(a,.63,.86),point(b,.63,.86),point(b,.63,1),point(a,.63,1),0x403929);
+        quad(point(a,.63,1),point(b,.63,1),point(b,.55,1),point(a,.55,1),wood);
+        tri(point(a,.58,.94),point(a+.109,.58,.94),point(a,0,.94),timber);
+      }
+      block(s*.96,.52,0,.23,.21,.21,timber);
+    }
+    if(index%3===0) for(let j=0;j<4;j++)
+      ring(...p((j%2-.5)*.64,.8,j<2?-.5:.35),.34,.63,.26,0xceb98b,7,1.27);
+    if(index%3===1) for(let j=0;j<2;j++)
+      ring(...p(0,.8,j-.54),.42,.82,.42,timber,10);
+  }
+
+  function grounds(tree,terrain) {
+    const rng=randomStream(563);
+    for(const [i,[x,z,u,v]] of civicFences.entries()) {
+      const wall=i>=11, length=Math.hypot(u-x,v-z), n=Math.ceil(length/2.45);
+      const a=Math.atan2(v-z,u-x);
+      for(let j=0;j<n;j++) {
+        const t=(j+.5)/n,X=x+(u-x)*t,Z=z+(v-z)*t,y=terrain(X,Z);
+        if(wall) {
+          box(X,y-.32,Z,length/n+.04,2.61,.37,0xbf956c,a);
+          box(X,y+2.26,Z,length/n+.07,.13,.49,tile,a);
+        } else {
+          box(X,y-.28,Z,.14,1.5,.14,timber,a);
+          for(const h of [.34,.97]) box(X,y+h,Z,length/n+.04,.12,.09,oak,a);
+        }
+      }
+    }
+    for(const [u,v] of [[562,342],[483,286],[562,506],[733,596],[793,623],[693,505]])
+      tree(...village(u,v),6+3*rng(),false,0x657534);
+    for(const [U,V,w,d] of [[777,582,10.8,6.2],[560,278,2.88,10.5]]) {
+      for(let i=-1;i<=1;i++) for(const k of (w>4?[-1,1]:[0])) {
+        const [x,z]=village(U+i*(w+2)*2.06,V+k*9.1);
+        const y=terrain(x,z);
+        box(x,y-.3,z,d,.44,w,0x805e38);
+        for(let j=0;j<5;j++) box(x,y+.15,z+(j-2)*w/5,d-.43,.23,w*.14,tint(0x647334,.83+rng()*.44));
+      }
+    }
+    // Peaches trained flat against the warm face of the leased garden wall.
+    for(let j=0;j<7;j++) {
+      const [x,z]=village(738+12.65*j,548),y=terrain(x,z);
+      box(x,y-.22,z,.14,1.78,.13,timber);
+      for(const s of [-1,1]) for(let i=0;i<4;i++) {
+        const h=.9+i*.34,v=z+s*(.3+i*.31);
+        ring(x,y+h-.3,v,.22,.52,.24,tint(0x5a782b,.85+rng()*.35),6,2.4);
+        ring(x+.24,y+h-.13,v+.14,.078,.14,.07,0xe8a14e,6);
+      }
+    }
+  }
+
+  publicHouse(terrain);
+  house(school,terrain,0xead7ad,slate,4.24,5);
+  house(doctor,terrain,0xf6e1b9,slate,3.9,5,'shutter');
+  // Entrance at the west end, between the two surgery windows.
+  const [dx,dz,,,da]=doctor;
+  const entry=frame(dx,terrain(dx,dz),dz,da+Math.PI/2);
+  entry.bay(0,.23,8.5,1.32,2.33,1,'door');
+  entry.block(0,-.26,8.88,1.88,.48,.73,stone);
+  house(shop,terrain,0xe9c68f,shingle,3.62,3,'shutter');
+  house(cottage,terrain,0xded2aa,shingle,3.22,5);
+  const officeFrame=house(office,terrain,0xe9d6b1,shingle,3.47,5);
+  bench(officeFrame,-5,4.56,3.5);
+  const smith=house(forge,terrain,0xb49472,0x554b43,3.39,3);
+  smith.block(-4.3,2.91,-.51,1.57,4.05,1.38,0x804630);
+  smith.block(-4.3,6.85,-.51,1.78,.25,1.6,stone);
+  smith.block(3.2,.13,4.4,.62,.56,.58,timber);
+  smith.block(3.2,.67,4.4,1.03,.29,.41,0x373933);
+  yard.forEach((lot,i)=>house(lot,terrain,i?oak:lime,shingle,3.23,1,'barn'));
+  drawWell(well,terrain,1.65);
+  drawWell(pump,terrain,.95);
+  carts.forEach((lot,i)=>cart(lot,terrain,i));
+  grounds(tree,terrain);
+}

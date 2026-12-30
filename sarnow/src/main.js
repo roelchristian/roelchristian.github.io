@@ -13,10 +13,13 @@ const updateMap=estateMap(camera,go,resetInput);
 let drag=null, survey=false;
 const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to walk · Right pad or drag to look';
-const buttons=views.slice(0,5).map((view,i)=>{
+const well=views.findIndex(v=>v.label==='Well');
+const shortcuts=[0,1,2,3,4,well];
+const buttons=shortcuts.map(i=>{
+  const view=views[i];
   const button=document.createElement('button');
-  button.textContent=view.label;
-  button.title=view.label+' ('+(i+1)+')';
+  button.textContent=i===well?'Village':view.label;
+  button.title=i===well?'Village well (V)':view.label+' ('+(i+1)+')';
   button.onclick=()=>go(i);
   $('nav').append(button);
   return button;
@@ -26,7 +29,7 @@ function go(i) {
   const v=views[i];
   survey=!!v.y;
   Object.assign(camera,v,{y:v.y ?? ground(v.x,v.z)+1.69});
-  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',shortcuts[j]===i));
   canvas.focus({preventScroll:true});
 }
 function resetInput() {
@@ -57,6 +60,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat) return;
   keys.add(e.code);
   if(/^[1-9]$/.test(e.key)) go(Number(e.key)-1);
+  if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#map-toggle').click();
   if(e.code==='KeyC') $('#pad-toggle').click();
@@ -96,7 +100,7 @@ function step(dt) {
   for(let i=0;i<n;i++) {
     const x=camera.x+(c*r+s*f)*amount,z=camera.z+(s*r-c*f)*amount;
     if(survey) {
-      camera.x=clamp(x,-512,512);camera.z=clamp(z,-370,820);
+      camera.x=clamp(x,-914,512);camera.z=clamp(z,-475,820);
     }else{
       if(canStand(x,camera.z)) camera.x=x;
       if(canStand(camera.x,z)) camera.z=z;
@@ -117,7 +121,9 @@ export function start() {
     canvas.height=Math.round(innerHeight*ratio);
   }
   resize(); window.addEventListener('resize',resize);
-  go(0);
+  const entry=new URLSearchParams(location.search).get('view');
+  const destinations={village:'Well',mill:'Lower mill',gate:'Gate lodges',bridge:'Park bridge',survey:'Village survey'};
+  go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   let previous=0;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {

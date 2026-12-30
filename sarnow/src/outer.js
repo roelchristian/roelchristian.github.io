@@ -1,4 +1,4 @@
-// Gate lodges and the old mill at the head of the inlet. Only footprints
+// Gate lodges and the weir lodge. Only footprints
 // are given on XVI. The shutters and hipped roofs follow the upper court.
 import {frame} from './buildings.js';
 import {terrain} from './estate.js';
@@ -23,10 +23,10 @@ export function buildLodges() {
     }
   }
   for(const z of [-30.8,-40.4]) {
-    const {block}=frame(-467,24,z);
+    const {block}=frame(-467,terrain(-467,z),z);
     block(0,-.2,0,1.14,3.72,1.14,0xd7bc88);
     block(0,3.5,0,1.47,.31,1.47,0xf4dfb8);
-    ring(-467,27.81,z,.16,.47,.51,0xd4c6a4);
-    ring(-467,28.28,z,.51,.55,.04,0xefddbd);
+    ring(-467,terrain(-467,z)+3.81,z,.16,.47,.51,0xd4c6a4);
+    ring(-467,terrain(-467,z)+4.28,z,.51,.55,.04,0xefddbd);
   }
 }
