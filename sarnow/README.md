@@ -112,6 +112,8 @@ In the garden chapel, pass through the altar rail and turn right. Use **E** besi
 
 The [family chapel](./?view=chapel-interior) follows Plate XLVI. Use **E** and **X** at the west porch or the east door of the [sacristy](./?view=sacristy). The central aisle leads through the altar rail. To visit the organ loft, face the altar from the west end and walk left into the spiral stair. Walk back into the stair to descend.
 
+At the [lower mill](./?view=mill), follow the path from the bridge to the cart doors marked MŁYN. **E** enters the [packing floor](./?view=mill-interior) from either side. Take the timber stairs to the [gear floor](./?view=mill-gears) and turn on the landing for the [millstones](./?view=mill-stones). **X** leaves at either ground-floor door. Plate XXV B establishes the mill site, footprint and race. The elevations, machinery and arrangement of the workrooms are conjectural.
+
 At the [village inn](./?view=inn), follow the gravel walk under the verandah. **E** enters the [public room](./?view=inn-interior). The opening beside the counter leads to the [kitchen](./?view=inn-kitchen). A short passage at the other end serves the dining room, pantry and two bedrooms. **X** leaves at the street door or either yard door. The street front and kitchen wing follow Plate VIII. The partitions and furnishings are conjectural.
 
 The [church lane](./?view=church-lane) leaves the high road west of the village well, opposite the lane to the river gardens. Pass between the two gate piers and bear left round the tower to the west steps. [Start on horseback](./?view=church-lane&ride) with road following enabled to ride the whole approach.
@@ -264,7 +266,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | rowing.js, island.js | Boat handling, berths, island stage, path and planting |
 | seehaus.js, lakeGarden.js | Lake house, loggias, approach and terrace planting |
 | seehalle.js | Open lake pavilion and extended deck |
-| mill.js | Lower mill, wheel, sluice, byre, cottage and former upper mill |
+| mill.js, millPlan.js, millRooms.js | Lower mill, working floors and transmission, wheel, sluice, byre, cottage and former upper mill |
 | farmPlan.js, farm.js | Farm lanes, garden walls, outbuildings, orchard and cottages |
 | mesh.js | Geometry primitives, packed vertex data and spatial batches |
 | daylight.js, seasons.js, weather.js, lakeIce.js, timeControls.js | Estate calendar, climate, solar direction and clock controls |

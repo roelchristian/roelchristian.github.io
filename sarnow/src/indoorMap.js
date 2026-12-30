@@ -1,5 +1,6 @@
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {glassRoom,gardenMap} from './glassPlan.js';
+import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
 import {innBounds} from './innPlan.js';
 import {yardPlans} from './yardPlan.js';
 import {serviceMap,servicePlan,flight} from './servicePlan.js';
@@ -324,6 +325,10 @@ export function mapFloors(camera,survey) {
       {label:'Upper',state:{seeLevel:1}}
     ]
   };
+  if(camera.service==='mill') return {
+    current:levelOf(camera),
+    levels:millLevels.map((label,i)=>({label,state:{serviceRise:i*millRise}}))
+  };
   if(camera.service==='annexe') return {
     current:Number(servicePlan(camera).upper),
     levels:[{label:'Ground',state:{serviceRise:0}},{label:'Women’s floor',state:{serviceRise:flight}}]
@@ -356,6 +361,7 @@ export function indoorTitle(camera,survey) {
   const garden=glassRoom(camera.x,camera.z);
   if(garden) return garden.name;
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
+  if(camera.service==='mill') return 'Lower mill · '+millLevels[levelOf(camera)];
   if(camera.service==='inn') return 'Village inn';
   if(yardPlans.has(camera.service)) return yardPlans.get(camera.service).label;
   if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
@@ -424,6 +430,7 @@ export function indoorBounds(camera,survey) {
   if(!title) return null;
   if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,x:-67,z:39,width:87,height:46};
   if(camera.service) {
+    if(camera.service==='mill') return {title,...millBounds};
     if(camera.service==='inn') return {title,...innBounds};
     const yard=yardPlans.get(camera.service);
     if(yard) return {title,x:yard.x,z:yard.z,width:yard.d,height:yard.w};

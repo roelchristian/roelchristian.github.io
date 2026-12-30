@@ -21,6 +21,7 @@ import {buildFuneraryInterior,altarpiece} from './funeraryChapel.js';
 import {family,funeral,crypt,vault,funeralSite} from './churchPlan.js';
 import {buildFamilyChapel} from './familyChapel.js';
 import {poseBuffer,poseStud,bindStud,padStud,studPoint,firstJoint} from './studMotion.js';
+import {buildMillRooms,rotors,axlePose,driveBounds} from './millRooms.js';
 import {buildInn} from './inn.js';
 import {yardPlans} from './yardPlan.js';
 import {buildYard} from './yardRooms.js';
@@ -40,11 +41,11 @@ function prepare({data},rigs=[]) {
     const end=Math.min(start+192,count);
     let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0;
     for(let i=start;i<end;i+=3) {
-      const k=i*5,kind=bytes[i*20+19],pad=kind===8||kind===9?7:kind>=80&&kind<88?4:0;
+      const k=i*5,kind=bytes[i*20+19],pad=kind===6?9.3:kind===8||kind===9?7:kind>=80&&kind<88?4:0;
       let size=0;
       for(let j=k;j<k+15;j+=5) {
         const x=xyz[j],y=xyz[j+1],z=xyz[j+2];
-        l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y);t=Math.max(t,y);
+        l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y-(kind===6?9.3:0));t=Math.max(t,y+(kind===6?9.3:0));
         n=Math.min(n,z-pad);f=Math.max(f,z+pad);
         size=Math.max(size,Math.abs(x-xyz[k]),Math.abs(y-xyz[k+1]),Math.abs(z-xyz[k+2]));
       }
@@ -186,6 +187,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
       Object.entries(skiffParts(home)).map(([key,mesh])=>[key,prepare(mesh)])));
   }
+  let lastMill=-Infinity;
   return (camera,seconds,still,minutes,running,weather)=>{
     const {width:w,height:h}=canvas;
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
@@ -196,7 +198,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
-    if(last===key && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
+    const millDue=nearMill && !still && seconds-lastMill>=1/12;
+    if(last===key && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
     movingStud=false;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);
@@ -224,6 +228,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const clip=camera.scope?2.4:.12;
     buffer.begin(focal,clip);
     const transforms=[];
+    if(nearMill) {
+      lastMill=seconds;
+      transforms[6]=axlePose(seconds);
+    }
     for(const side of [-1,1]) transforms[side<0?8:9]=turn(gateX,gateZ+side*hinge,side*gateAngle(x,z,still));
     const angles=wicketAngles(x,z,still);
     wicketLeaves.forEach((g,i)=>transforms[i+80]=turn(g.x,g.z,g.swing*angles[g.index]));
@@ -357,6 +365,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       doors(x,z,still,camera.palaceRise,visible);
       // Use the same park and lake behind open casements in software.
       if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
+    } else if(service==='mill') {
+      draw(room(service,buildMillRooms));
+      if(seen(driveBounds)) for(const rotor of rotors) draw(room(rotor,rotor.build),rotor.pose(seconds));
     } else if(service==='inn') draw(room(service,()=>buildInn(terrain)));
     else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
     else if(parish===vault) draw(room('vault',()=>buildFamilyVault(chapel)));

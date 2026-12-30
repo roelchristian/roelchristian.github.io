@@ -321,7 +321,7 @@ export const views=[
   {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
   {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},
-  {label:'Lower mill',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
+  {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
   {label:'Home farm',x:92,z:-280,yaw:1.61,pitch:.08},
   {label:'Main park gate',x:-482,z:-36.7,yaw:1.644,pitch:.092},

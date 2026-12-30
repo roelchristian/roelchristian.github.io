@@ -461,7 +461,7 @@ void main(){
     // Diffuse light cast across the pavement by the five bays.
     float band=abs(fract((q.y-9.49+.31*q.x)/4.92+.5)-.5);
     base+=.115*(1.-smoothstep(.06,.39,band))*(1.-smoothstep(10.,14.,abs(q.y)));
-  }else if(type==41. && interior.w==9.) {
+  }else if(type==41. && interior.w>=9.) {
     float sky=smoothstep(.91,1.78,pos.y-interior.y+.115*tex);
     base=mix(vec3(.62,.66,.48),vec3(.91,.93,.95),sky)+.046*tex;
   }else if(type==41.){ // Pale, leaded panes seen from within
@@ -819,7 +819,23 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
-  if(interior.w==9.) {
+  if(interior.w==10.) {
+    vec3 q=pos-interior.xyz;
+    float h=mod(q.y+.01,3.1);
+    float wall=abs(q.x);
+    float sash=abs(fract(q.z/3.508+.5)-.5);
+    float pane=(1.-smoothstep(.14,.42,sash))*exp(-.31*(6.-wall));
+    float light=.57+.34*pane+.19*exp(-.35*(15.6-abs(q.z)))+.089*N.y+.053*N.x;
+    float d=min(abs(q.z+12.9),min(abs(q.z+2.3),abs(q.z-6.1)));
+    vec3 lamp=vec3(q.x-.28,h-2.23,d);
+    vec3 drive=vec3(q.x-2.72,h-2.23,q.z-10.8);
+    float glow=1.35/(1.+.32*min(dot(lamp,lamp),dot(drive,drive)));
+    lit=base*(ambientTint*light+vec3(1.,.72,.43)*(.17+glow*(.25+.92*dusk)));
+    if(type==41.) lit=base*(ambientTint*1.25+.038);
+    if(type==62.) lit+=vec3(1.,.63,.19);
+    color=vec4(lit,1.);
+    return;
+  } else if(interior.w==9.) {
     vec3 q=pos-interior.xyz;
     vec2 uv=mat2(${Math.cos(inn[4])},${-Math.sin(inn[4])},${Math.sin(inn[4])},${Math.cos(inn[4])})*q.xz;
     bool kitchen=uv.y< -5.1;

@@ -9,6 +9,8 @@ import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
 import {poseBuffer,poseStud} from './studMotion.js';
 import {inn,innFloor} from './innPlan.js';
+import {mill,base as millBase} from './millPlan.js';
+import {buildMillRooms,rotors,driveBounds} from './millRooms.js';
 import {buildInn} from './inn.js';
 import {yardPlans} from './yardPlan.js';
 import {washSize,yardFragment} from './yardRooms.js';
@@ -568,7 +570,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         drawRoom(interior,seen);
         return;
       }
-      if(camera.service && camera.service!=='inn') {
+      if(camera.service && camera.service!=='inn' && camera.service!=='mill') {
         const interior=indoor.get(camera.service);
         if(!serviceShader) {
           serviceShader=program('#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,serviceFragment);
@@ -610,6 +612,18 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
+      if(camera.service==='mill') {
+        gl.uniform4f(land.u.interior,mill[0],millBase,mill[1],10);
+        drawRoom(localRoom(mill,buildMillRooms),seen);
+        if(seen(driveBounds)) {
+          for(const rotor of rotors) {
+            gl.uniformMatrix4fv(land.u.model,false,rotor.pose(seconds));
+            draw(localRoom(rotor,rotor.build));
+          }
+          gl.uniformMatrix4fv(land.u.model,false,resetModel);
+        }
+        return;
+      }
       if(camera.service==='inn') {
         gl.uniform4f(land.u.interior,inn[0],innFloor(terrain),inn[1],9);
         drawRoom(localRoom(inn,()=>buildInn(terrain)),seen);
@@ -770,7 +784,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // The room is otherwise stationary. Cap idle updates, leaving camera
     // movement at the normal display rate, even while a horse turns.
     const studDue=movingStud && yardPlans.has(camera.service) && !still && seconds-lastStud>=1/24;
-    if(studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || mirrorLake || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    const millDue=!still && seconds-lastWater>1/24 && (camera.service==='mill'
+      ? inView(driveBounds) : !enclosed && Math.abs(x+455)<65 && Math.abs(z-230)<65 &&
+        inView({l:-460,r:-450,b:.24,t:9.49,n:227,f:233}));
+    if(millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || mirrorLake || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);
