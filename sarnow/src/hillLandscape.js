@@ -1,3 +1,4 @@
+import {prospect} from './carpathians.js';
 import {sedgeWind} from './herbs.js';
 import {estateTree} from './estateTrees.js';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
@@ -10,7 +11,12 @@ const c=Math.cos(yaw),s=Math.sin(yaw);
 
 // Leave a fan of high meadow below the parapet. Its edges are staggered,
 // with the tallest growth confined to the two flanking spurs.
+const south=Math.sin(prospect.yaw),west=-Math.cos(prospect.yaw);
 function headroom(x,z) {
+  // A second, narrower opening across the bridleway to the Beskids.
+  const depth=south*(x-X)+west*(z-Z),side=Math.abs(west*(x-X)-south*(z-Z));
+  if(depth>0 && depth<160 && side<7+.32*depth)
+    return BELWEDER.y-2-.09*depth-terrain(x,z)+1.6*Math.max(0,side-5-.18*depth);
   const u=c*(x-X)+s*(z-Z),v=s*(x-X)-c*(z-Z);
   if(v<=0 || v>260 || Math.abs(u)>12+.76*v) return Infinity;
   return BELWEDER.y-2-.16*v-terrain(x,z)+Math.max(0,Math.abs(u)-8-.59*v)*.82;

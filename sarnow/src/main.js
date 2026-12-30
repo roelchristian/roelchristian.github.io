@@ -1,6 +1,6 @@
 import {palaceFloor} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
-import {telescope} from './telescope.js';
+import {telescope,bearing} from './telescope.js';
 import {northViews} from './northViews.js';
 import {yardPlans,yardViews} from './yardPlan.js';
 import {doors as millDoors,mx as millX,mz as millZ,rise as millRise} from './millPlan.js';
@@ -591,7 +591,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const entry=params.get('view');
   riding=params.has('ride');
   const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre','west-front':'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
-  destinations.obelisk='Belweder';
+  destinations.obelisk=destinations.carpathians='Belweder';
   destinations['rose-walk']='Terrace';
   destinations.meadows='Water meadows';
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
@@ -644,6 +644,7 @@ async function openTour(recovery,webgl,progress,recover) {
     passDoor(serviceDoors.find(d=>d.service===(entry==='kitchen'?'kitchen':'annexe')));
     if(entry==='kitchen') Object.assign(camera,{x:54.15,z:-36.2,yaw:2.61,pitch:-.14});
   }
+  if(entry==='carpathians') Object.assign(camera,bearing(4));
   if(entry==='obelisk') {
     const x=772.522,z=-285.69045;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:3.095612,pitch:-.82});
@@ -908,7 +909,7 @@ async function openTour(recovery,webgl,progress,recover) {
     if(!saved && params.get('settings')==='advanced') settingsDialog.querySelector('details').open=true;
   } else if(panel==='guide') help();
   else if(panel==='time') $('#time-toggle').click();
-  if(entry==='telescope' && !saved && !panel && !showJournal) scope.enter(params.get('birds'));
+  if(entry==='telescope' && !saved && !panel && !showJournal) scope.enter(params.get('birds'),params.get('sight')==='carpathians');
   rememberVisit(snapshot);
 }
 

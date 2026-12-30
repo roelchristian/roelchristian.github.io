@@ -490,14 +490,17 @@ body:has(#eyepiece[open]) :is(header,.actions,.shading,footer,.orientation,#pads
 #eyepiece p { position:absolute; top:var(--top); left:var(--edge); font-size:13px; color:#e0d4c1; margin:10px 0;
   pointer-events:none; text-shadow:0 1px 5px black }
 @media(max-aspect-ratio:3/2), (max-width:810px) { #eyepiece p { display:none } }
-@media(max-width:660px) {
-  #eyepiece [data-sight] { padding:0 clamp(6px,2.4vw,13px); font-size:13px }
+@media(max-width:735px) {
+  #eyepiece [data-sight] { padding:0 clamp(4px,1.6vw,12px); font-size:13px }
   .scope-species { bottom:max(108px,calc(env(safe-area-inset-bottom) + 95px)) }
   .scope-controls { flex-direction:column; border-radius:23px; gap:0; padding:4px 11px }
   .scope-controls div+div { padding:0; border:0 }
   #eyepiece input { width:110px }
 }
-@media(max-height:470px) and (min-width:505px) {
+@media(max-width:350px) {
+  #eyepiece [data-sight] { padding:0 4px; font-size:12px }
+}
+@media(max-height:470px) and (min-width:570px) {
   .scope-species { bottom:54px; font-size:12px }
   .scope-controls { flex-direction:row; gap:3px; padding:3px; bottom:6px }
   #eyepiece button, #eyepiece [data-sight] { padding:0 7px; min-height:32px; min-width:30px; font-size:13px }

@@ -150,21 +150,9 @@ function meadow() {
     return (1-Math.max(u,v))*rows[j-1][i-1][1]+Math.abs(u-v)*mid[1]+Math.min(u,v)*rows[j][i][1];
   });
   surface(0);
-  // Successive wooded ridges close the valley.
-  for(let j=0;j<3;j++) {
-    function edge(t,top) {
-      const r=(3560+j*210)/Math.max(Math.abs(Math.cos(t)),Math.abs(Math.sin(t)));
-      const y=top?146+j*46+23*Math.sin(9*t+j)+18*Math.sin(t*17)+10*Math.sin(t*41+j)+rng()*11:-5;
-      return [Math.sin(t)*r,y,Math.cos(t)*r];
-    }
-    let a=edge(0,true);
-    const first=a;
-    for(let i=1;i<=260;i++) {
-      const t=TAU*i/260,b=i===260?first:edge(t,true);
-      quad([a[0],-35,a[2]],a,b,[b[0],-35,b[2]],[0x435b50,0x3a5655,0x455763][j]);
-      a=b;
-    }
-  }
+  // The distant terrain now has its own mesh. Preserve the old 3 × 260
+  // crest samples in the planting sequence so no trees or paths move.
+  for(let i=0;i<780;i++) rng();
 }
 
 // Clipped citrus, formal hedging and flowering shrubs.

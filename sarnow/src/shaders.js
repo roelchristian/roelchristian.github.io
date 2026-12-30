@@ -57,22 +57,19 @@ uniform float ordinal;
 ${harvestColour}
 uniform vec4 front; // cloud, rain, snowfall and haze
 uniform float heat;
+// Match the cool wooded floor of distant valleys to the foot of the
+// mountain panorama, preserving warmer air in the middle distance.
+vec3 valleyAir(vec3 air,float d) {
+  float clearAir=1.-smoothstep(.06,.8,front.w+front.y+front.z);
+  float belt=smoothstep(1350.,2630.,d)*smoothstep(54.,120.,abs(eye.y));
+  return mix(air,vec3(.46,.555,.562)*ambientTint,belt*clearAir*(.85-.4*cycle.w));
+}
 // Above the low-lying haze the two church roofs remain distinct even
 // from 1.5 km away. Keep the weather and merge the outer hills into sky.
 float aerialMist(float d,float lowland,float damp) {
   float high=smoothstep(50.,109.,abs(eye.y));
   float thin=1.-exp(-d*(.00018*(1.+damp)+.000000095*d+.00072*front.w));
   return mix(lowland,mix(thin,1.,smoothstep(1710.,2510.,d)),high);
-}
-// The three wooded skylines beyond the walkable valley rise out of
-// ground mist. Distinguish their crests even where the valley fades out.
-float ridgeMist(vec3 p,float mist) {
-  float extent=max(abs(p.x),abs(p.z));
-  if(extent<3300.) return mist;
-  float layer=clamp((extent-3560.)/420.,0.,1.);
-  float clear=smoothstep(50.,109.,abs(eye.y))*(1.-front.w*.83);
-  float crest=smoothstep(98.,185.+72.*layer,p.y);
-  return mist*(1.-clear*(.34-.22*layer)*crest*smoothstep(3300.,3520.,extent));
 }
 `;
 export const frame=scene+skyGLSL;
@@ -514,7 +511,7 @@ void main(){
   else if(lamp>0.) lit+=windowLight(lamp);
   if(t==62.) lit+=vec3(1.,.72,.22);
   float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
-  color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,ridgeMist(pos,mist)),t==22.?.24:1.);
+  color=vec4(mix(lit,valleyAir(vec3(.72,.8,.85)*ambientTint,length(view)),mist),t==22.?.24:1.);
 }`;
 
 export const meshFragment=leafMask+frame+lightSpace+illumination+currentGLSL+villageFinish+`
@@ -1314,7 +1311,7 @@ void main(){
     opacity=.145+.31*incidence*incidence+.055*tex+.13*front.y;
     if(abs(N.y)>.45) opacity+=.26*snow;
   }
-  color=vec4(mix(lit,haze,ridgeMist(pos,mist)),opacity);
+  color=vec4(mix(lit,valleyAir(haze,d),mist),opacity);
 }`;
 
 // The far plane fills only pixels left open by land and architecture.

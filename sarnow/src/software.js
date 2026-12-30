@@ -1,3 +1,4 @@
+import {softwareRidges} from './carpathians.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windFrame,windOffset,windMargin} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
@@ -517,6 +518,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       if(meter.enabled) meter.count(horse.length/13);
     }
+    if((!enclosed || throughWindow) && Math.abs(sp)<1/Math.hypot(1,focal*2/h)+.16)
+      softwareRidges(camera,weather,sky,project,p,buffer,rgb,w/(2*focal));
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
     const gravel=rgb(206*ambient[0],183*ambient[1],146*ambient[2]);
     function brighten(col,f) {
@@ -526,6 +529,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     for(let row=0,i=0;row<h;row++) {
       const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
       const k=Math.min(1,Math.max(0,dy*1.9))*(1-cloud*.8);
+      const veil=smooth((.002-dy)/.018);
       const sky=rgb(hazeR*(1-.57*k),hazeG*(1-.3*k),hazeB*(1-.06*k));
       const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
       for(let col=0;col<w;col++,i++) {
@@ -545,6 +549,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
         }
         if(!inv) {pixels[i]=sky;continue;}
+        if((pixels[i]>>>24)===253) {
+          const face=pixels[i],t=1-veil;
+          pixels[i]=rgb((face&255)*t+hazeR*veil,((face>>8)&255)*t+hazeG*veil,((face>>16)&255)*t+hazeB*veil);
+          continue;
+        }
         if((pixels[i]>>>24)===254) {
           const map=currents[pixels[i]&65535];
           const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;

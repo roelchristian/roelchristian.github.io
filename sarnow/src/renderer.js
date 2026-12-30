@@ -1,3 +1,4 @@
+import {ridgeVertex,ridgeFragment,ridgeRenderer,ridgeVisibility} from './carpathians.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windFrame} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
@@ -90,12 +91,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // All three use the same materials. Only the clipping uniforms change.
   progress('Preparing the light and landscape…');
   const smoke=plumes();
-  const [land,depth,plume,waterSky,drySky]=(await preparePrograms(gl,[
+  const [land,depth,plume,waterSky,drySky,ridges]=(await preparePrograms(gl,[
     ['Landscape',meshVertex,lightweight?lightFragment:meshFragment],
     ['Shadows',meshVertex,shadowFragment],
     ['Chimneys',frame+smokeVertex,smokeFragment],
     ['Water',screenVertex,screenFragment],
-    ['Sky',screenVertex,'#define SKY_ONLY\n'+screenFragment]
+    ['Sky',screenVertex,'#define SKY_ONLY\n'+screenFragment],
+    ['Carpathians',frame+ridgeVertex,frame+ridgeFragment]
   ])).map(uniforms);
   progress('Preparing the grounds…');
   await nextFrame();
@@ -145,6 +147,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // supported, particularly along the avenue with the palace in the distance.
   const multi=!classic && !lightweight && gl.getExtension('WEBGL_multi_draw');
   const commands=drawCommands(gl,multi,meter);
+  const drawRidges=ridgeRenderer(gl,ridges,commands);
   const capacity=classic?0:Math.max(...blocks.map(b=>b.runs.length));
   const counts=new Int32Array(capacity),offsets=new Int32Array(capacity);
   function indexed(block,n) {
@@ -782,6 +785,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       gl.bindVertexArray(null);
       commands.drawArrays(gl.TRIANGLES,0,3);
+      if(outdoors && Math.abs(f[1])<1/Math.hypot(1,fy)+.16)
+        drawRidges(set,ridgeVisibility(y,report));
       if(!reflect && mirrorLake && birds.swimmers) flock.wake(set,reflectedView,seconds);
       if(!reflect && fires) {
         set(plume);

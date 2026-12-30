@@ -1,3 +1,4 @@
+import {prospect} from './carpathians.js';
 import {groups,centre,daylight,inSeason} from './airGroups.js';
 import {BELWEDER as hill} from './hillPlan.js';
 
@@ -11,6 +12,7 @@ const sights=[
   [-698,-96,5]      // village street between the two churches
 ];
 export function bearing(i) {
+  if(i===4) return prospect;
   const [x,z,y]=sights[i],dx=x-mount.x,dz=z-mount.z;
   return {yaw:Math.atan2(dx,-dz),pitch:Math.atan2(y-mount.y,Math.hypot(dx,dz))};
 }
@@ -42,7 +44,10 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
     if(i===3) {
       flock=(flock+1)%groups.length;
       if(selected!==3) setZoom(Math.max(zoom,16));
-    } else if(i>=0) Object.assign(view,bearing(i));
+    } else if(i>=0) {
+      Object.assign(view,bearing(i));
+      if(i===4 && selected!==4) setZoom(Math.max(zoom,12));
+    }
     selected=i;
     view.followBirds=null;
     label.hidden=i!==3;
@@ -51,17 +56,18 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
   function pan(dx,dy) {
     if(!dx && !dy) return;
     if(selected!==-1) select(-1);
-    view.yaw=bound(view.yaw+dx,hill.yaw-1.5,hill.yaw+1.5);
+    view.yaw+=dx;
     view.pitch=bound(view.pitch+dy,-.55,.48);
   }
   function reset() { keys.clear(); fingers.clear(); }
-  function enter(birds) {
+  function enter(birds,mountains=false) {
     if(panel.open || !inReach(camera)) return;
     clear(); reset();
     view={...camera,...mount,scope:true,mounted:false,wake:0,stride:0,pace:0};
     select(0); setZoom(8);
     flock=-1;
-    if(typeof birds==='string') {
+    if(mountains) select(4);
+    else if(typeof birds==='string') {
       const index=groups.findIndex(g=>g.kind===birds);
       flock=Math.max(0,index)-1;
       select(3);
@@ -114,7 +120,7 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
       e.preventDefault();keys.add(e.code);
     } else if(['+','=','-'].includes(e.key)) {
       e.preventDefault();setZoom(zoom+(e.key==='-'?-1:1));
-    } else if(/^[1234]$/.test(e.key)) select(Number(e.key)-1);
+    } else if(/^[12345]$/.test(e.key)) select(Number(e.key)-1);
   };
   panel.onkeyup=e=>keys.delete(e.code);
   const held=(a,b)=>Number(keys.has(a)||keys.has(b));

@@ -98,6 +98,8 @@ The [open terrace](./?view=belweder) is 480 m above sea level, 132 m above the G
 
 The [brass telescope](./?view=telescope) stands just to the right of the plate. Select **Use telescope** or press **E** beside the instrument. Press **1**, **2** or **3** to centre the palace, the island in the lake or the village. Drag or use the arrow keys to pan. Scroll, pinch, use the slider or press **+** and **−** to vary the magnification from 2× to 20×. Press **X** or **Escape** to return to your place on the terrace. The telescope narrows the existing camera’s field of view and omits scenery outside the eyepiece when culling distant objects.
 
+Look [just west of south](./?view=carpathians&date=10-06&time=14:00) from the terrace, or press **5** in the telescope for the [Beskids](./?view=telescope&sight=carpathians&date=10-06&time=14:00). Four overlapping ridges, roughly 5.5 to 29 km from the palace, interpret the Sambor–Drohobycz foothills and the paler outline in Chapter I. Sarnów has no fixed geographical coordinates. From lower ground the woods and nearer spurs conceal much of the range. Rain, mist and summer heat progressively obscure the distant summits, even at full magnification.
+
 Select **Birds ↻** or press **4** to follow [rooks](./?view=telescope&birds=rook) at 16× or your current higher magnification. Select it again to cycle through the [pair of buzzards](./?view=telescope&birds=buzzard), [white storks](./?view=telescope&birds=stork) from late March to early September, and [jackdaws](./?view=telescope&birds=jackdaw). The label gives the species and number of birds. Zooming keeps the flock in sight. Pan to release it. The birds roost at night and appear stationary in the telescope with reduced motion enabled.
 
 ## Walking and riding
