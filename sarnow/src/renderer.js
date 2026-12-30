@@ -29,7 +29,7 @@ import {buildCrypt,cryptFloor} from './gardenCrypt.js';
 import {buildFuneraryInterior} from './funeraryChapel.js';
 import {greek,latin,family,crypt,funeral,funeralSite} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
-import {lamps} from './illumination.js';
+import {lamps,windowLights} from './illumination.js';
 import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
 import {wicketAngles} from './roseWall.js';
@@ -406,7 +406,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const cemeterySite=funeralSite(terrain);
   const buildFuneral=()=>buildFuneraryInterior(cemeterySite);
   let light, litMinute, pending, lastLight=-Infinity;
+  const lights=new Float32Array(61*3);
   function lighting(u) {
+    if(u['windowLights[0]'] && u.lastLight!==light) {
+      gl.uniform3fv(u['windowLights[0]'],lights);
+      u.lastLight=light;
+    }
     calendar(u);
     if(u.solar) gl.uniform3fv(u.solar,light.solar);
     gl.uniform3fv(u.sun,light.sun);
@@ -479,6 +484,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(relight) {
       season=report;
       light=daylight(minutes,day);
+      windowLights(light,lights);
       const dim=1-.76*cloud*cloud;
       light.beam=light.beam.map(v=>v*dim);
       light.ambient=light.ambient.map((v,i)=>v*(1-cloud*[.21,.17,.12][i]+heat*[.06,.01,-.06][i]));
@@ -576,6 +582,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
           upload(panes);
         }
         set(palace);
+        gl.uniform1f(palace.u.fromGarden,camera.inPalace?0:1);
         rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
         if(!outdoors) return;
@@ -693,7 +700,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform1f(palace.u.outsideTemp,report.temp);
         gl.uniform1f(palace.u.wetGlass,rain);
         gl.uniform1f(palace.u.glassTime,still?0:seconds);
-        gl.uniform1f(palace.u.fromGarden,camera.inPalace?0:1);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);

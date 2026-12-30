@@ -11,7 +11,7 @@ import {churchX,churchZ} from './churchPlan.js';
 import {firstLeaf} from './roseWall.js';
 import {house,wicketLeaves} from './grounds.js';
 import {skyGLSL} from './sky.js';
-import {illumination} from './illumination.js';
+import {illumination,windowGlow} from './illumination.js';
 
 const scene = `
 uniform vec3 eye, rightDir, upDir, forwardDir;
@@ -211,10 +211,19 @@ void main(){
     vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,z*1.00004-.24,z);
 }`;
 
+// The arched court fanlight sits above the interior door lining.
+// Keep it on the court side only, so the view out remains unobstructed.
+const palaceGlass=`
+  if(openPalace && round(pigment.a)==15. && round(room)!=121. &&
+     abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. && pos.y>22.65 && pos.y<32.2) {
+    bool fanlight=eye.z< -24.5 && pos.z< -24.5 && abs(pos.x)<1.54 && pos.y<27.;
+    if(!fanlight) discard;
+  }`;
+
 // Compile a separate small programme on recovery. Keep the same survey,
 // texture coordinates and depth atlas, without procedural surface treatments,
 // the loop over all lamps or the atmospheric scattering code.
-export const lightFragment=scene+lightSpace+`
+export const lightFragment=scene+lightSpace+windowGlow+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -229,10 +238,7 @@ void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
-  // At walking distances the interior glass replaces the distant painted
-  // lights. Keep the basement above its plinth and the entrance fanlights.
-  if(openPalace && round(pigment.a)==15. && abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. &&
-     pos.y>22.65 && pos.y<32.2) discard;
+  ${palaceGlass}
   if(interior.w==3.) {
     vec3 q=pos-interior.xyz;
     vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
@@ -279,7 +285,8 @@ void main(){
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
   if(interior.w>0.) lit+=base*(vec3(.23,.19,.13)+dusk*vec3(.28,.16,.08));
   float lamp=round(room);
-  if(lamp>0. && lamp<=121.) lit+=vec3(1.,.63,.26)*dusk*(lamp==121.?.96:.41);
+  if(lamp==121.) lit+=vec3(1.,.63,.26)*smoothstep(.08,.64,dusk);
+  else if(lamp>0.) lit+=windowLight(lamp);
   if(t==62.) lit+=vec3(1.,.72,.22);
   float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
   color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,ridgeMist(pos,mist)),t==22.?.24:1.);
@@ -302,10 +309,7 @@ void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
-  // At walking distances the interior glass replaces the distant painted
-  // lights. Keep the basement above its plinth and the entrance fanlights.
-  if(openPalace && round(pigment.a)==15. && abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. &&
-     pos.y>22.65 && pos.y<32.2) discard;
+  ${palaceGlass}
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   vec3 uv=shadowPosition(pos+N*.069)*.5+.5;

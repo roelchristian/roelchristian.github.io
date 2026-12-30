@@ -45,7 +45,8 @@ function behindFloor({x,y,z},box,floor,wells) {
 }
 
 export function palaceVisibility(camera,seen) {
-  const inView=box=>seen(box) && !behindFloor(camera,box,22+storey,wells) &&
+  const inView=box=>(camera.inPalace!==false || box.b<22+atticRise) && seen(box) &&
+    !behindFloor(camera,box,22+storey,wells) &&
     !behindFloor(camera,box,22,serviceWells) && !behindFloor(camera,box,22+atticRise,serviceWells);
   return wallVisibility(camera,inView,partitions);
 }

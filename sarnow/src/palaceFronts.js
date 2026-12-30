@@ -1,6 +1,7 @@
 // Plate XIX. Local coordinates on each central projection are in metres,
 // with positive depth towards the court or the parterre respectively.
 import {quad,tri,ring,tint,surface,TAU} from './mesh.js';
+import {palaceLight} from './illumination.js';
 import {palette as C} from './palacePalette.js';
 import {courtArms,doorFurniture,lanterns} from './palaceOrnament.js';
 
@@ -28,7 +29,7 @@ function light(p,x,y,w,h,profile,half=false,fill=null) {
 }
 
 function spokes(p,y,w,h,t,count,half) {
-  surface(15);
+  surface(15,half?palaceLight(0,-24,false):0);
   light(p,0,y,w,h,[[0,t]],half,C.glass);
   surface(16);
   const col=half?C.frame:shade;

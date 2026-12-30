@@ -1,5 +1,5 @@
 import {terraceDoor} from './terraceDoor.js';
-import {roomAt} from './illumination.js';
+import {palaceLight} from './illumination.js';
 import {gardenShield} from './palaceOrnament.js';
 import {quad, tri, ring, surface, tint, randomStream} from './mesh.js';
 import {recordOpening} from './palaceWeather.js';
@@ -67,7 +67,8 @@ export function decorateBays({p,block,panel},width,count,special='') {
     apertures[Number(upper)].push([u-r,u+r,foot,y,rise]);
     surround(u,v,r,y,rise);
     // Only the axial bay of the garden hall reaches the pavement.
-    const room=west&&door?49:east&&door?58:roomAt(p(u,v,0),upper ? .53 : .39);
+    const [sx,,sz]=p(u,v,0);
+    const room=palaceLight(sx,sz,upper);
     surface(15,room);
     panel(u,foot,.075,w,y-foot,glass);
     // Gather the curtains at different heights in each apartment.

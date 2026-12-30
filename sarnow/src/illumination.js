@@ -14,28 +14,71 @@ export function roomAt([x,y,z],occupancy=.43) {
   return r<1 ? 1+Math.floor(60*r) : 0;
 }
 
-export const illumination=`
+// Group the casements of a room together. Use the same survey coordinates
+// on both sides of the wall, allowing for the depth of the reveals.
+// The service wings retire first. A watch light remains in the entrance.
+export function palaceLight(x,z,upper) {
+  const span=Math.abs(x), garden=z> -11;
+  if(span<10) {
+    if(garden) return upper?36:24; // great saloon and garden hall
+    if(upper && span>5.93) return 0;
+    if(x>5.93) return 18;
+    return upper?32:58;
+  }
+  if(span<28) {
+    if(x<0) return garden?(x> -20.8?47:0):(x> -20.8?29:0);
+    if(garden) return upper?(x<17.2?41:x<20.8?0:28):(x<17.2?0:16);
+    return upper && x<21.35?26:0;
+  }
+  const e=-11-z;
+  if(x<0) {
+    if(upper) return span>36?(e< -6.72?21:e<4.79?52:0):0;
+    return e>10 && e<21.55?(span>36?15:56):0;
+  }
+  if(e< -2.18) return upper?0:43;
+  if(span>36 && e>21.28) return upper?0:11;
+  return 0;
+}
+
+// Evaluate the sixty household schedules once per clock change. Sharing
+// this small table keeps distant windows, real glass and software in step.
+function fade(start,end,x) {
+  const t=Math.min(1,Math.max(0,(x-start)/(end-start)));
+  return t*t*(3-2*t);
+}
+export function windowLights({hour,dusk},rgb=new Float32Array(61*3)) {
+  if(!dusk) return rgb.fill(0);
+  const evening=hour<12?hour+24:hour;
+  for(let id=1;id<=60;id++) {
+    const seed=(.618034*id)%1, start=.04+.48*seed;
+    const bedtime=20.75+3.9*(id/60);
+    let level=fade(start,start+.36,dusk)*(.46+.32*((.3521*id)%1));
+    level*=id<55?1-fade(bedtime,bedtime+.19,evening):1-.48*fade(22.5,24.5,evening);
+    rgb[3*id]=level;
+    rgb[3*id+1]=level*(.55+.16*seed);
+    rgb[3*id+2]=level*(.22+.14*seed);
+  }
+  return rgb;
+}
+
+export const windowGlow=`
+uniform vec3 windowLights[61];
+vec3 windowLight(float room) {
+  if(room<=0. || room>120.) return vec3(0.);
+  int id=int(room>60.?room-60.:room);
+  return windowLights[id]*(room>60.?.31:1.);
+}
+`;
+
+export const illumination=windowGlow+`
 uniform vec4 lamps[${capacity}];
 uniform int lampCount;
 vec3 lamplight(float room,vec3 p,vec3 normal,vec3 albedo) {
   if(dusk<=0.) return vec3(0.);
   vec3 light=vec3(0.);
   if(room>0. && room<=120.) {
-    bool curtain=room>60.;
-    float id=curtain?room-60.:room;
-    float seed=fract(.618034*id);
-    // Stagger both the lamplighter's round and the retirement of each
-    // household. A handful of rooms keep a light until morning.
-    float start=.04+.48*seed;
-    float amount=smoothstep(start,start+.36,dusk);
-    float bedtime=20.75+3.9*(id/60.);
-    float evening=hour<12.?hour+24.:hour;
-    if(id<55.) amount*=1.-smoothstep(bedtime,bedtime+.19,evening);
-    float level=.46+.32*fract(.3521*id);
-    if(id>=55.) level*=1.-.48*smoothstep(22.5,24.5,evening);
     float shade=textureLod(grain,(p.xz+p.y*vec2(.39,.86))*1.18/256.,0.).r;
-    if(curtain) level*=.31;
-    light=amount*level*(.75+.4*shade)*vec3(1.,.55+.16*seed,.22+.14*seed);
+    light=windowLight(room)*(.75+.4*shade);
   }
   float strength=smoothstep(.08,.64,dusk);
   for(int i=0;i<lampCount;i++) {

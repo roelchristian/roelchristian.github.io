@@ -1,6 +1,7 @@
 import {hillSheet,hillMask} from './hillWalk.js';
 import {raster} from './raster.js';
 import {batches,localMesh,cross,ring,surface} from './mesh.js';
+import {windowLights} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
 import {terrain} from './estate.js';
@@ -128,6 +129,7 @@ function grove(i,j) {
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,drawLeaf,horse,last='';
+  const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
   let movingStud=false,lastStud=0;
   const chapel=funeralSite(terrain);
@@ -205,7 +207,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const visible=inPalace?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace && palaceWindows(camera,seen);
     if(!enclosed || (inPalace && y>=21.9)) outside();
-    const {sun,ambient,beam,dusk}=daylight(minutes,weather.day);
+    const sky=daylight(minutes,weather.day);
+    const {sun,ambient,beam,dusk}=sky;
+    if(dusk) windowLights(sky,lights);
     const cloud=weather.sky[0],snow=weather.cycle[3];
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     const hazeRange=740+high*1480/(1+weather.sky[3]*3);
@@ -269,7 +273,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(throughGlass) {
             const k=i*5, h=xyz[k+1];
             if(Math.abs(xyz[k])<43.1 && xyz[k+2]>-47 && xyz[k+2]<3.6 &&
-              ((kind===15 && h>22.65 && h<32.2) || (y>33.12 && h>33.04))) continue;
+              ((kind===15 && bytes[a+15]!==121 && h>22.65 && h<32.2) || (y>33.12 && h>33.04))) continue;
           }
           if(!inside && ((kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
             (kind===21 && (weather.day<106||weather.day>304)) || kind===22)) continue;
@@ -315,6 +319,14 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             r*=shade*ambient[0]+light*beam[0];
             g*=shade*ambient[1]+light*beam[1];
             b*=(shade+.09)*ambient[2]+light*beam[2];
+            if(dusk && kind===15) {
+              const id=bytes[a+15];
+              if(id===121) {r+=255*dusk;g+=178*dusk;b+=83*dusk;}
+              else if(id>0 && id<=120) {
+                const i=3*(id>60?id-60:id), scale=id>60?79:255;
+                r+=lights[i]*scale;g+=lights[i+1]*scale;b+=lights[i+2]*scale;
+              }
+            }
           }
           let colour=rgb(r+(hazeR-r)*fog,g+(hazeG-g)*fog,b+(hazeB-b)*fog);
           if(parish===funeral && kind===64 && panel) colour=0;

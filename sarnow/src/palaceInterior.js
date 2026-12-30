@@ -1,3 +1,4 @@
+import {palaceLight,windowGlow} from './illumination.js';
 import {buildBackStairs} from './backStairs.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
 import {cellarPlan} from './cellarPlan.js';
@@ -45,12 +46,12 @@ function lining([e,s,side,w],door,plan,panes=false) {
         n:Math.min(a[2],r[2]),f:Math.max(a[2],r[2])});
       return;
     }
-    surface(66,3);
+    surface(66,attic?0:palaceLight(s,-11-e,upper));
     tri(a,b,r,0,0xff0000,0xffff00);
     tri(a,r,l,0,0xffff00,0x00ff00);
     return;
   }
-  surface(0,3);
+  surface(113,palaceLight(s,-11-e,upper));
   // The exterior modelling includes the projecting masonry and dressings.
   const reveal=thickness+(side==='W'?(e===-9?2:Math.abs(s)<10?1.5:1)
     :side==='E'?(e===10?1:e===13?.5:1):0);
@@ -203,12 +204,17 @@ uniform vec3 eye,ambientTint,solar;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
 uniform sampler2D grain,wash,surveys,collections;
 in vec2 pictureUV;
+in float room;
+${windowGlow}
 float noise(vec2 p){return texture(grain,p/256.).r;}
 void main() {
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   float type=round(pigment.a), h=pos.y-22.;
   bool cellar=h<-.21, attic=h>=${atticRise-.21}, upper=h>=5.379;
+  // The attic shell is for the occupied loft. Its square plaster ceiling
+  // would otherwise show above the pitched zinc roof between the dormers.
+  if(attic && fromGarden>.5) discard;
   if(cellar) {
     float ramp=pos.x<0.?.34:.51;
     h+=${-cellarRise}+.36*clamp((28.+ramp-abs(pos.x))/(2.*ramp),0.,1.);
@@ -258,6 +264,18 @@ void main() {
     glass=glass*(.32+.61*ambientTint)+vec3(.72,.56,.37)*dusk*(.45+streak)*.47;
     glass+=(vec3(.4,.54,.61)*(frost+.4*breath)+vec3(.62)*drops)*(.38+.62*ambientTint)+glint;
     float alpha=.072+.055*ripple+.39*graze+.23*glint+.10*streak*dusk+.28*fromGarden;
+    // From outdoors, cool reflections mask the unlit rooms. Hold back
+    // the tint close to the glass so the joinery and drapery show through.
+    if(fromGarden>.5 && dusk>0. && !attic) {
+      vec3 lamp=windowLight(round(room));
+      float lit=smoothstep(0.,.43,lamp.r);
+      float farPane=smoothstep(3.,26.,length(view));
+      vec3 night=vec3(.039,.061,.092)+.045*streak+.023*ripple;
+      night+=lamp*(.97+.17*tex-.21*graze);
+      night+=vec3(.15,.19,.24)*(frost+.4*breath+drops);
+      glass=mix(glass,night,dusk);
+      alpha=mix(alpha,mix(.74,.32,lit)+farPane*mix(.14,.39,lit)+.1*graze,dusk);
+    }
     alpha+=.07*(1.-smoothstep(0.,.09,border))+.19*breath+.62*frost+.4*drops;
     color=vec4(glass,clamp(alpha,.055,.91));
     return;
@@ -312,7 +330,9 @@ void main() {
   float occlusion=1.-.19*light.r*(.26+.74*abs(N.y))-.19*exp(-edge*4.);
   float relief=dot(N,vec3(-.072,.085,.096));
   vec3 tint=vec3(1.,.976,.938)*(.69+relief+.152*light.b)+vec3(1.,.96,.89)*direct;
-  vec3 lit=base*(tint*ambientTint+dusk*vec3(.40,.265,.143)*(.9+relief-.34*light.g))*occlusion;
+  // Keep moonlight cool at the casements. Let the pools under the
+  // chandeliers and reading lamps carry the warmth of the room.
+  vec3 lit=base*(tint*ambientTint+dusk*vec3(.316,.205,.113)*(.9+relief-.47*light.g))*occlusion;
   if(cellar || attic) {
     // Keep the service levels independent of chandeliers in the halls.
     float e=-11.-pos.z,s=abs(pos.x);
@@ -379,6 +399,12 @@ void main() {
   if(landing) {
     float lamp=length(vec3(pos.x+20.08,pos.y-27.38,abs(pos.z+16.58)-2.72));
     lit+=base*vec3(1.,.66,.3)*(.28+.88*dusk)/(1.+lamp*lamp*2.5);
+  }
+  // Deep jambs fill most of an oblique view. Give them the spill from
+  // their own window instead of the ambient light of the occupied rooms.
+  if(fromGarden>.5 && dusk>0.) {
+    vec3 spill=type==113.?windowLight(round(room)):vec3(0.);
+    lit=mix(lit,base*(vec3(.085,.125,.19)+.91*spill)+.12*lit,dusk);
   }
   color=vec4(lit,1.);
 }`;
