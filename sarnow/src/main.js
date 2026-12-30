@@ -633,7 +633,7 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations.meadows='Water meadows';
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
   if(entry==='millrace'||Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
-  Object.assign(destinations,{cottages:'Well',swans:'Landing',ducks:'Landing',inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
+  Object.assign(destinations,{cottages:'Well',swans:'Landing',shore:'Landing',ducks:'Landing',inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
   if(entry==='garden-yard') destinations[entry]='Orangery';
   const garden=gardenViews.find(v=>v.slug===entry) ||
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
@@ -731,6 +731,10 @@ async function openTour(recovery,webgl,progress,recover) {
     $('#location span').textContent=t(entry==='cottages'?'Village cottages':'Apothecary');
   }
   if(entry==='landing' && params.get('weather')==='mist') Object.assign(camera,{yaw:3.7,pitch:-.074});
+  if(entry==='shore') {
+    const x=-18,z=308;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:3.65,pitch:-.345});
+  }
   if(entry==='ducks') Object.assign(camera,{yaw:3.55,pitch:-.16});
   if(entry==='boats') {
     Object.assign(camera,{x:-5,z:341.55,yaw:3.96,pitch:-.52});

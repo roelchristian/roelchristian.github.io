@@ -56,6 +56,8 @@ import {wicketAngles} from './roseWall.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
 import {terrain,trees,lakeMargin,lake,fall as smoothStep} from './estate.js';
+import {roadSheet} from './roadSurface.js';
+import {aggregate} from './shoreline.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
@@ -264,13 +266,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const rng=randomStream(18);
   // Pack the lake distance field beside the noise to keep the sampler
   // count unchanged on devices with only sixteen fragment texture units.
-  const grain=new Uint8Array(2*256*256);
+  const grain=new Uint8Array(4*256*256);
+  aggregate(grain);
   for(let i=0;i<65536;i++) {
     const x=(i%256+.5)*800/256-400,z=((i>>8)+.5)*600/256+200;
-    grain[i*2]=rng()*256;
-    grain[i*2+1]=Math.min(255,Math.round(2*lakeMargin(x,z)));
+    grain[i*4]=rng()*256;
+    grain[i*4+1]=Math.min(255,Math.round(2*lakeMargin(x,z)));
   }
-  texture(0,256,256,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,grain);
+  texture(0,256,256,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,grain);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const laneSize=Math.min(lightweight?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -282,7 +285,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   texture(12,maskSize,maskSize,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(maskSize,4800));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  texture(15,1024,1024,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,hillMask(1024,forestMask(1024)));
+  texture(15,1024,1024,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,roadSheet(hillMask(1024,forestMask(1024))));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,2*valleyLimit,0,0));
@@ -819,7 +822,15 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform3fv(sky.u.mirrorForward,reflectedView.forward);
       }
       gl.bindVertexArray(null);
+      // The depth-tested lake plane admits the submerged ground and the
+      // actual feet of stones and reeds. Keep the sky and winter ice opaque.
+      const shallows=!reflect && lakeVisible && y<54;
+      if(shallows) {
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      }
       commands.drawArrays(gl.TRIANGLES,0,3);
+      if(shallows) gl.disable(gl.BLEND);
       if(outdoors && Math.abs(f[1])<1/Math.hypot(1,fy)+.16)
         drawRidges(set,ridgeVisibility(y,report),mountainWeather(report),travel);
       if(!reflect && mirrorLake && birds.swimmers) flock.wake(set,reflectedView,seconds);

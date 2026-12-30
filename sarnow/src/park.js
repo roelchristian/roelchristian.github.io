@@ -1,6 +1,7 @@
 import {westFoot} from './palaceThresholds.js';
 import {sedgeWind} from './herbs.js';
 import {perch} from './birdPerches.js';
+import {buildShore} from './shoreline.js';
 import {buildGroundcover} from './groundcover.js';
 import {nearBed} from './roadGrade.js';
 import {nearDrain,cut} from './roadWear.js';
@@ -80,6 +81,7 @@ function meadow() {
   // Use a finer grid around the narrow drainage channels. Where the
   // sample counts change, interpolate on the shared coarse cell edge.
   const rows=coords.map(z=>coords.map(x=>[x,terrain(x,z),z]));
+  const bankMesh=new Map();
   const fine=coords.map((z,j)=>coords.map((x,i)=>{
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
@@ -93,6 +95,9 @@ function meadow() {
     if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
         (u> -431 && u< -272 || u> -24 && u<80)) && nearBed(u,v,r)) return 4;
     if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
+    if(v>292 && v<681 && u> -337 && u<367 && Math.abs(rows[j][i][1])<3.1 &&
+       (Math.abs(shore(u,v))<r+4 ||
+        (u> -157 && u< -36 && v>385 && v<515 && Math.abs(terrain(u,v))<1.7))) return 5;
     return nearDrain(u,v,r)?2:bank(u,v)<6+r || hillDistance(u,v)<3+r ||
       (Math.abs(u-BELWEDER.x)<15 && Math.abs(v-BELWEDER.z)<15);
   }));
@@ -112,8 +117,11 @@ function meadow() {
     const ditch=fine[j][i]===2;
     const garden=fine[j][i]===3;
     const summit=Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60;
-    const step=fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const water=fine[j][i]===5;
+    const step=water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
+    const bed=water?new Float32Array((nz+1)*(nx+1)):null;
+    if(water) bankMesh.set(j*coords.length+i,{bed,nx,nz});
     let prev;
     for(let v=0;v<=nz;v++) {
       const row=[];
@@ -125,6 +133,7 @@ function meadow() {
           +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
         // Keep the turf just beneath the terrace flags at the flush exit.
         const under=garden && X<42.1 && Z<6.9;
+        if(water) bed[v*(nx+1)+u]=y;
         row.push([X,under?y-.024:y,Z]);
       }
       if(prev) for(let u=1;u<=nx;u++) {
@@ -146,13 +155,21 @@ function meadow() {
     }
     return hi;
   }
-  buildGroundcover((x,z)=>{
+  function renderedGround(x,z) {
     const i=upper(x),j=upper(z);
-    if(fine[j][i]) return terrain(x,z);
+    if(fine[j][i] && fine[j][i]!==5) return terrain(x,z);
     const u=(x-coords[i-1])/(coords[i]-coords[i-1]),v=(z-coords[j-1])/(coords[j]-coords[j-1]);
+    if(fine[j][i]===5) {
+      const {bed,nx,nz}=bankMesh.get(j*coords.length+i);
+      const a=Math.min(nx-1,Math.floor(u*nx)),b=Math.min(nz-1,Math.floor(v*nz));
+      const s=u*nx-a,t=v*nz-b,k=b*(nx+1)+a;
+      return (1-Math.max(s,t))*bed[k]+Math.abs(s-t)*bed[k+(s>t?1:nx+1)]+Math.min(s,t)*bed[k+nx+2];
+    }
     const mid=u>v?rows[j-1][i]:rows[j][i-1];
     return (1-Math.max(u,v))*rows[j-1][i-1][1]+Math.abs(u-v)*mid[1]+Math.min(u,v)*rows[j][i][1];
-  });
+  }
+  buildGroundcover(renderedGround);
+  buildShore(renderedGround);
   surface(0);
   // The distant terrain now has its own mesh. Preserve the old 3 × 260
   // crest samples in the planting sequence so no trees or paths move.

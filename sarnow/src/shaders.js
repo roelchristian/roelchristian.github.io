@@ -1,6 +1,7 @@
 import {windGLSL} from './wind.js';
 import {harvestClip,harvestColour} from './harvestSeason.js';
 import {innMotion} from './innMotion.js';
+import {roadFinish} from './roadSurface.js';
 import {wearGLSL} from './roadWear.js';
 import {strokes} from './current.js';
 import {court,apronDepth,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
@@ -18,6 +19,7 @@ import {churchX,churchZ} from './churchPlan.js';
 import {firstLeaf} from './roseWall.js';
 import {house,wicketLeaves} from './grounds.js';
 import {skyGLSL} from './sky.js';
+import {waterEdgeGLSL} from './shoreline.js';
 import {lakeMistGLSL} from './lakeMist.js';
 import {illumination,windowGlow} from './illumination.js';
 
@@ -125,6 +127,7 @@ void main(){
      (kind==21. && (frostShutdown || ordinal<106. || ordinal>304.)) || // jets
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
      (kind==249. && (ordinal<134. || ordinal>155.)) || // chestnut flowers
+     (kind==247. && (ordinal<134. || ordinal>275.)) ||
      (kind==121. && !laundryOut) ||
      (kind==90. && (ordinal<123. || ordinal>285.)) || // kitchen garden
      (kind==92. && (ordinal<110. || ordinal>287.)) || // bedding
@@ -281,6 +284,10 @@ void main(){
   }
 #ifndef PALACE_INTERIOR
   ${innMotion}
+  if(kind==247.) {
+    float wave=.0039*sin(dot(pos.xz,vec2(1.32,2.41))+clock*1.8);
+    pos.y+=wave;
+  }
   if(kind==7.) {
     bool race=paint.b>=128.;
     pictureUV=vec2(paint.r*16.+paint.g/16.,mod(paint.b,128.)/63.5-1.);
@@ -497,7 +504,7 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
 // Both graphics levels use the same roof pitches and hollows in the roads.
 // Wetness survives the shower. Only the fine disturbances on standing water
 // follow the instantaneous rain rate.
-const surfaceWeather=`
+const surfaceWeather=waterEdgeGLSL+`
 bool roofMaterial(float t) {
   return t==4. || t==11. || t==29. || t==42. || t==53. || t==54. || t==68.;
 }
@@ -555,6 +562,7 @@ uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy;
 ${wearGLSL}
+${roadFinish}
 ${surfaceWeather}
 uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
@@ -585,7 +593,8 @@ void main(){
     vec2 region=pos.xz/${2*valleyLimit}.+.5;
     vec4 field=texture(parcels,pos.xz/4800.+.5);
     base=mix(base,cropColour(field.rgb,pos.xz,length(view)),field.a);
-    base=mix(base,vec3(.26,.29,.12),texture(woodFloor,region).r);
+    float forest=texture(woodFloor,region).r;
+    base=mix(base,vec3(.26,.29,.12),forest);
     float central=1.-smoothstep(740.,798.,max(abs(atlas.x),abs(atlas.y)));
     ${hillTrack}
     float path=mix(texture(tracks,region).r,texture(lanes,atlas/1600.+.5).r,central);
@@ -595,8 +604,11 @@ void main(){
     path=max(path,(1.-smoothstep(2.2,2.6,walk))*step(85.,pos.z)*step(pos.z,314.));
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
     float wear=wearAt(pos.xz);
-    base=mix(base,vec3(.84,.75,.61)-vec3(.25,.24,.21)*smoothstep(.34,.86,abs(wear)),path);
+    vec3 gravel=mix(vec3(.84,.75,.61),vec3(.56,.475,.34),forest)-vec3(.19,.18,.16)*smoothstep(.34,.86,abs(wear));
+    gravel=roadFinishAt(pos.xz,length(view),forest,wear,path,gravel);
+    base=mix(base,gravel,path);
     base*=1.-.26*central*texture(canopy,atlas/1600.+.5).r;
+    base=bankEarth(base,pos,path,length(view));
     road=path;
     if(interior.w==0. && (pos.x< -408. || (pos.x>0. && pos.z< -58.)))
       pools=roadPools(pos,length(view),N.y,path,wear,grit);
@@ -622,6 +634,8 @@ void main(){
   else if(t==7. || t==251.) base=runningWater(pictureUV,pos,view,t==251.);
   else if(t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
   if(t==69. && room<-.5) snow=.69*smoothstep(.67,1.24,foliage+.42*grit);
+  if(t==5. || t==35. || t==28.) base+=flint(pos.xz,length(view));
+  if(t==248.) base=bankStone(base,pos,N);
   float cover=snow*cycle.w;
   if(interior.w==0.) {
     if(roofMaterial(t)) cover=roofCover(pos,N,grit);
@@ -660,6 +674,7 @@ uniform highp sampler2DShadow shade;
 uniform bool mirrored;
 uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
 ${wearGLSL}
+${roadFinish}
 ${surfaceWeather}
 void main(){
   if(mirrored && pos.y<0.) discard;
@@ -707,9 +722,11 @@ void main(){
     float stripe=sin(pos.x*1.4+.075*blade+.13*swath);
     base+=nearHouse*(.136*grass+vec3(.026,.029,.012)*stripe);
     if(type==1.) {
-      float waterline=-11.65*smoothstep(0.,224.,210.-pos.z)*smoothstep(425.,514.,-pos.x);
-      float sand=(1.-smoothstep(.08,1.7,pos.y-waterline))*smoothstep(80.,132.,pos.z);
-      base=mix(base,vec3(.60,.53,.355),sand);
+      if(pos.z<292. || pos.x< -335.) {
+        float waterline=-11.65*smoothstep(0.,224.,210.-pos.z)*smoothstep(425.,514.,-pos.x);
+        float sand=(1.-smoothstep(.08,1.7,pos.y-waterline))*smoothstep(80.,132.,pos.z);
+        base=mix(base,vec3(.60,.53,.355),sand);
+      }
       // Continuous gravel route from the parterre, bending to the pier.
       float offset=9.*smoothstep(174.,307.,pos.z);
       float path=abs(pos.x+offset)-2.4-.21*blade;
@@ -794,8 +811,9 @@ void main(){
       }
       // In the village the metalled crown gives way to earth. Puddles
       // collect first in the wheel marks and on the broken shoulders.
+      float wear=0.;
       if(pos.x< -408. || (pos.x>0. && pos.z< -58.)) {
-        float wear=wearAt(pos.xz+verge);
+        wear=wearAt(pos.xz+verge);
         if(interior.w==0.) pools=roadPools(pos,d,N.y,pathCover,wear,tex);
         float shoulder=4.*drive*(1.-drive);
         float rut=smoothstep(.12,.95,wear+.19*blade+.16*tex);
@@ -809,7 +827,8 @@ void main(){
         gravel=mix(gravel,vec3(.43,.343,.233)+.08*swath-.23*damp,mud*.83);
         pathCover=clamp(pathCover+.21*mud+.085*shoulder*blade,0.,1.);
       }
-      base=mix(base,gravel+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
+      gravel=roadFinishAt(pos.xz,d,forest,wear,pathCover,gravel);
+      base=mix(base,gravel+.112*tex+.068*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
     }
     // Oblique mower passes on the oval. Short, broken highlights follow
     // the lay of the grass and fade into the existing turf at a distance.
@@ -830,6 +849,14 @@ void main(){
     meadow=mix(meadow,base*vec3(1.12,.91,.81),cycle.z);
     meadow=mix(vec3(.475,.407,.283)+.17*swath+.12*blade+.08*tex,meadow,.19+.81*cycle.x);
     base=mix(meadow,base,pathCover);
+    if(type==1.) base=bankEarth(base,pos,pathCover,d);
+  }else if(type==248.){
+    base=bankStone(base,pos,N);
+    float sheen=pow(max(0.,dot(reflect(-sun,N),normalize(view))),23.);
+    base+=.32*sheen*shadow*(1.-smoothstep(.015,.21,pos.y));
+  }else if(type==247.){
+    base+=.06*tex+.09*(noise(pos.xz*41.)-.5);
+    base+=.086*pow(1.-clamp(normalize(view).y,0.,1.),3.);
   }else if(type==60. || type==63. || type==64. || type==65.){ // Gesso and pigments, with the gold ground catching light
     base=(type==60.?texture(paintings,pictureUV):type==63.?texture(feasts,pictureUV):
           type==64.?texture(stations,pictureUV):texture(statuary,pictureUV)).rgb*1.16;
@@ -935,7 +962,7 @@ void main(){
     // before individual stones become smaller than a pixel.
     float grit=noise(pos.xz*93.);
     float stone=smoothstep(.64,.92,grit)-smoothstep(.64,.92,1.-grit);
-    base+=.095*tex+.069*(noise(pos.xz*2.)-.5)+.145*stone;
+    base+=.079*tex+.061*(noise(pos.xz*2.)-.5)+.094*stone+.86*flint(pos.xz,d);
     if(type==35. && abs(pos.x)<17.3 && pos.z> -65. && pos.z< -25.) {
       // The wheel lines follow the camber and converge on the apron.
       vec2 q=vec2(pos.x,pos.z+45.2);
@@ -1527,6 +1554,12 @@ void main(){
     return;
   }
   vec2 q=p.xz;
+  // The same field that governs the ice also measures the distance
+  // to dry land. Clamp the sheet at the mill end to avoid wrapping it.
+  vec2 shoreUV=clamp((q-vec2(-400.,200.))/vec2(800.,600.),vec2(.002),vec2(.998));
+  float bank=127.5*textureLod(grain,shoreUV,0.).g;
+  float fetch=smoothstep(.4,26.,bank);
+  float wind=(.68+.32*front.x+.49*weatherFx.w)*(1.-.51*weatherFx.x);
   // Long oblique gusts modulate the two crossing sets of capillary waves.
   float gust=noise(q*vec2(.052,.12)+clock*vec2(.063,.085));
   float swell=sin(dot(q,vec2(.62,2.28))+clock*1.62+2.2*gust);
@@ -1534,6 +1567,17 @@ void main(){
   float b=noise(q*vec2(1.4,8.2)-clock*vec2(.16,.58));
   vec2 ripple=vec2(a-b,a+b-1.)*(.53+.73*gust+front.y*.53);
   ripple+=vec2(.072,.137)*swell*(1.-smoothstep(35.,165.,d));
+  // Short chop dies away behind the island and among the sedges.
+  float streak=noise(q*vec2(.085,.59)+vec2(.14,.05)*clock+.16*swell);
+  ripple*=wind*(.48+.58*fetch)*(.69+.62*streak);
+  // The two short trains meet at an angle, breaking the reflected
+  // tree line into small glints rather than uniform horizontal bands.
+  vec2 shear=mat2(.87,.49,-.49,.87)*q;
+  float chop=noise(shear*vec2(3.6,11.3)+clock*vec2(.7,1.1));
+  float capillary=noise(q*vec2(14.3,6.1)-clock*vec2(.85,.27));
+  ripple+=vec2(chop-capillary,chop+capillary-1.)*wind*.32*(1.-smoothstep(14.,68.,d));
+  float lap=sin(4.65*bank-clock*2.39+2.3*gust+.61*swell);
+  ripple.y+=.083*(1.-smoothstep(0.,4.,bank))*lap*wind;
   if(front.y>.01 && d<80.) {
     // Each rain ring grows from a stationary impact, then dies away
     // before it reaches the neighbouring patch.
@@ -1556,11 +1600,22 @@ void main(){
     mirror=mix(texture(reflected,uv).rgb,mirror,distantWater);
   }
   ripple*=1.-distantWater;
-  vec3 depth=mix(vec3(.155,.365,.332),vec3(.303,.472,.503),smoothstep(1.,60.,d));
-  depth=mix(depth,vec3(.239,.326,.396),cycle.w);
-  float gleam=pow(max(dot(reflect(ray,normalize(vec3(ripple*.28,1.).xzy)),sun),0.),92.);
-  vec3 water=mix(depth*ambientTint,reflection,.36+.47*pow(1.+ray.y,5.));
-  water+=.054*ripple.y*ambientTint+gleam*beam*1.65;
+  float shallow=1.-smoothstep(.15,6.2,bank+.74*(gust-.5));
+  float sediment=noise(q*.065+.19*gust);
+  vec3 depth=mix(vec3(.092,.226,.224),vec3(.175,.344,.304),sediment);
+  depth=mix(depth,vec3(.337,.359,.229)+.083*(sediment-.5),shallow);
+  depth=mix(depth,vec3(.158,.262,.303),cycle.w*.83);
+  vec3 normal=normalize(vec3(ripple*.254,1.).xzy);
+  float facing=clamp(dot(-ray,normal),0.,1.);
+  float fresnel=.15+.775*pow(1.-facing,4.2);
+  float gleam=clamp(dot(reflect(ray,normal),sun),0.,1.);
+  vec3 water=mix(depth*ambientTint,reflection,min(.99,fresnel+.07*front.x));
+  water+=vec3(.111,.141,.148)*(chop+.73*capillary-.865)*ambientTint*wind;
+  water+=.051*ripple.y*ambientTint+beam*(1.31*pow(gleam,218.)+.16*pow(gleam,31.));
+  // Restrict transparency to short downward views. Keep distant banks
+  // readable and allow the submerged shingle to show below the ripples.
+  float transmission=.77*shallow*(1.-fresnel)*smoothstep(.07,.49,-ray.y)
+    *(1.-smoothstep(11.,33.,d))*(1.-.47*front.y);
   if(flashTint.r>0.) {
     vec3 wave=normalize(vec3(ripple*.28,1.).xzy);
     float glint=max(dot(reflect(ray,wave),normalize(flashOrigin-p)),0.);
@@ -1604,7 +1659,6 @@ void main(){
   if(ice>0.) {
     // Sheltered margins freeze first. The same stationary contours
     // retreat in a thaw. Only the open leads retain waves and wakes.
-    float bank=127.5*textureLod(grain,(q-vec2(-400.,200.))/vec2(800.,600.),0.).g;
     float floe=noise(q*.107);
     float vein=noise(q*.57)+.35*noise(q*2.7);
     float reach=ice*14.+88.*pow(max(0.,(ice-.36)/.64),1.45);
@@ -1620,10 +1674,11 @@ void main(){
     vec3 frozen=mix(crust*(.89*ambientTint+.17*beam*sun.y),mirror,
                     (.12+.36*pow(1.+ray.y,4.))*(1.-.84*frost));
     water=mix(water,frozen,sheet);
+    transmission*=1.-sheet;
   }
   vec3 air=mix(horizonColour(ray),vec3(.76,.82,.84),smoothstep(.02,.35,solar.y));
   air=mix(air,vec3(.56,.61,.66)*ambientTint,front.x*.65);
-  color=vec4(lakeMist(mix(water,air,aerialMist(d,0.,front.w*7.)),p-eye),1.);
+  color=vec4(lakeMist(mix(water,air,aerialMist(d,0.,front.w*7.)),p-eye),1.-transmission);
   float depthZ=dot(p-eye,forwardDir);
   gl_FragDepth=.5+.5*projectedDepth(depthZ)/depthZ;
 #endif

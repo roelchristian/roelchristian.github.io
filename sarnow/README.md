@@ -90,6 +90,8 @@ Watch the limes in the [palace court](./?view=court). Crows and blackbirds rest 
 
 ## Rowing on the Great Lake
 
+[Stand among the reeds by the boathouse](./?view=shore&weather=clear&date=06-18&time=09:25) to see the stones beneath the water and the lily pads in the lee of the bank. For a comparison of road surfaces, follow the [forest ride](./?view=wood&ride) and approach the [park gate](./?view=gate&ride).
+
 Start inside the [boathouse](./?view=boathouse) for the cream skiff, or choose the [landing](./?view=landing) for the green one. You can also walk in through the boathouse doors from the lake circuit. Press E or tap **Board boat**. Boarding at the landing dismounts a rider. The shed and island are for pedestrians.
 
 Casting off clears the piles and points the bow towards the opposite berth. Hold W or ↑ to cross. S or ↓ backs water, A and D or ← and → steer. Drag to look around. On touch screens, the left pad rows and steers and the right pad looks around. Tap the right centre to face forward again. The skiff coasts when you release the controls. If it grounds, reverse or turn in place.

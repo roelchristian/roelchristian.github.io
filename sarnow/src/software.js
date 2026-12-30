@@ -10,6 +10,8 @@ import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
 import {createBirds} from './birds.js';
 import {plumes,softwareSmoke} from './hearths.js';
+import {roadSheet,roadSection} from './roadSurface.js';
+import {aggregate} from './shoreline.js';
 import {softwareWear} from './roadWear.js';
 import {harvestVisible} from './harvestSeason.js';
 import {laundryOut} from './laundry.js';
@@ -174,7 +176,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const smoke=plumes(),foliage=leafSheet();
   const breeze=new Float32Array(4),shift=new Float32Array(3);
   const treeResponse=[1,2,3,4,5,6,7,4,6,7,5,3];
-  let wear;
+  let wear,sections;
+  const section=new Float32Array(2),chips=new Uint8Array(256*256*4);
+  aggregate(chips);
+  function shingle(x,z) {
+    const k=4*((Math.floor(89*x)&255)+256*(Math.floor(89*z)&255));
+    return .32*(chips[k+2]-128)+.23*(chips[k+3]-128);
+  }
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
@@ -230,6 +238,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     drive=roadMask(1024,144,house.x,house.z);
     roads=roadMask(2048);
     wear=softwareWear(coverage);
+    sections=roadSheet();
     hill=hillMask(1024);
     regional=roadMask(1536,2*valleyLimit,0,0);
     fields=landMask(1024,4800);
@@ -359,7 +368,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(Math.abs(xyz[k])<43.1 && xyz[k+2]>-47 && xyz[k+2]<3.6 &&
               ((kind===15 && bytes[a+15]!==121 && h>palaceFloor+.65 && h<palaceFloor+10.2) || (y>palaceFloor+11.12 && h>palaceFloor+11.04))) continue;
           }
-          if(!inside && ((kind===121 && !drying) ||
+          if(!inside && ((kind===247 && (weather.day<134 || weather.day>275)) ||
+            (kind===121 && !drying) ||
             (kind>=118 && kind<=120 && !harvestVisible(kind,weather.day)) ||
             (kind===249 && (weather.day<134 || weather.day>155)) ||
             (kind===90 && (weather.day<123 || weather.day>285)) ||
@@ -445,6 +455,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             const warm=(.73+.19*Math.abs(ny)+.09*nx)*(1-.35*dusk);
             r*=warm*1.11;g*=warm;b*=warm*.91;
           } else {
+            if(kind===248) {
+              const damp=1-.26*smooth((.15-xyz[i*5+1])/.16)-.11*wet;
+              r*=damp;g*=damp;b*=damp;
+            }
             if(roof && (kind===4 || kind===11 || kind===29 || kind===42 || kind===53 || kind===54 || kind===68)) {
               const load=smooth((Math.abs(ny)-.29)/.44)*smooth(roof*1.36);
               r+=(222-r)*load;g+=(231-g)*load;b+=(237-b)*load;
@@ -603,11 +617,24 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const wx=x-(sy*d+cy*u)*y/dy,wz=z-(-cy*d+sy*u)*y/dy;
           if(Math.abs(wx)<=560 && wz>=128 && wz<=900 &&
              !(wx< -381 && wz<190 || wx< -495 && wz<215)) {
+            const bottom=pixels[i];
             pixels[i]=water;
             if(ice<.99 && -dy*90>y) {
               visibleWater=true;
               const light=pondLight(wx,wz,seconds)*(1-ice)*(1+y/(dy*90));
               pixels[i]=rgb((75+ice*110+light)*ambient[0],(122+ice*75+light)*ambient[1],(141+ice*64+light)*ambient[2]);
+            }
+            if(inv>1/32 && ice<.97) {
+              const bed=-y-dy/inv;
+              const f=(1-ice)*smooth(1-bed/1.38)*smooth(-dy*2.1)*.69;
+              if(f>.001) {
+                const c=pixels[i],earth=!(bottom>>>24);
+                const shade=earth?shingle(wx,wz):0;
+                const red=earth?(101+shade)*ambient[0]:bottom&255;
+                const green=earth?(92+shade)*ambient[1]:(bottom>>8)&255;
+                const blue=earth?(61+shade)*ambient[2]:(bottom>>16)&255;
+                pixels[i]=rgb((c&255)*(1-f)+red*f,((c>>8)&255)*(1-f)+green*f,((c>>16)&255)*(1-f)+blue*f);
+              }
             }
             if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,0,wz,0,1,0));
             continue;
@@ -683,9 +710,31 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               ((turf>>16)&255)*(1-shade)+blue*ambient[2]*shade);
           }
         }
+        if(!frost && inv>1/95 && wz>292 && wz<687 && wx> -335 && wx<365) {
+          const level=y+dy/inv;
+          if(level<.92) {
+            const f=smooth((.88-level)/.79),chip=shingle(wx,wz)*smooth((inv-.06)*12);
+            const earth=(.65+.35*smooth(level*4))*(1-.17*wet);
+            turf=rgb((turf&255)*(1-f)+(142+chip)*f*earth*ambient[0],
+              ((turf>>8)&255)*(1-f)+(122+chip)*f*earth*ambient[1],
+              ((turf>>16)&255)*(1-f)+(88+chip)*f*earth*ambient[2]);
+          }
+        }
         if(cover<=0) {pixels[i]=turf;continue;}
         let road=flash?brighten(gravel,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0)):gravel;
         let q=cover;
+        if(inv>1/116) {
+          const fade=smooth((116-1/inv)/67),edge=4*cover*(1-cover);
+          const country=smooth((Math.max(Math.abs(wx),Math.abs(wz))-390)/435);
+          const grit=inv>.07?shingle(wx,wz)*smooth((inv-.07)*19):0;
+          let mark=0;
+          if(country>.01 && roadSection(sections,wx,wz,section)) {
+            const axle=Math.abs(section[0]+.092*Math.sin(wx*.29+wz*.24));
+            const rut=Math.abs((section[1]>3.3?Math.abs(axle-1.56):axle)-.73);
+            mark=country*(1-smooth((rut-.042)/.26))*(.15+.14*wet);
+          }
+          q*=1+fade*(grit/198+.044*Math.sin(.61*wx+.42*wz)-.105*edge-.23*country-mark);
+        }
         if(wx< -408 || (wx>0 && wz< -58)) {
           const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+wet);
           if(wet>.36 && inv>1/42 && mark>.08 && !frost) {
@@ -694,7 +743,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             road=rgb((road&255)*(1-f)+hazeR*f,((road>>8)&255)*(1-f)+hazeG*f,((road>>16)&255)*(1-f)+hazeB*f);
           }
           q*=1-.48*mark-.41*mud;
-        } else if(cover>=1) {pixels[i]=road;continue;}
+        } else if(cover>=1 && q===1) {pixels[i]=road;continue;}
         const a=1-cover;
         pixels[i]=rgb((turf&255)*a+(road&255)*q,((turf>>8)&255)*a+((road>>8)&255)*q,
           ((turf>>16)&255)*a+((road>>16)&255)*q);
