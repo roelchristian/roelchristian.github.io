@@ -11,6 +11,9 @@ import {buildVillageRooms} from './villageRooms.js';
 import {createBirds} from './birds.js';
 import {plumes,softwareSmoke} from './hearths.js';
 import {roadSheet,roadSection} from './roadSurface.js';
+import {skiffTrail,wakeStrips} from './wake.js';
+import {dropLight} from './ripples.js';
+import {softTurf} from './turf.js';
 import {aggregate} from './shoreline.js';
 import {softwareWear} from './roadWear.js';
 import {harvestVisible} from './harvestSeason.js';
@@ -179,6 +182,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let wear,sections;
   const section=new Float32Array(2),chips=new Uint8Array(256*256*4);
   aggregate(chips);
+  const turfMap=softTurf(),trackSkiff=skiffTrail();
   function shingle(x,z) {
     const k=4*((Math.floor(89*x)&255)+256*(Math.floor(89*z)&255));
     return .32*(chips[k+2]-128)+.23*(chips[k+3]-128);
@@ -371,7 +375,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(!inside && ((kind===247 && (weather.day<134 || weather.day>275)) ||
             (kind===121 && !drying) ||
             (kind>=118 && kind<=120 && !harvestVisible(kind,weather.day)) ||
-            (kind===248 && (weather.day<82 || weather.day>127)) ||
+            (kind===246 && (weather.day<82 || weather.day>127)) ||
             (kind===249 && (weather.day<134 || weather.day>155)) ||
             (kind===90 && (weather.day<123 || weather.day>285)) ||
             (kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
@@ -566,20 +570,14 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(boat.home) draw(parts.ropes);
       }
     }
-    if(birds.count) {
+    const trail=trackSkiff(camera.boat,seconds,still);
+    if(birds.count || trail.active) {
       function feather(a,b,c,d,e,f,g,i,j,tint) {
         project(0,a,b,c);project(3,d,e,f);project(6,g,i,j);
         buffer.draw(p,rgb((tint>>16)*ambient[0],((tint>>8)&255)*ambient[1],(tint&255)*ambient[2]));
       }
-      birds.paint(feather,b=>{
-        if(b.speed<.1) return;
-        const s=Math.sin(b.yaw),c=Math.cos(b.yaw),r=b.scale*(b.kind==='swan'?1:b.kind==='duckling'?.14:.49);
-        for(const side of [-1,1]) {
-          const x=b.x+.16*side*r*c,z=b.z+.16*side*r*s;
-          const dx=r*(side*.48*c-1.4*s),dz=r*(side*.48*s+1.4*c);
-          feather(x,.01,z,x+dx,.01,z+dz,x+.43*dx+.04*r*c,.01,z+.43*dz+.04*r*s,0x91aaa3);
-        }
-      });
+      birds.paint(feather,b=>wakeStrips(b,null,seconds,feather));
+      if(trail.active) wakeStrips(camera.boat,trail,seconds,feather);
     }
     if(mounted) {
       horse??=horseModel();
@@ -633,7 +631,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             pixels[i]=water;
             if(ice<.99 && -dy*90>y) {
               visibleWater=true;
-              const light=pondLight(wx,wz,seconds,breeze,travel,rain)*(1-ice)*(1+y/(dy*90));
+              const drops=rain>.015 && -dy*18>y ? dropLight(wx,wz,seconds,rain)*smooth(1.5+y/(dy*12)):0;
+              const light=(pondLight(wx,wz,seconds,breeze,travel,rain)+drops)*(1-ice)*(1+y/(dy*90));
               pixels[i]=rgb((75+ice*110+light)*ambient[0],(122+ice*75+light)*ambient[1],(141+ice*64+light)*ambient[2]);
             }
             if(inv>1/32 && ice<.97) {
@@ -747,6 +746,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               ((turf>>16)&255)*(1-shade)+blue*ambient[2]*shade);
           }
         }
+        if(!frost && inv>1/19 && cover<1 && !parish) {
+          const a=Math.floor(wx*57-wz*33)&255,b=Math.floor(wx*33+wz*57)&255;
+          const tip=turfMap[a+256*b]*smooth((inv-.052)*5);
+          turf=rgb((turf&255)+tip*ambient[0],((turf>>8)&255)+tip*ambient[1],
+            ((turf>>16)&255)+tip*.65*ambient[2]);
+        }
         if(!frost && inv>1/95 && wz>292 && wz<687 && wx> -335 && wx<365) {
           const level=y+dy/inv;
           if(level<.92) {
@@ -777,7 +782,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(wet>.36 && inv>1/42 && mark>.08 && !frost) {
             const dip=.29*Math.sin(1.7*wx+.93*wz)+.18*Math.sin(6.13*wz-2.15*wx);
             const f=.62*smooth((mark+dip+.47*wet-.88)*5);
-            road=rgb((road&255)*(1-f)+hazeR*f,((road>>8)&255)*(1-f)+hazeG*f,((road>>16)&255)*(1-f)+hazeB*f);
+            const drops=f>0 && rain>.015 && inv>1/18?dropLight(wx,wz,seconds,rain)*smooth(1.5-1/(inv*12)):0;
+            road=rgb((road&255)*(1-f)+(hazeR+drops*ambient[0])*f,((road>>8)&255)*(1-f)+(hazeG+drops*ambient[1])*f,
+              ((road>>16)&255)*(1-f)+(hazeB+drops*ambient[2])*f);
           }
           q*=1-.48*mark-.41*mud;
         } else if(cover>=1 && q===1) {pixels[i]=road;continue;}

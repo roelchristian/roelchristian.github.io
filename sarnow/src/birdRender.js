@@ -46,38 +46,48 @@ layout(location=0) in vec4 pose;
 layout(location=1) in vec4 stroke;
 out vec2 coord;
 out vec3 ray;
-out float phase,strength;
+out float phase,strength,dab;
 void main() {
-  vec2 corner=vec2((gl_VertexID==0 || gl_VertexID==3 || gl_VertexID==5)?-1.:1.,
-                   (gl_VertexID==0 || gl_VertexID==1 || gl_VertexID==3)?-.6:2.65);
+  vec2 corner=vec2((gl_VertexID==0 || gl_VertexID==3 || gl_VertexID==5)?-1.46:1.46,
+                   (gl_VertexID==0 || gl_VertexID==1 || gl_VertexID==3)?-.93:4.6);
   coord=corner;
   vec2 p=pose.xy+stroke.x*(corner.x*vec2(-pose.w,pose.z)-corner.y*pose.zw);
   ray=vec3(p.x,.009,p.y)-eye;
-  strength=stroke.y;phase=stroke.z;
+  strength=stroke.y;phase=stroke.z;dab=stroke.w;
   gl_Position=project(ray);
 }`;
 const wakeFragment=birdMist+`
 in vec2 coord;
 in vec3 ray;
-in float phase,strength;
+in float phase,strength,dab;
 uniform sampler2D reflected;
 uniform vec3 mirrorRight,mirrorUp,mirrorForward;
 uniform vec2 lens;
 out vec4 color;
 void main() {
-  float aft=coord.y,side=abs(coord.x),radius=length(coord);
-  float a=phase-clock*4.1;
-  float ridge=side-.28*aft-.11+.025*sin(11.*aft+a);
-  float width=.034+min(.095,fwidth(ridge));
-  float along=smoothstep(-.21,.28,aft)*(1.-smoothstep(.43,2.62,aft));
-  float crest=(1.-smoothstep(.0,width,abs(ridge)))*along*strength;
-  float ring=sin(27.*radius+a)*(1.-smoothstep(.18,.6,radius));
+  float aft=coord.y,side=abs(coord.x);
+  float paddle=phase-clock*5.2+sign(coord.x)*1.57;
+  float span=1.12+3.4*strength;
+  float along=smoothstep(-.31,.16,aft)*(1.-smoothstep(.19*span,span,aft));
+  float ridge=side-.278*aft-.12+.018*sin(8.*aft+paddle);
+  float width=.031+min(.09,.61*fwidth(ridge))+.011*max(0.,aft);
+  float crest=1.-smoothstep(0.,width,abs(ridge));
+  float train=cos(29.*ridge+.41*sin(aft*6.+paddle));
+  float echo=train*smoothstep(-.64,-.25,ridge)*(1.-smoothstep(-.14,.0,ridge));
+  // Alternating foot strokes send broken arcs down the centre of the V.
+  float beat=sin(14.*aft+paddle+4.*side);
+  float eddy=beat*(1.-smoothstep(.02,.27,abs(side-.105-.073*aft)));
+  float trace=along*strength*(crest+.57*echo+.39*eddy);
+  float bow=length(vec2(side,aft+.29));
+  float ring=cos(31.*bow+phase-4.8*clock)*(1.-smoothstep(.07,.55,bow))
+             *(.24+.55*strength+.91*dab);
   float shadow=1.-smoothstep(.09,.28,length(vec2(side,.53*aft)));
-  float opacity=crest*.47+abs(ring)*.22+shadow*.42;
-  if(opacity<.008) discard;
+  float wave=trace+ring;
+  float opacity=min(.82,abs(wave)*.64+shadow*.45);
+  if(opacity<.009) discard;
   vec2 uv=.5+.5*lens*vec2(dot(ray,mirrorRight),dot(ray,mirrorUp))/max(.001,dot(ray,mirrorForward));
-  vec3 water=texture(reflected,uv+vec2(ridge*.016,.013*(ring+crest))).rgb;
-  water=mix(water*.65+ambientTint*(.27*crest+.18*ring+.14),vec3(.03,.065,.05)*ambientTint,shadow);
+  vec3 water=texture(reflected,uv+vec2(sign(coord.x)*.009,.019)*wave).rgb;
+  water=mix(water*.58+ambientTint*(.32*wave+.142),vec3(.03,.065,.05)*ambientTint,shadow);
   color=vec4(lakeMist(water,ray),opacity);
 }`;
 
@@ -113,8 +123,9 @@ export function birdRenderer(gl,program,commands,birds) {
   }
   function swimmer(b) {
     wakes[w++]=b.x;wakes[w++]=b.z;wakes[w++]=Math.sin(b.yaw);wakes[w++]=-Math.cos(b.yaw);
-    wakes[w++]=b.scale*(b.kind==='swan'?1.55:b.kind==='duckling'?.24:b.group>=6?1:.72);
-    wakes[w++]=Math.min(1,b.speed*3.5);wakes[w++]=b.phase;w++;
+    wakes[w++]=b.scale*(b.kind==='swan'?1.54:b.kind==='duckling'?.24:b.group>=6?1:.68);
+    wakes[w++]=Math.min(1,b.speed*(b.kind==='swan'?1.44:2.48));
+    wakes[w++]=b.phase;wakes[w++]=b.dip;
   }
   function draw(set,reflect,seconds) {
     if(version!==birds.version) {

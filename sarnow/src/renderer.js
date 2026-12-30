@@ -57,6 +57,8 @@ import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
 import {terrain,trees,lakeMargin,lake,fall as smoothStep} from './estate.js';
 import {roadSheet} from './roadSurface.js';
+import {turfAtlas,turfWidth,turfHeight} from './turf.js';
+import {skiffTrail} from './wake.js';
 import {aggregate} from './shoreline.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
@@ -116,7 +118,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   }
   const blocks=Array.from(batches.values());
   const homes=[skiffHome,boathouseHome];
-  const craft=homes.map(skiffParts);
+  const craft=homes.map(skiffParts),trackSkiff=skiffTrail();
   const resetModel=new Float32Array(16);
   // Yield between batches so the graphics process can consume uploads
   // before the next set of large typed arrays crosses the process boundary.
@@ -308,8 +310,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   texture(4,1600,1600,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,cover);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  if(!lightweight) {
-    texture(5,weatherWidth,weatherHeight,gl.R8,gl.RED,gl.UNSIGNED_BYTE,wallWeather());
+  {
+    const w=lightweight?turfWidth:weatherWidth,h=lightweight?turfHeight:weatherHeight;
+    texture(5,w,h,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,turfAtlas(w,h,lightweight?null:wallWeather()));
     gl.generateMipmap(T);
     gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   }
@@ -815,10 +818,17 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       const sky=reflect || !lakeVisible?drySky:waterSky;
       set(sky);
-      const b=camera.boat;
-      if(!still && b?.aboard && b.speed)
-        gl.uniform4f(sky.u.rowing,b.x,b.z,Math.sin(b.yaw)*b.speed,-Math.cos(b.yaw)*b.speed);
-      else gl.uniform4f(sky.u.rowing,0,0,0,0);
+      if(!reflect) {
+        const b=camera.boat,trail=trackSkiff(b,seconds,still);
+        if(lakeVisible) {
+          gl.uniform1i(sky.u.washActive,trail.active);
+          if(trail.active) {
+            gl.uniform4f(sky.u.rowing,b.x,b.z,Math.sin(b.yaw)*b.speed,-Math.cos(b.yaw)*b.speed);
+            gl.uniform4fv(sky.u['stern[0]'],trail.points);
+            gl.uniform4fv(sky.u['sculls[0]'],trail.blades);
+          }
+        }
+      }
       gl.uniform1f(sky.u.clock,seconds);
       gl.uniform1f(sky.u.ice,report.ice);
       if(!reflect && lakeVisible) gl.uniform1f(sky.u.distantWater,distantWater);

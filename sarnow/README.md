@@ -100,6 +100,8 @@ Watch the limes in the [palace court](./?view=court). Crows and blackbirds rest 
 
 ## Rowing on the Great Lake
 
+Compare [rain on the lake](./?view=shore&date=06-18&time=09:25&weather=heavy) with the [puddles beside the well](./?view=village&date=06-18&time=09:25&weather=heavy). In the skiff, look over the stern while turning to see the older wake follow the curve. The two oars leave smaller eddies at the ends of their strokes.
+
 [Stand among the reeds by the boathouse](./?view=shore&weather=clear&date=06-18&time=09:25) to see the stones beneath the water and the lily pads in the lee of the bank. For a comparison of road surfaces, follow the [forest ride](./?view=wood&ride) and approach the [park gate](./?view=gate&ride).
 
 Start inside the [boathouse](./?view=boathouse) for the cream skiff, or choose the [landing](./?view=landing) for the green one. You can also walk in through the boathouse doors from the lake circuit. Press E or tap **Board boat**. Boarding at the landing dismounts a rider. The shed and island are for pedestrians.

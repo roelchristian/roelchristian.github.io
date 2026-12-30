@@ -149,7 +149,7 @@ function margin(x,z,rand) {
         tint(0x5a732e,.84+.35*rand()),t,.55+.67*rand(),0,72);
     }
   });
-  surface(248);
+  surface(246);
   for(let i=0;i<6;i++) {
     const t=a+2.4*i,r=.33+rand()*.86,u=x+r*cos(t),v=z+r*sin(t);
     const base=terrain(u,v),top=base+.13+.11*rand();

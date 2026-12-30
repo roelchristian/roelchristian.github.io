@@ -1,6 +1,9 @@
 import {windGLSL} from './wind.js';
 import {harvestClip,harvestColour} from './harvestSeason.js';
 import {innMotion} from './innMotion.js';
+import {skiffGLSL} from './wake.js';
+import {rainGLSL} from './ripples.js';
+import {turfGLSL} from './turf.js';
 import {roadFinish} from './roadSurface.js';
 import {wearGLSL} from './roadWear.js';
 import {strokes} from './current.js';
@@ -128,7 +131,7 @@ void main(){
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
      (kind==21. && (frostShutdown || ordinal<106. || ordinal>304.)) || // jets
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
-     (kind==248. && (ordinal<82. || ordinal>127.)) || // wood anemones
+     (kind==246. && (ordinal<82. || ordinal>127.)) || // wood anemones
      (kind==249. && (ordinal<134. || ordinal>155.)) || // chestnut flowers
      (kind==247. && (ordinal<134. || ordinal>275.)) ||
      (kind==121. && !laundryOut) ||
@@ -507,7 +510,7 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
 // Both graphics levels use the same roof pitches and hollows in the roads.
 // Wetness survives the shower. Only the fine disturbances on standing water
 // follow the instantaneous rain rate.
-const surfaceWeather=waterEdgeGLSL+`
+const surfaceWeather=waterEdgeGLSL+turfGLSL+rainGLSL+`
 bool roofMaterial(float t) {
   return t==4. || t==11. || t==29. || t==42. || t==53. || t==54. || t==68.;
 }
@@ -539,9 +542,9 @@ float roadPools(vec3 p,float d,float level,float path,float rut,float grit) {
 vec3 poolLight(vec3 p,vec3 view,float shade) {
   // Project the reflected ray into the estate's existing crown map. The
   // shallow water is level even where the road has a slight camber.
-  vec3 ray=normalize(vec3(-view.x,view.y,-view.z));
-  float ripple=front.y*(noise(p.xz*19.+clock*vec2(1.7,3.1))-.5);
-  ray.y=clamp(ray.y+.085*ripple,0.,1.);
+  vec3 rings=rainRings(p.xz,length(view));
+  vec3 ray=reflect(-normalize(view),normalize(vec3(.129*rings.x,1.,.129*rings.y)));
+  ray.y=clamp(ray.y,0.,1.);
   vec2 atlas=(p.xz+ray.xz*(6./max(.125,ray.y))-vec2(-190.,172.))/1600.+.5;
   float leaves=texture(canopy,atlas).r*(.41+.59*cycle.x);
   vec3 sky=mix(vec3(.46,.64,.78),vec3(.77,.807,.83),front.x);
@@ -550,7 +553,7 @@ vec3 poolLight(vec3 p,vec3 view,float shade) {
   float verge=.57*(1.-smoothstep(.023,.214,ray.y+.17*(fringe-.5)));
   vec3 reflection=mix(sky,vec3(.14,.207,.148),max(leaves,verge));
   float glint=pow(clamp(dot(ray,sun),0.,1.),72.)*shade;
-  return ambientTint*(reflection+.19*ripple)+beam*glint;
+  return ambientTint*(reflection+.39*rings.z+.13*rings.y)+beam*glint;
 }`;
 
 // Reduced graphics keeps the survey and depth atlas with simpler finishes.
@@ -563,7 +566,7 @@ out vec4 color;
 uniform vec4 interior;
 uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
-uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy;
+uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy,weather;
 ${wearGLSL}
 ${roadFinish}
 ${surfaceWeather}
@@ -609,6 +612,7 @@ void main(){
     float wear=wearAt(pos.xz);
     vec3 gravel=mix(vec3(.84,.75,.61),vec3(.56,.475,.34),forest)-vec3(.19,.18,.16)*smoothstep(.34,.86,abs(wear));
     gravel=roadFinishAt(pos.xz,length(view),forest,wear,path,gravel);
+    base=turfDetail(base,pos.xz,length(view),(1.-forest)*(1.-field.a)*(1.-path));
     base=mix(base,gravel,path);
     base*=1.-.26*central*texture(canopy,atlas/1600.+.5).r;
     base=bankEarth(base,pos,path,length(view));
@@ -617,6 +621,7 @@ void main(){
       pools=roadPools(pos,length(view),N.y,path,wear,grit);
     snow=1.-.65*path;
   } else if(t==38.) {
+    base=turfDetail(base,pos.xz,length(view),1.);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
     snow=1.;
   } else if(t>=50. && t<=55.) {
@@ -831,8 +836,11 @@ void main(){
         pathCover=clamp(pathCover+.21*mud+.085*shoulder*blade,0.,1.);
       }
       gravel=roadFinishAt(pos.xz,d,forest,wear,pathCover,gravel);
+      float turf=(1.-forest)*(1.-parcel.a+.85*meadow)*(1.-pathCover);
+      base=turfDetail(base,pos.xz,d,turf);
       base=mix(base,gravel+.112*tex+.068*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
     }
+    if(type==38.) base=turfDetail(base,pos.xz,d,1.);
     // Oblique mower passes on the oval. Short, broken highlights follow
     // the lay of the grass and fade into the existing turf at a distance.
     if(abs(pos.x)<28. && pos.z< -22. && pos.z> -65. && d<56.) {
@@ -1528,14 +1536,14 @@ void main(){
   screen=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
   gl_Position=vec4(screen,1.,1.);
 }`;
-export const screenFragment=frame+lakeMistGLSL+`
+export const screenFragment=frame+lakeMistGLSL+rainGLSL+`
 in vec2 screen;
 out vec4 color;
 uniform sampler2D reflected;
 uniform vec3 mirrorRight,mirrorUp,mirrorForward;
 
 uniform float ice,distantWater;
-uniform vec4 rowing; // centre and signed velocity in the lake plane
+${skiffGLSL}
 void main(){
   vec2 s=screen/lens;
   vec3 ray=normalize(forwardDir+s.x*rightDir+s.y*upDir);
@@ -1585,18 +1593,9 @@ void main(){
   ripple+=(across*(chop-capillary)+down*(chop+capillary-1.))*wind*.32*(1.-smoothstep(14.,68.,d));
   float lap=sin(4.65*bank-clock*2.39+2.3*gust+.61*swell);
   ripple.y+=.083*(1.-smoothstep(0.,4.,bank))*lap*wind;
-  if(front.y>.01 && d<80.) {
-    // Each rain ring grows from a stationary impact, then dies away
-    // before it reaches the neighbouring patch.
-    vec2 cell=q*2.65;
-    float seed=textureLod(grain,(floor(cell)+.5)/256.,0.).r;
-    float age=fract(clock*(1.22+.8*seed)+seed*17.);
-    vec2 delta=fract(cell)-.5+.18*(fract(vec2(31.,47.)*seed)-.5);
-    float radius=length(delta);
-    float ring=(radius-.38*age)*49.;
-    float slope=sin(ring)*exp(-.11*ring*ring)*(1.-age);
-    ripple+=.51*front.y*slope*delta/max(.01,radius)*(1.-smoothstep(12.,80.,d));
-  }
+  vec3 drops=rainRings(q,d);
+  vec3 wash=hullWash(q,.8*(chop-capillary)+.4*ripple.x);
+  ripple+=.66*drops.xy+wash.xy;
   // At a distance individual ripples and the reflected shore are narrower
   // than a pixel. Preserve the colours of dusk, cloud cover and lake ice.
   vec3 reflection=mix(horizonColour(ray),vec3(.65,.76,.86)*ambientTint,.62+.33*front.x);
@@ -1618,6 +1617,7 @@ void main(){
   float gleam=clamp(dot(reflect(ray,normal),sun),0.,1.);
   vec3 water=mix(depth*ambientTint,reflection,min(.99,fresnel+.07*front.x));
   water+=vec3(.111,.141,.148)*(chop+.73*capillary-.865)*ambientTint*wind;
+  water+=ambientTint*(.235*drops.z+.064*drops.x);
   water+=.051*ripple.y*ambientTint+beam*(1.31*pow(gleam,218.)+.16*pow(gleam,31.));
   // Restrict transparency to short downward views. Keep distant banks
   // readable and allow the submerged shingle to show below the ripples.
@@ -1649,20 +1649,7 @@ void main(){
     float froth=noise(vec2(jet.x-clock*1.48,jet.y)*vec2(4.,11.));
     water=mix(water,vec3(.83,.91,.85)*ambientTint,apron*smoothstep(.08,.92,froth+.12*swell));
   }
-  float speed=length(rowing.zw);
-  if(speed>.01) {
-    vec2 dir=rowing.zw/speed;
-    vec2 offset=q-rowing.xy;
-    float aft=2.65-dot(offset,dir);
-    float side=abs(dot(offset,vec2(-dir.y,dir.x)));
-    float ridge=side-.36*aft-.12*ripple.x;
-    float trail=smoothstep(0.,1.,aft)*(1.-smoothstep(3.,11.,aft));
-    float crest=1.-smoothstep(.02,.26,abs(ridge));
-    float train=.5+.5*cos(11.*ridge+clock*3.2+.7*swell);
-    crest+=.55*train*smoothstep(-1.6,-.45,ridge)*(1.-smoothstep(-.32,0.,ridge));
-    water+=.19*ambientTint*crest*trail*min(1.,speed*.4)*(.45+.8*b);
-  }
-  water+=.24*ambientTint*hoofRipples(q,a);
+  water+=ambientTint*(wash.z+.24*hoofRipples(q,a));
   if(ice>0.) {
     // Sheltered margins freeze first. The same stationary contours
     // retreat in a thaw. Only the open leads retain waves and wakes.
