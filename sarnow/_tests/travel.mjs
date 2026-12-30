@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {canStand,ground,views} from '../src/estate.js';
+import {canStand,ground,views,wadeDepth,wadeLimit} from '../src/estate.js';
 import {eyeHeight,travel} from '../src/travel.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} differs from ${b}`);
@@ -147,3 +147,53 @@ for(const fps of [10,30,60]) {
   near(motion.speed,0);
 }
 console.log('Gallop, acceleration, reduced motion, pace changes and collision at speed passed.');
+
+// Each natural channel, including the lower reach below the lake datum.
+// Cross with no bridge and keep the walker on the original bank.
+import {bridges} from '../src/waterways.js';
+for(const [x,z,yaw] of [[-646,-143,Math.PI/2],[-528,159,Math.PI/2],
+  [-355,336,Math.PI],[-118,704,Math.PI/2],[380,516,Math.PI]]) {
+  const walker=trip(x,z,yaw), rider=trip(x,z,yaw);
+  walker.move({f:1,quick:true},45);
+  const {camera,move,motion}=rider;
+  let deepest=0;
+  for(let frame=0;frame<65;frame++) {
+    move(gallop,1);
+    if(motion.wading) {
+      assert.ok(motion.speed<=1.9 && !motion.tooDeep);
+      assert.ok(!canStand(camera.x,camera.z) && canStand(camera.x,camera.z,true));
+      deepest=Math.max(deepest,motion.depth);
+    }
+  }
+  assert.ok(deepest>.45 && deepest<=wadeLimit);
+  assert.ok(!motion.wading && motion.speed>1.9);
+  assert.ok(Math.hypot(camera.x-x,camera.z-z)>15);
+  assert.ok(Math.hypot(walker.camera.x-x,walker.camera.z-z)<9);
+}
+for(const fps of [10,60]) {
+  const {camera,move,motion}=trip(-3,314,Math.PI);
+  motion.speed=16;
+  move(gallop,fps*6,1/fps);
+  assert.ok(motion.wading && motion.tooDeep && motion.depth>0);
+  near(motion.pace,0);
+  const stop=camera.z;
+  move(gallop,fps,1/fps);
+  near(camera.z,stop);
+  move({...ride,f:-1},fps*4,1/fps);
+  assert.ok(!motion.wading && canStand(camera.x,camera.z));
+}
+// The open lake, side steps, backing up, raised structures and the mill works.
+assert.ok(!canStand(0,410,true) && !canStand(-3,330,true));
+for(const [yaw,f,r] of [[0,-1,0],[Math.PI/2,0,1]]) {
+  const {camera,move,motion}=trip(-3,314,yaw);
+  move({mounted:true,f,r},120);
+  assert.ok(motion.wading && motion.depth<=wadeLimit && camera.z<326);
+}
+for(const [i,[x,z,u,v,w]] of bridges.entries()) {
+  assert.equal(wadeDepth(x,z),null);
+  assert.ok(canStand(x,z,true) && !canStand(x-v*w/2,z+u*w/2,true));
+  if(i===0 || i===3) assert.ok(!canStand(x-v*3.15,z+u*3.15,true));
+}
+assert.ok(!canStand(-450,230.33,true));
+for(const [x,z] of [[-9,335],[5,321],[-442.73,232.58]]) assert.equal(wadeDepth(x,z),null);
+console.log('Horse fords, pedestrian banks, lake depth, retreats, crossings and mill works passed.');

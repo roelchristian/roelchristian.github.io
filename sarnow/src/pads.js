@@ -69,13 +69,23 @@ export function walkingPads(camera) {
   const label=document.querySelector('#move span');
   const gait=document.querySelector('#gait'), hint=document.querySelector('#pace-hint');
   const foot=['Walk','Run'], saddle=['Trot','Canter','Gallop'];
-  let selected=0, shift=false, mounted=false, survey=false, lastTap=-Infinity;
+  let water='', selected=0, shift=false, mounted=false, survey=false, lastTap=-Infinity;
   function current() {
     return survey?0:Math.max(selected,Number(shift));
   }
   function updatePace() {
     const names=mounted?saddle:foot;
     const i=current(), name=survey?'Move':names[i];
+    if(water) {
+      pace.disabled=true;
+      pace.title='The horse walks through water';
+      pace.setAttribute('aria-label',pace.title);
+      pace.dataset.speed=0;
+      label.textContent='Wade';
+      if(gait) gait.textContent=water==='deep'?'Deep water':'Wading';
+      if(hint) hint.textContent=water==='deep'?'Turn back towards the bank':'Reach dry ground to dismount';
+      return;
+    }
     pace.disabled=survey;
     pace.title=survey?'Fixed survey speed':name+' · Change to '+names[(selected+1)%names.length];
     pace.setAttribute('aria-label',pace.title);
@@ -95,7 +105,14 @@ export function walkingPads(camera) {
       }
     }
   }
+  function setWater(state) {
+    if(state===water) return;
+    water=state;
+    lastTap=-Infinity;
+    updatePace();
+  }
   function setMounted(riding, aerial=false) {
+    water='';
     if(!riding && !aerial && selected===2) selected=0;
     mounted=riding;
     survey=aerial;
@@ -106,7 +123,7 @@ export function walkingPads(camera) {
   function setShift(held, time) {
     if(held===shift) return;
     shift=held;
-    if(held && mounted) {
+    if(held && mounted && !water) {
       if(selected===2) {
         selected=0;
         lastTap=-Infinity;
@@ -133,7 +150,7 @@ export function walkingPads(camera) {
     updatePace();
   };
   document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;};
-  return {clear,setMounted,setShift,read(dt) {
+  return {clear,setMounted,setShift,setWater,read(dt) {
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);
     return {x,y,turn,tilt,quick:current()>0,galloping:current()===2};
   }};

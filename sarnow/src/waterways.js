@@ -57,6 +57,16 @@ export function deck(x,z) {
   }
   return null;
 }
+// The two spill crests sit beside the decks, outside the bridge railings.
+// Leave room for the stop logs and their spindles when approaching by water.
+export function atSluice(x,z) {
+  for(const i of [0,3]) {
+    const [a,b,u,v]=bridges[i];
+    const along=(x-a)*u+(z-b)*v, across=(z-b)*u-(x-a)*v;
+    if(Math.abs(along)<5.85 && Math.abs(across-3.15)<1) return true;
+  }
+  return false;
+}
 export function buildBridges() {
   const roll=randomStream(1749);
   surface(7);

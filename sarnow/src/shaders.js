@@ -2,7 +2,18 @@ export const frame = `
 uniform vec3 eye, rightDir, upDir, forwardDir;
 uniform vec2 lens;
 uniform sampler2D grain;
-uniform float clock;
+uniform float clock, wake;
+// Broken wavelets spreading from the horse's forefeet, shared by the
+// sloping stream surface and the level water of the lake.
+float hoofRipples(vec2 point, float roughness) {
+  if(wake<=0.) return 0.;
+  vec2 offset=point-eye.xz;
+  float side=abs(dot(offset,rightDir.xz));
+  float ahead=dot(offset,vec2(rightDir.z,-rightDir.x));
+  float radius=length(vec2(side-.24,(ahead-.8)*1.2));
+  float crest=cos(15.*radius-9.*clock+roughness*2.);
+  return wake*(1.-smoothstep(.4,2.55,radius))*smoothstep(.63,1.,crest);
+}
 float noise(vec2 p){return texture(grain,p/256.).r;}
 const vec3 horizon=vec3(.95,.892,.766);
 const vec3 sun=vec3(-.562,.622,.546);
@@ -116,7 +127,7 @@ void main(){
     base+=.095*tex+.069*(noise(pos.xz*2.)-.5)+.145*stone;
   }else if(type==7.){
     float waves=noise(pos.xz*vec2(1.3,5.)+clock*vec2(.14,.74));
-    base+=.16*(waves-.5)+.045*tex;
+    base+=.16*(waves-.5)+.045*tex+.29*hoofRipples(pos.xz,waves);
     direct*=.72;
   }else if(type==22.){ // Glazing of the orangery and forcing houses
     vec3 ray=-normalize(view);
@@ -311,6 +322,6 @@ void main(){
   vec3 depth=mix(vec3(.155,.365,.332),vec3(.303,.472,.503),smoothstep(1.,60.,d));
   float gleam=pow(max(dot(reflect(ray,normalize(vec3(ripple*.28,1.).xzy)),sun),0.),92.);
   vec3 water=mix(depth,reflection,.36+.47*pow(1.+ray.y,5.))+.054*ripple.y+gleam*.92;
-  color=vec4(water,1.);
+  color=vec4(water+.24*hoofRipples(q,a),1.);
   gl_FragDepth=1.00006-.12/dot(p-eye,forwardDir);
 }`;

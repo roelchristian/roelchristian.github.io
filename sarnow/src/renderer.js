@@ -158,6 +158,7 @@ export function renderer(canvas) {
         gl.uniform3fv(loc.forwardDir,f);
         gl.uniform3fv(loc.upDir,u);
         gl.uniform2f(loc.lens,fx,fy);
+        gl.uniform1f(loc.wake,reflect?0:camera.wake);
       }
       set(land);
       gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);
@@ -180,7 +181,7 @@ export function renderer(canvas) {
     // The horse is local to the rider. A flick of its ear need not
     // invalidate the reflection or keep an idle scene redrawing.
     const flick=camera.mounted && !still ? earFlick(seconds) : 0;
-    const pose=camera.mounted ? [camera.stride,camera.pace,flick].join(',') : '';
+    const pose=camera.mounted ? [camera.stride,camera.pace,camera.wake,flick].join(',') : '';
     // Keep the jets moving when the camera faces back towards the palace.
     const fountainVisible=Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;

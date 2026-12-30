@@ -1,17 +1,18 @@
-import {canStand,clamp,ground} from './estate.js';
+import {canStand,clamp,ground,wadeDepth,wadeLimit} from './estate.js';
 
 export const eyeHeight=mounted=>mounted?2.52:1.69;
-const trot=5.5, canter=11, gallop=16, shortStep=1.8;
+const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
 export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,still},motion) {
   const riding=mounted && !survey;
+  let depth=riding?wadeDepth(camera.x,camera.z):null;
   const scale=1/Math.max(1,Math.hypot(f,r));
   let speed=survey?55:quick?8.5:touch?4.4:2.65;
   if(riding && f>0) {
     // Give the horse time to lengthen its stride. Releasing movement still stops at once.
-    const target=galloping?gallop:quick?canter:trot, start=motion.speed??0;
+    const target=depth!==null?wadeSpeed:galloping?gallop:quick?canter:trot, start=motion.speed??0;
     const acceleration=galloping?10:22;
     motion.speed=start+clamp(target-start,-22*dt,acceleration*dt);
     speed=(start+motion.speed)/2;
@@ -26,22 +27,35 @@ export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,s
     const dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
-    const clear=(x,z)=>canStand(x,z) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c));
+    const clear=(x,z)=>canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
+    const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));
     for(let i=0;i<n;i++) {
-      const x=camera.x+dx,z=camera.z+dz;
+      // A gallop can cover more than a metre per frame. Limit the stride
+      // as soon as the horse reaches the bank, even halfway through a frame.
+      const step=depth===null?1:slow;
+      const x=camera.x+dx*step,z=camera.z+dz*step;
       if(survey) {
         camera.x=clamp(x,-914,512);
         camera.z=clamp(z,-475,820);
       } else {
         if(dx && clear(x,camera.z)) camera.x=x;
         if(dz && clear(camera.x,z)) camera.z=z;
+        if(riding) {
+          depth=wadeDepth(camera.x,camera.z);
+          if(depth!==null) motion.speed=Math.min(motion.speed,wadeSpeed);
+        }
       }
     }
   }
 
+  motion.wading=depth!==null;
+  motion.tooDeep=motion.wading &&
+    wadeDepth(camera.x+1.55*Math.sin(camera.yaw),camera.z-1.55*Math.cos(camera.yaw))>wadeLimit;
+  motion.depth=depth??0;
+
   // Use actual travel so that pushing against a closed wall stills the horse.
   const distance=Math.hypot(camera.x-x0,camera.z-z0);
-  const actual=riding && dt>0?distance/dt:0;
+  const actual=riding && dt>0 && distance>1e-8?distance/dt:0;
   // Interpolate the animation between trot (1), canter (2) and gallop (3).
   const extension=clamp((actual-canter)/(gallop-canter),0,1);
   motion.pace=Math.min(2,actual/trot)+extension;
@@ -51,7 +65,8 @@ export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,s
   if(!riding || still) motion.phase=0;
   else {
     // 1.4, 1.9 and 2.2 strides per second at the three steady speeds.
-    const cycles=1.4*trotWeight+1.9*longStride+.3*extension;
+    const cycles=motion.wading?Math.min(1,actual/wadeSpeed):
+      1.4*trotWeight+1.9*longStride+.3*extension;
     motion.phase=((motion.phase??0)+cycles*dt*2*Math.PI)%(2*Math.PI);
   }
   // Lean from the saddle without altering the user's chosen viewing angle.

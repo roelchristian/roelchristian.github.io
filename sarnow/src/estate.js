@@ -4,7 +4,7 @@ import {hall,hallAccess} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {inParterreBed} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
-import {bank,deck,streamLevel} from './waterways.js';
+import {bank,deck,streamLevel,atSluice} from './waterways.js';
 import {rise} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
@@ -149,7 +149,17 @@ const walls=[
 ];
 const chapelBuildings=[chapel,porch,sacristy,rectory];
 export const trees=[];
-export function canStand(x,z) {
+// The widest natural channel is just over a metre deep at its centre.
+// Measure from the local water surface, including the falling village reach.
+// null denotes a dry route. Zero includes the soft bank off the walking path.
+export const wadeLimit=1.05;
+export function wadeDepth(x,z) {
+  if(bank(x,z)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
+  if(hallAccess(x,z)===true || onLanding(x,z) || raceDeck(x,z) || typeof deck(x,z)==='number') return null;
+  return Math.max(0,streamLevel(z)-terrain(x,z));
+}
+
+export function canStand(x,z,mounted=false) {
   if(x< -914 || x>512 || z>820 || z< -475) return false;
   // Follow the canted east end as well as the two side passages.
   if(x>73 && x<87 && z> -13 && z<41)
@@ -160,7 +170,9 @@ export function canStand(x,z) {
   if(blockedFolly(x,z)) return false;
   const crossing=deck(x,z);
   if(crossing!==null) return crossing!==false;
-  if(bank(x,z)<.75) return false;
+  const depth=wadeDepth(x,z);
+  if(depth!==null && (!mounted || depth>wadeLimit)) return false;
+  if(mounted && atSluice(x,z)) return false;
   if(x< -420 && z>=192 && z<256) {
     if(raceDeck(x,z)) return true;
     if(Math.hypot(x+468.61,z-202.98)<1.9 || Math.hypot(x+454.98,z-233.17)<.9) return false;
@@ -171,7 +183,6 @@ export function canStand(x,z) {
     }
   }
   if(gateBlocked(x,z)) return false;
-  if(z>200 && shore(x,z)<2.4) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(inParterreBed(x,z)) return false;
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;

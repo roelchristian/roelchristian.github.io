@@ -43,6 +43,7 @@ function go(i) {
   const v=views[i];
   survey=!!v.y;
   motion={};
+  camera.water='';
   syncRide();
   Object.assign(camera,v,{y:v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted)});
   $('#location span').textContent=v.label;
@@ -116,6 +117,16 @@ function step(dt,still) {
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
   travel(camera,dt,{f,r,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,still},motion);
+  const water=motion.tooDeep?'deep':motion.wading?'ford':'';
+  if(camera.water!==water) {
+    camera.water=water;
+    pads.setWater(water);
+    if(ride && !survey) {
+      ride.disabled=motion.wading;
+      ride.title=motion.wading?'Return to dry ground to dismount':riding?'Dismount (R)':'Ride a horse (R)';
+    }
+  }
+  camera.wake=still?0:Math.min(1,motion.depth*6)*Math.min(1,motion.pace*3);
   camera.stride=motion.phase;
   camera.pace=motion.pace;
 }
@@ -126,6 +137,11 @@ export function start() {
   riding=params.has('ride');
   const destinations={fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
+  // Both starts face the water from firm ground.
+  if(entry==='ford' || entry==='shallows') {
+    const [x,z,yaw]=entry==='ford'?[-646,-143,Math.PI/2]:[-3,314,Math.PI];
+    Object.assign(camera,{x,z,yaw,pitch:-.25,y:ground(x,z)+eyeHeight(camera.mounted)});
+  }
   if(entry==='fountain') {
     const x=-1.75,z=61.5;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-51),pitch:-.065});
