@@ -1,3 +1,4 @@
+import {viewTest} from '../src/visibility.js';
 import assert from 'node:assert/strict';
 import {buildPark} from '../src/park.js';
 import {views,terrain} from '../src/estate.js';
@@ -51,3 +52,24 @@ assert.ok(peak>0 && peak<=84000);
 console.log('Peak additional triangles on the drive and lake walks',peak);
 for(const id of [34,39,72,92,93]) assert.ok(materials.has(id),'missing plant material '+id);
 assert.equal(check(0,5000),0);
+
+// Identical rider positions and sight lines, changing only the allowance.
+let raised=0,total=0,high=0;
+for(const path of [limeDrive,lakeCircuit]) for(let i=1;i<path.length;i++) {
+  const [x,z]=path[i-1],[nx,nz]=path[i];
+  const yaw=Math.atan2(nx-x,z-nz),s=Math.sin(yaw),c=Math.cos(yaw);
+  const seen=viewTest([x,terrain(x,z)+2.5,z],[s,0,-c],[c,0,s],[0,1,0],.92,1.84);
+  function measure(limit) {
+    triangles=calls=0;
+    draw(x,z,seen,yaw,0,.92,limit);
+    assert.ok(triangles<=limit && calls<=24);
+    return triangles;
+  }
+  const base=measure(84000),boost=measure(126000);
+  assert.equal(measure(84000),base);
+  if(boost>base) raised++;
+  high=Math.max(high,boost);
+  total++;
+}
+console.log('Additional geometry in',raised,'of',total,'rider views, peak',high);
+assert.ok(raised>0 && high>84000);

@@ -64,3 +64,39 @@ export function refreshMirror(old,now,eye,forward,fx,fy,force) {
   return Math.abs(x-old.eye[0])>.55 || Math.abs(y-old.eye[1])>.18 || Math.abs(z-old.eye[2])>.55 ||
     forward[0]*old.forward[0]+forward[1]*old.forward[1]+forward[2]*old.forward[2]<.9992;
 }
+
+// Only the extra close planting can grow. Spend a run of smooth frames
+// on more instances before allowing any reduction in moving resolution.
+export const baseVegetation=84000;
+export function vegetationBudget() {
+  let limit=baseVegetation,start,fast=0,slow=0,until=0;
+  function reset() {
+    limit=baseVegetation;
+    fast=slow=0;
+  }
+  return {
+    get limit(){return limit;},
+    submit(now,active) {
+      if(!active || now-start>500) reset();
+      start=active?now:undefined;
+    },
+    ready(now) {
+      if(start===undefined) return;
+      const ms=now-start;
+      if(ms<=0 || ms>=250) return reset();
+      // A cluster of missed refreshes should remove the bonus well
+      // before the resolution controller would normally resize the canvas.
+      slow=Math.max(0,slow+(ms>21?5:-1));
+      if(slow>=10 && ms>21) {
+        if(limit>baseVegetation) until=now+3000;
+        reset();
+      } else if(now>=until && limit<126000) {
+        fast=ms<19?fast+1:Math.max(0,fast-12);
+        if(fast>=120) {
+          limit+=21000;
+          fast=0;
+        }
+      }
+    }
+  };
+}

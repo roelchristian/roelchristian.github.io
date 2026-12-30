@@ -19,7 +19,7 @@ import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
 import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount} from './detail.js';
-import {holdLight,refreshMirror,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
+import {holdLight,refreshMirror,vegetationBudget,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
 import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
 import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
@@ -78,7 +78,7 @@ const lakeBounds={
 };
 
 export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress,classic=false) {
-  const budget=resolutionBudget(),renderDensity=viewDensity();
+  const vegetation=vegetationBudget(),budget=resolutionBudget(),renderDensity=viewDensity();
   const {FRAMEBUFFER:FB,TEXTURE_2D:T,DEPTH_ATTACHMENT:DEPTH}=gl;
   function program(vertex,fragment) {
     return uniforms(linkProgram(gl,vertex,fragment));
@@ -546,6 +546,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.deleteSync(pending);
       pending=null;
       if(!classic) budget.ready(now);
+      vegetation.ready(now);
     }
     const {x,y,z,yaw,pitch,parish}=camera;
     const scale=classic?1:renderDensity(camera,budget.scale,now);
@@ -554,6 +555,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       resize(scale);
     }
     const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || parish===vault || !!camera.service;
+    const showBotany=camera.detailed && !enclosed && !camera.inSee && !parish;
     // Fetch the two sheets at different points on the approach. A direct
     // arrival still requests both straight away in the indoor pass.
     if(!enclosed && Math.abs(x)<54 && z> -66 && z<20) {
@@ -838,8 +840,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         drawCrops(x,z,day,visible);
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105));
-      if(camera.detailed && !reflect && !enclosed && !camera.inSee && !parish)
-        drawBotany(x,z,landscape,yaw,pitch,fx);
+      if(showBotany && !reflect) drawBotany(x,z,landscape,yaw,pitch,fx,vegetation.limit);
       // Test the skiffs at their current positions. The moving hulls receive
       // the cached shadows but never leave silhouettes at their old moorings.
       for(const boat of boats) {
@@ -962,7 +963,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const fountainVisible=report.temp>0 && day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[camera.detailed,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;
@@ -1002,6 +1003,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       // Do not queue a backlog of water frames ahead of a date change.
       if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight));
       if(!classic) budget.submit(now);
+      vegetation.submit(now,showBotany && !lightweight && scale===1);
       pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;
       lastWater=seconds;

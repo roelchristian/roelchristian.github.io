@@ -1,3 +1,4 @@
+import {baseVegetation} from './frameBudget.js';
 import {sapling,spacing} from './woodland.js';
 // Keep the surveyed planting positions. Only the little terminal shoots
 // and the sward are instanced, using the landscape shader's stem transform.
@@ -277,7 +278,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
   layer('box',33,380);
   layer('bush',42,82);
   for(const name of blooms) layer(name,38,44);
-  let lastX=Infinity,lastZ=Infinity,lastYaw=0,lastPitch=0,lastFov;
+  let lastX=Infinity,lastZ=Infinity,lastYaw=0,lastPitch=0,lastFov,lastLimit;
   const bounds={};
   function model(name) {
     const layer=layers.get(name),limit=layer?.limit??49;
@@ -325,23 +326,28 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
       m.points[m.used++]=-t.scale;
     }
   }
-  return (x,z,seen,yaw=0,pitch=0,fov=0)=>{
+  return (x,z,seen,yaw=0,pitch=0,fov=0,limit=baseVegetation)=>{
     // Leave room beyond the field of view for motion between updates,
     // especially for the lower boughs directly over a rider's head.
     if((x-lastX)**2+(z-lastZ)**2>.09 || Math.abs(yaw-lastYaw)>.12 ||
-       Math.abs(pitch-lastPitch)>.12 || lastFov!==fov) {
+       Math.abs(pitch-lastPitch)>.12 || lastFov!==fov || lastLimit!==limit) {
+      lastLimit=limit;
       lastX=x;lastZ=z;lastYaw=yaw;lastPitch=pitch;lastFov=fov;
       for(const [name,b] of models) if(!name.startsWith('wood:')) b.used=0;
       woods(x,z);
       for(const {bins} of layers.values()) for(const bin of bins) bin.length=0;
       // Keep a single upper bound even where several colonies overlap.
-      let remaining=84000,shoots=0;
+      // Reserve the larger branch buffers once, but expose the extra
+      // shoots only when the frame budget has grown.
+      const perSpecies=Math.floor(104*limit/baseVegetation);
+      const shootLimit=Math.floor(320*limit/baseVegetation);
+      let remaining=limit,shoots=0;
       for(const b of models.values()) remaining-=b.used/b.stride*b.count/3;
       for(let i=cell(x-52);i<=cell(x+52);i++) for(let j=cell(z-52);j<=cell(z+52);j++) {
         const patch=cells.get(key(i,j));
         if(!patch) continue;
         for(const [name,points] of patch) {
-          if(!layers.has(name)) layer(name,52,104,true);
+          if(!layers.has(name)) layer(name,52,156,true);
           const {bins,range,branch}=layers.get(name);
           for(let k=0;k<points.length;k+=branch?8:4) {
             const dx=x-points[k],dz=z-points[k+2],d=dx*dx+dz*dz;
@@ -364,9 +370,10 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
       for(let i=0;i<12;i++) for(const [name,{bins,branch}] of layers) {
         const bin=bins[i];
         if(!bin.length) continue;
-        if(branch && shoots>=320) continue;
+        if(branch && shoots>=shootLimit) continue;
         const b=models.get(name)??model(name);
-        const n=Math.min(bin.length,b.points.length-b.used,branch?(320-shoots)*b.stride:Infinity,
+        const n=Math.min(bin.length,b.points.length-b.used,
+          branch?Math.min(shootLimit-shoots,perSpecies-b.used/b.stride)*b.stride:Infinity,
           b.stride*Math.floor(Math.max(0,remaining)*3/b.count));
         remaining-=n/b.stride*b.count/3;
         for(let k=0;k<n;k++) b.points[b.used++]=bin[k];
