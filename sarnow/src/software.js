@@ -1,3 +1,4 @@
+import {glassRoom} from './glassPlan.js';
 import {softwareRidges} from './carpathians.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windFrame,windOffset,windMargin} from './wind.js';
@@ -236,7 +237,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
-      camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,still,fireworks].join();
+      camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
@@ -271,11 +272,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const ripeness=smooth((weather.day-203)/44);
     const {sun,ambient,beam,dusk}=sky;
     if(dusk) windowLights(sky,lights);
-    const cloud=weather.sky[0],snow=weather.cycle[3];
+    const {sky:[cloud,rain,flakes,haze],wet,roof,storm,mist}=weather,snow=weather.cycle[3];
+    const pulse=camera.lightning?.power??0;
+    for(let i=0;i<3;i++) {
+      ambient[i]=ambient[i]*(1-cloud*(.19-.04*i)-storm*(.31-.04*i))+pulse*(.53+.09*i);
+      beam[i]*=1-.87*storm;
+    }
     const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     // Match the hilltop WebGL haze in the eyepiece, including wet days.
-    const hazeRange=camera.scope?3910/(1+weather.sky[3]*1.96):740+high*1480/(1+weather.sky[3]*3);
+    const hazeRange=camera.scope?3910/(1+haze*3):(740+high*1480)/(1+haze*2.2+.35*cloud*cloud);
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
     const clip=camera.scope?2.4:.12;
     buffer.begin(focal,clip);
@@ -413,6 +419,15 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             const warm=(.73+.19*Math.abs(ny)+.09*nx)*(1-.35*dusk);
             r*=warm*1.11;g*=warm;b*=warm*.91;
           } else {
+            if(roof && (kind===4 || kind===11 || kind===29 || kind===42 || kind===53 || kind===54 || kind===68)) {
+              const load=smooth((Math.abs(ny)-.29)/.44)*smooth(roof*1.36);
+              r+=(222-r)*load;g+=(231-g)*load;b+=(237-b)*load;
+            } else if(wet && (kind===5 || kind===12 || kind===13 || kind===14 || kind===16 || kind===26 ||
+                kind===27 || kind===28 || kind===30 || kind===35 || kind===37 || kind===44 || kind===50 ||
+                kind===51 || kind===55 || kind===67)) {
+              const soak=1-wet*(.14+.11*Math.abs(ny));
+              r*=soak;g*=soak;b*=soak;
+            }
             if(flash) {
               const k=i*5,px=xyz[k],py=xyz[k+1],pz=xyz[k+2];
               const side=nx*(x-px)+ny*(y-py)+nz*(z-pz)<0?-1:1;
@@ -537,7 +552,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if((!enclosed || throughWindow) && Math.abs(sp)<1/Math.hypot(1,focal*2/h)+.16)
       softwareRidges(camera,weather,sky,project,p,buffer,rgb,w/(2*focal));
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
-    const gravel=rgb(206*ambient[0],183*ambient[1],146*ambient[2]);
+    const gravel=rgb((206-73*wet)*ambient[0],(183-57*wet)*ambient[1],(146-34*wet)*ambient[2]);
     function brighten(col,f) {
       return rgb((col&255)+f*flash.r,((col>>8)&255)+f*flash.g,((col>>16)&255)+f*flash.b);
     }
@@ -593,10 +608,15 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
         const turf=frost || (pixels[i]|0xff000000);
         if(cover<=0) {pixels[i]=turf;continue;}
-        const road=flash?brighten(gravel,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0)):gravel;
+        let road=flash?brighten(gravel,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0)):gravel;
         let q=cover;
         if(wx< -408 || (wx>0 && wz< -58)) {
-          const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+weather.sky[1]);
+          const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+wet);
+          if(wet>.36 && inv>1/42 && mark>.08 && !frost) {
+            const dip=.29*Math.sin(1.7*wx+.93*wz)+.18*Math.sin(6.13*wz-2.15*wx);
+            const f=.62*smooth((mark+dip+.47*wet-.88)*5);
+            road=rgb((road&255)*(1-f)+hazeR*f,((road>>8)&255)*(1-f)+hazeG*f,((road>>16)&255)*(1-f)+hazeB*f);
+          }
           q*=1-.48*mark-.41*mud;
         } else if(cover>=1) {pixels[i]=road;continue;}
         const a=1-cover;
@@ -604,10 +624,60 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           ((turf>>16)&255)*a+((road>>16)&255)*q);
       }
     }
+    if(mist>.001 && (!enclosed || throughWindow) && seen({l:-315,r:310,b:0,t:12,n:305,f:620})) {
+      // A single shallow layer in the software walk. Clip each sightline
+      // against the water and nearest solid object before tinting it.
+      const lift=1+3*smooth(sky.solar[1]/.45);
+      for(let row=0;row<h;row++) {
+        const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
+        const start=y>12?(12-y)/dy:0;
+        if(start<0 || start>1800) continue;
+        const stop=dy<0?-y/dy:(12-y)/dy;
+        if(stop<=start+2) continue;
+        for(let col=0,i=row*w;col<w;col++,i++) {
+          const u=(col-(w-1)*.5)/focal,dx=sy*d+cy*u,dz=-cy*d+sy*u;
+          const closest=((455-z)*dz-x*dx)/(dx*dx+dz*dz+.00001);
+          const a=Math.max(start,closest-150),b=Math.min(stop,closest+150,1/depth[i]);
+          if(b<=a) continue;
+          const mid=.5*(a+b),wx=x+dx*mid,wz=z+dz*mid,wy=y+dy*mid;
+          const edge=1-(wx/308)**2-((wz-455)/155)**2-((wy-lift)/9)**2;
+          if(edge<=0) continue;
+          const folds=.85+.13*Math.sin(.093*wx+.043*wz-.03*seconds)+.12*Math.cos(.14*wz-.04*wx-.07*seconds);
+          const f=mist*(1-Math.exp(-.023*(b-a)*edge*folds)),c=pixels[i];
+          pixels[i]=rgb((c&255)*(1-f)+hazeR*f,((c>>8)&255)*(1-f)+hazeG*f,((c>>16)&255)*(1-f)+hazeB*f);
+        }
+      }
+    }
     const fires=smoke.collect(x,z,enclosed?throughWindow:seen,sky.hour,weather);
     if(fires) softwareSmoke(smoke,fires,seconds,project,p,pixels,depth,w,h,focal,ambient[0]+.28*beam[0]);
     if(fireworks!==null && (enclosed?throughWindow:seen)?.(fireworkBounds))
       softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal);
+    if(!still && !enclosed && !parish && !camera.inSee && !glassRoom(x,z) && rain+flakes>.035) {
+      // Sparse world-space precipitation with the same depth test as the
+      // scene. No second raster pass on machines without WebGL.
+      const wrap=t=>t-16*Math.floor((t+8)/16);
+      const count=Math.min(1800,w*h/95)*(rain+flakes);
+      const light=.31+.69*ambient[2];
+      for(let i=1;i<=count;i++) {
+        const seed=(i*.754877666)%1,flake=(i*.618034)%1<flakes/(rain+flakes);
+        const dx=wrap(i*5.3821+seconds*(flake?.34:1.8)-x);
+        const dz=wrap(i*1.3741+seconds*(flake?.22:.73)-z);
+        const dy=wrap(seed*16-seconds*(flake?.75+.64*seed:9+4*seed)-y);
+        const ahead=sy*dx-cy*dz,dist=sp*dy+cp*ahead;
+        if(dist<1 || dist>8) continue;
+        const u=Math.floor(w*.5+(cy*dx+sy*dz)*focal/dist);
+        const v=Math.floor(h*.5-(cp*dy-sp*ahead)*focal/dist);
+        if(u<0 || u>=w || v<0 || v>=h) continue;
+        const length=flake?1:Math.min(9,Math.ceil(focal*.09/dist));
+        const f=(flake?.79:.32)*smooth((8-dist)*.4);
+        for(let j=0;j<length && v+j<h;j++) {
+          const k=(v+j)*w+u;
+          if(depth[k]*dist>=1) break;
+          const c=pixels[k];
+          pixels[k]=rgb((c&255)*(1-f)+211*light*f,((c>>8)&255)*(1-f)+229*light*f,((c>>16)&255)*(1-f)+247*light*f);
+        }
+      }
+    }
     ctx.putImageData(image,0,0);
     last=key;
     if(meter.enabled) meter.submitted(now,w,h,w/innerWidth);

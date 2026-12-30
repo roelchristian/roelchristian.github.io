@@ -1,5 +1,5 @@
 import {iceDay} from './lakeIce.js';
-import {climateChoices,defaults,weatherAt} from './weather.js';
+import {weatherModes,forecast,climateChoices,defaults,weatherAt} from './weather.js';
 import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt,tourDay} from './seasons.js';
 
 // The estate keeps local solar time. Water, riding and other motion keep
@@ -12,6 +12,8 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   let day=startDay(params);
   let phase=phaseOf(day),serial=day;
   let options={...defaults},report,stamp,lake;
+  const requested=params.get('weather');
+  let mode=Object.hasOwn(weatherModes,requested)?requested:'auto',spell=null;
   const newSeed=()=>Math.floor(Math.random()*4294967296);
   let seed=newSeed();
   function invalidate() {
@@ -46,6 +48,15 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   }
   return {
     get options(){return options;},
+    get weatherMode(){return mode;},
+    setWeather(value) {
+      if(!Object.hasOwn(weatherModes,value) || value===mode) return;
+      tick();
+      const {wet,roof}=this.weather;
+      mode=value;
+      spell=mode==='auto'?null:{start:serial*1440+Math.floor(minutes),wet,roof};
+      report=null;
+    },
     configure(values) {
       const next={...defaults};
       for(const [name,choices] of Object.entries(climateChoices))
@@ -60,13 +71,20 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       const minute=Math.floor(minutes);
       if(!report || stamp!==minute) {
         lake??=iceDay(day,phase,serial,seed,options);
-        report={...weatherAt(day,minute,serial,seed,options),...lake(minute)};
+        const history=lake(minute),time=serial*1440+minute;
+        // Links start during an established spell. Let it continue
+        // accumulating as the clock runs, just like a manual selection.
+        if(mode!=='auto' && !spell) spell={start:time-120,wet:0,roof:history.roof};
+        report=forecast(weatherAt(day,minute,serial,seed,options),history,mode,spell,time);
         stamp=minute;
       }
       return report;
     },
-    snapshot(){return {minutes,day,running,speed,phase,serial,seed};},
+    snapshot(){return {minutes,day,running,speed,phase,serial,seed,mode,spell};},
     restoreCycle(saved){
+      if(Object.hasOwn(weatherModes,saved.mode)) mode=saved.mode;
+      const s=saved.spell;
+      spell=s && Number.isSafeInteger(s.start) && [s.wet,s.roof].every(v=>Number.isFinite(v) && v>=0 && v<=1)?s:null;
       if(Number.isFinite(saved.phase) && saved.phase>=0 && saved.phase<4 &&
          (dayAt(saved.phase)===day || tourDay(saved.phase,options.seasonDays)===day))
         phase=saved.phase;
@@ -83,6 +101,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       day=value;
       phase=phaseOf(day);
       serial=day;
+      spell=null;
       invalidate();
     },
     get minutes(){return minutes;},

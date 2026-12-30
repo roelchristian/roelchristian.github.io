@@ -22,6 +22,7 @@ import {walkLoftStair} from './familyChapel.js';
 import {latinApproach} from './villagePlan.js';
 import {deck,landing,walkTower,toll} from './belfry.js';
 import {latin,parishViews,churchDoor,crossThreshold,onSteps,funeralSteps,chapelDoors,churchFloor,family,funeral,crypt,hatch,vault,vaultHatch} from './churchPlan.js';
+import {createThunder} from './thunder.js';
 import {createAngelus} from './angelus.js';
 import {estateEvents} from './estateEvents.js';
 import {estateClock} from './daylight.js';
@@ -694,6 +695,7 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,yaw,pitch,y:ground(x,z)+eyeHeight(camera.mounted)});
     $('#location span').textContent=entry==='cottages'?'Village cottages':'Apothecary';
   }
+  if(entry==='landing' && params.get('weather')==='mist') Object.assign(camera,{yaw:3.7,pitch:-.074});
   if(entry==='ducks') Object.assign(camera,{yaw:3.55,pitch:-.16});
   if(entry==='boats') {
     Object.assign(camera,{x:-5,z:341.55,yaw:3.96,pitch:-.52});
@@ -829,10 +831,12 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   updateMap.restore(saved?.map,survey);
   const updateTime=timeControls(clock,resetInput,changeSetting);
-  const events=estateEvents(clock,createAngelus(camera));
+  const angelus=createAngelus(camera),events=estateEvents(clock,angelus);
+  const thunder=createThunder(walkSeed);
   const visibility=()=>{
     clock.setHidden(document.hidden);
     events.resetTimer();
+    thunder.resetTimer();
     if(meter.enabled) meter.reset();
   };
   visibility();
@@ -871,6 +875,7 @@ async function openTour(recovery,webgl,progress,recover) {
     const view=scope.active?scope.look(dt,still?0:birdTime,minutes,clock.weather):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     view.birdTime=still?0:birdTime;
     view.fireworks=events.update(now,view);
+    view.lightning=thunder.update(now,view,angelus.audio,clock.seeks,clock.weather.storm,still);
     updateTime();
     let ready;
     try {

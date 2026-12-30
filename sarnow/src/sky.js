@@ -55,10 +55,18 @@ vec3 atmosphere(vec3 dir) {
   cloudLight+=twilight*towards*vec3(.41,.17,.02);
   cloudLight=mix(cloudLight,vec3(1.,.975,.91),day);
   cloudLight*=1.-overcast*(.25+.24*(1.-density));
+  // The ragged underside of a thunderhead darkens towards its
+  // centre. Reuse the same cloud field in the lake and window glass.
+  float storm=weatherFx.w;
+  cloudLight*=mix(vec3(1.),vec3(.43,.49,.59)+.42*(.53-density),storm);
   sky=mix(sky,cloudLight,.89*cloud);
+  if(lightning.w>0.) {
+    float scatter=max(0.,dot(dir,lightning.xyz));
+    sky+=vec3(.68,.77,1.)*lightning.w*(.14+.69*pow(scatter,6.))*(1.26-.6*density);
+  }
   sky=mix(sky,vec3(.58,.624,.67)*ambientTint,.64*front.w*(1.-smoothstep(.0,.63,y)));
 
-  float clearAir=1.-.94*cloud;
+  float clearAir=(1.-.94*cloud)*(1.-overcast);
   float above=smoothstep(-.002,.003,dir.y);
   if(h>-.035) {
     float radius=length(dir-solar);

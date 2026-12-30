@@ -18,6 +18,7 @@ import {churchX,churchZ} from './churchPlan.js';
 import {firstLeaf} from './roseWall.js';
 import {house,wicketLeaves} from './grounds.js';
 import {skyGLSL} from './sky.js';
+import {lakeMistGLSL} from './lakeMist.js';
 import {illumination,windowGlow} from './illumination.js';
 
 const scene = `
@@ -55,6 +56,8 @@ uniform float hour, dusk;
 uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
 uniform float ordinal;
 ${harvestColour}
+uniform vec4 weatherFx; // lake mist, surface water, roof snow, storm
+uniform vec4 lightning; // direction from the observer and strength of the pulse
 uniform vec4 front; // cloud, rain, snowfall and haze
 uniform float heat;
 // Match the cool wooded floor of distant valleys to the foot of the
@@ -69,7 +72,11 @@ vec3 valleyAir(vec3 air,float d) {
 float aerialMist(float d,float lowland,float damp) {
   float high=smoothstep(50.,109.,abs(eye.y));
   float thin=1.-exp(-d*(.00018*(1.+damp)+.000000095*d+.00072*front.w));
-  return mix(lowland,mix(thin,1.,smoothstep(1710.,2510.,d)),high);
+  // The nearer woods keep their silhouettes as successive belts
+  // disappear into rain. Clear air restores the distant tree line.
+  float veil=mix(lowland,mix(thin,1.,smoothstep(1710.,2510.,d)),high);
+  float extinction=.0007*front.x*front.x+.0017*front.y+.0023*front.z;
+  return 1.-(1.-veil)*exp(-extinction*max(d-26.,0.));
 }
 `;
 export const frame=scene+skyGLSL;
@@ -382,7 +389,7 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
 // Recover the horizontal tangent from each face rather than wrapping the
 // same east-west pattern over every building. Reuse the mipmapped grain.
 const villageFinish=`
-vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float d) {
+vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float d,float wetness) {
   vec2 across=vec2(n.z,-n.x);
   across=abs(n.y)>.995?vec2(1.,0.):normalize(across);
   float u=dot(p.xz,across);
@@ -403,7 +410,7 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
     float rub=chip*(.21+.39*damp);
     colour*=1.+.094*cloud+.063*grainA+.044*wash+.074*grit;
     colour=mix(colour,vec3(.57,.43,.31)+.14*grainA,rub);
-    colour*=1.-damp*(.146+.059*grainA+front.y*.19)-.04*front.y;
+    colour*=1.-damp*(.146+.059*grainA+wetness*.16);
   } else if(id==52. || id==53.) {
     float straw=step(52.5,id);
     float warp=.056*grainA+.036*cloud;
@@ -415,7 +422,7 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
       colour*=1.+.23*bundle+.13*(noise(q*vec2(79.,6.))-.5);
       float moss=smoothstep(.21,.56,cloud+.36*grainA+.17*grit);
       colour=mix(colour,colour*vec3(.61,.78,.66),moss*.65);
-      colour*=1.+.2*grainA-.17*front.y;
+      colour*=1.+.2*grainA-.17*wetness;
     } else {
       float seam=abs(fract(u/.213+.012*grainA+.5)-.5)*.213;
       colour*=1.-.21*(1.-smoothstep(.001,.006+px*.41,seam))*(1.-smoothstep(.015,.095,px));
@@ -436,14 +443,63 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
     colour*=1.+variation*(stone?.41:.24)*fine+.155*grit+.09*grainA;
     vec3 seam=tile?base*.45:stone?vec3(.33,.279,.218):vec3(.71,.59,.48);
     colour=mix(colour,seam+.092*grit,mortar*fine*.85);
-    if(stone) colour*=.94+.19*cloud-.09*front.y;
+    if(stone) colour*=.94+.19*cloud;
   }
   if(id==52.) near*=1.-.76*smoothstep(.54,.76,base.r);
   return mix(base,colour,near);
 }`;
 
+// Both graphics levels use the same roof pitches and hollows in the roads.
+// Wetness survives the shower. Only the fine disturbances on standing water
+// follow the instantaneous rain rate.
+const surfaceWeather=`
+bool roofMaterial(float t) {
+  return t==4. || t==11. || t==29. || t==42. || t==53. || t==54. || t==68.;
+}
+float roofCover(vec3 p,vec3 normal,float grit) {
+  float slope=abs(normal.y);
+  if(weatherFx.z<=0. || slope<.28) return 0.;
+  // Snow first catches in broken lee patches and spreads across the
+  // sheets. The steepest faces remain streaked even after a long fall.
+  float drift=.64*noise(p.xz*.32)+.36*noise(p.xz*1.86)+.13*grit;
+  float load=weatherFx.z+.78*(drift-.5)-.66*(.81-slope);
+  return smoothstep(0.,.18,weatherFx.z)*smoothstep(.23,.62,load)*smoothstep(.28,.68,slope);
+}
+float masonryDamp(float t,vec3 normal,float grit) {
+  bool stone=t==12. || t==13. || t==16. || t==26. || t==27. || t==30.
+    || t==37. || t==44. || t==50. || t==51. || t==55. || t==67.;
+  if(!stone) return 0.;
+  float exposure=clamp(.76+.32*normal.y+.17*normal.x+.11*normal.z,0.,1.);
+  return weatherFx.y*exposure*(.176+.079*grit);
+}
+float roadPools(vec3 p,float d,float level,float path,float rut,float grit) {
+  if(weatherFx.y<.21 || d>62. || path<.1 || level<.992) return 0.;
+  float shoulder=4.*path*(1.-path);
+  float dip=.59*noise(p.xz*.67)+.25*noise(p.xz*3.51)+.16*noise(p.xz*.14)+.075*grit;
+  float fill=dip+.207*max(rut,0.)+.126*shoulder+.42*weatherFx.y;
+  return smoothstep(.21,.57,weatherFx.y)*smoothstep(1.07,1.145,fill)
+    *smoothstep(.992,.999,level)*smoothstep(.1,.54,path)
+    *(1.-smoothstep(29.,62.,d))*(1.-cycle.w);
+}
+vec3 poolLight(vec3 p,vec3 view,float shade) {
+  // Project the reflected ray into the estate's existing crown map. The
+  // shallow water is level even where the road has a slight camber.
+  vec3 ray=normalize(vec3(-view.x,view.y,-view.z));
+  float ripple=front.y*(noise(p.xz*19.+clock*vec2(1.7,3.1))-.5);
+  ray.y=clamp(ray.y+.085*ripple,0.,1.);
+  vec2 atlas=(p.xz+ray.xz*(6./max(.125,ray.y))-vec2(-190.,172.))/1600.+.5;
+  float leaves=texture(canopy,atlas).r*(.41+.59*cycle.x);
+  vec3 sky=mix(vec3(.46,.64,.78),vec3(.77,.807,.83),front.x);
+  // Low glances catch a broken line of dark vegetation below the sky.
+  float fringe=noise(ray.xz*22.+p.xz*.37);
+  float verge=.57*(1.-smoothstep(.023,.214,ray.y+.17*(fringe-.5)));
+  vec3 reflection=mix(sky,vec3(.14,.207,.148),max(leaves,verge));
+  float glint=pow(clamp(dot(ray,sun),0.,1.),72.)*shade;
+  return ambientTint*(reflection+.19*ripple)+beam*glint;
+}`;
+
 // Reduced graphics keeps the survey and depth atlas with simpler finishes.
-export const lightFragment=leafMask+scene+lightSpace+windowGlow+currentGLSL+`
+export const lightFragment=leafMask+scene+lakeMistGLSL+lightSpace+windowGlow+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -454,6 +510,7 @@ uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy;
 ${wearGLSL}
+${surfaceWeather}
 uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
   if(mirrored && pos.y<0.) discard;
@@ -476,7 +533,7 @@ void main(){
   vec3 base=pigment.rgb;
   float t=round(pigment.a);
   float grit=noise(pos.xz*16.+pos.y*4.)-.5;
-  float snow=0.;
+  float pools=0.,snow=0.,road=0.;
   if(t==1.) {
     vec2 local=pos.xz-vec2(12.,0.);
     vec2 atlas=pos.xz-vec2(-190.,172.);
@@ -495,6 +552,9 @@ void main(){
     float wear=wearAt(pos.xz);
     base=mix(base,vec3(.84,.75,.61)-vec3(.25,.24,.21)*smoothstep(.34,.86,abs(wear)),path);
     base*=1.-.26*central*texture(canopy,atlas/1600.+.5).r;
+    road=path;
+    if(interior.w==0. && (pos.x< -408. || (pos.x>0. && pos.z< -58.)))
+      pools=roadPools(pos,length(view),N.y,path,wear,grit);
     snow=1.-.65*path;
   } else if(t==38.) {
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
@@ -503,7 +563,6 @@ void main(){
     vec2 q=vec2(dot(pos.xz,vec2(N.z,-N.x)),pos.y);
     base*=1.+.15*(noise(q*(t==53. || t==52.?vec2(42.,3.):vec2(4.,8.)))-.5);
     if(t==50.) base*=.83+.17*smoothstep(.08,.7,pos.y-pictureUV.x+.09*grit);
-    if(t==53. || t==54.) snow=max(0.,N.y);
   } else if(t==60.) base=texture(paintings,pictureUV).rgb;
   else if(t==63.) base=texture(feasts,pictureUV).rgb;
   else if(t==64.) base=texture(stations,pictureUV).rgb;
@@ -512,26 +571,37 @@ void main(){
     base=mix(base,vec3(.67,.34,.09),.81*cycle.z);
     if(room< -4.5) base=orchardColour(base,pictureUV,sprayInk.yz,ordinal);
   }
-  else if(t==4. || t==11. || t==42. || t==69. || t==34. || t==3.) snow=max(0.,N.y);
-  else if(t==5. || t==35. || t==14.) snow=.4;
+  else if(t==69. || t==34. || t==3.) snow=max(0.,N.y);
+  else if(t==5. || t==35. || t==14. || t==28.) {snow=.4;road=1.;}
   else if(t==2. || t==15. || t==22. || t==56.) base=mix(base,vec3(.69,.8,.89),.38);
   else if(t==7. || t==251.) base=runningWater(pictureUV,pos,view,t==251.);
   else if(t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
   if(t==69. && room<-.5) snow=.69*smoothstep(.67,1.24,foliage+.42*grit);
-  base=mix(base*foliage,vec3(.88,.91,.93),cycle.w*snow)+.055*grit;
+  float cover=snow*cycle.w;
+  if(interior.w==0.) {
+    if(roofMaterial(t)) cover=roofCover(pos,N,grit);
+    if(weatherFx.y>0.) {
+      base*=1.-masonryDamp(t,N,grit);
+      float wet=weatherFx.y*road;
+      base*=1.-.34*wet;
+      base+=vec3(.13,.16,.19)*wet*pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
+    }
+  }
+  base=mix(base*foliage,vec3(.88,.91,.93),cover)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
+  if(pools>0.) lit=mix(lit,poolLight(pos,view,shadow),pools*.76);
   if(interior.w>0.) lit+=base*(vec3(.23,.19,.13)+dusk*vec3(.28,.16,.08));
   float lamp=round(room);
   if(lamp==121.) lit+=vec3(1.,.63,.26)*smoothstep(.08,.64,dusk);
   else if(lamp>0.) lit+=windowLight(lamp);
   if(t==62.) lit+=vec3(1.,.72,.22);
   float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
-  color=vec4(mix(lit,valleyAir(vec3(.72,.8,.85)*ambientTint,length(view)),mist),t==22.?.24:1.);
+  color=vec4(lakeMist(mix(lit,valleyAir(vec3(.72,.8,.85)*ambientTint,length(view)),mist),-view),t==22.?.24:1.);
 }`;
 
-export const meshFragment=leafMask+frame+lightSpace+illumination+currentGLSL+villageFinish+`
+export const meshFragment=leafMask+frame+lakeMistGLSL+lightSpace+illumination+currentGLSL+villageFinish+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -545,6 +615,7 @@ uniform highp sampler2DShadow shade;
 uniform bool mirrored;
 uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
 ${wearGLSL}
+${surfaceWeather}
 void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
@@ -566,7 +637,8 @@ void main(){
   vec3 base=pigment.rgb;
   float type=round(pigment.a);
   float snow=cycle.w;
-  float pathCover=0.;
+  float wetness=interior.w==0.?weatherFx.y:0.;
+  float pools=0.,pathCover=0.;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
   // Work in the Seehaus axes for the joint courses, paving and folded
   // roof sheets, and leave the actual world-space light direction intact.
@@ -642,7 +714,7 @@ void main(){
         float track=(1.-smoothstep(.022,.23,wear))*(.55+.49*blade+.33*swath+.38*grit);
         float border=1.-smoothstep(.13,.55,abs(abs(bend)-2.25+.27*blade));
         float fade=1.-smoothstep(54.,104.,d);
-        gravel+=fade*(.147*grit-.085*border-vec3(.131,.127,.111)*track*(1.+.64*front.y));
+        gravel+=fade*(.147*grit-.085*border-vec3(.131,.127,.111)*track*(1.+.64*wetness));
         float lay=sin(2.58*(q.x*.82+q.y*.57)+.41*blade);
         float mown=1.-smoothstep(26.,49.,length(q));
         float tips=noise(q*vec2(82.,19.))-.5;
@@ -661,7 +733,7 @@ void main(){
           float tyre=abs(lateral-.76-scatter*.41-.15*swath);
           float wear=(1.-smoothstep(.044,.27,tyre))*(.57+.69*swath+.32*blade+.21*tex);
           float shoulder=smoothstep(1.9,3.15,lateral+scatter);
-          float damp=front.y*(.32+.53*wear+.31*shoulder);
+          float damp=wetness*(.32+.53*wear+.31*shoulder);
           float grit=noise(pos.xz*55.)-.5;
           float sod=smoothstep(2.64,3.33,lateral+scatter);
           base+=lane*sod*(.17*grass+.10*grit-.05-.12*swath);
@@ -679,12 +751,13 @@ void main(){
       // collect first in the wheel marks and on the broken shoulders.
       if(pos.x< -408. || (pos.x>0. && pos.z< -58.)) {
         float wear=wearAt(pos.xz+verge);
+        if(interior.w==0.) pools=roadPools(pos,d,N.y,pathCover,wear,tex);
         float shoulder=4.*drive*(1.-drive);
         float rut=smoothstep(.12,.95,wear+.19*blade+.16*tex);
         rut*=.32+.68*smoothstep(-.38,.14,swath+.36*blade+.38*(noise(pos.xz*.46)-.5));
         float foot=smoothstep(.07,.82,-wear+.2*blade);
-        float mud=clamp((.56+swath+.43*blade+.22*tex+.47*front.y)*shoulder,0.,1.);
-        float damp=front.y*.54+cycle.w*.22;
+        float mud=clamp((.56+swath+.43*blade+.22*tex+.47*wetness)*shoulder,0.,1.);
+        float damp=wetness*.54+cycle.w*.22;
         float lip=smoothstep(.18,.55,wear)*(1.-rut);
         float stain=rut*(.145+.18*swath+.11*blade+.14*damp)+.13*foot;
         gravel+=vec3(.036*lip)-vec3(1.,1.08,1.07)*stain;
@@ -907,7 +980,7 @@ void main(){
     float wash=exp(-3.1*abs(y-.61))+exp(-4.1*abs(y-4.65));
     base+=.061*(noise(uv*2.1)-.5)+.047*(noise(uv*103.)-.5);
     base*=1.-.16*apron-.107*wash*drip-.085*line*step(.2,y)*step(y,3.81);
-    base*=1.-(.16+.11*rain)*exp(-5.*soffit);
+    base*=1.-(.16+.11*rain)*exp(-5.*soffit)-wetness*(.09*apron+.11*wash*drip);
   }else if(type==11.){ // Folded zinc, with a light and a dark arris on each seam
     float u=abs(normal.z)>abs(normal.x)?local.x:local.z;
     float v=local.y+dot(local.xz,abs(normal.xz))*.27;
@@ -955,7 +1028,7 @@ void main(){
     base*=1.-(.19+.085*run)*exp(-4.7*reveal);
     // Rain picks out the old runnels and splashes above the plinth.
     float splash=1.-smoothstep(1.33,1.73,y+.14*chalk+.16*run);
-    base*=1.-vec3(.11,.096,.072)*splash-front.y*(.036+.035*run+.21*sheltered+.06*splash);
+    base*=1.-vec3(.11,.096,.072)*splash-wetness*(.036+.035*run+.21*sheltered+.06*splash);
     if(y<5.34) {
       // Fine staggered perpends between the deeper ruled courses.
       vec2 block=vec2(u/1.34,(y-1.34)*2.25+.5);
@@ -989,7 +1062,7 @@ void main(){
         float h=pos.y-(pos.z>3.?20.51:${palaceFloor});
         float damp=1.-smoothstep(.16,.53,h+.34*bed+.1*spots-.1*seam);
         float lip=smoothstep(.93,1.16,h);
-        base*=1.-.16*lip-vec3(.14,.114,.079)*damp-front.y*(.076+.12*damp+.1*seam);
+        base*=1.-.16*lip-vec3(.14,.114,.079)*damp-wetness*(.076+.12*damp+.1*seam);
       } else {
         float wall=abs(pos.x)<10.?2.5:abs(pos.x)<28.?0.:2.;
         float verge=1.-smoothstep(.08,.67,pos.z-wall+.13*bed);
@@ -1028,7 +1101,7 @@ void main(){
       // the pale lime dressings distinct from the warmer field plaster.
       float strata=noise(stone*vec2(1.7,4.5)+.33*bed)-.5;
       base+=vec3(.032,.046,.073)*strata-vec3(.077,.087,.104)*smoothstep(.43,.64,tooth+.42*strata);
-      float wet=front.y*(1.-cycle.w);
+      float wet=wetness*(1.-cycle.w);
       base*=1.-wet*(.042+.126*max(N.y,0.)+.038*bed);
       // The centres of the two stairs are scoured by use. Dirt settles
       // at the backs of the treads and rain glances off the worn nosings.
@@ -1080,7 +1153,7 @@ void main(){
     float chalk=noise(p*2.6+tex*.22)-.5;
     base+=.059*run+.066*chalk+.082*(noise(p*58.)-.5)+.067*tex;
     float height=pos.y-(pos.z>16.?21.8:${palaceFloor});
-    base*=.84+.16*smoothstep(.2,1.35,height+.21*run);
+    base*=.84+.16*smoothstep(.2,1.35,height+.21*run)-wetness*(.048+.067*run);
   }else if(type==31.){ // Coloured quarries behind the lead cames
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
     vec3 ray=reflect(-normalize(view),N);
@@ -1113,7 +1186,7 @@ void main(){
     float clod=noise(pos.xz*24.)-.5;
     base+=.133*clod+.123*tex+.085*(noise(pos.xz*4.)-.5);
   }else if(type>=50. && type<=55.){
-    base=villageFinish(base,type,pos,N,pictureUV.x,tex,d);
+    base=villageFinish(base,type,pos,N,pictureUV.x,tex,d,wetness);
   }else if(type==39.){ // Long, broken fissures in the bark
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
     float curve=noise(p*vec2(7.,1.2))-.5;
@@ -1159,14 +1232,17 @@ void main(){
   // Broken snow on turf and beds, less on swept gravel and steep roofs.
   // Explicit material IDs keep interiors, boats and the horse clear.
   bool turf=type==1. || type==38. || type==36.;
-  bool roof=type==4. || type==11. || type==42. || type==68. || type==53. || type==54.;
+  bool roof=roofMaterial(type);
   bool hedge=type==34. || type==69. || type==3.;
   bool drive=type==5. || type==35. || type==14.;
-  if(snow>0. && (turf || roof || hedge || drive)) {
+  float roofLoad=0.;
+  if(interior.w==0. && roof) {
+    roofLoad=roofCover(pos,N,tex);
+    base=mix(base,vec3(.873,.904,.932)+.048*tex,roofLoad);
+  } else if(snow>0. && (turf || hedge || drive)) {
     float drift=.6*noise(pos.xz*.21)+.26*noise(pos.xz*1.64)+.14*(tex+.5);
     float cover=smoothstep(.52,.85,snow+.79*(drift-.5));
-    float exposed=roof?smoothstep(.33,.88,abs(N.y)+.3*(drift-.5)):
-      hedge?smoothstep(.1,.89,N.y+.4*(drift-.5)):1.;
+    float exposed=hedge?smoothstep(.1,.89,N.y+.4*(drift-.5)):1.;
     if(type==69. && room<-.5) {
       // Snow lodges on clusters of needles, leaving the darker twigs
       // exposed. Weight by tilt without changing sides as the eye moves.
@@ -1192,13 +1268,22 @@ void main(){
   }
   if(interior.w==0.) {
     if(turf || hedge) base=mix(base,base*vec3(1.17,.88,.71),heat);
-    if(drive || turf || roof || (type>=23. && type<=25.)) {
-      float wet=front.y*(1.-snow)*abs(N.y);
-      base*=1.-.28*wet;
-      base+=vec3(.14,.18,.21)*wet*pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
+    if(wetness>0.) {
+      base*=1.-masonryDamp(type,N,tex);
+      if(drive || turf || roof || (type>=23. && type<=25.)) {
+        float wet=wetness*(1.-(roof?roofLoad:snow))*abs(N.y);
+        float flint=drive?1.:pathCover;
+        base*=1.-wet*(.24+flint*(.113+.096*tex));
+        float sheen=pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
+        base+=vec3(.14,.18,.21)*wet*sheen*(1.+flint*(.23+.45*tex));
+      }
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
+  if(pools>0.) {
+    float grazing=1.-clamp(normalize(view).y,0.,1.);
+    lit=mix(lit,poolLight(pos,view,shadow),pools*(.34+.56*grazing*grazing));
+  }
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(interior.w==11.) {
     vec3 q=pos-interior.xyz;
@@ -1345,7 +1430,7 @@ void main(){
     opacity=.145+.31*incidence*incidence+.055*tex+.13*front.y;
     if(abs(N.y)>.45) opacity+=.26*snow;
   }
-  color=vec4(mix(lit,valleyAir(haze,d),mist),opacity);
+  color=vec4(lakeMist(mix(lit,valleyAir(haze,d),mist),-view),opacity);
 }`;
 
 // The far plane fills only pixels left open by land and architecture.
@@ -1356,7 +1441,7 @@ void main(){
   screen=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
   gl_Position=vec4(screen,1.,1.);
 }`;
-export const screenFragment=frame+`
+export const screenFragment=frame+lakeMistGLSL+`
 in vec2 screen;
 out vec4 color;
 uniform sampler2D reflected;
@@ -1370,17 +1455,17 @@ void main(){
 #ifdef SKY_ONLY
   // With no gl_FragDepth writes, the depth test can reject covered sky
   // pixels before evaluating the atmospheric scattering and cloud noise.
-  color=vec4(atmosphere(ray),1.);
+  color=vec4(lakeMist(atmosphere(ray),ray*6000.),1.);
 #else
   if(eye.y<=0. || ray.y>=-.0001){
-    color=vec4(atmosphere(ray),1.);
+    color=vec4(lakeMist(atmosphere(ray),ray*6000.),1.);
     gl_FragDepth=1.;
     return;
   }
   float d=-eye.y/ray.y;
   vec3 p=eye+d*ray;
   if(p.z<128. || p.z>900. || abs(p.x)>560. || (p.x< -381. && p.z<190. || p.x< -495. && p.z<215.)){
-    color=vec4(atmosphere(ray),1.);
+    color=vec4(lakeMist(atmosphere(ray),ray*6000.),1.);
     gl_FragDepth=1.;
     return;
   }
@@ -1481,7 +1566,7 @@ void main(){
   }
   vec3 air=mix(horizonColour(ray),vec3(.76,.82,.84),smoothstep(.02,.35,solar.y));
   air=mix(air,vec3(.56,.61,.66)*ambientTint,front.x*.65);
-  color=vec4(mix(water,air,aerialMist(d,0.,front.w*7.)),1.);
+  color=vec4(lakeMist(mix(water,air,aerialMist(d,0.,front.w*7.)),p-eye),1.);
   float depthZ=dot(p-eye,forwardDir);
   gl_FragDepth=.5+.5*projectedDepth(depthZ)/depthZ;
 #endif
@@ -1500,7 +1585,12 @@ void main(){
   seed=fract((seed.xxy+seed.yzz)*seed.zyx);
   snow=step(fract(id*.61803),front.z/max(.001,front.y+front.z));
   vec3 speed=mix(vec3(1.8,-9.-4.*seed.x,.73),vec3(.34,-.75-.64*seed.x,.22),snow);
+  // Bounded crosswind displacement avoids teleporting drops when a
+  // gust changes intensity during a long visit.
+  float gust=sin(.93*clock+seed.x*2.);
   vec3 p=seed*20.+speed*clock-eye;
+  p.xz+=vec2(1.,.4)*gust*(.16+.54*weatherFx.w);
+  speed.x+=weatherFx.w*(2.7+.67*gust);
   p.xz+=snow*.29*vec2(sin(clock*1.6+id),cos(clock+id));
   p=mod(p+10.,20.)-10.;
   float d=length(p);

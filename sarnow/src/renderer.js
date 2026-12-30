@@ -348,6 +348,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   function calendar(u) {
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
     if(u.front) gl.uniform4fv(u.front,season.sky);
+    if(u.weatherFx) gl.uniform4fv(u.weatherFx,season.fx);
     if(u.heat) gl.uniform1f(u.heat,season.heat);
     if(u.laundryOut) gl.uniform1i(u.laundryOut,laundryOut(season,light.hour));
     if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
@@ -456,7 +457,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const buildVault=()=>buildFamilyVault(cemeterySite);
   const buildFuneral=()=>buildFuneraryInterior(cemeterySite);
   let drawFireworks, flash, light, litMinute, pending, lastLight=-Infinity;
-  const lights=new Float32Array(61*3);
+  const lights=new Float32Array(61*3),pulse=new Float32Array(4),litAir=new Float32Array(3);
   function lighting(u) {
     if(u.flashTint && u.lastFlash!==flash) {
       if(flash) {
@@ -472,7 +473,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     calendar(u);
     if(u.solar) gl.uniform3fv(u.solar,light.solar);
     gl.uniform3fv(u.sun,light.sun);
-    gl.uniform3fv(u.ambientTint,light.ambient);
+    if(u.lightning) gl.uniform4fv(u.lightning,pulse);
+    gl.uniform3fv(u.ambientTint,pulse[3]?litAir:light.ambient);
     gl.uniform3fv(u.beam,light.beam);
     if(u.shadowDir) gl.uniform3fv(u.shadowDir,shadowDir??light.sun);
     if(u.hour) gl.uniform1f(u.hour,light.hour);
@@ -542,9 +544,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       season=report;
       light=daylight(minutes,day);
       windowLights(light,lights);
-      const dim=1-.76*cloud*cloud;
+      const dim=(1-.88*cloud*cloud)*(1-.8*report.storm);
       light.beam=light.beam.map(v=>v*dim);
-      light.ambient=light.ambient.map((v,i)=>v*(1-cloud*[.21,.17,.12][i]+heat*[.06,.01,-.06][i]));
+      light.ambient=light.ambient.map((v,i)=>v*(1-cloud*[.21,.17,.12][i]+heat*[.06,.01,-.06][i]-report.storm*[.31,.28,.22][i]));
       litMinute=minutes;
       lastLight=now;
     }
@@ -557,6 +559,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const inView=camera.scope ? viewTest(position,forward,right,up,lens,lens)
       : viewTest(position,forward,right,up,fx,fy);
     const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
+    const bolt=outdoors && camera.lightning;
+    pulse[3]=bolt?.power??0;
+    if(bolt) {
+      const dx=bolt.x-x,dy=bolt.y-y,dz=bolt.z-z,d=Math.hypot(dx,dy,dz);
+      pulse[0]=dx/d; pulse[1]=dy/d; pulse[2]=dz/d;
+      for(let i=0;i<3;i++) litAir[i]=light.ambient[i]+bolt.power*(.53+.09*i);
+    }
     const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
     windFrame(report,seconds,still || !outdoors,breeze);
     const fires=smoke.collect(x,z,outdoors,light.hour,report);
@@ -771,7 +780,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       if(birds.count) {
         flock??=birdRenderer(gl,program,commands,birds);
-        flock.draw(set,reflect);
+        flock.draw(set,reflect,seconds);
       }
       const sky=reflect || !lakeVisible?drySky:waterSky;
       set(sky);
@@ -858,7 +867,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const fountainVisible=day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,flash?display:fireworks].join(',');
+    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;
@@ -887,7 +896,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // No additional pass on a ride. Only wake an otherwise idle outdoor
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
-    if(windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
+    if(mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);

@@ -1,4 +1,4 @@
-import {climateChoices} from './weather.js';
+import {climateChoices,weatherModes} from './weather.js';
 import {dateLabel,presets,sunPath} from './seasons.js';
 
 const format=m=>pad(Math.floor(m/60))+':'+pad(m%60);
@@ -18,7 +18,11 @@ export function timeControls(clock,resetInput,changeSetting) {
   const date=document.getElementById('estate-date');
   const hours=document.getElementById('sun-hours');
   const seasons=panel.querySelectorAll('[data-season]');
-  const choices=panel.querySelectorAll('select');
+  const choices=panel.querySelectorAll('select[name]');
+  const mode=document.getElementById('weather-mode');
+  for(const [value,label] of Object.entries(weatherModes)) mode.add(new Option(label,value));
+  mode.value=clock.weatherMode;
+  mode.onchange=()=>{clock.setWeather(mode.value);update();};
   const forecast=document.getElementById('conditions');
   const lake=document.getElementById('lake-status');
   const baseline=document.getElementById('climate-mean');
@@ -40,10 +44,10 @@ export function timeControls(clock,resetInput,changeSetting) {
     if(configured) {
       options=clock.options;
       for(const choice of choices) choice.value=options[choice.name];
-      shuffle.disabled=options.variability==='Off';
     }
     if(report!==clock.weather) {
       report=clock.weather;
+      shuffle.disabled=options.variability==='Off' || clock.weatherMode!=='auto';
       const value=Math.round(report.temp)+' °C · '+report.condition;
       if(forecast.textContent!==value) forecast.textContent=value;
       const status=report.frozen?(report.ice===1?'Lake frozen':'Lake ice')+' · Rowing closed':

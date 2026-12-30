@@ -1,3 +1,12 @@
+import {lakeMistGLSL} from './lakeMist.js';
+
+const birdMist=`
+uniform vec3 eye,solar,beam,ambientTint;
+uniform vec4 weatherFx;
+uniform sampler2D grain;
+uniform float clock;
+${lakeMistGLSL}`;
+
 // All visible birds share a single streaming vertex buffer. Only the small
 // patches of water directly behind swimmers pay for the extra ripples.
 const projection=`
@@ -16,9 +25,9 @@ void main() {
   pos=point;albedo=feather;
   gl_Position=project(point-eye);
 }`;
-const fragment=`
+const fragment=birdMist+`
 in vec3 pos,albedo;
-uniform vec3 ambientTint,sun,beam,eye;
+uniform vec3 sun;
 uniform vec4 front;
 uniform bool mirrored,scopeView;
 out vec4 color;
@@ -28,7 +37,7 @@ void main() {
   vec3 lit=albedo*((.71+.12*n.y)*ambientTint+.42*max(0.,dot(n,sun))*beam);
   float d=length(pos-eye);
   float mist=1.-exp(-d*(scopeView?.00019+.0013*front.w:.00057+.0037*front.w));
-  color=vec4(mix(lit,vec3(.76,.82,.84)*ambientTint,mist),1.);
+  color=vec4(lakeMist(mix(lit,vec3(.76,.82,.84)*ambientTint,mist),pos-eye),1.);
 }`;
 
 const wakeVertex=projection+`
@@ -46,13 +55,12 @@ void main() {
   strength=stroke.y;phase=stroke.z;
   gl_Position=project(ray);
 }`;
-const wakeFragment=`
+const wakeFragment=birdMist+`
 in vec2 coord;
 in vec3 ray;
 in float phase,strength;
 uniform sampler2D reflected;
-uniform vec3 ambientTint,mirrorRight,mirrorUp,mirrorForward;
-uniform float clock;
+uniform vec3 mirrorRight,mirrorUp,mirrorForward;
 uniform vec2 lens;
 out vec4 color;
 void main() {
@@ -68,7 +76,8 @@ void main() {
   if(opacity<.008) discard;
   vec2 uv=.5+.5*lens*vec2(dot(ray,mirrorRight),dot(ray,mirrorUp))/max(.001,dot(ray,mirrorForward));
   vec3 water=texture(reflected,uv+vec2(ridge*.016,.013*(ring+crest))).rgb;
-  color=vec4(mix(water*.65+ambientTint*(.27*crest+.18*ring+.14),vec3(.03,.065,.05)*ambientTint,shadow),opacity);
+  water=mix(water*.65+ambientTint*(.27*crest+.18*ring+.14),vec3(.03,.065,.05)*ambientTint,shadow);
+  color=vec4(lakeMist(water,ray),opacity);
 }`;
 
 export function birdRenderer(gl,program,commands,birds) {
@@ -106,7 +115,7 @@ export function birdRenderer(gl,program,commands,birds) {
     wakes[w++]=b.scale*(b.kind==='swan'?1.55:b.kind==='duckling'?.24:b.group>=6?1:.72);
     wakes[w++]=Math.min(1,b.speed*3.5);wakes[w++]=b.phase;w++;
   }
-  function draw(set,reflect) {
+  function draw(set,reflect,seconds) {
     if(version!==birds.version) {
       k=w=0;
       birds.paint(triangle,swimmer);
@@ -119,6 +128,7 @@ export function birdRenderer(gl,program,commands,birds) {
       version=birds.version;
     }
     set(body);
+    gl.uniform1f(body.u.clock,seconds);
     gl.uniform1i(body.u.mirrored,reflect);
     gl.bindVertexArray(meshVA);
     commands.drawArrays(gl.TRIANGLES,0,k/4);

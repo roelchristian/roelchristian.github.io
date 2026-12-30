@@ -1,4 +1,4 @@
-import {climate} from './seasons.js';
+import {climate,sunPath} from './seasons.js';
 
 export const climateChoices={
   seasonDays:[1,3,5,10,20,0],
@@ -59,16 +59,64 @@ export function weatherAt(day,minute,serial,seed,options=defaults) {
   const temp=clamp(daily+(4.4+summer*1.3)*warmth*(1-.55*cloud),-31.4,35.5);
   const snowFraction=1-ramp(-1,2,temp);
   const showers=rain*(1-snowFraction),flakes=rain*snowFraction;
-  const haze=clamp(.75*rain+.6*spread*ramp(.58,.92,field(5,1.3))*
-    (1-ramp(.18,.46,Math.abs(minute/1440-.25)))+.53*ramp(28,36,temp));
+  // A still, damp night favours shallow banks of vapour at sunrise.
+  // Use the local sun throughout the year, including the short winters.
+  const dawn=minute-sunPath(day).rise;
+  const mist=clamp(spread*ramp(.41,.84,.74*field(5,1.3)+.26*moisture))
+    *ramp(-140,8,dawn)*(1-ramp(29,197,dawn))*(1-ramp(.01,.26,rain));
+  // Convective cells pass more quickly than the enclosing wet front.
+  const storm=ramp(.42,.83,showers)*ramp(14,23,temp)*ramp(.42,.8,field(7,.085));
+  const haze=clamp(.75*rain+.43*mist+.53*ramp(28,36,temp));
   // Ground cover responds more slowly than falling snow. A single cold
   // evening cannot turn a green field white, or a noon thaw clear a drift.
   const ground=normal+(departure(t-1)+departure(t-.5)+departure(t))/3;
   cycle[3]=clamp(1-ramp(-1.65,2.3,ground)+.3*flakes);
   const heat=ramp(24,34,temp);
-  const condition=flakes>.6?'Heavy snow':flakes>.08?'Snow':
+  const condition=storm>.16?'Thunderstorm':mist>.26?'Morning mist':flakes>.6?'Heavy snow':flakes>.08?'Snow':
     showers>.66?'Downpour':showers>.08?'Rain':temp<=-15?'Severe frost':
-    temp>=31?'Extreme heat':temp<0?'Frost':haze>.32?'Mist':
+    temp>=31?'Extreme heat':temp<0?'Frost':mist>.12?'Mist':
     cloud>.63?'Overcast':cloud>.37?'Cloudy':'Fair';
-  return {...profile,temp,condition,sky:[cloud,showers,flakes,haze],heat};
+  return {...profile,temp,condition,sky:[clamp(cloud+.2*storm),showers,flakes,haze],heat,mist,storm};
+}
+
+// These are visit controls. A fixed sky leaves the seasonal clock and
+// the underlying temperature history of the lake intact.
+export const weatherModes={
+  auto:'Automatic',clear:'Clear',overcast:'Overcast',light:'Light rain',
+  heavy:'Heavy rain',mist:'Morning mist',snow:'Snowfall',storm:'Thunderstorm'
+};
+const skies={
+  clear:[.035,0,0,.012],overcast:[.96,0,0,.17],light:[.78,.23,0,.26],
+  heavy:[.98,.91,0,.69],mist:[.23,0,0,.35],snow:[.94,0,.79,.56],storm:[1,.97,0,.79]
+};
+
+export function forecast(profile,history,mode,spell,minute) {
+  const w={...profile,...history};
+  if(mode!=='auto') {
+    w.condition=weatherModes[mode];
+    w.sky=skies[mode];
+    const [,rain,snow]=w.sky;
+    w.storm=Number(mode==='storm');
+    w.mist=Number(mode==='mist');
+    if(snow) w.temp=Math.min(-.6,w.temp);
+    if(rain) w.temp=Math.max(w.storm?14:2,w.temp);
+    w.heat=ramp(24,34,w.temp);
+    // Preserve the previous spell's surface state while the new sky
+    // takes effect. A paused clock holds the amount of water and snow.
+    const elapsed=Math.max(0,minute-spell.start);
+    const {wet,roof}=spell;
+    const melt=Math.exp(-elapsed*(.00065*Math.max(0,w.temp)+.009*rain));
+    w.roof=snow?1-(1-Math.max(.32,roof))*Math.exp(-elapsed/74):roof*melt;
+    w.wet=rain?1-(1-Math.max(wet,.36+.45*rain))*Math.exp(-elapsed*rain/22):
+      clamp(wet*Math.exp(-elapsed/(mode==='clear'?67:145))+.37*roof*(1-melt)*Math.exp(-elapsed/145));
+    if(snow) w.cycle[3]=Math.max(w.cycle[3],.84*w.roof);
+    if(rain) w.cycle[3]*=melt;
+  }
+  // Open leads give off less vapour as the ice closes over them.
+  if(mode==='auto') {
+    w.mist*=1-.87*w.ice;
+    w.condition=({Downpour:'Heavy rain',Rain:'Light rain',Fair:'Clear',Snow:'Snowfall'})[w.condition]??w.condition;
+  }
+  w.fx=[w.mist,w.wet,w.roof,w.storm];
+  return w;
 }
