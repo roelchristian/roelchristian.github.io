@@ -1,3 +1,4 @@
+import {buildParkBridge,parkDeck} from './parkBridge.js';
 import {valleyChannels,watercourse,streamStrips} from './valleyWater.js';
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
 // Widths are in metres. The small races at the mill are in mill.js.
@@ -23,11 +24,12 @@ export const channels=[
     [424,546],[455,547],[479,561],[520,585]],6],...valleyChannels
 ];
 // Deck centre, direction and clear width. The wider cart bridge serves the mill.
+const parkBridge=[...village(557,601),.998014,.063,6.4,-11.65];
 export const bridges=[
   [-331.81818,354.54545,-.4,.9165,3.7],[-112.72727,727.27273,.998,.063,3.3],
   [406.36364,535.45455,.67,-.7424,3.4],[-442.72727,254.54545,0,-1,5.3],
   [-403.63636,258.18182,.54,-.84,3.1],[-378.18182,326.36364,.6,-.8,3.1],
-  [...village(557,601),.998014,.063,6.4,-11.65],
+  parkBridge,
   [...village(694,654),.65079,-.75926,7.1,-11.65],
   [-601.129,-410,-1,0,5.1,-11.65],
   ...[[-981.025,-700.192,-6,-46],[1532.136,357.405,370,468],
@@ -56,9 +58,12 @@ export function bank(x,z) {
 
 // null = on land, false = a railing, number = height of the deck.
 export function deck(x,z) {
-  for(const [a,b,u,v,w,level=0] of bridges) {
-    if(Math.abs(x-a)>11 || Math.abs(z-b)>11) continue;
+  for(const bridge of bridges) {
+    const [a,b,u,v,w,level=0]=bridge;
+    const reach=bridge===parkBridge?15:11;
+    if(Math.abs(x-a)>reach || Math.abs(z-b)>reach) continue;
     const along=Math.abs((x-a)*u+(z-b)*v),across=Math.abs((x-a)*v-(z-b)*u);
+    if(bridge===parkBridge) return parkDeck(along,across,w/2,level);
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
     if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
   }
@@ -95,6 +100,12 @@ export function buildBridges() {
   }
   surface(0);
   for(const [i,[a,b,u,v,w,level=0]] of bridges.entries()) {
+    if(bridges[i]===parkBridge) {
+      buildParkBridge(parkBridge);
+      // Keep the timber colours of all later bridges stable.
+      for(let j=0;j<60;j++) roll();
+      continue;
+    }
     const beam=(s,t,y,l,d,h,col)=>box(a+s*u-t*v,y+level,b+s*v+t*u,l,h,d,col,Math.atan2(v,u));
     for(let j=0;j<60;j++) beam(-8.85+j*.3,0,.64,.292,w,.21,tint(0x926d48,.84+.33*roll()));
     for(const side of [-1,1]) {

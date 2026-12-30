@@ -57,7 +57,7 @@ export function buildApproach(tree,terrain) {
       next=9.1;
     }
     tree(-485,-37.4+side*9,12,true,0x617934);
-    // Low wheel guards marking the ends of the timber bridge.
+    // Low wheel guards marking the approaches to the stone bridge.
     for(const end of [-1,1]) {
       const x=-636.33+end*11-side*.24,z=-155.85+side*3.9+end*.69;
       const y=terrain(x,z);
