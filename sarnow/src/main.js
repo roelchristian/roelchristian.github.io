@@ -1,3 +1,4 @@
+import {northViews} from './northViews.js';
 import {serviceDoor,serviceDoors,crossService,serviceFloor} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
@@ -410,6 +411,7 @@ function step(dt,still) {
 
 // Survey metres east and south, then the direction of the view.
 const palaceViews={
+  ...northViews,
   'south-wing':[2.67,15.24,-.54,-.14],
   'count-study':[-7.07,30.54,-2.61,-.24],
   'great-dining-room':[7.98,10.94,2.07,-.095,true],

@@ -39,7 +39,7 @@ export const rooms=[
   [-0.23,40.2,'18','Valet'],
   [13.27,-30.86,'19','Steward'],
   [17.98,-32.81,'20','Senior servants’ table'],
-  [18.93,-38.82,'21','Servants’ hall'],
+  [18.93,-36.98,'21','Servants’ hall'],
   [28.15,-30.05,'22','Duty footman'],
   [25.46,31.07,'23','Housekeeper'],
   [25.59,39.72,'24','Serving pantry'],

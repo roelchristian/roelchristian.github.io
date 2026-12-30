@@ -267,5 +267,5 @@ function pendant({p,R},top,large) {
     R(x,z,h+2*r,.065,.025,.067,brass,8);
   }
 }
-const pieces={chair:seat,armchair:seat,sofa:seat,stool:seat,desk:table,table,
+export const pieces={chair:seat,armchair:seat,sofa:seat,stool:seat,desk:table,table,
   press:casework,chest:casework,shelf:casework,books:casework,bed,wash,stove,picture:frame,mirror:frame};

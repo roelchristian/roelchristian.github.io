@@ -1,0 +1,206 @@
+// Plate XXXII. The Count receives callers on the court side. Władysław's
+// private rooms face the lime walk, with his man across the passage.
+import {northKit} from './northKit.js';
+import {quad,tri,surface} from './mesh.js';
+
+const {place,detail,build,furniture,lamp,lights}=northKit(true);
+export {build as buildNorthFamily,furniture as northFamilyFurniture,lights as northFamilyLights};
+
+const mahogany=0x643825, oak=0x8d603c, ebony=0x39231c, brass=0xc49a52;
+const vellum=0xede0c2, oxblood=0x81332e, bottle=0x33584c, blue=0x405d75;
+const use=id=>surface(id,3);
+
+// Use the same engraved plates as the library, at two scales.
+function plate(a,b,c,d,id) {
+  use(id);
+  tri(a,b,c,0,0xff0000,0xffff00);
+  tri(a,c,d,0,0xffff00,0x00ff00);
+  use(0);
+}
+function survey({p,B},w,h,id) {
+  use(61);
+  B(0,.056,2.51-h/2-.119,w+.238,.086,h+.238,ebony);
+  B(0,.104,2.51-h/2-.092,w+.184,.021,h+.184,brass);
+  B(0,.122,2.51-h/2-.055,w+.11,.022,h+.11,vellum);
+  const corner=(x,y)=>p(x*w/2,.136,2.51+y*h/2);
+  plate(corner(-1,1),corner(1,1),corner(1,-1),corner(-1,-1),id);
+}
+
+// Sealed packet, inkwell and a leaf folded back over the writing pad.
+function papers({B,R,p},w,d,map=false) {
+  use(107);
+  B(0,0,.8,.69,.458,.033,oxblood);
+  use(0);
+  B(0,0,.833,.65,.424,.039,0xceb690);
+  const leaf=(x,z)=>p(x*.324,z*.211,.874);
+  plate(leaf(-1,-1),leaf(1,-1),leaf(1,1),leaf(-1,1),map?108:105);
+  B(0,.199,.875,.012,.14,.002,oxblood);
+  B(-.518,.03,.8,.243,.172,.063,0xb08b61);
+  B(-.518,.03,.863,.246,.172,.008,vellum);
+  B(-.518,.03,.871,.017,.174,.004,0x924839);
+  R(-.518,.03,.875,.026,.01,.026,0x8a291a);
+  B(.524,.04,.8,.234,.173,.03,ebony);
+  B(.51,.04,.83,.092,.092,.071,0x273739);
+  use(69);
+  R(.51,.04,.901,.043,.013,.043,brass);
+  R(.51,.04,.914,.023,.018,.013,brass);
+  B(.514,.178,.8,.18,.013,.014,ebony);
+  B(.409,.178,.8,.03,.009,.011,brass);
+}
+
+// Bundles of correspondence tied with tape, each shelf divided by estate.
+function cases({B},w,d) {
+  use(61);
+  B(0,-d/2+.031,.04,w,.062,2.28,ebony);
+  B(0,0,.025,w,d,.173,mahogany);
+  B(0,0,2.294,w+.046,d+.043,.081,ebony);
+  B(0,0,2.375,w+.104,d+.085,.062,mahogany);
+  const n=Math.round(w/.53),step=(w-.052)/n;
+  for(let i=0;i<=n;i++) B((i-n/2)*step,0,.198,.052,d,2.096,mahogany);
+  for(let j=0;j<5;j++) {
+    const y=.198+j*.42;
+    B(0,.013,y,w,d-.014,.047,oak);
+    use(0);
+    for(let i=0;i<n;i++) {
+      if(i===1 && j===2) continue;
+      const x=(i-(n-1)/2)*step,z=(j*5+i*3)%4*.013;
+      const h=.081+((j+3*i)%4)*.023;
+      for(const k of [0,1]) {
+        const a=y+.047+k*h,b=x+.014*k;
+        B(b,z,a,step-.113,d-.119,h-.006,[0xb89767,0xd3ba92,0xc9ad7f][(i+j+k)%3]);
+        B(b,z,a,.021,d-.112,h-.002,k?oxblood:bottle);
+        B(b+.078,z+d/2-.058,a+.022,.101,.009,.041,vellum);
+      }
+    }
+    use(61);
+  }
+}
+
+// A game left on the inlaid table. The pieces sit on a single plane of
+// individually coloured squares, bordered by a narrow strip of holly.
+function chess({p,B,R}) {
+  use(61);
+  B(0,0,.8,.619,.619,.021,ebony);
+  B(0,0,.821,.584,.584,.005,0xd8b886);
+  const corner=(x,z)=>p((x-4)*.069,(z-4)*.069,.827);
+  for(let i=0;i<8;i++) for(let j=0;j<8;j++) {
+    quad(corner(i,j),corner(i+1,j),corner(i+1,j+1),corner(i,j+1),(i+j)%2?0x623d2a:vellum);
+  }
+  for(const [file,rank,size] of [[2,1,3],[1,3,1],[5,4,1],[6,1,2],[4,6,-3],[2,4,-1],[5,5,-1],[0,6,-2]]) {
+    const x=(file-3.5)*.069,z=(rank-3.5)*.069,h=Math.abs(size)*.019;
+    const c=size>0?0xffffdc:0x38241e;
+    R(x,z,.827,.024,.011,.021,c,8);
+    R(x,z,.838,.017,h,.009,c,8);
+    R(x,z,.838+h,.01,.014,.017,c,8);
+    if(Math.abs(size)===3) {
+      B(x,z,.852+h,.007,.007,.026,c);
+      B(x,z,.866+h,.021,.006,.006,c);
+    }
+  }
+}
+
+// Low boot jack and a pair of riding boots drying on wooden trees.
+function boots({B,R}) {
+  use(107);
+  for(const x of [-.129,.129]) {
+    B(x,0,.018,.128,.32,.068,ebony);
+    B(x,.01,.003,.134,.32,.022,0x261c17);
+    R(x,-.081,.082,.079,.106,.062,ebony);
+    R(x,-.081,.188,.062,.28,.088,ebony);
+    R(x,-.081,.468,.09,.063,.095,oak);
+    use(61);
+    R(x,-.081,.531,.061,.04,.036,0xc19362);
+    R(x,-.081,.571,.026,.033,.038,oak);
+    use(107);
+  }
+}
+
+function linen({B}) {
+  use(0);
+  for(let i=0;i<4;i++) {
+    const x=i%2*.024;
+    B(x,0,.8+i*.064,.501,.336,.062,i%2?vellum:0xfff5dd);
+    B(x-.146,0,.801+i*.064,.018,.341,.062,oxblood);
+  }
+}
+
+// 6. Leave the approach clear between the passage and the side door.
+place(16.88,-33.25,'S',.93,.93,'stove',0xc2c9b7);
+place(18.93,-32.28,'N',2.4,.98,'desk',bottle);
+detail(18.93,-32.28,'N',0,0,papers);
+detail(19.83,-32.32,'N',0,0,'lamp');
+place(18.93,-33.29,'S',.79,.74,'armchair',oxblood);
+for(const e of [18.59,19.77]) place(e,-30.99,'N',.548,.56,'chair',bottle);
+detail(18.94,-33.87,'S',2.37,2.37,survey,68);
+for(const s of [-31.49,-29.60]) place(14.24,s,'E',.68,.635,'armchair',bottle);
+place(14.24,-30.54,'E',.64,.65,'table',mahogany);
+detail(14.24,-30.54,'E',0,0,'lamp');
+detail(13.78,-30.53,'E',2.16,1.22,survey,108);
+place(20.94,-31.91,'W',2.94,.61,'press',mahogany);
+detail(16.64,-28.71,'N',1.43,0,'drapes',bottle);
+detail(17.88,-31.22,'S',5.7,3.69,'rug',oxblood);
+lamp(17.88,-31.22,true);
+
+// 21. The two tiled stoves flank the sitting room on the passage side.
+for(const e of [13.88,20.01]) place(e,-37.03,'N',.9,.8,'stove',0xd7dece);
+for(const e of [15.1,19.21]) detail(e,-41.29,'S',1.47,0,'drapes',blue);
+place(13.79,-39.47,'E',2.21,.8,'sofa',blue);
+detail(13.22,-39.47,'E',2.36,1.32,'picture',bottle);
+place(15.31,-39.47,'S',.96,.88,'table',mahogany);
+detail(15.31,-39.47,'S',0,0,chess);
+place(15.31,-40.48,'S',.69,.69,'armchair',blue);
+place(15.31,-38.46,'N',.69,.69,'armchair',blue);
+place(19.21,-40.52,'S',1.96,.78,'desk',blue);
+detail(19.21,-40.52,'S',0,0,papers,true);
+detail(20.03,-40.52,'S',0,0,'lamp');
+place(19.21,-39.56,'N',.65,.62,'chair',blue);
+place(18.16,-36.79,'N',1.68,.56,'chest',mahogany);
+detail(18.16,-36.35,'N',1.73,1.23,'picture',blue);
+detail(16.93,-39.01,'S',5.54,3.76,'rug',blue);
+lamp(17.23,-39.13,true);
+
+// 22. Tied files, separate from the older muniments on the ground floor.
+place(22.12,-31.8,'E',3.58,.58,cases);
+place(26.22,-31.94,'W',3.13,.56,cases);
+place(24.37,-29.51,'N',2.13,.82,'desk',oxblood);
+detail(24.37,-29.51,'N',0,0,papers);
+detail(23.53,-29.51,'N',0,0,'lamp');
+place(24.37,-30.41,'S',.57,.57,'chair',oxblood);
+detail(24.12,-31.19,'S',2.36,3.95,'rug',bottle);
+lamp(24.12,-31.19);
+
+// 23. The bed backs onto the pier between the last two windows.
+place(29.54,-39.95,'S',1.35,2.26,'bed',blue);
+place(28.34,-40.55,'S',.64,.59,'table',mahogany);
+detail(28.34,-40.55,'S',0,0,'lamp');
+place(30.69,-40.55,'S',.63,.59,'chest',mahogany);
+place(32.61,-37.05,'N',.92,.94,'stove',0xd7dece);
+place(29.56,-36.82,'N',2.39,.68,'press',mahogany);
+place(27.18,-40.18,'E',.71,.72,'armchair',blue);
+detail(27.45,-41.29,'S',1.47,0,'drapes',blue);
+detail(31.56,-41.29,'S',1.47,0,'drapes',blue);
+detail(29.54,-38.63,'S',4.44,3.14,'rug',oxblood);
+detail(26.59,-40.12,'E',1.42,1.02,'picture',bottle);
+lamp(29.86,-38.69);
+
+// 24. Dressing room, with the water closet behind its own door.
+place(21.98,-40.44,'E',.69,.91,'wc');
+place(25.54,-40.82,'S',1.26,.64,'washstand',oak);
+place(22.52,-36.81,'N',1.82,.61,'press',mahogany);
+detail(25.54,-41.24,'S',1.041,.064,'mirror');
+place(25.96,-39.88,'W',.5,.46,boots);
+place(25.81,-36.74,'N',.53,.54,'chair',blue);
+detail(23.57,-38.17,'S',2.95,1.66,'rug',blue);
+lamp(23.48,-37.98);
+
+// 25 and 32. A narrow valet's room and the closets at the end of the wing.
+place(27.46,-31.69,'S',.95,2.05,'bed',0x887a63);
+place(28.53,-29.18,'N',1.53,.58,'chest',oak);
+detail(28.26,-29.18,'N',0,0,linen);
+place(29.21,-30.72,'W',1.04,.55,'washstand',oak);
+place(27.36,-29.83,'E',.52,.52,'chair',0x72533d);
+lamp(28.31,-31.17);
+place(30.96,-29.29,'N',.66,.95,'wc');
+place(30.38,-31.85,'E',1.26,.62,'washstand',oak);
+place(32.71,-32.43,'W',1.16,.57,'press',oak);
+lamp(31.66,-31.09);

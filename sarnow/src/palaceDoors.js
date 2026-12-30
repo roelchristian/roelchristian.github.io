@@ -11,7 +11,7 @@ const schedule=[
   'N','-','-','S','W','-','EN','-','EN','S','S','N','S','EN',
   'SW','N','NW','ES','EN','WN','ES','ES','WN','NW',
   'SW','S','SW','SW','SW','SW','SW','EN',
-  'NW','NW','NW','NE','NW','NW','WN','ES','EN','EN','WN','ES',
+  'NW','NW','NW','NE','N','NW','WN','ES','EN','EN','WN','ES',
   'WN','WN','WN','EN','EN','S','NE','N','SW','SW','EN','WN','SW',
   'W','WN','NW','NW','WN','NW','NW','SE','SW','S','SW','NW',
   'NW','NW','NW','NW','EN','ES','WN','SW'
@@ -22,6 +22,14 @@ const southSchedule=[
   'S','S','WS','-','WN','EN','ES','S','S','SW','SE','SW','N',
   'SW','SE','ES','EN','ES','WS','WS','NW','SW','EN','NW','SE',
   'SE','SE','SE','S','SE','NW','NW','NW','SW','NW','SW','EN','NW'
+];
+// Plate XXXII. Keep the state stair open to its landing. The small
+// doors between the suites open away from the narrow passage.
+const northSchedule=[
+  'E','N','NE','EN','WS','WN','WS','WN',
+  'SE','S','SE','SE','SE','SW','SE','SW','EN',
+  'NW','NW','NW','NE','NW','NW','WN',
+  'NW','WN','WN','NW','S','WN','EN','ES','EN','SW'
 ];
 function fitDoors(gaps,codes,upper) {
   return gaps.flatMap(([e,s,axis,w,d],i)=>{
@@ -42,7 +50,8 @@ export const southDoors=fitDoors(firstPlan.openings.filter(([,s])=>s>=10),southS
 // Add the north pair and the cross-passage entrance only once.
 export const saloonDoors=fitDoors(firstPlan.openings.filter(([e,s])=>
   (s===-10 && e< -1.25) || (s===0 && e===-1.25)),['S','W'],true);
-export const upperDoors=[...southDoors,...saloonDoors];
+export const northDoors=fitDoors(firstPlan.openings.filter(([,s])=>s< -10),northSchedule,true);
+export const upperDoors=[...southDoors,...saloonDoors,...northDoors];
 
 // One metre wide reference leaf. Slender gilded fillets on painted
 // joinery, darker oak and simple fielded panels in the service ranges.

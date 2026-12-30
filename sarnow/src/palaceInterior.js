@@ -4,6 +4,7 @@ import {buildLibrary,libraryGLSL} from './library.js';
 import {box,quad,surface} from './mesh.js';
 import {buildHalls} from './halls.js';
 import {buildSalons} from './salons.js';
+import {buildNorthWing,northLighting} from './northWing.js';
 import {buildSouthWing,southLighting} from './southWing.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
@@ -101,6 +102,7 @@ export function buildInterior() {
   buildGreatSaloon();
   buildSalons();
   buildSouthWing();
+  buildNorthWing();
   surface(0);
 }
 
@@ -232,6 +234,7 @@ void main() {
     lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+lamp*lamp*.29);
   }
   ${southLighting}
+  ${northLighting}
   if(h<.025) lit*=1.-.46*irradiance.a;
   if(upper && abs(pos.x)<10. && pos.z> -9.75) {
     // Pair of candle lustres over the two parquet stars.

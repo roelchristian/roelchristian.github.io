@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {northFirst,northGround,buildNorthWing} from '../src/northWing.js';
+import {northViews} from '../src/northViews.js';
+import {groundPlan,groundFurniture,firstFurniture,canWalkPalace} from '../src/palacePlan.js';
+import {firstPlan} from '../src/palaceFirst.js';
+import {doors,upperDoors,northDoors,doorAngle} from '../src/palaceDoors.js';
+import {storey,stairWells} from '../src/palaceStairs.js';
+import {palaceStep} from '../src/palaceAccess.js';
+import {palaceRoom} from '../src/indoorMap.js';
+import {lightMap} from '../src/palaceInterior.js';
+import {localMesh} from '../src/mesh.js';
+import {views} from '../src/estate.js';
+import {position,resumePosition} from '../src/tourState.js';
+
+assert.equal(northDoors.length,34);
+for(const door of northDoors) {
+  assert.equal(doorAngle(door,door.s,-11-door.e),Math.PI/2);
+  assert.equal(doorAngle(door,0,0),0);
+  assert.equal(doorAngle(door,0,0,true),Math.PI/2);
+}
+for(const [plan,items,all,leaves] of [[groundPlan,northGround,groundFurniture,doors],
+    [firstPlan,northFirst,firstFurniture,upperDoors]]) {
+  const pixels=lightMap(plan);
+  for(const rect of items) {
+    const [a,b,c,d]=rect, e=(a+c)/2,s=(b+d)/2;
+    assert(all.includes(rect) && !canWalkPalace(s,-11-e,plan));
+    const pixel=Math.floor((e+15)*10)+512*Math.floor((s+44.8)*10);
+    assert(pixels[4*pixel+3]>0);
+    for(const other of [...plan.walls,...stairWells,...all]) {
+      if(other===rect) continue;
+      const [l,t,r,u]=other;
+      assert(a>=r || b>=u || c<=l || d<=t,'Overlap '+rect+' with '+other);
+    }
+    // In the quadrant swept by each leaf, find the nearest point of
+    // the expanded furniture rectangle to the hinge.
+    for(const door of leaves) for(const side of door.hinges) {
+      const range=(x,y)=>[door.east?x-door.e:y-door.s,door.east?y-door.s:x-door.e];
+      const [l,t]=range(a-.04,b-.04), [r,u]=range(c+.04,d+.04);
+      const span=door.w/2-.032;
+      const left=span-(side>0?r:-l), right=span-(side>0?l:-r);
+      const back=door.swing*(door.swing>0?t:u)-Math.abs(door.offset);
+      const front=door.swing*(door.swing>0?u:t)-Math.abs(door.offset);
+      if(right<0 || front<0) continue;
+      assert(Math.hypot(Math.max(left,0),Math.max(back,0))>=door.span-.032,
+        'Swing at '+[door.e,door.s]+' strikes '+rect);
+    }
+  }
+}
+const {data}=localMesh(buildNorthWing);
+assert(data.count>0);
+for(let i=0;i<data.count;i++) {
+  const s=data.xyz[5*i], y=data.xyz[5*i+1], e=-11-data.xyz[5*i+2];
+  assert(s>=-42 && s<=-10 && e>=-12 && e<=34 && y>=22 && y<33);
+}
+
+for(const [name,[e,x,yaw,pitch,upper]] of Object.entries(northViews)) {
+  const camera={...views[0],boats:[],inPalace:true,x,z:-11-e,yaw,pitch,palaceRise:upper?storey:0};
+  assert(palaceStep(camera,x,camera.z),name);
+  assert(palaceRoom(x,camera.z,camera.palaceRise),name);
+  const saved=resumePosition(position(camera,false,false));
+  assert.equal(saved?.palaceRise,camera.palaceRise,name);
+  assert.equal(saved.x,x);
+  assert.equal(saved.z,camera.z);
+}
+// The full length of both cross passages and the aisles around the long table.
+for(const [rise,route] of [
+  ...[0,storey].map(h=>[h,[[-10.5,-35.11],[32.4,-35.11]]]),
+  [0,[[14.68,-37.5],[14.68,-40.61],[23.47,-40.61],[23.47,-37.52],[14.68,-37.52]]],
+  [storey,[[-6.18,-9.75],[-6.18,-11.71],[-5.47,-11.71],[-5.47,-15.53],[-3.96,-15.53],[.04,-15.53]]]
+]) {
+  const walker={palaceRise:rise,x:route[0][1],z:-11-route[0][0]};
+  for(const [e,s] of route.slice(1)) {
+    const dx=s-walker.x,dz=-11-e-walker.z,n=Math.ceil(Math.hypot(dx,dz)/.05);
+    for(let j=0;j<n;j++) {
+      const x=walker.x+dx/n,z=walker.z+dz/n;
+      assert(palaceStep(walker,x,z),'Blocked near '+[-11-z,x]);
+      walker.x=x;walker.z=z;
+    }
+  }
+}
+console.log('North wing furnishings, door swings, routes, illumination and saved views passed.');
