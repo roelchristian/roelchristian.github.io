@@ -145,7 +145,12 @@ function grove(i,j) {
       const turn=.78*x+.57*z,leaf=70+Math.floor(10*((.3187*x+.2131*z)%1+1)%10);
       treeWind(species,y,h,()=>{
         surface(39);
-        ring(x,y-1,z,.4*s,h*.86,.07*s,0x604731,4);
+        ring(x,y-1,z,(oak?.52:.41)*s,h*.86,.07*s,beech?0x777267:0x604731,4);
+        if(turn%3>1.7 || turn%3< -1.7) treeWind('fern',y,1,()=>{
+          const X=x+1.13*Math.cos(turn),Z=z+1.13*Math.sin(turn);
+          spray(X,y+.29,Z,1.31,1.22,0x637539,turn+.39,.41,3,leaf);
+          spray(X,y+.28,Z,1.21,1.19,0x556933,turn+1.94,-.45,3,leaf);
+        });
         for(let j=0;j<5;j++) {
           const a=turn+2.4*j,c=Math.cos(a),d=Math.sin(a);
           const u=r*(fir?.89-.16*j:.73-.09*j),v=y+h*(fir?.26+.145*j:.48+.09*j);
@@ -261,6 +266,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(!enclosed || (inPalace && y>=palaceFloor-.1)) outside();
     const flash=fireworkFlash(fireworks,still);
     const sky=daylight(minutes,weather.day),drying=laundryOut(weather,minutes/60);
+    const blossom=smooth((weather.day-110)/11)*smooth((138-weather.day)/11);
+    const fruit=smooth((weather.day-186)/26)*smooth((282-weather.day)/23);
+    const ripeness=smooth((weather.day-203)/44);
     const {sun,ambient,beam,dusk}=sky;
     if(dusk) windowLights(sky,lights);
     const cloud=weather.sky[0],snow=weather.cycle[3];
@@ -399,10 +407,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             r=161;g=122;b=78;
           }
           if(!inside && (kind===3||kind>=70&&kind<80)) {
-            if(tile===4) {
-              const bloom=.5*smooth((weather.day-110)/11)*smooth((138-weather.day)/11);
-              r+=(246-r)*bloom;g+=(211-g)*bloom;b+=(197-b)*bloom;
-            }
             r+=weather.cycle[2]*76;g-=weather.cycle[2]*29;
           }
           if(inside) {
@@ -437,9 +441,21 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // Keep short-range water coordinates through the depth test.
           if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
             colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];
-          if(!inside && tile>=0 && tile<=4)
-            buffer.spray(p,colour,foliage,tile&3,bytes[a+18],bytes[a+38],bytes[a+58]);
-          else buffer.draw(p,colour);
+          if(!inside && tile>=0 && tile<=4) {
+            const plate=(bytes[a+16]&3)+4*(bytes[a+17]&3);
+            let channel=0,mark=0;
+            if(tile===4 && (blossom||fruit)) {
+              const weight=blossom||fruit,pear=plate===12;
+              const red=blossom?247:114+72*ripeness;
+              const green=blossom?(pear?236:207):135+(pear?18:-83)*ripeness;
+              const blue=blossom?197:34;
+              channel=blossom?1:2;
+              const w=weight*(1-fog);
+              mark=rgb((colour&255)*(1-w)+red*w,(colour>>8&255)*(1-w)+green*w,
+                (colour>>16&255)*(1-w)+blue*w);
+            }
+            buffer.spray(p,colour,foliage,plate,bytes[a+18],bytes[a+38],bytes[a+58],channel,mark);
+          } else buffer.draw(p,colour);
           total++;
         }
       }

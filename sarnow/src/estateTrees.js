@@ -1,6 +1,6 @@
 // Each profile describes the mature half-spread, the first fork and the
 // turn of the lower scaffold branches. Heights come from the estate plans.
-import {treeWind,tri,quad,ring,tint,randomStream,surface,TAU} from './mesh.js';
+import {treeWind,tri,quad,ring,tint,randomStream,surface,TAU,unit,cross} from './mesh.js';
 import {spray} from './canopy.js';
 
 const profiles={
@@ -24,22 +24,43 @@ const mix=(p,q,t)=>p.map((v,i)=>v+t*(q[i]-v));
 // Plan and side views both need foliage. Turn the lower sprays almost
 // horizontal so one sees a broken ceiling from the saddle.
 export function plume(p,a,width,height,col,leaf,kind=0) {
-  spray(...p,width,height,col,a,.22,kind,leaf);
-  spray(...p,width*.9,height*1.04,tint(col,.92),a+1.67,-.37,kind,leaf);
-  spray(p[0],p[1]-.17*height,p[2],width*.95,width*.92,tint(col,.81),a+.47,1.27,kind,leaf);
+  const turn=sin(p[0]*.83+p[2]*.57+a),dip=cos(p[1]+a*1.44);
+  spray(...p,width,height,col,a,.22+.27*turn,kind,leaf);
+  const side=step(p,a+.69,width*.089*turn,.086*height*dip);
+  spray(...side,width*(.86+.1*dip),height*(1+.069*turn),tint(col,.92),a+1.63+.38*turn,-.39+.22*dip,kind,leaf);
+  spray(p[0],p[1]-.17*height,p[2],width*.95,width*.92,tint(col,.81),a+.47,1.27+.21*dip,kind,leaf);
 }
 
-// Twigs on outlying stands are tapered ribbons. At close quarters, turn
-// two ribbons through the elbow and continue the fork on either side.
+// Outlying stands use thin ribbons. A nearby scaffold has a section
+// normal to its own axis, so a low bough stays round when seen from below.
 function twig(p,q,a,w,col) {
   const dx=cos(a)*w,dz=sin(a)*w;
   tri([p[0]-dx,p[1],p[2]-dz],[p[0]+dx,p[1],p[2]+dz],q,col);
 }
-function branch(p,q,a,w,col) {
-  const u=cos(a)*w,v=sin(a)*w;
-  for(const [dx,dz] of [[u,v],[-v,u]]) {
-    quad([p[0]-dx,p[1],p[2]-dz],[p[0]+dx,p[1],p[2]+dz],
-      [q[0]+dx*.48,q[1],q[2]+dz*.48],[q[0]-dx*.48,q[1],q[2]-dz*.48],col);
+function limb(p,q,w,end,col,n=4) {
+  const axis=unit(q.map((v,i)=>v-p[i]));
+  const u=unit(cross(axis,Math.abs(axis[1])>.94?[1,0,0]:[0,1,0])),v=cross(axis,u);
+  const edge=(b,r,t)=>b.map((a,i)=>a+r*(u[i]*cos(t)+v[i]*sin(t)));
+  let a=edge(p,w,0),b=edge(q,end,0);
+  for(let j=1;j<=n;j++) {
+    const t=j*TAU/n,c=edge(p,w,t),d=edge(q,end,t);
+    quad(a,c,d,b,col);a=c;b=d;
+  }
+}
+
+function stem(foot,base,top,w,phase,bark,n,washed) {
+  const neck=step(foot,phase,.26*w,Math.min(.82,(base[1]-foot[1])*.48));
+  for(let j=0;j<n;j++) {
+    const a=phase+j*TAU/n,b=a+TAU/n;
+    const flare=t=>step(foot,t,w*(1.32+.16*sin(3*t)),0);
+    const joint=t=>step(neck,t,w*(1+.078*sin(3*t)),0);
+    const crotch=t=>step(base,t,w*.73,0);
+    const coat=washed?0xd5cfb7:bark;
+    quad(flare(a),flare(b),joint(b),joint(a),tint(coat,.78+.083*cos(3*a)));
+    const edge=t=>washed?mix(joint(t),crotch(t),.63+.098*sin(t*3)):joint(t);
+    if(washed) quad(joint(a),joint(b),edge(b),edge(a),tint(coat,.92+.051*cos(3*a)));
+    quad(edge(a),edge(b),crotch(b),crotch(a),tint(bark,.98+.061*cos(3*a)));
+    tri(crotch(a),crotch(b),top,bark);
   }
 }
 
@@ -56,7 +77,16 @@ function conifer(x,y,z,h,w,detail,rng,spruce) {
     const p=[x,y+h*((spruce?.12:.22)+(spruce?.83:.73)*t),z];
     const tip=step(p,a,d,d*(spruce?-.24+.46*t:.04+.21*t));
     const col=tint(hue,.73+.45*t+.21*rng());
-    if(detail || i<5) twig(p,tip,a+1.57,w*(.24-.16*t),0x4c3c2d);
+    if(detail && i<13) {
+      const joint=step(p,a,d*.64,d*(spruce?-.26:-.065));
+      limb(p,joint,w*(.28-.15*t),w*.085,0x4c3c2d,3);
+      twig(joint,tip,a+1.57,w*.09,0x59442e);
+      for(const k of [-1,1]) {
+        const side=step(joint,a+k*.92,d*.42,d*(spruce?-.19:.044));
+        twig(joint,side,a,w*.058,0x59442e);
+        spray(...side,d*.64,d*.53,tint(col,.86+.13*k),a+1.26*k,spruce?.37:1.13,1);
+      }
+    } else if(detail || i<5) twig(p,tip,a+1.57,w*(.24-.16*t),0x4c3c2d);
     const middle=mix(p,tip,.58);
     spray(...middle,d*2.06,d*1.48,col,a+1.57,1.17,1);
     if(detail) spray(...middle,d*1.56,d*.92,tint(col,.88),a,.05,1);
@@ -84,6 +114,11 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
   const fork=pollard?Math.min(2.45,h*.37):h*(profile.fork+.038*rng());
   const count=detail?10:5,base=[x,stool?y-.13:y+fork,z],top=[x,y+h*.93,z];
   const trunk=pollard?Math.max(.24,w*1.48):w;
+  if((detail || fruit) && !stool && !pollard) {
+    const lean=h*(fruit?.046:.029)*sin(phase*3);
+    base[0]+=lean*cos(phase);base[2]+=lean*sin(phase);
+    top[0]+=lean*cos(phase+.56)*1.64;top[2]+=lean*sin(phase+.56)*1.64;
+  }
   surface(39);
   if(pollard) {
     // Knob left by repeated cutting, with the rods all breaking from it.
@@ -93,8 +128,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
   } else if(!stool) {
     const foot=[x,y-(detail?.37:.75),z];
     if(detail || fruit) {
-      ring(...foot,trunk,y+fork-foot[1],trunk*.76,bark,detail?8:5);
-      ring(...base,trunk*.76,top[1]-base[1],.013,bark,5);
+      stem(foot,base,top,trunk,phase,bark,detail?9:6,fruit && x>108 && x<162 && z< -170 && z> -224);
     } else {
       for(let i=0;i<4;i++) tri(step(foot,phase+i*TAU/4,trunk*1.32,0),
         step(foot,phase+(i+1)*TAU/4,trunk*1.32,0),top,bark);
@@ -113,12 +147,32 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
       (end[1]-start[1])*profile.bend);
     const thick=trunk*(pollard?.23:.52-.28*f);
     if(detail || fruit || pollard) {
-      branch(start,bend,a,thick,bark);
-      twig(bend,end,a+1.57,thick*.57,bark);
-      twig(bend,end,a,thick*.5,bark);
+      limb(start,bend,thick,thick*.59,bark,detail?4:3);
+      if(detail) limb(bend,end,thick*.59,thick*.17,bark,3);
+      else twig(bend,end,a+1.57,thick*.61,bark);
       for(const side of [-1,1]) {
         const tip=step(end,a+side*1.36,r*.28,h*(trail?-.14:.1));
-        twig(mix(bend,end,.62),tip,a,thick*.29,bark);
+        const joint=mix(bend,end,.52+side*.13);
+        twig(joint,tip,a,thick*.29,bark);
+        if(detail || fruit) {
+          const split=mix(joint,tip,.52);
+          const shoot=step(split,a+side*.66,r*.22,h*(trail?-.089:.063));
+          twig(split,shoot,a+1.41,thick*.16,bark);
+          if(fruit && f<.71) {
+            // Thin pendulous fruiting wood below the lateral, with
+            // smaller sprays that break up the underside of the crown.
+            const whip=step(joint,a+.59*side,.46*r,-.084*h);
+            const spur=step(whip,a+side*1.33,.16*r,-.036*h);
+            twig(joint,whip,a+1.49,thick*.29,bark);
+            twig(whip,spur,a,thick*.14,bark);
+            spray(...spur,.52*r,.13*h,tint(hue,.88+.09*side),a+side*1.07,.31*side,kindId,leaf);
+          }
+          if(!trail) {
+            const col=tint(hue,.83+.33*f+.102*side);
+            spray(...tip,r*(.51+.08*side),h*(.148+.031*cos(a)),col,a+side*.66,
+              side*(.38+.47*sin(i)),kindId,leaf);
+          }
+        }
       }
     } else {
       twig(start,end,a+1.57,thick,bark);
@@ -135,7 +189,11 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
     }
     if(trail) for(let j=0;j<3;j++) {
       const drop=Math.min(end[1]-y-.48,h*(.21+.26*rng()));
-      const p=step(end,a+(j-1)*1.51,r*.32,-drop*.35);
+      const arm=a+(j-1)*1.51;
+      const joint=step(end,arm,r*.32,drop*.074);
+      twig(end,joint,arm+1.57,thick*.31,bark);
+      twig(joint,step(joint,arm,r*.063,-drop*.91),arm,thick*.113,bark);
+      const p=step(joint,arm,r*.032,-drop*.48);
       spray(...p,r*(.48+rng()*.42),drop*1.32,tint(col,.86+.27*rng()),a+1.24+j*.36,.11,2,leaf);
     }
   }

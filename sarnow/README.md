@@ -28,6 +28,8 @@ The [rose walk](./?view=rose-walk&date=06-21) leaves the south end of the terrac
 
 From the [park gate](./?view=gate&ride&date=05-21) the inner files of limes follow the drive. Horse chestnuts in the outer rows bear upright cream flowers in May. The [lower park](./?view=lower-park) opens out between spreading oaks, copper beeches and small groups of spruce. Look for apple and pear blossom in the [village](./?view=village&date=05-04), and for pollarded willows by the watercourses.
 
+Stand among the [apple trees in May](./?view=apple-trees&date=05-04) and return [in September](./?view=apple-trees&date=09-06). Blossom and fruit follow the same branches as the leaves. The [winter ride](./?view=wood&ride&season=winter) exposes the oak forks and the single leaders of the firs. The exact days of flowering and ripening are illustrative.
+
 At the [Water meadows](./?view=meadows&date=06-20), red and white clover grows amongst taller grasses and scattered flowers. Reeds stand in the [shallows](./?view=shallows) with sedges behind them. The [winter ride](./?view=wood&ride&season=winter) exposes the high forks of the beeches, lower oak boughs and hazel stools beneath the oaks. Individual planting choices and flowering dates are interpretations.
 
 A gust travels through neighbouring crowns and across the grass in real time, even with the clock accelerated. Oaks and walnuts move slowly, willow tips trail and the reeds bend in longer waves than the sedges. Rain and snow strengthen the wind. Reduced motion holds the planting still. Movement fades out over 58–128 m for trees and 18–46 m for low plants. The wind uses the existing vertex stream and leaves the cached sun shadows at rest.
@@ -256,6 +258,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | --- | --- |
 | valleyGrid.js, valleyRelief.js, valleyWater.js | Plate II contour grid, brook levels and yard terraces |
 | valleyPlan.js, landPlan.js, valleyLand.js | Valley roads, woods, crops, meadows and deer park |
+| canopy.js, canopyWorker.js, estateTrees.js | Sixteen foliage patterns, seasonal fruit and blossom, root flares and tapered boughs |
 | forestPlan.js, woodland.js, forestRender.js | Woodland contours, distance to the boundary, trunk collisions and instanced forest patches |
 | forestFinds.js, wayside.js | Discovery ranges, tally and roadside objects |
 | journal.js | Persistent discoveries, illustrated entries and browser storage |

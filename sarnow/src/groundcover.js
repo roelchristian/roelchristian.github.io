@@ -46,21 +46,28 @@ function tuft(x,y,z,h,rng) {
   grassWind(71+Math.floor(rng()*4),y);
   for(let j=0;j<5;j++) {
     const u=cos(a+j*2.4),v=sin(a+j*2.4),r=(.14+.66*rng())*h;
-    const b=x+.26*u*r,d=z+.26*v*r,w=.011+.016*rng();
+    const b=x+.26*u*r,d=z+.26*v*r,w=.0065+.011*rng();
     const left=[b-v*w,y-.084,d+u*w],right=[b+v*w,y-.084,d-u*w];
-    const tip=[x+u*r+.12*h,y+h*(.52+.7*rng()),z+v*r];
+    const tip=[x+u*r+.19*h,y+h*(.48+.64*rng()),z+v*r+.043*h];
+    const foot=tint(c,.64+.063*j);
     if(j===0) {
       const bend=s=>[x+.53*u*r+.022*h-s*v*w*.7,y+h*.68,z+.53*v*r+s*u*w*.7];
       const p=bend(-1),q=bend(1);
-      quad(left,right,p,q,c);
+      tri(left,right,p,foot,foot,c);tri(p,q,left,c,c,foot);
       tri(p,q,tip,c,c,tint(c,1.42));
-    } else tri(left,right,tip,c,c,tint(c,1.38));
+    } else tri(left,right,tip,foot,foot,tint(c,1.49));
   }
   if(rng()>.23) return;
-  const head=[x+h*.22,y+h*1.24,z+h*.08];
-  tri([x-.012,y-.08,z-.01],[x+.012,y-.08,z+.01],head,0x8f903f);
-  tri(head,[head[0]+.052,head[1]+.041,head[2]-.026],
-    [head[0]+.078,head[1]+.13,head[2]+.025],0xcdb76c);
+  // Ripening spikelets along a slender, leaning stem.
+  const head=[x+h*(.18+.12*cos(a)),y+h*1.19,z+h*.12*sin(a)];
+  tri([x-.008,y-.08,z-.009],[x+.008,y-.08,z+.009],head,0x7b803d,0x7b803d,0xc6ab61);
+  const seed=(t,r,b)=>[head[0]+cos(t)*r+b*.41,head[1]+b,head[2]+sin(t)*r];
+  const spikes=cos(a)>0?3:2;
+  for(let i=0;i<spikes;i++) {
+    const t=a+i*2.4,h=.094*i/spikes;
+    tri(seed(t,0,h),seed(t,.048-.011*i,h+.045),seed(t,0,h+.082),
+      0xa8904a,0xe1c478,0xd1b165);
+  }
 }
 
 function bloom(x,y,z,kind,rng) {
@@ -93,10 +100,17 @@ function bloom(x,y,z,kind,rng) {
       tri(b,c,petal(t+.64,.023,.053+.009*sin(5*t+a)),col,col,tint(col,1.4));
     }
   } else {
-    const count=kind===3?5:8;
+    // Harebells nod. Buttercups cup their petals round the centre and
+    // oxeye daisies carry flatter, longer white rays.
+    const count=kind===4?9:5;
     for(let j=0;j<count;j++) {
-      const t=a+j*TAU/count;
-      tri(tip,petal(t-.38,.054,.011),petal(t+.38,.054,.019),0xdf9f24,col,col);
+      const t=a+j*TAU/count,w=kind===4?.26:.58;
+      const r=(kind===4?.061:kind===3?.045:.029)+.005*sin(3*t);
+      const lift=(kind===4?.007:kind===3?.024:-.056)+.006*cos(t);
+      const u=petal(t-w,r,lift),v=petal(t+w,r,lift);
+      const centre=kind===2?0x573e94:0xd89215;
+      tri(tip,u,v,centre,tint(col,.94),col);
+      tri(u,v,petal(t,r+.009,lift+.007),tint(col,.94),col,tint(col,1.18));
     }
   }
 }
@@ -147,10 +161,11 @@ function waterside(x,y,z,reed,rng) {
     quad(p(a,0,-.013,-.14),p(a,0,.013,-.14),p(a,r,.009,h),p(a,r,-.009,h),0xa79854);
     quad(p(a,-.012,0,-.14),p(a,.012,0,-.14),p(a,r+.009,0,h),p(a,r-.009,0,h),0x8f8543);
     if(rng()<.59) {
-      const tip=p(a,r+.116,.018,h+.25);
-      for(const t of [a,a+1.57]) {
-        const top=p(a,r,0,h);
-        tri(top,[top[0]+.073*cos(t),top[1]+.15,top[2]+.073*sin(t)],tip,0x91673b,0xc4a473,0xc2af84);
+      const plumes=(f,w)=>p(a,r+.17*f*f,w,h+.31*f-.068*f*f*f);
+      for(let k=0;k<3;k++) {
+        const f=k*.23;
+        tri(plumes(f,0),plumes(f+.41,(k%2?1:-1)*(.072-.007*k)),plumes(f+.52,0),
+          0x80532f,0xc4a473,0xdbc091);
       }
     }
     reedWind(71,y);

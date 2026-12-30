@@ -162,11 +162,12 @@ void main(){
     bend=(code-31.*profile)/30.;
     room=0.;
   }
+  if(kind==39.) pictureUV=vec2(response,bend);
   if(room<0. && kind>=69. && kind<80.) {
-    float tile=mod(-1.-room,4.);
+    vec2 cell=mod(paint.rg,4.);
     vec2 corner=vec2(mod(paint.b,2.),mod(floor(paint.b*.5),2.));
-    pictureUV=(vec2(mod(tile,2.),floor(tile*.5))+corner)*.5;
-    pigment.b=floor(paint.b*.25)*4./255.;
+    pictureUV=(cell+corner)*.25;
+    pigment.rgb=(floor(paint.rgb*.25)*4.+1.5)/255.;
   }
   // Instanced peonies. The fourth field is 2 + the turn of the root.
   // The same phase clips each whole head in the camera, shadow and lake.
@@ -202,6 +203,11 @@ void main(){
     mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
     pos.xz=rot*pos.xz;
     n.xz=rot*n.xz;
+    // Open-grown and suppressed stems have different lean and crown
+    // breadth. The transform is identical across detail and shadow passes.
+    float vigour=fract(dot(stem.xz,vec2(.1371,.1137)))-.5;
+    pos.xz*=vec2(1.+.31*vigour,1.-.19*vigour);
+    pos.xz+=max(pos.y,0.)*vec2(.103*vigour,.049*(fract(turn*1.97)-.5));
     pos=stem.xyz-pos*stem.w;
     pigment.rgb*=.91+.19*cos(turn*3.1);
     if(paint.a==3.) pigment.r+=.044*sin(turn);
@@ -296,12 +302,22 @@ void main(){
 // leaves into clusters as the observer moves away.
 const leafMask=`
 uniform sampler2D sprays;
-float sprayLight(vec2 uv,float facing) {
-  vec4 leaf=texture(sprays,uv);
+vec3 sprayLight(vec2 uv,float facing) {
+  vec4 leaf=texture(sprays,uv,-.32);
   // A cluster seen edge-on should thin to nothing before its projected
   // outline collapses to a conspicuous straight stroke.
   if(leaf.a*smoothstep(.015,.19,facing)<.39) discard;
-  return .46+.94*leaf.r/max(.39,leaf.a);
+  vec3 ink=leaf.rgb/max(.39,leaf.a);
+  return vec3(.46+.94*ink.r,ink.gb);
+}
+vec3 orchardColour(vec3 base,vec2 uv,vec2 marks,float day) {
+  bool pear=uv.y>.75;
+  float bloom=smoothstep(110.,121.,day)*(1.-smoothstep(127.,138.,day));
+  vec3 petal=pear?vec3(.96,.946,.83):vec3(.98,.808,.763);
+  base=mix(base,petal,bloom*min(1.,marks.x*1.4));
+  float ripe=smoothstep(203.,247.,day);
+  vec3 fruit=mix(vec3(.46,.54,.143),pear?vec3(.78,.60,.21):vec3(.74,.195,.096),ripe);
+  return mix(base,fruit,marks.y*smoothstep(186.,212.,day)*(1.-smoothstep(259.,282.,day)));
 }`;
 export const shadowFragment=leafMask+`
 in vec3 n;
@@ -444,8 +460,9 @@ void main(){
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   ${palaceGlass}
-  float foliage=1.;
-  if(room<-.5) foliage=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
+  vec3 sprayInk=vec3(1.,0.,0.);
+  if(room<-.5) sprayInk=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
+  float foliage=sprayInk.x;
   if(interior.w==3.) {
     vec3 q=pos-interior.xyz;
     vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
@@ -493,7 +510,7 @@ void main(){
   else if(t==65.) base=texture(statuary,pictureUV).rgb;
   else if(t>=70. && t<80.) {
     base=mix(base,vec3(.67,.34,.09),.81*cycle.z);
-    if(room< -4.5) base=mix(base,vec3(.98,.83,.78),.5*smoothstep(110.,121.,ordinal)*(1.-smoothstep(127.,138.,ordinal)));
+    if(room< -4.5) base=orchardColour(base,pictureUV,sprayInk.yz,ordinal);
   }
   else if(t==4. || t==11. || t==42. || t==69. || t==34. || t==3.) snow=max(0.,N.y);
   else if(t==5. || t==35. || t==14.) snow=.4;
@@ -533,8 +550,9 @@ void main(){
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   ${palaceGlass}
-  float foliage=1.;
-  if(room<-.5) foliage=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
+  vec3 sprayInk=vec3(1.,0.,0.);
+  if(room<-.5) sprayInk=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
+  float foliage=sprayInk.x;
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   vec3 uv=shadowPosition(pos+N*.069)*.5+.5;
@@ -593,6 +611,12 @@ void main(){
       vec2 regional=pos.xz/${2*valleyLimit}.+.5;
       float forest=texture(woodFloor,regional).r;
       vec3 litter=mix(vec3(.32,.32,.15),vec3(.235,.267,.105),.5+swath);
+      if(forest>.02 && d<57.) {
+        float chips=noise(pos.xz*vec2(9.,17.)+.32*blade);
+        float moss=smoothstep(.42,.68,noise(pos.xz*.78)+.26*grass+.16*tex);
+        vec3 mulch=mix(vec3(.26,.205,.125),vec3(.46,.343,.196),smoothstep(.27,.8,chips));
+        litter=mix(litter,mix(mulch,vec3(.26,.33,.126),moss*cycle.x),.8*(1.-smoothstep(27.,57.,d)));
+      }
       base=mix(base,litter+.12*tex+.09*blade+.09*grass,forest);
       float track=smoothstep(.12,.86,texture(tracks,regional).r);
       float drive=mix(track,texture(lanes,atlas).r,edge);
@@ -754,19 +778,18 @@ void main(){
       vec3 autumn=mix(vec3(.63,.198,.056),vec3(.94,.66,.14),variety);
       base=mix(base,fresh*value,.75*cycle.y);
       base=mix(base,autumn*value,smoothstep(.26*variety,.69+.31*variety,cycle.z));
-      // Apple and pear blossom in the orchard and village dooryards.
-      if(room< -4.5 && ordinal>=110. && ordinal<=138.) {
-        float bloom=smoothstep(110.,121.,ordinal)*(1.-smoothstep(127.,138.,ordinal));
-        base=mix(base,vec3(.97,.841,.787)*value,bloom*smoothstep(.26,.73,noise(pos.xz*2.+pos.y)));
-      }
+      if(room< -4.5) base=orchardColour(base,pictureUV,sprayInk.yz,ordinal);
     }else if(type==3.) {
       base=mix(vec3(.39,.30,.176)+base*.24,base,.16+.84*cycle.x);
       base*=vec3(1.+.29*cycle.z,1.+.1*cycle.y-.15*cycle.z,1.);
     }
     if(room<-.5) {
-      base*=foliage;
+      // Cool the shaded layers and warm the translucent outer leaves.
+      float rim=pow(max(0.,dot(-normalize(view),sun)),3.)*strength*shadow;
+      base*=foliage*(vec3(.926,.97,1.)+vec3(.15,.064,-.045)*(foliage-.55));
+      base+=vec3(.093,.107,.024)*rim*smoothstep(.82,1.34,foliage);
       // Light scattered through thin leaves softens the plane of a spray.
-      direct=.18*strength+.65*direct+.17*shadow*strength;
+      direct=.16*strength+.42*direct+.42*shadow*strength;
     }
     direct=(.28+.72*direct)*(.6+.4*shadow);
     base+=tex*.052;
@@ -1094,8 +1117,19 @@ void main(){
   }else if(type==39.){ // Long, broken fissures in the bark
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
     float curve=noise(p*vec2(7.,1.2))-.5;
-    float furrow=noise(p*vec2(32.,2.9)+vec2(.85*curve,0.));
-    base+=vec3(.156,.14,.105)*(furrow-.5)+.122*curve+.072*tex;
+    float furrow=noise(p*vec2(32.,2.9)+vec2(1.35*curve,0.));
+    // Smooth beech, riven oak and a damp green wash on shaded root flares.
+    float rough=abs(pictureUV.x-1.)<.1?1.:abs(pictureUV.x-2.)<.1?.24:.72;
+    base+=rough*(vec3(.17,.145,.114)*(furrow-.5)+.122*curve)+.081*tex;
+    if(d<46. && pictureUV.x>.5) {
+      float nearBark=1.-smoothstep(26.,46.,d);
+      float cracks=noise(p*vec2(57.,6.)+vec2(1.62*curve+.24*tex,0.));
+      float cleft=1.-smoothstep(.12,.34,.45*cracks+.55*furrow);
+      base+=nearBark*(.071*(cracks-.5)-rough*.143*cleft);
+      float lichen=smoothstep(.55,.77,noise(p*4.)+.28*tex+.19*curve);
+      float damp=(1.-smoothstep(0.,.17,pictureUV.y))*(.66+.34*N.x);
+      base=mix(base,vec3(.33,.378,.205)+tex*.11,nearBark*lichen*(.24+.5*damp));
+    }
   }else if(type==44.){ // Lime render inside the stone dressings of the rose wall
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y-20.72);
     float drip=noise(p*vec2(7.,.82))-.5;

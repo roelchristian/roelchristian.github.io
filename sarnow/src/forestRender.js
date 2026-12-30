@@ -1,4 +1,4 @@
-import {treeWind,localMesh,tri,ring,tint,surface,TAU} from './mesh.js';
+import {treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
 import {woodedPatch,valleyLimit} from './forestPlan.js';
@@ -74,6 +74,13 @@ function deciduous(name,close) {
     const radius=w*(.56-.34*f);
     limb(start,bend,radius,bark,radius*.58);
     limb(bend,end,radius*.64,bark);
+    if(!oak && j<3) {
+      const joint=bend.map((v,k)=>v+.61*(end[k]-v));
+      const tip=step(end,a+.41,spread*.32,rise*.24);
+      limb(joint,tip,.23*radius,bark);
+      limb(joint,step(tip,a-.62,.54,.46),.15*radius,bark);
+      spray(...tip,width*.52,height*.46,tint(tone,1.07),a-.37,.72);
+    }
     for(const side of [-1,1]) {
       const angle=a+side*1.04;
       const fork=step(end,angle,width*.26,height*(side>0?.26:-.14));
@@ -113,30 +120,50 @@ function silverFir(close) {
   }
 }
 
+// Uneven buttress fluting merges the roots into the stem. A single
+// continuous surface avoids a second cylinder through the root collar.
+function buttress(w,top,tip,bark,name) {
+  const n=name==='fir'?6:8,oak=name==='oak',flute=oak?.65:name==='hornbeam'?.49:.34;
+  const section=(i,y,r,shift=0)=>step([shift,y,0],i*TAU/n,r,0);
+  for(let i=0;i<n;i++) {
+    const foot=k=>section(k,-1.6,w*(1.26+flute*(k%2)));
+    const waist=k=>section(k,.23+.12*sin(2*k*TAU/n),w*(1.1+flute*(k%2)));
+    const neck=k=>section(k,1.33+.27*cos(2*k*TAU/n),w*(1+.043*(k%2)),w*.086);
+    const shade=tint(bark,.81+.1*cos(i*TAU/5));
+    quad(foot(i),foot(i+1),waist(i+1),waist(i),shade);
+    quad(waist(i),waist(i+1),neck(i+1),neck(i),tint(bark,.92+.07*sin(i)));
+    quad(neck(i),neck(i+1),section(i+1,top,tip),section(i,top,tip),bark);
+    if(i%2) {
+      const root=step([0,0,0],i*TAU/n,w*(2.65+.68*cos(i)),-.23);
+      tri(waist(i),foot(i-1),root,shade);
+      tri(waist(i),root,foot(i+1),shade);
+    }
+  }
+}
+
+function understorey(name) {
+  const count=name==='fir'?3:name==='hornbeam'?5:4;
+  treeWind('fern',0,1,()=>{
+    for(let j=0;j<count;j++) {
+      const a=j*2.41+.23*count,d=.82+.68*(1+sin(3.6*j+count));
+      const h=.76+.26*sin(4*j),p=[d*cos(a),h*.31,d*sin(a)];
+      const green=tint(name==='fir'?0x567138:0x668138,.9+.16*cos(a));
+      spray(...p,h*1.42,h*1.36,green,a+.27,.58,3);
+      spray(...p,h*1.36,h*1.29,tint(green,.93),a+1.84,-.39,3);
+    }
+  });
+}
+
 function tree(name,close) {
   const {h,w,base,bark}=trees[name];
   surface(39);
   const top=name==='fir'?h:close?base+.32:h*.76;
-  ring(0,-1.6,0,w,top+1.6,close && name!=='fir'?w*.72:.06,bark,close?7:3);
   if(close) {
-    ring(0,-.6,0,w*1.57,1.39,w,tint(bark,.81),6);
-    for(let i=0;i<5;i++) {
-      const a=2.4*i;
-      limb([0,.26,0],step([0,0,0],a,w*(2.8+.38*cos(a)),-.18),w*.85,tint(bark,.73));
-    }
-  }
-  if(name==='fir') {
-    silverFir(close);
-    // A low patch on just one side of the roots. The turn of the
-    // individual tree puts it on different sides of the ride.
-    if(close) treeWind('hazel',0,.9,()=>{
-      for(let j=0;j<5;j++) {
-        const a=.56*j,d=.93+.18*cos(5*j);
-        spray(d*cos(a),.15,d*sin(a),1.12,1.06+.25*sin(4*j),
-          tint(0x5c7434,.86+.14*sin(5*j)),a+1.57,.55*sin(4*j),3);
-      }
-    });
-  } else deciduous(name,close);
+    buttress(w,top,name==='fir'?.06:w*.72,bark,name);
+    understorey(name);
+  } else ring(0,-1.6,0,w,top+1.6,.06,bark,3);
+  if(name==='fir') silverFir(close);
+  else deciduous(name,close);
 }
 
 // At the horizon a single crossed silhouette stands for four trees.

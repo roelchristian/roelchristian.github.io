@@ -1,3 +1,4 @@
+import {grassWind} from './herbs.js';
 import {hearth} from './hearths.js';
 import {box,quad,tri,ring,hip,tint,surface,randomStream} from './mesh.js';
 import {terrain} from './estate.js';
@@ -252,6 +253,22 @@ function cropBed([x,z,w,d],i) {
   }
 }
 
+// Give the mower a small missed collar of grass around each apple tree.
+function orchardGrass(x,z) {
+  const rand=randomStream(Math.round(x*239+z*1193));
+  for(let i=0;i<18;i++) {
+    const a=i*2.4,r=.2+.66*rand()**2,u=x+r*Math.cos(a),v=z+r*Math.sin(a);
+    const y=terrain(u,v),h=.32-r*.21+.086*rand(),leaf=tint(0x657736,.79+.51*rand());
+    grassWind(71,y);
+    for(let j=0;j<4;j++) {
+      const t=a+1.66*j,c=Math.cos(t),s=Math.sin(t),d=h*(.23+.84*rand());
+      tri([u+.019*s,y-.036,v-.019*c],[u-.019*s,y-.036,v+.019*c],
+        [u+c*d,y+h*(.5+.57*rand()),v+s*d],tint(leaf,.6),leaf,tint(leaf,1.41));
+    }
+  }
+  surface(0);
+}
+
 function orchard(tree) {
   for(const [a,b,x,z] of orchardRails) {
     const n=Math.ceil(Math.hypot(x-a,z-b)/3);
@@ -268,15 +285,12 @@ function orchard(tree) {
     }
   }
   for(let i=0;i<9;i++) for(let j=0;j<9;j++) {
-    const x=111+i*6.05,z=-173-j*6.05,h=5.95+rnd()*1.55,y=terrain(x,z);
+    const x=111+i*6.05,z=-173-j*6.05,h=5.95+rnd()*1.55;
     tree(x,z,h,false,tint(0x668235,.89+rnd()*.23));
-    ring(x,y-.15,z,h*.024,1.39,h*.021,0xc8c4a0,5);
-    for(let k=0;k<3;k++) {
-      const a=2.1*k+rnd(),dx=Math.cos(a)*1.32,dz=Math.sin(a)*1.32;
-      const end=[x+dx,y+h*.56,z+dz];
-      tri([x-.07,y+1.5,z-.07],[x+.07,y+1.5,z+.07],end,0x544632);
-      tri([x+.07,y+1.5,z-.07],[x-.07,y+1.5,z+.07],end,0x544632);
-    }
+    orchardGrass(x,z);
+    // The whitewashed stems and their forks belong to the fruit tree
+    // mesh. Preserve the survey seed for the height of the next tree.
+    for(let k=0;k<3;k++) rnd();
   }
   // Timber screw press by the wicket.
   const x=105,z=-191,y=terrain(x,z);

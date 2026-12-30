@@ -77,11 +77,17 @@ export function windSurface(kind,group,y,h) {
 }
 const groups={oak:1,walnut:1,beech:2,chestnut:2,lime:3,hornbeam:3,fir:4,spruce:4,
   alder:5,birch:5,apple:5,pear:5,willow:6,pollard:6,hazel:7};
+// Atlas addresses are independent of the wind and leaf-fall groups.
+// The low two bits of red and green hold column and row, respectively.
+const plates={beech:0,fir:1,willow:2,hazel:3,oak:4,hornbeam:5,lime:6,chestnut:7,
+  alder:8,pollard:9,walnut:10,apple:11,pear:12,spruce:13,birch:14,fern:15};
+let plate;
 export function treeWind(name,y,h,build) {
-  const previous=species,foot=root,size=height;
+  const previous=species,foot=root,size=height,oldPlate=plate;
+  plate=plates[name];
   herb=0;
-  species=groups[name];root=y;height=h;
-  try {return build();} finally {species=previous;root=foot;height=size;}
+  species=name==='fern'?groups.hazel:groups[name];root=y;height=h;
+  try {return build();} finally {plate=oldPlate;species=previous;root=foot;height=size;}
 }
 // Negative codes 1–5 are still sprays. 6–125 carry a species/tile pair
 // and one of ten flex levels. Avoid displacing the base of the trunk.
@@ -215,7 +221,8 @@ export function winterBoughs(x,y,z,h,r,detail=false) {
 export function leafQuad(a,b,c,d,colour,tile,kind,flip) {
   const paint=material,light=room,group=herb;
   surface(kind,-1-tile);
-  const left=(colour&~3)+flip,right=left^1;
+  const id=plate??(tile===4?plates.apple:tile);
+  const left=(colour&0xfcfcfc)|((id&3)<<16)|((id>>2)<<8)|flip,right=left^1;
   tri(a,b,c,left,right,right+2);
   tri(a,c,d,left,right+2,left+2);
   surface(paint,light);herb=group;

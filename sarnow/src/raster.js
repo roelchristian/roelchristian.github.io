@@ -1,3 +1,4 @@
+import {sheetSize,tileSize} from './canopy.js';
 // Software projection for browsers which cannot keep a WebGL context.
 // Coordinates are measured at pixel centres. Interpolate reciprocal depth
 // across a span so thin mouldings and distant hills share a single depth test.
@@ -7,22 +8,25 @@ export function raster(width,height,pixels) {
   let focal=1;
   // In camera space the two gradients satisfy dot(gradient, vertex)
   // = its texture coordinate. The same planes hold after near clipping.
-  let sheet,origin,ux,uy,uz,vx,vy,vz;
-  function spray(p,colour,atlas,tile,a,b,c) {
+  let sheet,origin,ux,uy,uz,vx,vy,vz,mask,accent,shade;
+  function spray(p,colour,atlas,tile,a,b,c,channel=0,mark=0) {
     const ax=p[4]*p[8]-p[5]*p[7],ay=p[5]*p[6]-p[3]*p[8],az=p[3]*p[7]-p[4]*p[6];
     const bx=p[7]*p[2]-p[8]*p[1],by=p[8]*p[0]-p[6]*p[2],bz=p[6]*p[1]-p[7]*p[0];
     const cx=p[1]*p[5]-p[2]*p[4],cy=p[2]*p[3]-p[0]*p[5],cz=p[0]*p[4]-p[1]*p[3];
     const det=ax*p[0]+ay*p[1]+az*p[2];
     if(Math.abs(det)<1e-10) return;
-    const k=511/det;
+    const k=(tileSize-1)/det;
     ux=k*(ax*(a&1)+bx*(b&1)+cx*(c&1))/focal;
     uy=k*(ay*(a&1)+by*(b&1)+cy*(c&1))/focal;
     uz=k*(az*(a&1)+bz*(b&1)+cz*(c&1));
     vx=k*(ax*(a>>1&1)+bx*(b>>1&1)+cx*(c>>1&1))/focal;
     vy=k*(ay*(a>>1&1)+by*(b>>1&1)+cy*(c>>1&1))/focal;
     vz=k*(az*(a>>1&1)+bz*(b>>1&1)+cz*(c>>1&1));
-    origin=(tile&1)*512+(tile>>1)*512*1024;
-    sheet=atlas;
+    origin=(tile&3)*tileSize+(tile>>2)*tileSize*sheetSize;
+    sheet=atlas;mask=channel;accent=mark;
+    // Precompute a cooler shadow colour per triangle for the dark halves
+    // of the leaves. The software path needs only one extra byte lookup.
+    shade=colour-((colour&0xf8f8f8)>>>3)-((colour&0x00f8f8)>>>3);
     draw(p,colour);
     sheet=null;
   }
@@ -52,7 +56,12 @@ export function raster(width,height,pixels) {
         if(sheet) {
           const x=i-row*width-cx,y=cy-row;
           const u=(ux*x+uy*y+uz)/z|0,v=(vx*x+vy*y+vz)/z|0;
-          if(sheet[4*(origin+v*1024+u)+3]<100) continue;
+          const index=4*(origin+v*sheetSize+u);
+          if(sheet[index+3]<100) continue;
+          depth[i]=z;
+          pixels[i]=mask && sheet[index+mask]>110?accent:
+            sheet[index] && sheet[index]<112?shade:colour;
+          continue;
         }
         depth[i]=z;pixels[i]=colour;
       }

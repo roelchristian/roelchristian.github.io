@@ -57,7 +57,7 @@ import {terrain,trees,lakeMargin,lake,fall as smoothStep} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
-import {leafSheet,sheetSize} from './canopy.js';
+import {leafSheet,sheetSize,prepareLeaves} from './canopy.js';
 import {shadowFragment,frame,meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
 // The water shader covers a wide rectangle. From a palace window only
@@ -90,6 +90,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // Use one full landscape program for the estate, mirror and Seehaus.
   // All three use the same materials. Only the clipping uniforms change.
   progress('Preparing the light and landscape…');
+  const leaves=prepareLeaves();
   const smoke=plumes();
   const [land,depth,plume,waterSky,drySky,ridges]=(await preparePrograms(gl,[
     ['Landscape',meshVertex,lightweight?lightFragment:meshFragment],
@@ -236,8 +237,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   }
   // Unit 17 is shared by the landscape and its depth pass. Premultiply
   // before filtering so transparent texels do not darken the leaf margins.
-  const sheet=leafSheet();
-  for(let k=0;k<sheet.length;k+=4) sheet[k]=sheet[k]*sheet[k+3]/255;
+  const sheet=(await leaves)??leafSheet();
+  for(let k=0;k<sheet.length;k+=4) {
+    const alpha=sheet[k+3]/255;
+    sheet[k]*=alpha;sheet[k+1]*=alpha;sheet[k+2]*=alpha;
+  }
   texture(17,sheetSize,sheetSize,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(sheet.buffer));
   gl.texParameteri(T,gl.TEXTURE_MAX_LEVEL,5);
   gl.generateMipmap(T);
