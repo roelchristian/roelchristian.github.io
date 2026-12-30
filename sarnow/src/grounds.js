@@ -28,7 +28,10 @@ function oval(x,z,rx,rz,width) {
   paths.push([Array.from({length:65},(_,i)=>[x+rx*Math.cos(i*Math.PI/32),z+rz*Math.sin(i*Math.PI/32)]),width]);
 }
 // Carriage approach, turning circles and the branch across the north lawn.
-road(6,[[1370,499],[1288,795],[1163,840],[1070,840],[980,840]]);
+// Ease the turn into the court over the whole sweep. The upper fork,
+// the two branches, the gate piers and the oval keep their positions.
+road(6,[[1370,499],[1351,596],[1330,685],[1286,760],
+  [1235,809],[1174,840],[1068,840],[980,840]]);
 oval(0,-45.2,14.55,16.6,5.1);
 road(3.6,[[870,840],[858,840]]);
 

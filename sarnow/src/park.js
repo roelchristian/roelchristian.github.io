@@ -38,7 +38,7 @@ import {buildParkSeats} from './parkSeats.js';
 import {buildParkSpecimens} from './parkSpecimens.js';
 import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerLawn} from './lowerPark.js';
-import {buildAvenue} from './avenue.js';
+import {buildAvenue,stableGrove} from './avenue.js';
 import {roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
 
 let rng=randomStream(1895);
@@ -339,6 +339,7 @@ function woodland() {
       plant(u,v,10+rng()*8,true);
     }
   }
+  stableGrove((x,z)=>occupied.has(key(x,z)));
   // The spring is set back into a shaded hollow. Keep its entrance
   // and the approach from the landing unobstructed.
   for(const [x,z] of [[-27,243],[-33,245],[-39,253],[-17,248],[-15,259],

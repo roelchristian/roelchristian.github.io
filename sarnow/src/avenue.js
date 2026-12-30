@@ -184,11 +184,11 @@ function verge(point,run,occupied) {
 // the bend and the deeper belt along the stable wall. Distances are in
 // survey metres (south, west, height). Keep the row generator independent.
 function frameCourt(occupied) {
-  const inside=[[-36,-136,16],[-31,-133,13,1],[-38,-128,19],
-    [-29,-105,16],[-33,-109,17],[-27,-100,12]];
+  const inside=[[-53,-132,16],[-47,-128,13,1],[-51,-124,19],
+    [-33,-105,16],[-39,-109,17],[-31,-99,12]];
   const stableSide=[[-25,-172,17],[-17,-169,19],[-10,-175,15],[-4,-165,19,-1],
     [2,-159,16],[8,-164,14],[9,-151,18],[17,-145,16],[11,-141,15],
-    [22,-135,17],[21,-120,18],[24,-114,16],[18,-106,15],[16,-95,12],[18,-86,13]];
+    [22,-135,17],[21,-120,18],[24,-114,16],[18,-106,15],[18,-98,12],[19,-91,11]];
   for(const group of [inside,stableSide]) for(const [x,z,h,side] of group) {
     if(occupied(x,z)) continue;
     const fork=avenueTree(x,z,h,randomStream(1777+x+13*z),x>0);
@@ -203,8 +203,39 @@ function frameCourt(occupied) {
   }
 }
 
+// Fir and spruce hold their needles through the bare season. Set the
+// tallest trees back towards the yards and let shorter, low-branched
+// spruces break up the view beneath them. Leave the court lawn clear.
+export function stableGrove(occupied) {
+  const belt=[
+    [-29,-187,9],[-35,-186,13],[-19,-185,11],[-41,-183,8],[-12,-183,10],
+    [-32,-182,12],[-24,-182,13],[-6,-181,7],[-38,-179,10],[-16,-179,14],
+    [-28,-178,11],[-9,-178,9],[-21,-177,10],[-34,-176,7],[3,-172,12],
+    [-11,-171,13],[-5,-171,9],[-20,-171,6],[-1,-168,14],[-14,-167,8],
+    [6,-166,11],[-8,-165,7],[14,-165,12],[1,-164,9],[9,-161,13],
+    [26,-161,9],[16,-161,9],[-2,-160,9],[21,-160,11],[13,-158,10],
+    [29,-157,8],[18,-156,11],[3,-155,8],[12,-155,7],[24,-154,12],
+    [7,-153,6],[14,-152,14],[21,-149,12],[11,-148,10],[25,-148,10],
+    [29,-147,10],[20,-144,8],[24,-143,12],[14,-143,7],[16,-141,10],
+    [20,-139,14],[29,-138,11],[15,-137,8],[26,-136,9],[19,-132,10],
+    [26,-130,13],[23,-125,10],[27,-125,10],[17,-124,9],[26,-120,12],
+    [18,-118,8],[23,-117,7],[26,-116,9],[27,-112,10],[20,-112,9],
+    [17,-111,8],[25,-109,8],[24,-105,12],[31,-103,9],[19,-102,7],
+    [24,-101,9],[15,-101,6],[31,-99,12],[24,-97,11],[19,-95,8],
+    [16,-94,7],[31.5,-90,11],[23.5,-88,9],[20,-87,6],[31,-87,8],
+    [23.5,-84,7]
+  ];
+  for(const [x,z,h] of belt) {
+    if(occupied(x,z) || trees.some(([u,v])=>Math.hypot(x-u,z-v)<2.4)) continue;
+    const w=.021*h;
+    trees.push([x,z,.37+w]);
+    estateTree(x,terrain(x,z),z,h,w,h>11 && x%2!==0?'fir':'spruce',true);
+  }
+}
+
 export function buildAvenue(occupied) {
   const {spans,run}=alignment(),rand=randomStream(189504);
+  const insideEnd=run-139,outerEnd=run-64;
   function point(d,offset=0) {
     const s=spans.find(s=>d<=s.run+s.length)??spans.at(-1);
     return [s.x+s.u*(d-s.run)-s.v*offset,s.z+s.v*(d-s.run)+s.u*offset];
@@ -216,7 +247,7 @@ export function buildAvenue(occupied) {
     const young=rand()<.055;
     const h=young?5.6+rand()*2.6:14.5+rand()*4.7+(outer?.8:0);
     const [fx,fy,fz]=avenueTree(x,z,h,randomStream(Math.floor(rand()*4294967296)),outer);
-    if(!outer && !young && run-d>=108 && d%82<11) {
+    if(!outer && !young && d<=insideEnd && d%82<11) {
       const [a,b]=point(d),length=Math.hypot(a-x,b-z);
       perch('drive'+Math.round(d),side,fx,fy,fz,h,h*.266,(a-x)/length,(b-z)/length);
     }
@@ -224,9 +255,9 @@ export function buildAvenue(occupied) {
   verge(point,run,occupied);
   // Distances back from the turning circle. Release the inside (right)
   // file first so the south wing appears before the central pavilion.
-  for(let d=19;d<run-64;d+=10.6+rand()*1.55) {
+  for(let d=19;d<outerEnd;d+=10.6+rand()*1.55) {
     for(const side of [-1,1]) {
-      if(side>0 && run-d<108) continue;
+      if(side>0 && d>insideEnd) continue;
       row(d,side,false);
       if(d<314 || (d>419 && d<484) || (side>0 && d<380)) row(d,side,true);
     }

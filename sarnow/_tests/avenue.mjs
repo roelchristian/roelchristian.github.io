@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {driveSheet,markDrive} from '../src/avenue.js';
+import {batches} from '../src/mesh.js';
 import {buildPark} from '../src/park.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {canStand,trees,ground} from '../src/estate.js';
@@ -48,7 +49,8 @@ function approach(metres) {
 
 // Allow for the spread of the crowns on the open lawn. The smaller
 // trees inside the iron railings belong to the court itself.
-for(const [metres,tx,tz] of [[95,35,-46],[75,0,-24.5],[50,-35,-46],[35,-42,-46],[35,42,-46]]) {
+for(const [metres,tx,tz] of [[135,35,-46],[95,35,-46],[95,0,-24.5],[75,0,-24.5],
+    [55,-35,-46],[45,-42,-46],[45,42,-46],[35,-42,-46],[35,42,-46]]) {
   const [x,z]=approach(metres);
   for(const [u,v] of trees) {
     if(v<=z || v>=-65) continue;
@@ -58,6 +60,29 @@ for(const [metres,tx,tz] of [[95,35,-46],[75,0,-24.5],[50,-35,-46],[35,-42,-46],
 }
 assert.ok(trees.filter(([x,z])=>x>10 && x<27 && z< -84 && z> -145).length>=7,
   'Keep the stable side screened');
+// Foliage material 69 keeps its needles in January. Check the upper
+// bend, the middle of the stable wall and its return by the court.
+const evergreen=[0,0,0];
+for(const {x,z,data} of batches.values()) {
+  if(x< -64 || x>64 || z< -224 || z> -32) continue;
+  const {bytes,xyz,count}=data;
+  for(let i=0;i<count;i+=3) {
+    if(bytes[i*20+19]!==69) continue;
+    const a=xyz[i*5],b=xyz[i*5+2];
+    if(a< -42 || a>33 || b< -190 || b> -82) continue;
+    evergreen[b< -150?0:b< -110?1:2]++;
+  }
+}
+assert.ok(evergreen.every(n=>n>500),'Gaps in the winter screen');
+// The door should enter the normal 16:9 picture early and approach
+// the centre progressively as the rider follows the curve.
+function bearing(m) {
+  const [x,z]=approach(m),[a,b]=approach(m+1),[c,d]=approach(m-2);
+  return Math.atan2(c-a,d-b)-Math.atan2(-x,-24.5-z);
+}
+assert.ok(bearing(95)<Math.atan(16/9*Math.tan(57*Math.PI/360)));
+for(let m=95;m>=50;m-=5)
+  assert.ok(bearing(m)>bearing(m-5),'Entrance slips back out of view at '+m+' m');
 for(const speed of [5.5,11,16]) {
   const [x,z,yaw]=approach(150),motion={speed};
   const camera={x,z,yaw,mounted:true,y:ground(x,z)+eyeHeight(true)};
