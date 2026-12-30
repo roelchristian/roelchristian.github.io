@@ -70,17 +70,17 @@ function edging(sx,sz,y,rng) {
   const inside=[[3.8,8.33],[7.83,4.3],[27.17,4.3],[28.2,5.33],[28.2,28.67],
     [27.17,29.7],[4.83,29.7],[3.8,28.67],[3.8,8.33]].map(p=>world(sx,sz,p));
   const rows=[];
-  surface(1);
+  surface(38);
   for(let k=1;k<outer.length;k++) {
     const a=outer[k-1],b=outer[k],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.94);
     tri(at(a,y+.105),at(b,y+.105),[16*sx,y+.105,51+17*sz],0x879951);
     for(let i=0;i<n;i++) rows.push([lerp(a,b,i/n),lerp(inside[k-1],inside[k],i/n)]);
   }
   rows.push(rows[0]);
-  surface(0);
+  surface(16);
   sweep(rows,[[0,.04],[0,.122,0xa39378],[.04,.145,0xe0ceac],[.27,.145,0xd8c5a1],
     [.27,.103,0xa39676],[1,.11,0x685135]],y,rng);
-  surface(3);
+  surface(34);
   sweep(rows,[[.29,.105],[.33,.415,0x354e28],[.44,.495,0x536d31],[.84,.495,0x637e3b],
     [.97,.42,0x49632f],[1,.105,0x354923]],y,rng);
 }
@@ -111,6 +111,7 @@ function flowering(x,y,z,r,col,rng,base) {
       const size=r*(.23+.1*rng());
       return [u+size*Math.cos(t),h+r*(.25*rng()-.09),v+size*Math.sin(t)];
     };
+    surface(33);
     const c=tint(col,.88+.24*rng()),first=p(a);
     let b=first;
     for(let j=1;j<=5;j++) {
@@ -122,6 +123,7 @@ function flowering(x,y,z,r,col,rng,base) {
       tri(b,q,[u,h+r*.055,v],j%2?c:tint(c,1.13));
       b=q;
     }
+    surface(3);
     // Leaves emerging between the flower heads.
     const t=a+1.36;
     const leaf=[x+r*Math.cos(t),y+r*.77,z+r*Math.sin(t)];
@@ -129,7 +131,7 @@ function flowering(x,y,z,r,col,rng,base) {
   }
 }
 function bed(rows,y,col,rng) {
-  surface(5);
+  surface(36);
   sweep(rows,[[0,.129],[1,.129,0x654a35]],y,rng);
   surface(3);
   for(const [a,b] of rows) {
@@ -145,7 +147,7 @@ function quarter(sx,sz,y,trees,rng) {
   edging(sx,sz,y,rng);
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
-    surface(3);
+    surface(34);
     sweep(rows,[[0,.1],[.025,.45,0x304924],[.09,.56,0x455f29],[.5,.59,0x608036],
       [.91,.56,0x5b7934],[.975,.45,0x47622c],[1,.1,0x304924]],y,rng);
     for(const [a,b] of [rows[0],rows.at(-1)])
@@ -167,6 +169,7 @@ function quarter(sx,sz,y,trees,rng) {
     trees.push([x,z,.88]);
     ring(x,y+.1,z,1.1,.04,1.1,0x5b462f,16);
     ring(x,y+.13,z,.105,.37,.086,0x50432b,7);
+    surface(34);
     ring(x,y+.36,z,.71,.18,.89,0x314927,12);
     ring(x,y+.54,z,.89,1.42,.23,0x395c32,12);
     ring(x,y+1.96,z,.23,.25,.11,0x466439,12);
@@ -190,13 +193,17 @@ function citrus(x,y,z,face,rng) {
   const iron=0x544b3b,brass=0xbd9e5f;
   surface(0);
   for(const dx of [-.25,.25]) box(x+dx,y-.04,z,.1,.13,.57,iron);
+  surface(17);
   const stave=(i,r,h)=>[x+r*Math.cos(i*TAU/18),y+h,z+r*Math.sin(i*TAU/18)];
   for(let i=0;i<18;i++) {
     quad(stave(i,.37,.075),stave(i+1,.37,.075),stave(i+1,.44,.9),stave(i,.44,.9),
       tint(0x809183,.87+.21*rng()));
   }
+  surface(18);
   for(const [h,r] of [[.07,.39],[.68,.44],[.845,.46]]) ring(x,y+h,z,r,.055,r,brass,18);
+  surface(36);
   ring(x,y+.89,z,.4,.013,.4,0x47392c,18);
+  surface(18);
   for(const sign of [-1,1]) {
     const handle=(i,r)=>[x+r*Math.cos(i*TAU/10),y+.53+r*Math.sin(i*TAU/10),z+sign*.43];
     for(let i=0;i<10;i++) quad(handle(i,.055),handle(i,.077),handle(i+1,.077),handle(i+1,.055),iron);
@@ -214,14 +221,37 @@ function citrus(x,y,z,face,rng) {
     quad(badge(a-u,b+v,.43),badge(c-u,d+v,.43),badge(c+u,d-v,.43),badge(a+u,b-v,.43),iron);
   }
   const h=y+2.5+rng()*.18;
+  surface(17);
   ring(x,y+.885,z,.07,1.23,.046,0x6b4a2e,7);
   surface(3);
   tuft(x,h,z,1,1.07,0x35572b,rng,12);
   for(let i=0;i<21;i++) {
     const t=i*2.4,k=(i-10)/11,r=Math.sqrt(1-k*k);
     const u=Math.cos(t)*r,v=Math.sin(t)*r;
-    tuft(x+.72*u,h+.73*k,z+.72*v,.39,.4,tint(0x47702d,.78+.32*rng()),rng);
-    if(rng()<.82) orange(x+1.01*u,h+.97*k-.04,z+1.01*v,.049+rng()*.013);
+    const leafColour=tint(0x47702d,.78+.32*rng());
+    tuft(x+.72*u,h+.73*k,z+.72*v,.379,.35,leafColour,rng);
+    const tip=[x+1.01*u,h+1.01*k,z+1.01*v];
+    const edge=j=>{
+      const a=j*TAU/9;
+      return [tip[0]+.237*(Math.sin(t)*Math.cos(a)+k*Math.cos(t)*Math.sin(a)),
+        tip[1]-.237*r*Math.sin(a),tip[2]+.237*(k*Math.sin(t)*Math.sin(a)-Math.cos(t)*Math.cos(a))];
+    };
+    for(let j=0;j<9;j++) {
+      tri(edge(j),edge(j+1),[x+.7*u,h+.7*k,z+.7*v],tint(leafColour,.92));
+      tri(edge(j),edge(j+1),[x+1.12*u,h+1.12*k,z+1.12*v],tint(leafColour,1.05+.14*Math.sin(j)));
+    }
+    // Pairs of glossy lanceolate leaves at the tips of the current growth.
+    for(let j=0;j<11;j++) {
+      const a=t+j*2.4,b=a+.75*Math.sin(j*3.71);
+      const l=Math.sin(a)*.286,m=Math.cos(a)*.286;
+      const p=[x+.86*u+l,h+.83*k+.213*Math.sin(3*a),z+.86*v+m];
+      const dx=.208*Math.sin(b),dz=.208*Math.cos(b);
+      const tip=[p[0]+dx,p[1]+.15*Math.sin(a*3.3),p[2]+dz];
+      for(const s of [-1,1])
+        tri(p,[p[0]+dx*.46+s*dz*.24,(p[1]+tip[1])*.5+.028,p[2]+dz*.46-s*dx*.24],
+          tip,s>0?0x62833e:0x45652b);
+    }
+    if(rng()<.82) orange(x+1.133*u,h+1.1*k-.04,z+1.133*v,.049+rng()*.013);
   }
 }
 
@@ -236,7 +266,7 @@ export function buildParterre(y,trees,terrain,finish=.051) {
     }
     // Two long oval beds of white peonies flank the foot of the steps.
     const floor=terrain(16*sx,12.2);
-    surface(5);
+    surface(36);
     ring(16*sx,floor-.06,12.2,8.3,.17,8.12,0x654c36,36,.13);
     surface(3);
     for(let i=0;i<24;i++) {

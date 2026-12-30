@@ -186,12 +186,12 @@ for(const x of [47.8,61.3]) for(const z of [26,37,48,59]) roses.push([x,z]);
 
 // Paint the same centre lines used in the map into a small, one-channel
 // ground mask. Sampling it in world space follows the hills without floating.
-export function roadMask(size) {
+export function roadMask(size,span=1600,cx=-190,cz=172) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
-  const k=size/1600;
-  ctx.setTransform(k,0,0,k,size/2+190*k,size/2-172*k);
+  const k=size/span;
+  ctx.setTransform(k,0,0,k,size/2-cx*k,size/2-cz*k);
   ctx.lineCap=ctx.lineJoin='round';
   ctx.strokeStyle='#fff';
   for(const [x,z,w,d] of gravelCourts) ctx.fillRect(x-w/2,z-d/2,w,d);

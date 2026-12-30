@@ -4,6 +4,7 @@ import {terrain,shore,trees} from './estate.js';
 import {buildHouses} from './houses.js';
 import {buildCivic} from './civic.js';
 import {buildCourts,frame} from './buildings.js';
+import {buildPalaceLandscape} from './palace-landscape.js';
 import {buildParterre} from './garden-detail.js';
 import {buildFountain} from './fountain.js';
 import {buildFollies} from './follies.js';
@@ -92,20 +93,76 @@ function crown(x,y,z,r,h,color,n=6) {
     tri(hi[i],hi[j],[x,y+h,z],tint(color,1.09+.16*rng()));
   }
 }
+// Smaller sprays soften the ends of the lower boughs near the paths.
+function spray(x,y,z,r,h,col,rand) {
+  const phase=TAU*rand();
+  for(let i=0;i<8;i++) {
+    const t=phase+i*2.4, w=r*(.72+rand()*.27);
+    const u=Math.cos(t)*w,v=Math.sin(t)*w;
+    const a=[x+.71*u,y-h*.32,z+.71*v];
+    const b=[x+1.07*u,y-h*(.47+rand()*.24),z+1.07*v];
+    const top=[x+.93*u,y+.16*h,z+.93*v];
+    const left=[x+u-v*.26,y-h*.22,z+v+u*.26],right=[x+u+v*.27,y-h*.14,z+v-u*.27];
+    tri(a,b,left,tint(col,.81));
+    tri(a,b,right,tint(col,.71));
+    tri(left,top,b,tint(col,.9+.25*rand()));
+    tri(right,top,b,tint(col,1.05+.23*rand()));
+  }
+}
 function tree(x,z,h,detail=false,color=pick(greens)) {
   const y=terrain(x,z)-.32,r=h*(.22+rng()*.109);
+  const close=detail && x> -90 && x<110 && z> -81 && z<90;
+  const foliage=close && randomStream(Math.round(x*997+z*73));
   trees.push([x,z,h*.023+.37]);
+  if(close) surface(39);
   ring(x,y,z,h*.023,h*.64,h*.009,0x514434,detail?7:4);
+  if(close) {
+    ring(x,y+.12,z,h*.034,h*.039,h*.022,0x594e3b,9);
+    for(let i=0;i<8;i++) {
+      const a=i*2.4, u=h*.03*Math.cos(a),v=h*.03*Math.sin(a);
+      const b=[x+1.23*u,y+.426,z+1.23*v];
+      const t=1.55+foliage()*.89;
+      const tip=[x+t*u,y+.294,z+t*v],stem=[x+.679*u,y+.8+foliage()*.41,z+.679*v];
+      for(const s of [-1,1]) {
+        const edge=[x+u-s*.37*v,y+.27,z+v+s*.37*u];
+        tri(stem,edge,b,s===1?0x5c4b39:0x493c2c);
+        tri(b,edge,tip,0x574b37);
+      }
+    }
+    // Woodruff in the shade of the old lime behind the chapel seat.
+    if(x===74.7 && z===52) {
+      surface(3);
+      for(let i=0;i<128;i++) {
+        const a=i*2.4, r=.43+foliage()*.96;
+        const u=x+r*Math.cos(a),v=z+r*Math.sin(a),floor=terrain(u,v);
+        const b=[u,floor+.14*foliage()+.03,v];
+        for(let j=0;j<6;j++) {
+          const t=j*TAU/6+a,dx=.167*Math.cos(t),dz=.167*Math.sin(t);
+          const tip=[u+dx,b[1]+foliage()*.1,v+dz];
+          for(const s of [-1,1]) tri(b,[u+.59*dx+.26*s*dz,b[1]+.071,v+.59*dz-.26*s*dx],tip,
+            tint(s>0?0x638437:0x486b34,.69+.56*foliage()));
+        }
+        tri([u-.022,floor-.14,v],[u+.022,floor-.14,v],b,0x49622d);
+      }
+    }
+  }
   surface(3);
   crown(x,y+h*.67,z,r,h*.37,color,detail?10:5);
   if(detail) {
     for(let i=0;i<14;i++) {
       const t=i*2.4, spread=r*(.44+rng()*.56);
       const cx=x+Math.cos(t)*spread,cy=y+h*(.45+rng()*.41),cz=z+Math.sin(t)*spread;
-      crown(cx,cy,cz,r*(.34+rng()*.37),h*(.1+rng()*.12),tint(color,.88+.33*rng()));
+      const width=r*(.34+rng()*.37),height=h*(.1+rng()*.12),tone=tint(color,.88+.33*rng());
+      crown(cx,cy,cz,width,height,tone);
+      if(close) spray(cx,cy,cz,width,height,tone,foliage);
       if(i%3===0) {
         surface(0);
-        tri([x-.2,y+h*.23,z],[x+.2,y+h*.23,z+.25],[cx,cy,cz],0x514434);
+        if(close) {
+          surface(39);
+          const w=h*.011;
+          const base=i=>[x+w*Math.cos(i*TAU/5),y+h*.21,z+w*Math.sin(i*TAU/5)];
+          for(let i=0;i<5;i++) tri(base(i),base(i+1),[cx,cy,cz],0x514434);
+        }else tri([x-.2,y+h*.23,z],[x+.2,y+h*.23,z+.25],[cx,cy,cz],0x514434);
         surface(3);
       }
     }
@@ -244,10 +301,8 @@ function woodland() {
       }
     }
   }
-  for(const sign of [-1,1]) for(let i=0;i<8;i++) {
-    const u=sign*25.5,v=-47-i*1.4;
-    crown(u,terrain(u,v)+1.3,v,1.6,1.66,0x516f38);
-  }
+  // Keep the distant water margin independent of the court limes.
+  rng=randomStream(597195348);
   for(let i=0;i<140;i++) {
     const x=-143+rng()*102,z=401+rng()*98;
     if(Math.abs(x+9+(z-339)*.8)<13 && z<460) continue;
@@ -260,8 +315,23 @@ function woodland() {
 function chapelGrounds() {
   tree(74.7,52,16,true,0x70863e);
   const [seat,start,,end]=limeSeat, level=terrain(seat,(start+end)/2);
-  for(const z of [start+.4,end-.4]) box(seat,level-.12,z,.45,.52,.27,limestone);
-  box(seat,level+.4,(start+end)/2,.63,.14,end-start,limestone);
+  surface(16);
+  for(const z of [start+.49,end-.49]) {
+    box(seat,level-.1,z,.62,.17,.36,0xb9a78a);
+    box(seat,level+.07,z,.48,.085,.28,limestone);
+    box(seat,level+.155,z,.39,.164,.23,0xb69f82);
+    box(seat,level+.319,z,.545,.067,.29,limestone);
+  }
+  box(seat,level+.386,52,.636,.074,end-start-.07,0xc3ae92);
+  box(seat,level+.46,52,.677,.059,end-start,limestone);
+  // Flush kerb around the eight-metre square, interrupted by the rose walk.
+  const y=terrain(81,42);
+  for(const k of [-1,1]) for(let i=0;i<4;i++) {
+    box(81+k*(i+.5),y-.055,46,.985,.091,.133,limestone);
+    for(const side of [-1,1])
+      box(81+side*4,y-.055,42+k*(1.05+.736*(i+.5)),.13,.091,.722,limestone);
+  }
+  surface(0);
   for(const [x,z] of [[67,70],[70,73],[71,69],[74,72],[85,63],[102,21],
       [101,16],[108,18],[106,23],[58,0],[93,-22],[90,-26],[96,-25],[97,-20]])
     tree(x,z,10+rng()*4,true);
@@ -269,15 +339,17 @@ function chapelGrounds() {
       [71,-10],[78,-19],[84,-20]]) tree(x,z,6.5,true,0x637b39);
 
   // Clipped hedge with a gap on each side for the chaplain's walk.
+  surface(34);
   for(const [a,b,c,d] of rectoryHedges) {
     const n=Math.ceil(Math.hypot(c-a,d-b)/.55);
     const w=Math.abs(c-a)/n||.6, depth=Math.abs(d-b)/n||.6;
     for(let i=0;i<n;i++) {
       const x=a+(c-a)*(i+.5)/n,z=b+(d-b)*(i+.5)/n,y=terrain(x,z);
       box(x,y-.12,z,w,1.14,depth,hedge);
-      crown(x,y+.96,z,.41,.36,0x536a32);
+      crown(x,y+.96,z,.39,.22,0x536a32);
     }
   }
+  surface(0);
 }
 
 function garden() {
@@ -291,41 +363,12 @@ function garden() {
     quad(edge(-36.5,z),edge(36.5,z),edge(36.5,z+.5),edge(-36.5,z+.5),gravel);
   }
   surface(0);
-  // Low box and roses in the carriage oval leave the portal visible from
-  // the piers. Use a separate seed for the foliage around the twelve crowns.
-  ring(0,21.985,-45.2,7.2,.105,7.2,limestone,72,.74);
-  ring(0,22.09,-45.2,7.04,.26,6.98,hedge,72,.74);
-  ring(0,22.35,-45.2,6.4,.015,6.4,0x92984f,72,.74);
-  const bloom=randomStream(1879);
-  surface(3);
-  for(let i=0;i<12;i++) {
-    const a=TAU*(i+.5)/12;
-    const x=4.9*Math.sin(a),z=-45.2+3.47*Math.cos(a);
-    crown(x,22.51,z,.54,.25,0x455f2f);
-    for(let j=0;j<48;j++) {
-      const t=j*2.4,r=.82*Math.sqrt(bloom()),dx=r*Math.sin(t),dz=r*Math.cos(t);
-      const y=22.64+.47*bloom()-.25*r;
-      const u=x+dx,v=z+dz;
-      const leaf=tint(0x59732c,.61+.73*bloom());
-      tri([x,22.37,z],[u-.13,y-.09,v-.08],[u+.13,y,v+.08],leaf);
-      tri([u,y-.22,v],[u+.14,y-.06,v-.05],[u-.11,y+.019,v+.09],leaf);
-      if(j%3===0) {
-        const col=tint([0xc44a47,0xf09176,0xffebcc,0xd86462][j%4],.87+.13*bloom());
-        const petal=k=>[u+.087*Math.sin(k),y+.05+.024*Math.cos(2*k),v+.084*Math.cos(k)];
-        for(let k=0;k<5;k++) {
-          const l=petal(k*TAU/5),m=petal((k+1)*TAU/5);
-          tri(l,m,[u,y-.042,v],col);
-          tri(l,m,[u,y+.095,v],tint(col,1.19));
-        }
-      }
-    }
-  }
-  surface(0);
+  buildPalaceLandscape();
   buildParterre(y,trees,terrain,finish);
   buildFountain(y+finish);
   // Preserve the original seed for the outlying woodlands independently
   // of the number of flowers and leaves in the formal beds.
-  rng=randomStream(1186544538);
+  rng=randomStream(2680339218);
   buildCourts(crown);
 }
 

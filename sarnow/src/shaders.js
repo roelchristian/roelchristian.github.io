@@ -75,7 +75,7 @@ flat in vec4 pigment;
 out vec4 color;
 uniform highp sampler2DShadow shade;
 uniform bool mirrored;
-uniform sampler2D lanes,canopy,weather;
+uniform sampler2D lanes,canopy,weather,walks;
 void main(){
   if(mirrored && pos.y<0.) discard;
   vec3 view=eye-pos;
@@ -98,22 +98,31 @@ void main(){
     normal.xz=toLocal*N.xz;
     if(type!=26.) type=type==29.?11.:type-14.;
   }
-  if(type==1.){ // lawns
+  if(type==1. || type==38.){ // lawns
     float blade=noise(pos.xz*1.7)-.5;
     float swath=noise(pos.xz*.12)-.5;
     base+=vec3(.13,.12,.06)*swath+.085*blade+.1*tex;
-    float waterline=-11.65*smoothstep(0.,224.,210.-pos.z)*smoothstep(425.,514.,-pos.x);
-    float sand=(1.-smoothstep(.08,1.7,pos.y-waterline))*smoothstep(80.,132.,pos.z);
-    base=mix(base,vec3(.60,.53,.355),sand);
-    // Continuous gravel route from the parterre, bending to the pier.
-    float offset=9.*smoothstep(174.,307.,pos.z);
-    float path=abs(pos.x+offset)-2.4-.21*blade;
-    float walk=(1.-smoothstep(-.18,.27,path))*step(85.,pos.z)*step(pos.z,314.);
-    vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
-    float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
-    float drive=texture(lanes,atlas).r*edge;
-    direct*=1.-texture(canopy,atlas).r*edge*(1.-weight);
-    base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade,max(walk,drive));
+    vec2 site=pos.xz-vec2(12.,0.);
+    float nearHouse=1.-smoothstep(96.,107.,max(abs(site.x),abs(site.y)));
+    float grass=noise(pos.xz*vec2(87.,48.))-.5;
+    float stripe=sin(pos.x*1.4+.075*blade+.13*swath);
+    base+=nearHouse*(.136*grass+vec3(.026,.029,.012)*stripe);
+    if(type==1.) {
+      float waterline=-11.65*smoothstep(0.,224.,210.-pos.z)*smoothstep(425.,514.,-pos.x);
+      float sand=(1.-smoothstep(.08,1.7,pos.y-waterline))*smoothstep(80.,132.,pos.z);
+      base=mix(base,vec3(.60,.53,.355),sand);
+      // Continuous gravel route from the parterre, bending to the pier.
+      float offset=9.*smoothstep(174.,307.,pos.z);
+      float path=abs(pos.x+offset)-2.4-.21*blade;
+      float walk=(1.-smoothstep(-.18,.27,path))*step(85.,pos.z)*step(pos.z,314.);
+      vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
+      float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
+      float drive=texture(lanes,atlas).r*edge;
+      vec2 verge=vec2(tex,grass)*.065+vec2(swath,blade)*.036;
+      drive=mix(drive,texture(walks,(site+verge)/216.+.5).r,nearHouse);
+      direct*=1.-texture(canopy,atlas).r*edge*(1.-weight);
+      base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),max(walk,drive));
+    }
   }else if(type==2.){ // glass
     float sky=reflect(-normalize(view),N).y;
     base+=vec3(.22,.245,.24)*smoothstep(-.15,.52,sky);
@@ -121,17 +130,17 @@ void main(){
   }else if(type==3.){ // foliage
     direct=(.28+.72*direct)*(.6+.4*shadow);
     base+=tex*.052;
-    if(abs(pos.x)<36. && pos.z>10. && pos.z<86. && pos.y<25.) {
-      // Small leaves break up the flat cut faces of the box at eye level.
+    if(abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {
+      // A coarser leaf in the tree canopy than on the clipped borders.
       vec2 uvLeaf=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
-      float leaves=noise(uvLeaf*42.)-.5;
-      base+=vec3(.16,.19,.085)*leaves+.067*(noise(uvLeaf*3.)-.5);
+      float leaves=noise(uvLeaf*(pos.y>25.?13.:42.))-.5;
+      base+=vec3(.194,.22,.112)*leaves+.096*(noise(uvLeaf*3.)-.5);
     }
   }else if(type==4.){ // lead seams
     float t=abs(N.z)>abs(N.x)?pos.x:pos.z;
     float line=(1.-smoothstep(.015,.055,abs(fract(t*1.6)-.5)))*(1.-smoothstep(.12,.45,fwidth(t)));
     base+=.075*line*(1.-smoothstep(45.,145.,d))+.045*tex;
-  }else if(type==5.){ // gravel
+  }else if(type==5. || type==35.){ // gravel
     // Fine flint and a warmer, compacted bed. Mipmaps soften the grit
     // before individual stones become smaller than a pixel.
     float grit=noise(pos.xz*93.);
@@ -281,8 +290,9 @@ void main(){
     if(pos.y<23.54) base*=.96+.04*smoothstep(22.,23.54,pos.y);
   }else if(type==17.){ // Oak stiles, rails and raised panels
     float v=pos.y-22., u=abs(N.x)>.7?pos.z:pos.x;
-    bool rail=abs(N.z)>.7 && (v<1.17 || (v>1.86 && v<2.12) || v>3.44);
+    bool rail=pos.x<41. && abs(N.z)>.7 && (v<1.17 || (v>1.86 && v<2.12) || v>3.44);
     vec2 wood=rail?vec2(v,u):vec2(u,v);
+    if(abs(pos.x-54.5)<.6 && pos.z>23. && pos.z<56.) wood=vec2(abs(N.y)>.7?pos.x:pos.y,pos.z);
     float quarter=noise(wood*vec2(6.,1.2));
     float waviness=quarter*.016+.0035*sin(wood.y*7.+wood.x*15.);
     float band=noise(vec2((wood.x+waviness)*72.,wood.y*2.4));
@@ -297,10 +307,62 @@ void main(){
     float polish=.14*smoothstep(-.2,.55,R.y)+.12*pow(1.-min(1.,abs(dot(normalize(view),N))),2.);
     base+=metal*(vec3(1.,.84,.59)*(polish+.48*gleam))+.055*tex;
     if(type==19.) base*=1.08+.092*sin(pos.y*2.3)+.033*tex;
+  }else if(type==30.){ // Hand-floated chapel and rectory limewash
+    vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
+    float run=noise(p*vec2(6.,.55))-.5;
+    float chalk=noise(p*2.6+tex*.22)-.5;
+    base+=.059*run+.066*chalk+.082*(noise(p*58.)-.5)+.067*tex;
+    float height=pos.y-(pos.z>16.?21.8:22.);
+    base*=.84+.16*smoothstep(.2,1.35,height+.21*run);
+  }else if(type==31.){ // Coloured quarries behind the lead cames
+    vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
+    vec3 ray=reflect(-normalize(view),N);
+    float ripple=noise(p*vec2(19.,8.))-.5;
+    float sky=smoothstep(-.09,.24,ray.y+.095*ripple);
+    base=base*(.89+.19*ripple)+vec3(.14,.165,.195)*sky+.051*tex;
+    base+=.13*pow(1.-min(1.,abs(dot(N,normalize(view)))),3.);
+    direct*=.35;
+  }else if(type==32.){ // Copper, with green salts below the folds
+    vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
+    float rain=noise(p*vec2(12.,1.4))-.5;
+    float bloom=noise(p*4.+.2*tex);
+    base+=vec3(.04,.13,.11)*smoothstep(.46,.84,bloom+.2*rain)+.07*tex+.078*rain;
+    base+=.22*pow(max(0.,dot(reflect(-normalize(view),N),sun)),12.);
+  }else if(type==33.){ // Light through the outer petals
+    float rim=1.-clamp(dot(N,normalize(view)),0.,1.);
+    base+=vec3(.062,.039,.034)*rim+.037*tex;
+    direct=(.27+.73*direct)*(.73+.27*shadow);
+  }else if(type==34.){ // Cut box, with small leaves catching the light
+    vec2 p=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
+    float leaves=noise(p*43.)-.5;
+    float shoot=noise(p*vec2(9.,6.)+tex*.42)-.5;
+    base+=vec3(.24,.28,.13)*leaves+.113*shoot+.085*tex;
+    direct=(.17+.83*direct)*(.63+.37*shadow);
+  }else if(type==36.){ // Worked earth
+    float clod=noise(pos.xz*24.)-.5;
+    base+=.133*clod+.123*tex+.085*(noise(pos.xz*4.)-.5);
+  }else if(type==39.){ // Long, broken fissures in the bark
+    vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
+    float curve=noise(p*vec2(7.,1.2))-.5;
+    float furrow=noise(p*vec2(32.,2.9)+vec2(.85*curve,0.));
+    base+=vec3(.156,.14,.105)*(furrow-.5)+.122*curve+.072*tex;
+  }else if(type==37.){ // Garden brick in alternating courses of headers and stretchers
+    vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y-20.72);
+    float course=floor(p.y/.085);
+    vec2 scale=vec2(mix(.286,.143,mod(course,2.)),.085);
+    vec2 brick=p/scale+vec2(.5*mod(floor(course*.5),2.)+.25,.0);
+    vec2 px=fwidth(p);
+    vec2 joint=abs(fract(brick+.5)-.5)*scale;
+    vec2 mortar=1.-smoothstep(vec2(.001),vec2(.008)+px*.55,joint);
+    float f=1.-smoothstep(.027,.108,max(px.x,px.y));
+    float kiln=noise(floor(brick)+.5)-.5;
+    base+=vec3(.19,.145,.116)*kiln*f+.079*tex+.065*(noise(p*83.)-.5);
+    base=mix(base,vec3(.69,.575,.46)+.1*tex,max(mortar.x,mortar.y)*f*.86);
+    if(pos.z>16.) base*=.74+.26*smoothstep(0.,.66,p.y+.09*tex);
   }else{base+=.035*tex;}
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
   // The pale gravel court and terrace throw light back into shaded reveals.
-  if((type>=11. && type<=19.) || type==26.) {
+  if((type>=11. && type<=19.) || type==26. || type==30. || type==37.) {
     ambient+=vec3(.166,.101,.023)*(1.-direct)*(.91-.3*N.y);
     ambient-=.14*max(0.,-N.y);
     // A softer lateral source keeps the shaded stone profiles legible.

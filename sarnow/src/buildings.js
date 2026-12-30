@@ -1,15 +1,15 @@
-import {box,quad,tri,ring,TAU,randomStream,tint,surface} from './mesh.js';
-import {buildings,walls,crossings,roses} from './grounds.js';
+import {box,quad,tri,ring,tint,surface} from './mesh.js';
+import {buildings,walls,crossings} from './grounds.js';
 import {buildSeehaus} from './seehaus.js';
 import {lakeGarden} from './lakeGarden.js';
 import {buildOrangery} from './orangery-detail.js';
-import {face} from './palace.js';
-import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
+import {buildChapel} from './chapel-detail.js';
+import {buildRoseGarden} from './rose-detail.js';
+import {rectory} from './chapelPlan.js';
 import {terrain,trees} from './estate.js';
 
 const cream=0xf2dfb6, trim=0xfff0cd, plinth=0xb6a48c, slate=0x525e60;
 const iron=0x304b48,shutter=0x3e5844,glass=0x39515b,wood=0x765035,brick=0xac6547;
-const rnd=randomStream(1565955535);
 
 // Local coordinates keep the two fronts of the lake house on the same axis.
 export function frame(x,y,z,angle=0) {
@@ -105,6 +105,42 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
   }
 }
 
+// The inner court is an open screen. The two high piers carry stone
+// urns, while the stocks at the rose wickets finish in smaller balls.
+function finial(x,y,z,urn) {
+  const profile=urn?[[.34,0],[.34,.08],[.22,.13],[.18,.25],[.26,.32],
+    [.39,.39],[.51,.53],[.535,.68],[.495,.71],[.407,.9],[.355,.99],
+    [.46,1.03],[.47,1.1],[.34,1.15],[.225,1.25],[.084,1.29],[.097,1.38],[.024,1.46]]:
+    [[.18,0],[.18,.05],[.105,.09],[.142,.14],[.19,.24],[.168,.34],[.092,.41],[.012,.43]];
+  for(let i=1;i<profile.length;i++) {
+    const [r,h]=profile[i-1],[rt,top]=profile[i];
+    ring(x,y+h,z,r,top-h,rt,i===3||i===11?0xb6a589:0xdccaab,urn?16:10);
+  }
+}
+function courtPiers() {
+  surface(16);
+  for(const side of [-1,1]) {
+    const x=side*4.3,y=terrain(x,-65);
+    const {block}=frame(x,y,-65);
+    block(0,-.2,0,1.36,4.06,1.36,0xab987e);
+    for(const [base,h,w] of [[-.22,.35,1.79],[.13,.29,1.64],[.42,.093,1.73],
+      [.513,.081,1.56],[3.18,.087,1.57],[3.267,.24,1.47],[3.507,.085,1.58],
+      [3.592,.085,1.69],[3.677,.116,1.84],[3.793,.116,1.73],[3.909,.105,1.3]])
+      block(0,base,0,w,h,w,h>.19?0xcabd9f:0xe2d3b6);
+    for(let k=0;k<7;k++) block(0,.594+k*.37,0,1.44,.354,1.44,k%3?0xdacaad:0xd4c4a6);
+    for(const s of [-1,1]) {
+      block(0,.923,s*.739,1.12,1.983,.068,0xb9a687);
+      block(0,1.006,s*.785,.983,1.816,.04,0xe1d3b7);
+      block(0,1.087,s*.808,.826,1.654,.032,0xcab89a);
+      for(const a of [-1,1]) block(a*.49,.982,s*.784,.062,1.877,.089,0xeee0c6);
+      for(const h of [.96,2.824]) block(0,h,s*.79,1.07,.069,.101,0xecdbbd);
+    }
+    finial(x,y+4.014,-65,true);
+    trees.push([x,-65,1.24]);
+  }
+  surface(0);
+}
+
 function enclosures() {
   for(const side of [-1,1]) for(let i=0;i<5;i++)
     box(side*(42.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
@@ -112,12 +148,27 @@ function enclosures() {
     // Step the coping bay by bay so the base remains bedded on the slope.
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
     const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;
+    const roseWall=!rail && a>=41 && c<=68 && b>=19 && d<=65 && b<=65 && d>=19;
+    const screen=rail && h===1.55;
     const point=t=>[a+(c-a)*t/bays,b+(d-b)*t/bays];
     const levels=Array.from({length:bays},(_,i)=>terrain(...point(i+.5)));
     for(let j=0;j<bays;j++) {
-      const [x,z]=point(j+.5), {block}=frame(x,levels[j],z,angle);
+      surface(roseWall?37:screen?16:0);
+      const [x,z]=point(j+.5), {block,p}=frame(x,levels[j],z,angle);
       block(0,-.74,0,width,.74+(rail?.42:h),.35,rail?plinth:0xb87958);
-      if(rail) {
+      if(screen) {
+        block(0,.36,0,width,.093,.435,0xdaccaf);
+        surface(0);
+        for(const k of [.52,h-.27,h-.104]) block(0,k,0,width,.05,.066,0x303a36);
+        const n=Math.ceil(width/.204);
+        for(let i=2;i<=n-2;i++) {
+          const u=width*(i/n-.5);
+          block(u,.44,0,.033,h-.432,.033,0x263833);
+          ring(...p(u,h-.063,0),.047,.039,.038,iron,4);
+          ring(...p(u,h-.024,0),.042,.066,.065,iron,4);
+          ring(...p(u,h+.042,0),.065,.139,.004,0x384844,4);
+        }
+      }else if(rail) {
         for(const y of [.42,h-.17]) block(0,y,0,width,.075,.09,iron);
         for(let i=-width/2+.25;i<width/2-.2;i+=.265) {
           block(i,.39,0,.046,h-.34,.046,iron);
@@ -126,27 +177,38 @@ function enclosures() {
       }else{
         block(0,-.56,0,width,.86,.42,0x92644c);
         block(0,h-.14,0,width,.14,.43,0x985d41);
-        block(0,h,0,width,.115,.52,plinth);
+        if(roseWall) {
+          surface(16);
+          block(0,.29,0,width,.07,.455,0xbfa584);
+          block(0,h-.024,0,width,.082,.49,0xb39874);
+          block(0,h+.058,0,width,.098,.53,0xd2bd99);
+          block(0,h+.156,0,width,.05,.412,0xc3ac88);
+        }else block(0,h,0,width,.115,.52,plinth);
       }
     }
     for(let j=0;j<=bays;j++) {
       const [x,z]=point(j), y=Math.max(levels[j-1]??-Infinity,levels[j]??-Infinity);
       const {block}=frame(x,y,z,angle);
+      if(screen && Math.abs(x)<5) continue;
+      surface(roseWall?37:screen?16:0);
       block(0,-.81,0,.55,h+.95,.55,rail?cream:0xa06647);
+      if(roseWall||screen) {
+        surface(16);
+        block(0,-.15,0,.65,.46,.65,plinth);
+        block(0,.31,0,.695,.101,.695,0xd4c1a3);
+        block(0,h-.073,0,.574,.13,.574,0xc8b496);
+      }
       block(0,h+.04,0,.61,.1,.61,rail?plinth:0x874d38);
       block(0,h+.14,0,.69,.15,.69,plinth);
+      if(roseWall||screen) {
+        block(0,h+.29,0,.572,.075,.572,0xd5c6a7);
+        if(roseWall && (z===41 || z===43 || x===53.1 || x===55.9))
+          finial(x,y+h+.365,z,false);
+      }
     }
+    surface(0);
   }
-  // The gate piers are just outside the width of the main drive.
-  for(const side of [-1,1]) {
-    const x=side*4.3, y=terrain(x,-65);
-    box(x,y-.25,-65,1.43,4.09,1.43,cream);
-    for(const h of [0,.32,3.36,3.78]) box(x,y+h,-65,1.71,.19,1.71,plinth);
-    for(let k=0;k<7;k++) box(x,y+.6+k*.396,-65,1.47,.37,1.47,cream);
-    ring(x,y+4,-65,.38,.66,.67,cream,10);
-    ring(x,y+4.66,-65,.69,.54,.09,plinth,10);
-    trees.push([x,-65,1.24]);
-  }
+  courtPiers();
   for(const [x,z,w,d] of crossings) {
     const {block,roof}=frame(x,22,z);
     const long=w>d;
@@ -184,126 +246,17 @@ function enclosures() {
   trees.push([84,-89,.71]);
 }
 
-function roseGarden(crown) {
-  for(const [x,z] of roses) {
-    ring(x,20.71,z,2.93,.17,3.02,0x8b6344,22);
-    for(let j=0;j<7;j++) {
-      const a=j*TAU/6,r=j===6?0:1.95;
-      const u=x+Math.cos(a)*r,v=z+Math.sin(a)*r;
-      ring(u,20.76,v,1.14,.12,1.14,0x65472f,10);
-      crown(u,21.47,v,1.04,.83,0x536736,7);
-      for(let i=0;i<9;i++) {
-        const t=i*2.42;
-        crown(u+.74*Math.cos(t),21.86+rnd()*.38,v+.74*Math.sin(t),.27,.21,
-          [0xcd4d54,0xffb2a5,0xf1a094,0xb2354a][(i+j)%4],4);
-      }
-    }
-    trees.push([x,z,2.75]);
-  }
-  for(const z of [26.4,52.4]) {
-    for(const s of [-1,1]) {
-      box(54.5,20.72,z+s*2.09,.9,.61,.27,plinth);
-      box(54.16,21.26,z+s*2.09,.17,.87,.16,iron);
-    }
-    for(let i=0;i<4;i++) box(54.19+i*.21,21.33,z,.18,.09,5.22,wood);
-    for(let i=0;i<3;i++) box(54.15,21.65+i*.17,z,.11,.14,5.22,wood);
-  }
-}
-
-// XLVI. The nave and three facets of the sanctuary share a single roof.
-// Heights and trim follow the old house where the plans give no elevation.
-function gardenChapel() {
-  const ivory=0xfff3d8, sandstone=0xd3b893, darkRoof=0x394650;
-  const [north,west]=chapel[0], south=chapel[5][0], east=chapel[2][1];
-  const x=(north+south)/2, y=terrain(x,west);
-  const {block,p}=frame(x,y,west);
-  const eastRidge=p(0,10.85,-11),westRidge=p(0,10.85,-3);
-  const ridge=[westRidge,eastRidge,eastRidge,eastRidge,eastRidge,westRidge];
-  const edge=(i,h,lip=0)=>{
-    const [u,v]=chapel[i];
-    return [u+Math.sign(u-x)*lip,y+h,v+(v===west?lip:v===east?-lip:0)];
-  };
-  for(let i=0;i<chapel.length;i++) {
-    const j=(i+1)%chapel.length;
-    const band=(bottom,top,lip,col)=>{
-      quad(edge(i,bottom,lip),edge(j,bottom,lip),edge(j,top,lip),edge(i,top,lip),col);
-      if(lip) for(const h of [bottom,top])
-        quad(edge(i,h),edge(j,h),edge(j,h,lip),edge(i,h,lip),col);
-    };
-    band(-.25,6.35,0,ivory);
-    band(-.27,.56,.105,sandstone);
-    band(5.89,6.25,.18,trim);
-    band(6.25,6.38,.36,darkRoof);
-    surface(4);
-    tri(edge(i,6.38,.36),edge(j,6.38,.36),ridge[j],darkRoof);
-    if(ridge[i]!==ridge[j]) tri(edge(i,6.38,.36),ridge[j],ridge[i],darkRoof);
-    surface(0);
-  }
-  // Across the nave the third northern window gives way to the sacristy.
-  for(const sign of [-1,1]) {
-    const flank=face(x+sign*4,west,-sign*Math.PI/2,y);
-    for(const d of sign<0?[2.3,5]:[2.3,5,7.65]) flank.window(sign*d,1.53,3.69,1.32,true);
-    for(const d of [-.38,-3.65,-6.34,-10.6]) {
-      if(sign<0 && d < -6) continue;
-      block(sign*4,.56,d,.28,5.33,.36,trim);
-      for(const h of [.55,5.67]) block(sign*4,h,d,.41,.22,.52,sandstone);
-    }
-    block(sign*3.65,.55,0,.41,5.36,.31,trim);
-    face(x,east,Math.PI,y).window(sign*1.22,1.82,3.18,.81,true);
-  }
-  // Enclosed west porch, with a small oculus above its pediment.
-  const front=porch[0][1]-west, w=porch[2][0]-porch[0][0];
-  block(0,-.21,front/2,w,3.65,front,ivory);
-  block(0,-.22,front/2,w+.16,.55,front+.16,sandstone);
-  block(0,3.24,front/2,w+.34,.24,front+.4,trim);
-  tri(p(-1.83,3.48,front+.15),p(1.83,3.48,front+.15),p(0,4.49,front+.15),trim);
-  for(const sign of [-1,1])
-    quad(p(0,4.52,0),p(0,4.52,front+.32),p(sign*2,3.45,front+.32),p(sign*2,3.45,0),darkRoof);
-  face(x,west+front,0,y).window(0,.24,2.65,1.7,true,true);
-  block(0,-.09,front+.28,w,.21,.56,sandstone);
-  block(0,.12,front+.15,w,.12,.3,trim);
-  const rim=(i,r)=>p(r*Math.cos(i*TAU/24),5.25+r*Math.sin(i*TAU/24),.08);
-  for(let i=0;i<24;i++) {
-    quad(rim(i,.42),rim(i,.59),rim(i+1,.59),rim(i+1,.42),trim);
-    tri(p(0,5.25,.08),rim(i,.42),rim(i+1,.42),glass);
-  }
-  block(0,4.83,.11,.05,.84,.05,trim);
-  block(0,5.22,.11,.84,.05,.05,trim);
-  // The small copper sygnaturka stands over the west end of the ridge.
-  const copper=0x517a70;
-  const cap=(h,r,rise,top,col=copper)=>ring(...p(0,h,-3.2),r,rise,top,col,8);
-  cap(9.72,.72,1.2,.72);
-  cap(10.92,.81,.18,.69);
-  cap(11.1,.48,.94,.48,iron);
-  for(let j=0;j<8;j++) {
-    const a=j*TAU/8;
-    ring(...p(.61*Math.cos(a),11.1,-3.2+.61*Math.sin(a)),.065,.94,.065,copper,6);
-  }
-  cap(12.04,.84,.17,.74);
-  cap(12.21,.74,.32,.66);
-  cap(12.53,.66,.42,.26);
-  cap(12.95,.26,.48,.08);
-  cap(13.43,.14,.2,.14,0xd1a457);
-  block(0,13.61,-3.2,.085,1.03,.085,iron);
-  block(0,14.26,-3.2,.7,.085,.085,iron);
-  const [a,b]=sacristy[0], [c,d]=sacristy[2];
-  const vestry=frame((a+c)/2,y,(b+d)/2);
-  vestry.block(0,-.19,0,c-a,3.78,b-d,ivory);
-  vestry.block(0,-.2,0,c-a+.14,.57,b-d+.14,sandstone);
-  vestry.block(0,3.26,0,c-a+.25,.22,b-d+.25,trim);
-  vestry.roof(0,3.6,0,c-a+.5,b-d+.55,1.38,.14,2,darkRoof);
-  vestry.bay(0,.09,(d-b)/2-.05,1.07,2.32,-1,'door');
-  frame(a,y,(b+d)/2,Math.PI/2).bay(.05,.99,0,1.44,1.64,1);
-}
-
-// XLVII. Front passage through to the kitchen yard. The two little windows
-// in the east wall light the linen store and larder.
 function chaplainsHouse() {
   const [north,west]=rectory[0], [south,east]=rectory[2];
   const x=(north+south)/2, z=(west+east)/2, y=terrain(x,z);
   const w=south-north, d=west-east;
   const {block,roof,bay}=frame(x,y,z);
-  block(0,-.36,0,w,4.39,d,0xe8d2ab);
+  surface(30);
+  block(0,-.36,0,w,4.39,d,0xe3d3b0);
+  surface(16);
+  block(0,.49,0,w+.27,.088,d+.27,0xcbb99b);
+  block(0,3.55,0,w+.21,.132,d+.21,0xcebc9f);
+  block(0,3.86,0,w+.56,.137,d+.56,0xe6d9bf);
   block(0,-.4,0,w+.17,.91,d+.17,plinth);
   block(0,3.66,0,w+.35,.24,d+.35,trim);
   roof(0,4.03,0,w+.8,d+.8,3.24,.14,6.3,slate);
@@ -323,8 +276,26 @@ function chaplainsHouse() {
       [[4.6,1.4],[-.2,1.35],[-3.27,.9],[-5.66,.82]];
     for(const [u,width] of openings)
       flank.bay(u,width<1?1.52:.95,-side*w/2,width,width<1?1.11:1.84,-side,width<1?'window':'shutter');
+    surface(16);
+    for(const u of [-1,1]) {
+      block(u*(w/2+.056),.575,side*(d/2+.056),.13,3.24,.13,0x51605b);
+      for(const h of [.69,2.15,3.51]) block(u*(w/2+.056),h,side*(d/2+.056),.17,.05,.17,iron);
+    }
+    for(const v of [-1,1]) block(v*.47,.44,side*(d/2+.184),.077,1.91,.057,0x563f2b);
+    for(const h of [.37,1.26,2.304]) block(0,h,side*(d/2+.184),.98,.081,.059,0x523824);
+    block(0,2.73,side*(d/2+.285),1.78,.092,.61,0xd9c8a8);
+    surface(18);
+    ring(x+.336,y+1.36,z+side*(d/2+.244),.046,.22,.042,0x96753e,8);
+    surface(37);
     block(.9*side,5.7,2.68*side,.72,2.52,.79,brick);
+    surface(16);
     block(.9*side,8.15,2.68*side,.88,.19,.97,plinth);
+    for(const u of [-.18,.18]) {
+      ring(x+.9*side+u,y+8.34,z+2.68*side,.154,.36,.132,0x965537,10);
+      ring(x+.9*side+u,y+8.7,z+2.68*side,.156,.066,.161,0xb56e4c,10);
+      ring(x+.9*side+u,y+8.766,z+2.68*side,.109,.004,.109,0x534237,10);
+    }
+    surface(0);
   }
 }
 
@@ -350,8 +321,8 @@ export function buildCourts(crown) {
   buildSeehaus();
   buildOrangery();
   enclosures();
-  roseGarden(crown);
-  gardenChapel();
+  buildRoseGarden();
+  buildChapel();
   chaplainsHouse();
   hillside(crown);
 }
