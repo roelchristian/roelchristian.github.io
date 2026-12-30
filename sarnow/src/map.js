@@ -7,7 +7,7 @@ import {valleyLimit,treeLine,boundary,inWoods,clearCentre} from './forestPlan.js
 import {woods,meadows,fields,landViews} from './landPlan.js';
 import {outViews} from './outfarmPlan.js';
 import {edgeViews} from './villageEdgesPlan.js';
-import {indoorMap,indoorBounds,indoorTitle,palaceRoom} from './indoorMap.js';
+import {indoorMap,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
@@ -355,7 +355,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     const f=camera.wayside;
     star(ctx,point(camera.x,camera.z),point(f.x,f.z));
   }
-  arrow(ctx,camera.yaw,...point(camera.x,camera.z),full?28:22);
+  if(!building?.preview) arrow(ctx,camera.yaw,...point(camera.x,camera.z),full?28:22);
 }
 
 function paperMap(ctx,w,h,centre,camera,full,building) {
@@ -526,7 +526,7 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
   if(full && building) {
     ctx.save();
     ctx.translate(...point(camera.x,camera.z));
-    indoorMap(ctx,camera,colours(),scale);
+    indoorMap(ctx,building.preview??camera,colours(),scale);
     ctx.restore();
   }
 }
@@ -607,7 +607,45 @@ export function estateMap(camera,go,resetInput,depart) {
     cache.scale=null;
     update(lastSurvey);
   };
-  const interior=()=>indoorBounds(camera,lastSurvey);
+  const floorPanel=$('#map-floors'),options=$('#floor-options');
+  let floors,preview;
+  function setupFloors() {
+    floors=mapFloors(camera,lastSurvey);
+    preview=null;
+    floorPanel.hidden=!floors;
+    options.replaceChildren();
+    floors?.levels.forEach(({label},i)=>{
+      const button=document.createElement('button');
+      button.textContent=label;
+      button.setAttribute('aria-current',i===floors.current);
+      button.setAttribute('aria-pressed',i===floors.current);
+      button.onclick=()=>selectFloor(i);
+      options.append(button);
+    });
+  }
+  const interior=()=>preview??indoorBounds(camera,lastSurvey);
+  function localPlan(building,w,h) {
+    if(!building || Math.min(w,h)/viewport.scale>=180) return false;
+    return Math.abs(building.x-viewport.x)<(h/viewport.scale+building.height)/2 &&
+      Math.abs(building.z-viewport.z)<(w/viewport.scale+building.width)/2;
+  }
+  function selectFloor(i) {
+    const old=interior();
+    preview=null;
+    if(i!==floors.current) {
+      const level=floors.levels[i];
+      const view={...camera,stair:null,...level.state};
+      preview={...indoorBounds(view,lastSurvey),preview:view};
+      if(level.title) preview.title=level.title;
+    }
+    Array.from(options.children).forEach((button,index)=>button.setAttribute('aria-pressed',index===i));
+    const building=interior();
+    // Keep matching rooms aligned when comparing two storeys. Refit a
+    // different footprint, such as the bell tower or Seehaus north cellar.
+    if(search.value || (camera.inSee && i===0) || old.width!==building.width || old.height!==building.height ||
+       !localPlan(building,sheet.clientWidth,sheet.clientHeight)) return centreHere(true);
+    paint();
+  }
   const maximum=()=>interior()?32:10;
   const current=()=>nearest(camera);
   const entries=views.map((view,i)=>{
@@ -651,13 +689,13 @@ export function estateMap(camera,go,resetInput,depart) {
   // unless a viewpoint has actually entered or left the map.
   function directory(w,h,building) {
     const span=Math.min(w,h)/viewport.scale;
-    const localFloor=building && span<180 &&
-      Math.abs(camera.x-viewport.x)*viewport.scale<h/2 && Math.abs(camera.z-viewport.z)*viewport.scale<w/2;
+    const localFloor=localPlan(building,w,h);
     const title=viewport.plate?'Plate XXIX · Cart road':localFloor?building.title:areaTitle(viewport,span);
     if(heading.textContent!==title) heading.textContent=title;
     if(!mapOnly) {
       const room=building?.garden?glassRoom(camera.x,camera.z).name:camera.service?serviceRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inSee?seeRoom(camera):'';
       $('#map-note').textContent=viewport.plate?'Plate XXIX · Cart road B–B′ · 1 m contours':
+        localFloor && building.preview?'Select the target to return to your floor.':
         localFloor?(room?room+' · ':'')+'Zoom out to see more of the estate.':
         'Zoom in for more viewpoints. Select a place to go there.';
     }
@@ -694,7 +732,8 @@ export function estateMap(camera,go,resetInput,depart) {
     const h=sheet.clientHeight || size || sheet.clientWidth;
     viewport={x,z,scale:Math.min(sheet.clientWidth/width,h/height,maximum())};
   }
-  function centreHere() {
+  function centreHere(keepFloor=false) {
+    if(!keepFloor) setupFloors();
     search.blur();
     search.value='';
     savedView=null;
@@ -711,6 +750,7 @@ export function estateMap(camera,go,resetInput,depart) {
   }
   function show(name) {
     if(name==='here') return centreHere();
+    setupFloors();
     search.value='';
     savedView=null;
     directoryKey='';
@@ -737,7 +777,8 @@ export function estateMap(camera,go,resetInput,depart) {
     viewport.scale=Math.max(minimum(),viewport.scale);
     const scale=viewport.scale;
     directory(w,h,building);
-    draw(sheet,camera,viewport,null,null,building);
+    const shown=preview && !localPlan(building,w,h)?indoorBounds(camera,lastSurvey):building;
+    draw(sheet,camera,viewport,null,null,shown);
     const ctx=sheet.getContext('2d');
     const bar=[1,2,5,10,20,50,100,200,500,1000].filter(m=>m*scale<Math.min(w*.31,105)).at(-1)||1;
     $('#scale').textContent=bar+' m';
@@ -817,7 +858,7 @@ export function estateMap(camera,go,resetInput,depart) {
   }
   $('#zoom-in').onclick=()=>zoom(1.55);
   $('#zoom-out').onclick=()=>zoom(1/1.55);
-  $('#locate').onclick=centreHere;
+  $('#locate').onclick=()=>centreHere();
   $('#overview').onclick=()=>show('valley');
   // Zoom under the pointer even when a name lies beneath it.
   const surface=sheet.parentElement;

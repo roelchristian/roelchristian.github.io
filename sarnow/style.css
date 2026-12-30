@@ -196,6 +196,20 @@ dd { margin:0; font-weight:600; text-align:right }
 .map-tools button:disabled { opacity:.32; cursor:default }
 #locate { color:var(--accent) }
 #destinations { display:flex; flex-direction:column; min-height:0; border-left:1px solid var(--line) }
+#map-floors { flex:none; margin:14px 12px 0 }
+.floor-key { display:flex; justify-content:space-between; align-items:center; padding:0 4px 6px; color:var(--text2); font-size:12px }
+.floor-key span:last-child::before,#floor-options [aria-current=true]::before {
+  content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:4px; vertical-align:1px }
+#floor-options { display:flex; padding:3px; gap:2px; background:var(--subtle); border-radius:12px }
+#floor-options button { flex:1 0 auto; min-height:36px; border-radius:9px; font-size:13px; color:var(--text2) }
+#floor-options button:hover { color:var(--ink); background:var(--over) }
+#floor-options button[aria-pressed=true] { background:var(--surface); color:var(--teal); box-shadow:0 1px 4px #1c403524; font-weight:600 }
+@media (max-height:540px) {
+  #map-floors { margin:6px 7px 0 }
+  #floor-options button { font-size:12px; min-height:32px }
+  #map-floors:not([hidden]) + .search { margin:6px 8px; height:36px }
+  #destinations:has(#map-floors:not([hidden])) #map-note { display:none }
+}
 .search { display:flex; gap:9px; align-items:center; margin:16px 16px 10px; padding:0 12px; height:42px; flex:none; border-radius:11px; background:var(--subtle); color:var(--text2) }
 .search:focus-within { box-shadow:0 0 0 2px var(--teal) }
 .search input { flex:1; min-width:0; height:100%; color:var(--ink); outline:none; user-select:text; -webkit-user-select:text }

@@ -64,11 +64,11 @@ for(const [i,title] of [[0,'Palace grounds'],[3,'Great Lake'],[14,'Lower mill'],
 console.log('Continuous map extents, zoom levels and area titles passed.');
 
 // Opening the navigator fits the floor regardless of which wing is occupied.
-import {indoorBounds,rooms} from '../src/indoorMap.js';
+import {indoorBounds,mapFloors,rooms} from '../src/indoorMap.js';
 import {firstRooms} from '../src/palaceFirst.js';
 import {storey} from '../src/palaceStairs.js';
 import {toHill} from '../src/grounds.js';
-import {latin,greek} from '../src/churchPlan.js';
+import {latin,greek,family} from '../src/churchPlan.js';
 function covers(bounds,x,z) {
   const [u,v]=project(x,z,bounds,1);
   assert.ok(Math.abs(u)<=bounds.width/2+1e-6 && Math.abs(v)<=bounds.height/2+1e-6,bounds.title);
@@ -93,3 +93,30 @@ assert.equal(indoorBounds({x:-31,z:306,boat:{}}),null);
 assert.equal(indoorBounds({x:-98,z:450},true),null);
 assert.equal(indoorBounds({x:0,z:-62}),null);
 console.log('Indoor map bounds, floor selection and outdoor exclusions passed.');
+
+// Each preview must resolve to a distinct real plan, even if the visitor
+// opens the map while on the stairs. Never change the visitor's landing.
+for(const [camera,current,count] of [
+  [{inPalace:true,x:6,z:-15,palaceRise:storey/2},2,4],
+  [{inSee:true,x:-130,z:111,seeLevel:-1},0,3],
+  [{service:'annexe',serviceRise:2,x:64,z:-58},1,2],
+  [{inChurch:true,parish:family,x:81,z:36,loft:true},1,2],
+  [{inChurch:true,parish:latin,x:latin.x,z:latin.z+14,stair:{tower:true}},1,2],
+  [{x:-98,z:450,gallery:false},0,2]
+]) {
+  const floors=mapFloors(Object.freeze(camera));
+  assert.equal(floors.current,current);
+  assert.equal(floors.levels.length,count);
+  const titles=floors.levels.map(({state,title},i)=>{
+    const view={...camera,stair:null,...state};
+    assert.equal(mapFloors(view).current,i);
+    const bounds=indoorBounds(view);
+    assert.ok(bounds);
+    return title??bounds.title;
+  });
+  assert.equal(new Set(titles).size,count);
+  assert.equal(mapFloors(camera,true),null);
+}
+for(const camera of [{x:0,z:-62},{x:-31,z:306},{x:-98,z:450,boat:{}},
+  {x:54,z:-36,service:'kitchen'},{...greek,parish:greek,inChurch:true}])
+  assert.equal(mapFloors(camera),null);

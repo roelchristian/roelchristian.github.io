@@ -1,6 +1,6 @@
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {glassRoom,gardenMap} from './glassPlan.js';
-import {serviceMap,servicePlan} from './servicePlan.js';
+import {serviceMap,servicePlan,flight} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeMap} from './seeAccess.js';
 import {atBelvedere,centre,benches,spiral} from './belvedere.js';
@@ -9,7 +9,8 @@ import {chapel,porch,sacristy} from './chapelPlan.js';
 import {chapelWalls,chapelCants,chapelFurniture} from './familyChapel.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan,firstRooms} from './palaceFirst.js';
-import {stairWells,flights,runs} from './palaceStairs.js';
+import {cellarRise,atticRise} from './backStairPlan.js';
+import {stairWells,flights,runs,storey} from './palaceStairs.js';
 import {cellarPlan} from './cellarPlan.js';
 import {atticPlan} from './atticPlan.js';
 import {palaceLevel} from './palaceAccess.js';
@@ -280,6 +281,44 @@ function church(ctx,c,site) {
   ctx.fillRect(site.door-.34,-1.22,.68,2.44);
 }
 
+// Only the expanded plan uses these overrides. The live camera and the
+// small map keep the real stair progress, even at a half-landing.
+const palaceFloors=['Cellars','Ground floor','First floor','Attic'];
+export function mapFloors(camera,survey) {
+  if(survey || camera.boat) return null;
+  if(camera.inPalace) return {
+    current:palaceLevel(camera.palaceRise)+1,
+    levels:[cellarRise,0,storey,atticRise].map((palaceRise,i)=>({
+      label:['Cellars','Ground','First','Attic'][i],title:'Palace · '+palaceFloors[i],state:{palaceRise}
+    }))
+  };
+  if(camera.inSee) return {
+    current:(camera.seeLevel??0)+1,
+    levels:[
+      {label:'Cellar',state:{seeLevel:-1}},
+      {label:'Principal',state:{seeLevel:0}},
+      {label:'Upper',state:{seeLevel:1}}
+    ]
+  };
+  if(camera.service==='annexe') return {
+    current:Number(servicePlan(camera).upper),
+    levels:[{label:'Ground',state:{serviceRise:0}},{label:'Women’s floor',state:{serviceRise:flight}}]
+  };
+  if(camera.parish===family) return {
+    current:camera.loft?1:0,
+    levels:[{label:'Chapel',title:family.label,state:{loft:false}},{label:'Organ loft',state:{loft:true}}]
+  };
+  if(camera.parish===latin) return {
+    current:camera.belfry || camera.stair?.tower?1:0,
+    levels:[{label:'Nave',state:{belfry:false}},{label:'Belfry',state:{belfry:true}}]
+  };
+  if(atBelvedere(camera.x,camera.z)) return {
+    current:camera.gallery?1:0,
+    levels:[{label:'Ground',state:{gallery:false}},{label:'Upper gallery',state:{gallery:true}}]
+  };
+  return null;
+}
+
 export function indoorTitle(camera,survey) {
   if(survey || camera.boat) return null;
   const garden=glassRoom(camera.x,camera.z);
@@ -287,7 +326,7 @@ export function indoorTitle(camera,survey) {
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
   if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
-  if(camera.inPalace) return libraryLevel(camera.x,camera.z,camera.palaceRise) || ['Cellars','Ground floor','First floor','Attic'][palaceLevel(camera.palaceRise)+1];
+  if(camera.inPalace) return libraryLevel(camera.x,camera.z,camera.palaceRise) || palaceFloors[palaceLevel(camera.palaceRise)+1];
   if(camera.parish===family) {
     if(camera.stair) return 'Organ stair';
     if(camera.loft) return 'Organ loft';
