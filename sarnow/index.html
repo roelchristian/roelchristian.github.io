@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#172523">
+  <title>Sarnów · The palace and Great Lake, 1895</title>
+  <link rel="icon" href="./arms.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
+  <div class="shading"></div>
+  <header>
+    <img src="./arms.svg" alt="">
+    <div><h1>Sarnów</h1><div class="date">Galicia &nbsp;·&nbsp; 1895</div></div>
+  </header>
+  <div class="actions">
+    <button id="help" aria-label="Walking controls" title="Controls (H)">?</button>
+    <button id="fullscreen" aria-label="Full screen" title="Full screen (F)">
+      <svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
+    </button>
+  </div>
+  <div id="stick" aria-hidden="true"><span></span></div>
+  <footer>
+    <p id="hint">Drag to look &nbsp; · &nbsp; WASD to walk &nbsp; · &nbsp; Shift to quicken pace</p>
+    <nav aria-label="Estate viewpoints"></nav>
+  </footer>
+  <dialog aria-labelledby="controls">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <small>Sarnów &nbsp; / &nbsp; 1895</small>
+    <h2 id="controls">Walking the estate</h2>
+    <p>From the parterre, take the central avenue downhill to the Great Lake. To reach the carriage court, walk round either end of the palace.</p>
+    <dl>
+      <dt>Look around</dt><dd>Drag or use ← →</dd>
+      <dt>Walk</dt><dd>W A S D or ↑ ↓</dd>
+      <dt>Quicken pace</dt><dd>Hold Shift</dd>
+      <dt>Go to a view</dt><dd>1 – 5</dd>
+      <dt>Hide the controls</dt><dd>Space</dd>
+    </dl>
+    <p>On touchscreens, steer with the left pad and drag elsewhere to look. In Survey, movement stays at a fixed altitude. Select any other view to walk again.</p>
+    <small>The palace and Great Lake &nbsp; · &nbsp; v0.1</small>
+  </dialog>
+  <div id="status" role="status"><div>Opening Sarnów…</div></div>
+  <noscript>Enable JavaScript to walk the estate.</noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

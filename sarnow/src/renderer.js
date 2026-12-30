@@ -1,0 +1,142 @@
+import {batches,cross,randomStream} from './mesh.js';
+import {meshVertex,meshFragment,screenVertex,screenFragment} from './shaders.js';
+
+export function renderer(canvas) {
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true});
+  if(!gl) throw Error('This walk requires WebGL 2. Enable hardware acceleration and reload the page.');
+  const {FRAMEBUFFER:FB,TEXTURE_2D:T,DEPTH_ATTACHMENT:DEPTH}=gl;
+  function program(vertex,fragment) {
+    const p=gl.createProgram();
+    for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,'#version 300 es\nprecision highp float;\n'+src);
+      gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(p,shader);
+    }
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    gl.useProgram(p);
+    const u={};
+    for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++) {
+      const {name}=gl.getActiveUniform(p,i);
+      u[name]=gl.getUniformLocation(p,name);
+    }
+    for(const [unit,key] of ['grain','shade','reflected'].entries()) {
+      if(u[key]) gl.uniform1i(u[key],unit);
+    }
+    return {p,u};
+  }
+  const land=program(meshVertex,meshFragment);
+  const depth=program(meshVertex,'void main(){}');
+  const sky=program(screenVertex,screenFragment);
+  const blocks=Array.from(batches.values());
+  for(const block of blocks) {
+    block.vao=gl.createVertexArray();
+    gl.bindVertexArray(block.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,block.data.bytes.subarray(0,block.data.count*20),gl.STATIC_DRAW);
+    block.count=block.data.count;
+    block.radius=Math.sqrt(block.radius);
+    block.data=null;
+    for(let i=0;i<3;i++) gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
+    gl.vertexAttribPointer(1,3,gl.BYTE,true,20,12);
+    gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
+  }
+  batches.clear();
+  function draw(block) {
+    gl.bindVertexArray(block.vao);
+    gl.drawArrays(gl.TRIANGLES,0,block.count);
+  }
+  function texture(unit,w,h,internal,format,type,pixels=null) {
+    const tex=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.bindTexture(T,tex);
+    gl.texImage2D(T,0,internal,w,h,0,format,type,pixels);
+    gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    if(!pixels) for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(T,axis,gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+  const rng=randomStream(18);
+  texture(0,256,256,gl.R8,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>rng()*256));
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+
+  // The sun is fixed. Render the shadow map only once.
+  const size=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const shadow=texture(1,size,size,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
+  gl.texParameteri(T,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+  gl.bindFramebuffer(FB,gl.createFramebuffer());
+  gl.framebufferTexture2D(FB,DEPTH,T,shadow,0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.viewport(0,0,size,size);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(depth.p);
+  gl.uniform1i(depth.u.depthOnly,1);
+  for(const b of blocks) if(Math.hypot(b.x,b.z-35)<205+b.radius) draw(b);
+
+  const mirror=gl.createFramebuffer(), w=640,h=400;
+  gl.bindFramebuffer(FB,mirror);
+  const reflection=texture(2,w,h,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE);
+  gl.framebufferTexture2D(FB,gl.COLOR_ATTACHMENT0,T,reflection,0);
+  const depthBuffer=gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+  gl.framebufferRenderbuffer(FB,DEPTH,gl.RENDERBUFFER,depthBuffer);
+  gl.bindFramebuffer(FB,null);
+
+  let last='', lastWater=-1;
+  return (camera,seconds)=>{
+    const {x,y,z,yaw,pitch}=camera;
+    const {width,height}=canvas;
+    const aspect=width/height, fy=1.86*Math.min(1,Math.sqrt(aspect)), fx=fy/aspect;
+    const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
+    const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
+    const lakeVisible=z>245 || (z> -5 && forward[2]>-.45) || pitch<-.25;
+    function pass(reflect) {
+      const flip=([a,b,c])=>[a,reflect?-b:b,c];
+      const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
+      gl.bindFramebuffer(FB,reflect?mirror:null);
+      gl.viewport(0,0,reflect?w:width,reflect?h:height);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(T,reflect?null:reflection);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      function set(prog) {
+        gl.useProgram(prog.p);
+        const loc=prog.u;
+        gl.uniform3fv(loc.eye,eye);
+        gl.uniform3fv(loc.rightDir,right);
+        gl.uniform3fv(loc.forwardDir,f);
+        gl.uniform3fv(loc.upDir,u);
+        gl.uniform2f(loc.lens,fx,fy);
+      }
+      set(land);
+      gl.uniform1i(land.u.mirrored,reflect);
+      for(const b of blocks) {
+        const dot=v=>(b.x-x)*v[0]+(15-eye[1])*v[1]+(b.z-z)*v[2];
+        const dist=dot(f);
+        if(dist < -b.radius || Math.abs(dot(right))*fx>dist+b.radius*Math.hypot(1,fx)
+           || Math.abs(dot(u))*fy>dist+b.radius*Math.hypot(1,fy)) continue;
+        draw(b);
+      }
+      set(sky);
+      gl.uniform1f(sky.u.clock,seconds);
+      gl.uniform1i(sky.u.skyOnly,reflect || !lakeVisible);
+      gl.bindVertexArray(null);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    }
+    const key=[x,y,z,yaw,pitch,width,height].join(',');
+    if(key!==last && lakeVisible) pass(true);
+    if(key!==last || (lakeVisible && seconds-lastWater>1/30)) {
+      pass(false);
+      lastWater=seconds;
+    }
+    last=key;
+
+  };
+}
