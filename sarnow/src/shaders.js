@@ -47,6 +47,8 @@ uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
 void main(){
   pictureUV=paint.rg/255.;
+  // Twelve bits per coordinate preserve the contours of the painted carvings.
+  if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,paint.a);
   if(model[3].w>0.) {
     pos=(model*vec4(vertex,1.)).xyz;
@@ -89,7 +91,7 @@ export const meshFragment=frame+lightSpace+illumination+`
 in vec3 pos,n;
 flat in vec4 pigment;
 in vec2 pictureUV;
-uniform sampler2D paintings,feasts;
+uniform sampler2D paintings,feasts,stations,statuary;
 uniform vec4 interior;
 uniform mat4 model;
 flat in float room;
@@ -148,8 +150,9 @@ void main(){
       direct*=1.-texture(canopy,atlas+canopyShift).r*edge*(1.-weight);
       base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),max(walk,drive));
     }
-  }else if(type==60. || type==63.){ // Gesso and pigments, with the gold ground catching light
-    base=(type==60.?texture(paintings,pictureUV):texture(feasts,pictureUV)).rgb*1.16;
+  }else if(type==60. || type==63. || type==64. || type==65.){ // Gesso and pigments, with the gold ground catching light
+    base=(type==60.?texture(paintings,pictureUV):type==63.?texture(feasts,pictureUV):
+          type==64.?texture(stations,pictureUV):texture(statuary,pictureUV)).rgb*1.16;
     base+=vec3(.09,.06,.02)*smoothstep(.46,.83,base.g);
   }else if(type==61.){ // Interior timber, grain running along the boards
     vec2 q=abs(N.y)>.7?pos.xz:vec2(pos.y,abs(N.x)>.7?pos.z:pos.x);
@@ -465,7 +468,7 @@ void main(){
       lit+=base*(vec3(.21,.17,.105)*east+vec3(.075,.05,.035)+highlight)*ambientTint;
       lit+=base*vec3(.24,.128,.049)*dusk*(.32+east);
     }
-    if(type==60. || type==63.) lit+=base*vec3(.27,.185,.105)*(.96-.5*dusk);
+    if(type==60. || type==63. || type==64. || type==65.) lit+=base*vec3(.27,.185,.105)*(.96-.5*dusk);
     if(type==62.) lit+=vec3(1.,.69,.25);
     if(type==18.) lit+=base*vec3(.13,.095,.042);
   }

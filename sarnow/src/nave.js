@@ -1,4 +1,6 @@
-import {candle,chandelier,cross,panel,rosette,shaft,green,red} from './fittings.js';
+import {devotionalFurniture} from './devotions.js';
+import {sideShrine,highAltarWing} from './statuary.js';
+import {chandelier,cross,panel,rosette,shaft,green,red} from './fittings.js';
 // The nave occupies the same ground as the exterior. Heights start at
 // the parish site datum, including the rise of the west steps.
 import {quad,tri,ring,surface,tint} from './mesh.js';
@@ -135,12 +137,8 @@ function sanctuary(f) {
       turn(18.52,2.9,s*v,.167,3.48,.138,plaster);
       for(const y of [2.92,6.32]) turn(18.52,y,s*v,.23,.19,.225,gilt);
     }
-    for(let i=0;i<3;i++) {
-      const v=s*(.93+.68*i), y=2.91;
-      turn(18.4,y,v,.124,.41,.032,gilt);
-      turn(18.4,y+.41,v,.088,.07,.095,gilt);
-      turn(18.4,y+.48,v,.038,.46,.038,linen);
-    }
+    highAltarWing(f,s);
+    surface(18);
   }
   block(18.81,6.51,0,.96,.17,5.28,gilt);
   block(18.77,6.68,0,1.07,.1,5.48,green);
@@ -156,10 +154,11 @@ function sanctuary(f) {
   tri(p(18.45,6.68,-2.59),p(18.45,6.68,2.59),p(18.45,7.87,0),moulding);
   // Sanctuary lamp on the Gospel side.
   surface(43);
-  turn(15.54,3.74,-1.94,.088,.27,.18,0xda2522);
+  turn(15.54,3.32,-1.4,.073,.21,.134,0x8c111b);
   surface(18);
-  turn(15.54,4.01,-1.94,.2,.06,.18,gilt);
-  turn(15.54,4.07,-1.94,.014,4.5,.014,walnut);
+  turn(15.54,3.262,-1.4,.016,.058,.091,gilt);
+  turn(15.54,3.53,-1.4,.153,.039,.14,gilt);
+  turn(15.54,3.569,-1.4,.011,4.78,.011,walnut);
   surface(0);
 }
 
@@ -194,6 +193,7 @@ export function buildNave(f,west,light) {
   organLoft(f);
   sideAltars(f);
   pulpitAndFont(f);
+  devotionalFurniture(f);
   chandelier(f,-3.9,9.26,5.91,.91,10);
   chandelier(f,5.45,9.26,5.91,.91,10);
 }
@@ -243,17 +243,14 @@ function sideAltars(f) {
     rosette(f,12.06,1.38,v,.235);
     block(12.48,1.86,v,.95,.092,1.93,linen);
     block(12.91,1.94,v,.24,2.96,1.83,green);
-    panel(f,12.698,2.39,v,1.13,1.76,s<0?8:10);
-    for(const k of [-1,1]) {
-      shaft(f,12.56,2.05,v+.76*k,.086,2.45,red);
-      candle(f,12.29,1.955,v+.59*k,.72);
-    }
+    sideShrine(f,v);
+    for(const k of [-1,1]) shaft(f,12.56,2.05,v+.76*k,.086,2.45,red);
     block(12.69,4.53,v,.55,.11,1.94,gilt);
     block(12.72,4.64,v,.61,.13,2.01,green);
     tri(f.p(12.47,4.76,v-.99),f.p(12.47,4.76,v+.99),f.p(12.47,5.37,v),walnut);
     rosette(f,12.43,4.98,v,.21,12);
     cross(f,12.5,5.3,v,.55);
-    cross(f,12.36,1.955,v,.54);
+    cross(f,12.033,1.952,v,.32);
   }
 }
 
@@ -291,11 +288,11 @@ function pulpitAndFont(f) {
     block(u,y,-4.92,.044,.77,.046,walnut);
     block(u-.134,y,-5.19,.034,.204,.57,dark);
   }
-  const font=(y,r,h,t,c)=>ring(...p(-11.68,y,3.84),r,h,t,c,12);
+  const font=(y,r,h,t,c)=>ring(...p(-11.1,y,3.57),r,h,t,c,12);
   font(.74,.63,.14,.63,ashlar);
   font(.88,.4,.48,.17,moulding);
   font(1.36,.17,.32,.54,ashlar);
   font(1.68,.55,.12,.55,plaster);
   font(1.8,.54,.32,.09,walnut);
-  cross(f,-11.68,2.11,3.84,.29);
+  cross(f,-11.1,2.11,3.57,.29);
 }

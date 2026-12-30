@@ -36,6 +36,8 @@ export function inNave(x,z,site=latin) {
   // West vestibule, aisles and cross passage. The rail closes the sanctuary.
   if(u>11.46 || v>4.95) return false;
   if(u>7.8 && x<churchX-4.6) return false; // pulpit stair
+  if(u>9.22 && u<10.5 && Math.abs(v-2.57)<.61) return false; // prie-dieu
+  if(Math.hypot(u+14.3,v-2.08)<.58) return false; // holy water
   if(u< -10.44) return v<1.97;
   if(Math.hypot(u+9.96,v-1.75)<.54) return false;
   if(v<.97 || v>4.09) return true;

@@ -36,7 +36,7 @@ Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard]
 
 At the west door of the [Latin church](./?view=church) or [Greek Catholic cerkiew](./?view=cerkiew), press **E** or tap **Enter church**. Riders dismount automatically. Return to the west door and press **X** or tap **Leave church**. Press **R** to remount outdoors.
 
-Both interiors interpret the fictional parishes in 1895. The Latin nave retains older timber altars, a pulpit, a font and a two-column organ loft. The cerkiew has an open nave beyond its western vestibule, a tetrapod and a screen with twelve feast panels flanking the Last Supper. The communion rail and the raised platform before the iconostasis mark the limits of the walk. The paintings are original studies made for the simulation.
+Both interiors interpret the fictional parishes in 1895. In the Latin nave the fourteen Stations begin on the Gospel side, just west of the pulpit, and return up the Epistle side. Two confessionals stand beneath the organ loft. Peter and Paul flank the painted Crucifixion. The side altars honour the Immaculate Conception and St Joseph with the Child. The cerkiew has an open nave beyond its western vestibule, a tetrapod and a screen with twelve feast panels flanking the Last Supper. The communion rail and the raised platform before the iconostasis mark the limits of the walk. The paintings are original studies made for the simulation.
 
 Regional comparisons include the [parish church at Królik Polski](https://zabytek.pl/pl/obiekty/krolik-polski-kosciol-par-pw-narodzenia-marii), the [Carpathian wooden churches](https://zabytek.pl/pl/obiekty/drewniane-cerkwie-polskiego-i-ukrainskim-regionie-karpat) and the [Radruż iconostasis conservation study](https://bip.muzeumkresow.eu/files/download/155/OPZ_Dawidiuk_Radruz_ikonostas_program-prac-konserwatorskich.pdf).
 
@@ -117,7 +117,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | civic.js | Public buildings, inn, surgery, market and gardens |
 | churchPlan.js | Parish thresholds, west steps and interior circulation |
 | nave.js, cerkiew.js, fittings.js | Both interiors, furnishings and painted panels |
-| paintings.webp, feasts.webp | Devotional paintings and icons loaded on approaching the churches |
+| devotions.js, statuary.js | Latin nave furniture, Stations, painted carvings and floral arrangements |
+| paintings.webp, feasts.webp, stations.webp, statuary.webp | Artwork loaded on approaching the churches |
 | churches.js | Latin and Greek Catholic churches, parish houses and burial ground |
 | follies.js | Grotto, summer-house, ice-house, lakeside movement and temple |
 | landing.js, boathouse.js | Landing stage, skiffs, oars and walkable boat shed |

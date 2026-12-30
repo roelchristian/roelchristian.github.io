@@ -10,6 +10,12 @@ buildPark();
 buildPalace();
 assert.ok(lamps.size<=24);
 assert.ok(!views.some(v=>churchDoor(v)));
+for(const side of [-1,1]) {
+  const accessible=(u,v)=>inNave(churchX+side*v,churchZ-u);
+  assert.ok(!accessible(10,2.57) && accessible(11.15,2.57));
+  assert.ok(!accessible(-14.3,1.85) && accessible(-14.3,1.4));
+  assert.ok(!accessible(-12.39,3.92));
+}
 const floor=terrain(churchX,churchZ)+naveFloor;
 for(const mounted of [true,false]) {
   const camera={...churchView,mounted,y:ground(churchView.x,churchView.z)+eyeHeight(mounted)};

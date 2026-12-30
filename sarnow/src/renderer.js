@@ -1,5 +1,5 @@
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
-import {greek} from './churchPlan.js';
+import {greek,latin} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
 import {lamps} from './illumination.js';
 import {daylight} from './daylight.js';
@@ -33,7 +33,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -128,6 +128,8 @@ export function renderer(canvas) {
   }
   const loadPaintings=paintings(7,'paintings.webp');
   const loadFeasts=paintings(8,'feasts.webp');
+  const loadStations=paintings(9,'stations.webp');
+  const loadStatuary=paintings(10,'statuary.webp');
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
 
@@ -201,6 +203,10 @@ export function renderer(canvas) {
     const {x,y,z,yaw,pitch,parish}=camera;
     if(parish || x< -660 && z< -30 && z> -150) loadPaintings();
     if(parish===greek || Math.abs(x-greek.x)<34 && Math.abs(z-greek.z)<34) loadFeasts();
+    if(parish===latin || Math.abs(x-latin.x)<34 && Math.abs(z-latin.z)<34) {
+      loadStations();
+      loadStatuary();
+    }
     const {width,height}=canvas;
     const angle=gateAngle(x,z,still);
     // Limit sky and mirror updates with a stationary camera. A manual
