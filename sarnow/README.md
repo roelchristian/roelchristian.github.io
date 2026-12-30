@@ -58,6 +58,16 @@ The timing and strength of particular showers, thaws, mist, cold spells and heat
 
 The model samples hourly temperatures from the same weather sequence as the clock, scaling accumulated cold to the selected season length. Choosing a new date or weather pattern reconstructs the preceding spell. The thresholds are interpretative. For a repeatable example, set Severity to Extreme, Variability to Off and the season to ten days. Compare [late December](./?view=landing&date=12-28&time=12:00), [mid-January](./?view=landing&date=01-15&time=12:00) and [mid-February](./?view=landing&date=02-15&time=12:00).
 
+## Village houses
+
+Look along the [croft frontages](./?view=cottages) and compare the [apothecary](./?view=apothecary) on the high road. The fieldstone footings, limewash, boarded outbuildings, bound rye ridges, shutters and shop signs are interpretations of the surveyed footprints.
+
+## Birds of the lake and park
+
+Watch the [mallards from the landing](./?view=ducks) or [start in the skiff beside the two mute swans](./?view=swans). In May, look for broods along the boathouse bank and beside the island. A few of the farm geese sometimes join the ducks in the morning. Swift rowing can send a drake into the air. As the lake freezes the birds retreat to open water, and the swan link starts ashore.
+
+Watch the limes in the [palace court](./?view=court). Crows and blackbirds rest for about a minute of real time between flights. Swallows hunt over water and lawns in the warmer months. Wild geese cross the estate in spring and autumn. Bird calls begin after the first tap or keypress and can be muted in Settings. Reduced motion keeps the birds at rest.
+
 ## Rowing on the Great Lake
 
 Start inside the [boathouse](./?view=boathouse) for the cream skiff, or choose the [landing](./?view=landing) for the green one. You can also walk in through the boathouse doors from the lake circuit. Press E or tap **Board boat**. Boarding at the landing dismounts a rider. The shed and island are for pedestrians.

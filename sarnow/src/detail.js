@@ -13,7 +13,7 @@ function importance(p,i,kind) {
   if(kind===1 || kind===2 || kind===5 || kind===7 || kind===11 || kind===12 ||
      kind===14 || kind===15 || kind===20 || kind===26 || kind===30 ||
      kind===35 || kind===37 || kind===38 || kind===40 || kind===42 ||
-     kind===44 || kind===68) return Infinity;
+     kind===44 || kind===53 || kind===54 || kind===56 || kind===68) return Infinity;
   const j=i+5,k=i+10;
   const longest=Math.max(edge(p,i,j),edge(p,i,k),edge(p,j,k));
   // Project fine blades, twigs and sprays by their width as well as length.

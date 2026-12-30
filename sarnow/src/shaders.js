@@ -143,6 +143,9 @@ void main(){
   }
 #endif
 #else
+  // Limewashed walls carry the height of their footing in the spare
+  // byte. Keep it out of the window-light lookup after decoding.
+  if(kind==50.) { pictureUV.x=.5*room-12.;room=0.; }
   if(room<0. && kind>=69. && kind<80.) {
     float tile=mod(-1.-room,4.);
     vec2 corner=vec2(mod(paint.b,2.),mod(floor(paint.b*.5),2.));
@@ -340,9 +343,71 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
   return mix(shade,vec3(.82,.891,.825)+.19*broken+.12*crest,foam*.92)+.21*sparkle+.29*hoofRipples(p.xz,crest);
 }
 `;
-// Compile a separate small programme on recovery. Keep the same survey,
-// texture coordinates and depth atlas, without procedural surface treatments,
-// the loop over all lamps or the atmospheric scattering code.
+// The eaves, courses and brick stacks follow the axes of each holding.
+// Recover the horizontal tangent from each face rather than wrapping the
+// same east-west pattern over every building. Reuse the mipmapped grain.
+const villageFinish=`
+vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float d) {
+  vec2 across=vec2(n.z,-n.x);
+  across=abs(n.y)>.995?vec2(1.,0.):normalize(across);
+  float u=dot(p.xz,across);
+  vec2 q=vec2(u,abs(n.y)>.995?p.z:p.y);
+  float near=1.-smoothstep(28.,89.,d);
+  if(near<=0.) return base;
+  float cloud=noise(q*1.37)-.5;
+  float grainA=noise(q*vec2(5.7,3.1))-.5;
+  float px=max(.0001,length(fwidth(q)));
+  vec3 colour=base;
+  if(id==50.) {
+    // Successive coats of limewash. Uneven suction over the wattle,
+    // brush streaks, older ochre showing through and splash at the foot.
+    float y=p.y-sill;
+    float wash=noise(q*vec2(27.,2.8)+.49*cloud)-.5;
+    float chip=smoothstep(.29,.52,cloud+.26*grainA+.24*grit);
+    float damp=1.-smoothstep(.05,.8,y+.25*cloud+.11*grit);
+    float rub=chip*(.21+.39*damp);
+    colour*=1.+.094*cloud+.063*grainA+.044*wash+.074*grit;
+    colour=mix(colour,vec3(.57,.43,.31)+.14*grainA,rub);
+    colour*=1.-damp*(.146+.059*grainA+front.y*.19)-.04*front.y;
+  } else if(id==52. || id==53.) {
+    float straw=step(52.5,id);
+    float warp=.056*grainA+.036*cloud;
+    float streak=noise(vec2((u+warp)*32.,q.y*3.))-.5;
+    float fibre=noise(vec2((u+warp*.28)*149.,q.y*7.))-.5;
+    colour*=1.+.24*streak+.31*fibre+.18*cloud+.12*grit;
+    if(straw>.5) {
+      float bundle=noise(vec2(u*5.,q.y*1.03)+.15*grainA)-.5;
+      colour*=1.+.23*bundle+.13*(noise(q*vec2(79.,6.))-.5);
+      float moss=smoothstep(.21,.56,cloud+.36*grainA+.17*grit);
+      colour=mix(colour,colour*vec3(.61,.78,.66),moss*.65);
+      colour*=1.+.2*grainA-.17*front.y;
+    } else {
+      float seam=abs(fract(u/.213+.012*grainA+.5)-.5)*.213;
+      colour*=1.-.21*(1.-smoothstep(.001,.006+px*.41,seam))*(1.-smoothstep(.015,.095,px));
+    }
+  } else {
+    bool stone=id==51.,tile=id==54.;
+    vec2 size=stone?vec2(.38,.172):tile?vec2(.177,.23):vec2(.289,.084);
+    vec2 grid=q/size;
+    if(stone) grid+=vec2(.161,.09)*(grainA+.57*grit+cloud);
+    float row=floor(grid.y);
+    grid.x+=.5*mod(row,2.);
+    if(stone) grid.x+=.67*noise(vec2(row,9.));
+    float variation=noise(floor(grid)+.5)-.5;
+    vec2 joint=abs(fract(grid+.5)-.5)*size;
+    float cut=tile?joint.x:min(joint.x,joint.y);
+    float mortar=1.-smoothstep(.001,(stone?.016:tile?.005:.009)+px*.32,cut);
+    float fine=1.-smoothstep(.014,.085,px);
+    colour*=1.+variation*(stone?.41:.24)*fine+.155*grit+.09*grainA;
+    vec3 seam=tile?base*.45:stone?vec3(.33,.279,.218):vec3(.71,.59,.48);
+    colour=mix(colour,seam+.092*grit,mortar*fine*.85);
+    if(stone) colour*=.94+.19*cloud-.09*front.y;
+  }
+  if(id==52.) near*=1.-.76*smoothstep(.54,.76,base.r);
+  return mix(base,colour,near);
+}`;
+
+// Reduced graphics keeps the survey and depth atlas with simpler finishes.
 export const lightFragment=leafMask+scene+lightSpace+windowGlow+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
@@ -398,6 +463,11 @@ void main(){
   } else if(t==38.) {
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
     snow=1.;
+  } else if(t>=50. && t<=55.) {
+    vec2 q=vec2(dot(pos.xz,vec2(N.z,-N.x)),pos.y);
+    base*=1.+.15*(noise(q*(t==53. || t==52.?vec2(42.,3.):vec2(4.,8.)))-.5);
+    if(t==50.) base*=.83+.17*smoothstep(.08,.7,pos.y-pictureUV.x+.09*grit);
+    if(t==53. || t==54.) snow=max(0.,N.y);
   } else if(t==60.) base=texture(paintings,pictureUV).rgb;
   else if(t==63.) base=texture(feasts,pictureUV).rgb;
   else if(t==64.) base=texture(stations,pictureUV).rgb;
@@ -408,7 +478,7 @@ void main(){
   }
   else if(t==4. || t==11. || t==42. || t==69. || t==34. || t==3.) snow=max(0.,N.y);
   else if(t==5. || t==35. || t==14.) snow=.4;
-  else if(t==2. || t==15. || t==22.) base=mix(base,vec3(.69,.8,.89),.38);
+  else if(t==2. || t==15. || t==22. || t==56.) base=mix(base,vec3(.69,.8,.89),.38);
   else if(t==7. || t==251.) base=runningWater(pictureUV,pos,view,t==251.);
   else if(t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
   if(t==69. && room<-.5) snow=.69*smoothstep(.67,1.24,foliage+.42*grit);
@@ -425,7 +495,7 @@ void main(){
   color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,ridgeMist(pos,mist)),t==22.?.24:1.);
 }`;
 
-export const meshFragment=leafMask+frame+lightSpace+illumination+currentGLSL+`
+export const meshFragment=leafMask+frame+lightSpace+illumination+currentGLSL+villageFinish+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -642,6 +712,16 @@ void main(){
     float fade=1.-smoothstep(.09,.57,fwidth(row));
     float split=smoothstep(.426,.494,abs(fract(shingle.x)-.5));
     base+=fade*(.115*(noise(floor(shingle))-.5)-.095*split-.118*exp(-fract(row)*13.))+.035*tex;
+  }else if(type==56.){ // Small panes of uneven cylinder glass
+    vec3 ray=reflect(-normalize(view),N);
+    vec2 q=vec2(dot(pos.xz,vec2(N.z,-N.x)),pos.y);
+    float wave=.025*(noise(q*vec2(12.,2.))-.5)+.019*tex;
+    float rim=pow(1.-clamp(dot(normalize(view),N),0.,1.),3.);
+    float grove=noise(ray.xz*14.+wave);
+    float sky=smoothstep(.01,.18,ray.y+wave-.23*grove);
+    vec3 horizon=mix(vec3(.165,.204,.149)+.085*grove,vec3(.63,.73,.79),sky);
+    base=mix(base,horizon,.49+.36*rim)+.42*wave;
+    direct*=.21;
   }else if(type==2.){ // glass
     float sky=reflect(-normalize(view),N).y;
     base+=vec3(.22,.245,.24)*smoothstep(-.15,.52,sky);
@@ -989,6 +1069,8 @@ void main(){
   }else if(type==36.){ // Worked earth
     float clod=noise(pos.xz*24.)-.5;
     base+=.133*clod+.123*tex+.085*(noise(pos.xz*4.)-.5);
+  }else if(type>=50. && type<=55.){
+    base=villageFinish(base,type,pos,N,pictureUV.x,tex,d);
   }else if(type==39.){ // Long, broken fissures in the bark
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
     float curve=noise(p*vec2(7.,1.2))-.5;
@@ -1023,7 +1105,7 @@ void main(){
   // Broken snow on turf and beds, less on swept gravel and steep roofs.
   // Explicit material IDs keep interiors, boats and the horse clear.
   bool turf=type==1. || type==38. || type==36.;
-  bool roof=type==4. || type==11. || type==42. || type==68.;
+  bool roof=type==4. || type==11. || type==42. || type==68. || type==53. || type==54.;
   bool hedge=type==34. || type==69. || type==3.;
   bool drive=type==5. || type==35. || type==14.;
   if(snow>0. && (turf || roof || hedge || drive)) {

@@ -1,3 +1,4 @@
+import {perch} from './birdPerches.js';
 import {plume} from './estateTrees.js';
 import {winterBoughs,TAU,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
 import {terrain,trees} from './estate.js';
@@ -315,6 +316,7 @@ function lime(rand,x,z,h,open=false) {
   const detail=randomStream(Math.round(x*913+z*1217));
   const hue=tint(open?0x587535:0x607b36,.91+.14*detail());
   trees.push([x,z,.55]);
+  if(open) perch(z< -45?'courtGate':'court',x,x,y+2.02,z,h,r,-Math.sign(x),0);
   surface(36);
   // The turf fades into bare earth beneath each stool.
   for(let i=0;i<20;i++) {

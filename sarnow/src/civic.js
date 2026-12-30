@@ -4,7 +4,7 @@ import {hearth} from './hearths.js';
 import {inn,wing,world} from './innPlan.js';
 import {innFront} from './inn.js';
 import {village} from './villagePlan.js';
-import {box,ring,quad,tri,tint,TAU,randomStream} from './mesh.js';
+import {box,ring,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
 
 const stone=0xaba08a, lime=0xf4e5be, oak=0x906340, timber=0x603f2b,
   slate=0x505956, tile=0x924d35, shingle=0x745944;
@@ -70,13 +70,19 @@ export function buildCivic(tree,terrain,frame) {
   function house(lot,terrain,plaster,cover,h,n,style='window') {
     const f=local(lot,terrain),{block,bay,roof}=f,[,,w,d]=lot;
     const rise=Math.min(4.46,d*.408),eaves=.7;
+    surface(51);
     block(0,-1.15,0,w+.17,1.48,d+.17,stone);
+    if(style==='barn') surface(52);
+    else surface(50,Math.round((terrain(lot[0],lot[1])+.32+12)*2));
     block(0,.32,0,w,h-.32,d,plaster);
+    surface(0);
     block(0,h-.32,0,w+.32,.28,d+.3,tint(plaster,.86));
-    roof(0,h,(eaves-.7)/2,w+1.25,d+eaves+.7,rise,w*.7,.12,cover);
+    roof(0,h,(eaves-.7)/2,w+1.25,d+eaves+.7,rise,w*.7,.12,cover,false,cover===shingle?42:54);
     if(n>1) for(const k of (w>21?[-1,1]:[1])) {
       const u=k*w*.28;
+      surface(55);
       block(u,h+rise-1.5,-.3,.82,2.17,.77,tile);
+      surface(0);
       block(u,h+rise+.62,-.3,1,.16,.93,lime);
     }
     for(const s of [-1,1]) {

@@ -1,5 +1,6 @@
 // Plates XVI and XVIII share a six-metre drive. Measure planting intervals
 // along it, independently of the number of vertices used to survey a bend.
+import {perch} from './birdPerches.js';
 import {plume} from './estateTrees.js';
 import {limeDrive} from './parkroads.js';
 import {roads} from './grounds.js';
@@ -135,6 +136,7 @@ function avenueTree(x,z,h,rand,chestnut) {
     }
   }
   surface(0);
+  return fork;
 }
 
 // Shorter mowing towards the house. The shoulders carry broken patches of
@@ -185,7 +187,11 @@ export function buildAvenue(occupied) {
     if(occupied(x,z) || trees.some(([u,v])=>Math.hypot(x-u,z-v)<4.35)) return;
     const young=!court && rand()<.055;
     const h=young?5.6+rand()*2.6:(court?10.7:14.5)+rand()*(court?2.8:4.7)+(outer?.8:0);
-    avenueTree(x,z,h,randomStream(Math.floor(rand()*4294967296)),outer && !court);
+    const [fx,fy,fz]=avenueTree(x,z,h,randomStream(Math.floor(rand()*4294967296)),outer && !court);
+    if(!outer && !court && !young && d%82<11) {
+      const [a,b]=point(d),length=Math.hypot(a-x,b-z);
+      perch('drive'+Math.round(d),side,fx,fy,fz,h,h*.266,(a-x)/length,(b-z)/length);
+    }
   }
   verge(point,run,occupied);
   // Double files above the lodges. Break the outer files on the high

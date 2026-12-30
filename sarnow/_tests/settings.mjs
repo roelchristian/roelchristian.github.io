@@ -24,6 +24,8 @@ const prefs=preferences(true,system);
 assert.equal(prefs.current().pads,true);
 assert.equal(prefs.current().renderStats,false);
 assert.deepEqual(parsePreferences('{"renderStats":"false"}'),{});
+assert.equal(prefs.current().birdCalls,true);
+prefs.set('birdCalls',false);
 prefs.set('renderStats',true);
 assert.equal(prefs.current().lockResolution,false);
 prefs.set('lockResolution',true);
@@ -36,7 +38,7 @@ system.matches=true;
 assert.equal(prefs.current().reducedMotion,true);
 prefs.set('reducedMotion',false);
 const restored=preferences(false,system);
-assert.deepEqual(restored.current(),{minimap:true,pads:false,hints:true,renderStats:true,lockResolution:true,followRoads:false,reducedMotion:false,
+assert.deepEqual(restored.current(),{minimap:true,pads:false,hints:true,birdCalls:false,renderStats:true,lockResolution:true,followRoads:false,reducedMotion:false,
   coat:'grey',fov:57,sensitivity:140});
 restored.reset();
 assert.equal(store.size,0);

@@ -1,3 +1,5 @@
+import {createBirds} from './birds.js';
+import {birdRenderer} from './birdRender.js';
 import {wearMask} from './roadWear.js';
 import {laundryOut} from './laundry.js';
 import {bank} from './waterways.js';
@@ -389,6 +391,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   await nextFrame();
   checkContext(gl,'texture upload');
   const getPalace=preparePalace(gl,upload,commands,!lightweight);
+  const birds=createBirds();
+  let flock;
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1;
   let last='', lastWater=-1, drawHorse, lastHorse;
@@ -541,6 +545,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const inView=camera.scope ? viewTest(position,forward,right,up,lens,lens)
       : viewTest(position,forward,right,up,fx,fy);
     const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
+    const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
     const fires=smoke.collect(x,z,outdoors,light.hour,report);
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
     // From the crest, a level gaze takes in both millponds. The near-bank
@@ -744,6 +749,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         }
         gl.uniformMatrix4fv(land.u.model,false,resetModel);
       }
+      if(birds.count) {
+        flock??=birdRenderer(gl,program,commands,birds);
+        flock.draw(set,reflect);
+      }
       const sky=reflect || !lakeVisible?drySky:waterSky;
       set(sky);
       const b=camera.boat;
@@ -760,6 +769,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       gl.bindVertexArray(null);
       commands.drawArrays(gl.TRIANGLES,0,3);
+      if(!reflect && mirrorLake && birds.swimmers) flock.wake(set,reflectedView,seconds);
       if(!reflect && fires) {
         set(plume);
         gl.uniform4fv(plume.u['fires[0]'],smoke.data);
@@ -831,7 +841,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(!mirrorLake) {
       reflectedView=null;
       mirrorDue=false;
-    } else if(relight || key!==last || mirrorDue) {
+    } else if(relight || key!==last || mirrorDue ||
+              (!reflectedView || birdDue && birds.swimmers && now-reflectedView.time>=167)) {
       const force=relight && !running || reflectedView?.day!==day || !last;
       if(refreshMirror(reflectedView,now,position,forward,fx,fy,force)) {
         pass(true);
@@ -851,7 +862,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const millDue=!still && seconds-lastWater>1/24 && (camera.service==='mill'
       ? inView(driveBounds) : !enclosed && Math.abs(x+455)<65 && Math.abs(z-230)<65 &&
         inView({l:-460,r:-450,b:.24,t:9.49,n:227,f:233}));
-    if(smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    if(birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);

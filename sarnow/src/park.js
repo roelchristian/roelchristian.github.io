@@ -1,3 +1,4 @@
+import {perch} from './birdPerches.js';
 import {buildGroundcover} from './groundcover.js';
 import {nearDrain,cut} from './roadWear.js';
 import {addInnYard} from './innYard.js';
@@ -187,6 +188,16 @@ function tree(x,z,h,detail=false,colour,kind) {
   trees.push([x,z,w+.37]);
   estateTree(x,y,z,h,w,kind,detail,colour);
   const close=detail && ((x> -90 && x<110 && z> -81 && z<90) || (Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<12));
+  if(detail) {
+    const fork=y+Math.max(2.02,h*.307-.72),r=h*.32;
+    if((z===105 || z===165 || z===269 || z===304) && Math.abs(x)<21)
+      perch('lake'+z,x,x,fork,z,h,r,-Math.sign(x),0);
+    if(x===-485) perch('gate',z+37.4,x,fork,z,h,r,0,-Math.sign(z+37.4));
+    if((x===74.7 && z===52) || (x===71 && z===69))
+      perch('chapel',z-60,x,fork,z,h,r,0,-Math.sign(z-60));
+    if(x===-814.7 || (x===-815 && z===-60))
+      perch('churchyard',z+70,x,fork,z,h,r,0,-Math.sign(z+70));
+  }
   if(close) {
     const foliage=randomStream(Math.round(x*997+z*73));
     surface(39);

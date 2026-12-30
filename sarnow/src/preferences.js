@@ -11,7 +11,7 @@ export function parsePreferences(text) {
   const result={};
   for(const [name,choices] of Object.entries(climateChoices))
     if(choices.includes(saved[name])) result[name]=saved[name];
-  for(const name of ['minimap','pads','hints','followRoads','reducedMotion','renderStats','lockResolution']) {
+  for(const name of ['minimap','pads','hints','birdCalls','followRoads','reducedMotion','renderStats','lockResolution']) {
     if(typeof saved[name]==='boolean') result[name]=saved[name];
   }
   if(COATS.some(c=>c.id===saved.coat)) result.coat=saved.coat;
@@ -32,7 +32,7 @@ export function preferences(touch,systemMotion) {
     } catch {} // Private windows may allow changes only for this visit.
   }
   return {
-    current:()=>({minimap:true,pads:touch,hints:true,followRoads:true,renderStats:false,lockResolution:false,reducedMotion:systemMotion.matches,
+    current:()=>({minimap:true,pads:touch,hints:true,birdCalls:true,followRoads:true,renderStats:false,lockResolution:false,reducedMotion:systemMotion.matches,
       coat:COATS[0].id,fov:57,sensitivity:100,...chosen}),
     set(name,value) { chosen[name]=value; save(); },
     reset() { chosen={}; save(); }

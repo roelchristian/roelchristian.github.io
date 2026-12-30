@@ -14,7 +14,7 @@ import {atticRise} from './backStairPlan.js';
 import {cellarViews} from './cellarPlan.js';
 import {storey,armsView} from './palaceStairs.js';
 import {palaceOnFoot,crossPalace,thresholds} from './palaceAccess.js';
-import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
+import {createBoat,boatClear,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
 import {shedFloor,atShedDoor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
 import {latinApproach} from './villagePlan.js';
@@ -25,6 +25,8 @@ import {estateEvents} from './estateEvents.js';
 import {estateClock} from './daylight.js';
 import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
+import {walkSeed} from './birds.js';
+import {buildNests,createWaterfowl} from './waterfowl.js';
 import {buildPark} from './park.js';
 import {softwareRenderer} from './software.js';
 import {renderer} from './renderer.js';
@@ -79,6 +81,7 @@ function applySettings() {
   meter.toggle(settings.renderStats);
   camera.lockResolution=settings.lockResolution;
   camera.coat=settings.coat;
+  camera.birdCalls=settings.birdCalls;
   camera.fov=settings.fov;
   document.body.classList.toggle('reduce-motion',settings.reducedMotion);
   $('#ride-help').hidden=!settings.hints && !camera.water;
@@ -589,7 +592,7 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations.meadows='Water meadows';
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
   if(entry==='millrace'||Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
-  Object.assign(destinations,{inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
+  Object.assign(destinations,{cottages:'Well',apothecary:'Well',swans:'Landing',ducks:'Landing',inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
   const garden=gardenViews.find(v=>v.slug===entry) ||
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
   const yard=yardPlans.get(entry==='stables-interior'?'stable':entry?.replace(/-interior$/,''));
@@ -654,6 +657,12 @@ async function openTour(recovery,webgl,progress,recover) {
     const [[x,z],[a,b]]=latinApproach;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(a-x,z-b),pitch:.06});
   }
+  if(entry==='cottages' || entry==='apothecary') {
+    const [x,z,yaw,pitch]=entry==='cottages'?[-540.89,-319.51,-1.375,.11]:[-659.7,-217.8,-1.435,.23];
+    Object.assign(camera,{x,z,yaw,pitch,y:ground(x,z)+eyeHeight(camera.mounted)});
+    $('#location span').textContent=entry==='cottages'?'Village cottages':'Apothecary';
+  }
+  if(entry==='ducks') Object.assign(camera,{yaw:3.55,pitch:-.16});
   if(entry==='boats') {
     Object.assign(camera,{x:-5,z:341.55,yaw:3.96,pitch:-.52});
   }
@@ -691,7 +700,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   const saved=readVisit();
   const software=!recovery.map && !webgl && canvas.getContext('2d',{alpha:false,willReadFrequently:true});
-  const buildScene=()=>{buildPark();buildPalace();};
+  const buildScene=()=>{buildPark();buildPalace();buildNests();};
   let renderScale=1;
   const render=webgl?await renderer(canvas,resize,webgl,recovery.light,buildScene,meter,progress,recovery.classic):
     software && softwareRenderer(canvas,software,buildScene,meter);
@@ -733,6 +742,22 @@ async function openTour(recovery,webgl,progress,recover) {
   clock=estateClock(params);
   clock.configure(settings);
   resumeClock(clock,saved?.clock);
+  // Start abeam of the pair, wherever their circuit began this visit.
+  // On a frozen lake the link stays ashore at the landing.
+  if(!restored && entry==='swans' && !clock.weather.frozen && !clock.weather.ice) {
+    const boat=camera.boats[0];
+    createWaterfowl(walkSeed)(0,camera,clock.minutes,clock.weather,settings.reducedMotion,b=>{
+      if(b.kind!=='swan' || b.index!==0) return;
+      const x=b.x-8,z=b.z-2;
+      if(!boatClear(boat,x,z) || !boardBoat(boat)) return;
+      Object.assign(boat,{x,z,yaw:0});
+      Object.assign(camera,{boat,yaw:1.74,pitch:-.112});
+      seatedView(boat);
+      updateDoor(true);
+      updateBoatAction();
+      $('#location span').textContent='Great Lake';
+    });
+  }
   const snapshot=()=>({
     position:position(camera,riding,survey),paces:pads.paces(),outside,
     clock:clock.snapshot(),finds:collection.snapshot(),

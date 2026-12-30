@@ -1,3 +1,4 @@
+import {createBirds} from './birds.js';
 import {plumes,softwareSmoke} from './hearths.js';
 import {softwareWear} from './roadWear.js';
 import {harvestVisible} from './harvestSeason.js';
@@ -158,6 +159,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
+  const birds=createBirds(undefined,true);
   let movingStud=false,lastStud=0;
   const chapel=funeralSite(terrain);
   let panel,requested=false;
@@ -226,10 +228,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
     const millDue=nearMill && !still && seconds-lastMill>=1/12;
     const waterDue=visibleWater && !still && seconds-lastWater>=1/10;
-    if(last===key && !waterDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
-    movingStud=false;
-    visibleWater=false;
-    lastWater=seconds;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);
       pixels=new Uint32Array(image.data.buffer);
@@ -244,6 +242,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const approach=!enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace && palaceWindows(camera,seen);
+    const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
+    if(last===key && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    movingStud=false;
+    visibleWater=false;
+    lastWater=seconds;
     if(!enclosed || (inPalace && y>=21.9)) outside();
     const flash=fireworkFlash(fireworks,still);
     const sky=daylight(minutes,weather.day),drying=laundryOut(weather,minutes/60);
@@ -461,6 +464,21 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         for(const oar of pose.oars) draw(parts.oar,oar);
         if(boat.home) draw(parts.ropes);
       }
+    }
+    if(birds.count) {
+      function feather(a,b,c,d,e,f,g,i,j,tint) {
+        project(0,a,b,c);project(3,d,e,f);project(6,g,i,j);
+        buffer.draw(p,rgb((tint>>16)*ambient[0],((tint>>8)&255)*ambient[1],(tint&255)*ambient[2]));
+      }
+      birds.paint(feather,b=>{
+        if(b.speed<.1) return;
+        const s=Math.sin(b.yaw),c=Math.cos(b.yaw),r=b.scale*(b.kind==='swan'?1:b.kind==='duckling'?.14:.49);
+        for(const side of [-1,1]) {
+          const x=b.x+.16*side*r*c,z=b.z+.16*side*r*s;
+          const dx=r*(side*.48*c-1.4*s),dz=r*(side*.48*s+1.4*c);
+          feather(x,.01,z,x+dx,.01,z+dz,x+.43*dx+.04*r*c,.01,z+.43*dz+.04*r*s,0x91aaa3);
+        }
+      });
     }
     if(mounted) {
       horse??=horseModel();
