@@ -1,3 +1,4 @@
+import {house} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
 import {forestRender} from './forestRender.js';
@@ -294,7 +295,7 @@ export function renderer(canvas) {
         return;
       }
       set(land);
-      if(camera.inSee) gl.uniform4f(land.u.interior,-130,y-eyeHeight(false),111.3,camera.seeLevel<0?4:3);
+      if(camera.inSee) gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       else if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
       else gl.uniform4f(land.u.interior,0,0,0,0);
       gl.uniform4fv(land.u.wickets,wickets);
@@ -302,15 +303,16 @@ export function renderer(canvas) {
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin);
       gl.uniform1i(land.u.mirrored,reflect);
-      if(camera.inSee && camera.seeLevel) {
-        const plan=camera.seeLevel===1?upperHouse:northCellar;
+      // Both landings must be visible from the half-landing.
+      if(camera.inSee) for(const plan of [upperHouse,northCellar]) {
         if(!seeFloors.has(plan)) {
           const mesh=localMesh(plan.build);
           upload(mesh);
           seeFloors.set(plan,mesh);
         }
+        gl.uniform4f(land.u.interior,house.x,house.floor,house.z,4);
         draw(seeFloors.get(plan));
-        return;
+        gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       }
       for(const b of blocks) {
         const dot=v=>(b.x-x)*v[0]+(15-eye[1])*v[1]+(b.z-z)*v[2];

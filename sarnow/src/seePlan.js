@@ -145,33 +145,6 @@ function court(s) {
   }
 }
 
-function stair(s) {
-  surface(61);
-  // A return flight climbs back over the cellar descent on the north side.
-  for(let i=0;i<12;i++) {
-    const y=s*(10.72+(i+.5)*2.86/12), z=(i+1)*.175;
-    block(17.93,y,0,1.4,.24,z,oak);
-    block(17.93,y,z-.038,1.4,.269,.038,0xc48c57);
-    block(18.675,y,z,.05,.05,.84,0x72452e);
-    block(18.675,y,z+.84,.085,.27,.08,oak);
-    block(19.41,y,4.2-z-.23,1.46,.24,.23,oak);
-  }
-  block(18.72,s*14.08,1.92,3.13,1,.18,oak);
-  block(18.675,s*10.77,0,.13,.13,1.22,oak);
-  block(18.675,s*10.77,1.22,.17,.17,.07,ochre);
-  if(s>0) {
-    block(19.49,s*10.78,0,1.82,.13,3.85,plaster);
-    block(19.48,s*10.697,0,1.12,.073,2.34,oak);
-    for(const z of [.13,1.18]) {
-      block(19.48,s*10.65,z,.9,.04,.96,shadow);
-      block(19.48,s*10.62,z+.05,.8,.04,.86,oak);
-    }
-  } else {
-    block(19.5,s*12.65,.009,1.71,3.86,.016,0x30231b);
-    for(let i=0;i<6;i++) block(19.5,s*(10.75+i*.27),.026,1.71,.05,.01,tint(oak,1-i*.15));
-  }
-}
-
 // Narrow boards laid parallel to the light, with staggered joints. Quads
 // keep the floor to two triangles per plank including the darker seams.
 function floor(x,y,u,v,h,rnd) {
@@ -193,9 +166,11 @@ export function buildSeePlan() {
   const rnd=randomStream(1895);
   floor(3.6,-5.25,16.4,5.25,5.5,rnd);
   for(const s of wings) {
-    floor(...rect(.02,s*5.25,20.78,s*25.48),3.85,rnd);
+    // Leave the full width of the return stair open through the slab.
+    for(const [a,b,c,d] of [[.02,5.25,17.1,25.48],[17.1,5.25,20.78,10.72],[17.1,14.58,20.78,25.48]])
+      floor(...rect(a,s*b,c,s*d),3.85,rnd);
     court(s);
-    stair(s);
+
   }
   surface(0);
   for(const p of parts) wall(...p);

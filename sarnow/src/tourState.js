@@ -1,5 +1,5 @@
 import {seeHeight} from './seeLevels.js';
-import {seeClear} from './seeAccess.js';
+import {seeStep} from './seeAccess.js';
 import {clearFloor,startStair,walkStair,upper} from './belvedere.js';
 // A visit belongs to one tab. New links should still open at the place
 // and time they request, even when the link itself is later refreshed.
@@ -51,7 +51,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
-  return {x,z,yaw,pitch,label,riding,survey,inPalace,inSee:camera.inSee,seeLevel:camera.seeLevel,palaceRise:camera.palaceRise,parish:parish?.label,gallery,stairTime:camera.stair?.time,
+  return {x,z,yaw,pitch,label,riding,survey,inPalace,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,stairTime:camera.stair?.time,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
@@ -83,15 +83,17 @@ export function resumePosition(saved) {
   if([survey,inSee,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inSee||inPalace||parish))) return;
   const gallery=saved.gallery===true;
   if((gallery || saved.stairTime!=null) && (survey || boat || riding || parish || inSee || inPalace)) return;
-  let y, palaceRise=0;
+  let y, palaceRise=0, seeRise=0;
   if(gallery) {
     if(!clearFloor(x,z,true)) return;
     y=upper+eyeHeight(false);
   } else if(survey) y=view.y;
   else if(boat) y=1.19;
   else if(inSee) {
-    if(!seeClear(x,z,seeLevel)) return;
-    y=seeHeight(seeLevel)+eyeHeight(false);
+    const step={seeLevel,seeRise:saved.seeRise??(seeHeight(seeLevel)-seeHeight(0))};
+    if(!Number.isFinite(step.seeRise)||!seeStep(step,x,z)||step.seeLevel!==seeLevel) return;
+    seeRise=step.seeRise;
+    y=seeHeight(0)+seeRise+eyeHeight(false);
   } else if(inPalace) {
     const step={palaceRise:saved.palaceRise??0};
     if(!Number.isFinite(step.palaceRise) || !palaceStep(step,x,z)) return;
@@ -104,7 +106,7 @@ export function resumePosition(saved) {
     if(!canStand(x,z,riding)) return;
     y=ground(x,z)+eyeHeight(riding);
   }
-  const camera={inSee,seeLevel,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery};
+  const camera={inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery};
   if(saved.stairTime!=null) {
     if(!Number.isFinite(saved.stairTime) || saved.stairTime<0 || !startStair(camera)) return;
     walkStair(camera,saved.stairTime,eyeHeight(false));

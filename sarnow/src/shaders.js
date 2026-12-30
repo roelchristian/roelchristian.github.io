@@ -549,8 +549,11 @@ void main(){
   if(interior.w>=3.) {
     vec3 q=pos-interior.xyz;
     vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
-    if(interior.w>3.5) lit=base*vec3(.60,.45,.32)*(.8+.2*abs(N.y));
-    else if(abs(p.x)<25.55 && abs(p.y)<10.45 && q.y>=-.05 && q.y<5.6) {
+    // Exclude terrain and plinth inside the north cellar, leaving the
+    // independently drawn stair and cellar mesh intact.
+    if(interior.w<3.5 && q.y<-.02 && p.x< -5.25 && p.x> -25.5 && p.y<-.2 && p.y> -10.4) discard;
+    if(q.y<-.02 && interior.w>3.5) lit=base*vec3(.60,.45,.32)*(.8+.2*abs(N.y));
+    else if(abs(p.x)<25.55 && abs(p.y)<10.55 && q.y>=-.05 && q.y<7.2) {
       float window=exp(-.36*max(0.,10.4-abs(p.y)));
       lit+=base*(vec3(.19,.158,.126)+window*.20)*(1.-.6*dusk)+base*vec3(.29,.16,.08)*dusk;
     }

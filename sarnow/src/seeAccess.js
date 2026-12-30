@@ -19,15 +19,33 @@ export function seeClear(x,z,level=0) {
   const hit=([l,n,r,s])=>a>l-.21&&a<r+.21&&b>n-.21&&b<s+.21;
   return !walls.some(hit)&&!furniture.some(hit);
 }
+// Plate XXXVIII. Both staircases return over the same footprint.
+// Select the flight by its proximity to the previous foot height. This
+// also permits stopping, backing up and changing direction at any tread.
+export function seeStep(camera,x,z) {
+  const [a,b]=atlas(x,z), t=Math.abs(b);
+  const previous=camera.seeRise??0;
+  let rise;
+  if(a>17.1 && a<20.68 && t>=10.50 && t<14.58) {
+    if(a<17.36 || a>20.15 || t>14.34) return false;
+    const left=a<18.675;
+    if(t<13.78 && Math.abs(a-18.675)<.25) return false;
+    const f=Math.min(1,Math.max(0,(t-10.72)/2.86));
+    const progress=left?f/2:1-f/2;
+    const upper=4.2*progress, lower=-2.95*(1-progress);
+    rise=b<0 && Math.abs(lower-previous)<Math.abs(upper-previous)?lower:upper;
+  } else {
+    if(!seeClear(x,z,camera.seeLevel)) return false;
+    rise=camera.seeLevel===1?4.2:camera.seeLevel===-1?-2.95:0;
+  }
+  if(Math.abs(rise-previous)>.19) return false;
+  camera.seeRise=rise;
+  camera.seeLevel=rise>=2.1?1:rise<=-1.475?-1:0;
+  return true;
+}
 export function seeDoor(camera,survey) {
   if(survey||camera.boat||Math.abs(camera.x-house.x)>32||Math.abs(camera.z-house.z)>32) return null;
   const [a,b]=atlas(camera.x,camera.z), inside=camera.inSee, level=camera.seeLevel;
-  if(inside && a>17.15 && Math.abs(Math.abs(b)-10.16)<.55) {
-    const down=b<0 && a>18.68;
-    const target=level?0:down?-1:1;
-    return {see:true,target,south:Math.sign(b)*10.16,east:(target===1||level===-1)?19.41:17.93,
-      label:level?'Principal floor':down?'North cellar':'Upper rooms',key:level?'X':'E'};
-  }
   if(level) return null;
   for(const d of seeDoors) {
     const dist=(a-d.east)*d.side*(inside?-1:1);
@@ -37,15 +55,16 @@ export function seeDoor(camera,survey) {
   return null;
 }
 export function crossSee(camera,site) {
-  const {east,south,side,target}=site, stair=target!==undefined;
-  const inSee=stair||!camera.inSee;
-  const offset=stair?0:side*(inSee?-1.22:east===20.8?1.85:1.64);
+  const {east,south,side}=site;
+  const inSee=!camera.inSee;
+  const offset=side*(inSee?-1.22:east===20.8?1.85:1.64);
   const [x,z]=toHill(south,10.4-east-offset);
-  const yaw=house.angle+(stair?Math.PI:(inSee?-side:side)>0?0:Math.PI);
-  return {x,z,yaw,pitch:-.06,inSee,seeLevel:target??0};
+  const yaw=house.angle+((inSee?-side:side)>0?0:Math.PI);
+  return {x,z,yaw,pitch:-.06,inSee,seeLevel:0,seeRise:0};
 }
 export function seeRoom(camera) {
   const [a,b]=atlas(camera.x,camera.z);
+  if(a>17.1 && Math.abs(b)>=10.5 && Math.abs(b)<14.58) return b<0?'North stair':'South stair';
   const room=plan(camera.seeLevel).rooms.find(([l,n,r,s])=>a>=l&&a<=r&&b>=n&&b<=s);
   return room?.[4]??'Passage';
 }

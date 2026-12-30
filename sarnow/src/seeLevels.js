@@ -34,9 +34,18 @@ function makeLevel(level) {
     }
     const V=(...args)=>partition(true,...args), H=(...args)=>partition(false,...args);
     const mid=(left+20.8)/2;
-    block(mid,15.375,-.13,20.8-left,20.25,.13,cellar?0xa49079:0xad8561);
-    block(mid,15.375,h,20.8-left,20.25,.14,lime);
-    for(let i=6;i<25;i+=1.7) block(mid,i,h-.14,20.8-left,.15,.14,wood);
+    function slab(z,t,col,opening) {
+      if(!opening) return block(mid,15.375,z,20.8-left,20.25,t,col);
+      block((left+17.1)/2,15.375,z,17.1-left,20.25,t,col);
+      for(const [a,b] of [[5.25,10.72],[14.58,25.5]])
+        block(18.95,(a+b)/2,z,3.7,b-a,t,col);
+    }
+    slab(-.13,.13,cellar?0xa49079:0xad8561,!cellar);
+    slab(h,.14,lime,cellar);
+    for(let i=6;i<25;i+=1.7) {
+      const end=cellar&&i>10.6&&i<14.7?17.1:20.8;
+      block((left+end)/2,i,h-.14,end-left,.15,.14,wood);
+    }
     for(const x of [left,20.8]) V(x,5.25,25.5);
     for(const y of [5.25,25.5]) H(y,left,20.8);
     V(13.33,5.25,cellar?20.35:25.5,cellar?[7.5,11.86,17.51]:[7.12,12,17.48,22.22]);
@@ -50,11 +59,39 @@ function makeLevel(level) {
     room(13.33,14.72,16.98,20.35,'Stores');
     if(cellar) room(left,20.35,20.8,25.5,'Wine cellar');
     furniture.push(rect(17.1,10.72,20.7,14.65));
-    for(let j=0;j<10;j++) {
-      block(18.68,10.86+.286*j,0,3.24,.286,.12+j*.15,wood);
-      block(18.68,10.75+.286*j,.1+j*.15,3.24,.08,.04,dark);
+    // A pair of open flights and a level turning platform. Build once
+    // per storey, with thin treads so the lower stair retains headroom.
+    const bottom=cellar?0:-4.2, rise=cellar?2.95:4.2, n=cellar?9:12;
+    const run=2.86/n, step=rise/(2*n);
+    for(const side of [-1,1]) {
+      for(let i=0;i<n;i++) {
+        const y=10.72+(i+.5)*run;
+        const z=bottom+(side<0?i+1:2*n-i)*step;
+        const x=18.675+side*.775;
+        block(x,y,z-step-.055,1.55,run,step+.02,wood);
+        block(x,y,z-.035,1.55,run+.026,.035,0xc48c57);
+        block(18.675+side*.04,y,z,.044,.044,.89,dark);
+        block(18.675+side*.04,y,z+.86,.08,run+.01,.075,wood);
+      }
     }
-    block(18.68,12.16,0,.09,2.88,2.13,dark);
+    block(18.75,14.08,bottom+rise/2-.17,3.3,1,.17,wood);
+    block(18.675,10.74,bottom,.12,.12,1.12,dark);
+    block(18.675,10.74,bottom+rise,.12,.12,1.12,dark);
+    // Close the exposed edges of the two slabs and guard unused lanes.
+    const top=bottom+rise, lip=cellar?.37:.35;
+    block(17.04,12.65,top-lip,.12,3.86,lip,lime);
+    block(20.5,12.65,top-lip,.2,3.86,lip,lime);
+    block(18.75,14.64,top-lip,3.3,.12,lip,lime);
+    block(18.75,10.66,top-lip,3.3,.12,lip,wood);
+    function guard(x,z) {
+      block(x,10.74,z+.92,1.54,.092,.085,wood);
+      for(let j=-4;j<=4;j++) block(x+.17*j,10.74,z,.044,.044,.94,dark);
+    }
+    if(!cellar) guard(17.9,top);
+    if(cellar||s>0) {
+      guard(19.45,bottom);
+      if(!cellar) block(18.75,12.65,bottom-.1,3.3,3.86,.1,wood);
+    }
     const item=(x,y,w,d)=>furniture.push(rect(x-w/2,y-d/2,x+w/2,y+d/2));
     function shelf(x,y,w) {
       item(x,y,w,.51);

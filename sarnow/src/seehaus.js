@@ -383,7 +383,13 @@ export function buildSeehaus() {
   for(const s of signs) {
     const x=s*15.375;
     surface(26);
-    block(x,3.86,0,20.25,3.46,20.8,cream);
+    // Keep the upper wing hollow so the returning flight can emerge
+    // through the ceiling below, beneath the existing eaves.
+    block(x,7.22,0,20.25,.10,20.8,cream);
+    for(const side of signs) {
+      block(x,3.86,side*10.36,20.25,3.36,.08,cream);
+      block(x+side*10.085,3.86,0,.08,3.36,20.64,cream);
+    }
     for(const side of signs) block(s*5.45,-.18,side*8.2,.4,4.04,3.6,cream);
     for(const side of signs) facade(face(side*10.4,side),x,20.25,rnd,false,side===1);
     facade(face(s*25.5,s,true),0,20.8,rnd,true);

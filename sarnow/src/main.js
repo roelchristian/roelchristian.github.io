@@ -117,7 +117,7 @@ function go(i) {
   resetInput();
   camera.gallery=false;
   camera.stair=null;
-  camera.inSee=false; camera.seeLevel=0;
+  camera.inSee=false; camera.seeLevel=0; camera.seeRise=0;
   camera.inPalace=false;
   camera.palaceRise=0;
   camera.inChurch=false;
@@ -157,8 +157,8 @@ function updateDoor() {
     if(!door.hidden) door.hidden=true;
     return;
   }
-  const key=site.key||(indoors()?'X':'E');
-  const label=site.label||(indoors()?'Leave ':'Enter ')+(site.see?'Seehaus':site.palace?'palace':'church');
+  const key=indoors()?'X':'E';
+  const label=(indoors()?'Leave ':'Enter ')+(site.see?'Seehaus':site.palace?'palace':'church');
   if(!door.hidden && door.querySelector('span').textContent===label) return;
   door.setAttribute('aria-keyshortcuts',key);
   door.querySelector('kbd').textContent=key;
@@ -273,7 +273,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
-  if(e.code===(camera.boat?'KeyX':'Key'+(seeDoor(camera,survey)?.key||(indoors()?'X':'E')))) {
+  if(e.code===(indoors()||camera.boat?'KeyX':'KeyE')) {
     if(camera.boat || mooredBoat()) useBoat();
     else useDoor();
   }
