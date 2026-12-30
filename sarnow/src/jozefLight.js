@@ -33,22 +33,6 @@ vec3 dressingGlass(vec3 origin,vec3 ray,float grainValue) {
   return mix(c,vec3(.50,.60,.59),.33)+.035*grainValue;
 }
 
-// Project the actual west lights, including the deep reveal and meeting rail.
-// In survey coordinates west is +Z. The two windows share a head and sill.
-float westSun(vec3 at) {
-  if(solar.z<.12 || solar.y<.01 || at.z>.20) return 0.;
-  vec2 slope=solar.xy/solar.z;
-  vec2 hit=at.xy+slope*(.20-at.z);
-  float dx=min(abs(hit.x+35.),abs(hit.x+39.52));
-  float blur=.026+.024*(.2-at.z);
-  float reveal=max(min(abs(hit.x+slope.x+35.),abs(hit.x+slope.x+39.52))-.73,hit.y+slope.y-4.76);
-  float pass=1.-smoothstep(-blur,blur,max(reveal,max(dx-.68,abs(hit.y-2.935)-1.825)));
-  float rail=abs(hit.y-4.13);
-  if(hit.y<4.13) rail=min(rail,min(abs(hit.y-2.117),abs(hit.y-3.123)));
-  float bars=min(dx-.036,min(rail-.032,abs(dx-.37)-.016));
-  return pass*mix(.31,1.,smoothstep(-blur,blur,bars))*smoothstep(.01,.15,solar.y);
-}
-
 // Contact where objects meet their supports. Work in local coordinates
 // at the measured height of the writing leather, tray and washstand.
 float tableShade(vec2 es,float h) {
@@ -89,7 +73,6 @@ export const privateShading=`
     float d2=dot(L,L);
     vec3 lampDir=L*inversesqrt(max(d2,.0001));
     float falloff=(dressing || (es.x<.1 && !bedroom && !study))?0.:1./(1.+3.15*d2);
-    float sun=bedroom?westSun(at):0.;
     vec3 ray=reflect(-V,normal);
     vec3 warm=vec3(1.,.677,.344);
     float cosView=clamp(abs(dot(normal,V)),0.,1.);
@@ -101,7 +84,6 @@ export const privateShading=`
     float window=(dressing ? .12 : 1.)*(1.-dusk);
     float exposure=dot(normal,skyDir);
     lit*=.91+.14*exposure*window;
-    lit+=base*beam*sun*(.19+.54*max(0.,dot(normal,solar)));
     lit+=base*warm*falloff*(.058+1.06*dusk)*(.53+.47*max(0.,dot(normal,lampDir)));
     if(type==${mirror}.) {
       lit=dressingGlass(at,ray,tex)*(.78*ambientTint+.23*dusk*warm);

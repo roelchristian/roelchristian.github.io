@@ -159,7 +159,8 @@ in vec3 pos,n;
 in vec4 pigment;
 in float room;
 out vec4 color;
-uniform vec3 eye,ambientTint,solar,beam;
+uniform vec3 eye,ambientTint,solar,beam,sun;
+uniform vec4 sunBand;
 uniform vec4 front,cycle,plan;
 uniform float dusk,roofHeight,sill,forge;
 uniform sampler2D grain,reflected;
@@ -215,17 +216,17 @@ void main() {
   ao*=1.-.12*exp(-min(abs(h),abs(abs(roofHeight)-h))*4.);
   float lamp=.24+.76*dusk;
   vec3 day=ambientTint*(.67+.23*wash.g+.14*N.y+.09*N.x-.065*N.z-.075*cloud);
-  day+=beam*(.11+.53*wash.g)*max(0.,dot(N,solar))*(1.-.78*cloud);
+  day+=beam*sunBand.w*(roofHeight<0.?.58:.14*wash.g)*max(0.,dot(N,sun));
   // Cast the light through the divided windows as the sun crosses the
-  // court. Confine it to the floor and soften the glazing bars at distance.
-  if(h<.09 && solar.y>.025 && roofHeight>0. && N.y>.92) {
-    vec2 dir=solar.xz;
+  // court. The same ray strikes the stall fronts and the bedding.
+  if(h<sill+1.35 && sun.y>.025 && roofHeight>0. && dot(N,sun)>0.) {
+    vec2 dir=sun.xz;
     vec2 span=(plan.zw*.5-sign(dir)*local)/max(abs(dir),vec2(.00001));
     float t=min(span.x,span.y);
     float pane=texture(reflected,clamp(uv+t*dir/plan.zw,0.,1.)).a;
-    float at=h+t*solar.y-sill;
+    float at=h+t*sun.y-sill;
     float light=smoothstep(.05,.19,at)*(1.-smoothstep(1.22,1.35,at))*smoothstep(.008,.075,abs(at-.69));
-    day+=beam*pane*light*.83*(1.-wash.r)*(1.-cloud)*smoothstep(.025,.2,solar.y);
+    day+=beam*sunBand.w*pane*light*dot(N,sun)*(1.-wash.r)*smoothstep(.025,.2,sun.y);
   }
   if(roofHeight<0.) day+=ambientTint*.21;
   vec3 warm=vec3(1.,.69,.38)*lamp*(.18+.62*wash.b)+vec3(.32,.13,.03)*wash.a*forge;

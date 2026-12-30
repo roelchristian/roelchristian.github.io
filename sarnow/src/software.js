@@ -517,8 +517,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             r+=weather.cycle[2]*76;g-=weather.cycle[2]*29;
           }
           if(inside) {
-            const warm=(.73+.19*Math.abs(ny)+.09*nx)*(1-.35*dusk);
-            r*=warm*1.11;g*=warm;b*=warm*.91;
+            const fill=.65+.16*Math.abs(ny)+.06*nx;
+            const lamp=.11+.37*dusk;
+            r*=fill*ambient[0]+lamp;g*=fill*ambient[1]+.74*lamp;b*=fill*ambient[2]+.45*lamp;
           } else {
             if(kind===248) {
               const damp=1-.26*smooth((.15-xyz[i*5+1])/.16)-.11*wet;

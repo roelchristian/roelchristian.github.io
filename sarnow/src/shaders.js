@@ -1,3 +1,4 @@
+import {roomSunGLSL} from './roomSun.js';
 import {windGLSL} from './wind.js';
 import {harvestClip,harvestColour} from './harvestSeason.js';
 import {innMotion} from './innMotion.js';
@@ -574,13 +575,14 @@ vec3 poolLight(vec3 p,vec3 view,float shade) {
 }`;
 
 // Reduced graphics keeps the survey and depth atlas with simpler finishes.
-export const lightFragment=leafMask+scene+lakeMistGLSL+lightSpace+windowGlow+currentGLSL+`
+export const lightFragment=leafMask+scene+'uniform vec4 sunBand;\n'+lakeMistGLSL+lightSpace+windowGlow+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
 in float room;
 out vec4 color;
 uniform vec4 interior;
+${roomSunGLSL}
 uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy,weather;
@@ -680,7 +682,16 @@ void main(){
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(pools>0.) lit=mix(lit,poolLight(pos,view,shadow),pools*.76);
-  if(interior.w>0.) lit+=base*(vec3(.23,.19,.13)+dusk*vec3(.28,.16,.08));
+  if(interior.w>0.) {
+    vec3 q=pos-interior.xyz;
+    vec2 localRoom=mat2(.95233,.30506,-.30506,.95233)*q.xz;
+    bool house=interior.w==3. || interior.w==4.;
+    if(!house || (abs(localRoom.x)<25.55 && abs(localRoom.y)<10.55 && q.y<7.2)) {
+      float pass=q.y<-.02?0.:transmitted(q,N,interior.w);
+      lit=base*((.7+.11*N.y)*ambientTint+beam*pass+dusk*vec3(.28,.16,.08));
+      if(t==41.) lit=base*(ambientTint*1.25+.04);
+    }
+  }
   float lamp=round(room);
   if(lamp==121.) lit+=vec3(1.,.63,.26)*smoothstep(.08,.64,dusk);
   else if(lamp>0.) lit+=windowLight(lamp);
@@ -696,6 +707,7 @@ in vec4 pigment;
 in vec2 pictureUV;
 uniform sampler2D paintings,feasts,stations,statuary;
 uniform vec4 interior;
+${roomSunGLSL}
 uniform bool openPalace,inRoof;
 uniform mat4 model;
 in float room;
@@ -1418,6 +1430,7 @@ void main(){
     float windowLight=.63+.28*smoothstep(1.5,6.,length(q.xz))+.09*N.y+.044*N.z;
     float warm=.27+.57*dusk;
     lit=base*(ambientTint*windowLight+vec3(1.,.715,.41)*warm*(.82+.22*N.y));
+    lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.38+.064);
     if(type==62.) lit+=vec3(1.,.61,.16);
     color=vec4(lit,1.);
@@ -1435,6 +1448,7 @@ void main(){
     vec3 drive=vec3(q.x-2.72,h-2.23,q.z-10.8);
     float glow=1.35/(1.+.32*min(dot(lamp,lamp),dot(drive,drive)));
     lit=base*(ambientTint*light+vec3(1.,.72,.43)*(.17+glow*(.25+.92*dusk)));
+    lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.25+.038);
     if(type==62.) lit+=vec3(1.,.63,.19);
     color=vec4(lit,1.);
@@ -1452,6 +1466,7 @@ void main(){
     float sky=exp(-.47*abs((kitchen?11.6:4.95)-abs(uv.y)))*(.8+.28*(1.-smoothstep(.16,.29,band)));
     float wash=.52+.3*sky+.087*N.y+.054*N.z;
     lit=base*(ambientTint*wash+vec3(1.,.69,.38)*(.13+glow*(.25+.84*dusk))+fire*vec3(1.,.44,.13));
+    lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.19+.06);
     if(type==62.) lit+=vec3(1.,.62,.16);
     color=vec4(lit,1.);
@@ -1484,6 +1499,7 @@ void main(){
     float light=.72+.11*N.y+.16*panes+.08*N.z;
     float candles=1.08/(1.+.52*dot(a,a));
     lit=base*(ambientTint*light+vec3(1.,.75,.45)*(.2*dusk+candles*(.34+.68*dusk)));
+    lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.23+.055);
     if(type==64.) lit*=.94;
     if(type==18.) lit+=base*vec3(.22,.17,.11);
@@ -1505,6 +1521,7 @@ void main(){
     float lamp=length(q-vec3(0.,3.45,.65));
     float glow=.92/(1.+.43*lamp*lamp)+.98/(1.+.82*candle*candle);
     lit=base*(ambientTint*bounce+vec3(1.,.74,.43)*(.28*dusk+glow*(.25+.64*dusk)))*edge;
+    lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.13+.064);
     if(type==60. || type==65. || type==18.) lit+=base*vec3(.21,.155,.08);
     if(type==62.) lit+=vec3(1.,.72,.22);
@@ -1520,7 +1537,9 @@ void main(){
     if(q.y<-.02 && interior.w>3.5) lit=base*vec3(.60,.45,.32)*(.8+.2*abs(N.y));
     else if(abs(p.x)<25.55 && abs(p.y)<10.55 && q.y>=-.05 && q.y<7.2) {
       float window=exp(-.36*max(0.,10.4-abs(p.y)));
-      lit+=base*(vec3(.19,.158,.126)+window*.20)*(1.-.6*dusk)+base*vec3(.29,.16,.08)*dusk;
+      lit=base*(ambientTint*(.55+.12*N.y+.34*window)+beam*transmitted(q,N,interior.w)
+          +vec3(.29,.16,.08)*dusk);
+      if(type==41.) lit=base*(ambientTint*1.2+.04);
     }
   } else if(interior.w>0.) {
     // Soft lateral light from the bays. The shoulders of the vault, skirting
@@ -1533,11 +1552,10 @@ void main(){
     float bounce=.72+.22*window+.085*max(0.,N.y)-.23*exp(-3.5*height);
     bounce*=1.-.12*smoothstep(4.3,5.7,side);
     float east=timber?smoothstep(-2.,5.,-q.z):smoothstep(9.,17.,-q.z);
-    float wash=exp(-.55*pow(abs(bay-.34*side),2.))*smoothstep(.04,.52,solar.y);
-    float highlight=.21*wash*max(0.,N.y);
-    if(type!=41.) {
-      lit=lit*vec3(1.14,1.025,.88)*bounce;
-      lit+=base*(vec3(.21,.17,.105)*east+vec3(.075,.05,.035)+highlight)*ambientTint;
+    if(type==41.) lit=base*(ambientTint*1.24+.035);
+    else {
+      lit=base*(ambientTint*(vec3(.86,.84,.81)*bounce+vec3(.12,.1,.07)*east)
+             +beam*transmitted(q,N,interior.w));
       lit+=base*vec3(.24,.128,.049)*dusk*(.32+east);
     }
     if(type==60. || type==63. || type==64. || type==65.) lit+=base*vec3(.27,.185,.105)*(.96-.5*dusk);

@@ -39,7 +39,7 @@ export const stairLighting=`
         float opening=1.-smoothstep(-blur,blur,max(abs(bay)-.66,max(sill-h,h-head)));
         float bar=min(abs(bay)-.042,abs(mod(head-h+.365,.73)-.365)-.018);
         float sunlit=opening*(.38+.62*smoothstep(-blur,blur,bar));
-        lit+=base*beam*sunlit*max(0.,dot(solar,N))*.65;
+        if(!upper && h>5.) lit+=base*daylightBeam*sunlit*max(0.,dot(solar,N))*.65;
       }
       if(type==${marble}. || type==${field}.) {
         vec2 stone=vec2(uv.x*.82-uv.y*.41,uv.x*.46+uv.y*.85);

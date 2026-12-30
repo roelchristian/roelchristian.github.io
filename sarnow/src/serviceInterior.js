@@ -1,3 +1,4 @@
+import {roomSunGLSL} from './roomSun.js';
 import {box,ring,quad,tri,surface} from './mesh.js';
 import {kitchen,lower,upper,flight,serviceFloor} from './servicePlan.js';
 
@@ -839,7 +840,9 @@ void main(){
 }`;
 export const serviceFragment=kitchenSpace+`
 uniform highp sampler2DShadow shade;
-uniform vec3 beam;
+uniform vec3 beam,sun;
+uniform vec4 sunBand;
+${roomSunGLSL}
 uniform vec4 cycle;
 uniform float kitchenScale;
 in vec3 pos,n;
@@ -920,8 +923,8 @@ void main() {
   float edge=min(abs(h),abs((cook?3.94:3.03)-h));
   float relief=dot(N,vec3(.118,.092,-.081));
   float occlusion=(1.-.22*m.r-.13*exp(-edge*4.))*(1.-.49*m.a*exp(-abs(h)*9.));
-  float sun=.17+.29*smoothstep(.03,.65,solar.y);
-  vec3 light=ambientTint*(vec3(1.,.981,.935)*(.78+relief)+sun*m.g);
+  float skyWash=.17+.29*smoothstep(.03,.65,solar.y);
+  vec3 light=ambientTint*(vec3(1.,.981,.935)*(.78+relief)+skyWash*m.g);
   light+=vec3(1.,.671,.386)*dusk*(.39+.61*m.b+relief);
   if(cook) {
     float facing=max(0.,dot(N,solar));
@@ -931,12 +934,13 @@ void main() {
       coord.xy*=kitchenScale;
       coord.z-=.00035;
       float direct=texture(shade,coord);
-      light+=beam*(direct*facing*1.12);
+      light+=beam*sunBand.w*(direct*facing*1.12);
     }
     float fire=exp(-.69*abs(uv.x-7.7)-.43*abs(uv.y-6.25)-.42*h);
     float oven=exp(-1.07*abs(uv.x-1.65)-1.19*abs(uv.y-10.13)-.55*h);
     light+=vec3(.43,.18,.041)*(fire+oven);
   }
+  else light+=beam*transmitted(pos-vec3(59.,${serviceFloor},-54.),N,12.);
   vec3 lit=base*light*occlusion;
   if(type==62.) lit+=vec3(1.,.61,.19)*(.41+dusk);
   if(type==63.) lit+=vec3(1.,.81,.59)*(.36-.2*dusk)*pow(max(0.,dot(reflect(-normalize(view),N),normalize(vec3(.3,.76,.4)))),12.);

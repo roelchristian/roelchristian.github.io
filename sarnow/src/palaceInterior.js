@@ -1,3 +1,4 @@
+import {palaceSun} from './windowSun.js';
 import {stairLighting} from './stairLight.js';
 import {libraryFunctions,libraryLighting} from './libraryLight.js';
 import {privateLightGLSL,privateShading} from './jozefLight.js';
@@ -176,7 +177,9 @@ export function lightMap({walls,columns,windows,outerDoors,upper,furniture}=grou
     const [a,b]=inward[side];
     const u=e+a*2.1,v=s+b*2.1;
     paint(u,v,u,v,7,1,(x,y)=>Math.exp(-.55*(x*b+y*a)**2-.091*(x*a+y*b)**2));
-    paint(u,v,u,v,10,2,(x,y)=>Math.exp(-.037*(x*x+y*y)));
+    // Centre the broad component on the glass itself. A point on the
+    // sill should face the sky, even before the first patch on the floor.
+    paint(e,s,e,s,10,2,(x,y)=>Math.exp(-.031*(x*x+y*y)));
   }
   for(const item of (furniture??(upper?firstFurniture:groundFurniture)))
     paint(...item,.8,3,(x,y)=>Math.exp(-5*Math.hypot(x,y)));
@@ -210,6 +213,7 @@ in float room;
 ${windowGlow}
 float noise(vec2 p){return texture(grain,p/256.).r;}
 ${privateLightGLSL}
+${palaceSun([groundPlan,firstPlan])}
 ${libraryFunctions}
 // Lamp positions, mirror elevations and floor finishes use survey heights.
 void shadePalace(vec3 pos, vec3 view) {
@@ -262,7 +266,7 @@ void shadePalace(vec3 pos, vec3 view) {
     float ripple=noise(xy*vec2(6.,2.))-.5;
     vec3 ray=reflect(-normalize(view),N);
     float graze=pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
-    float glint=pow(max(dot(ray,solar),0.),64.);
+    float glint=pow(max(dot(ray,sun),0.),64.)*sunBand.w*min(1.,beam.r*1.6);
     float streak=smoothstep(.86,.99,cos(8.*ray.x+6.*ray.z+.45*ripple));
     vec3 glass=mix(vec3(.54,.68,.72),vec3(.98,.69,.41),dusk*(1.-fromGarden));
     glass=glass*(.32+.61*ambientTint)+vec3(.72,.56,.37)*dusk*(.45+streak)*.47;
@@ -355,12 +359,19 @@ void shadePalace(vec3 pos, vec3 view) {
     light=mix(texture(wash,q).rgb,texture(wash,q+vec2(0.,.5)).rgb,blend);
   }
   float high=smoothstep(0.,.62,solar.y);
-  float direct=light.g*(.12+.17*high)*(.8+.2*N.y);
+  // Follow the gradient of the sky wash towards the nearest opening.
+  vec2 uv=p/vec2(102.4,179.2), stepUV=vec2(.64)/vec2(102.4,179.2);
+  vec2 rise=vec2(texture(wash,uv+vec2(stepUV.x,0.)).b-texture(wash,uv-vec2(stepUV.x,0.)).b,
+                 texture(wash,uv+vec2(0.,stepUV.y)).b-texture(wash,uv-vec2(0.,stepUV.y)).b);
+  vec3 skyDir=normalize(vec3(rise.y,.035+.035*max(0.,2.9-h),-rise.x));
+  float face=max(0.,dot(N,skyDir));
+  float direct=light.g*(.15+.12*high)*(.57+.72*face);
+  float diffuseSky=light.b*(.12+.14*face);
   float edge=min(abs(h),abs((upper?5.6:4.95)-h));
   if(landing) edge=min(abs(pos.y-24.69),abs(32.98-pos.y));
   float occlusion=1.-.19*light.r*(.26+.74*abs(N.y))-.19*exp(-edge*4.);
   float relief=dot(N,vec3(-.072,.085,.096));
-  vec3 tint=vec3(1.,.976,.938)*(.69+relief+.152*light.b)+vec3(1.,.96,.89)*direct;
+  vec3 tint=vec3(1.,.976,.938)*(.54+.55*relief+diffuseSky)+vec3(.93,.975,1.)*direct;
   // Keep moonlight cool at the casements. Let the pools under the
   // chandeliers and reading lamps carry the warmth of the room.
   vec3 lit=base*(tint*ambientTint+dusk*vec3(.316,.205,.113)*(.9+relief-.47*light.g))*occlusion;
@@ -411,6 +422,12 @@ void shadePalace(vec3 pos, vec3 view) {
   }
   // Keep the light cut-off inside the masonry. The exposed faces are
   // at z = -9.53 and -2.84, where interpolated positions can straddle it.
+  // The library gallery and stair have bespoke two-storey projections.
+  bool gallery=(!upper || pos.x> -20.8) && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77;
+  float rayLight=gallery && solar.y>0.?0.:windowRay(pos,h,upper,N);
+  vec3 daylightBeam=beam*sunBand.w;
+  float reflected=light.b*max(0.,dot(skyDir,sun))*(.065+.12*face);
+  lit+=base*daylightBeam*occlusion*(reflected+1.12*rayLight);
   ${libraryLighting}
   if(!upper && pos.x> -10. && pos.x<28.) {
     // Light pools under the lustres and the smaller cloakroom pendant.

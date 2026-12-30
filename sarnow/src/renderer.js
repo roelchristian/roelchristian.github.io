@@ -1,3 +1,4 @@
+import {roomWindows} from './roomSun.js';
 import {moonCloud,moonlight} from './sky.js';
 import {cropRenderer} from './cultivation.js';
 import {mountainDrift,mountainWeather,ridgeVertex,ridgeFragment,ridgeRenderer,ridgeVisibility} from './carpathians.js';
@@ -49,7 +50,7 @@ import {buildCrypt,cryptFloor} from './gardenCrypt.js';
 import {buildFamilyVault,vaultDepth} from './familyVault.js';
 import {buildFuneraryInterior} from './funeraryChapel.js';
 import {greek,latin,family,crypt,funeral,vault,funeralSite} from './churchPlan.js';
-import {eyeHeight} from './travel.js';
+
 import {lamps,windowLights} from './illumination.js';
 import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
@@ -453,6 +454,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     texture(11,washWidth,washHeight,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,interior.lights);
     gl.bindVertexArray(null);
   }
+  const apertures=roomWindows();
+  function admitLight(u,id) {
+    const panes=apertures(id,light.sun);
+    if(!panes) return;
+    gl.uniform1i(u.openingCount,panes.length/12);
+    if(panes.length) gl.uniform4fv(u['lightsInWall[0]'],panes);
+  }
   const indoor=prepareRooms(gl,upload,!lightweight);
   const drawRoom=indoorDrawer(gl,commands);
   const kitchenWalls=servicePartitions(kitchen,serviceFloor);
@@ -697,6 +705,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.bindTexture(T,serviceWash);
         if(camera.service==='kitchen') castKitchen(interior,now,running);
         set(serviceShader);
+        if(camera.service==='annexe') admitLight(serviceShader.u,'annexe');
         gl.uniform3fv(serviceShader.u.kitchenSun,kitchenSun??light.sun);
         gl.uniform1f(serviceShader.u.kitchenScale,kitchenSize/size);
         drawRoom(interior,wallVisibility(camera,seen,camera.service==='kitchen'?kitchenWalls:annexeWalls));
@@ -719,10 +728,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       const inRoof=camera.inPalace && y>palaceFloor+11.12 && !reflect;
       set(land);
+      if(camera.inSee || parish || camera.service) {
+        const id=camera.inSee?'see':chapel?'chapel':parish===latin?'latin':parish===greek?'greek':camera.service;
+        admitLight(land.u,parish===funeral?'funeral':id);
+      }
       gl.uniform1i(land.u.openPalace,showRooms && !reflect);
       gl.uniform1i(land.u.inRoof,inRoof);
       if(camera.inSee) gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
-      else if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
+      else if(parish===latin || parish===greek) gl.uniform4f(land.u.interior,parish.x,terrain(parish.x,parish.z),parish.z,parish===greek?2:1);
       else gl.uniform4f(land.u.interior,0,0,0,0);
       gl.uniform4fv(land.u.wickets,wickets);
       gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);

@@ -82,7 +82,7 @@ export const libraryLighting=`
       screen=1.-.27*smoothstep(-.35,1.,depth)*smoothstep(.4,4.63,p.y);
     }
     lit*=screen*(.887+.14*daylight*dot(N,lightDir));
-    lit+=base*beam*daylightPatch*(.16+.62*max(0.,dot(N,solar)))*screen;
+    lit+=base*daylightBeam*daylightPatch*(.16+.62*max(0.,dot(N,solar)))*screen;
     lit+=base*warm*((.085+1.28*dusk)*nearLamp+(.166+1.24*dusk)*pool);
     if(type==61. || type==65. || type==69. || type==107. || type==${glass}. || type==${glaze}.) {
       bool bright=type==69. || type==${glass}. || type==${glaze}.;
