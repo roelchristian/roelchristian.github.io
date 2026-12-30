@@ -225,7 +225,7 @@ export function renderer(canvas) {
     // Sample the latest clock and camera when the previous frame is ready,
     // without blocking the interface or queuing obsolete time-lapse frames.
     if(pending) {
-      if(gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED) return;
+      if(gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED) return false;
       gl.deleteSync(pending);
       pending=null;
     }
@@ -370,6 +370,6 @@ export function renderer(canvas) {
       lastWater=seconds;
     }
     last=key;
-
+    return true;
   };
 }

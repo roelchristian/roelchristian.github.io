@@ -89,7 +89,7 @@ if(ride) ride.onclick=()=>{
 };
 const note=$('#boundary-note'),heading=note.querySelector('strong'),detail=note.querySelector('p');
 const metres=note.querySelector('span');
-let returnUntil=0;
+let returnUntil=0,returning=false;
 function boundaryNotice(distance,now) {
   const state=now<returnUntil?'back':distance<=warningDistance?'near':'';
   if(state!==(note.dataset.state||'')) {
@@ -112,6 +112,7 @@ function boundaryNotice(distance,now) {
 }
 function go(i) {
   returnUntil=0;
+  returning=false;
   resetInput();
   camera.gallery=false;
   camera.stair=null;
@@ -438,23 +439,29 @@ export function start() {
     const remaining=toEdge(camera.x,camera.z);
     if(remaining<=returnDistance) {
       go(court);
-      returnUntil=now+6000;
+      returning=true;
       camera.wake=camera.stride=camera.pace=0;
     }
-    boundaryNotice(remaining,now);
-    // Follow distance in either direction. Leave the veil in place for
-    // the first frame back at the court, then let it dissolve.
-    const opacity=warning(remaining);
-    if(red!==opacity) {
-      red=opacity;
-      veil.style.opacity=red;
-    }
-    updateMap(survey);
     previous=now;
     const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     const minutes=clock.tick();
     updateTime();
-    render(view,still?0:now*.001,still,minutes,clock.running,clock.day);
+    const ready=render(view,still?0:now*.001,still,minutes,clock.running,clock.day);
+    // On a busy GPU the previous forest frame can still be on screen.
+    // Keep the veil until the court has been drawn, then confirm arrival.
+    if(returning && ready) {
+      returning=false;
+      returnUntil=performance.now()+6000;
+    }
+    if(!returning) {
+      boundaryNotice(remaining,now);
+      updateMap(survey);
+    }
+    const opacity=returning?1:warning(remaining);
+    if(red!==opacity) {
+      red=opacity;
+      veil.style.opacity=red;
+    }
     requestAnimationFrame(frame);
   }
   frame(performance.now());
