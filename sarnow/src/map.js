@@ -204,12 +204,11 @@ function reliefLines() {
   return path;
 }
 // The map and the small moving plan share the same north-up contours.
-let forest,perimeter;
-// Sample the same stands as the walk. At high magnification each symbol
-// sits on its own trunk. At valley scale a tree stands for a whole copse.
+let forest;
+// Sample the same stands as the walk. Fade the symbols in as the
+// map approaches the scale of individual trees.
 function canopy(ctx,centre,scale,w,h,dark) {
-  const separation=scale<.04?8:14;
-  const step=Math.max(1,2**Math.round(Math.log2(separation/(spacing*scale))));
+  const step=Math.max(1,2**Math.round(Math.log2(14/(spacing*scale))));
   const metres=step*spacing;
   const from=(x,size)=>Math.floor((x-(size/2+12)/scale)/metres);
   const ax=from(centre.x,h),az=from(centre.z,w);
@@ -222,7 +221,7 @@ function canopy(ctx,centre,scale,w,h,dark) {
     const t=sapling(i*step+((bits>>>4)%step),j*step+((bits>>>17)%step));
     if(!t) continue;
     const x=(centre.z-t.z)*scale,y=(t.x-centre.x)*scale;
-    const r=Math.min(metres*scale*.29,scale<.04?2.3:5.2)*t.scale;
+    const r=Math.min(metres*scale*.29,5.2)*t.scale;
     if(t.fir) {
       firs.moveTo(x,y-1.35*r);
       firs.lineTo(x+.76*r,y+.06*r); firs.lineTo(x+.43*r,y+.06*r);
@@ -242,29 +241,27 @@ function canopy(ctx,centre,scale,w,h,dark) {
 
 function forestOnMap(ctx,centre,scale,dark,w,h) {
   if(!forest) {
-    perimeter=new Path2D();
-    for(const [x,z] of boundary) perimeter.lineTo(-z,x);
-    perimeter.closePath();
-    forest=new Path2D(perimeter);
-    forest.moveTo(-treeLine[0][1],treeLine[0][0]);
-    for(const [x,z] of treeLine) forest.lineTo(-z,x);
-    forest.closePath();
+    forest=new Path2D();
+    for(const ring of [boundary,treeLine]) {
+      forest.moveTo(-ring[0][1],ring[0][0]);
+      for(const [x,z] of ring) forest.lineTo(-z,x);
+      forest.closePath();
+    }
   }
   ctx.save();
   ctx.scale(scale,scale);
   ctx.translate(centre.z,-centre.x);
-  ctx.fillStyle=dark?'#2b5346':'#a2c9a2';
+  // Run the same wash into the adjoining woods without outlining the survey limit.
+  ctx.fillStyle=colours().wood;
   ctx.fill(forest,'evenodd');
-  ctx.lineWidth=.9/scale;
-  ctx.strokeStyle=dark?'#669478':'#78a181';
-  ctx.stroke(forest);
-  ctx.lineWidth=1.35/scale;
-  ctx.strokeStyle=dark?'#9dc4a0':'#507958';
-  ctx.stroke(perimeter);
-  ctx.clip(forest,'evenodd');
-  ctx.translate(-centre.z,centre.x);
-  ctx.scale(1/scale,1/scale);
-  canopy(ctx,centre,scale,w,h,dark);
+  const opacity=.24*fall(.06,.38,scale);
+  if(opacity>0) {
+    ctx.clip(forest,'evenodd');
+    ctx.translate(-centre.z,centre.x);
+    ctx.scale(1/scale,1/scale);
+    ctx.globalAlpha*=opacity;
+    canopy(ctx,centre,scale,w,h,dark);
+  }
   ctx.restore();
 }
 
