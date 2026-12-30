@@ -1,3 +1,4 @@
+import {shoot,sward} from './botany.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
@@ -215,6 +216,7 @@ function ovalBed(rand) {
 // Short, overlapping fans of grass. The blade tips catch more light than
 // their bases. Use the same subpixel culling as the other fine foliage.
 function grass(rand,x,y,z,h,col,n=4) {
+  sward(x,y,z,h);
   grassWind(3,y);
   const a=TAU*rand();
   for(let j=0;j<n;j++) {
@@ -360,6 +362,7 @@ function growLime(rand,x,y,z,h,open) {
       const elbow=[x+.53*d*sin(a+.23),b[1]+.38*(k-b[1]),z+.53*d*cos(a+.23)];
       surface(39);
       bough(b,elbow,trunk*.57,trunk*.31,0x51402c);
+      shoot('lime',fork,h);
       bough(elbow,fork,trunk*.31,.019,0x67553e);
       surface(leaves);
     }

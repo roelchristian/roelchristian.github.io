@@ -1,3 +1,4 @@
+import {sward} from './botany.js';
 // Plates XXXVII, XXXIX and XLI. The open turf and the line of sight
 // between the middle arch and the island are kept clear.
 import {spray} from './canopy.js';
@@ -303,6 +304,7 @@ function plantingBed(u,v,a,b,angle,formal,terrain,rnd) {
 // sit on arched stems, with each shoot bending as a unit in the wind.
 function roughGrass(u,v,r,terrain,rnd) {
   const [x,z]=toHill(u,v),y=terrain(x,z);
+  sward(x,y,z,r);
   grassWind(3,y);
   for(let i=0;i<9;i++) {
     const t=i*2.4+u,dx=Math.cos(t)*r,dz=Math.sin(t)*r;

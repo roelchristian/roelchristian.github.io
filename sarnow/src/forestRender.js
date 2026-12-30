@@ -1,3 +1,4 @@
+import {branchFan,grassFan} from './botany.js';
 import {treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
@@ -164,6 +165,28 @@ function tree(name,close) {
   } else ring(0,-1.6,0,w,top+1.6,.06,bark,3);
   if(name==='fir') silverFir(close);
   else deciduous(name,close);
+}
+
+// A second, small instance stream follows the rider. Use the same
+// rotation and scale as the parent stand, including its trunk lean.
+export function woodlandDetail(name) {
+  const {base,h,w,r,bark}=trees[name],fir=name==='fir';
+  treeWind(name,0,h,()=>{
+    surface(39);
+    for(let i=0;i<4;i++) {
+      const a=1.17+i*2.4,y=base+.78*i;
+      const root=[fir?0:.38*(y-base)/(h-1-base),y,0];
+      const elbow=step(root,a,.32*r,fir?-.24:name==='oak'?.13:.54);
+      const tip=step(elbow,a+.49*cos(i*4),.36*r,fir?.08:name==='hornbeam'?1.6:.72);
+      limb(root,elbow,w*.24,bark,w*.13);
+      limb(elbow,tip,w*.13,bark,.026);
+      branchFan(name,tip,a,.95);
+    }
+  });
+  for(let i=0;i<3;i++) {
+    const a=i*2.4+base,d=.71+i*.37;
+    grassFan(d*cos(a),-.02,d*sin(a),137+i*489);
+  }
 }
 
 // At the horizon a single crossed silhouette stands for four trees.

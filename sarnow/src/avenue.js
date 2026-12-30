@@ -1,3 +1,4 @@
+import {shoot,sward} from './botany.js';
 // Plates XVI and XVIII share a six-metre drive. Measure planting intervals
 // along it, independently of the number of vertices used to survey a bend.
 import {grassWind,flowerWind} from './herbs.js';
@@ -101,6 +102,7 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
     const start=fork.map((v,k)=>v+([x,y+h*.83,z][k]-v)*f*.64);
     const elbow=[start[0]+d*.57*cos(t+.24),start[1]+(tip[1]-start[1])*(chestnut?.15:.38),start[2]+d*.57*sin(t+.24)];
     limb(start,elbow,w*(.48-.25*f),w*.22,4);
+    if(i<7) shoot(chestnut?'chestnut':'lime',tip,h);
     limb(elbow,tip,w*.22,.026,4);
     const width=r*(.84+.29*rand())*(1-.23*f);
     const height=h*((chestnut?.28:.32)+.088*rand())*(1-.19*f);
@@ -158,6 +160,7 @@ function verge(point,run,occupied) {
     for(let i=0;i<width*6;i++) {
       const [x,z]=point(d+(rand()-.5)*width*1.8,side*(off+.62*(rand()-.5)));
       const y=terrain(x,z),h=height*(.46+rand()*.72);
+      sward(x,y,z,h);
       grassWind(3,y);
       for(let j=0;j<5;j++) {
         const t=TAU*rand(),u=cos(t),v=sin(t),s=.034+rand()*.043;

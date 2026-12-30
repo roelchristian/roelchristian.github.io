@@ -100,6 +100,7 @@ function applySettings() {
   setLanguage(settings.language);
   clock?.configure(settings);
   meter.toggle(settings.renderStats);
+  camera.detailed=settings.detail==='detailed';
   camera.lockResolution=settings.lockResolution;
   camera.coat=settings.coat;
   camera.birdCalls=settings.birdCalls;

@@ -1,3 +1,4 @@
+import {sward} from './botany.js';
 import {grassWind} from './herbs.js';
 import {toHill} from './grounds.js';
 import {treeWind,randomStream,surface,tint,tri,TAU} from './mesh.js';
@@ -76,6 +77,7 @@ export function buildShrubberies(crown,terrain) {
       for(let i=0;i<5;i++) {
         const s=angle+2.4*i,r=size*(.92+rand()*.62);
         const p=a+r*Math.cos(s),q=b+r*Math.sin(s),base=terrain(p,q);
+        sward(p,base,q,.29);
         grassWind(3,base);
         for(let j=0;j<5;j++) {
           const w=s+j*2.4,dx=Math.cos(w),dz=Math.sin(w),reach=.14+.23*rand();

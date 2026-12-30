@@ -1,3 +1,4 @@
+import {sward} from './botany.js';
 // Plate XVIII. Draw one quarter in metres from the fountain, then
 // reflect it about the two gravel walks. The broad mitre leaves room
 // for a continuous circular promenade (11 / sqrt(2) m to the edging).
@@ -311,6 +312,13 @@ function yew(x,y,z) {
 
 function quarter(sx,sz,y,trees,rng) {
   edging(sx,sz,y,rng);
+  // The cut turf is raised above the gravel, inside the box edging.
+  const turf=randomStream(72314+sx*53+sz);
+  for(let i=0;i<880;i++) {
+    const u=4.1+23.8*turf(),v=4.6+24.8*turf();
+    if(u+v<12.7 || u+v>56.2 || u-v>22.2 || v-u>24.2) continue;
+    sward(sx*u,y+.105,51+sz*v,.039+.031*turf());
+  }
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
     surface(34);

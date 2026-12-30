@@ -1,3 +1,4 @@
+import {sward} from './botany.js';
 // Low colonies on the lower walk. The seats and the new oaks leave the
 // gravel side open, with the ferns tucked into the shade behind the seats.
 import {grassWind,flowerWind,sedgeWind} from './herbs.js';
@@ -112,6 +113,7 @@ function colonies(patches) {
       const y=terrain(X,Z);
       plant(X,y,Z,rand,bell);
       const green=tint(0x728237,.79+.36*rand());
+      sward(X,y,Z,.22);
       grassWind(71,y);
       for(let j=0;j<8;j++) {
         const q=rand()*TAU,dx=cos(q),dz=sin(q),h=.11+.24*rand();

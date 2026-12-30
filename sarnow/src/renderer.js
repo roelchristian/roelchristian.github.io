@@ -1,3 +1,4 @@
+import {clearPlants,botanicalRender} from './botany.js';
 import {roomWindows} from './roomSun.js';
 import {moonCloud,moonlight} from './sky.js';
 import {cropRenderer} from './cultivation.js';
@@ -41,7 +42,7 @@ import {buildGlass} from './orangery-detail.js';
 import {glassRoom} from './glassPlan.js';
 import {rosePlantings} from './rose-detail.js';
 import {peonyRenderer} from './peonies.js';
-import {forestRender} from './forestRender.js';
+import {forestRender,woodlandDetail} from './forestRender.js';
 import {landMask} from './landPlan.js';
 import {buildPanes,palaceFragment,washWidth,washHeight} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
@@ -111,6 +112,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   progress('Preparing the grounds…');
   await nextFrame();
   checkContext(gl,'landscape preparation');
+  clearPlants();
   buildScene();
   checkContext(gl,'scene construction');
   if(land.u.lampCount) {
@@ -241,6 +243,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   }
   const drawCrops=cropRenderer(gl,upload,terrain,commands);
   const drawPeonies=peonyRenderer(gl,upload,terrain,commands);
+  const drawBotany=botanicalRender(gl,upload,commands,terrain,woodlandDetail);
   const drawForest=forestRender(gl,upload,terrain,()=>{last='';},commands);
   function draw(block) {
     gl.bindVertexArray(block.vao);
@@ -828,6 +831,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         drawCrops(x,z,day,visible);
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105));
+      if(camera.detailed && !reflect && !enclosed && !camera.inSee && !parish)
+        drawBotany(x,z);
       // Test the skiffs at their current positions. The moving hulls receive
       // the cached shadows but never leave silhouettes at their old moorings.
       for(const boat of boats) {
@@ -950,7 +955,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const fountainVisible=report.temp>0 && day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[camera.detailed,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;

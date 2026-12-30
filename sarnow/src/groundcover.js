@@ -1,3 +1,4 @@
+import {sward} from './botany.js';
 // Hay meadows on plate II and the ragged waterline of XVII. Everything
 // belongs to the existing terrain cells and uses their distance thinning.
 import {grassWind,flowerWind,reedWind,sedgeWind} from './herbs.js';
@@ -43,6 +44,7 @@ export function pathIndex() {
 
 function tuft(x,y,z,h,rng) {
   const a=rng()*TAU,c=tint(0x758736,.76+.43*rng());
+  sward(x,y,z,h);
   grassWind(71+Math.floor(rng()*4),y);
   for(let j=0;j<5;j++) {
     const u=cos(a+j*2.4),v=sin(a+j*2.4),r=(.14+.66*rng())*h;

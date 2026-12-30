@@ -77,10 +77,10 @@ export function createSettings(onChange,onReset) {
           <legend>Scene detail</legend>
           <div class="choices">
             <label><input type="radio" name="detail" value="basic" checked><span>Basic</span></label>
-            <label><input type="radio" name="detail" value="detailed" disabled><span>Detailed</span></label>
+            <label><input type="radio" name="detail" value="detailed"><span>Detailed</span></label>
             <label><input type="radio" name="detail" value="max" disabled><span>Max</span></label>
           </div>
-          <small id="detail-hint">Detailed and Max are not yet available.</small>
+          <small id="detail-hint">Detailed adds finer branches, grass and ground cover nearby in WebGL.</small>
         </fieldset>
         ${toggle('lockResolution','Keep full resolution','Keep the picture sharp while moving. This can lower the frame rate.')}
         ${toggle('renderStats','Show FPS and rendering statistics','Frame rate, peak frame time, draw calls, triangles and resolution.')}
@@ -172,7 +172,7 @@ export function createSettings(onChange,onReset) {
     dialog.querySelector('#landscape-option').hidden=!settings.swipeLook;
     language.value=settings.language||'en';
     for(const input of inputs) {
-      const value=input.name==='detail'?'basic':settings[input.name];
+      const value=settings[input.name];
       if(input.type==='checkbox') input.checked=value;
       else if(input.type==='radio') input.checked=input.value===value;
       else {

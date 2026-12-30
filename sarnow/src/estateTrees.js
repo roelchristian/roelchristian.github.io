@@ -1,3 +1,4 @@
+import {shoot} from './botany.js';
 // Each profile describes the mature half-spread, the first fork and the
 // turn of the lower scaffold branches. Heights come from the estate plans.
 import {treeWind,tri,quad,ring,tint,randomStream,surface,TAU,unit,cross} from './mesh.js';
@@ -83,6 +84,7 @@ function conifer(x,y,z,h,w,detail,rng,spruce) {
     const p=[x,y+h*((spruce?.12:.22)+(spruce?.83:.73)*t),z];
     const tip=step(p,a,d,d*(spruce?-.24+.46*t:.04+.21*t));
     const col=tint(hue,.73+.45*t+.21*rng());
+    if(i<6) shoot(spruce?'spruce':'fir',tip,h);
     if(detail && i<13) {
       const joint=step(p,a,d*.64,d*(spruce?-.26:-.065));
       limb(p,joint,w*(.28-.15*t),w*.085,0x4c3c2d,3);
@@ -151,6 +153,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
     const end=step(base,a,reach,lift);
     const bend=step(start,a+(rng()-.5)*.87,reach*(pollard?.23:.51),
       (end[1]-start[1])*profile.bend);
+    if(i<6 && !stool) shoot(kind,end,h);
     const thick=trunk*(pollard?.23:.52-.28*f);
     if(detail || fruit || pollard) {
       limb(start,bend,thick,thick*.59,bark,detail?4:3);
