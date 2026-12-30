@@ -1,3 +1,4 @@
+import {buildTower} from './belfry.js';
 import {buildCerkiewInterior} from './cerkiew.js';
 import {lantern} from './illumination.js';
 import {buildNave,doors} from './nave.js';
@@ -128,12 +129,9 @@ function latinChurch() {
   // The bell chamber clears the nave ridge (17.89 m) on all four sides.
   const u=-14.2, bellFloor=18.52, eaves=bellFloor+9.41;
   surface(16);
-  // The lower tower abuts the west gallery. Only the upper stage
-  // spans the full tower footprint above the vault.
-  block(-15.39,5.19,0,4.22,4.77,7.6,lime);
-  block(u,9.96,0,6.6,eaves-10.27,7.6,lime);
+  buildTower(f,west);
   surface(0);
-  for(const [y,h,col] of [[-1.55,2.27,stone],[10.02,.42,cream],[bellFloor,.42,cream],
+  for(const [y,h,col] of [[-1.55,2.27,stone],
                            [eaves-.93,.69,cream],[eaves-.24,.22,stone]])
     block(u,y,0,7.02,h,7.99,col);
   for(const s of [-1,1]) {
@@ -143,8 +141,6 @@ function latinChurch() {
     }
     light(f,-15.42,3.8*s,s,2.95,1.74,4.65);
     light(f,u-1.12,3.8*s,s,12.82,1.05,3.1);
-    light(f,u,3.8*s,s,bellFloor+2.05,1.88,4.22,true);
-    light(west,0,-u+s*3.3,s,bellFloor+2.05,1.88,4.22,true);
   }
   light(west,0,17.5,1,12.82,1.25,3.1);
   light(west,0,17.5,1,5.75,1.75,3.31);
@@ -158,7 +154,8 @@ function latinChurch() {
     }
     for(let j=0;j<30;j++) block(-13.45+j*.93,9.12,s*6.12,.25,.22,.29,cream);
   }
-  for(const y of [10.42,bellFloor+.48,eaves-.06]) {
+  {
+    const y=eaves-.06;
     block(u,y,0,7.31,.14,8.16,stone);
     block(u,y+.14,0,7.43,.095,8.29,lead);
   }

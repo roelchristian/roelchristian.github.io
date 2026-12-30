@@ -11,6 +11,7 @@ import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {palaceDoors} from './palaceDoors.js';
 import {buildFamilyChapel} from './familyChapel.js';
+import {makeClapper,clapperPose} from './belfry.js';
 import {greek,latin,family} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
 import {lamps} from './illumination.js';
@@ -74,6 +75,8 @@ export function renderer(canvas) {
     gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   }
   batches.clear();
+  const clapper=makeClapper(),towerBase=terrain(latin.x,latin.z);
+  upload(clapper);
   const glazing=localMesh(buildGlass);
   upload(glazing);
   const drawPeonies=peonyRenderer(gl,upload,terrain);
@@ -404,6 +407,11 @@ export function renderer(canvas) {
         const d=dot(f);
         return d> -radius && Math.abs(dot(right))*fx<d+radius*Math.hypot(1,fx)
           && Math.abs(dot(u))*fy<d+radius*Math.hypot(1,fy);
+      }
+      if(Math.hypot(x-latin.x,z-latin.z)<130) {
+        gl.uniformMatrix4fv(land.u.model,false,clapperPose(towerBase,now/1000,still));
+        draw(clapper);
+        gl.uniformMatrix4fv(land.u.model,false,resetModel);
       }
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105));

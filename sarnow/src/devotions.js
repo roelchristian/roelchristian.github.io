@@ -88,16 +88,19 @@ export function devotionalFurniture(f) {
     const frame=wallFrame(f,s);
     const positions=s<0?[6.47,4.05,1.5,-.96,-3.63,-6.04,-9.03]:[-9.03,-5.52,-3.21,.29,4.09,6.39,10.03];
     positions.forEach((u,i)=>station(frame,-s*u,i+(s<0?0:7)));
-    // A stone bénitier just within the outer doors.
-    const bowl=(y,r,h,t,c)=>ring(...p(-14.3,y,s*2.08),r,h,t,c,12);
-    surface(16);
-    bowl(.74,.325,.105,.325,0xab9d84);
-    bowl(.845,.22,.17,.116,0xe6d1ac);
-    bowl(1.015,.116,.48,.089,0xd3c3ab);
-    bowl(1.495,.105,.198,.35,0xe3d3bb);
-    bowl(1.693,.35,.067,.35,0xc3b290);
-    surface(0);
-    bowl(1.76,.291,.008,.291,0x62716c);
+    // The stair occupies the north side of the vestibule.
+    if(s>0) {
+      // A stone bénitier just within the outer doors.
+      const bowl=(y,r,h,t,c)=>ring(...p(-14.3,y,s*2.08),r,h,t,c,12);
+      surface(16);
+      bowl(.74,.325,.105,.325,0xab9d84);
+      bowl(.845,.22,.17,.116,0xe6d1ac);
+      bowl(1.015,.116,.48,.089,0xd3c3ab);
+      bowl(1.495,.105,.198,.35,0xe3d3bb);
+      bowl(1.693,.35,.067,.35,0xc3b290);
+      surface(0);
+      bowl(1.76,.291,.008,.291,0x62716c);
+    }
     // Separate prie-dieu, with a worn red cushion and sloping book rest.
     const v=s*2.57;
     surface(17);

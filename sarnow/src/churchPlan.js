@@ -19,8 +19,8 @@ export const chapelDoors=[
 ];
 export const chapelHeight=(x,z)=>22+chapelRise(x,z);
 
-export function churchDoor({x,z,inChurch,parish,loft,stair},survey=false) {
-  if(survey || loft || stair) return null;
+export function churchDoor({x,z,inChurch,parish,loft,stair,belfry},survey=false) {
+  if(survey || loft || stair || belfry) return null;
   if(!inChurch || parish===family) for(const site of chapelDoors) {
     const d=(z-site.z)*site.sign;
     if(Math.abs(x-site.x)<site.width && (inChurch ? d<0 && d>-(site.inset-.2) : d>0 && d<3.8)) return site;
@@ -52,6 +52,7 @@ export function inNave(x,z,site=latin) {
     return Math.hypot(u-2.7,v-2.63)>.68;
   }
   // West vestibule, aisles and cross passage. The rail closes the sanctuary.
+  if(u< -13.5 && x<churchX-.85) return false; // foot of the tower stair
   if(u>11.46 || v>4.95) return false;
   if(u>7.8 && x<churchX-4.6) return false; // pulpit stair
   if(u>9.22 && u<10.5 && Math.abs(v-2.57)<.61) return false; // prie-dieu

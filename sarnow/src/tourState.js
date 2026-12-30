@@ -8,6 +8,7 @@ import {valleyLimit} from './valleyPlan.js';
 import {canStand,ground,terrain,views,onIsland} from './estate.js';
 import {palaceStep} from './palaceAccess.js';
 import {loftHeight,onLoft,enterLoftStair,walkLoftStair} from './familyChapel.js';
+import {deck,onDeck,enterTower,walkTower} from './belfry.js';
 import {inNave,latin,greek,family,chapelHeight} from './churchPlan.js';
 import {createBoat,boatClear} from './rowing.js';
 import {eyeHeight} from './travel.js';
@@ -58,7 +59,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
-  return {x,z,yaw,pitch,label,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,stairTime:camera.stair?.time,
+  return {x,z,yaw,pitch,label,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.time,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
@@ -91,8 +92,10 @@ export function resumePosition(saved) {
   }
   if([survey,inSee,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inSee||inPalace||parish))) return;
   const gallery=saved.gallery===true, loft=saved.loft===true;
+  const belfry=saved.belfry===true;
+  if(belfry && parish!==latin) return;
   if(loft && parish!==family) return;
-  if((gallery || (saved.stairTime!=null && parish!==family)) && (survey || boat || riding || parish || inSee || inPalace)) return;
+  if((gallery || (saved.stairTime!=null && parish!==family && parish!==latin)) && (survey || boat || riding || parish || inSee || inPalace)) return;
   let y, serviceRise=0, palaceRise=0, seeRise=0;
   if(gallery) {
     if(!clearFloor(x,z,true)) return;
@@ -114,6 +117,9 @@ export function resumePosition(saved) {
     if(!Number.isFinite(step.palaceRise) || !palaceStep(step,x,z)) return;
     palaceRise=step.palaceRise;
     y=22+palaceRise+eyeHeight(false);
+  } else if(belfry) {
+    if(!onDeck(x,z)) return;
+    y=terrain(latin.x,latin.z)+deck+eyeHeight(false);
   } else if(loft) {
     if(!onLoft(x,z)) return;
     y=22+loftHeight+eyeHeight(false);
@@ -124,10 +130,13 @@ export function resumePosition(saved) {
     if(!canStand(x,z,riding)) return;
     y=ground(x,z)+eyeHeight(riding);
   }
-  const camera={service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft};
+  const camera={service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
   if(saved.stairTime!=null) {
     if(!Number.isFinite(saved.stairTime) || saved.stairTime<0) return;
-    if(parish===family) {
+    if(parish===latin) {
+      if(!enterTower(camera,belfry?0:-.18,belfry?.18:0)) return;
+      walkTower(camera,saved.stairTime,eyeHeight(false));
+    } else if(parish===family) {
       if(!enterLoftStair(camera,-.18,0)) return;
       walkLoftStair(camera,saved.stairTime,eyeHeight(false));
     } else {

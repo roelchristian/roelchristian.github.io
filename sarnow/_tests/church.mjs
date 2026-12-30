@@ -14,7 +14,8 @@ assert.ok(!views.some(v=>churchDoor(v)));
 for(const side of [-1,1]) {
   const accessible=(u,v)=>inNave(churchX+side*v,churchZ-u);
   assert.ok(!accessible(10,2.57) && accessible(11.15,2.57));
-  assert.ok(!accessible(-14.3,1.85) && accessible(-14.3,1.4));
+  assert.ok(!accessible(-14.3,1.85));
+  assert.equal(accessible(-14.3,1.4),side>0); // north stair, south stoup
   assert.ok(!accessible(-12.39,3.92));
 }
 // Check the actual route from the high road through the open gates. Include
@@ -108,3 +109,52 @@ for(const mounted of [false,true]) {
   assert.ok(!exit.inChurch && !exit.parish);
 }
 console.log('Cerkiew approach, narthex, furnishings, solea and exit passed.');
+
+// Both approaches use ordinary movement. Save and resume in the middle
+// of each flight as well as on the bell deck.
+import {deck,onDeck,walkTower,bellU,bellV,shaftU,shaftV} from '../src/belfry.js';
+import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
+import {position,resumePosition} from '../src/tourState.js';
+const base=terrain(churchX,churchZ),eye=eyeHeight(false);
+for(const still of [true,false]) {
+  const c={...churchView,...crossThreshold(true),boats:[],y:floor+eye};
+  const saved=()=>resumePosition(position(c,false,false));
+  const move=(f,r)=>travel(c,.05,{f,r,still},{});
+  for(const down of [false,true]) {
+    if(down) {
+      for(let j=0;j<12;j++) move(1,0);
+      c.yaw=Math.PI;
+    }
+    for(let i=0;i<18&&!c.stair;i++) down?move(1,0):move(0,-1);
+    assert.ok(c.stair?.tower && c.stair.down===down);
+    assert.equal(indoorTitle(c,false),'Belfry stair');
+    assert.equal(churchDoor(c),null);
+    for(let i=0;i<500&&c.stair;i++) {
+      const h=c.y;
+      walkTower(c,.05,eye,still);
+      assert.ok(down?c.y<=h+.00001:c.y>=h-.00001);
+      if(i===153) {
+        const copy=saved();
+        assert.ok(copy?.stair?.tower);
+        for(const key of ['x','y','z','yaw','pitch']) assert.ok(Math.abs(copy[key]-c[key])<1e-7);
+      }
+    }
+    assert.equal(c.stair,null);
+    assert.equal(c.belfry,!down);
+    assert.ok(Math.abs(c.y-(base+eye+(down?naveFloor:deck)))<1e-6);
+    assert.equal(saved()?.belfry,!down);
+    if(!down) {
+      assert.equal(churchDoor(c),null);
+      assert.ok(onDeck(c.x,c.z));
+      assert.equal(indoorBounds(c).title,'Latin church · Belfry');
+      assert.ok(!onDeck(churchX+bellV,churchZ-bellU));
+      assert.ok(!onDeck(churchX+shaftV,churchZ-shaftU));
+      assert.ok(!onDeck(churchX,churchZ+17.4));
+      assert.ok(!resumePosition({...position(c,false,false),parish:greek.label}));
+    }
+  }
+  c.yaw=Math.PI;
+  for(let i=0;i<15;i++) move(1,0);
+  assert.equal(churchDoor(c),latin);
+}
+console.log('Belfry ascent, return, stair and deck saves, frame and wall clearances passed.');

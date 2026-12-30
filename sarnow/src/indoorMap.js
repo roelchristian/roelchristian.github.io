@@ -11,7 +11,8 @@ import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan,firstRooms} from './palaceFirst.js';
 import {stairWells,flights,runs} from './palaceStairs.js';
 import {upstairs} from './palaceAccess.js';
-import {greek,pewRows,family,chapelDoors} from './churchPlan.js';
+import {shaftU,shaftV,bellU,bellV} from './belfry.js';
+import {latin,greek,pewRows,family,chapelDoors} from './churchPlan.js';
 
 // Ground-floor schedule, Plate XXXI. Keys can occur more than once.
 export const rooms=[
@@ -221,10 +222,31 @@ function chapelMap(ctx,c,loft) {
   }
 }
 
+function towerStair(ctx,c) {
+  ctx.save();
+  ctx.translate(shaftU,shaftV);
+  ctx.beginPath();ctx.arc(0,0,1.13,0,Math.PI*2);
+  ctx.fillStyle=c.house;ctx.fill();
+  ctx.lineWidth=.08;ctx.strokeStyle=c.wall;ctx.stroke();
+  for(let i=0;i<14;i++) {
+    ctx.rotate(Math.PI/7);
+    ctx.beginPath();ctx.moveTo(.16,0);ctx.lineTo(1.1,0);ctx.stroke();
+  }
+  ctx.restore();
+}
+function tower(ctx,c) {
+  ctx.fillStyle=c.halo;ctx.fillRect(-17.5,-3.8,6.6,7.6);
+  ctx.strokeStyle=c.wall;ctx.lineWidth=.38;ctx.strokeRect(-17.3,-3.6,6.2,7.2);
+  ctx.fillStyle=c.roof;ctx.fillRect(bellU-1.25,bellV-1.1,2.5,2.2);
+  ctx.fillStyle=c.stone;ctx.beginPath();ctx.arc(bellU,bellV,.95,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=c.wall;ctx.fillRect(bellU-1.26,bellV-.13,2.52,.26);
+  towerStair(ctx,c);
+  ctx.fillStyle=c.route;ctx.fillRect(shaftU+1.1,shaftV+.27,.26,.96);
+}
 function church(ctx,c,site) {
 
   const wood=site===greek;
-  const shape=wood?[[-14,4],[-6,4],[-6,6],[6,6]]:[[-17.5,2.6],[-10.7,2.6],[-10.7,5.6],[13.4,5.6]];
+  const shape=wood?[[-14,4],[-6,4],[-6,6],[6,6]]:[[-17.5,3.8],[-13.28,3.8],[-13.28,2.6],[-10.7,2.6],[-10.7,5.6],[13.4,5.6]];
   ctx.beginPath();
   for(const [u,v] of shape) ctx.lineTo(u,v);
   for(const [u,v] of shape.reverse()) ctx.lineTo(u,-v);
@@ -236,6 +258,9 @@ function church(ctx,c,site) {
     ctx.fillRect(.88,-.45,.84,.9);
     for(const s of [-1,1]) ctx.fillRect(2.4,s*2.63-.3,.6,.6);
   } else {
+    towerStair(ctx,c);
+    ctx.fillStyle=c.route;ctx.fillRect(shaftU+.22,shaftV+1.08,1,.23);
+    ctx.fillStyle=c.roof;
     for(const u of pewRows) for(const v of [-3.8,1.24]) ctx.fillRect(u-.28,v,.53,2.56);
     ctx.fillRect(11.84,-5.42,.35,10.84);
   }
@@ -256,6 +281,8 @@ export function indoorTitle(camera,survey) {
     if(camera.loft) return 'Organ loft';
     if(camera.x<77.3) return 'Sacristy';
   }
+  if(camera.stair?.tower) return 'Belfry stair';
+  if(camera.belfry) return 'Latin church · Belfry';
   if(camera.inChurch) return camera.parish.label;
   if(camera.z>=299.5 && shedFloor(camera.x,camera.z)!==null) return 'Boathouse';
   return null;
@@ -321,6 +348,7 @@ export function indoorBounds(camera,survey) {
     return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};
   }
   if(camera.parish===family) return {title,x:79.25,z:32,width:16,height:11.5};
+  if(camera.belfry || camera.stair?.tower) return {title,x:latin.x,z:latin.z+14.2,width:6.6,height:7.6};
   if(camera.inChurch) {
     const {x,z,door}=camera.parish;
     const end=camera.parish===greek?6:13.4;
@@ -346,6 +374,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   if(island) belvedere(ctx,c,camera.gallery);
   else if(camera.inPalace) palace(ctx,c,camera.palaceRise,scale,libraryLevel(camera.x,camera.z,camera.palaceRise));
   else if(site===family) chapelMap(ctx,c,camera.loft);
+  else if(camera.belfry || camera.stair?.tower) tower(ctx,c);
   else if(site) church(ctx,c,site);
   else shed(ctx,c,camera,inset);
   ctx.restore();
