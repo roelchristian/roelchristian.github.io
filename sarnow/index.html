@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=north-wing-1">
-  <link rel="stylesheet" href="./settings.css?v=north-wing-1">
+  <link rel="stylesheet" href="./style.css?v=map-dissolve-1">
+  <link rel="stylesheet" href="./settings.css?v=map-dissolve-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -164,6 +164,9 @@
       <p id="climate-mean"></p>
     </section>
   </footer>
+  <div id="map-fade" popover="manual" aria-hidden="true" hidden>
+    <img src="./arms.svg" width="80" height="100" alt="">
+  </div>
   <dialog id="plan" aria-labelledby="map-area">
     <div class="map-head">
       <h2 id="map-area">Sarnów estate</h2>

@@ -36,7 +36,9 @@ const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
 const keys=new Set(), camera={boats:[createBoat(),createBoat(true)]};
 const boatAction=$('#boat-action');
 const pads=walkingPads(camera);
-const updateMap=estateMap(camera,go,resetInput);
+const mapFade=$('#map-fade');
+let crossingMap=false,viewReady;
+const updateMap=estateMap(camera,go,resetInput,depart);
 const bellButton=$('#toll');
 bellButton.onclick=()=>{if(camera.belfry && !camera.stair) toll();};
 const ride=$('#ride-toggle'), door=$('#church-door');
@@ -126,6 +128,27 @@ function boundaryNotice(distance,now,found) {
     if(metres.textContent!==label) metres.textContent=label;
   }
 }
+// Cover the open map before moving the camera. The outgoing scene may
+// still be queued on the GPU, so the render loop starts the reveal.
+async function depart(move) {
+  if(crossingMap) return;
+  if(settings.reducedMotion || reducedMotion.matches || !mapFade?.showPopover) return move();
+  crossingMap=true;
+  try {
+    mapFade.hidden=false;
+    mapFade.showPopover();
+    await mapFade.animate({opacity:[0,1]},{duration:170,easing:'ease-in-out'}).finished;
+    move();
+    if(!mapFade.matches(':popover-open')) return;
+    await new Promise(resolve=>{viewReady=resolve;});
+    await mapFade.animate({opacity:[1,0]},{duration:340,easing:'ease-out'}).finished;
+  } finally {
+    mapFade.hidePopover();
+    mapFade.hidden=true;
+    crossingMap=false;
+  }
+}
+
 function go(i) {
   iceUntil=returnUntil=0;
   returning=false;
@@ -291,6 +314,7 @@ $('#help').onclick=help;
 window.addEventListener('blur',resetInput);
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(crossingMap) {e.preventDefault();return;}
   if(journal.open) {
     if(e.code==='KeyJ' && !e.repeat) journal.close();
     return;
@@ -574,6 +598,7 @@ export function start() {
     const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     updateTime();
     const ready=render(view,still?0:now*.001,still,minutes,clock.running,clock.weather);
+    if(ready && viewReady) {viewReady();viewReady=null;}
     // On a busy GPU the previous forest frame can still be on screen.
     // Keep the veil until the court has been drawn, then confirm arrival.
     if(returning && ready) {
@@ -605,7 +630,13 @@ export function start() {
   else if(panel==='time') $('#time-toggle').click();
   rememberVisit(snapshot);
 }
-canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
+canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  // Let the recovery screen take precedence even during a map jump.
+  mapFade?.hidePopover?.();
+  viewReady?.();
+  viewReady=null;
+});
 canvas.addEventListener('webglcontextrestored',()=>location.reload());
 
 // A visitor may still have the pre-loader HTML while this module revalidates.

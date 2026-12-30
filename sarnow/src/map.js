@@ -535,7 +535,7 @@ export function labelBox(x,y,w,h,width,height,occupied,gap=10) {
   }
 }
 
-export function estateMap(camera,go,resetInput) {
+export function estateMap(camera,go,resetInput,depart) {
   const $=s=>document.querySelector(s);
   const mini=$('#minimap'), plan=$('#plan'), toggle=$('#map-toggle');
   const panel=mini.querySelector('canvas'), sheet=$('.sheet canvas');
@@ -592,14 +592,16 @@ export function estateMap(camera,go,resetInput) {
     if(plan.open && (i<0 || entries[i].pin.hidden)) paint();
   }
   function visit(i) {
-    if(!mapOnly) {
-      plan.close();
-      go(i);
-    }else{
+    if(mapOnly) {
       go(i);
       lastSurvey=!!views[i].y;
       centreHere();
+      return;
     }
+    depart(()=>{
+      plan.close();
+      go(i);
+    });
   }
   // A pan need not rebuild the buttons or disturb the reader's scroll position
   // unless a viewpoint has actually entered or left the map.
