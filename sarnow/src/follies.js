@@ -1,8 +1,10 @@
 // Pleasure-ground buildings. Locations follow XVI and XXV, elevations
 // and joinery are conjectural. Datum is the surface of the Great Lake.
 import {box,ring,hip,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
+import {buildBoathouse} from './boathouse.js';
+import {buildLanding,landingHeight} from './landing.js';
 import {buildSeehalle} from './seehalle.js';
-import {terrain} from './estate.js';
+import {terrain,shore} from './estate.js';
 
 const stone=0xdccdb1, lime=0xf6e8c7, slate=0x435055, bronze=0x48726a;
 const wood=0x785039, dark=0x40342b, paint=0x35564e, brass=0xb6995b;
@@ -11,10 +13,17 @@ const radial=(x,z,r,a)=>[x+r*Math.cos(a),z+r*Math.sin(a)];
 const dist=(x,z)=>Math.hypot(x,z);
 
 export function onLanding(x,z) {
-  return (Math.abs(x+9)<1.64 && z>=312 && z<343) ||
-         (Math.abs(x+9)<6.82 && z>=340 && z<343);
+  const u=Math.abs(x+9);
+  if(z<312 || z>=343.76) return false;
+  if(z<340.1) return u<1.35;
+  if(z>=343.1) return u<.85;
+  if(u>6.22 || (x> -4 && z>342.68)) return false;
+  return Math.hypot(u-3.68,Math.abs(z-341.55)-1.29)>.36;
 }
 export function blockedFolly(x,z) {
+  // canStand accepts deck positions first. Neither a walker nor a horse
+  // can pass through the edge ropes where the bank is still shallow.
+  if(z>=312 && z<340.1 && Math.abs(x+9)<1.89) return true;
   if(dist(x-172,z-111)<9.6 && !(x<163.55 && Math.abs(z-111)<1.31)) return true;
   if(dist(x+27,z-255)<5.5 && !(Math.abs(x+27)<1.56 && z>257)) return true;
   const u=Math.abs(x-111),v=Math.abs(z-189);
@@ -24,7 +33,7 @@ export function blockedFolly(x,z) {
          Math.max(u,v,(u+v)*Math.SQRT1_2)<4.43;
 }
 export function follyHeight(x,z) {
-  if(onLanding(x,z)) return .94;
+  if(onLanding(x,z)) return landingHeight(z);
   const u=Math.abs(x-111),v=Math.abs(z-189);
   const d=dist(u,v);
   if(d<5.36) {
@@ -169,62 +178,6 @@ function iceHouse() {
   box(front+1.25,y+2.53,z,4.36,.17,4.43,stone);
 }
 
-function landing() {
-  const plank=()=>tint(0x986f4d,.88+rnd()*.21);
-  for(let i=0;i<94;i++) box(-9,.73,311.93+i*.30,3.46,.21,.287,plank());
-  for(let i=0;i<46;i++) box(-15.75+i*.30,.73,341.55,.285,.21,3.10,plank());
-  for(const side of [-1,1]) {
-    box(-9+side*1.21,.51,326,.21,.24,28,wood);
-    box(-9,.51,341.55+side*1.19,13.8,.24,.21,wood);
-    for(let i=0;i<9;i++) {
-      const x=-9+side*(i<6?1.54:6.72),z=i<6?313+i*4.86:340.32+(i-6)*1.22;
-      ring(x,-3,z,.19,4.69,.17,dark,9);
-      ring(x,1.69,z,.197,.07,.197,stone,9);
-      for(let j=0;j<3;j++) ring(x,1.17+j*.08,z,.198,.061,.198,0xb59b74,9);
-    }
-  }
-  // Clinker dinghy moored to the end of the T.
-  const boat=(j,side,f)=>[-9+3.5*Math.cos(j*Math.PI/12),.059+.53*f+.22*Math.abs(Math.cos(j*Math.PI/12))**6,
-    345.1+side*Math.sin(j*Math.PI/12)*(.62+f*.48)];
-  for(const side of [-1,1]) for(let i=0;i<12;i++) {
-    for(let k=0;k<4;k++) quad(boat(i,side,k/4),boat(i+1,side,k/4),boat(i+1,side,(k+1)/4),boat(i,side,(k+1)/4),tint(paint,.84+k*.07));
-    spar(boat(i,side,1),boat(i+1,side,1),.097,wood);
-    tri(boat(i,side,0),boat(i+1,side,0),[-9,.03,345.1],wood);
-  }
-  for(const offset of [-1.99,0,1.99]) box(-9+offset,.394,345.1,.41,.077,offset?1.53:1.93,0xad8455);
-  spar([-5.55,.74,345.1],[-2.28,1.28,342.76],.048,0xb59b74);
-
-  // Boat shed, open to the bay, with tarred weatherboards, high lights
-  // and an exposed truss below the gable.
-  for(const sign of [-1,1]) {
-    const x=-31+5*sign;
-    for(let i=0;i<6;i++) box(x,-2,299.6+i*3.75,.34,7.36,.37,dark);
-    for(let i=0;i<14;i++) {
-      if(i>=8&&i<=10) continue;
-      box(x,.15+i*.35,309,.23,.348,19,tint(wood,.71+.19*rnd()));
-    }
-    for(let j=0;j<5;j++) {
-      const z=301.47+j*3.75;
-      box(x,2.89,z,.08,1.13,3.65,0x253837);
-      for(let k=-2;k<=2;k++) box(x,2.91,z+k*.65,.28,1.12,.065,stone);
-    }
-    for(const h of [2.86,4.02,4.88]) box(x,h,309,.41,.15,19.35,stone);
-    spar([x,2.36,318.35],[x-sign*2.82,4.79,318.35],.31,wood);
-    box(x,-.52,309,1.39,.95,18.9,dark);
-  }
-  box(-31,-1,299.5,10,6.3,.45,wood);
-  box(-31,4.79,318.41,10.57,.42,.4,wood);
-  for(let i=-5;i<=5;i++) box(-31+i,.18,299.18,.124,5.07,.23,dark);
-  box(-31,1,299,3.21,3.45,.2,stone);
-  box(-31,1,298.86,2.94,3.24,.13,wood);
-  box(-31,1,298.75,.08,3.24,.07,dark);
-  surface(4);
-  hip(-31,5.21,309,12.3,21,3.31,.2,16,slate);
-  surface(0);
-  box(-31,5.12,309,12.27,.17,21,wood);
-  box(-31,8.46,309,.31,.19,16.36,dark);
-}
-
 function temple() {
   const x=-98,z=450;
   ring(x,-3,z,7.38,7.61,7.16,stone,32);
@@ -247,11 +200,39 @@ function temple() {
   ring(x,19.26,z,.32,1.29,.015,brass,12);
 }
 
+// Leave the berths and the boarding area clear. These small stands of
+// rushes grow at the actual waterline, in the lee of the timber structures.
+function rushes() {
+  const seed=randomStream(1890);
+  surface(3);
+  for(const centre of [-42,-40,-38,-24,-22,-19,-15,-13,-6,-5,-1,11,13,16]) {
+    for(let i=0;i<16;i++) {
+      const x=centre+2.35*(seed()-.5);
+      let z=296;
+      while(z<343 && shore(x,z)>0) z+=.31;
+      z+=seed()*1.47-.45;
+      const h=.18+.66*seed(),leaf=tint(0x838239,.72+.44*seed());
+      for(let j=0;j<7;j++) {
+        const a=j*2.4+i,dx=Math.sin(a),dz=Math.cos(a),r=.13+seed()*.25;
+        tri([x-.026*dz,-.34,z+.026*dx],[x+.026*dz,-.34,z-.026*dx],
+          [x+r*dx,h*(.48+seed()*.53),z+r*dz],leaf);
+      }
+      if(i%4===0) {
+        ring(x,-.31,z,.012,h+.38,.009,0x827445,4);
+        ring(x,h+.07,z,.023,.157,.017,0x68492e,5);
+      }
+    }
+  }
+  surface(0);
+}
+
 export function buildFollies() {
   summerHouse();
   grotto();
   iceHouse();
-  landing();
+  rushes();
+  buildLanding();
+  buildBoathouse();
   buildSeehalle(spar);
   temple();
 }

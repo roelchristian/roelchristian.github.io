@@ -107,6 +107,12 @@ export function terrain(x,z) {
     const margin=Math.min(.60,edge*.29);
     height=margin+(height-margin)*fall(10,85,edge);
   }
+  // The gravel meets the timber at a stone abutment. Keep the short
+  // approach level across the width of the first plank.
+  if(z>307 && z<316 && Math.abs(x+9)<4) {
+    const blend=(1-fall(1.6,4,Math.abs(x+9)))*fall(307,311.9,z)*(1-fall(312,316,z));
+    height+=(1.45-.112*(z-312)-height)*blend;
+  }
   const hut=Math.hypot(x-111,z-189);
   return hut<15?20.62+(height-20.62)*fall(6,15,hut):height;
 }
@@ -121,6 +127,7 @@ export function ground(x,z) {
     if(u>25.5 && u<27.65 && v>10 && v<15.2) return house.floor-.12-.69*(u-25.5)/2.15;
     if(Math.abs(u)<=25.5 && v>=10.4 && v<=15.2) return house.floor-.12;
     if(Math.abs(u)<5.25 && Math.abs(v)>6.4 && Math.abs(v)<=10.4) return house.floor-.12;
+    if(Math.abs(u+7.42)<.96 && v<=-10.4 && v>=-11.68) return 15.24+.69*(11.68+v)/1.28;
     if(Math.abs(u)<5.25 && v< -10.4 && v>=-12.7) return 15.24+.69*(12.7+v)/2.3;
   }
   if(Math.abs(x)>=42 && Math.abs(x)<44 && z>=2.7 && z<=6.7)
@@ -189,7 +196,7 @@ export function canStand(x,z,mounted=false) {
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;
-    if(Math.abs(v)>9.4 && Math.abs(v)<10.8 && Math.abs(Math.abs(u)-1.68)<.58) return false;
+    if(Math.abs(v)>9.33 && Math.abs(v)<10.84 && (Math.abs(Math.abs(u)-1.66)<.66 || Math.abs(Math.abs(u)-4.98)<.66)) return false;
   }
   if(x< -465) for(const [a,b,w,d,c,s] of properties) {
     const u=x-a,v=z-b;
@@ -208,7 +215,7 @@ export const views=[
   {label:'Parterre',x:0,z:73,yaw:0,pitch:.065},
   {label:'Court',x:0,z:-62,yaw:Math.PI,pitch:.188},
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI+.14,pitch:-.105},
-  {label:'Landing',x:-9,z:335,yaw:Math.PI+.65,pitch:.001},
+  {label:'Landing',x:-8.43,z:339.88,yaw:3.29,pitch:-.37},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
   {label:'Orangery',x:-10,z:49.5,yaw:-Math.PI/2,pitch:.145},
@@ -237,5 +244,6 @@ export const views=[
   {label:'Stable yard',x:88.48,z:-115.3,yaw:-.82,pitch:.105},
   {label:'Granary',x:53,z:-274,yaw:-1.50,pitch:.10},
   {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012},
-  {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09}
+  {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
+  {label:'Boathouse',x:-14.75,z:341.55,yaw:-.58,pitch:.045}
 ];

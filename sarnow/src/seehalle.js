@@ -1,6 +1,6 @@
 // XXV. Local x runs south, z runs west from the landward threshold.
 // The 3D shoreline differs from the survey. Set out from the jetty axis.
-import {box,ring,quad,randomStream,tint} from './mesh.js';
+import {box,ring,quad,randomStream,tint,surface} from './mesh.js';
 
 export const hall={x:5,z:315,width:8,covered:5.5,depth:8,floor:1.24};
 const {x:X,z:Z,floor:Y}=hall;
@@ -12,13 +12,21 @@ const bays=[-3.86,-1.29,1.29,3.86], sides=[-1,1];
 const tables=[[-2.38,2.72],[2.38,2.72]];
 const chairs=[[0,-1.02],[.98,0],[0,1.02],[-.98,0]];
 
+// The western apron follows the little bow of the bank. Survey offsets
+// are measured from the square deck, north to south, at two-metre intervals.
+const offsets=[1.06,1.10,1.29,1.56,1.94];
+export function deckEdge(x) {
+  const k=Math.min(4,Math.max(0,(x+4)/2)),i=Math.min(3,Math.floor(k));
+  return hall.depth+offsets[i]+(k-i)*(offsets[i+1]-offsets[i]);
+}
+
 // null leaves the bank to the ordinary terrain and water tests. A closed
 // perimeter on both sides of each rail admits entry only through the porch.
 export function hallAccess(x,z) {
   const u=Math.abs(x-X),v=z-Z;
-  if(u>4.23 || v<-.22 || v>8.22) return null;
+  if(u>4.23 || v<-.22 || v>deckEdge(x-X)+.24) return null;
   if(v<.32) return u<1.03;
-  if(u>3.57 || v>7.58 || (v<1.15 && u>1.1)) return false;
+  if(u>3.57 || v>deckEdge(x-X)-.44 || (v<1.15 && u>1.1)) return false;
   if(Math.abs(v-5.37)<.32 && (Math.abs(u-1.29)<.33 || u>3.52)) return false;
   if(u>2.72 && v>5.32 && v<7.46 && x>X) return false;
   const dx=u-tables[1][0],dz=v-tables[1][1];
@@ -39,7 +47,9 @@ function structure(brace) {
   block(0,-.17,4,8,.11,8,oak);
   block(0,-.34,-.21,2.42,.23,.48,stone);
   const rnd=randomStream(1878);
+  surface(23);
   for(let i=0;i<40;i++) block(0,-.073,.1+i*.2,8,.073,.194,tint(0xb48c65,.88+.19*rnd()));
+  surface(0);
   for(const s of sides) {
     block(3.94*s,-.29,4,.12,.23,8,green);
     block(0,-.29,4+s*3.94,7.77,.23,.12,green);
@@ -87,11 +97,44 @@ function structure(brace) {
   block(0,4.66,2.75,2.66,.117,.17,iron);
 }
 
+function apron() {
+  const rnd=randomStream(1885);
+  // Lay narrow boards out from the old rim beam. Each end is cut to
+  // the rail line so that the skew of the last bay leaves no gap.
+  const point=(x,h,d)=>[X+x,Y+h,Z+d];
+  surface(24);
+  for(let i=0;i<40;i++) {
+    const a=i*.2-3.996,b=a+.192,left=deckEdge(a),right=deckEdge(b);
+    const c=tint(0xb28a63,.91+.18*rnd());
+    quad(point(a,0,8),point(b,0,8),point(b,0,right),point(a,0,left),c);
+    quad(point(a,0,left),point(b,0,right),point(b,-.08,right),point(a,-.08,left),oak);
+  }
+  surface(0);
+  for(let i=-4;i<4;i+=2) {
+    const a=deckEdge(i),b=deckEdge(i+2);
+    const angle=Math.atan2(b-a,2),len=Math.hypot(2,b-a);
+    block(i+1,-.26,(a+b)/2-.065,len+.025,.19,.13,green,angle);
+    block(i+1,-.16,(a+b)/2-.25,len+.035,.092,.50,iron,angle);
+  }
+  for(const x of [-3.86,-2,0,2,3.86]) {
+    const end=deckEdge(x)-.14;
+    block(x,-.37,(7.76+end)/2,.145,.30,end-7.76,iron);
+    surface(25);
+    turn(x,-3.2,end-.18,.147,2.88,.125,iron);
+    surface(0);
+    turn(x,-.63,end-.18,.142,.062,.142,fir);
+  }
+  for(const s of sides) {
+    const d=deckEdge(4*s);
+    block(3.94*s,-.29,(8+d)/2,.12,.23,d-8,green);
+  }
+}
+
 function rails() {
   function run(x,z,dx,dz) {
     const n=Math.round(Math.hypot(dx,dz)/.175);
     for(const [y,h,w,c] of [[.11,.095,.085,green],[.81,.08,.085,green],[.89,.055,.125,oak]])
-      block(x+dx/2,y,z+dz/2,dx||w,h,dz||w,c);
+      block(x+dx/2,y,z+dz/2,Math.hypot(dx,dz),h,w,c,Math.atan2(dz,dx));
     for(let j=1;j<n;j++) block(x+dx*j/n,.205,z+dz*j/n,.045,.605,.045,ivory);
   }
   for(const s of sides) {
@@ -100,6 +143,7 @@ function rails() {
       block(s*3.86,.99,z,.185,.06,.185,ivory);
     }
     for(const z of [.13,2.75,5.37]) run(s*3.86,z,0,z>5?2.49:2.62);
+    run(3.86*s,7.86,0,deckEdge(3.86*s)-8);
     // The two sheltered bays flank a clear central entrance.
     const x=s*2.575;
     block(x,0,.13,2.42,1.29,.078,green);
@@ -107,11 +151,16 @@ function rails() {
     block(x,1.29,.13,2.48,.065,.165,oak);
     for(let j=-5;j<=5;j++) block(x+j*.20,1.355,.13,.036,1.69,.046,green);
   }
+  let last;
+  for(const x of [-3.86,-2,0,2,3.86]) {
+    const z=deckEdge(x)-.14;
+    block(x,0,z,.14,.99,.14,green);
+    block(x,.99,z,.185,.06,.185,ivory);
+    if(last) run(last.x,last.z,x-last.x,z-last.z);
+    last={x,z};
+  }
   for(let i=0;i<3;i++) {
     const x=bays[i];
-    block(x,0,7.86,.14,.99,.14,green);
-    block(x,.99,7.86,.185,.06,.185,ivory);
-    run(x,7.86,bays[i+1]-x,0);
     // Striped canvas drawn up just below the western beam.
     for(let j=0;j<15;j++) {
       const a=x+.097+(j+.5)*.159;
@@ -178,6 +227,7 @@ function furniture(brace) {
 
 export function buildSeehalle(brace) {
   structure(brace);
+  apron();
   rails();
   furniture(brace);
 }

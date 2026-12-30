@@ -1,5 +1,7 @@
 import {box,quad,tri,ring,TAU,randomStream,tint,surface} from './mesh.js';
-import {buildings,house,toHill,walls,crossings,roses} from './grounds.js';
+import {buildings,walls,crossings,roses} from './grounds.js';
+import {buildSeehaus} from './seehaus.js';
+import {lakeGarden} from './lakeGarden.js';
 import {buildOrangery} from './orangery-detail.js';
 import {face} from './palace.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
@@ -100,80 +102,6 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
       end.bay(a,door?.04:1.08,side*W/2,1.22,door?2.6:1.66,side,door?'door':'window');
       if(two) end.bay(a,4.04,side*W/2,1.22,1.74,side);
     }
-  }
-}
-
-function lakeHouse() {
-  const {p,block,roof,bay}=frame(house.x,house.floor,house.z,house.angle);
-  const roofCol=0x685b54;
-  block(0,-1.46,0,51,.77,20.8,plinth);
-  block(0,-.82,0,51,.7,20.8,plinth);
-  block(0,-1.74,12.8,51,1.62,4.8,plinth);
-  block(0,-.25,12.8,51.2,.13,4.92,trim);
-  for(let i=0;i<5;i++) {
-    block(25.71+i*.43,-1,12.8,.44,.87-i*.15,4.78,plinth);
-    block(0,-.87,-10.62-i*.45,10.4,.75-i*.14,.46,plinth);
-    block(0,-1,15.42+i*.43,10.5,.87-i*.15,.45,plinth);
-  }
-  for(const sign of [-1,1]) {
-    const a=sign*15.375;
-    block(a,0,0,20.25,7.15,20.8,cream);
-    for(const [h,l,col] of [[-.17,.28,trim],[.1,.2,plinth],[3.84,.2,plinth],[4.04,.15,trim],[6.87,.25,trim]])
-      block(a,h,0,20.57,l,21.15,col);
-    roof(a,7.17,0,21.14,21.62,3.61,8.7,8.95,roofCol,true);
-    block(a,7.15,0,8.7,.5,8.95,0x49443a);
-    for(const j of [-1,1]) {
-      block(a+4.85*j,9,j*3.4,.87,2.89,.78,cream);
-      block(a+4.85*j,11.8,j*3.4,1.1,.21,.97,plinth);
-    }
-    for(const side of [-1,1]) {
-      const offsets=side>0?[7.67,10.42,14.25,17.08,20.87,23.53]:[7.5,12.1,15.85,18.52,22.92];
-      for(const u of offsets) {
-        bay(sign*u,.92,side*10.4,1.42,2.49,side,'shutter');
-        bay(sign*u,4.76,side*10.4,1.27,1.55,side,'shutter');
-      }
-      block(a+side*9.87,.12,0,.45,6.73,21.09,trim);
-    }
-    const flank=frame(house.x,house.floor,house.z,house.angle+Math.PI/2);
-    for(let j=-2;j<=2;j++) {
-      flank.bay(j*3.78,.91,-sign*25.5,1.48,2.5,-sign,'shutter');
-      flank.bay(j*3.78,4.78,-sign*25.5,1.31,1.57,-sign,'shutter');
-    }
-  }
-  // Deep loggias. Three open round arches to the water, a straight
-  // entablature and piers on the carriage side.
-  block(0,-.1,0,10.5,5.79,12.8,cream);
-  roof(0,5.87,0,10.97,21.34,2.66,3.72,14.1,roofCol);
-  for(const side of [-1,1]) {
-    const v=side*10.02;
-    block(0,5.26,8.3*side,10.54,.55,4.02,cream);
-    block(0,5.46,v,10.99,.18,1.1,trim);
-    for(const u of [-5.04,-1.68,1.68,5.04]) {
-      block(u,-.12,v,.56,5.43,.69,cream);
-      for(const y of [0,.23,side===1?3.02:4.36]) block(u,y,v,.87,.21,.91,plinth);
-    }
-    for(const u of [-3.36,0,3.36]) {
-      bay(u,.04,side*6.4,1.98,3.28,side,side<0&&u===0?'door':'window');
-      if(side<0) continue;
-      for(let i=0;i<18;i++) {
-        const at=(j,r,d)=>p(u+r*Math.cos(j*Math.PI/18),3.25+r*Math.sin(j*Math.PI/18),d);
-        const a=at(i,1.405,10.37),b=at(i+1,1.405,10.37);
-        quad(a,b,[b[0],house.floor+5.29,b[2]],[a[0],house.floor+5.29,a[2]],cream);
-        quad(a,b,at(i+1,1.405,9.67),at(i,1.405,9.67),plinth);
-        quad(at(i,1.405,10.42),at(i+1,1.405,10.42),at(i+1,1.65,10.42),at(i,1.65,10.42),i%2?trim:plinth);
-      }
-    }
-    if(side===-1) {
-      block(0,4.55,v,10.7,.78,.92,cream);
-      tri(p(-.74,5.58,-10.58),p(.74,5.58,-10.58),p(0,4.29,-10.58),0x966c40);
-    }
-  }
-  for(const u of [-23,-12,-6.3,6.3,12,23]) {
-    const [x,y,z]=p(u,-.12,13.65);
-    ring(x,y,z,.46,.81,.64,brick);
-    ring(x,y+.8,z,.41,.55,.8,shutter);
-    ring(x,y+1.35,z,.8,.66,.21,0x62804a);
-    trees.push([x,z,.92]);
   }
 }
 
@@ -414,25 +342,12 @@ function hillside(crown) {
       }
     }
   }
-  for(const u of [-21,-13,13,21]) {
-    for(let i=-3;i<=3;i++) {
-      const [x,z]=toHill(u+i*.76,17.6),y=terrain(x,z);
-      crown(x,y+.6,z,.9,.69,0x536633);
-      crown(x,y+1.18,z,.55,.43,i%2?0xd57e82:0xffd8b7);
-    }
-  }
-  for(const [x,z] of [[-40,13],[-40,78],[-69,106],[-102,113],[-144,130]]) {
-    const y=terrain(x,z);
-    ring(x,y,z,.24,3.16,.075,iron,7);
-    ring(x,y+3.16,z,.17,.54,.3,0xfde9b2,6);
-    ring(x,y+3.7,z,.36,.39,.03,iron,6);
-    trees.push([x,z,.48]);
-  }
+  lakeGarden(terrain,trees);
 }
 
 export function buildCourts(crown) {
   buildings.forEach(outbuilding);
-  lakeHouse();
+  buildSeehaus();
   buildOrangery();
   enclosures();
   roseGarden(crown);

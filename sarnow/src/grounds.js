@@ -70,7 +70,8 @@ road(1.6,[[457,566],[638,566]],false);
 road(1.6,[[586,684],[586,719]],false);
 road(1.6,[[719,706],[711,717],[711,963]],false);
 // The terrace walk past the west end of the glass and the older park walk.
-road(2.25,[[457,699],[426,627],[369,579],[376,537],[338,435],[310,345]]);
+walk(2.25,[[457,699],[426,627],[369,579],[376,537]].map(fromPlate)
+  .concat([toHill(31,12.8),toHill(25.5,12.8),toHill(8,14.08),toHill(0,13.82),toHill(-13.3,13.82)]),true);
 road(1.85,[[457,508],[449,457],[403,341],[398,334]]);
 road(1.95,[[327,392],[285,396],[239,429]]);
 // Start at the grove fork on XVI, where the lower park walk takes over.

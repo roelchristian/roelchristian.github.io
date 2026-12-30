@@ -38,3 +38,7 @@ for(const q of ['XXIX','Plate 29','cart road']) assert.deepEqual(matches(q),area
 assert.deepEqual(matches('stables'),[29]);
 assert.deepEqual(matches('granary'),[30]);
 assert.deepEqual(matches('orchard'),[31]);
+assert.deepEqual(matches('Bootshaus'),[33]);
+assert.deepEqual(matches('Seehaus'),[5]);
+assert.deepEqual(matches('altana nad jeziorem'),[32]);
+assert.deepEqual(matches('rowing boat'),[3]);

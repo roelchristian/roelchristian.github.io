@@ -135,8 +135,11 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
+  if(entry==='boats') {
+    Object.assign(camera,{x:-5,z:341.55,yaw:3.96,pitch:-.52});
+  }
   // Both starts face the water from firm ground.
   if(entry==='ford' || entry==='shallows') {
     const [x,z,yaw]=entry==='ford'?[-646,-143,Math.PI/2]:[-3,314,Math.PI];

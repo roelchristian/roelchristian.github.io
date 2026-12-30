@@ -14,7 +14,7 @@ Press R or select the horse in the toolbar to mount or dismount where you stand.
 
 Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard](./?view=stables&ride). Add `ride` to any starting view to begin mounted. Choosing a destination keeps your mode of travel. The two aerial surveys suspend it until you return to the ground.
 
-Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 33 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
+Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 34 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
 
 Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Palace tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. Press 0 for the chapel or go directly to [its west front](./?view=chapel). The Park tab includes the mills, lake circuit and main park gate. Press V for the village well. Open the walk with `?view=village`, `?view=bridge`, `?view=gate`, `?view=mill` or `?view=survey` for a direct start. The survey moves horizontally at a fixed height. Select a ground view to resume the tour.
 
@@ -25,6 +25,10 @@ The moon or sun in the toolbar switches between light and dark. The map header o
 From the terrace, descend the central steps, take the paved walk round the [fountain](./?view=fountain) and continue along the avenue to the pier. Just above the landing a short gravel path branches south to the [Seehalle](./?view=seehalle). The Park directory places you under its roof facing the lake. The northern cross-walk leads between the orange trees to the [orangery](./?view=orangery). The carriage court is reached by going round the wings.
 
 The [main park gate](./?view=gate) is seen from the village road. Walk forward to pass between the lodges. The leaves swing inwards on approach and remain open with reduced motion enabled.
+
+The [landing](./?view=landing) has a sloping approach and two low boarding treads. Look down from the [mooring](./?view=boats) into the green skiff, or turn towards the [boathouse](./?view=boathouse) to see the other boat in the southern berth. The Seehalle has an open platform on piles that projects another 1.06–1.94 m beyond the original terrace. The rails follow the bank.
+
+The [Seehaus](./?view=seehaus) opens on the carriage side. The Lake house entry in the Palace directory faces the three arches from the lake lawn. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
 
 ## Geometry and scope
 
@@ -63,7 +67,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | estate.js | Metre coordinates, terrain, shoreline, collision and saved views |
 | grounds.js | Plate XVIII road centrelines, buildings, gardens and walls shared with the map |
 | chapelPlan.js | Chapel, porch, sacristy and rectory footprints shared by the model, map and collision checks |
-| buildings.js | Chapel, rectory, lake house, service buildings, crossings and planting |
+| buildings.js | Chapel, rectory, service buildings, crossings and planting |
 | palace.js, palaceBays.js, palaceFronts.js, palaceRoofs.js | Palace ranges, joinery, portal, terrace and roof geometry |
 | palacePalette.js, palaceOrnament.js, palaceWeather.js | Wheat-cream finishes, heraldry, fittings and the six strips of window shading |
 | park.js | Terrain mesh, woodland, reed beds and formal planting |
@@ -78,7 +82,10 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | houses.js | Village holdings, wells, enclosures and planting |
 | civic.js | Public buildings, inn, surgery, market and gardens |
 | churches.js | Latin and Greek Catholic churches, parish houses and burial ground |
-| follies.js | Grotto, summer-house, ice-house, landing, boathouse and temple |
+| follies.js | Grotto, summer-house, ice-house, lakeside movement and temple |
+| landing.js, boathouse.js | Landing stage, rowing boats and boat shed |
+| seehaus.js, lakeGarden.js | Lake house, loggias, approach and terrace planting |
+| seehalle.js | Open lake pavilion and extended deck |
 | mill.js | Lower mill, wheel, sluice, byre, cottage and former upper mill |
 | farmPlan.js, farm.js | Farm lanes, garden walls, outbuildings, orchard and cottages |
 | mesh.js | Geometry primitives, packed vertex data and spatial batches |
@@ -90,4 +97,4 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | travel.js | Foot and mounted speeds, collision steps and eye height |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 33 views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.

@@ -189,3 +189,31 @@ for(let d=12.75;d<42;d+=.125) {
 }
 assert.ok(canStand(...toHill(-12.75,-53)));
 console.log('Seehaus sweep, turf, gravel apron and approach passed.');
+
+// XXV: the boarding steps are reached from the T, not from open water.
+// A horse in the shallows cannot cross the mooring posts or ropes.
+import {hall,deckEdge} from '../src/seehalle.js';
+import {wadeDepth} from '../src/estate.js';
+for(const [z,y] of [[312,1.53],[318,.94],[343.24,.758],[343.6,.576]]) {
+  assert.ok(canStand(-9,z));
+  assert.ok(Math.abs(ground(-9,z)-y)<1e-8);
+  assert.equal(wadeDepth(-9,z),null);
+}
+assert.ok(!canStand(-9,343.85) && !canStand(-7.41,320,true));
+for(const sign of [-1,1]) {
+  assert.ok(!canStand(-9+sign*3.68,342.84));
+  assert.ok(canStand(-9+sign*3.68,341.55));
+}
+for(const u of [-3,-2,0,2,3]) {
+  const x=hall.x+u,edge=hall.z+deckEdge(u);
+  assert.ok(edge>=hall.z+9 && edge<=hall.z+10);
+  assert.ok(canStand(x,edge-.56) && !canStand(x,edge-.20));
+  assert.equal(ground(x,edge-.56),hall.floor);
+  assert.equal(wadeDepth(x,edge-.56),null);
+}
+for(const wing of [-1,1]) {
+  assert.ok(canStand(...toHill(wing*3.32,10)));
+  assert.ok(!canStand(...toHill(wing*1.66,10)));
+}
+assert.ok(ground(...toHill(-7.42,-11))>15.5);
+console.log('Landing ramp, boarding treads, Seehalle extension and Seehaus entrances passed.');

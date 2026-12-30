@@ -1,3 +1,5 @@
+import {house} from './grounds.js';
+
 export const frame = `
 uniform vec3 eye, rightDir, upDir, forwardDir;
 uniform vec2 lens;
@@ -86,6 +88,16 @@ void main(){
   vec3 base=pigment.rgb;
   float type=pigment.a;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
+  // Work in the Seehaus axes for the joint courses, paving and folded
+  // roof sheets, and leave the actual world-space light direction intact.
+  vec3 local=pos, normal=N;
+  if(type>=26. && type<=29.) {
+    mat2 toLocal=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},${Math.sin(house.angle)},${Math.cos(house.angle)});
+    local.xz=toLocal*(pos.xz-vec2(${house.x.toFixed(3)},${house.z.toFixed(3)}));
+    local.y=pos.y-${house.floor}+22.;
+    normal.xz=toLocal*N.xz;
+    if(type!=26.) type=type==29.?11.:type-14.;
+  }
   if(type==1.){ // lawns
     float blade=noise(pos.xz*1.7)-.5;
     float swath=noise(pos.xz*.12)-.5;
@@ -163,9 +175,27 @@ void main(){
     float fleck=noise(vec2(travel*29.-clock*31.,pos.x*8.));
     base+=.42*(fleck-.35);
     direct=.66+.26*direct;
+  }else if(type>=23. && type<=25.){ // Deck planks, longitudinal boards and piles
+    vec2 grain=type==23.?vec2(pos.z+pos.y,pos.x):
+               type==24.?vec2(pos.x+pos.y,pos.z):vec2(pos.x+pos.z,pos.y);
+    float wave=noise(grain*vec2(4.6,.8))-.5;
+    grain.x+=.024*wave+.004*sin(grain.y*3.7+grain.x*15.);
+    float streak=noise(grain*vec2(36.,1.7))-.5;
+    float fibre=noise(grain*vec2(164.,6.3))-.5;
+    float wet=1.-smoothstep(.06,.44,pos.y+.08*streak);
+    base+=vec3(1.,.87,.71)*(.12*wave+.157*streak+.115*fibre)+.041*tex;
+    base*=1.-wet*vec3(.43,.33,.39);
+    base+=vec3(.052,.059,.065)*pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
+  }else if(type==26.){ // Limewash on the Seehaus
+    float y=local.y-22.;
+    vec2 uv=vec2(abs(normal.z)>.7?local.x:local.z,y);
+    float rain=noise(uv*vec2(7.,.48))-.5;
+    base+=.063*(noise(uv*.85)-.5)+.074*(noise(uv*34.)-.5)+.055*tex+.037*rain;
+    float soffit=min(abs(y-3.84),abs(y-6.88));
+    base*=1.-(.16+.11*rain)*exp(-5.*soffit);
   }else if(type==11.){ // Folded zinc, with a light and a dark arris on each seam
-    float u=abs(N.z)>abs(N.x)?pos.x:pos.z;
-    float v=pos.y+dot(pos.xz,abs(N.xz))*.27;
+    float u=abs(normal.z)>abs(normal.x)?local.x:local.z;
+    float v=local.y+dot(local.xz,abs(normal.xz))*.27;
     float sheet=u/.59, edge=fract(sheet)-.5;
     float px=clamp(fwidth(sheet),.006,.36);
     float relief=1.-smoothstep(.18,.36,px);
@@ -210,18 +240,18 @@ void main(){
       base*=1.+cut*mix(.1,-.34,smoothstep(-px,px,joint));
     }
   }else if(type==13. || type==14.){ // Ashlar plinth and terrace flags
-    vec2 uv=type==13.?vec2(abs(N.z)>abs(N.x)?pos.x:pos.z,pos.y-22.):pos.xz;
-    uv/=type==13.?vec2(1.24,.58):vec2(1.34,.88);
+    vec2 uv=type==13.?vec2(abs(normal.z)>abs(normal.x)?local.x:local.z,local.y-22.):local.xz;
+    uv/=type==13.?vec2(1.24,.58):pigment.a==28.?vec2(1.20,.60):vec2(1.34,.88);
     vec2 px=clamp(fwidth(uv),.001,.15);
     uv.x+=.5*mod(floor(uv.y),2.);
     vec2 line=1.-smoothstep(vec2(.003),.008+px,abs(fract(uv+.5)-.5));
     float stone=noise(floor(uv)+.5)-.5;
-    vec2 face=type==13.?vec2(abs(N.z)>abs(N.x)?pos.x:pos.z,pos.y):pos.xz;
+    vec2 face=type==13.?vec2(abs(normal.z)>abs(normal.x)?local.x:local.z,local.y):local.xz;
     float grit=noise(face*92.);
     float spots=noise(face*21.+.09*tex)-.5;
     base+=.085*(grit-.5)+.079*spots-.09*smoothstep(.7,.95,grit);
     base+=.065*tex+.095*stone-.114*max(line.x,line.y)*(1.-smoothstep(.045,.15,max(px.x,px.y)));
-    if(type==13.) base*=.79+.21*smoothstep(-.13,.48,pos.y-22.);
+    if(type==13.) base*=.79+.21*smoothstep(-.13,.48,local.y-22.);
   }else if(type==15.){ // Reflected sky, broken by uneven panes and the far tree line
     vec3 ray=reflect(-normalize(view),N);
     float u=abs(N.z)>abs(N.x)?pos.x:pos.z;
@@ -270,11 +300,11 @@ void main(){
   }else{base+=.035*tex;}
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
   // The pale gravel court and terrace throw light back into shaded reveals.
-  if(type>=11. && type<=19.) {
+  if((type>=11. && type<=19.) || type==26.) {
     ambient+=vec3(.166,.101,.023)*(1.-direct)*(.91-.3*N.y);
     ambient-=.14*max(0.,-N.y);
     // A softer lateral source keeps the shaded stone profiles legible.
-    if(type>=16.) {
+    if(type>=16. && type<=19.) {
       float bounce=dot(N,vec3(-.62,.62,-.24));
       ambient+=.159*bounce*(1.-direct);
       if(pos.z< -24.49 && pos.z> -26.65 && abs(pos.x)<3.4 && pos.y<27.43)

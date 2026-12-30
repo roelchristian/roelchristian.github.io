@@ -6,7 +6,7 @@ import {fountainRadius,apronRadius} from './fountain.js';
 import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
-import {hall} from './seehalle.js';
+import {hall,deckEdge} from './seehalle.js';
 import {lake,island,trees,views,fall,terrain} from './estate.js';
 import {cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
@@ -41,13 +41,13 @@ export const areas={
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
-const sites={Orangery:[-49,49.5],'Lake house':[-130,119],
+const sites={Boathouse:[-31,309],Orangery:[-49,49.5],'Lake house':[-130,119],
   'Latin church':churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function nearest(point) {
@@ -62,7 +62,8 @@ export function matches(query) {
   return views.flatMap((view,i)=>{
     const names=[view.label,landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
       i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
-      i===32?'Lake Pavilion altana nad jeziorem boathouse':''];
+      i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
+      i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
     return names.some(name=>name && normalise(name).includes(q))?[i]:[];
   });
 }
@@ -262,8 +263,13 @@ function draw(canvas,camera,viewport,survey,cache) {
   rect(-37,299,12,21,wall);
   rect(-10.7,312,3.4,31,wall);
   rect(-16,340,14,3,wall);
+  if(scale>1.2) {
+    rect(-10,343,2,.82,wall);
+    line([[-12.1,344.5],[-10.4,344],[-8.3,344.06],[-5.9,345.04],[-8.3,345.8],[-10.4,345.76],[-12.1,345.4]],ink,.72,gravel);
+  }
   rect(hall.x-hall.width/2,hall.z,hall.width,hall.covered,roof);
-  rect(hall.x-hall.width/2,hall.z+hall.covered,hall.width,hall.depth-hall.covered,bridge);
+  line([[hall.x-4,hall.z+hall.covered],[hall.x+4,hall.z+hall.covered],
+    ...[4,2,0,-2,-4].map(x=>[hall.x+x,hall.z+deckEdge(x)])],ink,.73,bridge);
   ellipse(-27,255,5,5,roof);
   ellipse(111,189,5.2,5.2,roof);
   ellipse(172,111,9.6,9.6,lawn);
