@@ -78,6 +78,8 @@ The minimap zooms in on entry to the palace, either church or the boathouse. Its
 
 The [family chapel](./?view=chapel-interior) follows Plate XLVI. Use **E** and **X** at the west porch or the east door of the [sacristy](./?view=sacristy). The central aisle leads through the altar rail. To visit the organ loft, face the altar from the west end and walk left into the spiral stair. Walk back into the stair to descend.
 
+The [church lane](./?view=church-lane) leaves the high road west of the village well, opposite the lane to the river gardens. Pass between the two gate piers and bear left round the tower to the west steps. [Start on horseback](./?view=church-lane&ride) with road following enabled to ride the whole approach.
+
 At the west door of the [Latin church](./?view=church) or [Greek Catholic cerkiew](./?view=cerkiew), press **E** or tap **Enter church**. Riders dismount automatically. Return to the west door and press **X** or tap **Leave church**. Press **R** to remount outdoors.
 
 Both interiors interpret the fictional parishes in 1895. In the Latin nave the fourteen Stations begin on the Gospel side, just west of the pulpit, and return up the Epistle side. Two confessionals stand beneath the organ loft. Peter and Paul flank the painted Crucifixion. The side altars honour the Immaculate Conception and St Joseph with the Child. The cerkiew has an open nave beyond its western vestibule, a tetrapod and a screen with twelve feast panels flanking the Last Supper. The communion rail and the raised platform before the iconostasis mark the limits of the walk. The paintings are original studies made for the simulation.

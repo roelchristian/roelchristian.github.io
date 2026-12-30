@@ -12,6 +12,8 @@ for(const [i,v] of views.entries()) {
 assert.deepEqual(matches('  cHaPeL '),[9]);
 assert.deepEqual(matches('mill'),[14,18,19]);
 assert.deepEqual(matches('Greek Catholic'),[23]);
+for(const name of ['Roman Catholic','Latin Catholic church','parish church','Kościół','kosciol'])
+  assert.deepEqual(matches(name),matches('Latin church'));
 assert.deepEqual(matches('no such place'),[]);
 // Leave space for the arrow beside the current destination.
 assert.ok(labelBox(120,110,80,30,320,270,[[110,100,130,120]],16));

@@ -336,8 +336,34 @@ function parsonages() {
   }
 }
 
+// The high-road entrance. Both iron leaves fold flat behind the paling,
+// within its collision strip, leaving the full width between the piers.
+function churchyardGate() {
+  for(const s of [-1,1]) {
+    const f=local(470.5+16.5*s,582,Math.atan(1/8)),{block,p}=f;
+    for(const [y,h,w,c] of [
+      [-.24,.61,.71,stone],[.37,.08,.67,cream],[.45,1.33,.58,lime],
+      [1.78,.08,.64,stone],[1.86,.11,.76,cream]
+    ]) block(0,y,0,w,h,w,c);
+    f.roof(0,1.97,0,.72,.72,.15,.17,.17,stone,false,0,false);
+    cross(f,0,2.12,0,.72);
+
+    const hinge=-s*.30;
+    for(const y of [.3,1.4]) {
+      block(hinge,y,-.30,.08,.1,.26,iron);
+      block(hinge+s*1.49,y,-.40,3,.065,.06,iron);
+    }
+    for(let j=0;j<=17;j++) {
+      const u=hinge+s*j*2.98/17, h=1.53+.21*(j/17)**2;
+      block(u,.16,-.40,(j===0||j===17) ? .062 : .035,h-.16,.04,iron);
+      ring(...p(u,h,-.40),.052,.12,0,iron,4);
+    }
+  }
+}
+
 function precincts(tree) {
   const rnd=randomStream(306);
+  churchyardGate();
   // Pales and rails follow the fall towards the well.
   for(const [x,z,a,b] of churchFences) {
     const n=Math.ceil(Math.hypot(a-x,b-z)/.31);
@@ -368,7 +394,7 @@ function precincts(tree) {
     trees.push([x,z,.57]);
   }
   for(const [u,v,h] of [
-    [388,400,10],[360,490,12],[486,356,9],[599,390,10],[610,538,11],[532,563,12],[635,307,12],
+    [388,400,10],[355,499,12],[486,356,9],[599,390,10],[610,538,11],[532,563,12],[635,307,12],
     [651,618,10],[691,603,15],[759,597,13],[827,625,14],[851,676,11],[829,738,15],
     [779,755,13],[735,770,16],[653,757,14],[614,736,12],[611,670,10]
   ]) tree(...site([u,v]),h,true);

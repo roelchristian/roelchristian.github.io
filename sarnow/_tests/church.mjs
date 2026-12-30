@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {churchX,churchZ,churchView,churchDoor,greek,crossThreshold,inNave,naveFloor,pewRows,onSteps} from '../src/churchPlan.js';
+import {highRoad,latinApproach} from '../src/villagePlan.js';
+import {latin,churchX,churchZ,churchView,churchDoor,greek,crossThreshold,inNave,naveFloor,pewRows,onSteps} from '../src/churchPlan.js';
 import {ground,canStand,terrain,views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {buildPark} from '../src/park.js';
@@ -16,6 +17,30 @@ for(const side of [-1,1]) {
   assert.ok(!accessible(-14.3,1.85) && accessible(-14.3,1.4));
   assert.ok(!accessible(-12.39,3.92));
 }
+// Check the actual route from the high road through the open gates. Include
+// the verges so a tree or cart cannot leave only the centreline passable.
+assert.ok(highRoad.includes(latinApproach[0]));
+for(let i=1;i<latinApproach.length;i++) {
+  const [x,z]=latinApproach[i-1],[a,b]=latinApproach[i];
+  const d=Math.hypot(a-x,b-z),dx=(a-x)/d,dz=(b-z)/d;
+  for(let t=0;t<d;t+=.2) for(const side of [-1.6,0,1.6]) {
+    const u=x+t*dx-side*dz,v=z+t*dz+side*dx;
+    assert.ok(canStand(u,v) && canStand(u,v,true),'Church lane blocked at '+[u,v]);
+  }
+}
+assert.equal(churchDoor({x:latinApproach.at(-1)[0],z:latinApproach.at(-1)[1]}),latin);
+for(const gait of [{},{quick:true},{galloping:true}]) {
+  const [[x,z],[a,b]]=latinApproach;
+  const rider={x,z,y:ground(x,z)+eyeHeight(true),yaw:Math.atan2(a-x,z-b)};
+  const ride={mounted:true,followRoads:true,f:1,...gait},motion={};
+  for(let i=0;i<180;i++) travel(rider,.1,ride,motion);
+  assert.equal(churchDoor(rider),latin);
+  assert.ok(!onSteps(rider.x,rider.z));
+  const back=crossThreshold(false,latin),out={};
+  for(let i=0;i<180 && Math.hypot(back.x-x,back.z-z)>2;i++) travel(back,.1,ride,out);
+  assert.ok(Math.hypot(back.x-x,back.z-z)<=2,'Return from church to high road');
+}
+
 const floor=terrain(churchX,churchZ)+naveFloor;
 for(const mounted of [true,false]) {
   const camera={...churchView,mounted,y:ground(churchView.x,churchView.z)+eyeHeight(mounted)};

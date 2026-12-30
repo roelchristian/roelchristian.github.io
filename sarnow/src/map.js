@@ -11,8 +11,9 @@ import {indoorMap,indoorBounds,indoorTitle,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
-import {churchLots} from './villagePlan.js';
 import {gardenViews,glassRoom,yardKinds} from './glassPlan.js';
+import {churchLots,churchRoads} from './villagePlan.js';
+import {latin} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {parterreOutline,parterreScroll} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
@@ -63,7 +64,7 @@ const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
 const sites={'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[-49,49.5],'Lake house':[-130,119],
-  'Latin church':churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
+  [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
 const positions=views.map(v=>sites[v.label]||[v.x,v.z]);
@@ -108,13 +109,14 @@ export function nearest(point) {
   return views.reduce((best,v,i)=>distance(point,v)<distance(point,views[best])?i:best,0);
 }
 const region=i=>outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
-const normalise=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const normalise=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').trim();
 const onPlate=q=>/^(?:plate )?(?:xxix|29|cart road|b–b′)$/.test(normalise(q));
 export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
   const q=normalise(query);
   return views.flatMap((view,i)=>{
     const names=[view.label,view.slug,view.aliases,i===6?'orangerie':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
+      view.label===latin.label?'Roman Catholic church Latin Catholic church parish church Kościół parafialny':'',
       i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
       i===belvedere?'rotunda belweder spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
@@ -360,6 +362,17 @@ function draw(canvas,camera,viewport,span,cache,building) {
     const c=Math.cos(angle),s=Math.sin(angle);
     line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
       [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,house);
+  }
+  // West portal. At village scale the steps read as one stone landing.
+  // The coloured threshold lines up with the same mark on the indoor plan.
+  if(scale>1.1) {
+    const {x,z,door}=latin,west=z-door;
+    rect(x-2.59,west,5.18,2.28,stone);
+    if(scale>4) for(let i=1;i<5;i++) {
+      const edge=west+2.28-i*.36,half=(5.18-i*.19)/2;
+      line([[x-half,edge],[x+half,edge]],ink,.7);
+    }
+    line([[x-1.22,west],[x+1.22,west]],colours().route,Math.max(2,.68*scale));
   }
   for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
   for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
@@ -687,6 +700,18 @@ export function estateMap(camera,go,resetInput) {
     const [u,v]=project(camera.x,camera.z,viewport,scale);
     const taken=[[0,0,43,57],[w-63,h-145,w,h],[0,h-44,bar*scale+29,h],
       [w/2+u-10,h/2+v-10,w/2+u+10,h/2+v+10]];
+    // Leave the turn off the high road and the bend at the gate visible
+    // even when a label would otherwise fall to the west of the tower.
+    if(scale>.59) {
+      const [path,width]=churchRoads[0],r=width*scale/2;
+      let last;
+      for(const p of path) {
+        const [a,b]=project(...p,viewport,scale);
+        if(last) taken.push([w/2+Math.min(a,last[0])-r,h/2+Math.min(b,last[1])-r,
+          w/2+Math.max(a,last[0])+r,h/2+Math.max(b,last[1])+r]);
+        last=[a,b];
+      }
+    }
     // The directory still offers the outside viewpoint. Keep its pin
     // and neighbouring labels off the rooms and staircases.
     let floor;

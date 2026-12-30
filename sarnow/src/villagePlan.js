@@ -38,16 +38,20 @@ const sites=[
   [709,691,12,12],[660,691,8,8],[766,691,11,8],[620,642,5,5],...parsonageSites
 ];
 export const churchLots=sites.map(([u,v,w,d])=>[...churchSite([u,v]),d,w]);
-export const churchRoads=[
-  [3.1,[[410,783],[453,689],[468,583],[479,543],[497,493]]],
-  [2.4,[[479,543],[381,487],[369,458],[352,377],[378,336],[431,321]]],
-  [2.3,[[369,459],[400,459]]],
-  [1.5,[[479,543],[550,528],[608,490],[616,454],[593,415],[555,415]]],
+// Join the lane opposite at the same high-road station. Inside the south
+// gate the gravel turns west around the tower to the foot of the steps.
+export const latinApproach=[highRoad[4],...[
+  [453,689],[470.5,582],[466,563],[449,546],[401,519],[382,502],
+  [374,485],[374,469],[380,459],[392,459]
+].map(churchSite)];
+export const churchRoads=[[latinApproach,3.4],...[
+  [2.4,[[374,469],[369,458],[352,377],[378,336],[431,321]]],
+  [1.5,[[449,546],[550,528],[608,490],[616,454],[593,415],[555,415]]],
   [1.6,[[593,415],[645,365],[672,359]]],
   [2.4,[[453,689],[512,676],[585,690],[623,702],[637,702]]],
   [2.6,[[692,863],[697,795],[708,725]]],
   [1.5,[[431,321],[509,321],[571,302]]]
-].map(([w,pts])=>[pts.map(churchSite),w]);
+].map(([w,pts])=>[pts.map(churchSite),w])];
 
 // Breaks at the churchyard gates, including the small way out to the school.
 export const churchFences=[];
