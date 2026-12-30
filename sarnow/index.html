@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172523">
   <title>Sarnów · The palace and Great Lake, 1895</title>
   <link rel="icon" href="./arms.svg">
-  <link rel="stylesheet" href="./style.css?v=map-2">
+  <link rel="stylesheet" href="./style.css?v=plate18-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
@@ -52,10 +52,13 @@
   <dialog id="plan" aria-labelledby="plan-title">
     <form method="dialog"><button aria-label="Close plan">×</button></form>
     <small>Sarnów &nbsp; / &nbsp; 1895</small>
-    <h2 id="plan-title">The estate</h2>
+    <div id="plan-title" role="group" aria-label="Plan scale">
+      <button id="all" aria-pressed="true">Estate</button>
+      <button id="upper" aria-pressed="false">Upper garden</button>
+    </div>
     <div class="sheet"><canvas aria-label="North-up plan of the palace and Great Lake. The red arrow marks your position."></canvas></div>
     <div id="places" aria-label="Go to a viewpoint"></div>
-    <p>Choose a viewpoint to go there. The red arrow shows your position and heading.</p>
+    <p>Select a viewpoint. The red arrow shows your position.</p>
   </dialog>
   <dialog id="guide" aria-labelledby="controls">
     <form method="dialog"><button aria-label="Close">×</button></form>
@@ -66,12 +69,12 @@
       <dt>Look around</dt><dd>Drag or use ← →</dd>
       <dt>Walk</dt><dd>W A S D or ↑ ↓</dd>
       <dt>Quicken pace</dt><dd>Hold Shift</dd>
-      <dt>Go to a view</dt><dd>1 – 5</dd>
+      <dt>Go to a view</dt><dd>1 – 9</dd>
       <dt>Minimap</dt><dd>M</dd>
       <dt>On-screen controls</dt><dd>C</dd>
       <dt>Hide the interface</dt><dd>Space</dd>
     </dl>
-    <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap for the estate plan. In Survey you move at a fixed altitude.</p>
+    <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap and select Upper garden for four more views. In Survey you move at a fixed altitude.</p>
     <small>The palace and Great Lake &nbsp; · &nbsp; v0.1</small>
   </dialog>
   <div id="status" role="status">
@@ -102,7 +105,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders'];
+        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','buildings'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

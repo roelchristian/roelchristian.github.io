@@ -1,0 +1,141 @@
+// Plate XVIII, 1895. East is -z, south is +x. The plate's 50 m scale
+// is 178 units long on the 1345 × 1740 reference sheet.
+const fromPlate=([u,v])=>[(v-840)/3.56,(761-u)/3.56];
+const paths=[];
+function road(width,points,round=true) {
+  let path=points.map(fromPlate);
+  if(round) for(let k=0;k<3;k++) {
+    const next=[path[0]];
+    for(let i=1;i<path.length;i++) {
+      const [x,z]=path[i-1],[a,b]=path[i];
+      next.push([.75*x+.25*a,.75*z+.25*b],[.25*x+.75*a,.25*z+.75*b]);
+    }
+    next.push(path.at(-1));path=next;
+  }
+  paths.push([path,width]);
+}
+function oval(x,z,rx,rz,width) {
+  paths.push([Array.from({length:65},(_,i)=>[x+rx*Math.cos(i*Math.PI/32),z+rz*Math.sin(i*Math.PI/32)]),width]);
+}
+// Carriage approach, turning circles and the branch across the north lawn.
+road(6,[[1370,499],[1288,795],[1163,840],[1070,840],[980,840]]);
+oval(0,-45.2,14.55,16.6,5.1);
+road(3.6,[[870,840],[858,840]]);
+road(4.6,[[1356,574],[1382,485],[1380,378],[1240,245],[981,162],[728,279],[527,262],[464,328]]);
+oval(-136.8,89.6,9.2,9.2,4.7);
+road(3.5,[[414,361],[395,367]]);
+// Coal carts reach the stokehouse from the east, away from the garden path.
+road(3.5,[[1377,534],[1263,545],[1120,473],[983,465],[819,444],[678,497],[667,546]]);
+road(2,[[1340,534],[1316,579],[1124,687],[950,682],[782,551],[719,535]]);
+road(1.75,[[720,535],[714,508],[457,508],[457,970],[712,970],[721,965],[721,946]],false);
+road(1.8,[[719,535],[718,706],[457,706]],false);
+road(1.6,[[718,678],[750,678],[750,657]],false);
+road(1.6,[[457,566],[638,566]],false);
+road(1.6,[[586,684],[586,719]],false);
+road(1.6,[[719,706],[711,717],[711,963]],false);
+// The terrace walk past the west end of the glass and the older park walk.
+road(2.25,[[457,699],[426,627],[369,579],[376,537],[338,435],[310,345]]);
+road(1.85,[[457,508],[449,457],[403,341],[398,334]]);
+road(1.95,[[327,392],[285,396],[239,429]]);
+road(2.1,[[115,269],[178,362],[238,429],[336,526],[367,580],[379,684],[352,810]]);
+road(2.05,[[369,579],[242,645],[153,668],[45,691]]);
+road(2.1,[[459,840],[423,840],[351,810],[258,789],[155,849],[53,873]]);
+// Southern walk. Each of the four doors in the rose enclosure meets a walk.
+road(2.1,[[747,966],[735,1085],[679,1131],[529,1195],[324,1203],[231,1257]]);
+road(1.7,[[617,986],[617,1084]],false);
+// Pass to the north of the two stone seats and rejoin the axial paths.
+road(1.6,[[535,1034],[546,1034],[556,1025],[594,1025],[618,1034],[645,1025],[676,1025],[691,1034],[700,1034]]);
+road(2,[[617,1080],[620,1160],[558,1298]]);
+road(2,[[457,968],[478,1034],[537,1034]],false);
+road(2,[[698,1033],[740,1033]],false);
+road(2,[[618,970],[618,990]],false);
+// Office, stable lane, annexe wicket and cask slide. Both crossings are open.
+road(4.5,[[1017,840],[1017,1155],[1320,1155]],false);
+road(3.5,[[928,969],[939,969],[957,997],[1332,997]]);
+road(1.9,[[1017,937],[1092,937],[1092,956]],false);
+road(1.95,[[813,992],[813,1008],[935,1008],[961,995]],false);
+road(1.95,[[856,1008],[856,1023]],false);
+road(2,[[934,1008],[934,1100],[948,1100],[948,1138],[1017,1155]],false);
+road(2,[[970,1131],[970,1140],[1004,1155]],false);
+road(2,[[1032,1155],[1032,1290]],false);
+road(4.6,[[1137,1155],[1137,1290]],false);
+export const roads=paths;
+
+export const house={x:-130,z:111.3,angle:-.31,floor:16.05};
+const c=Math.cos(house.angle),s=Math.sin(house.angle);
+export const toHill=(u,v)=>[house.x+u*c-v*s,house.z+u*s+v*c];
+export const fromHill=(x,z)=>[(x-house.x)*c+(z-house.z)*s,(z-house.z)*c-(x-house.x)*s];
+
+// Buildings are centre, overall size in X and Z, eaves and number of bays.
+export const buildings=[
+  ['lodge',-19,-59.8,9.4,5.7,4.1,3],['lodge',19,-59.8,9.4,5.7,4.1,3],
+  ['gardener',-58,3.25,11,14,5.2,4],
+  ['stove',-75.6,26,12,15,4.4,4],
+  ['store',-87,32.2,4,5.6,3.3,2],
+  ['kitchen',58.5,-33,13,28,5.05,7],
+  ['annexe',70,-59,22,10,6.85,5],
+  ['office',36.7,-93.3,7,19,4.55,5],
+  ['shed',37.3,-123.8,5.4,20.5,3.6,4],
+  ['stable',61,-94.2,14,22,4.25,4],
+  ['carriage',61,-131.5,14,44,4.85,5],
+  ['stable',112,-64.4,35,14.5,4.55,5],
+  ['harness',122,-92,17.6,16,4.1,3],
+  ['coach',119,-135,19,44,4.9,3]
+];
+export const housesUnderGlass=[];
+for(const x of [-84.25,-70.3]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
+
+// Walls are split at doors and wickets. Omit tiny decorative piers from the plan.
+export const walls=[];
+function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);}
+for(const x of [41,68]) {
+  wall(x,17.2,x,39.2,2.13);wall(x,41.1,x,63.2,2.13);
+}
+for(const z of [17.2,63.2]) {
+  wall(41,z,53.1,z,2.1);
+  wall(55.9,z,68,z,2.1);
+}
+for(const sign of [-1,1]) {
+  wall(sign*4.1,-65,sign*32,-65,1.55,'iron');
+  wall(sign*32,-65,sign*32,-46,1.55,'iron');
+}
+wall(22,-81.5,22,-107.9,1.85);
+wall(22,-107.9,30,-107.9,1.85);
+wall(30,-107.9,30,-130,1.85);
+wall(30,-130,40,-133,1.85);
+for(const [a,b] of [[15,21],[31,38]]) wall(a,-80,b,-80,1.6,'iron');
+wall(52,-51,52,-69,1.9);wall(52,-51,58.2,-51,1.9);
+wall(63,-51,71.7,-51,1.9);wall(74.7,-51,88,-51,1.9);
+wall(52,-75,52,-156,1.9);
+wall(49,-16,49,-25,1.65);wall(49,-28.5,49,-35,1.65);
+wall(49,-16,64,-16,1.65);wall(65,-19,68,-19,1.65);
+wall(68,-19,68,-48,1.65);
+wall(52,-48,58.5,-48,1.65);wall(63,-48,68,-48,1.65);
+wall(92,-81,92,-99,1.65);wall(92,-81,133,-81,1.65);
+wall(92,-108,92,-157,1.65);wall(92,-157,130,-157,1.65);
+wall(92,-55,92,-69,1.65);
+export const crossings=[[47,-37.5,10,3.2],[61,-50.5,2.15,7]];
+export const roses=[];
+for(const x of [47.8,61.3]) for(const z of [24,35,46,57]) roses.push([x,z]);
+
+// Paint the same centre lines used in the map into a small, one-channel
+// ground mask. Sampling it in world space follows the hills without floating.
+export function roadMask(size) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  const k=size/512;
+  ctx.setTransform(k,0,0,k,size/2,size/2);
+  ctx.lineCap=ctx.lineJoin='round';
+  ctx.strokeStyle='#fff';
+  for(const [points,width] of roads) {
+    ctx.lineWidth=width;
+    ctx.beginPath();
+    for(const [x,z] of points) ctx.lineTo(x,z);
+    ctx.stroke();
+  }
+  const data=ctx.getImageData(0,0,size,size).data;
+  const channel=new Uint8Array(size*size);
+  for(let i=0;i<channel.length;i++) channel[i]=data[4*i+3];
+  return channel;
+}

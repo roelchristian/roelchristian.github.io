@@ -1,6 +1,9 @@
 import {box,hip,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 import {terrain,shore,trees} from './estate.js';
 
+import {buildCourts} from './buildings.js';
+import {roads} from './grounds.js';
+
 const rng=randomStream(1895);
 const pick=values=>values[Math.floor(rng()*values.length)];
 const limestone=0xdacbae, pine=0x35543a, gravel=0xd9c5a2, hedge=0x4d682e;
@@ -11,7 +14,7 @@ function meadow() {
   const coords=[];
   for(let v=-1350;v<1710;) {
     coords.push(v);
-    v+=v< -440 || v>830?68:v< -90 || v>123?7:4;
+    v+=v< -440 || v>830?68:v< -192 || v>179?7:4;
   }
   const rows=coords.map(z=>coords.map(x=>[x,terrain(x,z),z]));
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
@@ -77,7 +80,7 @@ function tree(x,z,h,detail=false,color=pick(greens)) {
 function woodland() {
   for(let i=0;i<2850;i++) {
     const x=(rng()-.5)*1150,z=rng()*1110-238;
-    if((Math.abs(x)<100 && z<140 && z> -143) || Math.abs(x)<30 && z<326 ||
+    if((x> -202 && x<162 && z<177 && z> -195) || Math.abs(x)<30 && z<326 ||
        (Math.abs(x)<105 && z<0) || (x< -10 && z>285 && z<335 && x> -48)) continue;
     const d=shore(x,z);
     if(d<6 || (d<24 && rng()<.68)) continue;
@@ -85,10 +88,29 @@ function woodland() {
   }
   for(const sign of [-1,1]) {
     for(let i=0;i<9;i++) tree(sign*(12+rng()*2),105+i*12,14+rng()*4,true);
-    for(let i=0;i<6;i++) tree(sign*15,-75-i*13,15+rng()*5,true);
-    for(let i=0;i<12;i++) tree(sign*(68+rng()*17),-54+11*i,14+rng()*10,true);
-    for(let i=0;i<6;i++) tree(sign*(34+rng()*6),80+i*5,12+rng()*7,true);
+    // The eastern approach has two rows of limes on either side.
+    for(let i=0;i<7;i++) {
+      const z=-77-i*6.4;
+      tree(sign*6.12,z,10+rng()*2,true);
+      tree(sign*11.53,z,11+rng()*2,true);
+    }
     for(let i=0;i<8;i++) tree(sign*(14+rng()*16),255+i*7,11+rng()*8,true);
+  }
+  // Leave the principal sightlines, buildings and both open lawns clear.
+  for(const [x,z,a,b,count] of [[-77,-42,16,31,26],[-136,-103,23,32,22],
+      [-169,135,9,34,16],[96,42,16,26,18],[16,-130,5,9,6],
+      [-107,151,24,17,6],[149,-21,11,51,11],[-186,-6,7,75,9]]) {
+    for(let i=0;i<count;i++) {
+      const u=x+(rng()-.5)*a*2,v=z+(rng()-.5)*b*2;
+      if(roads.some(([path,width])=>path.some(([r,t])=>Math.hypot(u-r,v-t)<width/2+3.6))) continue;
+      if(u> -146 && u< -110 && v>121 && v<169) continue;
+      if(trees.some(([r,t])=>Math.hypot(u-r,v-t)<4.6)) continue;
+      tree(u,v,10+rng()*8,true);
+    }
+  }
+  for(const sign of [-1,1]) for(let i=0;i<8;i++) {
+    const u=sign*25.5,v=-47-i*1.4;
+    crown(u,23.3,v,1.6,1.66,0x516f38);
   }
   for(let i=0;i<140;i++) {
     const x=-143+rng()*102,z=401+rng()*98;
@@ -102,24 +124,16 @@ function garden() {
   const y=20.72;
   // Keep the paths on grade, with a central oval on the entrance drive.
   surface(5);
-  box(0,21.89,-65,55.85,.16,82,gravel);
-  box(0,21.86,-53,108,.163,12,gravel);
   box(0,y-.04,50,73,.091,75,gravel);
   surface(0);
-  ring(0,22.06,-46,7.2,.23,7.2,limestone,42,.74);
-  ring(0,22.30,-46,6.86,.31,6.86,hedge,42,.74);
-  ring(0,22.62,-46,6.19,.02,6.19,0x909c51,42,.74);
+  ring(0,21.99,-45.2,7.2,.23,7.2,limestone,42,.74);
+  ring(0,22.22,-45.2,6.86,.31,6.86,hedge,42,.74);
+  ring(0,22.54,-45.2,6.19,.02,6.19,0x909c51,42,.74);
   for(let i=0;i<12;i++) {
     const a=TAU*i/12;
-    crown(Math.sin(a)*4,22.98,-46+Math.cos(a)*3,.56,.74,0x455f2f);
+    crown(Math.sin(a)*4,22.91,-45.2+Math.cos(a)*3,.56,.74,0x455f2f);
   }
   for(const sign of [-1,1]) {
-    for(const x of [9,22]) {
-      trees.push([sign*x,-65,1.43]);
-      box(sign*x,22,-65,1.65,4.14,1.65,limestone);
-      box(sign*x,26.14,-65,2,.29,2,0xf8e5bb);
-      ring(sign*x,26.43,-65,.64,.85,.21,limestone);
-    }
     for(let i=0;i<12;i++) {
       const x=sign*33.36,z=16.55+i*5.97;
       trees.push([x,z,1.14]);
@@ -180,18 +194,7 @@ function garden() {
       quad(a,b,[b[0]+.04,b[1],b[2]+.04],[a[0]+.04,a[1],a[2]+.04],0xc8eff4);
     }
   }
-  // Glazed south front of the orangery.
-  box(-56,y-1,48.5,12,7,65,0xc9bea0);
-  for(let i=0;i<32;i++) {
-    const z=17.46+2*i;
-    surface(2);
-    box(-49.99,y+.69,z,.12,4.99,1.83,0x4a6974);
-    surface(0);
-    box(-49.9,y+3.1,z,.12,.074,1.87,limestone);
-  }
-  hip(-56,y+6,48.5,13,66,2.8,1,56,0x566d73);
-  box(-54,y,48.5,12,7.42,16,0x66818a);
-  hip(-54,y+7.42,48.5,12.8,16.8,3,4,8,0x546970);
+  buildCourts(crown);
 }
 function landing() {
   for(let i=0;i<104;i++) box(-9,.73,311.8+i*.30,3.46,.21,.284,tint(0x986f4d,.88+rng()*.21));

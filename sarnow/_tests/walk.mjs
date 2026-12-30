@@ -42,3 +42,31 @@ for(let z=7;z<=341;z+=.125) {
   previous=height;
 }
 console.log('Estate geometry, map bearings, viewpoints, boundaries and terrace-to-pier route passed.');
+
+// Plate XVIII roads and terrace steps. Test their centrelines at 20 cm
+// intervals, including both passages through the kitchen court.
+import {roads,toHill,fromHill,buildings} from '../src/grounds.js';
+for(const [i,[path]] of roads.entries()) {
+  let last=ground(...path[0]);
+  for(let j=1;j<path.length;j++) {
+    const [a,b]=path[j-1],[u,v]=path[j];
+    const n=Math.max(1,Math.ceil(Math.hypot(a-u,b-v)*5));
+    for(let k=0;k<=n;k++) {
+      const x=a+(u-a)*k/n,z=b+(v-b)*k/n;
+      assert.ok(canStand(x,z),'Blocked road '+i+' at '+x+', '+z);
+      const height=ground(x,z);
+      assert.ok(Math.abs(last-height)<.21,'Abrupt step on road '+i+' at '+x+', '+z);
+      last=height;
+    }
+  }
+}
+for(const [name,x,z] of buildings) assert.ok(!canStand(x,z),name);
+for(const side of [-1,1]) {
+  const p=toHill(0,side*8);
+  assert.ok(canStand(...p));
+  assert.ok(Math.abs(fromHill(...p)[1]-side*8)<1e-9);
+  assert.ok(!canStand(...toHill(15*side,0)));
+}
+assert.ok(canStand(47,-37.5));
+assert.ok(canStand(61,-48.6));
+console.log(roads.length+' road traces, covered ways, house walls and loggias passed.');

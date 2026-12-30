@@ -59,7 +59,9 @@ dd { text-align:right; margin:0 }
 #minimap:hover { box-shadow:0 0 0 2px #fff4d3,0 3px 14px #162e3055 }
 #plan { width:min(94vw,71vh,660px); padding:20px 24px 16px; text-align:center }
 #plan form { position:absolute; right:16px; top:12px }
-#plan h2 { margin:0 0 9px; font-size:26px }
+#plan-title { margin:6px 0 15px; display:flex; justify-content:center; gap:8px }
+#plan-title button { border-bottom:2px solid transparent; padding:4px 6px; font-size:18px }
+#plan-title button[aria-pressed=true] { border-color:#805431; color:#7f451d }
 #plan p { margin:10px 0 0; font-size:14px }
 .sheet { position:relative; aspect-ratio:1.14; border:1px solid #998d6c; outline:1px solid #998d6c; outline-offset:3px }
 .sheet canvas { width:100%; height:100%; display:block }
@@ -113,11 +115,23 @@ dd { text-align:right; margin:0 }
   #plan { width:min(94vw,620px); padding:14px 18px; display:none }
   #plan[open] { display:grid; grid-template-columns: min(49vw,94vh) 1fr; column-gap:18px; align-items:center }
   #plan .sheet { grid-column:1; grid-row:1/5 }
-  #plan small, #plan h2, #plan #places, #plan p { grid-column:2; margin:0 }
+  #plan small, #plan #plan-title, #plan #places, #plan p { grid-column:2; margin:0 }
   #plan small { padding-top:10px }
   #plan form { right:6px; top:3px }
   #places button { font-size:14px; padding:6px }
 }
 @media (max-height:405px) and (min-width:520px) {
   #minimap { right:calc(3vw + 124px) }
+}
+
+@media (max-height:540px) {
+  #plan-title { gap:2px }
+  #plan-title button { padding:2px 3px; font-size:15px }
+}
+@media (min-height:541px) and (max-height:690px) {
+  #plan { padding:10px 14px 9px; width:min(94vw,67vh) }
+  #plan-title { margin:1px 0 10px }
+  #places { margin-top:10px }
+  #places button { padding:6px; font-size:14px }
+  #plan p { margin-top:6px; font-size:13px }
 }

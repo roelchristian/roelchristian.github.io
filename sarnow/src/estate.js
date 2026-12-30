@@ -1,3 +1,5 @@
+import {buildings,walls as boundaries,housesUnderGlass,fromHill,house} from './grounds.js';
+
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -30,14 +32,30 @@ export function shore(x,z) {
 export function terrain(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
   const rim=fall(145,400,Math.max(Math.abs(x),-z,z-425));
-  const park=20.72+1.28*(1-fall(-3,13,z))+rim*(23+rough*9)
-    +fall(84,177,Math.max(Math.abs(x),z,-z))*rough*1.64;
+  // Level platforms for the three ranges. The lake house stands below
+  // the formal garden, on the shoulder to the north-west of the palace.
+  const platform=Math.max(Math.abs(x),z,-z);
+  let park=20.72+1.28*(1-fall(0,13,z))
+    +fall(155,220,platform)*(rough*1.64+rim*(23+rough*9));
+  const hill=1-fall(33,86,Math.hypot(x+130,z-111.3));
+  park+=(15.24-park)*hill;
+  if(x < -90 && z>133) park-=fall(133,236,z)*fall(90,150,-x)*8;
   if(z<120) return park;
   const d=shore(x,z);
   if(d<0) return Math.max(-3,d*.25,Math.min(4.6,-signedDistance(x,z,island)*.24));
   return Math.min(park,.14*d+fall(0,160,d)*(2.8+rough*1.65));
 }
 export function ground(x,z) {
+  if(x< -98 && z>86) {
+    const [u,v]=fromHill(x,z);
+    if(Math.abs(u)<5.25 && v>15.2 && v<17.35) return house.floor-.12-.69*(v-15.2)/2.15;
+    if(u>25.5 && u<27.65 && v>10 && v<15.2) return house.floor-.12-.69*(u-25.5)/2.15;
+    if(Math.abs(u)<=25.5 && v>=10.4 && v<=15.2) return house.floor-.12;
+    if(Math.abs(u)<5.25 && Math.abs(v)>6.4 && Math.abs(v)<=10.4) return house.floor-.12;
+    if(Math.abs(u)<5.25 && v< -10.4 && v>=-12.7) return 15.24+.69*(12.7+v)/2.3;
+  }
+  if(Math.abs(x)>=42 && Math.abs(x)<44 && z>=2.7 && z<=6.7)
+    return 22+(terrain(x,z)-22)*(Math.abs(x)-42)/2;
   if(Math.abs(x)<42 && z>=0 && z<10.1) return 22;
   if(Math.abs(x)<6.45 && z>=10.1 && z<13.5) return 22-(z-10.1)*1.28/3.4;
   if(Math.abs(x)<3.2 && z<-24.5 && z>-27.32) return 22+(z+27.32)*.36;
@@ -48,14 +66,27 @@ const onPier=(x,z)=>Math.abs(x+9)<1.64 && z>=312 && z<343;
 const walls=[
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
   [22,28,-36.5,-25.5],[-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,10.1],[6.53,42,9.56,10.1],
-  [-62,-48,16,81],[-37,-25,299,320]
+  [-61,-48,17.5,81.5],[-64,-44.3,41.5,57.5],[-37,-25,299,320],
+  ...buildings.concat(housesUnderGlass.map(b=>['glass',...b])).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
+  [54,55,22,27.2],[54,55,48,53.2]
 ];
 export const trees=[];
 export function canStand(x,z) {
-  if(Math.abs(x)>410 || z>802 || z< -144) return false;
+  if(Math.abs(x)>410 || z>802 || z< -178) return false;
   if(onPier(x,z)) return true;
   if(z>200 && shore(x,z)<2.4) return false;
-  if(Math.hypot(x,z-51)<5.6 || Math.hypot(x,(z+46)*1.31)<7.3) return false;
+  if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
+  if(Math.hypot(x,z-51)<5.6 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
+  if(x< -98 && z>86) {
+    const [u,v]=fromHill(x,z);
+    if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;
+    if(Math.abs(v)>9.4 && Math.abs(v)<10.8 && Math.abs(Math.abs(u)-1.68)<.58) return false;
+    if(Math.hypot(x+136.8,z-89.6)<7.1) return false;
+  }
+  for(const [a,b,c,d] of boundaries) {
+    const t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1);
+    if((x-a-t*(c-a))**2+(z-b-t*(d-b))**2<.31) return false;
+  }
   for(const [x0,x1,z0,z1] of walls)
     if(x>x0-.38&&x<x1+.38&&z>z0-.38&&z<z1+.38) return false;
   for(const [a,b,r] of trees) if(Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
@@ -66,5 +97,9 @@ export const views=[
   {label:'Court',x:0,z:-73,yaw:Math.PI,pitch:.166},
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI+.14,pitch:-.105},
   {label:'Landing',x:-9,z:335,yaw:Math.PI+.65,pitch:.001},
-  {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656}
+  {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
+  {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
+  {label:'Orangery',x:1,z:16,yaw:-2.11,pitch:.105},
+  {label:'Rose garden',x:42.5,z:40.2,yaw:1.58,pitch:-.075},
+  {label:'Kitchen court',x:47,z:-20,yaw:.074,pitch:.071}
 ];

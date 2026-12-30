@@ -13,7 +13,7 @@ const updateMap=estateMap(camera,go,resetInput);
 let drag=null, survey=false;
 const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to walk · Right pad or drag to look';
-const buttons=views.map((view,i)=>{
+const buttons=views.slice(0,5).map((view,i)=>{
   const button=document.createElement('button');
   button.textContent=view.label;
   button.title=view.label+' ('+(i+1)+')';
@@ -48,7 +48,7 @@ window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(plan.open) {
     if(e.code==='KeyM') plan.close();
-    if(/^[1-5]$/.test(e.key)) {plan.close();go(Number(e.key)-1);}
+    if(/^[1-9]$/.test(e.key)) {plan.close();go(Number(e.key)-1);}
     return;
   }
   if(e.code==='KeyH' && !e.repeat) {help();return;}
@@ -56,7 +56,7 @@ window.addEventListener('keydown',e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   keys.add(e.code);
-  if(/^[1-5]$/.test(e.key)) go(Number(e.key)-1);
+  if(/^[1-9]$/.test(e.key)) go(Number(e.key)-1);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#map-toggle').click();
   if(e.code==='KeyC') $('#pad-toggle').click();
@@ -96,7 +96,7 @@ function step(dt) {
   for(let i=0;i<n;i++) {
     const x=camera.x+(c*r+s*f)*amount,z=camera.z+(s*r-c*f)*amount;
     if(survey) {
-      camera.x=clamp(x,-420,420);camera.z=clamp(z,-165,818);
+      camera.x=clamp(x,-420,420);camera.z=clamp(z,-178,818);
     }else{
       if(canStand(x,camera.z)) camera.x=x;
       if(canStand(camera.x,z)) camera.z=z;

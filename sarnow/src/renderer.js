@@ -1,3 +1,4 @@
+import {roadMask} from './grounds.js';
 import {batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,screenVertex,screenFragment} from './shaders.js';
 
@@ -22,7 +23,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -61,6 +62,9 @@ export function renderer(canvas) {
   }
   const rng=randomStream(18);
   texture(0,256,256,gl.R8,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>rng()*256));
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  texture(3,2048,2048,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(2048));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.enable(gl.DEPTH_TEST);
