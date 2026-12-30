@@ -92,7 +92,7 @@ edgeRoads.push([[[212,405],[210,398],[199,397]].map(p=>village(...p)),1.52],
   [[[806,535],[817,518],[818,488],[815,470],[807,468]].map(p=>village(...p)),2.19]);
 
 // A path round the priest's fence uses the gap west of the school.
-// The crosses and mounds on the slope are drawn with the two churches.
+// The uphill walk passes between the gate piers to the cemetery cross.
 edgeRoads.push(
   [[[-779.59,-107.2],[-781,-110],[-787,-109],[-801,-110],[-811,-107],[-812,-77],[-810,-43],[-795,-30],[-765,-8],[-748,-9],village(272,371)],1.67],
   [[[-812,-77],[-824,-75],[-838,-74]],1.27],
@@ -102,4 +102,4 @@ for(const [label,road,distance,look] of [['Upper village',upperRoad,499,-1],['Ea
   const [x,z,a]=station(road,distance);
   edgeViews.push({label,x,z,yaw:a+look*Math.PI/2+.2,pitch:.016});
 }
-edgeViews.push({label:'Burial ground',x:-811,z:-94,yaw:-2.3,pitch:-.03});
+edgeViews.push({label:'Burial ground',aliases:'cemetery churchyard graves cmentarz',x:-811.45,z:-77.05,yaw:-1.69,pitch:.01});

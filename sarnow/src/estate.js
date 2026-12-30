@@ -1,3 +1,4 @@
+import {graves,calvary} from './burialPlan.js';
 import {valleyHeight} from './valleyRelief.js';
 import {watercourse} from './valleyWater.js';
 import {woodView} from './valleyPlan.js';
@@ -187,6 +188,11 @@ export function ground(x,z) {
 
 const boundaries=[...gardenWalls,limeSeat,...rectoryHedges,...fences];
 const properties=villageLots.map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle)]);
+// West-end markers and mounds share one footprint. Narrow clearance
+// between neighbouring plots leaves the grass aisles open to walkers.
+for(const {x,z,width,length} of graves)
+  properties.push([x,z-length/2+.18,width/2+.14,length/2+.17,1,0]);
+properties.push([...calvary,1.04,1.04,1,0]);
 const walls=[
   ...[...stableLots,...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],

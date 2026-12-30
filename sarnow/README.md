@@ -100,6 +100,8 @@ At the west door of the [Latin church](./?view=church) or [Greek Catholic cerkie
 
 On leaving a building you resume the walking pace or riding gait you chose outside. Riders remount automatically. Changing pace indoors affects only that visit, even if you refresh the page.
 
+The [village burial ground](./?view=cemetery) lies uphill behind the presbytery. The gate opens on the walk to the tall cross. A narrower path crosses it halfway up. The ten crosses on Plate IV fix ten positions. The 180 marked graves on the slope, 21 unmarked mounds and 13 surviving monuments beside the two churches are an interpretation of the village in 1895. The dates on the stones and wooden tablets are fictional. Zoom in on the map to see the individual plots.
+
 At the [west vestibule](./?view=bell-stair) of the Latin church, turn left as you enter from the churchyard. Walk onto the narrow spiral stair to climb to the [belfry](./?view=belfry). Press **B** or tap **Toll bell** for a single stroke. Walk west into the gap in the landing rail to return. Reduced motion takes you straight to either landing. The stair, oak frame and bronze bell are interpretations of the west tower.
 
 Both interiors interpret the fictional parishes in 1895. In the Latin nave the fourteen Stations begin on the Gospel side, just west of the pulpit, and return up the Epistle side. Two confessionals stand beneath the organ loft. Peter and Paul flank the painted Crucifixion. The side altars honour the Immaculate Conception and St Joseph with the Child. The cerkiew has an open nave beyond its western vestibule, a tetrapod and a screen with twelve feast panels flanking the Last Supper. The communion rail and the raised platform before the iconostasis mark the limits of the walk. The paintings are original studies made for the simulation.
@@ -228,7 +230,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | nave.js, cerkiew.js, fittings.js | Both interiors, furnishings and painted panels |
 | devotions.js, statuary.js | Latin nave furniture, Stations, painted carvings and floral arrangements |
 | paintings.webp, feasts.webp, stations.webp, statuary.webp | Artwork loaded on approaching the churches |
-| churches.js | Latin and Greek Catholic churches, parish houses and burial ground |
+| churches.js | Latin and Greek Catholic churches and parish houses |
+| burialPlan.js, burialGround.js | Cemetery and churchyard plots, memorials and enclosure |
 | follies.js | Grotto, summer-house, ice-house, lakeside movement and Island Belvedere |
 | belvedere.js | Gallery, marble seats, spiral staircase and guided ascent |
 | landing.js, boathouse.js | Landing stage, skiffs, oars and walkable boat shed |

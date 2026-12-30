@@ -1,3 +1,4 @@
+import {buildBurialGround} from './burialGround.js';
 import {buildWayside} from './wayside.js';
 import {buildOutfarms} from './outfarms.js';
 import {buildVillageEdges} from './villageEdges.js';
@@ -412,4 +413,5 @@ export function buildPark() {
   buildIsland(terrain);
   buildVillageEdges(tree); buildOutfarms(tree); buildValleyLand();
   buildWayside(terrain);
+  buildBurialGround(tree);
 }

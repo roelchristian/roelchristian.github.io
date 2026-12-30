@@ -1,3 +1,4 @@
+import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
 import {seeRoom} from './seeAccess.js';
 import {readAt} from './forestFinds.js';
@@ -425,6 +426,26 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     const c=Math.cos(angle),s=Math.sin(angle);
     line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
       [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,house);
+  }
+  // At walking scale show the head and foot of each plot. The broad
+  // survey keeps the cemetery outline and the existing destination pin.
+  if(scale>1.45 && Math.abs(centre.x+775)<h/(2*scale)+74 && Math.abs(centre.z+86)<w/(2*scale)+56) {
+    ctx.save();
+    ctx.scale(scale,scale);
+    ctx.translate(centre.z,-centre.x);
+    for(const {x,z,length,width,kind} of graves) {
+      ctx.fillStyle=kind==='turf'?hedge:stone;
+      ctx.fillRect(-z-.18,x-width/2,length,width);
+      if(kind!=='turf') {
+        ctx.fillStyle=ink;
+        ctx.fillRect(-z-.14,x-width/2,.26,width);
+      }
+    }
+    const [x,z]=calvary;
+    ctx.fillStyle=ink;
+    ctx.fillRect(-z-.29,x-1.45,.58,2.9);
+    ctx.fillRect(-z-1.08,x-.78,2.16,.52);
+    ctx.restore();
   }
   // West portal. At village scale the steps read as one stone landing.
   // The coloured threshold lines up with the same mark on the indoor plan.

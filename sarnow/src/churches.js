@@ -6,9 +6,9 @@ import {buildNave,doors} from './nave.js';
 // The buildings are drawn looking north, with their altars at the east end.
 import {frame} from './buildings.js';
 import {box,quad,ring,tri,tint,surface,randomStream} from './mesh.js';
-import {terrain,trees} from './estate.js';
+import {terrain} from './estate.js';
 
-import {village,churchSite as site,parsonageSites as houses,churchFences} from './villagePlan.js';
+import {churchSite as site,parsonageSites as houses,churchFences} from './villagePlan.js';
 const lime=0xfff6df,stone=0xc8b698,cream=0xf6e5bd,oak=0x996c48;
 const lead=0x475255,iron=0x403831,shingle=0x70574a,glass=0x577279,brass=0xe4b254;
 
@@ -381,14 +381,6 @@ function precincts(tree) {
         box((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,Math.hypot(q[0]-p[0],q[2]-p[2]),.126,.14,shingle,Math.atan2(b-z,a-x));
       }
     }
-  }
-  // Burial ground on the slope behind the priest's garden, plate IV.
-  for(const [u,v] of [[436,248],[459,235],[505,253],[431,284],[451,268],[478,281],[516,282],[528,281],[557,264],[585,237]]) {
-    const [x,z]=village(u*.8,v*.8),f=frame(x,terrain(x,z),z);
-    f.block(.84,-.17,0,2.34,.33,.99,0x706647);
-    f.block(0,-.18,0,.55,.56,.75,stone);
-    cross(f,0,.36,0,1.12+.66*rnd(),rnd()>.5?stone:shingle);
-    trees.push([x,z,.57]);
   }
   for(const [u,v,h] of [
     [388,400,10],[355,499,12],[486,356,9],[599,390,10],[610,538,11],[532,563,12],[635,307,12],
