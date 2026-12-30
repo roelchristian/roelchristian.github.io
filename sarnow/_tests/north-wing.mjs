@@ -1,6 +1,7 @@
 import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {northFirst,northGround,buildNorthWing} from '../src/northWing.js';
+import {jozef} from '../src/northJozef.js';
 import {northViews} from '../src/northViews.js';
 import {groundPlan,groundFurniture,firstFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {firstPlan} from '../src/palaceFirst.js';
@@ -46,6 +47,14 @@ for(const [plan,items,all,leaves] of [[groundPlan,northGround,groundFurniture,do
         'Swing at '+[door.e,door.s]+' strikes '+rect);
     }
   }
+}
+// The private suite shares the north wing batch. Keep its packed vertices
+// below 4 MiB, including the books, textiles and small fittings.
+const suite=localMesh(jozef.build).data;
+assert(suite.count>0 && suite.bytes.byteLength<4*1024*1024);
+for(const [name,number] of [['papers',16],['reading',17],['lake',17],['washstand',18]]) {
+  const [e,s]=northViews['jozef-'+name];
+  assert(palaceRoom(s,-11-e,storey).startsWith(number+' · Józef'),name);
 }
 const {data}=localMesh(buildNorthWing);
 assert(data.count>0);

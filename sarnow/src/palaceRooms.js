@@ -57,10 +57,14 @@ const firstFinishes=[
   [-9,20.79,-1.25,28,0xd1c6d0,0xb57d50,65],
   [1.33,10,10,21.35,0xb7c5b9,0x9a603c,65],
   [1.33,21.35,10,28,0xe3dbc3,0xcbb897,14],
-  [-12,-42,4.79,-36.18,0xd6c9b5,0xae7c54,65],
+  // The corner suite. The final colour is the paint below the chair rail.
+  [-12,-42,-6.72,-34.04,0xe0d7c3,0xa67550,65,0xc5bfa7],
+  [-6.72,-42,.1,-38,0xb9c2ae,0xa07653,65,0xa5ae98],
+  [.1,-42,4.79,-36.18,0xc1ccce,0xa67855,65,0xadb9b9],
+  [-6.72,-38,-3.32,-34.04,0xdcd6c6,0xaa805c,65,0xbcb9a8],
+  [-3.32,-38,.1,-36.18,0xe2dccb,0xaa805c,65],
   [4.79,-42,13.05,-36.18,0xe5dbc7,0xcab995,14],
   [13.05,-42,34,-36.18,0xb9c5cc,0x975d39,65],
-  [-12,-36.18,-3.32,-34.04,0xd6c9b5,0xae7c54,65],
   [-3.32,-36.18,34,-34.04,0xeee2cb,0xcab995,14],
   [-12,-34.04,-1.25,-28,0xbbd3d4,0xad784a,65],
   [-1.25,-34.04,1.33,-28,0xeee2cb,0xe2cba9,64],
@@ -180,7 +184,24 @@ export function buildPalaceRooms(plan=groundPlan) {
         } else if(!wall[4]) {
           strip(0,.034,.19,.034,skirting);
           strip(.19,.034,.23,0,tint(skirting,1.23));
-          strip(.23,0,1.04,0,tint(paint,.9));
+          const dado=room[7];
+          strip(.23,0,1.04,0,dado??tint(paint,.9));
+          if(dado && b-a>.59) {
+            // Recessed panels fitted between the cases, clear of every sill.
+            const count=Math.max(1,Math.round((b-a-.24)/.93)),step=(b-a-.24)/count;
+            for(let i=0;i<count;i++) {
+              const l=a+.12+i*step,r=l+step;
+              const panel=(inset,d)=>[p(l+inset,.29+inset,d),p(r-inset,.29+inset,d),
+                p(r-inset,.98-inset,d),p(l+inset,.98-inset,d)];
+              const outside=panel(.038,.003),bead=panel(.054,.022),inside=panel(.078,.008);
+              for(let j=0;j<4;j++) {
+                const k=(j+1)%4;
+                quad(outside[j],outside[k],bead[k],bead[j],tint(dado,[.78,.92,1.11,1.02][j]));
+                quad(bead[j],bead[k],inside[k],inside[j],tint(dado,[1.08,1,.81,.94][j]));
+              }
+              quad(...inside,tint(dado,.97));
+            }
+          }
           strip(1.04,0,1.06,.038,shadow);
           strip(1.06,.038,1.116,.038,ivory);
           strip(1.116,.038,1.14,0,ivory);
