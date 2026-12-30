@@ -1,0 +1,35 @@
+import {outerDoors,canWalkPalace} from './palacePlan.js';
+import {stairBlocked} from './palaceStairs.js';
+
+export const insidePalace=(x,z)=>canWalkPalace(x,z) && !stairBlocked(x,z);
+
+// Use the atlas coordinates inside, and the actual door planes of the
+// existing elevations outside. In particular the court has six steps.
+const yaw={E:0,S:Math.PI/2,W:Math.PI,N:-Math.PI/2};
+export const thresholds=outerDoors.map(([e,s,side,width])=>{
+  const [x,z]=side==='N'?[-42,-22]:side==='S'?[42,e<5?-14.6:-37.5]:
+    side==='W'?[0,2.5]:s===0?[0,-24.5]:[35,-46];
+  const angle=yaw[side];
+  return {palace:true,x,z,ix:s,iz:-11-e,angle,width,
+    dx:Math.sin(angle),dz:-Math.cos(angle),court:side==='E'&&s===0};
+});
+
+export function palaceDoor({x,z,inPalace,inChurch},survey) {
+  if(survey || inChurch || Math.abs(x)>48 || z>10 || z< -52) return null;
+  for(const site of thresholds) {
+    const a=x-(inPalace?site.ix:site.x), b=z-(inPalace?site.iz:site.z);
+    const distance=(inPalace?-1:1)*(a*site.dx+b*site.dz);
+    if(distance>0 && distance<(inPalace?2.75:site.court?5:3.85) &&
+      Math.abs(a*site.dz-b*site.dx)<site.width/2+(inPalace?.23:.7)) return site;
+  }
+  return null;
+}
+export function crossPalace(entering,site) {
+  const {x,z,ix,iz,dx,dz,angle,court}=site;
+  // Leave the rider on foot, on the level beyond the court steps.
+  const d=court?3.6:2.2;
+  const inset=court || ix===0?3.25:1.58;
+  return {inPalace:entering,inChurch:false,parish:null,
+    x:entering?ix-inset*dx:x+d*dx,z:entering?iz-inset*dz:z+d*dz,
+    yaw:entering?angle+Math.PI:angle,pitch:entering?-.035:0};
+}

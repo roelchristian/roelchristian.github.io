@@ -7,7 +7,7 @@ import {palette as C} from './palacePalette.js';
 // All dimensions are local to a face. The same opening can be set into a
 // wing or into a projecting bay without changing the depth of its reveals.
 export function decorateBays({p,block,panel},width,count,special='') {
-  const east=special==='east', west=special==='west', end=special==='end';
+  const east=special==='east', west=special==='west', end=special==='end'||special==='southEnd';
   const south=special==='south', outer=south||special==='north';
   const inner=special==='southReturn'||special==='northReturn';
   const centre=east||west, pitch=width/count;
@@ -200,7 +200,7 @@ export function decorateBays({p,block,panel},width,count,special='') {
     const u=(i-(count-1)/2)*pitch;
     const balcony=east&&u===0, terrace=west&&Math.abs(u)<5;
     const sideEnd=outer&&(i===0||i===count-1);
-    const serviceDoor=south ? i===3||i===9 : outer&&i===5;
+    const serviceDoor=south ? i===3||i===9 : (outer&&i===5)||(special==='southEnd'&&i===1);
     if(!balcony&&!serviceDoor) {
       const centreline=south&&i>=4&&i<=8 ? serviceCentres[i-4] : u;
       window(centreline,terrace ? .1 : 1.77,centre?1.98:1.61,false,centre||end||sideEnd,terrace,false);

@@ -1,3 +1,4 @@
+import {indoorMap,indoorTitle,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
@@ -181,9 +182,17 @@ function reliefLines() {
   contours=path;
   return path;
 }
-function draw(canvas,camera,viewport,span,cache) {
+function draw(canvas,camera,viewport,span,cache,building) {
   const {ctx,w,h}=context(canvas);
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,verge,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
+  if(!viewport && building) {
+    indoorMap(ctx,w,h,camera,colours(),span);
+    ctx.save();
+    ctx.scale(.73,.73);
+    arrow(ctx,camera.yaw,0,0,25);
+    ctx.restore();
+    return;
+  }
   const centre=viewport||camera;
   const scale=viewport?viewport.scale:w/span;
   const full=!!viewport, detail=full && scale>.59;
@@ -382,11 +391,13 @@ export function estateMap(camera,go,resetInput) {
   const cache={image:document.createElement('canvas')};
   let viewport,ids=[],previous='',focus=-1,mapOnly=false,lastSurvey=false;
   let dots=[],directoryKey='',results=[],savedView=null;
-  let manualSpan;
+  // An indoor wheel adjustment must leave the outdoor zoom intact.
+  let manualSpan, indoorSpan, lastInterior;
   const miniSpan=()=>manualSpan??(lastSurvey?1150:215+175*fall(115,315,camera.z));
   mini.onwheel=e=>{
     e.preventDefault();
-    manualSpan=Math.max(90,Math.min(1620,miniSpan()/wheelFactor(e.deltaY)));
+    if(lastInterior) indoorSpan=Math.max(10,Math.min(55,indoorSpan/wheelFactor(e.deltaY)));
+    else manualSpan=Math.max(90,Math.min(1620,miniSpan()/wheelFactor(e.deltaY)));
     previous='';
     update(lastSurvey);
   };
@@ -672,19 +683,24 @@ export function estateMap(camera,go,resetInput) {
   function update(survey) {
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
-    const key=[camera.x,camera.z,camera.yaw,survey].join(',');
+    const key=[camera.x,camera.z,camera.yaw,survey,camera.inPalace,camera.inChurch].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
-    const title=areaTitle(camera,miniSpan());
+    const building=indoorTitle(camera,survey);
+    if(building!==lastInterior) {
+      lastInterior=building;
+      indoorSpan=camera.inPalace?22:20;
+    }
+    const title=building||areaTitle(camera,miniSpan());
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label','Open map · '+title);
     }
-    const name=camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
+    const name=camera.inPalace?palaceRoom(camera.x,camera.z):camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
       onIsland(camera.x,camera.z)?'Island':distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
     if($('#location span').textContent!==name) $('#location span').textContent=name;
-    if(!mini.hidden) draw(panel,camera,null,miniSpan(),cache);
+    if(!mini.hidden) draw(panel,camera,null,building?indoorSpan:miniSpan(),cache,building);
   }
   update.visit=visit;
   update.open=name=>{if(Object.hasOwn(areas,name)) open(name);};

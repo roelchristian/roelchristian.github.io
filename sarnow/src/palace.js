@@ -105,8 +105,8 @@ function downpipe({p,block},u) {
   }
 }
 
-// North entrance to stair B. The low threshold faces the lime walk.
-function northDoor({block,panel}) {
+// Low thresholds at stair B and the east end of the south passage.
+function serviceDoor({block,panel}) {
   block(0,.015,.2,2.21,.115,.41,C.stone);
   block(0,.13,.13,2.06,3.95,.29,C.stone);
   panel(0,.13,.282,1.74,3.75,C.recess);
@@ -128,14 +128,14 @@ function northDoor({block,panel}) {
 }
 
 function elevation(f,width,count,part='',pipes=[]) {
-  const openings={east:[[-1.94,1.94]],west:[[-5.5,5.5]],north:[[-1,1]],
+  const openings={east:[[-1.94,1.94]],west:[[-5.5,5.5]],north:[[-1,1]],southEnd:[[-1,1]],
     south:[[-8.4,-6.4],[14.38,16.62]]};
   footing(f,width,openings[part]||[]);
   // Dentils sit below the projecting lip of the main cornice.
   const n=Math.round(width/.475);
   for(let i=0;i<n;i++) f.block(((i+.5)/n-.5)*width,11.275,.24,.195,.19,.19,C.ivory);
   for(const u of pipes) downpipe(f,u);
-  if(part==='north') northDoor(f);
+  if(part==='north'||part==='southEnd') serviceDoor(f);
   decorateBays(f,width,count,part);
 }
 
@@ -152,7 +152,7 @@ export function buildPalace() {
     elevation(face(sign*28,-34,sign*Math.PI/2),24,6,south?'southReturn':'northReturn',[-11.24,11.24]);
     for(const front of [-1,1]) {
       const a=front===1?0:Math.PI;
-      elevation(face(x,-22+front*24,a),14,3,'end');
+      elevation(face(x,-22+front*24,a),14,3,south&&front===-1?'southEnd':'end');
       elevation(face(sign*19,-11+front*11,a),18,5,'',[-8.46,8.46]);
       // Short returns of the two central projections.
       footing(face(sign*10,-11+front*12.25,-sign*Math.PI/2),2.5,[]);

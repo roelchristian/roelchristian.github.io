@@ -1,3 +1,4 @@
+import {buildInterior,lightMap,palaceFragment} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {greek,latin} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
@@ -9,7 +10,7 @@ import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
 import {trees} from './estate.js';
 import {roadMask} from './grounds.js';
-import {batches,cross,randomStream} from './mesh.js';
+import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,screenVertex,screenFragment} from './shaders.js';
 
 export function renderer(canvas) {
@@ -33,7 +34,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -47,7 +48,8 @@ export function renderer(canvas) {
   const homes=[skiffHome,boathouseHome];
   const craft=homes.map(skiffParts);
   const resetModel=new Float32Array(16);
-  for(const block of [...blocks,...craft.flatMap(parts=>Object.values(parts))]) {
+  for(const block of [...blocks,...craft.flatMap(parts=>Object.values(parts))]) upload(block);
+  function upload(block) {
     block.vao=gl.createVertexArray();
     gl.bindVertexArray(block.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
@@ -181,13 +183,14 @@ export function renderer(canvas) {
   gl.bindFramebuffer(FB,null);
 
   let last='', lastWater=-1, drawHorse, lastHorse;
+  let palace, rooms;
   let light, litMinute, pending, lastLight=-Infinity;
   function lighting(u) {
     if(u.solar) gl.uniform3fv(u.solar,light.solar);
     gl.uniform3fv(u.sun,light.sun);
     gl.uniform3fv(u.ambientTint,light.ambient);
     gl.uniform3fv(u.beam,light.beam);
-    if(u.shadowDir) gl.uniform3fv(u.shadowDir,shadowDir);
+    if(u.shadowDir) gl.uniform3fv(u.shadowDir,shadowDir??light.sun);
     if(u.hour) gl.uniform1f(u.hour,light.hour);
     if(u.dusk) gl.uniform1f(u.dusk,light.dusk);
   }
@@ -220,7 +223,7 @@ export function renderer(canvas) {
       lastLight=now;
     }
     const wickets=wicketAngles(x,z,still);
-    cast(x,z,angle,light.sun,wickets);
+    if(!camera.inPalace) cast(x,z,angle,light.sun,wickets);
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
@@ -244,6 +247,17 @@ export function renderer(canvas) {
         gl.uniform3fv(loc.upDir,u);
         gl.uniform2f(loc.lens,fx,fy);
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
+      }
+      if(camera.inPalace) {
+        if(!palace) {
+          palace=program(meshVertex,palaceFragment);
+          rooms=localMesh(buildInterior);
+          upload(rooms);
+          texture(11,512,896,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,lightMap());
+        }
+        set(palace);
+        draw(rooms);
+        return;
       }
       set(land);
       if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
@@ -296,9 +310,9 @@ export function renderer(canvas) {
     const fountainVisible=Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[x,y,z,yaw,pitch,width,height,fy,still,rowing?.yaw,rowing?.stroke].join(',');
-    if((relight || key!==last) && lakeVisible) pass(true);
-    if(relight || key!==last || pose!==lastHorse || ((lakeVisible || fountainVisible || x< -480) && seconds-lastWater>1/30)) {
+    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,rowing?.yaw,rowing?.stroke].join(',');
+    if((relight || key!==last) && lakeVisible && !camera.inPalace) pass(true);
+    if(relight || key!==last || pose!==lastHorse || (!camera.inPalace && (lakeVisible || fountainVisible || x< -480) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program);

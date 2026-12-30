@@ -1,0 +1,180 @@
+import {shedFloor} from './boathouse.js';
+import {walls,openings,outerDoors,windows,columns} from './palacePlan.js';
+import {greek,pewRows} from './churchPlan.js';
+
+// Ground-floor schedule, Plate XXXI. Keys can occur more than once.
+export const rooms=[
+  [7.18,0,'1','Entrance hall'],
+  [7.41,8.11,'2','Cloakroom'],
+  [-6.23,0,'3','Garden hall'],
+  [-5.2,13.52,'4','Blue room'],
+  [-5.19,22.64,'5','Small dining room'],
+  [7.78,24.69,'6','Waiting room'],
+  [13.37,31.02,'7','Table linen'],
+  [-5.21,-15.3,'8','Library'],
+  [-4.46,-24.24,'9','Map room'],
+  [-6.51,-39.17,'10','Family archive'],
+  [2.76,-39.12,'10','Family archive'],
+  [-1.13,-39.08,'10','Family archive'],
+  [5.2,-31.72,'10','Family archive'],
+  [-9.29,-29.71,'10','Family archive'],
+  [5.52,-24.33,'11','Librarian’s room'],
+  [5.68,14.53,'12','Business room'],
+  [5.22,19.24,'13','Secretary'],
+  [-9.16,30.67,'14','Private study'],
+  [-3.66,31.59,'15','Cabinet'],
+  [-8.34,36.36,'16','Bedroom'],
+  [-4.69,36.39,'17','Dressing room'],
+  [-0.23,40.2,'18','Valet'],
+  [13.27,-30.86,'19','Steward'],
+  [17.98,-32.81,'20','Senior servants’ table'],
+  [18.93,-38.82,'21','Servants’ hall'],
+  [28.15,-30.05,'22','Duty footman'],
+  [25.46,31.07,'23','Housekeeper'],
+  [25.59,39.72,'24','Serving pantry'],
+  [17.06,39.17,'25','Silver and glass'],
+  [19.28,31.21,'26','Coffee room'],
+  [3.31,24.77,'27','Warming pantry'],
+  [32.15,-31.1,'28','Closets'],
+  [32.25,31.23,'28','Closets'],
+  [1.78,37.59,'29','Cellar entry'],
+  [31.69,39.37,'30','Head footman'],
+  [31.73,-39.63,'31','Corner bedroom'],
+  [27.21,-39.61,'32','Dressing room'],
+  [11.48,8.55,'33','Retiring room'],
+  [24.22,-31.19,'34','Boot room'],
+  [5.59,-11.45,'A','State staircase'],
+  [11.81,-38.71,'B','North back stair'],
+  [11.81,38.71,'C','South back stair'],
+  [-3.01,40.21,'D','Private stair'],
+];
+
+// Close only the door lines when assigning names. A narrow passage beside a
+// large room must not acquire its neighbour's label through the plaster.
+let labels;
+const stride=480;
+const cell=(e,s)=>Math.floor((s+43)*10)*stride+Math.floor((e+13)*10);
+function roomLabels() {
+  const grid=new Uint8Array(stride*860);
+  function seal(e,s,u,v) {
+    for(let y=Math.floor(10*(s+43));y<=Math.floor(10*(v+43));y++)
+      grid.fill(255,y*stride+Math.floor((e+13)*10),y*stride+Math.floor((u+13)*10)+1);
+  }
+  for(const wall of walls) seal(...wall);
+  for(const [e,s,axis,width] of openings) {
+    const a=axis==='E'?width/2:0,b=axis==='S'?width/2:0;
+    seal(e-a,s-b,e+a,s+b);
+  }
+  const queue=new Int32Array(grid.length);
+  rooms.forEach(([e,s],i)=>{
+    const seed=cell(e,s);
+    if(grid[seed]) return;
+    grid[seed]=i+1;
+    queue[0]=seed;
+    let end=1;
+    for(let j=0;j<end;j++) {
+      const k=queue[j];
+      for(const n of [k-1,k+1,k-stride,k+stride]) if(grid[n]===0) {
+        grid[n]=i+1;
+        queue[end++]=n;
+      }
+    }
+  });
+  return grid;
+}
+export function palaceRoom(x,z) {
+  labels??=roomLabels();
+  const room=rooms[labels[cell(-11-z,x)]-1];
+  return room?room[2]+' · '+room[3]:'Palace · Passage';
+}
+
+function palace(ctx,c) {
+  ctx.fillStyle=c.halo;
+  ctx.fillRect(-9,-28,19,56);
+  ctx.fillRect(-12,-10,25,20);
+  for(const s of [-42,28]) ctx.fillRect(-12,s,46,14);
+  ctx.fillStyle=c.wall;
+  for(const [a,b,u,v] of walls) ctx.fillRect(a,b,Math.max(.23,u-a),Math.max(.23,v-b));
+  for(const [a,b] of columns) {
+    ctx.beginPath();ctx.arc(a,b,.44,0,Math.PI*2);ctx.fill();
+  }
+  function marks(list,colour) {
+    ctx.fillStyle=colour;
+    for(const [e,s,side,w] of list) {
+      if(side==='E'||side==='W') ctx.fillRect(side==='E'?e-.84:e,s-w/2,.84,w);
+      else ctx.fillRect(e-w/2,side==='S'?s-.84:s,w,.84);
+    }
+  }
+  marks(windows,c.glass);
+  marks(outerDoors,c.route);
+  ctx.fillStyle=c.stone;
+  for(let i=0;i<10;i++) {
+    ctx.fillRect(1.98,-18.64+i*.57,7.2,.19);
+    for(const s of [-40.8,36.52]) ctx.fillRect(6.09+i*.44,s,.16,4.3);
+    ctx.fillRect(-7.56+i*.4,38.73,.15,2.37);
+  }
+  ctx.font='500 1.52px "IBM Plex Sans", sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle=c.dot;
+  for(const [e,s,key] of rooms) ctx.fillText(key,e,s);
+}
+
+function church(ctx,c,site) {
+  const wood=site===greek;
+  const shape=wood?[[-14,4],[-6,4],[-6,6],[6,6]]:[[-17.5,2.6],[-10.7,2.6],[-10.7,5.6],[13.4,5.6]];
+  ctx.beginPath();
+  for(const [u,v] of shape) ctx.lineTo(u,v);
+  for(const [u,v] of shape.reverse()) ctx.lineTo(u,-v);
+  ctx.closePath();ctx.fillStyle=c.halo;ctx.fill();
+  ctx.strokeStyle=c.wall;ctx.lineWidth=.45;ctx.stroke();
+  ctx.fillStyle=c.roof;
+  if(wood) {
+    ctx.fillRect(3.9,-5.8,.52,11.6);
+    ctx.fillRect(.88,-.45,.84,.9);
+    for(const s of [-1,1]) ctx.fillRect(2.4,s*2.63-.3,.6,.6);
+  } else {
+    for(const u of pewRows) for(const v of [-3.8,1.24]) ctx.fillRect(u-.28,v,.53,2.56);
+    ctx.fillRect(11.84,-5.42,.35,10.84);
+  }
+  ctx.fillStyle=c.route;
+  ctx.fillRect(site.door-.34,-1.22,.68,2.44);
+}
+
+export function indoorTitle(camera,survey) {
+  if(survey || camera.boat) return null;
+  if(camera.inPalace) return 'Ground floor';
+  if(camera.inChurch) return camera.parish.label;
+  if(camera.z>=299.5 && shedFloor(camera.x,camera.z)!==null) return 'Boathouse';
+  return null;
+}
+function shed(ctx,c,camera) {
+  ctx.fillStyle=c.water;
+  ctx.fillRect(-40,-40,40,80);
+  ctx.fillStyle=c.halo;
+  ctx.fillRect(-11,-5,11,10);
+  for(const y of [-4.4,0,4.4]) ctx.fillRect(-20,y-.56,9,1.12);
+  ctx.fillStyle=c.wall;
+  for(const y of [-5,4.7]) ctx.fillRect(-19,y,19,.3);
+  for(const y of [-5,1.13]) ctx.fillRect(-.3,y,.3,3.87);
+  if(camera.boats?.some(boat=>boat.inside && boat.home)) {
+    ctx.fillStyle=c.roof;
+    ctx.beginPath();ctx.ellipse(-16.5,2.2,2.96,.94,0,0,2*Math.PI);ctx.fill();
+  }
+}
+
+// Same north-up orientation as the estate. The full navigator still
+// reaches the other destinations without requiring an exit first.
+export function indoorMap(ctx,w,h,camera,c,span) {
+  const site=camera.parish;
+  const scale=Math.min(w,h)/span;
+  ctx.fillStyle=c.paper;ctx.fillRect(-w/2,-h/2,w,h);
+  ctx.save();
+  ctx.scale(scale,scale);
+  const eastOrigin=camera.inPalace?-11:site?.z??299.5;
+  const southOrigin=camera.inPalace?0:site?.x??-31;
+  ctx.translate(camera.z-eastOrigin,southOrigin-camera.x);
+  if(camera.inPalace) palace(ctx,c);
+  else if(site) church(ctx,c,site);
+  else shed(ctx,c,camera);
+  ctx.restore();
+}

@@ -1,0 +1,128 @@
+import {box,surface} from './mesh.js';
+import {windows,outerDoors,walls,columns} from './palacePlan.js';
+import {buildPalaceRooms,palaceFloorGLSL} from './palaceRooms.js';
+import {buildPalaceStairs} from './palaceStairs.js';
+
+// Inward normals in the coordinates of Plate XXXI.
+const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]};
+function lining([e,s,side,w],door) {
+  const [de,ds]=inward[side], half=w/2;
+  const frame=0xf5e7cb, shade=0xb49f7d, oak=0x73422b;
+  const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(.84+t),22+y,
+    -11-e+ds*u-de*(.84+t),de?b:d,h,de?d:b,c);
+  const hall=s===0, sill=door?0:1.21, head=hall?4.32:door?3.44:4.05;
+  const glazed=door?(side==='W'?.87:head-.59):sill;
+  surface(66,3);
+  block(0,glazed,.056,w,head-glazed,.026,0xf2f6ef);
+  surface(0,3);
+  const transom=head-.63;
+  for(const sign of [-1,1]) {
+    block(sign*(half+.077),sill,.082,.155,head-sill,.174,shade);
+    block(sign*(half+.055),sill,.107,.11,head-sill,.159,frame);
+    block(sign*(half-.031),sill,.084,.065,head-sill,.069,frame);
+    if(glazed<transom) {
+      block(sign*w*.25,glazed,.089,.031,transom-glazed,.035,frame);
+    }
+  }
+  block(0,head,.071,w+.37,.13,.155,frame);
+  block(0,head+.13,.119,w+.47,.058,.244,shade);
+  block(0,head+.188,.126,w+.51,.056,.258,frame);
+  block(0,transom,.091,w,.085,.074,frame);
+  block(0,glazed,.095,.078,head-glazed,.078,frame);
+  if(glazed<transom) {
+    for(const h of [1,2]) block(0,glazed+h*(transom-glazed)/3,.09,w,.034,.047,frame);
+  }
+  if(!door) {
+    block(0,sill-.105,.119,w+.37,.105,.27,frame);
+    return;
+  }
+  surface(61,3);
+  block(0,0,.038,w,glazed,.105,0x482e21);
+  for(const sign of [-1,1]) {
+    const x=sign*w/4;
+    block(x,0,.109,half-.024,glazed,.061,oak);
+    for(const [y,h] of [[.115,.62],[.95,glazed-1.13]]) if(h>.05) {
+      block(x,y,.15,half-.195,h,.035,0x49291b);
+      block(x,y+.052,.163,half-.286,h-.104,.043,0x895737);
+    }
+    block(sign*.108,.99,.153,.084,.24,.082,0xbe914f);
+    block(sign*.169,1.113,.21,.19,.045,.066,0xe7bf70);
+  }
+}
+
+export function buildInterior() {
+  buildPalaceRooms();
+  buildPalaceStairs();
+  for(const window of windows) lining(window,false);
+  for(const door of outerDoors) lining(door,true);
+  surface(0);
+}
+
+// Bake the diffuse wash and contact shade in plan at 10 samples/metre.
+// R measures proximity to projecting masonry, G and B the light reaching
+// in from the casements, with a wider blue component for reflected light.
+export function lightMap() {
+  const pixels=new Uint8Array(512*896*4);
+  function paint(e,s,u,v,pad,channel,falloff) {
+    const l=Math.floor((e+15-pad)*10),r=Math.ceil((u+15+pad)*10);
+    const t=Math.floor((s+44.8-pad)*10),b=Math.ceil((v+44.8+pad)*10);
+    for(let j=Math.max(0,t);j<Math.min(b,896);j++) for(let i=Math.max(0,l);i<Math.min(r,512);i++) {
+      const x=(i+.5)/10-15,y=(j+.5)/10-44.8;
+      const dx=Math.max(e-x,0,x-u),dy=Math.max(s-y,0,y-v);
+      const k=(j*512+i)*4+channel;
+      pixels[k]=Math.max(pixels[k],255*falloff(dx,dy));
+    }
+  }
+  for(const rect of [...walls,...columns.map(([a,b])=>[a-.3,b-.3,a+.3,b+.3])])
+    paint(...rect,1.6,0,(x,y)=>Math.exp(-3.4*Math.hypot(x,y)));
+  for(const [e,s,side] of [...windows,...outerDoors]) {
+    const [a,b]=inward[side];
+    const u=e+a*2.1,v=s+b*2.1;
+    paint(u,v,u,v,7,1,(x,y)=>Math.exp(-.55*(x*b+y*a)**2-.091*(x*a+y*b)**2));
+    paint(u,v,u,v,10,2,(x,y)=>Math.exp(-.037*(x*x+y*y)));
+  }
+  return pixels;
+}
+
+// Separate pass. There is no exterior terrain, sky or reflected lake in
+// the palace, and its walls never contribute to the outdoor shadow map.
+export const palaceFragment=`
+in vec3 pos,n;
+flat in vec4 pigment;
+out vec4 color;
+uniform vec3 eye,ambientTint,solar;
+uniform float dusk;
+uniform sampler2D grain,wash;
+float noise(vec2 p){return texture(grain,p/256.).r;}
+void main() {
+  vec3 view=eye-pos;
+  vec3 N=dot(n,view)>0.?n:-n;
+  float type=pigment.a, h=pos.y-22.;
+  float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
+  vec3 base=pigment.rgb;
+  if(type==66.) {
+    float sky=smoothstep(1.,3.6,h);
+    vec3 glass=mix(vec3(.84,.86,.71),vec3(1.,1.05,1.12),sky);
+    color=vec4(glass*ambientTint*(1.-.59*dusk)+.04*tex,1.);
+    return;
+  } else if(type==64.||type==65.) {
+    ${palaceFloorGLSL}
+  } else if(type==61.) {
+    vec2 q=vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
+    base+=vec3(1.,.7,.4)*(.11*(noise(q*vec2(116.,3.))-.5)+.042*tex);
+  } else if(type==14.) {
+    vec2 q=pos.xz/vec2(.68,.54);
+    vec2 edge=abs(fract(q)-.5);
+    base+=.05*tex+.075*(noise(floor(q)+.5)-.5)-.14*smoothstep(.48,.5,max(edge.x,edge.y));
+  } else base+=.024*tex;
+  vec2 p=vec2(4.-pos.z,44.8+pos.x);
+  vec3 light=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(51.2,89.6)).rgb;
+  float high=smoothstep(0.,.62,solar.y);
+  float direct=light.g*(.12+.17*high)*(.8+.2*N.y);
+  float edge=min(abs(h),abs(4.95-h));
+  float occlusion=1.-.19*light.r*(.26+.74*abs(N.y))-.19*exp(-edge*4.);
+  float relief=dot(N,vec3(-.072,.085,.096));
+  vec3 tint=vec3(1.,.976,.938)*(.69+relief+.152*light.b)+vec3(1.,.96,.89)*direct;
+  vec3 lit=base*(tint*ambientTint+dusk*vec3(.40,.265,.143)*(.9+relief-.34*light.g))*occlusion;
+  color=vec4(lit,1.);
+}`;
