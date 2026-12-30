@@ -5,8 +5,8 @@ import {TAU,box,ring,tri,quad,surface} from './mesh.js';
 const stone=0xc4b59a,cream=0xeadfc7,oak=0x603c25,iron=0x292929,
   gold=0xdba544,bronze=0x987243,green=0x204441,red=0x9e3126;
 
-export function buildWayside(terrain) {
-  for(const f of finds) {
+export function buildWayside(terrain,sites=finds) {
+  for(const f of sites) {
     const h=terrain(f.x,f.z),c=Math.cos(f.angle),s=Math.sin(f.angle);
     const p=(x,y,z)=>[f.x+c*x-s*z,h+y,f.z+s*x+c*z];
     function block(x,y,z,w,H,d,col,mat=16) {

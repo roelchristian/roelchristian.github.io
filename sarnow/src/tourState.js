@@ -20,6 +20,11 @@ function address() {
   if(params.has('date') || params.has('season')) keys.push('date','season');
   return JSON.stringify([location.pathname,...keys.map(k=>params.get(k))]);
 }
+// Older versions only recorded finds in the current tab. Keep these even
+// when a fresh link asks for a different starting point.
+export function previousFinds() {
+  try { return JSON.parse(sessionStorage.getItem(key))?.finds; } catch {}
+}
 export function readVisit() {
   try {
     const reload=performance.getEntriesByType('navigation')[0]?.type==='reload';

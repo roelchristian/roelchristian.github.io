@@ -37,17 +37,26 @@ export function nearby(x,z,radius=revealAt) {
   return null;
 }
 
-export function discoveries(saved) {
+export function discoveries(saved,onFind) {
   const seen=new Set(finds.filter(f=>Array.isArray(saved) && saved.includes(f.id)));
   let current,until=0;
   return {
+    has:f=>seen.has(f),
+    include(f) {
+      if(!finds.includes(f) || seen.has(f)) return;
+      seen.add(f);
+      if(current) current={...current,count:seen.size};
+    },
     snapshot:()=>Array.from(seen,f=>f.id),
     get count(){return seen.size;},
     visit(f,distance,now) {
       if(f!==current?.site) current=null;
       if(!f) return null;
       if(distance<=readAt) {
-        seen.add(f);
+        if(!seen.has(f)) {
+          seen.add(f);
+          onFind?.(f);
+        }
         current??={site:f,count:seen.size};
         until=now+6500;
       }

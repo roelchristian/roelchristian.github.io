@@ -1,10 +1,11 @@
 import {serviceDoor,serviceDoors,crossService,serviceFloor} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
-import {finds,nearby,discoveries} from './forestFinds.js';
+import {openJournal} from './journal.js';
+import {finds,nearby} from './forestFinds.js';
 import {toEdge,warning,warningDistance,returnDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
-import {readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
+import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {storey} from './palaceStairs.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
 import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
@@ -27,6 +28,7 @@ import {createSettings} from './settings.js';
 import {preferences} from './preferences.js';
 
 const $=selector=>document.querySelector(selector);
+const journal=$('#journal'),book=$('#journal-toggle');
 const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
 const keys=new Set(), camera={boats:[createBoat(),createBoat(true)]};
 const boatAction=$('#boat-action');
@@ -274,6 +276,14 @@ $('#help').onclick=help;
 window.addEventListener('blur',resetInput);
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(journal.open) {
+    if(e.code==='KeyJ' && !e.repeat) journal.close();
+    return;
+  }
+  if(e.code==='KeyJ' && !e.repeat && !settingsDialog.open && !dialog.open && e.target.tagName!=='INPUT') {
+    book.click();
+    return;
+  }
   const shortcut=/^[0-9]$/.test(e.key) ? (Number(e.key)+9)%10 : -1;
   if(plan.open) {
     if(e.target.tagName==='INPUT') return;
@@ -331,6 +341,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=()=>{drag=null;};
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 function step(dt,still) {
+  if(journal.open) return;
   if(camera.stair) {
     if(!dialog.open && !plan.open && !settingsDialog.open) {
       const walk=camera.stair.chapel?walkLoftStair:walkStair;
@@ -455,7 +466,8 @@ export function start() {
     updateBoatAction();
   }
   pads.restorePaces(saved?.paces);
-  const collection=discoveries(saved?.finds),card=$('#wood-find');
+  const collection=openJournal(previousFinds(),resetInput),card=$('#wood-find');
+  const showJournal=saved?saved.panel==='journal':params.has('journal');
   let lastFind=null;
   function checkVerge(now) {
     const site=survey || returnUntil>now?null:nearby(camera.x,camera.z);
@@ -482,13 +494,14 @@ export function start() {
     position:position(camera,riding,survey),paces:pads.paces(),
     clock:clock.snapshot(),finds:collection.snapshot(),
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
-    panel:plan.open?'map':settingsDialog.open?'settings':dialog.open?'guide':
+    panel:journal.open?'journal':plan.open?'map':settingsDialog.open?'settings':dialog.open?'guide':
       !$('#time-panel').hidden?'time':null,
     advanced:settingsDialog.querySelector('details').open
   });
   if(!webgl) {
     updateMap.browse();
     updateMap.restore(saved?.map,survey);
+    if(showJournal) book.click();
     rememberVisit(snapshot);
     return;
   }
@@ -544,7 +557,8 @@ export function start() {
   if(saved?.hidden===true) document.body.classList.add('hide');
   if(saved?.advanced===true) settingsDialog.querySelector('details').open=true;
   const panel=saved?saved.panel:params.has('map')?'map':params.has('settings')?'settings':null;
-  if(panel==='map' && !plan.open) updateMap.open(params.get('map')||'estate');
+  if(showJournal) book.click();
+  else if(panel==='map' && !plan.open) updateMap.open(params.get('map')||'estate');
   else if(panel==='settings') {
     settingsButton.click();
     if(!saved && params.get('settings')==='advanced') settingsDialog.querySelector('details').open=true;
