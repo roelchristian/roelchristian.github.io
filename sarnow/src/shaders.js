@@ -1,3 +1,4 @@
+import {churchX,churchZ} from './churchPlan.js';
 import {house} from './grounds.js';
 import {skyGLSL} from './sky.js';
 import {illumination} from './illumination.js';
@@ -122,6 +123,32 @@ void main(){
       direct*=1.-texture(canopy,atlas+canopyShift).r*edge*(1.-weight);
       base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),max(walk,drive));
     }
+  }else if(type==40.){ // Diagonal flags and inlaid bands along the nave
+    vec2 q=pos.xz-vec2(${churchX},${churchZ});
+    vec2 tile=vec2(q.x+q.y,q.x-q.y)/.78;
+    vec2 edge=abs(fract(tile)-.5);
+    float joint=smoothstep(.46,.495,max(edge.x,edge.y));
+    float check=mod(floor(tile.x)+floor(tile.y),2.);
+    base=mix(base,vec3(.46,.436,.413),check)+.052*tex+.06*(noise(floor(tile))-.5);
+    float border=abs(abs(q.x)-1.07);
+    if(border<.13) base=border<.085?vec3(.53,.29,.22):vec3(.23,.21,.18);
+    base*=1.-.25*joint;
+    // Diffuse light cast across the pavement by the five bays.
+    float band=abs(fract((q.y-9.49+.31*q.x)/4.92+.5)-.5);
+    base+=.115*(1.-smoothstep(.06,.39,band))*(1.-smoothstep(10.,14.,abs(q.y)));
+  }else if(type==41.){ // Pale, leaded panes seen from within
+    vec2 pane=vec2(pos.z+pos.y,pos.z-pos.y)*2.1;
+    vec2 line=abs(fract(pane)-.5);
+    float lead=smoothstep(.458,.497,max(line.x,line.y));
+    base=vec3(.96,.935,.82)+.09*noise(floor(pane))-.23*lead;
+    direct=.64*strength;
+  }else if(type==42.){ // Staggered split shingles
+    float across=abs(N.x)>abs(N.z)?pos.z:pos.x;
+    float row=pos.y*4.7;
+    vec2 shingle=vec2(across*6.1+.5*mod(floor(row),2.),row);
+    float fade=1.-smoothstep(.09,.57,fwidth(row));
+    float split=smoothstep(.426,.494,abs(fract(shingle.x)-.5));
+    base+=fade*(.115*(noise(floor(shingle))-.5)-.095*split-.118*exp(-fract(row)*13.))+.035*tex;
   }else if(type==2.){ // glass
     float sky=reflect(-normalize(view),N).y;
     base+=vec3(.22,.245,.24)*smoothstep(-.15,.52,sky);
@@ -373,6 +400,7 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
+  if(type==43.) lit+=vec3(.25,.025,.005); // sanctuary lamp
   lit+=lamplight(room,pos,N,base);
   float mist=1.-exp(-.00056*d-.00000125*d*d);
   vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));

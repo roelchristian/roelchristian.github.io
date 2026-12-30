@@ -1,9 +1,10 @@
+import {atChurchDoor,crossThreshold,onSteps,churchX,churchZ,naveFloor} from './churchPlan.js';
 import {estateClock} from './daylight.js';
 import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
-import {ground,views,clamp} from './estate.js';
+import {terrain,ground,views,clamp} from './estate.js';
 import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
 import {travel,eyeHeight} from './travel.js';
@@ -16,7 +17,7 @@ const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
 const keys=new Set(), camera={};
 const pads=walkingPads(camera);
 const updateMap=estateMap(camera,go,resetInput);
-const ride=$('#ride-toggle');
+const ride=$('#ride-toggle'), door=$('#church-door');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let drag=null, survey=false, riding=false, motion={};
 const touch=matchMedia('(any-pointer:coarse)').matches;
@@ -57,15 +58,15 @@ applySettings();
 
 // Keep the chosen mode across destinations, suspending it in aerial views.
 function syncRide() {
-  camera.mounted=riding&&!survey;
+  camera.mounted=riding&&!survey&&!camera.inChurch;
   $('#ride-help').hidden=!settings.hints;
   document.body.classList.toggle('mounted',camera.mounted);
   hint.textContent=survey?'Choose a ground view to walk or ride':defaultHint;
   pads.setMounted(camera.mounted,survey);
   if(ride) {
-    ride.disabled=survey;
+    ride.disabled=survey||camera.inChurch;
     ride.setAttribute('aria-pressed',camera.mounted);
-    ride.title=survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
+    ride.title=camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
   }
 }
 if(ride) ride.onclick=()=>{
@@ -75,6 +76,7 @@ if(ride) ride.onclick=()=>{
 };
 function go(i) {
   resetInput();
+  camera.inChurch=false;
   const v=views[i];
   survey=!!v.y;
   motion={};
@@ -84,6 +86,33 @@ function go(i) {
   $('#location span').textContent=v.label;
   canvas.focus({preventScroll:true});
 }
+function updateDoor() {
+  const steps=!camera.inChurch&&!survey&&onSteps(camera.x,camera.z);
+  if(steps!==camera.onSteps) {
+    camera.onSteps=steps;
+    if(ride && !survey && !camera.inChurch && !camera.water) {
+      ride.disabled=steps;
+      ride.title=steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)';
+    }
+  }
+  if(!door) return;
+  const show=atChurchDoor(camera,survey);
+  if(door.hidden!==show) return;
+  door.hidden=!show;
+  if(show) door.querySelector('span').textContent=camera.inChurch?'Leave church':'Enter church';
+}
+function useDoor() {
+  if(!atChurchDoor(camera,survey)) return;
+  resetInput();
+  riding=false;
+  motion={};
+  Object.assign(camera,crossThreshold(!camera.inChurch),{water:'',wake:0});
+  syncRide();
+  camera.y=eyeHeight(false)+(camera.inChurch?terrain(churchX,churchZ)+naveFloor:ground(camera.x,camera.z));
+  updateDoor();
+  canvas.focus({preventScroll:true});
+}
+if(door) door.onclick=useDoor;
 function resetInput() {
   keys.clear(); drag=null; pads.clear(); pads.setShift(false);
 }
@@ -123,6 +152,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
+  if(e.code==='KeyE') useDoor();
   if(e.code==='KeyR') ride?.click();
   if(e.code==='KeyC') $('#pad-toggle').click();
   if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}
@@ -159,6 +189,7 @@ function step(dt,still) {
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
   travel(camera,dt,{f,r,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,still},motion);
+  updateDoor();
   const water=motion.tooDeep?'deep':motion.wading?'ford':'';
   if(camera.water!==water) {
     camera.water=water;
@@ -179,7 +210,7 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   if(entry==='boats') {
     Object.assign(camera,{x:-5,z:341.55,yaw:3.96,pitch:-.52});

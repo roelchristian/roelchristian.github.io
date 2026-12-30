@@ -19,10 +19,10 @@ export function frame(x,y,z,angle=0) {
   function block(u,h,v,w,height,d,col) {
     box(...p(u,h,v),w,height,d,col,angle);
   }
-  function roof(u,h,v,w,d,rise,topW,topD,col,hole=false) {
+  function roof(u,h,v,w,d,rise,topW,topD,col,hole=false,material=4) {
     const corners=(a,b,r)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p(u+i*a/2,h+r,v+j*b/2));
     const a=corners(w,d,0),b=corners(topW,topD,rise);
-    surface(4);
+    surface(material);
     for(let i=0;i<4;i++) {
       const j=(i+1)%4;
       quad(a[i],a[j],b[j],b[i],col);

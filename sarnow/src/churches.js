@@ -1,3 +1,5 @@
+import {lantern} from './illumination.js';
+import {buildNave,doors} from './nave.js';
 // Plate V at twice page size. Register the two enclosures to the well on IV.
 // The buildings are drawn looking north, with their altars at the east end.
 import {frame} from './buildings.js';
@@ -14,12 +16,12 @@ function local(a,b,turn=0) {
 }
 
 // Round-headed lights, with louvres in the upper stage of the west tower.
-function light({p,block},u,v,side,y,w,h,bell=false) {
+function light({p,block},u,v,side,y,w,h,bell=false,inside=false) {
   const r=w/2, spring=y+h-r;
   const offset=t=>v+side*t;
   for(const [extra,depth,col] of [[.24,.04,stone],[.17,.065,cream],[.08,.085,iron],[0,.11,bell?0x352c26:glass]]) {
     const radius=r+extra,at=(du,dy)=>p(u+du,dy,offset(depth));
-    if(!extra&&!bell) surface(2);
+    if(!extra&&!bell) surface(inside?41:2);
     quad(at(-radius,y),at(radius,y),at(radius,spring),at(-radius,spring),col);
     const arc=j=>at(radius*Math.cos(j*Math.PI/10),spring+radius*Math.sin(j*Math.PI/10));
     for(let j=0;j<10;j++) tri(at(0,spring),arc(j),arc(j+1),col);
@@ -28,6 +30,17 @@ function light({p,block},u,v,side,y,w,h,bell=false) {
   block(u,y-.16,offset(.13),w+.6,.17,.4,stone);
   for(let i=1;i<(bell?9:5);i++) block(u,y+(spring-y)*i/(bell?9:5),offset(.145),w,bell?.14:.047,bell?.22:.046,bell?0x80654d:stone);
   block(u,y,offset(.18),.077,h,.07,bell?iron:stone);
+  block(u,spring+r-.06,offset(.125),.34,.41,.23,cream);
+  for(const s of [-1,1]) {
+    block(u+s*(r+.14),y,offset(.082),.13,spring-y,.16,cream);
+    block(u+s*(r+.14),spring-.09,offset(.12),.35,.15,.27,stone);
+    if(!bell) block(u+s*r*.53,y,offset(.15),.033,h-.19,.035,iron);
+  }
+  if(!bell) for(let i=1;i<6;i++) {
+    const ray=(a,k)=>p(u+r*k*Math.cos(a),spring+r*k*Math.sin(a),offset(.166));
+    const a=i*Math.PI/6;
+    tri(ray(a,0),ray(a-.023,1),ray(a+.023,1),iron);
+  }
 }
 
 function cross(f,u,h,v,size,col=iron) {
@@ -42,11 +55,48 @@ function fleche(f,u,y,size) {
   cross(f,u,y+4*size,0,size*1.42);
 }
 
+function westPortal(f) {
+  const {block,p}=f;
+  doors(f,17.5,1);
+  surface(16);
+  for(let i=0;i<5;i++) {
+    const reach=2.28-i*.36;
+    block(0,-.46,17.5+reach/2,5.18-i*.19,.504+.174*i,reach,stone);
+  }
+  for(const s of [-1,1]) {
+    block(s*1.68,.74,17.75,.51,3.42,.64,cream);
+    for(const [y,h,w] of [[.74,.56,.76],[1.3,.11,.65],[3.9,.13,.64],[4.03,.18,.79]])
+      block(s*1.68,y,17.82,w,h,.77,stone);
+    block(s*2.96,.74,17.67,.94,.57,.7,stone);
+    block(s*2.96,1.31,17.73,1.02,.12,.78,cream);
+    block(s*2.96,9.57,17.73,.96,.44,.76,stone);
+  }
+  block(0,4.15,17.77,4.21,.31,.96,stone);
+  block(0,4.46,17.82,4.61,.12,1.06,cream);
+  for(const [z,w,h,c] of [[18.16,2.26,1.13,stone],[18.19,1.92,.91,cream]]) {
+    tri(p(-w,4.58,z),p(w,4.58,z),p(0,4.58+h,z),c);
+    for(const s of [-1,1]) quad(p(s*w,4.58,z),p(0,4.58+h,z),p(0,4.58+h,17.5),p(s*w,4.58,17.5),c);
+  }
+  cross(f,0,4.66,18.23,.61,iron);
+  surface(0);
+  for(const s of [-1,1]) {
+    const x=2.38*s;
+    block(x,3.26,17.81,.066,.075,.63,iron);
+    surface(2,lantern(p(x,2.94,18.05),.28));
+    block(x,2.67,18.05,.24,.55,.24,0xeec989);
+    surface(0);
+    for(const y of [2.63,3.17]) block(x,y,18.05,.33,.085,.33,iron);
+    for(const k of [-1,1]) block(x+k*.12,2.69,18.18,.028,.49,.032,iron);
+  }
+}
+
 function latinChurch() {
   const f=local(490,459),{p,block,roof}=f;
   const west=local(490,459,Math.PI/2);
-  block(0,-1.5,0,27,2.24,12.25,stone);
-  block(0,.72,0,27,9.24,12,lime);
+  buildNave(f,west,light);
+  surface(13);
+  block(0,-1.5,0,27,2.22,12.25,stone);
+  surface(0);
   block(0,9.32,0,27.4,.37,12.46,cream);
   for(const s of [-1,1]) {
     for(let i=0;i<=5;i++) {
@@ -57,10 +107,10 @@ function latinChurch() {
     }
     tri(p(s*13.5,9.8,-6),p(s*13.5,9.8,6),p(s*13.5,17.79,0),lime);
   }
-  roof(0,9.98,0,28.4,13,7.91,28.4,.16,shingle);
+  roof(0,9.98,0,28.4,13,7.91,28.4,.16,shingle,false,42);
   fleche(f,6.5,17.7,1);
   // Polygonal east end of the short chancel.
-  block(16.12,-1,0,5.28,9.56,8,lime);
+
   block(16.12,-1.25,0,5.3,1.95,8.22,stone);
   for(const s of [-1,1]) {
     light(f,16.13,4*s,s,2.6,1.78,4.4);
@@ -69,19 +119,24 @@ function latinChurch() {
     for(const [u,v] of [[18.76,4],[22.4,2]]) block(u,-1,s*v,.27,9.14,.32,cream);
   }
   block(22.35,-1.25,0,.1,9.85,4,lime);
-  roof(17.8,8.61,0,10.33,9,5.71,5.01,.14,shingle);
+  roof(18.16,8.61,0,9.59,9,5.71,5.01,.14,shingle,false,42);
   block(8.94,-1,-8.39,7,5.52,5,lime);
-  roof(8.94,4.52,-8.39,7.64,5.92,2.96,.12,4.4,shingle);
+  roof(8.94,4.52,-8.54,7.64,5.62,2.96,.12,4.4,shingle);
   f.bay(8.45,1.47,-10.89,1.06,1.94,-1);
   west.bay(-8.91,.04,-12.44,1.22,2.29,-1,'door');
   // The bell chamber clears the nave ridge (17.89 m) on all four sides.
   const u=-14.2, bellFloor=18.52, eaves=bellFloor+9.41;
-  block(u,-1.55,0,6.6,eaves+1.24,7.6,lime);
-  for(const [y,h,col] of [[-1.55,2.29,stone],[10.02,.42,cream],[bellFloor,.42,cream],
+  surface(16);
+  block(u,5.19,0,6.6,eaves-5.5,7.6,lime);
+  surface(0);
+  for(const [y,h,col] of [[-1.55,2.27,stone],[10.02,.42,cream],[bellFloor,.42,cream],
                            [eaves-.93,.69,cream],[eaves-.24,.22,stone]])
     block(u,y,0,7.02,h,7.99,col);
   for(const s of [-1,1]) {
-    for(const t of [-1,1]) block(u+s*3,.65,t*3.52,.74,eaves-1.58,.73,cream);
+    for(const t of [-1,1]) {
+      const start=s>0?10:.65;
+      block(u+s*3,start,t*3.52,.74,eaves-.93-start,.73,cream);
+    }
     light(f,u,3.8*s,s,2.95,1.74,4.65);
     light(f,u-1.12,3.8*s,s,12.82,1.05,3.1);
     light(f,u,3.8*s,s,bellFloor+2.05,1.88,4.22,true);
@@ -89,9 +144,20 @@ function latinChurch() {
   }
   light(west,0,17.5,1,12.82,1.25,3.1);
   light(west,0,17.5,1,5.75,1.75,3.31);
-  west.bay(0,.09,17.5,2.52,3.85,1,'door');
-  for(const s of [-1,1]) west.block(s*1.64,.01,17.78,.5,4.2,.68,cream);
-  west.block(0,4.16,17.81,4.16,.3,.89,stone);
+  westPortal(west);
+  for(const s of [-1,1]) {
+    block(0,9.54,s*6.36,28.26,.16,.2,lead);
+    block(0,.74,s*6.05,27,.16,.28,stone);
+    for(const x of [-12,12.56]) {
+      block(x,.58,s*6.35,.12,8.98,.12,lead);
+      for(const y of [1.1,4.5,7.9]) block(x,y,s*6.31,.17,.066,.24,iron);
+    }
+    for(let j=0;j<30;j++) block(-13.45+j*.93,9.12,s*6.12,.25,.22,.29,cream);
+  }
+  for(const y of [10.42,bellFloor+.48,eaves-.06]) {
+    block(u,y,0,7.31,.14,8.16,stone);
+    block(u,y+.14,0,7.43,.095,8.29,lead);
+  }
   roof(u,eaves,0,7.7,8.35,1.29,4.59,5,lead);
   roof(u,eaves+1.29,0,4.59,5,1.72,2.52,2.71,lead);
   roof(u,eaves+3.01,0,2.52,2.71,4.49,.12,.12,lead);
@@ -101,7 +167,8 @@ function latinChurch() {
 
 // The tripartite cerkiew. The projecting apron runs round all three log pens.
 function cerkiew() {
-  const f=local(709,691),{block,roof}=f;
+  const f=local(709,691),{block}=f, rnd=randomStream(1895);
+  const roof=(...args)=>f.roof(...args,false,42);
   for(const [u,w,d,h] of [[-10,8,8,6.36],[11.5,11,8,6.36],[0,12,12,8.24]]) {
     block(u,-1.1,0,w,1.56,d,stone);
     block(u,.43,0,w,h-.43,d,oak);
@@ -110,17 +177,44 @@ function cerkiew() {
       const face=local(709,691,i*Math.PI/2), c=Math.cos(i*Math.PI/2),s=Math.sin(i*Math.PI/2);
       const plane=b/2-u*s;
       if(u && i%2 && u*s>0) continue;
-      for(let j=.52;j<h;j+=.24) {
-        const pt=(du,y)=>face.p(u*c+du,y,plane+.018);
-        quad(pt(-a/2,j),pt(a/2,j),pt(a/2,j+.046),pt(-a/2,j+.046),0x624738);
+      // Hewn logs with a bevel at the bed, alternating projecting ends.
+      const mid=u*c;
+      surface(17);
+      for(let j=0;j<(h-.5)/.265;j++) {
+        const y=.47+j*.265, end=a/2+((j+i)%2?.035:.19);
+        const pt=(du,dy,t)=>face.p(mid+du,y+dy,plane+t);
+        const colour=tint(0x966944,.87+.25*rnd());
+        quad(pt(-end,0,.008),pt(end,0,.008),pt(end,.051,.044),pt(-end,.051,.044),tint(colour,.68));
+        quad(pt(-end,.051,.044),pt(end,.051,.044),pt(end,.25,.044),pt(-end,.25,.044),colour);
+        for(const k of [-end,end])
+          quad(pt(k,.01,-.21),pt(k,.01,.044),pt(k,.25,.044),pt(k,.25,-.21),tint(colour,1.13));
       }
-      for(const k of [-1,1]) face.block(u*c+k*(a/2-.25),.4,plane,.28,h-.4,.31,0xb3875f);
+      surface(0);
+      for(const k of [-1,1]) {
+        const x=mid+k*(a/2-.44);
+        face.block(x,1.96,plane+.26,.24,.25,.63,shingle);
+        face.block(x,2.11,plane+.34,.31,.18,.85,oak);
+        face.block(x,h-.49,plane+.18,.25,.29,.57,oak);
+      }
+      face.block(mid,.42,plane+.055,a+.21,.17,.21,shingle);
+      face.block(mid,h-.28,plane+.25,a+.91,.17,.55,shingle);
       if(i%2===0) {
-        for(const du of (u?[0]:[-2.45,2.45])) face.bay(u*c+du,3.49,plane,1.16,1.65,1);
+        for(const du of (u?[0]:[-2.45,2.45])) {
+          const x=mid+du;
+          face.bay(x,3.64,plane+.06,1.16,1.65,1);
+          face.block(x,5.44,plane+.19,1.86,.14,.41,oak);
+          face.block(x,5.58,plane+.24,1.99,.09,.55,shingle);
+          for(const k of [-1,1]) face.block(x+k*.72,3.45,plane+.2,.13,2.02,.16,0xc1945f);
+        }
       }
     }
     roof(u,2.3,0,w+1.81,d+1.85,.94,w-.05,d-.05,shingle);
-    if(u) roof(u,h,0,w+1.52,d+1.51,3.52,Math.max(1,w-d+1),.15,shingle);
+    if(u) {
+      roof(u,h,0,w+1.52,d+1.51,3.52,Math.max(1,w-d+1),.15,shingle);
+      ring(...f.p(u,h+3.43,0),.28,.35,.14,lead,8);
+      ring(...f.p(u,h+3.78,0),.14,.21,.08,brass,8);
+      cross(f,u,h+3.97,0,1.28);
+    }
     else {
       roof(0,h,0,13.93,13.93,2.96,7.88,7.88,shingle);
       block(0,11.19,0,7.88,2.14,7.88,0xbc926b);
@@ -128,15 +222,47 @@ function cerkiew() {
         block(i*.83,11.2,0,.056,2.11,7.95,shingle);
         block(0,11.2,i*.83,7.95,2.11,.056,shingle);
       }
+      for(let i=0;i<4;i++) {
+        const face=local(709,691,i*Math.PI/2);
+        for(const k of [-1,1]) {
+          face.bay(k*1.63,11.56,3.99,.84,1.14,1);
+          face.block(3.56*k,11.18,3.96,.19,2.1,.17,oak);
+        }
+        face.block(0,11.2,3.96,8,.15,.21,shingle);
+        face.block(0,13.01,4.02,8.31,.16,.33,oak);
+      }
       roof(0,13.32,0,9.43,9.43,3.33,1.21,1.21,shingle);
       fleche(f,0,16.65,.69);
     }
   }
   const west=local(709,691,Math.PI/2);
-  west.bay(0,.07,14,2.04,2.53,1,'door');
+  west.bay(0,.33,14.09,1.88,2.29,1,'door');
+  west.block(0,-.28,14.57,3.54,.42,1.19,stone);
+  west.block(0,.14,14.36,3.19,.19,.81,oak);
+  for(const s of [-1,1]) {
+    west.block(1.13*s,.32,14.18,.24,2.52,.35,oak);
+    west.block(1.13*s,.34,14.24,.31,.3,.41,shingle);
+    west.block(.12*s,1.39,14.27,.084,.16,.12,brass);
+    west.bay(s*1.58,3.68,14.07,.82,1.42,1);
+  }
+  cross(west,0,3.66,14.16,1.77,0xc39c68);
+  west.block(0,2.62,14.15,2.62,.15,.25,0xc59865);
   // Detached belfry, open above the boarded lower stage.
   const bell=local(620,642);
+  surface(17);
   bell.block(0,-1.2,0,5,6.57,5,oak);
+  surface(0);
+  bell.block(0,-.51,0,5.2,.95,5.2,stone);
+  bell.roof(0,4.85,0,6.48,6.48,.58,5.21,5.21,shingle,false,42);
+  for(let j=0;j<4;j++) {
+    const face=local(620,642,j*Math.PI/2);
+    for(const x of [-1.85,0,1.85]) for(const s of [-1,1]) {
+      const a=x+s*.81,b=x+s*.19;
+      quad(face.p(a,7.12,2.94),face.p(b,7.93,2.94),face.p(b+s*.22,7.93,2.94),face.p(a,7.4,2.94),shingle);
+    }
+    face.block(0,7.92,2.79,6.05,.24,.43,oak);
+    for(let i=-9;i<=9;i++) face.block(i*.31,5.44,3,.084,.54,.07,shingle);
+  }
   for(let j=-7;j<=7;j++) {
     bell.block(j*.32,.1,0,.059,5.25,5.08,shingle);
     bell.block(0,.1,j*.32,5.08,5.25,.059,shingle);
@@ -148,10 +274,14 @@ function cerkiew() {
   }
   bell.block(0,7.92,0,5.83,.33,.38,iron);
   for(const i of [-1,1]) {
-    ring(...bell.p(i*1.3,6.62,0),.82,1.13,.45,0x716245,10);
+    bell.block(i*1.3,7.59,0,.22,.52,.23,iron);
+    ring(...bell.p(i*1.3,6.19,0),.11,.39,.1,iron,8);
+    ring(...bell.p(i*1.3,6.62,0),.81,.34,.57,0x837258,12);
+    ring(...bell.p(i*1.3,6.96,0),.57,.67,.44,0x716245,12);
     ring(...bell.p(i*1.3,6.49,0),.92,.14,.78,0x958260,10);
   }
-  bell.roof(0,8.23,0,6.9,6.9,2.81,.15,.15,shingle);
+  bell.roof(0,8.23,0,6.9,6.9,2.81,.15,.15,shingle,false,42);
+  cross(bell,0,11.04,0,1.15);
 }
 
 function parsonages() {

@@ -1,3 +1,4 @@
+import {churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {hall,hallAccess} from './seehalle.js';
@@ -120,6 +121,7 @@ function raceDeck(x,z) {
   return x< -440.82 && x> -444.64 && Math.abs(z-232.58)<=4.85;
 }
 export function ground(x,z) {
+  if(onSteps(x,z)) return terrain(churchX,churchZ)+stepHeight(z);
   if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
@@ -167,6 +169,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
   if(x< -914 || x>512 || z>820 || z< -475) return false;
   // Follow the canted east end as well as the two side passages.
   if(x>73 && x<87 && z> -13 && z<41)
@@ -234,7 +237,7 @@ export const views=[
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
   {label:'Park bridge',x:-616,z:-154,yaw:-1.48,pitch:.065},
   {label:'Well',x:-676.62,z:-114.11,yaw:-2.08,pitch:.12},
-  {label:'Latin church',x:-712,z:-57,yaw:-1.25,pitch:.26},
+  churchView,
   {label:'Cerkiew',x:-713,z:-86,yaw:.025,pitch:.21},
   {label:'Inn',x:-653.32,z:-159.74,yaw:-.97,pitch:.095},
   {label:'Drohobycz road',x:-596,z:-240,yaw:-2.42,pitch:.058},

@@ -1,3 +1,4 @@
+import {inNave} from './churchPlan.js';
 import {canStand,clamp,ground,wadeDepth,wadeLimit} from './estate.js';
 
 export const eyeHeight=mounted=>mounted?2.52:1.69;
@@ -6,7 +7,7 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
 export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,still},motion) {
-  const riding=mounted && !survey;
+  const riding=mounted && !survey && !camera.inChurch;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
   const scale=1/Math.max(1,Math.hypot(f,r));
   let speed=survey?55:quick?8.5:touch?4.4:2.65;
@@ -27,7 +28,7 @@ export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,s
     const dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
-    const clear=(x,z)=>canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
+    const clear=(x,z)=>camera.inChurch ? inNave(x,z) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
     const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));
     for(let i=0;i<n;i++) {
       // A gallop can cover more than a metre per frame. Limit the stride
@@ -73,7 +74,7 @@ export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,s
   const relax=Math.exp(-8*dt);
   motion.lean=(!riding || still)?0:(motion.lean??0)*relax+extension*(1-relax);
   if(motion.lean<.001) motion.lean=0;
-  if(survey) return;
+  if(survey || camera.inChurch) return;
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
   const height=ground(camera.x,camera.z)+eyeHeight(mounted)+lift;
   const gap=height-camera.y;

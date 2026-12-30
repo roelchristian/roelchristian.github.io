@@ -1,6 +1,6 @@
 # Sarnów · 1895
 
-An exterior study of the village, palace and Great Lake. This directory is a complete static app. It uses native JavaScript modules and WebGL 2. There are no packages, CDN requests, build steps or Jekyll layouts.
+A walking and riding tour of the village, palace and Great Lake. This directory is a complete static app. It uses native JavaScript modules and WebGL 2. There are no packages, CDN requests, build steps or Jekyll layouts.
 
 From the repository root, run `python3 -m http.server 8000` and visit <http://localhost:8000/sarnow/>. Opening the HTML directly from disk may block module imports.
 
@@ -21,6 +21,8 @@ Press R or select the horse in the toolbar to mount or dismount where you stand.
 [Ford the stream beside the park bridge](./?view=ford&ride) or [ride into the shallows beside the landing](./?view=shallows&ride). From either starting point, ride straight ahead. The horse slows to a walk at the bank and resumes the selected gait on the far side. The limit in the model is 1.05 m of water above the bed. At the deep-water warning, back out or turn towards the shore. Dismount on dry ground. The millrace and sluices remain closed.
 
 Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard](./?view=stables&ride). Add `ride` to any starting view to begin mounted. Choosing a destination keeps your mode of travel. The two aerial surveys suspend it until you return to the ground.
+
+At the [Latin church](./?view=church), go straight to the west steps. Press E or tap **Enter church**. Riders dismount automatically. Explore the nave on foot as far as the communion rail. Return to the west doors and press E or tap **Leave church**. Press R to remount outside. The [Greek Catholic cerkiew](./?view=cerkiew) and its detached belfry can be viewed from the churchyard. The nave furnishings and decorative details are interpretative.
 
 Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 34 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
 
@@ -96,6 +98,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | villagePlan.js | Street, lanes, parish boundaries and church sites |
 | houses.js | Village holdings, wells, enclosures and planting |
 | civic.js | Public buildings, inn, surgery, market and gardens |
+| churchPlan.js, nave.js | Latin west steps, doorway, walkable aisles and furnishings |
 | churches.js | Latin and Greek Catholic churches, parish houses and burial ground |
 | follies.js | Grotto, summer-house, ice-house, lakeside movement and temple |
 | landing.js, boathouse.js | Landing stage, rowing boats and boat shed |
@@ -115,4 +118,4 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | travel.js | Foot and mounted speeds, collision steps and eye height |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/daylight.mjs` to check the clock, solar bearings and light levels. Run `node sarnow/_tests/gardens.mjs` for the chapel, rose walk and carriage circuit. Run `node sarnow/_tests/settings.mjs` to check coat palettes, saved settings and device defaults. Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/church.mjs` to check the west approach, aisles and return. Run `node sarnow/_tests/daylight.mjs` to check the clock, solar bearings and light levels. Run `node sarnow/_tests/gardens.mjs` for the chapel, rose walk and carriage circuit. Run `node sarnow/_tests/settings.mjs` to check coat palettes, saved settings and device defaults. Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.
