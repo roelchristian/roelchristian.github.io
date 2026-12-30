@@ -5,6 +5,7 @@ import {buildSeehaus} from './seehaus.js';
 import {lakeGarden} from './lakeGarden.js';
 import {buildOrangery} from './orangery-detail.js';
 import {buildChapel} from './chapel-detail.js';
+import {buildRoseWall} from './roseWall.js';
 import {buildRoseGarden} from './rose-detail.js';
 import {rectory} from './chapelPlan.js';
 import {terrain,trees} from './estate.js';
@@ -109,7 +110,7 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
 
 // The inner court is an open screen. The two high piers carry stone
 // urns, while the stocks at the rose wickets finish in smaller balls.
-function finial(x,y,z,urn) {
+export function finial(x,y,z,urn) {
   const profile=urn?[[.34,0],[.34,.08],[.22,.13],[.18,.25],[.26,.32],
     [.39,.39],[.51,.53],[.535,.68],[.495,.71],[.407,.9],[.355,.99],
     [.46,1.03],[.47,1.1],[.34,1.15],[.225,1.25],[.084,1.29],[.097,1.38],[.024,1.46]]:
@@ -146,16 +147,17 @@ function courtPiers() {
 function enclosures() {
   for(const side of [-1,1]) for(let i=0;i<5;i++)
     box(side*(42.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
+  buildRoseWall(frame,finial);
   for(const [a,b,c,d,h,kind] of walls) {
+    if(kind==='rose') continue;
     // Step the coping bay by bay so the base remains bedded on the slope.
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
     const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;
-    const roseWall=!rail && a>=41 && c<=68 && b>=19 && d<=65 && b<=65 && d>=19;
     const screen=rail && h===1.55;
     const point=t=>[a+(c-a)*t/bays,b+(d-b)*t/bays];
     const levels=Array.from({length:bays},(_,i)=>terrain(...point(i+.5)));
     for(let j=0;j<bays;j++) {
-      surface(roseWall?37:screen?16:0);
+      surface(screen?16:0);
       const [x,z]=point(j+.5), {block,p}=frame(x,levels[j],z,angle);
       block(0,-.74,0,width,.74+(rail?.42:h),.35,rail?plinth:0xb87958);
       if(screen) {
@@ -179,22 +181,16 @@ function enclosures() {
       }else{
         block(0,-.56,0,width,.86,.42,0x92644c);
         block(0,h-.14,0,width,.14,.43,0x985d41);
-        if(roseWall) {
-          surface(16);
-          block(0,.29,0,width,.07,.455,0xbfa584);
-          block(0,h-.024,0,width,.082,.49,0xb39874);
-          block(0,h+.058,0,width,.098,.53,0xd2bd99);
-          block(0,h+.156,0,width,.05,.412,0xc3ac88);
-        }else block(0,h,0,width,.115,.52,plinth);
+        block(0,h,0,width,.115,.52,plinth);
       }
     }
     for(let j=0;j<=bays;j++) {
       const [x,z]=point(j), y=Math.max(levels[j-1]??-Infinity,levels[j]??-Infinity);
       const {block}=frame(x,y,z,angle);
       if(screen && Math.abs(x)<5) continue;
-      surface(roseWall?37:screen?16:0);
+      surface(screen?16:0);
       block(0,-.81,0,.55,h+.95,.55,rail?cream:0xa06647);
-      if(roseWall||screen) {
+      if(screen) {
         surface(16);
         block(0,-.15,0,.65,.46,.65,plinth);
         block(0,.31,0,.695,.101,.695,0xd4c1a3);
@@ -202,10 +198,8 @@ function enclosures() {
       }
       block(0,h+.04,0,.61,.1,.61,rail?plinth:0x874d38);
       block(0,h+.14,0,.69,.15,.69,plinth);
-      if(roseWall||screen) {
+      if(screen) {
         block(0,h+.29,0,.572,.075,.572,0xd5c6a7);
-        if(roseWall && (z===41 || z===43 || x===53.1 || x===55.9))
-          finial(x,y+h+.365,z,false);
       }
     }
     surface(0);

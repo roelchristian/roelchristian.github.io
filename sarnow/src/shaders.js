@@ -1,5 +1,6 @@
 import {churchX,churchZ} from './churchPlan.js';
-import {house} from './grounds.js';
+import {firstLeaf} from './roseWall.js';
+import {house,wicketLeaves} from './grounds.js';
 import {skyGLSL} from './sky.js';
 import {illumination} from './illumination.js';
 
@@ -40,6 +41,7 @@ out vec3 pos, n;
 flat out vec4 pigment;
 flat out float room;
 uniform bool depthOnly;
+uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
 void main(){
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,paint.a);
@@ -57,6 +59,16 @@ void main(){
     vec2 pivot=gate.xy+vec2(0.,side*gate.z);
     pos.xz=pivot+rot*(vertex.xz-pivot);
     n.xz=rot*n.xz;
+  }
+  if(paint.a>=${firstLeaf}. && paint.a<${firstLeaf+wicketLeaves.length}.) {
+    // Each pivot contains the plan position, swing direction and angle index.
+    const vec4 pivots[8]=vec4[8](${wicketLeaves.map(g=>'vec4('+[g.x,g.z,g.swing,g.index].map(v=>v.toFixed(3)).join(',')+')').join(',')});
+    vec4 pin=pivots[int(paint.a)-${firstLeaf}];
+    float a=pin.z*wickets[int(pin.w)];
+    mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
+    pos.xz=pin.xy+turn*(vertex.xz-pin.xy);
+    n.xz=turn*n.xz;
+    pigment.a=paint.r>130.?18.:0.;
   }
   vec3 d=pos-eye;
   float z=dot(d,forwardDir);
@@ -372,6 +384,14 @@ void main(){
     float curve=noise(p*vec2(7.,1.2))-.5;
     float furrow=noise(p*vec2(32.,2.9)+vec2(.85*curve,0.));
     base+=vec3(.156,.14,.105)*(furrow-.5)+.122*curve+.072*tex;
+  }else if(type==44.){ // Lime render inside the stone dressings of the rose wall
+    vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y-20.72);
+    float drip=noise(p*vec2(7.,.82))-.5;
+    float cloud=noise(p*1.97+tex*.12)-.5;
+    float rough=noise(p*56.)-.5;
+    base+=.056*drip+.069*cloud+.073*rough+.046*tex;
+    base*=.84+.16*smoothstep(.25,.84,p.y+.18*cloud+.085*drip);
+    base*=1.-.14*exp(-10.*abs(p.y-1.69))-.09*exp(-13.*abs(p.y-1.516));
   }else if(type==37.){ // Garden brick in alternating courses of headers and stretchers
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y-20.72);
     float course=floor(p.y/.085);
@@ -384,11 +404,15 @@ void main(){
     float kiln=noise(floor(brick)+.5)-.5;
     base+=vec3(.19,.145,.116)*kiln*f+.079*tex+.065*(noise(p*83.)-.5);
     base=mix(base,vec3(.69,.575,.46)+.1*tex,max(mortar.x,mortar.y)*f*.86);
-    if(pos.z>16.) base*=.74+.26*smoothstep(0.,.66,p.y+.09*tex);
+    if(pos.z>16.) {
+      float lime=noise(p*1.64+tex*.3);
+      base=mix(base,vec3(.867,.784,.656)+.09*tex,.39+.32*lime);
+      base*=.79+.21*smoothstep(.36,.86,p.y+.11*tex);
+    }
   }else{base+=.035*tex;}
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
   // The pale gravel court and terrace throw light back into shaded reveals.
-  if((type>=11. && type<=19.) || type==26. || type==30. || type==37.) {
+  if((type>=11. && type<=19.) || type==26. || type==30. || type==37. || type==44.) {
     ambient+=vec3(.166,.101,.023)*(1.-direct)*(.91-.3*N.y);
     ambient-=.14*max(0.,-N.y);
     // A softer lateral source keeps the shaded stone profiles legible.

@@ -154,13 +154,21 @@ for(const x of [-84.25,-70.3]) for(const z of [50.75,72.75]) housesUnderGlass.pu
 // Walls are split at doors and wickets. Omit tiny decorative piers from the plan.
 export const walls=[...farmWalls];
 function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);}
-for(const x of [41,68]) {
-  wall(x,19,x,41,2.13);wall(x,43,x,65,2.13);
-}
-for(const z of [19,65]) {
-  wall(41,z,53.1,z,2.1);
-  wall(55.9,z,68,z,2.1);
-}
+// The four openings on XLV. The unit vector (u,v) runs along the wall.
+// A positive turn opens towards its left normal, into the garden.
+export const wickets=[
+  [41,42,0,1,-1,1],[68,42,0,1,1,1],
+  [54.5,19,1,0,1,1.4],[54.5,65,1,0,-1,1.4]
+].map(([x,z,u,v,turn,gap])=>{
+  const half=u?13.5:23;
+  const post=s=>[x+s*u,z+s*v];
+  wall(...post(-half),...post(-gap),1.88,'rose');
+  wall(...post(gap),...post(half),1.88,'rose');
+  return {x,z,u,v,turn,gap,hinge:gap-.31};
+});
+export const wicketLeaves=wickets.flatMap(({x,z,u,v,turn,hinge},i)=>
+  [-1,1].map(side=>({x:x+side*u*hinge,z:z+side*v*hinge,dx:-side*u,dz:-side*v,
+    swing:-side*turn,span:hinge,index:i})));
 for(const sign of [-1,1]) {
   wall(sign*4.1,-65,sign*32,-65,1.55,'iron');
   wall(sign*32,-65,sign*32,-46,1.55,'iron');

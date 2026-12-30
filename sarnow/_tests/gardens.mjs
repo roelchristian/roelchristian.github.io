@@ -3,7 +3,9 @@ import {buildChapel} from '../src/chapel-detail.js';
 import {buildRoseGarden} from '../src/rose-detail.js';
 import {buildPalaceLandscape} from '../src/palace-landscape.js';
 import {canStand,ground} from '../src/estate.js';
-import {roses} from '../src/grounds.js';
+import {frame,finial} from '../src/buildings.js';
+import {buildRoseWall,wicketAngles,firstLeaf} from '../src/roseWall.js';
+import {roses,wickets,wicketLeaves} from '../src/grounds.js';
 import {eyeHeight,travel} from '../src/travel.js';
 import {batches,TAU} from '../src/mesh.js';
 
@@ -28,6 +30,24 @@ function check(build,expected) {
 check(buildChapel,[11,16,17,18,30,31,32]);
 check(buildRoseGarden,[16,17,33,34,35,36]);
 check(buildPalaceLandscape,[16,33,34,35,36,38]);
+
+check(function roseWall(){buildRoseWall(frame,finial)},[16,37,44,...wicketLeaves.map((_,i)=>firstLeaf+i)]);
+assert.equal(wicketLeaves.length,8);
+assert.ok(wicketAngles(0,0,true).every(a=>a===Math.PI/2));
+for(const [i,{x,z,u,v}] of wickets.entries()) {
+  for(const side of [-1,1]) {
+    const angle=d=>wicketAngles(x+v*side*d,z-u*side*d)[i];
+    assert.equal(angle(10),0);
+    assert.equal(angle(3.5),Math.PI/2);
+    assert.ok(angle(8)<angle(6) && angle(6)<angle(4));
+    for(let j=-18;j<=18;j++) assert.ok(canStand(x+v*j/10+u*.32*side,z-u*j/10+v*.32*side));
+  }
+}
+for(const {x,z,dx,dz,swing,span} of wicketLeaves) {
+  const u=x-dz*swing*span*.77,v=z+dx*swing*span*.77;
+  assert.ok(!canStand(u,v),'Open leaf must be solid');
+  assert.ok(u>41 && u<68 && v>19 && v<65,'Gate should open inwards');
+}
 
 for(const [x,z] of roses) assert.ok(!canStand(x,z));
 for(const z of [26.4,52.4]) assert.ok(!canStand(54.5,z));

@@ -54,7 +54,7 @@ The lake outline is traced approximately. Slopes, planting, distant ridges, subs
 
 The detached garden chapel follows Plates XLV–XLVII. From the south end of the terrace turn west into the roses, then south at the seats. The square forecourt begins nine metres beyond the garden wall. The lower walk also reaches the west porch without entering the garden. The chaplain’s path crosses it between the sacristy and the rectory. The porch bears the Sarn arms in limestone. The height of the nave, the coloured quarry glass and the form of the copper bell turret are interpretations of the plan.
 
-The [rose walk](./?view=roses) runs between eight beds of clipped box. Each has six outer bushes and a taller central rose, as drawn on XLV. The varieties, trained canes and iron arch are conjectural. The two short rows of trees on XVIII are shown here as limes. Low roses in the carriage oval leave the palace entrance visible between the urns. The court runnels and wheel tracks are details of the reconstruction.
+The [rose walk](./?view=roses) runs between eight beds of clipped box. Each has six outer bushes and a taller central rose, as drawn on XLV. The garden wall rises 1.88 m to the limestone coping between the piers. The wheat-cream render, panels of limewashed brick behind the roses, trained canes, iron arch and four pairs of gates are interpretations of the plan. The gates open inwards on approach and stay open when motion is reduced. The two short rows of trees on XVIII are shown here as limes. Low roses in the carriage oval leave the palace entrance visible between the urns. The court runnels and wheel tracks are details of the reconstruction.
 
 The street plan follows IV, with the two churchyards registered to the position of the well on V. The churches, school, inn, shop, surgery and holdings follow VI–X. The outer cottages, upper mill ruins and many details of the elevations are interpretative. The mill footpath and the proposed site of Hryć’s cottage come from the 1874 inset on XI, retained here in the 1895 landscape. The narrow path from the mill road passes through a break in the fence to the byre overlooking the wheel.
 
@@ -85,7 +85,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | chapelPlan.js | Chapel, porch, sacristy and rectory footprints shared by the model, map and collision checks |
 | buildings.js | Rectory, service buildings, crossings, court screen and walls |
 | chapel-detail.js | Garden chapel, sacristy, porch relief and bell turret |
-| rose-detail.js | Rose beds, seats, walks and ironwork |
+| rose-detail.js | Rose beds, seats, walks, arch and climbing roses |
+| roseWall.js | Rendered enclosure, panelled bays, stone piers and hinged gates |
 | palace-landscape.js | Carriage sweep, lime trees, court planting and runnels |
 | palace.js, palaceBays.js, palaceFronts.js, palaceRoofs.js | Palace ranges, joinery, portal, terrace and roof geometry |
 | palacePalette.js, palaceOrnament.js, palaceWeather.js | Wheat-cream finishes, heraldry, fittings and the six strips of window shading |

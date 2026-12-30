@@ -10,7 +10,7 @@ import {rise} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
-import {limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,housesUnderGlass,fromHill,house} from './grounds.js';
+import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,housesUnderGlass,fromHill,house} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -204,6 +204,12 @@ export function canStand(x,z,mounted=false) {
   if(x< -465) for(const [a,b,w,d,c,s] of properties) {
     const u=x-a,v=z-b;
     if(Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
+  }
+  // The gates are fully open within 3.5 m. Keep clear of the folded leaves.
+  if(x>40 && x<69 && z>18 && z<66) for(const leaf of wicketLeaves) {
+    const u=x-leaf.x,v=z-leaf.z;
+    const along=(v*leaf.dx-u*leaf.dz)*leaf.swing;
+    if(along>=0 && along<leaf.span+.17 && Math.abs(u*leaf.dx+v*leaf.dz)<.29) return false;
   }
   for(const [a,b,c,d] of boundaries) {
     const t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1);

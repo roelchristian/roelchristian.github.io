@@ -1,6 +1,7 @@
 import {lamps} from './illumination.js';
 import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
+import {wicketAngles} from './roseWall.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
 import {trees} from './estate.js';
@@ -112,16 +113,18 @@ export function renderer(canvas) {
   gl.framebufferTexture2D(FB,DEPTH,T,shadow,0);
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
-  let origin,shadowAngle,shadowDir;
-  function cast(x,z,angle,sun) {
+  let origin,shadowAngle,shadowDir,shadowWickets;
+  function cast(x,z,angle,sun,wickets) {
     // Refresh at intervals during the swing, and exactly at both stops.
     // Keep the exact projection used to write the depth map until the
     // light moves by about a tenth of a degree. A fresh matrix with an
     // old map would drag shadows across the façade.
     if(origin && Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])<.002 &&
        Math.hypot(origin[0]-x,origin[2]-z)<91 &&
+       wickets.every((a,i)=>a===shadowWickets[i] || (a>0 && a<Math.PI/2 && Math.abs(a-shadowWickets[i])<.23)) &&
        (angle===shadowAngle || (angle>0 && angle<Math.PI/2 && Math.abs(angle-shadowAngle)<.16))) return;
     shadowAngle=angle;
+    shadowWickets=wickets;
     shadowDir=sun;
     origin=Math.hypot(x,z-35)<91?[0,17,35]:
       [Math.round(x/80)*80,x< -490?0:12,Math.round(z/80)*80];
@@ -130,6 +133,7 @@ export function renderer(canvas) {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(depth.p);
     gl.uniform1i(depth.u.depthOnly,1);
+    gl.uniform4fv(depth.u.wickets,wickets);
     gl.uniform4f(depth.u.gate,gateX,gateZ,hinge,angle);
     gl.uniform3fv(depth.u.shadowOrigin,origin);
     gl.uniform3fv(depth.u.shadowDir,shadowDir);
@@ -179,7 +183,8 @@ export function renderer(canvas) {
       litMinute=minutes;
       lastLight=now;
     }
-    cast(x,z,angle,light.sun);
+    const wickets=wicketAngles(x,z,still);
+    cast(x,z,angle,light.sun,wickets);
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
@@ -204,6 +209,7 @@ export function renderer(canvas) {
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
       }
       set(land);
+      gl.uniform4fv(land.u.wickets,wickets);
       gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin);

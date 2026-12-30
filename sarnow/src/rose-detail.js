@@ -242,10 +242,57 @@ function trainedRoses(x,z,side,colours,rng) {
       rod(prev,q,.016-.009*t,0x61573a,3);
       for(let k=0;k<5;k++) leaf(q,side*1.37*Math.sin(k*2.4+i)+(side<0?Math.PI:0),
         .092+rng()*.175,rng()*.245-.09,tint(0x526e32,.78+rng()*.44));
-      if(i===9 || (i>3 && rng()<.23))
+      // Laterals break up the lines of the fan between the three wires.
+      if(i%2===0) {
+        const b=[q[0]+side*.069,q[1]+.093,q[2]+.31*sin(i*1.47+j)];
+        rod(q,b,.008,0x496136,3);
+        for(let k=0;k<6;k++) leaf(b,(side<0?Math.PI:0)+1.51*sin(k*2.4+i),
+          .114+rng()*.091,rng()*.241-.101,tint(0x57733d,.73+.53*rng()));
+        if(i>2 && rng()<.4) flower(b,side<0?Math.PI:0,1.26,.081,colours,rng);
+      }
+      if(i===9 || (i>3 && rng()<.36))
         flower(q,(side<0?Math.PI:0)+rng()-.5,1.23,.066+rng()*.031,colours,rng);
       prev=q;
     }
+  }
+}
+
+// A few of the older climbers reach over the coping. Work in wall
+// coordinates so the same branches can be seen from both sides.
+function rambler(x,z,angle,colour,rng) {
+  const c=cos(angle),s=sin(angle);
+  const p=(u,h,v)=>[x+c*v-s*u,ground+h,z+s*v+c*u];
+  for(let j=-2;j<=2;j++) {
+    const spread=j*(.36+.24*rng()),over=j===0||j===1;
+    let prev=p(.08*j,.01,.29);
+    const top=over?1.97:1.38+.49*rng();
+    for(let i=1;i<=(over?22:15);i++) {
+      const t=Math.min(1,i/15),turn=Math.max(0,(i-15)/7);
+      const d=.314-.64*Math.min(1,turn*2.1);
+      const height=t*top-.59*Math.max(0,turn-.51)*2;
+      const u=spread*t+.107*sin(5*t+j)+.51*j*turn;
+      const q=p(u,height,d+.046*sin(i*.89+j));
+      surface(3);
+      rod(prev,q,.017-.009*t,0x60502f,3);
+      for(let k=0;k<7;k++) {
+        const a=angle+(d<0?Math.PI:0)+1.55*sin(1.98*k+i);
+        const col=tint(0x496632,.74+.61*rng());
+        leaf(q,a,.107+.111*rng(),rng()*.25-.126,col);
+      }
+      if(i>6 && (i===15 || rng()<.19)) {
+        const a=angle+(d<0?Math.PI:0)+rng()-.5;
+        const bud=along(q,[cos(a),.42,sin(a)],.119);
+        rod(q,bud,.009,0x486334,3);
+        flower(bud,a,1.1,.069+rng()*.04,colour,rng);
+      }
+      prev=q;
+    }
+  }
+  surface(3);
+  for(let i=-10;i<=10;i++) {
+    const q=p(i*.088,.025,.317+rng()*.089);
+    for(let j=0;j<7;j++)
+      leaf(q,angle+1.6*sin(j*2.4+i),.09+.17*rng(),.041+.21*rng(),tint(0x58723a,.68+.53*rng()));
   }
 }
 
@@ -257,5 +304,9 @@ export function buildRoseGarden() {
   arch(rng);
   for(const side of [-1,1]) for(const [i,z] of [21.75,32.75,38.25,45.75,51.25,62.25].entries())
     trainedRoses(side>0?41:68,z,side,varieties[(i%2)?3:2],rng);
+  for(const [x,z,a,col] of [[68,39,0,2],[68,45.4,0,3],[68,27,0,2],[68,59,0,3],
+    [41,33,2,3],[41,47,2,2],[41,57,2,3],[50.9,19,1,2],[58.4,19,1,3],
+    [44.5,19,-1,3],[59,65,-1,2],[48,65,1,2]])
+    rambler(x,z,a*Math.PI/2,varieties[col],rng);
   surface(0);
 }
