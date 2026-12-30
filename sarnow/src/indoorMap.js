@@ -17,8 +17,9 @@ import {atticPlan} from './atticPlan.js';
 import {palaceLevel} from './palaceAccess.js';
 import {shaftU,shaftV,bellU,bellV} from './belfry.js';
 import {cryptWalls,cryptFurniture} from './gardenCrypt.js';
+import {vaultWalls,vaultFurniture,vaultStair} from './familyVault.js';
 import {funeralWalls,funeralFurniture} from './funeraryChapel.js';
-import {latin,greek,pewRows,family,chapelDoors,crypt,funeral} from './churchPlan.js';
+import {latin,greek,pewRows,family,chapelDoors,crypt,funeral,vault} from './churchPlan.js';
 
 // Ground-floor schedule, Plate XXXI. Keys can occur more than once.
 export const rooms=[
@@ -210,12 +211,15 @@ function burialMap(ctx,c,site) {
   if(below) ctx.fillRect(-2.75,-2.75,5.5,5.5);
   else ctx.fillRect(-4.5,-3,9,6);
   ctx.fillStyle=c.wall;
-  (below?cryptWalls:funeralWalls).forEach(rect);
+  (below?cryptWalls:site===vault?vaultWalls:funeralWalls).forEach(rect);
   ctx.fillStyle=c.stone;
-  (below?cryptFurniture:funeralFurniture).forEach(rect);
+  (below?cryptFurniture:site===vault?vaultFurniture:funeralFurniture).forEach(rect);
   ctx.fillStyle=c.route;
   if(below) rect([82.5,27.74,83.4,28.66]);
-  else rect([-.82,4.08,.82,4.5]);
+  else {
+    rect(vaultStair);
+    if(site===funeral) rect([-.82,4.08,.82,4.5]);
+  }
 }
 
 function chapelMap(ctx,c,loft) {
@@ -323,6 +327,10 @@ export function mapFloors(camera,survey) {
     current:Number(servicePlan(camera).upper),
     levels:[{label:'Ground',state:{serviceRise:0}},{label:'Women’s floor',state:{serviceRise:flight}}]
   };
+  if(camera.parish===funeral || camera.parish===vault) return {
+    current:camera.parish===vault?0:1,
+    levels:[{label:'Vault',state:{parish:vault}},{label:'Chapel',state:{parish:funeral}}]
+  };
   if(camera.parish===family || camera.parish===crypt) return {
     current:camera.parish===crypt?0:camera.loft?2:1,
     levels:[
@@ -425,7 +433,7 @@ export function indoorBounds(camera,survey) {
     return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};
   }
   if(camera.parish===crypt) return {title,x:crypt.x,z:crypt.z,width:5.5,height:5.5};
-  if(camera.parish===funeral) return {title,x:funeral.x,z:funeral.z,width:9,height:6};
+  if(camera.parish===funeral || camera.parish===vault) return {title,x:funeral.x,z:funeral.z,width:9,height:6};
   if(camera.parish===family) return {title,x:79.25,z:32,width:16,height:11.5};
   if(camera.belfry || camera.stair?.tower) return {title,x:latin.x,z:latin.z+14.2,width:6.6,height:7.6};
   if(camera.inChurch) {
@@ -452,7 +460,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   ctx.translate(camera.z-eastOrigin,southOrigin-camera.x);
   if(island) belvedere(ctx,c,camera.gallery);
   else if(camera.inPalace) palace(ctx,c,camera.palaceRise,scale);
-  else if(site===crypt || site===funeral) burialMap(ctx,c,site);
+  else if(site===crypt || site===funeral || site===vault) burialMap(ctx,c,site);
   else if(site===family) chapelMap(ctx,c,camera.loft);
   else if(camera.belfry || camera.stair?.tower) tower(ctx,c);
   else if(site) church(ctx,c,site);

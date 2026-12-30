@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {buildBurialGround} from '../src/burialGround.js';
 import {graves,rails,crossing,boundaryTrees,gate,calvary} from '../src/burialPlan.js';
-import {canStand,views} from '../src/estate.js';
+import {canStand,views,terrain} from '../src/estate.js';
 import {matches} from '../src/map.js';
 import {localMesh} from '../src/mesh.js';
 import {churchRoads} from '../src/villagePlan.js';
@@ -17,6 +17,16 @@ const mesh=localMesh(()=>buildBurialGround(()=>{}));
 assert.ok(mesh.data.count>0 && mesh.data.count/3<50000);
 for(let i=0;i<mesh.data.count;i++)
   for(let k=0;k<3;k++) assert.ok(Number.isFinite(mesh.data.xyz[i*5+k]));
+// From the gate, the 1 in 1864 is left (+z) of the 4. Its short
+// leading stroke also starts left of the upright, not on its right.
+const [cx,cz]=calvary,top=terrain(cx,cz)+1.17;
+const date=[];
+for(let i=0;i<mesh.data.count;i+=6) {
+  const [x,y,z]=mesh.data.xyz.subarray(5*i,5*i+3);
+  if(Math.abs(x-cx-.426)<.0002 && y<top+.01 && y>top-.16) date.push(z-cz);
+}
+assert.equal(date.length,20);
+assert(date[0]>date[1] && date[1]>.17 && date.at(-1)<-.14);
 for(const [i,g] of graves.entries()) {
   const {x,z,length,width}=g;
   assert.ok(!canStand(x,z) && !canStand(x,z-length+.28,true));

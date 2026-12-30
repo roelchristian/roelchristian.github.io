@@ -19,7 +19,8 @@ const numerals=['139DB51','31D','3158CE','01274BDC','1682E','2067BDC',
 function year(f,h,z,size,n,c) {
   for(const [i,digit] of [...String(n)].entries()) {
     const points=numerals[digit];
-    const pt=k=>[size*((i-1.5)*.88+(k%3-1)*.26),h-size*Math.floor(k/3)/4];
+    // Seen from the local -z side, the reader’s right is local -x.
+    const pt=k=>[-size*((i-1.5)*.88+(k%3-1)*.26),h-size*Math.floor(k/3)/4];
     for(let j=1;j<points.length;j++) stroke(f,...pt(points[j-1]),...pt(points[j]),z,size*.081,c);
   }
 }
@@ -228,7 +229,7 @@ function enclosure() {
   block(0,4.21,0,2.14,.2,.22,0x543b28);
   block(0,4.97,-.119,.48,.18,.052,lime);
   for(const [i,segments] of ['17','6082','602548','17'].entries()) {
-    const pt=k=>[(i-1.5)*.1+(k%3-1)*.03,5.11-.056*Math.floor(k/3)];
+    const pt=k=>[-(i-1.5)*.1-(k%3-1)*.03,5.11-.056*Math.floor(k/3)];
     for(let j=1;j<segments.length;j++)
       stroke(f,...pt(segments[j-1]),...pt(segments[j]),-.15,.011,iron);
   }

@@ -773,7 +773,16 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
-  if(interior.w==6.) {
+  if(interior.w==8.) {
+    vec3 q=pos-interior.xyz;
+    vec3 a=vec3(abs(q.x)-.72,q.y-1.46,q.z+3.46);
+    vec3 b=vec3(abs(q.x)-1.88,q.y-1.54,q.z-2.95);
+    float glow=1.18/(1.+.53*dot(a,a))+.98/(1.+.68*dot(b,b));
+    lit=base*(vec3(.43,.405,.38)+.066*N.y+glow*vec3(1.,.76,.51));
+    if(type==62.) lit+=vec3(1.,.72,.23);
+    color=vec4(lit,1.);
+    return;
+  } else if(interior.w==6.) {
     // No skylight below the sanctuary. Light the ledger stones from the
     // two shelf candles and the lantern in the stair well.
     vec3 q=pos-interior.xyz;

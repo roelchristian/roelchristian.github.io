@@ -98,7 +98,7 @@ The [library](./?view=library) and [map room](./?view=map-room) are furnished. T
 
 The minimap zooms in on entry to the palace, either church or the boathouse. Its indoor zoom is independent of the outdoor setting. Inside the palace the numbers follow Plates XXXI–XXXIV, changing at the half-landing, with the room name in the location bar. Select the minimap indoors to see the complete floor in its position on the estate. In buildings with several levels, choose a floor above the search box to inspect its plan without moving. The blue dot marks your floor. The target button and reopening the minimap both return to that floor.
 
-The [Sarnowski funerary chapel](./?view=funerary-chapel) stands in the northern part of the village cemetery. From the gate, follow the walk towards the Calvary and turn right towards the family arms. Use **E** at the west door to enter [the chapel](./?view=funerary-interior) and **X** to leave. The family vault beneath the nave is sealed. This is the burial place of the later generations. The model represents 1895 and assigns no future deaths to individual monuments.
+The [Sarnowski funerary chapel](./?view=funerary-chapel) stands in the northern part of the village cemetery. From the gate, follow the walk towards the Calvary and turn right towards the family arms. Use **E** at the west door to enter [the chapel](./?view=funerary-interior) and **X** to leave. Press **E** at the four lifting rings in the nave to visit the [family vault](./?view=family-vault). **X** at the foot of the stair returns you to the chapel. The two tombs are for Władysław Franciszek (1763–1833) and Aleksander Ksawery (1797–1866). Separate tablets commemorate Franciszek Ksawery and Aniela. The dates follow the family chronology. The placement of the tombs is a reconstruction for 1895.
 
 In the garden chapel, pass through the altar rail and turn right. Use **E** beside the lifting rings in the sanctuary pavement to descend to [the older crypt](./?view=crypt). **X** by the stair returns you to the sanctuary. The expanded map shows the crypt, chapel and organ loft.
 
@@ -211,7 +211,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | stableDetails.js | Stable and coach-house fronts, yard equipment and obstacles |
 | estate.js | Metre coordinates, terrain, shoreline, collision and saved views |
 | grounds.js | Plate XVIII road centrelines, buildings, gardens and walls shared with the map |
-| gardenCrypt.js, funeraryChapel.js | Older family vault, sanctuary memorials and the village funerary chapel |
+| gardenCrypt.js, funeraryChapel.js, familyVault.js | Older family vault, sanctuary memorials and the village funerary chapel |
 | chapelPlan.js | Chapel, porch, sacristy and rectory footprints shared by the model, map and collision checks |
 | buildings.js | Rectory, service buildings, crossings, court screen and walls |
 | chapel-detail.js | Garden chapel, sacristy, porch relief and bell turret |

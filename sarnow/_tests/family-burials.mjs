@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {buildPark} from '../src/park.js';
 import {localMesh} from '../src/mesh.js';
 import {buildFuneraryInterior,buildFuneraryExterior} from '../src/funeraryChapel.js';
+import {buildFamilyVault,tombs,tablets,vaultDepth} from '../src/familyVault.js';
 import {buildCrypt,cryptFloor} from '../src/gardenCrypt.js';
 import {graves,gate} from '../src/burialPlan.js';
-import {family,funeral,funeralSite,hatch,crypt,chapelDoors,churchDoor,churchFloor,crossThreshold,inNave} from '../src/churchPlan.js';
+import {family,funeral,funeralSite,vault,vaultHatch,hatch,crypt,chapelDoors,churchDoor,churchFloor,crossThreshold,inNave} from '../src/churchPlan.js';
 import {canStand,ground,terrain,views} from '../src/estate.js';
 import {funeralPath,funeralView} from '../src/villagePlan.js';
 import {indoorBounds,mapFloors} from '../src/indoorMap.js';
@@ -13,7 +14,7 @@ import {position,resumePosition} from '../src/tourState.js';
 import {travel,eyeHeight} from '../src/travel.js';
 
 const site=funeralSite(terrain);
-for(const build of [buildCrypt,()=>buildFuneraryExterior(site),()=>buildFuneraryInterior(site)]) {
+for(const build of [buildCrypt,()=>buildFamilyVault(site),()=>buildFuneraryExterior(site),()=>buildFuneraryInterior(site)]) {
   const {data}=localMesh(build);
   assert(data.count>0 && data.count%3===0);
   for(let i=0;i<data.count;i++) for(let j=0;j<3;j++) assert(Number.isFinite(data.xyz[i*5+j]));
@@ -78,6 +79,35 @@ assert(ground(a.x,a.z)>terrain(a.x,a.z));
 enter(a,funeral);
 assert.equal(a.y,site.y+eyeHeight(false));
 assert.equal(churchDoor(a),null);
+assert.deepEqual(tombs,[
+  ['Władysław Franciszek','Sarnowski','1763–1833'],
+  ['Aleksander Ksawery','Sarnowski','1797–1866']
+]);
+assert.deepEqual(tablets,[
+  ['Franciszek Ksawery','Sarnowski','1724–1798'],
+  ['Aniela','Sarnowska','1806–1881']
+]);
+assert.equal(mapFloors(a).current,1);
+walk(a,site.x,site.z+.85);
+enter(a,vaultHatch);
+assert.equal(a.parish,vault);
+assert(Math.abs(a.y-site.y+vaultDepth-eyeHeight(false))<1e-6);
+assert.equal(mapFloors(a).current,0);
+assert.equal(mapFloors(a).levels[1].state.parish,funeral);
+assert(!inNave(site.x,site.z,vault)); // stair
+for(const s of [-1,1]) {
+  assert(!inNave(site.x+1.94*s,site.z-1.95,vault));
+  walk(a,site.x+1.12*s,site.z-1.95);
+  assert.equal(churchDoor(a),null);
+  walk(a,site.x+1.12*s,site.z+1.95);
+  walk(a,site.x,site.z+1.95);
+  walk(a,site.x+1.12*s,site.z+1.95);
+  walk(a,site.x+1.12*s,site.z-1.95);
+  walk(a,site.x,site.z-1.95);
+}
+enter(a,vaultHatch,false);
+assert.equal(a.parish,funeral);
+assert.equal(a.y,site.y+eyeHeight(false));
 walk(a,site.x,site.z-2);
 assert(!inNave(site.x,site.z-3,funeral));
 assert(!inNave(site.x+1.5,site.z-.5,funeral));

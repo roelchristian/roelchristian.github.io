@@ -26,8 +26,9 @@ import {buildPanes,palaceFragment,washWidth,washHeight} from './palaceInterior.j
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {makeClapper,clapperPose} from './belfry.js';
 import {buildCrypt,cryptFloor} from './gardenCrypt.js';
+import {buildFamilyVault,vaultDepth} from './familyVault.js';
 import {buildFuneraryInterior} from './funeraryChapel.js';
-import {greek,latin,family,crypt,funeral,funeralSite} from './churchPlan.js';
+import {greek,latin,family,crypt,funeral,vault,funeralSite} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
 import {lamps,windowLights} from './illumination.js';
 import {daylight} from './daylight.js';
@@ -404,6 +405,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     return localRooms.get(plan);
   }
   const cemeterySite=funeralSite(terrain);
+  const buildVault=()=>buildFamilyVault(cemeterySite);
   const buildFuneral=()=>buildFuneraryInterior(cemeterySite);
   let light, litMinute, pending, lastLight=-Infinity;
   const lights=new Float32Array(61*3);
@@ -440,7 +442,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       renderScale=scale;
       resize(scale);
     }
-    const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || !!camera.service;
+    const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || parish===vault || !!camera.service;
     // Fetch the two sheets at different points on the approach. A direct
     // arrival still requests both straight away in the indoor pass.
     if(!enclosed && Math.abs(x)<54 && z> -66 && z<20) {
@@ -599,6 +601,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
+      if(parish===vault) {
+        gl.uniform4f(land.u.interior,vault.x, cemeterySite.y-vaultDepth,vault.z,8);
+        drawRoom(localRoom(vault,buildVault),seen);
+        return;
+      }
       if(parish===crypt || parish===funeral) {
         const below=parish===crypt;
         gl.uniform4f(land.u.interior,parish.x,below?cryptFloor:cemeterySite.y,parish.z,below?6:7);

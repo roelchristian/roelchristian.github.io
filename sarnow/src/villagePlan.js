@@ -9,7 +9,7 @@ export const funeralLot=[-833.5,-93,6,9];
 const [fx,fz]=funeralLot;
 export const funeralPath=[[fx,-74.34],[fx,fz+5.68]]; // foot of the west steps
 export const funeralView={label:'Sarnowski chapel',x:fx,z:-76.6,yaw:0,pitch:.15,
-  aliases:'kaplica grobowa Sarnowskich funerary chapel mausoleum'};
+  aliases:'kaplica grobowa Sarnowskich funerary chapel mausoleum family vault grobowiec'};
 
 function lane(width,...points) {
   const line=points.map(([u,v])=>village(u,v));

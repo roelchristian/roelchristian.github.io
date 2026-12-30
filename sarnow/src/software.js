@@ -15,8 +15,9 @@ import {buildInterior} from './palaceInterior.js';
 import {palaceVisibility,palaceWindows} from './palaceRender.js';
 import {palaceDoors} from './palaceDoors.js';
 import {buildCrypt} from './gardenCrypt.js';
+import {buildFamilyVault} from './familyVault.js';
 import {buildFuneraryInterior,altarpiece} from './funeraryChapel.js';
-import {family,funeral,crypt,funeralSite} from './churchPlan.js';
+import {family,funeral,crypt,vault,funeralSite} from './churchPlan.js';
 import {buildFamilyChapel} from './familyChapel.js';
 import {poseBuffer,poseStud,bindStud,padStud,studPoint,firstJoint} from './studMotion.js';
 import {yardPlans} from './yardPlan.js';
@@ -187,7 +188,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const {width:w,height:h}=canvas;
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
     if(parish===funeral && !requested) loadPanel();
-    const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral;
+    const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
       camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,still].join();
     const now=performance.now();
@@ -346,6 +347,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       // Use the same park and lake behind open casements in software.
       if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
     } else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
+    else if(parish===vault) draw(room('vault',()=>buildFamilyVault(chapel)));
     else if(parish===crypt) draw(room('crypt',buildCrypt));
     else if(parish===funeral) draw(room('funeral',()=>buildFuneraryInterior(chapel)));
     else if(parish===family) draw(room('chapel',buildFamilyChapel));
