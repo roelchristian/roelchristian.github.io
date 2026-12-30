@@ -1,3 +1,4 @@
+import {firstJoint,joints,maxHorses} from './studMotion.js';
 import {driveSheet} from './avenue.js';
 import {valleyLimit,clearCentre} from './forestPlan.js';
 import {churchX,churchZ} from './churchPlan.js';
@@ -51,6 +52,12 @@ out vec3 pos, n;
 out vec4 pigment;
 out vec2 pictureUV;
 out float room;
+#ifdef STUD_INTERIOR
+uniform vec4 bones[${joints*maxHorses*3}];
+vec3 movePart(int i,vec4 p) {
+  return vec3(dot(bones[i],p),dot(bones[i+1],p),dot(bones[i+2],p));
+}
+#endif
 uniform bool depthOnly;
 uniform mat4 model; // zero for static world coordinates
 uniform vec4 wickets;
@@ -127,6 +134,19 @@ void main(){
     pos=stem.xyz-pos*stem.w;
     pigment.rgb*=.91+.19*cos(turn*3.1);
     if(paint.a==3.) pigment.r+=.044*sin(turn);
+  }
+#endif
+#ifdef STUD_INTERIOR
+  if(kind>=${firstJoint}.) {
+    int tag=int(kind)-${firstJoint};
+    int i=tag*3;
+    vec4 p=vec4(vertex,1.);
+    vec3 rest=tag%${joints}==7?movePart(i-3,p):vertex;
+    pos=mix(rest,movePart(i,p),normal.w);
+    vec3 axis=movePart(i,vec4(n,0.));
+    n=axis*inversesqrt(max(.001,dot(axis,axis)));
+    pigment.a=0.;
+    room=0.;
   }
 #endif
   if(model[3].w>0.) {

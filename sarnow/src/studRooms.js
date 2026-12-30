@@ -1,6 +1,7 @@
 // Loose boxes, collar racks and vehicles inside the five ranges of the yard.
 // The coordinate frames here put the frontage of a range or box at +v.
 import {box,quad,tri,ring,TAU,tint,randomStream,surface} from './mesh.js';
+import {firstJoint,joints} from './studMotion.js';
 import {COATS} from './coats.js';
 
 const oak=0x855739, honey=0xb78853, walnut=0x553622, iron=0x353432,
@@ -25,12 +26,21 @@ function frame(P,flip) {
 
 // Vary the angle of the neck, stance, socks and blaze independently of the
 // stud colours. Sections are ellipses running across the long bone or body.
-function horse({P},coat,heavy,rnd) {
+function horse({P},coat,heavy,rnd,rigs) {
   const {body,mane,face,muzzle,tip}=COATS[coat];
   const height=heavy?1.05:.96+rnd()*.07, girth=heavy?1.23:1;
   const turn=rnd()*.5-.25, nod=rnd()*.19;
   const pt=(u,y,v)=>P(u*girth+turn*Math.max(v-.91,0),.07+y*height,v);
   const head=(u,y,v)=>pt(u,y-nod*Math.max(0,v-1.5),v);
+  const [x,base,z]=pt(0,0,0),front=P(0,0,1);
+  const dx=front[0]-x,dz=front[2]-z;
+  const start=firstJoint+joints*rigs.length;
+  const seed=(Math.imul(Math.round(x*100),7919)^Math.imul(Math.round(z*100),17389))>>>0;
+  const bounds={l:x+Math.min(-.6*dx,2.25*dx)-.92,r:x+Math.max(-.6*dx,2.25*dx)+.92,
+    n:z+Math.min(-.6*dz,2.25*dz)-.92,f:z+Math.max(-.6*dz,2.25*dz)+.92,b:base+.12,t:base+2.52};
+  rigs.push({seed,dx,dz,base,height,bounds,ribs:pt(0,1.04,.62),shoulder:pt(0,1.35,1.11),
+    poll:head(0,1.965,1.71),ears:signs.map(s=>head(s*.09,2.008,1.717)),
+    eye:head(0,1.86,1.916),dock:pt(0,1.47,-.25),switch:pt(0,1.03,-.36)});
   function skin(rows,n,fn=pt,along=false) {
     let last;
     for(const [u,y,v,a,b,c] of rows) {
@@ -45,9 +55,11 @@ function horse({P},coat,heavy,rnd) {
       last=edge;
     }
   }
+  surface(start);
   skin([[0,1.13,-.34,0,0],[0,1.17,-.24,.24,.28,body],[0,1.18,.01,.34,.39,body],
     [0,1.17,.32,.31,.33,body],[0,1.13,.73,.355,.41,body],[0,1.18,1.04,.336,.42,body],
     [0,1.14,1.24,.27,.31,body],[0,1.19,1.32,0,0,body]],12,pt,true);
+  surface(0);
   for(const s of signs) for(const hind of [true,false]){
     const u=s*.2, z=hind?0:1.09, dark=coat===1?body:tip;
     const step=rnd()*.2-.1;
@@ -57,30 +69,118 @@ function horse({P},coat,heavy,rnd) {
       [u,.27,z+step-.053,.043,.055,dark],[u,.2,z+step-.05,.058,.065,sock],
       [u,.1,z+step,.052,.06,sock],[u,.095,z+step,.066,.078,iron],[u,0,z+step+.026,.078,.102,iron]],8);
   }
+  surface(start+1);
   skin([[0,1.06,1.07,.2,.22],[0,1.39,1.2,.25,.37,body],[0,1.65,1.4,.188,.293,body],
     [0,1.87,1.57,.142,.201,body],[0,2.017,1.69,.104,.15,body],[0,2.06,1.72,0,0,body]],11,head);
   skin([[0,1.46,.87,.06,.05],[0,1.66,1.13,.081,.088,mane[0]],[0,1.895,1.37,.071,.071,mane[1]],
     [0,2.09,1.68,.047,.102,mane[0]],[0,2.04,1.84,0,0,mane[1]]],7,head);
+  surface(start+7);
   skin([[0,1.47,-.25,.07,.1],[0,1.17,-.36,.081,.069,mane[1]],[.025,.75,-.39,.091,.074,mane[0]],
     [.085,.28,-.42,.082,.06,mane[2]],[.1,.18,-.47,.015,.022,mane[0]]],7);
+  surface(start+2);
   skin([[0,2.066,1.72,0,0],[0,2.02,1.74,.124,.134,face],[0,1.89,1.8,.156,.21,face],
     [0,1.75,1.84,.144,.213,face],[0,1.58,2,.099,.128,face],[0,1.49,2.032,.117,.14,muzzle],
     [0,1.411,2.06,.092,.105,muzzle],[0,1.395,2.056,.02,.025,tip]],11,head);
   if(coat===1 || coat===0)
     quad(head(-.046,1.92,2.002),head(.052,1.92,2.002),head(.011,1.54,2.157),head(-.019,1.54,2.157),linen);
   for(const s of signs) {
+    surface(start+(s<0?3:4));
     skin([[s*.09,1.97,1.712,.044,.048],[s*.11,2.11,1.73,.042,.051,body],
       [s*.15,2.229,1.755,0,0,tip]],6,head);
     tri(head(s*.069,2.082,1.774),head(s*.144,2.082,1.774),head(s*.15,2.219,1.761),muzzle);
     for(const [x,y,z,r] of [[.125,1.86,1.916,.028],[.077,1.497,2.13,.027]]) {
+      surface(start+(y>1.7?5:2));
       skin([[x*s,y+r,z,0,0],[x*s,y,z,r,r,0x160f0e],[x*s,y-r,z,0,0,0x160f0e]],7,head);
     }
+    surface(start+5);
     tri(head(.135*s,1.862,1.938),head(.143*s,1.862,1.938),head(.14*s,1.872,1.938),0xf8ede0);
+  }
+  surface(0);
+}
+
+// The aisle is swept down its length. Broken stems collect against the
+// sill and the grate, with a few carried out on a hoof. Keep these seeds
+// separate from the coats, leg positions and stock of grooming tools.
+function sweepings({P},width,rnd,open) {
+  const edge=2.34;
+  for(let j=0;j<3;j++) {
+    const x=(rnd()-.5)*(width-.85),z=edge+.08+rnd()*.58;
+    const h=.013+rnd()*.008;
+    const n=8+Math.floor(rnd()*17);
+    for(let i=0;i<n;i++) {
+      const a=rnd()*TAU,r=rnd()**2;
+      const u=x+r*Math.cos(a)*.74,v=z+r*Math.sin(a)*.45;
+      const t=rnd()*3.14,l=.047+rnd()*.115,c=l*Math.cos(t),s=l*Math.sin(t);
+      const col=tint(i%5===0?0x867339:straw,.72+rnd()*.59);
+      tri(P(u-c,h,v-s),P(u+c,h,v+s),P(u+.013*Math.sin(t),h+rnd()*.022,v-.013*Math.cos(t)),col);
+    }
+    if(open || j || rnd()<.65) continue;
+    for(let i=0;i<6;i++) {
+      const u=x+.42*(rnd()-.5),v=z+.34*(rnd()-.5),r=.017+.033*rnd();
+      const a=P(u,.006,v+r),b=P(u-r,.004,v-r),c=P(u+r,.003,v-.46*r),top=P(u,.62*r+.01,v);
+      tri(a,b,top,0x674c32);tri(b,c,top,0x776043);tri(c,a,top,0x524532);
+    }
+  }
+  // Stems curl over the edge of the litter, particularly in an open box.
+  const spill=(rnd()-.5)*(width-.95);
+  for(let j=0;j<(open?54:25);j++) {
+    const u=spill+(rnd()-.5)*.88,run=(open?.45:.24)*rnd();
+    const lean=.22*(rnd()-.5);
+    tri(P(u,.078,1.89),P(u+.021,.085,1.935),P(u+lean,.015,2.05+run),
+      tint(straw,.78+.53*rnd()));
+  }
+  // A low, uneven forkful against one side of the box.
+  const side=rnd()>.5?1:-1,u=side*(width/2-.64),v=(rnd()-.5)*1.7;
+  const a=.28+rnd()*.19,b=.45+rnd()*.58,h=.13+rnd()*.16;
+  const pt=(t,r,y)=>P(u+a*r*Math.cos(t),y,v+b*r*Math.sin(t));
+  for(let i=0;i<12;i++) {
+    const t=i*TAU/12;
+    tri(pt(t,1,.061),pt(t+TAU/12,1,.061),P(u,h,v),tint(straw,.75+rnd()*.3));
+  }
+  for(let i=0;i<52;i++) {
+    const t=rnd()*TAU,r=rnd(),d=.061+(h-.061)*(1-r);
+    tri(pt(t,r+.22,d-.021),pt(t+.26,r,d+.011),pt(t+.11,r-.21,d+.05),tint(straw,.73+rnd()*.63));
+  }
+}
+
+// Broken arcs of shod hoof prints, irregular in spacing and pressure.
+function tracks({P},L,rnd) {
+  for(const s of signs) {
+    let v=(rnd()-.5)*1.55;
+    for(let u=-L*.42+rnd();u<L*.42;u+=.83+rnd()*.68) {
+      v=Math.max(-1.44,Math.min(1.44,v+(rnd()-.5)*.55));
+      if(rnd()<.41) continue;
+      const z=v+s*.22,angle=(rnd()-.5)*.69+(s<0?Math.PI:0);
+      const pt=(i,r)=>P(u+Math.cos(angle+i*.466)*r,.004,z+Math.sin(angle+i*.466)*r*.86);
+      const col=tint(0x674f3c,.79+rnd()*.47);
+      for(let i=-5;i<5;i++) if(rnd()>.18)
+        quad(pt(i,.09),pt(i+1,.09),pt(i+1,.066),pt(i,.066),col);
+    }
+  }
+}
+
+// A stable fork and corn broom resting against the end wall, inside the
+// bench footprint. Thin iron tines curve away from the socket.
+function yardTools({block,strip},w,broom) {
+  const x=(broom?-1:1)*(w/2-.34),v=.57;
+  for(const z of [v,v+.026]) strip([x,.31,z],[x*.78,1.96,z],.042,honey);
+  if(broom) {
+    for(let i=-10;i<=10;i++) strip([x+i*.006,.56,v+.056],[x+i*.019,.036,v+.074],.023,
+      tint(straw,.84+.22*Math.cos(i*6.9)));
+    for(const h of [.388,.438]) block(x,h,v+.037,.21,.021,.083,walnut);
+  } else {
+    block(x,.31,v,.36,.034,.064,iron);
+    for(let i=-2;i<=2;i++) {
+      block(x+i*.084,.079,v,.015,.241,.024,iron);
+      block(x+i*.084,.049,v+.043,.014,.036,.109,iron);
+    }
   }
 }
 
 function bed({P,block},w,rnd) {
+  surface(117);
   block(0,.004,0,w-.1,.058,4.06,straw);
+  surface(0);
   for(let i=0;i<156;i++){
     const u=(rnd()-.5)*(w-.33),v=(rnd()-.5)*3.92, a=rnd()*TAU;
     const x=.129*Math.sin(a),z=.129*Math.cos(a);
@@ -410,11 +510,14 @@ function lamp([x,y,z],h) {
   ring(x,y+3.119,z,.095,.071,.067,brass,8);
 }
 
-export function buildStud(p,y) {
+export function buildStud(p,y,rigs=[]) {
   const long=p.d>p.w, coach=p.id==='coach', rnd=randomStream(1906+p.x);
   const L=long?p.d:p.w,D=long?p.w:p.d;
   const point=(u,b,v)=>long?[p.x+(coach?-v:v),y+b,p.z+u]:[p.x+u,y+b,p.z+v];
   structure(p,frame(point,long),L,D);
+  const debris=randomStream(39247+p.x*57-p.z*11);
+  const occupied=p.id!=='coach' && p.id!=='harness';
+  if(occupied) tracks(frame(point,long),L,debris);
   let number=0;
   for(const [kind,x,z,w,d,coat,side] of p.items) {
     const u=long?z:x, v=long?(coach?-x:x):z;
@@ -425,16 +528,18 @@ export function buildStud(p,y) {
     switch(kind){
       case 'stall': {
         bed(f,a,rnd);
+        sweepings(f,a,debris,false);
         partition(local(side*(a/2-.075)));
         if(v>0) partition(local(-side*(a/2-.075)));
         stall(f,a,coat,++number,long?dir:-dir);
         manger(local(0,-dir*1.75),a-.17);
-        if(coat>=0) horse(f,coat,p.id==='workhorses',rnd);
+        if(coat>=0) horse(f,coat,p.id==='workhorses',rnd,rigs);
         break;
       }
       case 'partition': partition(f); break;
       case 'manger': {
         bed(local(0,1.75),a+.29,rnd);
+        sweepings(local(0,1.75),a+.29,debris,true);
         manger(f,a);
         break;
       }
@@ -449,7 +554,10 @@ export function buildStud(p,y) {
         f.block(0,0,0,.224,p.h,.224,pine);
         for(const h of [.04,p.h-.52]) f.block(0,h,0,.278,.27,.278,iron);
         break;
-      case 'bench': bench(across,b,rnd); break;
+      case 'bench':
+        bench(across,b,rnd);
+        if(occupied) yardTools(across,b,u>0);
+        break;
       case 'locker':
         locker(a>b?f:across,Math.max(a,b),rnd);
         if(p.id==='workhorses') {

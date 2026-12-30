@@ -14,6 +14,7 @@ import {palaceVisibility,palaceWindows} from './palaceRender.js';
 import {palaceDoors} from './palaceDoors.js';
 import {family} from './churchPlan.js';
 import {buildFamilyChapel} from './familyChapel.js';
+import {poseBuffer,poseStud,bindStud,padStud,studPoint,firstJoint} from './studMotion.js';
 import {yardPlans} from './yardPlan.js';
 import {buildYard} from './yardRooms.js';
 import {buildService} from './serviceInterior.js';
@@ -24,7 +25,7 @@ import {COATS} from './coats.js';
 
 // Compact the procedural meshes once. Small contiguous runs retain their
 // world bounds, so most rooms and distant ornament never reach projection.
-function prepare({data}) {
+function prepare({data},rigs=[]) {
   const {count}=data,bytes=data.bytes.slice(0,count*20);
   const xyz=new Float32Array(bytes.buffer),normals=new Int8Array(bytes.buffer);
   const runs=[],sizes=new Float32Array(count/3);
@@ -45,12 +46,13 @@ function prepare({data}) {
     }
     runs.push({l,r,b,t,n,f,start,end,max});
   }
+  if(rigs.length) padStud({runs},bytes);
   const bounds={l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity};
   for(const run of runs) {
     bounds.l=Math.min(bounds.l,run.l);bounds.n=Math.min(bounds.n,run.n);bounds.b=Math.min(bounds.b,run.b);
     bounds.r=Math.max(bounds.r,run.r);bounds.f=Math.max(bounds.f,run.f);bounds.t=Math.max(bounds.t,run.t);
   }
-  return {xyz,bytes,normals,runs,sizes,bounds};
+  return {xyz,bytes,normals,runs,sizes,bounds,rigs};
 }
 const byte=x=>Math.max(0,Math.min(255,x))|0;
 const rgb=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
@@ -119,13 +121,17 @@ function grove(i,j) {
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
   let image,pixels,buffer,land,walks,drive,roads,regional,craft,doors,drawLeaf,horse,last='';
+  const bones=poseBuffer(),moved=new Float64Array(3);
+  let movingStud=false,lastStud=0;
   function room(id,build) {
     if(!rooms.has(id)) {
       if(yardPlans.has(id)) {
         const old=[...rooms.keys()].filter(key=>yardPlans.has(key));
         if(old.length>=3) rooms.delete(old[0]);
       }
-      rooms.set(id,prepare(localMesh(build)));
+      const rigs=[],mesh=localMesh(()=>build(rigs));
+      bindStud(mesh.data,rigs);
+      rooms.set(id,prepare(mesh,rigs));
     }
     return rooms.get(id);
   }
@@ -154,7 +160,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,still].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
-    if(last===key && !meter.needsFrame) return true;
+    if(last===key && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    movingStud=false;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);
       pixels=new Uint32Array(image.data.buffer);
@@ -213,6 +220,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const inside=enclosed && !throughGlass;
       const test=throughGlass?throughWindow:visible;
       const {xyz,bytes,normals,runs,sizes}=mesh;
+      if(mesh.rigs.length) {
+        movingStud=poseStud(mesh.rigs,seconds,still,seen,bones);
+        lastStud=seconds;
+      }
       let total=0;
       for(const run of runs) {
         if(!matrix && !seen(run)) continue;
@@ -237,7 +248,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const m=matrix||(!inside && transforms[kind]);
           for(let j=0,k=i*5;j<9;j+=3,k+=5) {
             const u=xyz[k],v=xyz[k+1],q=xyz[k+2];
-            if(m) project(j,m[0]*u+m[4]*v+m[8]*q+m[12],m[1]*u+m[5]*v+m[9]*q+m[13],m[2]*u+m[6]*v+m[10]*q+m[14]);
+            if(movingStud && kind>=firstJoint) {
+              studPoint(bones,kind,bytes[k*4+15]/127,u,v,q,moved);
+              project(j,moved[0],moved[1],moved[2]);
+            } else if(m) project(j,m[0]*u+m[4]*v+m[8]*q+m[12],m[1]*u+m[5]*v+m[9]*q+m[13],m[2]*u+m[6]*v+m[10]*q+m[14]);
             else project(j,u,v,q);
           }
           if(p[2]<.12 && p[5]<.12 && p[8]<.12) continue;
@@ -286,7 +300,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       doors(x,z,still,camera.palaceRise,visible);
       // Use the same park and lake behind open casements in software.
       if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
-    } else if(service) draw(room(service,()=>yardPlans.has(service)?buildYard(yardPlans.get(service)):buildService(service)));
+    } else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
     else if(parish===family) draw(room('chapel',buildFamilyChapel));
     else {
       for(const mesh of land) draw(mesh,null,camera.inSee);

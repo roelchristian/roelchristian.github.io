@@ -1,3 +1,4 @@
+import {bindStud,padStud} from './studMotion.js';
 import {yardPlans} from './yardPlan.js';
 import {buildYard,yardLight} from './yardRooms.js';
 import {localMesh} from './mesh.js';
@@ -6,12 +7,17 @@ import {buildFamilyChapel,chapelWalls,chapelFurniture} from './familyChapel.js';
 import {buildService,serviceLight} from './serviceInterior.js';
 import {kitchen,lower,upper} from './servicePlan.js';
 
-export const roomLayout=name=>JSON.stringify(yardPlans.get(name)??(name==='chapel'?[chapelWalls,chapelFurniture]:[kitchen,lower,upper]));
+export const roomLayout=name=>JSON.stringify(yardPlans.has(name)?[2,yardPlans.get(name)]:(name==='chapel'?[chapelWalls,chapelFurniture]:[kitchen,lower,upper]));
 
 export function roomGeometry(name,lighting) {
-  const yard=yardPlans.get(name);
-  const {data}=localMesh(yard?()=>buildYard(yard):name==='chapel'?buildFamilyChapel:()=>buildService(name));
-  return {mesh:{...indoorRanges(data),radius:0,wash:yard?yardLight(yard):null,data:{count:data.count,bytes:data.bytes.subarray(0,data.count*20)}},
+  const yard=yardPlans.get(name),rigs=[];
+  const {data}=localMesh(yard?()=>buildYard(yard,rigs):name==='chapel'?buildFamilyChapel:()=>buildService(name));
+  const ranges=indoorRanges(data);
+  if(rigs.length) {
+    bindStud(data,rigs);
+    padStud(ranges,data.bytes);
+  }
+  return {mesh:{...ranges,rigs,radius:0,wash:yard?yardLight(yard):null,data:{count:data.count,bytes:data.bytes.subarray(0,data.count*20)}},
     lights:lighting&&!yard?serviceLight():null};
 }
 

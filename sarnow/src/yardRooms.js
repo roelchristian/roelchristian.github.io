@@ -79,10 +79,11 @@ function elevation(p,side) {
   }
 }
 
-export function buildYard(p) {
+export function buildYard(p,rigs) {
   const {x,z,w,d,h,kind}=p;
   const board=['granary','cottage','barn'].includes(kind);
-  surface(board?110:kind==='forge'||kind==='shed'?115:111);
+  const stable=!kind && p.id!=='coach' && p.id!=='harness';
+  surface(board?110:kind==='forge'||kind==='shed'?115:stable?116:111);
   box(x,floor-.18,z,w,.18,d,board?0xad855c:kind==='forge'?0x796d60:0xa3886e);
   if(kind==='glass') {
     surface(66);
@@ -97,7 +98,7 @@ export function buildYard(p) {
   surface(0);
   for(const side of ['x+','x-','z+','z-']) elevation(p,side);
   if(kind) buildFolwark(p,floor);
-  else buildStud(p,floor);
+  else buildStud(p,floor,rigs);
 }
 
 // Paint contact shadows, window light, lantern pools and forge glow into
@@ -120,6 +121,17 @@ export function yardLight(p) {
   for(const [name,x,z,w,d] of p.items) {
     wash(x,z,w,d,.64,0);
     if(name==='hearth') wash(x,z,w,d,4,3);
+  }
+  // Track mud in through the double doors, leaving the area beneath
+  // the lanterns lighter. The window strips below own the outside edge.
+  if(!p.kind && p.id!=='coach' && p.id!=='harness') {
+    for(const door of p.doors) {
+      const {x,z,dx,dz,width}=opening(p,door);
+      wash(x-p.x-dx*1.95,z-p.z-dz*1.95,dx?2.95:width*.34,dz?2.95:width*.34,2.15,3,.94);
+    }
+    for(const [name,x,z,w,d] of p.items) if(name==='stall')
+      wash(x,z,w,d,1.48,3,.82);
+    for(let i=0;i<n;i++) for(const j of [i,n*(n-1)+i,n*i,n*i+n-1]) data[4*j+3]=0;
   }
   // The outermost texels are outside the usable floor. Reserve their
   // alpha for the positions of the real casements on each wall.
@@ -149,7 +161,7 @@ in float room;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar,beam;
 uniform vec4 front,cycle,plan;
-uniform float dusk,roofHeight,sill;
+uniform float dusk,roofHeight,sill,forge;
 uniform sampler2D grain,reflected;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 void main() {
@@ -177,7 +189,7 @@ void main() {
     base+=vec3(1.,.74,.5)*(.156*(noise(plank*vec2(82.,2.8)+speck*.2)-.5)+.09*(noise(plank*vec2(19.,.7))-.5));
   } else if(m==61.) {
     base+=vec3(1.,.75,.54)*(.105*(noise(q*vec2(3.,71.)+.2*speck)-.5)+.082*(noise(q*vec2(.7,12.))-.5));
-  } else if(m==111. || m==113. || m==115. || m==37.) {
+  } else if(m==111. || m==116. || m==113. || m==115. || m==37.) {
     vec2 brick=q/(m==115.?vec2(.61,.36):vec2(.286,m==37. || m==113.?.084:.143));
     brick.x+=.5*mod(floor(brick.y),2.);
     vec2 edge=abs(fract(brick)-.5);
@@ -190,6 +202,14 @@ void main() {
   }
   base+=.044*speck;
   vec4 wash=texture(reflected,clamp(uv,.002,.998));
+  if(m==116.) {
+    float muck=.48*noise(local*1.8)+.27*noise(local*6.7)+.16*speck;
+    float mud=smoothstep(.21,.87,muck+.39*wash.a);
+    base=mix(base,vec3(.29,.207,.129)+.093*speck,mud*.77);
+  } else if(m==117.) {
+    float chaff=noise(local*vec2(19.,73.))+.61*noise(local*vec2(57.,23.));
+    base*=.52+.28*chaff+.45*noise(local*3.4);
+  }
   float rim=min(plan.z*.5-abs(local.x),plan.w*.5-abs(local.y));
   float ao=(1.-.30*exp(-max(0.,rim-.32)*3.))*(1.-.43*wash.r*exp(-max(h,0.)*4.));
   ao*=1.-.12*exp(-min(abs(h),abs(abs(roofHeight)-h))*4.);
@@ -208,7 +228,7 @@ void main() {
     day+=beam*pane*light*.83*(1.-wash.r)*(1.-cloud)*smoothstep(.025,.2,solar.y);
   }
   if(roofHeight<0.) day+=ambientTint*.21;
-  vec3 warm=vec3(1.,.69,.38)*lamp*(.18+.62*wash.b)+vec3(.32,.13,.03)*wash.a;
+  vec3 warm=vec3(1.,.69,.38)*lamp*(.18+.62*wash.b)+vec3(.32,.13,.03)*wash.a*forge;
   vec3 rgb=base*(day+warm)*ao;
   if(room>120.5) rgb+=vec3(1.,.69,.32)*(.35+.65*lamp);
   else if(room>119.5) rgb+=vec3(.76,.28,.05);

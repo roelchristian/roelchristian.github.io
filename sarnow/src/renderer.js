@@ -5,6 +5,7 @@ import {holdLight,refreshMirror,resolutionBudget,viewDensity,pixelRatio} from '.
 import {preparePalace,palaceWindows} from './palaceRender.js';
 import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
+import {poseBuffer,poseStud} from './studMotion.js';
 import {yardPlans} from './yardPlan.js';
 import {washSize,yardFragment} from './yardRooms.js';
 import {indoorRanges,indoorDrawer,servicePartitions,wallVisibility} from './indoorMesh.js';
@@ -356,6 +357,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1;
   let last='', lastWater=-1, drawHorse, lastHorse;
+  const bones=poseBuffer();
+  let movingStud=false,lastStud=0;
   let palace,rooms,panes,fall,serviceShader,serviceWash,yardShader,yardWash,lastYard;
   function furnishPalace(approaching) {
     const interior=getPalace(approaching);
@@ -508,7 +511,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const yard=yardPlans.get(camera.service);
       if(yard) {
         const interior=indoor.get(yard.id);
-        yardShader??=program('#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,yardFragment);
+        yardShader??=program('#define STUD_INTERIOR\n#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,yardFragment);
         yardWash??=texture(2,washSize,washSize,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);
         gl.bindTexture(T,yardWash);
         if(lastYard!==yard.id) {
@@ -516,7 +519,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
           lastYard=yard.id;
         }
         set(yardShader);
+        movingStud=poseStud(interior.rigs,seconds,still,seen,bones);
+        lastStud=seconds;
+        if(interior.rigs.length) gl.uniform4fv(yardShader.u['bones[0]'],bones);
         gl.uniform4f(yardShader.u.plan,yard.x,yard.z,yard.w,yard.d);
+        gl.uniform1f(yardShader.u.forge,yard.kind==='forge'?1:0);
         gl.uniform1f(yardShader.u.sill,['cottage','laundry'].includes(yard.kind)?1:1.45);
         gl.uniform1f(yardShader.u.roofHeight,yard.kind==='glass'?-yard.h:yard.h);
         drawRoom(interior,seen);
@@ -706,7 +713,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         mirrorDue=false;
       } else mirrorDue=true;
     }
-    if(meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    // The room is otherwise stationary. Cap idle updates, leaving camera
+    // movement at the normal display rate, even while a horse turns.
+    const studDue=movingStud && yardPlans.has(camera.service) && !still && seconds-lastStud>=1/24;
+    if(studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);
