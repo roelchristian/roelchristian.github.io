@@ -1,6 +1,7 @@
 import {box,quad,tri,ring,hip,tint,surface,randomStream} from './mesh.js';
 import {terrain} from './estate.js';
 import {frame} from './buildings.js';
+import {yardLamp,gateIron,wheelwright,woodpile} from './yardDetails.js';
 import {ranges,farmBeds,orchardRails} from './farmPlan.js';
 
 const cream=0xe9d4ad,brick=0xb57355,wood=0x855e40,stone=0xae9d82;
@@ -15,7 +16,9 @@ function floor(x,z,w,d) {
     low=Math.min(low,y);
     high=Math.max(high,y);
   }
+  surface(16);
   box(x,low-.42,z,w+.108,high-low+.8,d+.108,stone);
+  surface(0);
   return high;
 }
 
@@ -23,22 +26,46 @@ function range([x,z,w,d,kind]) {
   const W=Math.max(w,d),D=Math.min(w,d), angle=w>d?0:Math.PI/2;
   const y=floor(x,z,w,d),local=frame(x,y,z,angle),{block,roof,bay,p}=local;
   if(kind==='glass') {
+    surface(37);
     block(0,-.2,0,W,.96,D,brick);
     surface(2);
     block(0,.76,0,W,1.2,D,0x71939a);
     hip(x,y+1.96,z,w,d,1.64,.08,d,0x8caeb2);
     surface(0);
     block(0,3.56,0,W+.3,.17,.19,cream);
+    // Open ridge lights with slim stays along the forcing-house roof.
+    for(const u of [-10.67,-5.33,5.33,10.67]) {
+      const pt=(a,b,h=0)=>p(u+a,(b?3.49:3.65)+h,b?1.25:.055);
+      surface(2);
+      quad(pt(-1.235,0),pt(1.235,0),pt(1.235,1),pt(-1.235,1),0x7c9b9b);
+      surface(0);
+      for(const i of [-1,0,1]) {
+        const a=i*1.226;
+        quad(pt(a-.03,0,.014),pt(a+.03,0,.014),pt(a+.03,1,.014),pt(a-.03,1,.014),cream);
+      }
+      block(u,3.461,1.25,2.5,.058,.066,cream);
+      block(u,3.11,1.21,.032,.365,.03,0x5f6359);
+    }
     for(const side of [-1,1]) {
       block(0,1.94,side*D/2,W+.3,.13,.2,cream);
       for(let i=0;i<=24;i++) {
         const u=W*(i/24-.5);
-        block(u,.72,side*D/2,.09,1.27,.14,cream);
+        if(u!==0||side<0) block(u,.72,side*D/2,.09,1.27,.14,cream);
         const pt=(a,v)=>[x+side*v,y+3.67-1.64*v/(D/2),z+u+a];
         quad(pt(-.055,0),pt(.055,0),pt(.055,D/2),pt(-.055,D/2),cream);
       }
     }
-    bay(0,.04,D/2,1.5,1.76,1,'door');
+    // Timber porch projects clear of the eaves over the potting aisle.
+    block(0,0,D/2-.29,1.81,2.39,.82,0x70604b);
+    roof(0,2.39,D/2-.19,2.07,1.39,.41,.12,1.39,0x575d58);
+    bay(0,.04,D/2+.124,1.5,2.14,1,'door');
+    for(const s of [-1,1]) {
+      block(.368*s,1.06,D/2+.257,.58,.92,.026,cream);
+      surface(2);
+      block(.368*s,1.105,D/2+.279,.5,.83,.014,0x709196);
+      surface(0);
+      block(.368*s,1.507,D/2+.298,.5,.032,.023,cream);
+    }
     return;
   }
   const home=kind==='cottage', laundry=kind==='laundry', forge=kind==='forge';
@@ -46,23 +73,43 @@ function range([x,z,w,d,kind]) {
   const h=home?3.35:grain?7.4:forge||barn?5.2:4.05;
   const rise=Math.min(5.2,D*.36);
   const wall=home||laundry?cream:forge?brick:barn||shed?wood:0xd4b18a;
-  block(0,-.35,0,W,h+.35,D,wall);
+  surface(barn||shed?25:forge?37:30);
+  block(0,-.35,0,W,h+.35,D,tint(wall,.96+.055*Math.abs(Math.sin(z))));
+  surface(0);
 
   block(0,h-.36,0,W+.28,.23,D+.28,barn||shed?0x564331:cream);
-  roof(0,h,0,W+1,D+1,rise,W-D*.72,.13,home?0x8a644c:forge?0x585954:0x675c4e);
+  roof(0,h,0,W+1,D+1,rise,W-D*.72,.13,home?0x8a644c:forge?0x585954:0x675c4e,false,forge?4:42);
+  block(0,h+rise-.09,0,W-D*.72+.29,.16,.27,forge?0x474846:0x574332);
   if(home||laundry||forge) for(const i of (home?[1]:[-1,1])) {
     const t=forge?1.45:.8, top=h+rise+(forge?3.1:1.05);
+    surface(37);
     block(i*W*.25,h,0,t,top-h,t,brick);
+    block(i*W*.25,top-.39,0,t+.12,.14,t+.12,0x8f5540);
+    surface(0);
+    block(i*W*.25,top+.21,0,t-.24,.025,t-.24,0x352d25);
     block(i*W*.25,top,0,t+.23,.21,t+.23,stone);
   }
-  if(grain) granary(local,y,W,D,h,rise);
+  if(grain) {
+    granary(local,y,W,D,h,rise);
+    for(const s of [-1,1]) yardLamp(local,3.43*s,3.42,-D/2,-1);
+  }
+  if(forge) {
+    wheelwright(local,D/2);
+    for(const s of [-1,1]) yardLamp(local,3.29*s,3.27,D/2,1);
+  }
+  if(home) woodpile(local,-D/2,3+Math.abs(z)%3,z);
+  if(laundry) yardLamp(local,1.34,2.34,-D/2,-1);
   const n=home||laundry?5:2*Math.floor(W/12)+1;
   for(const side of [-1,1]) {
     const v=side*D/2;
     for(let j=0;j<n;j++) {
       const u=W*((j+.5)/n-.5),centre=j===(n-1)/2;
-      if((centre || (barn||forge)&&Math.abs(j-(n-1)/2)===3) && !home && !laundry)
-        bay(u,.04,v,Math.min(4.4,W/n-.7),Math.min(4.2,h-.66),side,'barn');
+      const gate=(centre || (barn||forge)&&Math.abs(j-(n-1)/2)===3) && !home && !laundry;
+      if(gate) {
+        const width=Math.min(4.4,W/n-.7), height=Math.min(4.2,h-.66);
+        bay(u,.04,v,width,height,side,'barn');
+        gateIron(local,u,v,width,height,side);
+      }
       else if(centre) {
         bay(u,.15,v,1.31,2.42,side,'door');
         const [a,,b]=p(u,0,v+side*.5),bottom=terrain(a,b)-y-.2;
@@ -70,16 +117,21 @@ function range([x,z,w,d,kind]) {
       }
       else if(home||laundry) bay(u,1,v,1.04,1.39,side,'shutter');
       else if(!barn&&!shed) bay(u,1.48,v,1.17,1.34,side);
-      if((grain||barn||shed)&&!centre) {
+      if((grain||barn||shed)&&!gate) {
         block(u,h-1.53,v,1.44,.81,.1,0x43342a);
         for(const k of [-1,0,1]) block(u,h-1.43+k*.21+.27,v+side*.064,1.45,.09,.09,wood);
       }
       if(grain) block(u-W/(2*n),.38,v,.32,h-.63,.32,cream);
       if(barn||shed) {
         block(u-W/(2*n),.38,v,.18,h-.55,.27,0x574332);
+        // No board joints running through the cart doors. Darken the
+        // exposed ends of the weatherboards just above the stone cill.
+        if(gate) continue;
         for(let k=1;k<12;k++) {
           const a=u+W/n*(k/12-.5), t=v+side*.013;
+          const end=.49+.21*Math.abs(Math.sin(21*a));
           quad(p(a,.38,t),p(a+.029,.38,t),p(a+.029,h-.36,t),p(a,h-.36,t),0x543c2e);
+          tri(p(a+.029,.38,t),p(a+.21,.38,t),p(a+.045,end,t),0x64402e);
         }
       }
     }
@@ -94,7 +146,7 @@ function range([x,z,w,d,kind]) {
 function granary({p,block,bay,roof},y,W,D,h,rise) {
   const dark=0x463629,slate=0x4f4b47;
   block(0,4.35,0,W+.32,.18,D+.32,cream);
-  block(0,h+rise-.06,0,W-D*.72+.32,.16,.27,slate);
+
   for(const s of [-1,1]) {
     const v=s*D/2;
     for(const j of [-1,1]) {
@@ -135,9 +187,12 @@ function granary({p,block,bay,roof},y,W,D,h,rise) {
   roof(0,h-.15,-9,3.52,3.67,1.23,.1,3.67,slate);
   block(0,h-.36,-9.53,.21,.24,3.5,dark);
   block(0,h-.52,-10.66,.19,.22,.45,wood);
-  block(0,1.39,-10.76,.052,h-1.9,.052,dark);
-  block(.07,1.36,-10.76,.19,.06,.06,dark);
-  block(.15,1.4,-10.76,.05,.12,.05,dark);
+  // Haul the loose hook above the cartway rather than leaving it at eye level.
+  block(0,3.75,-10.76,.046,h-4.26,.046,wood);
+  block(0,3.51,-10.76,.15,.26,.21,dark);
+  block(0,3.34,-10.76,.05,.18,.05,slate);
+  block(.07,3.31,-10.76,.19,.06,.06,slate);
+  block(.15,3.35,-10.76,.05,.12,.05,slate);
 }
 
 // Sagging lines hung between the individual posts of the drying ground.

@@ -14,6 +14,8 @@ import {palaceVisibility,palaceWindows} from './palaceRender.js';
 import {palaceDoors} from './palaceDoors.js';
 import {family} from './churchPlan.js';
 import {buildFamilyChapel} from './familyChapel.js';
+import {yardPlans} from './yardPlan.js';
+import {buildYard} from './yardRooms.js';
 import {buildService} from './serviceInterior.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {skiffParts,skiffPose,skiffHome,boathouseHome} from './landing.js';
@@ -118,7 +120,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
   let image,pixels,buffer,land,walks,drive,roads,regional,craft,doors,drawLeaf,horse,last='';
   function room(id,build) {
-    if(!rooms.has(id)) rooms.set(id,prepare(localMesh(build)));
+    if(!rooms.has(id)) {
+      if(yardPlans.has(id)) {
+        const old=[...rooms.keys()].filter(key=>yardPlans.has(key));
+        if(old.length>=3) rooms.delete(old[0]);
+      }
+      rooms.set(id,prepare(localMesh(build)));
+    }
     return rooms.get(id);
   }
   function outside() {
@@ -278,7 +286,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       doors(x,z,still,camera.palaceRise,visible);
       // Use the same park and lake behind open casements in software.
       if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
-    } else if(service) draw(room(service,()=>buildService(service)));
+    } else if(service) draw(room(service,()=>yardPlans.has(service)?buildYard(yardPlans.get(service)):buildService(service)));
     else if(parish===family) draw(room('chapel',buildFamilyChapel));
     else {
       for(const mesh of land) draw(mesh,null,camera.inSee);

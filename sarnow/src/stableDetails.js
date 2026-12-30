@@ -1,7 +1,8 @@
 // Plates XXIV and XXIX. The stable doors open south into the yard.
 // Opposite, the coach house has three bays. The joinery, tack and cart
 // are interpretations of the uses given on the plan.
-import {ring,quad,tri,TAU,tint,randomStream} from './mesh.js';
+import {ring,quad,tri,TAU,tint,randomStream,surface} from './mesh.js';
+import {yardLamp} from './yardDetails.js';
 
 const iron=0x343631, oak=0x875830, ash=0xc49560, stone=0xc5b39c;
 const chalk=0xf5e4c2, brass=0xc59a55, pine=0x415749, glass=0x384a4c;
@@ -37,8 +38,16 @@ function doubleDoor(f,u,height,coach,rnd) {
     block(a,h-.17,.09,.36,.2,.28,chalk);
     const x=u+s*w/2;
     // Vertical boards, separate top and bottom leaves in the stables.
-    for(let j=0;j<9;j++)
-      block(u+s*(j+.5)*w/9,.04,.165,w/9-.013,h-.08,.052,tint(colour,.89+.19*rnd()));
+    // One solid leaf backs the bevelled boards. The concealed sides
+    // and backs of individual boards need no geometry.
+    surface(25);
+    for(let j=0;j<9;j++) {
+      const l=u+s*(j*w/9+.006),r=u+s*((j+1)*w/9-.006);
+      const col=tint(colour,.89+.19*rnd());
+      quad(p(l,.04,.191),p(l,h-.04,.191),p(r,h-.04,.191),p(r,.04,.191),col);
+      quad(p(l,.04,.191),p(l,h-.04,.191),p(l-s*.01,h-.04,.164),p(l-s*.01,.04,.164),tint(col,.79));
+    }
+    surface(0);
     block(x,.09,.2,w-.04,.11,.046,colour);
     block(x,h-.18,.2,w-.04,.11,.046,colour);
     block(u+s*.061,.04,.2,.087,h-.08,.05,colour);
@@ -95,9 +104,28 @@ function range(x,z,length,depth,h,n,coach,terrain,frame,rnd) {
   const angle=coach?Math.PI/2:-Math.PI/2;
   const y=terrain(x,z), f=frame(x+(coach?-1:1)*depth/2,y,z,angle);
   const {block,p,bay}=f, pitch=length/n;
+  for(const s of [-1,1]) yardLamp(f,s*(pitch/2-(coach?0:1.55)),coach?2.79:2.6,0,1);
   for(let i=0;i<n;i++) {
     const u=(i+.5-n/2)*pitch;
     doubleDoor(f,u,h,coach,rnd);
+    // Flagged aprons fall away from the timber leaves. The slot of
+    // the drain and its crossbars sit at the low end of each apron.
+    const width=coach?4.85:3.15;
+    const row=v=>{
+      const level=s=>{
+        const [a,,b]=p(u+s*width/2,0,v);
+        return terrain(a,b)-y+.048;
+      };
+      const l=level(-1),r=level(1);
+      return (a,t=0)=>p(u+a-width/2,l+(r-l)*a/width+t,v);
+    };
+    const top=row(.19),edge=row(1.46),end=row(1.62);
+    surface(14);
+    quad(top(0,.025),top(width,.025),edge(width),edge(0),stone);
+    surface(0);
+    quad(edge(0),edge(width),end(width),end(0),iron);
+    for(let j=0;j<width-.05;j+=.108)
+      quad(edge(j,.006),edge(j+.037,.006),end(j+.037,.006),end(j,.006),0x787269);
     if(i===n-1) continue;
     const a=u+pitch/2;
     for(const d of coach?[-1.68,1.68]:[0]) {

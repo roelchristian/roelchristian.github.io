@@ -1,5 +1,6 @@
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {glassRoom,gardenMap} from './glassPlan.js';
+import {yardPlans} from './yardPlan.js';
 import {serviceMap,servicePlan,flight} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeMap} from './seeAccess.js';
@@ -324,6 +325,7 @@ export function indoorTitle(camera,survey) {
   const garden=glassRoom(camera.x,camera.z);
   if(garden) return garden.name;
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
+  if(yardPlans.has(camera.service)) return yardPlans.get(camera.service).label;
   if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
   if(camera.inPalace) return libraryLevel(camera.x,camera.z,camera.palaceRise) || palaceFloors[palaceLevel(camera.palaceRise)+1];
@@ -390,6 +392,8 @@ export function indoorBounds(camera,survey) {
   if(!title) return null;
   if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,x:-67,z:39,width:87,height:46};
   if(camera.service) {
+    const yard=yardPlans.get(camera.service);
+    if(yard) return {title,x:yard.x,z:yard.z,width:yard.d,height:yard.w};
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
   }

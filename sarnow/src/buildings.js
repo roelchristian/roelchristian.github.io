@@ -3,6 +3,7 @@ import {roomAt,lantern} from './illumination.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {buildings,walls,crossings} from './grounds.js';
 import {buildSeehaus} from './seehaus.js';
+import {gateIron,yardLamp} from './yardDetails.js';
 import {lakeGarden} from './lakeGarden.js';
 import {yardKinds} from './glassPlan.js';
 import {buildOrangery} from './orangery-detail.js';
@@ -43,7 +44,9 @@ export function frame(x,y,z,angle=0) {
     flat(0,-.11,.035,w+.35,height+.29,trim);
     flat(0,-.03,.055,w+.13,height+.1,0x493729);
     if(door||barn) {
-      flat(0,0,.07,w,height,barn?0x5d4939:wood);
+      if(barn) surface(25);
+      flat(0,0,.07,w,height,barn?0x67503a:wood);
+      if(barn) surface(0);
       for(let i=1;i<10;i++) flat(w*(i/10-.5),0,.085,.025,height,0x423527);
       flat(0,0,.092,.055,height,0x362918);
       for(const b of [.18,height-.28]) flat(0,b,.106,w,.105,0x372e23);
@@ -263,12 +266,36 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
     }
     return;
   }
+  if(yard) surface(30);
   block(0,-.52,0,W,h+.52,D,yard?0xd2b188:lime?cream:0xe5c9a6);
-  block(0,-1.24,0,W+.15,1.65,D+.15,plinth);
+  if(yard) surface(16);
+  const foot=yard?.108:.15;
+  block(0,-1.24,0,W+foot,1.65,D+foot,plinth);
+  if(yard) surface(0);
   block(0,h-.43,0,W+.46,.33,D+.46,trim);
   if(two) block(0,3.3,0,W+.25,.19,D+.25,plinth);
   const rise=Math.min(3.9,D*.34);
   roof(0,h,0,W+1,D+1,rise,Math.max(.5,W-D*.79),.12,yard?0x625a50:slate);
+  if(yard) {
+    block(0,h+rise-.08,0,Math.max(.8,W-D*.79+.35),.16,.23,0x453e33);
+    if(kind==='harness'||(kind==='stable'&&long)) {
+      // The long return faces the stable lane, with the wide gates
+      // on the opposite side, towards the service road.
+      const f=frame(x,base,z,angle);
+      yardLamp(f,1.36,2.53,-D/2,-1);
+      const width=Math.min(W/bays-.86,4.5);
+      for(let j=0;j<bays;j++) gateIron(f,W*((j+.5)/bays-.5),D/2,width,h-.95,1);
+      block(0,h-.17,-D/2-.46,W+.79,.134,.12,0x585851);
+      for(const s of [-1,1]) {
+        const u=s*(W/2-.47);
+        ring(...f.p(u,-.12,-D/2-.29),.072,h-.045,.072,0x585851,6);
+        block(u,h-.31,-D/2-.29,.23,.23,.38,iron);
+        for(const y of [.56,2.22]) block(u,y,-D/2-.17,.22,.06,.42,iron);
+        for(let j=0;j<6;j++)
+          block(s*(W/2-.21),.42+j*.49,-D/2-.049,j%2?.54:.38,.42,.107,plinth);
+      }
+    }
+  }
   if(!yard) for(const k of (W>18?[-1,1]:[1])) {
     const a=k*W*.31;
     block(a,h+rise-2,.52,.75,3.1,.7,brick);

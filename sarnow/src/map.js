@@ -123,7 +123,7 @@ export function matches(query) {
   return views.flatMap((view,i)=>{
     const names=[view.label,view.slug,view.aliases,i===6?'orangerie':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
-      i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
+      view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
       i===belvedere?'rotunda belweder spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
     return names.some(name=>name && normalise(name).includes(q))?[i]:[];

@@ -1,0 +1,479 @@
+// Loose boxes, collar racks and vehicles inside the five ranges of the yard.
+// The coordinate frames here put the frontage of a range or box at +v.
+import {box,quad,tri,ring,TAU,tint,randomStream,surface} from './mesh.js';
+import {COATS} from './coats.js';
+
+const oak=0x855739, honey=0xb78853, walnut=0x553622, iron=0x353432,
+  straw=0xc39851, brass=0xd8ac59, pine=0x355247, leather=0x4e291a, linen=0xe1cfab;
+const signs=[-1,1];
+
+function frame(P,flip) {
+  const block=(u,y,v,a,b,c,colour)=>box(...P(u,y,v),flip?c:a,b,flip?a:c,colour);
+  const round=(u,y,v,r,h,t,col,n=9)=>ring(...P(u,y,v),r,h,t,col,n);
+  // Flat straps and rails in the plane of a panel.
+  function strip(a,b,w,c) {
+    const [u,y,v]=a,[x,h,z]=b;
+    const k=.5*w/(Math.hypot(x-u,h-y)||1),s=k*(h-y),t=k*(u-x);
+    quad(P(u+s,y+t,v),P(x+s,h+t,z),P(x-s,h-t,z),P(u-s,y-t,v),c);
+  }
+  function loop(u,y,v,a,b,w,c,n=18) {
+    const pt=(i,k)=>P(u+Math.cos(i*TAU/n)*(a+k),y+Math.sin(i*TAU/n)*(b+k),v);
+    for(let i=0;i<n;i++) quad(pt(i,0),pt(i+1,0),pt(i+1,w),pt(i,w),c);
+  }
+  return {P,block,round,strip,loop};
+}
+
+// Vary the angle of the neck, stance, socks and blaze independently of the
+// stud colours. Sections are ellipses running across the long bone or body.
+function horse({P},coat,heavy,rnd) {
+  const {body,mane,face,muzzle,tip}=COATS[coat];
+  const height=heavy?1.05:.96+rnd()*.07, girth=heavy?1.23:1;
+  const turn=rnd()*.5-.25, nod=rnd()*.19;
+  const pt=(u,y,v)=>P(u*girth+turn*Math.max(v-.91,0),.07+y*height,v);
+  const head=(u,y,v)=>pt(u,y-nod*Math.max(0,v-1.5),v);
+  function skin(rows,n,fn=pt,along=false) {
+    let last;
+    for(const [u,y,v,a,b,c] of rows) {
+      const edge=Array.from({length:n},(_,i)=>{
+        const angle=TAU*i/n, k=b*Math.sin(angle);
+        return fn(u+a*Math.cos(angle),along?y+k:y,along?v:v+k);
+      });
+      if(last) for(let i=0;i<n;i++){
+        const j=(i+1)%n;
+        quad(last[i],last[j],edge[j],edge[i],c);
+      }
+      last=edge;
+    }
+  }
+  skin([[0,1.13,-.34,0,0],[0,1.17,-.24,.24,.28,body],[0,1.18,.01,.34,.39,body],
+    [0,1.17,.32,.31,.33,body],[0,1.13,.73,.355,.41,body],[0,1.18,1.04,.336,.42,body],
+    [0,1.14,1.24,.27,.31,body],[0,1.19,1.32,0,0,body]],12,pt,true);
+  for(const s of signs) for(const hind of [true,false]){
+    const u=s*.2, z=hind?0:1.09, dark=coat===1?body:tip;
+    const step=rnd()*.2-.1;
+    const sock=rnd()<.32?linen:dark;
+    skin([[u,1.41,z,0,0],[u,1.23,z,.134,.255,body],[u,.92,z+(hind?.06:0),.135,.178,body],
+      [u,.75,z+(hind?.094:-.04),.1,.12,body],[u,.5,z+(hind?-.085:0)+step*.5,.068,.072,dark],
+      [u,.27,z+step-.053,.043,.055,dark],[u,.2,z+step-.05,.058,.065,sock],
+      [u,.1,z+step,.052,.06,sock],[u,.095,z+step,.066,.078,iron],[u,0,z+step+.026,.078,.102,iron]],8);
+  }
+  skin([[0,1.06,1.07,.2,.22],[0,1.39,1.2,.25,.37,body],[0,1.65,1.4,.188,.293,body],
+    [0,1.87,1.57,.142,.201,body],[0,2.017,1.69,.104,.15,body],[0,2.06,1.72,0,0,body]],11,head);
+  skin([[0,1.46,.87,.06,.05],[0,1.66,1.13,.081,.088,mane[0]],[0,1.895,1.37,.071,.071,mane[1]],
+    [0,2.09,1.68,.047,.102,mane[0]],[0,2.04,1.84,0,0,mane[1]]],7,head);
+  skin([[0,1.47,-.25,.07,.1],[0,1.17,-.36,.081,.069,mane[1]],[.025,.75,-.39,.091,.074,mane[0]],
+    [.085,.28,-.42,.082,.06,mane[2]],[.1,.18,-.47,.015,.022,mane[0]]],7);
+  skin([[0,2.066,1.72,0,0],[0,2.02,1.74,.124,.134,face],[0,1.89,1.8,.156,.21,face],
+    [0,1.75,1.84,.144,.213,face],[0,1.58,2,.099,.128,face],[0,1.49,2.032,.117,.14,muzzle],
+    [0,1.411,2.06,.092,.105,muzzle],[0,1.395,2.056,.02,.025,tip]],11,head);
+  if(coat===1 || coat===0)
+    quad(head(-.046,1.92,2.002),head(.052,1.92,2.002),head(.011,1.54,2.157),head(-.019,1.54,2.157),linen);
+  for(const s of signs) {
+    skin([[s*.09,1.97,1.712,.044,.048],[s*.11,2.11,1.73,.042,.051,body],
+      [s*.15,2.229,1.755,0,0,tip]],6,head);
+    tri(head(s*.069,2.082,1.774),head(s*.144,2.082,1.774),head(s*.15,2.219,1.761),muzzle);
+    for(const [x,y,z,r] of [[.125,1.86,1.916,.028],[.077,1.497,2.13,.027]]) {
+      skin([[x*s,y+r,z,0,0],[x*s,y,z,r,r,0x160f0e],[x*s,y-r,z,0,0,0x160f0e]],7,head);
+    }
+    tri(head(.135*s,1.862,1.938),head(.143*s,1.862,1.938),head(.14*s,1.872,1.938),0xf8ede0);
+  }
+}
+
+function bed({P,block},w,rnd) {
+  block(0,.004,0,w-.1,.058,4.06,straw);
+  for(let i=0;i<156;i++){
+    const u=(rnd()-.5)*(w-.33),v=(rnd()-.5)*3.92, a=rnd()*TAU;
+    const x=.129*Math.sin(a),z=.129*Math.cos(a);
+    tri(P(u+x,.064,v+z),P(u-x,.064,v-z),P(u+z*.25,.068+rnd()*.049,v-x*.25),
+      tint(straw,.64+rnd()*.85));
+  }
+}
+function manger({block,round,P},w) {
+  block(-.34,.72,0,w-.89,.21,.53,oak);
+  block(-.34,.93,0,w-1.03,.025,.46,straw);
+  for(const s of signs) {
+    block(-.34,.89,s*.266,w-.82,.14,.05,honey);
+    block(s*(w/2-.52),.05,0,.106,.68,.38,walnut);
+  }
+  round(w/2-.41,.03,0,.209,.42,.25,iron);
+  round(w/2-.41,.45,0,.222,.01,.222,0x608187);
+  const left=-w/2+.37;
+  block(left+.52,1.63,-.224,1.16,.077,.166,walnut);
+  for(const s of signs) block(left+.52+s*.521,1.62,.006,.075,.098,.525,walnut);
+  for(let j=0;j<28;j++){
+    const x=left+.023+j*.037,y=1.64+.082*Math.sin(j*7.83);
+    tri(P(x,1.126,-.083),P(x+.16,1.29,-.015),P(x+.08,y,.123),tint(straw,.86+.23*Math.cos(j*3.258)));
+  }
+  block(left+.52,1.64,.26,1.16,.08,.067,walnut);
+  for(let j=0;j<8;j++) {
+    const x=left+j*.148;
+    quad(P(x,1,-.15),P(x+.03,1,-.15),P(x+.03,1.67,.25),P(x,1.67,.25),iron);
+    tri(P(x,1.23,-.09),P(x+.157,1.4,.049),P(x-.08,1.7,.125),tint(straw,j%2?.89:1.13));
+  }
+}
+function partition({P,block}) {
+  block(0,.045,0,.102,1.34,4.11,oak);
+  block(0,1.38,0,.14,.093,4.16,honey);
+  for(let i=0;i<16;i++) block(0,1.47,-2+i*.249,.022,.772,.026,iron);
+  block(0,2.24,-.088,.07,.077,3.97,pine);
+  for(let i=1;i<8;i++) for(const s of signs) {
+    const z=i*.513-2.06, x=.052*s;
+    quad(P(x,.065,z),P(x,.065,z+.014),P(x,1.38,z+.014),P(x,1.38,z),walnut);
+  }
+}
+function stall(f,w,coat,number,direction) {
+  const {block,round,strip,loop}=f;
+  surface(112);
+  const bar=coat===-1?oak:pine;
+  block(0,.11,2.01,w-.18,1,.079,bar);
+  for(const y of [.13,1.09]) block(0,y,2.009,w-.08,.102,.134,honey);
+  const n=Math.ceil(w/.18);
+  for(let i=1;i<n;i++) block(w*(i/n-.5),.229,2.052,.009,.863,.01,walnut);
+  strip([-.63,.245,2.072],[.64,1.077,2.072],.094,honey);
+  for(const s of signs) {
+    const u=s*(w/2-.087);
+    block(u,0,2,.167,1.43,.181,pine);
+    round(u,1.43,2,.116,.071,.062,brass);
+    round(u,1.5,2,.06,.102,.026,brass);
+    block(s*.708,.17,2.067,.103,1,.049,honey);
+    for(const y of [.32,.87]) block(s*.595,y,2.098,.33,.062,.026,iron);
+    if(s>0) {
+      block(1.04,.84,2.073,.43,.156,.054,brass);
+      block(1.04,.862,2.103,.38,.109,.017,walnut);
+      // Letter the brass plates in the direction seen from the aisle.
+      const digits=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][number-1];
+      for(let i=0;i<digits.length;i++) {
+        const x=1.04+direction*(i+.5-digits.length/2)*.069;
+        const c=digits[i];
+        if(c==='I') block(x,.881,2.114,.013,.071,.005,linen);
+        else for(const j of signs)
+          strip([x+(c==='X'?-j*.024:0),.881,2.114],[x+j*.024,.951,2.114],.012,linen);
+      }
+    } else loop(u,1.07,2.105,.067,.067,.014,brass,10);
+  }
+  for(let j=0;j<3;j++) block(-1.06,.91+j*.068,2.112,.34,.052,.041,leather);
+  if(coat===3 || coat===-1){
+    block(-1.06,.519,2.13,.64,.693,.068,0x643637);
+    block(-1.06,.614,2.17,.64,.053,.011,linen);
+  }
+  surface(0);
+}
+
+function wheel(f,u,y,v,r,colour) {
+  const {loop,strip,block}=f;
+  // Ash felloes and a shrunk-on iron tyre. Return the tread so the
+  // wheel is still visible edge-on from the coach-house doors.
+  const pt=(i,r,d)=>f.P(u+r*Math.cos(TAU*i/28),y+r*Math.sin(TAU*i/28),v+d);
+  for(let i=0;i<28;i++){
+    quad(pt(i,r,-.04),pt(i+1,r,-.04),pt(i+1,r,.04),pt(i,r,.04),iron);
+    quad(pt(i,r-.094,-.04),pt(i+1,r-.094,-.04),pt(i+1,r-.094,.04),pt(i,r-.094,.04),colour);
+  }
+  for(const s of signs) {
+    loop(u,y,v+s*.04,r-.094,r-.094,.075,colour,28);
+    loop(u,y,v+s*.04,r-.019,r-.019,.019,iron,28);
+    loop(u,y,v+s*.041,r-.078,r-.078,.008,brass,28);
+  }
+
+  for(let i=0;i<7;i++){
+    const a=i*Math.PI/7,x=Math.cos(a)*(r-.056),h=Math.sin(a)*(r-.056);
+    strip([u-x,y-h,v],[u+x,y+h,v],.041,colour);
+  }
+  block(u,y-.097,v,.193,.194,.31,iron);
+  block(u,y-.055,v,.11,.11,.334,brass);
+}
+function vehicle(f,wheelFrame,k) {
+  const {block,round}=f, paint=[0x203c3e,0x632b2a,0x30404e][k];
+  const running=k===1?oak:0x632a22;
+  // Rear axle and lower fore-carriage with folded leaf springs.
+  for(const s of signs){
+    const z=s*1.16,r=s>0?.55:.706;
+    block(0,r-.048,z,1.88,.108,.12,iron);
+    for(const a of signs) {
+      const x=a*.66;
+      for(let i=0;i<4;i++) block(x,r+.03+i*.042,z,.1,.031,.49+.153*i,iron);
+      for(const t of signs) block(x,r+.164,z+t*.429,.069,.89-r,.082,iron);
+      wheel(wheelFrame,z,r,a*.9,r,running);
+    }
+    block(s*.57,.842,0,.131,.172,3.68,running);
+    block(s*.816,.55,.017,.33,.075,1.04,iron);
+    for(const z of [-.4,.4]) block(s*.718,.55,z,.047,.48,.059,iron);
+    block(s*.59,.572,2.054,.084,.081,2.16,running);
+    block(s*.59,.57,3.036,.092,.087,.137,brass);
+  }
+  block(0,.978,-.16,1.47,.377,3.36,paint);
+  block(0,1.355,-.16,1.5,.028,3.392,brass);
+  block(0,1.39,1.072,1.45,.236,.62,leather);
+  block(0,1.55,.749,1.46,.43,.115,leather);
+  block(0,1.934,.749,1.47,.081,.125,walnut);
+  for(const s of signs) {
+    const x=s*.76;
+    round(x,1.31,1.436,.044,.36,.04,iron);
+    round(x,1.67,1.436,.116,.246,.113,linen,6);
+    round(x,1.916,1.436,.152,.102,.034,brass,6);
+    block(x,1.008,-.512,.041,.316,.82,running);
+    for(const t of signs) {
+      for(const h of [1.057,1.285]) block(x+s*.021,h,-.512,.012,.011,.725,brass);
+      block(x+s*.021,1.057,-.512+t*.362,.014,.239,.013,brass);
+    }
+    block(x,1.244,-.27,.053,.042,.176,brass);
+  }
+  if(k===2) {
+    for(const s of signs) {
+      block(0,1.384,-.55+s*.756,1.38,.171,.56,0x7f442d);
+      block(0,1.51,-.55+s*1.01,1.39,.42,.109,leather);
+      block(s*.713,1.383,-.55,.081,.39,2.16,paint);
+    }
+  } else {
+    block(0,1.38,-.573,1.343,.86,2.422,0x445755);
+    for(const z of [-1.726,.566]) {
+      block(0,1.379,z,.057,.864,.168,paint);
+      block(0,1.387,z,1.299,.064,.182,paint);
+    }
+    for(const s of signs) {
+      for(const a of [-1.785,-1.038,-.134,.626]) block(s*.672,1.381,a,.108,.94,.098,paint);
+      for(const a of [-1.73,.565]) block(s*.46,1.392,a,.14,.826,.154,0xae8e5b);
+      for(const a of [-1.719,-1.077,-.088,.541]){
+        for(let i=0;i<5;i++){
+          const z=a+(a< -1.5||a>0?-1:1)*Math.sin(i*1.26)*.018;
+          block(s*(.68+.002*i),1.405+i*.16,z,.018,.16,.087+.062*Math.abs(i-1.5),i===1?brass:0xc79965);
+        }
+      }
+      block(s*.684,1.425,-.577,.022,.062,2.314,paint);
+      block(s*.684,2.144,-.577,.022,.068,2.314,paint);
+    }
+    block(0,2.225,-.573,1.56,.092,2.573,paint);
+    block(0,2.317,-.573,1.527,.041,2.561,brass);
+    block(0,2.358,-.573,1.478,.083,2.512,iron);
+    for(const s of signs) block(.65*s,2.441,-.66,.037,.124,1.9,iron);
+  }
+}
+
+// Saddle tree, skirts, leathers, irons, and the striped numnah beneath.
+function saddle({block,loop,strip},colour) {
+  block(0,1.02,0,.65,.12,.833,walnut);
+  for(const s of signs) {
+    const u=.275*s;
+    block(u,.56,0,.067,.58,.825,colour);
+    block(u+s*.039,.631,0,.015,.045,.806,linen);
+    block(u,.757,.051,.105,.432,.529,leather);
+    for(const z of [-.084,.101]) {
+      strip([u+s*.066,1.15,z],[u+s*.07,.51,z],.037,oak);
+      block(u+s*.079,.49,z,.039,.063,.144,brass);
+    }
+    block(u+s*.077,.478,0,.066,.054,.289,iron);
+    block(0,1.196,s*.293,.497,.11,.105,leather);
+  }
+  block(0,1.136,0,.516,.089,.675,leather);
+  loop(0,.952,.438,.137,.22,.027,leather);
+}
+function leatherwork(f,w,saddles) {
+  const {block,loop,strip}=f, n=Math.floor(w/(saddles?1.18:.824));
+  if(saddles) {
+    for(const s of signs) block(s*w*.43,1.06,-.482,.112,.32,.25,walnut);
+    block(0,1.046,-.535,w,.078,.187,walnut);
+  }
+  block(0,1.227,-.389,w,.235,.193,oak);
+  if(!saddles) block(0,1.934,-.366,w,.184,.126,walnut);
+  for(let j=0;j<n;j++) {
+    const u=w*((j+.5)/n-.5);
+    if(saddles){
+      block(u,1.036,-.097,.152,.283,.72,honey);
+      const at=([x,y,v])=>[x+u,y,v];
+      saddle({
+        block:(x,...args)=>block(u+x,...args),
+        loop:(x,...args)=>loop(u+x,...args),
+        strip:(a,b,...args)=>strip(at(a),at(b),...args)
+      },[0x883c32,0x334b5e,pine][j%3]);
+      continue;
+    }
+    block(u,1.99,-.168,.074,.072,.435,honey);
+    const bridle=j%3===1;
+    loop(u,1.473,-.023,.203,.443,bridle?.031:.105,leather);
+    loop(u,1.493,-.019,.249,.491,.026,bridle?oak:brass);
+    for(const s of signs){
+      const x=u+s*.226;
+      strip([x,1.495,.029],[u+s*.134,.526,.029],.043,leather);
+      block(x,1.345,.043,.093,.119,.036,brass);
+      loop(u+s*.134,.575,.051,.065,.065,.015,iron,12);
+    }
+    if(bridle) block(u,.526,.049,.276,.04,.047,iron);
+    else loop(u,.915,.052,.158,.532,.019,walnut);
+  }
+}
+function bench({block,round,P:fPoint},w,rnd) {
+  for(const s of signs) for(const t of signs) block(s*(w/2-.16),0,t*.405,.111,.91,.11,walnut);
+  block(0,.846,0,w,.106,1.027,oak);
+  block(0,.183,0,w-.31,.058,.812,honey);
+  block(0,.947,-.457,w,.176,.067,walnut);
+  for(let j=0;j<6;j++) {
+    const x=((j+.5)/6-.5)*(w-.37),z=rnd()*.492-.22;
+    const h=.11+rnd()*.098;
+    if(j%2){
+      round(x,.952,z,.082,h,.085,0x415045);
+      round(x,.952+h,z,.088,.032,.035,0x415045);
+      round(x,.984+h,z,.032,.067,.031,honey);
+    } else {
+      block(x,.952,z,.262,.047,.11,walnut);
+      block(x,.999,z,.273,.042,.114,honey);
+      block(x,1.041,z,.11,.031,.047,leather);
+    }
+  }
+  // A halter left halfway through its cleaning; a cotton rag over the edge.
+  const rag=w*.24;
+  block(rag,.953,.384,.406,.019,.297,linen);
+  for(let i=0;i<7;i++) {
+    const h=.23+.047*Math.sin(i*1.5);
+    block(rag+.058*(i-3),.96-h,.521,h*.02+.057,h,.023,i===1||i===5?0x535b58:linen);
+  }
+  const band=(q,r)=>fPoint(Math.cos(q)*r-.19*w,.962,.235+.46*r*Math.sin(q));
+  for(let i=0;i<22;i++){
+    const a=i*TAU/22,b=a+TAU/22;
+    quad(band(a,.258),band(b,.258),band(b,.32),band(a,.32),leather);
+  }
+  block(-.19*w,.961,.368,.083,.024,.064,brass);
+  for(const side of signs) {
+    const x=side*w*.38;
+    round(x,.241,0,.19,.345,.223,oak);
+    for(const y of [.298,.534]) round(x,y,0,.203+(y-.298)*.087,.037,.209+(y-.298)*.087,iron);
+  }
+}
+function locker({block,loop},w,rnd) {
+  const n=Math.max(1,Math.floor(w/1.35));
+  for(let i=0;i<n;i++) {
+    const a=w/n-.045, u=((i+.5)/n-.5)*w;
+    block(u,.047,0,a,.952,.781,oak);
+    block(u,1.002,0,a+.041,.077,.851,honey);
+    for(const s of signs) {
+      block(u+s*a*.43,.094,.386,.079,.901,.041,iron);
+      block(u+s*a*.43,.085,-.393,.079,.93,.037,iron);
+    }
+    block(u,.782,.406,.095,.262,.053,iron);
+    loop(u,.872,.439,.057,.063,.014,brass);
+    if(rnd()>.5) for(let j=0;j<3;j++){
+      const z=j*.091;
+      block(u,1.08+z,0,a*.72-z,.095,.642,j===1?linen:pine);
+    }
+  }
+}
+
+function structure(p,f,L,D) {
+  const {block,P}=f;
+  const boxes=!['harness','coach'].includes(p.id),h=p.h;
+  const n=Math.round(L/3.75);
+  const face=s=>(p.d>p.w?'x':'z')+((p.id==='coach'?-s:s)>0?'+':'-');
+  surface(112);
+  for(let i=0;i<n;i++){
+    const u=L*((i+.5)/n-.5);
+    block(u,h-.236,0,.222,.235,D-.6,walnut);
+    for(const s of signs) {
+      if(p.doors.some(([side,x,w])=>side===face(s) && Math.abs(x-u)<w/2+.19)) continue;
+      block(u,h-.338,s*(D/2-.789),.304,.101,.95,oak);
+      block(u,h-.563,s*(D/2-.59),.162,.231,.364,walnut);
+    }
+  }
+  for(const s of signs) {
+    const v=s*(D/2-.403);
+    block(0,h-.275,v,L-.64,.268,.154,oak);
+    // Leave the thresholds clear, including the small rear wicket.
+    let start=-L/2+.33;
+    const plinth=end=>{
+      if(end>start) block((start+end)/2,.018,v,end-start,.28,.155,walnut);
+    };
+    for(const [side,u,w] of p.doors) if(side===face(s)){
+      plinth(u-w/2-.06);
+      start=u+w/2+.06;
+    }
+    plinth(L/2-.33);
+    block(s*(L/2-.393),.018,0,.14,.274,D-.682,walnut);
+    block(0,h-.433,s*D*.213,L-.65,.194,.172,walnut);
+    if(p.id==='coach') block(s*7.35,h-.451,0,.286,.215,D-.64,oak);
+    if(boxes){
+      // Flush cast grates in the gutters behind the box sills.
+      const z=s*(D/2-4.773);
+      block(0,.002,z,L-.68,.009,.207,0x413b38);
+      for(let i=0;i<L/.154-5;i++){
+        const u=.37+i*.154-L/2;
+        quad(P(u,.012,z-.097),P(u+.064,.012,z-.097),P(u+.064,.012,z+.097),P(u,.012,z+.097),0x81766a);
+      }
+    }
+  }
+  surface(0);
+}
+function lamp([x,y,z],h) {
+  ring(x,y+3.158,z,.018,h-3.16,.018,iron,6);
+  ring(x,y+2.608,z,.071,.099,.177,iron,8);
+  surface(0,121);
+  ring(x,y+2.707,z,.128,.31,.157,0xffdc93,8);
+  surface(0);
+  for(const s of signs) for(const t of signs) ring(x+s*.104,y+2.693,z+t*.104,.012,.348,.012,iron,4);
+  ring(x,y+3.017,z,.208,.102,.085,iron,8);
+  ring(x,y+3.119,z,.095,.071,.067,brass,8);
+}
+
+export function buildStud(p,y) {
+  const long=p.d>p.w, coach=p.id==='coach', rnd=randomStream(1906+p.x);
+  const L=long?p.d:p.w,D=long?p.w:p.d;
+  const point=(u,b,v)=>long?[p.x+(coach?-v:v),y+b,p.z+u]:[p.x+u,y+b,p.z+v];
+  structure(p,frame(point,long),L,D);
+  let number=0;
+  for(const [kind,x,z,w,d,coat,side] of p.items) {
+    const u=long?z:x, v=long?(coach?-x:x):z;
+    const a=long?d:w, b=long?w:d, dir=v>0?-1:1;
+    const local=(du=0,dv=0,s=dir)=>frame((i,h,j)=>point(u+du+i,h,v+dv+j*s),long);
+    const across=frame((i,h,j)=>point(u-Math.sign(u)*j,h,v+i),!long);
+    const f=local();
+    switch(kind){
+      case 'stall': {
+        bed(f,a,rnd);
+        partition(local(side*(a/2-.075)));
+        if(v>0) partition(local(-side*(a/2-.075)));
+        stall(f,a,coat,++number,long?dir:-dir);
+        manger(local(0,-dir*1.75),a-.17);
+        if(coat>=0) horse(f,coat,p.id==='workhorses',rnd);
+        break;
+      }
+      case 'partition': partition(f); break;
+      case 'manger': {
+        bed(local(0,1.75),a+.29,rnd);
+        manger(f,a);
+        break;
+      }
+      case 'vehicle': vehicle(local(0,0,1),across,coat); break;
+      case 'wheels':
+        for(let i=-1;i<=1;i++) {
+          wheel(f,i*1.58,.68,0,.68,oak);
+          f.block(i*1.58,.012,0,1.18,.081,.57,walnut);
+        }
+        break;
+      case 'pillar':
+        f.block(0,0,0,.224,p.h,.224,pine);
+        for(const h of [.04,p.h-.52]) f.block(0,h,0,.278,.27,.278,iron);
+        break;
+      case 'bench': bench(across,b,rnd); break;
+      case 'locker':
+        locker(a>b?f:across,Math.max(a,b),rnd);
+        if(p.id==='workhorses') {
+          // Hang the traces above the bins in the working stable.
+          f.block(0,2.218,-.453,a,.144,.22,oak);
+          for(const s of signs) {
+            const x=s*.34;
+            f.block(x,2.208,-.316,.075,.071,.32,honey);
+            f.loop(x,1.892,-.264,.164,.339,.046,leather);
+            f.loop(x,1.89,-.258,.179,.352,.011,brass);
+            for(const k of signs) {
+              f.strip([x+k*.161,2.013,-.228],[x+k*.198,1.381,-.228],.037,walnut);
+              f.loop(x+k*.198,1.388,-.221,.038,.047,.013,iron);
+            }
+          }
+        }
+        break;
+      case 'saddles': leatherwork(across,b,true); break;
+      case 'collars': leatherwork(f,a,false); break;
+      case 'stand':
+        for(const t of signs) for(const s of signs) f.block(t*.215,0,s*.311,.086,1.034,.086,honey);
+        saddle(f,leather);
+        break;
+    }
+  }
+  for(const [x,z] of p.lamps) lamp([p.x+x,y,p.z+z],p.h);
+}

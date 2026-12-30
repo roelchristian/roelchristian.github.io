@@ -1,3 +1,5 @@
+import {yardDoors,yardPlans,yardStep,yardRoom,yardMap} from './yardPlan.js';
+
 // XLII–XLIII. Local metres east and south of the north-west corner.
 // Walls, thresholds and furniture are shared by the walk, mesh and maps.
 export const serviceFloor=22.29, flight=3.32;
@@ -137,20 +139,28 @@ function lodging(upper) {
   return p;
 }
 export const kitchen=cookhouse(), lower=lodging(false), upper=lodging(true);
-export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side);
+export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side).concat(yardDoors);
 export const servicePlan=c=>c.service==='kitchen'?kitchen:c.serviceRise>=flight/2?upper:lower;
 export function serviceRoom(c) {
+  if(yardPlans.has(c.service)) return yardRoom(yardPlans.get(c.service),c);
   const p=servicePlan(c),e=p.west-c.z,s=c.x-p.north;
   return p.rooms.find(r=>e>=r.l&&e<=r.r&&s>=r.n&&s<=r.s)?.name??'Annexe passage';
 }
 export function serviceDoor(c,survey) {
-  if(survey||c.boat||c.inSee||c.inPalace||c.inChurch||c.serviceRise>0||c.x<49||c.x>84) return;
+  if(survey||c.boat||c.inSee||c.inPalace||c.inChurch||c.serviceRise>0||c.x<3||c.x>275||c.z< -365||c.z> -14) return;
+  let best,nearest=Infinity;
   for(const site of serviceDoors) {
     if(c.service&&c.service!==site.service) continue;
     const {x,z,dx,dz,width}=site;
     const a=c.x-x,b=c.z-z,forward=(c.service?-1:1)*(a*dx+b*dz);
-    if(forward>0&&forward<(c.service?1.92:2.32)&&Math.abs(a*dz-b*dx)<width/2+.32) return site;
+    // A boundary wall runs two metres behind the two northern ranges.
+    const lane=dx===-1 && (site.service==='stable'||site.service==='carriage');
+    if(forward>0 && forward<(c.service?1.92:lane?1.5:site.label?2.85:2.32) &&
+       Math.abs(a*dz-b*dx)<width/2+.32 && a*a+b*b<nearest) {
+      best=site; nearest=a*a+b*b;
+    }
   }
+  return best;
 }
 export function crossService(c,site) {
   const {x,z,dx,dz,service}=site;
@@ -161,6 +171,7 @@ export function crossService(c,site) {
 // A continuous walking surface runs over the two ten-tread flights.
 // The height check closes the drop at the upper landing and the underside.
 export function serviceStep(c,x,z) {
+  if(yardPlans.has(c.service)) return c.serviceRise===0 && yardStep(yardPlans.get(c.service),x,z);
   const p=servicePlan(c),e=p.west-z,s=x-p.north;
   if(e<.65||e>p.w-.65||s<.65||s>p.d-.65) return false;
   const hit=b=>Math.abs(e-b.e)<b.w/2+.2&&Math.abs(s-b.s)<b.d/2+.2;
@@ -178,6 +189,7 @@ export function serviceStep(c,x,z) {
   return true;
 }
 export function serviceMap(ctx,c,camera) {
+  if(yardPlans.has(camera.service)) return yardMap(yardPlans.get(camera.service),ctx,c,camera);
   const p=servicePlan(camera);
   ctx.translate(camera.z-p.west,p.north-camera.x);
   ctx.fillStyle=c.halo; ctx.fillRect(0,0,p.w,p.d);

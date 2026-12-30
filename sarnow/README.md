@@ -124,6 +124,12 @@ The [landing](./?view=landing) has a sloping approach and two low boarding tread
 
 The [Seehaus](./?view=seehaus) opens on the carriage side. The Lake house entry in the directory faces the three arches from the lake lawn. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
 
+## Stable yard and folwark
+
+From the [stable yard](./?view=stables), enter the [riding stable](./?view=stable), [carriage stables](./?view=carriage), [working stable](./?view=workhorses), [harness room](./?view=harness) or [coach house](./?view=coach). Six loose boxes are open for inspection. The eighteen horses and five vehicles are stationary. Press E at an outside door to enter and X at any exit to leave, or tap the prompt. Riders dismount on entry and recover their previous pace outside. Select the minimap to see the doors, stalls and fittings.
+
+The [home farm](./?view=folwark) has eighteen walkable buildings. Visit the [weighing floor](./?view=granary-interior), [threshing barn](./?view=barn), [hay barn](./?view=eastBarn), [smithy and wheelwright’s shop](./?view=forge), [wash-house](./?view=laundry), [forcing house](./?view=glass) and [first cottage](./?view=cottage1). The other links use `cottage2` to `cottage4`, `store1` to `store4` and `shed1` to `shed4`. The granary opens on the ground floor only. Uses of the smaller ranges, internal divisions and furnishings are interpretations of the working courts on XXIV and XXIX.
+
 ## Kitchen and servants’ annexe
 
 Start in the [kitchen](./?view=kitchen) or the [servants’ annexe](./?view=annexe). The map entries take you to their doors. Press E to enter and X to leave, or tap the prompt. The north door beside the serving table opens on the covered way to the palace pantry. The east door beyond the serving pantry leads under the shorter roof to the annexe. Both crossings remain open to the yard.

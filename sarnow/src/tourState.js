@@ -1,3 +1,4 @@
+import {yardPlans} from './yardPlan.js';
 import {serviceStep,serviceFloor} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeStep} from './seeAccess.js';
@@ -77,7 +78,7 @@ export function resumePosition(saved) {
   const parish=[latin,greek,family].find(p=>p.label===saved.parish) || null;
   if(!view || (saved.parish && !parish) || (survey && !view.y)) return;
   const service=saved.service??null;
-  if(service!==null && (!['kitchen','annexe'].includes(service)||survey||riding||parish||inSee||inPalace||skiff||saved.gallery||saved.stairTime!=null)) return;
+  if(service!==null && ((!['kitchen','annexe'].includes(service)&&!yardPlans.has(service))||survey||riding||parish||inSee||inPalace||skiff||saved.gallery||saved.stairTime!=null)) return;
   if(skiff && (survey || riding || parish || inSee || inPalace)) return;
   const boats=[createBoat(),createBoat(true)];
   let boat=null;

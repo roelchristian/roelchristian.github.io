@@ -34,7 +34,13 @@ export const farmWalls=[
 ];
 export const farmBeds=[];
 for(const x of [162.5,190]) for(const z of [-75,-93,-116.5,-133]) farmBeds.push([x,z,23,15]);
-for(const z of cottages) for(const offset of [-5,0,5]) farmBeds.push([252,z+offset,9,4]);
+// Keep a path from each cottage door to the lane between the plots.
+for(const z of cottages) {
+  for(const offset of [-5,5]) farmBeds.push([252,z+offset,9,4]);
+  for(const offset of [-1.93,1.93]) farmBeds.push([252,z+offset,9,2.14]);
+  farmBuildings.push([268.73,z+6.45,1,2.9]); // stacked firewood
+}
+farmBuildings.push([117,-296.22,4,.82]); // spare wheels at the smithy
 
 // The last bend of B–B′ on XXIX starts at the fork by the orchard.
 export const farmBend=[[58,-225],[81,-230],[84,-231],[86,-233],[87.3,-236],[88,-241],[88,-278]];
@@ -51,5 +57,7 @@ export const farmRoads=[
   [[[194.4,-301],[218,-301]],2.3], [[[218,-228],[218,-344],[234,-344]],2],
   [[[263,-228],[218,-228]],2], [[[263,-261],[218,-261]],2],
   [[[218,-319.5],[246,-319.5],[246,-295],[263,-295]],2],
-  [[[246,-319.5],[246,-328],[263,-328]],2]
+  [[[246,-319.5],[246,-328],[263,-328]],2],
+  ...cottages.map(z=>[[[257.14,z],[246,z]],1.35]),
+  ...[[-210,-228],[-244,-261],[-277,-295]].map(([z,end])=>[[[246,z],[246,end]],1.35])
 ];

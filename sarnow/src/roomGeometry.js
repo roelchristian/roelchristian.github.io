@@ -1,15 +1,18 @@
+import {yardPlans} from './yardPlan.js';
+import {buildYard,yardLight} from './yardRooms.js';
 import {localMesh} from './mesh.js';
 import {indoorRanges} from './indoorMesh.js';
 import {buildFamilyChapel,chapelWalls,chapelFurniture} from './familyChapel.js';
 import {buildService,serviceLight} from './serviceInterior.js';
 import {kitchen,lower,upper} from './servicePlan.js';
 
-export const roomLayout=name=>JSON.stringify(name==='chapel'?[chapelWalls,chapelFurniture]:[kitchen,lower,upper]);
+export const roomLayout=name=>JSON.stringify(yardPlans.get(name)??(name==='chapel'?[chapelWalls,chapelFurniture]:[kitchen,lower,upper]));
 
 export function roomGeometry(name,lighting) {
-  const {data}=localMesh(name==='chapel'?buildFamilyChapel:()=>buildService(name));
-  return {mesh:{...indoorRanges(data),radius:0,data:{count:data.count,bytes:data.bytes.subarray(0,data.count*20)}},
-    lights:lighting?serviceLight():null};
+  const yard=yardPlans.get(name);
+  const {data}=localMesh(yard?()=>buildYard(yard):name==='chapel'?buildFamilyChapel:()=>buildService(name));
+  return {mesh:{...indoorRanges(data),radius:0,wash:yard?yardLight(yard):null,data:{count:data.count,bytes:data.bytes.subarray(0,data.count*20)}},
+    lights:lighting&&!yard?serviceLight():null};
 }
 
 // Only prepare buildings the visitor actually approaches. A direct jump,
@@ -19,6 +22,17 @@ export function prepareRooms(gl,upload,preload) {
   let worker,lights;
   function save(name,scene) {
     if(gl.isContextLost()) return;
+    // Bound the GPU cache on a long ride through the working courts.
+    if(yardPlans.has(name)) {
+      const old=[...meshes.keys()].filter(key=>yardPlans.has(key));
+      if(old.length>=3) {
+        const mesh=meshes.get(old[0]);
+        gl.deleteVertexArray(mesh.vao);
+        gl.deleteBuffer(mesh.buffer);
+        meshes.delete(old[0]);
+        tried.delete(old[0]);
+      }
+    }
     upload(scene.mesh);
     gl.bindVertexArray(null);
     meshes.set(name,scene.mesh);

@@ -5,6 +5,8 @@ import {holdLight,refreshMirror,resolutionBudget,viewDensity,pixelRatio} from '.
 import {preparePalace,palaceWindows} from './palaceRender.js';
 import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
+import {yardPlans} from './yardPlan.js';
+import {washSize,yardFragment} from './yardRooms.js';
 import {indoorRanges,indoorDrawer,servicePartitions,wallVisibility} from './indoorMesh.js';
 import {prepareRooms} from './roomGeometry.js';
 import {kitchen,lower,upper,flight,serviceFloor,serviceDoors} from './servicePlan.js';
@@ -165,7 +167,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   function upload(block) {
     block.vao=gl.createVertexArray();
     gl.bindVertexArray(block.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    block.buffer=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,block.buffer);
     transfer(gl.ARRAY_BUFFER,block.data.bytes.subarray(0,block.data.count*20));
     block.count=block.data.count;
     block.radius=Math.sqrt(block.radius);
@@ -353,7 +356,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1;
   let last='', lastWater=-1, drawHorse, lastHorse;
-  let palace,rooms,panes,fall,serviceShader,serviceWash;
+  let palace,rooms,panes,fall,serviceShader,serviceWash,yardShader,yardWash,lastYard;
   function furnishPalace(approaching) {
     const interior=getPalace(approaching);
     if(!interior) return;
@@ -429,11 +432,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(Math.abs(x-family.x)<23 && Math.abs(z-family.z)<23) {
         indoor.approach('chapel');
         loadStatuary();
-      } else if(x>32 && x<101 && z<0 && z> -84) {
+      } else if(x>0 && x<282 && z<0 && z> -370) {
         let nearest,dist=18**2;
         for(const door of serviceDoors) {
           const d=(x-door.x)**2+(z-door.z)**2;
-          if(d<dist) {nearest=door;dist=d;}
+          if(d<dist && (!yardPlans.has(door.service) || d<8**2)) {nearest=door;dist=d;}
         }
         if(nearest) indoor.approach(nearest.service);
       }
@@ -501,6 +504,23 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform3fv(loc.upDir,u);
         gl.uniform2f(loc.lens,fx,fy);
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
+      }
+      const yard=yardPlans.get(camera.service);
+      if(yard) {
+        const interior=indoor.get(yard.id);
+        yardShader??=program('#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,yardFragment);
+        yardWash??=texture(2,washSize,washSize,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);
+        gl.bindTexture(T,yardWash);
+        if(lastYard!==yard.id) {
+          gl.texSubImage2D(T,0,0,0,washSize,washSize,gl.RGBA,gl.UNSIGNED_BYTE,interior.wash);
+          lastYard=yard.id;
+        }
+        set(yardShader);
+        gl.uniform4f(yardShader.u.plan,yard.x,yard.z,yard.w,yard.d);
+        gl.uniform1f(yardShader.u.sill,['cottage','laundry'].includes(yard.kind)?1:1.45);
+        gl.uniform1f(yardShader.u.roofHeight,yard.kind==='glass'?-yard.h:yard.h);
+        drawRoom(interior,seen);
+        return;
       }
       if(camera.service) {
         const interior=indoor.get(camera.service);
