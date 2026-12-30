@@ -30,6 +30,23 @@ const pick=values=>values[Math.floor(rng()*values.length)];
 const limestone=0xdacbae, gravel=0xd9c5a2, hedge=0x4d682e;
 const greens=[0x465e32,0x607b39,0x354f32,0x75873e,0x4f6b33,0x394f2f];
 
+// The lawn and the principal floor both meet the 22 m datum. Cut the
+// lawn inside the masonry instead of relying on depth order. Only split
+// cells at the plinth, leaving the survey grid and planting seed intact.
+function besidePalace(a,b,c,d,grass) {
+  const xs=[a[0],...[-41.8,-28.2,-9.8,9.8,28.2,41.8].filter(x=>x>a[0] && x<c[0]),c[0]];
+  const zs=[a[2],...[-44.8,-23.8,-20.8,-2.2,.8].filter(z=>z>a[2] && z<c[2]),c[2]];
+  function point(x,z) {
+    const u=(x-a[0])/(c[0]-a[0]),v=(z-a[2])/(c[2]-a[2]);
+    return [x,(a[1]*(1-u)+b[1]*u)*(1-v)+(d[1]*(1-u)+c[1]*u)*v,z];
+  }
+  for(let i=1;i<xs.length;i++) for(let j=1;j<zs.length;j++) {
+    const l=xs[i-1],r=xs[i],n=zs[j-1],f=zs[j],x=Math.abs((l+r)/2),z=(n+f)/2;
+    if(x<41.8 && (x<9.8?z> -23.8 && z<.8:x>28.2?z> -44.8 && z<.8:z> -20.8 && z< -2.2)) continue;
+    quad(point(l,n),point(r,n),point(r,f),point(l,f),grass);
+  }
+}
+
 function meadow() {
   surface(1);
   const coords=[];
@@ -54,6 +71,10 @@ function meadow() {
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
     const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
     const grass=tint(Math.abs(x)<90 && z<107 && z> -100?0x8b984f:0x85904b,.98+.04*(x<=lo||z<=lo||x>hi||z>hi?forestRng():rng()));
+    if(x> -42 && coords[i-1]<42 && z> -45 && coords[j-1]<1) {
+      besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
+      continue;
+    }
     if(!fine[j][i]) { quad(a[i-1],a[i],b[i],b[i-1],grass); continue; }
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const nx=Math.ceil(dx/1.55),nz=Math.ceil(dz/1.55);

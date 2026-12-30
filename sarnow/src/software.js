@@ -10,7 +10,7 @@ import {wicketAngles} from './roseWall.js';
 import {sapling,spacing} from './woodland.js';
 import {clearCentre,valleyLimit} from './forestPlan.js';
 import {buildInterior} from './palaceInterior.js';
-import {palaceVisibility} from './palaceRender.js';
+import {palaceVisibility,palaceWindows} from './palaceRender.js';
 import {palaceDoors} from './palaceDoors.js';
 import {family} from './churchPlan.js';
 import {buildFamilyChapel} from './familyChapel.js';
@@ -143,14 +143,14 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       pixels=new Uint32Array(image.data.buffer);
       buffer=raster(w,h,pixels);
     }
-    const throughWindow=inPalace && y>=21.9;
-    if(!enclosed || throughWindow) outside();
     const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
     const forward=[sy*cp,sp,-cy*cp],right=[cy,0,sy],up=cross(right,forward);
     const focal=.5*Math.min(h,Math.sqrt(w*h))/Math.tan((camera.fov??57)*Math.PI/360);
     const halfX=w/(2*focal),halfY=h/(2*focal);
     const seen=viewTest([x,y,z],forward,right,up,2*focal/w,2*focal/h);
     const visible=inPalace?palaceVisibility(camera,seen):seen;
+    const throughWindow=inPalace && palaceWindows(camera,seen);
+    if(!enclosed || (inPalace && y>=21.9)) outside();
     const {sun,ambient,beam,dusk}=daylight(minutes,weather.day);
     const cloud=weather.sky[0],snow=weather.cycle[3];
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
@@ -166,10 +166,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     }
     function draw(mesh,matrix,cutCellar=false,throughGlass=false) {
       const inside=enclosed && !throughGlass;
+      const test=throughGlass?throughWindow:visible;
       const {xyz,bytes,normals,runs,sizes}=mesh;
       let total=0;
       for(const run of runs) {
-        if(!matrix && !visible(run)) continue;
+        if(!matrix && !test(run)) continue;
         const distance=matrix?0:Math.max(0,x-run.r,run.l-x,y-run.t,run.b-y,z-run.f,run.n-z);
         const limit=distance*(distance>100?1.4:.64)/focal;
         if(run.max<limit || distance>Math.max(800,y*4)) continue;
@@ -231,6 +232,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       if(meter.enabled && total) meter.count(3*total);
     }
+    if(!inPalace) doors?.reset();
     if(inPalace) {
       draw(room('palace',buildInterior));
       drawLeaf=draw;

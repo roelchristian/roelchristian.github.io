@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {doors,upperDoors,doorMotion} from '../src/palaceDoors.js';
+import {storey} from '../src/palaceStairs.js';
+import {palaceWindows} from '../src/palaceRender.js';
+import {cross,batches} from '../src/mesh.js';
+import {viewTest} from '../src/visibility.js';
+import {northViews} from '../src/northViews.js';
+import {buildPark} from '../src/park.js';
+
+const open=Math.PI/2;
+function walk(door) {
+  const move=doorMotion();
+  return (along,across=0,rise=door.upper?storey:0)=>{
+    const x=door.s+(door.east?along+door.offset:across);
+    const z=-11-door.e-(door.east?across:along+door.offset);
+    return move(x,z,rise).get(door)||0;
+  };
+}
+// Every ground- and first-floor opening must clear a direct approach
+// from either side before the eye reaches the plane of the door.
+for(const door of [...doors,...upperDoors]) for(const sign of [-1,1]) {
+  const step=walk(door);
+  let last=0;
+  for(let i=18;i>=4;i--) {
+    const angle=step(sign*i/10);
+    assert(angle>=last);
+    last=angle;
+  }
+  assert.equal(last,open);
+  assert.equal(step(0,0,door.upper?0:storey),0);
+}
+const small=doors.find(d=>d.s===7.84 && d.e===1.33);
+const passing=walk(small);
+for(let i=-20;i<=20;i++) assert.equal(passing(.38,i/10),0);
+const step=walk(small);
+assert.equal(step(-1.8),0);
+const halfway=step(-1);
+assert(halfway>0 && halfway<open);
+assert.equal(step(-1),halfway);
+for(const d of [-.4,0,.35,1,1.8,2,1.9,2,2,1,.2,-.2,0,1,2,3]) assert.equal(step(d),open);
+let last=open;
+for(let i=35;i<56;i++) {
+  const angle=step(i/10);
+  assert(angle<=last && last-angle<.13);
+  last=angle;
+}
+assert.equal(last,0);
+
+function windowView([e,x,yaw,pitch,upper]) {
+  const y=23.69+(upper?storey:0),z=-11-e;
+  const f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
+  const r=[Math.cos(yaw),0,Math.sin(yaw)],fy=1/Math.tan(57*Math.PI/360);
+  return palaceWindows({x,y,z},viewTest([x,y,z],f,r,cross(r,f),fy*9/16,fy));
+}
+assert.equal(windowView([9.75,0,Math.PI,-.62]),null);
+assert.equal(windowView([2.29,7.83,.09,-1.15]),null);
+const lake=windowView(northViews['jozef-lake']);
+assert(lake({l:-62,r:-60,n:422,f:424,b:0,t:0}));
+
+// Grass used to share the floor's depth. Check the actual terrain on
+// both sides of each return, retaining the open courts between wings.
+buildPark();
+let court=false;
+for(const {data:{bytes,xyz,count}} of batches.values()) {
+  for(let i=0;i<count;i+=3) {
+    if(bytes[i*20+19]!==1) continue;
+    const p=i*5;
+    const l=Math.min(xyz[p],xyz[p+5],xyz[p+10]),r=Math.max(xyz[p],xyz[p+5],xyz[p+10]);
+    if(l>42 || r< -42) continue;
+    const n=Math.min(xyz[p+2],xyz[p+7],xyz[p+12]),f=Math.max(xyz[p+2],xyz[p+7],xyz[p+12]);
+    if(n>1 || f< -45) continue;
+    if(l<=16 && r>=16 && n<=-28 && f>=-28) court=true;
+    const intersects=(a,b,c,d)=>r>a && l<b && f>c && n<d;
+    assert(!intersects(-9.7,9.7,-23.7,.7));
+    assert(!intersects(-41.7,41.7,-20.7,-2.3));
+    assert(!intersects(-41.7,-28.3,-44.7,.7));
+    assert(!intersects(28.3,41.7,-44.7,.7));
+  }
+}
+assert(court);
+console.log('Palace thresholds, floor clearance and window views passed.');

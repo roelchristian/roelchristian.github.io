@@ -1,5 +1,5 @@
 import {box,ring,surface,localMesh} from './mesh.js';
-import {openings} from './palacePlan.js';
+import {groundPlan,openings} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {storey} from './palaceStairs.js';
 import {doorHeight} from './palaceRooms.js';
@@ -81,23 +81,83 @@ function leaf(h,oak) {
   for(const y of [.26,h*.5,h-.42]) ring(0,y,0,.023,.165,.023,0xae7a35,8);
 }
 
+const rightAngle=Math.PI/2;
+function ease(u) {
+  u=Math.max(0,Math.min(1,u));
+  return u*u*(3-2*u);
+}
 export function doorAngle(door,x,z,still=false) {
-  if(still) return Math.PI/2;
+  if(still) return rightAngle;
   const de=-11-z-door.e,ds=x-door.s;
   const across=Math.max(0,Math.abs(door.east?de:ds)-door.w/2);
   const along=(door.east?ds:de)-door.offset;
-  // Start earlier on the swing side so even a runner clears the edge.
+  // Leave enough room on the swing side for the entire panel to turn.
   const reach=along*door.swing>0?door.span:0;
-  const dist=Math.hypot(Math.max(0,Math.abs(along)-reach),across*2.1);
-  const start=door.hinges.length===2?3.45:2.65;
-  const u=Math.max(0,Math.min(1,(start-dist)/(start-.7)));
-  return Math.PI/2*u*u*(3-2*u);
+  const dist=Math.hypot(Math.max(0,Math.abs(along)-reach),across*3);
+  const start=door.hinges.length===2?2.1:1.65;
+  return rightAngle*ease((start-dist)/(start-.42));
+}
+
+const allDoors=[...doors,...upperDoors];
+// A short approach may still be on the other side of a partition in
+// the private rooms. Test the segment to the opening in plan coordinates.
+function clearApproach(door,de,ds) {
+  const plan=door.upper?firstPlan:groundPlan;
+  for(const [l,n,r,f] of plan.walls) {
+    const a=(l-door.e)/(de||1e-9),b=(r-door.e)/(de||1e-9);
+    const c=(n-door.s)/(ds||1e-9),d=(f-door.s)/(ds||1e-9);
+    if(Math.max(0,Math.min(a,b),Math.min(c,d))<Math.min(1,Math.max(a,b),Math.max(c,d))) return false;
+  }
+  return true;
+}
+
+// Measure the walker's actual path, independent of head turns and frame
+// rate. Hold an opened leaf through small reversals, then close it over
+// the next two metres. No clock or extra frames are needed at rest.
+export function doorMotion() {
+  const angles=new Map();
+  let prevX,prevZ,prevRise;
+  return (x,z,rise=0,still=false,inside=true)=>{
+    const dx=x-prevX,dz=z-prevZ;
+    const step=Math.hypot(dx,dz);
+    const reset=!inside || still || !Number.isFinite(step) || step>2 || Math.abs(rise-prevRise)>.8;
+    prevX=x;prevZ=z;prevRise=rise;
+    if(reset) angles.clear();
+    if(!inside || still || (!reset && !step)) return angles;
+    let next,nextAngle,nearest=Infinity;
+    for(const door of allDoors) {
+      if(Math.abs(rise-(door.upper?storey:0))>.65) {angles.delete(door);continue;}
+      const de=-11-z-door.e,ds=x-door.s;
+      const across=door.east?de:ds,along=(door.east?ds:de)-door.offset;
+      const gap=Math.max(0,Math.abs(across)-door.w/2);
+      const distance=Math.hypot(gap,along);
+      if(angles.has(door)) {
+        const hold=door.span+2.35;
+        if(distance>=hold+2) angles.delete(door);
+        else if(distance>hold) angles.set(door,Math.min(angles.get(door),rightAngle*ease((hold+2-distance)/2)));
+      }
+      if(gap>.7 || distance>door.span+2.1) continue;
+      // Keep the throat clear even when sidestepping or arriving by map.
+      if(gap===0 && (Math.abs(along)<.19 || Math.abs(along+door.offset)<.19)) {angles.set(door,rightAngle);continue;}
+      const normal=door.east?dx:-dz,side=door.east?-dz:dx;
+      if(reset || Math.abs(normal)<.48*step || normal*along>=0) continue;
+      if(Math.abs(across-along*side/normal)>door.w/2+.12) continue;
+      if(distance>=nearest) continue;
+      const angle=doorAngle(door,x,z);
+      if(angle>0 && clearApproach(door,de,ds)) {
+        nearest=distance;next=door;nextAngle=angle;
+      }
+    }
+    if(next && nextAngle>(angles.get(next)||0)) angles.set(next,nextAngle);
+    return angles;
+  };
 }
 
 export function palaceDoors(upload,draw) {
   const models=new Map(), matrix=new Float32Array(16);
   matrix[5]=matrix[15]=1;
-  const leaves=[...doors,...upperDoors].map(door=>{
+  const motion=doorMotion();
+  const leaves=allDoors.map(door=>{
     const h=doorHeight(door.w,door.upper), key=h+(door.oak?' oak':' ivory');
     if(!models.has(key)) {
       const mesh=localMesh(()=>leaf(h,door.oak));
@@ -111,7 +171,8 @@ export function palaceDoors(upload,draw) {
     const bounds={l:door.s-dx,r:door.s+dx,b:floor,t:floor+h,n:-11-door.e-dz,f:-11-door.e+dz};
     return [door,models.get(key),bounds];
   });
-  return (x,z,still,rise=0,visible)=>{
+  function drawDoors(x,z,still,rise=0,visible,inside=true) {
+    const angles=motion(x,z,rise,still,inside);
     // The book gallery is the only room with door leaves on both levels.
     const library=x< -9 && x> -22 && z> -11;
     for(const [door,model,bounds] of leaves) {
@@ -120,7 +181,7 @@ export function palaceDoors(upload,draw) {
       if(!door.upper && rise===storey && !(library && door.e<0 && door.s>=-20.8 && door.s<=-10)) continue;
       matrix[13]=door.upper?22+storey:22;
       const {e,s,east,w,offset,span,swing,hinges}=door;
-      const angle=doorAngle(door,x,z,still);
+      const angle=still?rightAngle:angles.get(door)||0;
       for(const side of hinges) {
         const a=-side*Math.cos(angle),b=swing*Math.sin(angle);
         const dx=east?b:a,dz=east?-a:-b;
@@ -132,7 +193,9 @@ export function palaceDoors(upload,draw) {
         draw(model,matrix);
       }
     }
-  };
+  }
+  drawDoors.reset=()=>motion(0,0,0,false,false);
+  return drawDoors;
 }
 
 // Within reach of a leaf it has already turned through ninety degrees.

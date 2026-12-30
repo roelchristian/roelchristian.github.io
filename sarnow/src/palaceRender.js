@@ -1,3 +1,4 @@
+import {paneBounds} from './palaceInterior.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
@@ -47,6 +48,40 @@ export function palaceVisibility(camera,seen) {
   const inView=box=>seen(box) && !behindFloor(camera,box,22+storey,wells) &&
     !behindFloor(camera,box,22,serviceWells) && !behindFloor(camera,box,22+atticRise,serviceWells);
   return wallVisibility(camera,inView,partitions);
+}
+
+// Reuse the actual glazing rectangles. A view entirely inside a room
+// needs neither the outdoor scene nor its shadow and reflection passes.
+// Keep a margin around the jambs and retain any partially visible batch.
+export function palaceWindows(camera,seen) {
+  const {x,y,z}=camera;
+  if(y<21.9) return null;
+  const visible=palaceVisibility(camera,seen),windows=[];
+  for(const pane of paneBounds) {
+    const {across,sign}=pane;
+    const p=across?x:z,q=across?z:x;
+    const distance=sign*((across?pane.l:pane.n)-p);
+    if(distance<0 || !visible(pane)) continue;
+    if(distance<.16) return seen;
+    windows.push({across,sign,p,q,distance,
+      lo:((across?pane.n:pane.l)-q-.09)/distance,
+      hi:((across?pane.f:pane.r)-q+.09)/distance,
+      sill:(pane.b-y-.09)/distance,head:(pane.t-y+.09)/distance});
+  }
+  if(!windows.length) return null;
+  return box=>{
+    if(!seen(box)) return false;
+    for(const {across,sign,p,q,distance,lo,hi,sill,head} of windows) {
+      const a=across?box.l:box.n,b=across?box.r:box.f;
+      const far=sign>0?b-p:p-a;
+      if(far<distance-.1) continue;
+      const near=Math.max(distance-.1,sign>0?a-p:p-b);
+      if((across?box.f:box.r)-q<lo*(lo>0?near:far) ||
+         (across?box.n:box.l)-q>hi*(hi>0?far:near)) continue;
+      if(box.t-y>=sill*(sill>0?near:far) && box.b-y<=head*(head>0?far:near)) return true;
+    }
+    return false;
+  };
 }
 
 export function preparePalace(gl,upload,commands=gl,preload=true) {
@@ -100,7 +135,7 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
       const visible=palaceVisibility(camera,seen);
       for(const part of parts) drawPart(part,visible);
       model=uniform;
-      doors(camera.x,camera.z,still,camera.inPalace?camera.palaceRise:-1,visible);
+      doors(camera.x,camera.z,still,camera.inPalace?camera.palaceRise:-1,visible,!!camera.inPalace);
     }
     return {lights,draw};
   };

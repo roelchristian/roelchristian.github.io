@@ -37,8 +37,14 @@ function lining([e,s,side,w],door,plan,panes=false) {
     // coordinates for the chilled edges. No front/back double tint.
     const pt=(u,y)=>[s+de*u+ds*(thickness+.05),22+(attic?atticRise:upper?storey:0)+y,
       -11-e+ds*u-de*(thickness+.05)];
-    surface(66,3);
     const a=pt(-half,glazed),b=pt(half,glazed),l=pt(-half,head),r=pt(half,head);
+    if(panes!==true) {
+      panes.push({across:!!ds,sign:ds?-ds:de,
+        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:a[1],t:r[1],
+        n:Math.min(a[2],r[2]),f:Math.max(a[2],r[2])});
+      return;
+    }
+    surface(66,3);
     tri(a,b,r,0,0xff0000,0xffff00);
     tri(a,r,l,0,0xffff00,0x00ff00);
     return;
@@ -112,12 +118,17 @@ function lining([e,s,side,w],door,plan,panes=false) {
   }
 }
 
-export function buildPanes() {
+function glazing(panes) {
   for(const plan of [groundPlan,firstPlan]) {
-    for(const q of plan.windows) lining(q,false,plan,true);
-    for(const q of plan.outerDoors) lining(q,true,plan,true);
+    for(const q of plan.windows) lining(q,false,plan,panes);
+    for(const q of plan.outerDoors) lining(q,true,plan,panes);
   }
-  for(const q of atticPlan.windows) lining(q,false,atticPlan,true);
+  for(const q of atticPlan.windows) lining(q,false,atticPlan,panes);
+}
+export const paneBounds=[];
+glazing(paneBounds);
+export function buildPanes() {
+  glazing(true);
   surface(0);
 }
 export function buildInterior() {

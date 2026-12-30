@@ -2,7 +2,7 @@ import {drawCommands} from './renderStats.js';
 import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount} from './detail.js';
 import {holdLight,refreshMirror,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
-import {preparePalace} from './palaceRender.js';
+import {preparePalace,palaceWindows} from './palaceRender.js';
 import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
 import {indoorRanges,indoorDrawer,servicePartitions,wallVisibility} from './indoorMesh.js';
@@ -29,10 +29,17 @@ import {width as weatherWidth,height as weatherHeight,wallWeather} from './palac
 import {wicketAngles} from './roseWall.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
-import {terrain,trees,lakeMargin} from './estate.js';
+import {terrain,trees,lakeMargin,lake} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
+
+// The water shader covers a wide rectangle. From a palace window only
+// the surveyed lake (plus a margin for the bank) can reflect the sky.
+const lakeBounds={
+  l:Math.min(...lake.map(p=>p[0]))-12,r:Math.max(...lake.map(p=>p[0]))+12,
+  n:Math.min(...lake.map(p=>p[1]))-12,f:Math.max(...lake.map(p=>p[1]))+12,b:0,t:0
+};
 
 export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress) {
   const budget=resolutionBudget(),renderDensity=viewDensity();
@@ -452,15 +459,15 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       lastLight=now;
     }
     const wickets=wicketAngles(x,z,still);
-    const belowGround=camera.inPalace && y<21.9;
-    const recast=!camera.service && !chapel && !belowGround && cast(x,z,angle,light.sun,wickets,now,running);
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
     const position=[x,y,z],inView=viewTest(position,forward,right,up,fx,fy);
-    const lakeVisible=(!enclosed || camera.inPalace && !belowGround) && y>0 && Math.abs(x)<1040 && z<1320 &&
+    const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
+    const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
+    const lakeVisible=outdoors && y>0 && Math.abs(x)<1040 && z<1320 &&
       (z>135 || ((z> -5 || camera.inPalace) && forward[2]>-.45) || pitch<-.25) &&
-      inView({l:-560,r:560,t:0,b:0,n:128,f:900});
+      outdoors(camera.inPalace?lakeBounds:{l:-560,r:560,t:0,b:0,n:128,f:900});
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.
     const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight);
@@ -516,7 +523,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         set(palace);
         rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
-        if(belowGround) return;
+        if(!outdoors) return;
       }
       const inRoof=camera.inPalace && y>33.12 && !reflect;
       set(land);
@@ -548,8 +555,22 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       }
       const pixel=reflect?1/Math.max(305,h*fy*.45):detailScale;
-      for(const b of blocks) drawVisible(b,seen,eye,pixel);
+      // Project reflected scenery through the same panes, allowing for
+      // wave displacement and small movements between mirror updates.
+      const mirroredBox={};
+      function throughWater(box) {
+        if(!seen(box)) return false;
+        const pad=1+.10*Math.max(x-box.l,box.r-x,z-box.n,box.f-z);
+        mirroredBox.l=box.l-pad;mirroredBox.r=box.r+pad;
+        mirroredBox.n=box.n-pad;mirroredBox.f=box.f+pad;
+        mirroredBox.b=-box.t-pad;mirroredBox.t=-box.b+pad;
+        return outdoors(mirroredBox);
+      }
+      const landscape=camera.inPalace?(reflect?throughWater:outdoors):seen;
+      for(const b of blocks) drawVisible(b,landscape,eye,pixel);
       function visible(p,radius) {
+        if(camera.inPalace) return landscape({
+          l:p.x-radius,r:p.x+radius,n:p.z-radius,f:p.z+radius,b:p.y-radius,t:p.y+radius});
         const dot=v=>(p.x-x)*v[0]+(p.y-eye[1])*v[1]+(p.z-z)*v[2];
         const d=dot(f);
         return d> -radius && Math.abs(dot(right))*fx<d+radius*Math.hypot(1,fx)
@@ -655,7 +676,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         mirrorDue=false;
       } else mirrorDue=true;
     }
-    if(meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && !belowGround && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    if(meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);
