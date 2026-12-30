@@ -1,0 +1,218 @@
+import {quad, tri, ring, surface, tint, randomStream} from './mesh.js';
+import {palette as C} from './palacePalette.js';
+
+// All dimensions are local to a face. The same opening can be set into a
+// wing or into a projecting bay without changing the depth of its reveals.
+export function decorateBays({p,block,panel},width,count,special='') {
+  const east=special==='east', west=special==='west', end=special==='end';
+  const south=special==='south', outer=south||special==='north';
+  const inner=special==='southReturn'||special==='northReturn';
+  const centre=east||west, pitch=width/count;
+  const [x,,z]=p(0,0,0);
+  const rand=randomStream(Math.round(173*x+809*z)+69121);
+  const shadow=tint(C.stone,.69), lead=tint(C.slate,.81);
+
+  function strip(a,b,t,w,col) {
+    const dx=b[0]-a[0],dy=b[1]-a[1],k=w/(2*Math.hypot(dx,dy));
+    const q=([u,v],s)=>p(u+s*dy*k,v-s*dx*k,t);
+    quad(q(a,1),q(b,1),q(b,-1),q(a,-1),col);
+  }
+
+  // Sweep the stepped stone architrave round the opening. With a flat
+  // head, the two upper mitres replace the voussoirs of the arch.
+  function surround(u,v,r,y,rise) {
+    const steps=rise?14:1;
+    function profile(i) {
+      const a=Math.PI*(1-Math.max(0,Math.min(1,i/steps)));
+      const point=(dr,t)=>p(u+(r+dr)*Math.cos(a),
+        i<0||i>steps?v:y+(rise?(rise+dr)*Math.sin(a):dr),t);
+      return [point(0,.06),point(0,.18),point(.065,.21),
+        point(.185,.21),point(.215,.25),point(.255,.25),point(.255,-.01)];
+    }
+    const finish=[C.recess,shadow,C.stone,C.plinth,C.ivory,C.stone];
+    let a=profile(-1);
+    for(let i=0;i<=steps+1;i++) {
+      const b=profile(i);
+      for(let j=0;j<finish.length;j++) quad(a[j],b[j],b[j+1],a[j+1],finish[j]);
+      a=b;
+    }
+  }
+
+  function fanlight(u,y,r,rise,glass) {
+    const point=(i,t,s=1)=>p(u+s*r*Math.cos(i*Math.PI/14),y+s*rise*Math.sin(i*Math.PI/14),t);
+    surface(15);
+    for(let i=0;i<14;i++) tri(p(u,y,.075),point(i,.075),point(i+1,.075),glass);
+    surface(16);
+    for(let i=0;i<14;i++) {
+      quad(point(i,.12),point(i+1,.12),point(i+1,.12,.94),point(i,.12,.94),C.frame);
+      quad(point(i,.095,.48),point(i+1,.095,.48),point(i+1,.095,.44),point(i,.095,.44),C.frame);
+    }
+    for(const i of [3,5,7,9,11]) {
+      const a=i*Math.PI/14;
+      strip([u,y],[u+r*Math.cos(a),y+rise*Math.sin(a)],.11,.028,C.frame);
+    }
+  }
+
+  function window(u,v,w,upper,arch,door,ornate,top=upper?10.14:4.79) {
+    const r=w/2, rise=arch?w*.375:0;
+    const y=top-rise, foot=door?v+.69:v;
+    const rows=y-foot<2.6 ? 3 : 4;
+    const glass=tint(C.glass,.80+.31*rand());
+    surround(u,v,r,y,rise);
+    surface(15);
+    panel(u,foot,.075,w,y-foot,glass);
+    // Gather the curtains at different heights in each apartment.
+    const draw=(upper ? .83 : .47)*rand();
+    if(draw>.2 && !door) for(const s of [-1,1]) {
+      const edge=u+s*r;
+      const tie=.28+.15*rand();
+      const fold=(dy,k)=>p(edge-s*draw*k,foot+dy*(y-foot),.085);
+      for(const [a,b,c] of [[0,.29,0x787870],[.29,.45,0x929087],[.45,.71,0x686961],
+        [.71,.86,0x828377],[.86,1,0x989589]]) {
+        quad(fold(0,a*.52),fold(0,b*.52),fold(tie,b*.38),fold(tie,a*.38),c);
+        quad(fold(tie,a*.38),fold(tie,b*.38),fold(1,b),fold(1,a),c);
+      }
+    }
+    surface(16);
+    if(arch) fanlight(u,y,r,rise,glass);
+    else {
+      block(u,y+.21,.16,w+.62,.09,.35,C.ivory);
+      if(ornate) {
+        tri(p(u-r-.31,y+.30,.24),p(u+r+.31,y+.30,.24),p(u,y+.7,.24),C.stone);
+        for(const s of [-1,1]) {
+          const end=u+s*(r+.31);
+          strip([end,y+.30],[u,y+.7],.26,.13,shadow);
+          strip([end,y+.34],[u,y+.74],.325,.095,C.ivory);
+          quad(p(end,y+.39,.325),p(u,y+.79,.325),p(u,y+.79,0),p(end,y+.39,0),lead);
+        }
+      }
+    }
+    if(arch||!upper) {
+      // Tapered keystone, with a narrow arris catching the light.
+      quad(p(u-.105,top,.35),p(u+.105,top,.35),p(u+.19,top+.46,.35),p(u-.19,top+.46,.35),C.ivory);
+      quad(p(u-.105,top,.35),p(u+.105,top,.35),p(u+.105,top,.11),p(u-.105,top,.11),C.stone);
+      for(const s of [-1,1]) quad(p(u+s*.105,top,.35),p(u+s*.19,top+.46,.35),
+        p(u+s*.19,top+.46,0),p(u+s*.105,top,0),C.stone);
+      block(u,top+.46,.177,.4,.045,.36,C.ivory);
+    }
+    if(door) {
+      panel(u,v,.075,w,.69,C.frame);
+      for(const s of [-1,1]) {
+        panel(u+s*r/2,v+.11,.09,r-.22,.47,tint(C.frame,.74));
+        panel(u+s*r/2,v+.142,.105,r-.28,.406,tint(C.frame,.95));
+      }
+      block(u,v-.08,.18,w+.5,.08,.46,C.stone);
+    } else {
+      if(!west||!upper) {
+        panel(u,v-.36,.035,w-.12,.23,shadow);
+        panel(u,v-.33,.05,w-.18,.20,upper?C.plaster:C.ground);
+      }
+      block(u,v-.135,.17,w+.56,.115,.43,C.stone);
+      block(u,v-.035,.18,w+.6,.045,.47,lead);
+    }
+    // Two casements, each divided in two, and a high fixed transom.
+    for(const s of [-1,1]) {
+      panel(u+s*(r-.026),foot,.115,.052,y-foot,C.frame);
+      panel(u+s*r/2,foot,.105,.028,y-foot,C.frame);
+    }
+    for(let i=1;i<rows;i++) panel(u,foot+(y-foot)*i/rows,.097,w,i===3&&!arch ? .091 : .031,C.frame);
+    panel(u,v,.12,.088,y-v,C.frame);
+    for(const level of [foot,y-.067]) panel(u,level,.14,w,.067,C.frame);
+  }
+
+  function basement(u) {
+    block(u,.218,.117,1.47,.734,.046,C.stone);
+    panel(u,.263,.15,1.36,.644,C.recess);
+    panel(u,.299,.161,1.27,.554,0x252729);
+    for(let j=-3;j<=3;j++) panel(u+j*.173,.299,.18,.028,.554,C.plinth);
+    panel(u,.56,.193,1.27,.029,C.plinth);
+  }
+
+  function pilaster(u) {
+    block(u,1.4,.16,.62,9.26,.36,C.ivory);
+    for(const [v,w,h,d,c] of [
+      [west?0:1.1,.84,west?1.44:.34,.41,C.stone],[1.44,.9,.1,.45,C.ivory],
+      [1.54,.72,.09,.39,C.stone],[10.54,.77,.1,.4,C.stone],[10.64,.7,.17,.37,C.ivory],
+      [10.81,.88,.12,.44,C.stone],[10.93,1,.13,.48,C.ivory]
+    ]) block(u,v,d/2,w,h,d,c);
+  }
+
+  function guard(u) {
+    block(u,6.31,.36,2.45,.17,.82,C.stone);
+    for(const s of [-1,1]) {
+      block(u+s*.88,6.05,.22,.18,.26,.54,C.ivory);
+      for(const v of [6.57,7.4]) block(u+s*1.1,v,.36,.039,.055,.72,C.iron);
+      for(const t of [.28,.49,.7]) block(u+s*1.1,6.46,t,.039,.96,.039,C.iron);
+    }
+    for(const v of [6.57,7.4]) block(u,v,.72,2.26,.055,.055,C.iron);
+    for(let j=-2;j<=2;j++) panel(u+j*.55,6.46,.72,.033,.96,C.iron);
+    for(let j=0;j<4;j++) {
+      const x=u+(j-1.5)*.55;
+      const oval=i=>[x+.21*Math.sin(i*Math.PI/6),7+.36*Math.cos(i*Math.PI/6)];
+      for(let i=0;i<12;i++) strip(oval(i),oval(i+1),.71,.027,C.iron);
+      for(const s of [-1,1]) for(const d of [-1,1])
+        strip([x,7+s*.22],[x+d*.26,7],.734,.023,C.iron);
+    }
+  }
+
+  function pots(u) {
+    for(const s of [-1,1]) {
+      const x=u+s*.5;
+      ring(...p(x,6.48,.43),.16,.38,.235,0xa25837,10);
+      ring(...p(x,6.83,.43),.255,.085,.25,0xbf7651,10);
+      for(let i=0;i<52;i++) {
+        const a=i*2.4, r=.4*Math.sqrt(rand()), h=6.92+.24*(1-r/.4)+.12*rand();
+        const cx=x+r*Math.cos(a), t=.49+r*Math.sin(a);
+        tri(p(x,6.87,.43),p(cx-.09,h,t),p(cx+.09,h+.07,t+.07),tint(0x486028,.68+rand()*.61));
+        if(i%4===0) ring(...p(cx,h,t),.045,.064,.037,i%3?0xe9bf58:0xf3e4bd,5);
+      }
+    }
+    for(let j=0;j<3;j++) for(let i=0;i<16-j*4;i++) {
+      const x=u+.69+.106*j+.055*Math.sin(i),y=6.99-.08*i,t=.846+.07*Math.cos(i);
+      tri(p(x,y,t),p(x+.09,y-.11,t+.02),p(x-.09,y-.15,t+.05),tint(0x53722d,.78+.5*rand()));
+    }
+  }
+
+  function balconyHood() {
+    for(const s of [-1,1]) {
+      block(s*1.635,5.97,.13,.19,3.91,.28,C.ivory);
+      block(s*1.635,9.86,.15,.28,.13,.33,C.stone);
+      block(s*1.635,9.99,.18,.41,.14,.38,C.ivory);
+    }
+    const edge=(i,h,t)=>p(i*.17,10.1+.66*(1-i*i/100)+h,t);
+    for(let i=-10;i<10;i++) {
+      quad(edge(i,0,.36),edge(i+1,0,.36),edge(i+1,.15,.36),edge(i,.15,.36),C.ivory);
+      for(const h of [0,.15]) quad(edge(i,h,.36),edge(i+1,h,.36),edge(i+1,h,0),edge(i,h,0),h?lead:C.stone);
+    }
+  }
+
+  // Plate XX. Keep the ground-floor openings clear of the cask slide
+  // and the covered way. Above them the regular bay spacing continues.
+  const serviceCentres=[-3.6,.6,4.8,8.95,12.14];
+  for(let i=0;i<count;i++) {
+    const u=(i-(count-1)/2)*pitch;
+    const balcony=east&&u===0, terrace=west&&Math.abs(u)<5;
+    const sideEnd=outer&&(i===0||i===count-1);
+    const serviceDoor=south ? i===3||i===9 : outer&&i===5;
+    if(!balcony&&!serviceDoor) {
+      const centreline=south&&i>=4&&i<=8 ? serviceCentres[i-4] : u;
+      window(centreline,terrace ? .1 : 1.77,centre?1.98:1.61,false,centre||end||sideEnd,terrace,false);
+      if(!terrace&&!inner&&!(south&&i>=6&&i<10)) basement(centreline);
+    }
+    // Plate XXI. The three short lights on the older court return have
+    // raised sills. The lake end retains the tall pair beside the corner.
+    const short=special==='southReturn'&&u<0, service=south&&i>=6&&i<10;
+    const sill=balcony?5.97:short?7.94:6.49;
+    window(u,sill,balcony?2.3:centre?2.02:1.67,true,west||balcony,balcony,
+      centre||end||sideEnd,service?9.62:10.14);
+    if(west) guard(u);
+    if((end||west||east&&Math.abs(u-pitch/2)>4)&&i>0) pilaster(u-pitch/2);
+  }
+  if(east) balconyHood();
+  if(west) pots(pitch);
+  if(centre) for(const s of [-1,1]) pilaster(s*(width/2-.51));
+  if(end||outer||inner) for(const s of [-1,1]) for(let i=0;i<19;i++) {
+    const w=i%2?.68:.89;
+    block(s*(width/2+(end ? .225 : -.025)-w/2),1.34+i*.51,.1,w,.478,.25,i%2?C.stone:C.ivory);
+  }
+}

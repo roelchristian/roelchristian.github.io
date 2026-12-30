@@ -291,13 +291,36 @@ function garden() {
     quad(edge(-36.5,z),edge(36.5,z),edge(36.5,z+.5),edge(-36.5,z+.5),gravel);
   }
   surface(0);
-  ring(0,21.99,-45.2,7.2,.23,7.2,limestone,42,.74);
-  ring(0,22.22,-45.2,6.86,.31,6.86,hedge,42,.74);
-  ring(0,22.54,-45.2,6.19,.02,6.19,0x909c51,42,.74);
+  // Low box and roses in the carriage oval leave the portal visible from
+  // the piers. Use a separate seed for the foliage around the twelve crowns.
+  ring(0,21.985,-45.2,7.2,.105,7.2,limestone,72,.74);
+  ring(0,22.09,-45.2,7.04,.26,6.98,hedge,72,.74);
+  ring(0,22.35,-45.2,6.4,.015,6.4,0x92984f,72,.74);
+  const bloom=randomStream(1879);
+  surface(3);
   for(let i=0;i<12;i++) {
-    const a=TAU*i/12;
-    crown(Math.sin(a)*4,22.91,-45.2+Math.cos(a)*3,.56,.74,0x455f2f);
+    const a=TAU*(i+.5)/12;
+    const x=4.9*Math.sin(a),z=-45.2+3.47*Math.cos(a);
+    crown(x,22.51,z,.54,.25,0x455f2f);
+    for(let j=0;j<48;j++) {
+      const t=j*2.4,r=.82*Math.sqrt(bloom()),dx=r*Math.sin(t),dz=r*Math.cos(t);
+      const y=22.64+.47*bloom()-.25*r;
+      const u=x+dx,v=z+dz;
+      const leaf=tint(0x59732c,.61+.73*bloom());
+      tri([x,22.37,z],[u-.13,y-.09,v-.08],[u+.13,y,v+.08],leaf);
+      tri([u,y-.22,v],[u+.14,y-.06,v-.05],[u-.11,y+.019,v+.09],leaf);
+      if(j%3===0) {
+        const col=tint([0xc44a47,0xf09176,0xffebcc,0xd86462][j%4],.87+.13*bloom());
+        const petal=k=>[u+.087*Math.sin(k),y+.05+.024*Math.cos(2*k),v+.084*Math.cos(k)];
+        for(let k=0;k<5;k++) {
+          const l=petal(k*TAU/5),m=petal((k+1)*TAU/5);
+          tri(l,m,[u,y-.042,v],col);
+          tri(l,m,[u,y+.095,v],tint(col,1.19));
+        }
+      }
+    }
   }
+  surface(0);
   buildParterre(y,trees,terrain,finish);
   buildFountain(y+finish);
   // Preserve the original seed for the outlying woodlands independently

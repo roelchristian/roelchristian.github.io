@@ -61,7 +61,10 @@ const carving=[
 // Raised charges cast shadows on the recessed field.
 // Carve the same stone on the return face for the view out of the park.
 export function escutcheon(x,y,z,face) {
-  const point=(u,v,d)=>[x+face*d*.001,y+v*.001,z+u*.001];
+  carveShield((u,v,d)=>[x+face*d*.001,y+v*.001,z+u*.001]);
+}
+
+export function carveShield(point) {
   for(const [height,colour,paired,outline,faces] of carving) {
     for(const sign of paired?[-1,1]:[1]) {
       const rim=[],base=[];

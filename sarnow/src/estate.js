@@ -139,6 +139,7 @@ const properties=villageLots.map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.
 const walls=[
   ...[...stableLots,...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
+  [-3.90,-3.18,-27.32,-26.60],[3.18,3.90,-27.32,-26.60],
   [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,10.1],[6.53,42,9.56,10.1],
   [-61,-48,17.5,81.5],[-64,-44.3,41.5,57.5],[-37,-25,299,320],
   ...buildings.concat(housesUnderGlass.map(b=>['glass',...b])).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
@@ -190,7 +191,7 @@ export function canStand(x,z) {
 }
 export const views=[
   {label:'Parterre',x:0,z:73,yaw:0,pitch:.065},
-  {label:'Court',x:0,z:-73,yaw:Math.PI,pitch:.166},
+  {label:'Court',x:0,z:-62,yaw:Math.PI,pitch:.188},
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI+.14,pitch:-.105},
   {label:'Landing',x:-9,z:335,yaw:Math.PI+.65,pitch:.001},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},

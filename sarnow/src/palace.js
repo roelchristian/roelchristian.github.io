@@ -1,6 +1,11 @@
-import {box,hip,ring,quad,tri,surface,TAU,tint} from './mesh.js';
+import {palette as C} from './palacePalette.js';
+import {decorateBays} from './palaceBays.js';
+import {buildRoofs} from './palaceRoofs.js';
+import {buildFronts} from './palaceFronts.js';
+import {box,ring,quad,tri,surface} from './mesh.js';
 
-const plaster=0xe7cf9f, ivory=0xffedc9, stone=0xcaba9e, slate=0x465763;
+// Retain the garden chapel’s joinery and palette.
+const ivory=0xffedc9, stone=0xcaba9e;
 const recess=0x584b3e, glass=0x344957, oak=0x69432b, brass=0xd5ab60;
 const Y=22;
 
@@ -55,122 +60,132 @@ export function face(x,z,angle,base=Y) {
       if(ornate) tri(p(u-r-.26,y+.16,.29),p(u+r+.26,y+.16,.29),p(u,y+.49,.29),ivory);
     }
   }
-  function pilaster(u) {
-    block(u,.93,.15,.54,10.39,.34,ivory);
-    for(const [v,w,h] of [[.8,.86,.28],[1,.72,.77],[1.8,.79,.18],[10.6,.69,.21],[10.81,.9,.26]])
-      block(u,v,.22,w,h,.45,stone);
-  }
-  function decorate(width,count,special='') {
-    const centre=['east','west'].includes(special);
-    const pavilion=special==='end';
-    const pitch=width/count;
-    for(let i=0;i<count;i++) {
-      const u=(i-(count-1)/2)*pitch, middle=Math.abs(u)<.01;
-      if(special==='east' && middle) window(u,.96,3.89,3.05,true,true);
-      else window(u,centre && Math.abs(u)<4.5?.98:1.77,centre && Math.abs(u)<4.5?3.83:2.94,centre?1.99:1.61,centre||pavilion);
-      window(u,6.42,3.82,centre?2.02:1.67,special==='west'||(special==='east'&&middle),false,centre||pavilion);
-      if(!(centre && Math.abs(u)<4.5)) {
-        panel(u,.21,.1,1.19,.53,recess);
-        for(let j=-2;j<=2;j++) panel(u+j*.21,.22,.12,.04,.51,stone);
-      }
-      if((centre||pavilion)&&i>0 && (!centre||i===1||i===count-1)) pilaster(u-pitch/2);
-    }
-    if(centre || pavilion) {
-      for(const sign of [-1,1]) {
-        pilaster(sign*(width*.5-.34));
-        for(let i=0;i<20;i++) block(sign*(width/2-.27),1.14+i*.49,.204,.68-i%2*.21,.45,.22,ivory);
-      }
-    }
-    for(let j=0;j<9;j++) panel(0,1.38+j*.46,.02,width,.022,stone);
-  }
-  function dormer(u) {
-    block(u,12.09,-1.05,1.95,2,2.25,plaster);
-    window(u,12.24,1.65,1.15,true);
-    tri(p(u-1.24,14.08,.28),p(u+1.24,14.08,.28),p(u,14.78,.28),ivory);
-    for(const a of [-1,1]) quad(p(u+a*1.25,14.08,.29),p(u,14.8,.29),p(u,14.8,-4),p(u+a*1.25,14.08,-4),slate);
-  }
-  function pediment(east) {
-    const peak=east?16.86:15.68;
-    const edge=u=>east?12+4.86*Math.exp(-.036*u*u):peak-Math.abs(u)*.369;
-    for(let i=-20;i<20;i++) {
-      const a=i*.5,b=a+.5;
-      quad(p(a,11.7,.16),p(b,11.7,.16),p(b,edge(b),.16),p(a,edge(a),.16),plaster);
-      quad(p(a,edge(a),.3),p(b,edge(b),.3),p(b,edge(b)+.24,.3),p(a,edge(a)+.24,.3),ivory);
-      quad(p(a,edge(a)+.24,.3),p(b,edge(b)+.24,.3),p(b,edge(b)+.24,-8),p(a,edge(a)+.24,-8),slate);
-    }
-    for(const r of [1.14,.94,.75]) for(let i=0;i<24;i++) {
-      const a=i*TAU/24,b=a+TAU/24,t=.5-r*.2,y=east?14.03:13.38;
-      tri(p(0,y,t),p(r*Math.cos(a),y+r*Math.sin(a),t),p(r*Math.cos(b),y+r*Math.sin(b),t),r>1?stone:r>.8?ivory:east?brass:glass);
-    }
-    for(const u of [-9.55,0,9.55]) finial(...p(u,edge(u)+.18,0));
-  }
-  return {decorate,dormer,pediment,window};
+  return {p,block,panel,window};
 }
-function finial(x,y,z) {
-  ring(x,y,z,.32,.49,.18,stone,8);
-  ring(x,y+.49,z,.19,.38,.42,ivory,8);
-  ring(x,y+.87,z,.42,.39,.04,ivory,8);
+// The three ranges meet at the same cornice line. Keep the wall planes
+// distinct from the projecting courses so the junctions read in profile.
+function range(x,z,w,d) {
+  surface(12);
+  box(x,Y,z,w,5.38,d,C.ground);
+  box(x,Y+5.38,z,w,6.34,d,C.plaster);
+  surface(16);
+  for(const [v,h,t,col] of [
+    [5.34,.07,.09,C.stone],[5.41,.085,.17,C.ivory],[5.495,.115,.13,C.stone],
+    [5.61,.105,.225,C.ivory],[5.715,.035,.25,C.plinth],
+    [11.05,.08,.17,C.ivory],[11.13,.115,.23,C.stone],
+    [11.245,.22,.17,C.plinth],[11.465,.085,.36,C.stone],
+    [11.55,.12,.435,C.ivory],[11.67,.06,.46,C.plinth],[11.73,.07,.51,C.ivory]
+  ]) box(x,Y+v,z,w+2*t,h,d+2*t,col);
 }
 
-function range(x,z,w,d) {
-  box(x,Y,z,w,11.58,d,plaster);
-  for(const [v,h,over,col] of [[0,1,.1,stone],[1,.16,.27,ivory],[5.37,.17,.31,stone],[5.54,.29,.39,ivory],
-    [5.83,.13,.57,stone],[5.96,.19,.5,ivory],[11.06,.19,.39,stone],[11.25,.27,.58,ivory],[11.52,.17,.84,stone],[11.69,.11,1,ivory]])
-    box(x,Y+v,z,w+over,h,d+over,col);
+// Keep a clear threshold for each door, including the covered kitchen way.
+function footing({block},width,openings) {
+  let start=-width/2;
+  for(const [end,next] of [...openings,[width/2]]) {
+    const mid=(start+end)/2;
+    surface(13);
+    block(mid,-.07,.05,end-start,1.23,.14,C.plinth);
+    surface(16);
+    for(const [v,h,t,col] of [[0,.115,.18,0x958671],[1.16,.065,.16,C.stone],
+      [1.225,.075,.205,C.ivory],[1.30,.04,.17,C.stone]])
+      block(mid,v,t/2,end-start,h,t,col);
+    start=next;
+  }
+}
+
+function downpipe({p,block},u) {
+  const metal=0x655f52;
+  ring(...p(u,.14,.33),.074,11.16,.074,metal,9);
+  for(const [v,h,r] of [[.16,1.03,.095],[1.19,.098,.114],[11.3,.24,.19],[11.54,.22,.205]])
+    ring(...p(u,v,.33),r,h,r,metal,9);
+  for(const v of [1.48,4.28,7.25,10.34]) {
+    ring(...p(u,v,.33),.09,.05,.09,C.iron,9);
+    block(u,v,.16,.043,.05,.32,C.iron);
+  }
+}
+
+// North entrance to stair B. The low threshold faces the lime walk.
+function northDoor({block,panel}) {
+  block(0,.015,.2,2.21,.115,.41,C.stone);
+  block(0,.13,.13,2.06,3.95,.29,C.stone);
+  panel(0,.13,.282,1.74,3.75,C.recess);
+  for(const s of [-1,1]) {
+    const u=s*.401;
+    panel(u,.13,.30,.79,3.1,C.oak);
+    for(const [v,h] of [[.32,.8],[1.33,1.68]]) {
+      panel(u,v,.31,.56,h,0x39281e);
+      panel(u,v+.045,.32,.48,h-.09,0x785035);
+    }
+    block(s*.9,.13,.2,.17,3.83,.26,C.ivory);
+    block(s*.113,1.23,.34,.065,.17,.11,0xc4a05e);
+  }
+  panel(0,3.3,.302,1.61,.48,C.glass);
+  for(let j=-2;j<=2;j++) panel(j*.32,3.3,.32,.039,.48,C.frame);
+  block(0,3.89,.175,2.27,.17,.42,C.ivory);
+}
+
+function elevation(f,width,count,part='',pipes=[]) {
+  const openings={east:[[-1.94,1.94]],west:[[-5.5,5.5]],north:[[-1,1]],
+    south:[[-8.4,-6.4],[14.38,16.62]]};
+  footing(f,width,openings[part]||[]);
+  // Dentils sit below the projecting lip of the main cornice.
+  const n=Math.round(width/.475);
+  for(let i=0;i<n;i++) f.block(((i+.5)/n-.5)*width,11.275,.24,.195,.19,.19,C.ivory);
+  for(const u of pipes) downpipe(f,u);
+  if(part==='north') northDoor(f);
+  decorateBays(f,width,count,part);
 }
 
 export function buildPalace() {
   range(0,-11,56,22);
   range(0,-11,20,27);
-  surface(4);
-  hip(0,Y+11.8,-11,76,23.15,9,64,.12,slate);
-  surface(0);
-  box(0,Y+20.74,-11,64,.21,.35,slate);
+  const east=face(0,-24.5,Math.PI),west=face(0,2.5,0);
   for(const sign of [-1,1]) {
-    const x=sign*35;
+    const x=sign*35, south=sign>0;
     range(x,-22,14,48);
-    surface(4);
-    hip(x,Y+11.8,-22,15.12,49,6.52,2.41,36,slate);
-    surface(0);
-    const side=face(sign*42,-22,-sign*Math.PI/2);
-    side.decorate(48,11);
-    face(sign*28,-34,sign*Math.PI/2).decorate(24,6);
-    for(let i=-2;i<=2;i++) side.dormer(i*8);
+    elevation(face(sign*42,-22,-sign*Math.PI/2),48,11,south?'south':'north',
+      south?[-19.64,-5.6,6.7,19.64]:[-19.64,-6.54,6.54,19.64]);
+    elevation(face(sign*28,-34,sign*Math.PI/2),24,6,south?'southReturn':'northReturn',[-11.24,11.24]);
     for(const front of [-1,1]) {
       const a=front===1?0:Math.PI;
-      face(x,-22+front*24,a).decorate(14,3,'end');
-      face(x,-22+front*23.5,a).dormer(0);
-      face(sign*19,-11+front*11,a).decorate(18,5);
-      const row=face(0,-11+front*10.45,a);
-      for(const u of [14,20,26]) row.dormer(sign*u);
-    }
-    for(const u of [12,24]) {
-      box(sign*u,Y+19.58,-11,1.39,3.13,1.29,stone);
-      box(sign*u,Y+22.56,-11,1.74,.32,1.65,recess);
-      for(const offset of [-.42,0,.42]) ring(sign*u+offset,Y+22.88,-11,.14,.57,.16,recess,7);
+      elevation(face(x,-22+front*24,a),14,3,'end');
+      elevation(face(sign*19,-11+front*11,a),18,5,'',[-8.46,8.46]);
+      // Short returns of the two central projections.
+      footing(face(sign*10,-11+front*12.25,-sign*Math.PI/2),2.5,[]);
     }
   }
-  const east=face(0,-24.5,Math.PI),west=face(0,2.5,0);
-  east.decorate(20,5,'east'); west.decorate(20,5,'west');
-  east.pediment(true); west.pediment(false);
-  for(const sign of [-1,1]) {
-    for(const a of [2.09,2.66]) {
-      ring(sign*a,Y+.89,-25.47,.25,4.26,.21,ivory,10);
-      ring(sign*a,Y+5.15,-25.47,.41,.28,.41,stone,8);
-    }
-  }
-  box(0,Y+5.42,-25.35,6.5,.46,2.44,stone);
-  box(0,Y+6.89,-26.51,6.49,.10,.12,recess);
-  for(let i=-15;i<=15;i++) box(i*.208,Y+5.85,-26.51,.055,1.1,.055,recess);
-  for(let i=0;i<6;i++) box(0,Y,-27.1+i*.42,6.29,(i+1)*.16,.44,stone);
+  elevation(east,20,5,'east');
+  elevation(west,20,5,'west');
+  buildRoofs(face);
+  buildFronts(east,west);
+  terrace();
+  surface(0);
+}
+
+function terrace() {
+  const {ivory,stone}=C;
   // Raised garden terrace and balustrade.
-  box(0,Y-1.49,5.52,84,1.49,9.14,stone);
+  surface(13);
+  box(0,Y-1.49,5.52,84,1.45,9.14,C.plinth);
+  surface(14);
+  box(0,Y-.04,5.52,84,.04,9.14,stone);
+  surface(16);
+  for(const sign of [-1,1]) {
+    box(sign*24.25,Y-.21,10.05,35.5,.14,.26,stone);
+    box(sign*24.25,Y-.11,10.09,35.5,.105,.33,ivory);
+    for(let i=0;i<5;i++) {
+      const x=sign*(9.35+i*7.25);
+      box(x,Y-1,10.105,1.54,.62,.075,C.stone);
+      box(x,Y-.935,10.15,1.37,.49,.04,C.recess);
+      for(let j=-3;j<=3;j++) box(x+j*.187,Y-.935,10.185,.038,.49,.045,C.iron);
+    }
+  }
   // Broad west stair on XXIX. The remaining fall is in the gravel apron.
   for(let i=0;i<8;i++) {
     const y=Y-(i+1)*.16,z=10.1+(i+.5)*.425;
     box(0,20.46,z,12.9,y-20.51,.426,stone);
     for(let j=0;j<8;j++)
-      box((j-3.5)*1.6125,y-.055,z+.022,1.607,.055,.464,(i+j)%3?ivory:0xf6e6c8);
+      box((j-3.5)*1.6125,y-.055,z+.022,1.607,.055,.464,(i+j)%3?ivory:0xeae1cc);
   }
   for(const sign of [-1,1]) {
     for(const [dy,h,w,col] of [[0,.14,.58,stone],[.14,.07,.51,ivory],
@@ -181,7 +196,9 @@ export function buildPalace() {
       if(i%17===0) {
         box(x,Y,9.8,.84,1.32,.8,stone);
         for(const h of [.16,1.18,1.31]) box(x,Y+h,9.8,.94,.1,.92,ivory);
-        finial(x,Y+1.41,9.8);
+        for(const [h,r,d,top] of [[0,.23,.09,.24],[.09,.19,.19,.115],[.28,.12,.12,.3],
+          [.4,.3,.22,.36],[.62,.39,.065,.4],[.685,.34,.155,.105],[.84,.095,.11,.012]])
+          ring(x,Y+1.41+h,9.8,r,d,top,stone,12);
       }else{
         for(const [h,r,r2,d] of [[.21,.165,.14,.09],[.3,.14,.077,.1],
             [.4,.077,.148,.28],[.68,.148,.104,.11],[.79,.104,.094,.09],[.88,.094,.15,.06]])

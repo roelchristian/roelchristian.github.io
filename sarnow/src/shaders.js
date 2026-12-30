@@ -152,8 +152,77 @@ void main(){
     float fleck=noise(vec2(travel*29.-clock*31.,pos.x*8.));
     base+=.42*(fleck-.35);
     direct=.66+.26*direct;
+  }else if(type==11.){ // Folded zinc, with a light and a dark arris on each seam
+    float u=abs(N.z)>abs(N.x)?pos.x:pos.z;
+    float v=pos.y+dot(pos.xz,abs(N.xz))*.27;
+    float sheet=u/.59, edge=fract(sheet)-.5;
+    float px=clamp(fwidth(sheet),.006,.36);
+    float relief=1.-smoothstep(.18,.36,px);
+    vec2 uv=vec2(u,v);
+    float grain=noise(uv*vec2(4.8,.48))-.5;
+    float patina=noise(vec2(floor(sheet+.5)+.5,v*.43))-.5;
+    float seam=(1.-smoothstep(.018,.042+px,abs(edge)))*relief;
+    float fold=(1.-smoothstep(.01,.035+px,abs(edge+.062)))*relief;
+    base+=.059*tex+.049*grain+.05*patina+.11*seam-.165*fold;
+    base+=vec3(.042,.052,.056)*pow(1.-clamp(dot(normalize(view),N),0.,1.),3.);
+  }else if(type==12.){ // Limewash, struck courses and weather beneath the cornices
+    float y=pos.y-22., u=abs(N.z)>abs(N.x)?pos.x:pos.z;
+    vec2 uv=vec2(u,y);
+    float bloom=noise(uv*.65)-.5, run=noise(uv*vec2(6.,.41))-.5;
+    base+=.041*tex+.039*bloom+.023*run;
+    float reveal=min(abs(y-5.34),abs(y-11.07));
+    // The deep soffit shades the portal even when the sun is behind the house.
+    if(pos.z< -24.4 && abs(pos.x)<4.) {
+      float soffit=1.-smoothstep(2.5,3.75,abs(pos.x));
+      base*=1.-.29*soffit*smoothstep(1.3,5.3,y)*(1.-smoothstep(5.4,5.9,y));
+    }
+    base*=1.-(.19+.085*run)*exp(-4.7*reveal);
+    if(y<5.34) {
+      float joint=fract((y-1.34)*2.25)-.5;
+      float px=clamp(fwidth(y)*2.25,.005,.35);
+      float cut=(1.-smoothstep(.015,.05+px,abs(joint)))*(1.-smoothstep(.18,.35,px));
+      base*=1.+cut*mix(.1,-.34,smoothstep(-px,px,joint));
+    }
+  }else if(type==13. || type==14.){ // Ashlar plinth and terrace flags
+    vec2 uv=type==13.?vec2(abs(N.z)>abs(N.x)?pos.x:pos.z,pos.y-22.):pos.xz;
+    uv/=type==13.?vec2(1.24,.58):vec2(1.34,.88);
+    vec2 px=clamp(fwidth(uv),.001,.15);
+    uv.x+=.5*mod(floor(uv.y),2.);
+    vec2 line=1.-smoothstep(vec2(.003),.008+px,abs(fract(uv+.5)-.5));
+    float stone=noise(floor(uv)+.5)-.5;
+    base+=.065*tex+.055*stone-.114*max(line.x,line.y)*(1.-smoothstep(.045,.15,max(px.x,px.y)));
+    if(type==13.) base*=.79+.21*smoothstep(-.13,.48,pos.y-22.);
+  }else if(type==15.){ // Reflected sky, broken by uneven panes and the far tree line
+    vec3 ray=reflect(-normalize(view),N);
+    float u=abs(N.z)>abs(N.x)?pos.x:pos.z;
+    vec2 pane=floor(vec2(u*2.3,pos.y*1.3));
+    float warp=noise(pane+.5)-.5;
+    vec2 dir=ray.xz*13.+.24*warp;
+    float trees=noise(dir)*.205+noise(dir*3.)*.066;
+    float sky=smoothstep(-.035,.035,ray.y+.095+.045*warp-trees);
+    float cloud=noise(dir*.51+ray.y*6.);
+    float gleam=smoothstep(.52,.78,cloud);
+    float skyFade=smoothstep(.025,.52,ray.y);
+    vec3 reflected=mix(vec3(.036,.065,.041)+.035*warp,
+      vec3(.213,.239,.243)+vec3(.008,.03,.063)*skyFade+.121*gleam,sky);
+    float grazing=pow(1.-clamp(dot(normalize(view),N),0.,1.),3.);
+    base=base*.74+reflected*(.72+grazing)+.084*warp;
+    if(pos.z< -24.45 && abs(pos.x)<2. && pos.y<27.4) base*=.59;
+    direct*=.32;
   }else{base+=.035*tex;}
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
+  // The pale gravel court and terrace throw light back into shaded reveals.
+  if(type>=11. && type<=16.) {
+    ambient+=vec3(.166,.101,.023)*(1.-direct)*(.91-.3*N.y);
+    ambient-=.14*max(0.,-N.y);
+    // A softer lateral source keeps the shaded stone profiles legible.
+    if(type==16.) {
+      float bounce=dot(N,vec3(-.62,.62,-.24));
+      ambient+=.159*bounce*(1.-direct);
+      if(pos.z< -24.49 && pos.z> -26.65 && abs(pos.x)<3.4 && pos.y<27.43)
+        ambient-=.18*smoothstep(22.9,27.4,pos.y);
+    }
+  }
   vec3 lit=base*(ambient+vec3(.65,.54,.37)*direct);
   float mist=1.-exp(-.00056*d-.00000125*d*d);
   color=vec4(mix(lit,mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d)),mist),1.);
