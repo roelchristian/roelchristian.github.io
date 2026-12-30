@@ -3,12 +3,29 @@ import {localMesh} from '../src/mesh.js';
 import {buildSeehaus,buildSeeGlass} from '../src/seehaus.js';
 import {lakeGarden} from '../src/lakeGarden.js';
 import {terrain,ground,trees,canStand,shore} from '../src/estate.js';
-import {house,toHill} from '../src/grounds.js';
+import {house,toHill,fromHill} from '../src/grounds.js';
 import {seeDoors,crossSee,seeDoor} from '../src/seeAccess.js';
 import {buildParkSpecimens} from '../src/parkSpecimens.js';
 
 const houseMesh=localMesh(buildSeehaus).data;
 const garden=localMesh(()=>lakeGarden(terrain,trees)).data;
+assert(garden.count/3<70000);
+let planting=0;
+// Keep tree trunks and crowns out of the view to the island. Include
+// the downhill side of the lawn, well beyond the immediate terrace.
+for(let i=0;i<garden.count;i++) {
+  const [u,v]=fromHill(garden.xyz[i*5],garden.xyz[i*5+2]);
+  const y=garden.xyz[i*5+1];
+  if(v>21 && v<190 && Math.abs(u+.223*(v-12.8))<2.25) {
+    const sight=(house.floor-.12+1.69)*(1-(v-12.8)/192.2);
+    assert(y<sight,'Island view obstructed at '+[u,v]);
+  }
+  if(Math.abs(u)<6 && Math.abs(v+29.6)<4) {
+    assert(y<house.floor+.04,'Front bed screens the steps');
+    if(garden.bytes[i*20+19]===92) planting++;
+  }
+}
+assert(planting>0);
 localMesh(buildParkSpecimens);
 const panes=localMesh(buildSeeGlass).data;
 assert.equal(panes.count,36*6);
@@ -19,7 +36,7 @@ for(const mesh of [houseMesh,garden,panes]) {
 }
 for(const mounted of [true,false]) {
   const clear=(u,v)=>assert(canStand(...toHill(u,v),mounted),'Blocked at '+[u,v]);
-  for(const [u,v] of [[-12,46],[0,12.8],[-12.75,-53]]) clear(u,v);
+  for(const [u,v] of [[-12,46],[0,12.8],[-12.75,-53],[-10,-43]]) clear(u,v);
   for(let u=-24;u<=29;u+=.125) clear(u,13.86);
   for(const u of [-3.32,0,3.32]) for(let v=7;v<19;v+=.125) clear(u,v);
   for(let v=-42;v<=-7;v+=.125) clear(0,v);

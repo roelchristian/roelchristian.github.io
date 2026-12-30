@@ -127,7 +127,7 @@ export function rainPipe({p,block},u,h,overhang=.52) {
 
 // Pear cordons trained against the limewash. The horizontal wires and
 // woody arms remain in winter. New leaves are on the seasonal surface.
-function espalier({p,block},u,sign,rng) {
+export function espalier({p,block},u,sign,rng) {
   surface(0);
   for(let i=0;i<4;i++) block(u,.61+i*.473,.157,1.024,.013,.014,iron);
   const shoot=(a,h,b,t,r)=>{

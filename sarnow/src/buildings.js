@@ -6,7 +6,7 @@ import {roomAt,lantern} from './illumination.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {buildings,walls,crossings} from './grounds.js';
 import {buildSeehaus} from './seehaus.js';
-import {gateIron,yardLamp} from './yardDetails.js';
+import {dripCourse,serviceRange,annexeDetails} from './serviceExterior.js';
 import {lakeGarden} from './lakeGarden.js';
 import {yardKinds} from './glassPlan.js';
 import {buildOrangery} from './orangery-detail.js';
@@ -245,7 +245,18 @@ function serviceFront(p) {
     const door=p.doors.includes(b);
     const face=elevation(b.x,palaceFloor,b.z,b.vertical?'z':'x',b.dx||b.dz);
     if(!door) {
-      casement(face,0,y+.79,b.width,1.76);
+      // Leave the closely spaced dining and washroom windows unshuttered.
+      const shutters=!b.vertical || b.width>=1.2;
+      casement(face,0,y+.79,b.width,1.76,shutters);
+      if(p.upper || b.width<1) {
+        // Holland shades sit between the panes and the outer glazing bars.
+        const drop=b.width<1?1.68:.29+.075*(Math.floor(b.x*3)%7);
+        for(const k of [-1,1]) {
+          const u=k*b.width*.25;
+          face.panel(u,y+2.51-drop,.046,b.width/2-.064,drop,0xb3ab94);
+          face.panel(u,y+2.51-drop,.048,b.width/2-.064,.046,0x887c60);
+        }
+      }
       continue;
     }
     // Recessed oak panels and a glazed transom above the service door.
@@ -259,12 +270,13 @@ function serviceFront(p) {
     block(0,y,.109,.058,2.21,.046,wood);
     surface(18);
     block(.104,y+1.042,.145,.163,.038,.095,0x977343);
-    doorHood(face,b.width,y+2.21,false,b.side==='W');
+    doorHood(face,b.width,y+(b.side==='S'?2.85:2.21),b.side==='S',true);
     surface(15,roomAt([b.x,y,b.z]));
     block(0,y+2.464,.024,b.width,.313,.04,glass);
     surface(17);
     for(const k of [-2,-1,0,1,2]) block(k*b.width*.244,y+2.45,.077,.042,.346,.071,trim);
     block(0,y+2.78,.072,b.width+.092,.064,.08,trim);
+    if(b.side==='S') block(0,y+2.21,.097,b.width+.078,.243,.128,wood);
     surface(16);
     for(let i=0;i<2;i++) {
       const a=.52-i*.26;
@@ -273,86 +285,49 @@ function serviceFront(p) {
     }
   }
 }
-function outbuilding([kind,x,z,w,d,h,bays]) {
+export function outbuilding([kind,x,z,w,d,h]) {
   const long=w>d, W=long?w:d,D=long?d:w;
   const base=terrain(x,z), angle=long?0:Math.PI/2;
-  const {block,roof,bay}=frame(x,base,z,angle);
+  const {block,roof}=frame(x,base,z,angle);
   const yard=['shed','stable','carriage','coach','harness'].includes(kind);
   const two=kind==='annexe';
-  if(kind==='kitchen') return kitchenFront(x,base,z,w,d,h);
   if(yardKinds.includes(kind)) return gardenRoof(kind,x,base,z,w,d,h,roof);
-  if(yard || two) surface(30);
+  dripCourse(x,base,z,w,d);
+  if(kind==='kitchen') return kitchenFront(x,base,z,w,d,h);
+  surface(30);
   block(0,-.52,0,W,h+.52,D,yard?0xd2b188:two?0xdecfb2:0xe5c9a6);
-  if(yard || two) surface(16);
+  surface(13);
   const foot=yard?.108:.15;
   block(0,-1.24,0,W+foot,1.65,D+foot,plinth);
   if(two) {
     block(0,3.32,0,W+.216,.126,D+.216,0xbeb29b);
     block(0,3.446,0,W+.296,.067,D+.296,trim);
     block(0,.412,0,W+.24,.073,D+.24,0xc8bba1);
-  }else{
-    surface(0);
+  }else if(yard && kind!=='shed'){
+    surface(16);
     block(0,h-.43,0,W+.46,.33,D+.46,trim);
   }
   const rise=Math.min(3.9,D*.34);
   roof(0,h,0,W+1,D+1,rise,Math.max(.5,W-D*.79),.12,yard?0x625a50:slate);
-  if(yard) {
-    block(0,h+rise-.08,0,Math.max(.8,W-D*.79+.35),.16,.23,0x453e33);
-    if(kind==='harness'||(kind==='stable'&&long)) {
-      // The long return faces the stable lane, with the wide gates
-      // on the opposite side, towards the service road.
-      const f=frame(x,base,z,angle);
-      yardLamp(f,1.36,2.53,-D/2,-1);
-      const width=Math.min(W/bays-.86,4.5);
-      for(let j=0;j<bays;j++) gateIron(f,W*((j+.5)/bays-.5),D/2,width,h-.95,1);
-      block(0,h-.17,-D/2-.46,W+.79,.134,.12,0x585851);
-      for(const s of [-1,1]) {
-        const u=s*(W/2-.47);
-        ring(...f.p(u,-.12,-D/2-.29),.072,h-.045,.072,0x585851,6);
-        block(u,h-.31,-D/2-.29,.23,.23,.38,iron);
-        for(const y of [.56,2.22]) block(u,y,-D/2-.17,.22,.06,.42,iron);
-        for(let j=0;j<6;j++)
-          block(s*(W/2-.21),.42+j*.49,-D/2-.049,j%2?.54:.38,.42,.107,plinth);
-      }
-    }
-  }
-  if(!yard && !two) for(const k of (W>18?[-1,1]:[1])) {
-    const a=k*W*.31;
-    block(a,h+rise-2,.52,.75,3.1,.7,brick);
-    block(a,h+rise+1,.52,1,.21,.97,plinth);
-  }
-  if(two) {
-    roofTrim(x,base,z,w,d,h);
-    block(0,h+rise-.05,0,W-D*.79+.2,.123,.23,0x434f50);
-    for(const k of [-1,1]) {
-      stack(x+k*5.87,base+h,z+.37,rise+.91,true,true);
-      for(const j of [-1,1]) {
-        surface(16);
-        block(k*(W/2-.216),.45,j*(D/2-.184),.51,h-.89,.487,0xeae0c9);
-      }
-    }
-    serviceFront(lower);
-    serviceFront(upper);
+  if(!two) {
+    block(0,h+rise-.065,0,W-D*.79+.35,.135,.23,yard?0x453e33:0x434f50);
+    serviceRange(kind,x,base,z,w,d,h,rise,frame,trees);
     surface(0);
     return;
   }
-  for(const side of [-1,1]) {
-    for(let j=0;j<bays;j++) {
-      const a=W*((j+.5)/bays-.5);
-      const door=j===Math.floor(bays/2);
-      // The detailed fronts in stableDetails.js replace this side entirely.
-      if((x===61 && side===-1)||(kind==='coach' && side===1)) continue;
-      if(yard && x!==61 && side===1) bay(a,.04,D/2,Math.min(W/bays-.86,4.5),h-.95,side,'barn');
-      else if(door) bay(a,.05,side*D/2,1.54,2.67,side,'door');
-      else bay(a,1.08,side*D/2,1.22,1.85,side,'window');
-    }
-    const end=frame(x,base,z,angle+Math.PI/2);
-    const n=Math.max(1,Math.floor(D/3.15));
-    for(let i=0;i<n;i++) {
-      const a=D*((i+.5)/n-.5);
-      end.bay(a,1.08,side*W/2,1.22,1.66,side);
+  roofTrim(x,base,z,w,d,h);
+  block(0,h+rise-.05,0,W-D*.79+.2,.123,.23,0x434f50);
+  for(const k of [-1,1]) {
+    stack(x+k*5.87,base+h,z+.37,rise+.91,true,true);
+    for(const j of [-1,1]) {
+      surface(16);
+      block(k*(W/2-.216),.45,j*(D/2-.184),.51,h-.89,.487,0xeae0c9);
     }
   }
+  serviceFront(lower);
+  serviceFront(upper);
+  annexeDetails(x,base,z,w,d,h,rise);
+  surface(0);
 }
 
 // The inner court is an open screen. The two high piers carry stone
@@ -458,6 +433,15 @@ function enclosures() {
   for(const [x,z,w,d] of crossings) {
     const {block,roof}=frame(x,palaceFloor,z);
     const long=w>d;
+    surface(14);
+    // A dry walk through both passages, with a narrow dark border.
+    block(0,-.065,0,w,.124,d,0x837a69);
+    const n=long?12:9,m=long?6:3;
+    for(let i=0;i<n;i++) for(let j=0;j<m;j++) {
+      const a=(i+.5)/n-.5,b=(j+.5)/m-.5;
+      block(long?w*a:w*b,.058,long?d*b:d*a,w/(long?n:m)-.016,.012,d/(long?m:n)-.016,
+        tint(0xbeb19b,.92+.035*((i*7+j*3)%5)));
+    }
     surface(17);
     block(0,2.95,0,w,.2,d,0x5e543f);
     for(const k of [-1,1]) {

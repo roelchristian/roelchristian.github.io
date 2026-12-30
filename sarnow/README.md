@@ -234,7 +234,7 @@ About halfway up the lime drive, take the narrow gravel walk on the right. It ru
 
 The [landing](./?view=landing) has a sloping approach and two low boarding treads. The [mooring](./?view=boats) overlooks the green skiff. The Seehalle has an open platform on piles that projects another 1.06–1.94 m beyond the original terrace. The rails follow the bank.
 
-The [Seehaus](./?view=seehaus) opens on the carriage side. From the [garden lawn](./?view=seehaus-garden), approach the three arches between the flower beds. The [terrace](./?view=seehaus-terrace) looks down the slope towards the island. The open stone railing, garden seats, climbing roses, groups of trees and grading of the lawn are interpretations. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
+The [Seehaus](./?view=seehaus) opens on the carriage side. The [carriage oval](./?view=seehaus-oval) has a low border of clipped box and pale summer flowers. Mixed shrubs give way to looser groups of flowering trees and long grass below the terrace. From the [garden lawn](./?view=seehaus-garden), approach the three arches between the flower beds. The [terrace](./?view=seehaus-terrace) looks down the slope towards the island. The open stone railing, garden seats, climbing roses, groups of trees and grading of the lawn are interpretations. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
 
 ## Stable yard and folwark
 
@@ -243,6 +243,8 @@ From the [stable yard](./?view=stables), enter the [riding stable](./?view=stabl
 The [home farm](./?view=folwark) has eighteen walkable buildings. Visit the [weighing floor](./?view=granary-interior), [threshing barn](./?view=barn), [hay barn](./?view=eastBarn), [smithy and wheelwright’s shop](./?view=forge), [wash-house](./?view=laundry), [forcing house](./?view=glass) and [first cottage](./?view=cottage1). The other links use `cottage2` to `cottage4`, `store1` to `store4` and `shed1` to `shed4`. The granary opens on the ground floor only. Uses of the smaller ranges, internal divisions and furnishings are interpretations of the working courts on XXIV and XXIX.
 
 ## Kitchen and servants’ annexe
+
+Follow the lane past the [estate office](./?view=estate-office) and [cart shed](./?view=cart-shed), or look across the [annexe yard](./?view=annexe-yard). The shutters, roof vents, dressed stone drains and pear cordons are interpretations. The office and cart shed have exterior models only.
 
 Start in the [kitchen](./?view=kitchen) or the [servants’ annexe](./?view=annexe). The map entries take you to their doors. Press E to enter and X to leave, or tap the prompt. The north door beside the serving table opens on the covered way to the palace pantry. The east door beyond the serving pantry leads under the shorter roof to the annexe. Both crossings remain open to the yard.
 

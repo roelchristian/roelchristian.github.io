@@ -1,9 +1,11 @@
 // Plates XXXVII, XXXIX and XLI. The open turf and the line of sight
 // between the middle arch and the island are kept clear.
-import {reedWind,flowerWind} from './herbs.js';
+import {spray} from './canopy.js';
+import {estateTree} from './estateTrees.js';
+import {grassWind,reedWind,flowerWind} from './herbs.js';
 import {lantern} from './illumination.js';
 import {house,toHill} from './grounds.js';
-import {ring,box,tri,quad,tint,surface,TAU,randomStream} from './mesh.js';
+import {treeWind,ring,box,tri,quad,tint,surface,TAU,randomStream} from './mesh.js';
 
 const green=0x344f42,brass=0xba9858,bronze=0x38433b;
 function citrus(u,v,y,trees,rnd) {
@@ -120,10 +122,10 @@ export function lakeGarden(terrain,trees) {
     for(const a of [13.8,22]) border(s*a,16.97,terrain,rnd);
     seat(s*15.3,11.37,trees);
     climbingRose(s,terrain,rnd);
-    shrubbery(s,terrain,rnd);
     shoreRushes(s,terrain,rnd);
   }
   grassEdge();
+  shrubbery(terrain,trees);
   for(const s of [-1,1]) lamp(...toHill(s*10.45,15.065),house.floor+.894,trees);
   for(const [x,z] of [[-40,13],[-40,78],[-69,106],[-102,113]])
     lamp(x,z,terrain(x,z),trees);
@@ -208,39 +210,155 @@ function climbingRose(s,terrain,rnd) {
   }
 }
 
-function shrubbery(s,terrain,rnd) {
-  // Junipers and hydrangeas on the shoulders of the carriage approach,
-  // low enough under the sills to leave the rooms their light.
-  for(const [u,v,w,r] of [[17.9,-11.74,10,.55],[22,-23,6,1.47],[26,21.5,4,1.15],[10.6,19,5,.61]]) {
-    for(let j=0;j<11;j++) {
-      const a=s*(u+w*((j+.5)/11-.5)),b=v+(rnd()-.5)*r*1.18;
-      const [x,z]=toHill(a,b),y=terrain(x,z);
-      const size=r*(.44+.58*rnd()),flower=j%4!==0;
-      const col=tint(flower?0x4b6133:0x2b4933,.84+.33*rnd());
-      for(let k=0;k<3;k++) {
-        const dx=.42*size*Math.cos(2.4*k),dz=.45*size*Math.sin(2.4*k);
-        const h=y+size*(.57+rnd()*.37),tip=h+(flower?.29:.83)*size;
-        surface(flower?71+j%6:69);
-        const root=[x+dx,y-.17,z+dz],top=[x+dx,tip,z+dz];
-        const rim=Array.from({length:7},(_,i)=>{
-          const t=i*TAU/7+k,r=(.5+.29*rnd())*size;
-          return [x+dx+Math.cos(t)*r,h+size*(rnd()-.5)*.4,z+dz+Math.sin(t)*r];
-        });
-        for(let i=0;i<7;i++) {
-          const l=rim[i],q=rim[(i+1)%7];
-          if(flower) tri(root,l,q,tint(col,.79));
-          else {
-            const foot=([a,,b])=>[root[0]+(a-root[0])*.83,y-.11,root[2]+(b-root[2])*.83];
-            quad(foot(l),l,q,foot(q),tint(col,.79));
-          }
-          tri(l,top,q,tint(col,1.06+.33*rnd()));
-          if(i%2) tri(l,q,[l[0]+.14*dx,l[1]-.17*size,l[2]+.21*dz],tint(col,.97));
-        }
-        if(flower && k%2 && j%3) {
-          surface(92);
-          ring(x+dx,tip-.042,z+dz,.095,.113,.041,tint(j%2?0xe2dcca:0xd2c7b0,.85+.16*rnd()),6);
-        }
+// A low oval of summer bedding within the carriage turn. The outer beds
+// run into grass in scallops, and follow the slope away from the house.
+function plantingBed(u,v,a,b,angle,formal,terrain,rnd) {
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const point=(t,r)=>{
+    const k=formal?1:1+.095*Math.sin(3*t+u)+.074*Math.sin(5*t+v);
+    const i=r*k*a*Math.cos(t),j=r*k*b*Math.sin(t);
+    const [x,z]=toHill(u+c*i-s*j,v+s*i+c*j);
+    return [x,terrain(x,z),z];
+  };
+  const lift=([x,y,z],h)=>[x,y+h,z];
+  const n=formal?72:32;
+  const centre=lift(point(0,0),.117);
+  surface(36);
+  for(let i=0;i<n;i++) {
+    const t=TAU*i/n,q=TAU*(i+1)/n;
+    const l=point(t,1),r=point(q,1);
+    const m=lift(point(t,.55),.095),p=lift(point(q,.55),.095);
+    tri(centre,m,p,0x594835);
+    quad(m,lift(l,.037),lift(r,.037),p,0x61513b);
+    quad(lift(l,-.112),lift(l,.037),lift(r,.037),lift(r,-.112),0x493c2a);
+  }
+  if(formal) {
+    // Box clipped with a slight batter, with an unplanted strip for the hoe.
+    surface(69);
+    const hedge=(t,r,h)=>lift(point(t,r),h+.014*Math.sin(t*17));
+    for(let i=0;i<n;i++) {
+      const t=TAU*i/n,q=TAU*(i+1)/n;
+      const edge=(r,y,k,h,col)=>quad(hedge(t,r,y),hedge(t,k,h),hedge(q,k,h),hedge(q,r,y),tint(col,.91+.14*rnd()));
+      edge(.965,.025,.949,.202,0x324930);
+      edge(.949,.202,.879,.224,0x5a743c);
+      edge(.879,.224,.855,.035,0x344c2e);
+    }
+  }
+  // Trailing foliage breaks the line where the swept turf meets the beds.
+  const fringe=Math.ceil((a+b)*7);
+  for(let i=0;i<fringe;i++) {
+    const t=TAU*(i+rnd())/fringe;
+    const [x,y,z]=point(t,formal?.784:.9+.081*rnd());
+    const size=formal?.217:.139+.211*rnd();
+    const colour=formal?0x75824e:0x486236;
+    treeWind('fern',y,size,()=>{
+      for(let j=0;j<3;j++) {
+        spray(x,y+.051+size*.38,z,size*2,size*1.4,tint(colour,.91+.27*rnd()),t+j*2.094,.81,0,71+i%5);
       }
+    });
+  }
+  // Overlapping sprays at the foot of woody stems, with flattened heads
+  // of pale florets. The older heads are already turning green at the rim.
+  const count=formal?116:Math.ceil(a*b*2.25);
+  for(let j=0;j<count;j++) {
+    const t=j*2.39996+u,r=Math.sqrt((j+.5)/count)*(formal?.794:.95);
+    const [x,y,z]=point(t,r);
+    const size=formal?.57-.25*r+.08*rnd():Math.min(b,1.6)*(.86-.48*r+.47*rnd());
+    const evergreen=!formal && j%4===0;
+    const hue=evergreen?0x314e3a:formal&&r>.63?0x86936c:0x506934;
+    const leaf=evergreen?69:71+j%6;
+    const shade=tint(hue,.86+.26*rnd());
+    const root=[x,y+.03,z];
+    treeWind(evergreen?'yew':'elder',y,size,()=>{
+      for(let k=0;k<3;k++) {
+        const phase=t+2.095*k,dx=Math.cos(phase),dz=Math.sin(phase);
+        const tip=[x+dx*.33*size,y+.082+size*(.62+.35*rnd()),z+dz*.33*size];
+        const step=(d,h)=>[x+(dx*.22-dz*d)*size,y+.076+size*h,z+(dz*.22+dx*d)*size];
+        surface(formal?leaf:39);
+        tri(root,step(-.043,.39),tip,formal?shade:0x675541);
+        surface(leaf);
+        tri(root,step(-.42,.49),step(.42,.49),tint(shade,.72));
+        tri(step(-.42,.49),tip,step(.42,.49),shade);
+        const spread=size*(formal?1.1:1.43);
+        spray(...step(0,.52),spread,size*1.04,tint(shade,1.14),phase+.92,-.23,evergreen?1:0,leaf);
+        spray(...step(0,.66),spread,spread,shade,phase,1.13,evergreen?1:0,leaf);
+        if(evergreen || k>0 || (!formal && j%3===1)) continue;
+        flowerWind(92,y);
+        const col=formal&&r>.4&&r<.6?0xa398b5:j%5===0?0xc3c59c:0xf1e7ce;
+        const w=formal?.108:.153;
+        for(let f=0;f<9;f++) {
+          const a=t+f*2.4,d=Math.sqrt(f/9),l=Math.cos(a)*w,m=Math.sin(a)*w;
+          const [i,h,o]=tip,X=i+l*d,Z=o+m*d,Y=h+w*(.46-.54*d*d);
+          const floret=(b,c,e)=>[X+l*b-m*c,Y+w*e,Z+m*b+l*c];
+          quad(floret(-.38,0,.03),floret(0,-.37,.16),floret(.46,0,-.2),floret(0,.37,.13),tint(col,.86+.22*rnd()));
+        }
+        surface(0);
+      }
+    });
+  }
+  surface(0);
+}
+
+// Grass and umbels in interrupted colonies on the outer lawn. The heads
+// sit on arched stems, with each shoot bending as a unit in the wind.
+function roughGrass(u,v,r,terrain,rnd) {
+  const [x,z]=toHill(u,v),y=terrain(x,z);
+  grassWind(3,y);
+  for(let i=0;i<9;i++) {
+    const t=i*2.4+u,dx=Math.cos(t)*r,dz=Math.sin(t)*r;
+    tri([x+dz*.14,y-.04,z-dx*.14],[x-dz*.14,y-.04,z+dx*.14],
+      [x+dx,y+r*(.7+rnd()),z+dz],tint(0x7c894d,.71+.41*rnd()));
+  }
+  if(rnd()>.46) return;
+  const a=x+.55*r*Math.cos(v),b=z+.55*r*Math.sin(v),top=y+r*(1.64+.77*rnd());
+  flowerWind(72,y);
+  tri([x-.018,y-.025,z],[x+.018,y-.025,z],[a,top,b],0x5a6b34);
+  tri([x,y-.025,z-.018],[x,y-.025,z+.018],[a,top,b],0x5a6b34);
+  flowerWind(92,y);
+  for(let i=0;i<5;i++) {
+    const t=i*2.4,dx=Math.cos(t)*.071,dz=Math.sin(t)*.071;
+    tri([a,top,b],[a+dx-dz*.72,top+.027,b+dz+dx*.72],
+      [a+dx+dz*.72,top+.019,b+dz-dx*.72],i%2?0xd3c69d:0xf2e4c3);
+  }
+}
+
+function shrubbery(terrain,trees) {
+  const rnd=randomStream(19741);
+  plantingBed(0,-29.6,5.72,3.46,0,true,terrain,rnd);
+  for(const s of [-1,1]) {
+    for(const [u,v,a,b,t] of [
+      [17.7,-11.71,5.76,.83,0],[19.87,-25,2.32,1.46,-.82],
+      [24,-28,3.66,1.84,-.43],[27.33,-4,5.28,1.24,1.57],
+      [27.25,4.12,3.83,1.15,1.52],[15.76,18.96,6.86,1.17,.028],
+      [10.28,20.04,3.6,1.29,-.23],[24.13,19.45,2.98,1.4,.47]
+    ]) plantingBed(s*u,v,a,b,s*t,false,terrain,rnd);
+  }
+  // A change of scale from the clipped beds to the longer grass under
+  // the trees. Leave the fork of the paths and the central prospect free.
+  for(const [u,v,a,b,t] of [[-26,27,5.3,2.3,-.94],[-23,33,4.56,1.68,.39],
+    [23,38,5.43,2.25,.71],[20,35,3.86,1.43,.17],[-24,-39,6.2,2.2,.64],
+    [23,-37,5.7,2.26,-.85]]) plantingBed(u,v,a,b,t,false,terrain,rnd);
+  for(const [u,v,h,kind] of [
+    [-19,-42,6,'cherry'],[18,-38,5.8,'hawthorn'],[-28,-17,7,'pear'],
+    [-24,28,5.1,'hawthorn'],[22,38,6.7,'cherry'],[31,31,8,'maple'],
+    [-40,61,12,'hornbeam'],[-44,65,15,'beech'],[-37,60,5.1,'hazel'],
+    [15,68,9,'hornbeam'],[18,71,12,'lime'],[13,65,4.7,'hawthorn'],
+    [-55,106,11,'alder'],[-51,108,7.3,'alder'],[5,113,8.4,'maple'],
+    [-65,155,9,'willow'],[-67,157,8,'alder'],[-15,163,8.7,'willow']
+  ]) {
+    const [x,z]=toHill(u,v),y=terrain(x,z);
+    estateTree(x,y,z,h,h*.019,kind,v<50);
+    trees.push([x,z,.23+h*.019]);
+    for(let i=0;i<27;i++) {
+      const t=i*2.4+u,d=.45+2.8*rnd();
+      roughGrass(u+d*Math.cos(t),v+d*Math.sin(t),.15+.13*rnd(),terrain,rnd);
+    }
+  }
+  for(const [u,v,r] of [[-11,25,2.25],[-21,35,3.4],[-24,55,2.8],
+    [-31,63,4.4],[14,24,2.9],[18,34,3.3],[25,43,2.6],[14,64,3.5]]) {
+    for(let i=0;i<6;i++) {
+      const a=u+r*(rnd()*2-1),b=v+r*(rnd()*2-1);
+      for(let j=0;j<9;j++) roughGrass(a+rnd()-.5,b+rnd()-.5,.137+.148*rnd(),terrain,rnd);
     }
   }
   surface(0);

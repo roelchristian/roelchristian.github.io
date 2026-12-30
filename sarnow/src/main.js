@@ -629,6 +629,13 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations.obelisk=destinations.carpathians=destinations.sunrise='Belweder';
   destinations.moonlight=destinations.sunset='Landing';
   destinations['apple-trees']='Orchard fork';
+  destinations['seehaus-oval']='Lake house';
+  const serviceViews={
+    'annexe-yard':[87,-76,-2.30,.177],
+    'estate-office':[49,-80,-.77,.094],
+    'cart-shed':[49,-114,-.99,.08]
+  };
+  if(Object.hasOwn(serviceViews,entry)) destinations[entry]='Stable yard';
   destinations['rose-walk']='Terrace';
   destinations['old-roses']='Rose garden';
   destinations.stag='Parterre';
@@ -784,6 +791,14 @@ async function openTour(recovery,webgl,progress,recover) {
     const [x,z]=garden?toHill(-12,46):toHill(0,12.8);
     const yaw=house.angle+(garden?.246:Math.PI+.22);
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch:garden?.077:-.083});
+  }
+  if(Object.hasOwn(serviceViews,entry)) {
+    const [x,z,yaw,pitch]=serviceViews[entry];
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
+  }
+  if(entry==='seehaus-oval') {
+    const [x,z]=toHill(-10,-43);
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:house.angle+2.56,pitch:.06});
   }
   if(entry==='seehaus') {
     const [x,z]=toHill(-12.75,-53);
