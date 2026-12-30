@@ -507,8 +507,7 @@ export function start() {
 
 function openTour(recovery) {
   const params=new URLSearchParams(location.search);
-  const requested=params.get('view');
-  const entry=requested==='library-gallery'?'library':requested;
+  const entry=params.get('view');
   riding=params.has('ride');
   const destinations={peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   const garden=gardenViews.find(v=>v.slug===entry) ||
@@ -522,7 +521,7 @@ function openTour(recovery) {
       const palaceRise=floor===true?storey:floor;
       Object.assign(camera,{x,z:-11-e,yaw,pitch,palaceRise,y:22+palaceRise+eyeHeight(false)});
     }
-    if(entry==='library') Object.assign(camera,{x:-11.44,z:-5.01,yaw:-1.19,pitch:.062});
+    if(entry==='library') Object.assign(camera,{x:-11.44,z:-5.01,yaw:-1.19,pitch:.44});
     if(entry==='map-room') Object.assign(camera,{x:-21.96,z:-5.26,yaw:-.97,pitch:-.14});
     if(entry==='state-stair') Object.assign(camera,{x:-10.82,z:-16.595,yaw:-Math.PI/2,pitch:.27});
     if(entry==='first-floor') Object.assign(camera,{palaceRise:storey,y:22+storey+eyeHeight(false)});

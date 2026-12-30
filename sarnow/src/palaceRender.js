@@ -2,6 +2,7 @@ import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
 import {indoorDrawer,wallVisibility} from './indoorMesh.js';
+import {libraryWell} from './libraryGallery.js';
 import {palaceGeometry,palaceLayout} from './palaceGeometry.js';
 import {palaceDoors} from './palaceDoors.js';
 import {groundPlan} from './palacePlan.js';
@@ -11,6 +12,7 @@ import {stairWells,storey} from './palaceStairs.js';
 // The plan already splits partitions around every doorway and arch.
 // Only opaque wall segments cast a visibility shadow. Never use door
 // angles, a room number, or a distance cut-off to close an enfilade.
+const wells=[...stairWells,libraryWell];
 const partitions=[];
 for(const [plan,b,t] of [[groundPlan,22,26.95],[firstPlan,22+storey,22+storey+5.6],
   [cellarPlan,22+cellarRise-.36,21.58],[atticPlan,22+atticRise,22+atticRise+2.74]]) {
@@ -25,7 +27,7 @@ for(const [plan,b,t] of [[groundPlan,22,26.95],[firstPlan,22+storey,22+storey+5.
 }
 
 // Only reject the other storey when the entire projected box lands on
-// solid flooring. A sightline through any of the four wells stays open.
+// solid flooring. A sightline through a stair or the library well stays open.
 const serviceWells=stairWells.slice(1,3);
 function behindFloor({x,y,z},box,floor,wells) {
   const h=floor-y;
@@ -42,7 +44,7 @@ function behindFloor({x,y,z},box,floor,wells) {
 }
 
 export function palaceVisibility(camera,seen) {
-  const inView=box=>seen(box) && !behindFloor(camera,box,22+storey,stairWells) &&
+  const inView=box=>seen(box) && !behindFloor(camera,box,22+storey,wells) &&
     !behindFloor(camera,box,22,serviceWells) && !behindFloor(camera,box,22+atticRise,serviceWells);
   return wallVisibility(camera,inView,partitions);
 }
@@ -98,7 +100,7 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
       const visible=palaceVisibility(camera,seen);
       for(const part of parts) drawPart(part,visible);
       model=uniform;
-      doors(camera.x,camera.z,still,camera.palaceRise,visible);
+      doors(camera.x,camera.z,still,camera.inPalace?camera.palaceRise:-1,visible);
     }
     return {lights,draw};
   };

@@ -18,7 +18,7 @@ import {glassRoom} from './glassPlan.js';
 import {peonyRenderer} from './peonies.js';
 import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
-import {palaceFragment,washWidth,washHeight} from './palaceInterior.js';
+import {buildPanes,palaceFragment,washWidth,washHeight} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {makeClapper,clapperPose} from './belfry.js';
 import {greek,latin,family} from './churchPlan.js';
@@ -306,7 +306,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1,lastMove=0,positionKey;
   let last='', lastWater=-1, drawHorse, lastHorse;
-  let palace,rooms,fall,serviceShader,serviceWash;
+  let palace,rooms,panes,fall,serviceShader,serviceWash;
   function furnishPalace(approaching) {
     const interior=getPalace(approaching);
     if(!interior) return;
@@ -421,20 +421,22 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
       lastLight=now;
     }
     const wickets=wicketAngles(x,z,still);
-    // The chapel has its own window and candle lighting, independent
-    // of the landscape shadow map. Keep the last outdoor map for exit.
-    const recast=!enclosed && cast(x,z,angle,light.sun,wickets,now,running);
+    const belowGround=camera.inPalace && y<21.9;
+    const recast=!camera.service && !chapel && !belowGround && cast(x,z,angle,light.sun,wickets,now,running);
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
     const position=[x,y,z],inView=viewTest(position,forward,right,up,fx,fy);
-    const lakeVisible=!enclosed && y>0 && Math.abs(x)<1040 && z<1320 &&
-      (z>135 || (z> -5 && forward[2]>-.45) || pitch<-.25) &&
+    const lakeVisible=(!enclosed || camera.inPalace && !belowGround) && y>0 && Math.abs(x)<1040 && z<1320 &&
+      (z>135 || ((z> -5 || camera.inPalace) && forward[2]>-.45) || pitch<-.25) &&
       inView({l:-560,r:560,t:0,b:0,n:128,f:900});
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.
     const detailScale=1/Math.max(720,height*fy*.48/renderScale);
     const boats=camera.boats??homes;
+    const showRooms=camera.inPalace || (!enclosed && !parish && !camera.inSee &&
+      Math.abs(x)<76 && z<36 && z> -81 && y<49 &&
+      inView({l:-43,r:43,n:-47,f:3,b:21.8,t:36}));
     function pass(reflect) {
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
@@ -470,21 +472,25 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
         drawRoom(interior,wallVisibility(camera,seen,camera.service==='kitchen'?kitchenWalls:annexeWalls));
         return;
       }
-      if(camera.inPalace) {
+      if(showRooms && !reflect) {
         if(!palace) {
           loadSurveys();
           loadCollections();
           palace=program('#define PALACE_INTERIOR\n'+meshVertex,palaceFragment);
           if(!rooms) furnishPalace(false);
+          panes=localMesh(buildPanes);
+          upload(panes);
         }
         set(palace);
-        gl.uniform1f(palace.u.ice,report.ice);
         rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
-        return;
+        if(belowGround) return;
       }
-      const land=reflect||camera.inSee?cut:solid;
+      const inRoof=camera.inPalace && y>33.12 && !reflect;
+      const land=reflect||camera.inSee||inRoof?cut:solid;
       set(land);
+      gl.uniform1i(land.u.openPalace,showRooms && !reflect);
+      if(land===cut) gl.uniform1i(land.u.inRoof,inRoof);
       if(camera.inSee) gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       else if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
       else gl.uniform4f(land.u.interior,0,0,0,0);
@@ -570,6 +576,20 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
         gl.disable(gl.BLEND);
         gl.bindVertexArray(null);
       }
+      if(showRooms && !reflect) {
+        set(palace);
+        gl.uniform1f(palace.u.outsideTemp,report.temp);
+        gl.uniform1f(palace.u.wetGlass,rain);
+        gl.uniform1f(palace.u.glassTime,still?0:seconds);
+        gl.uniform1f(palace.u.fromGarden,camera.inPalace?0:1);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        draw(panes);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+        gl.bindVertexArray(null);
+      }
       if(!reflect && falling) {
         fall??=program(fallVertex,fallFragment);
         set(fall);
@@ -604,7 +624,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
         mirrorDue=false;
       } else mirrorDue=true;
     }
-    if(meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    if(meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && !belowGround && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);

@@ -70,11 +70,6 @@ export function resumePosition(saved) {
   if(!saved) return;
   const inSee=saved.inSee===true, seeLevel=inSee?saved.seeLevel:0;
   if(![-1,0,1].includes(seeLevel)) return;
-  // A tab saved on the former book gallery or its spiral now opens in
-  // the library aisle. The principal floor above it is at +5.38 m.
-  if(saved.inPalace && saved.palaceRise>0 && saved.palaceRise<=2.8 &&
-     saved.x>=-20.58 && saved.x<=-10.22 && saved.z>=-9.53 && saved.z<=-2.84)
-    saved={...saved,x:-11.44,z:-5.01,palaceRise:0,yaw:-1.19,pitch:.062};
   const {x,z,yaw,pitch,label,riding,survey,inPalace,skiff}=saved;
   if(![x,z,yaw,pitch].every(Number.isFinite) || Math.max(Math.abs(x),Math.abs(z))>valleyLimit ||
      pitch< -1.48 || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
@@ -120,7 +115,12 @@ export function resumePosition(saved) {
     y=seeHeight(0)+seeRise+eyeHeight(false);
   } else if(inPalace) {
     const step={palaceRise:saved.palaceRise??0};
-    if(!Number.isFinite(step.palaceRise) || !palaceStep(step,x,z)) return;
+    if(!Number.isFinite(step.palaceRise)) return;
+    if(!palaceStep(step,x,z)) {
+      // A pre-B visit in a displaced room can now be in a wall or the void.
+      if(x< -42 || x> -10 || z< -25 || z>1 || step.palaceRise<0 || step.palaceRise>5.38) return;
+      return resumePosition({...saved,x:-11.44,z:-5.01,palaceRise:0,yaw:-1.19,pitch:.25});
+    }
     palaceRise=step.palaceRise;
     y=22+palaceRise+eyeHeight(false);
   } else if(belfry) {

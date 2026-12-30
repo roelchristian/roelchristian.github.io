@@ -26,10 +26,10 @@ const southSchedule=[
 // Plate XXXII. Keep the state stair open to its landing. The small
 // doors between the suites open away from the narrow passage.
 const northSchedule=[
-  'E','N','NE','EN','WS','WN','WS','WN',
-  'SE','S','SE','SE','SE','SW','SE','SW','EN',
-  'NW','NW','NW','NE','NW','NW','WN',
-  'NW','WN','WN','NW','S','WN','EN','ES','EN','SW'
+  'E','N','NE','EN','WS','WN','WN','EN',
+  'S','SE','SE','SW','SE','SW','SE','SW',
+  'NE','NW','NE','NW','NW',
+  'WS','WN','WN','WS','WN','SW','ES','EN','SW'
 ];
 function fitDoors(gaps,codes,upper) {
   return gaps.flatMap(([e,s,axis,w,d],i)=>{
@@ -47,9 +47,9 @@ export const doors=fitDoors(openings,schedule,false);
 export const southDoors=fitDoors(firstPlan.openings.filter(([,s])=>s>=10),southSchedule,true);
 
 // The south pair belongs to the Countess’s drawing room above.
-// Add the north pair and the cross-passage entrance only once.
+// The former north doors are now blind panels on the saloon wall.
 export const saloonDoors=fitDoors(firstPlan.openings.filter(([e,s])=>
-  (s===-10 && e< -1.25) || (s===0 && e===-1.25)),['S','W'],true);
+  s===0 && e===-1.25),['W'],true);
 export const northDoors=fitDoors(firstPlan.openings.filter(([,s])=>s< -10),northSchedule,true);
 export const upperDoors=[...southDoors,...saloonDoors,...northDoors];
 
@@ -112,10 +112,12 @@ export function palaceDoors(upload,draw) {
     return [door,models.get(key),bounds];
   });
   return (x,z,still,rise=0,visible)=>{
+    // The book gallery is the only room with door leaves on both levels.
+    const library=x< -9 && x> -22 && z> -11;
     for(const [door,model,bounds] of leaves) {
       if(visible && !visible(bounds)) continue;
-      if(door.upper && rise===0) continue;
-      if(!door.upper && rise===storey) continue;
+      if(door.upper && rise===0 && !(library && door.s===-15.53)) continue;
+      if(!door.upper && rise===storey && !(library && door.e<0 && door.s>=-20.8 && door.s<=-10)) continue;
       matrix[13]=door.upper?22+storey:22;
       const {e,s,east,w,offset,span,swing,hinges}=door;
       const angle=doorAngle(door,x,z,still);

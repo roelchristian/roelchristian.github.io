@@ -12,7 +12,7 @@ import {localMesh} from '../src/mesh.js';
 import {views} from '../src/estate.js';
 import {position,resumePosition} from '../src/tourState.js';
 
-assert.equal(northDoors.length,34);
+assert.equal(northDoors.length,30);
 for(const door of northDoors) {
   assert.equal(doorAngle(door,door.s,-11-door.e),Math.PI/2);
   assert.equal(doorAngle(door,0,0),0);
@@ -64,9 +64,10 @@ for(const [name,[e,x,yaw,pitch,upper]] of Object.entries(northViews)) {
 }
 // The full length of both cross passages and the aisles around the long table.
 for(const [rise,route] of [
-  ...[0,storey].map(h=>[h,[[-10.5,-35.11],[32.4,-35.11]]]),
+  [0,[[-10.5,-35.11],[32.4,-35.11]]], [storey,[[-2.9,-35.11],[32.4,-35.11]]],
   [0,[[14.68,-37.5],[14.68,-40.61],[23.47,-40.61],[23.47,-37.52],[14.68,-37.52]]],
-  [storey,[[-6.18,-9.75],[-6.18,-11.71],[-5.47,-11.71],[-5.47,-15.53],[-3.96,-15.53],[.04,-15.53]]]
+  [storey,[[.04,-15.53],[-2.78,-15.53],[-2.78,-19.42],[-5.64,-19.42]]],
+  [storey,[[2.53,-35.1],[2.53,-38.05],[1.30,-38.05],[1.30,-39.34],[-1,-39.34],[-1,-39.16],[-5.92,-39.16],[-6.72,-38.92],[-8.11,-38.92],[-8.11,-37.2]]]
 ]) {
   const walker={palaceRise:rise,x:route[0][1],z:-11-route[0][0]};
   for(const [e,s] of route.slice(1)) {

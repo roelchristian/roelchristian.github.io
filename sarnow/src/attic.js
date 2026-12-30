@@ -50,6 +50,18 @@ function shell() {
   plane(-1.23,-10,1.23,10,H,plaster);
   for(const [l,t,r,b] of partitions) {
     const w=r-l,d=b-t,e=(r+l)/2,s=(b+t)/2;
+    // The collision boundary at the sill stays solid under the opening.
+    const pane=lights.find(([x,y,side,width])=>{
+      const edge=side==='N'||side==='S';
+      return Math.abs((edge?w:d)-width)<.001 && Math.abs((edge?d:w)-atticPlan.thickness)<.001 &&
+        Math.abs((edge?e-x:s-y))<.001 && Math.abs((edge?s-y:e-x))<.46;
+    });
+    if(pane) {
+      use(0);
+      B(e,s,0,w,d,1.04,plaster);
+      B(e,s,2.39,w,d,H-2.39,plaster);
+      continue;
+    }
     const verge=Math.abs(s)<.01 && Math.abs(e)>9;
     const height=verge?1.99:H+.035;
     use(0);
@@ -91,8 +103,6 @@ function dormer([e,s,side,w]) {
   const de=side==='W'?1:side==='E'?-1:0,ds=side==='N'?1:side==='S'?-1:0;
   const block=(u,h,t,a,b,d,c)=>B(e+de*t+ds*u,s+ds*t+de*u,h,de?d:a,de?a:d,b,c);
   const face=atticPlan.thickness;
-  use(66);
-  block(0,1.04,face+.021,w,1.35,.02,0xeff3ec);
   use(61);
   block(0,.936,face+.129,w+.12,.105,.29,pine);
   block(0,2.39,face+.075,w,.114,.17,wood);

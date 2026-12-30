@@ -1,3 +1,4 @@
+import {inWell,galleryStep,galleryHeight,clearLibraryFoot} from './libraryGallery.js';
 import {northGround,northFirst} from './northWing.js';
 import {greatSaloonFurniture} from './greatSaloon.js';
 import {southGround,southFirst} from './southWing.js';
@@ -172,6 +173,8 @@ eastWest(38.43, -12, -8.52, [[-9.82,0.91]], 0.25);
 export function canWalkPalace(x,z,plan=groundPlan) {
   const e=-11-z, s=Math.abs(x), radius=.23;
   if(s>42 || (s<=10 ? e< -12 || e>13 : s<28 ? e< -9 || e>10 : e< -12 || e>(plan.eastLimit??34))) return false;
+  if(plan===groundPlan && !clearLibraryFoot(x,z)) return false;
+  if(plan.upper && inWell(e,x) && !galleryStep(x,z,galleryHeight)) return false;
   for(const [a,b,c,d] of plan.walls) {
     if(e<a-radius || e>c+radius || x<b-radius || x>d+radius) continue;
     const de=Math.max(0,a-e,e-c), ds=Math.max(0,b-x,x-d);

@@ -264,6 +264,14 @@ for(const i of both) {
   piece(-9.65,i*9.29,face,panel);
   piece(-3.62,i*9.83,face,panel);
   piece(i>0?-6.22:-6.18,i*9.83,face,({B,oval})=>{
+    if(i<0) for(const sign of both) {
+      // Paired panels under the retained overdoor on the library wall.
+      B(sign*.49,.04,.26,.978,.076,3.72,plaster);
+      for(const [base,h] of [[.42,.7],[1.29,2.53]]) {
+        B(sign*.49,.091,base,.797,.031,h,gilt);
+        B(sign*.49,.111,base+.03,.737,.018,h-.06,celadon);
+      }
+    }
     B(0,.025,4.09,2.16,.073,.64,plaster);
     for(const side of both) {
       oval(side*.68,.082,4.41,.28,.13,gilt);

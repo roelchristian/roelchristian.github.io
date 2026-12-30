@@ -1,5 +1,5 @@
 // Plate XXXII, north-west return. Keep the court windows in 27 clear.
-// The guest’s man has the small chamber beyond the dressing room on this plan.
+// The two chambers over the map room now serve visitors.
 import {northKit} from './northKit.js';
 import {quad,tri,surface,tint,TAU} from './mesh.js';
 
@@ -163,8 +163,7 @@ function writing({B,R}) {
   R(-.416,.024,.825,.023,.006,.022,claret);
 }
 
-// 26. The door by the window gives onto the guest passage. Keep a clear
-// route across the middle of the room from there to the central corridor.
+// 26. The lake saloon now opens only onto the central corridor.
 detail(-11.29,-30.48,'E',1.48,0,'drapes',peacock);
 detail(-6.6,-31.05,'S',6.88,4.2,'rug',peacock);
 place(-4.47,-32.667,'S',1.48,2.022,grand);
@@ -211,32 +210,23 @@ place(2.882,-30.583,'N',2.223,.611,'press',walnut);
 place(3.813,-32.237,'W',1.232,.534,'chest',walnut);
 lamp(2.88,-31.98);
 
-// 28. The narrow bed is laid along the party wall with the audience room.
+// 19. Maciek’s narrow bed is laid along the party wall with the audience room.
 place(12.802,-31.406,'S',.976,2.035,'bed',sage);
 place(10.679,-30.047,'E',1.06,.583,'chest',walnut);
 detail(10.679,-30.047,'E',0,0,'lamp');
 place(12.582,-29.238,'N',1.278,.596,'washstand',walnut);
 lamp(11.69,-30.726);
 
-// 29. A communicating pair by the lake and a single room beyond.
-for(const [x,c] of [[-9.56,blue],[-5.45,blue],[-1.32,sage],[2.79,claret]])
-  detail(x,-41.29,'S',1.47,0,'drapes',c);
-detail(-11.29,-39.52,'E',1.48,0,'drapes',blue);
-place(-5.532,-37.618,'N',1.528,2.148,'bed',blue);
-place(-6.718,-36.862,'N',.647,.547,'table',walnut);
-detail(-6.718,-36.862,'N',0,0,'lamp');
-place(-9.769,-36.868,'N',1.694,.694,'press',walnut);
-place(-10.148,-39.761,'E',.733,.779,'armchair',blue);
-place(-7.476,-40.691,'S',1.52,.593,'washstand',walnut);
-detail(-5.532,-36.35,'N',1.053,1.377,'picture');
-detail(-7.619,-39.042,'S',4.419,2.607,'rug',blue);
-lamp(-7.619,-39.042);
-for(const [x,c] of [[-1.32,sage],[2.79,claret]]) {
-  place(x+1.083,-39.573,'S',1.047,2.066,'bed',c);
-  place(x+1.216,-37.215,'W',1.328,.682,'press',walnut);
-  place(x-.09,-40.492,'S',.654,.563,'table',walnut);
-  detail(x-.09,-40.492,'S',0,0,'lamp');
-  detail(x-.087,-38.716,'S',.898,2.203,'rug',c);
-  lamp(x,-38.716);
+
+// 28 and 29. Two independent rooms west of the passage.
+for(const [s,col,wide] of [[-26.05,sage,false],[-22.58,blue,true]]) {
+  detail(-8.29,s,'E',1.48,0,'drapes',col);
+  place(-6.28,s-.36,'S',wide?1.47:1.07,2.08,'bed',col);
+  place(-5.07,s-.97,'S',.62,.53,'table',walnut);
+  detail(-5.07,s-.97,'S',0,0,'lamp');
+  place(-3.51,s-1.14,'S',1.54,.6,'press');
+  place(-3.77,s+1.16,'N',1.25,.57,'washstand');
+  place(-7.64,s+.87,'E',.63,.6,'chair',col);
+  detail(-4.49,s,'S',1.56,1.55,'rug',col);
+  lamp(-4.7,s);
 }
-place(1.395,-40.068,'E',1.324,.577,'washstand',walnut);

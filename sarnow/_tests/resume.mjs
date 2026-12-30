@@ -65,7 +65,7 @@ sessionStorage.getItem=()=>{throw Error('disabled');};
 assert.equal(readVisit(),undefined);
 console.log('Reload, viewpoints, interiors, both skiffs, time and invalid saves passed.');
 
-// Visits saved on the former library stair or gallery return to the aisle.
+// Visits saved on the former half-height stair or gallery return to the aisle.
 for(const [x,z,palaceRise] of [[-19.48,-5.42,2.8],[-12.39,-8.93,1.4]]) {
   const c=restore({inPalace:true,x,z,palaceRise});
   assert.ok(c.inPalace);

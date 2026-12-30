@@ -7,7 +7,7 @@ import {buildCellars} from './cellars.js';
 import {buildGreatSaloon} from './greatSaloon.js';
 import {terraceDoor} from './terraceDoor.js';
 import {buildLibrary,libraryGLSL} from './library.js';
-import {box,quad,surface} from './mesh.js';
+import {box,quad,tri,surface} from './mesh.js';
 import {buildHalls} from './halls.js';
 import {buildSalons} from './salons.js';
 import {buildNorthWing,northLighting} from './northWing.js';
@@ -19,7 +19,8 @@ import {storey,buildPalaceStairs} from './palaceStairs.js';
 
 // Inward normals in the coordinates of Plate XXXI.
 const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]};
-function lining([e,s,side,w],door,{upper,thickness}) {
+function lining([e,s,side,w],door,plan,panes=false) {
+  const {upper,thickness}=plan, attic=plan===atticPlan;
   const [de,ds]=inward[side], half=w/2;
   const frame=0xf5e7cb, shade=0xb49f7d, oak=0x73422b;
   const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(thickness+t),22+(upper?storey:0)+y,
@@ -27,13 +28,28 @@ function lining([e,s,side,w],door,{upper,thickness}) {
   const hall=s===0;
   // Plate XXI, three higher sills in the older court return.
   const short=upper && side==='N' && s===28 && e>22;
-  const sill=door?0:short?2.56:upper?1.11:1.21;
-  const head=upper?(short?4.24:4.76):hall?4.32:door?3.44:4.05;
+  const sill=attic?1.04:door?0:short?2.56:upper?1.11:1.21;
+  const head=attic?2.39:upper?(short?4.24:4.76):hall?4.32:door?3.44:4.05;
   const terrace=door && side==='W';
   const glazed=door?(terrace?1.24:head-.59):sill;
-  surface(66,3);
-  block(0,glazed,.056,w,head-glazed,.026,0xf2f6ef);
+  if(panes) {
+    // A single transparent surface per window, with normalised pane
+    // coordinates for the chilled edges. No front/back double tint.
+    const pt=(u,y)=>[s+de*u+ds*(thickness+.05),22+(attic?atticRise:upper?storey:0)+y,
+      -11-e+ds*u-de*(thickness+.05)];
+    surface(66,3);
+    const a=pt(-half,glazed),b=pt(half,glazed),l=pt(-half,head),r=pt(half,head);
+    tri(a,b,r,0,0xff0000,0xffff00);
+    tri(a,r,l,0,0xffff00,0x00ff00);
+    return;
+  }
   surface(0,3);
+  // The exterior modelling includes the projecting masonry and dressings.
+  const reveal=thickness+(side==='W'?(e===-9?2:Math.abs(s)<10?1.5:1)
+    :side==='E'?(e===10?1:e===13?.5:1):0);
+  for(const i of [-1,1]) block(i*(half+.016),sill,-reveal/2,.036,head-sill,reveal,shade);
+  block(0,head,-reveal/2,w,.041,reveal,shade);
+  if(!door) block(0,sill-.044,-reveal/2,w,.044,reveal,frame);
   // The five garden-front bays have arched heads on the elevation.
   // Carry the moulding round the fanlight, behind the gathered silk.
   const arch=side==='W' && e===-12 && Math.abs(s)<10 && !door;
@@ -96,6 +112,14 @@ function lining([e,s,side,w],door,{upper,thickness}) {
   }
 }
 
+export function buildPanes() {
+  for(const plan of [groundPlan,firstPlan]) {
+    for(const q of plan.windows) lining(q,false,plan,true);
+    for(const q of plan.outerDoors) lining(q,true,plan,true);
+  }
+  for(const q of atticPlan.windows) lining(q,false,atticPlan,true);
+  surface(0);
+}
 export function buildInterior() {
   for(const plan of [groundPlan,firstPlan]) {
     buildPalaceRooms(plan);
@@ -157,15 +181,13 @@ export function floorLights() {
   return pixels;
 }
 
-// Separate pass. There is no exterior terrain, sky or reflected lake in
-// the palace, and its walls never contribute to the outdoor shadow map.
+// Opaque joinery first. Draw thin glass after the landscape and sky.
 export const palaceFragment=`
 in vec3 pos,n;
 flat in vec4 pigment;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar;
-uniform float dusk,ice;
-uniform vec4 cycle,front;
+uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
 uniform sampler2D grain,wash,surveys,collections;
 in vec2 pictureUV;
 float noise(vec2 p){return texture(grain,p/256.).r;}
@@ -183,63 +205,48 @@ void main() {
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
   vec3 base=pigment.rgb;
   ${libraryGLSL} else if(type==66.) {
-    float sky=smoothstep(1.,3.6,h);
-    vec3 glass=mix(vec3(.84,.86,.71),vec3(1.,1.05,1.12),sky);
     if(cellar) {
-      glass=vec3(.65,.70,.69)*(.58+.17*h);
-    } else if(attic && pos.z> -3. && abs(pos.x)>10.) {
-      // From the western dormers the garden falls away to the lake.
-      // Project the two banks and island at their distances from the house.
-      vec3 ray=normalize(-view);
-      vec2 slope=ray.xy/max(.08,ray.z);
-      float x=eye.x+570.*slope.x;
-      float crest=.036*sin(x*.015)+.018*sin(x*.036)+.006*noise(vec2(x*.22,14.));
-      float mist=clamp(front.w+.3*front.x,0.,1.);
-      vec3 skyTint=mix(vec3(.91,.92,.88),vec3(.44,.67,.88),smoothstep(-.03,.32,slope.y));
-      glass=mix(skyTint,vec3(.78,.81,.84),mist);
-      glass=mix(glass,vec3(.45,.55,.565),1.-smoothstep(crest,crest+.009,slope.y));
-      vec3 leaves=mix(vec3(.19,.31,.19),vec3(.55,.295,.09),cycle.z);
-      leaves=mix(leaves,vec3(.69,.73,.73),cycle.w*.72);
-      for(int i=0;i<3;i++) {
-        float dist=i==0?574.:i==1?453.:310.;
-        float u=eye.x+slope.x*dist;
-        float island=i==1?smoothstep(59.,76.,-u)*(1.-smoothstep(134.,156.,-u)):1.;
-        float shore=dist+22.*sin(u*.021)+7.*sin(u*.045);
-        float y=slope.y+eye.y/shore;
-        float crown=.6*noise(vec2(u*.11,dist))+.24*noise(vec2(u*.51,dist))+.16*noise(vec2(u*2.,dist));
-        // The garden axis opens onto a low, grassy bank. Tall trees
-        // either side frame the water without closing the central view.
-        float flank=smoothstep(65.,163.,abs(u));
-        float height=i==2?1.+crown*(1.7+flank*20.):10.+crown*17.;
-        float cover=1.-smoothstep(-.002,.002,y-height/dist);
-        vec3 bank=leaves*(.65+.54*crown+.24*noise(vec2(u*.35,y*275.)))+(.07+.23*mist)*(dist/580.);
-        if(i==1) cover*=smoothstep(-.004,.002,y);
-        if(i==2) {
-          float ground=clamp(22./max(.03,-slope.y),14.,310.);
-          vec2 q=vec2(eye.x+slope.x*ground,ground);
-          float grass=.80+.15*noise(q*.123)+.09*noise(q*.61)+.08*noise(q*3.);
-          float path=1.-smoothstep(1.6,2.7,abs(q.x-12.*sin(q.y*.026)));
-          vec3 lawn=mix(vec3(.41,.49,.235)*grass,vec3(.68,.59,.423),path);
-          lawn=mix(lawn,vec3(.83,.87,.89),cycle.w);
-          bank=mix(lawn,bank,flank*(.39+.61*noise(q*.093)));
-        }
-        glass=mix(glass,bank,cover*island);
-        if(i==0) {
-          float glint=noise(vec2(u*.14,y*1130.));
-          vec3 water=mix(vec3(.26,.49,.62)+.16*glint,vec3(.76,.82,.85),ice);
-          glass=mix(glass,water,1.-smoothstep(-.002,.002,y));
-        }
-      }
-      glass=mix(glass,skyTint,.08+.17*mist);
-    } else if(abs(pos.x)<9.3 && pos.z>0.) {
-      // A soft treeline across the western lights, seen through old glass.
-      vec3 sight=normalize(-view);
-      float x=sight.x*48.+pos.x;
-      float line=.033+.11*noise(vec2(x*.36,34.))+.042*noise(vec2(x*2.3,23.));
-      float trees=1.-smoothstep(line-.038,line+.038,sight.y+(pos.y-23.69)/72.);
-      glass=mix(glass,vec3(.52,.61,.47)+.19*noise(vec2(x,sight.y*33.)),trees*.77);
+      // The low barred lights open into narrow wells below the garden.
+      float cold=(1.-smoothstep(-12.,6.,outsideTemp))*(.5+.5*tex);
+      vec3 light=mix(vec3(.65,.70,.69),vec3(.85,.91,.93),cold);
+      color=vec4(light*ambientTint*(1.-.59*dusk)+.04*tex,1.);
+      return;
     }
-    color=vec4(glass*ambientTint*(1.-.59*dusk)+.04*tex,1.);
+    vec2 uv=pictureUV, xy=vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
+    vec2 pane=fract(uv*(attic?vec2(2.,3.):vec2(4.,4.)));
+    vec2 rim=min(pane,1.-pane);
+    float border=min(rim.x,rim.y);
+    vec2 edge=min(uv,1.-uv);
+    float cold=min(edge.x,edge.y*1.75);
+    float fleck=noise(xy*89.)*.55+noise(xy*22.)*.3+noise(xy*6.)*.15;
+    float breath=(1.-smoothstep(0.,11.,outsideTemp))*(1.-smoothstep(.0,.19,cold));
+    float freeze=(1.-smoothstep(-14.,-.8,outsideTemp));
+    float crystals=freeze*(1.-smoothstep(.012,.13,cold-.12*(fleck-.47)));
+    float frost=crystals*(.28+.72*smoothstep(.29,.76,fleck));
+    float wet=wetGlass*smoothstep(-2.,3.,outsideTemp);
+    // Millimetre beads cling to uneven glass. A few heavier beads
+    // gather a short trail and run faster than their neighbours.
+    vec2 cell=xy*vec2(83.,61.);
+    float lane=noise(vec2(floor(cell.x)+.5,42.5));
+    cell.y+=glassTime*smoothstep(.67,.96,lane)*1.9;
+    float seed=noise(floor(cell)+.5);
+    vec2 bead=fract(cell)-.5-vec2(fract(seed*21.)-.5,fract(seed*7.)-.5)*.48;
+    float radius=.056+.095*seed;
+    float dist=length(bead*vec2(1.,.92));
+    float drops=(1.-smoothstep(radius*.65,radius,dist))*(.42+.55*smoothstep(-.05,.06,bead.y));
+    drops+=.22*lane*(1.-smoothstep(.008,.033,abs(bead.x)))*smoothstep(.04,.16,bead.y)*(1.-smoothstep(.16,.27,bead.y));
+    drops*=wet*smoothstep(.46,.79,seed)*(1.-smoothstep(1.3,4.,length(view)));
+    float ripple=noise(xy*vec2(6.,2.))-.5;
+    vec3 ray=reflect(-normalize(view),N);
+    float graze=pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
+    float glint=pow(max(dot(ray,solar),0.),64.);
+    float streak=smoothstep(.86,.99,cos(8.*ray.x+6.*ray.z+.45*ripple));
+    vec3 glass=mix(vec3(.54,.68,.72),vec3(.98,.69,.41),dusk*(1.-fromGarden));
+    glass=glass*(.32+.61*ambientTint)+vec3(.72,.56,.37)*dusk*(.45+streak)*.47;
+    glass+=(vec3(.4,.54,.61)*(frost+.4*breath)+vec3(.62)*drops)*(.38+.62*ambientTint)+glint;
+    float alpha=.072+.055*ripple+.39*graze+.23*glint+.10*streak*dusk+.28*fromGarden;
+    alpha+=.07*(1.-smoothstep(0.,.09,border))+.19*breath+.62*frost+.4*drops;
+    color=vec4(glass,clamp(alpha,.055,.91));
     return;
   } else if(type==111.) {
     // Silvered pier glasses. Project the opposite bank of five windows
@@ -323,10 +330,10 @@ void main() {
   }
   // Keep the light cut-off inside the masonry. The exposed faces are
   // at z = -9.53 and -2.84, where interpolated positions can straddle it.
-  if(!upper && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77) {
+  if((!upper || pos.x> -20.8) && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77) {
     float lamp=min(length(pos-vec3(-16.09,23.336,-6.93)),min(length(pos-vec3(-17.83,23.22,-3.84)),length(pos-vec3(-27.32,23.6,-7.76))));
     lit+=base*vec3(1.,.72,.33)*(.18+.67*dusk)/(1.+lamp*lamp*1.83);
-    vec3 pendant=pos.x> -20.8?vec3(-15.97,25.34,-6.93):vec3(-24.62,25.07,-7.48);
+    vec3 pendant=pos.x> -20.8?vec3(-15.64,27.48,-5.72):vec3(-24.62,25.07,-7.48);
     vec3 ray=pendant-pos;
     float pool=(.48+.52*max(0.,dot(N,normalize(ray))))/(1.+.56*dot(ray,ray));
     lit+=base*vec3(1.,.79,.55)*(.13+1.23*dusk)*pool;

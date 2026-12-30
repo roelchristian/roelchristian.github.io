@@ -98,7 +98,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       pixels=new Uint32Array(image.data.buffer);
       buffer=raster(w,h,pixels);
     }
-    if(!enclosed) outside();
+    const throughWindow=inPalace && y>=21.9;
+    if(!enclosed || throughWindow) outside();
     const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
     const forward=[sy*cp,sp,-cy*cp],right=[cy,0,sy],up=cross(right,forward);
     const focal=.5*Math.min(h,Math.sqrt(w*h))/Math.tan((camera.fov??57)*Math.PI/360);
@@ -118,7 +119,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const d=sy*a-cy*c;
       p[k]=cy*a+sy*c;p[k+1]=cp*b-sp*d;p[k+2]=sp*b+cp*d;
     }
-    function draw(mesh,matrix,cutCellar=false) {
+    function draw(mesh,matrix,cutCellar=false,throughGlass=false) {
+      const inside=enclosed && !throughGlass;
       const {xyz,bytes,normals,runs,sizes}=mesh;
       let total=0;
       for(const run of runs) {
@@ -129,13 +131,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         for(let i=run.start;i<run.end;i+=3) {
           if(sizes[i/3]<limit) continue;
           const a=i*20,kind=bytes[a+19];
-          if(!enclosed && ((kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
+          if(throughGlass) {
+            const k=i*5, h=xyz[k+1];
+            if(Math.abs(xyz[k])<43.1 && xyz[k+2]>-47 && xyz[k+2]<3.6 &&
+              ((kind===15 && h>22.65 && h<32.2) || (y>33.12 && h>33.04))) continue;
+          }
+          if(!inside && ((kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
             (kind===21 && (weather.day<106||weather.day>304)) || kind===22)) continue;
           if(cutCellar && run.b<house.floor-.02 && xyz[i*5+1]<house.floor-.02) {
             const [u,v]=fromHill(xyz[i*5],xyz[i*5+2]);
             if(u< -5.25 && u> -25.5 && v<-.2 && v> -10.4) continue;
           }
-          const m=matrix||(!enclosed && transforms[kind]);
+          const m=matrix||(!inside && transforms[kind]);
           for(let j=0,k=i*5;j<9;j+=3,k+=5) {
             const u=xyz[k],v=xyz[k+1],q=xyz[k+2];
             if(m) project(j,m[0]*u+m[4]*v+m[8]*q+m[12],m[1]*u+m[5]*v+m[9]*q+m[13],m[2]*u+m[6]*v+m[10]*q+m[14]);
@@ -151,19 +158,19 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)/740);
           let r=bytes[a+16],g=bytes[a+17],b=bytes[a+18];
           // In the WebGL mesh some colours encode atlas coordinates or a binding index.
-          if(inPalace && kind===67) {
+          if(inPalace && inside && kind===67) {
             const col=bindings[b&15]??0x744331;
             r=col>>16;g=(col>>8)&255;b=col&255;
-          } else if(inPalace && (kind===68 || kind>=101 && kind<=108 && kind!==107)) {
+          } else if(inPalace && inside && (kind===68 || kind>=101 && kind<=108 && kind!==107)) {
             r=213;g=191;b=151;
-          } else if(inPalace && kind===66) {r=238;g=242;b=244;}
-          else if(!inPalace && !service && (kind===60 || kind>=63 && kind<=65)) {
+          } else if(inPalace && inside && kind===66) {r=238;g=242;b=244;}
+          else if((!inPalace || throughGlass) && !service && (kind===60 || kind>=63 && kind<=65)) {
             r=161;g=122;b=78;
           }
-          if(!enclosed && (kind===3||kind>=70&&kind<80)) {
+          if(!inside && (kind===3||kind>=70&&kind<80)) {
             r+=weather.cycle[2]*76;g-=weather.cycle[2]*29;
           }
-          if(enclosed) {
+          if(inside) {
             const warm=(.73+.19*Math.abs(ny)+.09*nx)*(1-.35*dusk);
             r*=warm*1.11;g*=warm;b*=warm*.91;
           } else {
@@ -172,7 +179,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             b*=(shade+.09)*ambient[2]+light*beam[2];
           }
           let colour=rgb(r+(hazeR-r)*fog,g+(hazeG-g)*fog,b+(hazeB-b)*fog);
-          if(!enclosed && kind===1) colour&=0x00ffffff; // road mask after the depth test
+          if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
           buffer.draw(p,colour);
           total++;
         }
@@ -184,6 +191,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       drawLeaf=draw;
       doors??=palaceDoors(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m));
       doors(x,z,still,camera.palaceRise,visible);
+      // Use the same park and lake behind open casements in software.
+      if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
     } else if(service) draw(room(service,()=>buildService(service)));
     else if(parish===family) draw(room('chapel',buildFamilyChapel));
     else {
@@ -232,7 +241,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
       for(let col=0;col<w;col++,i++) {
         const inv=depth[i],u=(col-(w-1)*.5)/focal;
-        if(!enclosed && dy<0 && y>0 && -dy>y*inv) {
+        if((!enclosed || throughWindow) && dy<0 && y>0 && -dy>y*inv) {
           const wx=x-(sy*d+cy*u)*y/dy,wz=z-(-cy*d+sy*u)*y/dy;
           if(wx> -400 && wx<400 && wz>200 && wz<800) {pixels[i]=water;continue;}
         }

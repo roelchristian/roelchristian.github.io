@@ -128,6 +128,13 @@ function parkHeight(x,z) {
   if(d<0) return Math.max(-3,d*.25,Math.min(4.6,-signedDistance(x,z,island)*.24));
   const slope=.14*d+fall(0,160,d)*(2.8+rough*1.65);
   let height=park+fall(95,127,z)*Math.min(0,slope-park);
+  // Keep the long view from the north-west chamber across the grass.
+  // Soften the brow beside the avenue, leaving both the parterre and
+  // the spring intact. Paths and tree roots use the same ground surface.
+  if(z>85 && z<244 && x<0 && x> -96) {
+    const lawn=(1-fall(9,43,Math.abs(x+39+.036*z)))*fall(85,129,z)*(1-fall(210,244,z));
+    height+=lawn*Math.min(0,28.08-.078*z-height);
+  }
   const edge=bank(x,z);
   if(edge<85) {
     const margin=Math.min(.60,edge*.29);

@@ -1,3 +1,4 @@
+import {libraryWell} from './libraryGallery.js';
 import {box,quad,ring,surface,tint} from './mesh.js';
 import {groundPlan} from './palacePlan.js';
 import {stairWells,storey} from './palaceStairs.js';
@@ -46,10 +47,8 @@ const firstFinishes=[
   [-1.25,-28,1.33,28,0xf3e6d0,0xe2cba9,64],
   [1.33,-10,13,5.93,0xf0dfbf,0xbc8857,65],
   [1.33,5.93,13,10,0xe5cbb7,0xad764d,65],
-  [-9,-28,-1.25,-24.31,0xded6c0,0xa97f59,65],
-  [-9,-24.31,-1.25,-17.19,0xc6c9b1,0x9c6842,65],
-  [-9,-17.19,-1.25,-13.66,0xabb8ad,0x885432,65],
-  [-9,-13.66,-1.25,-10,0xc3cfd3,0xa47448,65],
+  [-9,-28,-1.25,-20.8,0xded6c0,0xa97f59,65],
+  [-9,-20.8,-1.25,-10,0xa2b19c,0x94603a,65],
   [1.33,-28,10,-20.8,0xd4bdb2,0xae7854,65],
   [1.33,-20.8,10,-10,0xf0dfbf,0xe2cba9,64],
   [-9,10,-1.25,17.2,0xe5c2bd,0xbc8659,65],
@@ -60,7 +59,8 @@ const firstFinishes=[
   [-12,-42,4.79,-36.18,0xd6c9b5,0xae7c54,65],
   [4.79,-42,13.05,-36.18,0xe5dbc7,0xcab995,14],
   [13.05,-42,34,-36.18,0xb9c5cc,0x975d39,65],
-  [-12,-36.18,34,-34.04,0xeee2cb,0xcab995,14],
+  [-12,-36.18,-3.32,-34.04,0xc6c9b1,0x9c6842,65],
+  [-3.32,-36.18,34,-34.04,0xeee2cb,0xcab995,14],
   [-12,-34.04,-1.25,-28,0xbbd3d4,0xad784a,65],
   [-1.25,-34.04,1.33,-28,0xeee2cb,0xe2cba9,64],
   [1.33,-34.04,13.66,-28,0xdcd5bc,0xb38861,65],
@@ -95,10 +95,11 @@ export function buildPalaceRooms(plan=groundPlan) {
 
   // The returns and the main block share a flat ceiling. Keep the stair
   // openings exact, including the short private flight over the old wing.
+  const wells=[...stairWells,libraryWell];
   function pierced([l,t,r,b],y,colour) {
     // Only B and C continue below the ground floor and into the roof.
     const all=upper?y===0:y===height;
-    const cut=stairWells.find(([a,c,d,f],i)=>(all || i===1 || i===2) && a<r && c<b && d>l && f>t);
+    const cut=wells.find(([a,c,d,f],i)=>(all || i===1 || i===2) && a<r && c<b && d>l && f>t);
     if(!cut) return slab([l,t,r,b],y,colour);
     const [a,c,d,f]=cut;
     if(t<c) pierced([l,t,r,c],y,colour);
@@ -109,6 +110,16 @@ export function buildPalaceRooms(plan=groundPlan) {
 
   // Line only the exposed faces. Splitting each run at returns prevents a
   // partition from having the same colour on both sides of a junction.
+  const cuts=[...plan.windows,...plan.outerDoors].map(([e,s,side,w])=>{
+    const axis=Number(side==='W'||side==='E'), sign='WN'.includes(side)?1:-1;
+    const u=axis?s:e, edge=(axis?e:s)+sign*plan.thickness;
+    const door=!upper && plan.outerDoors.some(([x,y])=>x===e && y===s);
+    const short=upper && side==='N' && s===28 && e>22;
+    const low=door?0:short?2.56:upper?1.11:1.21;
+    const high=upper?(short?4.24:4.76):s===0?4.32:door?3.44:4.05;
+    return {axis,edge,l:u-w/2,r:u+w/2,low,high};
+  });
+  cuts.sort((a,b)=>a.l-b.l);
   function partitions() {
     const blocks=walls.map(rect=>[...rect,0]);
     for(const [e,s,axis,w,d] of openings) {
@@ -139,7 +150,24 @@ export function buildPalaceRooms(plan=groundPlan) {
           const v=u+(u===a?left:right)*t;
           return axis===0?point(v,edge+sign*t,h):point(edge+sign*t,v,h);
         };
-        const strip=(h,t,k,v,col)=>quad(p(a,h,t),p(b,h,t),p(b,k,v),p(a,k,v),col);
+        const windows=cuts.filter(q=>q.axis===axis && Math.abs(q.edge-edge)<.0001 && q.l<b && q.r>a);
+        function strip(h,t,k,v,col) {
+          function draw(l,r,y,z) {
+            if(l>=r || y>z) return;
+            const offset=u=>h===k?t:t+(v-t)*(u-h)/(k-h);
+            const low=offset(y),high=h===k?v:offset(z);
+            quad(p(l,y,low),p(r,y,low),p(r,z,high),p(l,z,high),col);
+          }
+          let at=a;
+          for(const q of windows) {
+            if(k<=q.low || h>=q.high) continue;
+            draw(at,Math.min(q.l,b),h,k);
+            if(h<q.low) draw(Math.max(a,q.l),Math.min(q.r,b),h,q.low);
+            if(k>q.high) draw(Math.max(a,q.l),Math.min(q.r,b),q.high,k);
+            at=Math.max(at,q.r);
+          }
+          draw(at,b,h,k);
+        }
         const paint=room[4], skirting=room[6]===65?umber:0xa29480;
         use(0);
         // A single tall wall at the state stair. The ordinary cornice
@@ -223,6 +251,15 @@ export function buildPalaceRooms(plan=groundPlan) {
     pierced(room,0,room[5]);
     use(0);
     pierced(room,height,0xfff5df);
+  }
+  if(!upper) {
+    // Line the slab edge all round the double-height opening.
+    const [l,t,r,b]=libraryWell;
+    use(61);
+    for(const [e,s,w,d] of [[l-.09,(t+b)/2,.18,b-t],[r+.09,(t+b)/2,.18,b-t],
+      [(l+r)/2,t-.09,r-l,.18],[(l+r)/2,b+.09,r-l,.18]])
+      box(...point(e,s,height),d,storey-height,w,umber);
+    box(...point(l+.065,(t+b)/2,height),b-t,.086,.13,ivory);
   }
   partitions();
   for(const opening of openings) doorway(...opening);

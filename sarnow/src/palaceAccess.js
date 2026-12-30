@@ -1,6 +1,7 @@
 import {backStairRise,cellarRise,atticRise} from './backStairPlan.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan,cellarHeight} from './cellarPlan.js';
+import {libraryLevel,galleryStep} from './libraryGallery.js';
 import {clearDoorLeaves} from './palaceDoors.js';
 import {groundPlan,outerDoors,canWalkPalace} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
@@ -16,6 +17,7 @@ export function palaceLevel(rise=0) {
 }
 const floors=[cellarPlan,groundPlan,firstPlan,atticPlan];
 export function palaceStep(camera,x,z) {
+  if(libraryLevel(x,z,camera.palaceRise)==='Library stair') return galleryStep(x,z,camera.palaceRise);
   const previous=camera.palaceRise??0;
   let rise=backStairRise(x,z,previous);
   if(rise===undefined) {

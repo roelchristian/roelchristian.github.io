@@ -29,7 +29,7 @@ for(const [e,s,key,name] of firstRooms) {
   assert.equal(grid[cell(e,s)],1,name);
   assert.equal(palaceRoom(s,-11-e,storey),key+' · '+name);
 }
-assert.equal(firstPlan.openings.length,83);
+assert.equal(firstPlan.openings.length,78);
 assert.equal(firstPlan.windows.length,76);
 for(const [e,s,axis,width,depth] of firstPlan.openings) {
   for(const delta of [-1,0,1]) {

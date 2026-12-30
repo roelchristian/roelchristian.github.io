@@ -11,7 +11,7 @@ import {palaceRoom} from '../src/indoorMap.js';
 import {lightMap} from '../src/palaceInterior.js';
 
 const doors=upperDoors.filter(({e,s})=>e<0 && Math.abs(s)<=10);
-assert.equal(doors.length,3);
+assert.equal(doors.length,2);
 for(const d of doors) {
   assert.equal(d.hinges.length,2);
   assert.equal(doorAngle(d,d.s,-11-d.e),Math.PI/2);
@@ -56,12 +56,13 @@ for(const side of [2.86,8.295]) {
   route.forEach(walk);
   assert.equal(walker.palaceRise,storey);
   assert.match(room(),/Great saloon/);
-  for(const sign of [-1,1]) {
-    walk([-6.2,sign*10.65]);
-    walk([-6.2,0]);
-  }
+  walk([-6.2,-9.2]);
+  assert(!palaceStep(walker,-10,-4.8));
+  walk([-6.2,0]);
+  walk([-6.2,10.65]);
+  walk([-6.2,0]);
   route.reverse().forEach(walk);
   assert.equal(walker.palaceRise,0);
   assert.match(room(),/Entrance hall/);
 }
-console.log('Court, terrace axis, both return flights and all three saloon doorways passed.');
+console.log('Court, terrace axis, both return flights and the saloon doors and closed north wall passed.');

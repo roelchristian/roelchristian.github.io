@@ -57,12 +57,14 @@ export function decorateBays({p,block,panel},width,count,special='') {
     }
   }
 
+  const apertures=[[],[]];
   function window(u,v,w,upper,arch,door,ornate,top=upper?10.14:4.79) {
     const r=w/2, rise=arch?w*.375:0;
     const y=top-rise, foot=door?v+.69:v;
     const rows=y-foot<2.6 ? 3 : 4;
     const glass=tint(C.glass,.80+.31*rand());
     recordOpening(p,u,v,r,top,rise);
+    apertures[Number(upper)].push([u-r,u+r,foot,y,rise]);
     surround(u,v,r,y,rise);
     // Only the axial bay of the garden hall reaches the pavement.
     const room=west&&door?49:east&&door?58:roomAt(p(u,v,0),upper ? .53 : .39);
@@ -221,6 +223,32 @@ export function decorateBays({p,block,panel},width,count,special='') {
     if(west) guard(u);
     if((end||west||east&&Math.abs(u-pitch/2)>4)&&i>0) pilaster(u-pitch/2);
   }
+  // Perforate the outer plaster itself. Interior and exterior sight lines
+  // must pass through the whole wall, even at a splayed jamb.
+  surface(12);
+  for(const level of [0,1]) {
+    const bottom=level?5.38:0, top=level?11.72:5.38, paint=level?C.plaster:C.ground;
+    let start=-width/2;
+    function fill(a,b,y,h) {
+      if(b-a>.0001 && h>.0001) panel((a+b)/2,y,0,b-a,h,paint);
+    }
+    for(const [a,b,foot,head,rise] of apertures[level]) {
+      fill(start,a,bottom,top-bottom);
+      fill(a,b,bottom,foot-bottom);
+      fill(a,b,head+rise,top-head-rise);
+      if(rise) {
+        const arc=i=>[(a+b)/2-(b-a)/2*Math.cos(i*Math.PI/14),head+rise*Math.sin(i*Math.PI/14)];
+        for(let j=0;j<14;j++) {
+          const [l,v]=arc(j),[r,u]=arc(j+1);
+          if(j!==6) tri(p(l,v,0),p(r,u,0),p(r,head+rise,0),paint);
+          if(j!==7) tri(p(l,v,0),p(r,head+rise,0),p(l,head+rise,0),paint);
+        }
+      }
+      start=b;
+    }
+    fill(start,width/2,bottom,top-bottom);
+  }
+  surface(16);
   if(east) balconyHood();
   if(west) { pots(pitch); gardenShield(p); }
   if(centre) for(const s of [-1,1]) pilaster(s*(width/2-.51));

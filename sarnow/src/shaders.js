@@ -168,12 +168,18 @@ in vec2 pictureUV;
 flat in float room;
 out vec4 color;
 uniform vec4 interior;
-uniform bool mirrored;
+uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy;
 uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
   if(mirrored && pos.y<0.) discard;
+  // The inhabited roof has its own rafters, plaster and dormer reveals.
+  if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
+  // At walking distances the interior glass replaces the distant painted
+  // lights. Keep the basement above its plinth and the entrance fanlights.
+  if(openPalace && pigment.a==15. && abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. &&
+     pos.y>22.65 && pos.y<32.2) discard;
   if(interior.w==3.) {
     vec3 q=pos-interior.xyz;
     vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
@@ -229,6 +235,7 @@ flat in vec4 pigment;
 in vec2 pictureUV;
 uniform sampler2D paintings,feasts,stations,statuary;
 uniform vec4 interior;
+uniform bool openPalace,inRoof;
 uniform mat4 model;
 flat in float room;
 out vec4 color;
@@ -238,7 +245,13 @@ uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
 void main(){
 #ifndef SOLID_VIEW
   if(mirrored && pos.y<0.) discard;
+  // The inhabited roof has its own rafters, plaster and dormer reveals.
+  if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
 #endif
+  // At walking distances the interior glass replaces the distant painted
+  // lights. Keep the basement above its plinth and the entrance fanlights.
+  if(openPalace && pigment.a==15. && abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. &&
+     pos.y>22.65 && pos.y<32.2) discard;
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   vec3 uv=shadowPosition(pos+N*.069)*.5+.5;

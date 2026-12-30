@@ -66,9 +66,7 @@ export function face(x,z,angle,base=Y) {
 // The three ranges meet at the same cornice line. Keep the wall planes
 // distinct from the projecting courses so the junctions read in profile.
 function range(x,z,w,d) {
-  surface(12);
-  box(x,Y,z,w,5.38,d,C.ground);
-  box(x,Y+5.38,z,w,6.34,d,C.plaster);
+  // Only the projecting courses span the bays. The infill follows the windows.
   surface(16);
   for(const [v,h,t,col] of [
     [5.34,.07,.09,C.stone],[5.41,.085,.17,C.ivory],[5.495,.115,.13,C.stone],
@@ -76,7 +74,25 @@ function range(x,z,w,d) {
     [11.05,.08,.17,C.ivory],[11.13,.115,.23,C.stone],
     [11.245,.22,.17,C.plinth],[11.465,.085,.36,C.stone],
     [11.55,.12,.435,C.ivory],[11.67,.06,.46,C.plinth],[11.73,.07,.51,C.ivory]
-  ]) box(x,Y+v,z,w+2*t,h,d+2*t,col);
+  ]) {
+    // The string courses return on the façades. A solid slab here would
+    // seal the stair wells and run through the upper gallery.
+    for(const i of [-1,1]) {
+      const edge=z+i*(d+t)/2;
+      if(w===56) {
+        for(const j of [-1,1]) box(19*j,Y+v,edge,18,h,t,col);
+      } else {
+        box(x,Y+v,edge,w+2*t,h,t,col);
+        const end=x+i*(w+t)/2;
+        if(w===14 && x*i>0) box(end,Y+v,z,t,h,d,col);
+        else {
+          const back=z-d/2,front=z+d/2;
+          box(end,Y+v,(back-22)/2,t,h,-22-back,col);
+          box(end,Y+v,front/2,t,h,front,col);
+        }
+      }
+    }
+  }
 }
 
 // Keep a clear threshold for each door, including the covered kitchen way.
@@ -150,11 +166,17 @@ export function buildPalace() {
     elevation(face(sign*42,-22,-sign*Math.PI/2),48,11,south?'south':'north',
       south?[-19.64,-5.6,6.7,19.64]:[-19.64,-6.54,6.54,19.64]);
     elevation(face(sign*28,-34,sign*Math.PI/2),24,6,south?'southReturn':'northReturn',[-11.24,11.24]);
+    surface(12);
+    for(const [y,h,c] of [[0,5.38,C.ground],[5.38,6.34,C.plaster]])
+      face(sign*28,1,sign*Math.PI/2).panel(0,y,0,2,h,c);
     for(const front of [-1,1]) {
       const a=front===1?0:Math.PI;
       elevation(face(x,-22+front*24,a),14,3,south&&front===-1?'southEnd':'end');
       elevation(face(sign*19,-11+front*11,a),18,5,'',[-8.46,8.46]);
       // Short returns of the two central projections.
+      surface(12);
+      for(const [y,h,c] of [[0,5.38,C.ground],[5.38,6.34,C.plaster]])
+        face(sign*10,-11+front*12.25,-sign*Math.PI/2).panel(0,y,0,2.5,h,c);
       footing(face(sign*10,-11+front*12.25,-sign*Math.PI/2),2.5,[]);
     }
   }
