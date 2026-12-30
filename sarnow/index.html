@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#1e1f22">
   <title>Sarnów · The village, palace and Great Lake, 1895</title>
   <link rel="icon" href="./arms.svg">
+  <link rel="preload" as="image" href="./arms.svg">
   <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/IBMPlexSans.ttf">
   <script>
     // Apply the saved appearance before the first paint.
@@ -31,6 +32,19 @@
   </script>
   <link rel="stylesheet" href="./style.css?v=foot-paces-2">
   <link rel="stylesheet" href="./settings.css?v=foot-paces-2">
+  <style>
+    #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
+    #status img {
+      justify-self:center;
+      width:clamp(72px,24vmin,120px);
+      height:auto;
+      margin-bottom:clamp(14px,3vmin,24px);
+      filter:invert(16%) sepia(20%) saturate(920%) hue-rotate(117deg);
+    }
+    [data-theme=dark] #status img { filter:invert(95%) }
+    #progress { max-width:34em }
+    #retry { font-size:15px; text-underline-offset:3px }
+  </style>
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Use the square brackets to change pace on foot. Press R to mount or dismount, comma for settings and H for controls."></canvas>
@@ -179,6 +193,7 @@
     <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left pad’s centre to change pace and the right to level the view. On foot, choose Stroll, Walk, Brisk, Jog or Run. On horseback, choose Trot, Canter or Gallop.</p>
   </dialog>
   <div id="status" role="status">
+    <img src="./arms.svg" width="112" height="140" alt="">
     <div id="progress">Opening Sarnów…</div>
     <noscript>Enable JavaScript to tour the estate.</noscript>
     <button id="retry" hidden style="margin:1em auto;text-decoration:underline">Reload the estate</button>
@@ -196,6 +211,7 @@
 
     // Version the entire graph together. A query on main.js alone does not
     // propagate to its imports, so a cached dependency could break startup.
+    const loadingScreen=document.getElementById('status');
     const progress=document.getElementById('progress');
     const retry=document.getElementById('retry');
     const address=new URL(location.href);
@@ -228,9 +244,16 @@
 
         const app=await import(imports['./src/main.js']);
         progress.textContent='Preparing the grounds…';
-        await new Promise(requestAnimationFrame);
+        // Give the browser a paint before the synchronous scene build.
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         app.start();
-        document.getElementById('status').remove();
+        loadingScreen.remove();
+        // The renderer reloads the estate when WebGL recovers.
+        document.getElementById('world').addEventListener('webglcontextlost',()=>{
+          progress.textContent='Restoring the view…';
+          retry.hidden=false;
+          document.body.append(loadingScreen);
+        });
       } catch(error) {
         console.error(error);
         if(!stamp && (error instanceof SyntaxError || (error instanceof TypeError && /load|fetch|import/i.test(error.message)))) {
