@@ -67,7 +67,7 @@ export function walkingPads(camera) {
   const pads=document.querySelector('#pads'),toggle=document.querySelector('#pad-toggle');
   const pace=document.querySelector('#move .hub');
   const label=document.querySelector('#move span');
-  const gait=document.querySelector('#gait');
+  const gait=document.querySelector('#gait'), hint=document.querySelector('#pace-hint');
   const foot=['Walk','Run'], saddle=['Trot','Canter','Gallop'];
   let selected=0, shift=false, mounted=false, survey=false, lastTap=-Infinity;
   function current() {
@@ -82,6 +82,18 @@ export function walkingPads(camera) {
     pace.dataset.speed=i;
     label.textContent=name;
     if(gait) gait.textContent=mounted?name:'';
+    if(hint) {
+      if(!mounted) hint.textContent='';
+      else if(!pads.hidden && !shift) {
+        const next=saddle[(selected+1)%saddle.length].toLowerCase();
+        hint.textContent='Tap the left pad’s centre\nto '+next;
+      } else if(i===2) hint.textContent='Tap Shift to trot';
+      else if(selected===1) hint.textContent='Double-tap Shift to gallop';
+      else {
+        const change=i===0?'Hold Shift to canter':'Release Shift to trot';
+        hint.textContent=change+'\nDouble-tap Shift to gallop';
+      }
+    }
   }
   function setMounted(riding, aerial=false) {
     if(!riding && !aerial && selected===2) selected=0;
@@ -113,6 +125,7 @@ export function walkingPads(camera) {
     clear();
     pads.hidden=!pads.hidden;
     toggle.setAttribute('aria-pressed',!pads.hidden);
+    updatePace();
   };
   pace.onclick=()=>{
     selected=(selected+1)%(mounted?saddle.length:foot.length);

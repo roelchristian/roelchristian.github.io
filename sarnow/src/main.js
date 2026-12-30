@@ -25,8 +25,7 @@ else setTimeout(()=>{hint.style.opacity=0;},5500);
 function syncRide() {
   camera.mounted=riding&&!survey;
   document.body.classList.toggle('mounted',camera.mounted);
-  hint.textContent=touch?defaultHint:survey?'Choose a ground view to walk or ride':
-    camera.mounted?'Shift to canter · Double-tap Shift to gallop':defaultHint;
+  hint.textContent=survey?'Choose a ground view to walk or ride':defaultHint;
   pads.setMounted(camera.mounted,survey);
   if(ride) {
     ride.disabled=survey;
