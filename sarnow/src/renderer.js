@@ -348,7 +348,7 @@ export function renderer(canvas) {
         if(!palace) {
           loadSurveys();
           loadCollections();
-          palace=program(meshVertex,palaceFragment);
+          palace=program('#define PALACE_INTERIOR\n'+meshVertex,palaceFragment);
           rooms=localMesh(buildInterior);
           upload(rooms);
           drawDoors=palaceDoors(upload,(leaf,model)=>{

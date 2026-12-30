@@ -1,3 +1,4 @@
+import {windLibrary} from './libraryGallery.js';
 import {serviceStep,serviceFloor} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeStep} from './seeAccess.js';
@@ -40,7 +41,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
     // Even a gallop at low frame rates must respect narrow walls and banks.
     const n=Math.ceil(dt*Math.hypot(forward,right)/.18)||1;
     const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
-    const dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
+    let dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
     const clear=(x,z)=>camera.service ? serviceStep(camera,x,z) : camera.loft ? onLoft(x,z) : camera.inSee ? seeStep(camera,x,z) : camera.gallery ? clearFloor(x,z,true) : camera.inPalace ? palaceStep(camera,x,z) : camera.inChurch ? inNave(x,z,camera.parish) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
@@ -54,6 +55,13 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
         camera.x=clamp(x,-valleyLimit,valleyLimit);
         camera.z=clamp(z,-valleyLimit,valleyLimit);
       } else {
+        if(camera.inPalace && windLibrary(camera,dx,dz,dt/n)) {
+          // The next substep follows the new tangent even at running pace.
+          const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
+          dx=(c*right+s*forward)*dt/n;
+          dz=(s*right-c*forward)*dt/n;
+          continue;
+        }
         if(camera.parish===family && enterLoftStair(camera,dx,dz)) return;
         if(!riding && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace && enterStair(camera,dx,dz)) return;
         if(dx && clear(x,camera.z)) camera.x=x;

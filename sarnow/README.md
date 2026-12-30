@@ -72,7 +72,7 @@ Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard]
 
 On the ground floor the panelled doors swing open on approach and remain open with reduced motion. Cross from the [entrance hall](./?view=entrance-hall) to the [garden hall](./?view=garden-hall), then turn south for the [Blue room](./?view=blue-room) and [small dining room](./?view=small-dining-room). The [cloakroom](./?view=cloakroom), [waiting room](./?view=waiting-room) and [table linen room](./?view=table-linen) are on the court side. Plate XXXI supplies the main furniture positions. The loose pieces, textiles, lighting and pictures are interpretations.
 
-The [library](./?view=library) and [map room](./?view=map-room) are furnished. The short walls follow the case positions on Plate XXXI, with extra shelving on the passage side. The reading table, lamps, globe, drawing instruments and flat files are interpretations. The framed survey is Plate II, the plan on the table Plate III. Both are details from the Sarnów atlas. The minimap shows the furniture footprints.
+The [library](./?view=library) and [map room](./?view=map-room) are furnished. The short walls follow the case positions on Plate XXXI, with extra shelving on the passage side. The reading table, lamps, globe, drawing instruments and flat files are interpretations. The framed survey is Plate II, the plan on the table Plate III. Both are details from the Sarnów atlas. The minimap shows the furniture and the outline of the [library gallery](./?view=library-gallery) above. Approach the iron spiral from the south, facing north. Continue walking to follow the turn, or back up to retrace it. The gallery runs along the east and north cases at +2.80 m within room 8. The map room remains on one level.
 
 The minimap zooms in on entry to the palace, either church or the boathouse. Its indoor zoom is independent of the outdoor setting. Inside the palace the numbers follow Plates XXXI and XXXII, changing at the half-landing, with the room name in the location bar. Select the minimap indoors to see the complete floor in its position on the estate. The target button brings the building back into view after panning or zooming.
 
@@ -171,7 +171,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | palace-landscape.js | Carriage sweep, lime trees, court planting and runnels |
 | palace.js, palaceBays.js, palaceFronts.js, palaceRoofs.js | Palace ranges, joinery, portal, terrace and roof geometry |
 | palacePlan.js, palaceFirst.js, palaceAccess.js | Plates XXXI–XXXII partitions, doorways, thresholds and collision checks |
-| library.js, surveys.webp, collections.webp | Library and map-room fittings, clearances and survey sheets. The catalogue, wall plans and overdoor use plates XV, XVI and XIX of the Sarnów Bau-Atlas. Globe coastlines derive from Natural Earth via QGIS, with political boundaries dissolved. |
+| library.js, libraryGallery.js, surveys.webp, collections.webp | Library and map-room fittings, clearances and survey sheets. The catalogue, wall plans and overdoor use plates XV, XVI and XIX of the Sarnów Bau-Atlas. Globe coastlines derive from Natural Earth via QGIS, with political boundaries dissolved. |
 | palaceInterior.js, palaceRooms.js, palaceStairs.js | Ground and first floors, stair flights and interior light |
 | indoorMap.js | Room names and interior minimaps |
 | palacePalette.js, palaceOrnament.js, palaceWeather.js | Wheat-cream finishes, heraldry, fittings and the six strips of window shading |

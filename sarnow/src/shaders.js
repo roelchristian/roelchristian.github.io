@@ -55,6 +55,8 @@ void main(){
   // Clip whole plants consistently in the shadow, lake and camera passes.
   // Each crown has one material ID, shared by all its lobes and sprays.
   float kind=paint.a;
+  // Palace upholstery and books share material indices with outdoor plants.
+#ifndef PALACE_INTERIOR
   if(kind==94.) kind=70.+floor(10.*fract(dot(stem.xz,vec2(.3187,.2131))));
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
      (kind==21. && (ordinal<106. || ordinal>304.)) || // jets
@@ -70,6 +72,7 @@ void main(){
     return;
   }
   if(kind==107.) kind=93.;
+#endif
   pictureUV=paint.rg/255.;
   // Twelve bits per coordinate preserve the contours of the painted carvings.
   if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;

@@ -1,3 +1,4 @@
+import {galleryHeight} from './libraryGallery.js';
 import {serviceDoor,serviceDoors,crossService,serviceFloor} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
@@ -422,13 +423,15 @@ export function start() {
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
   if(garden) go(views.indexOf(garden));
   else go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
-  if(Object.hasOwn(groundViews,entry) || ['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
+  if(Object.hasOwn(groundViews,entry) || ['palace','first-floor','library','library-gallery','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
     if(Object.hasOwn(groundViews,entry)) {
       const [e,x,yaw,pitch]=groundViews[entry];
       Object.assign(camera,{x,z:-11-e,yaw,pitch});
     }
-    if(entry==='library') Object.assign(camera,{x:-11.24,z:-5.01,yaw:-1.19,pitch:-.075});
+    if(entry==='library') Object.assign(camera,{x:-11.44,z:-5.01,yaw:-1.19,pitch:.062});
+    if(entry==='library-gallery') Object.assign(camera,{x:-19.48,z:-5.42,yaw:1.3,pitch:-.54,
+      palaceRise:galleryHeight,y:22+galleryHeight+eyeHeight(false)});
     if(entry==='map-room') Object.assign(camera,{x:-21.96,z:-5.26,yaw:-.97,pitch:-.14});
     if(entry==='state-stair') Object.assign(camera,{x:-10.82,z:-16.595,yaw:-Math.PI/2,pitch:.27});
     if(entry==='first-floor') Object.assign(camera,{palaceRise:storey,y:22+storey+eyeHeight(false)});

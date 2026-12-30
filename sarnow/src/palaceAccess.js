@@ -1,13 +1,19 @@
+import {libraryLevel,clearLibraryFoot,galleryStep} from './libraryGallery.js';
 import {clearDoorLeaves} from './palaceDoors.js';
 import {outerDoors,canWalkPalace} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {storey,stairRise,stairBlocked} from './palaceStairs.js';
 
-export const insidePalace=(x,z)=>canWalkPalace(x,z) && clearDoorLeaves(x,z) && !stairBlocked(x,z);
+export const insidePalace=(x,z)=>canWalkPalace(x,z) && clearLibraryFoot(x,z) && clearDoorLeaves(x,z) && !stairBlocked(x,z);
 
 export const upstairs=rise=>rise>=storey/2;
 export function palaceStep(camera,x,z) {
+  // The gallery overlaps room 8 in plan and rises above the half-storey
+  // threshold. Resolve it before the principal staircase or first floor.
+  if(libraryLevel(x,z,camera.palaceRise)) return galleryStep(x,z,camera.palaceRise);
+  if(libraryLevel(camera.x,camera.z,camera.palaceRise)) return false;
   const rise=stairRise(x,z,camera.palaceRise??0);
+  if(rise===0 && !clearLibraryFoot(x,z)) return false;
   if(rise===null || (!upstairs(rise) && !clearDoorLeaves(x,z)) || !canWalkPalace(x,z,upstairs(rise)?firstPlan:undefined)) return false;
   camera.palaceRise=rise;
   return true;

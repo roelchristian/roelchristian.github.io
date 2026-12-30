@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=woodland-wash-1">
-  <link rel="stylesheet" href="./settings.css?v=woodland-wash-1">
+  <link rel="stylesheet" href="./style.css?v=library-gallery-1">
+  <link rel="stylesheet" href="./settings.css?v=library-gallery-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -287,7 +287,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','tourState','daylight','seasons','weather','lakeIce','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','palacePlan','palaceFirst','library','palaceRooms','palaceStairs','palaceInterior','palaceDoors','terraceDoor','halls','salons','familyChapel','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','servicePlan','serviceInterior','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','peonies','orangery-detail','glassPlan','glassRooms','waterways','parkBridge','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','houses','valleyPlan','forestPlan','forestFinds','wayside','journal','woodland','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges'];
+        const modules=['main','tourState','daylight','seasons','weather','lakeIce','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','palacePlan','palaceFirst','library','libraryGallery','palaceRooms','palaceStairs','palaceInterior','palaceDoors','terraceDoor','halls','salons','familyChapel','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','servicePlan','serviceInterior','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','peonies','orangery-detail','glassPlan','glassRooms','waterways','parkBridge','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','houses','valleyPlan','forestPlan','forestFinds','wayside','journal','woodland','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;
