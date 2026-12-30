@@ -178,6 +178,7 @@ export function forestMask(size) {
   g.closePath();
   g.fill('evenodd');
   const rgba=g.getImageData(0,0,size,size).data;
+  canvas.width=0;
   // Leaf litter fades into grass with the same clumps as the canopy.
   const mask=new Uint8Array(size*size);
   for(let j=0;j<size;j++) for(let i=0;i<size;i++) {

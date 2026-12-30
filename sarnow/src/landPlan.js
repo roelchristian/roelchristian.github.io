@@ -127,5 +127,7 @@ export function landMask(size,span) {
   path(park);
   g.fill();
   for(const [x,z] of outCentres) g.fillRect(x-54,z-74,108,148);
-  return new Uint8Array(g.getImageData(0,0,size,size).data.buffer);
+  const pixels=new Uint8Array(g.getImageData(0,0,size,size).data.buffer);
+  canvas.width=0;
+  return pixels;
 }

@@ -23,6 +23,7 @@ import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
 import {renderStats} from './renderStats.js';
+import {graphicsRecovery,GraphicsError} from './graphics.js';
 import {gardenViews,glassRoom,atGardenDoor} from './glassPlan.js';
 import {peonyView} from './peonies.js';
 import {terrain,ground,views,clamp,onIsland} from './estate.js';
@@ -463,6 +464,34 @@ const palaceViews={
 };
 
 export function start() {
+  const overlay=$('#status');
+  const recovery=graphicsRecovery(location.href,url=>{
+    if(overlay) {
+      const progress=overlay.querySelector('#progress');
+      if(progress) progress.textContent=recovery.light?'Opening the estate map…':'Restoring the 3D view with lighter graphics…';
+      document.body.append(overlay);
+    }
+    // Allow the visit's context-loss and pagehide listeners to save the camera.
+    location.replace(url);
+  });
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    mapFade?.hidePopover?.();
+    viewReady?.();
+    viewReady=null;
+    recovery.recover();
+  },{once:true});
+  try {
+    return openTour(recovery);
+  } catch(error) {
+    if(!(error instanceof GraphicsError)) throw error;
+    console.warn(error);
+    recovery.recover();
+    return false;
+  }
+}
+
+function openTour(recovery) {
   const params=new URLSearchParams(location.search);
   const requested=params.get('view');
   const entry=requested==='library-gallery'?'library':requested;
@@ -523,8 +552,9 @@ export function start() {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
   }
   const saved=readVisit();
-  const webgl=canvas.getContext('webgl2',{alpha:false,antialias:true});
-  if(webgl) {buildPark(); buildPalace();}
+  const webgl=!recovery.map && canvas.getContext('webgl2',{alpha:false,antialias:!recovery.light});
+  let renderScale=1;
+  const render=webgl && renderer(canvas,resize,webgl,recovery.light,()=>{buildPark();buildPalace();},meter);
   const restored=resumePosition(saved?.position);
   if(restored) {
     Object.assign(camera,restored);
@@ -553,8 +583,6 @@ export function start() {
     card.querySelector('small').textContent=found.count+' of '+finds.length;
     card.querySelector('div').textContent=site.line;
   }
-  let renderScale=1;
-  const render=webgl && renderer(canvas,resize,meter);
   if(entry==='peonies') {
     if(!params.has('date') && !params.has('season')) params.set('date','06-07');
     if(!params.has('time')) params.set('time','08:30');
@@ -572,9 +600,19 @@ export function start() {
   });
   if(!webgl) {
     updateMap.browse();
+    if(recovery.map || recovery.light) {
+      const note=$('#map-note'),retry=document.createElement('a');
+      note.textContent='3D graphics unavailable. ';
+      const url=new URL(location.href);
+      url.searchParams.set('graphics','light');
+      retry.href=url.href;
+      retry.textContent='Retry the 3D walk';
+      note.append(retry);
+    }
     updateMap.restore(saved?.map,survey);
     if(showJournal) book.click();
-    rememberVisit(snapshot);
+    // The forced map is a fallback, not a panel to reopen over a recovered walk.
+    rememberVisit(()=>({...snapshot(),panel:null,map:{...updateMap.snapshot(),open:false}}));
     return;
   }
   updateMap.restore(saved?.map,survey);
@@ -587,7 +625,7 @@ export function start() {
   document.addEventListener('visibilitychange',visibility);
   function resize(scale=renderScale) {
     renderScale=scale;
-    const ratio=scale*Math.min(2,devicePixelRatio,Math.sqrt(2550000/(innerWidth*innerHeight)));
+    const ratio=scale*Math.min(2,devicePixelRatio,Math.sqrt((recovery.light?1100000:2550000)/(innerWidth*innerHeight)));
     const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w) canvas.width=w;
     if(canvas.height!==h) canvas.height=h;
@@ -596,6 +634,7 @@ export function start() {
   const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
   let previous=0,red=0;
   function frame(now) {
+    if(recovery.pending || webgl.isContextLost()) return;
     const minutes=clock.tick();
     camera.lakeFrozen=clock.weather.frozen;
     if(camera.boat && camera.lakeFrozen) useBoat(true);
@@ -643,14 +682,6 @@ export function start() {
   else if(panel==='time') $('#time-toggle').click();
   rememberVisit(snapshot);
 }
-canvas.addEventListener('webglcontextlost',e=>{
-  e.preventDefault();
-  // Let the recovery screen take precedence even during a map jump.
-  mapFade?.hidePopover?.();
-  viewReady?.();
-  viewReady=null;
-});
-canvas.addEventListener('webglcontextrestored',()=>location.reload());
 
 // A visitor may still have the pre-loader HTML while this module revalidates.
 if(!$('#progress')) {

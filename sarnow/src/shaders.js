@@ -361,6 +361,7 @@ void main(){
     vec3 landscape=mix(vec3(.25,.36,.30),atmosphere(reflected),sky);
     base=mix(base,landscape,.32+.32*edge*edge)+.08*sky;
     direct*=.31;
+#ifndef LIGHT_VIEW
   }else if(type==20. && (ordinal<106. || ordinal>304.)){
     base=mix(vec3(.36,.42,.419),vec3(.79,.859,.87),snow)+.07*tex;
   }else if(type==20.){ // Parterre basin and tazza
@@ -592,6 +593,7 @@ void main(){
       base=mix(base,vec3(.867,.784,.656)+.09*tex,.39+.32*lime);
       base*=.79+.21*smoothstep(.36,.86,p.y+.11*tex);
     }
+#endif
   }else{base+=.035*tex;}
   // Broken snow on turf and beds, less on swept gravel and steep roofs.
   // Explicit material IDs keep interiors, boats and the horse clear.

@@ -225,6 +225,7 @@ export function roadMask(size,span=1600,cx=-190,cz=172) {
   ctx.globalCompositeOperation='destination-out';
   fill(turf);
   const data=ctx.getImageData(0,0,size,size).data;
+  canvas.width=0;
   const channel=new Uint8Array(size*size);
   for(let i=0;i<channel.length;i++) channel[i]=data[4*i+3];
   return channel;

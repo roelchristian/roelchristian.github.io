@@ -29,7 +29,8 @@ export function previousFinds() {
 export function readVisit() {
   try {
     const reload=performance.getEntriesByType('navigation')[0]?.type==='reload';
-    if(!reload && !new URLSearchParams(location.search).has('retry')) return;
+    const params=new URLSearchParams(location.search);
+    if(!reload && !params.has('retry') && params.get('resume')!=='1') return;
     const saved=JSON.parse(sessionStorage.getItem(key));
     if(saved?.url===address()) return saved;
   } catch {} // Storage is optional.

@@ -63,7 +63,7 @@ export function palaceVisibility(camera,seen) {
   };
 }
 
-export function preparePalace(gl,upload,commands=gl) {
+export function preparePalace(gl,upload,commands=gl,preload=true) {
   let scene,worker,next=0;
   function stage() {
     if(!scene || next===scene.parts.length || gl.isContextLost()) return;
@@ -88,7 +88,7 @@ export function preparePalace(gl,upload,commands=gl) {
   // Direct indoor links enter during the initial frame. Defer worker creation
   // to avoid starting a second build for these visits.
   let entered=false;
-  if(typeof Worker!=='undefined') requestAnimationFrame(()=>{
+  if(preload && typeof Worker!=='undefined') requestAnimationFrame(()=>{
     if(entered) return;
     try { start(); } catch { worker?.terminate();worker=null; }
   });

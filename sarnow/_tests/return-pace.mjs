@@ -24,7 +24,7 @@ globalThis.document={body:element(),documentElement:element(),addEventListener()
   querySelector:node,createElement:element,getElementById:id=>node('#'+id)};
 globalThis.window={addEventListener(name,cb){events[name]=cb;}};
 globalThis.matchMedia=()=>({matches:false,addEventListener(){}});
-globalThis.location={pathname:'/sarnow/',search:'?view=court&retry=1'};
+globalThis.location={href:'https://example.org/sarnow/?view=court&retry=1',pathname:'/sarnow/',search:'?view=court&retry=1'};
 Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
 globalThis.setInterval=globalThis.setTimeout=()=>{};
 const stubs={

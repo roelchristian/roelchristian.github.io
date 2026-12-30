@@ -1,4 +1,5 @@
 import {drawCommands} from './renderStats.js';
+import {linkProgram,GraphicsError} from './graphics.js';
 import {prepareDetail,trimCount} from './detail.js';
 import {holdLight,refreshMirror,resolutionBudget} from './frameBudget.js';
 import {preparePalace} from './palaceRender.js';
@@ -30,26 +31,17 @@ import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
-export function renderer(canvas,resize,meter) {
+export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   const budget=resolutionBudget();
-  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true});
-  if(!gl) throw Error('This walk requires WebGL 2. Enable hardware acceleration and reload the page.');
   const {FRAMEBUFFER:FB,TEXTURE_2D:T,DEPTH_ATTACHMENT:DEPTH}=gl;
   function program(vertex,fragment) {
-    const p=gl.createProgram();
-    for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
-      const shader=gl.createShader(type);
-      gl.shaderSource(shader,'#version 300 es\nprecision highp float;\n'+src);
-      gl.compileShader(shader);
-      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
-      gl.attachShader(p,shader);
-    }
-    gl.linkProgram(p);
-    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    const p=linkProgram(gl,vertex,fragment);
     gl.useProgram(p);
     const u={};
     for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++) {
-      const {name}=gl.getActiveUniform(p,i);
+      const uniform=gl.getActiveUniform(p,i);
+      if(!uniform) throw new GraphicsError('The graphics driver lost the shader program.');
+      const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
     for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections'].entries()) {
@@ -57,23 +49,26 @@ export function renderer(canvas,resize,meter) {
     }
     return {p,u};
   }
-  function landscape(fragment) {
-    const land=program(meshVertex,fragment);
-    gl.uniform1i(land.u.lampCount,lamps.size);
-    if(lamps.size) gl.uniform4fv(land.u['lamps[0]'],[...lamps.values()].flat());
-    return land;
-  }
-  const solid=landscape('#define SOLID_VIEW\n'+meshFragment);
-  const cut=landscape(meshFragment);
+  // Compile before building the estate, while the large vertex arrays are
+  // still unallocated. The lighter path uses one landscape for every pass.
+  const solid=program(meshVertex,(lightweight?'#define LIGHT_VIEW\n':'#define SOLID_VIEW\n')+meshFragment);
+  const cut=lightweight?solid:program(meshVertex,meshFragment);
   const depth=program(meshVertex,'void main(){}');
   const waterSky=program(screenVertex,screenFragment);
   const drySky=program(screenVertex,'#define SKY_ONLY\n'+screenFragment);
+  buildScene();
+  if(gl.isContextLost()) throw new GraphicsError('The browser lost its 3D graphics context.');
+  for(const land of new Set([solid,cut])) {
+    gl.useProgram(land.p);
+    gl.uniform1i(land.u.lampCount,lamps.size);
+    if(lamps.size) gl.uniform4fv(land.u['lamps[0]'],[...lamps.values()].flat());
+  }
   const blocks=Array.from(batches.values());
   const homes=[skiffHome,boathouseHome];
   const craft=homes.map(skiffParts);
   const resetModel=new Float32Array(16);
   for(const block of blocks) {
-    const {runs,indices}=prepareDetail(block.data);
+    const {runs,indices}=prepareDetail(block.data,!lightweight);
     block.runs=runs;
     upload(block);
     if(indices) {
@@ -86,7 +81,7 @@ export function renderer(canvas,resize,meter) {
   for(const parts of craft) for(const block of Object.values(parts)) upload(block);
   // Keep adjoining indexed spans in order. Submit them together where
   // supported, particularly along the avenue with the palace in the distance.
-  const multi=gl.getExtension('WEBGL_multi_draw');
+  const multi=!lightweight && gl.getExtension('WEBGL_multi_draw');
   const commands=drawCommands(gl,multi,meter);
   const capacity=Math.max(...blocks.map(b=>b.runs.length));
   const counts=new Int32Array(capacity),offsets=new Int32Array(capacity);
@@ -167,12 +162,13 @@ export function renderer(canvas,resize,meter) {
   texture(0,256,256,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,grain);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  const laneSize=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const laneSize=Math.min(lightweight?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   texture(3,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Keep the sharper palace and village masks inside the regional sheet.
-  texture(12,2048,2048,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(2048,4800));
+  const maskSize=lightweight?1024:2048;
+  texture(12,maskSize,maskSize,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(maskSize,4800));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   texture(15,1024,1024,gl.R8,gl.RED,gl.UNSIGNED_BYTE,forestMask(1024));
@@ -202,7 +198,7 @@ export function renderer(canvas,resize,meter) {
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Ten centimetres per texel resolves narrow garden walks and the two wickets.
-  texture(6,2048,2048,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(2048,216,12,0));
+  texture(6,maskSize,maskSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(maskSize,216,12,0));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Load each sheet once, on approach or direct entry. Keep the walk responsive
@@ -241,7 +237,7 @@ export function renderer(canvas,resize,meter) {
 
   // Keep the shadows at walking scale. Reuse the same texture as the
   // visitor moves between the court, mill, village and gate.
-  const size=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const size=Math.min(lightweight?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const shadow=texture(1,size,size,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
   gl.texParameteri(T,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
   const shadowBuffer=gl.createFramebuffer();
@@ -300,7 +296,7 @@ export function renderer(canvas,resize,meter) {
   gl.framebufferRenderbuffer(FB,DEPTH,gl.RENDERBUFFER,depthBuffer);
   gl.bindFramebuffer(FB,null);
 
-  const getPalace=preparePalace(gl,upload,commands);
+  const getPalace=preparePalace(gl,upload,commands,!lightweight);
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1,lastMove=0,positionKey;
   let last='', lastWater=-1, drawHorse, lastHorse;

@@ -26,7 +26,7 @@ function importance(p,i,kind) {
   return Math.sqrt(size)*(.89+.32*hash/4294967296);
 }
 
-export function prepareDetail({xyz,bytes,count}) {
+export function prepareDetail({xyz,bytes,count},indexed=true) {
   let indices,used=0;
   const runs=[];
   for(let start=0;start<count;start+=stride) {
@@ -39,7 +39,7 @@ export function prepareDetail({xyz,bytes,count}) {
       const pad=kind===6?10:kind===8||kind===9?7:kind>=80&&kind<=87?4:0;
       l=Math.min(l,x-pad); b=Math.min(b,y-pad); n=Math.min(n,z-pad);
       r=Math.max(r,x+pad); t=Math.max(t,y+pad); f=Math.max(f,z+pad);
-      if(j%3===0) {
+      if(indexed && j%3===0) {
         const id=(j-start)/3;
         order[id]=id;
         weights[id]=importance(xyz,5*j,kind);
