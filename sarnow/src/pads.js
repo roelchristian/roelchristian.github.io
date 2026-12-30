@@ -104,7 +104,7 @@ export function walkingPads(camera) {
         hint.textContent='Tap the left pad’s centre\n'+(mounted?'to '+next.toLowerCase():'for '+next);
       } else if(!mounted) {
         if(shift && footPace!==run) hint.textContent='Release Shift for '+foot[footPace];
-        else hint.textContent='[ / ] to change pace'+(i===run?'':'\nHold Shift to run');
+        else hint.textContent='[ or ] to change pace'+(i===run?'':'\nHold Shift to run');
       } else if(i===2) hint.textContent='Tap Shift to trot';
       else if(selected===1) hint.textContent='Double-tap Shift to gallop';
       else {
