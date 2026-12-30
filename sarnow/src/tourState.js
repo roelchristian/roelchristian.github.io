@@ -12,7 +12,9 @@ import {speeds} from './daylight.js';
 const key='sarnow-tour-v1';
 function address() {
   const params=new URLSearchParams(location.search);
-  return JSON.stringify([location.pathname,...['view','ride','time','lapse','map','settings'].map(k=>params.get(k))]);
+  const keys=['view','ride','time','lapse','map','settings'];
+  if(params.has('date') || params.has('season')) keys.push('date','season');
+  return JSON.stringify([location.pathname,...keys.map(k=>params.get(k))]);
 }
 export function readVisit() {
   try {
@@ -107,6 +109,7 @@ export function resumeClock(clock,saved) {
   if(!saved || !Number.isFinite(saved.minutes) || !speeds.includes(saved.speed) ||
      typeof saved.running!=='boolean') return;
   clock.setMinutes(saved.minutes);
+  clock.setDay(saved.day);
   clock.setSpeed(saved.speed);
   clock.setRunning(saved.running);
 }

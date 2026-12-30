@@ -1,3 +1,6 @@
+import {climate,dateLabel,presets,sunPath} from './seasons.js';
+
+const format=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const pad=n=>String(n).padStart(2,'0');
 
 export function timeControls(clock,resetInput) {
@@ -10,14 +13,31 @@ export function timeControls(clock,resetInput) {
   const lapse=document.getElementById('time-lapse');
   const rates=panel.querySelectorAll('[data-rate]');
   const duration=document.getElementById('time-duration');
-  let minute,running,speed;
+  const year=document.getElementById('year-range');
+  const date=document.getElementById('estate-date');
+  const hours=document.getElementById('sun-hours');
+  const seasons=panel.querySelectorAll('[data-season]');
+  let minute,running,speed,day;
   function update() {
     const now=Math.floor(clock.minutes);
-    if(minute!==now) {
+    const changed=day!==clock.day;
+    if(changed) {
+      day=clock.day;
+      const {season}=climate(day),{rise,set}=sunPath(day);
+      date.textContent=dateLabel(day);
+      document.getElementById('visit-date').textContent=date.textContent+' ';
+      year.value=day;
+      year.setAttribute('aria-valuetext',date.textContent);
+      seasons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.season===season));
+      hours.textContent='Daylight '+format(rise)+'–'+format(set);
+      const a=rise/14.4,b=set/14.4;
+      slider.style.setProperty('--sky',`linear-gradient(90deg,#394876 ${a-6}%,#e19a7d ${a}%,#ffdb9b ${a+5}%,#80bde0 50%,#ffdb9b ${b-5}%,#e19a7d ${b}%,#394876 ${b+6}%)`);
+    }
+    if(changed || minute!==now) {
       minute=now;
-      const value=pad(Math.floor(now/60))+':'+pad(now%60);
+      const value=format(now);
       display.textContent=value;
-      toggle.setAttribute('aria-label','Time of day and time-lapse, '+value);
+      toggle.setAttribute('aria-label','Date and time, '+date.textContent+', '+value);
       slider.value=now;
       slider.setAttribute('aria-valuetext',value);
       // Preserve a partly typed time, even during a fast time-lapse.
@@ -41,6 +61,12 @@ export function timeControls(clock,resetInput) {
     clock.setMinutes(minutes);
     update();
   }
+  year.oninput=()=>{clock.setDay(year.valueAsNumber);update();};
+  seasons.forEach(button=>{
+    const target=presets[button.dataset.season];
+    button.title=dateLabel(target);
+    button.onclick=()=>{clock.setDay(target);update();};
+  });
   slider.oninput=()=>seek(slider.valueAsNumber);
   exact.oninput=()=>{
     if(exact.validity.valid) seek(exact.valueAsNumber/60000);

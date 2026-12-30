@@ -1,19 +1,32 @@
+import {cl,sl,openingDay,startDay,sunPath} from './seasons.js';
+
 // The estate keeps local solar time. Water, riding and other motion keep
 // real seconds even when a whole day passes in less than half a minute.
 export const speeds=[1,60,300,900,3600];
 export function estateClock(params=new URLSearchParams(),now=()=>performance.now()) {
   const start=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(params.get('time'));
   let minutes=start ? 60*Number(start[1])+Number(start[2]) : 15*60;
+  let day=startDay(params);
   const lapse=Number(params.get('lapse'));
   let running=speeds.includes(lapse), speed=running?lapse:300;
   let previous=now(), hidden=false;
   function tick() {
     const t=now();
-    if(running && !hidden) minutes=(minutes+Math.max(0,t-previous)*speed/60000)%1440;
+    if(running && !hidden) {
+      minutes+=Math.max(0,t-previous)*speed/60000;
+      day=1+(day-1+Math.floor(minutes/1440))%365;
+      minutes%=1440;
+    }
     previous=t;
     return minutes;
   }
   return {
+    get day(){return day;},
+    setDay(value){
+      if(!Number.isInteger(value) || value<1 || value>365) return;
+      tick();
+      day=value;
+    },
     get minutes(){return minutes;},
     get running(){return running;},
     get speed(){return speed;},
@@ -30,16 +43,13 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   };
 }
 
-// A single fair-weather day at 49.4° N, with the sun 16° north of
-// the equator. The atlas axes are south, up and west respectively.
-const rad=Math.PI/180;
-const sl=Math.sin(49.4*rad), cl=Math.cos(49.4*rad);
-const sd=Math.sin(16*rad), cd=Math.cos(16*rad);
+// The atlas axes are south, up and west respectively.
 function ramp(lo,hi,x) {
   const t=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));
   return t*t*(3-2*t);
 }
-export function daylight(minutes) {
+export function daylight(minutes,date=openingDay) {
+  const {sd,cd}=sunPath(date);
   const hour=minutes/60, angle=(hour-12)*Math.PI/12;
   const meridian=cd*Math.cos(angle);
   const y=cl*meridian+sl*sd;

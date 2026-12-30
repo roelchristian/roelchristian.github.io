@@ -1,4 +1,4 @@
-import {TAU,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
+import {winterBoughs,TAU,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
 import {terrain,trees} from './estate.js';
 
 const centre=-45.2, turf=0x89964a, gravel=0xdac5a6;
@@ -230,7 +230,7 @@ function lime(rand,x,z,h) {
   surface(0);
   ring(x,y,z,.226,.43,.133,0x544431,9);
   ring(x,y+.43,z,.133,h*.53,.079,0x60503c,9);
-  surface(3);
+  const leaves=winterBoughs(x,y,z,h,r,true);
   tuft(rand,x,y+.66*h,z,r*.89,h*.34,0x536b31,12);
   for(let i=0;i<21;i++) {
     const a=i*2.4,v=(i+rand())/21;
@@ -242,7 +242,7 @@ function lime(rand,x,z,h) {
       surface(0);
       tri([x-.073,b[1],z],[x+.073,b[1],z],fork,0x51402c);
       tri([x,b[1],z-.073],[x,b[1],z+.073],fork,0x67553e);
-      surface(3);
+      surface(leaves);
     }
     const col=tint(0x5f7b34,.7+.27*v+.19*rand());
     const radius=r*(.3+.23*rand());

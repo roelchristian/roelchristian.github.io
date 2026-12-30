@@ -103,3 +103,45 @@ export function hip(x,y,z,w,d,h,topW,topD,col) {
   }
   if(topW*topD) quad(...r,col);
 }
+
+// Each deciduous tree has its own leafing and shedding threshold (70–79).
+// Use a separate random stream so the estate layout never depends on date.
+export function winterBoughs(x,y,z,h,r,detail=false) {
+  const rand=randomStream(Math.round(x*9973+z*871));
+  const kind=70+Math.floor(10*rand());
+  surface(39);
+  const phase=TAU*rand(),count=detail?13:5;
+  const point=(a,d,v)=>[x+r*d*Math.cos(a),y+h*v,z+r*d*Math.sin(a)];
+  function twig(p,q,w,a) {
+    const u=Math.cos(a)*w*h,v=Math.sin(a)*w*h;
+    tri([p[0]-u,p[1],p[2]-v],[p[0]+u,p[1],p[2]+v],q,0x594835);
+  }
+  for(let i=0;i<count;i++) {
+    const a=phase+i*2.4,f=(i+rand())/count;
+    const height=.52+.43*f,spread=(.77+.32*rand())*Math.sqrt(1-f*f);
+    const start=point(a,0,.26+f*.27);
+    const fork=point(a,spread*.53,height-.15);
+    const end=point(a+.21,spread,height);
+    if(!detail) {
+      twig(start,end,.014,a+1.57);
+      twig(start,end,.011,a);
+      twig(start.map((v,k)=>(v+end[k])*.5),point(a-.47,spread*.8,height+.04),.006,a+1);
+      continue;
+    }
+    const mid=start.map((v,k)=>(v+fork[k])*.5);
+    for(const t of [a,a+1.57]) {
+      twig(start,fork,.012,t);
+      twig(mid,end,.007,t);
+    }
+    for(const s of [-1,1]) {
+      const elbow=point(a+.36*s,spread*.77,height-.059+rand()*.058);
+      const tip=point(a+.51*s,spread*.95,height+.065);
+      twig(fork,elbow,.005,a+s);
+      twig(elbow,tip,.003,a);
+      twig(elbow,point(a+.21*s,spread*1.1,height+.02),.003,a+1.6);
+      twig(mid,point(a+.58*s,spread*.54,height+.025),.004,a+s);
+    }
+  }
+  surface(kind);
+  return kind;
+}

@@ -23,6 +23,8 @@ float hoofRipples(vec2 point, float roughness) {
 float noise(vec2 p){return texture(grain,p/256.).r;}
 uniform vec3 solar, sun, ambientTint, beam;
 uniform float hour, dusk;
+uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
+uniform float ordinal;
 `+skyGLSL;
 
 export const lightSpace = `
@@ -47,10 +49,24 @@ uniform mat4 model; // zero for static world coordinates
 uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
 void main(){
+  // Clip whole plants consistently in the shadow, lake and camera passes.
+  // Each crown has one material ID, shared by all its lobes and sprays.
+  float kind=paint.a;
+  if(kind==94.) kind=70.+floor(10.*fract(dot(stem.xz,vec2(.3187,.2131))));
+  if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
+     (kind==21. && (ordinal<106. || ordinal>304.)) || // jets
+     (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
+     (kind==90. && (ordinal<123. || ordinal>285.)) || // kitchen garden
+     (kind==91. && (ordinal<145. || ordinal>175.)) || // peonies
+     (kind==92. && (ordinal<110. || ordinal>287.)) || // bedding
+     (kind==93. && (ordinal<135. || ordinal>278.))) { // citrus
+    gl_Position=vec4(2.,2.,2.,1.);
+    return;
+  }
   pictureUV=paint.rg/255.;
   // Twelve bits per coordinate preserve the contours of the painted carvings.
   if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;
-  pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,paint.a);
+  pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,kind);
   if(stem.w<0.) {
     float turn=dot(stem.xz,vec2(.78,.57));
     mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
@@ -123,6 +139,8 @@ void main(){
   float d=length(view);
   vec3 base=pigment.rgb;
   float type=pigment.a;
+  float snow=cycle.w;
+  float pathCover=0.;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
   // Work in the Seehaus axes for the joint courses, paving and folded
   // roof sheets, and leave the actual world-space light direction intact.
@@ -164,10 +182,19 @@ void main(){
       vec2 verge=vec2(tex,grass)*.065+vec2(swath,blade)*.036;
       drive=mix(drive,texture(walks,(site+verge)/216.+.5).r,nearHouse);
       vec2 canopyShift=sun.xz*(4./(1600.*max(.42,sun.y)));
-      direct*=1.-texture(canopy,atlas+canopyShift).r*edge*(1.-weight);
+      float cover=texture(canopy,atlas).r*edge;
+      direct*=1.-texture(canopy,atlas+canopyShift).r*edge*(1.-weight)*(.14+.86*cycle.x);
+      // Fallen leaves gather below the canopy before the first lasting snow.
+      float fallen=max(cover,.67*forest)*cycle.z*smoothstep(.25,.72,grass+.51+.4*blade);
+      base=mix(base,vec3(.65,.34,.105)+.16*tex,fallen);
+      pathCover=max(walk,drive);
       vec3 gravel=mix(vec3(.852,.777,.645),vec3(.59,.485,.32)+.14*swath,forest);
-      base=mix(base,gravel+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),max(walk,drive));
+      base=mix(base,gravel+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
     }
+    vec3 meadow=mix(base,base*vec3(.94,1.09,1.03),cycle.y);
+    meadow=mix(meadow,base*vec3(1.12,.91,.81),cycle.z);
+    meadow=mix(vec3(.475,.407,.283)+.17*swath+.12*blade+.08*tex,meadow,.19+.81*cycle.x);
+    base=mix(meadow,base,pathCover);
   }else if(type==60. || type==63. || type==64. || type==65.){ // Gesso and pigments, with the gold ground catching light
     base=(type==60.?texture(paintings,pictureUV):type==63.?texture(feasts,pictureUV):
           type==64.?texture(stations,pictureUV):texture(statuary,pictureUV)).rgb*1.16;
@@ -213,7 +240,23 @@ void main(){
     float sky=reflect(-normalize(view),N).y;
     base+=vec3(.22,.245,.24)*smoothstep(-.15,.52,sky);
     direct*=.35;
-  }else if(type==3.){ // foliage
+  }else if(type==3. || type==69. || (type>=70. && type<80.) || type==90. || type==93.){
+    if(type>=70. && type<80.) {
+      float variety=fract((type-70.)*.618034);
+      float value=.55+1.22*base.g;
+      vec3 fresh=mix(vec3(.38,.61,.14),vec3(.66,.76,.245),variety);
+      vec3 autumn=mix(vec3(.63,.198,.056),vec3(.94,.66,.14),variety);
+      base=mix(base,fresh*value,.75*cycle.y);
+      base=mix(base,autumn*value,smoothstep(.26*variety,.69+.31*variety,cycle.z));
+      // White and pale pink blossom on the home farm's rows of fruit trees.
+      if(pos.x>107. && pos.x<164. && pos.z< -169. && pos.z> -226.) {
+        float bloom=smoothstep(110.,121.,ordinal)*(1.-smoothstep(127.,138.,ordinal));
+        base=mix(base,vec3(.97,.841,.787)*value,bloom*smoothstep(.26,.73,noise(pos.xz*2.+pos.y)));
+      }
+    }else if(type==3.) {
+      base=mix(vec3(.39,.30,.176)+base*.24,base,.16+.84*cycle.x);
+      base*=vec3(1.+.29*cycle.z,1.+.1*cycle.y-.15*cycle.z,1.);
+    }
     direct=(.28+.72*direct)*(.6+.4*shadow);
     base+=tex*.052;
     if(max(abs(pos.x),abs(pos.z))>2170. || abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {
@@ -247,6 +290,8 @@ void main(){
     vec3 landscape=mix(vec3(.25,.36,.30),atmosphere(reflected),sky);
     base=mix(base,landscape,.32+.32*edge*edge)+.08*sky;
     direct*=.31;
+  }else if(type==20. && (ordinal<106. || ordinal>304.)){
+    base=mix(vec3(.36,.42,.419),vec3(.79,.859,.87),snow)+.07*tex;
   }else if(type==20.){ // Parterre basin and tazza
     vec2 p=pos.xz-vec2(0.,51.);
     float r=length(p);
@@ -416,7 +461,7 @@ void main(){
     float bloom=noise(p*4.+.2*tex);
     base+=vec3(.04,.13,.11)*smoothstep(.46,.84,bloom+.2*rain)+.07*tex+.078*rain;
     base+=.22*pow(max(0.,dot(reflect(-normalize(view),N),sun)),12.);
-  }else if(type==33.){ // Light through the outer petals
+  }else if(type==33. || type==91. || type==92.){ // Light through the outer petals
     float rim=1.-clamp(dot(N,normalize(view)),0.,1.);
     base+=vec3(.062,.039,.034)*rim+.037*tex;
     direct=(.27+.73*direct)*(.73+.27*shadow);
@@ -460,6 +505,21 @@ void main(){
       base*=.79+.21*smoothstep(.36,.86,p.y+.11*tex);
     }
   }else{base+=.035*tex;}
+  // Broken snow on turf and beds, less on swept gravel and steep roofs.
+  // Explicit material IDs keep interiors, boats and the horse clear.
+  bool turf=type==1. || type==38. || type==36.;
+  bool roof=type==4. || type==11. || type==42. || type==68.;
+  bool hedge=type==34. || type==69. || type==3.;
+  bool drive=type==5. || type==35. || type==14.;
+  if(snow>0. && (turf || roof || hedge || drive)) {
+    float drift=.6*noise(pos.xz*.21)+.26*noise(pos.xz*1.64)+.14*(tex+.5);
+    float cover=smoothstep(.52,.85,snow+.79*(drift-.5));
+    float exposed=roof?smoothstep(.33,.88,abs(N.y)+.3*(drift-.5)):
+      hedge?smoothstep(.1,.89,N.y+.4*(drift-.5)):1.;
+    float swept=drive?.42:1.-.66*pathCover;
+    vec3 crust=vec3(.85,.877,.903)+.11*(drift-.5)+.047*tex;
+    base=mix(base,crust,cover*exposed*swept);
+  }
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
   // The pale gravel court and terrace throw light back into shaded reveals.
   if((type>=11. && type<=19.) || type==26. || type==30. || type==37. || type==44.) {
@@ -498,7 +558,8 @@ void main(){
   }
   if(type==43.) lit+=vec3(.25,.025,.005); // sanctuary lamp
   lit+=lamplight(room,pos,N,base);
-  float mist=1.-exp(-.00056*d-.00000125*d*d);
+  float damp=.35*cycle.y+.62*cycle.z+.53*snow;
+  float mist=1.-exp(-.00056*d*(1.+damp)-.00000125*d*d);
   vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));
   haze=mix(horizonColour(-view/max(d,.001)),haze,smoothstep(.02,.35,solar.y));
   color=vec4(mix(lit,haze,mist),1.);
@@ -539,6 +600,7 @@ void main(){
   vec2 ripple=vec2(a-b,a+b-1.);
   vec3 reflection=texture(reflected,.5+.5*screen+ripple*vec2(.014,.041)).rgb;
   vec3 depth=mix(vec3(.155,.365,.332),vec3(.303,.472,.503),smoothstep(1.,60.,d));
+  depth=mix(depth,vec3(.239,.326,.396),cycle.w);
   float gleam=pow(max(dot(reflect(ray,normalize(vec3(ripple*.28,1.).xzy)),sun),0.),92.);
   vec3 water=mix(depth*ambientTint,reflection,.36+.47*pow(1.+ray.y,5.));
   water+=.054*ripple.y*ambientTint+gleam*beam*1.65;

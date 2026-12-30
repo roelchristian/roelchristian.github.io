@@ -157,6 +157,7 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
   // faces. The tiled brick house has shallower pitches and two stacks.
   const tiled=brick || kind==='shed',rise=tiled?d*.377:d*.537;
   const eave=w/2+.67,depth=d/2+.65,ridge=Math.max(.6,eave-depth*.88);
+  surface(68);
   const roof=tiled?(brick?0x96523b:slate):tint(0xae874d,.78+.36*rng());
   for(const s of [-1,1]) {
     const edge=(f,t)=>p(f*(eave+(ridge-eave)*t),h+rise*t,s*depth*(1-t));
@@ -173,6 +174,7 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
     tri(p(s*eave,h,-depth),p(s*eave,h,depth),p(s*ridge,h+rise,0),tint(roof,.87));
   }
   block(0,h+rise-.11,0,ridge*2+.19,.18,.25,tint(roof,.78));
+  surface(0);
   if(!shed) for(const side of brick?[-1,1]:[1]) {
     const u=side*ridge*.61;
     block(u,h+rise-.84,-.43,.59,1.43,.59,0xc19b79);

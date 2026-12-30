@@ -4,7 +4,7 @@ import {buildValleyLand} from './valleyLand.js';
 import {outCentres} from './outfarmPlan.js';
 import {edgeLots} from './villageEdgesPlan.js';
 import {buildIsland} from './island.js';
-import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
+import {winterBoughs,box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 import {terrain,shore,trees} from './estate.js';
 
 import {buildHouses} from './houses.js';
@@ -158,7 +158,7 @@ function tree(x,z,h,detail=false,color=pick(greens)) {
       }
     }
   }
-  surface(3);
+  const leaves=winterBoughs(x,y,z,h,r,detail);
   crown(x,y+h*.67,z,r,h*.37,color,detail?10:5);
   if(detail) {
     for(let i=0;i<14;i++) {
@@ -175,7 +175,7 @@ function tree(x,z,h,detail=false,color=pick(greens)) {
           const base=i=>[x+w*Math.cos(i*TAU/5),y+h*.21,z+w*Math.sin(i*TAU/5)];
           for(let i=0;i<5;i++) tri(base(i),base(i+1),[cx,cy,cz],0x514434);
         }else tri([x-.2,y+h*.23,z],[x+.2,y+h*.23,z+.25],[cx,cy,cz],0x514434);
-        surface(3);
+        surface(leaves);
       }
     }
   }
@@ -296,6 +296,7 @@ function woodland() {
   for(const [x,z] of [[-27,243],[-33,245],[-39,253],[-17,248],[-15,259],
       [-19,267],[-40,266],[124,185],[125,192],[99,197],[96,181]])
     plant(x,z,10+rng()*7,true);
+  surface(3);
   for(let j=0;j<118;j++) {
     const a=rng()*4.9+2.3,r=4.5+rng()*5.4;
     const x=-27+r*Math.cos(a),z=255+r*Math.sin(a);
@@ -316,6 +317,7 @@ function woodland() {
       }
     }
   }
+  surface(0);
   // Keep the distant water margin independent of the court limes.
   rng=randomStream(597195348);
   for(let i=0;i<140;i++) {

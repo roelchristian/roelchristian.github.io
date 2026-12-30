@@ -375,7 +375,7 @@ export function start() {
   resumeClock(clock,saved?.clock);
   const snapshot=()=>({
     position:position(camera,riding,survey),paces:pads.paces(),
-    clock:{minutes:clock.minutes,running:clock.running,speed:clock.speed},
+    clock:{day:clock.day,minutes:clock.minutes,running:clock.running,speed:clock.speed},
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
     panel:plan.open?'map':settingsDialog.open?'settings':dialog.open?'guide':
       !$('#time-panel').hidden?'time':null,
@@ -394,8 +394,9 @@ export function start() {
   document.addEventListener('visibilitychange',visibility);
   function resize() {
     const ratio=Math.min(2,devicePixelRatio,Math.sqrt(2550000/(innerWidth*innerHeight)));
-    canvas.width=Math.round(innerWidth*ratio);
-    canvas.height=Math.round(innerHeight*ratio);
+    const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
+    if(canvas.width!==w) canvas.width=w;
+    if(canvas.height!==h) canvas.height=h;
   }
   resize(); window.addEventListener('resize',resize);
   const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
@@ -420,7 +421,7 @@ export function start() {
     const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     const minutes=clock.tick();
     updateTime();
-    render(view,still?0:now*.001,still,minutes,clock.running);
+    render(view,still?0:now*.001,still,minutes,clock.running,clock.day);
     requestAnimationFrame(frame);
   }
   frame(performance.now());

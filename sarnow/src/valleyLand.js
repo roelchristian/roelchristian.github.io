@@ -5,7 +5,7 @@ import {outCentres} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels} from './waterways.js';
 import {landFences,landLots,woods,fields,meadows,park} from './landPlan.js';
-import {box,quad,tri,ring,surface,tint,randomStream,TAU} from './mesh.js';
+import {winterBoughs,box,quad,tri,ring,surface,tint,randomStream,TAU} from './mesh.js';
 
 function inside(p,x,z) {
   let yes=false;
@@ -109,14 +109,15 @@ export function buildValleyLand() {
     const point=(i,n,r,t)=>[x+r*Math.cos(i*TAU/n+angle),y+t*h,z+r*Math.sin(i*TAU/n+angle)];
     const foot=i=>point(i,4,h*.026,-1/h);
     for(let i=0;i<4;i++) tri(foot(i),foot(i+1),[x,y+h*.77,z],0x594733);
-    surface(3);
     if(fir) {
+      surface(69);
       for(let j=0;j<2;j++) {
         const base=i=>point(i,5,radius*(1-.23*j),.18+.285*j);
         if(!j) for(let i=1;i<4;i++) tri(base(0),base(i),base(i+1),tint(col,.59));
         for(let i=0;i<5;i++) tri(base(i),base(i+1),[x,y+h*(.71+.29*j),z],j?col:tint(col,.85));
       }
     }else{
+      winterBoughs(x,y,z,h,radius);
       const lower=[],upper=[];
       for(let i=0;i<5;i++) {
         lower.push(point(i,5,radius*(.79+.38*rng()),.41+.18*rng()));

@@ -18,10 +18,10 @@ function citrus(u,v,y,trees,rnd) {
   for(const [h,w] of [[.052,.33],[.19,.36],[.522,.413],[.61,.432]])
     ring(x,y+h,z,w,.047,w+.005,0x928970,16);
   ring(x,y+.652,z,.40,.012,.40,0x4d3926);
+  surface(93);
   ring(x,y+.66,z,.057,.64,.042,0x71563c,7);
   // Rounded crowns with leaves and a few last fruits below the canopy.
   const h=y+1.49+rnd()*.13,r=.566+rnd()*.13;
-  surface(3);
   for(let j=0;j<19;j++) {
     const a=j*2.4,d=Math.sqrt(j/19)*r*.79,k=.26+.11*rnd();
     const b=x+d*Math.sin(a),c=z+d*Math.cos(a),base=h+.30-.56*j/19;
@@ -67,6 +67,7 @@ function border(u,v,terrain,rnd) {
   }
   surface(3);
   for(let j=0;j<92;j++) {
+    surface(3);
     const du=(rnd()-.5)*5.26,dv=(rnd()-.5)*1.01;
     const [a,b]=toHill(u+du,v+dv),h=base+.224+.246*rnd();
     const c=tint(0x536a34,.74+.41*rnd());
@@ -75,6 +76,7 @@ function border(u,v,terrain,rnd) {
       const t=k*2.4+j,dx=.235*Math.cos(t),dz=.235*Math.sin(t);
       tri([a,base+.1,b],[a+dx,h,b+dz],[a+dx*.64-dz*.44,h+.048,b+dz*.64+dx*.44],tint(c,1.23));
     }
+    surface(92);
     const colour=[0xf3dda9,0xdc9d92,0xc27270,0xf4e5c9][j%4];
     for(let i=0;i<4;i++) {
       const t=i*1.571+j,dx=.085*Math.cos(t),dz=.085*Math.sin(t);

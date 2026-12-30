@@ -101,7 +101,7 @@ function tuft(x,y,z,r,h,col,rng,n=5,base=y-h) {
     p=q;
   }
 }
-function flowering(x,y,z,r,col,rng,base) {
+function flowering(x,y,z,r,col,rng,base,petals=92) {
   tuft(x,y,z,r,r*.86,0x476137,rng,5,base);
   const phase=rng()*TAU;
   for(let i=0;i<2;i++) {
@@ -111,7 +111,7 @@ function flowering(x,y,z,r,col,rng,base) {
       const size=r*(.23+.1*rng());
       return [u+size*Math.cos(t),h+r*(.25*rng()-.09),v+size*Math.sin(t)];
     };
-    surface(33);
+    surface(petals);
     const c=tint(col,.88+.24*rng()),first=p(a);
     let b=first;
     for(let j=1;j<=5;j++) {
@@ -221,9 +221,8 @@ function citrus(x,y,z,face,rng) {
     quad(badge(a-u,b+v,.43),badge(c-u,d+v,.43),badge(c+u,d-v,.43),badge(a+u,b-v,.43),iron);
   }
   const h=y+2.5+rng()*.18;
-  surface(17);
+  surface(93);
   ring(x,y+.885,z,.07,1.23,.046,0x6b4a2e,7);
-  surface(3);
   tuft(x,h,z,1,1.07,0x35572b,rng,12);
   for(let i=0;i<21;i++) {
     const t=i*2.4,k=(i-10)/11,r=Math.sqrt(1-k*k);
@@ -273,7 +272,7 @@ export function buildParterre(y,trees,terrain,finish=.051) {
       const x=16-7.5+i*15/23;
       for(const d of [-1,1]) {
         const z=12.2+d*.49*Math.sqrt(1-((x-16)/8)**2);
-        flowering(sx*x,floor+.48+rng()*.24,z,.54,0xfff5e6,rng,floor+.04);
+        flowering(sx*x,floor+.48+rng()*.24,z,.54,0xfff5e6,rng,floor+.04,91);
       }
     }
   }

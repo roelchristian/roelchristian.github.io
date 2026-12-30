@@ -168,6 +168,7 @@ function cropBed([x,z,w,d],i) {
   const v0=z-d/2,v1=z+d/2;
   for(let j=0;j<n;j++) {
     const l=x+w*(j/n-.5),r=l+w/n,centre=(l+r)/2;
+    surface(36);
     for(let v=v0;v<v1;v+=3) {
       const end=Math.min(v+3,v1);
       quad(soil(l,v),soil(r,v),soil(r,end),soil(l,end),0x815c40);
@@ -175,7 +176,7 @@ function cropBed([x,z,w,d],i) {
         quad(soil(u,v),soil(u,end),soil(u,end,-.12),soil(u,v,-.12),0x634833);
     }
     for(const v of [v0,v1]) quad(soil(l,v),soil(r,v),soil(r,v,-.12),soil(l,v,-.12),0x634833);
-    surface(3);
+    surface(90);
     const leaves=tint(colour,.85+rnd()*.28);
     for(let k=1;k<d;k++) {
       const u=centre+.17*(rnd()-.5),v=v0+k+.14*rnd(),r=.34+.19*rnd();

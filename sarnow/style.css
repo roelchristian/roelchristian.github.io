@@ -70,6 +70,11 @@ nav button { display:flex; align-items:center; border-radius:22px; padding:0 17p
   pointer-events:auto; border-radius:20px; background:var(--surface); color:var(--ink);
   box-shadow:0 3px 18px #10121630; font-size:14px; font-weight:600; outline:none;
 }
+#seasons { grid-column:1/-1; margin-bottom:14px }
+#year-range { grid-column:1/-1; width:100%; height:30px; cursor:pointer; margin:0; accent-color:var(--accent) }
+@media(max-width:520px), (max-width:800px) and (max-height:500px) { #visit-date { display:none } }
+#year-range:focus-visible { outline-offset:-2px; border-radius:6px }
+#sun-hours { text-align:right; color:var(--text2); font-size:12px; font-weight:400; font-variant-numeric:tabular-nums }
 #time-value { user-select:text; -webkit-user-select:text; background:var(--subtle); border-radius:9px; padding:5px 9px; min-height:36px; font-size:16px; font-variant-numeric:tabular-nums }
 #time-range,.hours,#time-lapse,#time-speed,#time-duration { grid-column:1/-1 }
 #time-range { width:100%; height:34px; cursor:pointer; margin:4px 0 0; -webkit-appearance:none; appearance:none;
@@ -86,10 +91,10 @@ nav button { display:flex; align-items:center; border-radius:22px; padding:0 17p
 #time-lapse::after { content:''; width:36px; height:22px; border-radius:12px;
   background:radial-gradient(circle at 11px center,white 8px,transparent 9px) #747d89 }
 #time-lapse[aria-checked=true]::after { background:radial-gradient(circle at 25px center,var(--on-accent) 8px,transparent 9px) var(--accent) }
-#time-speed { display:flex; padding:3px; background:var(--subtle); border-radius:12px }
-#time-speed button { flex:1; height:35px; font-size:13px; border-radius:9px; color:var(--text2) }
-#time-speed button:hover { color:var(--ink) }
-#time-speed button[aria-pressed=true] { background:var(--surface); color:var(--blue); box-shadow:0 1px 4px #1c403524 }
+#time-speed,#seasons { display:flex; padding:3px; background:var(--subtle); border-radius:12px }
+#time-speed button,#seasons button { flex:1; height:35px; font-size:13px; border-radius:9px; color:var(--text2) }
+#time-speed button:hover,#seasons button:hover { color:var(--ink) }
+#time-speed button[aria-pressed=true],#seasons button[aria-pressed=true] { background:var(--surface); color:var(--blue); box-shadow:0 1px 4px #1c403524 }
 #time-duration { margin-top:9px; font-size:12px; text-align:center; font-weight:400; color:var(--text2) }
 .hide #time-panel { display:none }
 body:has(#time-panel:not([hidden])) #hint { visibility:hidden }

@@ -110,6 +110,7 @@ function croft({lot:[x,z,w,d,angle],shed},rand) {
   // Bundles of rye straw run down the long faces. Occasional shingled
   // byres have a lower pitch and a narrower ridge.
   const shingle=shed&&rand()<.41;
+  surface(68);
   const roof=shingle?0x705946:tint(0xb28c54,.74+.42*rand());
   const a=w/2+.63,b=d/2+.63,ridge=a-b*.76,rise=d*(shingle?.42:.52);
   for(const s of [-1,1]) {
@@ -122,6 +123,7 @@ function croft({lot:[x,z,w,d,angle],shed},rand) {
     tri(p(s*a,h,-b),p(s*a,h,b),top(s),tint(roof,.89));
   }
   block(0,h+rise-.13,0,2*ridge+.2,.23,.29,tint(roof,.74));
+  surface(0);
   if(!shed) {
     const u=ridge*(rand()<.5?-.64:.64);
     block(u,h+rise-.81,-.32,.58,1.54,.62,rand()<.52?0xb27251:0xe4d3b8);

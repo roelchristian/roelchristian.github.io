@@ -5,6 +5,7 @@ import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {greek,latin} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
 import {lamps} from './illumination.js';
+import {climate,openingDay} from './seasons.js';
 import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
 import {wicketAngles} from './roseWall.js';
@@ -155,16 +156,21 @@ export function renderer(canvas) {
   gl.framebufferTexture2D(FB,DEPTH,T,shadow,0);
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
-  let origin,shadowAngle,shadowDir,shadowWickets;
+  let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season;
+  function calendar(u) {
+    if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
+    if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
+  }
   function cast(x,z,angle,sun,wickets) {
     // Refresh at intervals during the swing, and exactly at both stops.
     // Keep the exact projection used to write the depth map until the
     // light moves by about a tenth of a degree. A fresh matrix with an
     // old map would drag shadows across the façade.
-    if(origin && Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])<.002 &&
+    if(origin && shadowDate===season.day && Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])<.002 &&
        Math.hypot(origin[0]-x,origin[2]-z)<91 &&
        wickets.every((a,i)=>a===shadowWickets[i] || (a>0 && a<Math.PI/2 && Math.abs(a-shadowWickets[i])<.23)) &&
        (angle===shadowAngle || (angle>0 && angle<Math.PI/2 && Math.abs(angle-shadowAngle)<.16))) return;
+    shadowDate=season.day;
     shadowAngle=angle;
     shadowWickets=wickets;
     shadowDir=sun;
@@ -174,6 +180,7 @@ export function renderer(canvas) {
     gl.viewport(0,0,size,size);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(depth.p);
+    calendar(depth.u);
     gl.uniform1i(depth.u.depthOnly,1);
     gl.uniform4fv(depth.u.wickets,wickets);
     gl.uniform4f(depth.u.gate,gateX,gateZ,hinge,angle);
@@ -197,6 +204,7 @@ export function renderer(canvas) {
   let palace, rooms;
   let light, litMinute, pending, lastLight=-Infinity;
   function lighting(u) {
+    calendar(u);
     if(u.solar) gl.uniform3fv(u.solar,light.solar);
     gl.uniform3fv(u.sun,light.sun);
     gl.uniform3fv(u.ambientTint,light.ambient);
@@ -205,7 +213,7 @@ export function renderer(canvas) {
     if(u.hour) gl.uniform1f(u.hour,light.hour);
     if(u.dusk) gl.uniform1f(u.dusk,light.dusk);
   }
-  return (camera,seconds,still=false,minutes=900,running=false)=>{
+  return (camera,seconds,still=false,minutes=900,running=false,day=openingDay)=>{
     // The shadow and mirror passes are expensive on integrated GPUs.
     // Sample the latest clock and camera when the previous frame is ready,
     // without blocking the interface or queuing obsolete time-lapse frames.
@@ -226,10 +234,12 @@ export function renderer(canvas) {
     // Limit sky and mirror updates with a stationary camera. A manual
     // time edit, or stopping the clock, always displays the exact instant.
     const now=performance.now();
-    const relight=minutes!==litMinute && (!running || !light ||
+    const newDate=day!==season?.day;
+    if(newDate) season=climate(day);
+    const relight=newDate || minutes!==litMinute && (!running || !light ||
       (now-lastLight>=33 && Math.abs(minutes-litMinute)>=1/60));
     if(relight) {
-      light=daylight(minutes);
+      light=daylight(minutes,day);
       litMinute=minutes;
       lastLight=now;
     }
@@ -324,7 +334,7 @@ export function renderer(canvas) {
     const flick=camera.mounted && !still ? earFlick(seconds) : 0;
     const pose=camera.mounted ? [camera.stride,camera.pace,camera.wake,flick,camera.coat].join(',') : '';
     // Keep the jets moving when the camera faces back towards the palace.
-    const fountainVisible=Math.hypot(x,z-51)<95 &&
+    const fountainVisible=day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,rowing?.yaw,rowing?.stroke].join(',');
@@ -335,7 +345,8 @@ export function renderer(canvas) {
         drawHorse ??= horse(gl,program);
         drawHorse(camera,fx,fy,origin,still,flick,lighting);
       }
-      if(running || relight || Math.max(Math.abs(x),Math.abs(z))>1950) pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      // Do not queue a backlog of water frames ahead of a date change.
+      pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;
       lastWater=seconds;
     }

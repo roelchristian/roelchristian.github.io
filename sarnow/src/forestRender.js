@@ -1,4 +1,4 @@
-import {localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
+import {winterBoughs,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spacing,sapling} from './woodland.js';
 import {valleyCore,toEdge} from './valleyPlan.js';
 
@@ -20,7 +20,9 @@ function tree(fir,level) {
       }
     }
   }
-  surface(3);
+  // Match the phenology of a stem across all three viewing distances.
+  if(!fir && !far) winterBoughs(0,0,0,20,5.1,close);
+  surface(fir?69:94);
   function crown(x,z,y,r,h,col,n,twist) {
     const rim=(k,v,offset)=>Array.from({length:n},(_,i)=>{
       const a=twist+i*TAU/n+offset,radius=r*k*(1+.115*Math.sin(7*a+v));
@@ -50,6 +52,7 @@ function tree(fir,level) {
         [0x4a672c,0x597333,0x627937,0x6c803b][i],6,i);
   }
   if(close) {
+    surface(3);
     // Low hazel and fern clumps at the foot of individual stems.
     crown(1.05,-.76,-.46,1.45,fir?1.35:1.94,0x526329,6,.3);
     crown(-.5,-.93,-.38,1.02,1.14,0x71833d,5,1.1);
