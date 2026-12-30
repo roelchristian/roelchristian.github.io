@@ -548,7 +548,7 @@ export function estateMap(camera,go,resetInput) {
     if(key===previous) return;
     previous=key;
     const i=current();
-    const name=camera.inChurch?'Latin church':survey?camera.label:distance(camera,views[i])<36?views[i].label:
+    const name=camera.inChurch?camera.parish.label:survey?camera.label:distance(camera,views[i])<36?views[i].label:
       region(i)==='village'?'Village':region(i)==='palace'?'Palace grounds':'Park';
     if($('#location span').textContent!==name) $('#location span').textContent=name;
     if(!mini.hidden) draw(panel,camera,null,survey,cache);

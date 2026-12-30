@@ -35,7 +35,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
     const dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
-    const clear=(x,z)=>camera.inChurch ? inNave(x,z) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
+    const clear=(x,z)=>camera.inChurch ? inNave(x,z,camera.parish) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
     const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));
     for(let i=0;i<n;i++) {
       // A gallop can cover more than a metre per frame. Limit the stride

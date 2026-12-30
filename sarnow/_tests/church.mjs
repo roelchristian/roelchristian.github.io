@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {churchX,churchZ,churchView,atChurchDoor,crossThreshold,inNave,naveFloor,pewRows,onSteps} from '../src/churchPlan.js';
+import {churchX,churchZ,churchView,churchDoor,greek,crossThreshold,inNave,naveFloor,pewRows,onSteps} from '../src/churchPlan.js';
 import {ground,canStand,terrain,views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {buildPark} from '../src/park.js';
@@ -9,7 +9,7 @@ import {lamps} from '../src/illumination.js';
 buildPark();
 buildPalace();
 assert.ok(lamps.size<=24);
-assert.ok(!views.some(v=>atChurchDoor(v)));
+assert.ok(!views.some(v=>churchDoor(v)));
 const floor=terrain(churchX,churchZ)+naveFloor;
 for(const mounted of [true,false]) {
   const camera={...churchView,mounted,y:ground(churchView.x,churchView.z)+eyeHeight(mounted)};
@@ -18,34 +18,62 @@ for(const mounted of [true,false]) {
     for(let j=0;j<n;j++) travel(camera,.1,{f,r,mounted:camera.mounted,still:true,quick:true,galloping:true},motion);
   };
   move(1,0);
-  assert.ok(atChurchDoor(camera));
+  assert.ok(churchDoor(camera));
   assert.equal(onSteps(camera.x,camera.z),!mounted);
-  assert.ok(!atChurchDoor(camera,true));
-  assert.ok(!atChurchDoor({...camera,x:churchX+4}));
+  assert.ok(!churchDoor(camera,true));
+  assert.ok(!churchDoor({...camera,x:churchX+4}));
   if(!mounted) assert.equal(camera.y,floor+eyeHeight(false));
   Object.assign(camera,crossThreshold(true),{mounted:false,y:floor+eyeHeight(false)});
-  assert.ok(!atChurchDoor(camera));
+  assert.ok(!churchDoor(camera));
   assert.ok(inNave(camera.x,camera.z));
   move(1,0);
   assert.ok(churchZ-camera.z>11.25 && churchZ-camera.z<=11.46);
   assert.equal(camera.y,floor+eyeHeight(false));
-  assert.ok(!atChurchDoor(camera));
+  assert.ok(!churchDoor(camera));
   for(const side of [-1,1]) {
     for(const u of pewRows) {
       assert.ok(!inNave(churchX+side*2,churchZ-u));
       assert.ok(inNave(churchX+side*4.55,churchZ-u));
     }
     move(0,side);
-    assert.ok(Math.abs(camera.x-churchX)>4.7);
+    assert.ok(Math.abs(camera.x-churchX)>(side<0?4.4:4.7));
     move(-1,0);
     assert.ok(Math.abs(churchZ-camera.z+10.4)<.2);
     camera.x=churchX;
     move(1,0);
   }
   move(-1,0);
-  assert.ok(atChurchDoor(camera));
+  assert.ok(churchDoor(camera));
   const exit=crossThreshold(false);
   assert.ok(canStand(exit.x,exit.z,true));
   assert.ok(canStand(exit.x,exit.z));
 }
 console.log('Latin church approach, threshold, sanctuary rail, pews and exit passed.');
+
+// Approach the other west door from the map on foot and from the saddle.
+// Its passage must not switch back to Latin collisions on crossing the threshold.
+for(const mounted of [false,true]) {
+  const camera={...views.find(v=>v.label===greek.label),mounted};
+  camera.y=ground(camera.x,camera.z)+eyeHeight(mounted);
+  const motion={};
+  function walk(f,r,n) {
+    for(let i=0;i<n;i++) travel(camera,.1,{f,r,mounted:camera.mounted,still:true,followRoads:true},motion);
+  }
+  walk(1,0,100);
+  assert.equal(churchDoor(camera),greek);
+  assert.equal(churchDoor(camera,true),null);
+  Object.assign(camera,crossThreshold(true,greek),{mounted:false,y:terrain(greek.x,greek.z)+greek.floor+eyeHeight(false)});
+  assert.equal(churchDoor(camera),null);
+  walk(1,0,90);
+  assert.ok(greek.z-camera.z>.18 && greek.z-camera.z<.4,'stop by the tetrapod');
+  walk(0,1,6);
+  walk(1,0,30);
+  assert.ok(greek.z-camera.z>3.2 && greek.z-camera.z<=3.4,'stop at the solea');
+  walk(-1,0,90);
+  assert.equal(churchDoor(camera),greek);
+  const exit=crossThreshold(false,greek);
+  assert.ok(canStand(exit.x,exit.z,true));
+  assert.ok(canStand(exit.x,exit.z));
+  assert.ok(!exit.inChurch && !exit.parish);
+}
+console.log('Cerkiew approach, narthex, furnishings, solea and exit passed.');

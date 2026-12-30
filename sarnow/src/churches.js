@@ -1,3 +1,4 @@
+import {buildCerkiewInterior} from './cerkiew.js';
 import {lantern} from './illumination.js';
 import {buildNave,doors} from './nave.js';
 // Plate V at twice page size. Register the two enclosures to the well on IV.
@@ -127,7 +128,10 @@ function latinChurch() {
   // The bell chamber clears the nave ridge (17.89 m) on all four sides.
   const u=-14.2, bellFloor=18.52, eaves=bellFloor+9.41;
   surface(16);
-  block(u,5.19,0,6.6,eaves-5.5,7.6,lime);
+  // The lower tower abuts the west gallery. Only the upper stage
+  // spans the full tower footprint above the vault.
+  block(-15.39,5.19,0,4.22,4.77,7.6,lime);
+  block(u,9.96,0,6.6,eaves-10.27,7.6,lime);
   surface(0);
   for(const [y,h,col] of [[-1.55,2.27,stone],[10.02,.42,cream],[bellFloor,.42,cream],
                            [eaves-.93,.69,cream],[eaves-.24,.22,stone]])
@@ -137,7 +141,7 @@ function latinChurch() {
       const start=s>0?10:.65;
       block(u+s*3,start,t*3.52,.74,eaves-.93-start,.73,cream);
     }
-    light(f,u,3.8*s,s,2.95,1.74,4.65);
+    light(f,-15.42,3.8*s,s,2.95,1.74,4.65);
     light(f,u-1.12,3.8*s,s,12.82,1.05,3.1);
     light(f,u,3.8*s,s,bellFloor+2.05,1.88,4.22,true);
     light(west,0,-u+s*3.3,s,bellFloor+2.05,1.88,4.22,true);
@@ -168,10 +172,11 @@ function latinChurch() {
 // The tripartite cerkiew. The projecting apron runs round all three log pens.
 function cerkiew() {
   const f=local(709,691),{block}=f, rnd=randomStream(1895);
+  buildCerkiewInterior(f);
   const roof=(...args)=>f.roof(...args,false,42);
   for(const [u,w,d,h] of [[-10,8,8,6.36],[11.5,11,8,6.36],[0,12,12,8.24]]) {
     block(u,-1.1,0,w,1.56,d,stone);
-    block(u,.43,0,w,h-.43,d,oak);
+    if(u>0) block(u,.43,0,w,h-.43,d,oak);
     for(let i=0;i<4;i++) {
       const a=i%2?d:w,b=i%2?w:d;
       const face=local(709,691,i*Math.PI/2), c=Math.cos(i*Math.PI/2),s=Math.sin(i*Math.PI/2);
@@ -181,7 +186,9 @@ function cerkiew() {
       const mid=u*c;
       surface(17);
       for(let j=0;j<(h-.5)/.265;j++) {
-        const y=.47+j*.265, end=a/2+((j+i)%2?.035:.19);
+        const y=.47+j*.265;
+        if(!u && i===1 && y<5.6) continue; // opening to the narthex
+        const end=a/2+((j+i)%2?.035:.19);
         const pt=(du,dy,t)=>face.p(mid+du,y+dy,plane+t);
         const colour=tint(0x966944,.87+.25*rnd());
         quad(pt(-end,0,.008),pt(end,0,.008),pt(end,.051,.044),pt(-end,.051,.044),tint(colour,.68));
@@ -196,7 +203,7 @@ function cerkiew() {
         face.block(x,2.11,plane+.34,.31,.18,.85,oak);
         face.block(x,h-.49,plane+.18,.25,.29,.57,oak);
       }
-      face.block(mid,.42,plane+.055,a+.21,.17,.21,shingle);
+      if(u || i!==1) face.block(mid,.42,plane+.055,a+.21,.17,.21,shingle);
       face.block(mid,h-.28,plane+.25,a+.91,.17,.55,shingle);
       if(i%2===0) {
         for(const du of (u?[0]:[-2.45,2.45])) {
@@ -208,7 +215,25 @@ function cerkiew() {
         }
       }
     }
-    roof(u,2.3,0,w+1.81,d+1.85,.94,w-.05,d-.05,shingle);
+    // Leave the middle open. Only the outside ledges need a soffit.
+    // Skip the apron across the two internal openings.
+    for(const s of [-1,1]) {
+      const e=w/2,b=d/2;
+      surface(42);
+      quad(f.p(u-e-.905,2.3,s*(b+.925)),f.p(u+e+.905,2.3,s*(b+.925)),
+           f.p(u+e,3.24,s*b),f.p(u-e,3.24,s*b),shingle);
+      if(u && Math.sign(u)===s)
+        quad(f.p(u+s*(e+.905),2.3,-b-.925),f.p(u+s*(e+.905),2.3,b+.925),
+             f.p(u+s*e,3.24,b),f.p(u+s*e,3.24,-b),shingle);
+      if(!u) for(const k of [-1,1])
+        quad(f.p(s*6.905,2.3,k*4),f.p(s*6.905,2.3,k*6.925),f.p(s*6,3.24,k*6),f.p(s*6,3.24,k*4),shingle);
+      surface(0);
+    }
+    for(const s of [-1,1]) {
+      block(u,2.15,s*(d/2+.46),w+1.81,.15,.93,shingle);
+      if(u && Math.sign(u)===s) block(u+s*(w/2+.45),2.15,0,.91,.15,d,shingle);
+      if(!u) for(const k of [-1,1]) block(s*6.45,2.15,k*5,.91,.15,2,shingle);
+    }
     if(u) {
       roof(u,h,0,w+1.52,d+1.51,3.52,Math.max(1,w-d+1),.15,shingle);
       ring(...f.p(u,h+3.43,0),.28,.35,.14,lead,8);
@@ -216,7 +241,7 @@ function cerkiew() {
       cross(f,u,h+3.97,0,1.28);
     }
     else {
-      roof(0,h,0,13.93,13.93,2.96,7.88,7.88,shingle);
+      f.roof(0,h,0,13.93,13.93,2.96,7.88,7.88,shingle,false,42,false);
       block(0,11.19,0,7.88,2.14,7.88,0xbc926b);
       for(let i=-4;i<=4;i++) {
         block(i*.83,11.2,0,.056,2.11,7.95,shingle);

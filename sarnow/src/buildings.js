@@ -20,7 +20,7 @@ export function frame(x,y,z,angle=0) {
   function block(u,h,v,w,height,d,col) {
     box(...p(u,h,v),w,height,d,col,angle);
   }
-  function roof(u,h,v,w,d,rise,topW,topD,col,hole=false,material=4) {
+  function roof(u,h,v,w,d,rise,topW,topD,col,hole=false,material=4,soffit=true) {
     const corners=(a,b,r)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p(u+i*a/2,h+r,v+j*b/2));
     const a=corners(w,d,0),b=corners(topW,topD,rise);
     surface(material);
@@ -30,7 +30,7 @@ export function frame(x,y,z,angle=0) {
     }
     if(!hole) quad(...b,col);
     surface(0);
-    block(u,h-.18,v,w,.17,d,tint(col,.8));
+    if(soffit) block(u,h-.18,v,w,.17,d,tint(col,.8));
   }
   function bay(u,h,v,w,height,side,style='window') {
     const door=style==='door',barn=style==='barn';

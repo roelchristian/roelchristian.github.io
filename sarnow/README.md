@@ -26,7 +26,11 @@ On horseback, hold W, ↑ or the forward pad to follow a road in either directio
 
 Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard](./?view=stables&ride). Add `ride` to any starting view to begin mounted. Choosing a destination keeps your mode of travel. The two aerial surveys suspend it until you return to the ground.
 
-At the [Latin church](./?view=church), go straight to the west steps. Press E or tap **Enter church**. Riders dismount automatically. Explore the nave on foot as far as the communion rail. Return to the west doors and press E or tap **Leave church**. Press R to remount outside. The [Greek Catholic cerkiew](./?view=cerkiew) and its detached belfry can be viewed from the churchyard. The nave furnishings and decorative details are interpretative.
+At the west door of the [Latin church](./?view=church) or [Greek Catholic cerkiew](./?view=cerkiew), press **E** or tap **Enter church**. Riders dismount automatically. Return to the west door and press **X** or tap **Leave church**. Press **R** to remount outdoors.
+
+Both interiors interpret the fictional parishes in 1895. The Latin nave retains older timber altars, a pulpit, a font and a two-column organ loft. The cerkiew has an open nave beyond its western vestibule, a tetrapod and a screen with twelve feast panels flanking the Last Supper. The communion rail and the raised platform before the iconostasis mark the limits of the walk. The paintings are original studies made for the simulation.
+
+Regional comparisons include the [parish church at Królik Polski](https://zabytek.pl/pl/obiekty/krolik-polski-kosciol-par-pw-narodzenia-marii), the [Carpathian wooden churches](https://zabytek.pl/pl/obiekty/drewniane-cerkwie-polskiego-i-ukrainskim-regionie-karpat) and the [Radruż iconostasis conservation study](https://bip.muzeumkresow.eu/files/download/155/OPZ_Dawidiuk_Radruz_ikonostas_program-prac-konserwatorskich.pdf).
 
 Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 34 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
 
@@ -103,7 +107,9 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | villagePlan.js | Street, lanes, parish boundaries and church sites |
 | houses.js | Village holdings, wells, enclosures and planting |
 | civic.js | Public buildings, inn, surgery, market and gardens |
-| churchPlan.js, nave.js | Latin west steps, doorway, walkable aisles and furnishings |
+| churchPlan.js | Parish thresholds, west steps and interior circulation |
+| nave.js, cerkiew.js, fittings.js | Both interiors, furnishings and painted panels |
+| paintings.webp, feasts.webp | Devotional paintings and icons loaded on approaching the churches |
 | churches.js | Latin and Greek Catholic churches, parish houses and burial ground |
 | follies.js | Grotto, summer-house, ice-house, lakeside movement and temple |
 | landing.js, boathouse.js | Landing stage, rowing boats and boat shed |

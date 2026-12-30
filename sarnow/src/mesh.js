@@ -39,7 +39,7 @@ class Vertices {
 let material = 0, room = 0;
 export function surface(id,light=0) { material=id; room=light; }
 
-export function tri(a,b,c,color) {
+export function tri(a,b,c,color,colorB=color,colorC=color) {
   const size=Math.max(Math.abs(a[0]),Math.abs(a[2]))<220 || (a[0]< -395 && a[0]> -960 && Math.abs(a[2])<410)?64:256;
   const i=Math.floor(a[0]/size), j=Math.floor(a[2]/size);
   const id=size*100000+i*1000+j;
@@ -50,9 +50,10 @@ export function tri(a,b,c,color) {
   }
   const normal = unit(cross([b[0]-a[0],b[1]-a[1],b[2]-a[2]],
                             [c[0]-a[0],c[1]-a[1],c[2]-a[2]]));
-  for (const [x,y,z] of [a,b,c]) {
+  for (const point of [a,b,c]) {
+    const [x,y,z]=point;
     block.radius=Math.max(block.radius,(x-block.x)**2+(y-15)**2+(z-block.z)**2);
-    block.data.put(x,y,z,normal,color,material);
+    block.data.put(x,y,z,normal,point===a?color:point===b?colorB:colorC,material);
   }
 }
 export function quad(a,b,c,d,col) {

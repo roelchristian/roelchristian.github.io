@@ -1,3 +1,5 @@
+import {greek} from './churchPlan.js';
+import {eyeHeight} from './travel.js';
 import {lamps} from './illumination.js';
 import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
@@ -30,7 +32,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -100,6 +102,28 @@ export function renderer(canvas) {
   texture(6,2048,2048,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(2048,216,12,0));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  // Load the paintings once, on the first visit. Keep the walk responsive
+  // on a slow connection and invalidate even a stationary reduced-motion view.
+  function paintings(unit,file) {
+    const panels=texture(unit,1,1,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([103,61,32,255]));
+    let requested=false;
+    return ()=>{
+      if(requested) return;
+      requested=true;
+      const art=new Image();
+      art.onload=()=>{
+        gl.activeTexture(gl.TEXTURE0+unit);
+        gl.bindTexture(T,panels);
+        gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);
+        gl.generateMipmap(T);
+        gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        last='';
+      };
+      art.src=new URL('../'+file,import.meta.url).href;
+    };
+  }
+  const loadPaintings=paintings(7,'paintings.webp');
+  const loadFeasts=paintings(8,'feasts.webp');
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
 
@@ -170,7 +194,9 @@ export function renderer(canvas) {
       gl.deleteSync(pending);
       pending=null;
     }
-    const {x,y,z,yaw,pitch}=camera;
+    const {x,y,z,yaw,pitch,parish}=camera;
+    if(parish || x< -660 && z< -30 && z> -150) loadPaintings();
+    if(parish===greek || Math.abs(x-greek.x)<34 && Math.abs(z-greek.z)<34) loadFeasts();
     const {width,height}=canvas;
     const angle=gateAngle(x,z,still);
     // Limit sky and mirror updates with a stationary camera. A manual
@@ -209,6 +235,8 @@ export function renderer(canvas) {
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
       }
       set(land);
+      if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
+      else gl.uniform4f(land.u.interior,0,0,0,0);
       gl.uniform4fv(land.u.wickets,wickets);
       gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);
       gl.uniform1f(land.u.clock,seconds);

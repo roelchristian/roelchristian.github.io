@@ -1,4 +1,4 @@
-import {atChurchDoor,crossThreshold,onSteps,churchX,churchZ,naveFloor} from './churchPlan.js';
+import {churchDoor,crossThreshold,onSteps} from './churchPlan.js';
 import {estateClock} from './daylight.js';
 import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
@@ -77,6 +77,7 @@ if(ride) ride.onclick=()=>{
 function go(i) {
   resetInput();
   camera.inChurch=false;
+  camera.parish=null;
   const v=views[i];
   survey=!!v.y;
   motion={};
@@ -96,19 +97,27 @@ function updateDoor() {
     }
   }
   if(!door) return;
-  const show=atChurchDoor(camera,survey);
-  if(door.hidden!==show) return;
-  door.hidden=!show;
-  if(show) door.querySelector('span').textContent=camera.inChurch?'Leave church':'Enter church';
+  const site=churchDoor(camera,survey);
+  if(!site) {
+    if(!door.hidden) door.hidden=true;
+    return;
+  }
+  const key=camera.inChurch?'X':'E';
+  if(!door.hidden && door.getAttribute('aria-keyshortcuts')===key) return;
+  door.setAttribute('aria-keyshortcuts',key);
+  door.querySelector('kbd').textContent=key;
+  door.querySelector('span').textContent=camera.inChurch?'Leave church':'Enter church';
+  door.hidden=false;
 }
 function useDoor() {
-  if(!atChurchDoor(camera,survey)) return;
+  const site=churchDoor(camera,survey);
+  if(!site) return;
   resetInput();
   riding=false;
   motion={};
-  Object.assign(camera,crossThreshold(!camera.inChurch),{water:'',wake:0});
+  Object.assign(camera,crossThreshold(!camera.inChurch,site),{water:'',wake:0});
   syncRide();
-  camera.y=eyeHeight(false)+(camera.inChurch?terrain(churchX,churchZ)+naveFloor:ground(camera.x,camera.z));
+  camera.y=eyeHeight(false)+(camera.inChurch?terrain(site.x,site.z)+site.floor:ground(camera.x,camera.z));
   updateDoor();
   canvas.focus({preventScroll:true});
 }
@@ -156,7 +165,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
-  if(e.code==='KeyE') useDoor();
+  if(e.code===(camera.inChurch?'KeyX':'KeyE')) useDoor();
   if(e.code==='KeyR') ride?.click();
   if(e.code==='KeyC') $('#pad-toggle').click();
   if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}

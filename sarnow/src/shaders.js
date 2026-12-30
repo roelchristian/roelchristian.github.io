@@ -39,11 +39,13 @@ layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
 out vec3 pos, n;
 flat out vec4 pigment;
+out vec2 pictureUV;
 flat out float room;
 uniform bool depthOnly;
 uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
 void main(){
+  pictureUV=paint.rg/255.;
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,paint.a);
   if(paint.a==6.){
     float a=-clock*.31;
@@ -79,6 +81,9 @@ void main(){
 export const meshFragment=frame+lightSpace+illumination+`
 in vec3 pos,n;
 flat in vec4 pigment;
+in vec2 pictureUV;
+uniform sampler2D paintings,feasts;
+uniform vec4 interior;
 flat in float room;
 out vec4 color;
 uniform highp sampler2DShadow shade;
@@ -135,6 +140,14 @@ void main(){
       direct*=1.-texture(canopy,atlas+canopyShift).r*edge*(1.-weight);
       base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),max(walk,drive));
     }
+  }else if(type==60. || type==63.){ // Gesso and pigments, with the gold ground catching light
+    base=(type==60.?texture(paintings,pictureUV):texture(feasts,pictureUV)).rgb*1.16;
+    base+=vec3(.09,.06,.02)*smoothstep(.46,.83,base.g);
+  }else if(type==61.){ // Interior timber, grain running along the boards
+    vec2 q=abs(N.y)>.7?pos.xz:vec2(pos.y,abs(N.x)>.7?pos.z:pos.x);
+    float fibre=noise(q*vec2(123.,3.5)+.07*tex)-.5;
+    float wave=noise(q*vec2(9.,1.1))-.5;
+    base+=vec3(1.,.74,.45)*(.14*fibre+.11*wave+.044*tex);
   }else if(type==40.){ // Diagonal flags and inlaid bands along the nave
     vec2 q=pos.xz-vec2(${churchX},${churchZ});
     vec2 tile=vec2(q.x+q.y,q.x-q.y)/.78;
@@ -424,6 +437,28 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
+  if(interior.w>0.) {
+    // Soft lateral light from the bays. The shoulders of the vault, skirting
+    // and outer edges of the nave receive less light than the centre.
+    vec3 q=pos-interior.xyz;
+    bool timber=interior.w>1.;
+    float side=abs(q.x), height=max(q.y,0.);
+    float bay=timber?abs(abs(q.z)-2.45):abs(mod(q.z-9.49+2.46,4.92)-2.46);
+    float window=exp(-.55*bay*bay-.17*(height-3.65)*(height-3.65));
+    float bounce=.72+.22*window+.085*max(0.,N.y)-.23*exp(-3.5*height);
+    bounce*=1.-.12*smoothstep(4.3,5.7,side);
+    float east=timber?smoothstep(-2.,5.,-q.z):smoothstep(9.,17.,-q.z);
+    float wash=exp(-.55*pow(abs(bay-.34*side),2.))*smoothstep(.04,.52,solar.y);
+    float highlight=.21*wash*max(0.,N.y);
+    if(type!=41.) {
+      lit=lit*vec3(1.14,1.025,.88)*bounce;
+      lit+=base*(vec3(.21,.17,.105)*east+vec3(.075,.05,.035)+highlight)*ambientTint;
+      lit+=base*vec3(.24,.128,.049)*dusk*(.32+east);
+    }
+    if(type==60. || type==63.) lit+=base*vec3(.27,.185,.105)*(.96-.5*dusk);
+    if(type==62.) lit+=vec3(1.,.69,.25);
+    if(type==18.) lit+=base*vec3(.13,.095,.042);
+  }
   if(type==43.) lit+=vec3(.25,.025,.005); // sanctuary lamp
   lit+=lamplight(room,pos,N,base);
   float mist=1.-exp(-.00056*d-.00000125*d*d);
