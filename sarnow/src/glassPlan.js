@@ -112,7 +112,6 @@ export function gardenRise(x,z) {
 export const gardenViews=[
   ['palm-house','Palm house',-47.36,49.5,-Math.PI/2,.23],
   ['winter-gallery','Winter galleries',-54.5,40.35,0,.01,'winter gallery orange trees'],
-  ['vinery','Vinery',-70.3,43,Math.PI,-.12,'grapes forcing houses'],
   ['peach-house','Peach house',-70.3,65,Math.PI,-.12,'peaches forcing houses'],
   ['gardener','Gardener’s house',-60.55,4.5,-2.86,-.19],
   ['stokehouse','Stokehouse',-75.6,28.8,0,-.06,'furnace boiler'],
@@ -136,7 +135,7 @@ export function gardenMap(ctx,c,camera,scale,inset) {
   if(!inset && scale>=4) {
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=c.ink;
     for(const b of houses) {
-      if(b.key==='store' && scale<10) continue;
+      if(b.key==='vine' || (b.key==='store' && scale<10)) continue;
       ctx.font=(Math.min(12/scale,b.d*.092))+'px sans-serif';
       ctx.fillText(b.name,-b.z,b.x,b.d*.91);
     }

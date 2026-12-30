@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {canStand,ground,terrain,views} from '../src/estate.js';
 import {buildOrangery,buildGlass} from '../src/orangery-detail.js';
-import {doors,fittings,gardenViews,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
+import {doors,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
 import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
 import {matches} from '../src/map.js';
 import {localMesh} from '../src/mesh.js';
@@ -22,6 +22,15 @@ for(const door of doors) {
     h=ground(a,b);
   }
 }
+// The vineries are walkable without a destination pin or plan label.
+assert.deepEqual(matches('vinery'),[]);
+assert.deepEqual(matches('grapes'),[]);
+assert.equal(glassRoom(-70.3,43).key,'vine');
+const labels=[];
+gardenMap({translate(){},fillRect(){},beginPath(){},arc(){},fill(){},fillText(t){labels.push(t);}},
+  {},{x:-70.3,z:43},12,false);
+assert(!labels.some(t=>t.startsWith('Vinery')));
+assert(labels.some(t=>t.startsWith('Peach house')));
 for(const v of gardenViews) {
   assert.ok(matches(v.label).includes(views.indexOf(v)));
   const s=glassRoom(v.x,v.z);
