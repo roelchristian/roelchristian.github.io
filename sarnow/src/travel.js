@@ -1,3 +1,4 @@
+import {clearFloor,upper} from './belvedere.js';
 import {valleyLimit} from './valleyPlan.js';
 import {insidePalace} from './palaceAccess.js';
 import {followRoad} from './roadFollow.js';
@@ -37,7 +38,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
     const dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
-    const clear=(x,z)=>camera.inPalace ? insidePalace(x,z) : camera.inChurch ? inNave(x,z,camera.parish) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
+    const clear=(x,z)=>camera.gallery ? clearFloor(x,z,true) : camera.inPalace ? insidePalace(x,z) : camera.inChurch ? inNave(x,z,camera.parish) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
     const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));
     for(let i=0;i<n;i++) {
       // A gallop can cover more than a metre per frame. Limit the stride
@@ -85,7 +86,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
   if(motion.lean<.001) motion.lean=0;
   if(survey || camera.inChurch || camera.inPalace) return;
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
-  const height=ground(camera.x,camera.z)+eyeHeight(mounted)+lift;
+  const height=(camera.gallery?upper:ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
   const gap=height-camera.y;
   if(Math.abs(gap)<.001 || (still && motion.mounted!==mounted)) camera.y=height;
   else camera.y+=gap*(1-Math.exp(-dt*(Math.abs(gap)>.1?10:24)));

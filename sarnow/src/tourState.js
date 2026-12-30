@@ -1,3 +1,4 @@
+import {clearFloor,startStair,walkStair,upper} from './belvedere.js';
 // A visit belongs to one tab. New links should still open at the place
 // and time they request, even when the link itself is later refreshed.
 import {valleyLimit} from './valleyPlan.js';
@@ -41,9 +42,12 @@ export function rememberVisit(snapshot) {
 }
 
 export function position(camera,riding,survey) {
-  const {x,z,yaw,pitch,label,parish,inPalace}=camera;
+  // Save the landing and elapsed time, so the flight can be reconstructed
+  // without treating the treads as ordinary ground or an open well.
+  const {x,z,yaw,pitch}=camera.stair?.from??camera;
+  const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
-  return {x,z,yaw,pitch,label,riding,survey,inPalace,parish:parish?.label,
+  return {x,z,yaw,pitch,label,riding,survey,inPalace,parish:parish?.label,gallery,stairTime:camera.stair?.time,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
@@ -71,8 +75,13 @@ export function resumePosition(saved) {
     Object.assign(b,{home:false,aboard:skiff.aboard,x:skiff.x,z:skiff.z,yaw:skiff.yaw,stroke:skiff.stroke});
   }
   if([survey,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inPalace||parish))) return;
+  const gallery=saved.gallery===true;
+  if((gallery || saved.stairTime!=null) && (survey || boat || riding || parish || inPalace)) return;
   let y;
-  if(survey) y=view.y;
+  if(gallery) {
+    if(!clearFloor(x,z,true)) return;
+    y=upper+eyeHeight(false);
+  } else if(survey) y=view.y;
   else if(boat) y=1.19;
   else if(inPalace) {
     if(!insidePalace(x,z)) return;
@@ -84,7 +93,12 @@ export function resumePosition(saved) {
     if(!canStand(x,z,riding)) return;
     y=ground(x,z)+eyeHeight(riding);
   }
-  return {x,y,z,yaw,pitch,label,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat};
+  const camera={x,y,z,yaw,pitch,label,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery};
+  if(saved.stairTime!=null) {
+    if(!Number.isFinite(saved.stairTime) || saved.stairTime<0 || !startStair(camera)) return;
+    walkStair(camera,saved.stairTime,eyeHeight(false));
+  }
+  return camera;
 }
 
 export function resumeClock(clock,saved) {

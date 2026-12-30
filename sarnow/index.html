@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=tour-resume-1">
-  <link rel="stylesheet" href="./settings.css?v=tour-resume-1">
+  <link rel="stylesheet" href="./style.css?v=belvedere-1">
+  <link rel="stylesheet" href="./settings.css?v=belvedere-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -97,6 +97,7 @@
       <span>Look</span>
     </div>
   </div>
+  <button id="stair-action" class="context-action" hidden aria-keyshortcuts="E"><kbd>E</kbd><span>Climb spiral stair</span></button>
   <button id="boat-action" class="context-action" hidden aria-keyshortcuts="E"><kbd>E</kbd><span>Board boat</span></button>
   <button id="church-door" class="context-action" hidden aria-keyshortcuts="E"><kbd>E</kbd><span>Enter church</span></button>
   <footer>
@@ -189,6 +190,7 @@
       <dt>Full screen</dt><dd>F</dd>
       <dt>Hide interface</dt><dd>Space</dd>
     </dl>
+    <p>At the Island Belvedere, approach the spiral stair and press E to climb or X to descend. You can also tap the prompt at either landing. Reduced motion skips the climb.</p>
     <p>Choose Boathouse or Landing on the map. Press E or tap Board boat. The bow points towards the opposite jetty. Hold W to cross, or steer freely. On touch screens use the left pad to row and steer, the right to look. Press X or tap Go ashore at the island or your starting berth.</p>
     <p>Use E to enter and X to leave at a palace door or the west door of either church. You can also tap the prompt. Riders dismount on entry. Indoors the minimap zooms in automatically.</p>
     <p>Open the clock to set the hour or choose a speed and switch on time-lapse. Setting the time pauses the clock.</p>
@@ -236,7 +238,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','tourState','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','palacePlan','palaceRooms','palaceStairs','palaceInterior','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','rowing','island','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','houses','valleyPlan','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges'];
+        const modules=['main','tourState','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','palacePlan','palaceRooms','palaceStairs','palaceInterior','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','houses','valleyPlan','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

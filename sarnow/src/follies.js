@@ -1,3 +1,4 @@
+import {buildGallery,clearFloor,centre,lower,upper} from './belvedere.js';
 // Pleasure-ground buildings. Locations follow XVI and XXV, elevations
 // and joinery are conjectural. Datum is the surface of the Great Lake.
 import {box,ring,hip,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
@@ -28,7 +29,7 @@ export function blockedFolly(x,z) {
   if(r<7.42) {
     // The podium stands well above the falling ground on the far side.
     // Only the opening between the two approach columns gives access.
-    if(r<=4.23) return false;
+    if(r<=4.23) return !clearFloor(x,z);
     if(z>=450 || Math.abs(x+98)>.92) return true;
   }
   if(dist(x-172,z-111)<9.6 && !(x<163.55 && Math.abs(z-111)<1.31)) return true;
@@ -189,31 +190,47 @@ function iceHouse() {
   box(front+1.25,y+2.53,z,4.36,.17,4.43,stone);
 }
 
-function temple() {
-  const x=-98,z=450;
+function islandBelvedere() {
+  const {x,z}=centre;
   ring(x,-3,z,7.38,7.61,7.16,stone,32);
   box(x,3.8,442.18,2.56,.64,.52,stone);
   box(x,3.8,442.72,2.56,.81,.6,lime);
   for(let i=0;i<4;i++) ring(x,4.61+i*.2,z,7.14-i*.23,.201,7.14-i*.23,i%2?stone:lime,32);
+  buildGallery(spar);
+  // Superimposed orders. Each lower capital carries the gallery's edge
+  // beam, with a lighter shaft above and uninterrupted views between bays.
+  const spring=upper+4.52;
   for(let i=0;i<10;i++) {
     const [a,b]=radial(x,z,5.26,i*TAU/10);
-    ring(a,5.4,b,.46,7.6,.36,lime,12);
-    if(i!==7) {
-      const [u,v]=radial(x,z,5.26,(i+1)*TAU/10);
-      const post=(f,h)=>[a+(u-a)*f,h,b+(v-b)*f];
-      for(const h of [5.66,6.32]) spar(post(0,h),post(1,h),.068,paint);
-      spar(post(0,6.37),post(1,6.37),.035,brass);
-      for(let j=2;j<=8;j++) {
-        const [p,,q]=post(j/10,0);
-        ring(p,5.42,q,.024,.9,.024,paint,5);
-        ring(p,6.15,q,.047,.064,.047,brass,6);
+    const [u,v]=radial(x,z,5.26,(i+1)*TAU/10);
+    for(const floor of [lower,upper]) {
+      const up=floor===upper, height=(up?spring:upper-.44)-floor, r=up?.305:.397;
+      surface(16);
+      ring(a,floor,b,r,height,r*.82,lime,16);
+      for(const [h,w,t,top] of [[0,1.57,.135,1.57],[.135,1.35,.11,1.35],[.245,1.23,.117,1],
+        [height-.44,.95,.088,.95],[height-.352,.93,.19,1.31],[height-.162,1.48,.165,1.48]])
+        ring(a,floor+h,b,r*w,t,r*top,stone,16);
+      surface(0);
+      if(!up && i===7) continue;
+      const post=(f,h)=>[a+(u-a)*f,floor+h,b+(v-b)*f];
+      for(const h of [.16,.86,1.01]) spar(post(0,h),post(1,h),h>1?.068:.04,paint);
+      spar(post(0,1.057),post(1,1.057),.03,brass);
+      for(let j=2;j<=14;j++) {
+        const [p,,q]=post(j/16,0);
+        ring(p,floor,q,.022,1,.022,paint,6);
+        ring(p,floor+.79,q,.043,.062,.043,brass,6);
       }
     }
-    for(const [h,r,t] of [[5.4,.73,.21],[5.62,.59,.23],[12.36,.43,.17],[12.53,.49,.3],[12.83,.69,.22]])
-      ring(a,h,b,r,t,r,stone,12);
   }
-  for(const [h,r,t,col] of [[13,6.27,.37,lime],[13.37,6.18,.48,stone],[13.85,6.64,.27,lime],[14.12,6.81,.13,bronze]])
-    ring(x,h,z,r,t,r,col,40);
+  for(const [h,r,t,col] of [[0,6.27,.37,lime],[.37,6.18,.48,stone],[.85,6.64,.27,lime],[1.12,6.81,.13,bronze]])
+    ring(x,spring+h,z,r,t,r,col,40);
+  // The soffit is visible from the upper walk.
+  for(let i=0;i<40;i++) {
+    const end=j=>[x+6.27*Math.cos(j*TAU/40),spring,z+6.27*Math.sin(j*TAU/40)];
+    tri(end(i),end(i+1),[x,spring,z],lime);
+    if(i%4===0) spar(end(i),[x,spring-.025,z],.108,stone);
+  }
+  ring(x,spring-.13,z,.62,.13,.62,stone,24);
   // Buff and dark stone in a star, centred under the cupola.
   ring(x,5.411,z,4.48,.009,4.48,slate,64);
   ring(x,5.42,z,4.31,.008,4.31,stone,64);
@@ -228,13 +245,13 @@ function temple() {
   }
   ring(x,5.432,z,.36,.006,.36,brass,24);
   const dome=(i,j)=>[x+6.58*Math.cos(i*TAU/24)*Math.cos(j*Math.PI/16),
-    14.22+4.61*Math.sin(j*Math.PI/16),z+6.58*Math.sin(i*TAU/24)*Math.cos(j*Math.PI/16)];
+    spring+1.22+4.61*Math.sin(j*Math.PI/16),z+6.58*Math.sin(i*TAU/24)*Math.cos(j*Math.PI/16)];
   for(let i=0;i<24;i++) for(let j=0;j<8;j++) {
     quad(dome(i,j),dome(i+1,j),dome(i+1,j+1),dome(i,j+1),tint(bronze,.96+rnd()*.08));
     spar(dome(i,j),dome(i,j+1),.073,0x30554e);
   }
-  ring(x,18.74,z,.51,.52,.32,brass,12);
-  ring(x,19.26,z,.32,1.29,.015,brass,12);
+  ring(x,spring+5.74,z,.51,.52,.32,brass,12);
+  ring(x,spring+6.26,z,.32,1.29,.015,brass,12);
 }
 
 // Leave the berths and the boarding area clear. These small stands of
@@ -271,5 +288,5 @@ export function buildFollies() {
   buildLanding();
   buildBoathouse();
   buildSeehalle(spar);
-  temple();
+  islandBelvedere();
 }

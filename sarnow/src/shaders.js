@@ -158,6 +158,12 @@ void main(){
     base=(type==60.?texture(paintings,pictureUV):type==63.?texture(feasts,pictureUV):
           type==64.?texture(stations,pictureUV):texture(statuary,pictureUV)).rgb*1.16;
     base+=vec3(.09,.06,.02)*smoothstep(.46,.83,base.g);
+  }else if(type==67.){ // Cool grey veining continuous over the marble seat and edges
+    vec2 p=vec2(pos.x+.63*pos.z,pos.z*.78-pos.y)*2.3;
+    float strand=sin(p.x*2.9+p.y+2.7*noise(p)+.58*noise(p*4.2)+.15*tex);
+    float vein=1.-smoothstep(.018,.14,abs(strand));
+    base+=.044*tex+.045*(noise(p*1.6)-.5);
+    base-=vec3(.175,.14,.1)*vein*(.32+.8*noise(p*.75));
   }else if(type==61.){ // Interior timber, grain running along the boards
     vec2 q=abs(N.y)>.7?pos.xz:vec2(pos.y,abs(N.x)>.7?pos.z:pos.x);
     float fibre=noise(q*vec2(123.,3.5)+.07*tex)-.5;

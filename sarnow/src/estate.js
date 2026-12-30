@@ -301,5 +301,6 @@ export const views=[
   {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
   {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
-  ...edgeViews,...outViews,...landViews
+  ...edgeViews,...outViews,...landViews,
+  {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329}
 ];

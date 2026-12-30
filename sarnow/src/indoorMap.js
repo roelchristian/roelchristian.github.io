@@ -1,3 +1,4 @@
+import {atBelvedere,centre,benches,spiral} from './belvedere.js';
 import {shedFloor} from './boathouse.js';
 import {walls,openings,outerDoors,windows,columns} from './palacePlan.js';
 import {greek,pewRows} from './churchPlan.js';
@@ -142,10 +143,40 @@ function church(ctx,c,site) {
 
 export function indoorTitle(camera,survey) {
   if(survey || camera.boat) return null;
+  if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
   if(camera.inPalace) return 'Ground floor';
   if(camera.inChurch) return camera.parish.label;
   if(camera.z>=299.5 && shedFloor(camera.x,camera.z)!==null) return 'Boathouse';
   return null;
+}
+function belvedere(ctx,c,upper) {
+  const circle=(x,y,r,col)=>{
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();
+  };
+  circle(0,0,5.94,c.wall);
+  circle(0,0,5.63,c.halo);
+  for(let i=0;i<10;i++) {
+    const a=i*Math.PI/5;
+    circle(-5.26*Math.sin(a),5.26*Math.cos(a),.46,c.wall);
+  }
+  if(!upper) {
+    ctx.fillStyle=c.route;
+    ctx.fillRect(5.35,-1,1.66,2);
+    ctx.fillStyle=c.stone;
+    for(const b of benches) {
+      ctx.save();ctx.translate(centre.z-b.z,b.x-centre.x);ctx.rotate(b.a);
+      ctx.fillRect(-1.06,-.29,2.12,.58);
+      ctx.restore();
+    }
+  }
+  const u=centre.z-spiral.z,v=spiral.x-centre.x;
+  circle(u,v,spiral.r,c.route);
+  ctx.strokeStyle=c.halo;ctx.lineWidth=.08;
+  for(let i=0;i<12;i++) {
+    const a=i*Math.PI/6;
+    ctx.beginPath();ctx.moveTo(u,v);
+    ctx.lineTo(u+spiral.r*Math.cos(a),v+spiral.r*Math.sin(a));ctx.stroke();
+  }
 }
 function shed(ctx,c,camera) {
   ctx.fillStyle=c.water;
@@ -170,10 +201,12 @@ export function indoorMap(ctx,w,h,camera,c,span) {
   ctx.fillStyle=c.paper;ctx.fillRect(-w/2,-h/2,w,h);
   ctx.save();
   ctx.scale(scale,scale);
-  const eastOrigin=camera.inPalace?-11:site?.z??299.5;
-  const southOrigin=camera.inPalace?0:site?.x??-31;
+  const island=atBelvedere(camera.x,camera.z);
+  const eastOrigin=island?centre.z:camera.inPalace?-11:site?.z??299.5;
+  const southOrigin=island?centre.x:camera.inPalace?0:site?.x??-31;
   ctx.translate(camera.z-eastOrigin,southOrigin-camera.x);
-  if(camera.inPalace) palace(ctx,c);
+  if(island) belvedere(ctx,c,camera.gallery);
+  else if(camera.inPalace) palace(ctx,c);
   else if(site) church(ctx,c,site);
   else shed(ctx,c,camera);
   ctx.restore();

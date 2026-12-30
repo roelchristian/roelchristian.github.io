@@ -1,6 +1,7 @@
+import {atStair,startStair,walkStair} from './belvedere.js';
 import {readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
-import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat} from './rowing.js';
+import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,moorAtIsland} from './rowing.js';
 import {shedFloor} from './boathouse.js';
 import {churchDoor,crossThreshold,onSteps} from './churchPlan.js';
 import {estateClock} from './daylight.js';
@@ -19,7 +20,7 @@ import {preferences} from './preferences.js';
 const $=selector=>document.querySelector(selector);
 const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
 const keys=new Set(), camera={boats:[createBoat(),createBoat(true)]};
-const boatAction=$('#boat-action');
+const boatAction=$('#boat-action'), stairAction=$('#stair-action');
 const pads=walkingPads(camera);
 const updateMap=estateMap(camera,go,resetInput);
 const ride=$('#ride-toggle'), door=$('#church-door');
@@ -84,6 +85,8 @@ if(ride) ride.onclick=()=>{
 };
 function go(i) {
   resetInput();
+  camera.gallery=false;
+  camera.stair=null;
   camera.inPalace=false;
   camera.inChurch=false;
   camera.parish=null;
@@ -91,6 +94,10 @@ function go(i) {
   for(const b of camera.boats) if(!b.home) Object.assign(b,createBoat(b.inside));
   camera.boat=null;
   const v=views[i];
+  if(onIsland(v.x,v.z)) {
+    moorAtIsland(camera.boats[0]);
+    riding=false;
+  }
   if(shedFloor(v.x,v.z)!==null) riding=false;
   survey=!!v.y;
   motion={};
@@ -102,7 +109,32 @@ function go(i) {
   updateBoatAction();
   canvas.focus({preventScroll:true});
 }
+function stairAvailable() {
+  return !survey && !camera.boat && !camera.mounted && !camera.stair && atStair(camera);
+}
+function updateStair() {
+  const show=stairAvailable();
+  if(!show) {
+    if(!stairAction.hidden) stairAction.hidden=true;
+    return;
+  }
+  const key=camera.gallery?'X':'E';
+  if(!stairAction.hidden && stairAction.getAttribute('aria-keyshortcuts')===key) return;
+  stairAction.setAttribute('aria-keyshortcuts',key);
+  stairAction.querySelector('kbd').textContent=key;
+  stairAction.querySelector('span').textContent=camera.gallery?'Go downstairs':'Climb spiral stair';
+  stairAction.hidden=false;
+}
+function useStair() {
+  if(!stairAvailable()) return;
+  resetInput();
+  startStair(camera);
+  updateStair();
+  canvas.focus({preventScroll:true});
+}
+stairAction.onclick=useStair;
 function updateDoor() {
+  updateStair();
   const footOnly=onIsland(camera.x,camera.z)||shedFloor(camera.x,camera.z)!==null;
   const steps=!indoors()&&!survey&&(footOnly||onSteps(camera.x,camera.z));
   if(steps!==camera.footOnly) {
@@ -234,7 +266,8 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
-  if(e.code===(indoors()||camera.boat?'KeyX':'KeyE')) {
+  if(e.code===(indoors()||camera.boat||camera.gallery?'KeyX':'KeyE')) {
+    if(stairAvailable()) {useStair();return;}
     if(camera.boat || mooredBoat()) useBoat();
     else useDoor();
   }
@@ -265,6 +298,16 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=()=>{drag=null;};
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 function step(dt,still) {
+  if(camera.stair) {
+    if(!dialog.open && !plan.open && !settingsDialog.open) {
+      walkStair(camera,dt,eyeHeight(false),still);
+      if(!camera.stair) {
+        resetInput();
+        updateDoor();
+      }
+    }
+    return;
+  }
   const pad=pads.read(dt);
   const turn=pad.turn+pressed('ArrowRight')-pressed('ArrowLeft');
   const look=dt*settings.sensitivity/100;
@@ -309,7 +352,7 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   if(entry==='palace') passDoor(thresholds.find(site=>site.court));
   if(entry==='boats') {

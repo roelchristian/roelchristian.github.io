@@ -43,11 +43,15 @@ export function nearDock(boat) {
   return null;
 }
 
+export function moorAtIsland(boat) {
+  Object.assign(boat,createBoat(boat.inside),{home:false,x:pier.x,z:pier.z-2.3,yaw:Math.PI/2});
+}
+
 export function leaveBoat(boat) {
   const dock=nearDock(boat);
   if(!dock) return null;
-  Object.assign(boat,createBoat(boat.inside));
-  if(dock===pier) Object.assign(boat,{home:false,x:pier.x,z:pier.z-2.3,yaw:Math.PI/2});
+  if(dock===pier) moorAtIsland(boat);
+  else Object.assign(boat,createBoat(boat.inside));
   return dock;
 }
 

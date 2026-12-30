@@ -42,19 +42,20 @@ const palettes={
 const colours=()=>palettes[document.documentElement.dataset.theme]||palettes.light;
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
+const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
 const outer=[...edgeViews,...outViews,...landViews].map(v=>views.indexOf(v));
 export const areas={
   valley:{x:0,z:0,width:4560,height:4560,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
-const sites={Boathouse:[-31,309],Orangery:[-49,49.5],'Lake house':[-130,119],
+const sites={'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[-49,49.5],'Lake house':[-130,119],
   'Latin church':churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -108,7 +109,7 @@ export function matches(query) {
     const names=[view.label,outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
       i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
-      i===3?'boats pier skiff jetty rowing boat island':'',i===5?'Seehaus':''];
+      i===belvedere?'rotunda belweder spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
     return names.some(name=>name && normalise(name).includes(q))?[i]:[];
   });
 }
@@ -698,7 +699,7 @@ export function estateMap(camera,go,resetInput) {
   function update(survey) {
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
-    const key=[camera.x,camera.z,camera.yaw,survey,camera.inPalace,camera.inChurch].join(',');
+    const key=[camera.x,camera.z,camera.yaw,survey,camera.inPalace,camera.inChurch,camera.gallery,!!camera.stair].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
@@ -713,7 +714,8 @@ export function estateMap(camera,go,resetInput) {
       mini.setAttribute('aria-label','Open map · '+title);
     }
     const name=camera.inPalace?palaceRoom(camera.x,camera.z):camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
-      onIsland(camera.x,camera.z)?'Island':distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
+      onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
+      distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
     if($('#location span').textContent!==name) $('#location span').textContent=name;
     if(!mini.hidden) draw(panel,camera,null,building?indoorSpan:miniSpan(),cache,building);
   }

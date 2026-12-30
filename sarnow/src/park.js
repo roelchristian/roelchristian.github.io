@@ -318,8 +318,11 @@ function woodland() {
   for(let i=0;i<140;i++) {
     const x=-143+rng()*102,z=401+rng()*98;
     if(Math.abs(x+9+(z-339)*.8)<13 && z<460) continue;
-    if(terrain(x,z)>1.1 && Math.hypot(x+98,z-450)>12 && Math.hypot(x+98,z-450)<76)
-      tree(x,z,6+rng()*10,i%3===0);
+    if(terrain(x,z)>1.1 && Math.hypot(x+98,z-450)>12 && Math.hypot(x+98,z-450)<76) {
+      // Keep the crowns below the view from the gallery along the palace axis.
+      const h=6+rng()*10, avenue=Math.abs(x+98-(450-z)*.2);
+      tree(x,z,z<450 && avenue<6 ? Math.min(h,10.7-terrain(x,z)) : h,i%3===0);
+    }
   }
 }
 
