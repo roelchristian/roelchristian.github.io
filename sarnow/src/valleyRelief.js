@@ -1,3 +1,4 @@
+import {hillHeight} from './hillPlan.js';
 import {bridges} from './waterways.js';
 import {heights} from './valleyGrid.js';
 import {outCentres} from './outfarmPlan.js';
@@ -41,6 +42,7 @@ export function valleyHeight(x,z,inner) {
     const d=Math.max(Math.abs(Math.abs(along)-10)-1.45,Math.abs(across)-w/2-.5);
     h+=(water+.62-h)*(1-fade(d/4));
   }
+  h=hillHeight(x,z,h);
   for(const [a,b,y] of benches) {
     const d=Math.max(Math.abs(x-a)-56,Math.abs(z-b)-77);
     const margin=a===-1352?29:64;

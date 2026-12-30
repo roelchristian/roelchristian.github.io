@@ -1,3 +1,5 @@
+import {BELWEDER} from './hillPlan.js';
+import {hillViews,hillRoads} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
 import {seeRoom} from './seeAccess.js';
@@ -52,7 +54,7 @@ const colours=()=>palettes[document.documentElement.dataset.theme]||palettes.lig
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...edgeViews,...outViews,...landViews,woodView].map(v=>views.indexOf(v));
+const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews].map(v=>views.indexOf(v));
 export const areas={
   valley:{x:0,z:0,width:2*valleyLimit+200,height:2*valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
@@ -127,7 +129,7 @@ export function matches(query) {
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
-      i===belvedere?'rotunda belweder spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
+      i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
     return names.some(name=>name && normalise(name).includes(q))?[i]:[];
   });
 }
@@ -143,7 +145,7 @@ let roadPaths;
 function drawRoads(ctx,centre,scale,verge,gravel) {
   if(!roadPaths) {
     roadPaths=new Map();
-    for(const [points,width] of [[walk,5],...roads]) {
+    for(const [points,width] of [[walk,5],...roads,...hillRoads]) {
       if(!roadPaths.has(width)) roadPaths.set(width,new Path2D());
       const path=roadPaths.get(width);
       path.moveTo(-points[0][1],points[0][0]);
@@ -157,7 +159,7 @@ function drawRoads(ctx,centre,scale,verge,gravel) {
   for(const [colour,extra] of [[verge,1.2],[gravel,0]]) {
     ctx.strokeStyle=colour;
     for(const [width,path] of roadPaths) {
-      if(scale<.45 && width<2.1) continue;
+      if(scale<.45 && width<2.1 && (width!==hillRoads[1][1] || scale<.15)) continue;
       ctx.lineWidth=(Math.max(width>=3?2.4:1.3,width*scale)+extra)/scale;
       ctx.stroke(path);
     }
@@ -180,25 +182,29 @@ function context(canvas) {
   return {ctx,w,h};
 }
 
-// Construct the metre contours once, only when Plate XXIX is requested.
+// Construct each set of contours only when its sheet comes into view.
+// Plate XXIX uses metre intervals. Above the fields, follow the hill in
+// ten-metre steps starting at 410 m above sea level (62 m above the lake).
 // Trace crossings in two triangles per cell, avoiding ambiguous saddles.
-let contours;
-function reliefLines() {
-  if(contours) return contours;
+const contours=[];
+function reliefLines(hill=0) {
+  if(contours[hill]) return contours[hill];
+  const [x0,x1,z0,z1,grid,step]=hill?[300,1220,-540,220,8,10]:[-222,258,-393,144,3,1];
   const path=new Path2D();
   function section(a,b,c) {
     const [lo,mid,hi]=[a,b,c].sort((p,q)=>p[2]-q[2]);
     const cross=(p,q,y,k)=>p[k]+(q[k]-p[k])*(y-p[2])/(q[2]-p[2]);
-    for(let y=Math.floor(lo[2])+1;y<=hi[2];y++) {
+    const first=hill?Math.max(62,2+10*(1+Math.floor((lo[2]-2)/10))):Math.floor(lo[2])+1;
+    for(let y=first;y<=hi[2];y+=step) {
       const p=mid[2]<y?mid:lo,q=mid[2]<y?hi:mid;
       path.moveTo(-cross(lo,hi,y,1),cross(lo,hi,y,0));
       path.lineTo(-cross(p,q,y,1),cross(p,q,y,0));
     }
   }
   let last;
-  for(let x=-222;x<=258;x+=3) {
+  for(let x=x0;x<=x1;x+=grid) {
     const row=[];
-    for(let z=-393;z<=144;z+=3) {
+    for(let z=z0;z<=z1;z+=grid) {
       const i=row.length;
       row.push([x,z,terrain(x,z)]);
       if(i && last) {
@@ -208,7 +214,7 @@ function reliefLines() {
     }
     last=row;
   }
-  contours=path;
+  contours[hill]=path;
   return path;
 }
 // The map and the small moving plan share the same north-up contours.
@@ -402,6 +408,18 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     if(radius*scale<.8) continue;
     ellipse(x,z,radius,radius,wood,wood,.4);
   }
+  const hillInFrame=scale>.15 && Math.abs(centre.x-BELWEDER.x)<430+h/(2*scale) &&
+    Math.abs(centre.z-BELWEDER.z)<400+w/(2*scale);
+  if(hillInFrame && !centre.plate) {
+    ctx.save();
+    ctx.scale(scale,scale);
+    ctx.translate(centre.z,-centre.x);
+    ctx.strokeStyle=colours().contour;
+    ctx.globalAlpha=full?.69:.52;
+    ctx.lineWidth=(full?.96:.78)/scale;
+    ctx.stroke(reliefLines(1));
+    ctx.restore();
+  }
   if(full && centre.plate) {
     ctx.save();
     ctx.scale(scale,scale);
@@ -416,6 +434,17 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
       ellipse(111+i*6.05,-173-j*6.05,1.9,1.9,hedge,hedge,.35);
   }
   drawRoads(ctx,centre,scale,verge,gravel);
+  if(hillInFrame && scale>.44) {
+    const {x,z,yaw}=BELWEDER,c=Math.cos(yaw),s=Math.sin(yaw);
+    const at=(u,v)=>[x+c*u-s*v,z+s*u+c*v];
+    const rim=Array.from({length:25},(_,i)=>at(4.5*Math.cos(i*Math.PI/24),-4.5*Math.sin(i*Math.PI/24)));
+    line([at(3.5,2.4),...rim,at(-3.5,2.4)],stone,.8,gravel);
+    if(scale>3) {
+      line(rim,wall,.47*scale);
+      for(const [u,v] of [[-2.27,-.23],[2.26,.32]]) line([at(u-1,v),at(u+1,v)],fence,.53*scale);
+      ellipse(...at(-3.06,1.6),.46,.46,stone);
+    }
+  }
   for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
   for(const [x,z,a,b,w] of [...bridges,[-442.73,232.58,0,1,4.4]]) {
     const d=x===-442.73?4.5:9;

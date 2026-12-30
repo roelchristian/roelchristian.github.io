@@ -1,3 +1,9 @@
+import {hillSheet} from './hillWalk.js';
+const hillTrack=`
+  vec2 uvHill=(pos.xz-vec2(${hillSheet.x}.,${hillSheet.z}.))/${hillSheet.span}.+.5;
+  float hill=0.;
+  if(all(lessThan(abs(uvHill-.5),vec2(.5)))) hill=texture(woodFloor,uvHill).g;
+`;
 import {firstJoint,joints,maxHorses} from './studMotion.js';
 import {driveSheet} from './avenue.js';
 import {valleyLimit,clearCentre} from './forestPlan.js';
@@ -30,6 +36,23 @@ uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
 uniform float ordinal;
 uniform vec4 front; // cloud, rain, snowfall and haze
 uniform float heat;
+// Above the low-lying haze the two church roofs remain distinct even
+// from 1.5 km away. Keep the weather and merge the outer hills into sky.
+float aerialMist(float d,float lowland,float damp) {
+  float high=smoothstep(50.,109.,abs(eye.y));
+  float thin=1.-exp(-d*(.00018*(1.+damp)+.000000095*d+.00072*front.w));
+  return mix(lowland,mix(thin,1.,smoothstep(1710.,2510.,d)),high);
+}
+// The three wooded skylines beyond the walkable valley rise out of
+// ground mist. Distinguish their crests even where the valley fades out.
+float ridgeMist(vec3 p,float mist) {
+  float extent=max(abs(p.x),abs(p.z));
+  if(extent<3300.) return mist;
+  float layer=clamp((extent-3560.)/420.,0.,1.);
+  float clear=smoothstep(50.,109.,abs(eye.y))*(1.-front.w*.83);
+  float crest=smoothstep(98.,185.+72.*layer,p.y);
+  return mist*(1.-clear*(.34-.22*layer)*crest*smoothstep(3300.,3520.,extent));
+}
 `;
 export const frame=scene+skyGLSL;
 
@@ -232,7 +255,9 @@ void main(){
     base=mix(base,field.rgb,field.a);
     base=mix(base,vec3(.26,.29,.12),texture(woodFloor,region).r);
     float central=1.-smoothstep(740.,798.,max(abs(atlas.x),abs(atlas.y)));
+    ${hillTrack}
     float path=mix(texture(tracks,region).r,texture(lanes,atlas/1600.+.5).r,central);
+    path=max(path,hill);
     path=mix(path,texture(walks,local/216.+.5).r,1.-smoothstep(96.,107.,max(abs(local.x),abs(local.y))));
     float walk=abs(pos.x+9.*smoothstep(174.,307.,pos.z));
     path=max(path,(1.-smoothstep(2.2,2.6,walk))*step(85.,pos.z)*step(pos.z,314.));
@@ -256,8 +281,8 @@ void main(){
   float lamp=round(room);
   if(lamp>0. && lamp<=121.) lit+=vec3(1.,.63,.26)*dusk*(lamp==121.?.96:.41);
   if(t==62.) lit+=vec3(1.,.72,.22);
-  float mist=1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view));
-  color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,mist),t==22.?.24:1.);
+  float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
+  color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,ridgeMist(pos,mist)),t==22.?.24:1.);
 }`;
 
 export const meshFragment=frame+lightSpace+illumination+`
@@ -342,8 +367,10 @@ void main(){
       // Fallen leaves gather below the canopy before the first lasting snow.
       float fallen=max(cover,.67*forest)*cycle.z*smoothstep(.25,.72,grass+.51+.4*blade);
       base=mix(base,vec3(.65,.34,.105)+.16*tex,fallen);
-      pathCover=max(walk,drive);
+      ${hillTrack}
+      pathCover=max(max(walk,drive),smoothstep(.16,.83,hill+.085*blade));
       vec3 gravel=mix(vec3(.852,.777,.645),vec3(.59,.485,.32)+.14*swath,forest);
+      gravel=mix(gravel,vec3(.68,.555,.389)+.14*swath+.055*grass,hill);
       // On the carriage avenue the wheels run about 1.5 m apart.
       // Let the marks wander, thin out and collect water independently
       // of the turf, so the centre of the drive stays slightly raised.
@@ -824,7 +851,7 @@ void main(){
   if(type==43.) lit+=vec3(.25,.025,.005); // sanctuary lamp
   lit+=lamplight(round(room),pos,N,base);
   float damp=.35*cycle.y+.62*cycle.z+.53*snow+front.w*7.;
-  float mist=1.-exp(-.00056*d*(1.+damp)-.00000125*d*d);
+  float mist=aerialMist(d,1.-exp(-.00056*d*(1.+damp)-.00000125*d*d),damp);
   vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));
   haze=mix(horizonColour(-view/max(d,.001)),haze,smoothstep(.02,.35,solar.y));
   haze=mix(haze,vec3(.56,.61,.66)*ambientTint,front.x*.65);
@@ -835,7 +862,7 @@ void main(){
     opacity=.145+.31*incidence*incidence+.055*tex+.13*front.y;
     if(abs(N.y)>.45) opacity+=.26*snow;
   }
-  color=vec4(mix(lit,haze,mist),opacity);
+  color=vec4(mix(lit,haze,ridgeMist(pos,mist)),opacity);
 }`;
 
 // The far plane fills only pixels left open by land and architecture.
@@ -852,7 +879,7 @@ out vec4 color;
 uniform sampler2D reflected;
 uniform vec3 mirrorRight,mirrorUp,mirrorForward;
 
-uniform float ice;
+uniform float ice,distantWater;
 uniform vec4 rowing; // centre and signed velocity in the lake plane
 void main(){
   vec2 s=screen/lens;
@@ -879,9 +906,16 @@ void main(){
   float b=noise(q*vec2(1.4,8.2)-clock*vec2(.16,.58));
   vec2 ripple=vec2(a-b,a+b-1.)*(1.+front.y*.52);
   if(front.y>.01) ripple+=front.y*.31*(vec2(noise(q*11.+clock*37.),noise(q*17.-clock*32.))-.5);
-  // Project into the saved view while the rider turns between mirror updates.
-  vec2 uv=.5+.5*lens*vec2(dot(ray,mirrorRight),dot(ray,mirrorUp))/max(.001,dot(ray,mirrorForward));
-  vec3 reflection=texture(reflected,uv+ripple*vec2(.014,.041)).rgb;
+  // At a distance individual ripples and the reflected shore are narrower
+  // than a pixel. Preserve the colours of dusk, cloud cover and lake ice.
+  vec3 reflection=mix(horizonColour(ray),vec3(.65,.76,.86)*ambientTint,.62+.33*front.x);
+  vec3 mirror=reflection;
+  if(distantWater<1.) {
+    vec2 uv=.5+.5*lens*vec2(dot(ray,mirrorRight),dot(ray,mirrorUp))/max(.001,dot(ray,mirrorForward));
+    reflection=mix(texture(reflected,uv+ripple*vec2(.014,.041)).rgb,reflection,distantWater);
+    mirror=mix(texture(reflected,uv).rgb,mirror,distantWater);
+  }
+  ripple*=1.-distantWater;
   vec3 depth=mix(vec3(.155,.365,.332),vec3(.303,.472,.503),smoothstep(1.,60.,d));
   depth=mix(depth,vec3(.239,.326,.396),cycle.w);
   float gleam=pow(max(dot(reflect(ray,normalize(vec3(ripple*.28,1.).xzy)),sun),0.),92.);
@@ -915,12 +949,13 @@ void main(){
     vec3 blue=mix(vec3(.32,.49,.57),vec3(.63,.76,.82),floe);
     vec3 crust=mix(blue,vec3(.89,.92,.94),frost);
     crust+=.07*(vein-.65)+.095*seam+.12*(1.-smoothstep(.05,.7,abs(edge)));
-    vec3 mirror=texture(reflected,uv).rgb;
     vec3 frozen=mix(crust*(.89*ambientTint+.17*beam*sun.y),mirror,
                     (.12+.36*pow(1.+ray.y,4.))*(1.-.84*frost));
     water=mix(water,frozen,sheet);
   }
-  color=vec4(water,1.);
+  vec3 air=mix(horizonColour(ray),vec3(.76,.82,.84),smoothstep(.02,.35,solar.y));
+  air=mix(air,vec3(.56,.61,.66)*ambientTint,front.x*.65);
+  color=vec4(mix(water,air,aerialMist(d,0.,front.w*7.)),1.);
   gl_FragDepth=1.00002-.12/dot(p-eye,forwardDir);
 #endif
 }`;

@@ -1,3 +1,5 @@
+import {belwederFloor,belwederBlocked} from './belweder.js';
+import {hillViews,railLines,stairSurface} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {valleyHeight} from './valleyRelief.js';
 import {watercourse} from './valleyWater.js';
@@ -159,8 +161,8 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
-  const timber=islandDeck(x,z)??shedFloor(x,z);
-  if(timber!==null) return timber;
+  const platform=belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
+  if(platform!==null) return platform;
   if(funeralSteps(x,z)) {
     const tread=Math.min(2,Math.floor((z-funeral.z-4.5)/.395));
     return terrain(funeral.x,funeral.z)+funeral.floor-.135*tread;
@@ -191,7 +193,7 @@ export function ground(x,z) {
   return terrain(x,z)+gardenRise(x,z);
 }
 
-const boundaries=[...gardenWalls,limeSeat,...rectoryHedges,...fences];
+const boundaries=[...railLines,...gardenWalls,limeSeat,...rectoryHedges,...fences];
 const properties=villageLots.map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle)]);
 // West-end markers and mounds share one footprint. Narrow clearance
 // between neighbouring plots leaves the grass aisles open to walkers.
@@ -258,7 +260,7 @@ export function canStand(x,z,mounted=false) {
   if(shedFloor(x,z)!==null) return !mounted;
   const isle=islandAccess(x,z);
   if(isle!==null) return isle && !mounted;
-  if(blockedFolly(x,z)) return false;
+  if(belwederBlocked(x,z,mounted) || blockedFolly(x,z)) return false;
   const crossing=deck(x,z);
   if(crossing!==null) return crossing!==false;
   const depth=wadeDepth(x,z);
@@ -342,5 +344,5 @@ export const views=[
   peonyView,
   {label:'Kitchen',x:50.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
   {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01},
-  ...gardenViews,funeralView
+  ...gardenViews,funeralView,...hillViews
 ];

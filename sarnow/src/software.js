@@ -1,3 +1,4 @@
+import {hillSheet,hillMask} from './hillWalk.js';
 import {raster} from './raster.js';
 import {batches,localMesh,cross,ring,surface} from './mesh.js';
 import {daylight} from './daylight.js';
@@ -43,8 +44,10 @@ function prepare({data},rigs=[]) {
         n=Math.min(n,z-pad);f=Math.max(f,z+pad);
         size=Math.max(size,Math.abs(x-xyz[k]),Math.abs(y-xyz[k+1]),Math.abs(z-xyz[k+2]));
       }
-      sizes[i/3]=size;
-      max=Math.max(max,size);
+      // A missing ground triangle reveals the sky (or the level plane of
+      // the lake) when viewed from the high path, even below pixel size.
+      sizes[i/3]=kind===1 ? Infinity : size;
+      max=Math.max(max,sizes[i/3]);
     }
     runs.push({l,r,b,t,n,f,start,end,max});
   }
@@ -71,7 +74,7 @@ function coverage(mask,size,u,v) {
 function smooth(t) {
   return t<=0?0:t>=1?1:t*t*(3-2*t);
 }
-function pathCover(x,z,walks,drive,roads,regional) {
+function pathCover(x,z,walks,drive,roads,regional,hill) {
   const near=Math.max(Math.abs(x-12),Math.abs(z));
   let alpha=0;
   if(near>96) {
@@ -99,6 +102,8 @@ function pathCover(x,z,walks,drive,roads,regional) {
     const distance=Math.abs(x+9*smooth((z-174)/133));
     alpha=Math.max(alpha,smooth((2.67-distance)/.45));
   }
+  if(x>270 && x<1070 && z> -526 && z<274)
+    alpha=Math.max(alpha,coverage(hill,1024,511.5+(x-hillSheet.x)*1024/hillSheet.span,511.5+(z-hillSheet.z)*1024/hillSheet.span));
   return alpha;
 }
 function turn(x,z,angle) {
@@ -122,7 +127,7 @@ function grove(i,j) {
 
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
-  let image,pixels,buffer,land,walks,drive,roads,regional,craft,doors,drawLeaf,horse,last='';
+  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,drawLeaf,horse,last='';
   const bones=poseBuffer(),moved=new Float64Array(3);
   let movingStud=false,lastStud=0;
   const chapel=funeralSite(terrain);
@@ -171,6 +176,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     walks=roadMask(2048,216,12,0);
     drive=roadMask(1024,144,house.x,house.z);
     roads=roadMask(2048);
+    hill=hillMask(1024);
     regional=roadMask(1536,2*valleyLimit,0,0);
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
       Object.entries(skiffParts(home)).map(([key,mesh])=>[key,prepare(mesh)])));
@@ -201,6 +207,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(!enclosed || (inPalace && y>=21.9)) outside();
     const {sun,ambient,beam,dusk}=daylight(minutes,weather.day);
     const cloud=weather.sky[0],snow=weather.cycle[3];
+    const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
+    const hazeRange=740+high*1480/(1+weather.sky[3]*3);
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
     buffer.begin(focal);
     const transforms=[];
@@ -252,8 +260,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       for(const run of runs) {
         if(!matrix && !seen(run)) continue;
         const distance=matrix?0:Math.max(0,x-run.r,run.l-x,y-run.t,run.b-y,z-run.f,run.n-z);
-        const limit=distance*(distance>100?1.4:.64)/focal;
-        if(run.max<limit || distance>Math.max(800,y*4)) continue;
+        const limit=distance*(distance>100?1.4-.66*high:.64)/focal;
+        if(run.max<limit || distance>horizon) continue;
         if(!matrix && (hidden(run) || (inPalace && !test(run)))) continue;
         for(let i=run.start;i<run.end;i+=3) {
           if(sizes[i/3]<limit) continue;
@@ -285,7 +293,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const nx=normals[a+12]/127,ny=normals[a+13]/127,nz=normals[a+14]/127;
           const light=Math.abs(nx*sun[0]+ny*sun[1]+nz*sun[2])*(1-.7*cloud);
           const shade=.56+.17*Math.abs(ny);
-          const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)/740);
+          const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)/hazeRange);
           let r=bytes[a+16],g=bytes[a+17],b=bytes[a+18];
           // In the WebGL mesh some colours encode atlas coordinates or a binding index.
           if(inPalace && inside && kind===67) {
@@ -391,7 +399,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           pixels[i]=rgb(panel.data[j]*brightness,panel.data[j+1]*brightness,panel.data[j+2]*brightness);
           continue;
         }
-        const cover=pathCover(wx,wz,walks,drive,roads,regional);
+        const cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
         const turf=frost || (pixels[i]|0xff000000);
         if(cover<=0) pixels[i]=turf;
         else if(cover>=1) pixels[i]=gravel;

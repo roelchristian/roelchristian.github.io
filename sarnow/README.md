@@ -54,6 +54,12 @@ Follow the path from the jetty past the wooden seat to the [Island Belvedere](./
 
 The minimap shows the stair and the current floor. Choosing Island Belvedere directly from the estate map leaves the green skiff at the island jetty for the return to the landing. Both boats and both floors of the Belvedere are included in Basic.
 
+## Belweder
+
+Two ways up the wooded hill leave the farm road south-east of the palace. The [bridleway](./?view=bridleway&ride) winds round the southern shoulder for 1,633 m. With road following enabled, hold W to ride to the gravel turning place. The shorter [footpath](./?view=footpath) climbs 481 m over four flights of rough stone steps before joining the ride. Both approaches are on the map.
+
+The [open terrace](./?view=belweder) is 465 m above sea level. Look north-west over the brass direction plate towards the palace, with the Great Lake to the left and the village to the right. A beech shades the armorial stone beside the left bench. The date MDCCCXLVIII is an imagined date for the monument.
+
 ## Walking and riding
 
 Drag to look around. Use WASD to walk, the arrow keys to turn and move, and hold Shift to run. Release Shift to resume your chosen pace. Press `[` to slow down or `]` to speed up. The five paces are Stroll, Walk (the default), Brisk, Jog and Run. Mounting and dismounting preserves your choice.

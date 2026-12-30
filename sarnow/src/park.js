@@ -1,3 +1,6 @@
+import {buildBelweder} from './belweder.js';
+import {buildHill,hillTree} from './hillLandscape.js';
+import {BELWEDER,hillDistance} from './hillPlan.js';
 import {buildBurialGround} from './burialGround.js';
 import {buildWayside} from './wayside.js';
 import {buildOutfarms} from './outfarms.js';
@@ -67,7 +70,9 @@ function meadow() {
   const fine=coords.map((z,j)=>coords.map((x,i)=>{
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
-    return bank(x-dx/2,z-dz/2)<6+Math.hypot(dx,dz)/2;
+    const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+    return bank(u,v)<6+r || hillDistance(u,v)<3+r ||
+      (Math.abs(u-BELWEDER.x)<15 && Math.abs(v-BELWEDER.z)<15);
   }));
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
     const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
@@ -78,7 +83,8 @@ function meadow() {
     }
     if(!fine[j][i]) { quad(a[i-1],a[i],b[i],b[i-1],grass); continue; }
     const dx=x-coords[i-1],dz=z-coords[j-1];
-    const nx=Math.ceil(dx/1.55),nz=Math.ceil(dz/1.55);
+    const nx=Math.ceil(dx/(Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60 ? .55 : 1.55));
+    const nz=Math.ceil(dz/(Math.abs(z-BELWEDER.z)<12 && Math.abs(x-BELWEDER.x)<60 ? .55 : 1.55));
     let prev;
     for(let v=0;v<=nz;v++) {
       const row=[];
@@ -146,7 +152,7 @@ function spray(x,y,z,r,h,col,rand) {
 }
 function tree(x,z,h,detail=false,color=pick(greens)) {
   const y=terrain(x,z)-.32,r=h*(.22+rng()*.109);
-  const close=detail && x> -90 && x<110 && z> -81 && z<90;
+  const close=detail && ((x> -90 && x<110 && z> -81 && z<90) || (Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<12));
   const foliage=close && randomStream(Math.round(x*997+z*73));
   trees.push([x,z,h*.023+.37]);
   if(close) surface(39);
@@ -227,6 +233,7 @@ function woodland() {
        (x< -420 && z>126 && z<293) || Math.hypot(x+27,z-255)<10 ||
        Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
        (x>145 && x<164 && Math.abs(z-110)<6)) return;
+    if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
     tree(x,z,h,detail,color);
   }
   // Group the beeches along the western slopes, leaving long stretches
@@ -414,4 +421,5 @@ export function buildPark() {
   buildVillageEdges(tree); buildOutfarms(tree); buildValleyLand();
   buildWayside(terrain);
   buildBurialGround(tree);
+  buildHill(tree); buildBelweder();
 }

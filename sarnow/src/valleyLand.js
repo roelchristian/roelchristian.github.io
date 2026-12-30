@@ -1,3 +1,4 @@
+import {hillTree} from './hillLandscape.js';
 // Plate II. Native stands give way to pollards by the water and to
 // individual trees along the old field divisions.
 import {terrain,trees,views} from './estate.js';
@@ -103,6 +104,7 @@ export function buildValleyLand() {
   const tones=[0x3d5b34,0x617b38,0x5a753c,0x506437,0x4e692e,0x44613a,0x375834,0x647a36];
   function plant(x,z,h,wood) {
     if(!clear(x,z)) return;
+    if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
     const y=terrain(x,z),fir=(wood===0 || wood===5 || wood===6) && rng()<.61;
     const col=tint(fir?0x2e523c:tones[wood],.76+rng()*.46),angle=rng()*TAU;
     const radius=h*(fir?.19:.29+.11*rng());

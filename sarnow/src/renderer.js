@@ -1,3 +1,4 @@
+import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
 import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount} from './detail.js';
@@ -34,7 +35,7 @@ import {width as weatherWidth,height as weatherHeight,wallWeather} from './palac
 import {wicketAngles} from './roseWall.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
-import {terrain,trees,lakeMargin,lake} from './estate.js';
+import {terrain,trees,lakeMargin,lake,fall as smoothStep} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
@@ -223,7 +224,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   texture(12,maskSize,maskSize,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(maskSize,4800));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  texture(15,1024,1024,gl.R8,gl.RED,gl.UNSIGNED_BYTE,forestMask(1024));
+  texture(15,1024,1024,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,hillMask(1024,forestMask(1024)));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,2*valleyLimit,0,0));
@@ -491,9 +492,16 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const position=[x,y,z],inView=viewTest(position,forward,right,up,fx,fy);
     const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
-    const lakeVisible=outdoors && y>0 && Math.abs(x)<1040 && z<1320 &&
+    // From the crest, a level gaze takes in both millponds. The near-bank
+    // pitch shortcut would leave their bed dry. At this distance fade to
+    // a filtered sky reflection and avoid drawing the valley a second time.
+    const lakeVisible=outdoors && y>0 && (y>50 ? outdoors(lakeBounds) :
+      Math.abs(x)<1040 && z<1320 &&
       (z>135 || ((z> -5 || camera.inPalace) && forward[2]>-.45) || pitch<-.25) &&
-      outdoors(camera.inPalace?lakeBounds:{l:-560,r:560,t:0,b:0,n:128,f:900});
+      outdoors(camera.inPalace?lakeBounds:{l:-560,r:560,t:0,b:0,n:128,f:900}));
+    const distantWater=lakeVisible && y>55 ? smoothStep(55,100,y)*smoothStep(300,505,Math.hypot(
+      Math.max(0,x-lakeBounds.r,lakeBounds.l-x),Math.max(0,z-lakeBounds.f,lakeBounds.n-z))) : 0;
+    const mirrorLake=lakeVisible && distantWater<1;
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.
     const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight,classic);
@@ -660,7 +668,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       else gl.uniform4f(sky.u.rowing,0,0,0,0);
       gl.uniform1f(sky.u.clock,seconds);
       gl.uniform1f(sky.u.ice,report.ice);
-      if(!reflect && lakeVisible) {
+      if(!reflect && lakeVisible) gl.uniform1f(sky.u.distantWater,distantWater);
+      if(!reflect && mirrorLake) {
         gl.uniform3fv(sky.u.mirrorRight,reflectedView.right);
         gl.uniform3fv(sky.u.mirrorUp,reflectedView.up);
         gl.uniform3fv(sky.u.mirrorForward,reflectedView.forward);
@@ -715,7 +724,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const rowing=camera.boat?.aboard?camera.boat:null;
     const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke].join(',');
     let mirrored=false;
-    if(!lakeVisible) {
+    if(!mirrorLake) {
       reflectedView=null;
       mirrorDue=false;
     } else if(relight || key!==last || mirrorDue) {
@@ -730,7 +739,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // The room is otherwise stationary. Cap idle updates, leaving camera
     // movement at the normal display rate, even while a horse turns.
     const studDue=movingStud && yardPlans.has(camera.service) && !still && seconds-lastStud>=1/24;
-    if(studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    if(studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || mirrorLake || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);
