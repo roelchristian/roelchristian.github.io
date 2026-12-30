@@ -43,6 +43,15 @@ export function createSettings(onChange,onReset) {
           <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
         </div>
       </fieldset>
+      <fieldset class="appearance" aria-describedby="detail-hint">
+        <legend>Scene detail</legend>
+        <div class="choices">
+          <label><input type="radio" name="detail" value="basic" checked><span>Basic</span></label>
+          <label><input type="radio" name="detail" value="detailed" disabled><span>Detailed</span></label>
+          <label><input type="radio" name="detail" value="max" disabled><span>Max</span></label>
+        </div>
+        <small id="detail-hint">Detailed and Max are not yet available.</small>
+      </fieldset>
       ${toggle('minimap','Minimap')}
       ${toggle('pads','On-screen controls')}
       ${toggle('hints','Walking and riding hints')}
@@ -83,7 +92,7 @@ export function createSettings(onChange,onReset) {
   const coatName=dialog.querySelector('legend output');
   return function sync(settings) {
     for(const input of inputs) {
-      const value=settings[input.name];
+      const value=input.name==='detail'?'basic':settings[input.name];
       if(input.type==='checkbox') input.checked=value;
       else if(input.type==='radio') input.checked=input.value===value;
       else {
