@@ -1,4 +1,5 @@
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
+import {horse,earFlick} from './horse.js';
 import {trees} from './estate.js';
 import {roadMask} from './grounds.js';
 import {batches,cross,randomStream} from './mesh.js';
@@ -127,7 +128,7 @@ export function renderer(canvas) {
   gl.framebufferRenderbuffer(FB,DEPTH,gl.RENDERBUFFER,depthBuffer);
   gl.bindFramebuffer(FB,null);
 
-  let last='', lastWater=-1;
+  let last='', lastWater=-1, drawHorse, lastHorse;
   return (camera,seconds,still=false)=>{
     const {x,y,z,yaw,pitch}=camera;
     const {width,height}=canvas;
@@ -172,10 +173,19 @@ export function renderer(canvas) {
       gl.bindVertexArray(null);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
+    // The horse is local to the rider. A flick of its ear need not
+    // invalidate the reflection or keep an idle scene redrawing.
+    const flick=camera.mounted && !still ? earFlick(seconds) : 0;
+    const pose=camera.mounted ? [camera.stride,camera.pace,flick].join(',') : '';
     const key=[x,y,z,yaw,pitch,width,height].join(',');
     if(key!==last && lakeVisible) pass(true);
-    if(key!==last || ((lakeVisible || x< -480) && seconds-lastWater>1/30)) {
+    if(key!==last || pose!==lastHorse || ((lakeVisible || x< -480) && seconds-lastWater>1/30)) {
       pass(false);
+      if(camera.mounted) {
+        drawHorse ??= horse(gl,program);
+        drawHorse(camera,fx,fy,origin,still,flick);
+      }
+      lastHorse=pose;
       lastWater=seconds;
     }
     last=key;

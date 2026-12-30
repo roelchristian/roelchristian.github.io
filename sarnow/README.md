@@ -4,13 +4,17 @@ An exterior study of the village, palace and Great Lake. This directory is a com
 
 From the repository root, run `python3 -m http.server 8000` and visit <http://localhost:8000/sarnow/>. Opening the HTML directly from disk may block module imports.
 
-## Walking
+## Walking and riding
 
-Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shift to quicken the pace. The on-screen pads also work with a mouse. Hold or slide on the left to walk and the right to look. The left centre button switches pace and the right levels the view. Press C or use the gamepad icon to toggle the pads.
+Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shift to run. The on-screen pads also work with a mouse. Hold or slide on the left to move and the right to look. The left centre button switches pace and the right levels the view. Press C or use the gamepad icon to toggle the pads.
+
+Press R or select the horse in the toolbar to mount or dismount where you stand. Ride at a trot or hold Shift to canter. On a touch screen, tap the centre of the left pad to switch between the two paces. The right pad turns the horse. Moving sideways or backing up takes shorter steps. The horse follows the same paths and boundaries as a walker. The reduced motion setting stills the horse’s head and the rise and fall of the saddle.
+
+Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard](./?view=stables&ride). Add `ride` to any starting view to begin mounted. Choosing a destination keeps your mode of travel. The two aerial surveys suspend it until you return to the ground.
 
 Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 32 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
 
-Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Palace tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. Press 0 for the chapel or go directly to [its west front](./?view=chapel). The Park tab includes the mills, lake circuit and main park gate. Press V for the village well. Open the walk with `?view=village`, `?view=bridge`, `?view=gate`, `?view=mill` or `?view=survey` for a direct start. The survey moves horizontally at a fixed height. Select a ground view to resume walking.
+Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Palace tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. Press 0 for the chapel or go directly to [its west front](./?view=chapel). The Park tab includes the mills, lake circuit and main park gate. Press V for the village well. Open the walk with `?view=village`, `?view=bridge`, `?view=gate`, `?view=mill` or `?view=survey` for a direct start. The survey moves horizontally at a fixed height. Select a ground view to resume the tour.
 
 Open the [estate map](./?map=estate) directly, or use `?map=palace`, `?map=park` or `?map=village`. In browsers without WebGL 2 the app opens as a map and centres on each place selected. IBM Plex Sans is served locally under the [SIL Open Font License](fonts/OFL.txt).
 
@@ -75,6 +79,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | renderer.js | Camera, visibility, local shadow map and planar lake reflection |
 | map.js | North-up minimap, heading and interactive estate plan |
 | pads.js | Simultaneous pointer controls, pace and levelling |
+| horse.js | Rider’s view of the horse, bridle, reins and gait animation |
+| travel.js | Foot and mounted speeds, collision steps and eye height |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. The walking checks exercise geometry generation and the walking route. Also inspect all 32 views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 32 views in a WebGL 2 browser when changing shaders or camera parameters.

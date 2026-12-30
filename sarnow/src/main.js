@@ -1,9 +1,10 @@
 import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
-import {ground,canStand,views,clamp} from './estate.js';
+import {ground,views,clamp} from './estate.js';
 import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
+import {travel,eyeHeight} from './travel.js';
 import {walkingPads} from './pads.js';
 
 const $=selector=>document.querySelector(selector);
@@ -11,17 +12,40 @@ const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
 const keys=new Set(), camera={};
 const pads=walkingPads(camera);
 const updateMap=estateMap(camera,go,resetInput);
-let drag=null, survey=false;
+const ride=$('#ride-toggle');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let drag=null, survey=false, riding=false, motion={};
 const touch=matchMedia('(any-pointer:coarse)').matches;
-if(touch) hint.textContent='Left pad to walk · Right pad or drag to look';
+if(touch) hint.textContent='Left pad to move · Right pad or drag to look';
+const defaultHint=hint.textContent;
 const well=views.findIndex(v=>v.label==='Well');
 if(touch) $('#pad-toggle').click();
 else setTimeout(()=>{hint.style.opacity=0;},5500);
+// Keep the chosen mode across destinations, suspending it in aerial views.
+function syncRide() {
+  camera.mounted=riding&&!survey;
+  document.body.classList.toggle('mounted',camera.mounted);
+  hint.textContent=touch?defaultHint:survey?'Choose a ground view to walk or ride':
+    camera.mounted?'WASD to ride · Shift to canter · R to dismount':defaultHint;
+  pads.setMounted(camera.mounted,survey);
+  if(ride) {
+    ride.disabled=survey;
+    ride.setAttribute('aria-pressed',camera.mounted);
+    ride.title=survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
+  }
+}
+if(ride) ride.onclick=()=>{
+  riding=!riding;
+  syncRide();
+  hint.style.opacity=0;
+};
 function go(i) {
   resetInput();
   const v=views[i];
   survey=!!v.y;
-  Object.assign(camera,v,{y:v.y ?? ground(v.x,v.z)+1.69});
+  motion={};
+  syncRide();
+  Object.assign(camera,v,{y:v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted)});
   $('#location span').textContent=v.label;
   canvas.focus({preventScroll:true});
 }
@@ -58,6 +82,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
+  if(e.code==='KeyR') ride?.click();
   if(e.code==='KeyC') $('#pad-toggle').click();
   if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}
   if(e.code==='Escape') document.body.classList.remove('hide');
@@ -78,44 +103,30 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>{drag=null;};
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
-function step(dt) {
-  const pad=pads.read(dt);
+function step(dt,still) {
+  const pad=pads.read(dt,keys.has('ShiftLeft')||keys.has('ShiftRight'));
   const turn=pad.turn+pressed('ArrowRight')-pressed('ArrowLeft');
   camera.pitch=clamp(camera.pitch+pad.tilt*dt*1.10,-1.48,1.4);
   if(turn || pad.tilt) hint.style.opacity=0;
   camera.yaw+=turn*dt*1.49;
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
-  if(!f&&!r) return;
-  hint.style.opacity=0;
-  const speed=survey?55:(pad.quick||pressed('ShiftLeft','ShiftRight'))?8.5:touch?4.4:2.65;
-  const n=Math.ceil(dt*speed/.18)||1;
-  const amount=dt*speed/(n*Math.max(1,Math.hypot(f,r)));
-  const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
-  for(let i=0;i<n;i++) {
-    const x=camera.x+(c*r+s*f)*amount,z=camera.z+(s*r-c*f)*amount;
-    if(survey) {
-      camera.x=clamp(x,-914,512);camera.z=clamp(z,-475,820);
-    }else{
-      if(canStand(x,camera.z)) camera.x=x;
-      if(canStand(camera.x,z)) camera.z=z;
-    }
-  }
-  if(!survey) {
-    const height=ground(camera.x,camera.z)+1.69;
-    camera.y+=(height-camera.y)*(1-Math.exp(-24*dt));
-  }
+  if(f||r) hint.style.opacity=0;
+  travel(camera,dt,{f,r,quick:pad.quick,touch,survey,mounted:camera.mounted,still},motion);
+  camera.stride=motion.phase;
+  camera.pace=motion.pace;
 }
 
 export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
+  riding=params.has('ride');
   const destinations={seehaus:'Lake house',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   // The directory retains the lake view. The arrival link faces the loggia.
   if(entry==='seehaus') {
     const [x,z]=toHill(-12.75,-53);
-    Object.assign(camera,{x,z,y:ground(x,z)+1.69,yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
   }
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true})) {
     updateMap.browse();
@@ -130,12 +141,9 @@ export function start() {
   }
   resize(); window.addEventListener('resize',resize);
   let previous=0;
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {
-    if(!survey && Math.abs(camera.y-ground(camera.x,camera.z)-1.69)>.001) {
-      camera.y+=(ground(camera.x,camera.z)+1.69-camera.y)*.3;
-    }
-    step(Math.min(.1,(now-previous)*.001));
+    const still=reducedMotion.matches;
+    step(Math.min(.1,(now-previous)*.001),still);
     updateMap(survey);
     previous=now;
     render(camera,still?0:now*.001,still);

@@ -33,16 +33,19 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=map-junctions-1">
+  <link rel="stylesheet" href="./style.css?v=horseback-1">
 </head>
 <body>
-  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
+  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Press R to mount or dismount and H for controls."></canvas>
   <div class="shading"></div>
   <header>
     <img src="./arms.svg" alt="">
     <div><h1>Sarnów</h1><div class="date">Galicia &nbsp;·&nbsp; 1895</div></div>
   </header>
   <div class="actions">
+    <button id="ride-toggle" aria-label="Horseback" aria-pressed="false" aria-keyshortcuts="R" title="Ride a horse (R)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21c0-10-3-16-10-16.5L8 2v4l-5 7.5q-1 1.5.5 2.5l1.5 1q1 .7 2.4-.5L10 14q3 0 4-3M13 13c0 4-4 4.5-4 8M8.5 9h.2M5 11l4 4"/></svg>
+    </button>
     <button id="map-toggle" aria-label="Minimap" aria-pressed="true" aria-controls="minimap" title="Show or hide minimap">
       <svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19 M15 5V22"/></svg>
     </button>
@@ -50,7 +53,7 @@
       <svg viewBox="0 0 24 24"><path d="M7 5H17Q20 5 21 10L23 18Q22 22 18 19L15 16H9L6 19Q2 22 1 18L3 10Q4 5 7 5Z M5 11H11 M8 8V14 M15 12H17 M18 9H20"/></svg>
     </button>
     <button id="theme-toggle" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
-    <button id="help" aria-label="Walking controls" title="Controls (H)">?</button>
+    <button id="help" aria-label="Tour controls" title="Controls (H)">?</button>
     <button id="fullscreen" aria-label="Full screen" title="Full screen (F)">
       <svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
     </button>
@@ -60,8 +63,8 @@
     <span aria-hidden="true">N</span>
   </button>
   <div id="pads" hidden>
-    <div class="pad" id="move" role="group" aria-label="Walk">
-      <button class="hub" aria-label="Quick pace" title="Quick pace" aria-pressed="false">
+    <div class="pad" id="move" role="group" aria-label="Move">
+      <button class="hub" aria-label="Run" title="Run" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M5 13 12 6 19 13 M5 19 12 12 19 19"/></svg>
       </button>
       <span>Walk</span>
@@ -74,7 +77,7 @@
     </div>
   </div>
   <footer>
-    <p id="hint">Drag to look · WASD to walk · Shift for quick pace</p>
+    <p id="hint">Drag to look · WASD to move · Shift to run or canter · R to mount or dismount</p>
     <nav aria-label="Navigation">
       <button id="navigate" aria-haspopup="dialog" aria-controls="plan" title="Explore the map (M)">
         <svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19 M15 5V22"/></svg>
@@ -123,12 +126,13 @@
   </dialog>
   <dialog id="guide" aria-labelledby="controls">
     <form method="dialog"><button class="close" aria-label="Close controls">×</button></form>
-    <h2 id="controls">Walking controls</h2>
+    <h2 id="controls">Tour controls</h2>
     <p>Open the map to find a place. Search for XXIX to trace the cart road from the court to the home farm. Select its name to go there, or drag the map to explore.</p>
     <dl>
-      <dt>Walk</dt><dd>W A S D or ↑ ↓</dd>
+      <dt>Walk or trot</dt><dd>W A S D or ↑ ↓</dd>
+      <dt>Run or canter</dt><dd>Hold Shift</dd>
+      <dt>Mount or dismount</dt><dd>R</dd>
       <dt>Look around</dt><dd>Drag or ← →</dd>
-      <dt>Quick pace</dt><dd>Shift</dd>
       <dt>Map</dt><dd>M</dd>
       <dt>Viewpoints</dt><dd>1–9, 0</dd>
       <dt>Village well</dt><dd>V</dd>
@@ -136,11 +140,11 @@
       <dt>Full screen</dt><dd>F</dd>
       <dt>Hide interface</dt><dd>Space</dd>
     </dl>
-    <p>On touch screens, slide on the left pad to walk and the right to look. Tap their centres for quick pace or a level view.</p>
+    <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left centre to change pace or the right to level the view.</p>
   </dialog>
   <div id="status" role="status">
     <div id="progress">Opening Sarnów…</div>
-    <noscript>Enable JavaScript to walk the estate.</noscript>
+    <noscript>Enable JavaScript to tour the estate.</noscript>
     <button id="retry" hidden style="margin:1em auto;text-decoration:underline">Reload the estate</button>
   </div>
   <script>
@@ -177,7 +181,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
+        const modules=['main','estate','mesh','palace','park','map','pads','travel','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

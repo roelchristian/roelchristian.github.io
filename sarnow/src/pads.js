@@ -62,11 +62,25 @@ function pad(root,labels) {
 }
 
 export function walkingPads(camera) {
-  const move=pad(document.querySelector('#move'),['Walk forward','Step right','Walk backwards','Step left']);
+  const move=pad(document.querySelector('#move'),['Move forward','Move right','Move backwards','Move left']);
   const look=pad(document.querySelector('#look'),['Look up','Turn right','Look down','Turn left']);
   const pads=document.querySelector('#pads'),toggle=document.querySelector('#pad-toggle');
   const pace=document.querySelector('#move .hub');
-  let quick=false;
+  const label=document.querySelector('#move span');
+  let quick=false, shift=false, mounted=false, survey=false;
+  function updatePace() {
+    const fast=mounted?'Canter':'Run';
+    pace.disabled=survey;
+    pace.title=survey?'Fixed survey speed':fast;
+    pace.setAttribute('aria-label',pace.title);
+    pace.setAttribute('aria-pressed',quick&&!survey);
+    label.textContent=survey?'Move':(quick||shift)?fast:mounted?'Trot':'Walk';
+  }
+  function setMounted(riding, aerial=false) {
+    mounted=riding;
+    survey=aerial;
+    updatePace();
+  }
   function clear() { move.clear();look.clear(); }
   toggle.onclick=()=>{
     clear();
@@ -75,12 +89,15 @@ export function walkingPads(camera) {
   };
   pace.onclick=()=>{
     quick=!quick;
-    pace.setAttribute('aria-pressed',quick);
-    document.querySelector('#move span').textContent=quick?'Quick':'Walk';
+    updatePace();
   };
   document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;};
-  return {clear,read(dt) {
+  return {clear,setMounted,read(dt,held=false) {
+    if(shift!==held) {
+      shift=held;
+      updatePace();
+    }
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);
-    return {x,y,turn,tilt,quick};
+    return {x,y,turn,tilt,quick:(quick||shift)&&!survey};
   }};
 }

@@ -1,4 +1,4 @@
-const frame = `
+export const frame = `
 uniform vec3 eye, rightDir, upDir, forwardDir;
 uniform vec2 lens;
 uniform sampler2D grain;
@@ -17,7 +17,7 @@ vec3 atmosphere(vec3 dir) {
 }
 `;
 
-const lightSpace = `
+export const lightSpace = `
 uniform vec3 shadowOrigin;
 vec3 shadowPosition(vec3 p){
   vec3 axis=normalize(vec3(sun.z,0.,-sun.x));
