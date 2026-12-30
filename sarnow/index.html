@@ -34,9 +34,9 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=touch-nav-1">
-  <link rel="stylesheet" href="./settings.css?v=touch-nav-1">
-  <link rel="stylesheet" href="./mobile.css?v=touch-nav-1">
+  <link rel="stylesheet" href="./style.css?v=temperature-spell-1">
+  <link rel="stylesheet" href="./settings.css?v=temperature-spell-1">
+  <link rel="stylesheet" href="./mobile.css?v=temperature-spell-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -192,7 +192,7 @@
         <button id="temperature-auto" type="button" aria-pressed="true" title="Follow the daily temperature cycle">Automatic</button>
         <input type="range" id="temperature-range" step="0.1" aria-label="Set air temperature" aria-describedby="temp-limits">
         <div id="temp-limits"><span></span><span>Kraków · 1886–1910</span><span></span></div>
-        <p id="temp-note" hidden>Precipitation follows the temperature.</p>
+        <p id="temp-note" hidden>Manual temperatures assume sustained conditions. Ice and frost adjust immediately.</p>
       </div>
       <div class="weather-control" id="wind-speed">
         <label for="wind-speed-value">Wind speed</label>

@@ -1,4 +1,4 @@
-import {iceDay,advanceSurface,readSurface} from './lakeIce.js';
+import {iceDay,conditionSurface,advanceSurface,readSurface} from './lakeIce.js';
 import {windValue,localWind,fixedTemperature,weatherModes,forecast,climateChoices,defaults,weatherAt} from './weather.js';
 import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt,tourDay} from './seasons.js';
 
@@ -52,6 +52,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     lake??=iceDay(day,phase,serial,seed,options);
     const m=Math.floor(minutes);
     checkpoint({...weatherAt(day,m,serial,seed,options),...lake(m)});
+    if(held!==null) surface=conditionSurface(surface,held);
   }
   function airAt(time) {
     const n=Math.floor(time/1440),back=serial-n;
@@ -75,6 +76,8 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   // elapsed day. Interpolate the seasonal orbit across skipped dates
   // so the Moon does not jump at midnight in a short year.
   function completeReport(w,time) {
+    // Hoarfrost whitens exposed grass without adding snow to the roofs.
+    w.rime=Math.min(1,Math.max(0,(-Math.max(w.temp,w.groundTemp)-1)/17))*(1-w.cycle[3]);
     w.lunarDay=serial;
     if(options.seasonDays) {
       const next=tourDay((phase+1/options.seasonDays)%4,options.seasonDays);
@@ -111,6 +114,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       tick();
       checkpoint(this.weather);
       held=next;
+      if(held!==null) surface=conditionSurface(surface,held);
       report=null;
     },
     get weatherMode(){return mode;},
@@ -162,7 +166,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     },
     snapshot(){
       if(surface || held!==null) void this.weather;
-      return {minutes,day,running,speed,phase,serial,seed,mode,spell,held,surface,wind:{...wind}};
+      return {minutes,day,running,speed,phase,serial,seed,mode,spell,held,surface,conditioned:true,wind:{...wind}};
     },
     restoreCycle(saved){
       if(Object.hasOwn(weatherModes,saved.mode)) mode=saved.mode;
@@ -179,6 +183,8 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         typeof v.frozen==='boolean' && Number.isFinite(v.cold) && v.cold>=0 && v.cold<=34 &&
         Number.isFinite(v.groundTemp) && Math.abs(v.groundTemp)<65 &&
         [v.wet,v.roof,v.cover].every(n=>Number.isFinite(n) && n>=0 && n<=1)?{...v}:null;
+      // Only older visits lack the initial thermal adjustment.
+      if(surface && held!==null && !saved.conditioned) surface=conditionSurface(surface,held);
       if(Number.isInteger(saved.seed) && saved.seed>=0 && saved.seed<4294967296) seed=saved.seed;
       invalidate();
     },

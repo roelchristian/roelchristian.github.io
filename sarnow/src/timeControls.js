@@ -128,11 +128,11 @@ export function timeControls(clock,changeSetting) {
         limits.firstElementChild.textContent=degrees(min);
         limits.lastElementChild.textContent='+'+degrees(max);
       }
-      note.hidden=auto || clock.weatherMode==='auto' || report.condition===weatherModes[clock.weatherMode];
+      note.hidden=auto;
       const value=degrees(report.temp)+' · '+t(report.condition);
       if(forecast.textContent!==value) forecast.textContent=value;
       const status=t(report.frozen?(report.ice===1?'Lake frozen':'Lake ice')+' · Rowing closed':
-        report.ice>0?'Ice at the banks · Rowing open':'');
+        report.ice>0?'Ice at the banks · Rowing open':auto?'':'Lake open · Rowing available');
       if(lake.textContent!==status) {
         lake.hidden=!status;
         lake.textContent=status;

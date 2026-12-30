@@ -64,7 +64,7 @@ ${harvestColour}
 uniform vec4 weatherFx; // lake mist, surface water, roof snow, storm
 uniform vec4 lightning; // direction from the observer and strength of the pulse
 uniform vec4 front; // cloud, rain, snowfall and haze
-uniform float heat, fogDensity;
+uniform float heat, fogDensity, rime;
 uniform vec4 breeze; // downwind XZ, bending force and gust phase
 uniform vec2 advection; // integrated drift, shared by all views
 uniform bool frostShutdown;
@@ -1391,7 +1391,11 @@ void main(){
     }
   }
   if(interior.w==0.) {
-    if(turf || hedge) base=mix(base,base*vec3(1.17,.88,.71),heat);
+    if(turf || hedge) {
+      base=mix(base,base*vec3(1.17,.88,.71),heat);
+      float crystals=rime*(.28+.31*abs(N.y))*(1.-pathCover)*clamp(.84+.4*tex,0.,1.);
+      base=mix(base,vec3(.76,.84,.86),crystals);
+    }
     if(wetness>0.) {
       base*=1.-masonryDamp(type,N,tex);
       if(drive || turf || roof || (type>=23. && type<=25.)) {
@@ -1743,15 +1747,17 @@ void main(){
     float reach=ice*14.+88.*pow(max(0.,(ice-.36)/.64),1.45);
     float edge=reach-bank+(floe-.5)*min(12.,reach*.8)+(vein-.67)*1.7;
     float sheet=smoothstep(-.32,.45,edge)*smoothstep(0.,.045,ice);
+    // Seal even the deepest channel at full cover.
+    sheet=max(sheet,smoothstep(.96,1.,ice));
     float drift=noise(q*vec2(.057,.17)+.25*vein);
     float frost=smoothstep(.28,.76,drift+.18*floe+.14*ice-.26)
-               *smoothstep(.15,5.,edge)*(.28+.72*cycle.w);
+               *smoothstep(.15,5.,edge)*mix(.28+.36*ice,1.,cycle.w);
     float seam=1.-smoothstep(.003,.021,abs(vein-.65));
     vec3 blue=mix(vec3(.32,.49,.57),vec3(.63,.76,.82),floe);
     vec3 crust=mix(blue,vec3(.89,.92,.94),frost);
     crust+=.07*(vein-.65)+.095*seam+.12*(1.-smoothstep(.05,.7,abs(edge)));
     vec3 frozen=mix(crust*(.89*ambientTint+.17*beam*sun.y),mirror,
-                    (.12+.36*pow(1.+ray.y,4.))*(1.-.84*frost));
+                    (.12+.36*pow(1.+ray.y,4.))*(1.-.84*frost)*(1.-.72*ice));
     water=mix(water,frozen,sheet);
     transmission*=1.-sheet;
   }

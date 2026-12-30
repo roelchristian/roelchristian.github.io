@@ -170,6 +170,8 @@ export const controlText={
   'Set air temperature':['Ustaw temperaturę powietrza','Lufttemperatur einstellen'],
   'Follow the daily temperature cycle':['Przywróć dobowy przebieg temperatury','Zum Tagesgang der Temperatur zurückkehren'],
   'Kraków · 1886–1910':['Kraków · 1886–1910','Krakau · 1886–1910'],
+  'Manual temperatures assume sustained conditions. Ice and frost adjust immediately.':['Ręcznie ustawiona temperatura oznacza dłuższy okres takiej pogody. Lód i szron zmieniają się od razu.','Die eingestellte Temperatur gilt als länger anhaltend. Eis und Reif passen sich sofort an.'],
+  'Lake open · Rowing available':['Jezioro wolne od lodu · Łodzie dostępne','See eisfrei · Rudern möglich'],
   'Precipitation follows the temperature.':['Rodzaj opadów zależy od temperatury.','Die Niederschlagsart richtet sich nach der Temperatur.'],
   'Sleet':['Deszcz ze śniegiem','Schneeregen'],
   'Automatic':['Automatycznie','Automatisch'],

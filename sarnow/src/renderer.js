@@ -377,6 +377,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
     if(u.front) gl.uniform4fv(u.front,season.sky);
     if(u.weatherFx) gl.uniform4fv(u.weatherFx,season.fx);
+    if(u.rime) gl.uniform1f(u.rime,season.rime);
     if(u.heat) gl.uniform1f(u.heat,season.heat);
     if(u.frostShutdown) gl.uniform1i(u.frostShutdown,season.temp<=0);
     if(u.laundryOut) gl.uniform1i(u.laundryOut,laundryOut(season,light.hour));

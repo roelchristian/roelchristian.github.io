@@ -47,7 +47,21 @@ export function iceDay(day,phase,serial,seed,options) {
   };
 }
 
-// Carry the actual state through a temperature change. Rain wets the
+// A manual reading describes an established spell, even with time paused.
+// Bound the reserve instead of adding cold on every slider event. Preserve
+// accumulated ice near zero, and never thaw a colder lake during a frost.
+export function conditionSurface(state,temp) {
+  const freeze=Math.min(34,Math.max(0,1.25*(-temp-2)));
+  const thaw=bound((temp-1)/11);
+  const cold=Math.min(34*(1-thaw),Math.max(state.cold,freeze));
+  const frozen=state.frozen?cold>reopenAt:cold>=closeAt;
+  const roof=Math.min(state.roof,1-thaw);
+  const cover=Math.min(state.cover,1-thaw);
+  const wet=Math.min(bound(state.wet+.59*(state.roof-roof)),bound((temp+3)/3));
+  return {...state,cold,frozen,groundTemp:temp,roof,cover,wet};
+}
+
+// Carry the actual state forward as time passes. Rain wets the
 // surface, frost cools it, and only precipitation adds fresh snow.
 const bound=v=>Math.max(0,Math.min(1,v));
 export function advanceSurface(state,air,minutes,seasonDays) {

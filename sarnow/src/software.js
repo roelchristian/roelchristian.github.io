@@ -311,7 +311,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
-      camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
+      camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
@@ -710,6 +710,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
              !(wx< -381 && wz<190 || wx< -495 && wz<215)) {
             const bottom=pixels[i];
             pixels[i]=water;
+            if(ice>=.99 && -dy*95>y) {
+              // Fixed in world space so the surface stays still under wind.
+              const grain=Math.sin(wx*.37+wz*.21)+.54*Math.sin(wz*.69-wx*.23);
+              const vein=Math.max(0,1-25*Math.abs(grain-.13));
+              const light=(grain*13+vein*28)*(1+y/(dy*95));
+              pixels[i]=rgb((185+light)*ambient[0],(197+light)*ambient[1],(205+light)*ambient[2]);
+            }
             if(ice<.99 && -dy*90>y) {
               visibleWater=true;
               const drops=rain>.015 && -dy*18>y ? dropLight(wx,wz,seconds,rain)*smooth(1.5+y/(dy*12)):0;
@@ -897,6 +904,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               ((turf>>8)&255)*(1-f)+(122+chip)*f*earth*ambient[1],
               ((turf>>16)&255)*(1-f)+(88+chip)*f*earth*ambient[2]);
           }
+        }
+        if(weather.rime>0 && cover<1 && !frost) {
+          const f=.46*weather.rime;
+          turf=rgb((turf&255)*(1-f)+194*ambient[0]*f,
+            ((turf>>8)&255)*(1-f)+214*ambient[1]*f,
+            ((turf>>16)&255)*(1-f)+219*ambient[2]*f);
         }
         if(cover<=0) {pixels[i]=turf;continue;}
         let code=finish.carriage;
