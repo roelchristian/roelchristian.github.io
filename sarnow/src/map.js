@@ -450,6 +450,7 @@ export function estateMap(camera,go,resetInput) {
     viewport={x,z,scale:Math.min(sheet.clientWidth/width,h/height,10)};
   }
   function centreHere() {
+    search.blur();
     search.value='';
     savedView=null;
     const span=miniSpan();
