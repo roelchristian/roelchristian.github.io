@@ -9,7 +9,7 @@ import {toEdge,warning,warningDistance,returnDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
 import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {atticRise} from './backStairPlan.js';
-import {cellarHeight} from './cellarPlan.js';
+import {cellarViews} from './cellarPlan.js';
 import {storey} from './palaceStairs.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
 import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
@@ -455,7 +455,7 @@ function step(dt,still) {
 const palaceViews={
   'upper-hall':[5.55,-5.04,1.22,.075,true],
   ...northViews,
-  'cellars':[-5.03,-10.99,-1.69,.064,cellarHeight(-10.99)],
+  ...cellarViews,
   'attic':[4.69,-9.10,1.51,.17,atticRise],
   'dormer':[-7.74,20.14,Math.PI,-.091,atticRise],
   'south-wing':[2.67,15.24,-.54,-.14],

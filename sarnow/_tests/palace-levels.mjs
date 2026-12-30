@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {atticPlan} from '../src/atticPlan.js';
-import {cellarPlan,cellarHeight} from '../src/cellarPlan.js';
+import {cellarPlan,cellarHeight,cellarViews,fittings} from '../src/cellarPlan.js';
 import {atticRise,cellarRise} from '../src/backStairPlan.js';
 import {palaceStep,palaceDoor} from '../src/palaceAccess.js';
 import {palaceRoom} from '../src/indoorMap.js';
@@ -8,6 +8,16 @@ import {position,resumePosition} from '../src/tourState.js';
 import {views} from '../src/estate.js';
 import {palaceVisibility} from '../src/palaceRender.js';
 import {storey,stairWells} from '../src/palaceStairs.js';
+
+// Each placement has one solid footprint, shared with the indoor map.
+// A standing rack must fit between the returns of the outer masonry.
+assert.equal(cellarPlan.furniture.length,fittings.length);
+const solids=[...cellarPlan.furniture,...cellarPlan.walls];
+for(const [i,[a,b,c,d]] of cellarPlan.furniture.entries()) {
+  for(const [l,t,r,u] of solids.slice(i+1))
+    assert(c<=l||a>=r||b>=u||d<=t,'Overlapping cellar fitting '+fittings[i]);
+}
+for(const [,s,,,height] of Object.values(cellarViews)) assert.equal(height,cellarHeight(s));
 
 // Flood from the north landing, with collision and the two changes
 // of cellar height active. Do not use a stair to bypass a wall.
@@ -31,7 +41,7 @@ for(const plan of [atticPlan,cellarPlan]) {
     assert.equal(palaceRoom(s,-11-e,height(s)),key+' · '+name);
   }
   for(const [e,s] of plan.openings) assert.equal(grid[cell(e,s)],1,'Door '+[e,s]);
-  for(const [e,s] of plan===atticPlan?[[4.69,-9.1],[-7.74,20.14]]:[[-5.03,-10.99],[0,28],[0,-28]]) {
+  for(const [e,s] of plan===atticPlan?[[4.69,-9.1],[-7.74,20.14]]:[...Object.values(cellarViews),[0,28],[0,-28]]) {
     assert.equal(grid[cell(e,s)],1);
     const c={...views[0],boats:[],inPalace:true,x:s,z:-11-e,palaceRise:height(s)};
     assert.equal(resumePosition(position(c,false,false))?.palaceRise,height(s));

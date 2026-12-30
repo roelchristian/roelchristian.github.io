@@ -304,11 +304,25 @@ void main() {
     float worn=noise(q*.23);
     base+=.065*tex+.09*(worn-.5)+.08*(noise(floor(q)+.5)-.5);
     base-=max(joint.x,joint.y)*(.055+.115*worn);
+    if(cellar) {
+      float tide=1.-smoothstep(.02,.62,h-.24*worn-.1*tex);
+      base*=1.-tide*(.16+.16*worn);
+    }
+  } else if(type==114.) {
+    // Over-and-under willow rods, fading out before the weave aliases.
+    vec2 q=vec2((abs(N.x)>.68?pos.z:pos.x)*24.,pos.y*53.);
+    float detail=1.-smoothstep(.24,.75,max(fwidth(q.x),fwidth(q.y)));
+    float weave=cos(q.x*3.14159)*cos(floor(q.y)*3.14159);
+    base+=.062*tex+detail*(.082*weave-.126*smoothstep(.32,.5,abs(fract(q.y)-.5)));
   } else if(type==61.) {
     vec2 q=vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
     base+=vec3(1.,.7,.4)*(.11*(noise(q*vec2(116.,3.))-.5)+.042*tex);
   } else if(type==14.) {
     vec2 q=pos.xz/vec2(.68,.54);
+    if(cellar) {
+      q.x+=.5*mod(floor(q.y),2.);
+      base+=.095*(noise(q*1.3)-.5)+.055*tex;
+    }
     vec2 edge=abs(fract(q)-.5);
     base+=.05*tex+.075*(noise(floor(q)+.5)-.5)-.14*smoothstep(.48,.5,max(edge.x,edge.y));
   } else base+=.024*tex;
@@ -338,11 +352,27 @@ void main() {
     float e=-11.-pos.z,s=abs(pos.x);
     vec3 delta;
     if(cellar) {
-      float along=7.*round(s/7.);
-      float room=s>27.?31.:7.*round(s/7.);
+      // Lantern centres in buildCellars. The passage is lit separately
+      // from the two runs of stores, including the cross passages.
+      float room=s<4.4?0.:s<10.?7.:s<19.82?14.5:s<28.?23.5:31.;
       float side=e<0.?-5.5:5.5;
-      if(s>35. && e>4.8) {side=11.75; room=39.;}
-      delta=vec3(s-(abs(e)<2.?along:room),pos.y-20.4,abs(e)<2.?e:e-side);
+      if(s>36.18) {
+        room=39.;
+        side=e< -1.36?-6.:e<4.79?1.6:11.75;
+      } else if(s>34.11) {
+        room=35.2;
+        side=5.6*clamp(round(e/5.6),-1.,2.);
+      } else if(abs(e)<1.36) {
+        side=0.;
+        room=7.*round(s/7.);
+      } else if(room==31.) {
+        if(e>6.43) side=9.6;
+        else if(e>0.) side=4.;
+        else if(pos.x>0.) side=e< -6.46?-8.6:-4.;
+      } else if(room==7. && e>0.) {
+        side=e>5.71 && pos.x>0.?8.7:4.2;
+      }
+      delta=vec3(pos.x-(pos.x<0.?-room:room),pos.y-20.4,side-e);
     } else {
       delta=vec3(s-8.*min(4.,round(s/8.)),h-2.39,e);
       if(s>33.6) delta=vec3(s-35.2,h-2.39,e-6.*clamp(round(e/6.),0.,3.));

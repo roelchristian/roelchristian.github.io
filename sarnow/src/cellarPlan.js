@@ -92,7 +92,7 @@ function place(kind,e,s,w,d) {
 }
 for(const e of [-6.94,-3.42]) for(const s of [-25.58,-21.69,-17.71,-16.05,-12.97,-11.49])
   place('tun',e,s,1.37,1.37);
-for(const s of [-8.85,-5.59,5.64,8.76]) {
+for(const s of [-8.45,-5.59,5.64,8.45]) {
   place('wine',-6.43,s,7.68,.54);
   if(s<0) place('dry',4.59,s,4.72,.54);
   else {
@@ -108,7 +108,7 @@ for(const r of [-1,1]) {
   place('wood',-8.85,37.1*r,3.24,.98);
 }
 for(const s of [-26.27,-20.98,-18.52,-11.24]) place('fruit',5.28,s,5.45,.95);
-for(const s of [11.42,15,21.25,24.18]) place('roots',-4.95,s,4.6,1.12);
+for(const s of [11.42,14.81,21.25,24.18]) place('roots',-4.95,s,4.6,1.12);
 for(const e of [3.86,9.64]) {
   place('water',e,-33.08,e<5?3.3:4.8,.64);
   place('house',e,33.06,e<5?3.3:4.8,.78);
@@ -121,3 +121,40 @@ place('tun',-9.52,-30.42,1.37,1.37);
 place('lamps',1.71,-40.15,4.18,.6);
 place('slide',2.79,39.44,2.42,2.8);
 place('bench',8.65,2.6,4.12,1.18);
+
+// Leave the central gangways clear for moving casks from the south hatch.
+place('cooper',-5.15,-18.87,2.34,.79);
+place('pail',-5.99,-12.97,.46,.46);
+place('pail',-4.38,-21.69,.46,.46);
+place('demijohns',-5.1,-26.79,1.65,.83);
+place('tasting',-5.19,-1.64,2.28,.88);
+place('stool',-6.7,-1.36,.49,.49);
+place('demijohns',-9.39,-6.43,1.56,.84);
+place('demijohns',-3.69,-29.21,1.64,.84);
+place('demijohns',10.91,-6.1,1.56,.84);
+place('demijohns',3.54,-29.33,1.54,.84);
+place('stool',8.04,1.52,.49,.49);
+place('house',8.55,-3.4,5.31,.76);
+place('sacks',3.83,3.25,2.04,1.03);
+place('sacks',10.82,7.35,1.78,.91);
+place('sacks',-4.19,33,2.42,.97);
+place('sacks',-4.33,18.68,1.43,1.06);
+place('sacks',-3.53,26.72,2.48,1.08);
+for(const s of [-17.29,-25.03]) place('hampers',4.25,s,2.06,1.02);
+for(const s of [12.4,26.4]) place('hampers',3.62,s,2.34,1.14);
+for(const r of [-1,1]) place('chopping',-2.71,37.51*r,1.4,1.22);
+place('lampBench',-.32,-38.4,1.05,2.55);
+place('rope',-.13,40.1,1.36,1.12);
+
+// Walk-in starts only. The plan still shows the numbered rooms.
+export const cellarViews={
+  cellars:[-5.03,-10.99,-1.66,-.12],
+  'reserve-wines':[-4.3,.59,-1.93,-.26],
+  'bottling-room':[-5.81,-29.46,-1.89,-.21],
+  'cellar-office':[6.84,.29,1.01,-.23],
+  'fruit-cellar':[4.93,-14.95,-1.55,-.24],
+  'fuel-store':[-5.31,37.25,.71,-.26],
+  'lamp-store':[2.46,-37.12,-2.13,-.22],
+  'cask-slide':[1.35,37.03,1.12,-.05]
+};
+for(const view of Object.values(cellarViews)) view.push(cellarHeight(view[1]));
