@@ -79,7 +79,7 @@ export function mountainDrift() {
   return (seconds,breeze)=>{
     const dt=Math.min(.5,Math.max(0,seconds-(last??seconds)));
     last=seconds;
-    for(let i=0;i<2;i++) offset[i]+=dt*breeze[i]*(3+16*breeze[2]);
+    for(let i=0;i<2;i++) offset[i]+=dt*breeze[i]*22*breeze[2];
     return offset;
   };
 }

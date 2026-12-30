@@ -4,7 +4,7 @@ export const flues=new Map();
 export function hearth([x,y,z],use='house') {
   const seed=Math.abs(Math.sin(x*17.31+z*13.69)*131.8)%1;
   if(use==='house' && seed>.68) return;
-  flues.set(x+','+z,{x,y,z,use,seed,l:x-4,r:x+8,n:z-4,f:z+6,b:y-.1,t:y+11});
+  flues.set(x+','+z,{x,y,z,use,seed,l:x-17,r:x+17,n:z-17,f:z+17,b:y-.1,t:y+11});
 }
 const clamp=t=>Math.max(0,Math.min(t,1));
 function lit(t,a,b) {
@@ -60,10 +60,12 @@ void main(){
   float turn=9.*seed+clock*.91-7.*t;
   float radius=(.22+1.39*t)*(.9+.14*sin(turn*1.7));
   vec3 p=fire.xyz-eye;
-  p.y+=t*(6.6+2.*seed);
-  p.xz+=vec2(3.3,1.35)*t*t*(1.+front.x*.53)+t*vec2(sin(turn),cos(turn*.73))*.56;
+  float spread=breeze.z*t;
+  radius*=1.+.46*spread;
+  p.y+=t*(6.6+2.*seed)*(1.-.62*spread);
+  p.xz+=breeze.xy*13.*spread*(.31+.69*t)+t*vec2(sin(turn),cos(turn*.73))*(.28+.46*breeze.z);
   p+=radius*(rightDir*q.x+upDir*q.y*1.32);
-  opacity=fire.w*(.24+.07*sin(turn))*smoothstep(0.,.065,t)*(1.-smoothstep(.12,1.,t));
+  opacity=fire.w*(1.-.51*spread)*(.24+.07*sin(turn))*smoothstep(0.,.065,t)*(1.-smoothstep(.12,1.,t));
   ash=mix(vec3(.36,.35,.33),vec3(.81,.795,.76),smoothstep(0.,.66,t))*(ambientTint+.28*beam);
   float z=dot(p,forwardDir);
   gl_Position=vec4(vec2(dot(p,rightDir),dot(p,upDir))*lens,projectedDepth(z),z);
@@ -80,19 +82,21 @@ void main(){
 
 // The software view resolves a few soft discs against its existing depth
 // buffer. Never animate an otherwise idle software frame solely for smoke.
-export function softwareSmoke(smoke,n,seconds,project,p,pixels,depth,w,h,focal,light) {
+export function softwareSmoke(smoke,n,seconds,project,p,pixels,depth,w,h,focal,light,breeze) {
   for(let k=0;k<n*4;k+=4) {
     const a=smoke.data,x=a[k],y=a[k+1],z=a[k+2];
     const phase=Math.abs(x*.1417+z*.7369)%1;
     for(let j=0;j<12;j++) {
       const t=(j/12+phase+seconds*.118)%1;
       const turn=9*phase+seconds*.91-7*t;
-      project(0,x+3.5*t*t+.56*t*Math.sin(turn),y+(6.6+2*phase)*t,z+1.42*t*t+.56*t*Math.cos(turn*.73));
+      const spread=breeze[2]*t,drift=13*spread*(.31+.69*t),curl=t*(.28+.46*breeze[2]);
+      project(0,x+breeze[0]*drift+curl*Math.sin(turn),y+(6.6+2*phase)*t*(1-.62*spread),
+        z+breeze[1]*drift+curl*Math.cos(turn*.73));
       const d=p[2];
       if(d<.3) continue;
       const scale=focal/d,u=(w-1)*.5+p[0]*scale,v=(h-1)*.5-p[1]*scale;
-      const r=Math.min(34,Math.max(1,(.34+1.46*t)*scale));
-      const grey=(91+110*t)*light,opacity=a[k+3]*.34*Math.min(1,15*t)*(1-t);
+      const r=Math.min(34,Math.max(1,(.34+1.46*t)*scale*(1+.46*spread)));
+      const grey=(91+110*t)*light,opacity=a[k+3]*(1-.51*spread)*.34*Math.min(1,15*t)*(1-t);
       for(let b=Math.max(0,Math.ceil(v-r));b<=Math.min(h-1,v+r);b++) {
         for(let c=Math.max(0,Math.ceil(u-r));c<=Math.min(w-1,u+r);c++) {
           const i=b*w+c;

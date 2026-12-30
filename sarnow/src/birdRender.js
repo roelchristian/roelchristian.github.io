@@ -3,6 +3,7 @@ import {lakeMistGLSL} from './lakeMist.js';
 const birdMist=`
 uniform vec3 eye,solar,beam,ambientTint;
 uniform vec4 weatherFx;
+uniform vec2 advection;
 uniform sampler2D grain;
 uniform float clock;
 ${lakeMistGLSL}`;

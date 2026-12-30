@@ -20,7 +20,7 @@ float vapourBank(vec3 ray,float nearD,float farD,vec3 centre,vec3 radii,float ph
   // Filter over a wider footprint along a long, grazing line of sight.
   vec2 shoreUV=(point.xz-vec2(-400.,200.))/vec2(800.,600.);
   float water=textureLod(grain,shoreUV,clamp(span*.016,0.,4.)).g;
-  vec2 flow=point.xz-vec2(.27,.104)*clock;
+  vec2 flow=point.xz-.077*advection;
   float loft=point.y-.052*clock;
   vec2 curl=vec2(.18,-.34)*loft+phase;
   float fold=textureLod(grain,(flow*vec2(.034,.053)+curl)/256.,0.).r;

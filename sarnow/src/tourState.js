@@ -21,7 +21,7 @@ const key='sarnow-tour-v1';
 function address() {
   const params=new URLSearchParams(location.search);
   const keys=['view','ride','time','lapse','map','settings'];
-  if(params.has('temp')) keys.push('temp');
+  for(const k of ['temp','wind','from']) if(params.has(k)) keys.push(k);
   if(params.has('weather')) keys.push('weather');
   if(params.has('date') || params.has('season')) keys.push('date','season');
   return JSON.stringify([location.pathname,...keys.map(k=>params.get(k))]);

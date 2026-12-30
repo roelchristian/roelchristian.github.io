@@ -364,6 +364,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let lastShadow=-Infinity,lastKitchen=-Infinity;
   let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry,shadowFrost;
   function calendar(u) {
+    if(u.breeze) gl.uniform4fv(u.breeze,breeze);
+    if(u.advection) gl.uniform2fv(u.advection,travel);
+    if(u.fogDensity) gl.uniform1f(u.fogDensity,season.fog??0);
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
     if(u.front) gl.uniform4fv(u.front,season.sky);
     if(u.weatherFx) gl.uniform4fv(u.weatherFx,season.fx);
@@ -429,6 +432,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1;
   const breeze=new Float32Array(4);
+  let travel;
   let last='', lastWater=-1, drawHorse, lastHorse;
   let streamX,streamZ,nearStream=false;
   const bones=poseBuffer();
@@ -588,8 +592,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       for(let i=0;i<3;i++) litAir[i]=light.ambient[i]+bolt.power*(.53+.09*i);
     }
     const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
-    windFrame(report,seconds,still || !outdoors,breeze);
-    const travel=drift(seconds,breeze);
+    windFrame(report,seconds,!outdoors,breeze);
+    travel=drift(seconds,breeze);
     const fires=smoke.collect(x,z,outdoors,light.hour,report);
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
     // From the crest, a level gaze takes in both millponds. The near-bank
@@ -696,7 +700,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform4fv(land.u.wickets,wickets);
       gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);
       gl.uniform1f(land.u.clock,seconds);
-      gl.uniform4fv(land.u.breeze,breeze);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
       if(camera.service==='mill') {
@@ -928,7 +931,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         inView({l:-460,r:-450,b:.24,t:9.49,n:227,f:233}));
     // No additional pass on a ride. Only wake an otherwise idle outdoor
     // view at a limited rate, leaving shadows and reflections on their budgets.
-    const windDue=breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
+    const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
     const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
     if(mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       pass(false);

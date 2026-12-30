@@ -25,14 +25,15 @@ export function windMargin(kind,tag) {
   return 0;
 }
 
-// Follow the prevailing draught of the chimneys, veering a little at
-// each lull. Weather changes the force, never the time base. All rates
+// X points south, Z west. A wind from north therefore travels along
+// +X and an easterly along +Z. Gusts vary around the mean. All rates
 // are hundredths of a radian per second so the wrapped phase is seamless.
 export function windFrame(weather,seconds,still=false,out=new Float32Array(4)) {
   if(still) return out.fill(0);
   const [cloud,rain,snow,haze]=weather.sky,t=seconds%(200*Math.PI);
-  const angle=.39+.21*Math.sin(t*.14)+.12*Math.sin(t*.33+.53)+.17*(cloud-.3);
-  const force=.34+.27*cloud+.56*rain+.39*snow-.09*haze-.07*(weather.heat??0);
+  const angle=weather.windFrom!==undefined?weather.windFrom*Math.PI/180:.39+.21*Math.sin(t*.14)+.12*Math.sin(t*.33+.53)+.17*(cloud-.3);
+  const speed=weather.windSpeed;
+  const force=speed!==undefined?1.33*speed/(speed+36):.34+.27*cloud+.56*rain+.39*snow-.09*haze-.07*(weather.heat??0);
   const lull=.89+.18*Math.sin(.41*t)+.09*Math.cos(.23*t);
   out[0]=Math.cos(angle);
   out[1]=Math.sin(angle);
@@ -45,7 +46,6 @@ export function windFrame(weather,seconds,still=false,out=new Float32Array(4)) {
 // between widely separated trees the phase never depends on the camera.
 // Gate by squared distance before evaluating any of the three waves.
 export const windGLSL=`
-uniform vec4 breeze;
 const vec4 windResponse[${response.length}]=vec4[${response.length}](
   ${response.map(r=>'vec4('+r.map(v=>v.toFixed(2)).join(',')+')').join(',\n  ')}
 );
@@ -59,7 +59,7 @@ vec3 windOffset(vec3 world, vec3 eyePosition, float species, float bend) {
   float fade=1.-smoothstep(low?324.:3364.,end,d2);
   vec4 r=windResponse[int(species)];
   float t=breeze.w;
-  float gust=sin(.61*t-dot(world.xz,vec2(.078,.032)));
+  float gust=sin(.61*t-dot(world.xz,breeze.xy)*.084);
   // Short stems lean together along their length. The upper canopy
   // lags a little behind the lower branches in a passing gust.
   vec3 point=vec3(world.x,low?0.:world.y,world.z);
@@ -84,7 +84,7 @@ export function windOffset(out,x,y,z,eyeX,eyeZ,species,bend,frame) {
   }
   const start=low?324:3364,f=Math.max(0,(d2-start)/(end-start));
   const fade=1-f*f*(3-2*f),r=response[species],t=frame[3];
-  const gust=Math.sin(.61*t-.078*x-.032*z);
+  const gust=Math.sin(.61*t-.084*(x*frame[0]+z*frame[1]));
   if(low) y=0;
   const spring=Math.sin(r[1]*t-r[3]*(.89*x+.32*y-.61*z)+.51*gust);
   const flutter=Math.sin(r[2]*t-r[3]*(1.32*x-.83*y+1.47*z));

@@ -45,8 +45,8 @@ vec3 atmosphere(vec3 dir) {
   vec3 sky=mix(horizonColour(dir),zenith,gradient);
   sky+=towards*twilight*mix(vec3(.22,.095,.013),vec3(.31,.22,.14),day);
 
-  // A small cyclic drift keeps the cloud field continuous across midnight.
-  vec2 p=dir.xz/(y+.08)*2.6+vec2(27.5,36.)+vec2(solar.z-.68,h-.66)*2.;
+  // Cloud motion is independent of the sun and continues through midnight.
+  vec2 p=dir.xz/(y+.08)*2.6+vec2(27.5,36.)-.0028*advection;
   float density=noise(p)*.54+noise(p*2.4)*.24+noise(p*5.)*.13+noise(p*12.)*.065+noise(p*26.)*.025;
   float cloud=smoothstep(.46,.76,density+.055*cycle.w+.025*cycle.y+.3*(front.x-.27))*smoothstep(0.,.19,y);
   float overcast=smoothstep(.46,.97,front.x);

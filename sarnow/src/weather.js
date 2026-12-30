@@ -94,13 +94,23 @@ export function weatherAt(day,minute,serial,seed,options=defaults,held=null) {
 // These are visit controls. A fixed sky leaves the seasonal clock and
 // the underlying temperature history of the lake intact.
 export const weatherModes={
-  auto:'Automatic',clear:'Clear',overcast:'Overcast',light:'Light rain',
-  heavy:'Heavy rain',mist:'Morning mist',snow:'Snowfall',storm:'Thunderstorm'
+  auto:'Automatic',clear:'Clear',partly:'Partly cloudy',overcast:'Overcast',
+  haze:'Haze',mist:'Morning mist',fog:'Dense fog',drizzle:'Drizzle',
+  showers:'Passing showers',light:'Light rain',heavy:'Heavy rain',storm:'Thunderstorm',
+  sleet:'Sleet',flurries:'Snow flurries',snow:'Snowfall',blizzard:'Heavy snow'
 };
 const skies={
+  partly:[.46,0,0,.055],haze:[.14,0,0,.52],fog:[.91,0,0,.96],
+  drizzle:[.89,.088,0,.42],showers:[.62,.48,0,.31],
+  sleet:[.97,.32,.32,.53],flurries:[.63,0,.18,.25],blizzard:[1,0,1,.92],
   clear:[.035,0,0,.012],overcast:[.96,0,0,.17],light:[.78,.23,0,.26],
   heavy:[.98,.91,0,.69],mist:[.23,0,0,.35],snow:[.94,0,.79,.56],storm:[1,.97,0,.79]
 };
+
+// Unevenly spaced breaks between cells, in estate minutes.
+function passingCell(d) {
+  return ramp(-.55,.67,.74*Math.cos(d*.132)+.48*Math.cos(d*.057));
+}
 
 // A held thermometer takes precedence over a weather preset. Keep
 // the selected front so warming a snowfall brings rain and cooling it
@@ -110,35 +120,59 @@ export function forecast(profile,history,mode,spell,minute,held=null) {
   if(mode!=='auto') {
     w.condition=weatherModes[mode];
     w.sky=skies[mode];
+    const passing=mode==='showers' || mode==='flurries';
+    if(passing) {
+      const cell=passingCell(minute-spell.start);
+      w.sky=[.45+.43*cell,w.sky[1]*cell,w.sky[2]*cell,.1+.26*cell];
+    }
     if(held!==null) {
       const [cloud,rain,snow,haze]=w.sky;
       const amount=rain+snow,liquid=ramp(-1,2,held);
       w.sky=[cloud,amount*liquid,amount*(1-liquid),clamp(haze+.53*ramp(28,36,held))];
       w.storm=mode==='storm'?ramp(8,14,held):0;
       if(amount) {
-        w.condition=w.storm>.16?'Thunderstorm':liquid===0?'Snowfall':liquid<1?'Sleet':
-          amount>.5?'Heavy rain':'Light rain';
+        if(liquid>0 && liquid<1) w.condition='Sleet';
+        else if(!liquid && rain) w.condition=mode==='showers'?'Snow flurries':'Snowfall';
+        else if(liquid && snow) w.condition=mode==='flurries'?'Passing showers':amount>.5?'Heavy rain':'Light rain';
+        else if(mode==='storm' && w.storm<=.16) w.condition='Heavy rain';
       }
-      w.mist=mode==='mist'?1:0;
+      w.mist=Number(mode==='mist' || mode==='fog');
       w.temp=held;
       w.heat=ramp(24,34,held);
     } else {
-      const [,rain,snow]=w.sky;
       w.storm=Number(mode==='storm');
-      w.mist=Number(mode==='mist');
-      if(snow) w.temp=Math.min(-.6,w.temp);
-      if(rain) w.temp=Math.max(w.storm?14:2,w.temp);
+      w.mist=Number(mode==='mist' || mode==='fog');
+      if(mode==='sleet') w.temp=.5;
+      else if(skies[mode][2]) w.temp=Math.min(-.6,w.temp);
+      else if(skies[mode][1]) w.temp=Math.max(w.storm?14:2,w.temp);
       w.heat=ramp(24,34,w.temp);
       // Preserve the previous spell's surface state while the new sky
       // takes effect. A paused clock holds the amount of water and snow.
       const elapsed=Math.max(0,minute-spell.start);
       const {wet,roof}=spell;
-      const melt=Math.exp(-elapsed*(.00065*Math.max(0,w.temp)+.009*rain));
-      w.roof=snow?1-(1-Math.max(.32,roof))*Math.exp(-elapsed/74):roof*melt;
-      w.wet=rain?1-(1-Math.max(wet,.36+.45*rain))*Math.exp(-elapsed*rain/22):
-        clamp(wet*Math.exp(-elapsed/(mode==='clear'?67:145))+.37*roof*(1-melt)*Math.exp(-elapsed/145));
-      if(snow) w.cycle[3]=Math.max(w.cycle[3],.84*w.roof);
-      if(rain) w.cycle[3]*=melt;
+      if(passing) {
+        // Hold moisture through the breaks. Integrate the recent cells
+        // in short steps, with bounded work even after a long visit.
+        const start=Math.max(0,elapsed-240);
+        w.wet=wet*Math.exp(-start/145);
+        w.roof=roof*Math.exp(-start*.00065*Math.max(0,w.temp));
+        for(let m=start;m<elapsed;m+=5) {
+          const dt=Math.min(5,elapsed-m);
+          const cell=passingCell(m+.5*dt);
+          const rain=skies[mode][1]*cell,snow=skies[mode][2]*cell;
+          w.roof=clamp(w.roof*Math.exp(-dt*(.00065*Math.max(0,w.temp)+.009*rain))+dt*snow*.01);
+          w.wet=clamp(w.wet*Math.exp(-dt/145)+dt*rain*.035);
+        }
+        w.cycle[3]=Math.max(w.cycle[3],.84*w.roof);
+      } else {
+        const [,rain,snow]=w.sky;
+        const melt=Math.exp(-elapsed*(.00065*Math.max(0,w.temp)+.009*rain));
+        w.roof=snow?1-(1-Math.max(.32,roof))*Math.exp(-elapsed/74):roof*melt;
+        w.wet=rain?1-(1-Math.max(wet,.36+.45*rain))*Math.exp(-elapsed*rain/22):
+          clamp(wet*Math.exp(-elapsed/(mode==='clear'?67:145))+.37*roof*(1-melt)*Math.exp(-elapsed/145));
+        if(rain) w.cycle[3]*=melt;
+        if(snow) w.cycle[3]=Math.max(w.cycle[3],.84*w.roof);
+      }
     }
   }
   // Open leads give off less vapour as the ice closes over them.
@@ -148,5 +182,34 @@ export function forecast(profile,history,mode,spell,minute,held=null) {
   }
   if(held!==null && w.sky[1]>.01 && w.sky[2]>.01) w.condition='Sleet';
   w.fx=[w.mist,w.wet,w.roof,w.storm];
+  return w;
+}
+
+// Speeds are mean km/h. Bearings run clockwise from north and name
+// the source of the air, even when the visitor turns or uses the scope.
+export const windLimits={speed:108,from:360};
+export function windValue(key,value) {
+  if(typeof value==='string' && /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())) value=Number(value);
+  return Number.isFinite(value) && Object.hasOwn(windLimits,key)?
+    clamp(Math.round(value),0,windLimits[key]):null;
+}
+
+export function localWind(w,time,seed,options,mode,wind) {
+  const [cloud,rain,snow]=w.sky;
+  const t=time/1440,variation=[0,.5,1,1.35][climateChoices.variability.indexOf(options.variability)];
+  const heading=263+variation*(328*(front(seed,21,t/1.47)-.5)+46*(front(seed,22,t/.38)-.5));
+  const synoptic=variation*(front(seed,23,t/.47)-.5)*13;
+  const base=6+10*cloud+15*rain+9*snow+26*w.storm+synoptic;
+  const exposure=mode==='fog' || mode==='mist' ? .19 :
+    mode==='haze' ? .52 : mode==='blizzard' ? 1.64 : mode==='auto' ? 1-.6*w.mist : 1;
+  w.windSpeed=wind.speed??Math.max(1,Math.round(exposure*base));
+  w.windFrom=wind.from??Math.round((heading+360)%360)%360;
+  // A brisk wind shreds the shallow banks first. A foggy air mass
+  // still restricts visibility even after the lake vapour disperses.
+  const scatter=ramp(6,52,w.windSpeed);
+  w.mist*=1-.93*scatter;
+  w.fx[0]=w.mist;
+  w.fog=mode==='fog'?1-.62*scatter:0;
+  if(w.fog) w.sky=[cloud,rain,snow,.47+.49*w.fog];
   return w;
 }

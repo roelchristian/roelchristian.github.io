@@ -15,7 +15,7 @@ import {aggregate} from './shoreline.js';
 import {softwareWear} from './roadWear.js';
 import {harvestVisible} from './harvestSeason.js';
 import {laundryOut} from './laundry.js';
-import {currentMap,currentLight,pondLight,strokes} from './current.js';
+import {currentMap,currentLight,pondLight,skyTexture,strokes} from './current.js';
 import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
 import {hillSheet,hillMask} from './hillWalk.js';
@@ -255,7 +255,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
-      camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
+      camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
@@ -278,7 +278,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
     const windDue=!still && !parish && !camera.inSee && (!enclosed || throughWindow) && seconds-lastWater>=1/12;
     if(last===key && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
-    windFrame(weather,seconds,still || (enclosed && !throughWindow),breeze);
+    windFrame(weather,seconds,enclosed && !throughWindow,breeze);
     const travel=drift(seconds,breeze),[snowLine,cloudBase,scud,pool]=mountainWeather(weather);
     movingStud=false;
     visibleWater=false;
@@ -300,7 +300,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     // Match the hilltop WebGL haze in the eyepiece, including wet days.
-    const hazeRange=camera.scope?3910/(1+haze*3):(740+high*1480)/(1+haze*2.2+.35*cloud*cloud);
+    const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?3910/(1+haze*3):(740+high*1480)/(1+haze*2.2+.35*cloud*cloud));
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
     const clip=camera.scope?2.4:.12;
     buffer.begin(focal,clip);
@@ -622,7 +622,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             pixels[i]=water;
             if(ice<.99 && -dy*90>y) {
               visibleWater=true;
-              const light=pondLight(wx,wz,seconds)*(1-ice)*(1+y/(dy*90));
+              const light=pondLight(wx,wz,seconds,breeze,travel,rain)*(1-ice)*(1+y/(dy*90));
               pixels[i]=rgb((75+ice*110+light)*ambient[0],(122+ice*75+light)*ambient[1],(141+ice*64+light)*ambient[2]);
             }
             if(inv>1/32 && ice<.97) {
@@ -641,7 +641,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             continue;
           }
         }
-        if(!inv) {pixels[i]=sky;continue;}
+        if(!inv) {
+          pixels[i]=sky;
+          if(dy>.012 && cloud>.06) {
+            const scale=2.6/(dy+.08*Math.sqrt(1+u*u+v*v));
+            const texture=skyTexture((sy*d+cy*u)*scale-.0028*travel[0],(-cy*d+sy*u)*scale-.0028*travel[1]);
+            const cloudMask=smooth((texture+.49*cloud-.16)*3.6)*smooth(dy/.16);
+            const shade=cloudMask*(1.23-.34*cloud+.27*texture);
+            pixels[i]=rgb((sky&255)*(1-cloudMask)+hazeR*shade,
+              ((sky>>8)&255)*(1-cloudMask)+hazeG*shade,((sky>>16)&255)*(1-cloudMask)+hazeB*shade);
+          }
+          continue;
+        }
         if((pixels[i]>>>24)===252) {
           const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
           const light=basinLight(wx,wz,seconds,y+dy/inv>21.8)+32*(1-Math.min(1,-dy*2));
@@ -768,26 +779,28 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const mid=.5*(a+b),wx=x+dx*mid,wz=z+dz*mid,wy=y+dy*mid;
           const edge=1-(wx/308)**2-((wz-455)/155)**2-((wy-lift)/9)**2;
           if(edge<=0) continue;
-          const folds=.85+.13*Math.sin(.093*wx+.043*wz-.03*seconds)+.12*Math.cos(.14*wz-.04*wx-.07*seconds);
+          const tx=wx-.077*travel[0],tz=wz-.077*travel[1];
+          const folds=.85+.23*Math.sin(.093*tx+.043*tz)+.18*Math.cos(.14*tz-.04*tx);
           const f=mist*(1-Math.exp(-.023*(b-a)*edge*folds)),c=pixels[i];
           pixels[i]=rgb((c&255)*(1-f)+hazeR*f,((c>>8)&255)*(1-f)+hazeG*f,((c>>16)&255)*(1-f)+hazeB*f);
         }
       }
     }
     const fires=smoke.collect(x,z,enclosed?throughWindow:seen,sky.hour,weather);
-    if(fires) softwareSmoke(smoke,fires,seconds,project,p,pixels,depth,w,h,focal,ambient[0]+.28*beam[0]);
+    if(fires) softwareSmoke(smoke,fires,seconds,project,p,pixels,depth,w,h,focal,ambient[0]+.28*beam[0],breeze);
     if(fireworks!==null && (enclosed?throughWindow:seen)?.(fireworkBounds))
       softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal);
     if(!still && !enclosed && !parish && !camera.inSee && !glassRoom(x,z) && rain+flakes>.035) {
       // Sparse world-space precipitation with the same depth test as the
       // scene. No second raster pass on machines without WebGL.
       const wrap=t=>t-16*Math.floor((t+8)/16);
+      const slant=(cy*breeze[0]+sy*breeze[1])*breeze[2]*.79;
       const count=Math.min(1800,w*h/95)*(rain+flakes);
       const light=.31+.69*ambient[2];
       for(let i=1;i<=count;i++) {
         const seed=(i*.754877666)%1,flake=(i*.618034)%1<flakes/(rain+flakes);
-        const dx=wrap(i*5.3821+seconds*(flake?.34:1.8)-x);
-        const dz=wrap(i*1.3741+seconds*(flake?.22:.73)-z);
+        const dx=wrap(i*5.3821+travel[0]*(flake?.19:.39)-x);
+        const dz=wrap(i*1.3741+travel[1]*(flake?.19:.39)-z);
         const dy=wrap(seed*16-seconds*(flake?.75+.64*seed:9+4*seed)-y);
         const ahead=sy*dx-cy*dz,dist=sp*dy+cp*ahead;
         if(dist<1 || dist>8) continue;
@@ -797,7 +810,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const length=flake?1:Math.min(9,Math.ceil(focal*.09/dist));
         const f=(flake?.79:.32)*smooth((8-dist)*.4);
         for(let j=0;j<length && v+j<h;j++) {
-          const k=(v+j)*w+u;
+          const col=u+Math.round(j*slant);
+          if(col<0 || col>=w) break;
+          const k=(v+j)*w+col;
           if(depth[k]*dist>=1) break;
           const c=pixels[k];
           pixels[k]=rgb((c&255)*(1-f)+211*light*f,((c>>8)&255)*(1-f)+229*light*f,((c>>16)&255)*(1-f)+247*light*f);

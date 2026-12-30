@@ -1,5 +1,5 @@
 import {iceDay,advanceSurface,readSurface} from './lakeIce.js';
-import {fixedTemperature,weatherModes,forecast,climateChoices,defaults,weatherAt} from './weather.js';
+import {windValue,localWind,fixedTemperature,weatherModes,forecast,climateChoices,defaults,weatherAt} from './weather.js';
 import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt,tourDay} from './seasons.js';
 
 // The estate keeps local solar time. Water, riding and other motion keep
@@ -13,6 +13,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   let phase=phaseOf(day),serial=day;
   let options={...defaults},report,stamp,lake;
   let held=fixedTemperature(params.get('temp')),surface=null;
+  let wind={speed:windValue('speed',params.get('wind')),from:windValue('from',params.get('from'))};
   const requested=params.get('weather');
   let mode=Object.hasOwn(weatherModes,requested)?requested:'auto',spell=null;
   const newSeed=()=>Math.floor(Math.random()*4294967296);
@@ -56,10 +57,11 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     return forecast(air,{ice:0},mode,spell,time,held);
   }
   function temperatureReport(time) {
-    // Commit full hours only. Partial hours are sampled from the same
-    // checkpoint on each frame, regardless of time-lapse or frame rate.
-    while(surface.at+60<=time)
-      surface=advanceSurface(surface,airAt(surface.at+30),60,options.seasonDays);
+    // Sample brief showers more often than a steady front. Commit only
+    // whole steps so changing frame rate never changes the accumulation.
+    const step=mode==='showers' || mode==='flurries'?5:60;
+    while(surface.at+step<=time)
+      surface=advanceSurface(surface,airAt(surface.at+step/2),step,options.seasonDays);
     const remaining=time-surface.at;
     const current=remaining?advanceSurface(surface,airAt(surface.at+remaining/2),remaining,options.seasonDays):surface;
     return readSurface(current,airAt(time));
@@ -77,6 +79,14 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   }
   return {
     get options(){return options;},
+    get wind(){return {...wind};},
+    setWind(key,value) {
+      const next=windValue(key,value);
+      if((next===null && value!==null) || !Object.hasOwn(wind,key) || wind[key]===next) return;
+      tick();
+      wind={...wind,[key]:next};
+      report=null;
+    },
     get temperature(){return held;},
     setTemperature(value) {
       const next=fixedTemperature(value);
@@ -119,7 +129,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         if(held!==null && !surface) startSurface();
         if(surface) {
           if(mode!=='auto' && !spell) spell={start:time,wet:surface.wet,roof:surface.roof};
-          report=temperatureReport(time);
+          report=localWind(temperatureReport(time),time,seed,options,mode,wind);
           stamp=minute;
           return report;
         }
@@ -129,13 +139,14 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         // accumulating as the clock runs, just like a manual selection.
         if(mode!=='auto' && !spell) spell={start:time-120,wet:0,roof:history.roof};
         report=forecast(weatherAt(day,minute,serial,seed,options),history,mode,spell,time);
+        localWind(report,time,seed,options,mode,wind);
         stamp=minute;
       }
       return report;
     },
     snapshot(){
       if(surface || held!==null) void this.weather;
-      return {minutes,day,running,speed,phase,serial,seed,mode,spell,held,surface};
+      return {minutes,day,running,speed,phase,serial,seed,mode,spell,held,surface,wind:{...wind}};
     },
     restoreCycle(saved){
       if(Object.hasOwn(weatherModes,saved.mode)) mode=saved.mode;
@@ -146,6 +157,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         phase=saved.phase;
       if(Number.isSafeInteger(saved.serial) && saved.serial>0) serial=saved.serial;
       if(Object.hasOwn(saved,'held')) held=fixedTemperature(saved.held);
+      if(saved.wind) wind={speed:windValue('speed',saved.wind.speed),from:windValue('from',saved.wind.from)};
       const v=saved.surface;
       surface=v && Number.isSafeInteger(v.at) && v.at<=instant() && instant()-v.at<60 &&
         typeof v.frozen==='boolean' && Number.isFinite(v.cold) && v.cold>=0 && v.cold<=34 &&

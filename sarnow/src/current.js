@@ -71,7 +71,7 @@ export function currentMap(xyz,bytes,i) {
 }
 
 // Small, repeating, bilinearly filtered field for the CPU renderer. The
-// sky and all opaque pixels skip it. No geometry changes between frames.
+// sky shares the water texture. No geometry changes between frames.
 const field=new Float32Array(128*128),rng=randomStream(177);
 for(let i=0;i<field.length;i++) field[i]=rng()-.5;
 function sample(u,v) {
@@ -96,7 +96,11 @@ export function currentLight(map,x,z,seconds) {
   return light+Math.min(121,Math.max(0,foam*318));
 }
 
-export function pondLight(x,z,seconds) {
+export function skyTexture(x,z) {
+  return .66*sample(x,z)+.24*sample(x*2.42,z*2.42)+.1*sample(x*7,z*7);
+}
+
+export function pondLight(x,z,seconds,breeze,travel,rain=0) {
   let spill=0;
   if(x< -328 && x> -486 && z>246 && z<361) {
     const outlet=x< -470,lower=x< -400;
@@ -105,6 +109,12 @@ export function pondLight(x,z,seconds) {
     const s=u*a+v*b,t=v*a-u*b;
     if(s>.55 && Math.abs(t)<(outlet?2:3.4))
       spill=126*Math.max(0,1-(s-.55)/(outlet?3:5))*(sample(s*3-seconds*4.2,t*10)+.5);
+  }
+  if(breeze) {
+    const a=sample((x-.048*travel[0])*.7,(z-.048*travel[1])*3.8);
+    const b=sample((x-.026*travel[0])*5.2,(z-.026*travel[1])*1.4);
+    const ripples=rain>0?rain*31*sample(x*9+seconds*2,z*13):0;
+    return spill+ripples+76*breeze[2]*((.32+.68*Math.abs(breeze[1]))*a+(.32+.68*Math.abs(breeze[0]))*b);
   }
   return spill+34*sample(x*.7+seconds*.23,z*3.8+seconds*.61)+
     14*sample(x*1.4-seconds*.16,z*8.2-seconds*.58);

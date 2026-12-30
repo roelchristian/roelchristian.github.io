@@ -1,5 +1,5 @@
 import {t} from './i18n.js';
-import {climateChoices,weatherModes,temperatureLimits,fixedTemperature} from './weather.js';
+import {climateChoices,weatherModes,windLimits,windValue,temperatureLimits,fixedTemperature} from './weather.js';
 import {dateLabel,presets,sunPath} from './seasons.js';
 
 const format=m=>pad(Math.floor(m/60))+':'+pad(m%60);
@@ -51,6 +51,48 @@ export function timeControls(clock,changeSetting) {
   temperature.onkeydown=e=>{
     if(e.key==='Enter') {e.preventDefault();temperature.blur();}
   };
+  const windControls=Object.keys(windLimits).map(key=>{
+    const id='wind-'+key+'-';
+    const number=document.getElementById(id+'value'),bar=document.getElementById(id+'range');
+    const auto=document.getElementById(id+'auto');
+    for(const input of [number,bar]) {
+      input.min=0;
+      input.max=windLimits[key];
+    }
+    const current=()=>key==='speed'?clock.weather.windSpeed:clock.weather.windFrom;
+    const set=value=>{clock.setWind(key,value);update();};
+    auto.onclick=()=>set(null);
+    bar.oninput=()=>set(bar.valueAsNumber);
+    number.onchange=()=>{
+      const value=windValue(key,number.valueAsNumber);
+      if(value!==null) set(value);
+      number.value=current();
+    };
+    number.onblur=()=>{number.value=current();};
+    number.onkeydown=e=>{
+      if(e.key==='Enter') {e.preventDefault();number.blur();}
+    };
+    return (wind,point)=>{
+      const value=current();
+      auto.setAttribute('aria-pressed',wind[key]===null);
+      if(document.activeElement!==number) number.value=value;
+      bar.value=value;
+      bar.setAttribute('aria-valuetext',value+(key==='speed'?' km/h':'° '+point));
+    };
+  });
+  const compass=document.getElementById('wind-compass');
+  const pointLabel=document.getElementById('wind-point');
+  const strength=document.getElementById('wind-strength');
+  function showWind({windSpeed:v,windFrom:from}) {
+    const german=document.documentElement.lang==='de';
+    const point='N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')[Math.round(from/22.5)%16];
+    const label=german?point.replaceAll('E','O'):point;
+    compass.children[1].textContent=german?'O':'E';
+    pointLabel.textContent=label;
+    strength.textContent=t(!v?'Calm':v<12?'Light wind':v<29?'Moderate wind':v<62?'Strong wind':'Gale');
+    const wind=clock.wind;
+    for(const display of windControls) display(wind,label);
+  }
   const forecast=document.getElementById('conditions');
   const lake=document.getElementById('lake-status');
   const baseline=document.getElementById('climate-mean');
@@ -75,6 +117,7 @@ export function timeControls(clock,changeSetting) {
     }
     if(report!==clock.weather) {
       report=clock.weather;
+      showWind(report);
       shuffle.disabled=options.variability==='Off' || clock.weatherMode!=='auto';
       const auto=clock.temperature===null;
       automatic.setAttribute('aria-pressed',auto);

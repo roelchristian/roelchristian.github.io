@@ -61,7 +61,9 @@ ${harvestColour}
 uniform vec4 weatherFx; // lake mist, surface water, roof snow, storm
 uniform vec4 lightning; // direction from the observer and strength of the pulse
 uniform vec4 front; // cloud, rain, snowfall and haze
-uniform float heat;
+uniform float heat, fogDensity;
+uniform vec4 breeze; // downwind XZ, bending force and gust phase
+uniform vec2 advection; // integrated drift, shared by all views
 uniform bool frostShutdown;
 // Match the cool wooded floor of distant valleys to the foot of the
 // mountain panorama, preserving warmer air in the middle distance.
@@ -78,7 +80,7 @@ float aerialMist(float d,float lowland,float damp) {
   // The nearer woods keep their silhouettes as successive belts
   // disappear into rain. Clear air restores the distant tree line.
   float veil=mix(lowland,mix(thin,1.,smoothstep(1710.,2510.,d)),high);
-  float extinction=.0007*front.x*front.x+.0017*front.y+.0023*front.z;
+  float extinction=.012*fogDensity+.0007*front.x*front.x+.0017*front.y+.0023*front.z;
   return 1.-(1.-veil)*exp(-extinction*max(d-26.,0.));
 }
 `;
@@ -1560,23 +1562,27 @@ void main(){
   vec2 shoreUV=clamp((q-vec2(-400.,200.))/vec2(800.,600.),vec2(.002),vec2(.998));
   float bank=127.5*textureLod(grain,shoreUV,0.).g;
   float fetch=smoothstep(.4,26.,bank);
-  float wind=(.68+.32*front.x+.49*weatherFx.w)*(1.-.51*weatherFx.x);
-  // Long oblique gusts modulate the two crossing sets of capillary waves.
-  float gust=noise(q*vec2(.052,.12)+clock*vec2(.063,.085));
-  float swell=sin(dot(q,vec2(.62,2.28))+clock*1.62+2.2*gust);
-  float a=noise(q*vec2(.7,3.8)+clock*vec2(.23,.61)+.24*swell);
-  float b=noise(q*vec2(1.4,8.2)-clock*vec2(.16,.58));
-  vec2 ripple=vec2(a-b,a+b-1.)*(.53+.73*gust+front.y*.53);
-  ripple+=vec2(.072,.137)*swell*(1.-smoothstep(35.,165.,d));
+  float wind=2.21*breeze.z;
+  // Advect both wave trains in world space. A change of bearing
+  // changes the slope and travel, without rotating the entire lake.
+  vec2 down=breeze.xy,across=vec2(-down.y,down.x);
+  float gust=noise((q-.19*advection)*vec2(.052,.12));
+  vec2 broad=q-.083*advection;
+  float swell=sin(dot(broad,vec2(.62,2.28))+2.2*gust)*abs(down.y)
+    +sin(dot(broad,vec2(2.28,-.62))+2.2*gust)*abs(down.x);
+  float a=noise((q-.048*advection)*vec2(.7,3.8)+.24*swell);
+  float b=noise((q-.026*advection)*vec2(5.2,1.4));
+  vec2 ripple=(across*.61*(a-b)+down*(a+b-1.))*(.49+.63*gust);
+  ripple+=down*.14*swell*(1.-smoothstep(35.,165.,d));
   // Short chop dies away behind the island and among the sedges.
-  float streak=noise(q*vec2(.085,.59)+vec2(.14,.05)*clock+.16*swell);
+  float streak=noise((q-.085*advection)*vec2(.085,.59)+.16*swell);
   ripple*=wind*(.48+.58*fetch)*(.69+.62*streak);
   // The two short trains meet at an angle, breaking the reflected
   // tree line into small glints rather than uniform horizontal bands.
-  vec2 shear=mat2(.87,.49,-.49,.87)*q;
-  float chop=noise(shear*vec2(3.6,11.3)+clock*vec2(.7,1.1));
-  float capillary=noise(q*vec2(14.3,6.1)-clock*vec2(.85,.27));
-  ripple+=vec2(chop-capillary,chop+capillary-1.)*wind*.32*(1.-smoothstep(14.,68.,d));
+  vec2 shear=mat2(.87,.49,-.49,.87)*(q-.019*advection);
+  float chop=noise(shear*vec2(3.6,11.3));
+  float capillary=noise((q-.012*advection)*vec2(14.3,6.1));
+  ripple+=(across*(chop-capillary)+down*(chop+capillary-1.))*wind*.32*(1.-smoothstep(14.,68.,d));
   float lap=sin(4.65*bank-clock*2.39+2.3*gust+.61*swell);
   ripple.y+=.083*(1.-smoothstep(0.,4.,bank))*lap*wind;
   if(front.y>.01 && d<80.) {
@@ -1697,13 +1703,11 @@ void main(){
   seed+=dot(seed,seed.yzx+33.33);
   seed=fract((seed.xxy+seed.yzz)*seed.zyx);
   snow=step(fract(id*.61803),front.z/max(.001,front.y+front.z));
-  vec3 speed=mix(vec3(1.8,-9.-4.*seed.x,.73),vec3(.34,-.75-.64*seed.x,.22),snow);
-  // Bounded crosswind displacement avoids teleporting drops when a
-  // gust changes intensity during a long visit.
-  float gust=sin(.93*clock+seed.x*2.);
-  vec3 p=seed*20.+speed*clock-eye;
-  p.xz+=vec2(1.,.4)*gust*(.16+.54*weatherFx.w);
-  speed.x+=weatherFx.w*(2.7+.67*gust);
+  float scale=mix(.39,.19,snow);
+  vec3 speed=vec3(breeze.xy*22.*breeze.z*scale,mix(-9.-4.*seed.x,-.75-.64*seed.x,snow)).xzy;
+  vec3 p=seed*20.-eye;
+  p.y+=speed.y*clock;
+  p.xz+=advection*scale+breeze.xy*breeze.z*.59*sin(.93*clock+seed.x*2.);
   p.xz+=snow*.29*vec2(sin(clock*1.6+id),cos(clock+id));
   p=mod(p+10.,20.)-10.;
   float d=length(p);

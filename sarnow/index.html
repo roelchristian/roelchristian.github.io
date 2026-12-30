@@ -34,8 +34,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=stable-wood-1">
-  <link rel="stylesheet" href="./settings.css?v=stable-wood-1">
+  <link rel="stylesheet" href="./style.css?v=valley-wind-1">
+  <link rel="stylesheet" href="./settings.css?v=valley-wind-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -185,13 +185,27 @@
       </select>
       <div id="weather-line"><span id="conditions"></span><button id="shuffle-weather" title="Generate a new weather sequence">New weather</button></div>
       <label for="weather-mode">Weather</label><select id="weather-mode"></select>
-      <div id="thermometer">
+      <div id="thermometer" class="weather-control">
         <label for="temperature-value">Temperature</label>
         <div class="temp-entry"><input id="temperature-value" type="number" step="0.1" aria-label="Air temperature in degrees Celsius" aria-describedby="temp-limits"><span>°C</span></div>
         <button id="temperature-auto" type="button" aria-pressed="true" title="Follow the daily temperature cycle">Automatic</button>
         <input type="range" id="temperature-range" step="0.1" aria-label="Set air temperature" aria-describedby="temp-limits">
         <div id="temp-limits"><span></span><span>Kraków · 1886–1910</span><span></span></div>
         <p id="temp-note" hidden>Precipitation follows the temperature.</p>
+      </div>
+      <div class="weather-control" id="wind-speed">
+        <label for="wind-speed-value">Wind speed</label>
+        <div class="temp-entry"><input type="number" id="wind-speed-value" step="1" aria-label="Wind speed in km/h"><span>km/h</span></div>
+        <button type="button" id="wind-speed-auto" aria-pressed="true" title="Automatic wind speed">Automatic</button>
+        <input type="range" id="wind-speed-range" aria-label="Wind speed in km/h">
+        <div class="wind-scale"><span>0</span><span id="wind-strength"></span><span>108 km/h</span></div>
+      </div>
+      <div class="weather-control" id="wind-from">
+        <label for="wind-from-value">Wind from</label>
+        <div class="temp-entry"><input type="number" id="wind-from-value" step="1" aria-label="Wind from, in degrees"><span>°</span><strong id="wind-point"></strong></div>
+        <button type="button" id="wind-from-auto" aria-pressed="true" title="Automatic wind direction">Automatic</button>
+        <input type="range" id="wind-from-range" aria-label="Wind from, in degrees">
+        <div class="wind-scale" id="wind-compass" aria-hidden="true"><span>N</span><span>E</span><span>S</span><span>W</span><span>N</span></div>
       </div>
       <label for="severity">Severity</label><select id="severity" name="severity"></select>
       <label for="variability">Variability</label><select id="variability" name="variability"></select>
