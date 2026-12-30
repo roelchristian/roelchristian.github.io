@@ -58,9 +58,10 @@ export function createSettings(onChange,onReset) {
       ${toggle('followRoads','Follow roads on horseback','Hold forward to follow the road. Steer to leave it.')}
       ${toggle('reducedMotion','Reduce motion')}
       <details>
-        <summary>Advanced <small>Horse coat and camera</small>
+        <summary>Advanced <small>Horse, camera and performance</small>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
+        ${toggle('renderStats','Show FPS and rendering statistics','Frame rate, peak frame time, draw calls, triangles and resolution.')}
         <fieldset>
           <legend>Horse coat <output></output></legend>
           <div class="choices coats">${COATS.map(swatch).join('')}</div>

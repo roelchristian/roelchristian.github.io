@@ -20,6 +20,7 @@ import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
+import {renderStats} from './renderStats.js';
 import {gardenViews,glassRoom,atGardenDoor} from './glassPlan.js';
 import {peonyView} from './peonies.js';
 import {terrain,ground,views,clamp,onIsland} from './estate.js';
@@ -51,6 +52,7 @@ const defaultHint=hint.textContent;
 const well=views.findIndex(v=>v.label==='Well');
 if(!touch) setTimeout(()=>{hint.style.opacity=0;},5500);
 
+const meter=renderStats($('#render-stats'));
 const preferencesStore=preferences(touch,reducedMotion);
 let settings,clock;
 const settingsButton=$('#settings-toggle');
@@ -63,6 +65,7 @@ const settingsDialog=$('#settings');
 function applySettings() {
   settings=preferencesStore.current();
   clock?.configure(settings);
+  meter.toggle(settings.renderStats);
   camera.coat=settings.coat;
   camera.fov=settings.fov;
   document.body.classList.toggle('reduce-motion',settings.reducedMotion);
@@ -546,7 +549,7 @@ export function start() {
     card.querySelector('div').textContent=site.line;
   }
   let renderScale=1;
-  const render=webgl && renderer(canvas,resize);
+  const render=webgl && renderer(canvas,resize,meter);
   if(entry==='peonies') {
     if(!params.has('date') && !params.has('season')) params.set('date','06-07');
     if(!params.has('time')) params.set('time','08:30');
@@ -571,7 +574,10 @@ export function start() {
   }
   updateMap.restore(saved?.map,survey);
   const updateTime=timeControls(clock,resetInput,changeSetting);
-  const visibility=()=>clock.setHidden(document.hidden);
+  const visibility=()=>{
+    clock.setHidden(document.hidden);
+    if(meter.enabled) meter.reset();
+  };
   visibility();
   document.addEventListener('visibilitychange',visibility);
   function resize(scale=renderScale) {

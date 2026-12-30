@@ -19,6 +19,7 @@ function node(key) {
   if(!nodes.has(key)) nodes.set(key,element());
   return nodes.get(key);
 }
+node('#render-stats').children=Array.from({length:4},element);
 globalThis.document={body:element(),documentElement:element(),addEventListener(){},
   querySelector:node,createElement:element,getElementById:id=>node('#'+id)};
 globalThis.window={addEventListener(name,cb){events[name]=cb;}};

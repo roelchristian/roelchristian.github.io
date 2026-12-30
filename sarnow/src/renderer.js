@@ -1,3 +1,4 @@
+import {drawCommands} from './renderStats.js';
 import {prepareDetail,trimCount} from './detail.js';
 import {holdLight,refreshMirror,resolutionBudget} from './frameBudget.js';
 import {preparePalace} from './palaceRender.js';
@@ -29,7 +30,7 @@ import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
-export function renderer(canvas,resize) {
+export function renderer(canvas,resize,meter) {
   const budget=resolutionBudget();
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:true});
   if(!gl) throw Error('This walk requires WebGL 2. Enable hardware acceleration and reload the page.');
@@ -86,12 +87,13 @@ export function renderer(canvas,resize) {
   // Keep adjoining indexed spans in order. Submit them together where
   // supported, particularly along the avenue with the palace in the distance.
   const multi=gl.getExtension('WEBGL_multi_draw');
+  const commands=drawCommands(gl,multi,meter);
   const capacity=Math.max(...blocks.map(b=>b.runs.length));
   const counts=new Int32Array(capacity),offsets=new Int32Array(capacity);
   function indexed(block,n) {
-    if(n===1) gl.drawElements(gl.TRIANGLES,counts[0],block.indexType,offsets[0]);
-    else if(multi) multi.multiDrawElementsWEBGL(gl.TRIANGLES,counts,0,block.indexType,offsets,0,n);
-    else for(let i=0;i<n;i++) gl.drawElements(gl.TRIANGLES,counts[i],block.indexType,offsets[i]);
+    if(n===1) commands.drawElements(gl.TRIANGLES,counts[0],block.indexType,offsets[0]);
+    else if(multi) commands.indexed(gl.TRIANGLES,counts,block.indexType,offsets,n);
+    else for(let i=0;i<n;i++) commands.drawElements(gl.TRIANGLES,counts[i],block.indexType,offsets[i]);
   }
   function drawVisible(block,test,eye,scale) {
     let queued=0;
@@ -103,7 +105,7 @@ export function renderer(canvas,resize) {
       if(!count) continue;
       if(!bound) {gl.bindVertexArray(block.vao);bound=true;}
       if(trim) {
-        if(first>=0) gl.drawArrays(gl.TRIANGLES,first,last-first);
+        if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
         first=last=-1;
         counts[queued]=count;
         offsets[queued++]=run.offset*block.step;
@@ -111,13 +113,13 @@ export function renderer(canvas,resize) {
       }
       if(queued) {indexed(block,queued);queued=0;}
       if(last!==run.start) {
-        if(first>=0) gl.drawArrays(gl.TRIANGLES,first,last-first);
+        if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
         first=run.start;
       }
       last=run.end;
     }
     if(queued) indexed(block,queued);
-    if(first>=0) gl.drawArrays(gl.TRIANGLES,first,last-first);
+    if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
   }
   function upload(block) {
     block.vao=gl.createVertexArray();
@@ -137,11 +139,11 @@ export function renderer(canvas,resize) {
   upload(clapper);
   const glazing=localMesh(buildGlass);
   upload(glazing);
-  const drawPeonies=peonyRenderer(gl,upload,terrain);
-  const drawForest=forestRender(gl,upload,terrain,()=>{last='';});
+  const drawPeonies=peonyRenderer(gl,upload,terrain,commands);
+  const drawForest=forestRender(gl,upload,terrain,()=>{last='';},commands);
   function draw(block) {
     gl.bindVertexArray(block.vao);
-    gl.drawArrays(gl.TRIANGLES,0,block.count);
+    commands.drawArrays(gl.TRIANGLES,0,block.count);
   }
   function texture(unit,w,h,internal,format,type,pixels=null) {
     const tex=gl.createTexture();
@@ -298,7 +300,7 @@ export function renderer(canvas,resize) {
   gl.framebufferRenderbuffer(FB,DEPTH,gl.RENDERBUFFER,depthBuffer);
   gl.bindFramebuffer(FB,null);
 
-  const getPalace=preparePalace(gl,upload);
+  const getPalace=preparePalace(gl,upload,commands);
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1,lastMove=0,positionKey;
   let last='', lastWater=-1, drawHorse, lastHorse;
@@ -340,8 +342,10 @@ export function renderer(canvas,resize) {
     // Sample the latest clock and camera when the previous frame is ready,
     // without blocking the interface or queuing obsolete time-lapse frames.
     const now=performance.now();
+    const busy=!!pending && gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED;
+    if(meter?.enabled) meter.poll(now,busy);
+    if(busy) return false;
     if(pending) {
-      if(gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED) return false;
       gl.deleteSync(pending);
       pending=null;
       budget.ready(now);
@@ -532,7 +536,7 @@ export function renderer(canvas,resize) {
         gl.uniform3fv(sky.u.mirrorForward,reflectedView.forward);
       }
       gl.bindVertexArray(null);
-      gl.drawArrays(gl.TRIANGLES,0,3);
+      commands.drawArrays(gl.TRIANGLES,0,3);
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.
       if(visible({x:-67,y:26,z:50},42)) {
@@ -552,7 +556,7 @@ export function renderer(canvas,resize) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
-        gl.drawArraysInstanced(gl.TRIANGLES,0,6,Math.ceil(5200*(rain+snow)));
+        commands.drawArraysInstanced(gl.TRIANGLES,0,6,Math.ceil(5200*(rain+snow)));
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
@@ -579,13 +583,14 @@ export function renderer(canvas,resize) {
         mirrorDue=false;
       } else mirrorDue=true;
     }
-    if(recast || mirrored || relight || key!==last || pose!==lastHorse || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    if(meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
-        drawHorse ??= horse(gl,program);
+        drawHorse ??= horse(gl,program,commands);
         drawHorse(camera,fx,fy,origin,still,flick,lighting);
       }
       // Do not queue a backlog of water frames ahead of a date change.
+      if(meter?.enabled) meter.submitted(now,width,height,renderScale);
       budget.submit(now);
       pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;

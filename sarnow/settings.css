@@ -39,9 +39,10 @@
 #settings summary::-webkit-details-marker { display:none }
 #settings summary small { margin-left:auto; color:var(--text2); font-weight:400 }
 #settings summary svg { margin-right:10px }
-#settings details[open] small { display:none }
+#settings details[open] summary small { display:none }
 #settings details[open] svg { transform:rotate(180deg) }
 #settings details[open] summary { margin-bottom:4px }
+#settings details .setting-switch { margin-bottom:12px }
 #settings details legend { font-weight:400 }
 #settings .coats { gap:10px; padding:3px; background:none }
 #settings .coats span {

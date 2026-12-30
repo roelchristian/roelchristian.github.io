@@ -60,7 +60,7 @@ export function palaceVisibility(camera,seen) {
   };
 }
 
-export function preparePalace(gl,upload) {
+export function preparePalace(gl,upload,commands=gl) {
   let scene,worker,next=0;
   function stage() {
     if(!scene || next===scene.parts.length || gl.isContextLost()) return;
@@ -101,7 +101,7 @@ export function preparePalace(gl,upload) {
     const doors=palaceDoors(upload,(leaf,matrix)=>{
       gl.uniformMatrix4fv(model,false,matrix);
       gl.bindVertexArray(leaf.vao);
-      gl.drawArrays(gl.TRIANGLES,0,leaf.count);
+      commands.drawArrays(gl.TRIANGLES,0,leaf.count);
     });
     function draw(camera,still,seen,uniform) {
       const visible=palaceVisibility(camera,seen);
@@ -111,12 +111,12 @@ export function preparePalace(gl,upload) {
         for(const run of part.runs) {
           if(!visible(run)) continue;
           if(end!==run.start) {
-            if(start>=0) gl.drawArrays(gl.TRIANGLES,start,end-start);
+            if(start>=0) commands.drawArrays(gl.TRIANGLES,start,end-start);
             start=run.start;
           }
           end=run.end;
         }
-        if(start>=0) gl.drawArrays(gl.TRIANGLES,start,end-start);
+        if(start>=0) commands.drawArrays(gl.TRIANGLES,start,end-start);
       }
       model=uniform;
       doors(camera.x,camera.z,still,camera.palaceRise,visible);

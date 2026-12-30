@@ -181,7 +181,7 @@ export function clump(close) {
 
 // One shared pair of meshes for both beds. Group short stretches of border
 // so that only the clumps within a few paces need individual petal folds.
-export function peonyRenderer(gl,upload,terrain) {
+export function peonyRenderer(gl,upload,terrain,commands=gl) {
   const models=[false,true].map(close=>{
     const block=localMesh(()=>clump(close));
     upload(block);
@@ -210,7 +210,7 @@ export function peonyRenderer(gl,upload,terrain) {
     gl.bindVertexArray(model.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     gl.vertexAttribPointer(3,4,gl.FLOAT,false,16,first*4);
-    gl.drawArraysInstanced(gl.TRIANGLES,0,model.count,count);
+    commands.drawArraysInstanced(gl.TRIANGLES,0,model.count,count);
   }
   return (x,y,z,day,coarse=false,visible)=>{
     if(day<80 || day>305 || Math.abs(z-borders[0].z)>195) return;

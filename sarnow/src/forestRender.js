@@ -96,7 +96,7 @@ function fraction(d,from,to) {
   return t*t*(3-2*t);
 }
 
-export function forestRender(gl,upload,terrain,invalidate=()=>{}) {
+export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
   const models=[false,true].map(fir=>[0,1,2].map(level=>{
     const block=localMesh(()=>tree(fir,level));
     upload(block);
@@ -180,7 +180,7 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{}) {
   function instances(model,offset,count,step=1) {
     gl.bindVertexArray(model.vao);
     gl.vertexAttribPointer(3,4,gl.FLOAT,false,16*step,16*offset);
-    gl.drawArraysInstanced(gl.TRIANGLES,0,model.count,count);
+    commands.drawArraysInstanced(gl.TRIANGLES,0,model.count,count);
   }
   function draw(p,d,shadow) {
     const close=shadow?fraction(d,110,160):fraction(d,180,280);

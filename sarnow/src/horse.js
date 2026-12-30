@@ -234,7 +234,7 @@ export function earFlick(t) {
   return p<15 ? .039*Math.sin(p*Math.PI/14)*(Math.floor(t*24/147)%2?1:-1) : 0;
 }
 
-export function horse(gl,program) {
+export function horse(gl,program,commands=gl) {
   const {p,u}=program(vertex,fragment);
   const vao=gl.createVertexArray(), data=model();
   gl.bindVertexArray(vao);
@@ -271,7 +271,7 @@ export function horse(gl,program) {
     gl.uniform2f(u.swing,(.012*(movement-extension)+.003*extension)*Math.sin(stride),
       .014*trot*Math.sin(2*stride)+(.036*longStride+.011*extension)*Math.sin(stride-.6));
     gl.bindVertexArray(vao);
-    gl.drawArrays(gl.TRIANGLES,0,count);
+    commands.drawArrays(gl.TRIANGLES,0,count);
     gl.bindVertexArray(null);
   };
 }

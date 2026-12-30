@@ -126,6 +126,8 @@ Plates XLII and XLIII supply the annexe plan, ten beds below and fourteen above,
 
 ## Rendering during a ride
 
+Open **Settings** (`,`) → **Advanced** and enable **Show FPS and rendering statistics**. The display is off by default and the browser remembers your choice. FPS counts completed 3D frames. Peak shows the longest gap between frames over the past second, including a frame still in progress. A sudden rise can reveal a brief stutter even when average FPS looks steady. Draw calls and triangles are averages per frame, including shadow and reflection passes. The last line shows the canvas size in pixels and its scale relative to full resolution. The display reads ‘Idle’ when the scene stops redrawing.
+
 The outdoor model retains its full geometry within 30 metres. Farther out, the renderer measures the projected size of fine details and staggers their removal over distance. The same approach on foot and on horseback shows the same details. The woods load ahead of the rider in every direction and change one group of stems at a time. A direct jump into an unfamiliar wood can briefly leave distant stands filling in.
 
 A worker prepares the palace while the visitor is outdoors. Direct indoor links and browsers without module workers can build the same interior locally on entry. Solid walls and floors hide furniture, with openings retained for doors, arches and stairwells. The minimap reuses a larger background while the arrow and nearby discoveries move over it.
@@ -223,6 +225,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | daylight.js, seasons.js, weather.js, lakeIce.js, timeControls.js | Estate calendar, climate, solar direction and clock controls |
 | sky.js, illumination.js | Sky, stars, moon, occupied rooms and lanterns |
 | shaders.js | Surface materials, sunlight, atmosphere and ripples |
+| renderStats.js | Completed frame timing and per-frame WebGL draw statistics |
 | renderer.js | Camera, local shadow map and planar lake reflection |
 | visibility.js, detail.js, frameBudget.js | View and shadow bounds, distance detail, adaptive resolution and refresh timing |
 | palaceGeometry.js, palaceWorker.js, palaceRender.js | Background preparation, staged uploads and interior visibility |
