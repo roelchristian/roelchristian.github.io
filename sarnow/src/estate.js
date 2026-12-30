@@ -2,6 +2,8 @@ import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {fountainRadius} from './fountain.js';
 import {bank,deck,streamLevel} from './waterways.js';
+import {rise} from './relief.js';
+import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
 import {limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,housesUnderGlass,fromHill,house} from './grounds.js';
@@ -43,7 +45,7 @@ export function terrain(x,z) {
   const platform=Math.max(Math.abs(x),z,-z);
   let park=20.72+1.28*(1-fall(0,13,z))
     +fall(155,220,platform)*(rough*1.12+rim*(6+rough*1.6));
-  // The service yards continue eastwards on the level bench above the lake.
+  // Underlying plateau outside the surveyed ground on XXIX.
   const yards=fall(-45,0,x)*(1-fall(285,352,x))*(1-fall(-360,-418,z))*(1-fall(-40,0,z));
   park+=(22-park)*yards;
   // The northern avenue reaches a pair of lodges on a level saddle.
@@ -79,11 +81,12 @@ export function terrain(x,z) {
       park+=(-9.15-park)*(1-fall(0,10,cottage));
     }
   }
+  park=rise(x,z,park);
   // Carry the entrance level across the sweep and blend back into the hill.
   if(x> -205 && x< -67 && z>12 && z<122) {
     const [u,v]=fromHill(x,z);
     const r=Math.hypot(Math.max(0,Math.abs(u)-7),v+29.6);
-    park+=(house.floor-.81-park)*(1-fall(16,48,r));
+    park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-88,-108,x);
   }
   if(z<95 || (x< -460 && z<255)) return park;
   const d=shore(x,z);
@@ -126,7 +129,7 @@ export function ground(x,z) {
 const boundaries=[...gardenWalls,limeSeat,...rectoryHedges,...fences];
 const properties=villageLots.map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle)]);
 const walls=[
-  ...[...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
+  ...[...stableLots,...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
   [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,10.1],[6.53,42,9.56,10.1],
   [-61,-48,17.5,81.5],[-64,-44.3,41.5,57.5],[-37,-25,299,320],
@@ -206,5 +209,8 @@ export const views=[
   {label:'Drohobycz road',x:-596,z:-240,yaw:-2.42,pitch:.058},
   {label:'Village survey',x:-530,z:-167,y:153,yaw:-1.75,pitch:-.73},
   {label:'Forge',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
-  {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10}
+  {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10},
+  {label:'Stable yard',x:88.48,z:-115.3,yaw:-.82,pitch:.105},
+  {label:'Granary',x:53,z:-274,yaw:-1.50,pitch:.10},
+  {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012}
 ];

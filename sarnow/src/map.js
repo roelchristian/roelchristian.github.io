@@ -4,8 +4,8 @@ import {fountainRadius} from './fountain.js';
 import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
-import {lake,island,trees,views,fall} from './estate.js';
-import {limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {lake,island,trees,views,fall,terrain} from './estate.js';
+import {cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -21,13 +21,13 @@ const palettes={
     paper:'#ebefe6',ink:'#697d70',lakeInk:'#83bbc9',water:'#a6d8e3',lawn:'#c8ddba',
     wall:'#88786c',gravel:'#fffefa',wood:'#dae7d4',verge:'#bccabb',bridge:'#845f40',
     fence:'#736448',roof:'#aa9888',house:'#b6a99c',glass:'#9ebbb2',hedge:'#a6be9b',
-    rose:'#e4b7ad',stone:'#ab9a70',dot:'#176853',arrow:'#196be3',halo:'#ffffff'
+    rose:'#e4b7ad',contour:'#a18a65a6',route:'#25617b',stone:'#ab9a70',dot:'#176853',arrow:'#196be3',halo:'#ffffff'
   },
   dark:{
     paper:'#203332',ink:'#53665f',lakeInk:'#418299',water:'#24586e',lawn:'#466346',
     wall:'#ccb89e',gravel:'#718883',wood:'#2c463d',verge:'#192929',bridge:'#dcab76',
     fence:'#788879',roof:'#b3957e',house:'#ae9984',glass:'#669c99',hedge:'#779772',
-    rose:'#b78482',stone:'#908576',dot:'#90e4c7',arrow:'#7dbfff',halo:'#112025'
+    rose:'#b78482',contour:'#c8b18e85',route:'#90dfff',stone:'#908576',dot:'#90e4c7',arrow:'#7dbfff',halo:'#112025'
   }
 };
 const colours=()=>palettes[document.documentElement.dataset.theme]||palettes.light;
@@ -35,26 +35,30 @@ const colours=()=>palettes[document.documentElement.dataset.theme]||palettes.lig
 // Each view belongs to its local map. The estate sheet is a short
 // selection of landmarks at valley scale.
 export const areas={
+  xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,4,10,11,12,13,14,15,16,17,18,19]},
+  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29]},
+  park:{x:-18,z:231,width:1300,height:1170,ids:[3,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
 const sites={Orangery:[-49,49.5],'Lake house':[-130,119],
-  'Latin church':churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40]};
+  'Latin church':churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function nearest(point) {
   return views.reduce((best,v,i)=>distance(point,v)<distance(point,views[best])?i:best,0);
 }
-const region=i=>i===4?'estate':i>=20?'village':areas.palace.ids.includes(i)?'palace':'park';
+const region=i=>i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
 const normalise=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const onPlate=q=>/^(?:plate )?(?:xxix|29|cart road|b–b′)$/.test(normalise(q));
 export function matches(query) {
+  if(onPlate(query)) return areas.xxix.ids;
   const q=normalise(query);
   return views.flatMap((view,i)=>{
-    const names=[view.label,landmarks[i],region(i),i===23?'Greek Catholic church':'',i===9?'rectory sacristy':''];
+    const names=[view.label,landmarks[i],region(i),i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
+      i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29?'XXIX cart road':''];
     return names.some(name=>name && normalise(name).includes(q))?[i]:[];
   });
 }
@@ -79,6 +83,37 @@ function context(canvas) {
   return {ctx,w,h};
 }
 
+// Construct the metre contours once, only when Plate XXIX is requested.
+// Trace crossings in two triangles per cell, avoiding ambiguous saddles.
+let contours;
+function reliefLines() {
+  if(contours) return contours;
+  const path=new Path2D();
+  function section(a,b,c) {
+    const [lo,mid,hi]=[a,b,c].sort((p,q)=>p[2]-q[2]);
+    const cross=(p,q,y,k)=>p[k]+(q[k]-p[k])*(y-p[2])/(q[2]-p[2]);
+    for(let y=Math.floor(lo[2])+1;y<=hi[2];y++) {
+      const p=mid[2]<y?mid:lo,q=mid[2]<y?hi:mid;
+      path.moveTo(-cross(lo,hi,y,1),cross(lo,hi,y,0));
+      path.lineTo(-cross(p,q,y,1),cross(p,q,y,0));
+    }
+  }
+  let last;
+  for(let x=-222;x<=258;x+=3) {
+    const row=[];
+    for(let z=-393;z<=144;z+=3) {
+      const i=row.length;
+      row.push([x,z,terrain(x,z)]);
+      if(i && last) {
+        section(row[i-1],row[i],last[i]);
+        section(last[i-1],row[i-1],last[i]);
+      }
+    }
+    last=row;
+  }
+  contours=path;
+  return path;
+}
 function draw(canvas,camera,viewport,survey,cache) {
   const {ctx,w,h}=context(canvas);
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,verge,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
@@ -125,6 +160,19 @@ function draw(canvas,camera,viewport,survey,cache) {
     const radius=(r-.35)*14;
     if(radius*scale<.8) continue;
     ellipse(x,z,radius,radius,wood,wood,.4);
+  }
+  if(viewport?.plate) {
+    ctx.save();
+    ctx.scale(scale,scale);
+    ctx.translate(centre.z,-centre.x);
+    ctx.strokeStyle=colours().contour;
+    ctx.lineWidth=.82/scale;
+    ctx.stroke(reliefLines());
+    ctx.restore();
+  }
+  if(detail) {
+    for(let i=0;i<9;i++) for(let j=0;j<9;j++)
+      ellipse(111+i*6.05,-173-j*6.05,1.9,1.9,hedge,hedge,.35);
   }
   for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
   const routes=[[walk,5],...roads];
@@ -186,6 +234,13 @@ function draw(canvas,camera,viewport,survey,cache) {
   ellipse(172,111,9.6,9.6,lawn);
   rect(162.6,109,4,4,wall);
   ellipse(-98,450,7,7,gravel,ink,1.4);
+  if(viewport?.plate) {
+    ctx.save();
+    line(cartRoad,colours().halo,4.2);
+    ctx.setLineDash([5,4]);
+    line(cartRoad,colours().route,2.4);
+    ctx.restore();
+  }
   if(cache) {
     cache.x=camera.x;cache.z=camera.z;cache.scale=scale;
     if(cache.image.width!==canvas.width || cache.image.height!==canvas.height) {
@@ -293,12 +348,13 @@ export function estateMap(camera,go,resetInput) {
     list.scrollTop=0;
   }
   function fit(name) {
+    if(onPlate(search.value)) name='xxix';
     const {x,z,width,height}=areas[name];
-    viewport={x,z,scale:Math.min(sheet.clientWidth/width,sheet.clientHeight/height)};
+    viewport={x,z,plate:name==='xxix',scale:Math.min(sheet.clientWidth/width,sheet.clientHeight/height)};
   }
   function select(name) {
-    area=name;
-    search.value='';
+    area=name==='xxix'?'palace':name;
+    search.value=name==='xxix'?'XXIX':'';
     directory();
     fit(area);
     paint();
@@ -316,6 +372,8 @@ export function estateMap(camera,go,resetInput) {
     const scale=viewport.scale;
     draw(sheet,camera,viewport);
     const ctx=sheet.getContext('2d');
+    if(!mapOnly) $('#map-note').textContent=viewport.plate?
+      'Plate XXIX · Cart road B–B′ · 1 m contours':'Choose a place to go there.';
     const bar=[1,2,5,10,20,50,100,200,500,1000].filter(m=>m*scale<Math.min(w*.31,105)).at(-1)||1;
     $('#scale').textContent=bar+' m';
     $('#scale').style.width=bar*scale+'px';

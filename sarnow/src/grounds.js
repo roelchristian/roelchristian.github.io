@@ -78,7 +78,10 @@ road(2.05,[[369,579],[242,645],[153,668],[45,691]]);
 road(2.1,[[459,840],[423,840],[351,810],[258,789],[155,849],[53,873]]);
 // Plate XLV, metres. The rose walk runs through the south gate to an
 // eight-metre gravel square, then on to the lower walk and deer park.
-export const gravelCourts=[[81,42,8,8]];
+import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
+export const gravelCourts=[
+  [81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts
+];
 export const limeSeat=[77.2,50.5,77.2,53.5];
 export const rectoryHedges=[
   [72.85,4,72.85,-13.3],[89,4,89,-13.3],
@@ -98,17 +101,25 @@ walk(2.1,[[41,4.8],[54,7],[64,8.2],[71,10.1],[82,12.6],[88.5,17],
 walk(1.5,[[75.2,26.5],[75.2,23.9],[73,19.1],[71,10.1],[81.25,7],[81.25,2.5]]);
 walk(1.5,[[81.25,-12.5],[81.25,-15.3],[70,-15.3],[70,-48.6]]);
 // Office, stable lane, annexe wicket and cask slide. Both crossings are open.
-road(4.5,[[1017,840],[1017,1155],[1320,1155]],false);
+// The cart turns in the yard at 86 m on section B–B′ (XXIX–XXX).
+// Keep the centreline common to the ground, the plate and the walk test.
+const yardRoad=[[0,-72]];
+for(let j=0;j<=8;j++) {
+  const a=j*Math.PI/16;
+  yardRoad.push([74+14*Math.sin(a),-86+14*Math.cos(a)]);
+}
+yardRoad.push([88,-157]);
+walk(4.5,yardRoad);
+export const cartRoad=[...yardRoad,...orchardRoad.slice(1),...farmBend.slice(1)];
 road(3.5,[[928,969],[939,969],[957,997],[1332,997]]);
 road(1.9,[[1017,937],[1092,937],[1092,956]],false);
 road(1.95,[[813,992],[813,1008],[935,1008],[961,995]],false);
 road(1.95,[[856,1008],[856,1023]],false);
 road(2,[[934,1008],[934,1100],[948,1100],[948,1138],[1017,1155]],false);
 road(2,[[970,1131],[970,1140],[1004,1155]],false);
-road(2,[[1032,1155],[1032,1290]],false);
+walk(2,[[84,-76],[126.4,-76]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
-import {parkRoads} from './parkroads.js';
-import {farmRoads,farmWalls} from './farmPlan.js';
+import {parkRoads,orchardRoad} from './parkroads.js';
 import {approachRoads} from './approach.js';
 import {millPaths,millFences} from './mill.js';
 import {villageRoads,churchRoads,churchLots,churchFences} from './villagePlan.js';
@@ -127,7 +138,7 @@ export const buildings=[
   ['annexe',70,-59,22,10,6.85,5],
   ['office',36.7,-93.3,7,19,4.55,5],
   ['shed',37.3,-123.8,5.4,20.5,3.6,4],
-  ['stable',61,-94.2,14,22,4.25,4],
+  ['stable',61,-94.2,14,22,4.25,3],
   ['carriage',61,-131.5,14,44,4.85,5],
   ['stable',112,-64.4,35,14.5,4.55,5],
   ['harness',122,-92,17.6,16,4.1,3],

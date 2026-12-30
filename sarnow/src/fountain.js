@@ -3,7 +3,7 @@ import {TAU, quad, ring, tint} from './mesh.js';
 // Plate XVIII, no. 6. The plan gives the concentric circles and twelve
 // spouts. The low elevation is inferred to keep the terrace in view.
 export const fountainRadius=4.35;
-const gravel=20.72+.051, water=.34, lip=1.57;
+const gravel=20.30+.051, water=.34, lip=1.57;
 const point=(r,h,a)=>[r*Math.cos(a),gravel+h,51+r*Math.sin(a)];
 
 function turn(profile,count=48) {

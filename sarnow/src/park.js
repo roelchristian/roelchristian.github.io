@@ -6,6 +6,7 @@ import {buildCivic} from './civic.js';
 import {buildCourts,frame} from './buildings.js';
 import {buildFountain} from './fountain.js';
 import {buildFollies} from './follies.js';
+import {buildStableDetails} from './stableDetails.js';
 import {buildFarm} from './farm.js';
 import {buildApproach} from './approach.js';
 import {buildChurches} from './churches.js';
@@ -27,6 +28,9 @@ function meadow() {
     coords.push(v);
     v+=v< -975 || v>860?68:v< -192 || v>179?7:4;
   }
+  // Meet the edges of the raised apron exactly.
+  coords.push(-36.5,13.5,20.5,36.5,87.5);
+  coords.sort((a,b)=>a-b);
   const rows=coords.map(z=>coords.map(x=>[x,terrain(x,z),z]));
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
     const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
@@ -241,7 +245,7 @@ function woodland() {
   }
   for(const sign of [-1,1]) for(let i=0;i<8;i++) {
     const u=sign*25.5,v=-47-i*1.4;
-    crown(u,23.3,v,1.6,1.66,0x516f38);
+    crown(u,terrain(u,v)+1.3,v,1.6,1.66,0x516f38);
   }
   for(let i=0;i<140;i++) {
     const x=-143+rng()*102,z=401+rng()*98;
@@ -254,9 +258,9 @@ function woodland() {
 // Plate XLV. The lime shades a seat facing the chapel forecourt.
 function chapelGrounds() {
   tree(74.7,52,16,true,0x70863e);
-  const [seat,start,,end]=limeSeat;
-  for(const z of [start+.4,end-.4]) box(seat,20.72,z,.45,.4,.27,limestone);
-  box(seat,21.12,(start+end)/2,.63,.14,end-start,limestone);
+  const [seat,start,,end]=limeSeat, level=terrain(seat,(start+end)/2);
+  for(const z of [start+.4,end-.4]) box(seat,level-.12,z,.45,.52,.27,limestone);
+  box(seat,level+.4,(start+end)/2,.63,.14,end-start,limestone);
   for(const [x,z] of [[67,70],[70,73],[71,69],[74,72],[85,63],[102,21],
       [101,16],[108,18],[106,23],[58,0],[93,-22],[90,-26],[96,-25],[97,-20]])
     tree(x,z,10+rng()*4,true);
@@ -276,10 +280,15 @@ function chapelGrounds() {
 }
 
 function garden() {
-  const y=20.72;
+  const y=terrain(0,51);
   // Keep the paths on grade, with a central oval on the entrance drive.
   surface(5);
-  box(0,y-.04,50,73,.091,75,gravel);
+  // The gravel apron takes up the last 42 cm below the eight risers.
+  box(0,y-.24,54,73,.291,67,gravel);
+  for(let z=12.5;z<20.5;z+=.5) {
+    const edge=(x,v)=>[x,terrain(0,Math.max(13.5,v))+.051,v];
+    quad(edge(-36.5,z),edge(36.5,z),edge(36.5,z+.5),edge(-36.5,z+.5),gravel);
+  }
   surface(0);
   ring(0,21.99,-45.2,7.2,.23,7.2,limestone,42,.74);
   ring(0,22.22,-45.2,6.86,.31,6.86,hedge,42,.74);
@@ -292,6 +301,7 @@ function garden() {
     for(let i=0;i<12;i++) {
       const x=sign*33.36,z=16.55+i*5.97;
       trees.push([x,z,1.14]);
+      const y=terrain(x,z);
       box(x,y,z,1.47,1.1,1.47,0x715034);
       for(const dy of [.13,.87]) box(x,y+dy,z,1.53,.11,1.53,0x302f24);
       ring(x,y+1,z,.1,1.62,.085,0x65412e,7);
@@ -330,8 +340,8 @@ function garden() {
     }
     for(let i=0;i<78;i++) {
       const x=sign*(7+rng()*18), z=11.5+rng()*1.62;
-      crown(x,y+.44,z,.48,.48,0x536528,4);
-      crown(x,y+1.01+rng()*.21,z,.21,.18,0xfff6de,5);
+      crown(x,20.72+.44,z,.48,.48,0x536528,4);
+      crown(x,20.72+1.01+rng()*.21,z,.21,.18,0xfff6de,5);
     }
   }
   buildFountain();
@@ -341,6 +351,7 @@ function garden() {
 export function buildPark() {
   meadow(); garden(); woodland(); chapelGrounds(); buildFollies();
   buildBridges(); buildLodges(); buildMill(tree,terrain); buildFarm(tree);
+  buildStableDetails(tree,terrain,frame);
   buildApproach(tree,terrain); buildChurches(tree);
   buildHouses(tree,terrain); buildCivic(tree,terrain,frame);
 }

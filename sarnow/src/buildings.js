@@ -69,7 +69,7 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
   const yard=['shed','stable','carriage','coach','harness'].includes(kind);
   const two=kind==='annexe', lime=kind==='gardener';
   block(0,-.52,0,W,h+.52,D,yard?0xd2b188:lime?cream:0xe5c9a6);
-  block(0,-.58,0,W+.15,.99,D+.15,plinth);
+  block(0,-1.24,0,W+.15,1.65,D+.15,plinth);
   block(0,h-.43,0,W+.46,.33,D+.46,trim);
   if(two) block(0,3.3,0,W+.25,.19,D+.25,plinth);
   const rise=Math.min(3.9,D*.34);
@@ -84,7 +84,9 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
       const a=W*((j+.5)/bays-.5);
       const door=kind==='kitchen'?(side===1?j===1||j===5:j===3):
         two?j===0&&side===1:j===Math.floor(bays/2);
-      if(yard && side===1) bay(a,.04,D/2,Math.min(W/bays-.86,4.5),h-.95,side,'barn');
+      // The detailed fronts in stableDetails.js replace this side entirely.
+      if((x===61 && side===-1)||(kind==='coach' && side===1)) continue;
+      if(yard && x!==61 && side===1) bay(a,.04,D/2,Math.min(W/bays-.86,4.5),h-.95,side,'barn');
       else if(door) bay(a,.05,side*D/2,1.54,2.67,side,'door');
       else bay(a,1.08,side*D/2,1.22,two?1.65:1.85,side,lime?'shutter':'window');
       if(two) bay(a,4.04,side*D/2,1.22,1.74,side);
@@ -177,8 +179,8 @@ function lakeHouse() {
 function orangery() {
   const y=20.72,z=49.5,steel=0x344e4c, pale=0x97babe;
   for(const [x,v,w,d] of housesUnderGlass) {
-    const {block,roof}=frame(x,y,v);
-    block(0,-.17,0,w,1.49,d,0x869892);
+    const y=terrain(x,v), {block,roof}=frame(x,y,v);
+    block(0,-.78,0,w,2.10,d,0x869892);
     roof(0,1.32,0,w+.21,d+.12,1.48,.12,d,pale);
     for(let j=-8;j<=8;j+=2) {
       for(const sign of [-1,1]) {
@@ -236,26 +238,42 @@ function enclosures() {
   for(const side of [-1,1]) for(let i=0;i<5;i++)
     box(side*(42.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
   for(const [a,b,c,d,h,kind] of walls) {
-    const x=(a+c)/2,z=(b+d)/2,y=terrain(x,z),len=Math.hypot(c-a,d-b);
-    const {block}=frame(x,y,z,Math.atan2(d-b,c-a));
-    const rail=kind==='iron';
-    block(0,-.52,0,len,.52+(rail?.42:h),.35,rail?plinth:0xb87958);
-    block(0,h,0,len+.1,.12,rail?.09:.52,rail?iron:plinth);
-    if(rail) for(let i=-len/2;i<len/2;i+=.29) block(i,.39,0,.046,h-.24,.046,iron);
-    const bays=Math.ceil(len/7);
+    // Step the coping bay by bay so the base remains bedded on the slope.
+    const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
+    const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;
+    const point=t=>[a+(c-a)*t/bays,b+(d-b)*t/bays];
+    const levels=Array.from({length:bays},(_,i)=>terrain(...point(i+.5)));
+    for(let j=0;j<bays;j++) {
+      const [x,z]=point(j+.5), {block}=frame(x,levels[j],z,angle);
+      block(0,-.74,0,width,.74+(rail?.42:h),.35,rail?plinth:0xb87958);
+      if(rail) {
+        for(const y of [.42,h-.17]) block(0,y,0,width,.075,.09,iron);
+        for(let i=-width/2+.25;i<width/2-.2;i+=.265) {
+          block(i,.39,0,.046,h-.34,.046,iron);
+          block(i,h,0,.081,.087,.081,iron);
+        }
+      }else{
+        block(0,-.56,0,width,.86,.42,0x92644c);
+        block(0,h-.14,0,width,.14,.43,0x985d41);
+        block(0,h,0,width,.115,.52,plinth);
+      }
+    }
     for(let j=0;j<=bays;j++) {
-      const u=len*(j/bays-.5);
-      block(u,-.45,0,.55,h+.62,.55,rail?cream:0xa06647);
-      block(u,h+.14,0,.69,.18,.69,plinth);
+      const [x,z]=point(j), y=Math.max(levels[j-1]??-Infinity,levels[j]??-Infinity);
+      const {block}=frame(x,y,z,angle);
+      block(0,-.81,0,.55,h+.95,.55,rail?cream:0xa06647);
+      block(0,h+.04,0,.61,.1,.61,rail?plinth:0x874d38);
+      block(0,h+.14,0,.69,.15,.69,plinth);
     }
   }
   // The gate piers are just outside the width of the main drive.
   for(const side of [-1,1]) {
-    const x=side*4.3;
-    box(x,22,-65,1.43,3.84,1.43,cream);
-    for(const h of [0,.32,3.36,3.78]) box(x,22+h,-65,1.71,.19,1.71,plinth);
-    ring(x,26,-65,.38,.66,.67,cream,10);
-    ring(x,26.66,-65,.69,.54,.09,plinth,10);
+    const x=side*4.3, y=terrain(x,-65);
+    box(x,y-.25,-65,1.43,4.09,1.43,cream);
+    for(const h of [0,.32,3.36,3.78]) box(x,y+h,-65,1.71,.19,1.71,plinth);
+    for(let k=0;k<7;k++) box(x,y+.6+k*.396,-65,1.47,.37,1.47,cream);
+    ring(x,y+4,-65,.38,.66,.67,cream,10);
+    ring(x,y+4.66,-65,.69,.54,.09,plinth,10);
     trees.push([x,-65,1.24]);
   }
   for(const [x,z,w,d] of crossings) {
@@ -276,10 +294,22 @@ function enclosures() {
   const wing=frame(42.26,22,0,-Math.PI/2);
   wing.bay(37.5,.03,0,2.03,3.18,1,'door');
   wing.bay(14.6,.03,0,1.74,2.86,1,'door');
-  box(84,22,-94,1.63,.72,7.7,plinth);
-  box(84,22.73,-94,1.26,.05,7.28,0x659499);
-  ring(84,22,-89,.26,2.37,.21,iron,8);
-  box(84,23.86,-89.76,.18,.17,1.5,iron);
+  // Trough, cast-iron pump and the turned lip of the spout.
+  const basin=terrain(84,-94),pump=terrain(84,-89);
+  box(84,basin-.24,-94,1.63,.87,7.7,plinth);
+  for(const s of [-1,1]) {
+    box(84+s*.74,basin+.62,-94,.19,.18,7.77,trim);
+    box(84,basin+.62,-94+s*3.79,1.3,.18,.19,trim);
+  }
+  box(84,basin+.63,-94,1.3,.055,7.43,0x659499);
+  ring(84,pump-.15,-89,.26,2.42,.21,iron,10);
+  for(const h of [.14,.48,1.71,2.19]) ring(84,pump+h,-89,.29,.074,.29,iron,10);
+  ring(84,pump+2.26,-89,.3,.21,.045,iron,10);
+  box(84,pump+1.86,-89.76,.18,.17,1.5,iron);
+  ring(84,pump+1.69,-90.44,.13,.34,.096,iron,8);
+  box(84,pump+1.49,-88.49,.095,.66,.09,iron);
+  box(84,pump+2.12,-88.7,.098,.1,.55,iron);
+  box(84,pump+1.44,-88.35,.13,.115,.39,wood);
   trees.push([84,-89,.71]);
 }
 

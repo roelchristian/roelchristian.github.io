@@ -8,7 +8,7 @@ From the repository root, run `python3 -m http.server 8000` and visit <http://lo
 
 Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shift to quicken the pace. The on-screen pads also work with a mouse. Hold or slide on the left to walk and the right to look. The left centre button switches pace and the right levels the view. Press C or use the gamepad icon to toggle the pads.
 
-Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 29 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
+Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 32 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
 
 Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Palace tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. Press 0 for the chapel or go directly to [its west front](./?view=chapel). The Park tab includes the mills, lake circuit and northern lodges. Press V for the village well. Open the walk with `?view=village`, `?view=bridge`, `?view=gate`, `?view=mill` or `?view=survey` for a direct start. The survey moves horizontally at a fixed height. Select a ground view to resume walking.
 
@@ -36,10 +36,18 @@ The east court is open between the iron screen and the palace wings. Retain the 
 
 For the next English and German editions, check Plate XVIII and all related estate plans, views and keys against this arrangement. Omit the two former 9.4 × 5.7 m buildings centred at (−19, −59.8) and (19, −59.8) in model metres. Apply the same correction to the individual sheets.
 
+### The rise to the house · Plate XXIX
+
+Open [Plate XXIX](./?map=xxix) or search for `XXIX` on any map. The dashed line marks section B–B′. The walk leads from the [open court](./?view=court) through the [stable yard](./?view=stables), past the [orchard fork](./?view=orchard), and on to the [home farm](./?view=farm). The [granary](./?view=granary) stands north of the last crossing.
+
+The model uses 348 m as the water datum. Ground levels are interpolated between the atlas contours and spot heights. The map draws one-metre contours from that surface, including the level ground beneath buildings. The 316 m cart road follows the section on XXX. The 14 m turning radius in the stable yard is inferred. At the west front eight risers account for 1.28 m of the 1.70 m descent to the parterre. The rest is taken up by the gravel apron. The stable and coach-house openings and orchard rows follow XXIV. The joinery, fittings, waggon, loading gear and crops are interpretations.
+
 ## Code
 
 | Module in src | Responsibility |
 | --- | --- |
+| relief.js | Contour grid, building levels and the terrace and farm gradients |
+| stableDetails.js | Stable and coach-house fronts, yard equipment and obstacles |
 | estate.js | Metre coordinates, terrain, shoreline, collision and saved views |
 | grounds.js | Plate XVIII road centrelines, buildings, gardens and walls shared with the map |
 | chapelPlan.js | Chapel, porch, sacristy and rectory footprints shared by the model, map and collision checks |
@@ -64,4 +72,4 @@ For the next English and German editions, check Plate XVIII and all related esta
 | pads.js | Simultaneous pointer controls, pace and levelling |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. The walking checks exercise geometry generation and the walking route. Also inspect all 29 views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. The walking checks exercise geometry generation and the walking route. Also inspect all 32 views in a WebGL 2 browser when changing shaders or camera parameters.

@@ -33,7 +33,7 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=seehaus-1">
+  <link rel="stylesheet" href="./style.css?v=rise29-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
@@ -124,7 +124,7 @@
   <dialog id="guide" aria-labelledby="controls">
     <form method="dialog"><button class="close" aria-label="Close controls">×</button></form>
     <h2 id="controls">Walking controls</h2>
-    <p>Open the map to find a place. Select its name to go there, or drag the map to explore.</p>
+    <p>Open the map to find a place. Search for XXIX to trace the cart road from the court to the home farm. Select its name to go there, or drag the map to explore.</p>
     <dl>
       <dt>Walk</dt><dd>W A S D or ↑ ↓</dd>
       <dt>Look around</dt><dd>Drag or ← →</dd>
@@ -177,7 +177,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','chapelPlan','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill','approach','churches','villagePlan','civic','houses'];
+        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill','approach','churches','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

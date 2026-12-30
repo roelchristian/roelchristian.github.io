@@ -128,6 +128,32 @@ for(let x=36.5;x<=96;x+=.125) assert.ok(canStand(x,42),'Blocked rose walk at '+x
 assert.equal(views[9].label,'Chapel');
 console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 
+// XXIX and XXX. Spot heights are in metres above sea level.
+import {cartRoad} from '../src/grounds.js';
+import {stableLots} from '../src/stableDetails.js';
+for(const [x,z,h] of [[0,7,370],[25,58,368.3],[-89,6,367.7],[-111,-112,366],
+    [-115,-254,364],[-60,-157,367.1],[0,-72,369.6],[87,-72,370.5],[87,-165,369.5],
+    [58,-224,369.2],[88,-276,371.2],[88,55,369.8],[150,-172,370.2],
+    [208,-44,372.3],[178,-312,372.9]]) {
+  assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
+}
+for(const [x,z] of stableLots) assert.ok(!canStand(x,z));
+for(const x of [-36,0,36]) {
+  assert.equal(ground(x,13.5),20.72);
+  assert.equal(ground(x,20.5),20.3);
+}
+let distance=0;
+for(let j=1;j<cartRoad.length;j++) {
+  const [x,z]=cartRoad[j-1], [u,v]=cartRoad[j];
+  const span=Math.hypot(u-x,v-z);
+  distance+=span;
+  for(let k=0;k<=Math.ceil(span*5);k++) {
+    const t=k/Math.ceil(span*5);
+    assert.ok(canStand(x+(u-x)*t,z+(v-z)*t),'Obstructed cart road');
+  }
+}
+assert.equal(Math.round(distance),316);
+console.log('Plate XXIX levels, yard obstacles, west steps and 316 m cart road passed.');
 
 // Seehaus, XVIII and XLI. The former flowerbed and the new turf are walkable.
 import {forecourt,turf} from '../src/grounds.js';
