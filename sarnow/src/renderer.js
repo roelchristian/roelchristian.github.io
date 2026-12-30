@@ -24,7 +24,9 @@ import {landMask} from './landPlan.js';
 import {buildPanes,palaceFragment,washWidth,washHeight} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {makeClapper,clapperPose} from './belfry.js';
-import {greek,latin,family} from './churchPlan.js';
+import {buildCrypt,cryptFloor} from './gardenCrypt.js';
+import {buildFuneraryInterior} from './funeraryChapel.js';
+import {greek,latin,family,crypt,funeral,funeralSite} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
 import {lamps} from './illumination.js';
 import {daylight} from './daylight.js';
@@ -390,7 +392,18 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.bindFramebuffer(FB,null);
     gl.viewport(0,0,canvas.width,canvas.height);
   }
-  const seeFloors=new Map();
+  const localRooms=new Map();
+  function localRoom(plan,build) {
+    if(!localRooms.has(plan)) {
+      const mesh=localMesh(build);
+      Object.assign(mesh,indoorRanges(mesh.data));
+      upload(mesh);
+      localRooms.set(plan,mesh);
+    }
+    return localRooms.get(plan);
+  }
+  const cemeterySite=funeralSite(terrain);
+  const buildFuneral=()=>buildFuneraryInterior(cemeterySite);
   let light, litMinute, pending, lastLight=-Infinity;
   function lighting(u) {
     calendar(u);
@@ -421,7 +434,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       renderScale=scale;
       resize(scale);
     }
-    const chapel=parish===family, enclosed=camera.inPalace || chapel || !!camera.service;
+    const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || !!camera.service;
     // Fetch the two sheets at different points on the approach. A direct
     // arrival still requests both straight away in the indoor pass.
     if(!enclosed && Math.abs(x)<54 && z> -66 && z<20) {
@@ -445,6 +458,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
     }
     if(chapel) loadStatuary();
+    if(parish===funeral || Math.hypot(x-funeral.x,z-funeral.z)<20) loadStations();
     if(parish || x< -660 && z< -30 && z> -150) loadPaintings();
     if(parish===greek || Math.abs(x-greek.x)<34 && Math.abs(z-greek.z)<34) loadFeasts();
     if(parish===latin || Math.abs(x-latin.x)<34 && Math.abs(z-latin.z)<34) {
@@ -570,6 +584,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
+      if(parish===crypt || parish===funeral) {
+        const below=parish===crypt;
+        gl.uniform4f(land.u.interior,parish.x,below?cryptFloor:cemeterySite.y,parish.z,below?6:7);
+        drawRoom(localRoom(parish,below?buildCrypt:buildFuneral),seen);
+        return;
+      }
       if(chapel) {
         gl.uniform4f(land.u.interior,family.x,22,family.z,5);
         drawRoom(indoor.get('chapel'),seen);
@@ -577,14 +597,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       // Both landings must be visible from the half-landing.
       if(camera.inSee) for(const plan of [upperHouse,northCellar]) {
-        if(!seeFloors.has(plan)) {
-          const mesh=localMesh(plan.build);
-          Object.assign(mesh,indoorRanges(mesh.data));
-          upload(mesh);
-          seeFloors.set(plan,mesh);
-        }
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,4);
-        drawRoom(seeFloors.get(plan),seen);
+        drawRoom(localRoom(plan,plan.build),seen);
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       }
       const pixel=reflect?1/Math.max(305,h*fy*.45):detailScale;

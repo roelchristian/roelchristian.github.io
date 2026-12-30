@@ -1,6 +1,6 @@
 // Plate IV marks ten positions on the north slope. The intervening family
 // rows are an interpretation. +X is south, the feet lie towards the east.
-import {village,churchSite} from './villagePlan.js';
+import {village,churchSite,funeralLot,funeralPath} from './villagePlan.js';
 import {randomStream} from './mesh.js';
 
 export const gate=[-814,-76.65],calvary=[-839.9,-74];
@@ -53,3 +53,22 @@ for(const [u,v,kind] of [[404,384,'old'],[417,385,'slab'],[430,384,'old'],[552,5
   [565,553,'old'],[578,553,'old'],[637,469,'slab'],[637,480,'old'],
   [664,635,'old'],[677,635,'slab'],[690,635,'old'],[829,678,'old'],[828,688,'slab']])
   plot(...churchSite([u,v]),kind,'churchyard');
+
+// Finish the short rows beside the north rail and in the eastern corner.
+// Keep the original random sequence, ten surveyed markers and plot count.
+// The mounds extend east (towards -z) from their headstones.
+const [cx,cz,w,d]=funeralLot;
+const outerRows=[
+  [-839.52,-51.8,6],[-837.92,-47.8,1],[-840.34,-78.1,2],
+  [-839.98,-87.8,6],[-838.43,-101.2,4],[-836.82,-101.4,3],
+  [-834.5,-113.3,1],[-832.9,-113.3,1],[-831.3,-113.4,1],
+  [-829.73,-113.15,1]
+];
+const ends=outerRows.flatMap(([x,z,n])=>Array.from({length:n},(_,i)=>[x+.11*Math.sin(i+z),z-3.04*i]));
+for(const g of graves) {
+  if(g.source!=='row' && g.source!=='walk') continue;
+  const across=Math.abs(g.x-cx)-g.width/2,foot=g.z-g.length+.18;
+  const inPlot=across<w/2+.76 && g.z>cz-d/2-.85 && foot<cz+d/2+.8;
+  const inWalk=across<1.16 && g.z>cz && foot<funeralPath[0][1];
+  if((inPlot || inWalk) && ends.length) [g.x,g.z]=ends.shift();
+}

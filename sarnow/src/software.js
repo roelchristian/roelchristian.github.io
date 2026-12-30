@@ -12,7 +12,9 @@ import {clearCentre,valleyLimit} from './forestPlan.js';
 import {buildInterior} from './palaceInterior.js';
 import {palaceVisibility,palaceWindows} from './palaceRender.js';
 import {palaceDoors} from './palaceDoors.js';
-import {family} from './churchPlan.js';
+import {buildCrypt} from './gardenCrypt.js';
+import {buildFuneraryInterior,altarpiece} from './funeraryChapel.js';
+import {family,funeral,crypt,funeralSite} from './churchPlan.js';
 import {buildFamilyChapel} from './familyChapel.js';
 import {poseBuffer,poseStud,bindStud,padStud,studPoint,firstJoint} from './studMotion.js';
 import {yardPlans} from './yardPlan.js';
@@ -123,6 +125,27 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let image,pixels,buffer,land,walks,drive,roads,regional,craft,doors,drawLeaf,horse,last='';
   const bones=poseBuffer(),moved=new Float64Array(3);
   let movingStud=false,lastStud=0;
+  const chapel=funeralSite(terrain);
+  let panel,requested=false;
+  // Only the final tile is needed for the funerary chapel. Sample it
+  // after the depth test, so the altar cross and candles stay in front.
+  function loadPanel() {
+    requested=true;
+    const art=new Image();
+    art.onload=()=>{
+      const tile=document.createElement('canvas');
+      const {left,top,right,bottom}=altarpiece;
+      const u=art.width/255,v=art.height/255;
+      tile.width=Math.round((right-left)*u);
+      tile.height=Math.round((bottom-top)*v);
+      const paint=tile.getContext('2d');
+      if(!paint) return;
+      paint.drawImage(art,left*u,top*v,(right-left)*u,(bottom-top)*v,0,0,tile.width,tile.height);
+      panel=paint.getImageData(0,0,tile.width,tile.height);
+      last='';
+    };
+    art.src=new URL('../stations.webp',import.meta.url).href;
+  }
   function room(id,build) {
     if(!rooms.has(id)) {
       if(yardPlans.has(id)) {
@@ -155,7 +178,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   return (camera,seconds,still,minutes,running,weather)=>{
     const {width:w,height:h}=canvas;
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
-    const enclosed=inPalace||service||parish===family;
+    if(parish===funeral && !requested) loadPanel();
+    const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral;
     const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
       camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,still].join();
     const now=performance.now();
@@ -285,6 +309,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             b*=(shade+.09)*ambient[2]+light*beam[2];
           }
           let colour=rgb(r+(hazeR-r)*fog,g+(hazeG-g)*fog,b+(hazeB-b)*fog);
+          if(parish===funeral && kind===64 && panel) colour=0;
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
           buffer.draw(p,colour);
           total++;
@@ -301,6 +326,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       // Use the same park and lake behind open casements in software.
       if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
     } else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
+    else if(parish===crypt) draw(room('crypt',buildCrypt));
+    else if(parish===funeral) draw(room('funeral',()=>buildFuneraryInterior(chapel)));
     else if(parish===family) draw(room('chapel',buildFamilyChapel));
     else {
       for(const mesh of land) draw(mesh,null,camera.inSee);
@@ -355,6 +382,15 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(!inv) {pixels[i]=sky;continue;}
         if(pixels[i]>>>24) continue;
         const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
+        if(parish===funeral && panel) {
+          const tx=.5+(wx-chapel.x)/altarpiece.width;
+          const ty=1-(y+dy/inv-chapel.y-altarpiece.sill)/altarpiece.height;
+          const ix=Math.min(panel.width-1,Math.max(0,Math.floor(tx*panel.width)));
+          const iy=Math.min(panel.height-1,Math.max(0,Math.floor(ty*panel.height)));
+          const j=4*(iy*panel.width+ix),brightness=1-.35*dusk;
+          pixels[i]=rgb(panel.data[j]*brightness,panel.data[j+1]*brightness,panel.data[j+2]*brightness);
+          continue;
+        }
         const cover=pathCover(wx,wz,walks,drive,roads,regional);
         const turf=frost || (pixels[i]|0xff000000);
         if(cover<=0) pixels[i]=turf;

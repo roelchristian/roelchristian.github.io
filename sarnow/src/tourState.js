@@ -10,7 +10,7 @@ import {canStand,ground,terrain,views,onIsland} from './estate.js';
 import {palaceStep} from './palaceAccess.js';
 import {loftHeight,onLoft,enterLoftStair,walkLoftStair} from './familyChapel.js';
 import {deck,onDeck,enterTower,walkTower} from './belfry.js';
-import {inNave,latin,greek,family,chapelHeight} from './churchPlan.js';
+import {inNave,latin,greek,family,crypt,funeral,churchFloor} from './churchPlan.js';
 import {createBoat,boatClear} from './rowing.js';
 import {eyeHeight} from './travel.js';
 import {speeds} from './daylight.js';
@@ -75,7 +75,7 @@ export function resumePosition(saved) {
   if(![x,z,yaw,pitch].every(Number.isFinite) || Math.max(Math.abs(x),Math.abs(z))>valleyLimit ||
      pitch< -1.48 || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
   const view=views.find(v=>v.label===label);
-  const parish=[latin,greek,family].find(p=>p.label===saved.parish) || null;
+  const parish=[latin,greek,family,crypt,funeral].find(p=>p.label===saved.parish) || null;
   if(!view || (saved.parish && !parish) || (survey && !view.y)) return;
   const service=saved.service??null;
   if(service!==null && ((!['kitchen','annexe'].includes(service)&&!yardPlans.has(service))||survey||riding||parish||inSee||inPalace||skiff||saved.gallery||saved.stairTime!=null)) return;
@@ -132,7 +132,7 @@ export function resumePosition(saved) {
     y=22+loftHeight+eyeHeight(false);
   } else if(parish) {
     if(!inNave(x,z,parish)) return;
-    y=(parish===family?chapelHeight(x,z):terrain(parish.x,parish.z)+parish.floor)+eyeHeight(false);
+    y=churchFloor(parish,x,z,terrain)+eyeHeight(false);
   } else {
     if(!canStand(x,z,riding)) return;
     y=ground(x,z)+eyeHeight(riding);

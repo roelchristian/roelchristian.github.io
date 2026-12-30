@@ -9,7 +9,7 @@ for(const [i,v] of views.entries()) {
   assert.equal(nearest(v),i);
   assert.ok(matches(v.label).includes(i));
 }
-assert.deepEqual(matches('  cHaPeL '),[9]);
+assert.deepEqual(matches('  cHaPeL '),[9,views.findIndex(v=>v.label==='Sarnowski chapel')]);
 assert.deepEqual(matches('mill'),[14,18,19]);
 assert.deepEqual(matches('Greek Catholic'),[23]);
 for(const name of ['Roman Catholic','Latin Catholic church','parish church','Kościół','kosciol'])
@@ -100,7 +100,7 @@ for(const [camera,current,count] of [
   [{inPalace:true,x:6,z:-15,palaceRise:storey/2},2,4],
   [{inSee:true,x:-130,z:111,seeLevel:-1},0,3],
   [{service:'annexe',serviceRise:2,x:64,z:-58},1,2],
-  [{inChurch:true,parish:family,x:81,z:36,loft:true},1,2],
+  [{inChurch:true,parish:family,x:81,z:36,loft:true},2,3],
   [{inChurch:true,parish:latin,x:latin.x,z:latin.z+14,stair:{tower:true}},1,2],
   [{x:-98,z:450,gallery:false},0,2]
 ]) {

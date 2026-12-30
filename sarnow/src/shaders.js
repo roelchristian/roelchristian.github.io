@@ -742,7 +742,32 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
-  if(interior.w==5.) {
+  if(interior.w==6.) {
+    // No skylight below the sanctuary. Light the ledger stones from the
+    // two shelf candles and the lantern in the stair well.
+    vec3 q=pos-interior.xyz;
+    vec3 a=vec3(abs(q.x)-.65,q.y-1.42,q.z+1.98);
+    vec3 b=q-vec3(2.1,1.73,-.11);
+    float glow=1.04/(1.+.59*dot(a,a))+.78/(1.+.93*dot(b,b));
+    lit=base*(vec3(.37,.34,.31)+.065*N.y+glow*vec3(1.,.72,.41));
+    if(type==62.) lit+=vec3(1.,.72,.23);
+    color=vec4(lit,1.);
+    return;
+  } else if(interior.w==7.) {
+    vec3 q=pos-interior.xyz;
+    vec3 a=vec3(abs(q.x)-.68,q.y-2.13,q.z+3.72);
+    float bay=min(abs(q.z),abs(abs(q.z)-2.64));
+    float panes=exp(-.65*bay*bay-.28*(q.y-2.56)*(q.y-2.56));
+    float light=.72+.11*N.y+.16*panes+.08*N.z;
+    float candles=1.08/(1.+.52*dot(a,a));
+    lit=base*(ambientTint*light+vec3(1.,.75,.45)*(.2*dusk+candles*(.34+.68*dusk)));
+    if(type==41.) lit=base*(ambientTint*1.23+.055);
+    if(type==64.) lit*=.94;
+    if(type==18.) lit+=base*vec3(.22,.17,.11);
+    if(type==62.) lit+=vec3(1.,.72,.22);
+    color=vec4(lit,1.);
+    return;
+  } else if(interior.w==5.) {
     // The little chapel has its own vault, high lights and sanctuary.
     // Lateral daylight gives way to the hanging lamp and altar candles.
     vec3 q=pos-interior.xyz;

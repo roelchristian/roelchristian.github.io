@@ -13,7 +13,7 @@ import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {gardenViews,glassRoom,yardKinds} from './glassPlan.js';
-import {churchLots,churchRoads} from './villagePlan.js';
+import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {parterreOutline,parterreScroll,urnCentres} from './garden-detail.js';
@@ -59,12 +59,12 @@ export const areas={
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
-  village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26]}
+  village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26,views.indexOf(funeralView)]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
-const sites={'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[-49,49.5],'Lake house':[-130,119],
+const sites={[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[-49,49.5],'Lake house':[-130,119],
   [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -87,6 +87,7 @@ export function areaTitle({x,z},span,index) {
   if(overview(span)) return 'Sarnów estate';
   index??=nearest({x,z});
   const place=views[index];
+  if(place===funeralView && Math.hypot(x-place.x,z-place.z)<34) return 'Burial ground';
   if(outer.includes(index) && Math.hypot(x-place.x,z-place.z)<170) return place.label;
   if(Math.abs(x)>1100 || x>530 || z>850 || z< -520) return 'Upper valley';
   if(x< -510 && z<130) return 'Village';
@@ -122,7 +123,7 @@ export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
   const q=normalise(query);
   return views.flatMap((view,i)=>{
-    const names=[view.label,view.slug,view.aliases,i===6?'orangerie':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
+    const names=[view.label,view.slug,view.aliases,i===6?'orangerie':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',

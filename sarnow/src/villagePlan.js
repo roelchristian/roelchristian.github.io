@@ -2,6 +2,15 @@
 // Register the turn for the park bridge on the longer section of XXVIII.
 export const village=(u,v)=>[(v-544)/2.06-664,(547-u)/2.06-151];
 export const villageRoads=[];
+
+// The later burial chapel stands off the cemetery's transverse walk.
+// Keep these metres common to the map, the façade and the planted rows.
+export const funeralLot=[-833.5,-93,6,9];
+const [fx,fz]=funeralLot;
+export const funeralPath=[[fx,-74.34],[fx,fz+5.68]]; // foot of the west steps
+export const funeralView={label:'Sarnowski chapel',x:fx,z:-76.6,yaw:0,pitch:.15,
+  aliases:'kaplica grobowa Sarnowskich funerary chapel mausoleum'};
+
 function lane(width,...points) {
   const line=points.map(([u,v])=>village(u,v));
   villageRoads.push([line,width]);
@@ -38,13 +47,14 @@ const sites=[
   [709,691,12,12],[660,691,8,8],[766,691,11,8],[620,642,5,5],...parsonageSites
 ];
 export const churchLots=sites.map(([u,v,w,d])=>[...churchSite([u,v]),d,w]);
+churchLots.push(funeralLot);
 // Join the lane opposite at the same high-road station. Inside the south
 // gate the gravel turns west around the tower to the foot of the steps.
 export const latinApproach=[highRoad[4],...[
   [453,689],[470.5,582],[466,563],[449,546],[401,519],[382,502],
   [374,485],[374,469],[380,459],[392,459]
 ].map(churchSite)];
-export const churchRoads=[[latinApproach,3.4],...[
+export const churchRoads=[[latinApproach,3.4],[funeralPath,1.68],...[
   [2.4,[[374,469],[369,458],[352,377],[378,336],[431,321]]],
   [1.5,[[449,546],[550,528],[608,490],[616,454],[593,415],[555,415]]],
   [1.6,[[593,415],[645,365],[672,359]]],

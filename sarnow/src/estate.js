@@ -10,7 +10,8 @@ import {landViews} from './landPlan.js';
 import {outViews} from './outfarmPlan.js';
 import {islandDeck,islandAccess,islandPier} from './island.js';
 import {shedFloor} from './boathouse.js';
-import {churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
+import {funeralView} from './villagePlan.js';
+import {funeral,funeralSteps,churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {hall,hallAccess} from './seehalle.js';
@@ -160,6 +161,10 @@ export function onIsland(x,z) {
 export function ground(x,z) {
   const timber=islandDeck(x,z)??shedFloor(x,z);
   if(timber!==null) return timber;
+  if(funeralSteps(x,z)) {
+    const tread=Math.min(2,Math.floor((z-funeral.z-4.5)/.395));
+    return terrain(funeral.x,funeral.z)+funeral.floor-.135*tread;
+  }
   if(onSteps(x,z)) return terrain(churchX,churchZ)+stepHeight(z);
   if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
   if(x< -98 && z>86) {
@@ -241,6 +246,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(mounted && funeralSteps(x,z)) return false;
   if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
   if(!insideBoundary(x,z) || nearby(x,z,mounted?1.45:1.17) || hitsTrunk(x,z,mounted)) return false;
   // Follow the canted east end as well as the two side passages.
@@ -336,5 +342,5 @@ export const views=[
   peonyView,
   {label:'Kitchen',x:50.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
   {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01},
-  ...gardenViews
+  ...gardenViews,funeralView
 ];

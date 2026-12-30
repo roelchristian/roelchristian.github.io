@@ -1,3 +1,5 @@
+import {buildFuneraryExterior} from './funeraryChapel.js';
+import {funeralSite} from './churchPlan.js';
 import {buildTower} from './belfry.js';
 import {buildCerkiewInterior} from './cerkiew.js';
 import {lantern} from './illumination.js';
@@ -393,5 +395,6 @@ export function buildChurches(tree) {
   latinChurch();
   cerkiew();
   parsonages();
+  buildFuneraryExterior(funeralSite(terrain));
   precincts(tree);
 }

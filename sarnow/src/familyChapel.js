@@ -2,6 +2,7 @@
 // The nave, sacristy and porch share one floor plan and two outside doors.
 import {box,ring,tri,quad,surface,tint,TAU} from './mesh.js';
 import {gold,bronze,green,ivory,ebony,walnut,candle,panel,rosette,cross,shaft,chandelier} from './fittings.js';
+import {buildChapelMemorials} from './gardenCrypt.js';
 import {sideShrine} from './statuary.js';
 
 const signs=[-1,1], lime=0xf3e6c9, ash=0xc0ad91, slate=0x374145, wine=0x792e30;
@@ -410,5 +411,6 @@ export function buildFamilyChapel() {
   altar();
   loft();
   sacristy();
+  buildChapelMemorials();
   surface(0);
 }

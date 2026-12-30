@@ -5,7 +5,7 @@ import {eyeHeight} from '../src/travel.js';
 import {thresholds} from '../src/palaceAccess.js';
 import {serviceDoors} from '../src/servicePlan.js';
 import {seeDoors} from '../src/seeAccess.js';
-import {latin,greek,chapelDoors} from '../src/churchPlan.js';
+import {latin,greek,funeral,chapelDoors} from '../src/churchPlan.js';
 import {doors} from '../src/glassPlan.js';
 
 // Exercise the actual door handlers, pace controls and session storage without WebGL.
@@ -47,7 +47,7 @@ async function load() {
 }
 const app=await load(),ride=node('#ride-toggle'),hub=node('#move .hub');
 const court=views.findIndex(v=>v.label==='Court');
-const sites=[...thresholds,...serviceDoors,...seeDoors,latin,greek,...chapelDoors];
+const sites=[...thresholds,...serviceDoors,...seeDoors,latin,greek,funeral,...chapelDoors];
 for(const site of sites) for(const mounted of [false,true]) {
   for(let speed=0;speed<(mounted?3:5);speed++) {
     app.go(court);

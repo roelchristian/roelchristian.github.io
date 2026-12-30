@@ -1,5 +1,7 @@
 import {canWalkChapel,chapelRise} from './familyChapel.js';
-import {churchLots} from './villagePlan.js';
+import {canWalkCrypt,cryptFloor} from './gardenCrypt.js';
+import {canWalkFunerary} from './funeraryChapel.js';
+import {churchLots,funeralLot} from './villagePlan.js';
 
 // Local u runs east towards the altar, v across the nave to the south.
 export const [churchX,churchZ]=churchLots[0];
@@ -13,14 +15,31 @@ export const greek={label:'Cerkiew',x:greekX,z:greekZ,door:-14,floor:.5};
 // Both outside doors lead to the same interior. In the sacristy the
 // direction of approach is reversed, with the garden to the east.
 export const family={label:'Family chapel',x:81,z:32};
+export const crypt={label:'Sarnowski crypt',x:81,z:27.6};
+export const hatch={name:'family crypt'};
+export const funeral={label:'Sarnowski chapel',name:'funerary chapel',x:funeralLot[0],z:funeralLot[1],floor:.4};
+export const funeralSteps=(x,z)=>Math.abs(x-funeral.x)<1.55 && z>funeral.z+4.5 && z<funeral.z+5.68;
+export const funeralSite=terrain=>({...funeral,y:terrain(funeral.x,funeral.z)+funeral.floor});
 export const chapelDoors=[
   {chapel:true,name:'family chapel',x:81,z:40,sign:1,inset:3.6,outset:2.7,width:1.45},
   {chapel:true,name:'sacristy',x:75.25,z:27,sign:-1,inset:1.4,outset:2.2,width:.93}
 ];
 export const chapelHeight=(x,z)=>22+chapelRise(x,z);
 
+export function churchFloor(site,x,z,terrain) {
+  if(site===crypt) return cryptFloor;
+  if(site===family) return chapelHeight(x,z);
+  return terrain(site.x,site.z)+site.floor;
+}
+
 export function churchDoor({x,z,inChurch,parish,loft,stair,belfry},survey=false) {
   if(survey || loft || stair || belfry) return null;
+  if(parish===crypt) return x>81.7 && Math.abs(z-28.2)<.75?hatch:null;
+  if(parish===family && x>81.55 && z>27.23 && z<28.78) return hatch;
+  if(!inChurch || parish===funeral) {
+    const d=z-funeral.z-4.5;
+    if(Math.abs(x-funeral.x)<1.22 && (inChurch?d<0 && d> -1.23:d>0 && d<3.6)) return funeral;
+  }
   if(!inChurch || parish===family) for(const site of chapelDoors) {
     const d=(z-site.z)*site.sign;
     if(Math.abs(x-site.x)<site.width && (inChurch ? d<0 && d>-(site.inset-.2) : d>0 && d<3.8)) return site;
@@ -34,6 +53,11 @@ export function churchDoor({x,z,inChurch,parish,loft,stair,belfry},survey=false)
 }
 
 export function crossThreshold(entering,site=latin) {
+  if(site===hatch) return entering
+    ? {inChurch:true,parish:crypt,x:82.05,z:28.2,yaw:-.46,pitch:-.115}
+    : {inChurch:true,parish:family,x:82.2,z:28.2,yaw:-Math.PI/2,pitch:0};
+  if(site===funeral) return {inChurch:entering,parish:entering?site:null,x:site.x,
+    z:site.z+(entering?3.18:6.1),yaw:entering?0:Math.PI,pitch:entering?.06:0};
   if(site.chapel) return {inChurch:entering,parish:entering?family:null,x:site.x,
     z:site.z+site.sign*(entering?-site.inset:site.outset),
     yaw:(site.sign>0)===entering?0:Math.PI,pitch:entering?.095:0};
@@ -42,6 +66,8 @@ export function crossThreshold(entering,site=latin) {
 }
 
 export function inNave(x,z,site=latin) {
+  if(site===crypt) return canWalkCrypt(x,z);
+  if(site===funeral) return canWalkFunerary(x,z,site);
   if(site===family) return canWalkChapel(x,z);
   const u=site.z-z, v=Math.abs(x-site.x);
   if(u<site.door+1.48) return false;
