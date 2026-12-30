@@ -1,3 +1,4 @@
+import {hearth} from './hearths.js';
 import {box,quad,tri,ring,hip,tint,surface,randomStream} from './mesh.js';
 import {terrain} from './estate.js';
 import {frame} from './buildings.js';
@@ -88,6 +89,7 @@ function range([x,z,w,d,kind]) {
     surface(0);
     block(i*W*.25,top+.21,0,t-.24,.025,t-.24,0x352d25);
     block(i*W*.25,top,0,t+.23,.21,t+.23,stone);
+    if(i===1) hearth(p(i*W*.25,top+.235,0),forge?'forge':laundry?'wash':'house');
   }
   if(grain) {
     granary(local,y,W,D,h,rise);
@@ -205,12 +207,14 @@ function laundryLines() {
       const l=j/12,r=(j+1)/12;
       quad(cord(l),cord(l,.035),cord(r,.035),cord(r),wood);
     }
+    surface(121); // bring the sheets in at night and in bad weather
     for(let j=0;j<3;j++) {
       const t=j/3+.03, length=1.43+.23*rnd(),sway=.2+rnd()*.25;
       const hem=(k)=>{const [a,b,c]=cord(t+k,-length);return [a+sway+.11*rnd(),b,c];};
       const ends=[hem(0),hem(.139),hem(.278)];
       for(let k=0;k<2;k++) quad(cord(t+.139*k),cord(t+.139*(k+1)),ends[k+1],ends[k],k?0xf8f4da:0xebe6d4);
     }
+    surface(0);
   }
 }
 

@@ -1,3 +1,4 @@
+import {hearth} from './hearths.js';
 // Street elevation after Plate VIII. All joinery is laid out in the same
 // local frame as the floor plan, including the return into the kitchen.
 import {inn,wing,world,innFloor,back,left,right,windows,doors,walls,openings,items} from './innPlan.js';
@@ -116,6 +117,8 @@ export function innFront(terrain,frame) {
   surface(37);
   b(-7.27,3.67,-10.2,.73,2.07,.76,0x965e46);
   b(-7.27,5.74,-10.2,.93,.158,.96,stone);
+  hearth(p(-7.27,5.898,-10.2),'range');
+  hearth(p(7.83,8.438,-.52),'inn');
   bays(y,false);
   surface(61);
   b(0,3.02,7.08,27.5,.239,.232,oak);

@@ -26,7 +26,7 @@ function frame(P,flip) {
 
 // Vary the angle of the neck, stance, socks and blaze independently of the
 // stud colours. Sections are ellipses running across the long bone or body.
-function horse({P},coat,heavy,rnd,rigs) {
+export function horse({P,motion,tack},coat,heavy,rnd,rigs) {
   const {body,mane,face,muzzle,tip}=COATS[coat];
   const height=heavy?1.05:.96+rnd()*.07, girth=heavy?1.23:1;
   const turn=rnd()*.5-.25, nod=rnd()*.19;
@@ -34,11 +34,13 @@ function horse({P},coat,heavy,rnd,rigs) {
   const head=(u,y,v)=>pt(u,y-nod*Math.max(0,v-1.5),v);
   const [x,base,z]=pt(0,0,0),front=P(0,0,1);
   const dx=front[0]-x,dz=front[2]-z;
-  const start=firstJoint+joints*rigs.length;
+  // The inn yard uses only three moving parts, with no interior bone palette.
+  const start=firstJoint+joints*(rigs?.length??0);
+  const part=motion?i=>motion(i,pt,head):i=>surface(start+i);
   const seed=(Math.imul(Math.round(x*100),7919)^Math.imul(Math.round(z*100),17389))>>>0;
   const bounds={l:x+Math.min(-.6*dx,2.25*dx)-.92,r:x+Math.max(-.6*dx,2.25*dx)+.92,
     n:z+Math.min(-.6*dz,2.25*dz)-.92,f:z+Math.max(-.6*dz,2.25*dz)+.92,b:base+.12,t:base+2.52};
-  rigs.push({seed,dx,dz,base,height,bounds,ribs:pt(0,1.04,.62),shoulder:pt(0,1.35,1.11),
+  rigs?.push({seed,dx,dz,base,height,bounds,ribs:pt(0,1.04,.62),shoulder:pt(0,1.35,1.11),
     poll:head(0,1.965,1.71),ears:signs.map(s=>head(s*.09,2.008,1.717)),
     eye:head(0,1.86,1.916),dock:pt(0,1.47,-.25),switch:pt(0,1.03,-.36)});
   function skin(rows,n,fn=pt,along=false) {
@@ -55,7 +57,7 @@ function horse({P},coat,heavy,rnd,rigs) {
       last=edge;
     }
   }
-  surface(start);
+  part(0);
   skin([[0,1.13,-.34,0,0],[0,1.17,-.24,.24,.28,body],[0,1.18,.01,.34,.39,body],
     [0,1.17,.32,.31,.33,body],[0,1.13,.73,.355,.41,body],[0,1.18,1.04,.336,.42,body],
     [0,1.14,1.24,.27,.31,body],[0,1.19,1.32,0,0,body]],12,pt,true);
@@ -69,33 +71,34 @@ function horse({P},coat,heavy,rnd,rigs) {
       [u,.27,z+step-.053,.043,.055,dark],[u,.2,z+step-.05,.058,.065,sock],
       [u,.1,z+step,.052,.06,sock],[u,.095,z+step,.066,.078,iron],[u,0,z+step+.026,.078,.102,iron]],8);
   }
-  surface(start+1);
+  part(1);
   skin([[0,1.06,1.07,.2,.22],[0,1.39,1.2,.25,.37,body],[0,1.65,1.4,.188,.293,body],
     [0,1.87,1.57,.142,.201,body],[0,2.017,1.69,.104,.15,body],[0,2.06,1.72,0,0,body]],11,head);
   skin([[0,1.46,.87,.06,.05],[0,1.66,1.13,.081,.088,mane[0]],[0,1.895,1.37,.071,.071,mane[1]],
     [0,2.09,1.68,.047,.102,mane[0]],[0,2.04,1.84,0,0,mane[1]]],7,head);
-  surface(start+7);
+  part(7);
   skin([[0,1.47,-.25,.07,.1],[0,1.17,-.36,.081,.069,mane[1]],[.025,.75,-.39,.091,.074,mane[0]],
     [.085,.28,-.42,.082,.06,mane[2]],[.1,.18,-.47,.015,.022,mane[0]]],7);
-  surface(start+2);
+  part(2);
   skin([[0,2.066,1.72,0,0],[0,2.02,1.74,.124,.134,face],[0,1.89,1.8,.156,.21,face],
     [0,1.75,1.84,.144,.213,face],[0,1.58,2,.099,.128,face],[0,1.49,2.032,.117,.14,muzzle],
     [0,1.411,2.06,.092,.105,muzzle],[0,1.395,2.056,.02,.025,tip]],11,head);
   if(coat===1 || coat===0)
     quad(head(-.046,1.92,2.002),head(.052,1.92,2.002),head(.011,1.54,2.157),head(-.019,1.54,2.157),linen);
   for(const s of signs) {
-    surface(start+(s<0?3:4));
+    part(s<0?3:4);
     skin([[s*.09,1.97,1.712,.044,.048],[s*.11,2.11,1.73,.042,.051,body],
       [s*.15,2.229,1.755,0,0,tip]],6,head);
     tri(head(s*.069,2.082,1.774),head(s*.144,2.082,1.774),head(s*.15,2.219,1.761),muzzle);
     for(const [x,y,z,r] of [[.125,1.86,1.916,.028],[.077,1.497,2.13,.027]]) {
-      surface(start+(y>1.7?5:2));
+      part(y>1.7?5:2);
       skin([[x*s,y+r,z,0,0],[x*s,y,z,r,r,0x160f0e],[x*s,y-r,z,0,0,0x160f0e]],7,head);
     }
-    surface(start+5);
+    part(5);
     tri(head(.135*s,1.862,1.938),head(.143*s,1.862,1.938),head(.14*s,1.872,1.938),0xf8ede0);
   }
   surface(0);
+  tack?.(pt,head);
 }
 
 // The aisle is swept down its length. Broken stems collect against the

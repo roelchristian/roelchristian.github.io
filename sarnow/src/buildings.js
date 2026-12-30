@@ -1,3 +1,4 @@
+import {hearth} from './hearths.js';
 import {kitchen,lower,upper,flight} from './servicePlan.js';
 import {roomAt,lantern} from './illumination.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
@@ -222,6 +223,7 @@ function kitchenFront(x,y,z,w,d,h) {
       ring(x+u,y+top+.1,z+a,.202,.43,.157,0x965335,10);
       ring(x+u,y+top+.53,z+a,.181,.065,.185,0xae6342,10);
       ring(x+u,y+top+.595,z+a,.143,.005,.143,0x382f2b,10);
+      if(i===1) hearth([x+u,y+top+.6,z+a],n===3?'range':'bake');
     }
   }
   // Slatted timber ridge ventilator over the long preparation table.

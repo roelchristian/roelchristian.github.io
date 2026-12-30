@@ -1,3 +1,4 @@
+import {hearth} from './hearths.js';
 // Village street, Plates IV, V and VII–VIII. Local u runs along the
 // frontage from left to right. Positive v points out towards the road.
 import {inn,wing,world} from './innPlan.js';
@@ -196,6 +197,7 @@ export function buildCivic(tree,terrain,frame) {
   const smith=house(forge,terrain,0xb49472,0x554b43,3.39,3);
   smith.block(-4.3,2.91,-.51,1.57,4.05,1.38,0x804630);
   smith.block(-4.3,6.85,-.51,1.78,.25,1.6,stone);
+  hearth(smith.p(-4.3,7.10,-.51),'forge');
   smith.block(3.2,.13,4.4,.62,.56,.58,timber);
   smith.block(3.2,.67,4.4,1.03,.29,.41,0x373933);
   for(const lot of yard.slice(1)) house(lot,terrain,oak,shingle,3.23,1,'barn');

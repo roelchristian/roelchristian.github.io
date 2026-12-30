@@ -1,3 +1,5 @@
+import {wearMask} from './roadWear.js';
+import {laundryOut} from './laundry.js';
 import {palacePortals} from './palacePortals.js';
 import {fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
@@ -45,7 +47,8 @@ import {horse,earFlick} from './horse.js';
 import {terrain,trees,lakeMargin,lake,fall as smoothStep} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
-import {meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
+import {plumes,smokeVertex,smokeFragment} from './hearths.js';
+import {frame,meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
 // The water shader covers a wide rectangle. From a palace window only
 // the surveyed lake (plus a margin for the bank) can reflect the sky.
@@ -77,9 +80,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // Use one full landscape program for the estate, mirror and Seehaus.
   // All three use the same materials. Only the clipping uniforms change.
   progress('Preparing the light and landscape…');
-  const [land,depth,waterSky,drySky]=(await preparePrograms(gl,[
+  const smoke=plumes();
+  const [land,depth,plume,waterSky,drySky]=(await preparePrograms(gl,[
     ['Landscape',meshVertex,lightweight?lightFragment:meshFragment],
     ['Shadows',meshVertex,'void main(){}'],
+    ['Chimneys',frame+smokeVertex,smokeFragment],
     ['Water',screenVertex,screenFragment],
     ['Sky',screenVertex,'#define SKY_ONLY\n'+screenFragment]
   ])).map(uniforms);
@@ -265,7 +270,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   }
   // Ten centimetres per texel resolves narrow garden walks and the two wickets.
-  texture(6,maskSize,maskSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(maskSize,216,12,0));
+  texture(6,maskSize,maskSize,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,wearMask(roadMask(maskSize,216,12,0),maskSize));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Load each sheet once, on approach or direct entry. Keep the walk responsive
@@ -313,11 +318,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
   let lastShadow=-Infinity,lastKitchen=-Infinity;
-  let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season;
+  let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry;
   function calendar(u) {
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
     if(u.front) gl.uniform4fv(u.front,season.sky);
     if(u.heat) gl.uniform1f(u.heat,season.heat);
+    if(u.laundryOut) gl.uniform1i(u.laundryOut,laundryOut(season,light.hour));
     if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
   }
   function cast(x,z,angle,sun,wickets,now,running) {
@@ -325,12 +331,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // Keep the exact projection used to write the depth map until the
     // light moves by about a tenth of a degree. A fresh matrix with an
     // old map would drag shadows across the façade.
-    if(origin && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
+    if(origin && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
        Math.hypot(origin[0]-x,origin[2]-z)<91 &&
        wickets.every((a,i)=>a===shadowWickets[i] || (a>0 && a<Math.PI/2 && Math.abs(a-shadowWickets[i])<.23)) &&
        (angle===shadowAngle || (angle>0 && angle<Math.PI/2 && Math.abs(angle-shadowAngle)<.16))) return;
     lastShadow=now;
     shadowDate=season.day;
+    shadowLaundry=laundryOut(season,light.hour);
     shadowAngle=angle;
     shadowWickets=wickets;
     shadowDir=sun;
@@ -513,6 +520,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const inView=camera.scope ? viewTest(position,forward,right,up,lens,lens)
       : viewTest(position,forward,right,up,fx,fy);
     const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
+    const fires=smoke.collect(x,z,outdoors,light.hour,report);
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
     // From the crest, a level gaze takes in both millponds. The near-bank
     // pitch shortcut would leave their bed dry. At this distance fade to
@@ -729,6 +737,17 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       gl.bindVertexArray(null);
       commands.drawArrays(gl.TRIANGLES,0,3);
+      if(!reflect && fires) {
+        set(plume);
+        gl.uniform4fv(plume.u['fires[0]'],smoke.data);
+        gl.uniform1f(plume.u.clock,seconds);
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        commands.drawArraysInstanced(gl.TRIANGLES,0,6,18*fires);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
       if(fireworks!==null && landscape(fireworkBounds)) {
         drawFireworks??=fireworkRenderer(gl,program,commands);
         drawFireworks(fireworks,set,reflect?w:width,reflect?h:height);
@@ -798,10 +817,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // The room is otherwise stationary. Cap idle updates, leaving camera
     // movement at the normal display rate, even while a horse turns.
     const studDue=movingStud && yardPlans.has(camera.service) && !still && seconds-lastStud>=1/24;
+    const smokeDue=fires && !still && seconds-lastWater>1/18;
     const millDue=!still && seconds-lastWater>1/24 && (camera.service==='mill'
       ? inView(driveBounds) : !enclosed && Math.abs(x+455)<65 && Math.abs(z-230)<65 &&
         inView({l:-460,r:-450,b:.24,t:9.49,n:227,f:233}));
-    if(millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || mirrorLake || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    if(smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || mirrorLake || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);

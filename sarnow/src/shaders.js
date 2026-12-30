@@ -1,3 +1,6 @@
+import {harvestClip,harvestColour} from './harvestSeason.js';
+import {innMotion} from './innMotion.js';
+import {wearGLSL} from './roadWear.js';
 import {court,going,run,landing,height as courtHeight} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
 import {hillSheet} from './hillWalk.js';
@@ -42,6 +45,7 @@ uniform vec3 solar, sun, ambientTint, beam;
 uniform float hour, dusk;
 uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
 uniform float ordinal;
+${harvestColour}
 uniform vec4 front; // cloud, rain, snowfall and haze
 uniform float heat;
 // Above the low-lying haze the two church roofs remain distinct even
@@ -89,7 +93,7 @@ vec3 movePart(int i,vec4 p) {
   return vec3(dot(bones[i],p),dot(bones[i+1],p),dot(bones[i+2],p));
 }
 #endif
-uniform bool depthOnly;
+uniform bool depthOnly, laundryOut;
 uniform mat4 model; // zero for static world coordinates
 uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
@@ -103,6 +107,7 @@ void main(){
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
      (kind==21. && (ordinal<106. || ordinal>304.)) || // jets
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
+     (kind==121. && !laundryOut) ||
      (kind==90. && (ordinal<123. || ordinal>285.)) || // kitchen garden
      (kind==92. && (ordinal<110. || ordinal>287.)) || // bedding
      ((kind==93. || kind==102.) && (ordinal<135. || ordinal>278.)) ||
@@ -114,6 +119,7 @@ void main(){
     return;
   }
   if(kind==107.) kind=93.;
+  ${harvestClip}
 #endif
   pictureUV=paint.rg/255.;
   // Twelve bits per coordinate preserve the contours of the painted carvings.
@@ -189,6 +195,7 @@ void main(){
     else if(paint.a!=66.) pictureUV=paint.a==24.?vec2(vertex.x+vertex.y,vertex.z):vec2(vertex.z+vertex.y,vertex.x);
   }
 #ifndef PALACE_INTERIOR
+  ${innMotion}
   if(paint.a==6.){
     float a=-clock*.31;
     mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -243,6 +250,7 @@ uniform vec4 interior;
 uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy;
+${wearGLSL}
 uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
   if(mirrored && pos.y<0.) discard;
@@ -268,7 +276,7 @@ void main(){
     vec2 atlas=pos.xz-vec2(-190.,172.);
     vec2 region=pos.xz/${2*valleyLimit}.+.5;
     vec4 field=texture(parcels,pos.xz/4800.+.5);
-    base=mix(base,field.rgb,field.a);
+    base=mix(base,cropColour(field.rgb),field.a);
     base=mix(base,vec3(.26,.29,.12),texture(woodFloor,region).r);
     float central=1.-smoothstep(740.,798.,max(abs(atlas.x),abs(atlas.y)));
     ${hillTrack}
@@ -278,7 +286,8 @@ void main(){
     float walk=abs(pos.x+9.*smoothstep(174.,307.,pos.z));
     path=max(path,(1.-smoothstep(2.2,2.6,walk))*step(85.,pos.z)*step(pos.z,314.));
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
-    base=mix(base,vec3(.84,.75,.61),path);
+    float wear=wearAt(pos.xz);
+    base=mix(base,vec3(.84,.75,.61)-vec3(.25,.24,.21)*smoothstep(.34,.86,abs(wear)),path);
     base*=1.-.26*central*texture(canopy,atlas/1600.+.5).r;
     snow=1.-.65*path;
   } else if(t==38.) {
@@ -318,6 +327,7 @@ out vec4 color;
 uniform highp sampler2DShadow shade;
 uniform bool mirrored;
 uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
+${wearGLSL}
 void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
@@ -369,7 +379,7 @@ void main(){
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
       vec2 valley=pos.xz/4800.+.5;
       vec4 parcel=texture(parcels,valley);
-      base=mix(base,parcel.rgb+.1*tex+.08*blade+.07*swath,parcel.a);
+      base=mix(base,cropColour(parcel.rgb)+.1*tex+.08*blade+.07*swath,parcel.a);
       vec2 regional=pos.xz/${2*valleyLimit}.+.5;
       float forest=texture(woodFloor,regional).r;
       vec3 litter=mix(vec3(.32,.32,.15),vec3(.235,.267,.105),.5+swath);
@@ -414,6 +424,22 @@ void main(){
           float leaf=cycle.z*smoothstep(2.,3.1,lateral)*smoothstep(.54,.97,grass+.39*blade+.5);
           gravel=mix(gravel,vec3(.61,.345,.117)+.18*tex,lane*leaf);
         }
+      }
+      // In the village the metalled crown gives way to earth. Puddles
+      // collect first in the wheel marks and on the broken shoulders.
+      if(pos.x< -408. || (pos.x>0. && pos.z< -58.)) {
+        float wear=wearAt(pos.xz+verge);
+        float shoulder=4.*drive*(1.-drive);
+        float rut=smoothstep(.12,.95,wear+.19*blade+.16*tex);
+        rut*=.32+.68*smoothstep(-.38,.14,swath+.36*blade+.38*(noise(pos.xz*.46)-.5));
+        float foot=smoothstep(.07,.82,-wear+.2*blade);
+        float mud=clamp((.56+swath+.43*blade+.22*tex+.47*front.y)*shoulder,0.,1.);
+        float damp=front.y*.54+cycle.w*.22;
+        float lip=smoothstep(.18,.55,wear)*(1.-rut);
+        float stain=rut*(.145+.18*swath+.11*blade+.14*damp)+.13*foot;
+        gravel+=vec3(.036*lip)-vec3(1.,1.08,1.07)*stain;
+        gravel=mix(gravel,vec3(.43,.343,.233)+.08*swath-.23*damp,mud*.83);
+        pathCover=clamp(pathCover+.21*mud+.085*shoulder*blade,0.,1.);
       }
       base=mix(base,gravel+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
     }

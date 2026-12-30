@@ -1,3 +1,4 @@
+import {hearth} from './hearths.js';
 // Plate IV. Long dimension along the eaves, angle clockwise from east.
 // Reverse the frontage on the south side of the high road. The few
 // holdings beyond the edges of the plan continue the ribbon shown on III.
@@ -180,6 +181,7 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
     block(u,h+rise-.84,-.43,.59,1.43,.59,0xc19b79);
     block(u,h+rise+.53,-.43,.74,.14,.74,0x835440);
     block(u,h+rise+.67,-.43,.48,.015,.48,0x46322c);
+    if(side===1) hearth(p(u,h+rise+.685,-.43));
   }
 }
 

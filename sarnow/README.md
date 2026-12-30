@@ -20,6 +20,14 @@ Sixteen curiosities lie along the six forest roads, including four in clearings 
 
 Choose the book in the toolbar or press J to open the [Discoveries journal](./?journal). Select a miniature to read its note. Question marks conceal the remaining entries. Each find is saved immediately in this browser’s local storage, independently of the current walk. Other tabs in the same browser profile share the collection. Refresh an older tab to bring over its session tally. Clearing site data removes the saved journal.
 
+## The working estate
+
+Follow the [village road](./?view=village&ride) past the household plots to the [inn](./?view=inn&time=11:30). The high road carries two pairs of wheel marks. Narrower lanes have a single pair. There are gaps in the drainage ditches at the entrances to the holdings. Rain darkens the verges and wheel marks.
+
+Split wood, vegetable beds, washing and poultry runs vary from one holding to the next. The washing comes in at night and during wet or freezing weather. At the inn a grey and a bay stand tied beside the cask cart. Look for a plough and harrow beside the smithy, churns in the [kitchen court](./?view=kitchen-court), tack and a barrow in the [stable yard](./?view=stables) and sacks by the granary at the [home farm](./?view=farm).
+
+At the [Long fields overlook](./?view=fields&date=08-07) the grain stands in stooks in late July and August. The stubble remains into October. At Water meadows the two hay cuts come in June and again in August, with drying hay and small cocks among the larger ricks. The dates, the disposition of implements and the hours kept by the households are interpretations. Compare a cold morning with a summer afternoon to see how the cooking fires, forges, wash-house and bakehouse differ.
+
 ## Seasons and time of day
 
 Select the clock beside the location or press T. Enter a time or drag the slider to hold the scene at that hour. Switch on time-lapse to run from there, and switch it off to stop at any instant. The speed choices are 1×, 60×, 300×, 900× and 3600×. A full day takes 4 minutes 48 seconds at 300× or 24 seconds at 3600×. Time pauses while the tab is hidden. Changing viewpoint preserves the clock. Water, walking and riding keep their usual pace.

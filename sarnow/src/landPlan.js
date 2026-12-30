@@ -62,6 +62,28 @@ export const landViews=[
   {label:'Long fields overlook',x:873,z:-620,yaw:.96,pitch:-.05}
 ];
 
+// The map texture and the harvest geometry share the exact same holdings,
+// down to the unploughed baulk on the near side of each strip.
+export function cropStrips(rng=randomStream(189501)) {
+  const plots=[];
+  const crops=['#b1a258','#989a4e','#bcac65','#858f43','#b49d55','#a68a55','#989e54'];
+  for(const [i,points] of fields.entries()) {
+    const [x,z]=points[0];
+    const angle=Math.atan(slopes[i]), c=Math.cos(angle), s=Math.sin(angle);
+    const xx=points.map(([u,v])=>(u-x)*c+(v-z)*s);
+    const zz=points.map(([u,v])=>(v-z)*c-(u-x)*s);
+    const x1=Math.max(...xx),z0=Math.min(...zz),depth=Math.max(...zz)-z0;
+    const strips=[];
+    for(let a=Math.min(...xx);a<x1;) {
+      const w=32+Math.floor(40*rng());
+      strips.push({a,w,colour:crops[Math.floor(rng()*crops.length)]});
+      a+=w;
+    }
+    plots.push({points,x,z,angle,z0,depth,strips});
+  }
+  return plots;
+}
+
 // A single texture drapes the parcels over the actual slopes. No floating
 // beds, coplanar faces or false steps where the distant ground is coarser.
 export function landMask(size,span) {
@@ -74,29 +96,19 @@ export function landMask(size,span) {
     for(const [x,z] of points) g.lineTo(x,z);
     g.closePath();
   };
-  const crops=['#b1a258','#989a4e','#bcac65','#858f43','#b49d55','#a68a55','#989e54'];
-  for(const [i,points] of fields.entries()) {
+  for(const {points,x,z,angle,z0,depth,strips} of cropStrips(rng)) {
     g.save();
     path(points);
     g.clip();
-    const [x,z]=points[0];
     g.translate(x,z);
-    const angle=Math.atan(slopes[i]), c=Math.cos(angle), s=Math.sin(angle);
     g.rotate(angle);
-    const xx=points.map(([u,v])=>(u-x)*c+(v-z)*s);
-    const zz=points.map(([u,v])=>(v-z)*c-(u-x)*s);
-    const x1=Math.max(...xx),z0=Math.min(...zz),depth=Math.max(...zz)-z0;
-    // Each coloured holding is split into narrower parallel swathes,
-    // leaving an unploughed baulk between adjoining crops.
-    for(let a=Math.min(...xx);a<x1;) {
-      const w=32+Math.floor(40*rng());
-      g.fillStyle=crops[Math.floor(rng()*crops.length)];
+    for(const {a,w,colour} of strips) {
+      g.fillStyle=colour;
       g.fillRect(a,z0,w,depth);
       g.fillStyle='#5d6f34';
       g.fillRect(a,z0,2.4,depth);
       g.fillStyle='#59492730';
       for(let u=7;u<w-2;u+=6) g.fillRect(a+u,z0,1.1,depth);
-      a+=w;
     }
     g.restore();
     path(points);

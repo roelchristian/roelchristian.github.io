@@ -1,3 +1,7 @@
+import {plumes,softwareSmoke} from './hearths.js';
+import {softwareWear} from './roadWear.js';
+import {harvestVisible} from './harvestSeason.js';
+import {laundryOut} from './laundry.js';
 import {palacePortals} from './palacePortals.js';
 import {fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
 import {hillSheet,hillMask} from './hillWalk.js';
@@ -133,6 +137,8 @@ function grove(i,j) {
 
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
+  const smoke=plumes();
+  let wear;
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
@@ -183,6 +189,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     walks=roadMask(2048,216,12,0);
     drive=roadMask(1024,144,house.x,house.z);
     roads=roadMask(2048);
+    wear=softwareWear(coverage);
     hill=hillMask(1024);
     regional=roadMask(1536,2*valleyLimit,0,0);
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
@@ -218,7 +225,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace && palaceWindows(camera,seen);
     if(!enclosed || (inPalace && y>=21.9)) outside();
-    const sky=daylight(minutes,weather.day);
+    const sky=daylight(minutes,weather.day),drying=laundryOut(weather,minutes/60);
     const {sun,ambient,beam,dusk}=sky;
     if(dusk) windowLights(sky,lights);
     const cloud=weather.sky[0],snow=weather.cycle[3];
@@ -293,7 +300,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(Math.abs(xyz[k])<43.1 && xyz[k+2]>-47 && xyz[k+2]<3.6 &&
               ((kind===15 && bytes[a+15]!==121 && h>22.65 && h<32.2) || (y>33.12 && h>33.04))) continue;
           }
-          if(!inside && ((kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
+          if(!inside && ((kind===121 && !drying) ||
+            (kind>=118 && kind<=120 && !harvestVisible(kind,weather.day)) ||
+            (kind===90 && (weather.day<123 || weather.day>285)) ||
+            (kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
             (kind===33 && (weather.day<151||weather.day>282)) ||
             (kind===92 && (weather.day<110||weather.day>287)) ||
             (kind===93 && (weather.day<135||weather.day>278)) ||
@@ -445,7 +455,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
         const turf=frost || (pixels[i]|0xff000000);
         if(cover<=0) pixels[i]=turf;
-        else if(cover>=1) pixels[i]=gravel;
+        else if(wx< -408 || (wx>0 && wz< -58)) {
+          const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+weather.sky[1]);
+          const q=cover*(1-.48*mark-.41*mud),a=1-cover;
+          pixels[i]=rgb((turf&255)*a+(gravel&255)*q,((turf>>8)&255)*a+((gravel>>8)&255)*q,
+            ((turf>>16)&255)*a+((gravel>>16)&255)*q);
+        } else if(cover>=1) pixels[i]=gravel;
         else {
           const base=1-cover;
           pixels[i]=rgb((turf&255)*base+(gravel&255)*cover,
@@ -454,6 +469,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
       }
     }
+    const fires=smoke.collect(x,z,enclosed?throughWindow:seen,sky.hour,weather);
+    if(fires) softwareSmoke(smoke,fires,seconds,project,p,pixels,depth,w,h,focal,ambient[0]+.28*beam[0]);
     if(fireworks!==null && (enclosed?throughWindow:seen)?.(fireworkBounds))
       softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal);
     ctx.putImageData(image,0,0);

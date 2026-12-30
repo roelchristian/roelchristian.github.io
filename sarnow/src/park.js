@@ -1,3 +1,6 @@
+import {nearDrain,cut} from './roadWear.js';
+import {addInnYard} from './innYard.js';
+import {addDomesticLife} from './domesticLife.js';
 import {buildBelweder} from './belweder.js';
 import {buildHill,hillTree} from './hillLandscape.js';
 import {BELWEDER,hillDistance} from './hillPlan.js';
@@ -68,14 +71,14 @@ function meadow() {
   // Meet the edges of the raised apron exactly.
   coords.push(-36.5,13.5,20.5,36.5,87.5);
   coords.sort((a,b)=>a-b);
-  // Subdivide the channel cells only. Adjacent cells use the same
-  // number of samples along their shared edge, including at changes of scale.
+  // Use a finer grid around the narrow drainage channels. Where the
+  // sample counts change, interpolate on the shared coarse cell edge.
   const rows=coords.map(z=>coords.map(x=>[x,terrain(x,z),z]));
   const fine=coords.map((z,j)=>coords.map((x,i)=>{
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
-    return bank(u,v)<6+r || hillDistance(u,v)<3+r ||
+    return nearDrain(u,v,r)?2:bank(u,v)<6+r || hillDistance(u,v)<3+r ||
       (Math.abs(u-BELWEDER.x)<15 && Math.abs(v-BELWEDER.z)<15);
   }));
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
@@ -91,20 +94,25 @@ function meadow() {
     }
     if(!fine[j][i]) { quad(a[i-1],a[i],b[i],b[i-1],grass); continue; }
     const dx=x-coords[i-1],dz=z-coords[j-1];
-    const nx=Math.ceil(dx/(Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60 ? .55 : 1.55));
-    const nz=Math.ceil(dz/(Math.abs(z-BELWEDER.z)<12 && Math.abs(x-BELWEDER.x)<60 ? .55 : 1.55));
+    const ditch=fine[j][i]===2;
+    const nx=Math.ceil(dx/(ditch?.45:Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60?.55:1.55));
+    const nz=Math.ceil(dz/(ditch?.45:Math.abs(z-BELWEDER.z)<12 && Math.abs(x-BELWEDER.x)<60?.55:1.55));
     let prev;
     for(let v=0;v<=nz;v++) {
       const row=[];
       for(let u=0;u<=nx;u++) {
         const X=x-(1-u/nx)*dx,Z=z-(1-v/nz)*dz;
-        const border=(!u&&!fine[j][i-1]) || (u===nx&&!fine[j][i+1]) ||
-          (!v&&!fine[j-1][i]) || (v===nz&&!fine[j+1]?.[i]);
+        const border=(!u && fine[j][i]!==fine[j][i-1]) || (u===nx && fine[j][i]!==fine[j][i+1]) ||
+          (!v && fine[j][i]!==fine[j-1][i]) || (v===nz && fine[j][i]!==fine[j+1]?.[i]);
         const y=border ? (a[i-1][1]*(1-u/nx)+a[i][1]*u/nx)*(1-v/nz)
           +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
         row.push([X,y,Z]);
       }
-      if(prev) for(let u=1;u<=nx;u++) quad(prev[u-1],prev[u],row[u],row[u-1],grass);
+      if(prev) for(let u=1;u<=nx;u++) {
+        const top=prev[u-1],bottom=row[u];
+        const depth=ditch && cut((top[0]+bottom[0])/2,(top[2]+bottom[2])/2);
+        quad(top,prev[u],bottom,row[u-1],depth>.055?tint(0x786342,1.17-depth*1.4):grass);
+      }
       prev=row;
     }
   }
@@ -434,4 +442,5 @@ export function buildPark() {
   buildShrubberies(crown,terrain);
   buildParkSeats(terrain);
   buildParkFlora();
+  addInnYard(); addDomesticLife();
 }

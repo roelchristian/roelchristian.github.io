@@ -1,3 +1,4 @@
+import {harvest} from './harvest.js';
 import {hillTree} from './hillLandscape.js';
 // Plate II. Native stands give way to pollards by the water and to
 // individual trees along the old field divisions.
@@ -6,7 +7,7 @@ import {outCentres} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels} from './waterways.js';
 import {landFences,landLots,woods,fields,meadows,park} from './landPlan.js';
-import {winterBoughs,box,quad,tri,ring,surface,tint,randomStream,TAU} from './mesh.js';
+import {winterBoughs,box,quad,tri,surface,tint,randomStream,TAU} from './mesh.js';
 
 function inside(p,x,z) {
   let yes=false;
@@ -168,22 +169,7 @@ export function buildValleyLand() {
     const [x,z]=poly[i],[a,b]=poly[(i+1)%poly.length],d=Math.hypot(x-a,z-b);
     for(let t=24;t<d;t+=40+90*rng()) plant(x+(a-x)*t/d,z+(b-z)*t/d,8+rng()*10,3);
   }
-  for(const poly of meadows) {
-    const xx=poly.map(p=>p[0]),zz=poly.map(p=>p[1]),x0=Math.min(...xx),z0=Math.min(...zz);
-    for(let j=0;j<38;j++) {
-      const x=x0+(Math.max(...xx)-x0)*rng(),z=z0+(Math.max(...zz)-z0)*rng();
-      if(!inside(poly,x,z)||!clear(x,z)) continue;
-      for(let k=0;k<4;k++) {
-        const u=x+10*k,v=z-6*k+rng()*3;
-        if(!clear(u,v)||!inside(poly,u,v)) continue;
-        const h=terrain(u,v);
-        ring(u,h-.5,v,1.6,1.6,1.11,0xb29a58,6);
-        ring(u,h+1.1,v,1.21,1.17,0,0xc1a669,6);
-        trees.push([u,v,1.69]);
-        reserve(u,v,5);
-      }
-    }
-  }
+  harvest(clear,reserve,inside);
   // Thicken the two woodland edges seen from the rack and timber road.
   // An open apron is left on the near side of both working clearings.
   for(const [x,z,wood] of [[345,1476,1],[365,1493,1],[404,1465,1],

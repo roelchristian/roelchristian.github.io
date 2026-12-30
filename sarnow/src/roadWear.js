@@ -1,0 +1,111 @@
+// Stations measured from the preceding bend on the high road. Leave gaps
+// at entrances, at the smithy, in the market widening and on the bridge.
+import {highRoad,villageRoads} from './villagePlan.js';
+import {housePaths} from './houses.js';
+import {edgeRoads} from './villageEdgesPlan.js';
+import {farmRoads} from './farmPlan.js';
+import {upperRoad,lowerRoad} from './valleyPlan.js';
+
+export const drains=[
+  [1,-1,6,56],[1,-1,73,93],[1,1,56,92],[2,1,22,36],
+  [3,1,4,32],[4,1,8,31],[4,-1,16,32],[11,1,9,19],
+  [16,-1,6,32],[17,-1,3,35],[17,1,16,43],[19,1,15,58]
+].map(([i,side,start,end])=>{
+  const [x,z]=highRoad[i-1],[a,b]=highRoad[i];
+  const l=Math.hypot(a-x,b-z),u=(a-x)/l,v=(b-z)/l;
+  const post=t=>[x+u*t-v*5*side,z+v*t+u*5*side];
+  const [X,Z]=post(start),[A,B]=post(end);
+  return {x:X,z:Z,u,v,length:end-start,l:Math.min(X,A)-1,r:Math.max(X,A)+1,
+    n:Math.min(Z,B)-1,f:Math.max(Z,B)+1};
+});
+export function nearDrain(x,z,r=0) {
+  return x< -485+r && x> -765-r && z<150+r && z> -405-r &&
+    drains.some(d=>x>=d.l-r && x<=d.r+r && z>=d.n-r && z<=d.f+r &&
+      Math.abs((x-d.x)*d.v-(z-d.z)*d.u)<r+1);
+}
+export function cut(x,z) {
+  if(x> -485 || x< -765 || z>150 || z< -405) return 0;
+  for(const d of drains) {
+    if(x<d.l || x>d.r || z<d.n || z>d.f) continue;
+    const a=x-d.x,b=z-d.z,t=a*d.u+b*d.v;
+    if(t<=0 || t>=d.length) continue;
+    const bank=Math.abs(a*d.v-b*d.u+.09*Math.sin(t*.81)+.08*Math.sin(t*.37));
+    const depth=Math.max(0,Math.min(1,(.8-bank)*1.66,t*.38,(d.length-t)*.38));
+    return depth*(.31+.032*Math.cos(t*1.28));
+  }
+  return 0;
+}
+
+// A second channel in the existing garden texture. Two independent rectangles
+// retain the width of the iron tyres without adding a sampler or draw calls.
+// Encode distance to the axle's centre, then resolve each tyre after
+// interpolation. This avoids regularly spaced gaps on diagonal roads.
+const sheets=[[-960,-537,560,1008,0,.64],[0,-388,315,371,.64,.36]];
+export function wearMask(walks,size) {
+  const packed=new Uint8Array(2*walks.length);
+  for(let i=0;i<walks.length;i++) {
+    packed[2*i]=walks[i]; packed[2*i+1]=128;
+  }
+  function stroke([points,width],sheet) {
+    const [left,top,w,h,offset,portion]=sheet;
+    const k=size*portion/w,m=size/h,ox=size*offset;
+    const foot=width<2.5,wide=width>=6;
+    let run=0;
+    for(let i=1;i<points.length;i++) {
+      const [x,z]=points[i-1],[a,b]=points[i];
+      const l=Math.hypot(a-x,b-z);
+      if(l<.01) continue;
+      const u=(a-x)/l,v=(b-z)/l,r=width/2+1;
+      const i0=Math.max(Math.ceil(ox),Math.floor(ox+(Math.min(x,a)-left-r)*k));
+      const i1=Math.min(Math.floor(ox+size*portion),Math.ceil(ox+(Math.max(x,a)-left+r)*k));
+      const j0=Math.max(0,Math.floor((Math.min(z,b)-top-r)*m));
+      const j1=Math.min(size,Math.ceil((Math.max(z,b)-top+r)*m));
+      for(let j=j0;j<j1;j++) for(let p=i0;p<i1;p++) {
+        const X=left+(p-ox+.5)/k-x,Z=top+(j+.5)/m-z;
+        const t=X*u+Z*v;
+        if(t<-.36 || t>l+.36) continue;
+        const s=run+t,drift=.13*Math.sin(.17*s)+.07*Math.sin(.41*s);
+        const cross=X*v-Z*u-drift;
+        const axle=wide?Math.abs(cross)-1.56-.14*Math.sin(.083*s):cross;
+        const distance=Math.abs(foot?cross:axle);
+        const value=Math.round(127*Math.max(0,1-distance/(foot?.93:1.56)));
+        const idx=2*(j*size+p)+1;
+        if(foot && packed[idx]<=128) packed[idx]=Math.min(packed[idx],128-value);
+        else if(!foot && value) packed[idx]=Math.max(packed[idx],128+value);
+      }
+      run+=l;
+    }
+  }
+  for(const route of [...villageRoads,...housePaths,...edgeRoads,[upperRoad,7.6],[lowerRoad,7.6]]) stroke(route,sheets[0]);
+  for(const route of farmRoads) stroke(route,sheets[1]);
+  return packed;
+}
+export const wearGLSL=`
+float wearAt(vec2 p) {
+  ${sheets.map(([x,z,w,h,offset,portion])=>`{
+    vec2 uv=(p-vec2(${x}.,${z}.))/vec2(${w}.,${h}.);
+    float edge=max(abs(uv.x-.5),abs(uv.y-.5));
+    if(edge<.499) {
+      uv.x=${offset.toFixed(2)}+${portion}*uv.x;
+      float line=texture(walks,uv).g*2.-1.004;
+      float rut=1.-smoothstep(.029,.26,abs(1.56*(1.-line)-.734));
+      return (min(line,0.)+rut)*(1.-smoothstep(.467,.499,edge));
+    }
+  }`).join('\n')}
+  return 0.;
+}
+`;
+
+// Reduce the mask to a single channel for the software renderer.
+export function softwareWear(sample) {
+  const size=1280,packed=wearMask(new Uint8Array(size*size),size);
+  const map=new Uint8Array(size*size);
+  for(let i=0;i<map.length;i++) map[i]=packed[2*i+1];
+  return (x,z)=>{
+    const [left,top,w,h,offset,portion]=sheets[x<0?0:1];
+    const u=(x-left)/w,v=(z-top)/h;
+    if(u<=.002 || u>=.998 || v<=.002 || v>=.998) return 0;
+    const d=2*sample(map,size,(offset+u*portion)*size-.5,v*size-.5)-1.004;
+    return Math.max(0,-d-.28,.73-3*Math.abs(1.56*(1-d)-.734));
+  };
+}

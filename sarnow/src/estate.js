@@ -1,3 +1,6 @@
+import {cut} from './roadWear.js';
+import {innYardLots} from './innYardPlan.js';
+import {domesticLots} from './domesticPlan.js';
 import {court,courtRise,openingAt,run} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {parkSeatBlocked} from './parkSeats.js';
@@ -71,7 +74,7 @@ export function lakeMargin(x,z) {
     4+Math.hypot(x+31,z-319),4+Math.hypot(x-islandPier.x,z-islandPier.z));
 }
 export function terrain(x,z) {
-  return valleyHeight(x,z,parkHeight);
+  return valleyHeight(x,z,parkHeight)-cut(x,z);
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -197,7 +200,7 @@ export function ground(x,z) {
 }
 
 const boundaries=[...railLines,...gardenWalls,limeSeat,...rectoryHedges,...fences];
-const properties=villageLots.map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle)]);
+const properties=[...villageLots,...innYardLots,...domesticLots].map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle)]);
 // West-end markers and mounds share one footprint. Narrow clearance
 // between neighbouring plots leaves the grass aisles open to walkers.
 for(const {x,z,width,length} of graves)
