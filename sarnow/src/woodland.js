@@ -2,19 +2,26 @@
 // the same tree independently, even before its patch is in sight.
 import {nearby} from './forestFinds.js';
 import {valleyRoads} from './valleyPlan.js';
-import {inWoods,clearCentre} from './forestPlan.js';
+import {landRoads} from './landPlan.js';
+import {outRoads} from './outfarmPlan.js';
+import {inWoods,clearCentre,fringeCover} from './forestPlan.js';
 import {watercourse} from './valleyWater.js';
 export const spacing=7;
 
-const rides=[];
-for(const [line,width] of valleyRoads) for(let i=1;i<line.length;i++) {
+// Each streamed stand only needs the road segments in its own strip.
+const rides=new Map(),empty=[];
+for(const [line,width] of [...valleyRoads,...outRoads,...landRoads]) for(let i=1;i<line.length;i++) {
   const [x,z]=line[i-1],[a,b]=line[i],r=width/2+2.3;
-  rides.push({x,z,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2,r,
-    l:Math.min(x,a)-r,h:Math.max(x,a)+r,m:Math.min(z,b)-r,n:Math.max(z,b)+r});
+  const s={x,z,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2,r,
+    l:Math.min(x,a)-r,h:Math.max(x,a)+r,m:Math.min(z,b)-r,n:Math.max(z,b)+r};
+  for(let row=Math.floor(s.m/112);row<=Math.floor(s.n/112);row++) {
+    if(!rides.has(row)) rides.set(row,[]);
+    rides.get(row).push(s);
+  }
 }
 function clearing(x,z) {
   if(nearby(x,z,6)) return true;
-  for(const s of rides) {
+  for(const s of rides.get(Math.floor(z/112))||empty) {
     if(x<s.l || x>s.h || z<s.m || z>s.n) continue;
     const u=x-s.x,v=z-s.z,t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)/s.len));
     if((u-t*s.dx)**2+(v-t*s.dz)**2<s.r*s.r) return true;
@@ -27,8 +34,15 @@ export function sapling(i,j) {
   seed=Math.imul(seed^(seed>>>15),0x846ca68b);
   const bits=(seed^(seed>>>16))>>>0;
   const x=(i+.11+.78*(bits&1023)/1024)*spacing,z=(j+.11+.78*((bits>>>10)&1023)/1024)*spacing;
-  if(!inWoods(x,z) || clearing(x,z)) return;
-  const scale=.7+.59*((bits>>>20)&255)/255;
+  if(Math.max(Math.abs(x),Math.abs(z))<clearCentre) return;
+  let scale=.7+.59*((bits>>>20)&255)/255;
+  if(!inWoods(x,z)) {
+    const cover=fringeCover(x,z);
+    // A separate draw keeps the gaps independent of height and species.
+    if(!cover || (Math.imul(bits,0x9e3779b1)>>>24)>=cover) return;
+    scale*=.64+.36*cover/255;
+  }
+  if(clearing(x,z)) return;
   const fir=(bits>>>28)<6+3*Math.sin(.012*x+.018*z);
   return {x,z,scale,fir};
 }

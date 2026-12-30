@@ -1,9 +1,13 @@
+import {randomStream} from './mesh.js';
+import {fields,meadows,landLots} from './landPlan.js';
+import {outCentres} from './outfarmPlan.js';
+
 // Southings and westings, in metres. The inner line follows the ends of
 // the strips, rising into the older woods above the farms. The outer line
 // takes a separate course along the ridges beyond the valley survey.
 export const valleyLimit=3500;
 // Conservative central clearance for skipping distant tree queries.
-export const clearCentre=1400;
+export const clearCentre=1220;
 const inner=[
   [-1780,-100],[-1900,-460],[-2140,-720],[-2100,-1130],[-1960,-1410],
   [-1700,-1530],[-1260,-1820],[-1090,-2110],[-740,-2240],[-400,-2160],
@@ -96,11 +100,70 @@ export function toEdge(x,z) {
   return remaining;
 }
 
+// The survey line still defines the dense wood. Project irregular tongues
+// of undergrowth into open country, with separate little stands beyond.
+// Cache the probabilities so a moving horse never scans the whole contour.
+const step=7,half=384,stride=2*half;
+const cover=new Uint8Array(stride*stride);
+function thicket(x,z,r,strength) {
+  const a=x/step+half-.5,b=z/step+half-.5,d=r/step;
+  for(let j=Math.max(0,Math.ceil(b-d));j<=b+d && j<stride;j++)
+    for(let i=Math.max(0,Math.ceil(a-d));i<=a+d && i<stride;i++) {
+      const w=1-((i-a)**2+(j-b)**2)/(d*d);
+      if(w<=0) continue;
+      const k=j*stride+i;
+      cover[k]=Math.max(cover[k],Math.round(255*strength*w*w));
+    }
+}
+const rand=randomStream(189512);
+for(let i=0;i<treeLine.length;i++) {
+  const [x,z]=treeLine[i];
+  const width=54+24*Math.sin(x/129-z/91)+12*Math.sin(z/36+x/72);
+  thicket(x,z,Math.max(29,width),.94);
+  // The trace winds clockwise in map coordinates. Its right normal
+  // points into the valley, including on the long concave stretches.
+  const [a,b]=treeLine[(i+1)%treeLine.length],len=Math.hypot(a-x,b-z);
+  if(!len) continue;
+  const u=(z-b)/len,v=(a-x)/len;
+  if(rand()<.32) {
+    const reach=25+rand()*108;
+    for(let j=0;j<3;j++) {
+      const d=reach*(.43+j*.3),drift=(rand()-.5)*46;
+      thicket(x+d*u-drift*v,z+d*v+drift*u,23+rand()*46,.25+rand()*.53);
+    }
+  }
+  // Thin scatter between the clumps and an occasional detached copse.
+  thicket(x+68*u,z+68*v,64+rand()*64,.024);
+  if(rand()<.16) {
+    const d=104+rand()*94;
+    thicket(x+d*u,z+d*v,16+rand()*27,.14+rand()*.4);
+  }
+}
+// Only parcels whose bounds reach this far out can interrupt a stand.
+const openGround=[...fields,...meadows]
+  .filter(poly=>poly.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>=clearCentre))
+  .map(contour);
+export function fringeCover(x,z) {
+  const i=Math.floor(x/step)+half,j=Math.floor(z/step)+half;
+  if(i<0 || j<0 || i>=stride || j>=stride) return 0;
+  const value=cover[j*stride+i];
+  if(!value || openGround.some(p=>p.contains(x,z)) ||
+     outCentres.some(([a,b])=>Math.abs(a-x)<62 && Math.abs(b-z)<82) ||
+     landLots.some(([a,b])=>(a-x)**2+(b-z)**2<28**2)) return 0;
+  return value;
+}
+
 // A 112 m patch can straddle a bend even when its centre is in a field.
 export function woodedPatch(x,z,radius) {
   if(Math.max(Math.abs(x),Math.abs(z))<clearCentre-radius) return false;
-  if(verge.contains(x,z)) return verge.distance(x,z)<=radius;
-  return rim.contains(x,z) || rim.distance(x,z)<=radius;
+  if(!verge.contains(x,z)) return rim.contains(x,z) || rim.distance(x,z)<=radius;
+  const left=Math.max(0,Math.floor((x-radius)/step)+half);
+  const right=Math.min(stride-1,Math.floor((x+radius)/step)+half);
+  const start=Math.max(0,Math.floor((z-radius)/step)+half);
+  const end=Math.min(stride-1,Math.floor((z+radius)/step)+half);
+  for(let j=start;j<=end;j++) for(let i=left;i<=right;i++)
+    if(cover[j*stride+i]) return true;
+  return verge.distance(x,z)<=radius;
 }
 
 export function forestMask(size) {
@@ -115,5 +178,11 @@ export function forestMask(size) {
   g.closePath();
   g.fill('evenodd');
   const rgba=g.getImageData(0,0,size,size).data;
-  return Uint8Array.from({length:size*size},(_,i)=>rgba[4*i+3]);
+  // Leaf litter fades into grass with the same clumps as the canopy.
+  const mask=new Uint8Array(size*size);
+  for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
+    const p=j*size+i,alpha=rgba[4*p+3];
+    mask[p]=alpha===255?255:Math.max(alpha,fringeCover((i+.5)/k-valleyLimit,(j+.5)/k-valleyLimit));
+  }
+  return mask;
 }

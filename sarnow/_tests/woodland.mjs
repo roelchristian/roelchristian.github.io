@@ -53,6 +53,32 @@ for(const s of [-1,1]) for(const t of [-1,1]) {
     assert.ok(count>260);
   }
 }
+// Follow the inner edge at several setbacks. A uniform second ring or
+// missing patches would leave the new outliers detached from the woods.
+const bands=[0,0,0,0];
+let isolated=0,groups=0;
+for(let k=0;k<treeLine.length;k+=3) {
+  const [x,z]=treeLine[k],[a,b]=treeLine[(k+1)%treeLine.length];
+  const length=Math.hypot(a-x,b-z);
+  for(let n=0;n<bands.length;n++) {
+    const d=[15,65,115,160][n];
+    const i=Math.floor((x+(z-b)*d/length)/spacing),j=Math.floor((z+(a-x)*d/length)/spacing);
+    const t=sapling(i,j);
+    if(!t || inWoods(t.x,t.z)) continue;
+    bands[n]++;
+    assert.deepEqual(sapling(i,j),t);
+    assert.ok(hitsTrunk(t.x,t.z,false));
+    const size=spacing*16,centre=q=>(Math.floor(q/size)+.5)*size;
+    assert.ok(woodedPatch(centre(t.x),centre(t.z),size/Math.SQRT2));
+    let others=0;
+    for(let u=-1;u<=1;u++) for(let v=-1;v<=1;v++)
+      if((u||v) && sapling(i+u,j+v)) others++;
+    if(!others) isolated++;
+    if(others>=4) groups++;
+  }
+}
+assert.ok(bands[0]>bands[1] && bands[1]>bands[2] && bands[3]>0,bands.join(','));
+assert.ok(isolated && groups,'Expected solitary stems and close groups');
 assert.equal(warning(451),0);
 assert.equal(warning(450),0);
 assert.equal(warning(275),.5);

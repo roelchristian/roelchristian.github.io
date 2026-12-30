@@ -256,7 +256,7 @@ function forestOnMap(ctx,centre,scale,dark,w,h) {
   ctx.fill(forest,'evenodd');
   const opacity=.24*fall(.06,.38,scale);
   if(opacity>0) {
-    ctx.clip(forest,'evenodd');
+    // The lighter outliers belong on the field side of the survey line too.
     ctx.translate(-centre.z,centre.x);
     ctx.scale(1/scale,1/scale);
     ctx.globalAlpha*=opacity;
