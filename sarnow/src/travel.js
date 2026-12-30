@@ -37,7 +37,10 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
   const forward=f*scale*(riding && f<0?shortStep:speed);
   const right=r*scale*(riding?shortStep:speed);
   const guide=followRoads && riding && forward>0 && depth===null;
-  followRoad(camera,motion,dt,guide?forward:0,turn || r);
+  // Slight thumb drift should not disengage the road guide. The lateral
+  // component still reaches the movement calculation at every angle.
+  const steering=touch && guide && Math.abs(r)<.10*f ? 0 : r;
+  followRoad(camera,motion,dt,guide?forward:0,turn || steering);
   const x0=camera.x,z0=camera.z;
   if(forward || right) {
     // Even a gallop at low frame rates must respect narrow walls and banks.

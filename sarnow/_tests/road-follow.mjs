@@ -136,3 +136,11 @@ for(const [z,yaw] of [[-372,Math.PI/2],[-372,Math.PI]]) {
   else assert.equal(camera.z,z);
 }
 console.log('Road following, bridge, gate, forks, manual steering and mode changes passed.');
+
+{
+  const rider=trip(...onAvenue(70));
+  rider.move({touch:true,r:.05});
+  assert.ok(rider.motion.road);
+  rider.move({touch:true,r:.25});
+  assert.equal(rider.motion.road,null);
+}

@@ -1,7 +1,7 @@
 import {t} from './i18n.js';
 // A captured pointer can slide between the four directions or steer diagonally.
 // A brief press still moves one short step, even between slow animation frames.
-function pad(root,labels) {
+function pad(root,labels,hub=null) {
   const buttons=labels.map((label,i)=>{
     const button=document.createElement('button');
     button.title=t(label);
@@ -16,7 +16,7 @@ function pad(root,labels) {
     root.append(button);
     return button;
   });
-  let pointer=null,x=0,y=0,remaining=0,mobile=false;
+  let pointer=null,x=0,y=0,remaining=0,stick=null;
   function set(a,b) {
     x=a;y=b;
     buttons.forEach((button,i)=>button.classList.toggle('active',[y,x,-y,-x][i]>.34));
@@ -27,35 +27,54 @@ function pad(root,labels) {
   }
   function steer(e) {
     if(pointer!==e.pointerId) return;
-    const rect=root.getBoundingClientRect();
+    const rect=stick?.rect ?? root.getBoundingClientRect();
     const a=e.clientX-rect.left-rect.width/2,b=rect.top+rect.height/2-e.clientY;
     const r=Math.hypot(a,b);
-    if(r<rect.width*.12) set(0,0);
-    else if(mobile) {
-      // A little sideways drift of the thumb should still walk straight.
-      // Snap near the axes, retaining continuous steering between them.
-      if(Math.abs(a)<r*.32) set(0,Math.sign(b));
-      else if(Math.abs(b)<r*.32) set(Math.sign(a),0);
-      else set(a/r,b/r);
-    } else set(Math.abs(a/r)<.21?0:a/r,Math.abs(b/r)<.21?0:b/r);
+    if(stick) {
+      // A centre tap changes pace. Once a drag starts, returning to centre
+      // stops movement without treating release as a second command.
+      if(stick.tap && Math.hypot(a-stick.a,b-stick.b)<7) return;
+      stick.tap=false;
+      const dead=rect.width*.065,limit=rect.width*.30;
+      const gain=r<=dead?0:Math.min(1,(r-dead)/(limit-dead))/r;
+      set(a*gain,b*gain);
+      hub.style.transform='translate('+75*x+'%,'+(-75*y)+'%)';
+    } else if(r<rect.width*.12) set(0,0);
+    else set(Math.abs(a/r)<.21?0:a/r,Math.abs(b/r)<.21?0:b/r);
   }
   root.onpointerdown=e=>{
     if(e.button!==0 || pointer!==null || e.target.closest('.hub')) return;
     e.preventDefault();
     pointer=e.pointerId;
     root.setPointerCapture(pointer);
-    mobile=e.pointerType==='touch' && document.body.classList.contains('mobile-nav');
-    // Register a quick tap between frames, but stop promptly after a hold.
-    remaining=mobile ? .045 : .115;
+    if(hub && document.body.classList.contains('mobile-nav')) {
+      const rect=root.getBoundingClientRect();
+      const a=e.clientX-rect.left-rect.width/2,b=rect.top+rect.height/2-e.clientY;
+      stick={rect,a,b,tap:Math.hypot(a,b)<=rect.width*.20};
+      root.classList.toggle('steering',true);
+      remaining=0;
+      set(0,0);
+    } else remaining=.115;
     steer(e);
   };
   root.onpointermove=steer;
   root.onpointerup=e=>{
     if(pointer!==e.pointerId) return;
+    if(stick) {
+      const tap=stick.tap;
+      clear();
+      if(tap && !hub.disabled) hub.click();
+      return;
+    }
     pointer=null;
     if(remaining<=0) set(0,0);
   };
   function clear() {
+    if(stick) {
+      hub.style.transform='';
+      root.classList.toggle('steering',false);
+      stick=null;
+    }
     pointer=null;remaining=0;set(0,0);
   }
   root.onpointercancel=root.onlostpointercapture=e=>{
@@ -81,10 +100,10 @@ function pad(root,labels) {
 export function walkingPads(camera) {
   const onLand=['Move forward','Move right','Move backwards','Move left'];
   const afloat=['Row forward','Steer right','Back water','Steer left'];
-  const move=pad(document.querySelector('#move'),onLand);
+  const pace=document.querySelector('#move .hub');
+  const move=pad(document.querySelector('#move'),onLand,pace);
   const look=pad(document.querySelector('#look'),['Look up','Turn right','Look down','Turn left']);
   const pads=document.querySelector('#pads');
-  const pace=document.querySelector('#move .hub');
   const label=document.querySelector('#move span');
   const gait=document.querySelector('#gait'), hint=document.querySelector('#pace-hint');
   const foot=['Stroll','Walk','Brisk','Jog','Run'], saddle=['Trot','Canter','Gallop'];
@@ -102,7 +121,7 @@ export function walkingPads(camera) {
     const i=current(), name=survey?'Move':names[i];
     if(rowing) {
       pace.disabled=true;
-      pace.title=t('Row and steer with the direction buttons');
+      pace.title=t('Row and steer with the left control');
       pace.setAttribute('aria-label',pace.title);
       pace.dataset.speed=0;
       label.textContent=t('Row');

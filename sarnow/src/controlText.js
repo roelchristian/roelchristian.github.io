@@ -239,7 +239,7 @@ export const controlText={
   'Trot':['Kłus','Trab'],
   'Canter':['Galop','Galopp'],
   'Gallop':['Cwał','Renngalopp'],
-  'Row and steer with the direction buttons':['Wiosłuj i steruj przyciskami kierunkowymi','Mit den Richtungstasten rudern und steuern'],
+  'Row and steer with the left control':['Wiosłuj i steruj lewym panelem','Mit dem linken Steuerfeld rudern und steuern'],
   'Row':['Wiosłuj','Rudern'],
   'Rowing':['Wiosłowanie','Rudern'],
   'W S to row · A D to steer X at the jetty':['W S wiosłuj · A D steruj\nX przy pomoście','W S rudern · A D steuern\nX am Steg'],
@@ -346,9 +346,9 @@ export const controlText={
     "Konno możesz przejeżdżać w bród przez strumienie i brodzić wzdłuż brzegu jeziora. Wyjedź na suchy ląd, aby zsiąść.",
     "Zu Pferd können Sie Bäche durchqueren und am Seeufer durchs Wasser reiten. Zum Absteigen kehren Sie aufs Trockene zurück."
   ],
-  "Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move while swiping across the scene to look around. Tap the centre of the pad to change pace or the target on the right to level the view. On foot, choose Stroll, Walk, Brisk, Jog or Run. On horseback, choose Trot, Canter or Gallop.":[
-    "Dotknij ikony konia na pasku narzędzi, aby wsiąść lub zsiąść na poziomie gruntu. Przesuwaj palcem po lewym panelu, aby się poruszać, a drugim palcem po ekranie, aby się rozejrzeć. Dotknij środka lewego panelu, aby zmienić tempo, a celownika po prawej, aby wyrównać widok. Pieszo masz do wyboru spacer, marsz, szybki marsz, trucht lub bieg. Konno możesz jechać kłusem, galopem lub cwałem.",
-    "Tippen Sie am Boden auf das Pferd in der Symbolleiste, um auf- oder abzusteigen. Streichen Sie links über das Steuerfeld, um sich zu bewegen, und zum Umsehen über die Szene. Tippen Sie in die Mitte des linken Feldes, um das Tempo zu ändern, oder auf das Fadenkreuz rechts, um den Blick waagerecht auszurichten. Zu Fuß können Sie schlendern, gehen, zügig gehen, joggen oder laufen. Zu Pferd stehen Trab, Galopp und Renngalopp zur Wahl."
+  "Tap the horse in the toolbar to mount or dismount at ground level. Drag the left joystick in any direction. Push farther to move faster. Swipe across the scene to look around. Tap the centre of the pad to change pace or the target on the right to level the view. On foot, choose Stroll, Walk, Brisk, Jog or Run. On horseback, choose Trot, Canter or Gallop.":[
+    "Dotknij ikony konia na pasku narzędzi, aby wsiąść lub zsiąść na poziomie gruntu. Przesuń lewy drążek w dowolnym kierunku. Im dalej go wychylisz, tym szybciej się poruszasz. Przesuń palcem po ekranie, aby się rozejrzeć. Dotknij środka lewego panelu, aby zmienić tempo, a celownika po prawej, aby wyrównać widok. Pieszo masz do wyboru spacer, marsz, szybki marsz, trucht lub bieg. Konno możesz jechać kłusem, galopem lub cwałem.",
+    "Tippen Sie am Boden auf das Pferd in der Symbolleiste, um auf- oder abzusteigen. Bewegen Sie den linken Steuerknüppel in die gewünschte Richtung. Je weiter Sie ihn auslenken, desto schneller bewegen Sie sich. Wischen Sie zum Umsehen über die Szene. Tippen Sie in die Mitte des linken Feldes, um das Tempo zu ändern, oder auf das Fadenkreuz rechts, um den Blick waagerecht auszurichten. Zu Fuß können Sie schlendern, gehen, zügig gehen, joggen oder laufen. Zu Pferd stehen Trab, Galopp und Renngalopp zur Wahl."
   ],
 
   // Loading and rendering
