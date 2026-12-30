@@ -1,5 +1,6 @@
 // Open-grown trees on the two sides of the lime drive. Keep the centre
 // of the lower lawn open from the mill fork to the bend above the house.
+import {toHill} from './grounds.js';
 import {terrain,trees} from './estate.js';
 import {TAU,randomStream,quad,tri,tint,surface} from './mesh.js';
 
@@ -110,5 +111,13 @@ function specimen(kind,x,z,h) {
 }
 export function buildParkSpecimens() {
   for(const tree of planting) specimen(...tree);
+  // XLI garden margins. A copper beech marks the turn into the
+  // carriage sweep. The paired groups on the lawn frame the island.
+  for(const [kind,u,v,h] of [
+    [copper,-25,-34,16.7],[birch,-29,-27,12],[birch,-32,-25,15],
+    [beech,26,-32,15],[birch,20,-43,12],[birch,24,-41,9],
+    [oak,-34,23,16],[birch,-29,30,13.4],[birch,-27,32,10.5],
+    [beech,26,42,15.4],[birch,33,39,12.8],[birch,35,42,14.2]
+  ]) specimen(kind,...toHill(u,v),h);
   surface(0);
 }

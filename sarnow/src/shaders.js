@@ -359,9 +359,10 @@ void main(){
   // Work in the Seehaus axes for the joint courses, paving and folded
   // roof sheets, and leave the actual world-space light direction intact.
   vec3 local=pos, normal=N;
+  const mat2 toLocal=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},${Math.sin(house.angle)},${Math.cos(house.angle)});
+  const vec2 hillOrigin=vec2(${house.x.toFixed(3)},${house.z.toFixed(3)});
   if(type>=26. && type<=29.) {
-    mat2 toLocal=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},${Math.sin(house.angle)},${Math.cos(house.angle)});
-    local.xz=toLocal*(pos.xz-vec2(${house.x.toFixed(3)},${house.z.toFixed(3)}));
+    local.xz=toLocal*(pos.xz-hillOrigin);
     local.y=pos.y-${house.floor}+22.;
     normal.xz=toLocal*N.xz;
     if(type!=26.) type=type==29.?11.:type-14.;
@@ -406,6 +407,22 @@ void main(){
       pathCover=max(max(walk,drive),smoothstep(.16,.83,hill+.085*blade));
       vec3 gravel=mix(vec3(.852,.777,.645),vec3(.59,.485,.32)+.14*swath,forest);
       gravel=mix(gravel,vec3(.68,.555,.389)+.14*swath+.055*grass,hill);
+      // Seehaus gravel. Follow the two semicircles and their common
+      // tangents. Let each wheel mark break up before the outer drives.
+      if(abs(pos.x-hillOrigin.x)<60. && abs(pos.z-hillOrigin.y)<67. && d<104.) {
+        vec2 q=toLocal*(pos.xz-hillOrigin);
+        float bend=length(vec2(max(0.,abs(q.x)-3.),q.y+29.6))-9.75;
+        float grit=noise(q*55.)-.5;
+        float wear=abs(abs(bend+.16*blade+.13*swath)-.74);
+        float track=(1.-smoothstep(.022,.23,wear))*(.55+.49*blade+.33*swath+.38*grit);
+        float border=1.-smoothstep(.13,.55,abs(abs(bend)-2.25+.27*blade));
+        float fade=1.-smoothstep(54.,104.,d);
+        gravel+=fade*(.147*grit-.085*border-vec3(.131,.127,.111)*track*(1.+.64*front.y));
+        float lay=sin(2.58*(q.x*.82+q.y*.57)+.41*blade);
+        float mown=1.-smoothstep(26.,49.,length(q));
+        float tips=noise(q*vec2(82.,19.))-.5;
+        base+=fade*(.175*tips+vec3(-.038,.015,.008)+mown*.028*lay-.07*border);
+      }
       // On the carriage avenue the wheels run about 1.5 m apart.
       // Let the marks wander, thin out and collect water independently
       // of the turf, so the centre of the drive stays slightly raised.
@@ -576,7 +593,7 @@ void main(){
     float waves=noise(pos.xz*vec2(1.3,5.)+clock*vec2(.14,.74));
     base+=.16*(waves-.5)+.045*tex+.29*hoofRipples(pos.xz,waves);
     direct*=.72;
-  }else if(type==22.){ // Glazing of the orangery and forcing houses
+  }else if(type==22.){ // Glazing of the Seehaus, orangery and forcing houses
     vec3 ray=-normalize(view);
     vec3 reflected=reflect(ray,N);
     // Slight waviness in the panes breaks up the reflected skyline.
@@ -643,7 +660,15 @@ void main(){
     vec2 uv=vec2(abs(normal.z)>.7?local.x:local.z,y);
     float rain=noise(uv*vec2(7.,.48))-.5;
     base+=.063*(noise(uv*.85)-.5)+.074*(noise(uv*34.)-.5)+.055*tex+.037*rain;
-    float soffit=min(abs(y-3.84),abs(y-6.88));
+    float soffit=min(abs(y-4.09),abs(y-6.88));
+    // Rain accumulates beneath sills and in the lee of the pipes.
+    float drip=noise(uv*vec2(33.,1.22)+.13*rain);
+    float joint=abs(fract((uv.x+.47*floor((y-.2)/.34))/1.05)-.5);
+    float line=(1.-smoothstep(.002,.012+fwidth(uv.x),joint))*(1.-smoothstep(.01,.06,fwidth(uv.x)));
+    float apron=1.-smoothstep(.07,.7,y+.12*rain);
+    float wash=exp(-3.1*abs(y-.61))+exp(-4.1*abs(y-4.65));
+    base+=.061*(noise(uv*2.1)-.5)+.047*(noise(uv*103.)-.5);
+    base*=1.-.16*apron-.107*wash*drip-.085*line*step(.2,y)*step(y,3.81);
     base*=1.-(.16+.11*rain)*exp(-5.*soffit);
   }else if(type==11.){ // Folded zinc, with a light and a dark arris on each seam
     float u=abs(normal.z)>abs(normal.x)?local.x:local.z;

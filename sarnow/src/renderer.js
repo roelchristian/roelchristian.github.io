@@ -25,6 +25,7 @@ import {interiorView} from './interiorView.js';
 import {house} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
+import {buildSeeGlass} from './seehaus.js';
 import {buildGlass} from './orangery-detail.js';
 import {glassRoom} from './glassPlan.js';
 import {peonyRenderer} from './peonies.js';
@@ -199,6 +200,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   upload(clapper);
   const glazing=localMesh(buildGlass);
   upload(glazing);
+  const seeGlass=localMesh(buildSeeGlass);
+  upload(seeGlass);
   let portalModel;
   const portals=palacePortals(upload,(leaf,matrix)=>{
     gl.uniformMatrix4fv(portalModel,false,matrix);
@@ -763,12 +766,15 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.
-      if(visible({x:-67,y:26,z:50},42)) {
+      const glasshouses=visible({x:-67,y:26,z:50},42);
+      const lakeHouse=visible({x:house.x,y:house.floor+1.7,z:house.z},28);
+      if(glasshouses || lakeHouse) {
         gl.useProgram(land.p);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
-        draw(glazing);
+        if(glasshouses) draw(glazing);
+        if(lakeHouse) draw(seeGlass);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
         gl.bindVertexArray(null);

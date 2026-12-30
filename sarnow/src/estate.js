@@ -145,6 +145,17 @@ function parkHeight(x,z) {
     const lawn=(1-fall(9,43,Math.abs(x+39+.036*z)))*fall(85,129,z)*(1-fall(210,244,z));
     height+=lawn*Math.min(0,28.08-.078*z-height);
   }
+  // The middle arch of the Seehaus looks across the open lawn to
+  // the island. Ease the intervening hump into a continuous slope,
+  // feathering the sides into the groves. Keep the waterline intact.
+  if(x> -195 && x< -53 && z>126 && z<330) {
+    const [u,v]=fromHill(x,z);
+    const across=u+.222*v;
+    const width=1-fall(13,54,Math.abs(across+2.8*Math.sin(v*.045)));
+    const blend=width*fall(19,43,v)*(1-fall(163,194,v))*fall(-53,-74,x);
+    const grade=15.36-.093*(v-23)+.23*Math.sin(.071*v+.07*u);
+    height+=Math.min(0,grade-height)*blend;
+  }
   const edge=bank(x,z);
   if(edge<85) {
     const margin=Math.min(.60,edge*.29);
@@ -299,6 +310,8 @@ export function canStand(x,z,mounted=false) {
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;
+    // Stone parapet, open at the three garden arches and south steps.
+    if(Math.abs(u)>5.19 && Math.abs(u)<25.65 && v>14.69 && v<15.49) return false;
     if(Math.abs(v)>9.33 && Math.abs(v)<10.84 && (Math.abs(Math.abs(u)-1.66)<.66 || Math.abs(Math.abs(u)-4.98)<.66)) return false;
   }
   for(const [a,b,w,d,c,s] of nearProperties(x,z)) {

@@ -158,7 +158,7 @@ About halfway up the lime drive, take the narrow gravel walk on the right. It ru
 
 The [landing](./?view=landing) has a sloping approach and two low boarding treads. The [mooring](./?view=boats) overlooks the green skiff. The Seehalle has an open platform on piles that projects another 1.06–1.94 m beyond the original terrace. The rails follow the bank.
 
-The [Seehaus](./?view=seehaus) opens on the carriage side. The Lake house entry in the directory faces the three arches from the lake lawn. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
+The [Seehaus](./?view=seehaus) opens on the carriage side. From the [garden lawn](./?view=seehaus-garden), approach the three arches between the flower beds. The [terrace](./?view=seehaus-terrace) looks down the slope towards the island. The open stone railing, garden seats, climbing roses, groups of trees and grading of the lawn are interpretations. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
 
 ## Stable yard and folwark
 

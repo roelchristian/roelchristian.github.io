@@ -5,7 +5,7 @@ import {buildSeeFurniture} from './seeFurniture.js';
 import {lantern,roomAt} from './illumination.js';
 import {box,ring,quad,tri,tint,surface,randomStream} from './mesh.js';
 import {house,toHill} from './grounds.js';
-import {carveShield} from './sarnRelief.js';
+import {carveBasRelief} from './sarnRelief.js';
 
 const ivory=0xf6eacc,cream=0xead6b1,stone=0xd8c7a8,base=0xb5a289;
 const lead=0x54514d,bronze=0x42534b,green=0x425b4c,oak=0x835637,brass=0xb38b4c;
@@ -99,13 +99,31 @@ function opening(f,x,y,w,h,rnd,kind='sash') {
   trim(x,y+h+.15,.134,w+.445,.095,.283,stone);
   panel(x,y+h+.166,.281,w+.45,.055,ivory);
   trim(x,y-(door?.119:.155),.153,w+.45,door?.119:.12, .315,stone);
-  if(window) panel(x,y-.071,.316,w+.475,.043,ivory);
+  if(window) {
+    panel(x,y-.071,.316,w+.475,.043,ivory);
+    panel(x,y-.147,.317,w+.39,.025,0xa7967d);
+    // The narrow return under the drip and two stone brackets.
+    for(const k of signs) {
+      const a=x+k*(r-.048);
+      trim(a,y-.268,.103,.134,.119,.192,stone);
+      panel(a,y-.266,.201,.098,.11,ivory);
+    }
+  }
 
   const foot=port?2.40:door?.58:y;
   const room=port?52:roomAt(p(x,y,0),.45);
   surface(15,room);
   const glass=tint(0x34494a,.75+.42*rnd());
   if(!clear) panel(x,foot,.054,w,h+y-foot,glass);
+  // Recessed linen shades are drawn to different drops. Leave the
+  // lower panes clear for looking out from the principal rooms.
+  if(window && clear && Math.sin(13*x+w*31)>.04) {
+    const drop=.13+.18*(1+Math.sin(x*17.83));
+    surface(0);
+    panel(x,y+h-drop,-.24,w-.06,drop,0xd2c4a7);
+    panel(x,y+h-drop+.039,-.234,w-.06,.018,0xbbaa91);
+    panel(x,y+h-drop-.017,-.23,w-.06,.023,oak);
+  }
   if(window && rnd()>.34) {
     surface(clear?0:15,room?room+60:0);
     const spread=w*(.15+.18*rnd());
@@ -146,14 +164,21 @@ function opening(f,x,y,w,h,rnd,kind='sash') {
     // Hinged, folded shutters. One angled face per louvre catches the sun.
     for(const s of signs) {
       const a=x+s*(r+.31);
-      trim(a,y,.088,.272,h,.098,green);
+      const paint=tint(green,.99+.078*Math.sin(x*6+s));
+      trim(a,y,.088,.272,h,.098,paint);
+      for(const k of signs) panel(a+k*.121,y,.177,.027,h,tint(paint,1.24));
       const n=Math.round((h-.14)/.135);
       for(let j=0;j<n;j++) {
         const t=y+.062+j*(h-.14)/n;
         quad(p(a-.101,t,.173),p(a+.101,t,.173),p(a+.101,t+.1,.142),
-             p(a-.101,t+.1,.142),0x779075);
+             p(a-.101,t+.1,.142),tint(paint,1.41+.09*Math.cos(5*j+x)));
       }
-      for(const t of [.11,h-.16]) panel(a,y+t,.18,.26,.035,bronze);
+      panel(a,y+h*.48,.178,.267,.059,paint);
+      for(const t of [.11,h-.16]) {
+        panel(a,y+t,.18,.26,.035,bronze);
+        panel(a-s*.131,y+t-.032,.185,.024,.102,lead);
+        panel(a+s*.078,y+t+.008,.186,.014,.016,base);
+      }
     }
   }
   surface(16);
@@ -168,16 +193,20 @@ function cornice(f,centre,w,y) {
     f.trim(centre+w*((j+.5)/n-.5),y-.41,.11,.127,.205,.11,stone);
 }
 
-function facade(f,centre,w,rnd,flank,west=false) {
-  const {p,panel,trim}=f;
-  surface(16);
+function wingBays(centre,flank,west) {
   const positions=flank?[2.76,7.95,12.73,17.8].map(i=>[10.4-i,1.38]):
     west?[7.47,10.18,13.87,16.75,20.45,23.19].map(i=>[i,1.4]):
     [[7.42,1.13],[12.08,1.22],[15.91,.90],[18.59,1.16],[22.76,1.32]];
-  const bays=positions.map(([a,width])=>{
+  return positions.map(([a,width])=>{
     const x=centre<0?-a:a, pantry=x===-7.42, high=a===15.91;
     return [x,pantry?0:high?1.46:.82,width,pantry?3.3:high?1.84:2.48,pantry?'oak':'sash'];
   });
+}
+
+function facade(f,centre,w,rnd,flank,west=false) {
+  const {p,panel,trim}=f;
+  surface(16);
+  const bays=wingBays(centre,flank,west);
   wall(f,centre,w,3.86,[...bays].sort((a,b)=>a[0]-b[0]));
   for(const [h,d,t,col] of [[4.08,.13,.16,stone],[4.31,.071,.08,ivory]])
     trim(centre,h,d/2,w+.13,t,d,col);
@@ -188,10 +217,17 @@ function facade(f,centre,w,rnd,flank,west=false) {
     if(!flank) {
       const u=centre+s*(w/2-.08);
       surface(18);
-      ring(...p(u,-.64,.225),.066,7.67,.066,bronze,8);
+      ring(...p(u,west?.016:-.64,.225),.066,west?7.014:7.67,.066,bronze,8);
       for(const h of [.32,2.11,4.23,6.55])
         ring(...p(u,h,.225),.087,.065,.087,lead,8);
       ring(...p(u,6.99,.225),.08,.25,.166,bronze,8);
+      ring(...p(u,7.20,.225),.179,.065,.18,lead,8);
+      trim(u,7.203,.338,.194,.084,.27,bronze);
+      // Swept shoe with a dark mouth just above the splash block.
+      const y=west?.03:-.645;
+      trim(u,y,.281,.147,.14,.226,bronze);
+      panel(u,y+.012,.396,.112,.091,0x302f27);
+      if(!west) trim(u,-.83,.429,.39,.117,.55,stone);
       surface(16);
     }
   }
@@ -207,7 +243,7 @@ function facade(f,centre,w,rnd,flank,west=false) {
 function hip(x,y,w,d,rise,top,rnd) {
   const foot=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
   const rows=Math.round(rise/.225);
-  surface(0);
+  surface(29);
   for(let i=0;i<4;i++) {
     const corner=(j,t)=>foot[j].map((a,k)=>a+(top[j][k]-a)*t);
     const j=(i+1)%4;
@@ -218,10 +254,10 @@ function hip(x,y,w,d,rise,top,rnd) {
     for(let n=0;n<rows;n++) {
       const t=n/rows,to=(n+1)/rows;
       const [a,b]=corner(i,t),[c,e]=corner(j,t);
-      const count=Math.ceil(Math.hypot(c-a,e-b)/.48);
+      const count=Math.ceil(Math.hypot(c-a,e-b)/1.76);
       for(let k=0;k<count;k++) {
         const l=k/count,r=(k+1)/count;
-        quad(at(l,t),at(r,t),at(r,to,.014),at(l,to,.014),tint(0x726a63,.915+.15*rnd()));
+        quad(at(l,t),at(r,t),at(r,to,.014),at(l,to,.014),tint(0x625f59,.95+.09*rnd()));
       }
       if(n) quad(at(0,t),at(1,t),at(1,t,.015),at(0,t,.015),0x443f3b);
     }
@@ -258,6 +294,8 @@ function wingRoof(sign,rnd) {
 function chimney(x,z,top) {
   surface(16);
   block(x,7.26,z,.7,top-7.26,.67,cream);
+  block(x,top-.28,z,.715,.16,.68,base);
+  block(x,top-.436,z,.782,.058,.752,ivory);
   for(const h of [top-.39,top-.12]) block(x,h,z,.88,.12,.85,stone);
   for(const s of signs) {
     cylinder(x+s*.18,top,z,.137,.29,.117,0xa9674d);
@@ -280,15 +318,42 @@ function arcade(x) {
         [1.5,1.55,10.55,10.59,stone],[1.55,1.55,10.59,10.4,base]])
       quad(t(j,r,d),t(j+1,r,d),t(j+1,R,D),t(j,R,D),j%4<2?c:tint(c,.93));
   }
-  block(x,4.16,10.5,.25,.36,.27,ivory);
+  // Separate voussoirs, keystone and a stepped impost.
+  for(let i=2;i<30;i+=2) {
+    const cut=(k,r)=>t(i+k,r,10.555);
+    quad(cut(0,1.27),cut(.057,1.27),cut(.057,1.49),cut(0,1.49),0xa9977e);
+  }
+  block(x,4.115,10.5,.225,.41,.32,stone);
+  block(x,4.41,10.551,.346,.098,.29,ivory);
+  block(x,4.158,10.583,.128,.255,.208,ivory);
+}
+
+const porchBays=west=>west?[-3.32,0,3.32].map(u=>[u,0,1.79,3.2,'french']):
+    [[-3.6,.78,1.03,2.32],[0,0,1.95,3.17,'oak'],[3.6,.78,1.03,2.32]];
+
+// Only the principal floor has open reveals in the shell. Keep these
+// out of the opaque mesh so the rooms and landscape show through.
+export function buildSeeGlass() {
+  surface(22);
+  const glaze=(f,bays)=>{
+    for(const [x,y,w,h,kind] of bays) {
+      const bottom=kind==='oak'?2.4:kind==='french'?.58:y;
+      f.panel(x,bottom+.03,.074,w-.073,y+h-bottom-.06,0x58685e);
+    }
+  };
+  for(const s of signs) {
+    for(const t of signs) glaze(face(10.4*t,t),wingBays(s*15.375,false,t>0));
+    glaze(face(25.5*s,s,true),wingBays(0,true,false));
+    glaze(face(6.4*s,s),porchBays(s>0));
+  }
+  surface(0);
 }
 
 function loggia(s,rnd) {
   const west=s===1,v=s*10.01;
   const back=face(s*6.4,s),front=face(s*10.4,s);
   surface(16);
-  const bays=west?[-3.32,0,3.32].map(u=>[u,0,1.79,3.2,'french']):
-    [[-3.6,.78,1.03,2.32],[0,0,1.95,3.17,'oak'],[3.6,.78,1.03,2.32]];
+  const bays=porchBays(west);
   wall(back,0,10.5,5.51,bays,false);
   block(0,4.52,v,10.5,1.36,.78,cream);
   block(0,5.24,s*8,10.5,.55,3.25,cream);
@@ -313,7 +378,15 @@ function loggia(s,rnd) {
   front.trim(0,4.856,.04,10.5,.036,.084,base);
   cornice(front,0,10.6,5.91);
   if(west) {
-    for(let j=-14;j<=14;j++) front.panel(j*.348,5.05,.02,.128,.038,base);
+    for(const x of [-3.32,0,3.32]) {
+      for(const s of signs) for(const a of [.48,.78,1.08,1.38])
+        front.panel(x+s*a,5.107,.02,.196,.024,stone);
+      for(let i=0;i<8;i++) {
+        const t=i*Math.PI/4;
+        const q=(a,r,d)=>pt(x+Math.cos(a)*r,5.12+Math.sin(a)*r,10.4+d);
+        quad(q(t,.035,.106),q(t-.31,.103,.075),q(t,.193,.028),q(t+.31,.103,.075),ivory);
+      }
+    }
     return;
   }
   for(const x of [-4.12,-3.32,-2.52,2.52,3.32,4.12]) {
@@ -343,7 +416,7 @@ function loggia(s,rnd) {
   tri(pt(-2.08,6.03,-10.955),pt(2.08,6.03,-10.955),pt(0,6.6,-10.955),stone);
   for(const side of signs)
     quad(peak,pt(side*2.58,5.96,-10.94),pt(side*2.58,5.96,-9.27),pt(0,6.75,-9.27),lead);
-  carveShield((u,h,d)=>pt(u*.00111,5.74+h*.00111,-10.953-d*.00112));
+  carveBasRelief((u,h,d)=>pt(u*.00093,5.81+h*.00093,-10.959-d*.0037),ivory);
 }
 
 function terrace() {
@@ -368,6 +441,49 @@ function terrace() {
   stair(25.5,12.8,4.75,2.15/5,5,true);
   stair(0,-10.4,10.4,2.3/5,5);
   stair(-7.42,-10.4,1.92,.32,4);
+  for(const s of signs) {
+    parapet(s);
+    // Wheel guards and iron boot scrapers to either side of the porch.
+    surface(16);
+    block(s*5.12,-.87,-12.48,.38,.46,.41,stone);
+    cylinder(s*5.12,-.41,-12.48,.18,.14,.077,ivory,8);
+    surface(18);
+    for(const x of [-.204,.204]) block(s*1.23+x,-.13,-7.29,.036,.221,.036,lead);
+    block(s*1.23,.05,-7.29,.482,.054,.026,bronze);
+  }
+}
+
+// The low, open stone rail stops beside the six central treads.
+// Each spindle is turned from one continuous profile without end caps.
+function parapet(side) {
+  const v=15.065, start=5.54, step=4.91;
+  surface(16);
+  for(let i=0;i<=4;i++) {
+    const u=side*(start+i*step);
+    for(const [y,w,h,c] of [[-.13,.531,.156,base],[.026,.44,.666,stone],
+      [.692,.493,.068,base],[.76,.565,.094,ivory],[.854,.447,.04,stone]])
+      block(u,y,v,w,h,w,c);
+    if(!i || i===4) {
+      for(const [y,r,h,t,c] of [[.894,.184,.078,.144,base],[.972,.144,.095,.086,stone],
+        [1.067,.092,.149,.23,stone],[1.216,.23,.076,.242,ivory],
+        [1.292,.242,.091,.105,stone],[1.383,.105,.12,.015,ivory]])
+        cylinder(u,y,v,r,h,t,c,12);
+    }
+    if(i===4) break;
+    for(const [y,w,h,c] of [[-.13,.31,.154,base],[.024,.263,.055,stone],
+      [.634,.269,.072,stone],[.706,.34,.081,ivory]])
+      block(u+side*step/2,y,v,step-.42,h,w,c);
+    for(let j=0;j<13;j++) {
+      const x=u+side*(.22+(j+.5)*(step-.44)/13);
+      let last;
+      for(const [h,r,c] of [[.077,.109,base],[.134,.109,stone],[.211,.082,base],
+        [.331,.118,stone],[.54,.047,ivory],[.581,.094,stone],[.635,.094,ivory]]) {
+        const row=Array.from({length:6},(_,k)=>pt(x+r*Math.cos(k*Math.PI/3),h,v+r*Math.sin(k*Math.PI/3)));
+        if(last) for(let k=0;k<6;k++) quad(last[k],last[(k+1)%6],row[(k+1)%6],row[k],c);
+        last=row;
+      }
+    }
+  }
 }
 
 export function buildSeehaus() {

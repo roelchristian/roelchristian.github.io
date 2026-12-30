@@ -1,3 +1,4 @@
+import {toHill} from './grounds.js';
 import {randomStream,surface,tint,tri,TAU} from './mesh.js';
 
 // On the outer edge of the first bend, looking down the gravel walk.
@@ -39,7 +40,12 @@ const skirts=[
   [-211,-87,-217,-80,1.5],[-192,-138,-196,-126,1.2],
   [-200,158,-191,167,1.45],[-177,118,-175,131,1.4],
   [-176,-62,-170,-72,1.45],[-154,-187,-157,-197,1.3],
-  [-137,1,-126,5,1.15],[-118,-119,-124,-109,1.2]
+  [-137,1,-126,5,1.15],[-118,-119,-124,-109,1.2],
+  // The flanks of the Seehaus lawn and the outer side of the sweep.
+  [...toHill(-30,16),...toHill(-23,35),1.76],
+  [...toHill(32,34),...toHill(20,45),1.64],
+  [...toHill(-20,-40),...toHill(-24,-24),1.38],
+  [...toHill(24,-40),...toHill(18,-26),1.57]
 ];
 
 export function buildShrubberies(crown,terrain) {
