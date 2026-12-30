@@ -4,7 +4,7 @@
 // Reflect the right antler, ear and eye about the vertical axis.
 import {tri,quad,tint} from './mesh.js';
 
-// Painted arms on the palace front and the orange-tree tubs.
+// Polychrome arms on the palace front and library gallery.
 export const paintedArms={
   rim:0xe3b65b, fillet:0x703e22, field:0x991f2c, cross:0xffce59,
   antler:0xf6f1df, ear:0xe9e6da, hollow:0x897d70, head:0xfff9eb,
@@ -71,19 +71,41 @@ export function escutcheon(x,y,z,face) {
   carveShield((u,v,d)=>[x+face*d*.001,y+v*.001,z+u*.001]);
 }
 
-export function carveShield(point, finish={}) {
+// Low relief on a single material. Heights are millimetres above the
+// support. Tone represents the shade in the cuts, including the eye.
+const relief={
+  rim:[5,.98], fillet:[6,.76], field:[7,.86], cross:[16,1],
+  antler:[15,1], ear:[16,.99], hollow:[18,.79], head:[20,1],
+  cheek:[22,.89], lid:[23,.81], eye:[25,.66], glint:[26,.94], muzzle:[24,.74]
+};
+export function carveBasRelief(point,material) {
+  buildShield(point,null,material);
+}
+
+export function carveShield(point,finish={}) {
+  buildShield(point,finish);
+}
+
+function buildShield(point,finish,material) {
   for(const [part,height,limestone,paired,outline,faces] of carving) {
-    const colour=finish[part]??limestone;
+    const low=material!==undefined;
+    const depth=low?relief[part][0]:height;
+    const colour=low?tint(material,relief[part][1]):finish[part]??limestone;
+    // Bed every raised charge in the field. The very low profile would
+    // otherwise leave a slit of daylight under the roebuck in side views.
+    const back=low?(height>120?relief.field[0]:0):(height>120?height-75:0);
     for(const sign of paired?[-1,1]:[1]) {
       const rim=[],base=[];
       for(let i=0;i<outline.length;i+=2) {
         const u=sign*outline[i],v=outline[i+1];
-        rim.push(point(u,v,height));
-        base.push(point(u,v,height>120?height-75:0));
+        // A sloping arris catches light at the edge of the shield.
+        const bevel=low && part==='rim'?.986:1;
+        rim.push(point(u*bevel,v*bevel,depth));
+        base.push(point(u,v,back));
       }
       for(let i=0;i<faces.length;i+=3)
         tri(rim[faces[i]],rim[faces[i+1]],rim[faces[i+2]],colour);
-      const edge=tint(colour,.69);
+      const edge=tint(colour,low?.81:.69);
       for(let i=0;i<rim.length;i++) {
         const j=(i+1)%rim.length;
         quad(base[i],base[j],rim[j],rim[i],edge);

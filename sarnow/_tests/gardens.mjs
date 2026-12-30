@@ -3,7 +3,7 @@ import {clump,peonyView,borders,buildBorders} from '../src/peonies.js';
 import {matches} from '../src/map.js';
 import {views,terrain} from '../src/estate.js';
 import {buildFountain} from '../src/fountain.js';
-import {buildParterre,inParterreBed,urnCentres} from '../src/garden-detail.js';
+import {buildParterre,citrus,inParterreBed,urnCentres} from '../src/garden-detail.js';
 import {buildChapel} from '../src/chapel-detail.js';
 import {buildRoseGarden} from '../src/rose-detail.js';
 import {buildPalaceLandscape} from '../src/palace-landscape.js';
@@ -12,7 +12,7 @@ import {frame,finial} from '../src/buildings.js';
 import {buildRoseWall,wicketAngles,firstLeaf} from '../src/roseWall.js';
 import {roses,wickets,wicketLeaves} from '../src/grounds.js';
 import {eyeHeight,travel} from '../src/travel.js';
-import {batches,TAU} from '../src/mesh.js';
+import {batches,TAU,localMesh,randomStream} from '../src/mesh.js';
 
 function check(build,expected) {
   build();
@@ -43,7 +43,38 @@ assert.ok(canStand(peonyView.x,peonyView.z));
 for(const term of ['peonies','Duchesse de Nemours','piwonie'])
   assert.deepEqual(matches(term),[views.indexOf(peonyView)]);
 check(buildFountain,[16,18,20,21,32,67]);
-check(function parterre(){buildParterre(terrain(0,51),[],terrain)},[16,18,19,32,34,67,92]);
+check(function parterre(){buildParterre(terrain(0,51),[],terrain)},[16,18,32,34,67,92]);
+// Test the finished shields in situ, including the seasonally hidden tubs.
+function relief(data,plane,material,marble) {
+  const {xyz,bytes,count}=data;
+  let vertices=0,depth=0;
+  for(let i=0;i<count;i++) {
+    const j=5*i,k=20*i;
+    const d=plane(xyz[j],xyz[j+1],xyz[j+2]);
+    if(!(d>.0005)) continue;
+    vertices++;
+    depth=Math.max(depth,d);
+    assert.equal(bytes[k+19],material);
+    const r=bytes[k+16],g=bytes[k+17],b=bytes[k+18];
+    assert.ok(marble?r>=g && g>=b && r-b<42:g>=r && g>=b && g-r<20);
+  }
+  assert.ok(vertices>500);
+  assert.ok(Math.abs(depth-(marble?.026:.0143))<.0001);
+}
+const parterre=localMesh(()=>buildParterre(0,[],()=>0)).data;
+for(const [x,z] of urnCentres) {
+  const a=Math.atan2(x,51-z),c=Math.cos(a),s=Math.sin(a);
+  relief(parterre,(X,Y,Z)=>{
+    const d=(Z-z)*c-(X-x)*s;
+    if(Y>.45 && Y<.975 && Math.abs((X-x)*c+(Z-z)*s)<.24 && d<.56) return d-.471;
+  },67,true);
+}
+for(const winter of [false,true]) for(const face of [-1,1]) {
+  const tub=localMesh(()=>citrus(0,0,0,face,randomStream(15),winter)).data;
+  relief(tub,(x,y,z)=>{
+    if(y>.24 && y<.59 && Math.abs(z)<.13) return x*face-(.37+(y-.075)*.07/.825);
+  },winter?101:102,false);
+}
 assert.equal(urnCentres.length,4);
 for(const [x,z] of urnCentres) for(let i=0;i<24;i++) {
   const a=i*TAU/24;

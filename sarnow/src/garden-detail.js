@@ -1,7 +1,7 @@
 // Plate XVIII. Draw one quarter in metres from the fountain, then
 // reflect it about the two gravel walks. The broad mitre leaves room
 // for a continuous circular promenade (11 / sqrt(2) m to the edging).
-import {carveShield,paintedArms} from './sarnRelief.js';
+import {carveBasRelief} from './sarnRelief.js';
 import {buildBorders} from './peonies.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 
@@ -164,12 +164,12 @@ function gardenVase(x,y,z,rng) {
   slab(1.185,1.034,.046,shade);
   surface(18);
   for(const h of [.423,.977]) box(x,y+h,z,.962,.025,.962,brass,angle);
-  surface(19);
-  carveShield((u,v,d)=>p(u*.000394,.717+v*.000394,.469+d*.000394),paintedArms);
+  // Continue the plinth's marble veining over the shallow carving.
+  surface(67);
+  carveBasRelief((u,v,d)=>p(u*.000394,.717+v*.000394,.471+d*.001),cream);
   // A turned foot, a lobed bowl and a deep rolled lip.
   const sections=[[1.23,.411],[1.29,.411],[1.35,.305],[1.412,.206],[1.49,.217],
     [1.557,.401],[1.716,.595],[1.818,.631],[1.934,.602],[1.986,.616],[2.02,.682],[2.09,.682],[2.124,.629]];
-  surface(67);
   for(let i=1;i<sections.length;i++) {
     const [b,r]=sections[i-1],[h,q]=sections[i];
     ring(x,y+b,z,r,h-b,q,i===2||i===9?shade:cream,32);
@@ -342,7 +342,7 @@ function orange(x,y,z,r) {
 }
 
 // Plate XXIII, B. Tapered staves, three hoops, a lifting ring at each
-// side and a painted shield facing the walk or gallery aisle.
+// side and a small relief facing the walk or gallery aisle.
 export function citrus(x,y,z,face,rng,winter=false) {
   const iron=0x544b3b,brass=0xbd9e5f;
   surface(winter?101:102);
@@ -358,13 +358,15 @@ export function citrus(x,y,z,face,rng,winter=false) {
     const handle=(i,r)=>[x+r*Math.cos(i*TAU/10),y+.53+r*Math.sin(i*TAU/10),z+sign*.43];
     for(let i=0;i<10;i++) quad(handle(i,.055),handle(i,.077),handle(i+1,.077),handle(i+1,.055),iron);
   }
-  // A 32 cm shield between the hoops. Seat its back against the two
-  // sloping staves and keep the painted face flat for the finer charges.
-  carveShield((u,v,d)=>{
-    const across=u*.00027,up=v*.00027;
-    const depth=.397+up*.085+(d ? d*.00015 : -Math.abs(across)*Math.tan(Math.PI/18));
+  // A 23 cm badge in the weathered green of the staves. Follow their
+  // taper and seat the back on the two facets meeting at the centre.
+  // Keep the seasonal material of the tub, including in the galleries.
+  carveBasRelief((u,v,d)=>{
+    const across=u*.000196,up=v*.000196;
+    const radius=.37+(.41+up-.075)*.07/.825;
+    const depth=radius+(d ? d*.00055 : -.001-Math.abs(across)*Math.tan(Math.PI/18));
     return [x+face*depth,y+.41+up,z-face*across];
-  },paintedArms);
+  },0x93a294);
   const h=y+2.5+rng()*.18;
   surface(winter?107:93);
   ring(x,y+.885,z,.07,1.23,.046,0x6b4a2e,7);
