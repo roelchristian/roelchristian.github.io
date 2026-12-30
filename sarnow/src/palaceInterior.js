@@ -1,3 +1,4 @@
+import {privateLightGLSL,privateShading} from './jozefLight.js';
 import {palaceFloor,palaceLift} from './palaceThresholds.js';
 import {palaceLight,windowGlow} from './illumination.js';
 import {buildBackStairs} from './backStairs.js';
@@ -206,6 +207,7 @@ in vec2 pictureUV;
 in float room;
 ${windowGlow}
 float noise(vec2 p){return texture(grain,p/256.).r;}
+${privateLightGLSL}
 // Lamp positions, mirror elevations and floor finishes use survey heights.
 void shadePalace(vec3 pos, vec3 view) {
   vec3 N=dot(n,view)>0.?n:-n;
@@ -426,6 +428,7 @@ void shadePalace(vec3 pos, vec3 view) {
   }
   ${southLighting}
   ${northLighting}
+  ${privateShading}
   ${centralLighting}
   ${passageLighting}
   if(h<.025) lit*=1.-.46*irradiance.a;

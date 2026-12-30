@@ -1,3 +1,4 @@
+import {wallSilk} from './jozefLight.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {libraryWell} from './libraryGallery.js';
 import {box,quad,ring,surface,tint} from './mesh.js';
@@ -210,7 +211,9 @@ export function buildPalaceRooms(plan=groundPlan) {
           strip(wall[4]||1.14,0,height,0,paint);
           return;
         }
+        if(room[7]) use(wallSilk);
         strip(wall[4]||1.14,0,height-.29,0,paint);
+        use(0);
         if(upper && room[6]===65) {
           strip(height-.55,0,height-.53,.035,shadow);
           strip(height-.53,.035,height-.48,.035,ivory);

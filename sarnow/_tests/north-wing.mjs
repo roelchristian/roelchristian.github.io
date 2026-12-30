@@ -1,6 +1,7 @@
 import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {northFirst,northGround,buildNorthWing} from '../src/northWing.js';
+import {mirror,glaze,glass,linenWeave,quilted,carpetPile} from '../src/jozefLight.js';
 import {jozef} from '../src/northJozef.js';
 import {northViews} from '../src/northViews.js';
 import {groundPlan,groundFurniture,firstFurniture,canWalkPalace} from '../src/palacePlan.js';
@@ -52,7 +53,15 @@ for(const [plan,items,all,leaves] of [[groundPlan,northGround,groundFurniture,do
 // below 4 MiB, including the books, textiles and small fittings.
 const suite=localMesh(jozef.build).data;
 assert(suite.count>0 && suite.bytes.byteLength<4*1024*1024);
-for(const [name,number] of [['papers',16],['reading',17],['lake',17],['washstand',18]]) {
+const finishes=new Set();
+const packed=suite.bytes;
+for(let i=0;i<packed.length;i+=60) {
+  // Reflections and highlights need a normal even at curved seams.
+  assert(packed[i+12] || packed[i+13] || packed[i+14],'Collapsed face in the private suite');
+  finishes.add(packed[i+19]);
+}
+for(const finish of [mirror,glaze,glass,linenWeave,quilted,carpetPile]) assert(finishes.has(finish));
+for(const [name,number] of [['coffee',15],['papers',16],['reading',17],['lake',17],['bedside',17],['washstand',18]]) {
   const [e,s]=northViews['jozef-'+name];
   assert(palaceRoom(s,-11-e,storey).startsWith(number+' · Józef'),name);
 }

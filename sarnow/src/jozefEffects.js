@@ -1,3 +1,4 @@
+import {glaze,mirror,glass as cutGlass,linenWeave,quilted,carpetPile} from './jozefLight.js';
 // Private fittings at Sarnów. Measurements in the local frame of each piece.
 // The small objects are reconstructed at their working height, not enlarged
 // for the visitor. Each room is batched with the rest of the north wing.
@@ -208,17 +209,17 @@ export function coffee(f) {
     for(const j of pair) B(x,j*.055,.829,.011,.012,.029,gold);
     B(x,0,.855,.011,.122,.011,gold);
   }
-  use(0);
+  use(glaze);
   cup(f,-.018,.094,.816);
   cup(f,-.29,.061,.816);
   turn(f,-.174,-.101,.816,[[0,.058],[.017,.063,blue],[.052,.079,porcelain],
     [.124,.073,porcelain],[.206,.043,porcelain],[.216,.05,blue],[.22,.052,gold],
-    [.242,.025,linen],[.242,0,linen],[.259,.013,gold],[.265,0,gold]],16);
+    [.242,.025,linen],[.242,.008,linen],[.259,.013,gold],[.265,0,gold]],16);
   loop(f,-.23,-.101,.95,.062,.074,.008,porcelain,PI/2,1.5*PI);
   fabric(p,10,9,(u,v)=>{
     const r=.028-.017*v, a=u*TAU;
     return [-.123+.095*v+.008*sin(TAU*v)+r*cos(a),-.101+r*sin(a),.897+.118*v-.029*cos(a)*(1-v)];
-  },(_,j)=>j===9?gold:porcelain);
+  },(_,j)=>j===8?gold:porcelain);
   bound(f,.302,.031,.8,.212,.285,.037,wine);
   B(.31,.171,.828,.119,.084,.002,paper);
 }
@@ -272,24 +273,40 @@ export function bed(f) {
     B(.657*i,0,.26,.016,2.03,.015,edge);
   }
   B(0,0,.329,1.279,2.01,.078,dark);
-  use(0);
-  B(0,0,.407,1.284,1.97,.18,linen);
-  B(0,0,.541,1.29,1.974,.013,paper);
-  B(0,-.705,.585,1.29,.59,.054,linen);
-  // Bolster, pillow and pillowcase hems.
-  for(const [z,y,w,b,h] of [[-.844,.741,1.19,.16,.13],[-.642,.717,1.08,.254,.126]]) {
-    fabric(p,18,16,(u,v)=>{
-      const a=TAU*v, taper=Math.pow(sin(PI*u),.27);
-      return [(u-.5)*w,z+cos(a)*b*taper,y+sin(a)*h*taper+taper*(.006*sin(29*u+a)-.035*cos(a))];
-    },i=>i===1||i===16?0xe5d6b9:linen);
+  // Piped ticking bulges slightly between the lower and upper seams.
+  use(linenWeave);
+  B(0,0,.407,1.265,1.97,.18,linen);
+  B(0,-.705,.585,1.26,.59,.036,linen);
+  for(const s of pair) {
+    const seam=[[.406,.624],[.428,.637],[.438,.643],[.445,.638],
+      [.521,.644],[.556,.637],[.565,.644],[.573,.637],[.613,.632],[.621,.608]];
+    fabric(p,14,seam.length-1,(u,v)=>{
+      const [h,x]=seam[Math.round(v*(seam.length-1))];
+      return [s*(x+.003*cos(37*u)),1.97*(u-.5),h+.002*sin(23*u)];
+    },(_,j)=>j===2||j===6?0xb7ac94:tint(linen,j<3?.82:.95));
   }
-  use(123);
+  // The bolster supports a second, softer pillow. Its four corners
+  // keep the outline of the case while the filling falls into the centre.
+  for(const [z,y,w,b,h] of [[-.856,.713,1.165,.132,.146],[-.623,.726,1.13,.21,.152]]) {
+    const casing=(u,v)=>{
+      const a=TAU*v,k=2*u-1,t=.135+.865*Math.pow(Math.max(0,1-k*k),.39);
+      const wrinkle=.013*cos(32*u+sin(a*3))+.006*sin(61*u+5*a);
+      return [k*(w/2-.013*sin(a)),z+b*cos(a)*(.85+.15*t),
+        y+h*sin(a)*t-.048*cos(a)+wrinkle*(.32+.68*k*k)-.022*t*t*sin(a)-.046*k*k];
+    };
+    fabric(p,24,16,casing,(i,j)=>i===1||i===22?0xd6ceb7:j===9||j===16?0xcdbca1:j<9?linen:0xc9baa1);
+    for(const side of pair) for(let j=0;j<16;j++) {
+      const rim=i=>p(...casing(side<0?0:1,i/16));
+      tri(rim(j),rim(j+1),p(side*(w/2-.007),z,y-.046),0xded0b3);
+    }
+  }
+  use(quilted);
   const quilt=(u,v)=>{
     const x=u*2-1, k=Math.max(0,Math.abs(x)*1.42-1);
     const z=-.425+v*1.409;
     const fold=.023*sin(z*25+2*x)+.011*cos(z*39+x*4);
     return [x*.92-Math.sign(x)*k*(.56-fold*2.2),z,
-      .712-.07*x*x-.334*k/.42+.018*cos(z*17+x)+.007*sin(31*x+z*8)];
+      .712-.07*x*x-.334*k/.42+.014*cos(z*17+x)+.007*sin(31*x+z*8)+.014*sin(17*x+5*z)*cos(9*z-2*x)];
   };
   fabric(p,36,26,quilt,(i,j)=>{
     if(i===1||i===34||j===24||j===4) return 0xc0a06a;
@@ -297,17 +314,30 @@ export function bed(f) {
     return tint(0x49685c,.99+.025*sin(.78*i+.28*j));
   });
   // Turned-back sheet, slight crease along the fold.
-  use(0);
+  use(linenWeave);
   fabric(p,36,6,(u,v)=>{
     const [x,z,h]=quilt(u,v*.183);
     return [x*1.013,z+.016*sin(10*u),h+.045+.019*cos(v*TAU)];
   },(_,j)=>j===5?paper:linen);
+  // The upper fold returns to the quilt instead of ending in mid-air.
+  fabric(p,36,3,(u,v)=>{
+    const [x,z,h]=quilt(u,0);
+    return [x*(1+.013*v),z+.016*v*sin(10*u)-.021*sin(v*PI),h+.064*v];
+  },(_,j)=>j===1?paper:linen);
   // A folded striped rug at the foot.
   use(122);
   fabric(p,36,12,(u,v)=>{
     const [x,z,h]=quilt(u,.78+v*.192);
     return [x*1.015,z,h+.031+.008*cos(v*8)];
   },(_,j)=>[1,10].includes(j)?0x9e815f:j%3?0x663d38:0x523133);
+  // Short tassels along the selvage hang clear of the lower hem.
+  for(const side of pair) for(let j=0;j<17;j++) {
+    const fringe=(u,t)=>{
+      const [x,z,h]=quilt(side<0?0:1,.78+.0113*(u+j));
+      return p(x*1.016+.006*t*side,z+.007*t*sin(j),h+.023-t*(.039+.011*cos(j*3)));
+    };
+    quad(fringe(0,0),fringe(.65,0),fringe(.58,1),fringe(.21,1),j%3?0x886456:0xb99769);
+  }
   // A small hanging crucifix fixed to the crest of the headboard.
   use(61);
   B(0,-.988,1.113,.046,.03,.456,dark);
@@ -318,7 +348,7 @@ export function bed(f) {
   B(0,-.965,1.478,.067,.013,.032,gold);
 }
 export function bedside(f) {
-  const {B,R,use}=f;
+  const {B,R,use,p}=f;
   bound(f,.163,.069,.8,.156,.228,.042,0x362522);
   use(69);
   B(.163,.069,.845,.007,.089,.003,gold);
@@ -329,8 +359,52 @@ export function bedside(f) {
   R(.203,-.139,.812,.028,.003,.028,porcelain,18);
   B(.203,-.145,.816,.002,.017,.001,dark);
   B(.21,-.139,.816,.017,.002,.001,dark);
-  for(let j=0;j<24;j++) R(.235+j*.004,-.139+.054*sin(j*.31),.8,.003,.003,.003,gold,5);
+  for(let j=0;j<36;j++) {
+    const link=(i,w)=>p(.235+i*.00275,-.139+.054*sin(i*.208)+w,.802);
+    quad(link(j,-.002),link(j,.002),link(j+1,.002),link(j+1,-.002),j%2?gold:edge);
+  }
 }
+// Graduated drawers, cross-banded fronts and hinged brass bails.
+export function commode(f,w,d) {
+  const {p,B,use}=f,front=d/2,brass=0xaa864e;
+  use(61);
+  for(const s of pair) for(const k of pair)
+    turn(f,s*(w/2-.085),k*(front-.076),0,[[0,.04],[.021,.047,edge],[.054,.057,oak],[.086,.036,dark]],8);
+  B(0,0,.078,w,d,.05,dark);
+  B(0,0,.128,w-.022,d-.034,.589,oak);
+  B(0,0,.716,w,d,.024,dark);
+  B(0,0,.74,w+.022,d+.014,.017,edge);
+  B(0,0,.757,w+.038,d+.024,.043,oak);
+  for(const s of pair) {
+    B(s*(w/2-.042),front-.009,.128,.053,.034,.586,dark);
+    B(s*(w/2-.042),front+.01,.133,.032,.011,.575,edge);
+  }
+  const z=front+.018;
+  for(const [y,h,n] of [[.132,.215,1],[.35,.196,1],[.549,.165,2]]) {
+    const span=(w-.151)/n;
+    for(let i=0;i<n;i++) {
+      const x=(i+.5-n/2)*span;
+      use(61);
+      B(x,front-.007,y,span-.005,.035,h-.005,dark);
+      B(x,front+.008,y+.009,span-.02,.018,h-.026,edge);
+      B(x,z,y+.014,span-.032,.006,h-.036,oak);
+      const pivot=y+h*.6;
+      use(69);
+      B(x,z+.007,pivot,.022,.006,.031,brass);
+      B(x,z+.011,pivot+.004,.007,.004,.016,ink);
+      for(const side of pair) {
+        const u=x+side*span*.281;
+        const bail=(a,r)=>p(u+.065*r*cos(a),z+.016+.024*sin(a),pivot-.052*r*sin(a));
+        for(const sign of pair) B(u+sign*.065,z+.012,pivot-.012,.023,.017,.026,brass);
+        for(let j=0;j<8;j++) {
+          const a=j*PI/8,b=a+PI/8;
+          quad(bail(a,.91),bail(a,1.09),bail(b,1.09),bail(b,.91),j>4?brass:gold);
+        }
+      }
+    }
+  }
+}
+
 export function brushes(f) {
   lookingGlass(f);
   const {B,p,use,R}=f;
@@ -350,18 +424,24 @@ export function brushes(f) {
   for(const x of [.012,.159]) {
     use(0);
     for(let i=-3;i<=3;i++) for(let j=-5;j<=5;j++) if(i*i/12+j*j/30<1)
-      B(x+i*.011,.091+.013*j,.8,.009,.011,.029,0x503d31);
+      for(const side of pair) {
+        const t=(a,h)=>p(x+.011*i+a,.091+.013*j+side*a,h);
+        quad(t(-.005,.8),t(.005,.8),t(.004,.829),t(-.004,.829),side<0?0x503d31:0x352920);
+      }
     for(let j=0;j<18;j++) {
       const v=(k,y,r)=>p(x+.047*r*cos(k*TAU/18),.091+.083*r*sin(k*TAU/18),y);
       quad(v(j,.828,1),v(j+1,.828,1),v(j+1,.845,.91),v(j,.845,.91),0xe7d8b6);
       tri(v(j,.845,.91),v(j+1,.845,.91),p(x,.091,.851),porcelain);
     }
+    use(glaze);
     B(x,-.061,.831,.026,.174,.014,porcelain);
     R(x,-.146,.831,.017,.015,.017,porcelain);
   }
+  use(cutGlass);
   for(const [x,z,h,r,c] of [[.394,-.121,.151,.044,pine],[.527,-.097,.103,.034,blue],[.446,.122,.04,.062,linen]]) {
     turn(f,x,z,.80,[[0,r],[.76*h,r,c],[h,.55*r,c],[h+.014,.55*r,gold],[h+.029,.39*r,c],[h+.03,0,gold]]);
   }
+  use(61);
   B(.18,.226,.801,.212,.027,.014,0x39271f);
   for(let i=0;i<26;i++) B(.083+i*.0077,.25,.801,.003,.034,.01,dark);
 }
@@ -378,18 +458,48 @@ export function washstand(f,w,d) {
   B(0,0,.761,w,d,.039,linen);
   B(0,-d/2+.017,.8,w,.034,.162,paper);
   B(0,-d/2+.017,.962,w,.036,.015,blue);
+  use(glaze);
   turn(f,-.116,.028,.8,[[0,.113],[.035,.128,blue],[.134,.214,porcelain],[.146,.227,blue],
     [.155,.228,gold],[.156,.205,porcelain],[.082,.154,0xd9d5be],[.08,0,0xa0b8b9]],20);
-  turn(f,.321,-.042,.8,[[0,.081],[.016,.088,blue],[.111,.117,porcelain],[.157,.109,porcelain],
-    [.193,.092,blue],[.243,.061,porcelain],[.32,.067,porcelain],[.338,.08,blue],[.338,.071,gold],[.284,.057,0x686357]],16);
-  loop(f,.411,-.042,1.013,.072,.091,.012,porcelain);
+  // Fluted ewer. Pull one side of the pouring lip out of the neck
+  // and carry the narrow cobalt line back around the inner wall.
+  const ewer=[[0,.08,blue],[.016,.088,blue],[.026,.078,porcelain],
+    [.071,.108,porcelain],[.112,.119,porcelain],[.151,.115,linen],
+    [.187,.10,porcelain],[.194,.097,blue],[.20,.091,porcelain],
+    [.212,.079,porcelain],[.256,.056,porcelain],[.288,.058,linen],
+    [.315,.065,porcelain],[.337,.081,blue],[.341,.082,gold],
+    [.341,.074,linen],[.314,.059,porcelain],[.281,.049,0x756d5c],[.28,0,0x443b32]];
+  const spout=(i,j)=>{
+    const [h,r]=ewer[j],a=i*TAU/32;
+    const lip=Math.pow(Math.max(0,-cos(a)),10)*Math.max(0,(h-.271)/.07);
+    const rib=j>=3&&j<7?.003*cos(16*a):0;
+    return [.321+(r+rib)*cos(a)-.039*lip,-.042+(r+rib)*sin(a),.8+h+.026*lip];
+  };
+  fabric(f.p,32,ewer.length-2,(u,v)=>spout(u*32,Math.round(v*(ewer.length-2))),(_,j)=>ewer[j][2]);
+  for(let i=0;i<32;i++)
+    tri(f.p(...spout(i,17)),f.p(...spout(i+1,17)),f.p(.321,-.042,1.08),0x443b32);
+  loop(f,.397,-.042,1.013,.086,.091,.012,porcelain);
+  // Small sprays of cornflowers, painted just below the neck.
+  for(let i=0;i<8;i++) {
+    const stem=(x,y)=>{
+      const a=TAU*i/8+x;
+      const r=.117-.38*(y-.151);
+      return f.p(.321+r*cos(a),-.042+r*sin(a),.8+y);
+    };
+    for(let j=0;j<6;j++) {
+      const petal=(a,r)=>stem(r*cos(a),.171+.115*r*sin(a));
+      quad(stem(0,.171),petal(j*PI/3-.43,.062),petal(j*PI/3,.113),petal(j*PI/3+.43,.062),blue);
+    }
+  }
   R(-.506,-.093,.8,.052,.014,.051,blue);
   R(-.506,-.093,.814,.045,.053,.053,porcelain);
   R(-.506,-.093,.867,.052,.009,.049,blue);
   R(-.506,-.093,.876,.014,.023,.012,gold);
   // A towel drapes over the front rail. The stripes continue over the fold.
+  use(61);
   B(0,d/2+.025,.611,1.08,.026,.023,oak);
   for(const i of pair) B(i*.52,d/2-.015,.607,.033,.154,.034,oak);
+  use(linenWeave);
   for(const i of pair) fabric(f.p,10,13,(u,v)=>[-.441+.323*u,d/2+.025+i*(.018+.011*sin(18*u)),.638-(i<0?.36:.443)*v+.008*sin(u*10)*v],
     (_,j)=>j===10||j===12?blue:linen);
   B(-.28,d/2+.025,.637,.327,.055,.01,linen);
@@ -412,15 +522,122 @@ export function travellingCase(f) {
   B(0,.22,2.34,.226,.031,.031,dark);
 }
 
+// The drawing-room suite shares one pattern. The fronts of the arms
+// curl into scrolls. The upholstered back is pulled over staggered buttons.
+export function fauteuil(f,w,d,c) {
+  const {B,p,use}=f, a=w/2,b=d/2,wide=w>1;
+  const dye=tint(c,1.13),welt=tint(dye,.63),cord=tint(dye,1.29);
+  use(61);
+  B(0,0,.327,w-.04,d-.05,.086,oak);
+  B(0,b-.021,.348,w-.095,.014,.014,edge);
+  for(const s of pair) {
+    const x=s*(a-.058);
+    for(const z of [b-.065,.066-b]) {
+      use(69);
+      turn(f,x,z,0,[[0,.021],[.035,.031,0x84603b],[.052,.025,gold]],7);
+      use(61);
+      turn(f,x,z,.052,[[0,.025],[.023,.032,dark],[.184,.022,oak],[.213,.041,edge],
+        [.24,.033,dark],[.268,.046,oak],[.292,.043,edge]],8);
+    }
+    B(x,.064-b,.39,.066,.089,.494,oak);
+    // A curved arm drawn through transverse sections. The end grain
+    // follows the volute around its small turned boss.
+    const sweep=[[.105-b,.653],[.226-b,.632],[.018,.624],[b-.18,.647],
+      [b-.092,.681],[b-.052,.668],[b-.037,.633],[b-.048,.601],[b-.077,.584],
+      [b-.114,.587],[b-.138,.612],[b-.123,.642],[b-.096,.632]];
+    const profile=(j,side,k)=>{
+      const [z,y]=sweep[j],prev=sweep[Math.max(0,j-1)],next=sweep[Math.min(j+1,sweep.length-1)];
+      const dy=next[1]-prev[1],dz=next[0]-prev[0],r=(j<6?.026:.019)/Math.hypot(dy,dz);
+      return p(x+side*.038,z-k*r*dy,y+k*r*dz);
+    };
+    for(let j=1;j<sweep.length;j++) {
+      for(const q of pair) {
+        quad(profile(j-1,q,-1),profile(j,q,-1),profile(j,q,1),profile(j-1,q,1),oak);
+        quad(profile(j-1,-1,q),profile(j-1,1,q),profile(j,1,q),profile(j,-1,q),q>0?edge:dark);
+      }
+    }
+    for(const s of pair) {
+      const boss=(j,r)=>p(x+s*.04,b-.09+r*cos(j*PI/6),.634+r*sin(j*PI/6));
+      for(let j=0;j<12;j++) tri(boss(j,.027),boss(j+1,.027),boss(j,0),edge);
+    }
+    turn(f,x,b-.098,.404,[[0,.039],[.025,.041,dark],[.062,.03,edge],[.135,.019,oak],
+      [.164,.034,edge],[.184,.037,dark]],8);
+    use(123);
+    const armPad=(u,v)=>{
+      const k=sin(v*PI),r=.041*(.77+.23*k);
+      return [x+r*cos(u*PI),.142-b+v*(d-.311),.675-.024*k+r*sin(u*PI)+.024*v*v];
+    };
+    fabric(p,6,6,armPad,(i,j)=>j===1||j===6?welt:dye);
+    for(const v of [0,1]) for(let i=0;i<6;i++) {
+      const [,z,y]=armPad(0,v);
+      tri(p(x,z,y),p(...armPad(i/6,v)),p(...armPad((i+1)/6,v)),welt);
+    }
+  }
+  // A soft seat with a piped front edge. Its depression follows the
+  // cushion and clears the folded wool throw over the settee arm.
+  const n=wide?24:12;
+  use(123);
+  const contour=[[.127-b,.409],[b-.06,.411],[b-.022,.451],[b-.018,.477],[b-.022,.484],
+    [b-.037,.507],[b-.077,.524],[.086,.534],[-.108,.531],[.13-b,.505]];
+  fabric(p,n,contour.length-1,(u,v)=>{
+    const k=u*2-1,j=Math.round(v*(contour.length-1)),[z,y]=contour[j];
+    const seat=Math.pow(Math.max(0,1-k*k),.55);
+    return [k*(a-.086),z-.016*k*k,y+(j>4?.023*seat-.014*cos(k*(wide?8:4))*(1-k*k):0)];
+  },(i,j)=>j===4?welt:j===5?cord:j<4?tint(dye,.81):dye);
+  for(const s of pair) for(let i=1;i<contour.length;i++) {
+    const point=j=>p(s*(a-.086),contour[j][0]-.016,contour[j][1]);
+    tri(point(i-1),point(i),p(s*(a-.086),0,.46),welt);
+  }
+  const crown=u=>.55-.124*u*u+.017*cos(u*4*PI);
+  const back=(u,v,r)=>p(u*(a-.033),.022-b+.052*u*u+.054*(1-v)+r,.494+crown(u)*v);
+  const cols=wide?7:3;
+  const tuft=(i,j)=>j>0 && j<8 && j%2===0 && i>0 && i<cols*4 && (i+j)%4===0;
+  const pad=(i,j)=>{
+    const u=i/(cols*2)-1,v=j/8;
+    const r=.139-.033*u*u+.041*sin(v*PI)-(tuft(i,j) ? .019 : .003*cos((i+j)*PI*.5));
+    return back(u,v*.846,r);
+  };
+  for(let i=0;i<4*cols;i++) {
+    const l=i/(cols*2)-1,r=l+.5/cols;
+    use(61);
+    const rail=(h,z,t,k,col)=>quad(back(l,h,z),back(r,h,z),back(r,t,k),back(l,t,k),col);
+    rail(0,0,1,0,oak);
+    rail(1,0,1,.087,edge);
+    rail(1,.087,.956,.102,dark);
+    rail(.956,.102,.937,.109,edge);
+    rail(.937,.109,.88,.093,oak);
+    rail(.88,.093,.854,.099,dark);
+    use(123);
+    quad(back(l,.854,.099),back(r,.854,.099),pad(i+1,8),pad(i,8),cord);
+    for(let j=0;j<8;j++) {
+      const shade=(x,y)=>tuft(x,y)?tint(dye,.81):tint(dye,1-.14*Math.abs(y-4)/4);
+      quad(pad(i,j),pad(i+1,j),pad(i+1,j+1),pad(i,j+1),
+           shade(i,j),shade(i+1,j),shade(i+1,j+1),shade(i,j+1));
+      if(tuft(i,j)) {
+        const button=a=>back(l+.012*cos(a)/(w/2-.033),j*.846/8+.025*sin(a),.131-.033*l*l+.041*sin(j*PI/8));
+        for(let k=0;k<6;k++) tri(button(k*PI/3),button((k+1)*PI/3),pad(i,j),welt);
+      }
+    }
+  }
+  use(61);
+  for(const s of pair) {
+    const i=s<0?0:cols*4;
+    for(let j=0;j<8;j++)
+      quad(back(s,j/8,0),back(s,(j+1)/8,0),pad(i,j+1),pad(i,j),oak);
+    tri(back(s,1,0),back(s,1,.087),pad(i,8),edge);
+  }
+}
+
 // A loose cushion and a checked wool rug over the nearer arm of the settee.
 export function settee({p,use}) {
-  use(107);
+  use(123);
   fabric(p,18,14,(u,v)=>{
-    const a=v*TAU, r=Math.pow(Math.max(0,sin(u*PI)),.36);
+    const a=v*TAU, r=Math.pow(Math.max(.00002,sin(u*PI)),.36);
     return [-.562+.469*u-.047*r*cos(a),-.064+.113*r*sin(a)-.09*r*cos(a),
       .751+.226*r*cos(a)+.045*u+.014*sin(27*u)*r];
   },(i,j)=>i===1||i===16||j===7||j===14?0x9d886a:0x714642);
-  const path=[[.388,.548],[.429,.56],[.62,.576],[.732,.613],[.834,.729],[.9,.748],[.969,.733],
+  use(122);
+  const path=[[.388,.562],[.429,.57],[.62,.578],[.732,.614],[.834,.744],[.9,.764],[.969,.75],
     [.994,.691],[1,.621],[1,.555],[1,.48],[1,.397],[1,.345],[1,.319],[1,.287],[1,.241]];
   fabric(p,22,path.length-1,(u,v)=>{
     const [x,y]=path[Math.round(v*(path.length-1))],k=.012*sin(26*u+v*2)+.006*cos(43*u);
@@ -436,7 +653,7 @@ export function settee({p,use}) {
 // A low-contrast repeating field, with a double guard stripe and fringe.
 // Use flat faces throughout so these small patterns cost no extra textures.
 export function carpet({p,use},w,d,c) {
-  use(122);
+  use(carpetPile);
   const a=w/2,b=d/2,k=Math.min(a,b)*.23;
   const weft=c===0x485f6a?0x644e49:0x534341;
   for(const [i,col] of [dark,0x988665,weft,0x998569,0x344749,0x998569,weft,0x988665,c].entries()) {
@@ -517,7 +734,7 @@ export function pull(f) {
 }
 
 // A small pivoted dressing glass on turned uprights. The silvering is
-// represented by cool bands of light, as on the other palace mirrors.
+// shaded from the opposing wall and cases in the palace lighting pass.
 function lookingGlass(f) {
   const {p,B,use}=f;
   use(61);
@@ -528,16 +745,17 @@ function lookingGlass(f) {
       [.49,.028,edge],[.563,.022,dark],[.58,.028,gold],[.592,.015,dark],[.632,.028,oak],[.654,0,gold]]);
     B(x-.024*i,-.255,1.34,.102,.02,.023,gold);
   }
-  use(0);
   const rim=(j,r,h)=>{
     const a=j*TAU/32,y=.458*r*sin(a);
     return p(.059+.317*r*cos(a),-.255-.067*y+h,1.353+y);
   };
   for(let i=0;i<32;i++) {
+    use(61);
     for(const [a,b,z,t,c] of [[1,1,-.025,.012,dark],[1,.965,.012,.029,edge],
         [.965,.931,.029,.03,oak],[.931,.903,.03,.024,gold],[.903,.877,.024,.018,dark]]) {
       quad(rim(i,a,z),rim(i+1,a,z),rim(i+1,b,t),rim(i,b,t),c);
     }
+    use(mirror);
     const gleam=j=>tint(0x93a8a8,1+.11*sin(j*TAU/32)+.04*cos(j*TAU/16));
     tri(rim(i,.877,.018),rim(i+1,.877,.018),rim(0,0,.018),gleam(i),gleam(i+1),0xa7b7b5);
   }
@@ -558,7 +776,9 @@ export function slippers({p,use}) {
     for(let j=-5;j<5;j++) {
       const toe=(k,h)=>p(.859,.127+.075*i+.052*sin(k*PI/10),.037+h*cos(k*PI/10));
       quad(v(j,.019,1),v(j+1,.019,1),toe(j+1,.07),toe(j,.07),0x5b3323);
-      quad(toe(j,.07),toe(j+1,.07),toe(j+1,.061),toe(j,.061),0x986e43);
+      if(j===-5) tri(toe(j,.07),toe(j+1,.07),toe(j+1,.061),0x986e43);
+      else if(j===4) tri(toe(j,.07),toe(j+1,.07),toe(j,.061),0x986e43);
+      else quad(toe(j,.07),toe(j+1,.07),toe(j+1,.061),toe(j,.061),0x986e43);
     }
   }
 }
@@ -618,7 +838,7 @@ export function oilLamp(f,w,d,colour=pine) {
   turn(f,0,0,.8,[[0,.092],[.012,.113,dark],[.026,.112,brass],[.037,.087,edge],
     [.049,.082,brass],[.09,.038,brass],[.107,.044,brass],[.121,.033,dark],[.175,.022,brass],
     [.192,.061,brass],[.197,.062,gold]],14);
-  use(0);
+  use(cutGlass);
   turn(f,0,0,.997,[[0,.062],[.019,.089,colour],[.058,.1,colour],[.098,.086,colour],
     [.114,.062,colour],[.124,.042,colour]],18);
   use(69);
@@ -630,7 +850,7 @@ export function oilLamp(f,w,d,colour=pine) {
   turn(f,0,0,1.187,[[0,.065],[.019,.099,porcelain],[.051,.133,0xf3e6ce],
     [.094,.146,porcelain],[.134,.14,porcelain],[.174,.112,porcelain],
     [.205,.073,0xf4e5cb],[.221,.07,porcelain],[.221,.035,0xe8d6b8]],18);
-  use(0);
+  use(cutGlass);
   turn(f,0,0,1.408,[[0,.034],[.086,.03,0xb9b9aa],[.095,.032,0xdbd6c3],
     [.098,.028,0xded8bc],[.078,.026,0x746953]],14);
 }
@@ -673,7 +893,7 @@ export function curtains(f,w,d,c) {
 export function stove(f,w,d,c) {
   const {B,p,use}=f;
   const iron=0x353532;
-  use(0);
+  use(glaze);
   B(0,0,0,w,d,.079,0x867667);
   B(0,0,.079,w-.044,d-.044,.102,tint(c,.76));
   B(0,0,.181,w,d,.065,c);
@@ -748,6 +968,10 @@ export function coatStand(f,w,d) {
       return [s*(.224+.039*v+.035*sin(v*3.29)+r*cos(a)),.027+.064*v+r*.74*sin(a),
         1.754-.598*v+.037*cos(a)*(1-v)+.008*sin(v*21+a)];
     },(i,j)=>j===8?lapel:tint(charcoal,.89+.13*cos(i*.63)));
+    // The collar turns back from the neck and over the hanger.
+    const collar=(x,z,h)=>p(s*x,z,h);
+    quad(collar(0,-.018,1.85),collar(.09,-.018,1.816),collar(.113,.09,1.83),collar(.024,.087,1.871),lapel);
+    quad(collar(0,.084,1.845),collar(.024,.087,1.871),collar(.078,.112,1.813),collar(.041,.112,1.765),0x3e4146);
     const fold=(x,h)=>p(s*x,.112,h);
     quad(fold(.025,1.867),fold(.106,1.834),fold(.135,1.731),fold(.036,1.682),lapel);
     tri(fold(.036,1.707),fold(.159,1.74),fold(.025,1.394),0x44474c);
@@ -777,7 +1001,7 @@ export function coatStand(f,w,d) {
 // razor are kept to the right of the basin, within reach of the glass.
 export function shaving(f,w,d) {
   const {B,p,use,R}=f;
-  use(0);
+  use(glaze);
   turn(f,.141,.004,.128,[[0,.131],[.017,.133,blue],[.041,.129,porcelain],[.214,.151,porcelain],
     [.229,.158,blue],[.237,.152,linen],[.244,.154,blue],[.276,.061,porcelain],[.276,0,porcelain]],16);
   R(.141,.004,.404,.023,.036,.039,blue);
@@ -802,7 +1026,7 @@ export function shaving(f,w,d) {
   use(61);
   B(-.112,-.355,1.272,.669,.045,.858,oak);
   B(-.112,-.328,1.292,.624,.022,.818,edge);
-  use(0);
+  use(mirror);
   B(-.112,-.313,1.315,.578,.014,.77,0x93a6a6);
   const point=(x,h)=>p(x,-.305,h);
   quad(point(-.398,1.686),point(.176,1.933),point(.176,1.969),point(-.398,1.717),0xacbcbc);
@@ -815,6 +1039,7 @@ export function waterSet(f) {
   for(const [x,z] of [[-.002,-.169],[-.031,.11]]) {
     turn(f,x,z,.8,[[0,.071],[.006,.078,silver],[.012,.076,linen],[.009,.062,porcelain],[.009,0,linen]],14);
   }
+  use(cutGlass);
   const glass=0xa8bdb6;
   turn(f,-.002,-.169,.81,[[0,.052],[.014,.063,0x839d98],[.041,.068,glass],
     [.127,.058,0xa5b9b6],[.171,.028,0x839894],[.216,.025,glass],[.23,.036,0xd2d5c0],
