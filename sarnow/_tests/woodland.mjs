@@ -62,20 +62,33 @@ for(let i=101;i<=450;i++) assert.ok(warning(i)<warning(i-1));
 assert.deepEqual(matches('forest ride'),[views.indexOf(woodView)]);
 assert.equal(areaTitle(woodView,215),'Outer woods');
 assert.equal(forestRoads.length,6);
-assert.equal(finds.length,forestRoads.length);
+assert.equal(finds.length,16);
+assert.equal(new Set(finds.map(f=>f.id)).size,16);
+assert.equal(finds.filter(f=>f.offset>16).length,4);
 const {data}=localMesh(()=>buildWayside(terrain));
 assert.ok(data.count>0);
 for(let i=0;i<data.count;i++) for(let j=0;j<3;j++) assert.ok(Number.isFinite(data.xyz[i*5+j]));
 const book=discoveries();
-for(const [index,[line,width]] of forestRoads.entries()) {
-  const site=finds[index],{x:a,z:b,angle,title}=site;
-  assert.ok(inWoods(a,b) && toEdge(a,b)>returnDistance+90 && toEdge(a,b)<450-16);
+for(const [index,site] of finds.entries()) {
+  const {x:a,z:b,angle,title,offset}=site;
+  const approach=(r,side=0)=>[a-r*Math.sin(angle)+side*Math.cos(angle),b+r*Math.cos(angle)+side*Math.sin(angle)];
+  assert.ok(inWoods(a,b) && toEdge(a,b)>returnDistance+90);
+  assert.ok(finds.every(f=>site===f || Math.hypot(f.x-a,f.z-b)>180));
+  assert.equal(nearby(...approach(offset)),site);
+  assert.equal(nearby(...approach(offset),16),offset>16?null:site);
   assert.deepEqual(matches(title),[]);
   assert.equal(nearby(a+91,b),null);
   assert.equal(nearby(a+89,b),site);
   for(const mounted of [true,false]) {
     assert.ok(!canStand(a,b,mounted));
-    assert.ok(canStand(a-(width/2+2.4)*Math.sin(angle),b+(width/2+2.4)*Math.cos(angle),mounted));
+    assert.ok(canStand(...approach(offset),mounted));
+    // Advance in half-metre steps, allowing a detour around a tree.
+    let lanes=[0];
+    for(let r=offset-.5;r>=4;r-=.5) {
+      const candidates=new Set(lanes.flatMap(x=>[x,x-.5,x+.5]));
+      lanes=[...candidates].filter(x=>Math.abs(x)<=4 && canStand(...approach(r,x),mounted));
+      assert.ok(lanes.length,'Blocked approach to '+title);
+    }
   }
   assert.equal(book.visit(site,17,0),null);
   assert.equal(book.visit(site,16,1).count,index+1);
@@ -83,19 +96,24 @@ for(const [index,[line,width]] of forestRoads.entries()) {
   assert.equal(book.visit(site,30,4000).site,site);
   assert.equal(book.visit(site,30,7000),null);
   assert.equal(book.visit(null,Infinity,8000),null);
-  let passed=false;
+}
+for(const [index,[line]] of forestRoads.entries()) {
+  const passed=new Set();
   assert.ok(toEdge(...line.at(-1))>0 && toEdge(...line.at(-1))<5);
   const [x,z]=line[1],[u,v]=line[2];
   const cam={x,z,yaw:Math.atan2(u-x,z-v),y:0},motion={};
   for(let i=0;i<830 && toEdge(cam.x,cam.z)>returnDistance;i++) {
     travel(cam,.1,{mounted:true,f:1,galloping:true,followRoads:true,still:true},motion);
-    if(nearby(cam.x,cam.z,16)===site) passed=true;
+    passed.add(nearby(cam.x,cam.z,16));
   }
-  assert.ok(passed,'Road following missed '+title);
+  assert.ok(passed.has(finds[index]),'Road following missed '+finds[index].title);
   assert.ok(toEdge(cam.x,cam.z)<=returnDistance,'Could not ride to the boundary from '+[x,z]);
 }
 const restored=discoveries([...book.snapshot(),'unknown',finds[0].id]);
-assert.equal(restored.count,6);
-assert.equal(restored.visit(finds[0],6,0).count,6);
+const legacy=discoveries(['bell','dial','glass','hive','urn','key']);
+assert.equal(legacy.count,6);
+assert.equal(legacy.visit(finds[6],5,0).count,7);
+assert.equal(restored.count,16);
+assert.equal(restored.visit(finds[0],6,0).count,16);
 assert.equal(restored.visit(null,Infinity,1),null);
 console.log('Woodland coverage, wayside discoveries, trunk collisions, six forest rides and warning distances passed.');

@@ -32,6 +32,8 @@ svg { width:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linec
 #boundary-note svg { width:21px; flex:none; stroke:#bce6d9; stroke-linejoin:round; stroke-linecap:round }
 #boundary-note[data-state=near] svg { stroke:#ffcea0 }
 #boundary-note[data-state=near] .back,#boundary-note:not([data-state=near]) .warn { display:none }
+#boundary-note[data-state=find] :is(svg,strong,span,p) { display:none }
+#boundary-note[data-state=find] #wood-find { margin:0; border:0; padding:0 }
 #boundary-note strong { font-size:14px; font-weight:600 }
 #boundary-note span { margin-left:10px; font-variant-numeric:tabular-nums; color:#ffcea0 }
 #boundary-note p { margin-top:2px; color:#faf6f0 }

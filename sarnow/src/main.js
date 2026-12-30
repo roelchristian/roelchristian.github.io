@@ -95,11 +95,12 @@ if(ride) ride.onclick=()=>{
 const note=$('#boundary-note'),heading=note.querySelector('strong'),detail=note.querySelector('p');
 const metres=note.querySelector('span');
 let returnUntil=0,returning=false,iceUntil=0;
-function boundaryNotice(distance,now) {
-  const state=now<iceUntil?'ice':now<returnUntil?'back':distance<=warningDistance?'near':'';
+function boundaryNotice(distance,now,found) {
+  const state=now<iceUntil?'ice':now<returnUntil?'back':distance<=warningDistance?'near':found?'find':'';
   if(state!==(note.dataset.state||'')) {
-    if(!state) {
-      delete note.dataset.state;
+    if(!state || state==='find') {
+      if(state) note.dataset.state=state;
+      else delete note.dataset.state;
       heading.textContent=detail.textContent=metres.textContent='';
       return;
     }
@@ -444,8 +445,8 @@ export function start() {
   pads.restorePaces(saved?.paces);
   const collection=discoveries(saved?.finds),card=$('#wood-find');
   let lastFind=null;
-  function checkVerge(now,distance) {
-    const site=survey || returnUntil>now || distance>warningDistance+100?null:nearby(camera.x,camera.z);
+  function checkVerge(now) {
+    const site=survey || returnUntil>now?null:nearby(camera.x,camera.z);
     camera.wayside=site;
     const d=site?Math.hypot(site.x-camera.x,site.z-camera.z):Infinity;
     const found=collection.visit(site,d,now);
@@ -516,8 +517,8 @@ export function start() {
       returnUntil=performance.now()+6000;
     }
     if(!returning) {
-      checkVerge(now,remaining);
-      boundaryNotice(remaining,now);
+      checkVerge(now);
+      boundaryNotice(remaining,now,lastFind);
       updateMap(survey);
     }
     const opacity=returning?1:warning(remaining);

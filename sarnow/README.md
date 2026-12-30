@@ -16,7 +16,7 @@ The farm uses and elevations, crop strips, deer feeding rack, log stacks, yard d
 
 Six roads continue beyond the survey into a kilometre of mixed woodland. The planting, slopes and bends there are interpretative. The [forest ride](./?view=wood&ride) follows the timber road west. Both maps show the mixed woods in deeper green, following the irregular tree line and boundary of the walk. Scroll out over the minimap to see the entire forest belt. On a touch screen, tap the minimap and select the four corners beside the map title. At 450 m a red tint and a distance notice warn you to turn back. The minimap widens to show the edge unless you have set the zoom yourself. At 100 m you return to the palace court with your choice of walking or riding and the time preserved. A six-second notice confirms the return.
 
-Watch for a gold star on the minimap when you come within 90 m of a wayside curiosity. Pass within 16 m on foot or on horseback to discover it. Your tally survives a refresh during the same visit. The directory and valley overview keep the locations secret.
+Sixteen curiosities lie along the six forest roads, including four in clearings a little way off the road. Watch for a gold star on the minimap when you come within 90 m of a wayside curiosity. Pass within 16 m on foot or on horseback to discover it. Your tally survives a refresh during the same visit. The directory and valley overview keep the locations secret.
 
 ## Seasons and time of day
 
