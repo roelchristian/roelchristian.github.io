@@ -23,9 +23,43 @@ function oval(x,z,rx,rz,width) {
 road(6,[[1370,499],[1288,795],[1163,840],[1070,840],[980,840]]);
 oval(0,-45.2,14.55,16.6,5.1);
 road(3.6,[[870,840],[858,840]]);
-road(4.6,[[1356,574],[1382,485],[1380,378],[1240,245],[981,162],[728,279],[527,262],[464,328]]);
-oval(-136.8,89.6,9.2,9.2,4.7);
-road(3.5,[[414,361],[395,367]]);
+
+export const house={x:-130,z:111.3,angle:-.31,floor:16.05};
+const c=Math.cos(house.angle),s=Math.sin(house.angle);
+export const toHill=(u,v)=>[house.x+u*c-v*s,house.z+u*s+v*c];
+export const fromHill=(x,z)=>[(x-house.x)*c+(z-house.z)*s,(z-house.z)*c-(x-house.x)*s];
+
+// Seehaus, XVIII and XLI. Local u follows the front towards the south.
+// Measure d outwards from the house centre through the east loggia.
+const east=(u,d)=>toHill(u,-d);
+const centre=29.6, radius=9.75, straight=3, width=4.5;
+const north=-straight-radius;
+const arc=(u,d,r,start,end,n)=>Array.from({length:n+1},(_,i)=>{
+  const a=start+(end-start)*i/n;
+  return east(u+r*Math.cos(a),d+r*Math.sin(a));
+});
+function sweep(r) {
+  const half=Math.PI/2;
+  return [...arc(straight,centre,r,-half,half,40),
+          ...arc(-straight,centre,r,half,3*half,40),east(straight,centre-r)];
+}
+// Ease the branch into the northern tangent. The short return eases
+// the opposite turn for a carriage leaving the house.
+const branch=[...[[1356,574],[1382,485],[1380,378],[1240,245],[981,162]].map(fromPlate),
+  east(2.655,108.489),east(-6.282,77.747),east(north,56),east(north,49.1),east(north,centre)];
+walk(width,branch,true);
+walk(width,arc(-straight,centre+2*radius,radius,Math.PI,1.5*Math.PI,24));
+walk(width,sweep(radius));
+const apron=[[-5.4,10.4],[5.4,10.4],[6.8,14.2],[10,18],[11.5,22],
+             [-11.5,22],[-10,18],[-6.8,14.2]].map(([u,d])=>east(u,d));
+// Close the sliver of ground where the two carriage tracks meet.
+const throat=[east(north,centre),east(north,centre+2*radius),east(-straight,centre+radius)];
+export const forecourt=[sweep(radius+width/2),apron,throat];
+export const turf=Array.from({length:81},(_,i)=>{
+  const a=i*Math.PI/40;
+  return east(10.5*Math.cos(a),centre+7.5*Math.sin(a));
+});
+walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4)]);
 // Coal carts reach the stokehouse from the east, away from the garden path.
 road(3.5,[[1377,534],[1263,545],[1120,473],[983,465],[819,444],[678,497],[667,546]]);
 road(2,[[1340,534],[1316,579],[1124,687],[950,682],[782,551],[719,535]]);
@@ -83,11 +117,6 @@ import {civicLots,civicFences,civicPaths} from './civic.js';
 export const villageLots=[...churchLots,...houseLots,...civicLots];
 export const fences=[...millFences,...churchFences,...houseFences,...civicFences];
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths);
-
-export const house={x:-130,z:111.3,angle:-.31,floor:16.05};
-const c=Math.cos(house.angle),s=Math.sin(house.angle);
-export const toHill=(u,v)=>[house.x+u*c-v*s,house.z+u*s+v*c];
-export const fromHill=(x,z)=>[(x-house.x)*c+(z-house.z)*s,(z-house.z)*c-(x-house.x)*s];
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
@@ -157,6 +186,15 @@ export function roadMask(size) {
     for(const [x,z] of points) ctx.lineTo(x,z);
     ctx.stroke();
   }
+  // Keep the turf flush with the surrounding gravel on the sloping ground.
+  function fill(points) {
+    ctx.beginPath();
+    for(const [x,z] of points) ctx.lineTo(x,z);
+    ctx.fill();
+  }
+  for(const outline of forecourt) fill(outline);
+  ctx.globalCompositeOperation='destination-out';
+  fill(turf);
   const data=ctx.getImageData(0,0,size,size).data;
   const channel=new Uint8Array(size*size);
   for(let i=0;i<channel.length;i++) channel[i]=data[4*i+3];

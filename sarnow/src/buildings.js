@@ -165,15 +165,6 @@ function lakeHouse() {
       tri(p(-.74,5.58,-10.58),p(.74,5.58,-10.58),p(0,4.29,-10.58),0x966c40);
     }
   }
-  const [x,z]=toHill(0,-22.8);
-  ring(x,15.17,z,6.9,.38,6.95,plinth,32);
-  ring(x,15.55,z,6.64,.1,6.64,0x819455,32);
-  ring(x,15.66,z,4.37,.3,4.45,0x435839,30);
-  ring(x,15.97,z,3.6,.07,3.6,0xd2ba88,30);
-  for(let j=0;j<32;j++) {
-    const t=TAU*j/32;
-    ring(x+Math.cos(t)*4,16,z+Math.sin(t)*4,.44,.3,.11,j%3?0xd68478:trim,6);
-  }
   for(const u of [-23,-12,-6.3,6.3,12,23]) {
     const [x,y,z]=p(u,-.12,13.65);
     ring(x,y,z,.46,.81,.64,brick);

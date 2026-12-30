@@ -79,6 +79,12 @@ export function terrain(x,z) {
       park+=(-9.15-park)*(1-fall(0,10,cottage));
     }
   }
+  // Carry the entrance level across the sweep and blend back into the hill.
+  if(x> -205 && x< -67 && z>12 && z<122) {
+    const [u,v]=fromHill(x,z);
+    const r=Math.hypot(Math.max(0,Math.abs(u)-7),v+29.6);
+    park+=(house.floor-.81-park)*(1-fall(16,48,r));
+  }
   if(z<95 || (x< -460 && z<255)) return park;
   const d=shore(x,z);
   if(d<0) return Math.max(-3,d*.25,Math.min(4.6,-signedDistance(x,z,island)*.24));
@@ -157,7 +163,6 @@ export function canStand(x,z) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;
     if(Math.abs(v)>9.4 && Math.abs(v)<10.8 && Math.abs(Math.abs(u)-1.68)<.58) return false;
-    if(Math.hypot(x+136.8,z-89.6)<7.1) return false;
   }
   if(x< -465) for(const [a,b,w,d,c,s] of properties) {
     const u=x-a,v=z-b;

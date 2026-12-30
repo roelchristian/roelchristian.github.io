@@ -5,7 +5,7 @@ import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
 import {lake,island,trees,views,fall} from './estate.js';
-import {limeSeat,rectoryHedges,gravelCourts,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -148,8 +148,8 @@ function draw(canvas,camera,viewport,survey,cache) {
   for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
     rect(x-a/2,z-b/2,a,b,house);
   ellipse(0,-45.2,7.2,5.4,lawn);
-  ellipse(-136.8,89.6,6.8,6.8,lawn);
-  ellipse(-136.8,89.6,4.4,4.4,hedge);
+  for(const outline of forecourt) line(outline,gravel,.6,gravel);
+  line(turf,hedge,.65,lawn);
   rect(-42,0,84,10,gravel);
   rect(-36.5,12.5,73,75,gravel,stone);
   for(const x of [-29,3]) for(const z of [20.5,54.5]) {

@@ -2,6 +2,7 @@ import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
 import {ground,canStand,views,clamp} from './estate.js';
+import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
 import {walkingPads} from './pads.js';
 
@@ -109,8 +110,13 @@ function step(dt) {
 export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
-  const destinations={chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Gate lodges',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={seehaus:'Lake house',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Gate lodges',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
+  // The directory retains the lake view. The arrival link faces the loggia.
+  if(entry==='seehaus') {
+    const [x,z]=toHill(-12.75,-53);
+    Object.assign(camera,{x,z,y:ground(x,z)+1.69,yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
+  }
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true})) {
     updateMap.browse();
     return;

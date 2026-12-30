@@ -127,3 +127,22 @@ for(const [x,z] of [[77,25],[81,40.6],[75.2,26.5],[81.25,4],[81.25,-13.3],[96,43
 for(let x=36.5;x<=96;x+=.125) assert.ok(canStand(x,42),'Blocked rose walk at '+x);
 assert.equal(views[9].label,'Chapel');
 console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
+
+
+// Seehaus, XVIII and XLI. The former flowerbed and the new turf are walkable.
+import {forecourt,turf} from '../src/grounds.js';
+for(const [path,w,d] of [[forecourt[0],30,24],[turf,21,15]]) {
+  const local=path.map(p=>fromHill(...p));
+  for(const [i,size,centre] of [[0,w,0],[1,d,-29.6]]) {
+    const axis=local.map(p=>p[i]);
+    assert.ok(Math.abs(Math.max(...axis)-centre-size/2)<1e-6);
+    assert.ok(Math.abs(Math.min(...axis)-centre+size/2)<1e-6);
+  }
+}
+for(let d=12.75;d<42;d+=.125) {
+  const p=toHill(0,-d);
+  assert.ok(canStand(...p));
+  assert.ok(Math.abs(ground(...p)-15.24)<.02);
+}
+assert.ok(canStand(...toHill(-12.75,-53)));
+console.log('Seehaus sweep, turf, gravel apron and approach passed.');
