@@ -3,6 +3,8 @@ import {firstPlan,firstRooms} from '../src/palaceFirst.js';
 import {firstFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {palaceStep,crossPalace,thresholds} from '../src/palaceAccess.js';
 import {greatSaloonFurniture,buildGreatSaloon} from '../src/greatSaloon.js';
+import {marble,metal,carved,field,wool,opal} from '../src/stairCraft.js';
+import {palaceFloor} from '../src/palaceThresholds.js';
 import {familyMotto,stateArms} from '../src/stateArms.js';
 import {storey,buildPalaceStairs,armsView} from '../src/palaceStairs.js';
 import {buildUpperHall,upperHallFurniture} from '../src/upperHall.js';
@@ -18,11 +20,16 @@ import {lightMap} from '../src/palaceInterior.js';
 assert.equal(familyMotto,'AD FONTES AQUARUM');
 const relief=localMesh(()=>stateArms((x,y,d)=>[x,y,d])).data;
 const vertices=relief.xyz;
+let highest=0;
 for(let i=0;i<relief.count;i++) {
   const x=vertices[i*5],y=vertices[i*5+1],d=vertices[i*5+2];
   assert(y>4.24 && Math.hypot(x,Math.max(0,y-7.06))<1.19);
   assert(d>0 && d+.285<.59);
+  assert.equal(relief.bytes[20*i+19],carved);
+  highest=Math.max(highest,d);
 }
+assert(highest>.24 && highest<.28);
+assert(palaceStep({palaceRise:storey},-12.25,-16.595));
 const [east,south,,,rise]=armsView, visitor={palaceRise:rise};
 for(const delta of [.05,0,-.05]) assert(palaceStep(visitor,south+delta,-11-east));
 assert(visitor.palaceRise>rise);
@@ -46,6 +53,27 @@ for(const rect of [...greatSaloonFurniture,...upperHallFurniture,...centralFurni
 for(const build of [buildGreatSaloon,buildUpperHall,buildCentralRooms,buildMainPassage,buildHalls,buildPalaceStairs]) {
   const {data}=localMesh(build);
   assert(data.count>0 && data.count%3===0);
+  if(build===buildPalaceStairs) {
+    // Two standards and two sconces. Keep every shade outside the
+    // walking line and prevent finish changes leaking into stair D.
+    const seen=new Set(),lamps=new Set();
+    for(let i=0;i<data.count;i++) {
+      const type=data.bytes[20*i+19];
+      if(type<marble || type>field) continue;
+      const x=data.xyz[5*i],z=data.xyz[5*i+2],height=data.xyz[5*i+1]-palaceFloor;
+      assert(x< -9 && x> -20.7);
+      seen.add(type);
+      if(type===opal) {
+        const standard=x> -16;
+        assert(standard?height>1.92 && height<2.32:height>5.19 && height<5.53);
+        assert(Math.abs(z+16.595)>(standard?1.12:2.49));
+        lamps.add((standard?'foot':'wall')+Math.sign(z+16.595));
+      }
+    }
+    assert.deepEqual(seen,new Set([marble,wool,metal,carved,opal,field]));
+    assert.equal(lamps.size,4);
+    assert(data.count<170000);
+  }
   if(build===buildCentralRooms) {
     // Wool on the wall above the drinks table, silk on the chairs.
     let hanging=0, upholstery=0;

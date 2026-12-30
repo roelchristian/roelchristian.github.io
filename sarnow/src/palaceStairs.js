@@ -1,3 +1,4 @@
+import {baluster,standard,sconce,dressing,turning,marble,wool,metal,field} from './stairCraft.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {stateArms} from './stateArms.js';
 import {box,quad,ring,surface} from './mesh.js';
@@ -32,6 +33,7 @@ const walnut=0x553022, oak=0x966642, brass=0xb48a45, iron=0x433f38;
 function stair(index,run,flights) {
   const [west,north,east,south]=stairWells[index];
   const state=index===0, wood=index===3;
+  if(state) surface(marble,3);
   const [lo,hi,length]=state?[west,east,south-north]:[north,south,east-west];
   const p=(u,v,y)=>state?[south-u,palaceFloor+y,-11-v]:[v,palaceFloor+y,u-11-east];
   const block=(u,v,y,d,w,h,c)=>box(...p(u,v,y),state?d:w,h,state?w:d,c);
@@ -50,9 +52,9 @@ function stair(index,run,flights) {
     for(let j=0;j<=n;j++) {
       const v=a+j*(b-a)/n;
       if(state) {
-        ring(...p(-.068,v,storey+.105),.067,.29,.085,cream,8);
-        ring(...p(-.068,v,storey+.395),.085,.46,.04,cream,8);
-        ring(...p(-.068,v,storey+.855),.04,.115,.071,cream,8);
+        block(-.068,v,storey+.105,.127,.127,.119,stone);
+        baluster(p,-.068,v,storey+.224);
+        block(-.068,v,storey+.844,.13,.13,.126,cream);
       } else block(-.068,v,storey+.105,.04,.04,.87,wood?walnut:iron);
     }
   }
@@ -66,6 +68,7 @@ function stair(index,run,flights) {
       block(length/2,v,storey-.034,length,w,.077,stone);
       block(length/2,v,storey+.043,length,w+.024,.029,cream);
     }
+    surface(0,3);
     stairPlaster(p,block,length);
     // Return the mouldings into the stair hall. Cover the cut ends of
     // both storeys with a continuous dado and three framed panels.
@@ -78,19 +81,13 @@ function stair(index,run,flights) {
       block(length-.21,centre,3.82,.048,w,4.7,stone);
       block(length-.24,centre,3.87,.044,w-.10,4.60,cream);
       block(length-.263,centre,3.94,.018,w-.24,4.46,brass);
-      block(length-.274,centre,3.967,.016,w-.296,4.406,0xb8ad94);
+      surface(field,3);
+      block(length-.274,centre,3.967,.016,w-.296,4.406,w>2?0xb7aa92:0xd7c8b0);
+      surface(marble,3);
     }
     stateArms((x,y,d)=>p(length-.285-d,5.595+x,y));
-    for(const centre of [2.86,8.30]) {
-      block(length-.307,centre,4.83,.075,.20,.67,brass);
-      block(length-.41,centre,4.99,.25,.074,.08,walnut);
-      ring(...p(length-.5,centre,5.06),.068,.155,.145,brass);
-      surface(100,3);
-      ring(...p(length-.5,centre,5.215),.139,.16,.176,cream,16);
-      ring(...p(length-.5,centre,5.375),.176,.17,.074,cream,16);
-      surface(0,3);
-      ring(...p(length-.5,centre,5.545),.079,.102,.012,brass);
-    }
+    for(const centre of [2.86,8.30]) sconce(p,block,length,centre);
+    surface(wool,3);
     // Join the carpet to both returns, with a continuous turn around
     // each pair of newels. The half-landing has its own stone margin.
     function runner(start,end,v,y,w) {
@@ -116,6 +113,7 @@ function stair(index,run,flights) {
       }
     }
     runner(-2.80,-1.974,5.595,storey,1.974);
+    surface(marble,3);
   }
   block((length+run)/2,mid,0,length-run,width,half-.06,stonework);
   block((length+run)/2,mid,half-.06,length-run,width,.06,tread);
@@ -138,7 +136,31 @@ function stair(index,run,flights) {
       }
       for(const end of ends) quad(...end,col);
     }
-    if(back) slope(v,half-.32,w,.32,wood?walnut:plaster);
+    if(back) {
+      if(state) surface(0,3);
+      slope(v,half-.32,w,.32,wood?walnut:plaster);
+      if(state) {
+        // Framed plaster soffits, with the rails mitred into each bay.
+        const panel=(t,k,h)=>p(at(t),v+k,half-.32+t*half/run-h);
+        function strip(a,b,c,d,h,col) {
+          quad(panel(a,c,h),panel(b,c,h),panel(b,d,h),panel(a,d,h),col);
+        }
+        const edge=w/2-.112;
+        for(const s of [-1,1]) slope(v+s*(edge+.052),half-.36,.055,.043,cream);
+        for(let j=0;j<4;j++) {
+          const a=j*run/4+.067,b=(j+1)*run/4-.067;
+          strip(a,b,-edge,edge,.003,0xdacbb0);
+          strip(a+.063,b-.063,.064-edge,edge-.064,.005,0xe9ddc7);
+          for(const s of [-1,1]) {
+            const k=s*(edge-.037);
+            strip(a+.033,b-.033,k-.012,k+.012,.007,0xb49d7e);
+            const centre=s<0?a+.044:b-.044;
+            strip(centre-.012,centre+.012,.05-edge,edge-.05,.007,0xb49d7e);
+          }
+        }
+        surface(marble,3);
+      }
+    }
     if(state) {
       // Stone strings close the west reveal and cover the exposed
       // sawtooth profile below the balusters.
@@ -195,19 +217,19 @@ function stair(index,run,flights) {
         slope(c,base+.913,.14,.017,brass);
         surface(61,3);
       }
-      slope(c,base+.93,state?.13:.085,.078,walnut);
+      slope(c,base+.93,state?.135:.085,.078,walnut);
       if(state) {
-        slope(c,base+1.008,.093,.021,0x77432a);
-        surface(0,3);
+        slope(c,base+.956,.148,.026,0x3e241b);
+        slope(c,base+1.008,.115,.015,0x70402b);
+        slope(c,base+1.023,.088,.012,0x7d4a32);
+        surface(marble,3);
       }
       for(let i=0;i<count;i++) {
         const u=at((i+.5)*going), y=base+(i+1)*rise;
         if(state) {
           block(u,c,y,.144,.144,.13,stone);
-          ring(...p(u,c,y+.13),.077,.18,.103,cream,7);
-          ring(...p(u,c,y+.31),.103,.34,.045,cream,7);
-          ring(...p(u,c,y+.65),.045,.11,.076,cream,7);
-          block(u,c,y+.76,.144,.144,.126,stone);
+          baluster(p,u,c,y+.13);
+          block(u,c,y+.75,.144,.144,.112,stone);
         } else {
           block(u,c,y,.042,.042,.9,wood?walnut:iron);
           block(u,c,y+.41,.061,.061,.084,wood?oak:iron);
@@ -229,8 +251,10 @@ function stair(index,run,flights) {
             standard(p,u,c);
             continue;
           }
-          ring(...p(u,c,y+1.09),.07,.10,.107,brass,10);
-          ring(...p(u,c,y+1.19),.107,.09,.032,brass,10);
+          surface(metal,3);
+          turning(p,u,c,y+1.09,[[0,.098],[.023,.099,brass],[.04,.054,0x734a28],[.062,.043,brass],
+            [.086,.087,0xb39252],[.131,.101,0x97743e],[.184,.083,brass],[.216,.049,0xcaa863],[.228,0,brass]],12);
+          surface(marble,3);
         }
       }
     }
@@ -314,38 +338,11 @@ export function stairRise(x,z,previous) {
 
 export function buildPalaceStairs() {
   surface(0,3);
-  for(const i of [0,3]) stair(i,runs[i],flights[i]);
+  stair(0,runs[0],flights[0]);
+  surface(0,3);
+  stair(3,runs[3],flights[3]);
   cellarHatch();
   surface(0);
-}
-
-// Gilt-bronze standards take the place of the two urns at the foot.
-// Their octagonal opal shades stand over the newels, outside the walk.
-function standard(p,u,c) {
-  const metal=0x785128, gilt=0xe5b967;
-  const turn=(y,r,h,s,col,n=10)=>ring(...p(u,c,y),r,h,s,col,n);
-  turn(1.09,.11,.06,.09,metal);
-  turn(1.15,.09,.08,.046,gilt);
-  turn(1.23,.046,.37,.037,iron);
-  turn(1.60,.059,.043,.063,gilt);
-  turn(1.643,.051,.095,.086,metal);
-  turn(1.738,.086,.066,.045,gilt);
-  turn(1.804,.045,.079,.139,metal,8);
-  turn(1.883,.146,.044,.146,gilt,8);
-  surface(100,3);
-  turn(1.927,.132,.385,.189,0xfff1cc,8);
-  surface(0,3);
-  // Folded bronze seams follow the taper of the glass.
-  for(let i=0;i<8;i++) {
-    const a=i*Math.PI/4;
-    const edge=(r,y,d)=>p(u+r*Math.cos(a)-d*Math.sin(a),c+r*Math.sin(a)+d*Math.cos(a),y);
-    quad(edge(.136,1.927,-.009),edge(.136,1.927,.009),
-      edge(.193,2.312,.009),edge(.193,2.312,-.009),metal);
-  }
-  turn(2.312,.217,.036,.217,gilt,8);
-  turn(2.348,.217,.12,.047,metal,8);
-  turn(2.468,.034,.055,.049,gilt);
-  turn(2.523,.049,.074,.009,gilt);
 }
 
 // The cornice runs across all three bays. The centre bay breaks up
@@ -365,7 +362,6 @@ function stairPlaster(p,block,length) {
   const axis=5.595;
   for(const c of [3.94,7.25]) {
     block(length-.265,c,half,.13,.37,6.13,cream);
-    for(let i=-2;i<=2;i++) block(length-.332,c,3.89,.012,.032,4.57,stone);
     for(const [y,d,w,h,col] of [
       [half,.184,.48,.68,stone],[3.37,.20,.52,.085,cream],
       [3.455,.16,.44,.11,umber],[3.565,.18,.47,.073,cream],
@@ -391,7 +387,10 @@ function stairPlaster(p,block,length) {
     block(length-.32,axis+side*1.26,7.078,.103,.293,.036,cream);
   }
   block(length-.31,axis,4.135,.054,2.70,.103,cream);
-  block(length-.32,axis,8.11,.128,.206,.358,cream);
+  block(length-.32,axis,8.11,.092,.165,.281,cream);
+  dressing(p,length,axis);
+  for(let i=-16;i<=16;i++) block(length-.265,axis+.213*i,8.78,.117,.11,.108,cream);
+  surface(0,3);
   // Sunken ceiling panels over the well, with an egg-coloured field,
   // ochre fillets and small gilt bosses in the intersections.
   const ceiling=storey+5.6;
@@ -421,6 +420,7 @@ function carpetStep(p,at,v,w,i,going,y,rise) {
     quad(point(front,a,top),point(front,b,top),point(rear,b,top),point(rear,a,top),col);
     quad(point(front,a,y+.012),point(front,b,y+.012),point(front,b,top),point(front,a,top),col);
   }
+  surface(wool,3);
   strip(.109-edge,edge-.109,madder);
   for(const side of [-1,1]) {
     const border=(a,b,col)=>strip(side*(edge-a),side*(edge-b),col);
@@ -432,11 +432,17 @@ function carpetStep(p,at,v,w,i,going,y,rise) {
     quad(dot(.21,0),dot(.49,.027),dot(.77,0),dot(.49,-.027),braid);
   }
   // Brass rod and two eyes hold the carpet at the foot of the riser.
+  surface(metal,3);
   const u=at((i+1)*going-.063);
   for(let k=0;k<6;k++) {
     const rod=(j,side)=>p(u+.013*Math.cos(j*Math.PI/3),
       v+side*(edge+.061),top+.014+.013*Math.sin(j*Math.PI/3));
-    quad(rod(k,-1),rod(k,1),rod(k+1,1),rod(k+1,-1),k===1?0xffda85:brass);
+    quad(rod(k,-1),rod(k,1),rod(k+1,1),rod(k+1,-1),k===1?0xd9bc7e:0x957345);
   }
-  for(const side of [-1,1]) ring(...p(u,v+side*(edge+.052),top-.012),.023,.047,.019,brass,6);
+  for(const side of [-1,1]) {
+    const c=v+side*(edge+.052);
+    ring(...p(u,c,top-.012),.029,.018,.026,0x6f492b,8);
+    ring(...p(u,c,top+.006),.021,.032,.015,brass,8);
+  }
+  surface(marble,3);
 }

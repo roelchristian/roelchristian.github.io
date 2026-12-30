@@ -1,3 +1,4 @@
+import {stairLighting} from './stairLight.js';
 import {libraryFunctions,libraryLighting} from './libraryLight.js';
 import {privateLightGLSL,privateShading} from './jozefLight.js';
 import {palaceFloor,palaceLift} from './palaceThresholds.js';
@@ -422,11 +423,12 @@ void shadePalace(vec3 pos, vec3 view) {
     lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+lamp*lamp*.29);
   }
   ${southLighting}
-  ${northLighting}
+  // The wing lamps switch at the storey line, halfway up the sconces.
+  if(!landing) { ${northLighting} }
   ${privateShading}
   ${centralLighting}
   ${passageLighting}
-  if(h<.025) lit*=1.-.46*irradiance.a;
+  if(!landing && h<.025) lit*=1.-.46*irradiance.a;
   bool hall=abs(pos.x)<5.93 && pos.z< -12.33 && pos.z> -24.;
   if(upper && (hall || (abs(pos.x)<10. && pos.z> -9.75))) {
     // A single lustre in the hall, a pair over the saloon parquet stars.
@@ -442,6 +444,7 @@ void shadePalace(vec3 pos, vec3 view) {
     float lamp=length(vec3(pos.x+20.08,pos.y-27.38,abs(pos.z+16.58)-2.72));
     lit+=base*vec3(1.,.66,.3)*(.28+.88*dusk)/(1.+lamp*lamp*2.5);
   }
+  ${stairLighting}
   // Deep jambs fill most of an oblique view. Give them the spill from
   // their own window instead of the ambient light of the occupied rooms.
   if(fromGarden>0. && dusk>0.) {

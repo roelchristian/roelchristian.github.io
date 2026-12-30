@@ -506,6 +506,7 @@ function step(dt,still) {
 const palaceViews={
   'main-passage':[.04,1.92,1.55,.064,true],
   'state-arms':armsView,
+  'state-landing':[5.595,-12.25,-Math.PI/2,-.18,true],
   'tapestry':[7.62,7.3,1.53,.155,true],
   'anteroom':[2.06,7.84,.015,-.04,true],
   'retiring-room':[10.05,7.31,-.47,-.39,true],

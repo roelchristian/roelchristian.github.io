@@ -113,3 +113,8 @@ function buildShield(point,finish,material) {
     }
   }
 }
+
+// Reuse the plate outlines for extra chasing on the state stair alone.
+export function shieldOutline(part) {
+  return carving.find(([name])=>name===part)[4];
+}
