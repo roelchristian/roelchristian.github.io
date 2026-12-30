@@ -56,11 +56,39 @@ export function ridgePoint(layer,turn) {
   return [range*Math.sin(angle),y,-range*Math.cos(angle)];
 }
 
+// Use the same smoothed ground temperature as the valley. A spring thaw
+// reaches sheltered slopes later. The snowline is relative to the lake,
+// before the optical drop applied to the more distant ridge vertices.
+export function mountainWeather(weather) {
+  const {day=180,mean=14,groundTemp=mean,sky:[cloud,rain,flakes,haze]}=weather;
+  const thaw=clamp((day-45)/33)*clamp((144-day)/34);
+  const line=(.68*groundTemp+.32*mean-1.65*thaw-1.3*flakes)/.0063;
+  const wet=rain+flakes;
+  const base=1080-530*cloud-390*wet-210*haze;
+  const scud=clamp((cloud-.19)*1.32+.48*wet+.24*haze);
+  const valley=clamp(.47*(weather.mist??0)+1.17*haze+.57*wet+.19*cloud);
+  return [line,base,scud,valley];
+}
+
+// Integrate the actual breeze once per rendered frame. Changes of wind
+// veer the banks gradually, without rotating the entire sky or resetting
+// their position at the wind oscillator's wrap or on a change of date.
+export function mountainDrift() {
+  const offset=new Float32Array(2);
+  let last;
+  return (seconds,breeze)=>{
+    const dt=Math.min(.5,Math.max(0,seconds-(last??seconds)));
+    last=seconds;
+    for(let i=0;i<2;i++) offset[i]+=dt*breeze[i]*(3+16*breeze[2]);
+    return offset;
+  };
+}
+
 // Clear ridges remain visible above a valley inversion. Rain and heat
 // haze reach much higher. A telescope magnifies the same air column.
 export function ridgeVisibility(y,{sky:[cloud,rain,snow,mist],heat=0}) {
   const high=clamp((y-18)/114),wet=rain+snow;
-  const veil=clamp(mist*(1-.45*high)+.78*wet+.16*heat+.28*Math.max(0,cloud-.36));
+  const veil=clamp(mist*(1-.61*high)+.74*wet+.16*heat+.28*Math.max(0,cloud-.36));
   return [.61,.49,.36,.235].map((alpha,i)=>{
     const v=clamp(1-veil*(1.1+i*.54));
     return alpha*(.58+.42*high)*v*v*(3-2*v);
@@ -84,11 +112,14 @@ void main(){
   face=vec4(slope,crest.w,visibility[int(crest.w)]);
 }`;
 export const ridgeFragment=`
+uniform vec4 mountain;
+uniform vec2 travel;
 in vec3 site;
 in vec4 face;
 out vec4 color;
 void main(){
   float fall=face.x,layer=face.z;
+  if(fall<0. && mountain.z+mountain.w<=.045) discard;
   vec2 radial=normalize(site.xz);
   vec2 side=vec2(-radial.y,radial.x);
   float fold=face.y;
@@ -104,8 +135,10 @@ void main(){
   float light=max(0.,dot(N,sun));
   vec3 trees=mix(vec3(.145,.237,.19),vec3(.205,.284,.346),clamp(layer*.55,0.,1.));
   trees+=vec3(.081,.023,-.031)*cycle.z*(1.-layer*.24);
-  float snow=cycle.w*smoothstep(100.,670.,site.y+rock*130.+wood*42.);
-  trees=mix(trees,vec3(.68,.734,.79),snow*.81);
+  float altitude=site.y+dot(site.xz,site.xz)/12742000.;
+  float bank=altitude-mountain.x+155.*rock+94.*gully+74.*wood+58.*(1.-light)-35.;
+  float snow=smoothstep(-135.,115.,bank)*mix(.46,1.,smoothstep(130.,675.,altitude));
+  trees=mix(trees,vec3(.91,.946,.97),snow*.96);
   vec3 ridge=trees*(ambientTint*(.85+.26*rock+.12*wood)+beam*light*.56);
   ridge+=ambientTint*(.13*rock+.092*gully+.063*wood)*(1.-layer*.16);
   ridge=mix(ridge,vec3(.032,.042,.066),.44*(1.-day));
@@ -124,7 +157,30 @@ void main(){
   air=valleyAir(air,3200.);
   float low=smoothstep(-.002,.016,-ray.y+rock*.004+gully*.001);
   air+=ambientTint*(.052*rock+.024*gully+.018*wood)*(1.-smoothstep(.006,.022,-ray.y));
-  color=vec4(mix(ridge,air,low),mix(cover,1.,low));
+  // Two moving layers. A low ribbon collects in the gaps. Broken
+  // clouds higher up can hide a summit or pass clear above its crest.
+  // World-space coordinates keep both fixed when turning or zooming.
+  float veil=0.;
+  if(mountain.z+mountain.w>.045) {
+    vec2 axis=vec2(.31,.95);
+    vec2 uv=vec2(dot(site.xz-travel,axis),altitude);
+    vec2 flow=vec2(dot(site.xz-travel,vec2(.93,.37)),altitude);
+    float eddy=noise(flow*vec2(.0019,.004));
+    float body=noise(uv*vec2(.0023,.005)+.61*eddy);
+    float wisp=noise(uv*vec2(.009,.022)+flow*.002);
+    float billow=.44*eddy+.38*body+.18*wisp;
+    float cloudBand=1.-smoothstep(75.,330.,abs(altitude-mountain.y+320.*(eddy-.5)));
+    float cap=smoothstep(.79-.51*mountain.z,.94-.36*mountain.z,billow)*cloudBand;
+    vec2 pool=vec2(dot(site.xz-.32*travel,axis),altitude);
+    float curl=noise(pool*vec2(.004,.015)+.6*noise((site.xz-.32*travel)*.0025));
+    float mistBand=1.-smoothstep(20.,175.,abs(altitude-85.-160.*mountain.w+95.*(curl-.5)));
+    veil=clamp(cap*mountain.z*1.35+mistBand*mountain.w*smoothstep(.22,.69,curl)*1.2,0.,.96);
+    air=mix(air,mist,.64*veil);
+    mist+=ambientTint*(.19*(billow-.5)+.058*wisp);
+  }
+  float opacity=fall<0.?veil*(1.-smoothstep(50.,380.,-fall)):mix(cover,1.,low);
+  vec3 faceColour=mix(mix(ridge,air,low),mist,veil);
+  color=vec4(fall<0.?mist:faceColour,opacity);
 }`;
 
 let profiles;
@@ -152,9 +208,9 @@ export function ridgeRenderer(gl,program,commands) {
       data[count++]=row[k];data[count++]=row[k+1]-fall;data[count++]=row[k+2];
       data[count++]=j;data[count++]=fall;data[count++]=row[k+3];
     };
-    if(j<3) vertex(0,0);
+    if(j<3) vertex(0,-380);
     for(let k=0;k<row.length;k+=4) {
-      vertex(k,0);
+      vertex(k,-380);
       vertex(k,row[k+1]+220);
     }
     if(j>0) vertex(steps*4,row[steps*4+1]+220);
@@ -167,10 +223,12 @@ export function ridgeRenderer(gl,program,commands) {
     gl.vertexAttribPointer(i,i?2:4,gl.FLOAT,false,24,i*16);
   }
   gl.bindVertexArray(null);
-  return (set,visibility)=>{
+  return (set,visibility,conditions,offset)=>{
     if(visibility[0]<.005) return;
     set(program);
     gl.uniform4fv(program.u.visibility,visibility);
+    gl.uniform4fv(program.u.mountain,conditions);
+    gl.uniform2fv(program.u.travel,offset);
     gl.bindVertexArray(vao);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -192,8 +250,8 @@ export function softwareRidges(camera,weather,sky,project,p,buffer,rgb,tanHalfWi
   for(let j=0;j<4;j++) {
     if(visibility[j]<.005) continue;
     const row=ranges()[j],a=visibility[j];
-    const base=[46,65,62+6*j],snow=weather.cycle[3]*j*23;
-    const dark=base.map((v,l)=>ambient[l]*([198,211,217][l]*(1-a)+a*(v+snow)));
+    const base=[46,65,62+6*j];
+    const dark=base.map((v,l)=>ambient[l]*([198,211,217][l]*(1-a)+a*v));
     const light=base.map((v,l)=>.39*a*v*beam[l]);
     for(let k=stride;k<row.length;k+=stride) {
       const i=k-stride,X=row[k],Z=row[k+2];
@@ -201,8 +259,8 @@ export function softwareRidges(camera,weather,sky,project,p,buffer,rgb,tanHalfWi
       if(forward<0 || Math.abs((X-x)*c+(Z-z)*s)>forward*tanHalfWidth+300) continue;
       const r=Math.hypot(X,Z),f=row[k+3];
       const lit=Math.max(0,(-X/r-f*Z/r)*sun[0]+.52*sun[1]+(-Z/r+f*X/r)*sun[2]);
-      // Tag distant faces for the row-wise mist pass in software.js.
-      const colour=rgb(dark[0]+light[0]*lit,dark[1]+light[1]*lit,dark[2]+light[2]*lit) & 0xfdffffff;
+      // Alpha 244–247 marks the four divides. Reserve 252 for the fountain.
+      const colour=rgb(dark[0]+light[0]*lit,dark[1]+light[1]*lit,dark[2]+light[2]*lit) & ((247-j)<<24|0xffffff);
       project(0,row[i],row[i+1],row[i+2]);
       project(3,X,row[k+1],Z);
       project(6,X,-220,Z);

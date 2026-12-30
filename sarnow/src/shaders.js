@@ -176,9 +176,43 @@ void main(){
     pictureUV=(cell+corner)*.25;
     pigment.rgb=(floor(paint.rgb*.25)*4.+1.5)/255.;
   }
+  // Nearby crop clumps share one mesh. Shorten it to cut straw in
+  // the harvested holdings and ease its outer edge into the ground rows.
+  if(stem.w>=10.) {
+    float seed=fract(stem.w),crop=floor(stem.w)-10.;
+    bool leafy=crop==2.;
+    float age=ordinal-(crop==3.?6.63:crop==1.?.98:0.);
+    float growth=smoothstep(88.,152.,age);
+    float cuts=leafy?smoothstep(249.,279.,ordinal):smoothstep(201.,205.,age);
+    float fade=1.-smoothstep(7.+5.*seed,16.+3.*seed,distance(stem.xz,eye.xz));
+    float height=mix(leafy?.48:1.03,leafy?0.:.16,cuts)*growth*fade;
+    height*=(.79+.34*seed)*(1.-smoothstep(263.,287.,age));
+    if(height<.005) { gl_Position=vec4(2.,2.,2.,1.);return; }
+    float turn=seed*6.28318;
+    mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+    pos.xz=rot*pos.xz*mix(leafy?1.26:1.,.61,cuts);
+    if(leafy) {
+      pos.xz+=vec2(-pos.z,pos.x)*.49*sin(12.*vertex.y);
+      pos.y=min(pos.y,.76);
+    }
+    n.xz=rot*n.xz;
+    pos.y=min(pos.y,0.)+max(pos.y,0.)*height;
+    // Ripening grain bows under the weight of the ear.
+    if(!leafy) {
+      float nod=max(0.,vertex.y-.77)*smoothstep(157.,193.,age)*(1.-cuts);
+      pos.xz+=rot*vec2(.25*nod,0.);
+      pos.y-=.17*nod*height;
+    }
+    pos+=stem.xyz;
+    float ripe=leafy?0.:smoothstep(153.,196.,age+5.*seed);
+    vec3 green=vec3(.34,.476,.149)*(.61+.54*max(vertex.y,0.));
+    pigment.rgb=mix(green,pigment.rgb,ripe)*(.85+.26*seed);
+    response=8.;
+    bend=max(0.,vertex.y)*height;
+  }
   // Instanced peonies. The fourth field is 2 + the turn of the root.
   // The same phase clips each whole head in the camera, shadow and lake.
-  if(stem.w>=2.) {
+  else if(stem.w>=2.) {
     float turn=stem.w-2.;
     float age=ordinal-145.-room-floor(turn*.8);
     if((kind==100. && age>11.) ||
@@ -549,7 +583,7 @@ void main(){
     vec2 atlas=pos.xz-vec2(-190.,172.);
     vec2 region=pos.xz/${2*valleyLimit}.+.5;
     vec4 field=texture(parcels,pos.xz/4800.+.5);
-    base=mix(base,cropColour(field.rgb),field.a);
+    base=mix(base,cropColour(field.rgb,pos.xz,length(view)),field.a);
     base=mix(base,vec3(.26,.29,.12),texture(woodFloor,region).r);
     float central=1.-smoothstep(740.,798.,max(abs(atlas.x),abs(atlas.y)));
     ${hillTrack}
@@ -683,7 +717,7 @@ void main(){
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
       vec2 valley=pos.xz/4800.+.5;
       vec4 parcel=texture(parcels,valley);
-      base=mix(base,cropColour(parcel.rgb)+.1*tex+.08*blade+.07*swath,parcel.a);
+      base=mix(base,cropColour(parcel.rgb,pos.xz,d)+.1*tex+.08*blade+.07*swath,parcel.a);
       // The hay meadows have the strongest green over red on plate II.
       // Reuse the filtered turf samples for shorter growth between clumps.
       float meadow=parcel.a*smoothstep(.065,.096,parcel.g-parcel.r)

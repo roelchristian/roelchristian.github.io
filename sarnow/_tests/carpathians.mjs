@@ -52,3 +52,23 @@ assert.ok(buffer.depth[40]>0 && buffer.depth[40]<.001);
 buffer.draw([-2,-2,8,2,-2,8,0,2,8],1);
 draw(fair);
 assert.equal(pixels[40],1);
+
+// A cold ridge retains its mantle into April after the valley and lower
+// spurs have thawed. Weather changes alter both the level and the cloud.
+import {mountainWeather,mountainDrift} from '../src/carpathians.js';
+import {weatherAt,defaults} from '../src/weather.js';
+const normal=day=>weatherAt(day,840,0,1895,{...defaults,variability:'Off'});
+const april=normal(94),line=mountainWeather(april)[0];
+assert.equal(april.cycle[3],0);
+assert.ok(line>300 && line<710);
+assert.ok(mountainWeather(normal(15))[0]<0);
+assert.ok(mountainWeather(normal(195))[0]>1100);
+assert.ok(mountainWeather({...april,groundTemp:april.groundTemp+4})[0]>line);
+const fine=mountainWeather(fair),wet=mountainWeather(fog);
+assert.ok(fine[1]>wet[1] && fine[2]<wet[2] && fine[3]<wet[3]);
+const drift=mountainDrift(),wind=[1,0,.5];
+drift(1,wind);
+assert.deepEqual([...drift(1.25,wind)],[2.75,0]);
+assert.deepEqual([...drift(1.25,wind)],[2.75,0]); // reflection
+assert.deepEqual([...drift(1.50,[0,1,.5])],[2.75,2.75]);
+assert.deepEqual([...drift(0,[0,0,0])],[2.75,2.75]); // reduced motion

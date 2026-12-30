@@ -102,12 +102,17 @@ export function landMask(size,span) {
     g.clip();
     g.translate(x,z);
     g.rotate(angle);
+    // Reserve blue above 128 for the surveyed strip gradient. The
+    // material restores the ochre channel from the grain's red and green.
+    // Keep the code constant across furrows and unploughed boundaries.
+    const code=192+Math.round(Math.tan(angle)*100);
     for(const {a,w,colour} of strips) {
-      g.fillStyle=colour;
+      const r=parseInt(colour.slice(1,3),16),green=parseInt(colour.slice(3,5),16);
+      g.fillStyle='rgb('+r+','+green+','+code+')';
       g.fillRect(a,z0,w,depth);
-      g.fillStyle='#5d6f34';
+      g.fillStyle='rgb(93,111,'+code+')';
       g.fillRect(a,z0,2.4,depth);
-      g.fillStyle='#59492730';
+      g.fillStyle='rgba(89,73,'+code+',.19)';
       for(let u=7;u<w-2;u+=6) g.fillRect(a+u,z0,1.1,depth);
     }
     g.restore();

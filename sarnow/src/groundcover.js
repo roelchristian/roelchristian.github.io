@@ -10,7 +10,7 @@ import {tri,quad,surface,tint,randomStream,TAU} from './mesh.js';
 
 const {sin,cos}=Math;
 
-function inside(poly,x,z) {
+export function inside(poly,x,z) {
   let yes=false;
   for(let i=0,j=poly.length-1;i<poly.length;j=i++) {
     const [a,b]=poly[i],[c,d]=poly[j];
@@ -20,7 +20,7 @@ function inside(poly,x,z) {
 }
 
 // Look up only the tracks near a colony, including their full gravel width.
-function pathIndex() {
+export function pathIndex() {
   const rows=new Map(),empty=[];
   for(const [line,width] of roads) for(let k=1;k<line.length;k++) {
     const [x,z]=line[k-1],[a,b]=line[k],r=width/2+.5;

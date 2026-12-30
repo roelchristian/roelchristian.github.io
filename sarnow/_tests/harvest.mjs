@@ -34,3 +34,20 @@ for(const {data} of batches.values()) {
 assert.deepEqual(found,new Set([drying,sheaves,stubble]));
 assert.ok(total<20000);
 console.log('Hay cuts, sheaves, stubble, viewpoints and valley harvest geometry passed.');
+
+import {cropAt,fieldTile} from '../src/cultivation.js';
+import {pathIndex} from '../src/groundcover.js';
+import {terrain} from '../src/estate.js';
+const road=pathIndex();
+const tile=fieldTile(109,-78,terrain,road);
+assert.deepEqual(tile,fieldTile(109,-78,terrain,road));
+assert.ok(tile.roots.length>200 && tile.roots.length<2400);
+for(let i=0;i<tile.roots.length;i+=4) {
+  const [x,y,z,kind]=tile.roots.subarray(i,i+4);
+  assert.equal(cropAt(x,z,road),Math.floor(kind)-10);
+  assert.ok(Math.abs(terrain(x,z)-y)<.12);
+  assert.ok(!road(x,z));
+}
+assert.equal(cropAt(880,-627,()=>true),-1);
+assert.equal(cropAt(0,0,road),-1);
+assert.equal(fieldTile(0,0,terrain,road),null);

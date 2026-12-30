@@ -71,6 +71,7 @@ export function weatherAt(day,minute,serial,seed,options=defaults) {
   // evening cannot turn a green field white, or a noon thaw clear a drift.
   const ground=normal+(departure(t-1)+departure(t-.5)+departure(t))/3;
   cycle[3]=clamp(1-ramp(-1.65,2.3,ground)+.3*flakes);
+  profile.groundTemp=ground;
   const heat=ramp(24,34,temp);
   const condition=storm>.16?'Thunderstorm':mist>.26?'Morning mist':flakes>.6?'Heavy snow':flakes>.08?'Snow':
     showers>.66?'Downpour':showers>.08?'Rain':temp<=-15?'Severe frost':

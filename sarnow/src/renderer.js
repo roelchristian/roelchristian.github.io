@@ -1,4 +1,5 @@
-import {ridgeVertex,ridgeFragment,ridgeRenderer,ridgeVisibility} from './carpathians.js';
+import {cropRenderer} from './cultivation.js';
+import {mountainDrift,mountainWeather,ridgeVertex,ridgeFragment,ridgeRenderer,ridgeVisibility} from './carpathians.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windFrame} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
@@ -149,7 +150,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // supported, particularly along the avenue with the palace in the distance.
   const multi=!classic && !lightweight && gl.getExtension('WEBGL_multi_draw');
   const commands=drawCommands(gl,multi,meter);
-  const drawRidges=ridgeRenderer(gl,ridges,commands);
+  const drawRidges=ridgeRenderer(gl,ridges,commands),drift=mountainDrift();
   const capacity=classic?0:Math.max(...blocks.map(b=>b.runs.length));
   const counts=new Int32Array(capacity),offsets=new Int32Array(capacity);
   function indexed(block,n) {
@@ -232,6 +233,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     },coarse);
     gl.uniformMatrix4fv(program.u.model,false,resetModel);
   }
+  const drawCrops=cropRenderer(gl,upload,terrain,commands);
   const drawPeonies=peonyRenderer(gl,upload,terrain,commands);
   const drawForest=forestRender(gl,upload,terrain,()=>{last='';},commands);
   function draw(block) {
@@ -582,6 +584,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     }
     const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
     windFrame(report,seconds,still || !outdoors,breeze);
+    const travel=drift(seconds,breeze);
     const fires=smoke.collect(x,z,outdoors,light.hour,report);
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
     // From the crest, a level gaze takes in both millponds. The near-bank
@@ -773,6 +776,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniformMatrix4fv(land.u.model,false,resetModel);
       }
       drawRoses(land,x,z,landscape,reflect);
+      if(!reflect && !camera.inPalace && !parish && !camera.scope && !camera.inSee)
+        drawCrops(x,z,day,visible);
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105));
       // Test the skiffs at their current positions. The moving hulls receive
@@ -814,7 +819,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.bindVertexArray(null);
       commands.drawArrays(gl.TRIANGLES,0,3);
       if(outdoors && Math.abs(f[1])<1/Math.hypot(1,fy)+.16)
-        drawRidges(set,ridgeVisibility(y,report));
+        drawRidges(set,ridgeVisibility(y,report),mountainWeather(report),travel);
       if(!reflect && mirrorLake && birds.swimmers) flock.wake(set,reflectedView,seconds);
       if(!reflect && fires) {
         set(plume);

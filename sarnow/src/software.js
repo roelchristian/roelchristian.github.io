@@ -1,7 +1,9 @@
 import {rosePlantings} from './rose-detail.js';
 import {basinLight} from './fountain.js';
+import {softwareCrops} from './cultivation.js';
 import {glassRoom} from './glassPlan.js';
-import {softwareRidges} from './carpathians.js';
+import {landMask} from './landPlan.js';
+import {mountainWeather,mountainDrift,softwareRidges} from './carpathians.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windFrame,windOffset,windMargin} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
@@ -212,6 +214,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     return rooms.get(id);
   }
   let drawRoses;
+  let fields;
   function outside() {
     if(land) return;
     buildScene();
@@ -229,10 +232,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     wear=softwareWear(coverage);
     hill=hillMask(1024);
     regional=roadMask(1536,2*valleyLimit,0,0);
+    fields=landMask(1024,4800);
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
       Object.entries(skiffParts(home)).map(([key,mesh])=>[key,prepare(mesh)])));
   }
   const currents=[];
+  const drift=mountainDrift(),drawCrops=softwareCrops(terrain);
   let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
   return (camera,seconds,still,minutes,running,weather)=>{
     const {width:w,height:h}=canvas;
@@ -265,6 +270,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const windDue=!still && !parish && !camera.inSee && (!enclosed || throughWindow) && seconds-lastWater>=1/12;
     if(last===key && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
     windFrame(weather,seconds,still || (enclosed && !throughWindow),breeze);
+    const travel=drift(seconds,breeze),[snowLine,cloudBase,scud,pool]=mountainWeather(weather);
     movingStud=false;
     visibleWater=false;
     lastWater=seconds;
@@ -575,6 +581,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       if(meter.enabled) meter.count(horse.length/13);
     }
+    if(!enclosed && !camera.scope && !parish && !camera.inSee)
+      drawCrops(camera,weather.day,breeze,ambient,project,p,buffer,rgb);
     if((!enclosed || throughWindow) && Math.abs(sp)<1/Math.hypot(1,focal*2/h)+.16)
       softwareRidges(camera,weather,sky,project,p,buffer,rgb,w/(2*focal));
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
@@ -614,9 +622,21 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
           continue;
         }
-        if((pixels[i]>>>24)===253) {
-          const face=pixels[i],t=1-veil;
-          pixels[i]=rgb((face&255)*t+hazeR*veil,((face>>8)&255)*t+hazeG*veil,((face>>16)&255)*t+hazeB*veil);
+        const layer=247-(pixels[i]>>>24);
+        if(layer>=0 && layer<=3) {
+          const face=pixels[i],a=x+(sy*d+cy*u)/inv,b=z+(-cy*d+sy*u)/inv;
+          const height=y+dy/inv+(a*a+b*b)/12742000;
+          const fold=Math.sin(a*.024+b*.011)+.53*Math.sin(b*.043-height*.014);
+          const snow=smooth((height-snowLine+126+fold*42)/253)*(.48+.16*layer);
+          const drifted=(a-travel[0])*.008+(b-travel[1])*.014;
+          const wisp=.5+.27*Math.sin(drifted+height*.025)+.21*Math.sin(drifted*.47-height*.013);
+          const cloud=scud*smooth((319-Math.abs(height-cloudBase))/242);
+          const fog=pool*smooth((190-Math.abs(height-87-160*pool))/155);
+          const t=(1-veil)*(1-Math.min(.96,(cloud+fog)*wisp));
+          const white=snow*(.61-.125*layer)*t;
+          pixels[i]=rgb((face&255)*t+hazeR*(1-t)+white*ambient[0]*155,
+            ((face>>8)&255)*t+hazeG*(1-t)+white*ambient[1]*148,
+            ((face>>16)&255)*t+hazeB*(1-t)+white*ambient[2]*143);
           continue;
         }
         if((pixels[i]>>>24)===254) {
@@ -640,7 +660,29 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           continue;
         }
         const cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
-        const turf=frost || (pixels[i]|0xff000000);
+        let turf=frost || (pixels[i]|0xff000000);
+        // Resolve crops only at visible ground pixels, before painting lanes.
+        if(fields && !frost && cover<1 && Math.abs(wx)<2400 && Math.abs(wz)<2400) {
+          const k=4*(Math.floor(wx*1024/4800+512)+1024*Math.floor(wz*1024/4800+512));
+          if(fields[k+2]>=128 && fields[k+3]>96) {
+            const a=fields[k],b=fields[k+1],cereal=a>b;
+            const age=weather.day-17*smooth((a-b-20)/18);
+            const growth=smooth((weather.day-83)/50)*smooth(((cereal?287:277)-age)/29);
+            const ripe=cereal?smooth((age-155)/39):0;
+            const cut=cereal?smooth((age-199)/6):0;
+            const slope=(fields[k+2]-192)*.01;
+            const u=(wx+slope*wz)/Math.sqrt(1+slope*slope);
+            const mark=inv>.006?8*smooth((inv-.006)*75)*Math.cos(u*1.0472)+
+              (inv>.055?10*smooth((inv-.055)*16)*Math.cos(u*14.96+2.4*Math.sin(wz*.085)):0):0;
+            const shade=.61*fields[k+3]/255*smooth((hazeRange-1/inv)/(.67*hazeRange));
+            const r=a*(.66+growth*(cereal?.36*ripe+.1*cut:.3))+mark;
+            const g=b*(.56+growth*(.34+.1*ripe))+mark;
+            const blue=.55*b*(.66+growth*(.19+.32*cut))+mark*.7;
+            turf=rgb((turf&255)*(1-shade)+r*ambient[0]*shade,
+              ((turf>>8)&255)*(1-shade)+g*ambient[1]*shade,
+              ((turf>>16)&255)*(1-shade)+blue*ambient[2]*shade);
+          }
+        }
         if(cover<=0) {pixels[i]=turf;continue;}
         let road=flash?brighten(gravel,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0)):gravel;
         let q=cover;
