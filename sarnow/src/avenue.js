@@ -2,7 +2,7 @@
 // along it, independently of the number of vertices used to survey a bend.
 import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
-import {plume} from './estateTrees.js';
+import {estateTree,plume} from './estateTrees.js';
 import {limeDrive} from './parkroads.js';
 import {roads} from './grounds.js';
 import {gateX} from './parkGate.js';
@@ -180,36 +180,56 @@ function verge(point,run,occupied) {
   surface(0);
 }
 
+// Leave the court lawn open between the two groups on the inside of
+// the bend and the deeper belt along the stable wall. Distances are in
+// survey metres (south, west, height). Keep the row generator independent.
+function frameCourt(occupied) {
+  const inside=[[-36,-136,16],[-31,-133,13,1],[-38,-128,19],
+    [-29,-105,16],[-33,-109,17],[-27,-100,12]];
+  const stableSide=[[-25,-172,17],[-17,-169,19],[-10,-175,15],[-4,-165,19,-1],
+    [2,-159,16],[8,-164,14],[9,-151,18],[17,-145,16],[11,-141,15],
+    [22,-135,17],[21,-120,18],[24,-114,16],[18,-106,15],[16,-95,12],[18,-86,13]];
+  for(const group of [inside,stableSide]) for(const [x,z,h,side] of group) {
+    if(occupied(x,z)) continue;
+    const fork=avenueTree(x,z,h,randomStream(1777+x+13*z),x>0);
+    // The last pair of perches looks across the bend from the new groups.
+    if(side) perch('driveBend',side,...fork,h,h*.266,.6*side,-.8*side);
+    if(group===inside) continue;
+    // Hazel below the high forks screens the service yard at saddle height.
+    for(let j=0;j<5;j++) {
+      const u=x-2+2*sin(j*1.24),v=z+2.8*cos(j*1.24);
+      if(!occupied(u,v)) estateTree(u,terrain(u,v),v,3.65+1.6*sin(3.6*j+x),.065,'hazel');
+    }
+  }
+}
+
 export function buildAvenue(occupied) {
   const {spans,run}=alignment(),rand=randomStream(189504);
   function point(d,offset=0) {
     const s=spans.find(s=>d<=s.run+s.length)??spans.at(-1);
     return [s.x+s.u*(d-s.run)-s.v*offset,s.z+s.v*(d-s.run)+s.u*offset];
   }
-  function row(d,side,outer,court=false) {
-    const off=court?(outer?11.53:6.12):(outer?14.7:6.85);
-    const [x,z]=point(d+(rand()-.5)*(court?.39:1.62),side*(off+(rand()-.5)*(court?.23:.79)));
+  function row(d,side,outer) {
+    const off=outer?14.7:6.85;
+    const [x,z]=point(d+(rand()-.5)*1.62,side*(off+(rand()-.5)*.79));
     if(occupied(x,z) || trees.some(([u,v])=>Math.hypot(x-u,z-v)<4.35)) return;
-    const young=!court && rand()<.055;
-    const h=young?5.6+rand()*2.6:(court?10.7:14.5)+rand()*(court?2.8:4.7)+(outer?.8:0);
-    const [fx,fy,fz]=avenueTree(x,z,h,randomStream(Math.floor(rand()*4294967296)),outer && !court);
-    if(!outer && !court && !young && d%82<11) {
+    const young=rand()<.055;
+    const h=young?5.6+rand()*2.6:14.5+rand()*4.7+(outer?.8:0);
+    const [fx,fy,fz]=avenueTree(x,z,h,randomStream(Math.floor(rand()*4294967296)),outer);
+    if(!outer && !young && run-d>=108 && d%82<11) {
       const [a,b]=point(d),length=Math.hypot(a-x,b-z);
       perch('drive'+Math.round(d),side,fx,fy,fz,h,h*.266,(a-x)/length,(b-z)/length);
     }
   }
   verge(point,run,occupied);
-  // Double files above the lodges. Break the outer files on the high
-  // sweep for views into the park, then tighten the rows at the court.
-  for(let d=19;d<run-59;d+=10.6+rand()*1.55) {
+  // Distances back from the turning circle. Release the inside (right)
+  // file first so the south wing appears before the central pavilion.
+  for(let d=19;d<run-64;d+=10.6+rand()*1.55) {
     for(const side of [-1,1]) {
+      if(side>0 && run-d<108) continue;
       row(d,side,false);
       if(d<314 || (d>419 && d<484) || (side>0 && d<380)) row(d,side,true);
     }
   }
-  for(let j=0;j<7;j++) for(const side of [-1,1]) {
-    const d=run-15.5-j*6.4;
-    row(d,side,false,true);
-    row(d,side,true,true);
-  }
+  frameCourt(occupied);
 }
