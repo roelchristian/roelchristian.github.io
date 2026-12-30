@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {canStand,ground,views,wadeDepth,wadeLimit} from '../src/estate.js';
 import {eyeHeight,travel} from '../src/travel.js';
+import {walkingPads} from '../src/pads.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} differs from ${b}`);
 function trip(x=0,z=38,yaw=0) {
@@ -16,6 +17,55 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
   const {camera,move}=trip(0,94);
   move({f:1,r:1,...input});
   near(Math.hypot(camera.x,camera.z-94),speed);
+}
+{
+  // Exercise the same pace state on the left pad and the keyboard.
+  const element=()=>({style:{},dataset:{},firstChild:{style:{}},
+    classList:{toggle(){}},setAttribute(){},append(){}});
+  const nodes={};
+  globalThis.document={createElement:element,querySelector:key=>nodes[key]??=element()};
+  const pads=walkingPads({});
+  pads.setMounted(false);
+  const hub=nodes['#move .hub'];
+  function check(index) {
+    const state=pads.read(.1);
+    assert.equal(state.footPace,index);
+    assert.equal(state.quick,index===4);
+    assert.equal(state.galloping,false);
+    assert.equal(nodes['#move span'].textContent,['Stroll','Walk','Brisk','Jog','Run'][index]);
+    for(const touch of [false,true]) {
+      const {camera,move}=trip(0,94);
+      move({f:1,r:1,touch,...state});
+      near(Math.hypot(camera.x,camera.z-94),[1.35,touch?4.4:2.65,5.1,6.6,8.5][index]);
+    }
+  }
+  check(1);
+  for(const index of [2,3,4,0,1]) {hub.onclick();check(index);}
+  pads.setVisible(false);
+  for(const index of [0,0]) {pads.changeFootPace(-1);check(index);}
+  for(const index of [1,2,3,4,4]) {pads.changeFootPace(1);check(index);}
+  pads.changeFootPace(-1);
+  pads.setShift(true,100);
+  check(4);
+  pads.setShift(false);
+  check(3);
+  pads.setVisible(true);
+  pads.setMounted(true);
+  pads.changeFootPace(-1);
+  assert.equal(nodes['#move span'].textContent,'Trot');
+  assert.equal(pads.read(.1).quick,false);
+  hub.onclick();
+  assert.equal(nodes['#move span'].textContent,'Canter');
+  hub.onclick();
+  assert.equal(pads.read(.1).galloping,true);
+  pads.setMounted(false);
+  check(3);
+  pads.setMounted(false,true);
+  assert.equal(hub.disabled,true);
+  pads.changeFootPace(-1);
+  pads.setMounted(false);
+  check(3);
+  delete globalThis.document;
 }
 const ride={mounted:true,f:1},fast={...ride,quick:true};
 {

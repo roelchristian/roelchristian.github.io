@@ -14,7 +14,9 @@ The model repeats a fair-weather day at 49.4° N, with solar noon at 12:00, sunr
 
 ## Walking and riding
 
-Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shift to run. The on-screen pads also work with a mouse. Hold or slide on the left to move and the right to look. The left centre button switches pace and the right levels the view. Press C or use the gamepad icon to toggle the pads.
+Drag to look around. Use WASD to walk, the arrow keys to turn and move, and hold Shift to run. Release Shift to resume your chosen pace. Press `[` to slow down or `]` to speed up. The five paces are Stroll, Walk (the default), Brisk, Jog and Run. Mounting and dismounting preserves your choice.
+
+The on-screen pads also work with a mouse. Hold or slide on the left to move and the right to look. The left centre button cycles through the paces and the right levels the view. Press C or use the gamepad icon to toggle the pads.
 
 Press R or select the horse in the toolbar to mount or dismount where you stand. Trot at 5.5 m/s, hold Shift to canter at 11 m/s, or double-tap Shift to select a gallop at 16 m/s. Tap Shift once more to return to a trot. On a touch screen, tap the centre of the left pad to cycle through trot, canter and gallop. Release the movement control to stop at any pace. The right pad turns the horse. Moving sideways or backing up takes shorter steps. The reduced motion setting stills the horse’s head and the rise and fall of the saddle.
 
@@ -32,7 +34,7 @@ Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial s
 
 Open the [estate map](./?map=estate) directly, or use `?map=palace`, `?map=park` or `?map=village`. In browsers without WebGL 2 the app opens as a map and centres on each place selected. IBM Plex Sans is served locally under the [SIL Open Font License](fonts/OFL.txt).
 
-Open Settings with the cog in the toolbar or the comma key. Choose System, Light or Dark for the interface and maps, toggle the minimap, on-screen controls and riding hints, or reduce motion. The map header offers the same appearance choices. Water warnings remain visible when riding hints are off.
+Open Settings with the cog in the toolbar or the comma key. Choose System, Light or Dark for the interface and maps, toggle the minimap, on-screen controls and walking and riding hints, or reduce motion. The map header offers the same appearance choices. Water warnings remain visible when walking and riding hints are off.
 
 Under [Advanced](./?view=shallows&ride&settings=advanced), choose a bay, chestnut, black, dapple grey or palomino coat. Changes appear immediately on horseback. Look sensitivity affects dragging, the right pad and the arrow keys. Field of view adjusts the camera on foot, on horseback and in aerial views. Choices are saved in this browser where storage is available. Restore defaults returns to bay and follows the device preferences for appearance, touch controls and reduced motion.
 

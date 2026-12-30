@@ -146,6 +146,10 @@ window.addEventListener('keydown',e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(e.code==='Comma') {settingsButton.click();return;}
+  if(e.code==='BracketLeft' || e.code==='BracketRight') {
+    pads.changeFootPace(e.code==='BracketLeft'?-1:1);
+    return;
+  }
   keys.add(e.code);
   if(e.code==='ShiftLeft'||e.code==='ShiftRight') pads.setShift(true,e.timeStamp);
   if(shortcut>=0) go(shortcut);
@@ -189,7 +193,7 @@ function step(dt,still) {
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
-  travel(camera,dt,{f,r,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,
+  travel(camera,dt,{f,r,footPace:pad.footPace,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,
     still,followRoads:settings.followRoads,turn:turn || turned},motion);
   turned=false;
   updateDoor();

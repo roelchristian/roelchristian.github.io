@@ -29,11 +29,11 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=rose-wickets-1">
-  <link rel="stylesheet" href="./settings.css?v=rose-wickets-1">
+  <link rel="stylesheet" href="./style.css?v=foot-paces-1">
+  <link rel="stylesheet" href="./settings.css?v=foot-paces-1">
 </head>
 <body>
-  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Press R to mount or dismount, comma for settings and H for controls."></canvas>
+  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Use the square brackets to change pace on foot. Press R to mount or dismount, comma for settings and H for controls."></canvas>
   <div class="shading"></div>
   <header>
     <img src="./arms.svg" alt="">
@@ -70,7 +70,8 @@
   <div id="pads" hidden>
     <div class="pad" id="move" role="group" aria-label="Move">
       <button class="hub" aria-label="Change pace" title="Change pace">
-        <svg viewBox="0 0 24 24"><path d="M5 13 12 6 19 13 M5 19 12 12 19 19"/><path class="third" d="M5 7 12 0 19 7"/></svg>
+        <svg class="steps" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20v-4"/><path d="M7.5 20v-7"/><path d="M12 20V10"/><path d="M16.5 20V7"/><path d="M21 20V4"/></svg>
+        <svg class="chevrons" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 13 12 6 19 13 M5 19 12 12 19 19"/><path class="third" d="M5 7 12 0 19 7"/></svg>
       </button>
       <span>Walk</span>
     </div>
@@ -155,6 +156,7 @@
     <p>Open the map to find a place. Search for XXIX to trace the cart road from the court to the home farm. Select its name to go there, or drag the map to explore.</p>
     <dl>
       <dt>Walk or trot</dt><dd>W A S D or ↑ ↓</dd>
+      <dt>Slower or faster on foot</dt><dd>[ or ]</dd>
       <dt>Run or canter</dt><dd>Hold Shift</dd>
       <dt>Gallop</dt><dd>Double-tap Shift</dd>
       <dt>Return to trot</dt><dd>Tap Shift</dd>
@@ -174,7 +176,7 @@
     <p>Open the clock to set the hour or choose a speed and switch on time-lapse. Setting the time pauses the clock.</p>
     <p>Hold forward on horseback to follow a road. Steer to take a branch or leave the road. You can turn off road following in Settings.</p>
     <p>On horseback you can ford streams and wade along the lake shore. Return to dry ground to dismount.</p>
-    <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left centre to cycle through trot, canter and gallop, or the right to level the view.</p>
+    <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left pad’s centre to change pace and the right to level the view. On foot, choose Stroll, Walk, Brisk, Jog or Run. On horseback, choose Trot, Canter or Gallop.</p>
   </dialog>
   <div id="status" role="status">
     <div id="progress">Opening Sarnów…</div>

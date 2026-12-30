@@ -45,7 +45,7 @@ export function createSettings(onChange,onReset) {
       </fieldset>
       ${toggle('minimap','Minimap')}
       ${toggle('pads','On-screen controls')}
-      ${toggle('hints','Riding hints')}
+      ${toggle('hints','Walking and riding hints')}
       ${toggle('followRoads','Follow roads on horseback','Hold forward to follow the road. Steer to leave it.')}
       ${toggle('reducedMotion','Reduce motion')}
       <details>

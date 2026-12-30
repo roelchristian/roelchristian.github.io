@@ -3,15 +3,19 @@ import {inNave} from './churchPlan.js';
 import {canStand,clamp,ground,wadeDepth,wadeLimit} from './estate.js';
 
 export const eyeHeight=mounted=>mounted?2.52:1.69;
+// Stroll, walk, brisk walk, jog and run in metres per second.
+const footSpeeds=[1.35,2.65,5.1,6.6,8.5];
 const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
-export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
+export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
   const riding=mounted && !survey && !camera.inChurch;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
   const scale=1/Math.max(1,Math.hypot(f,r));
-  let speed=survey?55:quick?8.5:touch?4.4:2.65;
+  // Retain the original, faster default walk on touch screens.
+  const pace=quick?footSpeeds.length-1:footPace;
+  let speed=survey?55:touch && pace===1?4.4:footSpeeds[pace];
   if(riding && f>0) {
     // Give the horse time to lengthen its stride. Releasing movement still stops at once.
     const target=depth!==null?wadeSpeed:galloping?gallop:quick?canter:trot, start=motion.speed??0;
