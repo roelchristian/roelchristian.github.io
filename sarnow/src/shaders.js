@@ -84,7 +84,7 @@ void main(){
   vec3 d=pos-eye;
   float z=dot(d,forwardDir);
   gl_Position= depthOnly ? vec4(shadowPosition(pos),1.) :
-    vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,z*1.00012-.24,z);
+    vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,z*1.00004-.24,z);
 }`;
 
 export const meshFragment=frame+lightSpace+illumination+`
@@ -98,7 +98,7 @@ flat in float room;
 out vec4 color;
 uniform highp sampler2DShadow shade;
 uniform bool mirrored;
-uniform sampler2D lanes,canopy,weather,walks;
+uniform sampler2D lanes,canopy,weather,walks,parcels,tracks;
 void main(){
   if(mirrored && pos.y<0.) discard;
   vec3 view=eye-pos;
@@ -143,7 +143,11 @@ void main(){
       float walk=(1.-smoothstep(-.18,.27,path))*step(85.,pos.z)*step(pos.z,314.);
       vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
-      float drive=texture(lanes,atlas).r*edge;
+      vec2 valley=pos.xz/4800.+.5;
+      vec4 parcel=texture(parcels,valley);
+      base=mix(base,parcel.rgb+.1*tex+.08*blade+.07*swath,parcel.a);
+      float track=smoothstep(.12,.86,texture(tracks,valley).r);
+      float drive=mix(track,texture(lanes,atlas).r,edge);
       vec2 verge=vec2(tex,grass)*.065+vec2(swath,blade)*.036;
       drive=mix(drive,texture(walks,(site+verge)/216.+.5).r,nearHouse);
       vec2 canopyShift=sun.xz*(4./(1600.*max(.42,sun.y)));
@@ -530,5 +534,5 @@ void main(){
     water+=.19*ambientTint*crest*trail*min(1.,speed*.4)*(.45+.8*b);
   }
   color=vec4(water+.24*ambientTint*hoofRipples(q,a),1.);
-  gl_FragDepth=1.00006-.12/dot(p-eye,forwardDir);
+  gl_FragDepth=1.00002-.12/dot(p-eye,forwardDir);
 }`;

@@ -308,7 +308,7 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   if(entry==='palace') passDoor(thresholds.find(site=>site.court));
   if(entry==='boats') {

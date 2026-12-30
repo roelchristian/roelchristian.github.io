@@ -1,3 +1,4 @@
+import {valleyChannels,watercourse,streamStrips} from './valleyWater.js';
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
 // Widths are in metres. The small races at the mill are in mill.js.
 import {village} from './villagePlan.js';
@@ -19,7 +20,7 @@ export const channels=[
     [-414,255],[-442.72727,254.54545],[-475,254.54545],[-484,247],...reach],7],
   [[[-95,638],[-100,672],[-108,704],[-112.72727,727.27273],[-123,756],[-131,786],[-137,845]],4],
   [[[327,524],[350,527],[366,524],[394,527],[406.36364,535.45455],
-    [424,546],[455,547],[479,561],[520,585]],6]
+    [424,546],[455,547],[479,561],[520,585]],6],...valleyChannels
 ];
 // Deck centre, direction and clear width. The wider cart bridge serves the mill.
 export const bridges=[
@@ -27,11 +28,17 @@ export const bridges=[
   [406.36364,535.45455,.67,-.7424,3.4],[-442.72727,254.54545,0,-1,5.3],
   [-403.63636,258.18182,.54,-.84,3.1],[-378.18182,326.36364,.6,-.8,3.1],
   [...village(557,601),.998014,.063,6.4,-11.65],
-  [...village(694,654),.65079,-.75926,7.1,-11.65]
+  [...village(694,654),.65079,-.75926,7.1,-11.65],
+  [-601.129,-410,-1,0,5.1,-11.65],
+  ...[[-981.025,-700.192,-6,-46],[1532.136,357.405,370,468],
+      [691,552,0,1],[-1352,-885,0,1]].map(([x,z,u,v])=>{
+    const length=Math.hypot(u,v);
+    return [x,z,u/length,v/length,4.8,watercourse(x,z).level];
+  })
 ];
 export function bank(x,z) {
-  let distance=Infinity;
-  for(let i=0;i<channels.length;i++) {
+  let distance=watercourse(x,z)?.edge??Infinity;
+  for(let i=0;i<3;i++) {
     if(i===0 && (x> -240 || z>460 || (x> -480 && z<90) || (x< -690 && z<200)) ||
        i===1 && (x< -220 || x>0 || z<550) ||
        i===2 && (x<245 || z<420 || z>690)) continue;
@@ -70,6 +77,7 @@ export function atSluice(x,z) {
 export function buildBridges() {
   const roll=randomStream(1749);
   surface(7);
+  streamStrips(quad);
   // Join short cross-sections, sampling the same level as the banks.
   let prev;
   for(let j=1;j<reach.length;j++) {

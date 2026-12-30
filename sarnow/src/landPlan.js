@@ -1,0 +1,131 @@
+// Upper valley, plates II–III. Preserve the atlas' eastings and southings
+// here, rotating into the walk's [south, west] axes only once.
+import {outCentres} from './outfarmPlan.js';
+import {randomStream} from './mesh.js';
+const plot=line=>line.split(' ').map(pair=>{
+  const [east,south]=pair.split(',').map(Number);
+  return [south,-east];
+});
+export const woods=[
+  '-2620,-1800 -1360,-1870 -940,-1510 -815,-1210 -910,-1030 -1320,-889 -1275,-662 -1720,-452 -2520,-613',
+  '-2400,58 -1790,-169 -1320,-68 -1010,-214 -810,-203 -673,105 -679,426 -744,556 -927,472 -1250,495 -1610,880 -2250,741',
+  '-2270,1317 -1730,985 -1320,955 -1250,812 -1000,746 -740,546 -637,572 -576,775 -360,823 -406,1035 -166,1130 -281,1466 -1799,2438 -2650,2210',
+  '32,391 110,324 305,385 387,521 256,718 119,712 -13,929 -212,815 -156,629',
+  '1380,132 1770,-30 2050,126 2300,393 2300,1570 1700,1730 1330,1140 1420,820 1180,537',
+  '-1160,-2310 -409,-2380 126,-2090 485,-2080 710,-1640 456,-1440 142,-1144 -375,-1330 -725,-1230',
+  '1350,-2210 2250,-2470 2420,-1840 2000,-1020 1620,-915 1530,-746 1060,-799 1210,-1180 1130,-1520',
+  '-780,2410 -85,1750 409,1540 675,1620 1235,1997 1564,2320'
+].map(plot);
+
+// Gradient of the long strips within each arable parcel.
+const slopes=[0.31,-0.37,-0.5,0.12,-0.31,0.32,-0.24,-0.52,0.35,-0.25,0.28,-0.36,-0.33,-0.51,0.21];
+export const fields=[
+  '-1724,-1732 -931,-1087 -1238,-1011 -1350,-905 -2010,-1077',
+  '-680,-1190 -183,-1210 264,-1050 444,-895 310,-808 -12,-785 -370,-942',
+  '533,-1316 1230,-2010 1086,-1250 756,-1060 555,-953',
+  '421,-749 913,-1089 1102,-945 925,-708 690,-702 512,-623',
+  '990,-970 1466,-693 1809,-881 2100,-777 2113,-478 1710,-564 1077,-649',
+  '574,-523 851,-563 1213,-411 1536,-315 1870,-327 2188,30 1756,-63 1342,-127 932,-287',
+  '373,-427 673,-301 669,91 438,101 385,-93',
+  '792,-264 1141,-109 1230,315 1085,398 824,141',
+  '417,210 718,172 1000,503 1140,1084 731,923 481,601',
+  '419,650 820,1027 1130,1154 1219,1500 742,1362 428,1077',
+  '164,1196 424,911 711,1386 382,1275',
+  '-1630,-976 -901,-1048 -655,-935 -352,-789 -557,-534 -866,-388 -1170,-436 -1337,-600',
+  '-954,-237 -755,-292 -763,-81 -881,-86',
+  '-720,613 -543,479 -267,462 -177,601 -328,753 -518,741',
+  '-276,450 124,288 203,206 277,334 18,411 -123,571 -259,590'
+].map(plot);
+
+export const meadows=[
+  '-2150,1050 -1480,629 -966,529 -715,561 -1176,779 -1490,1040 -2120,1552',
+  '-916,-344 -539,-521 -255,-760 -171,-673 -244,-514 -539,-391',
+  '413,-597 699,-677 1010,-646 1247,-510 1100,-469 760,-532 450,-489',
+  '-195,-487 -42,-544 94,-603 151,-527 140,-415 -1,-469',
+  '129,186 358,229 284,374 142,301 -3,367'
+].map(plot);
+
+export const park=plot('-884,-268 -606,-354 -377,-355 -207,-414 -11,-488 85,-428 235,-317 293,-221 288,-96 218,16 212,114 145,238 50,285 -105,367 -212,462 -480,532 -638,494 -803,391 -932,135 -962,-94');
+
+// The plate names the deer park and timber road. The roofed hay rack,
+// short hurdles and log pile are conjectural details, on open ground.
+export const landRoads=[[[[-400,1330],[-242,1304],[-74,1343],[81,1422],[252,1464],[334,1436],[366,1437]],2.8]];
+export const landLots=[[366,1450,4.1,1.5],[1714,740,2.6,5.8]];
+export const landFences=[
+  [357,1443,357,1455],[357,1455,376,1455],[376,1455,376,1446],
+  [357,1443,361,1443],[371,1443,376,1446]
+];
+export const landViews=[
+  {label:'Deer park',x:366,z:1437,yaw:Math.PI,pitch:.055},
+  {label:'Beech wood',x:1727,z:735,yaw:-1.94,pitch:.03},
+  {label:'Water meadows',x:-611,z:-754,yaw:-2.37,pitch:-.08},
+  {label:'Long fields overlook',x:873,z:-620,yaw:.96,pitch:-.05}
+];
+
+// A single texture drapes the parcels over the actual slopes. No floating
+// beds, coplanar faces or false steps where the distant ground is coarser.
+export function landMask(size,span) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=size;
+  const g=canvas.getContext('2d',{willReadFrequently:true}), k=size/span, rng=randomStream(189501);
+  g.setTransform(k,0,0,k,size/2,size/2);
+  const path=points=>{
+    g.beginPath();
+    for(const [x,z] of points) g.lineTo(x,z);
+    g.closePath();
+  };
+  const crops=['#b1a258','#989a4e','#bcac65','#858f43','#b49d55','#a68a55','#989e54'];
+  for(const [i,points] of fields.entries()) {
+    g.save();
+    path(points);
+    g.clip();
+    const [x,z]=points[0];
+    g.translate(x,z);
+    const angle=Math.atan(slopes[i]), c=Math.cos(angle), s=Math.sin(angle);
+    g.rotate(angle);
+    const xx=points.map(([u,v])=>(u-x)*c+(v-z)*s);
+    const zz=points.map(([u,v])=>(v-z)*c-(u-x)*s);
+    const x1=Math.max(...xx),z0=Math.min(...zz),depth=Math.max(...zz)-z0;
+    // Each coloured holding is split into narrower parallel swathes,
+    // leaving an unploughed baulk between adjoining crops.
+    for(let a=Math.min(...xx);a<x1;) {
+      const w=32+Math.floor(40*rng());
+      g.fillStyle=crops[Math.floor(rng()*crops.length)];
+      g.fillRect(a,z0,w,depth);
+      g.fillStyle='#5d6f34';
+      g.fillRect(a,z0,2.4,depth);
+      g.fillStyle='#59492730';
+      for(let u=7;u<w-2;u+=6) g.fillRect(a+u,z0,1.1,depth);
+      a+=w;
+    }
+    g.restore();
+    path(points);
+    g.lineWidth=4;
+    g.strokeStyle='#788442';
+    g.stroke();
+  }
+  for(const [polys,colour] of [[woods,'#596637'],[meadows,'#869f53']]) {
+    for(const points of polys) {
+      path(points);
+      g.fillStyle=colour;
+      g.fill();
+      g.save();
+      g.clip();
+      const xx=points.map(p=>p[0]), zz=points.map(p=>p[1]);
+      const x0=Math.min(...xx),z0=Math.min(...zz),x1=Math.max(...xx),z1=Math.max(...zz);
+      g.fillStyle=polys===woods?'#37452055':'#5a7e3838';
+      for(let x=x0;x<x1;x+=65) for(let z=z0;z<z1;z+=48) {
+        g.beginPath();
+        g.ellipse(x+rng()*65,z+rng()*48,16+rng()*38,10+rng()*22,rng()*2,0,2*Math.PI);
+        g.fill();
+      }
+      g.restore();
+    }
+  }
+  g.globalCompositeOperation='destination-out';
+  g.fillStyle='#000';
+  path(park);
+  g.fill();
+  for(const [x,z] of outCentres) g.fillRect(x-54,z-74,108,148);
+  return new Uint8Array(g.getImageData(0,0,size,size).data.buffer);
+}

@@ -1,3 +1,4 @@
+import {valleyLimit} from './valleyPlan.js';
 import {insidePalace} from './palaceAccess.js';
 import {followRoad} from './roadFollow.js';
 import {inNave} from './churchPlan.js';
@@ -44,8 +45,8 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
       const step=depth===null?1:slow;
       const x=camera.x+dx*step,z=camera.z+dz*step;
       if(survey) {
-        camera.x=clamp(x,-914,512);
-        camera.z=clamp(z,-475,820);
+        camera.x=clamp(x,-valleyLimit,valleyLimit);
+        camera.z=clamp(z,-valleyLimit,valleyLimit);
       } else {
         if(dx && clear(x,camera.z)) camera.x=x;
         if(dz && clear(camera.x,z)) camera.z=z;

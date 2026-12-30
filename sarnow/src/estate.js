@@ -1,3 +1,9 @@
+import {valleyHeight} from './valleyRelief.js';
+import {watercourse} from './valleyWater.js';
+import {valleyLimit} from './valleyPlan.js';
+import {edgeViews} from './villageEdgesPlan.js';
+import {landViews} from './landPlan.js';
+import {outViews} from './outfarmPlan.js';
 import {islandDeck,islandAccess} from './island.js';
 import {shedFloor} from './boathouse.js';
 import {churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
@@ -44,6 +50,9 @@ export function shore(x,z) {
   return signedDistance(x,z,lake)+1.43*Math.sin(x*.24+z*.11)+1.84*Math.sin(z*.19-x*.15);
 }
 export function terrain(x,z) {
+  return valleyHeight(x,z,parkHeight);
+}
+function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
   const rim=fall(145,400,Math.max(Math.abs(x),-z,z-425));
   // Level platforms for the three ranges. The lake house stands below
@@ -166,6 +175,31 @@ const walls=[
 ];
 const chapelBuildings=[chapel,porch,sacristy,rectory];
 export const trees=[];
+// A galloping horse takes several samples per frame. Index each obstacle
+// in every 32 m square it touches, with clearance for the rider.
+function spatialIndex(items,bounds) {
+  const cells=new Map();
+  let indexed=0;
+  return (x,z)=>{
+    while(indexed<items.length) {
+      const item=items[indexed++],[u,v,a,b]=bounds(...item);
+      for(let i=Math.floor(u/32);i<=Math.floor(a/32);i++)
+        for(let j=Math.floor(v/32);j<=Math.floor(b/32);j++) {
+          const key=256*i+j;
+          if(!cells.has(key)) cells.set(key,[]);
+          cells.get(key).push(item);
+        }
+    }
+    return cells.get(Math.floor(x/32)*256+Math.floor(z/32))??[];
+  };
+}
+const nearTrees=spatialIndex(trees,(x,z,r)=>[x-r,z-r,x+r,z+r]);
+const nearProperties=spatialIndex(properties,(x,z,w,d)=>{
+  const r=Math.hypot(w,d);
+  return [x-r,z-r,x+r,z+r];
+});
+const nearBoundaries=spatialIndex(boundaries,(x,z,a,b)=>
+  [Math.min(x,a)-1,Math.min(z,b)-1,Math.max(x,a)+1,Math.max(z,b)+1]);
 // The widest natural channel is just over a metre deep at its centre.
 // Measure from the local water surface, including the falling village reach.
 // null denotes a dry route. Zero includes the soft bank off the walking path.
@@ -174,12 +208,12 @@ export function wadeDepth(x,z) {
   if(onIsland(x,z) || shedFloor(x,z)!==null) return null;
   if(bank(x,z)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
   if(hallAccess(x,z)===true || onLanding(x,z) || raceDeck(x,z) || typeof deck(x,z)==='number') return null;
-  return Math.max(0,streamLevel(z)-terrain(x,z));
+  return Math.max(0,(watercourse(x,z)?.level??streamLevel(z))-terrain(x,z));
 }
 
 export function canStand(x,z,mounted=false) {
   if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
-  if(x< -914 || x>512 || z>820 || z< -475) return false;
+  if(Math.max(Math.abs(x),Math.abs(z))>valleyLimit) return false;
   // Follow the canted east end as well as the two side passages.
   if(x>73 && x<87 && z> -13 && z<41)
     for(const shape of chapelBuildings) if(signedDistance(x,z,shape)<.38) return false;
@@ -213,7 +247,7 @@ export function canStand(x,z,mounted=false) {
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;
     if(Math.abs(v)>9.33 && Math.abs(v)<10.84 && (Math.abs(Math.abs(u)-1.66)<.66 || Math.abs(Math.abs(u)-4.98)<.66)) return false;
   }
-  if(x< -465) for(const [a,b,w,d,c,s] of properties) {
+  for(const [a,b,w,d,c,s] of nearProperties(x,z)) {
     const u=x-a,v=z-b;
     if(Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
   }
@@ -223,13 +257,13 @@ export function canStand(x,z,mounted=false) {
     const along=(v*leaf.dx-u*leaf.dz)*leaf.swing;
     if(along>=0 && along<leaf.span+.17 && Math.abs(u*leaf.dx+v*leaf.dz)<.29) return false;
   }
-  for(const [a,b,c,d] of boundaries) {
+  for(const [a,b,c,d] of nearBoundaries(x,z)) {
     const t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1);
     if((x-a-t*(c-a))**2+(z-b-t*(d-b))**2<.31) return false;
   }
   for(const [x0,x1,z0,z1] of walls)
     if(x>x0-.38&&x<x1+.38&&z>z0-.38&&z<z1+.38) return false;
-  for(const [a,b,r] of trees) if(Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
+  for(const [a,b,r] of nearTrees(x,z)) if(Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
   return true;
 }
 export const views=[
@@ -266,5 +300,6 @@ export const views=[
   {label:'Granary',x:53,z:-274,yaw:-1.50,pitch:.10},
   {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
-  {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265}
+  {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
+  ...edgeViews,...outViews,...landViews
 ];

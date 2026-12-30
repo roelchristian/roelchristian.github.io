@@ -1,3 +1,4 @@
+import {landMask} from './landPlan.js';
 import {buildInterior,lightMap,palaceFragment} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {greek,latin} from './churchPlan.js';
@@ -8,7 +9,7 @@ import {width as weatherWidth,height as weatherHeight,wallWeather} from './palac
 import {wicketAngles} from './roseWall.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
-import {trees} from './estate.js';
+import {terrain,trees} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,screenVertex,screenFragment} from './shaders.js';
@@ -34,7 +35,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -83,6 +84,13 @@ export function renderer(canvas) {
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const laneSize=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   texture(3,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize));
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  // Keep the sharper palace and village masks inside the regional sheet.
+  texture(12,2048,2048,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(2048,4800));
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,4800,0,0));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Soft contact shadows under the distant trees, beyond the detailed
@@ -159,7 +167,7 @@ export function renderer(canvas) {
     shadowWickets=wickets;
     shadowDir=sun;
     origin=Math.hypot(x,z-35)<91?[0,17,35]:
-      [Math.round(x/80)*80,x< -490?0:12,Math.round(z/80)*80];
+      [Math.round(x/80)*80,terrain(x,z)+6,Math.round(z/80)*80];
     gl.bindFramebuffer(FB,shadowBuffer);
     gl.viewport(0,0,size,size);
     gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -227,7 +235,7 @@ export function renderer(canvas) {
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
-    const lakeVisible=z>135 || (z> -5 && forward[2]>-.45) || pitch<-.25;
+    const lakeVisible=Math.abs(x)<1040 && z<1320 && (z>135 || (z> -5 && forward[2]>-.45) || pitch<-.25);
     const boats=camera.boats??homes;
     function pass(reflect) {
       const flip=([a,b,c])=>[a,reflect?-b:b,c];

@@ -46,7 +46,8 @@ assert.deepEqual(matches('rowing boat'),[3]);
 // Different extents reveal landmarks, then local viewpoints. No region
 // boundary can suppress a pin on the other side of the current centre.
 const around=(centre,span)=>visibleViews(centre,span,span);
-assert.deepEqual(around(areas.estate,1510),areas.estate.ids);
+assert.deepEqual(around(areas.estate,1510).filter(i=>areas.estate.ids.includes(i)),areas.estate.ids);
+assert.deepEqual(around(areas.valley,4560),areas.valley.ids);
 assert.equal(areaTitle(areas.estate,1510),'Sarnów estate');
 for(const [i,v] of views.entries()) assert.ok(around(v,215).includes(i),v.label);
 const crossing={x:0,z:180};

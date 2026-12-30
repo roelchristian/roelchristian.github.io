@@ -1,3 +1,7 @@
+import {valleyRoads} from './valleyPlan.js';
+import {edgeLots,edgeFences,edgeRoads} from './villageEdgesPlan.js';
+import {landLots,landFences,landRoads} from './landPlan.js';
+import {outLots,outFences,outRoads,outCourts} from './outfarmPlan.js';
 import {islandWalk} from './island.js';
 // Plate XVIII, 1895. East is -z, south is +x. The plate's 50 m scale
 // is 178 units long on the 1345 × 1740 reference sheet.
@@ -83,7 +87,7 @@ road(2.1,[[459,840],[423,840],[351,810],[258,789],[155,849],[53,873]]);
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts
+  [81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 export const limeSeat=[77.2,50.5,77.2,53.5];
 export const rectoryHedges=[
@@ -130,9 +134,10 @@ import {millPaths,millFences} from './mill.js';
 import {villageRoads,churchRoads,churchLots,churchFences} from './villagePlan.js';
 import {houseLots,houseFences,housePaths} from './houses.js';
 import {civicLots,civicFences,civicPaths} from './civic.js';
-export const villageLots=[...churchLots,...houseLots,...civicLots];
-export const fences=[...millFences,...churchFences,...houseFences,...civicFences];
-export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths);
+export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...outLots,...landLots];
+export const fences=[...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
+export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
+  valleyRoads,outRoads,edgeRoads,landRoads);
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[

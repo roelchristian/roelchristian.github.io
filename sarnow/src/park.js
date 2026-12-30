@@ -1,3 +1,8 @@
+import {buildOutfarms} from './outfarms.js';
+import {buildVillageEdges} from './villageEdges.js';
+import {buildValleyLand} from './valleyLand.js';
+import {outCentres} from './outfarmPlan.js';
+import {edgeLots} from './villageEdgesPlan.js';
 import {buildIsland} from './island.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 import {terrain,shore,trees} from './estate.js';
@@ -27,46 +32,49 @@ const greens=[0x465e32,0x607b39,0x354f32,0x75873e,0x4f6b33,0x394f2f];
 function meadow() {
   surface(1);
   const coords=[];
-  for(let v=-1940;v<1710;) {
+  for(let v=-2460;v<2460;) {
     coords.push(v);
-    v+=v< -975 || v>860?68:v< -192 || v>179?7:4;
+    v+=v< -1140 || v>940?24:v< -192 || v>179?7:4;
   }
   // Meet the edges of the raised apron exactly.
   coords.push(-36.5,13.5,20.5,36.5,87.5);
   coords.sort((a,b)=>a-b);
+  // Subdivide the channel cells only. Adjacent cells use the same
+  // number of samples along their shared edge, including at changes of scale.
   const rows=coords.map(z=>coords.map(x=>[x,terrain(x,z),z]));
+  const fine=coords.map((z,j)=>coords.map((x,i)=>{
+    if(!i || !j) return false;
+    const dx=x-coords[i-1],dz=z-coords[j-1];
+    return bank(x-dx/2,z-dz/2)<6+Math.hypot(dx,dz)/2;
+  }));
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
     const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
-    const mown=Math.abs(x)<90 && z<107 && z> -100;
-    const color=mown?0x8b984f:0x85904b;
-    const grass=tint(color,.98+.04*rng());
-    // Cut fine banks only along the brooks. On the outside edge of
-    // the strip, interpolate to meet the adjoining coarse triangles.
-    if(bank(x,z)>22) quad(a[i-1],a[i],b[i],b[i-1],grass);
-    else {
-      const n=5;
-      const patch=(u,v)=>{
-        const X=x+(1-u)*(coords[i-1]-x),Z=z+(1-v)*(coords[j-1]-z);
-        const Y=(a[i-1][1]*(1-u)+a[i][1]*u)*(1-v)+(b[i-1][1]*(1-u)+b[i][1]*u)*v;
-        const border=(u===0&&bank(coords[i-1],z)>22)||(v===0&&bank(x,coords[j-1])>22)
-          ||(u===1&&bank(coords[i+1],z)>22)||(v===1&&bank(x,coords[j+1])>22);
-        return [X,border?Y:terrain(X,Z),Z];
-      };
-      let prev;
-      for(let v=0;v<=n;v++) {
-        const row=Array.from({length:n+1},(_,u)=>patch(u/n,v/n));
-        if(prev) for(let u=0;u<n;u++) quad(prev[u],prev[u+1],row[u+1],row[u],grass);
-        prev=row;
+    const grass=tint(Math.abs(x)<90 && z<107 && z> -100?0x8b984f:0x85904b,.98+.04*rng());
+    if(!fine[j][i]) { quad(a[i-1],a[i],b[i],b[i-1],grass); continue; }
+    const dx=x-coords[i-1],dz=z-coords[j-1];
+    const nx=Math.ceil(dx/1.55),nz=Math.ceil(dz/1.55);
+    let prev;
+    for(let v=0;v<=nz;v++) {
+      const row=[];
+      for(let u=0;u<=nx;u++) {
+        const X=x-(1-u/nx)*dx,Z=z-(1-v/nz)*dz;
+        const border=(!u&&!fine[j][i-1]) || (u===nx&&!fine[j][i+1]) ||
+          (!v&&!fine[j-1][i]) || (v===nz&&!fine[j+1]?.[i]);
+        const y=border ? (a[i-1][1]*(1-u/nx)+a[i][1]*u/nx)*(1-v/nz)
+          +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
+        row.push([X,y,Z]);
       }
+      if(prev) for(let u=1;u<=nx;u++) quad(prev[u-1],prev[u],row[u],row[u-1],grass);
+      prev=row;
     }
   }
   surface(0);
   // Successive wooded ridges close the valley.
   for(let j=0;j<3;j++) {
     function edge(t,top) {
-      const r=760+j*247+758*Math.max(0,-Math.sin(t));
-      const y=top?88+j*46+23*Math.sin(9*t+j)+18*Math.sin(t*17)+10*Math.sin(t*41+j)+rng()*11:-5;
-      return [Math.sin(t)*r,y,Math.cos(t)*r+155];
+      const r=(2360+j*210)/Math.max(Math.abs(Math.cos(t)),Math.abs(Math.sin(t)));
+      const y=top?146+j*46+23*Math.sin(9*t+j)+18*Math.sin(t*17)+10*Math.sin(t*41+j)+rng()*11:-5;
+      return [Math.sin(t)*r,y,Math.cos(t)*r];
     }
     let a=edge(0,true);
     const first=a;
@@ -179,13 +187,16 @@ function woodland() {
       const [a,b]=path[j-1],[c,d]=path[j],n=Math.ceil(Math.hypot(c-a,d-b)/1.5)||1;
       for(let k=0;k<=n;k++) {
         const x=a+(c-a)*k/n,z=b+(d-b)*k/n;
+        if(x< -1020 || x>700 || z< -630 || z>945) continue;
         for(let i=-Math.ceil(r);i<=r;i++) for(let l=-Math.ceil(r);l<=r;l++)
           if(i*i+l*l<=r*r) occupied.add(key(x+i,z+l));
       }
     }
   }
   function plant(x,z,h,detail,color) {
-    if(occupied.has(key(x,z)) || bank(x,z)<4 || shore(x,z)<5 ||
+    if(outCentres.some(([a,b])=>Math.abs(x-a)<60 && Math.abs(z-b)<80) ||
+       edgeLots.some(([a,b,w,d])=>Math.abs(x-a)<13 && Math.abs(z-b)<13 && Math.hypot(x-a,z-b)<Math.hypot(w,d)/2+3) ||
+       occupied.has(key(x,z)) || bank(x,z)<4 || shore(x,z)<5 ||
        lodges.some(([a,b,w,d])=>Math.abs(x-a)<w/2+4&&Math.abs(z-b)<d/2+4) ||
        (x< -420 && z>126 && z<293) || Math.hypot(x+27,z-255)<10 ||
        Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
@@ -380,4 +391,5 @@ export function buildPark() {
   buildApproach(tree,terrain); buildChurches(tree);
   buildHouses(tree,terrain); buildCivic(tree,terrain,frame);
   buildIsland(terrain);
+  buildVillageEdges(tree); buildOutfarms(tree); buildValleyLand();
 }
