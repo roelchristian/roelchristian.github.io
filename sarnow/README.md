@@ -6,7 +6,9 @@ From the repository root, run `python3 -m http.server 8000` and visit <http://lo
 
 ## Walking
 
-Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shift to quicken the pace. On a touchscreen use the pad and drag with a second finger. H opens the controls, Space hides the interface and F toggles full screen where supported.
+Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shift to quicken the pace. The on-screen pads also work with a mouse. Hold or slide on the left to walk and the right to look. The left centre button switches pace and the right levels the view. Press C or use the gamepad icon to toggle the pads.
+
+The north-up minimap follows your position. Its red arrow indicates your heading. Select the minimap to open the estate plan, then choose a numbered pin or a named viewpoint to go there. Escape closes the plan. Press M or use the map icon to toggle the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported.
 
 Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. The survey moves horizontally at a fixed height. Select a ground view to resume walking.
 
@@ -28,6 +30,8 @@ The lake outline is traced approximately. Slopes, planting, distant ridges, subs
 | mesh.js | Geometry primitives, packed vertex data and spatial batches |
 | shaders.js | Surface materials, sunlight, atmosphere and ripples |
 | renderer.js | Camera, visibility, static shadow map and planar lake reflection |
+| map.js | North-up minimap, heading and interactive estate plan |
+| pads.js | Simultaneous pointer controls, pace and levelling |
 | main.js | Input, viewpoint selection, sizing and animation |
 
 Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. The checks exercise geometry generation and the walking route. Also inspect all five views in a WebGL 2 browser when changing shaders or camera parameters.

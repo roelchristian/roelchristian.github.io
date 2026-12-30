@@ -5,7 +5,7 @@ body { margin:0; overscroll-behavior:none; overflow:hidden; user-select:none }
 #world { cursor:grab; outline:none; touch-action:none }
 #world:active { cursor:grabbing }
 .shading { pointer-events:none; background:linear-gradient(#10232e50,transparent 20%,transparent 69%,#0e1c1c87),radial-gradient(ellipse,transparent 57%,#0c1c251f) }
-header, .actions, footer, #stick { position:fixed; transition:opacity .25s }
+header, .actions, footer, #minimap, .pad { position:fixed; transition:opacity .25s }
 header { display:flex; align-items:center; left:3vw; top:4vh; gap:14px; pointer-events:none; text-shadow:0 1px 7px #13283077 }
 header img { width:43px; filter:brightness(0) invert(1) sepia(.25) drop-shadow(0 1px 3px #0003) }
 h1 { font-size:clamp(31px,3.2vw,48px); font-weight:400; line-height:1; margin:0 0 7px; letter-spacing:.016em }
@@ -22,7 +22,7 @@ nav { display:flex; align-items:center; background:#132422de; backdrop-filter:bl
 nav button { padding:11px clamp(13px,1.9vw,28px); font-size:17px; letter-spacing:.015em; border-radius:30px }
 nav button:hover { background:#ffffff22 }
 nav button[aria-pressed=true] { background:#fcf2da; color:#253029 }
-.hide :is(header,footer,.actions,nav,.shading) { opacity:0; pointer-events:none }
+.hide :is(header,footer,.actions,nav,.shading,#minimap,.pad) { opacity:0; pointer-events:none }
 dialog { color:#21312c; background:#fff7e7; padding:34px; width:min(440px,92vw); border:none; border-radius:8px; font-size:17px; line-height:1.42 }
 dialog::backdrop { background:#0f201e88 }
 dialog form { float:right; line-height:1; font-size:28px }
@@ -30,10 +30,7 @@ dialog small { color:#7a673d; font-size:10px }
 dialog h2 { font-weight:400; font-size:31px; margin:16px 0 }
 dl { display:grid; grid-template-columns:1fr auto; gap:9px; border-block:1px solid #ad9e81; padding:18px 0; font:14px/1.4 system-ui,sans-serif }
 dd { text-align:right; margin:0 }
-#stick { display:none; bottom:22%; left:7vw; width:94px; height:94px; background:#13242245; border:1px solid #fff9; border-radius:50%; touch-action:none }
-#stick span { display:block; margin:27px; width:38px; height:38px; border-radius:50%; background:#fff9e9a1 }
 #status { display:grid; place-content:center; text-align:center; font-size:24px; background:#182e29; padding:6vw }
-@media (any-pointer:coarse) { #stick { display:block } }
 @media (max-width:650px) {
   header { left:5vw; gap:9px }
   header img { width:32px }
@@ -45,5 +42,82 @@ dd { text-align:right; margin:0 }
 }
 @media (max-height:490px) {
   #hint { display:none }
-  #stick { bottom:27%; left:4vw }
+}
+
+[hidden] { display:none !important }
+.actions button[aria-pressed=true], .pad .hub[aria-pressed=true] { background:#fcf2da; color:#203a36 }
+#minimap {
+  width:clamp(150px,15vw,208px); aspect-ratio:1; top:calc(4vh + 58px); right:3vw;
+  border:1px solid #fff7db; background:#213631; padding:4px; border-radius:50%;
+  box-shadow:0 3px 14px #162e3055; overflow:hidden; cursor:zoom-in;
+}
+#minimap canvas { display:block; width:100%; height:100%; border-radius:50% }
+#minimap span {
+  position:absolute; top:3px; left:50%; transform:translateX(-50%); font:bold 12px/22px Georgia,serif;
+  background:#213631; width:22px; border-radius:0 0 50% 50%;
+}
+#minimap:hover { box-shadow:0 0 0 2px #fff4d3,0 3px 14px #162e3055 }
+#plan { width:min(94vw,71vh,660px); padding:20px 24px 16px; text-align:center }
+#plan form { position:absolute; right:16px; top:12px }
+#plan h2 { margin:0 0 9px; font-size:26px }
+#plan p { margin:10px 0 0; font-size:14px }
+.sheet { position:relative; aspect-ratio:1.14; border:1px solid #998d6c; outline:1px solid #998d6c; outline-offset:3px }
+.sheet canvas { width:100%; height:100%; display:block }
+#places { display:flex; flex-wrap:wrap; justify-content:center; margin-top:14px; gap:4px }
+#places button { background:#e9e4cd; padding:8px; border-radius:5px; font-size:15px }
+#places b { color:#615638; font-weight:normal; font-variant-numeric:lining-nums; margin-right:5px }
+#places button:hover, #places button:hover b { color:#fff7e7; background:#213631 }
+.pin { position:absolute; transform:translate(-50%,-50%); width:26px; height:26px; font-size:15px;
+  padding:0; border:1px solid #fff4db; border-radius:50%; background:#213631; color:#fff4db; box-shadow:0 1px 4px #393b284d }
+.pin:hover, .pin:focus-visible { background:#994a2c }
+.pad {
+  bottom:max(5vh,34px); width:clamp(126px,11vw,154px); aspect-ratio:1; touch-action:none;
+  border:1px solid #fff9dfaf; border-radius:50%; background:#14252277;
+  box-shadow:0 3px 12px #10242035; backdrop-filter:blur(4px); -webkit-user-select:none;
+}
+#move { left:3vw }
+#look { right:3vw }
+.pad button { display:grid; place-items:center; position:absolute; width:33.333%; height:33.333%; border-radius:50%; padding:0; touch-action:none }
+.pad .hub { inset:33.333%; background:#10292382; border:1px solid #fff8dc88 }
+.pad button.active, .pad button:active { background:#fff5e0; color:#213631 }
+.pad svg { width:50%; pointer-events:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.pad span { position:absolute; top:calc(100% + 6px); left:0; width:100%; text-align:center; pointer-events:none;
+  font:11px/1.2 system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; text-shadow:0 1px 4px #000 }
+@media (max-width:920px), (any-pointer:coarse) {
+  .pad { bottom: max(18vh,128px); width:126px }
+  #minimap { width:136px }
+}
+@media (max-width:650px) {
+  #minimap { width:120px; right:5vw; top:calc(4vh + 53px) }
+  .actions { gap:6px }
+  .actions button { width:37px; height:37px }
+  #move { left:5vw }
+  #look { right:5vw }
+  #plan { padding:18px 16px 14px }
+  #places button { font-size:14px }
+  .pin { width:23px; height:23px }
+}
+@media (max-width:360px) {
+  header { gap:5px; left:3vw }
+  h1 { font-size:25px }
+  .date { font-size:8px }
+  .actions { right:3vw; gap:3px }
+  .actions button { width:34px; height:34px }
+}
+@media (max-height:540px) {
+  .pad { width:110px; bottom:77px }
+  .pad span { display:none }
+  #minimap { width:104px; top:calc(4vh + 48px) }
+}
+@media (max-height:540px) and (min-width:520px) {
+  #plan { width:min(94vw,620px); padding:14px 18px; display:none }
+  #plan[open] { display:grid; grid-template-columns: min(49vw,94vh) 1fr; column-gap:18px; align-items:center }
+  #plan .sheet { grid-column:1; grid-row:1/5 }
+  #plan small, #plan h2, #plan #places, #plan p { grid-column:2; margin:0 }
+  #plan small { padding-top:10px }
+  #plan form { right:6px; top:3px }
+  #places button { font-size:14px; padding:6px }
+}
+@media (max-height:405px) and (min-width:520px) {
+  #minimap { right:calc(3vw + 124px) }
 }

@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict';
+import {project,heading} from '../src/map.js';
 import {buildPark} from '../src/park.js';
 import {buildPalace} from '../src/palace.js';
 import {batches} from '../src/mesh.js';
 import {ground,canStand,views,fall} from '../src/estate.js';
+
+// Positive X is south and positive Z is west. Map headings must agree
+// with forward motion in both ground and aerial views.
+for(const view of views) {
+  assert.deepEqual(project(view.x,view.z,view,1),[0,0]);
+  const [u,v]=project(view.x+Math.sin(view.yaw),view.z-Math.cos(view.yaw),view,1);
+  const [dx,dy]=heading(view.yaw);
+  assert.ok(Math.hypot(dx-u,dy-v)<1e-10);
+}
+assert.deepEqual(project(1,2,{x:0,z:0},3),[-6,3]);
 
 buildPark();
 buildPalace();
@@ -30,4 +41,4 @@ for(let z=7;z<=341;z+=.125) {
   assert.ok(Math.abs(previous-height)<.36,'Step at '+z);
   previous=height;
 }
-console.log('Estate geometry, viewpoints, boundaries and terrace-to-pier route passed.');
+console.log('Estate geometry, map bearings, viewpoints, boundaries and terrace-to-pier route passed.');

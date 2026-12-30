@@ -2,13 +2,17 @@ import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
 import {ground,canStand,views,clamp} from './estate.js';
+import {estateMap} from './map.js';
+import {walkingPads} from './pads.js';
 
 const $=selector=>document.querySelector(selector);
-const canvas=$('#world'), dialog=$('dialog'), hint=$('#hint');
-const stick=$('#stick'), keys=new Set(), camera={};
-let drag=null, thumb=null, dx=0,dy=0, survey=false;
+const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
+const keys=new Set(), camera={};
+const pads=walkingPads(camera);
+const updateMap=estateMap(camera,go,resetInput);
+let drag=null, survey=false;
 const touch=matchMedia('(any-pointer:coarse)').matches;
-if(touch) hint.textContent='Use the pad to walk · Drag to look around';
+if(touch) hint.textContent='Left pad to walk · Right pad or drag to look';
 const buttons=views.map((view,i)=>{
   const button=document.createElement('button');
   button.textContent=view.label;
@@ -18,6 +22,7 @@ const buttons=views.map((view,i)=>{
   return button;
 });
 function go(i) {
+  resetInput();
   const v=views[i];
   survey=!!v.y;
   Object.assign(camera,v,{y:v.y ?? ground(v.x,v.z)+1.69});
@@ -25,8 +30,7 @@ function go(i) {
   canvas.focus({preventScroll:true});
 }
 function resetInput() {
-  keys.clear(); drag=thumb=null; dx=dy=0;
-  stick.firstElementChild.style.transform='';
+  keys.clear(); drag=null; pads.clear();
 }
 function help() {
   resetInput();
@@ -42,6 +46,11 @@ $('#help').onclick=help;
 window.addEventListener('blur',resetInput);
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(plan.open) {
+    if(e.code==='KeyM') plan.close();
+    if(/^[1-5]$/.test(e.key)) {plan.close();go(Number(e.key)-1);}
+    return;
+  }
   if(e.code==='KeyH' && !e.repeat) {help();return;}
   if(dialog.open || (e.code==='Space' && e.target.tagName==='BUTTON')) return;
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
@@ -49,7 +58,9 @@ window.addEventListener('keydown',e=>{
   keys.add(e.code);
   if(/^[1-5]$/.test(e.key)) go(Number(e.key)-1);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
-  if(e.code==='Space') document.body.classList.toggle('hide');
+  if(e.code==='KeyM') $('#map-toggle').click();
+  if(e.code==='KeyC') $('#pad-toggle').click();
+  if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}
   if(e.code==='Escape') document.body.classList.remove('hide');
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -67,28 +78,18 @@ canvas.onpointermove=e=>{
   hint.style.opacity=0;
 };
 canvas.onlostpointercapture=()=>{drag=null;};
-stick.onpointerdown=e=>{
-  thumb=e.pointerId;
-  stick.setPointerCapture(thumb);
-  stick.onpointermove(e);
-};
-stick.onpointermove=e=>{
-  if(thumb!==e.pointerId) return;
-  const {x,y,width}=stick.getBoundingClientRect();
-  const a=e.clientX-x-width/2,b=e.clientY-y-width/2,r=Math.max(32,Math.hypot(a,b));
-  dx=a/r; dy=-b/r;
-  stick.firstElementChild.style.transform='translate('+dx*29+'px,'+(-dy*29)+'px)';
-};
-stick.onlostpointercapture=()=>{thumb=null;dx=dy=0;stick.firstElementChild.style.transform='';};
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 function step(dt) {
-  const turn=pressed('ArrowRight')-pressed('ArrowLeft');
+  const pad=pads.read(dt);
+  const turn=pad.turn+pressed('ArrowRight')-pressed('ArrowLeft');
+  camera.pitch=clamp(camera.pitch+pad.tilt*dt*1.10,-1.48,1.4);
+  if(turn || pad.tilt) hint.style.opacity=0;
   camera.yaw+=turn*dt*1.49;
-  const f=dy+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
-  const r=dx+pressed('KeyD')-pressed('KeyA');
+  const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
+  const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(!f&&!r) return;
   hint.style.opacity=0;
-  const speed=survey?55:pressed('ShiftLeft','ShiftRight')?8.5:touch?4.4:2.65;
+  const speed=survey?55:(pad.quick||pressed('ShiftLeft','ShiftRight'))?8.5:touch?4.4:2.65;
   const n=Math.ceil(dt*speed/.18)||1;
   const amount=dt*speed/(n*Math.max(1,Math.hypot(f,r)));
   const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
@@ -125,6 +126,7 @@ function start() {
         camera.y+=(ground(camera.x,camera.z)+1.69-camera.y)*.3;
       }
       step(Math.min(.1,(now-previous)*.001));
+      updateMap(survey);
       previous=now;
       render(camera,still?0:now*.001);
       requestAnimationFrame(frame);

@@ -16,17 +16,48 @@
     <div><h1>Sarnów</h1><div class="date">Galicia &nbsp;·&nbsp; 1895</div></div>
   </header>
   <div class="actions">
+    <button id="map-toggle" aria-label="Minimap" aria-pressed="true" aria-controls="minimap" title="Minimap (M)">
+      <svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19 M15 5V22"/></svg>
+    </button>
+    <button id="pad-toggle" aria-label="On-screen controls" aria-pressed="true" aria-controls="pads" title="On-screen controls (C)">
+      <svg viewBox="0 0 24 24"><path d="M7 5H17Q20 5 21 10L23 18Q22 22 18 19L15 16H9L6 19Q2 22 1 18L3 10Q4 5 7 5Z M5 11H11 M8 8V14 M15 12H17 M18 9H20"/></svg>
+    </button>
     <button id="help" aria-label="Walking controls" title="Controls (H)">?</button>
     <button id="fullscreen" aria-label="Full screen" title="Full screen (F)">
       <svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
     </button>
   </div>
-  <div id="stick" aria-hidden="true"><span></span></div>
+  <button id="minimap" aria-label="Open estate plan" aria-haspopup="dialog" title="Open estate plan">
+    <canvas aria-hidden="true"></canvas>
+    <span aria-hidden="true">N</span>
+  </button>
+  <div id="pads">
+    <div class="pad" id="move" role="group" aria-label="Walk">
+      <button class="hub" aria-label="Quick pace" title="Quick pace" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M5 13 12 6 19 13 M5 19 12 12 19 19"/></svg>
+      </button>
+      <span>Walk</span>
+    </div>
+    <div class="pad" id="look" role="group" aria-label="Look around">
+      <button class="hub" aria-label="Level the view" title="Level the view">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2V8 M12 16V22 M2 12H8 M16 12H22"/></svg>
+      </button>
+      <span>Look</span>
+    </div>
+  </div>
   <footer>
     <p id="hint">Drag to look &nbsp; · &nbsp; WASD to walk &nbsp; · &nbsp; Shift to quicken pace</p>
     <nav aria-label="Estate viewpoints"></nav>
   </footer>
-  <dialog aria-labelledby="controls">
+  <dialog id="plan" aria-labelledby="plan-title">
+    <form method="dialog"><button aria-label="Close plan">×</button></form>
+    <small>Sarnów &nbsp; / &nbsp; 1895</small>
+    <h2 id="plan-title">The estate</h2>
+    <div class="sheet"><canvas aria-label="North-up plan of the palace and Great Lake. The red arrow marks your position."></canvas></div>
+    <div id="places" aria-label="Go to a viewpoint"></div>
+    <p>Choose a viewpoint to go there. The red arrow shows your position and heading.</p>
+  </dialog>
+  <dialog id="guide" aria-labelledby="controls">
     <form method="dialog"><button aria-label="Close">×</button></form>
     <small>Sarnów &nbsp; / &nbsp; 1895</small>
     <h2 id="controls">Walking the estate</h2>
@@ -36,9 +67,11 @@
       <dt>Walk</dt><dd>W A S D or ↑ ↓</dd>
       <dt>Quicken pace</dt><dd>Hold Shift</dd>
       <dt>Go to a view</dt><dd>1 – 5</dd>
-      <dt>Hide the controls</dt><dd>Space</dd>
+      <dt>Minimap</dt><dd>M</dd>
+      <dt>On-screen controls</dt><dd>C</dd>
+      <dt>Hide the interface</dt><dd>Space</dd>
     </dl>
-    <p>On touchscreens, steer with the left pad and drag elsewhere to look. In Survey, movement stays at a fixed altitude. Select any other view to walk again.</p>
+    <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap for the estate plan. In Survey you move at a fixed altitude.</p>
     <small>The palace and Great Lake &nbsp; · &nbsp; v0.1</small>
   </dialog>
   <div id="status" role="status"><div>Opening Sarnów…</div></div>
