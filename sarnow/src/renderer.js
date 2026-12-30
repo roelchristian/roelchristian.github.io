@@ -1,3 +1,4 @@
+import {buildService,serviceLight,serviceFragment} from './serviceInterior.js';
 import {house} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
@@ -225,7 +226,8 @@ export function renderer(canvas) {
   gl.bindFramebuffer(FB,null);
 
   let last='', lastWater=-1, drawHorse, lastHorse;
-  let palace,rooms,drawDoors,chapelMesh,fall;
+  let palace, rooms,drawDoors,chapelMesh,fall,serviceShader,serviceWash;
+  const serviceMeshes=new Map();
   const seeFloors=new Map();
   let light, litMinute, pending, lastLight=-Infinity;
   function lighting(u) {
@@ -248,7 +250,7 @@ export function renderer(canvas) {
       pending=null;
     }
     const {x,y,z,yaw,pitch,parish}=camera;
-    const chapel=parish===family, enclosed=camera.inPalace || chapel;
+    const chapel=parish===family, enclosed=camera.inPalace || chapel || !!camera.service;
     if(chapel) loadStatuary();
     if(parish || x< -660 && z< -30 && z> -150) loadPaintings();
     if(parish===greek || Math.abs(x-greek.x)<34 && Math.abs(z-greek.z)<34) loadFeasts();
@@ -262,7 +264,7 @@ export function renderer(canvas) {
     // time edit, or stopping the clock, always displays the exact instant.
     const now=performance.now();
     const {day,sky:[cloud,rain,snow],heat}=report;
-    const falling=!still && !camera.inPalace && !camera.inSee && !parish && rain+snow>.035;
+    const falling=!still && !enclosed && !camera.inSee && !parish && rain+snow>.035;
     const relight=report!==season || minutes!==litMinute && (!running || !light ||
       (now-lastLight>=33 && Math.abs(minutes-litMinute)>=1/60));
     if(relight) {
@@ -275,7 +277,7 @@ export function renderer(canvas) {
       lastLight=now;
     }
     const wickets=wicketAngles(x,z,still);
-    if(!camera.inPalace) cast(x,z,angle,light.sun,wickets);
+    if(!camera.inPalace && !camera.service) cast(x,z,angle,light.sun,wickets);
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
@@ -299,6 +301,22 @@ export function renderer(canvas) {
         gl.uniform3fv(loc.upDir,u);
         gl.uniform2f(loc.lens,fx,fy);
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
+      }
+      if(camera.service) {
+        if(!serviceShader) {
+          serviceShader=program(meshVertex,serviceFragment);
+          // Unit 2 is otherwise used for lake reflections, rebound each pass.
+          serviceWash=texture(2,480,384,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,serviceLight());
+        }
+        if(!serviceMeshes.has(camera.service)) {
+          const mesh=localMesh(()=>buildService(camera.service));
+          upload(mesh);
+          serviceMeshes.set(camera.service,mesh);
+        }
+        gl.bindTexture(T,serviceWash);
+        set(serviceShader);
+        draw(serviceMeshes.get(camera.service));
+        return;
       }
       if(camera.inPalace) {
         if(!palace) {
@@ -411,7 +429,7 @@ export function renderer(canvas) {
     const fountainVisible=day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,rowing?.yaw,rowing?.stroke].join(',');
+    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,rowing?.yaw,rowing?.stroke].join(',');
     if((relight || key!==last) && lakeVisible && !enclosed) pass(true);
     if(relight || key!==last || pose!==lastHorse || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);

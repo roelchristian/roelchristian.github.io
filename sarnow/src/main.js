@@ -1,3 +1,4 @@
+import {serviceDoor,serviceDoors,crossService,serviceFloor} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
 import {finds,nearby,discoveries} from './forestFinds.js';
@@ -71,7 +72,7 @@ $('#pad-toggle').onclick=()=>changeSetting('pads',!settings.pads);
 applySettings();
 
 // Keep the chosen mode across destinations, suspending it in aerial views.
-const indoors=()=>camera.inSee||camera.inPalace||camera.inChurch;
+const indoors=()=>!!camera.service||camera.inSee||camera.inPalace||camera.inChurch;
 function syncRide() {
   const afloat=!!camera.boat;
   camera.footOnly=undefined;
@@ -83,7 +84,7 @@ function syncRide() {
   if(ride) {
     ride.disabled=survey||indoors()||afloat;
     ride.setAttribute('aria-pressed',camera.mounted);
-    ride.title=afloat?'Go ashore to ride':camera.inSee?'Leave the Seehaus to ride':camera.inPalace?'Leave the palace to ride':camera.parish===family?'Leave the chapel to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
+    ride.title=afloat?'Go ashore to ride':camera.service?'Leave the '+camera.service+' to ride':camera.inSee?'Leave the Seehaus to ride':camera.inPalace?'Leave the palace to ride':camera.parish===family?'Leave the chapel to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
   }
 }
 if(ride) ride.onclick=()=>{
@@ -122,6 +123,7 @@ function go(i) {
   camera.gallery=false;
   camera.loft=false;
   camera.stair=null;
+  camera.service=null; camera.serviceRise=0;
   camera.inSee=false; camera.seeLevel=0; camera.seeRise=0;
   camera.inPalace=false;
   camera.palaceRise=0;
@@ -157,13 +159,13 @@ function updateDoor() {
     }
   }
   if(!door) return;
-  const site=seeDoor(camera,survey)||palaceDoor(camera,survey)||churchDoor(camera,survey);
+  const site=serviceDoor(camera,survey)||seeDoor(camera,survey)||palaceDoor(camera,survey)||churchDoor(camera,survey);
   if(!site) {
     if(!door.hidden) door.hidden=true;
     return;
   }
   const key=indoors()?'X':'E';
-  const label=(indoors()?'Leave ':'Enter ')+(site.see?'Seehaus':site.palace?'palace':site.chapel?site.name:'church');
+  const label=(indoors()?'Leave ':'Enter ')+(site.service|| (site.see?'Seehaus':site.palace?'palace':site.chapel?site.name:'church'));
   if(!door.hidden && door.querySelector('span').textContent===label) return;
   door.setAttribute('aria-keyshortcuts',key);
   door.querySelector('kbd').textContent=key;
@@ -171,16 +173,16 @@ function updateDoor() {
   door.hidden=false;
 }
 function useDoor() {
-  const site=seeDoor(camera,survey)||palaceDoor(camera,survey)||churchDoor(camera,survey);
+  const site=serviceDoor(camera,survey)||seeDoor(camera,survey)||palaceDoor(camera,survey)||churchDoor(camera,survey);
   if(site) passDoor(site);
 }
 function passDoor(site) {
   resetInput();
   riding=false;
   motion={};
-  Object.assign(camera,site.see?crossSee(camera,site):site.palace?crossPalace(!camera.inPalace,site):crossThreshold(!camera.inChurch,site),{water:'',wake:0});
+  Object.assign(camera,site.service?crossService(camera,site):site.see?crossSee(camera,site):site.palace?crossPalace(!camera.inPalace,site):crossThreshold(!camera.inChurch,site),{water:'',wake:0});
   syncRide();
-  camera.y=eyeHeight(false)+(camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?22:camera.parish===family?chapelHeight(camera.x,camera.z):camera.inChurch?terrain(site.x,site.z)+site.floor:ground(camera.x,camera.z));
+  camera.y=eyeHeight(false)+(camera.service?serviceFloor:camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?22:camera.parish===family?chapelHeight(camera.x,camera.z):camera.inChurch?terrain(site.x,site.z)+site.floor:ground(camera.x,camera.z));
   updateDoor();
   canvas.focus({preventScroll:true});
 }
@@ -386,7 +388,7 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={peonies:peonyView.label,wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   if(Object.hasOwn(groundViews,entry) || ['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
@@ -398,6 +400,10 @@ export function start() {
     if(entry==='map-room') Object.assign(camera,{x:-21.96,z:-5.26,yaw:-.97,pitch:-.14});
     if(entry==='state-stair') Object.assign(camera,{x:-10.82,z:-16.595,yaw:-Math.PI/2,pitch:.27});
     if(entry==='first-floor') Object.assign(camera,{palaceRise:storey,y:22+storey+eyeHeight(false)});
+  }
+  if(entry==='kitchen'||entry==='annexe'||entry==='annex') {
+    passDoor(serviceDoors.find(d=>d.service===(entry==='kitchen'?'kitchen':'annexe')));
+    if(entry==='kitchen') Object.assign(camera,{x:54.15,z:-36.2,yaw:2.61,pitch:-.14});
   }
   if(entry==='chapel-interior' || entry==='sacristy') passDoor(chapelDoors[Number(entry==='sacristy')]);
   if(entry==='boats') {

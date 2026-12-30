@@ -1,3 +1,4 @@
+import {kitchen,lower,upper,flight} from './servicePlan.js';
 import {roomAt} from './illumination.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {buildings,walls,crossings} from './grounds.js';
@@ -68,6 +69,23 @@ export function frame(x,y,z,angle=0) {
   return {p,block,roof,bay};
 }
 
+// Both elevations use the openings of the corresponding indoor plan.
+function serviceFront(p) {
+  const y=.29+(p.upper?flight:0);
+  for(const b of [...p.windows,...p.doors]) {
+    if(!b.side) continue;
+    const door=p.doors.includes(b);
+    const face=frame(b.x,22,b.z,b.vertical?0:Math.PI/2);
+    const sill=door?0:p===kitchen?.86:.79;
+    face.bay(0,y+sill,0,b.width,door?2.21:p===kitchen?2.42:1.76,
+      b.vertical?b.dz:-b.dx,door?'door':'window');
+    if(door) for(let i=0;i<2;i++) {
+      const a=.52-i*.26;
+      box(b.x+b.dx*a,22,b.z+b.dz*a,b.vertical?b.width+.36:.32,
+        (i+1)*.142,b.vertical?.32:b.width+.36,plinth);
+    }
+  }
+}
 function outbuilding([kind,x,z,w,d,h,bays]) {
   const long=w>d, W=long?w:d,D=long?d:w;
   const base=terrain(x,z), angle=long?0:Math.PI/2;
@@ -85,25 +103,27 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
     block(a,h+rise-2,.52,.75,3.1,.7,brick);
     block(a,h+rise+1,.52,1,.21,.97,plinth);
   }
+  if(two || kind==='kitchen') {
+    serviceFront(two?lower:kitchen);
+    if(two) serviceFront(upper);
+    return;
+  }
   for(const side of [-1,1]) {
     for(let j=0;j<bays;j++) {
       const a=W*((j+.5)/bays-.5);
-      const door=kind==='kitchen'?(side===1?j===1||j===5:j===3):
-        two?j===0&&side===1:j===Math.floor(bays/2);
+      const door=j===Math.floor(bays/2);
       // The detailed fronts in stableDetails.js replace this side entirely.
       if((x===61 && side===-1)||(kind==='coach' && side===1)) continue;
       if(yard && x!==61 && side===1) bay(a,.04,D/2,Math.min(W/bays-.86,4.5),h-.95,side,'barn');
       else if(door) bay(a,.05,side*D/2,1.54,2.67,side,'door');
-      else bay(a,1.08,side*D/2,1.22,two?1.65:1.85,side,lime?'shutter':'window');
-      if(two) bay(a,4.04,side*D/2,1.22,1.74,side);
+      else bay(a,1.08,side*D/2,1.22,1.85,side,lime?'shutter':'window');
     }
     const end=frame(x,base,z,angle+Math.PI/2);
     const n=Math.max(1,Math.floor(D/3.15));
     for(let i=0;i<n;i++) {
       const a=D*((i+.5)/n-.5);
-      const door=(two || kind==='kitchen' || kind==='gardener') && i===Math.floor(n/2);
+      const door=kind==='gardener' && i===Math.floor(n/2);
       end.bay(a,door?.04:1.08,side*W/2,1.22,door?2.6:1.66,side,door?'door':'window');
-      if(two) end.bay(a,4.04,side*W/2,1.22,1.74,side);
     }
   }
 }

@@ -317,5 +317,7 @@ export const views=[
   {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
   ...edgeViews,...outViews,...landViews,woodView,
   {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329},
-  peonyView
+  peonyView,
+  {label:'Kitchen',x:50.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
+  {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01}
 ];

@@ -100,6 +100,14 @@ The [landing](./?view=landing) has a sloping approach and two low boarding tread
 
 The [Seehaus](./?view=seehaus) opens on the carriage side. The Lake house entry in the directory faces the three arches from the lake lawn. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
 
+## Kitchen and servants’ annexe
+
+Start in the [kitchen](./?view=kitchen) or the [servants’ annexe](./?view=annexe). The map entries take you to their doors. Press E to enter and X to leave, or tap the prompt. The north door beside the serving table opens on the covered way to the palace pantry. The east door beyond the serving pantry leads under the shorter roof to the annexe. Both crossings remain open to the yard.
+
+In the annexe, walk straight across the passage and turn right up the first flight. Turn back at the half-landing. The women’s rooms and the senior maid’s chamber are upstairs. Downstairs, the common table seats sixteen, with the cook’s room opposite its southern end. The south door opens into the yard.
+
+Plates XLII and XLIII supply the annexe plan, ten beds below and fourteen above, the two covered ways and the 28 × 13 m kitchen footprint. The upper stair doorway is set slightly north to clear the balustrade. The kitchen divisions, fittings and finishes are interpretations. Run `node sarnow/_tests/service.mjs` to check room access, stairs, entrances and saved visits.
+
 ## Geometry and scope
 
 The 1895 architectural atlas supplies the plan, elevations and principal levels (plates II–XI, XIV, XVI–XXXI, XXXVII–XLIII and XLV–XLVII). One unit is one metre. The origin in plan is at the middle of the main west wall, before the central projection. Positive X runs south, positive Z west and Y is height above ordinary water level (348 m). The terrace is at 370 m. The house spans 84 m. The 22 m main range has two 14 m end wings returning 24 m to the east. The main cornice and ridge rise 11.8 and 20.8 m above the terrace.

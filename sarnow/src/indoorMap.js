@@ -1,3 +1,4 @@
+import {serviceMap,servicePlan} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeMap} from './seeAccess.js';
 import {atBelvedere,centre,benches,spiral} from './belvedere.js';
@@ -213,6 +214,7 @@ function church(ctx,c,site) {
 export function indoorTitle(camera,survey) {
   if(survey || camera.boat) return null;
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
+  if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
   if(camera.inPalace) return upstairs(camera.palaceRise)?'First floor':'Ground floor';
   if(camera.parish===family) {
@@ -274,6 +276,10 @@ function shed(ctx,c,camera,inset) {
 export function indoorBounds(camera,survey) {
   const title=indoorTitle(camera,survey);
   if(!title) return null;
+  if(camera.service) {
+    const p=servicePlan(camera);
+    return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
+  }
   if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-22,width:46,height:84};
   if(camera.inSee) {
     const c=Math.abs(Math.cos(house.angle)),s=Math.abs(Math.sin(house.angle));
@@ -295,6 +301,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   const site=camera.parish;
   ctx.save();
   ctx.scale(scale,scale);
+  if(camera.service) { serviceMap(ctx,c,camera); ctx.restore(); return; }
   if(camera.inSee) { seeMap(ctx,c,camera); ctx.restore(); return; }
   const island=atBelvedere(camera.x,camera.z);
   const eastOrigin=island?centre.z:camera.inPalace?-11:site?.z??299.5;
