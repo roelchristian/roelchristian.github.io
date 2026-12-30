@@ -122,6 +122,19 @@ nav button { display:flex; align-items:center; border-radius:22px; padding:0 17p
 #time-speed button:hover,#seasons button:hover { color:var(--ink) }
 #time-speed button[aria-pressed=true],#seasons button[aria-pressed=true] { background:var(--surface); color:var(--blue); box-shadow:0 1px 4px #1c403524 }
 #time-duration { margin-top:9px; font-size:12px; text-align:center; font-weight:400; color:var(--text2) }
+#time-panel select {
+  width:100%; height:32px; margin:3px 0; border:0; border-radius:8px;
+  font:inherit; font-size:13px; color:var(--ink); background:var(--subtle);
+  padding:0 7px; cursor:pointer
+}
+#time-panel select:focus-visible { outline:2px solid var(--accent) }
+#weather-line,#climate-mean { grid-column:1/-1; font-size:12px; font-weight:400; color:var(--text2) }
+#weather-line { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); margin:8px 0 2px; padding-top:6px }
+#conditions { font-size:14px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums }
+#shuffle-weather { color:var(--blue); font-weight:600; min-height:32px; padding:0 5px }
+#shuffle-weather:disabled { opacity:.5; cursor:default }
+#climate-mean { text-align:center; margin-top:6px }
+#time-duration { margin-bottom:6px }
 .hide #time-panel { display:none }
 body:has(#time-panel:not([hidden])) #hint { visibility:hidden }
 .hide :is(header,footer,.actions,nav,.shading,.orientation,#minimap,.pad) { opacity:0; pointer-events:none }

@@ -1,4 +1,5 @@
-import {cl,sl,openingDay,startDay,sunPath} from './seasons.js';
+import {climateChoices,defaults,weatherAt} from './weather.js';
+import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt} from './seasons.js';
 
 // The estate keeps local solar time. Water, riding and other motion keep
 // real seconds even when a whole day passes in less than half a minute.
@@ -7,6 +8,24 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   const start=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(params.get('time'));
   let minutes=start ? 60*Number(start[1])+Number(start[2]) : 15*60;
   let day=startDay(params);
+  let phase=phaseOf(day),serial=day;
+  let options={...defaults},report,stamp;
+  const newSeed=()=>Math.floor(Math.random()*4294967296);
+  let seed=newSeed();
+  function advance(count) {
+    if(!count) return;
+    serial+=count;
+    if(options.seasonDays===0) {
+      day=1+(day-1+count)%365;
+      phase=phaseOf(day);
+    } else {
+      // Keep the fractional position across midnight and saved visits.
+      phase=(phase+count/options.seasonDays)%4;
+      if(Math.abs(phase-Math.round(phase))<1e-10) phase=Math.round(phase)%4;
+      day=dayAt(phase);
+    }
+    report=null;
+  }
   const lapse=Number(params.get('lapse'));
   let running=speeds.includes(lapse), speed=running?lapse:300;
   let previous=now(), hidden=false;
@@ -14,18 +33,48 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     const t=now();
     if(running && !hidden) {
       minutes+=Math.max(0,t-previous)*speed/60000;
-      day=1+(day-1+Math.floor(minutes/1440))%365;
+      advance(Math.floor(minutes/1440));
       minutes%=1440;
     }
     previous=t;
     return minutes;
   }
   return {
+    get options(){return options;},
+    configure(values) {
+      const next={...defaults};
+      for(const [name,choices] of Object.entries(climateChoices))
+        if(choices.includes(values[name])) next[name]=values[name];
+      if(Object.keys(next).every(k=>next[k]===options[k])) return;
+      tick();
+      options=next;
+      report=null;
+    },
+    shuffle(){seed=newSeed();report=null;},
+    get weather(){
+      const minute=Math.floor(minutes);
+      if(!report || stamp!==minute) {
+        report=weatherAt(day,minute,serial,seed,options);
+        stamp=minute;
+      }
+      return report;
+    },
+    snapshot(){return {minutes,day,running,speed,phase,serial,seed};},
+    restoreCycle(saved){
+      if(Number.isFinite(saved.phase) && saved.phase>=0 && saved.phase<4 &&
+         dayAt(saved.phase)===day) phase=saved.phase;
+      if(Number.isSafeInteger(saved.serial) && saved.serial>0) serial=saved.serial;
+      if(Number.isInteger(saved.seed) && saved.seed>=0 && saved.seed<4294967296) seed=saved.seed;
+      report=null;
+    },
     get day(){return day;},
     setDay(value){
       if(!Number.isInteger(value) || value<1 || value>365) return;
       tick();
       day=value;
+      phase=phaseOf(day);
+      serial=day;
+      report=null;
     },
     get minutes(){return minutes;},
     get running(){return running;},

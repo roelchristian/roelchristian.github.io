@@ -26,6 +26,8 @@ uniform vec3 solar, sun, ambientTint, beam;
 uniform float hour, dusk;
 uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
 uniform float ordinal;
+uniform vec4 front; // cloud, rain, snowfall and haze
+uniform float heat;
 `+skyGLSL;
 
 export const lightSpace = `
@@ -535,6 +537,14 @@ void main(){
         ambient-=.18*smoothstep(22.9,27.4,pos.y);
     }
   }
+  if(interior.w==0.) {
+    if(turf || hedge) base=mix(base,base*vec3(1.17,.88,.71),heat);
+    if(drive || turf || roof || (type>=23. && type<=25.)) {
+      float wet=front.y*(1.-snow)*abs(N.y);
+      base*=1.-.28*wet;
+      base+=vec3(.14,.18,.21)*wet*pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
+    }
+  }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
   if(interior.w>=3.) {
     vec3 q=pos-interior.xyz;
@@ -568,10 +578,11 @@ void main(){
   }
   if(type==43.) lit+=vec3(.25,.025,.005); // sanctuary lamp
   lit+=lamplight(room,pos,N,base);
-  float damp=.35*cycle.y+.62*cycle.z+.53*snow;
+  float damp=.35*cycle.y+.62*cycle.z+.53*snow+front.w*7.;
   float mist=1.-exp(-.00056*d*(1.+damp)-.00000125*d*d);
   vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));
   haze=mix(horizonColour(-view/max(d,.001)),haze,smoothstep(.02,.35,solar.y));
+  haze=mix(haze,vec3(.56,.61,.66)*ambientTint,front.x*.65);
   color=vec4(mix(lit,haze,mist),1.);
 }`;
 
@@ -607,7 +618,8 @@ void main(){
   vec2 q=p.xz;
   float a=noise(q*vec2(.7,3.8)+clock*vec2(.23,.61));
   float b=noise(q*vec2(1.4,8.2)-clock*vec2(.16,.58));
-  vec2 ripple=vec2(a-b,a+b-1.);
+  vec2 ripple=vec2(a-b,a+b-1.)*(1.+front.y*.52);
+  if(front.y>.01) ripple+=front.y*.31*(vec2(noise(q*11.+clock*37.),noise(q*17.-clock*32.))-.5);
   vec3 reflection=texture(reflected,.5+.5*screen+ripple*vec2(.014,.041)).rgb;
   vec3 depth=mix(vec3(.155,.365,.332),vec3(.303,.472,.503),smoothstep(1.,60.,d));
   depth=mix(depth,vec3(.239,.326,.396),cycle.w);
@@ -627,4 +639,41 @@ void main(){
   }
   color=vec4(water+.24*ambientTint*hoofRipples(q,a),1.);
   gl_FragDepth=1.00002-.12/dot(p-eye,forwardDir);
+}`;
+
+// Rain and snow use world-space positions in a repeating volume around
+// the visitor. Test against the scene depth so walls occlude distant drops.
+export const fallVertex=frame+`
+out vec2 uv;
+out float alpha;
+flat out float snow;
+void main(){
+  float id=float(gl_InstanceID);
+  vec3 seed=fract(vec3(id)*vec3(.1031,.1030,.0973));
+  seed+=dot(seed,seed.yzx+33.33);
+  seed=fract((seed.xxy+seed.yzz)*seed.zyx);
+  snow=step(fract(id*.61803),front.z/max(.001,front.y+front.z));
+  vec3 speed=mix(vec3(1.8,-9.-4.*seed.x,.73),vec3(.34,-.75-.64*seed.x,.22),snow);
+  vec3 p=seed*20.+speed*clock-eye;
+  p.xz+=snow*.29*vec2(sin(clock*1.6+id),cos(clock+id));
+  p=mod(p+10.,20.)-10.;
+  float d=length(p);
+  alpha=smoothstep(.55,2.,d)*(1.-smoothstep(7.4,10.,d))*mix(.32,.83,snow);
+  const vec2 corners[6]=vec2[6](vec2(-1.,-1.),vec2(-1.,1.),vec2(1.,1.),
+    vec2(-1.,-1.),vec2(1.,1.),vec2(1.,-1.));
+  uv=corners[gl_VertexID];
+  float radius=mix(.007,.021,snow)*(.75+.55*seed.z);
+  p+=rightDir*radius*uv.x+mix(.012*speed,upDir*radius,snow)*uv.y;
+  float z=dot(p,forwardDir);
+  gl_Position=vec4(vec2(dot(p,rightDir),dot(p,upDir))*lens,z*1.00004-.24,z);
+}`;
+export const fallFragment=`
+in vec2 uv;
+in float alpha;
+flat in float snow;
+uniform vec3 ambientTint;
+out vec4 color;
+void main(){
+  float soft=1.-smoothstep(.23,1.,length(uv));
+  color=vec4(mix(vec3(.69,.79,.89),vec3(.99),snow)*(.32+.68*ambientTint),alpha*soft);
 }`;

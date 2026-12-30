@@ -1,9 +1,10 @@
-import {climate,dateLabel,presets,sunPath} from './seasons.js';
+import {climateChoices} from './weather.js';
+import {dateLabel,presets,sunPath} from './seasons.js';
 
 const format=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const pad=n=>String(n).padStart(2,'0');
 
-export function timeControls(clock,resetInput) {
+export function timeControls(clock,resetInput,changeSetting) {
   const toggle=document.getElementById('time-toggle');
   const panel=document.getElementById('time-panel');
   if(!toggle || !panel) return ()=>{};
@@ -17,13 +18,38 @@ export function timeControls(clock,resetInput) {
   const date=document.getElementById('estate-date');
   const hours=document.getElementById('sun-hours');
   const seasons=panel.querySelectorAll('[data-season]');
-  let minute,running,speed,day;
+  const choices=panel.querySelectorAll('select');
+  const forecast=document.getElementById('conditions');
+  const baseline=document.getElementById('climate-mean');
+  const shuffle=document.getElementById('shuffle-weather');
+  for(const select of choices) {
+    if(select.name!=='seasonDays')
+      for(const value of climateChoices[select.name]) select.add(new Option(value,value));
+    select.onchange=()=>{
+      changeSetting(select.name,select.name==='seasonDays'?Number(select.value):select.value);
+      update();
+    };
+  }
+  shuffle.onclick=()=>{clock.shuffle();update();};
+  let minute,running,speed,day,options,report;
   function update() {
     const now=Math.floor(clock.minutes);
     const changed=day!==clock.day;
+    const configured=options!==clock.options;
+    if(configured) {
+      options=clock.options;
+      for(const choice of choices) choice.value=options[choice.name];
+      shuffle.disabled=options.variability==='Off';
+    }
+    if(report!==clock.weather) {
+      report=clock.weather;
+      const value=Math.round(report.temp)+' °C · '+report.condition;
+      if(forecast.textContent!==value) forecast.textContent=value;
+      if(changed) baseline.textContent='Galicia · Historical mean '+report.mean.toFixed(1)+' °C';
+    }
     if(changed) {
       day=clock.day;
-      const {season}=climate(day),{rise,set}=sunPath(day);
+      const {season}=report,{rise,set}=sunPath(day);
       date.textContent=dateLabel(day);
       document.getElementById('visit-date').textContent=date.textContent+' ';
       year.value=day;
@@ -49,12 +75,16 @@ export function timeControls(clock,resetInput) {
       lapse.setAttribute('aria-checked',running);
       lapse.querySelector('span').textContent=running?'On':'Off';
     }
-    if(speed!==clock.speed) {
+    if(configured || speed!==clock.speed) {
       speed=clock.speed;
       rates.forEach(button=>button.setAttribute('aria-pressed',+button.dataset.rate===speed));
       const seconds=86400/speed;
-      const minutes=Math.floor(seconds/60), rest=seconds%60;
-      duration.textContent=speed===1?'Real time':'A day in '+[minutes&&minutes+' min',rest&&rest+' s'].filter(Boolean).join(' ');
+      function span(s) {
+        const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;
+        return [d&&d+' d',h&&h+' h',m&&m+' min',s%60&&(s%60)+' s'].filter(Boolean).join(' ');
+      }
+      duration.textContent=(speed===1?'Real time':'Day '+span(seconds))+
+        (options.seasonDays?' · Season '+span(seconds*options.seasonDays):' · 365-day year');
     }
   }
   function seek(minutes) {
@@ -81,6 +111,7 @@ export function timeControls(clock,resetInput) {
     panel.hidden=!open;
     toggle.setAttribute('aria-expanded',open);
     if(open) {
+      panel.scrollTop=0;
       resetInput();
       (keyboard?slider:panel).focus({preventScroll:true});
     } else if(keyboard) document.getElementById('world').focus({preventScroll:true});

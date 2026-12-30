@@ -13,8 +13,9 @@ assert.equal(from('season=summer&date=02-29'),presets.summer);
 for(const date of ['00-01','13-01','04-31','11-00','bad']) assert.equal(from('date='+date),openingDay);
 assert.equal(dateLabel(60),'1 March');
 assert.equal(dateLabel(365),'31 December');
-assert.equal(climate(15).mean,-2.2);
-assert.equal(climate(196).mean,17.9);
+assert.equal(climate(15).mean,-3.65);
+assert.ok(Math.abs(climate(196).mean-18.55)<1e-8);
+assert.equal(climate(196).rainfall,119.5);
 assert.deepEqual(climate(15).cycle,[0,0,0,1]);
 assert.deepEqual(climate(196).cycle,[1,0,0,0]);
 assert.ok(climate(125).cycle[1]>.9 && climate(288).cycle[2]>.9);
@@ -32,6 +33,7 @@ for(let day=1;day<=365;day++) {
 }
 let now=0;
 const clock=estateClock(new URLSearchParams('date=12-31&time=23:59&lapse=60'),()=>now);
+clock.configure({seasonDays:0});
 now+=2000;
 assert.equal(clock.tick(),1);
 assert.equal(clock.day,1);

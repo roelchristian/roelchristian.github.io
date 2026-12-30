@@ -37,7 +37,7 @@ const well=views.findIndex(v=>v.label==='Well');
 if(!touch) setTimeout(()=>{hint.style.opacity=0;},5500);
 
 const preferencesStore=preferences(touch,reducedMotion);
-let settings;
+let settings,clock;
 const settingsButton=$('#settings-toggle');
 settingsButton.addEventListener('click',resetInput);
 const syncSettings=createSettings(changeSetting,()=>{
@@ -47,6 +47,7 @@ const syncSettings=createSettings(changeSetting,()=>{
 const settingsDialog=$('#settings');
 function applySettings() {
   settings=preferencesStore.current();
+  clock?.configure(settings);
   camera.coat=settings.coat;
   camera.fov=settings.fov;
   document.body.classList.toggle('reduce-motion',settings.reducedMotion);
@@ -403,11 +404,12 @@ export function start() {
   }
   pads.restorePaces(saved?.paces);
   const render=webgl && renderer(canvas);
-  const clock=estateClock(params);
+  clock=estateClock(params);
+  clock.configure(settings);
   resumeClock(clock,saved?.clock);
   const snapshot=()=>({
     position:position(camera,riding,survey),paces:pads.paces(),
-    clock:{day:clock.day,minutes:clock.minutes,running:clock.running,speed:clock.speed},
+    clock:clock.snapshot(),
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
     panel:plan.open?'map':settingsDialog.open?'settings':dialog.open?'guide':
       !$('#time-panel').hidden?'time':null,
@@ -420,7 +422,7 @@ export function start() {
     return;
   }
   updateMap.restore(saved?.map,survey);
-  const updateTime=timeControls(clock,resetInput);
+  const updateTime=timeControls(clock,resetInput,changeSetting);
   const visibility=()=>clock.setHidden(document.hidden);
   visibility();
   document.addEventListener('visibilitychange',visibility);
@@ -446,7 +448,7 @@ export function start() {
     const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     const minutes=clock.tick();
     updateTime();
-    const ready=render(view,still?0:now*.001,still,minutes,clock.running,clock.day);
+    const ready=render(view,still?0:now*.001,still,minutes,clock.running,clock.weather);
     // On a busy GPU the previous forest frame can still be on screen.
     // Keep the veil until the court has been drawn, then confirm arrival.
     if(returning && ready) {

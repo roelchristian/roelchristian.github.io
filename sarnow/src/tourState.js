@@ -117,6 +117,7 @@ export function resumeClock(clock,saved) {
      typeof saved.running!=='boolean') return;
   clock.setMinutes(saved.minutes);
   clock.setDay(saved.day);
+  clock.restoreCycle(saved);
   clock.setSpeed(saved.speed);
   clock.setRunning(saved.running);
 }

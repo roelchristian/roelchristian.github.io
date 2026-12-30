@@ -7,7 +7,6 @@ import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {greek,latin} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
 import {lamps} from './illumination.js';
-import {climate,openingDay} from './seasons.js';
 import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
 import {wicketAngles} from './roseWall.js';
@@ -16,7 +15,7 @@ import {horse,earFlick} from './horse.js';
 import {terrain,trees} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
-import {meshVertex,meshFragment,screenVertex,screenFragment} from './shaders.js';
+import {meshVertex,meshFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
 export function renderer(canvas) {
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:true});
@@ -165,6 +164,8 @@ export function renderer(canvas) {
   let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season;
   function calendar(u) {
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
+    if(u.front) gl.uniform4fv(u.front,season.sky);
+    if(u.heat) gl.uniform1f(u.heat,season.heat);
     if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
   }
   function cast(x,z,angle,sun,wickets) {
@@ -207,7 +208,7 @@ export function renderer(canvas) {
   gl.bindFramebuffer(FB,null);
 
   let last='', lastWater=-1, drawHorse, lastHorse;
-  let palace, rooms;
+  let palace, rooms,fall;
   const seeFloors=new Map();
   let light, litMinute, pending, lastLight=-Infinity;
   function lighting(u) {
@@ -220,7 +221,7 @@ export function renderer(canvas) {
     if(u.hour) gl.uniform1f(u.hour,light.hour);
     if(u.dusk) gl.uniform1f(u.dusk,light.dusk);
   }
-  return (camera,seconds,still=false,minutes=900,running=false,day=openingDay)=>{
+  return (camera,seconds,still=false,minutes=900,running=false,report)=>{
     // The shadow and mirror passes are expensive on integrated GPUs.
     // Sample the latest clock and camera when the previous frame is ready,
     // without blocking the interface or queuing obsolete time-lapse frames.
@@ -241,12 +242,16 @@ export function renderer(canvas) {
     // Limit sky and mirror updates with a stationary camera. A manual
     // time edit, or stopping the clock, always displays the exact instant.
     const now=performance.now();
-    const newDate=day!==season?.day;
-    if(newDate) season=climate(day);
-    const relight=newDate || minutes!==litMinute && (!running || !light ||
+    const {day,sky:[cloud,rain,snow],heat}=report;
+    const falling=!still && !camera.inPalace && !camera.inSee && !parish && rain+snow>.035;
+    const relight=report!==season || minutes!==litMinute && (!running || !light ||
       (now-lastLight>=33 && Math.abs(minutes-litMinute)>=1/60));
     if(relight) {
+      season=report;
       light=daylight(minutes,day);
+      const dim=1-.76*cloud*cloud;
+      light.beam=light.beam.map(v=>v*dim);
+      light.ambient=light.ambient.map((v,i)=>v*(1-cloud*[.21,.17,.12][i]+heat*[.06,.01,-.06][i]));
       litMinute=minutes;
       lastLight=now;
     }
@@ -347,6 +352,17 @@ export function renderer(canvas) {
       gl.uniform1i(sky.u.skyOnly,reflect || !lakeVisible);
       gl.bindVertexArray(null);
       gl.drawArrays(gl.TRIANGLES,0,3);
+      if(!reflect && falling) {
+        fall??=program(fallVertex,fallFragment);
+        set(fall);
+        gl.uniform1f(fall.u.clock,seconds);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.drawArraysInstanced(gl.TRIANGLES,0,6,Math.ceil(5200*(rain+snow)));
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
     }
     // The horse is local to the rider. A flick of its ear need not
     // invalidate the reflection or keep an idle scene redrawing.
@@ -358,7 +374,7 @@ export function renderer(canvas) {
     const rowing=camera.boat?.aboard?camera.boat:null;
     const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,rowing?.yaw,rowing?.stroke].join(',');
     if((relight || key!==last) && lakeVisible && !camera.inPalace) pass(true);
-    if(relight || key!==last || pose!==lastHorse || (!camera.inPalace && (lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    if(relight || key!==last || pose!==lastHorse || (!camera.inPalace && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program);

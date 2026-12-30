@@ -1,3 +1,4 @@
+import {climateChoices} from './weather.js';
 import {COATS} from './coats.js';
 
 // Keep only explicit choices so the touch and motion defaults can follow
@@ -8,6 +9,8 @@ export function parsePreferences(text) {
   try { saved=JSON.parse(text); } catch { return {}; }
   if(!saved || typeof saved!=='object') return {};
   const result={};
+  for(const [name,choices] of Object.entries(climateChoices))
+    if(choices.includes(saved[name])) result[name]=saved[name];
   for(const name of ['minimap','pads','hints','followRoads','reducedMotion']) {
     if(typeof saved[name]==='boolean') result[name]=saved[name];
   }

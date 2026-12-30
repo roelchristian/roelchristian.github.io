@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=indoor-estate-1">
-  <link rel="stylesheet" href="./settings.css?v=indoor-estate-1">
+  <link rel="stylesheet" href="./style.css?v=weather-4">
+  <link rel="stylesheet" href="./settings.css?v=weather-4">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -145,6 +145,16 @@
         <button data-rate="3600">3600×</button>
       </div>
       <p id="time-duration"></p>
+      <label for="season-days">Season length</label>
+      <select id="season-days" name="seasonDays">
+        <option value="1">1 day</option><option value="3">3 days</option>
+        <option value="5">5 days</option><option value="10" selected>10 days</option>
+        <option value="20">20 days</option><option value="0">Calendar</option>
+      </select>
+      <div id="weather-line"><span id="conditions"></span><button id="shuffle-weather" title="Generate a new weather sequence">New weather</button></div>
+      <label for="severity">Severity</label><select id="severity" name="severity"></select>
+      <label for="variability">Variability</label><select id="variability" name="variability"></select>
+      <p id="climate-mean"></p>
     </section>
   </footer>
   <dialog id="plan" aria-labelledby="map-area">
@@ -209,7 +219,7 @@
     <p>At the Island Belvedere, walk into the opening in the spiral stair rail to go up or down. The stair takes you to the other landing automatically.</p>
     <p>Choose Boathouse or Landing on the map. Press E or tap Board boat. The bow points towards the opposite jetty. Hold W to cross, or steer freely. On touch screens use the left pad to row and steer, the right to look. Press X or tap Go ashore at the island or your starting berth.</p>
     <p>Use E to enter and X to leave at a palace or Seehaus door or the west door of either church. You can also tap the prompt. Riders dismount on entry. The minimap zooms in indoors and follows your floor. Select it to see the whole floor in its surroundings. In the Seehaus, press E at a stair to visit the upper rooms or the north cellar and X at the landing to return. At the state staircase, take the middle flight up and either side flight back towards the upper hall.</p>
-    <p>Open the clock to choose a season or drag the date slider to any day of 1895. Time-lapse advances the date at midnight. Setting the hour pauses the clock.</p>
+    <p>Open the clock to choose a season or drag the date slider to any day of 1895. Time-lapse advances the date at midnight. Each season lasts ten simulated days by default. Choose Calendar for daily dates. Severity changes the strength of heat, cold and precipitation. Turn variability off for the seasonal baseline. Setting the hour pauses the clock.</p>
     <p>Hold forward on horseback to follow a road. Steer to take a branch or leave the road. You can turn off road following in Settings.</p>
     <p>In the outer woods, a warning shows the distance to the boundary from 450 metres away. Turn back to clear it. At 100 metres you return to the palace court.</p>
     <p>On horseback you can ford streams and wade along the lake shore. Return to dry ground to dismount.</p>
@@ -255,7 +265,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','tourState','daylight','seasons','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','palacePlan','palaceFirst','library','palaceRooms','palaceStairs','palaceInterior','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','orangery-detail','waterways','parkBridge','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','houses','valleyPlan','forestPlan','woodland','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges'];
+        const modules=['main','tourState','daylight','seasons','weather','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','palacePlan','palaceFirst','library','palaceRooms','palaceStairs','palaceInterior','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','orangery-detail','waterways','parkBridge','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','houses','valleyPlan','forestPlan','woodland','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;
