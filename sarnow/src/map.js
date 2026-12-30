@@ -15,7 +15,7 @@ import {gardenViews,glassRoom,yardKinds} from './glassPlan.js';
 import {churchLots,churchRoads} from './villagePlan.js';
 import {latin} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
-import {parterreOutline,parterreScroll} from './garden-detail.js';
+import {parterreOutline,parterreScroll,urnCentres} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
@@ -392,6 +392,10 @@ function draw(canvas,camera,viewport,span,cache,building) {
   if(scale>.65) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);
   if(scale>.65) ellipse(0,51,apronRadius,apronRadius,gravel,stone,.6);
   ellipse(0,51,fountainRadius,fountainRadius,water,lakeInk);
+  if(detail && scale>2.5) {
+    for(const [x,z] of urnCentres) ellipse(x,z,.8,.8,gravel,stone,.75);
+    ellipse(0,51,1.24,1.24,stone,gravel,.8);
+  }
   if(!building || !camera.inPalace) line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],
         [10,-22],[28,-22],[28,-46],[42,-46],[42,2],
         [28,2],[28,0],[10,0],[10,2.5],[-10,2.5],[-10,0],[-28,0],[-28,2],[-42,2]],

@@ -340,6 +340,14 @@ void main(){
     float phase=r>1.2?0.:.26179939;
     float angle=floor((atan(p.y,p.x)-phase)/sector+.5)*sector+phase;
     vec2 delta=p-vec2(cos(angle),sin(angle))*(r>1.2?3.06:1.034);
+    // Between the narrow jets, six wider spillways break on the inner pool.
+    if(r>1.2 && r<2.53) {
+      float a=floor((atan(p.y,p.x)-.78539816)/1.04719755+.5)*1.04719755+.78539816;
+      vec2 axis=vec2(cos(a),sin(a));
+      delta=p-1.87*axis;
+      vec2 tangent=vec2(-axis.y,axis.x);
+      delta-=tangent*clamp(dot(delta,tangent),-.226,.226);
+    }
     float w=length(delta);
     float grainA=noise(p*vec2(6.,11.)+clock*vec2(.34,1.5))-.5;
     float grainB=noise(p*vec2(16.,8.)-clock*vec2(1.,.85))-.5;
@@ -354,7 +362,12 @@ void main(){
   }else if(type==21.){ // Moving glints follow the falling water
     float travel=length(pos.xz-vec2(0.,51.))-.34*pos.y;
     float fleck=noise(vec2(travel*29.-clock*31.,pos.x*8.));
-    base+=.42*(fleck-.35);
+    float glint=smoothstep(.7,.93,fleck);
+    base+=.39*(fleck-.35)+.22*glint;
+    if(length(pos.xz-vec2(0.,51.))<2.12) {
+      float streak=noise(pos.xz*32.+clock*vec2(1.,.35));
+      base+=.26*(streak-.53);
+    }
     direct=.66+.26*direct;
   }else if(type>=23. && type<=25.){ // Deck planks, longitudinal boards and piles
     vec2 grain=type==23.?vec2(pos.z+pos.y,pos.x):

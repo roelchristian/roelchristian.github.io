@@ -154,6 +154,60 @@ export function buildFountain(gravel=20.351) {
     [fountainRadius,.704,stone],[4.32,.738,cream],[3.935,.738,cream],
     [3.9,.702,stone],[3.9,.607,shade],[3.9,.53,0x857f69]],96,24);
 
+
+  // Inlay the middle course in verde antico, red porphyry and ivory.
+  // Each diamond follows the fall of its own flag, flush with the walk.
+  const verde=0x345850,porphyry=0x944e42,gilt=0xd7a250,ivory=0xf5e8d2;
+  surface(67);
+  const paving=r=>.030-(r-4.3)*.005/.78;
+  for(const [r,s,col] of [[4.61,4.67,verde],[4.91,4.955,porphyry],[5.13,5.205,verde],
+    [5.73,5.805,verde],[5.945,5.99,porphyry],[6.41,6.49,verde]])
+    turn([[r,paving(r)+.005],[s,paving(s)+.005,col]],144);
+  for(let i=0;i<48;i++) {
+    const a=(i+.5)*TAU/48;
+    const inlay=(x,r,h)=>point(r,paving(r)+h,a+x);
+    const corners=(w,d,h)=>[inlay(-w,5.47,h),inlay(0,5.47-d,h),inlay(w,5.47,h),inlay(0,5.47+d,h)];
+    const edge=corners(.061,.249,.005),inside=corners(.041,.167,.005);
+    for(let k=0;k<4;k++) {
+      const j=(k+1)%4;
+      quad(edge[k],edge[j],inside[j],inside[k],k%2?verde:0x486860);
+    }
+    if(i%2) quad(...inside,ivory);
+    else quad(...inside,porphyry);
+  }
+  // Stone lozenges along the flat of the coping, inside two string courses.
+  turn([[3.984,.741],[4.026,.741,verde]],144);
+  turn([[4.233,.741],[4.273,.741,verde]],144);
+  for(let i=0;i<48;i++) {
+    const a=(i+.5)*TAU/48;
+    quad(point(4.13,.742,a-.044),point(4.048,.742,a),point(4.13,.742,a+.044),
+      point(4.21,.742,a),i%2?porphyry:verde);
+  }
+  // Gilt laurel festoons, caught up beneath the rosettes. The relief
+  // follows the drum rather than cutting a chord through its stonework.
+  surface(18);
+  turn([[4.29,.178],[4.298,.189,0x996322],[4.25,.209,gilt]],120);
+  turn([[4.221,.545],[4.256,.561,0xf0c47a],[4.246,.577,0xaa722e]],120);
+  for(let i=0;i<12;i++) {
+    const garland=(t,h,r)=>point(4.207+r,.445+h-.136*Math.sin(Math.PI*t),(i+.39+.72*t)*TAU/12);
+    for(let k=0;k<20;k++) {
+      const t=k/20,next=t+.05;
+      surface(32);
+      quad(garland(t,-.018,0),garland(t,.018,0),garland(next,.018,0),garland(next,-.018,0),bronze);
+      surface(18);
+      const root=(t+next)/2,dir=k<10?1:-1;
+      for(const s of [-1,1]) {
+        const p=garland(root-.038*dir,0,.008),q=garland(root+.047*dir,s*.07,.005);
+        tri(p,garland(root-.012*dir,s*.048,.025),q,0xf1c878);
+        tri(p,q,garland(root+.024*dir,s*.012,.03),0xb47930);
+      }
+    }
+    const a=(i+.75)*TAU/12;
+    for(const side of [-1,1]) {
+      tri(point(4.225,.328,a),point(4.258,.277,a+side*.009),point(4.225,.237,a),gilt);
+    }
+  }
+
   // Cast rosettes on alternate stones. Recess the leaves into the drum
   // and pick out just the seed heads and the little rim in gilt bronze.
   for(let i=0;i<12;i++) {
@@ -215,6 +269,10 @@ export function buildFountain(gravel=20.351) {
     [1.02,1.691,.014,.063],[1.135,1.789,.011,.033],[1.17,1.818,0,.003]]);
   gadroons(16,[[.41,.955,.007,0],[.5,1.045,.027,0],
     [.485,1.144,.035,0],[.34,1.304,.011,0],[.31,1.41,.004,0]]);
+  surface(18);
+  turn([[.637,.738],[.66,.756,0xd5a351],[.652,.784,0xa47135]],72);
+  turn([[.336,1.396],[.392,1.432,0xe3b765],[.39,1.459,0xb38137]],72);
+  turn([[.517,1.504],[.566,1.533,0x96642e],[.56,1.562,0xe4b95e]],72);
   // Bronze socle with a gilt astragal and an oval platform for the hooves.
   surface(32);
   ring(0,gravel+1.88,51,.54,.116,.50,bronze,40,.72);
@@ -230,6 +288,41 @@ export function buildFountain(gravel=20.351) {
   surface(20);
   ring(0,gravel+water-.03,51,3.91,.03,3.91,0x528b88,96);
   ring(0,gravel+lip-.057,51,1.11,.027,1.11,0x71a29a,48);
+
+  // Scalloped spillways between alternate jets. The little bronze
+  // channels carry the overflow across the rim, clear of the carving.
+  for(let i=0;i<6;i++) {
+    const a=(i+.75)*TAU/6;
+    const channel=(r,h,w)=>point(r,lip+h,a+w/r);
+    for(const side of [-1,1]) {
+      surface(32);
+      const bank=(r,h,w)=>channel(r,h,side*w);
+      quad(bank(1.076,-.05,.172),bank(1.076,.045,.172),bank(1.32,.066,.218),bank(1.32,-.036,.218),bronze);
+      quad(bank(1.076,.045,.172),bank(1.076,-.042,.22),bank(1.32,-.038,.26),bank(1.32,.066,.218),bronze);
+      surface(18);
+      quad(bank(1.078,.048,.163),bank(1.078,.048,.184),bank(1.323,.07,.231),bank(1.323,.07,.208),gilt);
+      for(let k=0;k<5;k++) {
+        const r=1.22+k*.021;
+        tri(bank(r,-.022,.218),bank(r+.04,-.06,.204),bank(1.115+.026*k,-.224,.092+k*.029),gilt);
+      }
+    }
+    surface(21);
+    // The sheet separates into ribbons, narrowing as they accelerate.
+    for(let j=0;j<9;j++) {
+      const offset=(j-4)*.046;
+      const flow=(t,s)=>{
+        const split=Math.max(0,t-.36);
+        const r=1.31+.56*t+split*(.063*Math.cos(j*2.7)+.018*Math.sin(t*26+j));
+        const y=.034-(lip+.05-water)*t*t;
+        return channel(r,y,offset*(1+.21*t)+s*(.0255-.012*split)+split*.011*Math.sin(t*22+j*1.66));
+      };
+      const pale=j%3===0?0xc5e7e7:j%3===1?0x7db9c7:0x98cad2;
+      quad(channel(1.076,-.036,offset*.76-.018),channel(1.076,-.036,offset*.76+.018),flow(0,1),flow(0,-1),pale);
+      for(let k=0;k<12;k++) quad(flow(k/12,-1),flow(k/12,1),flow((k+1)/12,1),flow((k+1)/12,-1),pale);
+      const [x,,z]=flow(1,0);
+      ring(x,gravel+water-.007,z,.105,.038+.038*rng(),.032,0xc5e4df,6);
+    }
+  }
 
   // A tapered, four-sided stream, taking its cross-section normal to
   // the parabola. Water accelerates and narrows on its way down.
@@ -264,17 +357,25 @@ export function buildFountain(gravel=20.351) {
     }
     const [x,y,z]=point(1.18,lip,a);
     surface(32);
-    ring(x,y-.006,z,.083,.073,.06,bronze,10);
+    ring(x,y-.014,z,.114,.052,.106,bronze,16);
+    ring(x,y+.038,z,.095,.067,.054,bronze,16);
     surface(18);
-    ring(x,y+.067,z,.07,.031,.07,0xd2a152,10);
+    ring(x,y+.021,z,.114,.023,.107,gilt,16);
+    ring(x,y+.082,z,.076,.039,.077,0xe2b763,16);
+    ring(x,y+.121,z,.058,.004,.054,0x493929,12);
     surface(21);
-    jet(a,1.18,lip+.089,1.88,.82,lip+.92-water,.027);
+    jet(a,1.18,lip+.119,1.88,2.34,lip+2.47-water,.033);
 
     const [u,v,w]=point(3.06,water,a);
     ring(u,v-.006,w,.122,.036,.048,0x99bfb7,12);
-    for(let k=0;k<9;k++) {
-      const b=TAU*k/9, dx=Math.cos(b), dz=Math.sin(b);
-      const r=.05+rng()*.07;
+    for(let k=0;k<14;k++) {
+      const b=TAU*k/14, dx=Math.cos(b), dz=Math.sin(b);
+      const r=.05+rng()*.108;
+      const d=.12+.128*rng(),e=.014+.015*rng();
+      const bead=[u+d*dx,v+.074+.155*rng(),w+d*dz];
+      const [px,py,pz]=bead;
+      tri([px-e,py,pz],[px+e,py,pz],[px,py+1.9*e,pz+e],0xdbf3f2);
+      tri([px,py,pz-e],[px,py,pz+e],[px+e,py+1.9*e,pz],0xb3def3);
       tri([u+.035*dx,v+.007,w+.035*dz],[u+.038*dx-.051*dz,v+.02,w+.038*dz+.051*dx],
         [u+r*dx,v+.043+rng()*.064,w+r*dz],0xd0e2de);
     }

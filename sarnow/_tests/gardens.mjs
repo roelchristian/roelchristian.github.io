@@ -3,6 +3,7 @@ import {clump,peonyView,borders,buildBorders} from '../src/peonies.js';
 import {matches} from '../src/map.js';
 import {views,terrain} from '../src/estate.js';
 import {buildFountain} from '../src/fountain.js';
+import {buildParterre,inParterreBed,urnCentres} from '../src/garden-detail.js';
 import {buildChapel} from '../src/chapel-detail.js';
 import {buildRoseGarden} from '../src/rose-detail.js';
 import {buildPalaceLandscape} from '../src/palace-landscape.js';
@@ -41,7 +42,13 @@ for(const {x,z,b} of borders) {
 assert.ok(canStand(peonyView.x,peonyView.z));
 for(const term of ['peonies','Duchesse de Nemours','piwonie'])
   assert.deepEqual(matches(term),[views.indexOf(peonyView)]);
-check(buildFountain,[16,18,20,21,32]);
+check(buildFountain,[16,18,20,21,32,67]);
+check(function parterre(){buildParterre(terrain(0,51),[],terrain)},[16,18,19,32,34,67,92]);
+assert.equal(urnCentres.length,4);
+for(const [x,z] of urnCentres) for(let i=0;i<24;i++) {
+  const a=i*TAU/24;
+  assert.ok(inParterreBed(x+.91*Math.cos(a),z+.91*Math.sin(a)),'Urn projects over the walk');
+}
 check(buildChapel,[11,16,17,18,30,31,32]);
 check(buildRoseGarden,[16,17,33,34,35,36]);
 check(buildPalaceLandscape,[16,33,34,35,36,38]);

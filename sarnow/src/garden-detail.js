@@ -145,6 +145,148 @@ function bed(rows,y,col,rng) {
   }
 }
 
+// A flower vase on each of the four mitres. The long face and the
+// armorial panel look in towards the stag across the circular walk.
+export const urnCentres=[-1,1].flatMap(sx=>[-1,1].map(sz=>[6.68*sx,51+6.82*sz]));
+function gardenVase(x,y,z,rng) {
+  const cream=0xf3e7cd,shade=0xc7b89f,brass=0xcc943d,patina=0x385748;
+  const angle=Math.atan2(x,51-z),c=Math.cos(angle),s=Math.sin(angle);
+  const p=(u,h,d)=>[x+u*c-d*s,y+h,z+u*s+d*c];
+  function slab(h,width,height,colour,mat=67) {
+    surface(mat);box(x,y+h,z,width,height,width,colour,angle);
+  }
+  slab(.09,1.24,.16,shade);
+  slab(.25,1.16,.09,cream);
+  slab(.34,1.01,.065,shade);
+  slab(.405,.942,.615,cream);
+  slab(1.02,1.012,.06,shade);
+  slab(1.08,1.146,.105,cream);
+  slab(1.185,1.034,.046,shade);
+  surface(18);
+  for(const h of [.423,.977]) box(x,y+h,z,.962,.025,.962,brass,angle);
+  surface(19);
+  carveShield((u,v,d)=>p(u*.000394,.717+v*.000394,.469+d*.000394),paintedArms);
+  // A turned foot, a lobed bowl and a deep rolled lip.
+  const sections=[[1.23,.411],[1.29,.411],[1.35,.305],[1.412,.206],[1.49,.217],
+    [1.557,.401],[1.716,.595],[1.818,.631],[1.934,.602],[1.986,.616],[2.02,.682],[2.09,.682],[2.124,.629]];
+  surface(67);
+  for(let i=1;i<sections.length;i++) {
+    const [b,r]=sections[i-1],[h,q]=sections[i];
+    ring(x,y+b,z,r,h-b,q,i===2||i===9?shade:cream,32);
+  }
+  ring(x,y+2.124,z,.553,.006,.553,0x4e382d,32);
+  for(let k=0;k<20;k++) {
+    const a=TAU*k/20;
+    const petal=(r,h,t)=>p(r*Math.cos(a+t),h,r*Math.sin(a+t));
+    const rib=petal(.572,1.64,0);
+    for(const side of [-1,1]) {
+      const edge=petal(.506,1.655,.149*side);
+      tri(petal(.221,1.483,0),rib,edge,side<0?shade:cream);
+      tri(edge,rib,petal(.624,1.792,0),side<0?0xe2d3b6:cream);
+    }
+  }
+  surface(18);
+  for(const [h,r] of [[1.312,.384],[1.475,.237],[1.811,.644],[1.947,.628],[2.046,.689]])
+    ring(x,y+h,z,r,.031,r,brass,32);
+  // Scroll handles with a raised brass edge on both faces.
+  for(const sign of [-1,1]) {
+    const path=curve([[.43,1.6],[.67,1.73],[.852,1.932],[.83,2.114],
+      [.708,2.151],[.656,2.065],[.723,2.025],[.757,2.075]],4);
+    let last;
+    for(let i=0;i<path.length;i++) {
+      const [u,h]=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(i+1,path.length-1)];
+      const t=Math.atan2(b[1]-a[1],b[0]-a[0]),r=.056-.026*i/path.length;
+      const row=Array.from({length:8},(_,j)=>{
+        const d=r*Math.cos(j*TAU/8);
+        return p(sign*(u-d*Math.sin(t)),h+d*Math.cos(t),r*Math.sin(j*TAU/8));
+      });
+      if(last) for(let j=0;j<8;j++) {
+        const k=(j+1)%8;
+        surface(j%4===1?18:32);
+        quad(last[j],last[k],row[k],row[j],j%4===1?brass:patina);
+      }
+      last=row;
+    }
+  }
+  // Tall centres, a collar of scarlet flowers and trailing silver leaves.
+  surface(3);
+  for(let j=0;j<21;j++) {
+    const a=2.4*j,r=.121*Math.sqrt(j);
+    flowering(x+r*Math.cos(a),y+2.448-.66*r*r+.09*rng(),z+r*Math.sin(a),
+      .243,j<5?0xfff7d7:j%3?0xc52343:0xf5635e,rng,y+2.103);
+  }
+  surface(34);
+  for(let j=0;j<12;j++) {
+    const a=TAU*(j+.5)/12;
+    let root=p(.47*Math.cos(a),2.16,.47*Math.sin(a));
+    for(let k=0;k<7;k++) {
+      const b=a+.056*Math.sin(k+j),r=.508+.216*Math.sin(k*.346);
+      const h=2.264+.06*Math.sin(k)-k*k*(.009+.004*Math.cos(j));
+      const end=p(r*Math.cos(b),h,r*Math.sin(b));
+      for(const side of [-1,1]) {
+        const t=b+.158*side;
+        const edge=p((r+.08)*Math.cos(t),h+.028,(r+.08)*Math.sin(t));
+        const tip=p((r+.12)*Math.cos(t),h-.063,(r+.12)*Math.sin(t));
+        tri(root,end,edge,0x47693a);
+        tri(edge,end,tip,side<0?0x9cb374:0x779657);
+      }
+      root=end;
+    }
+  }
+}
+
+// Low alternating drifts behind the edging. Each flower head sits above
+// a separate leafy cushion so the winter beds keep their clipped outline.
+function ribbon(x,z,y,colour,rng) {
+  const size=.205+.06*rng(),h=y+.426+.11*rng();
+  surface(3);
+  tuft(x,h-.119,z,size,.187,0x455e32,rng,5,y+.115);
+  surface(92);
+  for(let i=0;i<3;i++) {
+    const a=rng()*.54+i*TAU/3,u=x+.108*Math.cos(a),v=z+.108*Math.sin(a);
+    const b=h+.102*rng(),centre=[u,b,v];
+    for(let j=0;j<5;j++) {
+      const t=a+j*TAU/5;
+      const petal=(d,r,lift)=>[u+r*Math.cos(t+d),b+lift,v+r*Math.sin(t+d)];
+      const tip=petal(0,.093,.067+rng()*.028);
+      tri(centre,petal(-.66,.074,.047),tip,colour);
+      tri(centre,tip,petal(.66,.074,.047),tint(colour,.86));
+    }
+  }
+}
+
+function embroidery(sx,sz,y) {
+  const rng=randomStream(52388+sx*23+sz);
+  const put=(u,v,col)=>ribbon(sx*u,51+sz*v,y,col,rng);
+  // Cream alyssum with ruby and violet panels on the central walks.
+  for(const turn of [false,true]) for(let i=0;i<52;i++) {
+    const a=8.48+i*.318,b=(turn?4.76:4.26)+.078*Math.sin(.41*i);
+    for(let j=0;j<2;j++) {
+      const col=j?(Math.floor((i+2)/7)%2?0xcd244a:0x7663c6):0xfff5d7;
+      const r=b+j*.363+.07*rng(),t=a+j*.15;
+      put(turn?t:r,turn?r:t,col);
+    }
+  }
+  // A pale gravel thread follows the inside turn of each box scroll.
+  for(const side of [-1,1]) {
+    const rows=reflect(sx,sz,side,scroll);
+    surface(16);
+    sweep(rows,[[.96,.135],[1.135,.135,0xeee0b7]],y,rng);
+    for(let i=14;i<32;i++) {
+      const [a,b]=rows[i],[u,v]=lerp(a,b,-.22);
+      ribbon(u,v,y,i<22?0xffe0a3:0xa183e1,rng);
+      const [c,d]=rows[i+1],[w,t]=lerp(c,d,-.22);
+      ribbon((u+w)/2,(v+t)/2,y,i<22?0xffe0a3:0xa183e1,rng);
+    }
+  }
+  // Close the gap between the two volutes with a tapered spray.
+  for(let i=0;i<14;i++) {
+    const v=22.68+i*.408;
+    for(const side of [-1,1]) put(16+side*(.18+.36*Math.sin(i*.235)),v,i%3?0xb81c45:0xf98c86);
+    if(i>1 && i<12) put(16,v,0xfff4cb);
+  }
+}
+
 function quarter(sx,sz,y,trees,rng) {
   edging(sx,sz,y,rng);
   for(const side of [-1,1]) {
@@ -165,17 +307,27 @@ function quarter(sx,sz,y,trees,rng) {
       flowering(x+d*Math.cos(a),y+.48+rng()*.15,z+d*Math.sin(a),.52,v===18?0xfff6e6:0xbe415a,rng,y+.08);
     }
   }
-  // Three standards per quarter. The fourth corner opens towards the basin.
+  // Three standards per quarter, paired with the armorial vase on the mitre.
   for(const [u,v] of [[6.1,27.6],[25.9,27.6],[25.9,6.4]]) {
     const [x,z]=world(sx,sz,[u,v]);
     trees.push([x,z,.88]);
     ring(x,y+.1,z,1.1,.04,1.1,0x5b462f,16);
     ring(x,y+.13,z,.105,.37,.086,0x50432b,7);
     surface(34);
-    ring(x,y+.36,z,.71,.18,.89,0x314927,12);
-    ring(x,y+.54,z,.89,1.42,.23,0x395c32,12);
+    ring(x,y+.322,z,.68,.145,.925,0x314927,18);
+    ring(x,y+.467,z,.925,.073,.89,0x446530,18);
+    ring(x,y+.54,z,.89,1.42,.23,0x395c32,18);
     ring(x,y+1.96,z,.23,.25,.11,0x466439,12);
-    tuft(x,y+2.36,z,.33,.35,0x527331,rng,10);
+    ring(x,y+2.06,z,.145,.18,.109,0x264723,12);
+    ring(x,y+2.21,z,.124,.129,.302,0x3d5e30,14);
+    ring(x,y+2.339,z,.302,.205,.271,0x4c7139,14);
+    ring(x,y+2.544,z,.271,.137,.065,0x5e803b,14);
+    surface(16);
+    for(let i=0;i<32;i++) {
+      const a=i*TAU/32,b=a+TAU/32;
+      const rim=(r,t)=>[x+r*Math.cos(t),y+.167,z+r*Math.sin(t)];
+      quad(rim(1.017,a),rim(1.128,a),rim(1.128,b),rim(1.017,b),0xd8c39b);
+    }
   }
 }
 
@@ -260,6 +412,9 @@ export function buildParterre(y,trees,terrain,finish=.051) {
       citrus(x,terrain(x,z)+finish+.047,z,-sx,rng);
     }
   }
+  for(const sx of [-1,1]) for(const sz of [-1,1]) embroidery(sx,sz,y);
+  const flowers=randomStream(19041);
+  for(const [x,z] of urnCentres) gardenVase(x,y,z,flowers);
   buildBorders(terrain);
   surface(0);
 }
