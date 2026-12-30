@@ -99,7 +99,7 @@ export const firstRooms=[
   [-9.12,35.16,'11','Countess’s toilette and clothes'],
   [-8.04,37.43,'12','Countess’s bath and closet'],
   [2.15,39.05,'13','Lady’s maid'],
-  [-0.11,29.48,'14','Bell and folding bed'],
+  [-1.62,29.48,'14','Bell and folding bed'],
   [2.47,-38.01,'15','Józef’s sitting room'],
   [-3.34,-39.28,'16','Józef’s study and books'],
   [-8.46,-37.18,'17','Józef’s bedroom'],

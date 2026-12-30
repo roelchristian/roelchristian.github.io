@@ -121,6 +121,17 @@ place(-7.31,33.06,'N',.91,.91,'stove',0xa4c4b9);
 place(-10.13,32.88,'N',.95,1,'armchair',eau);
 place(-9.65,29.19,'S',1.58,.73,'desk',eau);
 place(-9.65,30.03,'N',.56,.54,'chair',eau);
+detail(-9.65,29.19,'S',({B,R,use})=>{
+  // A sheet left on the blotter, a brass pen rest and an ink bottle.
+  use(0);
+  B(-.071,.026,.79,.47,.36,.009,damson);
+  B(-.049,.021,.799,.297,.327,.004,cream);
+  for(let i=0;i<5;i++) B(-.061,i*.023-.098,.803,i===4?.118:.207,.004,.002,0x695c59);
+  for(const x of [.252,.449]) B(x,.048,.79,.022,.08,.022,gilt);
+  B(.347,.045,.812,.326,.013,.013,mahogany);
+  R(.469,-.116,.79,.065,.085,.051,0x27465b,8);
+  R(.469,-.116,.875,.049,.024,.054,gilt,8);
+});
 place(-9.67,28.76,'S',1.28,.08,'picture',0x687f6a);
 place(-4.59,28.76,'S',2.14,.72,'sofa',damson);
 place(-4.58,28.33,'S',1.43,.08,'picture',0x576d7a);
@@ -145,10 +156,62 @@ detail(-2.19,34.59,'S',({B,R,use})=>{
   B(0,.052,.836,.42,.028,.04,flax);
   B(.13,.052,.865,.18,.06,.03,cream);
 });
+// A cheval glass on pivot pins, set back from the maid's door.
+place(-.014,35.16,'W',1.13,.61,({B,R,p,use},w,d)=>{
+  for(const i of sides) {
+    const x=i*.478;
+    B(x,0,.044,.091,d,.067,mahogany);
+    for(const j of sides) R(x,j*.242,0,.037,.044,.037,brass,6);
+    R(x,0,.111,.063,.283,.04,mahogany);
+    R(x,0,.394,.038,1.689,.032,mahogany);
+    for(const h of [.394,1.22,2.083]) R(x,0,h,.056,.043,.056,gilt);
+    R(x,0,2.126,.057,.09,.012,brass);
+    B(x,0,1.214,.175,.044,.046,brass);
+  }
+  B(0,0,.19,.951,.056,.072,mahogany);
+  B(0,0,.298,.827,.077,1.881,mahogany);
+  use(69);
+  B(0,.039,.339,.746,.012,1.799,gilt);
+  use(0);
+  B(0,.049,.361,.706,.015,1.755,0x93aca9);
+  for(const h of [.85,1.083])
+    quad(p(-.35,.058,h),p(.35,.058,h+.48),p(.35,.058,h+.556),p(-.35,.058,h+.076),0xb7c8c2);
+});
 place(-5.42,38.03,'N',.95,.42,'chest',mahogany);
 place(-10.62,35.23,'E',1.56,.54,'chest',mahogany);
 place(-7.22,34.46,'S',.91,.34,'press',mahogany);
 lamp(-9.13,35.19);
+// Bonnet boxes in the short clothes room. The dress hangs clear of both doors.
+detail(-10.62,35.23,'E',({B,R,use})=>{
+  use(0);
+  for(const [x,h,c] of [[-.42,.34,eau],[.082,.22,silk],[.534,.278,flax]]) {
+    R(x,0,.95,.204,h,.204,c,12);
+    R(x,0,.95+h,.216,.048,.216,cream,12);
+    B(x,.205,1.004,.117,.009,.065,cream);
+    B(x,.212,1.034,.073,.004,.008,brass);
+  }
+});
+detail(-8.525,36.215,'N',({B,p,use})=>{
+  B(0,.042,2.071,1.408,.084,.146,mahogany);
+  use(0);
+  for(const x of [-.49,0,.49]) {
+    B(x,.122,2.119,.036,.152,.036,brass);
+    B(x,.189,2.121,.036,.032,.058,gilt);
+  }
+  // Gathered skirt, waist sash and two hanging sleeves.
+  for(const i of sides) {
+    const point=(x,y)=>p(i*x,.159,y);
+    quad(point(.055,2.012),point(.268,1.924),point(.298,1.346),point(.178,1.352),damson);
+    quad(point(0,2.138),point(.268,1.924),point(.146,1.504),point(0,1.504),silk);
+  }
+  for(let i=-5;i<5;i++) {
+    const edge=(j,w,h)=>p(j*w,.172+.032*(j%2===0),h);
+    quad(edge(i,.03,1.53),edge(i+1,.03,1.53),edge(i+1,.088,.363),edge(i,.088,.363),
+      tint(silk,i%2?.84:1.1));
+  }
+  B(0,.186,1.493,.322,.058,.059,damson);
+  B(0,.22,1.5,.056,.014,.042,gilt);
+});
 
 // 12. An oval copper slipper bath. Higher at the head, with a rolled
 // lip and a pale enamelled lining. Two continuous shells share the rim.
@@ -173,6 +236,23 @@ function bath({p,R,use},w,d) {
 place(-10.27,39.83,'S',.99,2.16,bath);
 place(-8.38,37.98,'N',1.29,.51,'wash');
 lamp(-10.01,38.28);
+// A narrow towel horse along the stair partition, clear of the rolled bath lip.
+place(-8.977,40.11,'W',1.05,.36,({B,use},w,d)=>{
+  for(const i of sides) {
+    B(i*.48,0,0,.072,d,.065,mahogany);
+    B(i*.48,0,.065,.049,.055,1.08,mahogany);
+  }
+  for(const y of [.18,.815,1.067]) B(0,0,y,.97,.046,.038,brass);
+  use(0);
+  for(const x of [-.211,.211]) {
+    B(x,0,1.105,.389,.123,.024,cream);
+    for(const i of sides) {
+      const y=.384+i*.081+x*.227;
+      B(x,i*.05,y,.389,.023,1.105-y,cream);
+      for(const h of [.047,.079]) B(x,i*.063,y+h,.39,.005,.012,eau);
+    }
+  }
+});
 place(-1.26,40.74,'N',.69,.74,({B,R,use},w,d)=>{
   use(61);
   B(0,0,0,w,d,.427,mahogany);
@@ -187,6 +267,25 @@ lamp(2.55,38.89);
 place(3.55,40.02,'S',.97,2.07,'bed',0x7a8b77);
 place(1.39,40.66,'N',.99,.61,'wash');
 place(4.19,37.54,'W',1.62,.61,'press');
+// At the head of the maid's bed, an open workbox and a candle on a chamber stick.
+place(2.476,39.851,'W',.851,.64,'table',0x925f3c);
+place(1.61,39.847,'E',.492,.494,'chair',eau);
+detail(2.476,39.851,'W',({B,R,use})=>{
+  B(-.122,0,.79,.388,.282,.126,mahogany);
+  B(-.122,-.129,.916,.388,.035,.263,mahogany);
+  B(-.122,-.108,.937,.346,.015,.224,silk);
+  use(0);
+  B(-.122,.01,.916,.349,.22,.006,flax);
+  B(-.122,.15,.843,.045,.019,.042,brass);
+  for(const [x,c] of [[-.247,cream],[-.153,eau],[-.058,damson]]) {
+    R(x,.006,.922,.039,.092,.039,c,8);
+    R(x,.006,1.014,.043,.009,.043,flax,8);
+  }
+  R(.251,0,.79,.102,.036,.132,brass);
+  R(.251,0,.826,.049,.078,.039,gilt);
+  R(.251,0,.904,.025,.143,.024,cream,8);
+  R(.251,0,1.047,.004,.018,.004,mahogany,5);
+});
 place(-2.29,29.61,'S',.61,2.18,({B,use},w,d)=>{
   use(0);
   for(const x of sides) {

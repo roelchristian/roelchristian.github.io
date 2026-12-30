@@ -71,6 +71,17 @@ for(const y of [11.95,15.42,19]) detail(8.99,y,'W',({B,use})=>{
 // The pantry door at 3.43 leads straight to the turn from C.
 for(const x of [3.46,7.37]) lamp(x,24.77);
 place(2.04,26.47,'E',1.97,.76,'chest',oak);
+// Three stacks of napery tied in blue tape.
+detail(2.04,26.47,'E',({B,use})=>{
+  use(0);
+  for(const [x,n] of [[-.593,4],[0,2],[.58,3]]) {
+    for(let i=0;i<n;i++) {
+      B(x+.009*(i%2),0,.95+i*.068,.486,.51,.066,i%2?damask:0xeaddc6);
+      B(x,.256,.969+i*.068,.471,.006,.01,0xcbbda6);
+    }
+    B(x,0,.95,.034,.529,.068*n,0x446079);
+  }
+});
 place(2.04,22.36,'E',1.35,.76,'press',oak);
 place(4.92,26.39,'W',1.83,.73,'table',oak);
 detail(4.92,26.39,'W',({B,R,use})=>{
@@ -95,6 +106,25 @@ detail(8.74,24.61,'W',({R,B,use})=>{
   }
 });
 place(6.27,22.81,'E',1.82,.75,'chest',oak);
+// A baize-lined cutlery tray beside the two silver cups.
+detail(6.27,22.81,'E',({B,R,use})=>{
+  B(-.425,0,.95,.759,.486,.072,oak);
+  use(0);
+  B(-.425,0,1.022,.716,.444,.005,0x304f40);
+  for(const i of [-1,1]) {
+    B(-.425+i*.1225,0,1.027,.017,.457,.024,oak);
+    const x=i*.197+.413;
+    R(x,0,.95,.094,.047,.064,silver);
+    R(x,0,.997,.071,.14,.154,silver,12);
+    R(x,0,1.137,.136,.004,.136,0x83847d,12);
+    B(x+.15,0,1.079,.113,.033,.028,gilt);
+  }
+  for(let i=0;i<12;i++) {
+    const x=-.425+(Math.floor(i/4)-1)*.245+(i%4-1.5)*.05;
+    B(x,.034,1.027,.018,.248,.012,silver);
+    B(x,-.13,1.027,.035,.105,.012,silver);
+  }
+});
 place(6.27,26.44,'E',1.89,.75,'press',oak);
 
 // Back lobby beyond the pantries, with the dish cupboards set well

@@ -154,6 +154,20 @@ for(const level of [household,school]) {
   level.lamp(31.7,31.6);
 }
 
+// Upstairs a shaving glass, soap dish and hand towel fill the space
+// above the basin. The plate is set against the partition, clear of the screen.
+school.place(29.995,32.28,'E',.783,.075,'mirror');
+school.detail(30.49,32.28,'E',({B,use})=>{
+  use(0);
+  B(.131,.187,.842,.198,.113,.021,0xbac0ba);
+  B(.131,.187,.863,.101,.074,.039,chalk);
+  for(const x of [-.41,.41]) B(x,.321,.713,.035,.167,.032,brass);
+  B(0,.405,.713,.855,.027,.033,brass);
+  B(-.063,.398,.742,.387,.101,.026,chalk);
+  B(-.063,.44,.251,.387,.023,.497,chalk);
+  B(-.063,.454,.295,.387,.006,.016,red);
+});
+
 // 29. Only the yard door serves the slide. The two leaves are shut.
 household.lamp(2.79,38.81);
 household.place(4.09,37.24,'W',.69,.69,({R,use})=>{

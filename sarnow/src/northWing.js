@@ -12,11 +12,11 @@ export const northFirst=[...jozef.furniture,...northGuestFurniture,...northFamil
 // landing and the service floor bare, with a narrower runner upstairs.
 function passage(upper) {
   const hall=northKit(upper);
-  for(const s of [-13,-19.3,-25.4,-31.1]) hall.lamp(.04,s);
+  if(!upper) for(const s of [-13,-19.3,-25.4,-31.1]) hall.lamp(.04,s);
   for(const e of [...(upper?[]:[-8]),-1.5,5,11.6,18.2,24.8,31.35]) hall.lamp(e,-35.11);
   hall.lamp(11.76,-38.85);
-  for(const [s,col] of [[-13.96,0x496057],[-18.38,'palace'],[-22.19,0x676b57],[-26.04,'estate']]) {
-    hall.detail(upper?1.16:1.11,s,'W',1.36,col==='estate'?1.36:.91,'picture',col);
+  if(!upper) for(const [s,col] of [[-13.96,0x496057],[-18.38,'palace'],[-22.19,0x676b57],[-26.04,'estate']]) {
+    hall.detail(1.11,s,'W',1.36,col==='estate'?1.36:.91,'picture',col);
   }
   if(upper) {
     function runner({B,use},w,d) {
@@ -28,7 +28,6 @@ function passage(upper) {
         B(i*(w/2-.135),0,.011,.025,d,.003,0xc08f4d);
       }
     }
-    hall.detail(.04,-22.53,'S',1.32,23.88,runner);
     hall.detail(14.75,-35.11,'E',1.23,35.1,runner);
   }
   return hall;

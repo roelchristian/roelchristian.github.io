@@ -453,6 +453,9 @@ function step(dt,still) {
 
 // Survey metres east and south, then the direction of the view.
 const palaceViews={
+  'main-passage':[.04,1.92,1.55,.064,true],
+  'anteroom':[2.06,7.84,.015,-.04,true],
+  'retiring-room':[10.05,7.31,-.47,-.39,true],
   'upper-hall':[5.55,-5.04,1.22,.075,true],
   ...northViews,
   ...cellarViews,

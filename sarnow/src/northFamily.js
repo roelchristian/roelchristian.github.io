@@ -115,15 +115,6 @@ function boots({B,R}) {
   }
 }
 
-function linen({B}) {
-  use(0);
-  for(let i=0;i<4;i++) {
-    const x=i%2*.024;
-    B(x,0,.8+i*.064,.501,.336,.062,i%2?vellum:0xfff5dd);
-    B(x-.146,0,.801+i*.064,.018,.341,.062,oxblood);
-  }
-}
-
 // 6. Leave the approach clear between the passage and the side door.
 place(16.88,-33.25,'S',.93,.93,'stove',0xc2c9b7);
 place(18.93,-32.28,'N',2.4,.98,'desk',bottle);
@@ -191,16 +182,26 @@ detail(25.54,-41.24,'S',1.041,.064,'mirror');
 place(25.96,-39.88,'W',.5,.46,boots);
 place(25.81,-36.74,'N',.53,.54,'chair',blue);
 detail(23.57,-38.17,'S',2.95,1.66,'rug',blue);
+detail(26.35,-39.85,'W',.76,0,'towel',blue);
+detail(23.31,-41.29,'S',1.47,1.42,'blind');
 lamp(23.48,-37.98);
 
 // 25 and 32. A narrow valet's room and the closets at the end of the wing.
 place(27.46,-31.69,'S',.95,2.05,'bed',0x887a63);
 place(28.53,-29.18,'N',1.53,.58,'chest',oak);
-detail(28.26,-29.18,'N',0,0,linen);
+detail(28.26,-29.18,'N',0,0,'linen');
 place(29.21,-30.72,'W',1.04,.55,'washstand',oak);
 place(27.36,-29.83,'E',.52,.52,'chair',0x72533d);
+detail(28.24,-28.71,'N',1.43,.56,'blind');
+detail(29.61,-30.72,'W',.71,.064,'mirror');
+detail(29.61,-31.83,'W',.82,0,'towel',bottle);
+detail(28.65,-31.29,'S',.88,2.12,'rug',bottle);
 lamp(28.31,-31.17);
 place(30.96,-29.29,'N',.66,.95,'wc');
 place(30.38,-31.85,'E',1.26,.62,'washstand',oak);
 place(32.71,-32.43,'W',1.16,.57,'press',oak);
+detail(29.95,-31.85,'E',.84,.064,'mirror');
+detail(29.95,-30.66,'E',.81,0,'towel',blue);
+detail(31.77,-28.71,'N',1.43,1.64,'blind');
+detail(33.29,-30.48,'W',1.48,1.38,'blind');
 lamp(31.66,-31.09);

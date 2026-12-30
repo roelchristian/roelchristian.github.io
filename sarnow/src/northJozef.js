@@ -108,4 +108,17 @@ detail(-.48,-37.11,'W',1.22,0,({B,use})=>{
   for(let j=0;j<4;j++) for(let i=0;i<=j;i++)
     B(0,.014,.20+j*.44+i*.079,.611+.02*i,.399,.076,i%2?0xd2c8ab:0xf1e4c3);
 });
+// The shallow sorting table leaves the line to the dressing room clear.
+place(-2.09,-37.64,'S',1.62,.407,'table',walnut);
+detail(-2.54,-37.64,'S',0,0,'linen',slate);
+detail(-1.74,-37.64,'S',0,0,({B,R,use})=>{
+  // A packet of collars tied with tape and a spool for the linen marks.
+  use(0);
+  B(.06,0,.8,.33,.227,.088,0xf2e4c7);
+  B(.06,0,.8,.021,.231,.091,wine);
+  B(.06,0,.8,.335,.018,.092,wine);
+  for(const h of [.8,.872]) R(-.223,0,h,.046,.012,.046,walnut,8);
+  R(-.223,0,.812,.037,.06,.037,wine,8);
+});
+detail(-2.12,-37.89,'S',.91,0,'towel',slate);
 lamp(-1.76,-37.1);

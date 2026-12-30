@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
-import {firstPlan} from '../src/palaceFirst.js';
+import {firstPlan,firstRooms} from '../src/palaceFirst.js';
 import {firstFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {palaceStep,crossPalace,thresholds} from '../src/palaceAccess.js';
 import {greatSaloonFurniture,buildGreatSaloon} from '../src/greatSaloon.js';
 import {storey,buildPalaceStairs} from '../src/palaceStairs.js';
 import {buildUpperHall,upperHallFurniture} from '../src/upperHall.js';
+import {buildCentralRooms,centralFurniture} from '../src/centralRooms.js';
+import {buildMainPassage} from '../src/mainPassage.js';
 import {buildHalls} from '../src/halls.js';
 import {localMesh} from '../src/mesh.js';
-import {upperDoors,doorAngle} from '../src/palaceDoors.js';
+import {upperDoors,doorAngle,clearDoorLeaves} from '../src/palaceDoors.js';
 import {palaceRoom} from '../src/indoorMap.js';
 import {lightMap} from '../src/palaceInterior.js';
 
@@ -21,13 +23,13 @@ for(const d of doors) {
 const light=lightMap(firstPlan);
 assert(greatSaloonFurniture.length>0);
 assert(upperHallFurniture.length>0);
-for(const rect of [...greatSaloonFurniture,...upperHallFurniture]) {
+for(const rect of [...greatSaloonFurniture,...upperHallFurniture,...centralFurniture]) {
   assert(firstFurniture.includes(rect));
   const [a,b,c,d]=rect,e=(a+c)/2,s=(b+d)/2;
   assert(!canWalkPalace(s,-11-e,firstPlan));
   assert(light[4*(Math.floor(10*(e+15))+512*Math.floor(10*(s+44.8)))+3]>0);
 }
-for(const build of [buildGreatSaloon,buildUpperHall,buildHalls,buildPalaceStairs]) {
+for(const build of [buildGreatSaloon,buildUpperHall,buildCentralRooms,buildMainPassage,buildHalls,buildPalaceStairs]) {
   const {data}=localMesh(build);
   assert(data.count>0 && data.count%3===0);
   for(let i=0;i<data.count;i++) {
@@ -35,6 +37,39 @@ for(const build of [buildGreatSaloon,buildUpperHall,buildHalls,buildPalaceStairs
     assert.equal(data.bytes[i*20+15],3);
   }
 }
+
+// For repeated plate keys use the partition between the two named spaces.
+const divide={'5':(e,s)=>e>5.57,'29':(e,s)=>s>0,'31':(e,s)=>s>35,'32':(e,s)=>s>0};
+const numbered=firstRooms.filter(([, ,key])=>Number(key));
+assert.equal(numbered.length,40);
+for(const [e,s,key,name] of numbered) {
+  const part=divide[key];
+  assert(firstFurniture.some(([a,b,c,d])=>{
+    const x=(a+c)/2,y=(b+d)/2;
+    return (!part || part(x,y)===part(e,s)) && palaceRoom(y,-11-x,storey)===key+' · '+name;
+  }), 'No furniture in '+name+' at '+[e,s]);
+}
+for(const rect of centralFurniture) {
+  const [a,b,c,d]=rect;
+  for(const other of [...firstPlan.walls,...firstFurniture]) {
+    if(other===rect) continue;
+    const [l,t,r,u]=other;
+    assert(a>=r || b>=u || c<=l || d<=t, 'Overlap '+rect+' with '+other);
+  }
+}
+function clear(e,s) {
+  assert(canWalkPalace(s,-11-e,firstPlan) && clearDoorLeaves(s,-11-e,true),'Blocked at '+[e,s]);
+}
+// The library gallery door opens outwards into the west half of the passage.
+for(let s=-33.5;s<27.6;s+=.1) {
+  for(const e of (Math.abs(s+16.02)<.3?[.15,.4,.62]:[-.54,.04,.62])) clear(e,s);
+}
+for(let e=0;e<9.2;e+=.1) clear(e,7.84);
+for(let s=5.93;s<10.2;s+=.1) clear(5.7,s);
+for(let s=7.84;s>7.02;s-=.05) clear(9.11,s);
+for(let e=9.11;e<11.95;e+=.05) clear(e,7.02);
+for(let s=7.02;s<=8.62;s+=.05) clear(11.91,s);
+for(let e=11.91;e>11;e-=.05) clear(e,8.62);
 
 // No furniture cuts across the reception route or the court window axis.
 for(let t=-5.9;t<=5.9;t+=.1) {

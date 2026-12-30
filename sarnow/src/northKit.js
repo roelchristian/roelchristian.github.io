@@ -73,7 +73,44 @@ function upholstery(f,w,d,c,kind) {
     B(i*(w/2-.05),d/2-.047,.653,.089,.085,.019,gilt);
   }
 }
-const fittings={...pieces,armchair:upholstery,sofa:upholstery,washstand:pieces.wash,bench:pieces.stool,wc:closet,lamp:oilLamp};
+// The washrooms share a turned rail. A shorter fold falls behind the bar,
+// with a woven double stripe just above the longer hem.
+function towel({B,p,use},w,d,c=0x74534a) {
+  for(const side of pair) B(side*(w/2-.05),.073,1.638,.052,.146,.114,walnut);
+  B(0,.13,1.68,w,.034,.035,walnut);
+  use(0);
+  const edge=(i,h,z)=>p((i/8-.5)*(w-.23),z+.012*(i%2),h-.009*Math.sin(i*1.8));
+  for(let i=0;i<8;i++) {
+    const strip=(a,b,h,k,col)=>quad(edge(i,a,h),edge(i+1,a,h),edge(i+1,b,k),edge(i,b,k),col);
+    const shade=i%2?0xe4d8bd:0xfbf0db;
+    strip(1.265,1.71,.1,.096,0xcbbea3);
+    strip(1.71,1.71,.096,.152,shade);
+    strip(1.71,1.197,.152,.166,shade);
+    strip(1.197,1.181,.166,.166,c);
+    strip(1.181,1.16,.166,.166,shade);
+    strip(1.16,1.151,.166,.166,c);
+    strip(1.151,1.112,.166,.166,shade);
+  }
+}
+function linen({B,use},w,d,c=0x81332e) {
+  use(0);
+  for(let i=0;i<4;i++) {
+    const x=i%2*.024;
+    B(x,0,.8+i*.064,.501,.336,.062,i%2?0xede0c2:0xfff5dd);
+    B(x-.146,0,.801+i*.064,.018,.341,.062,c);
+  }
+}
+
+// Plain holland blinds over the servants’ and washroom windows.
+function blind({B,use},w,h) {
+  B(0,.193,4.76,w+.24,.076,.09,walnut);
+  use(0);
+  B(0,.205,4.76-h,w+.04,.025,h,0xe6dbc0);
+  B(0,.205,4.76-h,w+.097,.048,.04,walnut);
+  B(w/2+.08,.206,1.82,.012,.012,2.99,0xbd9e6e);
+  B(w/2+.08,.206,1.76,.037,.037,.082,walnut);
+}
+const fittings={...pieces,towel,linen,blind,armchair:upholstery,sofa:upholstery,washstand:pieces.wash,bench:pieces.stool,wc:closet,lamp:oilLamp};
 
 export function northKit(upper) {
   const room=suite(upper);

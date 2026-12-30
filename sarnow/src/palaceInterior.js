@@ -6,6 +6,8 @@ import {atticPlan} from './atticPlan.js';
 import {buildAttic,atticFloorGLSL} from './attic.js';
 import {buildCellars} from './cellars.js';
 import {buildGreatSaloon} from './greatSaloon.js';
+import {buildCentralRooms,centralLighting} from './centralRooms.js';
+import {buildMainPassage,passageLighting} from './mainPassage.js';
 import {buildUpperHall} from './upperHall.js';
 import {terraceDoor} from './terraceDoor.js';
 import {buildLibrary,libraryGLSL} from './library.js';
@@ -144,6 +146,8 @@ export function buildInterior() {
   buildHalls();
   buildGreatSaloon();
   buildUpperHall();
+  buildCentralRooms();
+  buildMainPassage();
   buildSalons();
   buildSouthWing();
   buildNorthWing();
@@ -414,6 +418,8 @@ void main() {
   }
   ${southLighting}
   ${northLighting}
+  ${centralLighting}
+  ${passageLighting}
   if(h<.025) lit*=1.-.46*irradiance.a;
   bool hall=abs(pos.x)<5.93 && pos.z< -12.33 && pos.z> -24.;
   if(upper && (hall || (abs(pos.x)<10. && pos.z> -9.75))) {

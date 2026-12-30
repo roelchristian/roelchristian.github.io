@@ -163,6 +163,53 @@ function writing({B,R}) {
   R(-.416,.024,.825,.023,.006,.022,claret);
 }
 
+// A tray for the valet's blacking brushes. The bristles face upwards
+// beside a shallow tin, the lid resting against its rim.
+function blacking({B,R}) {
+  B(0,0,.8,.442,.31,.023,mahogany);
+  for(const i of [-1,1]) {
+    B(0,.147*i,.823,.442,.016,.035,walnut);
+    B(.213*i,0,.823,.016,.28,.035,walnut);
+    const z=i*.064;
+    B(-.09,z,.823,.183,.088,.026,walnut);
+    use(0);
+    for(let j=0;j<8;j++) B(-.16+.021*j,z,.849,.018,.068,.031,i>0?0x38261e:0xab8055);
+  }
+  use(69);
+  R(.104,-.043,.823,.069,.044,.069,0x675a47,12);
+  R(.104,-.043,.867,.061,.003,.061,0x211d1a,12);
+  R(.134,.08,.823,.067,.014,.067,brass,12);
+}
+
+// The visitor's felt hat rests on the shelf above the oak pegs.
+// Fold the side panels back against the wall and leave the skirts parted.
+function hatShelf({B,p,R},w) {
+  B(0,.17,2.18,w,.34,.046,walnut);
+  B(0,.03,1.955,w,.06,.212,mahogany);
+  for(const i of [-1,1]) B(i*(w/2-.074),.132,1.948,.054,.245,.232,walnut);
+  for(const x of [-.36,0,.36]) {
+    B(x,.13,2.045,.037,.14,.037,brass);
+    B(x,.19,2.048,.04,.038,.07,brass);
+  }
+  use(0);
+  R(.34,.18,2.226,.166,.013,.176,0x332721,18);
+  R(.34,.18,2.239,.112,.146,.106,0x40332d,18);
+  R(.34,.18,2.24,.114,.044,.113,0x231b18,18);
+  quad(p(-.51,.089,1.912),p(-.21,.089,1.912),p(-.21,.089,.848),p(-.51,.089,.848),0x1d2632);
+  for(const i of [-1,1]) {
+    const at=(x,y,z)=>p(-.36+i*x,z,y);
+    const rows=[[2.065,0,.075,.136],[1.902,0,.257,.215],[1.438,.006,.19,.19],[.814,.061,.235,.246]];
+    for(let j=1;j<rows.length;j++) {
+      const [y,a,b,z]=rows[j-1],[h,c,d,t]=rows[j];
+      quad(at(a,y,z),at(b,y,z-.051),at(d,h,t-.051),at(c,h,t),0x374452);
+      quad(at(b,y,z-.051),at(b,y,.061),at(d,h,.061),at(d,h,t-.051),0x212d3b);
+    }
+    quad(at(.173,1.924,.187),at(.257,1.902,.151),at(.327,1.197,.202),at(.241,1.185,.23),0x2c3946);
+    quad(at(.07,2.078,.152),at(.166,1.929,.208),at(.009,1.571,.206),at(0,1.768,.221),0x212c3a);
+  }
+  for(let j=0;j<4;j++) B(-.405,.202+j*.008,1.488-j*.085,.017,.013,.018,0x1b1c20);
+}
+
 // 26. The lake saloon now opens only onto the central corridor.
 detail(-11.29,-30.48,'E',1.48,0,'drapes',peacock);
 detail(-6.6,-31.05,'S',6.88,4.2,'rug',peacock);
@@ -203,17 +250,32 @@ place(8.352,-33.441,'S',1.733,.624,'press',walnut);
 place(9.315,-29.843,'W',1.571,.656,'washstand',walnut);
 place(5.208,-32.828,'E',1.039,.544,glass);
 place(7.768,-28.844,'N',1.434,.548,'stool',blue);
+detail(7.768,-28.275,'N',1.61,0,hatShelf);
 detail(7.123,-31.211,'S',2.19,2.84,'rug',blue);
+detail(9.81,-29.84,'W',.88,.066,'mirror');
+detail(9.83,-30.94,'W',.81,0,'towel',blue);
+place(9.37,-32.06,'W',1.15,.604,'chest',mahogany);
+detail(9.37,-32.06,'W',0,0,'linen',blue);
+detail(4.555,-31.13,'E',1.28,.86,'picture',sage);
 lamp(7.123,-31.211);
 place(2.027,-29.091,'E',.713,.765,'wc');
 place(2.882,-30.583,'N',2.223,.611,'press',walnut);
 place(3.813,-32.237,'W',1.232,.534,'chest',walnut);
+detail(3.813,-32.237,'W',0,0,'linen',sage);
+place(1.947,-32.34,'E',1.23,.598,trunk);
+detail(1.5,-32.32,'E',.88,0,'towel',sage);
 lamp(2.88,-31.98);
 
 // 19. Maciek’s narrow bed is laid along the party wall with the audience room.
 place(12.802,-31.406,'S',.976,2.035,'bed',sage);
 place(10.679,-30.047,'E',1.06,.583,'chest',walnut);
-detail(10.679,-30.047,'E',0,0,'lamp');
+detail(10.679,-29.75,'E',0,0,'lamp');
+detail(10.679,-30.26,'E',0,0,blacking);
+place(10.66,-31.09,'S',.49,.495,'stool',sage);
+detail(10.19,-30.047,'E',.698,.056,'mirror');
+detail(10.17,-31.28,'E',.75,0,'towel',sage);
+detail(12.63,-28.71,'N',1.43,.71,'blind');
+detail(11.687,-31.049,'S',.987,2.189,'rug',sage);
 place(12.582,-29.238,'N',1.278,.596,'washstand',walnut);
 lamp(11.69,-30.726);
 
@@ -227,6 +289,14 @@ for(const [s,col,wide] of [[-26.05,sage,false],[-22.58,blue,true]]) {
   place(-3.51,s-1.14,'S',1.54,.6,'press');
   place(-3.77,s+1.16,'N',1.25,.57,'washstand');
   place(-7.64,s+.87,'E',.63,.6,'chair',col);
+  detail(-3.77,wide?-20.996:-24.435,'N',.794,.058,'mirror');
+  detail(-4.94,wide?-20.985:-24.42,'N',.845,0,'towel',col);
+  detail(-6.28,wide?-24.2:-27.725,'S',wide?1.3:.82,wide?.839:.63,'picture',wide?blue:sage);
   detail(-4.49,s,'S',1.56,1.55,'rug',col);
   lamp(-4.7,s);
 }
+
+// The visitor's leather trunk is within reach of the foot of the bed.
+// His man keeps his own smaller case beside the clothes press.
+place(-6.27,-21.349,'N',1.13,.54,trunk);
+place(-2.119,-25.086,'W',.943,.543,trunk);
