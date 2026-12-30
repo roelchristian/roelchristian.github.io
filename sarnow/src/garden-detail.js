@@ -42,7 +42,7 @@ const scroll=curve([
 ]);
 const rose=curve([[11.4,8.2,11.45,8.4],[9.1,8.6,10,10.2],[7,10.1,8.35,12.2],
   [6.2,13.2,7.2,15],[5.95,17.6,6.12,17.65]],3);
-const ochre=curve([[14.65,11.7,14.8,11.7],[13.85,13.45,14.6,13.8],[12.25,16.2,14.4,17.8],
+const inner=curve([[14.65,11.7,14.8,11.7],[13.85,13.45,14.6,13.8],[12.25,16.2,14.4,17.8],
   [11.05,18.1,14.1,19.2],[11.35,19.2,13.45,19.75],[12.7,19.9,12.95,19.93]],3);
 const reflect=(sx,sz,side,rows)=>rows.map(([u,v,r,t])=>[
   world(sx,sz,[16+side*(16-u),v]),world(sx,sz,[16+side*(16-r),t])
@@ -75,7 +75,7 @@ function edging(sx,sz,y,rng) {
   surface(38);
   for(let k=1;k<outer.length;k++) {
     const a=outer[k-1],b=outer[k],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.94);
-    tri(at(a,y+.105),at(b,y+.105),[16*sx,y+.105,51+17*sz],0x879951);
+    tri(at(a,y+.105),at(b,y+.105),[16*sx,y+.105,51+17*sz],0x7c904f);
     for(let i=0;i<n;i++) rows.push([lerp(a,b,i/n),lerp(inside[k-1],inside[k],i/n)]);
   }
   rows.push(rows[0]);
@@ -83,8 +83,8 @@ function edging(sx,sz,y,rng) {
   sweep(rows,[[0,.04],[0,.122,0xa39378],[.04,.145,0xe0ceac],[.27,.145,0xd8c5a1],
     [.27,.103,0xa39676],[1,.11,0x685135]],y,rng);
   surface(34);
-  sweep(rows,[[.29,.105],[.33,.415,0x354e28],[.44,.495,0x536d31],[.84,.495,0x637e3b],
-    [.97,.42,0x49632f],[1,.105,0x354923]],y,rng);
+  sweep(rows,[[.29,.105],[.33,.34,0x2d492e],[.44,.407,0x49633d],[.84,.407,0x547042],
+    [.97,.35,0x415d38],[1,.105,0x334b30]],y,rng);
 }
 
 // Small irregular crowns, also used for the lobes of citrus foliage.
@@ -149,7 +149,7 @@ function bed(rows,y,col,rng) {
 // armorial panel look in towards the stag across the circular walk.
 export const urnCentres=[-1,1].flatMap(sx=>[-1,1].map(sz=>[6.68*sx,51+6.82*sz]));
 function gardenVase(x,y,z,rng) {
-  const cream=0xf3e7cd,shade=0xc7b89f,brass=0xcc943d,patina=0x385748;
+  const cream=0xeee7d5,shade=0xc6bdab,patina=0x44564d;
   const angle=Math.atan2(x,51-z),c=Math.cos(angle),s=Math.sin(angle);
   const p=(u,h,d)=>[x+u*c-d*s,y+h,z+u*s+d*c];
   function slab(h,width,height,colour,mat=67) {
@@ -162,8 +162,6 @@ function gardenVase(x,y,z,rng) {
   slab(1.02,1.012,.06,shade);
   slab(1.08,1.146,.105,cream);
   slab(1.185,1.034,.046,shade);
-  surface(18);
-  for(const h of [.423,.977]) box(x,y+h,z,.962,.025,.962,brass,angle);
   // Continue the plinth's marble veining over the shallow carving.
   surface(67);
   carveBasRelief((u,v,d)=>p(u*.000394,.717+v*.000394,.471+d*.001),cream);
@@ -185,11 +183,9 @@ function gardenVase(x,y,z,rng) {
       tri(edge,rib,petal(.624,1.792,0),side<0?0xe2d3b6:cream);
     }
   }
-  surface(18);
-  for(const [h,r] of [[1.312,.384],[1.475,.237],[1.811,.644],[1.947,.628],[2.046,.689]])
-    ring(x,y+h,z,r,.031,r,brass,32);
-  // Scroll handles with a raised brass edge on both faces.
+  // Dark cast handles seated directly in the marble.
   for(const sign of [-1,1]) {
+    surface(32);
     const path=curve([[.43,1.6],[.67,1.73],[.852,1.932],[.83,2.114],
       [.708,2.151],[.656,2.065],[.723,2.025],[.757,2.075]],4);
     let last;
@@ -202,18 +198,20 @@ function gardenVase(x,y,z,rng) {
       });
       if(last) for(let j=0;j<8;j++) {
         const k=(j+1)%8;
-        surface(j%4===1?18:32);
-        quad(last[j],last[k],row[k],row[j],j%4===1?brass:patina);
+        quad(last[j],last[k],row[k],row[j],j%4===1?0x6c7669:patina);
       }
       last=row;
     }
+    // Small oxidised fixing bosses at the foot of each handle.
+    surface(18);
+    ring(...p(sign*.507,1.602,0),.065,.037,.06,0x776950,10);
   }
-  // Tall centres, a collar of scarlet flowers and trailing silver leaves.
+  // White pelargoniums, a little blush at the rim and trailing silver foliage.
   surface(3);
   for(let j=0;j<21;j++) {
     const a=2.4*j,r=.121*Math.sqrt(j);
     flowering(x+r*Math.cos(a),y+2.448-.66*r*r+.09*rng(),z+r*Math.sin(a),
-      .243,j<5?0xfff7d7:j%3?0xc52343:0xf5635e,rng,y+2.103);
+      .222,j<10?0xf7f1de:j%4?0xe8dfce:0xd7aaa0,rng,y+2.103);
   }
   surface(34);
   for(let j=0;j<12;j++) {
@@ -228,7 +226,7 @@ function gardenVase(x,y,z,rng) {
         const edge=p((r+.08)*Math.cos(t),h+.028,(r+.08)*Math.sin(t));
         const tip=p((r+.12)*Math.cos(t),h-.063,(r+.12)*Math.sin(t));
         tri(root,end,edge,0x47693a);
-        tri(edge,end,tip,side<0?0x9cb374:0x779657);
+        tri(edge,end,tip,side<0?0x9aa789:0x73866c);
       }
       root=end;
     }
@@ -255,36 +253,60 @@ function ribbon(x,z,y,colour,rng) {
   }
 }
 
+// The long runs of cut box are left clear. Low white alyssum follows
+// the curves in two short drifts, with turf between the two beds.
 function embroidery(sx,sz,y) {
   const rng=randomStream(52388+sx*23+sz);
-  const put=(u,v,col)=>ribbon(sx*u,51+sz*v,y,col,rng);
-  // Cream alyssum with ruby and violet panels on the central walks.
-  for(const turn of [false,true]) for(let i=0;i<52;i++) {
-    const a=8.48+i*.318,b=(turn?4.76:4.26)+.078*Math.sin(.41*i);
-    for(let j=0;j<2;j++) {
-      const col=j?(Math.floor((i+2)/7)%2?0xcd244a:0x7663c6):0xfff5d7;
-      const r=b+j*.363+.07*rng(),t=a+j*.15;
-      put(turn?t:r,turn?r:t,col);
-    }
-  }
-  // A pale gravel thread follows the inside turn of each box scroll.
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
     surface(16);
-    sweep(rows,[[.96,.135],[1.135,.135,0xeee0b7]],y,rng);
-    for(let i=14;i<32;i++) {
-      const [a,b]=rows[i],[u,v]=lerp(a,b,-.22);
-      ribbon(u,v,y,i<22?0xffe0a3:0xa183e1,rng);
-      const [c,d]=rows[i+1],[w,t]=lerp(c,d,-.22);
-      ribbon((u+w)/2,(v+t)/2,y,i<22?0xffe0a3:0xa183e1,rng);
+    sweep(rows,[[1,.131],[1.085,.131,0xd3c6a9]],y,rng);
+    for(let i=13;i<31;i++) {
+      const [a,b]=rows[i], [c,d]=rows[i+1];
+      const u=lerp(a,b,-.24),v=lerp(c,d,-.24);
+      const count=Math.ceil(Math.hypot(u[0]-v[0],u[1]-v[1])/.285);
+      for(let j=0;j<count;j++) {
+        const [x,z]=lerp(u,v,(j+.5)/count);
+        ribbon(x,z,y,rng()<.28?0xdad9c8:0xf1edda,rng);
+      }
     }
   }
-  // Close the gap between the two volutes with a tapered spray.
-  for(let i=0;i<14;i++) {
-    const v=22.68+i*.408;
-    for(const side of [-1,1]) put(16+side*(.18+.36*Math.sin(i*.235)),v,i%3?0xb81c45:0xf98c86);
-    if(i>1 && i<12) put(16,v,0xfff4cb);
+  // A single lenticular bed along the centre line in place of small
+  // roundels. The two tapering ends stop short of the box.
+  const axis=Array.from({length:23},(_,i)=>{
+    const t=i/22,v=13.45+12.2*t;
+    const r=.08+.74*Math.sin(Math.PI*t)**1.45;
+    return [world(sx,sz,[16-r,v]),world(sx,sz,[16+r,v])];
+  });
+  bed(axis,y,0xaaa5bd,rng);
+}
+
+// Hand-clipped yews. Overlapping tiers round the shoulders, with a
+// few young shoots softening the outline against the gravel.
+function yew(x,y,z) {
+  const rng=randomStream(Math.round(x*173+z*577));
+  const n=24,phase=TAU*rng(),scale=.94+.1*rng();
+  const at=(a,r,h)=>[x+r*Math.sin(a),y+h*scale,z+r*Math.cos(a)];
+  let last;
+  surface(34);
+  for(const [r,h,col] of [[.47,.21],[.74,.34,0x243d2c],[.82,.56,0x304933],
+    [.794,.88,0x345539],[.71,1.16,0x3a5837],[.565,1.38,0x415f3b],
+    [.354,1.52,0x49653e],[.126,1.59,0x526c43]]) {
+    const row=Array.from({length:n},(_,i)=>{
+      const a=phase+TAU*i/n;
+      return at(a,r+.029*(rng()-.5),h+.032*(rng()-.5));
+    });
+    if(last) for(let i=0;i<n;i++) {
+      const j=(i+1)%n, c=tint(col,.91+.15*rng());
+      quad(last[i],last[j],row[j],row[i],c);
+      if(h>.35) {
+        const a=phase+TAU*(i+rng())/n;
+        tri(row[i],row[j],at(a,r+.025+.03*rng(),h+.063*rng()),tint(c,1.1));
+      }
+    }
+    last=row;
   }
+  for(let i=0;i<n;i++) tri(last[i],last[(i+1)%n],at(0,0,1.61),0x526e40);
 }
 
 function quarter(sx,sz,y,trees,rng) {
@@ -292,42 +314,31 @@ function quarter(sx,sz,y,trees,rng) {
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
     surface(34);
-    sweep(rows,[[0,.1],[.025,.45,0x304924],[.09,.56,0x455f29],[.5,.59,0x608036],
-      [.91,.56,0x5b7934],[.975,.45,0x47622c],[1,.1,0x304924]],y,rng);
+    sweep(rows,[[0,.1],[.025,.45,0x293f2b],[.09,.56,0x3a5532],[.5,.59,0x537141],
+      [.91,.56,0x4c6941],[.975,.45,0x405e36],[1,.1,0x293f2b]],y,rng);
     for(const [a,b] of [rows[0],rows.at(-1)])
       quad(at(a,y+.1),at(b,y+.1),at(b,y+.57),at(a,y+.57),0x415e2b);
-    bed(reflect(sx,sz,side,rose),y,0xe27978,rng);
-    bed(reflect(sx,sz,side,ochre),y,0xeab550,rng);
+    bed(reflect(sx,sz,side,rose),y,0xd4a6a1,rng);
+    bed(reflect(sx,sz,side,inner),y,0xeee7d2,rng);
   }
-  for(const v of [6.75,18,21]) {
-    const x=16*sx,z=51+sz*v;
-    ring(x,y+.1,z,1.12,.035,1.12,0x644c33,18);
-    for(let i=0;i<8;i++) {
-      const a=i*TAU/7,d=i===7?0:.69;
-      flowering(x+d*Math.cos(a),y+.48+rng()*.15,z+d*Math.sin(a),.52,v===18?0xfff6e6:0xbe415a,rng,y+.08);
-    }
+  // One low rose boss at the head of each pair of volutes.
+  const cx=16*sx,cz=51+sz*6.75;
+  surface(36);
+  ring(cx,y+.1,cz,1.05,.035,1.05,0x594b36,24);
+  for(let i=0;i<8;i++) {
+    const a=i*TAU/7,d=i===7?0:.65;
+    surface(3);
+    flowering(cx+d*Math.cos(a),y+.5+rng()*.11,cz+d*Math.sin(a),.47,0xe7c9bc,rng,y+.08);
   }
-  // Three standards per quarter, paired with the armorial vase on the mitre.
+  // Three yews per quarter, paired with the armorial vase on the mitre.
   for(const [u,v] of [[6.1,27.6],[25.9,27.6],[25.9,6.4]]) {
     const [x,z]=world(sx,sz,[u,v]);
     trees.push([x,z,.88]);
-    ring(x,y+.1,z,1.1,.04,1.1,0x5b462f,16);
+    surface(36);
+    ring(x,y+.1,z,.92,.04,.92,0x564831,24);
+    surface(0);
     ring(x,y+.13,z,.105,.37,.086,0x50432b,7);
-    surface(34);
-    ring(x,y+.322,z,.68,.145,.925,0x314927,18);
-    ring(x,y+.467,z,.925,.073,.89,0x446530,18);
-    ring(x,y+.54,z,.89,1.42,.23,0x395c32,18);
-    ring(x,y+1.96,z,.23,.25,.11,0x466439,12);
-    ring(x,y+2.06,z,.145,.18,.109,0x264723,12);
-    ring(x,y+2.21,z,.124,.129,.302,0x3d5e30,14);
-    ring(x,y+2.339,z,.302,.205,.271,0x4c7139,14);
-    ring(x,y+2.544,z,.271,.137,.065,0x5e803b,14);
-    surface(16);
-    for(let i=0;i<32;i++) {
-      const a=i*TAU/32,b=a+TAU/32;
-      const rim=(r,t)=>[x+r*Math.cos(t),y+.167,z+r*Math.sin(t)];
-      quad(rim(1.017,a),rim(1.128,a),rim(1.128,b),rim(1.017,b),0xd8c39b);
-    }
+    yew(x,y,z);
   }
 }
 
@@ -344,15 +355,15 @@ function orange(x,y,z,r) {
 // Plate XXIII, B. Tapered staves, three hoops, a lifting ring at each
 // side and a small relief facing the walk or gallery aisle.
 export function citrus(x,y,z,face,rng,winter=false) {
-  const iron=0x544b3b,brass=0xbd9e5f;
+  const iron=0x544b3b,hoop=0x635f50;
   surface(winter?101:102);
   for(const dx of [-.25,.25]) box(x+dx,y-.04,z,.1,.13,.57,iron);
   const stave=(i,r,h)=>[x+r*Math.cos(i*TAU/18),y+h,z+r*Math.sin(i*TAU/18)];
   for(let i=0;i<18;i++) {
     quad(stave(i,.37,.075),stave(i+1,.37,.075),stave(i+1,.44,.9),stave(i,.44,.9),
-      tint(0x809183,.87+.21*rng()));
+      tint(0x718479,.87+.21*rng()));
   }
-  for(const [h,r] of [[.07,.39],[.68,.44],[.845,.46]]) ring(x,y+h,z,r,.055,r,brass,18);
+  for(const [h,r] of [[.07,.39],[.68,.44],[.845,.46]]) ring(x,y+h,z,r,.04,r,hoop,18);
   ring(x,y+.89,z,.4,.013,.4,0x47392c,18);
   for(const sign of [-1,1]) {
     const handle=(i,r)=>[x+r*Math.cos(i*TAU/10),y+.53+r*Math.sin(i*TAU/10),z+sign*.43];
@@ -403,7 +414,7 @@ export function citrus(x,y,z,face,rng,winter=false) {
 
 export function buildParterre(y,trees,terrain,finish=.051) {
   for(const sx of [-1,1]) {
-    // Original starting states keep both halves unchanged when the borders change.
+    // Seed the two sides independently.
     const rng=randomStream(sx<0?189505:4185125534);
     for(const sz of [-1,1]) quarter(sx,sz,y,trees,rng);
     for(let i=0;i<12;i++) {

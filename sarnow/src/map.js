@@ -1060,6 +1060,7 @@ export function estateMap(camera,go,resetInput,depart) {
     const name=range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
       Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-run?
         (camera.z>=court.z-landing?'Court landing':'Court steps'):
+      camera.x> -68 && camera.x< -47 && camera.z> -7 && camera.z<17.5?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':
       Math.abs(camera.x)<6.45 && camera.z>=westFoot && camera.z<=87.5?'Parterre':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):

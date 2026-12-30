@@ -155,93 +155,44 @@ export function buildFountain(gravel=20.351) {
     [3.9,.702,stone],[3.9,.607,shade],[3.9,.53,0x857f69]],96,24);
 
 
-  // Inlay the middle course in verde antico, red porphyry and ivory.
-  // Each diamond follows the fall of its own flag, flush with the walk.
-  const verde=0x345850,porphyry=0x944e42,gilt=0xd7a250,ivory=0xf5e8d2;
+  // A narrow grey fillet at the edge of the limestone flags. The
+  // joints of the three courses supply the rest of the pavement pattern.
   surface(67);
-  const paving=r=>.030-(r-4.3)*.005/.78;
-  for(const [r,s,col] of [[4.61,4.67,verde],[4.91,4.955,porphyry],[5.13,5.205,verde],
-    [5.73,5.805,verde],[5.945,5.99,porphyry],[6.41,6.49,verde]])
-    turn([[r,paving(r)+.005],[s,paving(s)+.005,col]],144);
-  for(let i=0;i<48;i++) {
-    const a=(i+.5)*TAU/48;
-    const inlay=(x,r,h)=>point(r,paving(r)+h,a+x);
-    const corners=(w,d,h)=>[inlay(-w,5.47,h),inlay(0,5.47-d,h),inlay(w,5.47,h),inlay(0,5.47+d,h)];
-    const edge=corners(.061,.249,.005),inside=corners(.041,.167,.005);
-    for(let k=0;k<4;k++) {
-      const j=(k+1)%4;
-      quad(edge[k],edge[j],inside[j],inside[k],k%2?verde:0x486860);
-    }
-    if(i%2) quad(...inside,ivory);
-    else quad(...inside,porphyry);
-  }
-  // Stone lozenges along the flat of the coping, inside two string courses.
-  turn([[3.984,.741],[4.026,.741,verde]],144);
-  turn([[4.233,.741],[4.273,.741,verde]],144);
-  for(let i=0;i<48;i++) {
-    const a=(i+.5)*TAU/48;
-    quad(point(4.13,.742,a-.044),point(4.048,.742,a),point(4.13,.742,a+.044),
-      point(4.21,.742,a),i%2?porphyry:verde);
-  }
-  // Gilt laurel festoons, caught up beneath the rosettes. The relief
-  // follows the drum rather than cutting a chord through its stonework.
-  surface(18);
-  turn([[4.29,.178],[4.298,.189,0x996322],[4.25,.209,gilt]],120);
-  turn([[4.221,.545],[4.256,.561,0xf0c47a],[4.246,.577,0xaa722e]],120);
-  for(let i=0;i<12;i++) {
-    const garland=(t,h,r)=>point(4.207+r,.445+h-.136*Math.sin(Math.PI*t),(i+.39+.72*t)*TAU/12);
-    for(let k=0;k<20;k++) {
-      const t=k/20,next=t+.05;
-      surface(32);
-      quad(garland(t,-.018,0),garland(t,.018,0),garland(next,.018,0),garland(next,-.018,0),bronze);
-      surface(18);
-      const root=(t+next)/2,dir=k<10?1:-1;
-      for(const s of [-1,1]) {
-        const p=garland(root-.038*dir,0,.008),q=garland(root+.047*dir,s*.07,.005);
-        tri(p,garland(root-.012*dir,s*.048,.025),q,0xf1c878);
-        tri(p,q,garland(root+.024*dir,s*.012,.03),0xb47930);
-      }
-    }
-    const a=(i+.75)*TAU/12;
-    for(const side of [-1,1]) {
-      tri(point(4.225,.328,a),point(4.258,.277,a+side*.009),point(4.225,.237,a),gilt);
-    }
-  }
+  turn([[6.39,.020],[6.47,.019,0x979788]],144);
+  turn([[6.52,.019],[6.543,.019,0xaba899]],144);
 
-  // Cast rosettes on alternate stones. Recess the leaves into the drum
-  // and pick out just the seed heads and the little rim in gilt bronze.
+  // Rosettes cut in the same stone as the drum. Keep the relief
+  // shallow so that the detail comes out chiefly in raking light.
+  surface(16);
   for(let i=0;i<12;i++) {
     const a=(i+.25)*TAU/12;
     const relief=(x,y,r)=>point(4.19+r,.376+y,a+x/4.19);
     const polar=(t,r,d)=>relief(r*Math.cos(t),r*Math.sin(t),d);
-    surface(32);
     for(const sign of [-1,1]) {
       for(const up of [-1,1]) {
         const leaf=(x,y,d)=>relief(sign*x,up*y,d);
         const root=leaf(.076,.006,.008), ridge=leaf(.195,.036,.033);
         const tip=leaf(.326,.065,-.004), outer=leaf(.162,.086,.004);
         const inner=leaf(.215,.001,.002);
-        tri(root,ridge,outer,0x577764);
-        tri(outer,ridge,tip,0x456252);
-        tri(tip,ridge,inner,0x304e46);
-        tri(inner,ridge,root,bronze);
+        tri(root,ridge,outer,cream);
+        tri(outer,ridge,tip,stone);
+        tri(tip,ridge,inner,shade);
+        tri(inner,ridge,root,stone);
       }
     }
     for(let j=0;j<24;j++) {
       const u=TAU*j/24,v=TAU*(j+1)/24;
       const petal=k=>polar(TAU*k/24,k%3===0?.085:.11,k%3===0?.023:.046);
-      surface(32);
-      quad(polar(u,.124,-.006),polar(v,.124,-.006),polar(v,.117,.023),polar(u,.117,.023),bronze);
-      tri(relief(0,0,.03),polar(u,.11,.018),polar(v,.11,.018),0x203a35);
-      tri(relief(0,0,.048),petal(j),petal(j+1),j%3===1?0x62806d:bronze);
-      surface(18);
-      quad(polar(u,.117,.023),polar(v,.117,.023),polar(v,.106,.025),polar(u,.106,.025),0xba883e);
-      tri(relief(0,0,.081),polar(u,.044,.048),polar(v,.044,.048),0xd8a34e);
+      quad(polar(u,.124,-.006),polar(v,.124,-.006),polar(v,.117,.023),polar(u,.117,.023),stone);
+      tri(relief(0,0,.03),polar(u,.11,.018),polar(v,.11,.018),0xb6a78f);
+      tri(relief(0,0,.048),petal(j),petal(j+1),j%3===1?cream:stone);
+      quad(polar(u,.117,.023),polar(v,.117,.023),polar(v,.106,.025),polar(u,.106,.025),0xc8bba2);
+      tri(relief(0,0,.081),polar(u,.044,.048),polar(v,.044,.048),cream);
     }
   }
 
   surface(16);
-  // Turned pedestal beneath a shallow tazza, with a gilt fillet.
+  // Turned pedestal beneath a shallow tazza.
   turn([[.84,.55],[.84,.70,shade],[.78,.745,cream],[.64,.745,stone],
     [.64,.79,shade],[.56,.845,stone],[.395,.88,cream],[.41,.955,shade],
     [.50,1.045,stone],[.485,1.144,cream],[.34,1.304,stone],[.31,1.41,cream],
@@ -269,19 +220,12 @@ export function buildFountain(gravel=20.351) {
     [1.02,1.691,.014,.063],[1.135,1.789,.011,.033],[1.17,1.818,0,.003]]);
   gadroons(16,[[.41,.955,.007,0],[.5,1.045,.027,0],
     [.485,1.144,.035,0],[.34,1.304,.011,0],[.31,1.41,.004,0]]);
-  surface(18);
-  turn([[.637,.738],[.66,.756,0xd5a351],[.652,.784,0xa47135]],72);
-  turn([[.336,1.396],[.392,1.432,0xe3b765],[.39,1.459,0xb38137]],72);
-  turn([[.517,1.504],[.566,1.533,0x96642e],[.56,1.562,0xe4b95e]],72);
-  // Bronze socle with a gilt astragal and an oval platform for the hooves.
+  // Oval bronze platform with a worn edge below the hooves.
+  const edge=0x887956;
   surface(32);
   ring(0,gravel+1.88,51,.54,.116,.50,bronze,40,.72);
   ring(0,gravel+1.99,51,.50,.125,.69,0x304e46,40,.72);
-  surface(18);
-  ring(0,gravel+2.106,51,.705,.035,.738,0xc49546,40,.7);
-  turn([[1.155,1.843],[1.191,1.854,0x916530],[1.2,1.871,0xe8bf6d],
-    [1.19,1.88,0xc59142]],72);
-  surface(32);
+  ring(0,gravel+2.106,51,.705,.035,.738,edge,40,.7);
   ring(0,gravel+2.14,51,.76,.056,.74,0x345349,48,.68);
   castStag(gravel+2.196);
 
@@ -300,10 +244,10 @@ export function buildFountain(gravel=20.351) {
       quad(bank(1.076,-.05,.172),bank(1.076,.045,.172),bank(1.32,.066,.218),bank(1.32,-.036,.218),bronze);
       quad(bank(1.076,.045,.172),bank(1.076,-.042,.22),bank(1.32,-.038,.26),bank(1.32,.066,.218),bronze);
       surface(18);
-      quad(bank(1.078,.048,.163),bank(1.078,.048,.184),bank(1.323,.07,.231),bank(1.323,.07,.208),gilt);
+      quad(bank(1.078,.048,.163),bank(1.078,.048,.184),bank(1.323,.07,.231),bank(1.323,.07,.208),edge);
       for(let k=0;k<5;k++) {
         const r=1.22+k*.021;
-        tri(bank(r,-.022,.218),bank(r+.04,-.06,.204),bank(1.115+.026*k,-.224,.092+k*.029),gilt);
+        tri(bank(r,-.022,.218),bank(r+.04,-.06,.204),bank(1.115+.026*k,-.224,.092+k*.029),edge);
       }
     }
     surface(21);
@@ -351,20 +295,23 @@ export function buildFountain(gravel=20.351) {
       const b=a+TAU/24;
       const [sx,sy,sz]=point(.79,lip-.04,b);
       surface(18);
-      ring(sx,sy,sz,.056,.064,.036,0xc89d58,10);
+      ring(sx,sy,sz,.056,.064,.036,edge,10);
       surface(21);
-      jet(b,.79,lip+.018,.244,1.43,1.49,.017);
+      jet(b,.79,lip+.018,.244,1.05,1.1,.013);
     }
     const [x,y,z]=point(1.18,lip,a);
     surface(32);
     ring(x,y-.014,z,.114,.052,.106,bronze,16);
     ring(x,y+.038,z,.095,.067,.054,bronze,16);
     surface(18);
-    ring(x,y+.021,z,.114,.023,.107,gilt,16);
-    ring(x,y+.082,z,.076,.039,.077,0xe2b763,16);
+    ring(x,y+.021,z,.114,.023,.107,edge,16);
+    ring(x,y+.082,z,.076,.039,.077,edge,16);
     ring(x,y+.121,z,.058,.004,.054,0x493929,12);
     surface(21);
-    jet(a,1.18,lip+.119,1.88,2.34,lip+2.47-water,.033);
+    // Keep the arcs below the stag’s body. Land them on the
+    // existing splash rings whatever the height of the tazza.
+    const rise=1.64;
+    jet(a,1.18,lip+.119,1.88,rise,lip+.119+rise-water,.022);
 
     const [u,v,w]=point(3.06,water,a);
     ring(u,v-.006,w,.122,.036,.048,0x99bfb7,12);

@@ -1,3 +1,4 @@
+import {elevation,casement,doorHood,roofTrim,gardenRoof,stack} from './estateJoinery.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {hearth} from './hearths.js';
 import {kitchen,lower,upper,flight} from './servicePlan.js';
@@ -242,11 +243,30 @@ function serviceFront(p) {
   for(const b of [...p.windows,...p.doors]) {
     if(!b.side) continue;
     const door=p.doors.includes(b);
-    const face=frame(b.x,palaceFloor,b.z,b.vertical?0:Math.PI/2);
-    const sill=door?0:.79;
-    face.bay(0,y+sill,0,b.width,door?2.21:1.76,
-      b.vertical?b.dz:-b.dx,door?'door':'window');
-    if(door) for(let i=0;i<2;i++) {
+    const face=elevation(b.x,palaceFloor,b.z,b.vertical?'z':'x',b.dx||b.dz);
+    if(!door) {
+      casement(face,0,y+.79,b.width,1.76);
+      continue;
+    }
+    // Recessed oak panels and a glazed transom above the service door.
+    const {block,panel}=face;
+    surface(17);
+    block(0,y,.044,b.width,2.21,.089,0x684b35);
+    for(const k of [-1,1]) for(const [a,h] of [[.155,.709],[1.017,1.078]]) {
+      panel(k*b.width/4,y+a,.094,b.width*.408,h,0x443123);
+      block(k*b.width/4,y+a+.045,.107,b.width*.408-.087,h-.09,.044,0x846247);
+    }
+    block(0,y,.109,.058,2.21,.046,wood);
+    surface(18);
+    block(.104,y+1.042,.145,.163,.038,.095,0x977343);
+    doorHood(face,b.width,y+2.21,false,b.side==='W');
+    surface(15,roomAt([b.x,y,b.z]));
+    block(0,y+2.464,.024,b.width,.313,.04,glass);
+    surface(17);
+    for(const k of [-2,-1,0,1,2]) block(k*b.width*.244,y+2.45,.077,.042,.346,.071,trim);
+    block(0,y+2.78,.072,b.width+.092,.064,.08,trim);
+    surface(16);
+    for(let i=0;i<2;i++) {
       const a=.52-i*.26;
       box(b.x+b.dx*a,palaceFloor,b.z+b.dz*a,b.vertical?b.width+.36:.32,
         (i+1)*.142,b.vertical?.32:b.width+.36,plinth);
@@ -258,25 +278,22 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
   const base=terrain(x,z), angle=long?0:Math.PI/2;
   const {block,roof,bay}=frame(x,base,z,angle);
   const yard=['shed','stable','carriage','coach','harness'].includes(kind);
-  const two=kind==='annexe', lime=kind==='gardener';
+  const two=kind==='annexe';
   if(kind==='kitchen') return kitchenFront(x,base,z,w,d,h);
-  if(yardKinds.includes(kind)) {
-    roof(0,h,0,W+1,D+1,Math.min(3.9,D*.34),Math.max(.5,W-D*.79),.12,slate);
-    const rise=Math.min(3.9,D*.34);
-    if(kind!=='store') {
-      block(W*.31,h-.2,.52,.75,rise+1.3,.7,brick);
-      block(W*.31,h+rise+1,.52,1,.21,.97,plinth);
-    }
-    return;
-  }
-  if(yard) surface(30);
-  block(0,-.52,0,W,h+.52,D,yard?0xd2b188:lime?cream:0xe5c9a6);
-  if(yard) surface(16);
+  if(yardKinds.includes(kind)) return gardenRoof(kind,x,base,z,w,d,h,roof);
+  if(yard || two) surface(30);
+  block(0,-.52,0,W,h+.52,D,yard?0xd2b188:two?0xdecfb2:0xe5c9a6);
+  if(yard || two) surface(16);
   const foot=yard?.108:.15;
   block(0,-1.24,0,W+foot,1.65,D+foot,plinth);
-  if(yard) surface(0);
-  block(0,h-.43,0,W+.46,.33,D+.46,trim);
-  if(two) block(0,3.3,0,W+.25,.19,D+.25,plinth);
+  if(two) {
+    block(0,3.32,0,W+.216,.126,D+.216,0xbeb29b);
+    block(0,3.446,0,W+.296,.067,D+.296,trim);
+    block(0,.412,0,W+.24,.073,D+.24,0xc8bba1);
+  }else{
+    surface(0);
+    block(0,h-.43,0,W+.46,.33,D+.46,trim);
+  }
   const rise=Math.min(3.9,D*.34);
   roof(0,h,0,W+1,D+1,rise,Math.max(.5,W-D*.79),.12,yard?0x625a50:slate);
   if(yard) {
@@ -299,14 +316,24 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
       }
     }
   }
-  if(!yard) for(const k of (W>18?[-1,1]:[1])) {
+  if(!yard && !two) for(const k of (W>18?[-1,1]:[1])) {
     const a=k*W*.31;
     block(a,h+rise-2,.52,.75,3.1,.7,brick);
     block(a,h+rise+1,.52,1,.21,.97,plinth);
   }
   if(two) {
+    roofTrim(x,base,z,w,d,h);
+    block(0,h+rise-.05,0,W-D*.79+.2,.123,.23,0x434f50);
+    for(const k of [-1,1]) {
+      stack(x+k*5.87,base+h,z+.37,rise+.91,true,true);
+      for(const j of [-1,1]) {
+        surface(16);
+        block(k*(W/2-.216),.45,j*(D/2-.184),.51,h-.89,.487,0xeae0c9);
+      }
+    }
     serviceFront(lower);
     serviceFront(upper);
+    surface(0);
     return;
   }
   for(const side of [-1,1]) {
@@ -317,14 +344,13 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
       if((x===61 && side===-1)||(kind==='coach' && side===1)) continue;
       if(yard && x!==61 && side===1) bay(a,.04,D/2,Math.min(W/bays-.86,4.5),h-.95,side,'barn');
       else if(door) bay(a,.05,side*D/2,1.54,2.67,side,'door');
-      else bay(a,1.08,side*D/2,1.22,1.85,side,lime?'shutter':'window');
+      else bay(a,1.08,side*D/2,1.22,1.85,side,'window');
     }
     const end=frame(x,base,z,angle+Math.PI/2);
     const n=Math.max(1,Math.floor(D/3.15));
     for(let i=0;i<n;i++) {
       const a=D*((i+.5)/n-.5);
-      const door=kind==='gardener' && i===Math.floor(n/2);
-      end.bay(a,door?.04:1.08,side*W/2,1.22,door?2.6:1.66,side,door?'door':'window');
+      end.bay(a,1.08,side*W/2,1.22,1.66,side);
     }
   }
 }
@@ -375,12 +401,13 @@ function enclosures() {
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
     const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;
     const screen=rail && h===1.55;
+    const kitchenWall=!rail && Math.min(a,c)>=49 && Math.max(a,c)<=88 && Math.min(b,d)>=-69 && Math.max(b,d)<=-16;
     const point=t=>[a+(c-a)*t/bays,b+(d-b)*t/bays];
     const levels=Array.from({length:bays},(_,i)=>terrain(...point(i+.5)));
     for(let j=0;j<bays;j++) {
-      surface(screen?16:0);
+      surface(screen?16:kitchenWall?30:0);
       const [x,z]=point(j+.5), {block,p}=frame(x,levels[j],z,angle);
-      block(0,-.74,0,width,.74+(rail?.42:h),.35,rail?plinth:0xb87958);
+      block(0,-.74,0,width,.74+(rail?.42:h),.35,rail?plinth:kitchenWall?0xcdbea2:0xb87958);
       if(screen) {
         block(0,.36,0,width,.093,.435,0xdaccaf);
         surface(0);
@@ -400,8 +427,10 @@ function enclosures() {
           block(i,h,0,.081,.087,.081,iron);
         }
       }else{
-        block(0,-.56,0,width,.86,.42,0x92644c);
-        block(0,h-.14,0,width,.14,.43,0x985d41);
+        if(kitchenWall) surface(16);
+        block(0,-.56,0,width,.86,.42,kitchenWall?0xa79b87:0x92644c);
+        block(0,h-.14,0,width,.14,.43,kitchenWall?0xbaa98e:0x985d41);
+        if(kitchenWall) block(0,h-.033,0,width,.065,.473,trim);
         block(0,h,0,width,.115,.52,plinth);
       }
     }
@@ -409,15 +438,15 @@ function enclosures() {
       const [x,z]=point(j), y=Math.max(levels[j-1]??-Infinity,levels[j]??-Infinity);
       const {block}=frame(x,y,z,angle);
       if(screen && Math.abs(x)<5) continue;
-      surface(screen?16:0);
-      block(0,-.81,0,.55,h+.95,.55,rail?cream:0xa06647);
+      surface(screen?16:kitchenWall?30:0);
+      block(0,-.81,0,.55,h+.95,.55,rail?cream:kitchenWall?0xdfd2b6:0xa06647);
       if(screen) {
         surface(16);
         block(0,-.15,0,.65,.46,.65,plinth);
         block(0,.31,0,.695,.101,.695,0xd4c1a3);
         block(0,h-.073,0,.574,.13,.574,0xc8b496);
       }
-      block(0,h+.04,0,.61,.1,.61,rail?plinth:0x874d38);
+      block(0,h+.04,0,.61,.1,.61,rail||kitchenWall?plinth:0x874d38);
       block(0,h+.14,0,.69,.15,.69,plinth);
       if(screen) {
         block(0,h+.29,0,.572,.075,.572,0xd5c6a7);
@@ -429,17 +458,28 @@ function enclosures() {
   for(const [x,z,w,d] of crossings) {
     const {block,roof}=frame(x,palaceFloor,z);
     const long=w>d;
-    block(0,2.95,0,w,.2,d,wood);
+    surface(17);
+    block(0,2.95,0,w,.2,d,0x5e543f);
+    for(const k of [-1,1]) {
+      block(long?0:k*w/2,3.047,long?k*d/2:0,long?w+.24:.135,.104,long?.135:d+.24,0x57655f);
+      block(long?0:k*w/2,2.875,long?k*d/2:0,long?w+.08:.093,.084,long?.093:d+.08,0xc1b094);
+    }
     roof(0,3.2,0,w+.31,d+.39,.93,long?w-1:.1,long?.1:d-1,slate);
     for(const i of [-1,1]) for(const j of [-1,1]) {
       const u=i*(long?3.5:.94),v=j*(long?d/2-.21:2.74);
-      block(u,-.12,v,.23,3.24,.23,wood);
-      block(u,0,v,.37,.39,.37,plinth);
+      surface(17);
+      block(u,-.12,v,.23,3.24,.23,0x65513e);
+      block(u,2.81,v,.336,.139,.336,0x715c40);
+      surface(16);
+      block(u,-.096,v,.37,.486,.37,plinth);
+      block(u,.39,v,.418,.079,.418,0xd2c1a3);
+      surface(17);
       trees.push([x+u,z+v,.44]);
       const pt=(r,h)=>[x+u-(long?i*r:0),palaceFloor+h,z+v-(long?0:j*r)];
       quad(pt(0,2.03),pt(0,2.31),pt(.71,3),pt(.94,3),wood);
     }
   }
+  surface(0);
   // Trough, cast-iron pump and the turned lip of the spout.
   const basin=terrain(84,-94),pump=terrain(84,-89);
   box(84,basin-.24,-94,1.63,.87,7.7,plinth);
@@ -473,30 +513,29 @@ function chaplainsHouse() {
   block(0,-.4,0,w+.17,.91,d+.17,plinth);
   block(0,3.66,0,w+.35,.24,d+.35,trim);
   roof(0,4.03,0,w+.8,d+.8,3.24,.14,6.3,slate);
+  roofTrim(x,y,z,w,d,4.03,.4);
   for(const side of [-1,1]) {
     const front=side>0;
+    const end=elevation(x,y,z+side*d/2,'z',side);
+    doorHood(end,front?1.27:1.06,2.64,front,front);
     bay(0,.22,side*(d/2+.065),front?1.27:1.06,2.42,side,'door');
     block(0,-.25,side*(d/2+.28),1.68,.32,.56,plinth);
     block(0,.07,side*(d/2+.14),1.68,.15,.28,trim);
     for(const u of [-1,1]) {
-      bay(u*(front?3.03:1.8),front?.95:1.52,side*d/2,front?1.27:.71,
-          front?1.84:1.11,side,front?'shutter':'window');
+      casement(end,u*(front?3.03:1.8),front?.95:1.52,front?1.27:.71,front?1.84:1.11,front);
       block(u*(w/2-.2),.51,side*(d/2-.2),.57,3.15,.57,trim);
     }
-    if(!front) bay(3.94,1.09,-d/2,1.11,1.62,-1);
-    const flank=frame(x,y,z,Math.PI/2);
+    if(!front) casement(end,3.94,1.09,1.11,1.62);
+    const flank=elevation(x+side*w/2,y,z,'x',side);
     const openings=front?[[4.4,1.26],[-.2,1.27],[-4.6,1.26]]:
       [[4.6,1.4],[-.2,1.35],[-3.27,.9],[-5.66,.82]];
     for(const [u,width] of openings)
-      flank.bay(u,width<1?1.52:.95,-side*w/2,width,width<1?1.11:1.84,-side,width<1?'window':'shutter');
-    surface(16);
-    for(const u of [-1,1]) {
-      block(u*(w/2+.056),.575,side*(d/2+.056),.13,3.24,.13,0x51605b);
-      for(const h of [.69,2.15,3.51]) block(u*(w/2+.056),h,side*(d/2+.056),.17,.05,.17,iron);
+      casement(flank,u,width<1?1.52:.95,width,width<1?1.11:1.84,width>=1);
+    surface(17);
+    for(const u of [-1,1]) for(const [h,l] of [[.521,.639],[1.431,.791]]) {
+      end.panel(u*.237,h,.201,.401,l,0x452e23);
+      end.panel(u*.237,h+.033,.212,.346,l-.074,0x735337);
     }
-    for(const v of [-1,1]) block(v*.47,.44,side*(d/2+.184),.077,1.91,.057,0x563f2b);
-    for(const h of [.37,1.26,2.304]) block(0,h,side*(d/2+.184),.98,.081,.059,0x523824);
-    block(0,2.73,side*(d/2+.285),1.78,.092,.61,0xd9c8a8);
     surface(18);
     ring(x+.336,y+1.36,z+side*(d/2+.244),.046,.22,.042,0x96753e,8);
     surface(37);

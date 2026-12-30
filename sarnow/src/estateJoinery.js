@@ -1,0 +1,350 @@
+// Garden yard and service court. In each elevation, u follows the wall,
+// h is measured up from the site bench, v points out into the garden.
+import {box,quad,ring,tri,surface,randomStream,tint} from './mesh.js';
+import {roomAt} from './illumination.js';
+import {hearth} from './hearths.js';
+
+const ashlar=0xc9bca5, chalk=0xeee5d1, ledge=0xb6a892, slate=0x515d60;
+const green=0x485c50, iron=0x34413f, zinc=0x586763, brick=0x9c6450;
+const pair=[-1,1];
+
+export function elevation(x,y,z,axis,side) {
+  const across=axis==='x';
+  const p=(u,h,v)=>[x+(across?v*side:u),y+h,z+(across?u:v*side)];
+  const block=(u,h,v,w,l,d,col)=>box(...p(u,h,v),across?d:w,l,across?w:d,col);
+  const panel=(u,h,v,w,l,col)=>quad(p(u-w/2,h,v),p(u+w/2,h,v),p(u+w/2,h+l,v),p(u-w/2,h+l,v),col);
+  return {p,block,panel};
+}
+
+// Through the garden walls the casements sit inside a real opening.
+// The annexe and chaplain's house have separate interior models, so
+// their frames stand proud of the wall and enclose a shadowed rebate.
+export function casement({p,block,panel},u,sill,w,h,shutters=false,depth=0,industrial=false) {
+  const head=sill+h, v=depth+.027, sash=industrial?iron:0xe4dfce;
+  const border=industrial?.09:.123;
+  surface(16);
+  for(const k of pair) {
+    block(u+k*(w+border)/2,sill,.043,border,h,.104,industrial?ledge:chalk);
+    block(u+k*(w/2-.018),sill,.021,.046,h,.091,0x8d8a7a);
+  }
+  block(u,sill-.122,.083,w+.41,.121,.336,ashlar);
+  block(u,sill-.168,.022,w+.282,.046,.183,ledge);
+  if(industrial) {
+    surface(37);
+    block(u,head,.035,w+.41,.248,.14,brick);
+    surface(16);
+    block(u,head+.248,.062,w+.495,.074,.179,ledge);
+  }else{
+    block(u,head,.035,w+.27,.159,.113,chalk);
+    block(u,head+.159,.078,w+.45,.076,.209,ashlar);
+  }
+  surface(15,roomAt(p(u,sill,0),industrial?.18:.55));
+  block(u,sill,v,w,h,.029,industrial?0x435151:0x414e51);
+  surface(17);
+  for(const k of pair) block(u+k*(w/2-.047),sill,v*.5,.079,h,.082+Math.abs(v),sash);
+  block(u,sill,v,.066,h,.088,sash);
+  for(const k of [0,1]) block(u,sill+k*(h-.061),v,w,.061,.077,sash);
+  const rows=industrial?5:3;
+  for(let i=1;i<rows;i++) block(u,sill+h*i/rows,v,w,.033,.057,sash);
+  if(industrial || w>1.19)
+    for(const k of pair) block(u+k*w/4,sill,v,.029,h,.054,sash);
+  if(!shutters) {
+    surface(0);
+    return;
+  }
+  // Hinges on the wall side, a framed panel below the louvres.
+  const half=w*.46;
+  for(const k of pair) {
+    const a=u+k*(w/2+border+half/2+.035);
+    block(a,sill,.079,half,h,.064,green);
+    panel(a,sill+.074,.114,half-.12,h-.148,0x303f38);
+    panel(a,sill+.104,.12,half-.166,h*.32,0x566b59);
+    for(let i=0;i<11;i++) {
+      const t=sill+h*(.404+i*.048), r=(half-.108)/2;
+      quad(p(a-r,t,.15),p(a+r,t,.15),p(a+r,t+.069,.115),p(a-r,t+.069,.115),0x637762);
+    }
+    for(const t of [.15,h-.21]) block(a-k*(half/2-.015),sill+t,.115,.071,.104,.061,iron);
+    block(a,sill-.065,.164,.057,.15,.048,iron);
+  }
+  surface(0);
+}
+
+export function doorHood({block,p},width,h,deep,light=false) {
+  const r=width/2+.116;
+  surface(16);
+  for(const k of pair) {
+    block(r*k,.145,.088,.184,h-.145,.143,chalk);
+    block(r*k,.04,.089,.241,.415,.212,ledge);
+    block(r*k,h-.14,.109,.243,.14,.197,ashlar);
+    if(deep) {
+      block(r*k,h+.12,.31,.126,.134,.58,green);
+      for(const s of pair) {
+        const x=r*k+s*.052;
+        tri(p(x,h-.311,.202),p(x,h+.12,.202),p(x,h+.12,.57),green);
+      }
+    }
+  }
+  block(0,h,.081,width+.451,.149,.125,chalk);
+  block(0,h+.149,.117,width+.55,.092,.238,ashlar);
+  if(deep) {
+    surface(4);
+    const w=r+.277;
+    quad(p(-w,h+.42,0),p(w,h+.42,0),p(w,h+.261,.749),p(-w,h+.261,.749),slate);
+    block(0,h+.211,.735,w*2,.076,.066,zinc);
+  }
+  if(light) {
+    const u=-r-.315;
+    surface(0);
+    block(u,2.08,.168,.11,.32,.126,iron);
+    block(u,2.36,.3,.055,.045,.36,iron);
+    ring(...p(u,2.218,.42),.177,.147,.052,iron,8);
+    // A shaded oil lamp follows the household schedule without a projected light.
+    surface(2,49);
+    block(u,1.923,.42,.204,.295,.204,0xdacca9);
+    surface(0);
+    for(const a of pair) for(const b of pair) block(u+a*.104,1.923,.42+b*.104,.018,.302,.018,iron);
+    block(u,1.891,.42,.25,.043,.25,iron);
+  }
+  surface(0);
+}
+
+// Each casting drains the gutter above it. The lower shoe discharges
+// out beyond the stone plinth. Keep all the clips close to the masonry.
+export function rainPipe({p,block},u,h,overhang=.52) {
+  surface(0);
+  const v=.218;
+  ring(...p(u,.171,v),.056,h-.72,.05,zinc,8);
+  for(const t of [.23,h*.43,h-.69]) {
+    block(u,t,v*.5,.069,.048,v,iron);
+    ring(...p(u,t,v),.067,.056,.067,iron,8);
+  }
+  block(u,h-.558,v,.215,.253,.208,zinc);
+  block(u,h-.34,v,.276,.063,.268,iron);
+  block(u,h-.293,(v+overhang)/2,.109,.145,overhang-v+.13,zinc);
+  block(u,.113,v+.059,.127,.108,.222,zinc);
+  block(u,.126,v+.173,.089,.076,.012,0x262c28);
+}
+
+// Pear cordons trained against the limewash. The horizontal wires and
+// woody arms remain in winter. New leaves are on the seasonal surface.
+function espalier({p,block},u,sign,rng) {
+  surface(0);
+  for(let i=0;i<4;i++) block(u,.61+i*.473,.157,1.024,.013,.014,iron);
+  const shoot=(a,h,b,t,r)=>{
+    const d=Math.hypot(b-a,t-h),dx=r*(t-h)/d,dy=r*(a-b)/d;
+    quad(p(a-dx,h-dy,.184),p(a+dx,h+dy,.184),p(b+dx,t+dy,.184),p(b-dx,t-dy,.184),0x64513a);
+  };
+  shoot(u,-.08,u+.031*sign,2.27,.024);
+  for(let i=0;i<4;i++) for(const k of pair) {
+    const h=.61+i*.473, w=k*(.415+.08*rng());
+    surface(0);
+    shoot(u,h-.121,u+w*.33,h,.015);
+    shoot(u+w*.33,h,u+w,h+.012,.012);
+    for(let j=0;j<4;j++) {
+      const a=u+w*(.25+.245*j),l=.17+.24*rng(),b=a+k*.09*rng();
+      surface(0);
+      shoot(a,h,b,h+l,.008);
+      surface(93);
+      for(let m=0;m<6;m++) {
+        const f=m/6,x=a+(b-a)*f,z=h+f*l,r=(m%2?1:-1)*(.07+.055*rng());
+        const root=p(x,z,.187),tip=p(x+r,z+.08,.215+rng()*.055);
+        const c=tint(0x526d38,.85+.4*rng());
+        tri(root,p(x+r*.78,z+.009,.22),tip,c);
+        tri(root,p(x+r*.23,z+.082,.21),tip,tint(c,1.16));
+      }
+    }
+  }
+}
+
+export function yardWall({site:s,x,z,w,d},y) {
+  const axis=w<d?'x':'z',side=Math.sign(axis==='x'?x-s.x:z-s.z);
+  const face=elevation(x,y,z,axis,side),{block,panel}=face;
+  const garden=s.key==='gardener',store=s.key==='store',span=Math.max(w,d);
+  const outside=elevation(x+(axis==='x'?side*.1:0),y,z+(axis==='z'?side*.1:0),axis,side);
+  const top=s.h-.16, wall=garden?0xe1d3b4:store?0x9c6553:0xcaba9f;
+  const n=store?(span>3?1:0):Math.max(1,Math.floor(span/(garden?3.15:2.8)));
+  const width=store?1.19:garden?1.24:1.36;
+  const sill=store?1.98:garden?1.024:1.18, h=store?.52:garden?1.93:1.84;
+  function masonry(u,w,b,t) {
+    surface(store?37:30);
+    block(u,b,0,w,t-b,.2,wall);
+  }
+  if(n) {
+    let last=-span/2;
+    for(let i=0;i<n;i++) {
+      const u=span*((i+.5)/n-.5);
+      masonry((last+u-width/2)/2,u-width/2-last,.42,top);
+      masonry(u,width,.42,sill);
+      masonry(u,width,sill+h,top);
+      last=u+width/2;
+      if(store) {
+        surface(0);
+        block(u,sill,0,width,h,.071,0x302d29);
+        for(let k=0;k<6;k++) block(u,sill+k*.087,.056,width,.053,.104,0x62594a);
+      }else{
+        casement(outside,u,sill,width,h,garden,-.124,!garden);
+        if(garden) {
+          // Latticed vents to the loft above the inhabited rooms.
+          surface(16);
+          block(u,3.758,.111,.838,.463,.079,ashlar);
+          panel(u,3.81,.157,.71,.35,0x353e37);
+          for(let m=0;m<5;m++) block(u,3.83+m*.065,.168,.715,.039,.041,green);
+        }
+      }
+    }
+    masonry((last+span/2)/2,span/2-last,.42,top);
+  }else masonry(0,span,.42,top);
+  surface(16);
+  block(0,-.41,0,span,.83,.295,ledge);
+  block(0,.42,.026,span,.081,.254,ashlar);
+  if(garden && axis==='z' && side>0) {
+    const k=Math.sign(x-s.x);
+    espalier(face,k*(span/2-.805),k,randomStream(k+1895));
+  }
+  surface(0);
+}
+
+export function yardHead({site:s,x,z,axis,side,opening},y,head) {
+  const face=elevation(x,y,z,axis,side),{block}=face;
+  const home=s.key==='gardener';
+  surface(s.key==='store'?37:30);
+  block(0,head,0,opening,s.h-head-.16,.2,home?0xe1d3b4:s.key==='store'?0x9c6553:0xcaba9f);
+  if(home) {
+    doorHood(face,opening,head,axis==='z',axis==='z' && side>0);
+    surface(15,57);
+    block(0,head+.448,.109,opening*.79,.328,.032,0x53666a);
+    surface(17);
+    for(let k=-2;k<=2;k++) block(k*opening*.192,head+.445,.147,.035,.336,.04,chalk);
+    for(const h of [head+.413,head+.776]) block(0,h,.14,opening*.84,.048,.066,chalk);
+  }else{
+    surface(16);
+    block(0,head,.093,opening+.4,.21,.224,ashlar);
+    block(0,head+.21,.107,opening+.5,.065,.264,ledge);
+  }
+  surface(0);
+}
+
+export function stack(x,y,z,h,wide=false,smoke=false) {
+  const w=wide?1.02:.774;
+  surface(37);
+  box(x,y,z,w,h,.69,brick);
+  for(const [dh,offset,height] of [[-.39,.049,.072],[-.19,.105,.19]])
+    box(x,y+h+dh,z,w+offset,height,.69+offset,0x885141);
+  surface(16);
+  box(x,y+h,z,w+.197,.12,.908,ledge);
+  surface(0);
+  for(const k of (wide?pair:[0])) {
+    const u=x+.224*k;
+    ring(u,y+h+.12,z,.171,.41,.136,0x985f48,10);
+    ring(u,y+h+.53,z,.157,.062,.158,0xb4785d,10);
+    ring(u,y+h+.592,z,.109,.006,.109,0x3d3732,10);
+    if(smoke && k<=0) hearth([u,y+h+.598,z]);
+  }
+}
+
+// Hipped roofs, with a stone string below the eaves and a zinc gutter.
+// The two long fronts take the downpipes, clear of the doors.
+export function roofTrim(x,y,z,w,d,h,overhang=.5) {
+  const long=w>d;
+  for(const k of pair) {
+    for(const axis of ['x','z']) {
+      const across=axis==='x',span=across?d:w;
+      const face=elevation(x+(across?k*w/2:0),y,z+(across?0:k*d/2),axis,k);
+      const {block}=face;
+      surface(16);
+      block(0,h-.462,.046,span+.221,.097,.204,ashlar);
+      block(0,h-.365,.071,span+.294,.188,.251,chalk);
+      block(0,h-.22,.149,span+.53,.083,.302,ledge);
+      surface(0);
+      block(0,h-.172,overhang,span+2*overhang,.107,.122,zinc);
+      block(0,h-.076,overhang+.041,span+2*overhang,.041,.068,iron);
+      if(across!==long) for(const side of pair) rainPipe(face,side*(span/2-.38),h,overhang);
+    }
+  }
+}
+
+export function gardenRoof(kind,x,y,z,w,d,h,roof) {
+  const home=kind==='gardener', store=kind==='store';
+  const rise=Math.min(3.9,w*.34),ridge=d-w*.79;
+  roof(0,h,0,d+1,w+1,rise,ridge,.12,store?0x655952:slate);
+  roofTrim(x,y,z,w,d,h);
+  box(x,y+h+rise-.04,z,.21,.129,ridge+.18,0x475151);
+  if(store) return;
+  if(home) {
+    stack(x-1.08,y+h,z-.69,rise+.67,true,true);
+    // Broad eaves shelter the loft vents. Thin raised bands and
+    // staggered returns at the corners bind the elevations together.
+    surface(16);
+    for(const t of [3.49,4.48]) for(const k of pair) {
+      const c=t===3.49?ashlar:chalk;
+      box(x+k*(w/2+.111),y+t,z,.092,.082,d+.314,c);
+      box(x,y+t,z+k*(d/2+.111),w+.13,.082,.092,c);
+    }
+    for(const i of pair) for(const j of pair) {
+      for(let n=0;n<10;n++) {
+        const a=n%2?.334:.491,b=n%2?.491:.334;
+        box(x+i*(w/2+.149-a/2),y+.504+n*.421,z+j*(d/2+.149-b/2),a,.401,b,n%3?0xddd1ba:0xd5c9b3);
+      }
+    }
+  }else{
+    // A taller common flue above the bank of boilers. Its shaft starts
+    // inside the hip, below the roof plane even at the narrow end.
+    stack(x,y+h,z-4.52,rise+2.35,true,true);
+    surface(37);
+    for(const a of pair) for(const b of pair)
+      box(x+a*(w/2-.066),y+.474,z+b*(d/2-.066),.468,h-.94,.468,brick);
+    surface(0);
+    for(const k of pair) {
+      box(x+k*.38,y+h+rise-.256,z+.62,.073,.674,3.83,iron);
+      for(let i=0;i<5;i++) box(x+k*.45,y+h+rise+i*.091,z+.62,.118,.047,3.91,zinc);
+    }
+    box(x,y+h+rise+.41,z+.62,1.28,.093,4.22,slate);
+  }
+  surface(0);
+}
+
+// Set the door flags into the bank, following the short fall to the
+// winter gallery. The last two courses fan out to meet its wider steps.
+export function gardenWalk(home,wing,terrain) {
+  const start=home.z+home.d/2+.34,end=wing.z-wing.d/2-1.04;
+  const rng=randomStream(2611);
+  const edge=(t,u,dy=0)=>{
+    const z=start+(end-start)*t;
+    const x=home.x+(wing.x-home.x)*t*t*(3-2*t)+u*(.84+.36*t);
+    return [x,terrain(x,z)+.035+dy,z];
+  };
+  surface(16);
+  for(let i=0;i<15;i++) {
+    const a=i/15,b=(i+1)/15;
+    const cuts=i%2?[-1,-.51,.51,1]:[-1,0,1];
+    for(let k=1;k<cuts.length;k++) {
+      const l=cuts[k-1],r=cuts[k]-.014;
+      quad(edge(a,l),edge(a,r),edge(b-.002,r),edge(b-.002,l),tint(0xc3b49a,.95+.088*rng()));
+    }
+    for(const k of pair) quad(edge(a,k),edge(b,k),edge(b,k,-.114),edge(a,k,-.114),ledge);
+  }
+  const y=terrain(home.x,home.z),z=home.z+home.d/2;
+  // A narrow bed below each espalier. Irises grow from fans of leaves.
+  for(const k of pair) {
+    const x=home.x+k*3.25;
+    surface(36);
+    box(x,y-.126,z+.45,4.12,.213,.708,0x5a4936);
+    surface(37);
+    for(let i=0;i<15;i++) box(x-1.96+i*.28,y-.07,z+.811,.271,.183,.105,0x99735a);
+    for(const s of pair) box(x+s*2.066,y-.036,z+.445,.098,.15,.716,0x916d55);
+    for(let i=0;i<27;i++) {
+      const u=x+3.89*(rng()-.5),v=z+.26+.39*rng(),h=y+.089;
+      surface(3);
+      const a=rng()*Math.PI;
+      for(let j=-3;j<=3;j++) {
+        const t=a+j*.23,d=.099*j,dx=Math.sin(t),dz=Math.cos(t),l=.31+rng()*.26;
+        const p=(r,b,w)=>[u+dx*r+w*dz,h+b,v+dz*r-w*dx];
+        const c=tint(0x657951,.76+.45*rng());
+        const tip=p(d,l-.34*Math.abs(d),0);
+        quad(p(0,0,-.016),p(d*.38,l*.57,-.026),p(d*.38,l*.57,.026),p(0,0,.016),c);
+        tri(p(d*.38,l*.57,-.026),tip,p(d*.38,l*.57,.026),tint(c,1.08));
+      }
+    }
+  }
+  surface(0);
+}

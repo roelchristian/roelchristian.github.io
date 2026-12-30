@@ -83,6 +83,8 @@ function meadow() {
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+    // Follow the bank between the gardener’s threshold and the gallery.
+    if(u> -68 && u< -48 && v> -8 && v<21) return true;
     // Resolve the short changes of grade beside the rose gates and
     // the arc off the terrace without refining the wider estate.
     if((u>37 && u<74 && v>1 && v<22) ||

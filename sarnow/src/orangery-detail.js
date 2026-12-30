@@ -5,8 +5,8 @@ import {houses,walls,doors} from './glassPlan.js';
 import {buildGardenRooms} from './glassRooms.js';
 import {terrain} from './estate.js';
 
-const iron=0x27453f, sage=0x698478, bronze=0xa47d49, gold=0xe1b65c;
-const stone=0xdcc7a0, light=0xffebc2, base=0xaa9479;
+const iron=0x27453f, sage=0x698478, bronze=0x797256, gold=0xb99a5a;
+const stone=0xd9cdb6, light=0xece5d2, base=0xb0a38c;
 const cx=-54, cz=49.5;
 
 // Local u follows the wall, v measures relief towards the viewer.
@@ -114,10 +114,20 @@ function gallery(y,side,rand) {
       block(u,.82,0,.145,4.86,.25,iron);
       block(u,.92,.132,.063,4.61,.045,sage);
       block(u,4.41,.068,.235,.19,.23,bronze);
+      // Flared cast feet and bolted shoes at the stone kerb.
+      block(u,.79,.079,.314,.143,.322,iron);
+      block(u,.924,.064,.213,.322,.241,sage);
+      block(u,1.238,.074,.257,.053,.263,iron);
+      for(const k of [-1,1]) block(u+k*.091,.842,.249,.036,.036,.039,bronze);
     }
     block(-side*sign*11.91,.78,0,.18,4.98,.21,iron);
     for(const h of [1.79,2.71,3.63]) bar([-11.88,h],[11.88,h],.056,.036,iron);
     pier(face,side*sign*11.77,6.49,true);
+    surface(16);
+    block(0,.162,.098,23.87,.092,.172,base);
+    block(0,.714,.121,23.87,.124,.212,light);
+    surface(0);
+    block(0,5.667,.249,24.26,.111,.14,sage);
     // Principal rafters, intermediate glazing bars and ridge ventilator.
     const roof=(u,t,d=0)=>p(u,5.92+2.04*t+d,.25-5.87*t);
     for(let i=-24;i<24;i++) {
@@ -152,6 +162,7 @@ function gallery(y,side,rand) {
 
 function entrance(face) {
   const {p,block,bar,fan}=face;
+  surface(16);
   for(let i=0;i<3;i++) block(0,.12*i,.93-.19*i,5.08-.2*i,.12,1.42-.38*i,i%2?stone:light);
   for(const side of [-1,1]) {
     // Stack the turned sections from the landing to the springing.
@@ -167,8 +178,34 @@ function entrance(face) {
     quad(arc(i,1.91,.68),arc(i,2.1,.68),arc(i+1,2.1,.68),arc(i+1,1.91,.68),light);
     quad(arc(i,2.1,.68),arc(i,2.1,0),arc(i+1,2.1,0),arc(i+1,2.1,.68),stone);
   }
+  // Separate voussoirs, a narrow iron bead and two cast spandrels.
+  for(let i=0;i<18;i++) {
+    const a=i+.036,b=i+.964;
+    quad(arc(a,1.92,.69),arc(a,2.106,.69),arc(b,2.106,.69),arc(b,1.92,.69),i%3?stone:light);
+  }
+  block(0,7.03,.708,.29,.347,.181,light);
+  surface(0);
   fan(0,5.16,1.91,1.91,.7,12);
   bar([-2.23,5.37],[2.23,5.37],.065,.72,bronze);
+  for(const k of [-1,1]) {
+    block(k*2.142,5.36,.202,.106,2.162,.212,iron);
+    block(k*2.142,7.39,.221,.229,.145,.259,sage);
+    block(k*1.062,7.477,.191,2.162,.072,.216,iron);
+    // A scroll braces each upper corner of the rectangular frame.
+    let a=[k*2.132,6.38];
+    for(let j=0;j<=22;j++) {
+      const t=j*.301,r=.403-.014*j;
+      const b=[k*(1.757+r*Math.cos(t)),7.032+r*Math.sin(t)];
+      bar(a,b,.045,.322,iron);
+      a=b;
+    }
+    for(let i=0;i<3;i++) {
+      const u=k*(3.945+i*1.992);
+      block(u,.744,.114,1.942,.096,.208,light);
+      block(u,.29,.135,1.77,.276,.116,base);
+      block(u,.312,.204,1.68,.225,.037,stone);
+    }
+  }
 }
 
 // The springing of the vault sits above the two gallery ridges.
@@ -241,6 +278,19 @@ function forcingHouse({x,z,w,d},y) {
     const {bar,block}=wall(x,y,z+k*d/2,k*Math.PI/2);
     for(let i=-3;i<=3;i++) bar([i,i?.5:2.46],[i,2.92-.4*Math.abs(i)],.07,.04,sage);
     block(0,2.46,0,1.72,.13,.13,iron);
+    for(const side of [-1,1]) {
+      block(side*2.16,.439,.105,2.65,.11,.147,base);
+      block(side*2.16,1.013,.055,2.64,.046,.093,iron);
+    }
+    // Glazed ridge vents hinge along the upper edge of the roof.
+    for(const u of [-5.5,.5,6.5]) {
+      for(const j of [-1,1]) {
+        const a=u+j*.928;
+        quad(at(a,.56,.043),at(a+.052,.56,.043),at(a+.052,.972,.043),at(a,.972,.043),iron);
+      }
+      for(const t of [.56,.964]) quad(at(u-.928,t,.043),at(u+.98,t,.043),
+        at(u+.98,t+.019,.043),at(u-.928,t+.019,.043),iron);
+    }
 
   }
 }

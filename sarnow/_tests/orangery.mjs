@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {canStand,ground,terrain,views} from '../src/estate.js';
 import {buildOrangery,buildGlass} from '../src/orangery-detail.js';
-import {doors,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
+import {doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
 import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
 import {matches} from '../src/map.js';
 import {localMesh} from '../src/mesh.js';
@@ -41,6 +41,12 @@ for(const v of gardenViews) {
   assert.ok(resumePosition({...v,riding:false,survey:false}));
   assert.ok(Math.abs(ground(v.x,v.z)-terrain(s.x,s.z)-s.lift)<.001);
 }
+// The exterior view and the curved flagstone path to the winter gallery.
+assert.ok(canStand(-50.5,15.65));
+for(let j=0;j<=100;j++) {
+  const t=j/100;
+  assert.ok(canStand(-58+3.5*t*t*(3-2*t),10.59+5.87*t));
+}
 // Walk the entire length of the collection and each forcing-house aisle.
 for(let i=0;i<=660;i++) assert.ok(canStand(-54.5,16.5+i/10));
 for(let i=0;i<=200;i++) assert.ok(canStand(-64+i/10,49.5));
@@ -58,7 +64,18 @@ for(const build of [buildOrangery,buildGlass]) {
   if(build===buildGlass) assert.deepEqual([...materials],[22]);
   else {
     assert.ok(!materials.has(22));
-    for(const id of [101,103,104,105,106,107]) assert.ok(materials.has(id));
+    // Check the visible joinery as well as collision clearance at each threshold.
+    const entrances=doors.filter(d=>yardKinds.includes(d.site.key));
+    assert.equal(entrances.length,8);
+    for(const {site,axis,x,z,opening} of entrances) {
+      const y=terrain(x,z);
+      for(let i=0;i<data.count*5;i+=5) {
+        const u=data.xyz[i]-x,v=data.xyz[i+2]-z,h=data.xyz[i+1]-y;
+        if(h<=.23 || h>=2.45 || Math.abs(axis==='x'?u:v)>=.72) continue;
+        assert.ok(Math.abs(axis==='x'?v:u)>=opening/2-.2,site.name+' doorway obstructed');
+      }
+    }
+    for(const id of [15,16,17,30,37,93,101,103,104,105,106,107]) assert.ok(materials.has(id));
   }
 }
 console.log('Orangery, two winter galleries, four forcing houses and garden yard passed.');

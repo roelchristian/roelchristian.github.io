@@ -1,3 +1,4 @@
+import {yardWall,yardHead,gardenWalk} from './estateJoinery.js';
 // The two galleries share the collection with the summer parterre.
 // The internal arrangement of the working houses is conjectural.
 import {box,quad,tri,ring,TAU,surface,tint,randomStream} from './mesh.js';
@@ -53,26 +54,15 @@ function structure(terrain) {
   for(const b of walls) {
     const {x,z,w,d,site:s}=b,service=yardKinds.includes(s.key);
     const y=terrain(s.x,s.z),top=service?s.h-.2:s.h<2?.51:.84;
+    if(service && !b.partition) {
+      yardWall(b,y);
+      continue;
+    }
     surface(0);
     box(x,y,z,w,top,d,service?0xead4ad:s.h<2?clay:stone);
     box(x,y+top-.077,z,w+.052,.09,d+.052,service?shadow:cream);
     if(service) {
       box(x,y+.14,z,w+.043,.17,d+.043,shadow);
-      if(b.partition) continue;
-      const side=w<d?1:0,n=Math.floor(Math.max(w,d)/2.7);
-      for(let i=0;i<n;i++) {
-        const u=((i+.5)/n-.5),a=x+(side?0:u*w),v=z+(side?u*d:0);
-        const block=(offset,h,length,height,thick,c)=>box(a+(side?0:offset),y+h,v+(side?offset:0),
-          side?thick:length,height,side?length:thick,c);
-        block(0,.95,1.39,1.95,.24,cream);
-        surface(2,57);
-        block(0,1.06,1.21,1.74,.26,0x73908e);
-        surface(0);
-        block(0,1.05,.065,1.79,.29,cream);
-        for(const h of [1.57,2.18]) block(0,h,1.25,.05,.29,cream);
-        block(0,.87,1.52,.12,.48,stone);
-        if(s.key==='gardener') for(const k of [-1,1]) block(k*.88,1,.37,1.85,.23,iron);
-      }
     } else if(s.h>2) {
       for(const h of [.51,.69]) {
         const along=w>d;
@@ -86,7 +76,7 @@ function structure(terrain) {
     const y=terrain(s.x,s.z),a=axis==='x',service=yardKinds.includes(s.key);
     const head=service?2.71:s.h<2?2.46:s.key==='palm'&&!b.inside?5.16:3.6;
     const block=(u,h,v,w,l,d,c)=>box(x+(a?v*side:u),y+h,z+(a?u:v*side),a?d:w,l,a?w:d,c);
-    if(service) block(0,head,0,opening,s.h-head,.21,0xebd4ad);
+    if(service) yardHead(b,y,head);
     block(0,head-.1,0,opening+.2,.13,.25,service?shadow:iron);
     block(0,0,0,opening,s.lift,.29,stone);
     if(!b.inside && s.key!=='palm') {
@@ -342,6 +332,7 @@ function furniture(b,y,rand) {
 export function buildGardenRooms(terrain) {
   const rand=randomStream(189523);
   structure(terrain);
+  gardenWalk(houses.find(s=>s.key==='gardener'),houses.find(s=>s.key==='wing' && s.z<49.5),terrain);
   for(const b of fittings) {
     const {kind,x,z,w,d,site:s}=b;
     const y=terrain(s.x,s.z)+s.lift+.008;
