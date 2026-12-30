@@ -177,9 +177,12 @@ export function renderer(canvas) {
     // invalidate the reflection or keep an idle scene redrawing.
     const flick=camera.mounted && !still ? earFlick(seconds) : 0;
     const pose=camera.mounted ? [camera.stride,camera.pace,flick].join(',') : '';
+    // Keep the jets moving when the camera faces back towards the palace.
+    const fountainVisible=Math.hypot(x,z-51)<95 &&
+      (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const key=[x,y,z,yaw,pitch,width,height].join(',');
     if(key!==last && lakeVisible) pass(true);
-    if(key!==last || pose!==lastHorse || ((lakeVisible || x< -480) && seconds-lastWater>1/30)) {
+    if(key!==last || pose!==lastHorse || ((lakeVisible || fountainVisible || x< -480) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program);

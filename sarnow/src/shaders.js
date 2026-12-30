@@ -98,16 +98,60 @@ void main(){
   }else if(type==3.){ // foliage
     direct=(.28+.72*direct)*(.6+.4*shadow);
     base+=tex*.052;
+    if(abs(pos.x)<36. && pos.z>10. && pos.z<86. && pos.y<25.) {
+      // Small leaves break up the flat cut faces of the box at eye level.
+      vec2 uvLeaf=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
+      float leaves=noise(uvLeaf*42.)-.5;
+      base+=vec3(.16,.19,.085)*leaves+.067*(noise(uvLeaf*3.)-.5);
+    }
   }else if(type==4.){ // lead seams
     float t=abs(N.z)>abs(N.x)?pos.x:pos.z;
     float line=(1.-smoothstep(.015,.055,abs(fract(t*1.6)-.5)))*(1.-smoothstep(.12,.45,fwidth(t)));
     base+=.075*line*(1.-smoothstep(45.,145.,d))+.045*tex;
   }else if(type==5.){ // gravel
-    base+=.18*tex+.075*(noise(pos.xz*2.)-.5);
+    // Fine flint and a warmer, compacted bed. Mipmaps soften the grit
+    // before individual stones become smaller than a pixel.
+    float grit=noise(pos.xz*93.);
+    float stone=smoothstep(.64,.92,grit)-smoothstep(.64,.92,1.-grit);
+    base+=.095*tex+.069*(noise(pos.xz*2.)-.5)+.145*stone;
   }else if(type==7.){
     float waves=noise(pos.xz*vec2(1.3,5.)+clock*vec2(.14,.74));
     base+=.16*(waves-.5)+.045*tex;
     direct*=.72;
+  }else if(type==22.){ // Glazing of the orangery and forcing houses
+    vec3 ray=-normalize(view);
+    vec3 reflected=reflect(ray,N);
+    // Slight waviness in the panes breaks up the reflected skyline.
+    vec2 q=pos.xz+pos.y*vec2(.31,.67);
+    reflected.y+=.022*(noise(q*2.)-.5)+.009*tex;
+    float edge=1.-min(1.,abs(dot(N,ray)));
+    float sky=smoothstep(-.12,.14,reflected.y);
+    vec3 landscape=mix(vec3(.25,.36,.30),atmosphere(reflected),sky);
+    base=mix(base,landscape,.32+.32*edge*edge)+.08*sky;
+    direct*=.31;
+  }else if(type==20.){ // Parterre basin and tazza
+    vec2 p=pos.xz-vec2(0.,51.);
+    float r=length(p);
+    // Fold the pool into sectors centred on each jet's point of impact.
+    float sector=r>1.2?.52359878:1.04719755;
+    float angle=floor(atan(p.y,p.x)/sector+.5)*sector;
+    vec2 delta=p-vec2(cos(angle),sin(angle))*(r>1.2?3.06:.567);
+    float w=length(delta);
+    float grainA=noise(p*vec2(6.,11.)+clock*vec2(.34,1.5))-.5;
+    float grainB=noise(p*vec2(16.,8.)-clock*vec2(1.,.85))-.5;
+    float wave=sin(w*39.-clock*8.+grainA*2.)*(1.-smoothstep(.1,.88,w));
+    vec2 slope=.19*vec2(grainA,grainB)+.12*wave*delta/max(w,.01);
+    vec3 reflection=reflect(-normalize(view),normalize(vec3(slope.x,1.,slope.y)));
+    float sunspot=pow(max(dot(reflection,sun),0.),90.);
+    base=mix(base,vec3(.79,.86,.91),.09+.39*pow(1.-abs(view.y/d),3.));
+    base+=.082*wave+.085*grainB+.65*sunspot;
+    base+=vec3(.36,.32,.28)*(1.-smoothstep(.07,.23,w+.1*grainB));
+    direct*=.72;
+  }else if(type==21.){ // Moving glints follow the falling water
+    float travel=length(pos.xz-vec2(0.,51.))-.34*pos.y;
+    float fleck=noise(vec2(travel*29.-clock*31.,pos.x*8.));
+    base+=.42*(fleck-.35);
+    direct=.66+.26*direct;
   }else{base+=.035*tex;}
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
   vec3 lit=base*(ambient+vec3(.65,.54,.37)*direct);

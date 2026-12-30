@@ -1,12 +1,13 @@
 import {box,quad,tri,ring,TAU,randomStream,tint,surface} from './mesh.js';
-import {buildings,housesUnderGlass,house,toHill,walls,crossings,roses} from './grounds.js';
+import {buildings,house,toHill,walls,crossings,roses} from './grounds.js';
+import {buildOrangery} from './orangery-detail.js';
 import {face} from './palace.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {terrain,trees} from './estate.js';
 
 const cream=0xf2dfb6, trim=0xfff0cd, plinth=0xb6a48c, slate=0x525e60;
 const iron=0x304b48,shutter=0x3e5844,glass=0x39515b,wood=0x765035,brick=0xac6547;
-const rnd=randomStream(239);
+const rnd=randomStream(1565955535);
 
 // Local coordinates keep the two fronts of the lake house on the same axis.
 export function frame(x,y,z,angle=0) {
@@ -174,64 +175,6 @@ function lakeHouse() {
     ring(x,y+1.35,z,.8,.66,.21,0x62804a);
     trees.push([x,z,.92]);
   }
-}
-
-function orangery() {
-  const y=20.72,z=49.5,steel=0x344e4c, pale=0x97babe;
-  for(const [x,v,w,d] of housesUnderGlass) {
-    const y=terrain(x,v), {block,roof}=frame(x,y,v);
-    block(0,-.78,0,w,2.10,d,0x869892);
-    roof(0,1.32,0,w+.21,d+.12,1.48,.12,d,pale);
-    for(let j=-8;j<=8;j+=2) {
-      for(const sign of [-1,1]) {
-        quad([x,y+2.84,v+j],[x,y+2.84,v+j+.08],[x+sign*3.6,y+1.36,v+j+.08],[x+sign*3.6,y+1.36,v+j],steel);
-      }
-    }
-  }
-  for(const side of [-1,1]) {
-    const mid=z+side*20;
-    const {block,roof}=frame(-54.5,y,mid);
-    block(0,-.5,0,13,1.37,24,plinth);
-    surface(2);block(0,.87,0,13,5,24,0x719196);surface(0);
-    roof(0,5.91,0,13.4,24.15,2.05,2,24,pale);
-    for(let j=-12;j<=12;j++) {
-      for(const sign of [-1,1]) {
-        block(sign*6.57,.7,j,.13,5.41,j%4===0?.19:.07,steel);
-        quad([-54.5+sign*6.7,y+5.95,mid+j],[-54.5+sign*6.7,y+5.95,mid+j+.077],
-             [-54.5+sign,y+8,mid+j+.077],[-54.5+sign,y+8,mid+j],steel);
-      }
-    }
-    for(let j=-6;j<=6;j++) block(j,.7,side*12.06,.09,5,.15,steel);
-    for(const dy of [1.91,3.16,4.41,5.15,5.63]) block(0,dy,0,13.31,.075,24.24,steel);
-    block(0,5.72,0,13.55,.21,24.39,cream);
-  }
-  const x=-54;
-  box(x,y-.4,z,16,8.8,16,0x769797);
-  for(const u of [-1,1]) for(let i=-8;i<=8;i++) {
-    box(x+i,y,z+u*8.05,.1,8.32,.18,steel);
-    box(x+8.05*u,y,z+i,.19,8.32,.086,steel);
-  }
-  for(let i=0;i<7;i++) box(x,y+.8+i*1.25,z,16.27,.084,16.27,steel);
-  // Curved glazed projection with paired pilasters and a ribbed dome.
-  for(let i=0;i<32;i++) {
-    const pt=(j,h,r=8.35)=>[x+Math.cos(j*TAU/32)*r,y+h,z+Math.sin(j*TAU/32)*r];
-    const a=pt(i,0),b=pt(i+1,0);
-    surface(2);quad(a,b,pt(i+1,8.5),pt(i,8.5),0x739b9b);surface(0);
-    ring(...a,.116,8.53,.111,steel,6);
-    for(let j=0;j<7;j++) {
-      const dome=(step,k,pad=0)=>pt(k,8.45+7.55*Math.sin(step*.195),8.47*Math.cos(step*.195)+pad);
-      quad(dome(j,i),dome(j,i+1),dome(j+1,i+1),dome(j+1,i),tint(pale,.96+.05*rnd()));
-      quad(dome(j,i,.045),dome(j,i+.068,.045),dome(j+1,i+.068,.045),dome(j+1,i,.045),steel);
-      quad(dome(j,i,.04),dome(j,i+1,.04),dome(j+.039,i+1,.04),dome(j+.039,i,.04),steel);
-    }
-  }
-  for(const h of [.6,2.39,4.16,6.06,7.21,8.31]) ring(x,y+h,z,8.49,.12,8.49,steel,32);
-  ring(x,y+15.78,z,1.84,.91,1.84,steel,20);
-  ring(x,y+16.69,z,2,.6,.15,0x728e81,20);
-  ring(x,y+17.29,z,.16,.91,.04,0xce9f4a);
-  const front=frame(-45.42,y,z,-Math.PI/2);
-  front.bay(0,.07,0,3.02,4.92,1);
-  for(const j of [-1,1]) ring(-45.7,y,z+1.97,.25,8.32,.18,plinth);
 }
 
 function enclosures() {
@@ -490,7 +433,7 @@ function hillside(crown) {
 export function buildCourts(crown) {
   buildings.forEach(outbuilding);
   lakeHouse();
-  orangery();
+  buildOrangery();
   enclosures();
   roseGarden(crown);
   gardenChapel();

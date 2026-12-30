@@ -20,7 +20,7 @@ Open the [estate map](./?map=estate) directly, or use `?map=palace`, `?map=park`
 
 The moon or sun in the toolbar switches between light and dark. The map header offers Light, Dark and Match system. The last choice is remembered in local storage where available. The interface and maps change appearance independently of the daylight in the walk.
 
-From the terrace, descend the central steps, pass on either side of the fountain and continue along the avenue to the pier. The carriage court is reached by going round the wings.
+From the terrace, descend the central steps, take the paved walk round the [fountain](./?view=fountain) and continue along the avenue to the pier. The northern cross-walk leads between the orange trees to the [orangery](./?view=orangery). The carriage court is reached by going round the wings.
 
 The [main park gate](./?view=gate) is seen from the village road. Walk forward to pass between the lodges. The leaves swing inwards on approach and remain open with reduced motion enabled.
 
@@ -34,7 +34,7 @@ The detached garden chapel follows Plates XLV–XLVII. From the south end of the
 
 The street plan follows IV, with the two churchyards registered to the position of the well on V. The churches, school, inn, shop, surgery and holdings follow VI–X. The outer cottages, upper mill ruins and many details of the elevations are interpretative. The mill footpath and the proposed site of Hryć’s cottage come from the 1874 inset on XI, retained here in the 1895 landscape. The narrow path from the mill road passes through a break in the fence to the byre overlooking the wheel.
 
-The park bridge deck lies 10.8 m below lake level. The gate lies about 6.5 m below it, and the palace terrace stands 22 m above it. The intervening grades are approximate. The water level through the lower mill is simplified, with the fall modelled downstream. The wheel turns unless reduced motion is enabled. The parterre fountain follows the plan on XVIII, with a coping 8.70 m in diameter and twelve radial jets. Its elevation is inferred. The single bowl rises 1.57 m and the central spray reaches 2.43 m above the gravel.
+The park bridge deck lies 10.8 m below lake level. The gate lies about 6.5 m below it, and the palace terrace stands 22 m above it. The intervening grades are approximate. The water level through the lower mill is simplified, with the fall modelled downstream. The wheel turns unless reduced motion is enabled. The parterre fountain follows the plan on XVIII, with a coping 8.70 m in diameter and twelve radial jets. Its elevation is inferred. The coping stands 74 cm above the gravel, the bowl 1.94 m and the spray about 2.9 m. Three courses of radial paving form a 2.3 m walk. The corners of the four quarters are cut back to clear it.
 
 The main gate follows the elevation on Plate XV, with 6.7 m between the pier shafts. The shield, three-pointed antlers, roebuck’s head and cross pattée are modelled in relief from the limestone drawing on that plate. The carving on the inner faces, the porters’ entrances and the lanterns are interpretations. The swing of the leaves is a walking aid.
 
@@ -59,10 +59,12 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | estate.js | Metre coordinates, terrain, shoreline, collision and saved views |
 | grounds.js | Plate XVIII road centrelines, buildings, gardens and walls shared with the map |
 | chapelPlan.js | Chapel, porch, sacristy and rectory footprints shared by the model, map and collision checks |
-| buildings.js | Chapel, rectory, lake house, orangery, service buildings, crossings and planting |
+| buildings.js | Chapel, rectory, lake house, service buildings, crossings and planting |
 | palace.js | Repeated bays, roof geometry, portal, terrace and shared window details |
 | park.js | Terrain mesh, woodland, reed beds and formal planting |
-| fountain.js | Parterre basin, bowl and jets |
+| orangery-detail.js | Palm house, glazed wings and four forcing houses |
+| garden-detail.js | Parterre planting, bed outlines, citrus tubs and clipped hedges |
+| fountain.js | Stone paving, raised basin, bowl and jets |
 | parkroads.js | Plate XVI routes, including the lake circuit and lime drive |
 | waterways.js | Channel banks, bridge decks, rails and weirs |
 | outer.js, approach.js | Lodges, outer avenue and cart road |

@@ -1,7 +1,8 @@
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {churchLots} from './villagePlan.js';
-import {fountainRadius} from './fountain.js';
+import {parterreOutline,parterreScroll} from './garden-detail.js';
+import {fountainRadius,apronRadius} from './fountain.js';
 import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
@@ -58,7 +59,7 @@ export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
   const q=normalise(query);
   return views.flatMap((view,i)=>{
-    const names=[view.label,landmarks[i],region(i),i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
+    const names=[view.label,landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
       i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29?'XXIX cart road':''];
     return names.some(name=>name && normalise(name).includes(q))?[i]:[];
   });
@@ -228,10 +229,12 @@ function draw(canvas,camera,viewport,survey,cache) {
   line(turf,hedge,.65,lawn);
   rect(-42,0,84,10,gravel);
   rect(-36.5,12.5,73,75,gravel,stone);
-  for(const x of [-29,3]) for(const z of [20.5,54.5]) {
-    rect(x,z,26,27,lawn,hedge);
-    ellipse(x+13,z+13.5,7.8,2.2,lawn,hedge,.5);
+  for(const sx of [-1,1]) for(const sz of [-1,1]) {
+    line(parterreOutline(sx,sz),hedge,.7,lawn);
+    if(detail && scale>1.25) for(const side of [-1,1])
+      line(parterreScroll(sx,sz,side),hedge,.35,hedge);
   }
+  if(scale>.65) ellipse(0,51,apronRadius,apronRadius,gravel,stone,.6);
   ellipse(0,51,fountainRadius,fountainRadius,water,lakeInk);
   line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],
         [10,-22],[28,-22],[28,-46],[42,-46],[42,2],

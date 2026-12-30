@@ -121,8 +121,12 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={seehaus:'Lake house',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
+  if(entry==='fountain') {
+    const x=-1.75,z=61.5;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-51),pitch:-.065});
+  }
   // The directory retains the lake view. The arrival link faces the loggia.
   if(entry==='seehaus') {
     const [x,z]=toHill(-12.75,-53);

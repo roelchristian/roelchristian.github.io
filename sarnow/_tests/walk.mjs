@@ -35,7 +35,7 @@ assert.ok(!canStand(-5,336));      // off pier
 // Leave the terrace, skirt the fountain, then follow the bend to the lake.
 let previous=22;
 for(let z=7;z<=341;z+=.125) {
-  const x=7*(fall(35,45,z)-fall(57,67,z))-9*fall(174,307,z);
+  const x=Math.sqrt(Math.max(0,36-(z-51)**2))-9*fall(174,307,z);
   assert.ok(canStand(x,z),'Blocked at '+x+', '+z);
   const height=ground(x,z);
   assert.ok(Math.abs(previous-height)<.36,'Step at '+z);
@@ -77,7 +77,7 @@ import {bridges} from '../src/waterways.js';
 import {farmBuildings} from '../src/farmPlan.js';
 import {millBuildings} from '../src/mill.js';
 import {lodges} from '../src/grounds.js';
-import {fountainRadius} from '../src/fountain.js';
+import {fountainRadius,apronRadius} from '../src/fountain.js';
 assert.deepEqual(lakeCircuit[0],lakeCircuit.at(-1));
 const length=lakeCircuit.slice(1).reduce((s,[x,z],i)=>
   s+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
@@ -93,6 +93,23 @@ assert.ok(canStand(111,189) && !canStand(172,111));
 assert.ok(canStand(-442.73,232.58) && !canStand(-450,230.33));
 assert.ok(!canStand(-390,285) && !canStand(-108,704));
 assert.ok(!canStand(fountainRadius,51) && canStand(fountainRadius+.4,51));
+// Walk both edges and the centre of the new paving, including the four
+// diagonal gaps where the original rectangular beds met the stonework.
+for(let i=0;i<360;i++) {
+  const a=i*Math.PI/180;
+  for(const r of [fountainRadius+.32,5.5,apronRadius,7.15]) {
+    const x=r*Math.cos(a),z=51+r*Math.sin(a);
+    assert.ok(canStand(x,z),'Fountain walk at '+i+' degrees, radius '+r);
+    assert.equal(ground(x,z),ground(0,51));
+  }
+}
+for(const side of [-1,1]) {
+  for(let x=5;x<43.9;x+=.1) {
+    if(side>0 && x>=39) break;
+    assert.ok(canStand(side*x,49.5),'Garden cross-walk at '+side*x);
+  }
+  for(const z of [34,68]) assert.ok(!canStand(side*16,z));
+}
 console.log(Math.round(length)+' m lake circuit, crossings, outbuildings and fountain passed.');
 
 // Plates IV, XI and XXX. Join the high road to the palace drive. The

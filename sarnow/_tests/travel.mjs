@@ -12,9 +12,10 @@ function trip(x=0,z=38,yaw=0) {
 }
 
 for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
-  const {camera,move}=trip();
+  // Use open ground beyond the parterre for diagonal speed checks.
+  const {camera,move}=trip(0,94);
   move({f:1,r:1,...input});
-  near(Math.hypot(camera.x,camera.z-38),speed);
+  near(Math.hypot(camera.x,camera.z-94),speed);
 }
 const ride={mounted:true,f:1},fast={...ride,quick:true};
 {
@@ -74,7 +75,7 @@ for(const [f,r] of [[-1,0],[0,1],[0,-1]]) {
   const gate=trip(-482,-35.5,Math.PI/2);
   gate.move(fast,20);
   assert.ok(gate.camera.x> -464);
-  const {camera,move,motion}=trip(12,24);
+  const {camera,move,motion}=trip(12,18);
   move(fast,24);
   assert.ok(camera.z>11.75 && camera.z<12 && canStand(camera.x,camera.z));
   near(motion.pace,0);
@@ -85,3 +86,20 @@ for(const [f,r] of [[-1,0],[0,1],[0,-1]]) {
   assert.ok(wall.camera.z>5.9);
 }
 console.log('Foot and riding speeds, mounting, reduced motion, survey, gate and rail passed.');
+
+// Steer around the basin in both directions, without touching the coping
+// or the hedges. Use the actual movement routine, including head clearance.
+for(const mounted of [false,true]) for(const direction of [-1,1]) {
+  const radius=5.55, speed=mounted?5.5:2.65, steps=360;
+  const da=2*Math.PI/steps;
+  const {camera,motion,move}=trip(radius,51);
+  motion.speed=speed;
+  for(let i=0;i<steps;i++) {
+    camera.yaw=(direction>0?Math.PI:0)+direction*(i+.5)*da;
+    move({mounted,f:1},1,2*radius*Math.sin(da/2)/speed);
+    near(Math.hypot(camera.x,camera.z-51),radius);
+  }
+  near(camera.x,radius);
+  near(camera.z,51);
+}
+console.log('Fountain circuit passed on foot and on horseback in both directions.');

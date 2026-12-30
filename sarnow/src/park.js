@@ -4,6 +4,7 @@ import {terrain,shore,trees} from './estate.js';
 import {buildHouses} from './houses.js';
 import {buildCivic} from './civic.js';
 import {buildCourts,frame} from './buildings.js';
+import {buildParterre} from './garden-detail.js';
 import {buildFountain} from './fountain.js';
 import {buildFollies} from './follies.js';
 import {buildStableDetails} from './stableDetails.js';
@@ -16,9 +17,9 @@ import {buildLodges} from './outer.js';
 import {limeDrive} from './parkroads.js';
 import {roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
 
-const rng=randomStream(1895);
+let rng=randomStream(1895);
 const pick=values=>values[Math.floor(rng()*values.length)];
-const limestone=0xdacbae, pine=0x35543a, gravel=0xd9c5a2, hedge=0x4d682e;
+const limestone=0xdacbae, gravel=0xd9c5a2, hedge=0x4d682e;
 const greens=[0x465e32,0x607b39,0x354f32,0x75873e,0x4f6b33,0x394f2f];
 
 function meadow() {
@@ -280,13 +281,13 @@ function chapelGrounds() {
 }
 
 function garden() {
-  const y=terrain(0,51);
+  const y=terrain(0,51), finish=.051;
   // Keep the paths on grade, with a central oval on the entrance drive.
   surface(5);
   // The gravel apron takes up the last 42 cm below the eight risers.
-  box(0,y-.24,54,73,.291,67,gravel);
+  box(0,y-.24,54,73,.24+finish,67,gravel);
   for(let z=12.5;z<20.5;z+=.5) {
-    const edge=(x,v)=>[x,terrain(0,Math.max(13.5,v))+.051,v];
+    const edge=(x,v)=>[x,terrain(0,Math.max(13.5,v))+finish,v];
     quad(edge(-36.5,z),edge(36.5,z),edge(36.5,z+.5),edge(-36.5,z+.5),gravel);
   }
   surface(0);
@@ -297,54 +298,11 @@ function garden() {
     const a=TAU*i/12;
     crown(Math.sin(a)*4,22.91,-45.2+Math.cos(a)*3,.56,.74,0x455f2f);
   }
-  for(const sign of [-1,1]) {
-    for(let i=0;i<12;i++) {
-      const x=sign*33.36,z=16.55+i*5.97;
-      trees.push([x,z,1.14]);
-      const y=terrain(x,z);
-      box(x,y,z,1.47,1.1,1.47,0x715034);
-      for(const dy of [.13,.87]) box(x,y+dy,z,1.53,.11,1.53,0x302f24);
-      ring(x,y+1,z,.1,1.62,.085,0x65412e,7);
-      crown(x,y+2.79,z,1.27,1.41,0x3c622a,11);
-      for(let j=0;j<15;j++) {
-        const a=rng()*TAU;
-        crown(x+1.11*Math.cos(a),y+2.19+rng()*1.23,z+1.11*Math.sin(a),.106,.101,0xf39823,4);
-      }
-    }
-    for(const dir of [-1,1]) {
-      const X=sign*16,Z=51+dir*17;
-      box(X,y+.02,Z,26,.084,27,0x819648);
-      for(const a of [-1,1]) {
-        box(X+a*12.8,y+.1,Z,.52,.48,27,hedge);
-        box(X,y+.1,Z+a*13.29,26,.48,.52,hedge);
-        for(let i=0;i<43;i++) {
-          const t=i*.118;
-          const r=10.32-i*.174;
-          const x=X+sign*(3+Math.cos(t+2.98)*r);
-          const z=Z+a*(5.92+Math.sin(t+2.98)*r*.65);
-          crown(x,y+.38,z,.68,.42,hedge,5);
-        }
-      }
-      for(let i=0;i<165;i++) {
-        const t=TAU*rng(),r=Math.sqrt(rng());
-        const x=X+7.8*Math.cos(t)*r,z=Z+2.12*Math.sin(t)*r;
-        crown(x,y+.31,z,.46,.43,0x586d32,4);
-        crown(x,y+.78+.28*rng(),z,.23,.18,pick([0xffebd3,0xfffaf0,0xc55650,0xef9891]),4);
-      }
-      for(const v of [-1,1]) for(const w of [-1,1]) {
-        const x=X+v*10.54,z=Z+w*10.8;
-        trees.push([x,z,.88]);
-        ring(x,y+.11,z,.7,1.87,.14,pine,9);
-        crown(x,y+2.1,z,.36,.41,hedge);
-      }
-    }
-    for(let i=0;i<78;i++) {
-      const x=sign*(7+rng()*18), z=11.5+rng()*1.62;
-      crown(x,20.72+.44,z,.48,.48,0x536528,4);
-      crown(x,20.72+1.01+rng()*.21,z,.21,.18,0xfff6de,5);
-    }
-  }
-  buildFountain();
+  buildParterre(y,trees,terrain,finish);
+  buildFountain(y+finish);
+  // Preserve the original seed for the outlying woodlands independently
+  // of the number of flowers and leaves in the formal beds.
+  rng=randomStream(1186544538);
   buildCourts(crown);
 }
 

@@ -1,6 +1,7 @@
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
+import {inParterreBed} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
 import {bank,deck,streamLevel} from './waterways.js';
 import {rise} from './relief.js';
@@ -167,6 +168,7 @@ export function canStand(x,z) {
   if(gateBlocked(x,z)) return false;
   if(z>200 && shore(x,z)<2.4) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
+  if(inParterreBed(x,z)) return false;
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
@@ -187,13 +189,13 @@ export function canStand(x,z) {
   return true;
 }
 export const views=[
-  {label:'Parterre',x:-12,z:76,yaw:.15,pitch:.121},
+  {label:'Parterre',x:0,z:73,yaw:0,pitch:.065},
   {label:'Court',x:0,z:-73,yaw:Math.PI,pitch:.166},
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI+.14,pitch:-.105},
   {label:'Landing',x:-9,z:335,yaw:Math.PI+.65,pitch:.001},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
-  {label:'Orangery',x:1,z:16,yaw:-2.11,pitch:.105},
+  {label:'Orangery',x:-10,z:49.5,yaw:-Math.PI/2,pitch:.145},
   {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
   {label:'Kitchen court',x:47,z:-20,yaw:.074,pitch:.071},
   {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},
