@@ -324,7 +324,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     // Match the hilltop WebGL haze in the eyepiece, including wet days.
-    const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?3910/(1+haze*3):(740+high*1480)/(1+haze*2.2+.35*cloud*cloud));
+    const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?3910/(1+haze*3):(740+high*2180)/(1+haze*2.2+.35*cloud*cloud));
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
     const clip=camera.scope?2.4:.12;
     buffer.begin(focal,clip);
@@ -654,7 +654,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     for(let row=0,i=0;row<h;row++) {
       const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
       const k=Math.min(1,Math.max(0,dy*1.9))*(1-cloud*.8);
-      const veil=smooth((.002-dy)/.018);
       const upper=1-.69*k*sky.deep;
       const skyPixel=rgb(hazeR*(1-.57*k)*upper,hazeG*(1-.3*k)*upper,hazeB*(1-.06*k)*upper);
       const sunRow=dy>0 && Math.abs(row-discY)<span;
@@ -774,20 +773,26 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           continue;
         }
         const layer=247-(pixels[i]>>>24);
-        if(layer>=0 && layer<=3) {
+        if(layer>=-3 && layer<=3) {
           const face=pixels[i],a=x+(sy*d+cy*u)/inv,b=z+(-cy*d+sy*u)/inv;
           const height=y+dy/inv+(a*a+b*b)/12742000;
           const fold=Math.sin(a*.024+b*.011)+.53*Math.sin(b*.043-height*.014);
-          const snow=smooth((height-snowLine+126+fold*42)/253)*(.48+.16*layer);
+          // Let haze settle into the hollows of each divide independently.
+          const veil=.56*smooth(((layer<0?102:5)+fold*13-height)/162);
+          const mantle=layer<0?snow*(.32+.11*fold):
+            smooth((height-snowLine+126+fold*42)/253)*(.48+.16*layer);
           const drifted=(a-travel[0])*.008+(b-travel[1])*.014;
           const wisp=.5+.27*Math.sin(drifted+height*.025)+.21*Math.sin(drifted*.47-height*.013);
           const cloud=scud*smooth((319-Math.abs(height-cloudBase))/242);
           const fog=pool*smooth((190-Math.abs(height-87-160*pool))/155);
           const t=(1-veil)*(1-Math.min(.96,(cloud+fog)*wisp));
-          const white=snow*(.61-.125*layer)*t;
-          pixels[i]=rgb((face&255)*t+hazeR*(1-t)+white*ambient[0]*155,
-            ((face>>8)&255)*t+hazeG*(1-t)+white*ambient[1]*148,
-            ((face>>16)&255)*t+hazeB*(1-t)+white*ambient[2]*143);
+          const white=(mantle*(.61-.125*Math.max(0,layer))+.025*fold)*t;
+          // Carry the sky's directional twilight into distant wooded folds.
+          const aim=Math.max(0,(lightAlong*d+lightRight*u)/Math.sqrt(1+u*u+v*v));
+          const glow=exposure*aim*aim*(layer<0?.63+.12*layer:.7);
+          pixels[i]=rgb((face&255)*t+hazeR*(1-t)+white*ambient[0]*155+glow*111,
+            ((face>>8)&255)*t+hazeG*(1-t)+white*ambient[1]*148+glow*(54-38*evening),
+            ((face>>16)&255)*t+hazeB*(1-t)+white*ambient[2]*143-glow*(17+26*evening));
           continue;
         }
         if((pixels[i]>>>24)===254) {

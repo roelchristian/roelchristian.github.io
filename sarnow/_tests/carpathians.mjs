@@ -33,6 +33,7 @@ const hazy=ridgeVisibility(mount.y,{sky:[.2,0,0,.55]});
 assert.ok(high.every((a,i)=>a>low[i] && (!i || a<high[i-1])));
 assert.ok(hazy[3]/high[3]<hazy[0]/high[0]);
 assert.deepEqual(ridgeVisibility(mount.y,fog),[0,0,0,0]);
+assert.deepEqual(ridgeVisibility(mount.y,{sky:[.91,0,0,.96],fog:1}),[0,0,0,0]);
 
 // A nearby object must still cover the hills in the software eyepiece.
 const pixels=new Uint32Array(81),buffer=raster(9,9,pixels),p=new Float64Array(9);
@@ -72,3 +73,50 @@ assert.deepEqual([...drift(1.25,wind)],[2.75,0]);
 assert.deepEqual([...drift(1.25,wind)],[2.75,0]); // reflection
 assert.deepEqual([...drift(1.50,[0,1,.5])],[2.75,2.75]);
 assert.deepEqual([...drift(0,[0,0,0])],[2.75,2.75]); // reduced motion
+
+// The new wooded divides must clear the coarse terrain grid, close
+// without a seam, and leave the southern mountain sightline unobstructed.
+import {hillProfiles} from '../src/outerHills.js';
+import {BELWEDER} from '../src/hillPlan.js';
+const hills=hillProfiles();
+assert.equal(hills.length,3);
+assert.equal(hills,hillProfiles());
+assert.ok(hills.reduce((sum,row)=>sum+row.length/4-1,0)<5000);
+for(const row of hills) {
+  assert.deepEqual(row.slice(0,4),row.slice(-4));
+  assert.ok(row.every(Number.isFinite));
+  for(let k=0;k<row.length;k+=4)
+    assert.ok(Math.max(Math.abs(row[k]),Math.abs(row[k+2]))>3510);
+}
+
+// Render a 70° panorama at the terrace. A missing column exposes the
+// sky. Check visible pixels of each new slope, not just its summit.
+function skyline(angle) {
+  const w=1401,h=131,frame=new Uint32Array(w*h),surface=raster(w,h,frame);
+  const sin=Math.sin(angle),cos=Math.cos(angle);
+  const project=(k,x,y,z)=>{
+    x-=mount.x;z-=mount.z;
+    p[k]=cos*x+sin*z;p[k+1]=y-mount.y;p[k+2]=sin*x-cos*z;
+  };
+  surface.begin(1000,.12);
+  softwareRidges({...mount,yaw:angle},fair,{ambient:[1,1,1],sun:[0,1,0],beam:[1,1,1]},
+    project,p,surface,()=>0xffffffff,.71);
+  const heights=[],visible=new Map();
+  for(let x=0;x<w;x++) {
+    let top=h;
+    for(let y=0;y<h;y++) {
+      const tag=frame[y*w+x]>>>24;
+      if(!tag) continue;
+      top=Math.min(top,y);
+      visible.set(tag,(visible.get(tag)||0)+1);
+    }
+    assert.ok(top<h);
+    heights.push(top);
+  }
+  return {visible,relief:Math.max(...heights)-Math.min(...heights)};
+}
+const panorama=skyline(BELWEDER.yaw);
+assert.ok(panorama.relief>=10);
+for(const tag of [248,249,250]) assert.ok(panorama.visible.get(tag)>1000);
+const southView=skyline(yaw);
+for(const tag of [244,245,246,247]) assert.ok(southView.visible.get(tag)>1000);

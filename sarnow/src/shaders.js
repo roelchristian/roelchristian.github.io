@@ -75,6 +75,23 @@ vec3 valleyAir(vec3 air,float d) {
   float belt=smoothstep(1350.,2630.,d)*smoothstep(54.,120.,abs(eye.y));
   return mix(air,vec3(.46,.555,.562)*ambientTint,belt*clearAir*(.85-.4*cycle.w));
 }
+// Beyond the last individual tree, follow the forest mask with groups
+// of crowns. Vary the haze with the terrain, even where a grazing ray
+// crosses several kilometres of woodland in just a few screen pixels.
+vec3 woodlandAir(vec3 air,vec3 point,float d,float forest) {
+  if(d<1200. || forest<.01 || abs(eye.y)<54.) return air;
+  float cover=forest*smoothstep(1200.,2310.,d)*smoothstep(54.,120.,abs(eye.y));
+  float clearAir=1.-smoothstep(.06,.8,front.w+front.y+front.z+fogDensity*8.);
+  float spur=noise(point.xz*.0038)-.5;
+  vec2 along=normalize(point.xz);
+  vec2 copse=point.xz-along*(.84*length(point.xz)-point.y);
+  float wood=noise(copse*.037+spur)-.5;
+  float stand=smoothstep(-.31,.31,spur*.67+wood+.004*(point.y-55.));
+  vec3 leaves=mix(vec3(.33,.42,.39),vec3(.16,.265,.245),stand);
+  leaves+=vec3(.095,.034,-.018)*cycle.z;
+  leaves=mix(leaves,vec3(.79,.84,.88),cycle.w*(.68-.37*stand));
+  return mix(air,leaves*ambientTint,cover*clearAir*(.29+.17*stand));
+}
 // Above the low-lying haze the two church roofs remain distinct even
 // from 1.5 km away. Keep the weather and merge the outer hills into sky.
 float aerialMist(float d,float lowland,float damp) {
@@ -82,7 +99,7 @@ float aerialMist(float d,float lowland,float damp) {
   float thin=1.-exp(-d*(.00018*(1.+damp)+.000000095*d+.00072*front.w));
   // The nearer woods keep their silhouettes as successive belts
   // disappear into rain. Clear air restores the distant tree line.
-  float veil=mix(lowland,mix(thin,1.,smoothstep(1710.,2510.,d)),high);
+  float veil=mix(lowland,thin,high);
   float extinction=.012*fogDensity+.0007*front.x*front.x+.0017*front.y+.0023*front.z;
   return 1.-(1.-veil)*exp(-extinction*max(d-26.,0.));
 }
@@ -592,7 +609,7 @@ void main(){
   vec3 base=pigment.rgb;
   float t=round(pigment.a);
   float grit=noise(pos.xz*16.+pos.y*4.)-.5;
-  float pools=0.,snow=0.,road=0.;
+  float pools=0.,snow=0.,road=0.,woods=0.;
   if(t==1.) {
     vec2 local=pos.xz-vec2(12.,0.);
     vec2 atlas=pos.xz-vec2(-190.,172.);
@@ -600,6 +617,7 @@ void main(){
     vec4 field=texture(parcels,pos.xz/4800.+.5);
     base=mix(base,cropColour(field.rgb,pos.xz,length(view)),field.a);
     float forest=texture(woodFloor,region).r;
+    woods=forest;
     base=mix(base,vec3(.26,.29,.12),forest);
     float central=1.-smoothstep(740.,798.,max(abs(atlas.x),abs(atlas.y)));
     ${hillTrack}
@@ -668,7 +686,8 @@ void main(){
   else if(lamp>0.) lit+=windowLight(lamp);
   if(t==62.) lit+=vec3(1.,.72,.22);
   float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
-  color=vec4(lakeMist(mix(lit,valleyAir(vec3(.72,.8,.85)*ambientTint,length(view)),mist),-view),t==22.?.24:1.);
+  vec3 air=valleyAir(vec3(.72,.8,.85)*ambientTint,length(view));
+  color=vec4(lakeMist(mix(lit,woodlandAir(air,pos,length(view),woods),mist),-view),t==22.?.24:1.);
 }`;
 
 export const meshFragment=leafMask+frame+lakeMistGLSL+lightSpace+illumination+currentGLSL+villageFinish+`
@@ -723,6 +742,7 @@ void main(){
     normal.xz=toLocal*N.xz;
     if(type!=26.) type=type==29.?11.:type-14.;
   }
+  float woods=0.;
   if(type==1. || type==38.){ // lawns
     float blade=noise(pos.xz*1.7)-.5;
     float swath=noise(pos.xz*.12)-.5;
@@ -755,6 +775,7 @@ void main(){
       base+=meadow*(.18*grass+.064*tex+vec3(.126,.082,.025)*(sward-.53));
       vec2 regional=pos.xz/${2*valleyLimit}.+.5;
       float forest=texture(woodFloor,regional).r;
+      woods=forest;
       vec3 litter=mix(vec3(.32,.32,.15),vec3(.235,.267,.105),.5+swath);
       if(forest>.02 && d<57.) {
         float chips=noise(pos.xz*vec2(9.,17.)+.32*blade);
@@ -1533,7 +1554,7 @@ void main(){
     opacity=.145+.31*incidence*incidence+.055*tex+.13*front.y;
     if(abs(N.y)>.45) opacity+=.26*snow;
   }
-  color=vec4(lakeMist(mix(lit,valleyAir(haze,d),mist),-view),opacity);
+  color=vec4(lakeMist(mix(lit,woodlandAir(valleyAir(haze,d),pos,d,woods),mist),-view),opacity);
 }`;
 
 // The far plane fills only pixels left open by land and architecture.

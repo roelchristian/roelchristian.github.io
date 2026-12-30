@@ -1,3 +1,5 @@
+import {hillProfiles} from './outerHills.js';
+
 // An interpreted Sambor–Drohobycz prospect. The cadastral location of
 // Sarnów is unspecified. Bearings follow the walk (east 0°, south 90°,
 // west 180°). Heights are metres above ordinary water level, 348 m.
@@ -86,22 +88,31 @@ export function mountainDrift() {
 
 // Clear ridges remain visible above a valley inversion. Rain and heat
 // haze reach much higher. A telescope magnifies the same air column.
-export function ridgeVisibility(y,{sky:[cloud,rain,snow,mist],heat=0}) {
+export function ridgeVisibility(y,{sky:[cloud,rain,snow,mist],heat=0,fog=0}) {
   const high=clamp((y-18)/114),wet=rain+snow;
-  const veil=clamp(mist*(1-.61*high)+.74*wet+.16*heat+.28*Math.max(0,cloud-.36));
+  const veil=clamp(fog+mist*(1-.61*high)+.74*wet+.16*heat+.28*Math.max(0,cloud-.36));
   return [.61,.49,.36,.235].map((alpha,i)=>{
     const v=clamp(1-veil*(1.1+i*.54));
     return alpha*(.58+.42*high)*v*v*(3-2*v);
   });
 }
 
-// The strips stand beyond the normal 6 km clipping plane. Project real
+// Negative IDs are the wooded slopes between the four mountain profiles.
+// Fade the intervening slopes with their neighbours in both renderers.
+function hillVisibility([first,second,third]) {
+  return [first*1.19,(first+second)*.5,(second+third)*.5];
+}
+const nearToFar=[-3,0,-2,1,-1,2,3];
+const profile=j=>j<0?hillProfiles()[j+3]:ranges()[j];
+
+// The more distant strips exceed the 6 km clipping plane. Project real
 // world positions for parallax, painting only pixels at sky depth, from
 // far to near. No change to depth precision at doors or in the eyepiece.
 export const ridgeVertex=`
 layout(location=0) in vec4 crest;
 layout(location=1) in vec2 slope;
 uniform vec4 visibility;
+uniform vec3 hillVisibility;
 out vec3 site;
 out vec4 face;
 void main(){
@@ -109,7 +120,9 @@ void main(){
   float z=dot(v,forwardDir);
   gl_Position=vec4(vec2(dot(v,rightDir),dot(v,upDir))*lens,z,z);
   site=crest.xyz;
-  face=vec4(slope,crest.w,visibility[int(crest.w)]);
+  int j=int(crest.w);
+  float strength=j<0?hillVisibility[j+3]:visibility[j];
+  face=vec4(slope,crest.w,strength);
 }`;
 export const ridgeFragment=`
 uniform vec4 mountain;
@@ -123,24 +136,43 @@ void main(){
   vec2 radial=normalize(site.xz);
   vec2 side=vec2(-radial.y,radial.x);
   float fold=face.y;
+  // Negative indices mark the three lower, wooded divides. In depth
+  // order these alternate with the existing Carpathian profiles.
+  bool wooded=layer<0.;
+  float depth=wooded?layer+3.:layer+.5;
   vec2 p=site.xz+side*fall*(fold*.65-.34);
   vec2 slopeUV=vec2(dot(site.xz,vec2(.54,.84)),site.y);
   vec2 valley=vec2(dot(p,vec2(.54,.84)),site.y*.62);
+  // Sample the canopy in plan, running down each spur and across its
+  // flanks. A projected horizontal axis alone stretches the trees into
+  // vertical stripes when a ridge turns parallel to that axis.
+  if(wooded) {
+    valley=p-radial*fall*1.45;
+    slopeUV=site.xz-radial*fall*.86;
+  }
   float rock=noise(valley*.003)-.5;
   float gully=noise(valley*.012+rock*.88)-.5;
-  float wood=noise(slopeUV*.097)-.5;
-  float basin=smoothstep(0.,125.+layer*70.,fall);
+  float wood=(noise(slopeUV*.085)-.5)*(1.-.22*depth);
+  float basin=smoothstep(0.,90.+depth*70.,fall);
   vec3 N=normalize(vec3(-radial.x+side.x*fold,.53+rock*.29,-radial.y+side.y*fold));
   float day=smoothstep(-.14,.14,solar.y);
   float light=max(0.,dot(N,sun));
-  vec3 trees=mix(vec3(.145,.237,.19),vec3(.205,.284,.346),clamp(layer*.55,0.,1.));
-  trees+=vec3(.081,.023,-.031)*cycle.z*(1.-layer*.24);
+  vec3 trees=mix(vec3(.145,.237,.19),vec3(.205,.284,.346),clamp((depth-.5)*.55,0.,1.));
+  trees+=vec3(.081,.023,-.031)*cycle.z*(1.-depth*.24);
   float altitude=site.y+dot(site.xz,site.xz)/12742000.;
   float bank=altitude-mountain.x+155.*rock+94.*gully+74.*wood+58.*(1.-light)-35.;
   float snow=smoothstep(-135.,115.,bank)*mix(.46,1.,smoothstep(130.,675.,altitude));
+  if(wooded) {
+    // Gaps amongst the firs and deciduous stands follow the valley's
+    // accumulation and thaw, with less snow showing through dense woods.
+    float grove=smoothstep(-.32,.28,gully+.42*rock+.27*wood);
+    trees+=vec3(.043,.055,.007)*cycle.y*grove;
+    trees+=vec3(.09,.028,.015)*(1.-cycle.x)*grove;
+    snow=cycle.w*(.18+.37*grove);
+  }
   trees=mix(trees,vec3(.91,.946,.97),snow*.96);
   vec3 ridge=trees*(ambientTint*(.85+.26*rock+.12*wood)+beam*light*.56);
-  ridge+=ambientTint*(.13*rock+.092*gully+.063*wood)*(1.-layer*.16);
+  ridge+=ambientTint*(.13*rock+.092*gully+.063*wood)*(1.-depth*.16);
   ridge=mix(ridge,vec3(.032,.042,.066),.44*(1.-day));
   float haze=.26*basin+.16*smoothstep(0.,230.,fall);
   // The remote valley floor disappears into the same air as the edge
@@ -152,25 +184,32 @@ void main(){
   // crest show through it. Blend into the live sky only as it vanishes.
   float cover=smoothstep(.0,.22,face.w);
   vec3 mist=mix(air,horizonColour(ray),.15);
-  float contrast=min(1.,face.w*1.12)*(1.-haze*.68);
+  float contrast=min(1.,face.w*(wooded?.94:1.06))*(1.-haze*.68);
   ridge=mix(mist,ridge,contrast);
   air=valleyAir(air,3200.);
-  float low=smoothstep(-.002,.016,-ray.y+rock*.004+gully*.001);
-  air+=ambientTint*(.052*rock+.024*gully+.018*wood)*(1.-smoothstep(.006,.022,-ray.y));
+  // Pool haze by *height* and descent from the local crest. A fixed
+  // depression angle erased every saddle at the same row of pixels
+  // from the Belweder. Only the nearest foot meets the modelled woods.
+  float floorLevel=mix(88.,19.,smoothstep(0.,1.,depth))+52.*rock+24.*gully;
+  float low=smoothstep(3.,89.,fall)*(1.-smoothstep(floorLevel-66.,floorLevel+43.,altitude));
+  air+=ambientTint*(.052*rock+.024*gully+.018*wood);
   // Two moving layers. A low ribbon collects in the gaps. Broken
   // clouds higher up can hide a summit or pass clear above its crest.
   // World-space coordinates keep both fixed when turning or zooming.
   float veil=0.;
   if(mountain.z+mountain.w>.045) {
     vec2 axis=vec2(.31,.95);
-    vec2 uv=vec2(dot(site.xz-travel,axis),altitude);
-    vec2 flow=vec2(dot(site.xz-travel,vec2(.93,.37)),altitude);
-    float eddy=noise(flow*vec2(.0019,.004));
-    float body=noise(uv*vec2(.0023,.005)+.61*eddy);
-    float wisp=noise(uv*vec2(.009,.022)+flow*.002);
-    float billow=.44*eddy+.38*body+.18*wisp;
-    float cloudBand=1.-smoothstep(75.,330.,abs(altitude-mountain.y+320.*(eddy-.5)));
-    float cap=smoothstep(.79-.51*mountain.z,.94-.36*mountain.z,billow)*cloudBand;
+    float cap=0.,billow=.5,wisp=0.;
+    if(!wooded) {
+      vec2 uv=vec2(dot(site.xz-travel,axis),altitude);
+      vec2 flow=vec2(dot(site.xz-travel,vec2(.93,.37)),altitude);
+      float eddy=noise(flow*vec2(.0019,.004));
+      float body=noise(uv*vec2(.0023,.005)+.61*eddy);
+      wisp=noise(uv*vec2(.009,.022)+flow*.002);
+      billow=.44*eddy+.38*body+.18*wisp;
+      float cloudBand=1.-smoothstep(75.,330.,abs(altitude-mountain.y+320.*(eddy-.5)));
+      cap=smoothstep(.79-.51*mountain.z,.94-.36*mountain.z,billow)*cloudBand;
+    }
     vec2 pool=vec2(dot(site.xz-.32*travel,axis),altitude);
     float curl=noise(pool*vec2(.004,.015)+.6*noise((site.xz-.32*travel)*.0025));
     float mistBand=1.-smoothstep(20.,175.,abs(altitude-85.-160.*mountain.w+95.*(curl-.5)));
@@ -178,7 +217,7 @@ void main(){
     air=mix(air,mist,.64*veil);
     mist+=ambientTint*(.19*(billow-.5)+.058*wisp);
   }
-  float opacity=fall<0.?veil*(1.-smoothstep(50.,380.,-fall)):mix(cover,1.,low);
+  float opacity=fall<0.?veil*(1.-smoothstep(50.,380.,-fall)):cover;
   vec3 faceColour=mix(mix(ridge,air,low),mist,veil);
   color=vec4(fall<0.?mist:faceColour,opacity);
 }`;
@@ -200,20 +239,22 @@ function ranges() {
 }
 
 export function ridgeRenderer(gl,program,commands) {
-  const vao=gl.createVertexArray(),data=new Float32Array((2*(steps+1)*4+6)*6);
+  // Two duplicate vertices between strips keep all seven in one draw.
+  const vertices=nearToFar.reduce((n,j)=>n+profile(j).length/2+2,-2);
+  const vao=gl.createVertexArray(),data=new Float32Array(vertices*6);
   let count=0;
-  for(let j=3;j>=0;j--) {
-    const row=ranges()[j];
+  for(let i=nearToFar.length-1;i>=0;i--) {
+    const j=nearToFar[i],row=profile(j),top=j<0?0:-380,last=row.length-4;
     const vertex=(k,fall)=>{
       data[count++]=row[k];data[count++]=row[k+1]-fall;data[count++]=row[k+2];
       data[count++]=j;data[count++]=fall;data[count++]=row[k+3];
     };
-    if(j<3) vertex(0,-380);
+    if(count) vertex(0,top);
     for(let k=0;k<row.length;k+=4) {
-      vertex(k,-380);
+      vertex(k,top);
       vertex(k,row[k+1]+220);
     }
-    if(j>0) vertex(steps*4,row[steps*4+1]+220);
+    if(i) vertex(last,row[last+1]+220);
   }
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
@@ -227,6 +268,7 @@ export function ridgeRenderer(gl,program,commands) {
     if(visibility[0]<.005) return;
     set(program);
     gl.uniform4fv(program.u.visibility,visibility);
+    gl.uniform3fv(program.u.hillVisibility,hillVisibility(visibility));
     gl.uniform4fv(program.u.mountain,conditions);
     gl.uniform2fv(program.u.travel,offset);
     gl.bindVertexArray(vao);
@@ -244,13 +286,15 @@ export function ridgeRenderer(gl,program,commands) {
 // Reserve the finest sampling for the much narrower telescope view.
 export function softwareRidges(camera,weather,sky,project,p,buffer,rgb,tanHalfWidth) {
   const visibility=ridgeVisibility(camera.y,weather);
-  const stride=camera.scope?4:16;
+  if(visibility[0]<.005) return;
+  const hills=hillVisibility(visibility);
   const {ambient,sun,beam}=sky;
   const {x,z,yaw}=camera,s=Math.sin(yaw),c=Math.cos(yaw);
-  for(let j=0;j<4;j++) {
-    if(visibility[j]<.005) continue;
-    const row=ranges()[j],a=visibility[j];
-    const base=[46,65,62+6*j];
+  for(const j of nearToFar) {
+    const a=j<0?hills[j+3]:visibility[j];
+    if(a<.005) continue;
+    const row=profile(j),stride=camera.scope?4:j<0?8:16;
+    const base=[46,65,62+6*Math.max(j,0)];
     const dark=base.map((v,l)=>ambient[l]*([198,211,217][l]*(1-a)+a*v));
     const light=base.map((v,l)=>.39*a*v*beam[l]);
     for(let k=stride;k<row.length;k+=stride) {
@@ -259,7 +303,7 @@ export function softwareRidges(camera,weather,sky,project,p,buffer,rgb,tanHalfWi
       if(forward<0 || Math.abs((X-x)*c+(Z-z)*s)>forward*tanHalfWidth+300) continue;
       const r=Math.hypot(X,Z),f=row[k+3];
       const lit=Math.max(0,(-X/r-f*Z/r)*sun[0]+.52*sun[1]+(-Z/r+f*X/r)*sun[2]);
-      // Alpha 244–247 marks the four divides. Reserve 252 for the fountain.
+      // Alpha 244–250 marks the seven divides. Reserve 252 for the fountain.
       const colour=rgb(dark[0]+light[0]*lit,dark[1]+light[1]*lit,dark[2]+light[2]*lit) & ((247-j)<<24|0xffffff);
       project(0,row[i],row[i+1],row[i+2]);
       project(3,X,row[k+1],Z);
