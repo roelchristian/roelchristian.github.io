@@ -331,8 +331,11 @@ export function start() {
   riding=params.has('ride');
   const destinations={wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
-  if(entry==='palace' || entry==='first-floor') {
+  if(['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
+    if(entry==='library') Object.assign(camera,{x:-11.24,z:-5.01,yaw:-1.19,pitch:-.075});
+    if(entry==='map-room') Object.assign(camera,{x:-21.96,z:-5.26,yaw:-.97,pitch:-.14});
+    if(entry==='state-stair') Object.assign(camera,{x:-10.82,z:-16.595,yaw:-Math.PI/2,pitch:.27});
     if(entry==='first-floor') Object.assign(camera,{palaceRise:storey,y:22+storey+eyeHeight(false)});
   }
   if(entry==='boats') {

@@ -70,5 +70,25 @@ const {data}=localMesh(buildInterior);
 assert.equal(batches.size,0);
 assert(data.count>0 && data.count%3===0);
 for(let i=0;i<data.count;i++) for(let j=0;j<3;j++) assert(Number.isFinite(data.xyz[i*5+j]));
+// Shared outdoor vertex shader discards IDs 70–79 as the leaves fall.
+const materials=new Set();
+for(let i=0;i<data.count;i++) materials.add(data.bytes[i*20+19]);
+assert(![...materials].some(id=>id>=70 && id<80));
+for(const id of [67,68,100,101,102]) assert(materials.has(id));
 assert.equal(lightMap().length,512*896*4);
 console.log('Plate XXXI labels, openings, circulation, minimaps and interior mesh passed.');
+
+import {furniture} from '../src/library.js';
+for(const [a,b,u,v] of furniture) assert(!insidePalace((b+v)/2,-11-(a+u)/2));
+for(const [e,s] of [[-5.99,-11.24],[-5.74,-21.96],[5.595,-10.82]]) assert(insidePalace(s,-11-e));
+// The library aisle and the route between the map table and drawers.
+const reader={inPalace:true,x:-9,z:-4.82,y:23.69,palaceRise:0};
+for(const [e,s] of [[-6.18,-11.24],[-6.18,-19],[-5.93,-21.96],[-5.93,-22.54],
+  [-2.53,-22.54],[-2.53,-26.32],[-5.37,-26.32],[-5.37,-28.8]]) {
+  const dx=s-reader.x,dz=-11-e-reader.z;
+  reader.yaw=Math.atan2(dx,-dz);
+  travel(reader,Math.hypot(dx,dz)/2.65,{f:1},{});
+  assert(Math.hypot(reader.x-s,reader.z+11+e)<.001,'Obstruction towards '+[e,s]+' at '+[-11-reader.z,reader.x]);
+}
+assert.match(palaceRoom(reader.x,reader.z),/Family archive/);
+console.log('Library, map drawers, furniture and archive route passed.');

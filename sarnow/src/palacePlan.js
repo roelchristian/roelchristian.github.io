@@ -1,3 +1,5 @@
+import {furniture} from './library.js';
+
 // Plates XXXI and XXXII. Metres east and south of the centre of the cross passage.
 // World x is south, world z is -11 - east. Keep the survey coordinates
 // here so the plans, joinery and movement all use the same openings.
@@ -166,6 +168,11 @@ export function canWalkPalace(x,z,plan=groundPlan) {
     if(e<a-radius || e>c+radius || x<b-radius || x>d+radius) continue;
     const de=Math.max(0,a-e,e-c), ds=Math.max(0,b-x,x-d);
     if(de*de+ds*ds<radius*radius) return false;
+  }
+  if(!plan.upper && x< -9 && x> -29 && e< -1 && e> -9) {
+    for(const [a,b,c,d] of furniture) {
+      if(Math.hypot(Math.max(a-e,0,e-c),Math.max(b-x,0,x-d))<radius) return false;
+    }
   }
   for(const [a,b] of columns) if(Math.hypot(e-a,x-b)<.44+radius) return false;
   return true;

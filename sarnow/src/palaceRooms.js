@@ -140,13 +140,23 @@ export function buildPalaceRooms(plan=groundPlan) {
         const strip=(h,t,k,v,col)=>quad(p(a,h,t),p(b,h,t),p(b,k,v),p(a,k,v),col);
         const paint=room[4], skirting=room[6]===65?umber:0xa29480;
         use(0);
-        if(!wall[4]) {
+        // A single tall wall at the state stair. The ordinary cornice
+        // and skirting would project across the returning flights.
+        const well=axis===1 && mid< -13 && mid> -20.8 &&
+          ((edge>9 && edge<9.4 && sign<0) || (edge>1.45 && edge<1.6 && sign>0));
+        if(well && upper) {
+          strip(0,0,1.14,0,paint);
+        } else if(!wall[4]) {
           strip(0,.034,.19,.034,skirting);
           strip(.19,.034,.23,0,tint(skirting,1.23));
           strip(.23,0,1.04,0,tint(paint,.9));
           strip(1.04,0,1.06,.038,shadow);
           strip(1.06,.038,1.116,.038,ivory);
           strip(1.116,.038,1.14,0,ivory);
+        }
+        if(well && !upper) {
+          strip(wall[4]||1.14,0,height,0,paint);
+          return;
         }
         strip(wall[4]||1.14,0,height-.29,0,paint);
         if(upper && room[6]===65) {

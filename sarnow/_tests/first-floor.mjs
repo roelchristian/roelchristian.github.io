@@ -72,3 +72,26 @@ for(const e of [2.86,8.295]) {
 assert.equal(stairRise(-14,-16.595,storey),null);
 assert.equal(palaceDoor({x:0,z:-23,inPalace:true,palaceRise:storey}),null);
 console.log('Plate XXXII rooms, openings, five return routes and saved stair positions passed.');
+
+// Follow the wall to the end of the landing at either walking pace.
+// Even at full sideways travel, the return must still be in reach.
+for(const r of [-1,1]) for(const quick of [false,true]) {
+  const c=start([5.595,-11.5]);
+  function move(yaw,seconds) {
+    c.yaw=yaw;
+    for(let i=0;i<seconds*20;i++) travel(c,.05,{f:1,quick},{});
+  }
+  move(-Math.PI/2,4);
+  assert.equal(c.palaceRise,storey/2);
+  assert(c.x>=-20 && c.x<=-19.5);
+  move(r<0?Math.PI:0,2);
+  assert(r*(-11-c.z-5.595)>2.55);
+  move(Math.PI/2,4);
+  assert.equal(c.palaceRise,storey);
+  move(-Math.PI/2,4);
+  assert.equal(c.palaceRise,storey/2);
+  walk(c,5.595,c.x);
+  walk(c,5.595,-11.5);
+  assert.equal(c.palaceRise,0);
+}
+console.log('State stair turns beside the walls passed at walking and running pace.');

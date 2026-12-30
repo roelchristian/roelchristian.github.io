@@ -37,7 +37,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -139,6 +139,7 @@ export function renderer(canvas) {
       art.src=new URL('../'+file,import.meta.url).href;
     };
   }
+  const loadSurveys=paintings(14,'surveys.webp');
   const loadPaintings=paintings(7,'paintings.webp');
   const loadFeasts=paintings(8,'feasts.webp');
   const loadStations=paintings(9,'stations.webp');
@@ -271,6 +272,7 @@ export function renderer(canvas) {
       }
       if(camera.inPalace) {
         if(!palace) {
+          loadSurveys();
           palace=program(meshVertex,palaceFragment);
           rooms=localMesh(buildInterior);
           upload(rooms);

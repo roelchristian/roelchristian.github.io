@@ -1,3 +1,4 @@
+import {buildLibrary,furniture,libraryGLSL} from './library.js';
 import {box,surface} from './mesh.js';
 import {groundPlan} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
@@ -62,13 +63,14 @@ export function buildInterior() {
     for(const door of plan.outerDoors) lining(door,true,plan);
   }
   buildPalaceStairs();
+  buildLibrary();
   surface(0);
 }
 
 // Bake the diffuse wash and contact shade in plan at 10 samples/metre.
 // R measures proximity to projecting masonry, G and B the light reaching
 // in from the casements, with a wider blue component for reflected light.
-export function lightMap({walls,columns,windows,outerDoors}=groundPlan) {
+export function lightMap({walls,columns,windows,outerDoors,upper}=groundPlan) {
   const pixels=new Uint8Array(512*896*4);
   function paint(e,s,u,v,pad,channel,falloff) {
     const l=Math.floor((e+15-pad)*10),r=Math.ceil((u+15+pad)*10);
@@ -88,6 +90,8 @@ export function lightMap({walls,columns,windows,outerDoors}=groundPlan) {
     paint(u,v,u,v,7,1,(x,y)=>Math.exp(-.55*(x*b+y*a)**2-.091*(x*a+y*b)**2));
     paint(u,v,u,v,10,2,(x,y)=>Math.exp(-.037*(x*x+y*y)));
   }
+  if(!upper) for(const item of furniture)
+    paint(...item,.8,3,(x,y)=>Math.exp(-5*Math.hypot(x,y)));
   return pixels;
 }
 
@@ -108,7 +112,8 @@ flat in vec4 pigment;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar;
 uniform float dusk;
-uniform sampler2D grain,wash;
+uniform sampler2D grain,wash,surveys;
+in vec2 pictureUV;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 void main() {
   vec3 view=eye-pos;
@@ -118,7 +123,7 @@ void main() {
   if(upper) h-=5.38;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
   vec3 base=pigment.rgb;
-  if(type==66.) {
+  ${libraryGLSL} else if(type==66.) {
     float sky=smoothstep(1.,3.6,h);
     vec3 glass=mix(vec3(.84,.86,.71),vec3(1.,1.05,1.12),sky);
     color=vec4(glass*ambientTint*(1.-.59*dusk)+.04*tex,1.);
@@ -134,13 +139,32 @@ void main() {
     base+=.05*tex+.075*(noise(floor(q)+.5)-.5)-.14*smoothstep(.48,.5,max(edge.x,edge.y));
   } else base+=.024*tex;
   vec2 p=vec2(4.-pos.z,44.8+pos.x+(upper?896.*.1:0.));
-  vec3 light=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(51.2,179.2)).rgb;
+  vec4 irradiance=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(51.2,179.2));
+  vec3 light=irradiance.rgb;
+  // The north wall of the state staircase spans both storeys. Keep
+  // the edge shade at the real floor and soffit, off the shield.
+  bool landing=pos.x< -19.68 && pos.x> -20.64 && pos.z< -12.55 && pos.z> -20.16;
+  if(landing) {
+    float blend=smoothstep(4.25,6.5,pos.y-22.);
+    vec2 q=(vec2(4.-pos.z,44.8+pos.x)+vec2(-N.z,N.x)*.24)/vec2(51.2,179.2);
+    light=mix(texture(wash,q).rgb,texture(wash,q+vec2(0.,.5)).rgb,blend);
+  }
   float high=smoothstep(0.,.62,solar.y);
   float direct=light.g*(.12+.17*high)*(.8+.2*N.y);
   float edge=min(abs(h),abs((upper?5.6:4.95)-h));
+  if(landing) edge=min(abs(pos.y-24.69),abs(32.98-pos.y));
   float occlusion=1.-.19*light.r*(.26+.74*abs(N.y))-.19*exp(-edge*4.);
   float relief=dot(N,vec3(-.072,.085,.096));
   vec3 tint=vec3(1.,.976,.938)*(.69+relief+.152*light.b)+vec3(1.,.96,.89)*direct;
   vec3 lit=base*(tint*ambientTint+dusk*vec3(.40,.265,.143)*(.9+relief-.34*light.g))*occlusion;
+  if(!upper && pos.x< -10. && pos.x> -28. && pos.z> -9.53 && pos.z< -2.84) {
+    float lamp=min(length(pos-vec3(-16.09,23.41,-6.93)),min(length(pos-vec3(-17.83,23.22,-3.51)),length(pos-vec3(-27.32,23.6,-7.76))));
+    lit+=base*vec3(1.,.72,.33)*(.18+.67*dusk)/(1.+lamp*lamp*1.83);
+    if(h<.025) lit*=1.-.46*irradiance.a;
+  }
+  if(landing) {
+    float lamp=length(vec3(pos.x+20.08,pos.y-27.38,abs(pos.z+16.58)-2.72));
+    lit+=base*vec3(1.,.66,.3)*(.28+.88*dusk)/(1.+lamp*lamp*2.5);
+  }
   color=vec4(lit,1.);
 }`;

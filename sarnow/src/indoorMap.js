@@ -1,5 +1,6 @@
 import {atBelvedere,centre,benches,spiral} from './belvedere.js';
 import {shedFloor} from './boathouse.js';
+import {furniture} from './library.js';
 import {groundPlan} from './palacePlan.js';
 import {firstPlan,firstRooms} from './palaceFirst.js';
 import {stairWells,flights,runs} from './palaceStairs.js';
@@ -115,6 +116,10 @@ function palace(ctx,c,rise) {
   }
   marks(windows,c.glass);
   marks(outerDoors,c.route);
+  if(!upper) {
+    ctx.fillStyle=c.stone;
+    for(const [e,s,u,v] of furniture) ctx.fillRect(e,s,u-e,v-s);
+  }
   // Give the flights that can be entered on this floor more contrast.
   flights.forEach((group,i)=>{
     const [,,east,south]=stairWells[i];
@@ -127,6 +132,17 @@ function palace(ctx,c,rise) {
       }
     }
   });
+  // Direction of travel from this floor. Keep the centre clear above.
+  ctx.fillStyle=c.route;
+  for(const [l,r,back] of flights[0]) {
+    if(back!==upper) continue;
+    const mid=(l+r)/2;
+    ctx.beginPath();
+    ctx.moveTo(mid,-14.2);
+    ctx.lineTo(mid-.49,-13.27);
+    ctx.lineTo(mid+.49,-13.27);
+    ctx.fill();
+  }
   ctx.font='500 1.52px "IBM Plex Sans", sans-serif';
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillStyle=c.dot;

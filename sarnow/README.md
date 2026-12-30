@@ -56,7 +56,9 @@ On horseback, hold W, ↑ or the forward pad to follow a road in either directio
 
 Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard](./?view=stables&ride). Add `ride` to any starting view to begin mounted. Choosing a destination keeps your mode of travel. The two aerial surveys suspend it until you return to the ground.
 
-[Enter the palace](./?view=palace) directly or press **E** at an outside door. Use **X** at a door to leave. The ground floor follows Plate XXXI, including the five archive compartments and the separate cellar entry on the south side. Take the middle flight of the state staircase, turn on the landing and return by either side flight to the [upper hall](./?view=first-floor). Both back stairs and the private stair between the dressing rooms also lead upstairs. Plate XXXII supplies the 36 numbered spaces on the first floor, including the two pantries under number 5. The attic and cellars remain closed. The rooms are unfurnished and the finishes provisional.
+[Enter the palace](./?view=palace) directly or press **E** at an outside door. Use **X** at a door to leave. The ground floor follows Plate XXXI, including the five archive compartments and the separate cellar entry on the south side. Take the middle flight of the state staircase, turn on the landing and return by either side flight to the [upper hall](./?view=first-floor). Both back stairs and the private stair between the dressing rooms also lead upstairs. Plate XXXII supplies the 36 numbered spaces on the first floor, including the two pantries under number 5. The attic and cellars remain closed. The finishes remain provisional. The [state staircase](./?view=state-stair) carries the family shield above its half-landing.
+
+The [library](./?view=library) and [map room](./?view=map-room) are furnished. The short walls follow the case positions on Plate XXXI, with extra shelving on the passage side. The reading table, lamps, globe, drawing instruments and flat files are interpretations. The framed survey is Plate II, the plan on the table Plate III. Both are details from the Sarnów atlas. The minimap shows the furniture footprints.
 
 The minimap zooms in on entry to the palace, either church or the boathouse. Its indoor zoom is independent of the outdoor setting. Inside the palace the numbers follow Plates XXXI and XXXII, changing at the half-landing, with the room name in the location bar. The full map continues to show the estate.
 
@@ -135,6 +137,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | palace-landscape.js | Carriage sweep, lime trees, court planting and runnels |
 | palace.js, palaceBays.js, palaceFronts.js, palaceRoofs.js | Palace ranges, joinery, portal, terrace and roof geometry |
 | palacePlan.js, palaceFirst.js, palaceAccess.js | Plates XXXI–XXXII partitions, doorways, thresholds and collision checks |
+| library.js, surveys.webp | Library and map-room furniture, clearances and survey sheets |
 | palaceInterior.js, palaceRooms.js, palaceStairs.js | Ground and first floors, stair flights and interior light |
 | indoorMap.js | Room names and interior minimaps |
 | palacePalette.js, palaceOrnament.js, palaceWeather.js | Wheat-cream finishes, heraldry, fittings and the six strips of window shading |

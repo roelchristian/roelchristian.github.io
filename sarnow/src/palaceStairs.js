@@ -1,3 +1,4 @@
+import {carveShield} from './sarnRelief.js';
 import {box,quad,ring,surface} from './mesh.js';
 
 // Plates XXXI–XXXII. The ceiling below and floor above share these wells.
@@ -57,10 +58,52 @@ function stair(index,run,flights) {
   let start=lo;
   for(const [l,r] of top) {guard(start,l);start=r;}
   guard(start,hi);
-  if(state) for(const [centre,w] of [[2.86,1.66],[5.595,2.82],[8.30,1.66]]) {
-    block(length-.115,centre,3.26,.055,w,4.72,stone);
-    block(length-.16,centre,3.31,.046,w-.1,4.62,cream);
-    block(length-.19,centre,3.41,.03,w-.3,4.42,0xd3c4ab);
+  if(state) {
+    // Return the mouldings into the stair hall. Cover the cut ends of
+    // both storeys with a continuous dado and three framed panels.
+    block(length-.115,mid,half,.172,width,7.78,plaster);
+    for(const y of [half,half+.75,8.83]) {
+      block(length-.231,mid,y,.071,width,.112,stone);
+      block(length-.241,mid,y+.112,.092,width,.056,cream);
+    }
+    for(const [centre,w] of [[2.86,1.66],[5.595,2.82],[8.30,1.66]]) {
+      block(length-.21,centre,3.82,.048,w,4.7,stone);
+      block(length-.24,centre,3.87,.044,w-.10,4.60,cream);
+      block(length-.263,centre,3.94,.018,w-.24,4.46,brass);
+      block(length-.274,centre,3.967,.016,w-.296,4.406,0xb8ad94);
+    }
+    const gold=0xd6ad63;
+    carveShield((a,b,d)=>p(length-.286-d*.0013,5.595+a*.00137,5.65+b*.00137),
+      {rim:gold,fillet:0x72472a,field:0x752822,antler:gold,cross:cream});
+    for(const centre of [2.86,8.30]) {
+      block(length-.307,centre,4.83,.075,.20,.67,brass);
+      block(length-.41,centre,4.99,.25,.074,.08,walnut);
+      ring(...p(length-.5,centre,5.06),.068,.155,.145,brass);
+      surface(100,3);
+      ring(...p(length-.5,centre,5.215),.139,.16,.176,cream,16);
+      ring(...p(length-.5,centre,5.375),.176,.17,.074,cream,16);
+      surface(0,3);
+      ring(...p(length-.5,centre,5.545),.079,.102,.012,brass);
+    }
+    // Join the carpet to both returns, with a continuous turn around
+    // each pair of newels. The half-landing has its own stone margin.
+    const crimson=0x882f2b, braid=0xcfa966;
+    function runner(u,v,y,d,w) {
+      block(u,v,y+.002,d,w,.010,crimson);
+      for(const side of [-1,1]) block(u,v+side*(w/2-.025),y+.012,d,.034,.003,braid);
+    }
+    for(const [l,r,back] of flights) {
+      runner(-.655,(l+r)/2,back?storey:0,1.31,r-l-.775);
+    }
+    runner(-2.25,5.595,0,1.88,2.095);
+    for(const [u,y,d] of [[run+.747,half,1.50],[-1.284,storey,1.43]]) {
+      block(u,5.57,y+.002,d,6.46,.011,crimson);
+      for(const side of [-1,1]) {
+        block(u,5.57+side*3.178,y+.014,d,.033,.004,braid);
+        block(u+side*(d/2-.05),5.57,y+.014,.033,6.35,.004,braid);
+      }
+    }
+    runner(-2.39,5.595,storey,.825,1.974);
   }
   block((length+run)/2,mid,0,length-run,width,half-.06,stonework);
   block((length+run)/2,mid,half-.06,length-run,width,.06,tread);
@@ -84,6 +127,16 @@ function stair(index,run,flights) {
       for(const end of ends) quad(...end,col);
     }
     if(back) slope(v,half-.32,w,.32,wood?walnut:plaster);
+    if(state) {
+      // Stone strings close the west reveal and cover the exposed
+      // sawtooth profile below the balusters.
+      if(back && v<4) slope((lo+v0)/2,half-.30,v0-lo+.012,.52,stone);
+      for(const side of rails) {
+        const c=v+side*(w/2-.095);
+        slope(c,base-.125,.231,.326,stone);
+        slope(c,base+.201,.244,.04,cream);
+      }
+    }
     for(let i=0;i<count;i++) {
       const u=at((i+.5)*going), y=base+i*rise;
       block(u,v,back?y-.09:0,going,w,(back?.09:y)+rise-.045,stonework);
@@ -176,17 +229,26 @@ export function stairRise(x,z,previous) {
     const u=i===0?south-x:east-e, v=i===0?e:x;
     const length=i===0?south-north:east-west, run=runs[i];
     const lo=i===0?west:north, hi=i===0?east:south;
-    if(u<-.23 || u>length+.23 || v<lo-.23 || v>hi+.23) continue;
+    if(u<-(i===0?.37:.23) || u>length+.23 || v<lo-.23 || v>hi+.23) continue;
     const close=h=>Math.abs(h-previous)<.24;
-    if(u>=run+.22 && u<length-.23 && v>lo+.21 && v<hi-.21 && close(half)) return half;
-    if(u<run+.22) {
-      for(const [l,r,back] of flights[i]) {
-        if(v<l+.23 || v>r-.23) continue;
+    // On A the outer edge of each side flight must continue across
+    // the whole landing. Otherwise walking all the way to the side
+    // leaves the visitor in a blind strip beside the first tread.
+    if(i===0 && u>=run+.31) {
+      return close(half) && u<=length-.59 && v>=2.24 && v<=8.75 ? half : null;
+    }
+    if(i!==0 && u>=run+.22 && u<length-.23 && v>lo+.21 && v<hi-.21 && close(half)) return half;
+    if(u<run+(i===0?.31:.22)) {
+      for(const [l,r,back,rails] of flights[i]) {
+        const left=i===0?(rails.includes(-1)?.35:.245):.23;
+        const right=i===0?(rails.includes(1)?.35:.37):.23;
+        if(v<l+left || v>r-right) continue;
         const rise=half*Math.min(1,Math.max(0,u/run));
         const y=back?storey-rise:rise;
         if(close(y)) return y;
       }
     }
+    if(i===0 && u>=-.37 && u<-.23 && v>=3.88 && v<=7.31) return null;
     if(close(0) && !stairBlocked(x,z)) return 0;
     return null;
   }
