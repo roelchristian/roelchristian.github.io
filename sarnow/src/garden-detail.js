@@ -190,21 +190,17 @@ function orange(x,y,z,r) {
 
 // Plate XXIII, B. Tapered staves, three hoops, a lifting ring at each
 // side and an oval bearing the family initial, facing the garden.
-function citrus(x,y,z,face,rng) {
+export function citrus(x,y,z,face,rng,winter=false) {
   const iron=0x544b3b,brass=0xbd9e5f;
-  surface(0);
+  surface(winter?101:102);
   for(const dx of [-.25,.25]) box(x+dx,y-.04,z,.1,.13,.57,iron);
-  surface(17);
   const stave=(i,r,h)=>[x+r*Math.cos(i*TAU/18),y+h,z+r*Math.sin(i*TAU/18)];
   for(let i=0;i<18;i++) {
     quad(stave(i,.37,.075),stave(i+1,.37,.075),stave(i+1,.44,.9),stave(i,.44,.9),
       tint(0x809183,.87+.21*rng()));
   }
-  surface(18);
   for(const [h,r] of [[.07,.39],[.68,.44],[.845,.46]]) ring(x,y+h,z,r,.055,r,brass,18);
-  surface(36);
   ring(x,y+.89,z,.4,.013,.4,0x47392c,18);
-  surface(18);
   for(const sign of [-1,1]) {
     const handle=(i,r)=>[x+r*Math.cos(i*TAU/10),y+.53+r*Math.sin(i*TAU/10),z+sign*.43];
     for(let i=0;i<10;i++) quad(handle(i,.055),handle(i,.077),handle(i+1,.077),handle(i+1,.055),iron);
@@ -222,7 +218,7 @@ function citrus(x,y,z,face,rng) {
     quad(badge(a-u,b+v,.43),badge(c-u,d+v,.43),badge(c+u,d-v,.43),badge(a+u,b-v,.43),iron);
   }
   const h=y+2.5+rng()*.18;
-  surface(93);
+  surface(winter?107:93);
   ring(x,y+.885,z,.07,1.23,.046,0x6b4a2e,7);
   tuft(x,h,z,1,1.07,0x35572b,rng,12);
   for(let i=0;i<21;i++) {
@@ -263,7 +259,9 @@ export function buildParterre(y,trees,terrain,finish=.051) {
     for(let i=0;i<12;i++) {
       const x=sx*33.36,z=16.55+i*5.97;
       trees.push([x,z,.77]);
-      citrus(x,terrain(x,z)+finish,z,-sx,rng);
+      surface(16);
+      ring(x,terrain(x,z)+finish,z,.59,.047,.57,0xc3ae8d,12);
+      citrus(x,terrain(x,z)+finish+.047,z,-sx,rng);
     }
   }
   buildBorders(terrain);

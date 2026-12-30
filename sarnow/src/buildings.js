@@ -4,6 +4,7 @@ import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {buildings,walls,crossings} from './grounds.js';
 import {buildSeehaus} from './seehaus.js';
 import {lakeGarden} from './lakeGarden.js';
+import {yardKinds} from './glassPlan.js';
 import {buildOrangery} from './orangery-detail.js';
 import {buildChapel} from './chapel-detail.js';
 import {buildRoseWall} from './roseWall.js';
@@ -92,6 +93,15 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
   const {block,roof,bay}=frame(x,base,z,angle);
   const yard=['shed','stable','carriage','coach','harness'].includes(kind);
   const two=kind==='annexe', lime=kind==='gardener';
+  if(yardKinds.includes(kind)) {
+    roof(0,h,0,W+1,D+1,Math.min(3.9,D*.34),Math.max(.5,W-D*.79),.12,slate);
+    const rise=Math.min(3.9,D*.34);
+    if(kind!=='store') {
+      block(W*.31,h-.2,.52,.75,rise+1.3,.7,brick);
+      block(W*.31,h+rise+1,.52,1,.21,.97,plinth);
+    }
+    return;
+  }
   block(0,-.52,0,W,h+.52,D,yard?0xd2b188:lime?cream:0xe5c9a6);
   block(0,-1.24,0,W+.15,1.65,D+.15,plinth);
   block(0,h-.43,0,W+.46,.33,D+.46,trim);

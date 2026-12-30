@@ -1,0 +1,144 @@
+// Plates XVIII and XXIII. Positive x is south, positive z west.
+// Openings, walkable margins, planting and the navigator use one survey.
+import {buildings,housesUnderGlass} from './grounds.js';
+export const yardKinds=['gardener','stove','store'];
+export const houses=[];
+export const walls=[],fittings=[],doors=[];
+function house(key,name,x,z,w,d,h,lift=.16) {
+  const site={key,name,x,z,w,d,h,lift};
+  houses.push(site);
+  return site;
+}
+function fit(site,kind,u,v,w,d,variant=0) {
+  fittings.push({site,kind,x:site.x+u,z:site.z+v,w,d,variant});
+}
+// Axis x or z is the outward normal. Split the wall at the jambs.
+function wall(site,axis,side,opening=0,offset=0,inside=false) {
+  const {x,z,w,d}=site,front=axis==='x',span=front?d:w;
+  const line=(front?x:z)+side*(front?w:d)/2,mid=front?z:x;
+  const at=(u,length,depth)=>front?{x:line,z:mid+u,w:depth,d:length}:{x:mid+u,z:line,w:length,d:depth};
+  const section=(a,b)=>walls.push({site,...at((a+b)/2,b-a,.2)});
+  if(!opening) return section(-span/2,span/2);
+  section(-span/2,offset-opening/2);
+  section(offset+opening/2,span/2);
+  doors.push({site,axis,side,opening,inside,...at(offset,opening,.2)});
+}
+const palm=house('palm','Palm house',-54,49.5,16,16,8.66,.36);
+for(const s of [-1,1]) {
+  wall(palm,'x',s,3.48);
+  wall(palm,'z',s,3.4,-.5,true);
+  const wing=house('wing',s<0?'East winter gallery':'West winter gallery',-54.5,49.5+s*20,13,24,5.63,.36);
+  wall(wing,'z',s,2.2);
+  for(const k of [-1,1]) {
+    fit(palm,'palm',s*4.66,k*4.67,4.65,4.64,s===k?1:0);
+    wall(wing,'x',k);
+    for(let j=0;j<6;j++) fit(wing,'tub',k*2.38,(j-2.5)*3.64,1.24,1.24,-k);
+    for(const v of [-7,0,7]) fit(wing,v===0?'seat':'stage',k*5.29,v,1.04,v===0?2.9:4.8,k);
+  }
+  for(const k of [-1,1]) fit(palm,'seat',s*1.94,k*6.57,.76,1.98,k);
+}
+for(const [i,[x,z,w,d]] of housesUnderGlass.entries()) {
+  const vine=i%2===0;
+  const site=house(vine?'vine':'peach',(vine?'Vinery':'Peach house')+(i<2?' · North':' · South'),x,z,w,d,1.46,.13);
+  for(const s of [-1,1]) {
+    wall(site,'x',s);
+    wall(site,'z',s,1.62);
+    for(const k of [-1,1]) fit(site,site.key,s*2.12,k*4.18,2.04,7.35,s);
+  }
+}
+for(const [kind,x,z,w,d,h] of buildings) {
+  if(!yardKinds.includes(kind)) continue;
+  const site=house(kind,{gardener:'Gardener’s house',stove:'Stokehouse',store:'Coal store'}[kind],x,z,w,d,h,.14);
+  for(const s of [-1,1]) {
+    wall(site,'x',s,1.56,kind==='store'?0:1.5);
+    wall(site,'z',s,kind==='gardener'?1.46:0);
+  }
+  if(kind==='gardener') {
+    // Short passage between the sitting room, bedchamber and workroom.
+    for(const s of [-1,1]) {
+      for(const [v,l] of [[-5.75,2.5],[-1.46,3.28],[4.42,5.16]])
+        walls.push({site,x:x+s*1.07,z:z+v,w:.16,d:l,partition:true});
+      walls.push({site,x:x+s*3.28,z:z-2.12,w:4.36,d:.16,partition:true});
+    }
+    fit(site,'bed',-3.76,-5.65,2.22,1.3);
+    fit(site,'cupboard',-4.74,-3.42,.72,1.65);
+    fit(site,'desk',3.32,-5.91,2.72,1.16);
+    fit(site,'shelf',4.88,-3.53,.59,2.26);
+    fit(site,'range',-4.51,-.68,1.28,1.69);
+    fit(site,'table',-3.18,4.25,2.22,2.38);
+    fit(site,'cupboard',-4.89,4.33,.65,2.53);
+    fit(site,'stage',4.66,4.71,1.1,3.48,1);
+    fit(site,'desk',3.35,-1.28,2.92,1.14);
+    fit(site,'shelf',1.55,4.81,.57,3.25);
+  } else if(kind==='stove') {
+    for(const u of [-3.45,0,3.45]) fit(site,'boiler',u,-4.53,2.4,3.78);
+    fit(site,'coal',-4.19,5.24,2.75,3.27);
+    fit(site,'desk',3.8,6.37,3.26,1.12);
+    fit(site,'seat',.62,6.53,.89,1.43);
+  } else {
+    fit(site,'coal',0,-1.76,3.36,1.59);
+    fit(site,'shelf',0,2.27,3.31,.6);
+  }
+}
+const nearby=(x,z)=>x< -43 && x> -92 && z> -6 && z<84;
+const within=(x,z,b,r)=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.d/2+r;
+export const glassRoom=(x,z)=>nearby(x,z)?houses.find(b=>within(x,z,b,.001)):undefined;
+export function gardenBlocked(x,z,mounted) {
+  if(!nearby(x,z)) return false;
+  return (mounted && !!glassRoom(x,z)) || walls.some(b=>within(x,z,b,.27)) ||
+    fittings.some(b=>within(x,z,b,.27));
+}
+export function atGardenDoor(x,z) {
+  return nearby(x,z) && doors.some(b=>!b.inside &&
+    Math.abs(x-b.x)<(b.axis==='x'?1.72:b.w/2+.16) &&
+    Math.abs(z-b.z)<(b.axis==='z'?1.72:b.d/2+.16));
+}
+export function gardenRise(x,z) {
+  const room=glassRoom(x,z);
+  if(room) return room.lift;
+  if(nearby(x,z)) for(const door of doors) {
+    if(door.inside) continue;
+    const dx=Math.abs(x-door.x),dz=Math.abs(z-door.z);
+    const [along,across]=door.axis==='x'?[dx,dz]:[dz,dx];
+    const large=door.site===palm;
+    if(large && across<2.54 && along<1.64) return along<.88?.36:along<1.26?.24:.12;
+    if(!large && across<door.opening/2+.12) {
+      if(door.site.key==='wing' && along<1.04) return .09*(3-Math.floor(along/.35));
+      if(along<.37) return door.site.lift*.5;
+    }
+  }
+  return 0;
+}
+export const gardenViews=[
+  ['palm-house','Palm house',-47.36,49.5,-Math.PI/2,.23],
+  ['winter-gallery','Winter galleries',-54.5,40.35,0,.01,'winter gallery orange trees'],
+  ['vinery','Vinery',-70.3,43,Math.PI,-.12,'grapes forcing houses'],
+  ['peach-house','Peach house',-70.3,65,Math.PI,-.12,'peaches forcing houses'],
+  ['gardener','Gardener’s house',-60.55,4.5,-2.86,-.19],
+  ['stokehouse','Stokehouse',-75.6,28.8,0,-.06,'furnace boiler'],
+  ['coal-store','Coal store',-85.74,32.2,-.89,-.36]
+].map(([slug,label,x,z,yaw,pitch,aliases])=>({slug,label,x,z,yaw,pitch,aliases}));
+
+export function gardenMap(ctx,c,camera,scale,inset) {
+  ctx.translate(camera.z,-camera.x);
+  const rect=(b,ink)=>{ctx.fillStyle=ink;ctx.fillRect(-b.z-b.d/2,b.x-b.w/2,b.d,b.w);};
+  for(const site of houses) rect(site,c.halo);
+  for(const b of walls) rect(b,c.wall);
+  for(const b of doors) rect(b,c.gravel);
+  for(const b of fittings) {
+    const green=['palm','vine','peach','stage','tub'].includes(b.kind);
+    rect(b,green?c.hedge:c.roof);
+    if(b.kind==='palm'||b.kind==='tub') {
+      ctx.fillStyle=c.lawn;
+      ctx.beginPath();ctx.arc(-b.z,b.x,b.w*.39,0,2*Math.PI);ctx.fill();
+    }
+  }
+  if(!inset && scale>=4) {
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=c.ink;
+    for(const b of houses) {
+      if(b.key==='store' && scale<10) continue;
+      ctx.font=(Math.min(12/scale,b.d*.092))+'px sans-serif';
+      ctx.fillText(b.name,-b.z,b.x,b.d*.91);
+    }
+  }
+}

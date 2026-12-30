@@ -2,6 +2,8 @@ import {buildService,serviceLight,serviceFragment} from './serviceInterior.js';
 import {house} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
+import {buildGlass} from './orangery-detail.js';
+import {glassRoom} from './glassPlan.js';
 import {peonyRenderer} from './peonies.js';
 import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
@@ -72,6 +74,8 @@ export function renderer(canvas) {
     gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   }
   batches.clear();
+  const glazing=localMesh(buildGlass);
+  upload(glazing);
   const drawPeonies=peonyRenderer(gl,upload,terrain);
   const drawForest=forestRender(gl,upload,terrain);
   function draw(block) {
@@ -264,7 +268,7 @@ export function renderer(canvas) {
     // time edit, or stopping the clock, always displays the exact instant.
     const now=performance.now();
     const {day,sky:[cloud,rain,snow],heat}=report;
-    const falling=!still && !enclosed && !camera.inSee && !parish && rain+snow>.035;
+    const falling=!still && !enclosed && !glassRoom(x,z) && !camera.inSee && !parish && rain+snow>.035;
     const relight=report!==season || minutes!==litMinute && (!running || !light ||
       (now-lastLight>=33 && Math.abs(minutes-litMinute)>=1/60));
     if(relight) {
@@ -409,6 +413,18 @@ export function renderer(canvas) {
       gl.uniform1i(sky.u.skyOnly,reflect || !lakeVisible);
       gl.bindVertexArray(null);
       gl.drawArrays(gl.TRIANGLES,0,3);
+      // Draw the thin panes over the sky and the opaque garden. Ironwork,
+      // foliage and masonry retain their own depth and cast the shadows.
+      if(visible({x:-67,y:26,z:50},42)) {
+        gl.useProgram(land.p);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        draw(glazing);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+        gl.bindVertexArray(null);
+      }
       if(!reflect && falling) {
         fall??=program(fallVertex,fallFragment);
         set(fall);

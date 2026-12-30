@@ -14,6 +14,7 @@ import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {hall,hallAccess} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
+import {gardenViews,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
@@ -22,7 +23,7 @@ import {rise} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
-import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,housesUnderGlass,fromHill,house} from './grounds.js';
+import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -173,7 +174,7 @@ export function ground(x,z) {
   if(floor!==null) return floor;
   const crossing=deck(x,z);
   if(typeof crossing==='number') return crossing;
-  return terrain(x,z);
+  return terrain(x,z)+gardenRise(x,z);
 }
 
 const boundaries=[...gardenWalls,limeSeat,...rectoryHedges,...fences];
@@ -183,8 +184,8 @@ const walls=[
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
   [-3.90,-3.18,-27.32,-26.60],[3.18,3.90,-27.32,-26.60],
   [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,10.1],[6.53,42,9.56,10.1],
-  [-61,-48,17.5,81.5],[-64,-44.3,41.5,57.5],[-37,-25,299,320],
-  ...buildings.concat(housesUnderGlass.map(b=>['glass',...b])).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
+  [-37,-25,299,320],
+  ...buildings.filter(([kind])=>!yardKinds.includes(kind)).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [54,55,23.8,29],[54,55,49.8,55]
 ];
 const chapelBuildings=[chapel,porch,sacristy,rectory];
@@ -254,6 +255,7 @@ export function canStand(x,z,mounted=false) {
   }
   if(gateBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
+  if(gardenBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
@@ -319,5 +321,6 @@ export const views=[
   {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329},
   peonyView,
   {label:'Kitchen',x:50.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
-  {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01}
+  {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01},
+  ...gardenViews
 ];

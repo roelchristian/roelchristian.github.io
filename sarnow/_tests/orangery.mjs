@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {canStand,ground,terrain,views} from '../src/estate.js';
+import {buildOrangery,buildGlass} from '../src/orangery-detail.js';
+import {doors,fittings,gardenViews,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
+import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
+import {matches} from '../src/map.js';
+import {localMesh} from '../src/mesh.js';
+import {resumePosition} from '../src/tourState.js';
+
+assert.equal(houses.length,10);
+assert.equal(fittings.filter(b=>b.kind==='tub').length,24);
+for(const b of [...walls,...fittings]) assert.ok(!canStand(b.x,b.z),JSON.stringify(b));
+for(const door of doors) {
+  const {x,z,axis,side}=door;
+  const dx=axis==='x'?side:0,dz=axis==='z'?side:0;
+  if(!door.inside) assert.ok(atGardenDoor(x+dx*1.37,z+dz*1.37));
+  let h;
+  for(let j=-9;j<=13;j++) {
+    const a=x+dx*j/10,b=z+dz*j/10;
+    assert.ok(canStand(a,b),'Door '+door.site.name+' '+a+', '+b);
+    if(h!==undefined) assert.ok(Math.abs(ground(a,b)-h)<.17,'Threshold '+door.site.name);
+    h=ground(a,b);
+  }
+}
+for(const v of gardenViews) {
+  assert.ok(matches(v.label).includes(views.indexOf(v)));
+  const s=glassRoom(v.x,v.z);
+  assert.equal(indoorTitle(v,false),s.name);
+  assert.equal(indoorTitle(v,true),null);
+  assert.ok(indoorBounds(v,false).garden);
+  assert.ok(canStand(v.x,v.z) && !canStand(v.x,v.z,true));
+  assert.ok(resumePosition({...v,riding:false,survey:false}));
+  assert.ok(Math.abs(ground(v.x,v.z)-terrain(s.x,s.z)-s.lift)<.001);
+}
+// Walk the entire length of the collection and each forcing-house aisle.
+for(let i=0;i<=660;i++) assert.ok(canStand(-54.5,16.5+i/10));
+for(let i=0;i<=200;i++) assert.ok(canStand(-64+i/10,49.5));
+for(const s of houses.filter(s=>s.h<2)) {
+  for(let j=-100;j<=100;j++) assert.ok(canStand(s.x,s.z+j/10));
+}
+for(const build of [buildOrangery,buildGlass]) {
+  const {data}=localMesh(build),materials=new Set();
+  for(let i=0;i<data.count;i++) {
+    const k=i*20;
+    assert.ok(Number.isFinite(data.xyz[i*5]+data.xyz[i*5+1]+data.xyz[i*5+2]));
+    assert.ok(data.bytes[k+12]||data.bytes[k+13]||data.bytes[k+14]);
+    materials.add(data.bytes[k+19]);
+  }
+  if(build===buildGlass) assert.deepEqual([...materials],[22]);
+  else {
+    assert.ok(!materials.has(22));
+    for(const id of [101,103,104,105,106,107]) assert.ok(materials.has(id));
+  }
+}
+console.log('Orangery, two winter galleries, four forcing houses and garden yard passed.');

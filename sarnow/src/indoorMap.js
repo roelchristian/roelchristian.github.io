@@ -1,3 +1,4 @@
+import {glassRoom,gardenMap} from './glassPlan.js';
 import {serviceMap,servicePlan} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeMap} from './seeAccess.js';
@@ -213,6 +214,8 @@ function church(ctx,c,site) {
 
 export function indoorTitle(camera,survey) {
   if(survey || camera.boat) return null;
+  const garden=glassRoom(camera.x,camera.z);
+  if(garden) return garden.name;
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
   if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
@@ -276,6 +279,7 @@ function shed(ctx,c,camera,inset) {
 export function indoorBounds(camera,survey) {
   const title=indoorTitle(camera,survey);
   if(!title) return null;
+  if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,x:-67,z:39,width:87,height:46};
   if(camera.service) {
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
@@ -301,6 +305,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   const site=camera.parish;
   ctx.save();
   ctx.scale(scale,scale);
+  if(glassRoom(camera.x,camera.z)) { gardenMap(ctx,c,camera,scale,inset); ctx.restore(); return; }
   if(camera.service) { serviceMap(ctx,c,camera); ctx.restore(); return; }
   if(camera.inSee) { seeMap(ctx,c,camera); ctx.restore(); return; }
   const island=atBelvedere(camera.x,camera.z);

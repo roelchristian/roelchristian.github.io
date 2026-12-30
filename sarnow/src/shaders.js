@@ -61,10 +61,15 @@ void main(){
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
      (kind==90. && (ordinal<123. || ordinal>285.)) || // kitchen garden
      (kind==92. && (ordinal<110. || ordinal>287.)) || // bedding
-     (kind==93. && (ordinal<135. || ordinal>278.))) { // citrus
+     ((kind==93. || kind==102.) && (ordinal<135. || ordinal>278.)) ||
+     ((kind==101. || kind==107.) && ordinal>=135. && ordinal<=278.) ||
+     (kind==103. && (ordinal<56. || ordinal>294.)) || // forced leaves
+     (kind==104. && (ordinal<153. || ordinal>252.)) || // grapes
+     (kind==105. && (ordinal<126. || ordinal>220.))) { // peaches
     gl_Position=vec4(2.,2.,2.,1.);
     return;
   }
+  if(kind==107.) kind=93.;
   pictureUV=paint.rg/255.;
   // Twelve bits per coordinate preserve the contours of the painted carvings.
   if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;
@@ -639,7 +644,14 @@ void main(){
   vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));
   haze=mix(horizonColour(-view/max(d,.001)),haze,smoothstep(.02,.35,solar.y));
   haze=mix(haze,vec3(.56,.61,.66)*ambientTint,front.x*.65);
-  color=vec4(mix(lit,haze,mist),1.);
+  if(type==106. && (ordinal<125. || ordinal>274.)) lit+=vec3(.95,.28,.042);
+  float opacity=1.;
+  if(type==22.) {
+    float incidence=1.-abs(dot(N,normalize(view)));
+    opacity=.145+.31*incidence*incidence+.055*tex+.13*front.y;
+    if(abs(N.y)>.45) opacity+=.26*snow;
+  }
+  color=vec4(mix(lit,haze,mist),opacity);
 }`;
 
 // The far plane fills only pixels left open by land and architecture.

@@ -12,6 +12,7 @@ import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {churchLots} from './villagePlan.js';
+import {gardenViews,glassRoom,yardKinds} from './glassPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {parterreOutline,parterreScroll} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
@@ -54,7 +55,7 @@ export const areas={
   valley:{x:0,z:0,width:2*valleyLimit+200,height:2*valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26]}
 };
@@ -113,7 +114,7 @@ export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
   const q=normalise(query);
   return views.flatMap((view,i)=>{
-    const names=[view.label,view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
+    const names=[view.label,view.slug,view.aliases,i===6?'orangerie':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
       i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
       i===belvedere?'rotunda belweder spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
@@ -390,13 +391,16 @@ function draw(canvas,camera,viewport,span,cache,building) {
   if(detail) for(const [a,b,c,d] of rectoryHedges) line([[a,b],[c,d]],hedge,detail?1.35:.7);
   for(const outline of [chapel,porch,sacristy,rectory]) line(outline,ink,.72,roof);
   if(detail) for(const [x,z] of roses) ellipse(x,z,2.9,2.9,rose,stone,.6);
-  for(const [x,z] of housesUnderGlass) rect(x-3.5,z-9,7,18,glass);
+  if(!building?.garden) for(const [x,z] of housesUnderGlass) rect(x-3.5,z-9,7,18,glass);
   for(const [name,x,z,a,b] of buildings) {
+    if(building?.garden && yardKinds.includes(name)) continue;
     rect(x-a/2,z-b/2,a,b,['shed','coach','stable','carriage'].includes(name)?wall:roof);
   }
   for(const [x,z,a,b] of crossings) rect(x-a/2,z-b/2,a,b,stone);
-  rect(-61,17.5,13,64,glass);
-  ellipse(-54,49.5,8.4,8.4,glass);
+  if(!building?.garden) {
+    rect(-61,17.5,13,64,glass);
+    rect(-62,41.5,16,16,glass);
+  }
   const hillRect=(a,b,u,v,fill)=>line([[a,b],[u,b],[u,v],[a,v]].map(p=>toHill(...p)),ink,.64,fill);
   hillRect(-25.5,10.4,25.5,15.2,gravel);
   hillRect(-25.5,-10.4,25.5,10.4,roof);
@@ -592,7 +596,7 @@ export function estateMap(camera,go,resetInput) {
     const title=viewport.plate?'Plate XXIX · Cart road':localFloor?building.title:areaTitle(viewport,span);
     if(heading.textContent!==title) heading.textContent=title;
     if(!mapOnly) {
-      const room=camera.service?serviceRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inSee?seeRoom(camera):'';
+      const room=building?.garden?glassRoom(camera.x,camera.z).name:camera.service?serviceRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inSee?seeRoom(camera):'';
       $('#map-note').textContent=viewport.plate?'Plate XXIX · Cart road B–B′ · 1 m contours':
         localFloor?(room?room+' · ':'')+'Zoom out to see more of the estate.':
         'Zoom in for more viewpoints. Select a place to go there.';
@@ -875,7 +879,7 @@ export function estateMap(camera,go,resetInput) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label','Open map · '+title);
     }
-    const name=range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch?building:survey?camera.label:camera.boat?'Great Lake':
+    const name=range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
       distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
     if($('#location span').textContent!==name) $('#location span').textContent=name;

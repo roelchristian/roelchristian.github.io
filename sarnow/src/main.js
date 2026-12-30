@@ -16,6 +16,7 @@ import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
+import {gardenViews,glassRoom,atGardenDoor} from './glassPlan.js';
 import {peonyView} from './peonies.js';
 import {terrain,ground,views,clamp,onIsland} from './estate.js';
 import {house,toHill} from './grounds.js';
@@ -138,7 +139,7 @@ function go(i) {
     moorAtIsland(camera.boats[0]);
     riding=false;
   }
-  if(shedFloor(v.x,v.z)!==null) riding=false;
+  if(shedFloor(v.x,v.z)!==null || glassRoom(v.x,v.z)) riding=false;
   survey=!!v.y;
   motion={};
   camera.water='';
@@ -150,13 +151,19 @@ function go(i) {
   canvas.focus({preventScroll:true});
 }
 function updateDoor() {
-  const footOnly=onIsland(camera.x,camera.z)||shedFloor(camera.x,camera.z)!==null;
+  const garden=!survey && glassRoom(camera.x,camera.z);
+  if(riding && !survey && (garden || atGardenDoor(camera.x,camera.z))) {
+    riding=false;
+    syncRide();
+    motion={};
+  }
+  const footOnly=!!garden||atGardenDoor(camera.x,camera.z)||onIsland(camera.x,camera.z)||shedFloor(camera.x,camera.z)!==null;
   const steps=!indoors()&&!survey&&(footOnly||onSteps(camera.x,camera.z));
   if(steps!==camera.footOnly) {
     camera.footOnly=steps;
     if(ride && !survey && !indoors() && !camera.water) {
       ride.disabled=steps;
-      ride.title=footOnly?'Return to the park to ride':steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)';
+      ride.title=garden?'Step outside to ride':footOnly?'Return to the park to ride':steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)';
     }
   }
   if(!door) return;
@@ -390,8 +397,11 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
-  go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
+  const destinations={peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const garden=gardenViews.find(v=>v.slug===entry) ||
+    (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
+  if(garden) go(views.indexOf(garden));
+  else go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   if(Object.hasOwn(groundViews,entry) || ['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
     if(Object.hasOwn(groundViews,entry)) {

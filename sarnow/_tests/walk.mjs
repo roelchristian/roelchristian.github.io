@@ -60,7 +60,8 @@ for(const [i,[path]] of roads.entries()) {
     }
   }
 }
-for(const [name,x,z] of buildings) assert.ok(!canStand(x,z),name);
+import {yardKinds} from '../src/glassPlan.js';
+for(const [name,x,z] of buildings) assert.equal(canStand(x,z),yardKinds.includes(name),name);
 for(const side of [-1,1]) {
   const p=toHill(0,side*8);
   assert.ok(canStand(...p));
