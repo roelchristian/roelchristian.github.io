@@ -4,8 +4,8 @@ import {carveShield} from './sarnRelief.js';
 import {box,quad,ring,surface,tri,TAU} from './mesh.js';
 import {storey} from './palaceStairs.js';
 
-const gilt=0xd8a751, light=0xf6d389, shade=0x86542b, plaster=0xffefd3;
-const celadon=0x9eb9aa, walnut=0x613520, velvet=0x873235, rose=0xb4564d;
+const gilt=0xb69560, light=0xd3ba8a, shade=0x755738, plaster=0xffefd3;
+const celadon=0x9eb9aa, walnut=0x5d4032, velvet=0x694744, rose=0x815c56;
 const both=[-1,1], use=id=>surface(id,3);
 export const greatSaloonFurniture=[];
 const draws=[];
@@ -86,7 +86,9 @@ export function lustre({p,R}) {
 }
 
 function hanging({B,p,R}) {
-  B(0,.29,4.93,2.56,.094,.09,gilt);
+  use(61);
+  B(0,.29,4.93,2.56,.094,.09,walnut);
+  use(123);
   for(const side of both) {
     const fold=(i,y,w)=>p(side*(1.04+w*(i/12-.5)),.272+.084*(i%2),y);
     for(let i=0;i<12;i++) {
@@ -94,7 +96,7 @@ function hanging({B,p,R}) {
       strip(.018,1.63,.46,.26);
       strip(1.63,4.95,.26,.48);
     }
-    B(side*1.04,.32,1.59,.305,.13,.091,gilt);
+    B(side*1.04,.32,1.59,.305,.13,.058,shade);
     R(side*.957,.398,1.31,.016,.32,.016,light);
     R(side*.957,.398,1.21,.074,.11,.027,gilt);
   }
@@ -102,7 +104,7 @@ function hanging({B,p,R}) {
   for(let i=0;i<20;i++) {
     const top=j=>p(1.28*(j/10-1),.41,4.98);
     quad(top(i),top(i+1),edge(i+1,4.76),edge(i,4.76),i%2?velvet:rose);
-    quad(edge(i,4.76),edge(i+1,4.76),edge(i+1,4.71),edge(i,4.71),light);
+    quad(edge(i,4.76),edge(i+1,4.76),edge(i+1,4.737),edge(i,4.737),gilt);
   }
 }
 
@@ -136,16 +138,16 @@ function pier({B,R,oval},w,d) {
   for(const i of both) {
     for(const j of both) {
       const x=i*(w/2-.128),z=j*(d/2-.091);
-      R(x,z,0,.048,.69,.081,gilt);
+      R(x,z,0,.048,.69,.081,walnut);
       R(x,z,.69,.097,.089,.10,light);
     }
     const x=i*.76;
     R(x,0,1,.106,.066,.071,gilt);
-    R(x,0,1.066,.071,.25,.175,0x254673,12);
+    R(x,0,1.066,.071,.25,.175,0x405c6a,12);
     R(x,0,1.316,.175,.032,.166,light,12);
-    R(x,0,1.348,.166,.146,.068,0x315789,12);
+    R(x,0,1.348,.166,.146,.068,0x476171,12);
     R(x,0,1.494,.068,.049,.104,gilt,12);
-    R(x,0,1.543,.104,.082,.018,0x365e92,12);
+    R(x,0,1.543,.104,.082,.018,0x506b73,12);
     R(x,0,1.625,.034,.059,.027,gilt);
   }
   B(0,0,.779,w-.074,d-.072,.14,shade);
@@ -177,38 +179,45 @@ function stove({p,B,R},w,d) {
 }
 
 function fauteuil({p,B,R,oval},w,d) {
+  use(61);
   const a=w/2-.066,b=d/2-.075;
   for(const i of both) {
     for(const j of both) {
-      R(i*a,j*b,0,.028,.365,.048,shade,6);
+      R(i*a,j*b,0,.024,.365,.046,walnut,6);
       R(i*a,j*b,.023,.034,.04,.036,gilt,6);
     }
-    B(i*a,-b,.36,.054,.054,.497,gilt);
-    B(i*a,b,.408,.044,.044,.236,gilt);
-    B(i*a,0,.635,.091,d-.076,.053,gilt);
+    B(i*a,-b,.36,.054,.054,.497,walnut);
+    B(i*a,b,.408,.044,.044,.236,walnut);
+    B(i*a,0,.635,.091,d-.076,.053,walnut);
+    use(123);
     B(i*a,0,.688,.089,d-.19,.045,velvet);
+    use(61);
   }
-  B(0,0,.352,w-.02,d,.073,gilt);
+  B(0,0,.352,w-.02,d,.073,walnut);
+  use(123);
   B(0,0,.425,w-.139,d,.081,rose);
-  // Gilt edge all round the back, visible when approaching side-on.
+  B(0,d/2,.448,w-.161,.019,.009,velvet);
+  use(61);
+  // Walnut around the back with a narrow gilt fillet inside the rim.
   const edge=(i,z)=>p(w*.49*Math.cos(TAU*i/28),-b+z,.839+.337*Math.sin(TAU*i/28));
-  for(let i=0;i<28;i++) quad(edge(i,-.033),edge(i,.033),edge(i+1,.033),edge(i+1,-.033),i%2?light:gilt);
-  B(0,d/2,.448,w-.161,.019,.013,light);
+  for(let i=0;i<28;i++) quad(edge(i,-.033),edge(i,.033),edge(i+1,.033),edge(i+1,-.033),i%2?walnut:shade);
   B(0,-b,.62,w-.14,.06,.32,shade);
   B(0,-b,.477,w*.57,.052,.16,velvet);
   for(const i of both) {
-    oval(0,-b+.033*i,.839,w*.49,.337,gilt,28);
-    oval(0,-b+.046*i,.839,w*.45,.297,i>0?rose:velvet,28);
+    oval(0,-b+.033*i,.839,w*.49,.337,walnut,28);
+    oval(0,-b+.04*i,.839,w*.454,.306,gilt,28);
+    use(123);
+    oval(0,-b+.046*i,.839,w*.44,.295,i>0?rose:velvet,28);
     for(const k of [-1,0,1]) {
       const count=k?4:5;
       for(let j=0;j<count;j++) {
         const x=(j-(count-1)*.5)*w*.138,y=.848+k*.117;
-        oval(x,-b+.051*i,y,.021,.024,velvet,7);
-        oval(x,-b+.055*i,y,.010,.010,light,6);
+        oval(x,-b+.051*i,y,.012,.014,velvet,7);
       }
     }
-    oval(0,-b+.058*i,1.17,.063,.05,gilt);
-    oval(0,-b+.06*i,1.17,.031,.03,light);
+    use(61);
+    oval(0,-b+.058*i,1.17,.063,.05,walnut);
+    oval(0,-b+.06*i,1.17,.024,.022,gilt);
   }
 }
 

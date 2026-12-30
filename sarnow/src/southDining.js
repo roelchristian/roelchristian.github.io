@@ -5,24 +5,24 @@ import {cover,posy} from './salons.js';
 
 export const dining=suite(true);
 const {place,detail,lamp,rug}=dining;
-const damask=0xfff8e5, oak=0x76462b, gilt=0xd2a557, silver=0xc5ccce;
+const damask=0xfff8e5, oak=0x674638, gilt=0xb39262, silver=0xc5ccce;
 const e=5.31,s=15.675;
 place(e,s,'S',2.08,7.6,({B,use},w,d)=>{
   for(const i of [-1,1]) for(const j of [-3.48,0,3.48]) {
     B(.86*i,j,0,.119,.119,.735,oak);
     B(.86*i,j,.079,.151,.151,.076,0x483329);
   }
-  use(0);
+  use(123);
   B(0,0,.423,w,d,.399,damask);
-  B(0,0,.474,w+.005,d+.005,.026,0xc4965c);
-  B(0,0,.822,.44,7.52,.006,0x82362c);
+  B(0,0,.474,w+.005,d+.005,.026,0xddd0b8);
+  B(0,0,.822,.44,7.52,.006,0x9b8974);
   for(const i of [-1,1]) B(.188*i,0,.828,.012,7.52,.003,gilt);
 });
-rug(e,s,4.62,8.88,0x7f392b);
+rug(e,s,4.62,8.88,0x61544a);
 for(const side of [-1,1]) {
   for(let j=0;j<10;j++) {
     const south=s+(j-4.5)*.76;
-    place(e+side*1.39,south,side>0?'W':'E',.517,.517,'chair',0x6d2f28);
+    place(e+side*1.39,south,side>0?'W':'E',.517,.517,'chair',0x67423a);
     detail(e+side*.782,south,side>0?'E':'W',cover);
   }
   lamp(e,s+side*1.93,true);
@@ -58,13 +58,13 @@ place(3.61,10.23,'S',1.25,.08,'picture',0xa78254);
 place(7.62,10.23,'S',1.88,.08,'picture',0x68795b);
 place(5.94,21.11,'N',1.42,.08,'mirror');
 for(const y of [11.95,15.42,19]) detail(8.99,y,'W',({B,use})=>{
-  use(0);
+  use(123);
   for(const i of [-1,1]) {
-    for(let j=-2;j<=2;j++) B(i*.98+j*.073,j%2*.046,.071,.075,.107,4.708,j%2?0x653631:0x8f4336);
+    for(let j=-2;j<=2;j++) B(i*.98+j*.073,j%2*.046,.071,.075,.107,4.708,j%2?0x67514a:0x78625a);
     B(i*.98,0,1.459,.413,.215,.084,gilt);
   }
   B(0,0,4.775,2.72,.207,.076,gilt);
-  B(0,0,4.558,2.61,.14,.217,0x813930);
+  B(0,0,4.558,2.61,.14,.217,0x705953);
 });
 
 // Marble slab for dishing up, plate racks, salvers, and a hot cupboard.

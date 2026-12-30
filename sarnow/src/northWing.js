@@ -1,3 +1,4 @@
+import {carpet} from './palaceTextiles.js';
 import {northKit} from './northKit.js';
 import {buildNorthGround,northGroundFurniture,northGroundLights} from './northGround.js';
 import {buildNorthFamily,northFamilyFurniture,northFamilyLights} from './northFamily.js';
@@ -19,16 +20,7 @@ function passage(upper) {
     hall.detail(1.11,s,'W',1.36,col==='estate'?1.36:.91,'picture',col);
   }
   if(upper) {
-    function runner({B,use},w,d) {
-      use(0);
-      B(0,0,.002,w,d,.009,0x84312c);
-      for(const i of [-1,1]) {
-        B(i*(w/2-.057),0,.011,.075,d,.003,0x453a34);
-        B(i*(w/2-.072),0,.014,.018,d,.002,0xd3aa69);
-        B(i*(w/2-.135),0,.011,.025,d,.003,0xc08f4d);
-      }
-    }
-    hall.detail(14.75,-35.11,'E',1.23,35.1,runner);
+    hall.detail(14.75,-35.11,'E',1.12,35.1,carpet,0x50574b);
   }
   return hall;
 }

@@ -415,7 +415,7 @@ function stairPlaster(p,block,length) {
 
 // A folded strip along the treads and risers, with woven lozenges in
 // the border. Match the return runners to the full width of each step.
-const madder=0x8e302e, braid=0xdaa966, selvedge=0x4b262d;
+const madder=0x734745, braid=0xb69b76, selvedge=0x4b3934;
 function carpetStep(p,at,v,w,i,going,y,rise) {
   const front=at(i*going-.034), rear=at((i+1)*going-.034);
   const top=y+rise+.012, edge=(w-.775)/2;

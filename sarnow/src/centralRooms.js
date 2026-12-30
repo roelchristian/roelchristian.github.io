@@ -1,3 +1,4 @@
+import {verdure} from './palaceTextiles.js';
 // Plate XXXII, 3 and 33. The dining-room anteroom has doors in all
 // four walls. The turn behind the short partition in 33 is only .685 m.
 import {northKit} from './northKit.js';
@@ -8,7 +9,7 @@ import {posy} from './salons.js';
 const room=northKit(true);
 const {place,detail,lamp,build,furniture}=room;
 export {build as buildCentralRooms,furniture as centralFurniture};
-const walnut=0x683a28,gold=0xc29754,ivory=0xffefd7,claret=0x793f41;
+const walnut=0x683a28,gold=0x987b53,ivory=0xffefd7,claret=0x6e4745;
 const silver=0xc0bfb3,green=0x436657,pair=[-1,1];
 
 // A silver tray with stopped decanters, a row of small stemmed glasses
@@ -72,14 +73,14 @@ function jardinere({p,R,use}) {
 function panel({B,use},w) {
   use(0);
   for(const i of pair) {
-    B(i*w/2,.016,1.34,.043,.033,3.38,ivory);
+    B(i*w/2,.016,1.34,.034,.033,3.38,ivory);
     B(i*(w/2-.043),.021,1.39,.017,.026,3.28,gold);
     B(0,.016,3.01+i*1.67,w,.033,.04,ivory);
     B(0,.021,3.02+i*1.63,w-.085,.026,.017,gold);
   }
 }
 
-detail(5.4,7.96,'S',6.36,1.72,'rug');
+detail(5.4,7.96,'S',6.36,1.72,'rug',0x4c605a);
 lamp(5.58,7.96,true);
 place(3.43,6.57,'S',2.19,.765,'sofa',claret);
 place(7.961,6.57,'S',1.56,.765,'sofa',claret);
@@ -89,9 +90,10 @@ place(7.728,9.426,'N',2.019,.652,'chest',walnut);
 detail(7.728,9.426,'N',0,0,drinks);
 place(9.009,8.57,'W',.5,.5,jardinere);
 for(const [e,s,face,w,print] of [[3.43,6.1,'S',2.8,'palace'],[7.961,6.1,'S',1.94,0x7c7850],
-  [7.728,9.83,'N',2.41,0x516c65]]) {
+  [7.728,9.83,'N',2.41,'verdure']]) {
   detail(e,s,face,w,0,panel);
-  detail(e,s,face,w-.34,1.29,'picture',print);
+  if(print==='verdure') detail(e,s,face,2.18,1.76,verdure);
+  else detail(e,s,face,w-.34,1.29,'picture',print);
 }
 place(2.052,6.593,'S',.46,.51,'table',walnut);
 detail(2.052,6.593,'S',0,0,f=>posy(f,.8));

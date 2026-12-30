@@ -32,6 +32,17 @@ for(const rect of [...greatSaloonFurniture,...upperHallFurniture,...centralFurni
 for(const build of [buildGreatSaloon,buildUpperHall,buildCentralRooms,buildMainPassage,buildHalls,buildPalaceStairs]) {
   const {data}=localMesh(build);
   assert(data.count>0 && data.count%3===0);
+  if(build===buildCentralRooms) {
+    // Wool on the wall above the drinks table, silk on the chairs.
+    let hanging=0, upholstery=0;
+    const {xyz,bytes}=data;
+    for(let i=0;i<data.count;i++) {
+      const material=bytes[20*i+19];
+      if(material===122 && xyz[5*i+1]>22+storey+1.3 && xyz[5*i]>9.5) hanging++;
+      if(material===123) upholstery++;
+    }
+    assert(hanging>0 && upholstery>0);
+  }
   for(let i=0;i<data.count;i++) {
     for(let j=0;j<3;j++) assert(Number.isFinite(data.xyz[i*5+j]));
     assert.equal(data.bytes[i*20+15],3);
@@ -60,6 +71,7 @@ for(const rect of centralFurniture) {
 function clear(e,s) {
   assert(canWalkPalace(s,-11-e,firstPlan) && clearDoorLeaves(s,-11-e,true),'Blocked at '+[e,s]);
 }
+clear(7.62,7.3); // View of the tapestry from in front of the settee.
 // The library gallery door opens outwards into the west half of the passage.
 for(let s=-33.5;s<27.6;s+=.1) {
   for(const e of (Math.abs(s+16.02)<.3?[.15,.4,.62]:[-.54,.04,.62])) clear(e,s);

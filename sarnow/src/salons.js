@@ -1,9 +1,10 @@
 // Plate XXXI, rooms 4–7. The paired stoves, twelve covers, bench and
 // two ranges of linen presses follow the drawing. Loose pieces are inferred.
 import {box,quad,tri,ring,surface,TAU,tint,randomStream} from './mesh.js';
+import {upholstered} from './palaceTextiles.js';
 
-const walnut=0x70422d, dark=0x44291f, gilt=0xd6ab5b, ivory=0xf7ecd5;
-const blue=0x33597c, velvet=0x567ea0, leather=0x6b3128;
+const walnut=0x70422d, dark=0x44291f, gilt=0xb18e56, ivory=0xf7ecd5;
+const blue=0x435e71, velvet=0x5b798e, leather=0x6b3128;
 const sides=[-1,1], use=id=>surface(id,3);
 const fixtures=[];
 export const salonFurniture=[];
@@ -23,17 +24,14 @@ function place(e,s,face,w,d,draw,...args) {
   fixtures.push(()=>draw(frame(e,s,face),w,d,...args));
 }
 
-function seat({B},w,d,col,arms=false) {
+function seat(f,w,d,col,arms=false) {
+  if(arms) return upholstered({...f,use},w,d,col);
+  const {B}=f;
   use(61);
   const a=w/2-.054,b=d/2-.063;
   for(const i of sides) {
     B(i*a,b,0,.052,.052,.395,walnut);
     B(i*a,-b,0,.061,.069,1.015,walnut);
-    if(arms) {
-      B(i*a,b,.38,.053,.053,.274,walnut);
-      B(i*a,0,.647,.099,d,.062,walnut);
-      B(i*a,-.01,.709,.086,d-.12,.043,col);
-    }
   }
   B(0,0,.348,w-.046,d-.034,.061,dark);
   B(0,-b,.508,w-.05,.072,.475,walnut);
@@ -41,11 +39,6 @@ function seat({B},w,d,col,arms=false) {
   use(0);
   B(0,0,.408,w-.104,d,.079,col);
   B(0,-b,.55,w-.194,.115,.379,col);
-  if(arms) {
-    const n=Math.ceil(w/.15);
-    for(let i=1;i<n;i++) B((w-.19)*(i/n-.5),.06-b,.728,.026,.009,.026,gilt);
-    B(0,d/2,.423,w-.122,.012,.012,gilt);
-  }
 }
 
 function buffet({B},w,d) {
@@ -88,9 +81,10 @@ function stove({B},w,d) {
 function curtains(e,s,face,col) {
   const {B,p}=frame(e,s,face);
   use(0);
-  B(0,.25,4.18,2.57,.081,.075,gilt);
+  B(0,.25,4.18,2.57,.081,.075,walnut);
+  use(123);
   B(0,.32,3.923,2.32,.127,.283,col);
-  B(0,.33,3.91,2.342,.14,.042,gilt);
+  B(0,.33,3.91,2.342,.14,.022,tint(col,.77));
   for(const i of sides) {
     const fold=(k,y,w)=>p(i*(1.054+(k/10-.53)*w),.244+(k%2)*.083,y);
     for(let k=0;k<10;k++) {
@@ -292,7 +286,7 @@ export function buildSalons() {
   carpet(-5.19,22.6,4.284,7.466);
   for(const build of fixtures) build();
   for(const s of [11.95,15.42]) curtains(-8.16,s,'E',blue);
-  for(const s of [19,22.58,26.05]) curtains(-8.16,s,'E',0x914839);
+  for(const s of [19,22.58,26.05]) curtains(-8.16,s,'E',0x774d45);
   landscape(-3.614,10.22,'S',2.473,12);
   landscape(-3.587,16.98,'N',1.657,40);
   landscape(-5.19,27.72,'N',3.286,61);

@@ -7,13 +7,13 @@ import {quad,tri,TAU} from './mesh.js';
 
 const {place,detail,build,furniture}=northKit(true);
 export {build as buildUpperHall,furniture as upperHallFurniture};
-const walnut=0x633620, ebony=0x3d231b, gold=0xc09043, bright=0xf2cf83;
-const velvet=0x365961, marble=0xefe5ce, pair=[-1,1];
+const walnut=0x594032, ebony=0x3d231b, gold=0x95754e, bright=0xb7996c;
+const velvet=0x405b5e, marble=0xefe5ce, pair=[-1,1];
 
 function bouquet({R,p,use}) {
   use(69);
-  for(const [y,r,h,t,c] of [[1,.13,.05,.09,gold],[1.05,.09,.21,.19,0x294f6b],
-    [1.26,.19,.04,.19,bright],[1.3,.19,.16,.092,0x386682],[1.46,.092,.07,.13,gold]])
+  for(const [y,r,h,t,c] of [[1,.13,.05,.09,gold],[1.05,.09,.21,.19,0x496563],
+    [1.26,.19,.04,.19,bright],[1.3,.19,.16,.092,0x52706b],[1.46,.092,.07,.13,gold]])
     R(0,.055,y,r,h,t,c,16);
   use(0);
   for(let i=0;i<19;i++) {
@@ -26,8 +26,8 @@ function bouquet({R,p,use}) {
       tri(at(.53,0,1.62),at(.97,.13*j,h-.12),tip,0x577043);
       tri(at(.53,0,1.62),at(.97,.03*j,h-.11),tip,0x324f35);
     }
-    R(x,z+.055,h-.068,.028,.07,.085,i%3?0xcb7d74:0xe7cba1,7);
-    R(x,z+.055,h,.085,.06,.042,i%3?0xf1b3a1:0xfff7e3,7);
+    R(x,z+.055,h-.068,.028,.07,.085,i%3?0xb18b81:0xe7cba1,7);
+    R(x,z+.055,h,.085,.06,.042,i%3?0xdebfb4:0xfff7e3,7);
   }
 }
 
@@ -43,13 +43,13 @@ function consoleTable(f,w,d) {
   B(0,0,.799,w-.065,d-.052,.075,ebony);
   use(69);
   for(const i of pair) B(0,0,.814+i*.035,w-.049,d-.038,.016,gold);
-  B(0,0,.914,w,d,.026,gold);
+  B(0,0,.914,w,d,.026,walnut);
   use(0);
   B(0,0,.94,w,d,.06,marble);
 
   // Recessed glass, stepped frame and a fan of gilt leaves.
   use(69);
-  for(const [i,c] of [ebony,gold,bright,walnut,gold].entries())
+  for(const [i,c] of [ebony,walnut,gold,walnut,bright].entries())
     B(0,-.32+.028*i,1.18+i*.04,w-.08*i,.055,3.19-.08*i,c);
   use(111);
   B(0,-.163,1.38,w-.4,.04,2.79,0x95aaa4);
@@ -58,11 +58,11 @@ function consoleTable(f,w,d) {
     B(i*(w/2-.09),-.212,1.22,.035,.07,3.11,bright);
     B(0,-.26,4.32+i*.049,w+.11,.215,.054,gold);
   }
-  for(let i=-5;i<=5;i++) {
+  for(let i=-3;i<=3;i++) {
     const a=i*.253;
     const at=(t,r,z)=>p(Math.sin(a+t)*r,z,4.36+Math.cos(a+t)*r*.74);
     for(const j of pair)
-      tri(at(0,.03,-.13),at(.119*j,.42,-.095),at(0,.615,-.13),j>0?bright:gold);
+      tri(at(0,.03,-.13),at(.119*j,.31,-.095),at(0,.435,-.13),j>0?bright:gold);
   }
   bouquet(f);
 }
@@ -100,6 +100,6 @@ for(const i of pair) {
 }
 place(2.22,-5.18,'S',1.03,.94,'stove',0xb7c9b9);
 place(2.24,5.34,'N',1.23,.61,clock);
-for(const s of [-4,0,4]) detail(12.29,s,'W',s?1.59:1.85,0,'drapes',velvet);
-detail(6.9,0,'S',4.25,7.7,'rug');
+for(const s of [-4,0,4]) detail(12.29,s,'W',s?1.59:1.85,0,'drapes',0x6e827d);
+detail(6.9,0,'S',4.25,7.7,'rug',0x65524b,true);
 detail(6.9,0,'S',0,0,lustre);

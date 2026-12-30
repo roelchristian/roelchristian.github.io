@@ -1,3 +1,4 @@
+import {faded} from './palaceTextiles.js';
 // Plate XXXII. The long view through the drawing and morning rooms
 // should take in the lake windows and stop just to the left of the bed.
 import {quad,tri,tint,TAU} from './mesh.js';
@@ -5,26 +6,27 @@ import {suite} from './southFittings.js';
 
 export const countess=suite(true);
 const {place,detail,rug,lamp}=countess;
-const silk=0x96536a, damson=0x694159, eau=0x658782, flax=0xd6bf99;
-const mahogany=0x613225, gilt=0xdab061, cream=0xfff0d6, brass=0xa87737;
+const silk=0x885f63, damson=0x674f59, eau=0x6a7e78, flax=0xd6bf99;
+const mahogany=0x613225, gilt=0xae9061, cream=0xfff0d6, brass=0xa87737;
 const sides=[-1,1];
 
 // Silk curtains gathered at the cords. A narrower pair hangs from a
 // shallow half-tester at the head of the Countess's bed.
 function hangings({B,p,use},colour,top,spread) {
-  use(0);
-  B(0,.03,top,2*spread+.56,.125,.066,gilt);
+  use(123);
+  colour=faded(colour,.18);
+  B(0,.03,top,2*spread+.56,.125,.066,mahogany);
   B(0,.038,top-.23,2*spread+.48,.13,.23,colour);
-  B(0,.039,top-.258,2*spread+.5,.146,.035,gilt);
+  B(0,.039,top-.258,2*spread+.5,.146,.018,tint(colour,1.18));
   for(const k of sides) {
     const fold=(i,y,width)=>p(k*(spread+width*(i/6-.5)),(i%2)*.097,y);
     for(let i=0;i<6;i++) {
       const drape=(y,w,h,t)=>quad(fold(i,y,w),fold(i+1,y,w),fold(i+1,h,t),
-        fold(i,h,t),tint(colour,i%2?.79:1.14));
+        fold(i,h,t),tint(colour,i%2?.93:1.04));
       drape(.041,.46,1.32,.181);
       drape(1.32,.181,top-.18,.69);
     }
-    B(k*spread,.052,1.29,.204,.134,.062,gilt);
+    B(k*spread,.052,1.29,.204,.134,.045,tint(colour,.77));
   }
 }
 for(const [e,s,c] of [[-8,11.95,silk],[-8,15.42,silk],[-8,19,eau],

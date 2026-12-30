@@ -409,7 +409,7 @@ export function settee({p,use}) {
     const a=v*TAU, r=Math.pow(Math.max(0,sin(u*PI)),.36);
     return [-.562+.469*u-.047*r*cos(a),-.064+.113*r*sin(a)-.09*r*cos(a),
       .751+.226*r*cos(a)+.045*u+.014*sin(27*u)*r];
-  },(i,j)=>i===1||i===16||j===7||j===14?0xac926a:0x823d37);
+  },(i,j)=>i===1||i===16||j===7||j===14?0x9d886a:0x714642);
   const path=[[.388,.548],[.429,.56],[.62,.576],[.732,.613],[.834,.729],[.9,.748],[.969,.733],
     [.994,.691],[1,.621],[1,.555],[1,.48],[1,.397],[1,.345],[1,.319],[1,.287],[1,.241]];
   fabric(p,22,path.length-1,(u,v)=>{
@@ -426,9 +426,9 @@ export function settee({p,use}) {
 // A low-contrast repeating field, with a double guard stripe and fringe.
 // Use flat faces throughout so these small patterns cost no extra textures.
 export function carpet({p,use},w,d,c) {
-  use(0);
+  use(122);
   const a=w/2,b=d/2,k=Math.min(a,b)*.23;
-  const weft=c===0x3e5263?0x844532:wine;
+  const weft=c===0x3e5263?0x775646:0x644342;
   for(const [i,col] of [dark,0xb79c6f,weft,0xc59b6a,0x233841,0xc59b6a,weft,0xb79c6f,c].entries()) {
     const t=[0,.06,.12,.20,.24,.75,.79,.89,1][i]*k;
     const x=a-t,z=b-t,h=.004+i*.0014;
@@ -456,14 +456,14 @@ export function carpet({p,use},w,d,c) {
   for(let i=-nx;i<=nx;i++) for(let j=-nz;j<=nz;j++) {
     const x=i*(a-k)/(nx+.65),z=j*(b-k)/(nz+.65);
     if((i+j)%2) {
-      diamond(x,z,.034,.052,.017,0xbda979);
+      diamond(x,z,.034,.052,.017,0x958469);
       continue;
     }
-    diamond(x,z,.12,.129,.017,0xc09c70);
+    diamond(x,z,.12,.129,.017,0x987f62);
     diamond(x,z,.095,.105,.018,weft);
     for(const sign of pair) {
-      diamond(x+.062*sign,z,.046,.03,.019,0xb1865e);
-      diamond(x,z+.062*sign,.03,.046,.019,0xc6aa79);
+      diamond(x+.062*sign,z,.046,.03,.019,0x967559);
+      diamond(x,z+.062*sign,.03,.046,.019,0x9b8564);
     }
     diamond(x,z,.049,.056,.02,0x213e40);
   }

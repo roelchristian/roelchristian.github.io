@@ -1,14 +1,15 @@
+import {carpet,upholstered,faded} from './palaceTextiles.js';
 // Joinery for the old wing. Work in the survey axes, rotating local +z
 // towards the front of each piece. Heights are relative to its own floor.
 import {box,ring,quad,tri,surface,tint,randomStream,TAU} from './mesh.js';
 import {storey} from './palaceStairs.js';
 
-const walnut=0x77442b, dark=0x482b20, brass=0xc59449, gold=0xe1b669;
+const walnut=0x624130, dark=0x482b20, brass=0xa78250, gold=0xb39869;
 const linen=0xf8edd5, ivory=0xf1e1be, blue=0x39566a, green=0x3a6154;
 const sides=[-1,1], use=id=>surface(id,3);
 const facing={S:[1,0],N:[-1,0],E:[0,1],W:[0,-1]};
 
-// Reuse the library's woven runner and printed sheets. UVs in the
+// Reuse the library's printed sheets. UVs in the
 // colour bytes are unpacked by the palace shader on these faces.
 function sheet(a,b,c,d,id) {
   use(id);
@@ -39,32 +40,8 @@ export function suite(upper) {
     lights.push([e,s]);
     detail(e,s,'S',f=>pendant(f,upper?5.6:4.95,large));
   }
-  function rug(e,s,w,d,col=0x933d34) {
-    detail(e,s,'S',({p})=>{
-      use(0);
-      const rect=(u,v,y,c)=>quad(p(-u,-v,y),p(u,-v,y),p(u,v,y),p(-u,v,y),c);
-      const a=w/2,b=d/2,k=Math.min(a,b)*.18;
-      if(d/w>1.67) {
-        sheet(p(-a,-b,.016),p(a,-b,.016),p(a,b,.016),p(-a,b,.016),101);
-        return;
-      }
-      rect(a,b,.009,dark);
-      rect(a-.14*k,b-.14*k,.011,ivory);
-      rect(a-.26*k,b-.26*k,.013,blue);
-      rect(a-.86*k,b-.86*k,.015,gold);
-      rect(a-k,b-k,.017,col);
-      function lozenge(x,z,u,v,h,c) {
-        quad(p(x-u,z,h),p(x,z-v,h),p(x+u,z,h),p(x,z+v,h),c);
-      }
-      for(const side of sides) for(let i=-4;i<=4;i++) {
-        lozenge((a-k)*i/4,side*(b-.55*k),k*.38,k*.23,.016,ivory);
-        lozenge(side*(a-.55*k),(b-k)*i/4,k*.23,k*.38,.016,ivory);
-      }
-      for(const [r,h,c] of [[.73,.019,gold],[.68,.02,blue],[.41,.021,ivory],[.31,.022,col]])
-        lozenge(0,0,a*r,b*r,h,c);
-      for(const i of sides) for(const j of sides)
-        lozenge(a*.56*i,b*.56*j,a*.11,b*.14,.019,ivory);
-    });
+  function rug(e,s,w,d,col,medallion=false) {
+    detail(e,s,'S',f=>carpet(f,w,d,col,medallion));
   }
   return {furniture,lights,place,detail,lamp,rug,build(){for(const draw of fixtures) draw();surface(0);}};
 }
@@ -74,10 +51,6 @@ function seat({B},w,d,col=0x794138,kind) {
   for(const i of sides) {
     B(i*a,b,0,.059,.057,.394,walnut);
     B(i*a,-b,0,.062,.062,stool?.394:1.015,walnut);
-    if(kind==='armchair'||kind==='sofa') {
-      B(i*a,.012,.433,.09,d-.08,.216,walnut);
-      B(i*a,.014,.649,.12,d-.08,.065,col);
-    }
   }
   B(0,0,.342,w,d,.062,dark);
   if(!stool) {
@@ -88,7 +61,7 @@ function seat({B},w,d,col=0x794138,kind) {
   }
   use(0);
   B(0,.017,.404,w-.044,d-.04,.085,col);
-  B(0,d/2,.424,w-.06,.009,.011,brass);
+  B(0,d/2,.424,w-.06,.009,.008,tint(col,.77));
 }
 
 function table({B},w,d,col,kind) {
@@ -161,11 +134,12 @@ function bed({B},w,d,c=0x855552) {
   B(0,0,.247,w-.03,d-.112,.161,walnut);
   use(0);
   B(0,0,.408,w-.074,d-.19,.195,linen);
-  B(0,.255,.603,w-.058,d-.73,.065,c);
+  use(123);
+  B(0,.255,.603,w-.058,d-.73,.065,faded(c,.26));
   B(0,.37-d/2,.603,w-.22,.405,.124,linen);
   B(0,.66-d/2,.668,w-.064,.18,.032,ivory);
   for(const i of sides) {
-    B(i*(w/2-.021),.255,.317,.033,d-.73,.335,c);
+    B(i*(w/2-.021),.255,.317,.033,d-.73,.335,faded(c,.26));
     B(i*(w/2-.021),.255,.352,.037,d-.73,.024,ivory);
   }
 }
@@ -267,5 +241,5 @@ function pendant({p,R},top,large) {
     R(x,z,h+2*r,.065,.025,.067,brass,8);
   }
 }
-export const pieces={chair:seat,armchair:seat,sofa:seat,stool:seat,desk:table,table,
+export const pieces={chair:seat,armchair:upholstered,sofa:upholstered,stool:seat,desk:table,table,
   press:casework,chest:casework,shelf:casework,books:casework,bed,wash,stove,picture:frame,mirror:frame};

@@ -283,6 +283,19 @@ void main() {
     alpha+=.07*(1.-smoothstep(0.,.09,border))+.19*breath+.62*frost+.4*drops;
     color=vec4(glass,clamp(alpha,.055,.91));
     return;
+  } else if(type==122. || type==123.) {
+    // Let fine thread and the damask repeat merge into the ground at a distance.
+    vec2 cloth=abs(N.y)>.7?pos.xz:vec2(abs(N.z)>.7?pos.x:pos.z,pos.y);
+    vec2 span=fwidth(cloth);
+    float close=1.-smoothstep(.002,.009,max(span.x,span.y));
+    base+=.042*tex+.038*close*(noise(cloth*224.)-.5);
+    if(type==123.) {
+      vec2 q=cloth*vec2(7.,5.);
+      q.x+=.5*mod(floor(q.y),2.);
+      vec2 leaf=abs(fract(q)-.5);
+      float damask=1.-smoothstep(.024,.082,abs(leaf.x-.185*sin(7.8*leaf.y)));
+      base*=1.+.072*damask*(1.-smoothstep(.008,.047,max(span.x,span.y)));
+    }
   } else if(type==111.) {
     // The upper hall faces three court windows, the saloon five garden windows.
     bool court=pos.z< -12.;

@@ -1,3 +1,4 @@
+import {carpet} from './palaceTextiles.js';
 // Plate XXXII. Keep all of the joinery within the clearance already
 // reserved along the walls. The cross passage stays open on all four sides.
 import {firstPlan} from './palaceFirst.js';
@@ -8,8 +9,8 @@ import {quad,tri,TAU} from './mesh.js';
 const gallery=northKit(true);
 const {detail}=gallery;
 export const buildMainPassage=gallery.build;
-const ivory=0xffedd1, ochre=0xc5954e, gilt=0xeac57a, shade=0x80562f;
-const bronze=0x563c28, sage=0xb2bcaa, pine=0x3e5f59, walnut=0x64412d;
+const ivory=0xffedd1, ochre=0xa38962, gilt=0xc5ae87, shade=0x80562f;
+const bronze=0x563c28, sage=0xbbc2b3, pine=0x3e5f59, walnut=0x64412d;
 const both=[-1,1];
 
 // Narrow borders are mitred on the same plane so that they do not flicker
@@ -86,25 +87,27 @@ function panel(f,w,d,subject,index) {
   const {B,p,use}=f;
   use(0);
   field(p,w,.28,.696,sage);
-  field(p,w,1.24,3.49,subject?0xd7d9c4:0xebe2cb);
-  B(0,.026,4.88,w+.066,.057,.052,ochre);
+  field(p,w,1.24,3.49,subject?0xd3d6c6:0xebe2cb);
+  B(0,.026,4.88,w+.066,.057,.036,ivory);
   if(!subject) return;
-  festoon(f,w*.32,4.34);
-  if(subject==='profile') cameo(f,index%4);
+  if(subject==='profile') {
+    festoon(f,w*.29,4.34);
+    cameo(f,index%4);
+  }
 }
 
 // Subdivide only intact wall, allowing for the architraves and the returns
 // of the two transverse screens. The print subjects change with the wing.
 function run(west,start,end) {
   const e=west?-1.08:1.16, face=west?'E':'W';
-  const subjects=west?['profile',0x576657,'palace',0x87694d]:[0x6a7772,'profile',0x707846,'estate'];
+  const subjects=west?[null,0x576657,null,'palace']:[0x6a7772,null,'estate',null];
   let index=west?0:1;
   function panels(a,b) {
     if(b-a<.5) return;
     const n=Math.max(1,Math.round((b-a)/2.32)),pitch=(b-a)/n;
     for(let j=0;j<n;j++) {
       const s=a+pitch*(j+.5),w=pitch-.086;
-      const subject=w<1.35?null:Math.abs(s)<5.4?'profile':subjects[index%4];
+      const subject=w<1.35?null:Math.abs(s)<5.4?(j===Math.floor(n/2)?'profile':null):subjects[index%4];
       detail(e,s,face,w,0,panel,subject,(west?2:0)+(s>0?1:0));
       index++;
       if(subject && subject!=='profile') {
@@ -167,29 +170,9 @@ function windRose({p,use}) {
   }
 }
 
-function runner({p,use},w,d) {
-  use(0);
-  const a=w/2,b=d/2;
-  for(const [i,c] of [walnut,gilt,pine,ochre,0x833c34].entries()) {
-    const r=a-[0,.036,.064,.147,.169][i], y=.007+i*.002;
-    quad(p(-r,-b,y),p(r,-b,y),p(r,b,y),p(-r,b,y),c);
-  }
-  const n=Math.round(d/1.14),step=d/n;
-  for(let j=0;j<n;j++) {
-    const z=step*(j+.5)-b;
-    for(const [i,c] of [ochre,pine,ivory,0xa45941].entries()) {
-      const y=.017+i*.002, r=[.398,.331,.193,.122][i];
-      quad(p(0,z-r,y),p(r,z,y),p(0,z+r,y),p(-r,z,y),c);
-    }
-    for(const sign of both) for(const k of [-1,0,1]) {
-      const x=sign*(a-.105),u=z+k*step/3;
-      quad(p(x-.035,u,.017),p(x,u+.106,.017),p(x+.035,u,.017),p(x,u-.106,.017),gilt);
-    }
-  }
-}
 detail(.04,0,'S',0,0,windRose);
 for(const side of both) for(const [a,b] of [[1.59,5.15],[5.66,27.54],...(side<0?[[28.44,33.70]]:[])])
-  detail(.04,side*(a+b)/2,'S',1.34,b-a,runner);
+  detail(.04,side*(a+b)/2,'S',1.27,b-a,carpet,0x63393a);
 
 // Over the saloon entrance, a low, unpainted rendering of the family arms.
 detail(-1.08,0,'E',0,0,({p,use})=>{
@@ -199,7 +182,7 @@ detail(-1.08,0,'E',0,0,({p,use})=>{
 
 // A simpler finish along the household return, interrupted at the cross door.
 for(const e of [2.82,7.94,13.06,18.18,23.3,28.42,32.26]) gallery.lamp(e,35.11);
-for(const [a,b] of [[1.1,4.52],[5.06,32.66]]) detail((a+b)/2,35.11,'E',1.18,b-a,runner);
+for(const [a,b] of [[1.1,4.52],[5.06,32.66]]) detail((a+b)/2,35.11,'E',1.1,b-a,carpet,0x50574b);
 for(const [e,subject] of [[8.1,'palace'],[15.92,0x657568],[22.5,'estate'],[28.7,0x647780]])
   detail(e,34.21,'S',1.38,subject==='estate'?1.38:.96,'picture',subject);
 

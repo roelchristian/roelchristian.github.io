@@ -773,6 +773,10 @@ export const libraryGLSL=`
     if(type==106.) base=mix(vec3(.9,.79,.55),vec3(.16,.081,.052),base.r);
     if(type==105.) base*=1.-.33*exp(-abs(uv.x-.5)*78.);
     if(type==103.) base*=.73+.3*max(0.,dot(N,vec3(.4,.8,.46)));
-    base+=tex*(type==101.?.12:.046);
+    if(type==101.) {
+      float yarn=dot(base,vec3(.26,.61,.13));
+      base=mix(base,vec3(yarn),.24)*.83+vec3(.083,.071,.054);
+    }
+    base+=tex*(type==101.?.075:.046);
   }
 `;
