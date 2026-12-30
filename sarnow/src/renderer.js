@@ -13,7 +13,7 @@ import {glassRoom} from './glassPlan.js';
 import {peonyRenderer} from './peonies.js';
 import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
-import {palaceFragment} from './palaceInterior.js';
+import {palaceFragment,washWidth,washHeight} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {buildFamilyChapel} from './familyChapel.js';
 import {makeClapper,clapperPose} from './belfry.js';
@@ -452,9 +452,10 @@ export function renderer(canvas,resize,meter) {
           palace=program('#define PALACE_INTERIOR\n'+meshVertex,palaceFragment);
           const interior=getPalace();
           rooms=interior.draw;
-          texture(11,512,1792,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,interior.lights);
+          texture(11,washWidth,washHeight,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,interior.lights);
         }
         set(palace);
+        gl.uniform1f(palace.u.ice,report.ice);
         rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
         return;

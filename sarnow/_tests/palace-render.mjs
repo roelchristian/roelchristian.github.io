@@ -28,7 +28,7 @@ draw(0,-8,true,storey,()=>true);
 assert(count>0);
 assert.equal(palaceLayout(),palaceLayout());
 const {parts,lights}=palaceGeometry();
-assert.equal(lights.length,512*1792*4);
+assert.equal(lights.length,1024*1792*4);
 assert(parts.length>1);
 for(const {data,runs} of parts) {
   assert(data.bytes.byteLength<1.5*1024**2);

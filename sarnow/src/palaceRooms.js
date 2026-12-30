@@ -96,7 +96,9 @@ export function buildPalaceRooms(plan=groundPlan) {
   // The returns and the main block share a flat ceiling. Keep the stair
   // openings exact, including the short private flight over the old wing.
   function pierced([l,t,r,b],y,colour) {
-    const cut=stairWells.find(([a,c,d,f])=>a<r && c<b && d>l && f>t);
+    // Only B and C continue below the ground floor and into the roof.
+    const all=upper?y===0:y===height;
+    const cut=stairWells.find(([a,c,d,f],i)=>(all || i===1 || i===2) && a<r && c<b && d>l && f>t);
     if(!cut) return slab([l,t,r,b],y,colour);
     const [a,c,d,f]=cut;
     if(t<c) pierced([l,t,r,c],y,colour);
@@ -218,11 +220,9 @@ export function buildPalaceRooms(plan=groundPlan) {
 
   for(const room of rooms) {
     use(room[6]);
-    if(upper) pierced(room,0,room[5]);
-    else slab(room,0,room[5]);
+    pierced(room,0,room[5]);
     use(0);
-    if(upper) slab(room,height,0xfff5df);
-    else pierced(room,height,0xfff5df);
+    pierced(room,height,0xfff5df);
   }
   partitions();
   for(const opening of openings) doorway(...opening);

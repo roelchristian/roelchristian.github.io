@@ -1,3 +1,9 @@
+import {buildBackStairs} from './backStairs.js';
+import {atticRise,cellarRise} from './backStairPlan.js';
+import {cellarPlan} from './cellarPlan.js';
+import {atticPlan} from './atticPlan.js';
+import {buildAttic,atticFloorGLSL} from './attic.js';
+import {buildCellars} from './cellars.js';
 import {buildGreatSaloon} from './greatSaloon.js';
 import {terraceDoor} from './terraceDoor.js';
 import {buildLibrary,libraryGLSL} from './library.js';
@@ -103,13 +109,16 @@ export function buildInterior() {
   buildSalons();
   buildSouthWing();
   buildNorthWing();
+  buildBackStairs();
+  buildCellars();
+  buildAttic();
   surface(0);
 }
 
 // Bake the diffuse wash and contact shade in plan at 10 samples/metre.
 // R measures proximity to projecting masonry, G and B the light reaching
 // in from the casements, with a wider blue component for reflected light.
-export function lightMap({walls,columns,windows,outerDoors,upper}=groundPlan) {
+export function lightMap({walls,columns,windows,outerDoors,upper,furniture}=groundPlan) {
   const pixels=new Uint8Array(512*896*4);
   function paint(e,s,u,v,pad,channel,falloff) {
     const l=Math.floor((e+15-pad)*10),r=Math.ceil((u+15+pad)*10);
@@ -129,17 +138,22 @@ export function lightMap({walls,columns,windows,outerDoors,upper}=groundPlan) {
     paint(u,v,u,v,7,1,(x,y)=>Math.exp(-.55*(x*b+y*a)**2-.091*(x*a+y*b)**2));
     paint(u,v,u,v,10,2,(x,y)=>Math.exp(-.037*(x*x+y*y)));
   }
-  for(const item of (upper?firstFurniture:groundFurniture))
+  for(const item of (furniture??(upper?firstFurniture:groundFurniture)))
     paint(...item,.8,3,(x,y)=>Math.exp(-5*Math.hypot(x,y)));
   return pixels;
 }
 
-// Stack both levels in a single atlas. Sampling by world height lets
-// the staircases share light with the rooms at either end.
+// The two principal floors occupy the left column, cellars and attic
+// the right. Keep both dimensions below 2048 on smaller devices.
+export const washWidth=1024, washHeight=1792;
 export function floorLights() {
-  const pixels=new Uint8Array(512*1792*4);
-  pixels.set(lightMap(groundPlan));
-  pixels.set(lightMap(firstPlan),pixels.length/2);
+  const pixels=new Uint8Array(washWidth*washHeight*4);
+  const row=512*4;
+  for(const [i,plan] of [groundPlan,firstPlan,cellarPlan,atticPlan].entries()) {
+    const tile=lightMap(plan);
+    for(let j=0;j<896;j++) pixels.set(tile.subarray(j*row,(j+1)*row),
+      ((i%2*896+j)*2+(i>>1))*row);
+  }
   return pixels;
 }
 
@@ -150,7 +164,8 @@ in vec3 pos,n;
 flat in vec4 pigment;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar;
-uniform float dusk;
+uniform float dusk,ice;
+uniform vec4 cycle,front;
 uniform sampler2D grain,wash,surveys,collections;
 in vec2 pictureUV;
 float noise(vec2 p){return texture(grain,p/256.).r;}
@@ -158,14 +173,65 @@ void main() {
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   float type=pigment.a, h=pos.y-22.;
-  bool upper=h>=5.379;
-  if(upper) h-=5.38;
+  bool cellar=h<-.21, attic=h>=${atticRise-.21}, upper=h>=5.379;
+  if(cellar) {
+    float ramp=pos.x<0.?.34:.51;
+    h+=${-cellarRise}+.36*clamp((28.+ramp-abs(pos.x))/(2.*ramp),0.,1.);
+  }
+  else if(attic) h-=${atticRise};
+  else if(upper) h-=5.38;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
   vec3 base=pigment.rgb;
   ${libraryGLSL} else if(type==66.) {
     float sky=smoothstep(1.,3.6,h);
     vec3 glass=mix(vec3(.84,.86,.71),vec3(1.,1.05,1.12),sky);
-    if(abs(pos.x)<9.3 && pos.z>0.) {
+    if(cellar) {
+      glass=vec3(.65,.70,.69)*(.58+.17*h);
+    } else if(attic && pos.z> -3. && abs(pos.x)>10.) {
+      // From the western dormers the garden falls away to the lake.
+      // Project the two banks and island at their distances from the house.
+      vec3 ray=normalize(-view);
+      vec2 slope=ray.xy/max(.08,ray.z);
+      float x=eye.x+570.*slope.x;
+      float crest=.036*sin(x*.015)+.018*sin(x*.036)+.006*noise(vec2(x*.22,14.));
+      float mist=clamp(front.w+.3*front.x,0.,1.);
+      vec3 skyTint=mix(vec3(.91,.92,.88),vec3(.44,.67,.88),smoothstep(-.03,.32,slope.y));
+      glass=mix(skyTint,vec3(.78,.81,.84),mist);
+      glass=mix(glass,vec3(.45,.55,.565),1.-smoothstep(crest,crest+.009,slope.y));
+      vec3 leaves=mix(vec3(.19,.31,.19),vec3(.55,.295,.09),cycle.z);
+      leaves=mix(leaves,vec3(.69,.73,.73),cycle.w*.72);
+      for(int i=0;i<3;i++) {
+        float dist=i==0?574.:i==1?453.:310.;
+        float u=eye.x+slope.x*dist;
+        float island=i==1?smoothstep(59.,76.,-u)*(1.-smoothstep(134.,156.,-u)):1.;
+        float shore=dist+22.*sin(u*.021)+7.*sin(u*.045);
+        float y=slope.y+eye.y/shore;
+        float crown=.6*noise(vec2(u*.11,dist))+.24*noise(vec2(u*.51,dist))+.16*noise(vec2(u*2.,dist));
+        // The garden axis opens onto a low, grassy bank. Tall trees
+        // either side frame the water without closing the central view.
+        float flank=smoothstep(65.,163.,abs(u));
+        float height=i==2?1.+crown*(1.7+flank*20.):10.+crown*17.;
+        float cover=1.-smoothstep(-.002,.002,y-height/dist);
+        vec3 bank=leaves*(.65+.54*crown+.24*noise(vec2(u*.35,y*275.)))+(.07+.23*mist)*(dist/580.);
+        if(i==1) cover*=smoothstep(-.004,.002,y);
+        if(i==2) {
+          float ground=clamp(22./max(.03,-slope.y),14.,310.);
+          vec2 q=vec2(eye.x+slope.x*ground,ground);
+          float grass=.80+.15*noise(q*.123)+.09*noise(q*.61)+.08*noise(q*3.);
+          float path=1.-smoothstep(1.6,2.7,abs(q.x-12.*sin(q.y*.026)));
+          vec3 lawn=mix(vec3(.41,.49,.235)*grass,vec3(.68,.59,.423),path);
+          lawn=mix(lawn,vec3(.83,.87,.89),cycle.w);
+          bank=mix(lawn,bank,flank*(.39+.61*noise(q*.093)));
+        }
+        glass=mix(glass,bank,cover*island);
+        if(i==0) {
+          float glint=noise(vec2(u*.14,y*1130.));
+          vec3 water=mix(vec3(.26,.49,.62)+.16*glint,vec3(.76,.82,.85),ice);
+          glass=mix(glass,water,1.-smoothstep(-.002,.002,y));
+        }
+      }
+      glass=mix(glass,skyTint,.08+.17*mist);
+    } else if(abs(pos.x)<9.3 && pos.z>0.) {
       // A soft treeline across the western lights, seen through old glass.
       vec3 sight=normalize(-view);
       float x=sight.x*48.+pos.x;
@@ -186,6 +252,19 @@ void main() {
     base=mix(base,vec3(.55,.64,.61),.54)+.35*gleam*(1.-.8*dusk)+.04*tex;
   } else if(type==64.||type==65.) {
     ${palaceFloorGLSL}
+  } else if(type==121.) {
+    ${atticFloorGLSL}
+  } else if(type==112.) {
+    // Worn limewash with irregular courses showing through the plaster.
+    vec2 q=abs(N.z)>.72?pos.xy:abs(N.x)>.72?pos.zy:pos.xz;
+    q/=vec2(.34,.125);
+    vec2 span=fwidth(q);
+    q.x+=.5*mod(floor(q.y),2.);
+    vec2 joint=smoothstep(vec2(.449,.423),vec2(.5),abs(fract(q)-.5))*
+      (1.-smoothstep(vec2(.17),vec2(.84),span));
+    float worn=noise(q*.23);
+    base+=.065*tex+.09*(worn-.5)+.08*(noise(floor(q)+.5)-.5);
+    base-=max(joint.x,joint.y)*(.055+.115*worn);
   } else if(type==61.) {
     vec2 q=vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
     base+=vec3(1.,.7,.4)*(.11*(noise(q*vec2(116.,3.))-.5)+.042*tex);
@@ -194,15 +273,15 @@ void main() {
     vec2 edge=abs(fract(q)-.5);
     base+=.05*tex+.075*(noise(floor(q)+.5)-.5)-.14*smoothstep(.48,.5,max(edge.x,edge.y));
   } else base+=.024*tex;
-  vec2 p=vec2(4.-pos.z,44.8+pos.x+(upper?896.*.1:0.));
-  vec4 irradiance=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(51.2,179.2));
+  vec2 p=vec2(4.-pos.z+((attic||cellar)?51.2:0.),44.8+pos.x+(upper?89.6:0.));
+  vec4 irradiance=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(102.4,179.2));
   vec3 light=irradiance.rgb;
   // The north wall of the state staircase spans both storeys. Keep
   // the edge shade at the real floor and soffit, off the shield.
-  bool landing=pos.x< -19.68 && pos.x> -20.64 && pos.z< -12.54 && pos.z> -20.17;
+  bool landing=!attic && !cellar && pos.x< -19.68 && pos.x> -20.64 && pos.z< -12.54 && pos.z> -20.17;
   if(landing) {
     float blend=smoothstep(4.25,6.5,pos.y-22.);
-    vec2 q=(vec2(4.-pos.z,44.8+pos.x)+vec2(-N.z,N.x)*.24)/vec2(51.2,179.2);
+    vec2 q=(vec2(4.-pos.z,44.8+pos.x)+vec2(-N.z,N.x)*.24)/vec2(102.4,179.2);
     light=mix(texture(wash,q).rgb,texture(wash,q+vec2(0.,.5)).rgb,blend);
   }
   float high=smoothstep(0.,.62,solar.y);
@@ -213,6 +292,35 @@ void main() {
   float relief=dot(N,vec3(-.072,.085,.096));
   vec3 tint=vec3(1.,.976,.938)*(.69+relief+.152*light.b)+vec3(1.,.96,.89)*direct;
   vec3 lit=base*(tint*ambientTint+dusk*vec3(.40,.265,.143)*(.9+relief-.34*light.g))*occlusion;
+  if(cellar || attic) {
+    // Keep the service levels independent of chandeliers in the halls.
+    float e=-11.-pos.z,s=abs(pos.x);
+    vec3 delta;
+    if(cellar) {
+      float along=7.*round(s/7.);
+      float room=s>27.?31.:7.*round(s/7.);
+      float side=e<0.?-5.5:5.5;
+      if(s>35. && e>4.8) {side=11.75; room=39.;}
+      delta=vec3(s-(abs(e)<2.?along:room),pos.y-20.4,abs(e)<2.?e:e-side);
+    } else {
+      delta=vec3(s-8.*min(4.,round(s/8.)),h-2.39,e);
+      if(s>33.6) delta=vec3(s-35.2,h-2.39,e-6.*clamp(round(e/6.),0.,3.));
+    }
+    float d2=dot(delta,delta);
+    float pool=(.85+.31*dot(N,normalize(-delta)))/(1.+.34*d2);
+    float shade=1.-.24*light.r*(.34+.66*abs(N.y))-.13*exp(-abs(h)*5.);
+    vec3 day=ambientTint*((cellar?.20:.56)+relief+.22*light.b+direct);
+    if(attic && s<10.) {
+      // Light from the joints at the eaves picks out the bracing.
+      float gap=abs(mod(s+2.,4.)-2.);
+      day+=ambientTint*(.065+.24*exp(-gap*gap*1.4))*smoothstep(.1,5.,abs(e))*(1.-.7*dusk);
+    }
+    float lamp=cellar?.22+1.23*pool:.07+.31*pool+dusk*(.28+1.06*pool);
+    lit=base*shade*(day+lamp*vec3(1.,.736,.455));
+    if(h<.025) lit*=1.-.46*irradiance.a;
+    color=vec4(lit,1.);
+    return;
+  }
   // Keep the light cut-off inside the masonry. The exposed faces are
   // at z = -9.53 and -2.84, where interpolated positions can straddle it.
   if(!upper && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77) {

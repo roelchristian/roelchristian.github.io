@@ -1,3 +1,4 @@
+import {atticRise} from './backStairPlan.js';
 import {palaceGeometry,palaceLayout} from './palaceGeometry.js';
 import {palaceDoors} from './palaceDoors.js';
 import {groundPlan} from './palacePlan.js';
@@ -20,8 +21,9 @@ for(const plan of [groundPlan,firstPlan]) {
 
 // Only reject the other storey when the entire projected box lands on
 // solid flooring. A sightline through any of the four wells stays open.
-function behindFloor({x,y,z},box) {
-  const h=22+storey-y;
+const serviceWells=stairWells.slice(1,3);
+function behindFloor({x,y,z},box,floor,wells) {
+  const h=floor-y;
   if(Math.abs(h)<.32 || (h>0?box.b<y+h+.04:box.t>y+h-.04)) return false;
   const a=h/(box.b-y),b=h/(box.t-y);
   const l=x+Math.min(a*(box.l-x),b*(box.l-x))-.04;
@@ -30,7 +32,7 @@ function behindFloor({x,y,z},box) {
   const f=z+Math.max(a*(box.f-z),b*(box.f-z))+.04;
   if(l< -42 || r>42 || n< -45 || f>1) return false;
   if((n< -21 || f> -2) && !(l>=-10 && r<=10 && n>=-24 || r<=-28 || l>=28)) return false;
-  for(const [e,s,u,v] of stairWells) if(l<v && r>s && n< -11-e && f> -11-u) return false;
+  for(const [e,s,u,v] of wells) if(l<v && r>s && n< -11-e && f> -11-u) return false;
   return true;
 }
 
@@ -44,7 +46,8 @@ export function palaceVisibility(camera,seen) {
       sill:(w.b-y)/distance,head:(w.t-y)/distance});
   }
   return box=>{
-    if(!seen(box) || behindFloor(camera,box)) return false;
+    if(!seen(box) || behindFloor(camera,box,22+storey,stairWells) ||
+       behindFloor(camera,box,22,serviceWells) || behindFloor(camera,box,22+atticRise,serviceWells)) return false;
     for(const {w,p,q,distance,lo,hi,sill,head} of near) {
       const l=w.across?box.l:box.n,r=w.across?box.r:box.f;
       const min=w.plane>p?l-p:p-r;

@@ -1,0 +1,123 @@
+import {cellarRise} from './backStairPlan.js';
+
+// Plate XXXIV. Only the old range is excavated. The mews ends of the
+// two wings stop at the bearing wall immediately beyond the back stairs.
+const walls=[],windows=[],openings=[],rooms=[],furniture=[];
+export const cellarPlan={walls,windows,openings,rooms,furniture,outerDoors:[],eastLimit:13.05,columns:[],thickness:1.16};
+export function cellarHeight(s) {
+  const run=s<0?.68:1.02;
+  return cellarRise-.36*Math.max(0,Math.min(1,(28+run/2-Math.abs(s))/run));
+}
+
+function wall(axis,k,a,b,gaps=[],d=.92) {
+  const piece=(l,r)=>{
+    if(r>l) walls.push(axis==='E'?[l,k-d/2,r,k+d/2]:[k-d/2,l,k+d/2,r]);
+  };
+  let from=Math.min(a,b);
+  for(const [at,w] of gaps) {
+    piece(from,at-w/2);
+    openings.push(axis==='E'?[at,k,axis,w,d]:[k,at,axis,w,d]);
+    from=at+w/2;
+  }
+  piece(from,Math.max(a,b));
+}
+const ew=(...args)=>wall('E',...args),ns=(...args)=>wall('S',...args);
+walls.push([-12,-10,-10.84,10],[11.84,-10,13,10]);
+for(const r of [-1,1]) {
+  const strip=(e,s,u,v)=>walls.push(r<0?[e,-v,u,-s]:[e,s,u,v]);
+  strip(-10.84,8.84,-7.84,10);
+  strip(8.84,8.84,11.84,10);
+  strip(-9,10,-7.84,28);
+  strip(8.84,10,10,28);
+  strip(-12,28,-7.84,29.16);
+  strip(8.84,28,14.19,29.16);
+  strip(-12,29.16,-10.84,40.84);
+  strip(13.03,29.16,14.19,41.16);
+  strip(-12,40.84,4.79,42);
+  strip(4.79,41.16,14.19,42);
+  for(const s of [11.95,15.42,19,22.58,26.05]) {
+    windows.push([-9,r*s,'W',.95]);
+    if(r<0 || s<21) windows.push([10,r*s,'E',.95]);
+  }
+  for(const s of [30.48,39.52]) windows.push([-12,r*s,'W',.92]);
+  for(const e of [-9.56,-5.45,2.79,6.9]) if(r<0 || e!==2.79)
+    windows.push([e,42*r,r<0?'N':'S',.82]);
+  for(const s of [4,8]) windows.push([-12,r*s,'W',.98],[13,r*s,'E',.98]);
+
+  ew(36.18*r,-10.84,13.03,[[-5.17,1.35],r>0?[2.79,1.58]:[2.43,1.29],[11.82,1.42]],.44);
+  ns(-1.36,36.4*r,40.84*r,[],.86);
+  ns(4.79,36.4*r,41.16*r,[],.44);
+  ew(34.11*r,-10.84,-.9);
+  ew(34.11*r,.9,13.03);
+  ew(28*r,-7.84,8.84,[[0,1.8]],1.04);
+  for(const side of [-1,1]) {
+    ns(1.36*side,28.52*r,33.65*r,[[31.1*r,1.22]]);
+    const l=side<0?-10.84:1.82,u=side<0?-1.82:11.84;
+    ew(4.4*r,l,u);
+    ew(10*r,Math.max(l,-7.84),Math.min(u,8.84));
+    ew(19.82*r,Math.max(l,-7.84),Math.min(u,8.84));
+  }
+  rooms.push([-6.17,7.24*r,'2','Bottle store'],[-6.57,39.05*r,'12','Fuel for the stoves'],
+    [11.81,38.71*r,r<0?'B':'C',r<0?'North back stair':'South back stair']);
+  for(const s of [14.89,23.81])
+    rooms.push(r<0?[-4.85,-s,'1','Cask wine']:[-3.1,s<20?14:23,'9','Root vegetables'],
+      r<0?[5.78,-s,'5','Fruit']:[4.67,s,'10','Packing cases']);
+}
+for(const e of [-1.36,1.36])
+  ns(e,-27.48,27.48,[-23.14,-14.53,-7.2,0,7.2,14.53,23.14].map(s=>[s,1.26]));
+ns(-6.46,28.52,33.65,[[31.27,1.33]],1.05);
+ew(22.13,1.82,5.25,[],.76);
+ns(4.79,20.28,21.75,[[20.98,.97]]);
+ns(6.43,-33.65,-28.52,[[-31.76,1.17]],.88);
+ew(-7.15,7.795,11.84,[],.73);
+ns(8.22,-9.54,-7.515,[[-8.48,1.08]],.85);
+ns(-9.17,-3.94,3.94,[[.88,1.2]],.93);
+ew(15.93,-7.84,-5.17,[],.88);
+ns(-5.73,16.37,19.36,[[17.93,1.28]],1.12);
+ns(5.71,4.86,9.54,[[7.51,1.21]],.67);
+ew(25.31,-7.84,-5.98,[],.96);
+ns(-6.35,25.79,27.48,[[26.68,1.09]],.74);
+rooms.push([-6.17,0,'3','Reserve wines'],[-6.25,-31.08,'4','Bottling room'],
+  [3.68,-31.16,'6','Drinks and mineral water'],[8.05,-30.32,'6','Drinks and mineral water'],
+  [5.92,-7.04,'7','Dry stores'],[3.74,7.16,'7','Dry stores'],[9.19,7.16,'7','Dry stores'],
+  [6.63,0,'8','Cellar vestibule'],[-9.14,31.22,'11','Household stores'],
+  [-3.89,32.11,'11','Household stores'],[6.67,31.05,'11','Household stores'],
+  [1.78,-39.27,'13','Lamp store'],[.22,39.18,'14','Cask slide and steps']);
+
+// One set of footprints for furnishing, navigation, contact shade and plan.
+export const fittings=[];
+function place(kind,e,s,w,d) {
+  fittings.push([kind,e,s,w,d]);
+  furniture.push([e-w/2,s-d/2,e+w/2,s+d/2]);
+}
+for(const e of [-6.94,-3.42]) for(const s of [-25.58,-21.69,-17.71,-16.05,-12.97,-11.49])
+  place('tun',e,s,1.37,1.37);
+for(const s of [-8.85,-5.59,5.64,8.76]) {
+  place('wine',-6.43,s,7.68,.54);
+  if(s<0) place('dry',4.59,s,4.72,.54);
+  else {
+    place('dry',3.52,s,2.58,.54);
+    place('dry',8.37,s,3.72,.54);
+  }
+}
+for(const s of [12,14.46,16.92,22.51,24.97]) place('case',7.245,s+.68,1.79,1.36);
+for(const r of [-1,1]) {
+  place('reserve',-5.2,3.37*r,6,.68);
+  place('wood',-8.85,40.17*r,3.24,.98);
+  place('wood',-4.36,40.17*r,4.95,.98);
+  place('wood',-8.85,37.1*r,3.24,.98);
+}
+for(const s of [-26.27,-20.98,-18.52,-11.24]) place('fruit',5.28,s,5.45,.95);
+for(const s of [11.42,15,21.25,24.18]) place('roots',-4.95,s,4.6,1.12);
+for(const e of [3.86,9.64]) {
+  place('water',e,-33.08,e<5?3.3:4.8,.64);
+  place('house',e,33.06,e<5?3.3:4.8,.78);
+}
+place('water',10.42,-29.84,3.65,.64);
+place('house',-8.9,33,3.24,.78);
+place('house',-4,29.23,3,.78);
+place('bench',-6.44,-32.65,5.3,1.18);
+place('tun',-9.52,-30.42,1.37,1.37);
+place('lamps',1.71,-40.15,4.18,.6);
+place('slide',2.79,39.44,2.42,2.8);
+place('bench',8.65,2.6,4.12,1.18);

@@ -7,6 +7,8 @@ import {finds,nearby} from './forestFinds.js';
 import {toEdge,warning,warningDistance,returnDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
 import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
+import {atticRise} from './backStairPlan.js';
+import {cellarHeight} from './cellarPlan.js';
 import {storey} from './palaceStairs.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
 import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
@@ -439,6 +441,9 @@ function step(dt,still) {
 // Survey metres east and south, then the direction of the view.
 const palaceViews={
   ...northViews,
+  'cellars':[-5.03,-10.99,-1.69,.064,cellarHeight(-10.99)],
+  'attic':[4.69,-9.10,1.51,.17,atticRise],
+  'dormer':[-7.74,20.14,Math.PI,-.091,atticRise],
   'south-wing':[2.67,15.24,-.54,-.14],
   'count-study':[-7.07,30.54,-2.61,-.24],
   'great-dining-room':[7.98,10.94,2.07,-.095,true],
@@ -470,9 +475,9 @@ export function start() {
   if(Object.hasOwn(palaceViews,entry) || ['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
     if(Object.hasOwn(palaceViews,entry)) {
-      const [e,x,yaw,pitch,upper]=palaceViews[entry];
-      if(upper) Object.assign(camera,{palaceRise:storey,y:22+storey+eyeHeight(false)});
-      Object.assign(camera,{x,z:-11-e,yaw,pitch});
+      const [e,x,yaw,pitch,floor=0]=palaceViews[entry];
+      const palaceRise=floor===true?storey:floor;
+      Object.assign(camera,{x,z:-11-e,yaw,pitch,palaceRise,y:22+palaceRise+eyeHeight(false)});
     }
     if(entry==='library') Object.assign(camera,{x:-11.44,z:-5.01,yaw:-1.19,pitch:.062});
     if(entry==='map-room') Object.assign(camera,{x:-21.96,z:-5.26,yaw:-.97,pitch:-.14});

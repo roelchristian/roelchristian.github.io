@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {atticPlan} from '../src/atticPlan.js';
+import {cellarPlan,cellarHeight} from '../src/cellarPlan.js';
+import {atticRise,cellarRise} from '../src/backStairPlan.js';
+import {palaceStep,palaceDoor} from '../src/palaceAccess.js';
+import {palaceRoom} from '../src/indoorMap.js';
+import {position,resumePosition} from '../src/tourState.js';
+import {views} from '../src/estate.js';
+import {palaceVisibility} from '../src/palaceRender.js';
+import {storey,stairWells} from '../src/palaceStairs.js';
+
+// Flood from the north landing, with collision and the two changes
+// of cellar height active. Do not use a stair to bypass a wall.
+for(const plan of [atticPlan,cellarPlan]) {
+  const height=plan===atticPlan?()=>atticRise:cellarHeight;
+  const stride=500,grid=new Uint8Array(stride*860);
+  const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+43)*10);
+  const queue=[cell(11.8,-38.8)];
+  grid[queue[0]]=1;
+  for(const k of queue) for(const i of [k-1,k+1,k-stride,k+stride]) {
+    if(grid[i]) continue;
+    const e=i%stride/10-13,s=Math.floor(i/stride)/10-43;
+    const c={palaceRise:height(Math.floor(k/stride)/10-43)};
+    if(palaceStep(c,s,-11-e) && c.palaceRise===height(s)) {
+      grid[i]=1;
+      queue.push(i);
+    } else grid[i]=255;
+  }
+  for(const [e,s,key,name] of plan.rooms) {
+    assert.equal(grid[cell(e,s)],1,name);
+    assert.equal(palaceRoom(s,-11-e,height(s)),key+' · '+name);
+  }
+  for(const [e,s] of plan.openings) assert.equal(grid[cell(e,s)],1,'Door '+[e,s]);
+  for(const [e,s] of plan===atticPlan?[[4.69,-9.1],[-7.74,20.14]]:[[-5.03,-10.99],[0,28],[0,-28]]) {
+    assert.equal(grid[cell(e,s)],1);
+    const c={...views[0],boats:[],inPalace:true,x:s,z:-11-e,palaceRise:height(s)};
+    assert.equal(resumePosition(position(c,false,false))?.palaceRise,height(s));
+  }
+}
+assert(!palaceStep({palaceRise:cellarRise},31,-33));
+assert(!palaceStep({palaceRise:atticRise},25.45,-4.86));
+assert.equal(palaceDoor({inPalace:true,palaceRise:cellarRise,x:41,z:-13.79}),null);
+assert.equal(cellarHeight(35)-cellarHeight(0)>.35,true);
+
+// The floors are solid above A and D. Only B and C have open wells
+// down to the cellar and up into the roof.
+for(const [eye,target] of [[23.69,19.5],[19.5,23.69],[22+storey+1.69,35],[35,29]]) {
+  for(const [i,[a,b,c,d]] of stairWells.entries()) {
+    const x=(b+d)/2,z=-11-(a+c)/2;
+    const visible=palaceVisibility({x,y:eye,z},()=>true);
+    assert.equal(visible({l:x-.1,r:x+.1,n:z-.1,f:z+.1,b:target-.1,t:target+.1}),i===1||i===2);
+  }
+}
+console.log('Plates XXXIII and XXXIV, room labels, routes, views, thresholds and sightlines passed.');

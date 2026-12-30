@@ -171,16 +171,16 @@ eastWest(38.43, -12, -8.52, [[-9.82,0.91]], 0.25);
 // service doors without catching on the projecting corners of the jambs.
 export function canWalkPalace(x,z,plan=groundPlan) {
   const e=-11-z, s=Math.abs(x), radius=.23;
-  if(s>42 || (s<=10 ? e< -12 || e>13 : s<28 ? e< -9 || e>10 : e< -12 || e>34)) return false;
+  if(s>42 || (s<=10 ? e< -12 || e>13 : s<28 ? e< -9 || e>10 : e< -12 || e>(plan.eastLimit??34))) return false;
   for(const [a,b,c,d] of plan.walls) {
     if(e<a-radius || e>c+radius || x<b-radius || x>d+radius) continue;
     const de=Math.max(0,a-e,e-c), ds=Math.max(0,b-x,x-d);
     if(de*de+ds*ds<radius*radius) return false;
   }
-  for(const [a,b,c,d] of (plan.upper?firstFurniture:groundFurniture)) {
+  for(const [a,b,c,d] of (plan.furniture??(plan.upper?firstFurniture:groundFurniture))) {
     if(e<a-radius || e>c+radius || x<b-radius || x>d+radius) continue;
     if(Math.hypot(Math.max(a-e,0,e-c),Math.max(b-x,0,x-d))<radius) return false;
   }
-  for(const [a,b] of columns) if(Math.hypot(e-a,x-b)<.44+radius) return false;
+  for(const [a,b] of plan.columns) if(Math.hypot(e-a,x-b)<.44+radius) return false;
   return true;
 }

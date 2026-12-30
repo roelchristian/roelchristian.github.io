@@ -312,7 +312,7 @@ export function stairRise(x,z,previous) {
 
 export function buildPalaceStairs() {
   surface(0,3);
-  flights.forEach((pair,i)=>stair(i,runs[i],pair));
+  for(const i of [0,3]) stair(i,runs[i],flights[i]);
   cellarHatch();
   surface(0);
 }

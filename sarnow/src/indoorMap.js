@@ -9,7 +9,9 @@ import {chapelWalls,chapelCants,chapelFurniture} from './familyChapel.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan,firstRooms} from './palaceFirst.js';
 import {stairWells,flights,runs} from './palaceStairs.js';
-import {upstairs} from './palaceAccess.js';
+import {cellarPlan} from './cellarPlan.js';
+import {atticPlan} from './atticPlan.js';
+import {palaceLevel} from './palaceAccess.js';
 import {shaftU,shaftV,bellU,bellV} from './belfry.js';
 import {latin,greek,pewRows,family,chapelDoors} from './churchPlan.js';
 
@@ -94,20 +96,22 @@ function roomLabels({walls,openings},rooms) {
   return grid;
 }
 export function palaceRoom(x,z,rise=0) {
-  const level=Number(upstairs(rise));
-  const keys=level?firstRooms:rooms;
-  labels[level]??=roomLabels(level?firstPlan:groundPlan,keys);
+  const level=palaceLevel(rise)+1;
+  const plan=plans[level],keys=plan.rooms;
+  labels[level]??=roomLabels(plan,keys);
   const room=keys[labels[level][cell(-11-z,x)]-1];
   return room?room[2]+' · '+room[3]:'Palace · Passage';
 }
 
+const plans=[cellarPlan,{...groundPlan,rooms,furniture:groundFurniture},
+  {...firstPlan,rooms:firstRooms,furniture:firstFurniture},atticPlan];
 function palace(ctx,c,rise,scale) {
-  const upper=upstairs(rise);
-  const {walls,windows,outerDoors,columns,thickness:t}=upper?firstPlan:groundPlan;
+  const level=palaceLevel(rise),upper=level===1;
+  const {walls,windows,outerDoors,columns,thickness:t,furniture,rooms:keys}=plans[1+level];
   ctx.fillStyle=c.halo;
   ctx.fillRect(-9,-28,19,56);
   ctx.fillRect(-12,-10,25,20);
-  for(const s of [-42,28]) ctx.fillRect(-12,s,46,14);
+  for(const s of [-42,28]) ctx.fillRect(-12,s,12+(plans[level+1].eastLimit??34),14);
   ctx.fillStyle=c.wall;
   for(const [a,b,u,v] of walls) ctx.fillRect(a,b,Math.max(.23,u-a),Math.max(.23,v-b));
   for(const [a,b] of columns) {
@@ -123,12 +127,15 @@ function palace(ctx,c,rise,scale) {
   marks(windows,c.glass);
   marks(outerDoors,c.route);
   ctx.fillStyle=c.stone;
-  for(const [e,s,u,v] of (upper?firstFurniture:groundFurniture)) ctx.fillRect(e,s,u-e,v-s);
+  for(const [e,s,u,v] of furniture) ctx.fillRect(e,s,u-e,v-s);
   // Give the flights that can be entered on this floor more contrast.
   flights.forEach((group,i)=>{
+    const backStair=i===1 || i===2;
+    if(!backStair && (level<0 || level>1)) return;
     const [,,east,south]=stairWells[i];
     for(const [left,right,back] of group) {
-      ctx.fillStyle=back===upper?c.route:c.stone;
+      const open=backStair?(back?level>-1:level<2):back===upper;
+      ctx.fillStyle=open?c.route:c.stone;
       for(let j=0;j<9;j++) {
         const u=(j+.5)*runs[i]/9;
         if(i===0) ctx.fillRect(left,south-u,right-left,.18);
@@ -138,7 +145,7 @@ function palace(ctx,c,rise,scale) {
   });
   // Direction of travel from this floor. Keep the centre clear above.
   ctx.fillStyle=c.route;
-  for(const [l,r,back] of flights[0]) {
+  if(level===0 || level===1) for(const [l,r,back] of flights[0]) {
     if(back!==upper) continue;
     const mid=(l+r)/2;
     ctx.beginPath();
@@ -151,7 +158,7 @@ function palace(ctx,c,rise,scale) {
   ctx.font='500 1.52px "IBM Plex Sans", sans-serif';
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillStyle=c.dot;
-  for(const [e,s,key] of (upper?firstRooms:rooms)) ctx.fillText(key,e,s);
+  for(const [e,s,key] of keys) ctx.fillText(key,e,s);
 }
 
 function chapelMap(ctx,c,loft) {
@@ -242,7 +249,7 @@ export function indoorTitle(camera,survey) {
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
   if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
-  if(camera.inPalace) return upstairs(camera.palaceRise)?'First floor':'Ground floor';
+  if(camera.inPalace) return ['Cellars','Ground floor','First floor','Attic'][palaceLevel(camera.palaceRise)+1];
   if(camera.parish===family) {
     if(camera.stair) return 'Organ stair';
     if(camera.loft) return 'Organ loft';
