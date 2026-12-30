@@ -285,7 +285,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     lastWater=seconds;
     if(!enclosed || (inPalace && y>=palaceFloor-.1)) outside();
     const flash=fireworkFlash(fireworks,still);
-    const sky=daylight(minutes,weather.day),drying=laundryOut(weather,minutes/60);
+    const sky=daylight(minutes,weather.day,weather),drying=laundryOut(weather,minutes/60);
     const blossom=smooth((weather.day-110)/11)*smooth((138-weather.day)/11);
     const fruit=smooth((weather.day-186)/26)*smooth((282-weather.day)/23);
     const ripeness=smooth((weather.day-203)/44);
@@ -605,12 +605,23 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     function brighten(col,f) {
       return rgb((col&255)+f*flash.r,((col>>8)&255)+f*flash.g,((col>>16)&255)+f*flash.b);
     }
+    // Project the small disc once, then only shade its bounding box.
+    // The depth buffer still occludes it behind woods, buildings and hills.
+    const [mx,my,mz]=sky.moon;
+    const along=sy*mx-cy*mz, ahead=sp*my+cp*along;
+    const moonVisible=my>-.008 && ahead>.15 && sky.solar[1]<.22 && cloud<.94;
+    const moonX=midX+focal*(cy*mx+sy*mz)/ahead;
+    const moonY=midY-focal*(cp*my-sp*along)/ahead;
+    const size=moonVisible?focal*sky.radius/(ahead*ahead)+1:0;
+    const opacity=(1-smooth((cloud-.15)/.79))*(1-smooth((sky.solar[1]-.015)/.205));
     const ice=weather.ice||0;
     for(let row=0,i=0;row<h;row++) {
       const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
       const k=Math.min(1,Math.max(0,dy*1.9))*(1-cloud*.8);
       const veil=smooth((.002-dy)/.018);
-      const sky=rgb(hazeR*(1-.57*k),hazeG*(1-.3*k),hazeB*(1-.06*k));
+      const upper=1-.69*k*sky.deep;
+      const skyPixel=rgb(hazeR*(1-.57*k)*upper,hazeG*(1-.3*k)*upper,hazeB*(1-.06*k)*upper);
+      const discRow=moonVisible && dy>0 && Math.abs(row-moonY)<size;
       const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
       for(let col=0;col<w;col++,i++) {
         const inv=depth[i],u=(col-(w-1)*.5)/focal;
@@ -642,14 +653,28 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
         }
         if(!inv) {
-          pixels[i]=sky;
+          pixels[i]=skyPixel;
+          if(discRow && Math.abs(col-moonX)<size) {
+            const norm=1/Math.hypot(1,u,v);
+            const dx=((sy*d+cy*u)*norm-mx)/sky.radius;
+            const dyMoon=(dy*norm-my)/sky.radius;
+            const dz=((-cy*d+sy*u)*norm-mz)/sky.radius;
+            const r2=dx*dx+dyMoon*dyMoon+dz*dz;
+            if(r2<1) {
+              const zDisc=Math.sqrt(1-r2),[sx,sySun,sz]=sky.moonSun;
+              const lit=(dx-mx*zDisc)*sx+(dyMoon-my*zDisc)*sySun+(dz-mz*zDisc)*sz;
+              const f=opacity*smooth(.5+4*lit);
+              pixels[i]=rgb((1-f)*(skyPixel&255)+250*f,(1-f)*((skyPixel>>8)&255)+243*f,
+                (1-f)*((skyPixel>>16)&255)+220*f);
+            }
+          }
           if(dy>.012 && cloud>.06) {
             const scale=2.6/(dy+.08*Math.sqrt(1+u*u+v*v));
             const texture=skyTexture((sy*d+cy*u)*scale-.0028*travel[0],(-cy*d+sy*u)*scale-.0028*travel[1]);
             const cloudMask=smooth((texture+.49*cloud-.16)*3.6)*smooth(dy/.16);
-            const shade=cloudMask*(1.23-.34*cloud+.27*texture);
-            pixels[i]=rgb((sky&255)*(1-cloudMask)+hazeR*shade,
-              ((sky>>8)&255)*(1-cloudMask)+hazeG*shade,((sky>>16)&255)*(1-cloudMask)+hazeB*shade);
+            const shade=(1-.56*sky.deep)*cloudMask*(1.23-.34*cloud+.27*texture);
+            pixels[i]=rgb((pixels[i]&255)*(1-cloudMask)+hazeR*shade,
+              ((pixels[i]>>8)&255)*(1-cloudMask)+hazeG*shade,((pixels[i]>>16)&255)*(1-cloudMask)+hazeB*shade);
           }
           continue;
         }

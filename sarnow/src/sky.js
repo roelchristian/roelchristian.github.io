@@ -1,13 +1,15 @@
 // Shared by the sky, the lake's mirrored view, the glazing and distant haze.
-// 'solar' tracks the Sun even below the horizon. For this repeating day
-// the Moon is full, rising across the sky as the Sun sets.
+// The lunar vector and angular radius share a uniform. The other four
+// values are sky brightness, lit fraction, lunar light and sidereal angle.
 export const skyGLSL = `
+uniform vec4 moonDisc,nightLight;
+uniform vec3 moonSun;
 vec3 horizonColour(vec3 dir) {
   float h=solar.y;
   float westEast=clamp(.5+.5*dot(dir.xz,solar.xz),0.,1.);
   float facing=westEast*westEast;
   vec3 afterglow=mix(vec3(.49,.49,.62),vec3(1.,.56,.29),facing);
-  vec3 dusk=mix(vec3(.119,.174,.263),afterglow,smoothstep(-.16,-.018,h));
+  vec3 dusk=mix(vec3(.119,.174,.263)*nightLight.x,afterglow,smoothstep(-.16,-.018,h));
   return mix(dusk,vec3(.95,.892,.766),smoothstep(-.02,.32,h));
 }
 
@@ -16,7 +18,7 @@ vec3 horizonColour(vec3 dir) {
 vec3 starlight(vec3 dir) {
   const vec3 pole=vec3(-.65606,.75471,0.);
   const vec3 noon=vec3(.75471,.65606,0.);
-  vec2 phase=normalize(vec2(dot(noon,solar),solar.z));
+  vec2 phase=vec2(cos(nightLight.w),sin(nightLight.w));
   vec2 meridian=vec2(dot(noon,dir),dir.z);
   vec3 field=vec3(dot(phase,meridian),dot(pole,dir),
     dot(vec2(-phase.y,phase.x),meridian))*68.;
@@ -38,7 +40,7 @@ vec3 atmosphere(vec3 dir) {
   float night=1.-smoothstep(-.155,-.046,h);
   float forwardLight=clamp(dot(dir,solar),0.,1.);
   float towards=pow(forwardLight,6.);
-  vec3 zenith=mix(vec3(.019,.034,.088),vec3(.109,.194,.377),twilight);
+  vec3 zenith=mix(vec3(.019,.034,.088)*nightLight.x,vec3(.109,.194,.377),twilight);
   vec3 highSky=mix(vec3(.235,.492,.708),vec3(.397,.556,.718),cycle.w);
   zenith=mix(zenith,highSky,day);
   float gradient=pow(min(1.,y*1.62),mix(.73,.58,day));
@@ -51,7 +53,7 @@ vec3 atmosphere(vec3 dir) {
   float cloud=smoothstep(.46,.76,density+.055*cycle.w+.025*cycle.y+.3*(front.x-.27))*smoothstep(0.,.19,y);
   float overcast=smoothstep(.46,.97,front.x);
   cloud=mix(cloud,1.,overcast*.94);
-  vec3 cloudLight=mix(vec3(.074,.116,.19),vec3(.61,.47,.49),twilight);
+  vec3 cloudLight=mix(vec3(.074,.116,.19)*nightLight.x,vec3(.61,.47,.49),twilight);
   cloudLight+=twilight*towards*vec3(.41,.17,.02);
   cloudLight=mix(cloudLight,vec3(1.,.975,.91),day);
   cloudLight*=1.-overcast*(.25+.24*(1.-density));
@@ -76,13 +78,30 @@ vec3 atmosphere(vec3 dir) {
     sky+=glow*clearAir*smoothstep(-.035,.005,h)*halo;
     sky=mix(sky,vec3(1.,1.,.94),disc*above*clearAir);
   }
-  if(h<.012) {
-    float radius=length(dir+solar);
-    float disc=1.-smoothstep(.009,.011,radius);
-    float rise=smoothstep(-.012,.09,-h);
-    sky+=vec3(.19,.24,.36)*rise*clearAir*(.54*exp(-6.*radius)+exp(-42.*radius));
-    sky=mix(sky,vec3(.97,.96,.85),disc*above*clearAir);
-    if(night>0.) sky+=starlight(dir)*night*clearAir*smoothstep(.03,.32,y)*smoothstep(.014,.15,radius);
+  // Resolve the illuminated hemisphere against the direction of the
+  // Sun, so crescents turn with the observer and the mirrored lake.
+  float separation=length(dir-moonDisc.xyz);
+  if(night>0.) {
+    float visibility=night*clearAir*(1.-.68*nightLight.z)*smoothstep(.03,.32,y);
+    sky+=starlight(dir)*visibility*smoothstep(moonDisc.w,.018,separation);
+  }
+  if(moonDisc.y>-.008 && h<.22 && clearAir>.001) {
+    float visible=above*clearAir*(1.-smoothstep(.015,.22,h));
+    float rise=smoothstep(-.008,.13,moonDisc.y);
+    float halo=nightLight.y*nightLight.y*rise*visible;
+    sky+=vec3(.14,.18,.245)*halo*(.45*exp(-6.*separation)+exp(-56.*separation));
+    // Soften a subpixel limb at normal field of view but keep the
+    // terminator sharp through the telescope.
+    float edge=scopeView?.025:.17;
+    vec3 offset=(dir-moonDisc.xyz)/moonDisc.w;
+    float r=length(offset);
+    if(r<1.+edge) {
+      vec3 normal=offset-moonDisc.xyz*sqrt(max(0.,1.-r*r));
+      float lit=smoothstep(-edge,edge,dot(normal,moonSun));
+      float disc=1.-smoothstep(1.-edge,1.+edge,r);
+      vec3 ivory=mix(vec3(.93,.56,.31),vec3(.98,.96,.88),rise);
+      sky=mix(sky,ivory*sqrt(max(0.,lit))+.018*night*vec3(.7,.8,1.),disc*visible);
+    }
   }
   if(flashTint.r>0.) {
     vec3 delta=flashOrigin-eye;

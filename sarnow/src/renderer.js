@@ -497,6 +497,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     }
     calendar(u);
     if(u.solar) gl.uniform3fv(u.solar,light.solar);
+    if(u.moonSun) gl.uniform3fv(u.moonSun,light.moonSun);
+    if(u.moonDisc) gl.uniform4f(u.moonDisc,...light.moon,light.radius);
+    if(u.nightLight) gl.uniform4f(u.nightLight,light.nightSky,light.fraction,light.lunar,light.sidereal);
     gl.uniform3fv(u.sun,light.sun);
     if(u.lightning) gl.uniform4fv(u.lightning,pulse);
     gl.uniform3fv(u.ambientTint,pulse[3]?litAir:light.ambient);
@@ -567,7 +570,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (now-lastLight>=33 && Math.abs(minutes-litMinute)>=1/60));
     if(relight) {
       season=report;
-      light=daylight(minutes,day);
+      light=daylight(minutes,day,report);
       windowLights(light,lights);
       const dim=(1-.88*cloud*cloud)*(1-.8*report.storm);
       light.beam=light.beam.map(v=>v*dim);

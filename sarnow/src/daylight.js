@@ -66,6 +66,18 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     const current=remaining?advanceSurface(surface,airAt(surface.at+remaining/2),remaining,options.seasonDays):surface;
     return readSurface(current,airAt(time));
   }
+  // Anchor the Moon to the chosen date and advance one lunar day per
+  // elapsed day. Interpolate the seasonal orbit across skipped dates
+  // so the Moon does not jump at midnight in a short year.
+  function completeReport(w,time) {
+    w.lunarDay=serial;
+    if(options.seasonDays) {
+      const next=tourDay((phase+1/options.seasonDays)%4,options.seasonDays);
+      const step=(next-day+365)%365;
+      w.skippedDays=step-1;
+    }
+    return localWind(w,time,seed,options,mode,wind);
+  }
   function tick() {
     if(held!==null && !surface) startSurface();
     const t=now();
@@ -129,7 +141,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         if(held!==null && !surface) startSurface();
         if(surface) {
           if(mode!=='auto' && !spell) spell={start:time,wet:surface.wet,roof:surface.roof};
-          report=localWind(temperatureReport(time),time,seed,options,mode,wind);
+          report=completeReport(temperatureReport(time),time);
           stamp=minute;
           return report;
         }
@@ -138,8 +150,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         // Links start during an established spell. Let it continue
         // accumulating as the clock runs, just like a manual selection.
         if(mode!=='auto' && !spell) spell={start:time-120,wet:0,roof:history.roof};
-        report=forecast(weatherAt(day,minute,serial,seed,options),history,mode,spell,time);
-        localWind(report,time,seed,options,mode,wind);
+        report=completeReport(forecast(weatherAt(day,minute,serial,seed,options),history,mode,spell,time),time);
         stamp=minute;
       }
       return report;
@@ -207,23 +218,93 @@ function ramp(lo,hi,x) {
   const t=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));
   return t*t*(3-2*t);
 }
-export function daylight(minutes,date=openingDay) {
+// Short lunar series (degrees, J2000.0). The estate uses local solar
+// time at 49.4 N. Approximate the Galician meridian by 22 E. This is a
+// lighting model, not a prediction of eclipses or occultations.
+const rad=Math.PI/180, epoch=(Date.UTC(1895,0,1)-Date.UTC(2000,0,1,12))/86400000;
+const sind=a=>Math.sin(a*rad);
+const obliquity=23.453*rad;
+const ce=Math.cos(obliquity),se=Math.sin(obliquity);
+function solarLongitude(d) {
+  const g=357.529+.98560028*d;
+  return 280.459+.98564736*d+1.915*sind(g)+.020*sind(2*g);
+}
+export function lunarPosition(minutes,serial,orbit=serial) {
+  const d=epoch+serial-1+minutes/1440-22/360;
+  const D=297.8502+12.19074912*d;
+  const M=357.5291+.98560028*d;
+  const m=134.9634+13.06499295*d;
+  const F=93.2721+13.22935024*d;
+  const longitude=218.31645+13.17639648*d+
+    6.289*sind(m)+1.274*sind(2*D-m)+.658*sind(2*D)+.214*sind(2*m)
+    -.186*sind(M)-.114*sind(2*F)+.059*sind(2*D-2*m)+.057*sind(2*D-M-m)
+    +.053*sind(2*D+m)+.046*sind(2*D-M)+.041*sind(m-M)-.035*sind(D);
+  const lat=rad*(5.128*sind(F)+.280*sind(m+F)+.277*sind(m-F)+.173*sind(2*D-F)
+    +.055*sind(2*D+F-m)+.046*sind(2*D-F-m)+.033*sind(2*D+F)+.017*sind(2*m+F));
+  const elongation=(longitude-solarLongitude(d))*rad;
+  const fraction=(1-Math.cos(elongation)*Math.cos(lat))*.5;
+  // Compressed seasons advance the Sun along the ecliptic faster than
+  // the phase clock. Retain the angular separation of the two bodies.
+  const sunLon=solarLongitude(d+orbit-serial)*rad;
+  const lon=sunLon+elongation;
+  const x=Math.cos(lon)*Math.cos(lat),y=Math.sin(lon)*Math.cos(lat),z=Math.sin(lat);
+  const sd=y*se+z*ce;
+  const hourAngle=(minutes-720)*Math.PI/720;
+  const sidereal=hourAngle+Math.atan2(ce*Math.sin(sunLon),Math.cos(sunLon));
+  // The terminator must follow the same continuous orbit as the Moon,
+  // even when a whole season is condensed into a single day.
+  const sinDec=se*Math.sin(sunLon),cosDec=Math.sqrt(1-sinDec*sinDec);
+  const noon=cosDec*Math.cos(hourAngle);
+  const moonSun=[sl*noon-cl*sinDec,cl*noon+sl*sinDec,cosDec*Math.sin(hourAngle)];
+  const c=Math.cos(sidereal),s=Math.sin(sidereal);
+  const meridian=x*c+(y*ce-z*se)*s;
+  const south=sl*meridian-cl*sd, west=x*s-(y*ce-z*se)*c;
+  // Topocentric parallax matters most at moonrise. Distance in Earth radii.
+  const distance=60.36-3.28*Math.cos(m*rad)-.58*Math.cos((2*D-m)*rad)-.46*Math.cos(2*D*rad);
+  const up=cl*meridian+sl*sd-1/distance;
+  const length=Math.hypot(south,up,west);
+  const moon=[south/length,up/length,west/length];
+  return {moon,moonSun,fraction,sidereal,radius:.2725/(distance*length)};
+}
+
+export function daylight(minutes,date=openingDay,weather) {
   const {sd,cd}=sunPath(date);
   const hour=minutes/60, angle=(hour-12)*Math.PI/12;
   const meridian=cd*Math.cos(angle);
   const y=cl*meridian+sl*sd;
   const solar=[sl*meridian-cl*sd,y,cd*Math.sin(angle)];
-  // A full moon opposite the sun. Exchange shadow casters while the
-  // directional component is dark, retaining diffuse twilight.
-  const sun=y>=0 ? solar : solar.map(v=>-v);
+  const serial=weather?.lunarDay??date;
+  const orbit=weather?.skippedDays==null?serial:date+weather.skippedDays*minutes/1440;
+  const {moon,moonSun,fraction,sidereal,radius}=lunarPosition(minutes,serial,orbit);
   const dusk=1-ramp(-.095,.05,y);
   const day=ramp(-.16,.29,y);
   const warm=ramp(-.14,.015,y)*(1-ramp(.015,.39,y));
-  const ambient=[.18+.82*day+.19*warm,.235+.765*day+.038*warm,.335+.665*day-.038*warm];
   const direct=ramp(.005,.17,y), gold=ramp(.055,.45,y);
-  const moon=1-ramp(-.28,-.055,y);
-  const beam=[(.98-.33*gold)*direct+.092*moon,
-              (.38+.16*gold)*direct+.139*moon,
-              (.12+.25*gold)*direct+.246*moon];
-  return {hour,solar,sun,dusk,ambient,beam};
+  // Strong extinction low on the horizon. A half disc throws much
+  // less than half the light of a full Moon. Values are display tints.
+  const altitude=Math.max(0,moon[1]);
+  const lunar=fraction**2.45*ramp(.0,.16,altitude)*Math.sqrt(altitude);
+  const sunlight=y>=0;
+  const sun=sunlight?solar:altitude>0?moon:solar.map(v=>-v);
+  const ray=lunar*(1-ramp(-.20,-.035,y));
+  const beam=[(.98-.33*gold)*direct+.101*ray,
+              (.38+.16*gold)*direct+.131*ray,
+              (.12+.25*gold)*direct+.171*ray];
+
+  // Twilight persists near the June solstice. In winter the Sun
+  // descends much farther and the valley spends longer in deep night.
+  const deep=1-ramp(-.31,-.065,y);
+  const cloud=weather?.sky?.[0]??0, haze=weather?.sky?.[3]??0;
+  const snow=weather?.cycle?.[3]??0;
+  const clear=(1-ramp(.32,.98,cloud))*(1-.74*haze);
+  const diffuse=lunar*(.11+.89*clear)*(1+.25*snow);
+  const floor=(.063+.038*ramp(-.72,-.23,y))*(1-.26*cloud*cloud);
+  const blue=floor+.094*diffuse;
+  const ambient=[.18+.82*day+.19*warm,.235+.765*day+.038*warm,.335+.665*day-.038*warm];
+  for(let i=0;i<3;i++) {
+    ambient[i]+=deep*(blue*(.82+.285*i)-ambient[i]);
+    beam[i]*=1-deep*(1-clear);
+  }
+  const nightSky=1-deep*(1-(.22+.20*ramp(-.65,-.21,y)+.39*diffuse)*(1-.38*cloud*cloud));
+  return {hour,solar,sun,dusk,ambient,beam,moon,moonSun,fraction,sidereal,radius,nightSky,lunar,deep};
 }

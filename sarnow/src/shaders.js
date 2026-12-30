@@ -694,7 +694,7 @@ void main(){
   float shadow=mix(1.,texture(shade,uv-vec3(0.,0.,.00022)),weight);
   // Suppress residual highlights and stone bounce at the changeover
   // between sunlight and moonlight, when neither illuminates the land.
-  float strength=smoothstep(.0,.06,abs(solar.y));
+  float strength=smoothstep(.0,.06,abs(solar.y))*(solar.y<0.?smoothstep(0.,.07,beam.b):1.);
   float direct=max(dot(N,sun),0.)*shadow*strength;
   float d=length(view);
   vec3 base=pigment.rgb;
