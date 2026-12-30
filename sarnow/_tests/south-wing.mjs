@@ -3,7 +3,7 @@ import {groundPlan,groundFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {firstPlan} from '../src/palaceFirst.js';
 import {southGround,southFirst} from '../src/southWing.js';
 import {palaceStep} from '../src/palaceAccess.js';
-import {doors,southDoors,palaceDoors} from '../src/palaceDoors.js';
+import {doors,southDoors,upperDoors,palaceDoors} from '../src/palaceDoors.js';
 import {storey,stairWells} from '../src/palaceStairs.js';
 import {lightMap} from '../src/palaceInterior.js';
 import {palaceRoom} from '../src/indoorMap.js';
@@ -38,7 +38,7 @@ const draw=palaceDoors(()=>{},(_,m)=>{
 });
 draw(30,-11,false,storey);
 assert.equal(southDoors.length,37);
-assert.equal(drawn,southDoors.reduce((n,d)=>n+d.hinges.length,0));
+assert.equal(drawn,upperDoors.reduce((n,d)=>n+d.hinges.length,0));
 
 // The routes traced in green on Plates XXXI and XXXII.
 for(const [rise,route] of [

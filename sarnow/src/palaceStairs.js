@@ -59,6 +59,13 @@ function stair(index,run,flights) {
   for(const [l,r] of top) {guard(start,l);start=r;}
   guard(start,hi);
   if(state) {
+    // The thinner masonry upstairs leaves a strip of exposed paving
+    // along the well. Cap it in the same stone as the landing.
+    for(const [v,w] of [[lo-.014,.114],[hi+.055,.174]]) {
+      block(length/2,v,storey-.034,length,w,.077,stone);
+      block(length/2,v,storey+.043,length,w+.024,.029,cream);
+    }
+    stairPlaster(p,block,length);
     // Return the mouldings into the stair hall. Cover the cut ends of
     // both storeys with a continuous dado and three framed panels.
     block(length-.115,mid,half,.172,width,7.78,plaster);
@@ -87,23 +94,29 @@ function stair(index,run,flights) {
     }
     // Join the carpet to both returns, with a continuous turn around
     // each pair of newels. The half-landing has its own stone margin.
-    const crimson=0x882f2b, braid=0xcfa966;
-    function runner(u,v,y,d,w) {
-      block(u,v,y+.002,d,w,.010,crimson);
-      for(const side of [-1,1]) block(u,v+side*(w/2-.025),y+.012,d,.034,.003,braid);
-    }
-    for(const [l,r,back] of flights) {
-      runner(-.655,(l+r)/2,back?storey:0,1.31,r-l-.775);
-    }
-    runner(-2.25,5.595,0,1.88,2.095);
-    for(const [u,y,d] of [[run+.747,half,1.50],[-1.284,storey,1.43]]) {
-      block(u,5.57,y+.002,d,6.46,.011,crimson);
+    function runner(start,end,v,y,w) {
+      const u=(start+end)/2,d=end-start;
+      block(u,v,y+.002,d,w,.010,madder);
       for(const side of [-1,1]) {
-        block(u,5.57+side*3.178,y+.014,d,.033,.004,braid);
-        block(u+side*(d/2-.05),5.57,y+.014,.033,6.35,.004,braid);
+        block(u,v+side*(w/2-.0545),y+.012,d,.109,.002,selvedge);
+        for(const inset of [.022,.101]) block(u,v+side*(w/2-inset),y+.014,d,.016,.002,braid);
       }
     }
-    runner(-2.39,5.595,storey,.825,1.974);
+    for(const [l,r,back] of flights) {
+      runner(back?-.57:-3.19,back?.034:-.034,(l+r)/2,back?storey:0,r-l-.775);
+    }
+    for(const [u,y,d] of [[run+.75,half,1.568],[-1.272,storey,1.404]]) {
+      block(u,5.57,y+.002,d,6.46,.010,madder);
+      for(const side of [-1,1]) {
+        block(u,5.57+side*3.171,y+.012,d,.118,.002,selvedge);
+        block(u+side*(d/2-.059),5.57,y+.012,.118,6.224,.002,selvedge);
+        for(const inset of [.022,.101]) {
+          block(u,5.57+side*(3.23-inset),y+.014,d-2*inset,.015,.002,braid);
+          block(u+side*(d/2-inset),5.57,y+.014,.015,6.46-2*inset,.002,braid);
+        }
+      }
+    }
+    runner(-2.80,-1.974,5.595,storey,1.974);
   }
   block((length+run)/2,mid,0,length-run,width,half-.06,stonework);
   block((length+run)/2,mid,half-.06,length-run,width,.06,tread);
@@ -130,7 +143,40 @@ function stair(index,run,flights) {
     if(state) {
       // Stone strings close the west reveal and cover the exposed
       // sawtooth profile below the balusters.
-      if(back && v<4) slope((lo+v0)/2,half-.30,v0-lo+.012,.52,stone);
+      if(back && v<4) {
+        slope((lo+v0)/2,half-.30,v0-lo+.012,.52,stone);
+        // The blind west wall carries a second rail on bronze brackets.
+        // The opposite return has windows down to the half-landing.
+        slope(lo+.19,half+.906,.07,.032,brass);
+        slope(lo+.19,half+.938,.091,.067,walnut);
+        for(let i=0;i<6;i++) {
+          const t=(i+.5)*run/6, h=half+.70+t*half/run;
+          block(at(t),lo+.022,h-.07,.091,.083,.186,brass);
+          block(at(t),lo+.119,h,.036,.184,.037,iron);
+          block(at(t),lo+.19,h,.035,.036,.225,brass);
+        }
+        // Stiles and sloping rails follow the pitch of the flight.
+        for(const h of [.23,1.19]) {
+          slope(lo+.034,half+h,.129,.09,cream);
+          slope(lo+.068,half+h+.026,.073,.027,brass);
+        }
+        for(let i=0;i<=5;i++) {
+          const t=.06+i*(run-.12)/5;
+          block(at(t),lo+.031,half+.294+t*half/run,.084,.11,.92,cream);
+        }
+      }
+      if(!back) {
+        // Dressed stone recessed panels visible beneath the returns.
+        for(const side of [-1,1]) {
+          const edge=v+side*w/2;
+          block(run/2,edge+side*.027,0,run,.085,.118,stone);
+          for(let j=1;j<6;j++) {
+            const u=(j+.5)*run/6, h=(u-run/12)*half/run-.235;
+            block(u,edge+side*.019,.152,run/6-.086,.054,h,cream);
+            block(u,edge+side*.046,.199,run/6-.18,.024,h-.094,0xad9d87);
+          }
+        }
+      }
       for(const side of rails) {
         const c=v+side*(w/2-.095);
         slope(c,base-.125,.231,.326,stone);
@@ -141,22 +187,20 @@ function stair(index,run,flights) {
       const u=at((i+.5)*going), y=base+i*rise;
       block(u,v,back?y-.09:0,going,w,(back?.09:y)+rise-.045,stonework);
       block(at((i+.5)*going-.014),v,y+rise-.045,going+.028,w+.024,.045,tread);
-      if(state) {
-        // The runner turns over each nosing and down the riser.
-        block(at((i+1)*going-.063),v,y+rise+.012,.025,w-.71,.025,brass);
-        for(const [offset,breadth,col] of [[0,w-.88,0x882f2b],
-          [-1,.034,0xcfa966],[1,.034,0xcfa966]]) {
-          const a=v+offset*(w-.846)/2-breadth/2,b=a+breadth;
-          const front=at(i*going-.034), rear=at((i+1)*going);
-          const top=y+rise+.012;
-          quad(p(front,a,top),p(front,b,top),p(rear,b,top),p(rear,a,top),col);
-          quad(p(front,a,y+.009),p(front,b,y+.009),p(front,b,top),p(front,a,top),col);
-        }
-      }
+      if(state) carpetStep(p,at,v,w,i,going,y,rise);
     }
     for(const side of rails) {
       const c=v+side*(w/2-(state?.095:.055));
+      if(state) {
+        slope(c,base+.87,.187,.043,stone);
+        slope(c,base+.913,.14,.017,brass);
+        surface(61,3);
+      }
       slope(c,base+.93,state?.13:.085,.078,walnut);
+      if(state) {
+        slope(c,base+1.008,.093,.021,0x77432a);
+        surface(0,3);
+      }
       for(let i=0;i<count;i++) {
         const u=at((i+.5)*going), y=base+(i+1)*rise;
         if(state) {
@@ -176,6 +220,16 @@ function stair(index,run,flights) {
         block(u,c,y+.035,size*1.22,size*1.22,.17,stonework);
         block(u,c,y+1.03,size*1.32,size*1.32,.063,state?stone:oak);
         if(state) {
+          block(u,c,y+.205,.228,.228,.057,stone);
+          block(u,c,y+.946,.229,.229,.046,brass);
+          for(const side of [-1,1]) {
+            block(u+side*.106,c,y+.316,.014,.128,.568,stone);
+            block(u,c+side*.106,y+.316,.128,.014,.568,stone);
+          }
+          if(!back && !t) {
+            standard(p,u,c);
+            continue;
+          }
           ring(...p(u,c,y+1.09),.07,.10,.107,brass,10);
           ring(...p(u,c,y+1.19),.107,.09,.032,brass,10);
         }
@@ -261,4 +315,131 @@ export function buildPalaceStairs() {
   flights.forEach((pair,i)=>stair(i,runs[i],pair));
   cellarHatch();
   surface(0);
+}
+
+// Gilt-bronze standards take the place of the two urns at the foot.
+// Their octagonal opal shades stand over the newels, outside the walk.
+function standard(p,u,c) {
+  const metal=0x785128, gilt=0xe5b967;
+  const turn=(y,r,h,s,col,n=10)=>ring(...p(u,c,y),r,h,s,col,n);
+  turn(1.09,.11,.06,.09,metal);
+  turn(1.15,.09,.08,.046,gilt);
+  turn(1.23,.046,.37,.037,iron);
+  turn(1.60,.059,.043,.063,gilt);
+  turn(1.643,.051,.095,.086,metal);
+  turn(1.738,.086,.066,.045,gilt);
+  turn(1.804,.045,.079,.139,metal,8);
+  turn(1.883,.146,.044,.146,gilt,8);
+  surface(100,3);
+  turn(1.927,.132,.385,.189,0xfff1cc,8);
+  surface(0,3);
+  // Folded bronze seams follow the taper of the glass.
+  for(let i=0;i<8;i++) {
+    const a=i*Math.PI/4;
+    const edge=(r,y,d)=>p(u+r*Math.cos(a)-d*Math.sin(a),c+r*Math.sin(a)+d*Math.cos(a),y);
+    quad(edge(.136,1.927,-.009),edge(.136,1.927,.009),
+      edge(.193,2.312,.009),edge(.193,2.312,-.009),metal);
+  }
+  turn(2.312,.217,.036,.217,gilt,8);
+  turn(2.348,.217,.12,.047,metal,8);
+  turn(2.468,.034,.055,.049,gilt);
+  turn(2.523,.049,.074,.009,gilt);
+}
+
+// The cornice runs across all three bays. The centre bay breaks up
+// into it with a shell, a keyed arch and a pair of fluted pilasters.
+function stairPlaster(p,block,length) {
+  const gold=0xd9b675, umber=0x9d8462;
+  // Three tall plaster panels face the east windows across the stair.
+  for(const u of [1.21,3.62,6.03]) {
+    block(u,1.532,6.82,2.012,.082,3.29,stone);
+    block(u,1.554,6.864,1.924,.093,3.202,cream);
+    block(u,1.572,6.96,1.732,.082,3.01,0xdbcbb1);
+    for(const side of [-1,1]) {
+      block(u+side*.913,1.605,6.902,.019,.018,3.126,brass);
+      block(u,1.605,8.465+side*1.563,1.844,.018,.019,brass);
+    }
+  }
+  const axis=5.595;
+  for(const c of [3.94,7.25]) {
+    block(length-.265,c,half,.13,.37,6.13,cream);
+    for(let i=-2;i<=2;i++) block(length-.332,c,3.89,.012,.032,4.57,stone);
+    for(const [y,d,w,h,col] of [
+      [half,.184,.48,.68,stone],[3.37,.20,.52,.085,cream],
+      [3.455,.16,.44,.11,umber],[3.565,.18,.47,.073,cream],
+      [8.46,.154,.414,.073,gold],[8.533,.18,.457,.17,stone],
+      [8.703,.202,.542,.127,cream]
+    ]) block(length-.268,c,y,d,w,h,col);
+  }
+  const polar=(a,r,d)=>p(length-d,axis+Math.cos(a)*r,7.06+Math.sin(a)*r);
+  const arc=(r,R,d,D,color)=>{
+    for(let i=0;i<32;i++) {
+      const a=i*Math.PI/32,b=(i+1)*Math.PI/32;
+      quad(polar(a,r,d),polar(a,R,D),polar(b,R,D),polar(b,r,d),color);
+    }
+  };
+  arc(1.17,1.194,.283,.325,umber);
+  arc(1.194,1.226,.325,.338,gold);
+  arc(1.226,1.324,.338,.301,cream);
+  arc(1.324,1.35,.301,.282,stone);
+  for(const side of [-1,1]) {
+    block(length-.31,axis+side*1.26,4.20,.046,.18,2.86,cream);
+    block(length-.31,axis+side*1.21,4.20,.059,.032,2.86,gold);
+    block(length-.313,axis+side*1.26,6.98,.093,.252,.098,stone);
+    block(length-.32,axis+side*1.26,7.078,.103,.293,.036,cream);
+  }
+  block(length-.31,axis,4.135,.054,2.70,.103,cream);
+  block(length-.32,axis,8.11,.128,.206,.358,cream);
+  for(let i=-5;i<=5;i++) {
+    const a=Math.PI/2+i*.083;
+    quad(polar(a-.016,.21,.292),polar(a-.034,.78,.314),
+      polar(a,.91,.344),polar(a+.034,.78,.314),gold);
+  }
+  // Sunken ceiling panels over the well, with an egg-coloured field,
+  // ochre fillets and small gilt bosses in the intersections.
+  const ceiling=storey+5.6;
+  for(let i=0;i<4;i++) for(let j=0;j<3;j++) {
+    const u=-1.36+2.48*i, v=2.985+j*2.39;
+    block(u,v,ceiling-.019,2.35,2.26,.023,0xe4d6bc);
+    for(const side of [-1,1]) {
+      block(u+side*1.126,v,ceiling-.079,.098,2.26,.065,cream);
+      block(u,v+side*1.081,ceiling-.079,2.15,.098,.065,cream);
+      block(u+side*1.047,v,ceiling-.048,.028,2.05,.032,brass);
+      block(u,v+side*1.011,ceiling-.048,2.066,.028,.032,brass);
+    }
+    ring(...p(u,v,ceiling-.096),.132,.081,.24,cream,12);
+    ring(...p(u,v,ceiling-.146),.057,.052,.115,gold,10);
+    block(u,v,ceiling-.157,.113,.113,.035,brass);
+  }
+}
+
+// A folded strip along the treads and risers, with woven lozenges in
+// the border. Match the return runners to the full width of each step.
+const madder=0x8e302e, braid=0xdaa966, selvedge=0x4b262d;
+function carpetStep(p,at,v,w,i,going,y,rise) {
+  const front=at(i*going-.034), rear=at((i+1)*going-.034);
+  const top=y+rise+.012, edge=(w-.775)/2;
+  function strip(a,b,col) {
+    const point=(u,k,h)=>p(u,v+k,h);
+    quad(point(front,a,top),point(front,b,top),point(rear,b,top),point(rear,a,top),col);
+    quad(point(front,a,y+.012),point(front,b,y+.012),point(front,b,top),point(front,a,top),col);
+  }
+  strip(.109-edge,edge-.109,madder);
+  for(const side of [-1,1]) {
+    const border=(a,b,col)=>strip(side*(edge-a),side*(edge-b),col);
+    border(0,.014,selvedge);
+    border(.014,.031,braid);
+    border(.031,.094,selvedge);
+    border(.094,.109,braid);
+    const dot=(t,k)=>p(front+t*(rear-front),v+side*(edge-.062+k),top+.002);
+    quad(dot(.21,0),dot(.49,.027),dot(.77,0),dot(.49,-.027),braid);
+  }
+  // Brass rod and two eyes hold the carpet at the foot of the riser.
+  const u=at((i+1)*going-.063);
+  for(let k=0;k<6;k++) {
+    const rod=(j,side)=>p(u+.013*Math.cos(j*Math.PI/3),
+      v+side*(edge+.061),top+.014+.013*Math.sin(j*Math.PI/3));
+    quad(rod(k,-1),rod(k,1),rod(k+1,1),rod(k+1,-1),k===1?0xffda85:brass);
+  }
+  for(const side of [-1,1]) ring(...p(u,v+side*(edge+.052),top-.012),.023,.047,.019,brass,6);
 }

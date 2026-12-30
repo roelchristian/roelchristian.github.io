@@ -1,6 +1,6 @@
 // Plate XXXI, rooms 1–3. The garden lustres hang over the two parquet
 // stars. Keep the court-to-terrace axis and the approach to stair A clear.
-import {box,quad,tri,ring,surface,tint,TAU} from './mesh.js';
+import {box,quad,tri,ring,surface,tint,TAU,randomStream} from './mesh.js';
 import {carveShield} from './sarnRelief.js';
 
 const point=(e,s,y)=>[s,22+y,-11-e], use=id=>surface(id,3);
@@ -26,7 +26,7 @@ for(const i of sides) {
     [-2.06,5.43*i,2.98,.95,'W',seat],
     [-2.26,8.5*i,1.19,1.16,'W',stove],
     [-10.36,6*i,.85,.85,'E',palm],
-    [-10.53,4*i,1.63,.58,'E',seat],
+    [-10.31,4*i,1.63,.58,'E',seat],
     [-2.23,3.23*i,.77,.77,'W',table]);
 }
 export const hallFurniture=fittings.map(([e,s,w,d,face])=>{
@@ -42,7 +42,7 @@ function fit([e,s,w,d,face,make]) {
   make({B,T,p,w,d,e,s});
 }
 
-function seat({B,w,d,e}) {
+function seat({B,p,w,d,e}) {
   const upholstered=e<0, sofa=d>.8;
   const wood=upholstered?0xb89353:walnut, cloth=sofa?green:upholstered?0x718e7c:red;
   const l=w/2-.067,r=d/2-.055;
@@ -62,7 +62,26 @@ function seat({B,w,d,e}) {
   if(sofa) {
     B(0,-r+.059,.515,w-.16,.156,.461,cloth);
     for(let i=-5;i<=5;i++) B(i*.224,-r+.141,.817,.025,.019,.025,gold);
-    B(0,.053,.523,.012,d-.21,.005,0x254a42);
+    // Three cushions with piped fronts and a pair of bolsters.
+    const span=(w-.19)/3;
+    for(let j=-1;j<=1;j++) {
+      const x=j*span;
+      B(x,.076,.513,span-.018,d-.205,.044,tint(cloth,j===0?1.02:1.09));
+      B(x,r+.038,.504,span-.036,.015,.01,0xc1a866);
+    }
+    for(const i of sides) {
+      const x=i*(l-.18);
+      const O=(j,z,scale)=>p(x+.156*Math.cos(j*TAU/14)*scale,z,.716+.156*Math.sin(j*TAU/14)*scale);
+      for(let j=0;j<14;j++) {
+        for(const [a,b,ra,rb,c] of [[-.247,.211,1,1,0x86a483],[.211,.224,1,1,gold],
+            [.224,.299,1,1,0x749979],[.299,.313,1,.92,gold],[.313,.3,.92,.17,0x84a082]]) {
+          quad(O(j,a,ra),O(j+1,a,ra),O(j+1,b,rb),O(j,b,rb),c);
+        }
+        tri(O(j,.3,.17),O(j+1,.3,.17),O(0,.321,0),gold);
+        tri(O(j,-.247,1),O(j+1,-.247,1),O(0,-.258,0),green);
+      }
+    }
+    B(0,r+.029,.385,w-.128,.028,.019,gold);
   } else {
     for(let i=-4;i<=4;i++) B(i*w/11,-r,.505,.046,.047,.39,wood);
   }
@@ -104,13 +123,14 @@ function glass({B,T,p,w,d}) {
   }
 }
 
-function table({T,B}) {
+function table({T,B,p,s}) {
   T(0,0,0,.312,.075,.27,walnut,12);
   T(0,0,.075,.14,.222,.067,chestnut);
   T(0,0,.297,.067,.25,.109,walnut);
   T(0,0,.547,.109,.099,.193,gold);
   T(0,0,.646,.355,.091,.355,walnut,18);
   T(0,0,.737,.385,.032,.385,chestnut,18);
+  if(s<0) return bouquet(T,p);
   for(let i=0;i<2;i++) {
     const x=.04*i, y=.769+i*.064, c=i?red:green;
     B(x,0,y,.248,.327,.064,c);
@@ -119,7 +139,7 @@ function table({T,B}) {
 }
 
 // Earthenware stoves in the two inner corners of the garden hall.
-function stove({B,w,d}) {
+function stove({B,T,p,w,d}) {
   use(0);
   const glaze=0xa7b9a2;
   B(0,0,0,w,d,.17,stone);
@@ -127,6 +147,11 @@ function stove({B,w,d}) {
   B(0,.54,.23,.51,.047,.427,ebony);
   B(0,.566,.293,.408,.021,.314,bronze);
   B(.155,.59,.47,.138,.053,.038,gold);
+  // Flue into the internal masonry and pierced draught slide.
+  B(0,-.548,2.949,.298,.486,.282,ebony);
+  B(0,-.738,2.911,.382,.092,.356,green);
+  for(let j=-2;j<=2;j++) B(.059*j,.58,.334,.026,.012,.093,ebony);
+  for(const y of [.281,.543]) B(-.223,.577,y,.042,.036,.075,gold);
   for(const y of [.81,2.67,3.36]) {
     B(0,0,y,w,d,.077,green);
     B(0,0,y+.077,w-.041,d-.046,.09,ivory);
@@ -140,12 +165,20 @@ function stove({B,w,d}) {
       const x=i*l/3;
       B(x,0,base+.008,l/3-.014,l,h-.016,glaze);
       for(const sign of sides) B(sign*(l/2-.009),x,base+.008,.021,l/3-.014,h-.016,glaze);
-      B(x,l/2,base+h/2-.066,.138,.018,.132,ivory);
+      // Relief quatrefoils in the glazed tile faces.
+      const P=(a,r,z)=>p(x+r*Math.cos(a),l/2+z,base+h/2+r*Math.sin(a));
+      for(let k=0;k<4;k++) {
+        const a=k*TAU/4;
+        quad(P(a,0,.011),P(a-.704,.061,.012),P(a,.136,.005),P(a+.704,.061,.012),ivory);
+        tri(P(a,0,.027),P(a-.51,.052,.015),P(a+.51,.052,.015),green);
+      }
     }
   }
   for(const x of [-.43,0,.43]) {
     B(x,0,3.527,.115,.12,.144,glaze);
     B(x,0,3.671,.145,.154,.063,ivory);
+    T(x,0,3.734,.054,.121,.092,green);
+    T(x,0,3.855,.092,.135,.013,glaze);
   }
 }
 function palm({T,p}) {
@@ -305,6 +338,9 @@ function pendant(e,s,count) {
 }
 
 export function buildHalls() {
+  plasterwork();
+  courtDoor();
+  for(const side of sides) landscape(side);
   fittings.forEach(fit);
   for(const i of sides) {
     for(const s of [4,8]) silk(i*s);
@@ -314,7 +350,7 @@ export function buildHalls() {
   pendant(5.56,7.99,0);
   use(0);
   // The family arms over the screen facing the entrance.
-  carveShield((u,v,d)=>point(1.55+d*.00044,u*.00046,4.305+v*.00046),
+  carveShield((u,v,d)=>point(1.55+d*.00044,u*.00046,4.34+v*.00046),
     {rim:gold,fillet:bronze,field:0x752822,antler:gold,cross:ivory});
   // Oriental carpet over the diamond paving, matching the library runner.
   const rug=(u,v)=>point(6.97+u*3.27,v*1.851,.011);
@@ -322,4 +358,211 @@ export function buildHalls() {
   tri(rug(-1,-1),rug(-1,1),rug(1,1),0,0xff0000,0xffff00);
   tri(rug(-1,-1),rug(1,1),rug(1,-1),0,0xffff00,0x00ff00);
   surface(0);
+}
+
+// Across the court hall the architraves bear on the four columns.
+// Flat plasterwork in the garden hall leaves the two lustres in
+// separate oval reserves directly over the marquetry stars.
+function plasterwork() {
+  use(0);
+  const ashlar=0xc5ae8a, ochre=0xb79151;
+  for(const side of sides) {
+    for(const e of [3.34,10.67]) {
+      const s=side*4.72;
+      turn(e,s,.855,.312,.052,.316,ashlar,16);
+      turn(e,s,4.26,.269,.045,.266,ochre,16);
+      turn(e,s,4.32,.261,.03,.282,ivory,16);
+      // The fillets diminish with the shaft.
+      for(let j=0;j<16;j++) {
+        const a=(j+.5)*TAU/16;
+        const P=(r,b,y)=>point(e+r*Math.cos(a+b),s+r*Math.sin(a+b),y);
+        for(const i of sides)
+          quad(P(.284,.114*i,.906),P(.301,0,.906),P(.261,0,4.26),P(.244,.114*i,4.26),
+            i<0?0xcfb791:ivory);
+      }
+    }
+    for(const [w,d,c] of [[.52,.173,stone],[.42,.204,ivory],[.37,.227,ashlar]]) {
+      block(7.005+3.665*side,0,4.95-d,w,8.54,d,c);
+      block(7.005,4.72*side,4.95-d,6.42,w,d,c);
+    }
+    // Contrasting stone edging turns round the column plinths.
+    for(const [k,w,c] of [[0,.098,0x473c34],[.136,.026,0x91603b]]) {
+      const x=3.105-k,z=4.15-k;
+      block(7.005+side*x,0,.0016,w,z*2-w,.0031,c);
+      block(7.005,side*z,.0016,x*2+w,w,.0031,c);
+    }
+    for(const e of [3.9,10.11]) {
+      for(const [r,y,c] of [[.245,.006,0x473c34],[.149,.009,0xb37d4f]]) {
+        const at=(u,v)=>point(e+u,side*(4.15+v),y);
+        quad(at(-r,0),at(0,-r),at(r,0),at(0,r),c);
+      }
+    }
+    // Gilded laurel sprays flanking the arms on the screen.
+    const stem=(k,v,z)=>point(1.586+z,side*(.19+.096*k),4.385-.217*Math.sin(k*TAU/24)+v);
+    for(let j=0;j<13;j++) {
+      quad(stem(j,-.017,0),stem(j,.017,0),stem(j+1,.017,0),stem(j+1,-.017,0),bronze);
+      for(const i of sides) {
+        const tip=stem(j+1.25,.119*i,.019),base=stem(j,0,0),mid=stem(j+.62,.054*i,.042);
+        tri(base,stem(j+.28,.087*i,.02),mid,ochre);
+        tri(tip,stem(j+.28,.087*i,.02),mid,gold);
+        tri(base,stem(j+.89,.019*i,.02),mid,gold);
+        tri(tip,stem(j+.89,.019*i,.02),mid,ivory);
+      }
+    }
+    // Side frieze stops short of the architraves on both doors.
+    block(6.855,5.687*side,4.405,10.58,.053,.032,ochre);
+    block(6.855,5.678*side,4.44,10.58,.071,.063,ivory);
+    for(let i=0;i<38;i++)
+      block(1.69+i*.279,5.663*side,4.503,.13,.102,.134,stone);
+  }
+  function oval(e,s,w,d,colour) {
+    const P=(j,k,y)=>point(e+(w+k)*Math.cos(j*TAU/64),s+(d+k)*Math.sin(j*TAU/64),y);
+    for(let j=0;j<64;j++) {
+      for(const [a,b,h,t,c] of [[0,.036,4.946,4.899,ashlar],[.036,.104,4.899,4.899,ivory],
+          [.104,.123,4.899,4.909,colour],[.123,.166,4.909,4.946,stone]])
+        quad(P(j,a,h),P(j+1,a,h),P(j+1,b,t),P(j,b,t),c);
+    }
+    // Acanthus radiating from the moulded centre of each ceiling rose.
+    for(let j=0;j<24;j++) {
+      const a=j*TAU/24;
+      const leaf=(r,v,y)=>point(e+r*Math.cos(a)-v*Math.sin(a),s+r*Math.sin(a)+v*Math.cos(a),y);
+      for(const i of sides) {
+        tri(leaf(.542,0,4.897),leaf(.866,.099*i,4.923),leaf(.86,0,4.86),i>0?stone:ivory);
+        tri(leaf(1.23,0,4.944),leaf(.866,.099*i,4.923),leaf(.86,0,4.86),i>0?colour:ivory);
+      }
+    }
+  }
+  oval(6.97,0,2.83,3.81,ochre);
+  for(const side of sides) oval(-6.23,side*5.43,3.93,3.02,0x93a597);
+  for(const side of sides) {
+    const s=side*5.43;
+    // Flat reeded pilasters at either end of the long garden sofas.
+    for(const offset of [-1.8,1.8]) {
+      const x=s+offset;
+      block(-1.513,x,1.14,.089,.352,3.19,ivory);
+      for(let j=-2;j<=2;j++) block(-1.56,x+j*.061,1.32,.021,.025,2.899,stone);
+      block(-1.534,x,4.33,.132,.41,.064,ochre);
+      block(-1.556,x,4.394,.179,.486,.101,ivory);
+      block(-1.544,x,1.14,.156,.423,.078,stone);
+    }
+    block(-1.497,s,4.522,.064,7.31,.052,0x98a589);
+    block(-1.514,s,4.579,.093,7.31,.059,ivory);
+  }
+}
+
+// Narrow gilded frames and paired landscapes in the garden
+// hall. Paint the distant roofs, wooded ridge, water and foreground
+// trees as successive layers within the sight edge of the frame.
+function landscape(side) {
+  use(0);
+  const s=5.43*side, rng=randomStream(side<0?615:207);
+  for(const [d,w,h,c] of [[.023,2.97,2.16,walnut],[.041,2.925,2.115,bronze],
+      [.065,2.85,2.04,gold],[.073,2.733,1.923,walnut],[.086,2.68,1.87,gold]]) {
+    block(-1.47-d/2,s,2.696-h/2,d,w,h,c);
+  }
+  const p=(x,y,z)=>point(-1.558-z*.0019,s+2.6*(x-.5),1.8+y*1.79);
+  const patch=(x,y,w,h,z,c)=>quad(p(x,y,z),p(x+w,y,z),p(x+w,y+h,z),p(x,y+h,z),c);
+  const sky=side>0?0x75949c:0x8c8274, dawn=side>0?0xf0ddad:0xe7b378;
+  tri(p(0,0,0),p(1,0,0),p(1,1,0),dawn,dawn,sky);
+  tri(p(0,0,0),p(1,1,0),p(0,1,0),dawn,sky,sky);
+  function mass(x,y,w,h,z,c) {
+    z+=rng()*.56;
+    const edge=j=>p(x+w*Math.cos(j*TAU/14)*(.81+rng()*.19),
+                     y+h*Math.sin(j*TAU/14)*(.81+rng()*.19),z);
+    let start=edge(0), a=start;
+    for(let j=1;j<=14;j++) {
+      const b=j===14?start:edge(j);
+      tri(p(x,y,z),a,b,tint(c,1+.12*Math.sin(j*TAU/14)));
+      a=b;
+    }
+  }
+  for(let j=0;j<10;j++) mass(.15+rng()*.7,.68+rng()*.23,.1,.025,1,dawn);
+  for(let i=0;i<3;i++) {
+    const ridge=x=>.59-i*.11+Math.sin(6*x+i+side)*.058+rng()*.047;
+    let y=ridge(0);
+    for(let j=0;j<36;j++) {
+      const x=j/36, b=(j+1)/36, h=ridge(b);
+      quad(p(x,0,i+2),p(x,y,i+2),p(b,h,i+2),p(b,0,i+2),[0x777e78,0x515f51,0x736e3e][i]);
+      y=h;
+    }
+  }
+  const v=side>0?.35:.61;
+  for(let i=0;i<6;i++) {
+    const x=v+i*.033, y=.349+rng()*.024, h=i===2?.106:.039;
+    patch(x,y,.032,h,5,0xcab482);
+    const z=6+i*.12;
+    tri(p(x-.006,y+h,z),p(x+.038,y+h,z),p(x+.016,y+h+(i===2?.082:.026),z),0x714a33);
+  }
+  patch(0,0,1,.341,7,side>0?0x657d77:0xa37c56);
+  for(let i=0;i<34;i++) patch(.035+rng()*.86,.143+rng()*.192,.067,.004,8,0xd0ae77);
+  patch(0,0,1,.141,9,0x443c24);
+  for(const i of sides) {
+    for(let j=0;j<5;j++) {
+      const x=.5+i*(.38-rng()*.148), h=.31+rng()*(side===i?.49:.21);
+      tri(p(x-.026,.08,10),p(x+.021,.08,10),p(x-.031*i,h,10),0x39261a);
+      for(let k=0;k<7;k++)
+        mass(x+rng()*.076-.038,h-rng()*.147,.056,.078,11+k,k<4?0x27382b:0x485233);
+    }
+    for(let j=0;j<9;j++) mass(.5+i*(.39-.26*rng()),.111+rng()*.057,.095,.071,19,0x35351f);
+  }
+}
+
+// A small bowl of double pinks on one guéridon. Folded leaves and
+// staggered whorls keep the heads distinct when seen from the doorway.
+function bouquet(T,p) {
+  use(0);
+  T(0,0,.769,.087,.035,.096,gold,12);
+  T(0,0,.804,.07,.112,.149,ivory,12);
+  T(0,0,.916,.149,.079,.125,0x456d87,12);
+  T(0,0,.995,.125,.063,.074,ivory,12);
+  T(0,0,1.058,.074,.026,.086,gold,12);
+  for(let j=0;j<9;j++) {
+    const a=j*2.4,r=.21-.023*j,h=1.157+.032*j;
+    const x=r*Math.cos(a),z=r*Math.sin(a);
+    const end=p(x,z,h);
+    tri(p(-.01,0,1.08),p(.01,0,1.08),end,green);
+    tri(p(.01,0,1.08),end,p(.27*Math.cos(a+.4),.27*Math.sin(a+.4),1.126),0x395035);
+    const colour=[0xe17e84,0xb74a56,0xffdab5][j%3];
+    for(let k=0;k<18;k++) {
+      const u=k*2.4, radius=.072-.0029*k, y=h+k*.0035;
+      const petal=(v,l,t)=>p(x+l*Math.cos(u+v),z+l*Math.sin(u+v),y+t);
+      quad(petal(-.63,radius*.46,-.036),petal(.63,radius*.46,-.036),
+        petal(.63,radius,.014),petal(-.63,radius,.018),tint(colour,.79+.31*Math.sin(k)**2));
+    }
+  }
+}
+
+// Internal face of the entrance. The radial leadwork sits just inside
+// the court transom and shares its centre mullion. Keep both sidelights
+// on the solid piers between the entrance and the two windows.
+function courtDoor() {
+  use(0);
+  const ray=(a,r)=>point(12.027,r*1.195*Math.cos(a),3.745+r*.534*Math.sin(a));
+  for(let j=0;j<12;j++) {
+    const a=j*TAU/24,b=(j+1)*TAU/24;
+    for(const r of [.38,.92])
+      quad(ray(a,r),ray(b,r),ray(b,r+.038),ray(a,r+.038),bronze);
+    if(j%2) quad(ray(a-.017,.407),ray(a+.017,.407),ray(a+.01,.927),ray(a-.01,.927),bronze);
+  }
+  for(const side of sides) {
+    const s=side*2.264;
+    block(12.116,s,1.304,.084,1.096,2.864,0xcbb18d);
+    block(12.072,s,1.345,.031,1.02,2.782,ivory);
+    block(12.057,s,1.4,.024,.924,2.672,0xdbcaa8);
+    use(69);
+    block(12.027,s,2.075,.076,.147,.538,bronze);
+    for(const i of sides) {
+      const x=s+i*.189;
+      block(11.881,s+i*.091,2.19,.313,.037,.039,bronze);
+      block(11.871,s+i*.095,2.196,.04,.222,.038,gold);
+      turn(11.871,x,2.11,.016,.134,.034,bronze);
+      turn(11.871,x,2.244,.037,.102,.115,gold);
+      use(100);
+      turn(11.871,x,2.346,.097,.147,.127,ivory,12);
+      turn(11.871,x,2.493,.127,.099,.071,ivory,12);
+      use(69);
+      turn(11.871,x,2.592,.086,.018,.086,gold);
+    }
+    use(0);
+  }
 }

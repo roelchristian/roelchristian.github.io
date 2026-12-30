@@ -419,6 +419,7 @@ const palaceViews={
   'countess-bedroom':[-6.35,26.74,-.88,-.09,true],
   'former-room':[25.12,33.13,-1.19,-.11,true],
   'schoolroom':[32.43,39.16,-2.97,-.12,true],
+  'great-saloon':[-6.2,-8.44,1.62,.087,true],
   'entrance-hall':[9.75,0,Math.PI,.053],
   'cloakroom':[2.29,7.83,.09,-.08],
   'garden-hall':[-2.96,0,2.3,.042],

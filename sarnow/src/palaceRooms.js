@@ -257,10 +257,20 @@ export const palaceFloorGLSL=`
       if(abs(border)<.056 || abs(border-.29)<.025) base*=.55;
       p+=vec2(.06,-5.43);
       float radius=length(p);
-      if(abs(radius-1.78)<.032) base*=.56;
-      vec2 petal=abs(p);
-      if(max(petal.x,petal.y)+4.*min(petal.x,petal.y)<.92)
-        base*=p.x*p.y>0.?1.29:.54;
+      // Walnut stringing with pale maple inlay. Filter the fine lines
+      // along the enfilade so that distant circles remain continuous.
+      float aa=max(.003,.6*fwidth(radius));
+      float fillet=min(abs(radius-1.78)-.032,abs(radius-1.65)-.013);
+      base*=.53+.47*smoothstep(-aa,aa,fillet);
+      if(radius<1.58) {
+        vec2 petal=abs(p);
+        vec2 diagonal=abs(vec2(p.x-p.y,p.x+p.y))*.7071;
+        if(max(diagonal.x,diagonal.y)+3.3*min(diagonal.x,diagonal.y)<.83)
+          base*=p.x*p.x>p.y*p.y?1.25:.63;
+        if(max(petal.x,petal.y)+4.*min(petal.x,petal.y)<1.28)
+          base*=p.x*p.y>0.?1.27:.52;
+        if(radius<.136) base*=radius<.095?1.35:.49;
+      }
     }
   }
 `;

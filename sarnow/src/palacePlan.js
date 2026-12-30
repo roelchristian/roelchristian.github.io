@@ -1,10 +1,11 @@
+import {greatSaloonFurniture} from './greatSaloon.js';
 import {southGround,southFirst} from './southWing.js';
 import {furniture} from './library.js';
 import {hallFurniture} from './halls.js';
 import {salonFurniture} from './salons.js';
 
 export const groundFurniture=[...furniture,...hallFurniture,...salonFurniture,...southGround];
-export const firstFurniture=southFirst;
+export const firstFurniture=[...southFirst,...greatSaloonFurniture];
 
 // Plates XXXI and XXXII. Metres east and south of the centre of the cross passage.
 // World x is south, world z is -11 - east. Keep the survey coordinates

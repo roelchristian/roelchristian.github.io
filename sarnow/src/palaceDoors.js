@@ -38,6 +38,12 @@ function fitDoors(gaps,codes,upper) {
 export const doors=fitDoors(openings,schedule,false);
 export const southDoors=fitDoors(firstPlan.openings.filter(([,s])=>s>=10),southSchedule,true);
 
+// The south pair belongs to the Countess’s drawing room above.
+// Add the north pair and the cross-passage entrance only once.
+export const saloonDoors=fitDoors(firstPlan.openings.filter(([e,s])=>
+  (s===-10 && e< -1.25) || (s===0 && e===-1.25)),['S','W'],true);
+export const upperDoors=[...southDoors,...saloonDoors];
+
 // One metre wide reference leaf. Slender gilded fillets on painted
 // joinery, darker oak and simple fielded panels in the service ranges.
 function leaf(h,oak) {
@@ -82,7 +88,7 @@ export function doorAngle(door,x,z,still=false) {
 export function palaceDoors(upload,draw) {
   const models=new Map(), matrix=new Float32Array(16);
   matrix[5]=matrix[15]=1;
-  const leaves=[...doors,...southDoors].map(door=>{
+  const leaves=[...doors,...upperDoors].map(door=>{
     const h=doorHeight(door.w,door.upper), key=h+(door.oak?' oak':' ivory');
     if(!models.has(key)) {
       const mesh=localMesh(()=>leaf(h,door.oak));
@@ -115,7 +121,7 @@ export function palaceDoors(upload,draw) {
 // Within reach of a leaf it has already turned through ninety degrees.
 // Keep the folded panel solid even when approaching it from the side.
 export function clearDoorLeaves(x,z,upper=false) {
-  for(const {e,s,east,w,span,offset,swing,hinges} of (upper?southDoors:doors)) {
+  for(const {e,s,east,w,span,offset,swing,hinges} of (upper?upperDoors:doors)) {
     const de=-11-z-e,ds=x-s;
     if(Math.abs(de)>2 || Math.abs(ds)>2) continue;
     const along=((east?ds:de)-offset)*swing;
