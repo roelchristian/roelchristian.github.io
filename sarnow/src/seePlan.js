@@ -86,6 +86,13 @@ for(const s of wings) {
   room(15.45,20.35,20.8,25.5,'Children’s room');
 }
 
+// The perimeter, light wells and door gaps are deliberately excluded.
+export const seePartitions=parts.map(([vertical,at,a,b,,height])=>({
+  across:!vertical,plane:vertical?10.4-at:at,
+  low:(vertical?a:10.4-b)+.04,high:(vertical?b:10.4-a)-.04,
+  b:house.floor+.04,t:house.floor+height-.04
+}));
+
 function point(x,y,z) {
   const [a,b]=toHill(y,10.4-x);
   return [a,house.floor+z,b];

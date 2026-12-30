@@ -162,6 +162,15 @@ function sanctuary(f) {
   surface(0);
 }
 
+// These solid piers and walls also bound views out of the nave.
+export const naveWalls=s=>[
+  [0,.71,5.78*s,27,9.25,.44],
+  [-13.28,.71,4.15*s,.44,9.25,3.7],
+  [13.28,.71,4.75*s,.44,9.25,2.5],
+  [-15.39,.71,s*3.58,4.22,4.5,.44],
+  [16.13,.69,s*3.79,5.28,7.91,.42],
+];
+
 export function buildNave(f,west,light) {
   const {block}=f;
   surface(40);
@@ -170,11 +179,7 @@ export function buildNave(f,west,light) {
   surface(0);
   surface(16);
   for(const s of [-1,1]) {
-    block(0,.71,5.78*s,27,9.25,.44,plaster);
-    block(-13.28,.71,4.15*s,.44,9.25,3.7,plaster);
-    block(13.28,.71,4.75*s,.44,9.25,2.5,plaster);
-    block(-15.39,.71,s*3.58,4.22,4.5,.44,plaster);
-    block(16.13,.69,s*3.79,5.28,7.91,.42,plaster);
+    for(const wall of naveWalls(s)) block(...wall,plaster);
     surface(0);
     for(let i=0;i<5;i++) light(f,-9.49+4.92*i,5.56*s,-s,3.19,1.93,4.23,false,true);
     light(f,16.13,3.58*s,-s,2.6,1.78,4.4,false,true);

@@ -1,11 +1,12 @@
 import {quad,tri,ring,surface,tint,randomStream,TAU} from './mesh.js';
 import {candle,chandelier,cross,panel,rosette,shaft,gold,bronze,ebony,red,ivory,green,walnut} from './fittings.js';
 
+export const logPens=[[-10,8,8,5.99],[0,12,12,7.78]];
 function timber(f) {
   const {block,p}=f, rnd=randomStream(709);
   // A boarded pavement, then the inner faces of the two log pens.
   surface(61);
-  for(const [u,w,d,h] of [[-10,8,8,5.99],[0,12,12,7.78]]) {
+  for(const [u,w,d,h] of logPens) {
     for(let j=0;j<d*4;j++)
       block(u,.455,-d/2+.125+j*.25,w,.045,.245,tint(0xad7b50,.88+.22*rnd()));
     for(const s of [-1,1]) {

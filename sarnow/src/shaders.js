@@ -78,6 +78,7 @@ void main(){
   // Twelve bits per coordinate preserve the contours of the painted carvings.
   if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,kind);
+#ifndef PALACE_INTERIOR
   // Instanced peonies. The fourth field is 2 + the turn of the root.
   // The same phase clips each whole head in the camera, shadow and lake.
   if(stem.w>=2.) {
@@ -116,12 +117,14 @@ void main(){
     pigment.rgb*=.91+.19*cos(turn*3.1);
     if(paint.a==3.) pigment.r+=.044*sin(turn);
   }
+#endif
   if(model[3].w>0.) {
     pos=(model*vec4(vertex,1.)).xyz;
     n=mat3(model)*n;
     // Keep the grain attached to each piece of timber as the boat turns.
     pictureUV=paint.a==24.?vec2(vertex.x+vertex.y,vertex.z):vec2(vertex.z+vertex.y,vertex.x);
   }
+#ifndef PALACE_INTERIOR
   if(paint.a==6.){
     float a=-clock*.31;
     mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -147,6 +150,7 @@ void main(){
     n.xz=turn*n.xz;
     pigment.a=paint.r>130.?18.:0.;
   }
+#endif
   vec3 d=pos-eye;
   float z=dot(d,forwardDir);
   gl_Position= depthOnly ? vec4(shadowPosition(pos),1.) :

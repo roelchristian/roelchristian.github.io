@@ -15,6 +15,14 @@ export function drawCommands(gl,multi,meter) {
       if(meter?.enabled) meter.count(count);
       gl.drawElements(mode,count,type,offset);
     },
+    arrays:multi?.multiDrawArraysWEBGL && ((mode,first,counts,n)=>{
+      if(meter?.enabled) {
+        let total=0;
+        for(let i=0;i<n;i++) total+=counts[i];
+        meter.count(total);
+      }
+      multi.multiDrawArraysWEBGL(mode,first,0,counts,0,n);
+    }),
     indexed(mode,counts,type,offsets,n) {
       if(meter?.enabled) {
         let total=0;

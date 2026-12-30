@@ -5,7 +5,11 @@ import {holdLight,refreshMirror,resolutionBudget} from './frameBudget.js';
 import {preparePalace} from './palaceRender.js';
 import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
-import {buildService,serviceLight,serviceFragment,kitchenDepth} from './serviceInterior.js';
+import {indoorRanges,indoorDrawer,servicePartitions,wallVisibility} from './indoorMesh.js';
+import {prepareRooms} from './roomGeometry.js';
+import {kitchen,lower,upper,flight,serviceFloor,serviceDoors} from './servicePlan.js';
+import {serviceFragment,kitchenDepth} from './serviceInterior.js';
+import {interiorView} from './interiorView.js';
 import {house} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
@@ -16,7 +20,6 @@ import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
 import {palaceFragment,washWidth,washHeight} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
-import {buildFamilyChapel} from './familyChapel.js';
 import {makeClapper,clapperPose} from './belfry.js';
 import {greek,latin,family} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
@@ -300,8 +303,18 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1,lastMove=0,positionKey;
   let last='', lastWater=-1, drawHorse, lastHorse;
-  let palace, rooms,chapelMesh,fall,serviceShader,serviceWash;
-  const serviceMeshes=new Map();
+  let palace,rooms,fall,serviceShader,serviceWash;
+  function furnishPalace(approaching) {
+    const interior=getPalace(approaching);
+    if(!interior) return;
+    rooms=interior.draw;
+    texture(11,washWidth,washHeight,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,interior.lights);
+    gl.bindVertexArray(null);
+  }
+  const indoor=prepareRooms(gl,upload,!lightweight);
+  const drawRoom=indoorDrawer(gl,commands);
+  const kitchenWalls=servicePartitions(kitchen,serviceFloor);
+  const annexeWalls=[...servicePartitions(lower,serviceFloor),...servicePartitions(upper,serviceFloor+flight)];
   const kitchenSize=Math.min(size,1536);
   let kitchenCaster,kitchenSun;
   function castKitchen(mesh,now,running) {
@@ -360,7 +373,23 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
     // arrival still requests both straight away in the indoor pass.
     if(!enclosed && Math.abs(x)<54 && z> -66 && z<20) {
       loadCollections();
-      if(z> -56 && z<14) loadSurveys();
+      if(z> -56 && z<14) {
+        loadSurveys();
+        if(!rooms && !lightweight) furnishPalace(true);
+      }
+    }
+    if(!enclosed && !lightweight) {
+      if(Math.abs(x-family.x)<23 && Math.abs(z-family.z)<23) {
+        indoor.approach('chapel');
+        loadStatuary();
+      } else if(x>32 && x<101 && z<0 && z> -84) {
+        let nearest,dist=18**2;
+        for(const door of serviceDoors) {
+          const d=(x-door.x)**2+(z-door.z)**2;
+          if(d<dist) {nearest=door;dist=d;}
+        }
+        if(nearest) indoor.approach(nearest.service);
+      }
     }
     if(chapel) loadStatuary();
     if(parish || x< -660 && z< -30 && z> -150) loadPaintings();
@@ -389,7 +418,9 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
       lastLight=now;
     }
     const wickets=wicketAngles(x,z,still);
-    const recast=!camera.inPalace && !camera.service && cast(x,z,angle,light.sun,wickets,now,running);
+    // The chapel has its own window and candle lighting, independent
+    // of the landscape shadow map. Keep the last outdoor map for exit.
+    const recast=!enclosed && cast(x,z,angle,light.sun,wickets,now,running);
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
@@ -404,7 +435,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
     function pass(reflect) {
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
-      const seen=reflect?viewTest(eye,f,right,u,fx,fy):inView;
+      const seen=reflect?viewTest(eye,f,right,u,fx,fy):interiorView(camera,inView);
       gl.bindFramebuffer(FB,reflect?mirror:null);
       gl.viewport(0,0,reflect?w:width,reflect?h:height);
       gl.activeTexture(gl.TEXTURE2);
@@ -422,23 +453,18 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
       }
       if(camera.service) {
+        const interior=indoor.get(camera.service);
         if(!serviceShader) {
-          serviceShader=program(meshVertex,serviceFragment);
+          serviceShader=program('#define PALACE_INTERIOR\n'+meshVertex,serviceFragment);
           // Unit 2 is otherwise used for lake reflections, rebound each pass.
-          serviceWash=texture(2,480,384,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,serviceLight());
-        }
-        if(!serviceMeshes.has(camera.service)) {
-          const mesh=localMesh(()=>buildService(camera.service));
-          upload(mesh);
-          serviceMeshes.set(camera.service,mesh);
+          serviceWash=texture(2,480,384,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,indoor.lights);
         }
         gl.bindTexture(T,serviceWash);
-        const interior=serviceMeshes.get(camera.service);
         if(camera.service==='kitchen') castKitchen(interior,now,running);
         set(serviceShader);
         gl.uniform3fv(serviceShader.u.kitchenSun,kitchenSun??light.sun);
         gl.uniform1f(serviceShader.u.kitchenScale,kitchenSize/size);
-        draw(interior);
+        drawRoom(interior,wallVisibility(camera,seen,camera.service==='kitchen'?kitchenWalls:annexeWalls));
         return;
       }
       if(camera.inPalace) {
@@ -446,9 +472,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
           loadSurveys();
           loadCollections();
           palace=program('#define PALACE_INTERIOR\n'+meshVertex,palaceFragment);
-          const interior=getPalace();
-          rooms=interior.draw;
-          texture(11,washWidth,washHeight,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,interior.lights);
+          if(!rooms) furnishPalace(false);
         }
         set(palace);
         gl.uniform1f(palace.u.ice,report.ice);
@@ -464,26 +488,23 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
       gl.uniform4fv(land.u.wickets,wickets);
       gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);
       gl.uniform1f(land.u.clock,seconds);
-      gl.uniform3fv(land.u.shadowOrigin,origin);
+      gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
       if(chapel) {
-        if(!chapelMesh) {
-          chapelMesh=localMesh(buildFamilyChapel);
-          upload(chapelMesh);
-        }
         gl.uniform4f(land.u.interior,family.x,22,family.z,5);
-        draw(chapelMesh);
+        drawRoom(indoor.get('chapel'),seen);
         return;
       }
       // Both landings must be visible from the half-landing.
       if(camera.inSee) for(const plan of [upperHouse,northCellar]) {
         if(!seeFloors.has(plan)) {
           const mesh=localMesh(plan.build);
+          Object.assign(mesh,indoorRanges(mesh.data));
           upload(mesh);
           seeFloors.set(plan,mesh);
         }
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,4);
-        draw(seeFloors.get(plan));
+        drawRoom(seeFloors.get(plan),seen);
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       }
       const pixel=reflect?1/Math.max(305,h*fy*.45):detailScale;
@@ -566,7 +587,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
     const fountainVisible=day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,rowing?.yaw,rowing?.stroke].join(',');
+    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke].join(',');
     let mirrored=false;
     if(!lakeVisible) {
       reflectedView=null;

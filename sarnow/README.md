@@ -136,7 +136,7 @@ Open **Settings** (`,`) → **Advanced** and enable **Show FPS and rendering sta
 
 The outdoor model retains its full geometry within 30 metres. Farther out, the renderer measures the projected size of fine details and staggers their removal over distance. The same approach on foot and on horseback shows the same details. The woods load ahead of the rider in every direction and change one group of stems at a time. A direct jump into an unfamiliar wood can briefly leave distant stands filling in.
 
-A worker prepares the palace while the visitor is outdoors. Direct indoor links and browsers without module workers can build the same interior locally on entry. Solid walls and floors hide furniture, with openings retained for doors, arches and stairwells. The minimap reuses a larger background while the arrow and nearby discoveries move over it.
+A worker prepares the four palace floors while the visitor is outdoors. The kitchen, annexe and family chapel load on approach. Direct visits, lighter graphics and browsers without workers can build the same interiors locally on entry. The renderer groups nearby surfaces and skips groups hidden by solid walls or floors. Doorways, arches, stairwells and views through windows remain open. Browsers with WebGL multi-draw can submit several visible groups in a single call. The chapel uses its own lighting without updating the estate shadow map. The minimap reuses a larger background while the arrow and nearby discoveries move over it.
 
 Under sustained rendering load the 3D canvas can step down to 68% of its usual linear resolution. The interface and maps keep their own resolution. With time-lapse off, the 3D view returns to its full resolution after 0.9 seconds at rest. When time-lapse is running, sunlight and sky continue to change between shadow updates. The lake reuses its previous reflection for short intervals, with immediate refreshes for large camera changes.
 
@@ -236,6 +236,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | renderStats.js | Completed frame timing and per-frame WebGL draw statistics |
 | renderer.js | Camera, local shadow map and planar lake reflection |
 | visibility.js, detail.js, frameBudget.js | View and shadow bounds, distance detail, adaptive resolution and refresh timing |
+| indoorMesh.js, interiorView.js | Interior visibility, wall projections and grouped drawing |
+| roomGeometry.js, roomWorker.js | Background preparation of service buildings and family chapel |
 | palaceGeometry.js, palaceWorker.js, palaceRender.js | Background preparation, staged uploads and interior visibility |
 | map.js | North-up minimap, heading and interactive estate plan |
 | pads.js | Simultaneous pointer controls, pace and levelling |
