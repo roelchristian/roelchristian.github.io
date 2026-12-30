@@ -1,4 +1,3 @@
-import {galleryHeight} from './libraryGallery.js';
 import {serviceDoor,serviceDoors,crossService,serviceFloor} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
@@ -431,14 +430,15 @@ const palaceViews={
 
 export function start() {
   const params=new URLSearchParams(location.search);
-  const entry=params.get('view');
+  const requested=params.get('view');
+  const entry=requested==='library-gallery'?'library':requested;
   riding=params.has('ride');
   const destinations={peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   const garden=gardenViews.find(v=>v.slug===entry) ||
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
   if(garden) go(views.indexOf(garden));
   else go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
-  if(Object.hasOwn(palaceViews,entry) || ['palace','first-floor','library','library-gallery','map-room','state-stair'].includes(entry)) {
+  if(Object.hasOwn(palaceViews,entry) || ['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
     if(Object.hasOwn(palaceViews,entry)) {
       const [e,x,yaw,pitch,upper]=palaceViews[entry];
@@ -446,8 +446,6 @@ export function start() {
       Object.assign(camera,{x,z:-11-e,yaw,pitch});
     }
     if(entry==='library') Object.assign(camera,{x:-11.44,z:-5.01,yaw:-1.19,pitch:.062});
-    if(entry==='library-gallery') Object.assign(camera,{x:-19.48,z:-5.42,yaw:1.3,pitch:-.54,
-      palaceRise:galleryHeight,y:22+galleryHeight+eyeHeight(false)});
     if(entry==='map-room') Object.assign(camera,{x:-21.96,z:-5.26,yaw:-.97,pitch:-.14});
     if(entry==='state-stair') Object.assign(camera,{x:-10.82,z:-16.595,yaw:-Math.PI/2,pitch:.27});
     if(entry==='first-floor') Object.assign(camera,{palaceRise:storey,y:22+storey+eyeHeight(false)});

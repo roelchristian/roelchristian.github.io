@@ -93,9 +93,9 @@ for(const [e,s] of [[-6.18,-11.24],[-6.18,-19],[-5.93,-21.96],[-5.93,-22.54],
 assert.match(palaceRoom(reader.x,reader.z),/Family archive/);
 console.log('Library, map drawers, furniture and archive route passed.');
 
-// The stair, stove and roll rack have footprints on the map. Keep their
+// The ladder, stove and roll rack have footprints on the map. Keep their
 // fronts approachable on foot and leave the long side of each table free.
-for(const [e,s] of [[-3.23,-11.23],[-6.71,-13.68],[-6.52,-24.43],
+for(const [e,s] of [[-3.28,-12.24],[-6.71,-13.68],[-6.52,-24.43],
   [-5.2,-14.8],[-4.65,-24.6],[-6.56,-23.73]]) {
   assert(insidePalace(s,-11-e),'Cannot approach fitting at '+[e,s]);
 }

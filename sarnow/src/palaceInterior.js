@@ -216,15 +216,9 @@ void main() {
   if(!upper && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77) {
     float lamp=min(length(pos-vec3(-16.09,23.336,-6.93)),min(length(pos-vec3(-17.83,23.22,-3.84)),length(pos-vec3(-27.32,23.6,-7.76))));
     lit+=base*vec3(1.,.72,.33)*(.18+.67*dusk)/(1.+lamp*lamp*1.83);
-    vec3 pendant=pos.x> -20.8?vec3(-15.93,25.34,-6.33):vec3(-24.62,25.07,-7.48);
+    vec3 pendant=pos.x> -20.8?vec3(-15.97,25.34,-6.93):vec3(-24.62,25.07,-7.48);
     vec3 ray=pendant-pos;
     float pool=(.48+.52*max(0.,dot(N,normalize(ray))))/(1.+.56*dot(ray,ray));
-    // The gallery shades the shelves below and the return over the door.
-    if(pos.x> -20.58 && h<2.69) {
-      float east=smoothstep(7.56,8.74,-pos.z)*smoothstep(13.3,14.3,-pos.x);
-      float north=smoothstep(18.5,19.9,-pos.x)*smoothstep(4.13,4.87,-pos.z);
-      lit*=1.-.27*max(east,north)*smoothstep(.1,2.65,h);
-    }
     lit+=base*vec3(1.,.79,.55)*(.13+1.23*dusk)*pool;
   }
   if(!upper && pos.x> -10. && pos.x<28.) {

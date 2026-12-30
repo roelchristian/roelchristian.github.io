@@ -1,7 +1,6 @@
 // Plate XXXI, rooms 8 and 9. Metres east and south, as in palacePlan.
 // Each case faces away from the wall. The atlas gives the cross-wall
 // cases. The long runs, working furniture and fittings are interpretations.
-import {buildGallery,galleryHeight} from './libraryGallery.js';
 import {box,quad,tri,ring,randomStream,tint,surface,TAU} from './mesh.js';
 
 const dark=0x43291e, oak=0x78472a, edge=0x986039, inset=0x57311e;
@@ -13,18 +12,18 @@ const sides=[-1,1];
 const cases=[
   // centre, width, number of bays, direction of front, contents
   [-7.625,-10.49,.83,1,'N'],[-3.59,-10.49,3.32,3,'N'],
-  [-7.625,-20.31,.83,1,'S'],[-3.59,-20.31,3.32,3,'S','lower'],
-  [-1.74,-17.6,4.94,5,'W','lower'],
+  [-7.625,-20.31,.83,1,'S'],[-3.59,-20.31,3.32,3,'S'],
+  [-1.74,-12.16,2.54,2,'W'],[-1.74,-17.6,4.94,5,'W'],
   [-7.625,-21.29,.83,1,'N','folios'],[-3.59,-21.29,3.32,3,'N','folios'],
   [-1.76,-24.95,2.86,3,'W','plans'],[-3.39,-27.29,2.46,2,'S','plans']
 ];
 const chairs=[[-4.07,-18.18,1],[-4.07,-13.76,-1],[-7.25,-18.86,1],[-7.24,-11.71,-1]];
 const tables=[[-4.07,-15.97,1.40,3.26],[-3.52,-24.62,1.34,2.28]];
 const globe=[-7.26,-23.73],stand=[-7.16,-17.83];
-const stove=[-7.58,-13.68,.94,.92];
+const steps=[-2.44,-12.24,1.02,.56], stove=[-7.58,-13.68,.94,.92];
 const rollRack=[-7.41,-24.43,1.09,.5];
 const loose=[
-  stove, rollRack,
+  steps, stove, rollRack,
   ...tables,...chairs.map(([e,s])=>[e,s,e< -7?.76:.64,e< -7?.78:.68]),[...globe,.88,.88],[...stand,.56,.56]
 ];
 const fixtures=cases.map(([e,s,w,,face,kind])=>{
@@ -94,10 +93,9 @@ function books(p,left,w,y,space,random,folio) {
 }
 
 function cabinet([e,s,w,n,face,kind],random) {
-  const upper=kind==='upper', lower=kind==='lower';
-  const {p,block:B}=frame(e,s,face,upper?galleryHeight:0);
+  const {p,block:B}=frame(e,s,face);
   const plans=kind==='plans', folio=kind==='folios';
-  const h=plans?1.04:folio?2.89:upper?1.99:lower?2.65:3.93, d=plans?(face==='W'?.51:.71):.46, f=d/2;
+  const h=plans?1.04:folio?2.89:3.93, d=plans?(face==='W'?.51:.71):.46, f=d/2;
   const bay=(w-.08)/n;
   material(61);
   B(0,-f+.032,.04,w,.055,h-.09,0x281911);
@@ -109,8 +107,8 @@ function cabinet([e,s,w,n,face,kind],random) {
   if(!plans) {
     B(0,f+.025,h-.211,w+.03,.08,.042,edge);
     for(let k=.05;k<w;k+=.086) B(k-w/2,f+.032,h-.244,.046,.047,.039,oak);
-    // Only the full-height cases have a brass rail for a portable ladder.
-    if(!kind) {
+    // The ladder hooks onto the rail, clear of the book spines.
+    if(!folio) {
       for(let j=0;j<=n;j++) B((j-n/2)*bay,f+.064,3.064,.042,.127,.032,brass);
       material(69);
       B(0,f+.131,3.064,w,.035,.035,brass);
@@ -141,7 +139,7 @@ function cabinet([e,s,w,n,face,kind],random) {
       }
       continue;
     }
-    if(!upper) for(const sign of sides) {
+    for(const sign of sides) {
       const u=x+sign*width/4;
       B(u,0,.18,width/2-.008,d,.58,oak);
       B(u,f+.006,.232,width/2-.084,.017,.468,edge);
@@ -149,9 +147,9 @@ function cabinet([e,s,w,n,face,kind],random) {
       B(u,f+.028,.277,width/2-.16,.015,.378,oak);
       B(x+sign*.05,f+.037,.51,.034,.055,.042,brass);
     }
-    const rows=folio?4:upper?5:lower?6:9,start=upper?.18:.76,step=(h-start-.18)/rows;
+    const rows=folio?4:9,step=(h-.94)/rows;
     for(let k=0;k<rows;k++) {
-      const y=start+k*step;
+      const y=.76+k*step;
       B(x,0,y,width,d+.024,.034,oak);
       B(x,f+.015,y+.023,width,.014,.011,edge);
       books(p,x-width/2+.006,width-.012,y+.034,step-.034,random,folio);
@@ -358,11 +356,11 @@ function maps() {
   east.block(0,.058,1.657,1.959,.021,1.856,brass);
   print(east.p(-.961,.071,3.49),east.p(.961,.071,3.49),
     east.p(.961,.071,1.68),east.p(-.961,.071,1.68),104);
-  const elevation=frame(-5.981,-20.545,'S');
-  elevation.block(0,0,3.425,1.323,.082,.796,dark);
-  elevation.block(0,.043,3.462,1.256,.022,.722,brass);
-  print(elevation.p(-.609,.056,4.162),elevation.p(.609,.056,4.162),
-    elevation.p(.609,.056,3.483),elevation.p(-.609,.056,3.483),108);
+  const elevation=frame(-6.129,-20.545,'S');
+  elevation.block(0,0,2.901,1.512,.082,.796,dark);
+  elevation.block(0,.043,2.938,1.44,.022,.722,brass);
+  print(elevation.p(-.7,.056,3.64),elevation.p(.7,.056,3.64),
+    elevation.p(.7,.056,2.957),elevation.p(-.7,.056,2.957),108);
   const table=frame(-3.52,-24.62),sheet=(x,z)=>table.p(x,z,.862);
   table.block(0,0,.854,1.16,1.09,.006,paper);
   rect(sheet(-.55,-.503),sheet(.55,-.503),sheet(.55,.503),sheet(-.55,.503),102);
@@ -434,6 +432,31 @@ function curtains(s,mapRoom) {
     for(let j=0;j<6;j++) B(side*(.528+j*.106),.066,4.365,.022,.109,.078,brass);
   }
   material(61);
+}
+
+function ladder() {
+  const {p,block:B}=frame(steps[0],steps[1],'W');
+  const depth=h=>.455-h*.283;
+  material(61);
+  for(const side of sides) {
+    const x=.245*side;
+    // Raked side rails with square feet and hooks over the fixed bar.
+    const end=(i,j,h)=>p(x+i*.024,depth(h)+.043*j,h);
+    for(const i of sides) {
+      quad(end(i,1,0),end(i,-1,0),end(i,-1,3.19),end(i,1,3.19),oak);
+      quad(end(1,i,0),end(-1,i,0),end(-1,i,3.19),end(1,i,3.19),edge);
+    }
+    B(x,.444,0,.058,.098,.071,dark);
+    material(69);
+    B(x,-.467,3.133,.058,.163,.062,brass);
+    B(x,-.536,3.039,.057,.029,.125,brass);
+    material(61);
+  }
+  for(let j=1;j<=10;j++) {
+    const h=j*.277;
+    B(0,depth(h),h,.458,.119,.034,oak);
+    B(0,depth(h)+.06,h+.018,.457,.009,.016,edge);
+  }
 }
 
 // A flued tiled stove on the masonry pier between the library windows.
@@ -584,13 +607,70 @@ function pendant(e,s,h) {
   material(61);
 }
 
+function chandelier() {
+  // Central oil font and opaline shade, with six small candle branches.
+  const [e,s]=tables[0], bronze=0x97662f, gilt=0xe1ba71;
+  const turn=(x,z,h,r,d,t,col,n=12)=>ring(...point(x,z,h),r,d,t,col,n);
+  function rod(a,b,r,col,n=6) {
+    const [x,y,h]=b.map((v,i)=>v-a[i]);
+    const theta=Math.atan2(y,x), elevation=Math.atan2(h,Math.hypot(x,y));
+    const u=Math.cos(theta),v=Math.sin(theta),m=Math.sin(elevation),l=Math.cos(elevation);
+    function edge(p,i) {
+      const c=r*Math.cos(i*TAU/n),s=r*Math.sin(i*TAU/n);
+      return point(p[0]-v*c-u*m*s,p[1]+u*c-v*m*s,p[2]+l*s);
+    }
+    for(let j=0;j<n;j++) quad(edge(a,j),edge(b,j),edge(b,j+1),edge(a,j+1),col);
+  }
+  const T=(h,r,d,t,c)=>turn(e,s,h,r,d,t,c,24);
+  material(0);
+  T(4.89,.5,.056,.565,0xd9c7a5);
+  T(4.855,.39,.044,.43,0xf2e5cc);
+  material(69);
+  T(4.72,.057,.14,.213,bronze);
+  T(4.677,.08,.052,.083,gilt);
+  T(3.91,.019,.79,.019,bronze);
+  T(3.83,.044,.106,.096,gilt);
+  T(3.36,.027,.48,.028,bronze);
+  T(2.779,.012,.11,.079,gilt);
+  T(2.88,.075,.162,.205,bronze);
+  T(3.04,.208,.079,.174,gilt);
+  T(3.119,.174,.071,.086,bronze);
+  T(3.19,.093,.087,.093,gilt);
+  material(100);
+  T(3.27,.314,.053,.314,0xffe5a8);
+  T(3.323,.314,.149,.218,0xffedbd);
+  T(3.472,.218,.104,.101,0xfff3d3);
+  material(69);
+  T(3.255,.324,.026,.324,bronze);
+  T(3.574,.109,.021,.11,gilt);
+  for(let j=0;j<6;j++) {
+    const a=j*TAU/6;
+    const p=(r,h)=>[e+r*Math.cos(a),s+r*Math.sin(a),h];
+    if(j%2===0) {
+      rod(p(.053,4.71),p(.328,3.265),.011,bronze);
+      rod(p(.328,3.265),p(.14,3.013),.012,gilt);
+    }
+    const scroll=[[.137,3.015],[.244,3.024],[.389,3.158],[.48,3.176],
+      [.54,3.136],[.55,3.068],[.503,3.032],[.454,3.075],[.47,3.113]];
+    for(let i=1;i<scroll.length;i++) rod(p(...scroll[i-1]),p(...scroll[i]),.021,bronze);
+    const [u,v]=p(.482,0);
+    turn(u,v,3.165,.022,.12,.032,gilt);
+    turn(u,v,3.285,.029,.036,.092,bronze);
+    turn(u,v,3.32,.092,.012,.09,gilt);
+    turn(u,v,3.332,.041,.058,.037,bronze);
+    material(0);turn(u,v,3.39,.023,.194,.022,0xffeaca);
+    material(100);turn(u,v,3.584,.014,.052,.001,0xffca69);
+    material(69);
+  }
+}
+
 function fittings() {
   for(const s of [-11.95,-15.42,-19,-22.58]) curtains(s,s< -20);
-  buildGallery();
+  ladder();
   tiledStove();
   writingSet();
   portfolios();
-
+  chandelier();
   pendant(-3.52,-24.62,2.84);
 }
 
@@ -602,8 +682,6 @@ export function buildLibrary() {
   const random=randomStream(1895);
   rug(-4.21,-15.61,3.67,6.97);
   for(const item of cases) cabinet(item,random);
-  cabinet([-1.74,-16.87,6.30,6,'W','upper'],random);
-  cabinet([-3.59,-20.31,3.32,3,'S','upper'],random);
   tables.forEach(table);
   fittings();
   chairs.forEach(chair);

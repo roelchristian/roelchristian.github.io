@@ -1,4 +1,3 @@
-import {libraryLevel,deck,galleryEdge,spiral as librarySpiral} from './libraryGallery.js';
 import {glassRoom,gardenMap} from './glassPlan.js';
 import {serviceMap,servicePlan} from './servicePlan.js';
 import {house} from './grounds.js';
@@ -95,8 +94,6 @@ function roomLabels({walls,openings},rooms) {
   return grid;
 }
 export function palaceRoom(x,z,rise=0) {
-  const gallery=libraryLevel(x,z,rise);
-  if(gallery) return '8 · '+gallery;
   const level=Number(upstairs(rise));
   const keys=level?firstRooms:rooms;
   labels[level]??=roomLabels(level?firstPlan:groundPlan,keys);
@@ -104,37 +101,8 @@ export function palaceRoom(x,z,rise=0) {
   return room?room[2]+' · '+room[3]:'Palace · Passage';
 }
 
-function galleryPlan(ctx,c,active,scale) {
-  ctx.save();
-  ctx.fillStyle=c.route;
-  ctx.globalAlpha=active?.61:.17;
-  for(const [e,s,u,v] of deck) ctx.fillRect(e,s,u-e,v-s);
-  ctx.globalAlpha=1;
-  ctx.strokeStyle=c.route;
-  ctx.lineWidth=Math.max(.09,.85/scale);
-  if(!active) ctx.setLineDash([.3,.19]);
-  ctx.beginPath();
-  for(const [e,s] of galleryEdge) ctx.lineTo(e,s);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  const {e,s,r,count}=librarySpiral;
-  ctx.beginPath();ctx.arc(e,s,r,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=c.halo;
-  ctx.lineWidth=.064;
-  for(let j=0;j<count;j+=scale<8?2:1) {
-    const a=j*2*Math.PI/count;
-    ctx.beginPath();ctx.moveTo(e,s);ctx.lineTo(e+r*Math.cos(a),s+r*Math.sin(a));ctx.stroke();
-  }
-  ctx.fillStyle=c.dot;
-  ctx.beginPath();ctx.arc(e,s,.17,0,Math.PI*2);ctx.fill();
-  const dir=active?1:-1, y=s-dir*1.11;
-  ctx.beginPath();ctx.moveTo(e-.58,y+dir*.35);
-  ctx.lineTo(e-.88,y-dir*.26);ctx.lineTo(e-.28,y-dir*.26);ctx.fill();
-  ctx.restore();
-}
-
-function palace(ctx,c,rise,scale,gallery) {
-  const upper=!gallery && upstairs(rise);
+function palace(ctx,c,rise,scale) {
+  const upper=upstairs(rise);
   const {walls,windows,outerDoors,columns,thickness:t}=upper?firstPlan:groundPlan;
   ctx.fillStyle=c.halo;
   ctx.fillRect(-9,-28,19,56);
@@ -156,7 +124,6 @@ function palace(ctx,c,rise,scale,gallery) {
   marks(outerDoors,c.route);
   ctx.fillStyle=c.stone;
   for(const [e,s,u,v] of (upper?firstFurniture:groundFurniture)) ctx.fillRect(e,s,u-e,v-s);
-  if(!upper) galleryPlan(ctx,c,gallery,scale);
   // Give the flights that can be entered on this floor more contrast.
   flights.forEach((group,i)=>{
     const [,,east,south]=stairWells[i];
@@ -275,7 +242,7 @@ export function indoorTitle(camera,survey) {
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
   if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
-  if(camera.inPalace) return libraryLevel(camera.x,camera.z,camera.palaceRise) || (upstairs(camera.palaceRise)?'First floor':'Ground floor');
+  if(camera.inPalace) return upstairs(camera.palaceRise)?'First floor':'Ground floor';
   if(camera.parish===family) {
     if(camera.stair) return 'Organ stair';
     if(camera.loft) return 'Organ loft';
@@ -372,7 +339,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   const southOrigin=island?centre.x:camera.inPalace?0:site?.x??-31;
   ctx.translate(camera.z-eastOrigin,southOrigin-camera.x);
   if(island) belvedere(ctx,c,camera.gallery);
-  else if(camera.inPalace) palace(ctx,c,camera.palaceRise,scale,libraryLevel(camera.x,camera.z,camera.palaceRise));
+  else if(camera.inPalace) palace(ctx,c,camera.palaceRise,scale);
   else if(site===family) chapelMap(ctx,c,camera.loft);
   else if(camera.belfry || camera.stair?.tower) tower(ctx,c);
   else if(site) church(ctx,c,site);

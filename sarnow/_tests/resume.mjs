@@ -64,3 +64,12 @@ assert.equal(readVisit(),undefined);
 sessionStorage.getItem=()=>{throw Error('disabled');};
 assert.equal(readVisit(),undefined);
 console.log('Reload, viewpoints, interiors, both skiffs, time and invalid saves passed.');
+
+// Visits saved on the former library stair or gallery return to the aisle.
+for(const [x,z,palaceRise] of [[-19.48,-5.42,2.8],[-12.39,-8.93,1.4]]) {
+  const c=restore({inPalace:true,x,z,palaceRise});
+  assert.ok(c.inPalace);
+  assert.equal(c.palaceRise,0);
+  assert.equal(c.y,22+eyeHeight(false));
+  assert.deepEqual([c.x,c.z],[-11.44,-5.01]);
+}
