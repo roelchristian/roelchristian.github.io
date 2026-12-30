@@ -126,6 +126,7 @@ void main(){
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
      (kind==21. && (frostShutdown || ordinal<106. || ordinal>304.)) || // jets
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
+     (kind==248. && (ordinal<82. || ordinal>127.)) || // wood anemones
      (kind==249. && (ordinal<134. || ordinal>155.)) || // chestnut flowers
      (kind==247. && (ordinal<134. || ordinal>275.)) ||
      (kind==121. && !laundryOut) ||

@@ -15,6 +15,12 @@ const profiles={
   walnut:   {bark:0x686056,leaf:0x4e6534,spread:.45,fork:.24,bend:.25},
   apple:    {bark:0x564330,leaf:0x657e3a,spread:.43,fork:.23,bend:.19},
   pear:     {bark:0x4f402f,leaf:0x476334,spread:.29,fork:.25,bend:.46},
+  maple:    {bark:0x706253,leaf:0x778b39,spread:.37,fork:.24,bend:.31},
+  cherry:   {bark:0x634a3f,leaf:0x5b7733,spread:.32,fork:.27,bend:.52},
+  hawthorn: {bark:0x544639,leaf:0x52652f,spread:.53,fork:.09,bend:.27,stool:true},
+  dogwood:  {bark:0x7d4231,leaf:0x55743a,spread:.48,fork:.03,bend:.6,stool:true},
+  spindle:  {bark:0x605e41,leaf:0x71873e,spread:.32,fork:.06,bend:.48,stool:true},
+  elder:    {bark:0x766b56,leaf:0x70853d,spread:.51,fork:.08,bend:.33,stool:true},
   hazel:    {bark:0x766048,leaf:0x78883e,spread:.42,fork:.02,bend:.64}
 };
 const {sin,cos}=Math;
@@ -109,7 +115,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
   const phase=TAU*rng(),r=h*profile.spread*(.85+.28*rng());
   const shade=colour===undefined?1:.84+((colour>>8)&255)/680;
   const bark=tint(profile.bark,.87+.23*rng()),hue=tint(profile.leaf,shade*(.86+.26*rng()));
-  const stool=kind==='hazel',pollard=kind==='pollard',trail=kind==='willow';
+  const stool=kind==='hazel'||profile.stool,pollard=kind==='pollard',trail=kind==='willow';
   const fruit=kind==='apple' || kind==='pear';
   const fork=pollard?Math.min(2.45,h*.37):h*(profile.fork+.038*rng());
   const count=detail?10:5,base=[x,stool?y-.13:y+fork,z],top=[x,y+h*.93,z];
@@ -134,7 +140,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
         step(foot,phase+(i+1)*TAU/4,trunk*1.32,0),top,bark);
     }
   }
-  const kindId=stool?3:fruit?4:0;
+  const kindId=stool?3:fruit||kind==='cherry'?4:0;
   const crownHeight=trail?.68:kind==='oak'||kind==='apple'?.73:.76;
   plume([x,y+crownHeight*h,z],phase,r*1.64,h*(1-crownHeight)*2.1,tint(hue,1.04),leaf,kindId);
   for(let i=0;i<count;i++) {

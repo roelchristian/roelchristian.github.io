@@ -4,7 +4,8 @@ import {batches} from '../src/mesh.js';
 import {buildPark} from '../src/park.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {canStand,trees,ground} from '../src/estate.js';
-import {roads} from '../src/grounds.js';
+import {roads,buildings,walls} from '../src/grounds.js';
+import {ranges} from '../src/farmPlan.js';
 import {limeDrive} from '../src/parkroads.js';
 import {gateX} from '../src/parkGate.js';
 
@@ -90,9 +91,23 @@ for(const [metres,tx,tz] of [[135,35,-46],[95,35,-46],[95,0,-24.5],[75,0,-24.5],
 }
 assert.ok(trees.filter(([x,z])=>x>10 && x<27 && z< -84 && z> -145).length>=7,
   'Keep the stable side screened');
+// Check planted trunks against the as-built plan, including the
+// provision store, its wall line and both returns of the stable wall.
+const lots=[...ranges,...buildings.map(([,x,z,w,d])=>[x,z,w,d])];
+for(const [x,z,radius] of trees) {
+  if(x< -68 || x>32 || z< -193 || z> -81) continue;
+  for(const [a,b,w,d] of lots) {
+    assert(Math.abs(x-a)>=w/2+radius || Math.abs(z-b)>=d/2+radius,
+      'Tree within a service building at '+[x,z]);
+  }
+  for(const [a,b,c,d] of walls) {
+    const u=c-a,v=d-b,t=Math.min(1,Math.max(0,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));
+    assert(Math.hypot(x-a-t*u,z-b-t*v)>=radius,'Tree crosses masonry at '+[x,z]);
+  }
+}
 // Foliage material 69 keeps its needles in January. Check the upper
 // bend, the middle of the stable wall and its return by the court.
-const evergreen=[0,0,0];
+const evergreen=[0,0,0],levels=[new Set(),new Set(),new Set()];
 for(const {x,z,data} of batches.values()) {
   if(x< -64 || x>64 || z< -224 || z> -32) continue;
   const {bytes,xyz,count}=data;
@@ -100,9 +115,14 @@ for(const {x,z,data} of batches.values()) {
     if(bytes[i*20+19]!==69) continue;
     const a=xyz[i*5],b=xyz[i*5+2];
     if(a< -42 || a>33 || b< -190 || b> -82) continue;
-    evergreen[b< -150?0:b< -110?1:2]++;
+    const group=b< -150?0:b< -110?1:2;
+    evergreen[group]++;
+    const h=xyz[i*5+1]-ground(a,b);
+    if(h>1 && h<3) levels[group].add('low');
+    if(h>8) levels[group].add('high');
   }
 }
+assert(levels.every(s=>s.size===2),'Keep low and high winter cover in all three groups');
 assert.ok(evergreen.every(n=>n>500),'Gaps in the winter screen');
 // The door should enter the normal 16:9 picture early and approach
 // the centre progressively as the rider follows the curve.

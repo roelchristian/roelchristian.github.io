@@ -371,6 +371,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(!inside && ((kind===247 && (weather.day<134 || weather.day>275)) ||
             (kind===121 && !drying) ||
             (kind>=118 && kind<=120 && !harvestVisible(kind,weather.day)) ||
+            (kind===248 && (weather.day<82 || weather.day>127)) ||
             (kind===249 && (weather.day<134 || weather.day>155)) ||
             (kind===90 && (weather.day<123 || weather.day>285)) ||
             (kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||

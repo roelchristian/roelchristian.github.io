@@ -75,11 +75,12 @@ export function windSurface(kind,group,y,h) {
   herb=1+(group-8)*31;
   base=y; scale=30/h;
 }
-const groups={oak:1,walnut:1,beech:2,chestnut:2,lime:3,hornbeam:3,fir:4,spruce:4,
+// Related leaf shapes share the existing atlas and wind classes.
+const groups={maple:3,cherry:5,hawthorn:7,dogwood:7,spindle:7,elder:7,yew:4,oak:1,walnut:1,beech:2,chestnut:2,lime:3,hornbeam:3,fir:4,spruce:4,
   alder:5,birch:5,apple:5,pear:5,willow:6,pollard:6,hazel:7};
 // Atlas addresses are independent of the wind and leaf-fall groups.
 // The low two bits of red and green hold column and row, respectively.
-const plates={beech:0,fir:1,willow:2,hazel:3,oak:4,hornbeam:5,lime:6,chestnut:7,
+const plates={maple:4,cherry:11,hawthorn:4,dogwood:3,spindle:5,elder:10,yew:1,beech:0,fir:1,willow:2,hazel:3,oak:4,hornbeam:5,lime:6,chestnut:7,
   alder:8,pollard:9,walnut:10,apple:11,pear:12,spruce:13,birch:14,fern:15};
 let plate;
 export function treeWind(name,y,h,build) {

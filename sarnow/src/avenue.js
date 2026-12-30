@@ -194,46 +194,10 @@ function frameCourt(occupied) {
     const fork=avenueTree(x,z,h,randomStream(1777+x+13*z),x>0);
     // The last pair of perches looks across the bend from the new groups.
     if(side) perch('driveBend',side,...fork,h,h*.266,.6*side,-.8*side);
-    if(group===inside) continue;
-    // Hazel below the high forks screens the service yard at saddle height.
-    for(let j=0;j<5;j++) {
-      const u=x-2+2*sin(j*1.24),v=z+2.8*cos(j*1.24);
-      if(!occupied(u,v)) estateTree(u,terrain(u,v),v,3.65+1.6*sin(3.6*j+x),.065,'hazel');
-    }
   }
 }
 
-// Fir and spruce hold their needles through the bare season. Set the
-// tallest trees back towards the yards and let shorter, low-branched
-// spruces break up the view beneath them. Leave the court lawn clear.
-export function stableGrove(occupied) {
-  const belt=[
-    [-63,-183,10],[-59,-186,12],[-56,-182,8],[-53,-189,9],[-51,-185,13],
-    [-48,-181,10],[-47,-187,9],[-44,-185,11],[-42,-189,8],[-40,-184,10],
-    [-29,-187,9],[-35,-186,13],[-19,-185,11],[-41,-183,8],[-12,-183,10],
-    [-32,-182,12],[-24,-182,13],[-6,-181,7],[-38,-179,10],[-16,-179,14],
-    [-28,-178,11],[-9,-178,9],[-21,-177,10],[-34,-176,7],[3,-172,12],
-    [-11,-171,13],[-5,-171,9],[-20,-171,6],[-1,-168,14],[-14,-167,8],
-    [6,-166,11],[-8,-165,7],[14,-165,12],[1,-164,9],[9,-161,13],
-    [26,-161,9],[16,-161,9],[-2,-160,9],[21,-160,11],[13,-158,10],
-    [29,-157,8],[18,-156,11],[3,-155,8],[12,-155,7],[24,-154,12],
-    [7,-153,6],[14,-152,14],[21,-149,12],[11,-148,10],[25,-148,10],
-    [29,-147,10],[20,-144,8],[24,-143,12],[14,-143,7],[16,-141,10],
-    [20,-139,14],[29,-138,11],[15,-137,8],[26,-136,9],[19,-132,10],
-    [26,-130,13],[23,-125,10],[27,-125,10],[17,-124,9],[26,-120,12],
-    [18,-118,8],[23,-117,7],[26,-116,9],[27,-112,10],[20,-112,9],
-    [17,-111,8],[25,-109,8],[24,-105,12],[31,-103,9],[19,-102,7],
-    [24,-101,9],[15,-101,6],[31,-99,12],[24,-97,11],[19,-95,8],
-    [16,-94,7],[31.5,-90,11],[23.5,-88,9],[20,-87,6],[31,-87,8],
-    [23.5,-84,7]
-  ];
-  for(const [x,z,h] of belt) {
-    if(occupied(x,z) || trees.some(([u,v])=>Math.hypot(x-u,z-v)<2.4)) continue;
-    const w=.021*h;
-    trees.push([x,z,.37+w]);
-    estateTree(x,terrain(x,z),z,h,w,h>11 && x%2!==0?'fir':'spruce',true);
-  }
-}
+export {stableGrove} from './stableGrove.js';
 
 // The footpath divides two clumps below the fork. Keep the high backs
 // towards the village. The low edge hides the windows at the bend but
