@@ -9,7 +9,25 @@ const {place,detail,lamp}=jozef;
 const walnut=0x633925, gilt=0xc7a15b, green=0x31534c;
 const slate=0x3e5263, wine=0x732e32;
 
-// The northern sitting room, with the coffee things towards the court.
+// A lake landscape closes the passage. Just inside the sitting
+// room a silver tray for visiting cards stands on a walnut console.
+detail(-3.19,-35.11,'E',1.26,.87,'picture',0x505f57);
+place(3.57,-36.64,'N',1.39,.44,'table',walnut);
+detail(3.57,-36.64,'N',0,0,({B,R,use})=>{
+  use(69);
+  R(0,0,.8,.147,.014,.168,0xa49c8e,20);
+  R(0,0,.814,.168,.007,.158,0xe9e3cd,20);
+  R(0,0,.821,.146,.003,.146,0xb8b6ae,20);
+  use(0);
+  for(const i of [-1,1]) {
+    B(i*.036,i*.019,.824+(i+1)*.001,.096,.058,.002,0xfff4db);
+    B(i*.036,i*.019,.826+(i+1)*.001,.058,.003,.001,0x665549);
+  }
+});
+detail(3.57,-36.35,'N',1.16,.82,'picture',0x556152);
+detail(4.02,-36.64,'N',0,0,'lamp');
+
+// Coffee by the north window. Keep the way to the study clear.
 detail(2.53,-38.87,'S',3.14,3.32,personal.carpet,slate);
 place(4.14,-39.39,'W',1.93,.83,'sofa',slate);
 detail(4.14,-39.39,'W',1.93,.83,personal.settee);
@@ -17,7 +35,7 @@ place(2.32,-40.73,'S',.78,.81,'armchair',slate);
 place(3.14,-39.39,'W',.94,.66,'table',walnut);
 detail(3.14,-39.39,'W',0,0,personal.coffee);
 place(.82,-40.69,'S',.85,.81,'stove',0xbec9c4);
-place(.79,-36.94,'E',.64,.69,'armchair',wine);
+place(4.11,-37.65,'N',.69,.74,'armchair',wine);
 detail(4.6,-39.39,'W',1.72,1.11,'picture',0x4f625c);
 detail(2.79,-41.29,'S',1.47,0,'drapes',slate);
 lamp(2.3,-38.91,true);
@@ -80,14 +98,14 @@ for(const s of [-35,-39.52]) detail(-11.29,s,'E',1.48,0,'drapes',green);
 detail(-9.56,-41.29,'S',1.47,0,'drapes',green);
 lamp(-9.1,-37.46);
 place(-5.45,-37.47,'S',1.27,.59,personal.washstand);
-place(-3.85,-36.99,'W',1.34,.607,'press');
+place(-3.85,-35.15,'W',1.34,.607,'press');
 place(-5.54,-34.72,'N',1.388,.635,'chest');
 detail(-5.54,-34.72,'N',0,0,personal.brushes);
 lamp(-4.91,-36);
-place(-2.38,-37.58,'S',1.22,.482,'shelf');
-detail(-2.38,-37.58,'S',1.22,0,({B,use})=>{
+place(-.48,-37.11,'W',1.22,.482,'shelf');
+detail(-.48,-37.11,'W',1.22,0,({B,use})=>{
   use(0);
   for(let j=0;j<4;j++) for(let i=0;i<=j;i++)
     B(0,.014,.20+j*.44+i*.079,.611+.02*i,.399,.076,i%2?0xd2c8ab:0xf1e4c3);
 });
-lamp(-1.55,-37.1);
+lamp(-1.76,-37.1);

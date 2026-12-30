@@ -27,10 +27,11 @@ eastWest(-34.04, -12, 34, [[0,1.74], [2.87,1.06], [6.44,1.13], [11.65,1.06], [15
 northSouth(10, -34.04, -28);
 northSouth(21.55, -34.04, -28);
 northSouth(29.78, -34.04, -28);
-// Scheme B. Take the west end of the back passage into the bedroom.
-eastWest(-36.18, -3.32, 34, [[-1.45,.94], [2.53,1.1], [11.65,1.38], [16.31,1.2], [24.68,1.14]]);
+// Paired doors lead into 15. The smaller door beside them opens into
+// linen lobby 35, where the valet turns west to reach 18 in private.
+eastWest(-36.18, -3.32, 34, [[-1.98,.94], [1.58,1.76], [11.65,1.38], [16.31,1.2], [24.68,1.14]]);
 northSouth(-6.72,-42,-34.04,[[-38.92,1.04],[-36.59,1.0]],.24);
-northSouth(-3.32,-38,-34.04,[[-35.1,1.0]],.24);
+northSouth(-3.32,-38,-34.04,[[-37.11,.94]],.24);
 eastWest(-38,-6.72,.1,[],.22);
 northSouth(.1,-42,-36.18,[[-39.34,1.12]],.24);
 northSouth(4.79, -42, -36.18);
@@ -122,7 +123,7 @@ export const firstRooms=[
   [32.12,31.04,'32','Closets'],
   [11.48,8.55,'33','Retiring room'],
   [-6.49,18.75,'34','Morning room'],
-  [-1.73,-37.01,'35','Linen lobby'],
+  [-2.16,-37.11,'35','Linen lobby'],
   [7.24,-31.14,'36','Guest’s dressing room'],
   [5.59,-11.45,'A','State staircase'],
   [11.81,-38.71,'B','North back stair'],

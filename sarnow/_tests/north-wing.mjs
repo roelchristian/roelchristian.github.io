@@ -3,7 +3,7 @@ import {northFirst,northGround,buildNorthWing} from '../src/northWing.js';
 import {northViews} from '../src/northViews.js';
 import {groundPlan,groundFurniture,firstFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {firstPlan} from '../src/palaceFirst.js';
-import {doors,upperDoors,northDoors,doorAngle} from '../src/palaceDoors.js';
+import {doors,upperDoors,northDoors,doorAngle,doorMotion} from '../src/palaceDoors.js';
 import {storey,stairWells} from '../src/palaceStairs.js';
 import {palaceStep} from '../src/palaceAccess.js';
 import {palaceRoom} from '../src/indoorMap.js';
@@ -62,14 +62,39 @@ for(const [name,[e,x,yaw,pitch,upper]] of Object.entries(northViews)) {
   assert.equal(saved.x,x);
   assert.equal(saved.z,camera.z);
 }
+// The former public doorway and the wall between desk and linen stay solid.
+for(const s of [-35.5,-35.1,-34.7]) assert(!canWalkPalace(s,-11+3.32,firstPlan));
+assert(!canWalkPalace(-38,-11+2,firstPlan));
+assert.equal(palaceRoom(-37.11,-11+2,storey),'35 · Linen lobby');
+assert.equal(palaceRoom(-37.11,-11+4.5,storey),'18 · Józef’s dressing room');
+const entry=northDoors.find(d=>d.s===-36.18 && d.e===1.58);
+assert.equal(entry.hinges.length,2);
+assert.equal(entry.oak,false);
+// A straight walk from the entrance view opens the pair and leaves
+// the valet’s door shut, even on the diagonal approach.
+{
+  const [e,s,yaw]=northViews['jozef-entrance'];
+  const move=doorMotion(), visitor={palaceRise:storey};
+  const linen=northDoors.find(d=>d.e===-1.98 && d.s===-36.18);
+  assert(linen);
+  for(let i=0;i<=72;i++) {
+    const x=s+.05*i*Math.sin(yaw),z=-11-e-.05*i*Math.cos(yaw);
+    assert(palaceStep(visitor,x,z));
+    const angles=move(x,z,storey);
+    assert(!angles.has(linen));
+    if(Math.abs(x-entry.s)<.15) assert.equal(angles.get(entry),Math.PI/2);
+    if(i===72) assert.equal(palaceRoom(x,z,storey),'15 · Józef’s sitting room');
+  }
+}
 // The full length of both cross passages and the aisles around the long table.
 for(const [rise,route] of [
   [0,[[-10.5,-35.11],[32.4,-35.11]]], [storey,[[-2.9,-35.11],[32.4,-35.11]]],
   [0,[[14.68,-37.5],[14.68,-40.61],[23.47,-40.61],[23.47,-37.52],[14.68,-37.52]]],
   [storey,[[.04,-15.53],[-2.78,-15.53],[-2.78,-19.42],[-5.64,-19.42]]],
-  // Maciek can reach the bedroom by the back passage and the washstand.
-  [storey,[[11.65,-30.2],[11.65,-35.11],[-4.47,-35.11],[-4.92,-35.41],[-5.48,-36.59],[-8.1,-36.59],[-9.11,-38.49]]],
-  [storey,[[2.53,-35.1],[2.53,-38.05],[1.30,-38.05],[1.30,-39.34],[-1,-39.34],[-1,-39.16],[-5.92,-39.16],[-6.72,-38.92],[-8.11,-38.92],[-8.11,-37.2]]]
+  // The valet turns through 35 without crossing the sitting room or study.
+  [storey,[[11.65,-30.2],[11.65,-35.11],[-1.98,-35.11],[-1.98,-37.11],[-4.57,-37.11],[-4.57,-36.59],[-8.1,-36.59],[-9.11,-38.49]]],
+  // Visitors arrive along the north passage and enter 15, then 16 and 17.
+  [storey,[[0,-32],[0,-35.1],[1.58,-35.1],[1.58,-38.05],[1.30,-38.05],[1.30,-39.34],[-1,-39.34],[-1,-39.16],[-5.92,-39.16],[-6.72,-38.92],[-8.11,-38.92],[-8.11,-37.2]]]
 ]) {
   const walker={palaceRise:rise,x:route[0][1],z:-11-route[0][0]};
   for(const [e,s] of route.slice(1)) {

@@ -28,7 +28,7 @@ const southSchedule=[
 const northSchedule=[
   'E','N','NE','EN','WS','WN','WN','EN',
   'S','SE','SE','SW','SE','SW','SE','SW',
-  'NE','NW','NE','NW','NW',
+  'NE','N','NE','NW','NW',
   'WS','WN','WN','WS','WN','SW','ES','EN','SW'
 ];
 function fitDoors(gaps,codes,upper) {
