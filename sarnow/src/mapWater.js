@@ -1,0 +1,151 @@
+import {shore,lake,island} from './estate.js';
+import {channels,bridges} from './waterways.js';
+import {millRace} from './mill.js';
+
+// Walk only the cells crossed by the lake margin. The edge points from
+// dry ground to water. Interpolate the zero of the same signed distance
+// that determines the bank in the landscape. The island is a separate ring.
+export function shoreline() {
+  const step=2;
+  let z=450;
+  while(z>200 && shore(0,z)<0) z-=step;
+  const start=z;
+  let x=0,u=0,v=step,a=shore(0,z),b=shore(0,z+step);
+  const ring=[];
+  do {
+    const t=a/(a-b);
+    ring.push([x+t*u,z+t*v]);
+    // Inspect the opposite edge of the square on the left. Turn along
+    // either side if the water ends or fills the far edge.
+    const dx=-v,dz=u;
+    const c=shore(x+dx,z+dz);
+    if(c<0) {
+      u=dx;v=dz;b=c;
+    } else {
+      const d=shore(x+u+dx,z+v+dz);
+      if(d>=0) {
+        x+=u+dx;z+=v+dz;u=-dx;v=-dz;a=d;
+      } else {
+        x+=dx;z+=dz;a=c;b=d;
+      }
+    }
+    if(ring.length>5000) return lake;
+  } while(x!==0 || z!==start || u!==0 || v!==step);
+  return ring;
+}
+
+// Keep the mill race and bridge alignments fixed. Round short portions
+// of stream bends, and generalise small bays on the valley sheet.
+function path(points,reach,closed) {
+  const line=new Path2D(),n=points.length;
+  function towards(i,j) {
+    const [x,z]=points[i],[a,b]=points[(j+n)%n];
+    const t=Math.min(.5,reach/(Math.hypot(a-x,b-z)||1));
+    return [-(z+t*(b-z)),x+t*(a-x)];
+  }
+  line.moveTo(...(closed?towards(0,-1):[-points[0][1],points[0][0]]));
+  for(let i=closed?0:1;i<(closed?n:n-1);i++) {
+    line.lineTo(...towards(i,i-1));
+    line.quadraticCurveTo(-points[i][1],points[i][0],...towards(i,i+1));
+  }
+  if(closed) line.closePath();
+  else line.lineTo(-points.at(-1)[1],points.at(-1)[0]);
+  return line;
+}
+// Smoothing over a few metres keeps the rippled margin from flickering
+// at riding scale. Use the full trace when inspecting a landing on foot.
+let bank,streams;
+const sheets=[];
+function sheet(detail) {
+  const points=detail?(bank??=shoreline()):lake;
+  const coast=detail===1?points.filter((_,i)=>i%3===0).map((_,i)=>{
+    const n=points.length;
+    return [0,1].map(k=>{
+      let sum=0;
+      for(let j=-4;j<=4;j++) sum+=points[(3*i+n+j)%n][k]*(5-Math.abs(j));
+      return sum/25;
+    });
+  }):points;
+  const rim=path(coast,detail===2?2:detail?5:13,true);
+  const isle=path(island,detail===2?2:7,true);
+  const surface=new Path2D(rim);
+  surface.addPath(isle);
+  return {rim,isle,surface};
+}
+
+export function drawWater(ctx,centre,palette,frozen,w,h) {
+  const {water,lakeInk,shallows,ice,lawn}=palette;
+  const {x,z,scale}=centre;
+  const detail=scale>1.2?2:scale>=.15?1:0;
+  streams??=[...channels,[millRace,4]].map(([line,width])=>
+    [path(line,line===millRace?1:Math.min(6,width),false),width]);
+  const nearLake=Math.abs(x)<385+h/(2*scale) && Math.abs(z-480)<210+w/(2*scale);
+  ctx.save();
+  ctx.scale(scale,scale);
+  ctx.translate(z,-x);
+  const stroke=(path,colour,pixels)=>{
+    ctx.strokeStyle=colour;ctx.lineWidth=pixels/scale;ctx.stroke(path);
+  };
+  const edge=Math.min(1.6,.85+.55*scale, .38+6*scale);
+  const thin=Math.min(1.05,.45+7*scale);
+  // Paint all banks first, then the connected water. No seams across
+  // tributaries or at the three mouths of the lake.
+  for(const [line,width] of streams)
+    stroke(line,lakeInk,Math.max(thin,width*scale)+edge);
+  const fillChannels=()=>{
+    for(const [line,width] of streams) stroke(line,water,Math.max(thin,width*scale));
+  };
+  // A frozen lake covers the submerged ends of the channels.
+  if(frozen) fillChannels();
+  if(nearLake) {
+    const {rim,isle,surface}=sheets[detail]??=sheet(detail);
+    ctx.fillStyle=frozen?ice:water;ctx.fill(rim);
+    ctx.fillStyle=lawn;ctx.fill(isle);
+    if(detail && !frozen) {
+      ctx.save();
+      ctx.clip(surface,'evenodd');
+      const band=Math.min(13,2+9*scale);
+      ctx.globalAlpha=.27;
+      stroke(surface,shallows,band*2);
+      ctx.globalAlpha=.58;
+      stroke(surface,shallows,band);
+      ctx.restore();
+    }
+    stroke(surface,lakeInk,edge);
+  }
+  if(!frozen) fillChannels();
+  ctx.restore();
+}
+
+// Two rails along a light deck keep the road continuous over the water.
+const crossings=[...bridges,[-442.73,232.58,0,1,4.4]];
+export function drawBridges(ctx,centre,palette,w,h) {
+  const {scale}=centre;
+  if(scale<.15) return; // Decks under three pixels would obscure the stream.
+  ctx.save();
+  ctx.lineCap='butt';
+  for(const [x,z,u,v,width] of crossings) {
+    const a=(centre.z-z)*scale,b=(x-centre.x)*scale;
+    const half=(x===-442.73?4.5:9)*scale;
+    if(Math.abs(a)>w/2+half+5 || Math.abs(b)>h/2+half+5) continue;
+    const r=Math.max(1.45,width*scale/2),length=Math.max(2.1,half);
+    ctx.save();
+    ctx.translate(a,b);
+    ctx.rotate(Math.atan2(u,-v));
+    ctx.fillStyle=palette.deck;
+    ctx.fillRect(-length,-r,2*length,2*r);
+    ctx.strokeStyle=palette.bridge;
+    ctx.lineWidth=Math.min(2,.9+.21*scale);
+    ctx.beginPath();
+    const flare=Math.min(2.6,length*.21);
+    for(const sign of [-1,1]) {
+      ctx.moveTo(-length-flare,sign*(r+flare*.65));
+      ctx.lineTo(-length,sign*r);
+      ctx.lineTo(length,sign*r);
+      ctx.lineTo(length+flare,sign*(r+flare*.65));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}

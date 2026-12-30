@@ -25,11 +25,11 @@ import {borders,peonyView} from './peonies.js';
 import {roseCorners,roseSeats} from './roseWalk.js';
 import {parterreOutline,parterreScroll,urnCentres} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
-import {channels,bridges} from './waterways.js';
-import {millBuildings,millRace} from './mill.js';
+import {drawWater,drawBridges} from './mapWater.js';
+import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
-import {lake,island,trees,views,fall,terrain,onIsland} from './estate.js';
+import {trees,views,fall,terrain,onIsland} from './estate.js';
 import {cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
@@ -43,14 +43,14 @@ export function heading(yaw) {
 // Keep roads and water distinct in both the navigator and the minimap.
 const palettes={
   light:{
-    paper:'#ebefe6',ink:'#697d70',lakeInk:'#83bbc9',water:'#a6d8e3',lawn:'#c8ddba',
-    wall:'#88786c',gravel:'#fffefa',wood:'#dae7d4',verge:'#bccabb',bridge:'#845f40',
+    paper:'#ebefe6',ink:'#697d70',lakeInk:'#528798',water:'#8fc8d9',shallows:'#d2f0ef',ice:'#d7e8ed',lawn:'#c8ddba',
+    wall:'#88786c',gravel:'#fffefa',wood:'#dae7d4',verge:'#ac9978',bridge:'#765234',deck:'#f3dcb3',highway:'#ffedbd',drive:'#fffdf6',track:'#fcfaed',path:'#927d61',
     fence:'#736448',roof:'#aa9888',house:'#b6a99c',glass:'#9ebbb2',hedge:'#a6be9b',
     rose:'#e4b7ad',contour:'#a18a65a6',route:'#25617b',stone:'#ab9a70',dot:'#176853',arrow:'#196be3',halo:'#ffffff'
   },
   dark:{
-    paper:'#303236',ink:'#616469',lakeInk:'#58758e',water:'#385773',lawn:'#515c53',
-    wall:'#d3c6b8',gravel:'#858990',wood:'#3b4141',verge:'#26272a',bridge:'#d9af81',
+    paper:'#303236',ink:'#616469',lakeInk:'#79acba',water:'#305975',shallows:'#68a5b8',ice:'#8196a6',lawn:'#515c53',
+    wall:'#d3c6b8',gravel:'#858990',wood:'#3b4141',verge:'#242325',bridge:'#f2c58a',deck:'#9d8467',highway:'#edce92',drive:'#dfd8c7',track:'#b3aa99',path:'#b9ab93',
     fence:'#797c80',roof:'#b4a79a',house:'#aba299',glass:'#79959e',hedge:'#829088',
     rose:'#ba9092',contour:'#c6b9a487',route:'#99d6ff',stone:'#99938b',dot:'#e0e4eb',arrow:'#81bdff',halo:'#1d1f23'
   }
@@ -150,7 +150,7 @@ const walk=Array.from({length:48},(_,i)=>{
 // Store the network in map metres. Separate subpaths of the same width
 // share a stroke, so moving the camera only changes the transform.
 let roadPaths;
-function drawRoads(ctx,centre,scale,verge,gravel) {
+function drawRoads(ctx,centre,scale) {
   if(!roadPaths) {
     roadPaths=new Map();
     for(const [points,width] of [[walk,5],...roads,...hillRoads]) {
@@ -159,19 +159,32 @@ function drawRoads(ctx,centre,scale,verge,gravel) {
       path.moveTo(-points[0][1],points[0][0]);
       for(let i=1;i<points.length;i++) path.lineTo(-points[i][1],points[i][0]);
     }
+    // Merge the wearing surface of each wider road over the ends of
+    // its feeder lanes. Market aprons wider than 8 m go underneath.
+    const priority=width=>width>8?0:width;
+    roadPaths=[...roadPaths].sort(([a],[b])=>priority(a)-priority(b));
   }
   ctx.save();
   ctx.scale(scale,scale);
   ctx.translate(centre.z,-centre.x);
-  // Lay every verge first so no outline cuts across a junction.
-  for(const [colour,extra] of [[verge,1.2],[gravel,0]]) {
-    ctx.strokeStyle=colour;
+  const {verge,highway,drive,track,path:trail,gravel}=colours();
+  // On a phone the entire forest can fit in 80 pixels. Thin the line
+  // work continuously as the map recedes to keep the lake unobscured.
+  const pen=.39+.61*fall(.012,.12,scale);
+  // Let paths recede before the carriage roads. Lay the verges first
+  // so there is no line across the mouth of a side turning.
+  for(const outline of [true,false]) {
     for(const [width,path] of roadPaths) {
-      if(scale<.45 && width<2.1 && (width!==hillRoads[1][1] || scale<.15)) continue;
-      // At valley scale distinguish the high road, carriage drives, cart
-      // lanes and walks. Close in, the surveyed width takes over.
-      const minimum=width>=7?3.2:width>=5?2.45:width>=3.5?1.75:width>=2.5?1.25:.95;
-      ctx.lineWidth=(Math.max(minimum,width*scale)+extra*Math.min(1,minimum/2))/scale;
+      const foot=width<2.5;
+      if(scale<.15 && width<2.45) continue;
+      if(scale<.45 && width<2.1 && width!==hillRoads[1][1]) continue;
+      const minimum=width>=7?3.4:width>=5?2.7:width>=3.5?2:foot?1.1:1.55;
+      const pixels=Math.max(minimum*pen,width*scale);
+      const fine=foot && pixels<1.8;
+      if(outline && fine) continue;
+      ctx.lineWidth=(pixels+(outline?pen*(foot?.94:1.52):0))/scale;
+      const fill=width>8?gravel:width>=7?highway:width>=5?drive:track;
+      ctx.strokeStyle=outline?verge:fine?trail:fill;
       ctx.stroke(path);
     }
   }
@@ -315,7 +328,7 @@ export function miniPlacement(cache,centre,w,h) {
 
 // Switch fine roads, walls, beds, steps and boats at the same scales as
 // the full sheet, even during the slow automatic zoom beside the lake.
-const detailBand=s=>s>4?6:s>1.2?5:s>1.1?4:s>.65?3:s>.58?2:s>=.45?1:0;
+const detailBand=s=>s>4?6:s>1.2?5:s>1.1?4:s>.65?3:s>.58?2:s>=.45?1:s>=.15?0:-1;
 const mooring=boat=>boat?.aboard?'rowing':boat?.home?'home':'island';
 function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
   const {image}=cache;
@@ -378,7 +391,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
 }
 
 function paperMap(ctx,w,h,centre,camera,full,building) {
-  const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,verge,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
+  const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
   const scale=centre.scale,detail=full && scale>.59;
   const point=(x,z)=>project(x,z,centre,scale);
   function line(points,stroke,width,fill) {
@@ -406,12 +419,6 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     for(const outline of polys) line(outline,fill,.6,fill);
   if(Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre)
     forestOnMap(ctx,centre,scale,dark,w,h);
-  for(const [points,width] of [...channels,[millRace,4]]) {
-    line(points,lakeInk,width*scale+.93);
-    line(points,water,width*scale);
-  }
-  line(lake,lakeInk,1.2,camera.lakeFrozen?(dark?'#8196a6':'#d7e8ed'):water);
-  line(island,lakeInk,1,lawn);
   if(full && scale>.14) for(const [x,z,r] of trees) {
     if(Math.abs(x-centre.x)*scale>h*.5+8 || Math.abs(z-centre.z)*scale>w*.5+8) continue;
     if(r>1 || r<.49) continue;
@@ -444,7 +451,8 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     for(let i=0;i<9;i++) for(let j=0;j<9;j++)
       ellipse(111+i*6.05,-173-j*6.05,1.9,1.9,hedge,hedge,.35);
   }
-  drawRoads(ctx,centre,scale,verge,gravel);
+  drawWater(ctx,centre,colours(),camera.lakeFrozen,w,h);
+  drawRoads(ctx,centre,scale);
   if(hillInFrame && scale>.44) {
     const {x,z,yaw}=BELWEDER,c=Math.cos(yaw),s=Math.sin(yaw);
     const at=(u,v)=>[x+c*u-s*v,z+s*u+c*v];
@@ -458,10 +466,7 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     }
   }
   for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
-  for(const [x,z,a,b,w] of [...bridges,[-442.73,232.58,0,1,4.4]]) {
-    const d=x===-442.73?4.5:9;
-    line([[x-a*d,z-b*d],[x+a*d,z+b*d]],bridge,Math.max(1,w*scale));
-  }
+  drawBridges(ctx,centre,colours(),w,h);
   if(detail) for(const [x,z,a,b] of fences) line([[x,z],[a,b]],fence,.8);
   for(const [x,z,a,b,angle=0] of villageLots) {
     if((Math.abs(x-centre.x)-a-b)*scale>h/2 || (Math.abs(z-centre.z)-a-b)*scale>w/2) continue;
