@@ -1,10 +1,11 @@
 import {iceDay} from './lakeIce.js';
 import {climateChoices,defaults,weatherAt} from './weather.js';
-import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt} from './seasons.js';
+import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt,tourDay} from './seasons.js';
 
 // The estate keeps local solar time. Water, riding and other motion keep
 // real seconds even when a whole day passes in less than half a minute.
 export const speeds=[1,60,300,900,3600];
+const defaultSpeed=60;
 export function estateClock(params=new URLSearchParams(),now=()=>performance.now()) {
   const start=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(params.get('time'));
   let minutes=start ? 60*Number(start[1])+Number(start[2]) : 15*60;
@@ -26,13 +27,13 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       // Keep the fractional position across midnight and saved visits.
       phase=(phase+count/options.seasonDays)%4;
       if(Math.abs(phase-Math.round(phase))<1e-10) phase=Math.round(phase)%4;
-      day=dayAt(phase);
+      day=tourDay(phase,options.seasonDays);
     }
     invalidate();
   }
-  const lapse=Number(params.get('lapse'));
-  let running=speeds.includes(lapse), speed=running?lapse:300;
-  let previous=now(), hidden=false;
+  const lapse=Number(params.get('lapse')??defaultSpeed);
+  let running=speeds.includes(lapse), speed=running?lapse:defaultSpeed;
+  let previous=now(), hidden=false, seeks=0;
   function tick() {
     const t=now();
     if(running && !hidden) {
@@ -67,15 +68,18 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     snapshot(){return {minutes,day,running,speed,phase,serial,seed};},
     restoreCycle(saved){
       if(Number.isFinite(saved.phase) && saved.phase>=0 && saved.phase<4 &&
-         dayAt(saved.phase)===day) phase=saved.phase;
+         (dayAt(saved.phase)===day || tourDay(saved.phase,options.seasonDays)===day))
+        phase=saved.phase;
       if(Number.isSafeInteger(saved.serial) && saved.serial>0) serial=saved.serial;
       if(Number.isInteger(saved.seed) && saved.seed>=0 && saved.seed<4294967296) seed=saved.seed;
       invalidate();
     },
+    get seeks(){return seeks;},
     get day(){return day;},
     setDay(value){
       if(!Number.isInteger(value) || value<1 || value>365) return;
       tick();
+      seeks++;
       day=value;
       phase=phaseOf(day);
       serial=day;
@@ -88,6 +92,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     setHidden(value){tick(); hidden=value;},
     setMinutes(value){
       if(!Number.isFinite(value)) return;
+      seeks++;
       previous=now();
       minutes=((value%1440)+1440)%1440;
       running=false;

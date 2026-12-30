@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {weatherAt,climateChoices,defaults} from '../src/weather.js';
 import {estateClock} from '../src/daylight.js';
-import {phaseOf,dayAt,climate} from '../src/seasons.js';
+import {phaseOf,dayAt,climate,jozefBirthday} from '../src/seasons.js';
 import {resumeClock} from '../src/tourState.js';
 import {parsePreferences} from '../src/preferences.js';
 
@@ -26,7 +26,12 @@ for(const seasonDays of climateChoices.seasonDays) {
     advance(c,seasonDays);
     assert.equal(c.weather.season,seasons[(seasons.indexOf(climate(d).season)+1)%4]);
     advance(c,3*seasonDays);
-    assert.equal(c.day,d);
+    // The birthday may stand for a whole summer interval, but the
+    // fractional cycle must still come back to the chosen date.
+    assert.equal(dayAt(c.snapshot().phase),d);
+    const sameInterval=Math.floor(phaseOf(d)*seasonDays+1e-8)===
+      Math.floor(phaseOf(jozefBirthday)*seasonDays);
+    assert.equal(c.day,sameInterval?jozefBirthday:d);
   }
 }
 const a=clock();

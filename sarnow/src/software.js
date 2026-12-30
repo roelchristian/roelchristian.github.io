@@ -1,3 +1,4 @@
+import {fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
 import {hillSheet,hillMask} from './hillWalk.js';
 import {raster} from './raster.js';
 import {batches,localMesh,cross,ring,surface} from './mesh.js';
@@ -190,8 +191,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
     if(parish===funeral && !requested) loadPanel();
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
+    const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
-      camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,still].join();
+      camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.sky,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
     if(last===key && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
@@ -434,6 +436,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
       }
     }
+    if(fireworks!==null && (enclosed?throughWindow:seen)?.(fireworkBounds))
+      softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal);
     ctx.putImageData(image,0,0);
     last=key;
     if(meter.enabled) meter.submitted(now,w,h,w/innerWidth);

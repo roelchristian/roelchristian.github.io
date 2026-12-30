@@ -1,4 +1,4 @@
-import {dayAt} from './seasons.js';
+import {tourDay} from './seasons.js';
 import {weatherAt} from './weather.js';
 
 // A simple cold reserve in degree-days, scaled to a ten-day winter.
@@ -15,7 +15,7 @@ export function iceDay(day,phase,serial,seed,options) {
   // time steps need neither a frame history nor a second random stream.
   for(let back=2*length;back>=0;back--) {
     const date=back===0?day:options.seasonDays?
-      dayAt((phase+4-back/length)%4):1+(day-1-back+365)%365;
+      tourDay((phase+4-back/length)%4,length):1+(day-1-back+365)%365;
     for(let h=0;h<24;h++) {
       if(!back) hours.push({cold,closed});
       const {temp}=weatherAt(date,60*h+30,serial-back,seed,options);

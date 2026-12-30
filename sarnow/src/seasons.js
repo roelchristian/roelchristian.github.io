@@ -82,3 +82,14 @@ export function dayAt(phase) {
   const d=boundaries[i]+Math.floor((phase-i)*(boundaries[i+1]-boundaries[i])+1e-8);
   return (d-1)%365+1;
 }
+
+// In a short year each step represents a whole interval of the season.
+// Give the interval containing 28 August its festival date. Keep the
+// underlying phase unchanged so the other dates and year length hold.
+export const jozefBirthday=240;
+const birthdayPhase=phaseOf(jozefBirthday);
+export function tourDay(phase,length) {
+  if(length && Math.floor(phase*length+1e-8)===Math.floor(birthdayPhase*length))
+    return jozefBirthday;
+  return dayAt(phase);
+}

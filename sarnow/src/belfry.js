@@ -265,24 +265,36 @@ export function clapperPose(base,time,still) {
   return [c,s,0,0,-s,c,0,0,0,0,1,0,latin.x+bellV,base+deck+2.55,latin.z-bellU,1];
 }
 
-// One toll per pull. The hum lasts longer than the higher partials.
-export function toll() {
+// One context serves both the rope and the timed Angelus.
+export function bellAudio() {
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!Context) return;
+  try {
+    if(!audio || audio.state==='closed') audio=new Context();
+    if(audio.state==='suspended' || audio.state==='interrupted') audio.resume().catch(()=>{});
+    return audio;
+  } catch {
+    // The bell can still move if sound is unavailable.
+  }
+}
+
+// One toll per pull. A null outlet moves just the clapper before the
+// visitor enables audio. By hand the listener is beside the bell.
+export function toll(outlet) {
   const now=performance.now()/1000;
   if(now-lastStrike<1.35) return;
   lastStrike=now;
-  const Context=window.AudioContext||window.webkitAudioContext;
-  if(!Context) return;
-  audio??=new Context();
-  if(audio.state==='suspended') audio.resume().catch(()=>{});
-  const start=audio.currentTime+.29;
+  if(outlet===undefined) outlet=bellAudio()?.destination;
+  if(!outlet) return;
+  const context=outlet.context,start=context.currentTime+.29;
   for(const [hz,level,decay] of [[103,.063,9],[206.4,.103,7],[207,.034,7],[247,.074,5.3],
     [308,.04,4.5],[413,.075,4.8],[618,.041,2.3],[856,.022,1.25],[1196,.016,.74],[1713,.013,.34],[2640,.01,.13]]) {
-    const partial=audio.createOscillator(),gain=audio.createGain();
+    const partial=context.createOscillator(),gain=context.createGain();
     partial.frequency.value=hz;
     gain.gain.setValueAtTime(0,start);
     gain.gain.linearRampToValueAtTime(level,start+.005);
     gain.gain.exponentialRampToValueAtTime(.00001,start+decay);
-    partial.connect(gain).connect(audio.destination);
+    partial.connect(gain).connect(outlet);
     partial.start(start);partial.stop(start+decay);
   }
 }

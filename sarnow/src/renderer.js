@@ -1,3 +1,4 @@
+import {fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
 import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
@@ -409,7 +410,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const cemeterySite=funeralSite(terrain);
   const buildVault=()=>buildFamilyVault(cemeterySite);
   const buildFuneral=()=>buildFuneraryInterior(cemeterySite);
-  let light, litMinute, pending, lastLight=-Infinity;
+  let drawFireworks, light, litMinute, pending, lastLight=-Infinity;
   const lights=new Float32Array(61*3);
   function lighting(u) {
     if(u['windowLights[0]'] && u.lastLight!==light) {
@@ -515,6 +516,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const distantWater=lakeVisible && y>55 ? smoothStep(55,100,y)*smoothStep(300,505,Math.hypot(
       Math.max(0,x-lakeBounds.r,lakeBounds.l-x),Math.max(0,z-lakeBounds.f,lakeBounds.n-z))) : 0;
     const mirrorLake=lakeVisible && distantWater<1;
+    const display=fireworkFrame(camera.fireworks,still);
+    const fireworks=display!==null && outdoors && (outdoors(fireworkBounds) || mirrorLake) ? display : null;
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.
     const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight,classic);
@@ -701,6 +704,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       gl.bindVertexArray(null);
       commands.drawArrays(gl.TRIANGLES,0,3);
+      if(fireworks!==null && landscape(fireworkBounds)) {
+        drawFireworks??=fireworkRenderer(gl,program,commands);
+        drawFireworks(fireworks,set,reflect?w:width,reflect?h:height);
+      }
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.
       if(visible({x:-67,y:26,z:50},42)) {
@@ -746,7 +753,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const fountainVisible=day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke].join(',');
+    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;

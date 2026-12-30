@@ -19,6 +19,8 @@ import {walkLoftStair} from './familyChapel.js';
 import {latinApproach} from './villagePlan.js';
 import {deck,landing,walkTower,toll} from './belfry.js';
 import {latin,parishViews,churchDoor,crossThreshold,onSteps,funeralSteps,chapelDoors,churchFloor,family,funeral,crypt,hatch,vault,vaultHatch} from './churchPlan.js';
+import {createAngelus} from './angelus.js';
+import {estateEvents} from './estateEvents.js';
 import {estateClock} from './daylight.js';
 import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
@@ -730,8 +732,10 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   updateMap.restore(saved?.map,survey);
   const updateTime=timeControls(clock,resetInput,changeSetting);
+  const events=estateEvents(clock,createAngelus(camera));
   const visibility=()=>{
     clock.setHidden(document.hidden);
+    events.resetTimer();
     if(meter.enabled) meter.reset();
   };
   visibility();
@@ -766,6 +770,7 @@ async function openTour(recovery,webgl,progress,recover) {
     }
     previous=now;
     const view=scope.active?scope.look(dt):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
+    view.fireworks=events.update(now);
     updateTime();
     let ready;
     try {
