@@ -26,6 +26,10 @@ import {buildChurches} from './churches.js';
 import {buildMill} from './mill.js';
 import {bank,buildBridges,channels} from './waterways.js';
 import {buildLodges} from './outer.js';
+import {buildParkSeats} from './parkSeats.js';
+import {buildParkSpecimens} from './parkSpecimens.js';
+import {buildParkFlora} from './parkFlora.js';
+import {buildShrubberies,lowerLawn} from './lowerPark.js';
 import {buildAvenue} from './avenue.js';
 import {roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
 
@@ -79,6 +83,10 @@ function meadow() {
     const grass=tint(Math.abs(x)<90 && z<107 && z> -100?0x8b984f:0x85904b,.98+.04*(x<=lo||z<=lo||x>hi||z>hi?forestRng():rng()));
     if(x> -42 && coords[i-1]<42 && z> -45 && coords[j-1]<1) {
       besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
+      continue;
+    }
+    if(x> -459 && x< -98 && z> -313 && z<208 && !fine[j][i]) {
+      lowerLawn(a[i-1],a[i],b[i],b[i-1],grass);
       continue;
     }
     if(!fine[j][i]) { quad(a[i-1],a[i],b[i],b[i-1],grass); continue; }
@@ -422,4 +430,8 @@ export function buildPark() {
   buildWayside(terrain);
   buildBurialGround(tree);
   buildHill(tree); buildBelweder();
+  buildParkSpecimens();
+  buildShrubberies(crown,terrain);
+  buildParkSeats(terrain);
+  buildParkFlora();
 }

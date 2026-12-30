@@ -1,4 +1,6 @@
 import {belwederFloor,belwederBlocked} from './belweder.js';
+import {parkSeatBlocked} from './parkSeats.js';
+import {lowerView} from './lowerPark.js';
 import {hillViews,railLines,stairSurface} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {valleyHeight} from './valleyRelief.js';
@@ -275,7 +277,7 @@ export function canStand(x,z,mounted=false) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(gateBlocked(x,z)) return false;
+  if(gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || inBorder(x,z)) return false;
@@ -344,5 +346,5 @@ export const views=[
   peonyView,
   {label:'Kitchen',x:50.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
   {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01},
-  ...gardenViews,funeralView,...hillViews
+  ...gardenViews,funeralView,...hillViews,lowerView
 ];

@@ -1,3 +1,4 @@
+import {parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {valleyRoads} from './valleyPlan.js';
 import {edgeLots,edgeFences,edgeRoads} from './villageEdgesPlan.js';
@@ -216,6 +217,19 @@ export function roadMask(size,span=1600,cx=-190,cz=172) {
     for(const [x,z] of points) ctx.lineTo(x,z);
     ctx.stroke();
   }
+  // Shallow gravel bays, with a softer worn edge under each bench.
+  // Paint on the existing slope so no paving can float above the turf.
+  for(const {x,z,c,s,angle} of parkSeats) {
+    ctx.globalAlpha=.64;
+    ctx.beginPath();
+    ctx.ellipse(x-.42*s,z+.42*c,1.52,1.03,angle,0,2*Math.PI);
+    ctx.fill();
+    ctx.globalAlpha=.87;
+    ctx.beginPath();
+    ctx.ellipse(x-1.2*s,z+1.2*c,1.31,1.54,angle,0,2*Math.PI);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
   // Keep the turf flush with the surrounding gravel on the sloping ground.
   function fill(points) {
     ctx.beginPath();

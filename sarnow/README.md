@@ -136,6 +136,8 @@ From the terrace, descend the central steps, take the paved walk round the [foun
 
 The [main park gate](./?view=gate) is seen from the village road. Walk forward to pass between the lodges. The leaves swing inwards on approach and remain open with reduced motion enabled.
 
+About halfway up the lime drive, take the narrow gravel walk on the right. It runs for 552 m through the [lower park](./?view=lower-park), past a bench with green iron scrolls and, beyond the birches, a rustic seat of crossed hazel beside the fork towards the mill. The path follows Plate XVI. The seats, the oaks above them and the drifts of harebells, oxeye daisies and ferns are interpretations.
+
 The [landing](./?view=landing) has a sloping approach and two low boarding treads. The [mooring](./?view=boats) overlooks the green skiff. The Seehalle has an open platform on piles that projects another 1.06–1.94 m beyond the original terrace. The rails follow the bank.
 
 The [Seehaus](./?view=seehaus) opens on the carriage side. The Lake house entry in the directory faces the three arches from the lake lawn. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.

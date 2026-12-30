@@ -70,7 +70,7 @@ path(1.85,[[890.28,706.52],[830.9,744.3]],false);
 
 // Lower park and mill walks. The three short crossings follow the mill leat.
 const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];
-path(2.4,[grove,[756,374],[756,336],
+export const lowerWalk=path(2.4,[grove,[756,374],[756,336],
   [774,294],bank,[881,239],[927,249],[997,308],[1040,335],[1084,341],[1120,328],drive]);
 path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8),[656,166],lane,[742,197],bank]);
 path(2,[[632,92],...crossing(669,121,.54,-.84),[724,155]]);

@@ -1,4 +1,6 @@
 import {BELWEDER} from './hillPlan.js';
+import {parkSeats} from './parkSeats.js';
+import {lowerView} from './lowerPark.js';
 import {hillViews,hillRoads} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
@@ -60,7 +62,7 @@ export const areas={
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,views.indexOf(lowerView),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26,views.indexOf(funeralView)]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -71,7 +73,7 @@ const sites={[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathou
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
 const positions=views.map(v=>sites[v.label]||[v.x,v.z]);
-const principal=[...areas.estate.ids,...outer,5,9,11,13,15,20,22,26,27,29];
+const principal=[...areas.estate.ids,...outer,views.indexOf(lowerView),5,9,11,13,15,20,22,26,27,29];
 const local=[...new Set([...principal,...views.keys()])];
 const overview=span=>span>=1250;
 const level=span=>span>1900?areas.valley.ids:overview(span)?[...areas.estate.ids,...outer]:span>540?principal:local;
@@ -106,6 +108,7 @@ export function areaTitle({x,z},span,index) {
     if(Math.hypot(x-88,z+115)<60) return 'Stable yard';
     if(Math.hypot(x-81,z-40)<43) return 'Chapel';
   }
+  if(x> -380 && x< -196 && z> -250 && z<185) return lowerView.label;
   if(x> -205 && x<145 && z> -178 && z<180) return 'Palace grounds';
   return 'Sarnów park';
 }
@@ -520,6 +523,8 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
         [28,2],[28,0],[10,0],[10,2.5],[-10,2.5],[-10,0],[-28,0],[-28,2],[-42,2]],
         ink,.9,wall);
   if(scale>.58) for(const [x,z,a,b] of walls) line([[x,z],[a,b]],ink,detail?1.1:.72);
+  if(detail) for(const {x,z,c,s} of parkSeats)
+    line([[x-c,z-s],[x+c,z+s]],ink,Math.max(1,.5*scale));
   if(detail) line([limeSeat.slice(0,2),limeSeat.slice(2)],ink,.85);
   if(detail) for(const [a,b,c,d] of rectoryHedges) line([[a,b],[c,d]],hedge,detail?1.35:.7);
   for(const outline of [chapel,porch,sacristy,rectory]) line(outline,ink,.72,roof);
