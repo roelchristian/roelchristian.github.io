@@ -148,6 +148,25 @@ nav button { display:flex; align-items:center; border-radius:22px; padding:0 17p
 #shuffle-weather { color:var(--blue); font-weight:600; min-height:32px; padding:0 5px }
 #shuffle-weather:disabled { opacity:.5; cursor:default }
 #lake-status { grid-column:1/-1; text-align:center; margin-top:6px; font-size:13px; color:var(--blue) }
+#thermometer {
+  grid-column:1/-1; display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto auto;
+  column-gap:7px; margin:6px 0 9px; font-variant-numeric:tabular-nums
+}
+.temp-entry { display:flex; align-items:center; padding:0 7px; border-radius:9px; background:var(--subtle); font-size:13px }
+#settings #temperature-value { width:66px; height:35px; text-align:right; font-size:16px; cursor:text; user-select:text; -webkit-user-select:text }
+#temperature-value:focus-visible { outline:none }
+.temp-entry:focus-within { outline:2px solid var(--accent) }
+#temperature-auto { border-radius:9px; padding:0 9px; background:var(--subtle); color:var(--blue); min-height:35px; font-size:13px }
+#temperature-auto[aria-pressed=true] { background:var(--accent); color:var(--on-accent) }
+#temperature-range { grid-column:1/-1; width:100%; height:29px; margin-bottom:5px; accent-color:var(--accent) }
+#temp-limits,#temp-note { grid-column:1/-1; font-size:12px; color:var(--text2); font-weight:400 }
+#temp-limits { display:flex; align-items:center; justify-content:space-between }
+#temp-note { margin:5px 0 0; text-align:center }
+@media(max-width:425px) {
+  #thermometer { grid-template-columns:1fr auto }
+  #thermometer label { grid-column:1/-1; margin-bottom:4px }
+  .temp-entry { justify-content:center }
+}
 #climate-mean { text-align:center; margin-top:6px }
 #time-duration { margin-bottom:6px }
 /* Do not leave fragments of the controls protruding around Settings. */

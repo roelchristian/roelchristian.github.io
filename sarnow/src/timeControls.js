@@ -1,5 +1,5 @@
 import {t} from './i18n.js';
-import {climateChoices,weatherModes} from './weather.js';
+import {climateChoices,weatherModes,temperatureLimits,fixedTemperature} from './weather.js';
 import {dateLabel,presets,sunPath} from './seasons.js';
 
 const format=m=>pad(Math.floor(m/60))+':'+pad(m%60);
@@ -24,6 +24,33 @@ export function timeControls(clock,changeSetting) {
   for(const [value,label] of Object.entries(weatherModes)) mode.add(new Option(t(label),value));
   mode.value=clock.weatherMode;
   mode.onchange=()=>{clock.setWeather(mode.value);update();};
+  const temperature=document.getElementById('temperature-value');
+  const range=document.getElementById('temperature-range');
+  const automatic=document.getElementById('temperature-auto');
+  const limits=document.getElementById('temp-limits');
+  const note=document.getElementById('temp-note');
+  const {min,max}=temperatureLimits;
+  const degrees=v=>v.toFixed(1).replace('.',document.documentElement.lang==='en'?'.':',').replace('-','−')+' °C';
+  for(const input of [temperature,range]) {
+    input.min=min;
+    input.max=max;
+  }
+  function apply(value) {
+    clock.setTemperature(value);
+    update();
+  }
+  range.oninput=()=>apply(range.valueAsNumber);
+  automatic.onclick=()=>apply(null);
+  function finishTemperature() {
+    const value=fixedTemperature(temperature.valueAsNumber);
+    if(value!==null) apply(value);
+    temperature.value=clock.weather.temp.toFixed(1);
+  }
+  temperature.onchange=finishTemperature;
+  temperature.onblur=()=>{temperature.value=clock.weather.temp.toFixed(1);};
+  temperature.onkeydown=e=>{
+    if(e.key==='Enter') {e.preventDefault();temperature.blur();}
+  };
   const forecast=document.getElementById('conditions');
   const lake=document.getElementById('lake-status');
   const baseline=document.getElementById('climate-mean');
@@ -49,7 +76,17 @@ export function timeControls(clock,changeSetting) {
     if(report!==clock.weather) {
       report=clock.weather;
       shuffle.disabled=options.variability==='Off' || clock.weatherMode!=='auto';
-      const value=Math.round(report.temp)+' °C · '+t(report.condition);
+      const auto=clock.temperature===null;
+      automatic.setAttribute('aria-pressed',auto);
+      range.value=report.temp.toFixed(1);
+      range.setAttribute('aria-valuetext',degrees(report.temp));
+      if(document.activeElement!==temperature) temperature.value=range.value;
+      if(changed) {
+        limits.firstElementChild.textContent=degrees(min);
+        limits.lastElementChild.textContent='+'+degrees(max);
+      }
+      note.hidden=auto || clock.weatherMode==='auto' || report.condition===weatherModes[clock.weatherMode];
+      const value=degrees(report.temp)+' · '+t(report.condition);
       if(forecast.textContent!==value) forecast.textContent=value;
       const status=t(report.frozen?(report.ice===1?'Lake frozen':'Lake ice')+' · Rowing closed':
         report.ice>0?'Ice at the banks · Rowing open':'');

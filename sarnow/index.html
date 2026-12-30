@@ -34,8 +34,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=frosted-controls-3">
-  <link rel="stylesheet" href="./settings.css?v=frosted-controls-3">
+  <link rel="stylesheet" href="./style.css?v=galician-air-1">
+  <link rel="stylesheet" href="./settings.css?v=galician-air-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -185,6 +185,14 @@
       </select>
       <div id="weather-line"><span id="conditions"></span><button id="shuffle-weather" title="Generate a new weather sequence">New weather</button></div>
       <label for="weather-mode">Weather</label><select id="weather-mode"></select>
+      <div id="thermometer">
+        <label for="temperature-value">Temperature</label>
+        <div class="temp-entry"><input id="temperature-value" type="number" step="0.1" aria-label="Air temperature in degrees Celsius" aria-describedby="temp-limits"><span>°C</span></div>
+        <button id="temperature-auto" type="button" aria-pressed="true" title="Follow the daily temperature cycle">Automatic</button>
+        <input type="range" id="temperature-range" step="0.1" aria-label="Set air temperature" aria-describedby="temp-limits">
+        <div id="temp-limits"><span></span><span>Kraków · 1886–1910</span><span></span></div>
+        <p id="temp-note" hidden>Precipitation follows the temperature.</p>
+      </div>
       <label for="severity">Severity</label><select id="severity" name="severity"></select>
       <label for="variability">Variability</label><select id="variability" name="variability"></select>
       <p id="lake-status" hidden></p>

@@ -6,6 +6,10 @@ import {weatherAt} from './weather.js';
 // positive temperatures break up existing ice faster than it formed.
 // These are simulation thresholds, not estimates of ice thickness.
 const firstIce=5, solid=30, closeAt=14, reopenAt=10;
+function coldRate(temp,length) {
+  return Math.min(8,-temp-1.65-.85*Math.max(0,temp))*10/(24*length);
+}
+const iceCover=load=>Math.min(1,Math.max(0,(load-firstIce)/(solid-firstIce)));
 export function iceDay(day,phase,serial,seed,options) {
   const length=options.seasonDays || 94;
   const hours=[];
@@ -25,8 +29,7 @@ export function iceDay(day,phase,serial,seed,options) {
       roof=Math.min(1,roof-melt+.53*snow);
       wet=Math.min(1,wet*Math.exp(-.16-.39*(1-cloud)-.013*Math.max(0,temp))
         +1.38*rain+.59*melt);
-      const rate=Math.min(8,-temp-1.65-.85*Math.max(0,temp));
-      cold=Math.max(0,Math.min(34,cold+rate*10/(24*length)));
+      cold=Math.max(0,Math.min(34,cold+coldRate(temp,length)));
       if(cold>=closeAt) closed=true;
       if(cold<=reopenAt) closed=false;
     }
@@ -38,8 +41,32 @@ export function iceDay(day,phase,serial,seed,options) {
     return {
       wet:a.wet+(b.wet-a.wet)*(minute/60-h),
       roof:a.roof+(b.roof-a.roof)*(minute/60-h),
-      ice:Math.min(1,Math.max(0,(load-firstIce)/(solid-firstIce))),
+      cold:load,ice:iceCover(load),
       frozen:a.closed?load>reopenAt:load>=closeAt
     };
   };
+}
+
+// Carry the actual state through a temperature change. Rain wets the
+// surface, frost cools it, and only precipitation adds fresh snow.
+const bound=v=>Math.max(0,Math.min(1,v));
+export function advanceSurface(state,air,minutes,seasonDays) {
+  const {temp,sky:[cloud,rain,flakes]}=air,h=minutes/60;
+  const cold=Math.max(0,Math.min(34,state.cold+h*coldRate(temp,seasonDays||94)));
+  const frozen=state.frozen?cold>reopenAt:cold>=closeAt;
+  const groundTemp=temp+(state.groundTemp-temp)*Math.exp(-h/10);
+  const melt=Math.min(state.roof,h*(Math.max(0,temp+.2)*.038+rain*.32));
+  const roof=bound(state.roof-melt+.53*flakes*h);
+  const wet=bound(state.wet*Math.exp(-h*(.16+.39*(1-cloud)+.013*Math.max(0,temp)))+
+    1.38*rain*h+.59*melt);
+  const cover=bound(state.cover+h*(.32*flakes-.19*rain-.017*Math.max(0,groundTemp)));
+  return {at:state.at+minutes,cold,frozen,groundTemp,roof,wet,cover};
+}
+
+export function readSurface(state,report) {
+  const {cold,frozen,groundTemp,roof,wet,cover}=state;
+  report.cycle[3]=cover;
+  const ice=iceCover(cold);
+  const mist=report.mist*(1-.87*ice);
+  return {...report,cold,frozen,groundTemp,roof,wet,ice,mist,fx:[mist,wet,roof,report.storm]};
 }

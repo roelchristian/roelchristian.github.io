@@ -367,7 +367,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             (kind===33 && (weather.day<151||weather.day>282)) ||
             (kind===92 && (weather.day<110||weather.day>287)) ||
             (kind===93 && (weather.day<135||weather.day>278)) ||
-            (kind===21 && (weather.day<106||weather.day>304)) || kind===22)) continue;
+            (kind===21 && (weather.temp<=0||weather.day<106||weather.day>304)) || kind===22)) continue;
           if(cutCellar && run.b<house.floor-.02 && xyz[i*5+1]<house.floor-.02) {
             const [u,v]=fromHill(xyz[i*5],xyz[i*5+2]);
             if(u< -5.25 && u> -25.5 && v<-.2 && v> -10.4) continue;
@@ -480,7 +480,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(!inside && kind===38 && frost) colour=frost;
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
           if(!inside && kind===20 && Math.min(p[2],p[5],p[8])<32)
-            colour=weather.day<106||weather.day>304 ? rgb(116*ambient[0],124*ambient[1],122*ambient[2]) : 0xfc000000;
+            colour=weather.temp<=0||weather.day<106||weather.day>304 ? rgb(116*ambient[0],124*ambient[1],122*ambient[2]) : 0xfc000000;
           // Keep short-range water coordinates through the depth test.
           if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
             colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];

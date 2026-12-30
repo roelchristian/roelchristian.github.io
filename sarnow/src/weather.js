@@ -5,6 +5,16 @@ export const climateChoices={
   severity:['Mild','Typical','Harsh','Extreme'],
   variability:['Off','Low','Natural','High']
 };
+// GUS, Mały Rocznik Statystyczny 1938, table 5. The Kraków 1886–1910
+// envelope contains the Lwów readings in the same series.
+export const temperatureLimits={min:-31.4,max:35.5};
+export function fixedTemperature(value) {
+  if(typeof value==='string' && /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(value.trim()))
+    value=Number(value.trim().replace(',','.'));
+  if(!Number.isFinite(value)) return null;
+  const {min,max}=temperatureLimits;
+  return Math.round(clamp(value,min,max)*10)/10;
+}
 export const defaults={seasonDays:10,severity:'Typical',variability:'Natural'};
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 function ramp(a,b,x) {
@@ -25,7 +35,7 @@ function front(seed,channel,t) {
   return sample(k)*(1-f)+sample(k+1)*f;
 }
 
-export function weatherAt(day,minute,serial,seed,options=defaults) {
+export function weatherAt(day,minute,serial,seed,options=defaults,held=null) {
   const profile=climate(day);
   const {mean,rainfall,cycle}=profile;
   const severity=climateChoices.severity.indexOf(options.severity);
@@ -56,7 +66,8 @@ export function weatherAt(day,minute,serial,seed,options=defaults) {
     *spread*strength*(.44+.62*peak)*(.88+.22*wetSeason));
   const warmth=Math.cos(2*Math.PI*(minute/1440-.625));
   // The 1886–1910 Kraków station maxima and minima bound the simulation.
-  const temp=clamp(daily+(4.4+summer*1.3)*warmth*(1-.55*cloud),-31.4,35.5);
+  const {min,max}=temperatureLimits;
+  const temp=held??clamp(daily+(4.4+summer*1.3)*warmth*(1-.55*cloud),min,max);
   const snowFraction=1-ramp(-1,2,temp);
   const showers=rain*(1-snowFraction),flakes=rain*snowFraction;
   // A still, damp night favours shallow banks of vapour at sunrise.
@@ -91,33 +102,51 @@ const skies={
   heavy:[.98,.91,0,.69],mist:[.23,0,0,.35],snow:[.94,0,.79,.56],storm:[1,.97,0,.79]
 };
 
-export function forecast(profile,history,mode,spell,minute) {
+// A held thermometer takes precedence over a weather preset. Keep
+// the selected front so warming a snowfall brings rain and cooling it
+// again restores snow, without changing the user's weather selection.
+export function forecast(profile,history,mode,spell,minute,held=null) {
   const w={...profile,...history};
   if(mode!=='auto') {
     w.condition=weatherModes[mode];
     w.sky=skies[mode];
-    const [,rain,snow]=w.sky;
-    w.storm=Number(mode==='storm');
-    w.mist=Number(mode==='mist');
-    if(snow) w.temp=Math.min(-.6,w.temp);
-    if(rain) w.temp=Math.max(w.storm?14:2,w.temp);
-    w.heat=ramp(24,34,w.temp);
-    // Preserve the previous spell's surface state while the new sky
-    // takes effect. A paused clock holds the amount of water and snow.
-    const elapsed=Math.max(0,minute-spell.start);
-    const {wet,roof}=spell;
-    const melt=Math.exp(-elapsed*(.00065*Math.max(0,w.temp)+.009*rain));
-    w.roof=snow?1-(1-Math.max(.32,roof))*Math.exp(-elapsed/74):roof*melt;
-    w.wet=rain?1-(1-Math.max(wet,.36+.45*rain))*Math.exp(-elapsed*rain/22):
-      clamp(wet*Math.exp(-elapsed/(mode==='clear'?67:145))+.37*roof*(1-melt)*Math.exp(-elapsed/145));
-    if(snow) w.cycle[3]=Math.max(w.cycle[3],.84*w.roof);
-    if(rain) w.cycle[3]*=melt;
+    if(held!==null) {
+      const [cloud,rain,snow,haze]=w.sky;
+      const amount=rain+snow,liquid=ramp(-1,2,held);
+      w.sky=[cloud,amount*liquid,amount*(1-liquid),clamp(haze+.53*ramp(28,36,held))];
+      w.storm=mode==='storm'?ramp(8,14,held):0;
+      if(amount) {
+        w.condition=w.storm>.16?'Thunderstorm':liquid===0?'Snowfall':liquid<1?'Sleet':
+          amount>.5?'Heavy rain':'Light rain';
+      }
+      w.mist=mode==='mist'?1:0;
+      w.temp=held;
+      w.heat=ramp(24,34,held);
+    } else {
+      const [,rain,snow]=w.sky;
+      w.storm=Number(mode==='storm');
+      w.mist=Number(mode==='mist');
+      if(snow) w.temp=Math.min(-.6,w.temp);
+      if(rain) w.temp=Math.max(w.storm?14:2,w.temp);
+      w.heat=ramp(24,34,w.temp);
+      // Preserve the previous spell's surface state while the new sky
+      // takes effect. A paused clock holds the amount of water and snow.
+      const elapsed=Math.max(0,minute-spell.start);
+      const {wet,roof}=spell;
+      const melt=Math.exp(-elapsed*(.00065*Math.max(0,w.temp)+.009*rain));
+      w.roof=snow?1-(1-Math.max(.32,roof))*Math.exp(-elapsed/74):roof*melt;
+      w.wet=rain?1-(1-Math.max(wet,.36+.45*rain))*Math.exp(-elapsed*rain/22):
+        clamp(wet*Math.exp(-elapsed/(mode==='clear'?67:145))+.37*roof*(1-melt)*Math.exp(-elapsed/145));
+      if(snow) w.cycle[3]=Math.max(w.cycle[3],.84*w.roof);
+      if(rain) w.cycle[3]*=melt;
+    }
   }
   // Open leads give off less vapour as the ice closes over them.
   if(mode==='auto') {
     w.mist*=1-.87*w.ice;
     w.condition=({Downpour:'Heavy rain',Rain:'Light rain',Fair:'Clear',Snow:'Snowfall'})[w.condition]??w.condition;
   }
+  if(held!==null && w.sky[1]>.01 && w.sky[2]>.01) w.condition='Sleet';
   w.fx=[w.mist,w.wet,w.roof,w.storm];
   return w;
 }

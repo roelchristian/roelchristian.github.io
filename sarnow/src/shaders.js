@@ -60,6 +60,7 @@ uniform vec4 weatherFx; // lake mist, surface water, roof snow, storm
 uniform vec4 lightning; // direction from the observer and strength of the pulse
 uniform vec4 front; // cloud, rain, snowfall and haze
 uniform float heat;
+uniform bool frostShutdown;
 // Match the cool wooded floor of distant valleys to the foot of the
 // mountain panorama, preserving warmer air in the middle distance.
 vec3 valleyAir(vec3 air,float d) {
@@ -121,7 +122,7 @@ void main(){
 #ifndef PALACE_INTERIOR
   if(kind==94.) kind=70.+floor(10.*fract(dot(stem.xz,vec2(.3187,.2131))));
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
-     (kind==21. && (ordinal<106. || ordinal>304.)) || // jets
+     (kind==21. && (frostShutdown || ordinal<106. || ordinal>304.)) || // jets
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
      (kind==249. && (ordinal<134. || ordinal>155.)) || // chestnut flowers
      (kind==121. && !laundryOut) ||
@@ -959,7 +960,7 @@ void main(){
     vec3 landscape=mix(vec3(.25,.36,.30),atmosphere(reflected),sky);
     base=mix(base,landscape,.32+.32*edge*edge)+.08*sky;
     direct*=.31;
-  }else if(type==20. && (ordinal<106. || ordinal>304.)){
+  }else if(type==20. && (frostShutdown || ordinal<106. || ordinal>304.)){
     base=mix(vec3(.36,.42,.419),vec3(.79,.859,.87),snow)+.07*tex;
   }else if(type==20.){ // Parterre basin and tazza
     vec2 p=pos.xz-vec2(0.,51.);

@@ -359,12 +359,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
   let lastShadow=-Infinity,lastKitchen=-Infinity;
-  let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry;
+  let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry,shadowFrost;
   function calendar(u) {
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
     if(u.front) gl.uniform4fv(u.front,season.sky);
     if(u.weatherFx) gl.uniform4fv(u.weatherFx,season.fx);
     if(u.heat) gl.uniform1f(u.heat,season.heat);
+    if(u.frostShutdown) gl.uniform1i(u.frostShutdown,season.temp<=0);
     if(u.laundryOut) gl.uniform1i(u.laundryOut,laundryOut(season,light.hour));
     if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
   }
@@ -373,12 +374,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // Keep the exact projection used to write the depth map until the
     // light moves by about a tenth of a degree. A fresh matrix with an
     // old map would drag shadows across the façade.
-    if(origin && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
+    if(origin && shadowFrost===(season.temp<=0) && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
        Math.hypot(origin[0]-x,origin[2]-z)<91 &&
        wickets.every((a,i)=>a===shadowWickets[i] || (a>0 && a<Math.PI/2 && Math.abs(a-shadowWickets[i])<.23)) &&
        (angle===shadowAngle || (angle>0 && angle<Math.PI/2 && Math.abs(angle-shadowAngle)<.16))) return;
     lastShadow=now;
     shadowDate=season.day;
+    shadowFrost=season.temp<=0;
     shadowLaundry=laundryOut(season,light.hour);
     shadowAngle=angle;
     shadowWickets=wickets;
@@ -884,7 +886,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const flick=camera.mounted && !still ? earFlick(seconds) : 0;
     const pose=camera.mounted ? [camera.stride,camera.pace,camera.wake,flick,camera.coat].join(',') : '';
     // Keep the jets moving when the camera faces back towards the palace.
-    const fountainVisible=day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
+    const fountainVisible=report.temp>0 && day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');

@@ -1,5 +1,5 @@
-import {iceDay} from './lakeIce.js';
-import {weatherModes,forecast,climateChoices,defaults,weatherAt} from './weather.js';
+import {iceDay,advanceSurface,readSurface} from './lakeIce.js';
+import {fixedTemperature,weatherModes,forecast,climateChoices,defaults,weatherAt} from './weather.js';
 import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt,tourDay} from './seasons.js';
 
 // The estate keeps local solar time. Water, riding and other motion keep
@@ -12,6 +12,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   let day=startDay(params);
   let phase=phaseOf(day),serial=day;
   let options={...defaults},report,stamp,lake;
+  let held=fixedTemperature(params.get('temp')),surface=null;
   const requested=params.get('weather');
   let mode=Object.hasOwn(weatherModes,requested)?requested:'auto',spell=null;
   const newSeed=()=>Math.floor(Math.random()*4294967296);
@@ -36,7 +37,35 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   const lapse=Number(params.get('lapse')??defaultSpeed);
   let running=speeds.includes(lapse), speed=running?lapse:defaultSpeed;
   let previous=now(), hidden=false, seeks=0;
+  const instant=()=>serial*1440+Math.floor(minutes);
+  function checkpoint(w) {
+    const {cold,frozen,wet,roof,groundTemp}=w;
+    surface={at:instant(),cold,frozen,wet,roof,groundTemp,cover:w.cycle[3]};
+  }
+  function startSurface() {
+    lake??=iceDay(day,phase,serial,seed,options);
+    const m=Math.floor(minutes);
+    checkpoint({...weatherAt(day,m,serial,seed,options),...lake(m)});
+  }
+  function airAt(time) {
+    const n=Math.floor(time/1440),back=serial-n;
+    const date=!back?day:options.seasonDays?
+      tourDay(((phase-back/options.seasonDays)%4+4)%4,options.seasonDays):
+      1+((day-1-back)%365+365)%365;
+    const air=weatherAt(date,time%1440,n,seed,options,held);
+    return forecast(air,{ice:0},mode,spell,time,held);
+  }
+  function temperatureReport(time) {
+    // Commit full hours only. Partial hours are sampled from the same
+    // checkpoint on each frame, regardless of time-lapse or frame rate.
+    while(surface.at+60<=time)
+      surface=advanceSurface(surface,airAt(surface.at+30),60,options.seasonDays);
+    const remaining=time-surface.at;
+    const current=remaining?advanceSurface(surface,airAt(surface.at+remaining/2),remaining,options.seasonDays):surface;
+    return readSurface(current,airAt(time));
+  }
   function tick() {
+    if(held!==null && !surface) startSurface();
     const t=now();
     if(running && !hidden) {
       minutes+=Math.max(0,t-previous)*speed/60000;
@@ -48,11 +77,21 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   }
   return {
     get options(){return options;},
+    get temperature(){return held;},
+    setTemperature(value) {
+      const next=fixedTemperature(value);
+      if((next===null && value!==null) || next===held) return;
+      tick();
+      checkpoint(this.weather);
+      held=next;
+      report=null;
+    },
     get weatherMode(){return mode;},
     setWeather(value) {
       if(!Object.hasOwn(weatherModes,value) || value===mode) return;
       tick();
       const {wet,roof}=this.weather;
+      if(surface) checkpoint(this.weather);
       mode=value;
       spell=mode==='auto'?null:{start:serial*1440+Math.floor(minutes),wet,roof};
       report=null;
@@ -63,15 +102,29 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         if(choices.includes(values[name])) next[name]=values[name];
       if(Object.keys(next).every(k=>next[k]===options[k])) return;
       tick();
+      if(surface) checkpoint(this.weather);
       options=next;
       invalidate();
     },
-    shuffle(){seed=newSeed();invalidate();},
+    shuffle(){
+      tick();
+      if(surface) checkpoint(this.weather);
+      seed=newSeed();
+      invalidate();
+    },
     get weather(){
       const minute=Math.floor(minutes);
       if(!report || stamp!==minute) {
+        const time=instant();
+        if(held!==null && !surface) startSurface();
+        if(surface) {
+          if(mode!=='auto' && !spell) spell={start:time,wet:surface.wet,roof:surface.roof};
+          report=temperatureReport(time);
+          stamp=minute;
+          return report;
+        }
         lake??=iceDay(day,phase,serial,seed,options);
-        const history=lake(minute),time=serial*1440+minute;
+        const history=lake(minute);
         // Links start during an established spell. Let it continue
         // accumulating as the clock runs, just like a manual selection.
         if(mode!=='auto' && !spell) spell={start:time-120,wet:0,roof:history.roof};
@@ -80,7 +133,10 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       }
       return report;
     },
-    snapshot(){return {minutes,day,running,speed,phase,serial,seed,mode,spell};},
+    snapshot(){
+      if(surface || held!==null) void this.weather;
+      return {minutes,day,running,speed,phase,serial,seed,mode,spell,held,surface};
+    },
     restoreCycle(saved){
       if(Object.hasOwn(weatherModes,saved.mode)) mode=saved.mode;
       const s=saved.spell;
@@ -89,6 +145,12 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
          (dayAt(saved.phase)===day || tourDay(saved.phase,options.seasonDays)===day))
         phase=saved.phase;
       if(Number.isSafeInteger(saved.serial) && saved.serial>0) serial=saved.serial;
+      if(Object.hasOwn(saved,'held')) held=fixedTemperature(saved.held);
+      const v=saved.surface;
+      surface=v && Number.isSafeInteger(v.at) && v.at<=instant() && instant()-v.at<60 &&
+        typeof v.frozen==='boolean' && Number.isFinite(v.cold) && v.cold>=0 && v.cold<=34 &&
+        Number.isFinite(v.groundTemp) && Math.abs(v.groundTemp)<65 &&
+        [v.wet,v.roof,v.cover].every(n=>Number.isFinite(n) && n>=0 && n<=1)?{...v}:null;
       if(Number.isInteger(saved.seed) && saved.seed>=0 && saved.seed<4294967296) seed=saved.seed;
       invalidate();
     },
@@ -101,7 +163,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       day=value;
       phase=phaseOf(day);
       serial=day;
-      spell=null;
+      spell=surface=null;
       invalidate();
     },
     get minutes(){return minutes;},
@@ -113,7 +175,14 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       if(!Number.isFinite(value)) return;
       seeks++;
       previous=now();
-      minutes=((value%1440)+1440)%1440;
+      const next=((value%1440)+1440)%1440;
+      if(held!==null && !surface) startSurface();
+      if(surface && next<minutes) {
+        checkpoint(this.weather);
+        surface.at=serial*1440+Math.floor(next);
+        report=null;
+      }
+      minutes=next;
       running=false;
     },
     setRunning(value){tick(); running=!!value;},
