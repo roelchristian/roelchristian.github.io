@@ -1,0 +1,40 @@
+// Home farm on XVI, using the enlarged plan XXIV for the courts, beds
+// and workers' plots. Dimensions in metres. Elevations are conjectural.
+
+// The stable and coach ranges already belong to the upper court.
+export const ranges=[
+  [22,-165,18,27,'store'], [65,-182,11.6,20,'laundry'],
+  [16,-278,16,56,'granary'], [48,-298,9,21,'shed'],
+  [72,-257,13,29,'store'], [73,-301,14,33,'shed'], [66,-341,12,32,'store'],
+  [128,-255,55,17.5,'barn'], [126,-306,55,18.5,'forge'],
+  [113,-339,35,14,'store'], [147,-341,11,27,'shed'],
+  [196,-164,8.5,32,'glass'], [236,-293,15,49,'barn'], [239,-339,9,31,'shed']
+];
+const cottages=[-210,-244,-277,-311];
+for(const z of cottages) ranges.push([263,z,10.5,22,'cottage']);
+export const farmBuildings=ranges.map(r=>r.slice(0,4));
+
+export const farmWalls=[
+  [147,-65,147,-102,1.9],[147,-108,147,-142,1.9],
+  [147,-65,173,-65,1.9],[178,-65,205,-65,1.9],
+  [147,-142,173,-142,1.9],[178,-142,205,-142,1.9],
+  [205,-65,205,-142,1.9]
+];
+export const farmBeds=[];
+for(const x of [162.5,190]) for(const z of [-75,-93,-116.5,-133]) farmBeds.push([x,z,23,15]);
+for(const z of cottages) for(const offset of [-5,0,5]) farmBeds.push([252,z+offset,9,4]);
+
+// Tie the farm lanes to the two forks of the service road on XVI.
+export const farmRoads=[
+  [[[134,-105],[202,-105]],1.85], [[[175.5,-65],[175.5,-155]],1.85],
+  [[[73,-166],[73,-179],[71.3,-179]],2],
+  [[[24.55,-278],[85,-278],[108,-281]],4.2],
+  [[[37.3,-281],[37.3,-298],[43,-298]],2],
+  [[[63,-278],[63,-287]],2], [[[88.2,-281],[88.2,-331],[86,-357]],4.4],
+  [[[147.3,-281],[170,-284],[196.4,-281],[191,-337],[189,-357]],4.5],
+  [[[191,-337],[162,-357]],3.6],
+  [[[194.4,-301],[218,-301]],2.3], [[[218,-228],[218,-344],[234,-344]],2],
+  [[[263,-228],[218,-228]],2], [[[263,-261],[218,-261]],2],
+  [[[218,-319.5],[246,-319.5],[246,-295],[263,-295]],2],
+  [[[246,-319.5],[246,-328],[263,-328]],2]
+];

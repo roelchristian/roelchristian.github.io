@@ -1,0 +1,97 @@
+// Plate XVI, 1 : 6,000. The 200 m bar spans 220 pixels. Coordinates
+// relative to the upper left of the plan, including 75 px of west margin.
+const site = ([u,v]) => [(v-565)/1.1, (953-u)/1.1];
+export const parkRoads=[];
+
+// Interpolate through the surveyed forks and abutments. Limiting each
+// tangent to the shorter adjoining span keeps the bends inside the banks.
+function path(width,points,curved=true) {
+  const line=[];
+  const distance=([u,v],[a,b])=>Math.hypot(u-a,v-b);
+  const tangent=(a,b,c)=>{
+    const scale=Math.min(distance(a,b),distance(b,c))/distance(a,c);
+    return [(c[0]-a[0])*scale,(c[1]-a[1])*scale];
+  };
+  for(let i=0;i<points.length-1;i++) {
+    const b=points[i],c=points[i+1],n=Math.ceil(distance(b,c)/5);
+    const start=tangent(points[i-1]||b,b,c),end=tangent(b,c,points[i+2]||c);
+    for(let j=0;j<n;j++) {
+      const t=j/n, f=curved?t*t*(3-2*t):t;
+      line.push(site(b.map((v,k)=>v+(c[k]-v)*f+
+        (curved?t*(1-t)*((1-t)*start[k]-t*end[k]):0))));
+    }
+  }
+  line.push(site(points.at(-1)));
+  parkRoads.push([line,width]);
+  return line;
+}
+
+// Straight sections in the direction of travel over the bridges.
+function crossing(u,v,dx,dz,run=10) {
+  return [-run-4,-run,0,run,run+4].map(d=>[u-1.1*d*dz,v+1.1*d*dx]);
+}
+
+// C–D–E–C on Plate XXVII, from the fork above the landing.
+const fork=[670,579], landing=[635,555], beach=[635,532], north=[652,446];
+const outlet=crossing(563,200,-.4,.9165);
+const deer=[489,872], ice=[592,708], west=[613,355];
+export const lakeCircuit=path(2.45,[
+  fork,[643,566],landing,beach,[634,501],north,[649,425],[628,391],west,
+  [614,276],[606,238],[599,217],[593,209],...outlet,
+  [518,192],[487,196],[444,231],[377,301],[313,388],[288,409],
+  [253,415],[194,414],[168,418],...crossing(153,441,.998,.063),
+  [158,486],[185,514],[221,541],[241,571],[248,609],[246,658],
+  [251,681],[282,700],[314,716],[321,731],[311,758],[285,786],
+  [278,810],[283,833],[317,869],[326,894],[322,948],[329,973],
+  ...crossing(364,1012,.67,-.7424,6),[386,993],[395,967],[418,916],[438,897],
+  deer,[514,841],[530,801],[541,763],[561,731],ice,[665,686],
+  [682,665],[688,634],[682,602],fork
+]);
+
+// From the existing Plate XVIII paths to the landing, grotto and lake house.
+const turn=[705,473], grove=[766.7,408], bend=[683,312];
+path(2.1,[[734.24,575.2],[718,587],[701,590],fork]);
+path(2,[[731.76,518.96],[716,497],turn,[677,486],[647,504],beach]);
+path(2,[[780,425],[798,425],[812.4,427.65],[817.5,426]]);
+path(2.15,[north,[677,444],[691,453],turn]);
+path(1.65,[[647,504],[650,529],[657,535.3],[668.1,535.3]],false);
+path(1.95,[[604,364],west,[656,320],bend,[719,317],[756,336]]);
+path(1.8,[landing,[633,555.1],[609.8,555.1]],false);
+path(1.85,[beach,[631,541]],false);
+
+// Deer walk, ice walk, summer-house and the walled kitchen gardens.
+const deerFork=[758,875], south=[731,779];
+path(2.3,[deer,[558,905],[617,921],[683,911],deerFork,[786,892],[834,900],
+  [892,888],[945,853],[996,777],[1012,761],[1025,758]]);
+path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
+path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
+path(1.9,[[858.5,675.2],[858.5,687.1]],false);
+path(1.85,[[890.28,706.52],[830.9,744.3]],false);
+
+// Lower park and mill walks. The three short crossings follow the mill leat.
+const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];
+path(2.4,[grove,[756,374],[756,336],
+  [774,294],bank,[881,239],[927,249],[997,308],[1040,335],[1084,341],[1120,328],drive]);
+path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8),[656,166],lane,[742,197],bank]);
+path(2,[[632,92],...crossing(669,121,.54,-.84),[724,155]]);
+path(4.4,[turn,[715,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
+  [788,127],[819,99],[867,107],[912,91],[943,68],[992,65]]);
+path(5.4,[[76,225],[302,168],[517,164],[590,134],[632,92],mill,[645,22]],false);
+path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819,99]],false);
+path(3.5,[[917,88],[913,36],[926,22]],false);
+
+// Avenue through the gate lodges and the eastern service yards.
+const split=[1141.17,459.63], stable=[1201,628], farm=[1219,783];
+export const limeDrive=path(6,[[995,22],[992,65],[1004,99],[1042,143],[1110,193],drive,[1215,300],
+  [1225,337],[1217,375],[1187,409],[1161,432],split]);
+path(4.6,[[1187,409],[1153,413],[1134,410],[1119.9,399.1]]);
+path(5.4,[split,[1146,468],[1192,522],[1208,577],stable,[1208,662],[1255,662],[1262,727]]);
+path(4.4,[[1125.72,662.33],stable,[1228,606],[1262,606]]);
+path(3.2,[[1129.43,613.51],[1136,616],[1136,657]],false);
+path(3.9,[[1069.18,704.04],[1109,723],[1124,742],[1124,757],[1175,770],farm,[1262,781]]);
+path(4.2,[farm,[1171,830],[1126,900],[1262,1030]],false);
+path(3.2,[[1199.4,803],[1262,803]],false);
+path(3.2,[[1202,634],[1262,634]],false);
+
+// Short gravel spurs at both open ends of the summer-house.
+path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);

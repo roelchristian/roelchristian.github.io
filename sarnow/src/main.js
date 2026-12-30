@@ -96,7 +96,7 @@ function step(dt) {
   for(let i=0;i<n;i++) {
     const x=camera.x+(c*r+s*f)*amount,z=camera.z+(s*r-c*f)*amount;
     if(survey) {
-      camera.x=clamp(x,-420,420);camera.z=clamp(z,-178,818);
+      camera.x=clamp(x,-512,512);camera.z=clamp(z,-370,820);
     }else{
       if(canStand(x,camera.z)) camera.x=x;
       if(canStand(camera.x,z)) camera.z=z;

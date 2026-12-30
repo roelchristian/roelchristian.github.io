@@ -45,7 +45,7 @@ flat in vec4 pigment;
 out vec4 color;
 uniform highp sampler2DShadow shade;
 uniform bool mirrored;
-uniform sampler2D lanes;
+uniform sampler2D lanes,canopy;
 void main(){
   if(mirrored && pos.y<0.) discard;
   vec3 view=eye-pos;
@@ -67,8 +67,10 @@ void main(){
     float offset=9.*smoothstep(174.,307.,pos.z);
     float path=abs(pos.x+offset)-2.4-.21*blade;
     float walk=(1.-smoothstep(-.18,.27,path))*step(85.,pos.z)*step(pos.z,314.);
-    float drive=texture(lanes,pos.xz/512.+.5).r;
-    drive*=1.-smoothstep(225.,251.,max(abs(pos.x),abs(pos.z)));
+    vec2 atlas=(pos.xz-vec2(0.,228.))/1280.+.5;
+    float edge=1.-smoothstep(601.,634.,max(abs(pos.x),abs(pos.z-228.)));
+    float drive=texture(lanes,atlas).r*edge;
+    direct*=1.-texture(canopy,atlas).r*edge*(1.-weight);
     base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade,max(walk,drive));
   }else if(type==2.){ // glass
     float sky=reflect(-normalize(view),N).y;
@@ -113,7 +115,7 @@ void main(){
   }
   float d=-eye.y/ray.y;
   vec3 p=eye+d*ray;
-  if(p.z<260. || p.z>790. || abs(p.x)>460.){
+  if(p.z<128. || p.z>900. || abs(p.x)>560.){
     color=vec4(atmosphere(ray),1.);
     gl_FragDepth=1.;
     return;

@@ -70,3 +70,27 @@ for(const side of [-1,1]) {
 assert.ok(canStand(47,-37.5));
 assert.ok(canStand(61,-48.6));
 console.log(roads.length+' road traces, covered ways, house walls and loggias passed.');
+
+// Plate XVI and the lake circuit measured on XXVII.
+import {lakeCircuit} from '../src/parkroads.js';
+import {bridges} from '../src/waterways.js';
+import {farmBuildings} from '../src/farmPlan.js';
+import {millBuildings} from '../src/mill.js';
+import {lodges} from '../src/grounds.js';
+import {fountainRadius} from '../src/fountain.js';
+assert.deepEqual(lakeCircuit[0],lakeCircuit.at(-1));
+const length=lakeCircuit.slice(1).reduce((s,[x,z],i)=>
+  s+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
+assert.equal(Math.round(length),2053);
+for(const [x,z,dx,dz,w] of bridges) {
+  assert.ok(canStand(x,z));
+  assert.equal(ground(x,z),.85);
+  assert.ok(!canStand(x-dz*w/2,z+dx*w/2));
+}
+for(const [x,z] of [...farmBuildings,...millBuildings,...lodges]) assert.ok(!canStand(x,z));
+assert.ok(canStand(-15,341) && !canStand(-17,341));
+assert.ok(canStand(111,189) && !canStand(172,111));
+assert.ok(canStand(-442.73,232.58) && !canStand(-450,230.33));
+assert.ok(!canStand(-390,285) && !canStand(-108,704));
+assert.ok(!canStand(fountainRadius,51) && canStand(fountainRadius+.4,51));
+console.log(Math.round(length)+' m lake circuit, crossings, outbuildings and fountain passed.');

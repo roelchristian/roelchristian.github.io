@@ -1,8 +1,15 @@
-import {box,hip,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
+import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 import {terrain,shore,trees} from './estate.js';
 
 import {buildCourts} from './buildings.js';
-import {roads} from './grounds.js';
+import {buildFountain} from './fountain.js';
+import {buildFollies} from './follies.js';
+import {buildFarm} from './farm.js';
+import {buildMill} from './mill.js';
+import {bank,buildBridges} from './waterways.js';
+import {buildLodges} from './outer.js';
+import {limeDrive} from './parkroads.js';
+import {roads,lodges} from './grounds.js';
 
 const rng=randomStream(1895);
 const pick=values=>values[Math.floor(rng()*values.length)];
@@ -14,14 +21,33 @@ function meadow() {
   const coords=[];
   for(let v=-1350;v<1710;) {
     coords.push(v);
-    v+=v< -440 || v>830?68:v< -192 || v>179?7:4;
+    v+=v< -600 || v>860?68:v< -192 || v>179?7:4;
   }
   const rows=coords.map(z=>coords.map(x=>[x,terrain(x,z),z]));
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
     const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
     const mown=Math.abs(x)<90 && z<107 && z> -100;
     const color=mown?0x8b984f:0x85904b;
-    quad(a[i-1],a[i],b[i],b[i-1],tint(color,.98+.04*rng()));
+    const grass=tint(color,.98+.04*rng());
+    // Cut fine banks only along the brooks. On the outside edge of
+    // the strip, interpolate to meet the adjoining coarse triangles.
+    if(bank(x,z)>22) quad(a[i-1],a[i],b[i],b[i-1],grass);
+    else {
+      const n=5;
+      const patch=(u,v)=>{
+        const X=x+(1-u)*(coords[i-1]-x),Z=z+(1-v)*(coords[j-1]-z);
+        const Y=(a[i-1][1]*(1-u)+a[i][1]*u)*(1-v)+(b[i-1][1]*(1-u)+b[i][1]*u)*v;
+        const border=(u===0&&bank(coords[i-1],z)>22)||(v===0&&bank(x,coords[j-1])>22)
+          ||(u===1&&bank(coords[i+1],z)>22)||(v===1&&bank(x,coords[j+1])>22);
+        return [X,border?Y:terrain(X,Z),Z];
+      };
+      let prev;
+      for(let v=0;v<=n;v++) {
+        const row=Array.from({length:n+1},(_,u)=>patch(u/n,v/n));
+        if(prev) for(let u=0;u<n;u++) quad(prev[u],prev[u+1],row[u+1],row[u],grass);
+        prev=row;
+      }
+    }
   }
   surface(0);
   // Successive wooded ridges close the valley.
@@ -78,23 +104,68 @@ function tree(x,z,h,detail=false,color=pick(greens)) {
   surface(0);
 }
 function woodland() {
-  for(let i=0;i<2850;i++) {
-    const x=(rng()-.5)*1150,z=rng()*1110-238;
-    if((x> -202 && x<162 && z<177 && z> -195) || Math.abs(x)<30 && z<326 ||
-       (Math.abs(x)<105 && z<0) || (x< -10 && z>285 && z<335 && x> -48)) continue;
-    const d=shore(x,z);
-    if(d<6 || (d<24 && rng()<.68)) continue;
-    tree(x,z,10+rng()*17,Math.hypot(x,z)<180 || (d<46 && rng()<.27));
+  // Index the walks once, then keep every new trunk out of the gravel.
+  const occupied=new Set(),key=(x,z)=>Math.round(x)*4096+Math.round(z);
+  for(const [path,width] of roads) {
+    const r=width/2+2.1;
+    for(let j=1;j<path.length;j++) {
+      const [a,b]=path[j-1],[c,d]=path[j],n=Math.ceil(Math.hypot(c-a,d-b)/1.5)||1;
+      for(let k=0;k<=n;k++) {
+        const x=a+(c-a)*k/n,z=b+(d-b)*k/n;
+        for(let i=-Math.ceil(r);i<=r;i++) for(let l=-Math.ceil(r);l<=r;l++)
+          if(i*i+l*l<=r*r) occupied.add(key(x+i,z+l));
+      }
+    }
+  }
+  function plant(x,z,h,detail,color) {
+    if(occupied.has(key(x,z)) || bank(x,z)<4 || shore(x,z)<5 ||
+       lodges.some(([a,b,w,d])=>Math.abs(x-a)<w/2+4&&Math.abs(z-b)<d/2+4) ||
+       (x< -420 && z>126 && z<293) || Math.hypot(x+27,z-255)<10 ||
+       Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
+       (x>145 && x<164 && Math.abs(z-110)<6)) return;
+    tree(x,z,h,detail,color);
+  }
+  // Group the beeches along the western slopes, leaving long stretches
+  // of grass beside the circuit and broad openings across the lower park.
+  for(const [u,v,a,b,n] of [[206,328,158,83,254],[162,604,47,122,96],
+      [179,802,57,136,137],[407,966,70,61,77],[531,960,67,62,74],
+      [661,942,76,42,74],[928,870,80,38,55],[891,773,101,67,64],
+      [531,655,46,47,14],[717,660,45,40,19],[654,254,45,41,23],
+      [809,194,56,35,25],[949,164,81,38,51],[1000,203,78,32,24],
+      [1062,414,63,29,29],[1200,384,49,31,24],[786,348,52,61,15],
+      [483,262,67,29,17],[591,347,18,118,20],[244,538,19,41,10]]) {
+    for(let j=0;j<n;j++) {
+      const t=TAU*rng(),r=Math.sqrt(rng());
+      const x=(v-565+b*r*Math.cos(t))/1.1,z=(953-u+a*r*Math.sin(t))/1.1;
+      if((x< -100 && x> -172 && z<175 && z>60) || (Math.abs(x)<34 && z<334) ||
+         (x<140 && x> -105 && z<145)) continue;
+      plant(x,z,10+rng()*14,j%18===0);
+    }
+  }
+  for(let i=0;i<1280;i++) {
+    const x=(rng()-.5)*1340,z=rng()*1320-410;
+    if(x<508 && x> -502 && z<802 && z> -365) continue;
+    plant(x,z,10+rng()*18,false);
+  }
+  // Four rows of limes take the sweep of the drive beyond the lodges.
+  const drive=limeDrive;
+  let next=0;
+  for(let j=1;j<drive.length;j++) {
+    const [x,z]=drive[j],dx=x-drive[j-1][0],dz=z-drive[j-1][1],d=Math.hypot(dx,dz);
+    next-=d;
+    if(next>0 || x< -449 || x> -238 || !d) continue;
+    next=10;
+    for(const offset of [-15,-7,7,15]) plant(x+offset*dz/d,z-offset*dx/d,13+rng()*3,j%9===0,0x657934);
   }
   for(const sign of [-1,1]) {
-    for(let i=0;i<9;i++) tree(sign*(12+rng()*2),105+i*12,14+rng()*4,true);
+    for(let i=0;i<9;i++) plant(sign*(12+rng()*2),105+i*12,14+rng()*4,true);
     // The eastern approach has two rows of limes on either side.
     for(let i=0;i<7;i++) {
       const z=-77-i*6.4;
       tree(sign*6.12,z,10+rng()*2,true);
       tree(sign*11.53,z,11+rng()*2,true);
     }
-    for(let i=0;i<8;i++) tree(sign*(14+rng()*16),255+i*7,11+rng()*8,true);
+    for(let i=0;i<8;i++) plant(sign*(14+rng()*16),255+i*7,11+rng()*8,true);
   }
   // Leave the principal sightlines, buildings and both open lawns clear.
   for(const [x,z,a,b,count] of [[-77,-42,16,31,26],[-136,-103,23,32,22],
@@ -102,10 +173,35 @@ function woodland() {
       [-107,151,24,17,6],[149,-21,11,51,11],[-186,-6,7,75,9]]) {
     for(let i=0;i<count;i++) {
       const u=x+(rng()-.5)*a*2,v=z+(rng()-.5)*b*2;
-      if(roads.some(([path,width])=>path.some(([r,t])=>Math.hypot(u-r,v-t)<width/2+3.6))) continue;
+      if(occupied.has(key(u,v))) continue;
       if(u> -146 && u< -110 && v>121 && v<169) continue;
       if(trees.some(([r,t])=>Math.hypot(u-r,v-t)<4.6)) continue;
-      tree(u,v,10+rng()*8,true);
+      plant(u,v,10+rng()*8,true);
+    }
+  }
+  // The spring is set back into a shaded hollow. Keep its entrance
+  // and the approach from the landing unobstructed.
+  for(const [x,z] of [[-27,243],[-33,245],[-39,253],[-17,248],[-15,259],
+      [-19,267],[-40,266],[124,185],[125,192],[99,197],[96,181]])
+    plant(x,z,10+rng()*7,true);
+  for(let j=0;j<118;j++) {
+    const a=rng()*4.9+2.3,r=4.5+rng()*5.4;
+    const x=-27+r*Math.cos(a),z=255+r*Math.sin(a);
+    if(Math.abs(x+27)<2.5 && z>255) continue;
+    crown(x,terrain(x,z)+.48,z,.71+rng()*.62,.65+rng()*.89,pick(greens));
+  }
+  // Reeds at the outlets, the inlet and the narrow western bays.
+  for(const [a,b] of [[-302,346],[-261,342],[-230,342],[-101,651],
+      [99,555],[143,530],[246,533],[339,528],[-318,371]]) {
+    for(let j=0;j<180;j++) {
+      const x=a+rng()*53-26,z=b+rng()*48-24,d=shore(x,z);
+      if(d< -1.2 || d>2.4 || bank(x,z)<2) continue;
+      for(let k=0;k<16;k++) {
+        const u=x+rng()*1.6-.8,v=z+rng()*1.6-.8;
+        const y=terrain(u,v)-.19;
+        tri([u-.09,y,v],[u+.09,y,v+.15],[u+rng()-.5,y+1.04+rng()*.89,v+rng()-.5],
+          pick([0xa79a53,0x666a32,0x899142,0x536831]));
+      }
     }
   }
   for(const sign of [-1,1]) for(let i=0;i<8;i++) {
@@ -179,49 +275,11 @@ function garden() {
       crown(x,y+1.01+rng()*.21,z,.21,.18,0xfff6de,5);
     }
   }
-  // Fountain and two scalloped bowls.
-  ring(0,y,51,5.43,.46,5.56,limestone,40);
-  ring(0,y+.46,51,5.54,.2,5.63,0xffedce,40);
-  ring(0,y+.665,51,5.09,.018,5.09,0x549294,40);
-  for(const [v,r,h,top] of [[.69,1.6,.47,1.22],[1.16,.86,1.54,.48],[2.7,.48,.56,2.38],
-      [3.26,2.38,.17,2.43],[3.43,.54,1.31,.25],[4.74,.25,.41,1.29],[5.15,1.29,.14,1.32],
-      [5.29,.25,.87,.09],[6.16,.11,.21,.21],[6.37,.21,.24,.01]]) ring(0,y+v,51,r,h,top,limestone,20);
-  for(let i=0;i<16;i++) {
-    const t=i*TAU/16;
-    const drop=u=>[Math.cos(t)*(2.39+u*.84),y+3.43-u*u*2.74,51+Math.sin(t)*(2.39+u*.84)];
-    for(let j=0;j<6;j++) {
-      const a=drop(j/6),b=drop((j+1)/6);
-      quad(a,b,[b[0]+.04,b[1],b[2]+.04],[a[0]+.04,a[1],a[2]+.04],0xc8eff4);
-    }
-  }
+  buildFountain();
   buildCourts(crown);
-}
-function landing() {
-  for(let i=0;i<104;i++) box(-9,.73,311.8+i*.30,3.46,.21,.284,tint(0x986f4d,.88+rng()*.21));
-  for(const sign of [-1,1]) for(let i=0;i<7;i++) {
-    const z=313+i*4.86;
-    ring(-9+sign*1.54,-3,z,.19,4.69,.17,0x54412f,8);
-    ring(-9+sign*1.54,1.69,z,.197,.07,.197,0xc6b396,8);
-  }
-  for(const x of [-36,-26]) {
-    box(x,-2,309,.42,7.3,19,0x6b4e38);
-    box(x,4.69,309,.58,.37,19,limestone);
-  }
-  box(-31,0,299.5,10,5.3,.45,0x573c28);
-  hip(-31,5.28,309,12.3,21,3.31,.2,16,0x414e50);
-  // Open rotunda at the crown of the island.
-  const x=-98,z=450;
-  ring(x,-2,z,7,7.4,6.6,limestone,24);
-  for(let i=0;i<10;i++) {
-    const a=TAU*i/10;
-    ring(x+5.26*Math.cos(a),5.4,z+5.26*Math.sin(a),.48,7.6,.36,0xffebba,10);
-  }
-  ring(x,13,z,6.49,1.1,6.49,limestone,28);
-  ring(x,14.1,z,6.74,2.58,4.69,0x41726a,28);
-  ring(x,16.68,z,4.69,1.84,.45,0x41726a,28);
-  ring(x,18.52,z,.44,1.29,.02,0xc29a53,9);
 }
 
 export function buildPark() {
-  meadow(); garden(); woodland(); landing();
+  meadow(); garden(); woodland(); buildFollies();
+  buildBridges(); buildLodges(); buildMill(); buildFarm(tree);
 }

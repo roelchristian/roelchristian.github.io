@@ -59,7 +59,9 @@ road(2,[[934,1008],[934,1100],[948,1100],[948,1138],[1017,1155]],false);
 road(2,[[970,1131],[970,1140],[1004,1155]],false);
 road(2,[[1032,1155],[1032,1290]],false);
 road(4.6,[[1137,1155],[1137,1290]],false);
-export const roads=paths;
+import {parkRoads} from './parkroads.js';
+import {farmRoads,farmWalls} from './farmPlan.js';
+export const roads=paths.concat(parkRoads,farmRoads);
 
 export const house={x:-130,z:111.3,angle:-.31,floor:16.05};
 const c=Math.cos(house.angle),s=Math.sin(house.angle);
@@ -86,7 +88,7 @@ export const housesUnderGlass=[];
 for(const x of [-84.25,-70.3]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
 
 // Walls are split at doors and wickets. Omit tiny decorative piers from the plan.
-export const walls=[];
+export const walls=[...farmWalls];
 function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);}
 for(const x of [41,68]) {
   wall(x,17.2,x,39.2,2.13);wall(x,41.1,x,63.2,2.13);
@@ -124,8 +126,8 @@ export function roadMask(size) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
-  const k=size/512;
-  ctx.setTransform(k,0,0,k,size/2,size/2);
+  const k=size/1280;
+  ctx.setTransform(k,0,0,k,size/2,size/2-228*k);
   ctx.lineCap=ctx.lineJoin='round';
   ctx.strokeStyle='#fff';
   for(const [points,width] of roads) {
@@ -139,3 +141,4 @@ export function roadMask(size) {
   for(let i=0;i<channel.length;i++) channel[i]=data[4*i+3];
   return channel;
 }
+export const lodges=[[-467,-23,10,12],[-467,-48,10,12],[424,530,9,12],[-312,331,18,8]];

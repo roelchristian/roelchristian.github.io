@@ -1,5 +1,9 @@
+import {fountainRadius} from './fountain.js';
+import {channels,bridges} from './waterways.js';
+import {millBuildings,millRace} from './mill.js';
+import {farmBuildings,farmBeds} from './farmPlan.js';
 import {lake,island,trees,views,fall} from './estate.js';
-import {buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -11,7 +15,9 @@ export function heading(yaw) {
 
 const paper='#e9e7cc', ink='#4f523b', lakeInk='#5a878e', water='#abd1d2';
 const lawn='#b9c492', wall='#895c46', gravel='#fff6dc';
-const north={x:0,z:326};
+const north={x:0,z:225};
+const group=i=>i>=9?'park':i>=5?'upper':'all';
+const number=i=>i>=9?String.fromCharCode(65+i-9):i+1;
 
 const walk=Array.from({length:48},(_,i)=>{
   const z=85+i*4.9;
@@ -35,10 +41,11 @@ function context(canvas) {
 
 function draw(canvas,camera,full,survey,cache) {
   const {ctx,w,h}=context(canvas);
-  const detail=full && document.querySelector('#upper').getAttribute('aria-pressed')==='true';
+  const tab=full && document.querySelector('#plan-title [aria-pressed=true]').id;
+  const detail=tab==='upper';
   const centre=full?(detail?{x:-28,z:9}:north):camera;
   const span=survey?1150:225+175*fall(115,315,camera.z);
-  const scale=full?(detail?Math.min(w/419,h/368):Math.min(w/1090,h/960)):w/span;
+  const scale=full?(detail?Math.min(w/419,h/368):Math.min(w/1250,h/1090)):w/span;
   const point=(x,z)=>project(x,z,centre,scale);
   // Looking around only changes the heading. Reuse the paper and tree layer.
   if(cache && cache.x===camera.x && cache.z===camera.z && cache.scale===scale) {
@@ -81,6 +88,10 @@ function draw(canvas,camera,full,survey,cache) {
     ctx.beginPath();ctx.moveTo(x,-h/2);ctx.lineTo(x,h/2);
     ctx.moveTo(-w/2,y);ctx.lineTo(w/2,y);ctx.stroke();
   }
+  for(const [points,width] of [...channels,[millRace,4]]) {
+    line(points,lakeInk,width*scale+.93);
+    line(points,water,width*scale);
+  }
   line(lake,lakeInk,1.2,water);
   line(island,lakeInk,1,lawn);
   for(const [x,z,r] of trees) {
@@ -93,6 +104,13 @@ function draw(canvas,camera,full,survey,cache) {
     line(path,'#b7a67b',Math.max(2,width*scale+1));
     line(path,gravel,Math.max(1,width*scale));
   }
+  for(const [x,z,a,b,w] of [...bridges,[-442.73,232.58,0,1,4.4]]) {
+    const d=x===-442.73?4.5:9;
+    line([[x-a*d,z-b*d],[x+a*d,z+b*d]],'#845f40',Math.max(1,w*scale));
+  }
+  for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
+  for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
+    rect(x-a/2,z-b/2,a,b,'#a27d5a');
   ellipse(0,-45.2,7.2,5.4,lawn);
   ellipse(-136.8,89.6,6.8,6.8,lawn);
   ellipse(-136.8,89.6,4.4,4.4,'#d3967f');
@@ -102,7 +120,7 @@ function draw(canvas,camera,full,survey,cache) {
     rect(x,z,26,27,lawn,'#59784f');
     ellipse(x+13,z+13.5,7.8,2.2,'#d69a80','#ab7865',.5);
   }
-  ellipse(0,51,5.52,5.52,water,lakeInk);
+  ellipse(0,51,fountainRadius,fountainRadius,water,lakeInk);
   line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],
         [10,-22],[22,-22],[22,-36.5],[28,-36.5],[28,-46],[42,-46],[42,2],
         [28,2],[28,0],[10,0],[10,2.5],[-10,2.5],[-10,0],[-28,0],[-28,2],[-42,2]],
@@ -123,6 +141,11 @@ function draw(canvas,camera,full,survey,cache) {
   for(const sign of [-1,1]) hillRect(sign*12,-2,sign*16,2,paper);
   rect(-37,299,12,21,wall);
   rect(-10.7,312,3.4,31,wall);
+  rect(-16,340,14,3,wall);
+  ellipse(-27,255,5,5,'#957f60');
+  ellipse(111,189,5.2,5.2,'#b68261');
+  ellipse(172,111,9.6,9.6,lawn);
+  rect(162.6,109,4,4,wall);
   ellipse(-98,450,7,7,gravel,ink,1.4);
   if(full) {
     const size=Math.min(17,w*.037);
@@ -138,9 +161,16 @@ function draw(canvas,camera,full,survey,cache) {
     }else{
       label('Great Lake',99,495,size,'#2d6470');
       label('Temple',-145,455,size*.87);
-      label('Lake house',-165,85,size*.82);
-      label('Palace',143,-61,size*.92);
-      label('Avenue',35,205,size*.86);
+      label('Palace',-48,-97,size*.92);
+      label('Beeches',-261,671,size*.86);
+      label('Home farm',144,-249,size*.82);
+      if(tab==='park') {
+        label('Deer walk',369,207,size*.84);
+        label('Lower park',-299,22,size*.88);
+      }else{
+        label('Lower mill',-419,157,size*.82);
+        label('Deer walk',367,246,size*.86);
+      }
     }
     ctx.fillStyle=ink;ctx.font='bold 14px Georgia, serif';ctx.textAlign='center';
     ctx.strokeStyle=paper;ctx.lineWidth=3;
@@ -158,16 +188,17 @@ function draw(canvas,camera,full,survey,cache) {
     ctx.strokeText(bar+' m',x-bar*scale/2,y-13);
     ctx.fillText(bar+' m',x-bar*scale/2,y-13);
     // Separate the three closely spaced garden and court markers with leaders.
-    const markers=[[-220,196],[-230,-80],[218,55],[-109,310],[-337,80],
-                   [-77,159],[22,101],[107,88],[3,-133]];
+    const markers=[[-187,183],[-202,-95],[225,52],[-126,329],[-371,63],
+                   [-77,159],[22,101],[107,88],[3,-133],
+                   [-86,185],[106,298],[218,13],[-390,456],[-412,116],[342,308],[37,-294],[-350,-156]];
     views.forEach((view,i)=>{
       // Keep the arrow clear even when walking under a numbered pin.
       const pin=document.querySelectorAll('.pin')[i];
-      pin.hidden=detail!==(i>=5);
+      pin.hidden=tab!==group(i);
       if(pin.hidden) return;
       const [cx,cz]=markers[i];
       if(Math.hypot(camera.x-cx,camera.z-cz)*scale<26)
-        markers[i]=[cx+(detail?(cx>0?-37:37):(cx>0?108:-108)),cz];
+        markers[i]=[cx+(detail?(cx>0?-37:37):(cx>0?-108:108)),cz];
       const [u,v]=point(...markers[i]);
       pin.style.left=(50+100*u/w)+'%';
       pin.style.top=(50+100*v/h)+'%';
@@ -224,17 +255,17 @@ export function estateMap(camera,go,resetInput) {
   function expand() {
     resetInput();
     plan.showModal();
-    select(views.slice(5).some(v=>v.label===camera.label));
+    select(group(views.findIndex(v=>v.label===camera.label)));
   }
-  function select(detail) {
-    document.querySelector('#upper').setAttribute('aria-pressed',detail);
-    document.querySelector('#all').setAttribute('aria-pressed',!detail);
-    document.querySelectorAll('#places button').forEach((b,i)=>{b.hidden=detail!==(i>=5);});
-    sheet.setAttribute('aria-label',detail?'The court and upper garden, Plate XVIII':'Plan of the whole estate');
+  const tabs=document.querySelectorAll('#plan-title button');
+  function select(tab) {
+    tabs.forEach(b=>b.setAttribute('aria-pressed',b.id===tab));
+    document.querySelectorAll('#places button').forEach((b,i)=>{b.hidden=tab!==group(i);});
+    sheet.setAttribute('aria-label',tab==='upper'?'The court and upper garden, Plate XVIII':
+      tab==='park'?'The pleasure grounds, Plate XVI':'Plan of the whole estate');
     draw(sheet,camera,true,survey);
   }
-  document.querySelector('#upper').onclick=()=>select(true);
-  document.querySelector('#all').onclick=()=>select(false);
+  tabs.forEach(b=>b.onclick=()=>select(b.id));
   mini.onclick=expand;
   toggle.onclick=()=>{
     mini.hidden=!mini.hidden;
@@ -248,11 +279,11 @@ export function estateMap(camera,go,resetInput) {
       b.setAttribute('aria-label',b.title);
       if(pin) {
         b.className='pin';
-        b.textContent=i+1;
+        b.textContent=number(i);
         plan.querySelector('.sheet').append(b);
       }else{
         const num=document.createElement('b');
-        num.textContent=i+1;
+        num.textContent=number(i);
         b.append(num,label);
         document.querySelector('#places').append(b);
       }

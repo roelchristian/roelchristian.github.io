@@ -1,4 +1,9 @@
-import {buildings,walls as boundaries,housesUnderGlass,fromHill,house} from './grounds.js';
+import {blockedFolly,follyHeight,onLanding} from './follies.js';
+import {fountainRadius} from './fountain.js';
+import {bank,deck} from './waterways.js';
+import {farmBuildings} from './farmPlan.js';
+import {millBuildings,millRace} from './mill.js';
+import {lodges,buildings,walls as boundaries,housesUnderGlass,fromHill,house} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -36,16 +41,35 @@ export function terrain(x,z) {
   // the formal garden, on the shoulder to the north-west of the palace.
   const platform=Math.max(Math.abs(x),z,-z);
   let park=20.72+1.28*(1-fall(0,13,z))
-    +fall(155,220,platform)*(rough*1.64+rim*(23+rough*9));
+    +fall(155,220,platform)*(rough*1.12+rim*(6+rough*1.6));
+  // The service yards continue eastwards on the level bench above the lake.
+  const yards=fall(-45,0,x)*(1-fall(285,352,x))*(1-fall(-360,-418,z))*(1-fall(-40,0,z));
+  park+=(22-park)*yards;
+  // The northern avenue reaches a pair of lodges on a level saddle.
   const hill=1-fall(33,86,Math.hypot(x+130,z-111.3));
   park+=(15.24-park)*hill;
   if(x < -90 && z>133) park-=fall(133,236,z)*fall(90,150,-x)*8;
-  if(z<120) return park;
+  const mill=Math.max(Math.abs(x+466)-45,Math.abs(z-212)-78);
+  if(mill<170) park+=(.6-park)*(1-fall(0,170,mill));
+  park+=(24-park)*(1-fall(25,85,Math.hypot(x+467,z+36)));
+  if(z<95) return park;
   const d=shore(x,z);
   if(d<0) return Math.max(-3,d*.25,Math.min(4.6,-signedDistance(x,z,island)*.24));
-  return Math.min(park,.14*d+fall(0,160,d)*(2.8+rough*1.65));
+  const slope=.14*d+fall(0,160,d)*(2.8+rough*1.65);
+  let height=park+fall(95,127,z)*Math.min(0,slope-park);
+  const edge=bank(x,z);
+  if(edge<85) {
+    const margin=Math.min(.60,edge*.29);
+    height=margin+(height-margin)*fall(10,85,edge);
+  }
+  const hut=Math.hypot(x-111,z-189);
+  return hut<15?20.62+(height-20.62)*fall(6,15,hut):height;
+}
+function raceDeck(x,z) {
+  return x< -440.82 && x> -444.64 && Math.abs(z-232.58)<=4.85;
 }
 export function ground(x,z) {
+  if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<5.25 && v>15.2 && v<17.35) return house.floor-.12-.69*(v-15.2)/2.15;
@@ -59,11 +83,15 @@ export function ground(x,z) {
   if(Math.abs(x)<42 && z>=0 && z<10.1) return 22;
   if(Math.abs(x)<6.45 && z>=10.1 && z<13.5) return 22-(z-10.1)*1.28/3.4;
   if(Math.abs(x)<3.2 && z<-24.5 && z>-27.32) return 22+(z+27.32)*.36;
-  if(onPier(x,z)) return .94;
+  const floor=follyHeight(x,z);
+  if(floor!==null) return floor;
+  const crossing=deck(x,z);
+  if(typeof crossing==='number') return crossing;
   return terrain(x,z);
 }
-const onPier=(x,z)=>Math.abs(x+9)<1.64 && z>=312 && z<343;
+
 const walls=[
+  ...[...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
   [22,28,-36.5,-25.5],[-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,10.1],[6.53,42,9.56,10.1],
   [-61,-48,17.5,81.5],[-64,-44.3,41.5,57.5],[-37,-25,299,320],
@@ -72,11 +100,25 @@ const walls=[
 ];
 export const trees=[];
 export function canStand(x,z) {
-  if(Math.abs(x)>410 || z>802 || z< -178) return false;
-  if(onPier(x,z)) return true;
+  if(Math.abs(x)>512 || z>820 || z< -370) return false;
+  if(onLanding(x,z)) return true;
+  if(blockedFolly(x,z)) return false;
+  const crossing=deck(x,z);
+  if(crossing!==null) return crossing!==false;
+  if(bank(x,z)<.75) return false;
+  if(x< -420 && z>=192 && z<256) {
+    if(raceDeck(x,z)) return true;
+    if(Math.hypot(x+468.61,z-202.98)<1.9 || Math.hypot(x+454.98,z-233.17)<.9) return false;
+    for(let i=1;i<millRace.length;i++) {
+      const [a,b]=millRace[i-1],[u,v]=millRace[i],dx=u-a,dz=v-b;
+      const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1);
+      if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
+    }
+  }
+  if(Math.abs(x+467)<1 && Math.abs(Math.abs(z+35.6)-4.8)<.97) return false;
   if(z>200 && shore(x,z)<2.4) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
-  if(Math.hypot(x,z-51)<5.6 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
+  if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;
@@ -101,5 +143,13 @@ export const views=[
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
   {label:'Orangery',x:1,z:16,yaw:-2.11,pitch:.105},
   {label:'Rose garden',x:42.5,z:40.2,yaw:1.58,pitch:-.075},
-  {label:'Kitchen court',x:47,z:-20,yaw:.074,pitch:.071}
+  {label:'Kitchen court',x:47,z:-20,yaw:.074,pitch:.071},
+  {label:'Grotto',x:-27,z:271,yaw:0,pitch:.16},
+  {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
+  {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
+  {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},
+  {label:'Lower mill',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
+  {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
+  {label:'Home farm',x:92,z:-280,yaw:1.61,pitch:.08},
+  {label:'Gate lodges',x:-440,z:-39,yaw:-1.69,pitch:.078}
 ];

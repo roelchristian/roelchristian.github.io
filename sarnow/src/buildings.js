@@ -7,7 +7,7 @@ const iron=0x304b48,shutter=0x3e5844,glass=0x39515b,wood=0x765035,brick=0xac6547
 const rnd=randomStream(239);
 
 // Local coordinates keep the two fronts of the lake house on the same axis.
-function frame(x,y,z,angle=0) {
+export function frame(x,y,z,angle=0) {
   const c=Math.cos(angle),s=Math.sin(angle);
   const p=(u,h,v)=>[x+c*u-s*v,y+h,z+s*u+c*v];
   function block(u,h,v,w,height,d,col) {

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172523">
   <title>Sarnów · The palace and Great Lake, 1895</title>
   <link rel="icon" href="./arms.svg">
-  <link rel="stylesheet" href="./style.css?v=plate18-1">
+  <link rel="stylesheet" href="./style.css?v=plate16-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
@@ -54,6 +54,7 @@
     <small>Sarnów &nbsp; / &nbsp; 1895</small>
     <div id="plan-title" role="group" aria-label="Plan scale">
       <button id="all" aria-pressed="true">Estate</button>
+      <button id="park" aria-pressed="false">Park</button>
       <button id="upper" aria-pressed="false">Upper garden</button>
     </div>
     <div class="sheet"><canvas aria-label="North-up plan of the palace and Great Lake. The red arrow marks your position."></canvas></div>
@@ -74,7 +75,7 @@
       <dt>On-screen controls</dt><dd>C</dd>
       <dt>Hide the interface</dt><dd>Space</dd>
     </dl>
-    <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap and select Upper garden for four more views. In Survey you move at a fixed altitude.</p>
+    <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap and select Park for the lake circuit and its buildings, or Upper garden for the house and courts. In Survey you move at a fixed altitude.</p>
     <small>The palace and Great Lake &nbsp; · &nbsp; v0.1</small>
   </dialog>
   <div id="status" role="status">
@@ -105,7 +106,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','buildings'];
+        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

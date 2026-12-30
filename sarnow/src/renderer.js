@@ -1,3 +1,4 @@
+import {trees} from './estate.js';
 import {roadMask} from './grounds.js';
 import {batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,screenVertex,screenFragment} from './shaders.js';
@@ -23,7 +24,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -64,7 +65,24 @@ export function renderer(canvas) {
   texture(0,256,256,gl.R8,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>rng()*256));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  texture(3,2048,2048,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(2048));
+  const laneSize=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  texture(3,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize));
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  // Soft contact shadows under the distant trees, beyond the detailed
+  // shadow map. One metre per texel keeps the second mask small.
+  const cover=new Uint8Array(1280*1280);
+  for(const [a,b,r] of trees) {
+    const radius=Math.max(2,(r-.37)*14);
+    if(r>1) continue;
+    for(let i=-radius;i<=radius;i++) for(let j=-radius;j<=radius;j++) {
+      const x=Math.round(a+640+i+radius*.45),z=Math.round(b+412+j-radius*.42);
+      if(x<0 || z<0 || x>=1280 || z>=1280) continue;
+      const opacity=Math.max(0,1-(i*i+j*j)/(radius*radius));
+      cover[z*1280+x]=Math.max(cover[z*1280+x],opacity*250);
+    }
+  }
+  texture(4,1280,1280,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cover);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.enable(gl.DEPTH_TEST);
@@ -101,7 +119,7 @@ export function renderer(canvas) {
     const aspect=width/height, fy=1.86*Math.min(1,Math.sqrt(aspect)), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
-    const lakeVisible=z>245 || (z> -5 && forward[2]>-.45) || pitch<-.25;
+    const lakeVisible=z>135 || (z> -5 && forward[2]>-.45) || pitch<-.25;
     function pass(reflect) {
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,y,z]), f=flip(forward),u=flip(up);

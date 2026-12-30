@@ -10,15 +10,17 @@ Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shif
 
 The north-up minimap follows your position. Its red arrow indicates your heading. Select the minimap to open the estate plan, then choose a numbered pin or a named viewpoint to go there. Escape closes the plan. Press M or use the map icon to toggle the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported.
 
-Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Upper garden tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. The survey moves horizontally at a fixed height. Select a ground view to resume walking.
+Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Upper garden tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. The Park tab adds eight jumping-off points, A–H, from the grotto and summer-house to the mill, home farm and northern lodges. The survey moves horizontally at a fixed height. Select a ground view to resume walking.
 
 From the terrace, descend the central steps, pass on either side of the fountain and continue along the avenue to the pier. The carriage court is reached by going round the wings.
 
 ## Geometry and scope
 
-The 1895 architectural atlas supplies the plan, elevations and principal levels (plates XVI–XXVI, XXXI and XXXVII–XLIII). One unit is one metre. The origin in plan is at the middle of the main west wall, before the central projection. Positive X runs south, positive Z west and Y is height above ordinary water level (348 m). The terrace is at 370 m. The house spans 84 m. The 22 m main range has two 14 m end wings returning 24 m to the east. The main cornice and ridge rise 11.8 and 20.8 m above the terrace.
+The 1895 architectural atlas supplies the plan, elevations and principal levels (plates XVI–XXVII, XXXI and XXXVII–XLIII). One unit is one metre. The origin in plan is at the middle of the main west wall, before the central projection. Positive X runs south, positive Z west and Y is height above ordinary water level (348 m). The terrace is at 370 m. The house spans 84 m. The 22 m main range has two 14 m end wings returning 24 m to the east. The main cornice and ridge rise 11.8 and 20.8 m above the terrace.
 
-The lake outline is traced approximately. Slopes, planting, distant ridges, subsidiary structures and some architectural details are interpretative. Access ends at the shore or pier. The house has no interior. The upper grounds follow the revised Plate XVIII. They include the 51 m lake house with two loggias, the glasshouses, the rose enclosure and the service courts. The covered ways remain open beneath the roofs. For buildings cut by the frame or the scale bar, Plate XXIV supplies the continuation. Roads are traced and smoothed to meet the modelled doors and crossings. They end beyond the plate. The distant home farm, village, interiors and full circuit of the lake remain outside this study.
+The lake outline is traced approximately. Slopes, planting, distant ridges, subsidiary structures and some architectural details are interpretative. Access ends at the shore or pier. The house has no interior. The upper grounds follow the revised Plate XVIII. They include the 51 m lake house with two loggias, the glasshouses, the rose enclosure and the service courts. The covered ways remain open beneath the roofs. For buildings cut by the frame or the scale bar, Plate XXIV supplies the continuation. Roads are traced and smoothed to meet the modelled doors and crossings. They end beyond the plate. The pleasure grounds follow Plate XVI. The lake circuit leaves the fork above the landing, crosses the first weir, the western brook and the old mill inlet, and returns along the southern bank. The smoothed centreline measures 2,053 m, as on Plate XXVII. The mill race, boathouse and T-shaped landing follow the enlargements on XXV. The home farm continues to the cottages on XXIV. The northern approach ends beyond the gate lodges. The village, interiors and boat travel are outside this study.
+
+The ground rises 22 m to the terrace, but the open streams share the lake's water plane. The drop below the first weir in section XXVI is simplified and the wheel is stationary. The parterre fountain follows the plan on XVIII, with a coping 8.70 m in diameter and twelve radial jets. Its elevation is inferred. The single bowl rises 1.57 m and the central spray reaches 2.43 m above the gravel.
 
 ## Code
 
@@ -28,7 +30,14 @@ The lake outline is traced approximately. Slopes, planting, distant ridges, subs
 | grounds.js | Plate XVIII road centrelines, buildings, gardens and walls shared with the map |
 | buildings.js | Lake house, orangery, service buildings, lodges, crossings and planting |
 | palace.js | Repeated bays, roof geometry, portal, chapel and terrace |
-| park.js | Ground mesh, formal garden, trees, pier, boathouse and temple |
+| park.js | Terrain mesh, woodland, reed beds and formal planting |
+| fountain.js | Parterre basin, bowl and jets |
+| parkroads.js | Plate XVI routes, including the lake circuit and lime drive |
+| waterways.js | Channel banks, bridge decks, rails and weirs |
+| outer.js | Gate lodges, weir lodge and old mill |
+| follies.js | Grotto, summer-house, ice-house, landing, boathouse and temple |
+| mill.js | Lower mill, wheel, sluice and race |
+| farmPlan.js, farm.js | Farm lanes, garden walls, outbuildings, orchard and cottages |
 | mesh.js | Geometry primitives, packed vertex data and spatial batches |
 | shaders.js | Surface materials, sunlight, atmosphere and ripples |
 | renderer.js | Camera, visibility, static shadow map and planar lake reflection |
@@ -36,4 +45,4 @@ The lake outline is traced approximately. Slopes, planting, distant ridges, subs
 | pads.js | Simultaneous pointer controls, pace and levelling |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. The checks exercise geometry generation and the walking route. Also inspect all nine views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. The checks exercise geometry generation and the walking route. Also inspect all seventeen views in a WebGL 2 browser when changing shaders or camera parameters.
