@@ -1,3 +1,4 @@
+import {casement,shutterStraps,thresholdTrim,villageRoof} from './exteriorDetail.js';
 import {inscription} from './lettering.js';
 import {hearth} from './hearths.js';
 // Plate IV. Long dimension along the eaves, angle clockwise from east.
@@ -105,6 +106,7 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
     const H=upper?1.36:end?1.06:brick?1.88:shop?1.13:1.22;
     const y=upper?3.9:low+(shop?.1:0)+(end?.16:0);
     const at=(i,j,r)=>end?p(s*(w/2+r),y+j,u+i):p(u+i,y+j,s*(d/2+r));
+    casement(at,W,H,frame);
     const face=(i,j,l,b,r,col)=>quad(at(i-l/2,j,r),at(i+l/2,j,r),
       at(i+l/2,j+b,r),at(i-l/2,j+b,r),col);
     const ledge=(j,l,b,r,col)=>end?block(s*(w/2+r/2),y+j,u,r,b,l,col)
@@ -139,6 +141,7 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
         const shut=state<.095 || (state<.155 && side===-1);
         const i=side*(shut?W*.254:W*.75+.099),r=shut?.139:.095;
         const edge=i-side*(shut?-1:1)*W*.245;
+        shutterStraps((a,b,t)=>at(i+a,b,r+t),W*.49,H);
         face(i,0,W*.49,H,r,shutters);
         face(i,.006,.014,H-.012,r+.008,tint(shutters,.63));
         for(const k of [edge,2*i-edge])
@@ -167,6 +170,7 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
     const dh=brick?2.33:shop?1.9:1.99,panel=brick||shop||detail()<.48;
     const door=brick?shutters:detail()<.5?0x765039:tint(planks,.86);
     surface(52);
+    thresholdTrim((i,j,t)=>p(i,.21+j,d/2+t),1.16,dh,.11,door);
     wall(0,.19,1.48,dh+.145,.041,brown);
     wall(0,.21,1.36,dh+.085,.053,frame);
     wall(0,.21,1.16,dh,.074,tint(door,.65));
@@ -197,6 +201,7 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
   } else {
     surface(52);
     const gate=Math.min(3.46,w*.48);
+    thresholdTrim((i,j,t)=>p(i,.18+j,d/2+t),gate,2.22,.174,planks,true);
     for(let u=-w/2+.14;u<w/2;u+=.31) if(Math.abs(u)>gate/2)
       wall(u,.22,.031,h-.35,.017,brown);
     block(0,.18,d/2+.04,gate,2.22,.13,0x553e2e);
@@ -284,6 +289,7 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
   // A dark timber soffit behind the exposed cut ends. Vary the fall of
   // the lower edge in short sections, keeping the hip corners closed.
   const thickness=tiled?.114:.235+.075*grain[0];
+  villageRoof(p,eave*2,depth*2,h,rise,ridge,thickness,!tiled,roof);
   const cut=row(0,0,-thickness),soffit=row(0,-.73,-thickness+.077);
   let lower=row(0);
   for(let i=0,k=0;i<4;i++) {

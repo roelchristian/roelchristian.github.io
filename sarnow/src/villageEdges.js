@@ -1,3 +1,4 @@
+import {casement,thresholdTrim,villageRoof} from './exteriorDetail.js';
 // The two inhabited reaches outside the village plan. The atlas gives
 // footprints only. Eaves, plaster and shutters follow plates IX and X.
 import {quad,tri,randomStream,surface,tint} from './mesh.js';
@@ -57,6 +58,7 @@ function croft({lot:[x,z,w,d,angle],shed},rand) {
     for(const s of [-1,1]) tri(back(s),lip(s,0),lip(s,-.072),tint(colour,.6));
   }
   const door=shed?2.91:1.21;
+  thresholdTrim((u,h,t)=>p(u,h,d/2+t),door,2.06,.093,wood,shed);
   flat(0,0,door+.29,2.21,.027,shed?wood:lime);
   flat(0,0,door,2.06,.05,0x503827);
   const n=shed?11:5;
@@ -94,6 +96,7 @@ function croft({lot:[x,z,w,d,angle],shed},rand) {
         const count=side>0&&w>12.5?2:1;
         for(let i=0;i<count;i++) {
           const u=s*w*(count===1?.27:i?.373:.186);
+          casement((a,b,t)=>p(u+a,.82+b,side*(d/2+t)),.96,1.12,lime,.072);
           flat(u,.71,1.21,1.36,.023,wood,side);
           flat(u,.76,1.1,1.25,.039,lime,side);
           surface(56,roomAt(p(s,.78,0),.39));
@@ -166,6 +169,7 @@ function croft({lot:[x,z,w,d,angle],shed},rand) {
   const shingle=shed&&rand()<.41;
   const roof=shingle?0x705946:tint(0xa68a5f,.79+.35*rand());
   const a=w/2+.63,b=d/2+.63,ridge=a-b*.76,rise=d*(shingle?.42:.52);
+  villageRoof(p,2*a,2*b,h,rise,ridge,.14,!shingle,roof);
   const top=u=>p(ridge*u,h+rise,0);
   const rim=(u,s)=>p(a*u,h+(shingle?0:.096),s*b);
   const under=(u,s)=>p(a*u,h-.14,s*b);

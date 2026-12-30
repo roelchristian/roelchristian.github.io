@@ -1,3 +1,4 @@
+import {leafDetail} from './exteriorDetail.js';
 import {box,localMesh,surface} from './mesh.js';
 import {courtLeaf} from './palaceFronts.js';
 import {terraceLeaf,terraceGlass} from './terraceDoor.js';
@@ -56,7 +57,7 @@ export function palacePortals(upload,draw) {
     return {site,span,leaf,glass,amount:0,bounds:{l:x-r,r:x+r,n:z-r,f:z+r,b:palaceFloor,t:palaceFloor+3.6}};
   });
   let lastX,lastZ;
-  function render(x,z,still,rise,visible,panes) {
+  function render(x,z,still,rise,visible,panes,detailed=false) {
     const reset=still || Math.abs(x-lastX)>2 || Math.abs(z-lastZ)>2;
     lastX=x;lastZ=z;
     for(const part of parts) {
@@ -65,6 +66,10 @@ export function palacePortals(upload,draw) {
       const {dx,dz}=site;
       part.amount=opening(site,x,z,rise,reset?0:part.amount,still);
       if(visible && !visible(bounds)) continue;
+      if(detailed && !part.trim) {
+        part.trim=localMesh(()=>leafDetail(span,site.court,site.terrace));
+        upload(part.trim);
+      }
       const theta=part.amount*Math.PI/2,c=Math.cos(theta),s=Math.sin(theta);
       for(const side of [-1,1]) {
         // Local X runs from hinge to latch, Z faces out when shut.
@@ -74,10 +79,11 @@ export function palacePortals(upload,draw) {
         matrix[12]=site.x-ux*span+.092*dx;
         matrix[14]=site.z-uz*span+.092*dz;
         draw(panes?glass:leaf,matrix);
+        if(detailed) draw(part.trim,matrix);
       }
     }
   }
-  const doors=(x,z,still,rise=0,visible)=>render(x,z,still,rise,visible,false);
+  const doors=(x,z,still,rise=0,visible,detailed=false)=>render(x,z,still,rise,visible,false,detailed);
   doors.glass=(x,z,still,rise=0,visible)=>render(x,z,still,rise,visible,true);
   return doors;
 }

@@ -1,3 +1,4 @@
+import {porchCarving} from './exteriorDetail.js';
 import {apronDepth} from './palaceThresholds.js';
 // Plate XIX. Local coordinates on each central projection are in metres,
 // with positive depth towards the court or the parterre respectively.
@@ -197,6 +198,7 @@ function door({p,block}) {
 }
 
 function porch({p,block}) {
+  porchCarving(p);
   // Keep the paired columns within the two piers used by the walk model.
   for(const s of [-1,1]) for(const x of [2.025,2.66]) {
     const u=x*s;

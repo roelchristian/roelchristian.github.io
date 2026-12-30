@@ -1,3 +1,4 @@
+import {casement,thresholdTrim} from './exteriorDetail.js';
 import {grassWind} from './herbs.js';
 import {hearth} from './hearths.js';
 // Street elevation after Plate VIII. All joinery is laid out in the same
@@ -31,6 +32,7 @@ function bays(y,inside) {
     for(const k of [-1,0,1]) b(k*.625,.69,.069,k?.094:.058,1.66,.073,cream);
     for(let j=0;j<=3;j++) b(0,.693+.536*j,.068,1.34,j===0||j===3?.069:.037,.064,cream);
     if(!inside) {
+      casement((i,j,t)=>p(i,.74+j,t),1.24,1.57,cream,.102);
       b(0,2.36,.055,1.5,.088,.17,cream);
       for(const k of signs) {
         const x=k*.997;
@@ -51,7 +53,8 @@ function bays(y,inside) {
     }
   }
   for(const {u,v,du,dv,width:w} of doors) {
-    const {b,face,r}=frame(u,v,du,dv);
+    const {b,face,r,p}=frame(u,v,du,dv);
+    if(!inside) thresholdTrim(p,w,2.31,.135,oak,true);
     surface(61);
     b(0,0,.019,w+.26,2.39,.056,beam);
     b(0,2.36,.066,w+.44,.126,.184,elm);

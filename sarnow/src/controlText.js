@@ -41,7 +41,7 @@ export const controlText={
   'Basic':['Podstawowy','Einfach'],
   'Detailed':['Wysoki','Hoch'],
   'Max':['Maks.','Max.'],
-  'Detailed adds wall textures, leafy hedges, wildflowers and denser grass in WebGL.':['W trybie WebGL wysoki poziom uwydatnia fakturę murów, liście żywopłotów, polne kwiaty i gęstszą trawę.','In WebGL zeigt die hohe Stufe feinere Mauerflächen, belaubte Hecken, Wildblumen und dichteres Gras.'],
+  'Detailed adds architectural ornament, roof and masonry textures, foliage and wildflowers in WebGL.':['W trybie WebGL wysoki poziom dodaje detale architektoniczne, faktury dachów i murów, liście i polne kwiaty.','In WebGL zeigt die hohe Stufe Bauschmuck, feinere Dach- und Mauerflächen, Laub und Wildblumen.'],
   'Walking and riding hints':['Wskazówki podczas spaceru i jazdy konnej','Hinweise zum Gehen und Reiten'],
   'Follow roads on horseback':['Podążaj konno drogą','Zu Pferd dem Weg folgen'],
   'Hold forward to follow the road. Steer to leave it.':['Przytrzymaj klawisz ruchu w przód, aby jechać drogą. Skręć, aby z niej zjechać.','Vorwärtstaste gedrückt halten, um dem Weg zu folgen. Zum Verlassen des Weges zur Seite lenken.'],

@@ -1,3 +1,4 @@
+import {seams,dormerTrim} from './exteriorDetail.js';
 import {palaceFloor as base} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface,tint} from './mesh.js';
 import {palette as C} from './palacePalette.js';
@@ -27,6 +28,7 @@ function mainRoof() {
   const join=(s,t)=>roofPoint(s*35,-11+t*cut,wingRise);
   roll(apex(-1),apex(1),rise/depth);
   for(const s of [-1,1]) {
+    seams((u,h,v)=>roofPoint(u,-11+s*(depth-v),h),-35,35,depth,rise,32,wingRise/rise);
     const foot=t=>roofPoint(t*35,-11+s*depth);
     surface(11);
     quad(foot(-1),foot(1),join(1,s),join(-1,s),C.slate);
@@ -43,6 +45,8 @@ function wingRoof(x) {
   roll(ridge(-1),ridge(1),wingRise/wingRun);
   for(const s of [-1,1]) {
     surface(11);
+    seams((u,h,v)=>roofPoint(x+s*(wingRun-v),u,h),-46.56,2.56,wingRun,wingRise,17);
+    seams((u,h,v)=>roofPoint(u,-22+s*(24.56-v),h),x-wingRun,x+wingRun,wingRun,wingRise,0);
     quad(corner(s,-1),corner(s,1),ridge(1),ridge(-1),C.slate);
     tri(corner(-1,s),corner(1,s),ridge(s),C.slate);
     surface(16);
@@ -62,6 +66,7 @@ function dormer({p,panel,block},u,slope) {
   const pt=(i,h,d=0)=>p(u+i,y+h,t+d);
   const trim=(i,h,d,w,k,depth,c)=>block(u+i,y+h,t+d,w,k,depth,c);
   const strip=(i,h,d,w,k,c)=>panel(u+i,y+h,t+d,w,k,c);
+  dormerTrim(pt);
   const toe=-1.82/slope, crown=-2.44/slope;
   const cheek=2.44-.62*.87/1.09, end=-cheek/slope;
   for(const s of [-1,1]) {

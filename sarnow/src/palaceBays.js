@@ -1,3 +1,4 @@
+import {palaceWindow,capital} from './exteriorDetail.js';
 import {terraceDoor} from './terraceDoor.js';
 import {palaceLight} from './illumination.js';
 import {gardenShield} from './palaceOrnament.js';
@@ -72,6 +73,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     recordOpening(p,u,v,r,top,rise);
     apertures[Number(upper)].push([u-r,u+r,west && door?0:foot,y,rise]);
     surround(u,v,r,y,rise);
+    palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper);
     // Only the axial bay of the garden hall reaches the pavement.
     const [sx,,sz]=p(u,v,0);
     const room=palaceLight(sx,sz,upper);
@@ -151,6 +153,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   }
 
   function pilaster(u) {
+    capital(p,u);
     recordProjection(p,u,.31,1.4,10.66);
     block(u,1.4,.16,.62,9.26,.36,C.ivory);
     for(const [v,w,h,d,c] of [

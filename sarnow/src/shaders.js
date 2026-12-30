@@ -465,7 +465,7 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
 // Recover the horizontal tangent from each face rather than wrapping the
 // same east-west pattern over every building. Reuse the mipmapped grain.
 const villageFinish=`
-vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float d,float wetness) {
+vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float d,float wetness,bool fineFinish) {
   vec2 across=vec2(n.z,-n.x);
   across=abs(n.y)>.995?vec2(1.,0.):normalize(across);
   float u=dot(p.xz,across);
@@ -520,6 +520,22 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
     vec3 seam=tile?base*.45:stone?vec3(.33,.279,.218):vec3(.71,.59,.48);
     colour=mix(colour,seam+.092*grit,mortar*fine*.85);
     if(stone) colour*=.94+.19*cloud;
+    if(fineFinish) {
+      vec2 lighting=vec2(dot(across,sun.xz),sun.y);
+      if(tile) {
+        // A rounded tile nose and a shaded underlap on each course.
+        float end=fract(grid.y+.045*variation);
+        float pan=cos(6.28318*grid.x);
+        colour*=1.+fine*(.088*pan-.29*exp(-end*16.)+.12*smoothstep(.83,.98,end));
+        colour+=vec3(.065,.043,.024)*variation;
+      } else {
+        vec2 shoulder=sign(fract(grid+.5)-.5)*(1.-smoothstep(vec2(.002),vec2(stone?.029:.015)+px,joint));
+        float hollow=max(abs(shoulder.x),abs(shoulder.y));
+        float gritPit=smoothstep(.67,.92,noise(q*93.+.28*variation));
+        colour-=fine*(.111*hollow+.144*dot(shoulder,lighting)+.072*gritPit);
+        colour*=1.-wetness*(.08+.19*hollow*fine);
+      }
+    }
   }
   if(id==52.) near*=1.-.76*smoothstep(.54,.76,base.r);
   return mix(base,colour,near);
@@ -601,6 +617,36 @@ vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float l
     float crest=noise(floor(leaf)+.5)-.5;
     return c+fade*(vec3(.13,.165,.063)*spray+(1.-smoothstep(6.,23.,d))*
       (.17*crest-.095*edge+.042-.072*xy.y));
+  }
+  if(id==53. || id==42. || id==52.) {
+    vec2 axis=abs(N.y)>.99?vec2(1.,0.):normalize(vec2(N.z,-N.x));
+    vec2 q=vec2(dot(axis,p.xz),abs(N.y)>.99?p.z:p.y);
+    float tuft=noise(q*vec2(4.9,1.62))-.5;
+    float comb=noise(q*vec2(56.,4.7)+.49*tuft)-.5;
+    float fibre=noise(q*vec2(171.,12.)+.39*comb)-.5;
+    float fine=1.-smoothstep(7.,32.,d);
+    if(id==53.) {
+      float binding=fract(q.y*2.86+.17*tuft+.062*comb);
+      return c*(1.+fade*(.22*tuft+.27*comb+.34*fine*fibre-.18*exp(-binding*11.)));
+    }
+    if(id==42.) {
+      float row=floor(q.y*4.7);
+      vec2 piece=vec2(q.x*6.1+.5*mod(row,2.),q.y*4.7);
+      float end=fract(piece.y+.094*(noise(floor(piece)+.5)-.5));
+      return c+fade*(.093*tuft+.118*comb+.126*fine*fibre-.084*exp(-end*9.));
+    }
+    return c+fade*(.053*tuft+.078*comb+.095*fine*fibre);
+  }
+  if(id==56. || id==15. || id==2.) {
+    // Thin waves in cylinder glass displace the reflected tree line.
+    vec3 ray=reflect(normalize(p-eye),N);
+    vec2 pane=vec2(dot(vec2(N.z,-N.x),p.xz),p.y);
+    float streak=noise(pane*vec2(24.,2.1))-.5;
+    float crown=noise(ray.xz*27.+.14*streak);
+    float horizon=smoothstep(.016,.063,ray.y+.036*streak-.154*crown);
+    float rim=pow(1.-clamp(dot(normalize(eye-p),N),0.,1.),3.);
+    vec3 gleam=vec3(.092,.127,.154)*horizon*(.63+rim)-vec3(.051,.044,.056)*(1.-horizon);
+    return c+fade*(gleam+.095*streak+.062*(crown-.5));
   }
   if(abs(N.y)>.62) return c;
   bool dressed=id==13. || id==16. || id==27.;
@@ -1192,6 +1238,14 @@ void main(){
     float seam=(1.-smoothstep(.018,.042+px,abs(edge)))*relief;
     float fold=(1.-smoothstep(.01,.035+px,abs(edge+.062)))*relief;
     base+=.059*tex+.049*grain+.05*patina+.11*seam-.165*fold;
+    if(detailed && d<103.) {
+      float run=fract((local.y+.57*mod(floor(sheet),2.))/1.47);
+      float joint=.084*smoothstep(.96,1.,run)-.137*exp(-run*73.);
+      float scuff=noise(uv*vec2(21.,2.7)+grain*.31)-.5;
+      float flash=pow(max(0.,dot(reflect(-normalize(view),N),sun)),23.)*shadow*strength;
+      base+=(1.-smoothstep(47.,103.,d))*(relief*joint+.085*scuff+
+        vec3(.083,.125,.127)*patina+flash*(.13+.09*tarnish)-.092*wetness);
+    }
     base+=vec3(.042,.052,.056)*pow(1.-clamp(dot(normalize(view),N),0.,1.),3.);
   }else if(type==12.){ // Limewash, struck courses and weather beneath the cornices
     float y=local.y-22., u=abs(N.z)>abs(N.x)?pos.x:pos.z;
@@ -1205,6 +1259,13 @@ void main(){
     float chalk=noise(uv*3.3+vec2(.23*skim,.32*bloom))-.5;
     base+=vec3(.023,.005,-.022)+vec3(.044,.068,.094)*bloom;
     base+=.068*sand+.066*skim+.046*chalk+.043*run;
+    if(detailed && d<60.) {
+      float rub=noise(uv*vec2(2.1,7.5)+.14*skim)-.5;
+      float under=exp(-4.*max(0.,11.71-y))+.71*exp(-5.*abs(y-5.32));
+      float chalking=smoothstep(.26,.53,rub+.43*bloom+.27*run);
+      base+=(1.-smoothstep(22.,60.,d))*(vec3(.073,.091,.118)*rub-
+        vec3(.05,.069,.077)*chalking-.155*under*(1.+.48*run));
+    }
     float sheltered=0.;
     // Same six elevation strips as palaceWeather.js. Omit the narrow
     // returns of the central projection, which have no windows.
@@ -1342,6 +1403,11 @@ void main(){
     float fibre=noise(vec2((wood.x+waviness)*297.,wood.y*10.));
     float pore=.18*(quarter-.5)+.145*(band-.5)+.115*(fibre-.5);
     base+=vec3(1.,.66,.39)*pore;
+    if(detailed && d<32.) {
+      float ray=noise(wood*vec2(11.,62.)+.33*quarter);
+      float fleck=smoothstep(.68,.92,ray+.24*(band-.5));
+      base+=(1.-smoothstep(7.,32.,d))*vec3(1.,.78,.44)*(.075*fleck+.11*(fibre-.5)+.08*(quarter-.5));
+    }
     base+=vec3(.069,.051,.036)*pow(1.-min(1.,abs(dot(N,normalize(view)))),3.);
   }else if(type==18. || type==19.){ // Cast brass, gilding and painted relief
     vec3 R=reflect(-normalize(view),N);
@@ -1389,7 +1455,7 @@ void main(){
     float clod=noise(pos.xz*24.)-.5;
     base+=.133*clod+.123*tex+.085*(noise(pos.xz*4.)-.5);
   }else if(type>=50. && type<=55.){
-    base=villageFinish(base,type,pos,N,pictureUV.x,tex,d,wetness);
+    base=villageFinish(base,type,pos,N,pictureUV.x,tex,d,wetness,detailed);
   }else if(type==39.){ // Long, broken fissures in the bark
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
     float curve=noise(p*vec2(7.,1.2))-.5;

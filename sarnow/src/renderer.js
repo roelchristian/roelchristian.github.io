@@ -1,3 +1,4 @@
+import {collectExteriors,exteriorPass} from './exteriorDetail.js';
 import {clearPlants,botanicalRender} from './botany.js';
 import {roomWindows} from './roomSun.js';
 import {moonCloud,moonlight} from './sky.js';
@@ -113,7 +114,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   await nextFrame();
   checkContext(gl,'landscape preparation');
   clearPlants();
-  buildScene();
+  const exteriors=collectExteriors(buildScene);
   checkContext(gl,'scene construction');
   if(land.u.lampCount) {
     gl.useProgram(land.p);
@@ -243,6 +244,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   }
   const drawCrops=cropRenderer(gl,upload,terrain,commands);
   const drawPeonies=peonyRenderer(gl,upload,terrain,commands);
+  const drawExteriors=exteriorPass(exteriors,gl,upload,draw);
   const drawBotany=botanicalRender(gl,upload,commands,terrain,woodlandDetail);
   const drawForest=forestRender(gl,upload,terrain,()=>{last='';},commands);
   function draw(block) {
@@ -445,6 +447,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let renderScale=1;
   const breeze=new Float32Array(4);
   let travel;
+  let moreExteriors=false;
   let last='', lastWater=-1, drawHorse, lastHorse;
   let streamX,streamZ,nearStream=false;
   const bones=poseBuffer();
@@ -656,6 +659,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const showRooms=camera.inPalace || (!enclosed && !parish && !camera.inSee &&
       Math.abs(x)<76 && z<36 && z> -81 && y<49 &&
       inView({l:-43,r:43,n:-47,f:3,b:palaceFloor-.2,t:palaceFloor+14}));
+
     function pass(reflect) {
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
@@ -820,7 +824,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       // Draw a single set of entrance leaves from either side, also
       // when the interior itself has dropped out of the distant view.
       portalModel=land.u.model;
-      portals(x,z,still,camera.palaceRise,landscape);
+      const ornamental=camera.detailed && !reflect && !enclosed && !camera.inSee && !parish;
+      if(ornamental) moreExteriors=drawExteriors(eye,landscape);
+      portals(x,z,still,camera.palaceRise,landscape,ornamental);
       gl.uniformMatrix4fv(portalModel,false,resetModel);
       if(Math.hypot(x-latin.x,z-latin.z)<130) {
         gl.uniformMatrix4fv(land.u.model,false,clapperPose(towerBase,now/1000,still));
@@ -986,7 +992,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
     const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
-    if(mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    if(moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+      moreExteriors=false;
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);

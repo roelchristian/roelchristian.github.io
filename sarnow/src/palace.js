@@ -1,3 +1,4 @@
+import {cornice} from './exteriorDetail.js';
 import {clearOpenings,recordProjection} from './palaceWeather.js';
 import {palette as C} from './palacePalette.js';
 import {decorateBays} from './palaceBays.js';
@@ -158,6 +159,7 @@ function elevation(f,width,count,part='',pipes=[]) {
   }));
   // Dentils sit below the projecting lip of the main cornice.
   const n=Math.round(width/.475);
+  cornice(f.p,width,n);
   for(let i=0;i<n;i++) f.block(((i+.5)/n-.5)*width,11.275,.24,.195,.19,.19,C.ivory);
   for(const u of pipes) downpipe(f,u);
   for(const d of entries) if(!d.court && !d.terrace) serviceDoor(f,d.u,d.width);

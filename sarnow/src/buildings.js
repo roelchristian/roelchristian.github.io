@@ -1,3 +1,4 @@
+import {casement as casementTrim,thresholdTrim,villageRoof} from './exteriorDetail.js';
 import {elevation,casement,doorHood,roofTrim,gardenRoof,stack} from './estateJoinery.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {hearth} from './hearths.js';
@@ -28,6 +29,8 @@ export function frame(x,y,z,angle=0) {
   }
   function roof(u,h,v,w,d,rise,topW,topD,col,hole=false,material=4,soffit=true) {
     const corners=(a,b,r)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p(u+i*a/2,h+r,v+j*b/2));
+    if((material===42 || material===54) && topW>.5)
+      villageRoof((x,y,z)=>p(u+x,y,v+z),w,d,h,rise,topW/2,.18,false,col);
     const a=corners(w,d,0),b=corners(topW,topD,rise);
     surface(material);
     for(let i=0;i<4;i++) {
@@ -40,6 +43,9 @@ export function frame(x,y,z,angle=0) {
   }
   function bay(u,h,v,w,height,side,style='window') {
     const door=style==='door',barn=style==='barn';
+    const opening=(x,y,t)=>p(u+x,h+y,v+side*t);
+    if(door||barn) thresholdTrim(opening,w,height,.13,wood,barn);
+    else casementTrim(opening,w,height,trim,.122);
     const flat=(a,b,t,r,l,color)=>{
       const pt=(du,dy)=>p(u+a+du,h+b+dy,v+side*t);
       quad(pt(-r/2,0),pt(r/2,0),pt(r/2,l),pt(-r/2,l),color);
