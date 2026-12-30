@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {ground} from '../src/estate.js';
+import {ground,views} from '../src/estate.js';
+import {parkBridge} from '../src/parkBridge.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {approachRoads} from '../src/approach.js';
 import {lakeCircuit,limeDrive} from '../src/parkroads.js';
@@ -40,6 +41,40 @@ for(const fps of [10,60]) for(const sign of [1,-1]) {
     assert.ok(!motion.wading && Math.hypot(camera.x-a,camera.z-b)<3,
       `Left the avenue near ${a}, ${b} at ${fps} fps in direction ${sign}`);
   }
+}
+
+// Include the whole village turn and the return to the high road, beyond
+// the ends of the long avenue test. Check actual steering at riding speed.
+const [cx,cz,u,v]=parkBridge;
+for(const speed of [5.5,11,16]) for(const dir of [1,-1]) for(const fps of [10,60]) {
+  const [x,z,yaw]=onAvenue(dir===1?0:80);
+  const {camera,motion,move}=trip(x,z,yaw+(dir===1?0:Math.PI));
+  motion.speed=speed;
+  let crossed=false;
+  for(let i=0;i<fps*(dir===1?80:86)/speed;i++) {
+    const before=camera.yaw;
+    move({quick:speed===11,galloping:speed===16},1,1/fps);
+    const dx=camera.x-cx,dz=camera.z-cz,along=dx*u+dz*v;
+    assert.ok(!motion.wading && motion.speed===speed && motion.road);
+    if(Math.abs(along)<10) {
+      crossed=true;
+      assert.ok(Math.abs(dz*u-dx*v)<.1,'Rider drifted towards the parapet');
+    }
+    // At a gallop allow up to 60 degrees/s on the park bend and 90
+    // degrees/s on the shorter village turn, including the junction.
+    const rate=Math.abs(camera.yaw-before)*fps;
+    assert.ok(rate<(along>10?Math.PI/3:Math.PI/2),'Abrupt turn at the bridge');
+  }
+  assert.ok(crossed && dir*(camera.x-cx)>25);
+}
+
+// The map viewpoint gives an unassisted rider a straight run across.
+{
+  const {x,z,yaw}=views.find(view=>view.label==='Park bridge');
+  const {camera,motion,move}=trip(x,z,yaw);
+  move({followRoads:false,galloping:true},30);
+  assert.ok(!motion.wading && camera.x<cx-14);
+  assert.ok(Math.abs((camera.z-cz)*u-(camera.x-cx)*v)<.01);
 }
 
 // The approach meets the palace oval at right angles. Follow the oval

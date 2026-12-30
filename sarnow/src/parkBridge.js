@@ -1,8 +1,17 @@
 // Sarnów, Plate XXVIII. Local s follows the drive, t points upstream.
 // Heights are relative to the water. The approaches meet the 60 cm banks.
 import {box,quad,tri,randomStream,surface,tint} from './mesh.js';
+import {village} from './villagePlan.js';
 
-const end=9, ramp=14, wall=.44, post=.78;
+// One axis for the masonry, road, wheel guards and mounted viewpoint.
+const [x,z]=village(557,601), angle=8*Math.PI/180;
+const u=Math.cos(angle), v=Math.sin(angle);
+export const parkBridge=[x,z,u,v,6.4,-11.65];
+export const bridgePoint=(s,t=0)=>[x+s*u-t*v,z+s*v+t*u];
+const [viewX,viewZ]=bridgePoint(19);
+export const bridgeView={label:'Park bridge',x:viewX,z:viewZ,yaw:angle-Math.PI/2,pitch:.065};
+export const ramp=14;
+const end=9, wall=.44, post=.78;
 function grade(s) {
   // Ease the first and last two metres into a steady carriage gradient.
   const d=Math.abs(s), inset=2, slope=1.36/(ramp-inset);

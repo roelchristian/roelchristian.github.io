@@ -18,6 +18,7 @@ import {gardenViews,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
+import {bridgeView} from './parkBridge.js';
 import {bank,deck,streamLevel,atSluice} from './waterways.js';
 import {rise} from './relief.js';
 import {stableLots} from './stableDetails.js';
@@ -303,7 +304,7 @@ export const views=[
   {label:'Main park gate',x:-482,z:-36.7,yaw:1.644,pitch:.092},
   {label:'Upper mill site',x:414,z:533,yaw:1.27,pitch:-.09},
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
-  {label:'Park bridge',x:-616,z:-154,yaw:-1.48,pitch:.065},
+  bridgeView,
   {label:'Well',x:-676.62,z:-114.11,yaw:-2.08,pitch:.12},
   churchView,
   {label:'Cerkiew',x:-713,z:-86,yaw:.025,pitch:.21},

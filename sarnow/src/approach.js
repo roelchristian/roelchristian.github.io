@@ -1,3 +1,5 @@
+import {bridgePoint,parkBridge,ramp} from './parkBridge.js';
+import {highRoad} from './villagePlan.js';
 import {buildGate} from './parkGate.js';
 // Plate IV, from the turn below the inn, then XI and XXVII to the lodges.
 // Keep the bridge straight and meet the existing XVI drive at its north end.
@@ -16,18 +18,30 @@ function sweep(points) {
   return points;
 }
 
+// A circular turn from the high road, tangent to the foot of the ramp.
+// In bridge coordinates the circle centre lies directly beside that foot.
+function villageTurn([x,z]) {
+  const [a,b]=bridgePoint(-ramp), [,,u,v]=parkBridge;
+  const run=(a-x)*u+(b-z)*v, offset=(z-b)*u-(x-a)*v;
+  const radius=(run*run+offset*offset)/(2*offset);
+  const turn=2*Math.atan2(offset,run);
+  return Array.from({length:17},(_,i)=>{
+    const angle=turn*(1-i/16);
+    return bridgePoint(-ramp-radius*Math.sin(angle),radius*(1-Math.cos(angle)));
+  });
+}
+
 const road=[
-  ...sweep([[-664,-151],[-656,-155],[-650,-156.71]]),
-  [-636.33,-155.85],[-624,-155.07],
-  ...sweep([[-621,-154.88],[-606,-145],[-577,-104],[-550,-72],
+  ...villageTurn(highRoad[9]),bridgePoint(0),
+  ...sweep([bridgePoint(ramp),bridgePoint(22),[-607,-148],[-596,-135],[-577,-104],[-550,-72],
     [-539,-59],[-515,-46],[-502,-39.7],[-543/1.1,-42/1.1]])
 ];
 export const approachRoads=[
   [road,6],
   // Keep the cart road at index 4. Paths to the porters come last.
   // Three crofts on the far bank and the lane behind the eastern lodge.
-  [[[-606,-144],[-616,-126]],2.1],
-  [[[-621,-154.88],[-611,-179]],2.35],
+  [[[-606,-146],[-616,-126]],2.1],
+  [[bridgePoint(16),[-611,-179]],2.35],
   [sweep([[-478,-36.14],[-482,-78],[-502,-121],[-535,-162],[-555,-180]]),2.6],
   // The farm carts keep clear of the carriage drive (III and XXVIII).
   [sweep([[-530,-339],[-473,-341],[-370,-335],[-221,-383],
@@ -59,7 +73,7 @@ export function buildApproach(tree,terrain) {
     tree(-485,-37.4+side*9,12,true,0x617934);
     // Low wheel guards marking the approaches to the stone bridge.
     for(const end of [-1,1]) {
-      const x=-636.33+end*11-side*.24,z=-155.85+side*3.9+end*.69;
+      const [x,z]=bridgePoint(end*11,side*3.9);
       const y=terrain(x,z);
       ring(x,y-.5,z,.29,1.09,.21,0xafa187,7);
       ring(x,y+.59,z,.21,.11,.105,0xd8c5a4,7);

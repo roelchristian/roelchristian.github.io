@@ -1,4 +1,4 @@
-import {buildParkBridge,parkDeck} from './parkBridge.js';
+import {parkBridge,buildParkBridge,parkDeck} from './parkBridge.js';
 import {valleyChannels,watercourse,streamStrips} from './valleyWater.js';
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
 // Widths are in metres. The small races at the mill are in mill.js.
@@ -24,7 +24,6 @@ export const channels=[
     [424,546],[455,547],[479,561],[520,585]],6],...valleyChannels
 ];
 // Deck centre, direction and clear width. The wider cart bridge serves the mill.
-const parkBridge=[...village(557,601),.998014,.063,6.4,-11.65];
 export const bridges=[
   [-331.81818,354.54545,-.4,.9165,3.7],[-112.72727,727.27273,.998,.063,3.3],
   [406.36364,535.45455,.67,-.7424,3.4],[-442.72727,254.54545,0,-1,5.3],
