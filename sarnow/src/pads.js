@@ -187,13 +187,16 @@ export function walkingPads(camera) {
   };
   document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;
     if(rowing) camera.yaw=camera.boat.yaw;};
+  const validFoot=i=>Number.isInteger(i) && !!foot[i];
+  const validHorse=i=>Number.isInteger(i) && !!saddle[i];
+  const validPaces=saved=>validFoot(saved?.footPace) && validHorse(saved?.horsePace);
   function restorePaces(saved) {
-    if(Number.isInteger(saved?.footPace) && foot[saved.footPace]) footPace=saved.footPace;
-    if(Number.isInteger(saved?.horsePace) && saddle[saved.horsePace]) horsePace=saved.horsePace;
+    if(validFoot(saved?.footPace)) footPace=saved.footPace;
+    if(validHorse(saved?.horsePace)) horsePace=saved.horsePace;
     updatePace();
   }
   return {clear,setVisible,setMounted,setShift,setWater,changeFootPace,
-    paces:()=>({footPace,horsePace}),restorePaces,read(dt) {
+    paces:()=>({footPace,horsePace}),validPaces,restorePaces,read(dt) {
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);
     const i=current();
     return {x,y,turn,tilt,footPace:mounted||survey?footPace:i,

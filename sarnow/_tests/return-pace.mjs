@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {canStand,ground,views} from '../src/estate.js';
+import {eyeHeight} from '../src/travel.js';
+import {thresholds} from '../src/palaceAccess.js';
+import {serviceDoors} from '../src/servicePlan.js';
+import {seeDoors} from '../src/seeAccess.js';
+import {latin,greek,chapelDoors} from '../src/churchPlan.js';
+import {doors} from '../src/glassPlan.js';
+
+// Exercise the actual door handlers, pace controls and session storage without WebGL.
+const nodes=new Map(),events={},store=new Map();
+function element() {
+  return {style:{},dataset:{},firstChild:{style:{}},classList:{toggle(){},contains(){return false;}},
+    append(){},remove(){},focus(){},addEventListener(){},setAttribute(){},removeAttribute(){},
+    querySelector:element,getContext:()=>null,click(){if(!this.disabled) this.onclick();}};
+}
+function node(key) {
+  if(!nodes.has(key)) nodes.set(key,element());
+  return nodes.get(key);
+}
+globalThis.document={body:element(),documentElement:element(),addEventListener(){},
+  querySelector:node,createElement:element,getElementById:id=>node('#'+id)};
+globalThis.window={addEventListener(name,cb){events[name]=cb;}};
+globalThis.matchMedia=()=>({matches:false,addEventListener(){}});
+globalThis.location={pathname:'/sarnow/',search:'?view=court&retry=1'};
+Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
+globalThis.setInterval=globalThis.setTimeout=()=>{};
+const stubs={
+  'map.js':'export const estateMap=()=>({setMinimap(){},browse(){},restore(){},snapshot(){}})',
+  'journal.js':'export const openJournal=()=>({snapshot(){}})',
+  'settings.js':'export const createSettings=()=>()=>{}'
+};
+registerHooks({load(url,context,next) {
+  const source=stubs[url.split('/').pop()];
+  if(source) return {format:'module',shortCircuit:true,source};
+  const mod=next(url,context);
+  if(url.includes('/src/main.js?')) mod.source+='\nexport {camera,passDoor,go,pads,updateDoor,useBoat};';
+  return mod;
+}});
+let serial=0;
+async function load() {
+  const app=await import('../src/main.js?test='+serial++);
+  app.start();
+  return app;
+}
+const app=await load(),ride=node('#ride-toggle'),hub=node('#move .hub');
+const court=views.findIndex(v=>v.label==='Court');
+const sites=[...thresholds,...serviceDoors,...seeDoors,latin,greek,...chapelDoors];
+for(const site of sites) for(const mounted of [false,true]) {
+  for(let speed=0;speed<(mounted?3:5);speed++) {
+    app.go(court);
+    const c=app.camera;
+    if(c.mounted!==mounted) ride.click();
+    app.pads.restorePaces({footPace:mounted?3:speed,horsePace:mounted?speed:0});
+    const before=app.pads.paces(),label=node('#gait').textContent;
+    app.passDoor(site);
+    assert.ok(!c.mounted && ride.disabled);
+    hub.click();
+    app.updateDoor();
+    app.passDoor(site);
+    assert.equal(c.mounted,mounted);
+    assert.ok(!ride.disabled && canStand(c.x,c.z,mounted),JSON.stringify(site));
+    assert.deepEqual(app.pads.paces(),before);
+    assert.equal(node('#gait').textContent,label);
+    assert.equal(c.y,ground(c.x,c.z)+eyeHeight(mounted));
+  }
+}
+app.go(court);
+if(!app.camera.mounted) ride.click();
+app.pads.restorePaces({footPace:3,horsePace:2});
+for(const d of [...doors.filter(d=>!d.inside),{x:-31,z:298.59,axis:'z',side:-1}]) {
+  const approach=offset=>{
+    Object.assign(app.camera,{x:d.x,z:d.z,[d.axis]:d[d.axis]+d.side*offset});
+    app.updateDoor();
+  };
+  approach(1.5);
+  assert.ok(!app.camera.mounted && ride.disabled);
+  approach(-.6);
+  hub.click();
+  approach(1.5);
+  assert.equal(app.camera.mounted,false);
+  approach(2);
+  assert.ok(app.camera.mounted && !ride.disabled);
+  assert.deepEqual(app.pads.paces(),{footPace:3,horsePace:2});
+}
+// The horse must remain outside if the visitor boards a skiff.
+app.go(views.findIndex(v=>v.label==='Boathouse'));
+app.useBoat();
+assert.ok(app.camera.boat && !app.camera.mounted && ride.disabled);
+app.useBoat();
+assert.ok(!app.camera.boat && !app.camera.mounted && ride.disabled);
+app.go(court);
+assert.ok(app.camera.mounted && app.pads.read(0).galloping);
+// A reload inside must preserve both the indoor selection and the outdoor gallop.
+app.go(court);
+app.passDoor(thresholds.find(s=>s.court));
+hub.click();
+events.pagehide();
+const restored=await load();
+assert.ok(restored.camera.inPalace && !restored.camera.mounted);
+assert.equal(restored.pads.paces().footPace,4);
+restored.passDoor(thresholds.find(s=>s.terrace));
+assert.ok(restored.camera.mounted && restored.pads.read(0).galloping);
+assert.equal(restored.pads.paces().footPace,3);
+ride.click();
+assert.equal(node('#gait').textContent,'Jog');
+restored.passDoor(latin);
+hub.click();
+events.pagehide();
+const walking=await load();
+assert.ok(walking.camera.inChurch && !walking.camera.mounted);
+walking.passDoor(latin);
+assert.ok(!walking.camera.mounted && !ride.disabled);
+assert.equal(node('#gait').textContent,'Jog');
+console.log('Outdoor pace retained across doors, walk-through interiors and reload.');

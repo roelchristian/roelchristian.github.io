@@ -9,7 +9,7 @@ import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeCloc
 import {storey} from './palaceStairs.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
 import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
-import {shedFloor} from './boathouse.js';
+import {shedFloor,atShedDoor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
 import {latinApproach} from './villagePlan.js';
 import {churchDoor,crossThreshold,onSteps,chapelDoors,chapelHeight,family} from './churchPlan.js';
@@ -37,6 +37,7 @@ const pads=walkingPads(camera);
 const updateMap=estateMap(camera,go,resetInput);
 const ride=$('#ride-toggle'), door=$('#church-door');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let outside=null;
 let drag=null, turned=false, survey=false, riding=false, motion={};
 const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to move · Right pad or drag to look';
@@ -80,7 +81,7 @@ const indoors=()=>!!camera.service||camera.inSee||camera.inPalace||camera.inChur
 function syncRide() {
   const afloat=!!camera.boat;
   camera.footOnly=undefined;
-  camera.mounted=riding&&!survey&&!indoors();
+  camera.mounted=riding&&!survey&&!indoors()&&!afloat;
   $('#ride-help').hidden=!settings.hints;
   document.body.classList.toggle('mounted',camera.mounted);
   hint.textContent=indoors()?(touch?'Tap the door prompt to leave':'WASD to move · X at an outside door to leave'):survey?'Choose a ground view to walk or ride':defaultHint;
@@ -138,33 +139,43 @@ function go(i) {
   for(const b of camera.boats) if(!b.home) Object.assign(b,createBoat(b.inside));
   camera.boat=null;
   const v=views[i];
-  if(onIsland(v.x,v.z)) {
-    moorAtIsland(camera.boats[0]);
-    riding=false;
-  }
-  if(shedFloor(v.x,v.z)!==null || glassRoom(v.x,v.z)) riding=false;
+  if(onIsland(v.x,v.z)) moorAtIsland(camera.boats[0]);
   survey=!!v.y;
   motion={};
   camera.water='';
-  syncRide();
-  Object.assign(camera,v,{y:v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted)});
+  Object.assign(camera,v);
+  updateDoor(true);
+  camera.y=v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted);
   $('#location span').textContent=v.label;
-  updateDoor();
   updateBoatAction();
   canvas.focus({preventScroll:true});
 }
-function updateDoor() {
-  const garden=!survey && glassRoom(camera.x,camera.z);
-  if(riding && !survey && (garden || atGardenDoor(camera.x,camera.z))) {
-    riding=false;
-    syncRide();
-    motion={};
+function updateDoor(refresh=false, arrival=null) {
+  const {x,z}=camera;
+  const garden=!survey && glassRoom(x,z);
+  const footOnly=!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  // Capture once, before dismounting resets the gallop. Connected rooms,
+  // stairs and a skiff trip from the boathouse belong to the same visit.
+  const visiting=!survey && !!(indoors() || footOnly || camera.boat);
+  if(visiting!==!!outside) {
+    if(visiting) {
+      outside=pads.validPaces(arrival) && typeof arrival.riding==='boolean'
+        ? arrival : {riding,...pads.paces()};
+      riding=false;
+    } else {
+      riding=outside.riding;
+      pads.restorePaces(outside);
+      outside=null;
+    }
+    motion={pace:0,phase:0,depth:0};
+    camera.wake=camera.stride=camera.pace=0;
+    refresh=true;
   }
-  const footOnly=!!garden||atGardenDoor(camera.x,camera.z)||onIsland(camera.x,camera.z)||shedFloor(camera.x,camera.z)!==null;
+  if(refresh) syncRide();
   const steps=!indoors()&&!survey&&(footOnly||onSteps(camera.x,camera.z));
   if(steps!==camera.footOnly) {
     camera.footOnly=steps;
-    if(ride && !survey && !indoors() && !camera.water) {
+    if(ride && !survey && !indoors() && !camera.boat && !camera.water) {
       ride.disabled=steps;
       ride.title=garden?'Step outside to ride':footOnly?'Return to the park to ride':steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)';
     }
@@ -190,12 +201,10 @@ function useDoor() {
 }
 function passDoor(site) {
   resetInput();
-  riding=false;
   motion={};
   Object.assign(camera,site.service?crossService(camera,site):site.see?crossSee(camera,site):site.palace?crossPalace(!camera.inPalace,site):crossThreshold(!camera.inChurch,site),{water:'',wake:0});
-  syncRide();
-  camera.y=eyeHeight(false)+(camera.service?serviceFloor:camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?22:camera.parish===family?chapelHeight(camera.x,camera.z):camera.inChurch?terrain(site.x,site.z)+site.floor:ground(camera.x,camera.z));
-  updateDoor();
+  updateDoor(true);
+  camera.y=eyeHeight(camera.mounted)+(camera.service?serviceFloor:camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?22:camera.parish===family?chapelHeight(camera.x,camera.z):camera.inChurch?terrain(site.x,site.z)+site.floor:ground(camera.x,camera.z));
   canvas.focus({preventScroll:true});
 }
 if(door) door.onclick=useDoor;
@@ -241,7 +250,7 @@ function useBoat(automatic=false) {
       $('#location span').textContent=dock.label;
     }
     const {x,z}=dock;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(false),yaw:dock.label==='Island'?Math.PI:0,pitch:-.12});
+    Object.assign(camera,{x,z,yaw:dock.label==='Island'?Math.PI:0,pitch:-.12});
   } else {
     if(!boardBoat(b,frozen)) return;
     camera.boat=b;
@@ -250,12 +259,11 @@ function useBoat(automatic=false) {
     seatedView(b);
   }
   resetInput();
-  riding=false;
   motion={};
   Object.assign(camera,{water:'',wake:0,pace:0,stride:0});
   hint.style.opacity=0;
-  syncRide();
-  if(!camera.boat) updateDoor();
+  updateDoor(true);
+  if(!camera.boat) camera.y=ground(camera.x,camera.z)+eyeHeight(camera.mounted);
   updateBoatAction();
   if(!automatic) canvas.focus({preventScroll:true});
 }
@@ -466,11 +474,12 @@ export function start() {
     riding=saved.position.riding;
     survey=saved.position.survey;
     if(camera.boat) seatedView(camera.boat);
-    syncRide();
-    updateDoor();
+    // Discard any provisional arrival from the original URL.
+    outside=null;
+    pads.restorePaces(saved.paces);
+    updateDoor(true,saved.outside);
     updateBoatAction();
   }
-  pads.restorePaces(saved?.paces);
   const collection=openJournal(previousFinds(),resetInput),card=$('#wood-find');
   const showJournal=saved?saved.panel==='journal':params.has('journal');
   let lastFind=null;
@@ -496,7 +505,7 @@ export function start() {
   clock.configure(settings);
   resumeClock(clock,saved?.clock);
   const snapshot=()=>({
-    position:position(camera,riding,survey),paces:pads.paces(),
+    position:position(camera,riding,survey),paces:pads.paces(),outside,
     clock:clock.snapshot(),finds:collection.snapshot(),
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
     panel:journal.open?'journal':plan.open?'map':settingsDialog.open?'settings':dialog.open?'guide':

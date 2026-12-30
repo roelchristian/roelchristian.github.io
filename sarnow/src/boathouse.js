@@ -239,6 +239,11 @@ function roof(rnd) {
 
 // The dry floor ends at the two wells. The central finger stops short
 // of the dividing post and the left-hand bench projects into the shed.
+// Allow for the horse's head before the first step.
+export function atShedDoor(x,z) {
+  return Math.abs(x+31)<1.05 && z>=296.9 && z<298.59;
+}
+
 export function shedFloor(x,z) {
   const u=x+31,a=Math.abs(u);
   if(z<298.59 || z>317.76 || a>4.46) return null;

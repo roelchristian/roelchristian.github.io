@@ -80,7 +80,9 @@ The [family chapel](./?view=chapel-interior) follows Plate XLVI. Use **E** and *
 
 The [church lane](./?view=church-lane) leaves the high road west of the village well, opposite the lane to the river gardens. Pass between the two gate piers and bear left round the tower to the west steps. [Start on horseback](./?view=church-lane&ride) with road following enabled to ride the whole approach.
 
-At the west door of the [Latin church](./?view=church) or [Greek Catholic cerkiew](./?view=cerkiew), press **E** or tap **Enter church**. Riders dismount automatically. Return to the west door and press **X** or tap **Leave church**. Press **R** to remount outdoors.
+At the west door of the [Latin church](./?view=church) or [Greek Catholic cerkiew](./?view=cerkiew), press **E** or tap **Enter church**. Riders dismount automatically. Return to the west door and press **X** or tap **Leave church**.
+
+On leaving a building you resume the walking pace or riding gait you chose outside. Riders remount automatically. Changing pace indoors affects only that visit, even if you refresh the page.
 
 Both interiors interpret the fictional parishes in 1895. In the Latin nave the fourteen Stations begin on the Gospel side, just west of the pulpit, and return up the Epistle side. Two confessionals stand beneath the organ loft. Peter and Paul flank the painted Crucifixion. The side altars honour the Immaculate Conception and St Joseph with the Child. The cerkiew has an open nave beyond its western vestibule, a tetrapod and a screen with twelve feast panels flanking the Last Supper. The communion rail and the raised platform before the iconostasis mark the limits of the walk. The paintings are original studies made for the simulation.
 

@@ -36,7 +36,7 @@ export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
 }
 export function crossPalace(entering,site) {
   const {x,z,ix,iz,dx,dz,angle,court}=site;
-  // Leave the rider on foot, on the level beyond the court steps.
+  // Leave room to remount on the level beyond the court steps.
   const d=court?3.6:2.2;
   const inset=court || ix===0?3.25:1.58;
   return {palaceRise:0,inPalace:entering,inChurch:false,parish:null,
