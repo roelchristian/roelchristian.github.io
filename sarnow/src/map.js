@@ -10,6 +10,7 @@ import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {churchLots} from './villagePlan.js';
+import {borders,peonyView} from './peonies.js';
 import {parterreOutline,parterreScroll} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {channels,bridges} from './waterways.js';
@@ -51,7 +52,7 @@ export const areas={
   valley:{x:0,z:0,width:2*valleyLimit+200,height:2*valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29]},
+  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView)]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26]}
 };
@@ -110,7 +111,7 @@ export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
   const q=normalise(query);
   return views.flatMap((view,i)=>{
-    const names=[view.label,outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
+    const names=[view.label,view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
       i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
       i===belvedere?'rotunda belweder spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
@@ -324,6 +325,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     if(detail && scale>1.25) for(const side of [-1,1])
       line(parterreScroll(sx,sz,side),hedge,.35,hedge);
   }
+  if(scale>.65) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);
   if(scale>.65) ellipse(0,51,apronRadius,apronRadius,gravel,stone,.6);
   ellipse(0,51,fountainRadius,fountainRadius,water,lakeInk);
   if(!building || !camera.inPalace) line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],

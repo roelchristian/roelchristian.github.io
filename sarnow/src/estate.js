@@ -14,6 +14,7 @@ import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {hall,hallAccess} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
+import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
 import {bank,deck,streamLevel,atSluice} from './waterways.js';
@@ -245,7 +246,7 @@ export function canStand(x,z,mounted=false) {
   }
   if(gateBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
-  if(inParterreBed(x,z)) return false;
+  if(inParterreBed(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
@@ -307,5 +308,6 @@ export const views=[
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
   {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
   ...edgeViews,...outViews,...landViews,woodView,
-  {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329}
+  {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329},
+  peonyView
 ];

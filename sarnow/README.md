@@ -102,6 +102,8 @@ The lake outline is traced approximately. Slopes, planting, distant ridges, subs
 
 The detached garden chapel follows Plates XLV–XLVII. From the south end of the terrace turn west into the roses, then south at the seats. The square forecourt begins nine metres beyond the garden wall. The lower walk also reaches the west porch without entering the garden. The chaplain’s path crosses it between the sacristy and the rectory. The porch bears the Sarn arms in limestone. The height of the nave, the coloured quarry glass and the form of the copper bell turret are interpretations of the plan.
 
+The [Countess’s peonies](./?view=peonies&date=06-07&time=08:30) flank the terrace steps. Try the same [bed at four](./?view=peonies&date=06-07&time=16:00). As in Chapter I, a pale yellow lies deep in the newly opened white ‘Duchesse de Nemours’ and fades during the day. The two existing ovals now hold forty clumps apiece. Numbers and individual flowering dates are interpretative. The direct peonies link defaults to 7 June at 08:30. Selecting the beds on the map keeps your own date and time.
+
 The [rose walk](./?view=roses) runs between eight beds of clipped box. Each has six outer bushes and a taller central rose, as drawn on XLV. The garden wall rises 1.88 m to the limestone coping between the piers. The wheat-cream render, panels of limewashed brick behind the roses, trained canes, iron arch and four pairs of gates are interpretations of the plan. The gates open inwards on approach and stay open when motion is reduced. The two short rows of trees on XVIII are shown here as limes. Low roses in the carriage oval leave the palace entrance visible between the urns. The court runnels and wheel tracks are details of the reconstruction.
 
 The street plan follows IV, with the two churchyards registered to the position of the well on V. The churches, school, inn, shop, surgery and holdings follow VI–X. The outer cottages, upper mill ruins and many details of the elevations are interpretative. The mill footpath and the proposed site of Hryć’s cottage come from the 1874 inset on XI, retained here in the 1895 landscape. The narrow path from the mill road passes through a break in the fence to the byre overlooking the wheel.
@@ -150,6 +152,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | palacePalette.js, palaceOrnament.js, palaceWeather.js | Wheat-cream finishes, heraldry, fittings and the six strips of window shading |
 | park.js | Terrain mesh, woodland, reed beds and formal planting |
 | orangery-detail.js | Palm house, glazed wings and four forcing houses |
+| peonies.js | Terrace borders, instanced peonies and close view |
 | garden-detail.js | Parterre planting, bed outlines, citrus tubs and clipped hedges |
 | fountain.js | Stone paving, raised basin, bronze stag, bowl and jets |
 | parkroads.js | Plate XVI routes, including the lake circuit and lime drive |

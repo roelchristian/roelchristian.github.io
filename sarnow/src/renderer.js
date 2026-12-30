@@ -1,6 +1,7 @@
 import {house} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
+import {peonyRenderer} from './peonies.js';
 import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
 import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
@@ -68,6 +69,7 @@ export function renderer(canvas) {
     gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   }
   batches.clear();
+  const drawPeonies=peonyRenderer(gl,upload,terrain);
   const drawForest=forestRender(gl,upload,terrain);
   function draw(block) {
     gl.bindVertexArray(block.vao);
@@ -195,6 +197,7 @@ export function renderer(canvas) {
     gl.uniform3fv(depth.u.shadowOrigin,origin);
     gl.uniform3fv(depth.u.shadowDir,shadowDir);
     for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) draw(b);
+    drawPeonies(...origin,season.day,true);
     drawForest(origin[0],origin[2]);
   }
 
@@ -321,12 +324,14 @@ export function renderer(canvas) {
            || Math.abs(dot(u))*fy>dist+b.radius*Math.hypot(1,fy)) continue;
         draw(b);
       }
-      if(!reflect && !parish) drawForest(x,z,p=>{
+      function visible(p,radius) {
         const dot=v=>(p.x-x)*v[0]+(p.y-y)*v[1]+(p.z-z)*v[2];
         const d=dot(f);
-        return d> -105 && Math.abs(dot(right))*fx<d+105*Math.hypot(1,fx)
-          && Math.abs(dot(u))*fy<d+105*Math.hypot(1,fy);
-      });
+        return d> -radius && Math.abs(dot(right))*fx<d+radius*Math.hypot(1,fx)
+          && Math.abs(dot(u))*fy<d+radius*Math.hypot(1,fy);
+      }
+      drawPeonies(...eye,day,reflect,visible);
+      if(!reflect && !parish) drawForest(x,z,p=>visible(p,105));
       // Test the skiffs at their current positions. The moving hulls receive
       // the cached shadows but never leave silhouettes at their old moorings.
       for(const boat of boats) {

@@ -125,7 +125,7 @@ for(const [f,r] of [[-1,0],[0,1],[0,-1]]) {
   const gate=trip(-482,-35.5,Math.PI/2);
   gate.move(fast,20);
   assert.ok(gate.camera.x> -464);
-  const {camera,move,motion}=trip(12,18);
+  const {camera,move,motion}=trip(26,18); // Clear of the peony border.
   move(fast,24);
   assert.ok(camera.z>11.75 && camera.z<12 && canStand(camera.x,camera.z));
   near(motion.pace,0);
@@ -188,9 +188,17 @@ for(const fps of [10,30,60]) {
   move({...gallop,f:-1});
   near(start-camera.x,1.8);
 }
+// The two beds stop a gallop before the rider reaches the rail.
+for(const x of [-12,12]) {
+  const {camera,move,motion}=trip(x,18);
+  motion.speed=16;
+  move(gallop,12);
+  assert.ok(camera.z>14.5 && camera.z<14.9 && canStand(x,camera.z-1.28,true));
+  near(motion.pace,0);
+}
 // Reach the terrace at full speed, even on a slow frame.
 {
-  const {camera,move,motion}=trip(12,18);
+  const {camera,move,motion}=trip(26,18); // Clear of the peony border.
   motion.speed=16;
   move(gallop,6);
   assert.ok(camera.z>11.75 && camera.z<12 && canStand(camera.x,camera.z));

@@ -1,6 +1,7 @@
 // Plate XVIII. Draw one quarter in metres from the fountain, then
 // reflect it about the two gravel walks. The broad mitre leaves room
 // for a continuous circular promenade (11 / sqrt(2) m to the edging).
+import {buildBorders} from './peonies.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 
 const outline=[[3,8],[7.5,3.5],[27.5,3.5],[29,5],[29,29],[27.5,30.5],[4.5,30.5],[3,29],[3,8]];
@@ -255,26 +256,16 @@ function citrus(x,y,z,face,rng) {
 }
 
 export function buildParterre(y,trees,terrain,finish=.051) {
-  const rng=randomStream(189505);
   for(const sx of [-1,1]) {
+    // Original starting states keep both halves unchanged when the borders change.
+    const rng=randomStream(sx<0?189505:4185125534);
     for(const sz of [-1,1]) quarter(sx,sz,y,trees,rng);
     for(let i=0;i<12;i++) {
       const x=sx*33.36,z=16.55+i*5.97;
       trees.push([x,z,.77]);
       citrus(x,terrain(x,z)+finish,z,-sx,rng);
     }
-    // Two long oval beds of white peonies flank the foot of the steps.
-    const floor=terrain(16*sx,12.2);
-    surface(36);
-    ring(16*sx,floor-.06,12.2,8.3,.17,8.12,0x654c36,36,.13);
-    surface(3);
-    for(let i=0;i<24;i++) {
-      const x=16-7.5+i*15/23;
-      for(const d of [-1,1]) {
-        const z=12.2+d*.49*Math.sqrt(1-((x-16)/8)**2);
-        flowering(sx*x,floor+.48+rng()*.24,z,.54,0xfff5e6,rng,floor+.04,91);
-      }
-    }
   }
+  buildBorders(terrain);
   surface(0);
 }

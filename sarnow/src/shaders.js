@@ -42,7 +42,7 @@ export const meshVertex = frame+lightSpace+`
 layout(location=0) in vec3 vertex;
 layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
-layout(location=3) in vec4 stem; // negative scale for instanced woodland, +1 elsewhere
+layout(location=3) in vec4 stem; // negative for woodland, >=2 for peonies, +1 elsewhere
 out vec3 pos, n;
 flat out vec4 pigment;
 out vec2 pictureUV;
@@ -60,7 +60,6 @@ void main(){
      (kind==21. && (ordinal<106. || ordinal>304.)) || // jets
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
      (kind==90. && (ordinal<123. || ordinal>285.)) || // kitchen garden
-     (kind==91. && (ordinal<145. || ordinal>175.)) || // peonies
      (kind==92. && (ordinal<110. || ordinal>287.)) || // bedding
      (kind==93. && (ordinal<135. || ordinal>278.))) { // citrus
     gl_Position=vec4(2.,2.,2.,1.);
@@ -70,6 +69,35 @@ void main(){
   // Twelve bits per coordinate preserve the contours of the painted carvings.
   if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,kind);
+  // Instanced peonies. The fourth field is 2 + the turn of the root.
+  // The same phase clips each whole head in the camera, shadow and lake.
+  if(stem.w>=2.) {
+    float turn=stem.w-2.;
+    float age=ordinal-145.-room-floor(turn*.8);
+    if((kind==100. && age>11.) ||
+       (kind==96. && (age< -18. || age>=0.)) ||
+       ((kind==97. || kind==98.) && (age<0. || age>11.)) ||
+       (kind==99. && (age<8. || age>14.))) {
+      gl_Position=vec4(2.,2.,2.,1.);
+      return;
+    }
+    float growth=.08+.92*smoothstep(80.,142.,ordinal);
+    mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+    pos.xz=rot*pos.xz;
+    n.xz=rot*n.xz;
+    pos=stem.xyz+pos*growth*(.98+.065*cos(turn*3.));
+    if(kind==95. || kind==100.) {
+      pigment.rgb*=.95+.11*sin(turn*2.);
+      pigment.rgb=mix(vec3(.49,.16,.13),pigment.rgb,smoothstep(84.,122.,ordinal));
+      pigment.rgb=mix(pigment.rgb,vec3(.58,.26,.11),smoothstep(251.,301.,ordinal));
+    }
+    if(kind==98.) {
+      // Only newly opening centres hold the pale yellow into the morning.
+      float lemon=(1.-smoothstep(0.,1.,age))*(1.-smoothstep(8.,16.,hour));
+      pigment.rgb*=vec3(1.,1.-.047*lemon,1.-.20*lemon);
+    }
+    room=0.;
+  }
   if(stem.w<0.) {
     float turn=dot(stem.xz,vec2(.78,.57));
     mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
@@ -465,7 +493,11 @@ void main(){
     float bloom=noise(p*4.+.2*tex);
     base+=vec3(.04,.13,.11)*smoothstep(.46,.84,bloom+.2*rain)+.07*tex+.078*rain;
     base+=.22*pow(max(0.,dot(reflect(-normalize(view),N),sun)),12.);
-  }else if(type==33. || type==91. || type==92.){ // Light through the outer petals
+  }else if(type==95. || type==96.){ // Gloss on the folded leaflets and green buds
+    base+=.024*tex;
+    direct=.11+.89*direct;
+    base+=.14*pow(max(0.,dot(reflect(-normalize(view),N),sun)),18.)*shadow;
+  }else if(type==33. || type==92. || (type>=97. && type<=99.)){ // Light through the outer petals
     float rim=1.-clamp(dot(N,normalize(view)),0.,1.);
     base+=vec3(.062,.039,.034)*rim+.037*tex;
     direct=(.27+.73*direct)*(.73+.27*shadow);

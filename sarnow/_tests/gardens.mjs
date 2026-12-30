@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {clump,peonyView,borders,buildBorders} from '../src/peonies.js';
+import {matches} from '../src/map.js';
+import {views,terrain} from '../src/estate.js';
 import {buildFountain} from '../src/fountain.js';
 import {buildChapel} from '../src/chapel-detail.js';
 import {buildRoseGarden} from '../src/rose-detail.js';
@@ -28,6 +31,16 @@ function check(build,expected) {
   batches.clear();
   console.log(build.name,count,'triangles');
 }
+check(()=>buildBorders(terrain),[36]);
+check(()=>clump(false),[95,96,97,98,100]);
+check(()=>clump(true),[95,96,97,98,99,100]);
+for(const {x,z,b} of borders) {
+  assert.ok(!canStand(x,z) && !canStand(x,z,true));
+  assert.ok(canStand(x,z+b+.35) && canStand(x,z-b-.35));
+}
+assert.ok(canStand(peonyView.x,peonyView.z));
+for(const term of ['peonies','Duchesse de Nemours','piwonie'])
+  assert.deepEqual(matches(term),[views.indexOf(peonyView)]);
 check(buildFountain,[16,18,20,21,32]);
 check(buildChapel,[11,16,17,18,30,31,32]);
 check(buildRoseGarden,[16,17,33,34,35,36]);
