@@ -2,14 +2,30 @@
 // status query on that object returns null too, even with valid shader source.
 export class GraphicsError extends Error {}
 
-export function graphicsRecovery(href,replace) {
+// Safari uses the original fixed-size, unindexed full WebGL path. An
+// explicit classic link also makes this path reproducible in other engines.
+export function graphicsRecovery(href,replace,vendor=globalThis.navigator?.vendor) {
   const url=new URL(href);
-  const mode=url.searchParams.get('graphics');
+  const params=url.searchParams;
+  const fallback=params.get('fallback')==='1';
+  // Older automatic recoveries left the tab pinned to software, even after
+  // Safari had recovered. A deliberate ?graphics=software link still works.
+  const legacy=!fallback && params.get('resume')==='1' && ['software','light'].includes(params.get('graphics'));
+  const mode=legacy?'classic':params.get('graphics');
+  let refreshURL;
+  if(legacy || fallback) {
+    const clean=new URL(url);
+    clean.searchParams.delete('fallback');
+    clean.searchParams.delete('surface');
+    if(legacy || mode==='map') clean.searchParams.set('graphics','classic');
+    refreshURL=clean.href;
+  }
   const full=!['light','software','map'].includes(mode);
+  const classic=full && (mode==='classic' || vendor==='Apple Computer, Inc.');
   const native=full && url.searchParams.get('surface')==='native';
   let pending=false;
   return {
-    full,native,
+    full,native,classic,refreshURL,
     light:mode==='light',
     software:mode==='software',
     map:mode==='map',
@@ -19,12 +35,15 @@ export function graphicsRecovery(href,replace) {
       pending=true;
       if(full && !native) {
         // Retain all the shaders and textures, changing only the canvas format.
-        url.searchParams.set('graphics','full');
+        url.searchParams.set('graphics',classic?'classic':'full');
         url.searchParams.set('surface','native');
       } else {
         url.searchParams.delete('surface');
         url.searchParams.set('graphics',mode==='light'?'software':mode==='software'?'map':'light');
       }
+      // A fallback lasts for this attempt only. The live recovery object
+      // remembers its place even when the address bar is cleaned up.
+      url.searchParams.set('fallback','1');
       url.searchParams.set('resume','1');
       replace(url);
     }

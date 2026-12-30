@@ -470,15 +470,32 @@ const diagnosticKey='sarnow-last-graphics-error';
 function recordGraphicsError(message) {
   try {sessionStorage.setItem(diagnosticKey,message.slice(0,500));} catch {}
 }
-function graphicsStatus(mode,full) {
+function graphicsStatus(mode,full,classic) {
+  if(classic) {
+    const lock=$('#settings input[name=lockResolution]');
+    if(lock?.parentElement) lock.parentElement.hidden=true;
+  }
   const retry=$('#retry-graphics');
   if(!full && retry) {
     const url=new URL(location.href);
-    url.searchParams.set('graphics','full');
+    url.searchParams.set('graphics','classic');
     url.searchParams.delete('surface');
+    url.searchParams.delete('fallback');
     url.searchParams.set('resume','1');
     retry.href=url.href;
     retry.hidden=false;
+    const notice=$('#graphics-notice');
+    if(notice && mode!=='Map') {
+      notice.textContent=mode+' · Retry full graphics';
+      notice.href=url.href;
+      notice.onclick=event=>{
+        if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if(location.href===url.href) location.reload();
+        else location.replace(url);
+      };
+      notice.hidden=false;
+    }
   }
   let message='';
   try {message=sessionStorage.getItem(diagnosticKey);} catch {}
@@ -494,11 +511,14 @@ export async function start() {
   }
   const recovery=graphicsRecovery(location.href,url=>{
     const target=url.searchParams.get('graphics');
-    progress(target==='full'?'Restoring full graphics…':target==='light'?'Opening with lighter graphics…':
+    progress(target==='full' || target==='classic'?'Restoring full graphics…':target==='light'?'Opening with lighter graphics…':
       target==='software'?'Opening the software 3D view…':'Opening the estate map…');
     if(overlay) document.body.append(overlay);
     location.replace(url);
   });
+  if(recovery.refreshURL) {
+    try {history.replaceState(history.state,'',recovery.refreshURL);} catch {}
+  }
   let gl,restoring;
   function recover(error) {
     if(restoring) return restoring;
@@ -598,9 +618,11 @@ async function openTour(recovery,webgl,progress,recover) {
   const software=!recovery.map && !webgl && canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   const buildScene=()=>{buildPark();buildPalace();};
   let renderScale=1;
-  const render=webgl?await renderer(canvas,resize,webgl,recovery.light,buildScene,meter,progress):
+  const render=webgl?await renderer(canvas,resize,webgl,recovery.light,buildScene,meter,progress,recovery.classic):
     software && softwareRenderer(canvas,software,buildScene,meter);
-  graphicsStatus(software?'Software 3D':webgl?(recovery.light?'WebGL 2 · light':'WebGL 2 · full'):'Map',webgl && recovery.full);
+  const mode=software?'Software 3D':!webgl?'Map':recovery.light?'WebGL 2 · light':
+    recovery.classic?'WebGL 2 · full · classic':'WebGL 2 · full';
+  graphicsStatus(mode,webgl && recovery.full,webgl && recovery.classic);
   const restored=resumePosition(saved?.position);
   if(restored) {
     Object.assign(camera,restored);
@@ -671,7 +693,7 @@ async function openTour(recovery,webgl,progress,recover) {
   document.addEventListener('visibilitychange',visibility);
   function resize(scale=renderScale) {
     renderScale=scale;
-    const ratio=pixelRatio(innerWidth,innerHeight,devicePixelRatio,scale,!!software,recovery.light);
+    const ratio=pixelRatio(innerWidth,innerHeight,devicePixelRatio,scale,!!software,recovery.light,!!webgl && recovery.classic);
     const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w) canvas.width=w;
     if(canvas.height!==h) canvas.height=h;

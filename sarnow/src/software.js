@@ -43,7 +43,12 @@ function prepare({data}) {
     }
     runs.push({l,r,b,t,n,f,start,end,max});
   }
-  return {xyz,bytes,normals,runs,sizes};
+  const bounds={l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity};
+  for(const run of runs) {
+    bounds.l=Math.min(bounds.l,run.l);bounds.n=Math.min(bounds.n,run.n);bounds.b=Math.min(bounds.b,run.b);
+    bounds.r=Math.max(bounds.r,run.r);bounds.f=Math.max(bounds.f,run.f);bounds.t=Math.max(bounds.t,run.t);
+  }
+  return {xyz,bytes,normals,runs,sizes,bounds};
 }
 const byte=x=>Math.max(0,Math.min(255,x))|0;
 const rgb=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
@@ -122,6 +127,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     land=[];
     for(const block of batches.values()) {land.push(prepare(block));block.data=null;}
     batches.clear();
+    // Draw the palace and garden before the distant woods. Sort only once
+    // so coplanar details always have the same order as the camera turns.
+    const range=({bounds:v})=>Math.max(0,-v.r,v.l,-v.f,v.n);
+    land.sort((a,b)=>range(a)-range(b));
     walks=roadMask(2048,216,12,0);
     drive=roadMask(1024,144,house.x,house.z);
     roads=roadMask(2048);
@@ -164,16 +173,45 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const d=sy*a-cy*c;
       p[k]=cy*a+sy*c;p[k+1]=cp*b-sp*d;p[k+2]=sp*b+cp*d;
     }
+    // Project a conservative box around a run. Only skip a run when every
+    // pixel it could cover already has a closer surface in this frame.
+    const depth=buffer.depth,midX=(w-1)*.5,midY=(h-1)*.5;
+    const ay=Math.abs(sy),by=Math.abs(cy),ap=Math.abs(sp);
+    function hidden(run) {
+      const a=(run.r+run.l)*.5-x,b=(run.t+run.b)*.5-y,c=(run.f+run.n)*.5-z;
+      const u=(run.r-run.l)*.5,v=(run.t-run.b)*.5,q=(run.f-run.n)*.5;
+      const d=sy*a-cy*c,radius=ay*u+by*q;
+      const center=sp*b+cp*d,dz=ap*v+cp*radius;
+      const near=center-dz-.001;
+      if(near<=.12) return false;
+      const far=center+dz+.001;
+      const dx=by*u+ay*q,dy=cp*v+ap*radius;
+      const px=cy*a+sy*c,py=sp*d-cp*b;
+      const left=Math.max(0,Math.floor(midX+focal*(px-dx)/(px<dx?near:far)));
+      const right=Math.min(w-1,Math.ceil(midX+focal*(px+dx)/(px> -dx?near:far)));
+      const top=Math.max(0,Math.floor(midY+focal*(py-dy)/(py<dy?near:far)));
+      const bottom=Math.min(h-1,Math.ceil(midY+focal*(py+dy)/(py> -dy?near:far)));
+      // Bound the cost of the depth query. Large spans go straight to
+      // the rasteriser, as do transformed doors and skiffs.
+      if((right-left+1)*(bottom-top+1)>4096) return false;
+      const inv=1/near;
+      for(let row=top;row<=bottom;row++) {
+        for(let i=row*w+left,end=row*w+right;i<=end;i++) if(depth[i]<=inv) return false;
+      }
+      return true;
+    }
     function draw(mesh,matrix,cutCellar=false,throughGlass=false) {
+      if(!matrix && (!mesh.runs.length || !seen(mesh.bounds))) return;
       const inside=enclosed && !throughGlass;
       const test=throughGlass?throughWindow:visible;
       const {xyz,bytes,normals,runs,sizes}=mesh;
       let total=0;
       for(const run of runs) {
-        if(!matrix && !test(run)) continue;
+        if(!matrix && !seen(run)) continue;
         const distance=matrix?0:Math.max(0,x-run.r,run.l-x,y-run.t,run.b-y,z-run.f,run.n-z);
         const limit=distance*(distance>100?1.4:.64)/focal;
         if(run.max<limit || distance>Math.max(800,y*4)) continue;
+        if(!matrix && (hidden(run) || (inPalace && !test(run)))) continue;
         for(let i=run.start;i<run.end;i+=3) {
           if(sizes[i/3]<limit) continue;
           const a=i*20,kind=bytes[a+19];
@@ -278,7 +316,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       if(meter.enabled) meter.count(horse.length/13);
     }
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
-    const depth=buffer.depth;
     const gravel=rgb(206*ambient[0],183*ambient[1],146*ambient[2]);
     const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const ice=weather.ice||0;

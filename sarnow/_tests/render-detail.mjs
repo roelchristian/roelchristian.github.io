@@ -82,6 +82,10 @@ assert.equal(density(view,.68,700),1);
 view.x=12;
 view.lockResolution=true;
 assert.equal(density(view,.68,750),1);
+for(const scale of [1,.84,.68]) {
+  assert.equal(pixelRatio(1440,900,2,scale,false,false,true),Math.sqrt(2550000/(1440*900)));
+  assert.equal(pixelRatio(1280,720,1,scale,false,false,true),1);
+}
 assert.equal(pixelRatio(1440,900,2,1,false,false),2);
 assert.equal(pixelRatio(1440,900,2,.68,false,false),1.36);
 assert.equal(pixelRatio(1440,900,1,.68,false,false),1);

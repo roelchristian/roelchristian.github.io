@@ -25,6 +25,30 @@ for(const mode of ['full','light','software','map',null]) {
   }
 }
 
+// Reopening a saved Safari recovery must try full WebGL, without
+// accidentally re-entering the same retry chain on a genuine loss.
+const apple='Apple Computer, Inc.';
+const old='https://example.org/sarnow/?graphics=software&resume=1';
+let destination;
+const legacy=graphicsRecovery(old,url=>destination=url,apple);
+assert(legacy.full && legacy.classic && !legacy.software);
+assert.equal(legacy.refreshURL,old.replace('software','classic'));
+assert(graphicsRecovery(page,assert.fail,apple).classic);
+assert(!graphicsRecovery(page,assert.fail,'Google Inc.').classic);
+assert(graphicsRecovery(old.split('&')[0],assert.fail,apple).software);
+assert(graphicsRecovery(page.replace('#walk','&graphics=classic#walk'),assert.fail,'Google Inc.').classic);
+legacy.recover();
+for(const mode of ['classic','light','software','map']) {
+  const actual=graphicsRecovery(destination,url=>destination=url,apple);
+  assert.equal(destination.searchParams.get('graphics'),mode);
+  assert.equal(destination.searchParams.get('fallback'),'1');
+  assert(actual[mode]);
+  assert(!new URL(actual.refreshURL).searchParams.has('fallback'));
+  assert(graphicsRecovery(actual.refreshURL,assert.fail,apple).full);
+  actual.recover();
+}
+assert.equal(legacy.refreshURL,old.replace('software','classic'));
+
 // Simulate a lost but non-null WebGL context. WebKit delivers the loss
 // event after getContext returns. Its default action prevents restoration.
 const full=graphicsRecovery(page,assert.fail);

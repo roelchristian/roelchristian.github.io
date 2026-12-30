@@ -41,7 +41,7 @@ const lakeBounds={
   n:Math.min(...lake.map(p=>p[1]))-12,f:Math.max(...lake.map(p=>p[1]))+12,b:0,t:0
 };
 
-export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress) {
+export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress,classic=false) {
   const budget=resolutionBudget(),renderDensity=viewDensity();
   const {FRAMEBUFFER:FB,TEXTURE_2D:T,DEPTH_ATTACHMENT:DEPTH}=gl;
   function program(vertex,fragment) {
@@ -90,8 +90,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let submitted=0,batch=0;
   for(const block of blocks) {
     const bytes=block.data.count*20;
-    const {runs,indices}=prepareDetail(block.data,!lightweight);
+    // The original Safari path keeps the authored triangle order, with
+    // one vertex buffer per exterior block and no extra index buffer.
+    const {runs,indices}=prepareDetail(block.data,!classic && !lightweight);
     block.runs=runs;
+    block.y=15; // Centre of the bounding sphere in mesh.js.
     upload(block);
     if(indices) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
@@ -113,9 +116,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   for(const parts of craft) for(const block of Object.values(parts)) upload(block);
   // Keep adjoining indexed spans in order. Submit them together where
   // supported, particularly along the avenue with the palace in the distance.
-  const multi=!lightweight && gl.getExtension('WEBGL_multi_draw');
+  const multi=!classic && !lightweight && gl.getExtension('WEBGL_multi_draw');
   const commands=drawCommands(gl,multi,meter);
-  const capacity=Math.max(...blocks.map(b=>b.runs.length));
+  const capacity=classic?0:Math.max(...blocks.map(b=>b.runs.length));
   const counts=new Int32Array(capacity),offsets=new Int32Array(capacity);
   function indexed(block,n) {
     if(n===1) commands.drawElements(gl.TRIANGLES,counts[0],block.indexType,offsets[0]);
@@ -150,7 +153,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   }
   function transfer(target,data) {
     const chunk=4*1024*1024;
-    if(data.byteLength<=chunk) {
+    if(classic || data.byteLength<=chunk) {
       gl.bufferData(target,data,gl.STATIC_DRAW);
       return;
     }
@@ -325,7 +328,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.uniform3fv(depth.u.shadowOrigin,origin);
     gl.uniform3fv(depth.u.shadowDir,shadowDir);
     const lit=sunTest(origin,shadowDir);
-    for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) drawVisible(b,lit);
+    for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) {
+      if(classic) draw(b);
+      else drawVisible(b,lit);
+    }
     drawPeonies(...origin,season.day,true);
     drawForest(origin[0],origin[2]);
     return true;
@@ -401,10 +407,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(pending) {
       gl.deleteSync(pending);
       pending=null;
-      budget.ready(now);
+      if(!classic) budget.ready(now);
     }
     const {x,y,z,yaw,pitch,parish}=camera;
-    const scale=renderDensity(camera,budget.scale,now);
+    const scale=classic?1:renderDensity(camera,budget.scale,now);
     if(resize && renderScale!==scale) {
       renderScale=scale;
       resize(scale);
@@ -470,7 +476,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       outdoors(camera.inPalace?lakeBounds:{l:-560,r:560,t:0,b:0,n:128,f:900});
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.
-    const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight);
+    const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight,classic);
     const detailScale=1/Math.max(720,maxHeight*fy*.48);
     const boats=camera.boats??homes;
     const showRooms=camera.inPalace || (!enclosed && !parish && !camera.inSee &&
@@ -567,7 +573,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         return outdoors(mirroredBox);
       }
       const landscape=camera.inPalace?(reflect?throughWater:outdoors):seen;
-      for(const b of blocks) drawVisible(b,landscape,eye,pixel);
+      if(classic && !camera.inPalace) {
+        // Draw the original whole blocks outdoors. From the palace keep
+        // the smaller, unindexed runs that fit through its windows.
+        for(const b of blocks) if(visible(b,b.radius)) draw(b);
+      } else for(const b of blocks) drawVisible(b,landscape,eye,pixel);
       function visible(p,radius) {
         if(camera.inPalace) return landscape({
           l:p.x-radius,r:p.x+radius,n:p.z-radius,f:p.z+radius,b:p.y-radius,t:p.y+radius});
@@ -684,7 +694,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       // Do not queue a backlog of water frames ahead of a date change.
       if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight));
-      budget.submit(now);
+      if(!classic) budget.submit(now);
       pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;
       lastWater=seconds;

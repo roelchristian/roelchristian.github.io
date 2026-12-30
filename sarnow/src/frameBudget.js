@@ -1,6 +1,7 @@
 // Bound drawing buffer memory on large displays. Cover a 1440 × 900
 // Retina viewport at 2× and retain at least CSS resolution where possible.
-export function pixelRatio(width,height,dpr,scale,software,light) {
+export function pixelRatio(width,height,dpr,scale,software,light,classic=false) {
+  if(classic) return Math.min(2,dpr,Math.sqrt(2550000/(width*height)));
   const limit=software?2550000:light?2100000:5250000;
   const peak=Math.min(2,dpr,Math.sqrt(limit/(width*height)));
   return Math.min(peak,Math.max(1,peak*scale));

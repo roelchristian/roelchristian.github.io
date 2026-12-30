@@ -403,6 +403,14 @@ body.reduce-motion * { transition:none !important }
 }
 
 /* Fixed width and tabular figures keep the view still as the figures change. */
+#graphics-notice {
+  position:fixed; left:var(--edge); top:calc(var(--top) + 56px);
+  font-size:13px; padding:6px 10px; border-radius:10px;
+  background:var(--glass); color:var(--ink); text-underline-offset:2px;
+}
+.hide #graphics-notice,.browse #graphics-notice { display:none }
+#graphics-notice:not([hidden]) + #render-stats { margin-top:37px }
+@media (max-width:600px) { #graphics-notice { font-size:11px; padding:5px 6px } }
 #render-stats {
   position:fixed; left:var(--edge); top:calc(var(--top) + 59px);
   display:grid; grid-template-columns:auto 1fr; align-items:baseline; column-gap:8px;
