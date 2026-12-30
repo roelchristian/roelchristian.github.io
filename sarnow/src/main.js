@@ -26,7 +26,7 @@ function syncRide() {
   camera.mounted=riding&&!survey;
   document.body.classList.toggle('mounted',camera.mounted);
   hint.textContent=touch?defaultHint:survey?'Choose a ground view to walk or ride':
-    camera.mounted?'WASD to ride · Shift to canter · R to dismount':defaultHint;
+    camera.mounted?'Shift to canter · Double-tap Shift to gallop':defaultHint;
   pads.setMounted(camera.mounted,survey);
   if(ride) {
     ride.disabled=survey;
@@ -50,7 +50,7 @@ function go(i) {
   canvas.focus({preventScroll:true});
 }
 function resetInput() {
-  keys.clear(); drag=null; pads.clear();
+  keys.clear(); drag=null; pads.clear(); pads.setShift(false);
 }
 function help() {
   resetInput();
@@ -78,6 +78,7 @@ window.addEventListener('keydown',e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   keys.add(e.code);
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight') pads.setShift(true,e.timeStamp);
   if(shortcut>=0) go(shortcut);
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
@@ -87,7 +88,10 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}
   if(e.code==='Escape') document.body.classList.remove('hide');
 });
-window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('keyup',e=>{
+  keys.delete(e.code);
+  if(!keys.has('ShiftLeft')&&!keys.has('ShiftRight')) pads.setShift(false);
+});
 
 canvas.onpointerdown=e=>{
   if(drag) return;
@@ -104,7 +108,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=()=>{drag=null;};
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 function step(dt,still) {
-  const pad=pads.read(dt,keys.has('ShiftLeft')||keys.has('ShiftRight'));
+  const pad=pads.read(dt);
   const turn=pad.turn+pressed('ArrowRight')-pressed('ArrowLeft');
   camera.pitch=clamp(camera.pitch+pad.tilt*dt*1.10,-1.48,1.4);
   if(turn || pad.tilt) hint.style.opacity=0;
@@ -112,7 +116,7 @@ function step(dt,still) {
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
-  travel(camera,dt,{f,r,quick:pad.quick,touch,survey,mounted:camera.mounted,still},motion);
+  travel(camera,dt,{f,r,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,still},motion);
   camera.stride=motion.phase;
   camera.pace=motion.pace;
 }
@@ -150,7 +154,8 @@ export function start() {
     step(Math.min(.1,(now-previous)*.001),still);
     updateMap(survey);
     previous=now;
-    render(camera,still?0:now*.001,still);
+    const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
+    render(view,still?0:now*.001,still);
     requestAnimationFrame(frame);
   }
   frame(performance.now());

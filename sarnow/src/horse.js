@@ -9,7 +9,9 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 colour;
 layout(location=3) in float ear;
 uniform vec2 heading, tilt, swing;
+layout(location=4) in float hair;
 uniform float flick;
+uniform vec2 wind;
 out vec3 pos, n, coat, local;
 vec3 world(vec3 v) {
   return vec3(v.x*heading.x+v.z*heading.y, v.y, v.x*heading.y-v.z*heading.x);
@@ -17,6 +19,9 @@ vec3 world(vec3 v) {
 void main(){
   vec3 p=point;
   p.x+=flick*max(ear*sign(flick),0.);
+  // Let the loose ends trail the crest of the neck.
+  float wave=wind.y-7.*p.z+9.*p.x;
+  p.xyz+=hair*wind.x*vec3(.016*sin(wave),.028+.018*cos(wave),-.045);
   p.xy+=swing*smoothstep(.13,1.19,p.z);
   float z=dot(p.zy,tilt);
   float y=dot(p.yz,tilt*vec2(1.,-1.));
@@ -49,10 +54,10 @@ function model(){
   // Join successive closed sections, sharing normals along the coat.
   function loft(rows,count,section) {
     const rings=rows.map((row,i)=>Array.from({length:count},(_,j)=>section(row,j*TAU/count,i)));
-    const verts=rings.map((ring,i)=>ring.map(([p,c,e=0],j)=>{
+    const verts=rings.map((ring,i)=>ring.map(([p,c,e=0,h=0],j)=>{
       const across=sub(ring[(j+1)%count][0],ring[(j+count-1)%count][0]);
       const along=sub(rings[Math.min(i+1,rows.length-1)][j][0],rings[Math.max(0,i-1)][j][0]);
-      return [...p,...unit(cross(across,along)),(c>>16)/255,(c>>8&255)/255,(c&255)/255,e];
+      return [...p,...unit(cross(across,along)),(c>>16)/255,(c>>8&255)/255,(c&255)/255,e,h];
     }));
     for(let i=1;i<rows.length;i++) for(let j=0;j<count;j++) {
       const a=verts[i-1], b=verts[i], k=(j+1)%count;
@@ -60,12 +65,12 @@ function model(){
     }
   }
   // Tubular sweeps for straps, fittings and layered locks of hair.
-  function cord(points,col,count=6) {
+  function cord(points,col,count=6,hair=false) {
     loft(points,count,([x,y,z,r],a,i)=>{
       const axis=unit(sub(points[Math.min(points.length-1,i+1)],points[Math.max(0,i-1)]).slice(0,3));
       const side=unit(cross(axis,Math.abs(axis[0])>.93?[0,0,1]:[1,0,0]));
       const up=cross(axis,side);
-      return [[x,y,z].map((v,k)=>v+r*(Math.sin(a)*side[k]+Math.cos(a)*up[k])),col];
+      return [[x,y,z].map((v,k)=>v+r*(Math.sin(a)*side[k]+Math.cos(a)*up[k])),col,0,hair?(i/(points.length-1))**2:0];
     });
   }
   // Bay neck, poll and jaws.
@@ -116,13 +121,13 @@ function model(){
     cord([[dx-.019,y-.041,z,r],[dx-.025,y+.026,z-.031,r],
       [dx,y+.047,z-.059-drift*.4,r],[dx+.045,y+.03,z-.094-drift*.5,r],
       [dx+.075,y-.012,z-.13,r*.89],[dx+.108,y-.094,z-.168-drift,r*.65],
-      [dx+.147,y-l,z-.222-drift,.001]],dark[i%5],5);
+      [dx+.147,y-l,z-.222-drift,.001]],dark[i%5],5,true);
   }
   for(let i=0;i<26;i++){
     const x=(rng()-.5)*.073, h=.018*rng();
     cord([[x,-.427,1.075,.012],[x+.012,-.386+h,1.125,.011],
       [x+.009,-.365+h,1.163,.009],[x-.006,-.359+h,1.219,.007],
-      [x-.029,-.371+h,1.262,.005],[x-.043,-.441,1.32,.001]],dark[i%5],5);
+      [x-.029,-.371+h,1.262,.005],[x-.043,-.441,1.32,.001]],dark[i%5],5,true);
   }
   return new Float32Array(data);
 }
@@ -138,14 +143,16 @@ export function horse(gl,program) {
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-  for(let i=0;i<4;i++) {
+  for(let i=0;i<5;i++) {
     gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i,i===3?1:3,gl.FLOAT,false,40,12*i);
+    gl.vertexAttribPointer(i,i<3?3:1,gl.FLOAT,false,44,i<4?12*i:40);
   }
-  const count=data.length/10;
+  const count=data.length/11;
   return ({x,y,z,yaw,pitch,stride,pace},fx,fy,origin,still,flick)=>{
     const movement=still?0:pace;
-    const canter=Math.max(0,movement-1);
+    const extension=Math.max(0,movement-2);
+    const longStride=Math.min(1,Math.max(0,movement-1));
+    const trot=Math.min(1,movement)-longStride;
     gl.useProgram(p);
     gl.uniform3f(u.eye,x,y,z);
     gl.uniform3fv(u.shadowOrigin,origin);
@@ -153,8 +160,9 @@ export function horse(gl,program) {
     gl.uniform2f(u.heading,Math.cos(yaw),Math.sin(yaw));
     gl.uniform2f(u.tilt,Math.cos(pitch),Math.sin(pitch));
     gl.uniform1f(u.flick,flick);
-    gl.uniform2f(u.swing,.012*movement*Math.sin(stride),
-      .014*(movement-canter*2)*Math.sin(2*stride)+.036*canter*Math.sin(stride-.6));
+    gl.uniform2f(u.wind,.14*longStride+.86*extension,2*stride);
+    gl.uniform2f(u.swing,(.012*(movement-extension)+.003*extension)*Math.sin(stride),
+      .014*trot*Math.sin(2*stride)+(.036*longStride+.011*extension)*Math.sin(stride-.6));
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES,0,count);
     gl.bindVertexArray(null);

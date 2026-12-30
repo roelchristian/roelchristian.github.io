@@ -33,7 +33,7 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=palace-wheat-1">
+  <link rel="stylesheet" href="./style.css?v=gallop-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Press R to mount or dismount and H for controls."></canvas>
@@ -43,6 +43,7 @@
     <div><h1>Sarnów</h1><div class="date">Galicia &nbsp;·&nbsp; 1895</div></div>
   </header>
   <div class="actions">
+    <span id="gait" role="status"></span>
     <button id="ride-toggle" aria-label="Horseback" aria-pressed="false" aria-keyshortcuts="R" title="Ride a horse (R)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21c0-10-3-16-10-16.5L8 2v4l-5 7.5q-1 1.5.5 2.5l1.5 1q1 .7 2.4-.5L10 14q3 0 4-3M13 13c0 4-4 4.5-4 8M8.5 9h.2M5 11l4 4"/></svg>
     </button>
@@ -64,8 +65,8 @@
   </button>
   <div id="pads" hidden>
     <div class="pad" id="move" role="group" aria-label="Move">
-      <button class="hub" aria-label="Run" title="Run" aria-pressed="false">
-        <svg viewBox="0 0 24 24"><path d="M5 13 12 6 19 13 M5 19 12 12 19 19"/></svg>
+      <button class="hub" aria-label="Change pace" title="Change pace">
+        <svg viewBox="0 0 24 24"><path d="M5 13 12 6 19 13 M5 19 12 12 19 19"/><path class="third" d="M5 7 12 0 19 7"/></svg>
       </button>
       <span>Walk</span>
     </div>
@@ -131,6 +132,8 @@
     <dl>
       <dt>Walk or trot</dt><dd>W A S D or ↑ ↓</dd>
       <dt>Run or canter</dt><dd>Hold Shift</dd>
+      <dt>Gallop</dt><dd>Double-tap Shift</dd>
+      <dt>Return to trot</dt><dd>Tap Shift</dd>
       <dt>Mount or dismount</dt><dd>R</dd>
       <dt>Look around</dt><dd>Drag or ← →</dd>
       <dt>Map</dt><dd>M</dd>
@@ -140,7 +143,7 @@
       <dt>Full screen</dt><dd>F</dd>
       <dt>Hide interface</dt><dd>Space</dd>
     </dl>
-    <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left centre to change pace or the right to level the view.</p>
+    <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left centre to cycle through trot, canter and gallop, or the right to level the view.</p>
   </dialog>
   <div id="status" role="status">
     <div id="progress">Opening Sarnów…</div>

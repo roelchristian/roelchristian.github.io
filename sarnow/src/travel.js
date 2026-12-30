@@ -1,25 +1,26 @@
 import {canStand,clamp,ground} from './estate.js';
 
 export const eyeHeight=mounted=>mounted?2.52:1.69;
-const trot=5.5, canter=11, shortStep=1.8;
+const trot=5.5, canter=11, gallop=16, shortStep=1.8;
 
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
-export function travel(camera,dt,{f=0,r=0,quick,touch,survey,mounted,still},motion) {
+export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,still},motion) {
   const riding=mounted && !survey;
   const scale=1/Math.max(1,Math.hypot(f,r));
   let speed=survey?55:quick?8.5:touch?4.4:2.65;
   if(riding && f>0) {
-    // Ease into either gait, but stop immediately when controls are released.
-    const target=quick?canter:trot, start=motion.speed??0;
-    motion.speed=start+clamp(target-start,-22*dt,22*dt);
+    // Give the horse time to lengthen its stride. Releasing movement still stops at once.
+    const target=galloping?gallop:quick?canter:trot, start=motion.speed??0;
+    const acceleration=galloping?10:22;
+    motion.speed=start+clamp(target-start,-22*dt,acceleration*dt);
     speed=(start+motion.speed)/2;
   } else motion.speed=0;
   const forward=f*scale*(riding && f<0?shortStep:speed);
   const right=r*scale*(riding?shortStep:speed);
   const x0=camera.x,z0=camera.z;
   if(forward || right) {
-    // Even a canter at low frame rates must respect narrow walls and banks.
+    // Even a gallop at low frame rates must respect narrow walls and banks.
     const n=Math.ceil(dt*Math.hypot(forward,right)/.18)||1;
     const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
     const dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
@@ -40,17 +41,25 @@ export function travel(camera,dt,{f=0,r=0,quick,touch,survey,mounted,still},moti
 
   // Use actual travel so that pushing against a closed wall stills the horse.
   const distance=Math.hypot(camera.x-x0,camera.z-z0);
-  motion.pace=riding && dt>0?Math.min(2,distance/(trot*dt)):0;
+  const actual=riding && dt>0?distance/dt:0;
+  // Interpolate the animation between trot (1), canter (2) and gallop (3).
+  const extension=clamp((actual-canter)/(gallop-canter),0,1);
+  motion.pace=Math.min(2,actual/trot)+extension;
   if(!motion.pace) motion.speed=0;
+  const longStride=clamp(motion.pace-1,0,1);
+  const trotWeight=Math.min(motion.pace,1)-longStride;
   if(!riding || still) motion.phase=0;
   else {
-    const cycles=Math.min(motion.pace,1)*1.4+Math.max(0,motion.pace-1)*.5;
+    // 1.4, 1.9 and 2.2 strides per second at the three steady speeds.
+    const cycles=1.4*trotWeight+1.9*longStride+.3*extension;
     motion.phase=((motion.phase??0)+cycles*dt*2*Math.PI)%(2*Math.PI);
   }
+  // Lean from the saddle without altering the user's chosen viewing angle.
+  const relax=Math.exp(-8*dt);
+  motion.lean=(!riding || still)?0:(motion.lean??0)*relax+extension*(1-relax);
+  if(motion.lean<.001) motion.lean=0;
   if(survey) return;
-  // Two rises to the trot, one longer rise to the canter.
-  const fast=Math.max(0,motion.pace-1);
-  const lift=.016*(motion.pace-2*fast)*Math.sin(2*motion.phase)+.027*fast*Math.sin(motion.phase);
+  const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
   const height=ground(camera.x,camera.z)+eyeHeight(mounted)+lift;
   const gap=height-camera.y;
   if(Math.abs(gap)<.001 || (still && motion.mounted!==mounted)) camera.y=height;

@@ -103,3 +103,47 @@ for(const mounted of [false,true]) for(const direction of [-1,1]) {
   near(camera.z,51);
 }
 console.log('Fountain circuit passed on foot and on horseback in both directions.');
+
+// Use the long approach to the park gate to measure a flying gallop.
+const gallop={...ride,galloping:true,quick:true};
+for(const fps of [10,30,60]) {
+  const {camera,move,motion}=trip(-482,-35.5,Math.PI/2);
+  move(gallop,fps,1/fps);
+  near(motion.speed,10);
+  assert.ok(motion.pace<2);
+  move(gallop,fps,1/fps);
+  near(motion.pace,3);
+  assert.ok(motion.lean>.9);
+  const start=camera.x;
+  move(gallop,fps/2,1/fps);
+  near(camera.x-start,8);
+  assert.ok(camera.x>-464);
+  const stop=camera.x;
+  move({mounted:true},fps,1/fps);
+  near(camera.x,stop);
+  near(motion.pace,0);
+  near(motion.lean,0);
+}
+{
+  const {camera,move,motion}=trip(-482,-35.5,Math.PI/2);
+  move({...gallop,still:true},18);
+  near(motion.pace,3);
+  near(motion.phase,0);
+  near(motion.lean,0);
+  move(fast,4);
+  near(motion.pace,2);
+  move(ride,4);
+  near(motion.pace,1);
+  const start=camera.x;
+  move({...gallop,f:-1});
+  near(start-camera.x,1.8);
+}
+// Reach the terrace at full speed, even on a slow frame.
+{
+  const {camera,move,motion}=trip(12,18);
+  motion.speed=16;
+  move(gallop,6);
+  assert.ok(camera.z>11.75 && camera.z<12 && canStand(camera.x,camera.z));
+  near(motion.speed,0);
+}
+console.log('Gallop, acceleration, reduced motion, pace changes and collision at speed passed.');

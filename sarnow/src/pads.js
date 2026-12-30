@@ -67,37 +67,61 @@ export function walkingPads(camera) {
   const pads=document.querySelector('#pads'),toggle=document.querySelector('#pad-toggle');
   const pace=document.querySelector('#move .hub');
   const label=document.querySelector('#move span');
-  let quick=false, shift=false, mounted=false, survey=false;
+  const gait=document.querySelector('#gait');
+  const foot=['Walk','Run'], saddle=['Trot','Canter','Gallop'];
+  let selected=0, shift=false, mounted=false, survey=false, lastTap=-Infinity;
+  function current() {
+    return survey?0:Math.max(selected,Number(shift));
+  }
   function updatePace() {
-    const fast=mounted?'Canter':'Run';
+    const names=mounted?saddle:foot;
+    const i=current(), name=survey?'Move':names[i];
     pace.disabled=survey;
-    pace.title=survey?'Fixed survey speed':fast;
+    pace.title=survey?'Fixed survey speed':name+' · Change to '+names[(selected+1)%names.length];
     pace.setAttribute('aria-label',pace.title);
-    pace.setAttribute('aria-pressed',quick&&!survey);
-    label.textContent=survey?'Move':(quick||shift)?fast:mounted?'Trot':'Walk';
+    pace.dataset.speed=i;
+    label.textContent=name;
+    if(gait) gait.textContent=mounted?name:'';
   }
   function setMounted(riding, aerial=false) {
+    if(!riding && !aerial && selected===2) selected=0;
     mounted=riding;
     survey=aerial;
+    lastTap=-Infinity;
     updatePace();
   }
-  function clear() { move.clear();look.clear(); }
+  // A held Shift is momentary. A double tap selects the same gallop as the pad.
+  function setShift(held, time) {
+    if(held===shift) return;
+    shift=held;
+    if(held && mounted) {
+      if(selected===2) {
+        selected=0;
+        lastTap=-Infinity;
+      } else if(time-lastTap<=350) {
+        selected=2;
+        lastTap=-Infinity;
+      } else lastTap=time;
+    }
+    updatePace();
+  }
+  function clear() {
+    move.clear();look.clear();
+    lastTap=-Infinity;
+  }
   toggle.onclick=()=>{
     clear();
     pads.hidden=!pads.hidden;
     toggle.setAttribute('aria-pressed',!pads.hidden);
   };
   pace.onclick=()=>{
-    quick=!quick;
+    selected=(selected+1)%(mounted?saddle.length:foot.length);
+    lastTap=-Infinity;
     updatePace();
   };
   document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;};
-  return {clear,setMounted,read(dt,held=false) {
-    if(shift!==held) {
-      shift=held;
-      updatePace();
-    }
+  return {clear,setMounted,setShift,read(dt) {
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);
-    return {x,y,turn,tilt,quick:(quick||shift)&&!survey};
+    return {x,y,turn,tilt,quick:current()>0,galloping:current()===2};
   }};
 }

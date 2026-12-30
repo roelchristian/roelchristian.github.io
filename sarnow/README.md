@@ -8,7 +8,7 @@ From the repository root, run `python3 -m http.server 8000` and visit <http://lo
 
 Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shift to run. The on-screen pads also work with a mouse. Hold or slide on the left to move and the right to look. The left centre button switches pace and the right levels the view. Press C or use the gamepad icon to toggle the pads.
 
-Press R or select the horse in the toolbar to mount or dismount where you stand. Ride at a trot or hold Shift to canter. On a touch screen, tap the centre of the left pad to switch between the two paces. The right pad turns the horse. Moving sideways or backing up takes shorter steps. The horse follows the same paths and boundaries as a walker. The reduced motion setting stills the horse’s head and the rise and fall of the saddle.
+Press R or select the horse in the toolbar to mount or dismount where you stand. Trot at 5.5 m/s, hold Shift to canter at 11 m/s, or double-tap Shift to select a gallop at 16 m/s. Tap Shift once more to return to a trot. On a touch screen, tap the centre of the left pad to cycle through trot, canter and gallop. Release the movement control to stop at any pace. The right pad turns the horse. Moving sideways or backing up takes shorter steps. The horse follows the same paths and boundaries as a walker. The reduced motion setting stills the horse’s head and the rise and fall of the saddle.
 
 Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard](./?view=stables&ride). Add `ride` to any starting view to begin mounted. Choosing a destination keeps your mode of travel. The two aerial surveys suspend it until you return to the ground.
 
