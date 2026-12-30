@@ -1,5 +1,5 @@
 import {palaceFloor} from './palaceThresholds.js';
-import {box,ring,surface,localMesh} from './mesh.js';
+import {box,ring,quad,tri,TAU,surface,localMesh} from './mesh.js';
 import {groundPlan,openings} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {storey} from './palaceStairs.js';
@@ -54,34 +54,90 @@ export const saloonDoors=fitDoors(firstPlan.openings.filter(([e,s])=>
 export const northDoors=fitDoors(firstPlan.openings.filter(([,s])=>s< -10),northSchedule,true);
 export const upperDoors=[...southDoors,...saloonDoors,...northDoors];
 
-// One metre wide reference leaf. Slender gilded fillets on painted
-// joinery, darker oak and simple fielded panels in the service ranges.
-function leaf(h,oak) {
-  const frame=oak?0x835337:0xeee1c6, field=oak?0x87583d:0xe6d6b6;
-  const shade=oak?0x492b20:0xaf9470, bead=oak?0xb88451:0xc49a50;
-  surface(oak?61:0,3);
+// One metre reference leaf. Keep the profile, handle height and hinge
+// centres identical in the two meshes used on either side of the room.
+function leaf(h,oak,near) {
+  const frame=oak?0x805035:0xeee1c6, field=oak?0x8c593a:0xe6d6b6;
+  const shade=oak?0x492b20:0xaf9470, bead=oak?0xa87549:0xc49a50;
+  const gold=0xc89a4e, bronze=0x86592b, bright=0xe2bb71, shadow=0x36251b;
+  const wood=oak?17:0;
+  surface(wood,3);
   box(.5,.023,0,.99,h-.033,.063,frame);
+  // Half-depth rebates meet on opposite faces of a pair (the second
+  // hinge reverses local Z). Leave the mortise clear for the lock plate.
+  box(.997,.023,.012,.007,.871,.024,shade);
+  box(.997,1.13,.012,.007,h-1.14,.024,shade);
   for(const sign of [-1,1]) {
-    const block=(x,y,z,w,r,t,c)=>box(x,y,sign*z,w,r,t,c);
+    const p=(x,y,z)=>[x,y,sign*z];
+    const block=(x,y,z,w,r,t,c)=>box(...p(x,y,z),w,r,t,c);
+    surface(wood,3);
     for(const [base,top] of [[.18,.91],[1.12,h-.62],[h-.51,h-.14]]) {
-      const height=top-base;
-      block(.5,base,.032,.774,height,.012,shade);
-      block(.5,base+.026,.039,.715,height-.052,.015,bead);
-      block(.5,base+.046,.048,.681,height-.092,.013,frame);
-      block(.5,base+.067,.056,.638,height-.134,.012,field);
+      const profile=near?[[.111,.0317],[.119,.043,shade],[.128,.048,bead],
+        [.136,.048,bead],[.142,.043,frame],[.147,.036,shade],
+        [.158,.036,shade],[.163,.04,bead],[.172,.04,frame],[.19,.053,field]]
+        :[[.111,.0317],[.13,.048,bead],[.15,.036,shade],[.19,.053,field]];
+      let prev;
+      for(const [x,z,c] of profile) {
+        const b=base+x-.111,t=top-x+.111;
+        const edge=[p(x,b,z),p(1-x,b,z),p(1-x,t,z),p(x,t,z)];
+        if(prev) for(let j=0;j<4;j++) {
+          const k=(j+1)%4;
+          quad(prev[j],prev[k],edge[k],edge[j],c);
+        }
+        prev=edge;
+      }
+      quad(...prev,field);
     }
-    surface(0,3);
-    block(.921,.884,.039,.069,.267,.028,0x90632e);
-    block(.921,.9,.055,.048,.235,.009,0xe1b356);
-    block(.921,.937,.062,.012,.037,.008,0x422a1c);
-    block(.921,1.051,.092,.046,.049,.079,0xa17232);
-    block(.854,1.056,.136,.169,.035,.038,0xe6b758);
-    block(.774,1.051,.136,.035,.046,.045,0x8d622c);
-    surface(oak?61:0,3);
+    for(const x of [.093,.907]) block(x,.056,.032,.003,h-.112,.002,shade);
+    surface(69,3);
+    if(!near) {
+      block(.921,.884,.043,.068,.267,.023,bronze);
+      block(.921,1.051,.091,.046,.049,.084,bronze);
+      block(.854,1.056,.136,.169,.035,.038,gold);
+      continue;
+    }
+    // A waisted escutcheon with a dark punched keyhole, slotted screws
+    // and a turned spindle. The lever returns towards the lock rail.
+    let last;
+    for(const [y,w] of [[.877,.008],[.891,.023],[.909,.019],[.92,.032],[.98,.032],
+      [1.01,.023],[1.037,.036],[1.105,.036],[1.121,.018],[1.14,.024],[1.158,.007]]) {
+      const row=[p(.921-w,y,.032),p(.921-w+.005,y,.046),p(.921+w-.005,y,.046),p(.921+w,y,.032)];
+      if(last) for(let j=0;j<3;j++) quad(last[j],last[j+1],row[j+1],row[j],[bronze,gold,bright][j]);
+      last=row;
+    }
+    const circle=(y,z,r,j)=>p(.921+r*Math.cos(j*TAU/12),y+r*Math.sin(j*TAU/12),z);
+    for(let j=0;j<12;j++) {
+      for(const [y,r,c] of [[.964,.009,shadow],[.911,.005,bright],[1.124,.005,bright]])
+        tri(circle(y,.047,r,j),circle(y,.047,r,j+1),p(.921,y,.048),c);
+      for(const [a,b,r,t,c] of [[.046,.054,.033,.028,bronze],[.054,.06,.028,.028,bright],
+        [.06,.067,.028,.018,gold],[.067,.125,.018,.015,bronze]])
+        quad(circle(1.072,a,r,j),circle(1.072,a,r,j+1),circle(1.072,b,t,j+1),circle(1.072,b,t,j),c);
+    }
+    for(const y of [.911,1.124]) block(.921,y,.049,.008,.0016,.001,bronze);
+    quad(p(.918,.958,.047),p(.924,.958,.047),p(.929,.936,.047),p(.913,.936,.047),shadow);
+    last=null;
+    for(const [x,y,z,r,c] of [[.94,1.072,.122,.005],[.927,1.072,.123,.02,bronze],
+      [.909,1.072,.127,.02,gold],[.892,1.071,.134,.011,bronze],[.876,1.068,.137,.014,bright],
+      [.812,1.061,.137,.018,gold],[.787,1.063,.135,.021,gold],[.778,1.064,.132,.016,bright],
+      [.768,1.066,.126,.005,bronze]]) {
+      const row=Array.from({length:8},(_,i)=>p(x,y+r*Math.cos(i*TAU/8),z+r*Math.sin(i*TAU/8)));
+      if(last) for(let i=0;i<8;i++) {
+        const j=(i+1)%8;
+        quad(last[i],last[j],row[j],row[i],c);
+      }
+      last=row;
+    }
   }
-  for(const y of [.26,h*.5,h-.42]) ring(0,y,0,.023,.165,.023,0xae7a35,8);
+  surface(69,3);
+  for(const y of [.26,h*.5,h-.42]) {
+    ring(0,y,0,.023,.165,.023,bronze,8);
+    if(near) for(const t of [-.008,.077,.158]) ring(0,y+t,0,.026,.012,.026,gold,8);
+  }
+  if(near) {
+    box(.996,.894,0,.004,.236,.041,bronze);
+    for(const y of [.946,1.054]) box(.999,y,0,.006,.033,.018,gold);
+  }
 }
-
 const rightAngle=Math.PI/2;
 function ease(u) {
   u=Math.max(0,Math.min(1,u));
@@ -161,9 +217,11 @@ export function palaceDoors(upload,draw) {
   const leaves=allDoors.map(door=>{
     const h=doorHeight(door.w,door.upper), key=h+(door.oak?' oak':' ivory');
     if(!models.has(key)) {
-      const mesh=localMesh(()=>leaf(h,door.oak));
-      upload(mesh);
-      models.set(key,mesh);
+      models.set(key,[false,true].map(near=>{
+        const mesh=localMesh(()=>leaf(h,door.oak,near));
+        upload(mesh);
+        return mesh;
+      }));
     }
     const floor=palaceFloor+(door.upper?storey:0);
     // Entire sweep of both leaves and projecting handles, in world metres.
@@ -191,7 +249,7 @@ export function palaceDoors(upload,draw) {
         matrix[14]=-11-e-(east?side*(w/2-.032):offset);
         const length=span-(hinges.length===2?.032:.064);
         matrix[0]=length*dx; matrix[2]=length*dz;
-        draw(model,matrix);
+        draw(model[(x-s)**2+(z+11+e)**2<64?1:0],matrix);
       }
     }
   }

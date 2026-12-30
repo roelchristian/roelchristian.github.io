@@ -163,23 +163,51 @@ export function instrumentTray({p,block:B,turn:R}) {
   }
   B(0,.122,1.066,.06,.008,.019,gold);
   B(0,.127,1.068,.011,.003,.013,ink);
-  // Two articulated legs and their central adjusting screw.
-  for(const s of sides) {
-    const leg=(u,t)=>p(-.185+u*.317,-.038+.041*s*u+t,1.104);
-    quad(leg(0,-.008),leg(.76,-.005),leg(.76,.005),leg(0,.008),gold);
-    tri(leg(.76,-.005),leg(1,0),leg(.76,.005),steel);
+  // Recess the tools between velvet bolsters and bind the corners.
+  use(107);
+  for(const z of [-.088,.019,.057,.095]) B(-.023,z,1.098,.404,.009,.008,0x1d302d);
+  B(.153,0,1.098,.012,.2,.011,0x23322b);
+  use(69);
+  for(const side of sides) {
+    B(side*.225,.121,1.05,.029,.005,.039,brass);
+    B(side*.241,.105,1.05,.004,.031,.039,gold);
+    for(const z of [-.075,.075]) R(side*.233,z,1.092,.003,.002,.003,gold,8);
   }
-  R(-.185,-.038,1.098,.016,.013,.016,brass);
-  R(-.185,-.038,1.111,.006,.003,.006,steel);
-  B(-.062,-.038,1.105,.004,.051,.005,steel);
-  B(-.062,-.038,1.105,.013,.009,.009,gold);
+  // A box joint, tapered metal shanks and a fine adjustment wheel.
+  for(const sign of sides) {
+    const at=(t,w,h)=>p(-.185+t,-.038+.133*sign*t+w,1.098+h);
+    let prev;
+    for(const [t,w,h,c] of [[0,.009,.015],[.028,.009,.015,brass],[.035,.006,.013,gold],
+      [.201,.004,.011,brass],[.207,.007,.012,gold],[.226,.007,.012,brass],
+      [.23,.004,.009,ink],[.291,.002,.005,steel],[.317,.0006,.001,0xbfc0b7]]) {
+      const row=[at(t,-w,0),at(t,-w,h),at(t,w,h),at(t,w,0)];
+      if(prev) for(let j=0;j<3;j++) quad(prev[j],row[j],row[j+1],prev[j+1],c);
+      prev=row;
+    }
+    R(.031,-.038+.0287*sign,1.11,.004,.002,.004,steel,8);
+  }
+  lathe(p,-.185,-.038,1.098,[[0,.017],[.016,.017,brass],[.019,.013,gold],
+    [.019,.007,dark],[.021,.006,steel],[.021,0,steel]],16);
+  B(-.185,-.038,1.119,.009,.0015,.001,ink);
+  B(-.062,-.038,1.104,.004,.051,.004,steel);
+  for(let i=-3;i<=3;i++) B(-.062,-.038+.002*i,1.099,.014,.002,.014,i%2?brass:gold);
   for(const z of [.039,.076]) {
-    B(-.099,z,1.098,.166,.015,.014,z>.05?brass:dark);
-    B(.047,z,1.099,.135,.008,.011,steel);
-    B(-.016,z,1.098,.016,.017,.014,gold);
-    for(const i of [-1,1]) B(.13,z+i*.003,1.099,.031,.002,.009,steel);
+    // Turned ebony and brass handles, ferrules and split steel nibs.
+    const axis=(u,v,t)=>p(-.185+t,z+u,1.107+v);
+    lathe(axis,0,0,0,[[0,.004],[.005,.008,gold],[.015,.009,brass],[.02,.007,gold],
+      [.135,.006,z>.05?brass:dark],[.151,.008,brass],[.166,.008,gold],
+      [.168,.004,dark],[.285,.004,steel],[.29,0,steel]],10);
+    for(const i of sides) {
+      B(.118,z+i*.003,1.103,.031,.002,.009,steel);
+      tri(p(.133,z+i*.003,1.103),p(.133,z+i*.003,1.112),p(.145,z,1.105),steel);
+    }
+    B(.12,z,1.106,.003,.015,.003,brass);
+    B(.12,z-.007,1.103,.008,.003,.009,gold);
   }
-  for(const z of [-.066,-.015,.037]) R(.187,z,1.098,.016,.017,.016,gold);
+  for(const z of [-.066,-.015,.037]) {
+    lathe(p,.187,z,1.098,[[0,.017],[.013,.017,brass],[.017,.014,gold],[.017,.009,brass],
+      [.013,.008,dark],[.013,0,ink]]);
+  }
   use(61);
 }
 

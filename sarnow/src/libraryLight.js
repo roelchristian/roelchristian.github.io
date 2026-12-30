@@ -129,14 +129,31 @@ export const libraryLighting=`
       lit*=1.-.11*age-(type==102.?.075*sep:0.);
       if(type==102.) {
         vec2 q=abs(vec2(-7.48-p.z,p.x+24.62));
+        vec2 local=vec2(-7.48-p.z,p.x+24.62);
+        float boxDist=length(local-vec2(-.292,-.251));
+        lit*=.59+.41*smoothstep(.087,.108,boxDist);
+        float leg=abs(q.x-.32*(local.y-.079));
+        lit*=1.-.24*(1.-smoothstep(.003,.016,leg))*smoothstep(.06,.09,local.y)*(1.-smoothstep(.36,.393,local.y));
         lit*=.72+.28*smoothstep(.031,.063,length(q-vec2(.497,.466)));
       }
-      if(type==68. || type==104.) lit+=.067*ambientTint*pow(resin,20.);
+      if(type==68. || type==104. || type==102.) {
+        float fibre=noise(pictureUV*vec2(460.,1230.));
+        lit*=.95+.09*fibre;
+        if(type!=102.) {
+          float reveal=min(border.x,border.y);
+          lit*=.74+.26*smoothstep(0.,.022,reveal);
+          lit+=.067*ambientTint*pow(resin,20.);
+        }
+      }
     } else if(type==103.) {
       // Printed globe gores under a thin, slightly glossy varnish.
       vec3 gn=normalize(p-vec3(-23.73,.96,-3.74));
       float seam=abs(fract(pictureUV.x*12.+.5)-.5);
-      lit*=.89+.18*dot(gn,lightDir)-.11*(1.-smoothstep(.002,.019,seam));
+      float join=1.-smoothstep(.002,.019,seam);
+      float sideRing=abs(dot(gn.xz,vec2(-.586,.81)));
+      float shadow=min(abs(gn.y+.075),sideRing);
+      lit*=.96-.09*join-.26*(1.-smoothstep(.036,.155,shadow));
+      lit+=.046*ambientTint*pow(max(0.,dot(reflect(-V,gn),lightDir)),5.);
       lit+=.122*ambientTint*pow(max(0.,dot(reflect(-V,gn),lightDir)),19.);
     } else if(type==123. && p.z> -3.55) {
       // The silk on the west windows has a subdued, self-coloured diaper.

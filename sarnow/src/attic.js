@@ -94,7 +94,20 @@ function shell() {
         const x=k*.99,z=s+Math.sign(s)*.57;
         B(x,z,.03,.059,.86,2.05,oak);
         for(const y of [.17,1.01]) B(k*.955,z,y,.025,.64,y<1?.67:.9,wood);
-        B(k*.898,z+Math.sign(s)*.34,.94,.113,.078,.078,iron);
+        const direction=Math.sign(s);
+        for(const y of [.2,1.04]) {
+          B(k*.941,z,y,.009,.58,y<1?.61:.84,pine);
+          B(k*.935,z,y+.023,.006,.534,y<1?.564:.794,oak);
+        }
+        use(0);
+        for(const y of [.32,1.71]) {
+          B(k*.928,z-direction*.215,y,.012,.405,.039,iron);
+          for(const u of [.05,.24,.369]) B(k*.919,z-direction*u,y+.012,.009,.014,.014,brass);
+        }
+        B(k*.95,z+direction*.35,.865,.027,.052,.205,iron);
+        B(k*.912,z+direction*.35,.961,.084,.035,.035,iron);
+        B(k*.868,z+direction*.30,.961,.035,.14,.033,brass);
+        use(61);
       }
     }
   }

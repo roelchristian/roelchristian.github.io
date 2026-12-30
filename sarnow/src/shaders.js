@@ -307,7 +307,14 @@ void main(){
 #endif
   if(model[3].w>0.) {
     pos=(model*vec4(vertex,1.)).xyz;
+#if defined(PALACE_INTERIOR) && !defined(SERVICE_INTERIOR)
+    // Door leaves scale along local X only. Transform bevel normals by
+    // the inverse transpose so highlights stay round on broad pairs.
+    n.x/=max(.001,dot(model[0].xyz,model[0].xyz));
+    n=normalize(mat3(model)*n);
+#else
     n=mat3(model)*n;
+#endif
     // Keep the grain attached to each piece of timber as the boat turns.
     // Moving terrace panes keep the glazing coordinates supplied by the joinery.
     if(paint.a==17.) pictureUV=vertex.xy;

@@ -245,6 +245,19 @@ export function buildPalaceRooms(plan=groundPlan) {
       block(side*(r+band-.021),0,0,.036,h,d+.148,paint);
       block(side*(r+.5*band-.02),0,0,band+.036,.265,d+.17,shade);
     }
+    // Run the moulding round both faces of the opening with mitred heads.
+    // The stopped ends land on the plinths, outside the leaf sweep.
+    for(const face of [-1,1]) {
+      const line=(u,y,t)=>axis==='S'?point(e+face*(d/2+t),s+u,y):point(e+u,s+face*(d/2+t),y);
+      let last;
+      for(const [offset,t,c] of [[.039,.074,shade],[.046,.086,paint],
+          [band-.048,.086,oak?0x996747:0xe3d1ae],[band-.039,.075,shade]]) {
+        const x=r+offset;
+        const row=[line(-x,.265,t),line(-x,h+offset,t),line(x,h+offset,t),line(x,.265,t)];
+        if(last) for(let j=0;j<3;j++) quad(last[j],last[j+1],row[j+1],row[j],c);
+        last=row;
+      }
+    }
     block(0,h,0,w+band*2,band,d+.13,paint);
     block(0,h+band,0,w+band*2+.056,.046,d+.172,shade);
     if(wide) {

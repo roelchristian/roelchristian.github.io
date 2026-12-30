@@ -363,12 +363,18 @@ function openBook(e,s) {
 function globeStand() {
   const {turn:T,p}=frame(...globe);
   material(61);
-  T(0,0,0,.379,.066,.362,oak,24);
+  lathe(p,0,0,0,[[0,.365],[.013,.378,dark],[.028,.379,edge],[.04,.37,oak],
+    [.046,.372,brass],[.05,.372,inset],[.066,.362,oak]],48);
   T(0,0,.066,.362,.024,.351,dark,24);
-  T(0,0,.09,.14,.17,.069,dark);
-  T(0,0,.26,.069,.21,.134,oak);
-  T(0,0,.47,.134,.09,.047,brass);
-  T(0,0,.56,.047,.061,.026,dark);
+  lathe(p,0,0,.09,[[0,.153],[.021,.156,edge],[.029,.129,inset],[.043,.119,oak],
+    [.105,.073,dark],[.121,.078,edge],[.127,.077,brass],[.147,.059,dark],
+    [.211,.064,oak],[.272,.095,oak],[.297,.123,edge],[.33,.134,oak],
+    [.362,.126,inset],[.37,.135,edge],[.381,.135,oak]],28);
+  material(69);
+  lathe(p,0,0,.471,[[0,.135],[.007,.137,brass],[.014,.128,0x7c5830],
+    [.023,.122,brass],[.037,.084,0xa77c40],[.065,.05,0x94703a],[.079,.052,brass],
+    [.092,.041,0x715033],[.123,.029,brass],[.13,.029,0x855834]],28);
+  material(61);
   for(let j=0;j<4;j++) {
     const a=j*TAU/4,x=.343*Math.sin(a),z=.343*Math.cos(a);
     lathe(p,x,z,.075,[[0,.042],[.059,.036,oak],[.08,.029,edge],[.118,.035,dark],
@@ -378,10 +384,23 @@ function globeStand() {
   const polar=(a,r,y)=>p(Math.cos(a)*r,Math.sin(a)*r,y);
   for(let i=0;i<64;i++) {
     const a=i*TAU/64,b=(i+1)*TAU/64;
-    quad(polar(a,.39,.96),polar(b,.39,.96),polar(b,.39,.91),polar(a,.39,.91),oak);
-    quad(polar(a,.39,.96),polar(b,.39,.96),polar(b,.334,.96),polar(a,.334,.96),i%4?paper:brass);
-    quad(polar(a,.39,.91),polar(b,.39,.91),polar(b,.334,.91),polar(a,.334,.91),dark);
-    quad(polar(a,.334,.91),polar(b,.334,.91),polar(b,.334,.96),polar(a,.334,.96),edge);
+    // Opposite mortises give the vertical meridian room to pass.
+    const slot=i===6 || i===38;
+    material(61);
+    quad(polar(a,.39,.96),polar(b,.39,.96),polar(b,.39,.958),polar(a,.39,.958),edge);
+    if(slot) {
+      for(const u of [a,b]) quad(polar(u,.334,.91),polar(u,.354,.91),polar(u,.354,.96),polar(u,.334,.96),inset);
+    }
+    const inner=slot?.354:.334;
+    quad(polar(a,.39,.958),polar(b,.39,.958),polar(b,.39,.91),polar(a,.39,.91),oak);
+    quad(polar(a,.39,.96),polar(b,.39,.96),polar(b,inner,.96),polar(a,inner,.96),i%16<8?0xe7cd98:0xd7b87e);
+    quad(polar(a,.39,.91),polar(b,.39,.91),polar(b,inner,.91),polar(a,inner,.91),dark);
+    quad(polar(a,inner,.91),polar(b,inner,.91),polar(b,inner,.96),polar(a,inner,.96),edge);
+    material(69);
+    for(const y of [.916,.951]) quad(polar(a,.391,y),polar(b,.391,y),
+      polar(b,.391,y+.003),polar(a,.391,y+.003),brass);
+    for(const r of [.358,.385]) quad(polar(a,r,.9606),polar(b,r,.9606),
+      polar(b,r+.0014,.9606),polar(a,r+.0014,.9606),0x64442a);
     const m=(u,r,k)=>p(r*Math.cos(u)*.81-.006*k,r*Math.cos(u)*.586+.008*k,.96+Math.sin(u)*r);
     for(const k of sides) {
       quad(m(a,.328,k),m(a,.347,k),m(b,.347,k),m(b,.328,k),brass);
@@ -428,11 +447,53 @@ function globeStand() {
     } else print(sphere(x,y),sphere(x+5,y),sphere(x+5,y+5),sphere(x,y+5),103,0,x,x+5,y,y+5);
   }
   material(69);
-  for(let i=0;i<180;i++) {
-    const a=i*TAU/180, r=i%5?.376:.348;
-    quad(polar(a,r,.961),polar(a,.388,.961),polar(a+.005,.388,.961),polar(a+.005,r,.961),dark);
+  for(let i=0;i<360;i++) {
+    const a=i*TAU/360, r=i%10===0?.36:i%5===0?.367:.378;
+    quad(polar(a,r,.961),polar(a,.388,.961),polar(a+.003,.388,.961),polar(a+.003,r,.961),dark);
   }
   material(61);
+}
+
+// Boxed brass pocket compass. The blued end of the needle points
+// towards decreasing survey south, independently of the turned bezel.
+function compass({p},x,z,y) {
+  material(69);
+  lathe(p,x,z,y,[[0,.083],[.005,.091,0x916028],[.019,.091,brass],
+    [.022,.088,dark],[.031,.089,brass],[.035,.084,0xe1bc72],[.035,.079,brass],
+    [.027,.078,0x714c24],[.027,0,0xeee1bb]],40);
+  const at=(a,r,h)=>p(x+r*Math.sin(a),z-r*Math.cos(a),y+h);
+  material(0);
+  for(let i=0;i<80;i++) {
+    const a=TAU*i/80,l=i%5?.069:.063;
+    quad(at(a,l,.028),at(a,.077,.028),at(a+.016,.077,.028),at(a+.016,l,.028),dark);
+    if(i%5) continue;
+    const tip=at(a,i%20?.041:.061,.0285),root=at(a,0,.0285);
+    for(const k of sides) tri(root,at(a+k*.19,.021,.0285),tip,k<0?0x343b41:0xb17b40);
+  }
+  for(const i of sides) for(const k of sides)
+    tri(p(x,z,y+.038),p(x+k*.009,z,y+.032),p(x,z+i*.062,y+.033),
+      i<0?(k<0?0x162b43:0x426288):(k<0?0x928e80:0xdad7c5));
+  material(69);
+  lathe(p,x,z,y+.037,[[0,.008],[.005,.008,brass],[.009,0,0x98632d]]);
+  for(let i=0;i<20;i++) {
+    const loop=(j,r)=>p(x+r*Math.cos(j*TAU/20),z-.105+r*Math.sin(j*TAU/20),y+.012);
+    quad(loop(i,.015),loop(i,.02),loop(i+1,.02),loop(i+1,.015),brass);
+  }
+}
+
+// Laid paper under a narrow gilded slip and a coved walnut frame.
+function mapFrame({p},w,h,y,z) {
+  let last;
+  for(const [d,t,c] of [[0,0],[.008,.012,brass],[.016,.009,dark],[.026,.018,edge],
+    [.042,.03,oak],[.05,.029,inset],[.055,.036,brass],[.067,.033,oak],[.067,-.016,dark]]) {
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p(i*(w+d),z+t,y+j*(h+d)));
+    material(c===brass?69:61);
+    if(last) for(let i=0;i<4;i++) {
+      const j=(i+1)%4;
+      quad(last[i],last[j],corners[j],corners[i],c);
+    }
+    last=corners;
+  }
 }
 
 function maps() {
@@ -444,6 +505,7 @@ function maps() {
   B(0,.079,1.33,2.57,.036,2.57,oak);
   B(0,.103,1.352,2.526,.026,2.526,paper);
   rect(p(-1.19,.119,3.805),p(1.19,.119,3.805),p(1.19,.119,1.425),p(-1.19,.119,1.425),68);
+  mapFrame({p},1.258,1.258,2.615,.12);
   // The park and the west elevation, taken from plates XVI and XIX.
   const east=frame(-1.50,-24.94,'W');
   east.block(0,0,1.59,2.09,.071,1.99,dark);
@@ -451,6 +513,7 @@ function maps() {
   east.block(0,.058,1.657,1.959,.021,1.856,brass);
   print(east.p(-.961,.071,3.49),east.p(.961,.071,3.49),
     east.p(.961,.071,1.68),east.p(-.961,.071,1.68),104);
+  mapFrame(east,.967,.91,2.585,.072);
   const elevation=frame(-6.129,-20.545,'S');
   elevation.block(0,0,2.901,1.512,.082,.796,dark);
   elevation.block(0,.043,2.938,1.44,.022,.722,brass);
@@ -464,11 +527,15 @@ function maps() {
   const sheet=(u,v)=>{
     const x=u/255-.5,z=v/255-.5;
     const curl=Math.max(0,Math.abs(z)-.382)*Math.max(0,1-5*x*x);
-    return table.p(x*1.10,z*1.006,.862+.061*curl*(1+.45*Math.cos(24*x)));
+    const ridge=t=>t===64||t===191?.0016:t===128?-.0013:0;
+    return table.p(x*1.10,z*1.006,.863+ridge(u)+ridge(v)+.061*curl*(1+.45*Math.cos(24*x)));
   };
-  for(const [a,b] of [[0,32],[32,223],[223,255]]) for(let x=0;x<255;x+=15) {
-    print(sheet(x,a),sheet(x+15,a),sheet(x+15,b),sheet(x,b),102,0,x,x+15,a,b);
+  const folds=[0,32,60,64,68,123,128,132,187,191,195,223,255];
+  for(let j=1;j<folds.length;j++) for(let i=1;i<folds.length;i++) {
+    const a=folds[j-1],b=folds[j],x=folds[i-1],u=folds[i];
+    print(sheet(x,a),sheet(u,a),sheet(u,b),sheet(x,b),102,0,x,u,a,b);
   }
+  compass(table,-.292,-.251,.865);
   scroll(table,-.885,-.019,.047,.047,hide);
   scroll(table,-.688,.025,.054,-.058,baize);
   scroll(table,.751,.038,.051,.122,hide);
@@ -477,6 +544,9 @@ function maps() {
   for(const i of sides) {
     const arm=(t,w,l,c)=>box(...table.p(i*Math.sin(.31)*t,.079+Math.cos(.31)*t,.864),l,.011,w,c,-i*.31);
     arm(.118,.015,.236,brass);
+    arm(.049,.021,.049,0xa47b3c);
+    arm(.219,.018,.027,0xd7b968);
+    arm(.234,.019,.006,dark);
     arm(.257,.009,.042,0x535154);
     arm(.299,.005,.046,0x878879);
     for(const j of sides) {
@@ -484,18 +554,29 @@ function maps() {
       table.turn(i*.497,j*.466,.881,.034,.014,.017,brass);
     }
   }
+  table.block(0,.209,.875,.114,.004,.004,0x504943);
+  for(let j=-3;j<=3;j++) table.block(.003*j,.209,.871,.002,.017,.013,j%2?brass:inset);
   table.turn(0,.079,.863,.023,.018,.023,brass);
   table.turn(0,.079,.881,.01,.004,.01,dark);
   // Graduated semicircle with a pierced centre.
   const arc=(a,r)=>table.p(.285+r*Math.cos(a),-.223-r*Math.sin(a),.866);
   for(let i=0;i<60;i++) {
     const a=i*Math.PI/60,b=(i+1)*Math.PI/60;
+    for(const r of [.097,.123]) {
+      const low=u=>{const pt=arc(u,r);pt[1]-=.004;return pt;};
+      quad(low(a),low(b),arc(b,r),arc(a,r),inset);
+    }
     quad(arc(a,.123),arc(b,.123),arc(b,.097),arc(a,.097),brass);
     const mark=(u,r)=>{const v=arc(u,r);v[1]+=.002;return v;};
     const r=i%5?.114:.103;
     quad(mark(a,r),mark(a,.122),mark(a+.012,.122),mark(a+.012,r),dark);
   }
-  table.block(.285,-.223,.863,.253,.016,.006,brass);
+  for(const sign of sides) table.block(.285+sign*.067,-.223,.863,.119,.016,.006,brass);
+  for(let i=0;i<24;i++) {
+    const a=i*TAU/24,b=(i+1)*TAU/24;
+    quad(arc(a,.012),arc(b,.012),arc(b,.006),arc(a,.006),brass);
+  }
+  table.block(.285,-.278,.864,.006,.089,.003,brass);
   material(61);
   table.block(-.555,0,.864,.045,1.20,.019,edge);
   for(let i=0;i<48;i++) table.block(-.547,i*.025-.59,.884,i%4?.01:.026,.003,.002,dark);
@@ -864,7 +945,7 @@ export const libraryGLSL=`
     base+=.045*pow(max(0.,curl),9.);
   } else if(type==68.||type==102.) {
     vec2 uv=pictureUV*vec2(.495,type==68.?.966:.904)+vec2(type==68.?.0025:.5025,.004);
-    base=texture(surveys,uv).rgb*vec3(1.,.965,.86)+tex*.042;
+    base=texture(surveys,uv,-.57).rgb*vec3(1.,.965,.86)+tex*.042;
     base*=1.-.13*exp(-abs(pictureUV.x-.5)*210.);
   } else if(type==69.) {
     base+=vec3(.33,.26,.12)*pow(abs(dot(normalize(view),N)),14.);
@@ -896,7 +977,14 @@ export const libraryGLSL=`
     base=texture(collections,(region.xy+uv*region.zw)/2048.,-.42).rgb;
     if(type==106.) base=mix(vec3(.9,.79,.55),vec3(.16,.081,.052),base.r);
     if(type==105.) base*=1.-.33*exp(-abs(uv.x-.5)*78.);
-    if(type==103.) base*=.73+.3*max(0.,dot(N,vec3(.4,.8,.46)));
+    if(type==103.) {
+      // Smooth the gores across mesh edges without increasing tessellation.
+      N=normalize(pos-vec3(-23.73,22.96,-3.74));
+      vec2 graticule=uv*vec2(36.,18.);
+      vec2 edge=abs(fract(graticule+.5)-.5);
+      float fine=1.-smoothstep(.04,.27,length(fwidth(graticule)));
+      base*=1.-.17*fine*(1.-smoothstep(.004,.019,min(edge.x,edge.y)));
+    }
     if(type==101.) {
       float yarn=dot(base,vec3(.26,.61,.13));
       base=mix(base,vec3(yarn),.24)*.83+vec3(.083,.071,.054);

@@ -363,6 +363,12 @@ void shadePalace(vec3 pos, vec3 view) {
     float detail=1.-smoothstep(.24,.75,max(fwidth(q.x),fwidth(q.y)));
     float weave=cos(q.x*3.14159)*cos(floor(q.y)*3.14159);
     base+=.062*tex+detail*(.082*weave-.126*smoothstep(.32,.5,abs(fract(q.y)-.5)));
+  } else if(type==17.) {
+    // Local leaf coordinates keep quarter-sawn oak attached to the swing.
+    vec2 q=pictureUV;
+    float curl=noise(q*vec2(7.,1.8));
+    float line=noise(vec2(112.*q.x+3.2*curl,3.*q.y));
+    base*=.83+.19*line+.14*curl;
   } else if(type==61.) {
     vec2 q=vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
     base+=vec3(1.,.7,.4)*(.11*(noise(q*vec2(116.,3.))-.5)+.042*tex);
