@@ -58,7 +58,9 @@ The minimap shows the stair and the current floor. Choosing Island Belvedere dir
 
 Two ways up the wooded hill leave the farm road south-east of the palace. The [bridleway](./?view=bridleway&ride) winds round the southern shoulder for 1,633 m. With road following enabled, hold W to ride to the gravel turning place. The shorter [footpath](./?view=footpath) climbs 481 m over four flights of rough stone steps before joining the ride. Both approaches are on the map.
 
-The [open terrace](./?view=belweder) is 465 m above sea level. Look north-west over the brass direction plate towards the palace, with the Great Lake to the left and the village to the right. A beech shades the armorial stone beside the left bench. The date MDCCCXLVIII is an imagined date for the monument.
+The [open terrace](./?view=belweder) is 480 m above sea level, 132 m above the Great Lake and 110 m above the palace grounds. Look north-west over the brass direction plate towards the palace, with the Great Lake to the left and the village to the right. A beech shades the armorial stone beside the left bench. The date MDCCCXLVIII is an imagined date for the monument.
+
+The [brass telescope](./?view=telescope) stands just to the right of the plate. Select **Use telescope** or press **E** beside the instrument. Press **1**, **2** or **3** to centre the palace, the island in the lake or the village. Drag or use the arrow keys to pan. Scroll, pinch, use the slider or press **+** and **−** to vary the magnification from 2× to 20×. Press **X** or **Escape** to return to your place on the terrace. The telescope narrows the existing camera’s field of view and omits scenery outside the eyepiece when culling distant objects.
 
 ## Walking and riding
 

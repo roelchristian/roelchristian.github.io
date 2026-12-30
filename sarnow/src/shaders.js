@@ -16,6 +16,12 @@ import {illumination,windowGlow} from './illumination.js';
 const scene = `
 uniform vec3 eye, rightDir, upDir, forwardDir;
 uniform vec2 lens;
+// Push the near plane out for the telescope. Keep the same far limit
+// and projection for the shore, water and falling rain.
+uniform bool scopeView;
+float projectedDepth(float z) {
+  return scopeView ? z*1.0008-4.8 : z*1.00004-.24;
+}
 uniform sampler2D grain;
 uniform float clock, wake;
 // Broken wavelets spreading from the horse's forefeet, shared by the
@@ -208,7 +214,7 @@ void main(){
   vec3 d=pos-eye;
   float z=dot(d,forwardDir);
   gl_Position= depthOnly ? vec4(shadowPosition(pos),1.) :
-    vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,z*1.00004-.24,z);
+    vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,projectedDepth(z),z);
 }`;
 
 // The arched court fanlight sits above the interior door lining.
@@ -1005,7 +1011,8 @@ void main(){
   vec3 air=mix(horizonColour(ray),vec3(.76,.82,.84),smoothstep(.02,.35,solar.y));
   air=mix(air,vec3(.56,.61,.66)*ambientTint,front.x*.65);
   color=vec4(mix(water,air,aerialMist(d,0.,front.w*7.)),1.);
-  gl_FragDepth=1.00002-.12/dot(p-eye,forwardDir);
+  float depthZ=dot(p-eye,forwardDir);
+  gl_FragDepth=.5+.5*projectedDepth(depthZ)/depthZ;
 #endif
 }`;
 
@@ -1033,7 +1040,7 @@ void main(){
   float radius=mix(.007,.021,snow)*(.75+.55*seed.z);
   p+=rightDir*radius*uv.x+mix(.012*speed,upDir*radius,snow)*uv.y;
   float z=dot(p,forwardDir);
-  gl_Position=vec4(vec2(dot(p,rightDir),dot(p,upDir))*lens,z*1.00004-.24,z);
+  gl_Position=vec4(vec2(dot(p,rightDir),dot(p,upDir))*lens,projectedDepth(z),z);
 }`;
 export const fallFragment=`
 in vec2 uv;

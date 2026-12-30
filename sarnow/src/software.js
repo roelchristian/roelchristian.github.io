@@ -204,7 +204,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const forward=[sy*cp,sp,-cy*cp],right=[cy,0,sy],up=cross(right,forward);
     const focal=.5*Math.min(h,Math.sqrt(w*h))/Math.tan((camera.fov??57)*Math.PI/360);
     const halfX=w/(2*focal),halfY=h/(2*focal);
-    const seen=viewTest([x,y,z],forward,right,up,2*focal/w,2*focal/h);
+    const side=Math.min(w,h);
+    const seen=viewTest([x,y,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
     const visible=inPalace?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace && palaceWindows(camera,seen);
     if(!enclosed || (inPalace && y>=21.9)) outside();
@@ -214,9 +215,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const cloud=weather.sky[0],snow=weather.cycle[3];
     const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
-    const hazeRange=740+high*1480/(1+weather.sky[3]*3);
+    // Match the hilltop WebGL haze in the eyepiece, including wet days.
+    const hazeRange=camera.scope?3910/(1+weather.sky[3]*1.96):740+high*1480/(1+weather.sky[3]*3);
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
-    buffer.begin(focal);
+    const clip=camera.scope?2.4:.12;
+    buffer.begin(focal,clip);
     const transforms=[];
     for(const side of [-1,1]) transforms[side<0?8:9]=turn(gateX,gateZ+side*hinge,side*gateAngle(x,z,still));
     const angles=wicketAngles(x,z,still);
@@ -236,7 +239,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const d=sy*a-cy*c,radius=ay*u+by*q;
       const center=sp*b+cp*d,dz=ap*v+cp*radius;
       const near=center-dz-.001;
-      if(near<=.12) return false;
+      if(near<=clip) return false;
       const far=center+dz+.001;
       const dx=by*u+ay*q,dy=cp*v+ap*radius;
       const px=cy*a+sy*c,py=sp*d-cp*b;
@@ -295,7 +298,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             } else if(m) project(j,m[0]*u+m[4]*v+m[8]*q+m[12],m[1]*u+m[5]*v+m[9]*q+m[13],m[2]*u+m[6]*v+m[10]*q+m[14]);
             else project(j,u,v,q);
           }
-          if(p[2]<.12 && p[5]<.12 && p[8]<.12) continue;
+          if(p[2]<clip && p[5]<clip && p[8]<clip) continue;
           const far=Math.max(p[2],p[5],p[8]);
           if(Math.min(p[0],p[3],p[6])>far*halfX || Math.max(p[0],p[3],p[6])< -far*halfX ||
             Math.min(p[1],p[4],p[7])>far*halfY || Math.max(p[1],p[4],p[7])< -far*halfY) continue;

@@ -497,7 +497,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
-    const position=[x,y,z],inView=viewTest(position,forward,right,up,fx,fy);
+    // Cull the strips hidden by the eyepiece as well as the normal frustum.
+    const position=[x,y,z],lens=Math.max(fx,fy);
+    const inView=camera.scope ? viewTest(position,forward,right,up,lens,lens)
+      : viewTest(position,forward,right,up,fx,fy);
     const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
     // From the crest, a level gaze takes in both millponds. The near-bank
@@ -536,6 +539,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform3fv(loc.forwardDir,f);
         gl.uniform3fv(loc.upDir,u);
         gl.uniform2f(loc.lens,fx,fy);
+        if(loc.scopeView) gl.uniform1i(loc.scopeView,camera.scope?1:0);
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
       }
       const yard=yardPlans.get(camera.service);
@@ -636,7 +640,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         return outdoors(mirroredBox);
       }
       const landscape=camera.inPalace?(reflect?throughWater:outdoors):seen;
-      if(classic && !camera.inPalace) {
+      if(classic && !camera.inPalace && !camera.scope) {
         // Draw the original whole blocks outdoors. From the palace keep
         // the smaller, unindexed runs that fit through its windows.
         for(const b of blocks) if(visible(b,b.radius)) draw(b);

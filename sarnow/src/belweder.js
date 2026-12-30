@@ -1,7 +1,8 @@
 // The hill prospect has no connection with the stair on the island.
 // In the terrace frame u points right and v back towards the bridleway.
-import {box,quad,tri,surface,TAU,tint,randomStream} from './mesh.js';
+import {ring,box,quad,tri,surface,TAU,tint,randomStream} from './mesh.js';
 import {carveShield} from './sarnRelief.js';
+import {mount,bearing} from './telescope.js';
 import {BELWEDER} from './hillPlan.js';
 
 const {x:X,z:Z,y,yaw}=BELWEDER;
@@ -23,6 +24,7 @@ export function belwederBlocked(x,z,mounted=false) {
   if(Math.abs(dx)>6 || Math.abs(dz)>6) return false;
   const u=c*dx+s*dz,v=c*dz-s*dx,r=mounted?.48:.24;
   const d=Math.hypot(u,Math.min(0,v));
+  if(Math.hypot(x-mount.x,z-mount.z)<.29+r) return true;
   if(v<.25+r && d>4.01-r && d<4.57+r) return true;
   if(Math.abs(u)<.65+r && v< -3.7-r && v> -4.5-r) return true;
   if(Math.hypot(u-memorial[0],v-memorial[1])<.51+r) return true;
@@ -258,11 +260,68 @@ function brass() {
   }
 }
 
+// Turned brass tube on a bolted cast-iron pedestal. The two trunnions
+// carry a yoke above the azimuth collar. Positive length faces the house.
+function buildTelescope() {
+  const {x,y,z}=mount,{yaw,pitch}=bearing(0);
+  const gold=0xbb924d,bright=0xe1c27a,black=0x26302d;
+  const foot=y-1.56;
+  surface(0);
+  for(const [h,r,H,R,col] of [
+    [0,.242,.046,.242,black],[.046,.239,.052,.155,0x525343],
+    [.098,.155,.09,.097,black],[.188,.097,.91,.063,0x38423b],
+    [1.098,.065,.13,.11,black],[1.228,.11,.035,.112,gold],
+    [1.263,.108,.048,.086,black],[1.311,.086,.057,.084,bright]
+  ]) ring(x,foot+h,z,r,H,R,col,16);
+  for(let i=0;i<6;i++) {
+    const a=i*TAU/6;
+    ring(x+.198*Math.cos(a),foot+.049,z+.198*Math.sin(a),.018,.03,.018,0x645d49,6);
+  }
+  const right=[Math.cos(yaw),0,Math.sin(yaw)];
+  const aim=[right[2]*Math.cos(pitch),Math.sin(pitch),-right[0]*Math.cos(pitch)];
+  const up=[-right[2]*Math.sin(pitch),Math.cos(pitch),right[0]*Math.sin(pitch)];
+  const p=(d,u,v)=>[x+d*aim[0]+u*right[0]+v*up[0],y+d*aim[1]+v*up[1],z+d*aim[2]+u*right[2]+v*up[2]];
+  function turn(axis,start,end,r,R,col,n=20) {
+    const at=(a,r,d)=>axis?p(r*Math.sin(a),d,r*Math.cos(a)):p(d,r*Math.cos(a),r*Math.sin(a));
+    for(let i=0;i<n;i++) {
+      const a=i*TAU/n,b=(i+1)*TAU/n;
+      quad(at(a,r,start),at(b,r,start),at(b,R,end),at(a,R,end),tint(col,.9+.14*Math.cos(a*2)));
+      tri(at(a,R,end),at(b,R,end),at(0,0,end),col);
+      tri(at(a,r,start),at(b,r,start),at(0,0,start),col);
+    }
+  }
+  for(const side of [-1,1]) {
+    const u=side*.098;
+    box(x+right[0]*u,y-.21,z+right[2]*u,.037,.216,.11,gold,yaw);
+    turn(1,.074*side,.13*side,.056,.056,gold);
+    turn(1,.13*side,.146*side,.044,.041,black,12);
+    turn(1,.146*side,.157*side,.023,.019,bright,8);
+  }
+  box(x,y-.24,z,.24,.046,.11,bright,yaw);
+  surface(18);
+  for(const section of [
+    [-.62,-.579,.034,.033,black],[-.579,-.532,.031,.031,bright],
+    [-.532,-.42,.026,.036,gold],[-.422,-.394,.052,.052,black],
+    [-.394,-.273,.049,.056,bright],[-.273,-.23,.064,.064,0x8d682e],
+    [-.23,.5,.061,.077,gold],[.5,.56,.083,.085,bright],
+    [.56,.664,.084,.09,gold],[.664,.687,.095,.095,bright],
+    [-.622,-.62,.023,.023,0x182825],[.687,.689,.081,.081,0x192526],
+    [.689,.69,.071,.071,0x365e61]
+  ]) turn(0,...section);
+  for(const d of [-.53,-.35,-.313,-.23,-.066,.066,.454,.494,.56,.627]) {
+    const r=d<-.4?.036:d<-.24?.058:d<.25?.074:d<.55?.082:.092;
+    turn(0,d,d+.012,r,r,0x83632e);
+    turn(0,d+.012,d+.018,r+.001,r+.001,bright);
+  }
+  surface(0);
+}
+
 export function buildBelweder() {
   surface(16);
   terrace();
   seats.forEach(bench);
   brass();
   obelisk();
+  buildTelescope();
   surface(0);
 }

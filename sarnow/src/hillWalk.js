@@ -6,8 +6,8 @@ const d=Math.hypot(u-a,v-b);
 const [fx,fz,dx,dz]=along(hillFootpath,5);
 // Stand clear of the cart road so that road-following takes the uphill fork.
 export const hillViews=[
-  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory viewpoint obelisk 465',
-    x:x+.58*Math.sin(yaw),z:z-.58*Math.cos(yaw),yaw,pitch:-.11},
+  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory viewpoint obelisk telescope brass 480',
+    x:x+.58*Math.sin(yaw),z:z-.58*Math.cos(yaw),yaw,pitch:-.128},
   {label:'Bridleway',slug:'bridleway',aliases:'hill ascent ride climb trail',
     x:a+6*(u-a)/d,z:b+6*(v-b)/d,yaw:Math.atan2(u-a,b-v),pitch:.045},
   {label:'Hill footpath',slug:'footpath',aliases:'walk climb steps',
@@ -56,8 +56,8 @@ export function along(line,d) {
     d-=span;
   }
 }
-export const flights=[[113,20,1],[161,23,-1],[179,15,-1],[226,21,1]].map(([start,n,side])=>{
-  const treads=Array.from({length:n},(_,i)=>along(hillFootpath,start+i*.57));
+export const flights=[[113,23,1],[161,27,-1],[179,17,-1],[226,24,1]].map(([start,n,side])=>{
+  const treads=Array.from({length:n},(_,i)=>along(hillFootpath,start+i*.49));
   const [x,z]=treads[n>>1];
   return {x,z,side,treads};
 });
@@ -67,8 +67,8 @@ export function stairSurface(x,z,terrain) {
     if(Math.abs(x-f.x)>9 || Math.abs(z-f.z)>9) continue;
     for(const [u,v,c,s] of f.treads) {
       const dx=x-u,dz=z-v;
-      if(Math.abs(dx*c+dz*s)<.3 && Math.abs(dz*c-dx*s)<.77)
-        return terrain(u+.28*c,v+.28*s)+.04;
+      if(Math.abs(dx*c+dz*s)<.252 && Math.abs(dz*c-dx*s)<.77)
+        return terrain(u+.245*c,v+.245*s)+.017;
     }
   }
 }

@@ -457,3 +457,44 @@ body:has(#time-panel:not([hidden])) #render-stats { display:none }
 @media (max-height:315px) and (min-width:551px) {
   .mounted:has(#pads:not([hidden])) #render-stats { left:calc(var(--edge) + 116px) }
 }
+
+/* The eyepiece masks the one live landscape canvas. No second scene or
+   backdrop blur is needed, even at full magnification. */
+#eyepiece { width:100%; height:100%; max-width:none; max-height:none; padding:0; margin:0; border-radius:0;
+  color:#f5eee0; box-shadow:none; background:transparent; overflow:hidden; overscroll-behavior:none }
+#eyepiece::backdrop { background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none }
+body:has(#eyepiece[open]) :is(header,.actions,.shading,footer,.orientation,#pads,.context-action,#graphics-notice) { visibility:hidden }
+.scope-field { position:absolute; inset:0; touch-action:none; cursor:grab; outline:none; display:grid; place-items:center }
+.scope-field:active { cursor:grabbing }
+.scope-lens { width:88vmin; height:88vmin; width:88dvmin; height:88dvmin; pointer-events:none; border-radius:50%;
+  box-shadow:inset 0 0 4vmin 1vmin #0e1412b3,0 0 0 3px #0c0e0c,0 0 0 4px #b49554,0 0 0 9px #252520,
+    0 0 0 10px #625333,0 0 0 110vmax #0e100f;
+  background:radial-gradient(circle,transparent 48%,#080a0812 61%,#10120e70 71%) }
+.scope-close,.scope-controls { position:absolute; display:flex; gap:8px; align-items:center; padding:5px;
+  background:#171c19f5; border:1px solid #a792634f; border-radius:30px; box-shadow:0 2px 12px #0003 }
+#eyepiece button { min-height:38px; min-width:38px; padding:0 13px; border-radius:24px; font-weight:500; font-size:14px }
+#eyepiece button:hover { background-color:#45453c }
+#eyepiece button[aria-pressed=true] { background:#e3c889; color:#1b201a }
+#eyepiece .scope-close { top:var(--top);right:var(--edge); font-size:13px }
+.scope-close span { font-size:23px; line-height:1 }
+.scope-controls { left:50%; transform:translateX(-50%); bottom:max(13px,env(safe-area-inset-bottom)); }
+.scope-controls div { display:flex; align-items:center }
+.scope-controls div+div { border-left:1px solid #96825a73; padding-left:6px }
+#eyepiece [data-zoom] { font-size:21px; padding:0 }
+#eyepiece input { width:clamp(90px,13vw,168px); accent-color:#e3c889; cursor:pointer; touch-action:none }
+#eyepiece output { font-variant-numeric:tabular-nums; min-width:51px; text-align:center; margin-right:6px; color:#efd49b }
+#eyepiece p { position:absolute; top:var(--top); left:var(--edge); font-size:13px; color:#e0d4c1; margin:10px 0;
+  pointer-events:none; text-shadow:0 1px 5px black }
+@media(max-aspect-ratio:3/2), (max-width:810px) { #eyepiece p { display:none } }
+@media(max-width:560px) {
+  .scope-controls { flex-direction:column; border-radius:23px; gap:0; padding:4px 11px }
+  .scope-controls div+div { padding:0; border:0 }
+  #eyepiece input { width:110px }
+}
+@media(max-height:470px) {
+  .scope-controls { flex-direction:row; gap:3px; padding:3px; bottom:6px }
+  #eyepiece button { padding:0 7px; min-height:32px; min-width:30px; font-size:13px }
+  #eyepiece input { width:72px }
+  #eyepiece .scope-close { top:6px; right:6px }
+  #eyepiece p { display:none }
+}

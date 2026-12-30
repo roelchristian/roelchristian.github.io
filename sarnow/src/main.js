@@ -1,3 +1,4 @@
+import {telescope} from './telescope.js';
 import {northViews} from './northViews.js';
 import {yardPlans,yardViews} from './yardPlan.js';
 import {serviceDoor,serviceDoors,crossService,serviceFloor} from './servicePlan.js';
@@ -61,6 +62,7 @@ if(!touch) setTimeout(()=>{hint.style.opacity=0;},5500);
 const meter=renderStats($('#render-stats'));
 const preferencesStore=preferences(touch,reducedMotion);
 let settings,clock;
+const scope=telescope(camera,resetInput,()=>settings.sensitivity/100);
 const settingsButton=$('#settings-toggle');
 settingsButton.addEventListener('click',resetInput);
 const syncSettings=createSettings(changeSetting,()=>{
@@ -331,6 +333,7 @@ $('#help').onclick=help;
 window.addEventListener('blur',resetInput);
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(scope.active) return;
   if(crossingMap) {e.preventDefault();return;}
   if(journal.open) {
     if(e.code==='KeyJ' && !e.repeat) journal.close();
@@ -358,6 +361,10 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Comma') {settingsButton.click();return;}
   if(e.code==='BracketLeft' || e.code==='BracketRight') {
     pads.changeFootPace(e.code==='BracketLeft'?-1:1);
+    return;
+  }
+  if(e.code==='KeyE' && !survey && !$('#use-telescope').hidden && $('#time-panel').hidden) {
+    scope.enter();
     return;
   }
   keys.add(e.code);
@@ -572,7 +579,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={'lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   Object.assign(destinations,{crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
   const garden=gardenViews.find(v=>v.slug===entry) ||
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
@@ -741,7 +748,11 @@ async function openTour(recovery,webgl,progress,recover) {
     camera.lakeFrozen=clock.weather.frozen;
     if(camera.boat && camera.lakeFrozen) useBoat(true);
     const still=settings.reducedMotion;
-    step(Math.min(.1,(now-previous)*.001),still);
+    const dt=Math.min(.1,(now-previous)*.001);
+    if(!scope.active) {
+      step(dt,still);
+      scope.update(!survey && !crossingMap);
+    }
     const remaining=toEdge(camera.x,camera.z);
     if(remaining<=returnDistance) {
       go(court);
@@ -749,7 +760,7 @@ async function openTour(recovery,webgl,progress,recover) {
       camera.wake=camera.stride=camera.pace=0;
     }
     previous=now;
-    const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
+    const view=scope.active?scope.look(dt):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     updateTime();
     let ready;
     try {
@@ -770,7 +781,7 @@ async function openTour(recovery,webgl,progress,recover) {
       returning=false;
       returnUntil=performance.now()+6000;
     }
-    if(!returning) {
+    if(!returning && !scope.active) {
       checkVerge(now);
       boundaryNotice(remaining,now,lastFind);
       updateMap(survey);
@@ -793,6 +804,7 @@ async function openTour(recovery,webgl,progress,recover) {
     if(!saved && params.get('settings')==='advanced') settingsDialog.querySelector('details').open=true;
   } else if(panel==='guide') help();
   else if(panel==='time') $('#time-toggle').click();
+  if(entry==='telescope' && !saved && !panel && !showJournal) scope.enter();
   rememberVisit(snapshot);
 }
 

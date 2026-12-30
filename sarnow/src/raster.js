@@ -3,7 +3,7 @@
 // across a span so thin mouldings and distant hills share a single depth test.
 export function raster(width,height,pixels) {
   const depth=new Float32Array(width*height);
-  const near=.12;
+  let near=.12;
   let focal=1;
   function triangle(x0,y0,z0,x1,y1,z1,x2,y2,z2,colour) {
     const cx=(width-1)*.5,cy=(height-1)*.5;
@@ -49,5 +49,5 @@ export function raster(width,height,pixels) {
     }
     for(let i=6;i<n;i+=3) triangle(q[0],q[1],q[2],q[i-3],q[i-2],q[i-1],q[i],q[i+1],q[i+2],colour);
   }
-  return {depth,draw,begin(f){focal=f;depth.fill(0);}};
+  return {depth,draw,begin(f,clip=.12){near=clip;focal=f;depth.fill(0);}};
 }

@@ -13,7 +13,7 @@ const nodes=new Map(),events={},store=new Map();
 function element() {
   return {style:{},dataset:{},firstChild:{style:{}},classList:{toggle(){},contains(){return false;}},
     append(){},remove(){},focus(){},removeEventListener(){},addEventListener(){},setAttribute(){},removeAttribute(){},
-    querySelector:element,getContext:()=>null,click(){if(!this.disabled) this.onclick();}};
+    querySelector:element,querySelectorAll:()=>[],getContext:()=>null,click(){if(!this.disabled) this.onclick();}};
 }
 function node(key) {
   if(!nodes.has(key)) nodes.set(key,element());

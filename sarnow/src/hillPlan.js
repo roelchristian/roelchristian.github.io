@@ -1,6 +1,6 @@
-// Metres south and west from the garden front. The summit is 465 m
-// above sea level, 117 m above the ordinary surface of the Great Lake.
-export const BELWEDER={x:770,z:-287,y:117,yaw:Math.atan2(-770,-287)};
+// Metres south and west from the garden front. The summit is 480 m
+// above sea level, 132 m above the ordinary surface of the Great Lake.
+export const BELWEDER={x:770,z:-287,y:132,yaw:Math.atan2(-770,-287)};
 
 // Round the survey stations in all three dimensions, leaving both ends
 // fixed. Last coordinate is the formation level, not a height above grass.
@@ -17,17 +17,17 @@ function bends(line) {
   return line;
 }
 const ride=bends([
-  [304.54545,-157.27273,25.68],[357,-121,28],[413,-119,28.8],[478,-49,32],[544,-46,39],
-  [605,19,45],[678,12,48],[759,62,49],[866,40,51],[941,-2,55],[939,-64,61],[891,-92,67],
-  [805,-56,70],[710,-95,73],[667,-104,74],[603,-171,77.1],[621,-229,82.4],
-  [677,-212,87.2],[739,-171,92],[822,-167,95],[885,-224,101],[874,-298,108],
-  [818,-305,113],[786,-293,117],[776,-289.25,117]
+  [304.54545,-157.27273,25.68],[357,-121,28],[413,-119,30.8],[478,-49,36],[544,-46,42],
+  [605,19,49],[678,12,54],[759,62,57],[866,40,60],[941,-2,65.3],[939,-64,71.3],[891,-92,77.1],
+  [805,-56,81],[710,-95,85],[667,-104,87],[603,-171,91],[621,-229,96.6],
+  [677,-212,101],[739,-171,104.7],[822,-167,108.8],[885,-224,115.5],[874,-298,123],
+  [818,-305,128],[786,-293,132],[776,-289.25,132]
 ]);
 const walk=bends([
-  [394.73684,-251.62679,29.8],[427,-246,32],[467,-266,40],[498,-253,47],
-  [546,-288,61],[574,-281,69],[612,-260,78],[634,-287,85],[649,-324,86],
-  [680,-339,89],[724,-314,94],[744,-333,100],[775,-337,107],[786,-319,112],
-  [781,-306,115.6],ride.at(-9)
+  [394.73684,-251.62679,29.8],[427,-246,34],[467,-266,44],[498,-253,52],
+  [546,-288,68],[574,-281,76.7],[612,-260,88.7],[634,-287,96],[649,-324,101],
+  [680,-339,104],[724,-314,109],[744,-333,115],[775,-337,122],[786,-319,127],
+  [781,-306,130.6],ride.at(-9)
 ]);
 export const bridleway=ride.map(([x,z])=>[x,z]);
 export const hillFootpath=walk.map(([x,z])=>[x,z]);
@@ -71,13 +71,24 @@ function ease(x) {
 }
 const forwardX=Math.sin(BELWEDER.yaw),forwardZ=-Math.cos(BELWEDER.yaw);
 export function hillHeight(x,z,base) {
-  if(x<270 || x>1210 || z< -530 || z>200) return base;
+  if(x<270 || x>1610 || z< -915 || z>345) return base;
+  // A broad saddle runs south to the long fields, branching on either
+  // side of the cart track. Leave the river valley and farmyards alone.
+  const lobe=(a,b,r,w,slant)=>{
+    const u=(x-a)/r,v=(z-b+slant*(x-a))/w;
+    const q=Math.max(0,1-u*u-v*v);
+    return q*q;
+  };
+  const shoulder=20*lobe(982,-241,620,438,-.09)
+    +11*lobe(1080,-555,480,354,.18)+8*lobe(944,34,459,293,-.14);
+  base+=shoulder;
+  if(x>1210 || z< -530 || z>200) return base;
   const dx=x-BELWEDER.x,dz=z-BELWEDER.z;
   const radius=Math.hypot(dx,dz),front=forwardX*dx+forwardZ*dz;
   const t=Math.hypot(dx/(dx<0?412:433),dz/(dz<0?218:466));
   let h=base;
   if(t<1) {
-    h+=(117-h)*(1-t)*(1-t*t);
+    h+=(BELWEDER.y-h)*(1-t)*(1-t*t);
     h+=7*ease(dx/100)*ease((-dz+160)/100)*(1-ease((t-.2)/.4));
     h+=7*ease((dx+99)/100)*ease(-dz/42)*(1-ease((-dz-44)/52))*(1-ease((dx-60)/139));
     h+=6*ease((x-490)/115)*(1-ease((x-618)/100))*ease((z+259)/69)*(1-ease((z+137)/90));
@@ -88,8 +99,8 @@ export function hillHeight(x,z,base) {
   if(x>420 && x<1180 && z<0) {
     const road=x<542?-420+(542-x)*139.09/119.27:
       x<870?-420+(x-542)*40/328:-380+(x-870)*292/310;
-    const grade=Math.min(40.5+(x-542)*.112,77,46.2+(1180-x)*.121);
-    const q=ease((x-420)/82)*ease((1180-x)/70)*(1-ease((Math.abs(z-road)-2)/38));
+    const grade=Math.min(40.5+(x-542)*.131,85,63+(1180-x)*.086);
+    const q=ease((x-420)/82)*ease((1180-x)/70)*(1-ease((Math.abs(z-road)-2)/52));
     const side=z-road;
     h+=(grade+side*.32*ease((Math.abs(side)-2.5)/16)*ease((x-555)/150)*ease((1090-x)/250)-h)*q;
     if(x<585 && z< -420) {
@@ -105,7 +116,7 @@ export function hillHeight(x,z,base) {
     if(horse) h+=(horse.y-h)*(1-ease((horse.d-2)/(13+11*ease((radius-34)/50))));
   }
   if(radius<21) {
-    const apron=117-1.2*ease((radius-3)/1.6)*ease((front-.2)/2.8);
+    const apron=BELWEDER.y-1.2*ease((radius-3)/1.6)*ease((front-.2)/2.8);
     h=apron+(h-apron)*ease((radius-7)/14);
   }
   return h;

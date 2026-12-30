@@ -11,7 +11,7 @@ const c=Math.cos(yaw),s=Math.sin(yaw);
 function headroom(x,z) {
   const u=c*(x-X)+s*(z-Z),v=s*(x-X)-c*(z-Z);
   if(v<=0 || v>260 || Math.abs(u)>12+.76*v) return Infinity;
-  return 115-.141*v-terrain(x,z)+Math.max(0,Math.abs(u)-8-.59*v)*.82;
+  return BELWEDER.y-2-.16*v-terrain(x,z)+Math.max(0,Math.abs(u)-8-.59*v)*.82;
 }
 
 // Move existing trees clear of the walks without changing the random
@@ -109,8 +109,8 @@ export function buildHill(tree) {
     }
   }
   for(const {treads} of flights) for(const [x,z,u,v] of treads) {
-    const top=terrain(x+.28*u,z+.28*v)+.04;
-    box(x,top-.33,z,.64,.33,1.55+rng()*.12,tint(0xb2a38c,.86+.21*rng()),Math.atan2(v,u));
+    const top=terrain(x+.245*u,z+.245*v)+.017;
+    box(x,top-.33,z,.56,.33,1.55+rng()*.12,tint(0xb2a38c,.86+.21*rng()),Math.atan2(v,u));
   }
   railLines.forEach(handrail);
   const growth=randomStream(1848);

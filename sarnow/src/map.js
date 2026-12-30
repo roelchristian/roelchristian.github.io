@@ -194,7 +194,7 @@ function context(canvas) {
 const contours=[];
 function reliefLines(hill=0) {
   if(contours[hill]) return contours[hill];
-  const [x0,x1,z0,z1,grid,step]=hill?[300,1220,-540,220,8,10]:[-222,258,-393,144,3,1];
+  const [x0,x1,z0,z1,grid,step]=hill?[270,1610,-915,345,10,10]:[-222,258,-393,144,3,1];
   const path=new Path2D();
   function section(a,b,c) {
     const [lo,mid,hi]=[a,b,c].sort((p,q)=>p[2]-q[2]);
@@ -413,8 +413,8 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     if(radius*scale<.8) continue;
     ellipse(x,z,radius,radius,wood,wood,.4);
   }
-  const hillInFrame=scale>.15 && Math.abs(centre.x-BELWEDER.x)<430+h/(2*scale) &&
-    Math.abs(centre.z-BELWEDER.z)<400+w/(2*scale);
+  const hillInFrame=scale>.15 && Math.abs(centre.x-940)<670+h/(2*scale) &&
+    Math.abs(centre.z+285)<630+w/(2*scale);
   if(hillInFrame && !centre.plate) {
     ctx.save();
     ctx.scale(scale,scale);
@@ -448,6 +448,7 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
       line(rim,wall,.47*scale);
       for(const [u,v] of [[-2.27,-.23],[2.26,.32]]) line([at(u-1,v),at(u+1,v)],fence,.53*scale);
       ellipse(...at(-3.06,1.6),.46,.46,stone);
+      ellipse(...at(1.48,-2.96),.28,.28,'#a88651',wall,.5);
     }
   }
   for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);

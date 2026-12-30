@@ -11,7 +11,7 @@ buildPark();
 const {x:X,z:Z,yaw}=BELWEDER,[summit,start]=hillViews;
 const s=Math.sin(yaw),c=Math.cos(yaw);
 const local=(u,v)=>[X+c*u-s*v,Z+s*u+c*v];
-assert.equal(terrain(X,Z)+348,465);
+assert.equal(terrain(X,Z)+348,480);
 assert.equal(terrain(0,0)+348,370);
 assert.equal(matches('Belweder')[0],views.indexOf(summit));
 assert.deepEqual(matches('observatory'),[views.indexOf(summit)]);
@@ -36,12 +36,12 @@ for(const line of [bridleway,hillFootpath]) {
     }
   }
   assert.ok(riding ? d>1400 && d<1700 : d>400 && d<600);
-  assert.equal(y,117);
+  assert.equal(y,BELWEDER.y);
 }
 assert.ok(flights.length && railLines.length);
 for(const [x,z] of railLines) assert.ok(!canStand(x,z));
 for(const {treads} of flights) for(const [x,z,dx,dz] of treads)
-  assert.equal(ground(x,z),terrain(x+.28*dx,z+.28*dz)+.04);
+  assert.equal(ground(x,z),terrain(x+.245*dx,z+.245*dz)+.017);
 
 // Enter the ride from the map. The guide should release only at the
 // open turning place, even at a gallop with a slow frame rate.
@@ -54,7 +54,7 @@ for(const fps of [10,30]) {
     if(Math.hypot(camera.x-end[0],camera.z-end[1])<1.6) { arrived=true; break; }
     assert.ok(motion.road && !motion.wading && hillDistance(camera.x,camera.z)<1.7);
   }
-  assert.ok(arrived && camera.y>119);
+  assert.ok(arrived && camera.y>BELWEDER.y+2);
 }
 
 // Walk straight between the seats to the parapet, then back out.
@@ -66,7 +66,7 @@ for(let i=0;i<45;i++) travel(camera,.1,{f:-1},motion);
 assert.ok(Math.hypot(camera.x-end[0],camera.z-end[1])<2);
 for(const [u,v] of [[-2.27,-.23],[2.26,.32],[-3.06,1.6],[0,-4.2]])
   assert.ok(!canStand(...local(u,v)));
-assert.ok(terrain(...local(0,-4.6))<116);
+assert.ok(terrain(...local(0,-4.6))<BELWEDER.y-1);
 
 // The brow must not hide the palace, water or either church when the
 // viewer takes three steps back from the centre of the terrace.
