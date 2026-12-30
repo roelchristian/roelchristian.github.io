@@ -143,6 +143,8 @@ export function ground(x,z) {
   if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
+    if(Math.abs(u)<5.25 && v< -10.4 && v> -12.7) return house.floor-.12+.69*(v+10.4)/2.3;
+    if(Math.abs(u+7.42)<.96 && v< -10.4 && v> -11.68) return house.floor-.12+.69*(v+10.4)/1.28;
     if(Math.abs(u)<5.25 && v>15.2 && v<17.35) return house.floor-.12-.69*(v-15.2)/2.15;
     if(u>25.5 && u<27.65 && v>10 && v<15.2) return house.floor-.12-.69*(u-25.5)/2.15;
     if(Math.abs(u)<=25.5 && v>=10.4 && v<=15.2) return house.floor-.12;

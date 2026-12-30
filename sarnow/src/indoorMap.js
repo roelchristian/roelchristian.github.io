@@ -1,3 +1,4 @@
+import {seeMap} from './seeAccess.js';
 import {atBelvedere,centre,benches,spiral} from './belvedere.js';
 import {shedFloor} from './boathouse.js';
 import {furniture} from './library.js';
@@ -173,6 +174,7 @@ function church(ctx,c,site) {
 export function indoorTitle(camera,survey) {
   if(survey || camera.boat) return null;
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
+  if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
   if(camera.inPalace) return upstairs(camera.palaceRise)?'First floor':'Ground floor';
   if(camera.inChurch) return camera.parish.label;
   if(camera.z>=299.5 && shedFloor(camera.x,camera.z)!==null) return 'Boathouse';
@@ -230,6 +232,7 @@ export function indoorMap(ctx,w,h,camera,c,span) {
   ctx.fillStyle=c.paper;ctx.fillRect(-w/2,-h/2,w,h);
   ctx.save();
   ctx.scale(scale,scale);
+  if(camera.inSee) { seeMap(ctx,c,camera); ctx.restore(); return; }
   const island=atBelvedere(camera.x,camera.z);
   const eastOrigin=island?centre.z:camera.inPalace?-11:site?.z??299.5;
   const southOrigin=island?centre.x:camera.inPalace?0:site?.x??-31;

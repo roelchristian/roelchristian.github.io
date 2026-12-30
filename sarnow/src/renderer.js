@@ -1,3 +1,4 @@
+import {upperHouse,northCellar} from './seeLevels.js';
 import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
 import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
@@ -203,6 +204,7 @@ export function renderer(canvas) {
 
   let last='', lastWater=-1, drawHorse, lastHorse;
   let palace, rooms;
+  const seeFloors=new Map();
   let light, litMinute, pending, lastLight=-Infinity;
   function lighting(u) {
     calendar(u);
@@ -283,13 +285,24 @@ export function renderer(canvas) {
         return;
       }
       set(land);
-      if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
+      if(camera.inSee) gl.uniform4f(land.u.interior,-130,y-eyeHeight(false),111.3,camera.seeLevel<0?4:3);
+      else if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
       else gl.uniform4f(land.u.interior,0,0,0,0);
       gl.uniform4fv(land.u.wickets,wickets);
       gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin);
       gl.uniform1i(land.u.mirrored,reflect);
+      if(camera.inSee && camera.seeLevel) {
+        const plan=camera.seeLevel===1?upperHouse:northCellar;
+        if(!seeFloors.has(plan)) {
+          const mesh=localMesh(plan.build);
+          upload(mesh);
+          seeFloors.set(plan,mesh);
+        }
+        draw(seeFloors.get(plan));
+        return;
+      }
       for(const b of blocks) {
         const dot=v=>(b.x-x)*v[0]+(15-eye[1])*v[1]+(b.z-z)*v[2];
         const dist=dot(f);

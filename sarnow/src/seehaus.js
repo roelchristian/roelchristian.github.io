@@ -1,3 +1,5 @@
+import {buildSeePlan} from './seePlan.js';
+import {buildSeeFurniture} from './seeFurniture.js';
 // Seehaus, XXXVII–XXXIX. u runs south, v west. Heights in metres
 // above the principal floor, with the terrace a step below the sill.
 import {lantern,roomAt} from './illumination.js';
@@ -23,12 +25,71 @@ function face(v,sign,flank=false) {
   return {p,trim,panel};
 }
 
-function opening({p,trim,panel},x,y,w,h,rnd,kind='sash') {
+// Build masonry between openings. The rustication ends at each reveal
+// so that it never appears as a line across a view from the bedrooms.
+function wall({trim,panel},centre,width,height,bays,joints=true) {
+  const pier=(l,r,b,t)=>{
+    if(r<=l || t<=b) return;
+    const x=(l+r)/2,w=r-l;
+    surface(26);
+    trim(x,b,-.2,w,t-b,.4,cream);
+    surface(16);
+    if(joints) for(let i=0;i<12;i++) {
+      const y=.2+i*.34;
+      if(y<b || y+.03>t) continue;
+      panel(x,y,.009,w,.018,0xbfaa8c);
+      panel(x,y+.018,.009,w,.012,ivory);
+    }
+    if(b<=0) {
+      trim(x,-.2,.06,w,.192,.12,base);
+      if(t>.2) trim(x,.1,.048,w,.1,.096,ivory);
+    }
+  };
+  let edge=centre-width/2;
+  for(const [x,y,w,h] of bays) {
+    const l=x-w/2,r=x+w/2;
+    pier(edge,l,-.18,height);
+    pier(l,r,-.18,y);
+    pier(l,r,y+h,height);
+    edge=r;
+  }
+  pier(edge,centre+width/2,-.18,height);
+}
+
+function lining({trim,panel},x,y,w,h,window,port) {
+  const frame=port?oak:ivory, r=w/2;
+  surface(17);
+  for(const s of signs) {
+    trim(x+s*(r+.052),y,-.427,.11,h,.06,frame);
+    trim(x+s*(r+.008),y,-.454,.024,h,.03,stone);
+    trim(x+s*(r-.015),y,-.175,.032,h,.45,frame);
+    if(!window) {
+      const u=x+s*r/2;
+      for(const [b,t] of (port?[[.09,.53],[.64,2.3]]:[[.09,.5]])) {
+        panel(u,b,.07,r-.12,t-b,0x583d2a);
+        panel(u,b+.044,.06,r-.22,t-b-.088,oak);
+      }
+      if(!port) trim(x+s*.078,.58,.09,.083,h-.58,.067,oak);
+      surface(18);
+      trim(x+s*.105,1,.048,.062,.24,.032,brass);
+      trim(x+s*.156,1.16,.004,.15,.036,.07,brass);
+      surface(17);
+    }
+  }
+  trim(x,y+h,-.424,w+.27,.114,.077,frame);
+  trim(x,y+h+.092,-.447,w+.33,.035,.112,stone);
+  if(window) trim(x,y-.064,-.224,w+.29,.066,.544,ivory);
+  else trim(x,-.061,-.216,w,.066,.49,stone);
+}
+
+function opening(f,x,y,w,h,rnd,kind='sash') {
+  const {p,trim,panel}=f, clear=y<4;
+
   const window=kind==='sash',port=kind==='oak', door=!window, r=w/2;
-  const lower=door ? .03 : y;
+  if(clear) lining(f,x,y,w,h,window,port);
   // Shadow in the reveal, followed by the casements and outer stonework.
   surface(16);
-  panel(x,lower,.025,w+.17,h+.05,0x483d31);
+  if(!clear) panel(x,y,.025,w+.17,h+.05,0x483d31);
   for(const s of signs) {
     const edge=x+s*(r+.083);
     trim(edge,y,.082,.134,h+.068,.163,stone);
@@ -43,12 +104,13 @@ function opening({p,trim,panel},x,y,w,h,rnd,kind='sash') {
   const foot=port?2.40:door?.58:y;
   const room=port?52:roomAt(p(x,y,0),.45);
   surface(15,room);
-  panel(x,foot,.054,w,h+y-foot,tint(0x34494a,.75+.42*rnd()));
+  const glass=tint(0x34494a,.75+.42*rnd());
+  if(!clear) panel(x,foot,.054,w,h+y-foot,glass);
   if(window && rnd()>.34) {
-    surface(15,room?room+60:0);
+    surface(clear?0:15,room?room+60:0);
     const spread=w*(.15+.18*rnd());
     for(const s of signs) {
-      const fold=(f,t)=>p(x+s*(r-spread*f),y+h*t,.067);
+      const fold=(f,t)=>p(x+s*(r-spread*f),y+h*t,clear?-.32:.067);
       for(let i=0;i<4;i++) {
         const a=i/4,b=a+.25,c=i%2?0x777568:0x969283;
         quad(fold(a*.69,0),fold(b*.69,0),fold(b*.45,.35),fold(a*.45,.35),c);
@@ -109,14 +171,15 @@ function cornice(f,centre,w,y) {
 function facade(f,centre,w,rnd,flank,west=false) {
   const {p,panel,trim}=f;
   surface(16);
-  // The horizontal joints stop at the belt above the principal floor.
-  for(let i=0;i<12;i++) {
-    const y=.2+i*.34;
-    panel(centre,y,.009,w,.018,0xbfaa8c);
-    panel(centre,y+.018,.009,w,.012,ivory);
-  }
-  for(const [h,d,t,col] of [[-.2,.12,.192,base],[.1,.096,.1,ivory],
-      [4.08,.13,.16,stone],[4.31,.071,.08,ivory]])
+  const positions=flank?[2.76,7.95,12.73,17.8].map(i=>[10.4-i,1.38]):
+    west?[7.47,10.18,13.87,16.75,20.45,23.19].map(i=>[i,1.4]):
+    [[7.42,1.13],[12.08,1.22],[15.91,.90],[18.59,1.16],[22.76,1.32]];
+  const bays=positions.map(([a,width])=>{
+    const x=centre<0?-a:a, pantry=x===-7.42, high=a===15.91;
+    return [x,pantry?0:high?1.46:.82,width,pantry?3.3:high?1.84:2.48,pantry?'oak':'sash'];
+  });
+  wall(f,centre,w,3.86,[...bays].sort((a,b)=>a[0]-b[0]));
+  for(const [h,d,t,col] of [[4.08,.13,.16,stone],[4.31,.071,.08,ivory]])
     trim(centre,h,d/2,w+.13,t,d,col);
   for(const s of signs) {
     const a=centre+s*(w/2-.35);
@@ -133,12 +196,8 @@ function facade(f,centre,w,rnd,flank,west=false) {
     }
   }
   cornice(f,centre,w,7.25);
-  const bays=flank?[2.76,7.95,12.73,17.8].map(i=>[10.4-i,1.38]):
-    west?[7.47,10.18,13.87,16.75,20.45,23.19].map(i=>[i,1.4]):
-    [[7.42,1.13],[12.08,1.22],[15.91,.90],[18.59,1.16],[22.76,1.32]];
-  for(const [a,width] of bays) {
-    const x=centre<0?-a:a, pantry=x===-7.42, high=a===15.91;
-    opening(f,x,pantry?0:high?1.46:.82,width,pantry?3.3:high?1.84:2.48,rnd,pantry?'oak':'sash');
+  for(const [x,y,width,h,kind] of bays) {
+    opening(f,x,y,width,h,rnd,kind);
     opening(f,x,4.87,flank?1.11:west?1.04:Math.min(width,1.02),1.45,rnd);
   }
 }
@@ -228,6 +287,9 @@ function loggia(s,rnd) {
   const west=s===1,v=s*10.01;
   const back=face(s*6.4,s),front=face(s*10.4,s);
   surface(16);
+  const bays=west?[-3.32,0,3.32].map(u=>[u,0,1.79,3.2,'french']):
+    [[-3.6,.78,1.03,2.32],[0,0,1.95,3.17,'oak'],[3.6,.78,1.03,2.32]];
+  wall(back,0,10.5,5.51,bays,false);
   block(0,4.52,v,10.5,1.36,.78,cream);
   block(0,5.24,s*8,10.5,.55,3.25,cream);
   for(const u of piers) {
@@ -238,12 +300,10 @@ function loggia(s,rnd) {
     for(const dx of [-.21,-.12,.12,.21])
       front.panel(u+dx,.41,.004,.016,h-.9,base);
   }
-  for(const u of [-3.32,0,3.32]) {
-    if(west) {
-      arcade(u);
-      opening(back,u,0,1.79,3.2,rnd,'french');
-    } else if(u===0) opening(back,u,0,1.95,3.17,rnd,'oak');
-    else opening(back,Math.sign(u)*3.6,.78,1.03,2.32,rnd);
+  for(const [a,y,w,h,kind] of bays) {
+    const u=Math.sign(a)*3.32;
+    if(west) arcade(u);
+    opening(back,a,y,w,h,rnd,kind);
     // Recessed ceiling panels above the walk.
     block(u,5.16,s*8.03,3.29,.085,3.18,stone);
     block(u,5.13,s*8.03,2.98,.042,2.86,ivory);
@@ -311,17 +371,20 @@ function terrace() {
 }
 
 export function buildSeehaus() {
+  buildSeePlan();
+  buildSeeFurniture();
   const rnd=randomStream(1888);
   terrace();
   surface(26);
-  block(0,-.12,0,10.5,5.96,12.8,cream);
+  block(0,5.51,0,10.5,.33,12.8,cream);
   block(0,5.819,0,10.66,.166,21.2,stone);
   hip(0,5.985,10.9,21.8,2.545,[[-1.45,-.04],[1.45,-.04],[1.45,.04],[-1.45,.04]],rnd);
   block(0,8.508,0,3,.091,.18,lead);
   for(const s of signs) {
     const x=s*15.375;
     surface(26);
-    block(x,-.18,0,20.25,7.50,20.8,cream);
+    block(x,3.86,0,20.25,3.46,20.8,cream);
+    for(const side of signs) block(s*5.45,-.18,side*8.2,.4,4.04,3.6,cream);
     for(const side of signs) facade(face(side*10.4,side),x,20.25,rnd,false,side===1);
     facade(face(s*25.5,s,true),0,20.8,rnd,true);
     wingRoof(s,rnd);

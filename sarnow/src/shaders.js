@@ -534,7 +534,15 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
-  if(interior.w>0.) {
+  if(interior.w>=3.) {
+    vec3 q=pos-interior.xyz;
+    vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
+    if(interior.w>3.5) lit=base*vec3(.60,.45,.32)*(.8+.2*abs(N.y));
+    else if(abs(p.x)<25.55 && abs(p.y)<10.45 && q.y>=-.05 && q.y<5.6) {
+      float window=exp(-.36*max(0.,10.4-abs(p.y)));
+      lit+=base*(vec3(.19,.158,.126)+window*.20)*(1.-.6*dusk)+base*vec3(.29,.16,.08)*dusk;
+    }
+  } else if(interior.w>0.) {
     // Soft lateral light from the bays. The shoulders of the vault, skirting
     // and outer edges of the nave receive less light than the centre.
     vec3 q=pos-interior.xyz;

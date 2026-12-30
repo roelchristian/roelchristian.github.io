@@ -1,3 +1,5 @@
+import {seeHeight} from './seeLevels.js';
+import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
 import {toEdge,warning,returnDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
 import {readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
@@ -65,7 +67,7 @@ $('#pad-toggle').onclick=()=>changeSetting('pads',!settings.pads);
 applySettings();
 
 // Keep the chosen mode across destinations, suspending it in aerial views.
-const indoors=()=>camera.inPalace||camera.inChurch;
+const indoors=()=>camera.inSee||camera.inPalace||camera.inChurch;
 function syncRide() {
   const afloat=!!camera.boat;
   camera.footOnly=undefined;
@@ -77,7 +79,7 @@ function syncRide() {
   if(ride) {
     ride.disabled=survey||indoors()||afloat;
     ride.setAttribute('aria-pressed',camera.mounted);
-    ride.title=afloat?'Go ashore to ride':camera.inPalace?'Leave the palace to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
+    ride.title=afloat?'Go ashore to ride':camera.inSee?'Leave the Seehaus to ride':camera.inPalace?'Leave the palace to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
   }
 }
 if(ride) ride.onclick=()=>{
@@ -89,6 +91,7 @@ function go(i) {
   resetInput();
   camera.gallery=false;
   camera.stair=null;
+  camera.inSee=false; camera.seeLevel=0;
   camera.inPalace=false;
   camera.palaceRise=0;
   camera.inChurch=false;
@@ -123,13 +126,13 @@ function updateDoor() {
     }
   }
   if(!door) return;
-  const site=palaceDoor(camera,survey)||churchDoor(camera,survey);
+  const site=seeDoor(camera,survey)||palaceDoor(camera,survey)||churchDoor(camera,survey);
   if(!site) {
     if(!door.hidden) door.hidden=true;
     return;
   }
-  const key=indoors()?'X':'E';
-  const label=(indoors()?'Leave ':'Enter ')+(site.palace?'palace':'church');
+  const key=site.key||(indoors()?'X':'E');
+  const label=site.label||(indoors()?'Leave ':'Enter ')+(site.see?'Seehaus':site.palace?'palace':'church');
   if(!door.hidden && door.querySelector('span').textContent===label) return;
   door.setAttribute('aria-keyshortcuts',key);
   door.querySelector('kbd').textContent=key;
@@ -137,16 +140,16 @@ function updateDoor() {
   door.hidden=false;
 }
 function useDoor() {
-  const site=palaceDoor(camera,survey)||churchDoor(camera,survey);
+  const site=seeDoor(camera,survey)||palaceDoor(camera,survey)||churchDoor(camera,survey);
   if(site) passDoor(site);
 }
 function passDoor(site) {
   resetInput();
   riding=false;
   motion={};
-  Object.assign(camera,site.palace?crossPalace(!camera.inPalace,site):crossThreshold(!camera.inChurch,site),{water:'',wake:0});
+  Object.assign(camera,site.see?crossSee(camera,site):site.palace?crossPalace(!camera.inPalace,site):crossThreshold(!camera.inChurch,site),{water:'',wake:0});
   syncRide();
-  camera.y=eyeHeight(false)+(camera.inPalace?22:camera.inChurch?terrain(site.x,site.z)+site.floor:ground(camera.x,camera.z));
+  camera.y=eyeHeight(false)+(camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?22:camera.inChurch?terrain(site.x,site.z)+site.floor:ground(camera.x,camera.z));
   updateDoor();
   canvas.focus({preventScroll:true});
 }
@@ -244,7 +247,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
-  if(e.code===(indoors()||camera.boat?'KeyX':'KeyE')) {
+  if(e.code===(camera.boat?'KeyX':'Key'+(seeDoor(camera,survey)?.key||(indoors()?'X':'E')))) {
     if(camera.boat || mooredBoat()) useBoat();
     else useDoor();
   }
@@ -329,7 +332,7 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   if(['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
@@ -355,6 +358,7 @@ export function start() {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI,pitch:-.155});
   }
   // The directory retains the lake view. The arrival link faces the loggia.
+  if(entry==='seehaus-interior') passDoor(seeDoors[0]);
   if(entry==='seehaus') {
     const [x,z]=toHill(-12.75,-53);
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
