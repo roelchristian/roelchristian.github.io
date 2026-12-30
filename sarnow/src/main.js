@@ -110,7 +110,7 @@ function step(dt) {
 export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
-  const destinations={seehaus:'Lake house',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Gate lodges',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={seehaus:'Lake house',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   // The directory retains the lake view. The arrival link faces the loggia.
   if(entry==='seehaus') {
@@ -138,7 +138,7 @@ export function start() {
     step(Math.min(.1,(now-previous)*.001));
     updateMap(survey);
     previous=now;
-    render(camera,still?0:now*.001);
+    render(camera,still?0:now*.001,still);
     requestAnimationFrame(frame);
   }
   frame(performance.now());

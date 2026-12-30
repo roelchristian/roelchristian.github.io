@@ -32,6 +32,7 @@ layout(location=2) in vec4 paint;
 out vec3 pos, n;
 flat out vec4 pigment;
 uniform bool depthOnly;
+uniform vec4 gate; // x and z of axis, hinge offset, opening angle
 void main(){
   pos=vertex; n=normal; pigment=vec4(paint.rgb/255.,paint.a);
   if(paint.a==6.){
@@ -40,6 +41,14 @@ void main(){
     vec2 hub=vec2(-454.98,4.86);
     pos.xy=hub+rot*(vertex.xy-hub);
     n.xy=rot*n.xy;
+  }
+  if(paint.a==8. || paint.a==9.) {
+    float side=paint.a==8.?-1.:1.;
+    float a=side*gate.w;
+    mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
+    vec2 pivot=gate.xy+vec2(0.,side*gate.z);
+    pos.xz=pivot+rot*(vertex.xz-pivot);
+    n.xz=rot*n.xz;
   }
   vec3 d=pos-eye;
   float z=dot(d,forwardDir);

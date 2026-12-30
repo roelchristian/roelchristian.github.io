@@ -1,3 +1,4 @@
+import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {churchLots} from './villagePlan.js';
 import {fountainRadius} from './fountain.js';
@@ -195,6 +196,11 @@ function draw(canvas,camera,viewport,survey,cache) {
   for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
   for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
     rect(x-a/2,z-b/2,a,b,house);
+  if(detail && scale>1.1) for(const side of [-1,1]) {
+    const z=gateZ+side*pierOffset;
+    line([[gateX,z],[gateX,gateZ+side*6.5]],fence,1);
+    rect(gateX-pierWidth/2,z-pierWidth/2,pierWidth,pierWidth,stone,ink);
+  }
   ellipse(0,-45.2,7.2,5.4,lawn);
   for(const outline of forecourt) line(outline,gravel,.6,gravel);
   line(turf,hedge,.65,lawn);

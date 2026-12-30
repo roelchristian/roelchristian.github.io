@@ -1,3 +1,4 @@
+import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {fountainRadius} from './fountain.js';
@@ -82,6 +83,12 @@ export function terrain(x,z) {
     }
   }
   park=rise(x,z,park);
+  // Plate XXX. Keep the sill and the swing of both leaves on the
+  // 341.5 m bench before the carriage drive begins to climb.
+  if(Math.abs(x-gateX)<20 && Math.abs(z-gateZ)<26) {
+    const r=Math.max(Math.abs(x-gateX),Math.abs(z-gateZ)-6);
+    park+=(-6.5-park)*(1-fall(8,20,r));
+  }
   // Carry the entrance level across the sweep and blend back into the hill.
   if(x> -205 && x< -67 && z>12 && z<122) {
     const [u,v]=fromHill(x,z);
@@ -157,8 +164,7 @@ export function canStand(x,z) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(x> -467 && x< -462.8 && Math.abs(Math.abs(z+35.6)-4.15)<.33) return false;
-  if(Math.abs(x+467)<1 && Math.abs(Math.abs(z+35.6)-4.8)<.97) return false;
+  if(gateBlocked(x,z)) return false;
   if(z>200 && shore(x,z)<2.4) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
@@ -198,7 +204,7 @@ export const views=[
   {label:'Lower mill',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
   {label:'Home farm',x:92,z:-280,yaw:1.61,pitch:.08},
-  {label:'Gate lodges',x:-440,z:-39,yaw:-1.69,pitch:.078},
+  {label:'Main park gate',x:-482,z:-36.7,yaw:1.644,pitch:.092},
   {label:'Upper mill site',x:414,z:533,yaw:1.27,pitch:-.09},
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
   {label:'Park bridge',x:-616,z:-154,yaw:-1.48,pitch:.065},

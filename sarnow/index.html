@@ -33,7 +33,7 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=graphite-1">
+  <link rel="stylesheet" href="./style.css?v=main-gate-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
@@ -177,7 +177,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill','approach','churches','villagePlan','civic','houses'];
+        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

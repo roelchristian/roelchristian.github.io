@@ -1,9 +1,26 @@
 // Gate lodges and the weir lodge. Only footprints
 // are given on XVI. The shutters and hipped roofs follow the upper court.
+import {ring} from './mesh.js';
 import {frame} from './buildings.js';
 import {terrain} from './estate.js';
-import {ring} from './mesh.js';
 import {lodges} from './grounds.js';
+
+// Glazed lanterns hung from brackets, with ventilated copper caps.
+function lantern(x,y,z,side) {
+  const {block}=frame(x,y,z);
+  const metal=0x34413e;
+  block(0,2.59,side*.05,.135,.44,.105,metal);
+  block(0,2.92,side*.33,.063,.07,.67,metal);
+  const v=side*.48;
+  block(0,2.18,v,.30,.42,.30,0xd4bf89);
+  for(const a of [-1,1]) for(const b of [-1,1])
+    block(a*.15,2.16,v+b*.15,.029,.46,.029,metal);
+  for(const h of [2.13,2.55]) block(0,h,v,.39,.057,.39,metal);
+  ring(x,y+2.61,z+v,.292,.15,.089,0x485a50,8);
+  ring(x,y+2.76,z+v,.073,.113,.064,metal,8);
+  ring(x,y+2.87,z+v,.082,.08,.039,metal,8);
+  ring(x,y+2.01,z+v,.036,.126,.094,metal,8);
+}
 
 export function buildLodges() {
   for(const [i,[x,z,w,d]] of lodges.entries()) {
@@ -17,16 +34,44 @@ export function buildLodges() {
     block(-2,h+3.44,2,.93,.23,.95,0xcbb495);
     for(const s of [-1,1]) {
       const end=frame(x,y,z,Math.PI/2);
+      if(gate) {
+        end.block(0,h-.48,-s*(w/2+.045),d+.13,.11,.19,0xb7a480);
+        end.block(0,.45,-s*(w/2+.024),d+.13,.11,.13,0xc8b596);
+      }
       for(const u of [-2.67,0,2.67]) end.bay(u,1,-s*w/2,1.05,1.79,-s,'shutter');
-      bay(0,.1,s*d/2,1.45,2.7,s,'door');
-      for(const u of [-2.95,2.95]) bay(u,1,s*d/2,1.1,1.8,s,'shutter');
+      // The fixed grille meets the wall in the central bay. Give the
+      // porter a door clear of the grille, overlooking the approach.
+      const inside=gate && (i===0?s<0:s>0);
+      if(inside) {
+        lantern(x-1.65,y,z+s*d/2,s);
+        bay(-3,.24,s*d/2,1.31,2.53,s,'door');
+        bay(3,1,s*d/2,1.1,1.8,s,'shutter');
+        for(let j=0;j<2;j++) block(-3,-.3,s*(d/2+.23+j*.36),1.93,.54-j*.13,.41,0xb8a98f);
+        block(-3,2.94,s*(d/2+.19),1.97,.13,.46,0xf5e6c7);
+        block(-2.58,1.19,s*(d/2+.145),.085,.18,.066,0xa17b43);
+        for(const dir of [-1,1]) {
+          block(-3+dir*.78,.28,s*(d/2+.074),.175,2.64,.19,0xf1dfb8);
+          block(-3+dir*.78,2.72,s*(d/2+.09),.24,.17,.24,0xd3bd99);
+        }
+      } else {
+        bay(0,.1,s*d/2,1.45,2.7,s,'door');
+        for(const u of [-2.95,2.95]) bay(u,1,s*d/2,1.1,1.8,s,'shutter');
+      }
+      if(gate) {
+        block(0,h-.48,s*(d/2+.045),w+.13,.11,.19,0xb7a480);
+        const door=inside?-3:0;
+        for(const sign of [-1,1]) {
+          const len=w/2-door*sign-.83;
+          block(door+sign*(.83+len/2),.45,s*(d/2+.024),len,.11,.13,0xc8b596);
+        }
+        for(const dir of [-1,1]) {
+          for(let j=0;j<8;j++) {
+            const a=j%2?.49:.73;
+            block(dir*(w/2-a/2+.045),.58+.42*j,s*(d/2-.18),a,.395,.48,0xefe0c1);
+            block(dir*(w/2-.17),.58+.42*j,s*(d/2-a/2+.045),.43,.395,a,0xefe0c1);
+          }
+        }
+      }
     }
-  }
-  for(const z of [-30.8,-40.4]) {
-    const {block}=frame(-467,terrain(-467,z),z);
-    block(0,-.2,0,1.14,3.72,1.14,0xd7bc88);
-    block(0,3.5,0,1.47,.31,1.47,0xf4dfb8);
-    ring(-467,terrain(-467,z)+3.81,z,.16,.47,.51,0xd4c6a4);
-    ring(-467,terrain(-467,z)+4.28,z,.51,.55,.04,0xefddbd);
   }
 }

@@ -1,6 +1,7 @@
+import {buildGate} from './parkGate.js';
 // Plate IV, from the turn below the inn, then XI and XXVII to the lodges.
 // Keep the bridge straight and meet the existing XVI drive at its north end.
-import {box,ring,quad,randomStream} from './mesh.js';
+import {ring,randomStream} from './mesh.js';
 
 function sweep(points) {
   for(let i=0;i<3;i++) {
@@ -23,6 +24,7 @@ const road=[
 ];
 export const approachRoads=[
   [road,6],
+  // Keep the cart road at index 4. Paths to the porters come last.
   // Three crofts on the far bank and the lane behind the eastern lodge.
   [[[-606,-144],[-616,-126]],2.1],
   [[[-621,-154.88],[-611,-179]],2.35],
@@ -30,49 +32,13 @@ export const approachRoads=[
   // The farm carts keep clear of the carriage drive (III and XXVIII).
   [sweep([[-530,-339],[-473,-341],[-370,-335],[-221,-383],
     [-68,-374],[86,-368],[160,-368],[189,-357]]),4.8],
-  [[[86,-357],[86,-368]],4.4],[[[162,-357],[160,-368]],3.6]
+  [[[86,-357],[86,-368]],4.4],[[[162,-357],[160,-368]],3.6],
+  [[[-470,-29.5],[-470,-33.1]],1.85],
+  [[[-470,-41.5],[-470,-37.9]],1.85]
 ];
 
-// Wrought iron leaves folded back towards the park. The stepped plinths,
-// projecting bands and gilded spearheads are interpretations of XXX.
-function gate(terrain) {
-  const iron=0x283631,gilt=0xc29b51,stone=0xe7d3ad;
-  for(const side of [-1,1]) {
-    const z=-35.6+4.8*side,y=terrain(-467,z);
-    for(const [h,d,w] of [[-.23,.63,1.37],[.4,.14,1.29],[3.19,.13,1.27],[3.39,.12,1.36]])
-      box(-467,y+h,z,w,d,w,stone);
-    for(let i=0;i<7;i++) box(-467,y+.54+i*.38,z,1.18,.352,1.18,0xdcc18e);
-    // Short fixed panels close the distance to the lodges.
-    for(let j=0;j<6;j++) {
-      const v=z+side*(.69+j*.217);
-      box(-467,y+.1,v,.045,1.96,.045,iron);
-      ring(-467,y+2.06,v,.059,.13,0,iron,4);
-    }
-    for(const h of [.2,1.86]) box(-467,y+h,z+side*1.2,.085,.09,1.34,iron);
-
-    const face=-35.6+side*4.15;
-    for(const h of [.24,.65,1.93]) box(-464.94,y+h,face,4.18,.087,.083,iron);
-    const top=t=>y+2.28+.56*t*t;
-    for(let j=0;j<=20;j++) {
-      const t=j/20,x=-467+4.12*t,h=top(t);
-      const w=j%10?.041:.096;
-      box(x,y+.19,face,w,h-y-.09,w,iron);
-      ring(x,h+.09,face,.067,.155,.008,gilt,4);
-      if(j%2===0) ring(x,y+.51,face,.073,.055,.073,gilt,6);
-      if(!j) continue;
-      const u=x-.206,v=top(t-.05);
-      for(const s of [-1,1]) {
-        const b=face+.036*s;
-        quad([u,v,b],[x,h,b],[x,h-.09,b],[u,v-.09,b],iron);
-      }
-      quad([u,v,face-.036],[x,h,face-.036],[x,h,face+.036],[u,v,face+.036],iron);
-    }
-    for(const h of [.34,1.93]) box(-467,y+h,face+side*.1,.22,.14,.35,iron);
-  }
-}
-
 export function buildApproach(tree,terrain) {
-  gate(terrain);
+  buildGate(terrain);
   const rng=randomStream(1874);
   // Single rows in the outer avenue. Leave room for the mill and garden
   // turns. The double rows south of the lodges belong to the park.

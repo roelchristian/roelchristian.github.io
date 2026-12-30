@@ -1,3 +1,4 @@
+import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {trees} from './estate.js';
 import {roadMask} from './grounds.js';
 import {batches,cross,randomStream} from './mesh.js';
@@ -98,9 +99,12 @@ export function renderer(canvas) {
   gl.framebufferTexture2D(FB,DEPTH,T,shadow,0);
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
-  let origin;
-  function cast(x,z) {
-    if(origin && Math.hypot(origin[0]-x,origin[2]-z)<91) return;
+  let origin,shadowAngle;
+  function cast(x,z,angle) {
+    // Refresh at intervals during the swing, and exactly at both stops.
+    if(origin && Math.hypot(origin[0]-x,origin[2]-z)<91 &&
+       (angle===shadowAngle || (angle>0 && angle<Math.PI/2 && Math.abs(angle-shadowAngle)<.16))) return;
+    shadowAngle=angle;
     origin=Math.hypot(x,z-35)<91?[0,17,35]:
       [Math.round(x/80)*80,x< -490?0:12,Math.round(z/80)*80];
     gl.bindFramebuffer(FB,shadowBuffer);
@@ -108,6 +112,7 @@ export function renderer(canvas) {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(depth.p);
     gl.uniform1i(depth.u.depthOnly,1);
+    gl.uniform4f(depth.u.gate,gateX,gateZ,hinge,angle);
     gl.uniform3fv(depth.u.shadowOrigin,origin);
     for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) draw(b);
   }
@@ -123,10 +128,11 @@ export function renderer(canvas) {
   gl.bindFramebuffer(FB,null);
 
   let last='', lastWater=-1;
-  return (camera,seconds)=>{
+  return (camera,seconds,still=false)=>{
     const {x,y,z,yaw,pitch}=camera;
     const {width,height}=canvas;
-    cast(x,z);
+    const angle=gateAngle(x,z,still);
+    cast(x,z,angle);
     const aspect=width/height, fy=1.86*Math.min(1,Math.sqrt(aspect)), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
@@ -149,6 +155,7 @@ export function renderer(canvas) {
         gl.uniform2f(loc.lens,fx,fy);
       }
       set(land);
+      gl.uniform4f(land.u.gate,gateX,gateZ,hinge,angle);
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin);
       gl.uniform1i(land.u.mirrored,reflect);

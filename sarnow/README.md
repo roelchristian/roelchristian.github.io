@@ -10,7 +10,7 @@ Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shif
 
 Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 32 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
 
-Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Palace tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. Press 0 for the chapel or go directly to [its west front](./?view=chapel). The Park tab includes the mills, lake circuit and northern lodges. Press V for the village well. Open the walk with `?view=village`, `?view=bridge`, `?view=gate`, `?view=mill` or `?view=survey` for a direct start. The survey moves horizontally at a fixed height. Select a ground view to resume walking.
+Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Palace tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. Press 0 for the chapel or go directly to [its west front](./?view=chapel). The Park tab includes the mills, lake circuit and main park gate. Press V for the village well. Open the walk with `?view=village`, `?view=bridge`, `?view=gate`, `?view=mill` or `?view=survey` for a direct start. The survey moves horizontally at a fixed height. Select a ground view to resume walking.
 
 Open the [estate map](./?map=estate) directly, or use `?map=palace`, `?map=park` or `?map=village`. In browsers without WebGL 2 the app opens as a map and centres on each place selected. IBM Plex Sans is served locally under the [SIL Open Font License](fonts/OFL.txt).
 
@@ -18,17 +18,21 @@ The moon or sun in the toolbar switches between light and dark. The map header o
 
 From the terrace, descend the central steps, pass on either side of the fountain and continue along the avenue to the pier. The carriage court is reached by going round the wings.
 
+The [main park gate](./?view=gate) is seen from the village road. Walk forward to pass between the lodges. The leaves swing inwards on approach and remain open with reduced motion enabled.
+
 ## Geometry and scope
 
 The 1895 architectural atlas supplies the plan, elevations and principal levels (plates III–XI, XIV, XVI–XXXI, XXXVII–XLIII and XLV–XLVII). One unit is one metre. The origin in plan is at the middle of the main west wall, before the central projection. Positive X runs south, positive Z west and Y is height above ordinary water level (348 m). The terrace is at 370 m. The house spans 84 m. The 22 m main range has two 14 m end wings returning 24 m to the east. The main cornice and ridge rise 11.8 and 20.8 m above the terrace.
 
-The lake outline is traced approximately. Slopes, planting, distant ridges, subsidiary structures and some architectural details are interpretative. Access ends at the shore or pier. The house has no interior. The upper grounds follow the revised Plate XVIII. They include the 51 m lake house with two loggias, the glasshouses, the rose enclosure and the service courts. The covered ways remain open beneath the roofs. For buildings cut by the frame or the scale bar, Plate XXIV supplies the continuation. Roads are traced and smoothed to meet the modelled doors and crossings. They end beyond the plate. The pleasure grounds follow Plate XVI. The lake circuit leaves the fork above the landing, crosses the first weir, the western brook and the old mill inlet, and returns along the southern bank. The smoothed centreline measures 2,053 m, as on Plate XXVII. The mill race, boathouse and T-shaped landing follow the enlargements on XXV. The home farm continues to the cottages on XXIV. The drive continues through the open gates, over the park bridge and into the village below the inn. The Drohobycz road crosses the stream farther east. Most buildings have exteriors only. The inn passage and the mill byre are open. Boat travel is outside this study.
+The lake outline is traced approximately. Slopes, planting, distant ridges, subsidiary structures and some architectural details are interpretative. Access ends at the shore or pier. The house has no interior. The upper grounds follow the revised Plate XVIII. They include the 51 m lake house with two loggias, the glasshouses, the rose enclosure and the service courts. The covered ways remain open beneath the roofs. For buildings cut by the frame or the scale bar, Plate XXIV supplies the continuation. Roads are traced and smoothed to meet the modelled doors and crossings. They end beyond the plate. The pleasure grounds follow Plate XVI. The lake circuit leaves the fork above the landing, crosses the first weir, the western brook and the old mill inlet, and returns along the southern bank. The smoothed centreline measures 2,053 m, as on Plate XXVII. The mill race, boathouse and T-shaped landing follow the enlargements on XXV. The home farm continues to the cottages on XXIV. The drive continues through the main gates, over the park bridge and into the village below the inn. The Drohobycz road crosses the stream farther east. Most buildings have exteriors only. The inn passage and the mill byre are open. Boat travel is outside this study.
 
 The detached garden chapel follows Plates XLV–XLVII. From the south end of the terrace turn west into the roses, then south at the seats. The square forecourt begins nine metres beyond the garden wall. The lower walk also reaches the west porch without entering the garden. The chaplain’s path crosses it between the sacristy and the rectory. The exteriors interpret the plans, including the roof heights and copper bell turret.
 
 The street plan follows IV, with the two churchyards registered to the position of the well on V. The churches, school, inn, shop, surgery and holdings follow VI–X. The outer cottages, upper mill ruins and many details of the elevations are interpretative. The mill footpath and the proposed site of Hryć’s cottage come from the 1874 inset on XI, retained here in the 1895 landscape. The narrow path from the mill road passes through a break in the fence to the byre overlooking the wheel.
 
 The park bridge deck lies 10.8 m below lake level. The gate lies about 6.5 m below it, and the palace terrace stands 22 m above it. The intervening grades are approximate. The water level through the lower mill is simplified, with the fall modelled downstream. The wheel turns unless reduced motion is enabled. The parterre fountain follows the plan on XVIII, with a coping 8.70 m in diameter and twelve radial jets. Its elevation is inferred. The single bowl rises 1.57 m and the central spray reaches 2.43 m above the gravel.
+
+The main gate follows the elevation on Plate XV, with 6.7 m between the pier shafts. The shield, three-pointed antlers, roebuck’s head and cross pattée are modelled in relief from the limestone drawing on that plate. The carving on the inner faces, the porters’ entrances and the lanterns are interpretations. The swing of the leaves is a walking aid.
 
 ### Atlas revision · 30 December 2026
 
@@ -57,7 +61,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | fountain.js | Parterre basin, bowl and jets |
 | parkroads.js | Plate XVI routes, including the lake circuit and lime drive |
 | waterways.js | Channel banks, bridge decks, rails and weirs |
-| outer.js, approach.js | Lodges, gates, outer avenue and cart road |
+| outer.js, approach.js | Lodges, outer avenue and cart road |
+| parkGate.js, sarnRelief.js | Main gate, swing, ironwork, masonry and carved Sarnowski arms |
 | villagePlan.js | Street, lanes, parish boundaries and church sites |
 | houses.js | Village holdings, wells, enclosures and planting |
 | civic.js | Public buildings, inn, surgery, market and gardens |
