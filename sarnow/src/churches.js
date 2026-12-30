@@ -74,26 +74,29 @@ function latinChurch() {
   roof(8.94,4.52,-8.39,7.64,5.92,2.96,.12,4.4,shingle);
   f.bay(8.45,1.47,-10.89,1.06,1.94,-1);
   west.bay(-8.91,.04,-12.44,1.22,2.29,-1,'door');
-  // Tall masonry tower with a swept, faceted spire.
-  const u=-14.2;
-  block(u,-1.55,0,6.6,20.67,7.6,lime);
-  for(const [y,h,col] of [[-1.55,2.29,stone],[10.02,.42,cream],[18.5,.69,cream],[19.19,.22,stone]])
+  // The bell chamber clears the nave ridge (17.89 m) on all four sides.
+  const u=-14.2, bellFloor=17.02, eaves=bellFloor+9.41;
+  block(u,-1.55,0,6.6,eaves+1.24,7.6,lime);
+  for(const [y,h,col] of [[-1.55,2.29,stone],[10.02,.42,cream],[bellFloor,.42,cream],
+                           [eaves-.93,.69,cream],[eaves-.24,.22,stone]])
     block(u,y,0,7.02,h,7.99,col);
   for(const s of [-1,1]) {
-    for(const t of [-1,1]) block(u+s*3,.65,t*3.52,.74,17.82,.73,cream);
+    for(const t of [-1,1]) block(u+s*3,.65,t*3.52,.74,eaves-1.58,.73,cream);
     light(f,u,3.8*s,s,2.95,1.74,4.65);
-    light(f,u,3.8*s,s,12.07,1.88,4.22,true);
+    light(f,u-1.12,3.8*s,s,12.07,1.05,3.1);
+    light(f,u,3.8*s,s,bellFloor+2.05,1.88,4.22,true);
+    light(west,0,-u+s*3.3,s,bellFloor+2.05,1.88,4.22,true);
   }
-  light(west,0,17.5,1,12.07,1.88,4.22,true);
+  light(west,0,17.5,1,12.07,1.25,3.1);
   light(west,0,17.5,1,5.75,1.75,3.31);
   west.bay(0,.09,17.5,2.52,3.85,1,'door');
   for(const s of [-1,1]) west.block(s*1.64,.01,17.78,.5,4.2,.68,cream);
   west.block(0,4.16,17.81,4.16,.3,.89,stone);
-  roof(u,19.43,0,7.7,8.35,1.29,4.59,5,lead);
-  roof(u,20.72,0,4.59,5,1.72,2.52,2.71,lead);
-  roof(u,22.44,0,2.52,2.71,4.49,.12,.12,lead);
-  ring(...p(u,26.93,0),.22,.4,.13,brass,8);
-  cross(f,u,27.29,0,2.17);
+  roof(u,eaves,0,7.7,8.35,1.29,4.59,5,lead);
+  roof(u,eaves+1.29,0,4.59,5,1.72,2.52,2.71,lead);
+  roof(u,eaves+3.01,0,2.52,2.71,4.49,.12,.12,lead);
+  ring(...p(u,eaves+7.5,0),.22,.4,.13,brass,8);
+  cross(f,u,eaves+7.86,0,2.17);
 }
 
 // The tripartite cerkiew. The projecting apron runs round all three log pens.
