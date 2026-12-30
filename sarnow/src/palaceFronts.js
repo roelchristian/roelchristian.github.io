@@ -2,7 +2,7 @@
 // with positive depth towards the court or the parterre respectively.
 import {quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {palette as C} from './palacePalette.js';
-import {carveShield} from './sarnRelief.js';
+import {courtArms,doorFurniture,lanterns} from './palaceOrnament.js';
 
 const {stone,plaster,ivory,oak,iron,slate}=C;
 const shade=tint(stone,.75), bronze=0x93622e, brass=0xd9ae65;
@@ -10,7 +10,7 @@ const shade=tint(stone,.75), bronze=0x93622e, brass=0xd9ae65;
 // Sweep a stone moulding, or the glazing bars, around a round or oval light.
 // A profile is a sequence of [radial offset, projection, finish].
 function light(p,x,y,w,h,profile,half=false,fill=null) {
-  const n=half?24:40;
+  const n=w<.07?10:w<.19?18:half?24:40;
   const at=(i,r,d)=>{
     const a=i*(half?Math.PI:TAU)/n;
     return p(x+(w+r)*Math.cos(a),y+(h+r)*Math.sin(a),d);
@@ -107,7 +107,7 @@ function pediment(f,court) {
       block(u,y,.2,w,h,d,col);
     block(s*5.19,15.44,-.04,.93,.31,.91,ivory);
     urn(f,s*5.19,15.75,.94);
-    light(p,s*2.55,13.64,.73,.398,[[0,.15],[0,.27,shade],
+    light(p,s*2.84,13.64,.73,.398,[[0,.15],[0,.27,shade],
        [.086,.31,ivory],[.133,.22,stone],[.158,.14,shade]]);
     // The two little volutes terminate the swept cheeks of the attic.
     light(p,s*6.34,13.78,.423,.423,[[0,.54],[0,-.12,stone]],false,shade);
@@ -121,19 +121,17 @@ function pediment(f,court) {
         quad(curl(i,r,.43),curl(i+1,r,.43),curl(i+1,r,-.12),curl(i,r,-.12),stone);
     }
   }
-  // Reuse the shield and the paired antlers of Herb Sarn at the park gate.
-  const y=14.06;
-  light(p,0,y,1.22,1.54,[[0,.24],[.035,.32,shade],[.11,.414,ivory],
-    [.17,.393,stone],[.19,.27,shade],[.23,.30,ivory],[.27,.14,stone]],false,0xbda985);
-  carveShield((u,v,d)=>p(u*.00165,y+v*.00165,.24+d*.0016));
+  courtArms(p,light);
 }
 
 function door({p,block,panel}) {
   const spring=3.65,w=1.525,rise=1.20;
+  surface(17);
   block(0,.96,.075,w*2,2.69,.15,0x301e15);
   for(const s of [-1,1]) {
     const u=s*.76;
     // Recessed upper and lower panels, with bevels on all four sides.
+    surface(17);
     block(u,1,.174,1.482,2.58,.054,oak);
     for(const [y,h] of [[1.17,.69],[2.12,1.32]]) {
       const corners=(inset,t)=>[[-1,0],[1,0],[1,1],[-1,1]].map(([a,b])=>
@@ -150,10 +148,12 @@ function door({p,block,panel}) {
       }
       quad(...inner,tint(oak,.93));
     }
+    surface(18);
     for(const [x,b,d,h,col] of [[.103,.24,.066,.21,bronze],[.143,.303,.14,.04,brass]])
       block(s*x,2-h/2,b,.062,h,d,col);
     ring(...p(s*.143,1.949,.373),.05,.065,.069,bronze,10);
     ring(...p(s*.143,2.014,.373),.069,.044,.026,brass,10);
+    surface(16);
     block(s*(w+.055),.96,.158,.11,2.69,.29,C.recess);
     block(s*(w+.205),.96,.226,.19,2.69,.28,stone);
     block(s*(w+.164),.96,.331,.061,2.69,.123,ivory);
@@ -254,6 +254,8 @@ export function buildFronts(east,west) {
   pediment(east,true);
   pediment(west,false);
   door(east);
+  doorFurniture(east,light);
+  lanterns(east);
   porch(east);
   steps(east);
 }

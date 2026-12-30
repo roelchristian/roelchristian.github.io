@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {wallWeather,width,height} from '../src/palaceWeather.js';
+import {carveShield} from '../src/sarnRelief.js';
 import {buildPalace} from '../src/palace.js';
 import {batches,tri} from '../src/mesh.js';
 import {palette} from '../src/palacePalette.js';
@@ -6,7 +8,7 @@ import {canStand,ground,views} from '../src/estate.js';
 
 // Check the palace by itself, before other buildings share its cells.
 buildPalace();
-const colours=new Set(),materials=new Set(), axes=new Set();
+const painted=new Set(), colours=new Set(),materials=new Set(), axes=new Set();
 let triangles=0;
 for(const {data} of batches.values()) {
   triangles+=data.count/3;
@@ -18,6 +20,10 @@ for(const {data} of batches.values()) {
     colours.add((bytes[k+16]<<16)|(bytes[k+17]<<8)|bytes[k+18]);
     const kind=bytes[k+19];
     materials.add(kind);
+    if(kind===19) {
+      assert.ok(z< -24.5 && Math.abs(x)<1.3 && y>34 && y<38);
+      painted.add((bytes[k+16]<<16)|(bytes[k+17]<<8)|bytes[k+18]);
+    }
     // One rectangular sheet of glazing per upper opening, on the west
     // front. Exclude the curtains, fanlights, dormers and side elevations.
     if(i%3===0 && kind===15 && z>0 && y>27 && y<30 && bytes[k+14]===127) {
@@ -27,12 +33,23 @@ for(const {data} of batches.values()) {
   }
 }
 assert.equal(axes.size,21);
-assert.deepEqual([...materials].sort(),[11,12,13,14,15,16]);
+assert.deepEqual([...materials].sort(),[11,12,13,14,15,16,17,18,19]);
+const mask=wallWeather();
+assert.equal(mask.length,width*height);
+for(let i=0;i<6;i++) assert.ok(mask.subarray(i*width*224,(i+1)*width*224).some(v=>v>40));
+for(const colour of [0x991f2c,0xfff9eb,0xffce59]) assert.ok(painted.has(colour),'Herb Sarn');
 for(const colour of Object.values(palette)) assert.ok(colours.has(colour));
 assert.ok(triangles<110000,'Review the cost of the palace mesh');
 batches.clear();
 tri([0,0,0],[1,0,0],[0,1,0],0);
 assert.equal(batches.values().next().value.data.bytes[19],0,'restore default surface');
+batches.clear();
+carveShield((x,y,z)=>[x*.001,y*.001,z*.001]);
+for(const {data} of batches.values()) for(let i=0;i<data.count;i++) {
+  const b=i*20;
+  assert.ok(data.bytes[b+16]-data.bytes[b+17]<50,'gate remains limestone');
+}
+batches.clear();
 const court=views.find(v=>v.label==='Court');
 assert.ok(canStand(court.x,court.z));
 for(let z=-27.4;z<=-24.91;z+=.04) {

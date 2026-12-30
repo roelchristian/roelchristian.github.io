@@ -33,7 +33,7 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=seehalle-1">
+  <link rel="stylesheet" href="./style.css?v=palace-herb-sarn-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Press R to mount or dismount and H for controls."></canvas>
@@ -189,7 +189,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','park','map','pads','travel','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','seehalle','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
+        const modules=['main','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','buildings','parkroads','follies','seehalle','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

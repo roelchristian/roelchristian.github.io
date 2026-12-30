@@ -1,4 +1,6 @@
+import {gardenShield} from './palaceOrnament.js';
 import {quad, tri, ring, surface, tint, randomStream} from './mesh.js';
+import {recordOpening} from './palaceWeather.js';
 import {palette as C} from './palacePalette.js';
 
 // All dimensions are local to a face. The same opening can be set into a
@@ -58,6 +60,7 @@ export function decorateBays({p,block,panel},width,count,special='') {
     const y=top-rise, foot=door?v+.69:v;
     const rows=y-foot<2.6 ? 3 : 4;
     const glass=tint(C.glass,.80+.31*rand());
+    recordOpening(p,u,v,r,top,rise);
     surround(u,v,r,y,rise);
     surface(15);
     panel(u,foot,.075,w,y-foot,glass);
@@ -209,7 +212,7 @@ export function decorateBays({p,block,panel},width,count,special='') {
     if((end||west||east&&Math.abs(u-pitch/2)>4)&&i>0) pilaster(u-pitch/2);
   }
   if(east) balconyHood();
-  if(west) pots(pitch);
+  if(west) { pots(pitch); gardenShield(p); }
   if(centre) for(const s of [-1,1]) pilaster(s*(width/2-.51));
   if(end||outer||inner) for(const s of [-1,1]) for(let i=0;i<19;i++) {
     const w=i%2?.68:.89;

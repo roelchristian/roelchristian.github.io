@@ -1,3 +1,4 @@
+import {clearOpenings} from './palaceWeather.js';
 import {palette as C} from './palacePalette.js';
 import {decorateBays} from './palaceBays.js';
 import {buildRoofs} from './palaceRoofs.js';
@@ -111,11 +112,13 @@ function northDoor({block,panel}) {
   panel(0,.13,.282,1.74,3.75,C.recess);
   for(const s of [-1,1]) {
     const u=s*.401;
+    surface(17);
     panel(u,.13,.30,.79,3.1,C.oak);
     for(const [v,h] of [[.32,.8],[1.33,1.68]]) {
       panel(u,v,.31,.56,h,0x39281e);
       panel(u,v+.045,.32,.48,h-.09,0x785035);
     }
+    surface(16);
     block(s*.9,.13,.2,.17,3.83,.26,C.ivory);
     block(s*.113,1.23,.34,.065,.17,.11,0xc4a05e);
   }
@@ -137,6 +140,7 @@ function elevation(f,width,count,part='',pipes=[]) {
 }
 
 export function buildPalace() {
+  clearOpenings();
   range(0,-11,56,22);
   range(0,-11,20,27);
   const east=face(0,-24.5,Math.PI),west=face(0,2.5,0);

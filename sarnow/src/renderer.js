@@ -1,3 +1,4 @@
+import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
 import {trees} from './estate.js';
@@ -26,7 +27,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -85,6 +86,9 @@ export function renderer(canvas) {
     }
   }
   texture(4,1600,1600,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cover);
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  texture(5,weatherWidth,weatherHeight,gl.R8,gl.RED,gl.UNSIGNED_BYTE,wallWeather());
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.enable(gl.DEPTH_TEST);

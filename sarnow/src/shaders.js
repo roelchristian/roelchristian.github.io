@@ -62,7 +62,7 @@ flat in vec4 pigment;
 out vec4 color;
 uniform highp sampler2DShadow shade;
 uniform bool mirrored;
-uniform sampler2D lanes,canopy;
+uniform sampler2D lanes,canopy,weather;
 void main(){
   if(mirrored && pos.y<0.) discard;
   vec3 view=eye-pos;
@@ -160,6 +160,9 @@ void main(){
     float relief=1.-smoothstep(.18,.36,px);
     vec2 uv=vec2(u,v);
     float grain=noise(uv*vec2(4.8,.48))-.5;
+    float tarnish=noise(uv*vec2(8.1,3.6)+tex*.3);
+    float rain=noise(uv*vec2(65.,4.3))-.5;
+    base+=vec3(.036,.051,.047)*smoothstep(.53,.86,tarnish)+.067*rain;
     float patina=noise(vec2(floor(sheet+.5)+.5,v*.43))-.5;
     float seam=(1.-smoothstep(.018,.042+px,abs(edge)))*relief;
     float fold=(1.-smoothstep(.01,.035+px,abs(edge+.062)))*relief;
@@ -169,7 +172,19 @@ void main(){
     float y=pos.y-22., u=abs(N.z)>abs(N.x)?pos.x:pos.z;
     vec2 uv=vec2(u,y);
     float bloom=noise(uv*.65)-.5, run=noise(uv*vec2(6.,.41))-.5;
-    base+=.041*tex+.039*bloom+.023*run;
+    float grain=noise(uv*103.)-.5;
+    float sand=noise(uv*31.)-.5;
+    float chalk=noise(uv*3.3+vec2(.17*sand,.16*bloom))-.5;
+    base+=.085*grain+.068*sand+.052*chalk+.052*bloom+.032*run;
+    // Same six elevation strips as palaceWeather.js. Omit the narrow
+    // returns of the central projection, which have no windows.
+    bool side=abs(N.x)>.8;
+    if(!side || abs(pos.x)>27.) {
+      float row=side?(abs(pos.x)>36.?2.:4.)+step(0.,pos.x):step(0.,N.z);
+      vec2 lookup=vec2(.5+(side?pos.z+22.:pos.x)/96.,(row+y/14.)/6.);
+      float occlusion=texture(weather,lookup).r;
+      base*=1.-occlusion*(.9-.29*direct+.17*run);
+    }
     float reveal=min(abs(y-5.34),abs(y-11.07));
     // The deep soffit shades the portal even when the sun is behind the house.
     if(pos.z< -24.4 && abs(pos.x)<4.) {
@@ -190,14 +205,20 @@ void main(){
     uv.x+=.5*mod(floor(uv.y),2.);
     vec2 line=1.-smoothstep(vec2(.003),.008+px,abs(fract(uv+.5)-.5));
     float stone=noise(floor(uv)+.5)-.5;
-    base+=.065*tex+.055*stone-.114*max(line.x,line.y)*(1.-smoothstep(.045,.15,max(px.x,px.y)));
+    vec2 face=type==13.?vec2(abs(N.z)>abs(N.x)?pos.x:pos.z,pos.y):pos.xz;
+    float grit=noise(face*92.);
+    float spots=noise(face*21.+.09*tex)-.5;
+    base+=.085*(grit-.5)+.079*spots-.09*smoothstep(.7,.95,grit);
+    base+=.065*tex+.095*stone-.114*max(line.x,line.y)*(1.-smoothstep(.045,.15,max(px.x,px.y)));
     if(type==13.) base*=.79+.21*smoothstep(-.13,.48,pos.y-22.);
   }else if(type==15.){ // Reflected sky, broken by uneven panes and the far tree line
     vec3 ray=reflect(-normalize(view),N);
     float u=abs(N.z)>abs(N.x)?pos.x:pos.z;
     vec2 pane=floor(vec2(u*2.3,pos.y*1.3));
     float warp=noise(pane+.5)-.5;
-    vec2 dir=ray.xz*13.+.24*warp;
+    float ripple=noise(vec2(u,pos.y)*vec2(11.,3.))-.5;
+    ray.y+=.023*ripple;
+    vec2 dir=ray.xz*13.+.24*warp+.042*ripple;
     float trees=noise(dir)*.205+noise(dir*3.)*.066;
     float sky=smoothstep(-.035,.035,ray.y+.095+.045*warp-trees);
     float cloud=noise(dir*.51+ray.y*6.);
@@ -209,14 +230,40 @@ void main(){
     base=base*.74+reflected*(.72+grazing)+.084*warp;
     if(pos.z< -24.45 && abs(pos.x)<2. && pos.y<27.4) base*=.59;
     direct*=.32;
+  }else if(type==16.){ // Fine shell limestone on the mouldings
+    vec2 stone=abs(N.y)>.72?pos.xz:vec2(abs(N.x)>.72?pos.z:pos.x,pos.y);
+    float fleck=noise(stone*134.);
+    float bed=noise(stone*vec2(1.4,11.)+.52*tex)-.5;
+    float tooth=noise(stone*27.)-.5;
+    float limestone=smoothstep(.37,.68,base.r);
+    base+=mix(.024*tooth,.051*bed+.072*tooth+.065*(fleck-.5)-.092*smoothstep(.72,.96,fleck),limestone);
+    if(pos.y<23.54) base*=.96+.04*smoothstep(22.,23.54,pos.y);
+  }else if(type==17.){ // Oak stiles, rails and raised panels
+    float v=pos.y-22., u=abs(N.x)>.7?pos.z:pos.x;
+    bool rail=abs(N.z)>.7 && (v<1.17 || (v>1.86 && v<2.12) || v>3.44);
+    vec2 wood=rail?vec2(v,u):vec2(u,v);
+    float quarter=noise(wood*vec2(6.,1.2));
+    float waviness=quarter*.016+.0035*sin(wood.y*7.+wood.x*15.);
+    float band=noise(vec2((wood.x+waviness)*72.,wood.y*2.4));
+    float fibre=noise(vec2((wood.x+waviness)*297.,wood.y*10.));
+    float pore=.18*(quarter-.5)+.145*(band-.5)+.115*(fibre-.5);
+    base+=vec3(1.,.66,.39)*pore;
+    base+=vec3(.069,.051,.036)*pow(1.-min(1.,abs(dot(N,normalize(view)))),3.);
+  }else if(type==18. || type==19.){ // Cast brass, gilding and painted relief
+    vec3 R=reflect(-normalize(view),N);
+    float gleam=pow(max(0.,dot(R,sun)),20.);
+    float metal=type==18. ? 1. : step(.59,base.g);
+    float polish=.14*smoothstep(-.2,.55,R.y)+.12*pow(1.-min(1.,abs(dot(normalize(view),N))),2.);
+    base+=metal*(vec3(1.,.84,.59)*(polish+.48*gleam))+.055*tex;
+    if(type==19.) base*=1.08+.092*sin(pos.y*2.3)+.033*tex;
   }else{base+=.035*tex;}
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
   // The pale gravel court and terrace throw light back into shaded reveals.
-  if(type>=11. && type<=16.) {
+  if(type>=11. && type<=19.) {
     ambient+=vec3(.166,.101,.023)*(1.-direct)*(.91-.3*N.y);
     ambient-=.14*max(0.,-N.y);
     // A softer lateral source keeps the shaded stone profiles legible.
-    if(type==16.) {
+    if(type>=16.) {
       float bounce=dot(N,vec3(-.62,.62,-.24));
       ambient+=.159*bounce*(1.-direct);
       if(pos.z< -24.49 && pos.z> -26.65 && abs(pos.x)<3.4 && pos.y<27.43)
