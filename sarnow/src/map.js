@@ -1,4 +1,5 @@
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
+import {churchLots} from './villagePlan.js';
 import {fountainRadius} from './fountain.js';
 import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
@@ -14,8 +15,22 @@ export function heading(yaw) {
   return [Math.cos(yaw),Math.sin(yaw)];
 }
 
-const paper='#ebefe6', ink='#697d70', lakeInk='#83bbc9', water='#a6d8e3';
-const lawn='#c8ddba', wall='#88786c', gravel='#fffefa';
+// Keep roads and water distinct in both the navigator and the minimap.
+const palettes={
+  light:{
+    paper:'#ebefe6',ink:'#697d70',lakeInk:'#83bbc9',water:'#a6d8e3',lawn:'#c8ddba',
+    wall:'#88786c',gravel:'#fffefa',wood:'#dae7d4',verge:'#bccabb',bridge:'#845f40',
+    fence:'#736448',roof:'#aa9888',house:'#b6a99c',glass:'#9ebbb2',hedge:'#a6be9b',
+    rose:'#e4b7ad',stone:'#ab9a70',dot:'#176853',arrow:'#196be3',halo:'#ffffff'
+  },
+  dark:{
+    paper:'#203332',ink:'#53665f',lakeInk:'#418299',water:'#24586e',lawn:'#466346',
+    wall:'#ccb89e',gravel:'#718883',wood:'#2c463d',verge:'#192929',bridge:'#dcab76',
+    fence:'#788879',roof:'#b3957e',house:'#ae9984',glass:'#669c99',hedge:'#779772',
+    rose:'#b78482',stone:'#908576',dot:'#90e4c7',arrow:'#7dbfff',halo:'#112025'
+  }
+};
+const colours=()=>palettes[document.documentElement.dataset.theme]||palettes.light;
 
 // Each view belongs to its local map. The estate sheet is a short
 // selection of landmarks at valley scale.
@@ -26,6 +41,10 @@ export const areas={
   village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
+// A few views look across a lawn or street. Their names belong beside
+// the buildings, while the blue arrow stays at the observer's feet.
+const sites={Orangery:[-49,49.5],'Lake house':[-130,119],
+  'Latin church':churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40]};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function nearest(point) {
   return views.reduce((best,v,i)=>distance(point,v)<distance(point,views[best])?i:best,0);
@@ -62,6 +81,7 @@ function context(canvas) {
 
 function draw(canvas,camera,viewport,survey,cache) {
   const {ctx,w,h}=context(canvas);
+  const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,verge,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
   const centre=viewport||camera;
   const span=survey?1150:215+175*fall(115,315,camera.z);
   const scale=viewport?viewport.scale:w/span;
@@ -104,65 +124,65 @@ function draw(canvas,camera,viewport,survey,cache) {
     if(r>1 || r<.49) continue;
     const radius=(r-.35)*14;
     if(radius*scale<.8) continue;
-    ellipse(x,z,radius,radius,'#dae7d4','#dae7d4',.4);
+    ellipse(x,z,radius,radius,wood,wood,.4);
   }
   for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
   const routes=[[walk,5],...roads];
   for(const [path,width] of routes) {
     if(scale<.45 && width<2.1) continue;
     const weight=Math.max(width>=3?2.4:1.3,width*scale);
-    line(path,'#d0d8cc',weight+.9);
+    line(path,verge,weight+1.2);
     line(path,gravel,weight);
   }
   for(const [x,z,a,b,w] of [...bridges,[-442.73,232.58,0,1,4.4]]) {
     const d=x===-442.73?4.5:9;
-    line([[x-a*d,z-b*d],[x+a*d,z+b*d]],'#845f40',Math.max(1,w*scale));
+    line([[x-a*d,z-b*d],[x+a*d,z+b*d]],bridge,Math.max(1,w*scale));
   }
-  if(detail) for(const [x,z,a,b] of fences) line([[x,z],[a,b]],'#736448',.8);
+  if(detail) for(const [x,z,a,b] of fences) line([[x,z],[a,b]],fence,.8);
   for(const [x,z,a,b,angle=0] of villageLots) {
     const c=Math.cos(angle),s=Math.sin(angle);
     line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
-      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,'#b6a99c');
+      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,house);
   }
   for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
   for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
-    rect(x-a/2,z-b/2,a,b,'#a39788');
+    rect(x-a/2,z-b/2,a,b,house);
   ellipse(0,-45.2,7.2,5.4,lawn);
   ellipse(-136.8,89.6,6.8,6.8,lawn);
-  ellipse(-136.8,89.6,4.4,4.4,'#b1c99f');
+  ellipse(-136.8,89.6,4.4,4.4,hedge);
   rect(-42,0,84,10,gravel);
-  rect(-36.5,12.5,73,75,gravel,'#ab9a70');
+  rect(-36.5,12.5,73,75,gravel,stone);
   for(const x of [-29,3]) for(const z of [20.5,54.5]) {
-    rect(x,z,26,27,lawn,'#a9be9f');
-    ellipse(x+13,z+13.5,7.8,2.2,'#c1d4ad','#a6be9b',.5);
+    rect(x,z,26,27,lawn,hedge);
+    ellipse(x+13,z+13.5,7.8,2.2,lawn,hedge,.5);
   }
   ellipse(0,51,fountainRadius,fountainRadius,water,lakeInk);
   line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],
         [10,-22],[28,-22],[28,-46],[42,-46],[42,2],
         [28,2],[28,0],[10,0],[10,2.5],[-10,2.5],[-10,0],[-28,0],[-28,2],[-42,2]],
-        '#74685f',.9,wall);
+        ink,.9,wall);
   if(scale>.58) for(const [x,z,a,b] of walls) line([[x,z],[a,b]],ink,detail?1.1:.72);
   if(detail) line([limeSeat.slice(0,2),limeSeat.slice(2)],ink,.85);
-  if(detail) for(const [a,b,c,d] of rectoryHedges) line([[a,b],[c,d]],'#61774b',detail?1.35:.7);
-  for(const outline of [chapel,porch,sacristy,rectory]) line(outline,ink,.72,'#aa9888');
-  if(detail) for(const [x,z] of roses) ellipse(x,z,2.9,2.9,'#e4b7ad','#cd9b91',.6);
-  for(const [x,z] of housesUnderGlass) rect(x-3.5,z-9,7,18,'#9ebbb2');
+  if(detail) for(const [a,b,c,d] of rectoryHedges) line([[a,b],[c,d]],hedge,detail?1.35:.7);
+  for(const outline of [chapel,porch,sacristy,rectory]) line(outline,ink,.72,roof);
+  if(detail) for(const [x,z] of roses) ellipse(x,z,2.9,2.9,rose,stone,.6);
+  for(const [x,z] of housesUnderGlass) rect(x-3.5,z-9,7,18,glass);
   for(const [name,x,z,a,b] of buildings) {
-    rect(x-a/2,z-b/2,a,b,['shed','coach','stable','carriage'].includes(name)?'#978670':'#aa9888');
+    rect(x-a/2,z-b/2,a,b,['shed','coach','stable','carriage'].includes(name)?wall:roof);
   }
-  for(const [x,z,a,b] of crossings) rect(x-a/2,z-b/2,a,b,'#cab186');
-  rect(-61,17.5,13,64,'#90b3b5');
-  ellipse(-54,49.5,8.4,8.4,'#a0caca');
+  for(const [x,z,a,b] of crossings) rect(x-a/2,z-b/2,a,b,stone);
+  rect(-61,17.5,13,64,glass);
+  ellipse(-54,49.5,8.4,8.4,glass);
   const hillRect=(a,b,u,v,fill)=>line([[a,b],[u,b],[u,v],[a,v]].map(p=>toHill(...p)),ink,.64,fill);
   hillRect(-25.5,10.4,25.5,15.2,gravel);
-  hillRect(-25.5,-10.4,25.5,10.4,'#ab785f');
-  hillRect(-5.25,-10.4,5.25,10.4,'#d8a37c');
+  hillRect(-25.5,-10.4,25.5,10.4,roof);
+  hillRect(-5.25,-10.4,5.25,10.4,stone);
   for(const sign of [-1,1]) hillRect(sign*12,-2,sign*16,2,paper);
   rect(-37,299,12,21,wall);
   rect(-10.7,312,3.4,31,wall);
   rect(-16,340,14,3,wall);
-  ellipse(-27,255,5,5,'#957f60');
-  ellipse(111,189,5.2,5.2,'#aa9888');
+  ellipse(-27,255,5,5,roof);
+  ellipse(111,189,5.2,5.2,roof);
   ellipse(172,111,9.6,9.6,lawn);
   rect(162.6,109,4,4,wall);
   ellipse(-98,450,7,7,gravel,ink,1.4);
@@ -178,19 +198,20 @@ function draw(canvas,camera,viewport,survey,cache) {
 
 // A single blue position marker is shared by the two maps.
 function arrow(ctx,yaw,x,y,radius) {
+  const {arrow:blue,halo}=colours();
   ctx.save();
   ctx.translate(x,y); ctx.rotate(yaw);
   ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,-.55,.55);ctx.closePath();
-  ctx.fillStyle='#196be336';ctx.fill();
+  ctx.fillStyle=blue+'38';ctx.fill();
   ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-6);ctx.lineTo(-3,0);ctx.lineTo(-6,6);ctx.closePath();
-  ctx.strokeStyle='white';ctx.lineWidth=4;ctx.stroke();
-  ctx.fillStyle='#196be3';ctx.fill();ctx.restore();
+  ctx.strokeStyle=halo;ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle=blue;ctx.fill();ctx.restore();
 }
 
 // Place names beside their actual coordinates, leaving room for the
 // position arrow and map tools. A crowded name stays in the directory.
-export function labelBox(x,y,w,h,width,height,occupied) {
-  for(const [left,top] of [[x+10,y-h/2],[x-w-10,y-h/2],[x-w/2,y+12],[x-w/2,y-h-12]]) {
+export function labelBox(x,y,w,h,width,height,occupied,gap=10) {
+  for(const [left,top] of [[x+gap,y-h/2],[x-w-gap,y-h/2],[x-w/2,y+gap],[x-w/2,y-h-gap]]) {
     const right=left+w, bottom=top+h;
     if(left<5||top<5||right>width-5||bottom>height-5) continue;
     if(occupied.some(([a,b,c,d])=>left<c+4 && top<d+4 && right>a-4 && bottom>b-4)) continue;
@@ -306,23 +327,34 @@ export function estateMap(camera,go,resetInput) {
     dots=[];
     const active=current();
     const sequence=[...new Set([focus,active,...ids])].filter(i=>ids.includes(i));
+    // Reserve every point before placing any type so adjacent destinations
+    // cannot hide one another, even when their names have different lengths.
+    const points=sequence.map(i=>{
+      const view=views[i];
+      const [x,z]=sites[view.label]||[view.x,view.z];
+      const [a,b]=project(x,z,viewport,scale);
+      const px=w/2+a,py=h/2+b;
+      taken.push([px-5,py-5,px+5,py+5]);
+      return [a,b];
+    });
     // Measure all names in one layout pass, including after a font swap.
     for(const i of sequence) entries[i].pin.hidden=false;
     const sizes=sequence.map(i=>[entries[i].pin.offsetWidth,entries[i].pin.offsetHeight]);
     sequence.forEach((i,k)=>{
       const {pin}=entries[i],view=views[i];
-      const [a,b]=project(view.x,view.z,viewport,scale);
+      const [a,b]=points[k];
       const x=a+w/2,y=b+h/2;
       pin.hidden=true;
       if(x<0||y<0||x>w||y>h) return;
       const isHere=distance(camera,view)<4;
       dots.push({x,y,i});
-      if(!isHere) {
+      const nearArrow=Math.hypot(a-u,b-v)<14;
+      if(!nearArrow) {
         ctx.beginPath();ctx.arc(a,b,i===focus?6:3.6,0,Math.PI*2);
-        ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();
-        ctx.fillStyle='#176853';ctx.fill();
+        ctx.strokeStyle=colours().halo;ctx.lineWidth=3;ctx.stroke();
+        ctx.fillStyle=colours().dot;ctx.fill();
       }
-      const box=labelBox(x,y,...sizes[k],w,h,taken);
+      const box=labelBox(x,y,...sizes[k],w,h,taken,nearArrow?16:10);
       if(!box) return;
       taken.push(box);
       pin.classList.toggle('current',isHere);
@@ -404,6 +436,11 @@ export function estateMap(camera,go,resetInput) {
     }
   }).observe(sheet);
   window.addEventListener('resize',()=>{previous='';cache.scale=null;});
+  window.addEventListener('themechange',()=>{
+    previous='';
+    cache.scale=null;
+    paint();
+  });
   document.fonts.ready.then(paint);
   function update(survey) {
     if(plan.open || document.body.classList.contains('hide')) return;

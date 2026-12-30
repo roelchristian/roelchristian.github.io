@@ -12,7 +12,9 @@ Press M or choose Map for the estate overview. Select your location name or the 
 
 Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Palace tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. Press 0 for the chapel or go directly to [its west front](./?view=chapel). The Park tab includes the mills, lake circuit and northern lodges. Press V for the village well. Open the walk with `?view=village`, `?view=bridge`, `?view=gate`, `?view=mill` or `?view=survey` for a direct start. The survey moves horizontally at a fixed height. Select a ground view to resume walking.
 
-Open the [estate map](./?map=estate) directly, or use `?map=palace`, `?map=park` or `?map=village`. In browsers without WebGL 2 the app opens as a map and centres on each place selected. PT Sans is served locally under the [SIL Open Font License](fonts/OFL.txt).
+Open the [estate map](./?map=estate) directly, or use `?map=palace`, `?map=park` or `?map=village`. In browsers without WebGL 2 the app opens as a map and centres on each place selected. IBM Plex Sans is served locally under the [SIL Open Font License](fonts/OFL.txt).
+
+The moon or sun in the toolbar switches between light and dark. The map header offers Light, Dark and Match system. The last choice is remembered in local storage where available. The interface and maps change appearance independently of the daylight in the walk.
 
 From the terrace, descend the central steps, pass on either side of the fountain and continue along the avenue to the pier. The carriage court is reached by going round the wings.
 
@@ -62,4 +64,4 @@ For the next English and German editions, check Plate XVIII and all related esta
 | pads.js | Simultaneous pointer controls, pace and levelling |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. The checks exercise geometry generation and the walking route. Also inspect all 29 views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. The walking checks exercise geometry generation and the walking route. Also inspect all 29 views in a WebGL 2 browser when changing shaders or camera parameters.

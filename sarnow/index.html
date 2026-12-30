@@ -6,8 +6,34 @@
   <meta name="theme-color" content="#172523">
   <title>Sarnów · The village, palace and Great Lake, 1895</title>
   <link rel="icon" href="./arms.svg">
-  <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/PTSans-Regular.ttf">
-  <link rel="stylesheet" href="./style.css?v=court-2">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/IBMPlexSans.ttf">
+  <script>
+    // Apply the saved appearance before the first paint.
+    const themeKey='sarnow-appearance';
+    const systemDark=matchMedia('(prefers-color-scheme: dark)');
+    let appearance='system';
+    try {
+      const saved=localStorage.getItem(themeKey);
+      if(saved==='light'||saved==='dark') appearance=saved;
+    } catch {}
+    function applyTheme() {
+      const dark=appearance==='dark'||(appearance==='system'&&systemDark.matches);
+      document.documentElement.dataset.theme=dark?'dark':'light';
+      document.querySelector('meta[name=theme-color]').content=dark?'#142222':'#f6f9f7';
+      document.querySelectorAll('[data-mode]').forEach(button=>{
+        button.setAttribute('aria-pressed',button.dataset.mode===appearance);
+      });
+      const toggle=document.getElementById('theme-toggle');
+      if(toggle) {
+        toggle.setAttribute('aria-pressed',dark);
+        toggle.title=dark?'Use light mode':'Use dark mode';
+      }
+      window.dispatchEvent(new Event('themechange'));
+    }
+    applyTheme();
+    systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
+  </script>
+  <link rel="stylesheet" href="./style.css?v=plex-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
@@ -23,6 +49,7 @@
     <button id="pad-toggle" aria-label="On-screen controls" aria-pressed="false" aria-controls="pads" title="On-screen controls (C)">
       <svg viewBox="0 0 24 24"><path d="M7 5H17Q20 5 21 10L23 18Q22 22 18 19L15 16H9L6 19Q2 22 1 18L3 10Q4 5 7 5Z M5 11H11 M8 8V14 M15 12H17 M18 9H20"/></svg>
     </button>
+    <button id="theme-toggle" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
     <button id="help" aria-label="Walking controls" title="Controls (H)">?</button>
     <button id="fullscreen" aria-label="Full screen" title="Full screen (F)">
       <svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
@@ -66,6 +93,11 @@
         <button data-area="palace">Palace</button>
         <button data-area="park">Park</button>
         <button data-area="village">Village</button>
+      </div>
+      <div id="themes" role="group" aria-label="Appearance">
+        <button data-mode="light" title="Light" aria-label="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+        <button data-mode="dark" title="Dark" aria-label="Dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg></button>
+        <button data-mode="system" title="Match system" aria-label="Match system"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg></button>
       </div>
       <form method="dialog"><button aria-label="Close map" class="close">×</button></form>
     </div>
@@ -112,6 +144,17 @@
     <button id="retry" hidden style="margin:1em auto;text-decoration:underline">Reload the estate</button>
   </div>
   <script>
+    function setTheme(choice) {
+      appearance=choice;
+      try {localStorage.setItem(themeKey,choice);} catch {}
+      applyTheme();
+    }
+    document.querySelectorAll('[data-mode]').forEach(button=>{
+      button.onclick=()=>setTheme(button.dataset.mode);
+    });
+    document.getElementById('theme-toggle').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+    applyTheme();
+
     // Version the entire graph together. A query on main.js alone does not
     // propagate to its imports, so a cached dependency could break startup.
     const progress=document.getElementById('progress');

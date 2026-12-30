@@ -13,6 +13,8 @@ assert.deepEqual(matches('  cHaPeL '),[9]);
 assert.deepEqual(matches('mill'),[14,18,19]);
 assert.deepEqual(matches('Greek Catholic'),[23]);
 assert.deepEqual(matches('no such place'),[]);
+// Leave space for the arrow beside the current destination.
+assert.ok(labelBox(120,110,80,30,320,270,[[110,100,130,120]],16));
 for(const area of Object.values(areas)) {
   for(const [w,h] of [[764,608],[320,270],[390,377],[370,240]]) {
     const scale=Math.min(w/area.width,h/area.height);
