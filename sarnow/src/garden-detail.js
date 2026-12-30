@@ -1,6 +1,7 @@
 // Plate XVIII. Draw one quarter in metres from the fountain, then
 // reflect it about the two gravel walks. The broad mitre leaves room
 // for a continuous circular promenade (11 / sqrt(2) m to the edging).
+import {carveShield,paintedArms} from './sarnRelief.js';
 import {buildBorders} from './peonies.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 
@@ -189,7 +190,7 @@ function orange(x,y,z,r) {
 }
 
 // Plate XXIII, B. Tapered staves, three hoops, a lifting ring at each
-// side and an oval bearing the family initial, facing the garden.
+// side and a painted shield facing the walk or gallery aisle.
 export function citrus(x,y,z,face,rng,winter=false) {
   const iron=0x544b3b,brass=0xbd9e5f;
   surface(winter?101:102);
@@ -205,18 +206,13 @@ export function citrus(x,y,z,face,rng,winter=false) {
     const handle=(i,r)=>[x+r*Math.cos(i*TAU/10),y+.53+r*Math.sin(i*TAU/10),z+sign*.43];
     for(let i=0;i<10;i++) quad(handle(i,.055),handle(i,.077),handle(i+1,.077),handle(i+1,.055),iron);
   }
-  const badge=(u,v,d)=>[x+face*(d+.085*v),y+.435+v,z-face*u];
-  for(let i=0;i<16;i++) {
-    const edge=k=>badge(.163*Math.cos(k*TAU/16),.21*Math.sin(k*TAU/16),.416);
-    tri(edge(i),edge(i+1),badge(0,0,.425),0xe4d6ab);
-  }
-  const initial=[[.068,.079],[.038,.124],[-.048,.114],[-.074,.062],[-.056,.023],
-    [.05,-.021],[.076,-.068],[.047,-.118],[-.041,-.122],[-.076,-.079]];
-  for(let i=1;i<initial.length;i++) {
-    const [a,b]=initial[i-1],[c,d]=initial[i],t=Math.atan2(d-b,c-a);
-    const u=.014*Math.sin(t),v=.014*Math.cos(t);
-    quad(badge(a-u,b+v,.43),badge(c-u,d+v,.43),badge(c+u,d-v,.43),badge(a+u,b-v,.43),iron);
-  }
+  // A 32 cm shield between the hoops. Seat its back against the two
+  // sloping staves and keep the painted face flat for the finer charges.
+  carveShield((u,v,d)=>{
+    const across=u*.00027,up=v*.00027;
+    const depth=.397+up*.085+(d ? d*.00015 : -Math.abs(across)*Math.tan(Math.PI/18));
+    return [x+face*depth,y+.41+up,z-face*across];
+  },paintedArms);
   const h=y+2.5+rng()*.18;
   surface(winter?107:93);
   ring(x,y+.885,z,.07,1.23,.046,0x6b4a2e,7);

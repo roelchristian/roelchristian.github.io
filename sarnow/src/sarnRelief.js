@@ -4,6 +4,13 @@
 // Reflect the right antler, ear and eye about the vertical axis.
 import {tri,quad,tint} from './mesh.js';
 
+// Painted arms on the palace front and the orange-tree tubs.
+export const paintedArms={
+  rim:0xe3b65b, fillet:0x703e22, field:0x991f2c, cross:0xffce59,
+  antler:0xf6f1df, ear:0xe9e6da, hollow:0x897d70, head:0xfff9eb,
+  cheek:0xb1a79a, lid:0x76685d, eye:0x35251c, glint:0xfff4ca, muzzle:0x604838
+};
+
 const carving=[
   // Shield rim
   ['rim',81,0xf0dfbc,0,

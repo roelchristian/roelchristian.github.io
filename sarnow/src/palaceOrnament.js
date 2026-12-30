@@ -1,17 +1,11 @@
 import {lantern} from './illumination.js';
 import {quad,tri,ring,surface,TAU} from './mesh.js';
 import {palette as C} from './palacePalette.js';
-import {carveShield} from './sarnRelief.js';
+import {carveShield,paintedArms as arms} from './sarnRelief.js';
 
 // Plate XV. Keep the field and charges independent of the limestone
 // relief on the park gate. The rim and the cross are water-gilt.
-const gold=0xe3b65b, brass=0xbe8c41, oxide=0x594431;
-const arms={
-  rim:gold, fillet:0x703e22, field:0x991f2c, cross:0xffce59,
-  antler:0xf6f1df, ear:0xe9e6da, hollow:0x897d70, head:0xfff9eb,
-  cheek:0xb1a79a, lid:0x76685d, eye:0x35251c, glint:0xfff4ca, muzzle:0x604838
-};
-
+const gold=arms.rim, brass=0xbe8c41, oxide=0x594431;
 // A smaller casting on the central iron guard keeps the west oculus clear.
 export function gardenShield(p) {
   surface(18);
