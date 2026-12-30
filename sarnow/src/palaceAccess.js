@@ -1,4 +1,4 @@
-import {thresholds,court,courtRise,openingAt,run,height} from './palaceThresholds.js';
+import {thresholds,openingAt,apronDepth} from './palaceThresholds.js';
 export {thresholds,palaceOnFoot} from './palaceThresholds.js';
 import {backStairRise,cellarRise,atticRise} from './backStairPlan.js';
 import {atticPlan} from './atticPlan.js';
@@ -27,23 +27,20 @@ export function palacePassage(camera,x,z) {
   if(!site) return null;
   const inside=(x-site.x)*site.dx+(z-site.z)*site.dz<=0;
   camera.inPalace=inside;
-  camera.palaceRise=inside && site.court?courtRise(z):0;
+  camera.palaceRise=0;
   return true;
 }
 
 export function palaceStep(camera,x,z) {
   if(libraryLevel(x,z,camera.palaceRise)==='Library stair') return galleryStep(x,z,camera.palaceRise);
   const previous=camera.palaceRise??0;
-  if(previous>=0 && previous<=height) {
-    // On reload there is no preceding movement through the reveal.
+  if(previous>=0 && previous<=.96) {
+    // Accept saved positions on the former raised sill and restore them at grade.
     const site=openingAt(x,z);
     if(site && (x-site.x)*site.dx+(z-site.z)*site.dz<=0) {
-      camera.palaceRise=site.court?courtRise(z):0;
+      camera.palaceRise=0;
       return true;
     }
-    // Do not let a sidestep through the cheek of the inner flight
-    // bypass the six risers, or carry the visitor into the jamb.
-    if(z>=court.z && z<court.z+court.depth && Math.abs(x)<court.width/2+.23) return false;
   }
   let rise=backStairRise(x,z,previous);
   if(rise===undefined) {
@@ -70,8 +67,8 @@ export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
 }
 export function crossPalace(entering,site) {
   const {x,z,ix,iz,dx,dz,angle,court}=site;
-  // Leave room to remount on the level beyond the court steps.
-  const d=court?run+1.8:2.2;
+  // Leave room to remount beyond the portico.
+  const d=court?apronDepth+1.8:2.2;
   const inset=court || ix===0?3.25:1.58;
   return {palaceRise:0,inPalace:entering,inChurch:false,parish:null,
     x:entering?ix-inset*dx:x+d*dx,z:entering?iz-inset*dz:z+d*dz,

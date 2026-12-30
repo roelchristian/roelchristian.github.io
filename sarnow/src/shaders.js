@@ -3,7 +3,7 @@ import {harvestClip,harvestColour} from './harvestSeason.js';
 import {innMotion} from './innMotion.js';
 import {wearGLSL} from './roadWear.js';
 import {strokes} from './current.js';
-import {court,going,run,landing,height as courtHeight,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
+import {court,apronDepth,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
 import {hillSheet} from './hillWalk.js';
 const hillTrack=`
@@ -1158,17 +1158,18 @@ void main(){
       base+=vec3(.032,.046,.073)*strata-vec3(.077,.087,.104)*smoothstep(.43,.64,tooth+.42*strata);
       float wet=wetness*(1.-cycle.w);
       base*=1.-wet*(.042+.126*max(N.y,0.)+.038*bed);
-      // The centres of the two stairs are scoured by use. Dirt settles
-      // at the backs of the treads and rain glances off the worn nosings.
-      bool porch=pos.z<${court.z} && pos.z>${(court.z-run-.01).toFixed(3)} && abs(pos.x)<3.19 && local.y<23.;
+      // A broad worn path crosses the flags. Only the terrace has nosings.
+      bool porch=pos.z<${court.z} && pos.z>${(court.z-apronDepth-.01).toFixed(3)} && abs(pos.x)<3.19 && local.y<22.06;
       bool west=pos.z>${westTop} && pos.z<${westFoot+.06} && abs(pos.x)<6.46 && local.y<22.;
-      if((porch || west) && N.y>.96) {
+      if(porch && N.y>.96) {
+        float path=1.-smoothstep(.28,1.58,abs(pos.x)+.13*bed+.05*tooth);
+        base+=.038*path-.024*(1.-path);
+      }
+      if(west && N.y>.96) {
         float level=round(abs(local.y-22.)/${riser});
-        // Garden treads project 41.5 mm beyond each 425 mm riser.
-        float nose=porch ? pos.z-(${(court.z-run).toFixed(3)})-(level-1.)*${going}
-                          : ${westTop+.0415}+level*${westGoing}-pos.z;
-        float depth=porch ? (local.y>${(22+courtHeight-.01).toFixed(2)} ? ${landing} : ${going}) : ${westGoing};
-        float tread=1.-smoothstep(.25,porch?1.85:3.5,abs(pos.x)+.23*bed+.07*tooth);
+        float nose=${westTop+.0415}+level*${westGoing}-pos.z;
+        float depth=${westGoing};
+        float tread=1.-smoothstep(.25,3.5,abs(pos.x)+.23*bed+.07*tooth);
         float polish=tread*(1.-smoothstep(.025,.25,nose+.035*bed));
         base*=1.-(.14+.044*bed)*smoothstep(depth-.14,depth,nose);
         base+=.045*polish-.046*(1.-tread);
@@ -1177,12 +1178,12 @@ void main(){
     }
   }else if(type==17.){ // Oak stiles, rails and raised panels
     float v=local.y-22., u=abs(N.x)>.7?pos.z:pos.x;
-    bool rail=pos.x<41. && abs(N.z)>.7 && (v<1.17 || (v>1.86 && v<2.12) || v>3.44);
+    bool rail=pos.x<41. && abs(N.z)>.7 && (v<.22 || (v>.91 && v<1.17) || (v>1.86 && v<2.12) || v>3.44);
     // Follow the stiles as each leaf swings. A world-space projection
     // would stretch the oak across the door and flip it at 45 degrees.
     if(model[3].w>0.) {
       u=pictureUV.x;
-      rail=pos.z< -23. && abs(pos.x)<1.6 ? (v<1.17 || (v>1.86 && v<2.12) || v>3.44)
+      rail=pos.z< -23. && abs(pos.x)<1.6 ? (v<.22 || (v>.91 && v<1.17) || (v>1.86 && v<2.12) || v>3.44)
         : pos.z>1. && abs(pos.x)<1.6 ? (v<.2 || (v>1.08 && v<1.25) || v>3.02)
         : (v<.23 || (v>.94 && v<1.13) || v>2.62);
     }

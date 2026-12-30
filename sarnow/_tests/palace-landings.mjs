@@ -37,6 +37,7 @@ for(const site of thresholds) {
         assert(f*(before-d)>.02 && f*(before-d)<.15,'Blocked or displaced at '+[c.x,c.z]);
         assert(Math.abs(c.y-y)<.07,'Height discontinuity at '+[c.x,c.z]);
         close((c.x-x)*dz-(c.z-z)*dx,offset);
+        if(site.court) close(c.y,palaceFloor+eyeHeight(false));
         close(c.yaw,yaw);
         close(c.pitch,.125);
         assert.equal(c.inPalace,d<=0);
@@ -65,11 +66,11 @@ close(c.z,-25.3);
 assert(!c.inPalace && palaceOnFoot(c.x,c.z) && !canStand(c.x,c.z,true));
 c.yaw=0;
 for(let i=0;i<90;i++) travel(c,1/60,{},{});
-close(c.y,palaceFloor+.96+eyeHeight(false));
+close(c.y,palaceFloor+eyeHeight(false));
 travel(c,.25,{r:1},{});
 close(c.x,.6625);
 close(c.z,-25.3);
-close(c.y,palaceFloor+.96+eyeHeight(false));
+close(c.y,palaceFloor+eyeHeight(false));
 travel(c,1.25,{f:-1},{});
 assert(c.inPalace);
 close(c.y,palaceFloor+eyeHeight(false));
@@ -80,10 +81,23 @@ Object.assign(c,{palaceRise:storey,y:c.y+storey});
 travel(c,1,{f:1,quick:true},{});
 assert(c.inPalace && c.z> -23.2);
 close(c.palaceRise,storey);
-// The flanks of both flights are too high to climb from the side.
+// Older visits saved midway down the inner flight should resume in place.
+const restored=resumePosition({...position(visitor(court),false,false),
+  inPalace:true,z:-23.8,palaceRise:.64});
+assert(restored?.inPalace);
+close(restored.y,palaceFloor+eyeHeight(false));
+close(restored.z,-23.8);
+// The set-down is open from either side. Retain the two carriage posts,
+// the paired columns, and the guards flanking the garden flight.
 for(const sign of [-1,1]) {
-  assert(!canStand(3.18*sign,-26.7));
+  for(let i=0;i<=20;i++) {
+    const x=sign*i/4;
+    assert(canStand(x,-26.6),'Blocked flank of the apron at '+x);
+    close(ground(x,-26.6),palaceFloor);
+  }
+  assert(!canStand(2.35*sign,-25.5));
+  assert(!canStand(3.54*sign,-27.53));
   assert(!canStand(6.45*sign,11.2));
   assert(canStand(6.45*sign,15.95));
 }
-console.log('Six continuous palace entrances, landing, jambs, stair heights and resumed visits passed.');
+console.log('Six continuous palace entrances, level court, jambs, garden stair and resumed visits passed.');

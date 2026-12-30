@@ -47,6 +47,36 @@ function approach(metres) {
   assert.fail('Beyond the drive');
 }
 
+// Project the silhouette of the evergreens on the inner bend onto
+// the end of the wing ridge. Keep a band of slate above the windows.
+function skyline(metres) {
+  const [x,z]=approach(metres),eye=ground(x,z)+eyeHeight(true);
+  const slope=(35-x)/(-39-z);
+  let high=-Infinity;
+  for(const {x:u,z:v,data} of batches.values()) {
+    if(u< -128 || u>32 || v< -224 || v> -32) continue;
+    const {bytes,xyz,count}=data;
+    for(let i=0;i<count;i+=3) {
+      if(bytes[i*20+19]!==69) continue;
+      for(let j=0;j<3;j++) {
+        const a=(i+j)*5,b=(i+(j+1)%3)*5;
+        if(xyz[a+2]< -148 || xyz[a+2]> -90) continue;
+        const l=xyz[a]-x-(xyz[a+2]-z)*slope,r=xyz[b]-x-(xyz[b+2]-z)*slope;
+        if((l<0)===(r<0)) continue;
+        const t=l/(l-r);
+        const y=xyz[a+1]+t*(xyz[b+1]-xyz[a+1]),d=xyz[a+2]+t*(xyz[b+2]-xyz[a+2]);
+        high=Math.max(high,eye+(y-eye)*(-39-z)/(d-z));
+      }
+    }
+  }
+  return high-ground(35,-39);
+}
+// The wall ends at 11.8 m and the ridge is 18.32 m above the court.
+for(const distance of [157,153,150,147]) {
+  const h=skyline(distance);
+  assert(h>11.8 && h<18.32,'Keep the ridge above the screen at '+distance+' m');
+}
+
 // Allow for the spread of the crowns on the open lawn. The smaller
 // trees inside the iron railings belong to the court itself.
 for(const [metres,tx,tz] of [[135,35,-46],[95,35,-46],[95,0,-24.5],[75,0,-24.5],

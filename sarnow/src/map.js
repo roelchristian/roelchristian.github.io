@@ -1,6 +1,6 @@
 import {t} from './i18n.js';
 import {placeText} from './placeText.js';
-import {court,landing,run,westTop,westFoot} from './palaceThresholds.js';
+import {court,apronDepth,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER} from './hillPlan.js';
 import {parkSeats} from './parkSeats.js';
@@ -1091,8 +1091,7 @@ export function estateMap(camera,go,resetInput,depart) {
       mini.setAttribute('aria-label',t('Open map')+' · '+title);
     }
     const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
-      Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-run?
-        (camera.z>=court.z-landing?'Court landing':'Court steps'):
+      Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-apronDepth?'Court entrance':
       camera.x> -68 && camera.x< -47 && camera.z> -7 && camera.z<17.5?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':
       Math.abs(camera.x)<6.45 && camera.z>=westFoot && camera.z<=87.5?'Parterre':

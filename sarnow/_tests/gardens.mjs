@@ -148,7 +148,7 @@ for(let i=0;i<360;i++) {
   const a=i*TAU/360;
   for(const d of [-2,0,2]) {
     const x=(14.55+d)*Math.sin(a),z=-45.2+(16.6+d)*Math.cos(a);
-    // The outside strip meets the masonry of the entrance steps.
+    // The outside strip meets the carriage posts and dismount area.
     if(d===2 && Math.abs(x)<4.5 && z> -28) continue;
     assert(canStand(x,z) && canStand(x,z,true),'Carriage sweep obstructed at '+[x,z]);
   }

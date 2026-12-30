@@ -1,15 +1,14 @@
-import {box,surface} from './mesh.js';
-import {court,height,palaceFloor} from './palaceThresholds.js';
+import {quad,surface} from './mesh.js';
+import {court,palaceFloor} from './palaceThresholds.js';
 
-// Continue the court landing through the reveal. A short flight with
-// pale stone nosings returns to the chequered floor of the entrance hall.
-export function buildCourtSteps() {
-  const depth=court.depth/6;
-  surface(0,3);
-  for(let i=0;i<6;i++) {
-    const z=court.z+(i+.5)*depth,h=height*(6-i)/6;
-    box(0,palaceFloor+.004,z,court.width-.024,h-.059,depth,0xc6b79a);
-    box(0,palaceFloor+h-.055,z+.012,court.width-.014,.055,depth+.024,0xe7d8bc);
-  }
+// Match the top of the flags outside and the chequered floor inside.
+// The joints share an edge so no daylight shows beneath the leaves.
+export function buildCourtSill() {
+  surface(14,3);
+  const w=court.width/3;
+  const edge=(i,inner)=>[i*w,palaceFloor+(inner?0:.044),court.z+(inner?.68:0)];
+  for(const i of [-1,0,1])
+    quad(edge(i-.5,false),edge(i+.5,false),edge(i+.5,true),edge(i-.5,true),
+      i?0xd1c0a4:0xd9c9ae);
   surface(0);
 }

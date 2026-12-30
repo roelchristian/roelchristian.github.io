@@ -1,6 +1,6 @@
 import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
-import {openingAt,court,going,run} from './palaceThresholds.js';
+import {openingAt,court,apronDepth} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {glassRoom,gardenMap} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
@@ -185,12 +185,10 @@ function palace(ctx,c,rise,scale) {
     const plane=-11-court.z;
     ctx.fillStyle=c.halo;
     ctx.fillRect(plane-court.depth,-court.width/2,court.depth,court.width);
-    ctx.fillRect(plane,-3.18,run,6.36);
-    ctx.fillStyle=c.route;
-    for(let i=0;i<6;i++) {
-      ctx.fillRect(plane-(i+1)*court.depth/6,-court.width/2,.11,court.width);
-      ctx.fillRect(plane+run-i*going,-3.18,.11,6.36);
-    }
+    ctx.fillRect(plane,-3.18,apronDepth,6.36);
+    ctx.fillStyle=c.stone;
+    for(const s of [-1,1]) for(const x of [2.025,2.66])
+      ctx.fillRect(plane+.69,s*x-.31,.62,.62);
   }
   ctx.fillStyle=c.stone;
   for(const [e,s,u,v] of furniture) ctx.fillRect(e,s,u-e,v-s);

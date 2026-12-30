@@ -10,11 +10,13 @@ import {palacePortals} from '../src/palacePortals.js';
 for(const build of [buildPalace,buildInterior,buildPanes]) {
   const {data:{xyz,count}}=localMesh(build);
   for(let i=0;i<count*5;i+=15) {
-    if(Math.min(xyz[i+1],xyz[i+6],xyz[i+11])>palaceFloor+2.8 ||
-       Math.max(xyz[i+1],xyz[i+6],xyz[i+11])<palaceFloor+1.08) continue;
+    const top=Math.max(xyz[i+1],xyz[i+6],xyz[i+11]);
+    if(Math.min(xyz[i+1],xyz[i+6],xyz[i+11])>palaceFloor+2.8 || top<palaceFloor+.06) continue;
     const l=Math.min(xyz[i],xyz[i+5],xyz[i+10]),r=Math.max(xyz[i],xyz[i+5],xyz[i+10]);
     const n=Math.min(xyz[i+2],xyz[i+7],xyz[i+12]),f=Math.max(xyz[i+2],xyz[i+7],xyz[i+12]);
-    for(const {width,x,z,dx,dz,depth} of thresholds) {
+    for(const {width,x,z,dx,dz,depth,court} of thresholds) {
+      // Include ankle-height clearance across the whole court threshold.
+      if(!court && top<palaceFloor+1.08) continue;
       const w=width/2-.29;
       if(r<x+(dx===0?-w:dx<0?-.32:-depth) || l>x+(dx===0?w:dx<0?depth:.32)) continue;
       if(f<z+(dz===0?-w:dz<0?-.32:-depth) || n>z+(dz===0?w:dz<0?depth:.32)) continue;

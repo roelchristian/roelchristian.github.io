@@ -3,7 +3,7 @@ import {villageViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
-import {court,courtRise,openingAt,run,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
+import {court,openingAt,apronDepth,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {parkSeatBlocked} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
@@ -204,7 +204,6 @@ export function ground(x,z) {
   }
   if(Math.abs(x)<42 && z>=0 && z<westTop) return palaceFloor;
   if(Math.abs(x)<6.45 && z>=westTop && z<westFoot) return palaceFloor-(z-westTop)*riser/westGoing;
-  if(Math.abs(x)<3.18 && z<=court.z && z>court.z-run) return palaceFloor+courtRise(z);
   if(hallAccess(x,z)===true) return hall.floor;
   const floor=follyHeight(x,z);
   if(floor!==null) return floor;
@@ -223,9 +222,7 @@ properties.push([...calvary,1.04,1.04,1,0]);
 const walls=[
   ...[...stableLots,...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
-  [-3.90,-3.18,court.z-run,court.z-run+.72],[3.18,3.90,court.z-run,court.z-run+.72],
-  // Guard the steep flanks between the columns and the foot of the stair.
-  [-3.23,-3.18,court.z-run+.72,-25.5],[3.18,3.23,court.z-run+.72,-25.5],
+  [-3.90,-3.18,court.z-apronDepth,court.z-apronDepth+.72],[3.18,3.90,court.z-apronDepth,court.z-apronDepth+.72],
   [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,westTop],[6.53,42,9.56,westTop],
   // Short balustrade returns above the banks at the ends of the terrace.
   [-41.83,-41.36,6.6,9.8],[41.36,41.83,6.6,9.8],
@@ -275,7 +272,7 @@ export function wadeDepth(x,z) {
 
 export function canStand(x,z,mounted=false) {
   if(mounted && funeralSteps(x,z)) return false;
-  if(mounted && Math.abs(x)<3.18 && z<=court.z && z>court.z-run) return false;
+  if(mounted && Math.abs(x)<3.18 && z<=court.z && z>court.z-apronDepth) return false;
   if(!mounted) {
     const site=openingAt(x,z);
     if(site && (x-site.x)*site.dx+(z-site.z)*site.dz>0) return true;

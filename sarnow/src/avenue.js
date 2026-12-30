@@ -184,7 +184,7 @@ function verge(point,run,occupied) {
 // the bend and the deeper belt along the stable wall. Distances are in
 // survey metres (south, west, height). Keep the row generator independent.
 function frameCourt(occupied) {
-  const inside=[[-53,-132,16],[-47,-128,13,1],[-51,-124,19],
+  const inside=[[-53,-132,16],[-50,-128,13,1],[-51,-124,19],
     [-33,-105,16],[-39,-109,17],[-31,-99,12]];
   const stableSide=[[-25,-172,17],[-17,-169,19],[-10,-175,15],[-4,-165,19,-1],
     [2,-159,16],[8,-164,14],[9,-151,18],[17,-145,16],[11,-141,15],
@@ -208,6 +208,8 @@ function frameCourt(occupied) {
 // spruces break up the view beneath them. Leave the court lawn clear.
 export function stableGrove(occupied) {
   const belt=[
+    [-63,-183,10],[-59,-186,12],[-56,-182,8],[-53,-189,9],[-51,-185,13],
+    [-48,-181,10],[-47,-187,9],[-44,-185,11],[-42,-189,8],[-40,-184,10],
     [-29,-187,9],[-35,-186,13],[-19,-185,11],[-41,-183,8],[-12,-183,10],
     [-32,-182,12],[-24,-182,13],[-6,-181,7],[-38,-179,10],[-16,-179,14],
     [-28,-178,11],[-9,-178,9],[-21,-177,10],[-34,-176,7],[3,-172,12],
@@ -230,6 +232,32 @@ export function stableGrove(occupied) {
     const w=.021*h;
     trees.push([x,z,.37+w]);
     estateTree(x,terrain(x,z),z,h,w,h>11 && x%2!==0?'fir':'spruce',true);
+  }
+}
+
+// The footpath divides two clumps below the fork. Keep the high backs
+// towards the village. The low edge hides the windows at the bend but
+// leaves a sliver of the hipped roof above it before the lawn opens.
+function roofGlimpse(occupied) {
+  const groups=[
+    [-89,-106,9],[-88,-110,12],[-86,-105,10],[-82,-109,11],
+    [-84,-117,11],[-83,-113,13],[-79,-119,12],[-77,-115,10],
+    [-76,-145,9],[-72,-141,11],[-76,-137,10],[-71,-134,12],
+    [-81,-126,12],[-79,-132,14],[-77,-124,11],[-75,-129,10],
+    [-72,-124,13],[-70,-128,11],[-68,-122,10],[-66,-126,12],
+    [-65,-120,10],[-62,-123,9],[-60,-118,10],[-57,-114,8],
+    [-49,-133,6.15],[-46,-130,6.3],[-45,-126,7.05],[-43,-123,6.7],
+    [-41,-126,7.1],[-40,-121,7.7],[-37,-123,7.1],[-36,-119,7.6],
+    [-33,-118,6.8],[-34,-112,6.4],[-30,-113,6.7],
+    [-34,-124,6.3],[-32.5,-120.5,5.9],[-28,-117,4.7]
+  ];
+  for(const [x,z,h] of groups) {
+    if(occupied(x,z) || trees.some(([u,v])=>Math.hypot(x-u,z-v)<2.4)) continue;
+    const w=.019*h;
+    trees.push([x,z,.37+w]);
+    estateTree(x,terrain(x,z),z,h,w,h>9?'fir':'spruce',true);
+    const u=x-1.1,v=z-2;
+    if(!occupied(u,v)) estateTree(u,terrain(u,v),v,Math.min(5.6,h*.82),.072,'hazel',true);
   }
 }
 
@@ -263,4 +291,5 @@ export function buildAvenue(occupied) {
     }
   }
   frameCourt(occupied);
+  roofGlimpse(occupied);
 }

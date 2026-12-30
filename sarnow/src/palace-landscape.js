@@ -33,7 +33,7 @@ function carriageSweep(rand) {
   for(let i=0;i<count;i++) {
     const a=rows[i],b=rows[(i+1)%count];
     const gate=i>=count/2-gap && i<count/2+gap;
-    // Run the gravel right up to the foot of the steps.
+    // Run the gravel right up to the limestone apron.
     const apron=i<12 || i>=count-12;
     for(let j=0;j<section.length-1;j++) {
       if((gate||apron) && j>=13) break;

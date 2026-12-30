@@ -60,7 +60,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   const apertures=[[],[]];
   for(const {u,court,terrace,width} of entries) {
     if(terrace) continue; // the glazed garden door uses the arched window surround
-    const r=court?1.525:width/2,foot=court?.96:0,y=court?3.65:3.44,rise=court?1.20:0;
+    const r=court?1.525:width/2,foot=0,y=court?3.65:3.44,rise=court?1.20:0;
     apertures[0].push([u-r,u+r,foot,y,rise]);
     recordOpening(p,u,foot,r,y+rise,rise);
   }

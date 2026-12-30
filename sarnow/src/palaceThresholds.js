@@ -22,14 +22,9 @@ export const thresholds=outerDoors.map(([e,s,side,width])=>{
     depth:court?2.1:Math.abs(z-iz)+1.09};
 });
 
-// Six 160 mm rises, a level landing beneath the portico and six steps
-// back down to the floor of the entrance hall. The camera follows the
-// pitch line instead of bobbing over every nosing.
-export const court=thresholds[0], landing=1.2, going=.438, run=landing+5*going, height=.96;
-export function courtRise(z) {
-  const d=court.z-z;
-  return height*Math.max(0,Math.min(1,1+d/court.depth,(run-d)/(run-landing)));
-}
+// The gravel sweep and chequered hall share the same datum. The
+// limestone apron marks the extent of the carriage set-down.
+export const court=thresholds[0], apronDepth=3.39;
 
 export function openingAt(x,z) {
   if(Math.abs(x)>42.4 || z>2.9 || z< -46.4) return null;
@@ -43,13 +38,13 @@ export function openingAt(x,z) {
   return null;
 }
 
-// Let the rider alight before the horse's head reaches a riser or the
-// masonry. Turning on the landing must never put the visitor in the saddle.
+// Let the rider alight before the horse's head reaches the columns or the
+// masonry. Turning under the portico must never put the visitor in the saddle.
 export function palaceOnFoot(x,z) {
   if(Math.abs(x)>45 || z>5 || z< -49) return false;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z,d=a*site.dx+b*site.dz;
-    if(d>=0 && d<(site.court?run+1.56:2.15) &&
+    if(d>=0 && d<(site.court?apronDepth+1.56:2.15) &&
        Math.abs(a*site.dz-b*site.dx)<(site.court?3.18:site.width/2+.7)) return true;
   }
   return false;

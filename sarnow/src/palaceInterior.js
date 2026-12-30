@@ -11,7 +11,7 @@ import {buildCentralRooms,centralLighting} from './centralRooms.js';
 import {buildMainPassage,passageLighting} from './mainPassage.js';
 import {buildUpperHall} from './upperHall.js';
 import {terraceDoor} from './terraceDoor.js';
-import {buildCourtSteps} from './palacePorch.js';
+import {buildCourtSill} from './palacePorch.js';
 import {buildLibrary,libraryGLSL} from './library.js';
 import {box,quad,tri,surface} from './mesh.js';
 import {buildHalls} from './halls.js';
@@ -97,7 +97,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
     block(0,head+.188,.126,w+.51,.056,.258,frame);
   }
   // The moving pair is at the outer face of each reveal. Continue the
-  // floor to the sill. The court has its own flight down to the hall.
+  // floor to the sill. The court has a dressed stone sill.
   if(door && !hall) {
     surface(14,3);
     block(0,-.072,-reveal/2,w+.02,.088,reveal+.05,0xcab899);
@@ -135,7 +135,7 @@ export function buildInterior() {
     for(const window of plan.windows) lining(window,false,plan);
     for(const door of plan.outerDoors) lining(door,true,plan);
   }
-  buildCourtSteps();
+  buildCourtSill();
   buildPalaceStairs();
   buildLibrary();
   buildHalls();
