@@ -1,7 +1,7 @@
 import {wearMask} from './roadWear.js';
 import {laundryOut} from './laundry.js';
 import {palacePortals} from './palacePortals.js';
-import {fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
+import {fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
 import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
@@ -425,9 +425,16 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const cemeterySite=funeralSite(terrain);
   const buildVault=()=>buildFamilyVault(cemeterySite);
   const buildFuneral=()=>buildFuneraryInterior(cemeterySite);
-  let drawFireworks, light, litMinute, pending, lastLight=-Infinity;
+  let drawFireworks, flash, light, litMinute, pending, lastLight=-Infinity;
   const lights=new Float32Array(61*3);
   function lighting(u) {
+    if(u.flashTint && u.lastFlash!==flash) {
+      if(flash) {
+        gl.uniform3f(u.flashOrigin,flash.x,flash.y,flash.z);
+        gl.uniform3f(u.flashTint,flash.r,flash.g,flash.b);
+      } else gl.uniform3f(u.flashTint,0,0,0);
+      u.lastFlash=flash;
+    }
     if(u['windowLights[0]'] && u.lastLight!==light) {
       gl.uniform3fv(u['windowLights[0]'],lights);
       u.lastLight=light;
@@ -533,6 +540,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       Math.max(0,x-lakeBounds.r,lakeBounds.l-x),Math.max(0,z-lakeBounds.f,lakeBounds.n-z))) : 0;
     const mirrorLake=lakeVisible && distantWater<1;
     const display=fireworkFrame(camera.fireworks,still);
+    // A shell behind the viewer can still light the shore in front.
+    flash=outdoors && display!==null?fireworkFlash(display,still):null;
     const fireworks=display!==null && outdoors && (outdoors(fireworkBounds) || mirrorLake) ? display : null;
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.
@@ -800,7 +809,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const fountainVisible=day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,fireworks].join(',');
+    const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;

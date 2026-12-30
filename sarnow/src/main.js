@@ -787,7 +787,7 @@ async function openTour(recovery,webgl,progress,recover) {
     }
     previous=now;
     const view=scope.active?scope.look(dt):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
-    view.fireworks=events.update(now);
+    view.fireworks=events.update(now,view);
     updateTime();
     let ready;
     try {

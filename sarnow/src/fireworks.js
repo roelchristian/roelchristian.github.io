@@ -33,20 +33,53 @@ function compose() {
         life:(willow?2.65:1.75)*(.74+.51*random()),phase:TAU*random(),
         tint:i%7===0?gold:colour});
     }
-    return {lift,x,h,z,rise,willow,stars};
+    return {lift,x,h,z,rise,burst:lift+rise,colour,willow,stars};
   });
 }
 
 let sequence;
+export function fireworkShells() {
+  return sequence??=compose();
+}
+
+// One light for the whole volley. The centre follows the brighter shell
+// and the colours add, without multiplying the number of lighting passes.
+export function fireworkFlash(time,still) {
+  if(still || !Number.isFinite(time)) return null;
+  let x=0,y=0,z=0,r=0,g=0,b=0,total=0;
+  for(const shell of fireworkShells()) {
+    const t=time-shell.burst;
+    if(t<0 || t>=1.45) continue;
+    // A pale first flash gives way to the colour of the burning stars.
+    const power=.68*Math.exp(-10*t)+.32*Math.exp(-2.9*t);
+    const white=.13+.39*Math.exp(-8*t);
+    const {colour}=shell;
+    x+=shell.x*power;y+=shell.h*power;z+=shell.z*power;
+    r+=power*(white+(1-white)*colour[0]);
+    g+=power*(white+(1-white)*colour[1]);
+    b+=power*(white+(1-white)*colour[2]);
+    total+=power;
+  }
+  if(!total) return null;
+  const scale=1/Math.max(1,total/1.18);
+  return {x:x/total,y:y/total,z:z/total,r:r*scale,g:g*scale,b:b*scale};
+}
+
+// Software equivalent of the landscape shader's diffuse and scattered light.
+export function flashStrength(f,x,y,z,nx,ny,nz) {
+  const dx=f.x-x,dy=f.y-y,dz=f.z-z,d2=dx*dx+dy*dy+dz*dz;
+  const incidence=Math.max(0,(dx*nx+dy*ny+dz*nz)/Math.sqrt(Math.max(1,d2)));
+  return (.21+.93*incidence)/(1+d2/90000);
+}
+
 export function fireworkFrame(time,still,rate=30) {
   if(!Number.isFinite(time) || time<0 || time>=showDuration) return null;
   return still?32.3:Math.floor(time*rate)/rate;
 }
 
 function sparks(time,emit) {
-  sequence??=compose();
-  for(const {lift,x,h,z,rise,willow,stars} of sequence) {
-    const age=time-lift,t=age-rise;
+  for(const {lift,x,h,z,rise,burst,willow,stars} of fireworkShells()) {
+    const age=time-lift,t=time-burst;
     if(age<0 || t>3.7) continue;
     // A narrowing incandescent trail follows the ascending shell.
     for(let j=0;j<27;j++) {

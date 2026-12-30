@@ -78,5 +78,5 @@ export function createAngelus(camera) {
       toll(audio?.state==='running'?path.filter:null);
     }
   }
-  return {ring,update,stop};
+  return {ring,update,stop,get audio(){return audio;}};
 }

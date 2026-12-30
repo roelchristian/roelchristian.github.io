@@ -80,6 +80,7 @@ void main(){
     highlight=.64*pow(gloss,17.)+.31*rim;
   }
   vec3 lit=base*((vec3(.603,.676,.77)+.092*N.y)*ambientTint+beam*direct);
+  if(flashTint.r>0.) lit+=base*burstLight(pos,N);
   color=vec4(lit+highlight*(.18*ambientTint+shadow*beam*vec3(1.26,1.40,1.82)),1.);
 }`;
 

@@ -42,6 +42,13 @@ float hoofRipples(vec2 point, float roughness) {
 }
 float noise(vec2 p){return texture(grain,p/256.).r;}
 uniform vec3 solar, sun, ambientTint, beam;
+uniform vec3 flashOrigin, flashTint;
+vec3 burstLight(vec3 point,vec3 normal) {
+  vec3 delta=flashOrigin-point;
+  float d2=dot(delta,delta);
+  float incidence=max(0.,dot(normal,delta)*inversesqrt(max(1.,d2)));
+  return flashTint*((.21+.93*incidence)/(1.+d2/90000.));
+}
 uniform float hour, dusk;
 uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
 uniform float ordinal;
@@ -305,6 +312,7 @@ void main(){
   base=mix(base,vec3(.88,.91,.93),cycle.w*snow)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
+  if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(interior.w>0.) lit+=base*(vec3(.23,.19,.13)+dusk*vec3(.28,.16,.08));
   float lamp=round(room);
   if(lamp==121.) lit+=vec3(1.,.63,.26)*smoothstep(.08,.64,dusk);
@@ -909,6 +917,7 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
+  if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(interior.w==10.) {
     vec3 q=pos-interior.xyz;
     float h=mod(q.y+.01,3.1);
@@ -1103,6 +1112,11 @@ void main(){
   float gleam=pow(max(dot(reflect(ray,normalize(vec3(ripple*.28,1.).xzy)),sun),0.),92.);
   vec3 water=mix(depth*ambientTint,reflection,.36+.47*pow(1.+ray.y,5.));
   water+=.054*ripple.y*ambientTint+gleam*beam*1.65;
+  if(flashTint.r>0.) {
+    vec3 wave=normalize(vec3(ripple*.28,1.).xzy);
+    float glint=max(dot(reflect(ray,wave),normalize(flashOrigin-p)),0.);
+    water+=burstLight(p,wave)*(.15+.72*pow(glint,32.));
+  }
   float speed=length(rowing.zw);
   if(speed>.01) {
     vec2 dir=rowing.zw/speed;

@@ -76,6 +76,11 @@ vec3 atmosphere(vec3 dir) {
     sky=mix(sky,vec3(.97,.96,.85),disc*above*clearAir);
     if(night>0.) sky+=starlight(dir)*night*clearAir*smoothstep(.03,.32,y)*smoothstep(.014,.15,radius);
   }
+  if(flashTint.r>0.) {
+    vec3 delta=flashOrigin-eye;
+    float alignment=max(0.,dot(dir,normalize(delta)));
+    sky+=flashTint*(.11+.16*cloud)*pow(alignment,38.)/(1.+dot(delta,delta)/360000.);
+  }
   return sky;
 }
 `;

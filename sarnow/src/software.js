@@ -3,7 +3,7 @@ import {softwareWear} from './roadWear.js';
 import {harvestVisible} from './harvestSeason.js';
 import {laundryOut} from './laundry.js';
 import {palacePortals} from './palacePortals.js';
-import {fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
+import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
 import {hillSheet,hillMask} from './hillWalk.js';
 import {raster} from './raster.js';
 import {batches,localMesh,cross,ring,surface} from './mesh.js';
@@ -225,6 +225,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace && palaceWindows(camera,seen);
     if(!enclosed || (inPalace && y>=21.9)) outside();
+    const flash=fireworkFlash(fireworks,still);
     const sky=daylight(minutes,weather.day),drying=laundryOut(weather,minutes/60);
     const {sun,ambient,beam,dusk}=sky;
     if(dusk) windowLights(sky,lights);
@@ -347,9 +348,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             const warm=(.73+.19*Math.abs(ny)+.09*nx)*(1-.35*dusk);
             r*=warm*1.11;g*=warm;b*=warm*.91;
           } else {
-            r*=shade*ambient[0]+light*beam[0];
-            g*=shade*ambient[1]+light*beam[1];
-            b*=(shade+.09)*ambient[2]+light*beam[2];
+            if(flash) {
+              const k=i*5,px=xyz[k],py=xyz[k+1],pz=xyz[k+2];
+              const side=nx*(x-px)+ny*(y-py)+nz*(z-pz)<0?-1:1;
+              const f=flashStrength(flash,px,py,pz,nx*side,ny*side,nz*side);
+              r*=shade*ambient[0]+light*beam[0]+f*flash.r;
+              g*=shade*ambient[1]+light*beam[1]+f*flash.g;
+              b*=(shade+.09)*ambient[2]+light*beam[2]+f*flash.b;
+            } else {
+              r*=shade*ambient[0]+light*beam[0];
+              g*=shade*ambient[1]+light*beam[1];
+              b*=(shade+.09)*ambient[2]+light*beam[2];
+            }
             if(dusk && kind===15) {
               const id=bytes[a+15];
               if(id===121) {r+=255*dusk;g+=178*dusk;b+=83*dusk;}
@@ -428,6 +438,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     }
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
     const gravel=rgb(206*ambient[0],183*ambient[1],146*ambient[2]);
+    function brighten(col,f) {
+      return rgb((col&255)+f*flash.r,((col>>8)&255)+f*flash.g,((col>>16)&255)+f*flash.b);
+    }
     const ice=weather.ice||0;
     for(let row=0,i=0;row<h;row++) {
       const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
@@ -438,7 +451,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const inv=depth[i],u=(col-(w-1)*.5)/focal;
         if((!enclosed || throughWindow) && dy<0 && y>0 && -dy>y*inv) {
           const wx=x-(sy*d+cy*u)*y/dy,wz=z-(-cy*d+sy*u)*y/dy;
-          if(wx> -400 && wx<400 && wz>200 && wz<800) {pixels[i]=water;continue;}
+          if(wx> -400 && wx<400 && wz>200 && wz<800) {
+            pixels[i]=flash?brighten(water,46*flashStrength(flash,wx,0,wz,0,1,0)):water;
+            continue;
+          }
         }
         if(!inv) {pixels[i]=sky;continue;}
         if(pixels[i]>>>24) continue;
@@ -454,19 +470,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
         const cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
         const turf=frost || (pixels[i]|0xff000000);
-        if(cover<=0) pixels[i]=turf;
-        else if(wx< -408 || (wx>0 && wz< -58)) {
+        if(cover<=0) {pixels[i]=turf;continue;}
+        const road=flash?brighten(gravel,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0)):gravel;
+        let q=cover;
+        if(wx< -408 || (wx>0 && wz< -58)) {
           const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+weather.sky[1]);
-          const q=cover*(1-.48*mark-.41*mud),a=1-cover;
-          pixels[i]=rgb((turf&255)*a+(gravel&255)*q,((turf>>8)&255)*a+((gravel>>8)&255)*q,
-            ((turf>>16)&255)*a+((gravel>>16)&255)*q);
-        } else if(cover>=1) pixels[i]=gravel;
-        else {
-          const base=1-cover;
-          pixels[i]=rgb((turf&255)*base+(gravel&255)*cover,
-            ((turf>>8)&255)*base+((gravel>>8)&255)*cover,
-            ((turf>>16)&255)*base+((gravel>>16)&255)*cover);
-        }
+          q*=1-.48*mark-.41*mud;
+        } else if(cover>=1) {pixels[i]=road;continue;}
+        const a=1-cover;
+        pixels[i]=rgb((turf&255)*a+(road&255)*q,((turf>>8)&255)*a+((road>>8)&255)*q,
+          ((turf>>16)&255)*a+((road>>16)&255)*q);
       }
     }
     const fires=smoke.collect(x,z,enclosed?throughWindow:seen,sky.hour,weather);
