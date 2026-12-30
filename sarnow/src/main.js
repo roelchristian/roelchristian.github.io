@@ -6,7 +6,7 @@ import {walkStair} from './belvedere.js';
 import {readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {storey} from './palaceStairs.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
-import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,moorAtIsland} from './rowing.js';
+import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
 import {shedFloor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
 import {churchDoor,crossThreshold,onSteps,chapelDoors,chapelHeight,family} from './churchPlan.js';
@@ -93,9 +93,9 @@ if(ride) ride.onclick=()=>{
 };
 const note=$('#boundary-note'),heading=note.querySelector('strong'),detail=note.querySelector('p');
 const metres=note.querySelector('span');
-let returnUntil=0,returning=false;
+let returnUntil=0,returning=false,iceUntil=0;
 function boundaryNotice(distance,now) {
-  const state=now<returnUntil?'back':distance<=warningDistance?'near':'';
+  const state=now<iceUntil?'ice':now<returnUntil?'back':distance<=warningDistance?'near':'';
   if(state!==(note.dataset.state||'')) {
     if(!state) {
       delete note.dataset.state;
@@ -103,8 +103,9 @@ function boundaryNotice(distance,now) {
       return;
     }
     note.dataset.state=state;
-    heading.textContent=state==='near'?'Forest boundary':'Back at the palace court';
-    detail.textContent=state==='near'?'At 100 m you will return to the palace court.':
+    heading.textContent=state==='ice'?'Back on shore':state==='near'?'Forest boundary':'Back at the palace court';
+    detail.textContent=state==='ice'?'Lake ice has closed the crossing. Your boat is back at its berth.':
+      state==='near'?'At 100 m you will return to the palace court.':
       'You came within 100 m of the forest boundary.';
     metres.textContent='';
   }
@@ -115,7 +116,7 @@ function boundaryNotice(distance,now) {
   }
 }
 function go(i) {
-  returnUntil=0;
+  iceUntil=returnUntil=0;
   returning=false;
   resetInput();
   camera.gallery=false;
@@ -191,13 +192,17 @@ function mooredBoat() {
 function updateBoatAction() {
   if(!boatAction) return;
   const dock=camera.boat && nearDock(camera.boat);
-  const title=dock?'Go ashore · '+dock.label:mooredBoat()?'Board boat':'';
+  const boat=mooredBoat(),frozen=clock?.weather.frozen;
+  const title=dock?'Go ashore · '+dock.label:!boat?'':!frozen?'Board boat':
+    boat.home?'Lake ice · Rowing closed':'Return to shore';
   if(boatAction.dataset.action===title) return;
   boatAction.dataset.action=title;
   boatAction.hidden=!title;
+  boatAction.disabled=!!(boat?.home && frozen);
   if(!title) return;
   const key=dock?'X':'E';
-  boatAction.setAttribute('aria-keyshortcuts',key);
+  if(boatAction.disabled) boatAction.removeAttribute('aria-keyshortcuts');
+  else boatAction.setAttribute('aria-keyshortcuts',key);
   boatAction.querySelector('kbd').textContent=key;
   boatAction.querySelector('span').textContent=title;
 }
@@ -207,17 +212,24 @@ function seatedView(b) {
   camera.z=b.z+1.22*Math.cos(b.yaw);
   camera.y=1.19;
 }
-function useBoat() {
-  if(camera.boat) {
-    const dock=leaveBoat(camera.boat);
+function useBoat(automatic=false) {
+  const b=camera.boat || mooredBoat();
+  if(!b) return;
+  const frozen=clock.weather.frozen;
+  if(camera.boat || (frozen && !b.home)) {
+    // A freeze returns an occupied boat immediately. Visitors already
+    // ashore on the island can choose the same transfer at the pier.
+    const dock=frozen?returnBoat(b):leaveBoat(b);
     if(!dock) return;
     camera.boat=null;
+    if(frozen) {
+      iceUntil=performance.now()+6000;
+      $('#location span').textContent=dock.label;
+    }
     const {x,z}=dock;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(false),yaw:dock.label==='Island'?Math.PI:0,pitch:-.12});
   } else {
-    const b=mooredBoat();
-    if(!b) return;
-    boardBoat(b);
+    if(!boardBoat(b,frozen)) return;
     camera.boat=b;
     camera.yaw=b.yaw;
     camera.pitch=-.21;
@@ -231,9 +243,9 @@ function useBoat() {
   syncRide();
   if(!camera.boat) updateDoor();
   updateBoatAction();
-  canvas.focus({preventScroll:true});
+  if(!automatic) canvas.focus({preventScroll:true});
 }
-if(boatAction) boatAction.onclick=useBoat;
+if(boatAction) boatAction.onclick=()=>useBoat();
 function resetInput() {
   keys.clear(); drag=null; turned=false; pads.clear(); pads.setShift(false);
 }
@@ -476,6 +488,9 @@ export function start() {
   const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
   let previous=0,red=0;
   function frame(now) {
+    const minutes=clock.tick();
+    camera.lakeFrozen=clock.weather.frozen;
+    if(camera.boat && camera.lakeFrozen) useBoat(true);
     const still=settings.reducedMotion;
     step(Math.min(.1,(now-previous)*.001),still);
     const remaining=toEdge(camera.x,camera.z);
@@ -486,7 +501,6 @@ export function start() {
     }
     previous=now;
     const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
-    const minutes=clock.tick();
     updateTime();
     const ready=render(view,still?0:now*.001,still,minutes,clock.running,clock.weather);
     // On a busy GPU the previous forest frame can still be on screen.

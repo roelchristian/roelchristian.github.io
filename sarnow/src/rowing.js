@@ -24,12 +24,18 @@ export function boardingDock(boat,x,z) {
   return alongside && shedFloor(x,z)!==null ? shed : null;
 }
 
-export function boardBoat(boat) {
-  if(boat.aboard) return;
+export function returnBoat(boat) {
+  Object.assign(boat,createBoat(boat.inside));
+  return mainland(boat);
+}
+
+export function boardBoat(boat,frozen=false) {
+  if(boat.aboard || frozen) return false;
   const from=boat.home?mainland(boat):pier, to=boat.home?pier:mainland(boat);
   const x=launchX(from), z=from.launchZ;
   const yaw=Math.atan2(launchX(to)-x,z-to.launchZ);
   Object.assign(boat,{x,z,yaw,aboard:true,home:false});
+  return true;
 }
 
 // The bow may reach the head of the stage from either quarter. Measure
@@ -51,7 +57,7 @@ export function leaveBoat(boat) {
   const dock=nearDock(boat);
   if(!dock) return null;
   if(dock===pier) moorAtIsland(boat);
-  else Object.assign(boat,createBoat(boat.inside));
+  else returnBoat(boat);
   return dock;
 }
 

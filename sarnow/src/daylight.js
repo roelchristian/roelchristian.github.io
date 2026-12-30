@@ -1,3 +1,4 @@
+import {iceDay} from './lakeIce.js';
 import {climateChoices,defaults,weatherAt} from './weather.js';
 import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt} from './seasons.js';
 
@@ -9,9 +10,12 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   let minutes=start ? 60*Number(start[1])+Number(start[2]) : 15*60;
   let day=startDay(params);
   let phase=phaseOf(day),serial=day;
-  let options={...defaults},report,stamp;
+  let options={...defaults},report,stamp,lake;
   const newSeed=()=>Math.floor(Math.random()*4294967296);
   let seed=newSeed();
+  function invalidate() {
+    lake=report=null;
+  }
   function advance(count) {
     if(!count) return;
     serial+=count;
@@ -24,7 +28,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       if(Math.abs(phase-Math.round(phase))<1e-10) phase=Math.round(phase)%4;
       day=dayAt(phase);
     }
-    report=null;
+    invalidate();
   }
   const lapse=Number(params.get('lapse'));
   let running=speeds.includes(lapse), speed=running?lapse:300;
@@ -48,13 +52,14 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       if(Object.keys(next).every(k=>next[k]===options[k])) return;
       tick();
       options=next;
-      report=null;
+      invalidate();
     },
-    shuffle(){seed=newSeed();report=null;},
+    shuffle(){seed=newSeed();invalidate();},
     get weather(){
       const minute=Math.floor(minutes);
       if(!report || stamp!==minute) {
-        report=weatherAt(day,minute,serial,seed,options);
+        lake??=iceDay(day,phase,serial,seed,options);
+        report={...weatherAt(day,minute,serial,seed,options),...lake(minute)};
         stamp=minute;
       }
       return report;
@@ -65,7 +70,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
          dayAt(saved.phase)===day) phase=saved.phase;
       if(Number.isSafeInteger(saved.serial) && saved.serial>0) serial=saved.serial;
       if(Number.isInteger(saved.seed) && saved.seed>=0 && saved.seed<4294967296) seed=saved.seed;
-      report=null;
+      invalidate();
     },
     get day(){return day;},
     setDay(value){
@@ -74,7 +79,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       day=value;
       phase=phaseOf(day);
       serial=day;
-      report=null;
+      invalidate();
     },
     get minutes(){return minutes;},
     get running(){return running;},

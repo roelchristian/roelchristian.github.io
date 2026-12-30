@@ -7,7 +7,7 @@ import {hitsTrunk} from './woodland.js';
 import {edgeViews} from './villageEdgesPlan.js';
 import {landViews} from './landPlan.js';
 import {outViews} from './outfarmPlan.js';
-import {islandDeck,islandAccess} from './island.js';
+import {islandDeck,islandAccess,islandPier} from './island.js';
 import {shedFloor} from './boathouse.js';
 import {churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
@@ -52,6 +52,14 @@ function signedDistance(x,z,shape) {
 }
 export function shore(x,z) {
   return signedDistance(x,z,lake)+1.43*Math.sin(x*.24+z*.11)+1.84*Math.sin(z*.19-x*.15);
+}
+// The shore and island ice up first, then the sheltered water among
+// the piles. Leave clearance at each launch while the crossing is open.
+export function lakeMargin(x,z) {
+  const bank=Math.min(-shore(x,z),signedDistance(x,z,island));
+  if(bank<=0) return 0;
+  return Math.min(bank,4+Math.hypot(x-clamp(x,-16,-2),z-342),
+    4+Math.hypot(x+31,z-319),4+Math.hypot(x-islandPier.x,z-islandPier.z));
 }
 export function terrain(x,z) {
   return valleyHeight(x,z,parkHeight);

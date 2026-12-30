@@ -16,7 +16,7 @@ import {width as weatherWidth,height as weatherHeight,wallWeather} from './palac
 import {wicketAngles} from './roseWall.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
-import {terrain,trees} from './estate.js';
+import {terrain,trees,lakeMargin} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
@@ -88,7 +88,15 @@ export function renderer(canvas) {
     return tex;
   }
   const rng=randomStream(18);
-  texture(0,256,256,gl.R8,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>rng()*256));
+  // Pack the lake distance field beside the noise to keep the sampler
+  // count unchanged on devices with only sixteen fragment texture units.
+  const grain=new Uint8Array(2*256*256);
+  for(let i=0;i<65536;i++) {
+    const x=(i%256+.5)*800/256-400,z=((i>>8)+.5)*600/256+200;
+    grain[i*2]=rng()*256;
+    grain[i*2+1]=Math.min(255,Math.round(2*lakeMargin(x,z)));
+  }
+  texture(0,256,256,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,grain);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const laneSize=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -375,6 +383,7 @@ export function renderer(canvas) {
         gl.uniform4f(sky.u.rowing,b.x,b.z,Math.sin(b.yaw)*b.speed,-Math.cos(b.yaw)*b.speed);
       else gl.uniform4f(sky.u.rowing,0,0,0,0);
       gl.uniform1f(sky.u.clock,seconds);
+      gl.uniform1f(sky.u.ice,report.ice);
       gl.uniform1i(sky.u.skyOnly,reflect || !lakeVisible);
       gl.bindVertexArray(null);
       gl.drawArrays(gl.TRIANGLES,0,3);

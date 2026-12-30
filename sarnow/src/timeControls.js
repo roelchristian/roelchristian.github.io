@@ -20,6 +20,7 @@ export function timeControls(clock,resetInput,changeSetting) {
   const seasons=panel.querySelectorAll('[data-season]');
   const choices=panel.querySelectorAll('select');
   const forecast=document.getElementById('conditions');
+  const lake=document.getElementById('lake-status');
   const baseline=document.getElementById('climate-mean');
   const shuffle=document.getElementById('shuffle-weather');
   for(const select of choices) {
@@ -45,6 +46,12 @@ export function timeControls(clock,resetInput,changeSetting) {
       report=clock.weather;
       const value=Math.round(report.temp)+' °C · '+report.condition;
       if(forecast.textContent!==value) forecast.textContent=value;
+      const status=report.frozen?(report.ice===1?'Lake frozen':'Lake ice')+' · Rowing closed':
+        report.ice>0?'Ice at the banks · Rowing open':'';
+      if(lake.textContent!==status) {
+        lake.hidden=!status;
+        lake.textContent=status;
+      }
       if(changed) baseline.textContent='Galicia · Historical mean '+report.mean.toFixed(1)+' °C';
     }
     if(changed) {

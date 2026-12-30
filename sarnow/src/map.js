@@ -324,7 +324,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     line(points,lakeInk,width*scale+.93);
     line(points,water,width*scale);
   }
-  line(lake,lakeInk,1.2,water);
+  line(lake,lakeInk,1.2,camera.lakeFrozen?(dark?'#8196a6':'#d7e8ed'):water);
   line(island,lakeInk,1,lawn);
   if(full && scale>.14) for(const [x,z,r] of trees) {
     if(Math.abs(x-centre.x)*scale>h*.5+8 || Math.abs(z-centre.z)*scale>w*.5+8) continue;
@@ -848,7 +848,14 @@ export function estateMap(camera,go,resetInput) {
     paint();
   });
   document.fonts.ready.then(paint);
+  let lakeFrozen=false;
   function update(survey) {
+    if(lakeFrozen!==camera.lakeFrozen) {
+      lakeFrozen=camera.lakeFrozen;
+      previous='';
+      cache.scale=null;
+      paint();
+    }
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
     const key=[camera.x,camera.z,camera.yaw,survey,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.loft,!!camera.stair].join(',');

@@ -655,6 +655,7 @@ in vec2 screen;
 out vec4 color;
 uniform sampler2D reflected;
 uniform bool skyOnly;
+uniform float ice;
 uniform vec4 rowing; // centre and signed velocity in the lake plane
 void main(){
   vec2 s=screen/lens;
@@ -693,7 +694,29 @@ void main(){
     float crest=1.-smoothstep(.02,.26,abs(ridge));
     water+=.19*ambientTint*crest*trail*min(1.,speed*.4)*(.45+.8*b);
   }
-  color=vec4(water+.24*ambientTint*hoofRipples(q,a),1.);
+  water+=.24*ambientTint*hoofRipples(q,a);
+  if(ice>0.) {
+    // Sheltered margins freeze first. The same stationary contours
+    // retreat in a thaw. Only the open leads retain waves and wakes.
+    float bank=127.5*textureLod(grain,(q-vec2(-400.,200.))/vec2(800.,600.),0.).g;
+    float floe=noise(q*.107);
+    float vein=noise(q*.57)+.35*noise(q*2.7);
+    float reach=ice*14.+88.*pow(max(0.,(ice-.36)/.64),1.45);
+    float edge=reach-bank+(floe-.5)*min(12.,reach*.8)+(vein-.67)*1.7;
+    float sheet=smoothstep(-.32,.45,edge)*smoothstep(0.,.045,ice);
+    float drift=noise(q*vec2(.057,.17)+.25*vein);
+    float frost=smoothstep(.28,.76,drift+.18*floe+.14*ice-.26)
+               *smoothstep(.15,5.,edge)*(.28+.72*cycle.w);
+    float seam=1.-smoothstep(.003,.021,abs(vein-.65));
+    vec3 blue=mix(vec3(.32,.49,.57),vec3(.63,.76,.82),floe);
+    vec3 crust=mix(blue,vec3(.89,.92,.94),frost);
+    crust+=.07*(vein-.65)+.095*seam+.12*(1.-smoothstep(.05,.7,abs(edge)));
+    vec3 mirror=texture(reflected,.5+.5*screen).rgb;
+    vec3 frozen=mix(crust*(.89*ambientTint+.17*beam*sun.y),mirror,
+                    (.12+.36*pow(1.+ray.y,4.))*(1.-.84*frost));
+    water=mix(water,frozen,sheet);
+  }
+  color=vec4(water,1.);
   gl_FragDepth=1.00002-.12/dot(p-eye,forwardDir);
 }`;
 
