@@ -22,6 +22,11 @@ globalThis.localStorage={
 const system={matches:false};
 const prefs=preferences(true,system);
 assert.equal(prefs.current().pads,true);
+assert.equal(prefs.current().swipeLook,true);
+assert.deepEqual(parsePreferences('{"swipeLook":"on"}'),{});
+prefs.set('swipeLook',false);
+assert.equal(preferences(true,system).current().swipeLook,false);
+prefs.reset();
 assert.equal(prefs.current().renderStats,false);
 assert.deepEqual(parsePreferences('{"renderStats":"false"}'),{});
 assert.equal(prefs.current().birdCalls,true);
@@ -38,7 +43,7 @@ system.matches=true;
 assert.equal(prefs.current().reducedMotion,true);
 prefs.set('reducedMotion',false);
 const restored=preferences(false,system);
-assert.deepEqual(restored.current(),{minimap:true,pads:false,hints:true,birdCalls:false,renderStats:true,lockResolution:true,followRoads:false,reducedMotion:false,
+assert.deepEqual(restored.current(),{minimap:true,pads:false,swipeLook:false,hints:true,birdCalls:false,renderStats:true,lockResolution:true,followRoads:false,reducedMotion:false,
   coat:'grey',fov:57,sensitivity:140});
 restored.reset();
 assert.equal(store.size,0);

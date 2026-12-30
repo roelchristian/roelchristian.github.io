@@ -1,0 +1,107 @@
+/* Thumb controls. Leave the gaps around the camera button open to swipes. */
+body.mobile-nav {
+  --edge:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --top:max(10px,env(safe-area-inset-top));
+  --bottom:max(12px,env(safe-area-inset-bottom));
+  --cross:clamp(135px,39vw,165px);
+  --dock:calc(var(--bottom) + 82px);
+  --mini:clamp(92px,26vw,122px);
+  -webkit-touch-callout:none;
+}
+.mobile-nav .actions button { width:44px; height:44px }
+.mobile-nav .orientation { top:calc(var(--top) + 60px); gap:8px }
+.mobile-nav #minimap { width:var(--mini); border-radius:15px }
+.mobile-nav #hint { display:none }
+.mobile-nav #ride-help { font-size:12px; max-width:155px }
+.mobile-nav #move {
+  left:var(--edge); bottom:var(--dock); width:var(--cross);
+  background:none; border:none; box-shadow:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.mobile-nav #move button {
+  border-radius:30%;
+  box-shadow:inset 0 0 0 1px #ffffff80, inset 0 2px 2px #ffffff42,0 2px 5px #00121b38;
+  border:1px solid transparent;
+  background-clip:padding-box;
+}
+.mobile-nav #move button:not(.hub,.active,:active) {
+  background:linear-gradient(150deg,#ffffff26,transparent 64%),#0b1822a8;
+  background-clip:padding-box;
+}
+.mobile-nav #move .hub { border-radius:50% }
+.mobile-nav #move span { font-size:12px; letter-spacing:.09em; font-weight:600 }
+.mobile-nav #look {
+  bottom:calc(var(--dock) + var(--cross) / 2 - 28px);
+  right:calc(var(--edge) + 10px); width:56px;
+}
+.mobile-nav #look :is(span,button:not(.hub)),.mobile-nav .context-action kbd { display:none }
+.mobile-nav #look .hub { inset:0; width:100%; height:100%; border:none; background:transparent }
+.mobile-nav #look .hub:active { background:white }
+.mobile-nav .context-action {
+  left:auto; right:var(--edge); transform:none; bottom:calc(var(--dock) + var(--cross) / 2 + 42px);
+  max-width:calc(100vw - 2 * var(--edge) - var(--cross) - 8px);
+  justify-content:center; text-align:center; overflow-wrap:anywhere; font-size:14px; padding:9px 14px;
+}
+body.mobile-nav #pads:not([hidden]) ~ footer {
+  left:0; top:auto; bottom:var(--bottom); width:100%; justify-items:center;
+}
+.mobile-nav nav { padding:3px }
+.mobile-nav nav button { height:44px; padding-inline:12px; gap:6px }
+.mobile-nav #navigate { flex:none }
+.mobile-nav #graphics-notice { top:calc(var(--top) + 60px); max-width:calc(100vw - 2 * var(--edge) - var(--mini) - 10px) }
+.mobile-nav #graphics-notice:not([hidden]) ~ .orientation #ride-help { padding-top:0; margin-top:58px }
+body.mobile-nav:has(#pads:not([hidden])) #render-stats { top:calc(var(--top) + 60px) }
+.mobile-nav:has(#render-stats:not([hidden])) #ride-help { margin-top:95px }
+.mobile-nav .search input { font-size:16px }
+@media (max-width:380px) {
+  .mobile-nav header img,.mobile-nav .date { display:none }
+  .mobile-nav h1 { font-size:20px }
+  .mobile-nav nav button { padding-inline:9px; font-size:14px }
+}
+@media (max-width:345px) {
+  .mobile-nav header { display:none }
+}
+
+/* Compact layout even when the browser cannot lock the orientation. */
+body.mobile-nav.landscape-nav { --mini:82px; --cross:138px; --dock:calc(var(--bottom) + 64px) }
+.mobile-nav.landscape-nav #move span { display:none }
+.mobile-nav.landscape-nav nav button { padding-inline:9px; font-size:14px }
+@media (orientation:landscape) and (min-width:480px) {
+  body.mobile-nav {
+    --dock:calc(var(--bottom) + 21px);
+    --cross:clamp(135px,38dvh,165px);
+    --mini:clamp(78px,23dvh,112px);
+    --nav-width:calc(100vw - 2 * var(--edge) - var(--cross) - 112px);
+  }
+  body.mobile-nav.landscape-nav { --dock:var(--bottom) }
+  body.mobile-nav #pads:not([hidden]) ~ footer {
+    left:calc(var(--edge) + var(--cross) + 14px); width:var(--nav-width); grid-template-columns:minmax(0,1fr);
+  }
+  .mobile-nav nav { max-width:100% }
+  .mobile-nav .context-action {
+    right:calc(var(--edge) + 98px); bottom:calc(var(--bottom) + 62px);
+    max-width:var(--nav-width); grid-template-columns:minmax(0,1fr);
+  }
+  .mobile-nav #boundary-note {
+    top:var(--top); bottom:auto; max-width:min(440px,100vw - 2 * var(--edge) - 250px);
+    left:var(--edge); transform:none; font-size:12px; padding:6px 10px;
+  }
+  .mobile-nav:has(#boundary-note[data-state]) :is(header,#ride-help,#render-stats) { visibility:hidden }
+  .mobile-nav:not(.browse) #plan {
+    width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+    height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  .mobile-nav #plan[open] { grid-template-columns:minmax(0,1fr) 230px; grid-template-rows:auto minmax(0,1fr) }
+  .mobile-nav #places { display:block }
+  .mobile-nav #destinations { padding-bottom:0 }
+}
+@media (max-height:370px) and (min-width:480px) {
+  body.mobile-nav { --dock:var(--bottom); --mini:72px }
+  .mobile-nav #move span { display:none }
+  .mobile-nav #look { bottom:var(--bottom) }
+  .mobile-nav #map-note { display:none }
+}
+@media (orientation:landscape) and (max-width:550px) {
+  .mobile-nav #navigate { display:none }
+  .mobile-nav nav button { padding-inline:6px; font-size:13px }
+}

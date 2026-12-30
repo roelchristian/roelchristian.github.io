@@ -16,7 +16,7 @@ function pad(root,labels) {
     root.append(button);
     return button;
   });
-  let pointer=null,x=0,y=0,remaining=0;
+  let pointer=null,x=0,y=0,remaining=0,mobile=false;
   function set(a,b) {
     x=a;y=b;
     buttons.forEach((button,i)=>button.classList.toggle('active',[y,x,-y,-x][i]>.34));
@@ -31,18 +31,26 @@ function pad(root,labels) {
     const a=e.clientX-rect.left-rect.width/2,b=rect.top+rect.height/2-e.clientY;
     const r=Math.hypot(a,b);
     if(r<rect.width*.12) set(0,0);
-    else set(Math.abs(a/r)<.21?0:a/r,Math.abs(b/r)<.21?0:b/r);
+    else if(mobile) {
+      // A little sideways drift of the thumb should still walk straight.
+      // Snap near the axes, retaining continuous steering between them.
+      if(Math.abs(a)<r*.32) set(0,Math.sign(b));
+      else if(Math.abs(b)<r*.32) set(Math.sign(a),0);
+      else set(a/r,b/r);
+    } else set(Math.abs(a/r)<.21?0:a/r,Math.abs(b/r)<.21?0:b/r);
   }
   root.onpointerdown=e=>{
     if(e.button!==0 || pointer!==null || e.target.closest('.hub')) return;
     e.preventDefault();
     pointer=e.pointerId;
     root.setPointerCapture(pointer);
-    remaining=.115;
+    mobile=e.pointerType==='touch' && document.body.classList.contains('mobile-nav');
+    // Register a quick tap between frames, but stop promptly after a hold.
+    remaining=mobile ? .045 : .115;
     steer(e);
   };
   root.onpointermove=steer;
-  root.onlostpointercapture=e=>{
+  root.onpointerup=e=>{
     if(pointer!==e.pointerId) return;
     pointer=null;
     if(remaining<=0) set(0,0);
@@ -50,7 +58,9 @@ function pad(root,labels) {
   function clear() {
     pointer=null;remaining=0;set(0,0);
   }
-  root.onpointercancel=clear;
+  root.onpointercancel=root.onlostpointercapture=e=>{
+    if(pointer===e.pointerId) clear();
+  };
   root.oncontextmenu=e=>e.preventDefault();
   function describe(names) {
     buttons.forEach((button,i)=>{
@@ -97,7 +107,7 @@ export function walkingPads(camera) {
       pace.dataset.speed=0;
       label.textContent=t('Row');
       if(gait) gait.textContent=t('Rowing');
-      if(hint) hint.textContent=t(pads.hidden?'W S to row · A D to steer\nX at the jetty':'Left pad to row and steer\nRight pad to look');
+      if(hint) hint.textContent=t(pads.hidden?'W S to row · A D to steer\nX at the jetty':'Left pad to row and steer\nSwipe to look');
       return;
     }
     if(water) {

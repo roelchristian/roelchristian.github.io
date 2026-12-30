@@ -59,6 +59,12 @@ export function createSettings(onChange,onReset) {
         </fieldset>
         ${toggle('minimap','Minimap')}
         ${toggle('pads','On-screen controls')}
+        <div id="touch-options">
+          ${toggle('swipeLook','Swipe to look','Move with your left thumb and swipe across the scene with your right. Turn off for two pads.')}
+          <div id="landscape-option">
+            ${toggle('landscape','Landscape navigation','Use compact controls for this visit. If the view stays upright, turn your phone sideways.')}
+          </div>
+        </div>
         ${toggle('hints','Walking and riding hints')}
         ${toggle('followRoads','Follow roads on horseback','Hold forward to follow the road. Steer to leave it.')}
         ${toggle('birdCalls','Bird calls','Hear nearby birds in the park and on the lake.')}
@@ -156,6 +162,8 @@ export function createSettings(onChange,onReset) {
   };
 
   return function sync(settings) {
+    dialog.querySelector('#touch-options').hidden=!settings.pads;
+    dialog.querySelector('#landscape-option').hidden=!settings.swipeLook;
     language.value=settings.language||'en';
     for(const input of inputs) {
       const value=input.name==='detail'?'basic':settings[input.name];

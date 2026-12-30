@@ -44,6 +44,7 @@ import {terrain,ground,views,clamp,onIsland} from './estate.js';
 import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
 import {travel,eyeHeight} from './travel.js';
+import {setLandscape} from './orientation.js';
 import {walkingPads} from './pads.js';
 import {createSettings} from './settings.js';
 import {preferences} from './preferences.js';
@@ -64,20 +65,22 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let outside=null;
 let drag=null, turned=false, survey=false, riding=false, motion={};
 const touch=matchMedia('(any-pointer:coarse)').matches;
-if(touch) hint.textContent='Left pad to move · Right pad or drag to look';
+if(touch) hint.textContent='Left pad to move · Swipe to look';
 const defaultHint=hint.textContent;
 const well=views.findIndex(v=>v.label==='Well');
 if(!touch) setTimeout(()=>{hint.style.opacity=0;},5500);
 
 const meter=renderStats($('#render-stats'));
 const preferencesStore=preferences(touch,reducedMotion);
-let settings,clock;
+let settings,clock,landscape=false;
 const scope=telescope(camera,resetInput,()=>settings.sensitivity/100,walkSeed);
 const settingsButton=$('#settings-toggle');
 settingsButton.addEventListener('click',resetInput);
 const syncSettings=createSettings(changeSetting,()=>{
   clearLanguageLink();
   preferencesStore.reset();
+  landscape=false;
+  void setLandscape(false);
   window.setTheme('system');
 });
 const settingsDialog=$('#settings');
@@ -104,13 +107,24 @@ function applySettings() {
   document.body.classList.toggle('reduce-motion',settings.reducedMotion);
   $('#ride-help').hidden=!settings.hints && !camera.water;
   updateMap.setMinimap(settings.minimap);
+  const mobile=settings.pads && settings.swipeLook;
+  if(!mobile && landscape) {
+    landscape=false;
+    void setLandscape(false);
+  }
+  document.body.classList.toggle('mobile-nav',mobile);
+  document.body.classList.toggle('landscape-nav',landscape);
   pads.setVisible(settings.pads);
-  syncSettings({...settings,theme:document.documentElement.dataset.appearance});
+  syncSettings({...settings,landscape,theme:document.documentElement.dataset.appearance});
 }
 function changeSetting(key,value) {
   if(key==='theme') return window.setTheme(value);
   if(key==='language') clearLanguageLink();
-  preferencesStore.set(key,value);
+  // Fullscreen and orientation require a fresh gesture on each visit.
+  if(key==='landscape') {
+    landscape=value;
+    void setLandscape(value);
+  } else preferencesStore.set(key,value);
   applySettings();
 }
 window.addEventListener('themechange',applySettings);
@@ -435,18 +449,25 @@ window.addEventListener('keyup',e=>{
 canvas.onpointerdown=e=>{
   if(drag) return;
   canvas.setPointerCapture(e.pointerId);
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  // Touch navigation turns towards the swipe. Retain grab-and-drag for
+  // a mouse (including on hybrid devices) and for the classic twin pads.
+  const swipe=e.pointerType==='touch' && document.body.classList.contains('mobile-nav');
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,scale:swipe ? .0068 : -.0046};
 };
 canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId) return;
-  const scale=.0046*settings.sensitivity/100;
+  const scale=drag.scale*settings.sensitivity/100;
   if(e.clientX!==drag.x) turned=true;
-  camera.yaw-=(e.clientX-drag.x)*scale;
-  camera.pitch=clamp(camera.pitch+(e.clientY-drag.y)*scale,-1.48,1.4);
+  camera.yaw+=(e.clientX-drag.x)*scale;
+  camera.pitch=clamp(camera.pitch-(e.clientY-drag.y)*scale,-1.48,1.4);
   drag.x=e.clientX; drag.y=e.clientY;
   hint.style.opacity=0;
 };
-canvas.onlostpointercapture=()=>{drag=null;};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(drag?.id===e.pointerId) drag=null;
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden) resetInput();});
+matchMedia('(orientation: landscape)').addEventListener('change',resetInput);
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 function step(dt,still) {
   if(journal.open) return;

@@ -135,3 +135,42 @@ walking.passDoor(latin);
 assert.ok(!walking.camera.mounted && !ride.disabled);
 assert.equal(node('#gait').textContent,'Jog');
 console.log('Outdoor pace retained across doors, walk-through interiors and reload.');
+
+// Independently captured thumbs must keep moving and looking even when a
+// third contact is cancelled, or one thumb slides off its original target.
+const world=node('#world'), move=node('#move'), camera=walking.camera;
+move.getBoundingClientRect=()=>({left:0,top:0,width:150,height:150});
+move.setPointerCapture=world.setPointerCapture=()=>{};
+document.body.classList.contains=name=>name==='mobile-nav';
+const finger=(pointerId,clientX,clientY,pointerType='touch')=>({
+  pointerId,clientX,clientY,pointerType,button:0,target:{closest:()=>null},preventDefault(){}
+});
+Object.assign(camera,{yaw:0,pitch:0});
+move.onpointerdown(finger(1,90,20));
+world.onpointerdown(finger(2,200,200));
+world.onlostpointercapture(finger(3));
+move.onpointercancel(finger(3));
+world.onpointermove(finger(2,250,150));
+assert.ok(camera.yaw>0 && camera.pitch>0);
+const forward=walking.pads.read(.1);
+assert.ok(forward.y===1 && forward.x===0);
+move.onpointermove(finger(1,200,-50));
+const diagonal=walking.pads.read(.1);
+assert.ok(diagonal.x===diagonal.y && diagonal.x>0);
+assert.ok(Math.abs(Math.hypot(diagonal.x,diagonal.y)-1)<1e-6);
+world.onpointercancel(finger(2));
+const angle=camera.yaw;
+world.onpointermove(finger(2,300,150));
+assert.equal(camera.yaw,angle);
+assert.ok(walking.pads.read(.1).y>0);
+move.onpointerup(finger(1));
+assert.equal(walking.pads.read(.1).y,0);
+move.onpointerdown(finger(4,75,20));
+move.onpointercancel(finger(4));
+assert.equal(walking.pads.read(.1).y,0);
+// A mouse on a hybrid device keeps grab-and-drag semantics.
+world.onpointerdown(finger(5,200,200,'mouse'));
+world.onpointermove(finger(5,250,200,'mouse'));
+assert.ok(camera.yaw<angle);
+world.onpointerup(finger(5));
+console.log('Simultaneous touch movement, swipe look, cancellation and mouse drag passed.');
