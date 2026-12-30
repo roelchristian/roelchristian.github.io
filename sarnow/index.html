@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#172523">
+  <meta name="theme-color" content="#1e1f22">
   <title>Sarnów · The village, palace and Great Lake, 1895</title>
   <link rel="icon" href="./arms.svg">
   <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/IBMPlexSans.ttf">
@@ -19,7 +19,7 @@
     function applyTheme() {
       const dark=appearance==='dark'||(appearance==='system'&&systemDark.matches);
       document.documentElement.dataset.theme=dark?'dark':'light';
-      document.querySelector('meta[name=theme-color]').content=dark?'#142222':'#f6f9f7';
+      document.querySelector('meta[name=theme-color]').content=dark?'#1e1f22':'#f6f9f7';
       document.querySelectorAll('[data-mode]').forEach(button=>{
         button.setAttribute('aria-pressed',button.dataset.mode===appearance);
       });
@@ -33,7 +33,7 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=rise29-1">
+  <link rel="stylesheet" href="./style.css?v=graphite-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>

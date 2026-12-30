@@ -24,10 +24,10 @@ const palettes={
     rose:'#e4b7ad',contour:'#a18a65a6',route:'#25617b',stone:'#ab9a70',dot:'#176853',arrow:'#196be3',halo:'#ffffff'
   },
   dark:{
-    paper:'#203332',ink:'#53665f',lakeInk:'#418299',water:'#24586e',lawn:'#466346',
-    wall:'#ccb89e',gravel:'#718883',wood:'#2c463d',verge:'#192929',bridge:'#dcab76',
-    fence:'#788879',roof:'#b3957e',house:'#ae9984',glass:'#669c99',hedge:'#779772',
-    rose:'#b78482',contour:'#c8b18e85',route:'#90dfff',stone:'#908576',dot:'#90e4c7',arrow:'#7dbfff',halo:'#112025'
+    paper:'#303236',ink:'#616469',lakeInk:'#58758e',water:'#385773',lawn:'#515c53',
+    wall:'#d3c6b8',gravel:'#858990',wood:'#3b4141',verge:'#26272a',bridge:'#d9af81',
+    fence:'#797c80',roof:'#b4a79a',house:'#aba299',glass:'#79959e',hedge:'#829088',
+    rose:'#ba9092',contour:'#c6b9a487',route:'#99d6ff',stone:'#99938b',dot:'#e0e4eb',arrow:'#81bdff',halo:'#1d1f23'
   }
 };
 const colours=()=>palettes[document.documentElement.dataset.theme]||palettes.light;
