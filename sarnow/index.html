@@ -29,8 +29,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=churches-1">
-  <link rel="stylesheet" href="./settings.css?v=churches-1">
+  <link rel="stylesheet" href="./style.css?v=road-follow-1">
+  <link rel="stylesheet" href="./settings.css?v=road-follow-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Press R to mount or dismount, comma for settings and H for controls."></canvas>
@@ -172,6 +172,7 @@
     </dl>
     <p>At the Latin church, press E or tap the prompt at the west door. Riders dismount on entry. Return to the same door to leave.</p>
     <p>Open the clock to set the hour or choose a speed and switch on time-lapse. Setting the time pauses the clock.</p>
+    <p>Hold forward on horseback to follow a road. Steer to take a branch or leave the road. You can turn off road following in Settings.</p>
     <p>On horseback you can ford streams and wade along the lake shore. Return to dry ground to dismount.</p>
     <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left centre to cycle through trot, canter and gallop, or the right to level the view.</p>
   </dialog>
@@ -213,7 +214,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','villagePlan','civic','houses'];
+        const modules=['main','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

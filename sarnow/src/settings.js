@@ -9,8 +9,12 @@ function swatch({id,name,body,crest,mane}) {
   </label>`;
 }
 
-function toggle(name,label) {
-  return `<label class="setting-switch">${label}<input type="checkbox" role="switch" name="${name}"></label>`;
+function toggle(name,label,hint) {
+  return `<label class="setting-switch">
+    <span>${label}${hint ? `<small id="${name}-hint">${hint}</small>` : ''}</span>
+    <input type="checkbox" role="switch" name="${name}"
+      ${hint ? `aria-label="${label}" aria-describedby="${name}-hint"` : ''}>
+  </label>`;
 }
 
 function slider(name,label,min,max,step) {
@@ -42,6 +46,7 @@ export function createSettings(onChange,onReset) {
       ${toggle('minimap','Minimap')}
       ${toggle('pads','On-screen controls')}
       ${toggle('hints','Riding hints')}
+      ${toggle('followRoads','Follow roads on horseback','Hold forward to follow the road. Steer to leave it.')}
       ${toggle('reducedMotion','Reduce motion')}
       <details>
         <summary>Advanced <small>Horse coat and camera</small>

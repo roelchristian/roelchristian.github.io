@@ -8,7 +8,7 @@ export function parsePreferences(text) {
   try { saved=JSON.parse(text); } catch { return {}; }
   if(!saved || typeof saved!=='object') return {};
   const result={};
-  for(const name of ['minimap','pads','hints','reducedMotion']) {
+  for(const name of ['minimap','pads','hints','followRoads','reducedMotion']) {
     if(typeof saved[name]==='boolean') result[name]=saved[name];
   }
   if(COATS.some(c=>c.id===saved.coat)) result.coat=saved.coat;
@@ -29,7 +29,7 @@ export function preferences(touch,systemMotion) {
     } catch {} // Private windows may allow changes only for this visit.
   }
   return {
-    current:()=>({minimap:true,pads:touch,hints:true,reducedMotion:systemMotion.matches,
+    current:()=>({minimap:true,pads:touch,hints:true,followRoads:true,reducedMotion:systemMotion.matches,
       coat:COATS[0].id,fov:57,sensitivity:100,...chosen}),
     set(name,value) { chosen[name]=value; save(); },
     reset() { chosen={}; save(); }

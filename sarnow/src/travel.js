@@ -1,3 +1,4 @@
+import {followRoad} from './roadFollow.js';
 import {inNave} from './churchPlan.js';
 import {canStand,clamp,ground,wadeDepth,wadeLimit} from './estate.js';
 
@@ -6,7 +7,7 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
-export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,still},motion) {
+export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
   const riding=mounted && !survey && !camera.inChurch;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
   const scale=1/Math.max(1,Math.hypot(f,r));
@@ -20,6 +21,8 @@ export function travel(camera,dt,{f=0,r=0,quick,galloping,touch,survey,mounted,s
   } else motion.speed=0;
   const forward=f*scale*(riding && f<0?shortStep:speed);
   const right=r*scale*(riding?shortStep:speed);
+  const guide=followRoads && riding && forward>0 && depth===null;
+  followRoad(camera,motion,dt,guide?forward:0,turn || r);
   const x0=camera.x,z0=camera.z;
   if(forward || right) {
     // Even a gallop at low frame rates must respect narrow walls and banks.

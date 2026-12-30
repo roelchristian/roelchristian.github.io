@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import {ground} from '../src/estate.js';
+import {travel,eyeHeight} from '../src/travel.js';
+import {approachRoads} from '../src/approach.js';
+import {lakeCircuit,limeDrive} from '../src/parkroads.js';
+
+const ride={mounted:true,followRoads:true,f:1};
+function trip(x,z,yaw) {
+  const camera={x,z,yaw,y:ground(x,z)+eyeHeight(true)},motion={};
+  function move(input,frames=1,dt=.1) {
+    for(let i=0;i<frames;i++) {
+      camera.yaw+=(input.turn||0)*1.49*dt;
+      travel(camera,dt,{...ride,...input},motion);
+    }
+  }
+  return {camera,motion,move};
+}
+
+// Gallop from the bridge through the gate, past the mill fork and round
+// the long bend, then try the same route in reverse. Sample the surveyed
+// line independently of the controller, allowing for small cuts at corners.
+const avenue=[...approachRoads[0][0],...limeDrive.slice(1)];
+function onAvenue(distance) {
+  for(let i=1;i<avenue.length;i++) {
+    const [x,z]=avenue[i-1],dx=avenue[i][0]-x,dz=avenue[i][1]-z;
+    const d=Math.hypot(dx,dz);
+    if(distance<=d) return [x+dx*distance/d,z+dz*distance/d,Math.atan2(dx,-dz)];
+    distance-=d;
+  }
+  assert.fail('Test route extends beyond the avenue');
+}
+for(const fps of [10,60]) for(const sign of [1,-1]) {
+  const start=sign===1?24:664;
+  const [x,z,yaw]=onAvenue(start);
+  const {camera,motion,move}=trip(x,z,yaw+(sign===1?0:Math.PI));
+  motion.speed=16;
+  for(let i=1;i<=40*fps;i++) {
+    move({galloping:true,quick:true},1,1/fps);
+    const [a,b]=onAvenue(start+sign*16*i/fps);
+    assert.ok(!motion.wading && Math.hypot(camera.x-a,camera.z-b)<3,
+      `Left the avenue near ${a}, ${b} at ${fps} fps in direction ${sign}`);
+  }
+}
+
+// The approach meets the palace oval at right angles. Follow the oval
+// through a complete turn, keeping the lawn clear even at a gallop.
+{
+  const {camera,move}=trip(0,-85,Math.PI);
+  for(let i=0;i<95;i++) {
+    move({galloping:true});
+    if(i<24) continue;
+    const radius=Math.hypot(camera.x/14.55,(camera.z+45.2)/16.6);
+    assert.ok(Math.abs(radius-1)<.12,'Left the palace oval');
+  }
+}
+
+// Cross the join of the lake circuit in both directions at a canter.
+for(const dir of [1,-1]) {
+  const [x,z]=lakeCircuit[0];
+  const [a,b]=lakeCircuit[dir===1?1:lakeCircuit.length-2];
+  const {camera,move}=trip(x,z,Math.atan2(a-x,z-b));
+  move({quick:true},1866);
+  assert.ok(Math.hypot(camera.x-x,camera.z-z)<10,'Failed to complete the lake circuit');
+  move({quick:true},15);
+  const [u,v]=lakeCircuit[dir===1?4:lakeCircuit.length-5];
+  assert.ok(Math.hypot(camera.x-u,camera.z-v)<10,'Left the circuit at the fork');
+}
+
+// An off-centre rider is guided in gradually. Releasing forward stops
+// both the horse and the automatic turn, even before reaching the centre.
+{
+  const {camera,motion,move}=trip(112,-366.6,Math.PI/2);
+  move({},3);
+  assert.ok(Math.hypot(camera.x-112,camera.z+366.6)<1);
+  const {x,z,yaw}=camera;
+  move({f:0},10);
+  assert.deepEqual([camera.x,camera.z,camera.yaw,motion.pace],[x,z,yaw,0]);
+  move({},30);
+  assert.ok(Math.abs(camera.z+368)<.5 && camera.x>125);
+}
+
+// On the open cart road, each override should match unassisted travel
+// exactly, including when the previous frame was already guiding the rider.
+for(const input of [{followRoads:false},{mounted:false},{survey:true},{turn:1},{r:-1},{f:-1}]) {
+  const rider=trip(112,-366.6,Math.PI/2);
+  rider.move({},3);
+  const {x,z,yaw}=rider.camera;
+  const free=trip(x,z,yaw);
+  free.motion.speed=rider.motion.speed;
+  rider.move(input,5);
+  free.move({...input,followRoads:false},5);
+  for(const key of ['x','z','yaw']) assert.equal(rider.camera[key],free.camera[key]);
+}
+
+// Stay free alongside the road and when crossing it at right angles.
+for(const [z,yaw] of [[-372,Math.PI/2],[-372,Math.PI]]) {
+  const {camera,move}=trip(118,z,yaw);
+  move({},18);
+  assert.equal(camera.yaw,yaw);
+  if(yaw===Math.PI) assert.ok(camera.z>-365);
+  else assert.equal(camera.z,z);
+}
+console.log('Road following, bridge, gate, forks, manual steering and mode changes passed.');

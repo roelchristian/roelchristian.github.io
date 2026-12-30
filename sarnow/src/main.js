@@ -19,7 +19,7 @@ const pads=walkingPads(camera);
 const updateMap=estateMap(camera,go,resetInput);
 const ride=$('#ride-toggle'), door=$('#church-door');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let drag=null, survey=false, riding=false, motion={};
+let drag=null, turned=false, survey=false, riding=false, motion={};
 const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to move · Right pad or drag to look';
 const defaultHint=hint.textContent;
@@ -114,7 +114,7 @@ function useDoor() {
 }
 if(door) door.onclick=useDoor;
 function resetInput() {
-  keys.clear(); drag=null; pads.clear(); pads.setShift(false);
+  keys.clear(); drag=null; turned=false; pads.clear(); pads.setShift(false);
 }
 function help() {
   resetInput();
@@ -171,6 +171,7 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId) return;
   const scale=.0046*settings.sensitivity/100;
+  if(e.clientX!==drag.x) turned=true;
   camera.yaw-=(e.clientX-drag.x)*scale;
   camera.pitch=clamp(camera.pitch+(e.clientY-drag.y)*scale,-1.48,1.4);
   drag.x=e.clientX; drag.y=e.clientY;
@@ -188,7 +189,9 @@ function step(dt,still) {
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
-  travel(camera,dt,{f,r,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,still},motion);
+  travel(camera,dt,{f,r,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,
+    still,followRoads:settings.followRoads,turn:turn || turned},motion);
+  turned=false;
   updateDoor();
   const water=motion.tooDeep?'deep':motion.wading?'ford':'';
   if(camera.water!==water) {

@@ -23,6 +23,8 @@
 #settings .choices input:focus-visible + span { outline:3px solid #3998ed; outline-offset:2px }
 #settings .appearance input:checked + span { color:var(--teal); background:var(--surface); box-shadow:0 1px 4px #1c403524 }
 .setting-switch { min-height:46px; cursor:pointer; border-bottom:1px solid var(--line) }
+.setting-switch span { padding-block:8px }
+.setting-switch small { display:block; margin-top:2px; font-size:13px; color:var(--text2) }
 .setting-switch input {
   appearance:none; -webkit-appearance:none; flex:none; width:40px; height:24px;
   background:var(--text2); padding:3px; border-radius:12px;

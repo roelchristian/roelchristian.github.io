@@ -10,7 +10,7 @@ for(const c of COATS) {
   assert.equal(parsePreferences(JSON.stringify({coat:c.id})).coat,c.id);
 }
 
-for(const t of [null,'not JSON','null','{}','{"coat":"other","pads":"no","fov":-1,"sensitivity":99}'])
+for(const t of [null,'not JSON','null','{}','{"coat":"other","pads":"no","followRoads":"false","fov":-1,"sensitivity":99}'])
   assert.deepEqual(parsePreferences(t),{});
 assert.deepEqual(parsePreferences('{"fov":180,"minimap":false,"hints":true,"coat":"grey","__proto__":1}'),
   {minimap:false,hints:true,coat:'grey'});
@@ -22,17 +22,21 @@ globalThis.localStorage={
 const system={matches:false};
 const prefs=preferences(true,system);
 assert.equal(prefs.current().pads,true);
+assert.equal(prefs.current().followRoads,true);
 prefs.set('coat','grey');
 prefs.set('sensitivity',140);
+assert.equal(preferences(false,system).current().followRoads,true);
+prefs.set('followRoads',false);
 system.matches=true;
 assert.equal(prefs.current().reducedMotion,true);
 prefs.set('reducedMotion',false);
 const restored=preferences(false,system);
-assert.deepEqual(restored.current(),{minimap:true,pads:false,hints:true,reducedMotion:false,
+assert.deepEqual(restored.current(),{minimap:true,pads:false,hints:true,followRoads:false,reducedMotion:false,
   coat:'grey',fov:57,sensitivity:140});
 restored.reset();
 assert.equal(store.size,0);
 assert.equal(restored.current().reducedMotion,true);
+assert.equal(restored.current().followRoads,true);
 assert.equal(restored.current().coat,'bay');
 Object.defineProperty(globalThis,'localStorage',{get(){ throw Error('Storage unavailable'); }});
 const privateVisit=preferences(true,system);
