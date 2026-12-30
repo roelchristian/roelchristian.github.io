@@ -124,11 +124,15 @@ export function start() {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={fountain:'Parterre',garden:'Parterre',orangery:'Orangery',seehaus:'Lake house',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',farm:'Home farm',terrace:'Terrace',court:'Court',chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   if(entry==='fountain') {
     const x=-1.75,z=61.5;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-51),pitch:-.065});
+  }
+  if(entry==='seehalle' || entry==='pavilion') {
+    const x=camera.x,z=306;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI,pitch:-.155});
   }
   // The directory retains the lake view. The arrival link faces the loggia.
   if(entry==='seehaus') {

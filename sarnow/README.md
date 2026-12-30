@@ -12,7 +12,7 @@ Press R or select the horse in the toolbar to mount or dismount where you stand.
 
 Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard](./?view=stables&ride). Add `ride` to any starting view to begin mounted. Choosing a destination keeps your mode of travel. The two aerial surveys suspend it until you return to the ground.
 
-Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 32 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
+Press M or choose Map for the estate overview. Select your location name or the north-up minimap for a local plan. The blue arrow indicates your heading. Drag to pan, use the wheel or zoom controls to change scale, and use the target button to return to your position. Select a label or a directory entry to travel. Search covers all 33 viewpoints, including names omitted at smaller scales. Escape closes the map. The map icon at the top toggles the minimap. H opens the controls, Space hides the interface and F toggles full screen where supported. The walking pads start visible on touch devices.
 
 Keys 1–5 return to the parterre, entrance court, terrace, landing and aerial survey. Use the Palace tab or keys 6–9 to visit the lake house, orangery, rose garden and kitchen court. Press 0 for the chapel or go directly to [its west front](./?view=chapel). The Park tab includes the mills, lake circuit and main park gate. Press V for the village well. Open the walk with `?view=village`, `?view=bridge`, `?view=gate`, `?view=mill` or `?view=survey` for a direct start. The survey moves horizontally at a fixed height. Select a ground view to resume the tour.
 
@@ -20,7 +20,7 @@ Open the [estate map](./?map=estate) directly, or use `?map=palace`, `?map=park`
 
 The moon or sun in the toolbar switches between light and dark. The map header offers Light, Dark and Match system. The last choice is remembered in local storage where available. The interface and maps change appearance independently of the daylight in the walk.
 
-From the terrace, descend the central steps, take the paved walk round the [fountain](./?view=fountain) and continue along the avenue to the pier. The northern cross-walk leads between the orange trees to the [orangery](./?view=orangery). The carriage court is reached by going round the wings.
+From the terrace, descend the central steps, take the paved walk round the [fountain](./?view=fountain) and continue along the avenue to the pier. Just above the landing a short gravel path branches south to the [Seehalle](./?view=seehalle). The Park directory places you under its roof facing the lake. The northern cross-walk leads between the orange trees to the [orangery](./?view=orangery). The carriage court is reached by going round the wings.
 
 The [main park gate](./?view=gate) is seen from the village road. Walk forward to pass between the lodges. The leaves swing inwards on approach and remain open with reduced motion enabled.
 

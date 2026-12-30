@@ -1,6 +1,7 @@
 // Pleasure-ground buildings. Locations follow XVI and XXV, elevations
 // and joinery are conjectural. Datum is the surface of the Great Lake.
 import {box,ring,hip,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
+import {buildSeehalle} from './seehalle.js';
 import {terrain} from './estate.js';
 
 const stone=0xdccdb1, lime=0xf6e8c7, slate=0x435055, bronze=0x48726a;
@@ -251,5 +252,6 @@ export function buildFollies() {
   grotto();
   iceHouse();
   landing();
+  buildSeehalle(spar);
   temple();
 }

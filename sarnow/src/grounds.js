@@ -120,6 +120,8 @@ road(2,[[934,1008],[934,1100],[948,1100],[948,1138],[1017,1155]],false);
 road(2,[[970,1131],[970,1140],[1004,1155]],false);
 walk(2,[[84,-76],[126.4,-76]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
+// Short branch to the open pavilion from the walk just above the jetty.
+walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
 import {parkRoads,orchardRoad} from './parkroads.js';
 import {approachRoads} from './approach.js';
 import {millPaths,millFences} from './mill.js';

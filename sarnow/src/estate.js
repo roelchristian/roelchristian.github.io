@@ -1,5 +1,6 @@
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
+import {hall,hallAccess} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {inParterreBed} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
@@ -127,6 +128,7 @@ export function ground(x,z) {
   if(Math.abs(x)<42 && z>=0 && z<10.1) return 22;
   if(Math.abs(x)<6.45 && z>=10.1 && z<13.5) return 22-(z-10.1)*1.28/3.4;
   if(Math.abs(x)<3.2 && z<-24.5 && z>-27.32) return 22+(z+27.32)*.36;
+  if(hallAccess(x,z)===true) return hall.floor;
   const floor=follyHeight(x,z);
   if(floor!==null) return floor;
   const crossing=deck(x,z);
@@ -152,6 +154,8 @@ export function canStand(x,z) {
   // Follow the canted east end as well as the two side passages.
   if(x>73 && x<87 && z> -13 && z<41)
     for(const shape of chapelBuildings) if(signedDistance(x,z,shape)<.38) return false;
+  const access=hallAccess(x,z);
+  if(access!==null) return access;
   if(onLanding(x,z)) return true;
   if(blockedFolly(x,z)) return false;
   const crossing=deck(x,z);
@@ -221,5 +225,6 @@ export const views=[
   {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10},
   {label:'Stable yard',x:88.48,z:-115.3,yaw:-.82,pitch:.105},
   {label:'Granary',x:53,z:-274,yaw:-1.50,pitch:.10},
-  {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012}
+  {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012},
+  {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09}
 ];
