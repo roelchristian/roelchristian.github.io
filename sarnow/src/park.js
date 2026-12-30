@@ -2,6 +2,7 @@ import {westFoot} from './palaceThresholds.js';
 import {sedgeWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {buildGroundcover} from './groundcover.js';
+import {nearBed} from './roadGrade.js';
 import {nearDrain,cut} from './roadWear.js';
 import {addInnYard} from './innYard.js';
 import {addDomesticLife} from './domesticLife.js';
@@ -89,6 +90,9 @@ function meadow() {
     // the arc off the terrace without refining the wider estate.
     if((u>37 && u<74 && v>1 && v<22) ||
        (v>36 && v<48 && (u>35 && u<45 || u>64 && u<81))) return 3;
+    if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
+        (u> -431 && u< -272 || u> -24 && u<80)) && nearBed(u,v,r)) return 4;
+    if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
     return nearDrain(u,v,r)?2:bank(u,v)<6+r || hillDistance(u,v)<3+r ||
       (Math.abs(u-BELWEDER.x)<15 && Math.abs(v-BELWEDER.z)<15);
   }));
@@ -108,7 +112,7 @@ function meadow() {
     const ditch=fine[j][i]===2;
     const garden=fine[j][i]===3;
     const summit=Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60;
-    const step=ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const step=fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
     let prev;
     for(let v=0;v<=nz;v++) {

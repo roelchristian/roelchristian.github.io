@@ -23,6 +23,7 @@ function walk(width,path,round=false) {
     next.push(path.at(-1));path=next;
   }
   paths.push([path,width]);
+  return path;
 }
 function oval(x,z,rx,rz,width) {
   paths.push([Array.from({length:65},(_,i)=>[x+rx*Math.cos(i*Math.PI/32),z+rz*Math.sin(i*Math.PI/32)]),width]);
@@ -30,8 +31,8 @@ function oval(x,z,rx,rz,width) {
 // Carriage approach, turning circles and the branch across the north lawn.
 // Ease the turn into the court over the whole sweep. The upper fork,
 // the two branches, the gate piers and the oval keep their positions.
-road(6,[[1370,499],[1351,596],[1330,685],[1286,760],
-  [1235,809],[1174,840],[1068,840],[980,840]]);
+walk(6,[serviceTurn,...[[1351,596],[1330,685],[1286,760],
+  [1235,809],[1174,840],[1068,840],[980,840]].map(fromPlate)],true);
 oval(0,-45.2,14.55,16.6,5.1);
 road(3.6,[[870,840],[858,840]]);
 
@@ -56,7 +57,8 @@ function sweep(r) {
 }
 // Ease the branch into the northern tangent. The short return eases
 // the opposite turn for a carriage leaving the house.
-const branch=[...[[1356,574],[1382,485],[1380,378],[1240,245],[981,162]].map(fromPlate),
+// One fork north of the stable turning, clear of the carriage sweep.
+const branch=[seeTurn,[-138,-164],[-153,-146],...[[1240,245],[981,162]].map(fromPlate),
   east(2.655,108.489),east(-6.282,77.747),east(north,56),east(north,49.1),east(north,centre)];
 walk(width,branch,true);
 walk(width,arc(-straight,centre+2*radius,radius,Math.PI,1.5*Math.PI,24));
@@ -72,8 +74,11 @@ export const turf=Array.from({length:81},(_,i)=>{
 });
 walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4)]);
 // Coal carts reach the stokehouse from the east, away from the garden path.
-road(3.5,[[1377,534],[1263,545],[1120,473],[983,465],[819,444],[678,497],[667,546]]);
-road(2,[[1340,534],[1316,579],[1124,687],[950,682],[782,551],[719,535]]);
+// The stable lane and the coal lane share a single junction on the drive.
+const coalLane=walk(3.5,[serviceTurn,[-92,-149],
+  ...[[1120,473],[983,465],[819,444],[678,497],[667,546]].map(fromPlate)],true);
+const gardenTurn=coalLane.find(([,z])=>z>=-144);
+walk(2,[gardenTurn,[-75,-138],...[[1124,687],[950,682],[782,551],[719,535]].map(fromPlate)],true);
 road(1.75,[[720,535],[714,508],[457,508],[457,970],[712,970],[721,965],[721,946]],false);
 road(1.8,[[719,535],[718,706],[457,706]],false);
 road(1.6,[[718,678],[750,678],[750,657]],false);
@@ -89,9 +94,11 @@ walk(2.25,[[457,699],[426,627],[369,579],[376,537]].map(fromPlate)
 road(1.85,[[457,508],[449,457],[403,341],[398,334]]);
 road(1.95,[[327,392],[285,396],[239,429]]);
 // Start at the grove fork on XVI, where the lower park walk takes over.
-road(2.1,[[158.06,331.89],[178,362],[238,429],[336,526],[367,580],[379,684],[352,810]]);
-road(2.05,[[369,579],[242,645],[153,668],[45,691]]);
-road(2.1,[[459,840],[423,840],[351,810],[258,789],[155,849],[53,873]]);
+// Meet the formal avenue once, leaving the intervening lawn uncut.
+walk(2.1,[...[[158.06,331.89],[178,362],[238,429],[336,526],[367,580],[379,684]].map(fromPlate),
+  [-17,115],[0,121]],true);
+export const gardenLink=walk(2.05,[...[[369,579],[242,645],[153,668]].map(fromPlate),
+  [-47,190],grottoWalk[0]],true);
 // Plate XLV, metres. The rose walk runs through the south gate to an
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
@@ -138,7 +145,7 @@ walk(2,[[84,-76],[126.4,-76]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
-import {parkRoads,orchardRoad} from './parkroads.js';
+import {parkRoads,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {approachRoads} from './approach.js';
 import {millPaths,millFences} from './mill.js';
 import {villageRoads,churchRoads,churchLots,churchFences} from './villagePlan.js';

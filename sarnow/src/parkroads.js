@@ -33,6 +33,7 @@ function crossing(u,v,dx,dz,run=10) {
 
 // C–D–E–C on Plate XXVII, from the fork above the landing.
 const fork=[670,579], landing=[635,555], beach=[635,532], north=[652,446];
+export const landingJunction=site(landing);
 const outlet=crossing(563,200,-.4,.9165);
 const deer=[489,872], ice=[592,708], west=[613,355];
 export const lakeCircuit=path(2.45,[
@@ -50,12 +51,15 @@ export const lakeCircuit=path(2.45,[
 
 // From the existing Plate XVIII paths to the landing, grotto and lake house.
 const turn=[705,473], grove=[766.7,408], bend=[683,312];
-path(2.1,[[734.24,575.2],[718,587],[701,590],fork]);
-path(2,[[731.76,518.96],[716,497],turn,[677,486],[647,504],beach]);
+// Leave the formal walk below the Seehaus junction. Gain distance on
+// the southern shoulder before turning back to the fork on the circuit.
+export const southWalk=path(2.1,[[761.6,565],[756,589],[743,614],
+  [729,620],[710,601],[689,584],fork]);
+export const grottoWalk=path(2,[[731.76,518.96],[722,507],[716,497],turn,[677,486],[647,504],beach]);
 path(2,[[780,425],[798,425],[812.4,427.65],[817.5,426]]);
 path(2.15,[north,[677,444],[691,453],turn]);
 path(1.65,[[647,504],[650,529],[657,535.3],[668.1,535.3]],false);
-path(1.95,[[604,364],west,[656,320],bend,[719,317],[756,336]]);
+const groveWalk=path(1.95,[[604,364],west,[656,320],bend,[719,317],[756,336]]);
 path(1.8,[landing,[633,555.1],[609.8,555.1]],false);
 path(1.85,[beach,[631,541]],false);
 
@@ -63,17 +67,22 @@ path(1.85,[beach,[631,541]],false);
 const deerFork=[758,875], south=[731,779];
 path(2.3,[deer,[558,905],[617,921],[683,911],deerFork,[786,892],[834,900],
   [892,888],[945,853],[996,777],[1012,761],[1025,758]]);
-path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
-path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
+const iceWalk=path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
+const deerLink=path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
 path(1.9,[[858.5,675.2],[858.5,687.1]],false);
 path(1.85,[[890.28,706.52],[830.9,744.3]],false);
 
 // Lower park and mill walks. The three short crossings follow the mill leat.
 const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];
+export const millJunction=site(lane);
 export const lowerWalk=path(2.4,[grove,[756,374],[756,336],
   [774,294],bank,[881,239],[927,249],[997,308],[1040,335],[1084,341],[1120,328],drive]);
-path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8),[656,166],lane,[742,197],bank]);
-path(2,[[632,92],...crossing(669,121,.54,-.84),[724,155]]);
+// Keep the bridge axes. Let the walks contour across the bank on
+// the mill side before turning up to meet the road.
+export const leatWalk=path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8),
+  [632,159],[655,160],[676,167],lane,[742,197],bank]);
+export const millWalk=path(2,[[632,92],...crossing(669,121,.54,-.84),
+  [696,135],[712,141],[724,155]]);
 export const millRoad=path(4.4,[turn,[715,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
   [788,127],[819,99],[867,107],[912,91],[943,68],[992,65]]);
 // Climb obliquely along the wooded shoulder beyond the mill. The first
@@ -86,9 +95,10 @@ path(3.5,[[917,88],[913,36],[930.45,24.9]],false);
 
 // Avenue through the gate lodges and the eastern service yards.
 const split=[1141.17,459.63], stable=[1200.5,628.8], farm=[1219,783];
+const seeFork=[1161,432];
+export const seeTurn=site(seeFork),serviceTurn=site(split);
 export const limeDrive=path(6,[[995,22],[992,65],[1004,99],[1042,143],[1110,193],drive,[1215,300],
-  [1225,337],[1217,375],[1187,409],[1161,432],split]);
-path(4.6,[[1187,409],[1153,413],[1134,410],[1119.9,399.1]]);
+  [1225,337],[1217,375],[1187,409],seeFork,split]);
 path(5.4,[split,[1146,468],[1192,522],[1208,577],stable]);
 export const orchardRoad=path(4.4,[[1125.7,661.8],[1130.1,660.7],stable],false);
 path(3.2,[[1129.43,613.51],[1136,616],[1136,657]],false);
@@ -100,4 +110,7 @@ export const southLane=path(4.2,[farm,[1199.4,803],[1166,838],[1131,879],
 path(2.1,[[1199.4,803],[1203.8,804.8]],false);
 
 // Short gravel spurs at both open ends of the summer-house.
-path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);
+const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);
+
+// Keep links across water and between walks at intermediate map scales.
+export const throughWalks=new Set([leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);

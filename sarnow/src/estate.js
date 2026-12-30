@@ -166,6 +166,14 @@ function parkHeight(x,z) {
     const margin=Math.min(.60,edge*.29);
     height=margin+(height-margin)*fall(10,85,edge);
   }
+  // Cut back the brow above the landing. A broad, even descent reaches
+  // a resting place at the lake circuit, then a 1 in 10 gravel ramp.
+  if(z>128 && z<316 && Math.abs(x)<41) {
+    const across=Math.abs(x+9*fall(174,307,z));
+    const verge=1-fall(3,9+24*(1-fall(230,310,z)),across);
+    const run=3.61+.099*Math.max(0,284-z)-.101*Math.max(0,z-290);
+    height+=(run-height)*verge*fall(128,164,z)*(1-fall(311,316,z));
+  }
   // The gravel meets the timber at a stone abutment. Keep the short
   // approach level across the width of the first plank.
   if(z>307 && z<316 && Math.abs(x+9)<4) {

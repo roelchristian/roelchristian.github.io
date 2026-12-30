@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {buildPark} from '../src/park.js';
-import {ground} from '../src/estate.js';
+import {ground,terrain,canStand} from '../src/estate.js';
 import {approachRoads} from '../src/approach.js';
 import {roads} from '../src/grounds.js';
-import {lakeCircuit,millRoad,timberApproach,southLane} from '../src/parkroads.js';
+import {lakeCircuit,millRoad,timberApproach,southLane,southWalk,millWalk,leatWalk,seeTurn,serviceTurn,limeDrive} from '../src/parkroads.js';
 import {fieldLane,timberRoad,southRoad} from '../src/valleyPlan.js';
 import {highRoad} from '../src/villagePlan.js';
 import {outRoads} from '../src/outfarmPlan.js';
@@ -44,12 +44,39 @@ function route(points) {
 }
 // A carriage length plus a team. This includes the actual bridge decks.
 for(const [points,limit] of [[lakeCircuit,.12],[millRoad,.125],[timberApproach,.10],
+  [southWalk,.145],[leatWalk,.13],[millWalk,.105],[timberRoad,.105],
   [southLane,.115],[southRoad,.125],[fieldLane,.10],[cart,.12],
   ...[1,2,5,6].map(i=>[outRoads[i][0],.125])]) {
   const {at,length}=route(points);
   for(let d=0;d+12<length;d++) {
     const grade=Math.abs(ground(...at(d+12))-ground(...at(d)))/12;
     assert.ok(grade<limit,'Grade '+grade+' at '+at(d));
+  }
+}
+// The Seehaus turns off once before the common stable and coal junction.
+assert.deepEqual(roads[3][0][0],seeTurn);
+assert.deepEqual(roads[7][0][0],serviceTurn);
+assert.deepEqual(limeDrive.at(-1),serviceTurn);
+assert.ok(!roads.some(([line])=>line.some(([x,z])=>Math.hypot(x+138,z+182)<6)));
+
+// Check both bridge axes and the descent on the ground used by riders.
+for(const points of [southWalk,millWalk,leatWalk,roads[3][0],roads[7][0]]) {
+  const {at,length}=route(points);
+  for(let d=0;d<length;d+=.5) assert.ok(canStand(...at(d),true),'Blocked at '+at(d));
+}
+assert.ok(Math.abs(ground(-9,286)-ground(-9,290))<.1);
+for(let z=284;z<=300;z++) {
+  assert.ok(Math.abs(ground(-9,z+12)-ground(-9,z))<1.35);
+  assert.ok(Math.abs(terrain(-11,z)-terrain(-7,z))<.24);
+}
+// Compare the two sides as well as the centreline of the 5.4 m ride.
+{
+  const {at,length}=route(timberRoad);
+  for(let d=1;d<length-1;d++) {
+    const [x,z]=at(d),[a,b]=at(d+1);
+    const u=(b-z)*2.16,v=(a-x)*2.16;
+    const drop=Math.abs(terrain(x+u,z-v)-terrain(x-u,z+v));
+    assert.ok(drop<.26,'Timber road crossfall at '+[x,z]);
   }
 }
 // Gallop through both joins of XVI with II, across the brook and past

@@ -1,14 +1,15 @@
 // Set out a longitudinal section once, before building the ground mesh.
 // Only the road bed and its banks are graded. The centreline still decides
 // the position of the gravel, planting clearances, map and riding guide.
-import {lakeCircuit,millRoad,timberApproach,southLane} from './parkroads.js';
+import {lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
+  landingJunction,millJunction} from './parkroads.js';
 import {southRoad,timberRoad,fieldLane} from './valleyPlan.js';
 import {outRoads,outCentres} from './outfarmPlan.js';
 
-const cells=new Map();
+const cells=new Map(),walks=new Map();
 const key=(x,z)=>Math.floor(x/32)*256+Math.floor(z/32);
 const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
-function grade(line,radius,limit,survey,margin,yard) {
+function grade(line,radius,limit,survey,margin,yard,timber=false) {
   const closed=line===lakeCircuit;
   const stations=[];
   let length=0;
@@ -27,7 +28,18 @@ function grade(line,radius,limit,survey,margin,yard) {
   // the earthworks between cut and fill. Round off crests over 40 m.
   // Two sweeps suffice on an open road. On the circuit carry the
   // limits past the join and smooth the first and last station together.
-  for(const p of stations) p.low=p.high=p.h;
+  // Hold the circuit down at the landing, where a high bank to the
+  // south would otherwise lift the ramp during longitudinal smoothing.
+  const landing=closed && stations.find(p=>p.x===landingJunction[0] && p.z===landingJunction[1]);
+  for(const p of stations) {
+    if(landing) {
+      const dist=Math.abs(p.s-landing.s);
+      const away=Math.min(dist,length-dist);
+      p.ceiling=3.61+limit*Math.max(0,away-3);
+      p.h=Math.min(p.h,p.ceiling);
+    }
+    p.low=p.high=p.h;
+  }
   for(const dir of [1,-1]) {
     for(let pass=0;pass<=(closed?1:0);pass++) {
       if(closed) {
@@ -61,42 +73,123 @@ function grade(line,radius,limit,survey,margin,yard) {
     const water=margin(p.x,p.z);
     p.weight=ease((water-7)/(closed?7:16))*(closed?1:ease(Math.min(p.s,length-p.s)/32));
     p.bank=Math.min(14,Math.max(4,water-radius-3));
-    p.y=sum/total;
+    p.y=landing?Math.min(sum/total,p.ceiling):sum/total;
+    // Carry the shelf to the forest boundary. A slight crown sheds rain
+    // to the verges. Leave the undisturbed stretches of level wood alone.
+    if(timber && p.z>950) {
+      const slope=(survey(p.x+3,p.z)-survey(p.x-3,p.z))/6;
+      p.cut=slope;
+      const rise=Math.abs(p.y-p.h);
+      p.weight=ease((water-7)/16)*Math.max(ease((Math.abs(slope)-.025)/.075),
+        ease(rise/.16),1-ease((p.z-950)/40));
+    }
   }
+  indexBed(cells,stations,radius,yard);
+}
+
+function indexBed(grid,stations,radius,yard) {
   for(let i=1;i<stations.length;i++) {
     const a=stations[i-1],b=stations[i],dx=b.x-a.x,dz=b.z-a.z;
     if((!a.weight && !b.weight) || dx*dx+dz*dz<1e-8) continue;
-    const r=radius+14;
-    const seg={a,b,dx,dz,radius,yard,k:1/(dx*dx+dz*dz)};
+    const r=radius+Math.max(a.bank,b.bank);
+    const seg={a,b,dx,dz,radius,yard,reach:r*r,k:1/(dx*dx+dz*dz)};
     for(let u=Math.floor((Math.min(a.x,b.x)-r)/32);u<=Math.floor((Math.max(a.x,b.x)+r)/32);u++)
       for(let v=Math.floor((Math.min(a.z,b.z)-r)/32);v<=Math.floor((Math.max(a.z,b.z)+r)/32);v++) {
         const id=u*256+v;
-        if(!cells.has(id)) cells.set(id,[]);
-        cells.get(id).push(seg);
+        if(!grid.has(id)) grid.set(id,[]);
+        grid.get(id).push(seg);
       }
   }
 }
+// Tie paths to the finished road surface at each end. Interpolate in
+// metres travelled, keeping the straight bridge approaches untouched.
+function gradeWalk(line,first,last,survey,crest) {
+  const stations=[];
+  let length=0;
+  for(const [x,z] of line) {
+    const prev=stations.at(-1);
+    if(prev) length+=Math.hypot(x-prev.x,z-prev.z);
+    stations.push({x,z,s:length});
+  }
+  const a=stations[first],b=stations[last];
+  const at=p=>bed(cells.get(key(p.x,p.z)),p.x,p.z,survey(p.x,p.z));
+  const lo=at(a),hi=at(b);
+  for(const p of stations) {
+    const t=(p.s-a.s)/(b.s-a.s);
+    p.weight=ease((p.s-a.s)/8)*ease((b.s-p.s)/6);
+    p.y=lo+(hi-lo)*t;
+    if(crest) {
+      // A rounded shoulder on the south lawn before turning downhill.
+      p.y+=crest*(1-(1-t)**3)*(1-t);
+    }
+    p.bank=crest?17:10;
+  }
+  indexBed(walks,stations,1.3);
+}
+
 export function setGrades(survey,margin) {
-  cells.clear();
+  cells.clear();walks.clear();
   grade(lakeCircuit,1.35,.105,survey,margin);
   grade(millRoad,2.3,.085,survey,margin);
-  const timberEnd=timberRoad.findIndex(([,z])=>z>975);
-  grade([...timberApproach.slice().reverse(),...timberRoad.slice(1,timberEnd)],2.8,.083,survey,margin);
+  grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);
   grade([...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>550))],2.2,.093,survey,margin);
   grade(fieldLane,2,.083,survey,margin);
   for(const i of [1,2,5]) grade(outRoads[i][0],2.1,.09,survey,margin,outCentres[i]);
+  gradeWalk(southWalk,0,southWalk.length-1,survey,9);
+  const lane=leatWalk.findIndex(([x,z])=>x===millJunction[0] && z===millJunction[1]);
+  gradeWalk(leatWalk,leatWalk.findIndex(([,z])=>z<307),lane,survey);
+  gradeWalk(leatWalk,lane,leatWalk.findIndex(([,z])=>z<162),survey);
+  gradeWalk(millWalk,millWalk.findIndex(([,z])=>z<246),millWalk.length-1,survey);
 }
 
 export function roadGrade(x,z,h) {
-  const cell=cells.get(key(x,z));
+  const id=key(x,z);
+  // Preserve the carriageway through junctions. Feather the footpath
+  // earthworks out across its verge rather than into the wheel tracks.
+  const road=cells.get(id),path=walks.get(id);
+  let level=bed(road,x,z,h);
+  // Below the resting place the straight ramp takes precedence over
+  // the feathered bank of the circuit running across its head.
+  if(z>290 && z<316 && Math.abs(x+9)<10)
+    level+=(h-level)*ease((z-290)/2)*(1-ease((Math.abs(x+9)-3)/7));
+  if(!path) return level;
+  const walk=bed(path,x,z,level);
+  if(!road || walk===level) return walk;
+  let gap=5;
+  for(const {a,dx,dz,k,radius} of road) {
+    const u=x-a.x,v=z-a.z,t=Math.min(1,Math.max(0,(u*dx+v*dz)*k));
+    gap=Math.min(gap,Math.hypot(u-t*dx,v-t*dz)-radius);
+  }
+  return level+(walk-level)*ease(gap/5);
+}
+
+// The outer meadow normally samples at 24 m. Split only tiles close
+// enough to contain the graded bed or its drainage channel.
+export function nearBed(x,z,r) {
+  const grid=z>930?cells:walks;
+  const cell=grid.get(key(x,z));
+  if(!cell) return false;
+  for(const {a,dx,dz,k} of cell) {
+    const u=x-a.x,v=z-a.z,t=Math.min(1,Math.max(0,(u*dx+v*dz)*k));
+    if((u-t*dx)**2+(v-t*dz)**2<(r+8)**2) return true;
+  }
+  return false;
+}
+function bed(cell,x,z,h) {
   if(!cell) return h;
   let best=Infinity,level,weight,farm;
-  for(const {a,b,dx,dz,k,radius,yard} of cell) {
+  for(const {a,b,dx,dz,k,radius,yard,reach} of cell) {
     const u=x-a.x,v=z-a.z,t=Math.min(1,Math.max(0,(u*dx+v*dz)*k));
     const d=(u-t*dx)**2+(v-t*dz)**2;
-    if(d>=best || d>=(radius+14)**2) continue;
+    if(d>=best || d>=reach) continue;
     best=d;farm=yard;
     level=a.y+(b.y-a.y)*t;
+    if(a.cut!==undefined) {
+      const across=Math.sqrt(d),slope=a.cut+(b.cut-a.cut)*t;
+      const ditch=Math.max(0,1-Math.abs(across-4.4)/1.35);
+      level-=.022*Math.min(across,radius);
+      if((u-t*dx)*slope>0) level-=.22*ditch;
+    }
     weight=(a.weight+(b.weight-a.weight)*t)*(1-ease((Math.sqrt(d)-radius)/(a.bank+(b.bank-a.bank)*t)));
   }
   if(best===Infinity) return h;

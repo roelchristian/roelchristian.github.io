@@ -5,6 +5,7 @@ import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER} from './hillPlan.js';
 import {parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
+import {throughWalks} from './parkroads.js';
 import {hillViews,hillRoads} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
@@ -32,7 +33,7 @@ import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,fall,terrain,onIsland} from './estate.js';
-import {cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -165,15 +166,17 @@ function drawRoads(ctx,centre,scale) {
   if(!roadPaths) {
     roadPaths=new Map();
     for(const [points,width] of [[walk,5],...roads,...hillRoads]) {
-      if(!roadPaths.has(width)) roadPaths.set(width,new Path2D());
-      const path=roadPaths.get(width);
+      const through=throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
+      const key=through?-width:width;
+      if(!roadPaths.has(key)) roadPaths.set(key,{width,through,path:new Path2D()});
+      const {path}=roadPaths.get(key);
       path.moveTo(-points[0][1],points[0][0]);
       for(let i=1;i<points.length;i++) path.lineTo(-points[i][1],points[i][0]);
     }
     // Merge the wearing surface of each wider road over the ends of
     // its feeder lanes. Market aprons wider than 8 m go underneath.
     const priority=width=>width>8?0:width;
-    roadPaths=[...roadPaths].sort(([a],[b])=>priority(a)-priority(b));
+    roadPaths=[...roadPaths.values()].sort((a,b)=>priority(a.width)-priority(b.width));
   }
   ctx.save();
   ctx.scale(scale,scale);
@@ -185,10 +188,10 @@ function drawRoads(ctx,centre,scale) {
   // Let paths recede before the carriage roads. Lay the verges first
   // so there is no line across the mouth of a side turning.
   for(const outline of [true,false]) {
-    for(const [width,path] of roadPaths) {
+    for(const {width,path,through} of roadPaths) {
       const foot=width<2.5;
       if(scale<.15 && width<2.45) continue;
-      if(scale<.45 && width<2.1 && width!==hillRoads[1][1]) continue;
+      if(scale<.45 && width<2.1 && !through) continue;
       const minimum=width>=7?3.4:width>=5?2.7:width>=3.5?2:foot?1.1:1.55;
       const pixels=Math.max(minimum*pen,width*scale);
       const fine=foot && pixels<1.8;
