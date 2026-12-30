@@ -1,3 +1,4 @@
+import {sash} from './palaceSash.js';
 import {wallSilk} from './jozefLight.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {libraryWell} from './libraryGallery.js';
@@ -121,9 +122,7 @@ export function buildPalaceRooms(plan=groundPlan) {
     const axis=Number(side==='W'||side==='E'), sign='WN'.includes(side)?1:-1;
     const u=axis?s:e, edge=(axis?e:s)+sign*plan.thickness;
     const door=!upper && plan.outerDoors.some(([x,y])=>x===e && y===s);
-    const short=upper && side==='N' && s===28 && e>22;
-    const low=door?0:short?2.56:upper?1.11:1.21;
-    const high=upper?(short?4.24:4.76):s===0?4.32:door?3.44:4.05;
+    const {sill:low,head:high}=door?{sill:0,head:s===0?4.32:3.44}:sash([e,s,side,w],upper);
     return {axis,edge,l:u-w/2,r:u+w/2,low,high};
   });
   cuts.sort((a,b)=>a.l-b.l);

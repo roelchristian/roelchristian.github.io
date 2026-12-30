@@ -1,3 +1,4 @@
+import {sash,projection,innerSetback} from './palaceSash.js';
 import {palaceSun} from './windowSun.js';
 import {stairLighting} from './stairLight.js';
 import {libraryFunctions,libraryLighting} from './libraryLight.js';
@@ -36,17 +37,19 @@ function lining([e,s,side,w],door,plan,panes=false) {
   const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(thickness+t),palaceFloor+(upper?storey:0)+y,
     -11-e+ds*u-de*(thickness+t),de?b:d,h,de?d:b,c);
   const hall=s===0;
-  // Plate XXI, three higher sills in the older court return.
-  const short=upper && side==='N' && s===28 && e>22;
-  const sill=attic?1.04:door?0:short?2.56:upper?1.11:1.21;
-  const head=attic?2.39:upper?(short?4.24:4.76):hall?4.32:door?3.44:4.05;
+  const light=attic||door?null:sash([e,s,side,w],upper);
+  const reveal=thickness+projection(e,s,side);
+  const offset=light?innerSetback-reveal-.09:0;
+  const leaf=(u,y,t,b,h,d,c)=>block(u,y,offset+t,b,h,d,c);
+  const sill=attic?1.04:door?0:light.sill;
+  const head=attic?2.39:door?(hall?4.32:3.44):light.head;
   const terrace=door && side==='W';
   const glazed=door?(terrace?3.26:head-.59):sill;
   if(panes) {
     // A single transparent surface per window, with normalised pane
     // coordinates for the chilled edges. No front/back double tint.
-    const pt=(u,y)=>[s+de*u+ds*(thickness+.05),palaceFloor+(attic?atticRise:upper?storey:0)+y,
-      -11-e+ds*u-de*(thickness+.05)];
+    const pt=(u,y)=>[s+de*u+ds*(thickness+offset+.05),palaceFloor+(attic?atticRise:upper?storey:0)+y,
+      -11-e+ds*u-de*(thickness+offset+.05)];
     const a=pt(-half,glazed),b=pt(half,glazed),l=pt(-half,head),r=pt(half,head);
     if(panes!==true) {
       panes.push({across:!!ds,sign:ds?-ds:de,
@@ -55,44 +58,46 @@ function lining([e,s,side,w],door,plan,panes=false) {
       return;
     }
     surface(66,attic?0:palaceLight(s,-11-e,upper));
-    tri(a,b,r,0,0xff0000,0xffff00);
-    tri(a,r,l,0,0xffff00,0x00ff00);
+    // Leave red and green for UVs. Blue describes the glazed rectangle
+    // below a fanlight and the number of rows for condensation at the bars.
+    const code=light?Math.round(100*(light.jamb-sill)/(head-sill))+(light.rows===4?110:0):0;
+    tri(a,b,r,code,0xff0000+code,0xffff00+code);
+    tri(a,r,l,code,0xffff00+code,0x00ff00+code);
     return;
   }
   surface(113,palaceLight(s,-11-e,upper));
   // The exterior modelling includes the projecting masonry and dressings.
-  const reveal=thickness+(side==='W'?(e===-9?2:Math.abs(s)<10?1.5:1)
-    :side==='E'?(e===10?1:e===13?.5:1):0);
   for(const i of [-1,1]) block(i*(half+.016),sill,-reveal/2,.036,head-sill,reveal,shade);
   block(0,head,-reveal/2,w,.041,reveal,shade);
   if(!door) block(0,sill-.044,-reveal/2,w,.044,reveal,frame);
-  // The five garden-front bays have arched heads on the elevation.
-  // Carry the moulding round the fanlight, behind the gathered silk.
-  const arch=side==='W' && e===-12 && Math.abs(s)<10 && !door;
-  const transom=head-(arch?w*.375:.63);
-  const jamb=arch?transom:head;
+  const arch=!!light?.rise;
+  const jamb=light?.jamb??head;
+  const transom=light?jamb:head-.63;
   for(const sign of [-1,1]) {
     block(sign*(half+.077),sill,.082,.155,jamb-sill,.174,shade);
     block(sign*(half+.055),sill,.107,.11,jamb-sill,.159,frame);
-    block(sign*(half-.031),sill,.084,.065,jamb-sill,.069,frame);
+    leaf(sign*(half-.031),sill,.084,.065,jamb-sill,.069,frame);
     if(!terrace && glazed<transom) {
-      block(sign*w*.25,glazed,.089,.031,transom-glazed,.035,frame);
+      leaf(sign*w*.25,glazed,.089,.031,transom-glazed,.035,frame);
     }
   }
   if(arch) {
-    const P=(u,y,t)=>[s+u,palaceFloor+(upper?storey:0)+y,-11-e-thickness-t];
+    const P=(u,y,t)=>[s+de*u+ds*(thickness+t),palaceFloor+(upper?storey:0)+y,
+      -11-e+ds*u-de*(thickness+t)];
     const arc=(a,r,t)=>P((half+r)*Math.cos(a),transom+(.375*w+r)*Math.sin(a),t);
     const plaster=upper?0xc2cfc0:0xe1d7b9;
-    for(let i=0;i<20;i++) {
-      const a=i*Math.PI/20,b=(i+1)*Math.PI/20;
+    for(let i=0;i<14;i++) {
+      const a=i*Math.PI/14,b=(i+1)*Math.PI/14;
       // Cover the square corners of the glazing.
       quad(arc(a,0,.08),arc(b,0,.08),P(half*Math.cos(b),head+.006,.08),
         P(half*Math.cos(a),head+.006,.08),plaster);
+      quad(arc(a,0,.08),arc(b,0,.08),arc(b,0,-reveal),arc(a,0,-reveal),shade);
       for(const [r,k,t,c] of [[-.052,0,.149,frame],[0,.143,.138,shade],[.019,.116,.162,frame]])
         quad(arc(a,r,t),arc(b,r,t),arc(b,k,t),arc(a,k,t),c);
-      if(i%4===2) {
-        const foot=t=>P(.034*Math.cos(t),transom+.04+.034*Math.sin(t),.126);
-        quad(foot(a-.46),arc(a-.017,0,.126),arc(a+.017,0,.126),foot(a+.46),frame);
+      quad(arc(a,-.052,offset+.126),arc(b,-.052,offset+.126),arc(b,0,offset+.126),arc(a,0,offset+.126),frame);
+      if(i>=3 && i<=11 && i%2===1) {
+        const foot=t=>P(.034*Math.cos(t),transom+.04+.034*Math.sin(t),offset+.126);
+        quad(foot(a-.46),arc(a-.017,0,offset+.126),arc(a+.017,0,offset+.126),foot(a+.46),frame);
       }
     }
   } else {
@@ -112,12 +117,29 @@ function lining([e,s,side,w],door,plan,panes=false) {
     terraceDoor(block,w,head,true);
     return;
   }
-  block(0,transom,.091,w,.085,.074,frame);
-  block(0,glazed,.095,.078,jamb-glazed,.078,frame);
-  if(!terrace && glazed<transom) {
-    for(const h of [1,2]) block(0,glazed+h*(transom-glazed)/3,.09,w,.034,.047,frame);
+  if(door) {
+    block(0,transom,.091,w,.085,.074,frame);
+    block(0,glazed,.095,.078,jamb-glazed,.078,frame);
+    return;
   }
-  if(!door) block(0,sill-.105,.119,w+.37,.105,.27,frame);
+  // Two opening leaves, with a rebated meeting stile and a fixed head.
+  // The exterior pair follows the same grid on the far face of the reveal.
+  block(0,sill-.105,.119,w+.37,.105,.27,frame);
+  leaf(0,sill,.09,w,.067,.075,frame);
+  leaf(0,jamb-.067,.09,w,.067,.075,frame);
+  leaf(0,sill,.095,.088,jamb-sill,.078,frame);
+  leaf(.009,sill+.067,.142,.032,jamb-sill-.134,.018,shade);
+  for(let i=1;i<light.rows;i++) {
+    const level=sill+(jamb-sill)*i/light.rows;
+    leaf(0,level,.09,w,i===3&&!arch?.091:.031,.047,frame);
+  }
+  const latch=sill+Math.min(1.04,(jamb-sill)*.47);
+  surface(18,3);
+  leaf(.009,latch-.092,.158,.044,.184,.018,0x76542d);
+  leaf(.009,latch-.013,.19,.027,.026,.056,0xb38a45);
+  leaf(-.038,latch-.015,.221,.123,.03,.024,0xcca85e);
+  for(const sign of [-1,1]) for(const h of [sill+.19,jamb-.29])
+    leaf(sign*(half-.047),h,.134,.026,.1,.028,0x927045);
 }
 
 function glazing(panes) {
@@ -240,7 +262,13 @@ void shadePalace(vec3 pos, vec3 view) {
       return;
     }
     vec2 uv=pictureUV, xy=vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
+    float code=round(pigment.b*255.);
     vec2 pane=fract(uv*(attic?vec2(2.,3.):vec2(4.,4.)));
+    if(code>0. && !attic) {
+      float split=mod(code,110.)*.01;
+      pane.y=fract(uv.y*(code>110.?4.:3.)/split);
+      if(uv.y>split) pane=vec2(.5);
+    }
     vec2 rim=min(pane,1.-pane);
     float border=min(rim.x,rim.y);
     vec2 edge=min(uv,1.-uv);

@@ -1,3 +1,4 @@
+import {palaceLights} from './palaceSash.js';
 import {outerDoors} from './palaceThresholds.js';
 import {inWell,galleryStep,galleryHeight,clearLibraryFoot} from './libraryGallery.js';
 import {northGround,northFirst} from './northWing.js';
@@ -22,7 +23,7 @@ export {outerDoors};
 // The masonry thins above the principal cornice of the ground floor.
 // The two levels share the exterior survey and have independent partitions.
 export function floorPlan(upper) {
-  const walls=[], openings=[], windows=[];
+  const walls=[], openings=[], windows=palaceLights(upper);
   const t=upper?.71:.84;
   walls.push([-12,t-10,t-12,10-t],[13-t,t-10,13,10-t]);
   for(const r of [-1,1]) {
@@ -39,17 +40,6 @@ export function floorPlan(upper) {
     strip(34-t,28+t,34,42-t);
     strip(-12,42-t,34,42);
 
-    for(const e of [-9.56,-5.45,-1.32,2.79,6.9,11,15.1,19.21,23.31,27.45,31.56]) {
-      if(!upper && (r<0 ? e===11 : e===2.79 || e===23.31 || e===27.45)) continue;
-      windows.push([e,r*42,r<0?'N':'S',1.47]);
-    }
-    for(const s of [30.48,35,39.52]) {
-      windows.push([-12,r*s,'W',1.48]);
-      if(upper || r<0 || s!==35) windows.push([34,r*s,'E',1.48]);
-    }
-    for(const e of [12.63,16.64,20.6,24.5,28.24,31.77]) windows.push([e,r*28,r<0?'S':'N',1.43]);
-    for(const s of [11.95,15.42,19,22.58,26.05]) windows.push([-9,r*s,'W',1.48],[10,r*s,'E',1.48]);
-    for(const s of [4,8]) windows.push([-12,r*s,'W',1.66],[13,r*s,'E',1.59]);
   }
   const outerWallCount=walls.length;
 
@@ -87,7 +77,6 @@ export function floorPlan(upper) {
   const eastWest=(...args)=>partition('E',...args);
   const northSouth=(...args)=>partition('S',...args);
 
-  if(upper) windows.push([-12,0,'W',1.78],[13,0,'E',1.85]);
   return {walls,openings,windows,columns,outerDoors:upper?[]:outerDoors,
     outerWallCount,eastWest,northSouth,thickness:t,upper};
 }

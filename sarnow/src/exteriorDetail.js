@@ -110,7 +110,7 @@ function patera(p,x,y,z,r,col) {
   boss(p,x,y,z+r*.09,r*.24,col);
 }
 
-export function palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper) {
+export function palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper,clear=w) {
   if(!collecting) return;
   register(p(u,(y+v)/2,0),4,()=>{
     const r=w/2,top=y+rise;
@@ -143,7 +143,7 @@ export function palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper) {
         bead(p,x,v+off,.223,h,.033,t,c);
     }
     bead(p,u,foot,.056,y-foot,.109,.151,C.frame);
-    for(const s of [-1,1]) bead(p,u+s*r/2,foot,.023,y-foot,.091,.122,C.frame);
+    for(const s of [-1,1]) bead(p,u+s*clear/4,foot,.023,y-foot,.091,.122,C.frame);
     for(let i=1;i<rows;i++)
       bead(p,u,foot+(y-foot)*i/rows,w,.029,.09,.123,C.frame);
     surface(18);

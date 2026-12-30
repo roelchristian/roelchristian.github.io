@@ -1,3 +1,4 @@
+import {faceLights} from './palaceSash.js';
 import {palaceWindow,capital} from './exteriorDetail.js';
 import {terraceDoor} from './terraceDoor.js';
 import {palaceLight} from './illumination.js';
@@ -65,15 +66,15 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     apertures[0].push([u-r,u+r,foot,y,rise]);
     recordOpening(p,u,foot,r,y+rise,rise);
   }
-  function window(u,v,w,upper,arch,door,ornate,top=upper?10.14:4.79) {
-    const r=w/2, rise=arch?w*.375:0;
+  function window(u,v,w,upper,arch,door,ornate,top=4.79,light=null) {
+    const r=w/2, rise=light?light.rise:arch?w*.375:0;
     const y=top-rise, foot=west && door?3.26:door?v+.69:v;
     const rows=y-foot<2.6 ? 3 : 4;
     const glass=tint(C.glass,.80+.31*rand());
     recordOpening(p,u,v,r,top,rise);
     apertures[Number(upper)].push([u-r,u+r,west && door?0:foot,y,rise]);
     surround(u,v,r,y,rise);
-    palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper);
+    palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper,light?.w);
     // Only the axial bay of the garden hall reaches the pavement.
     const [sx,,sz]=p(u,v,0);
     const room=palaceLight(sx,sz,upper);
@@ -134,10 +135,13 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
       block(u,v-.135,.17,w+.56,.115,.43,C.stone);
       block(u,v-.035,.18,w+.6,.045,.47,lead);
     }
-    // Two casements, each divided in two, and a high fixed transom.
+    // The exterior dressing surrounds the clear width of the inner pair.
+    // Return the frame to that width before dividing the two casements.
+    const clear=light.w;
+    const edge=(w-clear)*.5+.054;
     for(const s of [-1,1]) {
-      panel(u+s*(r-.026),foot,.115,.052,y-foot,C.frame);
-      panel(u+s*r/2,foot,.105,.028,y-foot,C.frame);
+      panel(u+s*(r-edge/2),foot,.115,edge,y-foot,C.frame);
+      panel(u+s*clear/4,foot,.105,.028,y-foot,C.frame);
     }
     for(let i=1;i<rows;i++) panel(u,foot+(y-foot)*i/rows,.097,w,i===3&&!arch ? .091 : .031,C.frame);
     panel(u,v,.12,.088,y-v,C.frame);
@@ -212,27 +216,20 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     }
   }
 
-  // Plate XX. Keep the ground-floor openings clear of the cask slide
-  // and the covered way. Above them the regular bay spacing continues.
-  const serviceCentres=[-3.6,.6,4.8,8.95,12.14];
-  for(let i=0;i<count;i++) {
-    const u=(i-(count-1)/2)*pitch;
-    const balcony=east&&u===0, terrace=west&&u===0;
-    const sideEnd=outer&&(i===0||i===count-1);
-    const serviceDoor=south ? i===3||i===9 : (outer&&i===5)||(special==='southEnd'&&i===1);
-    if(!balcony&&!serviceDoor) {
-      const centreline=south&&i>=4&&i<=8 ? serviceCentres[i-4] : u;
-      window(centreline,terrace ? .1 : 1.77,terrace?2.54:centre?1.98:1.61,false,centre||end||sideEnd,terrace,false);
-      if(!terrace&&!inner&&!(south&&i>=6&&i<10)) basement(centreline);
-    }
-    // Plate XXI. The three short lights on the older court return have
-    // raised sills. The lake end retains the tall pair beside the corner.
-    const short=special==='southReturn'&&u<0, service=south&&i>=6&&i<10;
-    const sill=balcony?5.97:short?7.94:6.49;
-    window(u,sill,balcony?2.3:centre?2.02:1.67,true,west||balcony,balcony,
-      centre||end||sideEnd,service?9.62:10.14);
+  const lower=faceLights(p,width,false),upper=faceLights(p,width,true);
+  if(west) window(0,.1,2.54,false,true,true,false);
+  for(const light of lower) {
+    const {u,sill,rise,head}=light;
+    window(u,sill,centre?1.98:1.61,false,!!rise,false,false,head,light);
+    if(!inner && !(south && u>2 && u<17)) basement(u);
+  }
+  for(let i=0;i<upper.length;i++) {
+    const light=upper[i],{u,sill,head,rise}=light;
+    const balcony=east && u===0,sideEnd=outer && (i===0||i===upper.length-1);
+    window(u,balcony?5.97:5.38+sill,balcony?2.3:centre?2.02:1.67,true,!!rise,balcony,
+      centre||end||sideEnd,5.38+head,light);
     if(west) guard(u);
-    if((end||west||east&&Math.abs(u-pitch/2)>4)&&i>0) pilaster(u-pitch/2);
+    if(i>0 && (end||west||east&&Math.abs(u-pitch/2)>4)) pilaster((u+upper[i-1].u)/2);
   }
   // Perforate the outer plaster itself. Interior and exterior sight lines
   // must pass through the whole wall, even at a splayed jamb.

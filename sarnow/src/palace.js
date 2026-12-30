@@ -175,7 +175,7 @@ export function buildPalace() {
     const x=sign*35, south=sign>0;
     range(x,-22,14,48);
     elevation(face(sign*42,-22,-sign*Math.PI/2),48,11,south?'south':'north',
-      south?[-19.64,-5.6,6.7,19.64]:[-19.64,-6.54,6.54,19.64]);
+      south?[-18.5,-6.16,6.15,18.5]:[-18.5,-6.15,6.16,18.5]);
     elevation(face(sign*28,-34,sign*Math.PI/2),24,6,south?'southReturn':'northReturn',[-11.24,11.24]);
     surface(12);
     for(const [y,h,c] of [[0,5.38,C.ground],[5.38,6.34,C.plaster]])

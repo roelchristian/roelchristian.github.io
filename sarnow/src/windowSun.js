@@ -1,3 +1,4 @@
+import {sash,projection,innerSetback} from './palaceSash.js';
 // Compile the survey into one balanced nearest-bay lookup per facade.
 // A ray tests planes, never a loop over all the windows in the palace.
 const num=x=>x.toFixed(4);
@@ -13,16 +14,17 @@ export function palaceSun(plans) {
     const [e,s,side,width]=w, lateral=side==='N'||side==='S';
     const depth=lateral?s:e, key=side+depth;
     if(!planes.has(key)) planes.set(key,{side,lateral,depth,rows:[[],[]]});
-    const short=side==='N' && s===28 && e>22;
-    const head=plan.upper?(short?4.24:4.76):s===0?4.32:4.05;
-    const sill=plan.outerDoors.includes(w)?(side==='W'?3.26:head-.59):
-      plan.upper?(short?2.56:1.11):1.21;
-    planes.get(key).rows[+!!plan.upper].push([lateral?e:s,width/2,sill,head]);
+    const head=s===0?4.32:3.44;
+    const light=plan.outerDoors.includes(w)?{head,sill:side==='W'?3.26:head-.59}:sash(w,plan.upper);
+    // A negative head encodes an elliptical fanlight without another uniform.
+    planes.get(key).rows[+!!plan.upper].push([lateral?e:s,width/2,light.sill,light.rise?-light.head:light.head]);
   }
   let tests='';
   for(const {side,lateral,depth,rows} of planes.values()) {
     const axis=lateral?'y':'x',cross=lateral?'x':'y',sign='ES'.includes(side)?1:-1;
     const [low,high]=rows.map(row=>nearest(row.sort((a,b)=>a[0]-b[0])));
+    const offset=s=>num(projection(lateral?s:depth,lateral?depth:s,side));
+    const extension=offset(0)===offset(35)?offset(0):'(abs(bay.x)<10.?'+offset(0)+':'+offset(35)+')';
     tests+=`
     if(D.${axis}*${num(sign)}>.09) {
       float reach=(${num(depth)}-P.${axis})/D.${axis};
@@ -30,10 +32,12 @@ export function palaceSun(plans) {
         float u=P.${cross}+D.${cross}*reach;
         vec4 bay=upper?${high}:${low};
         if(abs(u-bay.x)<bay.y+.24) {
-          float cut=thick/abs(D.${axis});
-          float pass=casement(bay,u,h+reach*sun.y,vec2(D.${cross},sun.y)*cut,reach,
-            ${side==='W' && depth===-12?'abs(bay.x)<10. && bay.z<2.':'false'});
-          if(pass>0. && reach>cut-.08) { mask=pass; limit=reach; run=reach-cut; }
+          float cut=(thick+${extension}+.1)/abs(D.${axis});
+          float outer=reach+(${extension}+.1)/abs(D.${axis});
+          vec2 ray=vec2(D.${cross},sun.y);
+          float gap=${num(innerSetback+.10)}/abs(D.${axis});
+          float pass=casement(bay,vec2(u,h+reach*sun.y)+ray*(outer-reach),ray*cut,ray*gap,outer);
+          if(pass>0. && outer>cut-.08) { mask=pass; limit=reach; run=outer-cut; }
         }
       }
     }`;
@@ -41,16 +45,22 @@ export function palaceSun(plans) {
   return `
 uniform vec3 sun;
 uniform vec4 sunBand;
-float casement(vec4 b,float u,float y,vec2 shift,float reach,bool arch) {
-  float x=u-b.x, dx=abs(x-shift.x), h=y-shift.y;
-  float rail=b.w-(arch?.75*b.y:.63);
-  float edge=max(max(abs(x)-b.y,dx-b.y+.06),max(b.z-h,y-b.w));
-  if(arch) edge=max(edge,length(vec2(x,max(0.,y-rail)/.75))-b.y);
-  float bar=min(dx-.041,abs(h-rail)-.035);
-  if(h<rail && rail>b.z) {
-    float pitch=(rail-b.z)/3.;
-    bar=min(bar,min(abs(dx-.5*b.y),abs(mod(h-b.z+.5*pitch,pitch)-.5*pitch))-.017);
+float sashBar(vec2 p,float radius,float sill,float rail) {
+  if(p.y>rail) return p.y-rail;
+  float pitch=(rail-sill)/(rail-sill<2.6?3.:4.);
+  float bar=min(abs(p.x)-.044,abs(abs(p.x)-.5*radius)-.016);
+  return min(bar,abs(mod(p.y-sill+.5*pitch,pitch)-.5*pitch)-.017);
+}
+float casement(vec4 b,vec2 outerPt,vec2 shift,vec2 gap,float reach) {
+  outerPt.x-=b.x;
+  vec2 innerPt=outerPt-shift;
+  float rail=abs(b.w)-(b.w<0.?.75*b.y:0.);
+  float edge=max(max(abs(outerPt.x),abs(innerPt.x))-b.y+.054,max(b.z-innerPt.y,outerPt.y-abs(b.w)));
+  if(b.w<0.) {
+    edge=max(edge,length(vec2(outerPt.x,max(0.,outerPt.y-rail)/.75))-b.y);
+    edge=max(edge,length(vec2(innerPt.x,max(0.,innerPt.y-rail)/.75))-b.y);
   }
+  float bar=min(sashBar(outerPt,b.y,b.z,rail),sashBar(outerPt-gap,b.y,b.z,rail));
   float blur=.009+.005*reach;
   return (1.-smoothstep(-blur,blur,edge))*
     mix(.18,1.,smoothstep(-blur,blur,bar))*(1.-smoothstep(10.,16.,reach));

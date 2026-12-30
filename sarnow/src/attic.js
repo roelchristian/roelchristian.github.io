@@ -107,8 +107,11 @@ function dormer([e,s,side,w]) {
   use(61);
   block(0,.936,face+.129,w+.12,.105,.29,pine);
   block(0,2.39,face+.075,w,.114,.17,wood);
-  for(const k of [-1,0,1]) block(k*(w/2-.041),1.04,face+.08,k?.087:.056,1.35,.103,plaster);
-  for(let i=0;i<4;i++) block(0,1.04+i*.44,face+.081,w,.036,.082,plaster);
+  // The narrow loft lights keep their two-by-three pattern on both faces.
+  for(const t of [face+.08,face-.115]) {
+    for(const k of [-1,0,1]) block(k*(w/2-.041),1.04,t,k?.087:.056,1.35,.103,plaster);
+    for(let i=0;i<4;i++) block(0,1.04+i*.44,t,w,.036,.082,plaster);
+  }
   block(.024,1.62,face+.15,.044,.152,.04,iron);
   const depth=de?(Math.abs(s)>28?(de>0?2.67:2.62):(de>0?2.46:2.56)):e===11?.58:2.48;
   block(0,2.48,depth,w+.15,.26,.139,wood);
