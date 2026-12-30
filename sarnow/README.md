@@ -62,6 +62,8 @@ Select [spring](./?season=spring&view=orchard), [summer](./?season=summer&view=t
 
 Daylight is local solar time at 49.4° N. The geometric horizon gives about eight hours of sun in late December and sixteen in late June. The terrain can obscure the disc. The sky, shadows, lamps and lake reflections follow the sun. The star field, inhabited rooms and lighting hours are interpretative.
 
+Watch [sunrise from the Belweder](./?view=sunrise&date=03-21&weather=clear) or [sunset over the Great Lake](./?view=sunset&date=09-23&weather=clear). The initial bearing and time follow the chosen date. The landing view opens nearly an hour before sunset because the western woods hide the Sun early. Add `&lapse=300` for a faster passage through twilight or `&time=18:10&lapse=0` to hold a particular moment.
+
 Compare the parterre at midnight on [11 January](./?view=parterre&date=01-11&time=00:00&lapse=0&weather=clear&temp=-6), [26 January](./?view=parterre&date=01-26&time=00:00&lapse=0&weather=clear&temp=-6) and [23 June](./?view=parterre&date=06-23&time=00:00&lapse=0&weather=clear). The first has a high, nearly full Moon. The other two show how much darker a moonless night becomes in midwinter, when the Sun sinks farther below the horizon. Cloud and mist diminish moonlight, while snow reflects it.
 
 The Moon follows an approximate orbit at 22° E. Selecting a date sets the phase for 1895. In a compressed year the lunar cycle advances by one day per simulated day, so the Moon moves continuously across midnight even when the calendar skips dates. Choose **Calendar** to keep the phases tied to the dates throughout 1895.

@@ -10,6 +10,11 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   const start=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(params.get('time'));
   let minutes=start ? 60*Number(start[1])+Number(start[2]) : 15*60;
   let day=startDay(params);
+  const entry=params.get('view');
+  if(!start && (entry==='sunrise' || entry==='sunset')) {
+    const {rise,set}=sunPath(day);
+    minutes=entry==='sunrise'?rise-22:set-54;
+  }
   let phase=phaseOf(day),serial=day;
   let options={...defaults},report,stamp,lake;
   let held=fixedTemperature(params.get('temp')),surface=null;
@@ -279,7 +284,13 @@ export function daylight(minutes,date=openingDay,weather) {
   const dusk=1-ramp(-.095,.05,y);
   const day=ramp(-.16,.29,y);
   const warm=ramp(-.14,.015,y)*(1-ramp(.015,.39,y));
-  const direct=ramp(.005,.17,y), gold=ramp(.055,.45,y);
+  // The high clouds still catch light when the valley is in shadow.
+  // Refraction lifts the visible limb only, leaving solar time, weather
+  // and the shadow projection on the original astronomical path.
+  const evening=ramp(-.32,.32,solar[2]);
+  const lift=.0091*(1-ramp(-.018,.115,y));
+  const colour=ramp(-.18,-.035,y)*(1-ramp(.028,.295,y));
+  const direct=ramp(.005,.134,y), gold=ramp(.034,.42,y);
   // Strong extinction low on the horizon. A half disc throws much
   // less than half the light of a full Moon. Values are display tints.
   const altitude=Math.max(0,moon[1]);
@@ -300,11 +311,21 @@ export function daylight(minutes,date=openingDay,weather) {
   const diffuse=lunar*(.11+.89*clear)*(1+.25*snow);
   const floor=(.063+.038*ramp(-.72,-.23,y))*(1-.26*cloud*cloud);
   const blue=floor+.094*diffuse;
-  const ambient=[.18+.82*day+.19*warm,.235+.765*day+.038*warm,.335+.665*day-.038*warm];
+  const transmission=clear*(1-.92*(weather?.fog??0));
+  const sunBand=[lift,evening,colour,transmission];
+  const goldHour=warm*transmission;
+  const cool=colour*(1-evening)*.043;
+  const ambient=[.18+.82*day+(.156+.056*evening)*goldHour-cool,
+    .235+.765*day+.019*goldHour,.335+.665*day+cool-.041*goldHour];
+  // Let the house and trees catch the first low, amber light before
+  // the colour of direct sunlight approaches its midday value.
+  const low=direct*(1-ramp(.018,.235,y));
+  beam[1]+=(.12-.062*evening)*low;
+  beam[2]+=.051*(1-evening)*low;
   for(let i=0;i<3;i++) {
     ambient[i]+=deep*(blue*(.82+.285*i)-ambient[i]);
     beam[i]*=1-deep*(1-clear);
   }
   const nightSky=1-deep*(1-(.22+.20*ramp(-.65,-.21,y)+.39*diffuse)*(1-.38*cloud*cloud));
-  return {hour,solar,sun,dusk,ambient,beam,moon,moonSun,fraction,sidereal,radius,nightSky,lunar,deep};
+  return {hour,solar,sun,sunBand,dusk,ambient,beam,moon,moonSun,fraction,sidereal,radius,nightSky,lunar,deep};
 }

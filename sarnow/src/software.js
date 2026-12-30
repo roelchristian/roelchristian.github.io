@@ -259,7 +259,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
-      camera.boat?.stroke,weather.day,Math.floor(minutes),weather.temp,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
+      camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
@@ -614,6 +614,15 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const moonY=midY-focal*(cp*my-sp*along)/ahead;
     const size=moonVisible?focal*sky.radius/(ahead*ahead)+1:0;
     const opacity=(1-smooth((cloud-.15)/.79))*(1-smooth((sky.solar[1]-.015)/.205));
+    const [south,altitude,west]=sky.solar;
+    const [lift,evening,low,clear]=sky.sunBand;
+    const apparent=altitude+lift,exposure=low*clear*smooth((altitude+.148)/.133);
+    const lightAlong=sy*south-cy*west,lightRight=cy*south+sy*west;
+    const facing=sp*apparent+cp*lightAlong;
+    const discX=midX+focal*lightRight/facing,discY=midY-focal*(cp*apparent-sp*lightAlong)/facing;
+    const span=facing>.14 && apparent>-.05 && clear>0 ? .205*focal/(facing*facing) : 0;
+    const sunVisible=facing>.14 && apparent>0 && discX>=0 && discX<w && discY>=0 && discY<h
+      && !depth[Math.floor(discY)*w+Math.floor(discX)];
     const ice=weather.ice||0;
     for(let row=0,i=0;row<h;row++) {
       const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
@@ -621,6 +630,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const veil=smooth((.002-dy)/.018);
       const upper=1-.69*k*sky.deep;
       const skyPixel=rgb(hazeR*(1-.57*k)*upper,hazeG*(1-.3*k)*upper,hazeB*(1-.06*k)*upper);
+      const sunRow=dy>0 && Math.abs(row-discY)<span;
       const discRow=moonVisible && dy>0 && Math.abs(row-moonY)<size;
       const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
       for(let col=0;col<w;col++,i++) {
@@ -636,6 +646,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               const drops=rain>.015 && -dy*18>y ? dropLight(wx,wz,seconds,rain)*smooth(1.5+y/(dy*12)):0;
               const light=(pondLight(wx,wz,seconds,breeze,travel,rain)+drops)*(1-ice)*(1+y/(dy*90));
               pixels[i]=rgb((75+ice*110+light)*ambient[0],(122+ice*75+light)*ambient[1],(141+ice*64+light)*ambient[2]);
+            }
+            if(exposure>.01 && ice<.95) {
+              const lateral=Math.abs((sy*d+cy*u)*west-(-cy*d+sy*u)*south);
+              const f=exposure*(1-ice)*smooth(1-lateral*.98);
+              const c=pixels[i],facet=Math.max(0,(c&255)-75*ambient[0]);
+              const flare=sunVisible?smooth(1-lateral*7)*smooth(1-5*Math.abs(dy+apparent))*(42+facet*7):0;
+              const glow=f*(.36+.64*smooth(1+dy*3));
+              pixels[i]=rgb((c&255)+glow*(108+flare),
+                ((c>>8)&255)+glow*(54-22*evening+.65*flare),
+                ((c>>16)&255)+glow*(3-11*evening+.26*flare));
             }
             if(inv>1/32 && ice<.97) {
               const bed=-y-dy/inv;
@@ -654,7 +674,29 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
         }
         if(!inv) {
-          pixels[i]=skyPixel;
+          let skyColour=skyPixel;
+          if(exposure>.001 || (sunRow && Math.abs(col-discX)<span)) {
+            const invLen=1/Math.sqrt(1+u*u+v*v);
+            const hi=Math.max(0,dy*invLen),aim=(lightAlong*d+lightRight*u)*invLen;
+            const horizon=1-smooth(hi/.53),near=Math.max(0,aim);
+            const gold=near*near*exposure*horizon;
+            const blush=exposure*smooth(-aim)*smooth(1-Math.abs(hi-.063+.92*altitude)/.082);
+            let r=(skyPixel&255)+gold*124+blush*73;
+            let g=((skyPixel>>8)&255)+gold*(61-41*evening)+blush*23;
+            let b=((skyPixel>>16)&255)-gold*(20+31*evening)+blush*26;
+            if(sunRow && Math.abs(col-discX)<span) {
+              const dx=(sy*d+cy*u)*invLen-south,dz=(-cy*d+sy*u)*invLen-west;
+              const radius=Math.sqrt(dx*dx+dz*dz+((hi-apparent)*(1+.17*low))**2);
+              const shine=clear*smooth((apparent+.05)/.065);
+              const halo=shine*(.28*smooth(1-radius/.204)+.33*smooth(1-radius/.046));
+              const disc=clear*smooth((.0064-radius)/.0022);
+              const core=smooth((apparent+.012)/.035);
+              r+=(255-r)*halo;g+=(255-g)*.63*halo;b+=(255-b)*.33*halo;
+              r+=(255-r)*disc;g+=(195+60*core-g)*disc;b+=(90+151*core-b)*disc;
+            }
+            skyColour=rgb(r,g,b);
+          }
+          pixels[i]=skyColour;
           if(discRow && Math.abs(col-moonX)<size) {
             const norm=1/Math.hypot(1,u,v);
             const dx=((sy*d+cy*u)*norm-mx)/sky.radius;
@@ -665,17 +707,19 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               const zDisc=Math.sqrt(1-r2),[sx,sySun,sz]=sky.moonSun;
               const lit=(dx-mx*zDisc)*sx+(dyMoon-my*zDisc)*sySun+(dz-mz*zDisc)*sz;
               const f=opacity*smooth(.5+4*lit);
-              pixels[i]=rgb((1-f)*(skyPixel&255)+250*f,(1-f)*((skyPixel>>8)&255)+243*f,
-                (1-f)*((skyPixel>>16)&255)+220*f);
+              pixels[i]=rgb((1-f)*(skyColour&255)+250*f,(1-f)*((skyColour>>8)&255)+243*f,
+                (1-f)*((skyColour>>16)&255)+220*f);
             }
           }
-          if(dy>.012 && cloud>.06) {
+          if(dy>.012 && (cloud>.06 || exposure>.02)) {
             const scale=2.6/(dy+.08*Math.sqrt(1+u*u+v*v));
             const texture=skyTexture((sy*d+cy*u)*scale-.0028*travel[0],(-cy*d+sy*u)*scale-.0028*travel[1]);
             const cloudMask=smooth((texture+.49*cloud-.16)*3.6)*smooth(dy/.16);
             const shade=(1-.56*sky.deep)*cloudMask*(1.23-.34*cloud+.27*texture);
-            pixels[i]=rgb((pixels[i]&255)*(1-cloudMask)+hazeR*shade,
-              ((pixels[i]>>8)&255)*(1-cloudMask)+hazeG*shade,((pixels[i]>>16)&255)*(1-cloudMask)+hazeB*shade);
+            const edge=exposure*cloudMask*(1-.55*cloudMask)*Math.max(0,lightAlong*d+lightRight*u);
+            pixels[i]=rgb((pixels[i]&255)*(1-cloudMask)+hazeR*shade+111*edge,
+              ((pixels[i]>>8)&255)*(1-cloudMask)+hazeG*shade+36*edge,
+              ((pixels[i]>>16)&255)*(1-cloudMask)+hazeB*shade-25*edge);
           }
           continue;
         }

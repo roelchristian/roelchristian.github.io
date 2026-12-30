@@ -26,7 +26,8 @@ import {latin,parishViews,churchDoor,crossThreshold,onSteps,funeralSteps,chapelD
 import {createThunder} from './thunder.js';
 import {createAngelus} from './angelus.js';
 import {estateEvents} from './estateEvents.js';
-import {estateClock} from './daylight.js';
+import {estateClock,daylight} from './daylight.js';
+import {sunPath} from './seasons.js';
 import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {walkSeed} from './birds.js';
@@ -625,7 +626,8 @@ async function openTour(recovery,webgl,progress,recover) {
   const entry=params.get('view');
   riding=params.has('ride');
   const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre','west-front':'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
-  destinations.obelisk=destinations.carpathians='Belweder';
+  destinations.obelisk=destinations.carpathians=destinations.sunrise='Belweder';
+  destinations.sunset='Landing';
   destinations['apple-trees']='Orchard fork';
   destinations['rose-walk']='Terrace';
   destinations['old-roses']='Rose garden';
@@ -834,6 +836,17 @@ async function openTour(recovery,webgl,progress,recover) {
   clock=estateClock(params);
   clock.configure(settings);
   resumeClock(clock,saved?.clock);
+  let openingSky=!restored && (entry==='sunrise' || entry==='sunset');
+  if(openingSky) {
+    // Do not spend the first minutes of dawn preparing the first frame.
+    clock.setHidden(true);
+    const dawn=entry==='sunrise',{rise,set}=sunPath(clock.day);
+    // Frame the low Sun, then leave the visitor free to pan and walk.
+    const {solar}=daylight(dawn?rise+11:set-32,clock.day);
+    const [x,z]=dawn?[807,-315]:[-14.4,342.2];
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),
+      yaw:Math.atan2(solar[0],-solar[2]),pitch:dawn ? .096 : .079});
+  }
   // Start abeam of the pair, wherever their circuit began this visit.
   // On a frozen lake the link stays ashore at the landing.
   if(!restored && entry==='swans' && !clock.weather.frozen && !clock.weather.ice) {
@@ -883,7 +896,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const angelus=createAngelus(camera),events=estateEvents(clock,angelus);
   const thunder=createThunder(walkSeed);
   const visibility=()=>{
-    clock.setHidden(document.hidden);
+    clock.setHidden(openingSky || document.hidden);
     events.resetTimer();
     thunder.resetTimer();
     if(meter.enabled) meter.reset();
@@ -937,6 +950,10 @@ async function openTour(recovery,webgl,progress,recover) {
       if(!(error instanceof GraphicsError) && !webgl?.isContextLost()) throw error;
       recover(error);
       return;
+    }
+    if(ready && openingSky) {
+      openingSky=false;
+      requestAnimationFrame(()=>clock.setHidden(document.hidden));
     }
     if(ready && viewReady) {viewReady();viewReady=null;}
     // On a busy GPU the previous forest frame can still be on screen.

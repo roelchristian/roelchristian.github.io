@@ -503,6 +503,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     }
     calendar(u);
     if(u.solar) gl.uniform3fv(u.solar,light.solar);
+    if(u.sunBand) gl.uniform4fv(u.sunBand,light.sunBand);
     if(u.moonSun) gl.uniform3fv(u.moonSun,light.moonSun);
     if(u.moonDisc) gl.uniform4f(u.moonDisc,...light.moon,light.radius);
     if(u.nightLight) gl.uniform4f(u.nightLight,light.nightSky,light.fraction,light.lunar,light.sidereal);
@@ -573,7 +574,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const paused=wasRunning && !running;
     wasRunning=running;
     const relight=paused || report!==season || minutes!==litMinute && (!running || !light ||
-      (now-lastLight>=33 && Math.abs(minutes-litMinute)>=1/60));
+      // At fast time-lapse the disc can travel its own diameter
+      // between two ordinary lighting updates. Keep the shadow budget
+      // separate and track the low sun on every such displayed frame.
+      (now-lastLight>=33 || (light.sunBand[2]>.02 && Math.abs(minutes-litMinute)>.08))
+      && Math.abs(minutes-litMinute)>=1/60);
     if(relight) {
       season=report;
       light=daylight(minutes,day,report);

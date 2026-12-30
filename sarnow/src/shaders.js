@@ -1626,7 +1626,31 @@ void main(){
   vec3 water=mix(depth*ambientTint,reflection,min(.99,fresnel+.07*front.x));
   water+=vec3(.111,.141,.148)*(chop+.73*capillary-.865)*ambientTint*wind;
   water+=ambientTint*(.235*drops.z+.064*drops.x);
-  water+=.051*ripple.y*ambientTint+beam*(1.31*pow(gleam,218.)+.16*pow(gleam,31.));
+  // An oblique path of light breaks into short, wind-driven facets.
+  // The reflected skyline masks direct glitter when the Sun slips
+  // behind the western woods, well before the geometric sunset.
+  float grazing=sunBand.z*smoothstep(-.011,.012,solar.y);
+  float glint=1.31*pow(gleam,218.)+.16*pow(gleam,31.);
+  water+=.051*ripple.y*ambientTint+beam*glint*(1.-grazing);
+  if(grazing>.001 && distantWater<1. && dot(ray.xz,solar.xz)>.75) {
+    vec3 source=vec3(solar.x,-solar.y-sunBand.x,solar.z);
+    vec2 uv=.5+.5*lens*vec2(dot(source,mirrorRight),dot(source,mirrorUp))
+                    /max(.001,dot(source,mirrorForward));
+    float sight=1.;
+    if(all(lessThan(abs(uv-.5),vec2(.495)))) {
+      vec3 rim=textureLod(reflected,uv,0.).rgb;
+      sight=smoothstep(.59,.91,rim.r)*smoothstep(.3,.64,rim.g);
+    }
+    float alignment=abs(ray.x*solar.z-ray.z*solar.x);
+    float lane=1.-smoothstep(.012,.081+.095*wind,alignment);
+    float height=abs(ray.y+solar.y+sunBand.x);
+    float tail=1.-smoothstep(.008,.076+.24*wind,height);
+    float facet=smoothstep(.28,.63,chop-.7*capillary+.68*ripple.y);
+    float spark=lane*tail*(.16+1.65*facet);
+    vec3 tint=mix(vec3(1.,.73,.39),vec3(1.,.51,.186),sunBand.y);
+    float power=grazing*sunBand.w*(.035+.965*sight)*(1.-distantWater);
+    water+=power*(beam*.64*glint+tint*spark);
+  }
   // Restrict transparency to short downward views. Keep distant banks
   // readable and allow the submerged shingle to show below the ripples.
   float transmission=.77*shallow*(1.-fresnel)*smoothstep(.07,.49,-ray.y)
