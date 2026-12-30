@@ -1,10 +1,11 @@
+import {palacePortals} from './palacePortals.js';
 import {fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
 import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount} from './detail.js';
 import {holdLight,refreshMirror,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
-import {preparePalace,palaceWindows} from './palaceRender.js';
+import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
 import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
 import {poseBuffer,poseStud} from './studMotion.js';
@@ -193,6 +194,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   upload(clapper);
   const glazing=localMesh(buildGlass);
   upload(glazing);
+  let portalModel;
+  const portals=palacePortals(upload,(leaf,matrix)=>{
+    gl.uniformMatrix4fv(portalModel,false,matrix);
+    draw(leaf);
+  });
   const drawPeonies=peonyRenderer(gl,upload,terrain,commands);
   const drawForest=forestRender(gl,upload,terrain,()=>{last='';},commands);
   function draw(block) {
@@ -595,7 +601,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
           upload(panes);
         }
         set(palace);
-        gl.uniform1f(palace.u.fromGarden,camera.inPalace?0:1);
+        gl.uniform1f(palace.u.fromGarden,exteriorLight(camera));
         rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
         if(!outdoors) return;
@@ -677,6 +683,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         return d> -radius && Math.abs(dot(right))*fx<d+radius*Math.hypot(1,fx)
           && Math.abs(dot(u))*fy<d+radius*Math.hypot(1,fy);
       }
+      // Draw a single set of entrance leaves from either side, also
+      // when the interior itself has dropped out of the distant view.
+      portalModel=land.u.model;
+      portals(x,z,still,camera.palaceRise,landscape);
+      gl.uniformMatrix4fv(portalModel,false,resetModel);
       if(Math.hypot(x-latin.x,z-latin.z)<130) {
         gl.uniformMatrix4fv(land.u.model,false,clapperPose(towerBase,now/1000,still));
         draw(clapper);
@@ -743,6 +754,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         draw(panes);
+        portalModel=palace.u.model;
+        portals.glass(x,z,still,camera.palaceRise,seen);
+        gl.uniformMatrix4fv(portalModel,false,resetModel);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
         gl.bindVertexArray(null);

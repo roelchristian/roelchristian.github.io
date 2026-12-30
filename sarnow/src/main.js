@@ -13,7 +13,7 @@ import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeCloc
 import {atticRise} from './backStairPlan.js';
 import {cellarViews} from './cellarPlan.js';
 import {storey,armsView} from './palaceStairs.js';
-import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
+import {palaceOnFoot,crossPalace,thresholds} from './palaceAccess.js';
 import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
 import {shedFloor,atShedDoor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
@@ -108,6 +108,7 @@ function syncRide() {
   hint.textContent=camera.parish===vault || camera.parish===crypt?
     (touch?'Tap the prompt at the stair to return':'WASD to move · X at the stair to return'):
     camera.parish===funeral?(touch?'Tap the prompt by the four lifting rings':'E at the four lifting rings · X at the west door'):
+    camera.inPalace?'Walk through an outside door to leave':
     indoors()?(touch?'Tap the door prompt to leave':'WASD to move · X at an outside door to leave'):survey?'Choose a ground view to walk or ride':defaultHint;
   pads.setMounted(camera.mounted,survey,afloat);
   if(ride) {
@@ -199,7 +200,7 @@ function go(i) {
 function updateDoor(refresh=false, arrival=null) {
   const {x,z}=camera;
   const garden=!survey && glassRoom(x,z);
-  const footOnly=!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const footOnly=palaceOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -228,15 +229,14 @@ function updateDoor(refresh=false, arrival=null) {
   }
   bellButton.hidden=!camera.belfry || !!camera.stair;
   if(!door) return;
-  const site=serviceDoor(camera,survey)||seeDoor(camera,survey)||palaceDoor(camera,survey)||churchDoor(camera,survey);
+  const site=serviceDoor(camera,survey)||seeDoor(camera,survey)||churchDoor(camera,survey);
   if(!site) {
     if(!door.hidden) door.hidden=true;
     return;
   }
   const key=doorKey(site);
   const label=site.upper?(camera.parish===site.upper?'Descend to the '+site.name:'Return to the chapel'):
-    site.terrace?(camera.inPalace?'Step onto terrace':'Enter garden hall'):
-    (indoors()?'Leave ':'Enter ')+((site.service && site.label?.toLowerCase())||site.service|| (site.see?'Seehaus':site.palace?'palace':site.name||'church'));
+    (indoors()?'Leave ':'Enter ')+((site.service && site.label?.toLowerCase())||site.service|| (site.see?'Seehaus':site.name||'church'));
   if(!door.hidden && door.querySelector('span').textContent===label) return;
   door.setAttribute('aria-keyshortcuts',key);
   door.querySelector('kbd').textContent=key;
@@ -247,7 +247,7 @@ function doorKey(site) {
   return site?.upper && camera.parish===site.upper?'E':indoors()?'X':'E';
 }
 function useDoor() {
-  const site=serviceDoor(camera,survey)||seeDoor(camera,survey)||palaceDoor(camera,survey)||churchDoor(camera,survey);
+  const site=serviceDoor(camera,survey)||seeDoor(camera,survey)||churchDoor(camera,survey);
   if(site) passDoor(site);
 }
 function passDoor(site) {
@@ -440,10 +440,11 @@ function step(dt,still) {
     turned=false;
     return;
   }
+  const wasInPalace=camera.inPalace;
   travel(camera,dt,{f,r,footPace:pad.footPace,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,
     still,followRoads:settings.followRoads,turn:turn || turned},motion);
   turned=false;
-  updateDoor();
+  updateDoor(camera.inPalace!==wasInPalace);
   updateBoatAction();
   const water=motion.tooDeep?'deep':motion.wading?'ford':'';
   if(camera.water!==water) {
@@ -584,7 +585,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
   if(Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
   Object.assign(destinations,{inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
@@ -655,6 +656,12 @@ async function openTour(recovery,webgl,progress,recover) {
   if(entry==='ford' || entry==='shallows') {
     const [x,z,yaw]=entry==='ford'?[-646,-143,Math.PI/2]:[-3,314,Math.PI];
     Object.assign(camera,{x,z,yaw,pitch:-.25,y:ground(x,z)+eyeHeight(camera.mounted)});
+  }
+  if(entry==='court-door') {
+    // Start just clear of the dismount zone with an unobstructed approach.
+    const {x,z}=crossPalace(false,thresholds.find(site=>site.court));
+    Object.assign(camera,{x,z,pitch:.07,y:ground(x,z)+eyeHeight(camera.mounted)});
+    updateDoor();
   }
   if(entry==='terrace-door') Object.assign(camera,{yaw:0,pitch:.14});
   if(entry==='fountain') {

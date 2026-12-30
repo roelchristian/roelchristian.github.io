@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import {buildCourts} from '../src/buildings.js';
+import {canStand,ground} from '../src/estate.js';
+import {thresholds,crossPalace,palaceOnFoot} from '../src/palaceAccess.js';
+import {storey} from '../src/palaceStairs.js';
+import {position,resumePosition} from '../src/tourState.js';
+import {travel,eyeHeight} from '../src/travel.js';
+
+// The covered way adds its posts to the collision index during construction.
+buildCourts(()=>{});
+
+const close=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' differs from '+b);
+function visitor(site,offset=0) {
+  const c={...crossPalace(false,site),yaw:site.angle+Math.PI,pitch:.125,label:'Court',boats:[]};
+  c.x+=offset*site.dz;
+  c.z-=offset*site.dx;
+  c.y=ground(c.x,c.z)+eyeHeight(false);
+  return c;
+}
+
+// Cross each full reveal and come back without changing the view. Recheck
+// each position with the same validation used for a browser refresh.
+for(const site of thresholds) {
+  const {x,z,dx,dz,width}=site;
+  for(const offset of [.30-width/2,0,width/2-.30]) for(const footPace of [0,1,4]) {
+    const c=visitor(site,offset), yaw=c.yaw;
+    const distance=()=>(c.x-x)*dx+(c.z-z)*dz;
+    const start=distance();
+    assert(!palaceOnFoot(c.x,c.z));
+    for(const f of [1,-1]) {
+      const target=f===1?-site.depth-.2:start-.05;
+      while(f*(distance()-target)>0) {
+        const before=distance(),y=c.y;
+        travel(c,1/60,{f,footPace},{});
+        const d=distance();
+        assert(f*(before-d)>.02 && f*(before-d)<.15,'Blocked or displaced at '+[c.x,c.z]);
+        assert(Math.abs(c.y-y)<.07,'Height discontinuity at '+[c.x,c.z]);
+        close((c.x-x)*dz-(c.z-z)*dx,offset);
+        close(c.yaw,yaw);
+        close(c.pitch,.125);
+        assert.equal(c.inPalace,d<=0);
+        if(!c.inPalace && d<1.7) assert(palaceOnFoot(c.x,c.z));
+        const loaded=resumePosition(position(c,false,false));
+        assert(loaded,'Cannot resume at '+[c.x,c.z]);
+        assert.equal(loaded.inPalace,c.inPalace);
+        close(loaded.palaceRise,c.palaceRise);
+        close(loaded.x,c.x);
+        close(loaded.z,c.z);
+      }
+    }
+  }
+  // A visitor walking beside the doorway should encounter solid wall.
+  const c=visitor(site,width/2+.3);
+  travel(c,1,{f:1,quick:true},{});
+  assert(!c.inPalace && (c.x-x)*dx+(c.z-z)*dz>0);
+}
+
+// Stand beneath the portico, turn to look back across the court, move
+// sideways, then walk backwards through the entrance without a snap.
+const court=thresholds.find(d=>d.court);
+const c=visitor(court);
+travel(c,(-25.3-c.z)/2.65,{f:1},{});
+close(c.z,-25.3);
+assert(!c.inPalace && palaceOnFoot(c.x,c.z) && !canStand(c.x,c.z,true));
+c.yaw=0;
+for(let i=0;i<90;i++) travel(c,1/60,{},{});
+close(c.y,22.96+eyeHeight(false));
+travel(c,.25,{r:1},{});
+close(c.x,.6625);
+close(c.z,-25.3);
+close(c.y,22.96+eyeHeight(false));
+travel(c,1.25,{f:-1},{});
+assert(c.inPalace);
+close(c.y,22+eyeHeight(false));
+close(c.x,.6625);
+close(c.yaw,0);
+// The same axis upstairs ends at a window.
+Object.assign(c,{palaceRise:storey,y:c.y+storey});
+travel(c,1,{f:1,quick:true},{});
+assert(c.inPalace && c.z> -23.2);
+close(c.palaceRise,storey);
+// The flanks of both flights are too high to climb from the side.
+for(const sign of [-1,1]) {
+  assert(!canStand(3.18*sign,-26.7));
+  assert(!canStand(6.45*sign,11.2));
+  assert(canStand(6.45*sign,13.4));
+}
+console.log('Six continuous palace entrances, landing, jambs, stair heights and resumed visits passed.');

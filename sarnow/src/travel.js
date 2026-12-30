@@ -4,7 +4,7 @@ import {house} from './grounds.js';
 import {seeStep} from './seeAccess.js';
 import {clearFloor,upper,enterStair} from './belvedere.js';
 import {valleyLimit} from './valleyPlan.js';
-import {palaceStep} from './palaceAccess.js';
+import {palaceStep,palacePassage} from './palaceAccess.js';
 import {followRoad} from './roadFollow.js';
 import {loftHeight,onLoft,enterLoftStair} from './familyChapel.js';
 import {onDeck,enterTower} from './belfry.js';
@@ -45,7 +45,22 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
     let dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
-    const clear=(x,z)=>camera.service ? serviceStep(camera,x,z) : camera.belfry ? onDeck(x,z) : camera.loft ? onLoft(x,z) : camera.inSee ? seeStep(camera,x,z) : camera.gallery ? clearFloor(x,z,true) : camera.inPalace ? palaceStep(camera,x,z) : camera.inChurch ? inNave(x,z,camera.parish) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
+    const clear=(x,z)=>{
+      if(camera.service) return serviceStep(camera,x,z);
+      if(camera.belfry) return onDeck(x,z);
+      if(camera.loft) return onLoft(x,z);
+      if(camera.inSee) return seeStep(camera,x,z);
+      if(camera.gallery) return clearFloor(x,z,true);
+      if(camera.inChurch) return inNave(x,z,camera.parish);
+      // Test each axis of the same small step. Crossing changes the floor
+      // and map, leaving the remaining stride and viewing direction intact.
+      if(!riding) {
+        const passage=palacePassage(camera,x,z);
+        if(passage!==null) return passage;
+        if(camera.inPalace) return palaceStep(camera,x,z);
+      }
+      return canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
+    };
     const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));
     for(let i=0;i<n;i++) {
       // A gallop can cover more than a metre per frame. Limit the stride

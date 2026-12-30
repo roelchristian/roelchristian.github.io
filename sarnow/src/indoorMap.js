@@ -1,3 +1,4 @@
+import {openingAt,court,going,run} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {glassRoom,gardenMap} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
@@ -107,6 +108,13 @@ export function palaceRoom(x,z,rise=0) {
   const library=libraryLevel(x,z,rise);
   if(library) return '8 · '+library;
   const level=palaceLevel(rise)+1;
+  // Walls close the label grid. In an open reveal, use the room on
+  // the inner side so that crossing a sill does not flash “Passage”.
+  const entry=level===1 && openingAt(x,z);
+  if(entry) {
+    x=entry.x-entry.dx*(entry.depth+.12);
+    z=entry.z-entry.dz*(entry.depth+.12);
+  }
   const plan=plans[level],keys=plan.rooms;
   labels[level]??=roomLabels(plan,keys);
   const room=keys[labels[level][cell(-11-z,x)]-1];
@@ -165,6 +173,17 @@ function palace(ctx,c,rise,scale) {
   }
   marks(windows,c.glass);
   marks(outerDoors,c.route);
+  if(level===0) {
+    const plane=-11-court.z;
+    ctx.fillStyle=c.halo;
+    ctx.fillRect(plane-court.depth,-court.width/2,court.depth,court.width);
+    ctx.fillRect(plane,-3.18,run,6.36);
+    ctx.fillStyle=c.route;
+    for(let i=0;i<6;i++) {
+      ctx.fillRect(plane-(i+1)*court.depth/6,-court.width/2,.11,court.width);
+      ctx.fillRect(plane+run-i*going,-3.18,.11,6.36);
+    }
+  }
   ctx.fillStyle=c.stone;
   for(const [e,s,u,v] of furniture) ctx.fillRect(e,s,u-e,v-s);
   if(upper) {

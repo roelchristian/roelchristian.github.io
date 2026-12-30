@@ -113,19 +113,17 @@ export function lanterns({p,block}) {
 
 export function doorFurniture({p,block},light) {
   surface(18);
-  for(const s of [-1,1]) {
-    const x=s*.76, y=2.94;
-    // Backplate, swinging brass ring and strike.
-    light(p,x,y,.086,.109,[[0,.299],[.037,.265,brass],[.056,.233,oxide]],false,gold);
-    light(p,x,y-.281,.051,.052,[[0,.304],[.023,.232,brass]],false,brass);
-    light(p,x,y-.143,.122,.143,[[0,.33],[.012,.361,brass],[.032,.364,gold],[.05,.33,brass],[.033,.303,oxide]]);
-    block(x,y-.012,.317,.094,.064,.112,oxide);
-    const u=s*.116;
-    light(p,u,1.79,.032,.064,[[0,.253],[.018,.247,brass],[.028,.206,oxide]],false,brass);
-    light(p,u,1.8,.016,.017,[[0,.263]],false,0x27201a);
-    tri(p(u,1.81,.268),p(u-.015,1.754,.268),p(u+.015,1.754,.268),C.iron);
-    for(const h of [1.12,1.99,3.51]) for(const dx of [-.63,.63])
-      light(p,x+dx,h,.019,.019,[[0,.239],[.011,.203,oxide]],false,brass);
-  }
+  const x=.76, y=2.94;
+  // Backplate, swinging brass ring and strike.
+  light(p,x,y,.086,.109,[[0,.299],[.037,.265,brass],[.056,.233,oxide]],false,gold);
+  light(p,x,y-.281,.051,.052,[[0,.304],[.023,.232,brass]],false,brass);
+  light(p,x,y-.143,.122,.143,[[0,.33],[.012,.361,brass],[.032,.364,gold],[.05,.33,brass],[.033,.303,oxide]]);
+  block(x,y-.012,.317,.094,.064,.112,oxide);
+  const u=.116;
+  light(p,u,1.79,.032,.064,[[0,.253],[.018,.247,brass],[.028,.206,oxide]],false,brass);
+  light(p,u,1.8,.016,.017,[[0,.263]],false,0x27201a);
+  tri(p(u,1.81,.268),p(u-.015,1.754,.268),p(u+.015,1.754,.268),C.iron);
+  for(const h of [1.12,1.99,3.51]) for(const dx of [-.63,.63])
+    light(p,x+dx,h,.019,.019,[[0,.239],[.011,.203,oxide]],false,brass);
   surface(16);
 }

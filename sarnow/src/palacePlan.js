@@ -1,3 +1,4 @@
+import {outerDoors} from './palaceThresholds.js';
 import {inWell,galleryStep,galleryHeight,clearLibraryFoot} from './libraryGallery.js';
 import {northGround,northFirst} from './northWing.js';
 import {greatSaloonFurniture} from './greatSaloon.js';
@@ -16,12 +17,7 @@ export const firstFurniture=[...southFirst,...greatSaloonFurniture,...upperHallF
 // here so the plans, joinery and movement all use the same openings.
 export const columns=[[3.34,-4.72],[10.67,-4.72],[3.34,4.72],[10.67,4.72]];
 
-// Exterior openings are measured on the outer face. The doors and glass
-// close these walls; only an explicit crossing takes the walker outside.
-export const outerDoors=[
-  [13,0,'E',2.52], [-12,0,'W',2.54], [11.3,-42,'N',1.42],
-  [25.5,42,'S',1.7], [2.79,42,'S',1.64], [34,35.14,'E',1.46]
-];
+export {outerDoors};
 
 // The masonry thins above the principal cornice of the ground floor.
 // The two levels share the exterior survey and have independent partitions.

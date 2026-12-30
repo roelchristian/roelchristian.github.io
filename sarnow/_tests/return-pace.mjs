@@ -36,7 +36,7 @@ registerHooks({load(url,context,next) {
   const source=stubs[url.split('/').pop()];
   if(source) return {format:'module',shortCircuit:true,source};
   const mod=next(url,context);
-  if(url.includes('/src/main.js?')) mod.source+='\nexport {camera,passDoor,go,pads,updateDoor,useBoat};';
+  if(url.includes('/src/main.js?')) mod.source+='\nexport {camera,passDoor,go,pads,updateDoor,useBoat,step,keys};';
   return mod;
 }});
 let serial=0;
@@ -93,6 +93,26 @@ app.useBoat();
 assert.ok(!app.camera.boat && !app.camera.mounted && ride.disabled);
 app.go(court);
 assert.ok(app.camera.mounted && app.pads.read(0).galloping);
+// Ride to the steps and keep W held across both halls. No keypress,
+// pointer reset or mounting prompt should interrupt the crossing.
+app.go(court);
+Object.assign(app.camera,{x:0,z:-31,yaw:Math.PI,pitch:-.12});
+app.keys.add('KeyW');
+let dismounted=false,entered=false,terrace=false;
+for(let i=0;i<600 && app.camera.z<5;i++) {
+  app.step(1/60,false);
+  const {z,inPalace,mounted,pitch}=app.camera;
+  assert.equal(pitch,-.12);
+  assert.ok(node('#church-door').hidden);
+  if(z> -28 && z<4.6) assert(!mounted && ride.disabled);
+  if(z> -26 && z< -24.5) dismounted=!mounted && !inPalace;
+  if(z> -24 && z<2) entered=inPalace;
+  if(z>2.5 && z<4) terrace=!inPalace && !mounted;
+}
+app.keys.clear();
+assert(dismounted && entered && terrace && app.camera.z>=5);
+assert(app.camera.mounted && app.pads.read(0).galloping);
+assert.equal(app.pads.paces().footPace,3);
 // A reload inside must preserve both the indoor selection and the outdoor gallop.
 app.go(court);
 app.passDoor(thresholds.find(s=>s.court));

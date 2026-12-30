@@ -429,7 +429,7 @@ function enclosures() {
     block(0,2.95,0,w,.2,d,wood);
     roof(0,3.2,0,w+.31,d+.39,.93,long?w-1:.1,long?.1:d-1,slate);
     for(const i of [-1,1]) for(const j of [-1,1]) {
-      const u=i*(long?3.5:.94),v=j*(long?1.39:2.74);
+      const u=i*(long?3.5:.94),v=j*(long?d/2-.21:2.74);
       block(u,-.12,v,.23,3.24,.23,wood);
       block(u,0,v,.37,.39,.37,plinth);
       trees.push([x+u,z+v,.44]);
@@ -437,10 +437,6 @@ function enclosures() {
       quad(pt(0,2.03),pt(0,2.31),pt(.71,3),pt(.94,3),wood);
     }
   }
-  // Pantry doorway, cellar slide and the wicket beside the kitchen.
-  const wing=frame(42.26,22,0,-Math.PI/2);
-  wing.bay(37.5,.03,0,2.03,3.18,1,'door');
-  wing.bay(14.6,.03,0,1.74,2.86,1,'door');
   // Trough, cast-iron pump and the turned lip of the spout.
   const basin=terrain(84,-94),pump=terrain(84,-89);
   box(84,basin-.24,-94,1.63,.87,7.7,plinth);

@@ -1,6 +1,7 @@
+import {going,run} from './palaceThresholds.js';
 // Plate XIX. Local coordinates on each central projection are in metres,
 // with positive depth towards the court or the parterre respectively.
-import {quad,tri,ring,tint,surface,TAU} from './mesh.js';
+import {box,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {palaceLight} from './illumination.js';
 import {palette as C} from './palacePalette.js';
 import {courtArms,doorFurniture,lanterns} from './palaceOrnament.js';
@@ -125,44 +126,65 @@ function pediment(f,court) {
   courtArms(p,light);
 }
 
-function door({p,block,panel}) {
-  const spring=3.65,w=1.525,rise=1.20;
+// One half of the oak pair, in hinge coordinates. The back of the
+// panel and both sets of ironmongery travel with the same leaf.
+export function courtLeaf(span) {
+  const k=span/1.525,u=.76;
+  const p=(x,y,z)=>[span-x*k,y,.74*(z-.15)];
+  const block=(x,y,z,w,h,d,c)=>box(...p(x,y,z),w*k,h,d*.74,c);
   surface(17);
-  block(0,.96,.075,w*2,2.69,.15,0x301e15);
-  for(const s of [-1,1]) {
-    const u=s*.76;
-    // Recessed upper and lower panels, with bevels on all four sides.
-    surface(17);
-    block(u,1,.174,1.482,2.58,.054,oak);
-    for(const [y,h] of [[1.17,.69],[2.12,1.32]]) {
-      const corners=(inset,t)=>[[-1,0],[1,0],[1,1],[-1,1]].map(([a,b])=>
-        p(u+a*(.57-inset),y+h*b+(1-2*b)*inset,t));
-      let inner=corners(0,.201);
-      for(const [inset,t,col] of [[.036,.236,0x43291a],[.068,.241,0x906447],
-          [.095,.209,0x301e16],[.158,.23,0x573420]]) {
-        const outer=inner;
-        inner=corners(inset,t);
-        for(let i=0;i<4;i++) {
-          const j=(i+1)%4;
-          quad(outer[i],outer[j],inner[j],inner[i],col);
-        }
+  block(.7625,.989,.092,1.521,2.578,.15,0x301e15);
+  // Recessed upper and lower panels, with bevels on all four sides.
+  surface(17);
+  block(u,1,.174,1.482,2.58,.054,oak);
+  for(const [y,h] of [[1.17,.69],[2.12,1.32]]) {
+    const corners=(inset,t)=>[[-1,0],[1,0],[1,1],[-1,1]].map(([a,b])=>
+      p(u+a*(.57-inset),y+h*b+(1-2*b)*inset,t));
+    let inner=corners(0,.201);
+    for(const [inset,t,col] of [[.036,.236,0x43291a],[.068,.241,0x906447],
+        [.095,.209,0x301e16],[.158,.23,0x573420]]) {
+      const outer=inner;
+      inner=corners(inset,t);
+      for(let i=0;i<4;i++) {
+        const j=(i+1)%4;
+        quad(outer[i],outer[j],inner[j],inner[i],col);
       }
-      quad(...inner,tint(oak,.93));
     }
-    surface(18);
-    for(const [x,b,d,h,col] of [[.103,.24,.066,.21,bronze],[.143,.303,.14,.04,brass]])
-      block(s*x,2-h/2,b,.062,h,d,col);
-    ring(...p(s*.143,1.949,.373),.05,.065,.069,bronze,10);
-    ring(...p(s*.143,2.014,.373),.069,.044,.026,brass,10);
+    quad(...inner,tint(oak,.93));
+  }
+  surface(18);
+  for(const [x,b,d,h,col] of [[.103,.24,.066,.21,bronze],[.143,.303,.14,.04,brass]])
+    block(x,2-h/2,b,.062,h,d,col);
+  ring(...p(.143,1.949,.373),.05,.065,.069,bronze,10);
+  ring(...p(.143,2.014,.373),.069,.044,.026,brass,10);
+  doorFurniture({p,block},light);
+  surface(17);
+  block(u,1,.006,1.48,2.55,.04,oak);
+  for(const [y,h] of [[1.17,.69],[2.12,1.32]]) {
+    block(u,y,-.022,1.14,h,.03,0x49291b);
+    block(u,y+.052,-.044,1.03,h-.104,.026,0x895737);
+  }
+  surface(18);
+  block(.129,1.91,-.068,.09,.24,.08,bronze);
+  block(.203,2.05,-.13,.238,.045,.066,brass);
+}
+
+function door({p,block}) {
+  const spring=3.65,w=1.525,rise=1.20;
+  for(const s of [-1,1]) {
+    // The moulded stone opening is wider than the lined passage.
+    surface(17);
+    block(s*1.375,.96,.087,.30,2.606,.19,oak);
+    block(s*1.388,.97,.198,.178,2.59,.04,0x43291a);
+    block(s*1.388,1.04,.223,.129,2.45,.022,0x795035);
     surface(16);
     block(s*(w+.055),.96,.158,.11,2.69,.29,C.recess);
     block(s*(w+.205),.96,.226,.19,2.69,.28,stone);
     block(s*(w+.164),.96,.331,.061,2.69,.123,ivory);
     block(s*(w+.209),3.54,.25,.298,.11,.355,ivory);
   }
-  panel(0,1,.233,.045,2.56,0x472b19);
   block(0,3.566,.187,3.1,.084,.19,oak);
-  block(0,.935,.257,3.26,.069,.514,stone);
+  block(0,.94,.257,3.26,.035,.514,stone);
   spokes(p,spring,w,rise,.176,12,true);
   light(p,0,spring,w,rise,[[0,.177],[0,.235,C.recess],[.057,.25,C.frame],
     [.106,.35,shade],[.205,.37,ivory],[.25,.30,stone],[.31,.34,ivory],[.32,.019,stone]],true);
@@ -227,13 +249,13 @@ function porch({p,block}) {
 }
 
 function steps({p,block}) {
-  // Six 160 mm risers within the existing 2.82 m run. Stagger the joints.
+  // The top flags form a level landing between the porch columns.
   for(let i=0;i<6;i++) {
-    const y=(i+1)*.16,d=2.82-i*.438,n=i%2?5:4;
+    const y=(i+1)*.16,d=run-i*going,n=i%2?5:4;
     block(0,-.03,(d-.045)/2,6.33,y-.036,d-.045,C.plinth);
     for(let j=0;j<n;j++) {
-      const run=i===5?d:.448;
-      block((j-(n-1)*.5)*6.36/n,y-.066,d-run/2,6.36/n-.008,.066,run,
+      const depth=i===5?d:going+.01;
+      block((j-(n-1)*.5)*6.36/n,y-.066,d-depth/2,6.36/n-.008,.066,depth,
         tint(stone,[.933,.971,.95,1][(j+i)%4]));
     }
   }
@@ -241,11 +263,11 @@ function steps({p,block}) {
     const u=s*3.54;
     for(const [y,h,w,col] of [[-.05,.27,.73,C.plinth],[.22,.825,.612,stone],
       [1.045,.08,.68,shade],[1.125,.089,.755,ivory],[1.214,.07,.556,stone]])
-      block(u,y,2.46,w,h,w,col);
-    ring(...p(u,1.284,2.46),.192,.068,.146,shade,12);
+      block(u,y,run-.36,w,h,w,col);
+    ring(...p(u,1.284,run-.36),.192,.068,.146,shade,12);
     for(let i=-4;i<5;i++) {
       const a=i*Math.PI/10,b=a+Math.PI/10;
-      ring(...p(u,1.646+.32*Math.sin(a),2.46),.32*Math.cos(a),
+      ring(...p(u,1.646+.32*Math.sin(a),run-.36),.32*Math.cos(a),
         .32*(Math.sin(b)-Math.sin(a)),i===4?.017:.32*Math.cos(b),stone,14);
     }
   }
@@ -255,7 +277,6 @@ export function buildFronts(east,west) {
   pediment(east,true);
   pediment(west,false);
   door(east);
-  doorFurniture(east,light);
   lanterns(east);
   porch(east);
   steps(east);

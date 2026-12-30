@@ -56,10 +56,13 @@ for(const door of thresholds) {
   assert.equal(indoorTitle(outside),null);
 }
 const walker={...crossPalace(true,thresholds.find(d=>d.court)),y:23.69};
-for(let i=0;i<30;i++) travel(walker,.1,{f:1,quick:true},{});
+for(let i=0;i<24;i++) travel(walker,.1,{f:1,quick:true},{});
 assert.equal(palaceRoom(walker.x,walker.z),'3 · Garden hall');
 assert.equal(walker.y,23.69);
 assert.equal(palaceDoor(walker).z,2.5);
+for(let i=0;i<6;i++) travel(walker,.1,{f:1,quick:true},{});
+assert.equal(walker.inPalace,false);
+assert.ok(Math.abs(walker.z-4.75)<1e-6);
 for(const parish of [latin,greek])
   assert.equal(indoorTitle({inChurch:true,parish}),parish.label);
 assert.equal(indoorTitle({x:-31,z:309}),'Boathouse');

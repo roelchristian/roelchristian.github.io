@@ -8,7 +8,7 @@ import {stairWells,storey} from './palaceStairs.js';
 import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
 
 export function palaceLayout() {
-  return JSON.stringify([2,cellarPlan,atticPlan,groundPlan,firstPlan,groundFurniture,firstFurniture,stairWells,storey,palaceFragment]);
+  return JSON.stringify([3,cellarPlan,atticPlan,groundPlan,firstPlan,groundFurniture,firstFurniture,stairWells,storey,palaceFragment]);
 }
 
 // Keep triangle order (including coplanar details) and bound consecutive

@@ -1,3 +1,4 @@
+import {court,going,run,landing,height as courtHeight} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
 import {hillSheet} from './hillWalk.js';
 const hillTrack=`
@@ -183,7 +184,9 @@ void main(){
     pos=(model*vec4(vertex,1.)).xyz;
     n=mat3(model)*n;
     // Keep the grain attached to each piece of timber as the boat turns.
-    pictureUV=paint.a==24.?vec2(vertex.x+vertex.y,vertex.z):vec2(vertex.z+vertex.y,vertex.x);
+    // Moving terrace panes keep the glazing coordinates supplied by the joinery.
+    if(paint.a==17.) pictureUV=vertex.xy;
+    else if(paint.a!=66.) pictureUV=paint.a==24.?vec2(vertex.x+vertex.y,vertex.z):vec2(vertex.z+vertex.y,vertex.x);
   }
 #ifndef PALACE_INTERIOR
   if(paint.a==6.){
@@ -627,19 +630,24 @@ void main(){
   }else if(type==12.){ // Limewash, struck courses and weather beneath the cornices
     float y=pos.y-22., u=abs(N.z)>abs(N.x)?pos.x:pos.z;
     vec2 uv=vec2(u,y);
-    float bloom=noise(uv*.65)-.5, run=noise(uv*vec2(6.,.41))-.5;
-    float grain=noise(uv*103.)-.5;
-    float sand=noise(uv*31.)-.5;
-    float chalk=noise(uv*3.3+vec2(.17*sand,.16*bloom))-.5;
-    base+=.085*grain+.068*sand+.052*chalk+.052*bloom+.032*run;
+    // Ochre varies between batches of limewash. Follow the float with
+    // shorter marks and keep its sandy tooth finer than the pigment.
+    float bloom=noise(uv*.65+tex*.13)-.5;
+    float run=noise(uv*vec2(8.3,.48)+.25*bloom)-.5;
+    float sand=noise(uv*103.)-.5;
+    float skim=noise(uv*vec2(6.,27.)+vec2(.34*tex,1.3*bloom))-.5;
+    float chalk=noise(uv*3.3+vec2(.23*skim,.32*bloom))-.5;
+    base+=vec3(.023,.005,-.022)+vec3(.044,.068,.094)*bloom;
+    base+=.068*sand+.066*skim+.046*chalk+.043*run;
+    float sheltered=0.;
     // Same six elevation strips as palaceWeather.js. Omit the narrow
     // returns of the central projection, which have no windows.
     bool side=abs(N.x)>.8;
     if(!side || abs(pos.x)>27.) {
       float row=side?(abs(pos.x)>36.?2.:4.)+step(0.,pos.x):step(0.,N.z);
       vec2 lookup=vec2(.5+(side?pos.z+22.:pos.x)/96.,(row+y/14.)/6.);
-      float occlusion=texture(weather,lookup).r;
-      base*=1.-occlusion*(.9-.29*direct+.17*run);
+      sheltered=texture(weather,lookup).r;
+      base*=1.-sheltered*(1.-.32*direct+.31*run);
     }
     float reveal=min(abs(y-5.34),abs(y-11.07));
     // The deep soffit shades the portal even when the sun is behind the house.
@@ -648,11 +656,18 @@ void main(){
       base*=1.-.29*soffit*smoothstep(1.3,5.3,y)*(1.-smoothstep(5.4,5.9,y));
     }
     base*=1.-(.19+.085*run)*exp(-4.7*reveal);
+    // Rain picks out the old runnels and splashes above the plinth.
+    float splash=1.-smoothstep(1.33,1.73,y+.14*chalk+.16*run);
+    base*=1.-vec3(.11,.096,.072)*splash-front.y*(.036+.035*run+.21*sheltered+.06*splash);
     if(y<5.34) {
-      float joint=fract((y-1.34)*2.25)-.5;
-      float px=clamp(fwidth(y)*2.25,.005,.35);
-      float cut=(1.-smoothstep(.015,.05+px,abs(joint)))*(1.-smoothstep(.18,.35,px));
-      base*=1.+cut*mix(.1,-.34,smoothstep(-px,px,joint));
+      // Fine staggered perpends between the deeper ruled courses.
+      vec2 block=vec2(u/1.34,(y-1.34)*2.25+.5);
+      vec2 px=clamp(fwidth(block),.002,.35);
+      block.x+=.5*mod(floor(block.y),2.);
+      vec2 joint=fract(block+.5)-.5+vec2(.002,.006)*skim;
+      vec2 cut=(1.-smoothstep(vec2(.002,.012),vec2(.008,.042)+px,abs(joint)))*
+        (1.-smoothstep(vec2(.025,.16),vec2(.095,.35),px));
+      base*=1.+cut.y*mix(.104,-.32,smoothstep(-px.y,px.y,joint.y))-.13*cut.x;
     }
   }else if(type==13. || type==14.){ // Ashlar plinth and terrace flags
     vec2 uv=type==13.?vec2(abs(normal.z)>abs(normal.x)?local.x:local.z,local.y-22.):local.xz;
@@ -665,8 +680,25 @@ void main(){
     float grit=noise(face*92.);
     float spots=noise(face*21.+.09*tex)-.5;
     base+=.085*(grit-.5)+.079*spots-.09*smoothstep(.7,.95,grit);
-    base+=.065*tex+.095*stone-.114*max(line.x,line.y)*(1.-smoothstep(.045,.15,max(px.x,px.y)));
+    float seam=max(line.x,line.y)*(1.-smoothstep(.045,.15,max(px.x,px.y)));
+    base+=.065*tex+.095*stone-.114*seam;
     if(type==13.) base*=.79+.21*smoothstep(-.13,.48,local.y-22.);
+    if(abs(pos.x)<42.5 && abs(pos.z+18.)<29.) {
+      // Open bedding and iron flecks in the plinth. The damp line rises
+      // higher at the joints, where the mortar draws water up.
+      float bed=noise(face*vec2(.89,6.1)+stone+.34*tex)-.5;
+      base+=vec3(.064,.081,.106)*bed-vec3(.043,.065,.087)*smoothstep(.36,.58,spots+.31*bed+.13*(grit-.5));
+      if(type==13.) {
+        float h=pos.y-(pos.z>3.?20.51:22.);
+        float damp=1.-smoothstep(.16,.53,h+.34*bed+.1*spots-.1*seam);
+        float lip=smoothstep(.93,1.16,h);
+        base*=1.-.16*lip-vec3(.14,.114,.079)*damp-front.y*(.076+.12*damp+.1*seam);
+      } else {
+        float wall=abs(pos.x)<10.?2.5:abs(pos.x)<28.?0.:2.;
+        float verge=1.-smoothstep(.08,.67,pos.z-wall+.13*bed);
+        base*=1.-.14*verge-.08*seam;
+      }
+    }
   }else if(type==15.){ // Reflected sky, broken by uneven panes and the far tree line
     vec3 ray=reflect(-normalize(view),N);
     float u=abs(N.z)>abs(N.x)?pos.x:pos.z;
@@ -694,9 +726,41 @@ void main(){
     float limestone=smoothstep(.37,.68,base.r);
     base+=mix(.024*tooth,.051*bed+.072*tooth+.065*(fleck-.5)-.092*smoothstep(.72,.96,fleck),limestone);
     if(pos.y<23.54) base*=.96+.04*smoothstep(22.,23.54,pos.y);
+    if(abs(pos.x)<42.6 && abs(pos.z+16.)<31. && limestone>.5 && abs(base.g-base.r)<.13) {
+      // Shell fragments interrupt the bedding of the cut faces. Keep
+      // the pale lime dressings distinct from the warmer field plaster.
+      float strata=noise(stone*vec2(1.7,4.5)+.33*bed)-.5;
+      base+=vec3(.032,.046,.073)*strata-vec3(.077,.087,.104)*smoothstep(.43,.64,tooth+.42*strata);
+      float wet=front.y*(1.-cycle.w);
+      base*=1.-wet*(.042+.126*max(N.y,0.)+.038*bed);
+      // The centres of the two stairs are scoured by use. Dirt settles
+      // at the backs of the treads and rain glances off the worn nosings.
+      bool porch=pos.z<${court.z} && pos.z>${(court.z-run-.01).toFixed(3)} && abs(pos.x)<3.19 && pos.y<23.;
+      bool west=pos.z>10.1 && pos.z<13.56 && abs(pos.x)<6.46 && pos.y<22.;
+      if((porch || west) && N.y>.96) {
+        float level=round(abs(pos.y-22.)/.16);
+        // Garden treads project 41.5 mm beyond each 425 mm riser.
+        float nose=porch ? pos.z-(${(court.z-run).toFixed(3)})-(level-1.)*${going}
+                          : 10.1415+level*.425-pos.z;
+        float depth=porch ? (pos.y>${(22+courtHeight-.01).toFixed(2)} ? ${landing} : ${going}) : .425;
+        float tread=1.-smoothstep(.25,porch?1.85:3.5,abs(pos.x)+.23*bed+.07*tooth);
+        float polish=tread*(1.-smoothstep(.025,.25,nose+.035*bed));
+        base*=1.-(.14+.044*bed)*smoothstep(depth-.14,depth,nose);
+        base+=.045*polish-.046*(1.-tread);
+        base+=vec3(.12,.14,.16)*wet*(.56+.44*polish)*pow(1.-clamp(dot(N,normalize(view)),0.,1.),2.);
+      }
+    }
   }else if(type==17.){ // Oak stiles, rails and raised panels
     float v=pos.y-22., u=abs(N.x)>.7?pos.z:pos.x;
     bool rail=pos.x<41. && abs(N.z)>.7 && (v<1.17 || (v>1.86 && v<2.12) || v>3.44);
+    // Follow the stiles as each leaf swings. A world-space projection
+    // would stretch the oak across the door and flip it at 45 degrees.
+    if(model[3].w>0.) {
+      u=pictureUV.x;
+      rail=pos.z< -23. && abs(pos.x)<1.6 ? (v<1.17 || (v>1.86 && v<2.12) || v>3.44)
+        : pos.z>1. && abs(pos.x)<1.6 ? (v<.2 || (v>1.08 && v<1.25) || v>3.02)
+        : (v<.23 || (v>.94 && v<1.13) || v>2.62);
+    }
     vec2 wood=rail?vec2(v,u):vec2(u,v);
     if(abs(pos.x-54.5)<.6 && pos.z>23. && pos.z<56.) wood=vec2(abs(N.y)>.7?pos.x:pos.y,pos.z);
     float quarter=noise(wood*vec2(6.,1.2));

@@ -1,3 +1,4 @@
+import {palacePortals} from './palacePortals.js';
 import {fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
 import {hillSheet,hillMask} from './hillWalk.js';
 import {raster} from './raster.js';
@@ -13,7 +14,7 @@ import {wicketAngles} from './roseWall.js';
 import {sapling,spacing} from './woodland.js';
 import {clearCentre,valleyLimit} from './forestPlan.js';
 import {buildInterior} from './palaceInterior.js';
-import {palaceVisibility,palaceWindows} from './palaceRender.js';
+import {palaceVisibility,palaceWindows,doorDistance} from './palaceRender.js';
 import {palaceDoors} from './palaceDoors.js';
 import {buildCrypt} from './gardenCrypt.js';
 import {buildFamilyVault} from './familyVault.js';
@@ -132,7 +133,7 @@ function grove(i,j) {
 
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
-  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,drawLeaf,horse,last='';
+  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
   let movingStud=false,lastStud=0;
@@ -213,7 +214,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const halfX=w/(2*focal),halfY=h/(2*focal);
     const side=Math.min(w,h);
     const seen=viewTest([x,y,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
-    const visible=inPalace?palaceVisibility(camera,seen):seen;
+    const approach=!enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
+    const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace && palaceWindows(camera,seen);
     if(!enclosed || (inPalace && y>=21.9)) outside();
     const sky=daylight(minutes,weather.day);
@@ -267,9 +269,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       return true;
     }
-    function draw(mesh,matrix,cutCellar=false,throughGlass=false) {
+    function draw(mesh,matrix,cutCellar=false,throughGlass=false,roomView=false) {
       if(!matrix && (!mesh.runs.length || !seen(mesh.bounds))) return;
-      const inside=enclosed && !throughGlass;
+      const inside=roomView || (enclosed && !throughGlass);
       const test=throughGlass?throughWindow:visible;
       const {xyz,bytes,normals,runs,sizes}=mesh;
       if(mesh.rigs.length) {
@@ -282,7 +284,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const distance=matrix?0:Math.max(0,x-run.r,run.l-x,y-run.t,run.b-y,z-run.f,run.n-z);
         const limit=distance*(distance>100?1.4-.66*high:.64)/focal;
         if(run.max<limit || distance>horizon) continue;
-        if(!matrix && (hidden(run) || (inPalace && !test(run)))) continue;
+        if(!matrix && (hidden(run) || ((roomView || inPalace) && !test(run)))) continue;
         for(let i=run.start;i<run.end;i+=3) {
           if(sizes[i/3]<limit) continue;
           const a=i*20,kind=bytes[a+19];
@@ -319,13 +321,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)/hazeRange);
           let r=bytes[a+16],g=bytes[a+17],b=bytes[a+18];
           // In the WebGL mesh some colours encode atlas coordinates or a binding index.
-          if(inPalace && inside && kind===67) {
+          if(roomView && kind===67) {
             const col=bindings[b&15]??0x744331;
             r=col>>16;g=(col>>8)&255;b=col&255;
-          } else if(inPalace && inside && (kind===68 || kind>=101 && kind<=108 && kind!==107)) {
+          } else if(roomView && (kind===68 || kind>=101 && kind<=108 && kind!==107)) {
             r=213;g=191;b=151;
-          } else if(inPalace && inside && kind===66) {r=238;g=242;b=244;}
-          else if((!inPalace || throughGlass) && !service && (kind===60 || kind>=63 && kind<=65)) {
+          } else if(roomView && kind===66) {r=238;g=242;b=244;}
+          else if(!roomView && !service && (kind===60 || kind>=63 && kind<=65)) {
             r=161;g=122;b=78;
           }
           if(!inside && (kind===3||kind>=70&&kind<80)) {
@@ -357,12 +359,17 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       if(meter.enabled && total) meter.count(3*total);
     }
-    if(!inPalace) doors?.reset();
+    drawLeaf=draw;
+    if(!enclosed || throughWindow) {
+      portals??=palacePortals(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,true));
+      portals(x,z,still,camera.palaceRise,throughWindow || seen);
+    }
+    if(inPalace || approach) {
+      draw(room('palace',buildInterior),null,false,false,true);
+      doors??=palaceDoors(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,false,true));
+      doors(x,z,still,camera.palaceRise,visible,inPalace);
+    } else doors?.reset();
     if(inPalace) {
-      draw(room('palace',buildInterior));
-      drawLeaf=draw;
-      doors??=palaceDoors(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m));
-      doors(x,z,still,camera.palaceRise,visible);
       // Use the same park and lake behind open casements in software.
       if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
     } else if(service==='mill') {

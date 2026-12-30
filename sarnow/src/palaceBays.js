@@ -2,12 +2,12 @@ import {terraceDoor} from './terraceDoor.js';
 import {palaceLight} from './illumination.js';
 import {gardenShield} from './palaceOrnament.js';
 import {quad, tri, ring, surface, tint, randomStream} from './mesh.js';
-import {recordOpening} from './palaceWeather.js';
+import {recordOpening,recordProjection} from './palaceWeather.js';
 import {palette as C} from './palacePalette.js';
 
 // All dimensions are local to a face. The same opening can be set into a
 // wing or into a projecting bay without changing the depth of its reveals.
-export function decorateBays({p,block,panel},width,count,special='') {
+export function decorateBays({p,block,panel},width,count,special='',entries=[]) {
   const east=special==='east', west=special==='west', end=special==='end'||special==='southEnd';
   const south=special==='south', outer=south||special==='north';
   const inner=special==='southReturn'||special==='northReturn';
@@ -58,13 +58,19 @@ export function decorateBays({p,block,panel},width,count,special='') {
   }
 
   const apertures=[[],[]];
+  for(const {u,court,terrace,width} of entries) {
+    if(terrace) continue; // the glazed garden door uses the arched window surround
+    const r=court?1.525:width/2,foot=court?.96:0,y=court?3.65:3.44,rise=court?1.20:0;
+    apertures[0].push([u-r,u+r,foot,y,rise]);
+    recordOpening(p,u,foot,r,y+rise,rise);
+  }
   function window(u,v,w,upper,arch,door,ornate,top=upper?10.14:4.79) {
     const r=w/2, rise=arch?w*.375:0;
-    const y=top-rise, foot=door?v+.69:v;
+    const y=top-rise, foot=west && door?3.26:door?v+.69:v;
     const rows=y-foot<2.6 ? 3 : 4;
     const glass=tint(C.glass,.80+.31*rand());
     recordOpening(p,u,v,r,top,rise);
-    apertures[Number(upper)].push([u-r,u+r,foot,y,rise]);
+    apertures[Number(upper)].push([u-r,u+r,west && door?0:foot,y,rise]);
     surround(u,v,r,y,rise);
     // Only the axial bay of the garden hall reaches the pavement.
     const [sx,,sz]=p(u,v,0);
@@ -107,7 +113,7 @@ export function decorateBays({p,block,panel},width,count,special='') {
       block(u,top+.46,.177,.4,.045,.36,C.ivory);
     }
     if(west && door) {
-      block(u,v-.1,.2,w+.49,.1,.58,C.stone);
+      block(u,-.044,.2,w+.49,.081,.58,C.stone);
       terraceDoor(block,w,y,false);
       return;
     }
@@ -145,6 +151,7 @@ export function decorateBays({p,block,panel},width,count,special='') {
   }
 
   function pilaster(u) {
+    recordProjection(p,u,.31,1.4,10.66);
     block(u,1.4,.16,.62,9.26,.36,C.ivory);
     for(const [v,w,h,d,c] of [
       [west?0:1.1,.84,west?1.44:.34,.41,C.stone],[1.44,.9,.1,.45,C.ivory],
@@ -233,6 +240,7 @@ export function decorateBays({p,block,panel},width,count,special='') {
     function fill(a,b,y,h) {
       if(b-a>.0001 && h>.0001) panel((a+b)/2,y,0,b-a,h,paint);
     }
+    apertures[level].sort((a,b)=>a[0]-b[0]);
     for(const [a,b,foot,head,rise] of apertures[level]) {
       fill(start,a,bottom,top-bottom);
       fill(a,b,bottom,foot-bottom);

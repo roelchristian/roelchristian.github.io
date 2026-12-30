@@ -196,7 +196,9 @@ wall(52,-48,58.5,-48,1.65);wall(63,-48,68,-48,1.65);
 wall(92,-81,92,-99,1.65);wall(92,-81,133,-81,1.65);
 wall(92,-108,92,-157,1.65);wall(92,-157,130,-157,1.65);
 wall(92,-55,92,-69,1.65);
-export const crossings=[[47,-37.5,10,3.2],[61,-50.5,2.15,7]];
+// The pantry and kitchen doors are a metre out of line. Extend the
+// roof to cover both jambs while retaining the original kitchen side.
+export const crossings=[[47,-37,10,4.2],[61,-50.5,2.15,7]];
 export const roses=[];
 for(const x of [47.8,61.3]) for(const z of [26,37,48,59]) roses.push([x,z]);
 

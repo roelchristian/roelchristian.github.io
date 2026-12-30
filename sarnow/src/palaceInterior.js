@@ -10,6 +10,7 @@ import {buildCentralRooms,centralLighting} from './centralRooms.js';
 import {buildMainPassage,passageLighting} from './mainPassage.js';
 import {buildUpperHall} from './upperHall.js';
 import {terraceDoor} from './terraceDoor.js';
+import {buildCourtSteps} from './palacePorch.js';
 import {buildLibrary,libraryGLSL} from './library.js';
 import {box,quad,tri,surface} from './mesh.js';
 import {buildHalls} from './halls.js';
@@ -35,7 +36,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
   const sill=attic?1.04:door?0:short?2.56:upper?1.11:1.21;
   const head=attic?2.39:upper?(short?4.24:4.76):hall?4.32:door?3.44:4.05;
   const terrace=door && side==='W';
-  const glazed=door?(terrace?1.24:head-.59):sill;
+  const glazed=door?(terrace?3.26:head-.59):sill;
   if(panes) {
     // A single transparent surface per window, with normalised pane
     // coordinates for the chilled edges. No front/back double tint.
@@ -44,7 +45,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
     const a=pt(-half,glazed),b=pt(half,glazed),l=pt(-half,head),r=pt(half,head);
     if(panes!==true) {
       panes.push({across:!!ds,sign:ds?-ds:de,
-        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:a[1],t:r[1],
+        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:door?22:a[1],t:r[1],
         n:Math.min(a[2],r[2]),f:Math.max(a[2],r[2])});
       return;
     }
@@ -94,6 +95,13 @@ function lining([e,s,side,w],door,plan,panes=false) {
     block(0,head+.13,.119,w+.47,.058,.244,shade);
     block(0,head+.188,.126,w+.51,.056,.258,frame);
   }
+  // The moving pair is at the outer face of each reveal. Continue the
+  // floor to the sill. The court has its own flight down to the hall.
+  if(door && !hall) {
+    surface(14,3);
+    block(0,-.072,-reveal/2,w+.02,.088,reveal+.05,0xcab899);
+    surface(113,palaceLight(s,-11-e,upper));
+  }
   if(terrace) {
     block(0,0,.179,w+.04,.018,.39,oak);
     terraceDoor(block,w,head,true);
@@ -104,22 +112,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
   if(!terrace && glazed<transom) {
     for(const h of [1,2]) block(0,glazed+h*(transom-glazed)/3,.09,w,.034,.047,frame);
   }
-  if(!door) {
-    block(0,sill-.105,.119,w+.37,.105,.27,frame);
-    return;
-  }
-  surface(61,3);
-  block(0,0,.038,w,glazed,.105,0x482e21);
-  for(const sign of [-1,1]) {
-    const x=sign*w/4;
-    block(x,0,.109,half-.024,glazed,.061,oak);
-    for(const [y,h] of [[.115,.62],[.95,glazed-1.13]]) if(h>.05) {
-      block(x,y,.15,half-.195,h,.035,0x49291b);
-      block(x,y+.052,.163,half-.286,h-.104,.043,0x895737);
-    }
-    block(sign*.108,.99,.153,.084,.24,.082,0xbe914f);
-    block(sign*.169,1.113,.21,.19,.045,.066,0xe7bf70);
-  }
+  if(!door) block(0,sill-.105,.119,w+.37,.105,.27,frame);
 }
 
 function glazing(panes) {
@@ -141,6 +134,7 @@ export function buildInterior() {
     for(const window of plan.windows) lining(window,false,plan);
     for(const door of plan.outerDoors) lining(door,true,plan);
   }
+  buildCourtSteps();
   buildPalaceStairs();
   buildLibrary();
   buildHalls();
@@ -270,15 +264,15 @@ void main() {
     float alpha=.072+.055*ripple+.39*graze+.23*glint+.10*streak*dusk+.28*fromGarden;
     // From outdoors, cool reflections mask the unlit rooms. Hold back
     // the tint close to the glass so the joinery and drapery show through.
-    if(fromGarden>.5 && dusk>0. && !attic) {
+    if(fromGarden>0. && dusk>0. && !attic) {
       vec3 lamp=windowLight(round(room));
       float lit=smoothstep(0.,.43,lamp.r);
       float farPane=smoothstep(3.,26.,length(view));
       vec3 night=vec3(.039,.061,.092)+.045*streak+.023*ripple;
       night+=lamp*(.97+.17*tex-.21*graze);
       night+=vec3(.15,.19,.24)*(frost+.4*breath+drops);
-      glass=mix(glass,night,dusk);
-      alpha=mix(alpha,mix(.74,.32,lit)+farPane*mix(.14,.39,lit)+.1*graze,dusk);
+      glass=mix(glass,night,dusk*fromGarden);
+      alpha=mix(alpha,mix(.74,.32,lit)+farPane*mix(.14,.39,lit)+.1*graze,dusk*fromGarden);
     }
     alpha+=.07*(1.-smoothstep(0.,.09,border))+.19*breath+.62*frost+.4*drops;
     color=vec4(glass,clamp(alpha,.055,.91));
@@ -451,9 +445,9 @@ void main() {
   }
   // Deep jambs fill most of an oblique view. Give them the spill from
   // their own window instead of the ambient light of the occupied rooms.
-  if(fromGarden>.5 && dusk>0.) {
+  if(fromGarden>0. && dusk>0.) {
     vec3 spill=type==113.?windowLight(round(room)):vec3(0.);
-    lit=mix(lit,base*(vec3(.085,.125,.19)+.91*spill)+.12*lit,dusk);
+    lit=mix(lit,base*(vec3(.085,.125,.19)+.91*spill)+.12*lit,dusk*fromGarden);
   }
   color=vec4(lit,1.);
 }`;

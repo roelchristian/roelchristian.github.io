@@ -1,3 +1,4 @@
+import {thresholds} from './palaceThresholds.js';
 import {paneBounds} from './palaceInterior.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
@@ -51,12 +52,27 @@ export function palaceVisibility(camera,seen) {
   return wallVisibility(camera,inView,partitions);
 }
 
+// The survey planes lie inside deep reveals. Blend the night lighting
+// across each doorway and keep both views available between its jambs.
+export function doorDistance({x,y,z}) {
+  if(y<22 || y>25.5 || Math.abs(x)>52 || z< -56 || z>13) return Infinity;
+  let distance=Infinity;
+  for(const site of thresholds) distance=Math.min(distance,Math.hypot(x-site.x,z-site.z));
+  return distance;
+}
+export function exteriorLight(camera) {
+  if(camera.inPalace) return 0;
+  const t=Math.max(0,Math.min(1,(doorDistance(camera)-1.4)/3.6));
+  return t*t*(3-2*t);
+}
+
 // Reuse the actual glazing rectangles. A view entirely inside a room
 // needs neither the outdoor scene nor its shadow and reflection passes.
 // Keep a margin around the jambs and retain any partially visible batch.
 export function palaceWindows(camera,seen) {
   const {x,y,z}=camera;
   if(y<21.9) return null;
+  if(doorDistance(camera)<3.1) return seen;
   const visible=palaceVisibility(camera,seen),windows=[];
   for(const pane of paneBounds) {
     const {across,sign}=pane;

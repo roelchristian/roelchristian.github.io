@@ -1,8 +1,9 @@
-import {clearOpenings} from './palaceWeather.js';
+import {clearOpenings,recordProjection} from './palaceWeather.js';
 import {palette as C} from './palacePalette.js';
 import {decorateBays} from './palaceBays.js';
 import {buildRoofs} from './palaceRoofs.js';
 import {buildFronts} from './palaceFronts.js';
+import {thresholds} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface} from './mesh.js';
 
 // Retain the garden chapel’s joinery and palette.
@@ -111,6 +112,7 @@ function footing({block},width,openings) {
 }
 
 function downpipe({p,block},u) {
+  recordProjection(p,u,.074,1.19,11.54);
   const metal=0x655f52;
   ring(...p(u,.14,.33),.074,11.16,.074,metal,9);
   for(const [v,h,r] of [[.16,1.03,.095],[1.19,.098,.114],[11.3,.24,.19],[11.54,.22,.205]])
@@ -121,38 +123,46 @@ function downpipe({p,block},u) {
   }
 }
 
-// Low thresholds at stair B and the east end of the south passage.
-function serviceDoor({block,panel}) {
-  block(0,.015,.2,2.21,.115,.41,C.stone);
-  block(0,.13,.13,2.06,3.95,.29,C.stone);
-  panel(0,.13,.282,1.74,3.75,C.recess);
-  for(const s of [-1,1]) {
-    const u=s*.401;
+// Sills, jambs and fixed transoms of the four service entrances.
+function serviceDoor({block,panel},u,w) {
+  surface(16);
+  block(u,-.044,.2,w+.57,.083,.45,C.stone);
+  for(const sign of [-1,1]) {
+    block(u+sign*(w/2+.099),.03,.13,.198,3.41,.29,C.stone);
+    block(u+sign*(w/2+.049),.03,.2,.125,3.41,.26,C.ivory);
     surface(17);
-    panel(u,.13,.30,.79,3.1,C.oak);
-    for(const [v,h] of [[.32,.8],[1.33,1.68]]) {
-      panel(u,v,.31,.56,h,0x39281e);
-      panel(u,v+.045,.32,.48,h-.09,0x785035);
-    }
+    block(u+sign*(w/2-.018),.035,.11,.05,2.814,.136,C.oak);
     surface(16);
-    block(s*.9,.13,.2,.17,3.83,.26,C.ivory);
-    block(s*.113,1.23,.34,.065,.17,.11,0xc4a05e);
   }
-  panel(0,3.3,.302,1.61,.48,C.glass);
-  for(let j=-2;j<=2;j++) panel(j*.32,3.3,.32,.039,.48,C.frame);
-  block(0,3.89,.175,2.27,.17,.42,C.ivory);
+  block(u,2.84,.11,w,.092,.183,C.oak);
+  surface(15);
+  panel(u,2.932,.112,w,.508,C.glass);
+  surface(16);
+  for(let j=-2;j<=2;j++) panel(u+j*w/5,2.932,.14,.039,.508,C.frame);
+  block(u,3.44,.175,w+.62,.17,.42,C.stone);
 }
 
 function elevation(f,width,count,part='',pipes=[]) {
-  const openings={east:[[-1.94,1.94]],west:[[-1.53,1.53]],north:[[-1,1]],southEnd:[[-1,1]],
-    south:[[-8.4,-6.4],[14.38,16.62]]};
-  footing(f,width,openings[part]||[]);
+  // Express the same door planes used by the walker in façade coordinates.
+  const [x,,z]=f.p(0,0,0),[a,,b]=f.p(1,0,0);
+  const entries=[];
+  for(const door of thresholds) {
+    if(door.dx!==Math.round(z-b) || door.dz!==Math.round(a-x)) continue;
+    if(Math.abs((door.x-x)*door.dx+(door.z-z)*door.dz)>.01) continue;
+    const u=(door.x-x)*door.dz-(door.z-z)*door.dx;
+    if(Math.abs(u)<width/2) entries.push({...door,u});
+  }
+  entries.sort((a,b)=>a.u-b.u);
+  footing(f,width,entries.map(({court,terrace,u,width})=>{
+    const pad=court?1.94:width/2+(terrace?.26:.204);
+    return [u-pad,u+pad];
+  }));
   // Dentils sit below the projecting lip of the main cornice.
   const n=Math.round(width/.475);
   for(let i=0;i<n;i++) f.block(((i+.5)/n-.5)*width,11.275,.24,.195,.19,.19,C.ivory);
   for(const u of pipes) downpipe(f,u);
-  if(part==='north'||part==='southEnd') serviceDoor(f);
-  decorateBays(f,width,count,part);
+  for(const d of entries) if(!d.court && !d.terrace) serviceDoor(f,d.u,d.width);
+  decorateBays(f,width,count,part,entries);
 }
 
 export function buildPalace() {
