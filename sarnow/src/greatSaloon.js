@@ -3,6 +3,7 @@ import {palaceFloor} from './palaceThresholds.js';
 // Keep the enfilade and both parquet fields clear for dancing.
 import {carveShield} from './sarnRelief.js';
 import {box,quad,ring,surface,tri,TAU} from './mesh.js';
+import {turning} from './stairCraft.js';
 import {storey} from './palaceStairs.js';
 
 const gilt=0xb69560, light=0xd3ba8a, shade=0x755738, plaster=0xffefd3;
@@ -91,20 +92,37 @@ function hanging({B,p,R}) {
   B(0,.29,4.93,2.56,.094,.09,walnut);
   use(123);
   for(const side of both) {
-    const fold=(i,y,w)=>p(side*(1.04+w*(i/12-.5)),.272+.084*(i%2),y);
-    for(let i=0;i<12;i++) {
-      const strip=(y,h,w,v)=>quad(fold(i,y,w),fold(i+1,y,w),fold(i+1,h,v),fold(i,h,v),i%2?velvet:rose);
-      strip(.018,1.63,.46,.26);
-      strip(1.63,4.95,.26,.48);
+    // The leading edge falls out from the tie, with a heavier kick at the hem.
+    const shape=[[.027,.62,.93,.096],[.34,.51,.976,.065],[1.63,.26,1.04,.038],
+      [2.65,.42,.997,.074],[4.08,.64,.903,.093],[4.95,.74,.86,.079]];
+    const fold=(i,[y,w,x,t],lift=0)=>p(side*(x+w*(i/12-.5)),
+      .292+t*(i%2)+.022*Math.sin(i*1.7+y)+lift,y+(y<.1?.018*Math.cos(i*2):0));
+    use(123);
+    for(let j=1;j<shape.length;j++) {
+      const a=shape[j-1],b=shape[j];
+      for(let i=0;i<12;i++)
+        quad(fold(i,a),fold(i+1,a),fold(i+1,b),fold(i,b),i%2?velvet:rose);
+      quad(fold(0,a,.004),fold(.38,a,.004),fold(.38,b,.004),fold(0,b,.004),light);
     }
+    use(69);
     B(side*1.04,.32,1.59,.305,.13,.058,shade);
     R(side*.957,.398,1.31,.016,.32,.016,light);
     R(side*.957,.398,1.21,.074,.11,.027,gilt);
   }
+  use(123);
   const edge=(i,h)=>p(1.28*(i/10-1),.43+.036*(i%2),h-.36*Math.sin(i*Math.PI/20));
   for(let i=0;i<20;i++) {
     const top=j=>p(1.28*(j/10-1),.41,4.98);
-    quad(top(i),top(i+1),edge(i+1,4.76),edge(i,4.76),i%2?velvet:rose);
+    let left=top(i),right=top(i+1);
+    for(let j=1;j<=6;j++) {
+      const tuck=k=>j===6?edge(k,4.76):p(1.28*(k/10-1),.427+.043*(j%2),
+        4.98-j*(.22+.36*Math.sin(k*Math.PI/20))/6);
+      const a=tuck(i),b=tuck(i+1);
+      quad(left,right,b,a,j%2?rose:velvet);
+      left=a; right=b;
+    }
+    const [x,y,z]=edge(i,4.737);
+    tri([x-.019,y,z],[x+.019,y,z],[x,y-.078,z],light);
     quad(edge(i,4.76),edge(i+1,4.76),edge(i+1,4.737),edge(i,4.737),gilt);
   }
 }
@@ -126,7 +144,7 @@ function panel({B,oval}) {
   for(let i=0;i<8;i++) oval(.12*Math.cos(i*TAU/8),.081,4.36+.12*Math.sin(i*TAU/8),.044,.044,gilt,6);
 }
 
-function pier({B,R,oval},w,d) {
+function pier({B,R,oval,p},w,d) {
   B(0,-.302,1.16,w+.12,.096,3.5,shade);
   use(69);
   for(const [i,c] of [shade,gilt,plaster,light].entries())
@@ -143,6 +161,13 @@ function pier({B,R,oval},w,d) {
       R(x,z,.69,.097,.089,.10,light);
     }
     const x=i*.76;
+    // Two swept handles rise from the shoulder of each covered vase.
+    for(const k of both) {
+      const handle=(j,t)=>p(x+k*(.071+(.158+t)*Math.sin(j*Math.PI/10)),0,
+        1.367+(.098+t)*Math.cos(j*Math.PI/10));
+      for(let j=0;j<10;j++)
+        quad(handle(j,0),handle(j+1,0),handle(j+1,.019),handle(j,.019),light);
+    }
     R(x,0,1,.106,.066,.071,gilt);
     R(x,0,1.066,.071,.25,.175,0x405c6a,12);
     R(x,0,1.316,.175,.032,.166,light,12);
@@ -153,7 +178,17 @@ function pier({B,R,oval},w,d) {
   }
   B(0,0,.779,w-.074,d-.072,.14,shade);
   B(0,0,.803,w-.057,d-.048,.083,gilt);
+  use(16);
   B(0,0,.919,w,d,.081,plaster);
+  use(69);
+  B(0,0,.904,w+.018,d+.018,.021,shade);
+  for(let i=-3;i<=3;i++) {
+    const x=i*.24;
+    oval(x,d/2-.018,.847,.099,.032,shade);
+    oval(x,d/2-.014,.847,.076,.022,light);
+  }
+  if(p(0,0,0)[0]<0) mantelClock({B,R,p,oval});
+  else flowerBowl((x,z,y)=>p(x,.071+.68*z,y));
 }
 
 function stove({p,B,R},w,d) {
@@ -175,6 +210,22 @@ function stove({p,B,R},w,d) {
   B(0,d/2,.346,.513,.13,.563,gilt);
   B(0,d/2+.064,.38,.448,.053,.504,0x363433);
   for(let i=-3;i<=3;i++) B(i*.054,d/2+.091,.437,.017,.028,.179,shade);
+  // The flue runs into the masonry behind the upper courses.
+  B(0,-d*.48,2.76,.268,.27,.281,0x49443c);
+  use(69);
+  for(const h of [.431,.773]) B(-.227,d/2+.097,h,.061,.047,.078,shade);
+  B(.175,d/2+.105,.711,.168,.042,.027,light);
+  for(let j=-1;j<=1;j++) {
+    const x=w*.85*j/3;
+    for(const k of both) {
+      const at=(u,y)=>p(x+u,.425*d+.039,y);
+      for(let i=0;i<5;i++) {
+        const h=1.395+i*.33;
+        tri(at(0,h+.081),at(.046*k,h+.165),at(0,h+.248),k>0?0x91ae98:celadon);
+      }
+    }
+  }
+  use(0);
   R(0,0,3.27,.32,.34,.146,celadon,16);
   R(0,0,3.61,.146,.15,.019,gilt,12);
 }
@@ -195,9 +246,25 @@ function fauteuil({p,B,R,oval},w,d) {
     use(61);
   }
   B(0,0,.352,w-.02,d,.073,walnut);
+  if(w>1) for(const i of both) {
+    R(0,i*b,0,.025,.363,.047,walnut);
+    R(0,i*b,.023,.035,.04,.037,gilt);
+  }
+  B(0,d/2,.381,w-.048,.009,.009,gilt);
   use(123);
-  B(0,0,.425,w-.139,d,.081,rose);
-  B(0,d/2,.448,w-.161,.019,.009,velvet);
+  // Sprung seat with a rolled, piped edge. Divide the long seats at the seams.
+  const count=w>1?3:1,span=(w-.139)/count;
+  for(let j=0;j<count;j++) {
+    const x=(j-(count-1)/2)*span;
+    const lip=(k,z,y)=>p(x+k*(span/2-.003),z,y);
+    let prev=[-d/2,.425];
+    for(const [z,y,c] of [[d/2-.026,.425,velvet],[d/2,.452,rose],[d/2,.462,light],
+        [d/2-.013,.496,rose],[d/2-.052,.51,rose],[0,.521,rose],[-d/2,.49,rose],[-d/2,.425,velvet]]) {
+      quad(lip(-1,...prev),lip(1,...prev),lip(1,z,y),lip(-1,z,y),c);
+      for(const i of both) tri(lip(i,...prev),lip(i,z,y),lip(i,0,.465),c);
+      prev=[z,y];
+    }
+  }
   use(61);
   // Walnut around the back with a narrow gilt fillet inside the rim.
   const edge=(i,z)=>p(w*.49*Math.cos(TAU*i/28),-b+z,.839+.337*Math.sin(TAU*i/28));
@@ -267,7 +334,10 @@ for(const s of [-6,-2,2,6]) piece(-11.29,s,'E',({B,oval})=>{
 for(const s of [-8,-4,0,4,8]) piece(-11.29,s,'E',hanging);
 for(const i of both) {
   const face=i>0?'N':'S';
-  piece(-6.23,i*5.43,'S',lustre);
+  piece(-6.23,i*5.43,'S',f=>{
+    lustre(f);
+    crystalChains(f.p);
+  });
   piece(-1.77,i*5.43,'W',pier,2.21,.62);
   for(const s of [2.97,7.92]) piece(-1.42,i*s,'W',panel);
   piece(-3.62,i*9.25,face,stove,1.12,1.01);
@@ -297,4 +367,79 @@ for(const i of both) {
 export function buildGreatSaloon() {
   for(const draw of draws) draw();
   surface(0);
+}
+
+// The upper crown carries twelve hanging strings of cut lozenges.
+// Only the two saloon lustres have these extra pendants.
+function crystalChains(p) {
+  use(69);
+  for(let j=0;j<12;j++) {
+    const a=TAU*j/12;
+    const P=(t,u=0,v=0)=>{
+      const r=.18+.86*t+v;
+      return p(r*Math.cos(a)-u*Math.sin(a),r*Math.sin(a)+u*Math.cos(a),
+        4.743-1.176*t-.227*Math.sin(Math.PI*t));
+    };
+    for(let i=0;i<12;i++) {
+      const t=(i+.5)/12,mid=P(t,0,.033);
+      for(const k of both) {
+        const edge=P(t,k*.031);
+        tri(P(i/12),edge,mid,k>0?0xd3e2df:0x9daeb2);
+        tri(mid,edge,P((i+1)/12),k>0?0xfff3cf:0xf2f8fa);
+      }
+    }
+  }
+}
+
+// A dark marble portico clock, with an enamel chapter ring and brass pendulum.
+function mantelClock({B,R,p,oval}) {
+  const marble=0x35413f;
+  for(const i of both) {
+    R(.274*i,.041,1,.042,.047,.034,gilt);
+    R(.274*i,-.091,1,.042,.047,.034,gilt);
+    turning(p,.258*i,0,1.125,[[0,.057],[.032,.057,gilt],[.058,.036,light],
+      [.56,.031,marble],[.589,.054,gilt],[.615,.054,shade]],12);
+  }
+  for(const y of [1.047,1.74]) {
+    B(0,0,y,.702,.272,.078,marble);
+    B(0,0,y+.012,.712,.28,.012,light);
+  }
+  R(0,0,1.818,.062,.069,.026,gilt);
+  B(0,.013,1.236,.014,.016,.247,gilt);
+  oval(0,.026,1.232,.071,.07,shade);
+  oval(0,.031,1.232,.061,.06,light);
+  // A moulded drum projects from the backplate beneath the entablature.
+  const drum=(j,z)=>p(.213*Math.sin(j*TAU/36),z,1.551+.213*Math.cos(j*TAU/36));
+  for(let j=0;j<36;j++)
+    quad(drum(j,-.105),drum(j,.042),drum(j+1,.042),drum(j+1,-.105),shade);
+  oval(0,-.105,1.551,.213,.213,marble,36);
+  for(const [z,r,c] of [[.042,.213,shade],[.051,.203,gilt],[.06,.182,plaster]]) oval(0,z,1.551,r,r,c,36);
+  const dial=(a,r,z)=>p(r*Math.sin(a),z,1.551+r*Math.cos(a));
+  for(let j=0;j<60;j++) {
+    const a=j*TAU/60,w=j%5?.007:.023,r=j%5?.158:.132;
+    quad(dial(a-w,.17,.064),dial(a+w,.17,.064),dial(a+w,r,.064),dial(a-w,r,.064),marble);
+  }
+  for(const [a,r] of [[TAU/6,.14],[-.96,.1]])
+    tri(dial(a-1.57,.011,.07),dial(a+1.57,.011,.07),dial(a,r,.07),marble);
+  oval(0,.074,1.551,.012,.012,gilt);
+}
+
+function flowerBowl(p) {
+  use(0);
+  turning(p,0,0,1,[[0,.144],[.019,.144,gilt],[.045,.07,plaster],[.098,.058,celadon],
+    [.154,.184,plaster],[.235,.237,celadon],[.247,.241,gilt],[.247,0,0x4c5941]],20);
+  for(let j=0;j<17;j++) {
+    const a=j*2.4,r=.296-.016*j,h=1.287+.018*j+.026*Math.cos(7*j);
+    const x=r*Math.cos(a),z=r*Math.sin(a);
+    const tip=p(x,z,h);
+    tri(p(.51*x-.009,.51*z,1.238),p(.51*x+.009,.51*z,1.238),tip,0x45593e);
+    const leaf=p(.401*Math.cos(a+.32),.31*Math.sin(a+.32),1.33+.092*Math.sin(j));
+    for(const k of both)
+      tri(p(0,0,1.245),p(x+.04*k,z-.025*k,1.346),leaf,k>0?0x536343:0x758361);
+    for(let i=0;i<11;i++) {
+      const b=2.4*i,q=.084-.0047*i;
+      const edge=u=>p(x+q*Math.cos(b+u),z+q*Math.sin(b+u),h+i*.004+.022);
+      tri(tip,edge(-.86),edge(.86),[plaster,0xe3b29f,0xf2d5ba,0xb87168][(j+i%2)%4]);
+    }
+  }
 }
