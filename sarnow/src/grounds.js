@@ -148,7 +148,7 @@ walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
 import {parkRoads,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {approachRoads} from './approach.js';
 import {millPaths,millFences} from './mill.js';
-import {villageRoads,churchRoads,churchLots,churchFences} from './villagePlan.js';
+import {villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
 import {houseLots,houseFences,housePaths} from './houses.js';
 import {civicLots,civicFences,civicPaths} from './civic.js';
 export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...outLots,...landLots];
@@ -175,7 +175,7 @@ export const housesUnderGlass=[];
 for(const x of [-84.25,-70.3]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
 
 // Walls are split at doors and wickets. Omit tiny decorative piers from the plan.
-export const walls=[...farmWalls];
+export const walls=[...farmWalls,...latinWalls];
 function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);}
 // The four openings on XLV. The unit vector (u,v) runs along the wall.
 // A positive turn opens towards its left normal, into the garden.

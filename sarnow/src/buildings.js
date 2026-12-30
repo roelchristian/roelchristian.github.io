@@ -396,7 +396,7 @@ function enclosures() {
     box(side*(42.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
   buildRoseWall(frame,finial);
   for(const [a,b,c,d,h,kind] of walls) {
-    if(kind==='rose') continue;
+    if(kind==='rose' || kind==='churchyard') continue;
     // Step the coping bay by bay so the base remains bedded on the slope.
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
     const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;

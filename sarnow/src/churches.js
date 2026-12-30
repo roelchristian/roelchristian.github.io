@@ -11,7 +11,7 @@ import {frame} from './buildings.js';
 import {box,quad,ring,tri,tint,surface,randomStream} from './mesh.js';
 import {terrain} from './estate.js';
 
-import {churchSite as site,parsonageSites as houses,churchFences} from './villagePlan.js';
+import {churchSite as site,parsonageSites as houses,churchFences,latinBoundary,latinWalls} from './villagePlan.js';
 const lime=0xfff6df,stone=0xc8b698,cream=0xf6e5bd,oak=0x996c48;
 const lead=0x475255,iron=0x403831,shingle=0x70574a,glass=0x577279,brass=0xe4b254;
 
@@ -337,11 +337,63 @@ function parsonages() {
   }
 }
 
-// The high-road entrance. Both iron leaves fold flat behind the paling,
-// within its collision strip, leaving the full width between the piers.
+// Level lengths of limewashed masonry step down towards the well.
+// The slightly raised bed under the coping shows only at the joints.
+function churchyardWall() {
+  const rnd=randomStream(1892);
+  for(const [x,z,a,b,h] of latinWalls) {
+    const length=Math.hypot(a-x,b-z),angle=Math.atan2(b-z,a-x);
+    const bays=Math.ceil(length/7.5),span=length/bays;
+    for(let i=0;i<bays;i++) {
+      const t=(i+.5)/bays,u=x+(a-x)*t,v=z+(b-z)*t;
+      const y=Math.round(terrain(u,v)*20)/20;
+      const {block,roof}=frame(u,y,v,angle);
+      surface(51);
+      block(0,-.37,0,span,.67,.46,0x998976);
+      surface(16);
+      block(0,.30,0,span,.055,.48,0xc3af90);
+      surface(50,Math.round((y+.31+12)*2));
+      block(0,.355,0,span,h-.525,.395,tint(0xf2e4ca,.976+.034*rnd()));
+      surface(16);
+      block(0,h-.17,0,span,.065,.475,0xa18e76);
+      const n=Math.round(span/.91),w=span/n;
+      for(let j=0;j<n;j++) {
+        const k=(j+.5)*w-span/2,col=tint(stone,.935+.11*rnd());
+        surface(16);
+        block(k,h-.12,0,w-.009,.066,.55,col);
+        roof(k,h-.054,0,w-.009,.55,.054,w-.009,.062,col,false,16,false);
+      }
+    }
+  }
+
+  // One pier at each turn and at either side of the two lesser gates.
+  // The high-road gate already has its own taller, cross-topped piers.
+  for(const run of latinBoundary) for(let j=0;j<run.length;j++) {
+    const [x,z]=run[j],end=j===0 || j===run.length-1;
+    if((run===latinBoundary[0] && j===0) || (run===latinBoundary.at(-1) && j===run.length-1)) continue;
+    const [a,b]=run[Math.max(0,j-1)],[c,d]=run[Math.min(run.length-1,j+1)];
+    const y=terrain(x,z),{block,roof}=frame(x,y,z,Math.atan2(d-b,c-a));
+    const top=end?1.74:1.52;
+    surface(51);
+    block(0,-.34,0,.69,.7,.69,0xa4947f);
+    surface(16);
+    block(0,.36,0,.72,.062,.72,stone);
+    surface(50,Math.round((y+.36+12)*2));
+    block(0,.422,0,.61,top-.422,.61,lime);
+    surface(16);
+    block(0,top,0,.65,.054,.65,0xaf987c);
+    block(0,top+.054,0,.74,.086,.74,stone);
+    roof(0,top+.14,0,.74,.74,.105,.125,.125,stone,false,16,false);
+  }
+  surface(0);
+}
+
+// Fold each leaf against the inner face of its own adjoining wall.
 function churchyardGate() {
   for(const s of [-1,1]) {
-    const f=local(470.5+16.5*s,582,Math.atan(1/8)),{block,p}=f;
+    const run=s<0?latinBoundary[0]:latinBoundary.at(-1);
+    const [x,z]=s<0?run[0]:run.at(-1),[a,b]=s<0?run[1]:run.at(-2);
+    const f=frame(x,terrain(x,z),z,Math.atan2(s*(b-z),s*(a-x))),{block,p}=f;
     for(const [y,h,w,c] of [
       [-.24,.61,.71,stone],[.37,.08,.67,cream],[.45,1.33,.58,lime],
       [1.78,.08,.64,stone],[1.86,.11,.76,cream]
@@ -365,6 +417,7 @@ function churchyardGate() {
 
 function precincts(tree) {
   const rnd=randomStream(306);
+  churchyardWall();
   churchyardGate();
   // Pales and rails follow the fall towards the well.
   for(const [x,z,a,b] of churchFences) {

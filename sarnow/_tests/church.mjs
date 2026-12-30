@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {highRoad,latinApproach} from '../src/villagePlan.js';
+import {walls,fences} from '../src/grounds.js';
+import {highRoad,latinApproach,latinBoundary,latinWalls,churchFences} from '../src/villagePlan.js';
 import {latin,churchX,churchZ,churchView,parishViews,parishPlace,churchDoor,greek,crossThreshold,inNave,naveFloor,pewRows,onSteps} from '../src/churchPlan.js';
 import {ground,canStand,terrain,views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
@@ -10,6 +11,24 @@ import {lamps} from '../src/illumination.js';
 buildPark();
 buildPalace();
 assert.ok(lamps.size<=24);
+// The Latin wall follows the same plan in the walk and on the map.
+// Sample both side passages as well as the main iron gate.
+assert.equal(latinWalls.length,10);
+assert.ok(churchFences.length && churchFences.every(line=>fences.includes(line)));
+for(const line of latinWalls) {
+  const [x,z,a,b]=line;
+  assert.ok(walls.includes(line) && !fences.some(f=>f.every((v,i)=>v===line[i])));
+  for(const ride of [false,true]) assert.ok(!canStand((x+a)/2,(z+b)/2,ride));
+}
+assert.equal(latinBoundary.length,3);
+for(const [i,run] of latinBoundary.entries()) {
+  const [x,z]=run.at(-1),[a,b]=latinBoundary[(i+1)%latinBoundary.length][0];
+  const length=Math.hypot(a-x,b-z),dx=(a-x)/length,dz=(b-z)/length;
+  for(let t=-1;t<=1;t+=.25) for(const side of [-.75,0,.75]) {
+    const u=(x+a)/2+side*dx-t*dz,v=(z+b)/2+side*dz+t*dx;
+    assert.ok(canStand(u,v) && canStand(u,v,true),'Churchyard gate blocked at '+[u,v]);
+  }
+}
 for(const [name,[v,z]] of Object.entries(parishViews)) {
   const point={x:churchX+v,z:churchZ+z};
   for(const ride of [false,true]) assert(canStand(point.x,point.z,ride),name);

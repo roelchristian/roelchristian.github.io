@@ -64,11 +64,17 @@ export const churchRoads=[[latinApproach,3.4],[funeralPath,1.68],...[
 ].map(([w,pts])=>[pts.map(churchSite),w])];
 
 // Breaks at the churchyard gates, including the small way out to the school.
-export const churchFences=[];
-for(const line of [
+export const latinBoundary=[
   [[454,582],[384,573],[335,498],[356,437]],
   [[367,404],[394,340],[611,336],[632,359]],
   [[648,377],[670,400],[660,528],[571,592],[487,582]],
+].map(run=>run.map(churchSite));
+export const latinWalls=latinBoundary.flatMap(run=>
+  run.slice(1).map(([x,z],i)=>[...run[i],x,z,1.48,'churchyard']));
+
+// The cerkiew and the two parish gardens still have timber pales.
+export const churchFences=[];
+for(const line of [
   [[683,795],[601,775],[576,715],[585,699]],
   [[597,681],[616,592],[763,558],[872,602],[877,715],[823,785],[710,799]],
   [[352,455],[295,395],[340,247],[625,242],[675,343]],
