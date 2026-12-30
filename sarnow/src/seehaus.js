@@ -1,5 +1,6 @@
 // Seehaus, XXXVII–XXXIX. u runs south, v west. Heights in metres
 // above the principal floor, with the terrace a step below the sill.
+import {lantern,roomAt} from './illumination.js';
 import {box,ring,quad,tri,tint,surface,randomStream} from './mesh.js';
 import {house,toHill} from './grounds.js';
 import {carveShield} from './sarnRelief.js';
@@ -40,9 +41,11 @@ function opening({p,trim,panel},x,y,w,h,rnd,kind='sash') {
   if(window) panel(x,y-.071,.316,w+.475,.043,ivory);
 
   const foot=port?2.40:door?.58:y;
-  surface(15);
+  const room=port?52:roomAt(p(x,y,0),.45);
+  surface(15,room);
   panel(x,foot,.054,w,h+y-foot,tint(0x34494a,.75+.42*rnd()));
   if(window && rnd()>.34) {
+    surface(15,room?room+60:0);
     const spread=w*(.15+.18*rnd());
     for(const s of signs) {
       const fold=(f,t)=>p(x+s*(r-spread*f),y+h*t,.067);
@@ -263,7 +266,7 @@ function loggia(s,rnd) {
   cylinder(0,4.31,-8.03,.021,.74,.021,bronze);
   cylinder(0,4.13,-8.03,.30,.20,.055,bronze,6);
   cylinder(0,4.117,-8.03,.30,.042,.30,brass,6);
-  surface(2);
+  surface(2,lantern(pt(0,3.865,-8.03),.26));
   cylinder(0,3.61,-8.03,.184,.511,.264,0xceb781,6);
   surface(18);
   cylinder(0,3.51,-8.03,.049,.107,.205,bronze,6);

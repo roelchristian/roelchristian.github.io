@@ -1,6 +1,7 @@
 // Gate lodges and the weir lodge. Only footprints
 // are given on XVI. The shutters and hipped roofs follow the upper court.
-import {ring} from './mesh.js';
+import {lantern as lightAt} from './illumination.js';
+import {ring,surface} from './mesh.js';
 import {frame} from './buildings.js';
 import {terrain} from './estate.js';
 import {lodges} from './grounds.js';
@@ -12,7 +13,9 @@ function lantern(x,y,z,side) {
   block(0,2.59,side*.05,.135,.44,.105,metal);
   block(0,2.92,side*.33,.063,.07,.67,metal);
   const v=side*.48;
+  surface(0,lightAt([x,y+2.39,z+v],.21));
   block(0,2.18,v,.30,.42,.30,0xd4bf89);
+  surface(0);
   for(const a of [-1,1]) for(const b of [-1,1])
     block(a*.15,2.16,v+b*.15,.029,.46,.029,metal);
   for(const h of [2.13,2.55]) block(0,h,v,.39,.057,.39,metal);

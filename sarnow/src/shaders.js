@@ -1,4 +1,6 @@
 import {house} from './grounds.js';
+import {skyGLSL} from './sky.js';
+import {illumination} from './illumination.js';
 
 export const frame = `
 uniform vec3 eye, rightDir, upDir, forwardDir;
@@ -17,37 +19,29 @@ float hoofRipples(vec2 point, float roughness) {
   return wake*(1.-smoothstep(.4,2.55,radius))*smoothstep(.63,1.,crest);
 }
 float noise(vec2 p){return texture(grain,p/256.).r;}
-const vec3 horizon=vec3(.95,.892,.766);
-const vec3 sun=vec3(-.562,.622,.546);
-vec3 atmosphere(vec3 dir) {
-  float y=max(dir.y,.0);
-  float light=pow(max(dot(dir,sun),0.),6.);
-  vec3 blue=mix(horizon,vec3(.235,.492,.708),pow(min(1.,y*1.62),.58));
-  vec2 p=dir.xz/(y+.08)*2.6+vec2(27.5,36.);
-  float cloud=noise(p)*.54+noise(p*2.4)*.24+noise(p*5.)*.13+noise(p*12.)*.065+noise(p*26.)*.025;
-  blue=mix(blue,vec3(1.,.975,.91),smoothstep(.46,.76,cloud)*smoothstep(.0,.19,y)*.89);
-  return blue+light*vec3(.31,.22,.14);
-}
-`;
+uniform vec3 solar, sun, ambientTint, beam;
+uniform float hour, dusk;
+`+skyGLSL;
 
 export const lightSpace = `
-uniform vec3 shadowOrigin;
+uniform vec3 shadowOrigin, shadowDir;
 vec3 shadowPosition(vec3 p){
-  vec3 axis=normalize(vec3(sun.z,0.,-sun.x));
+  vec3 axis=normalize(vec3(shadowDir.z,0.,-shadowDir.x));
   vec3 v=p-shadowOrigin;
-  return vec3(dot(v,axis)/126.,dot(v,cross(sun,axis))/109.,-dot(v,sun)/220.);
+  return vec3(dot(v,axis)/126.,dot(v,cross(shadowDir,axis))/109.,-dot(v,shadowDir)/220.);
 }
 `;
 export const meshVertex = frame+lightSpace+`
 layout(location=0) in vec3 vertex;
-layout(location=1) in vec3 normal;
+layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
 out vec3 pos, n;
 flat out vec4 pigment;
+flat out float room;
 uniform bool depthOnly;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
 void main(){
-  pos=vertex; n=normal; pigment=vec4(paint.rgb/255.,paint.a);
+  pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,paint.a);
   if(paint.a==6.){
     float a=-clock*.31;
     mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -69,9 +63,10 @@ void main(){
     vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,z*1.00012-.24,z);
 }`;
 
-export const meshFragment=frame+lightSpace+`
+export const meshFragment=frame+lightSpace+illumination+`
 in vec3 pos,n;
 flat in vec4 pigment;
+flat in float room;
 out vec4 color;
 uniform highp sampler2DShadow shade;
 uniform bool mirrored;
@@ -83,7 +78,10 @@ void main(){
   vec3 uv=shadowPosition(pos+N*.069)*.5+.5;
   float weight=1.-smoothstep(.44,.499,max(abs(uv.x-.5),abs(uv.y-.5)));
   float shadow=mix(1.,texture(shade,uv-vec3(0.,0.,.00022)),weight);
-  float direct=max(dot(N,sun),0.)*shadow;
+  // Suppress residual highlights and stone bounce at the changeover
+  // between sunlight and moonlight, when neither illuminates the land.
+  float strength=smoothstep(.0,.06,abs(solar.y));
+  float direct=max(dot(N,sun),0.)*shadow*strength;
   float d=length(view);
   vec3 base=pigment.rgb;
   float type=pigment.a;
@@ -120,7 +118,8 @@ void main(){
       float drive=texture(lanes,atlas).r*edge;
       vec2 verge=vec2(tex,grass)*.065+vec2(swath,blade)*.036;
       drive=mix(drive,texture(walks,(site+verge)/216.+.5).r,nearHouse);
-      direct*=1.-texture(canopy,atlas).r*edge*(1.-weight);
+      vec2 canopyShift=sun.xz*(4./(1600.*max(.42,sun.y)));
+      direct*=1.-texture(canopy,atlas+canopyShift).r*edge*(1.-weight);
       base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),max(walk,drive));
     }
   }else if(type==2.){ // glass
@@ -176,7 +175,7 @@ void main(){
     vec3 reflection=reflect(-normalize(view),normalize(vec3(slope.x,1.,slope.y)));
     float sunspot=pow(max(dot(reflection,sun),0.),90.);
     base=mix(base,vec3(.79,.86,.91),.09+.39*pow(1.-abs(view.y/d),3.));
-    base+=.082*wave+.085*grainB+.65*sunspot;
+    base+=.082*wave+.085*grainB+.65*sunspot*strength;
     base+=vec3(.36,.32,.28)*(1.-smoothstep(.07,.23,w+.1*grainB));
     direct*=.72;
   }else if(type==21.){ // Moving glints follow the falling water
@@ -305,7 +304,7 @@ void main(){
     float gleam=pow(max(0.,dot(R,sun)),20.);
     float metal=type==18. ? 1. : step(.59,base.g);
     float polish=.14*smoothstep(-.2,.55,R.y)+.12*pow(1.-min(1.,abs(dot(normalize(view),N))),2.);
-    base+=metal*(vec3(1.,.84,.59)*(polish+.48*gleam))+.055*tex;
+    base+=metal*(vec3(1.,.84,.59)*(polish+.48*gleam*strength))+.055*tex;
     if(type==19.) base*=1.08+.092*sin(pos.y*2.3)+.033*tex;
   }else if(type==30.){ // Hand-floated chapel and rectory limewash
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
@@ -373,9 +372,12 @@ void main(){
         ambient-=.18*smoothstep(22.9,27.4,pos.y);
     }
   }
-  vec3 lit=base*(ambient+vec3(.65,.54,.37)*direct);
+  vec3 lit=base*(ambient*ambientTint+beam*direct);
+  lit+=lamplight(room,pos,N,base);
   float mist=1.-exp(-.00056*d-.00000125*d*d);
-  color=vec4(mix(lit,mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d)),mist),1.);
+  vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));
+  haze=mix(horizonColour(-view/max(d,.001)),haze,smoothstep(.02,.35,solar.y));
+  color=vec4(mix(lit,haze,mist),1.);
 }`;
 
 // The far plane fills only pixels left open by land and architecture.
@@ -413,7 +415,8 @@ void main(){
   vec3 reflection=texture(reflected,.5+.5*screen+ripple*vec2(.014,.041)).rgb;
   vec3 depth=mix(vec3(.155,.365,.332),vec3(.303,.472,.503),smoothstep(1.,60.,d));
   float gleam=pow(max(dot(reflect(ray,normalize(vec3(ripple*.28,1.).xzy)),sun),0.),92.);
-  vec3 water=mix(depth,reflection,.36+.47*pow(1.+ray.y,5.))+.054*ripple.y+gleam*.92;
-  color=vec4(water+.24*hoofRipples(q,a),1.);
+  vec3 water=mix(depth*ambientTint,reflection,.36+.47*pow(1.+ray.y,5.));
+  water+=.054*ripple.y*ambientTint+gleam*beam*1.65;
+  color=vec4(water+.24*ambientTint*hoofRipples(q,a),1.);
   gl_FragDepth=1.00006-.12/dot(p-eye,forwardDir);
 }`;

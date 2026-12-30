@@ -1,3 +1,4 @@
+import {roomAt} from './illumination.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {buildings,walls,crossings} from './grounds.js';
 import {buildSeehaus} from './seehaus.js';
@@ -49,7 +50,8 @@ export function frame(x,y,z,angle=0) {
              p(u+a*w*.46,h+height-.12,t),p(u,h+.42,t),0x987550);
       }
     }else{
-      surface(2);
+      // Leave the stores and farm buildings largely dark.
+      surface(2,roomAt(p(u,h,v),style==='shutter' ? .41 : .14));
       flat(0,0,.08,w,height,glass);
       surface(0);
       for(const k of [-1,0,1]) flat(k*w*.25,0,.11,k?.03:.06,height,trim);

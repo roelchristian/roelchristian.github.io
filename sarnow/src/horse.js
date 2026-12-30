@@ -79,8 +79,8 @@ void main(){
     base*=.84+.38*max(0.,N.y);
     highlight=.64*pow(gloss,17.)+.31*rim;
   }
-  vec3 lit=base*(vec3(.603,.676,.77)+.092*N.y+vec3(.65,.54,.37)*direct);
-  color=vec4(lit+highlight*(.18+.82*shadow)*vec3(1.,.92,.82),1.);
+  vec3 lit=base*((vec3(.603,.676,.77)+.092*N.y)*ambientTint+beam*direct);
+  color=vec4(lit+highlight*(.18*ambientTint+shadow*beam*vec3(1.26,1.40,1.82)),1.);
 }`;
 
 const sub=(a,b)=>a.map((x,i)=>x-b[i]);
@@ -246,7 +246,7 @@ export function horse(gl,program) {
   }
   let previous;
   const count=data.length/13;
-  return ({x,y,z,yaw,pitch,stride,pace,coat=COATS[0].id},fx,fy,origin,still,flick)=>{
+  return ({x,y,z,yaw,pitch,stride,pace,coat=COATS[0].id},fx,fy,origin,still,flick,lighting)=>{
     const movement=still?0:pace;
     const extension=Math.max(0,movement-2);
     const longStride=Math.min(1,Math.max(0,movement-1));
@@ -260,6 +260,7 @@ export function horse(gl,program) {
       gl.uniform1f(u.dapple,c.dapple);
       previous=coat;
     }
+    lighting(u);
     gl.uniform3f(u.eye,x,y,z);
     gl.uniform3fv(u.shadowOrigin,origin);
     gl.uniform2f(u.lens,fx,fy);

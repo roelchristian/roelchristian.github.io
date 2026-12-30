@@ -29,8 +29,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=rose-walk-1">
-  <link rel="stylesheet" href="./settings.css?v=rose-walk-1">
+  <link rel="stylesheet" href="./style.css?v=daylight-1">
+  <link rel="stylesheet" href="./settings.css?v=daylight-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Press R to mount or dismount, comma for settings and H for controls."></canvas>
@@ -91,7 +91,26 @@
       <button id="location" aria-haspopup="dialog" aria-controls="plan" title="Choose a destination">
         <span>Parterre</span><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
       </button>
+      <button id="time-toggle" aria-controls="time-panel" aria-expanded="false" aria-keyshortcuts="T" title="Time of day and time-lapse (T)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+        <time>15:00</time>
+      </button>
     </nav>
+    <section id="time-panel" aria-label="Clock controls" tabindex="-1" hidden>
+      <label for="time-value">Time of day</label>
+      <input id="time-value" type="time" value="15:00" required>
+      <input id="time-range" type="range" min="0" max="1439" value="900" aria-label="Set time of day">
+      <div class="hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+      <button id="time-lapse" role="switch" aria-checked="false" aria-label="Time-lapse">Time-lapse <span>Off</span></button>
+      <div id="time-speed" role="group" aria-label="Time-lapse speed">
+        <button data-rate="1">1×</button>
+        <button data-rate="60">60×</button>
+        <button data-rate="300">300×</button>
+        <button data-rate="900">900×</button>
+        <button data-rate="3600">3600×</button>
+      </div>
+      <p id="time-duration"></p>
+    </section>
   </footer>
   <dialog id="plan" aria-label="Explore Sarnów">
     <div class="map-head">
@@ -141,6 +160,7 @@
       <dt>Mount or dismount</dt><dd>R</dd>
       <dt>Look around</dt><dd>Drag or ← →</dd>
       <dt>Map</dt><dd>M</dd>
+      <dt>Time of day</dt><dd>T</dd>
       <dt>Viewpoints</dt><dd>1–9, 0</dd>
       <dt>Village well</dt><dd>V</dd>
       <dt>On-screen controls</dt><dd>C</dd>
@@ -148,6 +168,7 @@
       <dt>Full screen</dt><dd>F</dd>
       <dt>Hide interface</dt><dd>Space</dd>
     </dl>
+    <p>Open the clock to set the hour or choose a speed and switch on time-lapse. Setting the time pauses the clock.</p>
     <p>On horseback you can ford streams and wade along the lake shore. Return to dry ground to dismount.</p>
     <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left centre to cycle through trot, canter and gallop, or the right to level the view.</p>
   </dialog>
@@ -189,7 +210,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','settings','preferences','coats','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
+        const modules=['main','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

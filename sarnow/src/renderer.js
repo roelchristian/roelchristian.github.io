@@ -1,3 +1,5 @@
+import {lamps} from './illumination.js';
+import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {horse,earFlick} from './horse.js';
@@ -33,6 +35,8 @@ export function renderer(canvas) {
     return {p,u};
   }
   const land=program(meshVertex,meshFragment);
+  gl.uniform1i(land.u.lampCount,lamps.size);
+  if(lamps.size) gl.uniform4fv(land.u['lamps[0]'],[...lamps.values()].flat());
   const depth=program(meshVertex,'void main(){}');
   const sky=program(screenVertex,screenFragment);
   const blocks=Array.from(batches.values());
@@ -46,7 +50,7 @@ export function renderer(canvas) {
     block.data=null;
     for(let i=0;i<3;i++) gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
-    gl.vertexAttribPointer(1,3,gl.BYTE,true,20,12);
+    gl.vertexAttribPointer(1,4,gl.BYTE,true,20,12);
     gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   }
   batches.clear();
@@ -79,7 +83,7 @@ export function renderer(canvas) {
     const radius=Math.max(2,(r-.37)*14);
     if(r>1) continue;
     for(let i=-radius;i<=radius;i++) for(let j=-radius;j<=radius;j++) {
-      const x=Math.round(a+990+i+radius*.45),z=Math.round(b+628+j-radius*.42);
+      const x=Math.round(a+990+i),z=Math.round(b+628+j);
       if(x<0 || z<0 || x>=1600 || z>=1600) continue;
       const opacity=Math.max(0,1-(i*i+j*j)/(radius*radius));
       cover[z*1600+x]=Math.max(cover[z*1600+x],opacity*250);
@@ -108,12 +112,17 @@ export function renderer(canvas) {
   gl.framebufferTexture2D(FB,DEPTH,T,shadow,0);
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
-  let origin,shadowAngle;
-  function cast(x,z,angle) {
+  let origin,shadowAngle,shadowDir;
+  function cast(x,z,angle,sun) {
     // Refresh at intervals during the swing, and exactly at both stops.
-    if(origin && Math.hypot(origin[0]-x,origin[2]-z)<91 &&
+    // Keep the exact projection used to write the depth map until the
+    // light moves by about a tenth of a degree. A fresh matrix with an
+    // old map would drag shadows across the façade.
+    if(origin && Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])<.002 &&
+       Math.hypot(origin[0]-x,origin[2]-z)<91 &&
        (angle===shadowAngle || (angle>0 && angle<Math.PI/2 && Math.abs(angle-shadowAngle)<.16))) return;
     shadowAngle=angle;
+    shadowDir=sun;
     origin=Math.hypot(x,z-35)<91?[0,17,35]:
       [Math.round(x/80)*80,x< -490?0:12,Math.round(z/80)*80];
     gl.bindFramebuffer(FB,shadowBuffer);
@@ -123,6 +132,7 @@ export function renderer(canvas) {
     gl.uniform1i(depth.u.depthOnly,1);
     gl.uniform4f(depth.u.gate,gateX,gateZ,hinge,angle);
     gl.uniform3fv(depth.u.shadowOrigin,origin);
+    gl.uniform3fv(depth.u.shadowDir,shadowDir);
     for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) draw(b);
   }
 
@@ -137,11 +147,39 @@ export function renderer(canvas) {
   gl.bindFramebuffer(FB,null);
 
   let last='', lastWater=-1, drawHorse, lastHorse;
-  return (camera,seconds,still=false)=>{
+  let light, litMinute, pending, lastLight=-Infinity;
+  function lighting(u) {
+    if(u.solar) gl.uniform3fv(u.solar,light.solar);
+    gl.uniform3fv(u.sun,light.sun);
+    gl.uniform3fv(u.ambientTint,light.ambient);
+    gl.uniform3fv(u.beam,light.beam);
+    if(u.shadowDir) gl.uniform3fv(u.shadowDir,shadowDir);
+    if(u.hour) gl.uniform1f(u.hour,light.hour);
+    if(u.dusk) gl.uniform1f(u.dusk,light.dusk);
+  }
+  return (camera,seconds,still=false,minutes=900,running=false)=>{
+    // The shadow and mirror passes are expensive on integrated GPUs.
+    // Sample the latest clock and camera when the previous frame is ready,
+    // without blocking the interface or queuing obsolete time-lapse frames.
+    if(pending) {
+      if(gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(pending);
+      pending=null;
+    }
     const {x,y,z,yaw,pitch}=camera;
     const {width,height}=canvas;
     const angle=gateAngle(x,z,still);
-    cast(x,z,angle);
+    // Limit sky and mirror updates with a stationary camera. A manual
+    // time edit, or stopping the clock, always displays the exact instant.
+    const now=performance.now();
+    const relight=minutes!==litMinute && (!running || !light ||
+      (now-lastLight>=33 && Math.abs(minutes-litMinute)>=1/60));
+    if(relight) {
+      light=daylight(minutes);
+      litMinute=minutes;
+      lastLight=now;
+    }
+    cast(x,z,angle,light.sun);
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
@@ -157,6 +195,7 @@ export function renderer(canvas) {
       function set(prog) {
         gl.useProgram(prog.p);
         const loc=prog.u;
+        lighting(loc);
         gl.uniform3fv(loc.eye,eye);
         gl.uniform3fv(loc.rightDir,right);
         gl.uniform3fv(loc.forwardDir,f);
@@ -190,13 +229,14 @@ export function renderer(canvas) {
     const fountainVisible=Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const key=[x,y,z,yaw,pitch,width,height,fy,still].join(',');
-    if(key!==last && lakeVisible) pass(true);
-    if(key!==last || pose!==lastHorse || ((lakeVisible || fountainVisible || x< -480) && seconds-lastWater>1/30)) {
+    if((relight || key!==last) && lakeVisible) pass(true);
+    if(relight || key!==last || pose!==lastHorse || ((lakeVisible || fountainVisible || x< -480) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program);
-        drawHorse(camera,fx,fy,origin,still,flick);
+        drawHorse(camera,fx,fy,origin,still,flick,lighting);
       }
+      if(running || relight) pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;
       lastWater=seconds;
     }

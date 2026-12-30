@@ -1,5 +1,6 @@
 // Plates XLV–XLVI. The three facets of the sanctuary continue the nave.
 // All heights measured from the gravel at the west end.
+import {lantern as lightAt} from './illumination.js';
 import {box,quad,ring,surface,tri,TAU} from './mesh.js';
 import {terrain} from './estate.js';
 import {chapel,porch,sacristy} from './chapelPlan.js';
@@ -156,7 +157,7 @@ function lantern(f,u,y) {
   const section=(a,r,h,t,c)=>ring(...p(u,y+a,.308),r,h,t,c,6);
   section(-.353,.031,.084,.125,iron);
   section(-.269,.138,.032,.121,iron);
-  surface(15);
+  surface(15,lightAt(p(u,y-.094,.308),.15));
   section(-.237,.111,.286,.146,0xb89862);
   surface(0);
   for(let i=0;i<6;i++) {

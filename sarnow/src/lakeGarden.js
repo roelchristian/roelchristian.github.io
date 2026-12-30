@@ -1,5 +1,6 @@
 // Plates XXXVII, XXXIX and XLI. The open turf and the line of sight
 // between the middle arch and the island are kept clear.
+import {lantern} from './illumination.js';
 import {house,toHill} from './grounds.js';
 import {ring,box,tri,quad,tint,surface,TAU,randomStream} from './mesh.js';
 
@@ -43,7 +44,9 @@ function lamp(x,z,y,trees) {
     [.683,.087,2.02,.058],[2.70,.085,.11,.085],[2.81,.069,.23,.205],[3.04,.211,.052,.211],
     [3.58,.306,.059,.306],[3.64,.279,.207,.072],[3.85,.058,.117,.011]])
     ring(x,y+h,z,r,d,t,bronze,8);
+  surface(2,lantern([x,y+3.336,z],.25));
   ring(x,y+3.09,z,.178,.493,.249,0xe7d8ac,6);
+  surface(0);
   for(let i=0;i<6;i++) {
     const p=(a,r,h)=>[x+r*Math.cos(a),y+h,z+r*Math.sin(a)];
     const a=i*TAU/6;

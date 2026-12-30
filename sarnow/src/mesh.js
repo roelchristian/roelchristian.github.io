@@ -12,7 +12,7 @@ export const unit = v => {
 };
 export const cross = ([a,b,c],[d,e,f]) => [b*f-c*e,c*d-a*f,a*e-b*d];
 
-// Interleave position (3 floats), normal (3 signed bytes + padding)
+// Interleave position (3 floats), normal (3 signed bytes + room ID)
 // and colour/material (4 bytes). Grow only populated cells.
 class Vertices {
   constructor() {
@@ -30,13 +30,14 @@ class Vertices {
     const v=this.count++*5, k=v*4;
     this.xyz[v]=x; this.xyz[v+1]=y; this.xyz[v+2]=z;
     for(let i=0;i<3;i++) this.bytes[k+12+i]=Math.round(n[i]*127);
+    this.bytes[k+15]=room;
     this.bytes[k+16]=col>>16; this.bytes[k+17]=col>>8;
     this.bytes[k+18]=col; this.bytes[k+19]=kind;
   }
 }
 
-let material = 0;
-export function surface(id) { material = id; }
+let material = 0, room = 0;
+export function surface(id,light=0) { material=id; room=light; }
 
 export function tri(a,b,c,color) {
   const size=Math.max(Math.abs(a[0]),Math.abs(a[2]))<220 || (a[0]< -395 && a[0]> -960 && Math.abs(a[2])<410)?64:256;

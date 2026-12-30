@@ -1,6 +1,7 @@
 // Plate IV. Long dimension along the eaves, angle clockwise from east.
 // Reverse the frontage on the south side of the high road. The few
 // holdings beyond the edges of the plan continue the ribbon shown on III.
+import {roomAt} from './illumination.js';
 import {village} from './villagePlan.js';
 import {box,ring,quad,tri,randomStream,tint,surface} from './mesh.js';
 
@@ -86,7 +87,10 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
     const W=brick?1.34:1.04,H=brick?1.88:1.22,low=brick?.99:.86;
     wall(u,low-.08,W+.24,H+.18,.042,brown,s);
     wall(u,low-.045,W+.13,H+.11,.055,linen,s);
-    surface(2);wall(u,low,W,H,.067,0x51696a,s);surface(0);
+    // Openings on the same side of a cottage door share a room.
+    surface(2,roomAt(p(Math.sign(u),low,0)));
+    wall(u,low,W,H,.067,0x51696a,s);
+    surface(0);
     wall(u,low,.046,H,.079,linen,s);
     for(const j of [1,2]) wall(u,low+H*j/3,W,.04,.081,linen,s);
     if(trim) {

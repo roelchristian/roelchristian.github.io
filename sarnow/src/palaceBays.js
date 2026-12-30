@@ -1,3 +1,4 @@
+import {roomAt} from './illumination.js';
 import {gardenShield} from './palaceOrnament.js';
 import {quad, tri, ring, surface, tint, randomStream} from './mesh.js';
 import {recordOpening} from './palaceWeather.js';
@@ -40,9 +41,9 @@ export function decorateBays({p,block,panel},width,count,special='') {
     }
   }
 
-  function fanlight(u,y,r,rise,glass) {
+  function fanlight(u,y,r,rise,glass,room) {
     const point=(i,t,s=1)=>p(u+s*r*Math.cos(i*Math.PI/14),y+s*rise*Math.sin(i*Math.PI/14),t);
-    surface(15);
+    surface(15,room);
     for(let i=0;i<14;i++) tri(p(u,y,.075),point(i,.075),point(i+1,.075),glass);
     surface(16);
     for(let i=0;i<14;i++) {
@@ -62,9 +63,12 @@ export function decorateBays({p,block,panel},width,count,special='') {
     const glass=tint(C.glass,.80+.31*rand());
     recordOpening(p,u,v,r,top,rise);
     surround(u,v,r,y,rise);
-    surface(15);
+    // The central suite opens on to the terrace through three doors.
+    const room=west&&door?49:east&&door?58:roomAt(p(u,v,0),upper ? .53 : .39);
+    surface(15,room);
     panel(u,foot,.075,w,y-foot,glass);
     // Gather the curtains at different heights in each apartment.
+    surface(15,room?room+60:0);
     const draw=(upper ? .83 : .47)*rand();
     if(draw>.2 && !door) for(const s of [-1,1]) {
       const edge=u+s*r;
@@ -77,7 +81,7 @@ export function decorateBays({p,block,panel},width,count,special='') {
       }
     }
     surface(16);
-    if(arch) fanlight(u,y,r,rise,glass);
+    if(arch) fanlight(u,y,r,rise,glass,room);
     else {
       block(u,y+.21,.16,w+.62,.09,.35,C.ivory);
       if(ornate) {

@@ -1,3 +1,4 @@
+import {lantern} from './illumination.js';
 import {quad,tri,ring,surface,TAU} from './mesh.js';
 import {palette as C} from './palacePalette.js';
 import {carveShield} from './sarnRelief.js';
@@ -99,8 +100,9 @@ export function lanterns({p,block}) {
       const a=TAU*(i+.5)/6, r=(top ? .302 : .221)*k;
       return at(r*Math.sin(a),top?4.056:3.389,r*Math.cos(a));
     };
+    const courtLamp=lantern(at(0,3.722,0),.34);
     for(let i=0;i<6;i++) {
-      surface(15);
+      surface(15,courtLamp);
       quad(pt(i,false),pt(i+1,false),pt(i+1,true),pt(i,true),0x998c69);
       surface(18);
       quad(pt(i-.055,false,1.04),pt(i+.055,false,1.04),pt(i+.055,true,1.04),pt(i-.055,true,1.04),dark);

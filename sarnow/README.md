@@ -4,6 +4,14 @@ An exterior study of the village, palace and Great Lake. This directory is a com
 
 From the repository root, run `python3 -m http.server 8000` and visit <http://localhost:8000/sarnow/>. Opening the HTML directly from disk may block module imports.
 
+## Time of day
+
+Select the clock beside the location or press T. Enter a time or drag the slider to hold the scene at that hour. Switch on time-lapse to run from there, and switch it off to stop at any instant. The speed choices are 1×, 60×, 300×, 900× and 3600×. A full day takes 4 minutes 48 seconds at 300× or 24 seconds at 3600×. Time pauses while the tab is hidden. Changing viewpoint preserves the clock. Water, walking and riding keep their usual pace.
+
+The walk opens at 15:00 with time-lapse off. Add `time=HH:MM` to set the starting hour and `lapse=300` to start at a chosen speed. Try the [palace at dusk](./?time=19:45), [court by lamplight](./?view=court&time=20:30) or [sunset from the Seehalle](./?view=seehalle&time=18:20&lapse=300).
+
+The model repeats a fair-weather day at 49.4° N, with solar noon at 12:00, sunrise near 04:42 and sunset near 19:18. Terrain can obscure the discs earlier or later. The full moon, star field, inhabited rooms and lighting hours are interpretative. The sky, directional shadows and lake reflections follow the clock even while the visitor stands still.
+
 ## Walking and riding
 
 Drag to look around. Use WASD to walk, the arrow keys to turn and move, and Shift to run. The on-screen pads also work with a mouse. Hold or slide on the left to move and the right to look. The left centre button switches pace and the right levels the view. Press C or use the gamepad icon to toggle the pads.
@@ -96,6 +104,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | mill.js | Lower mill, wheel, sluice, byre, cottage and former upper mill |
 | farmPlan.js, farm.js | Farm lanes, garden walls, outbuildings, orchard and cottages |
 | mesh.js | Geometry primitives, packed vertex data and spatial batches |
+| daylight.js, timeControls.js | Estate clock, speed, solar direction and time controls |
+| sky.js, illumination.js | Sky, stars, moon, occupied rooms and lanterns |
 | shaders.js | Surface materials, sunlight, atmosphere and ripples |
 | renderer.js | Camera, visibility, local shadow map and planar lake reflection |
 | map.js | North-up minimap, heading and interactive estate plan |
@@ -105,4 +115,4 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | travel.js | Foot and mounted speeds, collision steps and eye height |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/gardens.mjs` for the chapel, rose walk and carriage circuit. Run `node sarnow/_tests/settings.mjs` to check coat palettes, saved settings and device defaults. Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/daylight.mjs` to check the clock, solar bearings and light levels. Run `node sarnow/_tests/gardens.mjs` for the chapel, rose walk and carriage circuit. Run `node sarnow/_tests/settings.mjs` to check coat palettes, saved settings and device defaults. Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.

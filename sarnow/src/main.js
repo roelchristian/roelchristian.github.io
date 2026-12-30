@@ -1,3 +1,5 @@
+import {estateClock} from './daylight.js';
+import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
@@ -206,6 +208,11 @@ export function start() {
   }
   buildPark(); buildPalace();
   const render=renderer(canvas);
+  const clock=estateClock(params);
+  const updateTime=timeControls(clock,resetInput);
+  const visibility=()=>clock.setHidden(document.hidden);
+  visibility();
+  document.addEventListener('visibilitychange',visibility);
   function resize() {
     const ratio=Math.min(2,devicePixelRatio,Math.sqrt(2550000/(innerWidth*innerHeight)));
     canvas.width=Math.round(innerWidth*ratio);
@@ -219,7 +226,9 @@ export function start() {
     updateMap(survey);
     previous=now;
     const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
-    render(view,still?0:now*.001,still);
+    const minutes=clock.tick();
+    updateTime();
+    render(view,still?0:now*.001,still,minutes,clock.running);
     requestAnimationFrame(frame);
   }
   frame(performance.now());

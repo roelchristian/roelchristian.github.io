@@ -1,5 +1,6 @@
 // XXV. Two boat wells open westwards, below a five-bay timber shed.
 // The working end stands on the bank and the outer bays on tarred piles.
+import {lantern} from './illumination.js';
 import {box,ring,quad,tri,tint,randomStream,surface,unit,cross} from './mesh.js';
 
 const oak=0x946b48, timber=0x684735, pitch=0x382f2a, moss=0x494336;
@@ -114,7 +115,9 @@ function sides(rnd) {
 }
 function lamp(x,y,z) {
   round(x,y,z,.133,.065,.14,iron);
+  surface(2,lantern([x-31,y+.217,z],.16));
   round(x,y+.065,z,.111,.304,.14,0xd3b880);
+  surface(0);
   for(const a of ends) for(const b of ends)
     bar([x+a*.08,y+.06,z+b*.08],[x+a*.1,y+.38,z+b*.1],.019,iron);
   round(x,y+.372,z,.209,.15,.061,pine);
