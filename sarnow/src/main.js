@@ -912,6 +912,7 @@ async function openTour(recovery,webgl,progress,recover) {
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
     panel:journal.open?'journal':plan.open?'map':dialog.open?'guide':
       settingsDialog.open?(settingsDialog.dataset.section==='time'?'time':'settings'):null,
+    weatherPage:settingsDialog.dataset.section==='weather',
     advanced:settingsDialog.dataset.section==='advanced'
   });
   if(!render) {
@@ -1025,6 +1026,7 @@ async function openTour(recovery,webgl,progress,recover) {
   else if(panel==='settings') {
     settingsButton.click();
     if(saved?.advanced || (!saved && params.get('settings')==='advanced')) settingsDialog.querySelector('[data-page=advanced]').click();
+    else if(saved?.weatherPage || (!saved && params.get('settings')==='weather')) settingsDialog.querySelector('[data-page=weather]').click();
     else if(!saved && params.get('settings')==='time') settingsDialog.querySelector('[data-page=time]').click();
   } else if(panel==='guide') help();
   else if(panel==='time') $('#time-toggle').click();

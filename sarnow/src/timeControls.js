@@ -1,3 +1,4 @@
+import {weatherPicker} from './weatherIcons.js';
 import {t} from './i18n.js';
 import {climateChoices,weatherModes,windLimits,windValue,temperatureLimits,fixedTemperature} from './weather.js';
 import {dateLabel,presets,sunPath} from './seasons.js';
@@ -19,11 +20,8 @@ export function timeControls(clock,changeSetting) {
   const date=document.getElementById('estate-date');
   const hours=document.getElementById('sun-hours');
   const seasons=panel.querySelectorAll('[data-season]');
-  const choices=panel.querySelectorAll('select[name]');
-  const mode=document.getElementById('weather-mode');
-  for(const [value,label] of Object.entries(weatherModes)) mode.add(new Option(t(label),value));
-  mode.value=clock.weatherMode;
-  mode.onchange=()=>{clock.setWeather(mode.value);update();};
+  const choices=document.querySelectorAll('#time-panel select[name],#weather-panel select[name]');
+  const picker=weatherPicker(weatherModes,value=>{clock.setWeather(value);update();});
   const temperature=document.getElementById('temperature-value');
   const range=document.getElementById('temperature-range');
   const automatic=document.getElementById('temperature-auto');
@@ -118,6 +116,7 @@ export function timeControls(clock,changeSetting) {
     if(report!==clock.weather) {
       report=clock.weather;
       showWind(report);
+      picker.show(clock.weatherMode,report);
       shuffle.disabled=options.variability==='Off' || clock.weatherMode!=='auto';
       const auto=clock.temperature===null;
       automatic.setAttribute('aria-pressed',auto);
@@ -130,7 +129,10 @@ export function timeControls(clock,changeSetting) {
       }
       note.hidden=auto;
       const value=degrees(report.temp)+' · '+t(report.condition);
-      if(forecast.textContent!==value) forecast.textContent=value;
+      if(forecast.textContent!==value) {
+        forecast.textContent=value;
+        document.getElementById('clock-conditions').textContent=value;
+      }
       const status=t(report.frozen?(report.ice===1?'Lake frozen':'Lake ice')+' · Rowing closed':
         report.ice>0?'Ice at the banks · Rowing open':auto?'':'Lake open · Rowing available');
       if(lake.textContent!==status) {
@@ -216,7 +218,7 @@ export function timeControls(clock,changeSetting) {
     show(true);
   });
   document.addEventListener('sarnowlanguage',()=>{
-    for(const option of mode.options) option.text=t(weatherModes[option.value]);
+    picker.translate();
     for(const select of choices) {
       if(select.name!=='seasonDays') for(const option of select.options) option.text=t(option.value);
     }

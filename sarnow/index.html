@@ -34,9 +34,9 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=joystick-1">
-  <link rel="stylesheet" href="./settings.css?v=joystick-1">
-  <link rel="stylesheet" href="./mobile.css?v=joystick-1">
+  <link rel="stylesheet" href="./style.css?v=weather-grid-1">
+  <link rel="stylesheet" href="./settings.css?v=weather-grid-1">
+  <link rel="stylesheet" href="./mobile.css?v=weather-grid-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -184,12 +184,22 @@
         <option value="5">5 days</option><option value="10" selected>10 days</option>
         <option value="20">20 days</option><option value="0">Calendar</option>
       </select>
-      <div id="weather-line"><span id="conditions"></span><button id="shuffle-weather" title="Generate a new weather sequence">New weather</button></div>
-      <label for="weather-mode">Weather</label><select id="weather-mode"></select>
+      <button id="weather-shortcut" aria-controls="weather-panel"><span class="sky-symbol"></span><span>Weather</span><span id="clock-conditions"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </section>
+    <section id="weather-panel" aria-label="Weather" hidden>
+      <div class="weather-skies">
+        <div id="weather-line">
+          <span class="sky-symbol"></span>
+          <div><span id="conditions"></span><p id="lake-status" hidden></p></div>
+          <button id="shuffle-weather" title="Generate a new weather sequence"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10A8 8 0 1 0 19 16M20 4v6h-6"/></svg>New weather</button>
+        </div>
+        <div id="weather-mode" role="group" aria-label="Weather"></div>
+      </div>
+      <div class="weather-values">
       <div id="thermometer" class="weather-control">
         <label for="temperature-value">Temperature</label>
         <div class="temp-entry"><input id="temperature-value" type="number" step="0.1" aria-label="Air temperature in degrees Celsius" aria-describedby="temp-limits"><span>°C</span></div>
-        <button id="temperature-auto" type="button" aria-pressed="true" title="Follow the daily temperature cycle">Automatic</button>
+        <button id="temperature-auto" type="button" aria-pressed="true" aria-label="Follow the daily temperature cycle" title="Follow the daily temperature cycle">Auto</button>
         <input type="range" id="temperature-range" step="0.1" aria-label="Set air temperature" aria-describedby="temp-limits">
         <div id="temp-limits"><span></span><span>Kraków · 1886–1910</span><span></span></div>
         <p id="temp-note" hidden>Manual temperatures assume sustained conditions. Ice and frost adjust immediately.</p>
@@ -197,21 +207,26 @@
       <div class="weather-control" id="wind-speed">
         <label for="wind-speed-value">Wind speed</label>
         <div class="temp-entry"><input type="number" id="wind-speed-value" step="1" aria-label="Wind speed in km/h"><span>km/h</span></div>
-        <button type="button" id="wind-speed-auto" aria-pressed="true" title="Automatic wind speed">Automatic</button>
+        <button type="button" id="wind-speed-auto" aria-pressed="true" aria-label="Automatic wind speed" title="Automatic wind speed">Auto</button>
         <input type="range" id="wind-speed-range" aria-label="Wind speed in km/h">
         <div class="wind-scale"><span>0</span><span id="wind-strength"></span><span>108 km/h</span></div>
       </div>
       <div class="weather-control" id="wind-from">
         <label for="wind-from-value">Wind from</label>
         <div class="temp-entry"><input type="number" id="wind-from-value" step="1" aria-label="Wind from, in degrees"><span>°</span><strong id="wind-point"></strong></div>
-        <button type="button" id="wind-from-auto" aria-pressed="true" title="Automatic wind direction">Automatic</button>
+        <button type="button" id="wind-from-auto" aria-pressed="true" aria-label="Automatic wind direction" title="Automatic wind direction">Auto</button>
         <input type="range" id="wind-from-range" aria-label="Wind from, in degrees">
         <div class="wind-scale" id="wind-compass" aria-hidden="true"><span>N</span><span>E</span><span>S</span><span>W</span><span>N</span></div>
       </div>
+      <details id="climate-options">
+        <summary>Climate</summary>
+        <div>
       <label for="severity">Severity</label><select id="severity" name="severity"></select>
       <label for="variability">Variability</label><select id="variability" name="variability"></select>
-      <p id="lake-status" hidden></p>
       <p id="climate-mean"></p>
+        </div>
+      </details>
+      </div>
     </section>
   </footer>
   <div id="map-fade" popover="manual" aria-hidden="true" hidden>
@@ -347,7 +362,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','orientation','i18n','controlText','tourText','placeText','cultivation','carpathians','outerHills','airGroups','birds','birdModels','birdFlight','birdPerches','birdCalls','waterfowl','birdRender','software','raster','graphics','detail','visibility','frameBudget','indoorMesh','interiorView','roomGeometry','renderStats','palaceRender','palaceWorker','palaceGeometry','tourState','daylight','estateEvents','angelus','fireworks','fireworkSound','seasons','weather','lakeMist','shoreline','roadSurface','turf','ripples','wake','thunder','lakeIce','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','atticPlan','attic','cellarPlan','cellars','backStairs','backStairPlan','palacePlan','palaceFirst','library','libraryCraft','libraryLight','libraryGallery','palaceRooms','palaceStairs','stateArms','stairCraft','stairLight','palaceInterior','palaceDoors','palacePortals','palaceThresholds','palacePorch','terraceDoor','halls','greatSaloon','upperHall','centralRooms','mainPassage','salons','northViews','northWing','northKit','northJozef','jozefEffects','jozefLight','northGuests','northFamily','northGround','southWing','southFittings','palaceTextiles','southCount','southCountess','southHouse','southDining','familyChapel','gardenCrypt','funeraryChapel','familyVault','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','lowerPark','parkSeats','parkSpecimens','parkFlora','avenue','stableGrove','map','mapWater','pads','travel','roadFollow','roadRoutes','roadGrade','horse','renderer','shaders','grounds','relief','stableDetails','yardDetails','yardPlan','yardRooms','studPlan','studMotion','studRooms','folwarkPlan','folwarkRooms','chapelPlan','chapel-detail','rose-detail','roseWalk','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','servicePlan','serviceExterior','serviceInterior','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','peonies','orangery-detail','glassPlan','estateJoinery','glassRooms','current','waterways','parkBridge','outer','farmPlan','farm','mill','millPlan','millRooms','approach','parkGate','sarnRelief','churches','parishExterior','burialPlan','burialGround','churchPlan','belfry','nave','devotions','statuary','cerkiew','fittings','villagePlan','villageRoomsPlan','villageRooms','civic','innPlan','inn','lettering','houses','telescope','hillPlan','hillWalk','hillLandscape','belweder','valleyPlan','forestPlan','forestFinds','wayside','journal','woodland','canopy','canopyWorker','estateTrees','wind','herbs','groundcover','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges','hearths','roadWear','laundry','domesticPlan','domesticLife','innYardPlan','innMotion','innYard','harvest','harvestSeason'];
+        const modules=['main','weatherIcons','orientation','i18n','controlText','tourText','placeText','cultivation','carpathians','outerHills','airGroups','birds','birdModels','birdFlight','birdPerches','birdCalls','waterfowl','birdRender','software','raster','graphics','detail','visibility','frameBudget','indoorMesh','interiorView','roomGeometry','renderStats','palaceRender','palaceWorker','palaceGeometry','tourState','daylight','estateEvents','angelus','fireworks','fireworkSound','seasons','weather','lakeMist','shoreline','roadSurface','turf','ripples','wake','thunder','lakeIce','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','atticPlan','attic','cellarPlan','cellars','backStairs','backStairPlan','palacePlan','palaceFirst','library','libraryCraft','libraryLight','libraryGallery','palaceRooms','palaceStairs','stateArms','stairCraft','stairLight','palaceInterior','palaceDoors','palacePortals','palaceThresholds','palacePorch','terraceDoor','halls','greatSaloon','upperHall','centralRooms','mainPassage','salons','northViews','northWing','northKit','northJozef','jozefEffects','jozefLight','northGuests','northFamily','northGround','southWing','southFittings','palaceTextiles','southCount','southCountess','southHouse','southDining','familyChapel','gardenCrypt','funeraryChapel','familyVault','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','lowerPark','parkSeats','parkSpecimens','parkFlora','avenue','stableGrove','map','mapWater','pads','travel','roadFollow','roadRoutes','roadGrade','horse','renderer','shaders','grounds','relief','stableDetails','yardDetails','yardPlan','yardRooms','studPlan','studMotion','studRooms','folwarkPlan','folwarkRooms','chapelPlan','chapel-detail','rose-detail','roseWalk','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','servicePlan','serviceExterior','serviceInterior','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','peonies','orangery-detail','glassPlan','estateJoinery','glassRooms','current','waterways','parkBridge','outer','farmPlan','farm','mill','millPlan','millRooms','approach','parkGate','sarnRelief','churches','parishExterior','burialPlan','burialGround','churchPlan','belfry','nave','devotions','statuary','cerkiew','fittings','villagePlan','villageRoomsPlan','villageRooms','civic','innPlan','inn','lettering','houses','telescope','hillPlan','hillWalk','hillLandscape','belweder','valleyPlan','forestPlan','forestFinds','wayside','journal','woodland','canopy','canopyWorker','estateTrees','wind','herbs','groundcover','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges','hearths','roadWear','laundry','domesticPlan','domesticLife','innYardPlan','innMotion','innYard','harvest','harvestSeason'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

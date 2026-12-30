@@ -37,7 +37,8 @@ export function createSettings(onChange,onReset) {
     </div>
     <div class="settings-pages" role="group" aria-labelledby="settings-heading">
       <button data-page="general" aria-controls="settings-general">General</button>
-      <button data-page="time" aria-controls="time-panel">Time and weather</button>
+      <button data-page="time" aria-controls="time-panel">Time</button>
+      <button data-page="weather" aria-controls="weather-panel">Weather</button>
       <button data-page="advanced" aria-controls="settings-advanced">Advanced</button>
     </div>
     <div class="settings-body">
@@ -106,7 +107,8 @@ export function createSettings(onChange,onReset) {
   const clock=document.getElementById('time-panel');
   const clockButton=document.getElementById('time-toggle');
   const advanced=dialog.querySelector('#settings-advanced');
-  advanced.before(clock);
+  const weather=document.getElementById('weather-panel');
+  advanced.before(clock,weather);
   const tools=dialog.querySelector('.settings-tools');
   const help=document.getElementById('help');
   const full=document.getElementById('fullscreen');
@@ -138,6 +140,10 @@ export function createSettings(onChange,onReset) {
     body.scrollTop=0;
   }
   for(const button of pages) button.onclick=()=>selectPage(button.dataset.page);
+  document.getElementById('weather-shortcut').onclick=()=>{
+    selectPage('weather');
+    dialog.querySelector('[data-page=weather]').focus({preventScroll:true});
+  };
   function openSettings() {
     selectPage('general');
     dialog.showModal();
@@ -155,7 +161,7 @@ export function createSettings(onChange,onReset) {
   dialog.querySelector('.close').onclick=dialog.querySelector('.done').onclick=()=>dialog.close();
   dialog.querySelector('.reset').onclick=()=>onReset();
   dialog.oninput=({target})=>{
-    if(clock.contains(target)) return;
+    if(clock.contains(target) || weather.contains(target)) return;
     const value=target.type==='checkbox'?target.checked:
                 target.type==='range'?target.valueAsNumber:target.value;
     onChange(target.name,value);
