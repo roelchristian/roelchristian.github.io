@@ -78,7 +78,8 @@ path(4.4,[turn,[715,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
   [788,127],[819,99],[867,107],[912,91],[943,68],[992,65]]);
 path(5.4,[[76,225],[302,168],[517,164],[590,134],[632,92],mill,[645,22]],false);
 path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819,99]],false);
-path(3.5,[[917,88],[913,36],[926,22]],false);
+// Meet the mill lane on XI at (-491, 20.5), between the two bends.
+path(3.5,[[917,88],[913,36],[930.45,24.9]],false);
 
 // Avenue through the gate lodges and the eastern service yards.
 const split=[1141.17,459.63], stable=[1200.5,628.8], farm=[1219,783];

@@ -69,6 +69,34 @@ const walk=Array.from({length:48},(_,i)=>{
   return [-9*fall(174,307,z),z];
 });
 
+// Store the network in map metres. Separate subpaths of the same width
+// share a stroke, so moving the camera only changes the transform.
+let roadPaths;
+function drawRoads(ctx,centre,scale,verge,gravel) {
+  if(!roadPaths) {
+    roadPaths=new Map();
+    for(const [points,width] of [[walk,5],...roads]) {
+      if(!roadPaths.has(width)) roadPaths.set(width,new Path2D());
+      const path=roadPaths.get(width);
+      path.moveTo(-points[0][1],points[0][0]);
+      for(let i=1;i<points.length;i++) path.lineTo(-points[i][1],points[i][0]);
+    }
+  }
+  ctx.save();
+  ctx.scale(scale,scale);
+  ctx.translate(centre.z,-centre.x);
+  // Lay every verge first so no outline cuts across a junction.
+  for(const [colour,extra] of [[verge,1.2],[gravel,0]]) {
+    ctx.strokeStyle=colour;
+    for(const [width,path] of roadPaths) {
+      if(scale<.45 && width<2.1) continue;
+      ctx.lineWidth=(Math.max(width>=3?2.4:1.3,width*scale)+extra)/scale;
+      ctx.stroke(path);
+    }
+  }
+  ctx.restore();
+}
+
 function context(canvas) {
   const w=canvas.clientWidth, h=canvas.clientHeight;
   const ratio=Math.min(3,window.devicePixelRatio || 1);
@@ -175,14 +203,8 @@ function draw(canvas,camera,viewport,survey,cache) {
     for(let i=0;i<9;i++) for(let j=0;j<9;j++)
       ellipse(111+i*6.05,-173-j*6.05,1.9,1.9,hedge,hedge,.35);
   }
+  drawRoads(ctx,centre,scale,verge,gravel);
   for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
-  const routes=[[walk,5],...roads];
-  for(const [path,width] of routes) {
-    if(scale<.45 && width<2.1) continue;
-    const weight=Math.max(width>=3?2.4:1.3,width*scale);
-    line(path,verge,weight+1.2);
-    line(path,gravel,weight);
-  }
   for(const [x,z,a,b,w] of [...bridges,[-442.73,232.58,0,1,4.4]]) {
     const d=x===-442.73?4.5:9;
     line([[x-a*d,z-b*d],[x+a*d,z+b*d]],bridge,Math.max(1,w*scale));
