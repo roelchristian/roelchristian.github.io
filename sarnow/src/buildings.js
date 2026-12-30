@@ -1,5 +1,7 @@
 import {box,quad,tri,ring,TAU,randomStream,tint,surface} from './mesh.js';
 import {buildings,housesUnderGlass,house,toHill,walls,crossings,roses} from './grounds.js';
+import {face} from './palace.js';
+import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {terrain,trees} from './estate.js';
 
 const cream=0xf2dfb6, trim=0xfff0cd, plinth=0xb6a48c, slate=0x525e60;
@@ -306,13 +308,131 @@ function roseGarden(crown) {
     }
     trees.push([x,z,2.75]);
   }
-  for(const z of [24.6,50.6]) {
+  for(const z of [26.4,52.4]) {
     for(const s of [-1,1]) {
       box(54.5,20.72,z+s*2.09,.9,.61,.27,plinth);
       box(54.16,21.26,z+s*2.09,.17,.87,.16,iron);
     }
     for(let i=0;i<4;i++) box(54.19+i*.21,21.33,z,.18,.09,5.22,wood);
     for(let i=0;i<3;i++) box(54.15,21.65+i*.17,z,.11,.14,5.22,wood);
+  }
+}
+
+// XLVI. The nave and three facets of the sanctuary share a single roof.
+// Heights and trim follow the old house where the plans give no elevation.
+function gardenChapel() {
+  const ivory=0xfff3d8, sandstone=0xd3b893, darkRoof=0x394650;
+  const [north,west]=chapel[0], south=chapel[5][0], east=chapel[2][1];
+  const x=(north+south)/2, y=terrain(x,west);
+  const {block,p}=frame(x,y,west);
+  const eastRidge=p(0,10.85,-11),westRidge=p(0,10.85,-3);
+  const ridge=[westRidge,eastRidge,eastRidge,eastRidge,eastRidge,westRidge];
+  const edge=(i,h,lip=0)=>{
+    const [u,v]=chapel[i];
+    return [u+Math.sign(u-x)*lip,y+h,v+(v===west?lip:v===east?-lip:0)];
+  };
+  for(let i=0;i<chapel.length;i++) {
+    const j=(i+1)%chapel.length;
+    const band=(bottom,top,lip,col)=>{
+      quad(edge(i,bottom,lip),edge(j,bottom,lip),edge(j,top,lip),edge(i,top,lip),col);
+      if(lip) for(const h of [bottom,top])
+        quad(edge(i,h),edge(j,h),edge(j,h,lip),edge(i,h,lip),col);
+    };
+    band(-.25,6.35,0,ivory);
+    band(-.27,.56,.105,sandstone);
+    band(5.89,6.25,.18,trim);
+    band(6.25,6.38,.36,darkRoof);
+    surface(4);
+    tri(edge(i,6.38,.36),edge(j,6.38,.36),ridge[j],darkRoof);
+    if(ridge[i]!==ridge[j]) tri(edge(i,6.38,.36),ridge[j],ridge[i],darkRoof);
+    surface(0);
+  }
+  // Across the nave the third northern window gives way to the sacristy.
+  for(const sign of [-1,1]) {
+    const flank=face(x+sign*4,west,-sign*Math.PI/2,y);
+    for(const d of sign<0?[2.3,5]:[2.3,5,7.65]) flank.window(sign*d,1.53,3.69,1.32,true);
+    for(const d of [-.38,-3.65,-6.34,-10.6]) {
+      if(sign<0 && d < -6) continue;
+      block(sign*4,.56,d,.28,5.33,.36,trim);
+      for(const h of [.55,5.67]) block(sign*4,h,d,.41,.22,.52,sandstone);
+    }
+    block(sign*3.65,.55,0,.41,5.36,.31,trim);
+    face(x,east,Math.PI,y).window(sign*1.22,1.82,3.18,.81,true);
+  }
+  // Enclosed west porch, with a small oculus above its pediment.
+  const front=porch[0][1]-west, w=porch[2][0]-porch[0][0];
+  block(0,-.21,front/2,w,3.65,front,ivory);
+  block(0,-.22,front/2,w+.16,.55,front+.16,sandstone);
+  block(0,3.24,front/2,w+.34,.24,front+.4,trim);
+  tri(p(-1.83,3.48,front+.15),p(1.83,3.48,front+.15),p(0,4.49,front+.15),trim);
+  for(const sign of [-1,1])
+    quad(p(0,4.52,0),p(0,4.52,front+.32),p(sign*2,3.45,front+.32),p(sign*2,3.45,0),darkRoof);
+  face(x,west+front,0,y).window(0,.24,2.65,1.7,true,true);
+  block(0,-.09,front+.28,w,.21,.56,sandstone);
+  block(0,.12,front+.15,w,.12,.3,trim);
+  const rim=(i,r)=>p(r*Math.cos(i*TAU/24),5.25+r*Math.sin(i*TAU/24),.08);
+  for(let i=0;i<24;i++) {
+    quad(rim(i,.42),rim(i,.59),rim(i+1,.59),rim(i+1,.42),trim);
+    tri(p(0,5.25,.08),rim(i,.42),rim(i+1,.42),glass);
+  }
+  block(0,4.83,.11,.05,.84,.05,trim);
+  block(0,5.22,.11,.84,.05,.05,trim);
+  // The small copper sygnaturka stands over the west end of the ridge.
+  const copper=0x517a70;
+  const cap=(h,r,rise,top,col=copper)=>ring(...p(0,h,-3.2),r,rise,top,col,8);
+  cap(9.72,.72,1.2,.72);
+  cap(10.92,.81,.18,.69);
+  cap(11.1,.48,.94,.48,iron);
+  for(let j=0;j<8;j++) {
+    const a=j*TAU/8;
+    ring(...p(.61*Math.cos(a),11.1,-3.2+.61*Math.sin(a)),.065,.94,.065,copper,6);
+  }
+  cap(12.04,.84,.17,.74);
+  cap(12.21,.74,.32,.66);
+  cap(12.53,.66,.42,.26);
+  cap(12.95,.26,.48,.08);
+  cap(13.43,.14,.2,.14,0xd1a457);
+  block(0,13.61,-3.2,.085,1.03,.085,iron);
+  block(0,14.26,-3.2,.7,.085,.085,iron);
+  const [a,b]=sacristy[0], [c,d]=sacristy[2];
+  const vestry=frame((a+c)/2,y,(b+d)/2);
+  vestry.block(0,-.19,0,c-a,3.78,b-d,ivory);
+  vestry.block(0,-.2,0,c-a+.14,.57,b-d+.14,sandstone);
+  vestry.block(0,3.26,0,c-a+.25,.22,b-d+.25,trim);
+  vestry.roof(0,3.6,0,c-a+.5,b-d+.55,1.38,.14,2,darkRoof);
+  vestry.bay(0,.09,(d-b)/2-.05,1.07,2.32,-1,'door');
+  frame(a,y,(b+d)/2,Math.PI/2).bay(.05,.99,0,1.44,1.64,1);
+}
+
+// XLVII. Front passage through to the kitchen yard. The two little windows
+// in the east wall light the linen store and larder.
+function chaplainsHouse() {
+  const [north,west]=rectory[0], [south,east]=rectory[2];
+  const x=(north+south)/2, z=(west+east)/2, y=terrain(x,z);
+  const w=south-north, d=west-east;
+  const {block,roof,bay}=frame(x,y,z);
+  block(0,-.36,0,w,4.39,d,0xe8d2ab);
+  block(0,-.4,0,w+.17,.91,d+.17,plinth);
+  block(0,3.66,0,w+.35,.24,d+.35,trim);
+  roof(0,4.03,0,w+.8,d+.8,3.24,.14,6.3,slate);
+  for(const side of [-1,1]) {
+    const front=side>0;
+    bay(0,.22,side*(d/2+.065),front?1.27:1.06,2.42,side,'door');
+    block(0,-.25,side*(d/2+.28),1.68,.32,.56,plinth);
+    block(0,.07,side*(d/2+.14),1.68,.15,.28,trim);
+    for(const u of [-1,1]) {
+      bay(u*(front?3.03:1.8),front?.95:1.52,side*d/2,front?1.27:.71,
+          front?1.84:1.11,side,front?'shutter':'window');
+      block(u*(w/2-.2),.51,side*(d/2-.2),.57,3.15,.57,trim);
+    }
+    if(!front) bay(3.94,1.09,-d/2,1.11,1.62,-1);
+    const flank=frame(x,y,z,Math.PI/2);
+    const openings=front?[[4.4,1.26],[-.2,1.27],[-4.6,1.26]]:
+      [[4.6,1.4],[-.2,1.35],[-3.27,.9],[-5.66,.82]];
+    for(const [u,width] of openings)
+      flank.bay(u,width<1?1.52:.95,-side*w/2,width,width<1?1.11:1.84,-side,width<1?'window':'shutter');
+    block(.9*side,5.7,2.68*side,.72,2.52,.79,brick);
+    block(.9*side,8.15,2.68*side,.88,.19,.97,plinth);
   }
 }
 
@@ -352,5 +472,7 @@ export function buildCourts(crown) {
   orangery();
   enclosures();
   roseGarden(crown);
+  gardenChapel();
+  chaplainsHouse();
   hillside(crown);
 }

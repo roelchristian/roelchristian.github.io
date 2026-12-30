@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172523">
   <title>Sarnów · The village, palace and Great Lake, 1895</title>
   <link rel="icon" href="./arms.svg">
-  <link rel="stylesheet" href="./style.css?v=village-1">
+  <link rel="stylesheet" href="./style.css?v=chapel-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
@@ -71,12 +71,12 @@
       <dt>Look around</dt><dd>Drag or use ← →</dd>
       <dt>Walk</dt><dd>W A S D or ↑ ↓</dd>
       <dt>Quicken pace</dt><dd>Hold Shift</dd>
-      <dt>Go to a view</dt><dd>1 – 9 · V</dd>
+      <dt>Go to a view</dt><dd>1 – 9 · 0 · V</dd>
       <dt>Minimap</dt><dd>M</dd>
       <dt>On-screen controls</dt><dd>C</dd>
       <dt>Hide the interface</dt><dd>Space</dd>
     </dl>
-    <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap and select Village for the churches and bridges, Park for the mills and lake circuit, or Upper garden for the house and courts. Press V to go to the village well. In Survey you move at a fixed altitude.</p>
+    <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap and select Village for the churches and bridges, Park for the mills and lake circuit, or Upper garden for the house and courts. Press 0 for the garden chapel. Press V to go to the village well. In Survey you move at a fixed altitude.</p>
     <small>The village, palace and Great Lake &nbsp; · &nbsp; v0.1</small>
   </dialog>
   <div id="status" role="status">
@@ -107,7 +107,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill','approach','churches','villagePlan','civic','houses'];
+        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders','grounds','chapelPlan','buildings','parkroads','follies','fountain','waterways','outer','farmPlan','farm','mill','approach','churches','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

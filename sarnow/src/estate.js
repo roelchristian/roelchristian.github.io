@@ -1,9 +1,10 @@
+import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {fountainRadius} from './fountain.js';
 import {bank,deck,streamLevel} from './waterways.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
-import {lodges,buildings,walls as gardenWalls,villageLots,fences,housesUnderGlass,fromHill,house} from './grounds.js';
+import {limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,housesUnderGlass,fromHill,house} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -116,19 +117,23 @@ export function ground(x,z) {
   return terrain(x,z);
 }
 
-const boundaries=[...gardenWalls,...fences];
+const boundaries=[...gardenWalls,limeSeat,...rectoryHedges,...fences];
 const properties=villageLots.map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle)]);
 const walls=[
   ...[...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
-  [22,28,-36.5,-25.5],[-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,10.1],[6.53,42,9.56,10.1],
+  [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,10.1],[6.53,42,9.56,10.1],
   [-61,-48,17.5,81.5],[-64,-44.3,41.5,57.5],[-37,-25,299,320],
   ...buildings.concat(housesUnderGlass.map(b=>['glass',...b])).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
-  [54,55,22,27.2],[54,55,48,53.2]
+  [54,55,23.8,29],[54,55,49.8,55]
 ];
+const chapelBuildings=[chapel,porch,sacristy,rectory];
 export const trees=[];
 export function canStand(x,z) {
   if(x< -914 || x>512 || z>820 || z< -475) return false;
+  // Follow the canted east end as well as the two side passages.
+  if(x>73 && x<87 && z> -13 && z<41)
+    for(const shape of chapelBuildings) if(signedDistance(x,z,shape)<.38) return false;
   if(onLanding(x,z)) return true;
   if(blockedFolly(x,z)) return false;
   const crossing=deck(x,z);
@@ -175,8 +180,9 @@ export const views=[
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
   {label:'Orangery',x:1,z:16,yaw:-2.11,pitch:.105},
-  {label:'Rose garden',x:42.5,z:40.2,yaw:1.58,pitch:-.075},
+  {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
   {label:'Kitchen court',x:47,z:-20,yaw:.074,pitch:.071},
+  {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},
   {label:'Grotto',x:-27,z:271,yaw:0,pitch:.16},
   {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},

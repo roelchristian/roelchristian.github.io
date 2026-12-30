@@ -3,7 +3,9 @@
 const fromPlate=([u,v])=>[(v-840)/3.56,(761-u)/3.56];
 const paths=[];
 function road(width,points,round=true) {
-  let path=points.map(fromPlate);
+  walk(width,points.map(fromPlate),round);
+}
+function walk(width,path,round=false) {
   if(round) for(let k=0;k<3;k++) {
     const next=[path[0]];
     for(let i=1;i<path.length;i++) {
@@ -40,15 +42,27 @@ road(1.95,[[327,392],[285,396],[239,429]]);
 road(2.1,[[115,269],[178,362],[238,429],[336,526],[367,580],[379,684],[352,810]]);
 road(2.05,[[369,579],[242,645],[153,668],[45,691]]);
 road(2.1,[[459,840],[423,840],[351,810],[258,789],[155,849],[53,873]]);
-// Southern walk. Each of the four doors in the rose enclosure meets a walk.
-road(2.1,[[747,966],[735,1085],[679,1131],[529,1195],[324,1203],[231,1257]]);
-road(1.7,[[617,986],[617,1084]],false);
-// Pass to the north of the two stone seats and rejoin the axial paths.
-road(1.6,[[535,1034],[546,1034],[556,1025],[594,1025],[618,1034],[645,1025],[676,1025],[691,1034],[700,1034]]);
-road(2,[[617,1080],[620,1160],[558,1298]]);
-road(2,[[457,968],[478,1034],[537,1034]],false);
-road(2,[[698,1033],[740,1033]],false);
-road(2,[[618,970],[618,990]],false);
+// Plate XLV, metres. The rose walk runs through the south gate to an
+// eight-metre gravel square, then on to the lower walk and deer park.
+export const gravelCourts=[[81,42,8,8]];
+export const limeSeat=[77.2,50.5,77.2,53.5];
+export const rectoryHedges=[
+  [72.85,4,72.85,-13.3],[89,4,89,-13.3],
+  [72.85,4,80,4],[82.5,4,89,4],
+  [72.85,-13.3,80,-13.3],[82.5,-13.3,89,-13.3]
+];
+walk(2.1,[[36.5,42],[81,42]]);
+walk(2.1,[[81,42],[90,42],[96.2,43.3],[102,45],[117.5,53.4],fromPlate([558,1298])],true);
+// Pass north of the two seats on the way from the terrace.
+walk(1.65,[[54.5,7],[54.5,19],[54.5,21],[52,22],[52,31],[54,42],[52,48],[52,57],[54.5,61],[54.5,65]],true);
+walk(2,[[36,85.4],[54.5,79.5],[54.5,65]]);
+// The lower walk curves clear of the apse and joins the lake path.
+walk(2.1,[[41,4.8],[54,7],[64,8.2],[71,10.1],[82,12.6],[88.5,17],
+  [93.5,28],[96.2,43.3],[99.3,78],[101,123],fromPlate([231,1257])],true);
+// The chaplain crosses the bend to the sacristy. His eastern gate
+// leads past the kitchen wall to the wicket by the servants' annexe.
+walk(1.5,[[75.2,26.5],[75.2,23.9],[73,19.1],[71,10.1],[81.25,7],[81.25,2.5]]);
+walk(1.5,[[81.25,-12.5],[81.25,-15.3],[70,-15.3],[70,-48.6]]);
 // Office, stable lane, annexe wicket and cask slide. Both crossings are open.
 road(4.5,[[1017,840],[1017,1155],[1320,1155]],false);
 road(3.5,[[928,969],[939,969],[957,997],[1332,997]]);
@@ -98,9 +112,9 @@ for(const x of [-84.25,-70.3]) for(const z of [50.75,72.75]) housesUnderGlass.pu
 export const walls=[...farmWalls];
 function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);}
 for(const x of [41,68]) {
-  wall(x,17.2,x,39.2,2.13);wall(x,41.1,x,63.2,2.13);
+  wall(x,19,x,41,2.13);wall(x,43,x,65,2.13);
 }
-for(const z of [17.2,63.2]) {
+for(const z of [19,65]) {
   wall(41,z,53.1,z,2.1);
   wall(55.9,z,68,z,2.1);
 }
@@ -125,7 +139,7 @@ wall(92,-108,92,-157,1.65);wall(92,-157,130,-157,1.65);
 wall(92,-55,92,-69,1.65);
 export const crossings=[[47,-37.5,10,3.2],[61,-50.5,2.15,7]];
 export const roses=[];
-for(const x of [47.8,61.3]) for(const z of [24,35,46,57]) roses.push([x,z]);
+for(const x of [47.8,61.3]) for(const z of [26,37,48,59]) roses.push([x,z]);
 
 // Paint the same centre lines used in the map into a small, one-channel
 // ground mask. Sampling it in world space follows the hills without floating.
@@ -137,6 +151,7 @@ export function roadMask(size) {
   ctx.setTransform(k,0,0,k,size/2+190*k,size/2-172*k);
   ctx.lineCap=ctx.lineJoin='round';
   ctx.strokeStyle='#fff';
+  for(const [x,z,w,d] of gravelCourts) ctx.fillRect(x-w/2,z-d/2,w,d);
   for(const [points,width] of roads) {
     ctx.lineWidth=width;
     ctx.beginPath();

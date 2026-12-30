@@ -1,9 +1,10 @@
+import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {fountainRadius} from './fountain.js';
 import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
 import {lake,island,trees,views,fall} from './estate.js';
-import {villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {limeSeat,rectoryHedges,gravelCourts,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -16,8 +17,8 @@ export function heading(yaw) {
 const paper='#e9e7cc', ink='#4f523b', lakeInk='#5a878e', water='#abd1d2';
 const lawn='#b9c492', wall='#895c46', gravel='#fff6dc';
 const north={x:0,z:225};
-const group=i=>i>=19?'village':i>=9?'park':i>=5?'upper':'all';
-const number=i=>i>=9?String.fromCharCode(65+i-9):i+1;
+const group=i=>i>=20?'village':i>=10?'park':i>=5?'upper':'all';
+const number=i=>i>=10?String.fromCharCode(65+i-10):(i+1)%10;
 
 const walk=Array.from({length:48},(_,i)=>{
   const z=85+i*4.9;
@@ -101,6 +102,7 @@ function draw(canvas,camera,full,survey,cache) {
     const radius=Math.max(.83/scale,r>1?1.3:(r-.35)*11);
     ellipse(x,z,radius,radius,'#8498617a','#5e794c99',.5);
   }
+  for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
   const routes=[[walk,5],...roads];
   for(const [path,width] of routes) {
     line(path,'#b7a67b',Math.max(2,width*scale+1));
@@ -130,10 +132,13 @@ function draw(canvas,camera,full,survey,cache) {
   }
   ellipse(0,51,fountainRadius,fountainRadius,water,lakeInk);
   line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],
-        [10,-22],[22,-22],[22,-36.5],[28,-36.5],[28,-46],[42,-46],[42,2],
+        [10,-22],[28,-22],[28,-46],[42,-46],[42,2],
         [28,2],[28,0],[10,0],[10,2.5],[-10,2.5],[-10,0],[-28,0],[-28,2],[-42,2]],
         '#593d2e',.9,wall);
   for(const [x,z,a,b] of walls) line([[x,z],[a,b]],ink,detail?1.1:.72);
+  line([limeSeat.slice(0,2),limeSeat.slice(2)],ink,.85);
+  for(const [a,b,c,d] of rectoryHedges) line([[a,b],[c,d]],'#61774b',detail?1.35:.7);
+  for(const outline of [chapel,porch,sacristy,rectory]) line(outline,ink,.72,'#b68261');
   for(const [x,z] of roses) ellipse(x,z,2.9,2.9,'#e0a48b','#995943',.6);
   for(const [x,z] of housesUnderGlass) rect(x-3.5,z-9,7,18,'#9ebbb2');
   for(const [name,x,z,a,b] of buildings) {
@@ -167,11 +172,13 @@ function draw(canvas,camera,full,survey,cache) {
       label('Lake house',-178,99,size*.87);
       label('Lime walk',-68,-85,size*.89);
       label('Orangery',-102,46,size*.88);
-      label('Rose garden',78,34,size*.85);
+      label('Rose garden',53,117,size*.85);
+      label('Chapel',111,19,size*.85);
+      label('Rectory',111,-45,size*.83);
       label('Court',-38,-54,size*.87);
       label('North drive',-136,-51,size*.83);
       label('Stables',77,-114,size*.91);
-      label('Kitchen',78,-23,size*.83);
+      label('Kitchen',57,-57,size*.83);
     }else{
       label('Great Lake',99,495,size,'#2d6470');
       label('Temple',-145,455,size*.87);
@@ -204,7 +211,7 @@ function draw(canvas,camera,full,survey,cache) {
     ctx.fillText(bar+' m',x-bar*scale/2,y-13);
     // Separate the three closely spaced garden and court markers with leaders.
     const markers=[[-187,183],[-202,-95],[225,52],[-126,329],[-371,63],
-                   [-77,159],[22,101],[107,88],[3,-133],
+                   [-77,159],[22,101],[98,118],[3,-133],[128,77],
                    [-86,185],[106,298],[218,13],[-390,456],[-412,116],[342,308],[37,-294],[-350,-156],
                    [355,585],[-462,300],[-562,-112],[-634,-48],[-792,-19],[-771,-126],
                    [-716,-211],[-569,-304],[-501,-218],[-752,74],[-687,-329]];
@@ -279,7 +286,7 @@ export function estateMap(camera,go,resetInput) {
   function select(tab) {
     tabs.forEach(b=>b.setAttribute('aria-pressed',b.id===tab));
     document.querySelectorAll('#places button').forEach((b,i)=>{b.hidden=tab!==group(i);});
-    sheet.setAttribute('aria-label',tab==='upper'?'The court and upper garden, Plate XVIII':
+    sheet.setAttribute('aria-label',tab==='upper'?'The court and upper garden and chapel, Plates XVIII and XLV':
       tab==='village'?'Sarnów village and its two bridges, Plate IV':
       tab==='park'?'The pleasure grounds, Plate XVI':'Plan of the whole estate');
     draw(sheet,camera,true,survey);

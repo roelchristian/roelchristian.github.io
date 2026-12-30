@@ -13,7 +13,7 @@ import {buildMill} from './mill.js';
 import {bank,buildBridges,channels} from './waterways.js';
 import {buildLodges} from './outer.js';
 import {limeDrive} from './parkroads.js';
-import {roads,lodges} from './grounds.js';
+import {roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
 
 const rng=randomStream(1895);
 const pick=values=>values[Math.floor(rng()*values.length)];
@@ -204,7 +204,7 @@ function woodland() {
   }
   // Leave the principal sightlines, buildings and both open lawns clear.
   for(const [x,z,a,b,count] of [[-77,-42,16,31,26],[-136,-103,23,32,22],
-      [-169,135,9,34,16],[96,42,16,26,18],[16,-130,5,9,6],
+      [-169,135,9,34,16],[16,-130,5,9,6],
       [-107,151,24,17,6],[149,-21,11,51,11],[-186,-6,7,75,9]]) {
     for(let i=0;i<count;i++) {
       const u=x+(rng()-.5)*a*2,v=z+(rng()-.5)*b*2;
@@ -248,6 +248,30 @@ function woodland() {
     if(Math.abs(x+9+(z-339)*.8)<13 && z<460) continue;
     if(terrain(x,z)>1.1 && Math.hypot(x+98,z-450)>12 && Math.hypot(x+98,z-450)<76)
       tree(x,z,6+rng()*10,i%3===0);
+  }
+}
+
+// Plate XLV. The lime shades a seat facing the chapel forecourt.
+function chapelGrounds() {
+  tree(74.7,52,16,true,0x70863e);
+  const [seat,start,,end]=limeSeat;
+  for(const z of [start+.4,end-.4]) box(seat,20.72,z,.45,.4,.27,limestone);
+  box(seat,21.12,(start+end)/2,.63,.14,end-start,limestone);
+  for(const [x,z] of [[67,70],[70,73],[71,69],[74,72],[85,63],[102,21],
+      [101,16],[108,18],[106,23],[58,0],[93,-22],[90,-26],[96,-25],[97,-20]])
+    tree(x,z,10+rng()*4,true);
+  for(const [x,z] of [[80,60],[84,65],[91,62],[94,55],[71,0],[71,-5],
+      [71,-10],[78,-19],[84,-20]]) tree(x,z,6.5,true,0x637b39);
+
+  // Clipped hedge with a gap on each side for the chaplain's walk.
+  for(const [a,b,c,d] of rectoryHedges) {
+    const n=Math.ceil(Math.hypot(c-a,d-b)/.55);
+    const w=Math.abs(c-a)/n||.6, depth=Math.abs(d-b)/n||.6;
+    for(let i=0;i<n;i++) {
+      const x=a+(c-a)*(i+.5)/n,z=b+(d-b)*(i+.5)/n,y=terrain(x,z);
+      box(x,y-.12,z,w,1.14,depth,hedge);
+      crown(x,y+.96,z,.41,.36,0x536a32);
+    }
   }
 }
 
@@ -315,7 +339,7 @@ function garden() {
 }
 
 export function buildPark() {
-  meadow(); garden(); woodland(); buildFollies();
+  meadow(); garden(); woodland(); chapelGrounds(); buildFollies();
   buildBridges(); buildLodges(); buildMill(tree,terrain); buildFarm(tree);
   buildApproach(tree,terrain); buildChurches(tree);
   buildHouses(tree,terrain); buildCivic(tree,terrain,frame);

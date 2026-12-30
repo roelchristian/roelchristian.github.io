@@ -49,9 +49,10 @@ $('#help').onclick=help;
 window.addEventListener('blur',resetInput);
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const shortcut=/^[0-9]$/.test(e.key) ? (Number(e.key)+9)%10 : -1;
   if(plan.open) {
     if(e.code==='KeyM') plan.close();
-    if(/^[1-9]$/.test(e.key)) {plan.close();go(Number(e.key)-1);}
+    if(shortcut>=0) {plan.close();go(shortcut);}
     return;
   }
   if(e.code==='KeyH' && !e.repeat) {help();return;}
@@ -59,7 +60,7 @@ window.addEventListener('keydown',e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   keys.add(e.code);
-  if(/^[1-9]$/.test(e.key)) go(Number(e.key)-1);
+  if(shortcut>=0) go(shortcut);
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#map-toggle').click();
@@ -122,7 +123,7 @@ export function start() {
   }
   resize(); window.addEventListener('resize',resize);
   const entry=new URLSearchParams(location.search).get('view');
-  const destinations={village:'Well',mill:'Lower mill',gate:'Gate lodges',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Gate lodges',bridge:'Park bridge',survey:'Village survey'};
   go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   let previous=0;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;

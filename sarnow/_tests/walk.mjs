@@ -116,3 +116,14 @@ assert.ok(canStand(...village(629,545))); // covered passage
 assert.ok(canStand(...millPaths[0][0].at(-1))); // open board in the byre
 for(const [x,z] of [...churchLots,...houseLots,...civicLots]) assert.ok(!canStand(x,z));
 console.log('Village lots, churchyards, street, bridges, inn passage, mill path and gate passed.');
+
+// Plates XLV–XLVII. The old return is open. Keep the new east end
+// polygonal so that the walk can pass close to the sanctuary.
+assert.ok(canStand(25,-31));
+for(const [x,z] of [[81,39],[81,33],[81,24.25],[75.2,29],[81.25,-5],[77.2,52],[76,4]])
+  assert.ok(!canStand(x,z),'Missing chapel grounds obstacle at '+x+', '+z);
+for(const [x,z] of [[77,25],[81,40.6],[75.2,26.5],[81.25,4],[81.25,-13.3],[96,43]])
+  assert.ok(canStand(x,z),'Blocked chapel approach at '+x+', '+z);
+for(let x=36.5;x<=96;x+=.125) assert.ok(canStand(x,42),'Blocked rose walk at '+x);
+assert.equal(views[9].label,'Chapel');
+console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');

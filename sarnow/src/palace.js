@@ -6,9 +6,9 @@ const Y=22;
 
 // A façade has its own horizontal coordinate and an outward normal.
 // Each bay uses the same joinery on the court, returns and garden front.
-function face(x,z,angle) {
+export function face(x,z,angle,base=Y) {
   const c=Math.cos(angle), s=Math.sin(angle);
-  const p=(u,v,t)=>[x+u*c-t*s,Y+v,z+u*s+t*c];
+  const p=(u,v,t)=>[x+u*c-t*s,base+v,z+u*s+t*c];
   const block=(u,v,t,w,h,d,col)=>box(...p(u,v,t),w,h,d,col,angle);
   const panel=(u,v,t,w,h,col)=>quad(p(u-w/2,v,t),p(u+w/2,v,t),
     p(u+w/2,v+h,t),p(u-w/2,v+h,t),col);
@@ -104,7 +104,7 @@ function face(x,z,angle) {
     }
     for(const u of [-9.55,0,9.55]) finial(...p(u,edge(u)+.18,0));
   }
-  return {decorate,dormer,pediment};
+  return {decorate,dormer,pediment,window};
 }
 function finial(x,y,z) {
   ring(x,y,z,.32,.49,.18,stone,8);
@@ -153,14 +153,6 @@ export function buildPalace() {
   const east=face(0,-24.5,Math.PI),west=face(0,2.5,0);
   east.decorate(20,5,'east'); west.decorate(20,5,'west');
   east.pediment(true); west.pediment(false);
-  // Chapel tucked inside the southern return.
-  box(25,Y,-31,6,5.69,11,plaster);
-  hip(25,Y+5.69,-31,6.6,11.8,1.62,.15,8,slate);
-  for(const z of [-34.5,-31,-27.5]) {
-    box(21.94,Y+1.34,z,.18,3.44,1.82,ivory);
-    box(21.82,Y+1.46,z,.14,3.16,1.48,glass);
-    box(21.69,Y+1.46,z,.1,3.16,.05,brass);
-  }
   for(const sign of [-1,1]) {
     for(const a of [2.09,2.66]) {
       ring(sign*a,Y+.89,-25.47,.25,4.26,.21,ivory,10);
