@@ -17,7 +17,7 @@ import {shedFloor,atShedDoor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
 import {latinApproach} from './villagePlan.js';
 import {deck,landing,walkTower,toll} from './belfry.js';
-import {latin,churchDoor,crossThreshold,onSteps,funeralSteps,chapelDoors,churchFloor,family,funeral,crypt,hatch} from './churchPlan.js';
+import {latin,parishViews,churchDoor,crossThreshold,onSteps,funeralSteps,chapelDoors,churchFloor,family,funeral,crypt,hatch} from './churchPlan.js';
 import {estateClock} from './daylight.js';
 import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
@@ -607,6 +607,10 @@ async function openTour(recovery,webgl,progress,recover) {
     if(entry==='belfry') Object.assign(camera,landing(true),{belfry:true,y:terrain(latin.x,latin.z)+deck+eyeHeight(false)});
     else Object.assign(camera,{...landing(false),x:latin.x+.58,yaw:-Math.PI/2,pitch:-.27});
     updateDoor();
+  }
+  if(Object.hasOwn(parishViews,entry)) {
+    const [dx,dz,yaw,pitch]=parishViews[entry],x=latin.x+dx,z=latin.z+dz;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='church-lane') {
     const [[x,z],[a,b]]=latinApproach;

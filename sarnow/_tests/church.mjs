@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {highRoad,latinApproach} from '../src/villagePlan.js';
-import {latin,churchX,churchZ,churchView,churchDoor,greek,crossThreshold,inNave,naveFloor,pewRows,onSteps} from '../src/churchPlan.js';
+import {latin,churchX,churchZ,churchView,parishViews,parishPlace,churchDoor,greek,crossThreshold,inNave,naveFloor,pewRows,onSteps} from '../src/churchPlan.js';
 import {ground,canStand,terrain,views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {buildPark} from '../src/park.js';
@@ -10,6 +10,13 @@ import {lamps} from '../src/illumination.js';
 buildPark();
 buildPalace();
 assert.ok(lamps.size<=24);
+for(const [name,[v,z]] of Object.entries(parishViews)) {
+  const point={x:churchX+v,z:churchZ+z};
+  for(const ride of [false,true]) assert(canStand(point.x,point.z,ride),name);
+  assert.equal(parishPlace(point),name==='presbytery'?'Presbytery':latin.label);
+}
+assert.equal(parishPlace({x:churchX-15,z:churchZ-9}),'Sacristy');
+assert.equal(parishPlace({x:-822,z:-79}),null);
 assert.ok(!views.some(v=>churchDoor(v)));
 for(const side of [-1,1]) {
   const accessible=(u,v)=>inNave(churchX+side*v,churchZ-u);

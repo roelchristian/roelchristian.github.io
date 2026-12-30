@@ -106,6 +106,8 @@ The [family chapel](./?view=chapel-interior) follows Plate XLVI. Use **E** and *
 
 The [church lane](./?view=church-lane) leaves the high road west of the village well, opposite the lane to the river gardens. Pass between the two gate piers and bear left round the tower to the west steps. [Start on horseback](./?view=church-lane&ride) with road following enabled to ride the whole approach.
 
+From the [south side](./?view=church-south) follow the nave round to the [east end](./?view=church-apse). The shingled roof follows the five faces of the chancel. Beyond the sacristy, the lane passes the [presbytery](./?view=presbytery) and its woodshed. The Holy Name over the west door, the sheltered cross on the apse and the domestic fittings are interpretations.
+
 At the west door of the [Latin church](./?view=church) or [Greek Catholic cerkiew](./?view=cerkiew), press **E** or tap **Enter church**. Riders dismount automatically. Return to the west door and press **X** or tap **Leave church**.
 
 On leaving a building you resume the walking pace or riding gait you chose outside. Riders remount automatically. Changing pace indoors affects only that visit, even if you refresh the page.

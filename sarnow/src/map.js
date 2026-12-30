@@ -16,7 +16,7 @@ import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {gardenViews,glassRoom,yardKinds} from './glassPlan.js';
 import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
-import {latin} from './churchPlan.js';
+import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {parterreOutline,parterreScroll,urnCentres} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
@@ -89,6 +89,8 @@ export function areaTitle({x,z},span,index) {
   if(overview(span)) return 'Sarnów estate';
   index??=nearest({x,z});
   const place=views[index];
+  const parish=span<=360 && parishPlace({x,z});
+  if(parish) return parish;
   if(place===funeralView && Math.hypot(x-place.x,z-place.z)<34) return 'Burial ground';
   if(outer.includes(index) && Math.hypot(x-place.x,z-place.z)<170) return place.label;
   if(Math.abs(x)>1100 || x>530 || z>850 || z< -520) return 'Upper valley';
@@ -1046,7 +1048,7 @@ export function estateMap(camera,go,resetInput,depart) {
     }
     const name=range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
-      distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i);
+      parishPlace(camera) || (distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i));
     if($('#location span').textContent!==name) $('#location span').textContent=name;
     if(!mini.hidden) draw(panel,camera,null,building?indoorSpan:span,cache,building);
   }

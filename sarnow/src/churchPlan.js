@@ -12,6 +12,23 @@ export const churchView={label:'Latin church',x:churchX,z:churchZ+27.6,yaw:0,pit
 export const latin={label:'Latin church',x:churchX,z:churchZ,door:westDoor,floor:naveFloor};
 export const greek={label:'Cerkiew',x:greekX,z:greekZ,door:-14,floor:.5};
 
+// Optional walking starts, without extra pins in the village.
+export const parishViews={
+  'church-apse':[11,-37,-2.60,.35],
+  'church-south':[21,10,-1.23,.39],
+  'presbytery':[-19,1.6,-1.94,.116]
+};
+// At close range the burial-ground viewpoint used to claim the house
+// and sacristy, both of which stand south of the cemetery fence.
+export function parishPlace({x,z}) {
+  const v=x-churchX,u=churchZ-z;
+  if(v< -46 || v>25 || u< -31 || u>39) return null;
+  if(v< -18 && u>=-23 && u<=30) return 'Presbytery';
+  if(v< -8 && v>=-18 && u>3 && u<15) return 'Sacristy';
+  if(v>=-18 && u>=-28 && Math.abs(v)<=24 && (u<30 || Math.abs(v)<15)) return latin.label;
+  return null;
+}
+
 // Both outside doors lead to the same interior. In the sacristy the
 // direction of approach is reversed, with the garden to the east.
 export const family={label:'Family chapel',x:81,z:32};

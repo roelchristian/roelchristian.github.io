@@ -1,5 +1,6 @@
 import {buildFuneraryExterior} from './funeraryChapel.js';
 import {funeralSite} from './churchPlan.js';
+import {hood,portal,tower,naveTrim,chancelRoof,sacristy,parishHouse,gateIron} from './parishExterior.js';
 import {buildTower} from './belfry.js';
 import {buildCerkiewInterior} from './cerkiew.js';
 import {lantern} from './illumination.js';
@@ -40,6 +41,7 @@ function light({p,block},u,v,side,y,w,h,bell=false,inside=false) {
     block(u+s*(r+.14),spring-.09,offset(.12),.35,.15,.27,stone);
     if(!bell) block(u+s*r*.53,y,offset(.15),.033,h-.19,.035,iron);
   }
+  if(!inside && !bell) hood({p,block},u,v,side,y,r,spring);
   if(!bell) for(let i=1;i<6;i++) {
     const ray=(a,k)=>p(u+r*k*Math.cos(a),spring+r*k*Math.sin(a),offset(.166));
     const a=i*Math.PI/6;
@@ -81,7 +83,7 @@ function westPortal(f) {
     tri(p(-w,4.58,z),p(w,4.58,z),p(0,4.58+h,z),c);
     for(const s of [-1,1]) quad(p(s*w,4.58,z),p(0,4.58+h,z),p(0,4.58+h,17.5),p(s*w,4.58,17.5),c);
   }
-  cross(f,0,4.66,18.23,.61,iron);
+  portal(f);
   surface(0);
   for(const s of [-1,1]) {
     const x=2.38*s;
@@ -102,6 +104,7 @@ function latinChurch() {
   block(0,-1.5,0,27,2.22,12.25,stone);
   surface(0);
   block(0,9.32,0,27.4,.37,12.46,cream);
+  naveTrim(f,west);
   for(const s of [-1,1]) {
     for(let i=0;i<=5;i++) {
       const u=-11.95+4.92*i;
@@ -123,11 +126,8 @@ function latinChurch() {
     for(const [u,v] of [[18.76,4],[22.4,2]]) block(u,-1,s*v,.27,9.14,.32,cream);
   }
   block(22.35,-1.25,0,.1,9.85,4,lime);
-  roof(18.16,8.61,0,9.59,9,5.71,5.01,.14,shingle,false,42);
-  block(8.94,-1,-8.39,7,5.52,5,lime);
-  roof(8.94,4.52,-8.54,7.64,5.62,2.96,.12,4.4,shingle);
-  f.bay(8.45,1.47,-10.89,1.06,1.94,-1);
-  west.bay(-8.91,.04,-12.44,1.22,2.29,-1,'door');
+  chancelRoof(f);
+  sacristy(f,west);
   // The bell chamber clears the nave ridge (17.89 m) on all four sides.
   const u=-14.2, bellFloor=18.52, eaves=bellFloor+9.41;
   surface(16);
@@ -166,6 +166,7 @@ function latinChurch() {
   roof(u,eaves+3.01,0,2.52,2.71,4.49,.12,.12,lead);
   ring(...p(u,eaves+7.5,0),.22,.4,.13,brass,8);
   cross(f,u,eaves+7.86,0,2.17);
+  tower(f,west,eaves);
 }
 
 // The tripartite cerkiew. The projecting apron runs round all three log pens.
@@ -309,22 +310,23 @@ function cerkiew() {
 }
 
 function parsonages() {
-  for(const [u,v,w,d,turn] of houses) {
-    const {block,bay,roof}=local(u,v,turn);
-    const shed=w===11,h=shed?3:3.93;
-    block(0,-1,0,w+.2,1.48,d+.21,stone);
-    block(0,.46,0,w,h-.46,d,shed?oak:cream);
-    roof(0,h,0,w+1.02,d+1.02,2.85,w-d,.12,shingle);
-    if(shed) bay(0,.03,d/2,3.07,2.43,1,'barn');
-    else {
-      block(3,h,0,.71,3.48,.71,0xbb7956);
-      for(const s of [-1,1]) for(let i=-2;i<=2;i++) {
-        const door=i===0&&s===1;
-        bay(i*w*.19,door?.09:1.05,s*d/2,1.25,door?2.48:1.61,s,door?'door':'shutter');
-      }
-      const flank=local(u,v,turn+Math.PI/2);
-      for(const s of [-1,1]) for(const offset of [-1.62,1.62]) flank.bay(offset,1.05,s*w/2,1.22,1.61,s,'shutter');
+  for(const [i,[u,v,w,d,turn]] of houses.entries()) {
+    const f=local(u,v,turn), flank=local(u,v,turn+Math.PI/2);
+    if(i<2) {
+      parishHouse(f,flank,w,d,i===1);
+      continue;
     }
+    // Retain the separate house in the eastern precinct.
+    const {block,bay,roof}=f,h=3.93;
+    block(0,-1,0,w+.2,1.48,d+.21,stone);
+    block(0,.46,0,w,h-.46,d,cream);
+    roof(0,h,0,w+1.02,d+1.02,2.85,w-d,.12,shingle);
+    block(3,h,0,.71,3.48,.71,0xbb7956);
+    for(const s of [-1,1]) for(let i=-2;i<=2;i++) {
+      const door=i===0&&s===1;
+      bay(i*w*.19,door?.09:1.05,s*d/2,1.25,door?2.48:1.61,s,door?'door':'shutter');
+    }
+    for(const s of [-1,1]) for(const offset of [-1.62,1.62]) flank.bay(offset,1.05,s*w/2,1.22,1.61,s,'shutter');
   }
   for(const [u,v] of [[348,286],[1002,450]]) for(let j=0;j<4;j++) {
     for(let k=0;k<11;k++) {
@@ -347,6 +349,7 @@ function churchyardGate() {
     f.roof(0,1.97,0,.72,.72,.15,.17,.17,stone,false,0,false);
     cross(f,0,2.12,0,.72);
 
+    gateIron(f,s);
     const hinge=-s*.30;
     for(const y of [.3,1.4]) {
       block(hinge,y,-.30,.08,.1,.26,iron);
