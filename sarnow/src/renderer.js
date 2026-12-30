@@ -1,4 +1,5 @@
 import {upperHouse,northCellar} from './seeLevels.js';
+import {forestMask,valleyLimit} from './forestPlan.js';
 import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
 import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
@@ -38,7 +39,7 @@ export function renderer(canvas) {
       const {name}=gl.getActiveUniform(p,i);
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -94,7 +95,10 @@ export function renderer(canvas) {
   texture(12,2048,2048,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(2048,4800));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,6600,0,0));
+  texture(15,1024,1024,gl.R8,gl.RED,gl.UNSIGNED_BYTE,forestMask(1024));
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,2*valleyLimit,0,0));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Soft contact shadows under the distant trees, beyond the detailed

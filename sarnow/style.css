@@ -22,6 +22,32 @@ svg { width:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linec
   background:radial-gradient(ellipse at center,#9e10134f 3%,#9b090c95 57%,#600209e8);
   transition:opacity 1.15s ease-out }
 .reduce-motion #wood-veil { transition:none }
+#boundary-note { position:fixed; left:50%; transform:translateX(-50%); top:var(--top);
+  display:flex; align-items:center; gap:11px; width:max-content; max-width:calc(100vw - 32px);
+  box-sizing:border-box; border-radius:17px; border:1px solid #ffffff42; padding:11px 16px;
+  background:#182f2bf2; color:#fff; box-shadow:0 3px 18px #15120f40;
+  font-size:13px; pointer-events:none; opacity:0; transition:opacity .25s }
+#boundary-note[data-state] { opacity:1 }
+#boundary-note[data-state=near] { background:#471e1bf2 }
+#boundary-note svg { width:21px; flex:none; stroke:#bce6d9; stroke-linejoin:round; stroke-linecap:round }
+#boundary-note[data-state=near] svg { stroke:#ffcea0 }
+#boundary-note[data-state=near] .back,#boundary-note:not([data-state=near]) .warn { display:none }
+#boundary-note strong { font-size:14px; font-weight:600 }
+#boundary-note span { margin-left:10px; font-variant-numeric:tabular-nums; color:#ffcea0 }
+#boundary-note p { margin-top:2px; color:#faf6f0 }
+@media (max-width:940px) {
+  #boundary-note { top:auto; bottom:calc(var(--bottom) + 72px) }
+  body:has(#boundary-note[data-state]) #hint { visibility:hidden }
+}
+@media (max-width:760px) and (min-height:521px) {
+  #boundary-note { bottom:auto; top:calc(var(--top) + 180px) }
+}
+@media (max-height:520px) and (max-width:550px) {
+  #boundary-note { left:var(--edge); transform:none; bottom:auto; top:calc(var(--top) + 52px);
+    max-width:calc(100vw - 168px); padding:7px 10px; gap:6px; font-size:12px }
+  #boundary-note svg { display:none }
+  body:has(#boundary-note[data-state]) #ride-help { visibility:hidden }
+}
 #world:active,.sheet canvas:active { cursor:grabbing }
 .shading { pointer-events:none; background:linear-gradient(#15181b65,transparent 21%,transparent 75%,#15181b50) }
 header,.actions,footer,.orientation,.pad { position:fixed; transition:opacity .2s }

@@ -38,7 +38,7 @@ function meadow() {
   }
   // Extend the coarse outer mesh without shifting any surveyed samples.
   const lo=coords[0],hi=coords.at(-1),forestRng=randomStream(1779);
-  for(let i=1;i<=40;i++) coords.push(lo-24*i,hi+24*i);
+  for(let i=1;i<=44;i++) coords.push(lo-24*i,hi+24*i);
   // Meet the edges of the raised apron exactly.
   coords.push(-36.5,13.5,20.5,36.5,87.5);
   coords.sort((a,b)=>a-b);

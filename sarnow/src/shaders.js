@@ -1,3 +1,4 @@
+import {valleyLimit,clearCentre} from './forestPlan.js';
 import {churchX,churchZ} from './churchPlan.js';
 import {firstLeaf} from './roseWall.js';
 import {house,wicketLeaves} from './grounds.js';
@@ -124,7 +125,7 @@ flat in float room;
 out vec4 color;
 uniform highp sampler2DShadow shade;
 uniform bool mirrored;
-uniform sampler2D lanes,canopy,weather,walks,parcels,tracks;
+uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
 void main(){
   if(mirrored && pos.y<0.) discard;
   vec3 view=eye-pos;
@@ -174,10 +175,11 @@ void main(){
       vec2 valley=pos.xz/4800.+.5;
       vec4 parcel=texture(parcels,valley);
       base=mix(base,parcel.rgb+.1*tex+.08*blade+.07*swath,parcel.a);
-      float forest=smoothstep(2170.,2220.,max(abs(pos.x),abs(pos.z)));
+      vec2 regional=pos.xz/${2*valleyLimit}.+.5;
+      float forest=texture(woodFloor,regional).r;
       vec3 litter=mix(vec3(.32,.32,.15),vec3(.235,.267,.105),.5+swath);
       base=mix(base,litter+.12*tex+.09*blade+.09*grass,forest);
-      float track=smoothstep(.12,.86,texture(tracks,pos.xz/6600.+.5).r);
+      float track=smoothstep(.12,.86,texture(tracks,regional).r);
       float drive=mix(track,texture(lanes,atlas).r,edge);
       vec2 verge=vec2(tex,grass)*.065+vec2(swath,blade)*.036;
       drive=mix(drive,texture(walks,(site+verge)/216.+.5).r,nearHouse);
@@ -259,7 +261,7 @@ void main(){
     }
     direct=(.28+.72*direct)*(.6+.4*shadow);
     base+=tex*.052;
-    if(max(abs(pos.x),abs(pos.z))>2170. || abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {
+    if(max(abs(pos.x),abs(pos.z))>${clearCentre}. || abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {
       // A coarser leaf in the tree canopy than on the clipped borders.
       vec2 uvLeaf=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
       float leaves=noise(uvLeaf*(pos.y>25.?13.:42.))-.5;

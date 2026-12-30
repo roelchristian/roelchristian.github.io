@@ -14,7 +14,7 @@ The surveyed valley extends 2,180 m in each direction from the palace, covering 
 
 The farm uses and elevations, crop strips, deer feeding rack, log stacks, yard details, minor access tracks and bridge construction are interpretations. The brooks have been graded to meet the existing pond and surveyed crossings. The northern tributary passes east of the farmyard. Neighbouring communes remain outside the walk.
 
-Six roads continue beyond the survey into a kilometre of mixed woodland. The planting, slopes and bends there are interpretative. The [forest ride](./?view=wood&ride) follows the timber road west. A red tint appears 450 m from the outer edge and fades as you turn back towards the valley. At 100 m the tour returns you to the palace court, keeping the time and your choice of walking or riding.
+Six roads continue beyond the survey into a kilometre of mixed woodland. The planting, slopes and bends there are interpretative. The [forest ride](./?view=wood&ride) follows the timber road west. Both maps follow the same irregular tree line and outer boundary as the walk. At 450 m a red tint and a distance notice warn you to turn back. The minimap widens to show the edge unless you have set the zoom yourself. At 100 m you return to the palace court with your choice of walking or riding and the time preserved. A six-second notice confirms the return.
 
 ## Seasons and time of day
 
@@ -122,7 +122,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | --- | --- |
 | valleyGrid.js, valleyRelief.js, valleyWater.js | Plate II contour grid, brook levels and yard terraces |
 | valleyPlan.js, landPlan.js, valleyLand.js | Valley roads, woods, crops, meadows and deer park |
-| woodland.js, forestRender.js | Outer tree positions, trunk collisions and instanced forest patches |
+| forestPlan.js, woodland.js, forestRender.js | Woodland contours, distance to the boundary, trunk collisions and instanced forest patches |
 | outfarmPlan.js, outfarms.js | Seven farmsteads, equipment, yards and approach tracks |
 | villageEdgesPlan.js, villageEdges.js | Upper and eastern holdings and burial ground paths |
 | relief.js | Contour grid, building levels and the terrace and farm gradients |

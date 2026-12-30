@@ -1,6 +1,7 @@
 import {valleyHeight} from './valleyRelief.js';
 import {watercourse} from './valleyWater.js';
-import {woodView,toEdge} from './valleyPlan.js';
+import {woodView} from './valleyPlan.js';
+import {insideBoundary} from './forestPlan.js';
 import {hitsTrunk} from './woodland.js';
 import {edgeViews} from './villageEdgesPlan.js';
 import {landViews} from './landPlan.js';
@@ -216,7 +217,7 @@ export function wadeDepth(x,z) {
 
 export function canStand(x,z,mounted=false) {
   if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
-  if(toEdge(x,z)<0 || hitsTrunk(x,z,mounted)) return false;
+  if(!insideBoundary(x,z) || hitsTrunk(x,z,mounted)) return false;
   // Follow the canted east end as well as the two side passages.
   if(x>73 && x<87 && z> -13 && z<41)
     for(const shape of chapelBuildings) if(signedDistance(x,z,shape)<.38) return false;

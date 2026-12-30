@@ -1,5 +1,6 @@
 import {seeRoom} from './seeAccess.js';
-import {valleyLimit,valleyCore,beltWidth,woodView} from './valleyPlan.js';
+import {woodView,warningDistance,toEdge} from './valleyPlan.js';
+import {valleyLimit,treeLine,boundary,inWoods,clearCentre} from './forestPlan.js';
 import {woods,meadows,fields,landViews} from './landPlan.js';
 import {outViews} from './outfarmPlan.js';
 import {edgeViews} from './villageEdgesPlan.js';
@@ -74,7 +75,7 @@ export function visibleViews(centre,width,height) {
 }
 
 export function areaTitle({x,z},span) {
-  if(span<=1900 && Math.max(Math.abs(x),Math.abs(z))>valleyCore) return 'Outer woods';
+  if(span<=1900 && inWoods(x,z)) return 'Outer woods';
   if(span>1900) return 'Upper valley';
   if(overview(span)) return 'Sarnów estate';
   const place=views[nearest({x,z})];
@@ -195,6 +196,29 @@ function reliefLines() {
   contours=path;
   return path;
 }
+// The map and the small moving plan share the same north-up contours.
+let forest,perimeter;
+function forestOnMap(ctx,centre,scale,dark) {
+  if(!forest) {
+    perimeter=new Path2D();
+    for(const [x,z] of boundary) perimeter.lineTo(-z,x);
+    perimeter.closePath();
+    forest=new Path2D(perimeter);
+    forest.moveTo(-treeLine[0][1],treeLine[0][0]);
+    for(const [x,z] of treeLine) forest.lineTo(-z,x);
+    forest.closePath();
+  }
+  ctx.save();
+  ctx.scale(scale,scale);
+  ctx.translate(centre.z,-centre.x);
+  ctx.fillStyle=dark?'#38483f':'#c5dcbf';
+  ctx.fill(forest,'evenodd');
+  ctx.lineWidth=1.15/scale;
+  ctx.strokeStyle=dark?'#789280':'#8eaf94';
+  ctx.stroke(perimeter);
+  ctx.restore();
+}
+
 function draw(canvas,camera,viewport,span,cache,building) {
   const {ctx,w,h}=context(canvas);
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,verge,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
@@ -239,14 +263,8 @@ function draw(canvas,camera,viewport,span,cache,building) {
   const dark=document.documentElement.dataset.theme==='dark';
   for(const [polys,fill] of [[woods,wood],[fields,dark?'#4b4741':'#efead7'],[meadows,lawn]])
     for(const outline of polys) line(outline,fill,.6,fill);
-  if(Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>valleyCore) {
-    const [left,top]=point(-valleyLimit,valleyLimit),side=2*valleyLimit*scale;
-    ctx.beginPath();
-    ctx.roundRect(left,top,side,side,scale*beltWidth);
-    ctx.rect(...point(-valleyCore,valleyCore),2*valleyCore*scale,2*valleyCore*scale);
-    ctx.fillStyle=wood;
-    ctx.fill('evenodd');
-  }
+  if(Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre)
+    forestOnMap(ctx,centre,scale,dark);
   for(const [points,width] of [...channels,[millRace,4]]) {
     line(points,lakeInk,width*scale+.93);
     line(points,water,width*scale);
@@ -419,7 +437,16 @@ export function estateMap(camera,go,resetInput) {
   // An indoor wheel adjustment must leave the outdoor zoom intact.
   const maxSpan=areas.valley.width+80;
   let manualSpan, indoorSpan, lastInterior, wasInPalace;
-  const miniSpan=()=>manualSpan??(lastSurvey?1150:215+175*fall(115,315,camera.z));
+  // Ease out far enough to see the approaching edge. A visitor's manual
+  // zoom always takes precedence over the automatic framing.
+  function miniSpan() {
+    if(manualSpan!=null) return manualSpan;
+    if(lastSurvey) return 1150;
+    const normal=215+175*fall(115,315,camera.z);
+    if(Math.max(Math.abs(camera.x),Math.abs(camera.z))<1800) return normal;
+    const d=toEdge(camera.x,camera.z);
+    return normal+(1120-normal)*(1-fall(warningDistance,warningDistance+190,d));
+  }
   mini.onwheel=e=>{
     e.preventDefault();
     if(lastInterior) indoorSpan=Math.max(10,Math.min(55,indoorSpan/wheelFactor(e.deltaY)));

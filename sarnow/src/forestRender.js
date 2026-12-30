@@ -1,6 +1,6 @@
 import {winterBoughs,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spacing,sapling} from './woodland.js';
-import {valleyCore,toEdge} from './valleyPlan.js';
+import {woodedPatch} from './forestPlan.js';
 
 // The near and distant crowns share the same stem, colour and height.
 // The lower whorls of the fir leave room for a horse under the branches.
@@ -81,6 +81,7 @@ export function forestRender(gl,upload,terrain) {
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stems[0].concat(stems[1])),gl.STATIC_DRAW);
     return {buffer,counts:stems.map(a=>a.length/4)};
   }
+  const covers=new Map();
   let patches=[],lastI,lastJ;
   function refresh(x,z) {
     const a=Math.floor(x/size),b=Math.floor(z/size);
@@ -91,10 +92,11 @@ export function forestRender(gl,upload,terrain) {
       gl.deleteBuffer(p.buffer);
       cache.delete(id);
     }
-    if(Math.max(Math.abs(x),Math.abs(z))<valleyCore-1580) return;
     for(let i=a-14;i<=a+14;i++) for(let j=b-14;j<=b+14;j++) {
       const u=(i+.5)*size,v=(j+.5)*size;
-      if(Math.max(Math.abs(u),Math.abs(v))<valleyCore-size/2 || toEdge(u,v)<-80) continue;
+      const id=i*100+j;
+      if(!covers.has(id)) covers.set(id,woodedPatch(u,v,size/Math.SQRT2));
+      if(!covers.get(id)) continue;
       patches.push({i,j,x:u,z:v,y:terrain(u,v)+12,order:(i-a)**2+(j-b)**2});
     }
     // Near crowns hide most of the more distant trees at eye level.

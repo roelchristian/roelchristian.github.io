@@ -1,15 +1,11 @@
 // Plate II. Convert eastings and southings to the walk's south/west axes.
 // Keep the final survey stations on IV and XVI at the joins.
 import {highRoad} from './villagePlan.js';
-export const valleyCore=2180, beltWidth=1000, valleyLimit=valleyCore+beltWidth;
-// Offset the whole survey rectangle by a kilometre, including quarter circles
-// round the corners. A diagonal crossing is no longer than a straight one.
-export function toEdge(x,z) {
-  return beltWidth-Math.hypot(Math.max(0,Math.abs(x)-valleyCore),Math.max(0,Math.abs(z)-valleyCore));
-}
+export {valleyLimit,toEdge} from './forestPlan.js';
+export const warningDistance=450;
 export const returnDistance=100;
 export function warning(distance) {
-  const t=Math.max(0,Math.min(1,(450-distance)/(450-returnDistance)));
+  const t=Math.max(0,Math.min(1,(warningDistance-distance)/(warningDistance-returnDistance)));
   return t*t*(3-2*t);
 }
 const trace=points=>points.map(([e,s])=>[s,-e]);
@@ -40,11 +36,11 @@ function extend(i,...bends) {
   forestRoads.push([[...line.slice(-2),...bends],width]);
   line.push(...bends);
 }
-extend(0,[-2360,2520],[-2510,2650],[-2620,2820],[-2770,2950]);
-extend(1,[175,-2400],[206,-2590],[182,-2780],[197,-2930],[260,-3180]);
-extend(2,[-550,2430],[-532,2570],[-568,2770],[-576,2980],[-548,3180]);
-extend(3,[-2460,-1775],[-2600,-1825],[-2780,-1950],[-2960,-2020],[-3180,-2045]);
-extend(4,[2450,-1830],[2600,-1880],[2800,-2000],[2980,-2050],[3180,-2050]);
-extend(7,[2400,1690],[2560,1740],[2770,1860],[2990,1910],[3180,2010]);
+extend(0,[-2360,2520],[-2510,2650],[-2620,2820],[-2704,2892]);
+extend(1,[175,-2400],[206,-2590],[182,-2780],[197,-2930],[294,-3314]);
+extend(2,[-550,2430],[-532,2570],[-568,2770],[-576,2980],[-547,3186]);
+extend(3,[-2460,-1775],[-2600,-1825],[-2797,-1962]);
+extend(4,[2450,-1830],[2600,-1880],[2764,-1979]);
+extend(7,[2400,1690],[2560,1740],[2773,1862]);
 const [[,,[x,z],[u,v]]]=forestRoads[2];
 export const woodView={label:'Forest ride',x,z,yaw:Math.atan2(u-x,z-v),pitch:.03};

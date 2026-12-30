@@ -1,6 +1,6 @@
 import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
-import {toEdge,warning,returnDistance} from './valleyPlan.js';
+import {toEdge,warning,warningDistance,returnDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
 import {readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {storey} from './palaceStairs.js';
@@ -87,7 +87,31 @@ if(ride) ride.onclick=()=>{
   syncRide();
   hint.style.opacity=0;
 };
+const note=$('#boundary-note'),heading=note.querySelector('strong'),detail=note.querySelector('p');
+const metres=note.querySelector('span');
+let returnUntil=0;
+function boundaryNotice(distance,now) {
+  const state=now<returnUntil?'back':distance<=warningDistance?'near':'';
+  if(state!==(note.dataset.state||'')) {
+    if(!state) {
+      delete note.dataset.state;
+      heading.textContent=detail.textContent=metres.textContent='';
+      return;
+    }
+    note.dataset.state=state;
+    heading.textContent=state==='near'?'Forest boundary':'Back at the palace court';
+    detail.textContent=state==='near'?'At 100 m you will return to the palace court.':
+      'You came within 100 m of the forest boundary.';
+    metres.textContent='';
+  }
+  // Only announce the change of state, not each metre travelled.
+  if(state==='near') {
+    const label=Math.ceil(distance)+' m';
+    if(metres.textContent!==label) metres.textContent=label;
+  }
+}
 function go(i) {
+  returnUntil=0;
   resetInput();
   camera.gallery=false;
   camera.stair=null;
@@ -414,8 +438,10 @@ export function start() {
     const remaining=toEdge(camera.x,camera.z);
     if(remaining<=returnDistance) {
       go(court);
+      returnUntil=now+6000;
       camera.wake=camera.stride=camera.pace=0;
     }
+    boundaryNotice(remaining,now);
     // Follow distance in either direction. Leave the veil in place for
     // the first frame back at the court, then let it dissolve.
     const opacity=warning(remaining);
