@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {areas,matches,nearest,project,labelBox} from '../src/map.js';
+import {areas,matches,nearest,project,labelBox,visibleViews,areaTitle} from '../src/map.js';
 import {views} from '../src/estate.js';
 
 const all=views.map((_,i)=>i);
@@ -42,3 +42,20 @@ assert.deepEqual(matches('Bootshaus'),[33]);
 assert.deepEqual(matches('Seehaus'),[5]);
 assert.deepEqual(matches('altana nad jeziorem'),[32]);
 assert.deepEqual(matches('rowing boat'),[3]);
+
+// Different extents reveal landmarks, then local viewpoints. No region
+// boundary can suppress a pin on the other side of the current centre.
+const around=(centre,span)=>visibleViews(centre,span,span);
+assert.deepEqual(around(areas.estate,1510),areas.estate.ids);
+assert.equal(areaTitle(areas.estate,1510),'Sarnów estate');
+for(const [i,v] of views.entries()) assert.ok(around(v,215).includes(i),v.label);
+const crossing={x:0,z:180};
+for(const id of [0,1,3,32,33]) assert.ok(around(crossing,520).includes(id));
+assert.ok(!around(crossing,750).includes(33));
+assert.ok(!around(areas.palace,280).includes(3));
+assert.ok(!around(areas.village,500).includes(0));
+for(const [i,title] of [[0,'Palace grounds'],[3,'Great Lake'],[14,'Lower mill'],
+  [16,'Home farm'],[21,'Village'],[29,'Stable yard']]) {
+  assert.equal(areaTitle(views[i],215),title);
+}
+console.log('Continuous map extents, zoom levels and area titles passed.');

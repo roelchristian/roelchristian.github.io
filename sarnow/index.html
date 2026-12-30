@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=scene-detail-1">
-  <link rel="stylesheet" href="./settings.css?v=scene-detail-1">
+  <link rel="stylesheet" href="./style.css?v=continuous-map-1">
+  <link rel="stylesheet" href="./settings.css?v=continuous-map-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -79,6 +79,7 @@
     <button id="minimap" aria-label="Open estate plan" aria-haspopup="dialog" title="Open map (M)">
       <canvas aria-hidden="true"></canvas>
       <span aria-hidden="true">N</span>
+      <small id="mini-area" aria-hidden="true"></small>
     </button>
   </div>
   <div id="pads" hidden>
@@ -128,15 +129,12 @@
       <p id="time-duration"></p>
     </section>
   </footer>
-  <dialog id="plan" aria-label="Explore Sarnów">
+  <dialog id="plan" aria-labelledby="map-area">
     <div class="map-head">
-      <h2>Explore Sarnów</h2>
-      <div id="regions" role="group" aria-label="Map area">
-        <button data-area="estate">Estate</button>
-        <button data-area="palace">Palace</button>
-        <button data-area="park">Park</button>
-        <button data-area="village">Village</button>
-      </div>
+      <h2 id="map-area">Sarnów estate</h2>
+      <button id="overview" title="Show the whole estate" aria-label="Show the whole estate">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+      </button>
       <div id="themes" role="group" aria-label="Appearance">
         <button data-mode="light" title="Light" aria-label="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
         <button data-mode="dark" title="Dark" aria-label="Dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg></button>
@@ -145,7 +143,7 @@
       <form method="dialog"><button aria-label="Close map" class="close">×</button></form>
     </div>
     <div class="sheet">
-      <canvas aria-label="Map of Sarnów, north up. Drag to pan."></canvas>
+      <canvas aria-label="Map of Sarnów, north up. Drag to pan. Pinch or scroll to zoom."></canvas>
       <div id="labels"></div>
       <span class="north" aria-hidden="true">N<svg viewBox="0 0 16 20"><path d="M8 1L15 19 8 15 1 19Z" fill="currentColor"/></svg></span>
       <span id="scale"></span>
@@ -167,7 +165,7 @@
   <dialog id="guide" aria-labelledby="controls">
     <form method="dialog"><button class="close" aria-label="Close controls">×</button></form>
     <h2 id="controls">Tour controls</h2>
-    <p>Open the map to find a place. Search for XXIX to trace the cart road from the court to the home farm. Select its name to go there, or drag the map to explore.</p>
+    <p>Drag the map to explore. Pinch, scroll or use + and − to reveal more viewpoints. Choose a name to go there. Search covers the whole estate, including the cart road on Plate XXIX.</p>
     <dl>
       <dt>Walk or trot</dt><dd>W A S D or ↑ ↓</dd>
       <dt>Slower or faster on foot</dt><dd>[ or ]</dd>
