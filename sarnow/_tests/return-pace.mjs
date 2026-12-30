@@ -12,7 +12,7 @@ import {doors} from '../src/glassPlan.js';
 const nodes=new Map(),events={},store=new Map();
 function element() {
   return {style:{},dataset:{},firstChild:{style:{}},classList:{toggle(){},contains(){return false;}},
-    append(){},remove(){},focus(){},addEventListener(){},setAttribute(){},removeAttribute(){},
+    append(){},remove(){},focus(){},removeEventListener(){},addEventListener(){},setAttribute(){},removeAttribute(){},
     querySelector:element,getContext:()=>null,click(){if(!this.disabled) this.onclick();}};
 }
 function node(key) {
@@ -42,7 +42,7 @@ registerHooks({load(url,context,next) {
 let serial=0;
 async function load() {
   const app=await import('../src/main.js?test='+serial++);
-  app.start();
+  await app.start();
   return app;
 }
 const app=await load(),ride=node('#ride-toggle'),hub=node('#move .hub');

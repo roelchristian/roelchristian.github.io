@@ -46,9 +46,11 @@ layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
 layout(location=3) in vec4 stem; // negative for woodland, >=2 for peonies, +1 elsewhere
 out vec3 pos, n;
-flat out vec4 pigment;
+// Each triangle repeats its material and room. Ordinary varyings avoid
+// index-buffer rewrites on Metal. Recover the integer IDs after interpolation.
+out vec4 pigment;
 out vec2 pictureUV;
-flat out float room;
+out float room;
 uniform bool depthOnly;
 uniform mat4 model; // zero for static world coordinates
 uniform vec4 wickets;
@@ -79,7 +81,15 @@ void main(){
   // Twelve bits per coordinate preserve the contours of the painted carvings.
   if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,kind);
-#ifndef PALACE_INTERIOR
+#ifdef PALACE_INTERIOR
+#ifndef SERVICE_INTERIOR
+  // The red byte contains the volume number and the edge of the spine.
+  if(kind==67.) {
+    pictureUV.x=step(128.,paint.r);
+    pigment.r=min(paint.r,255.-paint.r)/255.;
+  }
+#endif
+#else
   // Instanced peonies. The fourth field is 2 + the turn of the root.
   // The same phase clips each whole head in the camera, shadow and lake.
   if(stem.w>=2.) {
@@ -163,9 +173,9 @@ void main(){
 // the loop over all lamps or the atmospheric scattering code.
 export const lightFragment=scene+lightSpace+`
 in vec3 pos,n;
-flat in vec4 pigment;
+in vec4 pigment;
 in vec2 pictureUV;
-flat in float room;
+in float room;
 out vec4 color;
 uniform vec4 interior;
 uniform bool mirrored,openPalace,inRoof;
@@ -178,7 +188,7 @@ void main(){
   if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   // At walking distances the interior glass replaces the distant painted
   // lights. Keep the basement above its plinth and the entrance fanlights.
-  if(openPalace && pigment.a==15. && abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. &&
+  if(openPalace && round(pigment.a)==15. && abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. &&
      pos.y>22.65 && pos.y<32.2) discard;
   if(interior.w==3.) {
     vec3 q=pos-interior.xyz;
@@ -191,7 +201,7 @@ void main(){
   float fade=smoothstep(.44,.499,max(abs(uv.x-.5),abs(uv.y-.5)));
   float shadow=mix(texture(shade,uv-vec3(0.,0.,.00022)),1.,fade);
   vec3 base=pigment.rgb;
-  float t=pigment.a;
+  float t=round(pigment.a);
   float grit=noise(pos.xz*16.+pos.y*4.)-.5;
   float snow=0.;
   if(t==1.) {
@@ -223,7 +233,8 @@ void main(){
   float direct=max(0.,dot(N,sun))*shadow;
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
   if(interior.w>0.) lit+=base*(vec3(.23,.19,.13)+dusk*vec3(.28,.16,.08));
-  if(room>0. && room<=121.) lit+=vec3(1.,.63,.26)*dusk*(room==121.?.96:.41);
+  float lamp=round(room);
+  if(lamp>0. && lamp<=121.) lit+=vec3(1.,.63,.26)*dusk*(lamp==121.?.96:.41);
   if(t==62.) lit+=vec3(1.,.72,.22);
   float mist=1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view));
   color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,mist),t==22.?.24:1.);
@@ -231,26 +242,24 @@ void main(){
 
 export const meshFragment=frame+lightSpace+illumination+`
 in vec3 pos,n;
-flat in vec4 pigment;
+in vec4 pigment;
 in vec2 pictureUV;
 uniform sampler2D paintings,feasts,stations,statuary;
 uniform vec4 interior;
 uniform bool openPalace,inRoof;
 uniform mat4 model;
-flat in float room;
+in float room;
 out vec4 color;
 uniform highp sampler2DShadow shade;
 uniform bool mirrored;
 uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
 void main(){
-#ifndef SOLID_VIEW
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
-#endif
   // At walking distances the interior glass replaces the distant painted
   // lights. Keep the basement above its plinth and the entrance fanlights.
-  if(openPalace && pigment.a==15. && abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. &&
+  if(openPalace && round(pigment.a)==15. && abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. &&
      pos.y>22.65 && pos.y<32.2) discard;
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
@@ -263,7 +272,7 @@ void main(){
   float direct=max(dot(N,sun),0.)*shadow*strength;
   float d=length(view);
   vec3 base=pigment.rgb;
-  float type=pigment.a;
+  float type=round(pigment.a);
   float snow=cycle.w;
   float pathCover=0.;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
@@ -550,7 +559,7 @@ void main(){
     }
   }else if(type==13. || type==14.){ // Ashlar plinth and terrace flags
     vec2 uv=type==13.?vec2(abs(normal.z)>abs(normal.x)?local.x:local.z,local.y-22.):local.xz;
-    uv/=type==13.?vec2(1.24,.58):pigment.a==28.?vec2(1.20,.60):vec2(1.34,.88);
+    uv/=type==13.?vec2(1.24,.58):round(pigment.a)==28.?vec2(1.20,.60):vec2(1.34,.88);
     vec2 px=clamp(fwidth(uv),.001,.15);
     uv.x+=.5*mod(floor(uv.y),2.);
     vec2 line=1.-smoothstep(vec2(.003),.008+px,abs(fract(uv+.5)-.5));
@@ -739,9 +748,7 @@ void main(){
     vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
     // Exclude terrain and plinth inside the north cellar, leaving the
     // independently drawn stair and cellar mesh intact.
-#ifndef SOLID_VIEW
     if(interior.w<3.5 && q.y<-.02 && p.x< -5.25 && p.x> -25.5 && p.y<-.2 && p.y> -10.4) discard;
-#endif
     if(q.y<-.02 && interior.w>3.5) lit=base*vec3(.60,.45,.32)*(.8+.2*abs(N.y));
     else if(abs(p.x)<25.55 && abs(p.y)<10.55 && q.y>=-.05 && q.y<7.2) {
       float window=exp(-.36*max(0.,10.4-abs(p.y)));
@@ -770,7 +777,7 @@ void main(){
     if(type==18.) lit+=base*vec3(.13,.095,.042);
   }
   if(type==43.) lit+=vec3(.25,.025,.005); // sanctuary lamp
-  lit+=lamplight(room,pos,N,base);
+  lit+=lamplight(round(room),pos,N,base);
   float damp=.35*cycle.y+.62*cycle.z+.53*snow+front.w*7.;
   float mist=1.-exp(-.00056*d*(1.+damp)-.00000125*d*d);
   vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));
@@ -878,7 +885,7 @@ void main(){
 export const fallVertex=frame+`
 out vec2 uv;
 out float alpha;
-flat out float snow;
+out float snow;
 void main(){
   float id=float(gl_InstanceID);
   vec3 seed=fract(vec3(id)*vec3(.1031,.1030,.0973));
@@ -902,7 +909,7 @@ void main(){
 export const fallFragment=`
 in vec2 uv;
 in float alpha;
-flat in float snow;
+in float snow;
 uniform vec3 ambientTint;
 out vec4 color;
 void main(){

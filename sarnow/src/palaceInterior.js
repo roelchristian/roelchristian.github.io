@@ -184,7 +184,7 @@ export function floorLights() {
 // Opaque joinery first. Draw thin glass after the landscape and sky.
 export const palaceFragment=`
 in vec3 pos,n;
-flat in vec4 pigment;
+in vec4 pigment;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
@@ -194,7 +194,7 @@ float noise(vec2 p){return texture(grain,p/256.).r;}
 void main() {
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
-  float type=pigment.a, h=pos.y-22.;
+  float type=round(pigment.a), h=pos.y-22.;
   bool cellar=h<-.21, attic=h>=${atticRise-.21}, upper=h>=5.379;
   if(cellar) {
     float ramp=pos.x<0.?.34:.51;

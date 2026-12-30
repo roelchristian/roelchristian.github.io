@@ -1,12 +1,15 @@
-// A lost context can first appear as a null shader status, before the browser
-// delivers webglcontextlost. Handle both signals with one bounded recovery.
+// A browser may hand back a non-null context which is already lost. A shader
+// status query on that object returns null too, even with valid shader source.
 export class GraphicsError extends Error {}
 
 export function graphicsRecovery(href,replace) {
   const url=new URL(href);
   const mode=url.searchParams.get('graphics');
+  const full=!['light','software','map'].includes(mode);
+  const native=full && url.searchParams.get('surface')==='native';
   let pending=false;
   return {
+    full,native,
     light:mode==='light',
     software:mode==='software',
     map:mode==='map',
@@ -14,30 +17,119 @@ export function graphicsRecovery(href,replace) {
     recover() {
       if(pending || mode==='map') return;
       pending=true;
-      url.searchParams.set('graphics',mode==='light'?'software':mode==='software'?'map':'light');
+      if(full && !native) {
+        // Retain all the shaders and textures, changing only the canvas format.
+        url.searchParams.set('graphics','full');
+        url.searchParams.set('surface','native');
+      } else {
+        url.searchParams.delete('surface');
+        url.searchParams.set('graphics',mode==='light'?'software':mode==='software'?'map':'light');
+      }
       url.searchParams.set('resume','1');
       replace(url);
     }
   };
 }
 
-export function linkProgram(gl,vertex,fragment) {
-  const check=(value,stage,log)=>{
-    if(value) return value;
-    const detail=log?.()?.trim();
-    throw new GraphicsError(gl.isContextLost()?'The browser lost its 3D graphics context.':
-      detail || 'The graphics driver could not '+stage+'.');
-  };
-  const program=check(gl.createProgram(),'create a shader program');
+export const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+
+export function waitForRestore(canvas,gl,timeout=3800) {
+  return new Promise(resolve=>{
+    function finish() {
+      clearTimeout(timer);
+      canvas.removeEventListener('webglcontextrestored',finish);
+      resolve(!gl.isContextLost());
+    }
+    const timer=setTimeout(finish,timeout);
+    canvas.addEventListener('webglcontextrestored',finish);
+    if(!gl.isContextLost()) finish();
+  });
+}
+
+// No scene resources exist yet. A restored context can be used as-is without
+// replacing the canvas, losing the user's camera or starting a second tour.
+export async function openContext(canvas,recovery,progress) {
+  let reason='';
+  const lost=e=>{e.preventDefault();reason=e.statusMessage||'';};
+  const failed=e=>{reason=e.statusMessage||'';};
+  canvas.addEventListener('webglcontextlost',lost);
+  canvas.addEventListener('webglcontextcreationerror',failed);
+  try {
+    const options=recovery.native?{alpha:true,antialias:false}:
+      {alpha:false,antialias:!recovery.light};
+    let gl=canvas.getContext('webgl2',options);
+    if(!gl && recovery.full && !recovery.native) {
+      gl=canvas.getContext('webgl2',{alpha:true,antialias:true}) ||
+         canvas.getContext('webgl2',{alpha:true,antialias:false});
+    }
+    if(!gl) {
+      if(reason) throw new GraphicsError('WebGL 2 creation · '+reason);
+      return null;
+    }
+    // Let the GPU process finish initialising before issuing the first shader.
+    await nextFrame();
+    if(gl.isContextLost()) {
+      progress('Waiting for WebGL to recover…');
+      if(!await waitForRestore(canvas,gl))
+        throw new GraphicsError('WebGL 2 context lost during creation. '+reason);
+    }
+    return gl;
+  } finally {
+    canvas.removeEventListener('webglcontextlost',lost);
+    canvas.removeEventListener('webglcontextcreationerror',failed);
+  }
+}
+
+export function checkContext(gl,stage) {
+  if(gl.isContextLost()) throw new GraphicsError('WebGL context lost during '+stage+'.');
+}
+
+// Submit both shaders before asking the driver for status. Read compile logs
+// only on a failed link, never on a lost context.
+function submit(gl,vertex,fragment,label) {
+  checkContext(gl,'shader submission');
+  const program=gl.createProgram();
+  if(!program) throw new GraphicsError(label+' · Could not create the shader program.');
+  const shaders=[];
   for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
-    const shader=check(gl.createShader(type),'create a shader');
+    const shader=gl.createShader(type);
+    if(!shader) throw new GraphicsError(label+' · Could not create a shader.');
     gl.shaderSource(shader,'#version 300 es\nprecision highp float;\n'+src);
     gl.compileShader(shader);
-    check(gl.getShaderParameter(shader,gl.COMPILE_STATUS),'compile the shader',()=>gl.getShaderInfoLog(shader));
     gl.attachShader(program,shader);
-    gl.deleteShader(shader);
+    shaders.push(shader);
   }
   gl.linkProgram(program);
-  check(gl.getProgramParameter(program,gl.LINK_STATUS),'link the shader program',()=>gl.getProgramInfoLog(program));
-  return program;
+  return {program,finish(){
+    try {
+      checkContext(gl,label);
+      if(gl.getProgramParameter(program,gl.LINK_STATUS)) return program;
+      checkContext(gl,label);
+      for(const shader of shaders) if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) {
+        throw new GraphicsError(label+' · '+(gl.getShaderInfoLog(shader)?.trim() || 'Could not compile the shader.'));
+      }
+      throw new GraphicsError(label+' · '+(gl.getProgramInfoLog(program)?.trim() || 'Could not link the shader program.'));
+    } finally {
+      for(const shader of shaders) gl.deleteShader(shader);
+    }
+  }};
+}
+
+export function linkProgram(gl,vertex,fragment,label='3D view') {
+  return submit(gl,vertex,fragment,label).finish();
+}
+
+export async function preparePrograms(gl,sources) {
+  const extension=gl.getExtension('KHR_parallel_shader_compile');
+  const jobs=sources.map(([label,vertex,fragment])=>submit(gl,vertex,fragment,label));
+  if(extension) {
+    gl.flush();
+    const start=performance.now();
+    while(jobs.some(job=>!gl.getProgramParameter(job.program,extension.COMPLETION_STATUS_KHR))) {
+      checkContext(gl,'shader compilation');
+      if(performance.now()-start>15000) throw new GraphicsError('Shader compilation timed out.');
+      await nextFrame();
+    }
+  }
+  return jobs.map(job=>job.finish());
 }

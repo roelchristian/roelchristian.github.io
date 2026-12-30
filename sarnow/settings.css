@@ -43,6 +43,8 @@
 #settings details[open] svg { transform:rotate(180deg) }
 #settings details[open] summary { margin-bottom:4px }
 #settings details .setting-switch { margin-bottom:12px }
+#graphics-status { display:block; margin-bottom:10px; color:var(--text2); white-space:pre-line; overflow-wrap:anywhere }
+#retry-graphics:not([hidden]) { display:inline-block; margin-bottom:14px; color:var(--teal); font-weight:600 }
 #settings details legend { font-weight:400 }
 #settings .coats { gap:10px; padding:3px; background:none }
 #settings .coats span {

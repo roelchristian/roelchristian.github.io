@@ -23,8 +23,9 @@ import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {softwareRenderer} from './software.js';
 import {renderer} from './renderer.js';
+import {pixelRatio,viewDensity} from './frameBudget.js';
 import {renderStats} from './renderStats.js';
-import {graphicsRecovery,GraphicsError} from './graphics.js';
+import {graphicsRecovery,GraphicsError,openContext,waitForRestore} from './graphics.js';
 import {gardenViews,glassRoom,atGardenDoor} from './glassPlan.js';
 import {peonyView} from './peonies.js';
 import {terrain,ground,views,clamp,onIsland} from './estate.js';
@@ -70,6 +71,7 @@ function applySettings() {
   settings=preferencesStore.current();
   clock?.configure(settings);
   meter.toggle(settings.renderStats);
+  camera.lockResolution=settings.lockResolution;
   camera.coat=settings.coat;
   camera.fov=settings.fov;
   document.body.classList.toggle('reduce-motion',settings.reducedMotion);
@@ -468,44 +470,72 @@ const diagnosticKey='sarnow-last-graphics-error';
 function recordGraphicsError(message) {
   try {sessionStorage.setItem(diagnosticKey,message.slice(0,500));} catch {}
 }
-function graphicsStatus(mode) {
+function graphicsStatus(mode,full) {
+  const retry=$('#retry-graphics');
+  if(!full && retry) {
+    const url=new URL(location.href);
+    url.searchParams.set('graphics','full');
+    url.searchParams.delete('surface');
+    url.searchParams.set('resume','1');
+    retry.href=url.href;
+    retry.hidden=false;
+  }
   let message='';
   try {message=sessionStorage.getItem(diagnosticKey);} catch {}
   const status=$('#graphics-status');
   if(status) status.textContent='Renderer · '+mode+(message?'\nLast graphics error · '+message:'');
 }
 
-export function start() {
+export async function start() {
   const overlay=$('#status');
+  function progress(text) {
+    const line=overlay?.querySelector('#progress');
+    if(line) line.textContent=text;
+  }
   const recovery=graphicsRecovery(location.href,url=>{
-    if(overlay) {
-      const progress=overlay.querySelector('#progress');
-      if(progress) progress.textContent=recovery.light?'Opening the software 3D view…':'Restoring the 3D view with lighter graphics…';
-      document.body.append(overlay);
-    }
-    // Allow the visit's context-loss and pagehide listeners to save the camera.
+    const target=url.searchParams.get('graphics');
+    progress(target==='full'?'Restoring full graphics…':target==='light'?'Opening with lighter graphics…':
+      target==='software'?'Opening the software 3D view…':'Opening the estate map…');
+    if(overlay) document.body.append(overlay);
     location.replace(url);
   });
-  canvas.addEventListener('webglcontextlost',event=>{
-    event.preventDefault();
-    if(!recovery.pending) recordGraphicsError(event.statusMessage || 'WebGL lost its graphics context.');
-    mapFade?.hidePopover?.();
-    viewReady?.();
-    viewReady=null;
-    recovery.recover();
-  },{once:true});
-  try {
-    return openTour(recovery);
-  } catch(error) {
-    if(!(error instanceof GraphicsError)) throw error;
+  let gl,restoring;
+  function recover(error) {
+    if(restoring) return restoring;
     recordGraphicsError(error.message);
+    if(overlay) document.body.append(overlay);
+    progress('Restoring the 3D view…');
+    // After allocation, a restored context has no usable scene resources.
+    // Allow WebKit to recover first, then rebuild once in a fresh document.
+    restoring=(async()=>{
+      if(gl?.isContextLost()) await waitForRestore(canvas,gl);
+      recovery.recover();
+      return false;
+    })();
+    return restoring;
+  }
+  try {
+    if(!recovery.map && !recovery.software) {
+      progress('Starting WebGL…');
+      gl=await openContext(canvas,recovery,progress);
+      if(!gl) recordGraphicsError('The browser could not create a WebGL 2 context.');
+    }
+    if(gl) canvas.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();
+      mapFade?.hidePopover?.();
+      viewReady?.();
+      viewReady=null;
+      recover(new GraphicsError(event.statusMessage || 'WebGL lost its graphics context.'));
+    },{once:true});
+    return await openTour(recovery,gl,progress,recover);
+  } catch(error) {
+    if(!(error instanceof GraphicsError) && !gl?.isContextLost()) throw error;
     console.warn(error);
-    recovery.recover();
-    return false;
+    return recover(error);
   }
 }
 
-function openTour(recovery) {
+async function openTour(recovery,webgl,progress,recover) {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
@@ -565,15 +595,12 @@ function openTour(recovery) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
   }
   const saved=readVisit();
-  const requestGL=!recovery.map && !recovery.software;
-  const webgl=requestGL && canvas.getContext('webgl2',{alpha:false,antialias:!recovery.light});
-  if(requestGL && !webgl) recordGraphicsError('The browser could not create a WebGL 2 context.');
   const software=!recovery.map && !webgl && canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   const buildScene=()=>{buildPark();buildPalace();};
   let renderScale=1;
-  const render=webgl?renderer(canvas,resize,webgl,recovery.light,buildScene,meter):
+  const render=webgl?await renderer(canvas,resize,webgl,recovery.light,buildScene,meter,progress):
     software && softwareRenderer(canvas,software,buildScene,meter);
-  graphicsStatus(software?'Software 3D':webgl?(recovery.light?'WebGL 2 · light':'WebGL 2'):'Map');
+  graphicsStatus(software?'Software 3D':webgl?(recovery.light?'WebGL 2 · light':'WebGL 2 · full'):'Map',webgl && recovery.full);
   const restored=resumePosition(saved?.position);
   if(restored) {
     Object.assign(camera,restored);
@@ -644,13 +671,14 @@ function openTour(recovery) {
   document.addEventListener('visibilitychange',visibility);
   function resize(scale=renderScale) {
     renderScale=scale;
-    const ratio=scale*Math.min(2,devicePixelRatio,Math.sqrt((software?440000:recovery.light?1100000:2550000)/(innerWidth*innerHeight)));
+    const ratio=pixelRatio(innerWidth,innerHeight,devicePixelRatio,scale,!!software,recovery.light);
     const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w) canvas.width=w;
     if(canvas.height!==h) canvas.height=h;
   }
   resize(); window.addEventListener('resize',()=>resize());
   const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
+  const softwareDensity=viewDensity();
   let previous=0,red=0;
   function frame(now) {
     if(recovery.pending || (webgl && webgl.isContextLost())) return;
@@ -668,7 +696,18 @@ function openTour(recovery) {
     previous=now;
     const view=motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     updateTime();
-    const ready=render(view,still?0:now*.001,still,minutes,clock.running,clock.weather);
+    let ready;
+    try {
+      if(software) {
+        const scale=softwareDensity(view,.68,now);
+        if(scale!==renderScale) resize(scale);
+      }
+      ready=render(view,still?0:now*.001,still,minutes,clock.running,clock.weather);
+    } catch(error) {
+      if(!(error instanceof GraphicsError) && !webgl?.isContextLost()) throw error;
+      recover(error);
+      return;
+    }
     if(ready && viewReady) {viewReady();viewReady=null;}
     // On a busy GPU the previous forest frame can still be on screen.
     // Keep the veil until the court has been drawn, then confirm arrival.
@@ -704,10 +743,9 @@ function openTour(recovery) {
 
 // A visitor may still have the pre-loader HTML while this module revalidates.
 if(!$('#progress')) {
-  requestAnimationFrame(()=>{
+  requestAnimationFrame(async()=>{
     try {
-      start();
-      $('#status').remove();
+      if(await start()!==false) $('#status').remove();
     } catch(error) {
       $('#status').textContent='The estate could not open. '+error.message;
     }

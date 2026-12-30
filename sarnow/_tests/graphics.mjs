@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
-import {GraphicsError,graphicsRecovery,linkProgram} from '../src/graphics.js';
+import {GraphicsError,graphicsRecovery,linkProgram,openContext,waitForRestore,preparePrograms} from '../src/graphics.js';
 import {prepareDetail} from '../src/detail.js';
 
 const page='https://example.org/sarnow/?view=bridge&ride&time=16:00#walk';
 const attempts=[];
-for(const mode of ['light','software','map',null]) {
+for(const mode of ['full','light','software','map',null]) {
   const before=attempts.length;
   const recovery=graphicsRecovery(attempts.at(-1)??page,url=>attempts.push(url));
+  assert.equal(recovery.full,before<2);
+  assert.equal(recovery.native,before===1);
   recovery.recover(); // synchronous compilation failure
   recovery.recover(); // deferred webglcontextlost event
   assert.equal(attempts.length,before+Number(!!mode));
@@ -14,6 +16,7 @@ for(const mode of ['light','software','map',null]) {
   if(mode) {
     const url=attempts.at(-1);
     assert.equal(url.searchParams.get('graphics'),mode);
+    assert.equal(url.searchParams.get('surface'),mode==='full'?'native':null);
     assert.equal(url.searchParams.get('resume'),'1');
     assert.equal(url.searchParams.get('view'),'bridge');
     assert(url.searchParams.has('ride'));
@@ -22,11 +25,96 @@ for(const mode of ['light','software','map',null]) {
   }
 }
 
+// Simulate a lost but non-null WebGL context. WebKit delivers the loss
+// event after getContext returns. Its default action prevents restoration.
+const full=graphicsRecovery(page,assert.fail);
+const canvas=new EventTarget();
+const device={isContextLost:()=>lost};
+let lost=true;
+const options=[];
+canvas.getContext=(kind,attributes)=>{
+  assert.equal(kind,'webgl2');
+  options.push(attributes);
+  return device;
+};
+const nextFrame=globalThis.requestAnimationFrame;
+let frames=0;
+globalThis.requestAnimationFrame=callback=>{frames++;queueMicrotask(callback);};
+try {
+  let waiting=false;
+  const opening=openContext(canvas,full,()=>{
+    waiting=true;
+    queueMicrotask(()=>{
+      lost=false;
+      canvas.dispatchEvent(new Event('webglcontextrestored'));
+    });
+  });
+  const loss=()=>canvas.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+  assert.equal(loss(),false);
+  assert.equal(await opening,device);
+  assert(waiting);
+  assert.equal(options.length,1);
+  assert.equal(loss(),true); // temporary listener removed
+  assert.equal(await waitForRestore(canvas,device,0),true);
+  lost=true;
+  assert.equal(await waitForRestore(canvas,device,0),false);
+  lost=false;
+
+  // A rejected multisampled surface can still support the full shader set.
+  options.length=0;
+  canvas.getContext=(_,attrs)=>{options.push(attrs);return attrs.antialias?null:device;};
+  assert.equal(await openContext(canvas,full,assert.fail),device);
+  assert.deepEqual(options.map(o=>o.antialias),[true,true,false]);
+  options.length=0;
+  assert.equal(await openContext(canvas,graphicsRecovery(attempts[0],assert.fail),assert.fail),device);
+  assert.deepEqual(options.map(o=>o.antialias),[false]);
+  canvas.getContext=()=>null;
+  assert.equal(await openContext(canvas,full,assert.fail),null);
+  canvas.getContext=()=>{
+    canvas.dispatchEvent(Object.assign(new Event('webglcontextcreationerror'),{statusMessage:'driver declined'}));
+    return null;
+  };
+  await assert.rejects(openContext(canvas,full,assert.fail),/driver declined/);
+
+  // Both stages and all requested programs should be submitted before
+  // the first status read, with or without parallel shader compilation.
+  const sources=[['Landscape','v1','f1'],['Sky','v2','f2']];
+  for(const parallel of [false,true]) {
+    const programs=[],deleted=[];
+    const start=frames;
+    let flushed=false;
+    const gl={
+      VERTEX_SHADER:1,FRAGMENT_SHADER:2,LINK_STATUS:3,
+      isContextLost:()=>false,
+      getExtension:name=>parallel && name==='KHR_parallel_shader_compile'?{COMPLETION_STATUS_KHR:4}:null,
+      createProgram(){const p={stages:[]};programs.push(p);return p;},
+      createShader:type=>({type}),shaderSource(){},compileShader(){},
+      attachShader(p,s){p.stages.push(s);},deleteShader(s){deleted.push(s);},
+      linkProgram(p){assert.deepEqual(p.stages.map(s=>s.type),[1,2]);p.linked=true;},
+      flush(){flushed=true;},
+      getProgramParameter(p,key) {
+        assert.equal(programs.length,2);
+        assert(programs.every(p=>p.linked));
+        if(key===4) {assert(flushed);return frames>start;}
+        assert.equal(key,this.LINK_STATUS);
+        assert(!parallel || frames>start);
+        return true;
+      },
+      getShaderParameter:assert.fail
+    };
+    assert.deepEqual(await preparePrograms(gl,sources),programs);
+    assert.equal(new Set(deleted).size,4);
+  }
+} finally {
+  if(nextFrame) globalThis.requestAnimationFrame=nextFrame;
+  else delete globalThis.requestAnimationFrame;
+}
+
 const program={};
 const gl={
   createProgram:()=>program,createShader:()=>({}),shaderSource(){},compileShader(){},
   getShaderParameter:()=>null,getShaderInfoLog:()=>null,isContextLost:()=>true,
-  attachShader(){},deleteShader(){},linkProgram(){},getProgramParameter:()=>true,getProgramInfoLog:()=>null
+  attachShader(){},deleteShader(){},linkProgram(){},getProgramParameter:()=>false,getProgramInfoLog:()=>null
 };
 const link=()=>linkProgram(gl,'vertex','fragment');
 assert.throws(link,e=>e instanceof GraphicsError && /lost/.test(e.message));
@@ -35,11 +123,17 @@ assert.throws(link,/compile the shader/);
 gl.getShaderInfoLog=()=>'bad line 7';
 assert.throws(link,/bad line 7/);
 gl.getShaderParameter=()=>true;
-assert.equal(link(),program);
-gl.getProgramParameter=()=>false;
 assert.throws(link,/link the shader program/);
+gl.getProgramParameter=()=>true;
+assert.equal(link(),program);
 gl.createShader=()=>null;
 assert.throws(link,/create a shader/);
+gl.createShader=()=>({});
+gl.getExtension=()=>({COMPLETION_STATUS_KHR:4});
+gl.flush=()=>{};
+gl.getProgramParameter=()=>{gl.isContextLost=()=>true;return null;};
+gl.getShaderParameter=assert.fail;
+await assert.rejects(preparePrograms(gl,[['Landscape','v','f']]),e=>e instanceof GraphicsError && /lost/.test(e.message));
 
 const data={xyz:new Float32Array(450),bytes:new Uint8Array(1800),count:90};
 assert(prepareDetail(data).indices);

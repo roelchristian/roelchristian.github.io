@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {prepareDetail,trimCount} from '../src/detail.js';
 import {viewTest,sunTest} from '../src/visibility.js';
-import {holdLight,refreshMirror,resolutionBudget} from '../src/frameBudget.js';
+import {holdLight,refreshMirror,resolutionBudget,pixelRatio,viewDensity} from '../src/frameBudget.js';
 import {tri,localMesh,surface} from '../src/mesh.js';
 
 const {data}=localMesh(()=>{
@@ -73,3 +73,18 @@ assert.equal(budget.scale,.68);
 simulate(16.67,1000);
 assert.equal(budget.scale,1);
 console.log('Near detail, gallop, reverse route, visibility, lighting, reflections and resolution passed.');
+
+const density=viewDensity(),view={x:0,y:22,z:0,yaw:1,pitch:0};
+assert.equal(density(view,.68,0),1);
+view.yaw=2;
+assert.equal(density(view,.68,100),.68);
+assert.equal(density(view,.68,700),1);
+view.x=12;
+view.lockResolution=true;
+assert.equal(density(view,.68,750),1);
+assert.equal(pixelRatio(1440,900,2,1,false,false),2);
+assert.equal(pixelRatio(1440,900,2,.68,false,false),1.36);
+assert.equal(pixelRatio(1440,900,1,.68,false,false),1);
+assert(pixelRatio(1440,900,2,1,true,false)>1.4);
+assert(pixelRatio(1440,900,2,1,false,true)>1.25);
+assert(pixelRatio(3840,2160,2,1,false,false)**2*3840*2160<=5250001);

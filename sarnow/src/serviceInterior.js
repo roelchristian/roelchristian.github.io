@@ -843,7 +843,7 @@ uniform vec3 beam;
 uniform vec4 cycle;
 uniform float kitchenScale;
 in vec3 pos,n;
-flat in vec4 pigment;
+in vec4 pigment;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar;
 uniform float dusk,hour;
@@ -853,7 +853,7 @@ void main() {
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   bool cook=pos.z> -51.;
-  float type=pigment.a,h=pos.y-22.29;
+  float type=round(pigment.a),h=pos.y-22.29;
   bool top=!cook && h>3.319;
   vec2 uv=cook?vec2(-19.-pos.z,pos.x-52.):vec2(-54.-pos.z+(top?12.:0.),pos.x-44.);
   if(top) h-=3.32;

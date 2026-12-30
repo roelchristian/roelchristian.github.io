@@ -14,7 +14,7 @@ uniform vec2 heading, tilt, swing, wind;
 uniform float flick;
 out vec3 pos, n, coat, local;
 out vec2 tex;
-flat out float material;
+out float material;
 vec3 world(vec3 v) {
   return vec3(v.x*heading.x+v.z*heading.y, v.y, v.x*heading.y-v.z*heading.x);
 }
@@ -45,7 +45,7 @@ uniform highp sampler2DShadow shade;
 uniform float dapple;
 in vec3 pos,n,coat,local;
 in vec2 tex;
-flat in float material;
+in float material;
 out vec4 color;
 void main(){
   vec3 view=normalize(eye-pos);
@@ -57,18 +57,18 @@ void main(){
   float rim=pow(1.-abs(dot(N,view)),3.);
   vec3 base=coat;
   float highlight=.105*pow(gloss,19.)+.075*rim;
-  if(material==0.) {
+  if(round(material)==0.) {
     vec2 st=vec2(local.x+.13*local.y,local.y+.55*local.z);
     float fur=noise(st*vec2(710.,83.))-.5;
     float mottling=noise(st*vec2(41.,26.))-.5;
     float dapples=smoothstep(.35,.78,noise(st*14.+mottling*.25))-.5;
     base*=1.+.17*fur+.065*mottling+dapple*dapples*.38;
-  } else if(material==1.) {
+  } else if(round(material)==1.) {
     // Follow each lock of hair, so highlights stay with it as it moves.
     float strand=noise(vec2(tex.x*44.,tex.y*1.25))-.5;
     base*=1.+.46*strand;
     highlight=(.041+.08*strand)*pow(gloss,7.)+.052*rim;
-  } else if(material==2.) {
+  } else if(round(material)==2.) {
     base*=1.+.11*(noise(tex*vec2(25.,620.))-.5);
     float edge=abs(tex.x);
     float seam=1.-smoothstep(.025,.13,abs(edge-.73));

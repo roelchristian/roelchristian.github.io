@@ -1,3 +1,23 @@
+// Bound drawing buffer memory on large displays. Cover a 1440 × 900
+// Retina viewport at 2× and retain at least CSS resolution where possible.
+export function pixelRatio(width,height,dpr,scale,software,light) {
+  const limit=software?2550000:light?2100000:5250000;
+  const peak=Math.min(2,dpr,Math.sqrt(limit/(width*height)));
+  return Math.min(peak,Math.max(1,peak*scale));
+}
+
+// Only movement of the viewpoint can reduce resolution. A running clock,
+// moving water, weather and a stationary horse must still settle at full size.
+export function viewDensity() {
+  let lastMove=-Infinity,position;
+  return ({x,y,z,yaw,pitch,lockResolution},scale,now)=>{
+    const key=[x,y,z,yaw,pitch].join(',');
+    if(position!==undefined && key!==position) lastMove=now;
+    position=key;
+    return lockResolution || now-lastMove>=600 ? 1 : scale;
+  };
+}
+
 // Count the time from submission to the first available animation frame.
 // Idle gaps, tab suspension and one-off shader or room loads are not load.
 export function resolutionBudget() {

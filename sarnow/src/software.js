@@ -47,6 +47,49 @@ function prepare({data}) {
 }
 const byte=x=>Math.max(0,Math.min(255,x))|0;
 const rgb=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
+// Match WebGL's linear sampling at texel centres. Fade each survey
+// into the wider one along its margins to keep road widths continuous.
+function coverage(mask,size,u,v) {
+  const x=Math.floor(u),y=Math.floor(v);
+  if(x<0 || y<0 || x>=size-1 || y>=size-1) return 0;
+  const i=y*size+x,j=i+size;
+  const a=mask[i]+(u-x)*(mask[i+1]-mask[i]);
+  const b=mask[j]+(u-x)*(mask[j+1]-mask[j]);
+  return (a+(v-y)*(b-a))/255;
+}
+function smooth(t) {
+  return t<=0?0:t>=1?1:t*t*(3-2*t);
+}
+function pathCover(x,z,walks,drive,roads,regional) {
+  const near=Math.max(Math.abs(x-12),Math.abs(z));
+  let alpha=0;
+  if(near>96) {
+    const edge=Math.max(Math.abs(x+190),Math.abs(z-172));
+    if(edge<798) alpha=coverage(roads,2048,1023.5+(x+190)*1.28,1023.5+(z-172)*1.28);
+    if(edge>739) {
+      const f=768/valleyLimit;
+      const track=coverage(regional,1536,767.5+x*f,767.5+z*f);
+      alpha+=(track-alpha)*smooth((edge-739)/59);
+    }
+  }
+  if(near<107) {
+    const path=coverage(walks,2048,1023.5+(x-12)*(2048/216),1023.5+z*(2048/216));
+    alpha+=(path-alpha)*smooth((107-near)/11);
+  }
+  // The Seehaus carriage circle lies beyond the palace sheet.
+  if(x<house.x+72) {
+    const u=x-house.x,v=z-house.z,edge=Math.max(Math.abs(u),Math.abs(v));
+    if(edge<71) {
+      const path=coverage(drive,1024,511.5+u*(1024/144),511.5+v*(1024/144));
+      alpha+=(path-alpha)*smooth((71-edge)/8);
+    }
+  }
+  if(z>85 && z<314) {
+    const distance=Math.abs(x+9*smooth((z-174)/133));
+    alpha=Math.max(alpha,smooth((2.67-distance)/.45));
+  }
+  return alpha;
+}
 function turn(x,z,angle) {
   const c=Math.cos(angle),s=Math.sin(angle);
   return [c,0,-s,0,0,1,0,0,s,0,c,0,x-c*x-s*z,0,z+s*x-c*z,1];
@@ -68,7 +111,7 @@ function grove(i,j) {
 
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
-  let image,pixels,buffer,land,roads,regional,craft,doors,drawLeaf,horse,last='';
+  let image,pixels,buffer,land,walks,drive,roads,regional,craft,doors,drawLeaf,horse,last='';
   function room(id,build) {
     if(!rooms.has(id)) rooms.set(id,prepare(localMesh(build)));
     return rooms.get(id);
@@ -79,6 +122,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     land=[];
     for(const block of batches.values()) {land.push(prepare(block));block.data=null;}
     batches.clear();
+    walks=roadMask(2048,216,12,0);
+    drive=roadMask(1024,144,house.x,house.z);
     roads=roadMask(2048);
     regional=roadMask(1536,2*valleyLimit,0,0);
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
@@ -233,6 +278,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
     const depth=buffer.depth;
     const gravel=rgb(206*ambient[0],183*ambient[1],146*ambient[2]);
+    const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const ice=weather.ice||0;
     for(let row=0,i=0;row<h;row++) {
       const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
@@ -248,14 +294,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(!inv) {pixels[i]=sky;continue;}
         if(pixels[i]>>>24) continue;
         const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
-        const local=Math.abs(wx+190)<800 && Math.abs(wz-172)<800;
-        const mask=local?roads:regional,size=local?2048:1536,f=size/(local?1600:2*valleyLimit);
-        const a=Math.floor(size/2+f*(local?wx+190:wx)),b=Math.floor(size/2+f*(local?wz-172:wz));
-        const curve=Math.min(1,Math.max(0,(wz-174)/133));
-        const shoreWalk=wz>85 && wz<314 && Math.abs(wx+9*curve*curve*(3-2*curve))<2.4;
-        if(shoreWalk || (a>=0 && b>=0 && a<size && b<size && mask[b*size+a]>80)) pixels[i]=gravel;
-        else if(snow>.35) pixels[i]=rgb(208*ambient[0],214*ambient[1],222*ambient[2]);
-        else pixels[i]|=0xff000000;
+        const cover=pathCover(wx,wz,walks,drive,roads,regional);
+        const turf=frost || (pixels[i]|0xff000000);
+        if(cover<=0) pixels[i]=turf;
+        else if(cover>=1) pixels[i]=gravel;
+        else {
+          const base=1-cover;
+          pixels[i]=rgb((turf&255)*base+(gravel&255)*cover,
+            ((turf>>8)&255)*base+((gravel>>8)&255)*cover,
+            ((turf>>16)&255)*base+((gravel>>16)&255)*cover);
+        }
       }
     }
     ctx.putImageData(image,0,0);

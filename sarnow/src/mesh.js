@@ -14,25 +14,52 @@ export const cross = ([a,b,c],[d,e,f]) => [b*f-c*e,c*d-a*f,a*e-b*d];
 
 // Interleave position (3 floats), normal (3 signed bytes + room ID)
 // and colour/material (4 bytes). Grow only populated cells.
+// Keep the public typed arrays enumerable for structuredClone and worker
+// transfers. The writer appends to bounded pages and packs only on demand.
+const views={
+  bytes:{enumerable:true,get(){return this.pack().bytes;}},
+  xyz:{enumerable:true,get(){return this.pack().xyz;}}
+};
+function page(size) {
+  const bytes=new Uint8Array(size*20);
+  return {bytes,xyz:new Float32Array(bytes.buffer)};
+}
 class Vertices {
+  #tail=page(96);
+  #pages;
+  #start=0;
   constructor() {
     this.count=0;
-    this.grow(96);
+    Object.defineProperties(this,views);
   }
-  grow(size) {
-    const bytes = new Uint8Array(size*20);
-    if(this.bytes) bytes.set(this.bytes);
-    this.bytes=bytes;
-    this.xyz=new Float32Array(bytes.buffer);
+  pack() {
+    if(this.#pages) {
+      const all=page(this.count);
+      let offset=0;
+      for(const bytes of this.#pages) {
+        all.bytes.set(bytes,offset);
+        offset+=bytes.length;
+      }
+      all.bytes.set(this.#tail.bytes.subarray(0,all.bytes.length-offset),offset);
+      this.#pages=undefined;
+      this.#tail=all;
+      this.#start=0;
+    }
+    return this.#tail;
   }
   put(x,y,z,n,col,kind) {
-    if(this.count*20===this.bytes.length) this.grow(this.count*2);
-    const v=this.count++*5, k=v*4;
-    this.xyz[v]=x; this.xyz[v+1]=y; this.xyz[v+2]=z;
-    for(let i=0;i<3;i++) this.bytes[k+12+i]=Math.round(n[i]*127);
-    this.bytes[k+15]=room;
-    this.bytes[k+16]=col>>16; this.bytes[k+17]=col>>8;
-    this.bytes[k+18]=col; this.bytes[k+19]=kind;
+    if((this.count-this.#start)*20===this.#tail.bytes.length) {
+      (this.#pages??=[]).push(this.#tail.bytes);
+      this.#start=this.count;
+      this.#tail=page(Math.min(3072,this.count));
+    }
+    const {xyz,bytes}=this.#tail;
+    const v=(this.count++-this.#start)*5, k=v*4;
+    xyz[v]=x; xyz[v+1]=y; xyz[v+2]=z;
+    for(let i=0;i<3;i++) bytes[k+12+i]=Math.round(n[i]*127);
+    bytes[k+15]=room;
+    bytes[k+16]=col>>16; bytes[k+17]=col>>8;
+    bytes[k+18]=col; bytes[k+19]=kind;
   }
 }
 

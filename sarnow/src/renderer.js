@@ -1,7 +1,7 @@
 import {drawCommands} from './renderStats.js';
-import {linkProgram,GraphicsError} from './graphics.js';
+import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount} from './detail.js';
-import {holdLight,refreshMirror,resolutionBudget} from './frameBudget.js';
+import {holdLight,refreshMirror,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
 import {preparePalace} from './palaceRender.js';
 import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
@@ -34,14 +34,16 @@ import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
-export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
-  const budget=resolutionBudget();
+export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress) {
+  const budget=resolutionBudget(),renderDensity=viewDensity();
   const {FRAMEBUFFER:FB,TEXTURE_2D:T,DEPTH_ATTACHMENT:DEPTH}=gl;
   function program(vertex,fragment) {
-    const p=linkProgram(gl,vertex,fragment);
+    return uniforms(linkProgram(gl,vertex,fragment));
+  }
+  function uniforms(p) {
     gl.useProgram(p);
     const u={};
-    for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++) {
+    for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++) {
       const uniform=gl.getActiveUniform(p,i);
       if(!uniform) throw new GraphicsError('The graphics driver lost the shader program.');
       const {name}=uniform;
@@ -52,17 +54,21 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
     }
     return {p,u};
   }
-  // Compile before building the estate, while the large vertex arrays are
-  // still unallocated. The lighter path uses one landscape for every pass.
-  const solid=program(meshVertex,lightweight?lightFragment:'#define SOLID_VIEW\n'+meshFragment);
-  const cut=lightweight?solid:program(meshVertex,meshFragment);
-  const depth=program(meshVertex,'void main(){}');
-  const waterSky=program(screenVertex,screenFragment);
-  const drySky=program(screenVertex,'#define SKY_ONLY\n'+screenFragment);
+  // Use one full landscape program for the estate, mirror and Seehaus.
+  // All three use the same materials. Only the clipping uniforms change.
+  progress('Preparing the light and landscape…');
+  const [land,depth,waterSky,drySky]=(await preparePrograms(gl,[
+    ['Landscape',meshVertex,lightweight?lightFragment:meshFragment],
+    ['Shadows',meshVertex,'void main(){}'],
+    ['Water',screenVertex,screenFragment],
+    ['Sky',screenVertex,'#define SKY_ONLY\n'+screenFragment]
+  ])).map(uniforms);
+  progress('Preparing the grounds…');
+  await nextFrame();
+  checkContext(gl,'landscape preparation');
   buildScene();
-  if(gl.isContextLost()) throw new GraphicsError('The browser lost its 3D graphics context.');
-  for(const land of new Set([solid,cut])) {
-    if(!land.u.lampCount) continue;
+  checkContext(gl,'scene construction');
+  if(land.u.lampCount) {
     gl.useProgram(land.p);
     gl.uniform1i(land.u.lampCount,lamps.size);
     if(lamps.size) gl.uniform4fv(land.u['lamps[0]'],[...lamps.values()].flat());
@@ -71,17 +77,32 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   const homes=[skiffHome,boathouseHome];
   const craft=homes.map(skiffParts);
   const resetModel=new Float32Array(16);
+  // Yield between batches so the graphics process can consume uploads
+  // before the next set of large typed arrays crosses the process boundary.
+  const total=blocks.reduce((sum,b)=>sum+b.data.count*20,0);
+  let submitted=0,batch=0;
   for(const block of blocks) {
+    const bytes=block.data.count*20;
     const {runs,indices}=prepareDetail(block.data,!lightweight);
     block.runs=runs;
     upload(block);
     if(indices) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+      transfer(gl.ELEMENT_ARRAY_BUFFER,indices);
       block.step=indices.BYTES_PER_ELEMENT;
       block.indexType=block.step===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
     }
+    submitted+=bytes;
+    batch+=bytes+(indices?.byteLength??0);
+    if(batch>=8*1024*1024) {
+      progress('Loading the estate · '+Math.floor(100*submitted/total)+'%');
+      gl.flush();
+      await nextFrame();
+      checkContext(gl,'geometry upload');
+      batch=0;
+    }
   }
+  progress('Preparing the gardens and water…');
   for(const parts of craft) for(const block of Object.values(parts)) upload(block);
   // Keep adjoining indexed spans in order. Submit them together where
   // supported, particularly along the avenue with the palace in the distance.
@@ -120,11 +141,22 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
     if(queued) indexed(block,queued);
     if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
   }
+  function transfer(target,data) {
+    const chunk=4*1024*1024;
+    if(data.byteLength<=chunk) {
+      gl.bufferData(target,data,gl.STATIC_DRAW);
+      return;
+    }
+    gl.bufferData(target,data.byteLength,gl.STATIC_DRAW);
+    const bytes=new Uint8Array(data.buffer,data.byteOffset,data.byteLength);
+    for(let off=0;off<bytes.length;off+=chunk)
+      gl.bufferSubData(target,off,bytes.subarray(off,off+chunk));
+  }
   function upload(block) {
     block.vao=gl.createVertexArray();
     gl.bindVertexArray(block.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER,block.data.bytes.subarray(0,block.data.count*20),gl.STATIC_DRAW);
+    transfer(gl.ARRAY_BUFFER,block.data.bytes.subarray(0,block.data.count*20));
     block.count=block.data.count;
     block.radius=Math.sqrt(block.radius);
     block.data=null;
@@ -302,9 +334,11 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
   gl.framebufferRenderbuffer(FB,DEPTH,gl.RENDERBUFFER,depthBuffer);
   gl.bindFramebuffer(FB,null);
 
+  await nextFrame();
+  checkContext(gl,'texture upload');
   const getPalace=preparePalace(gl,upload,commands,!lightweight);
   let reflectedView,mirrorDue=false,wasRunning=false;
-  let renderScale=1,lastMove=0,positionKey;
+  let renderScale=1;
   let last='', lastWater=-1, drawHorse, lastHorse;
   let palace,rooms,panes,fall,serviceShader,serviceWash;
   function furnishPalace(approaching) {
@@ -363,10 +397,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
       budget.ready(now);
     }
     const {x,y,z,yaw,pitch,parish}=camera;
-    const viewKey=[x,z,yaw,pitch].join(',');
-    if(viewKey!==positionKey) {positionKey=viewKey;lastMove=now;}
-    // Restore native detail for a settled view, including after a gallop.
-    const scale=now-lastMove>=900 && !running?1:budget.scale;
+    const scale=renderDensity(camera,budget.scale,now);
     if(resize && renderScale!==scale) {
       renderScale=scale;
       resize(scale);
@@ -432,7 +463,8 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
       inView({l:-560,r:560,t:0,b:0,n:128,f:900});
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.
-    const detailScale=1/Math.max(720,height*fy*.48/renderScale);
+    const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight);
+    const detailScale=1/Math.max(720,maxHeight*fy*.48);
     const boats=camera.boats??homes;
     const showRooms=camera.inPalace || (!enclosed && !parish && !camera.inSee &&
       Math.abs(x)<76 && z<36 && z> -81 && y<49 &&
@@ -460,7 +492,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
       if(camera.service) {
         const interior=indoor.get(camera.service);
         if(!serviceShader) {
-          serviceShader=program('#define PALACE_INTERIOR\n'+meshVertex,serviceFragment);
+          serviceShader=program('#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,serviceFragment);
           // Unit 2 is otherwise used for lake reflections, rebound each pass.
           serviceWash=texture(2,480,384,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,indoor.lights);
         }
@@ -487,10 +519,9 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
         if(belowGround) return;
       }
       const inRoof=camera.inPalace && y>33.12 && !reflect;
-      const land=reflect||camera.inSee||inRoof?cut:solid;
       set(land);
       gl.uniform1i(land.u.openPalace,showRooms && !reflect);
-      if(land===cut) gl.uniform1i(land.u.inRoof,inRoof);
+      gl.uniform1i(land.u.inRoof,inRoof);
       if(camera.inSee) gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       else if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
       else gl.uniform4f(land.u.interior,0,0,0,0);
@@ -569,7 +600,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
       if(visible({x:-67,y:26,z:50},42)) {
         gl.useProgram(land.p);
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         draw(glazing);
         gl.depthMask(true);
@@ -583,7 +614,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
         gl.uniform1f(palace.u.glassTime,still?0:seconds);
         gl.uniform1f(palace.u.fromGarden,camera.inPalace?0:1);
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         draw(panes);
         gl.depthMask(true);
@@ -595,7 +626,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
         set(fall);
         gl.uniform1f(fall.u.clock,seconds);
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         commands.drawArraysInstanced(gl.TRIANGLES,0,6,Math.ceil(5200*(rain+snow)));
         gl.depthMask(true);
@@ -631,7 +662,7 @@ export function renderer(canvas,resize,gl,lightweight,buildScene,meter) {
         drawHorse(camera,fx,fy,origin,still,flick,lighting);
       }
       // Do not queue a backlog of water frames ahead of a date change.
-      if(meter?.enabled) meter.submitted(now,width,height,renderScale);
+      if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight));
       budget.submit(now);
       pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;

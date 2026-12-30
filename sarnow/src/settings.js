@@ -61,8 +61,10 @@ export function createSettings(onChange,onReset) {
         <summary>Advanced <small>Horse, camera and performance</small>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
+        ${toggle('lockResolution','Keep full resolution','Keep the picture sharp while moving. This can lower the frame rate.')}
         ${toggle('renderStats','Show FPS and rendering statistics','Frame rate, peak frame time, draw calls, triangles and resolution.')}
-        <small id="graphics-status" style="white-space:pre-line;overflow-wrap:anywhere"></small>
+        <small id="graphics-status"></small>
+        <a id="retry-graphics" hidden>Retry full WebGL graphics</a>
         <fieldset>
           <legend>Horse coat <output></output></legend>
           <div class="choices coats">${COATS.map(swatch).join('')}</div>

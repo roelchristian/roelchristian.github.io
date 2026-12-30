@@ -82,9 +82,9 @@ export function books(p,left,w,y,space,random,folio) {
     quad(b,v,R,p(r,-.112,y),tint(c,.68));
     // The face has rounded edges, bands and a lettering piece in the shader.
     material(67);
-    // WebGL uses the final vertex of both triangles for flat pigment.
-    // Store a set's volume number in the right edge's red byte.
-    const spine=(t,k)=>(((255-number)*t<<16)|(k<<8)|(stamp*16+bindings.indexOf(colour)));
+    // Encode the same volume at either edge, independent of which
+    // corner the graphics driver uses to shade the triangle.
+    const spine=(t,k)=>(((t?255-number:number)<<16)|(k<<8)|(stamp*16+bindings.indexOf(colour)));
     tri(u,v,b,spine(0,0),spine(1,0),spine(1,255));
     tri(a,u,b,spine(0,255),spine(0,0),spine(1,255));
     if(number) number++;
@@ -712,8 +712,7 @@ export const libraryGLSL=`
   if(type==67.) {
     const vec3 leather[14]=vec3[14](${bindings.map(c=>'vec3('+[16,8,0].map(n=>((c>>n&255)/255).toFixed(3)).join(',')+')').join(',')});
     vec2 uv=pictureUV;
-    uv.x/=pigment.r;
-    float volume=round(255.*(1.-pigment.r));
+    float volume=round(255.*pigment.r);
     float y=uv.y,x=abs(uv.x-.5);
     int code=int(pigment.b*255.+.5);
     int label=code/16;

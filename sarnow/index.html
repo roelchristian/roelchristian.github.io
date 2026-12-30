@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=north-library-b1">
-  <link rel="stylesheet" href="./settings.css?v=north-library-b1">
+  <link rel="stylesheet" href="./style.css?v=retina-5">
+  <link rel="stylesheet" href="./settings.css?v=retina-5">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -309,7 +309,7 @@
         progress.textContent='Preparing the grounds…';
         // Give the browser a paint before the synchronous scene build.
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-        if(app.start()!==false) loadingScreen.remove();
+        if(await app.start()!==false) loadingScreen.remove();
       } catch(error) {
         console.error(error);
         if(!stamp && (error instanceof SyntaxError || (error instanceof TypeError && /load|fetch|import/i.test(error.message)))) {
