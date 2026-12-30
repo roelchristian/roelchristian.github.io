@@ -14,7 +14,7 @@ export function palaceStep(camera,x,z) {
   if(libraryLevel(camera.x,camera.z,camera.palaceRise)) return false;
   const rise=stairRise(x,z,camera.palaceRise??0);
   if(rise===0 && !clearLibraryFoot(x,z)) return false;
-  if(rise===null || (!upstairs(rise) && !clearDoorLeaves(x,z)) || !canWalkPalace(x,z,upstairs(rise)?firstPlan:undefined)) return false;
+  if(rise===null || !clearDoorLeaves(x,z,upstairs(rise)) || !canWalkPalace(x,z,upstairs(rise)?firstPlan:undefined)) return false;
   camera.palaceRise=rise;
   return true;
 }

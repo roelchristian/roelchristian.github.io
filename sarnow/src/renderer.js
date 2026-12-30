@@ -359,7 +359,7 @@ export function renderer(canvas) {
         }
         set(palace);
         draw(rooms);
-        drawDoors(x,z,still);
+        drawDoors(x,z,still,camera.palaceRise);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
         return;
       }

@@ -148,7 +148,7 @@ function pendant(e,s,n) {
   }
 }
 
-function posy({R},h) {
+export function posy({R},h) {
   use(0);
   R(0,0,h,.109,.151,.157,ivory);
   R(0,0,h+.151,.157,.114,.073,0x77929a);
@@ -171,7 +171,7 @@ function tea({R}) {
   posy({R},.756);
 }
 
-function cover({B,R}) {
+export function cover({B,R}) {
   use(0);
   R(0,0,.822,.099,.028,.144,0xc7bfa5,16);
   R(0,0,.85,.144,.008,.144,gilt,16);

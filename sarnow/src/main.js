@@ -404,7 +404,15 @@ function step(dt,still) {
 }
 
 // Survey metres east and south, then the direction of the view.
-const groundViews={
+const palaceViews={
+  'south-wing':[2.67,15.24,-.54,-.14],
+  'count-study':[-7.07,30.54,-2.61,-.24],
+  'great-dining-room':[7.98,10.94,2.07,-.095,true],
+  'countess':[-6.27,10.88,.89,-.095,true],
+  'morning-room':[-6.54,19.93,-.36,-.24,true],
+  'countess-bedroom':[-6.35,26.74,-.88,-.09,true],
+  'former-room':[25.12,33.13,-1.19,-.11,true],
+  'schoolroom':[32.43,39.16,-2.97,-.12,true],
   'entrance-hall':[9.75,0,Math.PI,.053],
   'cloakroom':[2.29,7.83,.09,-.08],
   'garden-hall':[-2.96,0,2.3,.042],
@@ -423,10 +431,11 @@ export function start() {
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
   if(garden) go(views.indexOf(garden));
   else go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
-  if(Object.hasOwn(groundViews,entry) || ['palace','first-floor','library','library-gallery','map-room','state-stair'].includes(entry)) {
+  if(Object.hasOwn(palaceViews,entry) || ['palace','first-floor','library','library-gallery','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
-    if(Object.hasOwn(groundViews,entry)) {
-      const [e,x,yaw,pitch]=groundViews[entry];
+    if(Object.hasOwn(palaceViews,entry)) {
+      const [e,x,yaw,pitch,upper]=palaceViews[entry];
+      if(upper) Object.assign(camera,{palaceRise:storey,y:22+storey+eyeHeight(false)});
       Object.assign(camera,{x,z:-11-e,yaw,pitch});
     }
     if(entry==='library') Object.assign(camera,{x:-11.44,z:-5.01,yaw:-1.19,pitch:.062});

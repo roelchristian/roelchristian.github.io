@@ -7,7 +7,7 @@ import {atBelvedere,centre,benches,spiral} from './belvedere.js';
 import {shedFloor} from './boathouse.js';
 import {chapel,porch,sacristy} from './chapelPlan.js';
 import {chapelWalls,chapelCants,chapelFurniture} from './familyChapel.js';
-import {groundPlan,groundFurniture} from './palacePlan.js';
+import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan,firstRooms} from './palaceFirst.js';
 import {stairWells,flights,runs} from './palaceStairs.js';
 import {upstairs} from './palaceAccess.js';
@@ -153,10 +153,8 @@ function palace(ctx,c,rise,scale,gallery) {
   }
   marks(windows,c.glass);
   marks(outerDoors,c.route);
-  if(!upper) {
-    ctx.fillStyle=c.stone;
-    for(const [e,s,u,v] of groundFurniture) ctx.fillRect(e,s,u-e,v-s);
-  }
+  ctx.fillStyle=c.stone;
+  for(const [e,s,u,v] of (upper?firstFurniture:groundFurniture)) ctx.fillRect(e,s,u-e,v-s);
   if(!upper) galleryPlan(ctx,c,gallery,scale);
   // Give the flights that can be entered on this floor more contrast.
   flights.forEach((group,i)=>{

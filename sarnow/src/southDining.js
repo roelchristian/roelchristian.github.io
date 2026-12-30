@@ -1,0 +1,113 @@
+// Plate XXXII, 4 and 5. Ten guests along each side, leaving both ends
+// clear of the doors from the anteroom and the two serving pantries.
+import {suite} from './southFittings.js';
+import {cover,posy} from './salons.js';
+
+export const dining=suite(true);
+const {place,detail,lamp,rug}=dining;
+const damask=0xfff8e5, oak=0x76462b, gilt=0xd2a557, silver=0xc5ccce;
+const e=5.31,s=15.675;
+place(e,s,'S',2.08,7.6,({B,use},w,d)=>{
+  for(const i of [-1,1]) for(const j of [-3.48,0,3.48]) {
+    B(.86*i,j,0,.119,.119,.735,oak);
+    B(.86*i,j,.079,.151,.151,.076,0x483329);
+  }
+  use(0);
+  B(0,0,.423,w,d,.399,damask);
+  B(0,0,.474,w+.005,d+.005,.026,0xc4965c);
+  B(0,0,.822,.44,7.52,.006,0x82362c);
+  for(const i of [-1,1]) B(.188*i,0,.828,.012,7.52,.003,gilt);
+});
+rug(e,s,4.62,8.88,0x7f392b);
+for(const side of [-1,1]) {
+  for(let j=0;j<10;j++) {
+    const south=s+(j-4.5)*.76;
+    place(e+side*1.39,south,side>0?'W':'E',.517,.517,'chair',0x6d2f28);
+    detail(e+side*.782,south,side>0?'E':'W',cover);
+  }
+  lamp(e,s+side*1.93,true);
+  detail(e,s+side*1.93,'S',({R,B,use})=>{
+    use(69);
+    R(0,0,.828,.135,.067,.06,gilt);
+    R(0,0,.895,.055,.286,.022,gilt);
+    B(0,0,1.181,.039,.461,.034,gilt);
+    for(const z of [-.209,0,.209]) {
+      const h=z?1.215:1.327;
+      R(0,z,1.215,.027,h-1.154,.066,gilt);
+      use(0);
+      R(0,z,h+.061,.026,.244,.026,damask,7);
+    }
+  });
+}
+detail(e,s,'S',f=>posy(f,.828));
+place(2.26,11.02,'E',.96,.98,'stove',0xeeddb3);
+for(const y of [13.14,18.79]) {
+  place(1.988,y,'E',2.24,.722,'chest',oak);
+  place(1.56,y,'E',1.84,.08,'picture',y<15?'palace':0x55706a);
+  detail(1.988,y,'E',({R,B,use})=>{
+    use(69);
+    B(0,0,.95,1.28,.462,.034,silver);
+    for(const x of [-.37,.37]) {
+      R(x,0,.984,.167,.131,.236,silver,14);
+      R(x,0,1.115,.237,.102,.055,0xe2ddcb,14);
+      R(x,0,1.217,.042,.067,.053,gilt);
+    }
+  });
+}
+place(3.61,10.23,'S',1.25,.08,'picture',0xa78254);
+place(7.62,10.23,'S',1.88,.08,'picture',0x68795b);
+place(5.94,21.11,'N',1.42,.08,'mirror');
+for(const y of [11.95,15.42,19]) detail(8.99,y,'W',({B,use})=>{
+  use(0);
+  for(const i of [-1,1]) {
+    for(let j=-2;j<=2;j++) B(i*.98+j*.073,j%2*.046,.071,.075,.107,4.708,j%2?0x653631:0x8f4336);
+    B(i*.98,0,1.459,.413,.215,.084,gilt);
+  }
+  B(0,0,4.775,2.72,.207,.076,gilt);
+  B(0,0,4.558,2.61,.14,.217,0x813930);
+});
+
+// Marble slab for dishing up, plate racks, salvers, and a hot cupboard.
+// The pantry door at 3.43 leads straight to the turn from C.
+for(const x of [3.46,7.37]) lamp(x,24.77);
+place(2.04,26.47,'E',1.97,.76,'chest',oak);
+place(2.04,22.36,'E',1.35,.76,'press',oak);
+place(4.92,26.39,'W',1.83,.73,'table',oak);
+detail(4.92,26.39,'W',({B,R,use})=>{
+  use(0);
+  B(0,0,.79,1.88,.75,.075,damask);
+  for(const x of [-.56,0,.56]) {
+    R(x,0,.865,.197,.058,.216,silver,12);
+    R(x,0,.923,.202,.148,.089,silver,12);
+    R(x,0,1.071,.029,.058,.044,oak,8);
+  }
+});
+place(8.74,24.61,'W',4.83,.53,'shelf',oak);
+detail(8.74,24.61,'W',({R,B,use})=>{
+  use(0);
+  for(let i=0;i<4;i++) for(let j=-3;j<=3;j++) {
+    if((i+j)%3===0) B(j*.62,0,.2+i*.44,.521,.38,.216,damask);
+    else {
+      R(j*.62,0,.2+i*.44,.128,.114,.161,0xd2d2bb);
+      R(j*.62,0,.314+i*.44,.164,.027,.184,damask);
+      R(j*.62,0,.341+i*.44,.16,.008,.16,0x406286);
+    }
+  }
+});
+place(6.27,22.81,'E',1.82,.75,'chest',oak);
+place(6.27,26.44,'E',1.89,.75,'press',oak);
+
+// Back lobby beyond the pantries, with the dish cupboards set well
+// back from the turn into the south passage.
+place(1.96,31.08,'E',3.58,.697,'press',oak);
+place(6.17,29.57,'E',1.79,.68,'chest',oak);
+place(8.76,32.35,'W',2.31,.68,'table',oak);
+detail(8.76,32.35,'W',({B,R,use})=>{
+  use(0);
+  for(const x of [-.66,0,.66]) {
+    B(x,0,.79,.55,.42,.071,damask);
+    R(x,0,.861,.172,.039,.198,silver,12);
+  }
+});
+lamp(3.71,31.29);
+lamp(7.85,32.52);

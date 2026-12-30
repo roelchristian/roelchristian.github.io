@@ -3,7 +3,8 @@ import {buildLibrary,libraryGLSL} from './library.js';
 import {box,surface} from './mesh.js';
 import {buildHalls} from './halls.js';
 import {buildSalons} from './salons.js';
-import {groundPlan,groundFurniture} from './palacePlan.js';
+import {buildSouthWing,southLighting} from './southWing.js';
+import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {buildPalaceRooms,palaceFloorGLSL} from './palaceRooms.js';
 import {storey,buildPalaceStairs} from './palaceStairs.js';
@@ -75,6 +76,7 @@ export function buildInterior() {
   buildLibrary();
   buildHalls();
   buildSalons();
+  buildSouthWing();
   surface(0);
 }
 
@@ -101,7 +103,7 @@ export function lightMap({walls,columns,windows,outerDoors,upper}=groundPlan) {
     paint(u,v,u,v,7,1,(x,y)=>Math.exp(-.55*(x*b+y*a)**2-.091*(x*a+y*b)**2));
     paint(u,v,u,v,10,2,(x,y)=>Math.exp(-.037*(x*x+y*y)));
   }
-  if(!upper) for(const item of groundFurniture)
+  for(const item of (upper?firstFurniture:groundFurniture))
     paint(...item,.8,3,(x,y)=>Math.exp(-5*Math.hypot(x,y)));
   return pixels;
 }
@@ -193,7 +195,8 @@ void main() {
     lamp=min(lamp,length(pos-vec3(24.646,25.23,-18.47)));
     lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+lamp*lamp*.29);
   }
-  if(!upper && h<.025) lit*=1.-.46*irradiance.a;
+  ${southLighting}
+  if(h<.025) lit*=1.-.46*irradiance.a;
   if(landing) {
     float lamp=length(vec3(pos.x+20.08,pos.y-27.38,abs(pos.z+16.58)-2.72));
     lit+=base*vec3(1.,.66,.3)*(.28+.88*dusk)/(1.+lamp*lamp*2.5);

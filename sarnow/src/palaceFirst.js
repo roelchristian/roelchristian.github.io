@@ -87,7 +87,7 @@ export const firstRooms=[
   [7.1,0,'1','Upper hall'],
   [-6.23,0,'2','Great saloon'],
   [8.74,7.98,'3','Anteroom'],
-  [5.31,15.68,'4','Great dining room'],
+  [7.58,15.68,'4','Great dining room'],
   [7.61,24.53,'5','Serving pantry'],
   [3.23,25.16,'5','Serving pantry'],
   [17.82,-30.89,'6','Count’s audience room'],

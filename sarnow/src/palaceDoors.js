@@ -1,5 +1,7 @@
 import {box,ring,surface,localMesh} from './mesh.js';
 import {openings} from './palacePlan.js';
+import {firstPlan} from './palaceFirst.js';
+import {storey} from './palaceStairs.js';
 import {doorHeight} from './palaceRooms.js';
 
 // Plate XXXI, in partition order. First letter is the room the leaf
@@ -14,16 +16,27 @@ const schedule=[
   'W','WN','NW','NW','WN','NW','NW','SE','SW','S','SW','NW',
   'NW','NW','NW','NW','EN','ES','WN','SW'
 ];
-export const doors=openings.flatMap(([e,s,axis,w,d],i)=>{
-  const code=schedule[i];
-  if(code==='-') return [];
-  const paired=code.length===1, east=axis==='E';
-  const swing='ES'.includes(code[0])?1:-1;
-  const span=paired?w/2:w;
-  const oak=w<1.64 && (s< -10 || s>27);
-  return [{e,s,east,w,span,oak,swing,offset:(d/2-.055)*swing,
-    hinges:paired?[-1,1]:['ES'.includes(code[1])?1:-1]}];
-});
+// Plate XXXII, from the anteroom southwards. Leave the bell recess
+// open. The private flight has its hinges on the dressing-room side.
+const southSchedule=[
+  'S','S','WS','-','WN','EN','ES','S','S','SW','SE','SW','N',
+  'SW','SE','ES','EN','ES','WS','WS','NW','SW','EN','NW','SE',
+  'SE','SE','SE','S','SE','NW','NW','NW','SW','NW','SW','EN','NW'
+];
+function fitDoors(gaps,codes,upper) {
+  return gaps.flatMap(([e,s,axis,w,d],i)=>{
+    const code=codes[i];
+    if(code==='-') return [];
+    const paired=code.length===1, east=axis==='E';
+    const swing='ES'.includes(code[0])?1:-1;
+    const span=paired?w/2:w;
+    const oak=w<1.64 && (s< -10 || s>27);
+    return [{e,s,east,w,span,oak,upper,swing,offset:(d/2-.055)*swing,
+      hinges:paired?[-1,1]:['ES'.includes(code[1])?1:-1]}];
+  });
+}
+export const doors=fitDoors(openings,schedule,false);
+export const southDoors=fitDoors(firstPlan.openings.filter(([,s])=>s>=10),southSchedule,true);
 
 // One metre wide reference leaf. Slender gilded fillets on painted
 // joinery, darker oak and simple fielded panels in the service ranges.
@@ -69,9 +82,8 @@ export function doorAngle(door,x,z,still=false) {
 export function palaceDoors(upload,draw) {
   const models=new Map(), matrix=new Float32Array(16);
   matrix[5]=matrix[15]=1;
-  matrix[13]=22;
-  const leaves=doors.map(door=>{
-    const h=doorHeight(door.w), key=h+(door.oak?' oak':' ivory');
+  const leaves=[...doors,...southDoors].map(door=>{
+    const h=doorHeight(door.w,door.upper), key=h+(door.oak?' oak':' ivory');
     if(!models.has(key)) {
       const mesh=localMesh(()=>leaf(h,door.oak));
       upload(mesh);
@@ -79,8 +91,11 @@ export function palaceDoors(upload,draw) {
     }
     return [door,models.get(key)];
   });
-  return (x,z,still)=>{
+  return (x,z,still,rise=0)=>{
     for(const [door,model] of leaves) {
+      if(door.upper && rise===0) continue;
+      if(!door.upper && rise===storey) continue;
+      matrix[13]=door.upper?22+storey:22;
       const {e,s,east,w,offset,span,swing,hinges}=door;
       const angle=doorAngle(door,x,z,still);
       for(const side of hinges) {
@@ -99,8 +114,8 @@ export function palaceDoors(upload,draw) {
 
 // Within reach of a leaf it has already turned through ninety degrees.
 // Keep the folded panel solid even when approaching it from the side.
-export function clearDoorLeaves(x,z) {
-  for(const {e,s,east,w,span,offset,swing,hinges} of doors) {
+export function clearDoorLeaves(x,z,upper=false) {
+  for(const {e,s,east,w,span,offset,swing,hinges} of (upper?southDoors:doors)) {
     const de=-11-z-e,ds=x-s;
     if(Math.abs(de)>2 || Math.abs(ds)>2) continue;
     const along=((east?ds:de)-offset)*swing;

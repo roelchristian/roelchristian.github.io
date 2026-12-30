@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {firstPlan,firstRooms} from '../src/palaceFirst.js';
+import {clearDoorLeaves} from '../src/palaceDoors.js';
 import {canWalkPalace} from '../src/palacePlan.js';
 import {stairRise,storey} from '../src/palaceStairs.js';
 import {palaceDoor} from '../src/palaceAccess.js';
@@ -17,7 +18,7 @@ for(const k of queue) {
   for(const i of [k-1,k+1,k-stride,k+stride]) {
     if(grid[i]) continue;
     const e=(i%stride)/10-13,s=Math.floor(i/stride)/10-43;
-    if(canWalkPalace(s,-11-e,firstPlan) && stairRise(s,-11-e,storey)===storey) {
+    if(canWalkPalace(s,-11-e,firstPlan) && clearDoorLeaves(s,-11-e,true) && stairRise(s,-11-e,storey)===storey) {
       grid[i]=1;
       queue.push(i);
     } else grid[i]=255;
