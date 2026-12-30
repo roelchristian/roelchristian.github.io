@@ -4,7 +4,8 @@ import {clearFloor,upper,enterStair} from './belvedere.js';
 import {valleyLimit} from './valleyPlan.js';
 import {palaceStep} from './palaceAccess.js';
 import {followRoad} from './roadFollow.js';
-import {inNave} from './churchPlan.js';
+import {loftHeight,onLoft,enterLoftStair} from './familyChapel.js';
+import {inNave,family,chapelHeight} from './churchPlan.js';
 import {canStand,clamp,ground,wadeDepth,wadeLimit} from './estate.js';
 
 export const eyeHeight=mounted=>mounted?2.52:1.69;
@@ -41,7 +42,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
     const dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
-    const clear=(x,z)=>camera.inSee ? seeStep(camera,x,z) : camera.gallery ? clearFloor(x,z,true) : camera.inPalace ? palaceStep(camera,x,z) : camera.inChurch ? inNave(x,z,camera.parish) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
+    const clear=(x,z)=>camera.loft ? onLoft(x,z) : camera.inSee ? seeStep(camera,x,z) : camera.gallery ? clearFloor(x,z,true) : camera.inPalace ? palaceStep(camera,x,z) : camera.inChurch ? inNave(x,z,camera.parish) : canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
     const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));
     for(let i=0;i<n;i++) {
       // A gallop can cover more than a metre per frame. Limit the stride
@@ -52,6 +53,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
         camera.x=clamp(x,-valleyLimit,valleyLimit);
         camera.z=clamp(z,-valleyLimit,valleyLimit);
       } else {
+        if(camera.parish===family && enterLoftStair(camera,dx,dz)) return;
         if(!riding && !camera.inSee && !camera.inChurch && !camera.inPalace && enterStair(camera,dx,dz)) return;
         if(dx && clear(x,camera.z)) camera.x=x;
         if(dz && clear(camera.x,z)) camera.z=z;
@@ -96,6 +98,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
     camera.y=house.floor+camera.seeRise+eyeHeight(false);
     return;
   }
+  if(camera.parish===family) camera.y=(camera.loft?22+loftHeight:chapelHeight(camera.x,camera.z))+eyeHeight(false);
   if(survey || camera.inChurch) return;
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
   const height=(camera.gallery?upper:ground(camera.x,camera.z))+eyeHeight(mounted)+lift;

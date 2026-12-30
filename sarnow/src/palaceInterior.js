@@ -1,6 +1,8 @@
-import {buildLibrary,furniture,libraryGLSL} from './library.js';
+import {buildLibrary,libraryGLSL} from './library.js';
 import {box,surface} from './mesh.js';
-import {groundPlan} from './palacePlan.js';
+import {buildHalls} from './halls.js';
+import {buildSalons} from './salons.js';
+import {groundPlan,groundFurniture} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {buildPalaceRooms,palaceFloorGLSL} from './palaceRooms.js';
 import {storey,buildPalaceStairs} from './palaceStairs.js';
@@ -64,6 +66,8 @@ export function buildInterior() {
   }
   buildPalaceStairs();
   buildLibrary();
+  buildHalls();
+  buildSalons();
   surface(0);
 }
 
@@ -90,7 +94,7 @@ export function lightMap({walls,columns,windows,outerDoors,upper}=groundPlan) {
     paint(u,v,u,v,7,1,(x,y)=>Math.exp(-.55*(x*b+y*a)**2-.091*(x*a+y*b)**2));
     paint(u,v,u,v,10,2,(x,y)=>Math.exp(-.037*(x*x+y*y)));
   }
-  if(!upper) for(const item of furniture)
+  if(!upper) for(const item of groundFurniture)
     paint(...item,.8,3,(x,y)=>Math.exp(-5*Math.hypot(x,y)));
   return pixels;
 }
@@ -160,8 +164,17 @@ void main() {
   if(!upper && pos.x< -10. && pos.x> -28. && pos.z> -9.53 && pos.z< -2.84) {
     float lamp=min(length(pos-vec3(-16.09,23.41,-6.93)),min(length(pos-vec3(-17.83,23.22,-3.51)),length(pos-vec3(-27.32,23.6,-7.76))));
     lit+=base*vec3(1.,.72,.33)*(.18+.67*dusk)/(1.+lamp*lamp*1.83);
-    if(h<.025) lit*=1.-.46*irradiance.a;
   }
+  if(!upper && pos.x> -10. && pos.x<28.) {
+    // Light pools under the lustres and the smaller cloakroom pendant.
+    float lamp=min(length(pos-vec3(0.,25.4,-17.97)),length(vec3(abs(pos.x)-5.43,pos.y-25.4,pos.z+4.77)));
+    lamp=min(lamp,length(pos-vec3(7.99,25.5,-16.56)));
+    lamp=min(lamp,length(pos-vec3(13.591,25.23,-6.243)));
+    lamp=min(lamp,length(pos-vec3(22.6,25.23,-5.81)));
+    lamp=min(lamp,length(pos-vec3(24.646,25.23,-18.47)));
+    lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+lamp*lamp*.29);
+  }
+  if(!upper && h<.025) lit*=1.-.46*irradiance.a;
   if(landing) {
     float lamp=length(vec3(pos.x+20.08,pos.y-27.38,abs(pos.z+16.58)-2.72));
     lit+=base*vec3(1.,.66,.3)*(.28+.88*dusk)/(1.+lamp*lamp*2.5);

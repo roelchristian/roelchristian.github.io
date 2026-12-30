@@ -6,7 +6,8 @@ import {clearFloor,startStair,walkStair,upper} from './belvedere.js';
 import {valleyLimit} from './valleyPlan.js';
 import {canStand,ground,terrain,views,onIsland} from './estate.js';
 import {palaceStep} from './palaceAccess.js';
-import {inNave,latin,greek} from './churchPlan.js';
+import {loftHeight,onLoft,enterLoftStair,walkLoftStair} from './familyChapel.js';
+import {inNave,latin,greek,family,chapelHeight} from './churchPlan.js';
 import {createBoat,boatClear} from './rowing.js';
 import {eyeHeight} from './travel.js';
 import {speeds} from './daylight.js';
@@ -51,7 +52,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
-  return {x,z,yaw,pitch,label,riding,survey,inPalace,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,stairTime:camera.stair?.time,
+  return {x,z,yaw,pitch,label,riding,survey,inPalace,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,stairTime:camera.stair?.time,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
@@ -65,7 +66,7 @@ export function resumePosition(saved) {
   if(![x,z,yaw,pitch].every(Number.isFinite) || Math.max(Math.abs(x),Math.abs(z))>valleyLimit ||
      pitch< -1.48 || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
   const view=views.find(v=>v.label===label);
-  const parish=[latin,greek].find(p=>p.label===saved.parish) || null;
+  const parish=[latin,greek,family].find(p=>p.label===saved.parish) || null;
   if(!view || (saved.parish && !parish) || (survey && !view.y)) return;
   if(skiff && (survey || riding || parish || inSee || inPalace)) return;
   const boats=[createBoat(),createBoat(true)];
@@ -81,8 +82,9 @@ export function resumePosition(saved) {
     Object.assign(b,{home:false,aboard:skiff.aboard,x:skiff.x,z:skiff.z,yaw:skiff.yaw,stroke:skiff.stroke});
   }
   if([survey,inSee,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inSee||inPalace||parish))) return;
-  const gallery=saved.gallery===true;
-  if((gallery || saved.stairTime!=null) && (survey || boat || riding || parish || inSee || inPalace)) return;
+  const gallery=saved.gallery===true, loft=saved.loft===true;
+  if(loft && parish!==family) return;
+  if((gallery || (saved.stairTime!=null && parish!==family)) && (survey || boat || riding || parish || inSee || inPalace)) return;
   let y, palaceRise=0, seeRise=0;
   if(gallery) {
     if(!clearFloor(x,z,true)) return;
@@ -99,17 +101,26 @@ export function resumePosition(saved) {
     if(!Number.isFinite(step.palaceRise) || !palaceStep(step,x,z)) return;
     palaceRise=step.palaceRise;
     y=22+palaceRise+eyeHeight(false);
+  } else if(loft) {
+    if(!onLoft(x,z)) return;
+    y=22+loftHeight+eyeHeight(false);
   } else if(parish) {
     if(!inNave(x,z,parish)) return;
-    y=terrain(parish.x,parish.z)+parish.floor+eyeHeight(false);
+    y=(parish===family?chapelHeight(x,z):terrain(parish.x,parish.z)+parish.floor)+eyeHeight(false);
   } else {
     if(!canStand(x,z,riding)) return;
     y=ground(x,z)+eyeHeight(riding);
   }
-  const camera={inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery};
+  const camera={inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft};
   if(saved.stairTime!=null) {
-    if(!Number.isFinite(saved.stairTime) || saved.stairTime<0 || !startStair(camera)) return;
-    walkStair(camera,saved.stairTime,eyeHeight(false));
+    if(!Number.isFinite(saved.stairTime) || saved.stairTime<0) return;
+    if(parish===family) {
+      if(!enterLoftStair(camera,-.18,0)) return;
+      walkLoftStair(camera,saved.stairTime,eyeHeight(false));
+    } else {
+      if(!startStair(camera)) return;
+      walkStair(camera,saved.stairTime,eyeHeight(false));
+    }
   }
   return camera;
 }

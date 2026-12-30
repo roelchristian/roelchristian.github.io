@@ -851,7 +851,7 @@ export function estateMap(camera,go,resetInput) {
   function update(survey) {
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
-    const key=[camera.x,camera.z,camera.yaw,survey,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,!!camera.stair].join(',');
+    const key=[camera.x,camera.z,camera.yaw,survey,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.loft,!!camera.stair].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
@@ -867,7 +867,7 @@ export function estateMap(camera,go,resetInput) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label','Open map · '+title);
     }
-    const name=range<=readAt?find.title:camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
+    const name=range<=readAt?find.title:camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch?building:survey?camera.label:camera.boat?'Great Lake':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
       distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
     if($('#location span').textContent!==name) $('#location span').textContent=name;

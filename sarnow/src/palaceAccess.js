@@ -1,13 +1,14 @@
+import {clearDoorLeaves} from './palaceDoors.js';
 import {outerDoors,canWalkPalace} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {storey,stairRise,stairBlocked} from './palaceStairs.js';
 
-export const insidePalace=(x,z)=>canWalkPalace(x,z) && !stairBlocked(x,z);
+export const insidePalace=(x,z)=>canWalkPalace(x,z) && clearDoorLeaves(x,z) && !stairBlocked(x,z);
 
 export const upstairs=rise=>rise>=storey/2;
 export function palaceStep(camera,x,z) {
   const rise=stairRise(x,z,camera.palaceRise??0);
-  if(rise===null || !canWalkPalace(x,z,upstairs(rise)?firstPlan:undefined)) return false;
+  if(rise===null || (!upstairs(rise) && !clearDoorLeaves(x,z)) || !canWalkPalace(x,z,upstairs(rise)?firstPlan:undefined)) return false;
   camera.palaceRise=rise;
   return true;
 }

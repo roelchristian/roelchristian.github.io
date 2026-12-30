@@ -578,7 +578,28 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
-  if(interior.w>=3.) {
+  if(interior.w==5.) {
+    // The little chapel has its own vault, high lights and sanctuary.
+    // Lateral daylight gives way to the hanging lamp and altar candles.
+    vec3 q=pos-interior.xyz;
+    float bay=min(abs(q.z-3.7),abs(q.z-1.));
+    if(q.x>0.) bay=min(bay,abs(q.z+1.65));
+    if(q.x< -4.) bay=abs(q.z+2.5);
+    float panes=exp(-.64*bay*bay-.13*pow(abs(q.y-3.4),2.));
+    float east=smoothstep(2.,7.,-q.z);
+    float edge=1.-.21*exp(-3.4*max(0.,q.y));
+    float bounce=.69+.13*N.y+.07*N.z+.16*panes+.14*east;
+    float candle=length(vec3(max(0.,abs(q.x)-1.14),q.y-2.45,q.z+6.7));
+    float lamp=length(q-vec3(0.,3.45,.65));
+    float glow=.92/(1.+.43*lamp*lamp)+.98/(1.+.82*candle*candle);
+    lit=base*(ambientTint*bounce+vec3(1.,.74,.43)*(.28*dusk+glow*(.25+.64*dusk)))*edge;
+    if(type==41.) lit=base*(ambientTint*1.13+.064);
+    if(type==60. || type==65. || type==18.) lit+=base*vec3(.21,.155,.08);
+    if(type==62.) lit+=vec3(1.,.72,.22);
+    if(type==43.) lit+=vec3(.66,.05,.01);
+    color=vec4(lit,1.);
+    return;
+  } else if(interior.w>=3.) {
     vec3 q=pos-interior.xyz;
     vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
     // Exclude terrain and plinth inside the north cellar, leaving the

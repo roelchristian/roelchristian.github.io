@@ -6,7 +6,9 @@ import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
 import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
-import {greek,latin} from './churchPlan.js';
+import {palaceDoors} from './palaceDoors.js';
+import {buildFamilyChapel} from './familyChapel.js';
+import {greek,latin,family} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
 import {lamps} from './illumination.js';
 import {daylight} from './daylight.js';
@@ -212,7 +214,7 @@ export function renderer(canvas) {
   gl.bindFramebuffer(FB,null);
 
   let last='', lastWater=-1, drawHorse, lastHorse;
-  let palace, rooms,fall;
+  let palace,rooms,drawDoors,chapelMesh,fall;
   const seeFloors=new Map();
   let light, litMinute, pending, lastLight=-Infinity;
   function lighting(u) {
@@ -235,6 +237,8 @@ export function renderer(canvas) {
       pending=null;
     }
     const {x,y,z,yaw,pitch,parish}=camera;
+    const chapel=parish===family, enclosed=camera.inPalace || chapel;
+    if(chapel) loadStatuary();
     if(parish || x< -660 && z< -30 && z> -150) loadPaintings();
     if(parish===greek || Math.abs(x-greek.x)<34 && Math.abs(z-greek.z)<34) loadFeasts();
     if(parish===latin || Math.abs(x-latin.x)<34 && Math.abs(z-latin.z)<34) {
@@ -291,10 +295,16 @@ export function renderer(canvas) {
           palace=program(meshVertex,palaceFragment);
           rooms=localMesh(buildInterior);
           upload(rooms);
+          drawDoors=palaceDoors(upload,(leaf,model)=>{
+            gl.uniformMatrix4fv(palace.u.model,false,model);
+            draw(leaf);
+          });
           texture(11,512,1792,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,floorLights());
         }
         set(palace);
         draw(rooms);
+        drawDoors(x,z,still);
+        gl.uniformMatrix4fv(palace.u.model,false,resetModel);
         return;
       }
       set(land);
@@ -306,6 +316,15 @@ export function renderer(canvas) {
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin);
       gl.uniform1i(land.u.mirrored,reflect);
+      if(chapel) {
+        if(!chapelMesh) {
+          chapelMesh=localMesh(buildFamilyChapel);
+          upload(chapelMesh);
+        }
+        gl.uniform4f(land.u.interior,family.x,22,family.z,5);
+        draw(chapelMesh);
+        return;
+      }
       // Both landings must be visible from the half-landing.
       if(camera.inSee) for(const plan of [upperHouse,northCellar]) {
         if(!seeFloors.has(plan)) {
@@ -380,8 +399,8 @@ export function renderer(canvas) {
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,rowing?.yaw,rowing?.stroke].join(',');
-    if((relight || key!==last) && lakeVisible && !camera.inPalace) pass(true);
-    if(relight || key!==last || pose!==lastHorse || (!camera.inPalace && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    if((relight || key!==last) && lakeVisible && !enclosed) pass(true);
+    if(relight || key!==last || pose!==lastHorse || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program);

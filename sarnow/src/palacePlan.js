@@ -1,4 +1,8 @@
 import {furniture} from './library.js';
+import {hallFurniture} from './halls.js';
+import {salonFurniture} from './salons.js';
+
+export const groundFurniture=[...furniture,...hallFurniture,...salonFurniture];
 
 // Plates XXXI and XXXII. Metres east and south of the centre of the cross passage.
 // World x is south, world z is -11 - east. Keep the survey coordinates
@@ -169,8 +173,9 @@ export function canWalkPalace(x,z,plan=groundPlan) {
     const de=Math.max(0,a-e,e-c), ds=Math.max(0,b-x,x-d);
     if(de*de+ds*ds<radius*radius) return false;
   }
-  if(!plan.upper && x< -9 && x> -29 && e< -1 && e> -9) {
-    for(const [a,b,c,d] of furniture) {
+  if(!plan.upper) {
+    for(const [a,b,c,d] of groundFurniture) {
+      if(e<a-radius || e>c+radius || x<b-radius || x>d+radius) continue;
       if(Math.hypot(Math.max(a-e,0,e-c),Math.max(b-x,0,x-d))<radius) return false;
     }
   }

@@ -80,6 +80,8 @@ const firstFinishes=[
 ];
 const contains=([l,t,r,b],e,s)=>e>=l && e<r && s>=t && s<b;
 
+export const doorHeight=(w,upper=false)=>(w>=2.4?3.68:w>=1.64?3.24:w>=1.2?2.85:2.55)+(upper && w>=1.64?.42:0);
+
 export function buildPalaceRooms(plan=groundPlan) {
   const {walls,openings,columns,upper}=plan;
   const rooms=upper?firstFinishes:groundFinishes;
@@ -103,15 +105,13 @@ export function buildPalaceRooms(plan=groundPlan) {
     if(d<r) pierced([d,Math.max(c,t),r,Math.min(f,b)],y,colour);
   }
 
-  const doorHeight=w=>(w>=2.4?3.68:w>=1.64?3.24:w>=1.2?2.85:2.55)+(upper && w>=1.64?.42:0);
-
   // Line only the exposed faces. Splitting each run at returns prevents a
   // partition from having the same colour on both sides of a junction.
   function partitions() {
     const blocks=walls.map(rect=>[...rect,0]);
     for(const [e,s,axis,w,d] of openings) {
       const a=(axis==='E'?w:d)/2,b=(axis==='E'?d:w)/2;
-      blocks.push([e-a,s-b,e+a,s+b,doorHeight(w)]);
+      blocks.push([e-a,s-b,e+a,s+b,doorHeight(w,upper)]);
     }
     for(const wall of blocks) for(const axis of [0,1]) for(const sign of [-1,1]) {
       const other=1-axis, from=wall[axis], to=wall[axis+2];
@@ -174,9 +174,9 @@ export function buildPalaceRooms(plan=groundPlan) {
     }
   }
 
-  // Cases stand open, with lined reveals the full thickness of the wall.
+  // Cases are built separately from the leaves, with lined reveals the full thickness of the wall.
   function doorway(e,s,axis,w,d) {
-    const h=doorHeight(w), wide=w>=1.64, r=w/2, band=wide?.165:.108;
+    const h=doorHeight(w,upper), wide=w>=1.64, r=w/2, band=wide?.165:.108;
     const oak=w<1.64 && (s< -10 || s>27), paint=oak?0x8f6647:ivory;
     const shade=oak?0x583d2e:shadow;
     const block=(u,y,t,width,rise,depth,col)=>{

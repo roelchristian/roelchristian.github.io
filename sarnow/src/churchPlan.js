@@ -1,3 +1,4 @@
+import {canWalkChapel,chapelRise} from './familyChapel.js';
 import {churchLots} from './villagePlan.js';
 
 // Local u runs east towards the altar, v across the nave to the south.
@@ -9,8 +10,21 @@ export const churchView={label:'Latin church',x:churchX,z:churchZ+27.6,yaw:0,pit
 export const latin={label:'Latin church',x:churchX,z:churchZ,door:westDoor,floor:naveFloor};
 export const greek={label:'Cerkiew',x:greekX,z:greekZ,door:-14,floor:.5};
 
-export function churchDoor({x,z,inChurch,parish},survey=false) {
-  if(survey) return null;
+// Both outside doors lead to the same interior. In the sacristy the
+// direction of approach is reversed, with the garden to the east.
+export const family={label:'Family chapel',x:81,z:32};
+export const chapelDoors=[
+  {chapel:true,name:'family chapel',x:81,z:40,sign:1,inset:3.6,outset:2.7,width:1.45},
+  {chapel:true,name:'sacristy',x:75.25,z:27,sign:-1,inset:1.4,outset:2.2,width:.93}
+];
+export const chapelHeight=(x,z)=>22+chapelRise(x,z);
+
+export function churchDoor({x,z,inChurch,parish,loft,stair},survey=false) {
+  if(survey || loft || stair) return null;
+  if(!inChurch || parish===family) for(const site of chapelDoors) {
+    const d=(z-site.z)*site.sign;
+    if(Math.abs(x-site.x)<site.width && (inChurch ? d<0 && d>-(site.inset-.2) : d>0 && d<3.8)) return site;
+  }
   for(const site of [latin,greek]) {
     if(inChurch && (parish||latin)!==site) continue;
     const d=site.z-z-site.door;
@@ -20,11 +34,15 @@ export function churchDoor({x,z,inChurch,parish},survey=false) {
 }
 
 export function crossThreshold(entering,site=latin) {
+  if(site.chapel) return {inChurch:entering,parish:entering?family:null,x:site.x,
+    z:site.z+site.sign*(entering?-site.inset:site.outset),
+    yaw:(site.sign>0)===entering?0:Math.PI,pitch:entering?.095:0};
   return {inChurch:entering,parish:entering?site:null,x:site.x,
     z:site.z-site.door+(entering?-3.6:2.7),yaw:entering?0:Math.PI,pitch:entering?.116:0};
 }
 
 export function inNave(x,z,site=latin) {
+  if(site===family) return canWalkChapel(x,z);
   const u=site.z-z, v=Math.abs(x-site.x);
   if(u<site.door+1.48) return false;
   if(site===greek) {
