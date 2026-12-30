@@ -110,12 +110,13 @@ export function leafTile(tag) {
 
 // Moving parts have their own local coordinates, independent of terrain cells.
 let target;
-export function localMesh(build) {
+export function localMesh(build,append) {
   const previous=target, paint=material, light=room, tree=species, group=herb, foot=base, slope=scale;
   target={x:0,z:0,radius:0,data:new Vertices()};
   surface(0);species=0;
   try {
     build();
+    if(append) append(target.data);
     return target;
   } finally {
     target=previous;

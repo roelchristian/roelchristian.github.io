@@ -10,25 +10,26 @@ export function collectExteriors(build) {
   try {build();} finally {collecting=null;}
   return [...cells.values()];
 }
-function register([x,y,z],radius,build) {
+function register([x,y,z],radius,build,finish) {
   if(!collecting) return;
   const key=Math.floor(x/16)*65536+Math.floor(z/16);
   let cell=collecting.get(key);
   if(!cell) {
-    cell={l:Infinity,r:-Infinity,b:Infinity,t:-Infinity,n:Infinity,f:-Infinity,parts:[]};
+    cell={l:Infinity,r:-Infinity,b:Infinity,t:-Infinity,n:Infinity,f:-Infinity,parts:[],finish:[]};
     collecting.set(key,cell);
   }
   cell.l=Math.min(cell.l,x-radius);cell.r=Math.max(cell.r,x+radius);
   cell.b=Math.min(cell.b,y-radius);cell.t=Math.max(cell.t,y+radius);
   cell.n=Math.min(cell.n,z-radius);cell.f=Math.max(cell.f,z+radius);
   cell.parts.push(build);
+  if(finish) cell.finish.push(finish);
 }
 
 // Limit the amount of work on the first frame after a map jump. Keep
 // frequently used fronts on the GPU, even when turning away briefly.
 export function exteriorPass(cells,gl,upload,draw) {
   const resident=new Map(),visible=[];
-  return (eye,seen)=>{
+  return (eye,seen,bonus=0)=>{
     visible.length=0;
     for(const c of cells) {
       const dx=Math.max(0,c.l-eye[0],eye[0]-c.r),dz=Math.max(0,c.n-eye[2],eye[2]-c.f);
@@ -37,18 +38,38 @@ export function exteriorPass(cells,gl,upload,draw) {
       if(c.distance<82*82 && seen(c)) visible.push(c);
     }
     visible.sort((a,b)=>a.distance-b.distance);
-    let built=0,pending=false;
+    let built=0,pending=false,credit=0;
     for(let i=0;i<Math.min(visible.length,32);i++) {
       const c=visible[i];
       let b=resident.get(c);
       if(!b) {
         if(built>=2) {pending=true;continue;}
-        b=localMesh(()=>{for(const part of c.parts) part();});
+        // Put complete pieces at the end of the same buffer. Changing
+        // the budget only changes the draw length, never the upload.
+        const ends=[];
+        b=localMesh(()=>{for(const part of c.parts) part();},data=>{
+          ends.push(data.count);
+          for(const part of c.finish) {
+            part();
+            ends.push(data.count);
+          }
+        });
+        b.ends=ends;
         upload(b);
         built++;
       }
       resident.delete(c);
       resident.set(c,b);
+      const base=b.ends[0];
+      credit+=base*bonus;
+      b.count=base;
+      if(credit>0) {
+        for(const end of b.ends) {
+          if(end-base>credit) break;
+          b.count=end;
+        }
+        credit-=b.count-base;
+      }
       draw(b);
     }
     while(resident.size>48) {
@@ -128,6 +149,22 @@ export function palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper) {
     surface(18);
     for(const s of [-1,1]) for(const j of [.13,.76])
       bead(p,u+s*(r-.046),foot+j*(y-foot),.034,.137,.108,.146,0x807251);
+  },()=>{
+    // Narrow struck beds across the jamb stones, mitred at the raised
+    // outer fillet. A shaded joint and a catching edge share each cut.
+    surface(16);
+    const n=Math.max(2,Math.round((y-v)/.52));
+    for(const s of [-1,1]) {
+      const x=u+s*(w/2+.118);
+      for(let j=1;j<n;j++) {
+        const h=v+(y-v)*j/n;
+        quad(p(x-.05,h-.009,.214),p(x+.05,h-.009,.214),
+          p(x+.05,h,.218),p(x-.05,h,.218),tint(C.plinth,.72));
+        quad(p(x-.05,h,.218),p(x+.05,h,.218),
+          p(x+.05,h+.009,.213),p(x-.05,h+.009,.213),C.ivory);
+      }
+      if(!door) boss(p,u+s*(w/2-.10),v-.286,.176,.061,C.ivory);
+    }
   });
 }
 
@@ -142,6 +179,10 @@ export function cornice(p,width,count) {
       bead(p,u,11.721,pitch,.036,.455,.538,C.ivory);
       bead(p,u,11.256,.21,.042,.164,.313,C.stone);
       bead(p,u,11.417,.23,.042,.299,.367,C.ivory);
+    },()=>{
+      surface(16);
+      // Small projecting drops beneath the dentil bed.
+      for(const s of [-1,1]) bead(p,u+s*.059,11.365,.061,.052,.277,.339,C.stone);
     });
   }
 }
@@ -196,6 +237,10 @@ export function seams(point,start,end,run,rise,halfRidge,hipStart=0) {
       const q=(dx,t,h)=>point(u+dx,t*rise+h,t*run);
       for(const s of [-1,1]) quad(q(s*.024,0,.004),q(s*.024,stop,.004),
         q(0,stop,.064),q(0,0,.064),s<0?0x475456:0x879494);
+    },()=>{
+      surface(11);
+      const q=(dx,t,h)=>point(u+dx,t*rise+h,t*run);
+      quad(q(-.031,0,.006),q(0,0,.074),q(0,stop,.074),q(-.031,stop,.006),0x566465);
     });
   }
 }
@@ -228,6 +273,14 @@ export function casement(p,w,h,frame,depth=.106) {
     }
     bead(p,0,h+.025,w+.254,.064,.025,depth+.06,frame);
     bead(p,0,-.054,w+.223,.042,.028,depth+.03,tint(frame,.81));
+  },()=>{
+    surface(52);
+    bead(p,0,h+.089,w+.32,.032,depth+.015,depth+.092,tint(frame,1.12));
+    for(const s of [-1,1]) {
+      const x=s*(w/2+.039);
+      bead(p,x,-.127,.081,.071,depth-.016,depth+.046,tint(frame,.83));
+      boss(p,x,h+.054,depth+.061,.021,tint(frame,.64),6);
+    }
   });
 }
 export function shutterStraps(p,w,h) {
@@ -254,6 +307,14 @@ export function thresholdTrim(p,w,h,depth,timber,barn=false) {
       bead(p,x,y,length,.052,depth-.018,depth+.01,0x39332b);
       for(const i of [-1,0,1]) boss(p,x+i*.37*length,y+.026,depth+.011,.014,0x766a51,6);
     }
+  },()=>{
+    surface(52);
+    bead(p,0,h+.1,w+.41,.047,depth+.051,depth+.135,tint(timber,1.16));
+    for(const s of [-1,1]) {
+      const x=s*(w/2+.032);
+      boss(p,x,h+.071,depth+.106,.026,0x48382c);
+      bead(p,x,.04,.093,.19,depth+.022,depth+.073,tint(timber,.71));
+    }
   });
 }
 export function villageRoof(p,w,d,h,rise,ridge,thickness,thatch,colour) {
@@ -275,6 +336,10 @@ export function villageRoof(p,w,d,h,rise,ridge,thickness,thatch,colour) {
           tri(at(x-.036,thickness*.78,.006),at(x+.036,thickness*.78,.006),
             at(x+.022,y,.048),tint(colour,.64+.22*Math.sin(i+j)));
         }
+      },()=>{
+        surface(52);
+        const at=(x,y,z)=>p(u+x,h-thickness+y,s*(d/2+z));
+        bead(at,0,-.147,.087,.046,-.24,-.086,0x60422e);
       });
     }
   }

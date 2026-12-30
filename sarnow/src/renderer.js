@@ -741,6 +741,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         const id=camera.inSee?'see':chapel?'chapel':parish===latin?'latin':parish===greek?'greek':camera.service;
         admitLight(land.u,parish===funeral?'funeral':id);
       }
+      if(land.u.relief) gl.uniform1f(land.u.relief,showBotany && !reflect?2*vegetation.bonus:0);
       gl.uniform1i(land.u.detailed,!!camera.detailed && !reflect);
       gl.uniform1i(land.u.openPalace,showRooms && !reflect);
       gl.uniform1i(land.u.inRoof,inRoof);
@@ -827,7 +828,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       // when the interior itself has dropped out of the distant view.
       portalModel=land.u.model;
       const ornamental=camera.detailed && !reflect && !enclosed && !camera.inSee && !parish;
-      if(ornamental) moreExteriors=drawExteriors(eye,landscape);
+      if(ornamental) moreExteriors=drawExteriors(eye,landscape,vegetation.bonus);
       portals(x,z,still,camera.palaceRise,landscape,ornamental);
       gl.uniformMatrix4fv(portalModel,false,resetModel);
       if(Math.hypot(x-latin.x,z-latin.z)<130) {

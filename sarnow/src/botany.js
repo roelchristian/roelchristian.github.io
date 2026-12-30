@@ -207,11 +207,10 @@ export function branchFan(name,root=[0,0,0],angle=0,scale=1,threshold=94) {
     const fork=step(mid,a-crook*.8,r*.37,h*.31);
     const end=step(fork,a+.31,r*(pendant?.09:.33),h*(pendant?.64:.34));
     branch([root,mid,fork,end],[.047*scale,.031*scale,.018*scale,0],a,bark);
-    // A finer plane crosses the terminal spray, breaking the silhouette
-    // from below as the rider passes under the bough.
+    // Keep the smaller spray on the fork, clear of the terminal sheet.
     const tile=fir?1:pendant?2:0;
     spray(...end,r*.91,r*(pendant?1.46:fir?.39:.74),green,a+1.57,fir?1.16:.36,tile,threshold);
-    spray(...end,r*.66,r*.68,tint(green,.92),a-.23,pendant?.13:1.19,tile,threshold);
+    spray(...fork,r*.48,r*.44,tint(green,.94),a-.23,pendant?.13:.85+.16*sin(a),tile,threshold);
     for(const s of [-1,1]) {
       const t=a+s*(fir?1.35:.99),joint=s<0?mid:fork;
       const span=r*(fir?.69:pendant?.37:.61);
@@ -353,7 +352,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
             const dx=x-points[k],dz=z-points[k+2],d=dx*dx+dz*dz;
             if(d>=range*range) continue;
             const distance=Math.sqrt(d);
-            if(seen && distance>4) {
+            if(seen && distance>(branch?12:4)) {
               const pad=(branch?5.8:2.4)+.22*distance;
               bounds.l=points[k]-pad;bounds.r=points[k]+pad;
               bounds.b=points[k+1]-pad;bounds.t=points[k+1]+pad;

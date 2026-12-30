@@ -54,3 +54,14 @@ assert.equal(updates,1);
 draw(0,0,b=>b.f>0,Math.PI);
 assert.equal(data[7],78);
 console.log('Branch structure, species, wind origin, shedding and camera turn passed.');
+
+// A tilt should not replace the supporting shoots directly overhead.
+clearPlants();
+shoot('lime',[0,13,-8],18,.2,0,72);
+const close=botanicalRender(gl,b=>b.count=b.data.count,gl,()=>0,woodlandDetail);
+close(0,0,()=>true);
+const overhead=data;
+const initial=updates;
+close(0,0,()=>false,0,1.4);
+assert.equal(updates,initial+1);
+assert.deepEqual(data,overhead);

@@ -76,6 +76,7 @@ export function vegetationBudget() {
   }
   return {
     get limit(){return limit;},
+    get bonus(){return limit/baseVegetation-1;},
     submit(now,active) {
       if(!active || now-start>500) reset();
       start=active?now:undefined;

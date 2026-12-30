@@ -472,6 +472,7 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
 // Recover the horizontal tangent from each face rather than wrapping the
 // same east-west pattern over every building. Reuse the mipmapped grain.
 const villageFinish=`
+uniform float relief;
 vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float d,float wetness,bool fineFinish) {
   vec2 across=vec2(n.z,-n.x);
   across=abs(n.y)>.995?vec2(1.,0.):normalize(across);
@@ -541,6 +542,13 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
         float gritPit=smoothstep(.67,.92,noise(q*93.+.28*variation));
         colour-=fine*(.111*hollow+.144*dot(shoulder,lighting)+.072*gritPit);
         colour*=1.-wetness*(.08+.19*hollow*fine);
+        if(relief>0. && d<27.) {
+          // Broken arrises and recessed lime pointing on brick and rubble.
+          float chip=noise(q*vec2(43.,67.)+.46*grainA);
+          float rim=smoothstep(.51,.83,chip)*hollow;
+          colour+=relief*fine*(1.-smoothstep(9.,27.,d))*
+            (.12*(chip-.5)-.16*rim+.09*mortar*(grainA+.28));
+        }
       }
     }
   }
@@ -1320,6 +1328,12 @@ void main(){
       vec2 lip=fract(uv+.5)-.5;
       vec2 bevel=(1.-smoothstep(vec2(.003),.019+px,abs(lip)))*sign(lip);
       vec2 ray=type==13.?vec2(abs(normal.z)>abs(normal.x)?sun.x:sun.z,sun.y):sun.xz;
+      if(relief>0. && d<25.) {
+        float stroke=noise(face*vec2(69.,8.)+stone*3.+spots*.32)-.5;
+        float edge=max(abs(bevel.x),abs(bevel.y));
+        base+=relief*(1.-smoothstep(7.,25.,d))*(1.-smoothstep(.018,.06,max(px.x,px.y)))*
+          (.085*stroke-.14*edge*smoothstep(.2,.49,stroke+.42*spots));
+      }
       base-=(.105*seam+.143*dot(bevel,ray)*shadow*strength)*(1.-smoothstep(14.,42.,d));
     }
     if(type==13.) base*=.79+.21*smoothstep(-.13,.48,local.y-22.);

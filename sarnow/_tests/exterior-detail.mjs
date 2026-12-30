@@ -23,6 +23,7 @@ let total=0,max=0;
 for(const cell of cells) {
   const mesh=localMesh(()=>cell.parts.forEach(f=>f()));
   validate(mesh);
+  if(cell.finish.length) validate(localMesh(()=>cell.finish.forEach(f=>f())));
   total+=mesh.data.count/3;
   max=Math.max(max,mesh.data.count/3);
 }
@@ -65,7 +66,22 @@ for(const {label,x,z,yaw} of views) {
   const bearing=label==='Terrace'?0:yaw; // Stand on the terrace facing back towards the house.
   const seen=viewTest(eye,[Math.sin(bearing),0,-Math.cos(bearing)],[Math.cos(bearing),0,Math.sin(bearing)],[0,1,0],.93,1.8);
   const n=render(eye,seen);
-  console.log(label,n,'triangles,',calls/2,'draw calls');
+  const baseCalls=calls/2;
+  let previous=n;
+  for(const bonus of [.25,.5,0]) {
+    uploads=calls=tris=0;
+    assert.equal(draw(eye,seen,bonus),false);
+    assert.equal(uploads,0);
+    assert.equal(calls,baseCalls);
+    assert.ok(tris<=n*(1+bonus));
+    if(bonus) assert.ok(tris>=previous);
+    else assert.equal(tris,n);
+    if(bonus===.5) {
+      console.log(label,n,'to',tris,'triangles,',calls,'draw calls');
+      assert.ok(tris>n);
+    }
+    previous=tris;
+  }
   assert.ok(n>0 && n<90000);
 }
 assert.equal(render([0,0,0],()=>false),0);

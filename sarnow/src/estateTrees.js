@@ -35,7 +35,12 @@ export function plume(p,a,width,height,col,leaf,kind=0) {
   spray(...p,width,height,col,a,.22+.27*turn,kind,leaf);
   const side=step(p,a+.69,width*.089*turn,.086*height*dip);
   spray(...side,width*(.86+.1*dip),height*(1+.069*turn),tint(col,.92),a+1.63+.38*turn,-.39+.22*dip,kind,leaf);
-  spray(p[0],p[1]-.17*height,p[2],width*.95,width*.92,tint(col,.81),a+.47,1.27+.21*dip,kind,leaf);
+  // Break up the broad horizontal underside seen from horseback.
+  // Offset the lower spray towards the branch rather than stacking
+  // three sheets through the same centre.
+  const under=step(p,a+.47,width*.16*turn,-height*(.105+.044*dip));
+  spray(...under,width*(.67+.08*dip),width*.58,tint(col,.86),a+.47+.37*turn,
+    .91+.23*dip,kind,leaf);
 }
 
 // Outlying stands use thin ribbons. A nearby scaffold has a section
