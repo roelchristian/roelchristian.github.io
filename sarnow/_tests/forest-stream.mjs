@@ -33,7 +33,36 @@ const gl={
 const {x,z}=woodView;
 const callbacks=globalThis.requestIdleCallback;
 globalThis.requestIdleCallback=cb=>tasks.push(cb);
-const draw=forestRender(gl,b=>{b.vao=model++;b.count=b.data.count;},terrain,()=>redraws++);
+const triangles=[],crowns=[];
+const draw=forestRender(gl,b=>{
+  b.vao=model++;
+  b.count=b.data.count;
+  triangles.push(b.count/3);
+  const {xyz,bytes}=b.data;
+  const crown={radius:0,height:0,hazel:false};
+  for(let i=0;i<b.count;i++) {
+    for(let k=0;k<3;k++) assert.ok(Number.isFinite(xyz[i*5+k]));
+    const kind=bytes[i*20+19],tile=255-bytes[i*20+15];
+    if(kind===39) continue; // bare wood
+    assert.ok(tile===0 || tile===1 || tile===3,'Solid crown in the woodland');
+    assert.equal(kind,tile===1?69:94,'Evergreen and deciduous calendar');
+    if(tile===3) { crown.hazel=true; continue; }
+    crown.radius=Math.max(crown.radius,Math.hypot(xyz[i*5],xyz[i*5+2]));
+    crown.height=Math.max(crown.height,xyz[i*5+1]);
+  }
+  crowns.push(crown);
+},terrain,()=>redraws++);
+// Four near/middle pairs, with a shared broadleaf and a fir at distance.
+// Keep the geometry cost of a full stand below the old solid crowns.
+assert.equal(triangles.length,10);
+assert.ok(crowns[2].hazel);
+for(const level of [0,1]) {
+  const [beech,oak,hornbeam,fir]=crowns.filter((_,i)=>i%2===level);
+  assert.ok(fir.height>beech.height && beech.height>oak.height && oak.height>hornbeam.height);
+  assert.ok(oak.radius>beech.radius && beech.radius>hornbeam.radius);
+}
+assert.ok(Math.max(...triangles.slice(8))<=10);
+assert.ok(triangles.filter((_,i)=>i<8 && i%2).every(n=>n<=39));
 function drain() {
   while(tasks.length) {
     const before=uploads;
@@ -55,13 +84,18 @@ try {
 
   const cells=16,size=cells*spacing,i=Math.floor(x/size),j=Math.floor(z/size);
   const a=(i+.5)*size,b=(j+.5)*size;
-  const stems=[[],[]];
+  const names=['beech','oak','hornbeam','fir'],stems=names.map(()=>[]);
   for(let u=0;u<cells;u++) for(let v=0;v<cells;v++) {
     const t=sapling(i*cells+u,j*cells+v);
-    if(t) stems[+t.fir].push(Math.fround(t.x)+','+Math.fround(t.z));
+    if(t) {
+      assert.equal(t.fir,t.species==='fir');
+      stems[names.indexOf(t.species)].push(Math.fround(t.x)+','+Math.fround(t.z));
+    }
   }
   const count=stems.flat().length;
-  assert.ok(count>175);
+  assert.ok(count>175 && stems.every(list=>list.length));
+  const cost=stems.reduce((sum,list,k)=>sum+list.length*triangles[2*k],0);
+  assert.ok(cost<=395*(count-stems[3].length)+153*stems[3].length);
   function at(distance) {
     drawn=new Map();
     draw(a+distance,b,p=>p.i===i && p.j===j);
@@ -73,7 +107,7 @@ try {
   for(const [d,level] of [[0,0],[175,0],[300,1],[740,2]]) {
     const actual=at(d);
     const expected=new Map(stems.flatMap((list,species)=>list.filter((_,k)=>level!==2 || k%4===0)
-      .map(key=>[key,species*3+level])));
+      .map(key=>[key,level===2?(species===3?9:8):species*2+level])));
     assert.deepEqual(actual,expected);
   }
   for(const [from,to] of [[180,280],[520,720],[1340,1520]]) {

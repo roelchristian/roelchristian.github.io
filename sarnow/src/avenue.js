@@ -1,10 +1,11 @@
 // Plates XVI and XVIII share a six-metre drive. Measure planting intervals
 // along it, independently of the number of vertices used to survey a bend.
+import {plume} from './estateTrees.js';
 import {limeDrive} from './parkroads.js';
 import {roads} from './grounds.js';
 import {gateX} from './parkGate.js';
 import {terrain,trees} from './estate.js';
-import {randomStream,ring,tri,quad,tint,surface,winterBoughs,TAU} from './mesh.js';
+import {randomStream,ring,tri,quad,tint,surface,TAU} from './mesh.js';
 
 function alignment() {
   const line=[...limeDrive,...roads[0][0].slice(1)];
@@ -49,10 +50,10 @@ export function markDrive(data,size) {
 }
 
 const {sin,cos}=Math;
-function lime(x,z,h,rand,crown) {
-  const y=terrain(x,z),r=h*(.275+.073*rand()),w=h*(.019+rand()*.009);
-  const hue=[0x637836,0x73833a,0x576f31,0x657b38,0x596f36][Math.floor(rand()*5)];
-  const bark=tint(0x594b3c,.82+.32*rand());
+function avenueTree(x,z,h,rand,chestnut) {
+  const y=terrain(x,z),r=h*((chestnut?.36:.275)+.073*rand()),w=h*(.019+rand()*.009);
+  const hue=chestnut?tint(0x486830,.84+.29*rand()):[0x637836,0x73833a,0x576f31,0x657b38,0x596f36][Math.floor(rand()*5)];
+  const bark=tint(chestnut?0x50392d:0x594b3c,.82+.32*rand());
   const phase=TAU*rand(),lean=h*(rand()-.5)*.099;
   trees.push([x,z,.37+w]);
   surface(39);
@@ -80,36 +81,57 @@ function lime(x,z,h,rand,crown) {
     ring(x+.24,y-.18,z,.047,2.03,.042,0x886a48,6);
     ring(x+.09,y+1.58,z,.235,.07,.235,0x504331,8,.69);
   }
-  const leaves=winterBoughs(x,y,z,h,r,true);
-  crown(x,y+.71*h,z,r*.9,h*.34,hue,8,rand);
-  for(let i=0;i<10;i++) {
-    const t=phase+i*2.4,d=r*(.51+.42*rand()),level=h*(.44+i*.043+rand()*.072);
+  const leaves=70+Math.floor(randomStream(Math.round(x*9973+z*871))()*10);
+  plume([x,y+.71*h,z],phase,r*1.61,h*.66,hue,leaves);
+  // A lime narrows to a high leader. Horse chestnut scaffolds sweep
+  // outwards before turning up, ending in a broad, rounded dome.
+  for(let i=0;i<15;i++) {
+    const f=(i+rand()*.71)/15,t=phase+i*2.4;
+    const d=r*(.65+.25*rand())*(1-(chestnut?.38:.67)*f*f);
+    const level=h*((chestnut?.43:.41)+f*.45);
     const tip=[x+d*cos(t),y+level,z+d*sin(t)];
-    const col=tint(hue,.85+.29*rand());
-    if(i<6) {
+    const col=tint(hue,.74+.23*f+.23*rand());
+    surface(39);
+    const start=fork.map((v,k)=>v+([x,y+h*.83,z][k]-v)*f*.64);
+    const elbow=[start[0]+d*.57*cos(t+.24),start[1]+(tip[1]-start[1])*(chestnut?.15:.38),start[2]+d*.57*sin(t+.24)];
+    limb(start,elbow,w*(.48-.25*f),w*.22,4);
+    limb(elbow,tip,w*.22,.026,4);
+    const width=r*(.84+.29*rand())*(1-.23*f);
+    const height=h*((chestnut?.28:.32)+.088*rand())*(1-.19*f);
+    plume(tip,t+1.57,width,height,col,leaves);
+    // Cream panicles stand upright on last year's shoots. Keep them
+    // on the margins, where they catch the light in May.
+    if(chestnut && h>10) {
+      surface(249);
+      for(let j=0;j<5;j++) {
+        const a=t+(j-2)*.62,u=tip[0]+width*.35*cos(a),v=tip[2]+width*.35*sin(a);
+        const y=tip[1]+height*(.11+.16*sin(i+4*j)),top=[u+.037*cos(t),y+.24+.062*cos(3*i+j),v];
+        for(const b of [a,a+1.57]) {
+          const dx=.063*cos(b),dz=.063*sin(b);
+          tri([u-dx,y,v-dz],[u+dx,y,v+dz],top,0xc4b57c,0xffefdb,0xfff8dc);
+        }
+      }
       surface(39);
-      const elbow=[fork[0]+d*.48*cos(t+.24),fork[1]+(tip[1]-fork[1])*.32,fork[2]+d*.48*sin(t+.24)];
-      limb(fork,elbow,w*.42,w*.25,4);
-      limb(elbow,tip,w*.25,.026,4);
-      surface(leaves);
     }
-    const width=r*(.37+.29*rand());
-    crown(...tip,width,h*(.105+.109*rand()),col,6,rand);
-    // Small, broken sprays against the sky at the ends of the lower boughs.
-    if(i<6) for(let j=0;j<7;j++) {
-      const a=t+j*2.4,dx=width*cos(a),dz=width*sin(a);
-      const [u,v,b]=tip;
-      tri([u+.66*dx-.21*dz,v,b+.66*dz+.21*dx],[u+.66*dx+.21*dz,v,b+.66*dz-.21*dx],
-        [u+dx,v-width*(.32+.8*rand()),b+dz],tint(col,.76+rand()*.26));
+    // The fine twigs follow the same silhouette in summer and winter.
+    for(const s of [-1,1]) {
+      const p=[tip[0]+width*.24*cos(t+s*.98),tip[1]+height*.24,tip[2]+width*.24*sin(t+s*.98)];
+      tri(elbow,[elbow[0]+w*.09,elbow[1]+w*.13,elbow[2]+w*.12],p,bark);
+    }
+    if(i<9) for(const s of [-1,1]) {
+      const a=t+s*1.18;
+      const p=[tip[0]+width*.39*cos(a),tip[1]-height*(chestnut?.19:.28),tip[2]+width*.39*sin(a)];
+      tri(elbow,[elbow[0]+w*.09,elbow[1]+w*.21,elbow[2]+w*.12],p,bark);
+      plume(p,a,width*.54,height*.59,tint(col,.92),leaves);
     }
   }
   // Occasional basal shoots spring from the stool under older limes.
-  if(h>12 && rand()<.44) {
+  if(!chestnut && h>12 && rand()<.44) {
     const angle=TAU*rand();
     for(let i=0;i<5;i++) {
       const a=angle+.34*i,d=w*(1.24+rand());
       const u=x+d*cos(a),v=z+d*sin(a),b=terrain(u,v);
-      crown(u,b+.19,v,.24+rand()*.23,.24+rand()*.48,tint(hue,.87+rand()*.24),5,rand);
+      plume([u,b+.31,v],a,.54+rand()*.43,.59+rand()*.71,tint(hue,.87+rand()*.24),leaves);
     }
   }
   surface(0);
@@ -151,7 +173,7 @@ function verge(point,run,occupied) {
   surface(0);
 }
 
-export function buildAvenue(occupied,crown) {
+export function buildAvenue(occupied) {
   const {spans,run}=alignment(),rand=randomStream(189504);
   function point(d,offset=0) {
     const s=spans.find(s=>d<=s.run+s.length)??spans.at(-1);
@@ -163,7 +185,7 @@ export function buildAvenue(occupied,crown) {
     if(occupied(x,z) || trees.some(([u,v])=>Math.hypot(x-u,z-v)<4.35)) return;
     const young=!court && rand()<.055;
     const h=young?5.6+rand()*2.6:(court?10.7:14.5)+rand()*(court?2.8:4.7)+(outer?.8:0);
-    lime(x,z,h,randomStream(Math.floor(rand()*4294967296)),crown);
+    avenueTree(x,z,h,randomStream(Math.floor(rand()*4294967296)),outer && !court);
   }
   verge(point,run,occupied);
   // Double files above the lodges. Break the outer files on the high

@@ -1,6 +1,7 @@
 // Open-grown trees on the two sides of the lime drive. Keep the centre
 // of the lower lawn open from the mill fork to the bend above the house.
 import {toHill} from './grounds.js';
+import {estateTree,plume} from './estateTrees.js';
 import {terrain,trees} from './estate.js';
 import {TAU,randomStream,quad,tri,tint,surface} from './mesh.js';
 
@@ -73,18 +74,10 @@ function specimen(kind,x,z,h) {
   // One leafing threshold per tree. In winter each lobe leaves a fork
   // on its own supporting branch, including the drooping birch sprays.
   function foliage(p,a,width,height,col) {
-    surface(leaf);
-    const band=(level,turn)=>Array.from({length:5},(_,i)=>
-      offset(p,a+turn+TAU*i/5,width*(.74+rand()*.36),height*(level+rand()*.24)));
-    const low=band(-.46,0),high=band(.23,.48);
-    const bottom=offset(p,a,width*.24,-height),top=offset(p,a,-width*.14,height);
-    for(let i=0;i<5;i++) {
-      const j=(i+1)%5;
-      tri(bottom,low[i],low[j],tint(col,.72));
-      quad(low[i],low[j],high[j],high[i],tint(col,.84+.24*rand()));
-      tri(top,high[i],high[j],tint(col,1.04+.14*rand()));
-      if(silver || i%2===0)
-        tri(low[i],low[j],offset(low[i],a+TAU*i/5,width*.19,-height*(.31+rand()*(silver?.9:.39))),col);
+    plume(p,a,width*2.23,height*2.1,col,leaf);
+    for(let j=0;j<4;j++) {
+      const t=a+j*2.4,tip=offset(p,t,width*.75,height*(silver?-.59:rand()-.48));
+      plume(tip,t+1.57,width*.96,height*(silver?1.74:1.03),tint(col,.84+.26*rand()),leaf,silver?2:0);
     }
   }
   foliage(stem(.78),phase,r*.65,h*.25,hue);
@@ -119,5 +112,11 @@ export function buildParkSpecimens() {
     [oak,-34,23,16],[birch,-29,30,13.4],[birch,-27,32,10.5],
     [beech,26,42,15.4],[birch,33,39,12.8],[birch,35,42,14.2]
   ]) specimen(kind,...toHill(u,v),h);
+  // Two unequal groups on the outer shoulders of the lawn.
+  for(const [x,z,h] of [[-369,-54,21],[-376,-60,14],[-365,-63,17],
+      [-241,27,18],[-247,34,12],[-253,-192,20]]) {
+    estateTree(x,terrain(x,z),z,h,h*.019,'spruce',true);
+    trees.push([x,z,h*.019+.37]);
+  }
   surface(0);
 }

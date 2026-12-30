@@ -6,8 +6,9 @@ import {currentMap,currentLight,pondLight,strokes} from './current.js';
 import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
 import {hillSheet,hillMask} from './hillWalk.js';
+import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
-import {batches,localMesh,cross,ring,surface} from './mesh.js';
+import {batches,localMesh,cross,ring,tri,surface} from './mesh.js';
 import {windowLights} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
@@ -131,19 +132,28 @@ function grove(i,j) {
     for(let a=0;a<12;a++) for(let b=0;b<12;b++) {
       const tree=sapling(i*12+a,j*12+b);
       if(!tree) continue;
-      const {x,z,scale:s,fir}=tree,y=terrain(x,z);
+      const {x,z,scale:s,fir,species}=tree,y=terrain(x,z);
+      const oak=species==='oak',beech=species==='beech';
+      const h=(fir?25:oak?19:beech?22:15)*s;
+      const r=(fir?4.3:oak?6.1:beech?5.3:3.7)*s;
+      const turn=.78*x+.57*z,leaf=70+Math.floor(10*((.3187*x+.2131*z)%1+1)%10);
       surface(39);
-      ring(x,y-1,z,.4*s,10*s,.2*s,0x604731,4);
-      surface(fir?69:73);
-      ring(x,y+4*s,z,4*s,10*s,fir?2.1*s:5*s,fir?0x324e37:0x526735,5);
-      ring(x,y+14*s,z,fir?2.1*s:5*s,(fir?10:6)*s,0,fir?0x416142:0x637e40,5);
+      ring(x,y-1,z,.4*s,h*.86,.07*s,0x604731,4);
+      for(let j=0;j<5;j++) {
+        const a=turn+2.4*j,c=Math.cos(a),d=Math.sin(a);
+        const u=r*(fir?.89-.16*j:.73-.09*j),v=y+h*(fir?.26+.145*j:.48+.09*j);
+        const b=y+h*(fir?.25+.145*j:.29+.09*j);
+        tri([x-d*.14,b,z+c*.14],[x+d*.14,b,z-c*.14],[x+c*u,v,z+d*u],0x604731);
+        if(fir) spray(x,v,z,u*2.6,h*.34,0x395938,a,.31,1);
+        else spray(x+c*u*.6,v,z+d*u*.6,r*1.74,h*.53,oak?0x637637:beech?0x516c34:0x718541,a+1.35,.32,0,leaf);
+      }
     }
   });
 }
 
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
-  const smoke=plumes();
+  const smoke=plumes(),foliage=leafSheet();
   let wear;
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
@@ -313,6 +323,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
           if(!inside && ((kind===121 && !drying) ||
             (kind>=118 && kind<=120 && !harvestVisible(kind,weather.day)) ||
+            (kind===249 && (weather.day<134 || weather.day>155)) ||
             (kind===90 && (weather.day<123 || weather.day>285)) ||
             (kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
             (kind===33 && (weather.day<151||weather.day>282)) ||
@@ -363,6 +374,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             r=161;g=122;b=78;
           }
           if(!inside && (kind===3||kind>=70&&kind<80)) {
+            if(normals[a+15]===-5) {
+              const bloom=.5*smooth((weather.day-110)/11)*smooth((138-weather.day)/11);
+              r+=(246-r)*bloom;g+=(211-g)*bloom;b+=(197-b)*bloom;
+            }
             r+=weather.cycle[2]*76;g-=weather.cycle[2]*29;
           }
           if(inside) {
@@ -397,7 +412,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // Keep short-range water coordinates through the depth test.
           if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
             colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];
-          buffer.draw(p,colour);
+          if(!inside && normals[a+15]<0 && kind>=69 && kind<80)
+            buffer.spray(p,colour,foliage,(-1-normals[a+15])&3,bytes[a+18],bytes[a+38],bytes[a+58]);
+          else buffer.draw(p,colour);
           total++;
         }
       }

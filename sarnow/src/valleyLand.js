@@ -7,7 +7,8 @@ import {outCentres} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels} from './waterways.js';
 import {landFences,landLots,woods,fields,meadows,park} from './landPlan.js';
-import {winterBoughs,box,quad,tri,surface,tint,randomStream,TAU} from './mesh.js';
+import {estateTree} from './estateTrees.js';
+import {box,quad,tri,surface,tint,randomStream,TAU} from './mesh.js';
 
 function inside(p,x,z) {
   let yes=false;
@@ -102,40 +103,19 @@ export function buildValleyLand() {
   surface(0);
   woodcraft();
   const rng=randomStream(250001895),{clear,reserve}=clearance();
-  const tones=[0x3d5b34,0x617b38,0x5a753c,0x506437,0x4e692e,0x44613a,0x375834,0x647a36];
-  function plant(x,z,h,wood) {
+  function plant(x,z,h,wood,waterside=false) {
     if(!clear(x,z)) return;
     if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
-    const y=terrain(x,z),fir=(wood===0 || wood===5 || wood===6) && rng()<.61;
-    const col=tint(fir?0x2e523c:tones[wood],.76+rng()*.46),angle=rng()*TAU;
-    const radius=h*(fir?.19:.29+.11*rng());
-    const point=(i,n,r,t)=>[x+r*Math.cos(i*TAU/n+angle),y+t*h,z+r*Math.sin(i*TAU/n+angle)];
-    const foot=i=>point(i,4,h*.026,-1/h);
-    for(let i=0;i<4;i++) tri(foot(i),foot(i+1),[x,y+h*.77,z],0x594733);
-    if(fir) {
-      surface(69);
-      for(let j=0;j<2;j++) {
-        const base=i=>point(i,5,radius*(1-.23*j),.18+.285*j);
-        if(!j) for(let i=1;i<4;i++) tri(base(0),base(i),base(i+1),tint(col,.59));
-        for(let i=0;i<5;i++) tri(base(i),base(i+1),[x,y+h*(.71+.29*j),z],j?col:tint(col,.85));
-      }
-    }else{
-      winterBoughs(x,y,z,h,radius);
-      const lower=[],upper=[];
-      for(let i=0;i<5;i++) {
-        lower.push(point(i,5,radius*(.79+.38*rng()),.41+.18*rng()));
-        upper.push(point(i+.5,5,radius*(.65+.32*rng()),.72+.16*rng()));
-      }
-      const top=point(0,5,radius*.22,1),bottom=[x,y+h*.245,z];
-      for(let i=0;i<5;i++) {
-        const j=(i+1)%5;
-        tri(lower[i],lower[j],bottom,tint(col,.64));
-        tri(lower[i],lower[j],upper[i],tint(col,.73+.19*rng()));
-        tri(upper[i],upper[j],lower[j],tint(col,.84+.21*rng()));
-        tri(upper[i],upper[j],top,tint(col,1.09));
-      }
-    }
-    surface(0);
+    const fir=(wood===0 || wood===5 || wood===6) && rng()<.61;
+    const choice=rng(),shape=rng();
+    // Preserve the old spacing, even when replacing a fir by the brook.
+    if(!fir) for(let j=0;j<31;j++) rng();
+    const kind=waterside?(choice<.28?'willow':'alder'):
+      fir?'fir':wood===3?'oak':choice<.55?'beech':choice<.83?'hornbeam':'oak';
+    const y=terrain(x,z);
+    estateTree(x,y,z,h,h*.022,kind);
+    if(kind==='beech' && shape<.18)
+      estateTree(x+1.55,terrain(x+1.55,z-.64),z-.64,2.3+shape*8,.058,'hazel');
     trees.push([x,z,.37+h*.022]);
     reserve(x,z,5.5);
   }
@@ -158,7 +138,7 @@ export function buildValleyLand() {
         const r=(rng()<.5?-1:1)*(w/2+6+11*rng()),u=x+((a-x)*l-(b-z)*r)/d,v=z+((b-z)*l+(a-x)*r)/d;
         if(!clear(u,v)) continue;
         const zone=woods.findIndex(p=>inside(p,u,v));
-        if(routes===channels) plant(u,v,7+rng()*8,5);
+        if(routes===channels) plant(u,v,7+rng()*8,5,true);
         else if(zone>=0) plant(u,v,12+rng()*15,zone);
         else if(rng()<.12) plant(u,v,9+rng()*9,3);
       }

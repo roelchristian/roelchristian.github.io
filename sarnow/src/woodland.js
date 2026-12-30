@@ -44,7 +44,12 @@ export function sapling(i,j) {
   }
   if(clearing(x,z)) return;
   const fir=(bits>>>28)<6+3*Math.sin(.012*x+.018*z);
-  return {x,z,scale,fir};
+  // The old fir stands keep their outlines. Let beech and oak dominate
+  // in separate drifts, with a shorter second storey of hornbeam.
+  const mix=Math.imul(bits,0x85ebca6b)>>>24;
+  const species=fir?'fir':mix<52?'hornbeam':
+    mix<134+46*Math.cos(.024*x-.015*z)?'oak':'beech';
+  return {x,z,scale,fir,species};
 }
 export function hitsTrunk(x,z,mounted) {
   if(Math.max(Math.abs(x),Math.abs(z))<clearCentre) return false;

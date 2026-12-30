@@ -50,7 +50,8 @@ import {terrain,trees,lakeMargin,lake,fall as smoothStep} from './estate.js';
 import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
-import {frame,meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
+import {leafSheet,sheetSize} from './canopy.js';
+import {shadowFragment,frame,meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
 // The water shader covers a wide rectangle. From a palace window only
 // the surveyed lake (plus a margin for the bank) can reflect the sky.
@@ -74,7 +75,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -85,7 +86,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const smoke=plumes();
   const [land,depth,plume,waterSky,drySky]=(await preparePrograms(gl,[
     ['Landscape',meshVertex,lightweight?lightFragment:meshFragment],
-    ['Shadows',meshVertex,'void main(){}'],
+    ['Shadows',meshVertex,shadowFragment],
     ['Chimneys',frame+smokeVertex,smokeFragment],
     ['Water',screenVertex,screenFragment],
     ['Sky',screenVertex,'#define SKY_ONLY\n'+screenFragment]
@@ -224,6 +225,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(!pixels) for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(T,axis,gl.CLAMP_TO_EDGE);
     return tex;
   }
+  // Unit 17 is shared by the landscape and its depth pass. Premultiply
+  // before filtering so transparent texels do not darken the leaf margins.
+  const sheet=leafSheet();
+  for(let k=0;k<sheet.length;k+=4) sheet[k]=sheet[k]*sheet[k+3]/255;
+  texture(17,sheetSize,sheetSize,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(sheet.buffer));
+  gl.texParameteri(T,gl.TEXTURE_MAX_LEVEL,5);
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const rng=randomStream(18);
   // Pack the lake distance field beside the noise to keep the sampler
   // count unchanged on devices with only sixteen fragment texture units.

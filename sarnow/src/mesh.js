@@ -172,3 +172,15 @@ export function winterBoughs(x,y,z,h,r,detail=false) {
   surface(kind);
   return kind;
 }
+
+// The signed room byte is unused on exterior foliage. Negative values
+// select an atlas tile. The two low colour bits give exact corner UVs
+// without widening the vertex stream, including in the shadow pass.
+export function leafQuad(a,b,c,d,colour,tile,kind,flip) {
+  const paint=material,light=room;
+  surface(kind,-1-tile);
+  const left=(colour&~3)+flip,right=left^1;
+  tri(a,b,c,left,right,right+2);
+  tri(a,c,d,left,right+2,left+2);
+  surface(paint,light);
+}

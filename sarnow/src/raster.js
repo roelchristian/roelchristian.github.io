@@ -5,6 +5,27 @@ export function raster(width,height,pixels) {
   const depth=new Float32Array(width*height);
   let near=.12;
   let focal=1;
+  // In camera space the two gradients satisfy dot(gradient, vertex)
+  // = its texture coordinate. The same planes hold after near clipping.
+  let sheet,origin,ux,uy,uz,vx,vy,vz;
+  function spray(p,colour,atlas,tile,a,b,c) {
+    const ax=p[4]*p[8]-p[5]*p[7],ay=p[5]*p[6]-p[3]*p[8],az=p[3]*p[7]-p[4]*p[6];
+    const bx=p[7]*p[2]-p[8]*p[1],by=p[8]*p[0]-p[6]*p[2],bz=p[6]*p[1]-p[7]*p[0];
+    const cx=p[1]*p[5]-p[2]*p[4],cy=p[2]*p[3]-p[0]*p[5],cz=p[0]*p[4]-p[1]*p[3];
+    const det=ax*p[0]+ay*p[1]+az*p[2];
+    if(Math.abs(det)<1e-10) return;
+    const k=511/det;
+    ux=k*(ax*(a&1)+bx*(b&1)+cx*(c&1))/focal;
+    uy=k*(ay*(a&1)+by*(b&1)+cy*(c&1))/focal;
+    uz=k*(az*(a&1)+bz*(b&1)+cz*(c&1));
+    vx=k*(ax*(a>>1&1)+bx*(b>>1&1)+cx*(c>>1&1))/focal;
+    vy=k*(ay*(a>>1&1)+by*(b>>1&1)+cy*(c>>1&1))/focal;
+    vz=k*(az*(a>>1&1)+bz*(b>>1&1)+cz*(c>>1&1));
+    origin=(tile&1)*512+(tile>>1)*512*1024;
+    sheet=atlas;
+    draw(p,colour);
+    sheet=null;
+  }
   function triangle(x0,y0,z0,x1,y1,z1,x2,y2,z2,colour) {
     const cx=(width-1)*.5,cy=(height-1)*.5;
     z0=1/z0; z1=1/z1; z2=1/z2;
@@ -27,7 +48,13 @@ export function raster(width,height,pixels) {
       const start=Math.max(0,Math.ceil(Math.min(u,v))),end=Math.min(width,Math.ceil(Math.max(u,v)));
       let z=z0+dy*(row-y0)+dz*(start-u);
       for(let i=row*width+start,stop=row*width+end;i<stop;i++,z+=dz) {
-        if(z>=depth[i]) {depth[i]=z;pixels[i]=colour;}
+        if(z<depth[i]) continue;
+        if(sheet) {
+          const x=i-row*width-cx,y=cy-row;
+          const u=(ux*x+uy*y+uz)/z|0,v=(vx*x+vy*y+vz)/z|0;
+          if(sheet[4*(origin+v*1024+u)+3]<100) continue;
+        }
+        depth[i]=z;pixels[i]=colour;
       }
     }
   }
@@ -49,5 +76,5 @@ export function raster(width,height,pixels) {
     }
     for(let i=6;i<n;i+=3) triangle(q[0],q[1],q[2],q[i-3],q[i-2],q[i-1],q[i],q[i+1],q[i+2],colour);
   }
-  return {depth,draw,begin(f,clip=.12){near=clip;focal=f;depth.fill(0);}};
+  return {depth,draw,spray,begin(f,clip=.12){near=clip;focal=f;depth.fill(0);}};
 }

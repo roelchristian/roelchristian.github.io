@@ -1,3 +1,4 @@
+import {plume} from './estateTrees.js';
 import {winterBoughs,TAU,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
 import {terrain,trees} from './estate.js';
 
@@ -339,8 +340,8 @@ function lime(rand,x,z,h,open=false) {
   surface(39);
   ring(x,y,z,trunk*1.65,.43,trunk,0x544431,10);
   ring(x,y+.43,z,trunk,h*.54,trunk*.58,0x60503c,10);
-  const leaves=winterBoughs(x,y,z,h,r,true);
-  tuft(rand,x,y+.66*h,z,r*.85,h*.34,tint(hue,.84),12);
+  const leaves=winterBoughs(x,y,z,h*.87,r*.81,true);
+  plume([x,y+.66*h,z],detail()*TAU,r*1.79,h*.7,tint(hue,.84),leaves);
   for(let i=0;i<21;i++) {
     const a=i*2.4,v=(i+rand())/21;
     const d=r*(.67+.25*rand())*Math.sqrt(1-(v-.39)**2*2.17);
@@ -356,7 +357,7 @@ function lime(rand,x,z,h,open=false) {
     }
     const col=tint(hue,.7+.27*v+.19*rand());
     const radius=r*(.3+.23*rand());
-    tuft(rand,u,k,w,radius,h*(.097+.068*rand()),col);
+    plume([u,k,w],a,2.24*radius,h*(.218+.14*rand()),col,leaves);
     // Lower whorls hang loose below the crown. Avoid a straight cut
     // across the underside when looking up from the carriage drive.
     if(open && i<13) {

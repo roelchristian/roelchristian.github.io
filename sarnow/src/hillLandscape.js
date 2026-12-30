@@ -1,3 +1,4 @@
+import {estateTree} from './estateTrees.js';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
 import {along,flights,railLines} from './hillWalk.js';
 import {terrain,trees,canStand} from './estate.js';
@@ -68,11 +69,7 @@ function stone(x,z,r,h,rng) {
   }
 }
 function fir(x,z,h) {
-  const y=terrain(x,z);
-  ring(x,y-.55,z,h*.019,h*.82,.06,0x56422d,5);
-  surface(69);
-  for(let i=0;i<3;i++) ring(x,y+h*(.19+i*.2),z,h*(.174-.028*i),h*.41,0,[0x284632,0x36533a,0x456447][i],7);
-  surface(0);
+  estateTree(x,terrain(x,z),z,h,h*.019,'fir',hillDistance(x,z)<12);
   trees.push([x,z,.4+h*.02]);
 }
 

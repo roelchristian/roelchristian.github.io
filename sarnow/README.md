@@ -20,6 +20,12 @@ Sixteen curiosities lie along the six forest roads, including four in clearings 
 
 Choose the book in the toolbar or press J to open the [Discoveries journal](./?journal). Select a miniature to read its note. Question marks conceal the remaining entries. Each find is saved immediately in this browser’s local storage, independently of the current walk. Other tabs in the same browser profile share the collection. Refresh an older tab to bring over its session tally. Clearing site data removes the saved journal.
 
+## Trees and wildflowers
+
+From the [park gate](./?view=gate&ride&date=05-21) the inner files of limes follow the drive. Horse chestnuts in the outer rows bear upright cream flowers in May. The [lower park](./?view=lower-park) opens out between spreading oaks, copper beeches and small groups of spruce. Look for apple and pear blossom in the [village](./?view=village&date=05-04), and for pollarded willows by the watercourses.
+
+At the [Water meadows](./?view=meadows&date=06-20), red and white clover grows amongst taller grasses and scattered flowers. Reeds stand in the [shallows](./?view=shallows) with sedges behind them. The [winter ride](./?view=wood&ride&season=winter) exposes the high forks of the beeches, lower oak boughs and hazel stools beneath the oaks. Individual planting choices and flowering dates are interpretations.
+
 ## The working estate
 
 Follow the [village road](./?view=village&ride) past the household plots to the [inn](./?view=inn&time=11:30). The high road carries two pairs of wheel marks. Narrower lanes have a single pair. There are gaps in the drainage ditches at the entrances to the holdings. Rain darkens the verges and wheel marks.

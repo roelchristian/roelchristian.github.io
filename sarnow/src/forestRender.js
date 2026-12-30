@@ -1,61 +1,149 @@
-import {winterBoughs,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
+import {localMesh,tri,ring,tint,surface,TAU} from './mesh.js';
+import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
 import {woodedPatch,valleyLimit} from './forestPlan.js';
 
-// The near and distant crowns share the same stem, colour and height.
-// The lower whorls of the fir leave room for a horse under the branches.
-function tree(fir,level) {
-  const close=level===0, far=level===2;
-  const colour=fir?0x355434:0x617938;
+// Dimensions at the median stem. Scale, turn and value are varied by
+// instance, while the spacing of the branch tiers belongs to the species.
+const trees={
+  beech:   {h:22,r:5.3,base:7.2,w:.37,bark:0x79766a,leaf:0x516c34},
+  oak:     {h:19,r:6.1,base:5.2,w:.43,bark:0x564737,leaf:0x647638},
+  hornbeam:{h:15,r:3.7,base:4.6,w:.31,bark:0x706950,leaf:0x718541},
+  fir:     {h:25,r:4.3,base:5.5,w:.35,bark:0x665340,leaf:0x36583c}
+};
+const species=Object.keys(trees);
+const {cos,sin}=Math;
+const step=([x,y,z],a,d,h)=>[x+d*cos(a),y+h,z+d*sin(a)];
+
+// A taper aligned with the limb, including near-horizontal oak boughs.
+// All of the forks survive the shedding of their own sprays in winter.
+function limb(p,q,w,bark,tip=0) {
+  const a=Math.atan2(q[2]-p[2],q[0]-p[0]);
+  const t=Math.atan2(q[1]-p[1],Math.hypot(q[2]-p[2],q[0]-p[0]));
+  function edge(point,r,i) {
+    const angle=TAU*i/3;
+    return step(step(point,a,-sin(t)*r*cos(angle),cos(t)*r*cos(angle)),a+TAU/4,r*sin(angle),0);
+  }
+  for(let i=0;i<3;i++) {
+    const u=edge(p,w,i),v=edge(p,w,i+1);
+    if(tip) {
+      const end=edge(q,tip,i);
+      tri(u,v,end,bark);
+      tri(v,edge(q,tip,i+1),end,bark);
+    } else tri(u,v,q,bark);
+  }
+}
+
+function hazel() {
+  const stool=[.86,-.34,-.36];
+  for(let j=0;j<6;j++) {
+    const a=j*2.4,tip=step(stool,a,.38+.095*j,2.2+.43*sin(a));
+    limb(stool,tip,.052,0x675237);
+    const fork=stool.map((v,k)=>v+.62*(tip[k]-v));
+    limb(fork,step(tip,a+1.3,.43,-.26),.024,0x705c42);
+    spray(...tip,1.35,1.67,tint(0x66803c,.89+.14*cos(a)),a,.42,3);
+    spray(...fork,1.55,1.08,0x516938,a-1.3,.85,3);
+  }
+}
+
+function deciduous(name,close) {
+  const {h,r,base,w,bark,leaf}=trees[name];
+  const oak=name==='oak', upright=name==='hornbeam';
+  // Backlit gaps between lobes expose crossed sprays within the crown.
+  for(let i=0;i<3;i++)
+    spray(0,(h+base)/2,0,r*1.54,h-base+1,tint(leaf,.86+.06*i),i*2.1,.24*sin(i));
+  if(close) limb([0,base,0],[.38,h-1,0],w*.8,bark);
+  for(let j=0;j<9;j+=close?1:2) {
+    const a=j*2.4+.19*cos(4*j),f=j/9;
+    const spread=r*(.71+.08*sin(j*3.8))*Math.sqrt(1-.95*f*f);
+    const rise=(h-base)*((upright?.36:oak?.19:.24)+.055*sin(a));
+    const y=f*(h-base)*.64;
+    const start=[close?.38*y/(h-1-base):0,base+y,0];
+    const end=step(start,a,spread,rise);
+    const width=r*(.87+.115*cos(j*3.1)),height=width*(upright?1.52:oak?.76:1.1);
+    const tone=tint(leaf,.84+f*.29+.075*cos(3*a));
+    spray(...end,width,height,tone,a+1.35,.54*sin(a));
+    if(!close) {
+      // Crossed triangular limbs retain a legible bare crown at 300 m.
+      for(const t of [a,a+1.57]) tri(step(start,t,-.16,0),step(start,t,.16,0),end,bark);
+      continue;
+    }
+    // Oak forks out low in crooked elbows. Beech rises then levels out,
+    // while hornbeam sends up a narrow fan of steep ascending branches.
+    const bend=step(start,a+(oak?.46:.19)*cos(4*j),spread*.48,rise*(oak?.23:.66));
+    const radius=w*(.56-.34*f);
+    limb(start,bend,radius,bark,radius*.58);
+    limb(bend,end,radius*.64,bark);
+    for(const side of [-1,1]) {
+      const angle=a+side*1.04;
+      const fork=step(end,angle,width*.26,height*(side>0?.26:-.14));
+      limb(bend,fork,.29*radius,bark);
+      const joint=bend.map((v,k)=>v+.71*(fork[k]-v));
+      limb(joint,step(fork,angle-.53*side,.7,.79),.13*radius,bark);
+      spray(...fork,width*.85,height*.78,tint(tone,1+.09*side),angle,side*.96);
+    }
+  }
+  if(close && oak) hazel();
+}
+
+function silverFir(close) {
+  const {h,r,base,bark,leaf}=trees.fir;
+  // The spreading lower whorls have exposed wood beside the trunk.
+  // Each storey turns independently and narrows towards the leader.
+  const count=close?7:5;
+  for(let i=0;i<count;i++) {
+    const f=i/count,y=base+(h-base)*f,a=i*2.17;
+    const span=r*(1-.88*f),tone=tint(leaf,.8+.42*f);
+    spray(0,y+1.35,0,span*1.92,close?5.1:7.5,tone,a,.16,1);
+    if(!close) {
+      spray(0,y+1.28,0,span*1.85,7.25,tone,a+1.56,-.21,1);
+      continue;
+    }
+    const arms=4-i%2;
+    for(let j=0;j<arms;j++) {
+      const angle=a+j*TAU/arms+.14*sin(i+j);
+      const start=[0,y+.29*cos(angle),0];
+      const tip=step(start,angle,span*(.87+.09*sin(i+3*j)),.18+f*.84);
+      if(i<3) limb(start,tip,.108-.064*f,bark);
+      else tri(step(start,angle+1.57,.08,0),step(start,angle+1.57,-.08,0),tip,bark);
+      const centre=step(start,angle,span*.59,.35+f*.72);
+      spray(...centre,span*1.19,span*.43+1.1,tint(tone,1+.12*cos(angle)),angle,j%2?.49:-.64,1);
+      if(i<3) spray(...tip,span*.64,span*.53,tint(tone,1.12),angle+1.47,1.11,1);
+    }
+  }
+}
+
+function tree(name,close) {
+  const {h,w,base,bark}=trees[name];
   surface(39);
-  if(!far) {
-    ring(0,-1.6,0,.4,12,.18,fir?0x614934:0x746552,close?8:4);
-    if(close) {
-      ring(0,-.55,0,.61,1.55,.33,0x554831,7);
-      for(let j=0;j<6;j++) {
-        const t=j*2.4,c=Math.cos(t),s=Math.sin(t),y=4+j*.76;
-        const tip=[c*3.12,y+(fir?1.2:3.4),s*3.12];
-        const a=[-.16*s,y,.16*c],b=[.16*s,y,-.16*c],d=[0,y+.54,0];
-        tri(a,b,tip,0x443929);tri(b,d,tip,0x645342);tri(d,a,tip,0x594635);
-      }
-    }
-  }
-  // Match the phenology of a stem across all three viewing distances.
-  if(!fir && !far) winterBoughs(0,0,0,20,5.1,close);
-  surface(fir?69:94);
-  function crown(x,z,y,r,h,col,n,twist) {
-    const rim=(k,v,offset)=>Array.from({length:n},(_,i)=>{
-      const a=twist+i*TAU/n+offset,radius=r*k*(1+.115*Math.sin(7*a+v));
-      return [x+radius*Math.sin(a),y+v*h+.55*Math.sin(a*4.2),z+radius*Math.cos(a)];
-    });
-    const a=rim(1,fir?.14:.36,0),b=close&&!fir?rim(.81,.78,.45):null;
-    const foot=[x,y,z],tip=[x+.32,y+h,z-.18];
-    for(let i=0;i<n;i++) {
-      const j=(i+1)%n;
-      tri(foot,a[j],a[i],tint(col,.66));
-      if(b) quad(a[i],a[j],b[j],b[i],tint(col,.94+.08*Math.sin(i)));
-      tri((b||a)[i],(b||a)[j],tip,tint(col,1.05+.09*Math.cos(i)));
-    }
-  }
-  if(far) crown(0,0,2,10.4,fir?23:18,colour,5,0);
-  else if(fir) {
-    crown(0,0,4.6,4.3,close?10:20,colour,close?10:6,0);
-    if(close) {
-      crown(0,0,8.4,3.8,11,0x3d6038,9,.4);
-      crown(0,0,13.1,3.1,9,0x496936,8,1);
-      crown(0,0,17,2.1,8.1,0x52763e,7,.3);
-    }
-  } else {
-    crown(0,0,6,5.1,14,colour,close?9:6,0);
-    if(close) for(let i=0;i<4;i++)
-      crown(2.9*Math.cos(i*1.6),2.9*Math.sin(i*1.6),5.9+i*.78,2.9,7+i*.52,
-        [0x4a672c,0x597333,0x627937,0x6c803b][i],6,i);
-  }
+  const top=name==='fir'?h:close?base+.32:h*.76;
+  ring(0,-1.6,0,w,top+1.6,close && name!=='fir'?w*.72:.06,bark,close?7:3);
   if(close) {
-    surface(3);
-    // Low hazel and fern clumps at the foot of individual stems.
-    crown(1.05,-.76,-.46,1.45,fir?1.35:1.94,0x526329,6,.3);
-    crown(-.5,-.93,-.38,1.02,1.14,0x71833d,5,1.1);
+    ring(0,-.6,0,w*1.57,1.39,w,tint(bark,.81),6);
+    for(let i=0;i<5;i++) {
+      const a=2.4*i;
+      limb([0,.26,0],step([0,0,0],a,w*(2.8+.38*cos(a)),-.18),w*.85,tint(bark,.73));
+    }
+  }
+  if(name==='fir') {
+    silverFir(close);
+    // A low patch on just one side of the roots. The turn of the
+    // individual tree puts it on different sides of the ride.
+    if(close) for(let j=0;j<5;j++) {
+      const a=.56*j,d=.93+.18*cos(5*j);
+      spray(d*cos(a),.15,d*sin(a),1.12,1.06+.25*sin(4*j),
+        tint(0x5c7434,.86+.14*sin(5*j)),a+1.57,.55*sin(4*j),3);
+    }
+  } else deciduous(name,close);
+}
+
+// At the horizon a single crossed silhouette stands for four trees.
+// Retain the distinction between broadleaves and the evergreen spires.
+function distant(fir) {
+  if(fir) {
+    for(let i=0;i<4;i++) spray(0,8+4*i,0,17-3.35*i,12,tint(0x36583c,.85+.09*i),i*2.2,.12,1);
+  } else {
+    for(let i=0;i<3;i++) spray(0,11,0,20,18,tint(0x587039,.86+.12*i),i*2.1,.2*sin(i));
   }
 }
 
@@ -97,27 +185,40 @@ function fraction(d,from,to) {
 }
 
 export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
-  const models=[false,true].map(fir=>[0,1,2].map(level=>{
-    const block=localMesh(()=>tree(fir,level));
+  function model(build) {
+    const block=localMesh(build);
     upload(block);
     gl.enableVertexAttribArray(3);
     gl.vertexAttribDivisor(3,1);
     return block;
-  }));
+  }
+  const models=species.map(name=>[true,false].map(close=>model(()=>tree(name,close))));
+  const far=[false,true].map(fir=>model(()=>distant(fir)));
   const woods=indexWoods(),resident=new Set();
   function plant(p) {
-    const stems=[[],[]];
+    const stems={beech:[],oak:[],hornbeam:[],fir:[]};
     for(let a=0;a<cells;a++) for(let b=0;b<cells;b++) {
       const t=sapling(p.i*cells+a,p.j*cells+b);
-      if(t) stems[+t.fir].push(t.x,terrain(t.x,t.z),t.z,-t.scale);
+      if(t) stems[t.species].push(t.x,terrain(t.x,t.z),t.z,-t.scale);
     }
-    p.counts=stems.map(a=>a.length/4);
-    if(!p.counts[0] && !p.counts[1]) return;
-    stagger(stems[0],id(p.i,p.j));
-    stagger(stems[1],id(p.i,p.j)+1895);
+    p.counts=species.map(name=>stems[name].length/4);
+    // Pad each group to four so the distant crowns can be read with
+    // one 64-byte stride across all three deciduous species.
+    p.broad=0;
+    for(const [k,name] of species.entries()) {
+      stagger(stems[name],id(p.i,p.j)+1895*k);
+      if(name!=='fir') p.broad+=Math.ceil(p.counts[k]/4);
+    }
+    if(!p.broad && !stems.fir.length) return;
+    const data=new Float32Array(p.broad*16+stems.fir.length);
+    let offset=0;
+    for(const name of species) {
+      data.set(stems[name],offset);
+      offset+=16*Math.ceil(stems[name].length/16);
+    }
     p.buffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stems[0].concat(stems[1])),gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
     resident.add(p);
   }
 
@@ -186,14 +287,22 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
     const close=shadow?fraction(d,110,160):fraction(d,180,280);
     const full=fraction(d,520,720),horizon=fraction(d,1340,1520);
     gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
-    for(let k=0;k<2;k++) {
-      const n=p.counts[k],offset=k*p.counts[0];
+    if(!full) {
+      const broad=Math.round(p.broad*horizon),fir=Math.round(Math.ceil(p.counts[3]/4)*horizon);
+      if(broad) instances(far[0],0,broad,4);
+      if(fir) instances(far[1],4*p.broad,fir,4);
+      return;
+    }
+    let offset=0;
+    for(let k=0;k<species.length;k++) {
+      const n=p.counts[k];
       if(!n) continue;
       const near=Math.round(n*close),medium=Math.round(n*full);
-      const first=Math.ceil(medium/4),end=Math.round(Math.ceil(n/4)*horizon);
+      const first=Math.ceil(medium/4),end=Math.ceil(n/4);
       if(near) instances(models[k][0],offset,near);
       if(medium>near) instances(models[k][1],offset+near,medium-near);
-      if(end>first) instances(models[k][2],offset+4*first,end-first,4);
+      if(end>first) instances(far[+(species[k]==='fir')],offset+4*first,end-first,4);
+      offset+=4*end;
     }
   }
 

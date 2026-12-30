@@ -115,6 +115,7 @@ void main(){
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
      (kind==21. && (ordinal<106. || ordinal>304.)) || // jets
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
+     (kind==249. && (ordinal<134. || ordinal>155.)) || // chestnut flowers
      (kind==121. && !laundryOut) ||
      (kind==90. && (ordinal<123. || ordinal>285.)) || // kitchen garden
      (kind==92. && (ordinal<110. || ordinal>287.)) || // bedding
@@ -142,6 +143,12 @@ void main(){
   }
 #endif
 #else
+  if(room<0. && kind>=69. && kind<80.) {
+    float tile=mod(-1.-room,4.);
+    vec2 corner=vec2(mod(paint.b,2.),mod(floor(paint.b*.5),2.));
+    pictureUV=(vec2(mod(tile,2.),floor(tile*.5))+corner)*.5;
+    pigment.b=floor(paint.b*.25)*4./255.;
+  }
   // Instanced peonies. The fourth field is 2 + the turn of the root.
   // The same phase clips each whole head in the camera, shadow and lake.
   if(stem.w>=2.) {
@@ -262,6 +269,27 @@ void main(){
     vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,projectedDepth(z),z);
 }`;
 
+// Identical cut-outs in sunlight, reflections and both landscape programmes.
+// Discard before expensive surface lighting. Mipmaps integrate individual
+// leaves into clusters as the observer moves away.
+const leafMask=`
+uniform sampler2D sprays;
+float sprayLight(vec2 uv,float facing) {
+  vec4 leaf=texture(sprays,uv);
+  // A cluster seen edge-on should thin to nothing before its projected
+  // outline collapses to a conspicuous straight stroke.
+  if(leaf.a*smoothstep(.015,.19,facing)<.39) discard;
+  return .46+.94*leaf.r/max(.39,leaf.a);
+}`;
+export const shadowFragment=leafMask+`
+in vec3 n;
+uniform vec3 shadowDir;
+in float room;
+in vec2 pictureUV;
+void main(){
+  if(room<-.5) sprayLight(pictureUV,abs(dot(n,shadowDir)));
+}`;
+
 // The arched court fanlight sits above the interior door lining.
 // Keep it on the court side only, so the view out remains unobstructed.
 const palaceGlass=`
@@ -315,7 +343,7 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
 // Compile a separate small programme on recovery. Keep the same survey,
 // texture coordinates and depth atlas, without procedural surface treatments,
 // the loop over all lamps or the atmospheric scattering code.
-export const lightFragment=scene+lightSpace+windowGlow+currentGLSL+`
+export const lightFragment=leafMask+scene+lightSpace+windowGlow+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -332,6 +360,8 @@ void main(){
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   ${palaceGlass}
+  float foliage=1.;
+  if(room<-.5) foliage=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
   if(interior.w==3.) {
     vec3 q=pos-interior.xyz;
     vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
@@ -372,13 +402,17 @@ void main(){
   else if(t==63.) base=texture(feasts,pictureUV).rgb;
   else if(t==64.) base=texture(stations,pictureUV).rgb;
   else if(t==65.) base=texture(statuary,pictureUV).rgb;
-  else if(t>=70. && t<80.) base=mix(base,vec3(.67,.34,.09),.81*cycle.z);
+  else if(t>=70. && t<80.) {
+    base=mix(base,vec3(.67,.34,.09),.81*cycle.z);
+    if(room< -4.5) base=mix(base,vec3(.98,.83,.78),.5*smoothstep(110.,121.,ordinal)*(1.-smoothstep(127.,138.,ordinal)));
+  }
   else if(t==4. || t==11. || t==42. || t==69. || t==34. || t==3.) snow=max(0.,N.y);
   else if(t==5. || t==35. || t==14.) snow=.4;
   else if(t==2. || t==15. || t==22.) base=mix(base,vec3(.69,.8,.89),.38);
   else if(t==7. || t==251.) base=runningWater(pictureUV,pos,view,t==251.);
   else if(t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
-  base=mix(base,vec3(.88,.91,.93),cycle.w*snow)+.055*grit;
+  if(t==69. && room<-.5) snow=.69*smoothstep(.67,1.24,foliage+.42*grit);
+  base=mix(base*foliage,vec3(.88,.91,.93),cycle.w*snow)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
@@ -391,7 +425,7 @@ void main(){
   color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,ridgeMist(pos,mist)),t==22.?.24:1.);
 }`;
 
-export const meshFragment=frame+lightSpace+illumination+currentGLSL+`
+export const meshFragment=leafMask+frame+lightSpace+illumination+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -410,6 +444,8 @@ void main(){
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   ${palaceGlass}
+  float foliage=1.;
+  if(room<-.5) foliage=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   vec3 uv=shadowPosition(pos+N*.069)*.5+.5;
@@ -458,6 +494,12 @@ void main(){
       vec2 valley=pos.xz/4800.+.5;
       vec4 parcel=texture(parcels,valley);
       base=mix(base,cropColour(parcel.rgb)+.1*tex+.08*blade+.07*swath,parcel.a);
+      // The hay meadows have the strongest green over red on plate II.
+      // Reuse the filtered turf samples for shorter growth between clumps.
+      float meadow=parcel.a*smoothstep(.065,.096,parcel.g-parcel.r)
+                  *smoothstep(.44,.56,parcel.g)*(1.-smoothstep(22.,86.,d));
+      float sward=smoothstep(-.26,.32,blade+.66*swath+.32*tex);
+      base+=meadow*(.18*grass+.064*tex+vec3(.126,.082,.025)*(sward-.53));
       vec2 regional=pos.xz/${2*valleyLimit}.+.5;
       float forest=texture(woodFloor,regional).r;
       vec3 litter=mix(vec3(.32,.32,.15),vec3(.235,.267,.105),.5+swath);
@@ -612,14 +654,19 @@ void main(){
       vec3 autumn=mix(vec3(.63,.198,.056),vec3(.94,.66,.14),variety);
       base=mix(base,fresh*value,.75*cycle.y);
       base=mix(base,autumn*value,smoothstep(.26*variety,.69+.31*variety,cycle.z));
-      // White and pale pink blossom on the home farm's rows of fruit trees.
-      if(pos.x>107. && pos.x<164. && pos.z< -169. && pos.z> -226.) {
+      // Apple and pear blossom in the orchard and village dooryards.
+      if(room< -4.5 && ordinal>=110. && ordinal<=138.) {
         float bloom=smoothstep(110.,121.,ordinal)*(1.-smoothstep(127.,138.,ordinal));
         base=mix(base,vec3(.97,.841,.787)*value,bloom*smoothstep(.26,.73,noise(pos.xz*2.+pos.y)));
       }
     }else if(type==3.) {
       base=mix(vec3(.39,.30,.176)+base*.24,base,.16+.84*cycle.x);
       base*=vec3(1.+.29*cycle.z,1.+.1*cycle.y-.15*cycle.z,1.);
+    }
+    if(room<-.5) {
+      base*=foliage;
+      // Light scattered through thin leaves softens the plane of a spray.
+      direct=.18*strength+.65*direct+.17*shadow*strength;
     }
     direct=(.28+.72*direct)*(.6+.4*shadow);
     base+=tex*.052;
@@ -984,6 +1031,12 @@ void main(){
     float cover=smoothstep(.52,.85,snow+.79*(drift-.5));
     float exposed=roof?smoothstep(.33,.88,abs(N.y)+.3*(drift-.5)):
       hedge?smoothstep(.1,.89,N.y+.4*(drift-.5)):1.;
+    if(type==69. && room<-.5) {
+      // Snow lodges on clusters of needles, leaving the darker twigs
+      // exposed. Weight by tilt without changing sides as the eye moves.
+      float rime=.45*noise(pos.xz*3.8+pos.y)+.24*tex+.55*foliage;
+      exposed=(.43+.5*abs(N.y))*smoothstep(.58,1.04,rime);
+    }
     float swept=drive?.42:1.-.66*pathCover;
     vec3 crust=vec3(.85,.877,.903)+.11*(drift-.5)+.047*tex;
     base=mix(base,crust,cover*exposed*swept);

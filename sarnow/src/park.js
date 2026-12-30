@@ -1,3 +1,4 @@
+import {buildGroundcover} from './groundcover.js';
 import {nearDrain,cut} from './roadWear.js';
 import {addInnYard} from './innYard.js';
 import {addDomesticLife} from './domesticLife.js';
@@ -12,7 +13,8 @@ import {buildValleyLand} from './valleyLand.js';
 import {outCentres} from './outfarmPlan.js';
 import {edgeLots} from './villageEdgesPlan.js';
 import {buildIsland} from './island.js';
-import {winterBoughs,box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
+import {estateTree,plume} from './estateTrees.js';
+import {box,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 import {terrain,shore,trees} from './estate.js';
 
 import {buildHouses} from './houses.js';
@@ -116,6 +118,24 @@ function meadow() {
       prev=row;
     }
   }
+  // Seat low plants on the rendered triangles. A separate terrain()
+  // sample can miss the coarse, sloping shore by several decimetres.
+  function upper(v) {
+    let lo=0,hi=coords.length-1;
+    while(hi-lo>1) {
+      const i=(lo+hi)>>1;
+      if(coords[i]<v) lo=i;
+      else hi=i;
+    }
+    return hi;
+  }
+  buildGroundcover((x,z)=>{
+    const i=upper(x),j=upper(z);
+    if(fine[j][i]) return terrain(x,z);
+    const u=(x-coords[i-1])/(coords[i]-coords[i-1]),v=(z-coords[j-1])/(coords[j]-coords[j-1]);
+    const mid=u>v?rows[j-1][i]:rows[j][i-1];
+    return (1-Math.max(u,v))*rows[j-1][i-1][1]+Math.abs(u-v)*mid[1]+Math.min(u,v)*rows[j][i][1];
+  });
   surface(0);
   // Successive wooded ridges close the valley.
   for(let j=0;j<3;j++) {
@@ -134,7 +154,7 @@ function meadow() {
   }
 }
 
-// Irregular polyhedra for clipped citrus, flowering shrubs and forest canopies.
+// Clipped citrus, formal hedging and flowering shrubs.
 function crown(x,y,z,r,h,color,n=6,rand=rng) {
   const a=rand()*TAU;
   const circle=(v,k)=>Array.from({length:n},(_,i)=>{
@@ -150,38 +170,33 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
     tri(hi[i],hi[j],[x,y+h,z],tint(color,1.09+.16*rand()));
   }
 }
-// Smaller sprays soften the ends of the lower boughs near the paths.
-function spray(x,y,z,r,h,col,rand) {
-  const phase=TAU*rand();
-  for(let i=0;i<8;i++) {
-    const t=phase+i*2.4, w=r*(.72+rand()*.27);
-    const u=Math.cos(t)*w,v=Math.sin(t)*w;
-    const a=[x+.71*u,y-h*.32,z+.71*v];
-    const b=[x+1.07*u,y-h*(.47+rand()*.24),z+1.07*v];
-    const top=[x+.93*u,y+.16*h,z+.93*v];
-    const left=[x+u-v*.26,y-h*.22,z+v+u*.26],right=[x+u+v*.27,y-h*.14,z+v-u*.27];
-    tri(a,b,left,tint(col,.81));
-    tri(a,b,right,tint(col,.71));
-    tri(left,top,b,tint(col,.9+.25*rand()));
-    tri(right,top,b,tint(col,1.05+.23*rand()));
+// Preserve the surveyed planting stream, independently of the number
+// of forks or sprays. Formerly each tree consumed its own section of
+// this stream for its crown, plus a colour draw on unlabelled trees.
+function tree(x,z,h,detail=false,colour,kind) {
+  if(colour===undefined) colour=pick(greens);
+  for(let i=0;i<(detail?744:37);i++) rng();
+  const y=terrain(x,z),w=h*.023;
+  if(!kind) {
+    const n=randomStream(Math.round(x*271+z*1423))();
+    if(z>260 && z<735 && x> -350 && x<380 && shore(x,z)<21)
+      kind=n<.37?'willow':'alder';
+    else if(Math.abs(x)<35 && z>102 && z<312) kind=z<216?'lime':'chestnut';
+    else kind=n<.42?'beech':n<.68?'hornbeam':n<.91?'oak':'fir';
   }
-}
-function tree(x,z,h,detail=false,color=pick(greens)) {
-  const y=terrain(x,z)-.32,r=h*(.22+rng()*.109);
+  trees.push([x,z,w+.37]);
+  estateTree(x,y,z,h,w,kind,detail,colour);
   const close=detail && ((x> -90 && x<110 && z> -81 && z<90) || (Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<12));
-  const foliage=close && randomStream(Math.round(x*997+z*73));
-  trees.push([x,z,h*.023+.37]);
-  if(close) surface(39);
-  ring(x,y,z,h*.023,h*.64,h*.009,0x514434,detail?7:4);
   if(close) {
-    ring(x,y+.12,z,h*.034,h*.039,h*.022,0x594e3b,9);
+    const foliage=randomStream(Math.round(x*997+z*73));
+    surface(39);
     for(let i=0;i<8;i++) {
       const a=i*2.4, u=h*.03*Math.cos(a),v=h*.03*Math.sin(a);
-      const b=[x+1.23*u,y+.426,z+1.23*v];
+      const b=[x+1.23*u,y+.106,z+1.23*v];
       const t=1.55+foliage()*.89;
-      const tip=[x+t*u,y+.294,z+t*v],stem=[x+.679*u,y+.8+foliage()*.41,z+.679*v];
+      const tip=[x+t*u,y-.026,z+t*v],stem=[x+.679*u,y+.48+foliage()*.41,z+.679*v];
       for(const s of [-1,1]) {
-        const edge=[x+u-s*.37*v,y+.27,z+v+s*.37*u];
+        const edge=[x+u-s*.37*v,y-.05,z+v+s*.37*u];
         tri(stem,edge,b,s===1?0x5c4b39:0x493c2c);
         tri(b,edge,tip,0x574b37);
       }
@@ -203,28 +218,13 @@ function tree(x,z,h,detail=false,color=pick(greens)) {
       }
     }
   }
-  const leaves=winterBoughs(x,y,z,h,r,detail);
-  crown(x,y+h*.67,z,r,h*.37,color,detail?10:5);
-  if(detail) {
-    for(let i=0;i<14;i++) {
-      const t=i*2.4, spread=r*(.44+rng()*.56);
-      const cx=x+Math.cos(t)*spread,cy=y+h*(.45+rng()*.41),cz=z+Math.sin(t)*spread;
-      const width=r*(.34+rng()*.37),height=h*(.1+rng()*.12),tone=tint(color,.88+.33*rng());
-      crown(cx,cy,cz,width,height,tone);
-      if(close) spray(cx,cy,cz,width,height,tone,foliage);
-      if(i%3===0) {
-        surface(0);
-        if(close) {
-          surface(39);
-          const w=h*.011;
-          const base=i=>[x+w*Math.cos(i*TAU/5),y+h*.21,z+w*Math.sin(i*TAU/5)];
-          for(let i=0;i<5;i++) tri(base(i),base(i+1),[cx,cy,cz],0x514434);
-        }else tri([x-.2,y+h*.23,z],[x+.2,y+h*.23,z+.25],[cx,cy,cz],0x514434);
-        surface(leaves);
-      }
-    }
-  }
   surface(0);
+}
+const planted=kind=>(x,z,h,detail,colour)=>tree(x,z,h,detail,colour,kind);
+function villageTree(x,z,h,detail,colour) {
+  const n=randomStream(Math.round(x*143+z*319))();
+  const kind=bank(x,z)<16?'pollard':h>7.3?'walnut':n<.27?'pear':'apple';
+  tree(x,z,h,detail,colour,kind);
 }
 function woodland() {
   // Index the walks once, then keep every new trunk out of the gravel.
@@ -298,14 +298,14 @@ function woodland() {
       const p=a+((x-a)*i-(z-b)*offset)/d,q=b+((z-b)*i+(x-a)*offset)/d;
       if(occupied.has(key(p,q)) || bank(p,q)<.45) continue;
       if(seed()<.17 && (q> -138 || q< -244) && !(p> -559 && q<14 && q> -36))
-        tree(p,q,5+seed()*6,false,0x546d3d);
+        tree(p,q,5+seed()*6,false,0x546d3d,Math.sin(p*.52+q*.21)>.31?'pollard':'alder');
       for(let k=0;k<14;k++) {
         const u=p+seed()*1.3-.65,v=q+seed()*1.3-.65,y=terrain(u,v)-.12;
         tri([u-.11,y,v],[u+.08,y,v+.12],[u+seed()*.4,y+.46+seed()*.68,v],k%3?0x778040:0xa6a059);
       }
     }
   }
-  buildAvenue((x,z)=>occupied.has(key(x,z)),crown);
+  buildAvenue((x,z)=>occupied.has(key(x,z)));
   // Preserve the original planting seeds on the lake side and in the
   // established clumps, independent of the avenue's number of trees.
   rng=randomStream(482322461);
@@ -336,23 +336,22 @@ function woodland() {
     const a=rng()*4.9+2.3,r=4.5+rng()*5.4;
     const x=-27+r*Math.cos(a),z=255+r*Math.sin(a);
     if(Math.abs(x+27)<2.5 && z>255) continue;
-    crown(x,terrain(x,z)+.48,z,.71+rng()*.62,.65+rng()*.89,pick(greens));
-  }
-  // Reeds at the outlets, the inlet and the narrow western bays.
-  for(const [a,b] of [[-302,346],[-261,342],[-230,342],[-101,651],
-      [99,555],[143,530],[246,533],[339,528],[-318,371]]) {
-    for(let j=0;j<180;j++) {
-      const x=a+rng()*53-26,z=b+rng()*48-24,d=shore(x,z);
-      if(d< -1.2 || d>2.4 || bank(x,z)<2) continue;
-      for(let k=0;k<16;k++) {
-        const u=x+rng()*1.6-.8,v=z+rng()*1.6-.8;
-        const y=terrain(u,v)-.19;
-        tri([u-.09,y,v],[u+.09,y,v+.15],[u+rng()-.5,y+1.04+rng()*.89,v+rng()-.5],
-          pick([0xa79a53,0x666a32,0x899142,0x536831]));
-      }
-    }
+    estateTree(x,terrain(x,z),z,1.14+rng()*1.06,.043,'hazel');
   }
   surface(0);
+  // Uneven groups on the banks outside the two landings. Leave the
+  // long view through the centre of the lake open from the house.
+  const shoreSeed=randomStream(1784);
+  for(const [x,z] of [[-316,345],[-296,332],[-256,334],[-244,335],[-198,336],
+      [-157,313],[-97,301],[-89,310],[65,349],[74,358],[104,405],[118,396],
+      [171,398],[195,410],[205,417],[245,444],[266,475],[277,484],[286,542],
+      [274,543],[182,566],[170,563],[127,525],[119,516],[107,567],[93,587],
+      [-81,653],[-89,662],[-106,645],[-134,596],[-167,561],[-191,534],
+      [-226,506],[-236,499],[-273,435],[-309,403],[-318,395]]) {
+    if(occupied.has(key(x,z)) || bank(x,z)<2) continue;
+    const willow=shoreSeed()<.42;
+    tree(x,z,7+shoreSeed()*(willow?6:9),true,willow?0x879551:0x48663a,willow?'willow':'alder');
+  }
   // Keep the distant water margin independent of the court limes.
   rng=randomStream(597195348);
   for(let i=0;i<140;i++) {
@@ -368,7 +367,7 @@ function woodland() {
 
 // Plate XLV. The lime shades a seat facing the chapel forecourt.
 function chapelGrounds() {
-  tree(74.7,52,16,true,0x70863e);
+  tree(74.7,52,16,true,0x70863e,'lime');
   const [seat,start,,end]=limeSeat, level=terrain(seat,(start+end)/2);
   surface(16);
   for(const z of [start+.49,end-.49]) {
@@ -429,17 +428,21 @@ function garden() {
 
 export function buildPark() {
   meadow(); garden(); woodland(); chapelGrounds(); buildFollies();
-  buildBridges(); buildLodges(); buildMill(tree,terrain); buildFarm(tree);
+  buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'));
   buildStableDetails(tree,terrain,frame);
-  buildApproach(tree,terrain); buildChurches(tree);
-  buildHouses(tree,terrain); buildCivic(tree,terrain,frame);
+  buildApproach((x,z,h,d,c)=>tree(x,z,h,d,c,z< -250?'pollard':'lime'),terrain);
+  buildChurches(planted('lime'));
+  buildHouses(villageTree,terrain); buildCivic(villageTree,terrain,frame);
   buildIsland(terrain);
-  buildVillageEdges(tree); buildOutfarms(tree); buildValleyLand();
+  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand();
   buildWayside(terrain);
   buildBurialGround(tree);
   buildHill(tree); buildBelweder();
   buildParkSpecimens();
-  buildShrubberies(crown,terrain);
+  buildShrubberies((x,y,z,r,h,col,n,rand)=>{
+    const angle=rand()*TAU;
+    plume([x,y,z],angle,2.4*r,2.42*h,col,72+Math.floor(rand()*5),3);
+  },terrain);
   buildParkSeats(terrain);
   buildParkFlora();
   addInnYard(); addDomesticLife();
