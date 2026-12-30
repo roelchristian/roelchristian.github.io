@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {buildFountain} from '../src/fountain.js';
 import {buildChapel} from '../src/chapel-detail.js';
 import {buildRoseGarden} from '../src/rose-detail.js';
 import {buildPalaceLandscape} from '../src/palace-landscape.js';
@@ -27,6 +28,7 @@ function check(build,expected) {
   batches.clear();
   console.log(build.name,count,'triangles');
 }
+check(buildFountain,[16,18,20,21,32]);
 check(buildChapel,[11,16,17,18,30,31,32]);
 check(buildRoseGarden,[16,17,33,34,35,36]);
 check(buildPalaceLandscape,[16,33,34,35,36,38]);

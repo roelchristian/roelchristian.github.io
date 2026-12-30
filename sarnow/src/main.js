@@ -314,7 +314,7 @@ export function start() {
   }
   if(entry==='fountain') {
     const x=-1.75,z=61.5;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-51),pitch:-.065});
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-51),pitch:.065});
   }
   if(entry==='seehalle' || entry==='pavilion') {
     const x=camera.x,z=306;

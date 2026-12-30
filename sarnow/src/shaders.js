@@ -225,8 +225,9 @@ void main(){
     float r=length(p);
     // Fold the pool into sectors centred on each jet's point of impact.
     float sector=r>1.2?.52359878:1.04719755;
-    float angle=floor(atan(p.y,p.x)/sector+.5)*sector;
-    vec2 delta=p-vec2(cos(angle),sin(angle))*(r>1.2?3.06:.567);
+    float phase=r>1.2?0.:.26179939;
+    float angle=floor((atan(p.y,p.x)-phase)/sector+.5)*sector+phase;
+    vec2 delta=p-vec2(cos(angle),sin(angle))*(r>1.2?3.06:1.034);
     float w=length(delta);
     float grainA=noise(p*vec2(6.,11.)+clock*vec2(.34,1.5))-.5;
     float grainB=noise(p*vec2(16.,8.)-clock*vec2(1.,.85))-.5;
