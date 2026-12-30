@@ -1,3 +1,4 @@
+import {inscription} from './lettering.js';
 // Kaplica grobowa Sarnowskich. The sill is the datum. The old garden
 // chapel has its own vault. No individual death dates are assumed here.
 import {box,quad,tri,ring,surface,TAU,tint} from './mesh.js';
@@ -27,43 +28,6 @@ function frame(site) {
   const p=(x,y,z)=>[site.x+x,site.y+y,site.z+z];
   const b=(x,y,z,...args)=>box(...p(x,y,z),...args);
   return {p,b};
-}
-
-// All the inscriptions are made of the same short, chisel-width strokes,
-// so they remain legible in the untextured renderer as well.
-const letters={
-  A:[[0,0,3,9,6,0],[1,3,5,3]], C:[[6,8,5,9,2,9,0,7,0,2,2,0,5,0,6,1]],
-  E:[[6,9,0,9,0,0,6,0],[0,4.5,5,4.5]], I:[[1,9,5,9],[3,9,3,0],[1,0,5,0]],
-  N:[[0,0,0,9,6,0,6,9]], O:[[2,0,0,2,0,7,2,9,4,9,6,7,6,2,4,0,2,0]],
-  P:[[0,0,0,9,4,9,6,7,6,6,4,4,0,4]], R:[[0,0,0,9,4,9,6,7,6,6,4,4,0,4],[3,4,6,0]],
-  S:[[6,8,5,9,2,9,0,7,1,5.5,5,3.5,6,2,4,0,1,0,0,1]], T:[[0,9,6,9],[3,9,3,0]],
-  U:[[0,9,0,2,2,0,4,0,6,2,6,9]], W:[[0,9,1.5,0,3,6,4.5,0,6,9]], Y:[[0,9,3,5,6,9],[3,5,3,0]]
-};
-letters.Q=[...letters.O,[3,2,7,-1]];
-Object.assign(letters,{
-  D:[[0,0,0,9,3,9,6,6,6,3,3,0,0,0]], F:[[0,0,0,9,6,9],[0,5,5,5]],
-  K:[[0,0,0,9],[0,3,6,9],[2,5,6,0]], L:[[0,9,0,0,6,0]],
-  X:[[0,0,6,9],[0,9,6,0]], M:[[0,0,0,9,3,3,6,9,6,0]], Z:[[0,9,6,9,0,0,6,0]],
-  '–':[[0,4.5,6,4.5]], 0:letters.O, 1:[[1,7,3,9,3,0],[1,0,5,0]],
-  2:[[0,7,2,9,4,9,6,7,6,6,0,0,6,0]],
-  3:[[0,8,2,9,4,9,6,7,4,5,2,5],[4,5,6,3,6,2,4,0,2,0,0,1]],
-  4:[[5,0,5,9,0,3,6,3]], 5:[[6,9,0,9,0,5,4,5,6,3,6,2,4,0,1,0,0,1]],
-  6:[[5,9,3,9,0,6,0,2,2,0,4,0,6,2,6,3,4,5,2,5,0,3]], 7:[[0,9,6,9,2,0]],
-  8:[[2,5,0,7,2,9,4,9,6,7,4,5,2,5,0,3,0,2,2,0,4,0,6,2,6,3,4,5]],
-  9:[[1,0,3,0,6,3,6,7,4,9,2,9,0,7,0,6,2,4,4,4,6,6]]
-});
-letters.Ł=[...letters.L,[-1,3,4,6]];
-letters.Ę=[...letters.E,[5,0,4,-1,5,-2,6,-2]];
-export function inscription(text,point,col) {
-  [...text].forEach((c,i)=>{
-    const left=(i-(text.length-1)/2)*9-3;
-    if(c===' ') return;
-    for(const path of letters[c]) for(let j=2;j<path.length;j+=2) {
-      const x=left+path[j-2], y=path[j-1], X=left+path[j], Y=path[j+1];
-      const f=.48/Math.hypot(X-x,Y-y), u=(X-x)*f,v=(Y-y)*f;
-      quad(point(x-v,y+u),point(x+v,y-u),point(X+v,Y-u),point(X-v,Y+u),col);
-    }
-  });
 }
 
 // A round head with separate orders, seen from either side of the wall.

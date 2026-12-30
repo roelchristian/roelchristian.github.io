@@ -1,5 +1,5 @@
 import {windLibrary} from './libraryGallery.js';
-import {serviceStep,serviceFloor} from './servicePlan.js';
+import {serviceStep,serviceBase} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeStep} from './seeAccess.js';
 import {clearFloor,upper,enterStair} from './belvedere.js';
@@ -9,7 +9,7 @@ import {followRoad} from './roadFollow.js';
 import {loftHeight,onLoft,enterLoftStair} from './familyChapel.js';
 import {onDeck,enterTower} from './belfry.js';
 import {inNave,latin,family,chapelHeight} from './churchPlan.js';
-import {canStand,clamp,ground,wadeDepth,wadeLimit} from './estate.js';
+import {canStand,clamp,terrain,ground,wadeDepth,wadeLimit} from './estate.js';
 
 export const eyeHeight=mounted=>mounted?2.52:1.69;
 // Stroll, walk, brisk walk, jog and run in metres per second.
@@ -102,7 +102,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
   motion.lean=(!riding || still)?0:(motion.lean??0)*relax+extension*(1-relax);
   if(motion.lean<.001) motion.lean=0;
   if(camera.service) {
-    camera.y=serviceFloor+camera.serviceRise+eyeHeight(false);
+    camera.y=serviceBase(camera.service,terrain)+camera.serviceRise+eyeHeight(false);
     return;
   }
   if(camera.inPalace) {

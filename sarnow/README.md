@@ -108,6 +108,8 @@ In the garden chapel, pass through the altar rail and turn right. Use **E** besi
 
 The [family chapel](./?view=chapel-interior) follows Plate XLVI. Use **E** and **X** at the west porch or the east door of the [sacristy](./?view=sacristy). The central aisle leads through the altar rail. To visit the organ loft, face the altar from the west end and walk left into the spiral stair. Walk back into the stair to descend.
 
+At the [village inn](./?view=inn), follow the gravel walk under the verandah. **E** enters the [public room](./?view=inn-interior). The opening beside the counter leads to the [kitchen](./?view=inn-kitchen). A short passage at the other end serves the dining room, pantry and two bedrooms. **X** leaves at the street door or either yard door. The street front and kitchen wing follow Plate VIII. The partitions and furnishings are conjectural.
+
 The [church lane](./?view=church-lane) leaves the high road west of the village well, opposite the lane to the river gardens. Pass between the two gate piers and bear left round the tower to the west steps. [Start on horseback](./?view=church-lane&ride) with road following enabled to ride the whole approach.
 
 From the [south side](./?view=church-south) follow the nave round to the [east end](./?view=church-apse). The shingled roof follows the five faces of the chancel. Beyond the sacristy, the lane passes the [presbytery](./?view=presbytery) and its woodshed. The Holy Name over the west door, the sheltered cross on the apse and the domestic fittings are interpretations.
@@ -244,7 +246,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | parkGate.js, sarnRelief.js | Main gate, swing, ironwork, masonry and carved Sarnowski arms |
 | villagePlan.js | Street, lanes, parish boundaries and church sites |
 | houses.js | Village holdings, wells, enclosures and planting |
-| civic.js | Public buildings, inn, surgery, market and gardens |
+| civic.js | Public buildings, surgery, market and gardens |
+| innPlan.js, inn.js | Village inn, kitchen wing, street elevation, fittings and interior map |
 | churchPlan.js | Parish thresholds, west steps and interior circulation |
 | nave.js, cerkiew.js, fittings.js | Both interiors, furnishings and painted panels |
 | devotions.js, statuary.js | Latin nave furniture, Stations, painted carvings and floral arrangements |

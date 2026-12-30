@@ -7,6 +7,8 @@ import {preparePalace,palaceWindows} from './palaceRender.js';
 import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
 import {poseBuffer,poseStud} from './studMotion.js';
+import {inn,innFloor} from './innPlan.js';
+import {buildInn} from './inn.js';
 import {yardPlans} from './yardPlan.js';
 import {washSize,yardFragment} from './yardRooms.js';
 import {indoorRanges,indoorDrawer,servicePartitions,wallVisibility} from './indoorMesh.js';
@@ -563,7 +565,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         drawRoom(interior,seen);
         return;
       }
-      if(camera.service) {
+      if(camera.service && camera.service!=='inn') {
         const interior=indoor.get(camera.service);
         if(!serviceShader) {
           serviceShader=program('#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,serviceFragment);
@@ -605,6 +607,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
+      if(camera.service==='inn') {
+        gl.uniform4f(land.u.interior,inn[0],innFloor(terrain),inn[1],9);
+        drawRoom(localRoom(inn,()=>buildInn(terrain)),seen);
+        return;
+      }
       if(parish===vault) {
         gl.uniform4f(land.u.interior,vault.x, cemeterySite.y-vaultDepth,vault.z,8);
         drawRoom(localRoom(vault,buildVault),seen);

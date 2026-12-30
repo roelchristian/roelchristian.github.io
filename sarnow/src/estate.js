@@ -331,7 +331,7 @@ export const views=[
   {label:'Well',x:-676.62,z:-114.11,yaw:-2.08,pitch:.12},
   churchView,
   {label:'Cerkiew',x:-713,z:-86,yaw:.025,pitch:.21},
-  {label:'Inn',x:-653.32,z:-159.74,yaw:-.97,pitch:.095},
+  {label:'Inn',aliases:'karczma tavern public room Wirthshaus',x:-653.32,z:-159.74,yaw:-.97,pitch:.095},
   {label:'Drohobycz road',x:-596,z:-240,yaw:-2.42,pitch:.058},
   {label:'Village survey',x:-530,z:-167,y:153,yaw:-1.75,pitch:-.73},
   {label:'Forge',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},

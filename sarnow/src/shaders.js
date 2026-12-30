@@ -1,3 +1,4 @@
+import {inn} from './innPlan.js';
 import {hillSheet} from './hillWalk.js';
 const hillTrack=`
   vec2 uvHill=(pos.xz-vec2(${hillSheet.x}.,${hillSheet.z}.))/${hillSheet.span}.+.5;
@@ -460,6 +461,9 @@ void main(){
     // Diffuse light cast across the pavement by the five bays.
     float band=abs(fract((q.y-9.49+.31*q.x)/4.92+.5)-.5);
     base+=.115*(1.-smoothstep(.06,.39,band))*(1.-smoothstep(10.,14.,abs(q.y)));
+  }else if(type==41. && interior.w==9.) {
+    float sky=smoothstep(.91,1.78,pos.y-interior.y+.115*tex);
+    base=mix(vec3(.62,.66,.48),vec3(.91,.93,.95),sky)+.046*tex;
   }else if(type==41.){ // Pale, leaded panes seen from within
     vec2 pane=vec2(pos.z+pos.y,pos.z-pos.y)*2.1;
     vec2 line=abs(fract(pane)-.5);
@@ -815,7 +819,24 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
-  if(interior.w==8.) {
+  if(interior.w==9.) {
+    vec3 q=pos-interior.xyz;
+    vec2 uv=mat2(${Math.cos(inn[4])},${-Math.sin(inn[4])},${Math.sin(inn[4])},${Math.cos(inn[4])})*q.xz;
+    bool kitchen=uv.y< -5.1;
+    vec2 lamp=kitchen?vec2(-4.23,-8.43):vec2(uv.x< -8.?-10.64:uv.x< -1.?-5.48:uv.x<4.45?2.63:uv.x<8.85?6.65:11.,uv.y<0.?-2.3:2.94);
+    vec2 d=uv-lamp;
+    float glow=1.28/(1.+.42*(dot(d,d)+pow(abs(q.y-2.2),2.)));
+    vec2 a=uv-(kitchen?vec2(-6.37,-10.2):vec2(-6.9,-.32));
+    float fire=.73/(1.+1.4*dot(a,a)+1.35*pow(abs(q.y-.6),2.));
+    float band=abs(fract((uv.x+.34*uv.y)/3.+.5)-.5);
+    float sky=exp(-.47*abs((kitchen?11.6:4.95)-abs(uv.y)))*(.8+.28*(1.-smoothstep(.16,.29,band)));
+    float wash=.52+.3*sky+.087*N.y+.054*N.z;
+    lit=base*(ambientTint*wash+vec3(1.,.69,.38)*(.13+glow*(.25+.84*dusk))+fire*vec3(1.,.44,.13));
+    if(type==41.) lit=base*(ambientTint*1.19+.06);
+    if(type==62.) lit+=vec3(1.,.62,.16);
+    color=vec4(lit,1.);
+    return;
+  } else if(interior.w==8.) {
     vec3 q=pos-interior.xyz;
     vec3 a=vec3(abs(q.x)-.72,q.y-1.46,q.z+3.46);
     vec3 b=vec3(abs(q.x)-1.88,q.y-1.54,q.z-2.95);

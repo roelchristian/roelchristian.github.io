@@ -1,17 +1,19 @@
 // Village street, Plates IV, V and VII–VIII. Local u runs along the
 // frontage from left to right. Positive v points out towards the road.
+import {inn,wing,world} from './innPlan.js';
+import {innFront} from './inn.js';
 import {village} from './villagePlan.js';
 import {box,ring,quad,tri,tint,TAU,randomStream} from './mesh.js';
 
 const stone=0xaba08a, lime=0xf4e5be, oak=0x906340, timber=0x603f2b,
-  slate=0x505956, tile=0x924d35, shingle=0x745944, brass=0xe1b048;
+  slate=0x505956, tile=0x924d35, shingle=0x745944;
 const site=(u,v,w,d,angle=0)=>[...village(u,v),w,d,angle-Math.PI/2];
-const inn=site(596,521,27,10.5,.591),gate=site(629,545,9.6,7.4,.591);
+const gate=site(629,545,9.6,7.4,.591);
 const school=site(520,306,19,12),forge=site(155,409,14.2,6.6,.255);
 const doctor=site(758,626,17,10,.43), shop=site(665,583,14,8,.65);
 const office=site(301,434,19,7.6,.23), cottage=site(280,356,17,10);
 const yard=[
-  site(598,502,8.7,7.5,.591),site(584,477,16,5.7,-.98),
+  wing,site(584,477,16,5.7,-.98),
   site(618,462,23.8,7.1,.591),site(513,269,7,4.1)
 ];
 const well=site(445.5,496,3.3,3.3), pump=site(599,480,1.9,1.9);
@@ -27,6 +29,8 @@ for(const side of [-1,1]) {
   civicLots.push(offset(gate,side*3.69,0,2.15,7.5));
   civicLots.push(offset(inn,side*8.6,6.4,4,.6));
 }
+for(let j=0;j<=9;j++) civicLots.push(offset(inn,j*2.96-13.32,7.08,.29,.29));
+civicLots.push(offset(inn,8.73,10.27,4.66,.25),offset(inn,-8.42,9.74,3.46,.77));
 export const civicPaths=[
   // The broad gravel standing on both verges of the high road (V).
   [17,[[368,480],[397,488],[434,502]]],
@@ -38,6 +42,15 @@ export const civicPaths=[
   [2.3,[[645,614],[659,592]]],[1.6,[[597,487],[606,488],[627,495]]],
   [1.7,[[744,640],[736,633],[737,618]]]
 ].map(([width,p])=>[p.map(q=>village(...q)),width]);
+// Wear under the verandah, and the cart track followed by the maid
+// through the open gateway to the kitchen yard.
+for(const [w,...points] of [
+  [2.9,[-.37,10.78],[0,7.11],[0,6.2]],
+  [2.57,[-13.12,7.83],[.18,7.98],[12.83,7.84]],
+  [3.44,[17.09,24.87],[19.36,12.9],[19.79,2.6],[19.79,-4.42],[18.52,-8.04],[14.7,-12.36],[12.56,-17.86]],
+  [1.8,[17.78,-8.34],[12,-7.95],[5.84,-8.48],[1.29,-9.74]],
+  [1.46,[3,-6.32],[3,-9.09]]
+]) civicPaths.push([points.map(pair=>world(...pair)),w]);
 const lines=[
   [[529,373],[497,370],[465,312]],[[469,294],[507,254],[577,252],[598,313],[564,362],[554,365]],
   [[551,509],[595,440],[679,492],[637,559],[634,556]],
@@ -55,7 +68,7 @@ export function buildCivic(tree,terrain,frame) {
   }
   function house(lot,terrain,plaster,cover,h,n,style='window') {
     const f=local(lot,terrain),{block,bay,roof}=f,[,,w,d]=lot;
-    const rise=Math.min(4.46,d*.408),eaves=lot===inn?2.25:.7;
+    const rise=Math.min(4.46,d*.408),eaves=.7;
     block(0,-1.15,0,w+.17,1.48,d+.17,stone);
     block(0,.32,0,w,h-.32,d,plaster);
     block(0,h-.32,0,w+.32,.28,d+.3,tint(plaster,.86));
@@ -81,28 +94,7 @@ export function buildCivic(tree,terrain,frame) {
   }
 
   function publicHouse(terrain) {
-    const f=house(inn,terrain,0xf0dfbc,shingle,3.65,9,'shutter');
-    const {p,block}=f;
-    // Nine bays, the two little dormers and benches beneath the verandah.
-    block(0,3.31,7.08,27.5,.22,.22,oak);
-    for(let j=0;j<=9;j++) {
-      const u=j*2.96-13.32;
-      block(u,-.26,7.08,.18,3.7,.18,oak);
-      block(u,-.3,7.08,.36,.66,.36,stone);
-      for(const s of [-1,1]) {
-        quad(p(u,2.68,7.08),p(u,2.93,7.08),p(u+s*.52,3.36,7.08),p(u+s*.72,3.36,7.08),oak);
-      }
-    }
-    for(const s of [-1,1]) {
-      bench(f,8.6*s,6.4,4);
-      const u=4.57*s;
-      block(u,5.13,4.19,.98,1.06,1.7,timber);
-      block(u,5.21,5.05,.73,.86,.06,0x47514c);
-      block(u,5.18,5.1,.07,.99,.07,lime);
-      tri(p(u-.87,6.18,5.2),p(u+.87,6.18,5.2),p(u,6.88,5.2),lime);
-      for(const k of [-1,1]) quad(p(u+.89*k,6.18,5.22),p(u,6.92,5.22),p(u,6.92,1.6),p(u+.89*k,6.18,1.6),timber);
-    }
-    for(let j=0;j<12;j++) ring(...p(-4.45+.45*Math.cos(j*TAU/12),2.48+.45*Math.sin(j*TAU/12),7.27),.18,.22,.14,j%3?0x495524:brass,6);
+    innFront(terrain,frame);
     // The leaves are drawn back against the sides of the cart passage.
     const g=local(gate,terrain);
     g.roof(0,3.96,0,10,8.2,2.93,6.6,.1,shingle);
@@ -206,7 +198,7 @@ export function buildCivic(tree,terrain,frame) {
   smith.block(-4.3,6.85,-.51,1.78,.25,1.6,stone);
   smith.block(3.2,.13,4.4,.62,.56,.58,timber);
   smith.block(3.2,.67,4.4,1.03,.29,.41,0x373933);
-  yard.forEach((lot,i)=>house(lot,terrain,i?oak:lime,shingle,3.23,1,'barn'));
+  for(const lot of yard.slice(1)) house(lot,terrain,oak,shingle,3.23,1,'barn');
   drawWell(well,terrain,1.65);
   drawWell(pump,terrain,.95);
   carts.forEach((lot,i)=>cart(lot,terrain,i));

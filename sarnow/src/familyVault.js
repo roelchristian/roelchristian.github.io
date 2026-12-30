@@ -2,7 +2,7 @@
 // ledger in the chapel pavement. The palace crypt is a separate building.
 import {box,quad,surface,tint,ring} from './mesh.js';
 import {bronze,candle,gold} from './fittings.js';
-import {inscription} from './funeraryChapel.js';
+import {inscription} from './lettering.js';
 import {carveShield} from './sarnRelief.js';
 
 export const vaultDepth=3.42;

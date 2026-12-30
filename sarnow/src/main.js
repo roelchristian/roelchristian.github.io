@@ -1,7 +1,7 @@
 import {telescope} from './telescope.js';
 import {northViews} from './northViews.js';
 import {yardPlans,yardViews} from './yardPlan.js';
-import {serviceDoor,serviceDoors,crossService,serviceFloor} from './servicePlan.js';
+import {serviceDoor,serviceDoors,crossService,serviceBase} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
 import {openJournal} from './journal.js';
@@ -252,7 +252,7 @@ function passDoor(site) {
   motion={};
   Object.assign(camera,site.service?crossService(camera,site):site.see?crossSee(camera,site):site.palace?crossPalace(!camera.inPalace,site):crossThreshold(site.upper?camera.parish===site.upper:!camera.inChurch,site),{water:'',wake:0});
   updateDoor(true);
-  camera.y=eyeHeight(camera.mounted)+(camera.service?serviceFloor:camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?22:camera.inChurch?churchFloor(camera.parish,camera.x,camera.z,terrain):ground(camera.x,camera.z));
+  camera.y=eyeHeight(camera.mounted)+(camera.service?serviceBase(camera.service,terrain):camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?22:camera.inChurch?churchFloor(camera.parish,camera.x,camera.z,terrain):ground(camera.x,camera.z));
   canvas.focus({preventScroll:true});
 }
 if(door) door.onclick=useDoor;
@@ -580,7 +580,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const entry=params.get('view');
   riding=params.has('ride');
   const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
-  Object.assign(destinations,{crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
+  Object.assign(destinations,{inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
   const garden=gardenViews.find(v=>v.slug===entry) ||
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
   const yard=yardPlans.get(entry==='stables-interior'?'stable':entry?.replace(/-interior$/,''));
@@ -609,6 +609,10 @@ async function openTour(recovery,webgl,progress,recover) {
   if(entry==='kitchen'||entry==='annexe'||entry==='annex') {
     passDoor(serviceDoors.find(d=>d.service===(entry==='kitchen'?'kitchen':'annexe')));
     if(entry==='kitchen') Object.assign(camera,{x:54.15,z:-36.2,yaw:2.61,pitch:-.14});
+  }
+  if(entry==='inn-interior' || entry==='inn-kitchen') {
+    passDoor(serviceDoors.find(d=>d.label===(entry==='inn-kitchen'?'Inn kitchen':'Inn')));
+    if(entry==='inn-interior') camera.yaw-=.87;
   }
   if(entry==='funerary-interior' || entry==='family-vault') passDoor(funeral);
   if(entry==='family-vault') passDoor(vaultHatch);

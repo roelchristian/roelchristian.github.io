@@ -20,6 +20,7 @@ import {buildFuneraryInterior,altarpiece} from './funeraryChapel.js';
 import {family,funeral,crypt,vault,funeralSite} from './churchPlan.js';
 import {buildFamilyChapel} from './familyChapel.js';
 import {poseBuffer,poseStud,bindStud,padStud,studPoint,firstJoint} from './studMotion.js';
+import {buildInn} from './inn.js';
 import {yardPlans} from './yardPlan.js';
 import {buildYard} from './yardRooms.js';
 import {buildService} from './serviceInterior.js';
@@ -354,7 +355,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       doors(x,z,still,camera.palaceRise,visible);
       // Use the same park and lake behind open casements in software.
       if(throughWindow) for(const mesh of land) draw(mesh,null,false,true);
-    } else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
+    } else if(service==='inn') draw(room(service,()=>buildInn(terrain)));
+    else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
     else if(parish===vault) draw(room('vault',()=>buildFamilyVault(chapel)));
     else if(parish===crypt) draw(room('crypt',buildCrypt));
     else if(parish===funeral) draw(room('funeral',()=>buildFuneraryInterior(chapel)));

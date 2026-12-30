@@ -1,8 +1,10 @@
+import {doors as innDoors,innFloor,innMap,innRoom,walkInn} from './innPlan.js';
 import {yardDoors,yardPlans,yardStep,yardRoom,yardMap} from './yardPlan.js';
 
 // XLII–XLIII. Local metres east and south of the north-west corner.
 // Walls, thresholds and furniture are shared by the walk, mesh and maps.
 export const serviceFloor=22.29, flight=3.32;
+export const serviceBase=(id,terrain)=>id==='inn'?innFloor(terrain):serviceFloor;
 function floor(id,north,west,w,d,upper=false) {
   const walls=[],doors=[],windows=[],rooms=[],items=[],lamps=[];
   const p={id,north,west,w,d,upper,walls,doors,windows,rooms,items,lamps,
@@ -139,17 +141,20 @@ function lodging(upper) {
   return p;
 }
 export const kitchen=cookhouse(), lower=lodging(false), upper=lodging(true);
-export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side).concat(yardDoors);
+export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side).concat(yardDoors,innDoors);
 export const servicePlan=c=>c.service==='kitchen'?kitchen:c.serviceRise>=flight/2?upper:lower;
 export function serviceRoom(c) {
+  if(c.service==='inn') return innRoom(c);
   if(yardPlans.has(c.service)) return yardRoom(yardPlans.get(c.service),c);
   const p=servicePlan(c),e=p.west-c.z,s=c.x-p.north;
   return p.rooms.find(r=>e>=r.l&&e<=r.r&&s>=r.n&&s<=r.s)?.name??'Annexe passage';
 }
 export function serviceDoor(c,survey) {
-  if(survey||c.boat||c.inSee||c.inPalace||c.inChurch||c.serviceRise>0||c.x<3||c.x>275||c.z< -365||c.z> -14) return;
+  if(survey||c.boat||c.inSee||c.inPalace||c.inChurch||c.serviceRise>0) return;
+  const village=c.x< -650 && c.x> -700 && c.z> -200 && c.z< -150;
+  if(!village && (c.x<3||c.x>275||c.z< -365||c.z> -14)) return;
   let best,nearest=Infinity;
-  for(const site of serviceDoors) {
+  for(const site of village?innDoors:serviceDoors) {
     if(c.service&&c.service!==site.service) continue;
     const {x,z,dx,dz,width}=site;
     const a=c.x-x,b=c.z-z,forward=(c.service?-1:1)*(a*dx+b*dz);
@@ -171,6 +176,7 @@ export function crossService(c,site) {
 // A continuous walking surface runs over the two ten-tread flights.
 // The height check closes the drop at the upper landing and the underside.
 export function serviceStep(c,x,z) {
+  if(c.service==='inn') return c.serviceRise===0 && walkInn(x,z);
   if(yardPlans.has(c.service)) return c.serviceRise===0 && yardStep(yardPlans.get(c.service),x,z);
   const p=servicePlan(c),e=p.west-z,s=x-p.north;
   if(e<.65||e>p.w-.65||s<.65||s>p.d-.65) return false;
@@ -189,6 +195,7 @@ export function serviceStep(c,x,z) {
   return true;
 }
 export function serviceMap(ctx,c,camera) {
+  if(camera.service==='inn') return innMap(ctx,c,camera);
   if(yardPlans.has(camera.service)) return yardMap(yardPlans.get(camera.service),ctx,c,camera);
   const p=servicePlan(camera);
   ctx.translate(camera.z-p.west,p.north-camera.x);
