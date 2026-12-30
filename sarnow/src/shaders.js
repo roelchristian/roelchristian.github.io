@@ -122,6 +122,7 @@ ${windGLSL}
 layout(location=0) in vec3 vertex;
 layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
+layout(location=4) in vec4 bough; // bearing, ground, inverse height, leaf threshold
 layout(location=3) in vec4 stem; // negative for woodland, >=2 for peonies, +1 elsewhere
 out vec3 pos, n;
 // Each triangle repeats its material and room. Ordinary varyings avoid
@@ -145,7 +146,8 @@ void main(){
   float kind=paint.a;
   // Palace upholstery and books share material indices with outdoor plants.
 #ifndef PALACE_INTERIOR
-  if(kind==94.) kind=70.+floor(10.*fract(dot(stem.xz,vec2(.3187,.2131))));
+  bool attached=bough.z>0.;
+  if(kind==94.) kind=attached?bough.w:70.+floor(10.*fract(dot(stem.xz,vec2(.3187,.2131))));
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
      (kind==21. && (frostShutdown || ordinal<106. || ordinal>304.)) || // jets
      (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
@@ -268,7 +270,7 @@ void main(){
     room=0.;
   }
   if(stem.w<0.) {
-    float turn=dot(stem.xz,vec2(.78,.57));
+    float turn=attached?bough.x:dot(stem.xz,vec2(.78,.57));
     mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
     pos.xz=rot*pos.xz;
     n.xz=rot*n.xz;
@@ -278,6 +280,11 @@ void main(){
     pos.xz*=vec2(1.+.31*vigour,1.-.19*vigour);
     pos.xz+=max(pos.y,0.)*vec2(.103*vigour,.049*(fract(turn*1.97)-.5));
     pos=stem.xyz-pos*stem.w;
+    if(attached) {
+      float level=clamp((pos.y-bough.y)*bough.z,0.,1.);
+      bend=floor(9.*level*(.22+.78*level)+.5)/9.;
+      if(kind==39.) pictureUV.y=bend;
+    }
     pigment.rgb*=.91+.19*cos(turn*3.1);
     if(paint.a==3.) pigment.r+=.044*sin(turn);
   }
@@ -1468,6 +1475,17 @@ void main(){
       float cracks=noise(p*vec2(57.,6.)+vec2(1.62*curve+.24*tex,0.));
       float cleft=1.-smoothstep(.12,.34,.45*cracks+.55*furrow);
       base+=nearBark*(.071*(cracks-.5)-rough*.143*cleft);
+      if(detailed && d<25.) {
+        // Scaly ridges on rough bark, finer horizontal lenticels on birch.
+        float flake=noise(p*vec2(18.,7.)+vec2(curve,cracks)*.71);
+        float seam=1.-smoothstep(.17,.4,furrow*.61+flake*.39);
+        float lenticel=smoothstep(.73,.91,noise(p*vec2(11.,108.)+curve));
+        float silver=smoothstep(.51,.76,base.r)*step(4.5,pictureUV.x);
+        float glint=dot(sun.xz,vec2(N.z,-N.x))*shadow*strength;
+        float ridge=noise(p*vec2(32.,2.9)+vec2(1.35*curve+.36,0.))-furrow;
+        base+=(1.-smoothstep(9.,25.,d))*mix(rough*(.23*ridge*glint-.119*seam+.083*(flake-.5)),
+          -.29*lenticel+.062*(flake-.5),silver);
+      }
       float lichen=smoothstep(.55,.77,noise(p*4.)+.28*tex+.19*curve);
       float damp=(1.-smoothstep(0.,.17,pictureUV.y))*(.66+.34*N.x);
       base=mix(base,vec3(.33,.378,.205)+tex*.11,nearBark*lichen*(.24+.5*damp));

@@ -839,7 +839,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105));
       if(camera.detailed && !reflect && !enclosed && !camera.inSee && !parish)
-        drawBotany(x,z);
+        drawBotany(x,z,landscape,yaw,pitch,fx);
       // Test the skiffs at their current positions. The moving hulls receive
       // the cached shadows but never leave silhouettes at their old moorings.
       for(const boat of boats) {

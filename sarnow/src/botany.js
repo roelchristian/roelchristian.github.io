@@ -1,7 +1,7 @@
 import {sapling,spacing} from './woodland.js';
 // Keep the surveyed planting positions. Only the little terminal shoots
 // and the sward are instanced, using the landscape shader's stem transform.
-import {localMesh,treeWind,tri,quad,tint,surface,randomStream,TAU} from './mesh.js';
+import {localMesh,treeWind,tri,quad,tint,surface,randomStream,TAU,unit,cross} from './mesh.js';
 import {grassWind,flowerWind} from './herbs.js';
 import {spray} from './canopy.js';
 
@@ -15,13 +15,20 @@ function plant(name,x,y,z,size) {
   let points=patch.get(name);
   if(!points) patch.set(name,points=[]);
   points.push(x,y,z,size);
+  return points;
 }
 export function sward(x,y,z,h) {
   if(h<.11) plant('lawn',x,y,z,h/.075);
   else plant('grass',x,y,z,Math.min(1.65,h/.29));
 }
-export function shoot(kind,p,h) {
-  plant(kind,...p,Math.min(1.38,h/15));
+export function roots(x,y,z,w) {
+  if(w>.09) plant('roots',x,y,z,Math.min(1.65,w/.35));
+}
+export function shoot(kind,p,h,angle,base,leaf=69) {
+  // A second instance attribute ties the branch to the bearing, wind
+  // gradient and exact date of leaf fall of its supporting tree.
+  const points=plant(kind,...p,Math.min(1.45,h/14));
+  points.push(angle,base,1/h,leaf);
 }
 
 const {sin,cos}=Math;
@@ -129,31 +136,130 @@ export function grassFan(x=0,y=0,z=0,seed=1832,mown=false) {
   }
 }
 
-// A crooked extension with a three-sided taper. Fine laterals remain
-// when their terminal leaf sprays drop in autumn.
+// Carry a continuous triangular section through each bend. The transverse
+// axes are perpendicular to the local tangent, even on pendant switches.
+function branch(points,widths,azimuth,bark) {
+  const across=[-sin(azimuth),0,cos(azimuth)];
+  let last;
+  for(let j=0;j<points.length;j++) {
+    const p=points[j],w=widths[j];
+    if(!w) {
+      for(let i=0;i<3;i++) tri(last[i],last[(i+1)%3],p,bark);
+      break;
+    }
+    const before=points[Math.max(0,j-1)],after=points[Math.min(points.length-1,j+1)];
+    const axis=unit(after.map((v,k)=>v-before[k]));
+    const up=unit(cross(axis,across)),side=cross(up,axis);
+    const ring=[];
+    for(let i=0;i<3;i++) {
+      const a=i*TAU/3+.16*j;
+      ring.push(p.map((v,k)=>v+w*(up[k]*cos(a)+side[k]*sin(a))));
+    }
+    if(last) for(let i=0;i<3;i++) {
+      const next=(i+1)%3;
+      quad(last[i],last[next],ring[next],ring[i],tint(bark,i===1?.77:1.04));
+    }
+    last=ring;
+  }
+}
+
+// Fold each blade along its midrib. Horse chestnut leaflets spread
+// from one point, whereas willow leaves alternate down a hanging shoot.
+function terminal(name,p,a,r,green,threshold) {
+  const palm=name==='chestnut',silver=name==='birch';
+  const droop=name==='willow'||name==='pollard';
+  const count=palm?5:droop?4:3;
+  surface(threshold);
+  for(let j=0;j<count;j++) {
+    const t=a+(palm?(j-2)*.61:j*2.39);
+    const base=droop?step(p,a,.017*j,-.091*r*j):p;
+    const len=(palm?.211:droop?.168:silver?.078:.129)*r*(.89+.17*cos(j*3.6));
+    const lift=len*(droop?-1.06:.33*sin(t*2.8)-.18);
+    const mid=step(base,t,len*.54,lift*.37+.105*len);
+    const tip=step(base,t,len,lift);
+    const width=len*(droop?.093:palm?.19:.35);
+    for(const s of [-1,1]) {
+      const edge=step(mid,t+s*1.57,width,-.109*len);
+      const tone=tint(green,1+.18*s);
+      tri(base,mid,edge,tint(green,.71),green,tone);
+      tri(edge,mid,tip,tone,green,tint(green,1.29));
+    }
+  }
+  surface(39);
+}
+
 export function branchFan(name,root=[0,0,0],angle=0,scale=1,threshold=94) {
-  const fir=name==='fir'||name==='spruce',pendant=name==='willow'||name==='pollard';
-  const oak=name==='oak',bark=oak?0x554231:0x65543f;
-  const green=fir?0x385b3f:pendant?0x85964f:oak?0x5c7032:0x617b39;
+  const spruce=name==='spruce',fir=name==='fir'||spruce||name==='yew';
+  const pendant=name==='willow'||name==='pollard',birch=name==='birch';
+  const oak=name==='oak',steep=name==='hornbeam'||name==='pear';
+  const bark=oak?0x53412e:birch?0x776954:name==='beech'?0x736c60:0x60503b;
+  const green=fir?0x355a41:pendant?0x849953:oak?0x586e31:birch?0x839847:
+    name==='chestnut'?0x47692e:name==='copper'?0x713e3a:0x63803b;
+  const reach=scale*(oak?1.54:pendant?.83:steep?.88:1.21);
+  const rise=pendant?-1.94:birch?-.76:spruce?-.49:fir?.06:oak?.36:steep?1.29:.65;
   surface(39);
   for(let j=0;j<3;j++) {
-    const a=angle+j*2.31,r=scale*(.75+.19*cos(4*j));
-    const rise=pendant?-1.32:fir?-.24:oak?.38:name==='hornbeam'?.97:.65;
-    const mid=step(root,a,r*.57,r*rise*.35);
-    const end=step(mid,a+.42*sin(j+1),r*.58,r*rise*.65);
-    const edge=(p,i,w)=>step(p,a+1.57,scale*w*cos(i*TAU/3),scale*w*sin(i*TAU/3));
-    for(let i=0;i<3;i++) {
-      const l=edge(mid,i,.017),b=edge(mid,i+1,.017);
-      quad(edge(root,i,.033),edge(root,i+1,.033),b,l,bark);
-      tri(l,b,end,bark);
-    }
+    const a=angle+(j-1)*(fir?.74:1.09),r=reach*(j===1?1.13:j===0?.87:.74);
+    const crook=(j===0?-1:1)*(oak?.68:.32);
+    const h=r*(rise+.12*sin(j*4.7+angle));
+    const mid=step(root,a+crook,r*.42,h*(pendant?.13:oak?.19:.43));
+    const fork=step(mid,a-crook*.8,r*.37,h*.31);
+    const end=step(fork,a+.31,r*(pendant?.09:.33),h*(pendant?.64:.34));
+    branch([root,mid,fork,end],[.047*scale,.031*scale,.018*scale,0],a,bark);
+    // A finer plane crosses the terminal spray, breaking the silhouette
+    // from below as the rider passes under the bough.
+    const tile=fir?1:pendant?2:0;
+    spray(...end,r*.91,r*(pendant?1.46:fir?.39:.74),green,a+1.57,fir?1.16:.36,tile,threshold);
+    spray(...end,r*.66,r*.68,tint(green,.92),a-.23,pendant?.13:1.19,tile,threshold);
     for(const s of [-1,1]) {
-      const t=a+s*.92,tip=step(mid,t,r*.6,r*rise*(s>0?.42:.83));
-      for(const u of [t,t+1.57]) tri(step(mid,u,.017,0),step(mid,u,-.017,0),tip,bark);
-      const spur=step(tip,t-.5*s,r*.29,r*rise*.35);
-      tri(step(tip,t,.011,0),step(tip,t,-.011,0),spur,bark);
-      spray(...tip,r*.86,r*(pendant?1.22:.63),tint(green,1+.12*s),t, fir?1.12:.47*s,fir?1:pendant?2:0,threshold);
+      const t=a+s*(fir?1.35:.99),joint=s<0?mid:fork;
+      const span=r*(fir?.69:pendant?.37:.61);
+      const elbow=step(joint,t,span*.59,h*.16);
+      const tip=step(elbow,t+s*.42,span*(pendant?.13:.46),h*(pendant?.65:.36));
+      branch([joint,elbow,tip],[.022*scale,.012*scale,0],t,bark);
+      const spur=step(elbow,t-s*1.24,span*.49,h*.26+.087*r);
+      branch([elbow,spur],[.011*scale,0],t-s*1.24,bark);
+      spray(...tip,r*.86,r*(pendant?1.33:fir?.47:.69),tint(green,1+.11*s),t,
+        fir?1.17:pendant?.13:.53*s,tile,threshold);
+      if(fir) {
+        // Comb-like lateral sprays, with the lower spruce tips bent down.
+        for(let k=0;k<4;k++) {
+          const base=elbow.map((v,i)=>v+(tip[i]-v)*k*.25);
+          const b=t+(k%2?1:-1)*1.06;
+          const q=step(base,b,r*.25,r*(spruce?-.36:-.08));
+          tri(step(base,t,.009,0),step(base,t,-.009,0),q,bark);
+          spray(...q,r*.47,r*.3,tint(green,.88+.067*k),b,spruce?.31:1.27,1);
+        }
+      } else {
+        terminal(name,spur,t-s*1.24,scale,green,threshold);
+        if(pendant) {
+          const tail=step(tip,t,.068*r,-.49*scale);
+          branch([tip,tail],[.009*scale,0],t,bark);
+          terminal(name,tip,t,scale,green,threshold);
+        }
+      }
     }
+  }
+}
+
+// Buttress ribs sweep down and split before disappearing into the soil.
+// Width, turn and spacing vary with the trunk and its planting position.
+export function rootFlare(w=.35,bark=0x534334) {
+  surface(39);
+  for(let i=0;i<7;i++) {
+    const a=i*TAU/7+.21*cos(4*i),length=w*(2.35+.85*sin(3.7*i));
+    const at=(r,h,b)=>step(step([0,0,0],a,r,h*w),a+1.57,b*w,0);
+    const top=at(.69*w,2.58+.63*sin(i*3),0),knee=at(1.38*w,.55,.07);
+    const toe=at(length,.075,.29*sin(i)),buried=at(length+.94*w,-.63,-.06);
+    for(const s of [-1,1]) {
+      const base=at(.71*w,-.54,s*.57),foot=at(1.49*w,-.29,s*.38);
+      const outer=at(length,-.31,.29*sin(i)+s*.22);
+      tri(base,top,knee,tint(bark,.76),bark,tint(bark,1.14));
+      tri(base,knee,foot,bark);
+      quad(foot,knee,toe,outer,tint(bark,1+.13*s));
+      tri(toe,outer,buried,bark);
+    }
+    branch([knee,at(length*.94,.038,.72),at(length+.53*w,-.43,1.26)],[w*.18,w*.109,0],a,bark);
   }
 }
 
@@ -165,30 +271,40 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
   function layer(name,range,limit,branch=false) {
     layers.set(name,{range,limit,branch,bins:Array.from({length:12},()=>[])});
   }
+  layer('roots',27,40);
   layer('grass',30,320);
   layer('lawn',22,300);
   layer('box',33,380);
   layer('bush',42,82);
   for(const name of blooms) layer(name,38,44);
-  let lastX=Infinity,lastZ=Infinity;
+  let lastX=Infinity,lastZ=Infinity,lastYaw=0,lastPitch=0,lastFov;
+  const bounds={};
   function model(name) {
-    const limit=layers.get(name)?.limit??104;
+    const layer=layers.get(name),limit=layer?.limit??49;
+    const stride=layer?.branch?8:4;
     const b=localMesh(()=>{
-      if(name==='box'||name==='bush') treeWind('hazel',0,1,()=>leafyShoot(name==='box'));
+      if(name==='roots') treeWind('oak',0,16,()=>rootFlare());
+      else if(name==='box'||name==='bush') treeWind('hazel',0,1,()=>leafyShoot(name==='box'));
       else if(blooms.includes(name)) flowerClump(name);
       else if(name==='lawn') grassFan(0,0,0,2871,true);
       else if(name==='grass') grassFan();
       else if(name.startsWith('wood:')) woodlandDetail(name.slice(5));
-      else treeWind(name,-8,15,()=>branchFan(name));
+      else treeWind(name==='copper'?'beech':name,-8,15,()=>branchFan(name));
     });
     upload(b);
-    b.points=new Float32Array(limit*4);
+    b.stride=stride;
+    b.points=new Float32Array(limit*stride);
     b.instances=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,b.instances);
     gl.bufferData(gl.ARRAY_BUFFER,b.points.byteLength,gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(3);
     gl.vertexAttribDivisor(3,1);
-    gl.vertexAttribPointer(3,4,gl.FLOAT,false,16,0);
+    gl.vertexAttribPointer(3,4,gl.FLOAT,false,stride*4,0);
+    if(stride===8) {
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribDivisor(4,1);
+      gl.vertexAttribPointer(4,4,gl.FLOAT,false,32,16);
+    }
     b.used=0;
     models.set(name,b);
     return b;
@@ -209,28 +325,39 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
       m.points[m.used++]=-t.scale;
     }
   }
-  return (x,z)=>{
-    // Reuse batches while looking around. Scale out the outer ring
-    // before retiring instances, with a hard ceiling even in dense stands.
-    if((x-lastX)**2+(z-lastZ)**2>.09) {
-      lastX=x;lastZ=z;
+  return (x,z,seen,yaw=0,pitch=0,fov=0)=>{
+    // Leave room beyond the field of view for motion between updates,
+    // especially for the lower boughs directly over a rider's head.
+    if((x-lastX)**2+(z-lastZ)**2>.09 || Math.abs(yaw-lastYaw)>.12 ||
+       Math.abs(pitch-lastPitch)>.12 || lastFov!==fov) {
+      lastX=x;lastZ=z;lastYaw=yaw;lastPitch=pitch;lastFov=fov;
       for(const [name,b] of models) if(!name.startsWith('wood:')) b.used=0;
       woods(x,z);
       for(const {bins} of layers.values()) for(const bin of bins) bin.length=0;
       // Keep a single upper bound even where several colonies overlap.
       let remaining=84000,shoots=0;
-      for(const b of models.values()) remaining-=b.used/4*b.count/3;
+      for(const b of models.values()) remaining-=b.used/b.stride*b.count/3;
       for(let i=cell(x-52);i<=cell(x+52);i++) for(let j=cell(z-52);j<=cell(z+52);j++) {
         const patch=cells.get(key(i,j));
         if(!patch) continue;
         for(const [name,points] of patch) {
           if(!layers.has(name)) layer(name,52,104,true);
-          const {bins,range}=layers.get(name);
-          for(let k=0;k<points.length;k+=4) {
+          const {bins,range,branch}=layers.get(name);
+          for(let k=0;k<points.length;k+=branch?8:4) {
             const dx=x-points[k],dz=z-points[k+2],d=dx*dx+dz*dz;
             if(d>=range*range) continue;
-            const f=Math.sqrt(d)/range,t=Math.min(1,(1-f)*2.7);
-            bins[Math.min(11,Math.floor(f*12))].push(points[k],points[k+1],points[k+2],-points[k+3]*t*t*(3-2*t));
+            const distance=Math.sqrt(d);
+            if(seen && distance>4) {
+              const pad=(branch?5.8:2.4)+.22*distance;
+              bounds.l=points[k]-pad;bounds.r=points[k]+pad;
+              bounds.b=points[k+1]-pad;bounds.t=points[k+1]+pad;
+              bounds.n=points[k+2]-pad;bounds.f=points[k+2]+pad;
+              if(!seen(bounds)) continue;
+            }
+            const f=distance/range,t=Math.min(1,(1-f)*2.7);
+            const bin=bins[Math.min(11,Math.floor(f*12))];
+            bin.push(points[k],points[k+1],points[k+2],-points[k+3]*t*t*(3-2*t));
+            if(branch) bin.push(points[k+4],points[k+5],points[k+6],points[k+7]);
           }
         }
       }
@@ -239,11 +366,11 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
         if(!bin.length) continue;
         if(branch && shoots>=320) continue;
         const b=models.get(name)??model(name);
-        const n=Math.min(bin.length,b.points.length-b.used,branch?(320-shoots)*4:Infinity,
-          4*Math.floor(remaining*3/b.count));
-        remaining-=n/4*b.count/3;
+        const n=Math.min(bin.length,b.points.length-b.used,branch?(320-shoots)*b.stride:Infinity,
+          b.stride*Math.floor(Math.max(0,remaining)*3/b.count));
+        remaining-=n/b.stride*b.count/3;
         for(let k=0;k<n;k++) b.points[b.used++]=bin[k];
-        if(branch) shoots+=n/4;
+        if(branch) shoots+=n/b.stride;
       }
       for(const b of models.values()) if(b.used) {
         gl.bindBuffer(gl.ARRAY_BUFFER,b.instances);
@@ -252,7 +379,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
     }
     for(const b of models.values()) if(b.used) {
       gl.bindVertexArray(b.vao);
-      commands.drawArraysInstanced(gl.TRIANGLES,0,b.count,b.used/4);
+      commands.drawArraysInstanced(gl.TRIANGLES,0,b.count,b.used/b.stride);
     }
   };
 }

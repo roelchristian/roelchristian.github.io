@@ -1,4 +1,4 @@
-import {branchFan,grassFan} from './botany.js';
+import {branchFan,grassFan,rootFlare} from './botany.js';
 import {treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
@@ -172,6 +172,7 @@ function tree(name,close) {
 export function woodlandDetail(name) {
   const {base,h,w,r,bark}=trees[name],fir=name==='fir';
   treeWind(name,0,h,()=>{
+    rootFlare(w,bark);
     surface(39);
     for(let i=0;i<4;i++) {
       const a=1.17+i*2.4,y=base+.78*i;

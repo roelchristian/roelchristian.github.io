@@ -1,4 +1,4 @@
-import {shoot,sward} from './botany.js';
+import {roots,shoot,sward} from './botany.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
@@ -350,6 +350,7 @@ function growLime(rand,x,y,z,h,open) {
   surface(39);
   ring(x,y,z,trunk*1.65,.43,trunk,0x544431,10);
   ring(x,y+.43,z,trunk,h*.54,trunk*.58,0x60503c,10);
+  roots(x,y,z,trunk);
   const leaves=winterBoughs(x,y,z,h*.87,r*.81,true);
   plume([x,y+.66*h,z],detail()*TAU,r*1.79,h*.7,tint(hue,.84),leaves);
   for(let i=0;i<21;i++) {
@@ -362,7 +363,7 @@ function growLime(rand,x,y,z,h,open) {
       const elbow=[x+.53*d*sin(a+.23),b[1]+.38*(k-b[1]),z+.53*d*cos(a+.23)];
       surface(39);
       bough(b,elbow,trunk*.57,trunk*.31,0x51402c);
-      shoot('lime',fork,h);
+      shoot('lime',fork,h,Math.PI/2-a,y,leaves);
       bough(elbow,fork,trunk*.31,.019,0x67553e);
       surface(leaves);
     }

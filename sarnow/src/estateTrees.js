@@ -1,4 +1,4 @@
-import {shoot,bush} from './botany.js';
+import {roots,shoot,bush} from './botany.js';
 // Each profile describes the mature half-spread, the first fork and the
 // turn of the lower scaffold branches. Heights come from the estate plans.
 import {treeWind,tri,quad,ring,tint,randomStream,surface,TAU,unit,cross} from './mesh.js';
@@ -76,6 +76,7 @@ function stem(foot,base,top,w,phase,bark,n,washed) {
 function conifer(x,y,z,h,w,detail,rng,spruce) {
   const hue=tint(spruce?0x42645a:0x355637,.83+.29*rng()),phase=TAU*rng();
   const count=detail?30:9;
+  roots(x,y,z,w);
   surface(39);
   ring(x,y-.5,z,w,h+.4,.012,0x594637,detail?7:4);
   for(let i=0;i<count;i++) {
@@ -84,7 +85,7 @@ function conifer(x,y,z,h,w,detail,rng,spruce) {
     const p=[x,y+h*((spruce?.12:.22)+(spruce?.83:.73)*t),z];
     const tip=step(p,a,d,d*(spruce?-.24+.46*t:.04+.21*t));
     const col=tint(hue,.73+.45*t+.21*rng());
-    if(i<6) shoot(spruce?'spruce':'fir',tip,h);
+    if(i<12 && (detail || i<5)) shoot(spruce?'spruce':'fir',tip,h,a,y);
     if(detail && i<13) {
       const joint=step(p,a,d*.64,d*(spruce?-.26:-.065));
       limb(p,joint,w*(.28-.15*t),w*.085,0x4c3c2d,3);
@@ -123,6 +124,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
   const fork=pollard?Math.min(2.45,h*.37):h*(profile.fork+.038*rng());
   const count=detail?10:5,base=[x,stool?y-.13:y+fork,z],top=[x,y+h*.93,z];
   const trunk=pollard?Math.max(.24,w*1.48):w;
+  if(!stool && !fruit) roots(x,y,z,trunk);
   if((detail || fruit) && !stool && !pollard) {
     const lean=h*(fruit?.046:.029)*sin(phase*3);
     base[0]+=lean*cos(phase);base[2]+=lean*sin(phase);
@@ -154,7 +156,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
     const end=step(base,a,reach,lift);
     const bend=step(start,a+(rng()-.5)*.87,reach*(pollard?.23:.51),
       (end[1]-start[1])*profile.bend);
-    if(i<6 && !stool) shoot(kind,end,h);
+    if(!stool) shoot(kind,end,h,a,y,leaf);
     const thick=trunk*(pollard?.23:.52-.28*f);
     if(detail || fruit || pollard) {
       limb(start,bend,thick,thick*.59,bark,detail?4:3);

@@ -1,3 +1,4 @@
+import {roots,shoot} from './botany.js';
 // Open-grown trees on the two sides of the lime drive. Keep the centre
 // of the lower lawn open from the mill fork to the bend above the house.
 import {toHill} from './grounds.js';
@@ -56,6 +57,8 @@ function growSpecimen(kind,x,z,h) {
   const stem=f=>fork.map((c,i)=>c+(leader[i]-c)*f);
   trees.push([x,z,w+.37]);
   surface(39);
+  roots(...base,w);
+  const name=old?'oak':silver?'birch':kind===copper?'copper':'beech';
   const n=silver?6:9;
   const waist=section(offset(base,0,0,.63),phase,w,n),crotch=section(fork,phase,w*.73,n);
   const butt=section(foot,phase,w*1.42,n),root=silver?0x716451:bark;
@@ -91,6 +94,7 @@ function growSpecimen(kind,x,z,h) {
     const rise=h*((old?.19:.25)+.085*rand());
     const start=stem(f*.62),bend=offset(start,a+.51*(rand()-.5),reach*.52,rise*(silver?.73:.31));
     const end=offset(start,a,reach,rise);
+    shoot(name,end,h,a,base[1],leaf);
     const thick=w*(.46-.26*f),tilt=Math.atan2(reach,rise);
     const elbow=section(bend,a,thick*.54,4,tilt);
     const wood=silver?0x726857:bark;

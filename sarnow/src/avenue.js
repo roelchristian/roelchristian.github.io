@@ -1,4 +1,4 @@
-import {shoot,sward} from './botany.js';
+import {roots,shoot,sward} from './botany.js';
 // Plates XVI and XVIII share a six-metre drive. Measure planting intervals
 // along it, independently of the number of vertices used to survey a bend.
 import {grassWind,flowerWind} from './herbs.js';
@@ -63,6 +63,7 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
   const bark=tint(chestnut?0x50392d:0x594b3c,.82+.32*rand());
   const phase=TAU*rand(),lean=h*(rand()-.5)*.099;
   trees.push([x,z,.37+w]);
+  roots(x,y,z,w);
   surface(39);
   // Fluted foot, a slight lean and a fork above carriage height.
   const foot=[x,y-.31,z],base=[x,y+.31+rand()*.26,z];
@@ -102,7 +103,7 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
     const start=fork.map((v,k)=>v+([x,y+h*.83,z][k]-v)*f*.64);
     const elbow=[start[0]+d*.57*cos(t+.24),start[1]+(tip[1]-start[1])*(chestnut?.15:.38),start[2]+d*.57*sin(t+.24)];
     limb(start,elbow,w*(.48-.25*f),w*.22,4);
-    if(i<7) shoot(chestnut?'chestnut':'lime',tip,h);
+    shoot(chestnut?'chestnut':'lime',tip,h,t,y,leaves);
     limb(elbow,tip,w*.22,.026,4);
     const width=r*(.84+.29*rand())*(1-.23*f);
     const height=h*((chestnut?.28:.32)+.088*rand())*(1-.19*f);

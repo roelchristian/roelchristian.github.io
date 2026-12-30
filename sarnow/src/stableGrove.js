@@ -1,3 +1,4 @@
+import {roots,shoot} from './botany.js';
 // Irregular woodland behind the last limes. Coordinates are metres south
 // and west. The evergreen groups overlap in the view from the drive.
 import {buildings,walls} from './grounds.js';
@@ -70,6 +71,7 @@ function evergreen(kind,x,y,z,h,w,rand) {
   const phase=TAU*rand(),sweep=rand()*.29+.11;
   const radius=yew?1.33+.27*h:h*(spruce?.239:.255)*(.88+.23*rand());
   const count=yew?20:old?35:26;
+  if(!yew) roots(x,y,z,w);
   const base=yew?.06:old?.23+.18*rand():.075+.066*rand();
   surface(39);
   ring(x,y-.37,z,w,h*(yew?.6:.99)+.37,.012,bark,7);
@@ -82,6 +84,7 @@ function evergreen(kind,x,y,z,h,w,rand) {
     const start=yew?[x,y+h*.18*t,z]:at(0,0);
     const elbow=at(.53,r*(sag-.1)*.55),tip=at(1,r*sag);
     const col=tint(foliage,.76+.38*t+.13*rand());
+    if(j<12) shoot(kind,tip,h,a,y);
     bough(start,elbow,w*.26,bark);
     bough(elbow,tip,w*.12,bark);
     const centre=at(.62,r*sag*.6);
