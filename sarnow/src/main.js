@@ -108,36 +108,41 @@ function step(dt) {
   }
 }
 
-function start() {
-  try {
-    buildPark(); buildPalace();
-    const render=renderer(canvas);
-    function resize() {
-      const ratio=Math.min(2,devicePixelRatio,Math.sqrt(2550000/(innerWidth*innerHeight)));
-      canvas.width=Math.round(innerWidth*ratio);
-      canvas.height=Math.round(innerHeight*ratio);
-    }
-    resize(); window.addEventListener('resize',resize);
-    go(0);
-    let previous=0;
-    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function frame(now) {
-      if(!survey && Math.abs(camera.y-ground(camera.x,camera.z)-1.69)>.001) {
-        camera.y+=(ground(camera.x,camera.z)+1.69-camera.y)*.3;
-      }
-      step(Math.min(.1,(now-previous)*.001));
-      updateMap(survey);
-      previous=now;
-      render(camera,still?0:now*.001);
-      requestAnimationFrame(frame);
-    }
-    frame(performance.now());
-    $('#status').remove();
-  }catch(error) {
-    console.error(error);
-    $('#status').textContent='The estate could not open. '+error.message;
+export function start() {
+  buildPark(); buildPalace();
+  const render=renderer(canvas);
+  function resize() {
+    const ratio=Math.min(2,devicePixelRatio,Math.sqrt(2550000/(innerWidth*innerHeight)));
+    canvas.width=Math.round(innerWidth*ratio);
+    canvas.height=Math.round(innerHeight*ratio);
   }
+  resize(); window.addEventListener('resize',resize);
+  go(0);
+  let previous=0;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(now) {
+    if(!survey && Math.abs(camera.y-ground(camera.x,camera.z)-1.69)>.001) {
+      camera.y+=(ground(camera.x,camera.z)+1.69-camera.y)*.3;
+    }
+    step(Math.min(.1,(now-previous)*.001));
+    updateMap(survey);
+    previous=now;
+    render(camera,still?0:now*.001);
+    requestAnimationFrame(frame);
+  }
+  frame(performance.now());
 }
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
 canvas.addEventListener('webglcontextrestored',()=>location.reload());
-requestAnimationFrame(start);
+
+// A visitor may still have the pre-loader HTML while this module revalidates.
+if(!$('#progress')) {
+  requestAnimationFrame(()=>{
+    try {
+      start();
+      $('#status').remove();
+    } catch(error) {
+      $('#status').textContent='The estate could not open. '+error.message;
+    }
+  });
+}

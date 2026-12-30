@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172523">
   <title>Sarnów · The palace and Great Lake, 1895</title>
   <link rel="icon" href="./arms.svg">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=map-2">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
@@ -74,8 +74,62 @@
     <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap for the estate plan. In Survey you move at a fixed altitude.</p>
     <small>The palace and Great Lake &nbsp; · &nbsp; v0.1</small>
   </dialog>
-  <div id="status" role="status"><div>Opening Sarnów…</div></div>
-  <noscript>Enable JavaScript to walk the estate.</noscript>
-  <script type="module" src="./src/main.js"></script>
+  <div id="status" role="status">
+    <div id="progress">Opening Sarnów…</div>
+    <noscript>Enable JavaScript to walk the estate.</noscript>
+    <button id="retry" hidden style="margin:1em auto;text-decoration:underline">Reload the estate</button>
+  </div>
+  <script>
+    // Version the entire graph together. A query on main.js alone does not
+    // propagate to its imports, so a cached dependency could break startup.
+    const progress=document.getElementById('progress');
+    const retry=document.getElementById('retry');
+    const address=new URL(location.href);
+    function reloadEstate() {
+      address.searchParams.set('retry',Date.now());
+      location.replace(address);
+    }
+    retry.onclick=reloadEstate;
+    const timer=setTimeout(()=>{
+      progress.textContent='The estate is taking longer than expected.';
+      retry.hidden=false;
+    },20000);
+
+    async function openEstate() {
+      const style=new URL(document.querySelector('link[rel=stylesheet]').href);
+      const release=style.searchParams.get('v');
+      const stamp=Number(address.searchParams.get('retry'));
+      const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
+      try {
+        const imports={};
+        const modules=['main','estate','mesh','palace','park','map','pads','renderer','shaders'];
+        for(const name of modules) {
+          const path='./src/'+name+'.js';
+          imports[path]=path+version;
+        }
+        const map=document.createElement('script');
+        map.type='importmap';
+        map.textContent=JSON.stringify({imports});
+        document.head.append(map);
+
+        const app=await import(imports['./src/main.js']);
+        progress.textContent='Preparing the grounds…';
+        await new Promise(requestAnimationFrame);
+        app.start();
+        document.getElementById('status').remove();
+      } catch(error) {
+        console.error(error);
+        if(!stamp && (error instanceof SyntaxError || (error instanceof TypeError && /load|fetch|import/i.test(error.message)))) {
+          reloadEstate();
+          return;
+        }
+        progress.textContent='The estate could not open. '+(error.message || 'Please reload the page.');
+        retry.hidden=false;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    openEstate();
+  </script>
 </body>
 </html>
