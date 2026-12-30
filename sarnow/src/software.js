@@ -212,6 +212,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const {sun,ambient,beam,dusk}=sky;
     if(dusk) windowLights(sky,lights);
     const cloud=weather.sky[0],snow=weather.cycle[3];
+    const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     const hazeRange=740+high*1480/(1+weather.sky[3]*3);
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
@@ -277,6 +278,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               ((kind===15 && bytes[a+15]!==121 && h>22.65 && h<32.2) || (y>33.12 && h>33.04))) continue;
           }
           if(!inside && ((kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
+            (kind===33 && (weather.day<151||weather.day>282)) ||
+            (kind===92 && (weather.day<110||weather.day>287)) ||
+            (kind===93 && (weather.day<135||weather.day>278)) ||
             (kind===21 && (weather.day<106||weather.day>304)) || kind===22)) continue;
           if(cutCellar && run.b<house.floor-.02 && xyz[i*5+1]<house.floor-.02) {
             const [u,v]=fromHill(xyz[i*5],xyz[i*5+2]);
@@ -331,6 +335,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
           let colour=rgb(r+(hazeR-r)*fog,g+(hazeG-g)*fog,b+(hazeB-b)*fog);
           if(parish===funeral && kind===64 && panel) colour=0;
+          if(!inside && kind===38 && frost) colour=frost;
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
           buffer.draw(p,colour);
           total++;
@@ -388,7 +393,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     }
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
     const gravel=rgb(206*ambient[0],183*ambient[1],146*ambient[2]);
-    const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const ice=weather.ice||0;
     for(let row=0,i=0;row<h;row++) {
       const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;

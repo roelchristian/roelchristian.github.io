@@ -208,30 +208,139 @@ function ovalBed(rand) {
   roseBush(rand,0,centre,1.14,0xb22d42);
 }
 
+// Short, overlapping fans of grass. The blade tips catch more light than
+// their bases. Use the same subpixel culling as the other fine foliage.
+function grass(rand,x,y,z,h,col,n=4) {
+  surface(3);
+  const a=TAU*rand();
+  for(let j=0;j<n;j++) {
+    const t=a+j*2.4,u=sin(t),v=cos(t),s=.009+.012*rand();
+    const d=h*rand(), b=x+d*u, c=z+d*v;
+    const tip=[b+.62*d*u+.014,y+h*(.48+.63*rand()),c+.62*d*v];
+    tri([b-s*v,y-.015,c+s*u],[b+s*v,y-.015,c-s*u],tip,
+      tint(col,.66),tint(col,.81),tint(col,1.07+.31*rand()));
+  }
+}
+
+// Cut close in the open, longer in the shade and where the mower turns
+// against the limestone. The central turf slopes from 55 to 43 mm.
+function courtLawns(rand) {
+  for(let i=0;i<1230;i++) {
+    const t=rand()*TAU,edge=rand();
+    const r=edge<.33?1-rand()*.047:Math.sqrt(rand());
+    const x=11.84*r*sin(t),z=centre+13.88*r*cos(t);
+    const bed=Math.hypot(x,(z-centre)/.74);
+    if(bed<7.31) continue;
+    const high=edge<.33 || bed<7.66;
+    grass(rand,x,22.055-.012*r,z,(high?.069:.043)*(.56+.64*rand()),
+      tint(high?0x78873c:0x94a552,.87+.23*rand()));
+  }
+  for(const sign of [-1,1]) {
+    for(let j=0;j<125;j++) {
+      const x=sign*(5+21.6*rand()),z=-63.5+39.8*rand();
+      if(Math.hypot(x/18.6,(z-centre)/20.7)<1 || Math.abs(x)<11 && z> -30) continue;
+      const h=.037+.059*rand();
+      const col=tint(0x7d903f,.81+.31*rand());
+      for(let i=0;i<6;i++) grass(rand,x+.52*(rand()-.5),22,z+.52*(rand()-.5),h,col);
+    }
+    // A few low rosettes and daisies survive in the uncut strips.
+    for(let i=0;i<62;i++) {
+      const t=rand()*TAU;
+      const x=sign*(18.3+7.9*rand()),z=-62+37.6*rand();
+      const y=22.061+.052*rand();
+      grass(rand,x,22,z,.088,0x718439,7);
+      surface(92);
+      tri([x-.006,22,z],[x+.006,22,z],[x,y,z+.018],0x778244);
+      for(let j=0;j<5;j++) {
+        const a=t+j*TAU/5;
+        const petal=k=>[x+.035*sin(a+k),y+.015*rand(),z+.018+.035*cos(a+k)];
+        tri([x,y,z+.018],petal(-.47),petal(.47),0xe4b446,0xfff7df,0xedeaca);
+      }
+    }
+  }
+}
+
+// Between the roses, small drifts of silver foliage with lavender spikes.
+// The plants remain below the height of the outer row of roses.
+function underplant(rand) {
+  for(let j=0;j<12;j++) {
+    const a=j*TAU/12;
+    for(let i=0;i<6;i++) {
+      const t=a+(rand()-.5)*.18,r=3.31+1.96*rand();
+      const x=r*sin(t),z=centre+.71*r*cos(t),y=22.06+.012*r;
+      surface(3);
+      for(let k=0;k<9;k++) {
+        const b=t+k*2.4;
+        leaflet(x,y,z,b,.14+.23*rand(),.11+.16*rand(),tint(0x859266,.71+.39*rand()));
+      }
+      surface(93);
+      for(let k=0;k<4;k++) {
+        const u=x+.15*sin(t+2.4*k),v=z+.15*cos(t+2.4*k),h=y+.27+.23*rand();
+        const tip=[u,h,v];
+        tri([x-.012,y,z],[x+.012,y,z+.014],tip,0x63754c);
+        for(const [dx,dz] of [[.024,0],[0,.024]]) {
+          tri([u-dx,h-.113,v-dz],[u+dx,h-.113,v+dz],tip,0x69598d,0x897ab2,0xc1b5de);
+        }
+      }
+    }
+  }
+}
+
+function bough(p,q,w,r,col) {
+  const edge=([x,y,z],i,d)=>[x+d*sin(i*TAU/5),y,z+d*cos(i*TAU/5)];
+  for(let i=0;i<5;i++) quad(edge(p,i,w),edge(p,i+1,w),edge(q,i+1,r),edge(q,i,r),col);
+}
+
+// Break the silhouette with downward sprays rising at the tips. All the
+// sprays on a lime shed at the same time as its main crown.
+function spray(rand,x,y,z,a,r,col) {
+  const u=sin(a),v=cos(a);
+  const at=(d,h,w)=>[x+r*(d*u-w*v),y+r*h,z+r*(d*v+w*u)];
+  const joint=at(.98,-.3,.03);
+  const left=at(.82,-.21,-.23),right=at(.78,-.14,.24);
+  const stem=at(.45,.05,0);
+  tri(stem,left,joint,col,tint(col,.88),tint(col,.67));
+  tri(stem,joint,right,col,tint(col,.7),tint(col,.81));
+  for(let j=0;j<5;j++) {
+    const t=a+(j-2)*.85,d=.12+.12*rand();
+    leaflet(...(j===0?left:j===4?right:joint),t,d,d*(rand()-.57),tint(col,.86+.5*rand()));
+  }
+}
+
 // The two short rows on XVIII are kept below the eaves. The crowns are
 // open underneath, with a compact core and smaller sprays at the extremities.
-function lime(rand,x,z,h) {
-  const y=terrain(x,z),r=h*.29;
+function lime(rand,x,z,h,open=false) {
+  const y=terrain(x,z),r=h*(open?.337:.29),trunk=h*.022;
+  const detail=randomStream(Math.round(x*913+z*1217));
+  const hue=tint(open?0x587535:0x607b36,.91+.14*detail());
   trees.push([x,z,.55]);
   surface(36);
-  ring(x,y-.09,z,.95,.117,.87,0x665238,16);
+  // The turf fades into bare earth beneath each stool.
+  for(let i=0;i<20;i++) {
+    const edge=j=>[x+.93*sin(j*TAU/20),y+.007,z+.93*cos(j*TAU/20)];
+    tri([x,y+.044,z],edge(i),edge(i+1),0x483627,0x726338,0x726338);
+  }
+  for(let i=0;i<55;i++) {
+    const a=detail()*TAU,d=.86+.81*detail();
+    grass(detail,x+d*sin(a),y,z+d*cos(a),.075+.11*detail(),0x697831,5);
+  }
   // Surface roots and small clumps of ground cover in the shade.
   for(let j=0;j<8;j++) {
     const t=j*TAU/8+.31*rand();
     const p=(a,d,h)=>[x+sin(a)*d,y+h,z+cos(a)*d];
-    surface(0);
-    const tip=p(t,.52+rand()*.24,.018);
+    surface(39);
+    const tip=p(t,.52+rand()*.24,.033);
     for(const k of [-1,1]) tri(p(t,.12,.45),p(t+k*.45,.23,.02),tip,0x544431);
     surface(3);
     const base=p(t+.31,.43+rand()*.36,.023);
     for(let k=0;k<12;k++)
       leaflet(...base,k*2.4,.14+.16*rand(),.045+.17*rand(),tint(0x647736,.68+.53*rand()));
   }
-  surface(0);
-  ring(x,y,z,.226,.43,.133,0x544431,9);
-  ring(x,y+.43,z,.133,h*.53,.079,0x60503c,9);
+  surface(39);
+  ring(x,y,z,trunk*1.65,.43,trunk,0x544431,10);
+  ring(x,y+.43,z,trunk,h*.54,trunk*.58,0x60503c,10);
   const leaves=winterBoughs(x,y,z,h,r,true);
-  tuft(rand,x,y+.66*h,z,r*.89,h*.34,0x536b31,12);
+  tuft(rand,x,y+.66*h,z,r*.85,h*.34,tint(hue,.84),12);
   for(let i=0;i<21;i++) {
     const a=i*2.4,v=(i+rand())/21;
     const d=r*(.67+.25*rand())*Math.sqrt(1-(v-.39)**2*2.17);
@@ -239,14 +348,29 @@ function lime(rand,x,z,h) {
     if(i<7) {
       const b=[x,y+h*(.254+.076*v),z];
       const fork=[u,k,w];
-      surface(0);
-      tri([x-.073,b[1],z],[x+.073,b[1],z],fork,0x51402c);
-      tri([x,b[1],z-.073],[x,b[1],z+.073],fork,0x67553e);
+      const elbow=[x+.53*d*sin(a+.23),b[1]+.38*(k-b[1]),z+.53*d*cos(a+.23)];
+      surface(39);
+      bough(b,elbow,trunk*.57,trunk*.31,0x51402c);
+      bough(elbow,fork,trunk*.31,.019,0x67553e);
       surface(leaves);
     }
-    const col=tint(0x5f7b34,.7+.27*v+.19*rand());
+    const col=tint(hue,.7+.27*v+.19*rand());
     const radius=r*(.3+.23*rand());
     tuft(rand,u,k,w,radius,h*(.097+.068*rand()),col);
+    // Lower whorls hang loose below the crown. Avoid a straight cut
+    // across the underside when looking up from the carriage drive.
+    if(open && i<13) {
+      for(let j=0;j<8;j++) {
+        const t=a+j*2.4,d=radius*(.28+.39*detail());
+        const foot=[u+d*sin(t),k-h*(.069+.026*detail()),w+d*cos(t)];
+        for(let b=-1;b<=1;b++) leaflet(...foot,t+b*.93,.19+.16*detail(),
+          -.08-.19*detail(),tint(col,.81+.42*detail()));
+      }
+    }
+    for(let j=0;j<(open?5:2);j++) {
+      const t=a+3.6*detail()-1.8;
+      spray(detail,u,k+radius*(detail()-.47),w,t,radius*(.91+.38*detail()),col);
+    }
     for(let j=0;j<8;j++) {
       const t=a+3*rand()-1.5,q=radius*.72;
       leaflet(u+q*sin(t),k+.66*(rand()-.5),w+q*cos(t),t,.22+rand()*.16,
@@ -259,9 +383,17 @@ export function buildPalaceLandscape() {
   const rand=randomStream(1879);
   carriageSweep(rand);
   ovalBed(rand);
+  underplant(randomStream(3819));
+  courtLawns(randomStream(47238));
   for(const sign of [-1,1]) {
     runnels(sign,rand);
     for(const z of [-48.4,-52.7,-57,-61.3]) lime(rand,sign*25,z,6.6+rand()*.72);
+  }
+  // Two pairs on the flanking lawns frame the approach in both directions.
+  // Keep the whole sweep, its gate throat and the five central bays open.
+  for(const side of [-1,1]) {
+    lime(rand,side*17.8,-33.2,8.65+rand()*.55,true);
+    lime(rand,side*15.4,-58.5,7.92+rand()*.73,true);
   }
   surface(0);
 }

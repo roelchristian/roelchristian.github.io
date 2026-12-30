@@ -25,7 +25,12 @@ function check(build,expected) {
       const k=i*20;
       assert.ok(Number.isFinite(data.xyz[i*5]+data.xyz[i*5+1]+data.xyz[i*5+2]));
       assert.ok(data.bytes[k+12]||data.bytes[k+13]||data.bytes[k+14],build.name+' has a degenerate face');
-      materials.add(data.bytes[k+19]);
+      const kind=data.bytes[k+19];
+      if(build===buildPalaceLandscape && (kind===39 || kind>=70 && kind<80)) {
+        const x=Math.abs(data.xyz[i*5]),z=data.xyz[i*5+2];
+        assert(x>10 && x<28 && z> -65 && z< -26,'Court lime crosses a wing, gate or central sightline');
+      }
+      materials.add(kind);
     }
   }
   for(const value of expected) assert.ok(materials.has(value),build.name+' lacks material '+value);
@@ -82,7 +87,7 @@ for(const [x,z] of urnCentres) for(let i=0;i<24;i++) {
 }
 check(buildChapel,[11,16,17,18,30,31,32]);
 check(buildRoseGarden,[16,17,33,34,35,36]);
-check(buildPalaceLandscape,[16,33,34,35,36,38]);
+check(buildPalaceLandscape,[3,16,33,34,35,36,38,39,92,93]);
 
 check(function roseWall(){buildRoseWall(frame,finial)},[16,37,44,...wicketLeaves.map((_,i)=>firstLeaf+i)]);
 assert.equal(wicketLeaves.length,8);
@@ -105,9 +110,17 @@ for(const {x,z,dx,dz,swing,span} of wicketLeaves) {
 for(const [x,z] of roses) assert.ok(!canStand(x,z));
 for(const z of [26.4,52.4]) assert.ok(!canStand(54.5,z));
 for(const s of [-1,1]) for(const z of [-48.4,-52.7,-57,-61.3]) assert.ok(!canStand(s*25,z));
+for(const side of [-1,1]) for(const [x,z] of [[17.8,-33.2],[15.4,-58.5]]) {
+  assert(!canStand(side*x,z) && !canStand(side*x,z,true));
+}
 for(let i=0;i<360;i++) {
   const a=i*TAU/360;
-  assert.ok(canStand(14.55*Math.sin(a),-45.2+16.6*Math.cos(a)));
+  for(const d of [-2,0,2]) {
+    const x=(14.55+d)*Math.sin(a),z=-45.2+(16.6+d)*Math.cos(a);
+    // The outside strip meets the masonry of the entrance steps.
+    if(d===2 && Math.abs(x)<4.5 && z> -28) continue;
+    assert(canStand(x,z) && canStand(x,z,true),'Carriage sweep obstructed at '+[x,z]);
+  }
 }
 // Ride and walk through both wickets, including the 1.28 m look-ahead
 // used by the horse. Test the exact heading at the Rose garden viewpoint.
