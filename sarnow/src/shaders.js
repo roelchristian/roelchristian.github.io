@@ -1169,6 +1169,16 @@ void main(){
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
+  if(interior.w==11.) {
+    vec3 q=pos-interior.xyz;
+    float windowLight=.63+.28*smoothstep(1.5,6.,length(q.xz))+.09*N.y+.044*N.z;
+    float warm=.27+.57*dusk;
+    lit=base*(ambientTint*windowLight+vec3(1.,.715,.41)*warm*(.82+.22*N.y));
+    if(type==41.) lit=base*(ambientTint*1.38+.064);
+    if(type==62.) lit+=vec3(1.,.61,.16);
+    color=vec4(lit,1.);
+    return;
+  }
   if(interior.w==10.) {
     vec3 q=pos-interior.xyz;
     float h=mod(q.y+.01,3.1);

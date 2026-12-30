@@ -385,6 +385,38 @@ export function buildFolwark(p,y) {
         block(u,.189,v,1.02,.19,.51,cream,0);
         block(u+.17,.379,v,.68,.076,.492,stripe,0);
         break;
+      // Details recalled in Chapter I, in the first cottage at the farm.
+      case 'barrow':
+        wheel(u-.487,.204,v,.199);
+        for(const k of signs) {
+          block(u,.203,v+k*.156,1.37,.062,.059,deal);
+          block(u+.204,0,v+k*.156,.062,.211,.063,oak);
+          block(u-.079,.293,v+k*.209,.776,.223,.044,0x53746a);
+          block(u-.074+k*.367,.295,v,.056,.215,.412,oak);
+        }
+        block(u-.079,.252,v,.778,.051,.43,oak);
+        break;
+      case 'sewing':
+        bench(u,v,a,c);
+        cloth(u-.56,.822,v,3);
+        for(let j=0;j<4;j++) {
+          const x=u+.247+.206*(j%2),z=v+.18*Math.floor(j/2)-.13;
+          const blue=j%3?0x3c6082:0x516f91;
+          round(x,.82,z,.116,.154,.091,blue,12);
+          round(x,.975,z,.092,.042,.047,blue,12);
+          for(let i=0;i<4;i++)round(x,.857+i*.024,z,.112,.007,.113,0x6e8496,9);
+        }
+        block(u+.71,.829,v,.062,.019,.531,deal);
+        break;
+      case 'boots':
+        for(const k of signs) {
+          const x=u+.128*k;
+          block(x,.015,v,.174,.046,.324,soot,0);
+          block(x,.06,v,.164,.081,.32,0x533825,0);
+          round(x,.097,v+.076,.092,.226,.099,0x493522);
+          round(x,.323,v+.076,.076,.006,.076,soot);
+        }
+        break;
       case 'spindle':
         bench(u,v,1.26,.39,.32);
         wheel(u-.207,.819,v,.409);

@@ -146,6 +146,8 @@ The [millrace](./?view=millrace) opens on the downstream bank beside the wheel. 
 
 At the [lower mill](./?view=mill), follow the path from the bridge to the cart doors marked MŁYN. **E** enters the [packing floor](./?view=mill-interior) from either side. Take the timber stairs to the [gear floor](./?view=mill-gears) and turn on the landing for the [millstones](./?view=mill-stones). **X** leaves at either ground-floor door. Plate XXV B establishes the mill site, footprint and race. The elevations, machinery and arrangement of the workrooms are conjectural.
 
+The [schoolhouse](./?view=school-interior) has a single classroom and a separate entrance to the schoolmaster’s lodging. At [Dr Halpern’s](./?view=halpern-interior) the [writing desk](./?view=halpern-study) faces the peach wall. The [Hryniuks’ former cottage](./?view=hryniuk-interior) is the first in the row at the home farm. The furnishings recall Chapter I. The precise layouts, the cottage assignment and the [apothecary’s address](./?view=apothecary-interior) are reconstructions. Walk up the stair behind the dispensary to the family rooms. The [shop](./?view=shop-interior), [village office](./?view=office-interior) and [smithy](./?view=smith-interior) also open with **E**. Use **X** at an outside door to leave.
+
 At the [village inn](./?view=inn), follow the gravel walk under the verandah. **E** enters the [public room](./?view=inn-interior). The opening beside the counter leads to the [kitchen](./?view=inn-kitchen). A short passage at the other end serves the dining room, pantry and two bedrooms. **X** leaves at the street door or either yard door. The street front and kitchen wing follow Plate VIII. The partitions and furnishings are conjectural.
 
 The [church lane](./?view=church-lane) leaves the high road west of the village well, opposite the lane to the river gardens. Pass between the two gate piers and bear left round the tower to the west steps. [Start on horseback](./?view=church-lane&ride) with road following enabled to ride the whole approach.
@@ -285,6 +287,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | villagePlan.js | Street, lanes, parish boundaries and church sites |
 | houses.js | Village holdings, wells, enclosures and planting |
 | civic.js | Public buildings, surgery, market and gardens |
+| villageRoomsPlan.js, villageRooms.js | Schoolhouse, doctor’s house, dispensary, shop, office and smithy, with interior maps and walkable stairs |
 | innPlan.js, inn.js | Village inn, kitchen wing, street elevation, fittings and interior map |
 | churchPlan.js | Parish thresholds, west steps and interior circulation |
 | nave.js, cerkiew.js, fittings.js | Both interiors, furnishings and painted panels |

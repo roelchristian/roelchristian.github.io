@@ -59,6 +59,11 @@ function cut(ch,small) {
         faces.push([[9,4],[17,4],[53,100],[46,100]],[[46,100],[54,100],[94,4],[78,4]]);
         rule(27,35,71,35);
         foot(14,0,14);foot(85,0,17);return 102;
+      case 'B':
+        stem(17);barJoint(0,100,41);rect(16,48,44,55);
+        bowl(41,74,34,26,-90,90);bowl(41,26,40,26,-90,90);return 84;
+      case 'H':
+        stem(17);stem(83);rect(16,47,84,54);return 100;
       case 'C':case 'G':
         bowl(48,50,46,51,40,320);rect(78,73,84,98);rect(78,4,84,26);
         if(ch==='G') {rect(76,12,89,47);rect(64,43,98,50);return 98;}
@@ -82,7 +87,8 @@ function cut(ch,small) {
         faces.push([[13,97],[28,97],[61,7],[54,7]],[[54,7],[61,7],[99,97],[91,97]]);return 115;
       case 'N':
         stem(14,8);stem(87,8);rule(16,97,85,4,13);return 101;
-      case 'O':case 'Q':
+      case 'Ó':case 'O':case 'Q':
+        if(ch==='Ó') rule(40,110,59,130,9);
         bowl(49,50,47,51);
         if(ch==='Q') curve(42,16,64,18,76,-19,101,-11,11,5);
         return 98;

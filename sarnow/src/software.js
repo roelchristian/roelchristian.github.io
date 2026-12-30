@@ -1,5 +1,7 @@
 import {palaceFloor} from './palaceThresholds.js';
 import {windFrame,windOffset,windMargin} from './wind.js';
+import {villageRooms} from './villageRoomsPlan.js';
+import {buildVillageRooms} from './villageRooms.js';
 import {createBirds} from './birds.js';
 import {plumes,softwareSmoke} from './hearths.js';
 import {softwareWear} from './roadWear.js';
@@ -458,7 +460,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     } else if(service==='mill') {
       draw(room(service,buildMillRooms));
       if(seen(driveBounds)) for(const rotor of rotors) draw(room(rotor,rotor.build),rotor.pose(seconds));
-    } else if(service==='inn') draw(room(service,()=>buildInn(terrain)));
+    } else if(villageRooms.has(service)) draw(room(service,()=>buildVillageRooms(villageRooms.get(service),terrain)));
+    else if(service==='inn') draw(room(service,()=>buildInn(terrain)));
     else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
     else if(parish===vault) draw(room('vault',()=>buildFamilyVault(chapel)));
     else if(parish===crypt) draw(room('crypt',buildCrypt));

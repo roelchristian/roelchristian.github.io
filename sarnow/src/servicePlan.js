@@ -1,4 +1,5 @@
 import {palaceFloor} from './palaceThresholds.js';
+import {villageRooms,villageDoors,villageStep,roomName,villageMap} from './villageRoomsPlan.js';
 import {doors as millDoors,base as millFloor,millRoom,millMap,millStep} from './millPlan.js';
 import {doors as innDoors,innFloor,innMap,innRoom,walkInn} from './innPlan.js';
 import {yardDoors,yardPlans,yardStep,yardRoom,yardMap} from './yardPlan.js';
@@ -8,7 +9,7 @@ import {yardDoors,yardPlans,yardStep,yardRoom,yardMap} from './yardPlan.js';
 export const serviceFloor=palaceFloor+.29, flight=3.32;
 // Detached farm and stable interiors have their own local floor level.
 export const yardFloor=22.29;
-export const serviceBase=(id,terrain)=>id==='mill'?millFloor:id==='inn'?innFloor(terrain):
+export const serviceBase=(id,terrain)=>villageRooms.has(id)?villageRooms.get(id).base(terrain):id==='mill'?millFloor:id==='inn'?innFloor(terrain):
   yardPlans.has(id)?yardFloor:serviceFloor;
 function floor(id,north,west,w,d,upper=false) {
   const walls=[],doors=[],windows=[],rooms=[],items=[],lamps=[];
@@ -146,9 +147,11 @@ function lodging(upper) {
   return p;
 }
 export const kitchen=cookhouse(), lower=lodging(false), upper=lodging(true);
-export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side).concat(yardDoors,innDoors,millDoors);
+export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side).concat(yardDoors,innDoors,millDoors,villageDoors);
+const streetDoors=[...innDoors,...villageDoors];
 export const servicePlan=c=>c.service==='kitchen'?kitchen:c.serviceRise>=flight/2?upper:lower;
 export function serviceRoom(c) {
+  if(villageRooms.has(c.service)) return roomName(c);
   if(c.service==='mill') return millRoom(c);
   if(c.service==='inn') return innRoom(c);
   if(yardPlans.has(c.service)) return yardRoom(yardPlans.get(c.service),c);
@@ -157,11 +160,11 @@ export function serviceRoom(c) {
 }
 export function serviceDoor(c,survey) {
   if(survey||c.boat||c.inSee||c.inPalace||c.inChurch||c.serviceRise>0) return;
-  const village=c.x< -650 && c.x> -700 && c.z> -200 && c.z< -150;
+  const village=c.x< -593 && c.x> -805 && c.z> -282 && c.z<63;
   const atMill=c.x> -466 && c.x< -441 && c.z>203 && c.z<217;
   if(!village && !atMill && (c.x<3||c.x>275||c.z< -365||c.z> -14)) return;
   let best,nearest=Infinity;
-  for(const site of atMill?millDoors:village?innDoors:serviceDoors) {
+  for(const site of atMill?millDoors:village?streetDoors:serviceDoors) {
     if(c.service&&c.service!==site.service) continue;
     const {x,z,dx,dz,width}=site;
     const a=c.x-x,b=c.z-z,forward=(c.service?-1:1)*(a*dx+b*dz);
@@ -183,6 +186,7 @@ export function crossService(c,site) {
 // A continuous walking surface runs over the two ten-tread flights.
 // The height check closes the drop at the upper landing and the underside.
 export function serviceStep(c,x,z) {
+  if(villageRooms.has(c.service))return villageStep(c,x,z);
   if(c.service==='mill') return millStep(c,x,z);
   if(c.service==='inn') return c.serviceRise===0 && walkInn(x,z);
   if(yardPlans.has(c.service)) return c.serviceRise===0 && yardStep(yardPlans.get(c.service),x,z);
@@ -203,6 +207,7 @@ export function serviceStep(c,x,z) {
   return true;
 }
 export function serviceMap(ctx,c,camera) {
+  if(villageRooms.has(camera.service))return villageMap(ctx,c,camera);
   if(camera.service==='mill') return millMap(ctx,c,camera);
   if(camera.service==='inn') return innMap(ctx,c,camera);
   if(yardPlans.has(camera.service)) return yardMap(yardPlans.get(camera.service),ctx,c,camera);

@@ -1,3 +1,4 @@
+import {villageViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
@@ -360,7 +361,7 @@ export const views=[
   {label:'Inn',aliases:'karczma tavern public room Wirthshaus',x:-653.32,z:-159.74,yaw:-.97,pitch:.095},
   {label:'Drohobycz road',x:-596,z:-240,yaw:-2.42,pitch:.058},
   {label:'Village survey',x:-530,z:-167,y:153,yaw:-1.75,pitch:-.73},
-  {label:'Forge',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
+  {label:'Forge',aliases:'village smith blacksmith kuźnia',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
   {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10},
   {label:'Stable yard',x:88.48,z:-115.3,yaw:-.82,pitch:.105},
   {label:'Granary',x:53,z:-274,yaw:-1.50,pitch:.10},
@@ -372,5 +373,7 @@ export const views=[
   peonyView,
   {label:'Kitchen',x:50.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
   {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01},
-  ...gardenViews,funeralView,...hillViews,lowerView
+  ...gardenViews,funeralView,...hillViews,lowerView,
+  ...villageViews.filter(v=>v.slug!=='smith'),
+  {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04}
 ];

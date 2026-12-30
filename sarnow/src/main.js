@@ -1,4 +1,5 @@
 import {palaceFloor} from './palaceThresholds.js';
+import {villageRooms} from './villageRoomsPlan.js';
 import {telescope} from './telescope.js';
 import {northViews} from './northViews.js';
 import {yardPlans,yardViews} from './yardPlan.js';
@@ -118,7 +119,7 @@ function syncRide() {
   if(ride) {
     ride.disabled=survey||indoors()||afloat;
     ride.setAttribute('aria-pressed',camera.mounted);
-    ride.title=afloat?'Go ashore to ride':camera.service?'Leave the '+(yardPlans.get(camera.service)?.label??camera.service)+' to ride':camera.inSee?'Leave the Seehaus to ride':camera.inPalace?'Leave the palace to ride':camera.parish===vault?'Leave the vault and chapel to ride':camera.parish===crypt?'Leave the crypt and chapel to ride':camera.parish===family||camera.parish===funeral?'Leave the chapel to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
+    ride.title=afloat?'Go ashore to ride':camera.service?'Leave the '+(yardPlans.get(camera.service)?.label??villageRooms.get(camera.service)?.label??camera.service)+' to ride':camera.inSee?'Leave the Seehaus to ride':camera.inPalace?'Leave the palace to ride':camera.parish===vault?'Leave the vault and chapel to ride':camera.parish===crypt?'Leave the crypt and chapel to ride':camera.parish===family||camera.parish===funeral?'Leave the chapel to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
   }
 }
 if(ride) ride.onclick=()=>{
@@ -240,7 +241,7 @@ function updateDoor(refresh=false, arrival=null) {
   }
   const key=doorKey(site);
   const label=site.upper?(camera.parish===site.upper?'Descend to the '+site.name:'Return to the chapel'):
-    (indoors()?'Leave ':'Enter ')+((site.service && site.label?.toLowerCase())||site.service|| (site.see?'Seehaus':site.name||'church'));
+    (indoors()?'Leave ':'Enter ')+((site.service && (villageRooms.has(site.service)||site.service==='cottage1'?site.label:site.label?.toLowerCase()))||site.service|| (site.see?'Seehaus':site.name||'church'));
   if(!door.hidden && door.querySelector('span').textContent===label) return;
   door.setAttribute('aria-keyshortcuts',key);
   door.querySelector('kbd').textContent=key;
@@ -594,11 +595,28 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations.meadows='Water meadows';
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
   if(entry==='millrace'||Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
-  Object.assign(destinations,{cottages:'Well',apothecary:'Well',swans:'Landing',ducks:'Landing',inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
+  Object.assign(destinations,{cottages:'Well',swans:'Landing',ducks:'Landing',inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
   const garden=gardenViews.find(v=>v.slug===entry) ||
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
   const yard=yardPlans.get(entry==='stables-interior'?'stable':entry?.replace(/-interior$/,''));
-  if(yard && entry!=='granary') {
+  const place=entry==='halpern-study'?'halpern':entry?.replace(/-interior$/,'');
+  const premises=villageRooms.get(({schoolhouse:'school',halperns:'halpern',surgery:'halpern','village-forge':'smith'})[place]??place);
+  if(premises) {
+    go(views.findIndex(v=>premises.id==='smith'?v.label==='Forge':v.slug===premises.id));
+    if(entry.endsWith('-interior') || entry==='surgery' || entry==='halpern-study') {
+      passDoor(premises.doors[0]);
+      const [u,v,turn,pitch]=entry==='halpern-study'?[-3.44,-2.21,0,-.15]:premises.look,[x,z]=premises.world(u,v);
+      Object.assign(camera,{x,z,yaw:premises.a+turn,pitch});
+      updateDoor();
+    }
+  } else if(['hryniuk','hryniuks','hryniuk-interior','hryniuks-interior'].includes(entry)) {
+    go(views.findIndex(v=>v.slug==='hryniuk'));
+    if(entry.endsWith('-interior')) {
+      passDoor(serviceDoors.find(d=>d.service==='cottage1'&&d.dx===-1));
+      Object.assign(camera,{x:259.45,z:-214.4,yaw:1.42,pitch:-.205});
+      updateDoor();
+    }
+  } else if(yard && entry!=='granary') {
     go(views.findIndex(v=>v.label===(yard.kind?'Home farm':'Stable yard')));
     passDoor(serviceDoors.find(site=>site.service===yard.id));
     if(yardViews.has(yard.id)) {

@@ -309,10 +309,42 @@ function espaliers() {
   }
 }
 
+// The garden visible from the mill road in Chapter I. Keep the central
+// walk clear, with bean poles at the back and low woven edging by the door.
+function cottageGarden() {
+  const rand=randomStream(1869);
+  for(const k of [-1,1]) {
+    const z=-210+1.04*k;
+    surface(61);
+    for(let i=0;i<=10;i++) {
+      const x=247.58+.88*i,y=terrain(x,z);
+      box(x,y-.05,z,.052,.458+rand()*.06,.052,wood);
+      if(i===10)continue;
+      for(let j=0;j<4;j++) {
+        const h=.134+.059*j,f=(i+j)%2?.048:-.048;
+        box(x+.44,y+h,z,.89,.047,.027,j%2?0x92714a:0xb09169,Math.atan2(f*2,.88));
+      }
+    }
+    for(let i=0;i<6;i++) {
+      const x=248.08+i*1.48,z=-210+6.39*k,y=terrain(x,z);
+      surface(61);
+      box(x,y,z,.055,1.84+.28*rand(),.055,wood);
+      surface(90);
+      for(let j=0;j<15;j++) {
+        const a=2.4*j+rand()*.34,u=.27*Math.cos(a),v=.27*Math.sin(a),h=y+.32+j*.102;
+        quad([x,h,z],[x+u*.57-v*.39,h+.14,z+v*.57+u*.39],
+          [x+u,h+.06,z+v],[x+u*.57+v*.39,h+.12,z+v*.57-u*.39],tint(0x567c36,.85+.37*rand()));
+      }
+    }
+  }
+  surface(0);
+}
+
 export function buildFarm(tree) {
   ranges.forEach(range);
   laundryLines();
   farmBeds.forEach(cropBed);
+  cottageGarden();
   espaliers();
   orchard(tree);
   for(let i=0;i<6;i++) tree(173.2,-229-i*8.46,7+rnd()*2);

@@ -14,7 +14,7 @@ function plan([x,z,w,d,kind]) {
   const cottage=kind==='cottage', shed=kind==='shed',barn=kind==='barn',forge=kind==='forge';
   const home=cottage||kind==='laundry';
   const id=barn&&i===2?'eastBarn':kind+(cottage||shed||kind==='store'?i:'');
-  const label=cottage?'Farm cottage '+i:names[kind][i-1];
+  const label=id==='cottage1'?'Hryniuks’ former cottage':cottage?'Farm cottage '+i:names[kind][i-1];
   const h=cottage?2.85:kind==='glass'?3.1:kind==='granary'?3.93:forge||barn?4.7:3.55;
   const long=w>d, W=Math.max(w,d),D=Math.min(w,d);
   const doors=[],windows=[],items=[],rooms=[],lamps=[],signs=[-1,1];
@@ -123,7 +123,13 @@ function plan([x,z,w,d,kind]) {
       }
       room('Passage',0,0,3.7,9.8);
       item('stove',5.5,0,1.51,1.28);
-      item(['cradle','spindle','bench','cradle'][i-1],-5.9,-2.95,1.54,.87);
+      if(i===1) {
+        item('barrow',-3.17,1.15,1.45,.63);
+        item('sewing',-7.9,-2.39,1.98,.83);
+        item('bench',-7.87,-1.52,1.97,.41);
+        item('boots',3.1,1.03,.66,.54);
+      }
+      item(['spindle','spindle','bench','cradle'][i-1],-5.9,-2.95,1.54,.87);
       item('range',-3.25,-2.84,2.2,1.52);
       light(0);
       break;

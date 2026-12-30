@@ -246,9 +246,9 @@ function shell(y) {
   }
   bays(y,true);
 }
-function lamp({b,r},u,v,top) {
+export function lamp({b,r},u,v,top) {
   surface(18);
-  b(u,2.452,v,.019,top-2.45,.019,iron);
+  b(u,2.452,v,.019,Math.max(.02,top-2.45),.019,iron);
   r(u,2.386,v,.136,.071,.04,iron);
   r(u,2.296,v,.287,.11,.117,green,12);
   r(u,2.278,v,.29,.022,.289,brass,12);
@@ -258,9 +258,9 @@ function lamp({b,r},u,v,top) {
   r(u,2.187,v,.081,.095,.061,0xffde93);
   surface(0);
 }
-function furnish(y,{kind,u,v,w,d,variant:k}) {
+export function furnish(y,{kind,u,v,w,d,variant:k},frame=joinery) {
   const turn=kind==='shelf'&&k || (kind==='bed'||kind==='wash')&&k<0;
-  const {b,p,r,face}=joinery(y,u,v,turn?Math.PI:0);
+  const {b,p,r,face}=frame(y,u,v,turn?Math.PI:0);
   const rand=randomStream(284+Math.round((u+14)*317+v*6));
   function legs(h,t=.084) {
     for(const i of signs) for(const j of signs) b(i*(w*.5-.127),0,j*(d*.5-.083),t,h,t,walnut);
@@ -446,6 +446,7 @@ function furnish(y,{kind,u,v,w,d,variant:k}) {
     b(0,.746,.797,.761,.032,.322,linen);
     // Two travelling boots set beside the footboard.
     for(const t of signs) {
+      if(frame!==joinery)continue;
       const x=k*(.74+t*.122);
       b(x,.019,-.867,.184,.128,.37,0x3f2c23);
       r(x,.093,-.778,.092,.342,.106,0x573c2c);

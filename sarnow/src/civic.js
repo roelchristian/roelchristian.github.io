@@ -1,3 +1,5 @@
+import {school,schoolBays,office,doctor,forge,shop,site} from './villageRoomsPlan.js';
+import {inscription} from './lettering.js';
 import {hearth} from './hearths.js';
 // Village street, Plates IV, V and VII–VIII. Local u runs along the
 // frontage from left to right. Positive v points out towards the road.
@@ -8,11 +10,8 @@ import {box,ring,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
 
 const stone=0xaba08a, lime=0xf4e5be, oak=0x906340, timber=0x603f2b,
   slate=0x505956, tile=0x924d35, shingle=0x745944;
-const site=(u,v,w,d,angle=0)=>[...village(u,v),w,d,angle-Math.PI/2];
 const gate=site(629,545,9.6,7.4,.591);
-const school=site(520,306,19,12),forge=site(155,409,14.2,6.6,.255);
-const doctor=site(758,626,17,10,.43), shop=site(665,583,14,8,.65);
-const office=site(301,434,19,7.6,.23), cottage=site(280,356,17,10);
+const cottage=site(280,356,17,10);
 const yard=[
   wing,site(584,477,16,5.7,-.98),
   site(618,462,23.8,7.1,.591),site(513,269,7,4.1)
@@ -38,7 +37,8 @@ export const civicPaths=[
   [15,[[370,494],[410,506],[456,520],[504,536]]],
   [9.5,[[598,491],[618,493],[646,504]]],
   [2.5,[[298,468],[301,445]]],[2,[[155,429],[155,418]]],
-  [2.3,[[442,308],[457,307],[470,304],[498,306]]],
+  [2.3,[[442,308],[457,307],[470,304],[490,307],[497,322],[525,322]]],
+  [1.47,[[525,322],[544,322],[544,306]]], [1.54,[[678,560],[680,548],[684,537]]],
   [2.1,[[431,503],[440,497]]],[2.5,[[567,558],[583,539]]],
   [2.3,[[645,614],[659,592]]],[1.6,[[597,487],[606,488],[627,495]]],
   [1.7,[[744,640],[736,633],[737,618]]]
@@ -67,6 +67,13 @@ export function buildCivic(tree,terrain,frame) {
     for(const s of [-1,1]) block(u+s*w*.38,.01,v,.18,.44,.48,timber);
     block(u,.45,v,w,.1,.52,oak);
   }
+  function board({p,block},u,v,h,text,width) {
+    surface(61);
+    block(u,h,v+.171,width,.382,.09,timber);
+    surface(0);
+    block(u,h+.026,v+.224,width-.055,.329,.025,0x345044);
+    inscription(text,(i,y)=>p(u+i*Math.min(.029,(width-.21)/(text.length*9)),h+.088+y*.022,v+.244),0xf2e2b8);
+  }
   function house(lot,terrain,plaster,cover,h,n,style='window') {
     const f=local(lot,terrain),{block,bay,roof}=f,[,,w,d]=lot;
     const rise=Math.min(4.46,d*.408),eaves=.7;
@@ -86,13 +93,14 @@ export function buildCivic(tree,terrain,frame) {
       block(u,h+rise+.62,-.3,1,.16,.93,lime);
     }
     for(const s of [-1,1]) {
-      for(let j=0;j<n;j++) {
-        const u=((j+.5)/n-.5)*w,door=j===Math.floor(n/2);
+      for(let j=0;j<(lot===school?schoolBays.length:n);j++) {
+        if(lot===school && s<0 && (j===1 || j===2))continue;
+        const u=lot===school?schoolBays[j]:((j+.5)/n-.5)*w,door=lot===school?j===4:j===Math.floor(n/2);
         const wide=style==='barn' || lot===forge;
         if(door) {
           bay(u,.24,s*d/2,wide?3.35:1.56,wide?2.61:2.42,s,wide?'barn':'door');
           block(u,-.25,s*(d/2+.4),wide?3.7:2.15,.48,.74,stone);
-        } else bay(u,1.01,s*d/2,lot===shop?2.4:1.35,lot===school?2.15:1.61,s,style);
+        } else bay(u,1.01,s*d/2,lot===shop?2.4:1.35,lot===school&&j<4?2.15:1.61,s,lot===school&&j>4?'shutter':style);
       }
       const side=frame(lot[0],terrain(lot[0],lot[1]),lot[1],lot[4]+Math.PI/2);
       if(n>1) for(const t of [-1,1]) side.bay(t*d*.23,.99,s*w/2,1.21,1.63,s,'window');
@@ -189,16 +197,22 @@ export function buildCivic(tree,terrain,frame) {
   }
 
   publicHouse(terrain);
-  house(school,terrain,0xead7ad,slate,4.24,5);
+  const schoolFront=house(school,terrain,0xead7ad,slate,4.24,5);
+  board(schoolFront,2.31,6,2.872,'SZKOŁA',1.91);
+  const side=frame(school[0],terrain(...school.slice(0,2)),school[1],school[4]-Math.PI/2);
+  side.bay(0,.23,9.5,1.31,2.31,1,'door');
+  side.block(0,-.26,9.88,1.77,.48,.72,stone);
   house(doctor,terrain,0xf6e1b9,slate,3.9,5,'shutter');
   // Entrance at the west end, between the two surgery windows.
   const [dx,dz,,,da]=doctor;
   const entry=frame(dx,terrain(dx,dz),dz,da+Math.PI/2);
   entry.bay(0,.23,8.5,1.32,2.33,1,'door');
   entry.block(0,-.26,8.88,1.88,.48,.73,stone);
-  house(shop,terrain,0xe9c68f,shingle,3.62,3,'shutter');
+  board(entry,0,8.5,2.88,'DR HALPERN',2.47);
+  board(house(shop,terrain,0xe9c68f,shingle,3.62,3,'shutter'),0,4,2.743,'SKLEP',1.84);
   house(cottage,terrain,0xded2aa,shingle,3.22,5);
   const officeFrame=house(office,terrain,0xe9d6b1,shingle,3.47,5);
+  board(officeFrame,0,3.8,2.733,'GMINA',1.74);
   bench(officeFrame,-5,4.56,3.5);
   const smith=house(forge,terrain,0xb49472,0x554b43,3.39,3);
   smith.block(-4.3,2.91,-.51,1.57,4.05,1.38,0x804630);

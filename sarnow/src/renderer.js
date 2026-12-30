@@ -1,5 +1,7 @@
 import {palaceFloor} from './palaceThresholds.js';
 import {windFrame} from './wind.js';
+import {villageRooms} from './villageRoomsPlan.js';
+import {buildVillageRooms} from './villageRooms.js';
 import {createBirds} from './birds.js';
 import {birdRenderer} from './birdRender.js';
 import {wearMask} from './roadWear.js';
@@ -616,7 +618,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         drawRoom(interior,seen);
         return;
       }
-      if(camera.service && camera.service!=='inn' && camera.service!=='mill') {
+      if(camera.service && !villageRooms.has(camera.service) && camera.service!=='inn' && camera.service!=='mill') {
         const interior=indoor.get(camera.service);
         if(!serviceShader) {
           serviceShader=program('#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,serviceFragment);
@@ -669,6 +671,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
           }
           gl.uniformMatrix4fv(land.u.model,false,resetModel);
         }
+        return;
+      }
+      if(villageRooms.has(camera.service)) {
+        const p=villageRooms.get(camera.service);
+        gl.uniform4f(land.u.interior,p.x,p.base(terrain),p.z,11);
+        drawRoom(localRoom(p,()=>buildVillageRooms(p,terrain)),seen);
         return;
       }
       if(camera.service==='inn') {
