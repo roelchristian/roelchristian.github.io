@@ -22,7 +22,7 @@ import {buildChurches} from './churches.js';
 import {buildMill} from './mill.js';
 import {bank,buildBridges,channels} from './waterways.js';
 import {buildLodges} from './outer.js';
-import {limeDrive} from './parkroads.js';
+import {buildAvenue} from './avenue.js';
 import {roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
 
 let rng=randomStream(1895);
@@ -91,19 +91,19 @@ function meadow() {
 }
 
 // Irregular polyhedra for clipped citrus, flowering shrubs and forest canopies.
-function crown(x,y,z,r,h,color,n=6) {
-  const a=rng()*TAU;
+function crown(x,y,z,r,h,color,n=6,rand=rng) {
+  const a=rand()*TAU;
   const circle=(v,k)=>Array.from({length:n},(_,i)=>{
-    const t=a+i*TAU/n+v*.6, radius=r*k*(.82+rng()*.34);
-    return [x+Math.sin(t)*radius,y+h*(v+rng()*.24-.12),z+Math.cos(t)*radius];
+    const t=a+i*TAU/n+v*.6, radius=r*k*(.82+rand()*.34);
+    return [x+Math.sin(t)*radius,y+h*(v+rand()*.24-.12),z+Math.cos(t)*radius];
   });
   const lo=circle(-.39,.93), hi=circle(.42,.86);
   for(let i=0;i<n;i++) {
     const j=(i+1)%n;
     tri(lo[i],lo[j],[x,y-h,z],tint(color,.65));
-    tri(lo[i],lo[j],hi[j],tint(color,.8+.24*rng()));
-    tri(lo[i],hi[i],hi[j],tint(color,.88+.24*rng()));
-    tri(hi[i],hi[j],[x,y+h,z],tint(color,1.09+.16*rng()));
+    tri(lo[i],lo[j],hi[j],tint(color,.8+.24*rand()));
+    tri(lo[i],hi[i],hi[j],tint(color,.88+.24*rand()));
+    tri(hi[i],hi[j],[x,y+h,z],tint(color,1.09+.16*rand()));
   }
 }
 // Smaller sprays soften the ends of the lower boughs near the paths.
@@ -260,24 +260,13 @@ function woodland() {
       }
     }
   }
-  // Four rows of limes take the sweep of the drive beyond the lodges.
-  const drive=limeDrive;
-  let next=0;
-  for(let j=1;j<drive.length;j++) {
-    const [x,z]=drive[j],dx=x-drive[j-1][0],dz=z-drive[j-1][1],d=Math.hypot(dx,dz);
-    next-=d;
-    if(next>0 || x< -449 || x> -238 || !d) continue;
-    next=10;
-    for(const offset of [-15,-7,7,15]) plant(x+offset*dz/d,z-offset*dx/d,13+rng()*3,j%9===0,0x657934);
-  }
+  buildAvenue((x,z)=>occupied.has(key(x,z)),crown);
+  // Preserve the original planting seeds on the lake side and in the
+  // established clumps, independent of the avenue's number of trees.
+  rng=randomStream(482322461);
   for(const sign of [-1,1]) {
     for(let i=0;i<9;i++) plant(sign*(12+rng()*2),105+i*12,14+rng()*4,true);
-    // The eastern approach has two rows of limes on either side.
-    for(let i=0;i<7;i++) {
-      const z=-77-i*6.4;
-      tree(sign*6.12,z,10+rng()*2,true);
-      tree(sign*11.53,z,11+rng()*2,true);
-    }
+    rng=randomStream(sign<0?217729905:3427738990);
     for(let i=0;i<8;i++) plant(sign*(14+rng()*16),255+i*7,11+rng()*8,true);
   }
   // Leave the principal sightlines, buildings and both open lawns clear.

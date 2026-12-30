@@ -1,3 +1,4 @@
+import {driveSheet} from './avenue.js';
 import {valleyLimit,clearCentre} from './forestPlan.js';
 import {churchX,churchZ} from './churchPlan.js';
 import {firstLeaf} from './roseWall.js';
@@ -229,6 +230,33 @@ void main(){
       base=mix(base,vec3(.65,.34,.105)+.16*tex,fallen);
       pathCover=max(walk,drive);
       vec3 gravel=mix(vec3(.852,.777,.645),vec3(.59,.485,.32)+.14*swath,forest);
+      // On the carriage avenue the wheels run about 1.5 m apart.
+      // Let the marks wander, thin out and collect water independently
+      // of the turf, so the centre of the drive stays slightly raised.
+      vec2 sheet=(pos.xz-vec2(${driveSheet[0]}.,${driveSheet[1]}.))/${driveSheet[2]}.;
+      if(all(greaterThan(sheet,vec2(0.))) && all(lessThan(sheet,vec2(1.)))) {
+        float lateral=5.*(1.-texture(canopy,sheet).g);
+        float lane=(1.-smoothstep(3.4,4.9,lateral))*smoothstep(-467.,-460.,pos.x)
+                  *(1.-smoothstep(-83.,-70.,pos.z)*smoothstep(-34.,-14.,pos.x));
+        if(lane>0.) {
+          float scatter=blade*.22+tex*.18+swath*.25;
+          float tyre=abs(lateral-.76-scatter*.41-.15*swath);
+          float wear=(1.-smoothstep(.044,.27,tyre))*(.57+.69*swath+.32*blade+.21*tex);
+          float shoulder=smoothstep(1.9,3.15,lateral+scatter);
+          float damp=front.y*(.32+.53*wear+.31*shoulder);
+          float grit=noise(pos.xz*55.)-.5;
+          float sod=smoothstep(2.64,3.33,lateral+scatter);
+          base+=lane*sod*(.17*grass+.10*grit-.05-.12*swath);
+          gravel-=lane*vec3(.09,.075,.068)*sod*(.69+.48*blade);
+          gravel+=lane*(vec3(.016,.012,.007)+.135*grit+.067*swath
+             -vec3(.126,.133,.122)*wear-vec3(.11,.127,.14)*shoulder-.17*damp);
+          // The old road mask still opens the mouths of all side walks.
+          float vergeCover=1.-smoothstep(2.78,3.14,lateral+scatter);
+          pathCover=mix(pathCover,max(vergeCover,smoothstep(.64,.96,drive)),lane);
+          float leaf=cycle.z*smoothstep(2.,3.1,lateral)*smoothstep(.54,.97,grass+.39*blade+.5);
+          gravel=mix(gravel,vec3(.61,.345,.117)+.18*tex,lane*leaf);
+        }
+      }
       base=mix(base,gravel+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
     }
     vec3 meadow=mix(base,base*vec3(.94,1.09,1.03),cycle.y);
@@ -299,7 +327,8 @@ void main(){
     }
     direct=(.28+.72*direct)*(.6+.4*shadow);
     base+=tex*.052;
-    if(max(abs(pos.x),abs(pos.z))>${clearCentre}. || abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {
+    if((pos.x> -474. && pos.x<20. && pos.z< -24. && pos.z> -268. && type>=70.) ||
+       max(abs(pos.x),abs(pos.z))>${clearCentre}. || abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {
       // A coarser leaf in the tree canopy than on the clipped borders.
       vec2 uvLeaf=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
       float leaves=noise(uvLeaf*(pos.y>25.?13.:42.))-.5;

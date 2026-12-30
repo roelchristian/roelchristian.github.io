@@ -1,3 +1,4 @@
+import {markDrive} from './avenue.js';
 import {buildService,serviceLight,serviceFragment,kitchenDepth} from './serviceInterior.js';
 import {house} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
@@ -123,7 +124,8 @@ export function renderer(canvas) {
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Soft contact shadows under the distant trees, beyond the detailed
   // shadow map. One metre per texel keeps the second mask small.
-  const cover=new Uint8Array(1600*1600);
+  const cover=new Uint8Array(1600*1600*2);
+  markDrive(cover,1600);
   for(const [a,b,r] of trees) {
     const radius=Math.max(2,(r-.37)*14);
     if(r>1) continue;
@@ -131,10 +133,10 @@ export function renderer(canvas) {
       const x=Math.round(a+990+i),z=Math.round(b+628+j);
       if(x<0 || z<0 || x>=1600 || z>=1600) continue;
       const opacity=Math.max(0,1-(i*i+j*j)/(radius*radius));
-      cover[z*1600+x]=Math.max(cover[z*1600+x],opacity*250);
+      cover[2*(z*1600+x)]=Math.max(cover[2*(z*1600+x)],opacity*250);
     }
   }
-  texture(4,1600,1600,gl.R8,gl.RED,gl.UNSIGNED_BYTE,cover);
+  texture(4,1600,1600,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,cover);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   texture(5,weatherWidth,weatherHeight,gl.R8,gl.RED,gl.UNSIGNED_BYTE,wallWeather());
