@@ -1,3 +1,4 @@
+import {house} from './grounds.js';
 import {seeMap} from './seeAccess.js';
 import {atBelvedere,centre,benches,spiral} from './belvedere.js';
 import {shedFloor} from './boathouse.js';
@@ -96,7 +97,7 @@ export function palaceRoom(x,z,rise=0) {
   return room?room[2]+' · '+room[3]:'Palace · Passage';
 }
 
-function palace(ctx,c,rise) {
+function palace(ctx,c,rise,scale) {
   const upper=upstairs(rise);
   const {walls,windows,outerDoors,columns,thickness:t}=upper?firstPlan:groundPlan;
   ctx.fillStyle=c.halo;
@@ -144,6 +145,7 @@ function palace(ctx,c,rise) {
     ctx.lineTo(mid+.49,-13.27);
     ctx.fill();
   }
+  if(scale<4.5) return;
   ctx.font='500 1.52px "IBM Plex Sans", sans-serif';
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillStyle=c.dot;
@@ -209,9 +211,10 @@ function belvedere(ctx,c,upper) {
     ctx.lineTo(u+spiral.r*Math.cos(a),v+spiral.r*Math.sin(a));ctx.stroke();
   }
 }
-function shed(ctx,c,camera) {
+function shed(ctx,c,camera,inset) {
   ctx.fillStyle=c.water;
-  ctx.fillRect(-40,-40,40,80);
+  if(inset) ctx.fillRect(-40,-40,40,80);
+  else ctx.fillRect(-20,-5,9,10);
   ctx.fillStyle=c.halo;
   ctx.fillRect(-11,-5,11,10);
   for(const y of [-4.4,0,4.4]) ctx.fillRect(-20,y-.56,9,1.12);
@@ -224,12 +227,29 @@ function shed(ctx,c,camera) {
   }
 }
 
-// Same north-up orientation as the estate. The full navigator still
-// reaches the other destinations without requiring an exit first.
-export function indoorMap(ctx,w,h,camera,c,span) {
+// North-up bounds in world metres, including the two wings even when
+// the visitor is at the far end of one of them.
+export function indoorBounds(camera,survey) {
+  const title=indoorTitle(camera,survey);
+  if(!title) return null;
+  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-22,width:46,height:84};
+  if(camera.inSee) {
+    const c=Math.abs(Math.cos(house.angle)),s=Math.abs(Math.sin(house.angle));
+    return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};
+  }
+  if(camera.inChurch) {
+    const {x,z,door}=camera.parish;
+    const end=camera.parish===greek?6:13.4;
+    return {title,x,z:z-(door+end)/2,width:end-door,height:12};
+  }
+  if(atBelvedere(camera.x,camera.z)) return {title,...centre,width:14,height:14};
+  return {title,shed:true,x:-31,z:309.5,width:20,height:10};
+}
+
+// The caller places the origin at the visitor on either canvas. The
+// floor and its contents then use the same metres as the surrounding map.
+export function indoorMap(ctx,camera,c,scale,inset=false) {
   const site=camera.parish;
-  const scale=Math.min(w,h)/span;
-  ctx.fillStyle=c.paper;ctx.fillRect(-w/2,-h/2,w,h);
   ctx.save();
   ctx.scale(scale,scale);
   if(camera.inSee) { seeMap(ctx,c,camera); ctx.restore(); return; }
@@ -238,8 +258,8 @@ export function indoorMap(ctx,w,h,camera,c,span) {
   const southOrigin=island?centre.x:camera.inPalace?0:site?.x??-31;
   ctx.translate(camera.z-eastOrigin,southOrigin-camera.x);
   if(island) belvedere(ctx,c,camera.gallery);
-  else if(camera.inPalace) palace(ctx,c,camera.palaceRise);
+  else if(camera.inPalace) palace(ctx,c,camera.palaceRise,scale);
   else if(site) church(ctx,c,site);
-  else shed(ctx,c,camera);
+  else shed(ctx,c,camera,inset);
   ctx.restore();
 }

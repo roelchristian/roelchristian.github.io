@@ -60,7 +60,7 @@ Start [on horseback at the main gate](./?view=gate&ride) or [in the stable yard]
 
 The [library](./?view=library) and [map room](./?view=map-room) are furnished. The short walls follow the case positions on Plate XXXI, with extra shelving on the passage side. The reading table, lamps, globe, drawing instruments and flat files are interpretations. The framed survey is Plate II, the plan on the table Plate III. Both are details from the Sarnów atlas. The minimap shows the furniture footprints.
 
-The minimap zooms in on entry to the palace, either church or the boathouse. Its indoor zoom is independent of the outdoor setting. Inside the palace the numbers follow Plates XXXI and XXXII, changing at the half-landing, with the room name in the location bar. The full map continues to show the estate.
+The minimap zooms in on entry to the palace, either church or the boathouse. Its indoor zoom is independent of the outdoor setting. Inside the palace the numbers follow Plates XXXI and XXXII, changing at the half-landing, with the room name in the location bar. Select the minimap indoors to see the complete floor in its position on the estate. The target button brings the building back into view after panning or zooming.
 
 At the west door of the [Latin church](./?view=church) or [Greek Catholic cerkiew](./?view=cerkiew), press **E** or tap **Enter church**. Riders dismount automatically. Return to the west door and press **X** or tap **Leave church**. Press **R** to remount outdoors.
 

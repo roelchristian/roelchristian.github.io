@@ -4,7 +4,7 @@ import {valleyLimit,treeLine,boundary,inWoods,clearCentre} from './forestPlan.js
 import {woods,meadows,fields,landViews} from './landPlan.js';
 import {outViews} from './outfarmPlan.js';
 import {edgeViews} from './villageEdgesPlan.js';
-import {indoorMap,indoorTitle,palaceRoom} from './indoorMap.js';
+import {indoorMap,indoorBounds,indoorTitle,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
@@ -223,7 +223,8 @@ function draw(canvas,camera,viewport,span,cache,building) {
   const {ctx,w,h}=context(canvas);
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,verge,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
   if(!viewport && building) {
-    indoorMap(ctx,w,h,camera,colours(),span);
+    ctx.fillStyle=paper;ctx.fillRect(-w/2,-h/2,w,h);
+    indoorMap(ctx,camera,colours(),Math.min(w,h)/span,true);
     ctx.save();
     ctx.scale(.73,.73);
     arrow(ctx,camera.yaw,0,0,25);
@@ -324,7 +325,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
   }
   if(scale>.65) ellipse(0,51,apronRadius,apronRadius,gravel,stone,.6);
   ellipse(0,51,fountainRadius,fountainRadius,water,lakeInk);
-  line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],
+  if(!building || !camera.inPalace) line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],
         [10,-22],[28,-22],[28,-46],[42,-46],[42,2],
         [28,2],[28,0],[10,0],[10,2.5],[-10,2.5],[-10,0],[-28,0],[-28,2],[-42,2]],
         ink,.9,wall);
@@ -345,7 +346,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
   hillRect(-25.5,-10.4,25.5,10.4,roof);
   hillRect(-5.25,-10.4,5.25,10.4,stone);
   for(const sign of [-1,1]) hillRect(sign*12,-2,sign*16,2,paper);
-  rect(-37,299,12,21,wall);
+  if(!building?.shed) rect(-37,299,12,21,wall);
   rect(-10.7,312,3.4,31,wall);
   rect(-16,340,14,3,wall);
   const {x:ix,z:iz}=islandPier;
@@ -380,6 +381,12 @@ function draw(canvas,camera,viewport,span,cache,building) {
     line(cartRoad,colours().halo,4.2);
     ctx.setLineDash([5,4]);
     line(cartRoad,colours().route,2.4);
+    ctx.restore();
+  }
+  if(full && building) {
+    ctx.save();
+    ctx.translate(...point(camera.x,camera.z));
+    indoorMap(ctx,camera,colours(),scale);
     ctx.restore();
   }
   if(!full) {
@@ -454,6 +461,8 @@ export function estateMap(camera,go,resetInput) {
     previous='';
     update(lastSurvey);
   };
+  const interior=()=>indoorBounds(camera,lastSurvey);
+  const maximum=()=>interior()?32:10;
   const current=()=>nearest(camera);
   const entries=views.map((view,i)=>{
     const row=document.createElement('button'),pin=document.createElement('button');
@@ -492,10 +501,18 @@ export function estateMap(camera,go,resetInput) {
   }
   // A pan need not rebuild the buttons or disturb the reader's scroll position
   // unless a viewpoint has actually entered or left the map.
-  function directory(w,h) {
+  function directory(w,h,building) {
     const span=Math.min(w,h)/viewport.scale;
-    const title=viewport.plate?'Plate XXIX · Cart road':areaTitle(viewport,span);
+    const localFloor=building && span<180 &&
+      Math.abs(camera.x-viewport.x)*viewport.scale<h/2 && Math.abs(camera.z-viewport.z)*viewport.scale<w/2;
+    const title=viewport.plate?'Plate XXIX · Cart road':localFloor?building.title:areaTitle(viewport,span);
     if(heading.textContent!==title) heading.textContent=title;
+    if(!mapOnly) {
+      const room=camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inSee?seeRoom(camera):'';
+      $('#map-note').textContent=viewport.plate?'Plate XXIX · Cart road B–B′ · 1 m contours':
+        localFloor?(room?room+' · ':'')+'Zoom out to see more of the estate.':
+        'Zoom in for more viewpoints. Select a place to go there.';
+    }
     const q=search.value.trim();
     const next=q?results:visibleViews(viewport,w/viewport.scale,h/viewport.scale);
     const broad=!q && span>540;
@@ -527,14 +544,19 @@ export function estateMap(camera,go,resetInput) {
   function fit({x,z,width,height}) {
     // A short phone screen temporarily folds the map under the search field.
     const h=sheet.clientHeight || size || sheet.clientWidth;
-    viewport={x,z,scale:Math.min(sheet.clientWidth/width,h/height,10)};
+    viewport={x,z,scale:Math.min(sheet.clientWidth/width,h/height,maximum())};
   }
   function centreHere() {
     search.blur();
     search.value='';
     savedView=null;
-    const span=miniSpan();
-    fit({...camera,width:span,height:span});
+    const building=interior();
+    if(building) {
+      fit({...building,width:building.width+24,height:building.height+24});
+    } else {
+      const span=miniSpan();
+      fit({...camera,width:span,height:span});
+    }
     directoryKey='';
     paint();
   }
@@ -559,24 +581,32 @@ export function estateMap(camera,go,resetInput) {
   function paint() {
     if(!plan.open||!viewport||!sheet.clientWidth) return;
     const w=sheet.clientWidth,h=sheet.clientHeight;
-    if(!h) return directory(w,size || w);
+    const building=interior();
+    if(!h) return directory(w,size || w,building);
     viewport.x=Math.max(-valleyLimit,Math.min(valleyLimit,viewport.x));
     viewport.z=Math.max(-valleyLimit,Math.min(valleyLimit,viewport.z));
     viewport.scale=Math.max(minimum(),viewport.scale);
     const scale=viewport.scale;
-    directory(w,h);
-    draw(sheet,camera,viewport);
+    directory(w,h,building);
+    draw(sheet,camera,viewport,null,null,building);
     const ctx=sheet.getContext('2d');
-    if(!mapOnly) $('#map-note').textContent=viewport.plate?
-      'Plate XXIX · Cart road B–B′ · 1 m contours':'Zoom in for more viewpoints. Select a place to go there.';
     const bar=[1,2,5,10,20,50,100,200,500,1000].filter(m=>m*scale<Math.min(w*.31,105)).at(-1)||1;
     $('#scale').textContent=bar+' m';
     $('#scale').style.width=bar*scale+'px';
     $('#zoom-out').disabled=scale<=minimum();
-    $('#zoom-in').disabled=scale>=10;
+    $('#zoom-in').disabled=scale>=maximum();
     const [u,v]=project(camera.x,camera.z,viewport,scale);
     const taken=[[0,0,43,57],[w-63,h-145,w,h],[0,h-44,bar*scale+29,h],
       [w/2+u-10,h/2+v-10,w/2+u+10,h/2+v+10]];
+    // The directory still offers the outside viewpoint. Keep its pin
+    // and neighbouring labels off the rooms and staircases.
+    let floor;
+    if(building) {
+      const [a,b]=project(building.x,building.z,viewport,scale);
+      const dx=building.width*scale/2,dy=building.height*scale/2;
+      floor=[w/2+a-dx,h/2+b-dy,w/2+a+dx,h/2+b+dy];
+      taken.push(floor);
+    }
     dots=[];
     const active=current();
     const sequence=[...new Set([focus,active,...ids])].filter(i=>ids.includes(i));
@@ -598,6 +628,7 @@ export function estateMap(camera,go,resetInput) {
       const x=a+w/2,y=b+h/2;
       pin.hidden=true;
       if(x<0||y<0||x>w||y>h) return;
+      if(floor && x>=floor[0] && x<=floor[2] && y>=floor[1] && y<=floor[3]) return;
       const isHere=distance(camera,view)<4;
       dots.push({x,y,i});
       const nearArrow=Math.hypot(a-u,b-v)<14;
@@ -618,7 +649,7 @@ export function estateMap(camera,go,resetInput) {
   const minimum=()=>Math.min(sheet.clientWidth/maxSpan,sheet.clientHeight/maxSpan);
   function zoom(factor,dx=0,dy=0) {
     const old=viewport.scale;
-    viewport.scale=Math.max(minimum(),Math.min(10,old*factor));
+    viewport.scale=Math.max(minimum(),Math.min(maximum(),old*factor));
     viewport.z+=dx*(1/viewport.scale-1/old);
     viewport.x-=dy*(1/viewport.scale-1/old);
     paint();
@@ -721,7 +752,7 @@ export function estateMap(camera,go,resetInput) {
     if(!plan.open) {size=0;return;}
     if(!next) return;
     if(size && size!==next) {
-      for(const view of [viewport,savedView]) if(view) view.scale=Math.min(10,view.scale*next/size);
+      for(const view of [viewport,savedView]) if(view) view.scale=Math.min(maximum(),view.scale*next/size);
     }
     size=next;
     paint();
@@ -780,7 +811,7 @@ export function estateMap(camera,go,resetInput) {
     const valid=v=>v && [v.x,v.z,v.span].every(Number.isFinite) && v.span>0;
     if(!valid(state?.view)) return;
     if(!plan.open) open('estate');
-    const unpack=({x,z,span})=>({x,z,scale:Math.min(10,Math.min(sheet.clientWidth,sheet.clientHeight)/span)});
+    const unpack=({x,z,span})=>({x,z,scale:Math.min(maximum(),Math.min(sheet.clientWidth,sheet.clientHeight)/span)});
     search.value=typeof state.query==='string'?state.query:'';
     results=matches(search.value);
     savedView=valid(state.prior)?unpack(state.prior):null;

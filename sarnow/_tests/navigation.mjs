@@ -60,3 +60,34 @@ for(const [i,title] of [[0,'Palace grounds'],[3,'Great Lake'],[14,'Lower mill'],
   assert.equal(areaTitle(views[i],215),title);
 }
 console.log('Continuous map extents, zoom levels and area titles passed.');
+
+// Opening the navigator fits the floor regardless of which wing is occupied.
+import {indoorBounds,rooms} from '../src/indoorMap.js';
+import {firstRooms} from '../src/palaceFirst.js';
+import {storey} from '../src/palaceStairs.js';
+import {toHill} from '../src/grounds.js';
+import {latin,greek} from '../src/churchPlan.js';
+function covers(bounds,x,z) {
+  const [u,v]=project(x,z,bounds,1);
+  assert.ok(Math.abs(u)<=bounds.width/2+1e-6 && Math.abs(v)<=bounds.height/2+1e-6,bounds.title);
+}
+for(const [palaceRise,keys,title] of [[0,rooms,'Ground floor'],[storey,firstRooms,'First floor']]) {
+  const bounds=indoorBounds({inPalace:true,palaceRise,x:38,z:-40});
+  assert.equal(bounds.title,'Palace · '+title);
+  for(const [e,s] of keys) covers(bounds,s,-11-e);
+}
+for(const seeLevel of [-1,0,1]) {
+  const bounds=indoorBounds({inSee:true,seeLevel,x:-130,z:111});
+  for(const u of [-25.5,25.5]) for(const v of [-10.4,10.4]) covers(bounds,...toHill(u,v));
+}
+for(const parish of [latin,greek]) {
+  const bounds=indoorBounds({...parish,inChurch:true,parish});
+  covers(bounds,parish.x,parish.z-parish.door);
+  covers(bounds,parish.x,parish.z-(parish===greek?6:13.4));
+}
+assert.equal(indoorBounds({x:-98,z:450,gallery:true}).title,'Upper gallery');
+assert.equal(indoorBounds({x:-31,z:306}).title,'Boathouse');
+assert.equal(indoorBounds({x:-31,z:306,boat:{}}),null);
+assert.equal(indoorBounds({x:-98,z:450},true),null);
+assert.equal(indoorBounds({x:0,z:-62}),null);
+console.log('Indoor map bounds, floor selection and outdoor exclusions passed.');
