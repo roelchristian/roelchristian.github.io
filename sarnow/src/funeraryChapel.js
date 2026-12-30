@@ -1,7 +1,7 @@
 // Kaplica grobowa Sarnowskich. The sill is the datum. The old garden
 // chapel has its own vault. No individual death dates are assumed here.
 import {box,quad,tri,ring,surface,TAU,tint} from './mesh.js';
-import {carveShield,paintedArms} from './sarnRelief.js';
+import {carveShield,carveBasRelief,paintedArms} from './sarnRelief.js';
 import {candle,rosette,cross,shaft,gold,bronze,walnut,ebony,ivory} from './fittings.js';
 
 const sides=[-1,1], stone=0xe1cfaf, ash=0xb6a892, iron=0x303539, porphyry=0x733d39;
@@ -90,14 +90,24 @@ function light({p,b},s,z,inside) {
 function portal({p,b},inside) {
   const z=d=>inside?end-d:4.5+d;
   const plane=d=>(u,y)=>p(u,y,z(d));
+  const jamb=inside?stone:marble, reveal=inside?ash:grey;
   surface(16);
-  for(const [r,R,d,col] of [[.81,1.14,.051,stone],[1.09,1.15,.07,ash],[.85,.91,.08,ash],[.814,.85,.09,ivory]]) {
+  for(const [r,R,d,col] of [[.81,1.14,.051,jamb],[1.09,1.15,.07,reveal],[.85,.91,.08,reveal],[.814,.85,.09,ivory]]) {
     arch(plane(d),2.35,r,R,col);
   }
+  if(!inside) {
+    // Radial joints follow the arch. The keystone projects by two centimetres.
+    for(let i=0;i<17;i++) {
+      const at=(a,r)=>p(r*Math.cos(a),2.35+r*Math.sin(a),z(i===8?.089:.062));
+      const a=Math.PI*i/17+.004,b=Math.PI*(i+1)/17-.004;
+      quad(at(a,.916),at(a,1.09),at(b,1.09),at(b,.916),i===8?marble:tint(jamb,.92+.025*(i%3)));
+    }
+    surface(67);
+  }
   for(const s of sides) {
-    b(.98*s,0,z(.052),.33,2.35,.133,stone);
-    for(const y of [0,2.18]) b(.98*s,y,z(.107),.435,.17,.235,ash);
-    ring(...p(.976*s,.17,z(.135)),.105,2.01,.105,stone,10);
+    b(.98*s,0,z(.052),.33,2.35,.133,jamb);
+    for(const y of [0,2.18]) b(.98*s,y,z(.107),.435,.17,.235,reveal);
+    ring(...p(.976*s,.17,z(.135)),.105,2.01,.105,jamb,10);
   }
   surface(inside?41:31);
   arch(plane(.046),2.35,0,.82,0x51636a);
@@ -120,60 +130,89 @@ function portal({p,b},inside) {
     }
     for(const y of [.24,1.98]) b(s*.566,y,z(.146),.523,.058,.032,iron);
     b(s*.113,.875,z(.151),.082,.257,.057,bronze);
-    b(s*.113,1.017,z(.19),.059,.052,.11,gold);
+    b(s*.113,1.017,z(.19),.059,.052,.11,inside?gold:bronze);
   }
   surface(0);
+}
+
+// Fine-jointed limestone ashlar, with pale marble reserved for the cut work.
+// The arrises, bed joints and incised name also read in the software view.
+const marble=0xf1ecdf,grey=0xbcb7ab,limestone=0xe1d9c7;
+function courses({p},side,flank) {
+  const face=(u,y)=>flank?p(side*3.008,y,u):p(u,y,side*4.508);
+  const span=flank?4.5:3;
+  const block=flank?1.32:1.49;
+  surface(16);
+  for(let j=0;j<7;j++) {
+    const low=.584+j*.47, high=low+.46;
+    for(let i=-4;i<4;i++) {
+      const u=(i+.5*(j%2))*block;
+      const left=Math.max(-span,u+.006),right=Math.min(span,u+block-.006);
+      if(right<=left) continue;
+      const shade=.971+.022*Math.cos(17*i+8*j+side);
+      quad(face(left,low),face(right,low),face(right,high),face(left,high),tint(limestone,shade));
+    }
+  }
 }
 
 export function buildFuneraryExterior(site) {
   const f=frame(site),{p,b}=f;
   surface(13);
-  b(0,-1.6,0,6.18,1.6,9.17,ash);
+  b(0,-1.6,0,6.18,1.6,9.17,0xb6b2a7);
   surface(16);
   for(let i=0;i<3;i++) {
     const reach=Math.min(1.18,(3-i)*.395);
-    b(0,-.79,4.5+reach/2-.01,3.11-i*.295,.52+i*.135,reach+.02,stone);
+    b(0,-.79,4.5+reach/2-.01,3.11-i*.295,.52+i*.135,reach+.02,0xd8d3c7);
   }
-  surface(37);
-  b(0,0,0,6,4.24,9,0xb57558);
-  surface(16);
+  b(0,0,0,6,4.24,9,0xb5ae9f);
   for(const s of sides) {
-    for(const [h,t,w,c] of [[0,.48,.12,ash],[.48,.105,.17,stone],[1.505,.081,.047,stone],
-      [3.12,.09,.043,stone],[3.944,.118,.104,ash],[4.062,.178,.187,stone]]) {
+    courses(f,s,true);
+    courses(f,s,false);
+    for(const [h,t,w,c] of [[0,.446,.119,grey],[.446,.044,.135,0x9c988f],[.49,.094,.171,marble],
+      [3.87,.063,.114,grey],[3.933,.077,.137,marble],[4.01,.066,.126,0x958f83],
+      [4.076,.122,.224,marble],[4.198,.052,.241,limestone]]) {
       b(s*(3+w/2-.002),h,0,w,t,9,c);
-      if(h>=3.94 || s===-1) b(0,h,s*(4.5+w/2-.002),6.012,t,w,c);
+      if(h>=3.87 || s===-1) b(0,h,s*(4.5+w/2-.002),6+2*w,t,w,c);
       else for(const k of sides) b(k*2.07,h,4.5+w/2-.002,1.86,t,w,c);
     }
+    // A plain order turns each corner, with two narrower piers between windows.
     for(const z of [-4.32,-1.32,1.32,4.32]) {
-      b(s*2.975,.584,z,.283,3.36,.37,stone);
-      b(s*2.981,3.74,z,.344,.204,.5,ash);
+      const corner=Math.abs(z)>4, width=corner?.476:.318;
+      const x=s*(corner?2.869:3.019);
+      surface(67);
+      b(x,.584,z,corner?.486:.174,3.286,width,marble);
+      surface(16);
+      for(const [h,t,extra,col] of [[.584,.116,.057,limestone],[.70,.046,.03,grey],
+        [3.649,.045,.021,grey],[3.694,.116,.039,limestone],[3.81,.06,.076,marble]])
+        b(x,h,z,(corner?.486:.174)+extra*2,t,width+extra*2,col);
     }
     for(const z of bays) light(f,s,z,false);
     surface(16);
-    for(const k of sides) b(k*2.786,.58,s*4.504,.417,3.36,.205,stone);
-    surface(37);
-    tri(p(-3.2,4.23,s*4.5),p(3.2,4.23,s*4.5),p(0,6.49,s*4.5),0xac6c53);
+    tri(p(-3.2,4.23,s*4.5),p(3.2,4.23,s*4.5),p(0,6.49,s*4.5),0xccc5b5);
     surface(11);
-    quad(p(0,6.49,-4.74),p(3.24*s,4.2,-4.74),p(3.24*s,4.2,4.74),p(0,6.49,4.74),slate);
+    quad(p(0,6.49,-4.75),p(3.24*s,4.2,-4.75),p(3.24*s,4.2,4.75),p(0,6.49,4.75),slate);
     surface(16);
     for(const k of sides) {
       const at=(t,h,d)=>p(s*t,6.49-.707*t+h,k*(4.5+d));
-      quad(at(0,0,.245),at(3.24,0,.245),at(3.24,-.205,.245),at(0,-.205,.245),stone);
-      quad(at(0,-.205,.245),at(3.24,-.205,.245),at(3.24,-.205,-.005),at(0,-.205,-.005),ash);
+      for(const [lo,hi,d,col] of [[-.075,0,.255,limestone],[-.186,-.075,.224,marble],[-.23,-.186,.124,grey]]) {
+        const t=3.24+lo/.707;
+        quad(at(0,hi,d),at(t,hi,d),at(t,lo,d),at(0,lo,d),col);
+        quad(at(0,lo,d),at(t,lo,d),at(t,lo,-.005),at(0,lo,-.005),grey);
+      }
     }
   }
-  surface(16);
-  b(0,6.35,4.55,.393,.237,.393,stone);
-  b(0,6.58,4.55,.132,1.126,.132,ivory);
-  b(0,7.28,4.55,.74,.131,.132,ivory);
+  surface(67);
+  b(0,6.35,4.55,.393,.237,.393,marble);
+  b(0,6.58,4.55,.132,1.126,.132,marble);
+  b(0,7.28,4.55,.74,.131,.132,marble);
   portal(f,false);
+  // The name is cut into the frieze, with no gilding or applied plaque.
   surface(16);
-  b(0,3.527,4.58,2.67,.398,.172,stone);
-  b(0,3.571,4.679,2.522,.312,.038,slate);
-  surface(18);
-  inscription('SARNOWSCY',(x,y)=>p(.024*x,3.623+.023*y,4.705),gold);
-  surface(16);
-  carveShield((u,v,d)=>p(.000844*u,5.064+.000844*v,4.496+.00071*d));
+  b(0,3.527,4.557,5.32,.343,.127,marble);
+  b(0,3.496,4.563,5.34,.031,.146,grey);
+  surface(0);
+  inscription('SARNOWSCY',(x,y)=>p(.024*x,3.60+.022*y,4.624),0x4c4943);
+  carveBasRelief((u,v,d)=>p(.00088*u,5.15+.00088*v,4.5+.0024*d),marble);
   surface(0);
 }
 
