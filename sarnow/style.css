@@ -35,7 +35,7 @@ h1 { font-size:27px; letter-spacing:-.035em; line-height:1.04 }
 .orientation { display:flex; align-items:flex-start; gap:14px; right:var(--edge); top:calc(var(--top) + 59px); pointer-events:none }
 #ride-help { text-align:right; padding-top:2px; font-size:13px; line-height:1.45;
   text-shadow:0 1px 3px #000,0 0 7px #101821eb,0 0 2px #10182199 }
-.mounted #hint { display:none }
+body:has(.context-action:not([hidden])) #hint, .mounted #hint { display:none }
 #gait { display:block; font-size:15px; font-weight:600; margin-bottom:2px }
 #pace-hint { white-space:pre-line }
 #ride-toggle[aria-pressed=true] { background:var(--accent); color:var(--on-accent) }
@@ -265,14 +265,15 @@ dd { margin:0; font-weight:600; text-align:right }
 body.reduce-motion * { transition:none !important }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important } }
 
-#church-door { position:fixed; bottom:calc(var(--bottom) + 82px); left:50%; transform:translateX(-50%);
+.context-action { position:fixed; bottom:calc(var(--bottom) + 82px); left:50%; transform:translateX(-50%);
   display:flex; align-items:center; gap:10px; min-height:46px; padding:8px 18px 8px 12px; border-radius:24px;
   color:var(--ink); background:var(--glass); border:1px solid var(--rim); box-shadow:0 3px 14px #13241f35;
   backdrop-filter:blur(14px); font-weight:600; white-space:nowrap }
-#church-door kbd { font:inherit; font-size:14px; border-radius:7px; padding:3px 8px; background:var(--mint); color:var(--teal) }
-#church-door:hover { background:var(--surface) }
-.hide #church-door { display:none }
-@media (max-width:550px) { #church-door { bottom:calc(var(--bottom) + 58px); min-height:44px } }
+.context-action kbd { font:inherit; font-size:14px; border-radius:7px; padding:3px 8px; background:var(--mint); color:var(--teal) }
+.context-action:hover { background:var(--surface) }
+.hide .context-action, body:has(#time-panel:not([hidden])) .context-action { display:none }
+@media (max-width:450px) { body:has(.context-action:not([hidden])) .pad span { visibility:hidden } }
+@media (max-width:550px) { .context-action { bottom:calc(var(--bottom) + 58px); min-height:44px } }
 @media (max-height:385px) {
   #time-panel { padding-block:7px }
   #time-lapse { margin:0; border:0; height:36px }

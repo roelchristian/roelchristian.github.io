@@ -35,7 +35,7 @@ function decks(rnd) {
     for(const z of [311.8,315.35,318.9]) {
       round(x,-3,z,.17,3.14,.165,pitch);
       round(x,.14,z,.165,.45,.158,moss);
-      if(z===315.35) continue;
+      if(z===315.35 || (!x && z===311.8)) continue;
       round(x,.75,z,.104,.46,.098,timber);
       round(x,1.14,z,.112,.075,.114,iron);
       for(let i=0;i<3;i++) round(x,.858+i*.036,z,.112,.032,.112,hemp);
@@ -168,7 +168,7 @@ function shoreEnd(rnd) {
   block(0,.11,299.06,3.99,.548,.92,0xa3937e);
   block(0,.658,299.16,3.82,.171,.70,0xbba991);
   block(0,.829,299.35,3.65,.171,.62,0xc8b99f);
-  block(0,.9,299.57,10,4.5,.11,pitch);
+  block(0,4.50,299.57,10,.9,.11,pitch);
   for(const s of ends) {
     for(let i=0;i<18;i++) {
       block(s*(1.66+i*.19),.93,299.445,.18,4.41,.094,tint(oak,.78+rnd()*.20));
@@ -180,18 +180,20 @@ function shoreEnd(rnd) {
     for(const y of [2.698,3.269]) block(x,y,299.283,1.87,.046,.087,ivory);
     block(x,1.931,299.25,2.21,.11,.335,green);
     block(s*1.637,1,299.31,.208,3.69,.31,green);
+    // Leave both doors swung in against their stops. The braces and
+    // strap hinges face the passage from the stone steps to the boats.
     for(let i=0;i<10;i++)
-      block(s*(.082+i*.152),1.02,299.386,.148,3.48,.122,tint(green,.91+.17*rnd()));
+      block(s*1.54,.81,299.55+i*.152,.122,3.68,.148,tint(green,.91+.17*rnd()));
     for(const y of [1.13,2.53,4.14]) {
-      block(.772*s,y,299.282,1.5,.156,.105,pine);
-      block(1.15*s,y+.04,299.21,.896,.071,.052,iron);
-      round(1.54*s,y-.03,299.181,.05,.204,.05,iron);
-      for(let j=0;j<3;j++) block(s*(.77+j*.256),y+.05,299.177,.034,.04,.025,brass);
+      block(1.45*s,y,300.22,.105,.156,1.5,pine);
+      block(1.38*s,y+.04,299.89,.052,.071,.896,iron);
+      round(1.54*s,y-.03,299.43,.05,.204,.05,iron);
+      for(let j=0;j<3;j++) block(1.35*s,y+.05,299.69+j*.256,.025,.04,.034,brass);
     }
     for(const y of [1.28,2.69])
-      bar([1.45*s,y,299.276],[s*.074,y+1.262,299.276],.105,pine);
-    block(s*.152,2.226,299.17,.093,.326,.066,iron);
-    block(s*.15,2.38,299.105,.158,.043,.09,brass);
+      bar([1.45*s,y,299.56],[1.45*s,y+1.262,300.88],.105,pine);
+    block(s*1.4,2.226,300.84,.093,.326,.066,iron);
+    block(s*1.32,2.38,300.84,.158,.043,.09,brass);
     block(s*1.95,3.57,299.157,.097,.11,.58,iron);
     lamp(s*1.95,3.026,298.953);
   }
@@ -233,6 +235,18 @@ function roof(rnd) {
     round(0,8.84,309+s*ridge,.116,.18,.011,brass);
   }
   block(0,8.49,309,.233,.138,15.73,pitch);
+}
+
+// The dry floor ends at the two wells. The central finger stops short
+// of the dividing post and the left-hand bench projects into the shed.
+export function shedFloor(x,z) {
+  const u=x+31,a=Math.abs(u);
+  if(z<298.59 || z>317.76 || a>4.46) return null;
+  if(z<300) return a<1.05 ? (z<298.81?.658:z<299.04?.829:1) : null;
+  if(z<301.35 && a>=1.05 && a<1.94) return null;
+  if(u< -3.37 && z>306.45) return null;
+  if(z<=310.18 || a<=.34 || u>4.05) return .76;
+  return null;
 }
 
 export function buildBoathouse() {

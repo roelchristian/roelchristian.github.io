@@ -42,11 +42,18 @@ flat out vec4 pigment;
 out vec2 pictureUV;
 flat out float room;
 uniform bool depthOnly;
+uniform mat4 model; // zero for static world coordinates
 uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
 void main(){
   pictureUV=paint.rg/255.;
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,paint.a);
+  if(model[3].w>0.) {
+    pos=(model*vec4(vertex,1.)).xyz;
+    n=mat3(model)*n;
+    // Keep the grain attached to each piece of timber as the boat turns.
+    pictureUV=paint.a==24.?vec2(vertex.x+vertex.y,vertex.z):vec2(vertex.z+vertex.y,vertex.x);
+  }
   if(paint.a==6.){
     float a=-clock*.31;
     mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -84,6 +91,7 @@ flat in vec4 pigment;
 in vec2 pictureUV;
 uniform sampler2D paintings,feasts;
 uniform vec4 interior;
+uniform mat4 model;
 flat in float room;
 out vec4 color;
 uniform highp sampler2DShadow shade;
@@ -238,6 +246,7 @@ void main(){
   }else if(type>=23. && type<=25.){ // Deck planks, longitudinal boards and piles
     vec2 grain=type==23.?vec2(pos.z+pos.y,pos.x):
                type==24.?vec2(pos.x+pos.y,pos.z):vec2(pos.x+pos.z,pos.y);
+    if(model[3].w>0.) grain=pictureUV;
     float wave=noise(grain*vec2(4.6,.8))-.5;
     grain.x+=.024*wave+.004*sin(grain.y*3.7+grain.x*15.);
     float streak=noise(grain*vec2(36.,1.7))-.5;
@@ -480,6 +489,7 @@ in vec2 screen;
 out vec4 color;
 uniform sampler2D reflected;
 uniform bool skyOnly;
+uniform vec4 rowing; // centre and signed velocity in the lake plane
 void main(){
   vec2 s=screen/lens;
   vec3 ray=normalize(forwardDir+s.x*rightDir+s.y*upDir);
@@ -504,6 +514,17 @@ void main(){
   float gleam=pow(max(dot(reflect(ray,normalize(vec3(ripple*.28,1.).xzy)),sun),0.),92.);
   vec3 water=mix(depth*ambientTint,reflection,.36+.47*pow(1.+ray.y,5.));
   water+=.054*ripple.y*ambientTint+gleam*beam*1.65;
+  float speed=length(rowing.zw);
+  if(speed>.01) {
+    vec2 dir=rowing.zw/speed;
+    vec2 offset=q-rowing.xy;
+    float aft=2.65-dot(offset,dir);
+    float side=abs(dot(offset,vec2(-dir.y,dir.x)));
+    float ridge=side-.36*aft-.12*ripple.x;
+    float trail=smoothstep(0.,1.,aft)*(1.-smoothstep(3.,11.,aft));
+    float crest=1.-smoothstep(.02,.26,abs(ridge));
+    water+=.19*ambientTint*crest*trail*min(1.,speed*.4)*(.45+.8*b);
+  }
   color=vec4(water+.24*ambientTint*hoofRipples(q,a),1.);
   gl_FragDepth=1.00006-.12/dot(p-eye,forwardDir);
 }`;

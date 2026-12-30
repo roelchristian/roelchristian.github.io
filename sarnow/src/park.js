@@ -1,3 +1,4 @@
+import {buildIsland} from './island.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 import {terrain,shore,trees} from './estate.js';
 
@@ -378,4 +379,5 @@ export function buildPark() {
   buildStableDetails(tree,terrain,frame);
   buildApproach(tree,terrain); buildChurches(tree);
   buildHouses(tree,terrain); buildCivic(tree,terrain,frame);
+  buildIsland(terrain);
 }

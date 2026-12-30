@@ -1,10 +1,12 @@
+import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat} from './rowing.js';
+import {shedFloor} from './boathouse.js';
 import {churchDoor,crossThreshold,onSteps} from './churchPlan.js';
 import {estateClock} from './daylight.js';
 import {timeControls} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {buildPark} from './park.js';
 import {renderer} from './renderer.js';
-import {terrain,ground,views,clamp} from './estate.js';
+import {terrain,ground,views,clamp,onIsland} from './estate.js';
 import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
 import {travel,eyeHeight} from './travel.js';
@@ -14,7 +16,8 @@ import {preferences} from './preferences.js';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
-const keys=new Set(), camera={};
+const keys=new Set(), camera={boats:[createBoat(),createBoat(true)]};
+const boatAction=$('#boat-action');
 const pads=walkingPads(camera);
 const updateMap=estateMap(camera,go,resetInput);
 const ride=$('#ride-toggle'), door=$('#church-door');
@@ -58,15 +61,17 @@ applySettings();
 
 // Keep the chosen mode across destinations, suspending it in aerial views.
 function syncRide() {
+  const afloat=!!camera.boat;
+  camera.footOnly=undefined;
   camera.mounted=riding&&!survey&&!camera.inChurch;
   $('#ride-help').hidden=!settings.hints;
   document.body.classList.toggle('mounted',camera.mounted);
   hint.textContent=survey?'Choose a ground view to walk or ride':defaultHint;
-  pads.setMounted(camera.mounted,survey);
+  pads.setMounted(camera.mounted,survey,afloat);
   if(ride) {
-    ride.disabled=survey||camera.inChurch;
+    ride.disabled=survey||camera.inChurch||afloat;
     ride.setAttribute('aria-pressed',camera.mounted);
-    ride.title=camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
+    ride.title=afloat?'Go ashore to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
   }
 }
 if(ride) ride.onclick=()=>{
@@ -78,22 +83,29 @@ function go(i) {
   resetInput();
   camera.inChurch=false;
   camera.parish=null;
+  // A map jump ends an excursion and returns the borrowed skiff to its berth.
+  for(const b of camera.boats) if(!b.home) Object.assign(b,createBoat(b.inside));
+  camera.boat=null;
   const v=views[i];
+  if(shedFloor(v.x,v.z)!==null) riding=false;
   survey=!!v.y;
   motion={};
   camera.water='';
   syncRide();
   Object.assign(camera,v,{y:v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted)});
   $('#location span').textContent=v.label;
+  updateDoor();
+  updateBoatAction();
   canvas.focus({preventScroll:true});
 }
 function updateDoor() {
-  const steps=!camera.inChurch&&!survey&&onSteps(camera.x,camera.z);
-  if(steps!==camera.onSteps) {
-    camera.onSteps=steps;
+  const footOnly=onIsland(camera.x,camera.z)||shedFloor(camera.x,camera.z)!==null;
+  const steps=!camera.inChurch&&!survey&&(footOnly||onSteps(camera.x,camera.z));
+  if(steps!==camera.footOnly) {
+    camera.footOnly=steps;
     if(ride && !survey && !camera.inChurch && !camera.water) {
       ride.disabled=steps;
-      ride.title=steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)';
+      ride.title=footOnly?'Return to the park to ride':steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)';
     }
   }
   if(!door) return;
@@ -122,6 +134,56 @@ function useDoor() {
   canvas.focus({preventScroll:true});
 }
 if(door) door.onclick=useDoor;
+function mooredBoat() {
+  if(survey || camera.inChurch || camera.boat) return null;
+  return camera.boats.find(b=>boardingDock(b,camera.x,camera.z));
+}
+function updateBoatAction() {
+  if(!boatAction) return;
+  const dock=camera.boat && nearDock(camera.boat);
+  const title=dock?'Go ashore · '+dock.label:mooredBoat()?'Board boat':'';
+  if(boatAction.dataset.action===title) return;
+  boatAction.dataset.action=title;
+  boatAction.hidden=!title;
+  if(!title) return;
+  const key=dock?'X':'E';
+  boatAction.setAttribute('aria-keyshortcuts',key);
+  boatAction.querySelector('kbd').textContent=key;
+  boatAction.querySelector('span').textContent=title;
+}
+function seatedView(b) {
+  // Keep the eye behind the rowlocks even when looking abeam.
+  camera.x=b.x-1.22*Math.sin(b.yaw);
+  camera.z=b.z+1.22*Math.cos(b.yaw);
+  camera.y=1.19;
+}
+function useBoat() {
+  if(camera.boat) {
+    const dock=leaveBoat(camera.boat);
+    if(!dock) return;
+    camera.boat=null;
+    const {x,z}=dock;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(false),yaw:dock.label==='Island'?Math.PI:0,pitch:-.12});
+  } else {
+    const b=mooredBoat();
+    if(!b) return;
+    boardBoat(b);
+    camera.boat=b;
+    camera.yaw=b.yaw;
+    camera.pitch=-.21;
+    seatedView(b);
+  }
+  resetInput();
+  riding=false;
+  motion={};
+  Object.assign(camera,{water:'',wake:0,pace:0,stride:0});
+  hint.style.opacity=0;
+  syncRide();
+  if(!camera.boat) updateDoor();
+  updateBoatAction();
+  canvas.focus({preventScroll:true});
+}
+if(boatAction) boatAction.onclick=useBoat;
 function resetInput() {
   keys.clear(); drag=null; turned=false; pads.clear(); pads.setShift(false);
 }
@@ -165,7 +227,10 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
-  if(e.code===(camera.inChurch?'KeyX':'KeyE')) useDoor();
+  if(e.code===(camera.inChurch||camera.boat?'KeyX':'KeyE')) {
+    if(camera.boat || mooredBoat()) useBoat();
+    else useDoor();
+  }
   if(e.code==='KeyR') ride?.click();
   if(e.code==='KeyC') $('#pad-toggle').click();
   if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}
@@ -198,14 +263,25 @@ function step(dt,still) {
   const look=dt*settings.sensitivity/100;
   camera.pitch=clamp(camera.pitch+pad.tilt*look*1.10,-1.48,1.4);
   if(turn || pad.tilt) hint.style.opacity=0;
-  camera.yaw+=turn*look*1.49;
+  camera.yaw+=(camera.boat?pad.turn:turn)*look*1.49;
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
+  if(camera.boat) {
+    const b=camera.boat, heading=b.yaw;
+    const steer=r+pressed('ArrowRight')-pressed('ArrowLeft');
+    if(!dialog.open && !plan.open && !settingsDialog.open) stepBoat(b,dt,f,steer);
+    camera.yaw+=b.yaw-heading;
+    seatedView(b);
+    updateBoatAction();
+    turned=false;
+    return;
+  }
   travel(camera,dt,{f,r,footPace:pad.footPace,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,
     still,followRoads:settings.followRoads,turn:turn || turned},motion);
   turned=false;
   updateDoor();
+  updateBoatAction();
   const water=motion.tooDeep?'deep':motion.wading?'ford':'';
   if(camera.water!==water) {
     camera.water=water;

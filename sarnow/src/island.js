@@ -1,0 +1,125 @@
+// Plate XVII fixes the wooded shore. A light timber stage and a short
+// gravel walk serve the clearing between the existing trees.
+import {box,ring,tri,tint,randomStream,surface,TAU} from './mesh.js';
+
+export const islandPier={x:-99,z:395};
+export const islandWalk=[[-99,406],[-99,408],[-99.6,410],[-101.4,413],
+  [-101.9,415],[-101.7,417],[-100.3,420],[-100,422],[-100.4,424],[-101,425.5],
+  [-102.8,425.8],[-103.62,427],[-103.4,429],[-101.5,432],[-99,435],
+  [-98,438],[-98,443]];
+const seat={x:-101.4,z:427,angle:.36};
+const c=Math.cos(seat.angle),s=Math.sin(seat.angle);
+const floor=.62;
+
+export function islandDeck(x,z) {
+  const u=Math.abs(x-islandPier.x),v=z-islandPier.z;
+  // Set the walking edge just inside the timber curb and the mooring posts.
+  if((u<=2.39 && Math.abs(v)<=.87) || (u<=.75 && v>=0 && v<=11.5)) return floor;
+  return null;
+}
+export function islandAccess(x,z) {
+  if(islandDeck(x,z)!==null) return true;
+  const u=x-seat.x,v=z-seat.z;
+  if(Math.abs(u*c+v*s)<1.34 && Math.abs(v*c-u*s)<.59) return false;
+  return null;
+}
+
+function stage(rnd) {
+  const {x,z}=islandPier, oak=0x644938, iron=0x393831;
+  const plank=()=>tint(0xa58a6b,.85+.25*rnd());
+  // Head planks run fore and aft. Stringers bear on pairs of driven piles.
+  surface(24);
+  for(let i=0;i<24;i++) box(x-2.875+.25*i,floor-.08,z,.24,.08,2,plank());
+  for(const side of [-1,1]) {
+    box(x+side*.73,.32,z+6.25,.14,.22,10.5,oak);
+    box(x+side*.94,floor,z+6,.085,.085,10,oak);
+  }
+  surface(23);
+  for(let i=0;i<42;i++) box(x,floor-.08,z+1.125+.25*i,2,.08,.24,plank());
+  for(const side of [-1,1]) {
+    surface(23);
+    box(x,.32,z+side*.8,6,.22,.17,oak);
+    for(const v of [-.8,.8,1.5,4.4,7.3,10.2]) {
+      const head=v<1,u=x+side*(head?2.8:.91),h=head?1.25:.77;
+      surface(25);
+      ring(u,-2.7,z+v,.135,h+2.7,.113,oak,7);
+      if(head) {
+        surface(0);
+        ring(u,h-.17,z+v,.119,.052,.119,iron,7);
+        ring(u,h-.115,z+v,.118,.115,.113,0xe7dfc4,7);
+        ring(u,h,z+v,.122,.06,.017,0x777970,7);
+        box(u,.12,z,.17,.2,2,oak);
+      } else if(side===1) {
+        surface(23);
+        box(x,.17,z+v,2.09,.15,.16,oak);
+      }
+    }
+    // Oak rubbing pieces at the berth, tarred below the waterline.
+    surface(25);
+    box(x+side*1.65,-.16,z-1.04,.13,.76,.11,oak);
+  }
+  surface(16);
+  for(let i=0;i<4;i++) box(x-.78+i*.52,.09,z+11.33,.513,.45,.45,0xad997f);
+  surface(0);
+}
+
+function bench(terrain) {
+  const {x,z,angle}=seat,y=terrain(x,z);
+  const paint=0x335148,wood=0x9f7143;
+  const part=(u,v,b,w,h,d,col)=>box(x+u*c-v*s,y+b,z+u*s+v*c,w,h,d,col,angle);
+  for(const u of [-.83,.83]) {
+    for(const v of [-.2,.2]) {
+      part(u,v,-.19,.085,.6,.085,paint);
+      part(u,v,.02,.114,.068,.114,paint);
+    }
+    part(u,0,.34,.1,.07,.55,paint);
+    part(u,.225,.39,.083,.578,.072,paint);
+    part(u,-.17,.43,.063,.24,.063,paint);
+    part(u,0,.66,.095,.047,.54,wood);
+  }
+  part(0,.2,.16,1.65,.084,.067,paint);
+  surface(23);
+  for(let i=0;i<4;i++) part(0,-.21+.116*i,.41,2.03,.046,.102,wood);
+  for(let i=0;i<3;i++) part(0,.164,.58+.131*i,2.03,.1,.05,paint);
+  part(0,.21,.96,2.08,.048,.112,wood);
+  surface(0);
+}
+
+function undergrowth(terrain,rnd) {
+  // Broken stretches of rushes leave the water at the pier clear. Lower,
+  // spreading clumps of sedge and woodruff follow the shaded walk uphill.
+  surface(3);
+  for(const [a,b] of [[-109,406.8],[-104,405.3],[-94.5,402.3],[-89,405],
+      [-79,424],[-60,461],[-85,489],[-123,438],[-135,406],
+      [-96,411],[-106,414],[-97,418],[-104,422],[-104,427],[-99,429]]) {
+    for(let j=0;j<13;j++) {
+      const x=a+4*rnd()-2,z=b+2*rnd()-1,y=terrain(x,z);
+      if(y<-.36) continue;
+      const wet=y<.59,h=wet?.7+.68*rnd():.21+.27*rnd();
+      const base=[x,y-.36,z],colour=tint(wet?0x88944b:0x537637,.74+.34*rnd());
+      for(let i=0;i<8;i++) {
+        const angle=i*2.4+j,u=Math.cos(angle),v=Math.sin(angle),r=.15+.34*rnd();
+        const leaf=[x+u*r,y+h*(.69+.4*rnd()),z+v*r];
+        for(const sign of [-1,1]) {
+          const w=sign*(wet?.041:.079);
+          tri(base,[x+.38*u*r-v*w,y+.58*h,z+.38*v*r+u*w],leaf,tint(colour,1+.15*sign));
+        }
+      }
+      if(!wet && j%3===0) {
+        tri([x-.012,y-.36,z],[x+.012,y-.36,z+.014],[x,y+h,z],colour);
+        for(let i=0;i<5;i++) {
+          const u=.049*Math.cos(i*TAU/5),v=.049*Math.sin(i*TAU/5);
+          tri([x,y+h,z],[x+u-.43*v,y+h+.024,z+v+.43*u],[x+u+.43*v,y+h+.026,z+v-.43*u],0xf1ebcc);
+        }
+      }
+    }
+  }
+  surface(0);
+}
+
+export function buildIsland(terrain) {
+  const rnd=randomStream(1894);
+  stage(rnd);
+  bench(terrain);
+  undergrowth(terrain,rnd);
+}

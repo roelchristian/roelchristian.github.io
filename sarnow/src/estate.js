@@ -1,3 +1,5 @@
+import {islandDeck,islandAccess} from './island.js';
+import {shedFloor} from './boathouse.js';
 import {churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
@@ -120,7 +122,13 @@ export function terrain(x,z) {
 function raceDeck(x,z) {
   return x< -440.82 && x> -444.64 && Math.abs(z-232.58)<=4.85;
 }
+export function onIsland(x,z) {
+  return z>393 && z<501 && x< -47 && x> -148 &&
+    (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
+}
 export function ground(x,z) {
+  const timber=islandDeck(x,z)??shedFloor(x,z);
+  if(timber!==null) return timber;
   if(onSteps(x,z)) return terrain(churchX,churchZ)+stepHeight(z);
   if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
   if(x< -98 && z>86) {
@@ -163,6 +171,7 @@ export const trees=[];
 // null denotes a dry route. Zero includes the soft bank off the walking path.
 export const wadeLimit=1.05;
 export function wadeDepth(x,z) {
+  if(onIsland(x,z) || shedFloor(x,z)!==null) return null;
   if(bank(x,z)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
   if(hallAccess(x,z)===true || onLanding(x,z) || raceDeck(x,z) || typeof deck(x,z)==='number') return null;
   return Math.max(0,streamLevel(z)-terrain(x,z));
@@ -177,6 +186,9 @@ export function canStand(x,z,mounted=false) {
   const access=hallAccess(x,z);
   if(access!==null) return access;
   if(onLanding(x,z)) return true;
+  if(shedFloor(x,z)!==null) return !mounted;
+  const isle=islandAccess(x,z);
+  if(isle!==null) return isle && !mounted;
   if(blockedFolly(x,z)) return false;
   const crossing=deck(x,z);
   if(crossing!==null) return crossing!==false;
@@ -254,5 +266,5 @@ export const views=[
   {label:'Granary',x:53,z:-274,yaw:-1.50,pitch:.10},
   {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
-  {label:'Boathouse',x:-14.75,z:341.55,yaw:-.58,pitch:.045}
+  {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265}
 ];

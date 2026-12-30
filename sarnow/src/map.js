@@ -1,3 +1,4 @@
+import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {churchLots} from './villagePlan.js';
@@ -7,7 +8,7 @@ import {channels,bridges} from './waterways.js';
 import {millBuildings,millRace} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
-import {lake,island,trees,views,fall,terrain} from './estate.js';
+import {lake,island,trees,views,fall,terrain,onIsland} from './estate.js';
 import {cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
@@ -96,7 +97,7 @@ export function matches(query) {
     const names=[view.label,landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy':'',
       i===29?'stables horse coach house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
-      i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
+      i===3?'boats pier skiff jetty rowing boat island':'',i===5?'Seehaus':''];
     return names.some(name=>name && normalise(name).includes(q))?[i]:[];
   });
 }
@@ -295,9 +296,24 @@ function draw(canvas,camera,viewport,span,cache) {
   rect(-37,299,12,21,wall);
   rect(-10.7,312,3.4,31,wall);
   rect(-16,340,14,3,wall);
+  const {x:ix,z:iz}=islandPier;
+  line(islandWalk,gravel,Math.max(.9,1.55*scale));
+  rect(ix-1,iz,2,11.5,bridge);
+  rect(ix-3,iz-1,6,2,bridge);
   if(scale>1.2) {
     rect(-10,343,2,.82,wall);
-    line([[-12.1,344.5],[-10.4,344],[-8.3,344.06],[-5.9,345.04],[-8.3,345.8],[-10.4,345.76],[-12.1,345.4]],ink,.72,gravel);
+    for(const {x,z,yaw,aboard,inside} of camera.boats||[]) {
+      if(aboard || inside && z<320) continue;
+      const c=Math.cos(yaw),s=Math.sin(yaw),k=inside?.9:1;
+      line([[-3,-.52],[-1,-.9],[1,-.77],[3,0],[1,.77],[-1,.9],[-3,.52]]
+        .map(([a,b])=>[x+k*(s*a+c*b),z+k*(s*b-c*a)]),ink,.72,gravel);
+    }
+  }
+  // Small rings identify both usable berths without adding more map pins.
+  if(camera.boat) {
+    const r=(full?5:7)/scale;
+    const home=camera.boat.inside?[-28.8,320]:[-9,344];
+    for(const [x,z] of [home,[ix,iz]]) ellipse(x,z,r,r,colours().dot,colours().halo,2);
   }
   rect(hall.x-hall.width/2,hall.z,hall.width,hall.covered,roof);
   line([[hall.x-4,hall.z+hall.covered],[hall.x+4,hall.z+hall.covered],
@@ -665,7 +681,8 @@ export function estateMap(camera,go,resetInput) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label','Open map · '+title);
     }
-    const name=camera.inChurch?camera.parish.label:survey?camera.label:distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
+    const name=camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
+      onIsland(camera.x,camera.z)?'Island':distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
     if($('#location span').textContent!==name) $('#location span').textContent=name;
     if(!mini.hidden) draw(panel,camera,null,miniSpan(),cache);
   }

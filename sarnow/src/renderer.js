@@ -1,3 +1,4 @@
+import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {greek} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
 import {lamps} from './illumination.js';
@@ -43,7 +44,10 @@ export function renderer(canvas) {
   const depth=program(meshVertex,'void main(){}');
   const sky=program(screenVertex,screenFragment);
   const blocks=Array.from(batches.values());
-  for(const block of blocks) {
+  const homes=[skiffHome,boathouseHome];
+  const craft=homes.map(skiffParts);
+  const resetModel=new Float32Array(16);
+  for(const block of [...blocks,...craft.flatMap(parts=>Object.values(parts))]) {
     block.vao=gl.createVertexArray();
     gl.bindVertexArray(block.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
@@ -215,6 +219,7 @@ export function renderer(canvas) {
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
     const lakeVisible=z>135 || (z> -5 && forward[2]>-.45) || pitch<-.25;
+    const boats=camera.boats??homes;
     function pass(reflect) {
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
@@ -249,7 +254,29 @@ export function renderer(canvas) {
            || Math.abs(dot(u))*fy>dist+b.radius*Math.hypot(1,fy)) continue;
         draw(b);
       }
+      // Test the skiffs at their current positions. The moving hulls receive
+      // the cached shadows but never leave silhouettes at their old moorings.
+      for(const boat of boats) {
+        const dot=v=>(boat.x-x)*v[0]+(.5-eye[1])*v[1]+(boat.z-z)*v[2];
+        const dist=dot(f);
+        if(dist < -4 || Math.abs(dot(right))*fx>dist+4*Math.hypot(1,fx)
+           || Math.abs(dot(u))*fy>dist+4*Math.hypot(1,fy)) continue;
+        const parts=craft[boat.inside?1:0],pose=skiffPose(boat,still);
+        if(boat.home??true) draw(parts.ropes);
+        gl.uniformMatrix4fv(land.u.model,false,pose.hull);
+        draw(parts.hull);
+        if(!boat.aboard && boat.home===false) draw(parts.islandLines);
+        for(const matrix of pose.oars) {
+          gl.uniformMatrix4fv(land.u.model,false,matrix);
+          draw(parts.oar);
+        }
+        gl.uniformMatrix4fv(land.u.model,false,resetModel);
+      }
       set(sky);
+      const b=camera.boat;
+      if(!still && b?.aboard && b.speed)
+        gl.uniform4f(sky.u.rowing,b.x,b.z,Math.sin(b.yaw)*b.speed,-Math.cos(b.yaw)*b.speed);
+      else gl.uniform4f(sky.u.rowing,0,0,0,0);
       gl.uniform1f(sky.u.clock,seconds);
       gl.uniform1i(sky.u.skyOnly,reflect || !lakeVisible);
       gl.bindVertexArray(null);
@@ -262,7 +289,8 @@ export function renderer(canvas) {
     // Keep the jets moving when the camera faces back towards the palace.
     const fountainVisible=Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
-    const key=[x,y,z,yaw,pitch,width,height,fy,still].join(',');
+    const rowing=camera.boat?.aboard?camera.boat:null;
+    const key=[x,y,z,yaw,pitch,width,height,fy,still,rowing?.yaw,rowing?.stroke].join(',');
     if((relight || key!==last) && lakeVisible) pass(true);
     if(relight || key!==last || pose!==lastHorse || ((lakeVisible || fountainVisible || x< -480) && seconds-lastWater>1/30)) {
       pass(false);

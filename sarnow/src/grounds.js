@@ -1,3 +1,4 @@
+import {islandWalk} from './island.js';
 // Plate XVIII, 1895. East is -z, south is +x. The plate's 50 m scale
 // is 178 units long on the 1345 × 1740 reference sheet.
 const fromPlate=([u,v])=>[(v-840)/3.56,(761-u)/3.56];
@@ -203,7 +204,7 @@ export function roadMask(size,span=1600,cx=-190,cz=172) {
   ctx.lineCap=ctx.lineJoin='round';
   ctx.strokeStyle='#fff';
   for(const [x,z,w,d] of gravelCourts) ctx.fillRect(x-w/2,z-d/2,w,d);
-  for(const [points,width] of roads) {
+  for(const [points,width] of [...roads,[islandWalk,1.55]]) {
     ctx.lineWidth=width;
     ctx.beginPath();
     for(const [x,z] of points) ctx.lineTo(x,z);

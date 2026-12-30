@@ -51,7 +51,13 @@ function pad(root,labels) {
   }
   root.onpointercancel=clear;
   root.oncontextmenu=e=>e.preventDefault();
-  return {clear,read(dt) {
+  function describe(names) {
+    buttons.forEach((button,i)=>{
+      button.title=names[i];
+      button.setAttribute('aria-label',names[i]);
+    });
+  }
+  return {clear,describe,read(dt) {
     const result=[x,y];
     if(remaining>0) {
       remaining-=dt;
@@ -62,7 +68,9 @@ function pad(root,labels) {
 }
 
 export function walkingPads(camera) {
-  const move=pad(document.querySelector('#move'),['Move forward','Move right','Move backwards','Move left']);
+  const onLand=['Move forward','Move right','Move backwards','Move left'];
+  const afloat=['Row forward','Steer right','Back water','Steer left'];
+  const move=pad(document.querySelector('#move'),onLand);
   const look=pad(document.querySelector('#look'),['Look up','Turn right','Look down','Turn left']);
   const pads=document.querySelector('#pads'),toggle=document.querySelector('#pad-toggle');
   const pace=document.querySelector('#move .hub');
@@ -71,7 +79,7 @@ export function walkingPads(camera) {
   const foot=['Stroll','Walk','Brisk','Jog','Run'], saddle=['Trot','Canter','Gallop'];
   const run=foot.length-1;
   let footPace=1, horsePace=0;
-  let water='', shift=false, mounted=false, survey=false, lastTap=-Infinity;
+  let rowing=false, water='', shift=false, mounted=false, survey=false, lastTap=-Infinity;
   function current() {
     if(survey) return 0;
     if(mounted) return Math.max(horsePace,Number(shift));
@@ -81,6 +89,16 @@ export function walkingPads(camera) {
     const names=mounted?saddle:foot;
     const selected=mounted?horsePace:footPace;
     const i=current(), name=survey?'Move':names[i];
+    if(rowing) {
+      pace.disabled=true;
+      pace.title='Row and steer with the direction buttons';
+      pace.setAttribute('aria-label',pace.title);
+      pace.dataset.speed=0;
+      label.textContent='Row';
+      if(gait) gait.textContent='Rowing';
+      if(hint) hint.textContent=pads.hidden?'W S to row · A D to steer\nX at the jetty':'Left pad to row and steer\nRight pad to look';
+      return;
+    }
     if(water) {
       pace.disabled=true;
       pace.title='The horse walks through water';
@@ -119,7 +137,9 @@ export function walkingPads(camera) {
     lastTap=-Infinity;
     updatePace();
   }
-  function setMounted(riding, aerial=false) {
+  function setMounted(riding, aerial=false, aboard=false) {
+    if(rowing!==aboard) move.describe(aboard?afloat:onLand);
+    rowing=aboard;
     water='';
     if(!riding && !aerial && horsePace===2) horsePace=0;
     mounted=riding;
@@ -154,7 +174,7 @@ export function walkingPads(camera) {
     updatePace();
   }
   function changeFootPace(delta) {
-    if(mounted || survey) return;
+    if(mounted || survey || rowing) return;
     footPace=Math.max(0,Math.min(run,footPace+delta));
     updatePace();
   }
@@ -165,7 +185,8 @@ export function walkingPads(camera) {
     lastTap=-Infinity;
     updatePace();
   };
-  document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;};
+  document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;
+    if(rowing) camera.yaw=camera.boat.yaw;};
   return {clear,setVisible,setMounted,setShift,setWater,changeFootPace,read(dt) {
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);
     const i=current();

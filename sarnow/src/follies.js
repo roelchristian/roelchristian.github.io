@@ -24,6 +24,13 @@ export function blockedFolly(x,z) {
   // canStand accepts deck positions first. Neither a walker nor a horse
   // can pass through the edge ropes where the bank is still shallow.
   if(z>=312 && z<340.1 && Math.abs(x+9)<1.89) return true;
+  const r=dist(x+98,z-450);
+  if(r<7.42) {
+    // The podium stands well above the falling ground on the far side.
+    // Only the opening between the two approach columns gives access.
+    if(r<=4.23) return false;
+    if(z>=450 || Math.abs(x+98)>.92) return true;
+  }
   if(dist(x-172,z-111)<9.6 && !(x<163.55 && Math.abs(z-111)<1.31)) return true;
   if(dist(x+27,z-255)<5.5 && !(Math.abs(x+27)<1.56 && z>257)) return true;
   const u=Math.abs(x-111),v=Math.abs(z-189);
@@ -34,6 +41,10 @@ export function blockedFolly(x,z) {
 }
 export function follyHeight(x,z) {
   if(onLanding(x,z)) return landingHeight(z);
+  const radius=dist(x+98,z-450);
+  if(radius<=6.45) return 5.43;
+  if(radius<=7.14) return 4.81+.2*Math.floor((7.14-radius)/.23);
+  if(Math.abs(x+98)<1 && z>=441.92 && z<443) return z<442.4?4.44:4.61;
   const u=Math.abs(x-111),v=Math.abs(z-189);
   const d=dist(u,v);
   if(d<5.36) {
@@ -181,15 +192,41 @@ function iceHouse() {
 function temple() {
   const x=-98,z=450;
   ring(x,-3,z,7.38,7.61,7.16,stone,32);
+  box(x,3.8,442.18,2.56,.64,.52,stone);
+  box(x,3.8,442.72,2.56,.81,.6,lime);
   for(let i=0;i<4;i++) ring(x,4.61+i*.2,z,7.14-i*.23,.201,7.14-i*.23,i%2?stone:lime,32);
   for(let i=0;i<10;i++) {
     const [a,b]=radial(x,z,5.26,i*TAU/10);
     ring(a,5.4,b,.46,7.6,.36,lime,12);
+    if(i!==7) {
+      const [u,v]=radial(x,z,5.26,(i+1)*TAU/10);
+      const post=(f,h)=>[a+(u-a)*f,h,b+(v-b)*f];
+      for(const h of [5.66,6.32]) spar(post(0,h),post(1,h),.068,paint);
+      spar(post(0,6.37),post(1,6.37),.035,brass);
+      for(let j=2;j<=8;j++) {
+        const [p,,q]=post(j/10,0);
+        ring(p,5.42,q,.024,.9,.024,paint,5);
+        ring(p,6.15,q,.047,.064,.047,brass,6);
+      }
+    }
     for(const [h,r,t] of [[5.4,.73,.21],[5.62,.59,.23],[12.36,.43,.17],[12.53,.49,.3],[12.83,.69,.22]])
       ring(a,h,b,r,t,r,stone,12);
   }
   for(const [h,r,t,col] of [[13,6.27,.37,lime],[13.37,6.18,.48,stone],[13.85,6.64,.27,lime],[14.12,6.81,.13,bronze]])
     ring(x,h,z,r,t,r,col,40);
+  // Buff and dark stone in a star, centred under the cupola.
+  ring(x,5.411,z,4.48,.009,4.48,slate,64);
+  ring(x,5.42,z,4.31,.008,4.31,stone,64);
+  for(let i=0;i<16;i++) {
+    const pt=(angle,r)=>{
+      const [a,b]=radial(x,z,r,angle*TAU/16);
+      return [a,5.432,b];
+    };
+    const tip=pt(i,i%2?2.83:3.87),centre=pt(i,0);
+    tri(centre,pt(i-.5,1.31),tip,slate);
+    tri(centre,tip,pt(i+.5,1.31),bronze);
+  }
+  ring(x,5.432,z,.36,.006,.36,brass,24);
   const dome=(i,j)=>[x+6.58*Math.cos(i*TAU/24)*Math.cos(j*Math.PI/16),
     14.22+4.61*Math.sin(j*Math.PI/16),z+6.58*Math.sin(i*TAU/24)*Math.cos(j*Math.PI/16)];
   for(let i=0;i<24;i++) for(let j=0;j<8;j++) {

@@ -1,6 +1,6 @@
 // Plate XXV. The abutment follows the slope down to the fixed T-shaped head.
 // Heights are metres above ordinary lake level. The lower treads face west.
-import {box,ring,quad,tri,unit,cross,tint,TAU,randomStream,surface} from './mesh.js';
+import {box,ring,quad,tri,unit,cross,tint,TAU,randomStream,surface,localMesh} from './mesh.js';
 
 const oak=0x8c6039, pitch=0x49362c, tar=0x332e26, iron=0x383733;
 const brass=0xbd8a41, hemp=0xc49f6e, ash=0xc79760, cream=0xf3e6c3;
@@ -33,7 +33,7 @@ function line(a,b,sag,r=.016) {
   }
 }
 
-function stage() {
+export function buildLanding() {
   const rnd=randomStream(1895);
   // Taper the gravel into the sides of the abutment. The meadow uses
   // a coarser ground mesh than the walking surface.
@@ -133,17 +133,21 @@ function stage() {
 // Each boat is lofted from the keel to the sheer. The narrow flat stern takes
 // a transom, the bow closes round a raked stem. Interior boards lie above the
 // water plane so that the open boats remain dry in the reflection pass.
-function skiff(x,z,length,beam,inside) {
-  const yaw=inside?Math.PI/2:.032,ca=Math.cos(yaw),sa=Math.sin(yaw);
-  const at=(a,h,b)=>[x+a*ca-b*sa,h,z+a*sa+b*ca];
-  const timber=inside?24:23;
+export const skiffHome={x:-9,z:344.93,yaw:Math.PI/2+.032,inside:false};
+export const boathouseHome={x:-28.8,z:316,yaw:Math.PI,inside:true};
+const dimensions=inside=>inside?[5.48,1.67]:[6.18,1.82];
+const shape=(beam,t)=>beam*.5*(1-t)*(.59+2.68*t-.49*t*t);
+const sheer=t=>.436+.105*(1-t)**4+.214*t**4;
+function skiff(inside) {
+  const [length,beam]=dimensions(inside);
+  const at=(a,h,b)=>[a,h,b];
+  const timber=23;
   const planks=inside?cream:0x22514b,band=inside?0x742c26:cream;
-  const shape=t=>beam*.5*(1-t)*(.59+2.68*t-.49*t*t);
-  const sheer=t=>.436+.105*(1-t)**4+.214*t**4;
+  const breadth=t=>shape(beam,t);
   const rise=[-.145,-.046,.055,.16,.28,.407,.524,.62];
   const round=[.017,.49,.716,.859,.95,.992,1,1];
   const skin=(t,k,s,edge=0)=>at((t-.5)*(length-.30*(1-k/7)),
-    rise[k]+(sheer(t)-.62)*k/7,s*(.012+shape(t)*(round[k]+edge)));
+    rise[k]+(sheer(t)-.62)*k/7,s*(.012+breadth(t)*(round[k]+edge)));
   const sections=18;
   for(const s of sides) {
     for(let i=0;i<sections;i++) {
@@ -175,52 +179,98 @@ function skiff(x,z,length,beam,inside) {
   // Floorboards scribed to the hull, including the two short end platforms.
   for(let j=0;j<sections;j++) {
     const a=j/sections,b=(j+1)/sections;
-    const p=(t,k)=>at((t-.5)*(length-.185),.069,(.01+shape(t)*.77)*k/3.5);
-    for(let k=-3.5;k<3.5;k++) quad(p(a,k),p(a,k+1),p(b,k+1),p(b,k),(k+3.5)%2?oak:0x9b6d45);
+    const p=(t,k)=>at((t-.5)*(length-.185),.069,(.01+breadth(t)*.77)*k/3.5);
+    for(let k=-3.5;k<3.5;k++) {
+      quad(p(a,k),p(a,k+.97),p(b,k+.97),p(b,k),(k+3.5)%2?oak:0xa8764c);
+      quad(p(a,k+.97),p(a,k+1),p(b,k+1),p(b,k+.97),pitch);
+    }
   }
+  surface(24);
   for(const t of [.16,.45,.72]) {
-    const [u,h,v]=at((t-.5)*length,.285,0),depth=shape(t)*1.8;
-    box(u,.069,v,.109,.217,depth*.71,pitch,yaw);
-    box(u,h,v,.282,.052,depth,0xbb834f,yaw);
+    const [u,h,v]=at((t-.5)*length,.285,0),depth=breadth(t)*1.8;
+    box(u,.069,v,.109,.217,depth*.71,pitch);
+    box(u,h,v,.282,.052,depth,0xbb834f);
     for(const s of sides) {
       const [a,,b]=at((t-.5)*length+s*.114,h,0);
-      box(a,h+.052,b,.012,.004,depth*.98,oak,yaw);
+      box(a,h+.052,b,.012,.004,depth*.98,oak);
+      for(const d of sides) ring(u+s*.07,h+.052,d*depth*.39,.009,.002,.008,brass,6);
     }
   }
   for(const s of sides) {
-    const t=.52,h=sheer(t),b=s*shape(t);
+    const t=.52,h=sheer(t),b=s*breadth(t);
     surface(18);
     const pin=(a,y)=>at(.02*length+a,h+y,b);
     rod(pin(0,-.025),pin(0,.093),.017,brass);
     for(const d of sides) rod(pin(0,.077),pin(d*.065,.15),.012,brass);
   }
   surface(timber);
-  // A pair of ash sculls laid across the thwarts, leathered at the rowlocks.
-  for(const s of sides) {
-    const p=(u,w=0,h=0)=>at(u,.365+h,s*.29+w);
-    rod(p(-1.52),p(.85),.024,ash,.036);
-    rod(p(-.71),p(-.44),.034,0x613521);
-    rod(p(-.71),p(-.68),.045,pitch);
-    for(const sign of sides) {
-      quad(p(.8,0,.026),p(.8,sign*.029),p(1.57,sign*.086),p(1.57,0,.025),ash);
-      quad(p(1.57,0,.025),p(1.57,sign*.086),p(1.78,sign*.083),p(1.78,0,.018),planks);
-    }
-  }
   rod(skin(0,7,-1),skin(0,7,1),.039,oak);
   // A transverse rail and short deck over the triangular bow locker.
   rod(skin(.86,7,-1),skin(.86,7,1),.034,oak);
   quad(skin(.86,7,-1),skin(.86,7,1),skin(1,7,1),skin(1,7,-1),oak);
   quad(skin(0,7,-1),skin(0,7,1),skin(.075,7,1),skin(.075,7,-1),oak);
   surface(0);
-  for(const end of [0,1]) {
-    const p=skin(end,7,inside?1:-1);
-    const tie=inside?[-26.6,1.05,end?318.9:311.8]:[-9+(end?1:-1)*3.68,1.23,342.84];
-    line(p,tie,.126);
+}
+
+// Each skiff is drawn separately, including in the reflection pass.
+// Both sculls use this mesh with x measured outwards from the leather collar.
+function scull(inside) {
+  const p=x=>[x,0,0];
+  surface(23);
+  const grip=inside?-.70:-.77;
+  rod(p(grip-.01),p(grip),.001,oak,.021,9);
+  rod(p(grip),p(-.54),.021,oak,.024,9);
+  rod(p(-.54),p(-.52),.024,ash,.036,9);
+  rod(p(-.52),p(1.44),.036,ash,.025,9);
+  rod(p(-.145),p(.16),.041,0x603820,.039,9);
+  rod(p(-.09),p(-.064),.057,pitch,.057,9);
+  rod(p(.16),p(.19),.04,brass,.04,9);
+  // A central spine and two shallow, tapered faces of the spoon.
+  const blade=[[1.38,.024,.026],[1.62,.073,.02],[2.11,.092,.012],[2.16,.07,.008]];
+  for(let i=1;i<blade.length;i++) for(const a of sides) for(const b of sides) {
+    const face=([x,w,h])=>[[x,0,b*h],[x,a*w,0]];
+    const [u,v]=face(blade[i-1]),[r,s]=face(blade[i]);
+    quad(u,v,s,r,i===3?(inside?0x742c26:0x22514b):ash);
   }
 }
 
-export function buildLanding() {
-  stage();
-  skiff(-9,344.93,6.18,1.82,false);
-  skiff(-28.8,316,5.48,1.67,true);
+export function skiffParts({x,z,yaw,inside}) {
+  const hull=localMesh(()=>skiff(inside));
+  const oar=localMesh(()=>scull(inside));
+  const [length,beam]=dimensions(inside);
+  const ropes=localMesh(()=>{
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    for(const t of [0,1]) {
+      const a=(t-.5)*length,b=-.012-shape(beam,t);
+      const tie=inside?[-26.6,1.05,t?318.9:311.8]:[-9+(t?1:-1)*3.68,1.23,342.84];
+      line([x+s*a+c*b,sheer(t),z-c*a+s*b],tie,.126);
+    }
+  });
+  // On the island the boat lies parallel to the stage, starboard to.
+  const islandLines=localMesh(()=>{
+    for(const t of [0,1]) line([(t-.5)*length,sheer(t),.012+shape(beam,t)],
+      [t?2.8:-2.8,1.04,1.5],.126);
+  });
+  return {hull,oar,ropes,islandLines};
+}
+
+// Column-major rigid transforms. The hull points along local +x and
+// starboard is +z. During the drive the blades dip and sweep astern.
+export function skiffPose({x,z,yaw,inside,aboard,stroke=0,speed=0},still) {
+  const [length,beam]=dimensions(inside);
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const hull=[s,0,-c,0, 0,1,0,0, c,0,s,0, x,0,z,1];
+  const effort=still?0:Math.min(1,Math.abs(speed)*1.4);
+  const swing=.52*effort*Math.cos(stroke);
+  const dip=aboard ? .16+effort*(.075+.14*Math.sin(stroke)):0;
+  const oars=sides.map(side=>{
+    const angle=yaw-Math.PI/2+(aboard?side*(Math.PI/2-swing):0);
+    const u=Math.cos(angle),v=Math.sin(angle),h=Math.cos(dip),d=Math.sin(dip);
+    const a=aboard ? .02*length:-.69,b=side*(aboard?shape(beam,.52):.29);
+    const y=aboard?sheer(.52)+.107:.376;
+    // Feather the blades flat on the thwarts when moored.
+    if(!aboard) return [u,0,v,0, -v,0,u,0, 0,-1,0,0, x+s*a+c*b,y,z-c*a+s*b,1];
+    return [u*h,-d,v*h,0, u*d,h,v*d,0, -v,0,u,0, x+s*a+c*b,y,z-c*a+s*b,1];
+  });
+  return {hull,oars};
 }

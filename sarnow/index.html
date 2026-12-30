@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=continuous-map-2">
-  <link rel="stylesheet" href="./settings.css?v=continuous-map-2">
+  <link rel="stylesheet" href="./style.css?v=skiffs-1">
+  <link rel="stylesheet" href="./settings.css?v=skiffs-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -97,7 +97,8 @@
       <span>Look</span>
     </div>
   </div>
-  <button id="church-door" hidden aria-keyshortcuts="E"><kbd>E</kbd><span>Enter church</span></button>
+  <button id="boat-action" class="context-action" hidden aria-keyshortcuts="E"><kbd>E</kbd><span>Board boat</span></button>
+  <button id="church-door" class="context-action" hidden aria-keyshortcuts="E"><kbd>E</kbd><span>Enter church</span></button>
   <footer>
     <p id="hint">Drag to look · WASD to move · Shift to run or canter · R to mount or dismount</p>
     <nav aria-label="Navigation">
@@ -173,6 +174,9 @@
       <dt>Gallop</dt><dd>Double-tap Shift</dd>
       <dt>Return to trot</dt><dd>Tap Shift</dd>
       <dt>Mount or dismount</dt><dd>R</dd>
+      <dt>Board or go ashore</dt><dd>E or X at a jetty</dd>
+      <dt>Row or back water</dt><dd>W or S</dd>
+      <dt>Steer the boat</dt><dd>A or D</dd>
       <dt>Enter a church</dt><dd>E at the west door</dd>
       <dt>Leave a church</dt><dd>X at the west door</dd>
       <dt>Look around</dt><dd>Drag or ← →</dd>
@@ -185,6 +189,7 @@
       <dt>Full screen</dt><dd>F</dd>
       <dt>Hide interface</dt><dd>Space</dd>
     </dl>
+    <p>Choose Boathouse or Landing on the map. Press E or tap Board boat. The bow points towards the opposite jetty. Hold W to cross, or steer freely. On touch screens use the left pad to row and steer, the right to look. Press X or tap Go ashore at the island or your starting berth.</p>
     <p>At either parish church use E to enter and X to leave at the west door, or tap the prompt. Riders dismount on entry.</p>
     <p>Open the clock to set the hour or choose a speed and switch on time-lapse. Setting the time pauses the clock.</p>
     <p>Hold forward on horseback to follow a road. Steer to take a branch or leave the road. You can turn off road following in Settings.</p>
@@ -231,7 +236,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','cerkiew','fittings','villagePlan','civic','houses'];
+        const modules=['main','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','rowing','island','fountain','garden-detail','orangery-detail','waterways','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','cerkiew','fittings','villagePlan','civic','houses'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

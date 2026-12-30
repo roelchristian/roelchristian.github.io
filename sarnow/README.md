@@ -1,6 +1,6 @@
 # Sarnów · 1895
 
-A walking and riding tour of the village, palace and Great Lake. This directory is a complete static app. It uses native JavaScript modules and WebGL 2. There are no packages, CDN requests, build steps or Jekyll layouts.
+A walking, riding and rowing tour of the village, palace and Great Lake. This directory is a complete static app. It uses native JavaScript modules and WebGL 2. There are no packages, CDN requests, build steps or Jekyll layouts.
 
 From the repository root, run `python3 -m http.server 8000` and visit <http://localhost:8000/sarnow/>. Opening the HTML directly from disk may block module imports.
 
@@ -11,6 +11,14 @@ Select the clock beside the location or press T. Enter a time or drag the slider
 The walk opens at 15:00 with time-lapse off. Add `time=HH:MM` to set the starting hour and `lapse=300` to start at a chosen speed. Try the [palace at dusk](./?time=19:45), [court by lamplight](./?view=court&time=20:30) or [sunset from the Seehalle](./?view=seehalle&time=18:20&lapse=300).
 
 The model repeats a fair-weather day at 49.4° N, with solar noon at 12:00, sunrise near 04:42 and sunset near 19:18. Terrain can obscure the discs earlier or later. The full moon, star field, inhabited rooms and lighting hours are interpretative. The sky, directional shadows and lake reflections follow the clock even while the visitor stands still.
+
+## Rowing on the Great Lake
+
+Start inside the [boathouse](./?view=boathouse) for the cream skiff, or choose the [landing](./?view=landing) for the green one. You can also walk in through the boathouse doors from the lake circuit. Press E or tap **Board boat**. Boarding at the landing dismounts a rider. The shed and island are for pedestrians.
+
+Casting off clears the piles and points the bow towards the opposite berth. Hold W or ↑ to cross. S or ↓ backs water, A and D or ← and → steer. Drag to look around. On touch screens, the left pad rows and steers and the right pad looks around. Tap the right centre to face forward again. The skiff coasts when you release the controls. If it grounds, reverse or turn in place.
+
+The map marks the two available berths while afloat. Press X or tap **Go ashore** beside the island stage or your original berth. On the island, follow the gravel path past the bench to the rotunda. The boat waits where you left it. Choosing another viewpoint returns both boats to their home berths. Both boats and the island are included in Basic.
 
 ## Walking and riding
 
@@ -46,7 +54,7 @@ From the terrace, descend the central steps, take the paved walk round the [foun
 
 The [main park gate](./?view=gate) is seen from the village road. Walk forward to pass between the lodges. The leaves swing inwards on approach and remain open with reduced motion enabled.
 
-The [landing](./?view=landing) has a sloping approach and two low boarding treads. Look down from the [mooring](./?view=boats) into the green skiff, or turn towards the [boathouse](./?view=boathouse) to see the other boat in the southern berth. The Seehalle has an open platform on piles that projects another 1.06–1.94 m beyond the original terrace. The rails follow the bank.
+The [landing](./?view=landing) has a sloping approach and two low boarding treads. The [mooring](./?view=boats) overlooks the green skiff. The Seehalle has an open platform on piles that projects another 1.06–1.94 m beyond the original terrace. The rails follow the bank.
 
 The [Seehaus](./?view=seehaus) opens on the carriage side. The Lake house entry in the directory faces the three arches from the lake lawn. Plates XXXVII–XLI supply the elevations, the light courts and the terrace layout. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
 
@@ -56,7 +64,7 @@ The 1895 architectural atlas supplies the plan, elevations and principal levels 
 
 The [entrance court](./?view=court) looks west from inside the piers. The palace uses scheme A of the 1895 exterior colour studies, with wheat-cream limewash over darker rustication. Plates XIX–XXI guide the two fronts, the service doors and the raised sills on the old wing. The shield on the court pediment takes its tinctures from Plate XV. A smaller bronze version sits on the central guard above the garden doors. The gate piers retain their unpainted limestone reliefs. The gilding, festoons, lanterns and brass door furniture are interpretative details. The five arched saloon windows and their iron guards face the parterre. The glass suggests the sky and distant trees procedurally. Curtains and other details visible through the panes are decorative.
 
-The lake outline is traced approximately. Slopes, planting, distant ridges, subsidiary structures and some architectural details are interpretative. On foot, access ends at the shore or pier. The house has no interior. The upper grounds follow the revised Plate XVIII. They include the 51 m lake house with two loggias, the glasshouses, the rose enclosure and the service courts. The covered ways remain open beneath the roofs. For buildings cut by the frame or the scale bar, Plate XXIV supplies the continuation. Roads are traced and smoothed to meet the modelled doors and crossings. They end beyond the plate. The pleasure grounds follow Plate XVI. The lake circuit leaves the fork above the landing, crosses the first weir, the western brook and the old mill inlet, and returns along the southern bank. The smoothed centreline measures 2,053 m, as on Plate XXVII. The mill race, boathouse and T-shaped landing follow the enlargements on XXV. The home farm continues to the cottages on XXIV. The drive continues through the main gates, over the park bridge and into the village below the inn. The Drohobycz road crosses the stream farther east. Most buildings have exteriors only. The inn passage and the mill byre are open. Boat travel is outside this study.
+The lake outline is traced approximately. Slopes, planting, distant ridges, subsidiary structures and some architectural details are interpretative. On foot, access ends at the shore or pier. The house has no interior. The upper grounds follow the revised Plate XVIII. They include the 51 m lake house with two loggias, the glasshouses, the rose enclosure and the service courts. The covered ways remain open beneath the roofs. For buildings cut by the frame or the scale bar, Plate XXIV supplies the continuation. Roads are traced and smoothed to meet the modelled doors and crossings. They end beyond the plate. The pleasure grounds follow Plate XVI. The lake circuit leaves the fork above the landing, crosses the first weir, the western brook and the old mill inlet, and returns along the southern bank. The smoothed centreline measures 2,053 m, as on Plate XXVII. The mill race, boathouse and T-shaped landing follow the enlargements on XXV. The home farm continues to the cottages on XXIV. The drive continues through the main gates, over the park bridge and into the village below the inn. The Drohobycz road crosses the stream farther east. Most buildings have exteriors only. The inn passage and the mill byre are open. The island jetty, walk, bench, planting and rotunda finishes are interpretative.
 
 The detached garden chapel follows Plates XLV–XLVII. From the south end of the terrace turn west into the roses, then south at the seats. The square forecourt begins nine metres beyond the garden wall. The lower walk also reaches the west porch without entering the garden. The chaplain’s path crosses it between the sacristy and the rectory. The porch bears the Sarn arms in limestone. The height of the nave, the coloured quarry glass and the form of the copper bell turret are interpretations of the plan.
 
@@ -112,7 +120,8 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | paintings.webp, feasts.webp | Devotional paintings and icons loaded on approaching the churches |
 | churches.js | Latin and Greek Catholic churches, parish houses and burial ground |
 | follies.js | Grotto, summer-house, ice-house, lakeside movement and temple |
-| landing.js, boathouse.js | Landing stage, rowing boats and boat shed |
+| landing.js, boathouse.js | Landing stage, skiffs, oars and walkable boat shed |
+| rowing.js, island.js | Boat handling, berths, island stage, path and planting |
 | seehaus.js, lakeGarden.js | Lake house, loggias, approach and terrace planting |
 | seehalle.js | Open lake pavilion and extended deck |
 | mill.js | Lower mill, wheel, sluice, byre, cottage and former upper mill |
@@ -130,4 +139,4 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | travel.js | Foot and mounted speeds, collision steps and eye height |
 | main.js | Input, viewpoint selection, sizing and animation |
 
-Run `node sarnow/_tests/church.mjs` to check the west approach, aisles and return. Run `node sarnow/_tests/daylight.mjs` to check the clock, solar bearings and light levels. Run `node sarnow/_tests/gardens.mjs` for the chapel, rose walk and carriage circuit. Run `node sarnow/_tests/settings.mjs` to check coat palettes, saved settings and device defaults. Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. Run `node sarnow/_tests/road-follow.mjs` to check automatic steering and manual overrides. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.
+Run `node sarnow/_tests/rowing.mjs` for round trips, collisions, the boathouse approach and the island walk. Run `node sarnow/_tests/church.mjs` to check the west approach, aisles and return. Run `node sarnow/_tests/daylight.mjs` to check the clock, solar bearings and light levels. Run `node sarnow/_tests/gardens.mjs` for the chapel, rose walk and carriage circuit. Run `node sarnow/_tests/settings.mjs` to check coat palettes, saved settings and device defaults. Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. Run `node sarnow/_tests/road-follow.mjs` to check automatic steering and manual overrides. The walking checks exercise geometry generation and the walking route. Also inspect all 34 views in a WebGL 2 browser when changing shaders or camera parameters.

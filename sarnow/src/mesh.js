@@ -39,11 +39,26 @@ class Vertices {
 let material = 0, room = 0;
 export function surface(id,light=0) { material=id; room=light; }
 
+// Moving parts have their own local coordinates, independent of terrain cells.
+let target;
+export function localMesh(build) {
+  const previous=target, paint=material, light=room;
+  target={x:0,z:0,radius:0,data:new Vertices()};
+  surface(0);
+  try {
+    build();
+    return target;
+  } finally {
+    target=previous;
+    surface(paint,light);
+  }
+}
+
 export function tri(a,b,c,color,colorB=color,colorC=color) {
   const size=Math.max(Math.abs(a[0]),Math.abs(a[2]))<220 || (a[0]< -395 && a[0]> -960 && Math.abs(a[2])<410)?64:256;
   const i=Math.floor(a[0]/size), j=Math.floor(a[2]/size);
   const id=size*100000+i*1000+j;
-  let block = batches.get(id);
+  let block = target ?? batches.get(id);
   if (!block) {
     block = {x:size*(i+.5),z:size*(j+.5), data:new Vertices(), radius:0};
     batches.set(id,block);
