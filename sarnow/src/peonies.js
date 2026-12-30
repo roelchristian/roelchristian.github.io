@@ -205,16 +205,24 @@ export function peonyRenderer(gl,upload,terrain) {
   const buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(plants),gl.STATIC_DRAW);
+  function draw(model,first,count) {
+    if(!count) return;
+    gl.bindVertexArray(model.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.vertexAttribPointer(3,4,gl.FLOAT,false,16,first*4);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,model.count,count);
+  }
   return (x,y,z,day,coarse=false,visible)=>{
-    if(day<80 || day>305 || Math.abs(z-borders[0].z)>180) return;
+    if(day<80 || day>305 || Math.abs(z-borders[0].z)>195) return;
     for(const g of groups) {
       const distance=Math.hypot(g.x-x,g.y-y,g.z-z);
-      if(distance>180 || (visible && !visible(g,2.8))) continue;
-      const model=models[+(!coarse && distance<7)];
-      gl.bindVertexArray(model.vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      gl.vertexAttribPointer(3,4,gl.FLOAT,false,16,g.first*4);
-      gl.drawArraysInstanced(gl.TRIANGLES,0,model.count,g.count);
+      if(distance>195 || (visible && !visible(g,2.8))) continue;
+      // Retain every close fold. Change one root at a time as a rider passes
+      // a border, and thin the far silhouettes over the last thirty metres.
+      const count=Math.min(g.count,Math.round(g.count*(195-distance)/30));
+      const close=coarse?0:Math.max(0,Math.min(count,Math.round(count*(11-distance)/4)));
+      draw(models[1],g.first,close);
+      draw(models[0],g.first+4*close,count-close);
     }
   };
 }

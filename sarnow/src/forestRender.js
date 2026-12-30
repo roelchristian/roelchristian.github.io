@@ -1,6 +1,6 @@
 import {winterBoughs,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spacing,sapling} from './woodland.js';
-import {woodedPatch} from './forestPlan.js';
+import {woodedPatch,valleyLimit} from './forestPlan.js';
 
 // The near and distant crowns share the same stem, colour and height.
 // The lower whorls of the fir leave room for a horse under the branches.
@@ -59,9 +59,44 @@ function tree(fir,level) {
   }
 }
 
-// Stream only visible 112 m patches. Each tree needs four floats. Distant
-// stands draw every fourth tree as a broader crown behind the nearer ones.
-export function forestRender(gl,upload,terrain) {
+const cells=16,size=cells*spacing;
+const cell=x=>Math.floor(x/size);
+const id=(i,j)=>i*100+j;
+
+// Index the outer wood and detached copses once, independently of either
+// the moving camera or the centre used for the current shadow map.
+function indexWoods() {
+  const woods=new Map();
+  for(let i=cell(-valleyLimit);i<=cell(valleyLimit);i++) {
+    for(let j=cell(-valleyLimit);j<=cell(valleyLimit);j++) {
+      const x=(i+.5)*size,z=(j+.5)*size;
+      if(woodedPatch(x,z,size/Math.SQRT2)) woods.set(id(i,j),{i,j,x,z});
+    }
+  }
+  return woods;
+}
+
+// Stagger changes over individual stems, keeping the same distribution
+// in either direction. Shuffle groups of four so the distant silhouettes
+// are still the original every-fourth tree, at exactly the same position.
+function stagger(points,seed) {
+  const groups=Math.floor(points.length/16);
+  for(let i=groups-1;i>0;i--) {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const j=seed%(i+1);
+    for(let k=0;k<16;k++) {
+      const a=i*16+k,b=j*16+k,t=points[a];
+      points[a]=points[b];
+      points[b]=t;
+    }
+  }
+}
+function fraction(d,from,to) {
+  const t=Math.max(0,Math.min(1,(to-d)/(to-from)));
+  return t*t*(3-2*t);
+}
+
+export function forestRender(gl,upload,terrain,invalidate=()=>{}) {
   const models=[false,true].map(fir=>[0,1,2].map(level=>{
     const block=localMesh(()=>tree(fir,level));
     upload(block);
@@ -69,58 +104,128 @@ export function forestRender(gl,upload,terrain) {
     gl.vertexAttribDivisor(3,1);
     return block;
   }));
-  const cells=16,size=cells*spacing,cache=new Map();
-  function plant(i,j) {
+  const woods=indexWoods(),resident=new Set();
+  function plant(p) {
     const stems=[[],[]];
     for(let a=0;a<cells;a++) for(let b=0;b<cells;b++) {
-      const t=sapling(i*cells+a,j*cells+b);
+      const t=sapling(p.i*cells+a,p.j*cells+b);
       if(t) stems[+t.fir].push(t.x,terrain(t.x,t.z),t.z,-t.scale);
     }
-    const buffer=gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    p.counts=stems.map(a=>a.length/4);
+    if(!p.counts[0] && !p.counts[1]) return;
+    stagger(stems[0],id(p.i,p.j));
+    stagger(stems[1],id(p.i,p.j)+1895);
+    p.buffer=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stems[0].concat(stems[1])),gl.STATIC_DRAW);
-    return {buffer,counts:stems.map(a=>a.length/4)};
+    resident.add(p);
   }
-  const covers=new Map();
-  let patches=[],lastI,lastJ;
+
+  // Warm a full circle as well as the next several seconds of a gallop.
+  // Turns never replace the queue. On a map jump, visible gaps after the
+  // close ring take precedence and are filled even if the camera stops.
+  let patches=[],queue=[],cursor=0,scheduled=false,lastI,lastJ;
+  let dirty=false,lastRedraw=0;
+  function schedule() {
+    if(scheduled || cursor>=queue.length) return;
+    scheduled=true;
+    if(globalThis.requestIdleCallback) requestIdleCallback(fill,{timeout:40});
+    else setTimeout(fill,8);
+  }
+  function fill(deadline) {
+    scheduled=false;
+    if(gl.isContextLost?.()) return;
+    const end=performance.now()+1.6;
+    do {
+      if(cursor>=queue.length) break;
+      const p=queue[cursor++];
+      if(p.counts) continue;
+      plant(p);
+      if(p.wanted && p.buffer) dirty=true;
+    } while(performance.now()<end && (!deadline || deadline.timeRemaining()>.5));
+    // Coalesce redraws on static views. A normal ride is already drawing.
+    const now=performance.now();
+    if(dirty && (now-lastRedraw>=50 || !queue[cursor]?.wanted)) {
+      dirty=false;
+      lastRedraw=now;
+      invalidate();
+    }
+    schedule();
+  }
   function refresh(x,z) {
-    const a=Math.floor(x/size),b=Math.floor(z/size);
+    const a=cell(x),b=cell(z);
     if(a===lastI && b===lastJ) return;
-    lastI=a;lastJ=b;
-    patches=[];
-    for(const [id,p] of cache) if(Math.abs(p.i-a)>15 || Math.abs(p.j-b)>15) {
+    lastI=a; lastJ=b;
+    dirty=false;
+    for(const p of resident) if(Math.abs(p.i-a)>17 || Math.abs(p.j-b)>17) {
       gl.deleteBuffer(p.buffer);
-      cache.delete(id);
+      p.counts=p.buffer=null;
+      resident.delete(p);
     }
-    for(let i=a-14;i<=a+14;i++) for(let j=b-14;j<=b+14;j++) {
-      const u=(i+.5)*size,v=(j+.5)*size;
-      const id=i*100+j;
-      if(!covers.has(id)) covers.set(id,woodedPatch(u,v,size/Math.SQRT2));
-      if(!covers.get(id)) continue;
-      patches.push({i,j,x:u,z:v,y:terrain(u,v)+12,order:(i-a)**2+(j-b)**2});
+    patches=[];
+    for(let i=a-15;i<=a+15;i++) for(let j=b-15;j<=b+15;j++) {
+      const p=woods.get(id(i,j));
+      if(!p) continue;
+      p.order=(p.x-x)**2+(p.z-z)**2;
+      if(p.order>1680**2) continue;
+      p.y??=terrain(p.x,p.z)+12;
+      p.wanted=false;
+      patches.push(p);
     }
-    // Near crowns hide most of the more distant trees at eye level.
     patches.sort((p,q)=>p.order-q.order);
+    queue=patches.filter(p=>!p.counts);
+    cursor=0;
   }
-  return (x,z,visible)=>{
-    refresh(x,z);
-    for(const p of patches) {
-      const dist=Math.hypot(p.x-x,p.z-z);
-      if(dist>(visible?1430:300) || visible && !visible(p)) continue;
-      const id=p.i*100+p.j;
-      let stand=cache.get(id);
-      if(!stand) {
-        stand={...plant(p.i,p.j),i:p.i,j:p.j};
-        cache.set(id,stand);
-      }
-      const {counts,buffer}=stand,level=dist<(visible?230:135)?0:dist<620?1:2,step=level===2?4:1;
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      for(let k=0;k<2;k++) if(counts[k]) {
-        const model=models[k][level];
-        gl.bindVertexArray(model.vao);
-        gl.vertexAttribPointer(3,4,gl.FLOAT,false,16*step,k*counts[0]*16);
-        gl.drawArraysInstanced(gl.TRIANGLES,0,model.count,Math.ceil(counts[k]/step));
-      }
+
+  function instances(model,offset,count,step=1) {
+    gl.bindVertexArray(model.vao);
+    gl.vertexAttribPointer(3,4,gl.FLOAT,false,16*step,16*offset);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,model.count,count);
+  }
+  function draw(p,d,shadow) {
+    const close=shadow?fraction(d,110,160):fraction(d,180,280);
+    const full=fraction(d,520,720),horizon=fraction(d,1340,1520);
+    gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
+    for(let k=0;k<2;k++) {
+      const n=p.counts[k],offset=k*p.counts[0];
+      if(!n) continue;
+      const near=Math.round(n*close),medium=Math.round(n*full);
+      const first=Math.ceil(medium/4),end=Math.round(Math.ceil(n/4)*horizon);
+      if(near) instances(models[k][0],offset,near);
+      if(medium>near) instances(models[k][1],offset+near,medium-near);
+      if(end>first) instances(models[k][2],offset+4*first,end-first,4);
     }
+  }
+
+  return (x,z,visible)=>{
+    if(!visible) {
+      // A shadow map is cached. Complete its small local ring immediately,
+      // without recentering or evicting the rider's wider working set.
+      const a=cell(x),b=cell(z);
+      for(let i=a-3;i<=a+3;i++) for(let j=b-3;j<=b+3;j++) {
+        const p=woods.get(id(i,j));
+        if(!p) continue;
+        const d=Math.hypot(p.x-x,p.z-z);
+        if(d>300) continue;
+        if(!p.counts) plant(p);
+        if(p.buffer) draw(p,d,true);
+      }
+      return;
+    }
+    refresh(x,z);
+    let changed=false;
+    for(const p of patches) {
+      const d=Math.hypot(p.x-x,p.z-z);
+      if(d>=1520 || !visible(p)) continue;
+      if(!p.counts && d<200) plant(p);
+      if(!p.counts) {
+        if(!p.wanted) { p.wanted=true; changed=true; }
+      } else if(p.buffer) draw(p,d,false);
+    }
+    if(changed) {
+      queue=queue.slice(cursor).sort((p,q)=>Number(q.wanted)-Number(p.wanted));
+      cursor=0;
+    }
+    schedule();
   };
 }

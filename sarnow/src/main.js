@@ -545,7 +545,8 @@ export function start() {
     card.querySelector('small').textContent=found.count+' of '+finds.length;
     card.querySelector('div').textContent=site.line;
   }
-  const render=webgl && renderer(canvas);
+  let renderScale=1;
+  const render=webgl && renderer(canvas,resize);
   if(entry==='peonies') {
     if(!params.has('date') && !params.has('season')) params.set('date','06-07');
     if(!params.has('time')) params.set('time','08:30');
@@ -573,13 +574,14 @@ export function start() {
   const visibility=()=>clock.setHidden(document.hidden);
   visibility();
   document.addEventListener('visibilitychange',visibility);
-  function resize() {
-    const ratio=Math.min(2,devicePixelRatio,Math.sqrt(2550000/(innerWidth*innerHeight)));
+  function resize(scale=renderScale) {
+    renderScale=scale;
+    const ratio=scale*Math.min(2,devicePixelRatio,Math.sqrt(2550000/(innerWidth*innerHeight)));
     const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w) canvas.width=w;
     if(canvas.height!==h) canvas.height=h;
   }
-  resize(); window.addEventListener('resize',resize);
+  resize(); window.addEventListener('resize',()=>resize());
   const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
   let previous=0,red=0;
   function frame(now) {

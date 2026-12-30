@@ -104,10 +104,16 @@ export function palaceDoors(upload,draw) {
       upload(mesh);
       models.set(key,mesh);
     }
-    return [door,models.get(key)];
+    const floor=22+(door.upper?storey:0);
+    // Entire sweep of both leaves and projecting handles, in world metres.
+    const dx=(door.east?Math.abs(door.offset)+door.span:door.w/2)+.22;
+    const dz=(door.east?door.w/2:Math.abs(door.offset)+door.span)+.22;
+    const bounds={l:door.s-dx,r:door.s+dx,b:floor,t:floor+h,n:-11-door.e-dz,f:-11-door.e+dz};
+    return [door,models.get(key),bounds];
   });
-  return (x,z,still,rise=0)=>{
-    for(const [door,model] of leaves) {
+  return (x,z,still,rise=0,visible)=>{
+    for(const [door,model,bounds] of leaves) {
+      if(visible && !visible(bounds)) continue;
       if(door.upper && rise===0) continue;
       if(!door.upper && rise===storey) continue;
       matrix[13]=door.upper?22+storey:22;

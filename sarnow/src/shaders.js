@@ -166,7 +166,9 @@ uniform highp sampler2DShadow shade;
 uniform bool mirrored;
 uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
 void main(){
+#ifndef SOLID_VIEW
   if(mirrored && pos.y<0.) discard;
+#endif
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   vec3 uv=shadowPosition(pos+N*.069)*.5+.5;
@@ -654,7 +656,9 @@ void main(){
     vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
     // Exclude terrain and plinth inside the north cellar, leaving the
     // independently drawn stair and cellar mesh intact.
+#ifndef SOLID_VIEW
     if(interior.w<3.5 && q.y<-.02 && p.x< -5.25 && p.x> -25.5 && p.y<-.2 && p.y> -10.4) discard;
+#endif
     if(q.y<-.02 && interior.w>3.5) lit=base*vec3(.60,.45,.32)*(.8+.2*abs(N.y));
     else if(abs(p.x)<25.55 && abs(p.y)<10.55 && q.y>=-.05 && q.y<7.2) {
       float window=exp(-.36*max(0.,10.4-abs(p.y)));
@@ -711,13 +715,19 @@ export const screenFragment=frame+`
 in vec2 screen;
 out vec4 color;
 uniform sampler2D reflected;
-uniform bool skyOnly;
+uniform vec3 mirrorRight,mirrorUp,mirrorForward;
+
 uniform float ice;
 uniform vec4 rowing; // centre and signed velocity in the lake plane
 void main(){
   vec2 s=screen/lens;
   vec3 ray=normalize(forwardDir+s.x*rightDir+s.y*upDir);
-  if(skyOnly || eye.y<=0. || ray.y>=-.0001){
+#ifdef SKY_ONLY
+  // With no gl_FragDepth writes, the depth test can reject covered sky
+  // pixels before evaluating the atmospheric scattering and cloud noise.
+  color=vec4(atmosphere(ray),1.);
+#else
+  if(eye.y<=0. || ray.y>=-.0001){
     color=vec4(atmosphere(ray),1.);
     gl_FragDepth=1.;
     return;
@@ -734,7 +744,9 @@ void main(){
   float b=noise(q*vec2(1.4,8.2)-clock*vec2(.16,.58));
   vec2 ripple=vec2(a-b,a+b-1.)*(1.+front.y*.52);
   if(front.y>.01) ripple+=front.y*.31*(vec2(noise(q*11.+clock*37.),noise(q*17.-clock*32.))-.5);
-  vec3 reflection=texture(reflected,.5+.5*screen+ripple*vec2(.014,.041)).rgb;
+  // Project into the saved view while the rider turns between mirror updates.
+  vec2 uv=.5+.5*lens*vec2(dot(ray,mirrorRight),dot(ray,mirrorUp))/max(.001,dot(ray,mirrorForward));
+  vec3 reflection=texture(reflected,uv+ripple*vec2(.014,.041)).rgb;
   vec3 depth=mix(vec3(.155,.365,.332),vec3(.303,.472,.503),smoothstep(1.,60.,d));
   depth=mix(depth,vec3(.239,.326,.396),cycle.w);
   float gleam=pow(max(dot(reflect(ray,normalize(vec3(ripple*.28,1.).xzy)),sun),0.),92.);
@@ -768,13 +780,14 @@ void main(){
     vec3 blue=mix(vec3(.32,.49,.57),vec3(.63,.76,.82),floe);
     vec3 crust=mix(blue,vec3(.89,.92,.94),frost);
     crust+=.07*(vein-.65)+.095*seam+.12*(1.-smoothstep(.05,.7,abs(edge)));
-    vec3 mirror=texture(reflected,.5+.5*screen).rgb;
+    vec3 mirror=texture(reflected,uv).rgb;
     vec3 frozen=mix(crust*(.89*ambientTint+.17*beam*sun.y),mirror,
                     (.12+.36*pow(1.+ray.y,4.))*(1.-.84*frost));
     water=mix(water,frozen,sheet);
   }
   color=vec4(water,1.);
   gl_FragDepth=1.00002-.12/dot(p-eye,forwardDir);
+#endif
 }`;
 
 // Rain and snow use world-space positions in a repeating volume around

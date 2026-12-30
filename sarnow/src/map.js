@@ -80,12 +80,13 @@ export function visibleViews(centre,width,height) {
   });
 }
 
-export function areaTitle({x,z},span) {
+export function areaTitle({x,z},span,index) {
   if(span<=1900 && inWoods(x,z)) return 'Outer woods';
   if(span>1900) return 'Upper valley';
   if(overview(span)) return 'Sarnów estate';
-  const place=views[nearest({x,z})];
-  if(outer.includes(views.indexOf(place)) && Math.hypot(x-place.x,z-place.z)<170) return place.label;
+  index??=nearest({x,z});
+  const place=views[index];
+  if(outer.includes(index) && Math.hypot(x-place.x,z-place.z)<170) return place.label;
   if(Math.abs(x)>1100 || x>530 || z>850 || z< -520) return 'Upper valley';
   if(x< -510 && z<130) return 'Village';
   if(span>900 && z<285) return 'Sarnów park';
@@ -106,7 +107,12 @@ export function areaTitle({x,z},span) {
 const wheelFactor=delta=>Math.exp(-Math.max(-.6,Math.min(.6,delta*.002)));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function nearest(point) {
-  return views.reduce((best,v,i)=>distance(point,v)<distance(point,views[best])?i:best,0);
+  let best=0,closest=Infinity;
+  for(let i=0;i<views.length;i++) {
+    const d=(point.x-views[i].x)**2+(point.z-views[i].z)**2;
+    if(d<closest) {closest=d;best=i;}
+  }
+  return best;
 }
 const region=i=>outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
 const normalise=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').trim();
@@ -274,28 +280,88 @@ export function miniFrame(camera,span,w) {
   return {x:camera.x*(1-wide)+9*wide/scale,z:camera.z*(1-wide),scale};
 }
 
+// Keep an extra quarter of a screen on every side. The cached centre is
+// a world coordinate, including at the widest zoom where the arrow travels.
+export function miniPlacement(cache,centre,w,h) {
+  if(!cache.scale) return null;
+  const zoom=centre.scale/cache.scale;
+  // Automatic zoom along the shore and at the forest edge changes every
+  // step. Reproject continuously, refreshing before lines lose definition.
+  if(Math.abs(zoom-1)>.05) return null;
+  const [dx,dy]=project(cache.x,cache.z,centre,centre.scale);
+  const width=cache.w*zoom,height=cache.h*zoom;
+  if(width<w+2*Math.abs(dx)+2 || height<h+2*Math.abs(dy)+2) return null;
+  return [dx-width/2,dy-height/2,width,height];
+}
+
+// Switch fine roads, walls, beds, steps and boats at the same scales as
+// the full sheet, even during the slow automatic zoom beside the lake.
+const detailBand=s=>s>4?6:s>1.2?5:s>1.1?4:s>.65?3:s>.58?2:s>=.45?1:0;
+const mooring=boat=>boat?.aboard?'rowing':boat?.home?'home':'island';
+function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
+  const {image}=cache;
+  // The only boats on the paper are moored. Rowing changes the position
+  // arrow, but only boarding or mooring changes the berths and hulls.
+  const landing=mooring(camera.boats?.[0]),shed=mooring(camera.boats?.[1]);
+  let placement=cache.building===building && cache.landing===landing && cache.shed===shed &&
+    cache.width===canvas.width && cache.height===canvas.height &&
+    (building || detailBand(cache.scale)===detailBand(centre.scale)) && miniPlacement(cache,centre,w,h);
+  if(!placement) {
+    const W=canvas.width+2*Math.ceil(canvas.width/4),H=canvas.height+2*Math.ceil(canvas.height/4);
+    if(image.width!==W) image.width=W;
+    if(image.height!==H) image.height=H;
+    const base=image.getContext('2d');
+    const sx=canvas.width/w,sy=canvas.height/h;
+    base.setTransform(sx,0,0,sy,W/2,H/2);
+    base.lineJoin=base.lineCap='round';
+    Object.assign(cache,centre,{w:W/sx,h:H/sy,width:canvas.width,height:canvas.height,building,landing,shed});
+    if(building) {
+      base.fillStyle=colours().paper;
+      base.fillRect(-cache.w/2,-cache.h/2,cache.w,cache.h);
+      indoorMap(base,camera,colours(),centre.scale,true);
+    } else paperMap(base,cache.w,cache.h,centre,camera,false,null);
+    placement=[-cache.w/2,-cache.h/2,cache.w,cache.h];
+  }
+  ctx.drawImage(image,...placement);
+}
+
 function draw(canvas,camera,viewport,span,cache,building) {
   const {ctx,w,h}=context(canvas);
-  const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,verge,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
-  if(!viewport && building) {
-    ctx.fillStyle=paper;ctx.fillRect(-w/2,-h/2,w,h);
-    indoorMap(ctx,camera,colours(),Math.min(w,h)/span,true);
+  const full=!!viewport;
+  const centre=viewport || (building?{x:camera.x,z:camera.z,scale:Math.min(w,h)/span}:miniFrame(camera,span,w));
+  const scale=centre.scale;
+  const point=(x,z)=>project(x,z,centre,scale);
+  if(full) paperMap(ctx,w,h,centre,camera,true,building);
+  else miniPaper(ctx,canvas,w,h,cache,centre,camera,building);
+  if(!full && building) {
     ctx.save();
     ctx.scale(.73,.73);
     arrow(ctx,camera.yaw,0,0,25);
     ctx.restore();
     return;
   }
-  const centre=viewport||miniFrame(camera,span,w);
-  const scale=centre.scale;
-  const full=!!viewport, detail=full && scale>.59;
-  const point=(x,z)=>project(x,z,centre,scale);
-  // Looking around only changes the heading. Reuse the paper and tree layer.
-  if(cache && cache.x===camera.x && cache.z===camera.z && cache.scale===scale) {
-    ctx.drawImage(cache.image,-w/2,-h/2,w,h);
-    arrow(ctx,camera.yaw,...point(camera.x,camera.z),22);
-    return;
+  if(!full && span<wideSpan) {
+    // The caption and arrow follow the visitor. Check dot clearance every frame.
+    for(const i of visibleViews(camera,span,span)) {
+      const [a,b]=point(...positions[i]);
+      if(Math.hypot(a,b)<10 || b>h/2-22 || (a>w/2-29 && b<29-h/2)) continue;
+      ctx.beginPath();ctx.arc(a,b,2.4,0,Math.PI*2);
+      ctx.strokeStyle=colours().halo;ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle=colours().dot;ctx.fill();
+    }
   }
+  // A find belongs to the observer, never to a pan or a directory search.
+  if(camera.wayside && (full?scale*1900>Math.min(w,h):span<wideSpan)) {
+    const f=camera.wayside;
+    star(ctx,point(camera.x,camera.z),point(f.x,f.z));
+  }
+  arrow(ctx,camera.yaw,...point(camera.x,camera.z),full?28:22);
+}
+
+function paperMap(ctx,w,h,centre,camera,full,building) {
+  const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,verge,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
+  const scale=centre.scale,detail=full && scale>.59;
+  const point=(x,z)=>project(x,z,centre,scale);
   function line(points,stroke,width,fill) {
     ctx.beginPath();
     for(const p of points) ctx.lineTo(...point(...p));
@@ -334,7 +400,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     if(radius*scale<.8) continue;
     ellipse(x,z,radius,radius,wood,wood,.4);
   }
-  if(viewport?.plate) {
+  if(full && centre.plate) {
     ctx.save();
     ctx.scale(scale,scale);
     ctx.translate(centre.z,-centre.x);
@@ -450,7 +516,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
   ellipse(172,111,9.6,9.6,lawn);
   rect(162.6,109,4,4,wall);
   ellipse(-98,450,7,7,gravel,ink,1.4);
-  if(viewport?.plate) {
+  if(full && centre.plate) {
     ctx.save();
     line(cartRoad,colours().halo,4.2);
     ctx.setLineDash([5,4]);
@@ -463,29 +529,6 @@ function draw(canvas,camera,viewport,span,cache,building) {
     indoorMap(ctx,camera,colours(),scale);
     ctx.restore();
   }
-  if(!full && span<wideSpan) {
-    // Bake local dots into the minimap background with the roads and buildings.
-    for(const i of visibleViews(camera,span,span)) {
-      const [a,b]=point(...positions[i]);
-      if(Math.hypot(a,b)<10 || b>h/2-22 || (a>w/2-29 && b<29-h/2)) continue;
-      ctx.beginPath();ctx.arc(a,b,2.4,0,Math.PI*2);
-      ctx.strokeStyle=colours().halo;ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle=colours().dot;ctx.fill();
-    }
-  }
-  // A find belongs to the observer, never to a pan or a directory search.
-  if(camera.wayside && (full?scale*1900>Math.min(w,h):span<wideSpan)) {
-    const f=camera.wayside;
-    star(ctx,point(camera.x,camera.z),point(f.x,f.z));
-  }
-  if(cache) {
-    cache.x=camera.x;cache.z=camera.z;cache.scale=scale;
-    if(cache.image.width!==canvas.width || cache.image.height!==canvas.height) {
-      cache.image.width=canvas.width;cache.image.height=canvas.height;
-    }
-    cache.image.getContext('2d').drawImage(canvas,0,0);
-  }
-  arrow(ctx,camera.yaw,...point(camera.x,camera.z),full?28:22);
 }
 
 // At a wide zoom a short leader prevents the position arrow from
@@ -561,6 +604,7 @@ export function estateMap(camera,go,resetInput,depart) {
     if(lastInterior) indoorSpan=Math.max(10,Math.min(55,indoorSpan/wheelFactor(e.deltaY)));
     else manualSpan=Math.max(90,Math.min(maxSpan,miniSpan()/wheelFactor(e.deltaY)));
     previous='';
+    cache.scale=null;
     update(lastSurvey);
   };
   const interior=()=>indoorBounds(camera,lastSurvey);
@@ -880,7 +924,7 @@ export function estateMap(camera,go,resetInput,depart) {
     cache.scale=null;
     paint();
   });
-  document.fonts.ready.then(paint);
+  document.fonts.ready.then(()=>{previous='';cache.scale=null;paint();});
   let lakeFrozen=false;
   function update(survey) {
     if(lakeFrozen!==camera.lakeFrozen) {
@@ -891,7 +935,7 @@ export function estateMap(camera,go,resetInput,depart) {
     }
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
-    const key=[camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair].join(',');
+    const key=[camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
@@ -902,16 +946,17 @@ export function estateMap(camera,go,resetInput,depart) {
       lastInterior=building;
     }
     const find=camera.wayside,range=find?distance(camera,find):Infinity;
-    const title=find && miniSpan()<wideSpan?(range<=readAt?find.title:'✦ '+Math.ceil(range)+' m'):building||areaTitle(camera,miniSpan());
+    const span=miniSpan();
+    const title=find && span<wideSpan?(range<=readAt?find.title:'✦ '+Math.ceil(range)+' m'):building||areaTitle(camera,span,i);
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label','Open map · '+title);
     }
     const name=range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
-      distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
+      distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i);
     if($('#location span').textContent!==name) $('#location span').textContent=name;
-    if(!mini.hidden) draw(panel,camera,null,building?indoorSpan:miniSpan(),cache,building);
+    if(!mini.hidden) draw(panel,camera,null,building?indoorSpan:span,cache,building);
   }
   // Save the distance across the short side, independent of screen size.
   update.snapshot=()=>{

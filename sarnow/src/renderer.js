@@ -1,3 +1,7 @@
+import {prepareDetail,trimCount} from './detail.js';
+import {holdLight,refreshMirror,resolutionBudget} from './frameBudget.js';
+import {preparePalace} from './palaceRender.js';
+import {viewTest,sunTest} from './visibility.js';
 import {markDrive} from './avenue.js';
 import {buildService,serviceLight,serviceFragment,kitchenDepth} from './serviceInterior.js';
 import {house} from './grounds.js';
@@ -8,9 +12,8 @@ import {glassRoom} from './glassPlan.js';
 import {peonyRenderer} from './peonies.js';
 import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
-import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
+import {palaceFragment} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
-import {palaceDoors} from './palaceDoors.js';
 import {buildFamilyChapel} from './familyChapel.js';
 import {makeClapper,clapperPose} from './belfry.js';
 import {greek,latin,family} from './churchPlan.js';
@@ -26,7 +29,8 @@ import {roadMask} from './grounds.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {meshVertex,meshFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
 
-export function renderer(canvas) {
+export function renderer(canvas,resize) {
+  const budget=resolutionBudget();
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:true});
   if(!gl) throw Error('This walk requires WebGL 2. Enable hardware acceleration and reload the page.');
   const {FRAMEBUFFER:FB,TEXTURE_2D:T,DEPTH_ATTACHMENT:DEPTH}=gl;
@@ -52,16 +56,69 @@ export function renderer(canvas) {
     }
     return {p,u};
   }
-  const land=program(meshVertex,meshFragment);
-  gl.uniform1i(land.u.lampCount,lamps.size);
-  if(lamps.size) gl.uniform4fv(land.u['lamps[0]'],[...lamps.values()].flat());
+  function landscape(fragment) {
+    const land=program(meshVertex,fragment);
+    gl.uniform1i(land.u.lampCount,lamps.size);
+    if(lamps.size) gl.uniform4fv(land.u['lamps[0]'],[...lamps.values()].flat());
+    return land;
+  }
+  const solid=landscape('#define SOLID_VIEW\n'+meshFragment);
+  const cut=landscape(meshFragment);
   const depth=program(meshVertex,'void main(){}');
-  const sky=program(screenVertex,screenFragment);
+  const waterSky=program(screenVertex,screenFragment);
+  const drySky=program(screenVertex,'#define SKY_ONLY\n'+screenFragment);
   const blocks=Array.from(batches.values());
   const homes=[skiffHome,boathouseHome];
   const craft=homes.map(skiffParts);
   const resetModel=new Float32Array(16);
-  for(const block of [...blocks,...craft.flatMap(parts=>Object.values(parts))]) upload(block);
+  for(const block of blocks) {
+    const {runs,indices}=prepareDetail(block.data);
+    block.runs=runs;
+    upload(block);
+    if(indices) {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+      block.step=indices.BYTES_PER_ELEMENT;
+      block.indexType=block.step===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
+    }
+  }
+  for(const parts of craft) for(const block of Object.values(parts)) upload(block);
+  // Keep adjoining indexed spans in order. Submit them together where
+  // supported, particularly along the avenue with the palace in the distance.
+  const multi=gl.getExtension('WEBGL_multi_draw');
+  const capacity=Math.max(...blocks.map(b=>b.runs.length));
+  const counts=new Int32Array(capacity),offsets=new Int32Array(capacity);
+  function indexed(block,n) {
+    if(n===1) gl.drawElements(gl.TRIANGLES,counts[0],block.indexType,offsets[0]);
+    else if(multi) multi.multiDrawElementsWEBGL(gl.TRIANGLES,counts,0,block.indexType,offsets,0,n);
+    else for(let i=0;i<n;i++) gl.drawElements(gl.TRIANGLES,counts[i],block.indexType,offsets[i]);
+  }
+  function drawVisible(block,test,eye,scale) {
+    let queued=0;
+    let first=-1,last=-1,bound=false;
+    for (const run of block.runs) {
+      if(!test(run)) continue;
+      const trim=trimCount(run,eye,scale);
+      const count=run.end-run.start-trim;
+      if(!count) continue;
+      if(!bound) {gl.bindVertexArray(block.vao);bound=true;}
+      if(trim) {
+        if(first>=0) gl.drawArrays(gl.TRIANGLES,first,last-first);
+        first=last=-1;
+        counts[queued]=count;
+        offsets[queued++]=run.offset*block.step;
+        continue;
+      }
+      if(queued) {indexed(block,queued);queued=0;}
+      if(last!==run.start) {
+        if(first>=0) gl.drawArrays(gl.TRIANGLES,first,last-first);
+        first=run.start;
+      }
+      last=run.end;
+    }
+    if(queued) indexed(block,queued);
+    if(first>=0) gl.drawArrays(gl.TRIANGLES,first,last-first);
+  }
   function upload(block) {
     block.vao=gl.createVertexArray();
     gl.bindVertexArray(block.vao);
@@ -81,7 +138,7 @@ export function renderer(canvas) {
   const glazing=localMesh(buildGlass);
   upload(glazing);
   const drawPeonies=peonyRenderer(gl,upload,terrain);
-  const drawForest=forestRender(gl,upload,terrain);
+  const drawForest=forestRender(gl,upload,terrain,()=>{last='';});
   function draw(block) {
     gl.bindVertexArray(block.vao);
     gl.drawArrays(gl.TRIANGLES,0,block.count);
@@ -146,7 +203,7 @@ export function renderer(canvas) {
   texture(6,2048,2048,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(2048,216,12,0));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  // Load the paintings once, on the first visit. Keep the walk responsive
+  // Load each sheet once, on approach or direct entry. Keep the walk responsive
   // on a slow connection and invalidate even a stationary reduced-motion view.
   function paintings(unit,file) {
     const panels=texture(unit,1,1,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([103,61,32,255]));
@@ -155,7 +212,10 @@ export function renderer(canvas) {
       if(requested) return;
       requested=true;
       const art=new Image();
-      art.onload=()=>{
+      art.decoding='async';
+      art.onload=async()=>{
+        try { await art.decode(); } catch { /* Some browsers only support onload. */ }
+        if(gl.isContextLost()) return;
         gl.activeTexture(gl.TEXTURE0+unit);
         gl.bindTexture(T,panels);
         gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);
@@ -187,6 +247,7 @@ export function renderer(canvas) {
   gl.framebufferTexture2D(FB,DEPTH,T,shadow,0);
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
+  let lastShadow=-Infinity,lastKitchen=-Infinity;
   let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season;
   function calendar(u) {
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
@@ -194,15 +255,16 @@ export function renderer(canvas) {
     if(u.heat) gl.uniform1f(u.heat,season.heat);
     if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
   }
-  function cast(x,z,angle,sun,wickets) {
+  function cast(x,z,angle,sun,wickets,now,running) {
     // Refresh at intervals during the swing, and exactly at both stops.
     // Keep the exact projection used to write the depth map until the
     // light moves by about a tenth of a degree. A fresh matrix with an
     // old map would drag shadows across the façade.
-    if(origin && shadowDate===season.day && Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])<.002 &&
+    if(origin && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
        Math.hypot(origin[0]-x,origin[2]-z)<91 &&
        wickets.every((a,i)=>a===shadowWickets[i] || (a>0 && a<Math.PI/2 && Math.abs(a-shadowWickets[i])<.23)) &&
        (angle===shadowAngle || (angle>0 && angle<Math.PI/2 && Math.abs(angle-shadowAngle)<.16))) return;
+    lastShadow=now;
     shadowDate=season.day;
     shadowAngle=angle;
     shadowWickets=wickets;
@@ -219,9 +281,11 @@ export function renderer(canvas) {
     gl.uniform4f(depth.u.gate,gateX,gateZ,hinge,angle);
     gl.uniform3fv(depth.u.shadowOrigin,origin);
     gl.uniform3fv(depth.u.shadowDir,shadowDir);
-    for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) draw(b);
+    const lit=sunTest(origin,shadowDir);
+    for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) drawVisible(b,lit);
     drawPeonies(...origin,season.day,true);
     drawForest(origin[0],origin[2]);
+    return true;
   }
 
   const mirror=gl.createFramebuffer(), w=640,h=400;
@@ -234,15 +298,19 @@ export function renderer(canvas) {
   gl.framebufferRenderbuffer(FB,DEPTH,gl.RENDERBUFFER,depthBuffer);
   gl.bindFramebuffer(FB,null);
 
+  const getPalace=preparePalace(gl,upload);
+  let reflectedView,mirrorDue=false,wasRunning=false;
+  let renderScale=1,lastMove=0,positionKey;
   let last='', lastWater=-1, drawHorse, lastHorse;
-  let palace, rooms,drawDoors,chapelMesh,fall,serviceShader,serviceWash;
+  let palace, rooms,chapelMesh,fall,serviceShader,serviceWash;
   const serviceMeshes=new Map();
   const kitchenSize=Math.min(size,1536);
   let kitchenCaster,kitchenSun;
-  function castKitchen(mesh) {
+  function castKitchen(mesh,now,running) {
     const sun=light.solar;
     if(sun[1]<=.01 || (!origin && kitchenSun &&
-      Math.hypot(...sun.map((v,i)=>v-kitchenSun[i]))<.001)) return;
+      holdLight(running,now-lastKitchen,Math.hypot(...sun.map((v,i)=>v-kitchenSun[i]))))) return;
+    lastKitchen=now;
     kitchenCaster??=program(kitchenDepth,'void main(){}');
     kitchenSun=sun;
     origin=null; // Force a new exterior pass when leaving the building.
@@ -271,13 +339,29 @@ export function renderer(canvas) {
     // The shadow and mirror passes are expensive on integrated GPUs.
     // Sample the latest clock and camera when the previous frame is ready,
     // without blocking the interface or queuing obsolete time-lapse frames.
+    const now=performance.now();
     if(pending) {
       if(gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED) return false;
       gl.deleteSync(pending);
       pending=null;
+      budget.ready(now);
     }
     const {x,y,z,yaw,pitch,parish}=camera;
+    const viewKey=[x,z,yaw,pitch].join(',');
+    if(viewKey!==positionKey) {positionKey=viewKey;lastMove=now;}
+    // Restore native detail for a settled view, including after a gallop.
+    const scale=now-lastMove>=900 && !running?1:budget.scale;
+    if(resize && renderScale!==scale) {
+      renderScale=scale;
+      resize(scale);
+    }
     const chapel=parish===family, enclosed=camera.inPalace || chapel || !!camera.service;
+    // Fetch the two sheets at different points on the approach. A direct
+    // arrival still requests both straight away in the indoor pass.
+    if(!enclosed && Math.abs(x)<54 && z> -66 && z<20) {
+      loadCollections();
+      if(z> -56 && z<14) loadSurveys();
+    }
     if(chapel) loadStatuary();
     if(parish || x< -660 && z< -30 && z> -150) loadPaintings();
     if(parish===greek || Math.abs(x-greek.x)<34 && Math.abs(z-greek.z)<34) loadFeasts();
@@ -289,10 +373,11 @@ export function renderer(canvas) {
     const angle=gateAngle(x,z,still);
     // Limit sky and mirror updates with a stationary camera. A manual
     // time edit, or stopping the clock, always displays the exact instant.
-    const now=performance.now();
     const {day,sky:[cloud,rain,snow],heat}=report;
     const falling=!still && !enclosed && !glassRoom(x,z) && !camera.inSee && !parish && rain+snow>.035;
-    const relight=report!==season || minutes!==litMinute && (!running || !light ||
+    const paused=wasRunning && !running;
+    wasRunning=running;
+    const relight=paused || report!==season || minutes!==litMinute && (!running || !light ||
       (now-lastLight>=33 && Math.abs(minutes-litMinute)>=1/60));
     if(relight) {
       season=report;
@@ -304,15 +389,22 @@ export function renderer(canvas) {
       lastLight=now;
     }
     const wickets=wicketAngles(x,z,still);
-    if(!camera.inPalace && !camera.service) cast(x,z,angle,light.sun,wickets);
+    const recast=!camera.inPalace && !camera.service && cast(x,z,angle,light.sun,wickets,now,running);
     const aspect=width/height, fy=Math.min(1,Math.sqrt(aspect))/Math.tan((camera.fov??57)*Math.PI/360), fx=fy/aspect;
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
-    const lakeVisible=Math.abs(x)<1040 && z<1320 && (z>135 || (z> -5 && forward[2]>-.45) || pitch<-.25);
+    const position=[x,y,z],inView=viewTest(position,forward,right,up,fx,fy);
+    const lakeVisible=!enclosed && y>0 && Math.abs(x)<1040 && z<1320 &&
+      (z>135 || (z> -5 && forward[2]>-.45) || pitch<-.25) &&
+      inView({l:-560,r:560,t:0,b:0,n:128,f:900});
+    // Keep geometry stable across adaptive pixel-density changes. The
+    // reflection has its own pixel footprint, independent of the display.
+    const detailScale=1/Math.max(720,height*fy*.48/renderScale);
     const boats=camera.boats??homes;
     function pass(reflect) {
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
+      const seen=reflect?viewTest(eye,f,right,u,fx,fy):inView;
       gl.bindFramebuffer(FB,reflect?mirror:null);
       gl.viewport(0,0,reflect?w:width,reflect?h:height);
       gl.activeTexture(gl.TEXTURE2);
@@ -342,7 +434,7 @@ export function renderer(canvas) {
         }
         gl.bindTexture(T,serviceWash);
         const interior=serviceMeshes.get(camera.service);
-        if(camera.service==='kitchen') castKitchen(interior);
+        if(camera.service==='kitchen') castKitchen(interior,now,running);
         set(serviceShader);
         gl.uniform3fv(serviceShader.u.kitchenSun,kitchenSun??light.sun);
         gl.uniform1f(serviceShader.u.kitchenScale,kitchenSize/size);
@@ -354,20 +446,16 @@ export function renderer(canvas) {
           loadSurveys();
           loadCollections();
           palace=program('#define PALACE_INTERIOR\n'+meshVertex,palaceFragment);
-          rooms=localMesh(buildInterior);
-          upload(rooms);
-          drawDoors=palaceDoors(upload,(leaf,model)=>{
-            gl.uniformMatrix4fv(palace.u.model,false,model);
-            draw(leaf);
-          });
-          texture(11,512,1792,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,floorLights());
+          const interior=getPalace();
+          rooms=interior.draw;
+          texture(11,512,1792,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,interior.lights);
         }
         set(palace);
-        draw(rooms);
-        drawDoors(x,z,still,camera.palaceRise);
+        rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
         return;
       }
+      const land=reflect||camera.inSee?cut:solid;
       set(land);
       if(camera.inSee) gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       else if(parish) gl.uniform4f(land.u.interior,parish.x,y-eyeHeight(false),parish.z,parish===greek?2:1);
@@ -397,15 +485,10 @@ export function renderer(canvas) {
         draw(seeFloors.get(plan));
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       }
-      for(const b of blocks) {
-        const dot=v=>(b.x-x)*v[0]+(15-eye[1])*v[1]+(b.z-z)*v[2];
-        const dist=dot(f);
-        if(dist < -b.radius || Math.abs(dot(right))*fx>dist+b.radius*Math.hypot(1,fx)
-           || Math.abs(dot(u))*fy>dist+b.radius*Math.hypot(1,fy)) continue;
-        draw(b);
-      }
+      const pixel=reflect?1/Math.max(305,h*fy*.45):detailScale;
+      for(const b of blocks) drawVisible(b,seen,eye,pixel);
       function visible(p,radius) {
-        const dot=v=>(p.x-x)*v[0]+(p.y-y)*v[1]+(p.z-z)*v[2];
+        const dot=v=>(p.x-x)*v[0]+(p.y-eye[1])*v[1]+(p.z-z)*v[2];
         const d=dot(f);
         return d> -radius && Math.abs(dot(right))*fx<d+radius*Math.hypot(1,fx)
           && Math.abs(dot(u))*fy<d+radius*Math.hypot(1,fy);
@@ -435,6 +518,7 @@ export function renderer(canvas) {
         }
         gl.uniformMatrix4fv(land.u.model,false,resetModel);
       }
+      const sky=reflect || !lakeVisible?drySky:waterSky;
       set(sky);
       const b=camera.boat;
       if(!still && b?.aboard && b.speed)
@@ -442,7 +526,11 @@ export function renderer(canvas) {
       else gl.uniform4f(sky.u.rowing,0,0,0,0);
       gl.uniform1f(sky.u.clock,seconds);
       gl.uniform1f(sky.u.ice,report.ice);
-      gl.uniform1i(sky.u.skyOnly,reflect || !lakeVisible);
+      if(!reflect && lakeVisible) {
+        gl.uniform3fv(sky.u.mirrorRight,reflectedView.right);
+        gl.uniform3fv(sky.u.mirrorUp,reflectedView.up);
+        gl.uniform3fv(sky.u.mirrorForward,reflectedView.forward);
+      }
       gl.bindVertexArray(null);
       gl.drawArrays(gl.TRIANGLES,0,3);
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
@@ -478,14 +566,27 @@ export function renderer(canvas) {
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,rowing?.yaw,rowing?.stroke].join(',');
-    if((relight || key!==last) && lakeVisible && !enclosed) pass(true);
-    if(relight || key!==last || pose!==lastHorse || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    let mirrored=false;
+    if(!lakeVisible) {
+      reflectedView=null;
+      mirrorDue=false;
+    } else if(relight || key!==last || mirrorDue) {
+      const force=relight && !running || reflectedView?.day!==day || !last;
+      if(refreshMirror(reflectedView,now,position,forward,fx,fy,force)) {
+        pass(true);
+        reflectedView={time:now,eye:position,forward,right,up,fx,fy,day};
+        mirrored=true;
+        mirrorDue=false;
+      } else mirrorDue=true;
+    }
+    if(recast || mirrored || relight || key!==last || pose!==lastHorse || (!enclosed && (falling || lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program);
         drawHorse(camera,fx,fy,origin,still,flick,lighting);
       }
       // Do not queue a backlog of water frames ahead of a date change.
+      budget.submit(now);
       pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;
       lastWater=seconds;

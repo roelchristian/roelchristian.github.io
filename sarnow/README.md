@@ -124,6 +124,14 @@ In the annexe, walk straight across the passage and turn right up the first flig
 
 Plates XLII and XLIII supply the annexe plan, ten beds below and fourteen above, the two covered ways and the 28 × 13 m kitchen footprint. The upper stair doorway is set slightly north to clear the balustrade. The kitchen divisions, fittings and finishes are interpretations. Run `node sarnow/_tests/service.mjs` to check room access, stairs, entrances and saved visits.
 
+## Rendering during a ride
+
+The outdoor model retains its full geometry within 30 metres. Farther out, the renderer measures the projected size of fine details and staggers their removal over distance. The same approach on foot and on horseback shows the same details. The woods load ahead of the rider in every direction and change one group of stems at a time. A direct jump into an unfamiliar wood can briefly leave distant stands filling in.
+
+A worker prepares the palace while the visitor is outdoors. Direct indoor links and browsers without module workers can build the same interior locally on entry. Solid walls and floors hide furniture, with openings retained for doors, arches and stairwells. The minimap reuses a larger background while the arrow and nearby discoveries move over it.
+
+Under sustained rendering load the 3D canvas can step down to 68% of its usual linear resolution. The interface and maps keep their own resolution. With time-lapse off, the 3D view returns to its full resolution after 0.9 seconds at rest. When time-lapse is running, sunlight and sky continue to change between shadow updates. The lake reuses its previous reflection for short intervals, with immediate refreshes for large camera changes.
+
 ## Geometry and scope
 
 The 1895 architectural atlas supplies the plan, elevations and principal levels (plates II–XI, XIV, XVI–XXXI, XXXVII–XLIII and XLV–XLVII). One unit is one metre. The origin in plan is at the middle of the main west wall, before the central projection. Positive X runs south, positive Z west and Y is height above ordinary water level (348 m). The terrace is at 370 m. The house spans 84 m. The 22 m main range has two 14 m end wings returning 24 m to the east. The main cornice and ridge rise 11.8 and 20.8 m above the terrace.
@@ -215,7 +223,9 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | daylight.js, seasons.js, weather.js, lakeIce.js, timeControls.js | Estate calendar, climate, solar direction and clock controls |
 | sky.js, illumination.js | Sky, stars, moon, occupied rooms and lanterns |
 | shaders.js | Surface materials, sunlight, atmosphere and ripples |
-| renderer.js | Camera, visibility, local shadow map and planar lake reflection |
+| renderer.js | Camera, local shadow map and planar lake reflection |
+| visibility.js, detail.js, frameBudget.js | View and shadow bounds, distance detail, adaptive resolution and refresh timing |
+| palaceGeometry.js, palaceWorker.js, palaceRender.js | Background preparation, staged uploads and interior visibility |
 | map.js | North-up minimap, heading and interactive estate plan |
 | pads.js | Simultaneous pointer controls, pace and levelling |
 | tourState.js | Per-tab tour position, clock and reload recovery |
@@ -224,5 +234,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | roadRoutes.js, roadFollow.js | Rideable centrelines, junctions and mounted steering |
 | travel.js | Foot and mounted speeds, collision steps and eye height |
 | main.js | Input, viewpoint selection, sizing and animation |
+
+Run `node --test --test-concurrency=2 sarnow/_tests/*.mjs` from the repository root to check the full walk. The rendering checks cover a gallop in both directions, woodland streaming, moving map alignment, palace sightlines, shadow timing, reflection reuse and resolution recovery.
 
 Run `node sarnow/_tests/lakeIce.mjs` for freeze-up, thaw and rowing. Run `node sarnow/_tests/journal.mjs` for saved finds, earlier visits and simultaneous tabs. Run `node sarnow/_tests/woodland.mjs` for woodland clearance, discovery markers, boundary distances and the warning. Run `node sarnow/_tests/valley.mjs` for the outlying farms, bridges and riding routes. Run `node sarnow/_tests/resume.mjs` for saved positions, boats, time and reload behaviour. Run `node sarnow/_tests/north-wing.mjs` for the north rooms, door swings, cross passages and saved views. Run `node sarnow/_tests/south-wing.mjs` for furniture clearances, door swings and service routes. Run `node sarnow/_tests/state-rooms.mjs` for the court, garden and state staircase routes through to the saloon. Run `node sarnow/_tests/ground-floor.mjs` and `node sarnow/_tests/first-floor.mjs` for room access, stairs and indoor maps. Run `node sarnow/_tests/belvedere.mjs` for the island stair, gallery and return. Run `node sarnow/_tests/rowing.mjs` for round trips, collisions, the boathouse approach and the island walk. Run `node sarnow/_tests/church.mjs` to check the west approach, aisles and return. Run `node sarnow/_tests/weather.mjs` for compressed years, weather and saved sequences. Run `node sarnow/_tests/seasons.mjs` for seasonal profiles, dates, daylight and year rollover. Run `node sarnow/_tests/daylight.mjs` to check the clock, solar bearings and light levels. Run `node sarnow/_tests/orangery.mjs` for garden interiors, doorways, planting, maps and saved visits. Run `node sarnow/_tests/gardens.mjs` for the chapel, rose walk and carriage circuit. Run `node sarnow/_tests/settings.mjs` to check coat palettes, saved settings and device defaults. Run `node sarnow/_tests/palace.mjs` to check the façade, materials and entrance clearances. Run `node sarnow/_tests/walk.mjs` from the repository root with Node 22.7 or newer. Run `node sarnow/_tests/navigation.mjs` for search and map layout checks. Run `node sarnow/_tests/travel.mjs` to check changes of pace, mounting, survey views and collisions. Run `node sarnow/_tests/road-follow.mjs` to check automatic steering and manual overrides. The walking checks exercise geometry generation and the walking route. Also inspect all views in a WebGL 2 browser when changing shaders or camera parameters.
