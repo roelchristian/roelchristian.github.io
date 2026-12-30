@@ -14,22 +14,14 @@ let drag=null, survey=false;
 const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to walk · Right pad or drag to look';
 const well=views.findIndex(v=>v.label==='Well');
-const shortcuts=[0,1,2,3,4,well];
-const buttons=shortcuts.map(i=>{
-  const view=views[i];
-  const button=document.createElement('button');
-  button.textContent=i===well?'Village':view.label;
-  button.title=i===well?'Village well (V)':view.label+' ('+(i+1)+')';
-  button.onclick=()=>go(i);
-  $('nav').append(button);
-  return button;
-});
+if(touch) $('#pad-toggle').click();
+else setTimeout(()=>{hint.style.opacity=0;},5500);
 function go(i) {
   resetInput();
   const v=views[i];
   survey=!!v.y;
   Object.assign(camera,v,{y:v.y ?? ground(v.x,v.z)+1.69});
-  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',shortcuts[j]===i));
+  $('#location span').textContent=v.label;
   canvas.focus({preventScroll:true});
 }
 function resetInput() {
@@ -51,8 +43,9 @@ window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   const shortcut=/^[0-9]$/.test(e.key) ? (Number(e.key)+9)%10 : -1;
   if(plan.open) {
-    if(e.code==='KeyM') plan.close();
-    if(shortcut>=0) {plan.close();go(shortcut);}
+    if(e.target.tagName==='INPUT') return;
+    if(e.code==='KeyM' && !document.body.classList.contains('browse')) plan.close();
+    if(shortcut>=0 || e.code==='KeyV') updateMap.visit(shortcut>=0?shortcut:well);
     return;
   }
   if(e.code==='KeyH' && !e.repeat) {help();return;}
@@ -63,7 +56,7 @@ window.addEventListener('keydown',e=>{
   if(shortcut>=0) go(shortcut);
   if(e.code==='KeyV') go(well);
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
-  if(e.code==='KeyM') $('#map-toggle').click();
+  if(e.code==='KeyM') $('#navigate').click();
   if(e.code==='KeyC') $('#pad-toggle').click();
   if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}
   if(e.code==='Escape') document.body.classList.remove('hide');
@@ -114,6 +107,14 @@ function step(dt) {
 }
 
 export function start() {
+  const params=new URLSearchParams(location.search);
+  const entry=params.get('view');
+  const destinations={chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Gate lodges',bridge:'Park bridge',survey:'Village survey'};
+  go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
+  if(!canvas.getContext('webgl2',{alpha:false,antialias:true})) {
+    updateMap.browse();
+    return;
+  }
   buildPark(); buildPalace();
   const render=renderer(canvas);
   function resize() {
@@ -122,9 +123,6 @@ export function start() {
     canvas.height=Math.round(innerHeight*ratio);
   }
   resize(); window.addEventListener('resize',resize);
-  const entry=new URLSearchParams(location.search).get('view');
-  const destinations={chapel:'Chapel',village:'Well',mill:'Lower mill',gate:'Gate lodges',bridge:'Park bridge',survey:'Village survey'};
-  go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
   let previous=0;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {
@@ -138,6 +136,7 @@ export function start() {
     requestAnimationFrame(frame);
   }
   frame(performance.now());
+  if(params.has('map')) updateMap.open(params.get('map'));
 }
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
 canvas.addEventListener('webglcontextrestored',()=>location.reload());

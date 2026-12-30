@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#172523">
   <title>Sarnów · The village, palace and Great Lake, 1895</title>
   <link rel="icon" href="./arms.svg">
-  <link rel="stylesheet" href="./style.css?v=chapel-1">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/PTSans-Regular.ttf">
+  <link rel="stylesheet" href="./style.css?v=map-1">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and walk with W, A, S, D. Press H for controls."></canvas>
@@ -16,10 +17,10 @@
     <div><h1>Sarnów</h1><div class="date">Galicia &nbsp;·&nbsp; 1895</div></div>
   </header>
   <div class="actions">
-    <button id="map-toggle" aria-label="Minimap" aria-pressed="true" aria-controls="minimap" title="Minimap (M)">
+    <button id="map-toggle" aria-label="Minimap" aria-pressed="true" aria-controls="minimap" title="Show or hide minimap">
       <svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19 M15 5V22"/></svg>
     </button>
-    <button id="pad-toggle" aria-label="On-screen controls" aria-pressed="true" aria-controls="pads" title="On-screen controls (C)">
+    <button id="pad-toggle" aria-label="On-screen controls" aria-pressed="false" aria-controls="pads" title="On-screen controls (C)">
       <svg viewBox="0 0 24 24"><path d="M7 5H17Q20 5 21 10L23 18Q22 22 18 19L15 16H9L6 19Q2 22 1 18L3 10Q4 5 7 5Z M5 11H11 M8 8V14 M15 12H17 M18 9H20"/></svg>
     </button>
     <button id="help" aria-label="Walking controls" title="Controls (H)">?</button>
@@ -27,11 +28,11 @@
       <svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
     </button>
   </div>
-  <button id="minimap" aria-label="Open estate plan" aria-haspopup="dialog" title="Open estate plan">
+  <button id="minimap" aria-label="Open estate plan" aria-haspopup="dialog" title="Open map (M)">
     <canvas aria-hidden="true"></canvas>
     <span aria-hidden="true">N</span>
   </button>
-  <div id="pads">
+  <div id="pads" hidden>
     <div class="pad" id="move" role="group" aria-label="Walk">
       <button class="hub" aria-label="Quick pace" title="Quick pace" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M5 13 12 6 19 13 M5 19 12 12 19 19"/></svg>
@@ -46,38 +47,64 @@
     </div>
   </div>
   <footer>
-    <p id="hint">Drag to look &nbsp; · &nbsp; WASD to walk &nbsp; · &nbsp; Shift to quicken pace</p>
-    <nav aria-label="Estate viewpoints"></nav>
+    <p id="hint">Drag to look · WASD to walk · Shift for quick pace</p>
+    <nav aria-label="Navigation">
+      <button id="navigate" aria-haspopup="dialog" aria-controls="plan" title="Explore the map (M)">
+        <svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19 M15 5V22"/></svg>
+        Map
+      </button>
+      <button id="location" aria-haspopup="dialog" aria-controls="plan" title="Choose a destination">
+        <span>Parterre</span><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+    </nav>
   </footer>
-  <dialog id="plan" aria-labelledby="plan-title">
-    <form method="dialog"><button aria-label="Close plan">×</button></form>
-    <small>Sarnów &nbsp; / &nbsp; 1895</small>
-    <div id="plan-title" role="group" aria-label="Plan scale">
-      <button id="all" aria-pressed="true">Estate</button>
-      <button id="park" aria-pressed="false">Park</button>
-      <button id="village" aria-pressed="false">Village</button>
-      <button id="upper" aria-pressed="false">Upper garden</button>
+  <dialog id="plan" aria-label="Explore Sarnów">
+    <div class="map-head">
+      <h2>Explore Sarnów</h2>
+      <div id="regions" role="group" aria-label="Map area">
+        <button data-area="estate">Estate</button>
+        <button data-area="palace">Palace</button>
+        <button data-area="park">Park</button>
+        <button data-area="village">Village</button>
+      </div>
+      <form method="dialog"><button aria-label="Close map" class="close">×</button></form>
     </div>
-    <div class="sheet"><canvas aria-label="North-up plan of the palace and Great Lake. The red arrow marks your position."></canvas></div>
-    <div id="places" aria-label="Go to a viewpoint"></div>
-    <p>Select a viewpoint. The red arrow shows your position.</p>
+    <div class="sheet">
+      <canvas aria-label="Map of Sarnów, north up. Drag to pan."></canvas>
+      <div id="labels"></div>
+      <span class="north" aria-hidden="true">N<svg viewBox="0 0 16 20"><path d="M8 1L15 19 8 15 1 19Z" fill="currentColor"/></svg></span>
+      <span id="scale"></span>
+      <div class="map-tools">
+        <button id="locate" aria-label="Centre on my position" title="Centre on my position"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button>
+        <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+        <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+      </div>
+    </div>
+    <section id="destinations" aria-label="Destinations">
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="search" type="search" placeholder="Find a place" aria-label="Search all destinations" autocomplete="off" enterkeyhint="go">
+      </label>
+      <div id="places"></div>
+      <p id="map-note">Choose a place to go there.</p>
+    </section>
   </dialog>
   <dialog id="guide" aria-labelledby="controls">
-    <form method="dialog"><button aria-label="Close">×</button></form>
-    <small>Sarnów &nbsp; / &nbsp; 1895</small>
-    <h2 id="controls">Walking the estate</h2>
-    <p>From the parterre, take the central avenue downhill to the Great Lake. To reach the carriage court, walk round either end of the palace.</p>
+    <form method="dialog"><button class="close" aria-label="Close controls">×</button></form>
+    <h2 id="controls">Walking controls</h2>
+    <p>Open the map to find a place. Select its name to go there, or drag the map to explore.</p>
     <dl>
-      <dt>Look around</dt><dd>Drag or use ← →</dd>
       <dt>Walk</dt><dd>W A S D or ↑ ↓</dd>
-      <dt>Quicken pace</dt><dd>Hold Shift</dd>
-      <dt>Go to a view</dt><dd>1 – 9 · 0 · V</dd>
-      <dt>Minimap</dt><dd>M</dd>
+      <dt>Look around</dt><dd>Drag or ← →</dd>
+      <dt>Quick pace</dt><dd>Shift</dd>
+      <dt>Map</dt><dd>M</dd>
+      <dt>Viewpoints</dt><dd>1–9, 0</dd>
+      <dt>Village well</dt><dd>V</dd>
       <dt>On-screen controls</dt><dd>C</dd>
-      <dt>Hide the interface</dt><dd>Space</dd>
+      <dt>Full screen</dt><dd>F</dd>
+      <dt>Hide interface</dt><dd>Space</dd>
     </dl>
-    <p>Hold or slide on the left pad to walk and the right to look. Their centre buttons switch pace and level the view. Tap the minimap and select Village for the churches and bridges, Park for the mills and lake circuit, or Upper garden for the house and courts. Press 0 for the garden chapel. Press V to go to the village well. In Survey you move at a fixed altitude.</p>
-    <small>The village, palace and Great Lake &nbsp; · &nbsp; v0.1</small>
+    <p>On touch screens, slide on the left pad to walk and the right to look. Tap their centres for quick pace or a level view.</p>
   </dialog>
   <div id="status" role="status">
     <div id="progress">Opening Sarnów…</div>
