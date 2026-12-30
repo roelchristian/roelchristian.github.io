@@ -1,4 +1,4 @@
-import {shoot} from './botany.js';
+import {shoot,bush} from './botany.js';
 // Each profile describes the mature half-spread, the first fork and the
 // turn of the lower scaffold branches. Heights come from the estate plans.
 import {treeWind,tri,quad,ring,tint,randomStream,surface,TAU,unit,cross} from './mesh.js';
@@ -119,6 +119,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
   const bark=tint(profile.bark,.87+.23*rng()),hue=tint(profile.leaf,shade*(.86+.26*rng()));
   const stool=kind==='hazel'||profile.stool,pollard=kind==='pollard',trail=kind==='willow';
   const fruit=kind==='apple' || kind==='pear';
+  if(stool) bush(x,y,z,h*.75);
   const fork=pollard?Math.min(2.45,h*.37):h*(profile.fork+.038*rng());
   const count=detail?10:5,base=[x,stool?y-.13:y+fork,z],top=[x,y+h*.93,z];
   const trunk=pollard?Math.max(.24,w*1.48):w;

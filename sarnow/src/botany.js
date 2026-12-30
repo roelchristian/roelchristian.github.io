@@ -2,7 +2,7 @@ import {sapling,spacing} from './woodland.js';
 // Keep the surveyed planting positions. Only the little terminal shoots
 // and the sward are instanced, using the landscape shader's stem transform.
 import {localMesh,treeWind,tri,quad,tint,surface,randomStream,TAU} from './mesh.js';
-import {grassWind} from './herbs.js';
+import {grassWind,flowerWind} from './herbs.js';
 import {spray} from './canopy.js';
 
 const cells=new Map(),cell=x=>Math.floor(x/12);
@@ -26,6 +26,71 @@ export function shoot(kind,p,h) {
 
 const {sin,cos}=Math;
 const step=([x,y,z],a,r,h)=>[x+r*cos(a),y+h,z+r*sin(a)];
+export function boxSprig(x,y,z,size=1) {plant('box',x,y,z,size);}
+export function bush(x,y,z,h) {plant('bush',x,y,z,Math.min(h,1.8));}
+export function flowers(x,y,z,h,kind) {
+  plant(['daisy','cornflower','buttercup'][kind%3],x,y,z,h);
+}
+
+// Box leaves occur in opposite pairs, with the next pair at right angles.
+// The uncut sprays of deciduous shrubs have longer arching internodes.
+function leafyShoot(clipped) {
+  const rand=randomStream(clipped?714:913);
+  const root=[0,clipped?-.065:0,0];
+  for(let j=0;j<(clipped?3:6);j++) {
+    const a=2.4*j,r=(clipped?.115:.51)*(.48+rand()*.6);
+    const h=(clipped?.14:1.13)*(.54+.48*rand());
+    const point=t=>step(root,a,r*t*t,h*t*(1.37-.37*t));
+    let p=root;
+    for(let i=1;i<=4;i++) {
+      const t=i/4,q=point(t),width=(clipped?.004:.019)*(1.23-t);
+      surface(clipped?34:39);
+      tri(step(p,a+1.57,width,0),step(p,a+1.57,-width,0),q,0x56472e);
+      surface(clipped?34:72+j%5);
+      for(const s of [-1,1]) {
+        const angle=a+i*1.57+.3*rand()+(s===1?0:Math.PI);
+        const size=(clipped?.043:.147)*(.71+.46*rand());
+        const tip=step(q,angle,size,size*(.7*t-.24));
+        const centre=step(q,angle,.55*size,.34*size*t);
+        const c=tint(clipped?0x68863f:0x637b36,.58+.64*t+.21*rand());
+        for(const side of [-1,1]) {
+          const edge=step(centre,angle+side*1.57,size*.37,-.11*size);
+          tri(q,edge,tip,tint(c,.65),tint(c,1+.17*side),tint(c,1.23));
+        }
+      }
+      p=q;
+    }
+  }
+}
+
+// Several stems grow from one crown. The calyx, ray florets and raised
+// disc share a seasonal tag so bare stalks do not outlast the flowers.
+function flowerClump(kind) {
+  const blue=kind==='cornflower',gold=kind==='buttercup';
+  const colour=blue?0x6274d5:gold?0xffc629:0xfff8dd;
+  const rays=blue?8:gold?5:11;
+  flowerWind(blue?93:92,0);
+  for(let j=0;j<4;j++) {
+    const a=j*2.4,d=.08+.046*j,h=(gold?.39:blue?.62:.5)*(.74+.12*j);
+    const root=step([0,-.04,0],a,d*.37,0),head=step(root,a,d,h);
+    for(const t of [a,a+1.57]) tri(step(root,t,-.007,0),step(root,t,.007,0),head,0x435929,0x67853d,0x98a555);
+    for(let k=1;k<=3;k++) {
+      const u=k*.19,p=step(root,a,d*u,h*u),t=a+k*2.4;
+      tri(p,step(p,t+.36,.073,.04),step(p,t,.134,.055),0x466128,0x779341,0x99af52);
+    }
+    const r=gold?.031:.043;
+    const petal=(t,w,l,y)=>step(step(head,t,r*l,r*(y+.25*l*sin(t+a))),t+1.57,r*w,0);
+    for(let k=0;k<rays;k++) {
+      const t=a+k*TAU/rays,w=gold?.48:blue?.28:.2;
+      const l=petal(t,-w,.79,.08),b=petal(t,w,.79,.08);
+      tri(head,l,b,tint(colour,.69),colour,colour);
+      tri(l,b,petal(t,0,1.05,blue?.5:gold?.38:.03),colour);
+      tri(petal(t,0,.32,.12),petal(t+TAU/rays,0,.32,.12),step(head,0,0,.011),
+        blue?0x353368:0xcd7915,blue?0x433d79:0xe6a21f,blue?0x8984cb:0xffda47);
+    }
+  }
+}
+
 // Two narrowing sections and a free tip. The dark basal sheaths are
 // interspersed with folded rosettes and a few ripening panicles.
 export function grassFan(x=0,y=0,z=0,seed=1832,mown=false) {
@@ -40,6 +105,13 @@ export function grassFan(x=0,y=0,z=0,seed=1832,mown=false) {
     quad(edge(0,-1),edge(0,1),b,l,tint(col,.68));
     tri(l,b,u,col);tri(u,b,v,col,col,tint(col,1.19));
     tri(u,v,edge(1,0),col,col,tint(col,1.38));
+  }
+  // Outlying blades spread the tussock over the soil between crowns.
+  for(let j=0;j<26;j++) {
+    const a=j*2.4,b=step(root,a,(mown?.31:.38)*Math.sqrt(rand()),-.024);
+    const t=a+.78*rand(),h=(mown?.091:.31)*(.44+.65*rand());
+    tri(step(b,t+1.57,.014,0),step(b,t+1.57,-.014,0),step(b,t,h*.66,h),
+      0x415027,0x647735,j%3?0x9da953:0xbcb567);
   }
   if(mown) return;
   grassWind(72,y);
@@ -87,11 +159,24 @@ export function branchFan(name,root=[0,0,0],angle=0,scale=1,threshold=94) {
 
 export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
   const models=new Map();
+  const blooms=['daisy','buttercup','cornflower'];
+  // Separate pools keep a bank of flowers from displacing the hedge.
+  const layers=new Map();
+  function layer(name,range,limit,branch=false) {
+    layers.set(name,{range,limit,branch,bins:Array.from({length:12},()=>[])});
+  }
+  layer('grass',30,320);
+  layer('lawn',22,300);
+  layer('box',33,380);
+  layer('bush',42,82);
+  for(const name of blooms) layer(name,38,44);
   let lastX=Infinity,lastZ=Infinity;
   function model(name) {
-    const limit=name==='lawn'?260:name==='grass'?340:104;
+    const limit=layers.get(name)?.limit??104;
     const b=localMesh(()=>{
-      if(name==='lawn') grassFan(0,0,0,2871,true);
+      if(name==='box'||name==='bush') treeWind('hazel',0,1,()=>leafyShoot(name==='box'));
+      else if(blooms.includes(name)) flowerClump(name);
+      else if(name==='lawn') grassFan(0,0,0,2871,true);
       else if(name==='grass') grassFan();
       else if(name.startsWith('wood:')) woodlandDetail(name.slice(5));
       else treeWind(name,-8,15,()=>branchFan(name));
@@ -131,26 +216,34 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
       lastX=x;lastZ=z;
       for(const [name,b] of models) if(!name.startsWith('wood:')) b.used=0;
       woods(x,z);
-      const nearby=[];
-      for(let i=cell(x-38);i<=cell(x+38);i++) for(let j=cell(z-38);j<=cell(z+38);j++) {
+      for(const {bins} of layers.values()) for(const bin of bins) bin.length=0;
+      // Keep a single upper bound even where several colonies overlap.
+      let remaining=84000,shoots=0;
+      for(const b of models.values()) remaining-=b.used/4*b.count/3;
+      for(let i=cell(x-52);i<=cell(x+52);i++) for(let j=cell(z-52);j<=cell(z+52);j++) {
         const patch=cells.get(key(i,j));
-        if(patch) nearby.push({patch,d:(12*i+6-x)**2+(12*j+6-z)**2});
-      }
-      nearby.sort((a,b)=>a.d-b.d);
-      let shoots=0,herbs=0;
-      for(const {patch} of nearby) for(const [name,points] of patch) {
-        const grass=name==='grass'||name==='lawn',range=name==='lawn'?12:grass?18:38;
-        let b=models.get(name);
-        for(let i=0;i<points.length;i+=4) {
-          if((grass?herbs>=340:shoots>=260) || (b && b.used===b.points.length)) break;
-          const dx=x-points[i],dz=z-points[i+2],d=dx*dx+dz*dz;
-          if(d>=range*range) continue;
-          b??=model(name);
-          const t=Math.min(1,(1-Math.sqrt(d)/range)*2.3);
-          for(let k=0;k<3;k++) b.points[b.used++]=points[i+k];
-          b.points[b.used++]=-points[i+3]*t*t*(3-2*t);
-          if(grass) herbs++; else shoots++;
+        if(!patch) continue;
+        for(const [name,points] of patch) {
+          if(!layers.has(name)) layer(name,52,104,true);
+          const {bins,range}=layers.get(name);
+          for(let k=0;k<points.length;k+=4) {
+            const dx=x-points[k],dz=z-points[k+2],d=dx*dx+dz*dz;
+            if(d>=range*range) continue;
+            const f=Math.sqrt(d)/range,t=Math.min(1,(1-f)*2.7);
+            bins[Math.min(11,Math.floor(f*12))].push(points[k],points[k+1],points[k+2],-points[k+3]*t*t*(3-2*t));
+          }
         }
+      }
+      for(let i=0;i<12;i++) for(const [name,{bins,branch}] of layers) {
+        const bin=bins[i];
+        if(!bin.length) continue;
+        if(branch && shoots>=320) continue;
+        const b=models.get(name)??model(name);
+        const n=Math.min(bin.length,b.points.length-b.used,branch?(320-shoots)*4:Infinity,
+          4*Math.floor(remaining*3/b.count));
+        remaining-=n/4*b.count/3;
+        for(let k=0;k<n;k++) b.points[b.used++]=bin[k];
+        if(branch) shoots+=n/4;
       }
       for(const b of models.values()) if(b.used) {
         gl.bindBuffer(gl.ARRAY_BUFFER,b.instances);

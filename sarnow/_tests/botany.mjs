@@ -4,9 +4,10 @@ import {views,terrain} from '../src/estate.js';
 import {woodView} from '../src/valleyPlan.js';
 import {botanicalRender} from '../src/botany.js';
 import {woodlandDetail} from '../src/forestRender.js';
-import {limeDrive} from '../src/parkroads.js';
+import {limeDrive,lakeCircuit} from '../src/parkroads.js';
 
 buildPark();
+const materials=new Set();
 let calls=0,triangles=0,uploads=0;
 const gl={
   createBuffer(){return {};}, bindBuffer(){}, bufferData(){}, enableVertexAttribArray(){},
@@ -22,7 +23,9 @@ const gl={
 };
 const draw=botanicalRender(gl,b=>{
   b.count=b.data.count;
-  for(let i=0;i<b.count;i++) for(let k=0;k<3;k++) assert.ok(Number.isFinite(b.data.xyz[i*5+k]));
+  const {xyz,bytes}=b.data;
+  for(let i=19;i<b.count*20;i+=20) materials.add(bytes[i]);
+  for(let i=0;i<b.count;i++) for(let k=0;k<3;k++) assert.ok(Number.isFinite(xyz[i*5+k]));
 },gl,terrain,woodlandDetail);
 function check(x,z) {
   calls=triangles=0;
@@ -41,5 +44,10 @@ assert.ok(check(woodView.x,woodView.z)>0);
 const before=uploads;
 check(woodView.x,woodView.z);
 assert.equal(uploads,before);
-assert.ok(limeDrive.some(p=>check(...p)>0));
+let peak=0;
+for(const line of [limeDrive,lakeCircuit]) for(const [x,z] of line) peak=Math.max(peak,check(x,z));
+for(let z=99;z<311;z+=2) peak=Math.max(peak,check(0,z));
+assert.ok(peak>0 && peak<=84000);
+console.log('Peak additional triangles on the drive and lake walks',peak);
+for(const id of [34,39,72,92,93]) assert.ok(materials.has(id),'missing plant material '+id);
 assert.equal(check(0,5000),0);

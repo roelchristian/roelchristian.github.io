@@ -1,4 +1,4 @@
-import {sward} from './botany.js';
+import {sward,bush,boxSprig} from './botany.js';
 // Plates XXXVII, XXXIX and XLI. The open turf and the line of sight
 // between the middle arch and the island are kept clear.
 import {spray} from './canopy.js';
@@ -240,6 +240,7 @@ function plantingBed(u,v,a,b,angle,formal,terrain,rnd) {
     for(let i=0;i<n;i++) {
       const t=TAU*i/n,q=TAU*(i+1)/n;
       const edge=(r,y,k,h,col)=>quad(hedge(t,r,y),hedge(t,k,h),hedge(q,k,h),hedge(q,r,y),tint(col,.91+.14*rnd()));
+      boxSprig(...hedge(t,.917,.213),.83);
       edge(.965,.025,.949,.202,0x324930);
       edge(.949,.202,.879,.224,0x5a743c);
       edge(.879,.224,.855,.035,0x344c2e);
@@ -264,6 +265,7 @@ function plantingBed(u,v,a,b,angle,formal,terrain,rnd) {
   for(let j=0;j<count;j++) {
     const t=j*2.39996+u,r=Math.sqrt((j+.5)/count)*(formal?.794:.95);
     const [x,y,z]=point(t,r);
+    if(!formal && j%2===0) bush(x,y,z,.48+.53*(1-r));
     const size=formal?.57-.25*r+.08*rnd():Math.min(b,1.6)*(.86-.48*r+.47*rnd());
     const evergreen=!formal && j%4===0;
     const hue=evergreen?0x314e3a:formal&&r>.63?0x86936c:0x506934;

@@ -1,4 +1,4 @@
-import {sward} from './botany.js';
+import {sward,flowers} from './botany.js';
 // Low colonies on the lower walk. The seats and the new oaks leave the
 // gravel side open, with the ferns tucked into the shade behind the seats.
 import {grassWind,flowerWind,sedgeWind} from './herbs.js';
@@ -33,6 +33,7 @@ function fern(x,y,z,rand) {
 
 function flower(x,y,z,rand,bell) {
   const a=rand()*TAU,u=cos(a),v=sin(a);
+  flowers(x,y,z,.78+.21*cos(x+z),bell?1:0);
   const height=(bell?.34:.43)+rand()*.23;
   const point=(r,w,h)=>[x+r*u-w*v,y+h,z+r*v+w*u];
   const tip=point(.094,0,height);

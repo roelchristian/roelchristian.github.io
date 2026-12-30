@@ -735,6 +735,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         const id=camera.inSee?'see':chapel?'chapel':parish===latin?'latin':parish===greek?'greek':camera.service;
         admitLight(land.u,parish===funeral?'funeral':id);
       }
+      gl.uniform1i(land.u.detailed,!!camera.detailed && !reflect);
       gl.uniform1i(land.u.openPalace,showRooms && !reflect);
       gl.uniform1i(land.u.inRoof,inRoof);
       if(camera.inSee) gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);

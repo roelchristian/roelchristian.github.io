@@ -574,6 +574,64 @@ vec3 poolLight(vec3 p,vec3 view,float shade) {
   return ambientTint*(reflection+.39*rings.z+.13*rings.y)+beam*glint;
 }`;
 
+// Surface detail is sampled in metres. Keep the masonry in its local
+// courses, with a light-facing lip and a recessed, darker mortar bed.
+const closeFinish=`
+uniform bool detailed;
+vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float light) {
+  if(!detailed || d>72.) return c;
+  float fade=1.-smoothstep(22.,72.,d);
+  if(id==1. || id==38.) {
+    if(road>.97 || d>42.) return c;
+    vec2 q=mat2(.8,-.6,.6,.8)*p.xz;
+    float matting=noise(q*vec2(.87,1.72))-.5;
+    float growth=noise(q*vec2(3.2,5.6)+matting)-.5;
+    float blade=noise(q*vec2(65.,13.)+growth)-.5;
+    float tufts=smoothstep(.15,.52,growth+.54*matting);
+    float f=(1.-road)*(1.-smoothstep(19.,42.,d));
+    return c+f*(vec3(.09,.14,.048)*matting+.105*growth+
+      .195*blade*(1.-smoothstep(6.,19.,d))-vec3(.074,.084,.044)*tufts);
+  }
+  if(id==34.) {
+    vec2 q=abs(N.y)>.58?p.xz:vec2(dot(p.xz,vec2(N.z,-N.x)),p.y);
+    float spray=noise(q*vec2(6.,9.))-.5;
+    vec2 leaf=q*vec2(32.,44.)+vec2(spray,noise(14.*q));
+    vec2 xy=fract(leaf)-.5;
+    float edge=smoothstep(.31,.56,length(xy));
+    float crest=noise(floor(leaf)+.5)-.5;
+    return c+fade*(vec3(.13,.165,.063)*spray+(1.-smoothstep(6.,23.,d))*
+      (.17*crest-.095*edge+.042-.072*xy.y));
+  }
+  if(abs(N.y)>.62) return c;
+  bool dressed=id==13. || id==16. || id==27.;
+  bool laid=id==37. || id==51.;
+  bool render=id==12. || id==26. || id==30. || id==44. || id==50.;
+  if(!dressed && !laid && !render) return c;
+  vec2 tangent=normalize(vec2(N.z,-N.x));
+  vec2 face=vec2(dot(tangent,p.xz),p.y);
+  float wash=noise(face*vec2(1.4,1.15))-.5;
+  float run=noise(face*vec2(10.,.79)+wash*.29)-.5;
+  float grain=noise(face*vec2(37.,52.)+.41*run)-.5;
+  float fine=1.-smoothstep(6.,27.,d);
+  vec2 lightDir=vec2(dot(sun.xz,tangent),sun.y);
+  float rake=noise(face*vec2(37.,52.)+.41*run+.56*lightDir)-.5;
+  float breakage=smoothstep(.27,.56,wash+.46*run+.29*grain);
+  vec3 patina=vec3(.045,.072,.094)*wash+.066*run+
+    fine*(.11*grain+.13*(grain-rake)*light);
+  if(render) {
+    float streak=smoothstep(.14,.48,run+.36*wash);
+    patina-=vec3(.052,.046,.033)*streak;
+    patina-=vec3(.12,.133,.121)*breakage*(id==12.?.53:1.);
+    patina+=.055*fine*(noise(face*vec2(9.,43.)+.67*wash)-.5);
+  } else {
+    float beds=noise(face*vec2(2.1,14.)+.7*wash)-.5;
+    patina+=vec3(.058,.074,.098)*beds-vec3(.107,.084,.059)*breakage;
+    if(id==16.) patina*=.68;
+  }
+  return c+fade*patina;
+}
+`;
+
 // Reduced graphics keeps the survey and depth atlas with simpler finishes.
 export const lightFragment=leafMask+scene+'uniform vec4 sunBand;\n'+lakeMistGLSL+lightSpace+windowGlow+currentGLSL+`
 in vec3 pos,n;
@@ -589,6 +647,7 @@ uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy,weather;
 ${wearGLSL}
 ${roadFinish}
 ${surfaceWeather}
+${closeFinish}
 uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
   if(mirrored && pos.y<0.) discard;
@@ -667,6 +726,7 @@ void main(){
   if(t==69. && room<-.5) snow=.69*smoothstep(.67,1.24,foliage+.42*grit);
   if(t==5. || t==35. || t==28.) base+=flint(pos.xz,length(view));
   if(t==248.) base=bankStone(base,pos,N);
+  base=closeSurface(base,t,pos,N,length(view),road,shadow*max(0.,dot(sun,N)));
   float cover=snow*cycle.w;
   if(interior.w==0.) {
     if(roofMaterial(t)) cover=roofCover(pos,N,grit);
@@ -718,6 +778,7 @@ uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
 ${wearGLSL}
 ${roadFinish}
 ${surfaceWeather}
+${closeFinish}
 void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
@@ -1187,6 +1248,12 @@ void main(){
     base+=.085*(grit-.5)+.079*spots-.09*smoothstep(.7,.95,grit);
     float seam=max(line.x,line.y)*(1.-smoothstep(.045,.15,max(px.x,px.y)));
     base+=.065*tex+.095*stone-.114*seam;
+    if(detailed && d<42.) {
+      vec2 lip=fract(uv+.5)-.5;
+      vec2 bevel=(1.-smoothstep(vec2(.003),.019+px,abs(lip)))*sign(lip);
+      vec2 ray=type==13.?vec2(abs(normal.z)>abs(normal.x)?sun.x:sun.z,sun.y):sun.xz;
+      base-=(.105*seam+.143*dot(bevel,ray)*shadow*strength)*(1.-smoothstep(14.,42.,d));
+    }
     if(type==13.) base*=.79+.21*smoothstep(-.13,.48,local.y-22.);
     if(abs(pos.x)<42.5 && abs(pos.z+18.)<29.) {
       // Open bedding and iron flecks in the plinth. The damp line rises
@@ -1356,6 +1423,10 @@ void main(){
     vec2 joint=abs(fract(brick+.5)-.5)*scale;
     vec2 mortar=1.-smoothstep(vec2(.001),vec2(.008)+px*.55,joint);
     float f=1.-smoothstep(.027,.108,max(px.x,px.y));
+    if(detailed) {
+      vec2 lip=sign(fract(brick+.5)-.5)*(1.-smoothstep(vec2(.002),vec2(.014)+px,joint));
+      base-=f*(.12*dot(lip,vec2(abs(N.x)>.7?sun.z:sun.x,sun.y))*shadow*strength+.065*max(mortar.x,mortar.y));
+    }
     float kiln=noise(floor(brick)+.5)-.5;
     base+=vec3(.19,.145,.116)*kiln*f+.079*tex+.065*(noise(p*83.)-.5);
     base=mix(base,vec3(.69,.575,.46)+.1*tex,max(mortar.x,mortar.y)*f*.86);
@@ -1365,6 +1436,7 @@ void main(){
       base*=.79+.21*smoothstep(.36,.86,p.y+.11*tex);
     }
   }else{base+=.035*tex;}
+  base=closeSurface(base,type,pos,N,d,pathCover,shadow*strength);
   // Broken snow on turf and beds, less on swept gravel and steep roofs.
   // Explicit material IDs keep interiors, boats and the horse clear.
   bool turf=type==1. || type==38. || type==36.;

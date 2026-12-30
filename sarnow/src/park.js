@@ -1,4 +1,5 @@
 import {westFoot} from './palaceThresholds.js';
+import {boxSprig} from './botany.js';
 import {sedgeWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {buildShore} from './shoreline.js';
@@ -435,6 +436,10 @@ function chapelGrounds() {
     for(let i=0;i<n;i++) {
       const x=a+(c-a)*(i+.5)/n,z=b+(d-b)*(i+.5)/n,y=terrain(x,z);
       box(x,y-.12,z,w,1.14,depth,hedge);
+      for(const s of [-1,1]) {
+        boxSprig(x+(a===c?s*.24:0),y+1.05,z+(b===d?s*.24:0),1.76);
+        boxSprig(x+(a===c?s*.3:0),y+.54+.24*Math.sin(i*7),z+(b===d?s*.3:0),1.26);
+      }
       crown(x,y+.96,z,.39,.22,0x536a32);
     }
   }

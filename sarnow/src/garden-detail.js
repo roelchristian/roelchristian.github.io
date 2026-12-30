@@ -1,4 +1,4 @@
-import {sward} from './botany.js';
+import {sward,boxSprig} from './botany.js';
 // Plate XVIII. Draw one quarter in metres from the fountain, then
 // reflect it about the two gravel walks. The broad mitre leaves room
 // for a continuous circular promenade (11 / sqrt(2) m to the edging).
@@ -78,6 +78,10 @@ function edging(sx,sz,y,rng) {
     const a=outer[k-1],b=outer[k],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.94);
     tri(at(a,y+.105),at(b,y+.105),[16*sx,y+.105,51+17*sz],0x7c904f);
     for(let i=0;i<n;i++) rows.push([lerp(a,b,i/n),lerp(inside[k-1],inside[k],i/n)]);
+  }
+  for(const [a,b] of rows) for(const d of [.34,.83]) {
+    const [x,z]=lerp(a,b,d);
+    boxSprig(x,y+.396,z,1.27);
   }
   rows.push(rows[0]);
   surface(16);
@@ -321,6 +325,14 @@ function quarter(sx,sz,y,trees,rng) {
   }
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
+    for(let i=1;i<rows.length;i++) {
+      const [a,b]=rows[i-1],[c,d]=rows[i];
+      const n=Math.ceil(Math.hypot(a[0]-c[0],a[1]-c[1])/.29);
+      for(let k=0;k<n;k++) {
+        const [x,z]=lerp(lerp(a,c,k/n),lerp(b,d,k/n),k%2?.19:.81);
+        boxSprig(x,y+.564,z,1.22+.42*Math.sin(17*x+z));
+      }
+    }
     surface(34);
     sweep(rows,[[0,.1],[.025,.45,0x293f2b],[.09,.56,0x3a5532],[.5,.59,0x537141],
       [.91,.56,0x4c6941],[.975,.45,0x405e36],[1,.1,0x293f2b]],y,rng);

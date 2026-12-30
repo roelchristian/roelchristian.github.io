@@ -80,7 +80,7 @@ export function createSettings(onChange,onReset) {
             <label><input type="radio" name="detail" value="detailed"><span>Detailed</span></label>
             <label><input type="radio" name="detail" value="max" disabled><span>Max</span></label>
           </div>
-          <small id="detail-hint">Detailed adds finer branches, grass and ground cover nearby in WebGL.</small>
+          <small id="detail-hint">Detailed adds wall textures, leafy hedges, wildflowers and denser grass in WebGL.</small>
         </fieldset>
         ${toggle('lockResolution','Keep full resolution','Keep the picture sharp while moving. This can lower the frame rate.')}
         ${toggle('renderStats','Show FPS and rendering statistics','Frame rate, peak frame time, draw calls, triangles and resolution.')}

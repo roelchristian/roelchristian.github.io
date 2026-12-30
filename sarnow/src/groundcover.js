@@ -1,4 +1,5 @@
-import {sward} from './botany.js';
+import {parkRoads} from './parkroads.js';
+import {sward,flowers,bush} from './botany.js';
 // Hay meadows on plate II and the ragged waterline of XVII. Everything
 // belongs to the existing terrain cells and uses their distance thinning.
 import {grassWind,flowerWind,reedWind,sedgeWind} from './herbs.js';
@@ -73,6 +74,7 @@ function tuft(x,y,z,h,rng) {
 }
 
 function bloom(x,y,z,kind,rng) {
+  flowers(x,y,z,.66+.36*Math.abs(sin(x+z)),kind);
   const clover=kind<2,a=TAU*rng(),h=(clover?.19:.41)+rng()*(clover?.14:.21);
   const p=(t,r,v)=>[x+cos(t)*r,y+v,z+sin(t)*r];
   const tip=p(a,.065,h);
@@ -221,6 +223,41 @@ function lakeBeds(ground,onPath) {
 
 export function buildGroundcover(ground) {
   const onPath=pathIndex();
+  // Interrupted drifts outside the gravel shoulder. Keep the court,
+  // formal gardens, bridge decks, other paths and wet banks clear.
+  const rand=randomStream(61895);
+  for(const [line,width] of parkRoads) for(let k=1;k<line.length;k++) {
+    const [x,z]=line[k-1],[a,b]=line[k],len=Math.hypot(a-x,b-z);
+    if(!len) continue;
+    const u=(a-x)/len,v=(b-z)/len;
+    for(let d=rand()*2;d<len;d+=1.2+rand()*3.6) {
+      const side=rand()<.5?-1:1,kind=Math.floor(rand()*3),flowering=rand()<.41;
+      const h=.18+.29*rand();
+      for(let j=0;j<7;j++) {
+        const off=side*(width*.5+.58+rand()**2*1.55),t=d+2.6*(rand()-.5);
+        const X=x+t*u-v*off,Z=z+t*v+u*off;
+        if(Math.abs(X)<102 && Z> -139 && Z<109 || onPath(X,Z) || bank(X,Z)<1.9 || shore(X,Z)<3) continue;
+        const Y=ground(X,Z);
+        sward(X,Y,Z,h*(.59+.63*rand()));
+        if(flowering && j%2===0) flowers(X,Y,Z,.68+.55*rand(),kind);
+        if(j===1 && Math.abs(off)>width*.5+1.6 && rand()<.32) bush(X,Y,Z,.71+.68*rand());
+      }
+    }
+  }
+  // The straight walk down to the landing is painted directly by the
+  // terrain shader. Its final nine-metre bend is absent from parkRoads.
+  for(const side of [-1,1]) for(let z=98;z<311;z+=1.5+rand()*3.1) {
+    const kind=Math.floor(rand()*3),cut=z<139,drift=rand();
+    for(let i=0;i<11;i++) {
+      const v=z+rand()*3.7,t=Math.max(0,Math.min(1,(v-174)/133));
+      const x=-9*t*t*(3-2*t)+side*(2.83+rand()**2*1.86);
+      if(onPath(x,v) || bank(x,v)<2 || shore(x,v)<3) continue;
+      const y=ground(x,v);
+      sward(x,y,v,cut?.084:.15+.26*rand());
+      if(!cut && drift<.47 && i%3===0) flowers(x,y,v,.74+.32*rand(),kind);
+      if(!cut && drift>.87 && i===0) bush(x,y,v,.9+.38*rand());
+    }
+  }
   hayMeadows(ground,onPath);
   lakeBeds(ground,onPath);
   surface(0);
