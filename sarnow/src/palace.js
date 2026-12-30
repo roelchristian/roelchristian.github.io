@@ -128,7 +128,7 @@ function serviceDoor({block,panel}) {
 }
 
 function elevation(f,width,count,part='',pipes=[]) {
-  const openings={east:[[-1.94,1.94]],west:[[-5.5,5.5]],north:[[-1,1]],southEnd:[[-1,1]],
+  const openings={east:[[-1.94,1.94]],west:[[-1.53,1.53]],north:[[-1,1]],southEnd:[[-1,1]],
     south:[[-8.4,-6.4],[14.38,16.62]]};
   footing(f,width,openings[part]||[]);
   // Dentils sit below the projecting lip of the main cornice.

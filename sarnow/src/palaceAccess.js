@@ -20,7 +20,7 @@ export const thresholds=outerDoors.map(([e,s,side,width])=>{
   const [x,z]=side==='N'?[-42,-22]:side==='S'?[42,e<5?-14.6:-37.5]:
     side==='W'?[0,2.5]:s===0?[0,-24.5]:[35,-46];
   const angle=yaw[side];
-  return {palace:true,x,z,ix:s,iz:-11-e,angle,width,
+  return {palace:true,terrace:side==='W',x,z,ix:s,iz:-11-e,angle,width,
     dx:Math.sin(angle),dz:-Math.cos(angle),court:side==='E'&&s===0};
 });
 
@@ -29,7 +29,7 @@ export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
   for(const site of thresholds) {
     const a=x-(inPalace?site.ix:site.x), b=z-(inPalace?site.iz:site.z);
     const distance=(inPalace?-1:1)*(a*site.dx+b*site.dz);
-    if(distance>0 && distance<(inPalace?2.75:site.court?5:3.85) &&
+    if(distance>0 && distance<(inPalace?(site.terrace?3.5:2.75):site.court||site.terrace?5:3.85) &&
       Math.abs(a*site.dz-b*site.dx)<site.width/2+(inPalace?.23:.7)) return site;
   }
   return null;

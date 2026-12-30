@@ -1,3 +1,4 @@
+import {terraceDoor} from './terraceDoor.js';
 import {roomAt} from './illumination.js';
 import {gardenShield} from './palaceOrnament.js';
 import {quad, tri, ring, surface, tint, randomStream} from './mesh.js';
@@ -63,7 +64,7 @@ export function decorateBays({p,block,panel},width,count,special='') {
     const glass=tint(C.glass,.80+.31*rand());
     recordOpening(p,u,v,r,top,rise);
     surround(u,v,r,y,rise);
-    // The central suite opens on to the terrace through three doors.
+    // Only the axial bay of the garden hall reaches the pavement.
     const room=west&&door?49:east&&door?58:roomAt(p(u,v,0),upper ? .53 : .39);
     surface(15,room);
     panel(u,foot,.075,w,y-foot,glass);
@@ -101,6 +102,11 @@ export function decorateBays({p,block,panel},width,count,special='') {
       for(const s of [-1,1]) quad(p(u+s*.105,top,.35),p(u+s*.19,top+.46,.35),
         p(u+s*.19,top+.46,0),p(u+s*.105,top,0),C.stone);
       block(u,top+.46,.177,.4,.045,.36,C.ivory);
+    }
+    if(west && door) {
+      block(u,v-.1,.2,w+.49,.1,.58,C.stone);
+      terraceDoor(block,w,y,false);
+      return;
     }
     if(door) {
       panel(u,v,.075,w,.69,C.frame);
@@ -198,12 +204,12 @@ export function decorateBays({p,block,panel},width,count,special='') {
   const serviceCentres=[-3.6,.6,4.8,8.95,12.14];
   for(let i=0;i<count;i++) {
     const u=(i-(count-1)/2)*pitch;
-    const balcony=east&&u===0, terrace=west&&Math.abs(u)<5;
+    const balcony=east&&u===0, terrace=west&&u===0;
     const sideEnd=outer&&(i===0||i===count-1);
     const serviceDoor=south ? i===3||i===9 : (outer&&i===5)||(special==='southEnd'&&i===1);
     if(!balcony&&!serviceDoor) {
       const centreline=south&&i>=4&&i<=8 ? serviceCentres[i-4] : u;
-      window(centreline,terrace ? .1 : 1.77,centre?1.98:1.61,false,centre||end||sideEnd,terrace,false);
+      window(centreline,terrace ? .1 : 1.77,terrace?2.54:centre?1.98:1.61,false,centre||end||sideEnd,terrace,false);
       if(!terrace&&!inner&&!(south&&i>=6&&i<10)) basement(centreline);
     }
     // Plate XXI. The three short lights on the older court return have

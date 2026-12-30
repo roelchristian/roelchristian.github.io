@@ -100,3 +100,21 @@ for(const [e,s] of [[-3.28,-12.24],[-6.71,-13.68],[-6.52,-24.43],
   assert(insidePalace(s,-11-e),'Cannot approach fitting at '+[e,s]);
 }
 for(const id of [103,104,105,106,107,108,109]) assert(materials.has(id));
+
+// The west front has a single doorway. The two lights flanking it
+// correspond to the seats and window curtains in the garden hall.
+const west=palaceDoor({x:0,z:7.2});
+assert(west?.terrace && !west.court);
+assert.equal(west.width,2.54);
+const hall=crossPalace(true,west);
+assert.equal(palaceRoom(hall.x,hall.z),'3 · Garden hall');
+assert(insidePalace(hall.x,hall.z));
+assert.equal(palaceDoor(hall),west);
+const terrace=crossPalace(false,west);
+assert(canStand(terrace.x,terrace.z));
+assert.equal(palaceDoor(terrace),west);
+for(const x of [-4,4]) {
+  assert.equal(palaceDoor({...hall,x}),null);
+  assert.equal(palaceDoor({...terrace,x}),null);
+}
+console.log('Terrace entrance, garden hall return and adjacent windows passed.');

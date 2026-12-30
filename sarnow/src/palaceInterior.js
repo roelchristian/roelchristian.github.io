@@ -1,3 +1,4 @@
+import {terraceDoor} from './terraceDoor.js';
 import {buildLibrary,libraryGLSL} from './library.js';
 import {box,surface} from './mesh.js';
 import {buildHalls} from './halls.js';
@@ -19,7 +20,8 @@ function lining([e,s,side,w],door,{upper,thickness}) {
   const short=upper && side==='N' && s===28 && e>22;
   const sill=door?0:short?2.56:upper?1.11:1.21;
   const head=upper?(short?4.24:4.76):hall?4.32:door?3.44:4.05;
-  const glazed=door?(side==='W'?.87:head-.59):sill;
+  const terrace=door && side==='W';
+  const glazed=door?(terrace?1.24:head-.59):sill;
   surface(66,3);
   block(0,glazed,.056,w,head-glazed,.026,0xf2f6ef);
   surface(0,3);
@@ -28,16 +30,21 @@ function lining([e,s,side,w],door,{upper,thickness}) {
     block(sign*(half+.077),sill,.082,.155,head-sill,.174,shade);
     block(sign*(half+.055),sill,.107,.11,head-sill,.159,frame);
     block(sign*(half-.031),sill,.084,.065,head-sill,.069,frame);
-    if(glazed<transom) {
+    if(!terrace && glazed<transom) {
       block(sign*w*.25,glazed,.089,.031,transom-glazed,.035,frame);
     }
   }
   block(0,head,.071,w+.37,.13,.155,frame);
   block(0,head+.13,.119,w+.47,.058,.244,shade);
   block(0,head+.188,.126,w+.51,.056,.258,frame);
+  if(terrace) {
+    block(0,0,.179,w+.04,.018,.39,oak);
+    terraceDoor(block,w,head,true);
+    return;
+  }
   block(0,transom,.091,w,.085,.074,frame);
   block(0,glazed,.095,.078,head-glazed,.078,frame);
-  if(glazed<transom) {
+  if(!terrace && glazed<transom) {
     for(const h of [1,2]) block(0,glazed+h*(transom-glazed)/3,.09,w,.034,.047,frame);
   }
   if(!door) {
