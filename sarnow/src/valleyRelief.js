@@ -1,3 +1,4 @@
+import {toEdge,beltWidth} from './valleyPlan.js';
 import {bridges} from './waterways.js';
 import {heights} from './valleyGrid.js';
 import {outCentres} from './outfarmPlan.js';
@@ -21,6 +22,9 @@ export function valleyHeight(x,z,inner) {
   const t=fade(Math.max((-x-800)/180,(x-419)/195,(-z-354)/240,(z-763)/150,
     Math.min((-x-565)/110,(z-128)/123)));
   let h=t===1?rise(x,z):inner(x,z)*(1-t)+rise(x,z)*t;
+  // Continue the hills gently where the last row of survey heights runs out.
+  const depth=beltWidth-toEdge(x,z);
+  if(depth>0) h+=fade(depth/290)*(depth*.022+5*Math.sin(x/94+z/126)+3*Math.cos(z/70-x/112));
   const stream=watercourse(x,z);
   if(stream) {
     const {edge,level}=stream;

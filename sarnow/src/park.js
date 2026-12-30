@@ -36,6 +36,9 @@ function meadow() {
     coords.push(v);
     v+=v< -1140 || v>940?24:v< -192 || v>179?7:4;
   }
+  // Extend the coarse outer mesh without shifting any surveyed samples.
+  const lo=coords[0],hi=coords.at(-1),forestRng=randomStream(1779);
+  for(let i=1;i<=40;i++) coords.push(lo-24*i,hi+24*i);
   // Meet the edges of the raised apron exactly.
   coords.push(-36.5,13.5,20.5,36.5,87.5);
   coords.sort((a,b)=>a-b);
@@ -49,7 +52,7 @@ function meadow() {
   }));
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
     const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
-    const grass=tint(Math.abs(x)<90 && z<107 && z> -100?0x8b984f:0x85904b,.98+.04*rng());
+    const grass=tint(Math.abs(x)<90 && z<107 && z> -100?0x8b984f:0x85904b,.98+.04*(x<=lo||z<=lo||x>hi||z>hi?forestRng():rng()));
     if(!fine[j][i]) { quad(a[i-1],a[i],b[i],b[i-1],grass); continue; }
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const nx=Math.ceil(dx/1.55),nz=Math.ceil(dz/1.55);
@@ -72,7 +75,7 @@ function meadow() {
   // Successive wooded ridges close the valley.
   for(let j=0;j<3;j++) {
     function edge(t,top) {
-      const r=(2360+j*210)/Math.max(Math.abs(Math.cos(t)),Math.abs(Math.sin(t)));
+      const r=(3560+j*210)/Math.max(Math.abs(Math.cos(t)),Math.abs(Math.sin(t)));
       const y=top?146+j*46+23*Math.sin(9*t+j)+18*Math.sin(t*17)+10*Math.sin(t*41+j)+rng()*11:-5;
       return [Math.sin(t)*r,y,Math.cos(t)*r];
     }

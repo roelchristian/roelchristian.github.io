@@ -1,3 +1,4 @@
+import {forestRender} from './forestRender.js';
 import {landMask} from './landPlan.js';
 import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
@@ -64,6 +65,7 @@ export function renderer(canvas) {
     gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   }
   batches.clear();
+  const drawForest=forestRender(gl,upload,terrain);
   function draw(block) {
     gl.bindVertexArray(block.vao);
     gl.drawArrays(gl.TRIANGLES,0,block.count);
@@ -90,7 +92,7 @@ export function renderer(canvas) {
   texture(12,2048,2048,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(2048,4800));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,4800,0,0));
+  texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,6600,0,0));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Soft contact shadows under the distant trees, beyond the detailed
@@ -178,6 +180,7 @@ export function renderer(canvas) {
     gl.uniform3fv(depth.u.shadowOrigin,origin);
     gl.uniform3fv(depth.u.shadowDir,shadowDir);
     for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) draw(b);
+    drawForest(origin[0],origin[2]);
   }
 
   const mirror=gl.createFramebuffer(), w=640,h=400;
@@ -282,6 +285,12 @@ export function renderer(canvas) {
            || Math.abs(dot(u))*fy>dist+b.radius*Math.hypot(1,fy)) continue;
         draw(b);
       }
+      if(!reflect && !parish) drawForest(x,z,p=>{
+        const dot=v=>(p.x-x)*v[0]+(p.y-y)*v[1]+(p.z-z)*v[2];
+        const d=dot(f);
+        return d> -105 && Math.abs(dot(right))*fx<d+105*Math.hypot(1,fx)
+          && Math.abs(dot(u))*fy<d+105*Math.hypot(1,fy);
+      });
       // Test the skiffs at their current positions. The moving hulls receive
       // the cached shadows but never leave silhouettes at their old moorings.
       for(const boat of boats) {
@@ -320,13 +329,13 @@ export function renderer(canvas) {
     const rowing=camera.boat?.aboard?camera.boat:null;
     const key=[x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,rowing?.yaw,rowing?.stroke].join(',');
     if((relight || key!==last) && lakeVisible && !camera.inPalace) pass(true);
-    if(relight || key!==last || pose!==lastHorse || (!camera.inPalace && (lakeVisible || fountainVisible || x< -480) && seconds-lastWater>1/30)) {
+    if(relight || key!==last || pose!==lastHorse || (!camera.inPalace && (lakeVisible || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program);
         drawHorse(camera,fx,fy,origin,still,flick,lighting);
       }
-      if(running || relight) pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      if(running || relight || Math.max(Math.abs(x),Math.abs(z))>1950) pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;
       lastWater=seconds;
     }

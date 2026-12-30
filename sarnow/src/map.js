@@ -1,4 +1,4 @@
-import {valleyLimit} from './valleyPlan.js';
+import {valleyLimit,valleyCore,beltWidth,woodView} from './valleyPlan.js';
 import {woods,meadows,fields,landViews} from './landPlan.js';
 import {outViews} from './outfarmPlan.js';
 import {edgeViews} from './villageEdgesPlan.js';
@@ -43,9 +43,9 @@ const colours=()=>palettes[document.documentElement.dataset.theme]||palettes.lig
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...edgeViews,...outViews,...landViews].map(v=>views.indexOf(v));
+const outer=[...edgeViews,...outViews,...landViews,woodView].map(v=>views.indexOf(v));
 export const areas={
-  valley:{x:0,z:0,width:4560,height:4560,ids:[0,3,21,...outer]},
+  valley:{x:0,z:0,width:2*valleyLimit+200,height:2*valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29]},
@@ -73,6 +73,7 @@ export function visibleViews(centre,width,height) {
 }
 
 export function areaTitle({x,z},span) {
+  if(span<=1900 && Math.max(Math.abs(x),Math.abs(z))>valleyCore) return 'Outer woods';
   if(span>1900) return 'Upper valley';
   if(overview(span)) return 'Sarnów estate';
   const place=views[nearest({x,z})];
@@ -237,6 +238,14 @@ function draw(canvas,camera,viewport,span,cache,building) {
   const dark=document.documentElement.dataset.theme==='dark';
   for(const [polys,fill] of [[woods,wood],[fields,dark?'#4b4741':'#efead7'],[meadows,lawn]])
     for(const outline of polys) line(outline,fill,.6,fill);
+  if(Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>valleyCore) {
+    const [left,top]=point(-valleyLimit,valleyLimit),side=2*valleyLimit*scale;
+    ctx.beginPath();
+    ctx.roundRect(left,top,side,side,scale*beltWidth);
+    ctx.rect(...point(-valleyCore,valleyCore),2*valleyCore*scale,2*valleyCore*scale);
+    ctx.fillStyle=wood;
+    ctx.fill('evenodd');
+  }
   for(const [points,width] of [...channels,[millRace,4]]) {
     line(points,lakeInk,width*scale+.93);
     line(points,water,width*scale);
@@ -407,7 +416,7 @@ export function estateMap(camera,go,resetInput) {
   let viewport,ids=[],previous='',focus=-1,mapOnly=false,lastSurvey=false;
   let dots=[],directoryKey='',results=[],savedView=null;
   // An indoor wheel adjustment must leave the outdoor zoom intact.
-  const maxSpan=4640;
+  const maxSpan=areas.valley.width+80;
   let manualSpan, indoorSpan, lastInterior, wasInPalace;
   const miniSpan=()=>manualSpan??(lastSurvey?1150:215+175*fall(115,315,camera.z));
   mini.onwheel=e=>{

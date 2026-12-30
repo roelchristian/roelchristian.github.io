@@ -18,6 +18,10 @@ button:focus-visible,input:focus-visible { outline:3px solid #3998ed; outline-of
 svg { width:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
 #world,.shading,#status { position:fixed; inset:0; width:100%; height:100% }
 #world { cursor:grab; outline:none; touch-action:none }
+#wood-veil { position:fixed; inset:0; pointer-events:none; opacity:0;
+  background:radial-gradient(ellipse at center,#9e10134f 3%,#9b090c95 57%,#600209e8);
+  transition:opacity 1.15s ease-out }
+.reduce-motion #wood-veil { transition:none }
 #world:active,.sheet canvas:active { cursor:grabbing }
 .shading { pointer-events:none; background:linear-gradient(#15181b65,transparent 21%,transparent 75%,#15181b50) }
 header,.actions,footer,.orientation,.pad { position:fixed; transition:opacity .2s }

@@ -37,6 +37,7 @@ export const meshVertex = frame+lightSpace+`
 layout(location=0) in vec3 vertex;
 layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
+layout(location=3) in vec4 stem; // negative scale for instanced woodland, +1 elsewhere
 out vec3 pos, n;
 flat out vec4 pigment;
 out vec2 pictureUV;
@@ -50,6 +51,15 @@ void main(){
   // Twelve bits per coordinate preserve the contours of the painted carvings.
   if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,paint.a);
+  if(stem.w<0.) {
+    float turn=dot(stem.xz,vec2(.78,.57));
+    mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+    pos.xz=rot*pos.xz;
+    n.xz=rot*n.xz;
+    pos=stem.xyz-pos*stem.w;
+    pigment.rgb*=.91+.19*cos(turn*3.1);
+    if(paint.a==3.) pigment.r+=.044*sin(turn);
+  }
   if(model[3].w>0.) {
     pos=(model*vec4(vertex,1.)).xyz;
     n=mat3(model)*n;
@@ -146,13 +156,17 @@ void main(){
       vec2 valley=pos.xz/4800.+.5;
       vec4 parcel=texture(parcels,valley);
       base=mix(base,parcel.rgb+.1*tex+.08*blade+.07*swath,parcel.a);
-      float track=smoothstep(.12,.86,texture(tracks,valley).r);
+      float forest=smoothstep(2170.,2220.,max(abs(pos.x),abs(pos.z)));
+      vec3 litter=mix(vec3(.32,.32,.15),vec3(.235,.267,.105),.5+swath);
+      base=mix(base,litter+.12*tex+.09*blade+.09*grass,forest);
+      float track=smoothstep(.12,.86,texture(tracks,pos.xz/6600.+.5).r);
       float drive=mix(track,texture(lanes,atlas).r,edge);
       vec2 verge=vec2(tex,grass)*.065+vec2(swath,blade)*.036;
       drive=mix(drive,texture(walks,(site+verge)/216.+.5).r,nearHouse);
       vec2 canopyShift=sun.xz*(4./(1600.*max(.42,sun.y)));
       direct*=1.-texture(canopy,atlas+canopyShift).r*edge*(1.-weight);
-      base=mix(base,vec3(.852,.777,.645)+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),max(walk,drive));
+      vec3 gravel=mix(vec3(.852,.777,.645),vec3(.59,.485,.32)+.14*swath,forest);
+      base=mix(base,gravel+.15*tex+.08*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),max(walk,drive));
     }
   }else if(type==60. || type==63. || type==64. || type==65.){ // Gesso and pigments, with the gold ground catching light
     base=(type==60.?texture(paintings,pictureUV):type==63.?texture(feasts,pictureUV):
@@ -202,7 +216,7 @@ void main(){
   }else if(type==3.){ // foliage
     direct=(.28+.72*direct)*(.6+.4*shadow);
     base+=tex*.052;
-    if(abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {
+    if(max(abs(pos.x),abs(pos.z))>2170. || abs(pos.x)<110. && pos.z> -84. && pos.z<90.) {
       // A coarser leaf in the tree canopy than on the clipped borders.
       vec2 uvLeaf=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
       float leaves=noise(uvLeaf*(pos.y>25.?13.:42.))-.5;

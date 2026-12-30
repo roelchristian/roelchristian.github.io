@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=walk-stair-1">
-  <link rel="stylesheet" href="./settings.css?v=walk-stair-1">
+  <link rel="stylesheet" href="./style.css?v=forest-ride-1">
+  <link rel="stylesheet" href="./settings.css?v=forest-ride-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -48,6 +48,7 @@
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Use the square brackets to change pace on foot. Press R to mount or dismount, comma for settings and H for controls."></canvas>
+  <div id="wood-veil" aria-hidden="true"></div>
   <div class="shading"></div>
   <header>
     <img src="./arms.svg" alt="">
@@ -194,6 +195,7 @@
     <p>Use E to enter and X to leave at a palace door or the west door of either church. You can also tap the prompt. Riders dismount on entry. The minimap zooms in indoors and follows your floor. At the state staircase, take the middle flight up and either side flight back towards the upper hall.</p>
     <p>Open the clock to set the hour or choose a speed and switch on time-lapse. Setting the time pauses the clock.</p>
     <p>Hold forward on horseback to follow a road. Steer to take a branch or leave the road. You can turn off road following in Settings.</p>
+    <p>In the outer woods, a red tint warns you of the boundary. Turn back to clear it. Within 100 metres of the edge you return to the palace court.</p>
     <p>On horseback you can ford streams and wade along the lake shore. Return to dry ground to dismount.</p>
     <p>Tap the horse in the toolbar to mount or dismount at ground level. Slide on the left pad to move and the right to look. Tap the left pad’s centre to change pace and the right to level the view. On foot, choose Stroll, Walk, Brisk, Jog or Run. On horseback, choose Trot, Canter or Gallop.</p>
   </dialog>
@@ -237,7 +239,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','tourState','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','palacePlan','palaceFirst','palaceRooms','palaceStairs','palaceInterior','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','orangery-detail','waterways','parkBridge','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','houses','valleyPlan','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges'];
+        const modules=['main','tourState','daylight','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','palacePlan','palaceFirst','palaceRooms','palaceStairs','palaceInterior','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','orangery-detail','waterways','parkBridge','outer','farmPlan','farm','mill','approach','parkGate','sarnRelief','churches','churchPlan','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','houses','valleyPlan','woodland','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

@@ -1,6 +1,7 @@
 import {valleyHeight} from './valleyRelief.js';
 import {watercourse} from './valleyWater.js';
-import {valleyLimit} from './valleyPlan.js';
+import {woodView,toEdge} from './valleyPlan.js';
+import {hitsTrunk} from './woodland.js';
 import {edgeViews} from './villageEdgesPlan.js';
 import {landViews} from './landPlan.js';
 import {outViews} from './outfarmPlan.js';
@@ -213,7 +214,7 @@ export function wadeDepth(x,z) {
 
 export function canStand(x,z,mounted=false) {
   if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
-  if(Math.max(Math.abs(x),Math.abs(z))>valleyLimit) return false;
+  if(toEdge(x,z)<0 || hitsTrunk(x,z,mounted)) return false;
   // Follow the canted east end as well as the two side passages.
   if(x>73 && x<87 && z> -13 && z<41)
     for(const shape of chapelBuildings) if(signedDistance(x,z,shape)<.38) return false;
@@ -301,6 +302,6 @@ export const views=[
   {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
   {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
-  ...edgeViews,...outViews,...landViews,
+  ...edgeViews,...outViews,...landViews,woodView,
   {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329}
 ];
