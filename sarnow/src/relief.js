@@ -1,3 +1,4 @@
+import {palaceFloor,palaceLift,westFoot} from './palaceThresholds.js';
 import {ranges} from './farmPlan.js';
 import {buildings} from './grounds.js';
 
@@ -115,9 +116,9 @@ export function rise(x,z,old) {
     const platform=22-1.28*fade(0,13,z);
     h=bench(h,platform,x,z,-44,44,-51,87.5,18);
     h=bench(h,21.43,x,z,-65,-51,-5,11,6.5);        // gardener
-    // Uniform 6% apron below the terrace steps.
+    // Retain the landing under the extended stair and grade the gravel to the parterre.
     if(z>13.5) {
-      const garden=z>=20.5?20.3:20.72-.06*(z-13.5);
+      const garden=z>=20.5?20.3:20.72-.42*Math.max(0,z-westFoot)/(20.5-westFoot);
       h=bench(h,garden,x,z,-36.5,36.5,13.5,88,4.5);
     }
   }
@@ -133,6 +134,22 @@ export function rise(x,z,old) {
     const grade=15.24+5.48*lower/(upper+lower);
     const park=15.24+(h-15.24)*fade(31,56,hill);
     h=grade+(park-grade)*fade(25,31,upper+lower);
+  }
+  // Keep the court level through the gates. The long approach takes
+  // up the rise gradually, with a shorter bank towards the stables.
+  // Stop at the gardener’s house, stable yards and lower garden walks.
+  if(x> -106 && x<133 && z> -138 && z<18) {
+    const approach=fade(-138,-65,z), yard=fade(-82,-65,z);
+    const front=approach+(yard-approach)*fade(6,32,x);
+    const north=fade(-106,-44,x)*(1-fade(-32,-5,z)*fade(-44,-51,x));
+    const south=fade(133,89,x)*(1-fade(-37,-57,z)*fade(83,94,x));
+    const flank=fade(44,74,x);
+    h+=palaceLift*front*north*south*fade(13+5*flank,4*flank,z);
+    // Bring the turf flush with the paving at both open ends of the
+    // terrace, then fall away behind the balustrade returns.
+    const side=Math.abs(x);
+    if(side>37 && side<50 && z>0 && z<13)
+      h+=(palaceFloor-h)*fade(37,41,side)*fade(50,42,side)*fade(13,6.7,z);
   }
   return h;
 }

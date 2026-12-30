@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {createBirds} from './birds.js';
 import {birdRenderer} from './birdRender.js';
 import {wearMask} from './roadWear.js';
@@ -569,7 +570,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const boats=camera.boats??homes;
     const showRooms=camera.inPalace || (!enclosed && !parish && !camera.inSee &&
       Math.abs(x)<76 && z<36 && z> -81 && y<49 &&
-      inView({l:-43,r:43,n:-47,f:3,b:21.8,t:36}));
+      inView({l:-43,r:43,n:-47,f:3,b:palaceFloor-.2,t:palaceFloor+14}));
     function pass(reflect) {
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
@@ -642,7 +643,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
         if(!outdoors) return;
       }
-      const inRoof=camera.inPalace && y>33.12 && !reflect;
+      const inRoof=camera.inPalace && y>palaceFloor+11.12 && !reflect;
       set(land);
       gl.uniform1i(land.u.openPalace,showRooms && !reflect);
       gl.uniform1i(land.u.inRoof,inRoof);

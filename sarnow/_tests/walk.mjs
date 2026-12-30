@@ -1,9 +1,10 @@
+import {palaceFloor,westFoot} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {project,heading} from '../src/map.js';
 import {buildPark} from '../src/park.js';
 import {buildPalace} from '../src/palace.js';
 import {batches} from '../src/mesh.js';
-import {ground,canStand,views,fall} from '../src/estate.js';
+import {ground,terrain,canStand,views,fall} from '../src/estate.js';
 
 // Positive X is south and positive Z is west. Map headings must agree
 // with forward motion in both ground and aerial views.
@@ -23,7 +24,7 @@ for(const block of batches.values()) {
   assert.equal(block.data.count%3,0);
 }
 for(const v of views.filter(v=>!v.y)) assert.ok(canStand(v.x,v.z),v.label);
-assert.equal(ground(0,7),22);
+assert.equal(ground(0,7),palaceFloor);
 assert.equal(ground(-9,335),.94);
 assert.ok(!canStand(0,-10));       // centre range
 assert.ok(!canStand(34,-40));      // old wing
@@ -33,7 +34,7 @@ assert.ok(!canStand(-9,355));      // beyond pier
 assert.ok(!canStand(-5,336));      // off pier
 
 // Leave the terrace, skirt the fountain, then follow the bend to the lake.
-let previous=22;
+let previous=palaceFloor;
 for(let z=7;z<=341;z+=.125) {
   const x=Math.sqrt(Math.max(0,36-(z-51)**2))-9*fall(174,307,z);
   assert.ok(canStand(x,z),'Blocked at '+x+', '+z);
@@ -150,16 +151,41 @@ console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 // XXIX and XXX. Spot heights are in metres above sea level.
 import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
-for(const [x,z,h] of [[0,7,370],[25,58,368.3],[-89,6,367.7],[-111,-112,366],
-    [-115,-254,364],[-60,-157,367.1],[0,-72,369.6],[87,-72,370.5],[87,-165,369.5],
+for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,367.7],[-111,-112,366],
+    [-115,-254,364],[-60,-157,367.1],[0,-72,370.53],[87,-72,370.96],[87,-165,369.5],
     [58,-224,369.2],[88,-276,371.2],[88,55,369.8],[150,-172,370.2],
     [208,-44,372.3],[178,-312,372.9]]) {
   assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
 }
 for(const [x,z] of stableLots) assert.ok(!canStand(x,z));
 for(const x of [-36,0,36]) {
-  assert.equal(ground(x,13.5),20.72);
+  assert.equal(ground(x,westFoot),20.72);
   assert.equal(ground(x,20.5),20.3);
+}
+// The last stretch of the avenue climbs steadily into the level court.
+for(let z=-138;z< -63;z+=.25) {
+  const slope=(terrain(0,z+.25)-terrain(0,z))*4;
+  assert(slope>=0 && slope<.08,'Approach slope at '+z);
+}
+assert(canStand(-1.65,32)); // west front view
+// On both sides the open walk should meet the grass without a step.
+for(const sign of [-1,1]) {
+  assert(!canStand(sign*41.6,8));
+  assert.equal(ground(sign*42,5),palaceFloor);
+  for(let x=41;x<=50;x+=.1) {
+    assert(canStand(sign*x,5));
+    assert(Math.abs(ground(sign*x,5)-ground(sign*(x-.1),5))<.05);
+  }
+}
+// Six more risers, at the original going, take up the extra height.
+assert.equal(westFoot,16.05);
+for(let i=0;i<=14;i++) {
+  const z=10.1+i*.425;
+  assert(canStand(0,z));
+  assert(Math.abs(ground(0,z)-(22.96-i*.16))<1e-8);
+}
+for(const [x,z] of [[0,-45],[-35,-45],[35,-45],[47,-37.5],[58.5,-33],[70,-59]]) {
+  assert.equal(ground(x,z),palaceFloor);
 }
 let distance=0;
 for(let j=1;j<cartRoad.length;j++) {

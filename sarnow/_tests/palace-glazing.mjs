@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {groundPlan} from '../src/palacePlan.js';
 import {firstPlan} from '../src/palaceFirst.js';
@@ -23,13 +24,13 @@ for(let start=0;start<count;start+=6) {
   assert.deepEqual(uv,new Set(['0,0','255,0','255,255','0,255']));
 }
 // Both floors remain visible across the library well.
-for(const [eye,target] of [[23.69,29],[29,23.69]]) {
-  const visible=palaceVisibility({x:-16,y:eye,z:-5.4},()=>true);
-  assert(visible({l:-16.2,r:-15.8,n:-5.6,f:-5.2,b:target-.1,t:target+.1}));
+for(const [eye,target] of [[1.69,7],[7,1.69]]) {
+  const visible=palaceVisibility({x:-16,y:palaceFloor+eye,z:-5.4},()=>true);
+  assert(visible({l:-16.2,r:-15.8,n:-5.6,f:-5.2,b:palaceFloor+target-.1,t:palaceFloor+target+.1}));
 }
 // From pillow height, follow a line between the two centre glazing bars
 // over the brow of the lawn to open water beyond the spring.
-const h=22+storey+1.26,run=423;
+const h=palaceFloor+storey+1.26,run=423;
 for(let z=3;z<=run;z++) {
   const x=-39.19-(z+2.25)*.052;
   assert(terrain(x,z)<h*(run-z)/(run+2.25),'Obstruction at '+[x,z]);

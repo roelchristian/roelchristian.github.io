@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {wallWeather,width,height} from '../src/palaceWeather.js';
 import {carveShield} from '../src/sarnRelief.js';
@@ -21,12 +22,12 @@ for(const {data} of batches.values()) {
     const kind=bytes[k+19];
     materials.add(kind);
     if(kind===19) {
-      assert.ok(z< -24.5 && Math.abs(x)<1.3 && y>34 && y<38);
+      assert.ok(z< -24.5 && Math.abs(x)<1.3 && y>palaceFloor+12 && y<palaceFloor+16);
       painted.add((bytes[k+16]<<16)|(bytes[k+17]<<8)|bytes[k+18]);
     }
     // One rectangular sheet of glazing per upper opening, on the west
     // front. Exclude the curtains, fanlights, dormers and side elevations.
-    if(i%3===0 && kind===15 && z>0 && y>27 && y<30 && bytes[k+14]===127) {
+    if(i%3===0 && kind===15 && z>0 && y>palaceFloor+5 && y<palaceFloor+8 && bytes[k+14]===127) {
       const right=data.xyz[(i+1)*5];
       if(right-x>1.5) axes.add(Math.round((x+right)*50));
     }
@@ -54,7 +55,7 @@ const court=views.find(v=>v.label==='Court');
 assert.ok(canStand(court.x,court.z));
 for(let z=-27.4;z<=-24.91;z+=.04) {
   assert.ok(canStand(0,z));
-  assert.ok(ground(0,z)>=22 && ground(0,z)<23);
+  assert.ok(ground(0,z)>=palaceFloor && ground(0,z)<palaceFloor+1);
 }
 for(const side of [-1,1]) {
   assert.ok(!canStand(side*3.54,-26.96),'stone newel');

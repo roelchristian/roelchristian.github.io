@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
 import {serviceStep,serviceBase} from './servicePlan.js';
 import {house} from './grounds.js';
@@ -121,7 +122,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
     return;
   }
   if(camera.inPalace) {
-    camera.y=22+eyeHeight(false)+(camera.palaceRise??0);
+    camera.y=palaceFloor+eyeHeight(false)+(camera.palaceRise??0);
     return;
   }
   if(camera.inSee) {

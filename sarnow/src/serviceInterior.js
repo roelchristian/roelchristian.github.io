@@ -826,7 +826,7 @@ const kitchenSpace=`
 uniform vec3 kitchenSun;
 vec3 kitchenClip(vec3 p) {
   vec3 side=normalize(vec3(kitchenSun.z,0.,-kitchenSun.x));
-  vec3 d=p-vec3(58.5,24.26,-33.);
+  vec3 d=p-vec3(58.5,${serviceFloor+1.97},-33.);
   return vec3(dot(d,side),dot(d,cross(kitchenSun,side)),-dot(d,kitchenSun))/16.;
 }
 `;
@@ -853,7 +853,7 @@ void main() {
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   bool cook=pos.z> -51.;
-  float type=round(pigment.a),h=pos.y-22.29;
+  float type=round(pigment.a),h=pos.y-${serviceFloor};
   bool top=!cook && h>3.319;
   vec2 uv=cook?vec2(-19.-pos.z,pos.x-52.):vec2(-54.-pos.z+(top?12.:0.),pos.x-44.);
   if(top) h-=3.32;

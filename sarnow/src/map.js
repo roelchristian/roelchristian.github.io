@@ -1,4 +1,4 @@
-import {court,landing,run} from './palaceThresholds.js';
+import {court,landing,run,westTop,westFoot} from './palaceThresholds.js';
 import {BELWEDER} from './hillPlan.js';
 import {parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
@@ -1056,6 +1056,8 @@ export function estateMap(camera,go,resetInput,depart) {
     const name=range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
       Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-run?
         (camera.z>=court.z-landing?'Court landing':'Court steps'):
+      Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':
+      Math.abs(camera.x)<6.45 && camera.z>=westFoot && camera.z<=87.5?'Parterre':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
       parishPlace(camera) || (distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i));
     if($('#location span').textContent!==name) $('#location span').textContent=name;

@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {createBirds} from './birds.js';
 import {plumes,softwareSmoke} from './hearths.js';
 import {softwareWear} from './roadWear.js';
@@ -247,7 +248,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     movingStud=false;
     visibleWater=false;
     lastWater=seconds;
-    if(!enclosed || (inPalace && y>=21.9)) outside();
+    if(!enclosed || (inPalace && y>=palaceFloor-.1)) outside();
     const flash=fireworkFlash(fireworks,still);
     const sky=daylight(minutes,weather.day),drying=laundryOut(weather,minutes/60);
     const {sun,ambient,beam,dusk}=sky;
@@ -322,7 +323,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(throughGlass) {
             const k=i*5, h=xyz[k+1];
             if(Math.abs(xyz[k])<43.1 && xyz[k+2]>-47 && xyz[k+2]<3.6 &&
-              ((kind===15 && bytes[a+15]!==121 && h>22.65 && h<32.2) || (y>33.12 && h>33.04))) continue;
+              ((kind===15 && bytes[a+15]!==121 && h>palaceFloor+.65 && h<palaceFloor+10.2) || (y>palaceFloor+11.12 && h>palaceFloor+11.04))) continue;
           }
           if(!inside && ((kind===121 && !drying) ||
             (kind>=118 && kind<=120 && !harvestVisible(kind,weather.day)) ||

@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 4–7. The paired stoves, twelve covers, bench and
 // two ranges of linen presses follow the drawing. Loose pieces are inferred.
 import {box,quad,tri,ring,surface,TAU,tint,randomStream} from './mesh.js';
@@ -13,7 +14,7 @@ export const salonFurniture=[];
 // for the plan and collision checks even before the mesh is requested.
 function frame(e,s,face='S') {
   const [u,v]=({S:[1,0],N:[-1,0],E:[0,1],W:[0,-1]})[face];
-  const p=(x,z,h)=>[s+u*z-v*x,22+h,-11-e-u*x-v*z];
+  const p=(x,z,h)=>[s+u*z-v*x,palaceFloor+h,-11-e-u*x-v*z];
   const B=(x,z,h,w,d,r,col)=>box(...p(x,z,h),u?d:w,r,u?w:d,col);
   const R=(x,z,h,a,r,b,col,n=10)=>ring(...p(x,z,h),a,r,b,col,n);
   return {p,B,R};

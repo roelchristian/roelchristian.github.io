@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {openings,columns,windows} from '../src/palacePlan.js';
 import {insidePalace,palaceDoor,crossPalace,thresholds} from '../src/palaceAccess.js';
@@ -55,10 +56,10 @@ for(const door of thresholds) {
   assert.equal(indoorTitle(inside),'Ground floor');
   assert.equal(indoorTitle(outside),null);
 }
-const walker={...crossPalace(true,thresholds.find(d=>d.court)),y:23.69};
+const walker={...crossPalace(true,thresholds.find(d=>d.court)),y:palaceFloor+1.69};
 for(let i=0;i<24;i++) travel(walker,.1,{f:1,quick:true},{});
 assert.equal(palaceRoom(walker.x,walker.z),'3 · Garden hall');
-assert.equal(walker.y,23.69);
+assert.equal(walker.y,palaceFloor+1.69);
 assert.equal(palaceDoor(walker).z,2.5);
 for(let i=0;i<6;i++) travel(walker,.1,{f:1,quick:true},{});
 assert.equal(walker.inPalace,false);
@@ -85,7 +86,7 @@ import {furniture} from '../src/library.js';
 for(const [a,b,u,v] of furniture) assert(!insidePalace((b+v)/2,-11-(a+u)/2));
 for(const [e,s] of [[-5.99,-11.24],[-5.74,-21.96],[5.595,-10.82]]) assert(insidePalace(s,-11-e));
 // The library aisle and the route between the map table and drawers.
-const reader={inPalace:true,x:-9,z:-4.82,y:23.69,palaceRise:0};
+const reader={inPalace:true,x:-9,z:-4.82,y:palaceFloor+1.69,palaceRise:0};
 for(const [e,s] of [[-6.18,-11.24],[-6.18,-19],[-5.93,-21.96],[-5.93,-22.54],
   [-2.53,-22.54],[-2.53,-26.32],[-5.37,-26.32],[-5.37,-28.8]]) {
   const dx=s-reader.x,dz=-11-e-reader.z;

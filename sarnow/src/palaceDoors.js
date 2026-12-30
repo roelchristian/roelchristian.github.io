@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {box,ring,surface,localMesh} from './mesh.js';
 import {groundPlan,openings} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
@@ -164,7 +165,7 @@ export function palaceDoors(upload,draw) {
       upload(mesh);
       models.set(key,mesh);
     }
-    const floor=22+(door.upper?storey:0);
+    const floor=palaceFloor+(door.upper?storey:0);
     // Entire sweep of both leaves and projecting handles, in world metres.
     const dx=(door.east?Math.abs(door.offset)+door.span:door.w/2)+.22;
     const dz=(door.east?door.w/2:Math.abs(door.offset)+door.span)+.22;
@@ -179,7 +180,7 @@ export function palaceDoors(upload,draw) {
       if(visible && !visible(bounds)) continue;
       if(door.upper && rise===0 && !(library && door.s===-15.53)) continue;
       if(!door.upper && rise===storey && !(library && door.e<0 && door.s>=-20.8 && door.s<=-10)) continue;
-      matrix[13]=door.upper?22+storey:22;
+      matrix[13]=bounds.b;
       const {e,s,east,w,offset,span,swing,hinges}=door;
       const angle=still?rightAngle:angles.get(door)||0;
       for(const side of hinges) {

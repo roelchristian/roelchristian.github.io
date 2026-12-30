@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {libraryWell} from './libraryGallery.js';
 import {box,quad,ring,surface,tint} from './mesh.js';
 import {groundPlan} from './palacePlan.js';
@@ -86,7 +87,7 @@ export function buildPalaceRooms(plan=groundPlan) {
   const {walls,openings,columns,upper}=plan;
   const rooms=upper?firstFinishes:groundFinishes;
   const height=upper?5.6:4.95;
-  const point=(e,s,h)=>[s,22+(upper?storey:0)+h,-11-e];
+  const point=(e,s,h)=>[s,palaceFloor+(upper?storey:0)+h,-11-e];
   const roomAt=(e,s)=>rooms.find(rect=>contains(rect,e,s));
 
   function slab([l,t,r,b],y,colour) {

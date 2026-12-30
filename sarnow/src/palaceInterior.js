@@ -1,3 +1,4 @@
+import {palaceFloor,palaceLift} from './palaceThresholds.js';
 import {palaceLight,windowGlow} from './illumination.js';
 import {buildBackStairs} from './backStairs.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
@@ -28,7 +29,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
   const {upper,thickness}=plan, attic=plan===atticPlan;
   const [de,ds]=inward[side], half=w/2;
   const frame=0xf5e7cb, shade=0xb49f7d, oak=0x73422b;
-  const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(thickness+t),22+(upper?storey:0)+y,
+  const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(thickness+t),palaceFloor+(upper?storey:0)+y,
     -11-e+ds*u-de*(thickness+t),de?b:d,h,de?d:b,c);
   const hall=s===0;
   // Plate XXI, three higher sills in the older court return.
@@ -40,12 +41,12 @@ function lining([e,s,side,w],door,plan,panes=false) {
   if(panes) {
     // A single transparent surface per window, with normalised pane
     // coordinates for the chilled edges. No front/back double tint.
-    const pt=(u,y)=>[s+de*u+ds*(thickness+.05),22+(attic?atticRise:upper?storey:0)+y,
+    const pt=(u,y)=>[s+de*u+ds*(thickness+.05),palaceFloor+(attic?atticRise:upper?storey:0)+y,
       -11-e+ds*u-de*(thickness+.05)];
     const a=pt(-half,glazed),b=pt(half,glazed),l=pt(-half,head),r=pt(half,head);
     if(panes!==true) {
       panes.push({across:!!ds,sign:ds?-ds:de,
-        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:door?22:a[1],t:r[1],
+        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:door?palaceFloor:a[1],t:r[1],
         n:Math.min(a[2],r[2]),f:Math.max(a[2],r[2])});
       return;
     }
@@ -75,7 +76,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
     }
   }
   if(arch) {
-    const P=(u,y,t)=>[s+u,22+(upper?storey:0)+y,-11-e-thickness-t];
+    const P=(u,y,t)=>[s+u,palaceFloor+(upper?storey:0)+y,-11-e-thickness-t];
     const arc=(a,r,t)=>P((half+r)*Math.cos(a),transom+(.375*w+r)*Math.sin(a),t);
     const plaster=upper?0xc2cfc0:0xe1d7b9;
     for(let i=0;i<20;i++) {
@@ -205,8 +206,8 @@ in vec2 pictureUV;
 in float room;
 ${windowGlow}
 float noise(vec2 p){return texture(grain,p/256.).r;}
-void main() {
-  vec3 view=eye-pos;
+// Lamp positions, mirror elevations and floor finishes use survey heights.
+void shadePalace(vec3 pos, vec3 view) {
   vec3 N=dot(n,view)>0.?n:-n;
   float type=round(pigment.a), h=pos.y-22.;
   bool cellar=h<-.21, attic=h>=${atticRise-.21}, upper=h>=5.379;
@@ -450,4 +451,7 @@ void main() {
     lit=mix(lit,base*(vec3(.085,.125,.19)+.91*spill)+.12*lit,dusk*fromGarden);
   }
   color=vec4(lit,1.);
+}
+void main() {
+  shadePalace(pos-vec3(0.,${palaceLift},0.),eye-pos);
 }`;

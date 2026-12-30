@@ -3,13 +3,12 @@ import {palette as C} from './palacePalette.js';
 import {decorateBays} from './palaceBays.js';
 import {buildRoofs} from './palaceRoofs.js';
 import {buildFronts} from './palaceFronts.js';
-import {thresholds} from './palaceThresholds.js';
+import {thresholds,palaceFloor as Y,westSteps,westTop,westGoing,riser} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface} from './mesh.js';
 
 // Retain the garden chapel’s joinery and palette.
 const ivory=0xffedc9, stone=0xcaba9e;
 const recess=0x584b3e, glass=0x344957, oak=0x69432b, brass=0xd5ab60;
-const Y=22;
 
 // A façade has its own horizontal coordinate and an outward normal.
 // Each bay uses the same joinery on the court, returns and garden front.
@@ -202,7 +201,7 @@ function terrace() {
   const {ivory,stone}=C;
   // Raised garden terrace and balustrade.
   surface(13);
-  box(0,Y-1.49,5.52,84,1.45,9.14,C.plinth);
+  box(0,20.51,5.52,84,Y-20.55,9.14,C.plinth);
   surface(14);
   box(0,Y-.04,5.52,84,.04,9.14,stone);
   surface(16);
@@ -217,28 +216,31 @@ function terrace() {
     }
   }
   // Broad west stair on XXIX. The remaining fall is in the gravel apron.
-  for(let i=0;i<8;i++) {
-    const y=Y-(i+1)*.16,z=10.1+(i+.5)*.425;
-    box(0,20.46,z,12.9,y-20.51,.426,stone);
+  for(let i=0;i<westSteps;i++) {
+    const y=Y-(i+1)*riser,z=westTop+(i+.5)*westGoing;
+    box(0,20.46,z,12.9,y-20.51,westGoing+.001,stone);
     for(let j=0;j<8;j++)
-      box((j-3.5)*1.6125,y-.055,z+.022,1.607,.055,.464,(i+j)%3?ivory:0xeae1cc);
+      box((j-3.5)*1.6125,y-.055,z+.022,1.607,.055,westGoing+.039,(i+j)%3?ivory:0xeae1cc);
   }
   for(const sign of [-1,1]) {
     for(const [dy,h,w,col] of [[0,.14,.58,stone],[.14,.07,.51,ivory],
-        [.94,.08,.42,stone],[1.02,.11,.55,ivory],[1.13,.05,.57,stone]])
+        [.94,.08,.42,stone],[1.02,.11,.55,ivory],[1.13,.05,.57,stone]]) {
       box(sign*24.3,Y+dy,9.8,35.46,h,w,col);
-    for(let i=0;i<=68;i++) {
-      const x=sign*(6.91+i*.51);
-      if(i%17===0) {
-        box(x,Y,9.8,.84,1.32,.8,stone);
-        for(const h of [.16,1.18,1.31]) box(x,Y+h,9.8,.94,.1,.92,ivory);
+      box(sign*41.59,Y+dy,8.27,w,h,3.06,col);
+    }
+    // Turn the last six bays back along the two ends of the paving.
+    for(let i=0;i<=74;i++) {
+      const x=sign*(6.91+Math.min(i,68)*.51),z=9.8-Math.max(0,i-68)*.51;
+      if(i%17===0 || i===74) {
+        box(x,Y,z,.84,1.32,.8,stone);
+        for(const h of [.16,1.18,1.31]) box(x,Y+h,z,.94,.1,.92,ivory);
         for(const [h,r,d,top] of [[0,.23,.09,.24],[.09,.19,.19,.115],[.28,.12,.12,.3],
           [.4,.3,.22,.36],[.62,.39,.065,.4],[.685,.34,.155,.105],[.84,.095,.11,.012]])
-          ring(x,Y+1.41+h,9.8,r,d,top,stone,12);
+          ring(x,Y+1.41+h,z,r,d,top,stone,12);
       }else{
         for(const [h,r,r2,d] of [[.21,.165,.14,.09],[.3,.14,.077,.1],
             [.4,.077,.148,.28],[.68,.148,.104,.11],[.79,.104,.094,.09],[.88,.094,.15,.06]])
-          ring(x,Y+h,9.8,r,d,r2,ivory,7);
+          ring(x,Y+h,z,r,d,r2,ivory,7);
       }
     }
   }

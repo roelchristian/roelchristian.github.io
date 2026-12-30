@@ -1,6 +1,6 @@
 import {box,quad,tri,surface,tint,randomStream} from './mesh.js';
 import {opening} from './yardPlan.js';
-import {serviceFloor as floor} from './servicePlan.js';
+import {yardFloor as floor} from './servicePlan.js';
 import {buildStud} from './studRooms.js';
 import {buildFolwark} from './folwarkRooms.js';
 

@@ -12,7 +12,7 @@ const {x:X,z:Z,yaw}=BELWEDER,[summit,start]=hillViews;
 const s=Math.sin(yaw),c=Math.cos(yaw);
 const local=(u,v)=>[X+c*u-s*v,Z+s*u+c*v];
 assert.equal(terrain(X,Z)+348,480);
-assert.equal(terrain(0,0)+348,370);
+assert.equal(terrain(0,0)+348,370.96);
 assert.equal(matches('Belweder')[0],views.indexOf(summit));
 assert.deepEqual(matches('observatory'),[views.indexOf(summit)]);
 assert.deepEqual(matches('Bridleway'),[views.indexOf(start)]);
@@ -72,7 +72,7 @@ assert.ok(terrain(...local(0,-4.6))<BELWEDER.y-1);
 // viewer takes three steps back from the centre of the terrace.
 for(const back of [0,3]) {
   const [a,b]=local(0,back),eye=ground(a,b)+eyeHeight(false);
-  for(const [x,z,height] of [[0,0,22],[-50,330,0],
+  for(const [x,z,height] of [[0,0,terrain(0,0)],[-50,330,0],
     ...[latin,greek].map(v=>[v.x,v.z,terrain(v.x,v.z)+12])]) {
     const d=Math.hypot(x-a,z-b);
     for(let i=1;i<d;i++) {

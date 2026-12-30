@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {perch} from './birdPerches.js';
 import {plume} from './estateTrees.js';
 import {winterBoughs,TAU,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
@@ -40,12 +41,12 @@ function carriageSweep(rand) {
       quad(a[j],b[j],b[j+1],a[j+1],tint(col,.99+.02*rand()));
     }
     if(apron) {
-      const returnAt=p=>[p[0],22.03,Math.abs(p[0])<=10?-24.35:-22];
+      const returnAt=p=>[p[0],palaceFloor+.03,Math.abs(p[0])<=10?-24.35:-22];
       surface(35);
       quad(a[13],b[13],returnAt(b[13]),returnAt(a[13]),gravel);
     }
     surface(38);
-    tri(a[0],b[0],[0,22.055,centre],turf);
+    tri(a[0],b[0],[0,palaceFloor+.055,centre],turf);
   }
   // The throat and turf share vertices with the drive. Turn in between
   // the gate plinths, then follow the fall down to the stable lane.
@@ -75,7 +76,7 @@ function runnels(side,rand) {
     const a=route[i-1],b=route[i],n=Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/.71);
     const point=(t,d,h)=>{
       const mix=(j,k)=>a[j]+d*a[k]+t*(b[j]-a[j]+d*(b[k]-a[k]));
-      return [side*mix(0,2),22+h,mix(1,3)];
+      return [side*mix(0,2),palaceFloor+h,mix(1,3)];
     };
     for(let j=0;j<n;j++) {
       const left=j/n,right=(j+.98)/n,next=(j+1)/n;
@@ -143,12 +144,12 @@ function roseBush(rand,x,z,size,col) {
   // into the grass rather than leaving a raised, flat disc of earth.
   const soil=(a,r)=>{
     const u=x+r*size*sin(a),v=z+r*size*cos(a);
-    return [u,22.068+.077*Math.hypot(u,(v-centre)/.74)/6.55+.06*(.75-r),v];
+    return [u,palaceFloor+.068+.077*Math.hypot(u,(v-centre)/.74)/6.55+.06*(.75-r),v];
   };
   const edge=i=>soil(TAU*i/21,.85+.073*cos(i*TAU*8/21));
   for(let j=0;j<21;j++) tri(soil(0,0),edge(j),edge(j+1),0x60462e);
   surface(3);
-  const y=22.075;
+  const y=palaceFloor+.075;
   tuft(rand,x,y+.265,z,.57*size,.27,0x425829,10);
   for(let j=0;j<10;j++) {
     const t=j*2.4,r=size*(.24+.37*rand());
@@ -171,7 +172,7 @@ function roseBush(rand,x,z,size,col) {
 
 function ovalBed(rand) {
   const count=112;
-  const point=(a,r,h)=>[r*sin(a),22+h,centre+.74*r*cos(a)];
+  const point=(a,r,h)=>[r*sin(a),palaceFloor+h,centre+.74*r*cos(a)];
   // A hand-set limestone edging with a narrow joint and a weathered arris.
   const profile=[[7.21,.012],[7.21,.112],[7.19,.133],[7.02,.133],[7.02,.04]];
   const box=[[7.11,.115],[7.05,.293],[6.95,.371],[6.57,.38],[6.47,.306],[6.43,.092]];
@@ -194,7 +195,7 @@ function ovalBed(rand) {
       quad(left[j],right[j],right[j+1],left[j+1],
         tint([0x435528,0x61732c,0x748332,0x657432,0x455727][j],.91+.17*rand()));
     surface(38);
-    tri(point(a,6.55,.145),point(b,6.55,.145),[0,22.068,centre],0x899040);
+    tri(point(a,6.55,.145),point(b,6.55,.145),[0,palaceFloor+.068,centre],0x899040);
     surface(3);
     for(let j=0;j<9;j++) {
       const t=a+(b-a)*rand(),r=6.58+.44*rand();
@@ -234,7 +235,7 @@ function courtLawns(rand) {
     const bed=Math.hypot(x,(z-centre)/.74);
     if(bed<7.31) continue;
     const high=edge<.33 || bed<7.66;
-    grass(rand,x,22.055-.012*r,z,(high?.069:.043)*(.56+.64*rand()),
+    grass(rand,x,palaceFloor+.055-.012*r,z,(high?.069:.043)*(.56+.64*rand()),
       tint(high?0x78873c:0x94a552,.87+.23*rand()));
   }
   for(const sign of [-1,1]) {
@@ -243,16 +244,16 @@ function courtLawns(rand) {
       if(Math.hypot(x/18.6,(z-centre)/20.7)<1 || Math.abs(x)<11 && z> -30) continue;
       const h=.037+.059*rand();
       const col=tint(0x7d903f,.81+.31*rand());
-      for(let i=0;i<6;i++) grass(rand,x+.52*(rand()-.5),22,z+.52*(rand()-.5),h,col);
+      for(let i=0;i<6;i++) grass(rand,x+.52*(rand()-.5),palaceFloor,z+.52*(rand()-.5),h,col);
     }
     // A few low rosettes and daisies survive in the uncut strips.
     for(let i=0;i<62;i++) {
       const t=rand()*TAU;
       const x=sign*(18.3+7.9*rand()),z=-62+37.6*rand();
-      const y=22.061+.052*rand();
-      grass(rand,x,22,z,.088,0x718439,7);
+      const y=palaceFloor+.061+.052*rand();
+      grass(rand,x,palaceFloor,z,.088,0x718439,7);
       surface(92);
-      tri([x-.006,22,z],[x+.006,22,z],[x,y,z+.018],0x778244);
+      tri([x-.006,palaceFloor,z],[x+.006,palaceFloor,z],[x,y,z+.018],0x778244);
       for(let j=0;j<5;j++) {
         const a=t+j*TAU/5;
         const petal=k=>[x+.035*sin(a+k),y+.015*rand(),z+.018+.035*cos(a+k)];
@@ -269,7 +270,7 @@ function underplant(rand) {
     const a=j*TAU/12;
     for(let i=0;i<6;i++) {
       const t=a+(rand()-.5)*.18,r=3.31+1.96*rand();
-      const x=r*sin(t),z=centre+.71*r*cos(t),y=22.06+.012*r;
+      const x=r*sin(t),z=centre+.71*r*cos(t),y=palaceFloor+.06+.012*r;
       surface(3);
       for(let k=0;k<9;k++) {
         const b=t+k*2.4;

@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {carpet,upholstered,faded} from './palaceTextiles.js';
 // Joinery for the old wing. Work in the survey axes, rotating local +z
 // towards the front of each piece. Heights are relative to its own floor.
@@ -23,7 +24,7 @@ export function suite(upper) {
   function detail(e,s,face,draw) {
     const [a,b]=facing[face];
     fixtures.push(()=>{
-      const p=(x,z,y)=>[s+a*z-b*x,22+(upper?storey:0)+y,-11-e-a*x-b*z];
+      const p=(x,z,y)=>[s+a*z-b*x,palaceFloor+(upper?storey:0)+y,-11-e-a*x-b*z];
       const B=(x,z,y,w,d,h,c)=>box(...p(x,z,y),a?d:w,h,a?w:d,c);
       const R=(x,z,y,r,h,t,c,n=10)=>ring(...p(x,z,y),r,h,t,c,n);
       use(61);

@@ -75,7 +75,10 @@ road(1.8,[[719,535],[718,706],[457,706]],false);
 road(1.6,[[718,678],[750,678],[750,657]],false);
 road(1.6,[[457,566],[638,566]],false);
 road(1.6,[[586,684],[586,719]],false);
-road(1.6,[[719,706],[711,717],[711,963]],false);
+// The transverse walk skirts the longer garden flight, then returns to
+// the line on XVIII alongside the peony borders.
+walk(1.6,[fromPlate([719,706]),fromPlate([711,717]),[-18,14.05],[-9,17.2],
+  [9,17.2],[18,14.05],fromPlate([711,963])],true);
 // The terrace walk past the west end of the glass and the older park walk.
 walk(2.25,[[457,699],[426,627],[369,579],[376,537]].map(fromPlate)
   .concat([toHill(31,12.8),toHill(25.5,12.8),toHill(8,14.08),toHill(0,13.82),toHill(-13.3,13.82)]),true);

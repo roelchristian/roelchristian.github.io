@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {box,quad,ring,surface} from './mesh.js';
 import {atticRise,backWells,cellarRise,climbs} from './backStairPlan.js';
 
@@ -6,7 +7,7 @@ const stone=0xb8aa94, limestone=0xd7c9b3;
 
 function buildWell({side,east,length,run,lanes,inner,outer}) {
   const centre=(inner+outer)/2, width=outer-inner;
-  const p=(u,v,y)=>[side*v,22+y,u-11-east];
+  const p=(u,v,y)=>[side*v,palaceFloor+y,u-11-east];
   const block=(u,v,y,d,w,h,c)=>box(...p(u,v,y),w,h,d,c);
 
   // The grating covers only the blind side of the last landing. At the

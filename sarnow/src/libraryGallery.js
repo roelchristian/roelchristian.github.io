@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 // As elsewhere in the palace, dimensions are metres east and south.
 import {box,quad,ring,surface,TAU} from './mesh.js';
 import {carveShield,paintedArms} from './sarnRelief.js';
@@ -21,7 +22,7 @@ export const galleryEdge=[
 ];
 const centre=E-W;
 const route=(a,r=W)=>[E-r*Math.cos(a),S-r*Math.sin(a)];
-const point=(e,s,h)=>[s,22+h,-11-e];
+const point=(e,s,h)=>[s,palaceFloor+h,-11-e];
 export function inWell(e,s) {
   const [a,b,c,d]=libraryWell;
   return e>=a && e<=c && s>=b && s<=d;

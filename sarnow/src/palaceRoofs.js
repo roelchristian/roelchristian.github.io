@@ -1,7 +1,8 @@
+import {palaceFloor as base} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface,tint} from './mesh.js';
 import {palette as C} from './palacePalette.js';
 
-const base=22, eave=11.8, rise=9, depth=11.56;
+const eave=11.8, rise=9, depth=11.56;
 const wingRise=6.52, wingRun=7.56;
 const dark=tint(C.slate,.63), zinc=tint(C.slate,1.19);
 const roofPoint=(x,z,h=0)=>[x,base+eave+h,z];

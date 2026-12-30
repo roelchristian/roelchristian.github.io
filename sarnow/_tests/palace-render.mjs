@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {palaceGeometry,palaceLayout} from '../src/palaceGeometry.js';
 import {palaceVisibility} from '../src/palaceRender.js';
@@ -6,19 +7,20 @@ import {stairWells,storey} from '../src/palaceStairs.js';
 
 const box=(x,y,z)=>({l:x-.1,r:x+.1,b:y-.1,t:y+.1,n:z-.1,f:z+.1});
 const see=(x,y,z)=>palaceVisibility({x,y,z},()=>true);
-for(const y of [23.69,23.69+storey]) {
+const lower=palaceFloor+1.69,upper=lower+storey;
+for(const y of [lower,upper]) {
   // Through the central arches into the entrance hall, and then behind
   // the partition beside them. A partly visible object must survive.
   assert(see(0,y,-8)(box(0,y,-14)));
   assert(!see(2,y,-8)(box(2,y,-14)));
   assert(see(2,y,-8)({...box(2,y,-14),l:-2}));
 }
-assert(!see(0,23.69,-8)(box(0,29,-8)));
-assert(!see(0,29,-8)(box(0,23.69,-8)));
+assert(!see(0,lower,-8)(box(0,upper,-8)));
+assert(!see(0,upper,-8)(box(0,lower,-8)));
 for(const [a,b,c,d] of stairWells) {
   const x=(b+d)/2,z=-11-(a+c)/2;
-  assert(see(x,23.69,z)(box(x,29,z)));
-  assert(see(x,29,z)(box(x,23.69,z)));
+  assert(see(x,lower,z)(box(x,upper,z)));
+  assert(see(x,upper,z)(box(x,lower,z)));
 }
 let count=0;
 const draw=palaceDoors(()=>{},()=>count++);

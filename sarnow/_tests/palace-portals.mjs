@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {localMesh} from '../src/mesh.js';
-import {thresholds} from '../src/palaceThresholds.js';
+import {thresholds,palaceFloor} from '../src/palaceThresholds.js';
 import {buildPalace} from '../src/palace.js';
 import {buildInterior,buildPanes} from '../src/palaceInterior.js';
 import {palacePortals} from '../src/palacePortals.js';
@@ -10,8 +10,8 @@ import {palacePortals} from '../src/palacePortals.js';
 for(const build of [buildPalace,buildInterior,buildPanes]) {
   const {data:{xyz,count}}=localMesh(build);
   for(let i=0;i<count*5;i+=15) {
-    if(Math.min(xyz[i+1],xyz[i+6],xyz[i+11])>24.8 ||
-       Math.max(xyz[i+1],xyz[i+6],xyz[i+11])<23.08) continue;
+    if(Math.min(xyz[i+1],xyz[i+6],xyz[i+11])>palaceFloor+2.8 ||
+       Math.max(xyz[i+1],xyz[i+6],xyz[i+11])<palaceFloor+1.08) continue;
     const l=Math.min(xyz[i],xyz[i+5],xyz[i+10]),r=Math.max(xyz[i],xyz[i+5],xyz[i+10]);
     const n=Math.min(xyz[i+2],xyz[i+7],xyz[i+12]),f=Math.max(xyz[i+2],xyz[i+7],xyz[i+12]);
     for(const {width,x,z,dx,dz,depth} of thresholds) {
@@ -27,7 +27,10 @@ let poses=[];
 const doors=palacePortals(({data:{bytes,count}})=>{
   assert(count>0);
   for(let i=0;i<count*20;i+=20) assert(bytes[i+12] || bytes[i+13] || bytes[i+14]);
-},(_,matrix)=>poses.push([...matrix]));
+},(_,matrix)=>{
+  assert.equal(matrix[13],Math.fround(palaceFloor));
+  poses.push([...matrix]);
+});
 for(const {x,z,dx,dz,terrace} of thresholds) for(const sign of [-1,1]) {
   function leaves(distance,still=false) {
     poses=[];

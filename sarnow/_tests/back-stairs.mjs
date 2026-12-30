@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {views} from '../src/estate.js';
 import {eyeHeight,travel} from '../src/travel.js';
@@ -20,7 +21,7 @@ for(const side of [-1,1]) for(const quick of [false,true]) {
     move(e,s);
     assert(Math.hypot(c.x-s*side,c.z+11+e)<1e-6,'Stopped at '+[-11-c.z,c.x]+' towards '+[e,s*side]);
     assert(Math.abs(c.palaceRise-rise)<1e-6);
-    assert(Math.abs(c.y-22-eyeHeight(false)-rise)<1e-6);
+    assert(Math.abs(c.y-palaceFloor-eyeHeight(false)-rise)<1e-6);
     if(rise!==0) assert.equal(palaceDoor(c),null);
     // Reload on each flight, each intermediate landing and every storey.
     const saved=resumePosition(position(c,false,false));

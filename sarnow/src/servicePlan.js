@@ -1,11 +1,15 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {doors as millDoors,base as millFloor,millRoom,millMap,millStep} from './millPlan.js';
 import {doors as innDoors,innFloor,innMap,innRoom,walkInn} from './innPlan.js';
 import {yardDoors,yardPlans,yardStep,yardRoom,yardMap} from './yardPlan.js';
 
 // XLII–XLIII. Local metres east and south of the north-west corner.
 // Walls, thresholds and furniture are shared by the walk, mesh and maps.
-export const serviceFloor=22.29, flight=3.32;
-export const serviceBase=(id,terrain)=>id==='mill'?millFloor:id==='inn'?innFloor(terrain):serviceFloor;
+export const serviceFloor=palaceFloor+.29, flight=3.32;
+// Detached farm and stable interiors have their own local floor level.
+export const yardFloor=22.29;
+export const serviceBase=(id,terrain)=>id==='mill'?millFloor:id==='inn'?innFloor(terrain):
+  yardPlans.has(id)?yardFloor:serviceFloor;
 function floor(id,north,west,w,d,upper=false) {
   const walls=[],doors=[],windows=[],rooms=[],items=[],lamps=[];
   const p={id,north,west,w,d,upper,walls,doors,windows,rooms,items,lamps,

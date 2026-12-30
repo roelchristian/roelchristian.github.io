@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {hearth} from './hearths.js';
 import {kitchen,lower,upper,flight} from './servicePlan.js';
 import {roomAt,lantern} from './illumination.js';
@@ -241,13 +242,13 @@ function serviceFront(p) {
   for(const b of [...p.windows,...p.doors]) {
     if(!b.side) continue;
     const door=p.doors.includes(b);
-    const face=frame(b.x,22,b.z,b.vertical?0:Math.PI/2);
+    const face=frame(b.x,palaceFloor,b.z,b.vertical?0:Math.PI/2);
     const sill=door?0:.79;
     face.bay(0,y+sill,0,b.width,door?2.21:1.76,
       b.vertical?b.dz:-b.dx,door?'door':'window');
     if(door) for(let i=0;i<2;i++) {
       const a=.52-i*.26;
-      box(b.x+b.dx*a,22,b.z+b.dz*a,b.vertical?b.width+.36:.32,
+      box(b.x+b.dx*a,palaceFloor,b.z+b.dz*a,b.vertical?b.width+.36:.32,
         (i+1)*.142,b.vertical?.32:b.width+.36,plinth);
     }
   }
@@ -426,7 +427,7 @@ function enclosures() {
   }
   courtPiers();
   for(const [x,z,w,d] of crossings) {
-    const {block,roof}=frame(x,22,z);
+    const {block,roof}=frame(x,palaceFloor,z);
     const long=w>d;
     block(0,2.95,0,w,.2,d,wood);
     roof(0,3.2,0,w+.31,d+.39,.93,long?w-1:.1,long?.1:d-1,slate);
@@ -435,7 +436,7 @@ function enclosures() {
       block(u,-.12,v,.23,3.24,.23,wood);
       block(u,0,v,.37,.39,.37,plinth);
       trees.push([x+u,z+v,.44]);
-      const pt=(r,h)=>[x+u-(long?i*r:0),22+h,z+v-(long?0:j*r)];
+      const pt=(r,h)=>[x+u-(long?i*r:0),palaceFloor+h,z+v-(long?0:j*r)];
       quad(pt(0,2.03),pt(0,2.31),pt(.71,3),pt(.94,3),wood);
     }
   }

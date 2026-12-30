@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {northFirst,northGround,buildNorthWing} from '../src/northWing.js';
 import {northViews} from '../src/northViews.js';
@@ -50,7 +51,7 @@ const {data}=localMesh(buildNorthWing);
 assert(data.count>0);
 for(let i=0;i<data.count;i++) {
   const s=data.xyz[5*i], y=data.xyz[5*i+1], e=-11-data.xyz[5*i+2];
-  assert(s>=-42 && s<=-10 && e>=-12 && e<=34 && y>=22 && y<33);
+  assert(s>=-42 && s<=-10 && e>=-12 && e<=34 && y>=Math.fround(palaceFloor) && y<palaceFloor+11);
 }
 
 for(const [name,[e,x,yaw,pitch,upper]] of Object.entries(northViews)) {

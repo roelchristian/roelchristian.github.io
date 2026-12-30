@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXII, no. 2. The two lustres hang above the compass flowers.
 // Keep the enfilade and both parquet fields clear for dancing.
 import {carveShield} from './sarnRelief.js';
@@ -19,7 +20,7 @@ function piece(e,s,face,draw,w=0,d=0) {
     greatSaloonFurniture.push([e-u,s-v,e+u,s+v]);
   }
   draws.push(()=>{
-    const p=(x,z,y)=>[s+a*z-b*x,22+storey+y,-11-e-a*x-b*z];
+    const p=(x,z,y)=>[s+a*z-b*x,palaceFloor+storey+y,-11-e-a*x-b*z];
     const B=(x,z,y,l,t,h,c)=>box(...p(x,z,y),a?t:l,h,a?l:t,c);
     const R=(x,z,y,r,h,q,c,n=8)=>ring(...p(x,z,y),r,h,q,c,n);
     function oval(x,z,y,rx,ry,c,n=16) {

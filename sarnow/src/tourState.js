@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {yardPlans} from './yardPlan.js';
 import {serviceStep,serviceBase} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
@@ -123,7 +124,7 @@ export function resumePosition(saved) {
       return resumePosition({...saved,x:-11.44,z:-5.01,palaceRise:0,yaw:-1.19,pitch:.25});
     }
     palaceRise=step.palaceRise;
-    y=22+palaceRise+eyeHeight(false);
+    y=palaceFloor+palaceRise+eyeHeight(false);
   } else if(belfry) {
     if(!onDeck(x,z)) return;
     y=terrain(latin.x,latin.z)+deck+eyeHeight(false);

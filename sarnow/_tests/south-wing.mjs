@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {groundPlan,groundFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {firstPlan} from '../src/palaceFirst.js';
@@ -33,7 +34,7 @@ for(const [plan,items,leaves] of [[groundPlan,southGround,doors],[firstPlan,sout
 }
 let drawn=0;
 const draw=palaceDoors(()=>{},(_,m)=>{
-  assert(Math.abs(m[13]-22-storey)<.0001);
+  assert(Math.abs(m[13]-palaceFloor-storey)<.0001);
   drawn++;
 });
 draw(30,-11,false,storey);

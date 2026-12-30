@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {buildCourts} from '../src/buildings.js';
 import {canStand,ground} from '../src/estate.js';
@@ -64,14 +65,14 @@ close(c.z,-25.3);
 assert(!c.inPalace && palaceOnFoot(c.x,c.z) && !canStand(c.x,c.z,true));
 c.yaw=0;
 for(let i=0;i<90;i++) travel(c,1/60,{},{});
-close(c.y,22.96+eyeHeight(false));
+close(c.y,palaceFloor+.96+eyeHeight(false));
 travel(c,.25,{r:1},{});
 close(c.x,.6625);
 close(c.z,-25.3);
-close(c.y,22.96+eyeHeight(false));
+close(c.y,palaceFloor+.96+eyeHeight(false));
 travel(c,1.25,{f:-1},{});
 assert(c.inPalace);
-close(c.y,22+eyeHeight(false));
+close(c.y,palaceFloor+eyeHeight(false));
 close(c.x,.6625);
 close(c.yaw,0);
 // The same axis upstairs ends at a window.
@@ -83,6 +84,6 @@ close(c.palaceRise,storey);
 for(const sign of [-1,1]) {
   assert(!canStand(3.18*sign,-26.7));
   assert(!canStand(6.45*sign,11.2));
-  assert(canStand(6.45*sign,13.4));
+  assert(canStand(6.45*sign,15.95));
 }
 console.log('Six continuous palace entrances, landing, jambs, stair heights and resumed visits passed.');

@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {firstPlan,firstRooms} from '../src/palaceFirst.js';
 import {clearDoorLeaves} from '../src/palaceDoors.js';
@@ -43,13 +44,13 @@ function walk(c,e,s) {
   c.yaw=Math.atan2(ds,de);
   travel(c,Math.hypot(ds,de)/2.65,{f:1},{});
   assert(Math.hypot(s-c.x,e+11+c.z)<1e-6,'Blocked going to '+[e,s]+' at '+[-11-c.z,c.x]);
-  assert(Math.abs(c.y-(22+eyeHeight(false)+c.palaceRise))<1e-6);
+  assert(Math.abs(c.y-(palaceFloor+eyeHeight(false)+c.palaceRise))<1e-6);
   const restored=resumePosition(position(c,false,false));
   assert.equal(restored?.palaceRise,c.palaceRise);
   assert(Math.abs(restored.y-c.y)<1e-6);
   assert.equal(palaceDoor(c),null);
 }
-const start=([e,s])=>({...views[0],boats:[],inPalace:true,palaceRise:0,x:s,z:-11-e,y:23.69});
+const start=([e,s])=>({...views[0],boats:[],inPalace:true,palaceRise:0,x:s,z:-11-e,y:palaceFloor+1.69});
 const routes=[
   ...[2.86,8.295].map(e=>[[5.595,-11.5],[5.595,-16],[5.595,-19.48],[e,-19.48],[e,-11.5]]),
   ...[-1,1].map(r=>[[11.8,r*37.55],[8,r*37.55],[5.55,r*37.55],[5.55,r*39.76],[11.8,r*39.76]]),

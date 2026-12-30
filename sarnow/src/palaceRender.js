@@ -1,4 +1,4 @@
-import {thresholds} from './palaceThresholds.js';
+import {thresholds,palaceFloor} from './palaceThresholds.js';
 import {paneBounds} from './palaceInterior.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
@@ -16,8 +16,8 @@ import {stairWells,storey} from './palaceStairs.js';
 // angles, a room number, or a distance cut-off to close an enfilade.
 const wells=[...stairWells,libraryWell];
 const partitions=[];
-for(const [plan,b,t] of [[groundPlan,22,26.95],[firstPlan,22+storey,22+storey+5.6],
-  [cellarPlan,22+cellarRise-.36,21.58],[atticPlan,22+atticRise,22+atticRise+2.74]]) {
+for(const [plan,b,t] of [[groundPlan,palaceFloor,palaceFloor+4.95],[firstPlan,palaceFloor+storey,palaceFloor+storey+5.6],
+  [cellarPlan,palaceFloor+cellarRise-.36,palaceFloor-.42],[atticPlan,palaceFloor+atticRise,palaceFloor+atticRise+2.74]]) {
   for(const [e,s,u,v] of plan.walls.slice(plan.outerWallCount)) {
     // Exclude low verges and thick eaves with dormer recesses.
     if(plan===atticPlan && Math.min(v-s,u-e)>.3) continue;
@@ -46,16 +46,16 @@ function behindFloor({x,y,z},box,floor,wells) {
 }
 
 export function palaceVisibility(camera,seen) {
-  const inView=box=>(camera.inPalace!==false || box.b<22+atticRise) && seen(box) &&
-    !behindFloor(camera,box,22+storey,wells) &&
-    !behindFloor(camera,box,22,serviceWells) && !behindFloor(camera,box,22+atticRise,serviceWells);
+  const inView=box=>(camera.inPalace!==false || box.b<palaceFloor+atticRise) && seen(box) &&
+    !behindFloor(camera,box,palaceFloor+storey,wells) &&
+    !behindFloor(camera,box,palaceFloor,serviceWells) && !behindFloor(camera,box,palaceFloor+atticRise,serviceWells);
   return wallVisibility(camera,inView,partitions);
 }
 
 // The survey planes lie inside deep reveals. Blend the night lighting
 // across each doorway and keep both views available between its jambs.
 export function doorDistance({x,y,z}) {
-  if(y<22 || y>25.5 || Math.abs(x)>52 || z< -56 || z>13) return Infinity;
+  if(y<palaceFloor || y>palaceFloor+3.5 || Math.abs(x)>52 || z< -56 || z>13) return Infinity;
   let distance=Infinity;
   for(const site of thresholds) distance=Math.min(distance,Math.hypot(x-site.x,z-site.z));
   return distance;
@@ -71,7 +71,7 @@ export function exteriorLight(camera) {
 // Keep a margin around the jambs and retain any partially visible batch.
 export function palaceWindows(camera,seen) {
   const {x,y,z}=camera;
-  if(y<21.9) return null;
+  if(y<palaceFloor-.1) return null;
   if(doorDistance(camera)<3.1) return seen;
   const visible=palaceVisibility(camera,seen),windows=[];
   for(const pane of paneBounds) {

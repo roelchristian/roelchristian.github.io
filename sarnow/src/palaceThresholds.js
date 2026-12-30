@@ -1,3 +1,10 @@
+// The raised court, service wing and palace share a single level above
+// the lake. Keep the garden landing fixed and extend the flight towards it.
+const extraSteps=6;
+export const riser=.16, palaceLift=extraSteps*riser, palaceFloor=22+palaceLift;
+export const westTop=10.1, westGoing=.425, westSteps=8+extraSteps;
+export const westFoot=westTop+westSteps*westGoing;
+
 // Plate XXXI, metres east and south of the centre of the cross passage.
 // The moulded fronts stand proud of the survey walls at the two halls
 // and the end of the south range. Both entrances and returns use these

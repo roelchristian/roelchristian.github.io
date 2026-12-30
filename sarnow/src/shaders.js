@@ -2,7 +2,7 @@ import {harvestClip,harvestColour} from './harvestSeason.js';
 import {innMotion} from './innMotion.js';
 import {wearGLSL} from './roadWear.js';
 import {strokes} from './current.js';
-import {court,going,run,landing,height as courtHeight} from './palaceThresholds.js';
+import {court,going,run,landing,height as courtHeight,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
 import {hillSheet} from './hillWalk.js';
 const hillTrack=`
@@ -297,7 +297,7 @@ void main(){
 // Keep it on the court side only, so the view out remains unobstructed.
 const palaceGlass=`
   if(openPalace && round(pigment.a)==15. && round(room)!=121. &&
-     abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. && pos.y>22.65 && pos.y<32.2) {
+     abs(pos.x)<42.5 && pos.z> -46.5 && pos.z<3. && pos.y>${palaceFloor+.65} && pos.y<${palaceFloor+10.2}) {
     bool fanlight=eye.z< -24.5 && pos.z< -24.5 && abs(pos.x)<1.54 && pos.y<27.;
     if(!fanlight) discard;
   }`;
@@ -423,7 +423,7 @@ uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
-  if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
+  if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   ${palaceGlass}
   float foliage=1.;
   if(room<-.5) foliage=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
@@ -512,7 +512,7 @@ ${wearGLSL}
 void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
-  if(inRoof && pos.y>33.04 && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
+  if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   ${palaceGlass}
   float foliage=1.;
   if(room<-.5) foliage=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
@@ -534,6 +534,7 @@ void main(){
   // Work in the Seehaus axes for the joint courses, paving and folded
   // roof sheets, and leave the actual world-space light direction intact.
   vec3 local=pos, normal=N;
+  if(abs(pos.x)<43.1 && pos.z> -47. && pos.z<17.) local.y-=${palaceLift};
   const mat2 toLocal=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},${Math.sin(house.angle)},${Math.cos(house.angle)});
   const vec2 hillOrigin=vec2(${house.x.toFixed(3)},${house.z.toFixed(3)});
   if(type>=26. && type<=29.) {
@@ -882,7 +883,7 @@ void main(){
     base+=.059*tex+.049*grain+.05*patina+.11*seam-.165*fold;
     base+=vec3(.042,.052,.056)*pow(1.-clamp(dot(normalize(view),N),0.,1.),3.);
   }else if(type==12.){ // Limewash, struck courses and weather beneath the cornices
-    float y=pos.y-22., u=abs(N.z)>abs(N.x)?pos.x:pos.z;
+    float y=local.y-22., u=abs(N.z)>abs(N.x)?pos.x:pos.z;
     vec2 uv=vec2(u,y);
     // Ochre varies between batches of limewash. Follow the float with
     // shorter marks and keep its sandy tooth finer than the pigment.
@@ -943,7 +944,7 @@ void main(){
       float bed=noise(face*vec2(.89,6.1)+stone+.34*tex)-.5;
       base+=vec3(.064,.081,.106)*bed-vec3(.043,.065,.087)*smoothstep(.36,.58,spots+.31*bed+.13*(grit-.5));
       if(type==13.) {
-        float h=pos.y-(pos.z>3.?20.51:22.);
+        float h=pos.y-(pos.z>3.?20.51:${palaceFloor});
         float damp=1.-smoothstep(.16,.53,h+.34*bed+.1*spots-.1*seam);
         float lip=smoothstep(.93,1.16,h);
         base*=1.-.16*lip-vec3(.14,.114,.079)*damp-front.y*(.076+.12*damp+.1*seam);
@@ -970,7 +971,7 @@ void main(){
       vec3(.213,.239,.243)+vec3(.008,.03,.063)*skyFade+.121*gleam,sky);
     float grazing=pow(1.-clamp(dot(normalize(view),N),0.,1.),3.);
     base=base*.74+reflected*(.72+grazing)+.084*warp;
-    if(pos.z< -24.45 && abs(pos.x)<2. && pos.y<27.4) base*=.59;
+    if(pos.z< -24.45 && abs(pos.x)<2. && local.y<27.4) base*=.59;
     direct*=.32;
   }else if(type==16.){ // Fine shell limestone on the mouldings
     vec2 stone=abs(N.y)>.72?pos.xz:vec2(abs(N.x)>.72?pos.z:pos.x,pos.y);
@@ -979,7 +980,7 @@ void main(){
     float tooth=noise(stone*27.)-.5;
     float limestone=smoothstep(.37,.68,base.r);
     base+=mix(.024*tooth,.051*bed+.072*tooth+.065*(fleck-.5)-.092*smoothstep(.72,.96,fleck),limestone);
-    if(pos.y<23.54) base*=.96+.04*smoothstep(22.,23.54,pos.y);
+    if(local.y<23.54) base*=.96+.04*smoothstep(22.,23.54,local.y);
     if(abs(pos.x)<42.6 && abs(pos.z+16.)<31. && limestone>.5 && abs(base.g-base.r)<.13) {
       // Shell fragments interrupt the bedding of the cut faces. Keep
       // the pale lime dressings distinct from the warmer field plaster.
@@ -989,14 +990,14 @@ void main(){
       base*=1.-wet*(.042+.126*max(N.y,0.)+.038*bed);
       // The centres of the two stairs are scoured by use. Dirt settles
       // at the backs of the treads and rain glances off the worn nosings.
-      bool porch=pos.z<${court.z} && pos.z>${(court.z-run-.01).toFixed(3)} && abs(pos.x)<3.19 && pos.y<23.;
-      bool west=pos.z>10.1 && pos.z<13.56 && abs(pos.x)<6.46 && pos.y<22.;
+      bool porch=pos.z<${court.z} && pos.z>${(court.z-run-.01).toFixed(3)} && abs(pos.x)<3.19 && local.y<23.;
+      bool west=pos.z>${westTop} && pos.z<${westFoot+.06} && abs(pos.x)<6.46 && local.y<22.;
       if((porch || west) && N.y>.96) {
-        float level=round(abs(pos.y-22.)/.16);
+        float level=round(abs(local.y-22.)/${riser});
         // Garden treads project 41.5 mm beyond each 425 mm riser.
         float nose=porch ? pos.z-(${(court.z-run).toFixed(3)})-(level-1.)*${going}
-                          : 10.1415+level*.425-pos.z;
-        float depth=porch ? (pos.y>${(22+courtHeight-.01).toFixed(2)} ? ${landing} : ${going}) : .425;
+                          : ${westTop+.0415}+level*${westGoing}-pos.z;
+        float depth=porch ? (local.y>${(22+courtHeight-.01).toFixed(2)} ? ${landing} : ${going}) : ${westGoing};
         float tread=1.-smoothstep(.25,porch?1.85:3.5,abs(pos.x)+.23*bed+.07*tooth);
         float polish=tread*(1.-smoothstep(.025,.25,nose+.035*bed));
         base*=1.-(.14+.044*bed)*smoothstep(depth-.14,depth,nose);
@@ -1005,7 +1006,7 @@ void main(){
       }
     }
   }else if(type==17.){ // Oak stiles, rails and raised panels
-    float v=pos.y-22., u=abs(N.x)>.7?pos.z:pos.x;
+    float v=local.y-22., u=abs(N.x)>.7?pos.z:pos.x;
     bool rail=pos.x<41. && abs(N.z)>.7 && (v<1.17 || (v>1.86 && v<2.12) || v>3.44);
     // Follow the stiles as each leaf swings. A world-space projection
     // would stretch the oak across the door and flip it at 45 degrees.
@@ -1036,7 +1037,7 @@ void main(){
     float run=noise(p*vec2(6.,.55))-.5;
     float chalk=noise(p*2.6+tex*.22)-.5;
     base+=.059*run+.066*chalk+.082*(noise(p*58.)-.5)+.067*tex;
-    float height=pos.y-(pos.z>16.?21.8:22.);
+    float height=pos.y-(pos.z>16.?21.8:${palaceFloor});
     base*=.84+.16*smoothstep(.2,1.35,height+.21*run);
   }else if(type==31.){ // Coloured quarries behind the lead cames
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
@@ -1132,8 +1133,8 @@ void main(){
     if(type>=16. && type<=19.) {
       float bounce=dot(N,vec3(-.62,.62,-.24));
       ambient+=.159*bounce*(1.-direct);
-      if(pos.z< -24.49 && pos.z> -26.65 && abs(pos.x)<3.4 && pos.y<27.43)
-        ambient-=.18*smoothstep(22.9,27.4,pos.y);
+      if(pos.z< -24.49 && pos.z> -26.65 && abs(pos.x)<3.4 && local.y<27.43)
+        ambient-=.18*smoothstep(22.9,27.4,local.y);
     }
   }
   if(interior.w==0.) {

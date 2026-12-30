@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {galleryHeight as H,spiral} from '../src/libraryGallery.js';
 import {insidePalace,palaceStep} from '../src/palaceAccess.js';
@@ -6,12 +7,12 @@ import {travel,eyeHeight} from '../src/travel.js';
 import {indoorTitle,palaceRoom} from '../src/indoorMap.js';
 import {position,resumePosition} from '../src/tourState.js';
 
-const start=()=>({x:-11.44,z:-5.01,y:22+eyeHeight(false),yaw:0,pitch:0,
+const start=()=>({x:-11.44,z:-5.01,y:palaceFloor+eyeHeight(false),yaw:0,pitch:0,
   inPalace:true,label:'Court',palaceRise:0,boats:[]});
 const reload=c=>resumePosition(JSON.parse(JSON.stringify(position(c,false,false))));
 function step(c,f=1,footPace=1,dt=.05) {
   travel(c,dt,{f,footPace},{});
-  assert.ok(Math.abs(c.y-(22+eyeHeight(false)+c.palaceRise))<1e-6);
+  assert.ok(Math.abs(c.y-(palaceFloor+eyeHeight(false)+c.palaceRise))<1e-6);
 }
 function move(c,yaw,metres) {
   c.yaw=yaw;

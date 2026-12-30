@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {telescope} from './telescope.js';
 import {northViews} from './northViews.js';
 import {yardPlans,yardViews} from './yardPlan.js';
@@ -258,7 +259,7 @@ function passDoor(site) {
   motion={};
   Object.assign(camera,site.service?crossService(camera,site):site.see?crossSee(camera,site):site.palace?crossPalace(!camera.inPalace,site):crossThreshold(site.upper?camera.parish===site.upper:!camera.inChurch,site),{water:'',wake:0});
   updateDoor(true);
-  camera.y=eyeHeight(camera.mounted)+(camera.service?serviceBase(camera.service,terrain):camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?22:camera.inChurch?churchFloor(camera.parish,camera.x,camera.z,terrain):ground(camera.x,camera.z));
+  camera.y=eyeHeight(camera.mounted)+(camera.service?serviceBase(camera.service,terrain):camera.inSee?seeHeight(camera.seeLevel):camera.inPalace?palaceFloor:camera.inChurch?churchFloor(camera.parish,camera.x,camera.z,terrain):ground(camera.x,camera.z));
   canvas.focus({preventScroll:true});
 }
 if(door) door.onclick=useDoor;
@@ -588,7 +589,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre','west-front':'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   destinations.meadows='Water meadows';
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
   if(entry==='millrace'||Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
@@ -611,12 +612,12 @@ async function openTour(recovery,webgl,progress,recover) {
     if(Object.hasOwn(palaceViews,entry)) {
       const [e,x,yaw,pitch,floor=0]=palaceViews[entry];
       const palaceRise=floor===true?storey:floor;
-      Object.assign(camera,{x,z:-11-e,yaw,pitch,palaceRise,y:22+palaceRise+eyeHeight(false)});
+      Object.assign(camera,{x,z:-11-e,yaw,pitch,palaceRise,y:palaceFloor+palaceRise+eyeHeight(false)});
     }
     if(entry==='library') Object.assign(camera,{x:-11.44,z:-5.01,yaw:-1.19,pitch:.44});
     if(entry==='map-room') Object.assign(camera,{x:-21.96,z:-5.26,yaw:-.97,pitch:-.14});
     if(entry==='state-stair') Object.assign(camera,{x:-10.82,z:-16.595,yaw:-Math.PI/2,pitch:.27});
-    if(entry==='first-floor') Object.assign(camera,{palaceRise:storey,y:22+storey+eyeHeight(false)});
+    if(entry==='first-floor') Object.assign(camera,{palaceRise:storey,y:palaceFloor+storey+eyeHeight(false)});
   }
   if(entry==='kitchen'||entry==='annexe'||entry==='annex') {
     passDoor(serviceDoors.find(d=>d.service===(entry==='kitchen'?'kitchen':'annexe')));
@@ -678,6 +679,10 @@ async function openTour(recovery,webgl,progress,recover) {
     updateDoor();
   }
   if(entry==='terrace-door') Object.assign(camera,{yaw:0,pitch:.14});
+  if(entry==='west-front') {
+    const x=-1.65,z=32;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.055,pitch:.193});
+  }
   if(entry==='fountain') {
     const x=-1.75,z=61.5;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-51),pitch:.065});

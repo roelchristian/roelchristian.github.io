@@ -1,7 +1,7 @@
 import {box,localMesh,surface} from './mesh.js';
 import {courtLeaf} from './palaceFronts.js';
 import {terraceLeaf,terraceGlass} from './terraceDoor.js';
-import {thresholds} from './palaceThresholds.js';
+import {thresholds,palaceFloor} from './palaceThresholds.js';
 import {palette as C} from './palacePalette.js';
 
 function serviceLeaf(span) {
@@ -44,7 +44,7 @@ function opening(site,x,z,rise,previous,still) {
 export function palacePortals(upload,draw) {
   const matrix=new Float32Array(16);
   matrix[5]=matrix[15]=1;
-  matrix[13]=22;
+  matrix[13]=palaceFloor;
   const parts=thresholds.map(site=>{
     const {x,z,width,court,terrace}=site, span=width/2-.042;
     const build=court?courtLeaf:terrace?terraceLeaf:serviceLeaf;
@@ -53,7 +53,7 @@ export function palacePortals(upload,draw) {
     const glass=terrace && localMesh(()=>terraceGlass(span));
     if(glass) upload(glass);
     const r=span+.24;
-    return {site,span,leaf,glass,amount:0,bounds:{l:x-r,r:x+r,n:z-r,f:z+r,b:22,t:25.6}};
+    return {site,span,leaf,glass,amount:0,bounds:{l:x-r,r:x+r,n:z-r,f:z+r,b:palaceFloor,t:palaceFloor+3.6}};
   });
   let lastX,lastZ;
   function render(x,z,still,rise,visible,panes) {

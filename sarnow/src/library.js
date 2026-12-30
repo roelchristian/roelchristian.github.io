@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {buildGallery,galleryHeight} from './libraryGallery.js';
 // Plate XXXI, rooms 8 and 9. Metres east and south, as in palacePlan.
 // Each case faces away from the wall. The atlas gives the cross-wall
@@ -8,7 +9,7 @@ const dark=0x43291e, oak=0x78472a, edge=0x986039, inset=0x57311e;
 const brass=0xd1a357, paper=0xf3dca8, baize=0x25574a, hide=0x6f2822;
 // IDs 70–79 belong to seasonal foliage in the shared vertex shader.
 const material=id=>surface(id,3);
-const point=(e,s,h)=>[s,22+h,-11-e];
+const point=(e,s,h)=>[s,palaceFloor+h,-11-e];
 const sides=[-1,1];
 const cases=[
   // centre, width, number of bays, direction of front, contents

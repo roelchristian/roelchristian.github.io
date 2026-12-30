@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {atticPlan} from '../src/atticPlan.js';
 import {cellarPlan,cellarHeight,cellarViews,fittings} from '../src/cellarPlan.js';
@@ -54,11 +55,11 @@ assert.equal(cellarHeight(35)-cellarHeight(0)>.35,true);
 
 // The floors are solid above A and D. Only B and C have open wells
 // down to the cellar and up into the roof.
-for(const [eye,target] of [[23.69,19.5],[19.5,23.69],[22+storey+1.69,35],[35,29]]) {
+for(const [eye,target] of [[1.69,-2.5],[-2.5,1.69],[storey+1.69,13],[13,7]]) {
   for(const [i,[a,b,c,d]] of stairWells.entries()) {
     const x=(b+d)/2,z=-11-(a+c)/2;
-    const visible=palaceVisibility({x,y:eye,z},()=>true);
-    assert.equal(visible({l:x-.1,r:x+.1,n:z-.1,f:z+.1,b:target-.1,t:target+.1}),i===1||i===2);
+    const visible=palaceVisibility({x,y:palaceFloor+eye,z},()=>true);
+    assert.equal(visible({l:x-.1,r:x+.1,n:z-.1,f:z+.1,b:palaceFloor+target-.1,t:palaceFloor+target+.1}),i===1||i===2);
   }
 }
 console.log('Plates XXXIII and XXXIV, room labels, routes, views, thresholds and sightlines passed.');

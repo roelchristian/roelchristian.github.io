@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface,tint} from './mesh.js';
 import {atticPlan,fittings} from './atticPlan.js';
 import {atticRise} from './backStairPlan.js';
@@ -6,7 +7,7 @@ import {stairWells} from './palaceStairs.js';
 const plaster=0xd8d0b8,wood=0x805435,oak=0x664329,pine=0xb18458,iron=0x423a30,
   linen=0xf0ead6,brass=0xc19452,blue=0x657d83,beam=0x543926;
 const H=2.74;
-const P=(e,s,h)=>[s,22+atticRise+h,-11-e];
+const P=(e,s,h)=>[s,palaceFloor+atticRise+h,-11-e];
 const B=(e,s,h,w,d,k,c)=>box(...P(e,s,h),d,k,w,c);
 const use=t=>surface(t,3);
 

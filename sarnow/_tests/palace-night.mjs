@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {buildPalace} from '../src/palace.js';
 import {batches,localMesh} from '../src/mesh.js';
@@ -16,8 +17,8 @@ for(const {data:{bytes,xyz,count}} of batches.values()) {
     if(bytes[i*20+19]!==15 || id>60) continue;
     const k=i*5,x=xyz[k],y=xyz[k+1],z=xyz[k+2];
     const dx=xyz[k+5]-x,dz=xyz[k+7]-z;
-    if(Math.abs(dx)+Math.abs(dz)<1.5 || y<22.65 || y>32 || y!==xyz[k+6]) continue;
-    sheets.push({x:x+dx/2,z:z+dz/2,upper:y>=27.38,id});
+    if(Math.abs(dx)+Math.abs(dz)<1.5 || y<palaceFloor+.65 || y>palaceFloor+10 || y!==xyz[k+6]) continue;
+    sheets.push({x:x+dx/2,z:z+dz/2,upper:y>=palaceFloor+5.38,id});
   }
 }
 const {data:{bytes}}=localMesh(buildPanes);

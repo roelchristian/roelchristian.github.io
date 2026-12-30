@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {stateArms} from './stateArms.js';
 import {box,quad,ring,surface} from './mesh.js';
 
@@ -32,7 +33,7 @@ function stair(index,run,flights) {
   const [west,north,east,south]=stairWells[index];
   const state=index===0, wood=index===3;
   const [lo,hi,length]=state?[west,east,south-north]:[north,south,east-west];
-  const p=(u,v,y)=>state?[south-u,22+y,-11-v]:[v,22+y,u-11-east];
+  const p=(u,v,y)=>state?[south-u,palaceFloor+y,-11-v]:[v,palaceFloor+y,u-11-east];
   const block=(u,v,y,d,w,h,c)=>box(...p(u,v,y),state?d:w,h,state?w:d,c);
   const stonework=wood?oak:stone, tread=wood?0xad7e54:cream;
   // Line the exposed edges of the floor slab. The return flights end
@@ -255,10 +256,10 @@ function stair(index,run,flights) {
 // The inclined delivery way at 29 opens into the cellar only (XXXIV).
 // Close the ground-floor opening with paired boarded covers and iron straps.
 function cellarHatch() {
-  for(let i=0;i<12;i++) box(39.4,22.02,-12.64-i*.2,3.39,.06,.197,i%2?oak:0x815634);
+  for(let i=0;i<12;i++) box(39.4,palaceFloor+.02,-12.64-i*.2,3.39,.06,.197,i%2?oak:0x815634);
   for(const side of [-1,1]) {
-    for(const x of [38.11,40.71]) box(x,22.08,-13.74+side*.64,.083,.03,.92,iron);
-    box(39.4,22.11,-13.74+side*.53,3.4,.073,.09,walnut);
+    for(const x of [38.11,40.71]) box(x,palaceFloor+.08,-13.74+side*.64,.083,.03,.92,iron);
+    box(39.4,palaceFloor+.11,-13.74+side*.53,3.4,.073,.09,walnut);
   }
 }
 

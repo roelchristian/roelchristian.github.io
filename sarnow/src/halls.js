@@ -1,9 +1,10 @@
+import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 1–3. The garden lustres hang over the two parquet
 // stars. Keep the court-to-terrace axis and the approach to stair A clear.
 import {box,quad,tri,ring,surface,tint,TAU,randomStream} from './mesh.js';
 import {carveShield} from './sarnRelief.js';
 
-const point=(e,s,y)=>[s,22+y,-11-e], use=id=>surface(id,3);
+const point=(e,s,y)=>[s,palaceFloor+y,-11-e], use=id=>surface(id,3);
 const block=(e,s,y,w,d,h,c)=>box(...point(e,s,y),d,h,w,c);
 const turn=(e,s,y,r,h,t,c,n=10)=>ring(...point(e,s,y),r,h,t,c,n);
 const walnut=0x583526, chestnut=0x875236, ebony=0x34271e, gold=0xddb463;

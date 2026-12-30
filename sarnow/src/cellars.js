@@ -1,10 +1,11 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {box,quad,randomStream,ring,surface,tint,tri,TAU} from './mesh.js';
 import {cellarPlan,cellarHeight,fittings} from './cellarPlan.js';
 import {cellarRise} from './backStairPlan.js';
 import {stairWells} from './palaceStairs.js';
 
 const oak=0x93613a,pine=0xb88c57,iron=0x47433a,brass=0xc58d45;
-const base=22+cellarRise,low=base-.36,soffit=21.58;
+const base=palaceFloor+cellarRise,low=base-.36,soffit=palaceFloor-.42;
 const point=(e,s,y)=>[s,y,-11-e];
 const block=(e,s,y,w,d,h,c)=>box(...point(e,s,y),d,h,w,c);
 const turn=(e,s,y,r,h,t,c,n=8)=>ring(...point(e,s,y),r,h,t,c,n);
@@ -43,7 +44,7 @@ function shell() {
 
 // Shallow segmental arches with a deep reveal and dressed voussoirs.
 function arch(e,s,axis,w,d) {
-  const y=22+cellarHeight(s),r=w/2;
+  const y=palaceFloor+cellarHeight(s),r=w/2;
   const p=(u,v,h)=>axis==='E'?point(e+u,s+v,h):point(e+v,s+u,h);
   const curve=(u,k=0)=>y+1.98+.30*(1-u*u)+k;
   for(let i=0;i<9;i++) {
@@ -62,7 +63,7 @@ function arch(e,s,axis,w,d) {
 }
 
 function grille(e,s,side,w) {
-  const y=22+cellarHeight(s)+1.92,wide=side==='N'||side==='S';
+  const y=palaceFloor+cellarHeight(s)+1.92,wide=side==='N'||side==='S';
   const sign=side==='N'||side==='W'?1:-1;
   const depth=wide&&e>5?.84:1.16;
   const pane=(x,h,t,b,k,d,c)=>wide?
@@ -81,7 +82,7 @@ function grille(e,s,side,w) {
 // two barrels on their diagonals to form the groins shown on XXXIV.
 function vault(l,t,r,b,cross=false,along=false) {
   const e=(l+r)/2,s=(t+b)/2,hw=(r-l)/2,hd=(b-t)/2;
-  const spring=22+cellarHeight(s)+2.37;
+  const spring=palaceFloor+cellarHeight(s)+2.37;
   use(112);
   for(let i=0;i<12;i++) {
     const a=i*Math.PI/12,beta=(i+1)*Math.PI/12;
@@ -152,7 +153,7 @@ export function buildCellars() {
   vault(1.81,-3.95,11.85,3.95,true);
   for(let i=-5;i<=5;i++) lantern(0,7*i+(Math.abs(i)===5?Math.sign(i)*.2:0));
   for(const e of [-5.5,5.5]) lantern(e,0);
-  for(const [kind,e,s,w,d] of fittings) furnish(kind,e,s,w,d,22+cellarHeight(s));
+  for(const [kind,e,s,w,d] of fittings) furnish(kind,e,s,w,d,palaceFloor+cellarHeight(s));
   surface(0);
 }
 

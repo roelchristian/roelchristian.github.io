@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {doors,upperDoors,doorMotion} from '../src/palaceDoors.js';
 import {storey} from '../src/palaceStairs.js';
@@ -47,7 +48,7 @@ for(let i=35;i<56;i++) {
 assert.equal(last,0);
 
 function windowView([e,x,yaw,pitch,upper]) {
-  const y=23.69+(upper?storey:0),z=-11-e;
+  const y=palaceFloor+1.69+(upper?storey:0),z=-11-e;
   const f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
   const r=[Math.cos(yaw),0,Math.sin(yaw)],fy=1/Math.tan(57*Math.PI/360);
   return palaceWindows({x,y,z},viewTest([x,y,z],f,r,cross(r,f),fy*9/16,fy));

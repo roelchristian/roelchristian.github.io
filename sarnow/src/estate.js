@@ -1,7 +1,7 @@
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
-import {court,courtRise,openingAt,run} from './palaceThresholds.js';
+import {court,courtRise,openingAt,run,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {parkSeatBlocked} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
@@ -197,11 +197,9 @@ export function ground(x,z) {
     if(Math.abs(u+7.42)<.96 && v<=-10.4 && v>=-11.68) return 15.24+.69*(11.68+v)/1.28;
     if(Math.abs(u)<5.25 && v< -10.4 && v>=-12.7) return 15.24+.69*(12.7+v)/2.3;
   }
-  if(Math.abs(x)>=42 && Math.abs(x)<44 && z>=2.7 && z<=6.7)
-    return 22+(terrain(x,z)-22)*(Math.abs(x)-42)/2;
-  if(Math.abs(x)<42 && z>=0 && z<10.1) return 22;
-  if(Math.abs(x)<6.45 && z>=10.1 && z<13.5) return 22-(z-10.1)*1.28/3.4;
-  if(Math.abs(x)<3.18 && z<=court.z && z>court.z-run) return 22+courtRise(z);
+  if(Math.abs(x)<42 && z>=0 && z<westTop) return palaceFloor;
+  if(Math.abs(x)<6.45 && z>=westTop && z<westFoot) return palaceFloor-(z-westTop)*riser/westGoing;
+  if(Math.abs(x)<3.18 && z<=court.z && z>court.z-run) return palaceFloor+courtRise(z);
   if(hallAccess(x,z)===true) return hall.floor;
   const floor=follyHeight(x,z);
   if(floor!==null) return floor;
@@ -223,10 +221,11 @@ const walls=[
   [-3.90,-3.18,court.z-run,court.z-run+.72],[3.18,3.90,court.z-run,court.z-run+.72],
   // Guard the steep flanks between the columns and the foot of the stair.
   [-3.23,-3.18,court.z-run+.72,-25.5],[3.18,3.23,court.z-run+.72,-25.5],
-  [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,10.1],[6.53,42,9.56,10.1],
-  // The sides of the garden flight stand a metre above the adjacent
-  // gravel. Allow a lateral step only where the lowest tread meets it.
-  [-6.45,-6.45,10.1,12.65],[6.45,6.45,10.1,12.65],
+  [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,westTop],[6.53,42,9.56,westTop],
+  // Short balustrade returns above the banks at the ends of the terrace.
+  [-41.83,-41.36,6.6,9.8],[41.36,41.83,6.6,9.8],
+  // Allow a lateral step only where the lowest tread meets the gravel.
+  [-6.45,-6.45,westTop,westFoot-2*westGoing],[6.45,6.45,westTop,westFoot-2*westGoing],
   [-37,-25,299,320],
   ...buildings.filter(([kind])=>!yardKinds.includes(kind)).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [54,55,23.8,29],[54,55,49.8,55]

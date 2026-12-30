@@ -1,3 +1,4 @@
+import {westFoot} from './palaceThresholds.js';
 import {perch} from './birdPerches.js';
 import {buildGroundcover} from './groundcover.js';
 import {nearDrain,cut} from './roadWear.js';
@@ -44,7 +45,7 @@ const pick=values=>values[Math.floor(rng()*values.length)];
 const limestone=0xdacbae, gravel=0xd9c5a2, hedge=0x4d682e;
 const greens=[0x465e32,0x607b39,0x354f32,0x75873e,0x4f6b33,0x394f2f];
 
-// The lawn and the principal floor both meet the 22 m datum. Cut the
+// The lawn and the principal floor both meet the court datum. Cut the
 // lawn inside the masonry instead of relying on depth order. Only split
 // cells at the plinth, leaving the survey grid and planting seed intact.
 function besidePalace(a,b,c,d,grass) {
@@ -72,7 +73,7 @@ function meadow() {
   const lo=coords[0],hi=coords.at(-1),forestRng=randomStream(1779);
   for(let i=1;i<=44;i++) coords.push(lo-24*i,hi+24*i);
   // Meet the edges of the raised apron exactly.
-  coords.push(-36.5,13.5,20.5,36.5,87.5);
+  coords.push(-36.5,westFoot,20.5,36.5,87.5);
   coords.sort((a,b)=>a-b);
   // Use a finer grid around the narrow drainage channels. Where the
   // sample counts change, interpolate on the shared coarse cell edge.
@@ -421,10 +422,10 @@ function garden() {
   const y=terrain(0,51), finish=.051;
   // Keep the paths on grade, with a central oval on the entrance drive.
   surface(5);
-  // The gravel apron takes up the last 42 cm below the eight risers.
+  // The gravel apron takes up the last 42 cm below the west flight.
   box(0,y-.24,54,73,.24+finish,67,gravel);
   for(let z=12.5;z<20.5;z+=.5) {
-    const edge=(x,v)=>[x,terrain(0,Math.max(13.5,v))+finish,v];
+    const edge=(x,v)=>[x,terrain(0,Math.max(westFoot,v))+finish,v];
     quad(edge(-36.5,z),edge(36.5,z),edge(36.5,z+.5),edge(-36.5,z+.5),gravel);
   }
   surface(0);
