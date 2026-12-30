@@ -10,6 +10,7 @@ import {buildPalaceLandscape} from '../src/palace-landscape.js';
 import {canStand,ground} from '../src/estate.js';
 import {frame,finial} from '../src/buildings.js';
 import {buildRoseWall,wicketAngles,firstLeaf} from '../src/roseWall.js';
+import {roseSeats} from '../src/roseWalk.js';
 import {roses,wickets,wicketLeaves} from '../src/grounds.js';
 import {eyeHeight,travel} from '../src/travel.js';
 import {batches,TAU,localMesh,randomStream} from '../src/mesh.js';
@@ -108,7 +109,10 @@ for(const {x,z,dx,dz,swing,span} of wicketLeaves) {
 }
 
 for(const [x,z] of roses) assert.ok(!canStand(x,z));
-for(const z of [26.4,52.4]) assert.ok(!canStand(54.5,z));
+for(const {x,z} of roseSeats) {
+  assert.ok(!canStand(x,z));
+  assert.ok(canStand(54.5,z) && canStand(54.5,z,true));
+}
 for(const s of [-1,1]) for(const z of [-48.4,-52.7,-57,-61.3]) assert.ok(!canStand(s*25,z));
 for(const side of [-1,1]) for(const [x,z] of [[17.8,-33.2],[15.4,-58.5]]) {
   assert(!canStand(side*x,z) && !canStand(side*x,z,true));

@@ -1,3 +1,4 @@
+import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
 import {parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {valleyRoads} from './valleyPlan.js';
@@ -100,13 +101,14 @@ export const rectoryHedges=[
   [72.85,4,80,4],[82.5,4,89,4],
   [72.85,-13.3,80,-13.3],[82.5,-13.3,89,-13.3]
 ];
-walk(2.1,[[36.5,42],[81,42]]);
+walk(roseWidth,[[36.5,42],[81,42]]);
 walk(2.1,[[81,42],[90,42],[96.2,43.3],[102,45],[117.5,53.4],fromPlate([558,1298])],true);
-// Pass north of the two seats on the way from the terrace.
-walk(1.65,[[54.5,7],[54.5,19],[54.5,21],[52,22],[52,31],[54,42],[52,48],[52,57],[54.5,61],[54.5,65]],true);
-walk(2,[[36,85.4],[54.5,79.5],[54.5,65]]);
-// The lower walk curves clear of the apse and joins the lake path.
-walk(2.1,[[41,4.8],[54,7],[64,8.2],[71,10.1],[82,12.6],[88.5,17],
+// The seats occupy bays off the straight walk. Keep the alignment
+// through both pairs of gates and soften the turn back to the parterre.
+walk(roseWidth,[...roseApproach,[roseAxis,65]]);
+walk(2,[[36,85.4],[46,82.2],[54.5,79.5],[54.5,72],[54.5,65]],true);
+// The narrower lower walk forks away on the outside of the curve.
+walk(1.8,[rosePoint(4.25),[51.8,6.75],[57.5,7.4],[64,8.2],[71,10.1],[82,12.6],[88.5,17],
   [93.5,28],[96.2,43.3],[99.3,78],[101,123],fromPlate([231,1257])],true);
 // The chaplain crosses the bend to the sacristy. His eastern gate
 // leads past the kitchen wall to the wicket by the servants' annexe.

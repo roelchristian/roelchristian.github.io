@@ -1,3 +1,4 @@
+import {roseGrade} from './roseWalk.js';
 import {palaceFloor,palaceLift,westFoot} from './palaceThresholds.js';
 import {ranges} from './farmPlan.js';
 import {buildings} from './grounds.js';
@@ -151,5 +152,5 @@ export function rise(x,z,old) {
     if(side>37 && side<50 && z>0 && z<13)
       h+=(palaceFloor-h)*fade(37,41,side)*fade(50,42,side)*fade(13,6.7,z);
   }
-  return h;
+  return roseGrade(h,x,z);
 }

@@ -22,6 +22,7 @@ import {gardenViews,glassRoom,yardKinds} from './glassPlan.js';
 import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
+import {roseCorners,roseSeats} from './roseWalk.js';
 import {parterreOutline,parterreScroll,urnCentres} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {channels,bridges} from './waterways.js';
@@ -528,6 +529,8 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
   if(scale>.58) for(const [x,z,a,b] of walls) line([[x,z],[a,b]],ink,detail?1.1:.72);
   if(detail) for(const {x,z,c,s} of parkSeats)
     line([[x-c,z-s],[x+c,z+s]],ink,Math.max(1,.5*scale));
+  if(detail) for(const arc of roseCorners) line(arc,gravel,.65,gravel);
+  if(detail) for(const {x,z} of roseSeats) line([[x,z-2.6],[x,z+2.6]],ink,Math.max(1,.5*scale));
   if(detail) line([limeSeat.slice(0,2),limeSeat.slice(2)],ink,.85);
   if(detail) for(const [a,b,c,d] of rectoryHedges) line([[a,b],[c,d]],hedge,detail?1.35:.7);
   for(const outline of [chapel,porch,sacristy,rectory]) line(outline,ink,.72,roof);

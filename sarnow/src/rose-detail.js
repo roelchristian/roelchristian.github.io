@@ -1,10 +1,12 @@
 // Plate XLV. Six lobes of low box around a taller central rose.
 // The colours of the individual beds and the ironwork are conjectural.
 import {box,ring,tri,quad,randomStream,tint,surface,TAU,unit,cross} from './mesh.js';
-import {roses,roads} from './grounds.js';
-import {trees} from './estate.js';
+import {buildRoseMargins} from './parkFlora.js';
+import {roses} from './grounds.js';
+import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
+import {trees,terrain} from './estate.js';
 
-const ground=20.72, iron=0x30453f;
+const iron=0x30453f;
 const {sin,cos}=Math;
 const varieties=[
   [0xffddae,0xdb8554],[0xdd5367,0x92243d],[0xffc6c6,0xcf687a],[0xfff4d4,0xe8bc78],
@@ -116,8 +118,8 @@ function bed(x,z,colours,rng) {
   trees.push([x,z,3]);
 }
 
-function seat(z) {
-  const p=(u,h,d)=>[54.5+u,ground+h,z+d];
+function seat({x,z}) {
+  const p=(u,h,d)=>[x+u,ground+h,z+d];
   surface(16);
   for(let i=-4;i<=4;i++) box(...p(.18,-.025,i*.61),1.58,.067,.603,tint(0xc1af91,1+i*.009));
   surface(17);
@@ -145,41 +147,67 @@ function seat(z) {
   }
 }
 
-function walks() {
-  // Follow the rounded survey line already used by the map and the terrain mask.
-  const [line,width]=roads.find(([points])=>points[0][0]===54.5&&points[0][1]===7);
-  const path=[[54.5,19],...line.filter(([,z])=>z>19)];
-  const rows=path.map(([x,z],i)=>{
-    const [a,b]=path[Math.max(0,i-1)],[c,d]=path[Math.min(i+1,path.length-1)];
-    const l=Math.hypot(c-a,d-b);
-    return [-1,1].map(s=>[x+s*(d-b)*width/(2*l),ground+.018,z-s*(c-a)*width/(2*l)]);
-  });
-  // Mitre the edgings at the cross walk, including the very slight bend
-  // where the walk turns round the seats.
-  surface(35);
-  box(54.5,ground+.014,42,27,.016,2.1,0xdcc6a1);
-  for(const side of [-1,1]) {
-    const edge=42+side*1.05;
-    const cut=[0,1].map(j=>{
-      const i=rows.findIndex(row=>row[j][2]>=edge);
-      const [x,y,z]=rows[i-1][j],[u,,v]=rows[i][j];
-      return [x+(u-x)*(edge-z)/(v-z),y,edge];
-    });
-    const strip=rows.filter(row=>row.every(p=>side*(p[2]-edge)>0));
-    if(side<0) strip.push(cut); else strip.unshift(cut);
-    for(let i=1;i<strip.length;i++) {
-      const p=strip[i-1],q=strip[i];
-      surface(35);
-      quad(p[0],p[1],q[1],q[0],0xdcc6a1);
-      surface(16);
-      for(let j=0;j<2;j++) {
-        const [x,y,z]=p[j],[u,,v]=q[j];
-        box((x+u)/2,y-.013,(z+v)/2,Math.hypot(x-u,z-v)+.006,.028,.079,0xb69470,Math.atan2(v-z,u-x));
-      }
-    }
-    for(const [l,r] of [[41.28,cut[0][0]],[cut[1][0],67.72]])
-      box((l+r)/2,ground+.007,edge,r-l,.033,.087,0xb69470);
+// Narrow limestone setts at lawn level follow the fall of the gravel.
+// Break the outer string where the lower walk leaves the terrace sweep.
+function margins(point,start,end,side) {
+  const n=Math.ceil((end-start)/.63);
+  const at=(s,d,h)=>{
+    const [x,z]=point(s,side*(roseWidth/2+d));
+    return [x,terrain(x,z)+h,z];
+  };
+  surface(16);
+  for(let i=0;i<n;i++) {
+    const a=start+(end-start)*i/n+.004,b=start+(end-start)*(i+1)/n-.004;
+    const p=s=>[at(s,-.042,-.075),at(s,-.042,.028),at(s,-.022,.041),at(s,.098,.041),at(s,.098,-.075)];
+    const u=p(a),v=p(b),light=.96+.04*sin(i*13.72);
+    for(let j=0;j<4;j++)
+      quad(u[j],u[j+1],v[j+1],v[j],tint([0x978365,0xe0d1b0,0xc2b08e,0x968568][j],light));
   }
+}
+function walks() {
+  // A single continuous axis through the two long borders, with the
+  // garden seats in paved bays between the gravel and the first beds.
+  const half=roseWidth/2;
+  surface(16);
+  // Flush sill over the join between terrace flags and rolled gravel.
+  for(let i=-1;i<=1;i++) box(42,terrain(42,4.8)-.052,4.8+i*.738,.38,.06,.732,0xd8c9ae);
+  for(const [origin,...arc] of roseCorners) {
+    const top=([x,z])=>[x,ground+.03,z];
+    for(let j=1;j<arc.length;j++) {
+      const [x,z]=arc[j-1],[u,v]=arc[j];
+      surface(35);
+      tri(top(origin),top(arc[j-1]),top(arc[j]),0xdcc6a1);
+      surface(16);
+      box((x+u)/2,ground-.015,(z+v)/2,Math.hypot(x-u,z-v)+.005,.055,.087,0xb69470,Math.atan2(v-z,u-x));
+    }
+  }
+  surface(35);
+  box(roseAxis,ground+.014,42,27,.016,roseWidth,0xdcc6a1);
+  for(const side of [-1,1]) {
+    const edge=42+side*half;
+    const end=side<0?19:65;
+    surface(35);
+    box(roseAxis,ground+.003,(edge+end)/2,roseWidth,.027,Math.abs(edge-end),0xdcc6a1);
+    surface(16);
+    for(const [a,b] of [[41.28,roseAxis-half-cornerRadius],[roseAxis+half+cornerRadius,67.72]])
+      box((a+b)/2,ground+.007,edge,b-a,.033,.087,0xb69470);
+    const seat=roseSeats[side===-1?0:1];
+    for(const sign of [-1,1]) {
+      const start=edge+side*cornerRadius;
+      const a=Math.min(start,end),b=Math.max(start,end);
+      const runs=sign===-1?[[a,seat.z-2.75],[seat.z+2.75,b]]:[[a,b]];
+      for(const [l,r] of runs)
+        box(roseAxis+sign*half,ground-.014,(l+r)/2,.087,.054,r-l,0xb69470);
+    }
+    margins((x,d)=>[x,42+d],36.5,40.72,side);
+    margins((x,d)=>[x,42+d],68.28,77,side);
+    if(side===-1) margins(rosePoint,-1,approachLength-.28,side);
+    else {
+      margins(rosePoint,-1,4.6,side);
+      margins(rosePoint,10.65,approachLength-.28,side);
+    }
+  }
+  surface(0);
 }
 
 // A light iron arch just inside the south wicket. Leave the full opening
@@ -299,8 +327,9 @@ function rambler(x,z,angle,colour,rng) {
 export function buildRoseGarden() {
   const rng=randomStream(1895045);
   walks();
+  buildRoseMargins();
   for(const [i,[x,z]] of roses.entries()) bed(x,z,varieties[i],rng);
-  for(const z of [26.4,52.4]) seat(z);
+  for(const site of roseSeats) seat(site);
   arch(rng);
   for(const side of [-1,1]) for(const [i,z] of [21.75,32.75,38.25,45.75,51.25,62.25].entries())
     trainedRoses(side>0?41:68,z,side,varieties[(i%2)?3:2],rng);

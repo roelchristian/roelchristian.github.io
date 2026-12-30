@@ -83,6 +83,10 @@ function meadow() {
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+    // Resolve the short changes of grade beside the rose gates and
+    // the arc off the terrace without refining the wider estate.
+    if((u>37 && u<74 && v>1 && v<22) ||
+       (v>36 && v<48 && (u>35 && u<45 || u>64 && u<81))) return 3;
     return nearDrain(u,v,r)?2:bank(u,v)<6+r || hillDistance(u,v)<3+r ||
       (Math.abs(u-BELWEDER.x)<15 && Math.abs(v-BELWEDER.z)<15);
   }));
@@ -100,8 +104,10 @@ function meadow() {
     if(!fine[j][i]) { quad(a[i-1],a[i],b[i],b[i-1],grass); continue; }
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const ditch=fine[j][i]===2;
-    const nx=Math.ceil(dx/(ditch?.45:Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60?.55:1.55));
-    const nz=Math.ceil(dz/(ditch?.45:Math.abs(z-BELWEDER.z)<12 && Math.abs(x-BELWEDER.x)<60?.55:1.55));
+    const garden=fine[j][i]===3;
+    const summit=Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60;
+    const step=ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
     let prev;
     for(let v=0;v<=nz;v++) {
       const row=[];
@@ -111,7 +117,9 @@ function meadow() {
           (!v && fine[j][i]!==fine[j-1][i]) || (v===nz && fine[j][i]!==fine[j+1]?.[i]);
         const y=border ? (a[i-1][1]*(1-u/nx)+a[i][1]*u/nx)*(1-v/nz)
           +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
-        row.push([X,y,Z]);
+        // Keep the turf just beneath the terrace flags at the flush exit.
+        const under=garden && X<42.1 && Z<6.9;
+        row.push([X,under?y-.024:y,Z]);
       }
       if(prev) for(let u=1;u<=nx;u++) {
         const top=prev[u-1],bottom=row[u];

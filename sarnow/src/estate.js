@@ -35,6 +35,7 @@ import {rise} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
+import {roseSeats} from './roseWalk.js';
 import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
@@ -229,7 +230,7 @@ const walls=[
   [-6.45,-6.45,westTop,westFoot-2*westGoing],[6.45,6.45,westTop,westFoot-2*westGoing],
   [-37,-25,299,320],
   ...buildings.filter(([kind])=>!yardKinds.includes(kind)).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
-  [54,55,23.8,29],[54,55,49.8,55]
+  ...roseSeats.map(({x,z})=>[x-.5,x+.5,z-2.6,z+2.6])
 ];
 const chapelBuildings=[chapel,porch,sacristy,rectory];
 export const trees=[];

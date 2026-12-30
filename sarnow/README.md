@@ -20,6 +20,8 @@ Sixteen curiosities lie along the six forest roads, including four in clearings 
 
 Choose the book in the toolbar or press J to open the [Discoveries journal](./?journal). Select a miniature to read its note. Question marks conceal the remaining entries. Each find is saved immediately in this browser’s local storage, independently of the current walk. Other tabs in the same browser profile share the collection. Refresh an older tab to bring over its session tally. Clearing site data removes the saved journal.
 
+The [rose walk](./?view=rose-walk&date=06-21) leaves the south end of the terrace. Follow the limestone edging round the bend through the iron gate. Turn left between the rose beds for the family chapel, right for the parterre. The revised grading, bench bays and fork towards the lower park are interpretations of the space between Plates XVIII and XLV.
+
 ## Trees and wildflowers
 
 From the [park gate](./?view=gate&ride&date=05-21) the inner files of limes follow the drive. Horse chestnuts in the outer rows bear upright cream flowers in May. The [lower park](./?view=lower-park) opens out between spreading oaks, copper beeches and small groups of spruce. Look for apple and pear blossom in the [village](./?view=village&date=05-04), and for pollarded willows by the watercourses.
