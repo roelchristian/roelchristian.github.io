@@ -1,3 +1,4 @@
+import {readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
 import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat} from './rowing.js';
 import {shedFloor} from './boathouse.js';
@@ -332,13 +333,38 @@ export function start() {
     const [x,z]=toHill(-12.75,-53);
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
   }
-  if(!canvas.getContext('webgl2',{alpha:false,antialias:true})) {
+  const saved=readVisit();
+  const webgl=canvas.getContext('webgl2',{alpha:false,antialias:true});
+  if(webgl) {buildPark(); buildPalace();}
+  const restored=resumePosition(saved?.position);
+  if(restored) {
+    Object.assign(camera,restored);
+    riding=saved.position.riding;
+    survey=saved.position.survey;
+    if(camera.boat) seatedView(camera.boat);
+    syncRide();
+    updateDoor();
+    updateBoatAction();
+  }
+  pads.restorePaces(saved?.paces);
+  const render=webgl && renderer(canvas);
+  const clock=estateClock(params);
+  resumeClock(clock,saved?.clock);
+  const snapshot=()=>({
+    position:position(camera,riding,survey),paces:pads.paces(),
+    clock:{minutes:clock.minutes,running:clock.running,speed:clock.speed},
+    map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
+    panel:plan.open?'map':settingsDialog.open?'settings':dialog.open?'guide':
+      !$('#time-panel').hidden?'time':null,
+    advanced:settingsDialog.querySelector('details').open
+  });
+  if(!webgl) {
     updateMap.browse();
+    updateMap.restore(saved?.map,survey);
+    rememberVisit(snapshot);
     return;
   }
-  buildPark(); buildPalace();
-  const render=renderer(canvas);
-  const clock=estateClock(params);
+  updateMap.restore(saved?.map,survey);
   const updateTime=timeControls(clock,resetInput);
   const visibility=()=>clock.setHidden(document.hidden);
   visibility();
@@ -362,11 +388,16 @@ export function start() {
     requestAnimationFrame(frame);
   }
   frame(performance.now());
-  if(params.has('map')) updateMap.open(params.get('map'));
-  else if(params.has('settings')) {
+  if(saved?.hidden===true) document.body.classList.add('hide');
+  if(saved?.advanced===true) settingsDialog.querySelector('details').open=true;
+  const panel=saved?saved.panel:params.has('map')?'map':params.has('settings')?'settings':null;
+  if(panel==='map' && !plan.open) updateMap.open(params.get('map')||'estate');
+  else if(panel==='settings') {
     settingsButton.click();
-    if(params.get('settings')==='advanced') settingsDialog.querySelector('details').open=true;
-  }
+    if(!saved && params.get('settings')==='advanced') settingsDialog.querySelector('details').open=true;
+  } else if(panel==='guide') help();
+  else if(panel==='time') $('#time-toggle').click();
+  rememberVisit(snapshot);
 }
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
 canvas.addEventListener('webglcontextrestored',()=>location.reload());

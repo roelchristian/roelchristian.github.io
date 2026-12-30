@@ -406,12 +406,13 @@ export function estateMap(camera,go,resetInput) {
   let viewport,ids=[],previous='',focus=-1,mapOnly=false,lastSurvey=false;
   let dots=[],directoryKey='',results=[],savedView=null;
   // An indoor wheel adjustment must leave the outdoor zoom intact.
+  const maxSpan=4640;
   let manualSpan, indoorSpan, lastInterior;
   const miniSpan=()=>manualSpan??(lastSurvey?1150:215+175*fall(115,315,camera.z));
   mini.onwheel=e=>{
     e.preventDefault();
     if(lastInterior) indoorSpan=Math.max(10,Math.min(55,indoorSpan/wheelFactor(e.deltaY)));
-    else manualSpan=Math.max(90,Math.min(4640,miniSpan()/wheelFactor(e.deltaY)));
+    else manualSpan=Math.max(90,Math.min(maxSpan,miniSpan()/wheelFactor(e.deltaY)));
     previous='';
     update(lastSurvey);
   };
@@ -446,7 +447,7 @@ export function estateMap(camera,go,resetInput) {
       plan.close();
       go(i);
     }else{
-      Object.assign(camera,views[i]);
+      go(i);
       lastSurvey=!!views[i].y;
       centreHere();
     }
@@ -576,7 +577,7 @@ export function estateMap(camera,go,resetInput) {
       pin.hidden=false;
     });
   }
-  const minimum=()=>Math.min(sheet.clientWidth/4640,sheet.clientHeight/4640);
+  const minimum=()=>Math.min(sheet.clientWidth/maxSpan,sheet.clientHeight/maxSpan);
   function zoom(factor,dx=0,dy=0) {
     const old=viewport.scale;
     viewport.scale=Math.max(minimum(),Math.min(10,old*factor));
@@ -716,6 +717,37 @@ export function estateMap(camera,go,resetInput) {
     if($('#location span').textContent!==name) $('#location span').textContent=name;
     if(!mini.hidden) draw(panel,camera,null,building?indoorSpan:miniSpan(),cache,building);
   }
+  // Save the distance across the short side, independent of screen size.
+  update.snapshot=()=>{
+    const spanOf=v=>v && {x:v.x,z:v.z,span:(size||Math.min(sheet.clientWidth,sheet.clientHeight))/v.scale};
+    return {manualSpan,indoorSpan,building:lastInterior,
+      open:plan.open && {view:spanOf(viewport),prior:spanOf(savedView),
+        query:search.value,scroll:list.scrollTop}};
+  };
+  update.restore=(saved,survey)=>{
+    if(!saved) return;
+    lastSurvey=survey;
+    if(saved.manualSpan>=90 && saved.manualSpan<=maxSpan && Number.isFinite(saved.manualSpan))
+      manualSpan=saved.manualSpan;
+    if(saved.building && saved.building===indoorTitle(camera,survey) &&
+       Number.isFinite(saved.indoorSpan) && saved.indoorSpan>=10 && saved.indoorSpan<=55) {
+      lastInterior=saved.building;
+      indoorSpan=saved.indoorSpan;
+    }
+    previous='';
+    const state=saved.open;
+    const valid=v=>v && [v.x,v.z,v.span].every(Number.isFinite) && v.span>0;
+    if(!valid(state?.view)) return;
+    if(!plan.open) open('estate');
+    const unpack=({x,z,span})=>({x,z,scale:Math.min(10,Math.min(sheet.clientWidth,sheet.clientHeight)/span)});
+    search.value=typeof state.query==='string'?state.query:'';
+    results=matches(search.value);
+    savedView=valid(state.prior)?unpack(state.prior):null;
+    viewport=unpack(state.view);
+    viewport.plate=onPlate(search.value);
+    paint();
+    if(Number.isFinite(state.scroll)) list.scrollTop=state.scroll;
+  };
   update.visit=visit;
   update.open=name=>{if(Object.hasOwn(areas,name)) open(name);};
   update.browse=()=>{

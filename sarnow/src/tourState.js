@@ -1,0 +1,96 @@
+// A visit belongs to one tab. New links should still open at the place
+// and time they request, even when the link itself is later refreshed.
+import {valleyLimit} from './valleyPlan.js';
+import {canStand,ground,terrain,views,onIsland} from './estate.js';
+import {insidePalace} from './palaceAccess.js';
+import {inNave,latin,greek} from './churchPlan.js';
+import {createBoat,boatClear} from './rowing.js';
+import {eyeHeight} from './travel.js';
+import {speeds} from './daylight.js';
+
+const key='sarnow-tour-v1';
+function address() {
+  const params=new URLSearchParams(location.search);
+  return JSON.stringify([location.pathname,...['view','ride','time','lapse','map','settings'].map(k=>params.get(k))]);
+}
+export function readVisit() {
+  try {
+    const reload=performance.getEntriesByType('navigation')[0]?.type==='reload';
+    if(!reload && !new URLSearchParams(location.search).has('retry')) return;
+    const saved=JSON.parse(sessionStorage.getItem(key));
+    if(saved?.url===address()) return saved;
+  } catch {} // Storage is optional.
+}
+
+export function rememberVisit(snapshot) {
+  const url=address();
+  let last;
+  function save() {
+    try {
+      const text=JSON.stringify({url,...snapshot()});
+      if(text!==last) sessionStorage.setItem(key,text);
+      last=text;
+    } catch {} // A full or inaccessible store must never interrupt the walk.
+  }
+  save();
+  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) save();});
+  document.getElementById('world').addEventListener('webglcontextlost',save);
+  // A discarded tab may get no final event. Keep storage out of the frame loop.
+  setInterval(()=>{if(!document.hidden) save();},2000);
+}
+
+export function position(camera,riding,survey) {
+  const {x,z,yaw,pitch,label,parish,inPalace}=camera;
+  const b=camera.boats.find(boat=>!boat.home);
+  return {x,z,yaw,pitch,label,riding,survey,inPalace,parish:parish?.label,
+    skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
+}
+
+// Reconstruct references to the current floor plan and boat models. Recheck
+// the spot against today's walls, trees and banks before putting the visitor there.
+export function resumePosition(saved) {
+  if(!saved) return;
+  const {x,z,yaw,pitch,label,riding,survey,inPalace,skiff}=saved;
+  if(![x,z,yaw,pitch].every(Number.isFinite) || Math.max(Math.abs(x),Math.abs(z))>valleyLimit ||
+     pitch< -1.48 || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
+  const view=views.find(v=>v.label===label);
+  const parish=[latin,greek].find(p=>p.label===saved.parish) || null;
+  if(!view || (saved.parish && !parish) || (survey && !view.y)) return;
+  if(skiff && (survey || riding || parish || inPalace)) return;
+  const boats=[createBoat(),createBoat(true)];
+  let boat=null;
+  if(skiff) {
+    if(typeof skiff.inside!=='boolean' || typeof skiff.aboard!=='boolean' ||
+       ![skiff.x,skiff.z,skiff.yaw,skiff.stroke].every(Number.isFinite)) return;
+    const b=boats[Number(skiff.inside)];
+    if(skiff.aboard) {
+      if(!boatClear(b,skiff.x,skiff.z)) return;
+      boat=b;
+    } else if(!onIsland(x,z)) return;
+    Object.assign(b,{home:false,aboard:skiff.aboard,x:skiff.x,z:skiff.z,yaw:skiff.yaw,stroke:skiff.stroke});
+  }
+  if([survey,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inPalace||parish))) return;
+  let y;
+  if(survey) y=view.y;
+  else if(boat) y=1.19;
+  else if(inPalace) {
+    if(!insidePalace(x,z)) return;
+    y=22+eyeHeight(false);
+  } else if(parish) {
+    if(!inNave(x,z,parish)) return;
+    y=terrain(parish.x,parish.z)+parish.floor+eyeHeight(false);
+  } else {
+    if(!canStand(x,z,riding)) return;
+    y=ground(x,z)+eyeHeight(riding);
+  }
+  return {x,y,z,yaw,pitch,label,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat};
+}
+
+export function resumeClock(clock,saved) {
+  if(!saved || !Number.isFinite(saved.minutes) || !speeds.includes(saved.speed) ||
+     typeof saved.running!=='boolean') return;
+  clock.setMinutes(saved.minutes);
+  clock.setSpeed(saved.speed);
+  clock.setRunning(saved.running);
+}

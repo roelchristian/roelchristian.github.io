@@ -61,7 +61,7 @@ const structures=[
   [pier.x-3,pier.x+3,pier.z-1,pier.z+1],
   [pier.x-1,pier.x+1,pier.z+1,pier.z+11.5]
 ];
-function clear(boat,x,z) {
+export function boatClear(boat,x,z) {
   // The wavy shoreline can change faster than a metre per metre. Keep
   // extra clearance there, and use bed elevation for the interior island.
   if(shore(x,z)>-5.8 || terrain(x,z)>-.85) return false;
@@ -87,7 +87,7 @@ export function stepBoat(boat,dt,forward=0,turn=0) {
     const advance=(boat.speed+old)*h/2;
     if(!advance) continue;
     const x=boat.x+Math.sin(yaw)*advance, z=boat.z-Math.cos(yaw)*advance;
-    if(!clear(boat,x,z)) {
+    if(!boatClear(boat,x,z)) {
       boat.speed=0;
       continue;
     }

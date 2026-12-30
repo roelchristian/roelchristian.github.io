@@ -187,7 +187,13 @@ export function walkingPads(camera) {
   };
   document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;
     if(rowing) camera.yaw=camera.boat.yaw;};
-  return {clear,setVisible,setMounted,setShift,setWater,changeFootPace,read(dt) {
+  function restorePaces(saved) {
+    if(Number.isInteger(saved?.footPace) && foot[saved.footPace]) footPace=saved.footPace;
+    if(Number.isInteger(saved?.horsePace) && saddle[saved.horsePace]) horsePace=saved.horsePace;
+    updatePace();
+  }
+  return {clear,setVisible,setMounted,setShift,setWater,changeFootPace,
+    paces:()=>({footPace,horsePace}),restorePaces,read(dt) {
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);
     const i=current();
     return {x,y,turn,tilt,footPace:mounted||survey?footPace:i,
