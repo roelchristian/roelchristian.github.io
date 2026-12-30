@@ -67,7 +67,7 @@ function outbuilding([kind,x,z,w,d,h,bays]) {
   const base=terrain(x,z), angle=long?0:Math.PI/2;
   const {block,roof,bay}=frame(x,base,z,angle);
   const yard=['shed','stable','carriage','coach','harness'].includes(kind);
-  const two=kind==='annexe', lime=kind==='gardener'||kind==='lodge';
+  const two=kind==='annexe', lime=kind==='gardener';
   block(0,-.52,0,W,h+.52,D,yard?0xd2b188:lime?cream:0xe5c9a6);
   block(0,-.58,0,W+.15,.99,D+.15,plinth);
   block(0,h-.43,0,W+.46,.33,D+.46,trim);

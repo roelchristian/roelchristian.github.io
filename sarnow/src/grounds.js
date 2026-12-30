@@ -91,7 +91,6 @@ export const fromHill=(x,z)=>[(x-house.x)*c+(z-house.z)*s,(z-house.z)*c-(x-house
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
-  ['lodge',-19,-59.8,9.4,5.7,4.1,3],['lodge',19,-59.8,9.4,5.7,4.1,3],
   ['gardener',-58,3.25,11,14,5.2,4],
   ['stove',-75.6,26,12,15,4.4,4],
   ['store',-87,32.2,4,5.6,3.3,2],

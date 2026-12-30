@@ -28,6 +28,12 @@ The street plan follows IV, with the two churchyards registered to the position 
 
 The park bridge deck lies 10.8 m below lake level. The gate lies about 6.5 m below it, and the palace terrace stands 22 m above it. The intervening grades are approximate. The water level through the lower mill is simplified, with the fall modelled downstream. The wheel turns unless reduced motion is enabled. The parterre fountain follows the plan on XVIII, with a coping 8.70 m in diameter and twelve radial jets. Its elevation is inferred. The single bowl rises 1.57 m and the central spray reaches 2.43 m above the gravel.
 
+### Atlas revision · 30 December 2026
+
+The east court is open between the iron screen and the palace wings. Retain the stone gate piers and oval carriage sweep. The only paired gate lodges are at the main park entrance.
+
+For the next English and German editions, check Plate XVIII and all related estate plans, views and keys against this arrangement. Omit the two former 9.4 × 5.7 m buildings centred at (−19, −59.8) and (19, −59.8) in model metres. Apply the same correction to the individual sheets.
+
 ## Code
 
 | Module in src | Responsibility |
@@ -35,7 +41,7 @@ The park bridge deck lies 10.8 m below lake level. The gate lies about 6.5 m bel
 | estate.js | Metre coordinates, terrain, shoreline, collision and saved views |
 | grounds.js | Plate XVIII road centrelines, buildings, gardens and walls shared with the map |
 | chapelPlan.js | Chapel, porch, sacristy and rectory footprints shared by the model, map and collision checks |
-| buildings.js | Chapel, rectory, lake house, orangery, service buildings, lodges, crossings and planting |
+| buildings.js | Chapel, rectory, lake house, orangery, service buildings, crossings and planting |
 | palace.js | Repeated bays, roof geometry, portal, terrace and shared window details |
 | park.js | Terrain mesh, woodland, reed beds and formal planting |
 | fountain.js | Parterre basin, bowl and jets |
