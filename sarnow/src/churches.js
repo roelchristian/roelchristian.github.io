@@ -75,7 +75,7 @@ function latinChurch() {
   f.bay(8.45,1.47,-10.89,1.06,1.94,-1);
   west.bay(-8.91,.04,-12.44,1.22,2.29,-1,'door');
   // The bell chamber clears the nave ridge (17.89 m) on all four sides.
-  const u=-14.2, bellFloor=17.02, eaves=bellFloor+9.41;
+  const u=-14.2, bellFloor=18.52, eaves=bellFloor+9.41;
   block(u,-1.55,0,6.6,eaves+1.24,7.6,lime);
   for(const [y,h,col] of [[-1.55,2.29,stone],[10.02,.42,cream],[bellFloor,.42,cream],
                            [eaves-.93,.69,cream],[eaves-.24,.22,stone]])
@@ -83,11 +83,11 @@ function latinChurch() {
   for(const s of [-1,1]) {
     for(const t of [-1,1]) block(u+s*3,.65,t*3.52,.74,eaves-1.58,.73,cream);
     light(f,u,3.8*s,s,2.95,1.74,4.65);
-    light(f,u-1.12,3.8*s,s,12.07,1.05,3.1);
+    light(f,u-1.12,3.8*s,s,12.82,1.05,3.1);
     light(f,u,3.8*s,s,bellFloor+2.05,1.88,4.22,true);
     light(west,0,-u+s*3.3,s,bellFloor+2.05,1.88,4.22,true);
   }
-  light(west,0,17.5,1,12.07,1.25,3.1);
+  light(west,0,17.5,1,12.82,1.25,3.1);
   light(west,0,17.5,1,5.75,1.75,3.31);
   west.bay(0,.09,17.5,2.52,3.85,1,'door');
   for(const s of [-1,1]) west.block(s*1.64,.01,17.78,.5,4.2,.68,cream);

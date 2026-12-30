@@ -212,7 +212,7 @@ export const views=[
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
   {label:'Park bridge',x:-616,z:-154,yaw:-1.48,pitch:.065},
   {label:'Well',x:-676.62,z:-114.11,yaw:-2.08,pitch:.12},
-  {label:'Latin church',x:-712,z:-57,yaw:-1.25,pitch:.21},
+  {label:'Latin church',x:-712,z:-57,yaw:-1.25,pitch:.26},
   {label:'Cerkiew',x:-713,z:-86,yaw:.025,pitch:.21},
   {label:'Inn',x:-653.32,z:-159.74,yaw:-.97,pitch:.095},
   {label:'Drohobycz road',x:-596,z:-240,yaw:-2.42,pitch:.058},
