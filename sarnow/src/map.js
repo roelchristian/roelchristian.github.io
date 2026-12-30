@@ -1,3 +1,5 @@
+import {t} from './i18n.js';
+import {placeText} from './placeText.js';
 import {court,landing,run,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER} from './hillPlan.js';
@@ -14,7 +16,7 @@ import {valleyLimit,treeLine,boundary,inWoods,clearCentre} from './forestPlan.js
 import {woods,meadows,fields,landViews} from './landPlan.js';
 import {outViews} from './outfarmPlan.js';
 import {edgeViews} from './villageEdgesPlan.js';
-import {indoorMap,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
+import {placeName,indoorMap,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
@@ -127,19 +129,28 @@ export function nearest(point) {
   return best;
 }
 const region=i=>outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
-const normalise=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').trim();
-const onPlate=q=>/^(?:plate )?(?:xxix|29|cart road|b–b′)$/.test(normalise(q));
+const normalise=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/ß/g,'ss').trim();
+const onPlate=q=>/^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
 export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
-  const q=normalise(query);
-  return views.flatMap((view,i)=>{
-    const names=[view.label,view.slug,view.aliases,i===6?'orangerie':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],region(i),i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
+  const q=normalise(query),exact=[],partial=[];
+  views.forEach((view,i)=>{
+    // Keep all three languages searchable even after changing the interface.
+    const labels=[view.label,...(placeText[view.label]??[])];
+    if(labels.some(label=>normalise(label)===q)) {
+      exact.push(i);
+      return;
+    }
+    const area=region(i);
+    const names=[...labels,...(placeText[landmarks[i]]??[]),
+      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,i===6?'orangerie':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
       i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
-    return names.some(name=>name && normalise(name).includes(q))?[i]:[];
+    if(names.some(name=>name && normalise(name).includes(q))) partial.push(i);
   });
+  return exact.concat(partial);
 }
 
 const walk=Array.from({length:48},(_,i)=>{
@@ -652,7 +663,7 @@ export function labelBox(x,y,w,h,width,height,occupied,gap=10) {
 
 export function estateMap(camera,go,resetInput,depart) {
   const $=s=>document.querySelector(s);
-  const mini=$('#minimap'), plan=$('#plan'), toggle=$('#map-toggle');
+  const mini=$('#minimap'), plan=$('#plan');
   const panel=mini.querySelector('canvas'), sheet=$('.sheet canvas');
   const search=$('#search'), list=$('#places'), labels=$('#labels');
   const heading=$('#map-area'),miniArea=$('#mini-area');
@@ -681,6 +692,11 @@ export function estateMap(camera,go,resetInput,depart) {
   };
   const floorPanel=$('#map-floors'),options=$('#floor-options');
   let floors,preview;
+  function labelFloor(button,label) {
+    const compact={Cellars:'Cellars (short)',Ground:'Ground (short)',First:'First (short)',Attic:'Attic (short)'};
+    button.textContent=document.documentElement.lang==='de' && compact[label]?t(compact[label]):t(label);
+    button.title=button.ariaLabel=t(label);
+  }
   function setupFloors() {
     floors=mapFloors(camera,lastSurvey);
     preview=null;
@@ -688,7 +704,7 @@ export function estateMap(camera,go,resetInput,depart) {
     options.replaceChildren();
     floors?.levels.forEach(({label},i)=>{
       const button=document.createElement('button');
-      button.textContent=label;
+      labelFloor(button,label);
       button.setAttribute('aria-current',i===floors.current);
       button.setAttribute('aria-pressed',i===floors.current);
       button.onclick=()=>selectFloor(i);
@@ -762,14 +778,14 @@ export function estateMap(camera,go,resetInput,depart) {
   function directory(w,h,building) {
     const span=Math.min(w,h)/viewport.scale;
     const localFloor=localPlan(building,w,h);
-    const title=viewport.plate?'Plate XXIX · Cart road':localFloor?building.title:areaTitle(viewport,span);
+    const title=viewport.plate?t('Plate XXIX · Cart road'):placeName(localFloor?building.title:areaTitle(viewport,span));
     if(heading.textContent!==title) heading.textContent=title;
     if(!mapOnly) {
       const room=building?.garden?glassRoom(camera.x,camera.z).name:camera.service?serviceRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inSee?seeRoom(camera):'';
-      $('#map-note').textContent=viewport.plate?'Plate XXIX · Cart road B–B′ · 1 m contours':
-        localFloor && building.preview?'Select the target to return to your floor.':
-        localFloor?(room?room+' · ':'')+'Zoom out to see more of the estate.':
-        'Zoom in for more viewpoints. Select a place to go there.';
+      $('#map-note').textContent=viewport.plate?t('Plate XXIX · Cart road B–B′ · 1 m contours'):
+        localFloor && building.preview?t('Select the target to return to your floor.'):
+        localFloor?(room?placeName(room)+' · ':'')+t('Zoom out to see more of the estate.'):
+        t('Zoom in for more viewpoints. Select a place to go there.');
     }
     const q=search.value.trim();
     const next=q?results:visibleViews(viewport,w/viewport.scale,h/viewport.scale);
@@ -788,13 +804,13 @@ export function estateMap(camera,go,resetInput,depart) {
     for(const i of ids) {
       const {row,pin}=entries[i];
       row.hidden=false;
-      pin.textContent=row.textContent=(broad && landmarks[i])||views[i].label;
+      pin.textContent=row.textContent=t((broad && landmarks[i])||views[i].label);
       row.setAttribute('aria-current',distance(camera,views[i])<4);
       list.append(row);
     }
     if(!ids.length) {
       const empty=document.createElement('p');
-      empty.textContent=q?'No places found.':'No viewpoints here. Zoom out or drag the map.';
+      empty.textContent=t(q?'No places found.':'No viewpoints here. Zoom out or drag the map.');
       list.append(empty);
     }
     list.scrollTop=0;
@@ -1011,7 +1027,6 @@ export function estateMap(camera,go,resetInput,depart) {
   update.setMinimap=visible=>{
     if(visible===!mini.hidden) return;
     mini.hidden=!visible;
-    toggle.setAttribute('aria-pressed',visible);
     previous='';
   };
   plan.oncancel=e=>{if(mapOnly)e.preventDefault();};
@@ -1038,6 +1053,16 @@ export function estateMap(camera,go,resetInput,depart) {
     paint();
   });
   document.fonts.ready.then(()=>{previous='';cache.scale=null;paint();});
+  const mapOnlyNote='Map only. The 3D walk requires WebGL 2.';
+  document.addEventListener('sarnowlanguage',()=>{
+    directoryKey=previous='';
+    if(plan.open) {
+      floors?.levels.forEach(({label},i)=>labelFloor(options.children[i],label));
+      const note=$('#map-note');
+      if(mapOnly && !note.querySelector('a')) note.textContent=t(mapOnlyNote);
+      paint();
+    } else if(Number.isFinite(camera.x) && Number.isFinite(camera.z)) update(lastSurvey);
+  });
   let lakeFrozen=false;
   function update(survey) {
     if(lakeFrozen!==camera.lakeFrozen) {
@@ -1060,19 +1085,19 @@ export function estateMap(camera,go,resetInput,depart) {
     }
     const find=camera.wayside,range=find?distance(camera,find):Infinity;
     const span=miniSpan();
-    const title=find && span<wideSpan?(range<=readAt?find.title:'✦ '+Math.ceil(range)+' m'):building||areaTitle(camera,span,i);
+    const title=find && span<wideSpan?(range<=readAt?t(find.title):'✦ '+Math.ceil(range)+' m'):placeName(building||areaTitle(camera,span,i));
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
-      mini.setAttribute('aria-label','Open map · '+title);
+      mini.setAttribute('aria-label',t('Open map')+' · '+title);
     }
-    const name=range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
+    const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
       Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-run?
         (camera.z>=court.z-landing?'Court landing':'Court steps'):
       camera.x> -68 && camera.x< -47 && camera.z> -7 && camera.z<17.5?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':
       Math.abs(camera.x)<6.45 && camera.z>=westFoot && camera.z<=87.5?'Parterre':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
-      parishPlace(camera) || (distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i));
+      parishPlace(camera) || (distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i)));
     if($('#location span').textContent!==name) $('#location span').textContent=name;
     if(!mini.hidden) draw(panel,camera,null,building?indoorSpan:span,cache,building);
   }
@@ -1113,7 +1138,7 @@ export function estateMap(camera,go,resetInput,depart) {
   update.browse=()=>{
     mapOnly=true;
     document.body.classList.add('browse');
-    $('#map-note').textContent='Map only. The 3D walk requires WebGL 2.';
+    $('#map-note').textContent=t(mapOnlyNote);
     const requested=new URLSearchParams(location.search).get('map');
     lastSurvey=!!views[current()].y;
     open(Object.hasOwn(areas,requested)?requested:'here');

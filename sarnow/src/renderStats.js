@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 // Count work submitted to WebGL, including instances and all offscreen
 // passes. One multi-draw is one API call, with several index ranges.
 // Keep the native context untouched and never read pixels or wait on it.
@@ -49,10 +50,10 @@ export function renderStats(panel) {
     start=last=undefined;
     painted=-Infinity;
     samples.length=calls=vertices=0;
-    rate.textContent='— FPS';
-    peak.textContent='Peak — ms';
-    geometry.textContent='— calls · — triangles';
-    size.textContent='Measuring…';
+    rate.textContent=t('— FPS');
+    peak.textContent=t('Peak — ms');
+    geometry.textContent=t('— calls · — triangles');
+    size.textContent=t('Measuring…');
   }
   function paint(now) {
     if(now-painted<250) return;
@@ -70,9 +71,9 @@ export function renderStats(panel) {
     const idle=!waiting && now-last>650;
     const until=waiting && now-start>250?now:last;
     const fps=n?1000*n/Math.max(1,until-samples[0].start):0;
-    rate.textContent=idle?'Idle':!n?'— FPS':fps.toFixed(fps<10?1:0)+' FPS';
-    peak.textContent=idle?'Peak — ms':'Peak '+ms(longest)+' ms';
-    if(n) geometry.textContent=compact(draws/n)+' calls · '+compact(tris/n)+' triangles';
+    rate.textContent=t(idle?'Idle':!n?'— FPS':fps.toFixed(fps<10?1:0)+' FPS');
+    peak.textContent=t(idle?'Peak — ms':'Peak '+ms(longest)+' ms');
+    if(n) geometry.textContent=t(compact(draws/n)+' calls · '+compact(tris/n)+' triangles');
     size.textContent=dimensions;
   }
   reset();

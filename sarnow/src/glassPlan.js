@@ -118,7 +118,7 @@ export const gardenViews=[
   ['coal-store','Coal store',-85.74,32.2,-.89,-.36]
 ].map(([slug,label,x,z,yaw,pitch,aliases])=>({slug,label,x,z,yaw,pitch,aliases}));
 
-export function gardenMap(ctx,c,camera,scale,inset) {
+export function gardenMap(ctx,c,camera,scale,inset,translate=name=>name) {
   ctx.translate(camera.z,-camera.x);
   const rect=(b,ink)=>{ctx.fillStyle=ink;ctx.fillRect(-b.z-b.d/2,b.x-b.w/2,b.d,b.w);};
   for(const site of houses) rect(site,c.halo);
@@ -137,7 +137,7 @@ export function gardenMap(ctx,c,camera,scale,inset) {
     for(const b of houses) {
       if(b.key==='vine' || (b.key==='store' && scale<10)) continue;
       ctx.font=(Math.min(12/scale,b.d*.092))+'px sans-serif';
-      ctx.fillText(b.name,-b.z,b.x,b.d*.91);
+      ctx.fillText(translate(b.name),-b.z,b.x,b.d*.91);
     }
   }
 }

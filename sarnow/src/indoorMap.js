@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
 import {openingAt,court,going,run} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
@@ -24,6 +25,12 @@ import {cryptWalls,cryptFurniture} from './gardenCrypt.js';
 import {vaultWalls,vaultFurniture,vaultStair} from './familyVault.js';
 import {funeralWalls,funeralFurniture} from './funeraryChapel.js';
 import {latin,greek,pewRows,family,chapelDoors,crypt,funeral,vault} from './churchPlan.js';
+
+// Localise only at display time. Floor previews and saved zoom use the
+// original names as keys, including the palace room number and separator.
+export function placeName(label) {
+  return label?.includes(' · ')?label.split(' · ').map(t).join(' · '):t(label);
+}
 
 // Ground-floor schedule, Plate XXXI. Keys can occur more than once.
 export const rooms=[
@@ -487,7 +494,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   const site=camera.parish;
   ctx.save();
   ctx.scale(scale,scale);
-  if(glassRoom(camera.x,camera.z)) { gardenMap(ctx,c,camera,scale,inset); ctx.restore(); return; }
+  if(glassRoom(camera.x,camera.z)) { gardenMap(ctx,c,camera,scale,inset,placeName); ctx.restore(); return; }
   if(camera.service) { serviceMap(ctx,c,camera); ctx.restore(); return; }
   if(camera.inSee) { seeMap(ctx,c,camera); ctx.restore(); return; }
   const island=atBelvedere(camera.x,camera.z);

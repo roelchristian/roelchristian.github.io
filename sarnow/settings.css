@@ -1,23 +1,40 @@
 #settings {
   --inset:clamp(14px,5vw,24px);
-  padding:0; width:min(420px,94vw); max-height:92vh; max-height:92dvh;
+  padding:0; width:min(428px,94vw); height:756px; max-height:92vh; max-height:92dvh;
   font-size:15px; overflow:hidden;
 }
 #settings[open] { display:flex; flex-direction:column }
-.settings-head,.settings-buttons,#settings summary,.setting-switch {
+.settings-head,.settings-buttons,.setting-language,.setting-switch {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
 }
 .settings-head { padding:14px var(--inset) 10px }
-.settings-body { padding:2px var(--inset) 16px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
+.settings-pages { display:flex; gap:3px; padding:0 var(--inset) 10px; border-bottom:1px solid var(--line) }
+.settings-pages button,.settings-tools button {
+  flex:1 1 auto; padding:6px 9px; min-height:40px; font-size:14px; line-height:1.2; font-weight:600;
+  color:var(--text2); border-radius:11px; overflow-wrap:anywhere; text-wrap:balance;
+}
+.browse #settings [data-page=time] { display:none }
+.settings-pages button:hover,.settings-tools button { background:var(--subtle); color:var(--ink) }
+.settings-pages button[aria-pressed=true] { color:var(--on-accent); background:var(--accent) }
+.settings-tools { display:flex; gap:9px; margin-top:12px }
+.settings-tools button { display:flex; align-items:center; justify-content:center; gap:8px }
+.settings-tools button:hover { background:var(--line) }
+.settings-tools svg { width:16px; flex:none }
+.setting-language { font-weight:600; margin-bottom:14px }
+.setting-language select {
+  padding:6px 10px; min-height:38px; border:1px solid var(--line); border-radius:10px;
+  font:inherit; font-weight:500; color:var(--ink); background:var(--surface); cursor:pointer;
+}
+.settings-body { flex:1; padding:14px var(--inset); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
 #settings fieldset { padding:0; margin:0 0 10px; border:0; min-width:0 }
 #settings legend { width:100%; padding:0; margin-bottom:8px; font-weight:600 }
 #settings output { float:right; font-size:14px; font-weight:500; color:var(--text2); font-variant-numeric:tabular-nums }
 #settings input { margin:0; cursor:pointer }
 #settings .choices { display:flex; gap:2px; padding:4px; background:var(--subtle); border-radius:13px }
-#settings .choices label { position:relative; flex:1; cursor:pointer }
+#settings .choices label { position:relative; flex:1; min-width:0; cursor:pointer }
 #settings .choices input { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
 #settings .choices span {
-  display:grid; place-items:center; height:36px; border-radius:9px;
+  display:grid; place-items:center; min-height:36px; border-radius:9px; text-align:center; overflow-wrap:anywhere;
   font-weight:600; font-size:14px; color:var(--text2);
 }
 #settings .choices input:focus-visible + span { outline:3px solid #3998ed; outline-offset:2px }
@@ -35,17 +52,9 @@
 .setting-switch input::before { content:''; display:block; width:18px; height:18px; background:white; border-radius:50% }
 .setting-switch input:checked { background:var(--accent) }
 .setting-switch input:checked::before { transform:translateX(16px); background:var(--on-accent) }
-#settings summary { cursor:pointer; list-style:none; min-height:48px; font-weight:600 }
-#settings summary::-webkit-details-marker { display:none }
-#settings summary small { margin-left:auto; color:var(--text2); font-weight:400 }
-#settings summary svg { margin-right:10px }
-#settings details[open] summary small { display:none }
-#settings details[open] svg { transform:rotate(180deg) }
-#settings details[open] summary { margin-bottom:4px }
-#settings details .setting-switch { margin-bottom:12px }
 #graphics-status { display:block; margin-bottom:10px; color:var(--text2); white-space:pre-line; overflow-wrap:anywhere }
 #retry-graphics:not([hidden]) { display:inline-block; margin-bottom:14px; color:var(--teal); font-weight:600 }
-#settings details legend { font-weight:400 }
+#settings-advanced .setting-switch { margin-bottom:10px }
 #settings .coats { gap:10px; padding:3px; background:none }
 #settings .coats span {
   height:40px; box-shadow:inset 0 0 0 1px #0002;
@@ -55,19 +64,31 @@
 #settings .coats input:focus-visible + span { box-shadow:inset 0 0 0 3px white,inset 0 0 0 5px #222 }
 .setting-range { margin-top:12px }
 .setting-range input { display:block; width:100%; height:34px; accent-color:var(--accent) }
-.settings-buttons { border-top:1px solid var(--line); padding-top:12px }
+.settings-buttons { border-top:1px solid var(--line); padding:12px var(--inset) }
 .settings-buttons button { border-radius:12px; font-size:14px; font-weight:600; min-height:42px }
 #settings .reset { color:var(--text2) }
 #settings .reset:hover { color:var(--ink) }
 #settings .done { padding-inline:24px; background:var(--ink); color:var(--surface) }
+@media (max-width:420px) {
+  #settings { --inset:12px; max-width:96vw }
+  .settings-pages button { padding-inline:4px; font-size:13px }
+  #settings .appearance .choices span { font-size:13px }
+}
+@media (max-height:520px) {
+  #settings { max-height:98dvh }
+  .settings-head,.settings-body,.settings-buttons { padding-block:6px }
+  .settings-pages { padding-bottom:5px }
+  .settings-pages button,.settings-buttons button { min-height:34px }
+}
 @media (forced-colors:active) {
+  .settings-pages button[aria-pressed=true] { outline:2px solid Highlight }
   .setting-switch input { appearance:auto }
   .setting-switch input::before { display:none }
   #settings .coats span { forced-color-adjust:none }
   #settings .choices input:checked + span { outline:2px solid Highlight }
 }
 @media (min-width:900px) {
-  #settings { margin-right:var(--edge); width:min(400px,38vw) }
+  #settings { margin-right:var(--edge); width:min(428px,44vw) }
   #settings::backdrop { background:#10161c25; backdrop-filter:none; -webkit-backdrop-filter:none }
 }
 #settings .coats .coat-grey {

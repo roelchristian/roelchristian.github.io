@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {prospect} from './carpathians.js';
 import {groups,centre,daylight,inSeason} from './airGroups.js';
 import {BELWEDER as hill} from './hillPlan.js';
@@ -140,7 +141,7 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
       if(selected===3) {
         if(!inSeason(groups[flock],weather.day)) flock=(flock+1)%groups.length;
         const group=groups[flock],awake=daylight(weather.day,minutes);
-        const text=awake?group.name+' · '+group.count:'Birds roosting until dawn';
+        const text=awake?t(group.name)+' · '+group.count:t('Birds roosting until dawn');
         if(label.textContent!==text) label.textContent=text;
         view.followBirds=awake?group.kind:null;
         if(awake) {

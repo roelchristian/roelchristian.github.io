@@ -9,6 +9,13 @@
   <link rel="preload" as="image" href="./arms.svg">
   <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/IBMPlexSans.ttf">
   <script>
+    // The loading screen appears before the tour modules arrive.
+    let initialLanguage=new URLSearchParams(location.search).get('lang');
+    if(!['en','pl','de'].includes(initialLanguage)) {
+      try {initialLanguage=JSON.parse(localStorage.getItem('sarnow-settings'))?.language;} catch {}
+    }
+    if(initialLanguage==='pl'||initialLanguage==='de') document.documentElement.lang=initialLanguage;
+    const loadingCopy=(en,pl,de)=>initialLanguage==='pl'?pl:initialLanguage==='de'?de:en;
     // Apply the saved appearance before the first paint.
     const themeKey='sarnow-appearance';
     const systemDark=matchMedia('(prefers-color-scheme: dark)');
@@ -21,17 +28,14 @@
       const dark=appearance==='dark'||(appearance==='system'&&systemDark.matches);
       document.documentElement.dataset.theme=dark?'dark':'light';
       document.querySelector('meta[name=theme-color]').content=dark?'#1e1f22':'#f6f9f7';
-      document.querySelectorAll('[data-mode]').forEach(button=>{
-        button.setAttribute('aria-pressed',button.dataset.mode===appearance);
-      });
       document.documentElement.dataset.appearance=appearance;
       window.dispatchEvent(new Event('themechange'));
     }
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=rosarium-1">
-  <link rel="stylesheet" href="./settings.css?v=rosarium-1">
+  <link rel="stylesheet" href="./style.css?v=tour-languages-2">
+  <link rel="stylesheet" href="./settings.css?v=tour-languages-2">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -70,12 +74,6 @@
   <div class="actions">
     <button id="ride-toggle" aria-label="Horseback" aria-pressed="false" aria-keyshortcuts="R" title="Ride a horse (R)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21c0-10-3-16-10-16.5L8 2v4l-5 7.5q-1 1.5.5 2.5l1.5 1q1 .7 2.4-.5L10 14q3 0 4-3M13 13c0 4-4 4.5-4 8M8.5 9h.2M5 11l4 4"/></svg>
-    </button>
-    <button id="map-toggle" aria-label="Minimap" aria-pressed="true" aria-controls="minimap" title="Show or hide minimap">
-      <svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19 M15 5V22"/></svg>
-    </button>
-    <button id="pad-toggle" aria-label="On-screen controls" aria-pressed="false" aria-controls="pads" title="On-screen controls (C)">
-      <svg viewBox="0 0 24 24"><path d="M7 5H17Q20 5 21 10L23 18Q22 22 18 19L15 16H9L6 19Q2 22 1 18L3 10Q4 5 7 5Z M5 11H11 M8 8V14 M15 12H17 M18 9H20"/></svg>
     </button>
     <button id="journal-toggle" aria-label="Discoveries journal" aria-haspopup="dialog" aria-controls="journal" aria-keyshortcuts="J" title="Discoveries journal (J)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21a2 2 0 0 1 0-4h15V3H5a2 2 0 0 0-2 2v14M5 21h15m-1-4v4M7 3v14"/><path d="m13.5 6 .95 3.05L17.5 10l-3.05.95L13.5 14l-.95-3.05L9.5 10l3.05-.95Z" stroke-width="1.35"/></svg>
@@ -151,7 +149,7 @@
       <button id="location" aria-haspopup="dialog" aria-controls="plan" title="Choose a destination">
         <span>Parterre</span><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
       </button>
-      <button id="time-toggle" class="running" aria-controls="time-panel" aria-expanded="false" aria-keyshortcuts="T" title="Date, season and time (T)">
+      <button id="time-toggle" class="running" aria-haspopup="dialog" aria-controls="time-panel" aria-expanded="false" aria-keyshortcuts="T" title="Date, season and time (T)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
         <time>15:00</time>
       </button>
@@ -202,11 +200,6 @@
       <button id="overview" title="Show the whole estate" aria-label="Show the whole estate">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
       </button>
-      <div id="themes" role="group" aria-label="Appearance">
-        <button data-mode="light" title="Light" aria-label="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
-        <button data-mode="dark" title="Dark" aria-label="Dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg></button>
-        <button data-mode="system" title="Match system" aria-label="Match system"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg></button>
-      </div>
       <form method="dialog"><button aria-label="Close map" class="close">×</button></form>
     </div>
     <div class="sheet">
@@ -273,6 +266,7 @@
       <dt>Village well</dt><dd>V</dd>
       <dt>On-screen controls</dt><dd>C</dd>
       <dt>Settings</dt><dd>Comma</dd>
+      <dt>Tour controls</dt><dd>H</dd>
       <dt>Full screen</dt><dd>F</dd>
       <dt>Hide interface</dt><dd>Space</dd>
     </dl>
@@ -303,9 +297,6 @@
       try {localStorage.setItem(themeKey,choice);} catch {}
       applyTheme();
     }
-    document.querySelectorAll('[data-mode]').forEach(button=>{
-      button.onclick=()=>setTheme(button.dataset.mode);
-    });
     applyTheme();
 
     // Version the entire graph together. A query on main.js alone does not
@@ -318,9 +309,11 @@
       address.searchParams.set('retry',Date.now());
       location.replace(address);
     }
+    progress.textContent=loadingCopy('Opening Sarnów…','Otwieranie Sarnowa…','Sarnów wird geöffnet…');
+    retry.textContent=loadingCopy('Reload the estate','Wczytaj ponownie','Neu laden');
     retry.onclick=reloadEstate;
     const timer=setTimeout(()=>{
-      progress.textContent='The estate is taking longer than expected.';
+      progress.textContent=loadingCopy('The estate is taking longer than expected.','Wczytywanie trwa dłużej niż zwykle.','Das Laden dauert länger als erwartet.');
       retry.hidden=false;
     },20000);
 
@@ -331,7 +324,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','carpathians','airGroups','birds','birdModels','birdFlight','birdPerches','birdCalls','waterfowl','birdRender','software','raster','graphics','detail','visibility','frameBudget','indoorMesh','interiorView','roomGeometry','renderStats','palaceRender','palaceWorker','palaceGeometry','tourState','daylight','estateEvents','angelus','fireworks','fireworkSound','seasons','weather','lakeMist','thunder','lakeIce','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','atticPlan','attic','cellarPlan','cellars','backStairs','backStairPlan','palacePlan','palaceFirst','library','libraryGallery','palaceRooms','palaceStairs','stateArms','palaceInterior','palaceDoors','palacePortals','palaceThresholds','palacePorch','terraceDoor','halls','greatSaloon','upperHall','centralRooms','mainPassage','salons','northViews','northWing','northKit','northJozef','jozefEffects','northGuests','northFamily','northGround','southWing','southFittings','palaceTextiles','southCount','southCountess','southHouse','southDining','familyChapel','gardenCrypt','funeraryChapel','familyVault','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','lowerPark','parkSeats','parkSpecimens','parkFlora','avenue','map','mapWater','pads','travel','roadFollow','roadRoutes','roadGrade','horse','renderer','shaders','grounds','relief','stableDetails','yardDetails','yardPlan','yardRooms','studPlan','studMotion','studRooms','folwarkPlan','folwarkRooms','chapelPlan','chapel-detail','rose-detail','roseWalk','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','servicePlan','serviceInterior','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','peonies','orangery-detail','glassPlan','estateJoinery','glassRooms','current','waterways','parkBridge','outer','farmPlan','farm','mill','millPlan','millRooms','approach','parkGate','sarnRelief','churches','parishExterior','burialPlan','burialGround','churchPlan','belfry','nave','devotions','statuary','cerkiew','fittings','villagePlan','villageRoomsPlan','villageRooms','civic','innPlan','inn','lettering','houses','telescope','hillPlan','hillWalk','hillLandscape','belweder','valleyPlan','forestPlan','forestFinds','wayside','journal','woodland','canopy','canopyWorker','estateTrees','wind','herbs','groundcover','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges','hearths','roadWear','laundry','domesticPlan','domesticLife','innYardPlan','innMotion','innYard','harvest','harvestSeason'];
+        const modules=['main','i18n','controlText','tourText','placeText','carpathians','airGroups','birds','birdModels','birdFlight','birdPerches','birdCalls','waterfowl','birdRender','software','raster','graphics','detail','visibility','frameBudget','indoorMesh','interiorView','roomGeometry','renderStats','palaceRender','palaceWorker','palaceGeometry','tourState','daylight','estateEvents','angelus','fireworks','fireworkSound','seasons','weather','lakeMist','thunder','lakeIce','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','atticPlan','attic','cellarPlan','cellars','backStairs','backStairPlan','palacePlan','palaceFirst','library','libraryGallery','palaceRooms','palaceStairs','stateArms','palaceInterior','palaceDoors','palacePortals','palaceThresholds','palacePorch','terraceDoor','halls','greatSaloon','upperHall','centralRooms','mainPassage','salons','northViews','northWing','northKit','northJozef','jozefEffects','northGuests','northFamily','northGround','southWing','southFittings','palaceTextiles','southCount','southCountess','southHouse','southDining','familyChapel','gardenCrypt','funeraryChapel','familyVault','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','lowerPark','parkSeats','parkSpecimens','parkFlora','avenue','map','mapWater','pads','travel','roadFollow','roadRoutes','roadGrade','horse','renderer','shaders','grounds','relief','stableDetails','yardDetails','yardPlan','yardRooms','studPlan','studMotion','studRooms','folwarkPlan','folwarkRooms','chapelPlan','chapel-detail','rose-detail','roseWalk','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','servicePlan','serviceInterior','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','peonies','orangery-detail','glassPlan','estateJoinery','glassRooms','current','waterways','parkBridge','outer','farmPlan','farm','mill','millPlan','millRooms','approach','parkGate','sarnRelief','churches','parishExterior','burialPlan','burialGround','churchPlan','belfry','nave','devotions','statuary','cerkiew','fittings','villagePlan','villageRoomsPlan','villageRooms','civic','innPlan','inn','lettering','houses','telescope','hillPlan','hillWalk','hillLandscape','belweder','valleyPlan','forestPlan','forestFinds','wayside','journal','woodland','canopy','canopyWorker','estateTrees','wind','herbs','groundcover','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges','hearths','roadWear','laundry','domesticPlan','domesticLife','innYardPlan','innMotion','innYard','harvest','harvestSeason'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;
@@ -342,7 +335,7 @@
         document.head.append(map);
 
         const app=await import(imports['./src/main.js']);
-        progress.textContent='Preparing the grounds…';
+        progress.textContent=loadingCopy('Preparing the grounds…','Przygotowywanie terenu…','Gelände wird vorbereitet…');
         // Give the browser a paint before the synchronous scene build.
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(await app.start()!==false) loadingScreen.remove();
@@ -352,7 +345,7 @@
           reloadEstate();
           return;
         }
-        progress.textContent='The estate could not open. '+(error.message || 'Please reload the page.');
+        progress.textContent=loadingCopy('The estate could not open. Please reload the page.','Nie udało się otworzyć Sarnowa. Odśwież stronę.','Sarnów konnte nicht geöffnet werden. Bitte neu laden.')+' '+(error.message||'');
         retry.hidden=false;
       } finally {
         clearTimeout(timer);

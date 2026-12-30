@@ -23,7 +23,7 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
   const element=()=>({style:{},dataset:{},firstChild:{style:{}},
     classList:{toggle(){}},setAttribute(){},append(){}});
   const nodes={};
-  globalThis.document={createElement:element,querySelector:key=>nodes[key]??=element()};
+  globalThis.document={addEventListener(){},createElement:element,querySelector:key=>nodes[key]??=element()};
   const pads=walkingPads({});
   pads.setMounted(false);
   const hub=nodes['#move .hub'];

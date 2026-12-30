@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {discoveries,finds} from './forestFinds.js';
 import {buildWayside} from './wayside.js';
 import {localMesh} from './mesh.js';
@@ -103,15 +104,15 @@ export function openJournal(previous,resetInput) {
       large.getContext('2d').drawImage(miniature(site),0,0);
       picture.replaceChildren(large);
     } else picture.textContent='✦';
-    entry.querySelector('h3').textContent=site?.title||'The outer woods';
-    entry.querySelector('p').textContent=site?.line||'Follow a gold star on the minimap. Come within 16 metres to record a discovery.';
+    entry.querySelector('h3').textContent=t(site?.title||'The outer woods');
+    entry.querySelector('p').textContent=t(site?.line||'Follow a gold star on the minimap. Come within 16 metres to record a discovery.');
     for(const button of grid.querySelectorAll('button'))
       button.setAttribute('aria-pressed',button.dataset.site===site?.id);
   }
   function render() {
     const count=collection.count;
-    $('journal-count').textContent=count+' of '+finds.length+' found';
-    $('journal-storage').textContent=store.persistent?'Saved in this browser.':'Browser storage is unavailable. New finds may be lost after this visit.';
+    $('journal-count').textContent=t('{count} of {total} found').replace('{count}',count).replace('{total}',finds.length);
+    $('journal-storage').textContent=t(store.persistent?'Saved in this browser.':'Browser storage is unavailable. New finds may be lost after this visit.');
     const slots=finds.map((site,i)=>{
       const slot=document.createElement('li');
       const number=document.createElement('small');
@@ -120,14 +121,14 @@ export function openJournal(previous,resetInput) {
       if(collection.has(site)) {
         const button=document.createElement('button');
         button.dataset.site=site.id;
-        button.title=site.title;
-        button.setAttribute('aria-label',(i+1)+'. '+site.title);
+        button.title=t(site.title);
+        button.setAttribute('aria-label',(i+1)+'. '+button.title);
         button.append(miniature(site),number);
         button.onclick=()=>select(site);
         slot.append(button);
       } else {
         slot.textContent='?';
-        slot.setAttribute('aria-label',(i+1)+'. Undiscovered');
+        slot.setAttribute('aria-label',(i+1)+'. '+t('Undiscovered'));
         slot.append(number);
       }
       return slot;
@@ -137,6 +138,7 @@ export function openJournal(previous,resetInput) {
     if(focused) grid.querySelector('[data-site="'+focused+'"]')?.focus({preventScroll:true});
     select(selected||finds.find(collection.has));
   }
+  document.addEventListener('sarnowlanguage',()=>{if(dialog.open) render();});
   $('journal-toggle').onclick=$('browse-journal').onclick=()=>{
     resetInput();
     render();

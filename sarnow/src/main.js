@@ -1,3 +1,4 @@
+import {bindInterface,setLanguage,t} from './i18n.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {telescope,bearing} from './telescope.js';
@@ -74,12 +75,25 @@ const scope=telescope(camera,resetInput,()=>settings.sensitivity/100,walkSeed);
 const settingsButton=$('#settings-toggle');
 settingsButton.addEventListener('click',resetInput);
 const syncSettings=createSettings(changeSetting,()=>{
+  clearLanguageLink();
   preferencesStore.reset();
   window.setTheme('system');
 });
 const settingsDialog=$('#settings');
+bindInterface();
+let linkedLanguage=new URLSearchParams(location.search).get('lang');
+if(!['en','pl','de'].includes(linkedLanguage)) linkedLanguage=null;
+function clearLanguageLink() {
+  if(!linkedLanguage) return;
+  linkedLanguage=null;
+  const url=new URL(location.href);
+  url.searchParams.delete('lang');
+  history.replaceState(history.state,'',url);
+}
 function applySettings() {
   settings=preferencesStore.current();
+  if(linkedLanguage) settings.language=linkedLanguage;
+  setLanguage(settings.language);
   clock?.configure(settings);
   meter.toggle(settings.renderStats);
   camera.lockResolution=settings.lockResolution;
@@ -94,13 +108,12 @@ function applySettings() {
 }
 function changeSetting(key,value) {
   if(key==='theme') return window.setTheme(value);
+  if(key==='language') clearLanguageLink();
   preferencesStore.set(key,value);
   applySettings();
 }
 window.addEventListener('themechange',applySettings);
 reducedMotion.addEventListener('change',applySettings);
-$('#map-toggle').onclick=()=>changeSetting('minimap',!settings.minimap);
-$('#pad-toggle').onclick=()=>changeSetting('pads',!settings.pads);
 applySettings();
 
 // Keep the chosen mode across destinations, suspending it in aerial views.
@@ -111,18 +124,30 @@ function syncRide() {
   camera.mounted=riding&&!survey&&!indoors()&&!afloat;
   $('#ride-help').hidden=!settings.hints;
   document.body.classList.toggle('mounted',camera.mounted);
-  hint.textContent=camera.parish===vault || camera.parish===crypt?
-    (touch?'Tap the prompt at the stair to return':'WASD to move · X at the stair to return'):
-    camera.parish===funeral?(touch?'Tap the prompt by the four lifting rings':'E at the four lifting rings · X at the west door'):
-    camera.inPalace?'Walk through an outside door to leave':
-    indoors()?(touch?'Tap the door prompt to leave':'WASD to move · X at an outside door to leave'):survey?'Choose a ground view to walk or ride':defaultHint;
+  describeRide(afloat);
   pads.setMounted(camera.mounted,survey,afloat);
   if(ride) {
     ride.disabled=survey||indoors()||afloat;
     ride.setAttribute('aria-pressed',camera.mounted);
-    ride.title=afloat?'Go ashore to ride':camera.service?'Leave the '+(yardPlans.get(camera.service)?.label??villageRooms.get(camera.service)?.label??camera.service)+' to ride':camera.inSee?'Leave the Seehaus to ride':camera.inPalace?'Leave the palace to ride':camera.parish===vault?'Leave the vault and chapel to ride':camera.parish===crypt?'Leave the crypt and chapel to ride':camera.parish===family||camera.parish===funeral?'Leave the chapel to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)';
   }
 }
+function describeRide(afloat=!!camera.boat) {
+  hint.textContent=t(camera.parish===vault || camera.parish===crypt?
+    (touch?'Tap the prompt at the stair to return':'WASD to move · X at the stair to return'):
+    camera.parish===funeral?(touch?'Tap the prompt by the four lifting rings':'E at the four lifting rings · X at the west door'):
+    camera.inPalace?'Walk through an outside door to leave':
+    indoors()?(touch?'Tap the door prompt to leave':'WASD to move · X at an outside door to leave'):survey?'Choose a ground view to walk or ride':defaultHint);
+  if(ride) {
+    const localised=indoors() && settings.language && settings.language!=='en';
+    ride.title=t(localised?'Step outside to ride':afloat?'Go ashore to ride':camera.service?'Leave the '+(yardPlans.get(camera.service)?.label??villageRooms.get(camera.service)?.label??camera.service)+' to ride':camera.inSee?'Leave the Seehaus to ride':camera.inPalace?'Leave the palace to ride':camera.parish===vault?'Leave the vault and chapel to ride':camera.parish===crypt?'Leave the crypt and chapel to ride':camera.parish===family||camera.parish===funeral?'Leave the chapel to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)');
+  }
+}
+document.addEventListener('sarnowlanguage',()=>{
+  describeRide();
+  camera.footOnly=undefined;
+  delete boatAction.dataset.action;
+  delete note.dataset.state;
+});
 if(ride) ride.onclick=()=>{
   riding=!riding;
   syncRide();
@@ -141,10 +166,10 @@ function boundaryNotice(distance,now,found) {
       return;
     }
     note.dataset.state=state;
-    heading.textContent=state==='ice'?'Back on shore':state==='near'?'Forest boundary':'Back at the palace court';
-    detail.textContent=state==='ice'?'Lake ice has closed the crossing. Your boat is back at its berth.':
+    heading.textContent=t(state==='ice'?'Back on shore':state==='near'?'Forest boundary':'Back at the palace court');
+    detail.textContent=t(state==='ice'?'Lake ice has closed the crossing. Your boat is back at its berth.':
       state==='near'?'At 100 m you will return to the palace court.':
-      'You came within 100 m of the forest boundary.';
+      'You came within 100 m of the forest boundary.');
     metres.textContent='';
   }
   // Only announce the change of state, not each metre travelled.
@@ -199,7 +224,7 @@ function go(i) {
   Object.assign(camera,v);
   updateDoor(true);
   camera.y=v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted);
-  $('#location span').textContent=v.label;
+  $('#location span').textContent=t(v.label);
   updateBoatAction();
   canvas.focus({preventScroll:true});
 }
@@ -230,7 +255,7 @@ function updateDoor(refresh=false, arrival=null) {
     camera.footOnly=steps;
     if(ride && !survey && !indoors() && !camera.boat && !camera.water) {
       ride.disabled=steps;
-      ride.title=garden?'Step outside to ride':footOnly?'Return to the park to ride':steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)';
+      ride.title=t(garden?'Step outside to ride':footOnly?'Return to the park to ride':steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)');
     }
   }
   bellButton.hidden=!camera.belfry || !!camera.stair;
@@ -241,7 +266,9 @@ function updateDoor(refresh=false, arrival=null) {
     return;
   }
   const key=doorKey(site);
-  const label=site.upper?(camera.parish===site.upper?'Descend to the '+site.name:'Return to the chapel'):
+  const label=site.upper?t(camera.parish===site.upper?'Descend to the '+site.name:'Return to the chapel'):
+    settings.language && settings.language!=='en'?
+      t(indoors()?'Leave':'Enter')+' · '+t(site.label||(site.see?'Seehaus':capitalise(site.name||site.service||'church'))):
     (indoors()?'Leave ':'Enter ')+((site.service && (villageRooms.has(site.service)||site.service==='cottage1'?site.label:site.label?.toLowerCase()))||site.service|| (site.see?'Seehaus':site.name||'church'));
   if(!door.hidden && door.querySelector('span').textContent===label) return;
   door.setAttribute('aria-keyshortcuts',key);
@@ -249,6 +276,7 @@ function updateDoor(refresh=false, arrival=null) {
   door.querySelector('span').textContent=label;
   door.hidden=false;
 }
+function capitalise(name) { return name[0].toUpperCase()+name.slice(1); }
 function doorKey(site) {
   return site?.upper && camera.parish===site.upper?'E':indoors()?'X':'E';
 }
@@ -273,8 +301,8 @@ function updateBoatAction() {
   if(!boatAction) return;
   const dock=camera.boat && nearDock(camera.boat);
   const boat=mooredBoat(),frozen=clock?.weather.frozen;
-  const title=dock?'Go ashore · '+dock.label:!boat?'':!frozen?'Board boat':
-    boat.home?'Lake ice · Rowing closed':'Return to shore';
+  const title=dock?t('Go ashore')+' · '+t(dock.label):!boat?'':t(!frozen?'Board boat':
+    boat.home?'Lake ice · Rowing closed':'Return to shore');
   if(boatAction.dataset.action===title) return;
   boatAction.dataset.action=title;
   boatAction.hidden=!title;
@@ -304,7 +332,7 @@ function useBoat(automatic=false) {
     camera.boat=null;
     if(frozen) {
       iceUntil=performance.now()+6000;
-      $('#location span').textContent=dock.label;
+      $('#location span').textContent=t(dock.label);
     }
     const {x,z}=dock;
     Object.assign(camera,{x,z,yaw:dock.label==='Island'?Math.PI:0,pitch:-.12});
@@ -352,6 +380,15 @@ window.addEventListener('keydown',e=>{
     book.click();
     return;
   }
+  if(dialog.open) {
+    if(e.code==='KeyH' && !e.repeat) help();
+    return;
+  }
+  if(settingsDialog.open) {
+    if(e.code==='KeyT' && !e.repeat && settingsDialog.dataset.section==='time') settingsDialog.close();
+    if(e.code==='Comma' && !e.repeat) settingsDialog.close();
+    return;
+  }
   const shortcut=/^[0-9]$/.test(e.key) ? (Number(e.key)+9)%10 : -1;
   if(plan.open) {
     if(e.target.tagName==='INPUT') return;
@@ -359,12 +396,8 @@ window.addEventListener('keydown',e=>{
     if(shortcut>=0 || e.code==='KeyV') updateMap.visit(shortcut>=0?shortcut:well);
     return;
   }
-  if(settingsDialog.open) {
-    if(e.code==='Comma' && !e.repeat) settingsDialog.close();
-    return;
-  }
   if(e.code==='KeyH' && !e.repeat) {help();return;}
-  if(dialog.open || (e.code==='Space' && e.target.tagName==='BUTTON')) return;
+  if(e.code==='Space' && e.target.tagName==='BUTTON') return;
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(e.code==='Comma') {settingsButton.click();return;}
@@ -372,7 +405,7 @@ window.addEventListener('keydown',e=>{
     pads.changeFootPace(e.code==='BracketLeft'?-1:1);
     return;
   }
-  if(e.code==='KeyE' && !survey && !$('#use-telescope').hidden && $('#time-panel').hidden) {
+  if(e.code==='KeyE' && !survey && !$('#use-telescope').hidden) {
     scope.enter();
     return;
   }
@@ -389,7 +422,7 @@ window.addEventListener('keydown',e=>{
   }
   if(e.code==='KeyB' && !bellButton.hidden) bellButton.click();
   if(e.code==='KeyR') ride?.click();
-  if(e.code==='KeyC') $('#pad-toggle').click();
+  if(e.code==='KeyC') changeSetting('pads',!settings.pads);
   if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}
   if(e.code==='Escape') document.body.classList.remove('hide');
 });
@@ -460,7 +493,7 @@ function step(dt,still) {
     pads.setWater(water);
     if(ride && !survey) {
       ride.disabled=motion.wading;
-      ride.title=motion.wading?'Return to dry ground to dismount':riding?'Dismount (R)':'Ride a horse (R)';
+      ride.title=t(motion.wading?'Return to dry ground to dismount':riding?'Dismount (R)':'Ride a horse (R)');
     }
   }
   camera.wake=still?0:Math.min(1,motion.depth*6)*Math.min(1,motion.pace*3);
@@ -518,7 +551,7 @@ function graphicsStatus(mode,full,classic) {
     retry.hidden=false;
     const notice=$('#graphics-notice');
     if(notice && mode!=='Map') {
-      notice.textContent=mode+' · Retry full graphics';
+      notice.textContent=t(mode+' · Retry full graphics');
       notice.href=url.href;
       notice.onclick=event=>{
         if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -532,14 +565,14 @@ function graphicsStatus(mode,full,classic) {
   let message='';
   try {message=sessionStorage.getItem(diagnosticKey);} catch {}
   const status=$('#graphics-status');
-  if(status) status.textContent='Renderer · '+mode+(message?'\nLast graphics error · '+message:'');
+  if(status) status.textContent=t('Renderer · '+mode)+(message?'\n'+t('Last graphics error')+' · '+message:'');
 }
 
 export async function start() {
   const overlay=$('#status');
   function progress(text) {
     const line=overlay?.querySelector('#progress');
-    if(line) line.textContent=text;
+    if(line) line.textContent=text.startsWith('Loading the estate · ')?text.replace('Loading the estate',t('Loading the estate')):t(text);
   }
   const recovery=graphicsRecovery(location.href,url=>{
     const target=url.searchParams.get('graphics');
@@ -695,7 +728,7 @@ async function openTour(recovery,webgl,progress,recover) {
   if(entry==='cottages' || entry==='apothecary') {
     const [x,z,yaw,pitch]=entry==='cottages'?[-540.89,-319.51,-1.375,.11]:[-659.7,-217.8,-1.435,.23];
     Object.assign(camera,{x,z,yaw,pitch,y:ground(x,z)+eyeHeight(camera.mounted)});
-    $('#location span').textContent=entry==='cottages'?'Village cottages':'Apothecary';
+    $('#location span').textContent=t(entry==='cottages'?'Village cottages':'Apothecary');
   }
   if(entry==='landing' && params.get('weather')==='mist') Object.assign(camera,{yaw:3.7,pitch:-.074});
   if(entry==='ducks') Object.assign(camera,{yaw:3.55,pitch:-.16});
@@ -758,7 +791,9 @@ async function openTour(recovery,webgl,progress,recover) {
     software && softwareRenderer(canvas,software,buildScene,meter);
   const mode=software?'Software 3D':!webgl?'Map':recovery.light?'WebGL 2 · light':
     recovery.classic?'WebGL 2 · full · classic':'WebGL 2 · full';
-  graphicsStatus(mode,webgl && recovery.full,webgl && recovery.classic);
+  const refreshGraphics=()=>graphicsStatus(mode,webgl && recovery.full,webgl && recovery.classic);
+  refreshGraphics();
+  document.addEventListener('sarnowlanguage',refreshGraphics);
   const restored=resumePosition(saved?.position);
   if(restored) {
     Object.assign(camera,restored);
@@ -774,6 +809,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const collection=openJournal(previousFinds(),resetInput),card=$('#wood-find');
   const showJournal=saved?saved.panel==='journal':params.has('journal');
   let lastFind=null;
+  document.addEventListener('sarnowlanguage',()=>{lastFind=undefined;});
   function checkVerge(now) {
     const site=survey || returnUntil>now?null:nearby(camera.x,camera.z);
     camera.wayside=site;
@@ -783,9 +819,9 @@ async function openTour(recovery,webgl,progress,recover) {
     lastFind=found;
     card.hidden=!found;
     if(!found) return;
-    card.querySelector('b').textContent=site.title;
-    card.querySelector('small').textContent=found.count+' of '+finds.length;
-    card.querySelector('div').textContent=site.line;
+    card.querySelector('b').textContent=t(site.title);
+    card.querySelector('small').textContent=found.count+' '+t('of')+' '+finds.length;
+    card.querySelector('div').textContent=t(site.line);
   }
   if(entry==='peonies') {
     if(!params.has('date') && !params.has('season')) params.set('date','06-07');
@@ -807,27 +843,30 @@ async function openTour(recovery,webgl,progress,recover) {
       seatedView(boat);
       updateDoor(true);
       updateBoatAction();
-      $('#location span').textContent='Great Lake';
+      $('#location span').textContent=t('Great Lake');
     });
   }
   const snapshot=()=>({
     position:position(camera,riding,survey),paces:pads.paces(),outside,
     clock:clock.snapshot(),finds:collection.snapshot(),
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
-    panel:journal.open?'journal':plan.open?'map':settingsDialog.open?'settings':dialog.open?'guide':
-      !$('#time-panel').hidden?'time':null,
-    advanced:settingsDialog.querySelector('details').open
+    panel:journal.open?'journal':plan.open?'map':dialog.open?'guide':
+      settingsDialog.open?(settingsDialog.dataset.section==='time'?'time':'settings'):null,
+    advanced:settingsDialog.dataset.section==='advanced'
   });
   if(!render) {
     updateMap.browse();
     if(recovery.map || recovery.light || recovery.software) {
       const note=$('#map-note'),retry=document.createElement('a');
-      note.textContent='3D graphics unavailable. ';
-      const url=new URL(location.href);
-      url.searchParams.set('graphics','software');
-      retry.href=url.href;
-      retry.textContent='Open software 3D walk';
-      note.append(retry);
+      function showRetry() {
+        const url=new URL(location.href);
+        url.searchParams.set('graphics','software');
+        retry.href=url.href;
+        retry.textContent=t('Open software 3D walk');
+        note.replaceChildren(t('3D graphics unavailable.')+' ',retry);
+      }
+      showRetry();
+      document.addEventListener('sarnowlanguage',showRetry);
     }
     updateMap.restore(saved?.map,survey);
     if(showJournal) book.click();
@@ -836,7 +875,7 @@ async function openTour(recovery,webgl,progress,recover) {
     return;
   }
   updateMap.restore(saved?.map,survey);
-  const updateTime=timeControls(clock,resetInput,changeSetting);
+  const updateTime=timeControls(clock,changeSetting);
   const angelus=createAngelus(camera),events=estateEvents(clock,angelus);
   const thunder=createThunder(walkSeed);
   const visibility=()=>{
@@ -916,13 +955,13 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   frame(performance.now());
   if(saved?.hidden===true) document.body.classList.add('hide');
-  if(saved?.advanced===true) settingsDialog.querySelector('details').open=true;
   const panel=saved?saved.panel:params.has('map')?'map':params.has('settings')?'settings':null;
   if(showJournal) book.click();
   else if(panel==='map' && !plan.open) updateMap.open(params.get('map')||'estate');
   else if(panel==='settings') {
     settingsButton.click();
-    if(!saved && params.get('settings')==='advanced') settingsDialog.querySelector('details').open=true;
+    if(saved?.advanced || (!saved && params.get('settings')==='advanced')) settingsDialog.querySelector('[data-page=advanced]').click();
+    else if(!saved && params.get('settings')==='time') settingsDialog.querySelector('[data-page=time]').click();
   } else if(panel==='guide') help();
   else if(panel==='time') $('#time-toggle').click();
   if(entry==='telescope' && !saved && !panel && !showJournal) scope.enter(params.get('birds'),params.get('sight')==='carpathians');

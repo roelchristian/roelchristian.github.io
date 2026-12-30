@@ -1,10 +1,11 @@
+import {t} from './i18n.js';
 // A captured pointer can slide between the four directions or steer diagonally.
 // A brief press still moves one short step, even between slow animation frames.
 function pad(root,labels) {
   const buttons=labels.map((label,i)=>{
     const button=document.createElement('button');
-    button.title=label;
-    button.setAttribute('aria-label',label);
+    button.title=t(label);
+    button.setAttribute('aria-label',button.title);
     button.style.left=[33.333,66.667,33.333,0][i]+'%';
     button.style.top=[0,33.333,66.667,33.333][i]+'%';
     button.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 15 12 8 19 15"/></svg>';
@@ -53,8 +54,8 @@ function pad(root,labels) {
   root.oncontextmenu=e=>e.preventDefault();
   function describe(names) {
     buttons.forEach((button,i)=>{
-      button.title=names[i];
-      button.setAttribute('aria-label',names[i]);
+      button.title=t(names[i]);
+      button.setAttribute('aria-label',button.title);
     });
   }
   return {clear,describe,read(dt) {
@@ -72,7 +73,7 @@ export function walkingPads(camera) {
   const afloat=['Row forward','Steer right','Back water','Steer left'];
   const move=pad(document.querySelector('#move'),onLand);
   const look=pad(document.querySelector('#look'),['Look up','Turn right','Look down','Turn left']);
-  const pads=document.querySelector('#pads'),toggle=document.querySelector('#pad-toggle');
+  const pads=document.querySelector('#pads');
   const pace=document.querySelector('#move .hub');
   const label=document.querySelector('#move span');
   const gait=document.querySelector('#gait'), hint=document.querySelector('#pace-hint');
@@ -91,46 +92,50 @@ export function walkingPads(camera) {
     const i=current(), name=survey?'Move':names[i];
     if(rowing) {
       pace.disabled=true;
-      pace.title='Row and steer with the direction buttons';
+      pace.title=t('Row and steer with the direction buttons');
       pace.setAttribute('aria-label',pace.title);
       pace.dataset.speed=0;
-      label.textContent='Row';
-      if(gait) gait.textContent='Rowing';
-      if(hint) hint.textContent=pads.hidden?'W S to row · A D to steer\nX at the jetty':'Left pad to row and steer\nRight pad to look';
+      label.textContent=t('Row');
+      if(gait) gait.textContent=t('Rowing');
+      if(hint) hint.textContent=t(pads.hidden?'W S to row · A D to steer\nX at the jetty':'Left pad to row and steer\nRight pad to look');
       return;
     }
     if(water) {
       pace.disabled=true;
-      pace.title='The horse walks through water';
+      pace.title=t('The horse walks through water');
       pace.setAttribute('aria-label',pace.title);
       pace.dataset.speed=0;
-      label.textContent='Wade';
-      if(gait) gait.textContent=water==='deep'?'Deep water':'Wading';
-      if(hint) hint.textContent=water==='deep'?'Turn back towards the bank':'Reach dry ground to dismount';
+      label.textContent=t('Wade');
+      if(gait) gait.textContent=t(water==='deep'?'Deep water':'Wading');
+      if(hint) hint.textContent=t(water==='deep'?'Turn back towards the bank':'Reach dry ground to dismount');
       return;
     }
     const next=names[(selected+1)%names.length];
     pace.disabled=survey;
-    pace.title=survey?'Fixed survey speed':name+' · Change to '+next;
+    pace.title=t(survey?'Fixed survey speed':name+' · Change to '+next);
     pace.setAttribute('aria-label',pace.title);
     pace.dataset.speed=i;
-    label.textContent=name;
-    if(gait) gait.textContent=survey?'':name;
+    label.textContent=t(name);
+    if(gait) gait.textContent=t(survey?'':name);
     if(hint) {
-      if(survey) hint.textContent='';
+      if(survey) hint.textContent=t('');
       else if(!pads.hidden && !shift) {
-        hint.textContent='Tap the left pad’s centre\n'+(mounted?'to '+next.toLowerCase():'for '+next);
+        hint.textContent=t('Tap the left pad’s centre\n'+(mounted?'to '+next.toLowerCase():'for '+next));
       } else if(!mounted) {
-        if(shift && footPace!==run) hint.textContent='Release Shift for '+foot[footPace];
-        else hint.textContent='[ or ] to change pace'+(i===run?'':'\nHold Shift to run');
-      } else if(i===2) hint.textContent='Tap Shift to trot';
-      else if(selected===1) hint.textContent='Double-tap Shift to gallop';
+        if(shift && footPace!==run) hint.textContent=t('Release Shift for '+foot[footPace]);
+        else hint.textContent=t('[ or ] to change pace'+(i===run?'':'\nHold Shift to run'));
+      } else if(i===2) hint.textContent=t('Tap Shift to trot');
+      else if(selected===1) hint.textContent=t('Double-tap Shift to gallop');
       else {
         const change=i===0?'Hold Shift to canter':'Release Shift to trot';
-        hint.textContent=change+'\nDouble-tap Shift to gallop';
+        hint.textContent=t(change+'\nDouble-tap Shift to gallop');
       }
     }
   }
+  document.addEventListener('sarnowlanguage',()=>{
+    move.describe(rowing?afloat:onLand);
+    updatePace();
+  });
   function setWater(state) {
     if(state===water) return;
     water=state;
@@ -170,7 +175,6 @@ export function walkingPads(camera) {
     if(visible===!pads.hidden) return;
     clear();
     pads.hidden=!visible;
-    toggle.setAttribute('aria-pressed',visible);
     updatePace();
   }
   function changeFootPace(delta) {

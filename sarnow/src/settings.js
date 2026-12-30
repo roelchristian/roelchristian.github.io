@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {COATS} from './coats.js';
 
 const colour=n=>'#'+n.toString(16).padStart(6,'0');
@@ -34,34 +35,46 @@ export function createSettings(onChange,onReset) {
       <h2 id="settings-heading">Settings</h2>
       <button class="close" aria-label="Close settings">×</button>
     </div>
+    <div class="settings-pages" role="group" aria-labelledby="settings-heading">
+      <button data-page="general" aria-controls="settings-general">General</button>
+      <button data-page="time" aria-controls="time-panel">Time and weather</button>
+      <button data-page="advanced" aria-controls="settings-advanced">Advanced</button>
+    </div>
     <div class="settings-body">
-      <fieldset class="appearance">
-        <legend>Appearance</legend>
-        <div class="choices">
-          <label><input type="radio" name="theme" value="system"><span>System</span></label>
-          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
-          <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
-        </div>
-      </fieldset>
-      <fieldset class="appearance" aria-describedby="detail-hint">
-        <legend>Scene detail</legend>
-        <div class="choices">
-          <label><input type="radio" name="detail" value="basic" checked><span>Basic</span></label>
-          <label><input type="radio" name="detail" value="detailed" disabled><span>Detailed</span></label>
-          <label><input type="radio" name="detail" value="max" disabled><span>Max</span></label>
-        </div>
-        <small id="detail-hint">Detailed and Max are not yet available.</small>
-      </fieldset>
-      ${toggle('minimap','Minimap')}
-      ${toggle('pads','On-screen controls')}
-      ${toggle('hints','Walking and riding hints')}
-      ${toggle('followRoads','Follow roads on horseback','Hold forward to follow the road. Steer to leave it.')}
-      ${toggle('birdCalls','Bird calls','Hear nearby birds in the park and on the lake.')}
-      ${toggle('reducedMotion','Reduce motion')}
-      <details>
-        <summary>Advanced <small>Horse, camera and performance</small>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
+      <section id="settings-general">
+        <label class="setting-language">Language
+          <select name="language">
+            <option lang="en" value="en">English</option>
+            <option lang="pl" value="pl">Polski</option>
+            <option lang="de" value="de">Deutsch</option>
+          </select>
+        </label>
+        <fieldset class="appearance">
+          <legend>Appearance</legend>
+          <div class="choices">
+            <label><input type="radio" name="theme" value="system"><span>System</span></label>
+            <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+            <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+          </div>
+        </fieldset>
+        ${toggle('minimap','Minimap')}
+        ${toggle('pads','On-screen controls')}
+        ${toggle('hints','Walking and riding hints')}
+        ${toggle('followRoads','Follow roads on horseback','Hold forward to follow the road. Steer to leave it.')}
+        ${toggle('birdCalls','Bird calls','Hear nearby birds in the park and on the lake.')}
+        ${toggle('reducedMotion','Reduce motion')}
+        <div class="settings-tools"></div>
+      </section>
+      <section id="settings-advanced" hidden>
+        <fieldset class="appearance" aria-describedby="detail-hint">
+          <legend>Scene detail</legend>
+          <div class="choices">
+            <label><input type="radio" name="detail" value="basic" checked><span>Basic</span></label>
+            <label><input type="radio" name="detail" value="detailed" disabled><span>Detailed</span></label>
+            <label><input type="radio" name="detail" value="max" disabled><span>Max</span></label>
+          </div>
+          <small id="detail-hint">Detailed and Max are not yet available.</small>
+        </fieldset>
         ${toggle('lockResolution','Keep full resolution','Keep the picture sharp while moving. This can lower the frame rate.')}
         ${toggle('renderStats','Show FPS and rendering statistics','Frame rate, peak frame time, draw calls, triangles and resolution.')}
         <small id="graphics-status"></small>
@@ -72,30 +85,78 @@ export function createSettings(onChange,onReset) {
         </fieldset>
         ${slider('sensitivity','Look sensitivity',50,200,10)}
         ${slider('fov','Field of view',45,85,1)}
-      </details>
-      <div class="settings-buttons">
-        <button class="reset">Restore defaults</button>
-        <button class="done">Done</button>
-      </div>
+      </section>
+    </div>
+    <div class="settings-buttons">
+      <button class="reset">Restore defaults</button>
+      <button class="done">Done</button>
     </div>`;
+
+  // Only preference inputs belong to this form. The clock keeps its own
+  // handlers, including a partly typed time while the estate clock runs.
+  const inputs=dialog.querySelectorAll('input');
+  const language=dialog.querySelector('[name=language]');
+  const coatName=dialog.querySelector('legend output');
+  const clock=document.getElementById('time-panel');
+  const clockButton=document.getElementById('time-toggle');
+  const advanced=dialog.querySelector('#settings-advanced');
+  advanced.before(clock);
+  const tools=dialog.querySelector('.settings-tools');
+  const help=document.getElementById('help');
+  const full=document.getElementById('fullscreen');
+  help.textContent='Tour controls';
+  help.setAttribute('aria-haspopup','dialog');
+  const fullText=document.createTextNode('Full screen');
+  full.append(fullText);
+  function syncFullscreen() {
+    const active=!!document.fullscreenElement;
+    fullText.data=t(active?'Exit full screen':'Full screen');
+    full.setAttribute('aria-label',fullText.data);
+    full.title=t(active?'Exit full screen (F)':'Full screen (F)');
+  }
+  document.addEventListener('fullscreenchange',syncFullscreen);
+  document.addEventListener('sarnowlanguage',syncFullscreen);
+  tools.append(help,full);
   document.body.append(dialog);
 
-  document.getElementById('settings-toggle').addEventListener('click',()=>dialog.showModal());
+  const pages=dialog.querySelectorAll('[data-page]');
+  const body=dialog.querySelector('.settings-body');
+  function selectPage(name) {
+    dialog.dataset.section=name;
+    for(const button of pages) {
+      const selected=button.dataset.page===name;
+      button.setAttribute('aria-pressed',selected);
+      dialog.querySelector('#'+button.getAttribute('aria-controls')).hidden=!selected;
+    }
+    clockButton.setAttribute('aria-expanded',name==='time');
+    body.scrollTop=0;
+  }
+  for(const button of pages) button.onclick=()=>selectPage(button.dataset.page);
+  function openSettings() {
+    selectPage('general');
+    dialog.showModal();
+  }
+  const settingsButton=document.getElementById('settings-toggle');
+  settingsButton.addEventListener('click',openSettings);
+  // In map-only mode the usual toolbar is behind a permanent modal.
+  const mapSettings=settingsButton.cloneNode(true);
+  mapSettings.id='map-settings';
+  mapSettings.removeAttribute('aria-keyshortcuts');
+  mapSettings.title='Settings';
+  mapSettings.onclick=openSettings;
+  document.getElementById('overview').after(mapSettings);
+  dialog.onclose=()=>{if(!dialog.open) selectPage('general');};
   dialog.querySelector('.close').onclick=dialog.querySelector('.done').onclick=()=>dialog.close();
   dialog.querySelector('.reset').onclick=()=>onReset();
-  const details=dialog.querySelector('details');
-  details.ontoggle=()=>{
-    if(details.open) details.scrollIntoView({block:'start'});
-  };
   dialog.oninput=({target})=>{
+    if(clock.contains(target)) return;
     const value=target.type==='checkbox'?target.checked:
                 target.type==='range'?target.valueAsNumber:target.value;
     onChange(target.name,value);
   };
 
-  const inputs=dialog.querySelectorAll('input');
-  const coatName=dialog.querySelector('legend output');
   return function sync(settings) {
+    language.value=settings.language||'en';
     for(const input of inputs) {
       const value=input.name==='detail'?'basic':settings[input.name];
       if(input.type==='checkbox') input.checked=value;
@@ -107,6 +168,6 @@ export function createSettings(onChange,onReset) {
         input.parentElement.querySelector('output').value=display;
       }
     }
-    coatName.value=COATS.find(coat=>coat.id===settings.coat)?.name||'';
+    coatName.value=t(COATS.find(coat=>coat.id===settings.coat)?.name||'');
   };
 }
