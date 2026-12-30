@@ -1,4 +1,4 @@
-import {carveShield} from './sarnRelief.js';
+import {stateArms} from './stateArms.js';
 import {box,quad,ring,surface} from './mesh.js';
 
 // Plates XXXI–XXXII. The ceiling below and floor above share these wells.
@@ -79,9 +79,7 @@ function stair(index,run,flights) {
       block(length-.263,centre,3.94,.018,w-.24,4.46,brass);
       block(length-.274,centre,3.967,.016,w-.296,4.406,0xb8ad94);
     }
-    const gold=0xd6ad63;
-    carveShield((a,b,d)=>p(length-.286-d*.0013,5.595+a*.00137,5.65+b*.00137),
-      {rim:gold,fillet:0x72472a,field:0x752822,antler:gold,cross:cream});
+    stateArms((x,y,d)=>p(length-.285-d,5.595+x,y));
     for(const centre of [2.86,8.30]) {
       block(length-.307,centre,4.83,.075,.20,.67,brass);
       block(length-.41,centre,4.99,.25,.074,.08,walnut);
@@ -273,6 +271,9 @@ export const flights=[
   [[38.73,39.89,false,[1]],[39.95,41.11,true,[-1]]]
 ];
 export const runs=[5.69,4.44,4.44,4];
+// On the central ascent, with the full relief in view.
+const ascent=4.14;
+export const armsView=[5.595,stairWells[0][3]-ascent,-Math.PI/2,.591,half*ascent/runs[0]];
 
 // A continuous pitch line keeps the eye steady over individual nosings.
 // Compare with the previous rise so the walker can pass *under* either
@@ -347,7 +348,7 @@ function standard(p,u,c) {
 }
 
 // The cornice runs across all three bays. The centre bay breaks up
-// into it with a shell, a keyed arch and a pair of fluted pilasters.
+// into it with the family arms, a keyed arch and a pair of fluted pilasters.
 function stairPlaster(p,block,length) {
   const gold=0xd9b675, umber=0x9d8462;
   // Three tall plaster panels face the east windows across the stair.
@@ -390,11 +391,6 @@ function stairPlaster(p,block,length) {
   }
   block(length-.31,axis,4.135,.054,2.70,.103,cream);
   block(length-.32,axis,8.11,.128,.206,.358,cream);
-  for(let i=-5;i<=5;i++) {
-    const a=Math.PI/2+i*.083;
-    quad(polar(a-.016,.21,.292),polar(a-.034,.78,.314),
-      polar(a,.91,.344),polar(a+.034,.78,.314),gold);
-  }
   // Sunken ceiling panels over the well, with an egg-coloured field,
   // ochre fillets and small gilt bosses in the intersections.
   const ceiling=storey+5.6;

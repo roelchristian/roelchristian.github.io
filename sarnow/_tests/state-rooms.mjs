@@ -3,7 +3,8 @@ import {firstPlan,firstRooms} from '../src/palaceFirst.js';
 import {firstFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {palaceStep,crossPalace,thresholds} from '../src/palaceAccess.js';
 import {greatSaloonFurniture,buildGreatSaloon} from '../src/greatSaloon.js';
-import {storey,buildPalaceStairs} from '../src/palaceStairs.js';
+import {familyMotto,stateArms} from '../src/stateArms.js';
+import {storey,buildPalaceStairs,armsView} from '../src/palaceStairs.js';
 import {buildUpperHall,upperHallFurniture} from '../src/upperHall.js';
 import {buildCentralRooms,centralFurniture} from '../src/centralRooms.js';
 import {buildMainPassage} from '../src/mainPassage.js';
@@ -12,6 +13,19 @@ import {localMesh} from '../src/mesh.js';
 import {upperDoors,doorAngle,clearDoorLeaves} from '../src/palaceDoors.js';
 import {palaceRoom} from '../src/indoorMap.js';
 import {lightMap} from '../src/palaceInterior.js';
+
+// The arms must stay inside the half-landing arch and clear the walk.
+assert.equal(familyMotto,'AD FONTES AQUARUM');
+const relief=localMesh(()=>stateArms((x,y,d)=>[x,y,d])).data;
+const vertices=relief.xyz;
+for(let i=0;i<relief.count;i++) {
+  const x=vertices[i*5],y=vertices[i*5+1],d=vertices[i*5+2];
+  assert(y>4.24 && Math.hypot(x,Math.max(0,y-7.06))<1.19);
+  assert(d>0 && d+.285<.59);
+}
+const [east,south,,,rise]=armsView, visitor={palaceRise:rise};
+for(const delta of [.05,0,-.05]) assert(palaceStep(visitor,south+delta,-11-east));
+assert(visitor.palaceRise>rise);
 
 const doors=upperDoors.filter(({e,s})=>e<0 && Math.abs(s)<=10);
 assert.equal(doors.length,2);

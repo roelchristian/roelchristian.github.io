@@ -12,7 +12,7 @@ import {walkStair} from './belvedere.js';
 import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {atticRise} from './backStairPlan.js';
 import {cellarViews} from './cellarPlan.js';
-import {storey} from './palaceStairs.js';
+import {storey,armsView} from './palaceStairs.js';
 import {palaceDoor,crossPalace,thresholds} from './palaceAccess.js';
 import {createBoat,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
 import {shedFloor,atShedDoor} from './boathouse.js';
@@ -464,6 +464,7 @@ function step(dt,still) {
 // Survey metres east and south, then the direction of the view.
 const palaceViews={
   'main-passage':[.04,1.92,1.55,.064,true],
+  'state-arms':armsView,
   'tapestry':[7.62,7.3,1.53,.155,true],
   'anteroom':[2.06,7.84,.015,-.04,true],
   'retiring-room':[10.05,7.31,-.47,-.39,true],
