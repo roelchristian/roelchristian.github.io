@@ -1,7 +1,6 @@
-// Plate XXXI. Metres east and south of the centre of the cross passage.
+// Plates XXXI and XXXII. Metres east and south of the centre of the cross passage.
 // World x is south, world z is -11 - east. Keep the survey coordinates
 // here so the plans, joinery and movement all use the same openings.
-export const walls=[], openings=[], windows=[];
 export const columns=[[3.34,-4.72],[10.67,-4.72],[3.34,4.72],[10.67,4.72]];
 
 // Exterior openings are measured on the outer face. The doors and glass
@@ -11,69 +10,82 @@ export const outerDoors=[
   [25.5,42,'S',1.7], [2.79,42,'S',1.64], [34,35.14,'E',1.46]
 ];
 
-// The 84 cm perimeter, including the returns at the central projections.
-walls.push([-12,-9.16,-11.16,9.16],[12.16,-9.16,13,9.16]);
-for(const r of [-1,1]) {
-  function strip(e,s,u,v) {
-    walls.push(r<0?[e,-v,u,-s]:[e,s,u,v]);
-  }
-  strip(-12,9.16,-8.16,10);
-  strip(9.16,9.16,13,10);
-  strip(-9,10,-8.16,28);
-  strip(9.16,10,10,28);
-  strip(-12,28,-8.16,28.84);
-  strip(9.16,28,34,28.84);
-  strip(-12,28.84,-11.16,41.16);
-  strip(33.16,28.84,34,41.16);
-  strip(-12,41.16,34,42);
+// The masonry thins above the principal cornice of the ground floor.
+// The two levels share the exterior survey and have independent partitions.
+export function floorPlan(upper) {
+  const walls=[], openings=[], windows=[];
+  const t=upper?.71:.84;
+  walls.push([-12,t-10,t-12,10-t],[13-t,t-10,13,10-t]);
+  for(const r of [-1,1]) {
+    function strip(e,s,u,v) {
+      walls.push(r<0?[e,-v,u,-s]:[e,s,u,v]);
+    }
+    strip(-12,10-t,t-9,10);
+    strip(10-t,10-t,13,10);
+    strip(-9,10,t-9,28);
+    strip(10-t,10,10,28);
+    strip(-12,28,t-9,28+t);
+    strip(10-t,28,34,28+t);
+    strip(-12,28+t,t-12,42-t);
+    strip(34-t,28+t,34,42-t);
+    strip(-12,42-t,34,42);
 
-  for(const e of [-9.56,-5.45,-1.32,2.79,6.9,11,15.1,19.21,23.31,27.45,31.56]) {
-    if(r<0 ? e===11 : e===2.79 || e===23.31 || e===27.45) continue;
-    windows.push([e,r*42,r<0?'N':'S',1.47]);
+    for(const e of [-9.56,-5.45,-1.32,2.79,6.9,11,15.1,19.21,23.31,27.45,31.56]) {
+      if(!upper && (r<0 ? e===11 : e===2.79 || e===23.31 || e===27.45)) continue;
+      windows.push([e,r*42,r<0?'N':'S',1.47]);
+    }
+    for(const s of [30.48,35,39.52]) {
+      windows.push([-12,r*s,'W',1.48]);
+      if(upper || r<0 || s!==35) windows.push([34,r*s,'E',1.48]);
+    }
+    for(const e of [12.63,16.64,20.6,24.5,28.24,31.77]) windows.push([e,r*28,r<0?'S':'N',1.43]);
+    for(const s of [11.95,15.42,19,22.58,26.05]) windows.push([-9,r*s,'W',1.48],[10,r*s,'E',1.48]);
+    for(const s of [4,8]) windows.push([-12,r*s,'W',1.66],[13,r*s,'E',1.59]);
   }
-  for(const s of [30.48,35,39.52]) {
-    windows.push([-12,r*s,'W',1.48]);
-    if(r<0 || s!==35) windows.push([34,r*s,'E',1.48]);
-  }
-  for(const e of [12.63,16.64,20.6,24.5,28.24,31.77]) windows.push([e,r*28,r<0?'S':'N',1.43]);
-  for(const s of [11.95,15.42,19,22.58,26.05]) windows.push([-9,r*s,'W',1.48],[10,r*s,'E',1.48]);
-  for(const s of [4,8]) windows.push([-12,r*s,'W',1.66],[13,r*s,'E',1.59]);
-}
-export const outerWallCount=walls.length;
+  const outerWallCount=walls.length;
 
-// A new partition butts against masonry already in place. Split at
-// intersections so that no two finishes occupy the same plane.
-function masonry(e,s,u,v) {
-  if(u-e<.0001 || v-s<.0001) return;
-  for(const [a,b,c,d] of walls) {
-    if(c<=e || d<=s || a>=u || b>=v) continue;
-    masonry(e,s,a,v);
-    masonry(c,s,u,v);
-    masonry(Math.max(a,e),s,Math.min(c,u),b);
-    masonry(Math.max(a,e),d,Math.min(c,u),v);
-    return;
+  // A new partition butts against masonry already in place. Split at
+  // intersections so that no two finishes occupy the same plane.
+  function masonry(e,s,u,v) {
+    if(u-e<.0001 || v-s<.0001) return;
+    for(const [a,b,c,d] of walls) {
+      if(c<=e || d<=s || a>=u || b>=v) continue;
+      masonry(e,s,a,v);
+      masonry(c,s,u,v);
+      masonry(Math.max(a,e),s,Math.min(c,u),b);
+      masonry(Math.max(a,e),d,Math.min(c,u),v);
+      return;
+    }
+    walls.push([e,s,u,v]);
   }
-  walls.push([e,s,u,v]);
+
+  // Each run gives its centreline, square ends and clear door widths.
+  // The axis in openings is the direction of the lintel.
+  function partition(axis,offset,start,end,gaps=[],depth=upper?.34:.44) {
+    const half=depth/2;
+    const piece=axis==='E'
+      ? (a,b)=>masonry(a,offset-half,b,offset+half)
+      : (a,b)=>masonry(offset-half,a,offset+half,b);
+    let from=start;
+    for(const [at,width] of gaps) {
+      piece(from,at-width/2);
+      const [e,s]=axis==='E'?[at,offset]:[offset,at];
+      openings.push([e,s,axis,width,depth]);
+      from=at+width/2;
+    }
+    piece(from,end);
+  }
+  const eastWest=(...args)=>partition('E',...args);
+  const northSouth=(...args)=>partition('S',...args);
+
+  if(upper) windows.push([-12,0,'W',1.78],[13,0,'E',1.85]);
+  return {walls,openings,windows,columns,outerDoors:upper?[]:outerDoors,
+    outerWallCount,eastWest,northSouth,thickness:t,upper};
 }
 
-// Each run gives its centreline, square ends and clear door widths.
-// The axis in openings is the direction of the lintel.
-function partition(axis,offset,start,end,gaps=[],depth=.44) {
-  const half=depth/2;
-  const piece=axis==='E'
-    ? (a,b)=>masonry(a,offset-half,b,offset+half)
-    : (a,b)=>masonry(offset-half,a,offset+half,b);
-  let from=start;
-  for(const [at,width] of gaps) {
-    piece(from,at-width/2);
-    const [e,s]=axis==='E'?[at,offset]:[offset,at];
-    openings.push([e,s,axis,width,depth]);
-    from=at+width/2;
-  }
-  piece(from,end);
-}
-const eastWest=(...args)=>partition('E',...args);
-const northSouth=(...args)=>partition('S',...args);
+export const groundPlan=floorPlan(false);
+export const {walls,openings,windows,outerWallCount}=groundPlan;
+const {eastWest,northSouth}=groundPlan;
 
 // Entrance and garden halls, screens, cloakroom and retiring room.
 eastWest(-10, -8.16, -1.25, [[-6.18,1.86]]);
@@ -147,10 +159,10 @@ eastWest(38.43, -12, -8.52, [[-9.82,0.91]], 0.25);
 
 // A small circular clearance lets a walker turn through the narrower
 // service doors without catching on the projecting corners of the jambs.
-export function canWalkPalace(x,z) {
+export function canWalkPalace(x,z,plan=groundPlan) {
   const e=-11-z, s=Math.abs(x), radius=.23;
   if(s>42 || (s<=10 ? e< -12 || e>13 : s<28 ? e< -9 || e>10 : e< -12 || e>34)) return false;
-  for(const [a,b,c,d] of walls) {
+  for(const [a,b,c,d] of plan.walls) {
     if(e<a-radius || e>c+radius || x<b-radius || x>d+radius) continue;
     const de=Math.max(0,a-e,e-c), ds=Math.max(0,b-x,x-d);
     if(de*de+ds*ds<radius*radius) return false;

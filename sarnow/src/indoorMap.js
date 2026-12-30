@@ -1,6 +1,9 @@
 import {atBelvedere,centre,benches,spiral} from './belvedere.js';
 import {shedFloor} from './boathouse.js';
-import {walls,openings,outerDoors,windows,columns} from './palacePlan.js';
+import {groundPlan} from './palacePlan.js';
+import {firstPlan,firstRooms} from './palaceFirst.js';
+import {stairWells,flights,runs} from './palaceStairs.js';
+import {upstairs} from './palaceAccess.js';
 import {greek,pewRows} from './churchPlan.js';
 
 // Ground-floor schedule, Plate XXXI. Keys can occur more than once.
@@ -52,10 +55,10 @@ export const rooms=[
 
 // Close only the door lines when assigning names. A narrow passage beside a
 // large room must not acquire its neighbour's label through the plaster.
-let labels;
+const labels=[];
 const stride=480;
 const cell=(e,s)=>Math.floor((s+43)*10)*stride+Math.floor((e+13)*10);
-function roomLabels() {
+function roomLabels({walls,openings},rooms) {
   const grid=new Uint8Array(stride*860);
   function seal(e,s,u,v) {
     for(let y=Math.floor(10*(s+43));y<=Math.floor(10*(v+43));y++)
@@ -83,13 +86,17 @@ function roomLabels() {
   });
   return grid;
 }
-export function palaceRoom(x,z) {
-  labels??=roomLabels();
-  const room=rooms[labels[cell(-11-z,x)]-1];
+export function palaceRoom(x,z,rise=0) {
+  const level=Number(upstairs(rise));
+  const keys=level?firstRooms:rooms;
+  labels[level]??=roomLabels(level?firstPlan:groundPlan,keys);
+  const room=keys[labels[level][cell(-11-z,x)]-1];
   return room?room[2]+' · '+room[3]:'Palace · Passage';
 }
 
-function palace(ctx,c) {
+function palace(ctx,c,rise) {
+  const upper=upstairs(rise);
+  const {walls,windows,outerDoors,columns,thickness:t}=upper?firstPlan:groundPlan;
   ctx.fillStyle=c.halo;
   ctx.fillRect(-9,-28,19,56);
   ctx.fillRect(-12,-10,25,20);
@@ -102,22 +109,28 @@ function palace(ctx,c) {
   function marks(list,colour) {
     ctx.fillStyle=colour;
     for(const [e,s,side,w] of list) {
-      if(side==='E'||side==='W') ctx.fillRect(side==='E'?e-.84:e,s-w/2,.84,w);
-      else ctx.fillRect(e-w/2,side==='S'?s-.84:s,w,.84);
+      if(side==='E'||side==='W') ctx.fillRect(side==='E'?e-t:e,s-w/2,t,w);
+      else ctx.fillRect(e-w/2,side==='S'?s-t:s,w,t);
     }
   }
   marks(windows,c.glass);
   marks(outerDoors,c.route);
-  ctx.fillStyle=c.stone;
-  for(let i=0;i<10;i++) {
-    ctx.fillRect(1.98,-18.64+i*.57,7.2,.19);
-    for(const s of [-40.8,36.52]) ctx.fillRect(6.09+i*.44,s,.16,4.3);
-    ctx.fillRect(-7.56+i*.4,38.73,.15,2.37);
-  }
+  // Give the flights that can be entered on this floor more contrast.
+  flights.forEach((group,i)=>{
+    const [,,east,south]=stairWells[i];
+    for(const [left,right,back] of group) {
+      ctx.fillStyle=back===upper?c.route:c.stone;
+      for(let j=0;j<9;j++) {
+        const u=(j+.5)*runs[i]/9;
+        if(i===0) ctx.fillRect(left,south-u,right-left,.18);
+        else ctx.fillRect(east-u,left,.18,right-left);
+      }
+    }
+  });
   ctx.font='500 1.52px "IBM Plex Sans", sans-serif';
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillStyle=c.dot;
-  for(const [e,s,key] of rooms) ctx.fillText(key,e,s);
+  for(const [e,s,key] of (upper?firstRooms:rooms)) ctx.fillText(key,e,s);
 }
 
 function church(ctx,c,site) {
@@ -144,7 +157,7 @@ function church(ctx,c,site) {
 export function indoorTitle(camera,survey) {
   if(survey || camera.boat) return null;
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
-  if(camera.inPalace) return 'Ground floor';
+  if(camera.inPalace) return upstairs(camera.palaceRise)?'First floor':'Ground floor';
   if(camera.inChurch) return camera.parish.label;
   if(camera.z>=299.5 && shedFloor(camera.x,camera.z)!==null) return 'Boathouse';
   return null;
@@ -206,7 +219,7 @@ export function indoorMap(ctx,w,h,camera,c,span) {
   const southOrigin=island?centre.x:camera.inPalace?0:site?.x??-31;
   ctx.translate(camera.z-eastOrigin,southOrigin-camera.x);
   if(island) belvedere(ctx,c,camera.gallery);
-  else if(camera.inPalace) palace(ctx,c);
+  else if(camera.inPalace) palace(ctx,c,camera.palaceRise);
   else if(site) church(ctx,c,site);
   else shed(ctx,c,camera);
   ctx.restore();

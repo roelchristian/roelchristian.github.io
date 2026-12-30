@@ -1,15 +1,13 @@
 import {box,quad,ring,surface,tint} from './mesh.js';
-import {walls,openings,columns} from './palacePlan.js';
-import {stairWells} from './palaceStairs.js';
+import {groundPlan} from './palacePlan.js';
+import {stairWells,storey} from './palaceStairs.js';
 
-// Plate XXXI. The plan is drawn east to the right, south down the sheet.
-const point=(e,s,h)=>[s,22+h,-11-e];
-const height=4.95, ivory=0xf7ecd4, shadow=0xcbb695, umber=0x78543a;
+const ivory=0xf7ecd4, shadow=0xcbb695, umber=0x78543a;
 const use=material=>surface(material,3);
 
 // The painted finishes distinguish the suites along the central passage.
 // The same rectangles set the bounds of the individual floor finishes.
-const rooms=[
+const groundFinishes=[
   // [east, south, east, south, distemper, floor, material]
   [-12,-10,-1.25,10,0xe1d7b9,0xb0794b,65], // garden hall
   [-1.25,-10,1.33,10,0xece0c9,0xe5d6ba,64],
@@ -41,127 +39,180 @@ const rooms=[
   [1.33,34.04,34,36.18,0xebe0c8,0xcebea3,14],
   [1.33,36.18,34,42,0xe0dbc5,0xc7b599,14]
 ];
+// Plate XXXII. Keep the saloon and anteroom distinct from the rooms
+// of the two wings. Finishes are provisional, like those below.
+const firstFinishes=[
+  [-12,-10,-1.25,10,0xc2cfc0,0xb98452,65],
+  [-1.25,-28,1.33,28,0xf3e6d0,0xe2cba9,64],
+  [1.33,-10,13,5.93,0xf0dfbf,0xbc8857,65],
+  [1.33,5.93,13,10,0xe5cbb7,0xad764d,65],
+  [-9,-28,-1.25,-24.31,0xded6c0,0xa97f59,65],
+  [-9,-24.31,-1.25,-17.19,0xc6c9b1,0x9c6842,65],
+  [-9,-17.19,-1.25,-13.66,0xabb8ad,0x885432,65],
+  [-9,-13.66,-1.25,-10,0xc3cfd3,0xa47448,65],
+  [1.33,-28,10,-20.8,0xd4bdb2,0xae7854,65],
+  [1.33,-20.8,10,-10,0xf0dfbf,0xe2cba9,64],
+  [-9,10,-1.25,17.2,0xe5c2bd,0xbc8659,65],
+  [-9,17.2,-1.25,20.79,0xf1dfaf,0xc99362,65],
+  [-9,20.79,-1.25,28,0xd1c6d0,0xb57d50,65],
+  [1.33,10,10,21.35,0xb7c5b9,0x9a603c,65],
+  [1.33,21.35,10,28,0xe3dbc3,0xcbb897,14],
+  [-12,-42,4.79,-36.18,0xd6c9b5,0xae7c54,65],
+  [4.79,-42,13.05,-36.18,0xe5dbc7,0xcab995,14],
+  [13.05,-42,34,-36.18,0xb9c5cc,0x975d39,65],
+  [-12,-36.18,34,-34.04,0xeee2cb,0xcab995,14],
+  [-12,-34.04,-1.25,-28,0xbbd3d4,0xad784a,65],
+  [-1.25,-34.04,1.33,-28,0xeee2cb,0xe2cba9,64],
+  [1.33,-34.04,13.66,-28,0xdcd5bc,0xb38861,65],
+  [13.66,-34.04,21.55,-28,0xc6b69d,0x915d3c,65],
+  [21.55,-34.04,34,-28,0xd6d9c9,0xa87a55,65],
+  [-12,28,-1.25,34,0xe8c8c2,0xb78053,65],
+  [-1.25,28,10,34,0xe8dfcc,0xcdb896,14],
+  [-12,34,-6.44,42,0xcddcdc,0xe1d1b9,64],
+  [-6.44,34,.64,42,0xe6ced0,0xb07c52,65],
+  [.64,34,10,34.04,0xe8dfcc,0xcdb896,14],
+  [10,28,17.71,34.04,0xc4c9b3,0xb68760,65],
+  [17.71,28,21.77,34.04,0xe3dac3,0xcab995,14],
+  [21.77,28,34,34.04,0xc9cebc,0xa7764d,65],
+  [.64,34.04,34,36.18,0xeee2cb,0xcab995,14],
+  [.64,36.18,21.28,42,0xe5dbc7,0xcab995,14],
+  [21.28,36.18,34,42,0xe7d5aa,0xb58355,65]
+];
 const contains=([l,t,r,b],e,s)=>e>=l && e<r && s>=t && s<b;
-const roomAt=(e,s)=>rooms.find(rect=>contains(rect,e,s));
 
-function slab([l,t,r,b],y,colour) {
-  quad(point(l,t,y),point(r,t,y),point(r,b,y),point(l,b,y),colour);
-}
+export function buildPalaceRooms(plan=groundPlan) {
+  const {walls,openings,columns,upper}=plan;
+  const rooms=upper?firstFinishes:groundFinishes;
+  const height=upper?5.6:4.95;
+  const point=(e,s,h)=>[s,22+(upper?storey:0)+h,-11-e];
+  const roomAt=(e,s)=>rooms.find(rect=>contains(rect,e,s));
 
-// The returns and the main block share a flat ceiling. Keep the stair
-// openings exact, including the short private flight over the old wing.
-function ceiling([l,t,r,b]) {
-  const cut=stairWells.find(([a,c,d,f])=>a<r && c<b && d>l && f>t);
-  if(!cut) return slab([l,t,r,b],height,0xfff5df);
-  const [a,c,d,f]=cut;
-  if(t<c) ceiling([l,t,r,c]);
-  if(f<b) ceiling([l,f,r,b]);
-  if(l<a) ceiling([l,Math.max(c,t),a,Math.min(f,b)]);
-  if(d<r) ceiling([d,Math.max(c,t),r,Math.min(f,b)]);
-}
-
-const doorHeight=w=>w>=2.4?3.68:w>=1.64?3.24:w>=1.2?2.85:2.55;
-
-// Line only the exposed faces. Splitting each run at returns prevents a
-// partition from having the same colour on both sides of a junction.
-function partitions() {
-  const blocks=walls.map(rect=>[...rect,0]);
-  for(const [e,s,axis,w,d] of openings) {
-    const a=(axis==='E'?w:d)/2,b=(axis==='E'?d:w)/2;
-    blocks.push([e-a,s-b,e+a,s+b,doorHeight(w)]);
+  function slab([l,t,r,b],y,colour) {
+    quad(point(l,t,y),point(r,t,y),point(r,b,y),point(l,b,y),colour);
   }
-  for(const wall of blocks) for(const axis of [0,1]) for(const sign of [-1,1]) {
-    const other=1-axis, from=wall[axis], to=wall[axis+2];
-    const edge=wall[other+(sign===1?2:0)], test=edge+sign*.003;
-    const adjacent=blocks.filter(r=>r[other]<test && test<r[other+2] &&
-      r[axis]<to && r[axis+2]>from);
-    let start=from;
-    adjacent.sort((a,b)=>a[axis]-b[axis]);
-    for(const r of adjacent) {
-      if(r[axis]>start+.0001) face(start,r[axis]);
-      start=Math.max(start,r[axis+2]);
-    }
-    if(to>start+.0001) face(start,to);
 
-    function face(a,b) {
-      const mid=(a+b)/2, room=axis===0?roomAt(mid,test):roomAt(test,mid);
-      if(!room) return;
-      // Mitre a projecting moulding where the wall turns away from the room.
-      const convex=u=>!blocks.some(r=>r[axis]<u && r[axis+2]>u &&
-        r[other]<edge-sign*.001 && r[other+2]>edge-sign*.001);
-      const left=convex(a-.001)?-1:0, right=convex(b+.001)?1:0;
-      const p=(u,h,t)=>{
-        const v=u+(u===a?left:right)*t;
-        return axis===0?point(v,edge+sign*t,h):point(edge+sign*t,v,h);
-      };
-      const strip=(h,t,k,v,col)=>quad(p(a,h,t),p(b,h,t),p(b,k,v),p(a,k,v),col);
-      const paint=room[4], skirting=room[6]===65?umber:0xa29480;
-      use(0);
-      if(!wall[4]) {
-        strip(0,.034,.19,.034,skirting);
-        strip(.19,.034,.23,0,tint(skirting,1.23));
-        strip(.23,0,1.04,0,tint(paint,.9));
-        strip(1.04,0,1.06,.038,shadow);
-        strip(1.06,.038,1.116,.038,ivory);
-        strip(1.116,.038,1.14,0,ivory);
+  // The returns and the main block share a flat ceiling. Keep the stair
+  // openings exact, including the short private flight over the old wing.
+  function pierced([l,t,r,b],y,colour) {
+    const cut=stairWells.find(([a,c,d,f])=>a<r && c<b && d>l && f>t);
+    if(!cut) return slab([l,t,r,b],y,colour);
+    const [a,c,d,f]=cut;
+    if(t<c) pierced([l,t,r,c],y,colour);
+    if(f<b) pierced([l,f,r,b],y,colour);
+    if(l<a) pierced([l,Math.max(c,t),a,Math.min(f,b)],y,colour);
+    if(d<r) pierced([d,Math.max(c,t),r,Math.min(f,b)],y,colour);
+  }
+
+  const doorHeight=w=>(w>=2.4?3.68:w>=1.64?3.24:w>=1.2?2.85:2.55)+(upper && w>=1.64?.42:0);
+
+  // Line only the exposed faces. Splitting each run at returns prevents a
+  // partition from having the same colour on both sides of a junction.
+  function partitions() {
+    const blocks=walls.map(rect=>[...rect,0]);
+    for(const [e,s,axis,w,d] of openings) {
+      const a=(axis==='E'?w:d)/2,b=(axis==='E'?d:w)/2;
+      blocks.push([e-a,s-b,e+a,s+b,doorHeight(w)]);
+    }
+    for(const wall of blocks) for(const axis of [0,1]) for(const sign of [-1,1]) {
+      const other=1-axis, from=wall[axis], to=wall[axis+2];
+      const edge=wall[other+(sign===1?2:0)], test=edge+sign*.003;
+      const adjacent=blocks.filter(r=>r[other]<test && test<r[other+2] &&
+        r[axis]<to && r[axis+2]>from);
+      let start=from;
+      adjacent.sort((a,b)=>a[axis]-b[axis]);
+      for(const r of adjacent) {
+        if(r[axis]>start+.0001) face(start,r[axis]);
+        start=Math.max(start,r[axis+2]);
       }
-      strip(wall[4]||1.14,0,4.66,0,paint);
-      strip(4.66,0,4.71,.05,shadow);
-      strip(4.71,.05,4.8,.05,ivory);
-      strip(4.8,.05,4.89,.18,0xe6d6b7);
-      strip(4.89,.18,height,.18,ivory);
+      if(to>start+.0001) face(start,to);
+
+      function face(a,b) {
+        const mid=(a+b)/2, room=axis===0?roomAt(mid,test):roomAt(test,mid);
+        if(!room) return;
+        // Mitre a projecting moulding where the wall turns away from the room.
+        const convex=u=>!blocks.some(r=>r[axis]<u && r[axis+2]>u &&
+          r[other]<edge-sign*.001 && r[other+2]>edge-sign*.001);
+        const left=convex(a-.001)?-1:0, right=convex(b+.001)?1:0;
+        const p=(u,h,t)=>{
+          const v=u+(u===a?left:right)*t;
+          return axis===0?point(v,edge+sign*t,h):point(edge+sign*t,v,h);
+        };
+        const strip=(h,t,k,v,col)=>quad(p(a,h,t),p(b,h,t),p(b,k,v),p(a,k,v),col);
+        const paint=room[4], skirting=room[6]===65?umber:0xa29480;
+        use(0);
+        if(!wall[4]) {
+          strip(0,.034,.19,.034,skirting);
+          strip(.19,.034,.23,0,tint(skirting,1.23));
+          strip(.23,0,1.04,0,tint(paint,.9));
+          strip(1.04,0,1.06,.038,shadow);
+          strip(1.06,.038,1.116,.038,ivory);
+          strip(1.116,.038,1.14,0,ivory);
+        }
+        strip(wall[4]||1.14,0,height-.29,0,paint);
+        if(upper && room[6]===65) {
+          strip(height-.55,0,height-.53,.035,shadow);
+          strip(height-.53,.035,height-.48,.035,ivory);
+          strip(height-.48,.035,height-.46,0,0xb28a47);
+        }
+        strip(height-.29,0,height-.24,.05,shadow);
+        strip(height-.24,.05,height-.15,.05,ivory);
+        strip(height-.15,.05,height-.06,.18,0xe6d6b7);
+        strip(height-.06,.18,height,.18,ivory);
+        // The lower cornice can be seen from above inside each well.
+        if(!upper) strip(height,.18,height+.004,0,ivory);
+      }
     }
   }
-}
 
-// Cases stand open, with lined reveals the full thickness of the wall.
-function doorway(e,s,axis,w,d) {
-  const h=doorHeight(w), wide=w>=1.64, r=w/2, band=wide?.165:.108;
-  const oak=w<1.64 && (s< -10 || s>27), paint=oak?0x8f6647:ivory;
-  const shade=oak?0x583d2e:shadow;
-  const block=(u,y,t,width,rise,depth,col)=>{
-    if(axis==='S') box(...point(e+t,s+u,y),width,rise,depth,col);
-    else box(...point(e+u,s+t,y),depth,rise,width,col);
-  };
-  use(oak?61:0);
-  for(const side of [-1,1]) {
-    block(side*(r+.5*band-.02),0,0,band,h,d+.112,paint);
-    block(side*(r+.018),0,0,.035,h,d+.14,shade);
-    block(side*(r+band-.021),0,0,.036,h,d+.148,paint);
-    block(side*(r+.5*band-.02),0,0,band+.036,.265,d+.17,shade);
+  // Cases stand open, with lined reveals the full thickness of the wall.
+  function doorway(e,s,axis,w,d) {
+    const h=doorHeight(w), wide=w>=1.64, r=w/2, band=wide?.165:.108;
+    const oak=w<1.64 && (s< -10 || s>27), paint=oak?0x8f6647:ivory;
+    const shade=oak?0x583d2e:shadow;
+    const block=(u,y,t,width,rise,depth,col)=>{
+      if(axis==='S') box(...point(e+t,s+u,y),width,rise,depth,col);
+      else box(...point(e+u,s+t,y),depth,rise,width,col);
+    };
+    use(oak?61:0);
+    for(const side of [-1,1]) {
+      block(side*(r+.5*band-.02),0,0,band,h,d+.112,paint);
+      block(side*(r+.018),0,0,.035,h,d+.14,shade);
+      block(side*(r+band-.021),0,0,.036,h,d+.148,paint);
+      block(side*(r+.5*band-.02),0,0,band+.036,.265,d+.17,shade);
+    }
+    block(0,h,0,w+band*2,band,d+.13,paint);
+    block(0,h+band,0,w+band*2+.056,.046,d+.172,shade);
+    if(wide) {
+      block(0,h+band+.046,0,w+band*2+.15,.078,d+.25,ivory);
+      block(0,h+band+.124,0,w+band*2+.2,.032,d+.29,shadow);
+    }
+    use(61);
+    block(0,0,0,w,.017,d+.01,umber);
   }
-  block(0,h,0,w+band*2,band,d+.13,paint);
-  block(0,h+band,0,w+band*2+.056,.046,d+.172,shade);
-  if(wide) {
-    block(0,h+band+.046,0,w+band*2+.15,.078,d+.25,ivory);
-    block(0,h+band+.124,0,w+band*2+.2,.032,d+.29,shadow);
+
+  function column(e,s) {
+    use(16);
+    const plinth=(h,w,rise,col)=>box(...point(e,s,h),w,rise,w,col);
+    const turn=(h,r,rise,top,col)=>ring(...point(e,s,h),r,rise,top,col,16);
+    plinth(0,.82,.16,shadow);
+    plinth(.16,.74,.39,ivory);
+    plinth(.55,.8,.11,shadow);
+    turn(.66,.38,.09,.38,ivory);
+    turn(.75,.38,.12,.293,shadow);
+    turn(.87,.293,height-1.47,.252,0xe8d8b6);
+    turn(height-.60,.268,.08,.268,shadow);
+    turn(height-.52,.268,.24,.39,ivory);
+    plinth(height-.28,.8,.12,shadow);
+    plinth(height-.16,.91,.16,ivory);
   }
-  use(61);
-  block(0,0,0,w,.017,d+.01,umber);
-}
 
-function column(e,s) {
-  use(16);
-  const plinth=(h,w,rise,col)=>box(...point(e,s,h),w,rise,w,col);
-  const turn=(h,r,rise,top,col)=>ring(...point(e,s,h),r,rise,top,col,16);
-  plinth(0,.82,.16,shadow);
-  plinth(.16,.74,.39,ivory);
-  plinth(.55,.8,.11,shadow);
-  turn(.66,.38,.09,.38,ivory);
-  turn(.75,.38,.12,.293,shadow);
-  turn(.87,.293,3.48,.252,0xe8d8b6);
-  turn(4.35,.268,.08,.268,shadow);
-  turn(4.43,.268,.24,.39,ivory);
-  plinth(4.67,.8,.12,shadow);
-  plinth(4.79,.91,.16,ivory);
-}
-
-export function buildPalaceRooms() {
   for(const room of rooms) {
     use(room[6]);
-    slab(room,0,room[5]);
+    if(upper) pierced(room,0,room[5]);
+    else slab(room,0,room[5]);
     use(0);
-    ceiling(room);
+    if(upper) slab(room,height,0xfff5df);
+    else pierced(room,height,0xfff5df);
   }
   partitions();
   for(const opening of openings) doorway(...opening);

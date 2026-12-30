@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import {firstPlan,firstRooms} from '../src/palaceFirst.js';
+import {canWalkPalace} from '../src/palacePlan.js';
+import {stairRise,storey} from '../src/palaceStairs.js';
+import {palaceDoor} from '../src/palaceAccess.js';
+import {palaceRoom,indoorTitle} from '../src/indoorMap.js';
+import {position,resumePosition} from '../src/tourState.js';
+import {views} from '../src/estate.js';
+import {travel,eyeHeight} from '../src/travel.js';
+
+// Walk the upper floor in decimetres from the hall, excluding open wells.
+const stride=500, grid=new Uint8Array(stride*860);
+const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+43)*10);
+const queue=[cell(7,0)];
+grid[queue[0]]=1;
+for(const k of queue) {
+  for(const i of [k-1,k+1,k-stride,k+stride]) {
+    if(grid[i]) continue;
+    const e=(i%stride)/10-13,s=Math.floor(i/stride)/10-43;
+    if(canWalkPalace(s,-11-e,firstPlan) && stairRise(s,-11-e,storey)===storey) {
+      grid[i]=1;
+      queue.push(i);
+    } else grid[i]=255;
+  }
+}
+assert.equal(new Set(firstRooms.map(r=>Number(r[2])).filter(Boolean)).size,36);
+for(const [e,s,key,name] of firstRooms) {
+  assert.equal(grid[cell(e,s)],1,name);
+  assert.equal(palaceRoom(s,-11-e,storey),key+' · '+name);
+}
+assert.equal(firstPlan.openings.length,83);
+assert.equal(firstPlan.windows.length,76);
+for(const [e,s,axis,width,depth] of firstPlan.openings) {
+  for(const delta of [-1,0,1]) {
+    const offset=delta*(depth/2+.3);
+    assert.equal(grid[cell(e+(axis==='S'?offset:0),s+(axis==='E'?offset:0))],1,'Door '+[e,s,delta]);
+  }
+}
+
+function walk(c,e,s) {
+  const ds=s-c.x,de=e+11+c.z;
+  c.yaw=Math.atan2(ds,de);
+  travel(c,Math.hypot(ds,de)/2.65,{f:1},{});
+  assert(Math.hypot(s-c.x,e+11+c.z)<1e-6,'Blocked going to '+[e,s]+' at '+[-11-c.z,c.x]);
+  assert(Math.abs(c.y-(22+eyeHeight(false)+c.palaceRise))<1e-6);
+  const restored=resumePosition(position(c,false,false));
+  assert.equal(restored?.palaceRise,c.palaceRise);
+  assert(Math.abs(restored.y-c.y)<1e-6);
+  assert.equal(palaceDoor(c),null);
+}
+const start=([e,s])=>({...views[0],boats:[],inPalace:true,palaceRise:0,x:s,z:-11-e,y:23.69});
+const routes=[
+  ...[2.86,8.295].map(e=>[[5.595,-11.5],[5.595,-16],[5.595,-19.48],[e,-19.48],[e,-11.5]]),
+  ...[-1,1].map(r=>[[11.8,r*37.55],[8,r*37.55],[5.55,r*37.55],[5.55,r*39.76],[11.8,r*39.76]]),
+  [[-3.05,39.31],[-6,39.31],[-7.97,39.31],[-7.97,40.53],[-3.05,40.53]]
+];
+for(const route of routes) {
+  const c=start(route[0]);
+  for(const point of route.slice(1)) walk(c,...point);
+  assert.equal(c.palaceRise,storey);
+  assert.equal(indoorTitle(c),'First floor');
+  for(const point of route.slice(0,-1).reverse()) walk(c,...point);
+  assert.equal(c.palaceRise,0);
+  assert.equal(indoorTitle(c),'Ground floor');
+}
+// Under the side flights the visitor must stay on the ground floor.
+for(const e of [2.86,8.295]) {
+  const c=start([e,-11.5]);
+  walk(c,e,-16);
+  assert.equal(c.palaceRise,0);
+}
+assert.equal(stairRise(-14,-16.595,storey),null);
+assert.equal(palaceDoor({x:0,z:-23,inPalace:true,palaceRise:storey}),null);
+console.log('Plate XXXII rooms, openings, five return routes and saved stair positions passed.');

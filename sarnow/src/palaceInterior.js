@@ -1,16 +1,21 @@
 import {box,surface} from './mesh.js';
-import {windows,outerDoors,walls,columns} from './palacePlan.js';
+import {groundPlan} from './palacePlan.js';
+import {firstPlan} from './palaceFirst.js';
 import {buildPalaceRooms,palaceFloorGLSL} from './palaceRooms.js';
-import {buildPalaceStairs} from './palaceStairs.js';
+import {storey,buildPalaceStairs} from './palaceStairs.js';
 
 // Inward normals in the coordinates of Plate XXXI.
 const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]};
-function lining([e,s,side,w],door) {
+function lining([e,s,side,w],door,{upper,thickness}) {
   const [de,ds]=inward[side], half=w/2;
   const frame=0xf5e7cb, shade=0xb49f7d, oak=0x73422b;
-  const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(.84+t),22+y,
-    -11-e+ds*u-de*(.84+t),de?b:d,h,de?d:b,c);
-  const hall=s===0, sill=door?0:1.21, head=hall?4.32:door?3.44:4.05;
+  const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(thickness+t),22+(upper?storey:0)+y,
+    -11-e+ds*u-de*(thickness+t),de?b:d,h,de?d:b,c);
+  const hall=s===0;
+  // Plate XXI, three higher sills in the older court return.
+  const short=upper && side==='N' && s===28 && e>22;
+  const sill=door?0:short?2.56:upper?1.11:1.21;
+  const head=upper?(short?4.24:4.76):hall?4.32:door?3.44:4.05;
   const glazed=door?(side==='W'?.87:head-.59):sill;
   surface(66,3);
   block(0,glazed,.056,w,head-glazed,.026,0xf2f6ef);
@@ -51,17 +56,19 @@ function lining([e,s,side,w],door) {
 }
 
 export function buildInterior() {
-  buildPalaceRooms();
+  for(const plan of [groundPlan,firstPlan]) {
+    buildPalaceRooms(plan);
+    for(const window of plan.windows) lining(window,false,plan);
+    for(const door of plan.outerDoors) lining(door,true,plan);
+  }
   buildPalaceStairs();
-  for(const window of windows) lining(window,false);
-  for(const door of outerDoors) lining(door,true);
   surface(0);
 }
 
 // Bake the diffuse wash and contact shade in plan at 10 samples/metre.
 // R measures proximity to projecting masonry, G and B the light reaching
 // in from the casements, with a wider blue component for reflected light.
-export function lightMap() {
+export function lightMap({walls,columns,windows,outerDoors}=groundPlan) {
   const pixels=new Uint8Array(512*896*4);
   function paint(e,s,u,v,pad,channel,falloff) {
     const l=Math.floor((e+15-pad)*10),r=Math.ceil((u+15+pad)*10);
@@ -84,6 +91,15 @@ export function lightMap() {
   return pixels;
 }
 
+// Stack both levels in a single atlas. Sampling by world height lets
+// the staircases share light with the rooms at either end.
+export function floorLights() {
+  const pixels=new Uint8Array(512*1792*4);
+  pixels.set(lightMap(groundPlan));
+  pixels.set(lightMap(firstPlan),pixels.length/2);
+  return pixels;
+}
+
 // Separate pass. There is no exterior terrain, sky or reflected lake in
 // the palace, and its walls never contribute to the outdoor shadow map.
 export const palaceFragment=`
@@ -98,6 +114,8 @@ void main() {
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
   float type=pigment.a, h=pos.y-22.;
+  bool upper=h>=5.379;
+  if(upper) h-=5.38;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
   vec3 base=pigment.rgb;
   if(type==66.) {
@@ -115,11 +133,11 @@ void main() {
     vec2 edge=abs(fract(q)-.5);
     base+=.05*tex+.075*(noise(floor(q)+.5)-.5)-.14*smoothstep(.48,.5,max(edge.x,edge.y));
   } else base+=.024*tex;
-  vec2 p=vec2(4.-pos.z,44.8+pos.x);
-  vec3 light=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(51.2,89.6)).rgb;
+  vec2 p=vec2(4.-pos.z,44.8+pos.x+(upper?896.*.1:0.));
+  vec3 light=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(51.2,179.2)).rgb;
   float high=smoothstep(0.,.62,solar.y);
   float direct=light.g*(.12+.17*high)*(.8+.2*N.y);
-  float edge=min(abs(h),abs(4.95-h));
+  float edge=min(abs(h),abs((upper?5.6:4.95)-h));
   float occlusion=1.-.19*light.r*(.26+.74*abs(N.y))-.19*exp(-edge*4.);
   float relief=dot(N,vec3(-.072,.085,.096));
   vec3 tint=vec3(1.,.976,.938)*(.69+relief+.152*light.b)+vec3(1.,.96,.89)*direct;

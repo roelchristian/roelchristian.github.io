@@ -408,7 +408,7 @@ export function estateMap(camera,go,resetInput) {
   let dots=[],directoryKey='',results=[],savedView=null;
   // An indoor wheel adjustment must leave the outdoor zoom intact.
   const maxSpan=4640;
-  let manualSpan, indoorSpan, lastInterior;
+  let manualSpan, indoorSpan, lastInterior, wasInPalace;
   const miniSpan=()=>manualSpan??(lastSurvey?1150:215+175*fall(115,315,camera.z));
   mini.onwheel=e=>{
     e.preventDefault();
@@ -699,21 +699,22 @@ export function estateMap(camera,go,resetInput) {
   function update(survey) {
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
-    const key=[camera.x,camera.z,camera.yaw,survey,camera.inPalace,camera.inChurch,camera.gallery,!!camera.stair].join(',');
+    const key=[camera.x,camera.z,camera.yaw,survey,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,!!camera.stair].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
     const building=indoorTitle(camera,survey);
     if(building!==lastInterior) {
+      if(!camera.inPalace || !wasInPalace) indoorSpan=camera.inPalace?22:20;
+      wasInPalace=camera.inPalace;
       lastInterior=building;
-      indoorSpan=camera.inPalace?22:20;
     }
     const title=building||areaTitle(camera,miniSpan());
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label','Open map · '+title);
     }
-    const name=camera.inPalace?palaceRoom(camera.x,camera.z):camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
+    const name=camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch?camera.parish.label:survey?camera.label:camera.boat?'Great Lake':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
       distance(camera,views[i])<36?views[i].label:areaTitle(camera,215);
     if($('#location span').textContent!==name) $('#location span').textContent=name;
@@ -734,6 +735,7 @@ export function estateMap(camera,go,resetInput) {
     if(saved.building && saved.building===indoorTitle(camera,survey) &&
        Number.isFinite(saved.indoorSpan) && saved.indoorSpan>=10 && saved.indoorSpan<=55) {
       lastInterior=saved.building;
+      wasInPalace=camera.inPalace;
       indoorSpan=saved.indoorSpan;
     }
     previous='';

@@ -3,7 +3,7 @@ import {clearFloor,startStair,walkStair,upper} from './belvedere.js';
 // and time they request, even when the link itself is later refreshed.
 import {valleyLimit} from './valleyPlan.js';
 import {canStand,ground,terrain,views,onIsland} from './estate.js';
-import {insidePalace} from './palaceAccess.js';
+import {palaceStep} from './palaceAccess.js';
 import {inNave,latin,greek} from './churchPlan.js';
 import {createBoat,boatClear} from './rowing.js';
 import {eyeHeight} from './travel.js';
@@ -47,7 +47,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
-  return {x,z,yaw,pitch,label,riding,survey,inPalace,parish:parish?.label,gallery,stairTime:camera.stair?.time,
+  return {x,z,yaw,pitch,label,riding,survey,inPalace,palaceRise:camera.palaceRise,parish:parish?.label,gallery,stairTime:camera.stair?.time,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
@@ -77,15 +77,17 @@ export function resumePosition(saved) {
   if([survey,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inPalace||parish))) return;
   const gallery=saved.gallery===true;
   if((gallery || saved.stairTime!=null) && (survey || boat || riding || parish || inPalace)) return;
-  let y;
+  let y, palaceRise=0;
   if(gallery) {
     if(!clearFloor(x,z,true)) return;
     y=upper+eyeHeight(false);
   } else if(survey) y=view.y;
   else if(boat) y=1.19;
   else if(inPalace) {
-    if(!insidePalace(x,z)) return;
-    y=22+eyeHeight(false);
+    const step={palaceRise:saved.palaceRise??0};
+    if(!Number.isFinite(step.palaceRise) || !palaceStep(step,x,z)) return;
+    palaceRise=step.palaceRise;
+    y=22+palaceRise+eyeHeight(false);
   } else if(parish) {
     if(!inNave(x,z,parish)) return;
     y=terrain(parish.x,parish.z)+parish.floor+eyeHeight(false);
@@ -93,7 +95,7 @@ export function resumePosition(saved) {
     if(!canStand(x,z,riding)) return;
     y=ground(x,z)+eyeHeight(riding);
   }
-  const camera={x,y,z,yaw,pitch,label,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery};
+  const camera={x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery};
   if(saved.stairTime!=null) {
     if(!Number.isFinite(saved.stairTime) || saved.stairTime<0 || !startStair(camera)) return;
     walkStair(camera,saved.stairTime,eyeHeight(false));

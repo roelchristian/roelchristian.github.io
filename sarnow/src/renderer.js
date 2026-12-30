@@ -1,5 +1,5 @@
 import {landMask} from './landPlan.js';
-import {buildInterior,lightMap,palaceFragment} from './palaceInterior.js';
+import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
 import {skiffHome,boathouseHome,skiffParts,skiffPose} from './landing.js';
 import {greek,latin} from './churchPlan.js';
 import {eyeHeight} from './travel.js';
@@ -261,7 +261,7 @@ export function renderer(canvas) {
           palace=program(meshVertex,palaceFragment);
           rooms=localMesh(buildInterior);
           upload(rooms);
-          texture(11,512,896,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,lightMap());
+          texture(11,512,1792,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,floorLights());
         }
         set(palace);
         draw(rooms);

@@ -1,7 +1,8 @@
 import {box,quad,ring,surface} from './mesh.js';
 
-// Plate XXXI. The ceiling is cut to the stairwells, including half-landings.
-// East and south in metres; only the ground-floor approaches are walkable.
+// Plates XXXI–XXXII. The ceiling below and floor above share these wells.
+// Plan coordinates are east, south. The rise follows the existing façade.
+export const storey=5.38;
 export const stairWells=[
   [1.55,-20.58,9.16,-12.95],
   [5.01,-41.16,10.53,-36.40],
@@ -21,7 +22,7 @@ export function stairBlocked(x,z) {
   return false;
 }
 
-const half=2.69, plaster=0xe5dac2, stone=0xc5b49c, cream=0xf7e8cb;
+const half=storey/2, plaster=0xe5dac2, stone=0xc5b49c, cream=0xf7e8cb;
 const walnut=0x553022, oak=0x966642, brass=0xb48a45, iron=0x433f38;
 
 // u runs from the foot towards the half-landing (north in A, west
@@ -33,12 +34,29 @@ function stair(index,run,flights) {
   const p=(u,v,y)=>state?[south-u,22+y,-11-v]:[v,22+y,u-11-east];
   const block=(u,v,y,d,w,h,c)=>box(...p(u,v,y),state?d:w,h,state?w:d,c);
   const stonework=wood?oak:stone, tread=wood?0xad7e54:cream;
-  // Enclose the visible portion of the upper well above the ceiling cut.
+  // Line the exposed edges of the floor slab. The return flights end
+  // flush with the first floor, with a guard over the lower flight.
   const width=hi-lo, mid=(lo+hi)/2;
-  block(length/2,mid,9,length,width,.15,cream);
-  for(const v of [lo-.05,hi+.05]) block(length/2,v,4.95,length,.1,4.1,plaster);
-  for(const u of [-.05,length+.05]) block(u,mid,4.95,.1,width+.2,4.1,plaster);
-  for(const y of [5.3,8.74]) block(length-.045,mid,y,.09,width,.14,cream);
+  for(const v of [lo-.05,hi+.05]) block(length/2,v,4.95,length,.1,storey-4.95,plaster);
+  for(const u of [-.05,length+.05]) block(u,mid,4.95,.1,width+.2,storey-4.95,plaster);
+  const top=flights.filter(f=>f[2]).sort((a,b)=>a[0]-b[0]);
+  function guard(a,b) {
+    if(b-a<.35) return;
+    const n=Math.ceil((b-a)/.21);
+    block(-.068,(a+b)/2,storey,.14,b-a,.105,stonework);
+    block(-.068,(a+b)/2,storey+.97,.12,b-a,.08,walnut);
+    for(let j=0;j<=n;j++) {
+      const v=a+j*(b-a)/n;
+      if(state) {
+        ring(...p(-.068,v,storey+.105),.067,.29,.085,cream,8);
+        ring(...p(-.068,v,storey+.395),.085,.46,.04,cream,8);
+        ring(...p(-.068,v,storey+.855),.04,.115,.071,cream,8);
+      } else block(-.068,v,storey+.105,.04,.04,.87,wood?walnut:iron);
+    }
+  }
+  let start=lo;
+  for(const [l,r] of top) {guard(start,l);start=r;}
+  guard(start,hi);
   if(state) for(const [centre,w] of [[2.86,1.66],[5.595,2.82],[8.30,1.66]]) {
     block(length-.115,centre,3.26,.055,w,4.72,stone);
     block(length-.16,centre,3.31,.046,w-.1,4.62,cream);
@@ -139,14 +157,46 @@ function cellarHatch() {
   }
 }
 
+// [start across, end across, return flight, balustrade sides].
+// Build the treads and sample the walking surface from the same runs.
+export const flights=[
+  [[4.16,7.03,false,[-1,1]],[1.98,3.74,true,[1]],[7.44,9.15,true,[-1]]],
+  [[-38.58,-36.52,false,[-1]],[-40.79,-38.73,true,[1]]],
+  [[36.52,38.58,false,[1]],[38.73,40.79,true,[-1]]],
+  [[38.73,39.89,false,[1]],[39.95,41.11,true,[-1]]]
+];
+export const runs=[5.69,4.44,4.44,4];
+
+// A continuous pitch line keeps the eye steady over individual nosings.
+// Compare with the previous rise so the walker can pass *under* either
+// return at A without being lifted through its soffit.
+export function stairRise(x,z,previous) {
+  const e=-11-z;
+  for(const [i,[west,north,east,south]] of stairWells.entries()) {
+    const u=i===0?south-x:east-e, v=i===0?e:x;
+    const length=i===0?south-north:east-west, run=runs[i];
+    const lo=i===0?west:north, hi=i===0?east:south;
+    if(u<-.23 || u>length+.23 || v<lo-.23 || v>hi+.23) continue;
+    const close=h=>Math.abs(h-previous)<.24;
+    if(u>=run+.22 && u<length-.23 && v>lo+.21 && v<hi-.21 && close(half)) return half;
+    if(u<run+.22) {
+      for(const [l,r,back] of flights[i]) {
+        if(v<l+.23 || v>r-.23) continue;
+        const rise=half*Math.min(1,Math.max(0,u/run));
+        const y=back?storey-rise:rise;
+        if(close(y)) return y;
+      }
+    }
+    if(close(0) && !stairBlocked(x,z)) return 0;
+    return null;
+  }
+  if(previous<.24) return 0;
+  return previous>storey-.24?storey:null;
+}
+
 export function buildPalaceStairs() {
   surface(0,3);
-  stair(0,5.69,[[4.16,7.03,false,[-1,1]],[1.98,3.74,true,[1]],[7.44,9.15,true,[-1]]]);
-  for(const sign of [-1,1]) {
-    const pair=(start,back)=>[sign*start-(sign<0?2.06:0),sign*start+(sign>0?2.06:0),back,[back?-sign:sign]];
-    stair(sign<0?1:2,4.44,[pair(36.52,false),pair(38.73,true)]);
-  }
-  stair(3,4,[[38.73,39.89,false,[1]],[39.95,41.11,true,[-1]]]);
+  flights.forEach((pair,i)=>stair(i,runs[i],pair));
   cellarHatch();
   surface(0);
 }
