@@ -1,5 +1,6 @@
 import {wearMask} from './roadWear.js';
 import {laundryOut} from './laundry.js';
+import {bank} from './waterways.js';
 import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
@@ -382,6 +383,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let reflectedView,mirrorDue=false,wasRunning=false;
   let renderScale=1;
   let last='', lastWater=-1, drawHorse, lastHorse;
+  let streamX,streamZ,nearStream=false;
   const bones=poseBuffer();
   let movingStud=false,lastStud=0;
   let palace,rooms,panes,fall,serviceShader,serviceWash,yardShader,yardWash,lastYard;
@@ -833,10 +835,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // movement at the normal display rate, even while a horse turns.
     const studDue=movingStud && yardPlans.has(camera.service) && !still && seconds-lastStud>=1/24;
     const smokeDue=fires && !still && seconds-lastWater>1/18;
+    if(!enclosed && (streamX!==x || streamZ!==z)) {
+      streamX=x; streamZ=z;
+      nearStream=bank(x,z)<68;
+    }
     const millDue=!still && seconds-lastWater>1/24 && (camera.service==='mill'
       ? inView(driveBounds) : !enclosed && Math.abs(x+455)<65 && Math.abs(z-230)<65 &&
         inView({l:-460,r:-450,b:.24,t:9.49,n:227,f:233}));
-    if(smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && (falling || mirrorLake || fountainVisible || (x< -480 && x> -750 && Math.abs(z)<480)) && seconds-lastWater>1/30)) {
+    if(smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);

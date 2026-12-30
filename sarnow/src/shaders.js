@@ -1,6 +1,7 @@
 import {harvestClip,harvestColour} from './harvestSeason.js';
 import {innMotion} from './innMotion.js';
 import {wearGLSL} from './roadWear.js';
+import {strokes} from './current.js';
 import {court,going,run,landing,height as courtHeight} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
 import {hillSheet} from './hillWalk.js';
@@ -203,6 +204,32 @@ void main(){
   }
 #ifndef PALACE_INTERIOR
   ${innMotion}
+  if(kind==7.) {
+    bool race=paint.b>=128.;
+    pictureUV=vec2(paint.r*16.+paint.g/16.,mod(paint.b,128.)/63.5-1.);
+    pigment.rgb=vec3(.235,.404,.385);
+    if(race) {
+      pigment.a=251.;
+      float x=-454.98-pos.x;
+      float t=pictureUV.y;
+      float side=1.-smoothstep(.68,1.,abs(t));
+      float boil=exp(-2.1*pow(abs(abs(x)-1.65),2.));
+      float tail=smoothstep(1.,2.,x)*(1.-smoothstep(2.,10.,x));
+      float wave=cos(6.2831853*(clock*${strokes}-(x-1.68)/1.52-.49)+1.7*t);
+      float chop=sin(pictureUV.x*5.8-8.4*clock+4.2*t);
+      pos.y+=side*((.065*boil+.042*tail)*(.98+.55*wave+.42*chop)+.009*chop);
+    }
+  }
+  if(kind==250.) {
+    float age=fract(clock*${strokes}+paint.r/256.)/${strokes};
+    float launch=1.05+1.92*pigment.g;
+    if(depthOnly || age>launch/4.905 || distance(eye,vertex)>55.) {
+      gl_Position=vec4(2.,2.,2.,1.);
+      return;
+    }
+    pos+=age*vec3(-.56-1.41*pigment.g,launch-4.905*age,1.18*(pigment.b-.5));
+    pigment.rgb=vec3(.74,.855,.82)*(.74+.34*pigment.g);
+  }
   if(paint.a==6.){
     float a=-clock*.31;
     mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -244,10 +271,51 @@ const palaceGlass=`
     if(!fanlight) discard;
   }`;
 
+// Project the current along the bed. Cross-stream shear is local, so the
+// narrow bank eddies cannot wind up the surface after a long visit.
+const currentGLSL=`
+vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
+  float side=abs(uv.y);
+  float speed=race?1.78:.83;
+  float s=uv.x-clock*speed;
+  float t=uv.y*(race?2.:4.);
+  float bend=noise(vec2(s*.73,t*1.84))-.5;
+  float back=noise(vec2((uv.x-clock*speed*.44)*1.6,t*3.3))-.5;
+  float eddy=smoothstep(.47,1.,side);
+  vec2 q=vec2(s+.14*bend+.21*back,t+.16*bend+.11*eddy*back);
+  float crest=noise(q*vec2(4.5,2.8))-.5;
+  float ribbon=noise(q*vec2(1.38,11.))-.5;
+  float broken=noise(q*vec2(11.,23.))-.5;
+  float wake=0.;
+  float pulse=0.;
+  if(race) {
+    float x=-454.98-p.x;
+    float paddle=abs(x)-1.65;
+    float cut=exp(-3.6*paddle*paddle);
+    float runout=smoothstep(.6,2.3,x)*(1.-smoothstep(2.,12.,x));
+    float gate=length(p.xz-vec2(-434.88,238.27));
+    float spill=step(p.x,-434.88)*(1.-smoothstep(1.5,7.,gate));
+    pulse=.5+.5*cos(6.2831853*(clock*${strokes}-(x-1.68)/1.52-.49)+1.3*bend);
+    float overfall=smoothstep(.03,.54,.62-p.y);
+    wake=(1.-smoothstep(.73,.99,side))*(cut*(.69+.5*pulse)+runout*(.48+.38*pulse)+.71*spill)+overfall;
+  }
+  float rough=mix(crest,back,eddy*.67)+.43*bend+.17*broken;
+  float gloss=pow(1.-clamp(abs(normalize(view).y)+.19*rough,.01,1.),3.);
+  vec3 shade=mix(vec3(.14,.32,.293),vec3(.49,.64,.698),.21+.62*gloss);
+  shade*=1.-.23*eddy;
+  shade+=(.178*rough+.103*ribbon+.115*broken*wake)*(1.+front.y*.38);
+  float lace=.42*ribbon+.23*broken+.23*bend+.15*crest;
+  float foam=smoothstep(.18,.54,lace+.39*min(1.28,wake)+.055*eddy);
+  float capillary=noise(q*vec2(18.,8.)+vec2(.42*clock,.6*bend))-.5;
+  float sparkle=smoothstep(.36,.64,rough+.43*ribbon+.65*capillary);
+  shade+=.084*capillary+.05*broken;
+  return mix(shade,vec3(.82,.891,.825)+.19*broken+.12*crest,foam*.92)+.21*sparkle+.29*hoofRipples(p.xz,crest);
+}
+`;
 // Compile a separate small programme on recovery. Keep the same survey,
 // texture coordinates and depth atlas, without procedural surface treatments,
 // the loop over all lamps or the atmospheric scattering code.
-export const lightFragment=scene+lightSpace+windowGlow+`
+export const lightFragment=scene+lightSpace+windowGlow+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -308,7 +376,8 @@ void main(){
   else if(t==4. || t==11. || t==42. || t==69. || t==34. || t==3.) snow=max(0.,N.y);
   else if(t==5. || t==35. || t==14.) snow=.4;
   else if(t==2. || t==15. || t==22.) base=mix(base,vec3(.69,.8,.89),.38);
-  else if(t==7. || t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
+  else if(t==7. || t==251.) base=runningWater(pictureUV,pos,view,t==251.);
+  else if(t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
   base=mix(base,vec3(.88,.91,.93),cycle.w*snow)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
@@ -322,7 +391,7 @@ void main(){
   color=vec4(mix(lit,vec3(.72,.8,.85)*ambientTint,ridgeMist(pos,mist)),t==22.?.24:1.);
 }`;
 
-export const meshFragment=frame+lightSpace+illumination+`
+export const meshFragment=frame+lightSpace+illumination+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -589,10 +658,9 @@ void main(){
       base-=vec3(.067,.062,.054)*tracks*(.75+.33*stone);
       base+=gritEdge*(.16*stone+.064*tex-.024);
     }
-  }else if(type==7.){
-    float waves=noise(pos.xz*vec2(1.3,5.)+clock*vec2(.14,.74));
-    base+=.16*(waves-.5)+.045*tex+.29*hoofRipples(pos.xz,waves);
-    direct*=.72;
+  }else if(type==7. || type==251.){
+    base=runningWater(pictureUV,pos,view,type==251.);
+    direct*=.69;
   }else if(type==22.){ // Glazing of the Seehaus, orangery and forcing houses
     vec3 ray=-normalize(view);
     vec3 reflected=reflect(ray,N);
@@ -1118,10 +1186,25 @@ void main(){
     return;
   }
   vec2 q=p.xz;
-  float a=noise(q*vec2(.7,3.8)+clock*vec2(.23,.61));
+  // Long oblique gusts modulate the two crossing sets of capillary waves.
+  float gust=noise(q*vec2(.052,.12)+clock*vec2(.063,.085));
+  float swell=sin(dot(q,vec2(.62,2.28))+clock*1.62+2.2*gust);
+  float a=noise(q*vec2(.7,3.8)+clock*vec2(.23,.61)+.24*swell);
   float b=noise(q*vec2(1.4,8.2)-clock*vec2(.16,.58));
-  vec2 ripple=vec2(a-b,a+b-1.)*(1.+front.y*.52);
-  if(front.y>.01) ripple+=front.y*.31*(vec2(noise(q*11.+clock*37.),noise(q*17.-clock*32.))-.5);
+  vec2 ripple=vec2(a-b,a+b-1.)*(.53+.73*gust+front.y*.53);
+  ripple+=vec2(.072,.137)*swell*(1.-smoothstep(35.,165.,d));
+  if(front.y>.01 && d<80.) {
+    // Each rain ring grows from a stationary impact, then dies away
+    // before it reaches the neighbouring patch.
+    vec2 cell=q*2.65;
+    float seed=textureLod(grain,(floor(cell)+.5)/256.,0.).r;
+    float age=fract(clock*(1.22+.8*seed)+seed*17.);
+    vec2 delta=fract(cell)-.5+.18*(fract(vec2(31.,47.)*seed)-.5);
+    float radius=length(delta);
+    float ring=(radius-.38*age)*49.;
+    float slope=sin(ring)*exp(-.11*ring*ring)*(1.-age);
+    ripple+=.51*front.y*slope*delta/max(.01,radius)*(1.-smoothstep(12.,80.,d));
+  }
   // At a distance individual ripples and the reflected shore are narrower
   // than a pixel. Preserve the colours of dusk, cloud cover and lake ice.
   vec3 reflection=mix(horizonColour(ray),vec3(.65,.76,.86)*ambientTint,.62+.33*front.x);
@@ -1142,6 +1225,27 @@ void main(){
     float glint=max(dot(reflect(ray,wave),normalize(flashOrigin-p)),0.);
     water+=burstLight(p,wave)*(.15+.72*pow(glint,32.));
   }
+  // Break the surface below the two stop-log crests. Keep the boils
+  // local to the banks and let the existing ice mask cover them in winter.
+  if(q.x< -328. && q.x> -456. && q.y>246. && q.y<361.) {
+    bool lower=q.x< -400.;
+    vec2 origin=lower?vec2(-439.58,254.545):vec2(-334.705,353.285);
+    vec2 tangent=lower?vec2(-1.,0.):vec2(-.9165,-.4);
+    vec2 drift=vec2(dot(q-origin,tangent),dot(q-origin,vec2(-tangent.y,tangent.x)));
+    float flow=smoothstep(.52,.91,drift.x)*(1.-smoothstep(1.18,6.,drift.x))*
+               (1.-smoothstep(2.9,3.64,abs(drift.y)));
+    vec2 jet=vec2(drift.x-1.4*clock,drift.y+.124*swell);
+    float fleck=noise(jet*vec2(2.7,9.))+.39*noise(jet*14.);
+    water=mix(water,vec3(.79,.86,.8)*ambientTint,flow*smoothstep(.49,1.21,fleck));
+  }
+  if(q.x< -477. && q.x> -485. && q.y>247. && q.y<253.) {
+    vec2 delta=q-vec2(-479.,249.);
+    vec2 jet=vec2(dot(delta,vec2(-.546,.838)),dot(delta,vec2(.838,.546)));
+    float apron=smoothstep(.45,.74,jet.x)*(1.-smoothstep(.9,3.8,jet.x))*
+                (1.-smoothstep(1.45,2.18,abs(jet.y)));
+    float froth=noise(vec2(jet.x-clock*1.48,jet.y)*vec2(4.,11.));
+    water=mix(water,vec3(.83,.91,.85)*ambientTint,apron*smoothstep(.08,.92,froth+.12*swell));
+  }
   float speed=length(rowing.zw);
   if(speed>.01) {
     vec2 dir=rowing.zw/speed;
@@ -1151,6 +1255,8 @@ void main(){
     float ridge=side-.36*aft-.12*ripple.x;
     float trail=smoothstep(0.,1.,aft)*(1.-smoothstep(3.,11.,aft));
     float crest=1.-smoothstep(.02,.26,abs(ridge));
+    float train=.5+.5*cos(11.*ridge+clock*3.2+.7*swell);
+    crest+=.55*train*smoothstep(-1.6,-.45,ridge)*(1.-smoothstep(-.32,0.,ridge));
     water+=.19*ambientTint*crest*trail*min(1.,speed*.4)*(.45+.8*b);
   }
   water+=.24*ambientTint*hoofRipples(q,a);

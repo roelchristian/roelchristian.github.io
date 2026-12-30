@@ -1,6 +1,7 @@
 // Lower mill, Plate XXV B. Footprints registered on the western bridge.
 // The plan gives no elevations. The timber framing and machinery are conjectural.
 import {mill as mainMill,wheel} from './millPlan.js';
+import {ribbon,spray} from './current.js';
 import {roomAt} from './illumination.js';
 import {inscription} from './lettering.js';
 import {box,ring,quad,tri,hip,TAU,tint,surface,randomStream} from './mesh.js';
@@ -30,21 +31,28 @@ function buildRace(terrain) {
     const theta=Math.atan2(b[1]-a[1],b[0]-a[0]);
     return (s,h)=>[x-s*Math.sin(theta),h,z+s*Math.cos(theta)];
   });
+  const flow=ribbon(true);
+  for(const at of banks) flow(at(-2,.62),at(2,.62));
+  // At the tail, carry the sheet off the lip at race speed and drop
+  // it 62 cm to the lower channel. Continue just under the pond plane.
+  const outlet=banks.at(-1);
+  for(let i=1;i<=6;i++) {
+    const t=i*.066;
+    const jet=s=>{
+      const [x,y,z]=outlet(s,.62);
+      return [x-.971*t,y-4.905*t*t,z+1.49*t];
+    };
+    flow(jet(-2),jet(2));
+  }
+  spray();
   for(let i=1;i<millRace.length;i++) {
     const a=banks[i-1],b=banks[i];
-    quad(a(-2,.62),a(2,.62),b(2,.62),b(-2,.62),0x518688);
     for(const s of [-1,1]) {
       const y=(i===5 || i===6)?.68:.81;
       quad(a(s*1.92,-.1),a(s*1.92,y),b(s*1.92,y),b(s*1.92,-.1),dark);
       quad(a(s*1.92,y),a(s*2.14,y),b(s*2.14,y),b(s*1.92,y),oak);
       quad(a(s*2.14,-.1),a(s*2.14,y),b(s*2.14,y),b(s*2.14,-.1),timber);
       if(i!==5) box(...b(s*2.04,.35),.23,.62,.23,dark);
-    }
-    // Broken streaks of foam, most numerous below the wheel.
-    for(let j=0;j<(i===9?61:13);j++) {
-      const s=3.6*rnd()-1.8,t=rnd()*.76,d=.035+.18*rnd();
-      const at=(f,w)=>a(s+w,.635).map((p,k)=>p*(1-f)+b(s+w,.635)[k]*f);
-      quad(at(t,0),at(t,.035),at(t+d,.05),at(t+d,0),rnd()>.6?0xb3d1c4:0x769f99);
     }
   }
   // Sedges take root at the back of the boards. Leave the bridge approaches
@@ -67,11 +75,14 @@ function buildRace(terrain) {
       }
     }
   }
-  // Let both ends down into the stream between the revetments.
-  for(const end of [0,banks.length-1]) {
-    const span=banks[end];
-    quad(span(-2,.62),span(2,.62),span(2,-.1),span(-2,-.1),0x427574);
-  }
+  // Timber sill beneath the overfall and an iron trash rack at the
+  // upper entrance. The headworks mask the joint with the pond plane.
+  quad(outlet(-2,.602),outlet(2,.602),outlet(2,-.1),outlet(-2,-.1),dark);
+  const head=banks[0],yaw=Math.atan2(-3,5);
+  box(...head(0,-.19),4.18,.826,.31,dark,yaw);
+  for(const side of [-1,1]) box(...head(2.04*side,-.22),.34,1.77,.41,oak,yaw);
+  for(let j=-8;j<=8;j++) box(...head(j*.217,.06),.052,1.03,.438,iron,yaw);
+  for(const h of [.59,1.066]) box(...head(0,h),4.37,.151,.51,timber,yaw);
   // Sluice cheeks, sliding boards, lifting screw and handle.
   const [x,z]=millRace[3],theta=Math.atan2(-7.3,-8)+Math.PI/2;
   for(const s of [-1,1]) {

@@ -2,6 +2,7 @@ import {plumes,softwareSmoke} from './hearths.js';
 import {softwareWear} from './roadWear.js';
 import {harvestVisible} from './harvestSeason.js';
 import {laundryOut} from './laundry.js';
+import {currentMap,currentLight,pondLight,strokes} from './current.js';
 import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
 import {hillSheet,hillMask} from './hillWalk.js';
@@ -38,7 +39,7 @@ import {COATS} from './coats.js';
 
 // Compact the procedural meshes once. Small contiguous runs retain their
 // world bounds, so most rooms and distant ornament never reach projection.
-function prepare({data},rigs=[]) {
+function prepare({data},rigs=[],currents) {
   const {count}=data,bytes=data.bytes.slice(0,count*20);
   const xyz=new Float32Array(bytes.buffer),normals=new Int8Array(bytes.buffer);
   const runs=[],sizes=new Float32Array(count/3);
@@ -46,17 +47,22 @@ function prepare({data},rigs=[]) {
     const end=Math.min(start+192,count);
     let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0;
     for(let i=start;i<end;i+=3) {
-      const k=i*5,kind=bytes[i*20+19],pad=kind===6?9.3:kind===8||kind===9?7:kind>=80&&kind<88?4:0;
+      const k=i*5,kind=bytes[i*20+19],pad=kind===250?1.5:kind===6?9.3:kind===8||kind===9?7:kind>=80&&kind<88?4:0;
+      if(kind===7 && currents) {
+        const id=currents.push(currentMap(xyz,bytes,i))-1;
+        bytes[i*20+16]=id>>8;
+        bytes[i*20+17]=id&255;
+      }
       let size=0;
       for(let j=k;j<k+15;j+=5) {
         const x=xyz[j],y=xyz[j+1],z=xyz[j+2];
-        l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y-(kind===6?9.3:0));t=Math.max(t,y+(kind===6?9.3:0));
+        l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y-(kind===6?9.3:0));t=Math.max(t,y+(kind===6?9.3:kind===250?.56:0));
         n=Math.min(n,z-pad);f=Math.max(f,z+pad);
         size=Math.max(size,Math.abs(x-xyz[k]),Math.abs(y-xyz[k+1]),Math.abs(z-xyz[k+2]));
       }
       // A missing ground triangle reveals the sky (or the level plane of
       // the lake) when viewed from the high path, even below pixel size.
-      sizes[i/3]=kind===1 ? Infinity : size;
+      sizes[i/3]=kind===1 || kind===7 ? Infinity : size;
       max=Math.max(max,sizes[i/3]);
     }
     runs.push({l,r,b,t,n,f,start,end,max});
@@ -180,7 +186,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(land) return;
     buildScene();
     land=[];
-    for(const block of batches.values()) {land.push(prepare(block));block.data=null;}
+    for(const block of batches.values()) {land.push(prepare(block,[],currents));block.data=null;}
     batches.clear();
     // Draw the palace and garden before the distant woods. Sort only once
     // so coplanar details always have the same order as the camera turns.
@@ -195,7 +201,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
       Object.entries(skiffParts(home)).map(([key,mesh])=>[key,prepare(mesh)])));
   }
-  let lastMill=-Infinity;
+  const currents=[];
+  let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
   return (camera,seconds,still,minutes,running,weather)=>{
     const {width:w,height:h}=canvas;
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
@@ -208,8 +215,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(meter.enabled) meter.poll(now,false);
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
     const millDue=nearMill && !still && seconds-lastMill>=1/12;
-    if(last===key && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    const waterDue=visibleWater && !still && seconds-lastWater>=1/10;
+    if(last===key && !waterDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
     movingStud=false;
+    visibleWater=false;
+    lastWater=seconds;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);
       pixels=new Uint32Array(image.data.buffer);
@@ -314,9 +324,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(u< -5.25 && u> -25.5 && v<-.2 && v> -10.4) continue;
           }
           const m=matrix||(!inside && transforms[kind]);
+          let age=0,launch=0;
+          if(kind===250) {
+            if(!nearMill) continue;
+            age=((seconds*strokes+bytes[a+16]/256)%1)/strokes;
+            launch=1.05+1.92*bytes[a+17]/255;
+            if(age>launch/4.905) continue;
+          }
           for(let j=0,k=i*5;j<9;j+=3,k+=5) {
             const u=xyz[k],v=xyz[k+1],q=xyz[k+2];
-            if(movingStud && kind>=firstJoint) {
+            if(kind===250) {
+              project(j,u-age*(.56+1.41*bytes[a+17]/255),v+age*(launch-4.905*age),q+age*1.18*(bytes[a+18]/255-.5));
+            } else if(movingStud && kind>=firstJoint) {
               studPoint(bones,kind,bytes[k*4+15]/127,u,v,q,moved);
               project(j,moved[0],moved[1],moved[2]);
             } else if(m) project(j,m[0]*u+m[4]*v+m[8]*q+m[12],m[1]*u+m[5]*v+m[9]*q+m[13],m[2]*u+m[6]*v+m[10]*q+m[14]);
@@ -331,6 +350,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const shade=.56+.17*Math.abs(ny);
           const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)/hazeRange);
           let r=bytes[a+16],g=bytes[a+17],b=bytes[a+18];
+          if(kind===250) {r=183;g=214;b=207;}
+          if(kind===7) {r=70;g=112;b=116;}
           // In the WebGL mesh some colours encode atlas coordinates or a binding index.
           if(roomView && kind===67) {
             const col=bindings[b&15]??0x744331;
@@ -373,6 +394,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(parish===funeral && kind===64 && panel) colour=0;
           if(!inside && kind===38 && frost) colour=frost;
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
+          // Keep short-range water coordinates through the depth test.
+          if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
+            colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];
           buffer.draw(p,colour);
           total++;
         }
@@ -451,12 +475,28 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const inv=depth[i],u=(col-(w-1)*.5)/focal;
         if((!enclosed || throughWindow) && dy<0 && y>0 && -dy>y*inv) {
           const wx=x-(sy*d+cy*u)*y/dy,wz=z-(-cy*d+sy*u)*y/dy;
-          if(wx> -400 && wx<400 && wz>200 && wz<800) {
-            pixels[i]=flash?brighten(water,46*flashStrength(flash,wx,0,wz,0,1,0)):water;
+          if(Math.abs(wx)<=560 && wz>=128 && wz<=900 &&
+             !(wx< -381 && wz<190 || wx< -495 && wz<215)) {
+            pixels[i]=water;
+            if(ice<.99 && -dy*90>y) {
+              visibleWater=true;
+              const light=pondLight(wx,wz,seconds)*(1-ice)*(1+y/(dy*90));
+              pixels[i]=rgb((75+ice*110+light)*ambient[0],(122+ice*75+light)*ambient[1],(141+ice*64+light)*ambient[2]);
+            }
+            if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,0,wz,0,1,0));
             continue;
           }
         }
         if(!inv) {pixels[i]=sky;continue;}
+        if((pixels[i]>>>24)===254) {
+          const map=currents[pixels[i]&65535];
+          const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
+          visibleWater=true;
+          const light=currentLight(map,wx,wz,seconds)*Math.min(1,32*inv);
+          pixels[i]=rgb((62+light)*ambient[0],(108+light)*ambient[1],(112+light)*ambient[2]);
+          if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
+          continue;
+        }
         if(pixels[i]>>>24) continue;
         const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
         if(parish===funeral && panel) {

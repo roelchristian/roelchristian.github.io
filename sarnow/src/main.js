@@ -587,7 +587,7 @@ async function openTour(recovery,webgl,progress,recover) {
   riding=params.has('ride');
   const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
-  if(Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
+  if(entry==='millrace'||Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
   Object.assign(destinations,{inn:'Inn','inn-interior':'Inn','inn-kitchen':'Inn',crypt:'Chapel','funerary-chapel':funeral.label,'funerary-interior':funeral.label,'family-vault':funeral.label});
   const garden=gardenViews.find(v=>v.slug===entry) ||
     (entry==='orangery-interior' || entry==='orangerie-interior' ? gardenViews[0] : null);
@@ -617,6 +617,10 @@ async function openTour(recovery,webgl,progress,recover) {
   if(entry==='kitchen'||entry==='annexe'||entry==='annex') {
     passDoor(serviceDoors.find(d=>d.service===(entry==='kitchen'?'kitchen':'annexe')));
     if(entry==='kitchen') Object.assign(camera,{x:54.15,z:-36.2,yaw:2.61,pitch:-.14});
+  }
+  if(entry==='millrace') {
+    const x=-459.52,z=234.82;
+    Object.assign(camera,{x,z,yaw:.466,pitch:-.293,y:ground(x,z)+eyeHeight(camera.mounted)});
   }
   if(Object.hasOwn(millViews,entry)) {
     passDoor(millDoors[0]);

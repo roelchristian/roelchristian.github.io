@@ -1,9 +1,10 @@
+import {ribbon} from './current.js';
 import {parkBridge,buildParkBridge,parkDeck} from './parkBridge.js';
 import {valleyChannels,watercourse,streamStrips} from './valleyWater.js';
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
 // Widths are in metres. The small races at the mill are in mill.js.
 import {village} from './villagePlan.js';
-import {box,ring,tint,randomStream,quad,surface} from './mesh.js';
+import {box,ring,tint,randomStream,surface} from './mesh.js';
 // The lower reach falls away from the lake. Its own water surface
 // follows the bed down to the two crossings on the village sheet.
 const reach=[[-493,223],[-508,199],[-517,159],[-526,119],[-541,57],
@@ -80,10 +81,9 @@ export function atSluice(x,z) {
 }
 export function buildBridges() {
   const roll=randomStream(1749);
-  surface(7);
-  streamStrips(quad);
+  streamStrips();
   // Join short cross-sections, sampling the same level as the banks.
-  let prev;
+  const flow=ribbon();
   for(let j=1;j<reach.length;j++) {
     const [a,b]=reach[j-1],[c,d]=reach[j],n=Math.ceil(Math.hypot(c-a,d-b)/3);
     const angle=k=>{
@@ -93,8 +93,7 @@ export function buildBridges() {
     for(let i=j===1?0:1;i<=n;i++) {
       const t=i/n,x=a+(c-a)*t,z=b+(d-b)*t,r=angle(j-1)*(1-t)+angle(j)*t;
       const row=[-4.6,4.6].map(s=>[x-s*Math.sin(r),streamLevel(z+s*Math.cos(r))+.015,z+s*Math.cos(r)]);
-      if(prev) quad(...prev,row[1],row[0],0x598b87);
-      prev=row;
+      flow(...row);
     }
   }
   surface(0);
@@ -127,7 +126,9 @@ export function buildBridges() {
         beam(s,3.15,2.34,.77,.11,.11,0x41413c);
       }
       beam(0,3.15,1.42,8.84,.37,.23,0x715435);
-      for(let j=0;j<58;j++) beam((roll()-.5)*7,4+roll()*.8,.035,roll()*.45+.1,.13,.045,0xcde3d7);
+      // The pond shader carries foam over the crest. Keep the seeded
+      // sequence for the later bridge planks unchanged.
+      for(let j=0;j<58*3;j++) roll();
     }
   }
 }

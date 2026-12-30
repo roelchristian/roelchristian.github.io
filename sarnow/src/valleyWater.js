@@ -1,3 +1,4 @@
+import {ribbon} from './current.js';
 // Plate II. Each station gives south, west and water level above the pond.
 // The upper wood brook skirts the east of the farm enclosure.
 const mouth=[-630.504854368932,-574.7864077669904,-11.65];
@@ -29,15 +30,15 @@ export function watercourse(x,z) {
   }
   return best<95?{edge:best,level}:null;
 }
-export function streamStrips(quad) {
-  for(const [width,line] of reaches) {
-    let prev;
+export function streamStrips() {
+  for(const [width,stations] of reaches) {
+    const line=stations[0][2]<stations.at(-1)[2]?[...stations].reverse():stations;
+    const flow=ribbon();
     for(let i=0;i<line.length;i++) {
       const [x,z,y]=line[i],p=line[Math.max(0,i-1)],q=line[Math.min(line.length-1,i+1)];
       const a=Math.atan2(q[1]-p[1],q[0]-p[0]);
       const row=[-1,1].map(s=>[x-s*Math.sin(a)*(width/2+.85),y+.015,z+s*Math.cos(a)*(width/2+.85)]);
-      if(prev) quad(...prev,row[1],row[0],0x598b87);
-      prev=row;
+      flow(...row);
     }
   }
 }

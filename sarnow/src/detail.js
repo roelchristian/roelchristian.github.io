@@ -36,7 +36,7 @@ export function prepareDetail({xyz,bytes,count},indexed=true) {
     for(let j=start;j<end;j++) {
       const x=xyz[j*5],y=xyz[j*5+1],z=xyz[j*5+2],kind=bytes[j*20+19];
       // Include the moving wheel, gate leaves and garden wickets in every pose.
-      const pad=kind===6?10:kind===8||kind===9?7:kind>=80&&kind<=87?4:0;
+      const pad=kind===250?1.5:kind===6?10:kind===8||kind===9?7:kind>=80&&kind<=87?4:0;
       l=Math.min(l,x-pad); b=Math.min(b,y-pad); n=Math.min(n,z-pad);
       r=Math.max(r,x+pad); t=Math.max(t,y+pad); f=Math.max(f,z+pad);
       if(indexed && j%3===0) {

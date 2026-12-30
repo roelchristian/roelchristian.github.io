@@ -120,6 +120,8 @@ In the garden chapel, pass through the altar rail and turn right. Use **E** besi
 
 The [family chapel](./?view=chapel-interior) follows Plate XLVI. Use **E** and **X** at the west porch or the east door of the [sacristy](./?view=sacristy). The central aisle leads through the altar rail. To visit the organ loft, face the altar from the west end and walk left into the spiral stair. Walk back into the stair to descend.
 
+The [millrace](./?view=millrace) opens on the downstream bank beside the wheel. Each of the 24 paddles throws spray as it meets and leaves the water. The current follows the survey lines, with a faster flow in the race. Reduced motion holds the wheel and water still.
+
 At the [lower mill](./?view=mill), follow the path from the bridge to the cart doors marked MŁYN. **E** enters the [packing floor](./?view=mill-interior) from either side. Take the timber stairs to the [gear floor](./?view=mill-gears) and turn on the landing for the [millstones](./?view=mill-stones). **X** leaves at either ground-floor door. Plate XXV B establishes the mill site, footprint and race. The elevations, machinery and arrangement of the workrooms are conjectural.
 
 At the [village inn](./?view=inn), follow the gravel walk under the verandah. **E** enters the [public room](./?view=inn-interior). The opening beside the counter leads to the [kitchen](./?view=inn-kitchen). A short passage at the other end serves the dining room, pantry and two bedrooms. **X** leaves at the street door or either yard door. The street front and kitchen wing follow Plate VIII. The partitions and furnishings are conjectural.
@@ -255,7 +257,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | garden-detail.js | Parterre planting, bed outlines, citrus tubs and clipped hedges |
 | fountain.js | Stone paving, raised basin, bronze stag, bowl and jets |
 | parkroads.js | Plate XVI routes, including the lake circuit and lime drive |
-| waterways.js | Channel banks, bridge decks, rails and weirs |
+| waterways.js, current.js | Channel banks, downstream coordinates, wheel spray, bridge decks, rails and weirs |
 | outer.js, approach.js | Lodges, outer avenue and cart road |
 | parkGate.js, sarnRelief.js | Main gate, swing, ironwork, masonry and carved Sarnowski arms |
 | villagePlan.js | Street, lanes, parish boundaries and church sites |
