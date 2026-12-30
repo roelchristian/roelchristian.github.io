@@ -1,3 +1,4 @@
+import {moonlight} from './sky.js';
 import {rosePlantings} from './rose-detail.js';
 import {basinLight} from './fountain.js';
 import {softwareCrops} from './cultivation.js';
@@ -24,7 +25,7 @@ import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFirewor
 import {hillSheet,hillMask} from './hillWalk.js';
 import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
-import {treeWind,leafTile,batches,localMesh,cross,ring,tri,surface} from './mesh.js';
+import {randomStream,treeWind,leafTile,batches,localMesh,cross,ring,tri,surface} from './mesh.js';
 import {windowLights} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
@@ -177,6 +178,17 @@ function grove(i,j) {
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
   const smoke=plumes(),foliage=leafSheet();
+  // Project a fixed sidereal field in the fallback. Only visible points
+  // need a cloud sample, with no extra full-screen sky pass.
+  const stars=new Float32Array(4608*5),starSeed=randomStream(1895);
+  for(let i=0;i<stars.length;i+=5) {
+    const h=starSeed()*2-1,r=Math.sqrt(1-h*h),a=starSeed()*2*Math.PI;
+    stars[i]=r*Math.cos(a);
+    stars[i+1]=h;
+    stars[i+2]=r*Math.sin(a);
+    stars[i+3]=.19+.81*starSeed()**4;
+    stars[i+4]=starSeed();
+  }
   const breeze=new Float32Array(4),shift=new Float32Array(3);
   const treeResponse=[1,2,3,4,5,6,7,4,6,7,5,3];
   let wear,sections,materials;
@@ -297,6 +309,14 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(dusk) windowLights(sky,lights);
     const {sky:[cloud,rain,flakes,haze],wet,roof,storm,mist}=weather,snow=weather.cycle[3];
     const pulse=camera.lightning?.power??0;
+    function cloudAt(dx,dy,dz) {
+      const scale=2.6/(dy+.08);
+      const texture=skyTexture(dx*scale-.0028*travel[0],dz*scale-.0028*travel[1]);
+      return smooth((texture+.49*cloud-.16)*3.6)*smooth(dy/.16);
+    }
+    const [mx,my,mz]=sky.moon;
+    const lunar=moonlight(sky,weather,my>0?cloudAt(mx,my,mz):1);
+    if(sky.solar[1]<-.035) for(let i=0;i<3;i++) beam[i]*=lunar.direct;
     for(let i=0;i<3;i++) {
       ambient[i]=ambient[i]*(1-cloud*(.19-.04*i)-storm*(.31-.04*i))+pulse*(.53+.09*i);
       beam[i]*=1-.87*storm;
@@ -607,13 +627,20 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     }
     // Project the small disc once, then only shade its bounding box.
     // The depth buffer still occludes it behind woods, buildings and hills.
-    const [mx,my,mz]=sky.moon;
     const along=sy*mx-cy*mz, ahead=sp*my+cp*along;
     const moonVisible=my>-.008 && ahead>.15 && sky.solar[1]<.22 && cloud<.94;
     const moonX=midX+focal*(cy*mx+sy*mz)/ahead;
     const moonY=midY-focal*(cp*my-sp*along)/ahead;
-    const size=moonVisible?focal*sky.radius/(ahead*ahead)+1:0;
-    const opacity=(1-smooth((cloud-.15)/.79))*(1-smooth((sky.solar[1]-.015)/.205));
+    const moonRadius=sky.radius*(camera.scope?1:1.18);
+    const size=moonVisible?focal*moonRadius/(ahead*ahead)+1:0;
+    const haloSize=moonVisible?size+.187*focal/(ahead*ahead):0;
+    const dark=1-smooth((sky.solar[1]+.155)/.109);
+    const veiled=moonX>=0 && moonY>=0 && moonX<w && moonY<h && ahead>0 &&
+      depth[Math.floor(moonY)*w+Math.floor(moonX)];
+    const silver=veiled?0:lunar.silver*(1-(weather.ice||0));
+    const waves=Math.min(1,breeze[2]*1.65+.21*rain);
+    const slope=.008+.17*waves;
+    const opacity=(1-.86*haze)*(1-smooth((cloud-.46)/.48))*(1-smooth((sky.solar[1]-.015)/.205));
     const [south,altitude,west]=sky.solar;
     const [lift,evening,low,clear]=sky.sunBand;
     const apparent=altitude+lift,exposure=low*clear*smooth((altitude+.148)/.133);
@@ -631,7 +658,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const upper=1-.69*k*sky.deep;
       const skyPixel=rgb(hazeR*(1-.57*k)*upper,hazeG*(1-.3*k)*upper,hazeB*(1-.06*k)*upper);
       const sunRow=dy>0 && Math.abs(row-discY)<span;
-      const discRow=moonVisible && dy>0 && Math.abs(row-moonY)<size;
+      const discRow=moonVisible && dy>0 && Math.abs(row-moonY)<haloSize;
       const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
       for(let col=0;col<w;col++,i++) {
         const inv=depth[i],u=(col-(w-1)*.5)/focal;
@@ -656,6 +683,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               pixels[i]=rgb((c&255)+glow*(108+flare),
                 ((c>>8)&255)+glow*(54-22*evening+.65*flare),
                 ((c>>16)&255)+glow*(3-11*evening+.26*flare));
+            }
+            if(silver>.0001) {
+              const len=Math.sqrt(1+u*u+v*v),rise=my*len-dy;
+              const tx=mx*len-(sy*d+cy*u),tz=mz*len-(-cy*d+sy*u);
+              const spread=(tx*tx+tz*tz)/(slope*slope*rise*rise);
+              if(spread<7) {
+                const facet=skyTexture(3.6*(wx-.019*travel[0]),11.3*(wz-.019*travel[1]));
+                const spark=.049+smooth((facet+.035)*3.8);
+                const f=silver*smooth(-dy*18)*Math.exp(-spread*.78)*(.85+(spark-.85)*smooth(waves*7));
+                const c=pixels[i];
+                pixels[i]=rgb((c&255)+178*f,((c>>8)&255)+211*f,((c>>16)&255)+255*f);
+              }
             }
             if(inv>1/32 && ice<.97) {
               const bed=-y-dy/inv;
@@ -697,21 +736,24 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             skyColour=rgb(r,g,b);
           }
           pixels[i]=skyColour;
-          if(discRow && Math.abs(col-moonX)<size) {
-            const norm=1/Math.hypot(1,u,v);
-            const dx=((sy*d+cy*u)*norm-mx)/sky.radius;
-            const dyMoon=(dy*norm-my)/sky.radius;
-            const dz=((-cy*d+sy*u)*norm-mz)/sky.radius;
-            const r2=dx*dx+dyMoon*dyMoon+dz*dz;
-            if(r2<1) {
-              const zDisc=Math.sqrt(1-r2),[sx,sySun,sz]=sky.moonSun;
-              const lit=(dx-mx*zDisc)*sx+(dyMoon-my*zDisc)*sySun+(dz-mz*zDisc)*sz;
-              const f=opacity*smooth(.5+4*lit);
-              pixels[i]=rgb((1-f)*(skyColour&255)+250*f,(1-f)*((skyColour>>8)&255)+243*f,
-                (1-f)*((skyColour>>16)&255)+220*f);
-            }
+          if(discRow && Math.abs(col-moonX)<haloSize) {
+            const norm=1/Math.sqrt(1+u*u+v*v);
+            const dx=(sy*d+cy*u)*norm-mx,dyMoon=dy*norm-my,dz=(-cy*d+sy*u)*norm-mz;
+            const angle=Math.sqrt(dx*dx+dyMoon*dyMoon+dz*dz),radius=angle/moonRadius;
+            const glow=opacity*dark*sky.fraction**1.43*smooth(1-angle/.187)/(1+angle*64);
+            const r=(skyColour&255)+74*glow,g=((skyColour>>8)&255)+98*glow,b=((skyColour>>16)&255)+147*glow;
+            if(radius<1.18) {
+              const zDisc=Math.sqrt(Math.max(0,1-radius*radius)),[sx,sySun,sz]=sky.moonSun;
+              const lit=(dx*sx+dyMoon*sySun+dz*sz)/moonRadius-zDisc*(mx*sx+my*sySun+mz*sz);
+              const f=opacity*smooth((1.18-radius)/.36);
+              const face=(.79+.21*zDisc+.24*skyTexture(3*dx/moonRadius,3*dyMoon/moonRadius));
+              const limb=smooth(.5+3*lit);
+              const day=1-f+f*(1-limb)*(1-dark),shine=f*face*limb;
+              const shade=f*dark*(1-limb)*(1-sky.fraction);
+              pixels[i]=rgb(day*r+246*shine+16*shade,day*g+239*shine+23*shade,day*b+215*shine+32*shade);
+            } else pixels[i]=rgb(r,g,b);
           }
-          if(dy>.012 && (cloud>.06 || exposure>.02)) {
+          if(dy>.012 && (cloud>.06 || exposure>.02 || dark>.01)) {
             const scale=2.6/(dy+.08*Math.sqrt(1+u*u+v*v));
             const texture=skyTexture((sy*d+cy*u)*scale-.0028*travel[0],(-cy*d+sy*u)*scale-.0028*travel[1]);
             const cloudMask=smooth((texture+.49*cloud-.16)*3.6)*smooth(dy/.16);
@@ -848,6 +890,32 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const a=1-cover;
         pixels[i]=rgb((turf&255)*a+(road&255)*q,((turf>>8)&255)*a+((road>>8)&255)*q,
           ((turf>>16)&255)*a+((road>>16)&255)*q);
+      }
+    }
+    if(dark>0 && cloud<.94 && (!enclosed || throughWindow)) {
+      const a=Math.cos(sky.sidereal),b=Math.sin(sky.sidereal);
+      const night=dark*(1-smooth((cloud-.46)/.48))*(1-.86*haze)*(1-.98*(weather.fog||0));
+      const glare=sky.fraction**2*smooth(my/.21);
+      for(let i=0;i<stars.length;i+=5) {
+        const ra=stars[i],dec=stars[i+1],s=stars[i+2],meridian=a*ra+b*s;
+        const dy=.65077*meridian+.75927*dec;
+        if(dy<=.02) continue;
+        const dx=.75927*meridian-.65077*dec,dz=b*ra-a*s;
+        const d=sy*dx-cy*dz,fwd=sp*dy+cp*d;
+        if(fwd<=0) continue;
+        const col=midX+focal*(cy*dx+sy*dz)/fwd,row=midY-focal*(cp*dy-sp*d)/fwd;
+        if(col<0 || row<0 || col>=w-1 || row>=h-1) continue;
+        const dot=dx*mx+dy*my+dz*mz;
+        if(dot>.99996) continue;
+        const t=stars[i+4],flicker=1+.114*Math.sin(seconds*(3+4*t)+t*113);
+        const flux=242*night*stars[i+3]*flicker*smooth((dy-.02)/.27)*(1-cloudAt(dx,dy,dz))*
+          (1-glare*(.38+.55*smooth((dot-.89)/.11)));
+        for(let j=0;j<4;j++) {
+          const x=Math.floor(col)+(j&1),y=Math.floor(row)+(j>>1),k=y*w+x;
+          if(depth[k]) continue;
+          const c=pixels[k],f=flux*(1-Math.abs(col-x))*(1-Math.abs(row-y));
+          pixels[k]=rgb((c&255)+f*(.68+.32*t),((c>>8)&255)+.92*f,((c>>16)&255)+f*(1-.37*t));
+        }
       }
     }
     if(mist>.001 && (!enclosed || throughWindow) && seen({l:-315,r:310,b:0,t:12,n:305,f:620})) {

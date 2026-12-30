@@ -627,7 +627,7 @@ async function openTour(recovery,webgl,progress,recover) {
   riding=params.has('ride');
   const destinations={telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre','west-front':'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   destinations.obelisk=destinations.carpathians=destinations.sunrise='Belweder';
-  destinations.sunset='Landing';
+  destinations.moonlight=destinations.sunset='Landing';
   destinations['apple-trees']='Orchard fork';
   destinations['rose-walk']='Terrace';
   destinations['old-roses']='Rose garden';
@@ -833,19 +833,25 @@ async function openTour(recovery,webgl,progress,recover) {
     if(!params.has('date') && !params.has('season')) params.set('date','06-07');
     if(!params.has('time')) params.set('time','08:30');
   }
+  if(entry==='moonlight') {
+    if(!params.has('date') && !params.has('season')) params.set('date','10-03');
+    if(!params.has('time')) params.set('time','04:00');
+  }
   clock=estateClock(params);
   clock.configure(settings);
   resumeClock(clock,saved?.clock);
-  let openingSky=!restored && (entry==='sunrise' || entry==='sunset');
+  let openingSky=!restored && (entry==='sunrise' || entry==='sunset' || entry==='moonlight');
   if(openingSky) {
-    // Do not spend the first minutes of dawn preparing the first frame.
+    // Hold the chosen sky while the renderer prepares the first frame.
     clock.setHidden(true);
     const dawn=entry==='sunrise',{rise,set}=sunPath(clock.day);
-    // Frame the low Sun, then leave the visitor free to pan and walk.
-    const {solar}=daylight(dawn?rise+11:set-32,clock.day);
+    // Keep the lunar reflection clear of the boarding prompt.
+    const moonlit=entry==='moonlight';
+    const moon=moonlit && daylight(clock.minutes,clock.day,clock.weather).moon;
+    const aim=moon && moon[1]>0 && moon[2]>.52 ? moon : daylight(dawn?rise+11:set-32,clock.day).solar;
     const [x,z]=dawn?[807,-315]:[-14.4,342.2];
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),
-      yaw:Math.atan2(solar[0],-solar[2]),pitch:dawn ? .096 : .079});
+      yaw:Math.atan2(aim[0],-aim[2])+(moonlit ? .227 : 0),pitch:moonlit ? .018 : dawn ? .096 : .079});
   }
   // Start abeam of the pair, wherever their circuit began this visit.
   // On a frozen lake the link stays ashore at the landing.

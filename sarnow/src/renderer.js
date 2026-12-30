@@ -1,3 +1,4 @@
+import {moonCloud,moonlight} from './sky.js';
 import {cropRenderer} from './cultivation.js';
 import {mountainDrift,mountainWeather,ridgeVertex,ridgeFragment,ridgeRenderer,ridgeVisibility} from './carpathians.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -489,6 +490,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const buildFuneral=()=>buildFuneraryInterior(cemeterySite);
   let drawFireworks, flash, light, litMinute, pending, lastLight=-Infinity;
   const lights=new Float32Array(61*3),pulse=new Float32Array(4),litAir=new Float32Array(3);
+  const beam=new Float32Array(3);
+  let silver=0;
   function lighting(u) {
     if(u.flashTint && u.lastFlash!==flash) {
       if(flash) {
@@ -510,7 +513,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.uniform3fv(u.sun,light.sun);
     if(u.lightning) gl.uniform4fv(u.lightning,pulse);
     gl.uniform3fv(u.ambientTint,pulse[3]?litAir:light.ambient);
-    gl.uniform3fv(u.beam,light.beam);
+    gl.uniform3fv(u.beam,beam);
+    if(u.moonGlitter) gl.uniform1f(u.moonGlitter,silver);
     if(u.shadowDir) gl.uniform3fv(u.shadowDir,shadowDir??light.sun);
     if(u.hour) gl.uniform1f(u.hour,light.hour);
     if(u.dusk) gl.uniform1f(u.dusk,light.dusk);
@@ -608,6 +612,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
     windFrame(report,seconds,!outdoors,breeze);
     travel=drift(seconds,breeze);
+    silver=0;
+    beam.set(light.beam);
+    if(light.lunar>0 && light.solar[1]<-.035) {
+      const cloudAtMoon=moonCloud(grain,light,report,travel);
+      const moon=moonlight(light,report,cloudAtMoon);
+      silver=moon.silver;
+      for(let i=0;i<3;i++) beam[i]*=moon.direct;
+    }
     const fires=smoke.collect(x,z,outdoors,light.hour,report);
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
     // From the crest, a level gaze takes in both millponds. The near-bank

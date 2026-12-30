@@ -1550,7 +1550,7 @@ out vec4 color;
 uniform sampler2D reflected;
 uniform vec3 mirrorRight,mirrorUp,mirrorForward;
 
-uniform float ice,distantWater;
+uniform float ice,distantWater,moonGlitter;
 ${skiffGLSL}
 void main(){
   vec2 s=screen/lens;
@@ -1650,6 +1650,38 @@ void main(){
     vec3 tint=mix(vec3(1.,.73,.39),vec3(1.,.51,.186),sunBand.y);
     float power=grazing*sunBand.w*(.035+.965*sight)*(1.-distantWater);
     water+=power*(beam*.64*glint+tint*spark);
+  }
+  // Only facets whose normal bisects the directions to the Moon and
+  // the observer return its light. A grazing view stretches their image
+  // along the lake. At rest the path closes down to the reflected disc.
+  if(moonGlitter>.0001 && distantWater<1.) {
+    vec3 halfRay=moonDisc.xyz-ray;
+    vec2 slope=halfRay.xz/max(.01,halfRay.y);
+    float waves=min(1.,wind*(.39+.31*fetch)+.24*front.y);
+    float width=.005+.175*waves;
+    vec2 deviation=slope-ripple*.215;
+    float spread=dot(deviation,deviation)/(width*width);
+    if(spread<8.) {
+      float facet=chop-.55*capillary+.38*streak+.29*ripple.x;
+      float fleck=smoothstep(.49,.78,facet);
+      float glitter=mix(.87,.038+1.14*fleck,smoothstep(.003,.095,waves));
+      float trail=exp(-spread*.86)*glitter+.032*exp(-spread*.42);
+      // The mirrored shore can hide a low Moon. The lunar aureole
+      // survives filtering even when the disc is smaller than a texel.
+      float openWater=1.;
+      if(moonDisc.y<.25) {
+        vec3 source=vec3(moonDisc.x,-moonDisc.y,moonDisc.z);
+        vec2 uv=.5+.5*lens*vec2(dot(source,mirrorRight),dot(source,mirrorUp))
+                       /max(.001,dot(source,mirrorForward));
+        if(all(lessThan(abs(uv-.5),vec2(.495)))) {
+          float light=textureLod(reflected,uv,0.).b;
+          float seen=smoothstep(.065,.17,light);
+          openWater=mix(seen,1.,smoothstep(.13,.25,moonDisc.y));
+        }
+      }
+      vec3 tint=mix(vec3(1.,.73,.52),vec3(.70,.845,1.),smoothstep(.025,.205,moonDisc.y));
+      water+=tint*(trail*moonGlitter*openWater*(1.-distantWater));
+    }
   }
   // Restrict transparency to short downward views. Keep distant banks
   // readable and allow the submerged shingle to show below the ripples.

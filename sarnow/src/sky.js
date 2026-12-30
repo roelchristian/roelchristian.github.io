@@ -19,23 +19,67 @@ vec3 horizonColour(vec3 dir) {
   return mix(horizon,vec3(.95,.892,.766),smoothstep(-.018,.28,h));
 }
 
-// Rotate the field about the celestial pole. Equatorial noon lies to the
-// south (+X) and positive hour angles lean towards the west (+Z).
-vec3 starlight(vec3 dir) {
-  const vec3 pole=vec3(-.65606,.75471,0.);
-  const vec3 noon=vec3(.75471,.65606,0.);
-  vec2 phase=vec2(cos(nightLight.w),sin(nightLight.w));
-  vec2 meridian=vec2(dot(noon,dir),dir.z);
-  vec3 field=vec3(dot(phase,meridian),dot(pole,dir),
-    dot(vec2(-phase.y,phase.x),meridian))*68.;
-  // A thin spherical slice through a jittered lattice has no seams.
+// Two populations share the same sidereal rotation. Widen the point
+// spread slightly at low resolution so that a pan does not blink stars
+// in and out of existence. The brightest stars carry a small soft skirt.
+vec3 starLayer(vec3 field,float width,float density,float gain,float air) {
   vec3 seed=fract(floor(field)*vec3(.1031,.1030,.0973));
   seed+=dot(seed,seed.yxz+33.33);
   vec3 star=fract((seed.xxy+seed.yxx)*seed.zyx);
-  vec3 delta=fract(field)-.5-.74*(star-.5);
-  float magnitude=fract(dot(star,vec3(47.1,19.8,31.7)));
-  float energy=exp(-dot(delta,delta)*105.)*smoothstep(.64,1.,magnitude);
-  return mix(vec3(.73,.82,1.),vec3(1.,.91,.72),star.y)*energy;
+  vec3 delta=fract(field)-.5-.67*(star-.5);
+  float mag=fract(dot(star,vec3(47.1,19.8,31.7)));
+  float r2=dot(delta,delta)/(width*width);
+  float flux=mix(.17,1.,mag*mag*mag);
+  float flicker=1.+(.034+.15*air)*sin(clock*(3.6+4.1*star.y)+star.x*213.);
+  float point=exp(-r2)+.13*flux*exp(-r2*.16);
+  vec3 colour=mix(vec3(.69,.81,1.),vec3(1.,.81,.59),smoothstep(.34,.98,star.z));
+  return colour*point*flux*flicker*gain*step(1.-density,mag);
+}
+
+vec3 starlight(vec3 dir,float glare) {
+  const vec3 pole=vec3(-.75927,.65077,0.);
+  const vec3 noon=vec3(.65077,.75927,0.);
+  vec2 phase=vec2(cos(nightLight.w),sin(nightLight.w));
+  float meridian=dot(noon,dir);
+  vec3 eq=vec3(dot(phase,vec2(meridian,dir.z)),dot(pole,dir),
+               dot(phase,vec2(-dir.z,meridian)));
+  float air=1.-smoothstep(.04,.65,dir.y);
+  // An impression of the galactic plane with a broken dark lane.
+  // Three-dimensional coordinates keep the band continuous at the pole.
+  float latitude=dot(eq,vec3(-.868,.456,-.198));
+  vec2 p=vec2(dot(eq,vec3(-.222,0.,.975)),dot(eq,vec3(.445,.89,.101)));
+  float dust=noise(12.*p)+.55*noise(39.*p)+.22*noise(113.*p);
+  float band=latitude+.065*(dust-.86);
+  float cloud=exp(-36.*band*band)*(.27+.73*dust);
+  cloud*=1.-.69*exp(-740.*band*band);
+  float contrast=1.-.82*glare;
+  float size=scopeView ? .026 : .084;
+  vec3 stars=starLayer(eq*32.,size*.72,.45,1.42,air);
+  stars+=starLayer(eq*79.,size,.42+.32*cloud,.69*contrast,air);
+  stars+=cloud*vec3(.064,.073,.09)*contrast*contrast;
+  return stars*(1.-.46*glare);
+}
+
+// An orthographic lunar globe. Its mottling remains fixed to the face,
+// while the moving terminator reveals relief and the darker basalt plains.
+vec3 moonFace(vec3 normal,vec3 offset,float edge,float rise,float skyNight,vec3 sky) {
+  vec3 east=normalize(cross(vec3(-.75927,.65077,0.),moonDisc.xyz));
+  vec3 north=cross(moonDisc.xyz,east);
+  vec2 uv=vec2(dot(offset,east),dot(offset,north));
+  float grainy=noise(38.*uv);
+  vec2 coast=uv+.17*(vec2(noise(6.*uv),noise(8.*uv))-.5);
+  vec2 a=(coast-vec2(-.28,.19))*vec2(1.7,2.4);
+  vec2 b=(coast-vec2(.38,.18))*vec2(2.6,3.65);
+  vec2 c=(coast-vec2(-.19,-.37))*vec2(3.8,5.6);
+  float sea=1.-smoothstep(.66,1.21,min(dot(a,a),min(dot(b,b),dot(c,c)))+.44*(grainy-.5));
+  float plains=1.035-.207*sea+.077*(grainy-.5);
+  float incidence=dot(normal,moonSun);
+  float terminator=smoothstep(-edge,edge,incidence+.038*(grainy-.5));
+  float light=.82+.18*sqrt(max(0.,incidence));
+  vec3 ivory=mix(vec3(1.,.56,.29),vec3(1.,.975,.89),rise);
+  vec3 earthshine=vec3(.066,.092,.127)*(1.-nightLight.y)*plains;
+  vec3 shadow=mix(sky,earthshine,skyNight);
+  return mix(shadow,ivory*plains*light,terminator);
 }
 
 vec3 atmosphere(vec3 dir) {
@@ -137,29 +181,32 @@ vec3 atmosphere(vec3 dir) {
   // Resolve the illuminated hemisphere against the direction of the
   // Sun, so crescents turn with the observer and the mirrored lake.
   float separation=length(dir-moonDisc.xyz);
-  if(night>0.) {
-    float visibility=night*clearAir*(1.-.68*nightLight.z)*smoothstep(.03,.32,y);
-    sky+=starlight(dir)*visibility*smoothstep(moonDisc.w,.018,separation);
+  float clearNight=(1.-smoothstep(.46,.94,front.x))*(1.-.86*front.w)*(1.-.98*fogDensity);
+  float openSky=clearNight*(1.-smoothstep(.01,.87,cloud));
+  float rise=smoothstep(-.006,.21,moonDisc.y);
+  float glare=nightLight.y*nightLight.y*rise*clearNight;
+  if(night>.001 && openSky>.002) {
+    float visibility=night*openSky*smoothstep(.015,.31,y);
+    float wash=glare*(.58+.42*exp(-2.7*separation));
+    sky+=starlight(dir,wash)*visibility*smoothstep(moonDisc.w,.022,separation);
   }
-  if(moonDisc.y>-.008 && h<.22 && clearAir>.001) {
-    float visible=above*clearAir*(1.-smoothstep(.015,.22,h));
-    float rise=smoothstep(-.008,.13,moonDisc.y);
-    float halo=nightLight.y*nightLight.y*rise*visible;
-    sky+=vec3(.14,.18,.245)*halo*(.45*exp(-6.*separation)+exp(-56.*separation));
-    // Soften a subpixel limb at normal field of view but keep the
-    // terminator sharp through the telescope.
-    float edge=scopeView?.025:.17;
-    vec3 offset=(dir-moonDisc.xyz)/moonDisc.w;
+  if(moonDisc.y>-.008 && h<.22 && clearNight>.001) {
+    float visible=above*clearNight*(1.-smoothstep(.015,.22,h));
+    float through=1.-smoothstep(.02,.95,cloud);
+    // Thin vapour catches a larger aureole than a clear sky. Cloud
+    // crossing the disc softens the edge before extinguishing it.
+    float halo=visible*rise*pow(nightLight.y,1.43);
+    float scatter=exp(-7.*separation)*(.085+.39*cloud)+
+      through*(.29*exp(-27.*separation)+.61*exp(-114.*separation));
+    sky+=vec3(.53,.69,.955)*halo*scatter;
+    float radius=moonDisc.w*(scopeView ? 1. : 1.18);
+    float edge=scopeView ? .021 : .193;
+    vec3 offset=(dir-moonDisc.xyz)/radius;
     float r=length(offset);
     if(r<1.+edge) {
       vec3 normal=offset-moonDisc.xyz*sqrt(max(0.,1.-r*r));
-      float lit=smoothstep(-edge,edge,dot(normal,moonSun));
       float disc=1.-smoothstep(1.-edge,1.+edge,r);
-      vec3 ivory=mix(vec3(.93,.56,.31),vec3(.98,.96,.88),rise);
-      // In twilight the unlit crescent is seen through bright air.
-      // Only a dark sky reveals the rest of the lunar silhouette.
-      vec3 shade=mix(sky,.018*vec3(.7,.8,1.),night);
-      sky=mix(sky,mix(shade,ivory,sqrt(lit)),disc*visible);
+      sky=mix(sky,moonFace(normal,offset,edge,rise,night,sky),disc*visible*through);
     }
   }
   if(flashTint.r>0.) {
@@ -170,3 +217,36 @@ vec3 atmosphere(vec3 dir) {
   return sky;
 }
 `;
+
+// Sample the same wrapped red channel and cloud octaves as atmosphere().
+// Do this once per displayed frame, even when estate time is paused and
+// the wind is still carrying clouds across the Moon.
+function grainAt(grain,x,y) {
+  const i=Math.floor(x-.5),j=Math.floor(y-.5),u=x-.5-i,v=y-.5-j;
+  const a=(i&255)*4,b=((i+1)&255)*4,c=(j&255)*1024,d=((j+1)&255)*1024;
+  return ((grain[c+a]*(1-u)+grain[c+b]*u)*(1-v)+(grain[d+a]*(1-u)+grain[d+b]*u)*v)/255;
+}
+function ramp(a,b,x) {
+  const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
+  return t*t*(3-2*t);
+}
+export function moonCloud(grain,light,weather,drift) {
+  const [x,h,z]=light.moon;
+  if(h<=0) return 1;
+  const a=x*2.6/(h+.08)+27.5-.0028*drift[0],b=z*2.6/(h+.08)+36-.0028*drift[1];
+  const density=.54*grainAt(grain,a,b)+.24*grainAt(grain,2.4*a,2.4*b)
+    +.13*grainAt(grain,5*a,5*b)+.065*grainAt(grain,12*a,12*b)+.025*grainAt(grain,26*a,26*b);
+  const bank=density+.055*weather.cycle[3]+.025*weather.cycle[1]+.3*(weather.sky[0]-.27);
+  return ramp(.46,.76,bank)*ramp(0,.19-.135*light.sunBand[2],h);
+}
+
+// The disc is visible before it can cast appreciable light. A crescent
+// illuminates much less water than its geometric area would suggest.
+export function moonlight(light,weather,obstruction) {
+  const [cloud,,,haze]=weather.sky;
+  const open=(1-ramp(.46,.94,cloud))*(1-.86*haze)*(1-.98*(weather.fog||0));
+  const height=light.moon[1],night=1-ramp(-.16,-.053,light.solar[1]);
+  const direct=ramp(0,.03,height)*open*(1-ramp(.035,1,obstruction))*(1-.93*obstruction);
+  const silver=night*direct*ramp(.012,.16,height)*light.fraction**1.95;
+  return {direct,silver};
+}
