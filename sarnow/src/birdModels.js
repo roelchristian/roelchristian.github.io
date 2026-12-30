@@ -6,6 +6,8 @@ const proportions={
   drake:mallard,hen:mallard,duckling:[.12,.23,.243,.205,.2,.12],
   goose,grey:goose,wild:goose,swan:[1.045,2.34,.235,.208,.089,.164],
   blackbird:[.144,.37,.174,.178,.162,.226],crow:[.288,.94,.17,.17,.148,.205],
+  rook:[.302,.965,.168,.167,.135,.195],jackdaw:[.222,.706,.177,.182,.147,.187],
+  buzzard:[.366,1.32,.204,.185,.14,.2],stork:[.586,2.12,.176,.163,.092,.55],
   swallow:[.109,.34,.156,.145,.15,.135]
 };
 // Breast, back, head, wing coverts, primaries, inner wing, bill, feet.
@@ -19,6 +21,10 @@ const plumage={
   wild:[0xb2a594,0x675f54,0x887b68,0x827869,0x3a3731,0xada696,0xe88956,0xd47c54],
   blackbird:[0x272829,0x1c2024,0x171a1c,0x343434,0x212226,0x302e2e,0xf6aa26,0x4c3428],
   crow:[0x303238,0x202125,0x16191c,0x2b303b,0x141721,0x3c414b,0x27262a,0x29252a],
+  rook:[0x2b2930,0x24252c,0x20222a,0x303342,0x191921,0x22232b,0x999586,0x383339],
+  jackdaw:[0x373942,0x292a31,0x69696b,0x373942,0x1b1b21,0x25252e,0x27272a,0x3b3941],
+  buzzard:[0xb69c76,0x6f5037,0x6b4c36,0x856445,0x322920,0xe1cda4,0x4a382a,0xc08a34],
+  stork:[0xf2eee1,0xfaf6e9,0xfffcf3,0xf8f6ef,0x191c22,0x22232a,0xc84922,0xaf4128],
   swallow:[0xf1dab4,0x1f3346,0x152236,0x233c57,0x182535,0x324a61,0x36322d,0x292326]
 };
 const ink=0x17151a, pearl=0xf3eee0;
@@ -30,8 +36,9 @@ function model(kind,lod) {
   const [length,span,w,h,r,leg]=proportions[kind];
   const [breast,back,head,wing,tips,bar,bill,foot]=plumage[kind];
   const near=lod===0,far=lod===2,swan=kind==='swan',drake=kind==='drake';
-  const long=swan||proportions[kind]===goose;
-  const small=kind==='blackbird'||kind==='crow'||kind==='swallow';
+  const stork=kind==='stork',soarer=stork || kind==='buzzard';
+  const long=stork||swan||proportions[kind]===goose;
+  const small=kind==='rook'||kind==='jackdaw'||kind==='buzzard'||kind==='blackbird'||kind==='crow'||kind==='swallow';
   const fork=kind==='swallow', chick=kind==='duckling';
   const points=[],faces=[];
   const vertex=(x,y,z,X=0,Y=0,Z=0)=>{points.push(x,y,z,X,Y,Z);return points.length/6-1;};
@@ -59,7 +66,7 @@ function model(kind,lod) {
 
   const tail=drake?0x23252a:small?tips:kind==='wild'||kind==='grey'?pearl:back;
   const rump=drake?0xc6c4b9:back;
-  const tailLift=small?-.21:.15;
+  const tailLift=soarer?-.024:small?-.21:.15;
   spindle(far?[[-.56,tailLift,0,0],[0,0,w,h],[.5,.04,0,0]]:
     near?[[-.53,tailLift,0,0],[-.41,.072,.43*w,.42*h],[-.27,.03,.8*w,.75*h],
       [-.06,.008,w,h],[.142,.004,.99*w,1.04*h],[.311,.019,.828*w,.94*h],
@@ -69,12 +76,18 @@ function model(kind,lod) {
   const tailEnd=small?(fork?-.96:-.91):-.575;
   const root=vertex(0,.025,-.24),notch=vertex(0,tailLift,fork?-.56:tailEnd-.023);
   for(const side of [-1,1]) {
-    const edge=vertex(side*(fork?.123:.089),tailLift,tailEnd);
+    const edge=vertex(side*(soarer?.214:fork?.123:.089),tailLift,tailEnd);
     tri(root,edge,notch,tail);
     if(!far) {
       tri(root,edge,vertex(side*.126,small?-.087:.091,-.355),tail);
       if(drake) tri(vertex(side*.02,.14,-.46),vertex(side*.03,.21,-.485),vertex(side*.012,.20,-.449),ink);
     }
+  }
+  if(stork) for(const s of [-1,1]) {
+    const hip=vertex(.068*s,-.094,-.18),toe=vertex(.074*s,-.096,-1.395);
+    const a=vertex(.073*s,-.112,-.76),b=vertex(.077*s,-.083,-.76);
+    if(near) {tri(hip,a,b,foot);tri(a,toe,b,foot);}
+    else tri(hip,vertex(.067*s,-.13,-.18),toe,foot);
   }
   const trunk=points.length/6;
 
@@ -85,12 +98,22 @@ function model(kind,lod) {
     const p=(x,y,z,u,v,t)=>vertex(s*x*w,y*h,z,s*radius*u,v,t);
     const shoulder=p(.56,.62,.185,.075,.075,.23),elbow=p(.47,.94,-.04,.36,.116,.195);
     const wrist=p(.54,swan?1.34:.98,-.29,.62,.09,fork?.22:.17);
-    const tip=p(.33,swan?1.32:.81,-.5,1,0,fork?-.276:small?-.026:-.04);
+    const tip=p(.33,swan?1.32:.81,-.5,1,0,fork?-.276:soarer?.09:small?-.026:-.04);
     const breastTip=p(.98,.43,.2,.084,.06,-.113);
     const joint=p(1.034,.29,-.071,.31,.097,-.103);
-    const outer=p(.826,.48,-.254,.61,.089,-.068);
-    const point=p(.907,-.05,-.194,.42,.028,-.314);
-    const vane=p(.628,.264,-.36,.71,.029,fork?-.151:-.252);
+    const outer=p(.826,.48,-.254,.61,.089,soarer?-.19:-.068);
+    const point=p(.907,-.05,-.194,.42,.028,soarer?-.39:-.314);
+    const vane=p(.628,.264,-.36,.71,.029,fork?-.151:soarer?-.37:-.252);
+    // Broad slotted primaries and a deep inner wing on the circling birds.
+    if(soarer && !far) {
+      for(let i=0;i<5;i++) {
+        const spread=i*.089;
+        const finger=p(.32+i*.074,.81-i*.06,-.522+i*.021,
+          .956+.05*Math.sin(i*.89),.04+.017*i,.132-spread);
+        tri(p(.54,.84,-.31,.719,.07,.166-spread),
+          p(.62,.65,-.28,.741,.07,.036-spread),finger,tips);
+      }
+    }
     if(far) {
       tri(shoulder,wrist,point,wing);
       tri(wrist,tip,point,tips);
@@ -110,7 +133,7 @@ function model(kind,lod) {
       quad(p(.934,-.024,-.189,.406,.046,-.29),p(.669,.292,-.347,.705,.047,-.264),
         p(.624,.256,-.37,.725,.036,-.312),p(.921,-.057,-.204,.419,.041,-.322),pearl);
     }
-    for(let i=0;i<(fork?2:6);i++) {
+    if(!soarer) for(let i=0;i<(fork?2:6);i++) {
       const t=i/6;
       const feather=p(.31+.385*t,.81-.34*t+(swan?.51-.21*t:0),-.522+.132*t,
         1-.264*t,-.009,fork?-.293+.2*t:-.074-.211*Math.sin(t*1.58));
@@ -125,7 +148,7 @@ function model(kind,lod) {
     }
   }
   const wings=points.length/6;
-  const neckR=swan?.048:long?.071:small?.104:chick?.128:.11;
+  const neckR=stork?.05:swan?.048:long?.071:small?.104:chick?.128:.11;
   const neckH=swan?.795:long?.581:chick?.366:small?.255:.347;
   const neckZ=swan?.532:long?.47:small?.355:.402;
   const neckSegments=far?(long?2:1):near?(long?12:5):long?5:2;
@@ -147,8 +170,8 @@ function model(kind,lod) {
   spindle(near?[[-r,0,0,0],[-.67*r,.08*r,.719*r,.726*r],[0,.06*r,.887*r,.923*r],
     [.58*r,-.018*r,.75*r,.76*r],[.9*r,-.174*r,.42*r,.516*r],[r,-.185*r,0,0]]:
     [[-1.3*r,-.27*r,0,0],[0,0,r,r],[1.12*r,-.14*r,0,0]],near?8:far?3:5,()=>head);
-  const reach=small?(kind==='crow'?1.98:1.74):swan?2.31:long?1.98:chick?1.42:1.84;
-  const width=small?.24:long?.368:.402,thick=small?.21:long?.324:.162;
+  const reach=stork?4.36:small?(kind==='crow'?1.98:1.74):swan?2.31:long?1.98:chick?1.42:1.84;
+  const width=stork?.193:small?.24:long?.368:.402,thick=small?.21:long?.324:.162;
   if(far) tri(vertex(0,-.41*r,reach*r),vertex(-.24*r,-.49*r,.46*r),vertex(.24*r,.14*r,.48*r),bill);
   else spindle(near?[[.47*r,-.213*r,.42*r,.348*r],[.95*r,-.225*r,width*r,thick*r],
       [(reach-.17)*r,-.396*r,width*r*(small?.22:.897),.51*thick*r],[reach*r,-.41*r,0,0]]:
@@ -224,8 +247,9 @@ export function paintBird(b,lod,tri) {
   }
   for(let i=0,end=flight?trunk:wings;i<end;i++) put(i,p[i*6],p[i*6+1]+centre,p[i*6+2]);
   if(flight) {
-    const arm=(small?1.03:.774)*Math.sin(flap)+.138;
-    const hand=(small?1.17:.96)*Math.sin(flap-.44)+.066;
+    const wide=b.kind==='stork'||b.kind==='buzzard';
+    const arm=(wide?.51:small?1.03:.774)*Math.sin(flap)+.138;
+    const hand=(wide?.68:small?1.17:.96)*Math.sin(flap-.44)+.066;
     const wrist=.62*proportions[b.kind][1]/(2*length);
     const innerX=Math.cos(arm),innerY=Math.sin(arm),outerX=Math.cos(hand),outerY=Math.sin(hand);
     for(let i=trunk;i<wings;i++) {
@@ -240,7 +264,7 @@ export function paintBird(b,lod,tri) {
   // when the idle head-turn oscillation crosses zero.
   const side=b.side<0?-1:1;
   const reach=mix(mix(mix(neckZ,swan?.895:long?.733:.567,feeding),.056,grooming),
-    swan?1.042:long?.864:small?.413:.57,flight);
+    b.kind==='stork'?1.19:swan?1.042:long?.864:small?.413:.57,flight);
   const lift=mix(mix(mix(neckH,.042-centre,feeding),small?.244:.338,grooming),.149,flight);
   const bend=(swan?.097:long?.035:.009)*(1-feeding)*(1-flight);
   const arch=((swan?.31:long?.18:.09)*feeding+(swan?.34:long?.206:.087)*grooming);

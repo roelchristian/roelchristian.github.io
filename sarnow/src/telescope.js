@@ -1,3 +1,4 @@
+import {groups,centre,daylight,inSeason} from './airGroups.js';
 import {BELWEDER as hill} from './hillPlan.js';
 
 // The eyepiece is just right of the direction plate. Sight from the pivot
@@ -23,12 +24,13 @@ export function inReach(camera) {
 }
 const bound=(v,min,max)=>Math.min(max,Math.max(min,v));
 
-export function telescope(camera,clear,sensitivity) {
+export function telescope(camera,clear,sensitivity,seed=1895) {
   const panel=document.getElementById('eyepiece'),prompt=document.getElementById('use-telescope');
   const field=panel.querySelector('.scope-field'),range=panel.querySelector('input');
   const targets=[...panel.querySelectorAll('[data-sight]')];
   const power=panel.querySelector('output'),keys=new Set(),fingers=new Map();
-  let view,zoom=8,selected=0;
+  const label=panel.querySelector('.scope-species'),target={};
+  let view,zoom=8,selected=0,flock=-1;
   function setZoom(value) {
     zoom=bound(value,2,20);
     const display=Math.round(zoom*10)/10;
@@ -37,8 +39,13 @@ export function telescope(camera,clear,sensitivity) {
     view.fov=lensAngle(camera.fov??57,zoom);
   }
   function select(i) {
+    if(i===3) {
+      flock=(flock+1)%groups.length;
+      if(selected!==3) setZoom(Math.max(zoom,16));
+    } else if(i>=0) Object.assign(view,bearing(i));
     selected=i;
-    if(i>=0) Object.assign(view,bearing(i));
+    view.followBirds=null;
+    label.hidden=i!==3;
     targets.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
   }
   function pan(dx,dy) {
@@ -48,11 +55,17 @@ export function telescope(camera,clear,sensitivity) {
     view.pitch=bound(view.pitch+dy,-.55,.48);
   }
   function reset() { keys.clear(); fingers.clear(); }
-  function enter() {
+  function enter(birds) {
     if(panel.open || !inReach(camera)) return;
     clear(); reset();
     view={...camera,...mount,scope:true,mounted:false,wake:0,stride:0,pace:0};
     select(0); setZoom(8);
+    flock=-1;
+    if(typeof birds==='string') {
+      const index=groups.findIndex(g=>g.kind===birds);
+      flock=Math.max(0,index)-1;
+      select(3);
+    }
     panel.showModal();
     field.focus({preventScroll:true});
   }
@@ -101,7 +114,7 @@ export function telescope(camera,clear,sensitivity) {
       e.preventDefault();keys.add(e.code);
     } else if(['+','=','-'].includes(e.key)) {
       e.preventDefault();setZoom(zoom+(e.key==='-'?-1:1));
-    } else if(/^[123]$/.test(e.key)) select(Number(e.key)-1);
+    } else if(/^[1234]$/.test(e.key)) select(Number(e.key)-1);
   };
   panel.onkeyup=e=>keys.delete(e.code);
   const held=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -112,11 +125,24 @@ export function telescope(camera,clear,sensitivity) {
       const hidden=!available || !inReach(camera);
       if(prompt.hidden!==hidden) prompt.hidden=hidden;
     },
-    look(dt) {
+    look(dt,seconds,minutes,weather) {
       if(keys.size) {
         const rate=dt*view.fov*Math.PI/180*.74*sensitivity();
         pan((held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'))*rate,
             (held('ArrowUp','KeyW')-held('ArrowDown','KeyS'))*rate);
+      }
+      if(selected===3) {
+        if(!inSeason(groups[flock],weather.day)) flock=(flock+1)%groups.length;
+        const group=groups[flock],awake=daylight(weather.day,minutes);
+        const text=awake?group.name+' · '+group.count:'Birds roosting until dawn';
+        if(label.textContent!==text) label.textContent=text;
+        view.followBirds=awake?group.kind:null;
+        if(awake) {
+          centre(group,seconds,seed,weather,target);
+          const dx=target.x-mount.x,dz=target.z-mount.z;
+          view.yaw=Math.atan2(dx,-dz);
+          view.pitch=Math.atan2(target.y-mount.y,Math.hypot(dx,dz));
+        }
       }
       return view;
     }

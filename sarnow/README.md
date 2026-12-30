@@ -94,6 +94,8 @@ The [open terrace](./?view=belweder) is 480 m above sea level, 132 m above the G
 
 The [brass telescope](./?view=telescope) stands just to the right of the plate. Select **Use telescope** or press **E** beside the instrument. Press **1**, **2** or **3** to centre the palace, the island in the lake or the village. Drag or use the arrow keys to pan. Scroll, pinch, use the slider or press **+** and **−** to vary the magnification from 2× to 20×. Press **X** or **Escape** to return to your place on the terrace. The telescope narrows the existing camera’s field of view and omits scenery outside the eyepiece when culling distant objects.
 
+Select **Birds ↻** or press **4** to follow [rooks](./?view=telescope&birds=rook) at 16× or your current higher magnification. Select it again to cycle through the [pair of buzzards](./?view=telescope&birds=buzzard), [white storks](./?view=telescope&birds=stork) from late March to early September, and [jackdaws](./?view=telescope&birds=jackdaw). The label gives the species and number of birds. Zooming keeps the flock in sight. Pan to release it. The birds roost at night and appear stationary in the telescope with reduced motion enabled.
+
 ## Walking and riding
 
 Drag to look around. Use WASD to walk, the arrow keys to turn and move, and hold Shift to run. Release Shift to resume your chosen pace. Press `[` to slow down or `]` to speed up. The five paces are Stroll, Walk (the default), Brisk, Jog and Run. Mounting and dismounting preserves your choice.

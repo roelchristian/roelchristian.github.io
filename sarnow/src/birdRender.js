@@ -20,14 +20,14 @@ const fragment=`
 in vec3 pos,albedo;
 uniform vec3 ambientTint,sun,beam,eye;
 uniform vec4 front;
-uniform bool mirrored;
+uniform bool mirrored,scopeView;
 out vec4 color;
 void main() {
   vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
   if(mirrored && pos.y<0.) discard;
   vec3 lit=albedo*((.71+.12*n.y)*ambientTint+.42*max(0.,dot(n,sun))*beam);
   float d=length(pos-eye);
-  float mist=1.-exp(-d*(.00057+.0037*front.w));
+  float mist=1.-exp(-d*(scopeView?.00019+.0013*front.w:.00057+.0037*front.w));
   color=vec4(mix(lit,vec3(.76,.82,.84)*ambientTint,mist),1.);
 }`;
 

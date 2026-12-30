@@ -478,6 +478,10 @@ body:has(#eyepiece[open]) :is(header,.actions,.shading,footer,.orientation,#pads
 #eyepiece .scope-close { top:var(--top);right:var(--edge); font-size:13px }
 .scope-close span { font-size:23px; line-height:1 }
 .scope-controls { left:50%; transform:translateX(-50%); bottom:max(13px,env(safe-area-inset-bottom)); }
+.scope-species { position:absolute; bottom:max(74px,calc(env(safe-area-inset-bottom) + 60px)); left:50%;
+  transform:translateX(-50%); padding:5px 13px; border-radius:22px; font-size:13px; color:#f4e7cd;
+  background:#171c19db; white-space:nowrap; pointer-events:none }
+#eyepiece [data-sight] { white-space:nowrap }
 .scope-controls div { display:flex; align-items:center }
 .scope-controls div+div { border-left:1px solid #96825a73; padding-left:6px }
 #eyepiece [data-zoom] { font-size:21px; padding:0 }
@@ -486,14 +490,17 @@ body:has(#eyepiece[open]) :is(header,.actions,.shading,footer,.orientation,#pads
 #eyepiece p { position:absolute; top:var(--top); left:var(--edge); font-size:13px; color:#e0d4c1; margin:10px 0;
   pointer-events:none; text-shadow:0 1px 5px black }
 @media(max-aspect-ratio:3/2), (max-width:810px) { #eyepiece p { display:none } }
-@media(max-width:560px) {
+@media(max-width:660px) {
+  #eyepiece [data-sight] { padding:0 clamp(6px,2.4vw,13px); font-size:13px }
+  .scope-species { bottom:max(108px,calc(env(safe-area-inset-bottom) + 95px)) }
   .scope-controls { flex-direction:column; border-radius:23px; gap:0; padding:4px 11px }
   .scope-controls div+div { padding:0; border:0 }
   #eyepiece input { width:110px }
 }
-@media(max-height:470px) {
+@media(max-height:470px) and (min-width:505px) {
+  .scope-species { bottom:54px; font-size:12px }
   .scope-controls { flex-direction:row; gap:3px; padding:3px; bottom:6px }
-  #eyepiece button { padding:0 7px; min-height:32px; min-width:30px; font-size:13px }
+  #eyepiece button, #eyepiece [data-sight] { padding:0 7px; min-height:32px; min-width:30px; font-size:13px }
   #eyepiece input { width:72px }
   #eyepiece .scope-close { top:6px; right:6px }
   #eyepiece p { display:none }

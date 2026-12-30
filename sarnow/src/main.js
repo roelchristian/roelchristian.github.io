@@ -68,7 +68,7 @@ if(!touch) setTimeout(()=>{hint.style.opacity=0;},5500);
 const meter=renderStats($('#render-stats'));
 const preferencesStore=preferences(touch,reducedMotion);
 let settings,clock;
-const scope=telescope(camera,resetInput,()=>settings.sensitivity/100);
+const scope=telescope(camera,resetInput,()=>settings.sensitivity/100,walkSeed);
 const settingsButton=$('#settings-toggle');
 settingsButton.addEventListener('click',resetInput);
 const syncSettings=createSettings(changeSetting,()=>{
@@ -813,7 +813,7 @@ async function openTour(recovery,webgl,progress,recover) {
   resize(); window.addEventListener('resize',()=>resize());
   const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
   const softwareDensity=viewDensity();
-  let previous=0,red=0;
+  let previous=0,red=0,birdTime=0;
   function frame(now) {
     if(recovery.pending || (webgl && webgl.isContextLost())) return;
     const minutes=clock.tick();
@@ -831,8 +831,11 @@ async function openTour(recovery,webgl,progress,recover) {
       returning=true;
       camera.wake=camera.stride=camera.pace=0;
     }
+    // Keep the eyepiece and flock on one clock, independent of time-lapse.
+    if(!still && previous) birdTime+=Math.min(.5,(now-previous)*.001);
     previous=now;
-    const view=scope.active?scope.look(dt):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
+    const view=scope.active?scope.look(dt,still?0:birdTime,minutes,clock.weather):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
+    view.birdTime=still?0:birdTime;
     view.fireworks=events.update(now,view);
     updateTime();
     let ready;
@@ -877,7 +880,7 @@ async function openTour(recovery,webgl,progress,recover) {
     if(!saved && params.get('settings')==='advanced') settingsDialog.querySelector('details').open=true;
   } else if(panel==='guide') help();
   else if(panel==='time') $('#time-toggle').click();
-  if(entry==='telescope' && !saved && !panel && !showJournal) scope.enter();
+  if(entry==='telescope' && !saved && !panel && !showJournal) scope.enter(params.get('birds'));
   rememberVisit(snapshot);
 }
 

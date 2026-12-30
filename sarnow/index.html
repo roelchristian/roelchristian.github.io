@@ -30,8 +30,8 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=wind-letters-1">
-  <link rel="stylesheet" href="./settings.css?v=wind-letters-1">
+  <link rel="stylesheet" href="./style.css?v=belweder-flocks-1">
+  <link rel="stylesheet" href="./settings.css?v=belweder-flocks-1">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -120,11 +120,13 @@
       <div class="scope-lens" aria-hidden="true"></div>
     </div>
     <button class="scope-close" aria-keyshortcuts="Escape X">Leave telescope <span aria-hidden="true">×</span></button>
+    <span class="scope-species" role="status" hidden></span>
     <div class="scope-controls">
       <div role="group" aria-label="Point telescope">
         <button data-sight="0" aria-keyshortcuts="1">Palace</button>
         <button data-sight="1" aria-keyshortcuts="2">Lake</button>
         <button data-sight="2" aria-keyshortcuts="3">Village</button>
+        <button data-sight="3" aria-keyshortcuts="4" title="Follow birds · Press again for the next flock">Birds ↻</button>
       </div>
       <div role="group" aria-label="Magnification">
         <button data-zoom="-1" aria-label="Zoom out">−</button>
@@ -261,7 +263,7 @@
       <dt>Enter a building</dt><dd>E when prompted</dd>
       <dt>Leave a building</dt><dd>X when prompted</dd>
       <dt>Look around</dt><dd>Drag or ← →</dd>
-      <dt>Belweder telescope</dt><dd>E to use · Drag or arrows to pan · + / − to zoom · X to leave</dd>
+      <dt>Belweder telescope</dt><dd>E to use · 4 to follow birds or change flock · Drag or arrows to pan · + / − to zoom · X to leave</dd>
       <dt>Discoveries journal</dt><dd>J</dd>
       <dt>Map</dt><dd>M</dd>
       <dt>Date and time</dt><dd>T</dd>
@@ -326,7 +328,7 @@
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {
         const imports={};
-        const modules=['main','birds','birdModels','birdFlight','birdPerches','birdCalls','waterfowl','birdRender','software','raster','graphics','detail','visibility','frameBudget','indoorMesh','interiorView','roomGeometry','renderStats','palaceRender','palaceWorker','palaceGeometry','tourState','daylight','estateEvents','angelus','fireworks','fireworkSound','seasons','weather','lakeIce','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','atticPlan','attic','cellarPlan','cellars','backStairs','backStairPlan','palacePlan','palaceFirst','library','libraryGallery','palaceRooms','palaceStairs','stateArms','palaceInterior','palaceDoors','palacePortals','palaceThresholds','palacePorch','terraceDoor','halls','greatSaloon','upperHall','centralRooms','mainPassage','salons','northViews','northWing','northKit','northJozef','jozefEffects','northGuests','northFamily','northGround','southWing','southFittings','palaceTextiles','southCount','southCountess','southHouse','southDining','familyChapel','gardenCrypt','funeraryChapel','familyVault','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','lowerPark','parkSeats','parkSpecimens','parkFlora','avenue','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','yardDetails','yardPlan','yardRooms','studPlan','studMotion','studRooms','folwarkPlan','folwarkRooms','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','servicePlan','serviceInterior','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','peonies','orangery-detail','glassPlan','glassRooms','current','waterways','parkBridge','outer','farmPlan','farm','mill','millPlan','millRooms','approach','parkGate','sarnRelief','churches','parishExterior','burialPlan','burialGround','churchPlan','belfry','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','innPlan','inn','lettering','houses','telescope','hillPlan','hillWalk','hillLandscape','belweder','valleyPlan','forestPlan','forestFinds','wayside','journal','woodland','canopy','estateTrees','wind','herbs','groundcover','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges','hearths','roadWear','laundry','domesticPlan','domesticLife','innYardPlan','innMotion','innYard','harvest','harvestSeason'];
+        const modules=['main','airGroups','birds','birdModels','birdFlight','birdPerches','birdCalls','waterfowl','birdRender','software','raster','graphics','detail','visibility','frameBudget','indoorMesh','interiorView','roomGeometry','renderStats','palaceRender','palaceWorker','palaceGeometry','tourState','daylight','estateEvents','angelus','fireworks','fireworkSound','seasons','weather','lakeIce','timeControls','sky','illumination','settings','preferences','coats','estate','mesh','palace','palaceAccess','atticPlan','attic','cellarPlan','cellars','backStairs','backStairPlan','palacePlan','palaceFirst','library','libraryGallery','palaceRooms','palaceStairs','stateArms','palaceInterior','palaceDoors','palacePortals','palaceThresholds','palacePorch','terraceDoor','halls','greatSaloon','upperHall','centralRooms','mainPassage','salons','northViews','northWing','northKit','northJozef','jozefEffects','northGuests','northFamily','northGround','southWing','southFittings','palaceTextiles','southCount','southCountess','southHouse','southDining','familyChapel','gardenCrypt','funeraryChapel','familyVault','indoorMap','palaceBays','palaceFronts','palaceRoofs','palacePalette','palaceWeather','palaceOrnament','park','lowerPark','parkSeats','parkSpecimens','parkFlora','avenue','map','pads','travel','roadFollow','roadRoutes','horse','renderer','shaders','grounds','relief','stableDetails','yardDetails','yardPlan','yardRooms','studPlan','studMotion','studRooms','folwarkPlan','folwarkRooms','chapelPlan','chapel-detail','rose-detail','roseWall','palace-landscape','buildings','parkroads','follies','seehalle','seehaus','seeAccess','seePlan','servicePlan','serviceInterior','seeFurniture','seeLevels','lakeGarden','landing','boathouse','rowing','island','belvedere','fountain','garden-detail','peonies','orangery-detail','glassPlan','glassRooms','current','waterways','parkBridge','outer','farmPlan','farm','mill','millPlan','millRooms','approach','parkGate','sarnRelief','churches','parishExterior','burialPlan','burialGround','churchPlan','belfry','nave','devotions','statuary','cerkiew','fittings','villagePlan','civic','innPlan','inn','lettering','houses','telescope','hillPlan','hillWalk','hillLandscape','belweder','valleyPlan','forestPlan','forestFinds','wayside','journal','woodland','canopy','estateTrees','wind','herbs','groundcover','forestRender','valleyGrid','valleyRelief','valleyWater','valleyLand','landPlan','outfarmPlan','outfarms','villageEdgesPlan','villageEdges','hearths','roadWear','laundry','domesticPlan','domesticLife','innYardPlan','innMotion','innYard','harvest','harvestSeason'];
         for(const name of modules) {
           const path='./src/'+name+'.js';
           imports[path]=path+version;

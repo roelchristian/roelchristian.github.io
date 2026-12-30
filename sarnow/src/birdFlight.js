@@ -1,3 +1,4 @@
+import {airGroups} from './airGroups.js';
 import {randomStream,TAU} from './mesh.js';
 import {fall} from './estate.js';
 import {openingDay,sunPath} from './seasons.js';
@@ -74,6 +75,7 @@ function pass(b,t,dir) {
 }
 
 export function createFlights(seed=1895) {
+  const groups=airGroups(seed);
   const rand=randomStream(seed^0x6e187),hunters=[],crossings=[],locals=[],skein=[];
   let id=500,lastDay,sun;
   function bird(kind,hz) {
@@ -118,7 +120,8 @@ export function createFlights(seed=1895) {
     if(day!==lastDay) {lastDay=day;sun=sunPath(day);}
     const light=fall(-12,4,Math.min(minutes-sun.rise,sun.set-minutes));
     if(!light) return;
-    const t=still?0:seconds,range=camera.scope?2:1;
+    const t=still?0:seconds;
+    const range=camera.scope?Math.max(1,57/(camera.fov??7.75)):1;
     const rain=weather.sky?.[1]??0;
     function show(b,r,weight=1) {
       const d2=distance2(camera,b.x,b.z)+(b.y-(camera.y??b.y))**2,far=(r*range)**2;
@@ -133,6 +136,7 @@ export function createFlights(seed=1895) {
       visit(b,t);
       show(b,r);
     }
+    if(!still || camera.scope) groups(t,camera,weather,range,show);
     if(still) return;
     if(day>=96 && day<=273 && rain<.88) for(const b of hunters) {
       if(distance2(camera,b.cx,b.cz)>(85*range+48)**2) continue;

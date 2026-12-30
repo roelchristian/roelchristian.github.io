@@ -20,7 +20,7 @@ function mesh(b,lod=0) {
 }
 
 const spans={drake:.93,hen:.93,duckling:.23,swan:2.34,goose:1.68,grey:1.68,wild:1.68,
-  crow:.94,blackbird:.37,swallow:.34};
+  rook:.965,jackdaw:.706,buzzard:1.32,stork:2.12,crow:.94,blackbird:.37,swallow:.34};
 const peak=[0,0,0];
 for(const [kind,width] of Object.entries(spans)) {
   const perched=mesh({kind,stand:1});
