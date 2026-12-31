@@ -39,7 +39,7 @@ import {createThunder} from './thunder.js';
 import {createAngelus} from './angelus.js';
 import {estateEvents} from './estateEvents.js';
 import {estateClock,daylight} from './daylight.js';
-import {sunPath} from './seasons.js';
+import {sunPath,jozefBirthday} from './seasons.js';
 import {timeControls,journeyReadings} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {walkSeed} from './birds.js';
@@ -1072,6 +1072,15 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),
       yaw:Math.atan2(aim[0],-aim[2])+(moonlit ? .227 : 0),pitch:moonlit ? .018 : dawn ? .096 : .079});
   }
+  // Frame the lake and the highest crowns on direct birthday visits.
+  // Hold the first cue while the terrain and sky are being prepared.
+  const birthdayView=!restored && entry==='terrace' && clock.day===jozefBirthday &&
+    clock.minutes>=1260 && clock.minutes<1290;
+  if(birthdayView) {
+    Object.assign(camera,{yaw:Math.PI-.016,pitch:.205});
+    openingSky=true;
+    clock.setHidden(true);
+  }
   // Start abeam of the pair, wherever their circuit began this visit.
   // On a frozen lake the link stays ashore at the landing.
   if(!restored && entry==='swans' && !clock.weather.frozen && !clock.weather.ice) {
@@ -1202,7 +1211,7 @@ async function openTour(recovery,webgl,progress,recover) {
     previous=now;
     const view=scope.active?scope.look(dt,still?0:birdTime,minutes,clock.weather):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     view.birdTime=still?0:birdTime;
-    view.fireworks=events.update(now,view,rate);
+    view.fireworks=birthdayView && openingSky?undefined:events.update(now,view,rate);
     view.lightning=thunder.update(now,view,angelus.audio,clock.seeks,clock.weather.storm,still);
     updateTime();
     updateReadings(now,clock.weather.temp,camera,motion.actualSpeed,indoors()||camera.gallery||camera.stair,clock.minutes);

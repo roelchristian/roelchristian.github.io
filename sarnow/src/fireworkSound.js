@@ -74,7 +74,9 @@ export function createFireworkSound() {
       filter.type='lowpass';
       filter.frequency.value=cutoff;
       filter.Q.value=-3;
-      gain.gain.value=volume;
+      // The small charges answer the main report with lighter, higher cracks.
+      if(shell.parent) source.playbackRate.value*=1.68;
+      gain.gain.value=volume*(shell.parent?.23:1)/Math.sqrt(1+.18*active.size);
       source.connect(filter).connect(gain);
       if(panner) {
         panner.pan.value=pan;

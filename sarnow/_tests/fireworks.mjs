@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fireworkFrame,showDuration,fireworkRenderer,softwareFireworks,fireworkBounds} from '../src/fireworks.js';
+import {fireworkShells,fireworkFrame,showDuration,fireworkRenderer,softwareFireworks,fireworkBounds} from '../src/fireworks.js';
 
 for(const t of [undefined,null,-1,NaN,showDuration]) assert.equal(fireworkFrame(t,false),null);
 assert.equal(fireworkFrame(0,false),0);
@@ -8,6 +8,16 @@ assert.equal(fireworkFrame(.05,false,12),0);
 
 // Both the mirror and the primary pass must use the same physical sparks.
 // Walk the entire display, checking the fixed upload budget and culling box.
+const score=fireworkShells();
+const closing=score.filter(q=>q.lift>=showDuration-17);
+assert(closing.length>=80);
+assert.equal(new Set(score.filter(q=>!q.parent).map(q=>q.launch)).size,9);
+assert(closing.some(q=>q.parent && q.parent.h>=200));
+for(const [i,q] of score.entries()) {
+  if(i) assert(q.burst>=score[i-1].burst);
+  if(q.parent) assert.equal(q.lift,q.parent.burst);
+  assert(q.burst<showDuration);
+}
 let uploads=0,instances=0,peak=0;
 const gl={
   createVertexArray(){},createBuffer(){},bindVertexArray(){},bindBuffer(){},bufferData(){},
