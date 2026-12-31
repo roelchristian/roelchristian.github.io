@@ -1,3 +1,4 @@
+import {inCzertyz,workingGlade} from './czertyz.js';
 import {districtInside,districtEdge,districtClearance,villageNear} from './districtLand.js';
 import {estateMargin, regionalCover, regionalPatch} from './landUse.js';
 import {roadX as regionAxis} from './regionPlan.js';
@@ -97,6 +98,7 @@ export const insideBoundary=(x,z)=>districtInside(x,z);
 // One land-use query for the floor, map, collisions and streamed stands.
 function stand(x,z) {
   if(villageNear(x,z,205)||districtClearance(x,z,4))return 0;
+  if(inCzertyz(x,z))return workingGlade(x,z)?0:255;
   const fringe=220*Math.sin(z/430+x/280)+97*Math.sin(x/102-z/131);
   if(x< -2660+fringe||x>3400+fringe&&z> -5400+fringe ||
       z< -5150+fringe && x<Math.min(4050,(-z-5200)*.76)-1380+fringe ||
@@ -167,6 +169,7 @@ const openGround=[...fields,...meadows]
   .filter(poly=>poly.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>=clearCentre))
   .map(contour);
 export function fringeCover(x,z) {
+  if(x< -1700&&inCzertyz(x,z))return stand(x,z);
   if(z<=-3314 || !verge.contains(x,z)) return stand(x,z);
   const i=Math.floor(x/step)+half,j=Math.floor(z/step)+half;
   if(i<0 || j<0 || i>=stride || j>=stride) return 0;

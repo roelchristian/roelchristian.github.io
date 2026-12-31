@@ -71,6 +71,19 @@ road(7.2,[-5770,-4730],[-5420,-5090],[-5270,-5350],bronica,
 road(5.5,cloister,[-278,-4202],[-324,-4260],[-329,-4320],[-281,-4490],[-198,-4620],[-122,-4900],[64,-5310],
   [224,-5710],[480,-6270],[870,-6640],[1060,-6940],[1050,-7140],northFork);
 
+// Drohobycz, Zone 8 Col. XXIX (1880), north-west quadrant.
+// Fit the surveyed bends between the existing village and highway.
+// Reuse a highway vertex so the through road keeps its exact profile.
+export const czertyzSites={nadKinskim:[-2720,-1120],holoka:[-3750,-3910]};
+const forestFork=districtRoutes[5][0].find(([x])=>x>=-3160);
+road(3.3,niedzwiedza,[-1536,-1107],[-1570,-1121],[-1610,-1140],[-1740,-1140],
+  [-1970,-1106],[-2220,-1127],[-2480,-1102],czertyzSites.nadKinskim,
+  [-2790,-1290],[-2920,-1500],[-2950,-1720],[-2970,-1920],
+  [-3100,-2050],[-3230,-2210],[-3310,-2440],[-3340,-2730],
+  [-3390,-2980],[-3500,-3130],[-3600,-3250],[-3620,-3410],
+  [-3550,-3840],[-3470,-4130],[-3440,-4410],[-3420,-4680],
+  [-3340,-5050],[-3250,-5420],[-3210,-5740],forestFork);
+
 // The Dniester line follows the developed approach curves at either
 // end of the yard. The Borysław branch turns out of the southern throat.
 const northEnd=[2620,throughRail(2620)],southEnd=[5260,throughRail(5260)];

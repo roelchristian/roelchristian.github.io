@@ -17,7 +17,8 @@ import {districtBoundary,districtInside} from './districtLand.js';
 import {districtViews,villages} from './districtVillages.js';
 import {districtYards} from './districtYards.js';
 import {districtFieldTint,districtPlots,districtFruit} from './districtFields.js';
-import {districtRoutes,districtRail,districtRivers} from './districtPlan.js';
+import {districtRoutes,districtRail,districtRivers,czertyzSites} from './districtPlan.js';
+import {inCzertyz,skidTrails,forester} from './czertyz.js';
 import {regionRoutes,fieldTint,throughRail} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
 import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './mapNav.js';
@@ -143,10 +144,16 @@ export function visibleViews(centre,width,height) {
   });
 }
 
+const ridgeNames=[['Nad Kińskim',...czertyzSites.nadKinskim],['Hołoka',...czertyzSites.holoka]];
 export function areaTitle({x,z},span,index) {
   if(span>=4200) return 'Regional';
   for(const village of districtViews)
     if((village.x-x)**2+(village.z-z)**2<470**2) return village.label;
+  if(x< -1700) {
+    if((x-forester[0])**2+(z-forester[1])**2<17**2) return 'Forester’s cottage';
+    for(const [name,a,b] of ridgeNames) if((x-a)**2+(z-b)**2<180**2) return name;
+    if(inCzertyz(x,z)) return 'Czertyż';
+  }
   // Easting alone cannot distinguish the northern railway and the roads
   // along the Bar from Lisznia or the post road at the same longitude.
   if(x< -2450 || (x< -900 && z< -3550) || (x<1200 && z< -8000) ||
@@ -1190,6 +1197,17 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   }
   if(country) {
     drawRailway(ctx,centre,scale);
+    // Working tracks terminate in the forest. Keep them distinct from
+    // the continuous district road shared by the inset and route planner.
+    if(scale>=.45) {
+      ctx.save();
+      ctx.setLineDash([3,3]);
+      for(const trail of skidTrails)
+        if(here(...trail[0],145)) line(trail,colours().path,1.1);
+      ctx.restore();
+      const [x,z]=forester;
+      if(here(x,z,6)) rect(x-3.5,z-2.6,7,5.2,house);
+    }
     for(const [i,village] of villages.entries()){
       if(!here(village.x,village.z,218))continue;
       const {beds,rails,objects}=districtYards[i];
@@ -2117,6 +2135,19 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       ctx.lineWidth=3;ctx.strokeStyle=colours().paper;ctx.fillStyle=colours().dot;
       const names=scale>.07?[['Hryniowiec',810,-6200],['Tersewiszcze',3310,-6300],
         ['Dubiena',590,-6300],['Kopania',680,-5500]]:[];
+      // The road turns east at Nad Kińskim. Set the type west of the
+      // elbow, with the cottage caption on the opposite side of the lane.
+      if(scale>.07 && viewport.x-h/(2*scale)<-1700) {
+        names.push(['Czertyż',-2560,-2920]);
+        if(scale>.12) {
+          const [name,x,z]=ridgeNames[0];
+          names.push([name,x-14/scale,z+(ctx.measureText(name).width/2+9)/scale],ridgeNames[1]);
+        }
+        if(scale>.58) {
+          const name=t('Forester’s cottage');
+          names.push([name,forester[0]+4+14/scale,forester[1]-3-(ctx.measureText(name).width/2+6)/scale]);
+        }
+      }
       // Place names along the visible reach. The upper Bar is called
       // Zbór at Nahujowice. Keep the tributaries off the regional sheet.
       const streams=scale>.09?[['Zbór',0],['Bar',0],['Tyśmienica',2],['Hryszne',3],['Trudnica',4]]:

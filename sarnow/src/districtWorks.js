@@ -1,6 +1,7 @@
 // Continuous transverse sections keep the carriageway, flowing water and
 // railway gauge aligned to the very same curves used for the regional map.
 import {tri,quad,surface,box,tint,randomStream} from './mesh.js';
+import {buildForestWork,woodlandVerge} from './czertyz.js';
 import {ribbon} from './current.js';
 import {districtRoutes,districtRivers,districtRail,districtBridges} from './districtPlan.js';
 import {streamLevel,bridgeLevel,crossingAt,districtRailHeight,villageNear} from './districtLand.js';
@@ -14,11 +15,15 @@ const across=([x,z,u,v],d,y)=>[x+u*d,y,z+v*d];
 const sides=[-1,1];
 
 function carriageway(path,width,ground){
-  const half=width/2,cuts=[-half,-1.04,-.8,.8,1.04,half];
-  const codes=cuts.map(d=>128+Math.round(d*32));
+  const wooded=path===districtRoutes[7][0];
+  const half=width/2,cuts=wooded?[-half,-.65,.65,half]:[-half,-1.04,-.8,.8,1.04,half];
+  const codes=cuts.map(d=>128+Math.round(d*(wooded?39:32)));
   function slice(s){
     const [x,z,u,v]=s;
-    return cuts.map(d=>across(s,d,ground(x+u*d,z+v*d)+.075+.026*(1-Math.abs(d)/half)));
+    return cuts.map((d,i)=>{
+      const y=ground(x+u*d,z+v*d)+.075+.026*(1-Math.abs(d)/half);
+      return across(s,d,wooded&&(i===1||i===2)?y-.012:y);
+    });
   }
   // Only subdivide a long chord where the road rises over its endpoints.
   // Carry the signed transverse road coordinate in the same byte as the
@@ -29,15 +34,23 @@ function carriageway(path,width,ground){
     const bridge=crossingAt(x,z);
     if(span>1&&(bridge||crossingAt(a[0],a[1])||crossingAt(b[0],b[1])||
       span>6&&villageNear(x,z,45)||
-      span>2&&Math.abs(ground(x,z)+.095-.5*(left[2][1]+right[3][1]))>.036)){
+      span>2&&Math.abs(ground(x,z)+(wooded?.079:.095)-.5*(left[2][1]+right[wooded?1:3][1]))>.036)){
       const m=[x,z,(a[2]+b[2])/2,(a[3]+b[3])/2],mid=slice(m);
       strip(a,m,left,mid);strip(m,b,mid,right);
       return;
     }
     if(bridge)return;
     for(let i=1;i<cuts.length;i++){
-      const colour=i%2===0?0x917900:i===3?0xb6a000:0xc0a900;
-      const l=colour+codes[i-1],r=colour+codes[i];
+      // Two verge strips carry the regional wheel-wear shader. Their
+      // dark inner edges retain the ruts in the software renderer.
+      if(wooded&&i===2){
+        surface(1);
+        quad(left[1],left[2],right[2],right[1],0x7d8248);
+        continue;
+      }
+      if(wooded)surface(5,119);
+      const colour=wooded?0x876900:i%2===0?0x917900:i===3?0xb6a000:0xc0a900;
+      const l=colour+codes[i-1]+(wooded&&i===1?0x221c00:0),r=colour+codes[i]+(wooded&&i===3?0x221c00:0);
       tri(left[i-1],left[i],right[i],l,r,r);
       tri(left[i-1],right[i],right[i-1],l,r,l);
     }
@@ -47,6 +60,7 @@ function carriageway(path,width,ground){
   for(let i=1;i<path.length;i++){
     const b=station(path,i),right=slice(b);
     strip(a,b,left,right);
+    if(wooded&&i>22&&i<path.length-5)woodlandVerge(a,b,path,i,ground);
     a=b;left=right;
   }
 }
@@ -161,6 +175,7 @@ function railway(path){
 }
 export function buildDistrictWorks(terrain,ground){
   for(const [line,width] of districtRoutes)carriageway(line,width,ground);
+  buildForestWork(terrain);
   for(const [reach,[line,width]] of districtRivers.entries())stream(line,width,terrain,reach);
   for(const b of districtBridges)crossing(b);
   for(const line of districtRail)railway(line);

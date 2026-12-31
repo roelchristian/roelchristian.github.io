@@ -1,3 +1,4 @@
+import {forestWorkBlocked,inCzertyz} from './czertyz.js';
 // Słownik geograficzny Królestwa Polskiego, entries for the five villages
 // and the district of Drohobycz. The reported land uses guide the balance
 // of crops, hay and pasture. Lots, orchard rows and wayside objects are
@@ -55,6 +56,7 @@ function obstacle(x,z,r){
   register(obstacles,{minX:x-m,maxX:x+m,minZ:z-m,maxZ:z+m},64,[x,z,r]);
 }
 export function districtFieldBlocked(x,z,mounted=false){
+  if(x< -1700&&z< -760&&forestWorkBlocked(x,z,mounted))return true;
   const list=obstacles.get(key(Math.floor(x/64),Math.floor(z/64)));
   if(list)for(const [a,b,r] of list)if((x-a)**2+(z-b)**2<(r+(mounted?.61:.29))**2)return true;
   return false;
@@ -65,7 +67,7 @@ export function districtFieldBlocked(x,z,mounted=false){
 const forks=[[-2620,2820],[2773,1862],[2764,-1979]];
 function clear(x,z,setback=17){
   if(Math.max(Math.abs(x),Math.abs(z))<2050||villageNear(x,z,216)||
-    !districtInside(x,z)||districtClearance(x,z,setback)||inWoods(x,z))return false;
+    !districtInside(x,z)||districtClearance(x,z,setback)||inCzertyz(x,z)||inWoods(x,z))return false;
   if(z< -2250&&(Math.abs(x-roadX(z))<300||Math.abs(x-riverX(z))<65))return false;
   for(const [a,b] of forks)if((x-a)**2+(z-b)**2<360**2)return false;
   return true;

@@ -13,9 +13,15 @@ function layOut(v) {
   const rng=randomStream(3928+x*17+z);
   const beds=[],rails=[],objects=[],aprons=[],reserved=[];
   districtYards.push({x,z,slug,beds,rails,objects,aprons});
-  for(const [a,b,w,d,kind] of lots) {
+  for(const [a,b,w,d,kind,side] of lots) {
     const pad=kind==='church'||kind==='chapel'?9:kind==='belfry'?2:1;
     reserved.push([a,b,w+2*pad,d+2*pad]);
+    // Keep the return wings' doors clear when the new fork displaces yard furniture.
+    if(kind==='granary'||kind==='byre'){
+      const door=kind==='byre'?-1.42:0;
+      reserved.push(w<d?[a+side*(w/2+1.8),b+door,3.6,2.2]:
+        [a+door,b+side*(d/2+1.8),2.2,3.6]);
+    }
     if(kind!=='barn' && kind!=='house')continue;
     const wide=kind==='barn'?4.7:2.35,deep=kind==='barn'?6:3.6;
     for(const s of signs) {

@@ -76,16 +76,23 @@ export function measureCoach(path,base,stops,turns=junctions){
     }
   }
   const route=path.filter((_,i)=>!trim.has(i));
+  // The ridge lane has no intermediate coach junction. Test one interior
+  // graph vertex to distinguish it from a through run along the highway.
+  // Store the two chainages once, shared by the outward and return journeys.
+  const lane=districtRoutes[7][0],woodland=path.includes(lane[1])?[]:null;
+  function mark(p,index){
+    if(index!==-1)halts.push({s:s.at(-1),index});
+    if(woodland&&(dist(p,lane[0])<.01||dist(p,lane.at(-1))<.01))woodland.push(s.at(-1));
+  }
   for(let i=0;i<route.length;i++){
     const a=route[i-1],p=route[i],b=route[i+1],index=pin(p);
     if(!a||!b){
-      add(p);halts.push({s:s.at(-1),index});continue;
+      add(p);mark(p,index);continue;
     }
     const l=dist(a,p),r=dist(p,b),u=(a[0]-p[0])/l,v=(a[1]-p[1])/l,w=(b[0]-p[0])/r,h=(b[1]-p[1])/r;
     const angle=Math.atan2(v*w-u*h,-u*w-v*h);
     if(Math.abs(angle)<.04){
-      add(p);
-      if(index!==-1)halts.push({s:s.at(-1),index});
+      add(p);mark(p,index);
       continue;
     }
     // A tangent arc keeps the axle speed constant. At the midpoint
@@ -99,7 +106,7 @@ export function measureCoach(path,base,stops,turns=junctions){
     for(let k=0;k<=n;k++){
       const t=k*angle/n,back=run-side*Math.sin(t),offset=side*(1-Math.cos(t));
       add([p[0]+back*u+offset*v,p[1]+back*v-offset*u]);
-      if(index!==-1&&k===n/2)halts.push({s:s.at(-1),index});
+      if(k===n/2)mark(p,index);
     }
   }
   function sample(d){
@@ -110,7 +117,7 @@ export function measureCoach(path,base,stops,turns=junctions){
     const f=(d-s[i])/(s[j]-s[i]);
     return [points[i][0]*(1-f)+points[j][0]*f,points[i][1]*(1-f)+points[j][1]*f];
   }
-  return {sample,halts,end:s.at(-1)};
+  return {sample,halts,end:s.at(-1),woodland};
 }
 export function districtCoach(spine,stops,boarding){
   const trips=new Map();

@@ -27,6 +27,8 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
   // Sample all arms of each fork. Avoid placing even the backs of
   // outbuildings across a second road or the upper farm approach.
   for(const [line,width] of [...districtRoutes,...valleyRoads]){
+    // A woodland exit adds no frontages or changes to the village seed.
+    if(line===districtRoutes[7][0])continue;
     let next=spacing*rng();
     for(let i=1;i<line.length;i++){
       const [u,v]=line[i-1],[a,b]=line[i],dx=a-u,dz=b-v;

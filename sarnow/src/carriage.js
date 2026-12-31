@@ -207,10 +207,14 @@ export function roadLoad(s,dir,ground) {
   // Walk the pair across the three lake decks. Include the approach
   // before the leading horses reach the boards and the rear axle clears.
   const lakeDeck=s>=lakeBase-16 && bridges.some(([a,b],i)=>i<3 && (x-a)**2+(z-b)**2<16**2);
-  const bridge=lakeDeck||!!crossingAt(x,z)||Math.abs(z+3800)<19 || (s>parkRamp-32 && s<parkRamp+15);
-  const town=villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || Math.abs(z+6320)<115 ||
+  // The ridge road and Sambor highway pass the same eastings as the
+  // post-road bridge and Lisznia, several kilometres to their north.
+  const bridge=lakeDeck||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
+  const town=villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
     (x< -510 && z> -350) || s<65 || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
-  return {grade,bend,bridge,town};
+  const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
+  const woodland=!!lane&&s>=lane[0]&&s<=lane[1];
+  return {grade,bend,bridge,town,woodland};
 }
 
 const paces=[1.62,3.92,4.85];
@@ -223,7 +227,11 @@ export function roadSpeed(load,pace,weather) {
   const effort=grade>=0?1/(1+6*grade):1+Math.min(.055,-grade*2)/(1+Math.max(0,-grade-.03)*10);
   const descent=4.95/(1+Math.max(0,-grade-.027)*11);
   const corner=Math.max(1.22,Math.sqrt(3.6/(Math.abs(bend)+.012)));
-  return Math.min(paces[pace]*effort,descent,corner,bridge?1.62:town?2.67:5.1)*grip;
+  const limit=bridge?1.62:town?2.67:load.woodland?3.15:5.1;
+  // Settled wetness already includes rain and snowmelt runoff. Soft ruts
+  // on the unmade ridge lane demand an easier pace, especially on grades.
+  const drag=load.woodland?wet*(.28+Math.min(.19,Math.abs(grade)*3)):0;
+  return Math.min(paces[pace]*effort,descent,corner,limit)*grip*(1-drag);
 }
 
 // With a pivoted forecarriage the pole leads the body into a bend.
@@ -306,6 +314,7 @@ function advance(c,seconds,ground,weather,throttle=1) {
     load.bend=a.bend+f*(b.bend-a.bend);
     load.town=a.town||b.town;
     load.bridge=a.bridge||b.bridge;
+    load.woodland=a.woodland||b.woodland;
   };
   if(c.accel===undefined) Object.assign(c,{accel:0,stride:1.7,pull:0,
     heave:0,nose:0,bank:0,heaveV:0,pitchV:0,rollV:0,steer:0});
@@ -465,7 +474,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake?lakeName(parking.lake):w.stops[parking.index]);
     // Keep the two nearest connections first, with through destinations below.
     const [previous,following]=stop>=7
-      ?[[0,1],[2,9],[8,10],[9,8],[1,4]][stop-7]
+      ?[[0,11],[2,9],[8,10],[9,8],[7,1]][stop-7]
       :[stop===0?1:stop===6?0:stop-1,stop===6?1:stop===0||stop===5?-1:stop+1];
     for(const [b,i] of [[back,previous],[onward,following]]){
       b.hidden=!!c||stop<0||!w.stops[i];

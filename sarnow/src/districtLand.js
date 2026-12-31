@@ -98,6 +98,18 @@ function contourHeight(x,z,h){
   h+=(basin-h)*south;
   const north=fade((-x-1700)/1780)*fade((-z-850)/2250);
   h+=(-9+z*.004+ripple-h)*north;
+  // 1880 spot heights relative to Bronica (292 m, local y ≈ -25).
+  // Interpolate the watershed, leaving the inhabited valley floors alone.
+  if(x< -1720&&x> -4630&&z< -320&&z> -7130){
+    const weight=fade((-x-1720)/900)*fade((4630+x)/800)
+      *fade((-z-320)/760)*fade((7130+z)/1350);
+    const crest=-2720-1030*fade((-z-1120)/2790)+87*Math.sin((z+1120)/220);
+    const shoulder=(x-crest)/730;
+    const top=45-7*fade((-z-1120)/2790)-33*fade((-z-3950)/2420);
+    const folds=fade((-z-1160)/440)*fade((z+3810)/560);
+    const gullies=folds*(9+6*Math.cos((z-.36*x)/147)+3*Math.sin(z/71+x/142));
+    h+=weight*(top-24*shoulder*shoulder/(1+shoulder*shoulder)-gullies-h);
+  }
   let d=Infinity,w=0,rail=Infinity,reach=-1,creek=Infinity;
   for(const s of cells.get(key(x,z))??empty){
     if(!s.kind)continue;
