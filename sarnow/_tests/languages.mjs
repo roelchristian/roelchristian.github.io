@@ -31,6 +31,13 @@ for(const [lang,label,date] of [['pl','Ustawienia','7 sierpnia'],['de','Einstell
   assert.equal(t('Sarnów'),lang==='de'?'Sarnau':'Sarnów');
   assert.equal(t('Wólka Sarnowska'),lang==='de'?'Sarnauer Wólka':'Wólka Sarnowska');
   assert.equal(matches('Sarnau')[0],0);
+  for(const [source,german] of [['Lwów','Lemberg'],['Bolechowce–Nowa Wieś','Bolechowce–Neudorf'],
+    ['Miasto Szczerzec','Stadt Szczerzec']]) {
+    assert.equal(t(source),lang==='de'?german:source);
+    assert.equal(views[matches(german)[0]].label,source);
+    assert.equal(views[matches(source)[0]].label,source);
+  }
+  assert.equal(t('Drohobycz – Stryj – Lwów'),lang==='de'?'Drohobycz – Stryj – Lemberg':'Drohobycz – Stryj – Lwów');
   if(lang==='de') {
     assert.equal(t('Sarnów park'),'Sarnauer Schlosspark');
     assert.match(t('Sarnowski chapel'),/Sarnowski/);

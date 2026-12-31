@@ -2010,7 +2010,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   function directory(w,h,building) {
     const span=Math.min(w,h)/viewport.scale;
     const localFloor=localPlan(building,w,h);
-    const title=viewport.preset==='rail'||viewport.z< -17600&&span>=4200?'Drohobycz – Stryj – Lwów':viewport.plate?t('Plate XXIX · Cart road'):localFloor?placeName(building.title):
+    const title=viewport.preset==='rail'||viewport.z< -17600&&span>=4200?t('Drohobycz – Stryj – Lwów'):viewport.plate?t('Plate XXIX · Cart road'):localFloor?placeName(building.title):
       viewport.preset==='valley'||span>=4200?t('Regional')+' · '+t('Sarnów')+' – Drohobycz':
       viewport.preset==='estate'?placeName('Sarnów estate'):placeName(areaTitle(viewport,span));
     if(heading.textContent!==title) heading.textContent=title;
@@ -2019,7 +2019,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       $('#map-note').textContent=viewport.plate?t('Plate XXIX · Cart road B–B′ · 1 m contours'):
         localFloor && building.preview?t('Select the target to return to your floor.'):
         localFloor?(room?placeName(room)+' · ':'')+t('Zoom out to see more of the estate.'):
-        viewport.preset==='rail'?'Drohobycz – Stryj – Lwów · 1885 · 100.4 km':t('Select a place to preview it.');
+        viewport.preset==='rail'?t('Drohobycz – Stryj – Lwów')+' · 1885 · 100.4 km':t('Select a place to preview it.');
     }
     const q=search.value.trim();
     airFilter.setAttribute('aria-pressed',String(aerialQuery(q)));
