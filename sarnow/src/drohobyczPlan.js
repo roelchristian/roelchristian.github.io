@@ -8,7 +8,8 @@ export const townViews=[
   {slug:'drohobycz-synagogue',label:'Great Synagogue',x:4329,z:-10640,yaw:-.98,pitch:.22,aliases:'Wielka Synagoga Choralna Synagoge'}
 ];
 export const townRoads=[],townLots=[],streetFurniture=[];
-const rows=new Map(),rng=randomStream(189509);
+const rows=new Map();
+let rng=randomStream(189509);
 function lot(kind,x,e,w,d,extra={},group=townLots){
   const b={kind,x,z:-e,w,d,...extra};
   group.push(b);
@@ -80,33 +81,26 @@ for(const b of townLots)if(b.kind==='house'){
   else b.d=15.98;
   b.rynek=true;
 }
-for(const e of [10150,10310,10840,11008,11176,11344,11512,11848,12016,12184,12352,12520]){
-  crossStreet(e,roadX(-e)-112,roadX(-e)+112,5.5);
-}
-const cuts=townRoads.filter(([,w])=>w===5.5).map(([line])=>-line[0][1]);
-// Densest between the approach and the shops east of the market. The
-// street widens towards the railway goods yards and tenements give way
-// to lower workshops and walled gardens.
-for(const s of [-1,1]){
-  for(let e=10018;e<12634;){
-    const city=e<11490,d=12+8*rng(),w=10+6*rng(),a=roadX(-e);
+const cuts=[10150,10310,10840,11008];
+for(const e of cuts)crossStreet(e,roadX(-e)-112,roadX(-e)+112,5.5);
+// Keep the established seeds of the two sides and rear courts independent
+// of the number of buildings on the railway road.
+for(const side of [-1,1]){
+  rng=randomStream(side<0?437777782:1878120378);
+  for(let e=10018;e<10995;){
+    const d=12+8*rng(),w=10+6*rng(),a=roadX(-e);
     if((e<10385||e>10720)&&!cuts.some(k=>Math.abs(e-k)<d/2+5)){
-      const outside=s>0?Math.max:Math.min;
-      const edge=outside(a,roadX(-e-d/2),roadX(-e+d/2));
-      const x=edge+s*(w/2+9+rng()*(city?3:12));
-      frontage(x,e,w,d,-s,false,city?2+(rng()<.22):1+(rng()<.23));
-      if(rng()<(city?.76:.46))frontage(a+s*(58+rng()*8),e,15,d,-s,false,1+(city&&rng()<.55),true);
-      if(!city&&rng()<.43)item('lime',a+s*9,e,.54,.54);
+      const edge=(side>0?Math.max:Math.min)(a,roadX(-e-d/2),roadX(-e+d/2));
+      const x=edge+side*(w/2+9+rng()*3);
+      const levels=2+(rng()<.22);
+      frontage(x,e,w,d,-side,false,e>10840?2:levels);
+      if(rng()<.76)frontage(a+side*(58+rng()*8),e,15,d,-side,false,1+(rng()<.55),true);
     }
-    e+=d+4.8+rng()*(city?3:13);
+    e+=d+4.8+rng()*3;
   }
 }
-
-// Plots behind the lower houses remain productive almost to the railway.
-// Occupy individual terraces, leaving open ends along the cross streets.
-for(const [e,side,count] of [[10081,-1,4],[10258,1,3],[10930,-1,4],
-  [11104,1,4],[11263,-1,5],[11430,1,3],[11622,-1,5],[11694,1,6],
-  [11898,-1,3],[12091,1,5],[12255,-1,4],[12430,1,4],[12568,-1,4]]){
+rng=randomStream(2132439429);
+for(const [e,side,count] of [[10081,-1,4],[10258,1,3],[10930,-1,4]]){
   const x=roadX(-e)+side*(94+6*rng());
   for(let i=0;i<count;i++){
     const u=x+(i%2)*10*side+rng(),v=e+Math.floor(i/2)*10-10+rng();
@@ -116,6 +110,7 @@ for(const [e,side,count] of [[10081,-1,4],[10258,1,3],[10930,-1,4],
   for(const s of [-1,1])item('garden-wall',x+side*4,e+18*s,26,.36);
 }
 
+rng=randomStream(1499904671);
 // Drohobycz, 1853 cadastral sketch (TsDIAL, Gesher Galicia), central
 // sheet reproduced by Drohobych.City, article 453521. Interpret the
 // courts, narrow plots and diverging lanes within the atlas control points.
@@ -205,6 +200,19 @@ townViews.push(
   {slug:'drohobycz-refinery',label:'Oil and wax works',x:4194,z:-12416,yaw:1.23,pitch:.14,aliases:'Rafineria nafty parafina wosk świec Stearin Paraffin Erdöl ozokerite ропа'}
 );
 
+// Stryjska. Short access lanes turn towards the holdings. Two heavier
+// cart roads connect the works to the town and the passenger station.
+const holdings=[];
+for(const [e,side,turn,length] of [[11106,1,24,105],[11239,-1,-31,96],
+  [11468,1,-33,114],[11642,-1,48,109],[11978,1,37,112],[12156,-1,-28,116]]){
+  const a=roadX(-e);
+  holdings.push([a+side*length,e+turn,side]);
+  lane(3.3,[a,e],[a+side*31,e+turn*.16],[a+side*72,e+turn*.66],[a+side*length,e+turn]);
+}
+for(const e of [12352,12520]){
+  const a=roadX(-e);
+  lane(5.3,[a,e],[a+54,e+(e===12352?8:-12)],[a+112,e]);
+}
 // Test each proposed plot against all the streets, including oblique
 // corners and the existing station approach. This runs only at start-up.
 const segments=[];
@@ -254,6 +262,80 @@ for(const [a,b,u,v,r] of segments){
   }
 }
 
+
+// Indicative, not enumerated plots. The later Stryjska postcard is used
+// for the inner street only. Do not project the later Polmin estate back
+// onto the gardens, farm strips and refinery approaches of 1885.
+const suburbs=randomStream(188512);
+function holding(e,side,type,setback){
+  const villa=type==='villa',shop=type==='shop',cottage=type==='cottage';
+  const levels=shop||villa&&[11085,11283,11397].includes(e)?2:1;
+  const w=(cottage?6.1:villa?12:9)+suburbs()*2.5;
+  const d=(cottage?9:villa?16:12)+suburbs()*3;
+  const edge=(side>0?Math.max:Math.min)(roadX(-e),roadX(-e-d/2),roadX(-e+d/2));
+  const x=edge+side*(setback+w/2),style=Math.floor(suburbs()*1e6);
+  if(!free(x,e,w,d))return;
+  lot('house',x,e,w,d,{home:type,style,levels,sign:shop?(e>12000?'GOSPODA':e===11027?'PIEKARNIA':'SKŁAD'):'',
+    face:-side,turned:false,back:false});
+  if(shop)return;
+  if(villa)lot('outline',x-side*(w/2+.68),e,1.36,3.48);
+  // A break opposite the front door, with fruit behind the house.
+  const fenceX=x-side*(w/2+(villa?7:4)),length=d/2-1.65;
+  if(villa||style%3!==0)for(const k of [-1,1]){
+    const v=e+k*(1.65+length/2);
+    if(free(fenceX,v,.26,length))lot('yard-fence',fenceX,v,.26,length,
+      {turned:true,side,style:villa?1:style},streetFurniture);
+  }
+  for(let i=0;i<(villa?6:3);i++){
+    const u=x+side*(w/2+8+10*Math.floor(i/2)+3*suburbs()),v=e+(i%2?1:-1)*(4+suburbs()*4);
+    if(free(u,v,5,5))item(i===0&&villa?'walnut':suburbs()<.55?'pear':'apple',u,v,.5,.5);
+  }
+  if(villa){
+    for(const k of [-1,1]){
+      const u=fenceX+side*(w/2+7),v=e+k*(d/2+2.2);
+      if(free(u,v,w+13,.26))lot('yard-fence',u,v,w+13,.26,
+        {turned:false,side:k,style:1},streetFurniture);
+    }
+    const v=e+(style%2?1:-1)*5.6;
+    if(free(fenceX+side*3.2,v,2,2))item('lime',fenceX+side*3.2,v,.6,.6);
+  }
+}
+for(const [side,shops,houses,villas] of [
+  [-1,[11027,11048,11114],[11079,11143,11168,11215],[11283,11354,11495]],
+  [1,[11042,11127,12542],[11063,11154,11202,11236,12312],[11085,11178,11397]]
+]){
+  for(const e of shops)holding(e,side,'shop',11.5);
+  for(const e of villas)holding(e,side,'villa',20+suburbs()*7);
+  for(const e of houses)holding(e,side,'house',13+suburbs()*5);
+}
+// Farmsteads collect at lane mouths. Leave the long bend and intervening
+// cultivated strips open, then tighten the spacing again by the works.
+for(const [side,sites] of [
+  [-1,[11261,11317,11397,11420,11528,11620,11666,11694,11931,11972,12125,12178,12284,12330,12372,12413,12441,12502,12527,12578,12616]],
+  [1,[11270,11298,11353,11440,11495,11518,11601,11765,11795,11949,11998,12023,12116,12240,12269,12383,12410,12463,12584,12607]]
+])for(const e of sites)holding(e,side,'cottage',14+suburbs()*(e>12270?9:22));
+for(const [e,side] of [[10858,-1],[10988,1],[11116,-1],[11254,1],[11482,-1],[11966,-1],[12343,1],[12531,1],[12627,-1]])
+  item('lamp',roadX(-e)+side*6.1,e,.3,.3);
+
+// An outbuilding or orchard gives the farm lanes a destination.
+// Break up the roadside tree cover, leaving the view across the bend.
+for(const [x,e,side] of holdings){
+  for(const k of [-1,1]){
+    if(free(x,e+k*8,2.45,4.7))lot('yard-shed',x,e+k*8,2.45,4.7,
+      {turned:true,side,style:Math.floor(suburbs()*1e5)},streetFurniture);
+    for(let i=0;i<4;i++){
+      const a=x-side*(10+i*6+suburbs()*2),v=e+k*(18+suburbs()*7);
+      if(free(a,v,4,4))item(i%2?'apple':'pear',a,v,.5,.5);
+    }
+  }
+}
+for(const [e,side,n] of [[11187,-1,2],[11331,1,3],[11464,-1,2],[11565,1,4],
+  [11679,-1,2],[11809,1,3],[11912,-1,2],[12053,1,4],[12212,-1,3],[12467,-1,2],[12566,1,2]]){
+  for(let i=0;i<n;i++){
+    const v=e+i*8+3*suburbs(),u=roadX(-v)+side*(13+suburbs()*7);
+    if(free(u,v,3,3)&&!townLots.some(b=>b.home&&Math.abs(b.z+v)<3.8))item('lime',u,v,.56,.56);
+  }
+}
 
 // Lower workers’ houses and workshops on the approach to the gate.
 for(const [x,e,face,turned] of [[4120,12346,1,true],[4140,12357,1,true],

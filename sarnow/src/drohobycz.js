@@ -77,14 +77,33 @@ function yard(){
       }
     }
   }
-  // Continuous paved shoulders below the shop fronts.
+  // The made footways dwindle to a scuffed margin and a single beaten
+  // path. Let the grassy verge widen across the open fields.
   for(const side of signs){
-    const line=[];
-    for(let e=10000;e<=12650;e+=5){
+    const row=e=>{
       const z=-e,slope=Math.hypot(1,(roadX(z+1)-roadX(z-1))/2);
-      line.push([roadX(z)+side*6.4*slope,z]);
+      const town=Math.min(1,Math.max(0,(11180-e)/320));
+      const works=Math.min(1,Math.max(0,(e-12200)/120));
+      const wear=.69+.22*Math.sin(.107*e+side)+.15*Math.cos(e*.37);
+      const outer=3.8+town*5.34+(1-town)*(wear+.78*works);
+      const path=5.95+.42*Math.sin(e*.041)+.29*Math.cos(e*.079);
+      return [3.65,outer,Math.max(outer,path),Math.max(outer,path)+(.77+.23*wear)*(1-town)].map(d=>{
+        const x=roadX(z)+side*d*slope;
+        return [x,terrain(x,z)+.029,z];
+      });
+    };
+    let a=row(10000);
+    surface(5);
+    for(let e=10005;e<=12650;e+=5){
+      const b=row(e);
+      quad(a[0],a[1],b[1],b[0],e<10900?0x948775:tint(0x988162,.97+.045*Math.cos(e*.33)));
+      if(e>10860&&(side<0||e<11460||e>12240))quad(a[2],a[3],b[3],b[2],0xad986f);
+      a=b;
     }
-    street(line,5.5,.029,0x948775);
+  }
+  for(const b of townLots)if(b.home){
+    const start=b.x+b.face*b.w/2,end=roadX(b.z)-b.face*3.76;
+    street([[start,b.z],[start*.55+end*.45,b.z],[end,b.z]],b.home==='cottage'?1.12:b.sign?3.1:1.8,.049,b.home==='villa'?0xc0ab89:0xa58c68);
   }
 }
 // Normal and tangent coordinates allow both the long and short shop
@@ -99,18 +118,19 @@ function frontage(b,detail){
   }
   // Interpret the low eaves and continuous shopfronts of the Rynek views.
   // On the railway road keep a mixture of plastered houses and board sheds.
-  const low=levels===1,board=low&&!sign&&(back||(style>>3)%3!==0);
+  const villa=b.home==='villa',cottage=b.home==='cottage';
+  const low=levels===1,board=!villa&&low&&!sign&&(back||(style>>3)%3!==0);
   const paint=[0x344e43,0x644133,0x414e58,0x725437][(style>>5)%4];
-  const wall=board?[0x997453,0x87705a,0x80614b][style%3]:colours[style%colours.length];
-  const roof=board?0x60564c:[oxide,slate,0x63584b,0x86503c][(style>>2)%4];
+  const wall=cottage&&!board?0xe0d6bb:board?[0x997453,0x87705a,0x80614b][style%3]:colours[style%colours.length];
+  const roof=cottage?[0x756548,0x655849,0x857252][style%3]:board?0x60564c:[oxide,slate,0x63584b,0x86503c][(style>>2)%4];
   const trim=board?0xc2ae88:tint(lime,.89+.025*((style>>7)%5));
-  const h=levels*3.46+(low?.26:.58)+.105*((style>>4)%6);
+  const h=cottage?3.08+.09*(style%4):levels*3.46+(low?.26:.58)+.105*((style>>4)%6);
   const rise=Math.min(depth*.48,(low?3.14:2.7)+.28*((style>>9)%6));
   const ridge=Math.max(.25,span-(board?1.2:3+(style>>5)%5));
   const flue=Math.min(1.9,depth*.17),offset=Math.min(span*.22,ridge*.36);
-  const n=Math.max(3,Math.min(6,Math.round(span/(3.1+.24*(style%4)))));
-  const bay=span/n,entry=style%5===0?0:Math.floor(n/2),doorV=bay*(entry-(n-1)/2);
-  const balcony=!low&&((style>>1)%4===1||b.rynek&&style%3===0)&&entry>0;
+  const n=villa?5:cottage?3:Math.max(3,Math.min(6,Math.round(span/(3.1+.24*(style%4)))));
+  const bay=span/n,entry=!b.home&&style%5===0?0:Math.floor(n/2),doorV=bay*(entry-(n-1)/2);
+  const balcony=!villa&&!low&&((style>>1)%4===1||b.rynek&&style%3===0)&&entry>0;
   if(!detail){
     surface(board?25:30);
     box(x,y-5,z,w,h+5,d,wall);
@@ -148,8 +168,8 @@ function frontage(b,detail){
     for(let j=0;j<levels;j++){
       const door=j===0&&i===entry,display=j===0&&sign&&!door,french=j===1&&i===entry&&balcony;
       const a=door?-.53:french?4.03:display?.58:j*3.46+.88;
-      const r=Math.min(bay-.54,door?(entry===0?2.37:1.54):display?2.42:low?1.17:1.42);
-      const t=door?(low?3.17:3.49):french?2.42:display?2.36:low?1.51:2.07;
+      const r=Math.min(bay-.54,cottage?(door?1.09:.92):door?(entry===0?2.37:1.54):display?2.42:low?1.17:1.42);
+      const t=cottage?(door?2.79:1.18):door?(low?3.17:3.49):french?2.42:display?2.36:low?1.51:2.07;
       const frame=display||door?paint:trim;
       if(!detail){
         panel(.046,a-.09,v,r+.24,t+.19,frame);
@@ -163,8 +183,8 @@ function frontage(b,detail){
         panel(.105,a,v,.072,t,frame);
         if(door){
           for(const s of signs)panel(.127,.39,v+s*r*.25,r*.39,1.45,timber);
-          panel(.13,1.97,v,r-.15,t+a-2.07,glass);
-          panel(.146,1.97,v,.08,t+a-2.07,paint);
+          if(!cottage)panel(.13,1.97,v,r-.15,t+a-2.07,glass);
+          if(!cottage)panel(.146,1.97,v,.08,t+a-2.07,paint);
         }else{
           block(.113,a-.16,v,.27,.14,r+.34,board?oak:stone);
           if(display){
@@ -185,6 +205,35 @@ function frontage(b,detail){
         }
       }
     }
+  }
+  if(villa){
+    // Restrained plaster garden houses. A shallow timber porch shelters
+    // the steps, with a zinc hood or a small pediment and paired piers.
+    if(!detail){
+      surface(16);
+      for(let j=0;j<3;j++)block(.65-j*.13,j*.13,0,1.34-j*.26,.13,3.48-j*.24,stone);
+      surface(25);
+      for(const side of signs){
+        block(1.07,.26,side*1.36,.17,2.82,.17,paint);
+        block(1.07,2.89,side*1.36,.29,.19,.29,trim);
+        block(.12,.45,side*2.02,.29,h-.48,.38,trim);
+      }
+      block(.78,3.05,0,1.64,.18,3.66,paint);
+      tri(p(1.6,3.23,-1.81),p(1.6,3.23,1.81),p(1.6,3.86,0),trim);
+      for(const side of signs)quad(p(0,3.88,0),p(1.7,3.88,0),p(1.7,3.2,side*1.92),p(0,3.2,side*1.92),slate);
+      block(.08,h-.52,0,.29,.13,span+.14,trim);
+    }else{
+      for(const side of signs){
+        for(let j=0;j<5;j++)block(.17,.58+j*.55,side*(span/2-.34),.22,.47,.63,trim);
+        for(let j=0;j<3;j++)panel(.13,1.13+j*.45,side*bay,.98,.042,trim);
+      }
+      panel(1.62,3.34,0,.5,.21,paint);
+    }
+  }
+  if(cottage&&!detail){
+    block(.23,-.08,0,.51,.23,1.47,stone);
+    for(const side of signs)panel(.13,.84,side*bay,.05,1.23,paint);
+    quad(p(.05,2.71,-1),p(.05,2.71,1),p(.89,2.44,1),p(.89,2.44,-1),timber);
   }
   if(b.rynek){
     // Low attic lights below projecting cornices, and segmental heads
@@ -249,7 +298,7 @@ function frontage(b,detail){
   if(low){
     surface(25);
     for(const s of signs)panel(.133,.49,s*(span/2-.16),.24,h-.74,board?oak:trim);
-    if(board)for(let i=1;i<12;i++)panel(.018,.53+.25*i,0,span,.028,tint(wall,.66));
+    if(board)for(let i=1;i<12&&.56+.25*i<h;i++)panel(.018,.53+.25*i,0,span,.028,tint(wall,.66));
     return;
   }
   surface(30);

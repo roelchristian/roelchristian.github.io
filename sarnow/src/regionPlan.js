@@ -150,10 +150,12 @@ export function regionClear(x,z) {
 const grain=[0xaaa2be,0x8498d3,0xb49ab1,0x9b90cd];
 export function fieldTint(x,z,a=roadX(z),distance=Math.abs(x-riverX(z))){
   const e=-z,band=Math.abs(x-a);
+  // Narrow fields run up behind the cottage plots on Stryjska.
+  const setback=e>11190&&e<12260?92+17*Math.sin(e*.028)+12*Math.cos(x*.032):242;
   if(e>12270&&e<12590&&x>4090&&x<4440)return 0;
   if(e>9940&&e<11070&&x>4030&&x<4680)return 0;
   if(e<=5140 || e>15400 || distance<82 ||
-    band<(e<5780?108:e<6830?225:e<8550?98:e<9940?192:242) ||
+    band<(e<5780?108:e<6830?225:e<8550?98:e<9940?192:setback) ||
     band>1020+152*Math.sin(e/422+x/620)) return 0;
   if(e<5600 && Math.abs(x-680)<95 && e>5390 ||
     e>12530 && (Math.abs(x-4020)<474 && e<13125 || Math.abs(z-throughRail(x))<54)) return 0;

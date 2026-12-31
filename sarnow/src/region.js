@@ -209,8 +209,13 @@ function lane(e,f) {
   // On unpaved sections the blue byte carries the signed distance
   // across the road. Keep the same strip count and surveyed crown.
   surface(paved?16:5,paved?0:119);
+  // Broken stone and compacted fines, darkest in the wheel tracks at
+  // the cart entrances. Preserve the distance channel used by the shader.
+  const approach=e>=10700&&e<12650;
+  const wear=approach?Math.round(4*Math.sin(e*.12)+3*Math.cos(e*.065))-
+    (Math.min(Math.abs(e-12352),Math.abs(e-12520))<28?10:0):0;
   for(let i=1;i<a.length;i++) {
-    const colour=paved?(i%2?0x998e7d:0x867c6d):i%2?i===3?0xbaa57d:0xc3ac86:0x998263;
+    const colour=approach?(i%2?i===3?0xb29c79:0xbba683:0x907759)+wear*0x10100:paved?(i%2?0x998e7d:0x867c6d):i%2?i===3?0xbaa57d:0xc3ac86:0x998263;
     if(paved) quad(a[i-1],a[i],b[i],b[i-1],colour);
     else {
       const l=(colour&0xffff00)+128+Math.round(cuts[i-1]*32);

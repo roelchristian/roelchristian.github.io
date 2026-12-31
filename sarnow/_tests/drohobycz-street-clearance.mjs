@@ -66,3 +66,17 @@ test('Monday standings are separate from the village market and leave the carria
     assert.ok(canStand(x,z));
   }finally{setMarketDay(1)}
 });
+
+test('The station road loses its upper floors before the open fields',()=>{
+  const fronts=townLots.filter(b=>b.kind==='house'&&!b.back&&-b.z>=11020);
+  const fields=fronts.filter(b=>-b.z>=11540&&-b.z<12280);
+  assert.ok(fields.length>=8&&fields.length<fronts.length/4);
+  assert.ok(fields.every(b=>b.levels===1&&b.home==='cottage'));
+  assert.ok(fronts.every(b=>b.levels<=2));
+  assert.ok(fronts.filter(b=>-b.z>=12280&&b.levels>1).every(b=>b.home==='shop'));
+  const villas=fronts.filter(b=>b.home==='villa');
+  assert.ok(villas.some(b=>b.levels===1)&&villas.some(b=>b.levels===2));
+  for(const b of villas)assert.ok(Math.abs(b.x-roadX(b.z))-b.w/2>=19&&-b.z<11540);
+  for(let e=11020;e<=12650;e+=.5)for(const side of [-1,1])
+    assert.ok(!townBlocked(roadX(-e)+side*3.8,-e,true));
+});
