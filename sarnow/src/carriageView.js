@@ -32,6 +32,7 @@ export function buildCoach() {
     box(x,1.365,-.71,.073,.012,2.97,brass);
     for(const z of [-1.71,.47]) {
       const r=z<0?.64:.48;
+      surface(z<0?17:18);
       const pt=(i,a)=>[side*.94,r+a*Math.cos(i),z+a*Math.sin(i)];
       for(let j=0;j<32;j++) {
         const a=Math.PI*j/16,b=a+Math.PI/16;
@@ -39,17 +40,28 @@ export function buildCoach() {
         if(j%2===0) strap(pt(0,0),pt(a,r-.05),.034,green);
       }
     }
+    surface(0);
     ring(x,1.4,.72,.04,.18,.045,brass);
     ring(x,1.58,.72,.092,.16,.078,0xa98f61,8);
     ring(x,1.74,.72,.12,.06,.045,enamel,8);
     ring(x,1.8,.72,.026,.038,.021,brass);
     const base=side*.57;
     const P=(u,y,v)=>[base+u,y-.07,2.35+v];
-    let head;
-    horse({P,motion:i=>surface(1+i),tack:(_,h)=>{head=h;}},side===1?0:2,false,rng);
+    let head,body;
+    horse({P,motion:i=>surface(1+i),tack:(b,h)=>{head=h;body=b;}},side===1?0:2,false,rng);
+    // Breeching around the quarters, hung from the back strap.
     surface(12);
+    for(let i=0;i<12;i++) {
+      const seatAt=j=>body(.353*Math.cos(j*Math.PI/12),1.04-.062*Math.sin(j*Math.PI/12),.03-.365*Math.sin(j*Math.PI/12));
+      strap(seatAt(i),seatAt(i+1),.077);
+    }
+    strap(body(0,1.57,.03),body(0,1.555,.49),.056);
     for(const hand of [-1,1]) {
       const u=base+hand*.34;
+      const hanger=[body(0,1.57,.03),body(.236*hand,1.48,.02),body(.341*hand,1.29,.02),body(.353*hand,1.04,.03)];
+      for(let j=1;j<hanger.length;j++) strap(hanger[j-1],hanger[j],.04);
+      strap(hanger[3],[u,1.11,2.77],.05);
+      ring(...body(.342*hand,1.285,.02),.036,.041,.036,brass,8);
       strap([side*.65,.8,.82],[u,.99,3.55],.035);
       strap([u,.99,3.55],[base+.16*hand,1.69,3.63],.093);
       strap([u,1.11,2.77],[base+.16*hand,1.54,2.79],.075);
@@ -58,7 +70,14 @@ export function buildCoach() {
       ring(u,1.13,2.79,.032,.025,.031,brass,8);
       const start=[side*.22+hand*.023,1.69,.19],guide=[base+hand*.26,1.49,2.9];
       surface(13);
-      strap(start,guide,.018);
+      // Slack between hand and terrets, then a taut run to the bit.
+      let prev=start;
+      for(let i=1;i<=8;i++) {
+        const t=i/8,next=start.map((v,j)=>v+t*(guide[j]-v));
+        next[1]-=.24*t*(1-t);
+        strap(prev,next,.018);
+        prev=next;
+      }
       strap(guide,head(hand*.125,1.54,2),.017);
       strap(head(hand*.125,1.54,2),head(hand*.12,2.02,1.68),.03);
       strap([u,.99,3.55],[base-hand*.16,.79,3.54],.041);
@@ -74,7 +93,7 @@ layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec4 paint;
 uniform vec2 lens,angle,tilt,heading;
-uniform float phase,slope,bob,wheel;
+uniform float phase,slope,bob,wheel,motion,trot;
 uniform vec3 origin;
 uniform bool farmer;
 out vec3 colour,norm,view;
@@ -82,21 +101,27 @@ void main(){
   vec3 p=point;
   float kind=paint.w,side=sign(p.x);
   float a=phase+side*.265;
-  if(kind==16.){
-    vec2 radial=p.yz-vec2(.57,-.55);
-    p.yz=vec2(.57,-.55)+mat2(cos(wheel),sin(wheel),-sin(wheel),cos(wheel))*radial;
-  }
-  if(kind>0.5 || p.z>1.6) {
+  if(kind>=16. && kind<=18.) {
+    vec2 hub=kind==16.?vec2(.57,-.55):kind==17.?vec2(.64,-1.71):vec2(.48,.47);
+    float turn=farmer?wheel:wheel/hub.x;
+    vec2 radial=p.yz-hub;
+    p.yz=hub+mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*radial;
+  } else if(kind>.5 || p.z>1.6) {
     if(kind<.5) {
-      // A trotting pair move opposite fore and hind limbs together.
-      float stepSign=sign(farmer?p.x:p.x-side*.57)*sign(p.z-2.9);
-      float swing=stepSign*sin(a),reach=1.-smoothstep(0.,1.2,p.y);
-      p.z+=.39*swing*reach;
-      p.y+=.18*reach*max(0.,cos(a)*stepSign);
+      // Four distinct footfalls at walk, converging on diagonal pairs.
+      float leg=a+(p.z>2.9?0.:mix(1.570796,3.141593,trot));
+      float foot=sign(farmer?p.x:p.x-side*.57);
+      float reach=1.-smoothstep(0.,1.18,p.y);
+      float lift=max(0.,cos(leg)*foot);
+      p.z+=motion*foot*sin(leg)*mix(.31,.47,trot)*reach;
+      p.y+=motion*mix(.115,.178,trot)*reach*lift*lift;
     }
-    if(kind==8.) p.x+=.064*sin(a)*(1.6-p.y);
-    p.y+=.031*sin(2.*a)*smoothstep(0.,.95,p.y)*smoothstep(.84,2.1,p.z);
-    if(kind==13.) p.y+=.008*sin(a+p.z*3.);
+    if(kind==8.) p.x+=motion*.075*sin(a-.8*p.y)*(1.6-p.y);
+    float nod=mix(.047,.017,trot)*sin(a+.6);
+    float bounce=mix(.012,.032,trot)*sin(2.*a);
+    p.y+=motion*(bounce*smoothstep(.84,2.1,p.z)*smoothstep(0.,.95,p.y)
+         +nod*smoothstep(3.5,4.21,p.z));
+    if(kind==13.) p.y+=motion*.01*sin(a+p.z*3.)*(1.-smoothstep(2.,3.,p.z));
   }
   p.y+=slope*p.z-bob;
   p+=origin;
@@ -139,6 +164,8 @@ export function carriageView(gl,program,commands,build=buildCoach) {
     gl.uniform2f(u.lens,fx,fy);
     gl.uniform1i(u.farmer,!!cart);
     gl.uniform1f(u.wheel,c.wheel??0);
+    gl.uniform1f(u.motion,cart?1:c.motion);
+    gl.uniform1f(u.trot,cart?1:Math.max(0,Math.min(1,(c.velocity-1.7)/1.4)));
     if(cart){
       const dx=c.x-x,dz=c.z-z,cs=Math.cos(c.heading),sn=Math.sin(c.heading);
       gl.uniform3f(u.origin,dx*cs+dz*sn,c.y-y,dx*sn-dz*cs);

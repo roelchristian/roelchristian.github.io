@@ -39,15 +39,69 @@ export function carriagePoint(s,dir) {
 
 // Buttons name the next destination, so both directions fit on a phone.
 const words={
-  en:{to:['Carriage to the palace','Carriage to the monastery','To Lisznia','To Drohobycz outskirts','To the Rynek','To the station'],
-    pause:'Pause',resume:'Resume',alight:'Alight',speed:'Travel speed'},
-  pl:{to:['Powozem do pałacu','Powozem do klasztoru','Do Liszni','Na przedmieścia Drohobycza','Na Rynek','Na dworzec'],
-    pause:'Postój',resume:'Dalej',alight:'Wysiądź',speed:'Tempo podróży'},
-  de:{to:['Kutsche zum Schloss','Kutsche zum Kloster','Nach Lisznia','Zum Stadtrand von Drohobycz','Zum Marktplatz','Zum Bahnhof'],
-    pause:'Halt',resume:'Weiter',alight:'Aussteigen',speed:'Reisetempo'}
+  en:{paces:['Walk','Trot','Brisk trot'],to:['Carriage to the palace','Carriage to the monastery','To Lisznia','To Drohobycz outskirts','To the Rynek','To the station'],
+    pause:'Pause',resume:'Resume',alight:'Alight',time:'Time',speed:'Time multiplier'},
+  pl:{paces:['Stęp','Kłus','Żwawy kłus'],to:['Powozem do pałacu','Powozem do klasztoru','Do Liszni','Na przedmieścia Drohobycza','Na Rynek','Na dworzec'],
+    pause:'Postój',resume:'Dalej',alight:'Wysiądź',time:'Czas',speed:'Mnożnik czasu'},
+  de:{paces:['Schritt','Trab','Flotter Trab'],to:['Kutsche zum Schloss','Kutsche zum Kloster','Nach Lisznia','Zum Stadtrand von Drohobycz','Zum Marktplatz','Zum Bahnhof'],
+    pause:'Halt',resume:'Weiter',alight:'Aussteigen',time:'Zeit',speed:'Zeitraffer'}
 };
 const rates=[1,3,8,16];
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Survey the centre line in the direction of travel. A short, centred
+// baseline spans both axles, a longer one measures the pull on the team.
+export function roadLoad(s,dir,ground) {
+  const height=d=>ground(...along(s+dir*d));
+  const grade=(height(9)-height(-3))/12;
+  const {x,z,heading}=carriagePoint(s,dir);
+  const ahead=carriagePoint(s+dir*8,dir);
+  const bend=wrap(ahead.heading-heading);
+  const bridge=Math.abs(z+3800)<19;
+  const town=Math.abs(z+10550)<115 || z< -12800 || Math.abs(z+6320)<115 ||
+    (x< -510 && z> -350) || s<65 || Math.abs(z+9600)<85;
+  return {grade,bend,bridge,town};
+}
+
+const paces=[1.62,3.92,4.85];
+export function roadSpeed(load,pace,weather) {
+  const {grade,bend,bridge,town}=load;
+  const wet=weather?.wet??0, snow=weather?.cycle?.[3]??0;
+  const grip=Math.max(.51,1-.14*wet-.34*snow-(weather?.temp<0 ? .19*wet : 0));
+  // Gravity assists on slight falls. On steeper ones the pair must
+  // hold the carriage back in the breeching.
+  const effort=grade>=0?1/(1+6*grade):1+Math.min(.055,-grade*2)/(1+Math.max(0,-grade-.03)*10);
+  const descent=4.95/(1+Math.max(0,-grade-.027)*11);
+  const corner=Math.max(1.22,Math.sqrt(3.6/(Math.abs(bend)+.012)));
+  return Math.min(paces[pace]*effort,descent,corner,bridge?1.62:town?2.67:5.1)*grip;
+}
+
+function advance(c,seconds,ground,weather) {
+  // Sample at metre intervals, including the next braking point. The
+  // rolling pair of samples belongs to this journey alone.
+  const survey=()=>{
+    const cell=Math.floor(c.s);
+    if(cell!==c.cell) {
+      c.cell=cell;
+      c.load=roadLoad(c.s,c.dir,ground);
+      c.next=roadLoad(c.s+10*c.dir,c.dir,ground);
+    }
+  };
+  survey();
+  while(seconds>0 && c.s!==c.target) {
+    const dt=Math.min(seconds,.1);
+    const left=Math.abs(c.target-c.s);
+    const goal=Math.min(roadSpeed(c.load,c.pace,weather),roadSpeed(c.next,c.pace,weather)+.42,
+      Math.sqrt(1.42*left));
+    const v=Math.max(c.velocity-1.05*dt,Math.min(c.velocity+.55*dt,goal));
+    const ds=Math.min(left,(v+c.velocity)*.5*dt);
+    c.s=ds>=left?c.target:c.s+ds*c.dir;
+    c.velocity=c.s===c.target?0:v;
+    c.phase=(c.phase+ds*2*Math.PI/(1.62+.38*v))%(2*Math.PI);
+    seconds-=dt;
+    survey();
+  }
+}
+
 export function carriageControls(camera,ground,language,sync) {
   const panel=document.createElement('div');
   panel.className='context-action';
@@ -57,7 +111,7 @@ export function carriageControls(camera,ground,language,sync) {
   const button=()=>{
     const b=document.createElement('button');
     b.type='button';
-    b.style.cssText='min-height:44px;min-width:44px;font:inherit;border:0;padding:0 9px;background:none;color:inherit;border-radius:22px;touch-action:manipulation';
+    b.style.cssText='min-height:44px;min-width:44px;font:inherit;border:0;padding:0 5px;border-radius:22px;touch-action:manipulation';
     panel.append(b);
     return b;
   };
@@ -65,28 +119,42 @@ export function carriageControls(camera,ground,language,sync) {
   distance.style.cssText='padding:0 6px;font-variant-numeric:tabular-nums';
   panel.append(distance);
   const start=button(),pause=button(),speed=button(),leave=button(),onward=button();
+  const gaits=paces.map(()=>button());
+  let pace=1;
+  gaits.forEach((b,i)=>b.onclick=()=>{
+    pace=i;
+    if(camera.carriage) camera.carriage.pace=i;
+    labels();
+  });
   document.body.append(panel);
-  let stop=0,choice=0,last='',lastDist=-1;
+  let stop=0,choice=0,last='',lastDist='';
   function labels() {
     const c=camera.carriage, lang=language();
-    const key=[lang,stop,choice,!!c,c?.paused].join('/');
+    const key=[lang,stop,choice,pace,!!c,c?.paused].join('/');
     if(last===key) return;
     last=key;
     const w=words[lang]??words.en;
+    panel.className='context-action'+(c?' driving':'');
+    gaits.forEach((b,i)=>{
+      b.hidden=!c;
+      b.textContent=w.paces[i];
+      b.setAttribute('aria-pressed',String(i===pace));
+    });
     start.hidden=!!c;
     start.textContent=w.to[stop===0?1:stop-1];
     onward.hidden=!!c||stop===0||stop===stages.length-1;
     onward.textContent=onward.hidden?'':w.to[stop+1];
     distance.hidden=pause.hidden=speed.hidden=leave.hidden=!c;
     pause.textContent=c?.paused?w.resume:w.pause;
-    speed.textContent=rates[choice]+'×';
-    speed.setAttribute('aria-label',w.speed+' '+speed.textContent);
+    speed.textContent=w.time+' '+rates[choice]+'×';
+    speed.setAttribute('aria-label',w.speed+" "+rates[choice]+"×");
     leave.textContent=w.alight;
   }
   function exit() {
     panel.hidden=true;
     if(!camera.carriage) return;
     camera.carriage=null;
+    panel.className='context-action';
     camera.y=ground(camera.x,camera.z)+1.69;
     sync();
   }
@@ -96,7 +164,7 @@ export function carriageControls(camera,ground,language,sync) {
     if(camera.carriage||panel.hidden) return;
     const s=stages[stop],target=stages[stop+direction];
     if(target===undefined)return;
-    camera.carriage={s,depart:s,target,dir:direction,heading:carriagePoint(s,direction).heading,phase:0,slope:0,rate:rates[choice],paused:false};
+    camera.carriage={s,pace,velocity:0,target,dir:direction,heading:carriagePoint(s,direction).heading,phase:0,slope:0,rate:rates[choice],paused:false};
     camera.yaw=camera.carriage.heading;
     camera.pitch=-.22;
     camera.stride=camera.wake=camera.pace=0;
@@ -115,7 +183,7 @@ export function carriageControls(camera,ground,language,sync) {
     labels();
   };
   leave.onclick=exit;
-  function step(dt,still,blocked,held) {
+  function step(dt,still,blocked,held,weather) {
     const c=camera.carriage;
     if(!c) {
       let show=false;
@@ -129,28 +197,28 @@ export function carriageControls(camera,ground,language,sync) {
       return false;
     }
     c.rate=c.paused||held?0:rates[choice];
-    const remain=Math.abs(c.target-c.s);
-    const bend=Math.abs(wrap(carriagePoint(c.s+5*c.dir,c.dir).heading-c.heading));
-    const pace=Math.min(4.35,1.6+Math.min(remain,Math.abs(c.s-c.depart))*.21,4.35/(1+2*bend));
-    const move=Math.min(remain,dt*pace*c.rate);
-    c.s+=move*c.dir;
+    advance(c,dt*c.rate,ground,weather);
     const {x,z,heading}=carriagePoint(c.s,c.dir);
     camera.yaw+=wrap(heading-c.heading);
     c.heading=heading;
     camera.x=x;
     camera.z=z;
-    if(!still) c.phase=(c.phase+move*2.17)%(2*Math.PI);
     const base=ground(x,z);
-    c.slope=(ground(x+Math.sin(heading)*3,z-Math.cos(heading)*3)-base)/3;
-    c.bob=still?0:.012*Math.sin(c.phase*2);
+    const oldSlope=c.slope;
+    c.slope=(ground(...along(c.s+c.dir*3))-ground(...along(c.s-c.dir)))/4;
+    if(!still) camera.pitch+=.68*(Math.atan(c.slope)-Math.atan(oldSlope));
+    c.wheel=Math.abs(c.s-stages[stop]);
+    c.motion=still?0:Math.min(1,c.velocity/1.5);
+    c.bob=c.motion*(.011*Math.sin(c.phase*2)+.006*Math.sin(c.wheel*3.7));
     camera.y=base+2.34+c.bob;
-    const d=Math.ceil((remain-move)/10)*10;
-    if(d!==lastDist) {
-      lastDist=d;
-      distance.textContent=d+' m';
-    }
+    const left=Math.abs(c.target-c.s);
+    const d=left>=1000?(left/1000).toFixed(2)+' km':Math.ceil(left)+' m';
+    const grade=Math.round(c.load.grade*100);
+    const lang=language(),separator=lang==='de'||lang==='pl'?',':'.';
+    const readout=(d+'  ·  '+(c.velocity*3.6).toFixed(1)+' km/h  ·  '+(grade>0?'+':'')+grade+'%').replaceAll('.',separator);
+    if(readout!==lastDist) distance.textContent=lastDist=readout;
     labels();
-    if(remain<=move) {
+    if(c.target===c.s) {
       camera.yaw=c.target===0?Math.PI:c.target===journeyLength?0:-Math.PI/2;
       camera.pitch=c.target===journeyLength?.135:c.target===stages[4]?.29:.045;
       exit();

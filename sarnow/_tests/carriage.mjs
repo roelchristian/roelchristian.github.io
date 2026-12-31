@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {carriageLength,carriagePoint,carriageControls,journeyLength,stages} from '../src/carriage.js';
+import {roadLoad,roadSpeed,carriageLength,carriagePoint,carriageControls,journeyLength,stages} from '../src/carriage.js';
 import {canStand,ground} from '../src/estate.js';
 import {buildCoach} from '../src/carriageView.js';
 import {buildCart,cartPose,forecourtPose} from '../src/roadCart.js';
@@ -113,4 +113,58 @@ test('Rynek and station carriage stops, languages and return to the inn',t=>{
     assert.deepEqual([cam.x,cam.z],[p.x,p.z]);
     assert.equal(cam.y,ground(p.x,p.z)+1.69);
   }
+});
+
+test('the same hill reverses, the bridge checks the team and slippery roads slow it',()=>{
+  const up=roadLoad(1200,1,ground),down=roadLoad(1200,-1,ground);
+  assert.ok(up.grade>.03 && down.grade<-.03);
+  assert.ok(roadSpeed(up,1)<roadSpeed(down,1));
+  const flat={grade:0,bend:0};
+  assert.ok(roadSpeed({...flat,grade:-.09},2)<roadSpeed(flat,2));
+  assert.ok(roadSpeed({...flat,bend:1},2)<roadSpeed(flat,2));
+  for(const dir of [-1,1]){
+    const bridge=roadLoad(4833,dir,ground);
+    assert.ok(bridge.bridge && roadSpeed(bridge,2)<1.7);
+  }
+  const wet=roadSpeed(flat,1,{wet:1,temp:7});
+  assert.ok(wet<roadSpeed(flat,1) && wet>roadSpeed(flat,1,{wet:1,temp:-3,cycle:[0,0,0,.9]}));
+});
+
+test('pace and time are independent, with gradual starts, steady holds and a checked arrival',t=>{
+  const old=globalThis.document;
+  const node=()=>({children:[],append(b){this.children.push(b)},style:{},setAttribute(k,v){this[k]=v}});
+  globalThis.document={body:node(),createElement:node};
+  t.after(()=>globalThis.document=old);
+  const cam=carriagePoint(stages[1],1);
+  const trip=carriageControls(cam,ground,()=>'en',()=>{});
+  const tick=(held=false)=>trip.step(.1,false,false,held);
+  tick();
+  const [distance,,pause,time,,go,walk,trot,brisk]=document.body.children[0].children;
+  go.onclick();
+  const c=cam.carriage;
+  assert.equal(c.velocity,0);
+  tick();
+  assert.ok(c.velocity>0 && c.velocity<.1);
+  for(let i=0;i<100;i++)tick();
+  assert.ok(c.velocity>3.5);
+  walk.onclick();
+  assert.equal(walk['aria-pressed'],'true');
+  assert.equal(trot['aria-pressed'],'false');
+  for(let i=0;i<55;i++)tick();
+  assert.ok(c.velocity<1.8);
+  const at=c.s;
+  tick(true);
+  assert.equal(c.s,at);
+  pause.onclick();
+  brisk.onclick();
+  time.onclick();time.onclick();time.onclick();
+  tick();
+  assert.equal(c.s,at);
+  pause.onclick();
+  assert.equal(c.rate,16);
+  assert.equal(c.pace,2);
+  assert.match(distance.textContent,/km\/h/);
+  for(let i=0;cam.carriage && i<700;i++)tick();
+  assert.equal(c.s,stages[2]);
+  assert.equal(c.velocity,0);
 });

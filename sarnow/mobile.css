@@ -211,3 +211,21 @@ body[data-map-size=expanded] #minimap { width:clamp(155px,16vw,218px) }
   .mobile-nav #route-status { top:0; right:calc(100% + 10px); max-width:30vw }
   .mobile-nav #minimap.mini-expanded { max-width:calc(100dvh - 134px) }
 }
+
+/* The driver steers. Leave the look pad free for the passenger. */
+#carriage.driving { width:320px; padding:5px 8px; font-size:14px; font-variant-numeric:tabular-nums }
+#carriage.driving small { flex:0 0 100%; text-align:center; line-height:1.65; white-space:nowrap }
+#carriage.driving button { flex:1 1 30%; white-space:nowrap }
+#carriage.driving button[aria-pressed=true] { color:var(--teal); background:var(--mint) }
+#carriage.driving button[aria-pressed] { order:-1 }
+#carriage.driving small { order:-2 }
+.mobile-nav:has(#carriage.driving) #move { display:none }
+.mobile-nav #carriage.driving { left:50%; right:auto; transform:translateX(-50%); max-width:calc(100vw - 2 * var(--edge)); bottom:calc(var(--dock) + var(--cross) / 2 + 40px) }
+@media (orientation:landscape) {
+  .mobile-nav #carriage.driving { bottom:calc(var(--bottom) + 64px); font-size:13px }
+}
+body:has(#carriage.driving) #ride-help { display:none }
+@media (orientation:landscape) and (min-width:600px) {
+  .mobile-nav #carriage.driving { left:var(--edge); transform:none; width:min(300px,43vw) }
+  .mobile-nav #carriage.driving button { font-size:12px }
+}

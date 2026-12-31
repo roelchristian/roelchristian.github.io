@@ -528,7 +528,7 @@ function step(dt,still) {
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
-  if(coach.step(dt,still,survey||indoors()||camera.boat,dialog.open||plan.open||settingsDialog.open)) return;
+  if(coach.step(dt,still,survey||indoors()||camera.boat,dialog.open||plan.open||settingsDialog.open,camera.carriage ? clock.weather : null)) return;
   if(camera.boat) {
     const b=camera.boat, heading=b.yaw;
     const steer=r+pressed('ArrowRight')-pressed('ArrowLeft');
