@@ -67,13 +67,25 @@ function spar(a,b,w,col) {
 
 function summerHouse() {
   const x=111,z=189,y=terrain(x,z)+.56;
-  // Stone podium and inlaid timber floor.
-  for(let i=0;i<4;i++) ring(x,y-1.7,z,5.36-i*.28,1.30+.133*i,5.36-i*.28,i%2?stone:lime,32);
-  ring(x,y,z,4.18,.024,4.18,wood,32);
-  for(let i=0;i<16;i++) {
-    const a=i*TAU/16;
-    const at=b=>[x+4.12*Math.cos(b),y+.029,z+4.12*Math.sin(b)];
-    tri(at(a),at(a+TAU/16),[x,y+.029,z],i%2?0xa3744f:0xb48760);
+  const grain=randomStream(1893);
+  // Exposed tread, slightly projecting bullnose and shaded riser.
+  surface(16);
+  for(let i=0;i<4;i++) {
+    const r=5.36-i*.28,h=y-(3-i)*.134;
+    ring(x,i? h-.134:y-.78,z,r-.034,i?.094:.338,r-.034,0xab9c83,48);
+    ring(x,h-.04,z,r,.04,r-.009,stone,48);
+    for(let j=0;j<28;j++) {
+      const a=(j+.5*(i%2))*TAU/28;
+      const p=(b,d)=>[x+d*Math.cos(b),h+.002,z+d*Math.sin(b)];
+      quad(p(a,r-.04),p(a+.002,r-.04),p(a+.002,r-.28),p(a,r-.28),0x948572);
+    }
+  }
+  ring(x,y,z,4.18,.021,4.18,dark,48);
+  surface(23);
+  for(let j=-23;j<23;j++) {
+    const a=j*.18+.003,b=a+.174;
+    const end=(v,s)=>[x+s*Math.sqrt(4.14**2-v*v),y+.028,z+v];
+    quad(end(a,-1),end(a,1),end(b,1),end(b,-1),tint(0xad815b,.90+.17*grain()));
   }
   const corners=(i,r,h)=>{
     const [a,b]=radial(x,z,r,TAU*(i+.5)/8);
@@ -82,29 +94,61 @@ function summerHouse() {
   for(let i=0;i<8;i++) {
     const pt=(t,r=4)=>corners(i,r,t), next=(t,r=4)=>corners(i+1,r,t);
     const [u,,v]=pt(0);
+    surface(25);
     ring(u,y,v,.23,.59,.21,paint,8);
     ring(u,y+.59,v,.123,3.25,.11,lime,8);
-    for(const h of [.55,.69,3.33,3.55,3.72]) ring(u,y+h,v,.19,.095,.22,brass,8);
+    for(const h of [.55,.69,3.33,3.55,3.72]) ring(u,y+h,v,.19,.095,.22,paint,8);
+    ring(u,y+.04,v,.262,.095,.239,0x263e37,8);
+    ring(u,y+3.42,v,.15,.13,.21,lime,8);
+    surface(0);
     spar(pt(3.73),next(3.73),.22,paint);
     spar(pt(3.98,4.85),next(3.98,4.85),.21,lime);
-    const lerp=(f,h)=>pt(h).map((a,j)=>a*(1-f)+next(h)[j]*f);
-    for(const f of [0,1]) spar(lerp(f,2.8),lerp(f?.71:.29,3.7),.15,paint);
+    spar(pt(3.87,4.92),next(3.87,4.92),.059,paint);
+    const lerp=(f,h,r=4)=>pt(h,r).map((a,j)=>a*(1-f)+next(h,r)[j]*f);
+    // Pierced fan brackets below the tie beams.
+    for(const f of [0,1]) {
+      spar(lerp(f,2.8),lerp(f?.71:.29,3.7),.13,paint);
+      for(const t of [.27,.5,.73])
+        spar(lerp(f,3.68),lerp(f+(1-2*f)*.29*t,2.8+.9*t),.043,lime);
+    }
     if(i%2===0) {
       spar(pt(1.05),next(1.05),.13,paint);
       spar(pt(.24),next(.24),.13,paint);
-      spar(pt(.53,3.43),next(.53,3.43),.43,wood);
       for(let j=1;j<10;j++) ring(...lerp(j/10,.23),.043,.79,.043,lime,6);
+      // Slatted oak seats carried by two trestles, backs raked against the rail.
+      const angle=(i+1)*TAU/8+Math.PI/2;
+      for(const f of [.19,.81]) {
+        for(const r of [3.39,3.77]) box(...lerp(f,.024,r),.078,.372,.079,paint,angle);
+        spar(lerp(f,.39,3.31),lerp(f,.39,3.86),.08,paint);
+        spar(lerp(f,.38,3.76),lerp(f,1.05,3.93),.06,paint);
+      }
+      surface(23);
+      for(let k=0;k<5;k++) box(...lerp(.5,.43,3.35+k*.106),2.42,.043,.087,tint(wood,1.12+.16*grain()),angle);
+      for(let k=0;k<3;k++) box(...lerp(.5,.63+.128*k,3.765+.033*k),2.42,.103,.04,wood,angle);
+      surface(0);
     }
-    // Steep eight-sided roof with a small ventilated lantern.
+    // Folded copper over a boarded soffit. Continue each hip into the lantern.
     for(const [h,r,H,R] of [[4,5,4.48,3.73],[4.48,3.73,6.19,1.05],[6.89,1.34,7.68,.13]]) {
-      quad(pt(h,r),next(h,r),next(H,R),pt(H,R),tint(bronze,.94+.11*rnd()));
-      spar(pt(h,r),pt(H,R),.068,0x294f4c);
+      const tone=tint(bronze,.94+.11*rnd()),n=r>2?6:3;
+      for(let k=0;k<n;k++) {
+        const a=lerp(k/n,h,r),b=lerp(k/n,H,R);
+        quad(a,lerp((k+1)/n,h,r),lerp((k+1)/n,H,R),b,tint(tone,.94+.1*grain()));
+        spar(a,b,k?.029:.068,0x294f4c);
+      }
+      quad(pt(h-.079,r),next(h-.079,r),next(H-.079,R),pt(H-.079,R),0x927052);
+      spar(pt(h-.12,r),pt(H-.12,R),.099,dark);
+      spar(pt(h-.036,r),next(h-.036,r),.084,paint);
     }
     quad(pt(6.19,.97),next(6.19,.97),next(6.91,.97),pt(6.91,.97),dark);
-    ring(...pt(6.17,1),.063,.77,.063,lime,6);
+    for(let k=0;k<5;k++) spar(pt(6.28+k*.124,1.01),next(6.28+k*.124,1.01),.062,paint);
+    ring(...pt(6.12,1),.063,.77,.063,lime,6);
+    tri(pt(6.1,1.06),next(6.1,1.06),[x,y+6.1,z],0x735037);
   }
-  ring(x,y+7.51,z,.16,.73,.03,brass,10);
-  ring(x,y+7.86,z,.17,.17,.03,brass,10);
+  surface(18);
+  ring(x,y+7.51,z,.16,.84,.024,brass,10);
+  ring(x,y+7.77,z,.075,.108,.165,brass,10);
+  ring(x,y+7.878,z,.165,.127,.049,brass,10);
+  surface(0);
 }
 
 // Irregular limestone boulders with lichen on their upward faces.
@@ -147,10 +191,33 @@ function grotto() {
   box(x,y-.5,z+.92,5.66,4.72,.38,0x3f3c33);
   for(let j=0;j<5;j++) for(let i=0;i<8;i++)
     box(x+(i-3.5)*.67,y+.17+j*.75,z+1.18,.63,.72,.23,tint(0x756854,.6+.23*rnd()));
-  ring(x,y+.01,z+1.48,1.58,.91,1.72,0x97866b,20,.65);
-  ring(x,y+.93,z+1.48,1.56,.035,1.56,0x477c79,20,.65);
-  box(x,y+2.2,z+1.6,.18,.14,.85,bronze);
-  box(x,y+.94,z+2.01,.052,1.29,.052,0xb3d0c3);
+  // A projecting lip above the waterline, with a dark, damp foot.
+  surface(16);
+  ring(x,y-.16,z+1.48,1.68,.55,1.49,0x6c6851,28,.65);
+  ring(x,y+.39,z+1.48,1.49,.48,1.7,0x9b9077,28,.65);
+  ring(x,y+.87,z+1.48,1.7,.06,1.81,stone,28,.65);
+  for(let i=0;i<28;i++) {
+    const p=(j,r,h)=>[x+r*Math.cos(j*TAU/28),y+h,z+1.48+.65*r*Math.sin(j*TAU/28)];
+    quad(p(i,1.81,.93),p(i+1,1.81,.93),p(i+1,1.78,1.04),p(i,1.78,1.04),0xb3a384);
+    quad(p(i,1.78,1.04),p(i+1,1.78,1.04),p(i+1,1.55,1.04),p(i,1.55,1.04),tint(stone,.88+.04*(i%4)));
+    quad(p(i,1.55,1.04),p(i+1,1.55,1.04),p(i+1,1.55,.94),p(i,1.55,.94),0x615e46);
+  }
+  surface(0);
+  ring(x,y+.934,z+1.48,1.57,.026,1.57,0x426961,28,.65);
+  // Cast backplate and a turned outlet with a narrow falling stream.
+  const nozzle=(r,d)=>[x+r*Math.cos(d),y+2.27+r*Math.sin(d),z+1.305];
+  for(let i=0;i<16;i++) {
+    const a=i*TAU/16,b=(i+1)*TAU/16;
+    tri(nozzle(.29,a),nozzle(.29,b),[x,y+2.27,z+1.47],i%2?bronze:0x36534b);
+    quad(nozzle(.136,a),nozzle(.136,b),[x+.078*Math.cos(b),y+2.27+.078*Math.sin(b),z+2.02],
+      [x+.078*Math.cos(a),y+2.27+.078*Math.sin(a),z+2.02],0x446058);
+  }
+  ring(x,y+2.12,z+2.01,.088,.2,.083,bronze,10);
+  ring(x,y+.96,z+2.01,.014,1.17,.029,0xaecdc4,7);
+  for(const r of [.072,.16,.29,.43]) for(let i=0;i<18;i++) {
+    const p=(j,d)=>[x+d*Math.cos(j*TAU/18),y+.965,z+2.01+d*Math.sin(j*TAU/18)];
+    quad(p(i,r),p(i+1,r),p(i+1,r+.012),p(i,r+.012),i%5?0x689087:0x9cbab0);
+  }
   for(let i=0;i<55;i++) {
     const a=rnd()*TAU,r=1.1+rnd()*2.7;
     const [u,v]=radial(x,z,r,a);
@@ -175,7 +242,8 @@ function iceHouse() {
   ring(x,y+4.36,z,.53,1.23,.51,0x97593f,10);
   ring(x,y+5.56,z,.71,.16,.71,stone);
   ring(x,y+5.71,z,.79,.58,.02,slate);
-  const brick=0xa3593d;
+  const brick=0x965740;
+  surface(37);
   const front=x-8.35;
   for(const sign of [-1,1]) {
     box(front+1.11,y-.54,z+sign*1.64,3.66,3.11,.61,brick);
@@ -183,10 +251,30 @@ function iceHouse() {
     for(let i=0;i<10;i++)
       box(front-.74,y+i*.253,z+sign*1.64,.11,.222,.63,tint(brick,.81+rnd()*.33));
   }
+  surface(0);
   box(front+.91,y-.37,z,1.71,3.52,2.83,dark);
+  surface(25);
   for(let i=0;i<13;i++) box(front+.016,y-.24,z+(i-6)*.193,.13,2.77,.174,tint(wood,.7+.24*rnd()));
-  for(const h of [.41,1.84]) box(front-.064,y+h,z,.067,.113,2.44,0x252220);
-  box(front-.12,y+1.19,z+.93,.12,.24,.13,brass);
+  surface(16);
+  box(front-.3,y-.24,z,.83,.295,2.67,0xa79a82);
+  box(front-.08,y+2.36,z,.34,.22,2.88,stone);
+  surface(0);
+  const iron=0x302e28;
+  for(const sign of [-1,1]) {
+    box(front-.036,y,z+sign*1.255,.22,2.39,.15,0x513827);
+    for(const h of [.41,1.84]) {
+      box(front-.091,y+h,z+sign*.665,.067,.113,1.16,iron);
+      ring(front-.15,y+h-.042,z+sign*1.235,.048,.20,.048,iron,8);
+      for(const t of [.21,.62,1.08]) box(front-.134,y+h+.034,z+sign*t,.034,.047,.047,0x72695a);
+    }
+  }
+  box(front-.071,y+.05,z,.078,2.31,.093,0x63452f);
+  box(front-.125,y+1.03,z,.066,.087,.58,iron);
+  box(front-.16,y+.96,z+.16,.075,.225,.105,0x75664b);
+  for(let i=0;i<10;i++) {
+    const p=j=>[front-.216,y+1.022+.09*Math.cos(j*TAU/10),z+.16+.09*Math.sin(j*TAU/10)];
+    spar(p(i),p(i+1),.023,iron);
+  }
   hip(front+1.31,y+2.69,z,4.56,4.53,.95,3.61,.06,slate);
   box(front+1.25,y+2.53,z,4.36,.17,4.43,stone);
 }

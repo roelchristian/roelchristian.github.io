@@ -69,6 +69,12 @@ function structure(brace) {
     block(x,2.99,z,.25,.09,.25,green);
   }
   for(const z of [.13,5.37]) block(0,3.05,z,8,.19,.19,green);
+  // Pegged fascia and a fine painted bead above the brackets.
+  for(const z of [.13,5.37]) {
+    block(0,3.066,z,8.06,.028,.211,ivory);
+    for(const x of bays) for(const side of sides)
+      block(x,3.125,z+side*.102,.054,.054,.02,0x988355);
+  }
   for(const x of bays) block(x,3.05,2.75,.16,.19,5.24,green);
   for(let j=-8;j<=8;j++) block(j*.49,3.19,2.75,.079,.13,6.26,oak);
   block(0,3.32,2.75,8.85,.075,6.35,0xa57a52);
@@ -187,7 +193,23 @@ function furniture(brace) {
   block(2.67,.902,.51,.77,.035,.41,0xaa8752);
   turn(2.78,.937,.51,.116,.20,.071,cream);
   turn(2.78,1.137,.51,.083,.047,.023,ivory);
-  for(const x of [2.44,2.58]) turn(x,.937,.59,.037,.097,.056,cream);
+  // A small porcelain service. The cups sit in their saucers, with
+  // the handles turned outwards so that either can be lifted clear.
+  const loop=(x,y,z,w,h)=>{
+    const p=i=>[X+x+w*Math.sin(i*Math.PI/8),Y+y+h*Math.cos(i*Math.PI/8),Z+z];
+    for(let i=0;i<8;i++) brace(p(i),p(i+1),.009,cream);
+  };
+  loop(2.706,1.039,.51,-.086,.064);
+  brace([X+2.86,Y+1.007,Z+.51],[X+2.986,Y+1.12,Z+.51],.035,cream);
+  turn(2.78,1.184,.51,.024,.024,.016,green);
+  turn(2.78,1.125,.51,.078,.009,.076,green);
+  for(const x of [2.415,2.595]) {
+    turn(x,.937,.59,.05,.014,.076,ivory);
+    turn(x,.951,.59,.031,.071,.051,cream);
+    turn(x,1.014,.59,.051,.005,.052,green);
+    turn(x,1.022,.59,.044,.002,.044,0x804622);
+    loop(x+(x<2.5?-.038:.038),.989,.59,x<2.5?-.03:.03,.026);
+  }
 
   for(const [x,z] of tables) {
     turn(x,0,z,.32,.083,.23,green);
