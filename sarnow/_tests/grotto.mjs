@@ -18,3 +18,23 @@ for(let i=0;i<data.count;i++){
   if(tag===18 && Math.abs(z-256.87)<.001 && y>foot+1.29 && y<foot+1.5) prayer++;
 }
 assert(lights && stars && prayer);
+
+import {kneeler,datum,rock,flame,votives} from '../src/grottoCraft.js';
+assert(Math.abs(foot-datum)<.001,'The five flames must follow the spring level');
+assert.equal(canStand(kneeler.x,kneeler.z),false);
+assert.equal(canStand(kneeler.x,kneeler.z,true),false);
+assert(canStand(kneeler.x,kneeler.z+.81));
+const finds=votives.map(()=>false);
+let ivy=0, limestone=0;
+for(let i=0;i<data.count;i++){
+  const [x,y,z]=data.xyz.subarray(5*i,5*i+3),tag=data.bytes[i*20+19];
+  if(tag===rock) limestone++;
+  if(tag===69 && y>foot+2 && z>257.5) ivy++;
+  if(tag===flame){
+    const k=votives.findIndex(([u,h,v])=>Math.hypot(x+27-u,y-foot-h-.154,z-255-v)<.032);
+    assert(k>=0,'Flame separated from light source');
+    finds[k]=true;
+  }
+}
+assert(finds.length===5 && finds.every(Boolean));
+assert(ivy>0 && limestone>0);

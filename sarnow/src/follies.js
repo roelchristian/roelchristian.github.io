@@ -1,3 +1,5 @@
+import {votives,rock,flame,kneeler,atKneeler} from './grottoCraft.js';
+import {fern,flower} from './parkFlora.js';
 import {immaculata,flowers} from './statuary.js';
 import {inscription} from './lettering.js';
 import {reedWind} from './herbs.js';
@@ -36,6 +38,7 @@ export function blockedFolly(x,z) {
     if(z>=450 || Math.abs(x+98)>.92) return true;
   }
   if(dist(x-172,z-111)<9.6 && !(x<163.55 && Math.abs(z-111)<1.31)) return true;
+  if(atKneeler(x,z)) return true;
   if(dist(x+27,z-255)<5.5 && !(Math.abs(x+27)<1.56 && z>257.91)) return true;
   const u=Math.abs(x-111),v=Math.abs(z-189);
   if(u<.95 || v<.95) return false;
@@ -154,20 +157,123 @@ function summerHouse() {
 }
 
 // Irregular limestone boulders with lichen on their upward faces.
-function crag(x,y,z,w,h,d) {
+function crag(faces,x,y,z,w,h,d) {
   const n=7,col=tint(0x928676,.74+.31*rnd());
   const tier=(height,r)=>Array.from({length:n},(_,i)=>{
     const a=(i+height*.32)*TAU/n,k=r*(.77+.32*rnd());
     return [x+Math.cos(a)*w*k,y+h*(height+rnd()*.2),z+Math.sin(a)*d*k];
   });
   const low=tier(-.82,.93),mid=tier(-.13,1.13),cap=tier(.57,.79);
+  // Split the exposed planes around an off-centre protrusion. Edges
+  // stay shared, and the ivy can be rooted on the final triangles.
+  function face(a,b,c,col){
+    tri(a,b,c,col);
+    if(Math.max(a[2],b[2],c[2])>257.45) faces.push([a,b,c]);
+  }
+  function plane(a,b,c,d,col){
+    const centre=a.map((v,i)=>.29*v+.22*b[i]+.21*c[i]+.28*d[i]);
+    centre[0]+=.082*(centre[0]-x);
+    centre[2]+=.082*(centre[2]-z);
+    face(a,b,centre,col);face(b,c,centre,tint(col,.97));
+    face(c,d,centre,tint(col,1.08));face(d,a,centre,col);
+  }
   for(let i=0;i<n;i++) {
     const j=(i+1)%n;
-    quad(low[i],low[j],mid[j],mid[i],tint(col,.76));
-    quad(mid[i],mid[j],cap[j],cap[i],tint(col,.9+rnd()*.24));
-    tri(cap[i],cap[j],[x,y+h*.96,z],rnd()>.47?col:0x6b7447);
-    tri(low[i],low[j],[x,y-h,z],tint(col,.55));
+    plane(low[i],low[j],mid[j],mid[i],tint(col,.83));
+    plane(mid[i],mid[j],cap[j],cap[i],tint(col,.9+rnd()*.24));
+    face(cap[i],cap[j],[x,y+h*.96,z],rnd()>.47?col:0x6b7447);
+    face(low[i],low[j],[x,y-h,z],tint(col,.64));
   }
+}
+
+function kneelingDesk(){
+  const {x,z,w,d}=kneeler,top=terrain(x,z)+.13;
+  const plank=(u,h,v,a,b,c,colour)=>box(x+u,top+h,z+v,a,b,c,colour);
+  surface(17);
+  for(const sign of [-1,1]){
+    const u=sign*.316;
+    for(const v of [-.313,.302]){
+      const base=terrain(x+u,z+v);
+      box(x+u,base-.065,z+v,.096,top-base+.076,.099,dark);
+    }
+    plank(u,0,0,.088,.075,d,wood);
+    plank(u,.062,-.255,.081,.732,.104,wood);
+    plank(u,.074,-.255,.11,.079,.13,dark);
+    plank(u,.716,-.255,.109,.05,.132,dark);
+    spar([x+u,top+.09,z+.117],[x+u,top+.45,z-.245],.051,wood);
+  }
+  plank(0,.132,-.256,.63,.068,.056,dark);
+  plank(0,.472,-.258,.589,.233,.039,wood);
+  plank(0,.499,-.233,.521,.178,.012,0x533627);
+  plank(0,.781,-.259,w,.052,.227,wood);
+  plank(0,.833,-.259,w-.024,.012,.212,0x966c47);
+  plank(0,.073,.193,w,.042,.34,wood);
+  // A worn leather pad edged in brass tacks.
+  surface(0);
+  plank(0,.115,.193,w-.045,.041,.318,0x593429);
+  plank(0,.156,.193,w-.076,.014,.29,0x744434);
+  surface(18);
+  for(let j=-5;j<=5;j++) plank(j*.073,.129,.353,.009,.009,.006,brass);
+  plank(0,.514,-.222,.019,.149,.008,brass);
+  plank(0,.607,-.222,.096,.018,.008,brass);
+  surface(0);
+}
+
+// Project the trailing stems onto the outermost rock face. A strand
+// breaks at a large discontinuity instead of bridging the mouth.
+function banks(faces,x,y,z){
+  const rand=randomStream(1858);
+  const front=(u,v)=>{
+    let depth=257.45;
+    for(const [a,b,c] of faces){
+      const bx=b[0]-a[0],by=b[1]-a[1],cx=c[0]-a[0],cy=c[1]-a[1];
+      const det=bx*cy-by*cx;
+      if(Math.abs(det)<1e-7)continue;
+      const i=((u-a[0])*cy-(v-a[1])*cx)/det,j=(bx*(v-a[1])-by*(u-a[0]))/det;
+      if(i>=0 && j>=0 && i+j<=1) depth=Math.max(depth,a[2]+i*(b[2]-a[2])+j*(c[2]-a[2]));
+    }
+    return depth>257.45?depth+.023:0;
+  };
+  for(const side of [-1,1]){
+    for(let k=0;k<22;k++){
+      const start=x+side*(.54+rand()*3.43),h=y+5.32-.104*(start-x)**2+rand()*.33;
+      const length=Math.round(6+rand()*14+Math.abs(start-x)*1.86);
+      let last;
+      for(let i=0;i<length;i++){
+        const u=start+.11*Math.sin(i*.39+k)+.005*i*side,v=h-i*.091;
+        const depth=front(u,v);
+        if(!depth){ last=null; continue; }
+        const a=[u,v,depth];
+        if(last && Math.abs(last[2]-depth)<.27){
+          surface(0);spar(last,a,.009,0x544835);
+        }
+        last=a;
+        const sign=i%2?1:-1,r=.058+rand()*.073;
+        const leaf=(t,b,o=0)=>[u+sign*r*(t+.34*b),v+r*(b-.39*t),depth+r*(.19*t+o)];
+        surface(69);
+        const col=tint(i%4?0x365537:0x566e35,.81+rand()*.43);
+        const edge=[[0,0],[.19,.51],[.48,.32],[.98,.42],[.86,.09],[1.35,-.21],[.62,-.29],[.37,-.65],[.19,-.27],[0,0]];
+        for(let j=1;j<edge.length;j++) tri(leaf(.48,0,.19),leaf(...edge[j-1]),leaf(...edge[j]),tint(col,j<5?1.12:.91));
+      }
+    }
+    for(let i=0;i<24;i++){
+      const a=rand()*1.23,r=4.48+rand()*1.15;
+      const u=x+side*r*Math.cos(a),v=z+r*Math.sin(a);
+      fern(u,terrain(u,v),v,rand);
+    }
+    for(let i=0;i<30;i++){
+      const u=x+side*(1.59+rand()*2.65),v=z+4.13+rand()*1.72;
+      if(i%4===0) fern(u,terrain(u,v),v,rand);
+      else flower(u,terrain(u,v),v,rand,i%3!==1);
+    }
+    // Flakes of limestone in the transition from the path to the bank.
+    surface(rock);
+    for(let i=0;i<47;i++){
+      const u=x+side*(1.48+rand()*3.84),v=z+3.58+rand()*2.37,r=.037+.2*rand()**2;
+      ring(u,terrain(u,v)-r*.29,v,r,.67*r,.63*r,0x968975,5,.52+rand()*.46);
+    }
+  }
+  surface(0);
 }
 
 // The family shrine repeats the Immaculata above the parish portal.
@@ -216,9 +322,9 @@ function shrine(x,y,z) {
     box(...p(sign*1.115,1.205,1.531),.73,.123,.585,stone);
     box(...p(sign*1.115,.93,1.42),.44,.275,.354,0x887c64);
     flowers({p},sign*1.236,1.328,1.483,.64,0xe8dfcc,sign+1865);
-    for(let j=0;j<(sign>0?2:3);j++){
-      const u=sign*(.843+.116*j),v=1.724-.041*(j%2);
-      const turn=(h,r,t,b,c)=>ring(...p(u,1.328+h,v),r,t,b,c,10);
+    for(const [u,base,v] of votives){
+      if(Math.sign(u)!==sign) continue;
+      const turn=(h,r,t,b,c)=>ring(...p(u,base+h,v),r,t,b,c,10);
       surface(18);
       turn(0,.054,.017,.051,brass);
       surface(43);
@@ -227,6 +333,7 @@ function shrine(x,y,z) {
       turn(.115,.051,.009,.051,brass);
       surface(43);
       turn(.124,.039,.005,.038,0xffcb73);
+      surface(flame);
       turn(.129,.011,.038,.001,0xffdf9f);
     }
   }
@@ -235,23 +342,28 @@ function shrine(x,y,z) {
 
 export function grotto() {
   const x=-27,z=255,y=terrain(x,z+3);
+  const faces=[];
+  surface(rock);
   // A rock-lined recess above the path from the landing. The natural
   // slope rises towards its back, beneath the vaulted niche.
   for(let i=0;i<25;i++) {
     const [u,v]=radial(x,z,3.42,2.42+i*(TAU-1.72)/24);
     const h=1.43+.45*rnd();
-    crag(u,y+.6,v,1.53,h+1,1.57);
-    crag(u,y+2.6,v,1.53,h,1.6);
+    crag(faces,u,y+.6,v,1.53,h+1,1.57);
+    crag(faces,u,y+2.6,v,1.53,h,1.6);
   }
   for(let i=0;i<15;i++) {
     const a=i*Math.PI/14;
-    crag(x+2.99*Math.cos(a),y+1.82+2.7*Math.sin(a),z+3.15,1.1,.98,1.12);
+    crag(faces,x+2.99*Math.cos(a),y+1.82+2.7*Math.sin(a),z+3.15,1.1,.98,1.12);
   }
   for(let i=0;i<12;i++) {
     const [u,v]=radial(x,z+.4,2.04,i*TAU/12);
-    crag(u,y+4.24+(v>z+1?.62:0),v,1.83,1.41,1.7);
+    crag(faces,u,y+4.24+(v>z+1?.62:0),v,1.83,1.41,1.7);
   }
-  crag(x,y+4.84,z,2.42,1.31,2.62);
+  crag(faces,x,y+4.84,z,2.42,1.31,2.62);
+  banks(faces,x,y,z);
+  kneelingDesk();
+  surface(rock);
   // Deep inner wall, spring and stone basin.
   box(x,y-.5,z+.92,5.66,4.72,.38,0x3f3c33);
   for(let j=0;j<5;j++) for(let i=0;i<8;i++)
@@ -288,8 +400,11 @@ export function grotto() {
   for(let i=0;i<55;i++) {
     const a=rnd()*TAU,r=1.1+rnd()*2.7;
     const [u,v]=radial(x,z,r,a);
-    ring(u,y+4.56,v,.31,.9*rnd()+.26,.03,0x536331,5);
+    const rise=.9*rnd()+.26;
+    surface(69);
+    ring(u,y+4.56,v,.31,rise,.03,0x536331,5);
   }
+  surface(0);
 }
 
 function iceHouse() {

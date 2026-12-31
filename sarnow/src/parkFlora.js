@@ -7,7 +7,7 @@ import {tri,quad,tint,surface,randomStream,TAU} from './mesh.js';
 
 const {sin,cos}=Math;
 
-function fern(x,y,z,rand) {
+export function fern(x,y,z,rand) {
   const a=TAU*rand(),size=.52+.32*rand();
   sedgeWind(72+Math.floor(5*rand()),y);
   // The older fronds bow down, the new ones stand nearly upright.
@@ -31,7 +31,7 @@ function fern(x,y,z,rand) {
   }
 }
 
-function flower(x,y,z,rand,bell) {
+export function flower(x,y,z,rand,bell) {
   const a=rand()*TAU,u=cos(a),v=sin(a);
   flowers(x,y,z,.78+.21*cos(x+z),bell?1:0);
   const height=(bell?.34:.43)+rand()*.23;

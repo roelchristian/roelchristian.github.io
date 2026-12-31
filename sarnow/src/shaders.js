@@ -1,3 +1,4 @@
+import {votiveLight,cragFinish} from './grottoCraft.js';
 import {roomSunGLSL} from './roomSun.js';
 import {windGLSL} from './wind.js';
 import {harvestClip,harvestColour} from './harvestSeason.js';
@@ -1555,6 +1556,7 @@ void main(){
     base=base*.74+reflected*(.72+grazing)+.084*warp;
     if(pos.z< -24.45 && abs(pos.x)<2. && local.y<27.4) base*=.59;
     direct*=.32;
+  ${cragFinish}
   }else if(type==16.){ // Fine shell limestone on the mouldings
     vec2 stone=abs(N.y)>.72?pos.xz:vec2(abs(N.x)>.72?pos.z:pos.x,pos.y);
     float fleck=noise(stone*134.);
@@ -1930,6 +1932,7 @@ void main(){
     if(type==18.) lit+=base*vec3(.13,.095,.042);
   }
   if(type==43.) lit+=vec3(.25,.025,.005); // sanctuary lamp
+  ${votiveLight}
   lit+=lamplight(round(room),pos,N,base);
   float damp=.35*cycle.y+.62*cycle.z+.53*snow+front.w*7.;
   float mist=aerialMist(d,1.-exp(-.00056*d*(1.+damp)-.00000125*d*d),damp);
