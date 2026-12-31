@@ -370,7 +370,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // Soft contact shadows under the distant trees, beyond the detailed
   // shadow map. One metre per texel keeps the second mask small.
   const footing=footShade();
-  const footMap=texture(20,512,512,gl.R8,gl.RED,gl.UNSIGNED_BYTE);
+  // The second half stores compacted snow at a finer world scale,
+  // without another sampler, draw command or geometry pass.
+  const footMap=texture(20,512,1024,gl.R8,gl.RED,gl.UNSIGNED_BYTE);
+  let trailVersion=-1;
   const cover=new Uint8Array(1600*1600*2);
   markDrive(cover,1600);
   for(const [a,b,r] of trees) {
@@ -1001,6 +1004,25 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.activeTexture(gl.TEXTURE2);
       }
       gl.uniform2f(land.u.footOrigin,footing.left,footing.top);
+      const marks=camera.snowMarks;
+      if(marks?.active) {
+        if(trailVersion!==marks.revision) {
+          // Preserve dirty bounds through skipped frames and upload once
+          // even when the same landscape is reflected in the lake.
+          const full=trailVersion<0 || !marks.width;
+          const u=full?0:marks.x,v=full?0:marks.z;
+          gl.activeTexture(gl.TEXTURE0+20);
+          gl.bindTexture(T,footMap);
+          gl.pixelStorei(gl.UNPACK_ROW_LENGTH,512);
+          gl.texSubImage2D(T,0,u,512+v,full?512:marks.width,full?512:marks.height,
+            gl.RED,gl.UNSIGNED_BYTE,marks.data,v*512+u);
+          gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
+          gl.activeTexture(gl.TEXTURE2);
+          trailVersion=marks.revision;
+          marks.uploaded();
+        }
+        gl.uniform3f(land.u.trailOrigin,marks.left,marks.top,1);
+      } else gl.uniform3f(land.u.trailOrigin,0,0,0);
       if(camera.inSee || parish || camera.service) {
         const id=camera.inSee?'see':chapel?'chapel':parish===latin?'latin':parish===greek?'greek':camera.service;
         admitLight(land.u,parish===funeral?'funeral':id);
@@ -1240,7 +1262,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
-    const key=[camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[camera.snowMarks?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;

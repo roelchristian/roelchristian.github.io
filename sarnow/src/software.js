@@ -111,6 +111,11 @@ function coverage(mask,size,u,v) {
   const b=mask[j]+(u-x)*(mask[j+1]-mask[j]);
   return (a+(v-y)*(b-a))/255;
 }
+// Compacted hollows lose direct light but retain some blue skylight.
+function pressedSnow(colour,depth) {
+  return rgb((colour&255)*(1-.40*depth),((colour>>8)&255)*(1-.33*depth),
+    ((colour>>16)&255)*(1-.24*depth));
+}
 function smooth(t) {
   return t<=0?0:t>=1?1:t*t*(3-2*t);
 }
@@ -331,7 +336,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(inPalace && !plates && x< -6 && x> -32 && z> -14 && z<1) libraryPrints();
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
-    const key=[w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
+    const key=[camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
       camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
@@ -384,6 +389,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       beam[i]*=1-.87*storm;
     }
     const snowTint=snow>0?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
+    const marks=snowTint && camera.snowMarks?.active?camera.snowMarks:null;
+    const roadSnow=marks ? .5*smooth((snow-.28)/.68)*(1-.45*wet) : 0;
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     // Match the hilltop WebGL haze in the eyepiece, including wet days.
     const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?4490/(1+haze*3):(740+high*2540)/(1+haze*2.2+.35*cloud*cloud));
@@ -649,6 +656,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               ((colour>>16)&255)*(1-snow)+((snowTint>>16)&255)*snow);
           }
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
+          // Fields and gravel also occur as raised meshes. Keep their
+          // finish through the depth test, avoiding a second raster pass.
+          if(marks && !inside && (kind===38 || (roadSnow && (kind===5 || kind===14 || kind===35))) &&
+              Math.abs(ny)>.75 && Math.min(p[2],p[5],p[8])<20)
+            colour=(colour&0xffffff)|(kind===38?0xfb000000:0xfd000000);
           // Preserve the survey sill height for splash staining, reserving
           // zero for roads and the high alpha codes for water and ridges.
           if(!inside && kind===50 && tag>=0 && Math.min(p[2],p[5],p[8])<32)
@@ -986,7 +998,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
         const finishTag=pixels[i]>>>24;
         if(finishTag) {
-          if(finishTag<=128) {
+          if(finishTag===251 || finishTag===253) {
+            const face=pixels[i]|0xff000000;
+            const print=marks && inv>1/20?marks.sample(x+(sy*d+cy*u)/inv,z+(-cy*d+sy*u)/inv):0;
+            const amount=finishTag===251?snow:roadSnow;
+            pixels[i]=print?pressedSnow(face,amount*print):face;
+          } else if(finishTag<=128) {
             const face=pixels[i],h=y+dy/inv+12-.5*(finishTag-1);
             const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
             const grain=inv>.1?shingle(.49*wx+.19*h,.49*wz+.33*h)*smooth((inv-.1)*9):0;
@@ -1010,7 +1027,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const drift=snowTint?.19*Math.sin(.51*wx+.38*wz)+.14*Math.cos(.89*wz-.27*wx)
           +.09*Math.sin(2.16*wx-.83*wz)*smooth(inv*28):0;
         const pack=snowTint?smooth(snow/.085)*smooth((snow+drift-.21)/.45):0;
-        const frost=pack===1?snowTint:0;
+        // Only sample settled snow, once per visible pixel even where
+        // the two finishes meet. Bare hollows retain their own colour.
+        const depthMark=marks && pack>0 && inv>1/20?marks.sample(wx,wz):0;
+        const mantle=depthMark?pressedSnow(snowTint,depthMark):snowTint;
+        const frost=pack===1?mantle:0;
         let turf=frost || (pixels[i]|0xff000000);
         // Resolve crops only at visible ground pixels, before painting lanes.
         if(fields && !frost && cover<1 && Math.abs(wx)<2400 && Math.abs(wz)<2400) {
@@ -1057,9 +1078,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             ((turf>>8)&255)*(1-f)+214*ambient[1]*f,
             ((turf>>16)&255)*(1-f)+219*ambient[2]*f);
         }
-        if(pack>0 && !frost) turf=rgb((turf&255)*(1-pack)+(snowTint&255)*pack,
-          ((turf>>8)&255)*(1-pack)+((snowTint>>8)&255)*pack,
-          ((turf>>16)&255)*(1-pack)+((snowTint>>16)&255)*pack);
+        if(pack>0 && !frost) turf=rgb((turf&255)*(1-pack)+(mantle&255)*pack,
+          ((turf>>8)&255)*(1-pack)+((mantle>>8)&255)*pack,
+          ((turf>>16)&255)*(1-pack)+((mantle>>16)&255)*pack);
         // The footprint belongs to the ground, including snow and lane
         // finishes. The depth pass adds the much tighter contact crease.
         const footing=inv>1/80?1-.33*shadeField.sample(wx,wz):1;
@@ -1097,8 +1118,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(flash) road=brighten(road,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
         if(pack>0) {
           const f=.46*pack*smooth((snow+.4*drift-.28)/.68)*(1-.45*wet);
-          road=rgb((road&255)*(1-f)+(snowTint&255)*f,((road>>8)&255)*(1-f)+((snowTint>>8)&255)*f,
-            ((road>>16)&255)*(1-f)+((snowTint>>16)&255)*f);
+          road=rgb((road&255)*(1-f)+(mantle&255)*f,((road>>8)&255)*(1-f)+((mantle>>8)&255)*f,
+            ((road>>16)&255)*(1-f)+((mantle>>16)&255)*f);
         }
         q*=cover*footing;
         if(wx< -408 || (wx>0 && wz< -58)) {

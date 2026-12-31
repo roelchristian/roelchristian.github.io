@@ -1,3 +1,4 @@
+import {snowMarks} from './snowMarks.js';
 import {CASTLE,observingLevel,observingFloor,towerFloors} from './castlePlan.js';
 import {walkCastleStair} from './castleTower.js';
 import {railHeight} from './railFloors.js';
@@ -67,6 +68,7 @@ import {preferences} from './preferences.js';
 const $=selector=>document.querySelector(selector);
 const journal=$('#journal'),book=$('#journal-toggle');
 const canvas=$('#world'), dialog=$('#guide'), plan=$('#plan'), hint=$('#hint');
+const trail=snowMarks();
 const keys=new Set(), camera={boats:[createBoat(),createBoat(true)]};
 const boatAction=$('#boat-action');
 const pads=walkingPads(camera);
@@ -1218,6 +1220,9 @@ async function openTour(recovery,webgl,progress,recover) {
       step(dt,still);
       scope.update(!survey && !crossingMap);
     }
+    trail.update(camera,clock.weather,!survey && !indoors() && !camera.boat && !camera.stair &&
+      !camera.gallery && !camera.belfry && !glassRoom(camera.x,camera.z) && (!motion.wading || !!camera.carriage),dt,clock.dateEdits);
+    camera.snowMarks=trail;
     const remaining=toEdge(camera.x,camera.z);
     // Keep the eyepiece and flock on one clock, independent of time-lapse.
     if(!still && previous) birdTime+=Math.min(.5,(now-previous)*.001);

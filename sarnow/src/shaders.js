@@ -838,12 +838,29 @@ vec3 regionalGravel(vec3 c,float lateral,float d,float grit){
 }
 uniform sampler2D footMap;
 uniform vec2 footOrigin;
+uniform vec3 trailOrigin;
+vec3 pressedSnow(vec3 base,vec2 p,float amount) {
+  if(trailOrigin.z<.5 || amount<=.001) return base;
+  vec2 uv=(p-trailOrigin.xy)/20.;
+  vec2 edge=min(uv,1.-uv);
+  float fade=clamp(min(edge.x,edge.y)*16.,0.,1.);
+  if(fade<=0.) return base;
+  vec2 at=vec2(uv.x,.5+.5*uv.y);
+  float cut=textureLod(footMap,at,0.).r;
+  float shade=cut;
+  if(cut>.01) {
+    // Light catches the lip facing the sun, blue shadow in the hollow.
+    vec2 offset=sun.xz*vec2(.00195,.00098);
+    shade+=.26*(textureLod(footMap,at+offset,0.).r-textureLod(footMap,at-offset,0.).r);
+  }
+  return base*(1.-vec3(.53,.47,.38)*shade*fade*min(1.,amount*1.75));
+}
 float groundContact(vec2 p){
   vec2 delta=p-eye.xz;
   float r2=dot(delta,delta);
   if(r2>=729.) return 1.;
   vec2 uv=(p-footOrigin)/64.;
-  return 1.-.34*(1.-smoothstep(400.,729.,r2))*textureLod(footMap,uv,0.).r;
+  return 1.-.34*(1.-smoothstep(400.,729.,r2))*textureLod(footMap,vec2(uv.x,uv.y*.5),0.).r;
 }
 // A separate reflected component keeps the colour of the light on wet
 // stone and paint. Only brass colours the reflection with the metal.
@@ -1177,6 +1194,8 @@ void main(){
   }
   base=mix(base*foliage,vec3(.88,.91,.93),cover)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
+  if(interior.w==0. && (t==1. || t==38. || t==36. || road>0.))
+    base=pressedSnow(base,pos.xz,cover);
   if(t==1. && interior.w==0.) base*=groundContact(pos.xz);
   vec3 finish=surfaceReflection(t,N,view,length(view),grit,direct);
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct)+finish;
@@ -2104,6 +2123,7 @@ void main(){
     float swept=drive?.54*roadPack:1.-(1.-.44*roadPack)*pathCover;
     vec3 crust=vec3(.85,.877,.903)+.11*(drift-.5)+.047*tex;
     base=mix(base,crust,cover*exposed*swept);
+    if(!hedge && interior.w==0.) base=pressedSnow(base,pos.xz,cover*swept);
   }
   vec3 ambient=vec3(.603,.676,.77)+.092*N.y;
   // The pale gravel court and terrace throw light back into shaded reveals.

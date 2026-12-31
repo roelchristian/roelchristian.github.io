@@ -16,7 +16,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     minutes=entry==='sunrise'?rise-22:set-54;
   }
   let phase=phaseOf(day),serial=day;
-  let options={...defaults},report,stamp,lake;
+  let options={...defaults},report,stamp,lake,snowBase=null;
   let held=fixedTemperature(params.get('temp')),surface=null;
   let wind={speed:windValue('speed',params.get('wind')),from:windValue('from',params.get('from'))};
   const requested=params.get('weather');
@@ -28,6 +28,10 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   }
   function advance(count) {
     if(!count) return;
+    if(lake && !surface) {
+      const {snowFall,snowLoss}=lake(1440);
+      snowBase={serial:serial+1,snowFall,snowLoss};
+    }
     serial+=count;
     if(options.seasonDays===0) {
       day=1+(day-1+count)%365;
@@ -42,14 +46,14 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   }
   const lapse=Number(params.get('lapse')??defaultSpeed);
   let running=speeds.includes(lapse), speed=running?lapse:defaultSpeed;
-  let previous=now(), hidden=false, seeks=0;
+  let previous=now(), hidden=false, seeks=0, dateEdits=0;
   const instant=()=>serial*1440+Math.floor(minutes);
   function checkpoint(w) {
-    const {cold,frozen,wet,roof,groundTemp}=w;
-    surface={at:instant(),cold,frozen,wet,roof,groundTemp,cover:w.cover??w.cycle[3]};
+    const {cold,frozen,wet,roof,groundTemp,snowFall,snowLoss}=w;
+    surface={at:instant(),cold,frozen,wet,roof,groundTemp,cover:w.cover??w.cycle[3],snowFall,snowLoss};
   }
   function startSurface() {
-    lake??=iceDay(day,phase,serial,seed,options);
+    lake??=iceDay(day,phase,serial,seed,options,snowBase);
     const m=Math.floor(minutes);
     if(mode!=='auto' && !spell) {
       const duration=held===null?120:0;
@@ -77,7 +81,9 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     while(surface.at+step<=time)
       surface=advanceSurface(surface,airAt(surface.at+step/2),step,options.seasonDays);
     const remaining=time-surface.at;
-    const current=remaining?advanceSurface(surface,airAt(surface.at+remaining/2),remaining,options.seasonDays):surface;
+    // Use a fixed sample for each complete or partial interval. Moving
+    // the midpoint during a passing flurry could unbury a print.
+    const current=remaining?advanceSurface(surface,airAt(surface.at+step/2),remaining,options.seasonDays):surface;
     const w=readSurface(current,airAt(time));
     if(held===null && w.sky[1]>0) w.fx[1]=w.wet=Math.max(w.wet,.36*w.sky[1]);
     return w;
@@ -164,7 +170,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
           stamp=minute;
           return report;
         }
-        lake??=iceDay(day,phase,serial,seed,options);
+        lake??=iceDay(day,phase,serial,seed,options,snowBase);
         const history=lake(minute);
         report=completeReport(forecast(weatherAt(day,minute,serial,seed,options),history,mode,spell,time),time);
         stamp=minute;
@@ -173,7 +179,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     },
     snapshot(){
       if(surface || held!==null || mode!=='auto') void this.weather;
-      return {minutes,day,running,speed,phase,serial,seed,mode,spell,held,surface,conditioned:true,wind:{...wind}};
+      return {minutes,day,running,speed,phase,serial,seed,mode,spell,held,surface,snowBase,conditioned:true,wind:{...wind}};
     },
     restoreCycle(saved){
       if(Object.hasOwn(weatherModes,saved.mode)) mode=saved.mode;
@@ -190,21 +196,31 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         typeof v.frozen==='boolean' && Number.isFinite(v.cold) && v.cold>=0 && v.cold<=34 &&
         Number.isFinite(v.groundTemp) && Math.abs(v.groundTemp)<65 &&
         [v.wet,v.roof,v.cover].every(n=>Number.isFinite(n) && n>=0 && n<=1)?{...v}:null;
+      const total=n=>Number.isFinite(n) && n>=0?n:0;
+      if(surface) {
+        surface.snowFall=total(surface.snowFall);
+        surface.snowLoss=total(surface.snowLoss);
+      }
+      const base=saved.snowBase;
+      snowBase=base && Number.isSafeInteger(base.serial) && base.serial<=serial ?
+        {serial:base.serial,snowFall:total(base.snowFall),snowLoss:total(base.snowLoss)}:null;
       // Only older visits lack the initial thermal adjustment.
       if(surface && held!==null && !saved.conditioned) surface=conditionSurface(surface,held);
       if(Number.isInteger(saved.seed) && saved.seed>=0 && saved.seed<4294967296) seed=saved.seed;
       invalidate();
     },
+    get dateEdits(){return dateEdits;},
     get seeks(){return seeks;},
     get day(){return day;},
     setDay(value){
       if(!Number.isInteger(value) || value<1 || value>365) return;
       tick();
       seeks++;
+      dateEdits++;
       day=value;
       phase=phaseOf(day);
       serial=day;
-      spell=surface=null;
+      spell=surface=snowBase=null;
       invalidate();
     },
     get minutes(){return minutes;},
