@@ -103,6 +103,18 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
         ease(rise/.16),1-ease((p.z-950)/40));
     }
   }
+  // The Zalesie fork lies partway up a graded carriage road. Match
+  // its finished level at the mouth, then carry the fall to the bend.
+  if(line===outRoads[1][0]) {
+    const first=stations[0],last=stations.find(q=>q.s>=24);
+    const level=bed(cells.get(key(first.x,first.z)),first.x,first.z,first.h);
+    const end=last.h+(last.y-last.h)*last.weight;
+    for(const q of stations) {
+      if(q.s>last.s) break;
+      q.y=level+(end-level)*q.s/last.s;
+      q.weight=1;
+    }
+  }
   indexBed(cells,stations,radius,yard);
 }
 

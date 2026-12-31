@@ -11,7 +11,7 @@ import {hillTree} from './hillLandscape.js';
 // Plate II. Native stands give way to pollards by the water and to
 // individual trees along the old field divisions.
 import {terrain,trees,views} from './estate.js';
-import {outCentres} from './outfarmPlan.js';
+import {outCentres,hillTracks,hillLots} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels} from './waterways.js';
 import {landFences,landLots,landRoads,woodSeats,woodStacks,crossSite,postSite,
@@ -32,8 +32,8 @@ function inside(p,x,z) {
 // including crowns on the far side of a road or a long barn.
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
-const newRides=new Set(wolkaRoads.map(([p])=>p));
-const workLots=new Set(wolkaLots);
+const newRides=new Set([...wolkaRoads,...hillTracks].map(([p])=>p));
+const workLots=new Set([...wolkaLots,...hillLots]);
 function clearance() {
   const openings=[],cells=new Map(), key=(i,j)=>128*i+j;
   function reserve(x,z,r) {
@@ -48,7 +48,7 @@ function clearance() {
   for(const [line,width] of [...roads,...channels]) for(let i=1;i<line.length;i++) {
     const [x,z]=line[i-1],[a,b]=line[i],n=Math.ceil(Math.hypot(a-x,b-z)/7)||1;
     if(newRides.has(line)) {
-      openings.push([(x+a)/2,(z+b)/2,(width/2+5)**2]);
+      for(let j=0;j<=n;j++) openings.push([x+(a-x)*j/n,z+(b-z)*j/n,(width/2+5)**2]);
       continue;
     }
     for(let j=0;j<=n;j++) reserve(x+(a-x)*j/n,z+(b-z)*j/n,width/2+5);
@@ -74,7 +74,8 @@ function clearance() {
     if(cell) for(const [a,b,r] of cell) if((a-x)**2+(b-z)**2<r) return false;
     return true;
   };
-  const cut=(x,z)=>z>480 && z<1500 && x>-460 && x<270 &&
+  const cut=(x,z)=>((z>480 && z<1500 && x>-460 && x<270) ||
+    (z< -470 && z> -700 && x>410 && x<1350)) &&
     openings.some(([a,b,r])=>(x-a)**2+(z-b)**2<r);
   return {reserve,clear,cut};
 }

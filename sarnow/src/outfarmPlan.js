@@ -94,3 +94,52 @@ for(const [x,z,w,d,k] of ranges) {
   });
 }
 export const rangeAccess=[...farmAccess.values()];
+
+// Reconstructed dependencies on the Belweder side of the estate.
+// The long axis follows the level shoulder. The field shelter is open
+// towards the lane, with a hurdle pen on the sheltered side of the gable.
+export const hillSheds=[
+  {lot:[455,-568,15,8,Math.PI],kind:'cart'},
+  {lot:[1308,-523,17.4,9,0],kind:'grain'},
+  {lot:[969,-601,11.4,5.6,0],kind:'fold'}
+];
+export const hillRicks=[[703,-580,4.8,4.8],[715,-584,4.8,4.8],
+  [852,-598,4.6,4.6],[1000,-536,5,5],[1184,-657,4.8,4.8]];
+export const hillTracks=[
+  [[[462,-589.5],[458,-586],[455,-580],[455,-572.4]],3.4],
+  [[[1311,-500],[1309,-505],[1308,-511],[1308,-518]],3.5],
+  [[[976,-564],[975,-573],[971,-581],[969,-588],[969,-597.6]],2.6],
+  [[[708,-548],[710,-557],[709,-566],[709,-580]],2.7]
+];
+export const hillHedges=[
+  [[385,-552],[388,-541],[403,-539],[420,-540],[436,-544],[437,-555]],
+  [[1240,-405],[1242,-387],[1260,-384],[1283,-385],[1297,-391],[1299,-401]],
+  [[967,-605],[957,-606],[948,-603],[946,-594],[955,-591],[960,-591]],
+  [[964,-596],[965,-598.2]],
+  [[687,-560],[684,-572],[680,-593],[675,-618]],
+  [[858,-587],[862,-604],[871,-628],[873,-649]],
+  [[1008,-550],[1014,-534],[1027,-512],[1029,-500]],
+  [[1176,-639],[1173,-658],[1162,-684]]
+];
+outRoads.push(...hillTracks);
+export const hillLots=[...hillSheds.map(s=>s.lot),...hillRicks];
+outLots.push(...hillLots);
+const firstHedge=outFences.length;
+for(const line of hillHedges) for(let i=1;i<line.length;i++) outFences.push([...line[i-1],...line[i]]);
+export const slopeRails=outFences.slice(firstHedge);
+for(const {lot,kind} of hillSheds) {
+  const [x,z,w,d,a]=lot,side=a?-1:1,U=w/2,V=d/2;
+  // Leave the central bay free from the road to the rear sill.
+  farmAccess.set(lot,{
+    blocked(dx,dz,mounted) {
+      const u=dx*side,v=dz*side;
+      if(Math.abs(u)>U+.36 || Math.abs(v)>V+.36) return false;
+      if(mounted || Math.abs(u)>U-.55 || v< -V+.55) return true;
+      if(Math.abs(Math.abs(u)-w/6)<.5 && v>V-.58) return true;
+      if(Math.abs(u)<w/6-.48) return false;
+      if(kind==='fold') return v< -V+1.65;
+      if(kind==='cart') return u<0?Math.abs(u+w/3)<1.62 && v<3.49:v<1.7;
+      return v<1.9;
+    }
+  });
+}

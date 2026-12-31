@@ -1,14 +1,16 @@
+import {bush,flowers,sward} from './botany.js';
+import {hearth} from './hearths.js';
 // Plate II supplies the yard centres. The four elevations are reconstructed
 // from the working ranges on the home farm. The timber yards have long
 // boarded sheds, the arable farms a loft with a loading hood over the doors.
 import {terrain} from './estate.js';
-import {box,quad,tri,ring,surface,tint,TAU} from './mesh.js';
+import {box,quad,tri,ring,surface,tint,TAU,randomStream} from './mesh.js';
 import {frame} from './buildings.js';
 import {farmCraft} from './outCraft.js';
 import {furnishHouse} from './outHouse.js';
 import {furnishStore} from './outStores.js';
 import {register} from './exteriorDetail.js';
-import {farmTurns,rangeAccess,orchardTrees,outFences,ranges,loads} from './outfarmPlan.js';
+import {hillSheds,hillRicks,slopeRails,farmTurns,rangeAccess,orchardTrees,outFences,ranges,loads} from './outfarmPlan.js';
 
 const wood=0x684b37,stone=0xb6a58e,brick=0xa96043,cream=0xf0dfbf,iron=0x393e3a;
 // From north, then clockwise round the standing for the carts.
@@ -31,6 +33,9 @@ function range([x,z,w,d,k,i]) {
   const timber=use==='barn'||use==='shed';
   const h=home?3.57:loft?6.7:byre?4.15:use==='shed'?4.4:5.25;
   const r=D*(home?.33:i%2?.39:.43),ridge=W-D*(timber?.37:.88);
+  const foothill=i===1||i===6;
+  const finish=foothill?(timber?52:loft?55:50):(timber?25:loft?37:30);
+  const footing=finish===50?Math.min(127,Math.round((y+12)*2)):0;
   const roofCol=tint(roofColours[i],1-.057*k);
   const {items}=rangeAccess[i*4+k];
   items.length=0;
@@ -42,7 +47,7 @@ function range([x,z,w,d,k,i]) {
   block(0,-1.1,0,W+.13,1.06,D+.13,stone);
   surface(home?25:13);
   block(0,-.055,0,W,.14,D,home?0x966e47:byre?0x827563:0x997d59);
-  surface(timber?25:loft?37:30);
+  surface(finish,footing);
   block(0,0,-face+.15,W,h,.3,wall);
   block(0,head,face-.15,entry,h-head,.3,wall);
   for(const s of [-1,1]) {
@@ -53,7 +58,7 @@ function range([x,z,w,d,k,i]) {
     surface(13);
     block(u,-.1,face-.13,half,.44,.38,stone);
     block(s*(W/2-.13),-.1,0,.38,.44,D,stone);
-    surface(timber?25:loft?37:30);
+    surface(finish,footing);
   }
   surface(0);
   block(0,-.1,-face+.13,W,.44,.38,stone);
@@ -79,13 +84,34 @@ function range([x,z,w,d,k,i]) {
   (home?furnishHouse:furnishStore)({...kit,block:inside.block,p:inside.p,h:h-.085});
   surface(0);
   block(0,h-.41,0,W+.26,.26,D+.26,timber?wood:cream);
-  roof(0,h,0,W+1.4,D+1.4,r,ridge,.12,roofCol);
+  roof(0,h,0,W+1.4,D+1.4,r,ridge,.12,roofCol,false,foothill?(i===1&&!timber?54:42):4);
+  if(foothill) {
+    surface(52);
+    for(const s of [-1,1]) {
+      // Weather side of the eaves and the braced ends of the upper doors.
+      block(0,h-.16,s*(face+.71),W+1.44,.13,.064,home?(i===1?0x45594c:0x65524b):0x523b2a);
+      if(home) {
+        block(1.39*s,1.07,face+.83,.112,.094,1.34,wood);
+        for(let j=1;j<=6;j++) block(1.39*s,.12,face+.2*j,.052,.98,.068,0x976f4d);
+        const at=(u,v)=>p(s*u,v,face+1.53);
+        quad(at(1.32,1.91),at(1.32,2.12),at(.94,2.56),at(.73,2.56),wood);
+      }
+    }
+    surface(0);
+  }
   block(0,h+r-.06,0,ridge+.3,.18,.25,tint(roofCol,1.23));
   // Stone sills, shuttered openings and a little pentice on the dwelling.
   if(home) {
     for(const s of [-1,1]) {
       block(s*11,h,0,.83,r+1.2,.88,brick);
       block(s*11,h+r+1.1,0,1.02,.21,1.08,cream);
+      if(foothill) {
+        surface(55);
+        block(s*11,h+r+1.305,0,.88,.17,.81,brick);
+        surface(0);
+        block(s*11,h+r+1.474,0,.56,.017,.51,0x342c25);
+        hearth(p(s*11,h+r+1.49,0));
+      }
       for(let b=-5;b<=5;b++) {
         const door=b===0||(s<0&&b===-3);
         if(!b && s>0) continue;
@@ -157,7 +183,25 @@ function range([x,z,w,d,k,i]) {
     bay(0,4.65,D/2,2.39,1.47,1,'barn');
     block(0,4.46,D/2+.64,3.1,.2,1.4,wood);
     block(0,h-.51,D/2+1.12,.19,.23,2.32,wood);
-    block(0,h-1.29,D/2+2.13,.06,.84,.06,iron);
+    if(!foothill) block(0,h-1.29,D/2+2.13,.06,.84,.06,iron);
+    else {
+      const v=face+2.08;
+      for(const s of [-1,1]) {
+        block(s*.12,h-.91,v,.049,.51,.098,iron);
+        const brace=(u,t)=>p(s*1.21,4.45-t,face+u);
+        quad(brace(.11,.98),brace(.11,.78),brace(1.06,0),brace(1.32,0),wood);
+      }
+      const wheel=(j,t)=>p(t,h-.86+.196*Math.cos(j*TAU/12),v+.196*Math.sin(j*TAU/12));
+      for(let j=0;j<12;j++) {
+        quad(wheel(j,-.08),wheel(j,.08),wheel(j+1,.08),wheel(j+1,-.08),iron);
+        for(const t of [-.08,.08]) tri(wheel(j,t),wheel(j+1,t),p(t,h-.86,v),wood);
+      }
+      for(const s of [-1,1]) block(0,4.05,v+s*.196,.037,h-4.91,.037,0xb89968);
+      block(0,4.04,v,.066,.067,.43,iron);
+      block(0,3.81,v,.06,.25,.055,iron);
+      block(0,3.8,v+.07,.06,.058,.16,iron);
+      block(0,3.85,v+.14,.06,.093,.054,iron);
+    }
     roof(0,h-.19,D/2+.6,3.67,3,1.36,.14,3,roofCol);
   }
 }
@@ -216,9 +260,211 @@ export function buildOutfarms(tree) {
     tree(a,b,6.7+1.2*Math.sin(j+i),false,j%2?0x657b3a:0x536e35);
   for(const r of ranges) range(r);
   for(const load of loads) equipment(load);
-  for(const [x,z,u,v] of outFences) {
+  for(const shed of hillSheds) dependency(shed);
+  hillRicks.forEach(hayBarrack);
+  fieldMargins();
+  for(const [x,z,u,v] of outFences.slice(0,-slopeRails.length)) {
     const y=terrain(x,z),n=Math.ceil(Math.hypot(u-x,v-z)/3.45);
     for(let j=0;j<=n;j++) box(x+(u-x)*j/n,y-.3,z+(v-z)*j/n,.17,1.65,.17,wood);
     for(const t of [.45,1.05]) box((x+u)/2,y+t,(z+v)/2,Math.abs(u-x)+.1,.13,Math.abs(v-z)+.1,0x8a6d50);
   }
+}
+
+// Cartwright's bay at Zalesie, grain handling at Long Fields, and a
+// lower, rough-boarded shelter between them. No raised floor across the
+// middle bay: the cart track runs straight onto the beaten ground.
+function dependency({lot:[x,z,w,d,a],kind}) {
+  const y=terrain(x,z),{block,p,roof}=frame(x,y,z,a);
+  const fold=kind==='fold',grain=kind==='grain',U=w/2,V=d/2;
+  const H=fold?2.86:grain?4.84:3.96,R=fold?1.59:grain?3.35:2.62;
+  const oak=0x614330,deal=0xaa8054,plank=fold?0x766149:grain?0x976d43:0x89613e;
+  const rng=randomStream(x*17);
+  surface(52);
+  // The rear sill descends into the bank, the front stands on padstones.
+  block(0,-.56,-V+.09,w,H+.56,.16,tint(plank,.78));
+  for(const s of [-1,1]) {
+    block(s*(U-.09),-.54,0,.17,H+.54,d,plank);
+    block(0,H-.23,s*(V-.1),w+.43,.22,.24,oak);
+    for(const h of [.37,H*.56]) block(s*(U-.19),h,0,.14,.14,d,oak);
+  }
+  for(let i=-3;i<=3;i+=2) {
+    const u=i*(U-.12)/3;
+    surface(51);
+    block(u,-.58,V-.12,.46,1,.46,stone);
+    surface(52);
+    block(u,.38,V-.12,.246,H-.39,.248,oak);
+    block(u,H-.12,0,.2,.2,d+.98,oak);
+    for(const s of [-1,1]) if(Math.abs(i+s)<4) {
+      const at=(t,h)=>p(u+s*t,H-h,V-.17);
+      quad(at(.1,1.09),at(.1,.84),at(.76,.22),at(1.02,.22),deal);
+    }
+    block(u,.02,-V+.21,.22,H-.08,.18,oak);
+  }
+  for(let j=0;j<Math.floor(w/.62);j++) {
+    const u=-U+.36+j*.62;
+    block(u,H-.25,V+.28,.1,.16,.62,deal);
+    block(u,-.33,-V-.01,.06,H+.28,.067,tint(plank,.8+.32*rng()));
+  }
+  const ridge=w-(fold?1.4:grain?3.1:2.26);
+  roof(0,H,0,w+1.39,d+1.4,R,ridge,.14,fold?0x8f7348:grain?0x79503a:0x665241,false,fold?53:42);
+  surface(52);
+  block(0,H+R-.05,0,ridge+.32,.17,.28,oak);
+  if(fold) {
+    // Continuous hay manger against the dry rear wall.
+    for(const s of [-1,1]) {
+      const u=s*w/3;
+      block(u,.19,-V+.82,3.15,.15,.76,oak);
+      block(u,.34,-V+.78,3,.48,.72,0xb39a54);
+      block(u,1.04,-V+1.24,3.21,.12,.11,deal);
+      for(let j=-6;j<=6;j++) {
+        const b=u+j*.245;
+        quad(p(b,.28,-V+1.08),p(b+.07,.28,-V+1.08),p(b+.07,1.11,-V+1.26),p(b,1.11,-V+1.26),oak);
+      }
+    }
+  } else if(grain) {
+    // Loft doors above the passage, split bins and tied sacks below.
+    block(0,3.32,0,w-.34,.18,d-.21,oak);
+    block(0,3.48,V-.14,w-.27,1.21,.14,plank);
+    for(const s of [-1,1]) {
+      block(.67*s,3.49,V+.02,1.3,1.15,.13,oak);
+      for(const h of [3.61,4.41]) block(.67*s,h,V+.1,1.29,.093,.057,deal);
+      const u=s*w/3;
+      for(const v of [-3.78,-1.12]) for(let k=0;k<5;k++)
+        block(u,.05+k*.245,v,4.42,.228,.13,tint(plank,.88+.07*k));
+      for(const t of [-1,0,1]) block(u+t*2.15,.02,-2.47,.14,1.32,2.79,oak);
+      block(u,1.08,-2.45,4.23,.055,2.46,0xc79e59);
+      for(let j=0;j<8;j++) {
+        const X=u+((j%4)-1.5)*.84,Z=-.32+Math.floor(j/4)*.91;
+        const c=tint(0xc5a97d,.83+rng()*.27),h=.72+rng()*.23;
+        surface(0);
+        ring(...p(X,-.08,Z),.31,h,.38,c,8);
+        ring(...p(X,h-.08,Z),.38,.2,.064,c,8);
+        ring(...p(X,h+.12,Z),.06,.105,.133,c,8);
+      }
+    }
+  } else {
+    // A light four-wheeled farm wagon, parked shafts outwards.
+    const u=-w/3;
+    block(u,.86,-.88,1.52,.15,3.56,plank);
+    for(const s of [-1,1]) {
+      block(u+s*.55,.71,-.88,.13,.15,3.33,oak);
+      block(u+s*.61,.61,.37,.16,.14,.24,iron);
+      for(const v of [-2.5,.76]) {
+        const post=(t,h)=>p(u+s*t,h,v);
+        quad(post(.68,.98),post(.8,.98),post(.99,1.69),post(.87,1.69),oak);
+      }
+    }
+    for(const s of [-1,1]) {
+      block(u+s*.49,.73,1.79,.094,.098,3.18,oak);
+      for(let k=0;k<4;k++) block(u+s*(.75+.055*k),1+k*.17,-.88,.079,.13,3.58,deal);
+      for(const v of [-2.14,.37]) {
+        const r=v<0?.71:.56;
+        if(s===1) block(u,r-.065,v,2.18,.13,.14,oak);
+        const at=(i,t,b)=>p(u+s*b,r+t*Math.sin(i*TAU/14),v+t*Math.cos(i*TAU/14));
+        for(let i=0;i<14;i++) {
+          quad(at(i,r,1),at(i+1,r,1),at(i+1,r,1.13),at(i,r,1.13),iron);
+          quad(at(i,r,1.13),at(i+1,r,1.13),at(i+1,r-.059,1.13),at(i,r-.059,1.13),oak);
+          tri(at(i,r-.05,1.07),at(i+.23,r-.05,1.07),at(i,0,1.07),deal);
+        }
+        block(u+s*1.08,r-.1,v,.24,.2,.2,iron);
+      }
+    }
+    for(let j=0;j<6;j++) {
+      const b=w/3;
+      block(b,.12+j*.208,-1,3.66,.147,4.25,tint(deal,.81+.042*j));
+      for(const s of [-1,1]) block(b,.267+j*.208,-1+s*1.45,3.44,.061,.11,oak);
+    }
+    for(const t of [-1,1]) block(w/3+t*1.27,-.14,-1,.19,.26,4.33,oak);
+  }
+  surface(0);
+  register(p(0,H/2,0),U+2,()=>{
+    surface(52);
+    for(let k=-3;k<=3;k+=2) block(k*(U-.12)/3,H-.14,V+.42,.14,.091,.19,deal);
+    for(const s of [-1,1]) {
+      for(let j=.11;j<d;j+=.247)
+        block(s*(U+.012),-.3,j-V,.031,H+.21,.036,tint(oak,.96+.19*Math.sin(j*46)));
+      if(s===1) for(let k=-3;k<=3;k+=2)
+        block(k*(U-.12)/3,H-.14,V+.42,.14,.091,.19,deal);
+    }
+    surface(0);
+  });
+}
+
+// Four uprights carry a pegged cap above the hay. Different fill levels
+// leave unequal lengths of pole showing above the roof on the hillside.
+function hayBarrack([x,z,w],i) {
+  const y=terrain(x,z),h=[3.52,2.42,3.13,2.83,3.78][i];
+  const {roof,block}=frame(x,y,z),c=i%2?0xaa9056:0xb69c5e;
+  surface(52);
+  for(const s of [-1,1]) {
+    for(const t of [-1,1]) {
+      block(s*2.05,-.84,t*2.05,.17,5.61,.17,wood);
+      block(s*2.05,h-.16,t*2.05,.38,.093,.14,0xb58e5c);
+    }
+    block(s*2.05,h-.11,0,.16,.17,4.55,wood);
+    block(0,h-.08,s*2.05,4.55,.18,.17,wood);
+    block(0,.34,s*1.42,4.18,.21,.22,wood);
+  }
+  for(let j=-4;j<=4;j++) block(j*.448,.48,0,.39,.14,4.14,0x836344);
+  surface(53);
+  for(let j=0;j<6;j++) {
+    const r=1.91+.12*Math.sin(j*.78+i);
+    ring(x,y+.59+j*(h-.62)/6,z,r,(h-.62)/6+.037,r+.07,tint(c,.85+j*.027),12);
+  }
+  roof(0,h+.06,0,w+.36,w+.36,1.99,.36,.28,0x937346,false,53);
+  surface(52);
+  block(0,h+1.97,0,.27,.42,.27,wood);
+  register([x,y+2.3,z],4.7,()=>{
+    // Peg holes and the ends of loose hay catching at the platform.
+    surface(52);
+    for(const s of [-1,1]) for(const t of [-1,1]) {
+      for(let k=1;k<=12;k++) {
+        const H=1.46+k*.25;
+        if(Math.abs(H-h)>.16) block(s*2.05,H,t*2.139,.04,.043,.015,0x352a1e);
+      }
+    }
+    surface(0);
+    for(let j=0;j<62;j++) {
+      const a=j*2.39996,u=1.91*Math.cos(a),v=1.91*Math.sin(a);
+      tri([x+u,y+.82,z+v],[x+u+.062,y+.86,z+v+.033],
+        [x+u*1.15,y+.36+.12*Math.cos(j),z+v*1.15],j%2?0xb8a167:0x877048);
+    }
+  });
+  surface(0);
+}
+
+// The orchard pales and field boundaries follow each local fall. Breaks
+// between runs leave room for a wagon and the turning head of the plough.
+function fieldMargins() {
+  const rng=randomStream(85132);
+  for(const [x,z,a,b] of slopeRails) {
+    const L=Math.hypot(a-x,b-z),n=Math.ceil(L/2.83),c=(a-x)/L,s=(b-z)/L;
+    const garden=x<500||x>1200;
+    let prev;
+    for(let i=0;i<=n;i++) {
+      const u=x+(a-x)*i/n,v=z+(b-z)*i/n,y=terrain(u,v);
+      const at=(h,t=0)=>[u-s*t,y+h,v+c*t];
+      surface(52);
+      box(u,y-.33,v,.13,1.49+rng()*.19,.14,tint(wood,.87+rng()*.26));
+      if(prev) {
+        for(const h of [.39,.91]) {
+          for(const t of [-.04,.04]) quad(prev(h,t),at(h,t),at(h+.106,t),prev(h+.106,t),0x89633f);
+          quad(prev(h+.106,-.04),at(h+.106,-.04),at(h+.106,.04),prev(h+.106,.04),0xa88459);
+        }
+        if(garden) for(let j=1;j<=6;j++) {
+          const A=u-c*L*j/(7*n),B=v-s*L*j/(7*n),H=terrain(A,B);
+          box(A,H+.09,B,.146,.91+rng()*.21,.045,0x997456,Math.atan2(s,c));
+        }
+      }
+      prev=at;
+      if(i===0||i===n) continue;
+      if(!garden && rng()<.61) bush(u-.52*s,y,v+.52*c,.61+.68*rng());
+      for(let k=0;k<6;k++) {
+        const X=u+(rng()-.5)*2,Z=v+(rng()-.5)*2,h=terrain(X,Z);
+        if(k===0) flowers(X,h,Z,.19+.15*rng(),garden?0:1);
+        else sward(X,h,Z,.19+.24*rng());
+      }
+    }
+  }
+  surface(0);
 }
