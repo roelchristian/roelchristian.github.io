@@ -81,7 +81,7 @@ vec3 dressingGlass(vec3 origin,vec3 ray,float grainValue) {
 // at the measured height of the writing leather, tray and washstand.
 float tableShade(vec2 es,float h) {
   if(h<.787 || h>.831) return 0.;
-  vec2 q=es-vec2(2.78,-40.60);
+  vec2 q=es-vec2(2.78,-40.31);
   if(abs(q.x)<.966 && abs(q.y)<.45) {
     float shadow=insetShade(q-vec2(-.08,.08),vec2(.343,.255),.035);
     shadow=max(shadow,insetShade(q-vec2(.588,.152),vec2(.213,.153),.03));
@@ -112,8 +112,8 @@ export const privateShading=`
       vec3 at=vec3(pos.x,h,pos.z), V=normalize(view), normal=normalize(N);
       bool bedroom=chamber==17, study=chamber==15,
         dressing=chamber==18, saloon=chamber==26, lobby=chamber==35;
-      vec2 lamp=bedroom?nearerPrivate(es,vec2(-.70,-41.00),vec2(-9.71,-34.56)):
-        study?nearerPrivate(es,vec2(3.42,-40.72),vec2(3.87,-36.72)):vec2(-4.15,-28.84);
+      vec2 lamp=bedroom?nearerPrivate(es,vec2(-.80,-38.85),vec2(-9.71,-34.56)):
+        study?nearerPrivate(es,vec2(3.42,-40.53),vec2(3.87,-36.72)):vec2(-4.15,-28.84);
       vec3 L=vec3(lamp.y-pos.x,1.29-h,es.x-lamp.x);
       float d2=dot(L,L);
       vec3 lampDir=L*inversesqrt(max(d2,.0001));

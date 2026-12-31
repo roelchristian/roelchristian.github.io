@@ -2,7 +2,7 @@ import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {northFirst,northGround,buildNorthWing} from '../src/northWing.js';
 import {mirror,glaze,glass,linenWeave,quilted,carpetPile} from '../src/jozefLight.js';
-import {jozef} from '../src/northJozef.js';
+import {jozef,jozefFine} from '../src/northJozef.js';
 import {northViews} from '../src/northViews.js';
 import {groundPlan,groundFurniture,firstFurniture,canWalkPalace} from '../src/palacePlan.js';
 import {firstPlan} from '../src/palaceFirst.js';
@@ -123,7 +123,7 @@ for(const [rise,route] of [
   // A visitor reaches the saloon and its private lobby from the main passage.
   [storey,[[0,-27],[0,-30.93],[-3.25,-30.93],[-3.25,-32.25],[-2.28,-32.25],[-2.28,-36.7]]],
   // Inner doorways lead from the lobby to the bedroom and the separate study.
-  [storey,[[-2.28,-36.7],[-1.8,-36.7],[-1.8,-38.62],[-3.5,-38.62],[-3.5,-39.52],[-10.97,-39.52]]],
+  [storey,[[-2.28,-36.7],[-2.28,-37.15],[-2.68,-37.15],[-2.68,-39.52],[-10.97,-39.52]]],
   [storey,[[-2.28,-37.1],[1.0,-37.1]]],
   // The dressing room opens from the bedroom rather than the public passage.
   [storey,[[-7.8,-36.59],[-5.1,-36.59]]]
@@ -139,4 +139,18 @@ for(const [rise,route] of [
     }
   }
 }
+
+// North curtains project up to .38 m. Keep a little air behind every
+// furniture footprint, including the night table and the writing desk.
+for(const [west,north,east] of jozef.furniture) {
+  for(const centre of [-9.56,-5.45,-1.32,2.79]) {
+    if(west<centre+1.2 && east>centre-1.2)
+      assert(north>=-41.29+.40,'Furniture reaches the north curtains at '+centre);
+  }
+}
+const fine=localMesh(jozefFine.build).data;
+assert(fine.count>0 && fine.bytes.byteLength<256*1024);
+assert.equal(jozefFine.furniture.length,0);
+for(let i=0;i<fine.bytes.length;i+=60)
+  assert(fine.bytes[i+12] || fine.bytes[i+13] || fine.bytes[i+14],'Collapsed detail face');
 console.log('North wing furnishings, door swings, routes, illumination and saved views passed.');

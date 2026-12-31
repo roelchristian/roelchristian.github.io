@@ -1,9 +1,11 @@
+import {jozefFine} from './northJozef.js';
+import {localMesh} from './mesh.js';
 import {thresholds,palaceFloor} from './palaceThresholds.js';
 import {paneBounds} from './palaceInterior.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
-import {indoorDrawer,wallVisibility} from './indoorMesh.js';
+import {indoorDrawer,indoorRanges,wallVisibility} from './indoorMesh.js';
 import {libraryWell} from './libraryGallery.js';
 import {palaceGeometry,palaceLayout} from './palaceGeometry.js';
 import {palaceDoors} from './palaceDoors.js';
@@ -142,7 +144,7 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
     scene=null;
     while(next<parts.length) upload(parts[next++]);
     const drawPart=indoorDrawer(gl,commands);
-    let model;
+    let model,fine;
     const doors=palaceDoors(upload,(leaf,matrix)=>{
       gl.uniformMatrix4fv(model,false,matrix);
       gl.bindVertexArray(leaf.vao);
@@ -151,6 +153,14 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
     function draw(camera,still,seen,uniform) {
       const visible=palaceVisibility(camera,seen);
       for(const part of parts) drawPart(part,visible);
+      if(camera.detailed && camera.inPalace && Math.abs(camera.palaceRise-storey)<.3 && camera.x< -24 && camera.z> -20) {
+        if(!fine) {
+          fine=localMesh(jozefFine.build);
+          Object.assign(fine,indoorRanges(fine.data));
+          upload(fine);
+        }
+        drawPart(fine,visible);
+      }
       model=uniform;
       doors(camera.x,camera.z,still,camera.inPalace?camera.palaceRise:-1,visible,!!camera.inPalace);
     }

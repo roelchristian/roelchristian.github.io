@@ -34,7 +34,7 @@ function loop({p},x,z,y,w,h,t,c,a=-PI/2,b=PI/2) {
     }
   }
 }
-function bound({B,use},x,z,y,w,d,t,c) {
+export function bound({B,use},x,z,y,w,d,t,c) {
   use(107);
   for(const h of [y,y+t-.005]) B(x,z,h,w,d,.005,c);
   use(0);
@@ -44,7 +44,7 @@ function bound({B,use},x,z,y,w,d,t,c) {
   B(x,z,y+t,w*.42,d*.29,.001,gold);
   B(x,z,y+t+.001,w*.39,d*.265,.001,c);
 }
-function penwork(f,x,z,h,w,d,n) {
+export function penwork(f,x,z,h,w,d,n) {
   const {p}=f, rand=randomStream(1885+n);
   for(let j=0;j<n;j++) {
     const v=z+j*d/n;
@@ -867,15 +867,15 @@ export function curtains(f,w,d,c) {
     B(s*(w/2+.406),.133,4.918,.061,.265,.078,oak);
     use(123);
     const row=(j,t)=>{
-      const u=j/16,k=Math.pow(Math.abs(t-.32)/(.32+(t>.32?.36:0)),.7);
+      const u=j/12,k=Math.pow(Math.abs(t-.32)/(.32+(t>.32?.36:0)),.7);
       const x=w/2+.195-.181*k+u*(.211+.227*k);
-      const z=.295+.011*sin(11*t)+(.028+.04*k)*cos(8*PI*u+.44*sin(10*t));
-      return p(s*x,z,.115+t*4.863+.018*cos(PI*8*u)*(1-t));
+      const z=.295+.011*sin(11*t)+(.028+.04*k)*cos(6*PI*u+.44*sin(10*t));
+      return p(s*x,z,.115+t*4.863+.018*cos(PI*6*u)*(1-t));
     };
     let last;
-    for(const t of [0,.012,.05,.14,.23,.29,.317,.34,.42,.56,.78,1]) {
-      const next=Array.from({length:17},(_,j)=>row(j,t));
-      if(last) for(let j=0;j<16;j++)
+    for(const t of [0,.018,.13,.24,.317,.41,.56,.78,1]) {
+      const next=Array.from({length:13},(_,j)=>row(j,t));
+      if(last) for(let j=0;j<12;j++)
         quad(last[j],last[j+1],next[j+1],next[j],j===0?0x908469:tint(cloth,[1.04,.82,.92,1.09][j%4]));
       last=next;
     }

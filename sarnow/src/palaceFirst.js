@@ -37,7 +37,7 @@ northSouth(-1.25,-36.18,-34.04,[[-35.1,.94]],.24);
 // and west window bays and all perimeter masonry remain untouched.
 northSouth(-6.72,-38,-34.04,[[-36.59,1.0]],.24);
 northSouth(-3.32,-38,-34.04,[],.24);
-eastWest(-38,-6.72,.1,[[-1.8,1.05]],.22);
+eastWest(-38,-6.72,.1,[[-2.5,1.1]],.22);
 northSouth(.1,-42,-36.18,[[-37.1,1.05]],.24);
 northSouth(4.79, -42, -36.18);
 northSouth(13.05, -42, -36.18);

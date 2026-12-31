@@ -1,7 +1,7 @@
 // Józef’s enlarged north-west suite. The former Lake Saloon is the private reception room.
 import {northKit} from './northKit.js';
 import {books} from './library.js';
-import {randomStream} from './mesh.js';
+import {randomStream,tri,quad} from './mesh.js';
 import * as personal from './jozefEffects.js';
 
 export const jozef=northKit(true);
@@ -18,8 +18,8 @@ detail(-7.65,-29.22,'N',2.30,.83,personal.settee);
 place(-7.65,-30.48,'N',1.18,.77,personal.table);
 detail(-7.65,-30.48,'N',0,0,personal.coffee);
 place(-8.65,-32.04,'S',.81,.81,personal.fauteuil,slate);
-place(-6.65,-32.04,'S',.81,.81,'armchair',slate);
-place(-5.35,-33.32,'S',1.03,.91,personal.stove,0xc7d1c8);
+place(-6.65,-32.04,'S',.81,.81,personal.fauteuil,slate);
+place(-5.35,-33.32,'S',1.88,.92,chimneypiece);
 place(-4.7,-28.86,'N',1.50,.48,personal.table);
 detail(-4.7,-28.86,'N',0,0,({B,R,use})=>{
   use(69);
@@ -36,7 +36,7 @@ detail(-5.19,-28.86,'N',0,0,personal.fern);
 detail(-4.15,-28.84,'N',0,0,personal.oilLamp);
 detail(-7.65,-28.275,'N',2.22,1.41,personal.lakeStudy);
 detail(-8.65,-33.86,'S',1.68,1.04,'picture',0x556152);
-detail(-4.7,-28.275,'N',1.16,.82,'picture',0x505f57);
+detail(-4.7,-28.275,'N',.84,1.04,portrait,-1);
 lamp(-7.55,-30.9,true);
 lamp(-4.1,-31.36);
 
@@ -69,10 +69,10 @@ function bookpress({B,p,use},w,d) {
 // The former sitting room is a private study, reached only from the lobby.
 // The desk receives the northern light; the bookpress faces the writing table.
 place(4.35,-39.55,'W',3.15,.48,bookpress);
-place(2.78,-40.60,'S',1.914,.889,personal.table,true);
-place(2.78,-39.53,'N',.633,.657,'chair',wine);
-detail(3.42,-40.72,'S',0,0,personal.oilLamp);
-detail(2.78,-40.60,'S',0,0,personal.fieldDesk);
+place(2.78,-40.31,'S',1.914,.889,personal.table,true);
+place(2.78,-39.24,'N',.633,.657,'chair',wine);
+detail(3.42,-40.53,'S',0,0,personal.oilLamp);
+detail(2.78,-40.31,'S',0,0,personal.fieldDesk);
 place(.49,-40.08,'E',1.046,.427,personal.letterPress);
 detail(.23,-40.08,'E',0,0,personal.mountedPlan);
 detail(2.79,-41.29,'S',1.47,0,personal.curtains,green);
@@ -86,12 +86,12 @@ lamp(2.47,-38.88);
 // windows. The bed faces west from the blind internal wall of the old study.
 place(-1.26,-39.85,'W',1.393,2.19,personal.bed);
 detail(-1.26,-39.85,'W',0,0,personal.slippers);
-place(-.70,-40.925,'W',.714,.652,personal.table);
-detail(-.70,-41.00,'W',0,0,personal.oilLamp);
-detail(-.70,-40.925,'W',0,0,personal.bedside);
-detail(-.70,-40.925,'W',0,0,personal.waterSet);
+place(-.70,-38.64,'W',.714,.652,personal.table);
+detail(-.80,-38.85,'W',0,0,personal.oilLamp);
+detail(-.70,-38.64,'W',0,0,personal.bedside);
+detail(-.70,-38.64,'W',0,0,personal.waterSet);
 detail(-2.75,-39.95,'S',2.9,2.35,'rug',green);
-place(-5.3,-38.53,'N',1.45,.57,'chest',walnut);
+place(-5.3,-38.53,'N',1.65,.57,personal.commode);
 place(-7.589,-34.8,'W',.88,.86,personal.stove,0xe1d8bc);
 place(-9.9,-36.1,'E',.807,.826,personal.fauteuil,green);
 place(-9.42,-34.68,'N',.91,.623,personal.table);
@@ -116,13 +116,142 @@ detail(-3.85,-35.15,'W',0,0,personal.travellingCase);
 place(-5.54,-34.72,'N',1.388,.635,personal.commode);
 detail(-5.54,-34.72,'N',0,0,personal.brushes);
 lamp(-4.91,-36);
-// The small valet's stand fits in the blind north-west angle; the
+// The small valet's stand fits in the blind south-west angle; the
 // remaining lobby is unobstructed, including every door's sweep.
-place(-2.95,-37.61,'E',.46,.36,'table',walnut);
-detail(-2.95,-37.61,'E',0,0,({B,R,use})=>{
+place(-2.95,-36.58,'E',.46,.36,'table',walnut);
+detail(-2.95,-36.58,'E',0,0,({B,R,use})=>{
   use(69);
   R(0,0,.800,.084,.010,.102,0xaba196,12);
   B(.018,.008,.810,.126,.080,.004,0xfff0d4);
   B(.018,.008,.815,.067,.003,.001,0x635b52);
 });
 lamp(-1.76,-37.1);
+
+// A shallow grey marble surround with a recessed iron grate.
+function chimneypiece({B,R,use},w,d) {
+  const stone=0xbab4a6, vein=0x827f78, iron=0x282425;
+  use(0);
+  B(0,0,0,w,d,.055,vein);
+  B(0,-.325,.055,1.54,.25,1.17,iron);
+  for(const i of [-1,1]) {
+    B(i*.676,-.15,.055,.264,.57,1.1,stone);
+    B(i*.676,-.14,.055,.312,.64,.148,vein);
+    B(i*.676,-.14,.946,.318,.64,.112,vein);
+    for(const x of [-.061,0,.061]) B(i*.676+x,.138,.238,.021,.016,.68,0x99958c);
+    R(i*.392,.204,.055,.044,.32,.018,iron);
+    use(69);
+    R(i*.392,.204,.375,.041,.057,.026,gilt);
+    use(0);
+  }
+  B(0,-.16,1.058,1.62,.6,.21,stone);
+  B(0,-.14,1.268,1.738,.66,.052,vein);
+  B(0,-.12,1.32,w,.71,.072,stone);
+  for(let i=0;i<3;i++) {
+    B(0,.2,.121+i*.082,.84,.03,.022,iron);
+    B(.035*(i-1),-.025,.076+i*.075,.662-i*.06,.17,.075,0x462f24);
+  }
+}
+detail(-5.35,-33.86,'S',1.61,1.06,'picture',0x626a60);
+
+// A fall-front secrétaire and its dark leather writing surface.
+place(-10.06,-33.41,'S',1.27,.76,({B,use},w,d)=>{
+  use(61);
+  B(0,-.12,0,w,.52,1.39,walnut);
+  B(0,-.12,1.39,w+.065,.58,.065,0x43291f);
+  for(let i=0;i<3;i++) {
+    B(0,.148,.07+i*.22,w-.09,.035,.207,0x835138);
+    for(const s of [-1,1]) B(s*.37,.179,.157+i*.22,.079,.036,.03,gilt);
+  }
+  B(0,.155,.76,w,.45,.04,walnut);
+  B(0,.267,.8,w-.1,.189,.004,green);
+  B(0,.148,.802,w-.12,.024,.47,0x301f19);
+  for(let i=-3;i<=3;i++) B(i*.162,.19,.802,.02,.091,.47,walnut);
+  B(0,.19,1.27,w-.1,.12,.035,walnut);
+});
+
+// Keep the window recesses free. The low couch occupies the pier between them.
+place(-7.51,-40.48,'S',1.83,.755,({B,R,use},w,d)=>{
+  use(61);
+  for(const x of [-.83,.83]) for(const z of [-.31,.31])
+    R(x,z,0,.029,.31,.052,walnut,8);
+  B(0,0,.303,w,d,.094,walnut);
+  B(0,.378,.347,w,.012,.012,gilt);
+  use(123);
+  B(0,0,.397,w-.03,d,.15,0x65776b);
+  for(const i of [-1,1]) {
+    B(i*.843,0,.547,.124,d,.21,green);
+    B(i*.799,0,.757,.206,d,.055,0x596d60);
+  }
+});
+detail(-5.3,-38.111,'N',1.56,.96,'picture',0x60695a);
+place(-3.79,-37.03,'W',.86,.49,({B,R,use})=>{
+  use(61);
+  for(const i of [-1,1]) {
+    B(i*.39,0,.018,.06,.48,.069,walnut);
+    R(i*.39,0,.087,.031,1.48,.024,walnut);
+    B(i*.356,0,1.017,.102,.07,.063,gilt);
+    R(i*.39,0,1.567,.042,.062,.012,gilt);
+  }
+  B(0,0,.214,.674,.067,1.614,walnut);
+  B(0,.036,.251,.601,.012,1.54,gilt);
+  use(124);
+  B(0,.044,.265,.575,.008,1.513,0xa3aba5);
+});
+detail(-1.33,-37.887,'S',.52,.67,portrait,1);
+
+// Paired cut-paper profiles mounted on ivory within oval gilt slips.
+function portrait({p,B,use},w,h,side) {
+  B(0,.036,2.03-h/2,w,.052,h,0x37241b);
+  use(0);
+  const at=(x,y,z)=>p(side*x*w,z,2.03+y*h);
+  for(const [r,z,c] of [[.45,.063,gilt],[.425,.065,0x4a3124],[.40,.067,0xd5c5a2]]) {
+    const edge=i=>at(r*Math.cos(i*Math.PI/18),r*Math.sin(i*Math.PI/18),z);
+    for(let i=0;i<36;i++) tri(at(0,0,z),edge(i),edge(i+1),c);
+  }
+  const rows=[[-.28,-.216,.18],[-.2,-.178,.111],[-.12,-.071,.036],[-.064,-.084,.051],
+    [-.055,-.102,.124],[-.022,-.125,.131],[0,-.132,.12],[.015,-.137,.161],
+    [.088,-.146,.125],[.161,-.142,.118],[.223,-.118,.083],[.265,-.043,.021]];
+  for(let i=1;i<rows.length;i++) {
+    const [a,l,r]=rows[i-1],[b,x,y]=rows[i];
+    quad(at(l,a,.07),at(r,a,.07),at(y,b,.07),at(x,b,.07),0x292322);
+  }
+}
+
+// Small effects use a separate, visibility-culled batch in Detailed mode.
+export const jozefFine=northKit(true);
+jozefFine.detail(-10.06,-33.41,'S',0,0,f=>{
+  const {B,R,use}=f;
+  use(0);
+  for(let i=-3;i<3;i++) {
+    if(i===1) continue;
+    for(let j=0;j<4;j++) B((i+.5)*.162,.203,.804+j*.009,.118-j*.005,.085+j*.004,.008,j===2?0xb6a488:0xe7d8b9);
+  }
+  B(-.108,.28,.804,.234,.163,.002,0xeee2c8);
+  personal.penwork(f,-.194,.224,.807,.164,.098,6);
+  B(.128,.309,.804,.186,.009,.009,0x36221b);
+  B(.028,.309,.804,.018,.007,.006,gilt);
+  R(.418,.283,.804,.042,.057,.038,0x202e35);
+  use(69);
+  R(.418,.283,.861,.038,.011,.032,gilt);
+  personal.bound(f,-.348,.002,1.455,.238,.32,.051,wine);
+  personal.bound(f,-.334,.017,1.508,.196,.27,.046,green);
+});
+jozefFine.detail(-5.3,-38.53,'N',0,0,f=>{
+  personal.bound(f,.47,.016,.8,.226,.30,.044,walnut);
+  personal.bound(f,.45,.03,.846,.176,.259,.037,slate);
+  const {B,use}=f;
+  use(61);
+  B(-.442,0,.8,.337,.213,.119,0x50291d);
+  B(-.442,0,.919,.346,.22,.008,gilt);
+  B(-.442,0,.927,.344,.219,.039,walnut);
+  B(-.442,.113,.88,.039,.012,.044,gilt);
+});
+jozefFine.detail(-7.51,-40.48,'S',0,0,f=>{
+  const {B,use}=f;
+  use(123);
+  for(const s of [-1,1]) B(0,.379,.471+s*.059,1.79,.006,.007,0x9e997a);
+  B(-.376,.043,.547,.463,.68,.036,slate);
+  B(-.376,.389,.223,.463,.016,.36,slate);
+  for(let i=0;i<29;i++) B(-.596+i*.0157,.389,.165,.006,.008,.058,0xb0a98d);
+  personal.bound(f,.313,.055,.547,.154,.222,.037,wine);
+});
