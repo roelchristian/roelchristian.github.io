@@ -1,3 +1,4 @@
+import {stableLeaf} from './stableDetails.js';
 import {roomDoors} from './workingRooms.js';
 import {iceDoors,iceFloor} from './iceVault.js';
 import {officeLevels} from './economyWorksPlan.js';
@@ -152,10 +153,11 @@ export function estateDoors(upload,draw){
       if(!panes) e.amount=distance>9 || eyeY-y>3.48 || eyeY-y<-.25 ? 0 : swing(d,x,z,still,reset?0:e.amount);
       if(distance>240 || (!insideOnly && visible && !visible(bounds)))continue;
       const plain=distance>22,w=d.span,h=d.height;
-      const key=d.style+'/'+w+'/'+h+'/'+panes+'/'+plain;
+      const stud=w>1 && (d.service==='stable'||d.service==='carriage'||d.service==='coach');
+      const key=(stud?'stud-':'')+d.style+'/'+w+'/'+h+'/'+panes+'/'+plain;
       let mesh=cache.get(key);
       if(!mesh){
-        mesh=localMesh(()=>leaf(w,h,d.style,panes,plain));
+        mesh=localMesh(()=>stud?stableLeaf(w,h,d.service==='coach',plain):leaf(w,h,d.style,panes,plain));
         upload(mesh);cache.set(key,mesh);
       }
       const a=e.amount*(d.outward?-Math.PI/2:Math.PI/2),c=Math.cos(a),s=Math.sin(a);
