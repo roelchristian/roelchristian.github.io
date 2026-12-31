@@ -50,11 +50,21 @@ export function gardenBedBlocked(x,z) {
 const mix=([a,b],[u,v],t)=>[a+(u-a)*t,b+(v-b)*t];
 // Overlapping cushions of foliage carry the colour in summer. Use the
 // parterre's seasonal petal material so winter exposes the clipped box.
-const pelargonium=0xfff5da,heliotrope=0xa48cbc,verbena=0xe8a59c;
-function cushion(x,y,z,r,colour,rand) {
+// The hot colours are nearest the glass, the silver and violet groups
+// nearest the box parterre. Match the east and west outlines, but vary
+// each collection by leaf colour, height and flower head.
+const pelargonium=0xfff5da,heliotrope=0x9070ae,verbena=0xe8a59c;
+const collections=[
+  [0xad3548,0xf5bfb2,0x537246], // scarlet pelargonium
+  [0xeaac50,0xb3432b,0x53602d], // calceolaria
+  [0xbbcabb,heliotrope,0x8e9d85], // silver foliage around heliotrope
+  [verbena,0x895aaf,0x56733d]
+];
+function cushion(x,y,z,r,colour,rand,leaf=0x56733d) {
   const point=(a,d,h)=>[x+r*Math.cos(a)*d,y+h,z+r*Math.sin(a)*d];
   const white=colour===pelargonium,n=white?4:3;
-  const high=colour===verbena?.305:.345,wide=white?.151:colour===heliotrope?.136:.119;
+  const high=colour===verbena?.299:colour===heliotrope?.356:colour===0xbbcabb?.252:.345;
+  const wide=white?.151:colour===heliotrope?.136:colour===0xad3548?.165:.119;
   const top=[x,y+high-.055+rand()*.04,z],phase=rand()*TAU;
   // Lift the tender foliage with the flowers. The edging and scroll
   // remain evergreen on the turf when the bedding is taken up.
@@ -62,8 +72,8 @@ function cushion(x,y,z,r,colour,rand) {
   for(let i=0;i<5;i++) {
     const a=phase+i*TAU/5,b=a+TAU/5;
     const A=point(a,.87,.172),B=point(b,.87,.172);
-    quad(point(a,1,0),point(b,1,0),B,A,tint(0x425d37,.78+.28*rand()));
-    tri(A,B,top,tint(0x56733d,.85+.26*rand()));
+    quad(point(a,1,0),point(b,1,0),B,A,tint(leaf,.64+.29*rand()));
+    tri(A,B,top,tint(leaf,.85+.26*rand()));
     const head=point(a,.48,high+rand()*.042);
     const p=j=>[head[0]+wide*Math.cos(a+j*TAU/n),head[1]-(white?.088:.065),head[2]+wide*Math.sin(a+j*TAU/n)];
     for(let j=0;j<n;j++) tri(head,p(j),p(j+1),tint(colour,.86+.22*rand()));
@@ -72,7 +82,8 @@ function cushion(x,y,z,r,colour,rand) {
 
 export function buildGardenBeds(terrain) {
   const rand=randomStream(77182);
-  for(const {x,z,outline,project} of gardenBeds) {
+  for(const {x,z,outline,project,outer} of gardenBeds) {
+    const [edge,heart,leaf]=collections[(x<crossing?0:2)+(outer?1:0)];
     // Sample every arris on the ramp, including the inner edges of the box.
     function onGrade([u,v],h) {return [u,terrain(u,v)+h,v];}
     function strip(a,b,h,k,col) {
@@ -104,8 +115,7 @@ export function buildGardenBeds(terrain) {
     for(const j of [0,left.length-1])
       quad(onGrade(left[j],.098),onGrade(left[j],.372),onGrade(right[j],.366),onGrade(right[j],.098),0x385934);
 
-    // A narrow white drift follows the outer turn. The blush and mauve
-    // mass at its foot repeats in each reflection about the crossing.
+    // A white ribbon links all eight compartments.
     for(let j=2;j<=24;j++) {
       const [a,b]=sections[j],p=project(mix(a,b,-.45/Math.hypot(a[0]-b[0],a[1]-b[1])));
       cushion(...onGrade(p,.096),.402+.048*rand(),pelargonium,rand);
@@ -114,7 +124,7 @@ export function buildGardenBeds(terrain) {
     for(let j=0;j<28;j++) {
       const t=2.4*j,r=Math.sqrt(j/28);
       const p=project([4.21+r*1.54*Math.cos(t),5.12+r*1.23*Math.sin(t)]);
-      cushion(...onGrade(p,.095),.437+.06*rand(),j<9?verbena:heliotrope,rand);
+      cushion(...onGrade(p,.095),.437+.06*rand(),j<9?heart:edge,rand,leaf);
       if(j%5===0) flowers(...onGrade(p,.11),.65,1);
     }
   }

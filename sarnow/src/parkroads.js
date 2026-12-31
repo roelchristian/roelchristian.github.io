@@ -55,8 +55,8 @@ const turn=[705,473], grove=[766.7,408], bend=[683,312];
 // the southern shoulder before turning back to the fork on the circuit.
 export const southWalk=path(2.1,[[761.6,565],[756,589],[743,614],
   [729,620],[710,601],[689,584],fork]);
-export const grottoWalk=path(2,[[731.76,518.96],[722,507],[716,497],turn,[677,486],[647,504],beach]);
-path(2,[[780,425],[798,425],[812.4,427.65],[817.5,426]]);
+export const grottoWalk=path(2,[[731.76,518.96],[722,507],[718,491],[715,480],turn,
+  [688,477],[671,485],[647,504],[634,501]]);
 path(2.15,[north,[677,444],[691,453],turn]);
 path(1.65,[[647,504],[650,529],[657,535.3],[668.1,535.3]],false);
 const groveWalk=path(1.95,[[604,364],west,[656,320],bend,[719,317],[756,336]]);

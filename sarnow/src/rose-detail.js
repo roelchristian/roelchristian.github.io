@@ -133,15 +133,22 @@ function flower(p,a,tilt,r,[outer,inner],source,far=false,stage=source()) {
 }
 
 function shrub(x,z,tall,colours,rng,far) {
-  const h=(tall?1.53:1.02)+.25*rng(), w=tall?.84:.76;
+  const standard=tall && (colours===alba || colours===ivory);
+  const h=(tall?1.53:1.02)+.25*rng(), w=tall?(standard?.65:.84):colours===damask?.88:.76;
+  if(standard) {
+    surface(0);
+    ring(x,ground+.06,z,.044,.79,.027,0x695333,6);
+    ring(x+.07,ground+.08,z,.019,.85,.019,0x66543c,4);
+    ring(x+.035,ground+.72,z,.073,.028,.073,0x806e49,6);
+  }
   const green=tint(0x47603b,.82+.255*rng()),phase=rng()*TAU;
-  const pt=(a,r,y)=>[x+w*r*cos(a),ground+y*h,z+w*r*sin(a)];
+  const pt=(a,r,y)=>[x+w*r*cos(a),ground+y*h+(standard?.77*(1-y):0),z+w*r*sin(a)];
   // Old wood, arching laterals and fresh tips. The shaded middle is open
   // enough to see through to other stems, especially after leaf fall.
   for(let i=0;i<11;i++) {
     const a=phase+i*2.4+.23*rng(), r=i<7?.76+.24*rng():.09+.5*rng();
     const high=1.12-.31*r*r+.18*rng();
-    let prev=pt(a,.11,.081);
+    let prev=pt(a,standard?.02:.11,.081);
     for(let j=1;j<=5;j++) {
       const t=j/5, q=pt(a+.25*sin(j+i),.09+(r-.09)*t**1.35,.08+(high-.08)*t+.062*sin(t*3));
       surface(0);
@@ -248,6 +255,47 @@ function bed(x,z,colours,rng) {
     for(let k=-1;k<=1;k++) if(!k || rng()>.46) underplant(x,z,drift+k*.176,rng);
   }
   trees.push([x,z,3]);
+}
+
+// Only the western bench is shaded. The three uprights are set behind
+// its back, within the existing seat footprint. Ribs cantilever over it.
+function bower({x,z}) {
+  const rand=randomStream(187505),p=(u,h,d)=>[x+u,ground+h,z+d];
+  const roof=u=>2.57-.33*u*u;
+  surface(0);
+  for(const d of [-2.52,0,2.52]) {
+    ring(...p(-.46,0,d),.068,.19,.054,iron,6);
+    ring(...p(-.46,.18,d),.034,2.34,.031,iron,6);
+    rod(p(-.46,1.53,d),p(.18,roof(.18),d),.022,iron);
+    for(let i=-3;i<5;i++) {
+      const u=i*.153;
+      rod(p(u,roof(u),d),p(u+.153,roof(u+.153),d),.025,iron);
+    }
+  }
+  for(let i=-3;i<=5;i+=2){
+    const u=i*.153;
+    box(...p(u,roof(u),0),.028,.028,5.46,iron);
+  }
+  for(const h of [1.25,1.69,2.13,2.5]) box(...p(-.46,h,0),.024,.022,5.21,iron);
+  for(const s of [-1,1]) {
+    for(let j=0;j<3;j++) {
+      let prev=p(-.48,.02,s*2.53);
+      for(let i=1;i<=19;i++) {
+        const t=Math.max(0,(i-9)/10),u=-.475+.47*j*t+.044*Math.sin(i*1.2+j);
+        const v=s*(2.5-.113*j-t*(2.48-.41*j)+.073*Math.sin(i*1.65));
+        const q=p(u,Math.min(1,i/9)*(roof(u)+.08*Math.sin(i+j)),v);
+        surface(0);
+        rod(prev,q,.016-.008*t,0x60462d,3);
+        const a=rand()*TAU;
+        spray(q,a,.22+rand()*.16,.23*rand()-.13,tint(0x507042,.76+.46*rand()),true);
+        if(i>7) {
+          spray(q,a+2.55,.36,.09-rand()*.2,0x476234,true);
+          if(rand()>.44) flower(q,a,1.55+rand()*.7,.075+.034*rand(),j===1?ivory:alba,rand,true);
+        }
+        prev=q;
+      }
+    }
+  }
 }
 
 function seat({x,z}) {
@@ -437,7 +485,8 @@ function arch(rng) {
         rod(prev,q,.019,0x68502e,3);
         const a=rng()*TAU;
         for(const side of [-1,1]) spray(q,a+side*1.44,.24+rng()*.14,.23*rng()-.12,tint(0x496337,.74+.49*rng()));
-        if(j>2) flower(q,a,1.24,.071+.041*rng(),k?ivory:alba,rng);
+        // Above the spring of the arch the petals merge into massed colour.
+        if(j>2) flower(q,a,1.24,.071+.041*rng(),k?ivory:alba,rng,j>11);
         prev=q;
       }
     }
@@ -524,6 +573,7 @@ export function buildRoseGarden() {
   buildRoseMargins();
   for(const [i,[x,z]] of roses.entries()) bed(x,z,varieties[i],rng);
   for(const site of roseSeats) seat(site);
+  bower(roseSeats[1]);
   arch(rng);
   surface(0);
 }
@@ -555,8 +605,8 @@ export function rosePlantings(make) {
   for(const side of [-1,1]) for(const [i,z] of [21.75,32.75,38.25,45.75,51.25,62.25].entries())
     add(side>0?41:68,z,side>0?0:Math.PI,8+i%2,
       (rng,far)=>trainedRoses(0,0,1,i%2?ivory:alba,rng,far),2.36);
-  for(const [x,z,a,col] of [[68,39,0,2],[68,45.4,0,3],[68,27,0,2],[68,59,0,3],
-    [41,33,2,3],[41,47,2,2],[41,57,2,3],[50.9,19,1,2],[58.4,19,1,3],
+  for(const [x,z,a,col] of [[64.4,65,-1,2],[68,45.4,0,3],[68,27,0,2],[68,59,0,3],
+    [41,27,0,3],[41,47,2,2],[41,57,2,3],[50.9,19,1,2],[58.4,19,1,3],
     [44.5,19,-1,3],[59,65,-1,2],[48,65,1,2]])
     add(x,z,a*Math.PI/2,col+8,(rng,far)=>rambler(0,0,0,col===2?centifolia:ivory,rng,far),2.25);
 

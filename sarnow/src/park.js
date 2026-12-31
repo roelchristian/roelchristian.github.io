@@ -1,6 +1,14 @@
 import {buildDistrictWorks} from './districtWorks.js';
 import {buildDistrictVillages} from './districtVillages.js';
 import {districtClearance} from './districtLand.js';
+import {buildWorkGardens} from './workGardens.js';
+import {buildLodgeGardens} from './lodgeGardens.js';
+import {buildParkMargins} from './parkMargins.js';
+import {buildShoreGardens} from './shoreGardens.js';
+import {buildFormalGardens} from './formalGardens.js';
+import {buildPrivateGarden} from './privateGarden.js';
+import {buildGroves} from './parkGroves.js';
+import {buildPleasureGround,hayColour} from './pleasureGround.js';
 import {castleGarden} from './castleGarden.js';
 import {summitPaving} from './summitPaving.js';
 import {castleRooms} from './castleRooms.js';
@@ -60,7 +68,7 @@ import {buildChurches} from './churches.js';
 import {buildMill} from './mill.js';
 import {bank,buildBridges,channels,channelAt} from './waterways.js';
 import {buildLodges} from './outer.js';
-import {buildParkSeats} from './parkSeats.js';
+import {buildParkSeats,buildCircuitSeats} from './parkSeats.js';
 import {buildParkSpecimens} from './parkSpecimens.js';
 import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerLawn} from './lowerPark.js';
@@ -108,7 +116,7 @@ function meadowTint(rows,i,j,grain) {
   const r=133+6*lawn+16*dry-9*bank+fleck;
   const g=144+8*lawn+3*dry-28*bank+fleck;
   const b=75+4*lawn-4*dry-7*bank+fleck;
-  return Math.round(r)<<16 | Math.round(g)<<8 | Math.round(b);
+  return hayColour(x,z,Math.round(r)<<16 | Math.round(g)<<8 | Math.round(b));
 }
 function blendTurf(a,b,t) {
   const k=1-t;
@@ -168,7 +176,7 @@ function meadow() {
     if((u>37 && u<74 && v>1 && v<22) ||
        (v>36 && v<48 && (u>35 && u<45 || u>64 && u<81))) return 3;
     if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
-        (u> -431 && u< -272 || u> -24 && u<80)) && nearBed(u,v,r)) return 4;
+        (u> -431 && u< -272 || u> -98 && u<80)) && nearBed(u,v,r)) return 4;
     if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
     // Keep the narrow graded approach on the lower spur flush with the gravel.
     if(u>1350 && u<1515 && v> -150 && v<325 && nearBed(u,v,r)) return 4;
@@ -615,7 +623,10 @@ export function buildPark() {
     const angle=rand()*TAU;
     plume([x,y,z],angle,2.4*r,2.42*h,col,72+Math.floor(rand()*5),3);
   },terrain);
-  buildParkSeats(terrain);
+  buildParkSeats(terrain); buildCircuitSeats(terrain);
   buildParkFlora();
   addInnYard(); addDomesticLife(); buildPrivies(terrain);
+  buildFormalGardens(); buildPrivateGarden();
+  buildLodgeGardens(); buildWorkGardens();
+  buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
 }

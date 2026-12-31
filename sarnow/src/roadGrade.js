@@ -2,12 +2,12 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 // Set out a longitudinal section once, before building the ground mesh.
 // Only the road bed and its banks are graded. The centreline still decides
 // the position of the gravel, planting clearances, map and riding guide.
-import {lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
+import {grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
   landingJunction,millJunction} from './parkroads.js';
 import {southRoad,timberRoad,fieldLane} from './valleyPlan.js';
 import {outRoads,outCentres} from './outfarmPlan.js';
 
-const cells=new Map(),walks=new Map();
+const cells=new Map(),walks=new Map(),gateGrid=new Map();
 const key=(x,z)=>Math.floor(x/32)*256+Math.floor(z/32);
 const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
 function grade(line,radius,limit,survey,margin,yard,timber=false) {
@@ -134,7 +134,7 @@ function indexBed(grid,stations,radius,yard) {
 }
 // Tie paths to the finished road surface at each end. Interpolate in
 // metres travelled, keeping the straight bridge approaches untouched.
-function gradeWalk(line,first,last,survey,crest) {
+function gradeWalk(line,first,last,survey,shoulder=null) {
   const stations=[];
   let length=0;
   for(const [x,z] of line) {
@@ -149,17 +149,34 @@ function gradeWalk(line,first,last,survey,crest) {
     const t=(p.s-a.s)/(b.s-a.s);
     p.weight=ease((p.s-a.s)/8)*ease((b.s-p.s)/6);
     p.y=lo+(hi-lo)*t;
-    if(crest) {
-      // A rounded shoulder on the south lawn before turning downhill.
-      p.y+=crest*(1-(1-t)**3)*(1-t);
+    p.bank=10;
+    if(shoulder!==null) {
+      // A shallow convex profile across the south shoulder, an even
+      // fall to the grotto. The rolled gravel drains to grass swales.
+      p.y+=shoulder*Math.sin(t*Math.PI);
+      p.weight=1;
+      p.bank=15;
+      p.crown=.024*ease(Math.min(p.s,length-p.s)/6);
     }
-    p.bank=crest?17:10;
   }
-  indexBed(walks,stations,1.3);
+  indexBed(walks,stations,shoulder===null?1.3:1.12);
+}
+
+// Ease the rise inside the gates without disturbing the gate sill or
+// either lodge. Keep a slight camber out to the cut edge of the gravel.
+function gateGrade() {
+  const stations=[];
+  for(const [x,z] of limeDrive) {
+    if(x< -465 || x> -378) continue;
+    const run=x+459;
+    stations.push({x,z,y:-6.5+Math.max(0,run)*.071,
+      weight:ease((run+5)/5)*(1-ease((run-38)/36)),bank:6,crown:.018});
+  }
+  indexBed(gateGrid,stations,3);
 }
 
 export function setGrades(survey,margin) {
-  cells.clear();walks.clear();
+  cells.clear();walks.clear();gateGrid.clear();
   grade(lakeCircuit,1.35,.105,survey,margin);
   grade(millRoad,2.3,.085,survey,margin);
   grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);
@@ -170,7 +187,11 @@ export function setGrades(survey,margin) {
   grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1550)),2.2,.098,survey,margin);
   grade(fieldLane,2,.083,survey,margin);
   for(const i of [1,2,5]) grade(outRoads[i][0],2.1,.09,survey,margin,outCentres[i]);
-  gradeWalk(southWalk,0,southWalk.length-1,survey,9);
+  gateGrade();
+  gradeWalk(southWalk,0,southWalk.length-1,survey,1.2);
+  const turn=grottoWalk.findIndex(([x,z])=>x===millRoad[0][0] && z===millRoad[0][1]);
+  for(const section of [grottoWalk.slice(0,turn+1),grottoWalk.slice(turn)])
+    gradeWalk(section,0,section.length-1,survey,0);
   const lane=leatWalk.findIndex(([x,z])=>x===millJunction[0] && z===millJunction[1]);
   gradeWalk(leatWalk,leatWalk.findIndex(([,z])=>z<307),lane,survey);
   gradeWalk(leatWalk,lane,leatWalk.findIndex(([,z])=>z<162),survey);
@@ -183,6 +204,8 @@ export function roadGrade(x,z,h) {
   // earthworks out across its verge rather than into the wheel tracks.
   const road=cells.get(id),path=walks.get(id);
   let level=bed(road,x,z,h);
+  // Blend over the mill road at the fork, even where its centreline is nearer.
+  if(x< -365 && x> -480) level=bed(gateGrid.get(id),x,z,level);
   if(Math.abs(x-CASTLE.x)<47 && Math.abs(z-CASTLE.z)<49) return castleRelief(x,z,level);
   // Below the resting place the straight ramp takes precedence over
   // the feathered bank of the circuit running across its head.
@@ -191,6 +214,14 @@ export function roadGrade(x,z,h) {
   if(!path) return level;
   const walk=bed(path,x,z,level);
   if(!road || walk===level) return walk;
+  // The mill road ends against this path. Its first few metres have
+  // zero formation weight, so avoid carving the natural bank through
+  // the middle of the walk at the junction.
+  const dx=x-millRoad[0][0],dz=z-millRoad[0][1];
+  if(dx*dx+dz*dz<121) {
+    const influence=ease((11-Math.hypot(dx,dz))/7)*ease((dx+dz*.22+1.5)/1.5);
+    level+=(walk-level)*influence;
+  }
   let gap=5;
   for(const {a,dx,dz,k,radius} of road) {
     const u=x-a.x,v=z-a.z,t=Math.min(1,Math.max(0,(u*dx+v*dz)*k));
@@ -220,6 +251,11 @@ function bed(cell,x,z,h) {
     if(d>=best || d>=reach) continue;
     best=d;farm=yard;
     level=a.y+(b.y-a.y)*t;
+    if(a.crown!==undefined) {
+      const across=Math.sqrt(d),crown=a.crown+t*(b.crown-a.crown);
+      // Roll the gravel into a shallow grass swale beside each edge.
+      level-=crown*(Math.min(across,radius)+2*ease(1-Math.abs(across-radius-.55)/.7));
+    }
     if(a.cut!==undefined) {
       const across=Math.sqrt(d),slope=a.cut+(b.cut-a.cut)*t;
       // Ease the change of camber and taper the uphill drain through

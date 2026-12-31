@@ -1,7 +1,7 @@
 import {courtOval} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
-import {parkSeats} from './parkSeats.js';
+import {allParkSeats as parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {valleyRoads} from './valleyPlan.js';
 import {edgeLots,edgeFences,edgeRoads,yards} from './villageEdgesPlan.js';
@@ -156,11 +156,22 @@ walk(1.6,[[-35,12],[-32,12],[-29,14.05],[-18,14.05],[-9,17.2],
 walk(2.25,[[457,699],[426,627],[369,579],[376,537]].map(fromPlate)
   .concat([toHill(31,12.8),toHill(25.5,12.8),toHill(8,14.08),toHill(0,13.82),toHill(-13.3,13.82)]),true);
 walk(1.85,[nursery([457,508]),...[[449,457],[403,341],[398,334]].map(fromPlate)],true);
-road(1.95,[[327,392],[285,396],[239,429]]);
-// Start at the grove fork on XVI, where the lower park walk takes over.
-// Meet the formal avenue once, leaving the intervening lawn uncut.
-walk(2.1,[...[[158.06,331.89],[178,362],[238,429],[336,526],[367,580],[379,684]].map(fromPlate),
-  [-17,115],[0,121]],true);
+// The lake lawn reaches the foot of the centre steps. Join the two
+// flanking walks across the frontage, between the borders and the roses.
+// Both the loggia and island gallery now overlook continuous grass.
+const end=toHill(29,19.1),northEnd=toHill(-29,19.1);
+walk(2.25,[[0,17],[0,19.1]].map(p=>toHill(...p)));
+walk(2.1,[toHill(29,12.8),end]);
+const northLeg=walk(2.1,[lowerWalk[0],toHill(-33.8,44),toHill(-38.5,32),
+  toHill(-38.5,20),toHill(-35,18.6),northEnd],true);
+const promenade=walk(2.25,[northEnd,toHill(0,19.1),end]);
+const lawnLeg=walk(2.1,[end,toHill(40,19.1),toHill(49,18.2),
+  ...[[367,580],[379,684]].map(fromPlate),[-17,115],[0,121]],true);
+// The breakfast terrace opens off the south steps. A narrower spur
+// bends round the roses to the quiet seat at the northern end.
+walk(1.55,[[29,12.8],[30.85,10.75],[30.85,8.25]].map(p=>toHill(...p)),true);
+walk(1.5,[northEnd,toHill(-28.9,15.7),toHill(-30,13.25),toHill(-31.4,12.3)],true);
+for(const line of [northLeg,promenade,lawnLeg]) throughWalks.add(line);
 export const gardenLink=walk(2.05,[...[[369,579],[242,645],[153,668]].map(fromPlate),
   [-47,190],grottoWalk[0]],true);
 // Plate XLV, metres. The rose walk runs through the south gate to an
@@ -209,7 +220,7 @@ walk(2,[[84,-76],[126.4,-76]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
-import {parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
+import {lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {approachRoads,coachTurn} from './approach.js';
 import {millPaths,millFences} from './mill.js';
 import {highRoad,highBridge,villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';

@@ -206,7 +206,7 @@ function ovalBed(rand) {
         tint(0x829038,.72+.59*rand()));
     }
   }
-  const colours=[0xbb3842,0xffeacc,0xe58186,0xcc4150,0xf4b1a0,0xed7775];
+  const colours=[0xb53243,0xfff4d7,0xf2e2cb,0xa5283c,0xc53947,0xffecd2];
   for(let i=0;i<12;i++) {
     const a=(i+.5)*TAU/12;
     roseBush(rand,4.93*sin(a),centre+3.45*cos(a),.91+.13*rand(),colours[i%6]);

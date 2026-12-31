@@ -412,8 +412,12 @@ function iceHouse() {
   // A turf mound with a cut on the north for the brick entrance.
   const n=48;
   const edge=(i,r,h)=>{
-    const [u,v]=radial(x,z,r,i*TAU/n);
-    return [u,y+h,v];
+    // Let the turf settle unevenly round the flanks, keeping the brick
+    // cheek walls and the cut into the north side on their old survey.
+    const t=i*TAU/n,weight=Math.min(1,Math.abs(i-n/2)/7)*Math.min(1,r/4);
+    const drift=.29*Math.sin(3*t)+.23*Math.cos(5*t)+.09*Math.sin(9*t);
+    const [u,v]=radial(x,z,r+drift*weight,t);
+    return [u,y+h+.27*weight*Math.cos(4*t+.6),v];
   };
   for(let i=0;i<n;i++) {
     for(const [r,h,R,H] of [[9.6,-.49,8.64,.91],[8.64,.91,6.72,2.81],[6.72,2.81,3.55,4.26],[3.55,4.26,0,4.7]]) {

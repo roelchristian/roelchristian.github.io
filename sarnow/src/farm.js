@@ -1,7 +1,9 @@
-import {grassWind} from './herbs.js';
+import {flowers} from './botany.js';
+import {stubble} from './harvestSeason.js';
+import {grassWind,flowerWind} from './herbs.js';
 import {hearth} from './hearths.js';
 import {box,quad,tri,ring,hip,tint,surface,randomStream} from './mesh.js';
-import {terrain} from './estate.js';
+import {terrain,trees} from './estate.js';
 import {frame} from './buildings.js';
 import {yardLamp,gateIron,wheelwright,woodpile} from './yardDetails.js';
 import {register} from './exteriorDetail.js';
@@ -232,6 +234,29 @@ function laundryLines() {
   }
 }
 
+// The first walled compartment supplies flowers for the chapel and
+// the house. Taller stocks alternate with low beds reserved for cutting.
+function cuttingRow(x,y,z,j,k) {
+  const high=j%3===0,h=(high?.96:.64)+.129*Math.sin(j*12+k*4.8);
+  const hue=[0xa44a55,0xe7d5be,0x9078a1,0xe3b164][Math.floor(j/3)];
+  const stem=[x,y,z],tip=[x+.061,y+h,z];
+  flowerWind(73+j%5,y);
+  tri([x-.02,y,z],[x+.02,y,z],tip,0x4e6838);
+  for(let i=0;i<5;i++) {
+    const a=2.4*i+j,dx=.34*Math.cos(a),dz=.34*Math.sin(a);
+    quad(stem,[x+dx*.51+dz*.22,y+.32,z+dz*.51-dx*.22],
+      [x+dx,y+.412,z+dz],[x+dx*.51-dz*.22,y+.32,z+dz*.51+dx*.22],0x627639);
+  }
+  if(k%7===0)return;
+  flowerWind(92,y);
+  for(let i=0;i<6;i++) {
+    const a=i*1.0472+j,dx=.135*Math.cos(a),dz=.135*Math.sin(a);
+    tri(tip,[x+.061+dx-dz*.56,y+h+.07,z+dz+dx*.56],
+      [x+.061+dx+dz*.56,y+h+.035,z+dz-dx*.56],tint(hue,.84+i*.06));
+  }
+  if(k%2) flowers(x-.22,y,z+.24,h,j%3);
+}
+
 // Make each raised vegetable bed from short strips on the actual grade.
 // The outer ridges return into the soil below the surrounding grass.
 function cropBed([x,z,w,d],i) {
@@ -254,6 +279,12 @@ function cropBed([x,z,w,d],i) {
     for(let k=1;k<d;k++) {
       const u=centre+.17*(rnd()-.5),v=v0+k+.14*rnd(),r=.34+.19*rnd();
       const stem=soil(u,v,.08),y=stem[1],angle=rnd()*Math.PI;
+      if(i===0) {
+        cuttingRow(u,y,v,j,k);
+        // Preserve the planting stream for the other compartments.
+        for(let m=0;m<10;m++) rnd();
+        continue;
+      }
       const height=i%3===0?.48:.26;
       for(let a=angle,k=0;k<5;a+=Math.PI*.4,k++) {
         const dx=r*Math.cos(a),dz=r*Math.sin(a);
@@ -302,6 +333,8 @@ function orchard(tree,pear) {
     const grow=kind==='pear'?pear:tree;
     grow(x,z,h+(kind==='pear'?.72:0),false,tint(0x668235,.89+rnd()*.23));
     orchardGrass(x,z);
+    if(kind==='apple' && (x===123 || x===147 || x===159) &&
+        (z===-179.75 || z===-200 || z===-221)) fruitProp(x,z,h);
     // The whitewashed stems and their forks belong to the fruit tree
     // mesh. Preserve the survey seed for the height of the next tree.
     for(let k=0;k<3;k++) rnd();
@@ -321,20 +354,50 @@ function orchard(tree,pear) {
   box(x,y+1.61,z,.08,.08,1.79,wood);
 }
 
+// A forked prop carries an old fruiting lateral. The lower portion
+// reaches under the whitewash. Windfalls lie below the fork.
+function fruitProp(x,z,h) {
+  const s=x===147?-1:1,y=terrain(x,z),a=x+1.58*s,b=z-.43;
+  const limb=[a,y+h*.34,b],tip=[x+s*2.2,y+h*.34+.1,z-.63];
+  const base=[a+.09*s,terrain(a,b)-.11,b-.16],neck=[a,y+h*.34-.29,b];
+  surface(39);
+  rail([x,y+.75,z],[x+.51*s,y+h*.31,z-.29],.122,0x564433);
+  rail([x+.51*s,y+h*.31,z-.29],limb,.094,0x564433);
+  rail(limb,tip,.058,0x564433);
+  surface(61);
+  rail(base,neck,.072,wood);
+  trees.push([base[0],base[2],.37]);
+  for(const t of [-1,1])rail(neck,[a,y+h*.34+.08,b+t*.103],.049,ash);
+  surface(74);
+  hip(tip[0],tip[1]-.09,tip[2],.68,.47,.31,.42,.31,0x657e3a);
+  // The late summer and autumn window follows the grain harvest.
+  surface(stubble);
+  for(let i=0;i<5;i++) {
+    const u=a+.22*i-.48,v=b-.41*Math.sin(i*3.7);
+    ring(u,terrain(u,v)+.004,v,.045,.076,.031,i%2?0x9b4938:0xb3a44e,5);
+  }
+  surface(0);
+}
+
 function espaliers() {
   for(const [a,b] of [[-141,-109],[-101,-66]]) {
     const x=148;
     for(let z=a;z<=b;z+=4) {
       const y=terrain(x,z);
+      surface(61);
       box(x,y-.17,z,.1,1.91,.1,wood);
+      if(z+4<=b)for(const h of [.7,1.09,1.48])rail([x-.06,y+h,z],[x-.06,terrain(x,z+4)+h,z+4],.017,iron);
       for(const t of [-1,1]) for(const h of [.58,.97,1.36]) {
         const end=z+t*1.63;
         if(end<a||end>b) continue;
+        surface(39);
         quad([x,y+h,z],[x,y+h+.08,z],[x,y+h+.32,end],[x,y+h+.23,end],wood);
+        surface(76);
         for(let j=1;j<=3;j++) hip(x,y+h+.071*j,z+t*j*.51,.42,.72,.29,.19,.34,tint(0x5a7d3d,.83+rnd()*.39));
       }
     }
   }
+  surface(0);
 }
 
 // The garden visible from the mill road in Chapter I. Keep the central
@@ -448,7 +511,14 @@ function farmWork() {
         box(x,y+h-.14,z+s*(table?.34:.21),w-.15,.13,.065,wood);
         if(!table) box(x+s*.91,y+.4,z+.23,.097,.56,.085,oak);
       }
-      if(!table) box(x,y+.74,z+.24,w,.2,.055,wood);
+      if(!table) {
+        box(x,y+.74,z+.24,w,.2,.055,wood);
+        for(const side of [-1,1]) {
+          box(x+side*.91,y+.48,z-.19,.072,.207,.072,oak);
+          box(x+side*.91,y+.687,z,.103,.041,.56,ash);
+        }
+        box(x,y+.94,z+.234,w+.057,.04,.079,ash);
+      }
       for(let i=-1;i<=1;i++) box(x,y+h,z+i*(table?.32:.19),w,.058,table?.31:.18,tint(ash,1+i*.08));
       if(table) {
         basket(x-.8,y+.878,z,.36);

@@ -376,7 +376,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let trailVersion=-1;
   const cover=new Uint8Array(1600*1600*2);
   markDrive(cover,1600);
-  for(const [a,b,r] of trees) {
+  for(const [a,b,r,kind] of trees) {
+    if(kind===true || kind==='fixture') continue;
     const radius=Math.max(2,(r-.37)*14);
     if(r>1) continue;
     for(let i=-radius;i<=radius;i++) for(let j=-radius;j<=radius;j++) {

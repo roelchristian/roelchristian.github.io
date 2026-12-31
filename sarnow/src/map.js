@@ -20,7 +20,8 @@ import {placeText} from './placeText.js';
 import {court,courtFoot,stepFoot,courtOval,courtGoing,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER} from './hillPlan.js';
-import {parkSeats} from './parkSeats.js';
+import {groveGroups} from './parkGroves.js';
+import {allParkSeats as parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
 import {throughWalks} from './parkroads.js';
 import {hillViews,hillRoads,summitTurn} from './hillWalk.js';
@@ -991,7 +992,29 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     line([[0,-4497],[0,-4421],[-118,-4421],[-118,-4579],[0,-4579],[0,-4503]],wall,Math.max(1,scale*.64));
     for(const [x,z,a,b] of monasteryMap) rect(x,z,a,b,house);
   }
-  if(full && scale>.14) for(const [x,z,r] of trees) {
+  // At small scales the individual crowns would be subpixel. Show the
+  // planted areas under the roadwork, including in map-only recovery.
+  if(scale>.033 && (!full || scale<.26 || !trees.length)) {
+    ctx.save();
+    ctx.globalAlpha=.73;
+    ctx.fillStyle=wood;
+    for(const {x,z,rx,rz,angle} of groveGroups){
+      if(Math.abs(x-centre.x)*scale>h*.5+rx*scale ||
+         Math.abs(z-centre.z)*scale>w*.5+rx*scale)continue;
+      const c=Math.cos(angle),s=Math.sin(angle);
+      ctx.beginPath();
+      for(let i=0;i<22;i++) {
+        const t=i*Math.PI/11,r=.88+.11*Math.cos(3*t)+.07*Math.sin(5*t);
+        const u=r*rx*Math.cos(t),v=r*rz*Math.sin(t);
+        ctx.lineTo(...point(x+c*u-s*v,z+s*u+c*v));
+      }
+      ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  }
+  if(full && scale>.14) for(const [x,z,r,kind] of trees) {
+    // Seasonal tubs and permanent fittings share the tree collision grid.
+    if(kind===true || kind==='fixture')continue;
     if(Math.abs(x-centre.x)*scale>h*.5+8 || Math.abs(z-centre.z)*scale>w*.5+8) continue;
     if(r>1 || r<.49) continue;
     const radius=(r-.35)*14;
@@ -1267,6 +1290,10 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   for(const [x,z,a,b] of crossings) rect(x-a/2,z-b/2,a,b,stone);
   if(!building?.garden) for(const {x,z,w,d} of glasshouses)
     rect(x-w/2,z-d/2,w,d,glass);
+  if(!building?.garden && scale>.45) {
+    rect(-101.48,19.5,2.86,5.3,roof);
+    for(const x of [-81.45,-90.55]) rect(x-.79,34.59,1.58,3.78,glass);
+  }
   const hillRect=(a,b,u,v,fill)=>line([[a,b],[u,b],[u,v],[a,v]].map(p=>toHill(...p)),ink,.64,fill);
   hillRect(-25.5,10.4,25.5,15.2,gravel);
   hillRect(-25.5,-10.4,25.5,10.4,roof);

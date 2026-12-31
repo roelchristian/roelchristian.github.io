@@ -181,7 +181,10 @@ export function buildFountain(gravel=20.351) {
         const [r,h]=profile[j-1], [s,k,colour]=profile[j];
         const c=joint?a+.0035:a;
         if(joint) quad(point(r,h,a),point(r,h,c),point(s,k,c),point(s,k,a),0x938774);
-        quad(point(r,h,c),point(r,h,b),point(s,k,b),point(s,k,c),tint(colour,factor));
+        // Weathering follows the individual stone joints. A darker foot
+        // persists below the drip mould, even with the jets turned off.
+        const stain=r>=4.18 && k<.55?(.9+.043*Math.sin(a*9)+.05*Math.cos(a*23)):1;
+        quad(point(r,h,c),point(r,h,b),point(s,k,b),point(s,k,c),tint(colour,factor*stain));
       }
     }
   }
@@ -195,7 +198,10 @@ export function buildFountain(gravel=20.351) {
     let col=0;
     for(let i=j;i<96+j;i++) {
       const a=i*TAU/96, b=(i+1)*TAU/96, c=i%2===j%2?a+.0028:a;
-      if(c>a) col=tint(0xcebea3,.93+.13*rng());
+      if(c>a) {
+        const damp=(1-j*.5)*(.09+.042*Math.cos(6*a)+.036*Math.sin(17*a));
+        col=tint(0xcebea3,.93+.13*rng()-damp);
+      }
       if(c>a) quad(point(r,y,a),point(s,h,a),point(s,h,c),point(r,y,c),0x9f937d);
       quad(point(r,y,c),point(s,h,c),point(s,h,b),point(r,y,b),col);
       quad(point(s,h,a),point(s,h,b),point(s+.014,h,b),point(s+.014,h,a),shade);
@@ -208,7 +214,8 @@ export function buildFountain(gravel=20.351) {
     [4.29,.183,stone],[4.22,.224,stone],[4.19,.224,shade],[4.19,.53,stone],
     [4.24,.553,shade],[4.24,.588,stone],[4.31,.61,shade],[fountainRadius,.64,cream],
     [fountainRadius,.704,stone],[4.32,.738,cream],[3.935,.738,cream],
-    [3.9,.702,stone],[3.9,.607,shade],[3.9,.53,0x857f69]],96,24);
+    [3.9,.702,stone],[3.9,.622,shade],[3.9,.605,0xc2bba0],
+    [3.9,.587,0x888669],[3.9,.53,0x636854]],96,24);
 
 
   // A narrow grey fillet at the edge of the limestone flags. The

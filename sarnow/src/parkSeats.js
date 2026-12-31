@@ -7,9 +7,19 @@ export const parkSeats=[
   {x:-207.85,z:-93,angle:Math.atan2(-5,1),rustic:false}
 ].map(b=>({...b,c:Math.cos(b.angle),s:Math.sin(b.angle)}));
 
+// Backs are on the outside of the walks. The two wing seats face west,
+// the rest look across the path towards a break in the lakeside trees.
+const circuitSeats=[
+  [-99.948,109.234,-.31],[-156.761,130.688,-.31],
+  [-31.35,107.51,.23],[-57.42,208.27,-.35],[53.44,199.25,1.25],
+  [-231.47,534.59,-2.48],[-156.7,589.89,-2.40],[63.78,644.92,-3.08],
+  [133.75,594.74,2.0],[350.32,504.39,-2.74],[102.72,257.42,-2.30]
+].map(([x,z,angle])=>({x,z,angle,c:Math.cos(angle),s:Math.sin(angle)}));
+export const allParkSeats=[...parkSeats,...circuitSeats];
+
 export function parkSeatBlocked(x,z) {
-  if(x< -287 || x> -206 || z< -95 || z>112) return false;
-  for(const b of parkSeats) {
+  if(x< -287 || x>352 || z< -95 || z>647) return false;
+  for(const b of allParkSeats) {
     const dx=x-b.x,dz=z-b.z;
     if(Math.abs(dx*b.c+dz*b.s)<1.29 && Math.abs(dz*b.c-dx*b.s)<.68) return true;
   }
@@ -128,6 +138,37 @@ export function buildParkSeats(terrain) {
     const block=(u,h,v,w,r,d,col)=>box(...p(u,h,v),w,r,d,col,angle);
     if(rustic) rusticSeat(p,block);
     else ironSeat(p,block);
+  }
+  surface(0);
+}
+
+
+// Lighter joinery for the long circuit. Bed each foot separately in
+// the falling ground, but keep the slats horizontal from end to end.
+export function buildCircuitSeats(terrain) {
+  for(const {x,z,angle,c,s} of circuitSeats) {
+    const y=terrain(x,z),paint=z<180?0x2f5246:0x61452f;
+    const at=(u,v)=>[x+c*u-s*v,z+s*u+c*v];
+    function timber(u,h,v,w,r,d,col) {
+      const [a,b]=at(u,v);
+      box(a,y+h,b,w,r,d,col,angle);
+    }
+    surface(24);
+    for(const side of [-1,1]) {
+      const u=side*.81;
+      for(const v of [-.195,.195]) {
+        const foot=terrain(...at(u,v))-y-.105;
+        timber(u,foot,v,.081,(v<0?.94:.665)-foot,.088,paint);
+      }
+      timber(u,.36,0,.083,.068,.56,paint);
+      timber(u,.665,0,.104,.047,.56,paint);
+    }
+    timber(0,.25,-.19,1.65,.093,.054,paint);
+    for(let j=0;j<3;j++) {
+      timber(0,.424,.146-j*.146,1.53,.04,.138,tint(0x926e4b,.92+j*.06));
+      timber(0,.555+.137*j,-.16,1.86,.109,.037,tint(paint,1+j*.09));
+    }
+    timber(0,.938,-.19,1.92,.041,.106,paint);
   }
   surface(0);
 }

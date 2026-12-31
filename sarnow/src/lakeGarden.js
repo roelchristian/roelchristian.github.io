@@ -1,3 +1,5 @@
+import {register} from './exteriorDetail.js';
+import {fern} from './parkFlora.js';
 import {citrusCrown} from './citrus.js';
 import {sward,bush,boxSprig} from './botany.js';
 // Plates XXXVII, XXXIX and XLI. The open turf and the line of sight
@@ -12,33 +14,39 @@ import {treeWind,ring,box,tri,quad,tint,surface,TAU,randomStream} from './mesh.j
 const green=0x344f42,brass=0xba9858,bronze=0x38433b;
 function citrus(u,v,y,trees,rnd) {
   const [x,z]=toHill(u,v);
-  trees.push([x,z,.62]);
+  trees.push([x,z,.62,true]);
+  surface(102);
   const rim=(a,r,h)=>[x+r*Math.cos(a),y+h,z+r*Math.sin(a)];
   const rot=house.angle+rnd();
   for(let i=0;i<16;i++) {
     const a=rot+TAU*i/16,b=a+.381;
     quad(rim(a,.323,.057),rim(b,.323,.057),rim(b,.421,.647),rim(a,.421,.647),tint(green,.9+rnd()*.34));
   }
-  ring(x,y+.04,z,.305,.599,.408,0x493829,16);
-  for(const [h,w] of [[.052,.33],[.19,.36],[.522,.413],[.61,.432]])
-    ring(x,y+h,z,w,.047,w+.005,0x928970,16);
+  ring(x,y+.04,z,.305,.599,.408,0x493829,16,1,false);
+  for(const [h,w] of [[.052,.33],[.61,.432]])
+    ring(x,y+h,z,w,.047,w+.005,0x928970,16,1,false);
   ring(x,y+.652,z,.40,.012,.40,0x4d3926);
   // Hinged carrying bails on opposite staves. The upper hoop carries
   // the lugs and both ends of each handle turn back into the wood.
-  surface(18);
-  for(const side of [-1,1]) {
-    const p=(w,h,r)=>rim(rot+side*TAU/4+w,r,h);
-    for(const k of [-1,1]) {
-      const a=k*.217;
-      quad(p(a-.052,.469,.41),p(a+.052,.469,.41),p(a+.052,.563,.429),p(a-.052,.563,.429),bronze);
-      quad(p(a-.022,.49,.421),p(a+.022,.49,.421),p(a+.022,.517,.421),p(a-.022,.517,.421),brass);
+  register([x,y+.37,z],.8,()=>{
+    surface(102);
+    for(const [h,w] of [[.19,.36],[.522,.413]])
+      ring(x,y+h,z,w,.047,w+.005,0x928970,16,1,false);
+    for(const side of [-1,1]) {
+      const p=(w,h,r)=>rim(rot+side*TAU/4+w,r,h);
+      for(const k of [-1,1]) {
+        const a=k*.217;
+        quad(p(a-.052,.469,.41),p(a+.052,.469,.41),p(a+.052,.563,.429),p(a-.052,.563,.429),bronze);
+        quad(p(a-.022,.49,.421),p(a+.022,.49,.421),p(a+.022,.517,.421),p(a-.022,.517,.421),brass);
+      }
+      const bail=(i,k)=>{
+        const a=i*Math.PI/8;
+        return p((.217+k*.02)*Math.cos(a),.505-(.113+k*.01)*Math.sin(a),.42+.017*Math.sin(a));
+      };
+      for(let i=0;i<8;i++) quad(bail(i,-1),bail(i,1),bail(i+1,1),bail(i+1,-1),bronze);
     }
-    const bail=(i,k)=>{
-      const a=i*Math.PI/8;
-      return p((.217+k*.02)*Math.cos(a),.505-(.113+k*.01)*Math.sin(a),.42+.017*Math.sin(a));
-    };
-    for(let i=0;i<8;i++) quad(bail(i,-1),bail(i,1),bail(i+1,1),bail(i+1,-1),bronze);
-  }
+    surface(0);
+  });
   surface(93);
   ring(x,y+.66,z,.057,.64,.042,0x71563c,7);
   // Rounded crowns with leaves and a few last fruits below the canopy.
@@ -135,6 +143,7 @@ export function lakeGarden(terrain,trees) {
   }
   grassEdge();
   shrubbery(terrain,trees);
+  wingGardens(terrain,trees);
   for(const s of [-1,1]) lamp(...toHill(s*10.45,15.065),house.floor+.894,trees);
   for(const [x,z] of [[-38.55,14],[-38.55,83.85],[-69,106],[-102,113]])
     lamp(x,z,terrain(x,z),trees);
@@ -144,7 +153,7 @@ export function lakeGarden(terrain,trees) {
 function seat(u,v,trees) {
   const p=(x,y,z)=>{const [a,b]=toHill(u+x,v+z);return [a,house.floor-.12+y,b]};
   const wood=0x946941;
-  for(const x of [-.71,0,.71]) trees.push([...toHill(u+x,v),.53]);
+  for(const x of [-.71,0,.71]) trees.push([...toHill(u+x,v),.53,'fixture']);
   surface(17);
   for(let i=0;i<6;i++) box(...p(0,.413+.004*(i-2)**2,i*.094-.225),2.27,.039,.083,tint(wood,1-.032*i),house.angle);
   for(let i=0;i<5;i++) box(...p(0,.529+i*.093,-.251-i*.022),2.27,.078,.041,tint(wood,.92+.03*i),house.angle);
@@ -329,16 +338,23 @@ function plantingBed(u,v,a,b,angle,formal,terrain,rnd) {
         spray(...step(0,.52),spread,size*1.04,tint(shade,1.14),phase+.92,-.23,evergreen?1:0,leaf);
         spray(...step(0,.66),spread,spread,shade,phase,1.13,evergreen?1:0,leaf);
         if(evergreen || k>0 || (!formal && j%3===1)) continue;
-        flowerWind(92,y);
         const col=formal&&r>.4&&r<.6?0xa398b5:j%5===0?0xc3c59c:0xf1e7ce;
         const w=formal?.108:.153;
-        for(let f=0;f<9;f++) {
-          const a=t+f*2.4,d=Math.sqrt(f/9),l=Math.cos(a)*w,m=Math.sin(a)*w;
-          const [i,h,o]=tip,X=i+l*d,Z=o+m*d,Y=h+w*(.46-.54*d*d);
-          const floret=(b,c,e)=>[X+l*b-m*c,Y+w*e,Z+m*b+l*c];
-          quad(floret(-.38,0,.03),floret(0,-.37,.16),floret(.46,0,-.2),floret(0,.37,.13),tint(col,.86+.22*rnd()));
-        }
-        surface(0);
+        // Keep the five-point flower head at a distance. The remaining
+        // florets share the nearby exterior budget and seasonal material.
+        const shades=Array.from({length:9},()=>tint(col,.86+.22*rnd()));
+        const floretRing=start=>{
+          flowerWind(92,y);
+          for(let f=start;f<9;f+=2) {
+            const a=t+f*2.4,d=Math.sqrt(f/9),l=Math.cos(a)*w,m=Math.sin(a)*w;
+            const [i,h,o]=tip,X=i+l*d,Z=o+m*d,Y=h+w*(.46-.54*d*d);
+            const floret=(b,c,e)=>[X+l*b-m*c,Y+w*e,Z+m*b+l*c];
+            quad(floret(-.38,0,.03),floret(0,-.37,.16),floret(.46,0,-.2),floret(0,.37,.13),shades[f]);
+          }
+          surface(0);
+        };
+        floretRing(0);
+        register(tip,.36,()=>floretRing(1));
       }
     });
   }
@@ -376,12 +392,12 @@ function shrubbery(terrain,trees) {
     for(const [u,v,a,b,t] of [
       [17.7,-11.71,5.76,.83,0],[19.87,-25,2.32,1.46,-.82],
       [24,-28,3.66,1.84,-.43],[27.33,-4,5.28,1.24,1.57],
-      [27.25,4.12,3.83,1.15,1.52],[15.76,18.96,6.86,1.17,.028],
-      [10.28,20.04,3.6,1.29,-.23],[24.13,19.45,2.98,1.4,.47]
+      [27.25,4.12,3.83,1.15,1.52],[15.76,22.18,6.86,1.17,.028],
+      [10.28,23.26,3.6,1.29,-.23],[24.13,22.67,2.98,1.4,.47]
     ]) plantingBed(s*u,v,a,b,s*t,false,terrain,rnd);
   }
   // A change of scale from the clipped beds to the longer grass under
-  // the trees. Leave the fork of the paths and the central prospect free.
+  // the trees. Tuck the two returns behind the shrubs on the wings.
   for(const [u,v,a,b,t] of [[-26,27,5.3,2.3,-.94],[-23,33,4.56,1.68,.39],
     [23,38,5.43,2.25,.71],[20,35,3.86,1.43,.17],[-24,-39,6.2,2.2,.64],
     [23,-37,5.7,2.26,-.85]]) plantingBed(u,v,a,b,t,false,terrain,rnd);
@@ -430,6 +446,48 @@ function shoreRushes(s,terrain,rnd) {
           [x+.36*dx,y+.51+rnd()*.63,z+.36*dz],tint(0x768246,.72+rnd()*.47));
       }
     }
+  }
+  surface(0);
+}
+
+// The sunny side of the house has a marble-topped gueridon on a
+// limestone pad. Its foot, not the overhanging rim, is set in the path.
+function wingGardens(terrain,trees) {
+  const rnd=randomStream(188214),u=29.25,v=8.48;
+  const [x,z]=toHill(u,v),y=terrain(x,z)+.094;
+  surface(16);
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++) {
+    const [a,b]=toHill(u+.60*i,v+.69*j);
+    box(a,y-.14,b,.59,.14,.68,tint(0xd3c7ae,.91+.09*rnd()),house.angle);
+  }
+  surface(0);
+  for(const [h,r,dh,rt] of [[0,.35,.055,.33],[.055,.19,.08,.09],
+     [.135,.052,.414,.044],[.549,.082,.074,.052],[.623,.056,.076,.33]])
+    ring(x,y+h,z,r,dh,rt,0x364c42,10);
+  surface(16);
+  ring(x,y+.699,z,.55,.039,.567,0xc7bda6,20);
+  ring(x,y+.738,z,.567,.013,.56,0xece2cf,20);
+  trees.push([x,z,.76,'fixture']);
+  for(const side of [-1,1]) {
+    const a=29.25+side*1.54,b=5.79;
+    citrus(a,b,terrain(...toHill(a,b)),trees,rnd);
+  }
+  // Layer a screen behind the table where the nursery hedge turns.
+  // In the shade at the other end, carry the understorey up to the seat.
+  for(const [a,b,h,kind] of [[30,2,3,'hawthorn'],[31.6,2.8,2.5,'dogwood'],
+      [29.2,.25,2.4,'hazel'],[-32,6.2,6.6,'hornbeam'],[-34.3,8.4,2.1,'elder'],
+      [-29.7,7.7,1.8,'hazel'],[-34.8,10,1.7,'dogwood']]) {
+    const [X,Z]=toHill(a,b),Y=terrain(X,Z);
+    estateTree(X,Y,Z,h,h*.021,kind);
+    if(h>4) trees.push([X,Z,h*.021+.37]);
+  }
+  for(let i=0;i<13;i++) {
+    const k=i*.237+.13;
+    const [a,b]=toHill(-31.4+2.6*Math.cos(k),10.3-1.91*Math.sin(k));
+    const Y=terrain(a,b);
+    bush(a,Y,b,.46);
+    if(i%4===0) fern(a,Y,b,rnd);
+    else register([a,Y,b],1.2,()=>fern(a,Y,b,randomStream(188410+i)));
   }
   surface(0);
 }

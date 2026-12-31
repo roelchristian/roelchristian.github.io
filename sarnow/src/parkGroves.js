@@ -1,0 +1,111 @@
+// Park groups in metres south and west. The two long arcs on the further
+// bank leave the inlet and reed meadows open. The companion groups at
+// the deer walk and the distant feeding ground are separate plantations.
+import {canStand,shore,terrain,trees,views} from './estate.js';
+import {roads,lodges,buildings,walls} from './grounds.js';
+import {landLots,landFences} from './landPlan.js';
+import {bank} from './waterways.js';
+import {parkRoe} from './mammalHabitat.js';
+import {estateTree} from './estateTrees.js';
+import {randomStream,surface,TAU} from './mesh.js';
+
+export const groveGroups=[
+  // The northern arm from the weir round to the feeder brook.
+  [-321,424,37,19,.68,20,'wet'],[-283,466,46,24,.83,29,'wood'],
+  [-234,525,50,25,.71,39,'wood'],[-192,548,34,16,.91,21,'wet'],
+  [-163,602,45,18,1.02,24,'wood'],[-130,632,27,14,1.04,13,'wet'],
+  // A higher, darker ridge behind the shallows with a break at the meadow.
+  [15,659,59,25,-.41,39,'wood'],[68,632,42,25,-.25,32,'wood'],
+  [117,618,47,25,-.65,34,'wood'],[152,589,38,17,-.2,25,'wet'],
+  [232,607,54,22,-.46,35,'wood'],[277,566,40,16,-.23,19,'wet'],
+  // Keep the summer-house's line to the palace and its western fan open.
+  [158,149,27,13,.06,13,'oak'],[193,143,38,21,-.54,19,'wood'],
+  [216,81,35,18,-1.1,17,'oak'],[237,217,39,23,.7,22,'oak'],
+  [304,241,48,25,-.19,30,'wood'],[321,141,39,20,-.94,24,'oak'],
+  [325,1478,36,18,1.32,21,'oak'],[364,1508,43,17,.07,25,'wood'],
+  [408,1478,42,19,-1.04,25,'oak'],[394,1416,30,14,.43,16,'wood'],
+  // Low coppice near the mill. Keep the wheel, saw yard and leat clear.
+  [-398,290,32,19,.94,16,'wet'],[-372,319,27,13,-.94,13,'wet'],
+  [-383,173,43,16,-1.1,22,'oak'],[-347,121,35,15,.6,14,'wood'],
+  [-270,72,28,14,-.33,14,'oak'],[-214,23,39,16,1.38,20,'oak'],
+  [-295,-64,35,17,.26,18,'wood'],[-387,-168,36,15,.43,17,'wood'],
+  // Evergreen backing to the gate lodges and the domestic yards.
+  [-449,-62,19,10,-.26,10,'screen'],[-452,-9,23,13,.31,13,'screen'],
+  [-360,-97,19,9,-.76,9,'oak'],[-240,-283,43,15,-.21,17,'wood'],
+  [-105,-45,28,9,1.12,12,'screen'],[125,-35,36,9,-.03,15,'screen'],
+  [148,-12,26,11,.56,13,'screen'],[91,-20,14,7,-.1,6,'screen']
+].map(([x,z,rx,rz,angle,count,kind])=>({x,z,rx,rz,angle,count,kind}));
+
+const palettes={
+  oak:['oak','oak','lime','beech','hornbeam'],
+  wood:['beech','oak','beech','hornbeam','fir','spruce'],
+  wet:['alder','alder','cherry','alder','maple'],
+  screen:['hornbeam','fir','hornbeam','lime','spruce']
+};
+const square=v=>v*v;
+const lots=[...lodges,...landLots,...buildings.map(row=>row.slice(1))];
+// Index short road sections by metre bounds once, retaining the actual
+// width rather than excluding a whole group where a bridle path crosses.
+export function reserve() {
+  const stations=[...views.map(v=>[v.x,v.z]),...parkRoe.map(p=>[p.x,p.z])];
+  const buckets=new Map(),cell=v=>Math.floor(v/24),id=(i,j)=>i*1024+j;
+  function put(x,z,u,v,r) {
+    if(Math.min(x,u)>480 || Math.max(x,u)<-520 || Math.min(z,v)>1550 || Math.max(z,v)<-340)return;
+    const dx=u-x,dz=v-z,seg={x,z,dx,dz,inv:1/(dx*dx+dz*dz||1),r:r*r};
+    for(let i=cell(Math.min(x,u)-r);i<=cell(Math.max(x,u)+r);i++)
+      for(let j=cell(Math.min(z,v)-r);j<=cell(Math.max(z,v)+r);j++){
+        const key=id(i,j);
+        if(!buckets.has(key))buckets.set(key,[]);
+        buckets.get(key).push(seg);
+      }
+  }
+  for(const [path,width] of roads)
+    for(let i=1;i<path.length;i++)put(...path[i-1],...path[i],width/2+2.4);
+  for(const [a,b,c,d] of [...walls,...landFences])put(a,b,c,d,2.4);
+  for(const [x,z] of trees)put(x,z,x,z,3.7);
+  function clear(x,z){
+    const near=buckets.get(id(cell(x),cell(z)));
+    if(near)for(const seg of near){
+      const a=x-seg.x,b=z-seg.z,t=Math.max(0,Math.min(1,(a*seg.dx+b*seg.dz)*seg.inv));
+      if(square(a-t*seg.dx)+square(b-t*seg.dz)<seg.r)return false;
+    }
+    if(square(x-366)+square(z-1450)<24*24)return false;
+    if((x>144 && x<166 && Math.abs(z-111)<7) || square(x-172)+square(z-111)<225)return false;
+    if(x< -420 && z>125 && z<295)return false;
+    if(x>87 && x<145 && z< -50)return false;
+    if(lots.some(([a,b,w,d])=>Math.abs(x-a)<w/2+4 && Math.abs(z-b)<d/2+4))return false;
+    if(stations.some(([a,b])=>square(x-a)+square(z-b)<25))return false;
+    return (z<280 || shore(x,z)>3.5) && bank(x,z)>2.6 && canStand(x,z,true);
+  }
+  return {put,clear};
+}
+
+export function buildGroves(){
+  const {put,clear}=reserve();
+  for(const {x,z,rx,rz,angle,count,kind} of groveGroups){
+    const random=randomStream(188201+x*971+z*71),c=Math.cos(angle),s=Math.sin(angle);
+    const choose=list=>list[Math.floor(random()*list.length)];
+    // Sheltered standards towards the heart, smaller and more irregular
+    // outliers at each end. Coppice grows in runs with openings between.
+    for(let i=0,n=0;i<count*6 && n<count;i++){
+      const a=random()*TAU,r=Math.sqrt(random())*(.96+.1*Math.cos(3*a)+.07*Math.sin(5*a));
+      const u=rx*Math.cos(a)*r,v=rz*Math.sin(a)*r,X=x+c*u-s*v,Z=z+s*u+c*v;
+      if(!clear(X,Z))continue;
+      const species=choose(palettes[kind]);
+      const h=(kind==='wet'?16:kind==='screen'?14:23)*(1.12-.37*r*r)*(.73+random()*.43);
+      const w=h*(species==='oak'?.031:.021);
+      trees.push([X,Z,w+.37]);
+      put(X,Z,X,Z,4.4);
+      estateTree(X,terrain(X,Z),Z,h,w,species);
+      n++;
+      if(n%3!==0 || (r<.61 && kind!=='screen'))continue;
+      const side=a+angle+.37;
+      for(let k=-1;k<=1;k++){
+        const b=side+.4*k,p=X+4.8*Math.cos(b),q=Z+4.8*Math.sin(b);
+        if(!clear(p,q))continue;
+        estateTree(p,terrain(p,q),q,1.4+random()*1.9,.047,kind==='wet'?'dogwood':choose(['elder','hazel','hawthorn']));
+      }
+    }
+  }
+  surface(0);
+}

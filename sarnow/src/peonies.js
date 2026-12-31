@@ -23,6 +23,25 @@ export function buildBorders(terrain) {
       quad(at(t,.975,.113),at(u,.975,.113),at(u,1,.085),at(t,1,.085),tint(0x736040,.92+.16*rand()));
       quad(at(t,1,.085),at(u,1,.085),at(u,1,-.09),at(t,1,-.09),0x493321);
     }
+    // Hazel stakes and tied, bowed withies for the heavier double flowers.
+    // Lift these with the cut stems in autumn. Leave the ends of the
+    // borders free where the younger, narrower clumps can stand alone.
+    surface(92);
+    for(const side of [-1,1]) {
+      let last;
+      for(let i=-4;i<=4;i++) {
+        const u=i*1.46,v=side*.68*b*sqrt(1-(u/a)**2);
+        const head=[x+u+.035*cos(i),y+.63+.054*sin(i*3.7+side*x),z+v];
+        stem([x+u,y+.086,z+.9*v],offset(head,i,.004,.072),.013,0x94734d);
+        if(last) {
+          const mid=[(last[0]+head[0])/2,(last[1]+head[1])/2-.048,(head[2]+last[2])/2+side*.038];
+          for(const [p,q] of [[last,mid],[mid,head]])
+            quad(p,offset(p,0,0,.015),offset(q,0,0,.015),q,0x806141);
+        }
+        last=head;
+      }
+    }
+    surface(36);
     for(let i=0;i<490;i++) {
       const t=rand()*TAU,r=.964*sqrt(rand()),p=at(t,r,.114);
       const s=.009+.03*rand(),c=tint(0x6a4c34,.58+.83*rand());

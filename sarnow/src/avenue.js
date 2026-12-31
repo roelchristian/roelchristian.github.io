@@ -58,7 +58,11 @@ function avenueTree(x,z,h,rand,chestnut) {
   return treeWind(chestnut?'chestnut':'lime',y,h,()=>growAvenueTree(x,y,z,h,rand,chestnut));
 }
 function growAvenueTree(x,y,z,h,rand,chestnut) {
-  const r=h*((chestnut?.36:.275)+.073*rand()),w=h*(.019+rand()*.009);
+  // Separate the surviving old limes from ordinary mature trees and
+  // the staked replacements. Keep a separate stream for each renewal.
+  const veteran=!chestnut && h>15 && x< -150 && Math.sin(67*x+17*z)>.66;
+  const r=h*((chestnut?.36:.275)+.073*rand())*(veteran?1.18:1);
+  const w=h*(.019+rand()*.009)*(veteran?1.56:1);
   const hue=chestnut?tint(0x486830,.84+.29*rand()):[0x637836,0x73833a,0x576f31,0x657b38,0x596f36][Math.floor(rand()*5)];
   const bark=tint(chestnut?0x50392d:0x594b3c,.82+.32*rand());
   const phase=TAU*rand(),lean=h*(rand()-.5)*.099;
@@ -84,6 +88,21 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
     const tip=[x+d*u,terrain(x+d*u,z+d*v)-.09,z+d*v];
     const root=[x+w*u*.8,y+w*(.59+rand()*1.14),z+w*v*.8];
     for(const s of [-1,1]) tri(root,[x+w*(u-.6*s*v),y-.12,z+w*(v+.6*s*u)],tip,bark);
+  }
+  if(veteran) {
+    // Second leader, old pruning scar with a rolled lip and narrow
+    // radial checks on the old exposed wood.
+    const a=phase+1.1,u=cos(a),v=sin(a);
+    const crotch=[x+w*.5*u,y+h*.187,z+w*.5*v];
+    const limbEnd=[x+u*r*.65,y+h*.57,z+v*r*.65];
+    limb(crotch,limbEnd,.66*w,.19*w,6);
+    const scar=(b,d,k)=>[x+u*w*k-v*w*d,y+1.65+w*b,z+v*w*k+u*w*d];
+    const edge=(t,r,k)=>scar(r*sin(t),.77*r*cos(t),k);
+    for(let j=0;j<10;j++){
+      const b=j*TAU/10,e=b+TAU/10;
+      quad(edge(b,.56,.84),edge(e,.56,.84),edge(e,.39,1.04),edge(b,.39,1.04),tint(bark,1.24));
+      tri(edge(b,.39,1.04),edge(e,.39,1.04),scar(0,0,.98),j%3?0x49352a:0x372a23);
+    }
   }
   // Young replacements have a short chestnut stake and a dark tie.
   if(h<9) {

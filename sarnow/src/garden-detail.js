@@ -59,7 +59,8 @@ export function parterreScroll(sx,sz,side) {
 function sweep(rows,profile,y,rng) {
   let previous;
   for(const pair of rows) {
-    const height=rng()*.022;
+    const [x,z]=pair[0];
+    const height=rng()*.022+.024*Math.sin(x*2.15+z*.89);
     const current=profile.map(([t,h])=>at(lerp(...pair,t),y+h+(h>.2?height:0)));
     if(previous) {
       const f=.95+.1*rng();
@@ -291,14 +292,14 @@ function embroidery(sx,sz,y) {
     const r=.08+.74*Math.sin(Math.PI*t)**1.45;
     return [world(sx,sz,[16-r,v]),world(sx,sz,[16+r,v])];
   });
-  bed(axis,y,0xaaa5bd,rng);
+  bed(axis,y,sz<0?0xaaa5bd:0x806399,rng);
 }
 
 // Hand-clipped yews. Overlapping tiers round the shoulders, with a
 // few young shoots softening the outline against the gravel.
 function yew(x,y,z) {
   const rng=randomStream(Math.round(x*173+z*577));
-  const n=24,phase=TAU*rng(),scale=.94+.1*rng();
+  const n=24,phase=TAU*rng(),scale=.90+.17*rng();
   const at=(a,r,h)=>[x+r*Math.sin(a),y+h*scale,z+r*Math.cos(a)];
   let last;
   surface(34);
@@ -346,7 +347,7 @@ function quarter(sx,sz,y,trees,rng) {
       [.91,.56,0x4c6941],[.975,.45,0x405e36],[1,.1,0x293f2b]],y,rng);
     for(const [a,b] of [rows[0],rows.at(-1)])
       quad(at(a,y+.1),at(b,y+.1),at(b,y+.57),at(a,y+.57),0x415e2b);
-    bed(reflect(sx,sz,side,rose),y,0xd4a6a1,rng);
+    bed(reflect(sx,sz,side,rose),y,sz<0?0xd4a6a1:0xbc525e,rng);
     bed(reflect(sx,sz,side,inner),y,0xeee7d2,rng);
   }
   // One low rose boss at the head of each pair of volutes.
