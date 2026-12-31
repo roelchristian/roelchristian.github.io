@@ -114,10 +114,13 @@ function flowerClump(kind) {
     const r=gold?.031:.043;
     const petal=(t,w,l,y)=>step(step(head,t,r*l,r*(y+.25*l*sin(t+a))),t+1.57,r*w,0);
     for(let k=0;k<rays;k++) {
+      // Narrow white rays, cupped gold petals and the flared tips of
+      // cornflowers. Keep the disc and rim in the existing three faces.
       const t=a+k*TAU/rays,w=gold?.48:blue?.28:.2;
-      const l=petal(t,-w,.79,.08),b=petal(t,w,.79,.08);
-      tri(head,l,b,tint(colour,.69),colour,colour);
-      tri(l,b,petal(t,0,1.05,blue?.5:gold?.38:.03),colour);
+      const tilt=.067*sin(k*4.37+j),tone=tint(colour,.91+.09*cos(k*2.4+j));
+      const l=petal(t,-w,.79,.08+tilt),b=petal(t,w,.79,.08-tilt);
+      tri(head,l,b,tint(colour,.56),tint(tone,.83),tone);
+      tri(l,b,petal(t,tilt,1.05+tilt,(blue?.5:gold?.38:.03)+tilt),tint(tone,.83),tone,tint(colour,1.18));
       tri(petal(t,0,.32,.12),petal(t+TAU/rays,0,.32,.12),step(head,0,0,.011),
         blue?0x353368:0xcd7915,blue?0x433d79:0xe6a21f,blue?0x8984cb:0xffda47);
     }
@@ -330,7 +333,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
   // Separate pools keep a bank of flowers from displacing the hedge.
   const layers=new Map();
   function layer(name,range,limit,branch=false) {
-    layers.set(name,{range,limit,branch,bins:Array.from({length:12},()=>[])});
+    layers.set(name,{range,limit,branch,bins:Array.from({length:13},()=>[])});
   }
   layer('roots',27,40);
   layer('grass',30,320);
@@ -373,7 +376,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
   }
   let woodI,woodJ;
   const nearby=[];
-  function woods(x,z,limit,max) {
+  function woods(x,z,limit,max,budget) {
     const a=Math.floor(x/spacing),b=Math.floor(z/spacing);
     // Keep surveyed stems independent of the field of view. Enter and
     // leave the detail ring individually, never by a whole row of trees.
@@ -399,7 +402,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
         if(layer && (limit<105000 || t.d>(max?26:18)**2)) continue;
         const name=(layer?'fine:':'wood:')+t.species;
         const m=models.get(name)??model(name);
-        if(spent+m.count/3>limit) continue;
+        if(spent+m.count/3>budget) continue;
         m.points[m.used++]=t.x;
         m.points[m.used++]=t.y;
         m.points[m.used++]=t.z;
@@ -407,6 +410,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
         spent+=m.count/3;
       }
     }
+    return spent;
   }
   return (x,z,seen,yaw=0,pitch=0,fov=0,limit=baseVegetation,max=false)=>{
     // Leave room beyond the field of view for motion between updates,
@@ -416,7 +420,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
       lastLimit=limit;lastMax=max;
       lastX=x;lastZ=z;lastYaw=yaw;lastPitch=pitch;lastFov=fov;
       for(const b of models.values()) b.used=0;
-      woods(x,z,limit,max);
+
       for(const {bins} of layers.values()) for(const bin of bins) bin.length=0;
       // Keep a single upper bound even where several colonies overlap.
       // Reserve the larger branch buffers once, but expose the extra
@@ -424,7 +428,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
       const perSpecies=Math.floor(104*limit/baseVegetation);
       const shootLimit=Math.floor(320*limit/baseVegetation);
       let remaining=limit,shoots=0;
-      for(const b of models.values()) remaining-=b.used/b.stride*b.count/3;
+
       for(let i=cell(x-52);i<=cell(x+52);i++) for(let j=cell(z-52);j<=cell(z+52);j++) {
         const patch=cells.get(key(i,j));
         if(!patch) continue;
@@ -443,25 +447,36 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
               if(!seen(bounds)) continue;
             }
             const f=distance/range,t=Math.min(1,(1-f)*2.7);
-            const bin=bins[Math.min(11,Math.floor(f*12))];
+            const bin=bins[!branch && d<25?0:1+Math.min(11,Math.floor(f*12))];
             bin.push(points[k],points[k+1],points[k+2],-points[k+3]*t*t*(3-2*t));
             if(branch) bin.push(points[k+4],points[k+5],points[k+6],points[k+7]);
           }
         }
       }
-      for(let i=0;i<12;i++) for(const [name,{bins,branch}] of layers) {
-        const bin=bins[i];
-        if(!bin.length) continue;
-        if(branch && shoots>=shootLimit) continue;
-        const b=models.get(name)??model(name);
-        const capacity=max?4:Math.min(3,Math.max(1,limit/126000));
-        const available=Math.floor(layers.get(name).limit*capacity)*b.stride-b.used;
-        const n=Math.min(bin.length,available,
-          branch?Math.min(shootLimit-shoots,perSpecies-b.used/b.stride)*b.stride:Infinity,
-          b.stride*Math.floor(Math.max(0,remaining)*3/b.count));
-        remaining-=n/b.stride*b.count/3;
-        for(let k=0;k<n;k++) b.points[b.used++]=bin[k];
-        if(branch) shoots+=n/b.stride;
+      // Pay for nearby plants first. Woodland used to exhaust the
+      // allowance before the nearest blade or flower could be drawn.
+      // Reserve at most 30% for this pass; return unused space immediately.
+      const reserve=Math.floor(limit*.30);
+      for(let i=0;i<13;i++) {
+        if(i===1) remaining-=woods(x,z,limit,max,remaining);
+        for(const [name,{bins,branch}] of layers) {
+          const bin=bins[i];
+          if(!bin.length) continue;
+          if(branch && shoots>=shootLimit) continue;
+          const b=models.get(name)??model(name);
+          const capacity=max?4:Math.min(3,Math.max(1,limit/126000));
+          const available=Math.floor(layers.get(name).limit*capacity)*b.stride-b.used;
+          const n=Math.min(bin.length,available,
+            branch?Math.min(shootLimit-shoots,perSpecies-b.used/b.stride)*b.stride:Infinity,
+            b.stride*Math.floor(Math.max(0,i?remaining:remaining-limit+reserve)*3/b.count));
+          remaining-=n/b.stride*b.count/3;
+          for(let k=0;k<n;k++) b.points[b.used++]=bin[k];
+          if(branch) shoots+=n/b.stride;
+          if(!i && n<bin.length) {
+            const later=bins[1];
+            for(let k=n;k<bin.length;k++) later.push(bin[k]);
+          }
+        }
       }
       for(const b of models.values()) if(b.used) {
         gl.bindBuffer(gl.ARRAY_BUFFER,b.instances);

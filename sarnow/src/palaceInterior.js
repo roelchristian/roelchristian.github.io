@@ -734,10 +734,11 @@ void shadePalace(vec3 pos, vec3 view) {
     float sheen=max(0.,dot(skyDir,ray));
     float windowArea=light.b*(1.-.9*dusk);
     vec2 plane=abs(N.y)>.7?pos.xz:vec2(dot(pos.xz,vec2(N.z,-N.x)),pos.y);
-    if(type==61. || type==65. || type==64. || type==14. || type==17.) {
+    if(type==61. || type==132. || type==133. || type==65. || type==64. || type==14. || type==17.) {
       // Open pores absorb wax along the grain. Marble shows broader veins.
       bool stone=type==64. || type==14.;
       if(type==17.) plane=pictureUV;
+      if(type==133. && abs(N.y)<.7) plane=plane.yx;
       if(type==65.) {
         vec2 boards=vec2(-11.-pos.z,pos.x)/.72;
         plane=mod(floor(boards.x)+floor(boards.y),2.)>0.?boards:boards.yx;
@@ -747,18 +748,40 @@ void shadePalace(vec3 pos, vec3 view) {
       float seam=1.-smoothstep(.004,.057,abs(noise(plane*2.6+burl)-.43));
       float openGrain=stone?.051*tex-.13*seam:.13*line+.05*burl;
       lit*=1.+nearMaterial*openGrain;
-      float polish=pow(sheen,stone?11.:18.);
-      lit+=nearMaterial*ambientTint*windowArea*polish*(.105+.12*openGrain)*occlusion;
+      // Broad, uneven wax on the parquet, a tighter image of the
+      // casement on polished furniture. Keep the reflection colourless.
+      bool wax=type==65.;
+      float sealed=clamp(.64+.54*burl+.45*line-.23*seam,0.,1.);
+      float gloss=stone?11.:wax?7.+7.*sealed:type==17.?16.:22.+32.*sealed;
+      float amount=stone?.105:wax?.065+.085*sealed:type==17.?.092:.13+.21*sealed;
+      float graze=pow(1.-clamp(dot(N,V),0.,1.),3.);
+      float polish=pow(clamp(sheen,0.,1.),gloss);
+      vec3 specular=ambientTint*windowArea*(polish+graze*(wax?.54:.34));
+      // Sunlight only where a ray actually passed through an opening.
+      specular+=daylightBeam*rayLight*pow(clamp(dot(ray,sun),0.,1.),gloss*1.5);
+      float contact=(!landing && h<.025)?1.-.46*irradiance.a:1.;
+      lit+=nearMaterial*amount*specular*occlusion*contact;
+      if(!stone) lit+=nearMaterial*dusk*lit*amount*graze;
       if(craftLevel>1 && distanceToEye<5.) {
         float pore=noise(plane*vec2(318.,38.)+burl);
         lit*=1.-.09*(1.-smoothstep(1.,5.,distanceToEye))*smoothstep(.64,.92,pore);
       }
     } else if(type==18. || type==69. || type==67. || type==107.) {
       bool metal=type==18. || type==69.;
-      float gleam=pow(sheen,metal?39.:12.);
+      float oxide=0.;
+      if(metal) {
+        oxide=smoothstep(.35,.82,noise(plane*31.+.32*tex)+.2*tex);
+        lit*=1.-nearMaterial*oxide*vec3(.22,.14,.065);
+      }
+      float gleam=pow(clamp(sheen,0.,1.),metal?54.-43.*oxide:12.);
       float grazing=pow(1.-clamp(dot(N,V),0.,1.),3.);
       if(type==67.) gleam*=.35+1.1*base.r;
       vec3 shine=metal?mix(base,vec3(1.,.92,.78),.46):vec3(.32,.275,.21);
+      if(metal) {
+        shine*=1.-oxide*vec3(.71,.62,.51);
+        lit+=nearMaterial*shine*daylightBeam*rayLight*.62*
+          pow(clamp(dot(ray,sun),0.,1.),68.-45.*oxide);
+      }
       lit+=nearMaterial*shine*(ambientTint*windowArea*(.37*gleam+.11*grazing)
         +vec3(1.,.71,.39)*dusk*.085*grazing);
     } else if(type==122. || type==123. || type==127. || type==128. || type==109. || type==130.) {

@@ -109,5 +109,51 @@ export function raster(width,height,pixels) {
     }
     for(let i=6;i<n;i+=3) triangle(q[0],q[1],q[2],q[i-3],q[i-2],q[i-1],q[i],q[i+1],q[i+2],colour);
   }
-  return {depth,draw,spray,print,begin(f,clip=.12){near=clip;focal=f;depth.fill(0);}};
+  // Reciprocal depth is affine over a projected plane. Opposite samples
+  // therefore cancel on a slope, but add in a concave crease. Limit the
+  // reach in metres to keep foreground silhouettes off distant walls.
+  function crease(i,step,z,pitch,limit) {
+    const a=depth[i-step]-z,b=depth[i+step]-z;
+    const bend=a+b-.055*pitch;
+    if(bend<=0) return 0;
+    const span=Math.max(Math.abs(a),Math.abs(b));
+    if(span>=limit || span>=z) return 0;
+    return Math.min(1,bend/(pitch+span))*(1-span/limit);
+  }
+  function contact(i,border,dx) {
+    const z=depth[i];
+    if(z<=1/46) return false;
+    // Include the depth range of a grazing pixel, even at low resolution.
+    const pitch=z*dx,limit=z*z+48*pitch;
+    const r=Math.min(border,1+(.112*focal*z|0));
+    const s=Math.max(1,r>>2);
+    let weight=crease(i,s,z,s*pitch,.36*limit)+crease(i,width*s,z,s*pitch,.36*limit);
+    if(r>s) {
+      const broad=crease(i,r,z,r*pitch,.8*limit)+crease(i,width*r,z,r*pitch,.8*limit);
+      weight=.58*weight+.42*broad;
+    }
+    if(weight<=0) return false;
+    const shade=1-Math.min(.29,.245*weight)*Math.min(1,60*z-60/46);
+    const c=pixels[i];
+    pixels[i]=0xff000000 | ((c&255)*shade+.5) | ((((c>>8)&255)*shade+.5)<<8) |
+      ((((c>>16)&255)*shade+.5)<<16);
+    return true;
+  }
+  function contacts() {
+    // Probe one pixel per 2×2 block on larger canvases. Resolve positive
+    // blocks at native resolution so shadows cannot bleed onto sky or glass.
+    const step=width*height>600000?2:1,dx=1/focal;
+    for(let row=1;row<height-step;row+=step) {
+      const edge=Math.min(row,height-step-row,14);
+      for(let col=1,i=row*width+1;col<width-step;col+=step,i+=step) {
+        const border=Math.min(edge,col,width-step-col);
+        if(contact(i,border,dx) && step===2) {
+          contact(i+1,border,dx);
+          contact(i+width,border,dx);
+          contact(i+width+1,border,dx);
+        }
+      }
+    }
+  }
+  return {depth,draw,spray,print,contacts,begin(f,clip=.12){near=clip;focal=f;depth.fill(0);}};
 }

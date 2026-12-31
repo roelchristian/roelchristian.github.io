@@ -454,6 +454,90 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.framebufferTexture2D(FB,DEPTH,T,shadow,0);
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
+  // Resolve depth alone. Keep native antialiasing, the opaque colour buffer
+  // and the existing sun map. The scope uses a different projection.
+  let contact,contactOff=false;
+  function contacts(width,height,fy) {
+    if(contactOff) return;
+    if(!contact) {
+      contact={...program(screenVertex,`
+        uniform highp sampler2D sceneZ;
+        uniform float focal;
+        out vec4 colour;
+        float invZ(ivec2 p){
+          return (1.00002-texelFetch(sceneZ,p,0).r)/.12;
+        }
+        // Reciprocal depth is linear on a plane. Only concave bends
+        // survive the opposing probes. Fade across unrelated silhouettes.
+        float bend(ivec2 p,ivec2 stepUV,float z,float pitch,float reach){
+          float a=invZ(p-stepUV)-z,b=invZ(p+stepUV)-z;
+          float span=max(abs(a),abs(b));
+          return clamp((a+b-.06*pitch)/(pitch+span),0.,1.)*
+            (1.-smoothstep(.23*reach,reach,span));
+        }
+        void main(){
+          ivec2 p=ivec2(gl_FragCoord.xy),size=textureSize(sceneZ,0);
+          float z=invZ(p);
+          if(z<=.025) discard;
+          ivec2 edge=min(p,size-1-p);
+          int border=min(edge.x,edge.y);
+          if(border<1) discard;
+          float pitch=z/focal;
+          int r=min(border,clamp(int(.12*focal*z+.5),1,22));
+          int s=max(1,r/3);
+          float reach=min(.96*z,z*z+30.*pitch);
+          float a=bend(p,ivec2(s,0),z,float(s)*pitch,.36*reach)
+                 +bend(p,ivec2(0,s),z,float(s)*pitch,.36*reach);
+          if(r>s){
+            float b=bend(p,ivec2(r,0),z,float(r)*pitch,.78*reach)
+                   +bend(p,ivec2(0,r),z,float(r)*pitch,.78*reach);
+            a=mix(a,b,.42);
+          }
+          colour=vec4(0.,0.,0.,min(.24,.196*a)*smoothstep(.025,.064,z));
+        }`),fb:gl.createFramebuffer(),tex:gl.createTexture()};
+    }
+    const c=contact;
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(T,c.tex);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,c.fb);
+    function resolve(){
+      gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+    }
+    if(width!==c.w || height!==c.h){
+      c.w=width;c.h=height;
+      gl.drawBuffers([gl.NONE]);
+      gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+      gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      // The default framebuffer may use packed stencil even when stencil
+      // was not requested. Blits require matching underlying formats.
+      contactOff=true;
+      for(const packed of (c.packed===undefined?[true,false]:[c.packed])){
+        gl.texImage2D(T,0,packed?gl.DEPTH24_STENCIL8:gl.DEPTH_COMPONENT24,width,height,0,
+          packed?gl.DEPTH_STENCIL:gl.DEPTH_COMPONENT,packed?gl.UNSIGNED_INT_24_8:gl.UNSIGNED_INT,null);
+        gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,gl.STENCIL_ATTACHMENT,T,packed?c.tex:null,0);
+        gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,DEPTH,T,c.tex,0);
+        if(gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE){
+          resolve();
+          if(gl.getError()===gl.NO_ERROR){c.packed=packed;contactOff=false;break;}
+        }
+      }
+      memory.image(c.tex,width*height*4);
+    } else resolve();
+    gl.bindFramebuffer(FB,null);
+    if(!contactOff){
+      gl.bindVertexArray(null);
+      gl.useProgram(c.p);
+      gl.uniform1i(c.u.sceneZ,2);
+      gl.uniform1f(c.u.focal,height*fy*.5);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.ZERO,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+      commands.drawArrays(gl.TRIANGLES,0,3);
+      gl.disable(gl.BLEND);
+      gl.enable(gl.DEPTH_TEST);
+    }
+    gl.bindTexture(T,reflection);
+  }
   let lastShadow=-Infinity,lastKitchen=-Infinity;
   let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry,shadowFrost;
   function calendar(u) {
@@ -1188,6 +1272,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         drawCoach(camera,fx,fy,lighting,null,origin);
       }
       cart.draw(camera,fx,fy,lighting);
+      if(level>0 && !lightweight && !camera.scope) contacts(width,height,fy);
       // Do not queue a backlog of water frames ahead of a date change.
       if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight),{
         cpu:performance.now()-now,gpu:timer.end(),level:profiles[level].name,

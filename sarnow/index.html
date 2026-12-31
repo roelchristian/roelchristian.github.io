@@ -471,7 +471,7 @@
       const style=new URL(document.querySelector('link[rel=stylesheet]').href);
       const release=style.searchParams.get('v');
       const stamp=Number(address.searchParams.get('retry'));
-      const version='?v=herb1-'+encodeURIComponent(release)+'&coach=2'+'&drohobycz=1885b&garden-flags=1&perron=1&northwalk=2&model=1&jozef=4&birthday=3'+(stamp?'&retry='+stamp:'');
+      const version='?v=herb1-'+encodeURIComponent(release)+'&coach=2'+'&drohobycz=1885b&garden-flags=1&perron=1&northwalk=2&model=1&jozef=4&birthday=3&surfaces=1'+(stamp?'&retry='+stamp:'');
       if(stamp) {
         for(const link of document.querySelectorAll('link[rel=stylesheet]')) {
           const url=new URL(link.href);

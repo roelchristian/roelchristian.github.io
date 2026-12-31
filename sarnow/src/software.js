@@ -609,6 +609,22 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               }
             }
           }
+          // A broad reflection per face keeps the software view free of
+          // diagonal seams between the triangles of a single board.
+          if(far<22) {
+            const wood=roomView && (kind===61 || kind===132 || kind===133);
+            const wax=roomView && kind===65,metal=kind===18 || (roomView && kind===69);
+            const stone=!inside && wet && (kind===16 || kind===13 || kind===51 || kind===27);
+            const paint=!inside && kind===52 && (bytes[a+17]>=bytes[a+16] || bytes[a+17]>173);
+            if(wood || wax || metal || stone || paint) {
+              const nv=nx*forward[0]+ny*forward[1]+nz*forward[2];
+              const sky=smooth(.35+.63*(forward[1]-2*nv*ny));
+              const rim=(1-Math.min(1,Math.abs(nv)))**2;
+              const power=metal?39:wood?19:wax?14:paint?9:27*wet;
+              const shine=power*(.48*sky+.52*rim)*smooth((22-far)/13);
+              r+=shine*ambient[0];g+=shine*ambient[1]*(metal?.76:1);b+=shine*ambient[2]*(metal?.38:1);
+            }
+          }
           if(roomView && feast.treeLit) {
             const k=i*5,dx=xyz[k]-1.84,dy=(xyz[k+1]-palaceFloor-7.48)*1.5,dz=xyz[k+2]+2.12;
             const glow=Math.max(0,1-(dx*dx+dy*dy+dz*dz)/16);
@@ -987,7 +1003,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
         if(!frost && inv>1/19 && cover<1 && !parish) {
           const a=Math.floor(wx*57-wz*33)&255,b=Math.floor(wx*33+wz*57)&255;
-          const tip=turfMap[a+256*b]*smooth((inv-.052)*5);
+          const close=smooth((inv-.16)*9);
+          const tip=(turfMap[a+256*b]*(1+.26*close)-.32*close*turfMap[((a+1)&255)+256*b])*smooth((inv-.052)*5);
           turf=rgb((turf&255)+tip*ambient[0],((turf>>8)&255)+tip*ambient[1],
             ((turf>>16)&255)+tip*.65*ambient[2]);
         }
@@ -1019,7 +1036,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         let q=1;
         if(inv>1/116) {
           const fade=smooth((116-1/inv)/67),edge=4*cover*(1-cover);
-          const grit=inv>.07?shingle(wx,wz)*smooth((inv-.07)*19):0;
+          let grit=inv>.07?shingle(wx,wz)*smooth((inv-.07)*19):0;
+          if(inv>.16 && !frost) {
+            const close=smooth((inv-.16)*9);
+            grit+=close*(.33*grit-.36*shingle(wx+.012,wz-.009)+edge*.55*shingle(wx*.33,wz*.33));
+          }
           const clod=Math.sin(.61*wx+.42*wz);
           if(edge>0) cover=Math.min(1,Math.max(0,cover+edge*fade*(grit/240+.07*clod-.025)*(code>214?.32:1)));
           let mark=0;
@@ -1049,6 +1070,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           ((turf>>16)&255)*a+((road>>16)&255)*q);
       }
     }
+    // Shade the resolved surfaces before aerial perspective and weather.
+    buffer.contacts();
     // Wind-driven shafts cross the silhouette without a seam. Sample the
     // two wind fields once per column, only in the horizon band. Depth
     // excludes nearby geometry, particularly when looking out of a room.

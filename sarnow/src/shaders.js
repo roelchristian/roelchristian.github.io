@@ -810,6 +810,49 @@ const closeFinish=`
 uniform int craftLevel;
 uniform bool detailed;
 ${keepFinish}
+// A separate reflected component keeps the colour of the light on wet
+// stone and paint. Only brass colours the reflection with the metal.
+vec3 surfaceReflection(float id, vec3 N, vec3 view, float d, float grain, inout float direct) {
+  if(d>=24. || interior.w!=0.) return vec3(0.);
+  bool render=id==12. || id==26. || id==30. || id==44. || id==50.;
+  bool masonry=id==13. || id==16. || id==27. || id==51. || id==248.;
+  bool metal=id==18.;
+  if(!render && !metal && id!=52. && !(masonry && weatherFx.y>.001)) return vec3(0.);
+  vec2 q=abs(N.y)>.72?pos.xz:vec2(dot(pos.xz,vec2(N.z,-N.x)),pos.y);
+  float focus=1.-smoothstep(5.,detailed?24.:13.,d);
+  float patchiness=noise(q*(metal?27.:4.)+.36*grain);
+  if(render) {
+    // Raking light breaks across the trowel marks. Old, chalky lime
+    // scatters the light more broadly, even when recently rained on.
+    float chalk=id==50. || id==30. || id==44.?1.:0.;
+    float rake=dot(vec3(N.z,0.,-N.x),sun);
+    float marks=noise(q*vec2(5.,21.)+patchiness)-.5;
+    direct*=1.+focus*((.36-.17*chalk)*rake*marks+.14*grain-.08*chalk);
+    return vec3(0.);
+  }
+  vec3 V=view/max(.001,d), R=reflect(-V,N);
+  float edge=1.-clamp(dot(N,V),0.,1.);
+  float sky=smoothstep(-.12,.56,R.y+.085*grain);
+  float align=clamp(dot(R,sun),0.,1.);
+  if(metal) {
+    float oxide=smoothstep(.29,.78,patchiness+.26*grain);
+    vec3 brass=mix(vec3(1.,.78,.41),vec3(.34,.32,.22),oxide);
+    return focus*brass*(ambientTint*(.11*sky+.075*edge*edge)
+      +beam*direct*mix(.83*pow(align,62.),.23*pow(align,12.),oxide));
+  }
+  float film;
+  if(masonry) {
+    film=weatherFx.y*smoothstep(.12,.8,patchiness+.27*grain)*clamp(.66+.45*N.y,0.,1.);
+  } else {
+    // Shutters and light-painted frames share the timber ID with raw
+    // boards. Use the original paint, before grain and dirt are applied.
+    vec3 c=pigment.rgb;
+    float paint=max(smoothstep(-.02,.04,c.g-c.r),smoothstep(.64,.83,c.g));
+    film=(.075+.43*paint)*(.8+.31*patchiness)+.27*weatherFx.y;
+  }
+  return focus*film*(ambientTint*sky*(.022+.22*edge*edge*edge)
+    +beam*direct*pow(align,masonry?48.:19.)*(masonry?.52:.25));
+}
 vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float light) {
   if(d<68. && abs(p.x-keepOrigin.x)<33. && abs(p.z-keepOrigin.z)<31.) {
     vec3 q=p-keepOrigin;
@@ -822,6 +865,15 @@ vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float l
       if(q.x< -11.7 && q.x> -18.5 && abs(q.z-7.)<1.75)
         c*=.43+.57*smoothstep(-16.,-11.7,q.x);
     }
+  }
+  // Worn limestone along the walking line of the two principal doors.
+  if(id==16. && abs(N.y)>.92 && d<6. && abs(p.x)<1.75 &&
+     ((p.z< -23.9 && p.z> -28.7) || (p.z>1. && p.z<8.))){
+    float grain=noise(p.xz*vec2(19.,39.))-.5;
+    float track=1.-smoothstep(.23,1.68,abs(p.x+.16*sin(p.z*2.))+.23*grain);
+    float wear=track*(1.-smoothstep(4.,6.,d));
+    float scuff=noise(p.xz*vec2(67.,12.)+grain)-.5;
+    c*=1.+wear*(.072+.13*scuff+.064*grain);
   }
   if(!detailed || d>72.) return c;
   float fade=1.-smoothstep(22.,72.,d);
@@ -1064,7 +1116,8 @@ void main(){
   }
   base=mix(base*foliage,vec3(.88,.91,.93),cover)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
-  vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
+  vec3 finish=surfaceReflection(t,N,view,length(view),grit,direct);
+  vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct)+finish;
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(pools>0.) lit=mix(lit,poolLight(pos,view,shadow),pools*.76);
@@ -1854,7 +1907,16 @@ void main(){
     float gleam=pow(max(0.,dot(R,sun)),20.);
     float metal=type==18. ? 1. : step(.59,base.g);
     float polish=.14*smoothstep(-.2,.55,R.y)+.12*pow(1.-min(1.,abs(dot(normalize(view),N))),2.);
-    base+=metal*(vec3(1.,.84,.59)*(polish+.48*gleam*strength))+.055*tex;
+    // Let the close metal response replace the distant approximation.
+    if(type==18. && d<24.) {
+      float close=1.-smoothstep(5.,detailed?24.:13.,d);
+      if(interior.w==0.) metal*=1.-close;
+      else gleam*=1.-close;
+      vec2 face=abs(N.y)>.7?pos.xz:vec2(dot(pos.xz,vec2(N.z,-N.x)),pos.y);
+      float stain=smoothstep(.29,.78,noise(face*27.+.36*tex)+.26*tex);
+      base*=1.-close*stain*vec3(.23,.14,.06);
+    }
+    base+=metal*(vec3(1.,.84,.59)*(polish+.48*gleam*strength*shadow))+.055*tex;
     if(type==19.) base*=1.08+.092*sin(pos.y*2.3)+.033*tex;
   }else if(type==30.){ // Hand-floated chapel and rectory limewash
     vec2 p=vec2(abs(N.x)>.7?pos.z:pos.x,pos.y);
@@ -1903,6 +1965,7 @@ void main(){
     // Smooth beech, riven oak and a damp green wash on shaded root flares.
     float rough=abs(pictureUV.x-1.)<.1?1.:abs(pictureUV.x-2.)<.1?.24:.72;
     base+=rough*(vec3(.17,.145,.114)*(furrow-.5)+.122*curve)+.081*tex;
+    if(d<5.) base=nearBarkRelief(base,p,d,rough,furrow,curve,shadow*strength,N,wetness);
     if(d<46. && pictureUV.x>.5) {
       float nearBark=1.-smoothstep(26.,46.,d);
       float cracks=noise(p*vec2(57.,6.)+vec2(1.62*curve+.24*tex,0.));
@@ -2008,7 +2071,8 @@ void main(){
       }
     }
   }
-  vec3 lit=base*(ambient*ambientTint+beam*direct);
+  vec3 finish=surfaceReflection(type,N,view,d,tex,direct);
+  vec3 lit=base*(ambient*ambientTint+beam*direct)+finish;
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(pools>0.) {
     float grazing=1.-clamp(normalize(view).y,0.,1.);

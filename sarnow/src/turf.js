@@ -44,6 +44,17 @@ export function turfAtlas(w,h,wall) {
 }
 
 export const turfGLSL=`
+// Short, broken scales on the face of a ridge. Follow the same
+// curvature and species response as the longer furrows below.
+vec3 nearBarkRelief(vec3 base,vec2 p,float d,float rough,float furrow,float curve,float light,vec3 N,float wet) {
+  vec2 q=p*vec2(88.,18.)+vec2(curve*2.4,furrow*.53);
+  float plate=noise(q);
+  float lip=noise(q+vec2(.67,.18))-plate;
+  float split=(1.-smoothstep(.21,.43,plate))*(1.-smoothstep(.29,.61,furrow));
+  float rake=dot(sun.xz,abs(N.x)>.7?vec2(0.,1.):vec2(1.,0.));
+  float relief=.22*lip*rake*light+.08*(plate-.5)-split*(.115+.06*wet);
+  return base+rough*relief*(1.-smoothstep(2.2,5.,d));
+}
 vec3 turfDetail(vec3 base,vec2 p,float d,float cover) {
   if(d>46. || cover<.02 || cycle.w>.99) return base;
   // Two unrelated orientations avoid a repeated patch at walking height.
@@ -59,6 +70,15 @@ vec3 turfDetail(vec3 base,vec2 p,float d,float cover) {
   vec3 hue=mix(vec3(.06,.08,.025),vec3(.144,.165,.043),cycle.x);
   vec3 lay=hue*(clump+.58*roots)+vec3(.091,.062,.019)*seed;
   lay+=vec3(.94,1.,.61)*blades*(1.-.38*wet);
+  if(d<5.) {
+    // Pick out overlapping leaf edges with a second, sunward sample.
+    // Mip filtering attenuates the edges at grazing views.
+    vec2 toward=mat2(228.,-104.,104.,228.)*sun.xz*.0046;
+    float nextTip=texture(weather,(mat2(228.,-104.,104.,228.)*q+toward)*texel).g;
+    float cavity=(1.-smoothstep(.17,.39,tips))*(1.-smoothstep(.22,.44,longLeaf));
+    float rim=(tips-nextTip)*smoothstep(.01,.18,solar.y);
+    lay+=(1.-smoothstep(2.3,5.,d))*(vec3(.26,.31,.16)*rim-.056*cavity);
+  }
   lay-=vec3(.091,.078,.037)*wet;
   return base+lay*(1.-smoothstep(18.,46.,d))*cover*(1.-cycle.w);
 }`;

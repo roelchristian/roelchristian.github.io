@@ -89,7 +89,16 @@ vec2 sectionAt(vec2 p) {
 float flint(vec2 p,float d) {
   if(d>38.) return 0.;
   vec2 grit=texture(grain,p*.873).ba-.5;
-  vec2 pieces=texture(grain,mat2(.276,.163,-.163,.276)*p+.019*grit).ba-.5;
+  mat2 lay=mat2(.276,.163,-.163,.276);
+  vec2 uv=lay*p+.019*grit;
+  vec2 pieces=texture(grain,uv).ba-.5;
+  if(d<5.) {
+    // Reuse the aggregate height map for the sunward edges of chips.
+    float relief=texture(grain,uv+lay*sun.xz*.014).b-.5;
+    float rim=(pieces.x-relief)*smoothstep(.01,.16,solar.y);
+    float pit=1.-smoothstep(-.26,-.035,pieces.x);
+    pieces.x+=(1.-smoothstep(2.5,5.,d))*(.74*rim-.19*pit);
+  }
   return (.39*grit.x+.26*grit.y+.29*pieces.x+.18*pieces.y)*(1.-smoothstep(19.,38.,d));
 }
 // Decode the filtered material only on the road. The survey outside
@@ -124,6 +133,16 @@ vec3 roadFinishAt(vec2 p,float d,float forest,float wear,inout float path,vec3 c
   colour+=near*(chip*(.84+.46*broken+.12*kind.x-.35*kind.z)
           +(.095+.083*kind.y)*rough+.075*soil);
   colour-=vec3(.116,.102,.083)*broken*near*(.52+.53*loose+.38*kind.z+.42*weatherFx.y);
+  if(d<5. && broken>.025) {
+    // Isolated stones spill out of the compacted edge and collect in
+    // damp pockets. Keep formal garden borders neatly cut.
+    vec2 scatter=texture(grain,mat2(.21,-.09,.09,.21)*p).ba;
+    float pebble=smoothstep(.56,.76,scatter.x);
+    float focus=broken*loose*(1.-smoothstep(2.3,5.,d))*(1.-cycle.w);
+    path=clamp(path+focus*(.56*pebble-.19*(1.-pebble)),0.,1.);
+    colour+=focus*(pebble*vec3(.19,.17,.14)*(.65+scatter.y)
+             -(1.-pebble)*vec3(.06,.045,.03)*(1.+weatherFx.y));
+  }
   float carriage=max(0.,1.-kind.x-kind.y-kind.z);
   // Village lanes and the main drive already have dedicated rut
   // surveys. Do not superimpose a second pair across their junctions.
