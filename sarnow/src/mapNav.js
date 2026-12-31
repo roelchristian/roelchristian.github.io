@@ -102,10 +102,13 @@ export function navigation(camera,status,stop,events=globalThis.document) {
     }
     if(lastMode!==mode(camera)) return start(target,route.auto);
     const dx=camera.x-origin[0],dz=camera.z-origin[1];
-    if(route.auto && camera.mounted && points.length>1) {
+    // Forward input controls pace on the same line. Deliberate lateral
+    // steering clears heading in main.js and restores free-route trimming.
+    if((route.auto || route.heading!==undefined) && camera.mounted && points.length>1) {
       // Keep the map and distance current without moving the reference
       // line under the horse or jumping to a nearby branch at a fork.
       if(!route.paused && (points[0][0]!==camera.x || points[0][1]!==camera.z)) {
+        origin=[camera.x,camera.z];
         route.legStart??=points[0];
         points[0]=[camera.x,camera.z];
         touch();
@@ -224,7 +227,7 @@ export function routeStep(camera,dt,manual,paused,assisted=false) {
     const [aimX,aimZ]=camera.mounted?ridingAim(camera,route):[dx,dz];
     const delta=Math.atan2(aimX,-aimZ)-camera.yaw;
     const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
-    const turn=Math.min(Math.abs(angle),dt*2.8);
+    const turn=Math.min(Math.abs(angle),dt*(camera.mounted?2.35:2.8));
     camera.yaw+=Math.sign(angle)*turn;
     if(Math.abs(angle)>turn+(camera.mounted?.45:0)) return 0;
     if(distance<(route.best??Infinity)-.01) {

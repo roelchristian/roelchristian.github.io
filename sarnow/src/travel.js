@@ -216,11 +216,31 @@ export function ridingRate(camera,route,dt) {
     // Measure the surveyed bend, even when already banking into the turn.
     const start=i===1 ? route.legStart??points[0] : points[i-1];
     const ax=u-start[0],az=v-start[1];
-    if(!next || ax*(next[0]-u)+az*(next[1]-v)<.92*Math.hypot(ax,az)*Math.hypot(next[0]-u,next[1]-v)) {
+    // A rounded right angle may consist entirely of 10-degree chords.
+    // Compare the incoming tangent with the next few metres as a whole,
+    // including the final part of a turn as the horse straightens out.
+    const span=Math.hypot(ax,az);
+    let turning=false,run=0;
+    for(let j=i+1;j<points.length && run<6 && j<=i+24;j++) {
+      const bx=points[j][0]-points[j-1][0],bz=points[j][1]-points[j-1][1];
+      const len=Math.hypot(bx,bz);
+      if(ax*bx+az*bz<.92*span*len) {turning=true;break;}
+      run+=len;
+    }
+    // Keep the last few short chords at real time even when there
+    // is too little of the arc left to meet the preview threshold.
+    if(!next || turning || (distance<3 && span<1.2 &&
+      ax*(next[0]-u)+az*(next[1]-v)<.995*span*Math.hypot(next[0]-u,next[1]-v))) {
       limit=Math.min(limit,Math.sqrt(1+1.4*Math.max(0,distance-10)));
       break;
     }
     x=u;z=v;
   }
-  return limit;
+  // Do not accelerate the clock while still turning onto the exit.
+  if(route.heading!==undefined && points.length>1) {
+    const [a,b]=route.legStart??points[0],[u,v]=points[1];
+    if((u-a)*Math.sin(route.heading)-(v-b)*Math.cos(route.heading)<.992*Math.hypot(u-a,v-b))
+      limit=Math.min(limit,1);
+  }
+  return Math.min(rate,Math.max(limit,effectiveRate-16*dt));
 }
