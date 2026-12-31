@@ -132,6 +132,13 @@ for(const e of [-5.62,-5.37,-5.12]) {
 // The full length of both cross passages and the aisles around the long table.
 for(const [rise,route] of [
   // Turn either way after entering from the map room.
+  // The paired leaves fold towards the passage. Keep its through route and opposite door clear.
+  [0,[[.1,-29.6],[.1,-32.7],[.1,-30.26],[2.12,-30.26]]],
+  // Walk the full circuit in both directions, including the open passage leaves.
+  ...[false,true].map(reverse=>{
+    const loop=[[-2.52,-30.93],[-2.52,-32.77],[-5.37,-32.77],[-5.37,-30.93],[-2.52,-30.93]];
+    return [0,[[-.04,-30.93],...(reverse?loop.reverse():loop),[-.04,-30.93]]];
+  }),
   [0,[[-5.37,-30.93],[-.04,-30.93]]],
   [0,[[-5.37,-30.93],[-5.37,-29.65],[-2.05,-29.65],[-2.05,-30.93],[-.04,-30.93]]],
   [0,[[-5.37,-30.93],[-6.68,-30.93],[-6.68,-32.67],[-9.75,-32.67],[-9.75,-35.11]]],

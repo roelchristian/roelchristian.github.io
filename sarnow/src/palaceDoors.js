@@ -10,7 +10,8 @@ import {doorHeight} from './palaceRooms.js';
 // denotes a pair. The three broad arches and stair passage stay open.
 const schedule=[
   'N','-','-','S','W','-','EN','-','EN','S','S','N','S','EN',
-  'NW','N','NW','ES','EN','WN','ES','ES','WN','NW',
+  // Divide the 1.46 m family archive opening so the open leaves clear the sorting press.
+  'NW','N','NW','ES','EN','E','ES','ES','WN','NW',
   'SW','S','SW','SW','SW','SW','SW','EN',
   'NW','NW','NW','NE','N','NW','WN','ES','EN','EN','WN','WN',
   'WN','WN','WN','EN','EN','S','NE','N','SW','SW','EN','WN','SW',
