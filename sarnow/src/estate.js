@@ -6,6 +6,7 @@ import {workingRoom} from './workingRooms.js';
 import {worksViews,officeAccess,officeFloor,inOffice} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {forestViews,forestLots,medForestBlocked} from './medForest.js';
+import {lawnGrade} from './playLawn.js';
 import {medBed} from './medWater.js';
 import {medLots,medViews,medBlocked} from './medHoldings.js';
 import {medPins} from './medPlan.js';
@@ -133,7 +134,7 @@ export function terrain(x,z) {
     const ch=channelAt(x,z);
     if(ch&&ch.edge<6)return base;
   }
-  return medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne)));
+  return lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);

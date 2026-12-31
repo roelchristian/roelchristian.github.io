@@ -91,7 +91,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
     if(!target.carriageStop && Math.abs((target.railRise||0)-(camera.railRise||0))<.35 && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
       (!indoor || target.level===palaceLevel(camera.palaceRise))) {
       end();
-      events?.dispatchEvent(new Event('routearrival'));
+      events?.dispatchEvent(new CustomEvent('routearrival',{detail:{auto:route.auto,rate:route.rate}}));
       return;
     }
     if(lastMode!==mode(camera)) return start(target,route.auto);

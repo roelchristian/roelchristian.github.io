@@ -27,6 +27,7 @@ import {palaceFloor} from './palaceThresholds.js';
 import {windFrame} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
+import {household} from './household.js';
 import {createBirds} from './birds.js';
 import {birdRenderer} from './birdRender.js';
 import {wearMask} from './roadWear.js';
@@ -678,6 +679,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   await nextFrame();
   checkContext(gl,'texture upload');
   const getPalace=preparePalace(gl,upload,commands,!lightweight);
+  const staff=household(mesh=>{upload(mesh);return mesh;});
   const birds=createBirds();
   let flock;
   let reflectedView,mirrorDue=false,wasRunning=false;
@@ -874,7 +876,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       season=report;
       gardens=gardenMask(report,minutes/60);
       light=daylight(minutes,day,report);
-      windowLights(light,lights,celebration);
+      windowLights(light,lights,celebration,day);
       const dim=(1-.88*cloud*cloud)*(1-.8*report.storm);
       light.beam=light.beam.map(v=>v*dim);
       light.ambient=light.ambient.map((v,i)=>v*(1-cloud*[.21,.17,.12][i]+heat*[.06,.01,-.06][i]-report.storm*[.31,.28,.22][i]));
@@ -897,6 +899,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       pulse[0]=dx/d; pulse[1]=dy/d; pulse[2]=dz/d;
       for(let i=0;i<3;i++) litAir[i]=light.ambient[i]+bolt.power*(.53+.09*i);
     }
+    const staffDue=staff.update(camera,seconds,minutes,report,still,outdoors);
     const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
     windFrame(report,seconds,!outdoors,breeze);
     travel=drift(seconds,breeze);
@@ -1192,6 +1195,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105),{eye:position,forward,right,up,fx:camera.scope?lens:fx,fy:camera.scope?lens:fy});
       if(showBotany && !reflect) drawBotany(x,z,landscape,yaw,pitch,fx,vegetation.limit,camera.max && !lightweight && !classic);
+      if(!reflect && outdoors) {
+        staff.draw(seconds,still,(mesh,model)=>{
+          gl.uniformMatrix4fv(land.u.model,false,model);
+          draw(mesh);
+        });
+        gl.uniformMatrix4fv(land.u.model,false,resetModel);
+      }
       // Test the skiffs at their current positions. The moving hulls receive
       // the cached shadows but never leave silhouettes at their old moorings.
       for(const boat of boats) {
@@ -1351,7 +1361,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
     const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
-    if(cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    if(staffDue || cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       moreExteriors=false;
       pass(false);
       drawWalker?.();

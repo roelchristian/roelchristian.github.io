@@ -64,7 +64,7 @@ export function buildPleasureGround() {
     for(let i=0;i<24;i++) {
       const a=edge+.089*i+.2*rand(),b=.76+.38*rand(),u=rx*b*Math.cos(a),v=rz*b*Math.sin(a);
       const x=cx+c*u-s*v,z=cz+s*u+c*v;
-      if(!clear(x,z)||openProspect(x,z)||z<89)continue;
+      if(!clear(x,z)||openProspect(x,z)||z<89 || (x>59 && x<95 && z>120 && z<146))continue;
       const y=terrain(x,z),h=.8+rand()*1.54;
       bush(x,y,z,h);
       treeWind('hazel',y,h,()=>{
@@ -119,7 +119,7 @@ const hayBanks=[
   [-25,211,10,3,.28],[-101,196,16,4,1.91],[-144,193,13,3.6,1.36],
   [17,115,12,3.5,.95],[31,134,14,5,.5],[22,155,17,6,1.18],
   [12,192,14,3.7,1.86],[28,207,10,4,.35],[52,225,21,5,1.21],
-  [6,243,14,3,1.69],[29,263,13,5,.44],[69,120,14,4,1.16],
+  [6,243,14,3,1.69],[29,263,13,5,.44],[39,166,12,3.5,1.16],
   [82,149,17,4,.14],[90,191,19,6,1.47],[119,225,18,5,2.12]
 ].map(([x,z,a,b,angle])=>({x,z,a,b,c:Math.cos(angle),s:Math.sin(angle)}));
 

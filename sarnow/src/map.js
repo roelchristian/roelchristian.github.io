@@ -39,6 +39,8 @@ import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER,bridgePoint,southernPromenade,woodlandWalk} from './hillPlan.js';
 import {veteranTrees} from './parkSpecimens.js';
 import {specimens,trialBed,woodLots} from './parkCollection.js';
+import {croquet} from './playLawn.js';
+import {courtBays,chapelBeds} from './residence.js';
 import {breakfast,carpet,breakfastLane} from './houseGardens.js';
 import {groveGroups} from './parkGroves.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
@@ -136,7 +138,7 @@ export const areas={
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,...['breakfast-garden','carpet-bed','tree-nursery'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('palace-prospect'),...['mill-cascade','woodland-bridge','alder-bridge'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
@@ -1571,6 +1573,16 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     }
     const [x,z,a,b]=trialBed;
     if(here(x,z,a+b))rect(x-a/2,z-b/2,a,b,gravel,hedge);
+    if(here(croquet[0],croquet[1],20)){
+      const [u,v,w,d]=croquet;
+      rect(u-w/2,v-d/2,w,d,lawn,hedge);
+    }
+    if(here(81,42,8)){
+      rect(79.35,40.61,3.3,2.69,colours().park.flags,stone);
+      for(const [u,v] of chapelBeds)ellipse(u,v,.68,.45,gravel,hedge,.7);
+    }
+    if(scale>1.2 && here(0,-25,10) && tubsOutside(camera))
+      for(const [u,v] of courtBays)ellipse(u,v,.55,.55,hedge,stone,.65);
     if(here(breakfast[0],breakfast[1],19)){
       line(breakfastLane,gravel,Math.max(1,1.6*scale));
       ellipse(...breakfast,null,gravel,Math.max(1,1.5*scale));

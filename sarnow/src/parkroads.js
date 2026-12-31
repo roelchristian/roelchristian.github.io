@@ -214,5 +214,10 @@ export const woodlandPromenades=[
 // Protect the centre and keep the two old files of limes on its edges.
 export function clearVista(x,z) {
   if(z<95 || z>645) return false;
-  return Math.abs(x+7*z/641)<(z>600?8:6);
+  if(Math.abs(x+7*z/641)<(z>600?8:6))return true;
+  if(z>340)return false;
+  // Two oblique gaps either side of the fountain and the view between
+  // the lawn clumps from the west windows of the north corner suite.
+  return Math.abs(Math.abs(x)-4.65-.026*(z-8.15))<4.75 ||
+    Math.abs(x+39.21+.052*z)<5.7;
 }

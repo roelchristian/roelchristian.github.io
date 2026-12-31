@@ -1,5 +1,6 @@
 // Private garden below the chapel and the carpet by the glasshouses.
 // The map takes its measurements from the same ovals as the planting.
+import {croquet} from './playLawn.js';
 import {register} from './exteriorDetail.js';
 import {trees,terrain} from './estate.js';
 import {box,ring,tri,quad,surface,tint,TAU,randomStream,sideLimb,treeWind} from './mesh.js';
@@ -99,7 +100,7 @@ function floweringStool(x,z,y,h,col,rng){
   for(let j=0;j<12;j++){
     const a=j*2.4+x,r=(.12+.43*rng())*h;
     const X=x+r*cos(a),Z=z+r*sin(a),Y=y+h*(1.12+.13*rng())-.62*r;
-    for(const t of [a,a+1.57]){
+    for(const t of (j%3===0?[a]:[a,a+1.57])){
       const b=.092*cos(t),d=.092*sin(t);
       tri([X-b,Y,Z-d],[X+b,Y,Z+d],[X+b*.48,Y+(col===0xf5edd9?.102:.23),Z+d*.4],
         tint(col,.74),col,tint(col,1.16));
@@ -125,6 +126,33 @@ function breakfastGarden(g,rng){
     sward(u,g(u,v),v,.04+.027*rng());
   }
   coffee(x,z,g(x,z),g);
+  // A weighted standard remains when the striped awning is furled.
+  // Put the pole outside the chairs' travel and the cross-walk.
+  const X=x+.86,Z=z-.99,y=g(X,Z);
+  surface(102);
+  ring(X,y-.046,Z,.254,.149,.164,0x294439,8);
+  ring(X,y+.103,Z,.032,2.53,.023,0x816043,5);
+  trees.push([X,Z,.47,true]);
+  gardenSurface(24,'summerShade');
+  const canopy=(i,r,h)=>[X+r*cos(i*TAU/12),y+h,Z+r*sin(i*TAU/12)];
+  for(let i=0;i<12;i++){
+    const u=canopy(i,1.63,2.17),v=canopy(i+1,1.63,2.17);
+    tri([X,y+2.63,Z],u,v,i%2?0xe5dab7:0x869b88);
+    tri(u,v,canopy(i+.5,1.575,2.045),i%2?0xc7b99d:0x6a8370);
+  }
+  surface(102);
+  const U=x-2.41,V=z-1.32;
+  const board=(u,h,v)=>[U+u,y+h,V+v];
+  box(U,y+.754,V,.665,.029,.41,0x805839);
+  for(const k of [-.154,.154])for(const s of [-1,1]){
+    quad(board(s*.29,0,k),board(s*.243,0,k),board(-s*.196,.754,k),board(-s*.243,.754,k),0x745333);
+    quad(board(s*.265,0,k-.017),board(s*.265,0,k+.017),board(-s*.22,.754,k+.017),board(-s*.22,.754,k-.017),0x5b402d);
+  }
+  trees.push([U,V,.68,true]);
+  gardenSurface(24,'reading');
+  ring(U,y+.784,V,.163,.031,.185,0xbdb59c,8);
+  for(let i=0;i<4;i++) ring(U+.097*cos(i*1.57),y+.814,V+.093*sin(i*1.57),.059,.072,.029,i%2?0x9d5324:0xc79740,5);
+  surface(0);
   // Retain the old trees at the east end, leave both the gravel approach
   // and the westward view between the flowering shrubs open.
   for(const [u,v,h] of [[94,76,2.1],[92.2,73,1.55],[91,71,2.1],[87,68.4,1.5],
@@ -142,11 +170,12 @@ function carpetBed(g,rng){
   // Silver santolina borders, alternating burgundy and yellow foliage,
   // and a central echeveria rosette. Bare tilth after the plants are lifted.
   gardenSurface(3,'summer');
-  oval(g,carpet,48,[[.976,.06],[.936,.17,0x557341],[.86,.21,0xbac6a7],[.8,.195,0x5f7532],
+  oval(g,carpet,42,[[.976,.06],[.936,.17,0x557341],[.86,.21,0xbac6a7],[.8,.195,0x5f7532],
     [t=>.601+.139*cos(6*t),.235,0x8a3438],[t=>.51+.139*cos(6*t),.24,0xe3c767],
     [.34,.248,0x72303a],[.24,.276,0xa2ad62],[.17,.255,0x4c6042],[0,.318,0x879f81]]);
   for(let i=0;i<122;i++){
     const t=i*2.4,r=.55+.14*cos(6*t)+.05*rng(),u=x+a*r*cos(t),v=z+b*r*sin(t),y=g(u,v)+.21;
+    if(i%4===0)continue;
     tri([u-.073,y,v],[u+.079,y,v+.052],[u+.033,y+.083,v-.031],0xab9441,0xd4b550,0xf3d777);
   }
   for(let i=-5;i<=5;i++)trees.push([x+i*1.08,z,(b+.33)*Math.sqrt(1-(i/6.3)**2),'fixture']);
@@ -219,10 +248,11 @@ function lawnGroups(g,rng){
   for(const [u,v,c] of [[63,110,0xe7c0cd],[65,112,0xf5edd9],[67,113,0xb197ca],
     [91,117,0xf5edd9],[90,119,0xe1bd5c],[89,121,0xe1bd5c],[85,122,0xf5edd9]])
     floweringStool(u,v,g(u,v),1.5+rng(),c,rng);
+  playingGreen(g);
   // A temporary family croquet setting with painted hoops and ash mallet.
   gardenSurface(24,'reading');
   const ivory=0xe6dabc;
-  for(const [u,v] of [[76,95],[76,100],[90,99],[90,104],[80,98.7],[86,100.3]]){
+  for(const [u,v] of [[66,127],[66,139],[88,127],[88,139],[71.5,133],[82.5,133]]){
     const Y=g(u,v);
     for(const d of [-.073,.073]){
       const z=v+d;
@@ -232,21 +262,48 @@ function lawnGroups(g,rng){
     quad([u,Y+.31,v-.083],[u,Y+.31,v+.083],[u,Y+.33,v+.083],[u,Y+.33,v-.083],ivory);
     quad([u-.01,Y+.32,v-.083],[u-.01,Y+.32,v+.083],[u+.01,Y+.32,v+.083],[u+.01,Y+.32,v-.083],ivory);
   }
-  for(const [X,Z,c] of [[78,98,0x913c32],[81,99,0x21466c],[86,100,0xe3c478]]){
+  for(const [X,Z,c] of [[67,127.5,0x913c32],[73,130,0x21466c],[82,132.7,0xe3c478],[85,137,0x25221f]]){
     const Y=g(X,Z);
     ring(X,Y,Z,.014,.053,.053,c,8,1,false);
     ring(X,Y+.053,Z,.053,.051,.012,c,8);
   }
-  const low=g(78.5,97.57),high=g(78.5,98.42);
-  const corner=(side,end,h)=>[78.5+side*.014,(end?high:low)+.018+h,end?98.42:97.57];
+  for(let i=0;i<4;i++)ring(77,g(77,133)+.126*i,133,.026,.126,.026,[0x244876,0xaf3832,0x26201b,0xdbc06a][i],5,1,i===3);
+  const low=g(67.5,126.57),high=g(67.5,127.42);
+  const corner=(side,end,h)=>[67.5+side*.014,(end?high:low)+.018+h,end?127.42:126.57];
   for(const side of [-1,1])quad(corner(side,0,0),corner(side,1,0),corner(side,1,.028),corner(side,0,.028));
   quad(corner(-1,0,.028),corner(1,0,.028),corner(1,1,.028),corner(-1,1,.028));
-  box(78.5,high,98.42,.235,.072,.079,0x85562e);
-  register([78.5,high,98.42],.5,()=>{
+  box(67.5,high,127.42,.235,.072,.079,0x85562e);
+  register([67.5,high,127.42],.5,()=>{
     gardenSurface(24,'reading');
-    for(const s of [-1,1])box(78.5+.094*s,high-.001,98.42,.012,.075,.081,0x403a32);
+    for(const s of [-1,1])box(67.5+.094*s,high-.001,127.42,.012,.075,.081,0x403a32);
     surface(0);
   });
+}
+
+function playingGreen(g){
+  const [x,z,w,d]=croquet;
+  const point=(u,v,h=.017)=>[u,g(u,v)+h,v];
+  surface(3);
+  for(let i=0;i<20;i++){
+    const u=x-w/2+i*w/20,v=u+w/20;
+    quad(point(u,z-d/2),point(u,z+d/2),point(v,z+d/2),point(v,z-d/2),
+      i%2?0x889850:0x809047);
+  }
+  // Turf lips beside a narrow stone-filled drain and a small iron grate.
+  surface(16);
+  const a=z+d/2+.26;
+  quad(point(x-w/2,a),point(x+w/2,a),point(x+w/2,a+.12),point(x-w/2,a+.12),0xa1997a);
+  for(let j=0;j<7;j++){
+    const u=x-.18+j*.06;
+    quad(point(u,a,.023),point(u+.032,a,.023),point(u+.032,a+.12,.023),point(u,a+.12,.023),0x3f4034);
+  }
+  // White boundary pegs are put away with the rest of the equipment.
+  gardenSurface(24,'reading');
+  for(const i of [-1,1])for(const j of [-1,1]){
+    const X=x+i*w/2,Z=z+j*d/2,Y=g(X,Z);
+    ring(X,Y,Z,.019,.31,.017,0xdacfa8,4,1,false);
+    tri([X,Y+.31,Z],[X+i*.235,Y+.253,Z+.024],[X,Y+.17,Z],i>0?(j>0?0x275276:0x912d23):(j>0?0xe6bb49:0x2c2523));
+  }
 }
 
 export function buildHouseGardens(ground=terrain){
@@ -254,6 +311,22 @@ export function buildHouseGardens(ground=terrain){
   breakfastGarden(ground,rng);
   carpetBed(ground,rng);
   embroidery();
+  // A deposit on the damp inside face of the coping and a few leaves
+  // trapped along the quieter side of the basin after the autumn gales.
+  const rim=terrain(0,51)+.051;
+  const polar=(a,r,h)=>[r*cos(a),rim+h,51+r*sin(a)];
+  surface(16);
+  for(let i=0;i<26;i++){
+    const a=i*2.4,d=.02+.065*(.5+.5*cos(i));
+    tri(polar(a,3.888,.589),polar(a+d,3.888,.589),
+        polar(a+.46*d,3.888,.602+.031*Math.abs(sin(i))),0xbbb59c);
+  }
+  gardenSurface(3,'autumn');
+  for(let i=0;i<18;i++){
+    const a=2.3+.012*i+.2*sin(i),r=3.71+.13*cos(4*i);
+    tri(polar(a,r,.601),polar(a+.03,r+.033,.601),polar(a+.018,r-.038,.61),
+        i%2?0xb8893d:0x915d2b);
+  }
   lawnGroups(ground,rng);
   surface(0);
 }

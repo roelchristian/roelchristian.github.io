@@ -1,5 +1,6 @@
 // West bank, in metres south and west of the palace. The long seat
 // faces back across the lake, on the uphill edge of the middle walk.
+import {house,toHill} from './grounds.js';
 import {register} from './exteriorDetail.js';
 import {terrain,shore,trees,treeWithin} from './estate.js';
 import {estateTree} from './estateTrees.js';
@@ -79,6 +80,29 @@ function rootFan(x,z,ground){
 
 export function buildLakeWalks(ground=terrain){
   oakSeat(ground);
+  // The shaded end of the northern bench opposite the reader's gazette.
+  // Summer-only linen, an open watercolour album and a pair of brushes.
+  gardenSurface(24,'reading');
+  const p=(u,h,v)=>{
+    const [x,z]=toHill(-15.3+u,11.37+v);
+    return [x,house.floor-.12+h,z];
+  };
+  box(...p(-.47,.468,.005),.638,.079,.414,0xd9cbb1,house.angle);
+  for(const u of [-.73,-.69,-.25,-.21])
+    quad(p(u,.549,-.19),p(u+.016,.549,-.19),p(u+.016,.549,.2),p(u,.549,.2),0x6e8286);
+  box(...p(.37,.464,0),.52,.031,.309,0x674536,house.angle);
+  for(const side of [-1,1]){
+    const x=.37+.126*side;
+    box(...p(x,.495,0),.245,.011,.287,0xe7debf,house.angle);
+    for(let j=0;j<4;j++){
+      const a=.11-j*.043;
+      tri(p(x-.105,.509,a),p(x+.106,.509,a),p(x+.033*Math.cos(j),.509,a-.045),
+        [0x99a696,0x9b8772,0x849264,0x9fbcc4][j]);
+    }
+    const x0=.71+.041*side;
+    quad(p(x0-.005,.48,-.135),p(x0+.005,.48,-.135),p(x0+.022,.48,.135),p(x0+.013,.48,.135),0x735438);
+  }
+  surface(0);
   const random=randomStream(188507);
   // A tall left-hand frame and a lower flowering stool across the gap.
   for(const [x,z,h,kind] of [[-17,634,16,'oak'],[3,632,2.8,'dogwood'],

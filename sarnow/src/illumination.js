@@ -22,10 +22,19 @@ export function landscapeLights() {
     return new Float32Array(local.slice(0,capacity).flat());
   };
 }
+// Keep named household routines out of the anonymous village draw.
+const domestic=new Set([11,15,16,21,24,26,36,43,47,53,55,56,58,59,60]);
+const ordinary=Array.from({length:60},(_,i)=>i+1).filter(id=>!domestic.has(id));
 export function roomAt([x,y,z],occupancy=.43) {
   const n=Math.sin(37.51*x+91.39*y+64.17*z)*19853.93;
   const r=(n-Math.floor(n))/occupancy;
-  return r<1 ? 1+Math.floor(60*r) : 0;
+  // The lodge shutter looking directly along the drive, the summer
+  // villa on the northern lawn, and occasional stable casements.
+  if(Math.abs(x+464)<.7 && Math.abs(z+29)<.65)return 55;
+  if(Math.abs(x+130)<38 && Math.abs(z-111.3)<26)return r<1?59:0;
+  if((Math.abs(x-61)<8 && Math.abs(z+94.2)<12 ||
+      Math.abs(x-112)<19 && Math.abs(z+64.4)<9) && r<1)return 60;
+  return r<1 ? ordinary[Math.floor(ordinary.length*r)] : 0;
 }
 
 // Group the casements of a room together. Use the same survey coordinates
@@ -69,7 +78,7 @@ function fade(start,end,x) {
   const t=Math.min(1,Math.max(0,(x-start)/(end-start)));
   return t*t*(3-2*t);
 }
-export function windowLights({hour,dusk},rgb=new Float32Array(61*3),celebration=false) {
+export function windowLights({hour,dusk},rgb=new Float32Array(61*3),celebration=false,day=180) {
   // Slot zero is reserved for the palace. Ordinary unassigned windows
   // still return black in windowLight, including neighbouring houses.
   rgb[0]=celebration?.91:0;
@@ -86,6 +95,29 @@ export function windowLights({hour,dusk},rgb=new Float32Array(61*3),celebration=
     rgb[3*id+1]=level*(.55+.16*seed);
     rgb[3*id+2]=level*(.22+.14*seed);
   }
+  // Ease both ends of each occupation. Morning work starts before
+  // sunrise in winter. The entrance watch survives the last carriage.
+  const use=(id,from,to,power,rise=0,finish=0)=>{
+    const band=(a,b,h)=>fade(a-.2,a,h)*(1-fade(b,b+.25,h));
+    const work=band(from,to,evening)+(rise?band(rise,finish,hour):0);
+    const level=power*work*fade(.015,.5,dusk);
+    rgb[id*3]=level;rgb[id*3+1]=level*.63;rgb[id*3+2]=level*.29;
+  };
+  use(11,16,21.75,.52,5,7.5); // pantry
+  use(15,16,21,.38,5.5,8);    // servants' hall
+  use(16,17,20.75,.68,7,9);   // small dining room
+  use(21,21,23.75,.36,7,8);   // corner bedroom
+  use(24,16.5,21,.39);         // garden hall
+  use(26,17.75,20.5,.84);      // great dining room
+  use(36,20,22.5,.45);         // saloon after dinner
+  use(43,17,22,.43);
+  use(47,16,24.25,.54);        // library
+  use(53,18,22.5,.37);
+  use(55,16,30,.47);           // gate lodge
+  use(56,16,22.5,.48,5.5,7.5);
+  use(58,15.5,31.5,.24);       // watch light
+  use(59,17.5,21.25,day>=122&&day<=278?.51:0);
+  use(60,16,20.75,.37,4.75,7.25);
   return rgb;
 }
 

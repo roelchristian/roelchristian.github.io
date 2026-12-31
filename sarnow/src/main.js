@@ -12,6 +12,7 @@ import {railHeight} from './railFloors.js';
 import {setMarketDay} from './market.js';
 import {stationBlocked} from './stationPlan.js';
 import {walkingCamera} from './jozefWalk.js';
+import {excursions} from './excursions.js';
 import {setupJourney} from './journey.js';
 import {travelModes} from './travelModes.js';
 import {carriageControls} from './carriage.js';
@@ -200,6 +201,11 @@ camera.travelPaces=()=>pads.paces();
 camera.travelWeather=()=>clock?.weather;
 camera.travelTouch=()=>touch;
 const journey=setupJourney(camera,coach,pads,modes,ride);
+const outings=excursions(camera,modes,resetInput,depart,point=>{
+  riding=false;
+  go(point);
+  coach.step(0,true,false,true);
+},()=>clock);
 function syncRide() {
   const afloat=!!camera.boat;
   camera.footOnly=undefined;
@@ -462,7 +468,7 @@ $('#help').onclick=help;
 window.addEventListener('blur',resetInput);
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
-  if(scope.active) return;
+  if(scope.active || outings.open()) return;
   if(crossingMap) {e.preventDefault();return;}
   if(journal.open) {
     if(e.code==='KeyJ' && !e.repeat) journal.close();
@@ -579,7 +585,7 @@ function step(dt,still) {
   motion.actualSpeed=0;
   flight.update(survey && !journal.open && !modes.open() && !dialog.open && !plan.open &&
     !settingsDialog.open && !crossingMap && !document.hidden);
-  if(journal.open || modes.open()) return;
+  if(journal.open || modes.open() || outings.open()) return;
   if(camera.stair) {
     if(!dialog.open && !plan.open && !settingsDialog.open && !camera.mapRoute?.paused) {
       const walk=camera.stair.castle?walkCastleStair:camera.stair.tower?walkTower:camera.stair.chapel?walkLoftStair:walkStair;
@@ -665,6 +671,7 @@ function step(dt,still) {
 
 // Survey metres east and south, then the direction of the view.
 const palaceViews={
+  'saloon-lake':[-10.94,0,Math.PI,-.06,true],
   'main-passage':[.04,1.92,1.55,.064,true],
   'state-arms':armsView,
   'state-landing':[5.595,-12.25,-Math.PI/2,-.18,true],
@@ -1172,6 +1179,7 @@ async function openTour(recovery,webgl,progress,recover) {
     return;
   }
   updateMap.restore(saved?.map,survey);
+  if(!restored && !showJournal && !plan.open) outings.arrive(entry);
   const updateTime=timeControls(clock,changeSetting);
   const updateReadings=journeyReadings(ground);
   const angelus=createAngelus(camera),events=estateEvents(clock,angelus);
@@ -1232,7 +1240,7 @@ async function openTour(recovery,webgl,progress,recover) {
     }
     journey.tick();
     const travelling=camera.carriage || camera.mapRoute;
-    const held=travelling && (travelling.paused || modes.open() || journal.open || plan.open ||
+    const held=travelling && (outings.open() || travelling.paused || modes.open() || journal.open || plan.open ||
       dialog.open || settingsDialog.open || scope.active || crossingMap);
     const rate=held?0:camera.carriage?.rate??(camera.mapRoute && !camera.boat?(camera.mapRoute.effectiveRate??1):undefined);
     const minutes=clock.tick(rate);

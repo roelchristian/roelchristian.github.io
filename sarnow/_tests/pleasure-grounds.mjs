@@ -12,7 +12,7 @@ import {collectExteriors} from '../src/exteriorDetail.js';
 import {gardenMask} from '../src/gardenYear.js';
 import {sceneBlocks,localMesh} from '../src/mesh.js';
 
-test('Garden additions fit the static vertex budget and leave all four arrivals open',()=>{
+test('Garden additions fit the static vertex budget and leave the garden arrivals open',()=>{
   let blocks;
   const cells=collectExteriors(()=>{blocks=sceneBlocks(()=>{
     buildHouseGardens();buildLakeWalks();buildParkCollection();
@@ -38,7 +38,7 @@ test('Garden additions fit the static vertex budget and leave all four arrivals 
 
   // Test the actual calendar tags packed into the service and hoop meshes.
   const dry={day:180,temp:18,sky:[0,0,0]},rain={...dry,sky:[0,1,0]};
-  const morning=gardenMask(dry,9),wet=gardenMask(rain,9),night=gardenMask(dry,21);
+  const noon=gardenMask({...dry,temp:24},12),morning=gardenMask(dry,9),wet=gardenMask(rain,9),night=gardenMask(dry,21);
   const found=new Set();
   for(const {data} of blocks){
     const {xyz,bytes,count}=data;
@@ -46,14 +46,20 @@ test('Garden additions fit the static vertex budget and leave all four arrivals 
       const tag=bytes[i*20+15]-256;
       if(bytes[i*20+19]!==24 || tag> -64 || tag< -94)continue;
       const x=xyz[i*5],z=xyz[i*5+2];
+      if(Math.abs(x-84.86)<1.7 && Math.abs(z-80.01)<1.7 && xyz[i*5+1]>23){
+        const bit=1<<(-64-tag);
+        assert.ok((bit&noon) && !(bit&morning) && !(bit&wet) && !(bit&night));
+        found.add('shade');
+        continue;
+      }
       if(Math.abs(x-84)<.65 && Math.abs(z-81)<.65)found.add('porcelain');
-      else if(Math.abs(x-76)<.1 && Math.abs(z-95)<.1)found.add('hoop');
+      else if(Math.abs(x-66)<.1 && Math.abs(z-127)<.1)found.add('hoop');
       else continue;
       const bit=1<<(-64-tag);
       assert.ok((bit&morning) && !(bit&wet) && !(bit&night));
     }
   }
-  assert.equal(found.size,2);
+  assert.equal(found.size,3);
   for(const v of gardenPlaces){
     const i=views.indexOf(v);
     assert.ok(i>=0 && canStand(v.x,v.z),v.label);
@@ -82,4 +88,13 @@ test('Pedestrian diversions rejoin the lakeside drive above water',()=>{
     }
   }
   assert.ok(length>400 && length<500);
+});
+
+test('The breakfast furniture sits level and the croquet green drains towards the west',()=>{
+  for(let x=80.5;x<=87.5;x+=.5)for(let z=78.5;z<=83.5;z+=.5)
+    assert.ok(Math.abs(terrain(x,z)-21.11)<1e-6);
+  for(let x=62;x<=92;x+=.5)for(let z=123;z<=143;z+=.5){
+    assert.ok(Math.abs(terrain(x,z)-(18.24-.002*(z-133)))<1e-6,[x,z].join(','));
+    assert.ok(canStand(x,z),[x,z].join(','));
+  }
 });

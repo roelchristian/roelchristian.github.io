@@ -1,3 +1,4 @@
+import {gardenSurface} from './gardenYear.js';
 import {register} from './exteriorDetail.js';
 import {yardWall,yardHead,gardenWalk} from './estateJoinery.js';
 // The two galleries share the collection with the summer parterre.
@@ -372,7 +373,39 @@ function stage({x,z,w,d,variant:k,site},y,rand) {
   for(const side of [-1,1]) for(let i=0;i<Math.floor(d/.57);i++) {
     const u=x+side*k*.25,v=z-d*.5+.34+i*.57,h=y+(side>0?1.07:.74);
     pot(u,h,v,.178);
-    rosette([u,h+.25,v],.31+.14*rand(),rand);
+    const size=.31+.14*rand();
+    if(site.key==='wing' && side<0 && (i===2||i===4||i===6)){
+      // One cool bench of camellias, one of warm-house orchids. Keep
+      // the random stream for all the surrounding pots unchanged.
+      const seed=rand();
+      for(let j=0;j<12;j++)rand();
+      const base=[u,h+.25,v],H=i===6?.37:.66+.14*seed;
+      const top=point(base,seed*TAU,.066,H);
+      rod(base,top,.013,0x6c4b31);
+      for(let j=0;j<10;j++){
+        const a=j*2.4+seed,t=flowerHouse?.035*j:.26+j*.068;
+        const mid=base.map((v,n)=>v+t*(top[n]-v));
+        const span=size*(flowerHouse?.72:.39)*(1-.04*j);
+        const tip=point(mid,a,span,flowerHouse?-.073:.047);
+        for(const side of [1,-1])
+          tri(mid,point(mid,a,span*.59,.065,side*span*.25),tip,side<0?0x234c2b:0x3b6544);
+      }
+      // A pruned specimen is held over in each run of three.
+      if(i===6)continue;
+      gardenSurface(3,flowerHouse?'earlyCrop':'frameWinter');
+      for(let k=0;k<3;k++){
+        const head=point(top,k*2.4,.04,-.081*k);
+        const colour=flowerHouse?(k%2?0xd28db3:0xf2dbca):i===2?0xc34457:0xffeddb;
+        for(let j=0;j<7;j++){
+          const a=j*TAU/7,L=flowerHouse?.103:.073;
+          tri(head,point(head,a,L,.038,.027),point(head,a+.64,L*.81,.006,-.016),
+            0xe6ab46,colour,tint(colour,.87));
+        }
+      }
+      surface(0);
+      continue;
+    }
+    rosette([u,h+.25,v],size,rand);
     if(i%3 && !(flowerHouse && i%3===1)) continue;
     const a=[u,h+.24,v],b=[u+.07,h+.83,v+.04];
     rod(a,b,.012,0x46542a);
