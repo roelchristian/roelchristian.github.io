@@ -44,6 +44,10 @@ const sheets=[[-960,-537,560,1008,0,.64],[0,-388,315,371,.64,.36]];
 // Tyre sweeps on existing hardstanding only. These are marks left by
 // turning carts, never extra roads for the riding or map graph.
 const yardTracks=[
+  // The three coach doors face the open turning space across the yard.
+  [[88,-106],[89,-111],[92,-116],[97,-119],[102,-120.33],[109,-120.33]],
+  [[88,-119],[89,-125],[92,-130],[97,-133.5],[102,-135],[109,-135]],
+  [[88,-136],[90,-142],[94,-146],[99,-149],[104,-149.67],[109,-149.67]],
   [[37,-278],[41,-282],[47,-284],[55,-284],[60,-287],[61,-293],[58,-297],[52.6,-298]],
   [[38,-279],[33,-282],[30,-288],[29,-296],[32,-300],[38,-301],[43,-298]],
   [[94,-278],[100,-277],[105,-274],[108,-270],[109.67,-264]],
@@ -91,6 +95,17 @@ export function wearMask(walks,size) {
   for(const route of [...villageRoads,...housePaths,...edgeRoads,[upperRoad,7.6],[lowerRoad,7.6]]) stroke(route,sheets[0]);
   for(const route of farmRoads) stroke(route,sheets[1]);
   for(const points of yardTracks) stroke([points,3.1],sheets[1]);
+  // The entrance by the hitching rails is approached at an angle.
+  for(const points of [
+    [[68,-86.87],[76,-87],[81,-86],[87,-83]],
+    [[68,-94.2],[77,-94],[82,-92],[88,-87]],
+    [[68,-101.53],[75,-101.5],[81,-103],[88,-106]],
+    [[68,-113.9],[75,-113],[83,-114],[88,-116]],
+    [[68,-122.7],[73,-121.4],[81,-121],[88,-123]],
+    [[68,-131.5],[76,-131],[83,-129],[88,-126]],
+    [[68,-140.3],[74,-140],[81,-138],[88,-134]],
+    [[68,-149.1],[77,-150],[83,-149],[88,-145]]
+  ]) stroke([points,1.65],sheets[1]);
   for(const points of [[[131,-279],[132,-276],[134,-274]],[[120,-266],[123,-269],[127,-271],[134,-273]]])
     stroke([points,1.2],sheets[1]);
   return packed;

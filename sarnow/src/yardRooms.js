@@ -133,6 +133,20 @@ export function yardLight(p) {
       wash(x,z,w,d,1.48,3,.82);
     for(let i=0;i<n;i++) for(const j of [i,n*(n-1)+i,n*i,n*i+n-1]) data[4*j+3]=0;
   }
+  if(p.id==='coach'||p.id==='harness') {
+    const coach=p.id==='coach';
+    for(const door of p.doors) {
+      const {x,z,dx,dz,width}=opening(p,door);
+      const depth=width<2?1.36:coach?7.55:3.68;
+      for(const s of width<2?[0]:[-1,1]) {
+        const a=s*(coach?.9:.16);
+        wash(x-p.x-dx*depth/2+dz*a,z-p.z-dz*depth/2+dx*a,
+          dx?depth:.12,dz?depth:.12,coach?.49:.64,0,coach?.52:.31);
+      }
+    }
+    for(const [name,x,z,w,d] of p.items)
+      if(name==='bench') wash(x-Math.sign(x)*1.03,z,.39,d-.34,.82,0,.47);
+  }
   // Re-use the floor shadow channel for broad stains. Keep window alpha
   // and the smithy heat field independent of dirt at the door.
   if(p.kind) {

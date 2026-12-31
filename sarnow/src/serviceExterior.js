@@ -208,6 +208,19 @@ function studRange(plan,y,h,frame) {
       f.bay(b[1],.04,d/2,b[2],h-.95,1,'barn');
       gateIron(f,b[1],d/2,b[2],h-.95,1);
       threshold(at(b),0,b[2],1.3);
+      // Boot scuffs at the saddlery, hoof wear on the working stable.
+      const {p:pt}=at(b),rnd=randomStream(Math.round((x+b[1])*1801+z));
+      const floor=(a,v)=>pt(a,.089-.045*(v-.094)/1.206,v);
+      for(let j=0;j<36;j++) {
+        const a=(rnd()-.5)*(plan.id==='harness'?1.12:1.87),v=.32+.74*rnd();
+        tri(floor(a-.022,v),floor(a+.018,v+.052),floor(a+.03,v-.15),j%4?0x907c62:0xcbb79b);
+      }
+      for(const s of pair) for(let j=0;j<12;j++) {
+        const t=s*(.17+rnd()*1.81);
+        tri(pt(t,.058,.08),pt(t+.062,.058,.08),pt(t+.012,.11+rnd()*.115,.08),0x483125);
+        const a=s*(b[2]/2+.08),h=.48+.56*rnd();
+        tri(pt(a-.046,h,.194),pt(a+.021,h+.03,.194),pt(a+.006,h+.09,.194),0xae8053);
+      }
     }
   }
   const rear=sideOn?elevation(x,y,z-d/2,'z',-1):elevation(x+back*w/2,y,z,'x',back);

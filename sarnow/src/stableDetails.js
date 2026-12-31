@@ -2,6 +2,7 @@
 // Opposite, the coach house has three bays. The joinery, tack and cart
 // are interpretations of the uses given on the plan.
 import {ring,quad,tri,TAU,tint,randomStream,surface} from './mesh.js';
+import {register} from './exteriorDetail.js';
 import {yardLamp} from './yardDetails.js';
 
 const iron=0x343631, oak=0x875830, ash=0xc49560, stone=0xc5b39c;
@@ -126,6 +127,7 @@ function range(x,z,length,depth,h,n,coach,terrain,frame,rnd) {
     quad(edge(0),edge(width),end(width),end(0),iron);
     for(let j=0;j<width-.05;j+=.108)
       quad(edge(j,.006),edge(j+.037,.006),end(j+.037,.006),end(j,.006),0x787269);
+    wornEntry(p,u,width,coach,top,edge);
     if(i===n-1) continue;
     const a=u+pitch/2;
     for(const d of coach?[-1.68,1.68]:[0]) {
@@ -150,6 +152,11 @@ function range(x,z,length,depth,h,n,coach,terrain,frame,rnd) {
     const a=s*(length/2-.23);
     for(let i=0;i<6;i++) block(a,.42+i*.49,.069,i%2?.59:.42,.42,.113,stone);
     const b=a-s*.55;
+    // A damp fan below the downpipe, with a few washed-out joints.
+    for(let j=-5;j<=5;j++) {
+      const t=b+j*.083,top=.44+(.53+.076*Math.cos(j*31))*(1-Math.abs(j)/6);
+      tri(p(t,.412,.014),p(t+.121,.412,.014),p(t+.04,top,.014),j%2?0xb79673:0xbb9c79);
+    }
     ring(...p(b,-.46,.31),.084,h+.23,.084,lead,6);
     block(b,h-.26,.28,.29,.23,.34,lead);
     for(const h of [.68,2,3.27]) block(b,h,.19,.21,.074,.46,iron);
@@ -218,23 +225,131 @@ export function buildStableDetails(tree,terrain,frame) {
       loop({p},u,.973,.129,.066,.066,.02,iron);
     }
     block(0,1.05,0,d,.153,.144,oak);
+    if(x===73) block(.57,1.211,0,1.18,.024,.28,pine);
+    railWear({p,block},d);
+    // A lead shank hitched to the rail and the loose end coiled clear
+    // of the path. The leather keeper sits over the horizontal bar.
+    const tie=-d*.27;
+    for(const a of [-.022,.022]) {
+      block(tie+a,1.204,0,.039,.026,.19,leather);
+      block(tie+a,1.014,.089,.039,.208,.027,leather);
+    }
+    block(tie,1.07,.112,.097,.054,.019,brass);
+    for(let i=0;i<3;i++) loop({p},tie+.043*i,.704+.026*i,.113+i*.008,.146+i*.027,.316,.021,i===1?0x967143:0xad8956);
+    strap({p},tie+.106,.992,tie+.45,.264,.139,.031,0x9e7847);
     // Folded woollen saddlecloth.
     if(x===73) for(const s of [-1,1]) {
       block(.57,.42,s*.106,1.18,.81,.045,pine);
-      block(.57,.493,s*.132,1.18,.039,.017,ash);
-      block(.57,1.211,0,1.18,.024,.226,pine);
+
+      const fold=(i,b)=>p(.57+i*.049,b,s*(.147+.015*Math.cos(i*1.46)+.009*Math.sin(i*.52+b*4)));
+      for(let i=-12;i<12;i++) {
+        const hem=j=>.424+.018*Math.sin(j*.63);
+        const col=tint(pine,.94+.18*Math.sin(i*1.46));
+        quad(fold(i,hem(i)),fold(i+1,hem(i+1)),fold(i+1,1.212),fold(i,1.212),col);
+        const line=(j,b)=>p(.57+j*.049,hem(j)+b,s*(.155+.015*Math.cos(j*1.46)+.009*Math.sin(j*.52+2)));
+        quad(line(i,.068),line(i+1,.068),line(i+1,.102),line(i,.102),ash);
+      }
     }
   }
   const step=frame(75.2,terrain(75.2,-98),-98);
   for(let i=0;i<3;i++)step.block(0,-.22,(1-i)*.36,1.23,.45+i*.22,.36,stone);
+  for(let i=0;i<3;i++) {
+    const y=.233+i*.22,z=(1-i)*.36;
+    for(let j=0;j<26;j++) {
+      const a=(rnd()-.5)*.89,b=z+.012+.127*rnd();
+      tri(step.p(a,y,b),step.p(a+.08,y,b+.007),step.p(a+.023,y,b-.056),
+        j%4?0x9f907c:0xd1bfa2);
+    }
+  }
   for(const [x,z] of stableLots.slice(4)) {
     const y=terrain(x,z);
     ring(x,y-.14,z,.394,.68,.458,oak,12);
     ring(x,y+.54,z,.458,.55,.395,oak,12);
     ring(x,y+1.093,z,.352,.01,.352,0x4d625e);
+    register([x,y+.7,z],1.3,()=>{
+      for(let i=0;i<12;i++) {
+        const a=i*TAU/12;
+        const at=(b,r,t)=>[x+r*Math.cos(a+t),y+b,z+r*Math.sin(a+t)];
+        for(const [b,r,h,R] of [[0,.41,.54,.462],[.54,.462,1.09,.399]])
+          quad(at(b,r,0),at(b,r,.023),at(h,R,.023),at(h,R,0),0x503725);
+        if(i%3===0) tri(at(1.09,.402,0),at(1.09,.402,.15),at(.59,.46,.046),0x67492f);
+      }
+    });
     for(const h of [.08,.28,.81,1.02]) {
       const r=.411+.067*Math.min(h,1.09-h)/.54;
       ring(x,y+h,z,r,.046,r,iron,12);
     }
+  }
+}
+
+// All chipping is fixed to a particular leaf or flagstone. Interpolate
+// the sloping aprons so hoof marks do not detach on the uphill side.
+function wornEntry(p,u,w,coach,top,edge) {
+  const [x,,z]=p(u,0,0),seed=Math.round(8191*x+509*z);
+  const rng=randomStream(seed),half=w/2;
+  const flag=(a,t,h=.006)=>{
+    const A=top(a+half,.025),B=edge(a+half);
+    return A.map((v,i)=>v+(B[i]-v)*t+(i===1?h:0));
+  };
+  surface(0);
+  const n=Math.ceil(w/.76);
+  for(let i=1;i<n;i++) {
+    const a=w*i/n-half;
+    quad(flag(a,0),flag(a+.014,0),flag(a+.014,1),flag(a,1),0x776a56);
+  }
+  for(const s of [-1,1]) {
+    const a=s*(half-.058);
+    for(let j=0;j<7;j++) {
+      const b=.11+j*.042,delta=.024+.067*rng();
+      tri(p(u+a,b,.279),p(u+a+s*delta,b+.024,.279),p(u+a-s*.05,b+.074,.279),0x948369);
+    }
+    const glaze=coach?0x856044:0xa3774c;
+    for(let i=0;i<13;i++) {
+      const t=s*(.14+rng()*(half-.38));
+      tri(p(u+t,.205,.196),p(u+t+.042,.205,.196),p(u+t+.013,.247+rng()*.163,.196),glaze);
+    }
+    if(coach) {
+      const a=.895*s;
+      for(let j=0;j<7;j++) {
+        const b=j/7,t=a+(rng()-.5)*.042;
+        quad(flag(t-.05,b),flag(t+.034,b),flag(t+.043,b+.13),flag(t-.042,b+.13),tint(0x968369,.92+.12*rng()));
+      }
+    } else {
+      const a=s*(.19+.082*rng()),b=.45+.205*s;
+      const toe=(i,r)=>flag(a+Math.sin(i*.45)*r,b+Math.cos(i*.45)*r,.008);
+      for(let j=-5;j<5;j++) if(rng()>.19)
+        quad(toe(j,.072),toe(j+1,.072),toe(j+1,.095),toe(j,.095),0x877358);
+    }
+  }
+  register(p(u,1,.3),w*.68+1,()=>{
+    const r=randomStream(seed+497);
+    for(const s of [-1,1]) {
+      const x=u+s*.17;
+      for(let j=0;j<22;j++) {
+        const a=x+s*(r()-.22)*.131,b=1.055+.111*r();
+        tri(p(a,b,.199),p(a+.012,b+.054,.199),p(a+.021,b-.081,.199),j%3?0x92683f:0x4c392a);
+      }
+      for(let i=0;i<9;i++) {
+        const a=u+s*(half-.23-.32*r());
+        tri(p(a,.268,.2),p(a+.015,.268,.2),p(a+.022,.175,.2),0x7c4b30);
+      }
+      for(let i=0;i<27;i++) {
+        const t=s*(half-.09)*r(),b=.954-.14*r();
+        tri(flag(t,b,.011),flag(t+.016,b,.011),flag(t+.111,b+.037,.017),i%4?0x9f854f:0x655741);
+      }
+    }
+  });
+}
+function railWear({p,block},length) {
+  const [x,,z]=p(0,0,0),rnd=randomStream(Math.round(x*2017-z*31));
+  for(const s of [-1,1]) {
+    const u=s*(length/2-.38);
+    // Repeated turns of the lead rope burnish the rail.
+    for(let j=0;j<16;j++) {
+      const a=u+(rnd()-.5)*.295;
+      quad(p(a,1.206,-.069),p(a+.014,1.206,-.069),p(a+.026,1.206,.072),p(a+.01,1.206,.072),
+        j%3?0xb48a58:0x674226);
+    }
+    block(s*(length/2-.11),.036,0,.194,.129,.194,iron);
   }
 }

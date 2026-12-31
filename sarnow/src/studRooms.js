@@ -191,7 +191,9 @@ function bed({P,block},w,rnd) {
       tint(straw,.64+rnd()*.85));
   }
 }
-function manger({block,round,P},w) {
+function manger(f,w) {
+  const {block,round,P}=f;
+  feedMarks(f,w);
   block(-.34,.72,0,w-.89,.21,.53,oak);
   block(-.34,.93,0,w-1.03,.025,.46,straw);
   for(const s of signs) {
@@ -216,6 +218,13 @@ function manger({block,round,P},w) {
 }
 function partition({P,block}) {
   block(0,.045,0,.102,1.34,4.11,oak);
+  const random=useMarks(P);
+  for(const s of signs) {
+    const z=(random()-.5)*1.67;
+    for(let j=0;j<42;j++)
+      scrape((v,b)=>P(.054*s,b,v),z+(random()-.5)*1.33,.23+random()*.73,
+        .018+random()*.138,.006+.013*random(),random()*1.42,j%3?0x60422d:0xb88254);
+  }
   block(0,1.38,0,.14,.093,4.16,honey);
   for(let i=0;i<16;i++) block(0,1.47,-2+i*.249,.022,.772,.026,iron);
   block(0,2.24,-.088,.07,.077,3.97,pine);
@@ -352,22 +361,60 @@ function vehicle(f,wheelFrame,k) {
 }
 
 // Saddle tree, skirts, leathers, irons, and the striped numnah beneath.
-function saddle({block,loop,strip},colour) {
-  block(0,1.02,0,.65,.12,.833,walnut);
+function saddle({P,block,loop},colour) {
+  const r=useMarks(P);
+  const hide=tint(0x673924,.75+.42*r());
+  const edge=tint(0xa86a3e,.77+.32*r());
+  const seat=(i,j)=>{
+    const a=i/5,b=j/4,flare=.178+.091*(1-a)*.5-.045*Math.cos(a*3);
+    return P(b*flare,1.234+.077*a*a-.019*a-.065*b*b,a*(.332-.044*b*b));
+  };
+  // Raised cantle, narrow waist and rolled binding on the front and rear.
+  surface(0);
+  block(0,1.02,0,.406,.156,.59,walnut);
+  for(let i=-5;i<5;i++) for(let j=-4;j<4;j++)
+    quad(seat(i,j),seat(i+1,j),seat(i+1,j+1),seat(i,j+1),tint(hide,.99+.21*Math.cos(j*.61)*Math.cos(i*.32)));
+  const drop=(p,h)=>[p[0],p[1]-h,p[2]];
   for(const s of signs) {
-    const u=.275*s;
-    block(u,.56,0,.067,.58,.825,colour);
-    block(u+s*.039,.631,0,.015,.045,.806,linen);
-    block(u,.757,.051,.105,.432,.529,leather);
-    for(const z of [-.084,.101]) {
-      strip([u+s*.066,1.15,z],[u+s*.07,.51,z],.037,oak);
-      block(u+s*.079,.49,z,.039,.063,.144,brass);
+    for(let j=-4;j<4;j++) {
+      const a=seat(5*s,j),b=seat(5*s,j+1);
+      quad(a,b,drop(b,.014),drop(a,.014),edge);
+      quad(drop(a,.014),drop(b,.014),drop(b,.153),drop(a,.153),hide);
     }
-    block(u+s*.077,.478,0,.066,.054,.289,iron);
-    block(0,1.196,s*.293,.497,.11,.105,leather);
+    for(let i=-5;i<5;i++) {
+      const a=seat(i,4*s),b=seat(i+1,4*s);
+      quad(a,b,drop(b,.15),drop(a,.15),hide);
+    }
+    const hem=(i,d)=>P(s*.237,.57+d+.046*Math.sin(1.36*i)+.021*Math.cos(i*2),i*.063);
+    for(let i=-6;i<6;i++) {
+      const top=j=>P(.222*s,1.135,j*.063);
+      quad(hem(i,0),hem(i+1,0),top(i+1),top(i),tint(colour,.96+.085*Math.sin(i*1.36)));
+      quad(hem(i,.061),hem(i+1,.061),hem(i+1,.082),hem(i,.082),linen);
+    }
+    // Curved knee flap, lighter rubbed welt and a line of saddle stitching.
+    const flap=(i,k)=>P(s*(.271+.017*Math.sin(i*Math.PI/16)),1.144-(.427+k)*Math.sin(i*Math.PI/16),
+      .025+(.291+k)*Math.cos(i*Math.PI/16));
+    for(let i=0;i<16;i++) {
+      tri(P(s*.262,1.177,.025),flap(i,0),flap(i+1,0),tint(hide,1+.23*Math.sin(i*.23)));
+      quad(flap(i,0),flap(i+1,0),flap(i+1,.012),flap(i,.012),edge);
+      quad(flap(i,-.012),flap(i+.43,-.012),flap(i+.43,-.007),flap(i,-.007),0xc6a376);
+    }
+    const at=(z,b,t=0)=>P(s*(.31+t),b,z);
+    const foot=.46+.086*r();
+    for(const a of signs) {
+      const z=.042*a;
+      quad(at(z-.015,1.17),at(z+.015,1.17),at(z+.015,foot+.19),at(z-.015,foot+.19),edge);
+      for(let j=0;j<5;j++) {
+        const b=.831+.049*j;
+        quad(at(z-.005,b,.003),at(z+.005,b,.003),at(z+.005,b+.011,.003),at(z-.005,b+.011,.003),walnut);
+      }
+    }
+    const bow=(i,k)=>at((.122+k)*Math.cos(i*Math.PI/10),foot+(.204+k)*Math.sin(i*Math.PI/10),.008);
+    for(let i=0;i<10;i++) quad(bow(i,0),bow(i+1,0),bow(i+1,.017),bow(i,.017),i<4?0x918975:iron);
+    block(s*.316,foot-.009,0,.079,.023,.282,iron);
+    block(s*.316,foot+.191,0,.04,.036,.128,brass);
   }
-  block(0,1.136,0,.516,.089,.675,leather);
-  loop(0,.952,.438,.137,.22,.027,leather);
+  loop(0,.952,.397,.137,.22,.027,leather);
 }
 function leatherwork(f,w,saddles) {
   const {block,loop,strip}=f, n=Math.floor(w/(saddles?1.18:.824));
@@ -381,11 +428,11 @@ function leatherwork(f,w,saddles) {
     const u=w*((j+.5)/n-.5);
     if(saddles){
       block(u,1.036,-.097,.152,.283,.72,honey);
-      const at=([x,y,v])=>[x+u,y,v];
+
       saddle({
+        P:(x,y,z)=>f.P(u+x,y,z),
         block:(x,...args)=>block(u+x,...args),
-        loop:(x,...args)=>loop(u+x,...args),
-        strip:(a,b,...args)=>strip(at(a),at(b),...args)
+        loop:(x,...args)=>loop(u+x,...args)
       },[0x883c32,0x334b5e,pine][j%3]);
       continue;
     }
@@ -396,10 +443,30 @@ function leatherwork(f,w,saddles) {
     for(const s of signs){
       const x=u+s*.226;
       strip([x,1.495,.029],[u+s*.134,.526,.029],.043,leather);
-      block(x,1.345,.043,.093,.119,.036,brass);
+      // Open buckles, leather keepers and the holes below each tongue.
+      const bx=x-.009*s;
+      for(const t of signs) {
+        block(bx+.04*t,1.345,.043,.012,.115,.028,brass);
+        block(bx,1.395+.054*t,.043,.085,.012,.027,brass);
+      }
+      strip([bx,1.445,.061],[bx-s*.006,1.382,.061],.011,0xc69e54);
+      block(bx-.012*s,1.29,.04,.066,.025,.025,oak);
+      for(let k=0;k<6;k++) {
+        const b=1.23-.057*k;
+        block(x-s*(1.495-b)*.095,b,.036,.009,.014,.008,0x1e1512);
+      }
+      strip([x+s*.017,1.489,.032],[u+s*.151,.526,.032],.004,0x99643c);
       loop(u+s*.134,.575,.051,.065,.065,.015,iron,12);
     }
-    if(bridle) block(u,.526,.049,.276,.04,.047,iron);
+    if(bridle) {
+      for(const s of signs) {
+        strip([u+s*.134,.563,.078],[u,.524,.078],.022,0x989281);
+        // Reins doubled over the hook, with the weight of the bit below.
+        const rein=i=>[u+s*(.13+.18*Math.sin(i*.29)),.57+1.4*i/11,.091+.061*Math.sin(i*.31)];
+        for(let i=0;i<11;i++) strip(rein(i),rein(i+1),.022,leather);
+      }
+      loop(u,.523,.08,.02,.016,.009,iron,8);
+    }
     else loop(u,.915,.052,.158,.532,.019,walnut);
   }
 }
@@ -521,6 +588,7 @@ export function buildStud(p,y,rigs=[]) {
   const debris=randomStream(39247+p.x*57-p.z*11);
   const occupied=p.id!=='coach' && p.id!=='harness';
   if(occupied) tracks(frame(point,long),L,debris);
+  else passageWear(frame(point,long),p,D);
   let number=0;
   for(const [kind,x,z,w,d,coat,side] of p.items) {
     const u=long?z:x, v=long?(coach?-x:x):z;
@@ -535,6 +603,7 @@ export function buildStud(p,y,rigs=[]) {
         partition(local(side*(a/2-.075)));
         if(v>0) partition(local(-side*(a/2-.075)));
         stall(f,a,coat,++number,long?dir:-dir);
+        boxMarks(f,a,coat>=0);
         manger(local(0,-dir*1.75),a-.17);
         if(coat>=0) horse(f,coat,p.id==='workhorses',rnd,rigs);
         break;
@@ -546,7 +615,7 @@ export function buildStud(p,y,rigs=[]) {
         manger(f,a);
         break;
       }
-      case 'vehicle': vehicle(local(0,0,1),across,coat); break;
+      case 'vehicle': vehicle(local(0,0,1),across,coat); coachMarks(local(0,0,1)); break;
       case 'wheels':
         for(let i=-1;i<=1;i++) {
           wheel(f,i*1.58,.68,0,.68,oak);
@@ -559,6 +628,7 @@ export function buildStud(p,y,rigs=[]) {
         break;
       case 'bench':
         bench(across,b,rnd);
+        if(p.id==='harness') saddler(across,b);
         if(occupied) yardTools(across,b,u>0);
         break;
       case 'locker':
@@ -587,4 +657,141 @@ export function buildStud(p,y,rigs=[]) {
     }
   }
   for(const [x,z] of p.lamps) lamp([p.x+x,y,p.z+z],p.h);
+}
+
+// Local marks are tied to the fitting, independently of the horse pose
+// and the bedding stream. A return visit restores the same wear.
+function useMarks(P) {
+  const [x,,z]=P(0,0,0);
+  return randomStream(Math.round(x*12917+z*7117));
+}
+function scrape(pt,u,v,len,width,a,c) {
+  const x=Math.cos(a),z=Math.sin(a);
+  tri(pt(u-x*len,v-z*len),pt(u-z*width,v+x*width),pt(u+x*len,v+z*len),c);
+}
+function boxMarks({P,block,strip},w,occupied) {
+  const r=useMarks(P);
+  surface(0);
+  // Short, overlapping patches of exposed oak along the top rail.
+  const centre=(r()-.5)*(w-.98);
+  for(let j=0;j<26;j++) {
+    const u=centre+(r()-.5)*.61;
+    scrape((x,z)=>P(x,1.195,z),u,1.976+r()*.067,.024+r()*.078,.013,.24*r(),
+      j%4?0xd2ae76:0x895935);
+    if(j%2) tri(P(u,1.191,2.079),P(u+.028,1.191,2.079),P(u-.008,1.18-r()*.048,2.079),0x926339);
+  }
+  for(const s of signs) {
+    // Kicks and hoof scuffs low down.
+    for(let j=0;j<23;j++) {
+      const x=s*(.09+r()*.55),b=.26+r()*.43;
+      scrape((i,h)=>P(i,h,2.059),x,b,.027+r()*.093,.005+r()*.012,.62+r()*.89,
+        j%3?occupied?0x68664b:0x996b45:0x392c21);
+    }
+    for(const b of [.32,.87]) for(const k of [-1,1])
+      block(s*.595+k*.116,b+.017,2.114,.024,.024,.009,0x927750);
+    const post=s*(w/2-.087);
+    block(post,.013,2,.176,.157,.195,iron);
+    for(let i=0;i<6;i++) {
+      const u=post+.09*(r()-.5);
+      strip([u,.18,2.094],[u+.01,.22+r()*.23,2.094],.012,0x937047);
+    }
+  }
+  // A sliding bolt and the fixed keeper on the closing stile.
+  block(-.69,.745,2.112,.389,.036,.035,iron);
+  for(const x of [-.82,-.64]) block(x,.724,2.113,.04,.078,.051,0x686151);
+  block(-.545,.696,2.137,.028,.074,.027,brass);
+}
+function feedMarks({P,block,round},w) {
+  const r=useMarks(P),x=w/2-.41;
+  surface(0);
+  // Oats left in the corners and lip wear at the centre of the feed box.
+  for(let i=0;i<68;i++) {
+    const u=-.34+(i%2?1:-1)*(w-1.13)*.5*(1-r()**2),v=.405*(r()-.5);
+    scrape((a,b)=>P(a,.959,b),u,v,.014,.009,r()*TAU,i%4?0xe3be76:0x93723c);
+  }
+  for(let i=0;i<22;i++)
+    scrape((a,b)=>P(a,b,.294),-.34+(r()-.5)*Math.min(1.14,w-1.16),1.004,
+      .021+.076*r(),.021,r()*.34, i%3?0xe2bb80:0x815839);
+  // Rolled pail rim, a folded-down bail and mineral marks near the water.
+  round(x,.424,0,.257,.024,.258,0x827b6a,14);
+  round(x,.449,0,.232,.013,.232,0x516b6a,14);
+  for(const s of signs) block(x+s*.239,.343,.018,.038,.055,.055,iron);
+  for(let j=0;j<12;j++) {
+    const pt=(i,t)=>P(x+(.24+t)*Math.cos(i*Math.PI/12),.374-(.184+t)*Math.sin(i*Math.PI/12),
+      .029+.232*Math.sin(i*Math.PI/12));
+    quad(pt(j,0),pt(j+1,0),pt(j+1,.014),pt(j,.014),0x797368);
+  }
+  for(let j=0;j<9;j++) {
+    const u=x-.122+r()*.244;
+    scrape((a,b)=>P(a,.465,b),u,(r()-.5)*.189,.013+r()*.03,.004,.16,0x92a59b);
+  }
+}
+function coachMarks({P,block}) {
+  const rng=useMarks(P);
+  surface(0);
+  for(const s of signs) {
+    const x=s*.9;
+    // Broken iron tyre traces and small grease spots under the axle ends.
+    for(let i=0;i<38;i++) {
+      const v=i*.127-1.6;
+      scrape((a,b)=>P(a,.006,b),x+.055*Math.sin(v*1.6)+.055*(rng()-.5),v,
+        .069+.13*rng(),.021+.034*rng(),1.54+.074*rng(),i%3?0x74604c:0x5a493a);
+    }
+    for(const t of signs) for(let i=0;i<18;i++)
+      scrape((a,b)=>P(a,.009,b),s*.776+.243*(rng()-.5),t*1.16+.17*(rng()-.5),
+        .012+.043*rng(),.008+.019*rng(),TAU*rng(),i%4?0x4a392b:0x30281f);
+    // Ribbed step polished through at the outer edge by boot soles.
+    for(let j=0;j<9;j++) block(.816*s,.624,(j-4)*.106,.302,.009,.019,0x554f42);
+    for(let i=0;i<26;i++)
+      scrape((a,b)=>P(a,.635,b),s*(.84+.1*rng()),.64*(rng()-.5),.036+.06*rng(),.012,1.5+.18*rng(),0x969284);
+    for(let j=0;j<13;j++)
+      scrape((v,b)=>P(s*.739,b,v),2.93*(rng()-.5)-.16,1.034+.17*rng(),.034+.07*rng(),.007,
+        rng()*.13,0x886244);
+  }
+}
+// Repairs and leather dressing on the bench. Keep the rag and coiled
+// halter clear, and leave a usable strip for cutting a new billet.
+function saddler({P,block,round},w) {
+  const r=useMarks(P);
+  surface(0);
+  for(let j=0;j<70;j++) {
+    const x=(r()-.5)*(w-.54),v=(r()-.5)*.68;
+    scrape((u,z)=>P(u,.955,z),x,v,.045+r()*.159,.004+r()*.007,r()*2.6,j%3?0x5d3826:0xbe915d);
+  }
+  round(.028,.952,.32,.112,.043,.113,0x76582b,16);
+  round(.028,.995,.32,.103,.009,.1,0xb99149,16);
+  round(.028,1.004,.32,.084,.004,.082,0x735034,16);
+  for(const s of signs) round(.25,.952,.242+s*.061,.046,.089,.046,s<0?0x9a7752:linen,10);
+  block(.28,.957,.416,.418,.016,.056,leather);
+  for(let j=0;j<6;j++) block(.14+j*.041,.973,.416,.013,.004,.012,0x211711);
+}
+
+// A coach rolls straight through the aperture before the shafts can
+// swing round. In the saddlery the traffic converges on the two benches.
+function passageWear({P},plan,D) {
+  const coach=plan.id==='coach',r=useMarks(P);
+  surface(0);
+  for(const [,u,width] of plan.doors) {
+    if(width<2) continue;
+    for(const s of signs) for(let j=0;j<42;j++) {
+      const t=r(),v=D/2-.62-t*(coach?6.78:3.36);
+      const x=u+s*(coach?.9:.152)+(.12+t*.32)*(r()-.5);
+      scrape((a,b)=>P(a,.005,b),x,v,coach?.08+.198*r():.041+.069*r(),
+        .017+.028*r(),1.49+r()*(coach?.17:.44),tint(0x795f47,.87+.28*r()));
+    }
+  }
+  if(!coach) for(const s of signs) {
+    for(let j=0;j<115;j++) {
+      const a=r()*TAU,t=Math.sqrt(r());
+      const x=s*(3.86+.58*Math.cos(a)*t),z=-3.65+2.06*Math.sin(a)*t;
+      scrape((u,v)=>P(u,.006,v),x,z,.038+.09*r(),.007+.019*r(),r()*2.6,
+        j%3?0x75543a:0xb49873);
+    }
+    // Short curls of pared leather on the floor.
+    for(let i=0;i<9;i++) {
+      const x=s*(4.13+.36*r()),v=-5.25+3.23*r(),a=r()*TAU;
+      const pt=(j,d)=>P(x+(.051+d)*Math.cos(a+j*.64),.01+.017*Math.sin(.67*j),v+(.051+d)*Math.sin(a+j*.64));
+      for(let j=0;j<4;j++) quad(pt(j,0),pt(j,.013),pt(j+1,.013),pt(j+1,0),i%3?leather:honey);
+    }
+  }
 }
