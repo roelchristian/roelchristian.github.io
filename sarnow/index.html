@@ -481,7 +481,7 @@
       const style=new URL(document.querySelector('link[rel=stylesheet]').href);
       const release=style.searchParams.get('v');
       const stamp=Number(address.searchParams.get('retry'));
-      const version='?mapGestures=1&crossings=1885a&park=residence1885c&v='+encodeURIComponent(release)+'&staged=2&iceVault=2&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=1&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&dependencies=4&lemberg=1885d&sarnau=2&galicya=1885&parkGate=1'+(stamp?'&retry='+stamp:'');
+      const version='?belweder=1885d&mapGestures=1&crossings=1885a&park=residence1885c&v='+encodeURIComponent(release)+'&staged=2&iceVault=2&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=1&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&dependencies=4&lemberg=1885d&sarnau=2&galicya=1885&parkGate=1'+(stamp?'&retry='+stamp:'');
       if(stamp) {
         for(const link of document.querySelectorAll('link[rel=stylesheet]')) {
           const url=new URL(link.href);

@@ -17,7 +17,7 @@ import {setupJourney} from './journey.js';
 import {travelModes} from './travelModes.js';
 import {carriageControls} from './carriage.js';
 import {hillStops as summitStops} from './hillWalk.js';
-import {towerProspects} from './belwederProspects.js';
+import {surveyProspects,towerProspects} from './belwederProspects.js';
 const hillStops={...summitStops,...towerProspects};
 import {benchmark} from './benchmark.js';
 import {levelOf,rememberPath,savedPath} from './quality.js';
@@ -885,6 +885,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='carpathians') Object.assign(camera,bearing(4));
   if(Object.hasOwn(hillStops,entry)) {
+    surveyProspects(terrain);
     const stop=hillStops[entry];
     Object.assign(camera,stop,{y:ground(stop.x,stop.z)+eyeHeight(camera.mounted)});
   }
