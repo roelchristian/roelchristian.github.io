@@ -1,4 +1,5 @@
 import {addProspects} from "./prospects.js";
+import {pondWater,pondBed} from './ponds.js';
 import {demesne,boundaryBlocked} from './demesne.js';
 import {bankDepth} from './demesneBank.js';
 import {yardBlocked} from './districtYards.js';
@@ -109,7 +110,7 @@ export function terrain(x,z) {
     const ch=channelAt(x,z);
     if(ch&&ch.edge<6)return base;
   }
-  return districtHeight(x,z,base)-bankDepth(x,z,demesne);
+  return pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne));
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -350,6 +351,8 @@ const nearBoundaries=spatialIndex(boundaries,(x,z,a,b)=>
 // null denotes a dry route. Zero includes the soft bank off the walking path.
 export const wadeLimit=1.05;
 export function wadeDepth(x,z) {
+  const pool=pondWater(x,z);
+  if(pool!==null) return Math.max(0,pool-terrain(x,z));
   if(crossingAt(x,z))return null;
   if(onIsland(x,z) || shedFloor(x,z)!==null) return null;
   const section=channelAt(x,z);

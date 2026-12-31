@@ -1,3 +1,4 @@
+import {pondMargin} from './ponds.js';
 import {buildFarmCountry} from './farmCountry.js';
 import {inscription} from './lettering.js';
 import {pathIndex} from './groundcover.js';
@@ -246,7 +247,7 @@ export function buildValleyLand() {
       const crown=kind==='hornbeam'?.72:kind==='oak'?.93:1.04;
       h*=crown*(1+(growth-1)*(h<14?.4:1));
     }
-    if(cut(x,z)) {reserve(x,z,5.5);return;}
+    if(cut(x,z) || pondMargin(x,z)<1.7) {reserve(x,z,5.5);return;}
     estateTree(x,y,z,h,h*.022,kind);
     if(kind==='beech' && shape<.18)
       estateTree(x+1.55,terrain(x+1.55,z-.64),z-.64,2.3+shape*8,.058,'hazel');
@@ -284,7 +285,7 @@ export function buildValleyLand() {
     const [x,z]=poly[i],[a,b]=poly[(i+1)%poly.length],d=Math.hypot(x-a,z-b);
     for(let t=24;t<d;t+=40+90*rng()) plant(x+(a-x)*t/d,z+(b-z)*t/d,8+rng()*10,3);
   }
-  harvest(clear,reserve,inside);
+  harvest((x,z)=>clear(x,z) && pondMargin(x,z)>4,reserve,inside);
   // Thicken the two woodland edges seen from the rack and timber road.
   // An open apron is left on the near side of both working clearings.
   for(const [x,z,wood] of [[345,1476,1],[365,1493,1],[404,1465,1],

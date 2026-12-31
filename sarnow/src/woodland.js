@@ -1,3 +1,4 @@
+import {pondMargin} from './ponds.js';
 import {districtClearance,villageNear} from './districtLand.js';
 import {roadX,riverX,halfChannel} from './regionPlan.js';
 import {habitat} from './landUse.js';
@@ -63,7 +64,7 @@ function clearing(x,z) {
     // woods approach independently from the two shoulders of the valley.
     if(z<-3090 && Math.abs(x-roadX(z))<16+(-3090-z)*.44) return true;
   }
-  if(nearby(x,z,6)) return true;
+  if(pondMargin(x,z)<2 || nearby(x,z,6)) return true;
   for(const s of rides.get(Math.floor(z/112))||empty) {
     if(x<s.l || x>s.h || z<s.m || z>s.n) continue;
     const u=x-s.x,v=z-s.z,t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)/s.len));

@@ -4,6 +4,8 @@ import {shore,lake,island} from './estate.js';
 import {channels,bridges} from './waterways.js';
 import {millRace} from './mill.js';
 import {regionStream,halfChannel} from './regionPlan.js';
+import {ponds,pondOutline} from './ponds.js';
+import {pondDrop} from './pondClimate.js';
 
 // Walk only the cells crossed by the lake margin. The edge points from
 // dry ground to water. Interpolate the zero of the same signed distance
@@ -105,6 +107,29 @@ function channelPath([points,width,widths]) {
   return {line,banks,width:0};
 }
 
+// Include the margin of the rotating minimap's backing image. No basin
+// reaches 100 m from its centre, even during the spring thaw.
+function inFrame(p,{x,z,scale},w,h) {
+  return Math.abs(p.x-x)<100+h/(2*scale) && Math.abs(p.z-z)<100+w/(2*scale);
+}
+export function pondsInFrame(frame) {
+  return frame?.scale && ponds.some(p=>inFrame(p,frame,frame.w,frame.h));
+}
+
+// Share the two sheets' paths. Keep the high-water mark and at most one
+// current contour per pond, rebuilding only when that pond changes.
+const margins=[];
+function pondMargins(i) {
+  const entry=margins[i]??={high:path(pondOutline(i,0),.6,true)};
+  const drop=pondDrop(i);
+  if(drop!==entry.drop) {
+    const ring=drop?pondOutline(i,drop):null;
+    entry.wet=!drop?entry.high:ring.length>=3?path(ring,.6,true):null;
+    entry.drop=drop;
+  }
+  return entry;
+}
+
 export function drawWater(ctx,centre,palette,frozen,w,h) {
   const {water,lakeInk,shallows,ice,lawn}=palette;
   const {x,z,scale}=centre;
@@ -121,6 +146,22 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
   };
   const edge=Math.min(1.6,.85+.55*scale, .38+6*scale);
   const thin=Math.min(1.05,.45+7*scale);
+  // A broken earth-coloured line records the flood limit at close range.
+  // A dry hollow must never show as open water or ice on the valley sheet.
+  for(let i=0;i<ponds.length;i++) {
+    if(!inFrame(ponds[i],centre,w,h)) continue;
+    const {high,drop}=pondMargins(i);
+    if(detail && drop>ponds[i].depth*.2) {
+      ctx.save();
+      ctx.fillStyle=palette.stone;
+      ctx.globalAlpha=.32;
+      ctx.fill(high);
+      ctx.globalAlpha=.75;
+      ctx.setLineDash([3/scale,3/scale]);
+      stroke(high,palette.ink,.8);
+      ctx.restore();
+    }
+  }
   // Paint all banks first, then the connected water. No seams across
   // tributaries or at the three mouths of the lake.
   for(const {line,banks,width} of visible) {
@@ -137,6 +178,15 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
   };
   // A frozen lake covers the submerged ends of the channels.
   if(frozen) fillChannels();
+  for(let i=0;i<ponds.length;i++) {
+    if(!inFrame(ponds[i],centre,w,h)) continue;
+    const {wet}=margins[i];
+    if(wet) {
+      ctx.fillStyle=frozen?ice:water;
+      ctx.fill(wet);
+      stroke(wet,lakeInk,edge);
+    }
+  }
   if(nearLake) {
     const {rim,isle,surface}=sheets[detail]??=sheet(detail);
     ctx.fillStyle=frozen?ice:water;ctx.fill(rim);

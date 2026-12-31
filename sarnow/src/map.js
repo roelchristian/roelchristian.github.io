@@ -54,7 +54,9 @@ import {parterreOutline,parterreScroll,urnCentres,frontageBeds} from './garden-d
 import {gardenBeds} from './esplanadeGarden.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {bridges} from './waterways.js';
-import {drawWater,drawBridges} from './mapWater.js';
+import {drawWater,drawBridges,pondsInFrame} from './mapWater.js';
+import {pondRevision} from './pondClimate.js';
+import {pondWater} from './ponds.js';
 import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
@@ -1982,7 +1984,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const {x:cx,z:cz}=viewport;
     targetRing.hidden=!viewport.elevation || Math.hypot(cx-camera.x,cz-camera.z)*scale<16;
     if(viewport.elevation) {
-      const level=lakeMargin(cx,cz)>0?0:ground(cx,cz);
+      const level=lakeMargin(cx,cz)>0?0:pondWater(cx,cz)??ground(cx,cz);
       const metres=Math.round(348+level)+' m';
       if(reading.textContent!==metres) reading.textContent=metres;
     }
@@ -2280,7 +2282,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       paint();
     } else if(Number.isFinite(camera.x) && Number.isFinite(camera.z)) update(lastSurvey);
   });
-  let lakeFrozen=false,citrusOut=tubsOutside(camera);
+  let lakeFrozen=false,citrusOut=tubsOutside(camera),lastPonds=pondRevision();
   function update(survey) {
     refreshRoute();
     if(plan.open) updatePace();
@@ -2291,6 +2293,15 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       paint();
     }
     const outdoors=tubsOutside(camera);
+    const revision=pondRevision();
+    if(lastPonds!==revision) {
+      lastPonds=revision;
+      if(!cache.building && pondsInFrame(cache)) {
+        previous='';
+        cache.scale=null;
+      }
+      if(plan.open && viewport && pondsInFrame({...viewport,w:sheet.clientWidth,h:sheet.clientHeight})) paint();
+    }
     if(lakeFrozen!==camera.lakeFrozen || citrusOut!==outdoors) {
       citrusOut=outdoors;
       lakeFrozen=camera.lakeFrozen;

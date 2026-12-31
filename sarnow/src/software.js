@@ -1,4 +1,6 @@
 import {surveyHeight,softwareHorizon} from './airVisibility.js';
+import {pondPass} from './pondRender.js';
+import {pondRevision} from './pondClimate.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
 import {feastScenes} from './feastScenes.js';
 import {CASTLE} from './castlePlan.js';
@@ -89,7 +91,7 @@ function prepare({data},rigs=[],currents) {
       }
       // A missing ground triangle reveals the sky (or the level plane of
       // the lake) when viewed from the high path, even below pixel size.
-      sizes[i/3]=kind===1 || kind===7 ? Infinity : size;
+      sizes[i/3]=kind===1 || kind===7 || kind===253 ? Infinity : size;
       max=Math.max(max,sizes[i/3]);
     }
     runs.push({l,r,b,t,n,f,start,end,max});
@@ -330,6 +332,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   }
   const currents=[];
   const drift=mountainDrift(),drawCrops=softwareCrops(terrain);
+  const drawPonds=pondPass(prepare);
   let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
   const feasts=feastScenes(prepare);
   return (camera,seconds,still,minutes,running,weather)=>{
@@ -343,7 +346,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const agl=surveyHeight(camera);
-    const key=[agl,camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
+    const key=[agl,pondRevision(),camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
       camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
@@ -548,7 +551,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             } else if(sprayY) project(j,u+sprayX,v+sprayY,q+sprayZ);
             else if(kind===250) {
               project(j,u-age*(.56+1.41*bytes[a+17]/255),v+age*(launch-4.905*age),q+age*1.18*(bytes[a+18]/255-.5));
-            } else if(movingStud && kind>=firstJoint) {
+            } else if(movingStud && mesh.rigs.length && kind>=firstJoint) {
               studPoint(bones,kind,bytes[k*4+15]/127,u,v,q,moved);
               project(j,moved[0],moved[1],moved[2]);
             } else if(m) project(j,m[0]*u+m[4]*v+m[8]*q+m[12],m[1]*u+m[5]*v+m[9]*q+m[13],m[2]*u+m[6]*v+m[10]*q+m[14]);
@@ -572,6 +575,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // Regional fields encode furrow direction in blue, not a pigment.
           if(kind===38 && xyz[i*5+2]<-3400 && b>153) b=.55*g;
           if(kind===250) {r=183;g=214;b=207;}
+          if(kind===253 && weather.ice) {
+            const ice=weather.ice;
+            r+=(182-r)*ice;g+=(199-g)*ice;b+=(207-b)*ice;
+          }
           if(kind===7) {r=70;g=112;b=116;}
           // In the WebGL mesh some colours encode atlas coordinates or a binding index.
           if(roomView && kind===67) {
@@ -682,6 +689,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             colour=(colour&0xffffff)|((1+tag)<<24);
           if(!inside && kind===20 && Math.min(p[2],p[5],p[8])<32)
             colour=weather.temp<=0||weather.day<106||weather.day>304 ? rgb(116*ambient[0],124*ambient[1],122*ambient[2]) : 0xfc000000;
+          if(kind===253 && Math.min(p[2],p[5],p[8])<110)
+            colour=(colour&0xffffff)|0xf3000000;
           // Keep short-range water coordinates through the depth test.
           if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
             colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];
@@ -750,6 +759,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       // Service thresholds share the exterior calendar with the palace windows.
       const outsideDoor=!!enclosed && !!threshold;
       for(const mesh of land) draw(mesh,null,camera.inSee,outsideDoor);
+      drawPonds(seen,draw);
       drawRoses(x,z,box=>seen(box) && !hidden(box),outsideDoor?
         (mesh,matrix)=>draw(mesh,matrix,false,true):draw);
       if(camera.inSee) for(const level of [upperHouse,northCellar]) draw(room(level,level.build));
@@ -955,6 +965,17 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               ((pixels[i]>>8)&255)*(1-cloudMask)+hazeG*shade+36*edge,
               ((pixels[i]>>16)&255)*(1-cloudMask)+hazeB*shade-25*edge);
           }
+          continue;
+        }
+        // The seven basins have their own levels. Read the ray intersection
+        // from the depth buffer instead of assuming the lake's elevation.
+        if((pixels[i]>>>24)===243) {
+          const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
+          const glint=30*Math.max(0,1+dy*2);
+          if(ice<.99) visibleWater=true;
+          const light=(glint+pondLight(wx,wz,seconds,breeze,travel,rain))*(1-ice)*smooth((110-1/inv)/80);
+          const c=pixels[i];
+          pixels[i]=rgb((c&255)+light*ambient[0],(c>>8&255)+light*ambient[1],(c>>16&255)+light*ambient[2]);
           continue;
         }
         if((pixels[i]>>>24)===252) {

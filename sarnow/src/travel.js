@@ -1,3 +1,4 @@
+import {pondWater} from './ponds.js';
 import {CASTLE,towerFloors} from './castlePlan.js';
 import {castleStep,enterCastleStair} from './castleTower.js';
 import {railHeight,railStep} from './railFloors.js';
@@ -107,6 +108,10 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
         if(passage!==null) return passage;
         if(camera.inPalace) return palaceStep(camera,x,z);
       }
+      // A rising shoreline may overtake a visitor on the exposed bed.
+      // Permit retreat up the slope without opening deeper water.
+      if(pondWater(camera.x,camera.z)!==null && pondWater(x,z)!==null &&
+          (!riding || depth>wadeLimit) && terrain(x,z)>terrain(camera.x,camera.z)) return true;
       return canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
     };
     const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));

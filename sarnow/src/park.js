@@ -1,3 +1,5 @@
+import {buildPondBanks} from './pondBanks.js';
+import {pondMargin} from './ponds.js';
 import {demesne} from './demesne.js';
 import {nearBank,buildBanks} from './demesneBank.js';
 import {buildWalls} from './demesneWall.js';
@@ -168,6 +170,7 @@ function meadow() {
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+    if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
     if(nearBank(u,v,r,demesne)) return 9;
     // Preserve the fine terrace grid across the entrance and the vaulted ramp.
     if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
@@ -227,9 +230,9 @@ function meadow() {
       (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
     const water=fine[j][i]===5;
     const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-    const step=fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const step=fine[j][i]===10 ? 2.8 : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
-    const bed=water||river?new Float32Array((nz+1)*(nx+1)):null;
+    const bed=water||river||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
     if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
     let prev;
     for(let v=0;v<=nz;v++) {
@@ -243,7 +246,11 @@ function meadow() {
         // Keep the turf just beneath the terrace flags at the flush exit.
         const under=garden && X<42.1 && Z<6.9;
         if(bed) bed[v*(nx+1)+u]=y;
-        const turf=blendTurf(left,right,u/nx);
+        let turf=blendTurf(left,right,u/nx);
+        if(fine[j][i]===10) {
+          const d=pondMargin(X,Z);
+          if(d<2) turf=blendTurf(0x73634b,turf,Math.max(0,(d+1)/3));
+        }
         row.push([X,under?y-.024:y,Z,river?sediment(X,Z,turf):turf]);
       }
       if(prev) for(let u=1;u<=nx;u++) {
@@ -289,6 +296,7 @@ function meadow() {
     const mid=u>v?rows[j-1][i]:rows[j][i-1];
     return (1-Math.max(u,v))*rows[j-1][i-1][1]+Math.abs(u-v)*mid[1]+Math.min(u,v)*rows[j][i][1];
   }
+  buildPondBanks(renderedGround);
   buildGroundcover(renderedGround);
   buildShore(renderedGround);
   buildRiverBanks(renderedGround,bankRows);
@@ -404,7 +412,7 @@ function woodland() {
        Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
        (x>145 && x<164 && Math.abs(z-110)<6)) return;
     if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
-    if(castleClearing(x,z)) return;
+    if(castleClearing(x,z) || pondMargin(x,z)<1.7) return;
     tree(x,z,h,detail,color);
   }
   // Group the beeches along the western slopes, leaving long stretches

@@ -1,4 +1,6 @@
 import {surveyHeight} from './airVisibility.js';
+import {pondPass} from './pondRender.js';
+import {pondRevision} from './pondClimate.js';
 import {Z as ZStation} from './stationPlan.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
 import {footShade} from './footShade.js';
@@ -306,6 +308,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     },coarse);
     gl.uniformMatrix4fv(program.u.model,false,resetModel);
   }
+  const drawPonds=pondPass(sheet=>{
+    upload(sheet);
+    return sheet;
+  },sheet=>{
+    upload.release(sheet.buffer);
+    gl.deleteVertexArray(sheet.vao);
+    gl.deleteBuffer(sheet.buffer);
+  });
   const drawCrops=cropRenderer(gl,upload,terrain,commands);
   const drawPeonies=peonyRenderer(gl,upload,terrain,commands);
   const drawExteriors=exteriorPass(exteriors,gl,upload,draw);
@@ -559,6 +569,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
     if(u.front) gl.uniform4fv(u.front,season.sky);
     if(u.weatherFx) gl.uniform4fv(u.weatherFx,season.fx);
+    if(u.pondIce) gl.uniform1f(u.pondIce,season.ice||0);
     if(u.rime) gl.uniform1f(u.rime,season.rime);
     if(u.heat) gl.uniform1f(u.heat,season.heat);
     if(u.frostShutdown) gl.uniform1i(u.frostShutdown,season.temp<=0);
@@ -1146,6 +1157,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens)):landscape;
         for(const b of blocks) drawVisible(b,visibleLand,eye,pixel);
       }
+      if(!reflect) drawPonds(landscape,draw);
       function visible(p,radius) {
         if(camera.inPalace) return landscape({
           l:p.x-radius,r:p.x+radius,n:p.z-radius,f:p.z+radius,b:p.y-radius,t:p.y+radius});
@@ -1305,7 +1317,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
-    const key=[agl,camera.snowMarks?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[agl,pondRevision(),camera.snowMarks?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;

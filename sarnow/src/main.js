@@ -2,6 +2,7 @@ import {flightControls} from './flight.js';
 import {overPoint} from './prospects.js';
 import {insideBoundary} from './forestPlan.js';
 import {airLanding} from './airLanding.js';
+import {updatePonds,pondSnapshot} from './pondClimate.js';
 import {snowMarks} from './snowMarks.js';
 import {CASTLE,observingLevel,observingFloor,towerFloors} from './castlePlan.js';
 import {walkCastleStair} from './castleTower.js';
@@ -1089,6 +1090,7 @@ async function openTour(recovery,webgl,progress,recover) {
     card.querySelector('div').textContent=t(site.line);
   }
   resumeClock(clock,saved?.clock);
+  updatePonds(clock,saved?.clock?.ponds);
   let openingSky=!restored && (entry==='sunrise' || entry==='sunset' || entry==='moonlight');
   if(openingSky) {
     // Hold the chosen sky while the renderer prepares the first frame.
@@ -1131,7 +1133,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   const snapshot=()=>({
     position:position(camera,riding,survey),paces:pads.paces(),outside,
-    clock:clock.snapshot(),finds:collection.snapshot(),
+    clock:{...clock.snapshot(),ponds:pondSnapshot()},finds:collection.snapshot(),
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
     panel:journal.open?'journal':plan.open?'map':dialog.open?'guide':
       settingsDialog.open?(settingsDialog.dataset.section==='time'?'time':'settings'):null,
@@ -1223,6 +1225,7 @@ async function openTour(recovery,webgl,progress,recover) {
       dialog.open || settingsDialog.open || scope.active || crossingMap);
     const rate=held?0:camera.carriage?.rate??(camera.mapRoute && !camera.boat?(camera.mapRoute.effectiveRate??1):undefined);
     const minutes=clock.tick(rate);
+    updatePonds(clock);
     if(camera.belfry) bellButton.disabled=bellsSilent(clock.day,minutes);
     if(clock.day!==treeDay || (clock.day===358 && treeHour!==Math.floor(minutes/60))) {
       treeDay=clock.day;

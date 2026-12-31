@@ -567,6 +567,25 @@ const palaceGlass=`
 // Project the current along the bed. Cross-stream shear is local, so the
 // narrow bank eddies cannot wind up the surface after a long visit.
 const currentGLSL=`
+uniform float pondIce;
+vec3 stillWater(vec3 tint,vec3 p,vec3 view) {
+  vec2 q=p.xz;
+  float closeWater=1.-smoothstep(30.,115.,length(view));
+  float grainy=noise(q*.23);
+  float slope=0.;
+  if(closeWater>0. && pondIce<1.) {
+    float a=noise((q-.048*advection)*vec2(.7,3.8))-.5;
+    float b=noise((q-.026*advection)*vec2(5.2,1.4))-.5;
+    slope=.65*breeze.z*mix(a,b,abs(breeze.x))+.15*hoofRipples(q,a);
+    if(front.y>0.) slope+=.17*front.y*(noise(q*vec2(9.,13.)+vec2(2.*clock,0.))-.5);
+    slope*=closeWater;
+  }
+  float gloss=pow(1.-clamp(abs(normalize(view).y)+slope,.0,1.),3.);
+  vec3 sky=mix(vec3(.53,.71,.8),vec3(.64,.68,.69),front.x);
+  vec3 water=mix(tint,sky,.1+.63*gloss)+slope+.055*(grainy-.5);
+  vec3 frozen=mix(vec3(.63,.73,.74),vec3(.91,.92,.9),cycle.w)+.13*(grainy-.5);
+  return mix(water,frozen,smoothstep(.0,1.,pondIce+.45*(grainy-.5)*pondIce*(1.-pondIce)));
+}
 vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
   float side=abs(uv.y);
   float speed=race?1.78:.83;
@@ -1205,6 +1224,7 @@ void main(){
   else if(t==69. || t==34. || t==3.) snow=max(0.,N.y);
   else if(t==5. || t==35. || t==14. || t==28.) {snow=.4;road=1.;}
   else if(t==2. || t==15. || t==22. || t==56.) base=mix(base,vec3(.69,.8,.89),.38);
+  else if(t==253.) base=stillWater(pigment.rgb,pos,view);
   else if(t==7. || t==251.) base=runningWater(pictureUV,pos,view,t==251.);
   else if(t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
   if(t==69. && room<-.5) snow=.69*smoothstep(.67,1.24,foliage+.42*grit);
@@ -1677,6 +1697,9 @@ void main(){
       base-=vec3(.067,.062,.054)*tracks*(.75+.33*stone);
       base+=gritEdge*(.16*stone+.064*tex-.024);
     }
+  }else if(type==253.){
+    base=stillWater(pigment.rgb,pos,view);
+    direct*=.69;
   }else if(type==7. || type==251.){
     base=runningWater(pictureUV,pos,view,type==251.);
     direct*=.69;

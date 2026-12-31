@@ -1,3 +1,4 @@
+import {pondMargin} from './ponds.js';
 import {parkRoads} from './parkroads.js';
 import {sward,flowers,bush} from './botany.js';
 // Hay meadows on plate II and the ragged waterline of XVII. Everything
@@ -125,7 +126,7 @@ function hayMeadows(ground,onPath) {
     for(let j=0;j<n;j++) {
       const t=TAU*rng(),d=r*Math.sqrt(rng()),u=d*cos(t),v=.54*d*sin(t);
       const a=x+u*cos(angle)-v*sin(angle),b=z+v*cos(angle)+u*sin(angle);
-      if(onPath(a,b) || bank(a,b)<1.4) continue;
+      if(onPath(a,b) || pondMargin(a,b)<1 || bank(a,b)<1.4) continue;
       const y=ground(a,b);
       if(j%6===0) bloom(a,y,b,kind,rng);
       else tuft(a,y,b,h*(1.2-.54*d/r),rng);
@@ -201,7 +202,7 @@ function lakeBeds(ground,onPath) {
       // Leave the shed, Seehalle, jetty and ford free along their entire length.
       if((b<350 && ((a> -38 && a< -24) || (a> -14 && a< -6.65) ||
          (a> -5.1 && a< -1.2) || (a>0 && a<10))) ||
-         onPath(a,b) || bank(a,b)<2.1) continue;
+         onPath(a,b) || pondMargin(a,b)<1 || bank(a,b)<2.1) continue;
       const d=shore(a,b);
       if(d< -1.3 || d>2.4) continue;
       const y=ground(a,b);
@@ -236,7 +237,7 @@ export function buildGroundcover(ground) {
       for(let j=0;j<7;j++) {
         const off=side*(width*.5+.58+rand()**2*1.55),t=d+2.6*(rand()-.5);
         const X=x+t*u-v*off,Z=z+t*v+u*off;
-        if(Math.abs(X)<102 && Z> -139 && Z<109 || onPath(X,Z) || bank(X,Z)<1.9 || shore(X,Z)<3) continue;
+        if(Math.abs(X)<102 && Z> -139 && Z<109 || onPath(X,Z) || pondMargin(X,Z)<1 || bank(X,Z)<1.9 || shore(X,Z)<3) continue;
         const Y=ground(X,Z);
         sward(X,Y,Z,h*(.59+.63*rand()));
         if(flowering && j%2===0) flowers(X,Y,Z,.68+.55*rand(),kind);
@@ -251,7 +252,7 @@ export function buildGroundcover(ground) {
     for(let i=0;i<11;i++) {
       const v=z+rand()*3.7,t=Math.max(0,Math.min(1,(v-174)/133));
       const x=-9*t*t*(3-2*t)+side*(2.83+rand()**2*1.86);
-      if(onPath(x,v) || bank(x,v)<2 || shore(x,v)<3) continue;
+      if(onPath(x,v) || pondMargin(x,v)<1 || bank(x,v)<2 || shore(x,v)<3) continue;
       const y=ground(x,v);
       sward(x,y,v,cut?.084:.15+.26*rand());
       if(!cut && drift<.47 && i%3===0) flowers(x,y,v,.74+.32*rand(),kind);
