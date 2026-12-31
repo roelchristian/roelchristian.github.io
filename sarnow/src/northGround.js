@@ -1,5 +1,7 @@
 // Plate XXXI. The stacks, the two refectory stoves, the long table and
 // its sixteen places are drawn on the plate. The contents are inferred.
+import {suite} from './southFittings.js';
+import {palaceFloor} from './palaceThresholds.js';
 import {northKit} from './northKit.js';
 import {quad,tri,tint,randomStream,surface} from './mesh.js';
 
@@ -17,9 +19,88 @@ function print(a,b,c,d,id,i=0) {
   use(0);
 }
 
+// A single seeded inventory supplies both the solid furniture and its
+// nearby details. Never reroll an empty slot, colour or setback on approach.
+function* inventory(w,d,seed,rows) {
+  const rand=randomStream(seed),bays=Math.round(w/.95),pitch=(w-.08)/bays;
+  for(let row=0;row<rows;row++) for(let j=0;j<2*bays;j++) {
+    if(rand()<.05) continue;
+    const x=(j+.5-bays)*pitch/2,a=pitch*.25-.034,y=.199+row*.39,z=d/2-.026-rand()*.048;
+    const top=y+.205+rand()*.12;
+    const c=tint([0x6a5546,0x516157,0x7d3c33,0x474448,0xb18d5d][Math.floor(rand()*5)],.8+rand()*.29);
+    const ledger=(j+3*row+seed)%9===0;
+    const pages=!ledger && rand()<.36?tint(paper,.67+rand()*.28):0;
+    yield {x,a,y,z,top,c,ledger,pages,j,row};
+  }
+}
+
+// Short return folds, a punched linen pull and the cast escutcheon are
+// confined to the face of the file. The paper label stays uncovered.
+function faceCraft({p,use},w,d,seed,rows,max) {
+  for(const {x,a,y,z,top,c,ledger,pages,j,row} of inventory(w,d,seed,rows)) {
+    const P=(u,h,t)=>p(x+u,z+t,y+h),H=top-y;
+    const strip=(l,r,b,h,t,col)=>quad(P(l,b,t),P(r,b,t),P(r,h,t),P(l,h,t),col);
+    use(0);
+    if(ledger) {
+      const n=H>.265?4:3;
+      for(let i=0;i<n;i++) {
+        const t=.007+.008*(i%2),b=i*H/n,h=b+H/n;
+        for(const v of [b+.005,h-.012]) strip(-a,a,v,v+.003,t,0xb7935d);
+        if(max) for(const u of [-.059,.056]) strip(u,u+.003,b+.012,h-.014,t,brass);
+      }
+    } else if(pages) {
+      for(let k=1;k<5;k++) {
+        const h=H*k/5;
+        for(const s of [-1,1]) {
+          const b=s*.016,e=s*(a-.003);
+          quad(P(b,h,.004),P(e,h,.004),P(e,h+.006,.011),P(b,h+.006,.008),tint(pages,1.13));
+          if(max) strip(b,e,h+.006,h+.009,.009,0xbba682);
+        }
+      }
+      // A folded docket slips under the tape.
+      strip(-.06,.059,.058,.107,.01,0xd9c397);
+      strip(-.055,.054,.063,.104,.011,cream);
+      for(let i=0;i<(max?3:2);i++) strip(-.042,.034-.009*((i+j)%3),.092-.01*i,.095-.01*i,.012,dark);
+    } else {
+      use(122);
+      quad(P(-a,H-.03,.005),P(a,H-.03,.005),P(a,H-.025,.016),P(-a,H-.025,.016),tint(c,1.38));
+      strip(-a,a,H-.025,H,.016,tint(c,1.14));
+      quad(P(-a,H,.016),P(a,H,.016),P(a,H,0),P(-a,H,0),tint(c,1.32));
+      for(const s of [-1,1]) {
+        strip(s*(a-.028),s*a,.001,.033,.004,0x86613c);
+        if(max) strip(s*(a-.02),s*(a-.012),.012,.02,.006,brass);
+      }
+      use(69);
+      strip(-.08,.08,.049,.057,.008,0x79512e);
+      strip(-.08,.08,.152,.158,.008,brass);
+      for(const s of [-1,1]) strip(s*.072,s*.081,.052,.156,.008,brass);
+      // Leather tab folded back on itself below the ticket frame.
+      use(107);
+      const tab=(h,t)=>[P(-.023,h,t),P(.023,h,t)];
+      const [l,r]=tab(.056,.01),[u,v]=tab(.022,.029);
+      quad(l,r,v,u,0x634025);
+      if(max) {
+        quad(u,v,P(.023,.014,.009),P(-.023,.014,.009),0x422716);
+        strip(-.014,.014,.042,.046,.02,0xa48259);
+      }
+    }
+  }
+}
+
+export const archiveSites=[];
+function stack(e,s,face,w,d,seed,rows=6) {
+  (rows===6?place:detail)(e,s,face,w,d,recordCase,seed,rows);
+  const room=suite(false);
+  let fine=false;
+  room.detail(e,s,face,f=>faceCraft(f,w,d,seed,rows,fine));
+  archiveSites.push({x:s,y:palaceFloor+.15+rows*.195,z:-11-e,
+    r:Math.hypot(w/2,d/2+.05,rows*.195)+.07,
+    build(max){fine=max;room.build();}});
+}
+
 function recordCase({B,p},w,d,seed,rows=6) {
-  const rand=randomStream(seed), f=d/2, bays=Math.round(w/.95), pitch=(w-.08)/bays;
-  use(61);
+  const f=d/2, bays=Math.round(w/.95), pitch=(w-.08)/bays;
+  use(133);
   const cap=.177+rows*.39;
   B(0,-f+.028,.04,w,.055,cap-.04,dark);
   B(0,0,.015,w,d,.146,dark);
@@ -29,6 +110,7 @@ function recordCase({B,p},w,d,seed,rows=6) {
     B(0,0,cap+.071,w+.046,d+.044,.047,dark);
     B(0,f,cap-.025,w+.014,.027,.023,0xb38355);
   }
+  use(132);
   for(let j=0;j<=bays;j++) {
     const x=(j-bays/2)*pitch;
     B(x,0,.16,.074,d,cap-.16,oak);
@@ -36,49 +118,47 @@ function recordCase({B,p},w,d,seed,rows=6) {
   }
   for(let row=0;row<rows;row++) {
     const h=.161+row*.39;
-    use(61);
+    use(133);
     B(0,0,h,w-.04,d-.018,.038,0x96613d);
-    // Paired deed boxes or bundles in boards. A recessed front leaves
-    // the oak lip visible. Only the exposed ends need separate faces.
-    for(let j=0;j<2*bays;j++) {
-      if(rand()<.05) continue;
-      const x=(j+.5-bays)*pitch/2, a=pitch*.25-.034;
-      const y=h+.038, z=f-.026-rand()*.048;
-      const top=y+.205+rand()*.12;
-      const c=tint([0x6a5546,0x516157,0x7d3c33,0x474448,0xb18d5d][Math.floor(rand()*5)],.8+rand()*.29);
-      const front=(l,r,lo,hi,depth,col)=>quad(p(l,depth,lo),p(l,depth,hi),p(r,depth,hi),p(r,depth,lo),col);
-      use(0);
-      for(const l of [x-a,x+a]) quad(p(l,z,y),p(l,z,top),p(l,.064-f,top),p(l,.064-f,y),tint(c,.72));
-      quad(p(x-a,z,top),p(x+a,z,top),p(x+a,.064-f,top),p(x-a,.064-f,top),tint(c,1.17));
-      front(x-a,x+a,y,top,z,c);
-      if((j+3*row+seed)%9===0) {
-        // Calf-bound estate ledgers laid flat, with raised bands and a lettering piece.
-        const n=top-y>.265?4:3,step=(top-y)/n;
-        for(let k=0;k<n;k++) {
-          const h=y+k*step,t=z+.003+.008*(k%2),r=k%2?0x64402b:0x533229;
-          front(x-a,x+a,h,h+step-.004,t,r);
-          for(const u of [-.67,-.54,.54,.67])
-            front(x+u*a-.005,x+u*a+.005,h+.002,h+step-.006,t+.002,0xae8252);
-          front(x-.06,x+.06,h+.012,h+step-.014,t+.002,k%2?green:red);
-          front(x-.037,x+.037,h+step*.49,h+step*.49+.004,t+.003,brass);
-        }
-      } else if(rand()<.36) {
-        front(x-a,x+a,y+.018,top-.019,z+.002,tint(paper,.67+rand()*.28));
-        for(let k=1;k<5;k++) {
-          const h=y+(top-y)*k/5;
-          front(x-a,x+a,h,h+.003,z+.004,0x977957);
-        }
-        front(x-.014,x+.014,y,top,z+.006,red);
-        front(x-.049,x+.049,y+.062,y+.104,z+.008,0xf2e4c9);
-        front(x-.032,x+.026,y+.079,y+.084,z+.009,dark);
-        quad(p(x-.014,z,top+.004),p(x+.014,z,top+.004),p(x+.014,.064-f,top+.004),p(x-.014,.064-f,top+.004),red);
-      } else {
-        front(x-a,x+a,top-.049,top-.031,z+.003,dark);
-        front(x-a,x+a,top-.03,top,z+.004,tint(c,1.22));
-        for(const u of [x-a,x+a-.029]) front(u,u+.029,y,y+.034,z+.003,0x9a7846);
-        front(x-.079,x+.079,y+.056,y+.153,z+.003,brass);
-        print(p(x-.069,z+.005,y+.141),p(x+.069,z+.005,y+.141),p(x+.069,z+.005,y+.067),p(x-.069,z+.005,y+.067),106,(j+row+seed)%12);
+  }
+  for(const {x,a,y,z,top,c,ledger,pages,j,row} of inventory(w,d,seed,rows)) {
+    const front=(l,r,lo,hi,depth,col)=>quad(p(l,depth,lo),p(l,depth,hi),p(r,depth,hi),p(r,depth,lo),col);
+    use(122);
+    for(const l of [x-a,x+a]) quad(p(l,z,y),p(l,z,top),p(l,.064-f,top),p(l,.064-f,y),tint(c,.72));
+    quad(p(x-a,z,top),p(x+a,z,top),p(x+a,.064-f,top),p(x-a,.064-f,top),tint(c,1.17));
+    front(x-a,x+a,y,top,z,c);
+    if(ledger) {
+      // Calf-bound estate ledgers laid flat, with raised bands and a lettering piece.
+      const n=top-y>.265?4:3,step=(top-y)/n;
+      for(let k=0;k<n;k++) {
+        const h=y+k*step,t=z+.003+.008*(k%2),r=k%2?0x64402b:0x533229;
+        use(107);
+        front(x-a,x+a,h,h+step-.004,t,r);
+        use(0);
+        for(const u of [-.67,-.54,.54,.67])
+          front(x+u*a-.005,x+u*a+.005,h+.002,h+step-.006,t+.002,0xae8252);
+        front(x-.06,x+.06,h+.012,h+step-.014,t+.002,k%2?green:red);
+        front(x-.037,x+.037,h+step*.49,h+step*.49+.004,t+.003,brass);
       }
+    } else if(pages) {
+      use(134);
+      front(x-a,x+a,y+.018,top-.019,z+.002,pages);
+      for(let k=1;k<5;k++) {
+        const h=y+(top-y)*k/5;
+        front(x-a,x+a,h,h+.003,z+.004,0x977957);
+      }
+      use(122);
+      front(x-.014,x+.014,y,top,z+.006,red);
+      front(x-.049,x+.049,y+.062,y+.104,z+.008,0xf2e4c9);
+      front(x-.032,x+.026,y+.079,y+.084,z+.009,dark);
+      quad(p(x-.014,z,top+.004),p(x+.014,z,top+.004),p(x+.014,.064-f,top+.004),p(x-.014,.064-f,top+.004),red);
+    } else {
+      front(x-a,x+a,top-.049,top-.031,z+.003,dark);
+      front(x-a,x+a,top-.03,top,z+.004,tint(c,1.22));
+      use(69);
+      for(const u of [x-a,x+a-.029]) front(u,u+.029,y,y+.034,z+.003,0x9a7846);
+      front(x-.079,x+.079,y+.056,y+.153,z+.003,brass);
+      print(p(x-.069,z+.005,y+.141),p(x+.069,z+.005,y+.141),p(x+.069,z+.005,y+.067),p(x-.069,z+.005,y+.067),106,(j+row+seed)%12);
     }
   }
 }
@@ -86,7 +166,7 @@ function recordCase({B,p},w,d,seed,rows=6) {
 function register({B,p,R},w,d,col) {
   use(107);
   B(0,0,.8,.624,.424,.023,col);
-  use(0);
+  use(134);
   B(0,0,.823,.608,.403,.056,paper);
   print(p(-.304,-.201,.88),p(.304,-.201,.88),p(.304,.201,.88),p(-.304,.201,.88),105);
   B(.002,0,.88,.007,.403,.002,0xb59970);
@@ -114,15 +194,16 @@ function register({B,p,R},w,d,col) {
 
 // 10. Free-standing stacks in the outer range.
 for(const [i,e] of [-10.46,-7.78,-5.16].entries())
-  place(e,-39.065,'E',2.93,.5,recordCase,12+i);
+  stack(e,-39.065,'E',2.93,.5,12+i);
 
 // A low double press beside the map-room axis. Both halves share a
 // single working top and a single footprint on the plan.
 function sortingTop({B,p,R},w,d) {
-  use(61);
+  use(133);
   B(0,0,1.347,w-.026,d-.026,.032,dark);
   B(0,0,1.379,w,d,.048,oak);
   for(const sign of [-1,1]) {
+    use(132);
     const side=sign*(w/2-.017);
     B(side,0,.158,.012,d-.12,1.186,0x70432d);
     for(const z of [-.185,.185]) {
@@ -145,7 +226,7 @@ function sortingTop({B,p,R},w,d) {
   R(-.66,.091,1.499,.024,.007,.021,red);
   use(107);
   B(.446,.032,1.427,.581,.389,.026,green);
-  use(0);
+  use(134);
   B(.446,.032,1.453,.563,.377,.044,paper);
   print(p(.166,-.156,1.498),p(.726,-.156,1.498),p(.726,.22,1.498),p(.166,.22,1.498),105);
   B(.449,.032,1.498,.007,.376,.002,0xaa875e);
@@ -155,13 +236,13 @@ export const archivePress={e:-3.54,s:-31.04,w:1.92,d:.89};
 {
   const {e,s,w,d}=archivePress;
   place(e,s,'S',w,d,sortingTop);
-  detail(e,s+.215,'S',w-.05,.43,recordCase,26,3);
-  detail(e,s-.215,'N',w-.05,.43,recordCase,27,3);
+  stack(e,s+.215,'S',w-.05,.43,26,3);
+  stack(e,s-.215,'N',w-.05,.43,27,3);
 }
 
-place(-7.11,-28.61,'N',1.66,.47,recordCase,15);
-place(-3.12,-28.61,'N',2.72,.47,recordCase,16);
-place(-3.97,-33.48,'S',4.34,.49,recordCase,25);
+stack(-7.11,-28.61,'N',1.66,.47,15);
+stack(-3.12,-28.61,'N',2.72,.47,16);
+stack(-3.97,-33.48,'S',4.34,.49,25);
 detail(-5.53,-31.04,'S',1.49,3.74,'rug',0x48605c);
 // A register can be consulted by the west window without carrying it
 // across the passage to the archivist’s other table.
@@ -171,13 +252,13 @@ detail(-8.61,-31.09,'S',0,0,'lamp');
 place(-9.48,-30.03,'N',.54,.54,'chair',green);
 detail(-9.47,-31.469,'S',1.41,1.41,'picture','estate');
 place(-10.73,-32.81,'E',1.48,.63,'press',dark);
-place(.06,-38.9,'W',4.08,.54,recordCase,17);
+stack(.06,-38.9,'W',4.08,.54,17);
 place(-1.48,-40.65,'S',2.22,.72,'chest',dark);
 place(1.27,-39.16,'E',3.48,.5,'press',oak);
-place(4.19,-38.88,'W',3.89,.51,recordCase,18);
-place(3.56,-33.416,'S',3.58,.58,recordCase,19);
+stack(4.19,-38.88,'W',3.89,.51,18);
+stack(3.56,-33.416,'S',3.58,.58,19);
 place(8.4,-33.42,'S',1.97,.59,'press',dark);
-place(9.35,-32.55,'W',.94,.59,recordCase,20);
+stack(9.35,-32.55,'W',.94,.59,20);
 place(3.89,-31.05,'S',1.99,1.07,'table',oak);
 detail(3.94,-31.05,'S',0,0,register,red);
 place(3.91,-30.08,'N',.55,.55,'chair',green);
@@ -186,7 +267,7 @@ detail(7.72,-28.29,'N',1.52,1.06,'picture','estate');
 for(const [e,s] of [[-6.52,-38.92],[-1.4,-38.72],[2.78,-38.93],[-5.28,-30.87],[5.44,-31.06]]) lamp(e,s);
 
 // 11. Daylight falls from the librarian's left onto the accession book.
-place(3.36,-27.3,'S',2.9,.6,recordCase,21);
+stack(3.36,-27.3,'S',2.9,.6,21);
 place(2.02,-26.3,'E',1.03,.65,'press',dark);
 place(3.46,-21.45,'N',2.95,.66,'press',oak);
 place(8.32,-21.73,'N',1.08,1.04,'stove',0xbac4aa);
@@ -203,7 +284,7 @@ lamp(5.52,-24.33);
 
 // 19. The steward's lockable document cupboard, counter and day book.
 place(10.64,-32.99,'E',1.39,.64,'press',oak);
-place(14.83,-32.88,'W',1.49,.65,recordCase,22);
+stack(14.83,-32.88,'W',1.49,.65,22);
 place(12.82,-29.99,'N',2.29,.98,'desk',green);
 detail(12.82,-29.99,'N',0,0,register,red);
 detail(11.97,-29.74,'N',0,0,'lamp');

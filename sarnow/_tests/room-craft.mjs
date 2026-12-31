@@ -57,3 +57,22 @@ test('map-room approach and both faces of the archive press remain accessible',(
     assert(clear(-5.37-2.51*t,-30.93));
   }
 });
+import {archiveSites} from '../src/northGround.js';
+
+test('archive close work remains registered with the shelves and inside the draw bounds',()=>{
+  assert(archiveSites.length>=12);
+  for(const site of archiveSites) {
+    let previous=0;
+    for(const max of [false,true]) {
+      const {data}=localMesh(()=>site.build(max));
+      assert(data.count>previous && data.count<=6000);
+      assert.deepEqual(data.bytes,localMesh(()=>site.build(max)).data.bytes);
+      previous=data.count;
+      for(let i=0;i<data.count;i++){
+        const j=i*5;
+        assert(Math.hypot(data.xyz[j]-site.x,data.xyz[j+1]-site.y,data.xyz[j+2]-site.z)<site.r);
+        assert(data.bytes.subarray(i*20+12,i*20+15).some(Boolean));
+      }
+    }
+  }
+});

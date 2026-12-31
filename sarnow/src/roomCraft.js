@@ -9,7 +9,7 @@ import {storey} from './palaceStairs.js';
 import {firstPlan} from './palaceFirst.js';
 import {groundPlan} from './palacePlan.js';
 import {indoorRanges} from './indoorMesh.js';
-import {archivePress} from './northGround.js';
+import {archivePress,archiveSites} from './northGround.js';
 import {readingTables} from './library.js';
 
 const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]}, signs=[-1,1];
@@ -132,6 +132,20 @@ function lustre(x,max) {
 // Recessed brass label holders on the end panels of the double press.
 function pressHardware(max) {
   const {e,s,w}=archivePress;
+  // Dovetails in the two sorting trays, with flush brass pulls.
+  for(const x of [-.66,-.19]) for(const side of signs) {
+    const point=(u,y,t)=>[s+side*(.254+t),palaceFloor+y,-11-e-x-u];
+    surface(61,3);
+    for(const sign of signs) for(const h of [1.452,1.469]) {
+      const q=(u,k)=>point(sign*(.19+u),h+k,.001);
+      quad(q(0,0),q(.018,-.002),q(.018,.009),q(0,.007),0x986341);
+    }
+    surface(69,3);
+    const edge=(a,b,t)=>point(a,1.463+b,t);
+    quad(edge(-.049,-.012,.001),edge(.049,-.012,.001),edge(.049,.012,.001),edge(-.049,.012,.001),umber);
+    quad(edge(-.032,0,.002),edge(.032,0,.002),edge(.032,.007,.009),edge(-.032,.007,.009),brass);
+    if(max) for(const sign of signs) screw(point,sign*.041,1.463,.002,.004,side*x*6);
+  }
   surface(69,3);
   for(const side of signs) for(const z of signs) {
     const p=(u,y,t)=>[s+z*.185+u,palaceFloor+1.034+y,-11-e-side*(w/2+.002+t)];
@@ -195,6 +209,7 @@ export function craftSites() {
 
 export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
+  sites.push(...archiveSites.map(site=>({...site,reach:5})));
   // Separate batches for the court offices and the lake-side study and cabinet.
   sites.push({x:15,y:palaceFloor+1.4,z:-16,r:6.2,build:office.build},
     {x:29.2,y:palaceFloor+1.4,z:-3.4,r:3.7,build:study.build});
@@ -205,7 +220,8 @@ export function roomCraft(gl,upload,draw) {
     for(const site of sites) {
       const {x,y,z,r}=site;
       const d2=(camera.x-x)**2+(camera.y-y)**2+(camera.z-z)**2;
-      if(d2>(r+(max?15:10))**2 || !visible({l:x-r,r:x+r,n:z-r,f:z+r,b:y-r,t:y+r})) continue;
+      const reach=site.reach ? site.reach+(max?2:0) : max?15:10;
+      if(d2>(r+reach)**2 || !visible({l:x-r,r:x+r,n:z-r,f:z+r,b:y-r,t:y+r})) continue;
       site.d2=d2;
       active.push(site);
     }

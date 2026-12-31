@@ -384,6 +384,33 @@ void shadePalace(vec3 pos, vec3 view) {
     float curl=noise(q*vec2(7.,1.8));
     float line=noise(vec2(112.*q.x+3.2*curl,3.*q.y));
     base*=.83+.19*line+.14*curl;
+  } else if(type==132. || type==133.) {
+    // Archive joinery. Stiles run vertically, shelf nosings and rails across.
+    vec2 q=abs(N.y)>.7?pos.xz:vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
+    if(type==133. && abs(N.y)<.7) q=q.yx;
+    float curl=noise(q*vec2(7.2,1.3))-.5;
+    q.x+=.014*curl+.0018*tex;
+    float ringLine=noise(q*vec2(86.,2.7))-.5;
+    base+=vec3(1.,.76,.51)*(.16*ringLine+.092*curl+.035*tex);
+    if(craftLevel>0 && length(view)<7.) {
+      float closeGrain=1.-smoothstep(.002,.012,fwidth(q.x));
+      float ray=noise(q*vec2(27.,205.));
+      base+=vec3(.12,.09,.054)*closeGrain*smoothstep(.68,.9,ray);
+      if(craftLevel>1) base*=1.-.14*closeGrain*smoothstep(.7,.95,noise(q*vec2(354.,21.)));
+    }
+  } else if(type==134.) {
+    // Cut edges of folded gatherings. Average away fine leaves before
+    // the spacing falls below a pixel, keeping the darker signatures.
+    vec2 q=abs(N.y)>.7?pos.xz:vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
+    float band=q.y+.0008*sin(q.x*41.+q.y*61.)+.0004*tex;
+    float px=fwidth(band);
+    float section=noise(vec2(q.x*4.,band*83.))-.5;
+    base*=1.+.16*section+.06*tex;
+    if(craftLevel>0 && px<.009) {
+      float leaf=noise(vec2(q.x*5.,band*510.))-.5;
+      base*=1.+.25*leaf*(1.-smoothstep(.001,.006,px));
+      if(craftLevel>1) base+=.058*(noise(q*vec2(236.,97.))-.5);
+    }
   } else if(type==61.) {
     vec2 q=vec2(abs(N.z)>.5?pos.x:pos.z,pos.y);
     base+=vec3(1.,.7,.4)*(.11*(noise(q*vec2(116.,3.))-.5)+.042*tex);
