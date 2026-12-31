@@ -1,3 +1,6 @@
+import {walkerShade} from './walkerShade.js';
+import {roomLight} from './walkerLight.js';
+import {lamps} from './illumination.js';
 import {jozefModel} from './jozefWalk.js';
 
 // Vertex positions remain in garment space so the weave follows the
@@ -52,7 +55,13 @@ in vec3 local,N,base,view;
 flat in highp int kind;
 uniform highp int part;
 uniform vec3 ambientTint,beam,sun;
-uniform float inside,blink;
+uniform float inside,blink,dusk,reflectedWarmth;
+uniform vec3 eye,flashOrigin,flashTint;
+uniform vec4 pane,flame,lantern,lightning;
+${walkerShade}
+vec3 direction(vec3 d){
+  return d*inversesqrt(.00001+dot(d,d));
+}
 out vec4 color;
 float fibre(float x){
   float w=fwidth(x);
@@ -61,9 +70,27 @@ float fibre(float x){
 void main(){
   vec3 v=normalize(view),n=normalize(N+vec3(0.,.00001,0.));
   if(dot(n,v)<0.) n=-n;
-  float rim=pow(1.-max(0.,dot(v,n)),3.);
+  if(part==8){color=vec4(base,1.);return;}
+  vec3 world=eye-view;
+  float rim=pow(1.-clamp(dot(v,n),0.,1.),3.);
+  float exposure=inside>=1.?0.:(1.-inside)*walkerVisibility(world);
+  vec3 windowDir=direction(pane.xyz-world);
+  vec3 lampDir=direction(flame.xyz-world);
+  vec3 delta=lantern.xyz-world;
+  float d2=dot(delta,delta);
+  float pool=(1.-inside)*smoothstep(.08,.64,dusk)*lantern.w*4.8
+             *(1.-smoothstep(11.,25.,d2))/(.78+d2);
+  vec3 outdoor=beam*exposure;
+  vec3 windowKey=inside*pane.w*(.48*ambientTint+.27*beam);
+  vec3 amber=vec3(1.,.61,.29);
+  float warmth=inside*flame.w;
+  vec3 lampKey=amber*warmth;
+  vec3 street=amber*pool;
   vec3 L=normalize(sun+vec3(.001,.01,.001));
-  vec3 H=normalize(L+v);
+  // Use the intensity-weighted direction for material highlights. Diffuse light
+  // accumulates independently on each side of the figure.
+  vec3 halfLight=L*outdoor.g+windowDir*windowKey.g+lampDir*lampKey.g+direction(delta)*street.g;
+  vec3 H=direction(direction(halfLight)+v);
   float direct=max(0.,dot(n,L)),shine=0.;
   vec3 albedo=base;
   vec3 bounce=vec3(0.);
@@ -121,34 +148,69 @@ void main(){
     shine=.048*rim+.036*pow(max(0.,dot(n,H)),10.);
     if(base.r>base.b*1.4 && base.r>.53) shine+=.32*pow(max(0.,dot(n,H)),32.);
   }
-  vec3 sky=ambientTint*(.85+.14*n.y)*mix(1.,.8,inside);
-  vec3 key=beam*mix(.85,.24,inside);
-  vec3 lit=albedo*(sky+key*direct+bounce*ambientTint);
-  lit+=shine*(.4*ambientTint+.65*key);
-  color=vec4(lit,1.);
+  float wrap=(kind==1||kind==4||part==11)?.23:.07;
+  float glass=max(0.,(dot(n,windowDir)+wrap)/(1.+wrap));
+  float wick=max(0.,(dot(n,lampDir)+wrap)/(1.+wrap));
+  float road=max(0.,dot(n,direction(delta)));
+  vec3 sky=ambientTint*(.78+.21*n.y)*mix(1.,.61+.14*pane.w,inside);
+  sky+=inside*dusk*reflectedWarmth*vec3(1.,.67,.39)*(.92+.08*n.y);
+  vec3 key=.86*outdoor*direct+windowKey*glass+lampKey*(.21+.79*wick)+street*(.17+road);
+  if(flashTint.r>0. && inside<1.){
+    vec3 burst=flashOrigin-world;
+    key+=(1.-inside)*flashTint*(.21+.93*max(0.,dot(n,direction(burst))))/(1.+dot(burst,burst)/90000.);
+  }
+  key+=(1.-inside)*lightning.w*max(0.,dot(n,lightning.xyz))*vec3(.52,.61,.73);
+  vec3 lit=albedo*(sky+key+bounce*sky);
+  lit+=shine*(.21*sky+.76*(outdoor+windowKey+lampKey+street));
+  // Compress only the brightest linen, hair and metal highlights.
+  vec3 peak=max(lit-.74,vec3(0.));
+  color=vec4(min(lit,vec3(.74))+peak/(1.+3.85*peak),1.);
 }`;
 
 // Gather the pose before drawing so both sides of a joint can refer to
 // each other. Matrices, mesh references and vertex buffers are reused.
 export function skinnedWalker(gl,program,upload,draw) {
   const shader=program(walkerVertex,walkerFragment),{u}=shader;
-  const bones=Array.from({length:18},()=>new Float32Array(16));
-  const parts=new Int8Array(18),meshes=[];
+  const bones=Array.from({length:20},()=>new Float32Array(16));
+  const parts=new Int8Array(20),strength=new Float32Array(20),meshes=[];
   let count;
   const capture=(matrix,index)=>{
     bones[count].set(matrix);
     parts[count]=index;
   };
   const model=jozefModel(upload,mesh=>{meshes[count++]=mesh;});
-  return (pose,detail,set,indoor)=>{
+  let lastTime,inside=0,room;
+  return (camera,light,set,indoor,seconds,origin)=>{
+    const pose=camera.walker;
+    const elapsed=seconds-lastTime;
+    lastTime=seconds;
+    const blend=pose.still||!(elapsed>0 && elapsed<.35)?1:1-Math.exp(-elapsed*14);
+    inside+=((indoor?1:0)-inside)*blend;
+    if(inside<.005) inside=0;
+    if(inside>.995) inside=1;
+    if(indoor) room=roomLight(camera,light);
     count=0;
-    model(pose,detail,capture,mesh=>{meshes[count++]=mesh;});
+    model(pose,camera.detailed,capture,(mesh,alpha=1)=>{strength[count]=alpha;meshes[count++]=mesh;});
     set(shader);
     const time=pose.time??0;
     const blink=Math.min(...[2.45,6.17,9.09].map(t=>Math.abs(time%11.74-t)));
     gl.uniform1f(u.blink,pose.still?0:Math.max(0,1-blink/.135));
     gl.uniform1f(u.breath,pose.still?0:Math.sin(time*1.67));
-    gl.uniform1f(u.inside,indoor?1:0);
+    gl.uniform1f(u.inside,inside);
+    gl.uniform3fv(u.shadowOrigin,origin);
+    if(room){
+      gl.uniform1f(u.reflectedWarmth,room.fill);
+      gl.uniform4f(u.pane,...room.window,room.day);
+      gl.uniform4f(u.flame,...room.lamp,room.warm);
+    }
+    // Only the nearest outdoor lantern can affect a walker at street scale.
+    let nearest=36,source;
+    if(inside<1 && light.dusk>.08) for(const lamp of lamps.values()){
+      const d=(lamp[0]-pose.x)**2+(lamp[1]-pose.floor-1)**2+(lamp[2]-pose.z)**2;
+      if(d<nearest){nearest=d;source=lamp;}
+    }
+    if(source) gl.uniform4fv(u.lantern,source);
+    else gl.uniform4f(u.lantern,0,0,0,0);
     for(let i=0;i<count;i++){
       const id=parts[i],other=id===2||id===5?i+1:id===3||id===6?i-1:i;
       gl.uniformMatrix4fv(u.bone,false,bones[i]);
@@ -156,7 +218,7 @@ export function skinnedWalker(gl,program,upload,draw) {
       gl.uniform1i(u.part,id);
       if(id===8){
         gl.enable(gl.BLEND);
-        gl.blendColor(0,0,0,.115);
+        gl.blendColor(0,0,0,.115*strength[i]);
         gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);
         gl.depthMask(false);
       }

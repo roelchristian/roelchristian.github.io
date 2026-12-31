@@ -843,7 +843,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       if(!reflect && camera.walker) drawWalker=()=>{
         walker??=skinnedWalker(gl,program,upload,draw);
-        walker(camera.walker,camera.detailed,set,enclosed||!!parish||camera.inSee);
+        walker(camera,light,set,enclosed||!!parish||camera.inSee||camera.inCastle,seconds,origin??position);
       };
       const yard=yardPlans.get(camera.service);
       if(yard) {

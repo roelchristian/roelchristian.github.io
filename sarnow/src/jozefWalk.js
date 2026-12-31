@@ -55,7 +55,8 @@ export function walkingCamera() {
     if(amount>.999) amount=1;
     if(moving) phase=(phase+distance*tau/strideLength(pace))%tau;
     const indoor=c.inCastle||c.inPalace||c.inChurch||c.inSee||c.service;
-    const floor=indoor||c.gallery||c.belfry||c.loft?y-eyeHeight(false):ground(x,z);
+    const onGround=!(indoor||c.gallery||c.belfry||c.loft);
+    const floor=onGround?ground(x,z):y-eyeHeight(false);
     const s=Math.sin(yaw),b=Math.cos(yaw);
     const max=clamp(2.14/Math.tan((c.fov??57)*Math.PI/360),2.85,4.9);
     const pitch=clamp(c.pitch*.78-.27,-1.14,.64);
@@ -91,7 +92,7 @@ export function walkingCamera() {
     const aboard=z<-12952&&trainFloor(x,z)!==null;
     const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(aboard?1.94:indoor?2.06:5.8));
     return {...c,x:x-s*reach,z:z+b*reach,y:height,pitch:Math.atan2(focus-height,reach),
-      walker:{x,z,floor,heading,phase,amount,pace,turn,still,time:still?0:moving?clock:Math.floor(clock*12)/12}};
+      walker:{x,z,floor,onGround,heading,phase,amount,pace,turn,still,time:still?0:moving?clock:Math.floor(clock*12)/12}};
   };
 }
 
@@ -403,12 +404,10 @@ function shapes() {
       sweep(gilt,[0,1.14,-.126],[.065,1.054,-.126],[.115,1.163,-.091],.003,.003,front,9);
     },
     ()=>{
-      // Nested translucent ellipses give a soft contact edge without
-      // invalidating the estate shadow map as the feet move.
-      for(let j=0;j<5;j++) {
-        const r=.36-.046*j;
-        const pt=a=>[r*Math.cos(a),.024,r*.8*Math.sin(a)-.035];
-        for(let i=0;i<20;i++) tri([0,.024,-.035],pt((i+1)*Math.PI/10),pt(i*Math.PI/10),0x090705);
+      // One reusable soft disc for both boots and the broader penumbra.
+      for(const r of [1,.81,.64,.46]) {
+        const pt=a=>[r*Math.cos(a),0,r*Math.sin(a)];
+        for(let i=0;i<16;i++) tri([0,0,0],pt((i+1)*Math.PI/8),pt(i*Math.PI/8),0x090705);
       }
     },
     ()=>skirt(-1),()=>skirt(1),
@@ -552,7 +551,7 @@ export function jozefModel(upload,draw) {
       m.set([C*cb,sb,S*cb,0,bx,by,bz,0,C*sb*sa-S*ca,-cb*sa,S*sb*sa+C*ca,0,
         x+c*u-s*w-bx*pivot,floor+v+(1-by)*pivot,z+s*u+c*w-bz*pivot,1]);
       set(m,index);
-      (index===8?shadow:draw)(parts[index]);
+      draw(parts[index]);
     }
     const {legs,height,lean,roll,twist,sway,run,motion}=walkingPose(person);
     const time=person.time??0;
@@ -560,7 +559,37 @@ export function jozefModel(upload,draw) {
     const breath=.0038*Math.sin(time*1.67)*rest;
     const glance=rest*(.086*Math.sin(.83*time)+.042*Math.sin(1.57*time));
     const rise=height-.938+breath,waist=1.029;
-    put(8,0,0,0);
+    // Match the local grade, ignoring drops off platforms and bridges.
+    // Enclosed floors and upper galleries have their own elevation.
+    const gx=person.onGround?(ground(x+.32,z)-floor)/.32:0;
+    const gz=person.onGround?(ground(x,z+.32)-floor)/.32:0;
+    const dx=Math.abs(gx)<.58?gx:0,dz=Math.abs(gz)<.58?gz:0;
+    if(!parts[8]) {
+      parts[8]=localMesh(builders[8]);
+      upload(parts[8]);
+    }
+    function disc(u,w,yaw,width,length,strength) {
+      if(strength<.005) return;
+      const C=Math.cos(heading+yaw),S=Math.sin(heading+yaw);
+      const X=c*u-s*w,Z=s*u+c*w;
+      m.set([C*width,(dx*C+dz*S)*width,S*width,0,0,1,0,0,
+        -S*length,(dz*C-dx*S)*length,C*length,0,
+        x+X,floor+.017+dx*X+dz*Z,z+Z,1]);
+      set(m,8);
+      shadow(parts[8],strength);
+    }
+    disc(sway,-.04,0,.34,.32+.05*motion,.48);
+    for(const {side,hipX,deltaX,f} of legs) {
+      // Track the lowest point of the rolled sole from heel to toe.
+      // The contact patch shortens as the shoe tips and fades in flight.
+      const ca=Math.cos(f.angle),sa=Math.sin(f.angle),yaw=side*.064;
+      const pivot=sa<0?.078:-.206;
+      const lift=Math.max(0,f.height-.085*ca+pivot*sa);
+      const roll=ease(Math.abs(sa)/.39);
+      const offset=(-.064+(pivot+.064)*roll*.74)*ca-.085*sa;
+      disc(hipX+deltaX-Math.sin(yaw)*offset,f.back+Math.cos(yaw)*offset,yaw,
+        .106+.28*lift,.21-.104*roll+.19*lift,.97*Math.exp(-21*lift));
+    }
     put(0,sway,rise,0,lean,twist,waist,roll);
     const neck=.49;
     put(1,sway-neck*Math.sin(roll),rise+neck*(Math.cos(lean)-1),neck*Math.sin(lean),

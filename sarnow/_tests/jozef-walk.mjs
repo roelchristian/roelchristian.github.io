@@ -29,16 +29,17 @@ for(let i=0;i<32;i++){
   assert.equal(v.inPalace,true);
 }
 assert.ok(shortest<3);
-let count=0,triangles=0,calls=0;
+let count=0,triangles=0,calls=0,shadows=0;
 const model=jozefModel(mesh=>{
   count++;
   triangles+=mesh.data.count/3;
   const {xyz}=mesh.data;
   for(let i=0;i<mesh.data.count;i++) assert.ok(Number.isFinite(xyz[i*5]+xyz[i*5+1]+xyz[i*5+2]));
 },()=>calls++);
-for(const detail of [false,true,true]) model(walk.walker,detail,m=>assert.ok(m.every(Number.isFinite)),()=>calls++);
+for(const detail of [false,true,true]) model(walk.walker,detail,m=>assert.ok(m.every(Number.isFinite)),(_,alpha)=>{assert.ok(alpha>0 && alpha<=1);shadows++;});
 assert.equal(count,12);
-assert.equal(calls,53);
+assert.equal(calls,50);
+assert.equal(shadows,9);
 assert.ok(triangles<13200);
 console.log(count,'shared meshes,',triangles,'stored triangles');
 
@@ -47,8 +48,8 @@ console.log(count,'shared meshes,',triangles,'stored triangles');
 const matrices=[];
 const pose=(phase,still=false)=>{
   matrices.length=0;
-  model({...walk.walker,heading:0,phase,amount:1,still,time:0},true,m=>matrices.push([...m]),()=>{});
-  return [matrices[4],matrices[11]].map(m=>m[6]);
+  model({...walk.walker,heading:0,phase,amount:1,still,time:0},true,(m,id)=>{matrices[id]=[...m];},()=>{});
+  return [matrices[9],matrices[10]].map(m=>m[6]);
 };
 const left=pose(0),right=pose(Math.PI);
 assert.ok(left[0]*left[1]<0);
@@ -105,3 +106,13 @@ for(let i=0;i<portrait.count;i++){
 }
 assert.ok(tip<-.127 && tip>-.14);
 assert.deepEqual(tags,new Set([1,2,3,4]));
+
+// The entrance faces the court. Its central lustre hangs farther inside.
+import {roomLight} from '../src/walkerLight.js';
+import {palaceFloor} from '../src/palaceThresholds.js';
+const hall=(z,dusk)=>roomLight({inPalace:true,walker:{x:0,z,floor:palaceFloor}},{dusk});
+assert.ok(hall(-20,0).day>hall(-16,0).day);
+assert.ok(hall(-18,1).warm>hall(-18,0).warm);
+assert.ok(hall(-18,1).warm>hall(-14,1).warm);
+assert.ok(hall(-18,0).window[2]<-20);
+assert.equal(roomLight({inPalace:true,walker:{x:0,z:-18,floor:palaceFloor-4}},{dusk:0}).day,0);
