@@ -366,6 +366,8 @@ function leg(camera,target) {
   }
   const from=platformExit(...a),to=platformExit(...b);
   if(from||to){
+    // Transfers use the direct platform walk, without doubling back via the hall.
+    if(from&&to){from.pop();to.pop();}
     const first=from?[a,...from]:[],last=to?[...to].reverse().concat([b]):[];
     const middle=from&&to?[]:byRoad(first.at(-1)??a,last[0]??b,false);
     if(!middle.length&&!(from&&to))return {points:[]};

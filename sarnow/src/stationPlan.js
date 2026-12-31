@@ -3,19 +3,27 @@ import {roadX} from './regionPlan.js';
 // The atlas fixes the carriage stop. The station precinct is interpretive.
 export const X=4020,Z=-12935,Y=-62;
 export const rail=-19.5;
-export const consist=[-16,-29.4,-42.8,-56.2].map((x,i)=>({
-  x,door:x+5.97,level:1.5,rank:Math.min(i+1,3),bays:[3,4,5,5][i],
-  slug:['first-class','second-class','third-class','third-rear'][i],
-  label:['First class','Second class','Third class','Third class · rear'][i]
-}));
+// The coupler planes meet at the quoted lengths over buffers. The short
+// two-axle Ci has different end platforms, floor plan and door centres.
+let buffer=-9.435;
+export const consist=[1,2,3,3].map((rank,i)=>{
+  const third=rank===3,length=third?10.66:13.4,x=buffer-length/2;
+  buffer-=length;
+  return {x,length,rank,door:x+(third?4.42:5.8),level:1.35,aisle:third?.215:.975,
+    bays:[3,4,5,5][i],seats:[18,32,50,50][i],body:third?7.92:10.7,
+    openings:rank===1?[-3.5,-.58,.58,3.5]:rank===2?[-3,-1,1,3].map(k=>k*10.5/8):[],
+    slug:['first-class','second-class','third-class','third-rear'][i],
+    label:['First class','Second class','Third class','Third class · rear'][i]};
+});
 export const engine={x:-3.52,door:-3.52,level:1.65,slug:'engine-cab',label:'Locomotive cab'};
 const vehicles=[engine,...consist];
 export const stationViews=[
   {slug:'station',label:'Drohobycz station',x:X,z:Z+35,yaw:0,pitch:.135,aliases:'dworzec kolejowy Bahnhof railway stacja Drohobycz'},
   {slug:'ticket-hall',label:'Ticket hall',x:X,z:Z,yaw:-1.57,pitch:.02,aliases:'kasa bilety Fahrkarten waiting room poczekalnia'},
   {slug:'platform',label:'Railway platform',x:X+10,z:Z-15.9,yaw:-1.18,pitch:.07,aliases:'peron Bahnsteig train parowóz Lokomotive'},
-  ...vehicles.map(v=>({slug:v.slug,label:v.label,x:X+v.x+(v.rank?3.65:-.49),z:Z+rail,
-    yaw:v.rank?-1.57:1.52,pitch:v.rank?-.36:-.438,train:true,
+  ...vehicles.map(v=>({slug:v.slug,label:v.label,x:X+v.x+(v.rank===3?2.96:v.rank?v.openings.at(-1):-.49),
+    z:Z+rail+(v.rank===3?v.aisle:v.rank?.39:0),
+    yaw:v.rank===3?-1.57:v.rank?-.62:1.52,pitch:v.rank===3?-.34:v.rank?-.45:-.438,train:true,
     aliases:'Drohobycz train pociąg Zug '+(v.rank?'wagon Wagen klasa Klasse '+v.rank:'parowóz Führerstand')}))
 ];
 export const stationRoads=[
@@ -30,8 +38,8 @@ function lot(x,z,w,d){stationLots.push({x:X+x,z:Z+z,w,d})}
 function wall(x,z,w,d){walls.push([x,z,w,d]);solid(x,z,w,d)}
 function bench(x,z,f){benches.push([x,z,f]);solid(x,z,3.25,.65)}
 lot(0,0,48,15);
-for(const {x} of consist)lot(x,rail,13.22,2.8);
-lot(0,rail,9.2,2.72);
+for(const {x,length} of consist)lot(x,rail,length-.82,2.9);
+lot(-.605,rail,7.97,2.72);
 lot(-7,rail,4.8,2.55);
 for(const s of [-1,1]){
   wall(24*s,0,.4,15);
@@ -95,17 +103,27 @@ export function stationBlocked(x,z,mounted){
 export function trainSpace(x,v){
   if(v< -1.04||v>2.41)return null;
   for(const car of vehicles){
-    if(Math.abs(x-car.door)<=.43 && v>=-.24)return car;
+    if(Math.abs(x-car.door)<=(car.rank?.30:.43)&&v>=-.24)return car;
     if(!car.rank){
       if(x>=-4.1&&x<=-2.99&&v<=1.01)return car;
       continue;
     }
-    const a=x-car.x;
-    if(Math.abs(a)>6.38||v>1.04)continue;
-    if(Math.abs(v)<=.29||Math.abs(a)>=5.72)return car;
-    const span=10.5/car.bays;
-    if(car.rank===1&&Math.abs(v)>.69&&Math.abs((a+5.25)%span-span/2)<.51)return null;
-    if(Math.abs(a)<5.25&&Math.abs((a+5.25)%span-span/2)<span/2-.8)return car;
+    const u=x-car.x,a=Math.abs(u),third=car.rank===3;
+    if(a>(third?4.68:6.06)||v>1.12)continue;
+    if(a>=car.body/2+.16||Math.abs(v-car.aisle)<=(third?.115:.145))return car;
+    if(third){
+      // The narrow foot space between opposed benches is clear along
+      // the centre of each bay. The benches themselves remain solid.
+      const span=7.72/car.bays;
+      if(a<3.86&&Math.abs((u+3.86)%span-span/2)<.128)return car;
+    }else if(v<car.aisle){
+      const opening=car.openings.find(c=>Math.abs(c-u)<.24);
+      if(opening===undefined&&v>.42)continue;
+      if(car.rank===1){
+        if(a<.42&&v<-.73)continue; // paired washstands
+        if((a>.24&&a<.86)||Math.abs(a-3.5)<.83)return car;
+      }else if(car.openings.some(c=>Math.abs(c-u)<.416))return car;
+    }
   }
   return null;
 }
@@ -118,8 +136,18 @@ export function trainFloor(x,z){
 export function platformExit(x,z){
   const v=z-Z-rail,car=trainSpace(x-X,v);
   if(!car)return null;
-  const out=[],door=X+car.door;
-  if(Math.abs(x-door)>.43||v<-.24)out.push([x,Z+rail],[door,Z+rail]);
+  const out=[],door=X+car.door,lane=Z+rail+(car.aisle??0);
+  if(Math.abs(x-door)>(car.rank?.30:.43)||v<-.24){
+    // A compartment may be wider than its door. Reach the centre of the
+    // opening before crossing the partition, then follow the side corridor.
+    let exit=x;
+    if(car.openings?.length&&v<.69){
+      const nearest=car.openings.reduce((a,b)=>Math.abs(x-X-car.x-a)<Math.abs(x-X-car.x-b)?a:b);
+      exit=X+car.x+nearest;
+      out.push([exit,z]);
+    }
+    out.push([exit,lane],[door,lane]);
+  }
   out.push([door,Z-13.4],[X,Z-13.4]);
   return out;
 }

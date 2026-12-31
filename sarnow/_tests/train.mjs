@@ -35,3 +35,33 @@ for(const [i,view] of vehicles.entries()){
       start.label+' to '+target.label+' stopped at '+[camera.x-X,camera.z-Z]);
   }
 }
+
+// Check longitudinal spacing, clear steps, all compartment openings and
+// access to the off-centre third-class aisle with both models of coach.
+let previous=-9.435;
+for(const car of consist){
+  const third=car.rank===3;
+  assert.ok(Math.abs(previous-car.x-car.length/2)<1e-7);
+  previous=car.x-car.length/2;
+  assert.equal(car.length,third?10.66:13.4);
+  assert.equal(car.seats,[0,18,32,50][car.rank]);
+  const clear=(u,v)=>canStand(X+car.x+u,Z+rail+v);
+  for(let k=0;k<=100;k++)assert.ok(clear((car.door-car.x)*(k/50-1),car.aisle));
+  const gaps=third?[-2,-1,0,1,2].map(i=>1.544*i):car.openings;
+  for(const offset of gaps){
+    for(let k=0;k<=40;k++)assert.ok(clear(offset,car.aisle-(car.aisle+.6)*k/40));
+    const from={x:X+car.x+offset,z:Z+rail-.6,yaw:0,y:Y+3.04};
+    const nav=navigation(from,{},{});
+    nav.start(platform,true);
+    const motion={};
+    for(let k=0;k<1500&&from.mapRoute;k++){
+      now+=50;
+      const maxStep=routeStep(from,.05,false,false);
+      travel(from,.05,{f:maxStep?1:0,maxStep,mounted:false,galloping:true,still:true},motion);
+      nav.refresh();
+    }
+    assert.ok(!from.mapRoute,car.slug+' exit '+offset);
+  }
+  assert.ok(!clear(third?.65:.01,-.23));
+  if(car.rank===1)assert.ok(!clear(.31,-1));
+}

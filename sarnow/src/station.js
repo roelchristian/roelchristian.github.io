@@ -230,44 +230,70 @@ function axle(x,z,r,driver=false){
           quad(point(a-.24,.09,d),point(a+.24,.09,d),point(a+.047,r-.101,d),point(a-.047,r-.101,d),red);
       }
       barrel(x,r+.2,z+s*.75,.143,.19,red,true,12);
-      barrel(x+(s>0?0:.29),r+.2-(s>0?.29:0),z+s*.87,.109,.34,steel,true,10);
+      if(driver===true){
+        const {dx,y}=crankPin(s);
+        // Outside cranks clear the frame and carry the coupling rods.
+        strap(p(x,r+.2,z+s*1.055),p(x+dx,y,z+s*1.055),.144,iron);
+        barrel(x+dx,y,z+s*1.107,.101,.205,steel,true,10);
+      }
     }else barrel(x,r+.2,z+s*.75,r,.15,iron,true,12);
-    barrel(x,r+.2,z+s*.84,.14,.09,driver?red:steel,true,8);
+    barrel(x,r+.2,z+s*.84,.14,.09,driver===true?red:steel,true,8);
   }
 }
-const track=rail,drivers=[-1.8,-.08,1.64];
+// Galician Transversal Railway, StEG 1884, kkStB 25 (1B) with type 16 tender.
+// L. Zakrzewski, Pierwsze parowozy pracujące na linii tarnowsko-leluchowskiej,
+// photo 2 and 1Bn2 table. Use the 1.175 m leading wheel there (some lists
+// give 1.180). Treat 10.382 m as the span of the outer axles, not over buffers.
+// The intermediate axle position, boiler casing and cab outline are estimates.
+const track=rail,tenderAxles=[-8.58,-7,-5.42],leading=tenderAxles[0]+10.382;
+const drivers=[leading-3.16,leading-1.46],driveRadius=1.495/2,throwRadius=.632/2;
+function crankPin(s){
+  return {dx:s>0?0:throwRadius,y:.2+driveRadius-(s>0?throwRadius:0)};
+}
 function train(){
   surface(18);
   const z=track;
-  b(0,1.36,z,9.18,.29,2.61,iron);
-  b(4.53,1,z,.27,.65,2.73,red);
-  for(const x of drivers)axle(x,z,.789,true);
-  axle(3.55,z,.5);
-  barrel(.88,2.41,z,.812,6.42,iron,false,24);
-  for(let j=0;j<5;j++)barrel(-1.82+j*1.17,2.41,z,.844,.061,j===4?gold:steel,false,20);
-  barrel(4.09,2.41,z,.697,.19,steel,false,20);
-  barrel(4.21,2.41,z,.631,.13,iron,false,20);
-  turn(3.24,3,z,.28,1.01,.23,iron);
-  turn(3.24,4.01,z,.23,.31,.46,iron);
-  turn(3.24,4.32,z,.46,.14,.46,gold);
-  for(const x of [-1.24,.59]){
-    turn(x,3.1,z,.37,.53,.37,0x716142);
-    turn(x,3.63,z,.37,.18,.15,gold);
-  }
+  b(-.855,1.36,z,7.47,.29,2.61,iron);
+  b(2.82,1,z,.27,.65,2.73,red);
+  for(const x of drivers)axle(x,z,driveRadius,true);
+  axle(leading,z,1.175/2,'leading');
+  barrel(.025,2.41,z,.718,4.71,iron,false,24);
+  for(let j=0;j<5;j++)barrel(-1.82+j*.9,2.41,z,.741,.049,steel,false,20);
+  barrel(2.38,2.41,z,.697,.19,steel,false,20);
+  barrel(2.5,2.41,z,.631,.13,iron,false,20);
+  turn(1.83,3,z,.28,1.01,.23,iron);
+  turn(1.83,4.01,z,.23,.31,.46,iron);
+  turn(1.83,4.32,z,.46,.14,.46,iron);
+  turn(-1.12,3,z,.37,.68,.37,iron);
+  turn(-1.12,3.68,z,.37,.18,.15,iron);
+  turn(.58,3,z,.31,.42,.31,iron);
+  turn(.58,3.42,z,.32,.08,.22,steel);
   cab();
   surface(18);
   for(const s of sides){
-    barrel(4.79,1.22,z+s*.83,.14,.48,iron,false,8);
-    barrel(5.04,1.22,z+s*.83,.236,.1,iron,false,10);
-    barrel(4.32,1.98,z+s*.91,.19,.31,gold,false,10);
-    barrel(4.49,1.98,z+s*.91,.15,.034,cream,false,10);
-    b(-.08+(s>0?0:.29),s>0?.637:.927,z+s*.966,3.69,.125,.12,steel);
-    strap(p(s>0?1.64:1.93,s>0?.699:.989,z+s*1.05),p(3.22,1.41,z+s*1.05),.133,steel);
-    barrel(3.35,1.33,z+s*1.06,.285,1.12,iron);
-    b(1.16,1.66,z+s*1.28,6.58,.062,.068,gold);
+    barrel(3.08,1.22,z+s*.83,.14,.48,iron,false,8);
+    barrel(3.33,1.22,z+s*.83,.236,.1,iron,false,10);
+    barrel(2.61,1.98,z+s*.91,.19,.31,gold,false,10);
+    barrel(2.78,1.98,z+s*.91,.15,.034,cream,false,10);
+    const {dx,y}=crankPin(s),rod=z+s*1.132;
+    b(-.39,1.08,z+s*.924,5.68,.31,.117,iron);
+    for(const x of [...drivers,leading]){
+      b(x,x===leading?.69:.845,z+s*.934,.267,.374,.16,iron);
+      for(let i=0;i<3;i++)b(x,1.177+.053*i,z+s*1.006,.72+i*.125,.042,.062,steel);
+    }
+    b((drivers[0]+drivers[1])/2+dx,y-.054,rod,drivers[1]-drivers[0],.108,.1,steel);
+    // Crosshead slides between the guides, with the connecting rod
+    // driven from the rear crankpin. The cylinder jacket surrounds a 400 mm bore.
+    const head=1.065+dx;
+    strap(p(drivers[0]+dx,y,rod+s*.075),p(head,1.053,rod+s*.075),.102,steel);
+    b(head,.971,rod,.185,.17,.185,steel);
+    for(const level of [.923,1.16])b(1.2,level,rod,1.02,.045,.089,iron);
+    barrel((head+1.77)/2,1.053,rod,.044,1.77-head,steel,false,8);
+    barrel(2.148,1.053,rod,.254,.934,iron);
+    for(const t of sides)barrel(2.148+t*.453,1.053,rod,.266,.063,steel,false,12);
+    b(.305,1.66,z+s*1.28,4.87,.043,.068,steel);
   }
-  // Coal tender.
-  for(const x of [-8.42,-7,-5.58])axle(x,z,.52);
+  for(const x of tenderAxles)axle(x,z,.48);
   b(-7,1.16,z,4.87,.36,2.55,iron);
   b(-7,1.52,z,4.58,1.27,2.51,green);
   roof(-7,2.81,z,4.24,2.3,.59,2.48,.49,iron);
@@ -302,20 +328,19 @@ export function stationDetail(i){
   // Stanchions, handrails, smokebox latch, coupling and vacuum pipes.
   surface(18);
   for(const s of sides){
-    const z=track+s*.914;
-    barrel(.89,2.59,z,.037,6.41,steel,false,6);
-    for(let i=0;i<6;i++)barrel(-2.08+i*1.18,2.59,z-s*.081,.048,.21,iron,true,6);
-    barrel(1.14,1.94,z,.066,4.62,0x987349,false,7);
-    turn(3.45,1.53,z,.064,.43,.064,0x987349,7);
-
-    for(let j=0;j<7;j++)barrel(4.686,1.46,track+s*(.23+.134*j),.047,.053,iron,false,6);
-    strap(p(4.71,1.25,track+s*.36),p(4.96,.67,track+s*.33),.081,iron);
+    const z=track+s*.805;
+    barrel(.035,2.59,z,.032,4.7,steel,false,6);
+    for(let i=0;i<6;i++)barrel(-2.08+i*.85,2.59,z-s*.081,.044,.21,iron,true,6);
+    barrel(.285,1.94,z,.061,2.91,0x987349,false,7);
+    turn(1.74,1.53,z,.06,.43,.06,0x987349,7);
+    for(let j=0;j<7;j++)barrel(2.976,1.46,track+s*(.23+.134*j),.047,.053,iron,false,6);
+    strap(p(3,1.25,track+s*.36),p(3.25,.67,track+s*.33),.081,iron);
   }
-  barrel(4.33,2.41,track,.103,.18,gold,false,10);
-  strap(p(4.43,2.17,track-.19),p(4.43,2.65,track+.19),.06,steel);
-  b(4.82,1.16,track,.39,.15,.16,iron);
-  for(const s of sides)strap(p(4.96,1.18,track+.087*s),p(4.87,.74,track+.11*s),.062,iron);
-  b(4.87,.71,track,.075,.069,.26,iron);
+  barrel(2.62,2.41,track,.103,.18,gold,false,10);
+  strap(p(2.72,2.17,track-.19),p(2.72,2.65,track+.19),.06,steel);
+  b(3.11,1.16,track,.39,.15,.16,iron);
+  for(const s of sides)strap(p(3.25,1.18,track+.087*s),p(3.16,.74,track+.11*s),.062,iron);
+  b(3.16,.71,track,.075,.069,.26,iron);
   // Broken ash and ballast on the shoulders, below the sleeper tops.
   const ash=randomStream(1895);
   surface(16);
@@ -351,10 +376,8 @@ export function stationDetail(i){
   }
   for(let j=0;j<12;j++){
     const a=j*TAU/12;
-    barrel(4.29,2.41+.55*Math.sin(a),track+.55*Math.cos(a),.044,.068,steel,false,6);
+    barrel(2.58,2.41+.55*Math.sin(a),track+.55*Math.cos(a),.044,.068,steel,false,6);
   }
-  for(const {x} of consist)for(let k=-3;k<=3;k++)
-    turn(x+k*1.52,4.18,track,.132,.21,.16,iron,7);
   for(const x of [-12,-10.8,-9.7])for(const t of sides)
     b(x+.31*t,.634,-11.2,.075,.71,1.12,0x33231d);
   const rng=randomStream(1867);
@@ -570,15 +593,16 @@ function goodsTrim(){
 
 // Open end platforms. The lower tread meets the stone coping. The opposite
 // side is railed off, so the only way out is back to the station.
-function steps({door,level}){
+function steps({door,level,rank}){
+  const width=rank?.78:1.02;
   surface(18);
   for(let j=0;j<4;j++){
     const v=2.265-j*.27,h=.13+(level-.13)*(j+1)/5;
-    b(door,h-.068,rail+v,1.02,.068,.274,oak);
-    b(door,h-.038,rail+v+.134,1.04,.038,.025,steel);
+    b(door,h-.068,rail+v,width,.068,.274,oak);
+    b(door,h-.038,rail+v+.134,width+.02,.038,.025,steel);
   }
   for(const s of sides){
-    const x=door+s*.53;
+    const x=door+s*(width/2+.025);
     strap(p(x,.32,rail+2.4),p(x,level-.05,rail+1.28),.083,iron);
     b(x,.29,rail+2.31,.048,1.06,.048,iron);
     b(x,level-.19,rail+1.33,.048,1.21,.048,iron);
@@ -639,154 +663,173 @@ function cab(){
   b(-2.81,2.43,rail-.46,.078,.094,.23,red);
   // Cylinders, running boards, leaf springs and the tender coal bunker.
   for(const s of sides){
-    b(-.07,1.62,rail+1.16*s,8.98,.078,.42,iron);
+    b(-.925,1.62,rail+1.16*s,7.27,.078,.42,iron);
     b(-7,2.77,rail+1.19*s,4.56,.37,.1,green);
     b(-7,3.14,rail+1.19*s,4.61,.052,.115,gold);
-    for(const x of [-8.42,-7,-5.58]){
-      b(x,.62,rail+s*1.02,.36,.36,.23,iron);
-      b(x,.97,rail+s*1.02,1.24,.088,.15,steel);
+    for(const x of tenderAxles){
+      b(x,.58,rail+s*1.02,.36,.36,.23,iron);
+      b(x,.93,rail+s*1.02,1.24,.088,.15,steel);
     }
   }
 }
 
 const finishes=[null,
-  {body:0x244537,seat:0x872f39,lining:0x673925,trim:gold,fabric:covers.velvet},
-  {body:0x653226,seat:0x3e625d,lining:0x906043,trim:0xb5945b,fabric:covers.wool},
-  {body:0x62452f,seat:0xb2804c,lining:0xa57649,trim:wood,fabric:25}
+  {body:0x244537,seat:0x713139,lining:0x673925,trim:gold,fabric:covers.velvet},
+  {body:0x653226,seat:0x654435,lining:0x906043,trim:0xb5945b,fabric:covers.morocco},
+  {body:0x62452f,seat:0xb4814a,lining:0xa57649,trim:wood,fabric:25}
 ];
+// Ci dimensions after the 6.5 m wheelbase kkStB series supplied from 1895
+// (Parostroj, passenger catalogue 175). Upper classes adapt the side-corridor
+// and vestibule arrangement described in Organ, 1886, no. 1, pp. 5–6.
+// Their length and running gear are representative, not a fleet identification.
+function coachFrame({rank,bays,length,body}){
+  const ci=rank===3;
+  return {
+    ci,half:body/2-.1,deck:ci?4.9:6.28,buffer:length/2,
+    ceiling:ci?3.59:3.78,axles:ci?[-3.25,3.25]:[-4.39,0,4.39],
+    windows:ci?bays:bays*2
+  };
+}
 function passenger(car){
-  const {x,rank,bays}=car,{body,seat,lining,trim,fabric}=finishes[rank];
-  const z=rail,pitch=10.5/bays;
+  const {x,rank,level,aisle}=car,{body,lining,trim}=finishes[rank];
+  const {ci,half,deck,buffer,ceiling,axles,windows}=coachFrame(car);
+  const z=rail,span=half*2,pitch=span/windows;
   steps(car);
   surface(18);
-  for(const k of [-4.39,0,4.39])axle(x+k,z,.52);
-  b(x,1.18,z,13.14,.24,2.72,iron);
-  surface(25);b(x,1.42,z,13.14,.08,2.77,lining);
-  if(rank<3){
-    surface(covers.wool);
-    b(x,1.501,z,10.56,.014,.86,rank===1?0x6e2728:0x344e47);
-    for(const s of sides)b(x,1.516,z+s*.38,10.56,.005,.034,trim);
-  }
-  archedRoof(x,13.12,3.94,.34);
-  surface(25);b(x,3.82,z,10.74,.09,2.82,cream);
+  for(const k of axles)axle(x+k,z,.5);
+  // Riveted solebars carry the deck clear of the wheel crowns.
   for(const s of sides){
-    const end=x+s*5.33,side=z+s*1.35;
-    surface(25);
-    for(const t of sides)b(end,1.5,z+t*.94,.13,2.32,.88,lining);
-    b(end,3.59,z,.14,.23,1.05,lining);
-    b(x,1.5,side,10.68,.89,.12,body);
-    b(x,3.52,side,10.68,.34,.12,body);
-    b(x,1.55,z+s*1.277,10.52,.86,.034,lining);
-    b(x,2.354,side,10.68,.078,.24,trim);
-    b(x,3.48,side,10.68,.063,.18,trim);
-    const n=bays*2,width=10.5/n;
-    for(let i=0;i<=n;i++){
-      const u=x-5.25+i*width;
-      b(u,2.39,side,.2,1.13,.14,body);
-      if(i===n)continue;
-      b(u+width/2,3.26,side,width-.17,.059,.13,lining);
-      surface(56);
-      b(u+width/2,3.32,side,width-.18,.17,.029,glass);
-      surface(25);
-      if(rank===1)for(const t of sides){
-        surface(covers.damask);
-        b(u+width/2+t*(width/2-.17),2.44,z+s*1.231,.15,1.05,.074,0x92453d);
-        b(u+width/2+t*(width/2-.17),2.87,z+s*1.23,.16,.064,.09,gold);
-        surface(25);
-      }
+    b(x,1.035,z+s*1.12,deck*2,.235,.09,iron);
+    b(x+s*(deck-.05),1.008,z,.1,.262,2.77,iron);
+    for(const t of sides){
+      barrel(x+s*(deck+.19),1.215,z+t*.875,.091,.38,iron,false,8);
+      barrel(x+s*(buffer-.025),1.215,z+t*.875,.174,.05,steel,false,10);
     }
-    // End platform rails and open sliding doors, clear of the aisle.
+    b(x+s*(deck+.17),1.1,z,.36,.086,.091,iron);
+  }
+  if(ci){
+    // A 450-litre gas reservoir mounted longitudinally between the axles.
+    barrel(x,.732,z-.39,.225,2.83,iron,false,12);
+    for(const t of sides)barrel(x+t*.94,.732,z-.39,.239,.074,steel,false,12);
+  }
+  surface(25);
+  b(x,level-.08,z,deck*2,.08,2.86,lining);
+  if(ci){
+    surface(18);
+    b(x,3.61,z,deck*2+.064,.11,3.01,slate);
+  }else archedRoof(x,deck*2+.032,3.87,.206);
+  surface(25);
+  b(x,ceiling,z,deck*2,.044,2.89,cream);
+  for(const s of sides){
+    const end=x+s*(half+.05),side=z+s*1.39;
+    // A continuous aperture at each end of the aisle.
+    const gap=ci?.35:.34;
+    for(const t of sides){
+      const jamb=aisle+t*gap,edge=t*1.33;
+      if(Math.abs(edge-jamb)>.001)b(end,level,z+(jamb+edge)/2,.10,ceiling-level,Math.abs(edge-jamb),lining);
+    }
+    b(end,3.33,z+aisle,.1,ceiling-3.33,gap*2,lining);
+    b(x,level,side,span+.2,2.16-level,.12,body);
+    b(x,3.305,side,span+.2,ceiling-3.305,.12,body);
+    b(x,1.4,z+s*1.324,span,.719,.02,lining);
+    b(x,2.132,side,span+.2,.058,.21,trim);
+    b(x,3.286,side,span+.2,.051,.16,trim);
+    // Narrow, independently framed drop lights. Their upper lights are
+    // glazed, leaving sightlines through the lowered main sashes.
+    const opening=Math.min(.92,pitch-.22),post=pitch-opening;
+    for(let i=0;i<=windows;i++){
+      const u=x-half+i*pitch;
+      const w=i===0||i===windows?post/2+.1:post;
+      const shift=(i===0?1:i===windows?-1:0)*(post/4-.05);
+      b(u+shift,2.17,side,w,1.125,.12,body);
+      if(i===windows)continue;
+      b(u+pitch/2,3.045,side,opening,.05,.11,lining);
+      surface(56);b(u+pitch/2,3.095,side,opening,.193,.027,glass);surface(25);
+    }
+    const outer=x+s*(deck-.043),landing=x+s*(deck+half+.10)/2;
+    if(ci){
+      surface(18);
+      for(const t of sides){
+        b(outer,level,z+t*1.307,.072,ceiling-level,.072,iron);
+        b(outer,level,z+t*.445,.051,.98,.051,iron);
+      }
+      for(const y of [1.756,2.33]){
+        b(outer,y,z,.052,.051,2.65,iron);
+        b(landing,y,z-1.31,.94,.05,.05,iron);
+        if(s<0)b(landing,y,z+1.31,.94,.05,.05,iron);
+      }
+    }else{
+      // Enclosed vestibules with a glazed end door and the platform-side
+      // corner left open for boarding, independent of the inner sliding door.
+      surface(25);
+      b(outer,level,z,.086,2.12-level,2.86,body);
+      b(outer,3.21,z,.086,ceiling-3.21,2.86,body);
+      for(const d of [-1.35,-.46,.46,1.35])b(outer,2.12,z+d,.086,1.09,.16,body);
+      for(const t of sides){
+        b(landing,3.38,z+t*1.39,.83,ceiling-3.38,.12,body);
+        if(s>0&&t>0)continue;
+        b(landing,level,z+t*1.39,.83,2.14-level,.12,body);
+        b(landing,3.21,z+t*1.39,.83,.17,.12,body);
+      }
+      b(outer-s*.053,level,z,.038,2.05,.776,lining);
+      surface(56);b(outer-s*.084,2.14,z,.045,1.04,.595,glass);
+      surface(18);
+      turn(landing,3.71,z,.106,.073,.137,trim,8);
+      turn(landing,3.63,z,.066,.08,.102,cream,8);
+      turn(landing,4.062,z,.098,.112,.106,iron,8);
+    }
     surface(18);
     for(const t of sides){
-      b(x+s*6.49,1.5,z+t*1.28,.083,2.39,.083,iron);
-      b(x+s*6.49,1.5,z+t*.44,.069,.99,.069,iron);
-      for(const y of [1.89,2.45])b(x+s*6.49,y,z+t*.88,.062,.054,.87,iron);
+      const u=x+t*(half-.54);
+      b(u,1.53,z+s*1.468,.76,.446,.034,iron);
+      sign('I'.repeat(rank),u,1.617,z+s*1.496,.029,s,cream);
     }
-    b(x+s*6.49,1.5,z,.08,1,.057,iron);
-    for(const y of [1.89,2.45])b(x+s*6.49,y,z,.059,.054,.9,iron);
-    b(x+s*5.97,2.44,z-1.29,1.11,.063,.066,iron);
-    if(s<0)b(x-5.97,2.44,z+1.29,1.11,.063,.066,iron);
-    for(const t of sides){
-      const u=x+t*4.69;
-      b(u,1.73,z+s*1.424,.84,.51,.036,iron);
-      sign('I'.repeat(rank),u,1.84,z+s*1.453,.031,s,cream);
-    }
-    for(const k of [-4.39,0,4.39]){
-      b(x+k,.62,z+s*1.02,.34,.34,.22,iron);
-      b(x+k,.96,z+s*1.02,1.36,.1,.14,steel);
-    }
-    surface(25);
-    b(x,3.37,z+s*1.072,10.34,.045,.44,lining);
-    b(x,3.42,z+s*.86,10.34,.067,.038,trim);
-  }
-  for(let j=0;j<bays;j++){
-    const u=x-5.25+pitch*(j+.5);
     surface(18);
-    turn(u,3.7,z,.128,.12,.18,trim,8);
-    turn(u,3.59,z,.085,.13,.14,0xffe5b2,8);
-    if(rank===1){
-      surface(25);
-      for(const s of sides){
-        b(u,2.25,z+s*1.116,.59,.058,.32,lining);
-        b(u,2.03,z+s*1.23,.12,.23,.095,trim);
-      }
-    }
-    for(const a of sides)for(const s of sides){
-      const back=u+a*(pitch/2-.115),centre=back-a*.228,v=z+s*.865;
-      surface(25);
-      b(centre,1.5,v,.38,.34,.69,lining);
-      surface(fabric);
-      if(rank<3)squab((w,d,h)=>p(centre+d,h,v+w),0,0,1.82,.79,rank===1?.56:.51,rank===1?.16:.135,seat);
-      else b(centre,1.82,v,.5,.085,.8,seat);
-      b(back,1.9,v,.14,rank===1?.81:rank===2?.71:.57,.81,seat);
-      if(rank===1){
-        b(back-a*.072,2.51,v,.1,.16,.62,0xe9d9b7);
-        surface(25);b(centre,2.1,z+s*.489,.48,.092,.073,lining);
-      }
+    for(const k of axles){
+      b(x+k,.584,z+s*1.018,.30,.254,.18,iron);
+      b(x+k,.84,z+s*1.018,ci?1.55:1.9,.103,.085,steel);
     }
   }
+  // Lamp chimneys follow the actual fittings below the roof.
+  surface(18);
+  const vents=ci?[-3.088,0,3.088]:rank===1?[-3.5,-.875,.875,3.5]:car.openings;
+  for(const u of vents)turn(x+u,ci?3.707:4.046,z+(ci?0:-.35),.107,.123,.092,iron,8);
+  if(!ci)turn(x,3.956,z+.975,.097,.121,.084,iron,8);
+  furnish(car);
 }
-
 function trainTrim(){
-  for(const {x,bays,rank} of consist){
-    const {trim,lining}=finishes[rank],pitch=10.5/bays;
+  for(const car of consist){
+    const {x,rank}=car,{trim,lining}=finishes[rank];
+    const {half,ci,axles,windows}=coachFrame(car),pitch=2*half/windows;
+    const pane=Math.min(.92,pitch-.22);
     for(const s of sides){
       surface(25);
-      for(let i=0;i<=bays*2;i++){
-        const u=x-5.25+i*pitch/2;
-        b(u,1.59,rail+1.424*s,.056,.73,.036,lining);
-        b(u,2.44,rail+1.26*s,.06,1.04,.05,trim);
+      for(let i=0;i<windows;i++){
+        const u=x-half+(i+.5)*pitch;
+        for(const t of sides)b(u+t*(pane/2-.017),2.17,rail+s*1.38,.037,1.135,.145,lining);
+        b(u,2.176,rail+s*1.393,pane,.043,.117,lining);
+        b(u,2.214,rail+s*1.335,.105,.022,.057,trim);
+        if(i>0)b(u-pitch/2,1.43,rail+s*1.46,.039,.656,.028,lining);
       }
-      for(const y of [1.59,2.26,3.64])b(x,y,rail+s*1.424,10.57,.032,.029,trim);
-      for(let j=0;j<bays;j++){
-        const u=x-5.25+(j+.5)*pitch;
-        if(rank===2)for(const t of sides){
-          const back=u+t*(pitch/2-.115);
-          b(back-t*.074,2.55,rail+s*.865,.044,.069,.81,lining);
-          b(back-t*.078,2.01,rail+s*.865,.026,.023,.78,trim);
-          for(let a=-1;a<=1;a++)b(back-t*.078,2.28,rail+s*(.865+a*.21),.028,.026,.027,0x253e38);
-        }
-        strap(p(u,3.37,rail+s*.86),p(u,3.73,rail+s*1.29),.035,trim);
-        if((j+s+rank)%3===0)parcel(u,3.42,rail+s*1.07,.61,.26,.37,lining);
-        if(rank===3)for(const a of sides){
-          const base=u+a*(pitch/2-.115);
-          for(let k=0;k<4;k++)b(base-a*.077,1.96+.13*k,rail+s*.865,.03,.098,.78,0xc28c53);
-        }
-        if(rank===1){
-          for(const t of sides){
-            const v=rail+s*(1.075+t*.148);
-            b(u,3.49,v,pitch-.21,.085,.046,0x76342f);
-          }
-          for(const a of sides)for(let i=0;i<3;i++)
-            b(u+a*(pitch/2-.193),2.28,rail+s*(.639+.213*i),.028,.031,.031,0xc18460);
-        }
-      }
+      for(const y of [1.433,2.071,3.41])b(x,y,rail+s*1.455,half*2+.135,.021,.024,trim);
       surface(18);
-      for(const k of [-4.39,0,4.39])for(let i=0;i<3;i++)
-        b(x+k,.827+i*.047,rail+s*1.093,.68+i*.23,.034,.074,iron);
-      b(x,.67,rail+s*.98,4.52,.064,.064,iron);
-      for(const t of sides)strap(p(x+t*2.25,.7,rail+s*.98),p(x+t*3.68,1.19,rail+s*.98),.07,steel);
+      for(const k of axles){
+        for(let j=0;j<3;j++)b(x+k,.753+.031*j,rail+s*1.066,.69+j*.278,.018,.068,iron);
+        for(const t of sides){
+          b(x+k+t*(ci?.746:.92),.848,rail+s*1.026,.067,.255,.076,iron);
+          b(x+k+t*.529,.531,rail+s*.785,.067,.323,.093,0x4d4941);
+        }
+      }
+      const reach=ci?1.84:2.21;
+      b(x,.663,rail+s*.985,reach*2,.052,.052,iron);
+      for(const t of sides)strap(p(x+t*reach,.67,rail+s*.985),p(x+t*(reach+1.25),1.10,rail+s*.985),.052,steel);
     }
+    // Vacuum brake cylinder, pipe and hose to the adjacent coach.
+    surface(18);
+    turn(x+1.43,.565,rail+.316,.234,.398,.234,iron,10);
+    b(x,.927,rail+.592,ci?9.74:12.51,.045,.045,steel);
+    for(const t of sides)strap(p(x+t*(ci?4.87:6.255),.927,rail+.592),p(x+t*(ci?5.33:6.7),.711,rail+.592),.071,iron);
+    furnishingTrim(car);
   }
   surface(18);
   for(const s of sides){
@@ -810,10 +853,165 @@ function trainTrim(){
     for(const x of drivers){
       for(let i=0;i<10;i++){
         const a=i*TAU/10;
-        barrel(x+.733*Math.sin(a),.989+.733*Math.cos(a),track+s*.837,.039,.052,steel,true,5);
+        barrel(x+.692*Math.sin(a),driveRadius+.2+.692*Math.cos(a),track+s*.837,.039,.052,steel,true,5);
       }
     }
     turn(-2.63,2.41,track+s*.542,.031,.52,.031,gold,8);
     for(const y of [2.45,2.87])turn(-2.63,y,track+s*.542,.049,.06,.049,steel,8);
+  }
+}
+
+// StEG through carriages, Organ für die Fortschritte des Eisenbahnwesens,
+// 1886, pp. 5–6. Use the seating arrangements and hardware as precedents.
+// Textile colours, the fitted washstands and ornament are interpretive.
+function furnish({x,rank}){
+  const {lining,seat,trim,fabric}=finishes[rank],z=rail,first=rank===1;
+  const lamp=(u,v,y)=>{
+    surface(18);
+    turn(u,y-.075,v,.115,.075,.17,trim,8);
+    turn(u,y-.163,v,.061,.09,.124,0xffedc8,10);
+    turn(u,y-.185,v,.034,.025,.058,trim,6);
+  };
+  if(rank===3){
+    for(const a of [-1,0,1])lamp(x+a*3.088,z,3.59);
+    // Five pairs of bent, pierced timber benches. Each side is a
+    // continuous moulded shell over two iron standards.
+    const profile=[[.064,1.83],[.053,2.23],[.047,2.265],[.018,2.265],[.018,2.16],
+      [.03,1.85],[.057,1.775],[.135,1.738],[.26,1.735],[.418,1.761],
+      [.446,1.784],[.432,1.809],[.25,1.782],[.144,1.784],[.095,1.8]];
+    for(let j=-2;j<=2;j++)for(const a of sides)for(const s of sides){
+      const root=x+j*1.544+a*.772,v=z+(s>0?.89:-.6775),w=s>0?.81:1.245;
+      surface(25);
+      const point=(k,t)=>{const [d,h]=profile[k%profile.length];return p(root-a*d,h,v+w*t/2)};
+      for(let k=0;k<profile.length;k++){
+        quad(point(k,-1),point(k+1,-1),point(k+1,1),point(k,1),tint(seat,k<10?.78:1));
+      }
+      for(const t of sides){
+        for(const [i,j,k] of [[0,1,4],[1,2,4],[2,3,4],[0,4,5],[0,5,6],[0,6,14],[6,7,14],[7,13,14],
+          [7,8,13],[8,12,13],[8,9,12],[9,11,12],[9,10,11]])tri(point(i,t),point(j,t),point(k,t),lining);
+      }
+      surface(18);
+      for(const t of sides)b(root-a*.21,1.35,v+t*(w/2-.103),.067,.404,.052,iron);
+    }
+    for(const s of sides){
+      surface(25);
+      for(let j=0;j<3;j++)b(x,3.13,z+s*(.96+.14*j),7.6,.042,.074,lining);
+      b(x,3.15,z+s*.93,7.6,.08,.043,lining);
+    }
+    return;
+  }
+  surface(covers.wool);
+  b(x,1.353,z+.975,10.46,.012,.614,first?0x773535:0x57483b);
+  for(const s of sides)b(x,1.367,z+.975+s*.26,10.46,.004,.019,trim);
+  lamp(x,z+.975,3.78);
+  const cuts=first?[-5.25,-1.75,0,1.75,5.25]:[-5.25,-2.625,0,2.625,5.25];
+  for(const k of cuts.slice(1,-1)){
+    surface(25);b(x+k,1.35,z-.35,.054,2.43,1.95,lining);
+  }
+  for(let j=0;j<4;j++){
+    const l=x+cuts[j],r=x+cuts[j+1],u=(l+r)/2,half=first&&(j===1||j===2);
+    const entry=half?x+(j===1?-.58:.58):u,gap=half?.425:.46;
+    lamp(u,z-.35,3.78);
+    surface(covers.wool);
+    b(u,1.352,z-.35,r-l-.055,.012,1.86,first?0x642930:0x6c5544);
+    // Slid-back panel doors with a clear glazed upper light and handles.
+    surface(25);
+    for(const [start,end] of [[l,entry-gap],[entry+gap,r]]){
+      const mid=(start+end)/2,w=end-start;
+      b(mid,1.35,z+.63,w,.91,.054,lining);
+      b(mid,3.19,z+.63,w,.59,.054,lining);
+      for(const a of sides)b(mid+a*(w-.048)/2,2.26,z+.63,.048,.93,.054,lining);
+      b(mid,2.22,z+.63,w,.028,.07,trim);
+    }
+    const slide=half&&j===2?1:-1;
+    b(entry+slide*(gap+.051),2.12,z+.683,.024,.285,.032,trim);
+    b(entry,3.31,z+.63,gap*2,.47,.054,lining);
+    b(entry,3.27,z+.63,gap*2,.054,.075,trim);
+    for(const a of sides){
+      if(half&&((j===1&&a===1)||(j===2&&a===-1)))continue;
+      const end=a===1?r:l,at=d=>end-a*d;
+      surface(25);
+      b(at(.344),1.35,z-.35,.5,.327,1.84,lining);
+      b(at(.097),1.654,z-.35,.118,.982,1.86,lining);
+      surface(fabric);
+      const count=first?3:4;
+      for(let k=0;k<count;k++){
+        const w=1.848/count,v=z-.35+(k-(count-1)/2)*w;
+        squab((q,d,h)=>p(at(.397+d),h,v+q),0,0,1.662,w-.011,first?.565:.525,first?.165:.147,seat);
+        // A separate raised back with a rolled upper edge.
+        squab((q,d,h)=>p(at(.126+h-.09*d),2.204+d,v+q),0,0,0,w-.012,first?.878:.806,first?.133:.102,seat);
+        if(first){
+          surface(covers.linen);b(at(.232),2.448,v,.034,.156,w*.7,0xf2e4ca);surface(fabric);
+        }
+        if(k<count-1){
+          const folded=!first&&k%2===0;
+          b(at(folded?.252:.42),1.915,v+w/2,folded?.068:.464,folded?.436:.086,.064,tint(seat,.8));
+        }
+      }
+      surface(18);
+      for(const d of [.076,.49])b(at(d),3.055,z-.35,.027,.033,1.81,trim);
+      for(const s of sides)strap(p(at(.49),3.065,z-.35+s*.89),p(at(.075),3.37,z-.35+s*.89),.027,trim);
+    }
+    if(half){
+      const a=j===1?-1:1,v=z-1.103;
+      surface(25);
+      b(x+a*.199,1.35,v,.345,.768,.363,lining);
+      b(x+a*.201,2.118,v,.36,.044,.378,cream);
+      surface(18);
+      turn(x+a*.211,2.161,v,.126,.035,.156,cream,12);
+      turn(x+a*.211,2.197,v,.129,.002,.129,0xa7b9b6,12);
+      turn(x+a*.076,2.161,v,.017,.19,.017,trim,6);
+      b(x+a*.133,2.32,v,.138,.031,.032,trim);
+      b(x+a*.044,2.418,v,.03,.484,.364,trim);
+      surface(56);b(x+a*.064,2.443,v,.015,.434,.324,glass);
+    }
+  }
+}
+
+function furnishingTrim({x,rank}){
+  const z=rail,{trim,lining}=finishes[rank];
+  if(rank===3){
+    surface(25);
+    for(let j=-2;j<=2;j++)for(const a of sides)for(const s of sides){
+      const root=x+j*1.544+a*.772,v=z+(s>0?.89:-.6775);
+      for(let k=s>0?-.5:-1;k<=(s>0?.5:1);k++){
+        for(let row=0;row<3;row++)for(let h=-2;h<=2;h++){
+          const y=1.951+.058*row,u=root-a*(.064-.0015*row),w=v+k*.41+h*.053;
+          quad(p(u,y-.012,w),p(u,y,w+.012),p(u,y+.012,w),p(u,y,w-.012),0x392718);
+        }
+      }
+    }
+    for(const s of sides)for(let j=-2;j<=2;j++){
+      strap(p(x+j*1.544,3.14,z+s*.93),p(x+j*1.544,3.4,z+s*1.29),.033,iron);
+      if(j===s)parcel(x+j*1.544,3.172,z+s*1.118,.527,.23,.262,lining);
+    }
+    return;
+  }
+  const first=rank===1;
+  // Drawn woollen side curtains on the compartment side, each with a
+  // pinched waist. Draw the net as two opposing sets of narrow cords.
+  const n=first?6:8;
+  surface(18);
+  for(let i=0;i<n;i++)b(x-5.25+(i+.5)*10.5/n,3.22,z-1.266,1.09,.027,.125,trim);
+  for(let i=0;i<n;i++)for(const a of sides){
+    const edge=x-5.25+(i+.5)*10.5/n+a*.49;
+    surface(covers.wool);
+    const fold=(k,h)=>p(edge-a*(k/8)*(h===2?.069:.176),[2.225,2.435,2.642,3.23][h],z-1.213+.018*(k%2));
+    for(let k=0;k<8;k++)for(let h=0;h<3;h++)
+      quad(fold(k,h),fold(k+1,h),fold(k+1,h+1),fold(k,h+1),tint(first?0x72403d:0x74684c,.83+.16*(k%2)));
+    b(edge-a*.034,2.624,z-1.208,.075,.041,.052,trim);
+  }
+  const ends=first?[[-5.25,-1.75],[-1.75,null],[null,1.75],[1.75,5.25]]:[[-5.25,-2.625],[-2.625,0],[0,2.625],[2.625,5.25]];
+  for(const pair of ends)for(const a of sides){
+    const edge=pair[a>0?1:0];if(edge===null)continue;
+    const at=d=>x+edge-a*d;
+    surface(18);
+    for(let k=0;k<17;k++)for(const s of sides){
+      const v=z-1.215+.1*k;
+      strap(p(at(.076),3.069,v),p(at(.49),3.069,v+s*.064),.009,0x9d8458);
+    }
+    if(edge===-5.25||edge===2.625||edge===1.75)
+      parcel(at(.27),3.077,z-.55,.35,.258,.63,lining);
+    for(let j=1;j<=3;j++)b(at(.231),1.98,z-1.27+j*.462,.033,.046,.05,trim);
   }
 }
