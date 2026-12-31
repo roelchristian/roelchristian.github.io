@@ -1,6 +1,7 @@
 // Józef’s enlarged north-west suite. The former Lake Saloon is the private reception room.
-import {nightPot} from './southFittings.js';
+import {nightPot,pieces} from './southFittings.js';
 import {northKit} from './northKit.js';
+import {inscription} from './lettering.js';
 import {books} from './library.js';
 import {randomStream,tri,quad} from './mesh.js';
 import * as personal from './jozefEffects.js';
@@ -59,12 +60,44 @@ function bookpress({B,p,use},w,d) {
     B(0,d/2+.012,y+.023,w,.012,.007,gilt);
     for(const i of [-1,1]) {
       const a=i*w*.25-w*.25+.07;
-      books(p,a,w*.5-.14-(i===1 && j===3?.20:0),y+.036,.296,random,false);
+      const reserve=i===1 && j===0 ? .71 : 0;
+      books(p,a+reserve,w*.5-.14-reserve-(i===1 && j===3?.20:0),y+.036,.296,random,false);
     }
   }
   B(0,0,3.008,w+.04,d+.055,.098,walnut);
   B(0,0,3.106,w+.072,d+.08,.019,gilt);
   B(0,0,3.125,w+.098,d+.12,.06,walnut);
+  // Recessed flutes and projecting caps on the three stiles.
+  for(const x of [-(w/2-.033),0,w/2-.033]){
+    for(const [h,b,t] of [[.683,.116,.066],[.749,.091,.03],[2.932,.09,.034],[2.966,.112,.042]])
+      B(x,.251,h,b,.054,t,0x885635);
+    for(const a of [-.021,0,.021]) {
+      const v=(u,z,h)=>p(x+a+u,.24+z,h);
+      for(const s of [-1,1]) quad(v(0,.002,.789),v(.008*s,.012,.789),
+        v(.008*s,.012,2.925),v(0,.002,2.925),s<0?0x39231a:0x956038);
+    }
+  }
+  // Flat portfolios occupy one low bay. Linen tapes wrap the boards.
+  for(let j=0;j<4;j++) {
+    const x=.402+(j%3)*.012,h=.72+j*.069,z=.026-.012*(j%2);
+    use(107);
+    B(x,z,h,.596,.37,.064,[green,0x65382a,slate,0x865138][j]);
+    use(0);
+    B(x,z+.186,h+.007,.57,.005,.05,0xddc8a2);
+    for(const s of [-1,1]) B(x+s*.19,z,h,.024,.38,.069,0xb3aa8e);
+    B(x,z+.19,h+.008,.153,.005,.048,0xffedc5);
+    for(const y of [.024,.038]) B(x,z+.194,h+y,.068+j*.01,.003,.003,0x614a38);
+  }
+  use(61);
+  B(.765,0,.719,.025,d-.009,.298,walnut);
+  for(const s of [-1,1]) {
+    B(s*.725,.257,3.023,.263,.02,.067,0x41271d);
+    B(s*.725,.269,3.03,.235,.008,.053,gilt);
+    B(s*.725,.275,3.037,.209,.005,.039,0xebd5a6);
+    use(0);
+    inscription(s<0?'I':'II',(x,y)=>p(s*.725+x*.003,.279,3.043+y*.003),0x472a18);
+    use(61);
+  }
 }
 // The former sitting room is a private study, reached only from the lobby.
 // The desk receives the northern light; the bookpress faces the writing table.
@@ -130,7 +163,7 @@ detail(-2.95,-36.58,'E',0,0,({B,R,use})=>{
 lamp(-1.76,-37.1);
 
 // A shallow grey marble surround with a recessed iron grate.
-function chimneypiece({B,R,use},w,d) {
+function chimneypiece({B,R,p,use},w,d) {
   const stone=0xbab4a6, vein=0x827f78, iron=0x282425;
   use(0);
   B(0,0,0,w,d,.055,vein);
@@ -148,12 +181,36 @@ function chimneypiece({B,R,use},w,d) {
   B(0,-.16,1.058,1.62,.6,.21,stone);
   B(0,-.14,1.268,1.738,.66,.052,vein);
   B(0,-.12,1.32,w,.71,.072,stone);
+  // The billet ends show split heartwood and a dark bark edge.
+  B(0,.01,.059,.88,.383,.018,iron);
+  for(const s of [-1,1]) B(s*.366,.011,.077,.039,.372,.048,iron);
   for(let i=0;i<3;i++) {
+    const z=i===2?0:(i-.5)*.155,h=i===2?.302:.19;
+    const at=(j,s,r=1)=>{
+      const a=j*Math.PI/5+.62*i,k=r*(.071+.009*Math.sin(j*2.513274+i));
+      return p(.033*(i-1)+s*(.435-.01*i),z+k*Math.cos(a)+s*.017*(i-1),h+k*Math.sin(a));
+    };
+    for(let j=0;j<10;j++){
+      quad(at(j,-1),at(j,1),at(j+1,1),at(j+1,-1),[0x37271f,0x534031,0x291f1c][j%3]);
+      for(const s of [-1,1]) {
+        quad(at(j,s),at(j+1,s),at(j+1,s,.85),at(j,s,.85),0x392820);
+        tri(at(j,s,.85),at(j+1,s,.85),at(j,s,0),j===3?0x725137:0xb58a5d);
+      }
+    }
     B(0,.2,.121+i*.082,.84,.03,.022,iron);
-    B(.035*(i-1),-.025,.076+i*.075,.662-i*.06,.17,.075,0x462f24);
   }
 }
-detail(-5.35,-33.86,'S',1.61,1.06,'picture',0x626a60);
+detail(-5.35,-33.32,'S',0,0,personal.mantel);
+detail(-5.35,-33.82,'S',1.61,.055,(f,w,d)=>{
+  // Raise the landscape clear of the garniture.
+  const {p,B}=f;
+  B(0,-.032,2.03,w-.05,.035,w*.69-.02,walnut);
+  pieces.picture({...f,p:(x,z,y)=>p(x,z,y+.49),
+    B:(x,z,y,...rest)=>B(x,z,y+.49,...rest)},w,d,0x626a60,'picture');
+});
+detail(-.02,-39.85,'W',0,0,personal.tester);
+detail(-7.51,-40.48,'S',0,0,personal.couchRoll);
+detail(-5.45,-37.47,'S',0,0,personal.splash);
 
 // A fall-front secrétaire and its dark leather writing surface.
 place(-10.06,-33.41,'S',1.27,.76,({B,use},w,d)=>{
@@ -221,6 +278,7 @@ function portrait({p,B,use},w,h,side) {
 
 // Small effects use a separate, visibility-culled batch in Detailed mode.
 export const jozefFine=northKit(true);
+jozefFine.detail(-5.35,-33.32,'S',0,0,personal.enamel);
 jozefFine.detail(-1.26,-39.85,'W',0,0,personal.slippers);
 jozefFine.detail(-5.19,-28.86,'N',0,0,personal.fern);
 jozefFine.detail(-10.06,-33.41,'S',0,0,f=>{
