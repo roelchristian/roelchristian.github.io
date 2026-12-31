@@ -675,7 +675,14 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       const pos=alignment(s,dir);
       pos.x+=Math.cos(pos.heading)*1.6;
       pos.z+=Math.sin(pos.heading)*1.6;
-      camera.waitingCoach={...pos,key,y:ground(pos.x,pos.z),slope:roadLoad(s,dir,ground).grade,
+      // The road-load grade spans twelve metres. At a bridge approach
+      // the rear axle can still be on the level while the team climbs.
+      const sn=Math.sin(pos.heading),cs=Math.cos(pos.heading);
+      const height=d=>ground(pos.x+sn*d,pos.z-cs*d);
+      const front=height(.47),rear=height(-1.71);
+      const slope=Math.max(-.32,Math.min(.32,(front-rear)/2.18));
+      const teamSlope=Math.max(-.32,Math.min(.32,(height(2.7)-front)/2.23));
+      camera.waitingCoach={...pos,key,y:front-.47*slope,slope,teamSlope,
         stride:moving?summon.stride:1.7,pull:moving?summon.pull:0,velocity:moving?summon.velocity:0,phase:moving?summon.phase:0,wheel:moving?65-s:0,motion:moving?Math.min(1,summon.velocity/1.5):0,bob:0};
     }
   }
