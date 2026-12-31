@@ -17,7 +17,7 @@ import {insideBoundary} from './forestPlan.js';
 import {hitsTrunk} from './woodland.js';
 import {edgeViews} from './villageEdgesPlan.js';
 import {landViews} from './landPlan.js';
-import {outViews} from './outfarmPlan.js';
+import {outViews,farmAccess} from './outfarmPlan.js';
 import {islandDeck,islandAccess,islandPier} from './island.js';
 import {shedFloor} from './boathouse.js';
 import {funeralView} from './villagePlan.js';
@@ -221,7 +221,10 @@ export function ground(x,z) {
 }
 
 const boundaries=[...railLines,...gardenWalls,limeSeat,...rectoryHedges,...fences];
-const properties=[...villageLots,...innYardLots,...domesticLots].map(([x,z,w,d,angle=0])=>[x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle)]);
+const properties=[...villageLots,...innYardLots,...domesticLots].map(lot=>{
+  const [x,z,w,d,angle=0]=lot;
+  return [x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle),farmAccess.get(lot)];
+});
 // West-end markers and mounds share one footprint. Narrow clearance
 // between neighbouring plots leaves the grass aisles open to walkers.
 for(const {x,z,width,length} of graves)
@@ -323,9 +326,9 @@ export function canStand(x,z,mounted=false) {
     if(Math.abs(u)>5.19 && Math.abs(u)<25.65 && v>14.69 && v<15.49) return false;
     if(Math.abs(v)>9.33 && Math.abs(v)<10.84 && (Math.abs(Math.abs(u)-1.66)<.66 || Math.abs(Math.abs(u)-4.98)<.66)) return false;
   }
-  for(const [a,b,w,d,c,s] of nearProperties(x,z)) {
+  for(const [a,b,w,d,c,s,farm] of nearProperties(x,z)) {
     const u=x-a,v=z-b;
-    if(Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
+    if(farm?farm.blocked(u,v,mounted):Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
   }
   // The gates are fully open within 3.5 m. Keep clear of the folded leaves.
   if(x>40 && x<69 && z>18 && z<66) for(const leaf of wicketLeaves) {

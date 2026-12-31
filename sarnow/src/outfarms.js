@@ -4,7 +4,11 @@
 import {terrain} from './estate.js';
 import {box,quad,tri,ring,surface,tint,TAU} from './mesh.js';
 import {frame} from './buildings.js';
-import {outCentres,outFences,ranges,loads} from './outfarmPlan.js';
+import {farmCraft} from './outCraft.js';
+import {furnishHouse} from './outHouse.js';
+import {furnishStore} from './outStores.js';
+import {register} from './exteriorDetail.js';
+import {farmTurns,rangeAccess,outCentres,outFences,ranges,loads} from './outfarmPlan.js';
 
 const wood=0x684b37,stone=0xb6a58e,brick=0xa96043,cream=0xf0dfbf,iron=0x393e3a;
 // From north, then clockwise round the standing for the carts.
@@ -21,17 +25,58 @@ const roofColours=[0x705749,0x965d47,0x62594c,0x58514a,0x736455,0x5a514c,0x77605
 
 function range([x,z,w,d,k,i]) {
   // The court is always on the positive side of the local frame.
-  const a=(k-1)*Math.PI/2,y=terrain(x,z),W=Math.max(w,d),D=Math.min(w,d);
+  const a=farmTurns[k]*Math.PI/2,y=terrain(x,z),W=Math.max(w,d),D=Math.min(w,d);
   const {block,roof,bay,p}=frame(x,y,z,a);
   const use=uses[i][k],home=use==='house',loft=use==='loft',byre=use==='byre';
   const timber=use==='barn'||use==='shed';
   const h=home?3.57:loft?6.7:byre?4.15:use==='shed'?4.4:5.25;
   const r=D*(home?.33:i%2?.39:.43),ridge=W-D*(timber?.37:.88);
   const roofCol=tint(roofColours[i],1-.057*k);
+  const {items}=rangeAccess[i*4+k];
+  items.length=0;
+  const solid=(u,v,w,d)=>items.push([u,v,w/2+.31,d/2+.31]);
+  const entry=home?1.66:byre?2.72:4.03,head=home?2.41:Math.min(h-.76,4.21);
+  const face=D/2, half=(W-entry)/2;
+  const wall=timber?tint(0x946e4b,.88+.04*i):loft?brick:home?0xe7d7b6:0xd6c09c;
   surface(13);
-  block(0,-1.1,0,W+.13,1.45,D+.13,stone);
+  block(0,-1.1,0,W+.13,1.06,D+.13,stone);
+  surface(home?25:13);
+  block(0,-.055,0,W,.14,D,home?0x966e47:byre?0x827563:0x997d59);
   surface(timber?25:loft?37:30);
-  block(0,.32,0,W,h-.32,D,timber?tint(0x946e4b,.88+.04*i):loft?brick:home?0xe7d7b6:0xd6c09c);
+  block(0,0,-face+.15,W,h,.3,wall);
+  block(0,head,face-.15,entry,h-head,.3,wall);
+  for(const s of [-1,1]) {
+    const u=s*(W+entry)/4;
+    block(s*(W/2-.15),0,0,.3,h,D-.6,wall);
+    block(u,0,face-.15,half,h,.3,wall);
+    solid(u,face-.15,half,.3);
+    surface(13);
+    block(u,-.1,face-.13,half,.44,.38,stone);
+    block(s*(W/2-.13),-.1,0,.38,.44,D,stone);
+    surface(timber?25:loft?37:30);
+  }
+  surface(0);
+  block(0,-.1,-face+.13,W,.44,.38,stone);
+  block(0,head,face-.15,entry+.42,.18,.56,wood);
+  for(const s of [-1,1]) {
+    block(s*(entry/2+.03),0,face-.15,.17,head,.52,wood);
+    if(home) solid(s*1.39,face+1.49,.22,.22);
+    if(home && s>0) continue;
+    // Leaves folded against the reveal on the inside.
+    const width=home?1.5:entry/2, u=s*(entry/2+.06),v=face-.34-width/2;
+    surface(25);
+    block(u,.1,v,.09,head-.13,width,wood);
+    solid(u,v,.09,width);
+    surface(0);
+    for(const t of [.34,head-.31]) block(u-s*.053,t,v,.024,.084,width*.93,iron);
+    register(p(u,1,v),3,()=>{
+      for(let j=1;j<8;j++) block(u-s*.047,.11,v+width*(j/8-.5),.007,head-.16,.012,0x412e21);
+    });
+  }
+  const kit={block,p,W,D,h,i,use,solid};
+  farmCraft(kit);
+  const inside=frame(x,y+.085,z,a);
+  (home?furnishHouse:furnishStore)({...kit,block:inside.block,p:inside.p,h:h-.085});
   surface(0);
   block(0,h-.41,0,W+.26,.26,D+.26,timber?wood:cream);
   roof(0,h,0,W+1.4,D+1.4,r,ridge,.12,roofCol);
@@ -43,11 +88,16 @@ function range([x,z,w,d,k,i]) {
       block(s*11,h+r+1.1,0,1.02,.21,1.08,cream);
       for(let b=-5;b<=5;b++) {
         const door=b===0||(s<0&&b===-3);
+        if(!b && s>0) continue;
+        inside.bay(b*3.87,door?0:.875,s*(face-.3),door?1.35:1.13,door?2.33:1.5,-s,door?'door':'window');
         bay(b*3.87,door?.12:.96,s*D/2,door?1.35:1.13,door?2.41:1.5,s,
           door?'door':s>0?'shutter':'window');
       }
       const end=frame(x,y,z,a+Math.PI/2);
-      for(const t of [-1,1]) end.bay(3.8*t,.96,s*W/2,1.1,1.5,s);
+      for(const t of [-1,1]) {
+        end.bay(3.8*t,.96,s*W/2,1.1,1.5,s);
+        end.bay(3.8*t,.96,s*(W/2-.3),1.1,1.5,-s);
+      }
       block(1.39*s,.06,D/2+1.49,.18,2.65,.18,wood);
       block(1.39*s,2.55,D/2+.75,.17,.19,1.7,wood);
     }
@@ -73,8 +123,23 @@ function range([x,z,w,d,k,i]) {
     for(let j=0;j<n;j++) {
       const u=W*((j+.5)/n-.5),mid=Math.abs(j-(n-1)/2);
       const door=!mid||s>0&&(mid===Math.floor(n/3)||use==='shed'&&mid%2===0);
-      if(door) bay(u,.04,v,byre?2.72:4.03,Math.min(h-.76,4.21),s,'barn');
-      else vent(u,v,byre?1.6:loft?1.77:h-1.98,byre?1.95:1.48);
+      if(door) {
+        if(mid || s<0) {
+          bay(u,.04,v,entry,head,s,'barn');
+          bay(u,.085,s*(face-.3),entry,head-.045,-s,'barn');
+        }
+      }
+      else {
+        const bottom=byre?1.6:loft?1.77:h-1.98,width=byre?1.95:1.48;
+        vent(u,v,bottom,width);
+        const depth=s*(face-.32);
+        quad(p(u-width/2,bottom,depth),p(u+width/2,bottom,depth),
+             p(u+width/2,bottom+.84,depth),p(u-width/2,bottom+.84,depth),0x574536);
+        for(let j=0;j<4;j++) {
+          const y=bottom+.08+.2*j,z=depth-.01*s;
+          quad(p(u-width/2,y,z),p(u+width/2,y,z),p(u+width/2,y+.07,z),p(u-width/2,y+.07,z),0xb7bab0);
+        }
+      }
       if(loft && (mid||s<0)) vent(u,v,4.73,1.48);
       block(u-W/(2*n),.33,v,.25,h-.62,.32,timber?wood:cream);
     }

@@ -3,7 +3,7 @@ import {ground,terrain,canStand,views} from '../src/estate.js';
 import {valleyRoads,valleyLimit} from '../src/valleyPlan.js';
 import {edgeViews,crofts} from '../src/villageEdgesPlan.js';
 import {landViews,landRoads} from '../src/landPlan.js';
-import {outRoads,outViews,outCentres,outLots} from '../src/outfarmPlan.js';
+import {outRoads,outViews,outCentres,outLots,ranges,loads} from '../src/outfarmPlan.js';
 import {bridges} from '../src/waterways.js';
 import {buildPark} from '../src/park.js';
 import {matches} from '../src/map.js';
@@ -17,7 +17,19 @@ for(const v of [...edgeViews,...outViews,...landViews]) {
 }
 assert.deepEqual(matches('wolka'),[views.indexOf(outViews[4])]);
 assert.deepEqual(matches('bereznica'),[views.indexOf(outViews[2])]);
-for(const [x,z] of outLots) assert.ok(!canStand(x,z));
+for(const [x,z] of outLots) assert.ok(!canStand(x,z,true));
+for(const [x,z] of loads) assert.ok(!canStand(x,z));
+for(const [x,z,w,d,k] of ranges) {
+  const dx=[1,0,0,-1][k],dz=[0,1,-1,0][k],face=Math.min(w,d)/2;
+  const at=(u,v)=>[x+dx*v+dz*u,z+dz*v-dx*u];
+  for(let v=face+2;v>=0;v-=.2) assert.ok(canStand(...at(0,v)),[x,z,v].join(','));
+  for(const [u,v] of [[0,-face],[3,face],[Math.max(w,d)/2,0],[-Math.max(w,d)/2,0]])
+    assert.ok(!canStand(...at(u,v)));
+  if(k===2) for(const s of [-1,1]) {
+    for(let u=0;u<15;u+=.2) assert.ok(canStand(...at(s*u,2.23)));
+    assert.ok(!canStand(...at(11*s,0))); // masonry stove
+  }
+}
 for(const [x,z] of outCentres) for(const a of [-52,52]) for(const b of [-74,74])
   assert.equal(terrain(x,z),terrain(x+a,z+b));
 for(const [points] of [...valleyRoads,...landRoads,...outRoads]) {

@@ -52,3 +52,24 @@ for(const [i,[x,z]] of outCentres.entries()) {
     loads.push([x+u,z+v,kind,i]);
   }
 }
+
+// Attach to the surveyed lot by identity, keeping its full footprint for
+// cultivation, tree exclusion and mapping. Reset on each scene build.
+export const farmAccess=new Map();
+export const farmTurns=[-1,0,2,1];
+for(const [x,z,w,d,k] of ranges) {
+  const lot=outLots.find(l=>l[0]===x && l[1]===z);
+  const a=farmTurns[k]*Math.PI/2,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
+  const W=Math.max(w,d),D=Math.min(w,d),items=[];
+  farmAccess.set(lot,{
+    items,
+    blocked(dx,dz,mounted) {
+      const u=Math.abs(c*dx+s*dz),v=c*dz-s*dx;
+      if(u>W/2+.38 || v< -D/2-.38 || v>D/2+2) return false;
+      if(v<D/2+.38 && (mounted || u>W/2-.65 || v< -D/2+.65)) return true;
+      const a=c*dx+s*dz;
+      return items.some(([b,t,r,q])=>Math.abs(a-b)<r && Math.abs(v-t)<q);
+    }
+  });
+}
+export const rangeAccess=[...farmAccess.values()];
