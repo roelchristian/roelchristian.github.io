@@ -51,7 +51,10 @@ assert.deepEqual(matches('rowing boat'),[3]);
 // boundary can suppress a pin on the other side of the current centre.
 const around=(centre,span)=>visibleViews(centre,span,span);
 assert.deepEqual(around(areas.estate,1510).filter(i=>areas.estate.ids.includes(i)),areas.estate.ids);
-assert.deepEqual(around(areas.valley,areas.valley.width),areas.valley.ids);
+// The valley is wider than it is tall. A square of its width also reaches
+// Bolechowce beyond the southern edge of the district sheet.
+assert.deepEqual(visibleViews(areas.valley,areas.valley.width,areas.valley.height),areas.valley.ids);
+assert.ok(around(areas.valley,areas.valley.width).includes(views.findIndex(v=>v.slug==='rail-2')));
 assert.equal(areaTitle(areas.estate,1510),'Sarnów estate');
 for(const [i,v] of views.entries()) assert.ok(around(v,215).includes(i),v.label);
 const crossing={x:0,z:180};

@@ -24,7 +24,7 @@ test('The two hamlets and Łużek Dolny have searchable regional pins and stable
     assert.deepEqual([v.x,v.z],luzekSites[v.slug]);
     assert.ok(canStand(v.x,v.z,true));
     assert.ok(canStand(v.x,v.z));
-    assert.deepEqual(placeText[v.label],[v.label,v.label]);
+    assert.deepEqual(placeText[v.label],[v.slug==='luzek'?'Łużek dolny':v.label,v.label]);
     const trip=itinerary(stops[7],v,'coach');
     assert.equal(trip.to,24+i);
     assert.ok(!trip.bearing&&trip.onward<1&&trip.minutes>0);

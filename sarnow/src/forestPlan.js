@@ -97,7 +97,7 @@ function contour(points) {
 const verge=contour(treeLine);
 // Beyond the old timber line the valley is open on both banks.
 export const eastLimit=17340, northLimit=12450, southLimit=6800;
-export const insideBoundary=(x,z)=>districtInside(x,z);
+export const insideBoundary=(x,z)=>districtInside(x,z) || (z< -13050 && railNear(x,z)?.d<=95);
 // One land-use query for the floor, map, collisions and streamed stands.
 // Preserve the surveyed district field sequence when opening the glade.
 export const originalStand=(x,z)=>stand(x,z)===255;

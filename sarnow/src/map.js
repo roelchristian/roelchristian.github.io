@@ -124,17 +124,18 @@ const outer=[...railwayViews,...growthViews,...worksViews,...pastureViews,...edg
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
 const north=Math.min(...xs),south=Math.max(...xs),east=Math.min(...zs),west=Math.max(...zs);
 const airIds=views.flatMap((v,i)=>v.aerial?[i]:[]);
+const gardenPin=slug=>views.findIndex(v=>v.slug===slug);
 const districtPins=[0,...railIds.slice(1),...northStationViews.map(v=>views.indexOf(v)),...districtViews.map(v=>views.indexOf(v)),views.indexOf(eastViews[0]),
   views.indexOf(townViews[0]),views.indexOf(stationViews[0]),views.indexOf(lowerViews[1])];
 const rx=railwayLines.flat().map(p=>p.x),rz=railwayLines.flat().map(p=>p.z);
 const topRail=Math.min(...rx)-3300,bottomRail=Math.max(...rx)+3300,leftRail=Math.max(...rz)+3800,rightRail=Math.min(...rz)-3800;
 export const areas={
   rail:{x:(topRail+bottomRail)/2,z:(leftRail+rightRail)/2,width:leftRail-rightRail,height:bottomRail-topRail,ids:railIds},
-  valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer,...airIds]},
+  valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,...['breakfast-garden','carpet-bed','tree-nursery'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('palace-prospect'),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -197,7 +198,9 @@ export function labelBudget(w,h,span,density){
 const principal=[...areas.estate.ids,...outer,views.indexOf(lowerView),5,9,11,13,15,20,22,26,27,29];
 const local=[...new Set([...principal,...views.keys()])];
 const overview=span=>span>=1250;
-const level=span=>span>1900?areas.valley.ids:overview(span)?estateIds:span>540?principal:local;
+// Include the railway beyond the valley sheet when panning the continuous map.
+const regionalIds=[0,3,21,...outer,...airIds];
+const level=span=>span>1900?regionalIds:overview(span)?estateIds:span>540?principal:local;
 
 export function visibleViews(centre,width,height) {
   if(centre.preset==='rail')return railIds;

@@ -47,7 +47,9 @@ for(const [x,z,u,v,,level] of bridges.slice(8)) {
   assert.equal(ground(x,z),level+.85);
   for(const s of [-1,1]) assert.ok(Math.abs(terrain(x+10*s*u,z+10*s*v)-level-.62)<.01);
 }
-for(const d of [-1,1]) {
-  assert.ok(!canStand((d<0?-6001:6801),0) && !canStand(0,d<0?-13601:valleyLimit+1,true));
+// The northern district and the eastward extension now include both old edges.
+assert.ok(canStand(-6001,0) && canStand(0,-13601,true));
+for(const [x,z] of [[-12451,0],[6801,0],[0,-17341],[0,valleyLimit+1]]) {
+  assert.ok(!canStand(x,z) && !canStand(x,z,true));
 }
 console.log('Upper valley destinations, yards, bridle routes and bridges passed.');

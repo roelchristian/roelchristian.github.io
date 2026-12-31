@@ -126,7 +126,9 @@ range('fisher',-200,570,10,6,pi+.79);
 keep('nets',-174,556,5.4,.3,.65);
 keep('sled',-166,562,1.45,3,.7);
 keep('fishbox',-180,548,2.65,1.24,.65);
-lane(1.65,[-194.9,557.4],[-199,561],[-197.3,567.3]);
+// Approach the raised doorway along the ramp axis, from below its foot.
+const fishLane=d=>[-200+Math.sin(.79)*d,570-Math.cos(.79)*d];
+lane(1.65,[-194.9,557.4],fishLane(8.2),fishLane(3.8));
 lane(1.55,[-178.6,569],[-176,564],[-170,560],[-167,558]);
 stop('Lake fishery','Rybakówka','Fischerei',-176,564,-167,558,'ice harvest fishing nets');
 
