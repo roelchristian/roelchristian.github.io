@@ -423,6 +423,7 @@
 
     // Version the entire graph together. A query on main.js alone does not
     // propagate to its imports, so a cached dependency could break startup.
+    document.getElementById('estate-title').textContent=loadingCopy('Sarnów','Sarnów','Sarnau');
     const loadingScreen=document.getElementById('status');
     const progress=document.getElementById('progress');
     const retry=document.getElementById('retry');
@@ -461,7 +462,7 @@
       }
       return true;
     }
-    advance(2,loadingCopy('Opening Sarnów…','Otwieranie Sarnowa…','Sarnów wird geöffnet…'));
+    advance(2,loadingCopy('Opening Sarnów…','Otwieranie Sarnowa…','Sarnau wird geöffnet…'));
     retry.textContent=loadingCopy('Reload the estate','Wczytaj ponownie','Neu laden');
     retry.onclick=reloadEstate;
     const timer=setTimeout(()=>{
@@ -474,7 +475,7 @@
       const style=new URL(document.querySelector('link[rel=stylesheet]').href);
       const release=style.searchParams.get('v');
       const stamp=Number(address.searchParams.get('retry'));
-      const version='?v='+encodeURIComponent(release)+'&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=1&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&lemberg=1885b'+(stamp?'&retry='+stamp:'');
+      const version='?v='+encodeURIComponent(release)+'&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=1&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&lemberg=1885b&sarnau=1'+(stamp?'&retry='+stamp:'');
       if(stamp) {
         for(const link of document.querySelectorAll('link[rel=stylesheet]')) {
           const url=new URL(link.href);
@@ -515,7 +516,7 @@
         if(await app.start(reportStage)!==false) {
           clearTimeout(timer);
           retry.hidden=delay.hidden=true;
-          advance(100,loadingCopy('Welcome to Sarnów','Witamy w Sarnowie','Willkommen in Sarnów'));
+          advance(100,loadingCopy('Welcome to Sarnów','Witamy w Sarnowie','Willkommen in Sarnau'));
           if(!matchMedia('(prefers-reduced-motion: reduce)').matches) {
             loadingScreen.classList.add('departing');
             await new Promise(resolve=>setTimeout(resolve,480));
@@ -529,7 +530,7 @@
           reloadEstate();
           return;
         }
-        progress.textContent=loadingCopy('The estate could not open. Please reload the page.','Nie udało się otworzyć Sarnowa. Odśwież stronę.','Sarnów konnte nicht geöffnet werden. Bitte neu laden.')+' '+(error.message||'');
+        progress.textContent=loadingCopy('The estate could not open. Please reload the page.','Nie udało się otworzyć Sarnowa. Odśwież stronę.','Sarnau konnte nicht geöffnet werden. Bitte neu laden.')+' '+(error.message||'');
         retry.hidden=false;
       } finally {
         clearTimeout(timer);

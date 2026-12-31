@@ -79,10 +79,10 @@ export const controlText={
   "Ornament":["Zdobienia", "Verzierung"],
   "Context losses":["Utraty kontekstu", "Kontextverluste"],
   "Culled":["Pominięto", "Ausgeblendet"],
-  'Sarnów · The village, palace and Great Lake, 1885':['Sarnów · Wieś, pałac i Wielkie Jezioro, 1885','Sarnów · Dorf, Schloss und Großer See, 1885'],
+  'Sarnów · The village, palace and Great Lake, 1885':['Sarnów · Wieś, pałac i Wielkie Jezioro, 1885','Sarnau · Dorf, Schloss und Großer See, 1885'],
   'Sarnów estate in 1885. Drag to look around and move with W, A, S, D. Use the square brackets to change pace on foot. Press R to mount or dismount, comma for settings and H for controls.':[
     'Majątek Sarnów w 1885 r. Przeciągnij, aby się rozejrzeć. Poruszaj się klawiszami W, A, S, D. Nawiasami kwadratowymi zmienisz tempo marszu. Klawisz R pozwala wsiąść na konia lub z niego zsiąść. Przecinek otwiera ustawienia, a H pokazuje sterowanie.',
-    'Das Gut Sarnów im Jahr 1885. Zum Umsehen ziehen, zum Bewegen W, A, S, D drücken. Mit den eckigen Klammern das Gehtempo ändern. Mit R auf- oder absteigen, mit der Kommataste die Einstellungen und mit H die Steuerung aufrufen.'
+    'Das Gut Sarnau im Jahr 1885. Zum Umsehen ziehen, zum Bewegen W, A, S, D drücken. Mit den eckigen Klammern das Gehtempo ändern. Mit R auf- oder absteigen, mit der Kommataste die Einstellungen und mit H die Steuerung aufrufen.'
   ],
   'Galicia ·':['Galicja ·','Galizien ·'],
   'Horseback':['Jazda konna','Reiten'],
@@ -154,10 +154,10 @@ export const controlText={
   'Explore the map (M)':['Przeglądaj mapę (M)','Karte erkunden (M)'],
   'Map':['Mapa','Karte'],
   'Choose a destination':['Wybierz cel','Ziel auswählen'],
-  'Sarnów estate':['Majątek Sarnów','Gut Sarnów'],
+  'Sarnów estate':['Majątek Sarnów','Gut Sarnau'],
   'Show the whole estate':['Pokaż cały majątek','Gesamtes Gut anzeigen'],
   'Close map':['Zamknij mapę','Karte schließen'],
-  'Map of Sarnów, north up. Drag to pan. Pinch or scroll to zoom.':['Mapa Sarnowa, północ u góry. Przeciągnij, aby przesunąć mapę. Zmień skalę dwoma palcami lub kółkiem myszy.','Karte von Sarnów, Norden oben. Zum Verschieben ziehen, zum Zoomen zwei Finger oder das Mausrad verwenden.'],
+  'Map of Sarnów, north up. Drag to pan. Pinch or scroll to zoom.':['Mapa Sarnowa, północ u góry. Przeciągnij, aby przesunąć mapę. Zmień skalę dwoma palcami lub kółkiem myszy.','Karte von Sarnau, Norden oben. Zum Verschieben ziehen, zum Zoomen zwei Finger oder das Mausrad verwenden.'],
   'Centre on my position':['Wyśrodkuj na mojej pozycji','Auf meinen Standort zentrieren'],
   'Destinations':['Cele podróży','Ziele'],
   'Floor':['Kondygnacja','Geschoss'],
@@ -413,7 +413,7 @@ export const controlText={
   ],
   "The Angelus rings from the Latin church at 06:00, noon and 18:00. Click, tap or press a key to enable sound. On 28 August at 21:00, look across the Great Lake from the palace terrace for Józef’s birthday fireworks. The whole palace is lit throughout the display, which lasts half an hour by the estate clock or one real minute, whichever is longer. The sound reaches the terrace a little over a second after each flash.":[
     "Dzwon kościoła łacińskiego wzywa na Anioł Pański o szóstej rano, w południe i o osiemnastej. Kliknij, dotknij ekranu lub naciśnij klawisz, aby włączyć dźwięk. 28 sierpnia o godzinie 21.00 spójrz z tarasu pałacowego na drugi brzeg Wielkiego Jeziora, aby obejrzeć sztuczne ognie z okazji urodzin Józefa. Przez cały czas pokazu pałac jest rzęsiście oświetlony. Pokaz trwa pół godziny według czasu w Sarnowie lub minutę czasu rzeczywistego, zależnie od tego, co trwa dłużej. Huk dociera na taras nieco ponad sekundę po każdym rozbłysku.",
-    "Um 6 Uhr, zu Mittag und um 18 Uhr läutet die Glocke der römisch-katholischen Kirche zum Angelus. Klicken Sie, tippen Sie auf den Bildschirm oder drücken Sie eine Taste, um den Ton einzuschalten. Blicken Sie am 28. August um 21 Uhr von der Schlossterrasse über den Großen See, um das Feuerwerk zu Józefs Geburtstag zu sehen. Das ganze Schloss ist während des Feuerwerks erleuchtet. Es dauert eine halbe Stunde nach der Sarnówer Uhr, mindestens jedoch eine Minute in Echtzeit. Der Knall erreicht die Terrasse jeweils gut eine Sekunde nach dem Aufleuchten."
+    "Um 6 Uhr, zu Mittag und um 18 Uhr läutet die Glocke der römisch-katholischen Kirche zum Angelus. Klicken Sie, tippen Sie auf den Bildschirm oder drücken Sie eine Taste, um den Ton einzuschalten. Blicken Sie am 28. August um 21 Uhr von der Schlossterrasse über den Großen See, um das Feuerwerk zu Józefs Geburtstag zu sehen. Das ganze Schloss ist während des Feuerwerks erleuchtet. Es dauert eine halbe Stunde nach der Sarnauer Uhr, mindestens jedoch eine Minute in Echtzeit. Der Knall erreicht die Terrasse jeweils gut eine Sekunde nach dem Aufleuchten."
   ],
   "Open the clock to choose a season or drag the date slider to any day of 1885. Time-lapse starts at 60×, one estate minute per second. The date advances at midnight. Each season lasts ten simulated days by default. Choose Calendar for daily dates. Choose Automatic for passing weather, or hold a particular sky at any hour. Morning mist is thickest over the Great Lake. Severity changes the strength of heat, cold and precipitation. Turn variability off for the seasonal baseline. Setting the hour pauses the clock.":[
     "Otwórz zegar i wybierz porę roku lub przesuń suwak daty na dowolny dzień 1885 roku. Początkowo czas płynie 60 razy szybciej. Każdej sekundzie odpowiada minuta w Sarnowie. Data zmienia się o północy. Domyślnie każda pora roku trwa dziesięć symulowanych dni. Wybierz „Kalendarz”, aby daty następowały dzień po dniu. Wybierz „Automatycznie”, aby pogoda zmieniała się sama, lub ustaw stałą pogodę o dowolnej porze dnia. Poranna mgła jest najgęstsza nad Wielkim Jeziorem. Surowość klimatu wpływa na siłę upałów, mrozów i opadów. Wyłącz zmienność, aby przywrócić typowe warunki dla danej pory roku. Ustawienie godziny zatrzymuje zegar.",
@@ -441,7 +441,7 @@ export const controlText={
   ],
 
   // Loading and rendering
-  'Opening Sarnów…':['Otwieranie Sarnowa…','Sarnów wird geöffnet…'],
+  'Opening Sarnów…':['Otwieranie Sarnowa…','Sarnau wird geöffnet…'],
   'Enable JavaScript to tour the estate.':['Włącz obsługę JavaScript, aby zwiedzić majątek.','Aktivieren Sie JavaScript, um das Gut zu besichtigen.'],
   'Reload the estate':['Wczytaj ponownie','Neu laden'],
   'Rendering statistics':['Statystyki renderowania','Renderstatistik'],

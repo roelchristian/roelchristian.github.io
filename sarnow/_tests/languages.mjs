@@ -28,7 +28,15 @@ for(const [lang,label,date] of [['pl','Ustawienia','7 sierpnia'],['de','Einstell
   assert.equal(doc.documentElement.lang,lang);
   assert.equal(t('Settings'),label);
   assert.equal(t(dateLabel(219)),date);
-  assert.equal(t('Sarnów'),'Sarnów');
+  assert.equal(t('Sarnów'),lang==='de'?'Sarnau':'Sarnów');
+  assert.equal(t('Wólka Sarnowska'),lang==='de'?'Sarnauer Wólka':'Wólka Sarnowska');
+  assert.equal(matches('Sarnau')[0],0);
+  if(lang==='de') {
+    assert.equal(t('Sarnów park'),'Sarnauer Schlosspark');
+    assert.match(t('Sarnowski chapel'),/Sarnowski/);
+    for(const table of [controlText,placeText,tourText])
+      for(const [,de] of Object.values(table)) assert.doesNotMatch(de,/Sarnów|Wólka Sarnowska/);
+  }
   if(lang!=='en') {
     for(let i=1;i<=365;i++) assert.notEqual(t(dateLabel(i)),dateLabel(i));
     for(const site of finds) for(const s of [site.title,site.line]) assert.notEqual(t(s),s);

@@ -248,7 +248,7 @@ export function matches(query) {
     }
     const area=region(i);
     const names=[...labels,...(placeText[landmarks[i]]??[]),
-      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
+      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden Sarnów Sarnau':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
@@ -1961,7 +1961,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const span=Math.min(w,h)/viewport.scale;
     const localFloor=localPlan(building,w,h);
     const title=viewport.preset==='rail'||viewport.z< -17600&&span>=4200?'Drohobycz – Stryj – Lwów':viewport.plate?t('Plate XXIX · Cart road'):localFloor?placeName(building.title):
-      viewport.preset==='valley'||span>=4200?t('Regional')+' · Sarnów – Drohobycz':
+      viewport.preset==='valley'||span>=4200?t('Regional')+' · '+t('Sarnów')+' – Drohobycz':
       viewport.preset==='estate'?placeName('Sarnów estate'):placeName(areaTitle(viewport,span));
     if(heading.textContent!==title) heading.textContent=title;
     if(!mapOnly) {
@@ -2002,7 +2002,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       const {row,pin}=entries[i];
       row.hidden=false;
       const v=destinations[i];
-      pin.textContent=row.textContent=v.inPalace?nameOf(v):district && i===0?'Sarnów':t((broad && landmarks[i])||v.label);
+      pin.textContent=row.textContent=v.inPalace?nameOf(v):district && i===0?t('Sarnów'):t((broad && landmarks[i])||v.label);
       if(viewport.preset!=='rail' && district && v===stationViews[0]) {
         pin.textContent=({de:'Bahnhof',pl:'Dworzec'})[document.documentElement.lang]||'Station';
         pin.setAttribute('aria-label',row.textContent);
