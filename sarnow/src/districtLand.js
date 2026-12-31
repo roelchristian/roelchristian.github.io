@@ -29,7 +29,8 @@ function register(path,width,kind){
     const [x,z]=path[i-1],[a,b]=path[i],u=a-x,v=b-z,len=u*u+v*v;
     if(!len)continue;
     const reach=kind===2?districtRivers.findIndex(([p])=>p===path):-1;
-    const r=kind===2?(reach===3?84:reach===4?195:385):kind===1?55:76;
+    const pondBank=path===districtRoutes[2][0] && Math.abs(z+560)<285;
+    const r=kind===2?(reach===3?84:reach===4?195:385):kind===1?55:pondBank?164:76;
     const s={x,z,u,v,len,width,kind,path,i,reach,localLane};
     for(let j=Math.floor((Math.min(x,a)-r)/96);j<=Math.floor((Math.max(x,a)+r)/96);j++)
       for(let k=Math.floor((Math.min(z,b)-r)/96);k<=Math.floor((Math.max(z,b)+r)/96);k++){
@@ -174,7 +175,9 @@ function contourHeight(x,z,h){
   const pad=Math.max(crossing,stationPad(x,z));
   if(pad)h+=(districtRailHeight(x,z)-h)*pad;
   if(!grading||pad===1)return h;
-  let nearest=76**2,best;
+  // Spread the descent from the pond lane over the north bank.
+  const approach=x>2460 && x<2670 && Math.abs(z+560)<90 ? fade((90-Math.abs(z+560))/65) : 0;
+  let radius=76+88*approach,nearest=radius**2,best;
   for(const s of cells.get(key(x,z))??empty){
     if(s.kind!==0)continue;
     const q=distance(x,z,s);
@@ -186,7 +189,7 @@ function contourHeight(x,z,h){
   const t=Math.max(0,Math.min(1,((x-best.x)*u+(z-best.z)*v)/len));
   const road=profile[i-1]*(1-t)+profile[i]*t;
   // Ease out of the steeper verges as the road enters a farmyard.
-  let radius=best.localLane?19:76;
+  if(best.localLane)radius=19;
   for(const [a,b] of sites)if(Math.abs(a-x)<330&&Math.abs(b-z)<330)
     radius=Math.min(radius,20+56*fade((Math.hypot(a-x,b-z)-185)/125));
   const weight=fade((Math.sqrt(rail)-3)/20)*fade((radius-Math.sqrt(nearest))/(radius-8))*fade((Math.sqrt(d)-w/2-4)/30);

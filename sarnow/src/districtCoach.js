@@ -19,7 +19,7 @@ export const villageStops=sites.map((_,i)=>stride*(i+1));
 const key=p=>p.map(x=>Math.round(x*100)).join('/');
 const junctions=[districtRoutes[1][0].at(-1),districtRoutes[2][0].at(-1),
   townRoads[5][0][1],valleyRoads[3][0][0],valleyRoads[4][0][0]];
-function network(spine,stops){
+function network(spine,stops,connection){
   const nodes=new Map();
   function get(p){
     const id=key(p);
@@ -40,7 +40,7 @@ function network(spine,stops){
     }
     main.splice(at,0,p);
   }
-  for(const path of [main,valleyRoads[3][0],valleyRoads[4][0],townRoads[5][0].slice(0,2),...coachRoads.map(r=>r[0])]){
+  for(const path of [main,connection,valleyRoads[3][0],valleyRoads[4][0],townRoads[5][0].slice(0,2),...coachRoads.map(r=>r[0])]){
     for(let i=1;i<path.length;i++) link(get(path[i-1]),get(path[i]));
   }
   return function shortest(i,j){
@@ -128,18 +128,22 @@ export function measureCoach(path,base,stops,turns=junctions){
   }
   return {sample,halts,end:s.at(-1),woodland,estimatedBytes:points.length*160+halts.length*96+1024};
 }
-export function districtCoach(spine,stops,boarding){
+export function districtCoach(spine,stops,boarding,pondConnection){
   const trips=new Map();
   // A parked carriage can outlive the planner preview that created it.
   // Recover older routes from the encoded pair if the cache has rotated.
-  let shortest,bytes=0;
+  let shortest,turns,bytes=0;
   const baseId=sites.length+1;
   function lookup(id){
     if(trips.has(id))return trips.get(id);
     const pair=id-baseId,i=Math.floor(pair/stops.length),j=pair%stops.length;
     if(i<0||j<7||j<=i)return;
-    shortest??=network(spine,stops);
-    const route=measureCoach(shortest(i,j),id*stride,stops);
+    if(!shortest){
+      const connection=pondConnection();
+      shortest=network(spine,stops,connection.path);
+      turns=[...junctions,...connection.turns];
+    }
+    const route=measureCoach(shortest(i,j),id*stride,stops,turns);
     while(trips.size && (trips.size>=8 || bytes+route.estimatedBytes>4*1024*1024)){
       const oldest=trips.keys().next().value;
       bytes-=trips.get(oldest).estimatedBytes;

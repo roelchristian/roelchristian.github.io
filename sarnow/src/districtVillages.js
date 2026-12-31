@@ -3,7 +3,7 @@
 // cultivation are interpretations. Use one plan for the map and the walk.
 import {districtClearance} from './districtLand.js';
 import {districtRoutes,districtSites,northSites} from './districtPlan.js';
-import {valleyRoads} from './valleyPlan.js';
+import {pondLink,valleyRoads} from './valleyPlan.js';
 import {box,hip,quad,randomStream,ring,surface,tint,treeWind,leafQuad,winterBoughs} from './mesh.js';
 import {drying,sheaves} from './harvestSeason.js';
 
@@ -37,8 +37,8 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
   // Sample all arms of each fork. Avoid placing even the backs of
   // outbuildings across a second road or the upper farm approach.
   for(const [line,width] of [...districtRoutes,...valleyRoads]){
-    // A woodland exit adds no frontages or changes to the village seed.
-    if(line===districtRoutes[7][0])continue;
+    // Remote lanes add no frontages. Preserve the seed for every village.
+    if(line===districtRoutes[7][0] || line===pondLink)continue;
     let next=spacing*rng();
     for(let i=1;i<line.length;i++){
       const [u,v]=line[i-1],[a,b]=line[i],dx=a-u,dz=b-v;

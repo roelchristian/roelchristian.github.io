@@ -4,7 +4,7 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 // the position of the gravel, planting clearances, map and riding guide.
 import {grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
   inlandArc,northDrive,southDrive,millLink,landingJunction,millJunction} from './parkroads.js';
-import {southRoad,timberRoad,fieldLane,pondDrive} from './valleyPlan.js';
+import {southRoad,timberRoad,fieldLane,pondLink,pondDrive} from './valleyPlan.js';
 import {outRoads,outCentres} from './outfarmPlan.js';
 
 const arcBed=new Map(),spurBed=new Map();
@@ -142,9 +142,9 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
     const run=Math.hypot(p.x+203.8,p.z-236.3);
     p.y=Math.min(p.y,9.24+.078*(Math.hypot(run,6)-6));
   }
-  // The Zalesie fork lies partway up a graded carriage road. Match
+  // The Zalesie and pond forks lie partway up a graded carriage road. Match
   // its finished level at the mouth, then carry the fall to the bend.
-  if(line===outRoads[1][0]) {
+  if(line===outRoads[1][0] || line===pondLink) {
     const first=stations[0],last=stations.find(q=>q.s>=24);
     const level=bed(cells.get(key(first.x,first.z)),first.x,first.z,first.h);
     const end=last.h+(last.y-last.h)*last.weight;
@@ -230,6 +230,7 @@ export function setGrades(survey,margin) {
   grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1550)),2.2,.098,survey,margin);
   grade(fieldLane,2,.083,survey,margin);
   grade(pondDrive,2.05,.083,survey,margin);
+  grade(pondLink,2.05,.065,survey,margin);
   for(const i of [1,2,5]) grade(outRoads[i][0],2.1,.09,survey,margin,outCentres[i]);
   gateGrade();
   gradeWalk(southWalk,0,southWalk.length-1,survey,1.2);

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
+import {districtRoutes} from '../src/districtPlan.js';
 import {views,ground,canStand,terrain} from '../src/estate.js';
 import {matches} from '../src/map.js';
 import {ponds,pondWater,pondOutline} from '../src/ponds.js';
 import {section,onStage,stageY,keeper,skiff} from '../src/longPond.js';
-import {pondDrive,pondPath,keeperWalk} from '../src/valleyPlan.js';
+import {pondDrive,pondPath,keeperWalk,pondLink} from '../src/valleyPlan.js';
 import {roadRoutes} from '../src/roadRoutes.js';
 import {roadAt} from '../src/roadFollow.js';
-import {lakeSpan,carriagePoint,carriageControls} from '../src/carriage.js';
+import {lakeSpan,carriagePoint,carriageControls,coachSpan} from '../src/carriage.js';
 import {itinerary} from '../src/planner.js';
 import {planRoute} from '../src/mapRoutes.js';
 const site=views.find(v=>v.slug==='staw-dlugi');
@@ -68,3 +69,29 @@ assert.equal(camera.carriage.terminus,end);
 camera.carriage.s=end;
 coach.step(.1,false,false,false);
 assert.equal(camera.carriage,null);
+
+// The circuit remains available when the coach takes the southern exit.
+assert(roadRoutes.some(r=>r.points===pondLink));
+for(const [path,p] of [[pondDrive,pondLink[0]],[districtRoutes[2][0],pondLink.at(-1)]])
+  assert(path.some(([x,z])=>x===p[0] && z===p[1]));
+for(let i=1;i<pondLink.length;i++){
+  const [x,z]=pondLink[i-1],[a,b]=pondLink[i],d=Math.hypot(a-x,b-z),n=Math.ceil(d);
+  let h=terrain(x,z);
+  for(let j=1;j<=n;j++){
+    const u=x+(a-x)*j/n,v=z+(b-z)*j/n,y=terrain(u,v);
+    assert(roadAt(u,v) && canStand(u,v,true) && pondWater(u,v)===null);
+    assert(Math.abs(y-h)*n/d<.095,[u,v,(y-h)*n/d].join(','));
+    h=y;
+  }
+}
+for(const stop of [8,9]){
+  const [a,b]=coachSpan(0,stop);
+  assert.deepEqual(coachSpan(stop,0),[b,a]);
+  let gap=Infinity;
+  for(let s=a;s<b;s+=2){
+    const {x,z}=carriagePoint(s,1);
+    assert(canStand(x,z,true),[stop,x,z].join(','));
+    gap=Math.min(gap,Math.hypot(x-2420,z+486));
+  }
+  assert(gap<2);
+}

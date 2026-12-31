@@ -12,7 +12,7 @@ import {coachTurn} from './approach.js';
 import {roadRoutes} from './roadRoutes.js';
 import {highRoad} from './villagePlan.js';
 import {farmRoads} from './farmPlan.js';
-import {lowerRoad,southRoad,pondDrive} from './valleyPlan.js';
+import {lowerRoad,southRoad,pondDrive,pondLink} from './valleyPlan.js';
 import {regionalRoad} from './regionPlan.js';
 
 const drive=roadRoutes[1].points;
@@ -80,7 +80,7 @@ for(const [i,s] of boardingPoints.entries()) {
 
 boardingPoints.push(...villageStops);
 stops.push(...coachSites,...medStops);
-const district=districtCoach(route,stops,boardingPoints);
+const district=districtCoach(route,stops,boardingPoints,pondConnection);
 export const coachSpan=district.span;
 
 // Keep the excursion in its own chainage, so a parked coach, the map and
@@ -93,16 +93,26 @@ function junction(line,p) {
   if(i<0) throw Error('Disconnected carriage road at '+p);
   return i;
 }
+function pondApproach(){
+  const yard=farmRoads[5][0],barn=farmRoads[9][0];
+  return [drive.at(-1),...cartRoad,...yard.slice(junction(yard,cartRoad.at(-1))+1),
+    ...barn.slice(1,3),...farmLane.slice(junction(farmLane,southLane[0]),-1).reverse(),
+    ...southLane.slice(1),...southRoad.slice(1,junction(southRoad,pondDrive[0]))];
+}
+function pondTurns(){
+  return [cartRoad[0],orchardRoad.at(-1),cartRoad.at(-1),farmRoads[9][0][2],southLane[0],pondDrive[0]];
+}
+function pondConnection(){
+  return {path:[...pondApproach(),...pondDrive.slice(0,junction(pondDrive,pondLink[0])),...pondLink],
+    turns:[...pondTurns(),pondLink[0],pondLink.at(-1)]};
+}
 function longSpan(){
   if(!pondTrip){
-    const yard=farmRoads[5][0],barn=farmRoads[9][0];
-    const approach=[drive.at(-1),...cartRoad,...yard.slice(junction(yard,cartRoad.at(-1))+1),
-      ...barn.slice(1,3),...farmLane.slice(junction(farmLane,southLane[0]),-1).reverse(),
-      ...southLane.slice(1),...southRoad.slice(1,junction(southRoad,pondDrive[0]))];
+    const approach=pondApproach();
     const road=[...approach,...pondDrive,
       ...southRoad.slice(junction(southRoad,pondDrive[0]),junction(southRoad,pondDrive.at(-1))).reverse(),
       ...approach.reverse()];
-    const turns=[cartRoad[0],orchardRoad.at(-1),cartRoad.at(-1),barn[2],southLane[0],pondDrive[0],pondDrive.at(-1)];
+    const turns=[...pondTurns(),pondDrive.at(-1)];
     pondTrip=measureCoach(road,pondBase,[drive.at(-1)],turns);
   }
   return [pondBase,pondTrip.end];

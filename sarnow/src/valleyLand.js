@@ -1,4 +1,4 @@
-import {pondDrive,pondPath,keeperWalk} from './valleyPlan.js';
+import {pondLink,pondDrive,pondPath,keeperWalk} from './valleyPlan.js';
 import {keeper,skiff,section} from './longPond.js';
 import {growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksLots,worksRoads} from './economyWorksPlan.js';
@@ -43,7 +43,7 @@ function inside(p,x,z) {
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
 const newRides=new Set([...growthRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels].map(([p])=>p));
-for(const line of [pondDrive,pondPath,keeperWalk]) newRides.add(line);
+for(const line of [pondLink,pondDrive,pondPath,keeperWalk]) newRides.add(line);
 const workLots=new Set([keeper,skiff,...growthLots,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
   const openings=new Map(),cells=new Map(), key=(i,j)=>128*i+j;
