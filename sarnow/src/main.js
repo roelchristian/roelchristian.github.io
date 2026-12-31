@@ -569,6 +569,16 @@ const palaceViews={
   'south-service':[3.54,32.66,-1.8,-.24],
   'south-wing':[2.67,15.24,-.54,-.14],
   'count-study':[-7.07,30.54,-2.61,-.24],
+  'count-bedroom':[-8.14,35.3,-1.98,-.24],
+  'count-dressing':[-5.47,35.51,1.21,-.25],
+  'count-cabinet':[-5.15,31.8,-1.31,-.18],
+  'count-toilette':[-9.38,35.76,.57,-.25],
+  'countess-dressing':[-3.44,36.25,-.83,-.32,true],
+  'countess-boudoir':[-9.05,31.12,-1.96,-.28,true],
+  'countess-clock':[-3.12,11.87,-.16,-.27,true],
+  'wladyslaw-glasses':[18.04,-38.39,1.49,-.48,true],
+  'wladyslaw-bedroom':[29.82,-37.93,-1.71,-.19,true],
+  'jozef-dispatch':[-5.02,-40.12,1.75,-.4,true],
   'great-dining-room':[7.98,10.94,2.07,-.095,true],
   'countess':[-6.27,10.88,.89,-.095,true],
   'morning-room':[-6.54,19.93,-.36,-.24,true],
@@ -1142,4 +1152,5 @@ if(!$('#progress')) {
     }
   });
 }
+
 

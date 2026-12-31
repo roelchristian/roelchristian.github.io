@@ -1,3 +1,7 @@
+import {count} from './southCount.js';
+import {countess} from './southCountess.js';
+import {familyPresses} from './northFamily.js';
+import {jozef} from './northJozef.js';
 import {fittings as loftFittings} from './atticPlan.js';
 import {atticRise} from './backStairPlan.js';
 import {faience} from './blueSalon.js';
@@ -209,6 +213,36 @@ export function craftSites() {
   return list;
 }
 
+// Dimensions and orientation come from the original joiner's placement.
+export function familyHardware() {
+  return [...count.presses,...countess.presses,...familyPresses,...jozef.presses].map(({p,w})=>{
+    const [x,y,z]=p(0,1.14,0);
+    return {x,y,z,r:Math.hypot(w/2,1.11),reach:3.5,build(max) {
+      surface(69,3);
+      const n=Math.max(2,Math.round(w/.58)), span=(w-.14)/n;
+      for(let i=0;i<n;i++) {
+        const u=(i+.5-n/2)*span,side=i%2?-1:1;
+        const latch=u+side*.34*span,edge=u-side*(span/2-.025);
+        // Pierced escutcheon below the pull, a pair of strap hinges.
+        const at=(a,b,t=.019)=>p(latch+a,.982+b,t);
+        for(let j=0;j<12;j++) {
+          const point=k=>at(.025*Math.cos(k*TAU/12),.046*Math.sin(k*TAU/12));
+          tri(point(j),point(j+1),at(0,0,.022),j<6?light:brass);
+        }
+        quad(at(-.006,-.021,.024),at(.006,-.021,.024),at(.003,.011,.024),at(-.003,.011,.024),0x362218);
+        const pin=a=>p(edge+side*a[0],a[1],.005);
+        for(const h of [.41,1.86]) {
+          quad(pin([-.021,h-.033]),pin([.035,h-.022]),pin([.035,h+.022]),pin([-.021,h+.033]),brass);
+          ring(...p(edge-side*.021,h-.036,.005),.009,.072,.009,brass,8);
+          if(max) for(const dy of [-.015,.015]) screw(p,edge,h+dy,.006,.006,h+dy*20);
+        }
+        if(max) screw(p,latch,1.082,.063,.008,i+.7);
+      }
+      surface(0);
+    }};
+  });
+}
+
 export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
   // Keep close metalwork and the mirror fittings out of distant room packs.
@@ -242,6 +276,7 @@ export function roomCraft(gl,upload,draw) {
       surface(0);
     }});
   }
+  sites.push(...familyHardware());
   sites.push(...archiveSites.map(site=>({...site,reach:5})));
   // Separate batches for the court offices and the lake-side study and cabinet.
   sites.push({x:15,y:palaceFloor+1.4,z:-16,r:6.2,build:office.build},
@@ -282,4 +317,5 @@ export function roomCraft(gl,upload,draw) {
     while(resident.size>32) release(resident.keys().next().value);
   };
 }
+
 

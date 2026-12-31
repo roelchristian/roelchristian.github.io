@@ -21,7 +21,12 @@ function sheet(a,b,c,d,id) {
 }
 
 export function suite(upper) {
-  const furniture=[], fixtures=[], lights=[];
+  const furniture=[], fixtures=[], lights=[], presses=[];
+  function registerPress(e,s,face,w,d) {
+    const [a,b]=facing[face],floor=palaceFloor+(upper?storey:0);
+    const p=(u,y,t)=>[s+a*(d/2+t)-b*u,floor+y,-11-e-a*u-b*(d/2+t)];
+    presses.push({p,w});
+  }
   function detail(e,s,face,draw) {
     const [a,b]=facing[face];
     fixtures.push(()=>{
@@ -35,6 +40,7 @@ export function suite(upper) {
   function place(e,s,face,w,d,kind,colour,covering) {
     const [u,v]=facing[face][0]?[w/2,d/2]:[d/2,w/2];
     if(kind!=='picture' && kind!=='mirror') furniture.push([e-u,s-v,e+u,s+v]);
+    if(kind==='press') registerPress(e,s,face,w,d);
     const make=typeof kind==='function'?kind:pieces[kind];
     detail(e,s,face,f=>make({...f,covering},w,d,colour,kind));
   }
@@ -45,7 +51,7 @@ export function suite(upper) {
   function rug(e,s,w,d,col,medallion=false,kind) {
     detail(e,s,'S',f=>carpet(f,w,d,col,medallion,kind));
   }
-  return {furniture,lights,place,detail,lamp,rug,build(){for(const draw of fixtures) draw();surface(0);}};
+  return {furniture,lights,presses,registerPress,place,detail,lamp,rug,build(){for(const draw of fixtures) draw();surface(0);}};
 }
 
 function seat({B,p,covering='horsehair'},w,d,col=0x794138,kind) {
@@ -123,28 +129,57 @@ function casework({B},w,d,c=walnut,kind) {
   }
 }
 
-function bed({B},w,d,c=0x855552) {
+function bed({B,R,p},w,d,c=0x855552) {
+  const wide=w>=1.2, timber=wide?walnut:0x81563a;
   for(const i of sides) {
-    const h=i===1?.8:1.34;
-    B(0,i*(d/2-.053),.235,w-.09,.078,h-.235,walnut);
-    B(0,i*(d/2-.053),h,w,.119,.072,dark);
-    B(0,i*(d/2-.012),.323,w-.246,.015,h-.403,tint(walnut,1.25));
+    const h=i===1?.8:1.34, z=i*(d/2-.053);
+    B(0,z,.235,w-.09,.078,h-.235,timber);
+    B(0,z,h,w,.119,.072,dark);
+    for(const face of sides) {
+      B(0,z+face*.041,.323,w-.246,.015,h-.403,tint(timber,1.25));
+      B(0,z+face*.05,.354,w-.314,.009,h-.465,timber);
+      if(wide) B(0,z+face*.055,h-.139,w-.33,.004,.009,gold);
+    }
     for(const j of sides) {
-      B(j*(w/2-.049),i*(d/2-.053),0,.098,.098,h+.108,dark);
-      B(j*(w/2-.049),i*(d/2-.053),h+.108,.11,.11,.045,brass);
+      const x=j*(w/2-.049);
+      B(x,z,.116,.098,.098,h-.008,dark);
+      R(x,z,0,.041,.075,.057,timber);
+      R(x,z,.075,.057,.041,.046,dark);
+      use(69);
+      R(x,z,h+.108,.064,.025,.058,brass);
+      if(wide) {
+        R(x,z,h+.133,.029,.047,.058,brass);
+        R(x,z,h+.18,.058,.051,.019,gold);
+      }
+      use(61);
     }
   }
-  B(0,0,.247,w-.03,d-.112,.161,walnut);
-  use(0);
+  B(0,0,.247,w-.03,d-.112,.161,timber);
+  use(cover('linen',p));
   B(0,0,.408,w-.074,d-.19,.195,linen);
-  use(123);
-  B(0,.255,.603,w-.058,d-.73,.065,faded(c,.26));
-  B(0,.37-d/2,.603,w-.22,.405,.124,linen);
-  B(0,.66-d/2,.668,w-.064,.18,.032,ivory);
-  for(const i of sides) {
-    B(i*(w/2-.021),.255,.317,.033,d-.73,.335,faded(c,.26));
-    B(i*(w/2-.021),.255,.352,.037,d-.73,.024,ivory);
+  const pillows=w>1.3?2:1;
+  for(let i=0;i<pillows;i++) {
+    const width=(w-.17)/pillows;
+    squab(p,(i-(pillows-1)/2)*width,.358-d/2,.603,width-.018,.45,.162+i*.013,linen);
   }
+  // Follow the rounded edge of the mattress down to a rippled woven hem.
+  const dye=faded(c,.18), t=w/2, length=d-.69;
+  const edge=[[0,.684],[.49*t,.682],[t-.102,.673],[t-.047,.66],
+    [t-.014,.625],[t-.008,.535],[t-.008,.394],[t-.008,.379],[t-.008,.337]];
+  for(const sign of sides) {
+    use(cover(wide?'damask':'wool',p));
+    const fold=(j,k)=>{
+      const [x,y]=edge[k],u=j/14;
+      const wave=Math.sin(29*u+sign)+.37*Math.cos(65*u);
+      const drop=Math.max(0,(.625-y)/.288);
+      return p(sign*(x+drop*.004*wave),.583-d/2+length*u,
+        y+.006*Math.sin(u*17+x*8)*x+.012*drop*wave);
+    };
+    for(let j=0;j<14;j++) for(let k=0;k<edge.length-1;k++)
+      quad(fold(j,k),fold(j,k+1),fold(j+1,k+1),fold(j+1,k),k===6?ivory:dye);
+  }
+  use(cover('linen',p));
+  squab(p,0,.68-d/2,.65,w-.061,.224,.062,ivory);
 }
 function wash(f,w,d,c=walnut) {
   const {B,R}=f;
@@ -246,3 +281,4 @@ function pendant({p,R},top,large) {
 }
 export const pieces={chair:seat,armchair:upholstered,sofa:upholstered,stool:seat,desk:table,table,
   press:casework,chest:casework,shelf:casework,books:casework,bed,wash,stove,picture:frame,mirror:frame};
+

@@ -255,14 +255,28 @@ place(-9.05,40,'W',1.36,.647,'wash');
 place(-5.77,37.15,'E',1.94,.673,'press',walnut);
 place(-4.57,37.92,'N',1.45,.56,'chest',walnut);
 place(-4.57,38.249,'N',1.08,.08,'mirror');
-detail(-4.57,37.92,'N',({B,R,use})=>{
+detail(-4.57,37.92,'N',({B,p,use})=>{
+  // Beaver, with a silk band and the brim turned up at either side.
   use(0);
-  R(-.277,0,.95,.188,.02,.193,iron,14);
-  R(-.277,0,.97,.116,.14,.124,iron,14);
-  R(-.277,0,.972,.12,.041,.122,0x4f4e46,14);
-  for(const x of [.186,.289]) {
-    B(x,0,.95,.093,.217,.014,0xe8c294);
-    B(x+.025,.047,.964,.076,.058,.009,0xd1a881);
+  const felt=0x302f2b;
+  const brim=(u,v,h)=>p(-.277+.88*u,v,h+.60*u*u);
+  lathe(brim,0,0,.95,[[0,.001],[0,.199,felt],[.009,.201,iron],
+    [.012,.12,0x3a3835],[.012,0,felt]],20);
+  lathe((u,v,h)=>p(-.277+.88*u,v,h),0,0,.96,[[0,.116],
+    [.022,.119,felt],[.023,.121,iron],[.062,.118,0x514942],
+    [.063,.115,iron],[.136,.119,felt],[.155,.126,felt],[.16,.118,iron],
+    [.154,0,0x3a3935]],18);
+  B(-.372,.071,1,.062,.017,.028,iron);
+  for(const x of [.159,.285]) {
+    const z=x>.2?.028:-.018;
+    B(x,z+.022,.95,.09,.155,.012,0xe8c294);
+    B(x,z+.081,.962,.097,.055,.006,0xd1a881);
+    for(let i=0;i<4;i++) {
+      const len=[.064,.079,.072,.053][i];
+      B(x-.033+i*.022,z-.054-len/2,.951,.02,len+.004,.01,0xe8c294);
+    }
+    B(x-.044,z-.024,.959,.029,.082,.009,0xd8b382);
+    for(let i=-1;i<=1;i++) B(x+.017*i,z+.005,.962,.002,.072,.002,0xb68e61);
   }
 });
 place(-2.74,36.56,'W',.567,.546,'stool',baize);
@@ -272,12 +286,22 @@ lamp(-4.12,36.33);
 // 18. A narrow cot, hanging rail and boot brush for the valet.
 place(-1.632,39.86,'S',.868,2.16,'bed',0x76786b);
 place(-1.6,37.62,'E',1.08,.637,'table');
-detail(-1.6,37.62,'E',({B,R,use})=>{
+detail(-1.6,37.62,'E',({B,R,p,use})=>{
   use(0);
   for(const x of [-.31,-.064]) {
-    B(x,.041,.79,.137,.318,.126,dark);
-    B(x,-.041,.916,.134,.151,.37,iron);
-    B(x,-.041,1.286,.145,.159,.048,leather);
+    // Stiff boot shafts, stacked heels, rounded toe caps and boot pulls.
+    B(x,-.078,.79,.108,.1,.029,dark);
+    B(x,.038,.819,.115,.282,.016,iron);
+    R(x,.175,.79,.056,.044,.057,iron,10);
+    use(107);
+    lathe((u,v,h)=>p(x+u,.111+1.96*v,h),0,0,.835,[[0,.061],
+      [.035,.064,dark],[.06,.051,leather],[.074,0,dark]],10);
+    lathe((u,v,h)=>p(x+u,-.042+1.24*v,h),0,0,.835,[[0,.061],
+      [.089,.057,leather],[.104,.061,dark],[.12,.057,leather],
+      [.22,.061,dark],[.403,.077,iron],[.454,.076,leather],
+      [.454,.066,walnut],[.41,.065,dark],[.409,0,iron]],12);
+    use(0);
+    for(const side of [-1,1]) B(x+side*.068,-.043,1.27,.007,.029,.05,walnut);
   }
   B(.29,.043,.79,.123,.23,.059,iron);
   B(.29,.043,.849,.134,.242,.042,walnut);
@@ -286,3 +310,101 @@ detail(-1.6,37.62,'E',({B,R,use})=>{
   for(const x of [-.43,0,.43]) B(x,-.336,1.719,.046,.129,.053,brass);
 });
 lamp(-.834,39.68);
+
+
+// Paired garniture on the cabinet commode. The gilt collars pick up
+// the clock's columns, and the same dark marble recurs at the plinths.
+detail(-4.73,28.72,'S',({B,p,use})=>{
+  const stone=0x34473f;
+  for(const side of [-1,1]) {
+    use(0);
+    const x=side*.675;
+    B(x,0,.95,.22,.22,.046,stone);
+    lathe(p,x,0,.996,[[0,.098],[.012,.097,brass],[.045,.04,stone],
+      [.061,.045,brass],[.095,.098,stone],[.177,.122,stone],
+      [.234,.118,stone],[.243,.12,brass],[.283,.067,stone],
+      [.312,.069,stone],[.324,.086,brass],[.358,.031,stone],
+      [.387,.019,brass],[.404,0,brass]],14);
+    use(69);
+    for(const k of [-1,1])
+      lathe(p,side*.207,0,1.285+k*.193,[[0,.033],[.015,.045,brass],[.03,.032,brass]],8);
+  }
+  use(61);
+  for(const x of [-.975,.975]) {
+    B(x,.33,.157,.067,.028,.709,walnut);
+    for(const y of [.168,.812]) B(x,.334,y,.076,.036,.036,brass);
+  }
+});
+
+// The chamberstick is carried by a loop on its pan. A second book
+// has been left open on the prie-dieu, with the ribbon down one side.
+detail(-8.93,32.42,'S',f=>{
+  const {B,R,p,use}=f;
+  use(69);
+  lathe(p,-.091,-.113,.95,[[0,.074],[.014,.103,brass],[.042,.119,brass],
+    [.042,.112,0xe4bf76],[.023,.097,0x896232],[.023,.044,brass],
+    [.048,.022,brass],[.087,.02,brass],[.096,.037,brass],[.111,.03,brass],[.111,0,brass]],14);
+  for(let i=0;i<12;i++) {
+    const v=(j,r)=>p(.059+r*Math.cos(j*Math.PI/6),-.113,.999+r*Math.sin(j*Math.PI/6));
+    quad(v(i,.046),v(i+1,.046),v(i+1,.034),v(i,.034),brass);
+  }
+  use(0);
+  R(-.091,-.113,1.061,.018,.126,.017,paper);
+  R(-.091,-.113,1.187,.002,.009,.001,iron,6);
+  bound(f,.029,.124,.95,.213,.164,.038,oxblood);
+  B(.029,.124,.99,.005,.04,.002,brass);
+  B(.029,.115,.99,.025,.005,.002,brass);
+});
+detail(-10.61,37.02,'E',f=>{
+  const {B,use}=f;
+  use(107);
+  B(0,-.247,.897,.31,.206,.007,dark);
+  use(0);
+  for(const side of [-1,1]) {
+    const x=.074*side;
+    B(x,-.247,.904,.143,.197,.029,0xc9a768);
+    B(x,-.247,.933,.144,.198,.003,paper);
+    B(x,-.325,.936,.072,.004,.001,oxblood);
+    penwork(f,x-.057,-.305,.937,.114,.137,11);
+  }
+  B(.004,-.208,.935,.009,.218,.004,oxblood);
+  B(.004,-.098,.851,.009,.004,.087,oxblood);
+  use(69);
+  for(const y of [1.348,1.977]) B(0,-.476,y,.048,.009,.017,brass);
+  B(0,-.476,1.768,.032,.011,.029,brass);
+});
+
+// A fitted shaving case, badger brush, lather bowl and the pair of
+// ground-glass bottles under the Count's dressing glass.
+detail(-7.17,37.16,'W',({B,p,use})=>{
+  const silver=0xbfc0b4, china=0xece8dc, green=0x48675c;
+  B(0,0,.95,1.557,.711,.032,0xddd2b8);
+  use(107);
+  B(-.42,.01,.982,.404,.239,.055,leather);
+  B(-.42,-.107,1.037,.404,.02,.209,leather);
+  use(0);
+  B(-.42,-.094,1.047,.378,.009,.186,baize);
+  B(-.42,.016,1.037,.378,.206,.004,baize);
+  for(const z of [-.039,.046]) {
+    B(-.46,z,1.041,.177,.027,.017,paper);
+    B(-.32,z,1.043,.142,.023,.008,silver);
+    B(-.39,z,1.058,.011,.011,.002,iron);
+  }
+  B(-.42,.13,1.013,.036,.008,.024,brass);
+  for(const x of [.364,.536]) {
+    const h=x<.5?.134:.092;
+    lathe(p,x,-.169,.982,[[0,.062],[h,.061,green],[h+.022,.025,green],
+      [h+.057,.024,green],[h+.059,.031,silver],[h+.083,.031,silver],[h+.084,0,silver]],8);
+    B(x,-.112,1.008,.054,.005,.054,paper);
+  }
+  lathe(p,.05,.041,.982,[[0,.066],[.017,.065,china],[.084,.111,china],
+    [.09,.112,0x395675],[.09,.104,china],[.051,.074,china],[.05,0,0xd7caa8]],14);
+  lathe(p,-.127,.084,.982,[[0,.032],[.017,.034,dark],[.052,.024,walnut],
+    [.07,.03,silver],[.079,.03,silver],[.107,.039,0x564839],
+    [.135,.046,0xb2a080],[.151,0,0xddcea9]],12);
+  use(150);
+  for(let i=0;i<3;i++) {
+    B(.443,.125,.982+.036*i,.324,.268,.036,china);
+    B(.548,.125,.983+.036*i,.01,.271,.036,0x496275);
+  }
+});

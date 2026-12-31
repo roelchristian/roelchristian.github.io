@@ -95,6 +95,8 @@ detail(-3.36,22.82,'S',f=>{
   use(61);
   B(0,-.935,3.189,2.18,1.936,.079,mahogany);
   B(0,-.935,3.17,2.21,1.942,.033,gilt);
+  B(0,.106,3.069,2.181,.212,.104,mahogany);
+  B(0,.211,3.088,2.184,.015,.016,gilt);
   B(0,-1.895,2.01,.061,.067,.78,mahogany);
   B(0,-1.895,2.54,.468,.067,.061,mahogany);
   hangings(f,damson,3.11,1.06);
@@ -302,4 +304,186 @@ detail(-1.52,28.4,'S',({B,R,use})=>{
   R(0,0,2.061,.106,.17,.047,brass);
   R(0,0,2.046,.113,.028,.113,gilt);
   R(0,0,2.016,.026,.042,.026,mahogany);
+});
+
+
+// Black marble clock and a pair of short gilt candlesticks on the pier
+// commode. The enamel dial and the hands lie parallel to the mirror.
+detail(-1.78,11.66,'W',({B,R,p,use})=>{
+  const stone=0x363638;
+  use(69);
+  for(const i of sides) {
+    for(const j of sides) R(.218*i,j*.114,.95,.036,.046,.028,brass,8);
+    const x=i*.59;
+    R(x,0,.95,.098,.038,.072,brass);
+    R(x,0,.988,.072,.056,.023,gilt);
+    R(x,0,1.044,.023,.176,.016,brass);
+    R(x,0,1.22,.037,.045,.074,gilt);
+    R(x,0,1.265,.049,.059,.032,brass);
+    use(0);
+    const len=i<0?.138:.174;
+    R(x,0,1.324,.023,len,.022,cream);
+    R(x,0,1.324+len,.003,.012,.003,stone,5);
+    use(69);
+  }
+  B(0,0,.996,.582,.318,.023,gilt);
+  B(0,0,1.019,.572,.31,.081,stone);
+  B(0,0,1.1,.513,.28,.017,brass);
+  B(0,0,1.117,.435,.244,.34,stone);
+  for(const i of sides) R(.196*i,.125,1.117,.018,.34,.018,brass,8);
+  B(0,0,1.457,.476,.266,.024,gilt);
+  B(0,0,1.481,.5,.279,.038,stone);
+  R(0,0,1.519,.094,.041,.046,gilt);
+  R(0,0,1.56,.046,.081,.066,brass);
+  R(0,0,1.641,.066,.065,.009,gilt);
+  use(0);
+  const dial=(i,r,z,offset=0)=>{
+    const a=i*TAU/24;
+    return p(r*Math.sin(a)+offset*Math.cos(a),z,1.29+r*Math.cos(a)-offset*Math.sin(a));
+  };
+  for(let i=0;i<24;i++) {
+    quad(dial(i,.163,.124),dial(i+1,.163,.124),dial(i+1,.143,.15),dial(i,.143,.15),
+      i<8||i>17?0xe2c58a:brass);
+    tri(dial(i,.143,.15),dial(i+1,.143,.15),dial(i,0,.15),cream);
+    if(i%2===0) quad(dial(i,.11,.151,-.004),dial(i,.135,.151,-.004),
+      dial(i,.135,.151,.004),dial(i,.11,.151,.004),stone);
+  }
+  for(const [i,r] of [[7,.077],[11,.118]])
+    tri(dial(i,-.023,.153,-.009),dial(i,-.023,.153,.009),dial(i,r,.153),stone);
+});
+
+// Leather photograph album and a partially opened painted fan.
+detail(-3.68,13.09,'S',({B,p,use})=>{
+  use(0);
+  for(const y of [.79,.842]) B(-.435,.048,y,.301,.39,.012,damson);
+  B(-.435,.048,.802,.29,.375,.04,flax);
+  B(-.58,.048,.8,.013,.39,.043,damson);
+  B(-.435,.048,.854,.192,.271,.004,gilt);
+  B(-.435,.048,.858,.182,.261,.003,damson);
+  B(-.288,.048,.813,.03,.057,.021,brass);
+  const fan=(j,r)=>p(.422+r*Math.sin(j*.119),.27-r*Math.cos(j*.119),.793+(j%2===0?0:.013));
+  for(let i=-5;i<5;i++){
+    tri(fan(0,0),fan(i,.153),fan(i+1,.153),i%2?flax:cream);
+    quad(fan(i,.153),fan(i+1,.153),fan(i+1,.318),fan(i,.318),i%2?eau:0x92a09a);
+    quad(fan(i,.318),fan(i+1,.318),fan(i+1,.327),fan(i,.327),gilt);
+  }
+});
+
+// A dish for the spoon, sugar in a covered bowl, and a letter knife.
+detail(-4.08,19.16,'W',({B,R,use})=>{
+  use(0);
+  R(.228,-.325,.802,.075,.086,.099,cream);
+  R(.228,-.325,.888,.103,.012,.1,gilt);
+  R(.228,-.325,.9,.1,.039,.025,cream);
+  R(.228,-.325,.939,.021,.026,.013,gilt,8);
+  B(.239,-.637,.802,.097,.269,.012,cream);
+  B(.239,-.607,.814,.014,.148,.008,0xa4a9a2);
+  R(.239,-.693,.814,.028,.009,.032,0xc5c9c0,8);
+  B(.25,.465,.79,.025,.262,.009,flax);
+  B(.25,.621,.79,.046,.112,.019,mahogany);
+  B(.25,.572,.791,.049,.017,.022,gilt);
+});
+
+// Two carved brackets carry the canopy from the wall. Velvet falls
+// between them and is gathered at the sides with silk cords.
+detail(-3.36,22.82,'S',({B,R,p,use})=>{
+  use(61);
+  for(const k of sides) {
+    B(k*.924,-1.878,2.25,.103,.074,.928,mahogany);
+    const face=(x,z,y)=>p(k*.924+x,z,y);
+    for(const i of sides) tri(face(i*.041,-1.836,2.38),face(i*.041,-1.836,3.17),
+      face(i*.041,-.994,3.17),mahogany);
+    quad(face(-.041,-1.836,2.38),face(.041,-1.836,2.38),face(.041,-.994,3.17),
+      face(-.041,-.994,3.17),mahogany);
+    use(0);
+    R(k*1.06,.132,1.05,.056,.148,.019,gilt);
+    R(k*1.06,.132,1.198,.025,.108,.018,brass);
+    B(k*1.06,.109,1.292,.045,.066,.031,brass);
+  }
+  use(123);
+  for(const k of sides) {
+    const point=(i,f)=>{
+      const a=i/12,drop=Math.sin(a*Math.PI);
+      return p(k*(.997*a),.146+.035*(i%2)+.043*drop,3.08-f*(.223+.227*drop));
+    };
+    for(let i=0;i<12;i++) {
+      quad(point(i,0),point(i+1,0),point(i+1,1),point(i,1),i%2?damson:0x795a63);
+      quad(point(i,1),point(i+1,1),point(i+1,1.055),point(i,1.055),flax);
+    }
+  }
+  use(0);
+});
+
+// A ribbon marker and the small cross on the leather-bound missal.
+detail(-5.32,22.46,'S',({B,R,use})=>{
+  use(0);
+  B(.13,.145,.836,.011,.079,.003,gilt);
+  B(.13,.132,.836,.056,.009,.004,gilt);
+  B(.178,.221,.808,.012,.063,.003,0x902929);
+  R(-.15,.13,.79,.064,.016,.077,cream);
+  R(-.15,.13,.806,.042,.094,.051,0xa5bfbe);
+  R(-.15,.13,.9,.051,.005,.051,flax);
+});
+
+// Slotted rosewood stationery box, letters sorted by size.
+detail(-9.65,29.19,'S',({B,use})=>{
+  use(61);
+  B(-.516,-.113,.79,.377,.291,.025,mahogany);
+  for(const i of sides) B(-.516+i*.182,-.113,.815,.014,.286,.208,mahogany);
+  for(let i=0;i<4;i++){
+    B(-.516,-.252+i*.09,.815,.356,.015,.245-i*.051,mahogany);
+    if(i<3) B(-.515+i*.016,-.22+i*.09,.815,.291-i*.022,.041,.293-i*.049,i%2?flax:cream);
+  }
+  use(0);
+  B(-.516,.032,.846,.102,.009,.042,gilt);
+  B(-.516,.039,.853,.085,.009,.028,flax);
+});
+
+// Open jewel casket and a string of pearls laid out on the marble.
+detail(-2.19,34.59,'S',({B,R,use})=>{
+  use(61);
+  B(-.245,-.14,.836,.269,.193,.079,mahogany);
+  B(-.245,-.229,.915,.269,.029,.178,mahogany);
+  use(0);
+  B(-.245,-.207,.928,.241,.019,.15,damson);
+  B(-.245,-.14,.915,.246,.147,.006,silk);
+  B(-.245,-.037,.889,.034,.018,.036,brass);
+  for(const k of sides) {
+    R(-.245+.051*k,-.137,.921,.019,.012,.024,gilt,8);
+    R(-.245+.051*k,-.137,.933,.017,.017,.01,cream,8);
+  }
+  for(let i=0;i<34;i++) {
+    const a=i*TAU/34;
+    R(.188+.169*Math.sin(a),-.119+.085*Math.cos(a),.836,.009,.018,.009,i===0?gilt:cream,6);
+  }
+  R(.695,.131,.79,.079,.066,.079,silk,12);
+  R(.695,.131,.856,.083,.011,.083,gilt,12);
+  R(.695,.131,.867,.083,.043,.026,cream,12);
+  R(.695,.131,.91,.023,.02,.016,brass);
+});
+
+// A shallow slatted bath bridge rests on both rolled edges.
+detail(-10.27,40.22,'S',({B,R,use})=>{
+  use(61);
+  for(const x of sides) B(.419*x,0,.645,.084,.318,.047,mahogany);
+  for(let i=-2;i<=2;i++) B(0,i*.064,.692,1.008,.055,.026,0x987049);
+  use(0);
+  B(.185,0,.718,.207,.145,.016,cream);
+  B(.185,0,.734,.138,.083,.041,0xe7bd79);
+  R(-.244,0,.718,.069,.147,.072,0x497069);
+  R(-.244,0,.865,.072,.049,.025,0x497069);
+  R(-.244,0,.914,.027,.045,.029,flax,8);
+  B(-.244,.068,.749,.088,.015,.076,cream);
+  B(-.244,.078,.786,.067,.004,.013,mahogany);
+});
+
+// The folded petticoats are edged in two narrow bands of drawn thread.
+detail(-5.42,38.03,'N',({B,use})=>{
+  use(150);
+  for(let i=0;i<3;i++) {
+    const x=i*.019-.077,z=.018*(i%2),y=.95+i*.066;
+    B(x,z,y,.582,.347,.066,i===1?0xe9dbc2:cream);
+    for(const h of [.016,.032]) B(x,z+.174,y+h,.58,.005,.006,flax);
+  }
+  use(0);
 });

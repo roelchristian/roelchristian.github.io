@@ -1,10 +1,11 @@
 // Plate XXXII. The Count receives callers on the court side. Władysław's
 // private rooms face the lime walk, with his man across the passage.
+import {commode,washstand,shaving,waterSet,bound,penwork} from './jozefEffects.js';
 import {northKit} from './northKit.js';
 import {quad,tri,surface} from './mesh.js';
 
-const {place,detail,build,furniture,lamp,lights}=northKit(true);
-export {build as buildNorthFamily,furniture as northFamilyFurniture,lights as northFamilyLights};
+const {place,detail,build,furniture,lamp,lights,presses}=northKit(true);
+export {presses as familyPresses,build as buildNorthFamily,furniture as northFamilyFurniture,lights as northFamilyLights};
 
 const mahogany=0x643825, oak=0x8d603c, ebony=0x39231c, brass=0xc49a52;
 const vellum=0xede0c2, oxblood=0x81332e, bottle=0x33584c, blue=0x405d75;
@@ -132,11 +133,69 @@ function chess({p,B,R}) {
     R(x,z,.827,.024,.011,.021,c,8);
     R(x,z,.838,.017,h,.009,c,8);
     R(x,z,.838+h,.01,.014,.017,c,8);
-    if(Math.abs(size)===3) {
+    if(Math.abs(size)===2) {
+      R(x,z,.852+h,.019,.009,.02,c,8);
+      for(const i of [-1,1]) for(const j of [-1,1])
+        B(x+.01*i,z+.01*j,.861+h,.009,.009,.006,c);
+    } else if(Math.abs(size)===1) {
+      R(x,z,.852+h,.017,.011,.009,c,8);
+    } else {
       B(x,z,.852+h,.007,.007,.026,c);
       B(x,z,.866+h,.021,.006,.006,c);
     }
   }
+}
+
+// The score is kept on the narrow margin beside the board.
+detail(15.31,-39.47,'S',0,0,f=>{
+  const {B,use}=f;
+  use(0);
+  B(.385,.14,.8,.117,.202,.003,vellum);
+  B(.385,.14,.803,.001,.187,.001,oxblood);
+  for(const x of [.337,.394]) penwork(f,x,.062,.804,.043,.16,12);
+  B(.397,-.049,.8,.009,.14,.009,oak);
+  B(.397,-.124,.8,.004,.011,.004,ebony);
+});
+
+// A leather case, field glasses and a cloth-bound survey atlas on the chest.
+function fieldGlasses(f) {
+  const {B,R,p}=f;
+  bound(f,-.496,.014,.8,.444,.361,.057,bottle);
+  use(69);
+  for(const i of [-1,1]) {
+    B(-.496,.014+i*.147,.858,.376,.005,.002,brass);
+    B(-.496+i*.188,.014,.858,.005,.294,.002,brass);
+  }
+  B(-.496,0,.858,.091,.005,.002,brass);
+  B(-.496,-.017,.858,.132,.007,.002,brass);
+  use(107);
+  B(.407,-.028,.8,.211,.118,.175,mahogany);
+  B(.407,-.028,.975,.223,.128,.042,mahogany);
+  for(const x of [.302,.512]) {
+    R(x,-.028,.8,.059,.175,.059,mahogany,12);
+    R(x,-.028,.975,.064,.042,.064,mahogany,12);
+  }
+  B(.407,.041,.906,.046,.014,.108,ebony);
+  use(69);
+  B(.407,.052,.926,.019,.009,.018,brass);
+  const point=(t,z)=>p(.409+.178*Math.cos(t),z+.035*Math.sin(2*t),.803);
+  for(let i=0;i<20;i++) {
+    const a=i*Math.PI/20,b=(i+1)*Math.PI/20;
+    quad(point(a,.004+.139*Math.sin(a)),point(a,.025+.139*Math.sin(a)),
+      point(b,.025+.139*Math.sin(b)),point(b,.004+.139*Math.sin(b)),ebony);
+  }
+  for(const x of [-.079,.047]) {
+    const at=(j,z,r)=>p(x+r*Math.sin(j*Math.PI/6),z,.852+r*Math.cos(j*Math.PI/6));
+    const profile=[[-.13,0,blue],[-.13,.044,0x254344],[-.136,.052,brass],[-.105,.052,ebony],
+      [-.032,.035,ebony],[.06,.035,ebony],[.065,.03,brass],[.105,.028,oak],
+      [.11,.033,ebony],[.124,.033,ebony],[.124,.022,brass],[.122,0,0x203539]];
+    for(let k=1;k<profile.length;k++){
+      const [z,r]=profile[k-1],[u,v,c]=profile[k];
+      for(let j=0;j<12;j++) quad(at(j,z,r),at(j+1,z,r),at(j+1,u,v),at(j,u,v),c);
+    }
+  }
+  for(const z of [-.018,.048]) B(-.016,z,.847,.1,.016,.011,brass);
+  B(-.016,.015,.837,.034,.044,.033,ebony);
 }
 
 // Low boot jack and a pair of riding boots drying on wooden trees.
@@ -185,7 +244,8 @@ place(19.21,-40.52,'S',1.96,.78,'desk',blue);
 detail(19.21,-40.52,'S',0,0,papers,true);
 detail(20.03,-40.52,'S',0,0,'lamp');
 place(19.21,-39.56,'N',.65,.62,'chair',blue);
-place(18.16,-36.79,'N',1.68,.56,'chest',mahogany);
+place(18.16,-36.79,'N',1.68,.56,commode);
+detail(18.16,-36.79,'N',0,0,fieldGlasses);
 detail(18.16,-36.35,'N',1.73,1.23,'picture',blue);
 detail(16.93,-39.01,'S',5.54,3.76,'rug',blue);
 lamp(17.23,-39.13,true);
@@ -204,7 +264,15 @@ lamp(24.12,-31.19);
 place(29.54,-39.95,'S',1.35,2.26,'bed',blue);
 place(28.34,-40.55,'S',.64,.59,'table',mahogany);
 detail(28.34,-40.55,'S',0,0,'lamp');
-place(30.69,-40.55,'S',.63,.59,'chest',mahogany);
+place(30.69,-40.55,'S',.63,.59,commode);
+detail(30.69,-40.55,'S',0,0,waterSet);
+detail(28.34,-40.55,'S',0,0,f=>{
+  bound(f,.187,.096,.8,.151,.222,.038,oxblood);
+  f.use(69);
+  f.B(.187,.096,.839,.006,.074,.002,brass);
+  f.B(.187,.079,.839,.043,.006,.002,brass);
+  f.B(.174,.222,.818,.014,.066,.002,blue);
+});
 place(32.61,-37.05,'N',.92,.94,'stove',0xd7dece);
 place(29.56,-36.82,'N',2.39,.68,'press',mahogany);
 place(27.18,-40.18,'E',.71,.72,'armchair',blue,'damask');
@@ -216,9 +284,9 @@ lamp(29.86,-38.69);
 
 // 24. Dressing room, with the water closet behind its own door.
 place(21.98,-40.44,'E',.69,.91,'wc');
-place(25.54,-40.82,'S',1.26,.64,'washstand',oak);
+place(25.54,-40.82,'S',1.26,.64,washstand);
+detail(25.54,-40.82,'S',1.26,.64,shaving);
 place(22.52,-36.81,'N',1.82,.61,'press',mahogany);
-detail(25.54,-41.24,'S',1.041,.064,'mirror');
 place(25.96,-39.88,'W',.5,.46,boots);
 place(25.81,-36.74,'N',.53,.54,'chair',blue);
 detail(23.57,-38.17,'S',2.95,1.66,'rug',blue);
@@ -230,6 +298,18 @@ lamp(23.48,-37.98);
 place(27.46,-31.69,'S',.95,2.05,'bed',0x887a63);
 place(28.53,-29.18,'N',1.53,.58,'chest',oak);
 detail(28.26,-29.18,'N',0,0,'linen');
+detail(28.94,-29.18,'N',0,0,({B,R,use})=>{
+  // Shoe blacking and the stiff and soft brushes beside the laundry.
+  use(0);
+  R(.09,-.1,.8,.064,.052,.064,ebony);
+  R(.09,-.1,.852,.066,.011,.066,oxblood);
+  R(.09,-.1,.863,.042,.002,.042,vellum);
+  for(const z of [.03,.132]) {
+    for(let i=-5;i<=5;i++) B(i*.021,z,.8,.018,.056,.03,z<.1?ebony:0xae8654);
+    B(0,z,.83,.24,.067,.018,oak);
+    B(0,z,.848,.219,.058,.009,mahogany);
+  }
+});
 place(29.21,-30.72,'W',1.04,.55,'washstand',oak);
 place(27.36,-29.83,'E',.52,.52,'chair',0x72533d);
 detail(28.24,-28.71,'N',1.43,.56,'blind');
@@ -245,3 +325,4 @@ detail(29.95,-30.66,'E',.81,0,'towel',blue);
 detail(31.77,-28.71,'N',1.43,1.64,'blind');
 detail(33.29,-30.48,'W',1.48,1.38,'blind');
 lamp(31.66,-31.09);
+

@@ -220,38 +220,73 @@ function portrait({p,B,use},w,h,side) {
 // Small effects use a separate, visibility-culled batch in Detailed mode.
 export const jozefFine=northKit(true);
 jozefFine.detail(-10.06,-33.41,'S',0,0,f=>{
-  const {B,R,use}=f;
-  use(0);
-  for(let i=-3;i<3;i++) {
-    if(i===1) continue;
-    for(let j=0;j<4;j++) B((i+.5)*.162,.203,.804+j*.009,.118-j*.005,.085+j*.004,.008,j===2?0xb6a488:0xe7d8b9);
-  }
-  B(-.108,.28,.804,.234,.163,.002,0xeee2c8);
-  personal.penwork(f,-.194,.224,.807,.164,.098,6);
-  B(.128,.309,.804,.186,.009,.009,0x36221b);
-  B(.028,.309,.804,.018,.007,.006,gilt);
-  R(.418,.283,.804,.042,.057,.038,0x202e35);
-  use(69);
-  R(.418,.283,.861,.038,.011,.032,gilt);
   personal.bound(f,-.348,.002,1.455,.238,.32,.051,wine);
   personal.bound(f,-.334,.017,1.508,.196,.27,.046,green);
 });
-jozefFine.detail(-5.3,-38.53,'N',0,0,f=>{
-  personal.bound(f,.47,.016,.8,.226,.30,.044,walnut);
-  personal.bound(f,.45,.03,.846,.176,.259,.037,slate);
-  const {B,use}=f;
-  use(61);
-  B(-.442,0,.8,.337,.213,.119,0x50291d);
-  B(-.442,0,.919,.346,.22,.008,gilt);
-  B(-.442,0,.927,.344,.219,.039,walnut);
-  B(-.442,.113,.88,.039,.012,.044,gilt);
+
+// The fall-front is just deep enough for the open letter. The pigeonholes
+// hold envelopes edgeways, their folded flaps towards the writer.
+jozefFine.detail(-10.06,-33.41,'S',0,0,f=>{
+  const {B,R,p,use}=f;
+  use(0);
+  for(const [bay,n] of [[-3,4],[-2,3],[0,1],[1,5],[2,2]]) {
+    for(let i=0;i<n;i++) {
+      const x=(bay+.5)*.162+.004*(i%3),z=.17+i*.013,h=.804+.18+.013*((bay+i+4)%4);
+      quad(p(x-.061,z,.804),p(x+.061,z,.804),p(x+.061,z,h),p(x-.061,z,h),i%2?0xe3cfb4:0xf3e6cf);
+      tri(p(x-.06,z+.006,h),p(x+.06,z+.006,h),p(x,z+.006,h-.06),0xb8a489);
+      tri(p(x-.056,z+.007,h),p(x+.056,z+.007,h),p(x,z+.007,h-.056),0xeadabe);
+    }
+  }
+  B(-.08,.307,.804,.22,.136,.002,0xf8edce);
+  personal.penwork(f,-.171,.258,.807,.173,.097,8);
+  B(.214,.309,.804,.184,.012,.013,0x302520);
+  B(.116,.309,.805,.022,.01,.009,gilt);
+  R(.44,.303,.804,.048,.069,.044,0x303639,8);
+  use(69);
+  R(.44,.303,.873,.039,.018,.034,gilt,6);
+  R(.44,.303,.891,.014,.013,.008,walnut,6);
 });
-jozefFine.detail(-7.51,-40.48,'S',0,0,f=>{
-  const {B,use}=f;
-  use(123);
-  for(const s of [-1,1]) B(0,.379,.471+s*.059,1.79,.006,.007,0x9e997a);
-  B(-.376,.043,.547,.463,.68,.036,slate);
-  B(-.376,.389,.223,.463,.016,.36,slate);
-  for(let i=0;i<29;i++) B(-.596+i*.0157,.389,.165,.006,.008,.058,0xb0a98d);
-  personal.bound(f,.313,.055,.547,.154,.222,.037,wine);
+
+// A striped travelling rug folds over the foot of the couch. The warp
+// bends around the front roll, with a short fringe hanging clear of it.
+detail(-7.51,-40.48,'S',0,0,({p,use})=>{
+  use(150);
+  const profile=[[-.33,.558],[.348,.556],[.38,.55],[.394,.531],[.414,.245]];
+  const at=(i,j,drop=0)=>{
+    const [z,y]=profile[j],u=i/16;
+    return p(.078+.535*u+.023*z,z+.006*Math.sin(21*u)*(j/4),
+      y+.005*Math.sin(27*u)+.008*Math.cos(12*u)*(j/4)-drop);
+  };
+  for(let i=0;i<16;i++) {
+    const band=Math.min(i,15-i),c=band===2||band===5?0xd7c6a2:band===3?wine:0x536677;
+    for(let j=0;j<4;j++) quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),c);
+    const d=.046+.008*Math.cos(i*3);
+    quad(at(i,4),at(i+.56,4),at(i+.77,4,d),at(i+.26,4,d),0xcdbc99);
+  }
+});
+
+// Morocco dispatch box with lift handle and a packet of cartes de visite.
+jozefFine.detail(-5.3,-38.53,'N',0,0,f=>{
+  const {B,R,use}=f;
+  use(107);
+  B(-.37,0,.8,.609,.389,.171,0x4b2921);
+  B(-.37,0,.971,.615,.395,.054,0x603327);
+  use(69);
+  for(const i of [-1,1]) {
+    B(-.37+.284*i,0,.8,.036,.399,.227,gilt);
+    B(-.37+.081*i,0,1.025,.026,.046,.021,gilt);
+    B(-.37+.081*i,0,1.046,.012,.012,.012,gilt);
+  }
+  B(-.37,0,1.051,.166,.022,.023,walnut);
+  B(-.37,.203,.918,.076,.009,.084,gilt);
+  B(-.37,.209,.942,.01,.004,.021,0x392522);
+  personal.bound(f,.438,-.022,.8,.421,.344,.074,green);
+  use(0);
+  for(const x of [.337,.435]) {
+    const patch=(a,z,d,h,c)=>quad(f.p(x-a,z,h),f.p(x+a,z,h),f.p(x+a,d,h),f.p(x-a,d,h),c);
+    patch(.035,.016,.128,.877,0xf2e3c5);
+    patch(.03,.02,.106,.878,0x9b8266);
+    patch(.013,.04,.073,.879,0x534033);
+    patch(.023,.073,.106,.879,0x514030);
+  }
 });
