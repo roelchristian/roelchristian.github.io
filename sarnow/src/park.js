@@ -43,7 +43,7 @@ import {buildStation} from './station.js';
 import {buildLisznia} from './lisznia.js';
 import {buildPrivies} from './privies.js';
 import {inspectionCovers} from './waterworks.js';
-import {buildRegion} from './region.js';
+import {regionSteps} from './region.js';
 import {monasteryLevel} from './regionPlan.js';
 import {buildMonastery} from './monastery.js';
 import {buildLowerValley} from './lowerValley.js';
@@ -70,7 +70,7 @@ import {outCentres} from './outfarmPlan.js';
 import {edgeLots} from './villageEdgesPlan.js';
 import {buildIsland} from './island.js';
 import {estateTree,plume} from './estateTrees.js';
-import {box,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
+import {finishSteps,box,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 import {terrain,ground,shore,trees} from './estate.js';
 
 import {buildHouses} from './houses.js';
@@ -162,7 +162,7 @@ function sediment(x,z,grass) {
   return blendTurf(gravel,grass,Math.min(1,edge*(.22+.24*fleck)+Math.max(0,q.bed-.16)));
 }
 
-function meadow() {
+function* meadow() {
   surface(1);
   const coords=[];
   for(let v=-2460;v<2460;) {
@@ -177,121 +177,134 @@ function meadow() {
   coords.sort((a,b)=>a-b);
   // Use a finer grid around the narrow drainage channels. Where the
   // sample counts change, interpolate on the shared coarse cell edge.
-  const rows=coords.map(z=>coords.map(x=>[x,terrain(x,z),z]));
+  const rows=[];
+  for(const z of coords) {
+    rows.push(coords.map(x=>[x,terrain(x,z),z]));
+    if(rows.length===1 || rows.length%3===0) yield 2+6*rows.length/coords.length;
+  }
   const bankMesh=new Map();
-  const fine=coords.map((z,j)=>coords.map((x,i)=>{
-    if(!i || !j) return false;
-    const dx=x-coords[i-1],dz=z-coords[j-1];
-    const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
-    if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
-    if(nearBank(u,v,r,demesne)) return 9;
-    if(u< -1600 && v<0 && bank(u,v)<6+r)return true;
-    // Preserve the fine terrace grid across the entrance and the vaulted ramp.
-    if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
-    if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
-    if((u> -51 && u< -36 && v> -5 && v<18) ||
-       (u> -49 && u< -10 && v> -55 && v< -46) ||
-       (u> -90 && u< -49 && v>7 && v<16)) return 3;
-    // Resolve the service yard and the path to the gardener’s house.
-    if(u> -94 && u< -58 && v> -17 && v<24) return true;
-    // Follow the rise beneath the esplanade and the new lip of the
-    // terrace above the Seehaus, where the forcing houses end.
-    if((u> -55 && u< -32 && v>17 && v<85) ||
-       (u> -107 && u< -94 && v>12 && v<88) ||
-       (u> -99 && u< -74 && v>76 && v<88)) return true;
-    // Resolve the short changes of grade beside the rose gates and
-    // the arc off the terrace without refining the wider estate.
-    if((u>37 && u<74 && v>1 && v<22) ||
-       (v>36 && v<48 && (u>35 && u<45 || u>64 && u<81))) return 3;
-    if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
-        (u> -431 && u< -272 || u> -98 && u<80)) && nearBed(u,v,r)) return 4;
-    if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
-    // Keep the narrow graded approach on the lower spur flush with the gravel.
-    if(u>1350 && u<1515 && v> -150 && v<325 && nearBed(u,v,r)) return 4;
-    // Resolve the graded lane through the wood, including the narrow
-    // strips beside it. Leave the surrounding 24 m pasture grid alone.
-    if(u>2180 && u<2660 && v> -660 && v< -300 &&
-       (nearBed(u,v,r) || (u>2290 && u<2470 && v< -390)))return 6;
-    // Subdivide only the coarse cells crossed by the southern forest road.
-    if(((u>1500 && v>340) || (u>1340 && u<2200 && v> -520 && v< -110)) && nearBed(u,v,r)) return 6;
-    if(v>292 && v<681 && u> -337 && u<367 && Math.abs(rows[j][i][1])<3.1 &&
-       (Math.abs(shore(u,v))<r+4 ||
-        (u> -157 && u< -36 && v>385 && v<515 && Math.abs(terrain(u,v))<1.7))) return 5;
-    return nearDrain(u,v,r)?2:bank(u,v)<6+r || hillDistance(u,v)<3+r ||
-      (Math.abs(u-BELWEDER.x)<15 && Math.abs(v-BELWEDER.z)<15);
-  }));
+  const fine=[];
+  for(const [j,z] of coords.entries()) {
+    if(j%3===0) yield 8+4*j/coords.length;
+    fine.push(coords.map((x,i)=>{
+      if(!i || !j) return false;
+      const dx=x-coords[i-1],dz=z-coords[j-1];
+      const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+      if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
+      if(nearBank(u,v,r,demesne)) return 9;
+      if(u< -1600 && v<0 && bank(u,v)<6+r)return true;
+      // Preserve the fine terrace grid across the entrance and the vaulted ramp.
+      if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
+      if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
+      if((u> -51 && u< -36 && v> -5 && v<18) ||
+         (u> -49 && u< -10 && v> -55 && v< -46) ||
+         (u> -90 && u< -49 && v>7 && v<16)) return 3;
+      // Resolve the service yard and the path to the gardener’s house.
+      if(u> -94 && u< -58 && v> -17 && v<24) return true;
+      // Follow the rise beneath the esplanade and the new lip of the
+      // terrace above the Seehaus, where the forcing houses end.
+      if((u> -55 && u< -32 && v>17 && v<85) ||
+         (u> -107 && u< -94 && v>12 && v<88) ||
+         (u> -99 && u< -74 && v>76 && v<88)) return true;
+      // Resolve the short changes of grade beside the rose gates and
+      // the arc off the terrace without refining the wider estate.
+      if((u>37 && u<74 && v>1 && v<22) ||
+         (v>36 && v<48 && (u>35 && u<45 || u>64 && u<81))) return 3;
+      if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
+          (u> -431 && u< -272 || u> -98 && u<80)) && nearBed(u,v,r)) return 4;
+      if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
+      // Keep the narrow graded approach on the lower spur flush with the gravel.
+      if(u>1350 && u<1515 && v> -150 && v<325 && nearBed(u,v,r)) return 4;
+      // Resolve the graded lane through the wood, including the narrow
+      // strips beside it. Leave the surrounding 24 m pasture grid alone.
+      if(u>2180 && u<2660 && v> -660 && v< -300 &&
+         (nearBed(u,v,r) || (u>2290 && u<2470 && v< -390)))return 6;
+      // Subdivide only the coarse cells crossed by the southern forest road.
+      if(((u>1500 && v>340) || (u>1340 && u<2200 && v> -520 && v< -110)) && nearBed(u,v,r)) return 6;
+      if(v>292 && v<681 && u> -337 && u<367 && Math.abs(rows[j][i][1])<3.1 &&
+         (Math.abs(shore(u,v))<r+4 ||
+          (u> -157 && u< -36 && v>385 && v<515 && Math.abs(terrain(u,v))<1.7))) return 5;
+      return nearDrain(u,v,r)?2:bank(u,v)<6+r || hillDistance(u,v)<3+r ||
+        (Math.abs(u-BELWEDER.x)<15 && Math.abs(v-BELWEDER.z)<15);
+    }));
+  }
   // Keep just two colour rows. Retain one random draw per original
   // cell so that the planting sequence stays fixed.
   const colours=[new Uint32Array(coords.length),new Uint32Array(coords.length)];
   for(let i=0;i<coords.length;i++) colours[0][i]=meadowTint(rows,i,0,.5);
-  for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
-    const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
-    const upperColour=colours[(j-1)&1],lowerColour=colours[j&1];
-    if(i===1) lowerColour[0]=meadowTint(rows,0,j,.5);
-    const grain=x<=lo||z<=lo||x>hi||z>hi?forestRng():rng();
-    const grass=lowerColour[i]=meadowTint(rows,i,j,grain);
-    const colA=upperColour[i-1],colB=upperColour[i],colD=lowerColour[i-1];
-    if(z<=-2244) continue;
-    if(x> -42 && coords[i-1]<42 && z> -45 && coords[j-1]<1) {
-      besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
-      continue;
-    }
-    if(!fine[j][i]) {
-      tri(a[i-1],a[i],b[i],colA,colB,grass);
-      tri(a[i-1],b[i],b[i-1],colA,grass,colD);
-      continue;
-    }
-    const dx=x-coords[i-1],dz=z-coords[j-1];
-    const ditch=fine[j][i]===2;
-    const garden=fine[j][i]===3;
-    const summit=(Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60) ||
-      (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
-    const water=fine[j][i]===5;
-    const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-    const step=fine[j][i]===10 ? (x>1880 && x<1970 && z<0 ? 1.5 : 2.8) : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
-    const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
-    const bed=water||river||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
-    if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
-    let prev;
-    for(let v=0;v<=nz;v++) {
-      const row=[],left=blendTurf(colA,colD,v/nz),right=blendTurf(colB,grass,v/nz);
-      for(let u=0;u<=nx;u++) {
-        const X=x-(1-u/nx)*dx,Z=z-(1-v/nz)*dz;
-        const border=(!u && fine[j][i]!==fine[j][i-1]) || (u===nx && fine[j][i]!==fine[j][i+1]) ||
-          (!v && fine[j][i]!==fine[j-1][i]) || (v===nz && fine[j][i]!==fine[j+1]?.[i]);
-        const y=border ? (a[i-1][1]*(1-u/nx)+a[i][1]*u/nx)*(1-v/nz)
-          +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
-        // Keep the turf just beneath the terrace flags at the flush exit.
-        const under=garden && X<42.1 && Z<6.9;
-        if(bed) bed[v*(nx+1)+u]=y;
-        let turf=blendTurf(left,right,u/nx);
-        if(X>2200 && X<2660 && Z> -660 && Z< -300)
-          turf=districtFieldTint(X,Z)||turf;
-        if(fine[j][i]===10) {
-          const d=pondMargin(X,Z);
-          if(d<2) turf=blendTurf(0x73634b,turf,Math.max(0,(d+1)/3));
-        }
-        row.push([X,under?y-.024:y,Z,river?sediment(X,Z,turf):turf]);
+  for(let j=1;j<rows.length;j++) {
+    if(j%2===0) yield 12+12*j/rows.length;
+    for(let i=1;i<coords.length;i++) {
+      const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
+      const upperColour=colours[(j-1)&1],lowerColour=colours[j&1];
+      if(i===1) lowerColour[0]=meadowTint(rows,0,j,.5);
+      const grain=x<=lo||z<=lo||x>hi||z>hi?forestRng():rng();
+      const grass=lowerColour[i]=meadowTint(rows,i,j,grain);
+      const colA=upperColour[i-1],colB=upperColour[i],colD=lowerColour[i-1];
+      if(z<=-2244) continue;
+      if(x> -42 && coords[i-1]<42 && z> -45 && coords[j-1]<1) {
+        besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
+        continue;
       }
-      if(prev) for(let u=1;u<=nx;u++) {
-        const top=prev[u-1],bottom=row[u];
-        const depth=ditch && cut((top[0]+bottom[0])/2,(top[2]+bottom[2])/2);
-        if(depth>.055) quad(top,prev[u],bottom,row[u-1],tint(0x786342,1.17-depth*1.4));
-        else {
-          tri(top,prev[u],bottom,top[3],prev[u][3],bottom[3]);
-          tri(top,bottom,row[u-1],top[3],bottom[3],row[u-1][3]);
-        }
+      if(!fine[j][i]) {
+        tri(a[i-1],a[i],b[i],colA,colB,grass);
+        tri(a[i-1],b[i],b[i-1],colA,grass,colD);
+        continue;
       }
-      prev=row;
+      const dx=x-coords[i-1],dz=z-coords[j-1];
+      const ditch=fine[j][i]===2;
+      const garden=fine[j][i]===3;
+      const summit=(Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60) ||
+        (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
+      const water=fine[j][i]===5;
+      const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
+      const step=fine[j][i]===10 ? (x>1880 && x<1970 && z<0 ? 1.5 : 2.8) : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+      const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
+      const bed=water||river||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
+      if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
+      let prev;
+      for(let v=0;v<=nz;v++) {
+        const row=[],left=blendTurf(colA,colD,v/nz),right=blendTurf(colB,grass,v/nz);
+        for(let u=0;u<=nx;u++) {
+          const X=x-(1-u/nx)*dx,Z=z-(1-v/nz)*dz;
+          const border=(!u && fine[j][i]!==fine[j][i-1]) || (u===nx && fine[j][i]!==fine[j][i+1]) ||
+            (!v && fine[j][i]!==fine[j-1][i]) || (v===nz && fine[j][i]!==fine[j+1]?.[i]);
+          const y=border ? (a[i-1][1]*(1-u/nx)+a[i][1]*u/nx)*(1-v/nz)
+            +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
+          // Keep the turf just beneath the terrace flags at the flush exit.
+          const under=garden && X<42.1 && Z<6.9;
+          if(bed) bed[v*(nx+1)+u]=y;
+          let turf=blendTurf(left,right,u/nx);
+          if(X>2200 && X<2660 && Z> -660 && Z< -300)
+            turf=districtFieldTint(X,Z)||turf;
+          if(fine[j][i]===10) {
+            const d=pondMargin(X,Z);
+            if(d<2) turf=blendTurf(0x73634b,turf,Math.max(0,(d+1)/3));
+          }
+          row.push([X,under?y-.024:y,Z,river?sediment(X,Z,turf):turf]);
+        }
+        if(prev) for(let u=1;u<=nx;u++) {
+          const top=prev[u-1],bottom=row[u];
+          const depth=ditch && cut((top[0]+bottom[0])/2,(top[2]+bottom[2])/2);
+          if(depth>.055) quad(top,prev[u],bottom,row[u-1],tint(0x786342,1.17-depth*1.4));
+          else {
+            tri(top,prev[u],bottom,top[3],prev[u][3],bottom[3]);
+            tri(top,bottom,row[u-1],top[3],bottom[3],row[u-1][3]);
+          }
+        }
+        prev=row;
+      }
     }
   }
   const bankRows=[];
-  buildRegion(coords,bankRows);
+  yield* regionSteps(coords,bankRows);
+  yield 48;
   buildDistrictWorks(terrain,ground);
   buildLemberg();
   buildDistrictFields(terrain);
   buildDistrictVillages(null,terrain);
   buildDistrictYards(terrain);
+  yield 49;
   northLane(terrain);
   northVerge(terrain);
   buildMedHoldings(terrain);
@@ -321,8 +334,10 @@ function meadow() {
     const mid=u>v?rows[j-1][i]:rows[j][i-1];
     return (1-Math.max(u,v))*rows[j-1][i-1][1]+Math.abs(u-v)*mid[1]+Math.min(u,v)*rows[j][i][1];
   }
+  yield 50;
   buildPondBanks(renderedGround);
   buildGroundcover(renderedGround);
+  yield 51;
   buildShore(renderedGround);
   buildRiverBanks(renderedGround,bankRows);
   surface(0);
@@ -654,21 +669,38 @@ function garden() {
 }
 
 export function buildPark() {
-  const renderedGround=meadow(); garden(); woodland(); chapelGrounds(); buildFollies();
+  finishSteps(parkSteps());
+}
+export function* parkSteps() {
+  const renderedGround=yield* meadow();
+  yield 52;
+  garden(); yield 53;
+  woodland(); yield 54;
+  chapelGrounds(); buildFollies();
   buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
+  yield 55;
   buildStableDetails(tree,terrain,frame);
   buildApproach((x,z,h,d,c)=>tree(x,z,h,d,c,z< -250?'pollard':'lime'),terrain);
   buildWalls(demesne,terrain); buildBanks(demesne,terrain);
+  yield 56;
   buildChurches(planted('lime'));
   buildHouses(villageTree,terrain); buildCivic(villageTree,terrain,frame);
   buildIsland(terrain);
+  yield 57;
   buildVillageGrowth(); buildEconomyWorks();
-  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); buildLowerValley(); buildLisznia(); buildTown(); buildStation(); buildMonastery(null,monasteryLevel,false);
+  yield 58;
+  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); yield 59;
+  buildLowerValley(); yield 60;
+  buildLisznia(); yield 61;
+  buildTown(); yield 63;
+  buildStation(); buildMonastery(null,monasteryLevel,false);
+  yield 64;
   buildWayside(terrain);
   buildBurialGround(tree);
   buildHill(tree); buildBelweder();
   castleHill(); buildCastleTower(); castleRooms();
   summitPaving(); castleGarden();
+  yield 65;
   buildParkSpecimens();
   buildShrubberies((x,y,z,r,h,col,n,rand)=>{
     const angle=rand()*TAU;
@@ -677,9 +709,11 @@ export function buildPark() {
   buildParkSeats(terrain); buildCircuitSeats(terrain);
   buildParkFlora();
   addInnYard(); addDomesticLife(); buildPrivies(terrain);
+  yield 66;
   buildFormalGardens(); buildPrivateGarden();
   buildLodgeGardens(); buildWorkGardens();
   buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);
   buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
+  yield 67;
 }

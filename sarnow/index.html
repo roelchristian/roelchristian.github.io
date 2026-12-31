@@ -436,18 +436,21 @@
     const delay=document.getElementById('delay');
     document.getElementById('loading-date').textContent=loadingCopy('Galicia','Galicya','Galizien')+' · 1885';
     estimate.setAttribute('aria-label',loadingCopy('Estimated progress','Szacowany postęp','Geschätzter Fortschritt'));
-    let percent=0;
+    let percent=0,level=0;
     function advance(value,label) {
-      percent=Math.max(percent,Math.round(value));
+      level=Math.max(level,value);
+      percent=Math.round(level);
       // The engraved strokes occupy y=102…1369 of the 1402-unit viewBox.
-      loadingScreen.style.setProperty('--level',percent===100?'0%':(97.7-.907*percent)+'%');
-      estimate.setAttribute('aria-valuenow',percent);
-      estimate.textContent=percent+'%';
+      loadingScreen.style.setProperty('--level',level===100?'0%':(97.7-.907*level)+'%');
+      if(estimate.textContent!==percent+'%') {
+        estimate.setAttribute('aria-valuenow',percent);
+        estimate.textContent=percent+'%';
+      }
       if(label && progress.textContent!==label) progress.textContent=label;
     }
     function reportStage(message) {
-      const batch=/^Loading the estate · (\d+)%$/.exec(message);
-      if(batch) advance(52+.36*Number(batch[1]),loadingCopy('Drawing the estate…','Rysowanie posiadłości…','Das Anwesen wird gezeichnet…'));
+      const batch=/^Loading the estate · (\d+(?:\.\d+)?)%$/.exec(message);
+      if(batch) advance(50+.39*Number(batch[1]),loadingCopy('Drawing the estate…','Rysowanie posiadłości…','Das Anwesen wird gezeichnet…'));
       else if(message==='Starting WebGL…') advance(34,loadingCopy('Preparing the view…','Przygotowywanie widoku…','Ansicht wird vorbereitet…'));
       else if(message==='Preparing the light and landscape…') advance(40,loadingCopy('Setting the light over the valley…','Ustawianie światła w dolinie…','Das Licht im Tal wird eingerichtet…'));
       else if(message==='Preparing the grounds…') advance(50,loadingCopy('Building the park and palace…','Tworzenie parku i pałacu…','Park und Schloss entstehen…'));
@@ -475,7 +478,7 @@
       const style=new URL(document.querySelector('link[rel=stylesheet]').href);
       const release=style.searchParams.get('v');
       const stamp=Number(address.searchParams.get('retry'));
-      const version='?park=pleasure1885a&v='+encodeURIComponent(release)+'&iceVault=1&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=1&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&dependencies=4&lemberg=1885b&sarnau=2&galicya=1885'+(stamp?'&retry='+stamp:'');
+      const version='?park=pleasure1885a&v='+encodeURIComponent(release)+'&staged=1&iceVault=1&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=1&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&dependencies=4&lemberg=1885b&sarnau=2&galicya=1885'+(stamp?'&retry='+stamp:'');
       if(stamp) {
         for(const link of document.querySelectorAll('link[rel=stylesheet]')) {
           const url=new URL(link.href);
@@ -511,7 +514,7 @@
         } finally { observer?.disconnect(); }
         advance(30);
         progress.textContent=loadingCopy('Preparing the grounds…','Przygotowywanie terenu…','Gelände wird vorbereitet…');
-        // Give the browser a paint before the synchronous scene build.
+        // Give the browser a paint before scene construction starts.
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(await app.start(reportStage)!==false) {
           clearTimeout(timer);

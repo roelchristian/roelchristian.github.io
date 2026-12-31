@@ -16,7 +16,7 @@ import {lowerRenderer} from './lowerValley.js';
 import {compressedArt} from './texturePacks.js';
 import {profiles,levelOf,targetSizes} from './quality.js';
 import {gpuClock,accounting,setFiltering} from './instruments.js';
-import {collectExteriors,exteriorPass} from './exteriorDetail.js';
+import {exteriorSteps,exteriorPass} from './exteriorDetail.js';
 import {clearPlants,botanicalRender} from './botany.js';
 import {roomWindows} from './roomSun.js';
 import {moonCloud,moonlight} from './sky.js';
@@ -86,7 +86,7 @@ import {skiffTrail} from './wake.js';
 import {aggregate} from './shoreline.js';
 import {farmyards,roadMask} from './grounds.js';
 import {feastScenes} from './feastScenes.js';
-import {localMesh,sceneBlocks,cross,randomStream} from './mesh.js';
+import {localMesh,sceneSteps,loadSteps,cross,randomStream} from './mesh.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
 import {leafSheet,sheetSize,prepareLeaves} from './canopy.js';
 import {shadowFragment,frame,meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
@@ -152,7 +152,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   checkContext(gl,'landscape preparation');
   clearPlants();
   let blocks;
-  const exteriors=collectExteriors(()=>{blocks=sceneBlocks(buildScene);});
+  const exteriors=await loadSteps(exteriorSteps(function*(){
+    blocks=yield* sceneSteps(buildScene);
+  }),progress);
   checkContext(gl,'scene construction');
   const lightsAt=landscapeLights();
   const homes=[skiffHome,boathouseHome];
@@ -191,7 +193,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     submitted+=bytes;
     batch+=bytes+(indices?.byteLength??0);
     if(batch>=8*1024*1024) {
-      progress('Loading the estate · '+Math.floor(100*submitted/total)+'%');
+      progress('Loading the estate · '+Math.floor(70+30*submitted/total)+'%');
       gl.flush();
       await nextFrame();
       checkContext(gl,'geometry upload');

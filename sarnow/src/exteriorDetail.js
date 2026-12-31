@@ -1,13 +1,19 @@
 // Register in the survey's own local frames. Only the WebGL exterior
 // build collects these recipes. Interiors and shadow builds never add any.
-import {deferredGeometry,localMesh,quad,tri,tint,surface,TAU} from './mesh.js';
+import {finishSteps,deferredGeometry,localMesh,quad,tri,tint,surface,TAU} from './mesh.js';
 import {palette as C} from './palacePalette.js';
 
 let collecting;
 export function collectExteriors(build) {
+  return finishSteps(exteriorSteps(build));
+}
+export function* exteriorSteps(build) {
   const cells=new Map();
   collecting=cells;
-  try {build();} finally {collecting=null;}
+  try {
+    const steps=build();
+    if(steps?.next) yield* steps;
+  } finally {collecting=null;}
   return [...cells.values()];
 }
 export function register([x,y,z],radius,build,finish) {

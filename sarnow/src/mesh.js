@@ -121,10 +121,39 @@ export function leafTile(tag) {
 // 24 detail runs, 288 software runs and 18 full pages end together.
 // Keep each cell in insertion order, including after a failed WebGL start.
 let building=false;
+// Both renderers use the same ordered stream. Synchronous callers (including
+// later room exits) drain it immediately. Only startup yields to the browser.
+export function finishSteps(steps) {
+  let step;
+  do { step=steps.next(); } while(!step.done);
+  return step.value;
+}
+export async function loadSteps(steps,progress) {
+  let start=performance.now(),last=-1;
+  try {
+    for(;;) {
+      const step=steps.next();
+      if(step.done) return step.value;
+      const value=Math.floor(step.value*10)/10;
+      if(value>last) {
+        progress('Loading the estate · '+value+'%');
+        last=value;
+      }
+      if(performance.now()-start<32) continue;
+      if(globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+      else await new Promise(resolve=>setTimeout(resolve,0));
+      start=performance.now();
+    }
+  } finally { steps.return(); }
+}
 export function sceneBlocks(build) {
+  return finishSteps(sceneSteps(build));
+}
+export function* sceneSteps(build) {
   building=true;
   try {
-    build();
+    const steps=build();
+    if(steps?.next) yield* steps;
     const blocks=[];
     for(const block of batches.values()) {
       if(block.parts) {

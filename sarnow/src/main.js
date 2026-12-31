@@ -55,7 +55,7 @@ import {timeControls,journeyReadings} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {walkSeed} from './birds.js';
 import {buildNests,createWaterfowl} from './waterfowl.js';
-import {buildPark} from './park.js';
+import {parkSteps} from './park.js';
 import {softwareRenderer} from './software.js';
 import {renderer} from './renderer.js';
 import {pixelRatio,viewDensity} from './frameBudget.js';
@@ -1025,10 +1025,16 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   const software=!recovery.map && !webgl && canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   if(!webgl) progress(software?"Preparing the grounds…":"Opening the estate map…");
-  const buildScene=()=>{buildPark();buildPalace();buildNests();};
+  function* buildScene() {
+    yield* parkSteps();
+    buildPalace();
+    buildNests();
+    yield 70;
+  }
   let renderScale=1;
   const render=webgl?await renderer(canvas,resize,webgl,recovery.light,buildScene,meter,progress,recovery.classic):
     software && softwareRenderer(canvas,software,buildScene,meter);
+  if(software) await render.prepareOutside(camera,progress);
   const mode=software?'Software 3D':!webgl?'Map':recovery.light?'WebGL 2 · light':
     recovery.classic?'WebGL 2 · full · classic':'WebGL 2 · full';
   const refreshGraphics=()=>graphicsStatus(mode,webgl && recovery.full,webgl && recovery.classic);

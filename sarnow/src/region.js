@@ -4,7 +4,7 @@ import {districtClearance} from './districtLand.js';
 import {inWoods} from './forestPlan.js';
 // The same transverse sections carry the visible banks and carriageway.
 // Stitch rows of unequal density, retaining the exact edge of the old survey.
-import {tri,quad,box,tint,surface,randomStream,localMesh,batches} from './mesh.js';
+import {finishSteps,tri,quad,box,tint,surface,randomStream,localMesh,batches} from './mesh.js';
 import {ribbon} from './current.js';
 import {terrain} from './estate.js';
 import {roadX,riverX,halfChannel,riverOffset,riverDepth,riverRadius,riverLevel,regionHeight,monasteryLevel,
@@ -269,6 +269,9 @@ function panorama(e,a) {
 }
 
 export function buildRegion(seam,bankRows) {
+  finishSteps(regionSteps(seam,bankRows));
+}
+export function* regionSteps(seam,bankRows) {
   // Continue both flanks of the original square without re-sampling
   // or moving its edges. Shared rows use identical boundary vertices.
   const wings=[[],[]];
@@ -281,7 +284,8 @@ export function buildRegion(seam,bankRows) {
     const coords=k?[edge,...xs]:[...xs,edge];
     let prev;
     surface(1);
-    for(const z of seam){
+    for(const [j,z] of seam.entries()){
+      if(j%2===0) yield 24+5*(k+j/seam.length);
       if(z< -2244)continue;
       const row=coords.map(x=>[x,terrain(x,z),z]);
       if(prev)for(let i=1;i<row.length;i++){
@@ -314,6 +318,9 @@ export function buildRegion(seam,bankRows) {
       stream([x-w,y,-f],[x+w,y,-f],riverDepth(-f),2*riverRadius(-f));
     }
     a=b;e=f;
+    // The short, tightly sampled bridge and valley sections cost more
+    // per kilometre than the open ground beyond the last junction.
+    yield e<6540 ? 34+7*(e-2244)/4296 : 41+7*(e-6540)/10860;
   }
   surface(5);
   const h=monasteryLevel+.045;

@@ -38,7 +38,7 @@ import {hillSheet,hillMask,inset} from './hillWalk.js';
 import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
 import {footShade} from './footShade.js';
-import {randomStream,treeWind,leafTile,sceneBlocks,localMesh,cross,ring,tri,surface} from './mesh.js';
+import {randomStream,treeWind,leafTile,sceneSteps,finishSteps,loadSteps,localMesh,cross,ring,tri,surface} from './mesh.js';
 import {windowLights,palacePane} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
@@ -316,9 +316,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   }
   let drawRoses;
   let fields;
-  function outside() {
+  function* outside() {
     if(land) return;
-    const blocks=sceneBlocks(buildScene);
+    const blocks=yield* sceneSteps(buildScene);
+    let index=0;
     drawRoses=rosePlantings(build=>({...prepare(localMesh(build)),rose:true}));
     land=[];
     for(const block of blocks) {
@@ -327,17 +328,21 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
       if(parts.length) land.push({parts,bounds:enclose(parts.map(part=>part.bounds))});
       block.data=null;
+      if(++index%32===0) yield 70+22*index/blocks.length;
     }
     // Draw the palace and garden before the distant woods. Sort only once
     // so coplanar details always have the same order as the camera turns.
     const range=({bounds:v})=>Math.max(0,-v.r,v.l,-v.f,v.n);
     land.sort((a,b)=>range(a)-range(b));
+    yield 92;
     walks=roadMask(2048,216,12,0);
     drive=roadMask(1024,144,house.x,house.z);
     ({cover:roads,finish:materials}=roadMask(1440,1600,-190,172,'software'));
+    yield 95;
     wear=softwareWear(coverage);
     sections=roadSheet();
     hill=hillMask(1024);
+    yield 98;
     regional=roadMask(1536,2*valleyLimit,0,0);
     fields=landMask(1024,4800,farmyards);
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
@@ -348,7 +353,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const drawPonds=pondPass(prepare);
   let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
   const feasts=feastScenes(prepare);
-  return (camera,seconds,still,minutes,running,weather)=>{
+  function needsOutside({inPalace,service,parish,y},threshold) {
+    const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
+    return !enclosed || threshold || (inPalace && y>=palaceFloor-.1);
+  }
+  const render=(camera,seconds,still,minutes,running,weather)=>{
     const {width:w,height:h}=canvas;
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
     if(parish===funeral && !requested) loadPanel();
@@ -388,7 +397,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     movingStud=false;
     visibleWater=false;
     lastWater=seconds;
-    if(!enclosed || threshold || (inPalace && y>=palaceFloor-.1)) outside();
+    if(!land && needsOutside(camera,threshold)) finishSteps(outside());
     if(!enclosed || throughWindow) shadeField.update(x,z);
     const flash=fireworkFlash(fireworks,still);
     const gardens=gardenMask(weather,minutes/60);
@@ -1348,4 +1357,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(meter.enabled) meter.submitted(now,w,h,w/innerWidth);
     return true;
   };
+  render.prepareOutside=async(camera,progress)=>{
+    if(needsOutside(camera,doorwayView(camera))) await loadSteps(outside(),progress);
+  };
+  return render;
 }
