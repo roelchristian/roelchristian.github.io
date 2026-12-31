@@ -42,7 +42,7 @@ import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
 import {terrain} from './estate.js';
 import {bindings} from './library.js';
-import {roadMask,finish,wicketLeaves,house,fromHill} from './grounds.js';
+import {farmyards,roadMask,finish,wicketLeaves,house,fromHill} from './grounds.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {wicketAngles} from './roseWall.js';
 import {sapling,spacing} from './woodland.js';
@@ -326,7 +326,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     sections=roadSheet();
     hill=hillMask(1024);
     regional=roadMask(1536,2*valleyLimit,0,0);
-    fields=landMask(1024,4800);
+    fields=landMask(1024,4800,farmyards);
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
       Object.entries(skiffParts(home)).map(([key,mesh])=>[key,prepare(mesh)])));
   }

@@ -82,7 +82,7 @@ import {roadSheet} from './roadSurface.js';
 import {turfAtlas,turfWidth,turfHeight} from './turf.js';
 import {skiffTrail} from './wake.js';
 import {aggregate} from './shoreline.js';
-import {roadMask} from './grounds.js';
+import {farmyards,roadMask} from './grounds.js';
 import {feastScenes} from './feastScenes.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
@@ -376,7 +376,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Keep the sharper palace and village masks inside the regional sheet.
   const maskSize=lightweight?1024:2048;
-  texture(12,maskSize,maskSize,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(maskSize,4800));
+  texture(12,maskSize,maskSize,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(maskSize,4800,farmyards));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   texture(15,1024,1024,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,roadSheet(hillMask(1024,forestMask(1024))));

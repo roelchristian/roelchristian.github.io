@@ -941,7 +941,7 @@ async function openTour(recovery,webgl,progress,recover) {
   if(entry==='cottages' || entry==='apothecary') {
     const [x,z,yaw,pitch]=entry==='cottages'?[-540.89,-319.51,-1.375,.11]:[-659.7,-217.8,-1.435,.23];
     Object.assign(camera,{x,z,yaw,pitch,y:ground(x,z)+eyeHeight(camera.mounted)});
-    $('#location span').textContent=t(entry==='cottages'?'Village cottages':'Apothecary');
+    $('#location span').textContent=t(entry==='cottages'?'Village cottages':'Estate dispensary');
   }
   if(entry==='landing' && params.get('weather')==='mist') Object.assign(camera,{yaw:3.7,pitch:-.074});
   if(entry==='shore') {

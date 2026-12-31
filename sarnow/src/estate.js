@@ -1,4 +1,7 @@
 import {groundworks,onStage,stageY} from './longPond.js';
+import {growthViews} from './villageGrowthPlan.js';
+import {worksViews} from './economyWorksPlan.js';
+import {pastureViews} from './landPlan.js';
 import {northVergeBlocked} from './northVerge.js';
 import {addProspects} from "./prospects.js";
 import {pondWater,pondBed} from './ponds.js';
@@ -503,3 +506,8 @@ export const views=[
 
 surveyDistrict(terrain,districtBuildings);
 addProspects(views,terrain);
+// Stable shortcuts, without changing existing camera or survey indices.
+for(const v of [...growthViews,...worksViews,...pastureViews]){
+  v.slug=v.label.normalize('NFD').replace(/[\u0300-\u036f’]/g,'').toLowerCase().replaceAll(' ','-');
+  views.push(v);
+}

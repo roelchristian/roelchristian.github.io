@@ -1,3 +1,4 @@
+import {createHusbandry,drawHusbandry} from './husbandry.js';
 import {drawMammal} from './mammalModels.js';
 import {createMammals} from './mammals.js';
 import {paintBird} from './birdModels.js';
@@ -10,6 +11,7 @@ import {birdCalls} from './birdCalls.js';
 export const walkSeed=Math.floor(Math.random()*4294967296);
 export function createBirds(seed=walkSeed,software=false) {
   const mammals=createMammals(seed,software);
+  const stock=createHusbandry(software);
   const lake=createWaterfowl(seed),sky=createFlights(seed),sound=birdCalls();
   const visible=[],detail=[],box={},batch={count:0,version:0,swimmers:0,update,paint};
   function add(a,lod) {
@@ -57,6 +59,7 @@ export function createBirds(seed=walkSeed,software=false) {
     sound.end(minutes);
     birdCount=batch.count;
     delay=Math.min(delay,mammals(camera,seconds,minutes,still,test,zoom,add,day));
+    delay=Math.min(delay,stock(camera,seconds,minutes,weather,still,test,zoom,add));
     next=now+(still?500:Math.max(software?100:0,delay));
     if(!previous && !batch.count) return false;
     batch.version++;
@@ -65,7 +68,8 @@ export function createBirds(seed=walkSeed,software=false) {
   function paint(triangle,wake) {
     for(let i=0;i<batch.count;i++) {
       const b=visible[i];
-      if(i>=birdCount) drawMammal(triangle,b,detail[i]);
+      if(b.husbandry) drawHusbandry(triangle,b,detail[i]);
+      else if(i>=birdCount) drawMammal(triangle,b,detail[i]);
       else paintBird(b,detail[i],triangle);
       if(wake && b.swim && !paused && detail[i]<2) wake(b);
     }

@@ -64,7 +64,7 @@ function render(eye,seen,max=false) {
   return tris/2;
 }
 for(const {label,x,z,yaw} of views) {
-  if(!['Court','Parterre','Well','Inn','Terrace','Schoolhouse','Apothecary'].includes(label)) continue;
+  if(!['Court','Parterre','Well','Inn','Terrace','Schoolhouse','Estate dispensary'].includes(label)) continue;
   const eye=[x,terrain(x,z)+1.7,z];
   const bearing=label==='Terrace'?0:yaw; // Stand on the terrace facing back towards the house.
   const seen=viewTest(eye,[Math.sin(bearing),0,-Math.cos(bearing)],[Math.cos(bearing),0,Math.sin(bearing)],[0,1,0],.93,1.8);

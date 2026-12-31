@@ -1,5 +1,6 @@
 // Close arable detail. Keep a rolling set of small, world-anchored tiles
 // around the walker or horse, independent of the size of the holdings.
+import {inFarmyard} from './grounds.js';
 import {cropStrips,woods,meadows,park} from './landPlan.js';
 import {outCentres} from './outfarmPlan.js';
 import {inside,pathIndex} from './groundcover.js';
@@ -23,10 +24,10 @@ function intersects(p,x,z,r) {
 // order as landMask. Never carry a row across a boundary or a wheel track.
 export function cropAt(x,z,road,near=plots) {
   const p=near.find(p=>contains(p,x,z));
-  if(!p || excluded.some(q=>contains(q,x,z)) || road(x,z) ||
+  if(!p || excluded.some(q=>contains(q,x,z)) || road(x,z) || inFarmyard(x,z) ||
       outCentres.some(([a,b])=>Math.abs(x-a)<54 && Math.abs(z-b)<74)) return -1;
   const u=(x-p.x)*p.c+(z-p.z)*p.s;
-  const strip=p.strips.find(k=>u>k.a+2.6 && u<k.a+k.w-.35);
+  const strip=p.strips.find(k=>u>k.a+k.baulk+.2 && u<k.a+k.w-.35);
   if(!strip) return -1;
   const diff=parseInt(strip.colour.slice(1,3),16)-parseInt(strip.colour.slice(3,5),16);
   return diff<=0?2:diff>25?3:diff>20?1:0;

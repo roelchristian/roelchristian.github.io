@@ -1,4 +1,8 @@
 import {skiff} from './longPond.js';
+import {growthViews} from './villageGrowthPlan.js';
+import {worksViews} from './economyWorksPlan.js';
+import {pastureViews} from './landPlan.js';
+import {cropStrips,furrowRuns} from './landPlan.js';
 import {CASTLE,lanternRadii,summitWalks,ruinWalls,postern} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
@@ -101,7 +105,7 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews].map(v=>views.indexOf(v));
+const outer=[...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews].map(v=>views.indexOf(v));
 // The map and the walking limits use the same Plate I outline, in metres.
 // A little margin at the edges leaves room for the broken survey line.
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
@@ -115,7 +119,7 @@ export const areas={
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
-  village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
+  village:{x:-667,z:-134,width:504,height:394,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
@@ -204,7 +208,7 @@ export function nearest(point) {
 const airNames=['Aerial','Z lotu ptaka','Luftansicht'];
 const localAir=labels=>labels[({pl:1,de:2})[document.documentElement.lang]??0];
 const aerialQuery=q=>airNames.some(name=>normalise(name)===normalise(q));
-const region=i=>views[i]?.aerial?'aerial':districtViews.includes(views[i])?'regional':views[i]?.z<-10000?'Drohobycz':eastViews.includes(views[i])?'regional':lowerViews.includes(views[i])?'lower valley':outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
+const region=i=>views[i]?.aerial?'aerial':districtViews.includes(views[i])?'regional':views[i]?.z<-10000?'Drohobycz':eastViews.includes(views[i])?'regional':lowerViews.includes(views[i])?'lower valley':outer.includes(i)?((growthViews.includes(views[i])||edgeViews.includes(views[i]))?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
 const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
 export function matches(query) {
   if(aerialQuery(query)) return airIds.slice();
@@ -923,6 +927,14 @@ function drawRailway(ctx,centre,scale) {
   ctx.stroke(mainRails);
   ctx.restore();
 }
+// Intersections are fixed for the lifetime of the map. Group by
+// holding to cull distant plots before any canvas work on the inset.
+const fieldSurvey=cropStrips().map(plot=>{
+  const {points,x,z,strips}=plot,runs=[];
+  for(const {a,baulk} of strips) for(const [p,q] of furrowRuns(plot,a+baulk/2))
+    runs.push([p,q,baulk>2]);
+  return {points,x,z,runs,r:Math.max(...points.map(([u,v])=>Math.hypot(u-x,v-z)))};
+});
 function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
   const scale=centre.scale,detail=full && scale>.59;
@@ -949,7 +961,18 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   }
   ctx.fillStyle=paper;ctx.fillRect(-w/2,-h/2,w,h);
   const dark=colours()===palettes.dark;
-  for(const [polys,fill] of [[fields,dark?'#4b4741':'#efead7'],[woods,wood],[meadows,lawn]])
+  if(scale>.075){
+    for(const {points,runs,x,z,r} of fieldSurvey) {
+      if(!here(x,z,r)) continue;
+      const ink=dark?'#4b4741':'#efead7';
+      line(points,ink,.6,ink);
+      for(const [a,b,wide] of runs){
+        if(scale<.24&&!wide) continue;
+        line([a,b],dark?'#665f4e':'#d8cfb4',wide?.72:.44);
+      }
+    }
+  }
+  for(const [polys,fill] of [[scale>.075?[]:fields,dark?'#4b4741':'#efead7'],[woods,wood],[meadows,lawn]])
     for(const outline of polys) line(outline,fill,.6,fill);
   const country=Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre;
   if(country) {

@@ -1,6 +1,18 @@
+import {worksNames} from './economyWorksPlan.js';
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
 export const placeText={
+  ...worksNames,
+  'Estate dispensary':['Apteka dworska','Gutsapotheke'],
+  'Parish poorhouse':['Przytułek parafialny','Pfarrarmenhaus'],
+  'Midwife’s cottage':['Dom akuszerki','Hebammenhaus'],
+  'Linen and grain dealers':['Kupcy płótna i zboża','Leinwand- und Kornhandel'],
+  'Jewish prayer room':['Żydowska izba modlitwy','Jüdische Betstube'],
+  'Mill road workshops':['Warsztaty przy drodze do młyna','Werkstätten am Mühlweg'],
+  'Lower hamlet':['Dolny przysiółek','Unterer Weiler'],
+  'Village pasture':['Pastwisko gminne','Gemeindeweide'],
+  'Wólka dairy pasture':['Pastwisko w Wólce','Milchviehweide in Wólka'],
+  'Zalesie sheepfold':['Owczarnia w Zalesiu','Schafstall in Zalesie'],
   'Choose Aerial on the map or select a place and choose Survey here. Hold + or − to change height (Page Up or Page Down). Tap the speed to cycle through four speeds or use [ and ]. Land returns you to nearby open ground on foot.':['Na mapie wybierz panoramę z lotu ptaka lub wskaż miejsce i wybierz „Zobacz z góry”. Przytrzymaj + lub −, aby zmienić wysokość (Page Up lub Page Down). Dotknij prędkości, aby wybrać jedną z czterech, albo użyj [ i ]. Po wylądowaniu możesz ruszyć pieszo.','Auf der Karte die Luftansicht wählen oder einen Ort markieren und „Von oben ansehen“ wählen. Zum Steigen oder Sinken + oder − gedrückt halten (Bild auf oder Bild ab). Durch Antippen der Geschwindigkeit oder mit [ und ] eine der vier Stufen wählen. Nach der Landung geht es zu Fuß weiter.'],
   'Aerial survey':['Panorama z lotu ptaka','Luftansicht'],
   'Sarnów demesne':['Park pałacowy w Sarnowie','Schlosspark Sarnów'],

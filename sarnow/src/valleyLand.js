@@ -1,5 +1,7 @@
 import {pondDrive,pondPath,keeperWalk} from './valleyPlan.js';
 import {keeper,skiff,section} from './longPond.js';
+import {growthLots,growthRoads} from './villageGrowthPlan.js';
+import {worksLots,worksRoads} from './economyWorksPlan.js';
 import {pondMargin} from './ponds.js';
 import {buildFarmCountry} from './farmCountry.js';
 import {inscription} from './lettering.js';
@@ -18,7 +20,7 @@ import {terrain,trees,views} from './estate.js';
 import {countryLots,countryTracks,beeStands,outRoads,outCentres,hillTracks,hillLots,bereznicaTracks,bereznicaLots} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels,bank} from './waterways.js';
-import {landFences,landLots,landRoads,woodSeats,woodStacks,crossSite,postSite,
+import {cropStrips,furrowRuns,landFences,landLots,landRoads,woodSeats,woodStacks,crossSite,postSite,
   wolkaRoads,wolkaLots,shelterView,valleyWoods as woods,valleyFields as fields,ridgeWoods,ridgeFields,meadows,park} from './landPlan.js';
 import {estateTree} from './estateTrees.js';
 import {box,ring,quad,tri,surface,tint,randomStream,TAU} from './mesh.js';
@@ -36,9 +38,9 @@ function inside(p,x,z) {
 // including crowns on the far side of a road or a long barn.
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
-const newRides=new Set([...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks].map(([p])=>p));
+const newRides=new Set([...growthRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks].map(([p])=>p));
 for(const line of [pondDrive,pondPath,keeperWalk]) newRides.add(line);
-const workLots=new Set([keeper,skiff,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
+const workLots=new Set([keeper,skiff,...growthLots,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
   const openings=new Map(),cells=new Map(), key=(i,j)=>128*i+j;
   function reserve(x,z,r,index=cells) {
@@ -287,6 +289,22 @@ export function buildValleyLand() {
   for(const poly of fields) for(let i=0;i<poly.length;i++) {
     const [x,z]=poly[i],[a,b]=poly[(i+1)%poly.length],d=Math.hypot(x-a,z-b);
     for(let t=24;t<d;t+=40+90*rng()) plant(x+(a-x)*t/d,z+(b-z)*t/d,8+rng()*10,3);
+  }
+  // Low boundary stones, sometimes with a hazel stake. Use the
+  // surveyed headlands so the markers also agree with the map.
+  surface(0);
+  for(const plot of cropStrips()){
+    const step=plot.tenure==='village'?4:2;
+    for(let i=1;i<plot.strips.length;i+=step){
+      const strip=plot.strips[i];
+      for(const [[x,z],[a,b]] of furrowRuns(plot,strip.a+strip.baulk/2)){
+        if(!clear(x,z)||cut(x,z)||pondMargin(x,z)<4||Math.hypot(a-x,b-z)<24) continue;
+        const y=terrain(x,z);
+        box(x,y+.12,z,.31,.45,.28,0x938775,plot.angle);
+        box(x,y+.352,z,.24,.055,.23,0xb8ab93,plot.angle);
+        if(i%3===0) box(x+.24,y+.41,z,.054,1.1,.064,0x755237,plot.angle);
+      }
+    }
   }
   harvest((x,z)=>clear(x,z) && !cut(x,z) && pondMargin(x,z)>4,reserve,inside);
   // Thicken the two woodland edges seen from the rack and timber road.

@@ -1,3 +1,5 @@
+import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
+import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {courtOval} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
@@ -237,10 +239,10 @@ import {millPaths,millFences} from './mill.js';
 import {highRoad,highBridge,villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
 import {houseLots,houseFences,housePaths} from './houses.js';
 import {civicLots,civicFences,civicPaths} from './civic.js';
-export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...outLots,...landLots,keeper,skiff];
+export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...growthLots,...worksLots,...outLots,...landLots,keeper,skiff];
 export const fences=[...rails,...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
-  valleyRoads,outRoads,edgeRoads,landRoads,[[crossing,.92],[spur,2.36]]);
+  valleyRoads,outRoads,edgeRoads,growthRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]]);
 
 import {designate,parkCode} from './parkSurface.js';
 const dressed=new Set([...galleryPaving,...northPaths].map(([line])=>line));
@@ -328,7 +330,7 @@ for(const x of [47.8,61.3]) for(const z of [26,37,48,59]) roses.push([x,z]);
 // The local road sheet carries both coverage and surface. Paint through
 // routes last, so wheel tracks continue across the mouths of side paths.
 // The high road keeps its village finish through the last cottages.
-const villageLanes=new Set([...villageRoads,...edgeRoads,...housePaths,...civicPaths,
+const villageLanes=new Set([...villageRoads,...edgeRoads,...growthRoads,...worksRoads,...housePaths,...civicPaths,
   ...valleyRoads.slice(0,2)]);
 const principal=new Set([...paths.slice(0,3),approachRoads[0]]);
 export const finish={foot:0,carriage:110,village:174,drive:255};
@@ -528,3 +530,26 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   return channel;
 }
 export const lodges=[[-467,-23,10,12],[-467,-48,10,12],[-312,331,18,8]];
+
+// Keep the same clear yards in the aerial texture, the software
+// renderer and the close-up crop tiles. Use local 32 m buckets.
+export const farmyards=[...growthHomes,...worksBuildings].map(({lot:[x,z,w,d,a=0]})=>
+  ({x,z,w:w+5,d:d+6,a,c:Math.cos(a),s:Math.sin(a)}));
+const yardsByCell=new Map();
+for(const yard of farmyards){
+  const {x,z,w,d}=yard,r=Math.hypot(w,d)/2;
+  for(let i=Math.floor((x-r)/32);i<=Math.floor((x+r)/32);i++)
+    for(let j=Math.floor((z-r)/32);j<=Math.floor((z+r)/32);j++){
+      const k=512*i+j;
+      if(!yardsByCell.has(k))yardsByCell.set(k,[]);
+      yardsByCell.get(k).push(yard);
+    }
+}
+export function inFarmyard(x,z){
+  const yards=yardsByCell.get(Math.floor(x/32)*512+Math.floor(z/32));
+  if(yards) for(const q of yards){
+    const u=x-q.x,v=z-q.z;
+    if(Math.abs(u*q.c+v*q.s)<q.w/2 && Math.abs(v*q.c-u*q.s)<q.d/2)return true;
+  }
+  return false;
+}

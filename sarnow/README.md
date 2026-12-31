@@ -476,3 +476,19 @@ each end of a loose knotted rug for its fringe. Keep woven ornament on
 the same curve as its backing and filter fine repeats by pixel size.
 Check the tapestry, Blue Room and Great Saloon at all three detail
 levels after changes to the common shader. Rebuild the room packs.
+
+## The working estate in 1885
+
+Open the enlarged map and search for the following places in English, Polish or German. The links open a specific view. Times are local to the model. These are reconstructed sites, independent of the printed atlas.
+
+| Excursion | What to look for |
+|---|---|
+| [Village pasture](./?view=village-pasture&date=08-07&time=12:00&weather=clear) | In fine weather, cattle and a herdsman. The lower village road carries the drove between 06.00 and 07.00 and again between 17.45 and 18.45 during the grazing season. |
+| [Estate administration](./?view=estate-administration) | Counting house, archive and weighing court. Distinct from the council room in the village. |
+| [Farm labourers’ houses](./?view=farm-labourers-houses) | Four ranges of family dwellings, vegetable plots, shared well and seasonal quarters. |
+| [Estate distillery](./?view=estate-distillery) | Boiler, stack, casks, feed shed and staff housing below the Drohobycz road. |
+| [Wólka butter room](./?view=wolka-butter-room) | Dairy equipment near the existing milk shed. Visit the dairy pasture in summer. |
+| [Village market](./?view=village&date=08-06&time=10:00&weather=clear) | The August and October settlements fill the verges. Ordinary Thursdays have fewer carts. Drohobycz trades on Mondays. |
+| [Lake fishery](./?view=lake-fishery&date=01-15&time=12:00&weather=clear) | Nets, fish box and hauling sledge. Ice work depends on the condition of the lake and the working day. |
+
+The new houses and works are exterior models. The estate dispensary uses the former pharmacy interior. Agricultural activity uses representative groups within sight of the visitor. The hay and cereal harvests follow the annual cycle. Animals, workers and carts do not block the player's path. The field colours and crop shapes indicate broad crop groups, with the same parcel boundaries on the local map and the ground.

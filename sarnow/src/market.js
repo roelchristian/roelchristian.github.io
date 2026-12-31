@@ -33,7 +33,11 @@ function occupied(i,x,z,pad) {
 
 export let marketMask=0;
 export function setMarketDay(day,visitor) {
-  const weekday=civilDate(day).getUTCDay(), count=weekday===4?21:weekday===0?6:2+day%4;
+  // Most Thursdays attract a few neighbouring suppliers. Use all spaces
+  // for the first August and October settlements, after grain and roots.
+  const date=civilDate(day),weekday=date.getUTCDay();
+  const settlement=date.getUTCDate()<=7 && [7,9].includes(date.getUTCMonth());
+  const count=weekday===4?(settlement?21:8+Math.floor(day/8)%7):weekday===0?6:2+day%4;
   marketMask=0;
   for(let j=0;j<count;j++) {
     const i=(day*5+j*8)%marketCarts.length;

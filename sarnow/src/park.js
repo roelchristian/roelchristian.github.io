@@ -1,3 +1,7 @@
+import {buildVillageGrowth} from './villageGrowth.js';
+import {buildEconomyWorks} from './economyWorks.js';
+import {growthLots} from './villageGrowthPlan.js';
+import {worksLots} from './economyWorksPlan.js';
 import {northVerge} from './northVerge.js';
 import {northLane} from './northLane.js';
 import {buildPondBanks} from './pondBanks.js';
@@ -407,6 +411,11 @@ function woodland() {
       }
     }
   }
+  for(const [x,z,w,d] of [...growthLots,...worksLots]) {
+    const r=Math.ceil(Math.hypot(w,d)/2+2);
+    for(let i=-r;i<=r;i++) for(let j=-r;j<=r;j++)
+      if(i*i+j*j<=r*r) occupied.add(key(x+i,z+j));
+  }
   function plant(x,z,h,detail,color) {
     if(outCentres.some(([a,b])=>Math.abs(x-a)<60 && Math.abs(z-b)<80) ||
        edgeLots.some(([a,b,w,d])=>Math.abs(x-a)<13 && Math.abs(z-b)<13 && Math.hypot(x-a,z-b)<Math.hypot(w,d)/2+3) ||
@@ -634,6 +643,7 @@ export function buildPark() {
   buildChurches(planted('lime'));
   buildHouses(villageTree,terrain); buildCivic(villageTree,terrain,frame);
   buildIsland(terrain);
+  buildVillageGrowth(); buildEconomyWorks();
   buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); buildLowerValley(); buildLisznia(); buildTown(); buildStation(); buildMonastery(null,monasteryLevel,false);
   buildWayside(terrain);
   buildBurialGround(tree);

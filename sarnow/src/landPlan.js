@@ -122,6 +122,12 @@ export const landViews=[
 // down to the unploughed baulk on the near side of each strip.
 export function cropStrips(rng=randomStream(189501)) {
   const plots=[];
+  // Village families cultivate several scattered holdings. Subdivide the
+  // old allotments with an independent seed so the estate harvest stays put.
+  const village=new Set([1,2,3,4,5,11]);
+  const small=[['rye','#bcac65'],['oats','#b1a258'],['barley','#b49d55'],
+    ['potatoes','#798845'],['flax','#84985b'],['clover','#738d50'],
+    ['cabbages','#748b62'],['buckwheat','#a68a55'],['beans','#809755']];
   const crops=['#b1a258','#989a4e','#bcac65','#858f43','#b49d55','#a68a55','#989e54'];
   for(const [i,points] of fields.entries()) {
     const [x,z]=points[0];
@@ -129,20 +135,32 @@ export function cropStrips(rng=randomStream(189501)) {
     const xx=points.map(([u,v])=>(u-x)*c+(v-z)*s);
     const zz=points.map(([u,v])=>(v-z)*c-(u-x)*s);
     const x1=Math.max(...xx),z0=Math.min(...zz),depth=Math.max(...zz)-z0;
-    const strips=[];
+    const strips=[],split=randomStream(188503+i),tenure=village.has(i)?'village':'estate';
     for(let a=Math.min(...xx);a<x1;) {
       const w=32+Math.floor(40*rng());
-      strips.push({a,w,colour:crops[Math.floor(rng()*crops.length)]});
+      const colour=crops[Math.floor(rng()*crops.length)];
+      if(tenure==='estate') strips.push({a,w,colour,baulk:2.4,
+        crop:['oats','clover','rye','potatoes','wheat','barley','fodder'][crops.indexOf(colour)]});
+      else {
+        const n=Math.max(2,Math.round(w/(11+split()*9)));
+        let u=a;
+        for(let j=0;j<n;j++){
+          const end=j===n-1?a+w:a+w*(j+.8+.4*split())/n;
+          const [crop,colour]=small[Math.floor(split()**1.46*small.length)];
+          strips.push({a:u,w:end-u,colour,crop,baulk:!j?2.4:1.1});
+          u=end;
+        }
+      }
       a+=w;
     }
-    plots.push({points,x,z,angle,z0,depth,strips});
+    plots.push({points,x,z,angle,z0,depth,strips,tenure});
   }
   return plots;
 }
 
 // A single texture drapes the parcels over the actual slopes. No floating
 // beds, coplanar faces or false steps where the distant ground is coarser.
-export function landMask(size,span) {
+export function landMask(size,span,farmyards=[]) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const g=canvas.getContext('2d',{willReadFrequently:true}), k=size/span, rng=randomStream(189501);
@@ -162,12 +180,12 @@ export function landMask(size,span) {
     // material restores the ochre channel from the grain's red and green.
     // Keep the code constant across furrows and unploughed boundaries.
     const code=192+Math.round(Math.tan(angle)*100);
-    for(const {a,w,colour} of strips) {
+    for(const {a,w,colour,baulk} of strips) {
       const r=parseInt(colour.slice(1,3),16),green=parseInt(colour.slice(3,5),16);
       g.fillStyle='rgb('+r+','+green+','+code+')';
       g.fillRect(a,z0,w,depth);
       g.fillStyle='rgb(93,111,'+code+')';
-      g.fillRect(a,z0,2.4,depth);
+      g.fillRect(a,z0,baulk,depth);
       g.fillStyle='rgba(89,73,'+code+',.19)';
       for(let u=7;u<w-2;u+=6) g.fillRect(a+u,z0,1.1,depth);
     }
@@ -200,7 +218,38 @@ export function landMask(size,span) {
   path(park);
   g.fill();
   for(const [x,z] of outCentres) g.fillRect(x-54,z-74,108,148);
+  for(const {x,z,w,d,a} of farmyards){
+    g.save();
+    g.translate(x,z);
+    g.rotate(a);
+    g.fillRect(-w/2,-d/2,w,d);
+    g.restore();
+  }
   const pixels=new Uint8Array(g.getImageData(0,0,size,size).data.buffer);
   canvas.width=0;
   return pixels;
 }
+
+// Clip a longitudinal line to an irregular parcel. A concave field
+// may have two separate runs at a given offset.
+export function furrowRuns(plot,u) {
+  const {x,z,angle,points}=plot,c=Math.cos(angle),s=Math.sin(angle);
+  const along=([a,b])=>(a-x)*c+(b-z)*s;
+  const hits=[];
+  for(let i=0,j=points.length-1;i<points.length;j=i++){
+    const a=points[j],b=points[i],l=along(a),r=along(b);
+    if((l<u)===(r<u)) continue;
+    const t=(u-l)/(r-l);
+    hits.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+  }
+  hits.sort((a,b)=>a[1]-b[1]);
+  const runs=[];
+  for(let i=1;i<hits.length;i+=2) runs.push([hits[i-1],hits[i]]);
+  return runs;
+}
+
+export const pastureViews=[
+  {label:'Village pasture',x:-570,z:-620,yaw:-2.214,pitch:-.13,aliases:'pastwisko wspólne Gemeindeweide cattle'},
+  {label:'Wólka dairy pasture',x:-451,z:1551,yaw:-.6,pitch:-.08,aliases:'milk cattle mleczarnia Weide'},
+  {label:'Zalesie sheepfold',x:410,z:-686,yaw:.48,pitch:-.11,aliases:'owczarnia Schafstall flock'}
+];

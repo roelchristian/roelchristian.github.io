@@ -175,7 +175,7 @@ premises('halpern','Dr Halpern’s house',doctor,3.37,'surgery physician doctor 
 premises('office','Village office',office,2.94,'clerk gmina council',0,[-2.33,1.93,-.96,-.19]);
 premises('shop','Village shop',shop,3.03,'shop general store sklep',0,[-2.3,2.68,0,-.115]);
 premises('smith','Village forge',forge,3.03,'smith blacksmith kuźnia',0,[.2,1.91,-1.08,-.17]);
-premises('apothecary','Apothecary',site(688,528,14,7,.47),2.94,'apteka pharmacy dispensary',0,[-2.32,2.63,-.07,-.129]);
+premises('apothecary','Estate dispensary',site(688,528,14,7,.47),2.94,'apteka pharmacy apothecary dispensary Halpern',0,[-2.32,2.63,-.07,-.129]);
 
 export const levelAt=c=>villageRooms.get(c.service).levels[+upper(c)];
 export function roomName(c) {

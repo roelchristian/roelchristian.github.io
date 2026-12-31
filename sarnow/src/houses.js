@@ -237,8 +237,8 @@ function cottage([x,z,w,d,a],kind,terrain,rng) {
       quad(p(u-.076,y,v),p(u,y-.05,v),p(u+.076,y,v),p(u,y+.05,v),gilt);
     }
     surface(0);
-    inscription(apothecary?'APTEKA':'SKLEP',(u,y)=>
-      p(u*(apothecary?.031:.024),lintel+B*.48+(y-4.5)*(apothecary?.016:.011),d/2+.279),gilt);
+    inscription(apothecary?'APTEKA DWORSKA':'SKLEP',(u,y)=>
+      p(u*(apothecary?.028:.024),lintel+B*.48+(y-4.5)*(apothecary?.016:.011),d/2+.279),gilt);
     if(apothecary) {
       for(const u of [-4.8,-1.62,1.62,4.8]) window(u,1,false,false,true);
       surface(51);

@@ -7,7 +7,7 @@ import {buildCivic,civicPaths} from '../src/civic.js';
 import {frame} from '../src/buildings.js';
 import {localMesh} from '../src/mesh.js';
 
-test('the two verges fill on Thursdays and empty again, including wheels and shafts',()=>{
+test('the two verges fill on harvest Thursdays and empty again, including wheels and shafts',()=>{
   const mesh=localMesh(()=>buildCivic(()=>{},()=>0,frame));
   const tags=new Set();
   const data=mesh.data??mesh;
@@ -26,7 +26,8 @@ test('the two verges fill on Thursdays and empty again, including wheels and sha
       assert.equal(marketBlocked(x+2.95*Math.sin(a),z-2.95*Math.cos(a)),present);
       if(present)n++;
     });
-    if([218,365,1].includes(day)) assert.equal(n,21);
+    if(day===218) assert.equal(n,21);
+    else if(day===1||day===365) assert(n>=8 && n<=14);
     else if(day===221) assert.equal(n,6);
     else assert(n>=2 && n<=5);
   }
