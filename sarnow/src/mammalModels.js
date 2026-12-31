@@ -1,3 +1,5 @@
+import {furMap} from './animalTextures.js';
+
 // Metres, +Z towards the nose. Each row gives the centre height, body
 // length, half depth and breadth, neck rise and reach, head radius,
 // muzzle length in radii, ear and tail lengths, then the coat palettes
@@ -117,7 +119,7 @@ function model(kind,lod,variant){
     ends[legs+i]=points.length;
   }
   return {p:new Float32Array(points),v:new Float64Array(points.length),faces:new Uint32Array(faces),
-    ends,span,pivot,angle:Math.atan2(rise,reach),h,l,d};
+    map:far?null:furMap(points,ends,kind,l,h,variant,r),ends,span,pivot,angle:Math.atan2(rise,reach),h,l,d};
 }
 
 export function drawMammal(tri,a,lod){
@@ -126,7 +128,7 @@ export function drawMammal(tri,a,lod){
   let levels=cache.get(kind);
   if(!levels)cache.set(kind,levels=[]);
   const index=variant*3+lod;
-  const {p,v,faces,ends,span,pivot,angle,h,l,d}=levels[index]??=model(kind,lod,variant);
+  const {p,v,faces,map,ends,span,pivot,angle,h,l,d}=levels[index]??=model(kind,lod,variant);
   const co=scale*Math.cos(yaw),si=scale*Math.sin(yaw);
   const moving=Math.min(1,speed*2.8),hare=kind==='hare';
   const idle=time+seed*1.671;
@@ -181,6 +183,7 @@ export function drawMammal(tri,a,lod){
       v[i+2]=z+q*co-u*si;
     }
   }
+  if(tri.indexed && map) return tri.indexed(v,faces,faces.length,map);
   for(let j=0;j<faces.length;j+=4){
     const a=faces[j],b=faces[j+1],c=faces[j+2];
     tri(v[a],v[a+1],v[a+2],v[b],v[b+1],v[b+2],v[c],v[c+1],v[c+2],faces[j+3]);

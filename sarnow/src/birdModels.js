@@ -1,3 +1,5 @@
+import {featherMap} from './animalTextures.js';
+
 // Measurements in metres. The articulated meshes use one body length as
 // their unit, with +x to the right, +y up and +z towards the bill.
 //                   trunk, span, half breadth, half depth, head radius, leg
@@ -218,7 +220,7 @@ function model(kind,lod) {
       }
     }
   }
-  return {points:new Float32Array(points),faces:new Uint32Array(faces),out:new Float64Array(points.length/2),
+  return {map:far?null:featherMap(points,trunk,wings,neck,kind),points:new Float32Array(points),faces:new Uint32Array(faces),out:new Float64Array(points.length/2),
     trunk,wings,neck,skull,beforeFeet,length,neckH,neckZ,small,long,swan,h,leg,sides,neckSegments};
 }
 
@@ -298,6 +300,7 @@ export function paintBird(b,lod,tri) {
     put(i,p[k],centre+(p[k+1]-h-leg+.071*weight*Math.max(0,stride))*stand*(1-flight),
       p[k+2]+.124*weight*stride);
   }
+  if(tri.indexed && m.map) return tri.indexed(v,faces,grounded?faces.length:beforeFeet,m.map);
   for(let j=0,end=grounded?faces.length:beforeFeet;j<end;j+=4) {
     const q=faces[j],r=faces[j+1],s=faces[j+2];
     tri(v[q],v[q+1],v[q+2],v[r],v[r+1],v[r+2],v[s],v[s+1],v[s+2],faces[j+3]);

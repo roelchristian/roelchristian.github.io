@@ -301,7 +301,9 @@ void main(){
     pos=mix(rest,movePart(i,p),normal.w);
     vec3 axis=movePart(i,vec4(n,0.));
     n=axis*inversesqrt(max(.001,dot(axis,axis)));
-    pigment.a=0.;
+    // Use the rest position so coat grain follows breathing and head turns.
+    pictureUV=vec2(vertex.x+.79*vertex.z,vertex.y+.17*(vertex.z-vertex.x));
+    pigment.a=tag%${joints}==5?0.:tag%${joints}>=6?119.:118.;
     room=0.;
   }
 #endif

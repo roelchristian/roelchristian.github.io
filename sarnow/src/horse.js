@@ -59,14 +59,19 @@ void main(){
   float highlight=.105*pow(gloss,19.)+.075*rim;
   if(round(material)==0.) {
     vec2 st=vec2(local.x+.13*local.y,local.y+.55*local.z);
-    float fur=noise(st*vec2(710.,83.))-.5;
+    float sweep=noise(st*vec2(12.,7.))-.5;
+    vec2 lay=vec2(st.x+.031*sweep+.18*local.x*local.z,st.y);
+    float fur=noise(lay*vec2(710.,83.))-.5;
+    float guard=noise(lay*vec2(245.,29.))-.5;
     float mottling=noise(st*vec2(41.,26.))-.5;
     float dapples=smoothstep(.35,.78,noise(st*14.+mottling*.25))-.5;
-    base*=1.+.17*fur+.065*mottling+dapple*dapples*.38;
+    base*=1.+.25*fur+.14*guard+.08*mottling+.07*sweep+dapple*dapples*.46;
+    highlight*=1.+.31*guard+.25*fur;
   } else if(round(material)==1.) {
     // Follow each lock of hair, so highlights stay with it as it moves.
     float strand=noise(vec2(tex.x*44.,tex.y*1.25))-.5;
-    base*=1.+.46*strand;
+    float flyaway=noise(vec2(tex.x*118.+.6*strand,tex.y*3.))-.5;
+    base*=1.+.49*strand+.23*flyaway;
     highlight=(.041+.08*strand)*pow(gloss,7.)+.052*rim;
   } else if(round(material)==2.) {
     base*=1.+.11*(noise(tex*vec2(25.,620.))-.5);

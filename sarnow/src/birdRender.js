@@ -1,3 +1,4 @@
+import {animalSurface} from './animalTextures.js';
 import {lakeMistGLSL} from './lakeMist.js';
 
 const birdMist=`
@@ -20,14 +21,20 @@ vec4 project(vec3 d) {
 }`;
 const vertex=projection+`
 layout(location=0) in vec3 point;
-layout(location=1) in vec3 feather;
+layout(location=1) in vec4 feather;
+layout(location=2) in vec2 coord;
+out vec2 st;
+flat out float pattern;
 out vec3 pos,albedo;
 void main() {
-  pos=point;albedo=feather;
+  pos=point;albedo=feather.rgb;pattern=round(255.*feather.a);st=coord/4096.;
   gl_Position=project(point-eye);
 }`;
 const fragment=birdMist+`
 in vec3 pos,albedo;
+in vec2 st;
+flat in float pattern;
+${animalSurface}
 uniform vec3 sun;
 uniform vec4 front;
 uniform bool mirrored,scopeView;
@@ -35,7 +42,7 @@ out vec4 color;
 void main() {
   vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
   if(mirrored && pos.y<0.) discard;
-  vec3 lit=albedo*((.71+.12*n.y)*ambientTint+.42*max(0.,dot(n,sun))*beam);
+  vec3 lit=coatColour(albedo,st,pattern)*((.71+.12*n.y)*ambientTint+.42*max(0.,dot(n,sun))*beam);
   float d=length(pos-eye);
   float mist=1.-exp(-d*(scopeView?.00019+.0013*front.w:.00057+.0037*front.w));
   color=vec4(lakeMist(mix(lit,vec3(.76,.82,.84)*ambientTint,mist),pos-eye),1.);
@@ -93,7 +100,7 @@ void main() {
 
 export function birdRenderer(gl,program,commands,birds) {
   const body=program(vertex,fragment),trail=program(wakeVertex,wakeFragment);
-  const data=new Float32Array(18000*12),bytes=new Uint8Array(data.buffer),wakes=new Float32Array(48*8);
+  const data=new Float32Array(18000*15),words=new Uint32Array(data.buffer),bytes=new Uint8Array(data.buffer),wakes=new Float32Array(48*8);
   const meshVA=gl.createVertexArray();
   function setup(vao,array,instanced) {
     gl.bindVertexArray(vao);
@@ -105,22 +112,46 @@ export function birdRenderer(gl,program,commands,birds) {
       if(instanced) {
         gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16);
         gl.vertexAttribDivisor(i,1);
-      } else gl.vertexAttribPointer(i,3,i?gl.UNSIGNED_BYTE:gl.FLOAT,!!i,16,i*12);
+      } else gl.vertexAttribPointer(i,i?4:3,i?gl.UNSIGNED_BYTE:gl.FLOAT,!!i,20,i*12);
+    }
+    if(!instanced) {
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2,2,gl.SHORT,false,20,16);
     }
     gl.bindVertexArray(null);
     return vbo;
   }
   const wakeVA=gl.createVertexArray(),mesh=setup(meshVA,data,false),ripples=setup(wakeVA,wakes,true);
   let k=0,w=0,version=-1;
-  function point(x,y,z,c) {
+  function point(x,y,z,c,id=0,uv=0) {
     data[k++]=x;data[k++]=y;data[k++]=z;
     const i=4*k++;
-    bytes[i]=c>>16;bytes[i+1]=c>>8;bytes[i+2]=c;
+    bytes[i]=c>>16;bytes[i+1]=c>>8;bytes[i+2]=c;bytes[i+3]=id;
+    words[k++]=uv;
   }
   function triangle(x,y,z,u,v,q,a,b,c,tint) {
     if(k>=data.length) return;
     point(x,y,z,tint);point(u,v,q,tint);point(a,b,c,tint);
   }
+  // Same draw and depth pass. Distant geometry keeps the plain colour
+  // path, including eyes, bills and claws that should never carry fur.
+  triangle.indexed=(v,faces,end,map)=>{
+    const {uv,body,wing,type}=map;
+    for(let j=0;j<end && k<data.length;j+=4) {
+      const a=faces[j],b=faces[j+1],c=faces[j+2],tint=faces[j+3];
+      let id;
+      if(type) {
+        if(a<body) id=type;
+        else if(tint===0x241e1a || tint===0xf5ead5) id=0;
+        else id=a>=map.muzzle && a<map.ears?11+type:7;
+      }
+      else if(a<body) id=map.hen?11:8;
+      else id=a<wing?9:a<map.neck?10:0;
+      point(v[a],v[a+1],v[a+2],tint,id,uv[a/3]);
+      point(v[b],v[b+1],v[b+2],tint,id,uv[b/3]);
+      point(v[c],v[c+1],v[c+2],tint,id,uv[c/3]);
+    }
+  };
   function swimmer(b) {
     wakes[w++]=b.x;wakes[w++]=b.z;wakes[w++]=Math.sin(b.yaw);wakes[w++]=-Math.cos(b.yaw);
     wakes[w++]=b.scale*(b.kind==='swan'?1.54:b.kind==='duckling'?.24:b.group>=6?1:.68);
@@ -143,7 +174,7 @@ export function birdRenderer(gl,program,commands,birds) {
     gl.uniform1f(body.u.clock,seconds);
     gl.uniform1i(body.u.mirrored,reflect);
     gl.bindVertexArray(meshVA);
-    commands.drawArrays(gl.TRIANGLES,0,k/4);
+    commands.drawArrays(gl.TRIANGLES,0,k/5);
     gl.bindVertexArray(null);
   }
   function wake(set,view,seconds) {

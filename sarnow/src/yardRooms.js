@@ -155,6 +155,7 @@ export function yardLight(p) {
 }
 
 export const yardFragment=`
+in vec2 pictureUV;
 in vec3 pos,n;
 in vec4 pigment;
 in float room;
@@ -180,7 +181,15 @@ void main() {
     color=vec4(pane*ambientTint*(1.-.68*dusk-.19*cloud),1.);
     return;
   }
-  if(m==110. || m==112.) {
+  if(m==118. || m==119.) {
+    float mottling=noise(pictureUV*vec2(11.,14.))-.5;
+    vec2 lay=pictureUV+vec2(.015,.026)*mottling;
+    float hairs=noise(lay*(m==119.?vec2(380.,12.):vec2(51.,390.)))-.5;
+    float grey=(1.-smoothstep(.025,.10,abs(base.r-base.b)))*smoothstep(.35,.6,base.r);
+    float dapples=smoothstep(.26,.74,mottling+.5)-.5;
+    base*=1.+.13*mottling+.44*grey*dapples+(m==119.?.44:.28)*hairs;
+    speck=0.;
+  } else if(m==110. || m==112.) {
     vec2 plank=q;
     if(m==110. && plan.z>plan.w) plank=plank.yx;
     float row=plank.x*4.65;
