@@ -1,10 +1,10 @@
-import {townViews,townLots,townRoads} from './drohobyczPlan.js';
+import {northernField} from './landUse.js';
+import {townViews,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {stationViews,stationLots,stationRoads,stationTrees} from './stationPlan.js';
-import {premises,sideRoads,eastViews,gravesEast} from './liszniaPlan.js';
+import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
-import {eastLimit,southLimit} from './forestPlan.js';
-import {regionRoutes,regionStream} from './regionPlan.js';
-import {lowerFields,lowerViews,farms,monasteryMap} from './lowerPlan.js';
+import {regionRoutes,regionStream,regionEdges,fieldTint,throughRail} from './regionPlan.js';
+import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
 import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './mapNav.js';
 import {palaceLevel} from './palaceAccess.js';
 import {t} from './i18n.js';
@@ -22,7 +22,7 @@ import {seeRoom} from './seeAccess.js';
 import {readAt} from './forestFinds.js';
 import {sapling,spacing} from './woodland.js';
 import {woodView,warningDistance,toEdge} from './valleyPlan.js';
-import {valleyLimit,treeLine,boundary,inWoods,clearCentre} from './forestPlan.js';
+import {valleyLimit,eastLimit,southLimit,boundary,inWoods,clearCentre} from './forestPlan.js';
 import {woods,meadows,fields,landViews} from './landPlan.js';
 import {marketCarts,marketMask} from './market.js';
 import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
@@ -104,6 +104,14 @@ export function visibleViews(centre,width,height) {
 }
 
 export function areaTitle({x,z},span,index) {
+  if(span<3800 && z<-5000 && z>-7650) {
+    if(Math.hypot(x-680,z+5500)<95) return 'Kopania';
+    if(Math.hypot(x-590,z+6300)<80) return 'Dubiena';
+    if(inWoods(x,z)) {
+      if(x<1470) return 'Hryniowiec';
+      if(x>2650) return 'Tersewiszcze';
+    }
+  }
   if(z<-12650 && span<3800) return 'Drohobycz station';
   if(z<-10000 && span<3800) return 'Drohobycz';
   if(z<-9150 && span<3800) return 'Drohobycz outskirts';
@@ -284,7 +292,6 @@ function reliefLines(hill=0) {
   return path;
 }
 // The map and the small moving plan share the same north-up contours.
-let forest;
 // Sample the same stands as the walk. Fade the symbols in as the
 // map approaches the scale of individual trees.
 function canopy(ctx,centre,scale,w,h,dark) {
@@ -299,7 +306,7 @@ function canopy(ctx,centre,scale,w,h,dark) {
     let bits=Math.imul(i,15823)^Math.imul(j,332873);
     bits=Math.imul(bits^(bits>>>16),0x7feb352d);
     const t=sapling(i*step+((bits>>>4)%step),j*step+((bits>>>17)%step));
-    if(!t) continue;
+    if(!t || t.species==='stump') continue;
     const x=(centre.z-t.z)*scale,y=(t.x-centre.x)*scale;
     const r=Math.min(metres*scale*.29,5.2)*t.scale;
     if(t.fir) {
@@ -319,26 +326,139 @@ function canopy(ctx,centre,scale,w,h,dark) {
   ctx.fillStyle=dark?'#80ad8d':'#497956';ctx.fill(firs);
 }
 
-function forestOnMap(ctx,centre,scale,dark,w,h) {
-  if(!forest) {
-    forest=new Path2D();
-    for(const ring of [boundary,treeLine]) {
-      forest.moveTo(-ring[0][1],ring[0][0]);
-      for(const [x,z] of ring) forest.lineTo(-z,x);
-      forest.closePath();
+// World-anchored samples shared by the navigator and rotating inset. Samples
+// use half-octave intervals. Only the visible paper and one texel of bleed
+// are composed, irrespective of the length of the road. 256 × 256 B = 64 KiB.
+const landTiles=new Map();
+export function mapLandTile(row,col,step) {
+  const key=step+':'+row+':'+col;
+  let tile=landTiles.get(key);
+  if(tile) {
+    landTiles.delete(key);
+  } else {
+    if(landTiles.size>=256) landTiles.delete(landTiles.keys().next().value);
+    tile=new Uint8Array(256);
+    for(let j=0;j<16;j++) for(let i=0;i<16;i++) {
+      const x=(16*row+j+.5)*step,z=-(16*col+i+.5)*step;
+      if(x< -valleyLimit || x>southLimit || z>valleyLimit || z< -eastLimit) continue;
+      tile[j*16+i]=inWoods(x,z)?1:(z<=-5140 ? fieldTint(x,z) : northernField(x,z))?2:0;
     }
+  }
+  landTiles.set(key,tile);
+  return tile;
+}
+
+// Join the eastern opening of the old survey to the two independent
+// sides of the valley. Keep this line separate from the woodland wash.
+export function surveyOutline() {
+  const line=[],south=[];
+  let side=0;
+  for(let i=0;i<boundary.length;i++) {
+    const [x,z]=boundary[i];
+    if(z< -2190 && side<2) {
+      const [a,b]=boundary[i-1];
+      const u=a-regionEdges(b)[side],v=x-regionEdges(z)[side];
+      if(u<=0 && v>0) {
+        // Refine the meeting of this chord and the curving regional edge.
+        let lo=0,hi=1;
+        for(let n=0;n<18;n++) {
+          const f=(lo+hi)/2;
+          if(a+(x-a)*f>regionEdges(b+(z-b)*f)[side]) hi=f; else lo=f;
+        }
+        const join=b+(z-b)*hi;
+        const bank=side?south:line;
+        for(let t=join;t> -eastLimit;t-=16) bank.push([regionEdges(t)[side],t]);
+        bank.push([regionEdges(-eastLimit)[side],-eastLimit]);
+        if(side) line.push(...south.reverse());
+        side++;
+      }
+    }
+    if(side!==1) line.push(boundary[i]);
+  }
+  return line;
+}
+let surveyPath,outside;
+function prepareSurvey() {
+  if(!surveyPath) {
+    surveyPath=new Path2D();
+    for(const [x,z] of surveyOutline()) surveyPath.lineTo(-z,x);
+    surveyPath.closePath();
+    outside=new Path2D(surveyPath);
+    outside.rect(-50000,-50000,100000,100000);
+  }
+}
+function surveyOnMap(ctx,centre,dark) {
+  const {scale}=centre;
+  ctx.save();
+  ctx.scale(scale,scale);
+  ctx.translate(centre.z,-centre.x);
+  ctx.fillStyle=dark?'#090d1655':'#67655520';
+  ctx.fill(outside,'evenodd');
+  ctx.strokeStyle=dark?'#dbbb87':'#896d43';
+  ctx.lineWidth=1.15/scale;
+  ctx.setLineDash([4/scale,3/scale]);
+  ctx.stroke(surveyPath);
+  ctx.restore();
+}
+// Trace each island once. Keep like cells on the right and round
+// corners between edge midpoints. A zero border closes clipped polygons.
+// The high bit marks west edges already included in a ring.
+function landWash(ctx,cells,W,dark) {
+  const washes=[null,new Path2D(),new Path2D()];
+  for(let start=W;start<cells.length-W;start++) {
+    const code=cells[start];
+    if(!code || code>127 || (cells[start-1]&127)===code) continue;
+    const path=washes[code];
+    let i=start,dx=0,dy=-1;
+    let lastX=i%W,lastY=Math.floor(i/W)+.5;
+    path.moveTo(lastX,lastY);
+    do {
+      if(dy===-1) cells[i]|=128;
+      const x=i%W+.5+(dy+dx)*.5,y=Math.floor(i/W)+.5+(dy-dx)*.5;
+      const next=i+dx+dy*W,across=next+dy-dx*W;
+      if((cells[next]&127)!==code) {
+        const old=dx;dx=-dy;dy=old;
+      } else if((cells[across]&127)===code) {
+        i=across;
+        const old=dx;dx=dy;dy=-old;
+      } else i=next;
+      const mx=x+dx*.5,my=y+dy*.5;
+      // Average adjacent edge midpoints to soften stair-stepping on
+      // oblique slopes, retaining small islands inside the arable land.
+      path.quadraticCurveTo((x+lastX+mx)/3,(y+lastY+my)/3,mx,my);
+      lastX=mx;lastY=my;
+    } while(i!==start || dy!==-1);
+    path.closePath();
+  }
+  ctx.fillStyle=dark?'#405947':'#b4d1af';ctx.fill(washes[1],'evenodd');
+  ctx.fillStyle=dark?'#524a3a':'#efe6c9';ctx.fill(washes[2],'evenodd');
+}
+function forestOnMap(ctx,centre,scale,dark,w,h) {
+  const pitch=Math.max(2.7,Math.max(w,h)/250,Math.sqrt(w*h)/208);
+  const step=2**Math.max(0,Math.ceil(2*Math.log2(pitch/scale))/2);
+  const row=Math.floor((centre.x-h/(2*scale))/step)-1;
+  const col=Math.floor((-centre.z-w/(2*scale))/step)-1;
+  const W=Math.ceil(w/(scale*step))+5,H=Math.ceil(h/(scale*step))+5;
+  const cells=new Uint8Array(W*H);
+  for(let a=Math.floor(row/16);a*16<row+H-2;a++) for(let b=Math.floor(col/16);b*16<col+W-2;b++) {
+    const tile=mapLandTile(a,b,step);
+    const l=Math.max(0,col-16*b),r=Math.min(16,col+W-2-16*b);
+    for(let j=Math.max(0,row-16*a);j<16 && j+16*a<row+H-2;j++)
+      cells.set(tile.subarray(j*16+l,j*16+r),(j+16*a-row+1)*W+l+16*b-col+1);
   }
   ctx.save();
   ctx.scale(scale,scale);
   ctx.translate(centre.z,-centre.x);
-  // Run the same wash into the adjoining woods without outlining the survey limit.
-  ctx.fillStyle=colours().wood;
-  ctx.fill(forest,'evenodd');
-  const opacity=.24*fall(.06,.38,scale);
+  ctx.clip(surveyPath);
+  ctx.save();
+  ctx.translate((col-1)*step,(row-1)*step);
+  ctx.scale(step,step);
+  landWash(ctx,cells,W,dark);
+  ctx.restore();
+  ctx.translate(-centre.z,centre.x);
+  ctx.scale(1/scale,1/scale);
+  const opacity=.28*fall(.06,.38,scale);
   if(opacity>0) {
-    // The lighter outliers belong on the field side of the survey line too.
-    ctx.translate(-centre.z,centre.x);
-    ctx.scale(1/scale,1/scale);
     ctx.globalAlpha*=opacity;
     canopy(ctx,centre,scale,w,h,dark);
   }
@@ -595,10 +715,23 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
   const dark=colours()===palettes.dark;
   for(const [polys,fill] of [[woods,wood],[fields,dark?'#4b4741':'#efead7'],[meadows,lawn]])
     for(const outline of polys) line(outline,fill,.6,fill);
-  if(Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre)
+  const country=Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre;
+  if(country) {
+    prepareSurvey();
     forestOnMap(ctx,centre,scale,dark,w,h);
+  }
   if(centre.z-w/(2*scale)<-2240) {
     for(const [a,b,l,r] of lowerFields) rect(l,-b,r-l,b-a,dark?'#4b4741':'#efead7',lawn);
+    if(scale>.16) {
+      ctx.beginPath();
+      for(const group of [groves,avenue,greenTrees]) for(const [x,z,height] of group) {
+        const u=(centre.z-z)*scale,v=(x-centre.x)*scale;
+        if(Math.abs(u)>w/2+6*scale || Math.abs(v)>h/2+6*scale) continue;
+        const r=Math.max(.75,height*.29*scale);
+        ctx.moveTo(u+r,v);ctx.arc(u,v,r,0,2*Math.PI);
+      }
+      ctx.fillStyle=dark?'#52735c':'#a5c39b';ctx.fill();
+    }
     if(centre.z-w/(2*scale)<-4800) {
       for(const {x,z,w:a,d,kind} of premises) {
         if(Math.abs(x-centre.x)*scale>h/2+25||Math.abs(z-centre.z)*scale>w/2+25)continue;
@@ -613,8 +746,13 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
         }
         for(const routes of [townRoads,stationRoads]) for(const [path,width] of routes)
           line(path,gravel,Math.max(.8,width*scale));
+        if(scale>.18) for(const {x,z,kind} of streetFurniture)
+          if(['lime','apple','pear','walnut'].includes(kind)) ellipse(x,z,3,3,wood,wood,.4);
         if(station){
-          for(const e of [12954.5,12960,12966])line([[3622,-e],[4418,-e]],wall,Math.max(.75,scale));
+          const rails=[];
+          for(let x=2620;x<=5260;x+=16) rails.push([x,throughRail(x)]);
+          line(rails,wall,Math.max(.85,scale));
+          for(const e of [12960,12966])line([[3622,-e],[4418,-e]],wall,Math.max(.75,scale));
           if(scale>.18)for(const [x,z] of stationTrees)ellipse(x,z,3,3,wood,wood,.4);
         }
       }
@@ -864,6 +1002,7 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
   ellipse(172,111,9.6,9.6,lawn);
   rect(162.6,109,4,4,wall);
   ellipse(-98,450,7,7,gravel,ink,1.4);
+  if(country) surveyOnMap(ctx,centre,dark);
   if(full && centre.plate) {
     ctx.save();
     line(cartRoad,colours().halo,4.2);
@@ -1386,6 +1525,23 @@ export function estateMap(camera,go,resetInput,depart) {
       pin.style.top=box[1]+'px';
       pin.hidden=false;
     });
+    // Toponyms are secondary to controls, destinations and the rider.
+    if(!building && scale>.07 && scale<1.5 && viewport.z-w/(2*scale)<-5100) {
+      ctx.save();
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='italic 13px Georgia, serif';
+      ctx.lineWidth=3;ctx.strokeStyle=colours().paper;ctx.fillStyle=colours().dot;
+      for(const [name,x,z] of [['Hryniowiec',810,-6200],['Tersewiszcze',3310,-6300],
+        ['Dubiena',590,-6300],['Kopania',680,-5500]]) {
+        const [a,b]=project(x,z,viewport,scale);
+        const r=ctx.measureText(name).width/2,px=w/2+a,py=h/2+b;
+        if(px<r+7 || px>w-r-7 || py<12 || py>h-12 ||
+          taken.some(([l,t,u,v])=>px+r+4>l && px-r-4<u && py+11>t && py-11<v)) continue;
+        taken.push([px-r,py-8,px+r,py+8]);
+        ctx.strokeText(name,a,b);ctx.fillText(name,a,b);
+      }
+      ctx.restore();
+    }
   }
   const minimum=()=>Math.min(sheet.clientWidth/maxSpan,sheet.clientHeight/maxSpan);
   function zoom(factor,dx=0,dy=0) {

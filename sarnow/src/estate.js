@@ -312,7 +312,7 @@ export function canStand(x,z,mounted=false) {
   if(z<-9900 && z>=-12650 && townBlocked(x,z,mounted))return false;
   if(z<-4800 && z>-10100 && eastBlocked(x,z,mounted))return false;
   if(z<-2244 && (!regionClear(x,z)||lowerBlocked(x,z)||monasteryBlocked(x,z,mounted))) return false;
-  if(z<-3400) return insideBoundary(x,z);
+  if(z<-3400) return insideBoundary(x,z) && !hitsTrunk(x,z,mounted);
   if(mounted && funeralSteps(x,z)) return false;
   if(mounted && Math.abs(x)<3.18 && z<=court.z && z>court.z-apronDepth) return false;
   if(!mounted) {

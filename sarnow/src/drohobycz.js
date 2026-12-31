@@ -183,6 +183,21 @@ function temple({kind,x,z,w,d},y){
 }
 function furniture({x,z,kind},rng){
   const y=terrain(x,z);
+  if(kind==='garden-wall'){
+    surface(16);
+    const a=terrain(x-13,z),b=terrain(x+13,z);
+    for(let j=0;j<4;j++){
+      const u=x-9.75+j*6.5,h=terrain(u,z);
+      box(u,h-.63,z,6.5,1.82,.36,oxide);
+      box(u,h+1.19,z,6.5,.13,.45,stone);
+    }
+    for(const [u,h] of [[x-13,a],[x+13,b]])box(u,h-.44,z,.52,1.96,.52,oxide);
+    return;
+  }
+  if(kind==='apple'||kind==='pear'||kind==='walnut'){
+    estateTree(x,y,z,kind==='walnut'?11:5+2*rng(),.21,kind);
+    return;
+  }
   if(kind==='lime'){estateTree(x,y,z,8+4*rng(),.24,'lime');return;}
   if(kind==='lamp'){
     surface(18);

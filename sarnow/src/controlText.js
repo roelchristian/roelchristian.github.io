@@ -395,9 +395,9 @@ export const controlText={
     "Wypatruj złotych gwiazdek na minimapie. Zbliż się do przedmiotu na odległość 16 metrów, aby zapisać odkrycie. Naciśnij J lub wybierz ikonę książki na pasku narzędzi, aby otworzyć dziennik.",
     "Achten Sie auf goldene Sterne auf der Minikarte. Nähern Sie sich einem Gegenstand auf 16 Meter, um ihn als Entdeckung festzuhalten. Drücken Sie J oder wählen Sie das Buch in der Symbolleiste, um das Tagebuch zu öffnen."
   ],
-  "In the outer woods, a warning shows the distance to the boundary from 450 metres away. Turn back to clear it. At 100 metres you return to the palace court.":[
-    "W lasach na obrzeżach majątku 450 metrów przed granicą pojawia się ostrzeżenie z podaną odległością. Zawróć, aby zniknęło. Gdy do granicy zostanie 100 metrów, wrócisz na dziedziniec pałacu.",
-    "In den äußeren Wäldern erscheint 450 Meter vor der Grenze ein Warnhinweis mit Entfernungsangabe. Er verschwindet, sobald Sie umkehren. Bei 100 Metern kehren Sie zum Schlosshof zurück."
+  "The map shows the survey limit. Within 450 metres a notice gives the distance. You slow down on approach and can turn back or follow the boundary.":[
+    "Mapa wskazuje granicę pomiarów. Od 450 metrów widać pozostałą odległość. Przy granicy zwalniasz i możesz zawrócić lub iść wzdłuż niej.",
+    "Die Karte zeigt die Vermessungsgrenze. Ab 450 Metern erscheint eine Entfernungsangabe. Sie werden an der Grenze langsamer und können umkehren oder ihr folgen."
   ],
   "On horseback you can ford streams and wade along the lake shore. Return to dry ground to dismount.":[
     "Konno możesz przejeżdżać w bród przez strumienie i brodzić wzdłuż brzegu jeziora. Wyjedź na suchy ląd, aby zsiąść.",

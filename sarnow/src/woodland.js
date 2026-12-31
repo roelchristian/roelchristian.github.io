@@ -1,11 +1,12 @@
-import {roadX,riverX} from './regionPlan.js';
+import {roadX,riverX,halfChannel} from './regionPlan.js';
+import {habitat} from './landUse.js';
 // One stand per jittered grid cell. The walk and the renderer ask for
 // the same tree independently, even before its patch is in sight.
 import {nearby} from './forestFinds.js';
 import {valleyRoads} from './valleyPlan.js';
 import {landRoads} from './landPlan.js';
 import {outRoads} from './outfarmPlan.js';
-import {inWoods,clearCentre,fringeCover} from './forestPlan.js';
+import {valleyLimit,eastLimit,clearCentre,fringeCover} from './forestPlan.js';
 import {watercourse} from './valleyWater.js';
 import {heights} from './valleyGrid.js';
 export const spacing=7;
@@ -52,7 +53,14 @@ for(const [line,width] of [...valleyRoads,...outRoads,...landRoads]) for(let i=1
   }
 }
 function clearing(x,z) {
-  if(z<-2280 && (Math.abs(x-riverX(z))<12 || (z<-3090 && Math.abs(x-roadX(z))<16+( -3090-z)*.44))) return true;
+  if(z<-3400) return false; // regionalCover already reserves the route, railway and river.
+  if(z<-2280) {
+    const bank=Math.abs(x-riverX(z));
+    if(bank<12 || bank<36 && bank<halfChannel(z)+4) return true;
+    // Keep the widening prospect at the end of the old ride, then let
+    // woods approach independently from the two shoulders of the valley.
+    if(z<-3090 && Math.abs(x-roadX(z))<16+(-3090-z)*.44) return true;
+  }
   if(nearby(x,z,6)) return true;
   for(const s of rides.get(Math.floor(z/112))||empty) {
     if(x<s.l || x>s.h || z<s.m || z>s.n) continue;
@@ -67,21 +75,42 @@ export function sapling(i,j) {
   seed=Math.imul(seed^(seed>>>15),0x846ca68b);
   const bits=(seed^(seed>>>16))>>>0;
   const x=(i+.11+.78*(bits&1023)/1024)*spacing,z=(j+.11+.78*((bits>>>10)&1023)/1024)*spacing;
-  if(Math.max(Math.abs(x),Math.abs(z))<clearCentre) return;
+  // The skyline beyond the modelled soil is supplied by the terrain mesh.
+  if(z>valleyLimit || z< -eastLimit || x< -valleyLimit ||
+     x>valleyLimit+Math.max(0,-z-4800)*.43 || Math.max(Math.abs(x),Math.abs(z))<clearCentre) return;
   let scale=.7+.59*((bits>>>20)&255)/255;
-  if(!inWoods(x,z)) {
-    const cover=fringeCover(x,z);
+  const cover=fringeCover(x,z);
+  if(cover<255) {
     // A separate draw keeps the gaps independent of height and species.
     if(!cover || (Math.imul(bits,0x9e3779b1)>>>24)>=cover) return;
     scale*=.64+.36*cover/255;
   }
   if(clearing(x,z)) return;
-  const fir=(bits>>>28)<6+3*Math.sin(.012*x+.018*z);
-  // The old fir stands keep their outlines. Let beech and oak dominate
-  // in separate drifts, with a shorter second storey of hornbeam.
-  const mix=Math.imul(bits,0x85ebca6b)>>>24;
-  const species=fir?'fir':mix<52?'hornbeam':
-    mix<134+46*Math.cos(.024*x-.015*z)?'oak':'beech';
+  const site=habitat(x,z),mix=Math.imul(bits,0x85ebca6b)>>>24;
+  const cohort=.5+.3*Math.sin(x/119+z/76)+.2*Math.cos(x/48-z/91);
+  // The crown of an old seed tree occasionally rises above the stools.
+  // Merchantable trunks are gone from the cut, leaving scattered stools,
+  // birch regeneration and open ground between extraction tracks.
+  if(site==='cut') {
+    if(mix<120) return;
+    if(mix<209) return {x,z,scale,fir:false,species:'stump'};
+    if(mix<244) return {x,z,scale:scale*.32,fir:false,species:'birch'};
+    return {x,z,scale,fir:false,species:'oak'};
+  }
+  if(site==='young') {
+    scale=(.36+.22*cohort)*(.81+.19*scale);
+    return {x,z,scale,fir:false,species:mix<124?'birch':mix<200?'hornbeam':'beech'};
+  }
+  if(site==='wet')
+    return {x,z,scale:scale*(.81+.14*cohort),fir:false,species:mix<184?'alder':'oak'};
+  // In sheltered upland compartments older beeches and silver firs tower
+  // over the hornbeam. Across the low terraces conifers occur in pockets.
+  const high=site==='upland';
+  const fir=(bits>>>28)<(high?2+6*cohort:Math.max(0,4*cohort-1.5));
+  const spruce=fir && z< -5300 && z> -8000 && x>2900 && mix<90;
+  const species=fir?(spruce?'spruce':'fir'):mix<(high?35:74)?'hornbeam':
+    mix<(high?65:173)+32*Math.cos(.024*x-.015*z)?'oak':'beech';
+  scale*=high?1+.025*cohort:.96+.06*cohort;
   const growth=standGrowth(x,z);
   const young=(Math.imul(bits,0x27d4eb2d)>>>24)/256;
   const leader=fir || species==='beech';
@@ -98,10 +127,15 @@ export function sapling(i,j) {
 }
 export function hitsTrunk(x,z,mounted) {
   if(Math.max(Math.abs(x),Math.abs(z))<clearCentre) return false;
-  const a=Math.floor(x/spacing),b=Math.floor(z/spacing);
-  for(let i=a-1;i<=a+1;i++) for(let j=b-1;j<=b+1;j++) {
+  // Jitter never approaches a cell boundary closer than .11*spacing.
+  // Probe adjacent cells only when their closest trunk could overlap.
+  const pad=(mounted?1.29:1)-.11*spacing;
+  for(let i=Math.floor((x-pad)/spacing);i<=Math.floor((x+pad)/spacing);i++)
+  for(let j=Math.floor((z-pad)/spacing);j<=Math.floor((z+pad)/spacing);j++) {
     const tree=sapling(i,j);
-    if(tree && (tree.x-x)**2+(tree.z-z)**2<(.36*tree.scale+(mounted?.61:.31))**2) return true;
+    if(!tree) continue;
+    const radius=tree.species==='oak'?.43:tree.fir?.35:tree.species==='birch'?.21:.36;
+    if((tree.x-x)**2+(tree.z-z)**2<(radius*tree.scale+(mounted?.61:.31))**2) return true;
   }
   return false;
 }

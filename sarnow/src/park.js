@@ -1,3 +1,4 @@
+import {northernField} from './landUse.js';
 import {buildTown} from './drohobycz.js';
 import {buildStation} from './station.js';
 import {buildLisznia} from './lisznia.js';
@@ -81,6 +82,7 @@ function besidePalace(a,b,c,d,grass) {
 // and steep banks show the ochre of thin soil through the grass.
 function meadowTint(rows,i,j,grain) {
   const row=rows[j], [x,y,z]=row[i];
+  if(x< -2220) { const field=northernField(x,z); if(field)return field; }
   const n=row[i-1],s=row[i+1],e=rows[j-1]?.[i],w=rows[j+1]?.[i];
   const north=n?(n[1]-y)/(x-n[0]):0,south=s?(s[1]-y)/(s[0]-x):0;
   const east=e?(e[1]-y)/(z-e[2]):0,west=w?(w[1]-y)/(w[2]-z):0;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {boundary,treeLine,inWoods,clearCentre,woodedPatch} from '../src/forestPlan.js';
+import {fringeCover,boundary,treeLine,inWoods,clearCentre,woodedPatch} from '../src/forestPlan.js';
 import {fields,meadows} from '../src/landPlan.js';
 import {valleyLimit,forestRoads,toEdge,returnDistance,warning,woodView} from '../src/valleyPlan.js';
 import {hitsTrunk,sapling,spacing} from '../src/woodland.js';
@@ -37,6 +37,7 @@ for(const [x,z] of boundary) {
 assert.ok(toEdge(1600,-2950)>0 && toEdge(2350,-2950)<0);
 assert.ok(inWoods(-1900,0) && !inWoods(0,-1900));
 for(const poly of [...fields,...meadows]) for(const p of poly) assert.ok(!inWoods(...p));
+let dense=0,meadow=0;
 for(const s of [-1,1]) for(const t of [-1,1]) {
   assert.ok(!canStand(s*valleyLimit,t*valleyLimit,true));
   for(const [u,v] of [[s*2600,t*900],[s*900,t*2600],[s*2190,t*2240]]) {
@@ -46,14 +47,16 @@ for(const s of [-1,1]) for(const t of [-1,1]) {
       const tree=sapling(a,b);
       if(!tree) continue;
       count++;
-      assert.ok(inWoods(tree.x,tree.z));
+      assert.ok(inWoods(tree.x,tree.z)||fringeCover(tree.x,tree.z)>0);
       assert.ok(woodedPatch(tree.x,tree.z,80));
       assert.deepEqual(tree,sapling(a,b));
       assert.ok(hitsTrunk(tree.x,tree.z,false) && !canStand(tree.x,tree.z,true));
     }
-    assert.ok(count>260);
+    if(count>260)dense++;
+    if(count<60)meadow++;
   }
 }
+assert.ok(dense>=3 && meadow>=2,JSON.stringify({dense,meadow}));
 // Follow the inner edge at several setbacks. A uniform second ring or
 // missing patches would leave the new outliers detached from the woods.
 const bands=[0,0,0,0];
@@ -147,3 +150,33 @@ assert.equal(restored.count,16);
 assert.equal(restored.visit(finds[0],6,0).count,16);
 assert.equal(restored.visit(null,Infinity,1),null);
 console.log('Woodland coverage, wayside discoveries, trunk collisions, six forest rides and warning distances passed.');
+
+// Survey the intended land-use pattern independently of loaded render cells.
+// Percentages exclude small ornamental and orchard trees on the inner plans.
+import {insideBoundary} from '../src/forestPlan.js';
+import {regionEdges} from '../src/regionPlan.js';
+for(const [a,b,lo,hi] of [[-3500,3314,40,46],[3314,5150,28,46],
+    [5150,7400,27,34.5],[7400,9900,15,25],[9900,12300,5,12],[12300,13600,2,7]]) {
+  let n=0,covered=0;
+  for(let e=a+9;e<b;e+=21)for(let x=-3490;x<5400;x+=21) {
+    if(!insideBoundary(x,-e))continue;
+    n++;
+    if(inWoods(x,-e))covered++;
+    if(e>3450 && fringeCover(x,-e)) {
+      const mid=v=>(Math.floor(v/112)+.5)*112;
+      assert.ok(woodedPatch(mid(x),mid(-e),112/Math.SQRT2));
+    }
+  }
+  const share=covered*100/n;
+  assert.ok(share>=lo && share<=hi,'Woodland from '+a+' to '+b+': '+share);
+}
+// On an open field, press towards the edge at speed, then step back.
+// The visitor should remain beside the same field in either travel mode.
+for(const mounted of [false,true]){
+  const z=-11460,edge=regionEdges(z)[0],cam={x:edge+8,z,yaw:-Math.PI/2},motion={speed:16};
+  for(let i=0;i<100;i++)travel(cam,.1,{f:1,quick:true,mounted,galloping:true,still:true},motion);
+  assert.ok(cam.x>=edge&&cam.x<edge+2 && cam.z===z,JSON.stringify(cam));
+  const end=cam.x;
+  for(let i=0;i<10;i++)travel(cam,.1,{f:-1,mounted,still:true},motion);
+  assert.ok(cam.x>end+1);
+}

@@ -8,7 +8,11 @@ export const eastViews=[
   {label:'Timber yard',slug:'timber-yard',x:roadX(-8970),z:-8970,yaw:1.57,pitch:.02,aliases:'sawmill drewno'},
   {label:'Drohobycz outskirts',slug:'posting-inn',x:roadX(-9600),z:-9600,yaw:-1.57,pitch:.085,aliases:'post house Drohobycz rogatka coach'}
 ];
+// Kopania sits on a small terrace above the road to Lisznia.
+// The lane reaches the courtyard between the stable and the dwelling.
+export const kopaniaLane=[[roadX(-5435),-5435],[747,-5449],[723,-5464],[696,-5491],[680,-5500]];
 export const sideRoads=[
+  [kopaniaLane,3.35],
   [[[roadX(-6298),-6298],[1764,-6298],[1728,-6298],[1700,-6312]],4],
   [[[1764,-6291],[1764,-6298],[1764,-6310]],3],
   [[[1810,-6320],[1837.5,-6320]],5],
@@ -122,3 +126,22 @@ export const greenTrees=[
 for(const [x,z,h] of greenTrees)solid(x,z,h*.05,h*.05);
 export const derricks=[[3580,-8850],[3660,-8880],[4070,-9460],[4140,-9520],[4230,-9530]];
 for(const [x,z] of derricks) for(const i of [-1,1])for(const j of [-1,1])solid(x+i*3.7,z+j*3.7,.6,.6);
+
+// Keep these lots after the other seeded premises so that adding the
+// farm does not alter the established road frontages or the telegraph.
+site('cottage',655,-5498,11,21,3.26);
+site('barn',681,-5525,35,12,4.3);
+site('stable',708,-5511,11,26,3.6);
+site('barn',667,-5474,18,9,3.15);
+for(const [x,z,h] of [[643,-5492,14],[656,-5522,12],[702,-5533,16],[675,-5482,13]]){
+  greenTrees.push([x,z,h]);solid(x,z,h*.05,h*.05);
+}
+const orchard=randomStream(184729);
+for(let i=0;i<3;i++)for(let j=0;j<5;j++){
+  if(i===1&&j===3)continue;
+  const x=687+7*i+orchard()*1.5,z=-5453+7*j+orchard()*2,h=5+orchard()*3;
+  avenue.push([x,z,h,j%2?'pear':'apple']);solid(x,z,h*.038,h*.038);
+}
+export const kopaniaRails=[[640,-5495,.16,74],[680,-5538,80,.16],[719,-5511,.16,53],
+  [671,-5458,62,.16]];
+for(const rail of kopaniaRails)solid(...rail);

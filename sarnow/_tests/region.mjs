@@ -26,3 +26,39 @@ for(let e=2340;e<=12900;e++) {
 }
 for(const ridge of hillProfiles()) for(let i=0;i<ridge.length;i+=4)
   if(Math.abs(ridge[i])<500 && ridge[i+2]<0) assert.ok(ridge[i+2]<-5500);
+
+// The valley broadens around Kopania and Lisznia and closes again at the
+// posting houses. Test both limits independently of the carriage spline.
+import {regionEdges,throughRail,railLevel,fieldTint} from '../src/regionPlan.js';
+import {kopaniaLane,kopaniaRails} from '../src/liszniaPlan.js';
+import {canStand} from '../src/estate.js';
+import {regionalWood} from '../src/landUse.js';
+assert.deepEqual(regionEdges(-3300),[-810,990]);
+for(let e=3300;e<=12900;e++){
+  const [a,b]=regionEdges(-e),x=roadX(-e);
+  assert.ok(a>=-3500&&b<=5400&&x-a>650&&b-x>650,'Regional limits at '+e);
+  assert.equal(fieldTint(x,-e),0);
+  assert.equal(fieldTint(riverX(-e),-e),0);
+}
+const [north,south]=regionEdges(-6300);
+assert.ok(north<590&&south>3310);
+assert.equal(regionHeight(590,-6300,0),0);
+assert.ok(regionalWood(590,-6300)&&regionalWood(3310,-6300));
+for(const [x,z] of kopaniaRails)assert.ok(!canStand(x,z));
+for(let i=1;i<kopaniaLane.length;i++){
+  const [x,z]=kopaniaLane[i-1],[a,b]=kopaniaLane[i];
+  const dist=Math.hypot(a-x,b-z),steps=Math.ceil(dist*3);
+  let h=regionHeight(x,z,0);
+  for(let k=1;k<=steps;k++){
+    const u=x+(a-x)*k/steps,v=z+(b-z)*k/steps,y=regionHeight(u,v,0);
+    assert.ok(canStand(u,v,true)&&!regionalWood(u,v));
+    assert.ok(Math.abs(y-h)*steps/dist<.09);
+    h=y;
+  }
+}
+for(let x=2620;x<=5260;x+=2){
+  const z=throughRail(x);
+  assert.ok(!regionalWood(x,z)&&!fieldTint(x,z));
+  assert.ok(Math.abs(regionHeight(x,z,0)-railLevel(x))<.01);
+  if(Math.abs(x-4020)>400)assert.ok(!regionClear(x,z));
+}

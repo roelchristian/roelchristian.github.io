@@ -3,7 +3,8 @@ import {branchFan,grassFan,rootFlare,branch,foldedLeaf} from './botany.js';
 import {treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
-import {woodedPatch,valleyLimit} from './forestPlan.js';
+import {regionEdges} from './regionPlan.js';
+import {woodedPatch,valleyLimit,southLimit,eastLimit} from './forestPlan.js';
 
 // Dimensions at the median stem. Scale, turn and value are varied by
 // instance, while the spacing of the branch tiers belongs to the species.
@@ -11,9 +12,16 @@ const trees={
   beech:   {h:22,r:5.3,base:7.2,w:.37,bark:0x79766a,leaf:0x516c34},
   oak:     {h:19,r:6.1,base:5.2,w:.43,bark:0x564737,leaf:0x647638},
   hornbeam:{h:15,r:3.7,base:4.6,w:.31,bark:0x706950,leaf:0x718541},
-  fir:     {h:25,r:4.3,base:5.5,w:.35,bark:0x665340,leaf:0x36583c}
+  alder:   {h:17,r:4.2,base:3.6,w:.32,bark:0x524235,leaf:0x475f36},
+  birch:   {h:16,r:3.1,base:4.1,w:.21,bark:0xcac3af,leaf:0x87984c},
+  fir:     {h:25,r:4.3,base:5.5,w:.35,bark:0x665340,leaf:0x36583c},
+  spruce:  {h:26,r:3.8,base:3.5,w:.33,bark:0x665045,leaf:0x2d5038}
 };
-const species=Object.keys(trees);
+// Pack all broadleaves first so their distant silhouettes share a stride.
+// Stools follow the conifers and are never counted as distant crowns.
+const species=[...Object.keys(trees),'stump'];
+const conifer=species.indexOf('fir');
+const evergreen=name=>name==='fir'||name==='spruce';
 const {cos,sin}=Math;
 const step=([x,y,z],a,d,h)=>[x+d*cos(a),y+h,z+d*sin(a)];
 
@@ -50,7 +58,7 @@ function hazel() {
 
 function deciduous(name,close) {
   const {h,r,base,w,bark,leaf}=trees[name];
-  const oak=name==='oak', upright=name==='hornbeam';
+  const oak=name==='oak', upright=name==='hornbeam'||name==='alder',birch=name==='birch';
   // Backlit gaps between lobes expose crossed sprays within the crown.
   for(let i=0;i<3;i++)
     spray(0,(h+base)/2,0,r*1.54,h-base+1,tint(leaf,.86+.06*i),i*2.1,.24*sin(i));
@@ -85,7 +93,7 @@ function deciduous(name,close) {
     }
     for(const side of [-1,1]) {
       const angle=a+side*1.04;
-      const fork=step(end,angle,width*.26,height*(side>0?.26:-.14));
+      const fork=step(end,angle,width*.26,height*(birch?-.34:side>0?.26:-.14));
       limb(bend,fork,.29*radius,bark);
       const joint=bend.map((v,k)=>v+.71*(fork[k]-v));
       limb(joint,step(fork,angle-.53*side,.7,.79),.13*radius,bark);
@@ -95,14 +103,14 @@ function deciduous(name,close) {
   if(close && oak) treeWind('hazel',0,2.4,hazel);
 }
 
-function silverFir(close) {
-  const {h,r,base,bark,leaf}=trees.fir;
+function whorls(name,close) {
+  const {h,r,base,bark,leaf}=trees[name],spruce=name==='spruce';
   // The spreading lower whorls have exposed wood beside the trunk.
   // Each storey turns independently and narrows towards the leader.
-  const count=close?7:5;
+  const count=close?(spruce?8:7):5;
   for(let i=0;i<count;i++) {
     const f=i/count,y=base+(h-base)*f,a=i*2.17;
-    const span=r*(1-.88*f),tone=tint(leaf,.8+.42*f);
+    const span=r*(1-(spruce?.96:.88)*f),tone=tint(leaf,.8+.42*f);
     spray(0,y+1.35,0,span*1.92,close?5.1:7.5,tone,a,.16,1);
     if(!close) {
       spray(0,y+1.28,0,span*1.85,7.25,tone,a+1.56,-.21,1);
@@ -112,11 +120,11 @@ function silverFir(close) {
     for(let j=0;j<arms;j++) {
       const angle=a+j*TAU/arms+.14*sin(i+j);
       const start=[0,y+.29*cos(angle),0];
-      const tip=step(start,angle,span*(.87+.09*sin(i+3*j)),.18+f*.84);
+      const tip=step(start,angle,span*(.87+.09*sin(i+3*j)),spruce?f*1.26-.8:.18+f*.84);
       if(i<3) limb(start,tip,.108-.064*f,bark);
       else tri(step(start,angle+1.57,.08,0),step(start,angle+1.57,-.08,0),tip,bark);
-      const centre=step(start,angle,span*.59,.35+f*.72);
-      spray(...centre,span*1.19,span*.43+1.1,tint(tone,1+.12*cos(angle)),angle,j%2?.49:-.64,1);
+      const centre=step(start,angle,span*.59,spruce?-.47+f*.89:.35+f*.72);
+      spray(...centre,span*1.19,span*.43+1.1,tint(tone,1+.12*cos(angle)),angle,spruce?.93:j%2?.49:-.64,1);
       if(i<3) spray(...tip,span*.64,span*.53,tint(tone,1.12),angle+1.47,1.11,1);
     }
   }
@@ -125,10 +133,10 @@ function silverFir(close) {
 // Uneven buttress fluting merges the roots into the stem. A single
 // continuous surface avoids a second cylinder through the root collar.
 function buttress(w,top,tip,bark,name) {
-  const n=name==='fir'?6:8,oak=name==='oak',flute=oak?.65:name==='hornbeam'?.49:.34;
+  const n=evergreen(name)?6:8,oak=name==='oak',flute=oak?.65:name==='hornbeam'?.49:.34;
   const section=(i,y,r,shift=0)=>step([shift,y,0],i*TAU/n,r,0);
   for(let i=0;i<n;i++) {
-    const foot=k=>section(k,-1.6,w*(1.26+flute*(k%2)));
+    const foot=k=>section(k,-2.25,w*(1.26+flute*(k%2)));
     const waist=k=>section(k,.23+.12*sin(2*k*TAU/n),w*(1.1+flute*(k%2)));
     const neck=k=>section(k,1.33+.27*cos(2*k*TAU/n),w*(1+.043*(k%2)),w*.086);
     const shade=tint(bark,.81+.1*cos(i*TAU/5));
@@ -144,34 +152,67 @@ function buttress(w,top,tip,bark,name) {
 }
 
 function understorey(name) {
-  const count=name==='fir'?3:name==='hornbeam'?5:4;
+  const wet=name==='alder',count=evergreen(name)?3:wet?6:name==='hornbeam'?5:4;
   treeWind('fern',0,1,()=>{
     for(let j=0;j<count;j++) {
       const a=j*2.41+.23*count,d=.82+.68*(1+sin(3.6*j+count));
-      const h=.76+.26*sin(4*j),p=[d*cos(a),h*.31,d*sin(a)];
-      const green=tint(name==='fir'?0x567138:0x668138,.9+.16*cos(a));
+      const h=(wet?1.04:.76)+.26*sin(4*j),p=[d*cos(a),h*.31,d*sin(a)];
+      const green=tint(evergreen(name)?0x567138:wet?0x637646:0x668138,.9+.16*cos(a));
       spray(...p,h*1.42,h*1.36,green,a+.27,.58,3);
       spray(...p,h*1.36,h*1.29,tint(green,.93),a+1.84,-.39,3);
     }
   });
 }
 
+function stool() {
+  surface(39);
+  ring(0,-.85,0,.49,1.24,.32,0x574533,7);
+  ring(0,.39,0,.29,.012,.29,0xb18a56,7);
+  ring(0,.403,0,.16,.006,.16,0x98734c,6);
+  for(let i=0;i<4;i++) {
+    const a=i*2.4;
+    limb(step([0,.18,0],a,.23,0),step([0,-.13,0],a,.76,0),.16,0x574533);
+  }
+}
+
 function tree(name,close) {
   const {h,w,base,bark}=trees[name];
   surface(39);
-  const top=name==='fir'?h:close?base+.32:h*.76;
+  const top=evergreen(name)?h:close?base+.32:h*.76;
   if(close) {
-    buttress(w,top,name==='fir'?.06:w*.72,bark,name);
+    buttress(w,top,evergreen(name)?.06:w*.72,bark,name);
+    if(name==='alder') {
+      for(let k=0;k<5;k++){
+        const a=k*2.4;
+        const heel=step([0,0,0],a,.6,.34);
+        limb([0,1+.17*cos(a),0],heel,.125,bark,.092);
+        limb(heel,step(heel,a+.24,.38,-.7),.092,bark,.056);
+      }
+    }
     understorey(name);
-  } else ring(0,-1.6,0,w,top+1.6,.06,bark,3);
-  if(name==='fir') silverFir(close);
+  } else ring(0,-2.25,0,w,top+2.25,.06,bark,3);
+  if(evergreen(name)) whorls(name,close);
   else deciduous(name,close);
 }
 
 // A second, small instance stream follows the rider. Use the same
 // rotation and scale as the parent stand, including its trunk lean.
 export function woodlandDetail(name,fine=false) {
-  const {base,h,w,r,bark}=trees[name],fir=name==='fir';
+  if(name==='stump') {
+    surface(39);
+    for(let i=0;i<(fine?6:4);i++){
+      const a=i*2.4+(fine?.4:0);
+      if(fine) {
+        const p=step([0,.42,0],a,.27,0);
+        tri(p,step(p,a+.2,.03,.045),step(p,a+2,.04,0),0xcba16a);
+      } else {
+        const p=step([0,.024,0],a,.38,0);
+        limb(p,step(p,a+.4,.54,-.031),.046,0x715335);
+      }
+    }
+    return;
+  }
+  const {base,h,w,r,bark}=trees[name],fir=evergreen(name);
   if(fine) {
     // The extra boughs occupy the spaces between the coarser crown fans.
     // Both layers use the same lean, wind response and leaf-fall date.
@@ -208,6 +249,11 @@ export function woodlandDetail(name,fine=false) {
   treeWind(name,0,h,()=>{
     rootFlare(w,bark);
     surface(39);
+    if(name==='birch') for(let j=0;j<16;j++) {
+      const a=j*2.42,y=.58+.21*j,radius=w*(1.14-.1*y);
+      const p=[0,y,0];
+      tri(step(p,a-.56,radius,.06),step(p,a,radius+.012,-.03),step(p,a+.39,radius,.04),0x4f4a3e);
+    }
     for(let i=0;i<4;i++) {
       const a=1.17+i*2.4,y=base+.78*i;
       const root=[fir?0:.38*(y-base)/(h-1-base),y,0];
@@ -236,20 +282,9 @@ function distant(fir) {
 
 const cells=16,size=cells*spacing;
 const cell=x=>Math.floor(x/size);
-const id=(i,j)=>i*100+j;
-
-// Index the outer wood and detached copses once, independently of either
-// the moving camera or the centre used for the current shadow map.
-function indexWoods() {
-  const woods=new Map();
-  for(let i=cell(-valleyLimit);i<=cell(valleyLimit);i++) {
-    for(let j=cell(-valleyLimit);j<=cell(valleyLimit);j++) {
-      const x=(i+.5)*size,z=(j+.5)*size;
-      if(woodedPatch(x,z,size/Math.SQRT2)) woods.set(id(i,j),{i,j,x,z});
-    }
-  }
-  return woods;
-}
+// The station and estate now span more than 100 rows. A collision
+// between keys here used to move an entire stand to a different valley.
+const id=(i,j)=>i*256+j;
 
 // Stagger changes over individual stems, keeping the same distribution
 // in either direction. Shuffle groups of four so the distant silhouettes
@@ -275,33 +310,65 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
   function model(build) {
     const block=localMesh(build);
     upload(block);
+    block.used=0;
     gl.enableVertexAttribArray(3);
     gl.vertexAttribDivisor(3,1);
     return block;
   }
-  const models=species.map(name=>[true,false].map(close=>model(()=>treeWind(name,0,trees[name].h,()=>tree(name,close)))));
+  const models=[],streams=[];
+  function load(k) {
+    if(models[k]) return;
+    const name=species[k];
+    models[k]=name==='stump'?[model(stool)]:[true,false].map(close=>
+      model(()=>treeWind(name,0,trees[name].h,()=>tree(name,close))));
+    streams.push(...models[k]);
+  }
+  // Reserve the wet-ground trees, birches and cut stools for their first
+  // patch. Occupied stands alone pay for these additional models.
+  for(const k of [0,1,2,conifer]) load(k);
   const far=[false,true].map(fir=>model(()=>distant(fir)));
-  const woods=indexWoods(),resident=new Set();
+  streams.push(...far);
+  const woods=new Map();
+  // Include negative lookups in the same 35 × 35 working set as resident
+  // stands. At 16² trees plus padding, at most 4,432 bytes of stems per
+  // patch on each of CPU and GPU. Avoid indexing the entire region on load.
+  function patch(i,j) {
+    const x=(i+.5)*size,z=(j+.5)*size;
+    if(z>valleyLimit+size || z< -eastLimit-size || x< -valleyLimit-size || x>southLimit+610) return;
+    const key=id(i,j);
+    let p=woods.get(key);
+    if(!p) {
+      // Above the last accessible crest the tessellated hills already carry
+      // their own canopy. Keep only the near part of that overlap in stems.
+      const [north,south]=z< -3540?regionEdges(z):[-valleyLimit,valleyLimit];
+      const empty=x<north-610 || x>south+610 || !woodedPatch(x,z,size/Math.SQRT2);
+      p={i,j,x,z,empty};
+      woods.set(key,p);
+    }
+    return p.empty?null:p;
+  }
   let revision=0;
   const compute=woodlandCompute(invalidate);
   gl.canvas?.addEventListener?.('webglcontextlost',compute.close,{once:true});
-  const streams=[...models.flat(),...far];
   function plant(p) {
-    const stems={beech:[],oak:[],hornbeam:[],fir:[]};
+    const stems={beech:[],oak:[],hornbeam:[],alder:[],birch:[],fir:[],spruce:[],stump:[]};
     for(let a=0;a<cells;a++) for(let b=0;b<cells;b++) {
       const t=sapling(p.i*cells+a,p.j*cells+b);
       if(t) stems[t.species].push(t.x,terrain(t.x,t.z),t.z,-t.scale);
     }
     p.counts=species.map(name=>stems[name].length/4);
     // Pad each group to four so the distant crowns can be read with
-    // one 64-byte stride across all three deciduous species.
+    // one 64-byte stride across all deciduous species.
     p.broad=0;
     for(const [k,name] of species.entries()) {
       stagger(stems[name],id(p.i,p.j)+1895*k);
-      if(name!=='fir') p.broad+=Math.ceil(p.counts[k]/4);
+      if(k<conifer) p.broad+=Math.ceil(p.counts[k]/4);
+      if(p.counts[k]) load(k);
     }
-    if(!p.broad && !stems.fir.length) return;
-    const data=new Float32Array(p.broad*16+stems.fir.length);
+    p.spire=Math.ceil(stems.fir.length/16)+Math.ceil(stems.spruce.length/16);
+    const length=16*(p.broad+p.spire)+stems.stump.length;
+    if(!length) return;
+    const data=new Float32Array(length);
     let offset=0;
     for(const name of species) {
       data.set(stems[name],offset);
@@ -312,7 +379,6 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
     p.buffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
     gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-    resident.add(p);
   }
 
   // Warm a full circle as well as the next several seconds of a gallop.
@@ -351,14 +417,14 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
     if(a===lastI && b===lastJ) return;
     lastI=a; lastJ=b; revision++;
     dirty=false;
-    for(const p of resident) if(Math.abs(p.i-a)>17 || Math.abs(p.j-b)>17) {
-      gl.deleteBuffer(p.buffer);
+    for(const [key,p] of woods) if(Math.abs(p.i-a)>17 || Math.abs(p.j-b)>17) {
+      if(p.buffer) gl.deleteBuffer(p.buffer);
       p.counts=p.buffer=p.stems=null;
-      resident.delete(p);
+      woods.delete(key);
     }
     patches=[];
     for(let i=a-15;i<=a+15;i++) for(let j=b-15;j<=b+15;j++) {
-      const p=woods.get(id(i,j));
+      const p=patch(i,j);
       if(!p) continue;
       p.order=(p.x-x)**2+(p.z-z)**2;
       if(p.order>1680**2) continue;
@@ -381,7 +447,7 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
     const full=fraction(d,520,720),horizon=fraction(d,1340,1520);
     gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
     if(!full) {
-      const broad=Math.round(p.broad*horizon),fir=Math.round(Math.ceil(p.counts[3]/4)*horizon);
+      const broad=Math.round(p.broad*horizon),fir=Math.round(p.spire*horizon);
       if(broad) instances(far[0],0,broad,4);
       if(fir) instances(far[1],4*p.broad,fir,4);
       return;
@@ -393,15 +459,16 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
       const near=Math.round(n*close),medium=Math.round(n*full);
       const first=Math.ceil(medium/4),end=Math.ceil(n/4);
       if(near) instances(models[k][0],offset,near);
+      if(species[k]==='stump') break;
       if(medium>near) instances(models[k][1],offset+near,medium-near);
-      if(end>first) instances(far[+(species[k]==='fir')],offset+4*first,end-first,4);
+      if(end>first) instances(far[+(k>=conifer)],offset+4*first,end-first,4);
       offset+=4*end;
     }
   }
 
-  // Compact all patches into ten reusable instance streams. The stem order,
+  // Compact all patches into reusable instance streams. The stem order,
   // tilt and staggered silhouette changes are identical to the static path.
-  // A whole forest can now be issued in at most ten calls per eye.
+  // At most two calls per present species plus two shared distant crowns.
   function emit(model,data,start,n,stride,planes,mask,offset) {
     if(!n) return;
     const required=(model.used+n)*4;
@@ -425,16 +492,22 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
     if(!full) {
       const f=fraction(d,1340,1520);
       emit(far[0],data,0,Math.round(p.broad*f),4);
-      emit(far[1],data,p.broad*4,Math.round(Math.ceil(p.counts[3]/4)*f),4);
+      emit(far[1],data,p.broad*4,Math.round(p.spire*f),4);
       return;
     }
     let offset=0;
-    for(let k=0;k<4;k++) {
-      const n=p.counts[k],near=Math.round(n*close),medium=Math.round(n*full);
+    for(let k=0;k<species.length;k++) {
+      const n=p.counts[k];
+      if(!n) continue;
+      const near=Math.round(n*close),medium=Math.round(n*full);
+      if(species[k]==='stump') {
+        emit(models[k][0],data,offset,near,1,planes,cache?.mask,base);
+        break;
+      }
       const first=Math.ceil(medium/4),end=Math.ceil(n/4);
       emit(models[k][0],data,offset,near,1,planes,cache?.mask,base);
       emit(models[k][1],data,offset+near,medium-near,1,planes,cache?.mask,base);
-      emit(far[+(k===3)],data,offset+4*first,end-first,4);
+      emit(far[+(k>=conifer)],data,offset+4*first,end-first,4);
       offset+=4*end;
     }
   }
@@ -459,8 +532,9 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
       // A shadow map is cached. Complete its small local ring immediately,
       // without recentering or evicting the rider's wider working set.
       const a=cell(x),b=cell(z);
+      if(lastI===undefined || Math.abs(a-lastI)>14 || Math.abs(b-lastJ)>14) refresh(x,z);
       for(let i=a-3;i<=a+3;i++) for(let j=b-3;j<=b+3;j++) {
-        const p=woods.get(id(i,j));
+        const p=patch(i,j);
         if(!p) continue;
         const d=Math.hypot(p.x-x,p.z-z);
         if(d>300) continue;

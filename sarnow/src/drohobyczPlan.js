@@ -76,3 +76,17 @@ for(const s of [-1,1]){
     e+=d+4.8+rng()*(city?3:13);
   }
 }
+
+// Plots behind the lower houses remain productive almost to the railway.
+// Occupy individual terraces, leaving open ends along the cross streets.
+for(const [e,side,count] of [[10081,-1,4],[10258,1,3],[10930,-1,4],
+  [11104,1,4],[11263,-1,5],[11430,1,3],[11622,-1,5],[11694,1,6],
+  [11898,-1,3],[12091,1,5],[12255,-1,4],[12430,1,4],[12568,-1,4]]){
+  const x=roadX(-e)+side*(94+6*rng());
+  for(let i=0;i<count;i++){
+    const u=x+(i%2)*10*side+rng(),v=e+Math.floor(i/2)*10-10+rng();
+    item(i===0?'walnut':rng()<.6?'apple':'pear',u,v,.47,.47);
+  }
+  // Side walls leave the end of each holding open to the lane.
+  for(const s of [-1,1])item('garden-wall',x+side*4,e+18*s,26,.36);
+}

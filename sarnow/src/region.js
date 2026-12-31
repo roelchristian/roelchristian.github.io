@@ -3,40 +3,47 @@
 import {tri,quad,box,tint,surface,randomStream,localMesh,batches} from './mesh.js';
 import {ribbon} from './current.js';
 import {terrain} from './estate.js';
-import {roadX,riverX,halfChannel,riverLevel,regionHeight,monasteryLevel} from './regionPlan.js';
+import {roadX,riverX,halfChannel,riverLevel,regionHeight,monasteryLevel,
+  regionEdges,fieldTint,hollow,throughRail,railLevel} from './regionPlan.js';
 
+import {regionalWood} from './landUse.js';
 import {lowerFields} from './lowerPlan.js';
 const breaks=[...new Set(lowerFields.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);
 
-// Beyond the 900 m walking boundary, fold groups of crowns into the
-// existing hill mesh. Keep the river terraces and the survey seam bare.
-function hillside(x,z,y,road,river) {
+// Trees are streamed across the playable ground. Only lift the distant
+// canopy beyond the last walkable bank and the stand overlap. Keep the
+// underlying soil dark up to the very same margins as the navigable wood.
+function hillside(x,z,y,north,south) {
   const p=[x,y,z];
-  const margin=Math.min(Math.abs(x-road)-1100,Math.abs(x-river)-210,-z-3400);
-  if(margin<=0) return p;
-  const wood=Math.max(0,Math.min(1,.48+.47*Math.sin(x/274+z/183)
-    +.31*Math.cos(z/67-x/155)+.21*Math.sin(x/83+z/51)))*Math.min(1,margin/250);
+  if(z>-3314 || !regionalWood(x,z)) return p;
+  const edge=Math.max(north-x,x-south,-z-13600);
+  const wood=Math.max(0,Math.min(1,(edge-185)/245,(-z-3480)/290));
   // Each distant vertex stands for a grove. Keep the open river shelf
   // low and give the southern foothills a taller, uneven canopy.
-  const foothill=Math.max(0,Math.min(1,(x-road+320)/2010));
+  const foothill=Math.max(0,Math.min(1,(x-roadX(z)+320)/2010));
   const stand=18+7*foothill+4*Math.sin(x/320-z/193)+3*Math.cos(z/126+x/163);
   p[1]+=wood*(stand+2.6*Math.sin(x*.31+z*.23)+1.6*Math.cos(z*.49-x*.27));
-  p.leaves=tint(0x637441,1.1-.25*wood);
+  p.leaves=wood?tint(0x536938,1+.12*Math.sin(x/122+z/92)):0x646737;
   return p;
 }
 
 function section(e,seam) {
   const z=-e,road=roadX(z),river=riverX(z),half=halfChannel(z);
-  const far=e>13600;
+  const far=e>13600,[north,south]=regionEdges(z);
   const line=seam??[];
   if(!seam) {
     const end=3516+Math.max(0,e-4800)*.43;
-    for(let x=-3516;x<end;x+=far?500:e>5200?420:Math.abs(x-road)<360?31:Math.abs(x-road)<900?72:240) line.push(x);
-    if(e>=5100 && !far) {
-      // Resolve the nearer shoulders of the valley without refining the
-      // entire regional mesh or introducing separate woodland batches.
-      for(const sign of [-1,1]) for(const d of [330,520,730,1030,1210,1450,1660,1890])
-        if(road+sign*d<end) line.push(road+sign*d);
+    // Stable transverse samples under the new woods. Only subdivide
+    // a chord where the mesh would visibly leave the roots suspended.
+    for(let x=-3516;x<end;x+=far?500:410)
+      if(far || x===-3516 || x<north-155 || x>south+155)line.push(x);
+    if(!far) {
+      const l=e<3480?-3456:Math.floor((north-156)/64)*64;
+      const h=e<3480?3456:Math.min(end,south+156);
+      for(let x=l;x<h;x+=64)line.push(x);
+      if(e>5350&&e<5630)for(let x=625;x<891;x+=12)line.push(x);
+      if(e>12790&&e<13255)for(let x=2620;x<=5260;x+=12)
+        if(Math.abs(z-throughRail(x))<40)line.push(x);
       if(e>6000&&e<6550)line.push(1692,1730,1760,1810,1850,1908);
       if(e>=10180&&e<=10920)line.push(4225,4295,4380,4465,4535);
       if(e>=12530&&e<=13310)line.push(3600,3800,4020,4220,4440);
@@ -52,30 +59,87 @@ function section(e,seam) {
     if(e>=4250 && e<=4750) line.push(-170,-140,-90,-40,0,35,65);
     line.sort((a,b)=>a-b);
   }
-  return line.filter((x,i)=>!i || x-line[i-1]>.00001)
-    .map(x=>hillside(x,z,e<2660?terrain(x,z):regionHeight(x,z,0),road,river));
+  const row=[];
+  const level=x=>e<2660?terrain(x,z):regionHeight(x,z,0);
+  function join(x,y,u,h){
+    if(u-x>15 && !far && (e<3480 || x>=north-90 && u<=south+90)){
+      const mid=(x+u)/2,height=level(mid);
+      if(Math.abs(height-(y+h)/2)>.22){
+        join(x,y,mid,height);
+        join(mid,height,u,h);
+        return;
+      }
+    }
+    row.push(hillside(u,z,h,north,south));
+  }
+  let last=line[0],height=level(last);
+  row.push(hillside(last,z,height,north,south));
+  for(let i=1;i<line.length;i++){
+    const x=line[i];
+    if(x-last<.00001)continue;
+    const h=level(x);
+    if(seam)row.push(hillside(x,z,h,north,south));
+    else join(last,height,x,h);
+    last=x;height=h;
+  }
+  return row;
 }
 
 function strip(a,b) {
   let i=0,j=0;
   const e=-(a[0][2]+b[0][2])/2;
+  const road=roadX(-e),river=riverX(-e);
   const plots=e<3450 || e>5140?[]:lowerFields.filter(([start,end])=>start<e && e<end);
   // Pick whichever diagonal crosses the shorter transverse distance.
   while(i<a.length-1 || j<b.length-1) {
     const p=a[i],q=b[j];
     const next=j===b.length-1 || i<a.length-1 && a[i+1][0]-q[0]<b[j+1][0]-p[0];
     const r=next?a[++i]:b[++j];
-    const x=(p[0]+q[0]+r[0])/3,z=p[2],d=Math.abs(x-riverX(z));
-    const band=Math.abs(x-roadX(z));
-    const arable=e>5140 && e<9400 && d>72 && band>100 && band<650 && !(e>5800&&e<6830&&band<220);
-    const crop=arable && Math.floor(e/55)%5!==0?[0xaaa2be,0x8498d3,0xb49ab1,0x9b90cd][Math.floor(e/55+band/193)%4]:0;
-    const col=crop || (d<9?0x766c46:d<40?0x738043:Math.abs(x-roadX(z))>740?0x637441:0x89924f);
-    // Broad peripheral slopes contain few vertices per hectare. Combine
-    // those cells while keeping the road, fields and river finely culled.
+    const x=(p[0]+q[0]+r[0])/3,d=Math.abs(x-river),band=Math.abs(x-road);
+    const trees=p.leaves||q.leaves||r.leaves;
+    const crop=trees?0:fieldTint(x,-e,road,d);
+    const col=crop || (d<9?0x766c46:d<40 || hollow(x,e)>.68?0x738043:band>740?0x81884c:0x89924f);
     const shade=plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col;
-    const upland=shade===0x637441;
-    tri(p,r,q,upland?p.leaves??shade:shade,upland?r.leaves??shade:shade,
-      upland?q.leaves??shade:shade,e>5100&&band>425&&d>180?1024:0);
+    // Retain large terrain batches on the flanks, even where roots
+    // require a finer surface. The crop atlas needs flat plot colours.
+    tri(p,r,q,p.leaves??shade,r.leaves??shade,q.leaves??shade,
+      e>3314&&band>425&&d>180?1024:0);
+  }
+}
+
+// The main line leaves the straight yard on two different curves.
+// Sleepers are represented in the yard itself. Extend the ballast and
+// gauge beyond the survey without thousands of distant cross-ties.
+function railway(){
+  for(const sign of [-1,1]){
+    const finish=sign===1?5260:2620;
+    for(let x=4020+sign*398;x!==finish;){
+      const u=x+sign*Math.min(8,Math.abs(finish-x));
+      // Correct transverse offsets for the local tangent, preserving
+      // the 1.435 m gauge through each bend and matching the apron.
+      const p=(a,d,h)=>[a,railLevel(a)+h,throughRail(a)+d*Math.hypot(1,(throughRail(a+1)-throughRail(a-1))/2)];
+      function strip(d,h,r,k,col){
+        quad(p(x,d,h),p(x,r,k),p(u,r,k),p(u,d,h),col);
+      }
+      surface(16);
+      strip(-1.85,.055,1.85,.055,0x665e53);
+      surface(18);
+      for(const side of [-1,1]){
+        strip(1.85*side,.055,2.51*side,-.44,0x6b6355);
+        strip(.718*side,.2,.785*side,.2,0x504e46);
+        strip(.718*side,.2,.718*side,.054,0x403b34);
+        // Post and wire visible from the fields, just inside the line
+        // exclusion. Leave the ends of the sidings unobstructed.
+        if(Math.abs(x-4020)<765){
+          surface(25);
+          const v=side*3.24;
+          box(...p(x,v,-.26),.15,1.44,.15,0x614937);
+          for(const h of [.53,1.04]) strip(v,h,v,h+.032,0x453d32);
+          surface(18);
+        }
+      }
+      x=u;
+    }
   }
 }
 
@@ -153,7 +217,10 @@ export function buildRegion(seam) {
   let a=section(2244,seam);
   const stream=ribbon();
   for(let e=2244;e<13600;) {
-    const step=e>=4700?(e>5800&&e<6800 || e>9200?9:12):Math.abs(e-3800)<105?2:9;
+    // Keep tight steps on the bridge approaches, village and yard.
+    // The longer field runs carry fewer rows to offset extra contour samples.
+    const step=Math.abs(e-3800)<105?2:e<5350?11:e<5650?6:
+      e>6010&&e<6540 || e>9450&&e<9710 || e>12750&&e<13210?9:16;
     const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,9540,9600,9660,10000,10400,10550,10700,12650,12770,12900,13090,13600].filter(v=>v>e));
     const b=section(f);
     surface(e<3314?1:38);
@@ -169,5 +236,6 @@ export function buildRegion(seam) {
   const h=monasteryLevel+.045;
   quad([0,h,-4497.4],[22,h,-4497.4],[22,h,-4502.6],[0,h,-4502.6],0xc4af88);
   crossing();
+  railway();
   panorama(13600,a);
 }

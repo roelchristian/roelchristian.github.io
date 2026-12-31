@@ -152,12 +152,19 @@ function grove(i,j) {
       if(!tree) continue;
       const {x,z,scale:s,fir,species}=tree,y=terrain(x,z);
       const oak=species==='oak',beech=species==='beech';
-      const h=(fir?25:oak?19:beech?22:15)*s;
-      const r=(fir?4.3:oak?6.1:beech?5.3:3.7)*s;
+      if(species==='stump') {
+        surface(39);
+        ring(x,y-s,z,.44*s,1.39*s,.32*s,0x574533,5);
+        ring(x,y+.39*s,z,.29*s,.012*s,.29*s,0xb18a56,5);
+        continue;
+      }
+      const alder=species==='alder',birch=species==='birch';
+      const h=(species==='spruce'?26:fir?25:oak?19:beech?22:alder?17:birch?16:15)*s;
+      const r=(species==='spruce'?3.8:fir?4.3:oak?6.1:beech?5.3:alder?4.2:birch?3.1:3.7)*s;
       const turn=.78*x+.57*z,leaf=70+Math.floor(10*((.3187*x+.2131*z)%1+1)%10);
       treeWind(species,y,h,()=>{
         surface(39);
-        ring(x,y-1,z,(oak?.52:.41)*s,h*.86,.07*s,beech?0x777267:0x604731,4);
+        ring(x,y-2*s,z,(oak?.52:birch?.21:.41)*s,h*.86+s,.07*s,beech?0x777267:birch?0xcac3af:0x604731,4);
         if(turn%3>1.7 || turn%3< -1.7) treeWind('fern',y,1,()=>{
           const X=x+1.13*Math.cos(turn),Z=z+1.13*Math.sin(turn);
           spray(X,y+.29,Z,1.31,1.22,0x637539,turn+.39,.41,3,leaf);
@@ -169,7 +176,7 @@ function grove(i,j) {
           const b=y+h*(fir?.25+.145*j:.29+.09*j);
           tri([x-d*.14,b,z+c*.14],[x+d*.14,b,z-c*.14],[x+c*u,v,z+d*u],0x604731);
           if(fir) spray(x,v,z,u*2.6,h*.34,0x395938,a,.31,1);
-          else spray(x+c*u*.6,v,z+d*u*.6,r*1.74,h*.53,oak?0x637637:beech?0x516c34:0x718541,a+1.35,.32,0,leaf);
+          else spray(x+c*u*.6,v,z+d*u*.6,r*1.74,h*.53,oak?0x637637:beech?0x516c34:alder?0x475f36:birch?0x87984c:0x718541,a+1.35,.32,0,leaf);
         }
       });
     }

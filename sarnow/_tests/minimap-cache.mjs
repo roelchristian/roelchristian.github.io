@@ -41,3 +41,48 @@ for(let i=0;i<900;i++) {
 }
 assert.ok(rebuilds>1 && rebuilds<24);
 console.log('Minimap alignment, margins, zoom and riding passed.',rebuilds,'backgrounds for 900 frames.');
+
+// The world layer is independent of heading and palette. Sample the
+// same surveyed land in overview and neighbourhood tiles.
+import {mapLandTile,surveyOutline,areaTitle} from '../src/map.js';
+import {inWoods,insideBoundary,eastLimit,southLimit,valleyLimit,toEdge} from '../src/forestPlan.js';
+import {northernField} from '../src/landUse.js';
+import {fieldTint} from '../src/regionPlan.js';
+const first=mapLandTile(2,12,32);
+assert.equal(first, mapLandTile(2,12,32));
+assert.equal(first.byteLength,256);
+const counts=[0,0,0];
+for(let a=-5;a<9;a++) for(let b=-5;b<23;b++) {
+  const t=mapLandTile(a,b,64);
+  for(let j=0;j<16;j+=3) for(let i=0;i<16;i+=3) {
+    const x=(a*16+j+.5)*64,z=-(b*16+i+.5)*64;
+    if(x< -valleyLimit || x>southLimit || z>valleyLimit || z< -eastLimit) continue;
+    const code=inWoods(x,z)?1:(z<=-5140?fieldTint(x,z):northernField(x,z))?2:0;
+    assert.equal(t[j*16+i],code);
+    counts[code]++;
+  }
+}
+assert(counts.every(n=>n>0));
+assert.notEqual(first,mapLandTile(2,12,32));
+assert.deepEqual(first,mapLandTile(2,12,32));
+const outline=surveyOutline();
+assert.equal(outline.filter(p=>p[1]===-eastLimit).length,2);
+for(const p of outline) assert(Math.abs(toEdge(...p))<.01,p);
+function mapped(x,z) {
+  let inside=false;
+  for(let i=0;i<outline.length;i++) {
+    const [a,b]=outline[i], [c,d]=outline.at(i-1);
+    if((b>z)!==(d>z) && x<a+(c-a)*(z-b)/(d-b)) inside=!inside;
+  }
+  return inside;
+}
+// In particular, the old estate edge must not close the eastern outlet.
+for(const p of [[250,-3300],[590,-6300],[3310,-6300],[4020,-12900],[2600,-6300],
+  [-1400,-6300],[5200,-6300],[0,-4900],[4500,-13400],[-1800,3000]]) {
+  assert.equal(mapped(...p),insideBoundary(...p),p);
+}
+for(const [x,z,name] of [[680,-5500,'Kopania'],[590,-6300,'Dubiena'],
+  [810,-6200,'Hryniowiec'],[3310,-6300,'Tersewiszcze']]) {
+  assert.equal(areaTitle({x,z},215),name);
+}
+console.log('Regional land-use tiles, bounded eviction, survey outline and wood names passed.');

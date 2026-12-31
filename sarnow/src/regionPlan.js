@@ -43,6 +43,32 @@ export function roadX(z) {
     if(e<=b) return x+(y-x)*(e-a)/(b-a);
   }
 }
+// Independent limits on the reverse slopes, along the lower water
+// meadows and behind the developed town. Neither bank follows road bends.
+// Hold the old throat until the walking areas overlap at the timber road.
+const north=curve([[2190,-810],[3300,-810],[3690,-1190],[4070,-1030],
+  [4600,-1530],[5020,-1360],[5620,-510],[6330,-90],[6830,610],
+  [7370,1410],[7860,1260],[8430,2100],[9100,2230],[9700,3010],
+  [10230,3130],[10650,3260],[11340,3070],[11800,3230],[12450,2910],
+  [13020,3020],[13360,3270],[13600,3660]]);
+const south=curve([[2190,990],[3300,990],[3560,1310],[4020,1180],
+  [4480,1450],[4950,1410],[5330,2120],[5900,3100],[6310,3610],
+  [6730,3520],[7130,3860],[7710,3590],[8190,3950],[8720,4240],
+  [9280,4570],[9810,5100],[10440,5130],[10860,5190],[11460,4990],
+  [12120,5300],[12590,5220],[13000,5100],[13350,5060],[13600,4690]]);
+export function regionEdges(z){return [north(-z),south(-z)];}
+
+// The through line bends beyond the points, with a shallow cutting
+// on the north side and a low embankment beside the water meadows.
+export function throughRail(x){
+  const d=Math.max(0,Math.abs(x-4020)-398);
+  return -12954.5-d*d*(x<4020?.000154:.000245);
+}
+export function railLevel(x){
+  const d=Math.max(0,Math.abs(x-4020)-420);
+  return -62+(x<4020?.009:-.0055)*d*d/(d+90);
+}
+
 function points(stations,fn,interval) {
   const line=[];
   for(let i=1;i<stations.length;i++) {
@@ -83,8 +109,39 @@ export function regionGround(x,z) {
 }
 export function regionClear(x,z) {
   if(z> -2340) return true;
+  // Where the yard narrows to the fenced through line, retain the
+  // same safety margin as at the ends of the existing station platform.
+  if(z<-12900 && x>=2620&&x<=5260 && Math.abs(x-4020)>400 && Math.abs(z-throughRail(x))<3.6)return false;
   if(Math.abs(z+3800)<13.4 && Math.abs(Math.abs(x-55)-3.95)<.44) return false;
   return regionGround(x,z)!==null || Math.abs(x-riverX(z))>halfChannel(z)+.45;
+}
+
+// Seasonal crop colours use the same encoded palette as the lower
+// holdings. Local strip directions turn with the shoulders of the valley.
+const grain=[0xaaa2be,0x8498d3,0xb49ab1,0x9b90cd];
+export function fieldTint(x,z,a=roadX(z),distance=Math.abs(x-riverX(z))){
+  const e=-z,band=Math.abs(x-a);
+  if(e<=5140 || e>15400 || distance<82 ||
+    band<(e<5780?108:e<6830?225:e<8550?98:e<9940?192:242) ||
+    band>1020+152*Math.sin(e/422+x/620)) return 0;
+  if(e<5600 && Math.abs(x-680)<95 && e>5390 ||
+    e>12530 && (Math.abs(x-4020)<474 && e<13125 || Math.abs(z-throughRail(x))<54)) return 0;
+  const district=Math.floor((e+.17*x)/521);
+  const strip=Math.floor((e+x*(district%2?.19:-.11))/(38+district%5*6));
+  const lot=Math.floor((x-.34*e)/257);
+  const v=Math.abs(strip+3*lot+district);
+  return v%7<2?0:grain[v%4];
+}
+
+// Two branching hollows on the shoulders of the Bar, cut into the
+// pasture rather than the river bed. The central strip stays damp.
+export function hollow(x,e){
+  if(e<3360||e>9000)return 0;
+  const delta=e<5710?e-4180+.65*x+44*Math.sin(x/134):
+    e-7410+.46*(x-2800)-71*Math.sin(x/181);
+  const width=e<5710?113:156;
+  if(Math.abs(e-5710)<220)return 0;
+  return fade(1-Math.abs(delta)/width)*fade((e-3360)/180)*fade((9000-e)/300)*fade((Math.abs(e-5710)-220)/360);
 }
 
 // The transverse section opens downstream. Low terraces carry the road,
@@ -95,7 +152,20 @@ export function regionHeight(x,z,existingHeight) {
   const far=fade((d-150)/1550);
   const relief=(11*Math.sin(x/317+e/483)+7*Math.sin(e/237-x/271)+
     5*Math.cos(x/100+e/357)+2*Math.sin(e/92+x/126));
-  const meadow=y+2+.022*d+far*(38+relief*1.9)+.23*relief;
+  // The dissected uplands give way to lower terraces near Drohobycz.
+  // Limit the rise at great distance. Without this, the former linear
+  // cross-section turned the far lowlands into a high, continuous wall.
+  const rise=Math.min(d,2450),apron=fade((e-8300)/2500);
+  let meadow=y+2+.017*rise+far*(28+relief*1.18)+.23*relief;
+  meadow=blend(meadow,y+2+.008*rise+far*(12+relief*.68)+.17*relief,apron);
+  // Dubiena is 348 m above sea level, zero on the walk's local datum.
+  if(e>5260 && e<7340 && x<1680){
+    const radius=Math.hypot((x-590)/1030,(e-6300)/1040);
+    if(radius<1) meadow=blend(meadow,-37*radius*radius,1-Math.max(0,(radius-.48)/.52));
+  }
+  if(e>5200&&e<7600&&x>2680)
+    meadow+=18*fade(1-Math.hypot((x-3360)/660,(e-6270)/870))*fade((d-120)/450);
+  meadow-=hollow(x,e)*fade((d-90)/490)*(4+8*far);
   let h=blend(meadow,grade(e),1-(Math.abs(x-a)-7)/225);
   h=blend(h,monasteryLevel,1-Math.max(Math.abs(x+52.5)-87.5,Math.abs(e-4500)-120)/110);
   // Transition to the channel bed before blending into the survey. The
@@ -114,6 +184,11 @@ export function regionHeight(x,z,existingHeight) {
   // Level the village green and the posting yard, feathering each
   // platform into its own terrace and preserving the falling river.
   if(e>4800 && Math.abs(x-a)<18) h=blend(h,grade(e),(18-Math.abs(x-a))/7);
+  // Kopania farm and the cart lane approach occupy a small shelf.
+  if(e>5350 && e<5650 && x<850){
+    const rim=Math.max(Math.abs(x-680)-46,Math.abs(e-5500)-42);
+    h=blend(h,-26.8,Math.min(1-rim/102,(a-x-15)/70));
+  }
   if(e>6000 && e<6550) {
     const edge=Math.max(Math.abs(x-1800)-108,Math.abs(e-6280)-95);
     h=blend(h,-37,1-edge/125);
@@ -135,6 +210,11 @@ export function regionHeight(x,z,existingHeight) {
   if(e>12530){
     const edge=Math.max(Math.abs(x-4020)-420,Math.abs(e-12930)-160);
     h=blend(h,-62,1-edge/220);
+  }
+  if(e>12780 && e<13320 && x>2400 && x<5370){
+    const cross=Math.abs(z-throughRail(x));
+    const end=Math.min((x-2400)/220,(5370-x)/110,(d-18)/42);
+    h=blend(h,railLevel(x),Math.min(end,1-(cross-6)/105));
   }
   return existingHeight+(h-existingHeight)*f;
 }

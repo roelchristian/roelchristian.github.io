@@ -1,4 +1,4 @@
-import {eastLimit,southLimit} from './forestPlan.js';
+import {eastLimit,southLimit,toEdge} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
 import {serviceStep,serviceBase} from './servicePlan.js';
@@ -49,6 +49,15 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,quick,gall
     const n=Math.ceil(dt*Math.hypot(forward,right)/.18)||1;
     const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
     let dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
+    // Only brake an outward stride. Turning, backing away and following
+    // the contour remain possible even at the final survey line.
+    if(!survey && Math.max(Math.abs(x0),Math.abs(z0))>2180) {
+      const room=toEdge(x0,z0);
+      if(room<54 && toEdge(x0+dx*n,z0+dz*n)<room) {
+        const ease=.19+.81*clamp(room/54,0,1);
+        dx*=ease;dz*=ease;
+      }
+    }
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
     const clear=(x,z)=>{

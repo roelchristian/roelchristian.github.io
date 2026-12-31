@@ -1,4 +1,5 @@
-import {roadX} from './regionPlan.js';
+import {estateMargin, regionalCover, regionalPatch} from './landUse.js';
+import {regionEdges} from './regionPlan.js';
 import {randomStream} from './mesh.js';
 import {fields,meadows,landLots} from './landPlan.js';
 import {outCentres} from './outfarmPlan.js';
@@ -92,16 +93,25 @@ const verge=contour(treeLine),rim=contour(boundary);
 // Beyond the old timber line the valley is open on both banks.
 export const eastLimit=13600, southLimit=5400;
 function extension(x,z) {
-  const axis=z< -4500?roadX(z)+65*Math.max(0,(z+4700)/200):90;
-  return Math.min(900-Math.abs(x-axis),z+eastLimit,-z-2190);
+  if(z>=-2190)return -Infinity;
+  const [north,south]=regionEdges(z);
+  return Math.min(x-north,south-x,z+eastLimit,-z-2190);
 }
 export const insideBoundary=(x,z)=>rim.contains(x,z)||extension(x,z)>0;
-export const inWoods=(x,z)=>!verge.contains(x,z) && rim.contains(x,z);
+// One land-use query for the floor, map, collisions and streamed stands.
+function stand(x,z) {
+  if(z<=-3314)return regionalCover(x,z);
+  const beyond=z< -2990?regionalCover(x,z):0;
+  if(verge.contains(x,z))return beyond;
+  const depth=estateMargin(x,z);
+  return depth>=0?255:Math.max(beyond,depth<=-64?0:Math.floor(155*(1+depth/64)**2));
+}
+export const inWoods=(x,z)=>stand(x,z)===255;
 // All calls for one frame (including both map captions) share the measurement.
 let lastX,lastZ,remaining;
 export function toEdge(x,z) {
   if(x!==lastX || z!==lastZ) {
-    remaining=rim.distance(x,z)*(rim.contains(x,z)?1:-1);
+    remaining=z< -3500?-Infinity:rim.distance(x,z)*(rim.contains(x,z)?1:-1);
     if(z<-2190) remaining=Math.max(remaining,extension(x,z));
     lastX=x; lastZ=z;
   }
@@ -152,10 +162,11 @@ const openGround=[...fields,...meadows]
   .filter(poly=>poly.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>=clearCentre))
   .map(contour);
 export function fringeCover(x,z) {
+  if(z<=-3314 || !verge.contains(x,z)) return stand(x,z);
   const i=Math.floor(x/step)+half,j=Math.floor(z/step)+half;
   if(i<0 || j<0 || i>=stride || j>=stride) return 0;
   const value=cover[j*stride+i];
-  if(!value || openGround.some(p=>p.contains(x,z)) ||
+  if(!value || estateMargin(x,z)<-12 || openGround.some(p=>p.contains(x,z)) ||
      outCentres.some(([a,b])=>Math.abs(a-x)<62 && Math.abs(b-z)<82) ||
      landLots.some(([a,b])=>(a-x)**2+(b-z)**2<28**2)) return 0;
   return value;
@@ -164,7 +175,9 @@ export function fringeCover(x,z) {
 // A 112 m patch can straddle a bend even when its centre is in a field.
 export function woodedPatch(x,z,radius) {
   if(Math.max(Math.abs(x),Math.abs(z))<clearCentre-radius) return false;
-  if(!verge.contains(x,z)) return rim.contains(x,z) || rim.distance(x,z)<=radius;
+  if(z+radius<=-3314)return regionalPatch(x,z,radius);
+  if(z-radius<=-3314)return true;
+  if(!verge.contains(x,z)) return true;
   const left=Math.max(0,Math.floor((x-radius)/step)+half);
   const right=Math.min(stride-1,Math.floor((x+radius)/step)+half);
   const start=Math.max(0,Math.floor((z-radius)/step)+half);
@@ -191,8 +204,10 @@ export function forestMask(size) {
   const mask=new Uint8Array(size*size);
   for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
     const p=j*size+i,alpha=rgba[4*p+3];
-    if(j<k*560 && Math.abs((i+.5)/k-valleyLimit-170)<500) continue;
-    mask[p]=alpha===255?255:Math.max(alpha,fringeCover((i+.5)/k-valleyLimit,(j+.5)/k-valleyLimit));
+    const x=(i+.5)/k-valleyLimit,z=(j+.5)/k-valleyLimit;
+    if(alpha===255)mask[p]=stand(x,z);
+    else if(Math.max(Math.abs(x),Math.abs(z))>=clearCentre)
+      mask[p]=Math.max(alpha,fringeCover(x,z));
   }
   return mask;
 }

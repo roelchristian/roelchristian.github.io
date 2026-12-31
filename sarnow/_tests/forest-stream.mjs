@@ -1,7 +1,9 @@
 import {leafTile} from '../src/mesh.js';
 import assert from 'node:assert/strict';
 import {forestRender} from '../src/forestRender.js';
-import {terrain} from '../src/estate.js';
+import {terrain,canStand} from '../src/estate.js';
+import {insideBoundary} from '../src/forestPlan.js';
+import {throughRail} from '../src/regionPlan.js';
 import {woodView} from '../src/valleyPlan.js';
 import {sapling,spacing} from '../src/woodland.js';
 
@@ -137,6 +139,37 @@ try {
   draw(0,0,()=>true);
   drain();
   assert.ok(buffers.size<warmed);
+
+  // Long jumps in each direction must not alias patches across the old
+  // 100-row stride. Ground truth is the same sampler as trunk collision.
+  const seen=new Set();
+  for(const [x,z] of [[590,-6300],[3310,-6300],[3980,-8900],[4740,-9780],
+                      [3030,-12960],[3980,-8900],[590,-6300]]) {
+    const i=Math.floor(x/size),j=Math.floor(z/size);
+    const single=p=>p.i===i && p.j===j;
+    drawn=null;
+    draw(x,z,single);
+    drain();
+    assert.ok(buffers.size<=35*35);
+    for(const buffer of buffers) assert.ok(buffer.data.byteLength<=4432);
+    drawn=new Map();
+    draw(x,z,single);
+    const actual=new Set(drawn.keys()),expected=new Set();
+    for(let u=0;u<cells;u++) for(let v=0;v<cells;v++) {
+      const t=sapling(i*cells+u,j*cells+v);
+      if(!t) continue;
+      expected.add(Math.fround(t.x)+','+Math.fround(t.z));
+      seen.add(t.species);
+      if(insideBoundary(t.x,t.z)) {
+        assert.ok(!canStand(t.x,t.z,false));
+        assert.ok(!canStand(t.x,t.z,true));
+      }
+      if(z<-12500) assert.ok(Math.abs(t.z-throughRail(t.x))>=22);
+    }
+    assert.deepEqual(actual,expected);
+  }
+  for(const name of ['alder','birch','stump','spruce','fir','oak','beech','hornbeam'])
+    assert.ok(seen.has(name),name+' missing on the regional ride');
 } finally {
   if(callbacks) globalThis.requestIdleCallback=callbacks;
   else delete globalThis.requestIdleCallback;

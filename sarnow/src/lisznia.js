@@ -2,7 +2,7 @@ import {box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQuad} from './m
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
-import {premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks} from './liszniaPlan.js';
+import {premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
 import {panel,chandelier} from './fittings.js';
 import {inscription} from './lettering.js';
 import {strap} from './carriageView.js';
@@ -165,7 +165,7 @@ function house(b,rng){
     }
     cupola(x,y+h+2,z,1);return;
   }
-  const s=x<roadX(z)?1:-1,a=x+s*w/2;
+  const s=(x===708&&z===-5511)||x>roadX(z)?-1:1,a=x+s*w/2;
   surface(25);
   box(a,y+.14,z,.18,wood?h-.1:2.36,wood?4:1.36,0x392b24);
   if(!wood){
@@ -190,6 +190,20 @@ function industry(rng){
     for(let k=0;k<6;k++){
       const a=x-9+k%3*8,b=z+(k<3?13:-13),y=terrain(a,b);
       for(let j=0;j<7;j++)box(a,y-.49+j*.45,b,5,.4,15.8-rng(),tint(0xb48452,.73+rng()*.51));
+    }
+  }
+  // End grain, bark and retaining pegs distinguish the topmost
+  // unsawn trunks from the ranks of square-sawn material below.
+  surface(25);
+  for(const [x,z] of yards){
+    for(const side of signs){
+      const u=x-9,v=z+side*13,h=terrain(u,v)+2.9;
+      for(let j=-3;j<=3;j++){
+        const a=u+j*.61,l=7.1+.6*Math.sin(a);
+        strap([a,h,v-l],[a,h,v+l],.39,oak);
+        for(const t of signs)box(a,h-.16,v+t*l,.32,.32,.03,0xc5a06c);
+      }
+      for(const k of signs)for(const t of signs)box(u+k*2.45,h-3.4,v+t*5,.22,3.8,.24,timber);
     }
   }
   // Timber derricks on the south side, beyond the inhabited frontage.
@@ -228,6 +242,19 @@ export function buildLisznia(){
   }
   for(const [x,z,h] of greenTrees)estateTree(x,terrain(x,z),z,h,h*.025,'lime');
   industry(rng);
+  // Split rails on buried posts. A long gap at the lane lets a loaded
+  // wagon turn without crossing the orchard or the corner of the stable.
+  surface(25);
+  for(const [x,z,w,d] of kopaniaRails){
+    const n=Math.ceil(Math.max(w,d)/3);
+    let prev;
+    for(let i=0;i<=n;i++){
+      const t=i/n-.5,u=x+(w>d?w*t:0),v=z+(d>w?d*t:0),y=terrain(u,v);
+      box(u,y-.29,v,.17,1.52,.17,oak);
+      if(prev)for(const h of [.49,1.02])strap([u,y+h,v],[prev[0],prev[1]+h,prev[2]],.11,timber);
+      prev=[u,y,v];
+    }
+  }
   let last;
   for(const [x,z] of telegraph){
     const y=terrain(x,z);
@@ -244,7 +271,11 @@ export function buildLisznia(){
     last=[x,y,z];
   }
   for(const [x,z,h,kind] of avenue){
-    const y=terrain(x,z),willow=kind==='willow',r=h*(willow?.38:.32);
+    if(kind==='apple'||kind==='pear'){
+      estateTree(x,terrain(x,z),z,h,h*.024,kind);
+      continue;
+    }
+    const y=terrain(x,z),willow=kind==='willow' ,r=h*(willow?.38:.32);
     treeWind(kind,y,h,()=>{
       surface(39);
       ring(x,y-.5,z,h*.023,h*.86,.039,oak,6);
@@ -262,6 +293,18 @@ export function buildLisznia(){
 
 // Near details share the grass cache. Nothing here changes a footprint.
 export function liszniaDetail(i){
+  if(i===Math.floor(5500/96)){
+    // Timber door braces, iron straps and loft vents, all within
+    // existing footprints. Basic already contains every farm building.
+    surface(25);
+    for(const [x,z] of [[702.39,-5511],[698.39,-5525],[676.11,-5474]]){
+      for(const s of signs){
+        strap([x,-26.4,z+s*.08],[x,-23.96,z+s*1.8],.13,timber);
+        for(const y of [-26.1,-24.27])box(x,y,z+s*1.52,.09,.09,.84,iron);
+      }
+      box(x,-23.85,z,.12,.4,.85,oak);
+    }
+  }
   for(const {x,z,w,d,kind} of premises){
     if(Math.floor(-z/96)!==i||!['cottage','shop'].includes(kind))continue;
     const s=x<roadX(z)?1:-1,y=terrain(x,z),a=x+s*(w/2+.12),shop=kind==='shop';

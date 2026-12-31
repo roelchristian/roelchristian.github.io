@@ -18,7 +18,7 @@ import {seeHeight} from './seeLevels.js';
 import {seeDoor,seeDoors,crossSee,seeViews} from './seeAccess.js';
 import {openJournal} from './journal.js';
 import {finds,nearby} from './forestFinds.js';
-import {toEdge,warning,warningDistance,returnDistance} from './valleyPlan.js';
+import {toEdge,warning,warningDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
 import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {atticRise} from './backStairPlan.js';
@@ -207,9 +207,9 @@ if(ride) ride.onclick=()=>{
 };
 const note=$('#boundary-note'),heading=note.querySelector('strong'),detail=note.querySelector('p');
 const metres=note.querySelector('span');
-let returnUntil=0,returning=false,iceUntil=0;
+let iceUntil=0;
 function boundaryNotice(distance,now,found) {
-  const state=now<iceUntil?'ice':now<returnUntil?'back':distance<=warningDistance?'near':found?'find':'';
+  const state=now<iceUntil?'ice':!survey && distance<=warningDistance?'near':found?'find':'';
   if(state!==(note.dataset.state||'')) {
     if(!state || state==='find') {
       if(state) note.dataset.state=state;
@@ -218,10 +218,9 @@ function boundaryNotice(distance,now,found) {
       return;
     }
     note.dataset.state=state;
-    heading.textContent=t(state==='ice'?'Back on shore':state==='near'?'Forest boundary':'Back at the palace court');
+    heading.textContent=t(state==='ice'?'Back on shore':'Survey limit');
     detail.textContent=t(state==='ice'?'Lake ice has closed the crossing. Your boat is back at its berth.':
-      state==='near'?'At 100 m you will return to the palace court.':
-      'You came within 100 m of the forest boundary.');
+      'Turn back or follow the edge of the surveyed country.');
     metres.textContent='';
   }
   // Only announce the change of state, not each metre travelled.
@@ -254,8 +253,7 @@ async function depart(move) {
 function go(i) {
   modes.close();
   coach.exit();
-  iceUntil=returnUntil=0;
-  returning=false;
+  iceUntil=0;
   resetInput();
   camera.gallery=false;
   camera.belfry=false;
@@ -955,7 +953,7 @@ async function openTour(recovery,webgl,progress,recover) {
   let lastFind=null;
   document.addEventListener('sarnowlanguage',()=>{lastFind=undefined;});
   function checkVerge(now) {
-    const site=survey || returnUntil>now?null:nearby(camera.x,camera.z);
+    const site=survey?null:nearby(camera.x,camera.z);
     camera.wayside=site;
     const d=site?Math.hypot(site.x-camera.x,site.z-camera.z):Infinity;
     const found=collection.visit(site,d,now);
@@ -1075,7 +1073,7 @@ async function openTour(recovery,webgl,progress,recover) {
     if(canvas.height!==h) canvas.height=h;
   }
   resize(); window.addEventListener('resize',()=>resize());
-  const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
+  const veil=$('#wood-veil');
   const softwareDensity=viewDensity();
   let previous=0,red=0,birdTime=0;
   let sunDay,daylightHours;
@@ -1109,11 +1107,6 @@ async function openTour(recovery,webgl,progress,recover) {
       scope.update(!survey && !crossingMap);
     }
     const remaining=toEdge(camera.x,camera.z);
-    if(remaining<=returnDistance) {
-      go(court);
-      returning=true;
-      camera.wake=camera.stride=camera.pace=0;
-    }
     // Keep the eyepiece and flock on one clock, independent of time-lapse.
     if(!still && previous) birdTime+=Math.min(.5,(now-previous)*.001);
     previous=now;
@@ -1141,17 +1134,12 @@ async function openTour(recovery,webgl,progress,recover) {
     }
     if(ready && viewReady) {viewReady();viewReady=null;}
     // On a busy GPU the previous forest frame can still be on screen.
-    // Keep the veil until the court has been drawn, then confirm arrival.
-    if(returning && ready) {
-      returning=false;
-      returnUntil=performance.now()+6000;
-    }
-    if(!returning && !scope.active) {
+    if(!scope.active) {
       checkVerge(now);
       boundaryNotice(remaining,now,lastFind);
       updateMap(survey);
     }
-    const opacity=returning?1:warning(remaining);
+    const opacity=survey?0:.16*warning(remaining);
     if(red!==opacity) {
       red=opacity;
       veil.style.opacity=red;
