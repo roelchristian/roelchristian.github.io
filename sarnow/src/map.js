@@ -21,6 +21,7 @@ import {northStationViews,northStationRails,northStationBuildings,northStationAp
 import {districtBoundary,districtInside} from './districtLand.js';
 import {districtViews,villages} from './districtVillages.js';
 import {districtYards} from './districtYards.js';
+import {pondPlots,pondPost} from './pondFieldPlan.js';
 import {districtFieldTint,districtPlots,districtFruit} from './districtFields.js';
 import {districtRoutes,districtRail,districtRivers,czertyzSites} from './districtPlan.js';
 import {inCzertyz,skidTrails,forester} from './czertyz.js';
@@ -1001,6 +1002,8 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
         if(plot.minX>centre.x+dx||plot.maxX<centre.x-dx||plot.minZ>centre.z+dz||plot.maxZ<centre.z-dz)continue;
         line(plot.points,dark?'#746952':'#cfc4a4',.62,strip[plot.kind]);
       }
+      if(here(2410,-510,190))for(const plot of pondPlots)
+        line(plot.points,dark?'#746952':'#cfc4a4',.62,strip[plot.kind]||strip.grain);
       if(scale>.34)for(const [x,z] of districtFruit)
         if(here(x,z,3))ellipse(x,z,1.9,1.9,hedge,ink,.45);
     }
@@ -1269,6 +1272,12 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   }
   if(!building) drawParkLimits(ctx,centre,scale,full,here);
   drawRoads(ctx,centre,scale);
+  if(scale>.65 && here(...pondPost,4)){
+    const [x,z]=pondPost;
+    line([[x,z-2.2],[x,z+2.2]],ink,1.3);
+    line([[x-2.2,z],[x,z]],ink,1.3);
+    ellipse(x,z,.55,.55,paper,ink,.8);
+  }
   if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
     const {x,z}=CASTLE;
     if(scale>.34) {

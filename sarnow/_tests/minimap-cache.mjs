@@ -67,7 +67,8 @@ assert(counts.every(n=>n>0));
 assert.notEqual(first,mapLandTile(2,12,32));
 assert.deepEqual(first,mapLandTile(2,12,32));
 const outline=surveyOutline();
-assert.equal(outline.filter(p=>p[1]===-eastLimit).length,2);
+// The northern railway extension reaches the eastern limit at a single vertex.
+assert.deepEqual(outline.filter(p=>p[1]===-eastLimit),[[-630,-eastLimit]]);
 for(const p of outline) assert(Math.abs(toEdge(...p))<.01,p);
 function mapped(x,z) {
   let inside=false;

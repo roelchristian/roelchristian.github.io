@@ -1,3 +1,4 @@
+import {pondClearing} from './pondFieldPlan.js';
 import {inCzertyz,workingGlade} from './czertyz.js';
 import {districtInside,districtEdge,districtClearance,villageNear} from './districtLand.js';
 import {estateMargin, regionalCover, regionalPatch} from './landUse.js';
@@ -96,6 +97,8 @@ const verge=contour(treeLine);
 export const eastLimit=17340, northLimit=12450, southLimit=6800;
 export const insideBoundary=(x,z)=>districtInside(x,z);
 // One land-use query for the floor, map, collisions and streamed stands.
+// Preserve the surveyed district field sequence when opening the glade.
+export const originalStand=(x,z)=>stand(x,z)===255;
 function stand(x,z) {
   if(villageNear(x,z,205)||districtClearance(x,z,4))return 0;
   if(inCzertyz(x,z))return workingGlade(x,z)?0:255;
@@ -114,7 +117,7 @@ function stand(x,z) {
   const depth=estateMargin(x,z);
   return depth>=0?255:Math.max(beyond,depth<=-64?0:Math.floor(155*(1+depth/64)**2));
 }
-export const inWoods=(x,z)=>stand(x,z)===255;
+export const inWoods=(x,z)=>!pondClearing(x,z) && originalStand(x,z);
 // All calls for one frame (including both map captions) share the measurement.
 let lastX,lastZ,remaining;
 export function toEdge(x,z) {
@@ -174,6 +177,7 @@ const openGround=[...fields,...meadows]
   .filter(poly=>poly.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>=clearCentre))
   .map(contour);
 export function fringeCover(x,z) {
+  if(pondClearing(x,z))return 0;
   if(x< -1700&&inCzertyz(x,z))return stand(x,z);
   if(z<=-3314 || !verge.contains(x,z)) return stand(x,z);
   const i=Math.floor(x/step)+half,j=Math.floor(z/step)+half;
@@ -219,6 +223,7 @@ export function forestMask(size) {
   for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
     const p=j*size+i,alpha=rgba[4*p+3];
     const x=(i+.5)/k-valleyLimit,z=(j+.5)/k-valleyLimit;
+    if(pondClearing(x,z))continue;
     if(alpha===255)mask[p]=stand(x,z);
     else if(Math.max(Math.abs(x),Math.abs(z))>=clearCentre)
       mask[p]=Math.max(alpha,fringeCover(x,z));

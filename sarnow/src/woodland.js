@@ -8,7 +8,7 @@ import {habitat} from './landUse.js';
 // One stand per jittered grid cell. The walk and the renderer ask for
 // the same tree independently, even before its patch is in sight.
 import {nearby} from './forestFinds.js';
-import {valleyRoads} from './valleyPlan.js';
+import {pondLink,valleyRoads} from './valleyPlan.js';
 import {landRoads} from './landPlan.js';
 import {countryLots,outRoads} from './outfarmPlan.js';
 import {valleyLimit,eastLimit,northLimit,clearCentre,fringeCover} from './forestPlan.js';
@@ -50,7 +50,7 @@ export function standGrowth(x,z) {
 const rides=new Map(),empty=[];
 for(const [line,width] of [...valleyRoads,...medRoads,...outRoads,...landRoads,
   ...countryLots.map(([x,z,w,d])=>[[[x-w/2,z],[x+w/2,z]],d])]) for(let i=1;i<line.length;i++) {
-  const [x,z]=line[i-1],[a,b]=line[i],r=width/2+2.3;
+  const [x,z]=line[i-1],[a,b]=line[i],r=line===pondLink?9.5:width/2+2.3;
   const s={x,z,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2,r,
     l:Math.min(x,a)-r,h:Math.max(x,a)+r,m:Math.min(z,b)-r,n:Math.max(z,b)+r};
   for(let row=Math.floor(s.m/112);row<=Math.floor(s.n/112);row++) {

@@ -203,6 +203,10 @@ function meadow() {
     if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
     // Keep the narrow graded approach on the lower spur flush with the gravel.
     if(u>1350 && u<1515 && v> -150 && v<325 && nearBed(u,v,r)) return 4;
+    // Resolve the graded lane through the wood, including the narrow
+    // strips beside it. Leave the surrounding 24 m pasture grid alone.
+    if(u>2180 && u<2660 && v> -660 && v< -300 &&
+       (nearBed(u,v,r) || (u>2290 && u<2470 && v< -390)))return 6;
     // Subdivide only the coarse cells crossed by the southern forest road.
     if(((u>1500 && v>340) || (u>1340 && u<2200 && v> -520 && v< -110)) && nearBed(u,v,r)) return 6;
     if(v>292 && v<681 && u> -337 && u<367 && Math.abs(rows[j][i][1])<3.1 &&
@@ -256,6 +260,8 @@ function meadow() {
         const under=garden && X<42.1 && Z<6.9;
         if(bed) bed[v*(nx+1)+u]=y;
         let turf=blendTurf(left,right,u/nx);
+        if(X>2200 && X<2660 && Z> -660 && Z< -300)
+          turf=districtFieldTint(X,Z)||turf;
         if(fine[j][i]===10) {
           const d=pondMargin(X,Z);
           if(d<2) turf=blendTurf(0x73634b,turf,Math.max(0,(d+1)/3));

@@ -1,3 +1,4 @@
+import {pondFieldTint,pondPost} from './pondFieldPlan.js';
 import {forestWorkBlocked,inCzertyz} from './czertyz.js';
 // Słownik geograficzny Królestwa Polskiego, entries for the five villages
 // and the district of Drohobycz. The reported land uses guide the balance
@@ -7,7 +8,7 @@ import {register as nearby} from './exteriorDetail.js';
 import {districtRoutes,districtSites,northSites,northRoadStart} from './districtPlan.js';
 import {districtClearance,districtInside,villageNear} from './districtLand.js';
 import {roadX,riverX} from './regionPlan.js';
-import {inWoods} from './forestPlan.js';
+import {originalStand as inWoods} from './forestPlan.js';
 import {randomStream,treeWind,winterBoughs,leafQuad,ring,box,quad,surface,tint} from './mesh.js';
 import {drying,sheaves,stubble} from './harvestSeason.js';
 
@@ -29,6 +30,8 @@ function inside(plot,x,z){
 }
 const at=(x,z)=>fields.get(key(Math.floor(x/128),Math.floor(z/128)));
 export function districtFieldTint(x,z){
+  const smallholding=pondFieldTint(x,z);
+  if(smallholding)return smallholding;
   if(Math.abs(x)<2000&&Math.abs(z)<2000)return 0;
   const plots=at(x,z);
   if(plots)for(const p of plots)if(inside(p,x,z)){
@@ -64,6 +67,7 @@ export function districtFieldBlocked(x,z,mounted=false){
 
 // The old tracks from the estate enter the new roads at these three
 // forks. Leave their approaches unplanted, including room for turning.
+obstacle(...pondPost,.14);
 const forks=[[-2620,2820],[2773,1862],[2764,-1979]];
 function clear(x,z,setback=17){
   // Includes sidings, goods roads and approaches beyond the switches.
@@ -87,6 +91,17 @@ function intersects(a,b){
   return true;
 }
 function parcel(points,kind,colour){
+  // Where the new lane cuts the headlands, keep the original outer
+  // boundaries. Taper the kitchen plot and set back the cereal strip.
+  // Fit these before measuring so harvest rows follow the new edges.
+  const [corner]=points;
+  if(kind==='garden' && Math.hypot(corner[0]-2645,corner[1]+560)<2){
+    points[0]=linear(points[0],points[1],.24);
+    points[3]=linear(points[3],points[2],.79);
+  }else if(kind==='grain' && Math.hypot(corner[0]-2648,corner[1]+638)<2){
+    points[1]=linear(points[1],points[0],.24);
+    points[2]=linear(points[2],points[3],.12);
+  }
   const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
   const plot={points,kind,colour,minX:Math.min(...xs),maxX:Math.max(...xs),
     minZ:Math.min(...zs),maxZ:Math.max(...zs)};

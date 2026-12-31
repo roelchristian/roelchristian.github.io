@@ -1,3 +1,6 @@
+import {pondPost} from './pondFieldPlan.js';
+import {buildPondFields} from './pondFields.js';
+import {buildPondVerges} from './pondVerges.js';
 import {pondLink,pondDrive,pondPath,keeperWalk} from './valleyPlan.js';
 import {keeper,skiff,section} from './longPond.js';
 import {growthLots,growthRoads} from './villageGrowthPlan.js';
@@ -237,7 +240,8 @@ export function buildValleyLand() {
   buildFarmCountry();
   woodcraft();
   woodcamp();
-  fingerpost();
+  fingerpost(postSite,[['WÓLKA',-48,156,2.85],['ZWIERZYNIEC',20,19,2.5],['JEZIORO',9,-112,2.15]]);
+  fingerpost(pondPost,[['NAHUJOWICE',-18,100,2.85],['UNIATYCZE',3,-100,2.5],['SARNÓW',-60,-8,2.15]]);
   rideMargins();
   slopeApiary();
   const rng=randomStream(250001895),{clear,reserve,cut}=clearance();
@@ -395,6 +399,8 @@ export function buildValleyLand() {
       if(clear(a,b) && !cut(a,b)) plant(a,b,10+growth()*9,8);
     }
   }
+  buildPondFields(terrain);
+  buildPondVerges();
 }
 // An open work bay on the high ride. The uphill wall is closed against
 // weather, with split rails on either side and no sill across the entrance.
@@ -539,11 +545,11 @@ function rideMargins() {
 }
 // Fingerboards stand on the shoulder, beyond the turning circle.
 // Paint both faces so the lower return is legible from the high ride.
-function fingerpost() {
-  const [x,z]=postSite,y=terrain(x,z);
+function fingerpost([x,z],arms) {
+  const y=terrain(x,z);
   surface(52);
   box(x,y-.4,z,.17,3.55,.17,0x604630);
-  for(const [label,dx,dz,h] of [['WÓLKA',-48,156,2.85],['ZWIERZYNIEC',20,19,2.5],['JEZIORO',9,-112,2.15]]) {
+  for(const [label,dx,dz,h] of arms) {
     const a=Math.atan2(dz,dx),c=Math.cos(a),s=Math.sin(a);
     const at=(u,v,t)=>[x+u*c-t*s,y+h+v,z+u*s+t*c];
     const L=.52+.087*label.length;
