@@ -1,3 +1,4 @@
+import {register} from './exteriorDetail.js';
 import {cartPlaces} from './market.js';
 import {school,schoolBays,office,doctor,forge,shop,site} from './villageRoomsPlan.js';
 import {inscription} from './lettering.js';
@@ -27,6 +28,8 @@ for(const side of [-1,1]) {
 }
 for(let j=0;j<=9;j++) civicLots.push(offset(inn,j*2.96-13.32,7.08,.29,.29));
 civicLots.push(offset(inn,8.73,10.27,4.66,.25),offset(inn,-8.42,9.74,3.46,.77));
+for(const s of [-1,1]) civicLots.push(offset(forge,s*5.4,5.8,.2,.2));
+civicLots.push(offset(forge,3.2,4.4,.76,.64),offset(forge,-3.1,3.67,1.3,.22));
 export const civicPaths=[
   // The broad gravel standing on both verges of the high road (V).
   [17,[[368,480],[397,488],[434,502]]],
@@ -40,8 +43,9 @@ export const civicPaths=[
   [2.1,[[431,503],[440,497]]],[2.5,[[567,558],[583,539]]],
   [2.3,[[645,614],[659,592]]],[1.6,[[597,487],[606,488],[627,495]]],
   // Follow the front round to the house steps, with a separate branch to the surgery.
-  [1.7,[surgeryFork,[736,632],[744,636],[749,637],[752,637],[754,635]]],
-  [1.7,[surgeryFork,[731,624],[734,620],[737,618],[739,618],[742,619]]]
+  // Both walks meet the outer step, 68 cm short of the wall.
+  [1.7,[surgeryFork,[736,632],[744,636],[749,637],[752,637],[753.12,636.64]]],
+  [1.7,[surgeryFork,[731,624],[734,620],[737,618],[739,618],[740.81,618.12]]]
 ].map(([width,p])=>[p.map(q=>village(...q)),width]);
 // Wear under the verandah, and the cart track followed by the maid
 // through the open gateway to the kitchen yard.
@@ -122,16 +126,112 @@ export function buildCivic(tree,terrain,frame) {
     g.block(0,3.54,0,9.5,.31,7.6,timber);
   }
 
+  const iron=0x403e37;
   function drawWell(lot,terrain,r) {
-    const [x,z]=lot,y=terrain(x,z);
-    ring(x,y-.3,z,r,.93,r,stone,20);
-    ring(x,y+.63,z,r+.04,.17,r+.04,0xe5d7b9,20);
-    ring(x,y+.81,z,r-.24,.015,r-.24,0x263937,20);
-    for(const s of [-1,1]) box(x,y+.7,z+s*(r-.1),.18,1.88,.18,timber);
-    box(x,y+2.52,z,.22,.21,r*2+.53,oak);
-    box(x,y+.8,z,.036,1.8,.036,0xbaa475);
-    ring(x+.25,y+.82,z+r-.25,.15,.33,.21,oak,9);
-    ring(x+.25,y+1.14,z+r-.25,.211,.04,.211,0x372e26,9);
+    const {p,block,roof}=local(lot,terrain),covered=lot===well;
+    // Leave the shaft open inside the coping. Stagger the joints and
+    // darken the buried courses towards the standing water.
+    const inner=r-.29,N=covered?18:12;
+    const point=(i,h,R)=>p(R*Math.cos(i*TAU/N),h,R*Math.sin(i*TAU/N));
+    surface(51);
+    for(let j=0;j<5;j++) for(let i=0;i<N;i++) {
+      const a=i+.5*(j%2),b=a+1,y=j*.2-.19,R=j===4?r:r-.055;
+      const c=tint(j===4?0xcabfa7:stone,.83+.035*((7*i+3*j)%6));
+      quad(point(a,y,R),point(b,y,R),point(b,y+.2,R),point(a,y+.2,R),c);
+      quad(point(a,y,inner),point(b,y,inner),point(b,y+.2,inner),point(a,y+.2,inner),tint(c,.28+j*.09));
+      if(j===4) quad(point(a,.81,R),point(b,.81,R),point(b,.81,inner),point(a,.81,inner),c);
+    }
+    surface(0);
+    ring(...p(0,.045,0),inner+.01,.01,inner+.01,0x1e2c29,N);
+    const span=r-.17;
+    surface(52);
+    for(const s of [-1,1]) {
+      block(s*span,.8,0,.17,covered?1.76:1.02,.19,timber);
+      block(s*span,1.46,0,.19,.24,.25,oak);
+      if(covered) block(s*span,2.4,0,.16,.15,2.94,oak);
+    }
+    if(covered) {
+      block(0,2.47,0,3.42,.14,.16,timber);
+      roof(0,2.55,0,3.84,3.28,1.09,3.78,.06,shingle,false,42);
+      for(const s of [-1,1]) tri(p(s*1.8,2.55,-1.51),p(s*1.8,2.55,1.51),p(s*1.8,3.6,0),timber);
+    }
+    const axle=(u,t,R)=>p(u,1.59+Math.sin(t)*R,Math.cos(t)*R);
+    for(let i=0;i<12;i++) {
+      const a=i*TAU/12,b=a+TAU/12;
+      const band=(u,v,R,c)=>quad(axle(u,a,R),axle(v,a,R),axle(v,b,R),axle(u,b,R),c);
+      band(-span,span,.117,tint(oak,.76+.06*(i%4)));
+      band(-.17,.17,.136,0xb39a72);
+    }
+    surface(0);
+    register(p(0,1.4,0),1.3,()=>{
+      surface(0);
+      for(let j=-5;j<=5;j++) for(let i=0;i<12;i++) {
+        const winding=(k,d)=>axle((j+k/12)*.031+d,k*TAU/12,.141);
+        quad(winding(i,0),winding(i,.023),winding(i+1,.023),winding(i+1,0),0xd3b784);
+      }
+      const bail=t=>p(-.32+.18*Math.cos(t),1.19+.24*Math.sin(t),.53);
+      for(let i=0;i<10;i++) {
+        const a=bail(i*Math.PI/10),b=bail((i+1)*Math.PI/10);
+        quad(a,b,[b[0],b[1],b[2]+.017],[a[0],a[1],a[2]+.017],iron);
+      }
+    });
+    block(0,.09,.13,.027,1.5,.027,0xb39a72);
+    block(span+.13,1.55,0,.28,.08,.08,iron);
+    block(span+.25,1.24,0,.055,.38,.061,iron);
+    block(span+.36,1.24,0,.24,.059,.062,oak);
+    // A pair of removable boards for setting down a full pail.
+    for(const v of [.43,.63]) block(0,.81,v,2*r-.34,.064,.19,timber);
+    ring(...p(-.32,.875,.53),.135,.34,.188,oak,11);
+    for(const [h,R] of [[.917,.15],[1.15,.187],[1.216,.163]])
+      ring(...p(-.32,h,.53),R,.021,R,iron,11);
+  }
+
+  function smithBay({p,block}) {
+    // Align the shelter with the existing double doors. The ground
+    // drops over half a metre between the two footings.
+    surface(52);
+    for(const s of [-1,1]) {
+      block(s*5.4,-.65,5.8,.2,3.26,.2,timber);
+      block(s*5.4,2.48,4.53,.18,.15,2.87,oak);
+      const x=s*5.4;
+      quad(p(x,1.81,5.72),p(x,2.48,4.94),p(x,2.48,5.15),p(x,2,5.72),timber);
+    }
+    block(0,2.57,5.8,11.4,.19,.22,timber);
+    surface(42);
+    for(let i=0;i<7;i++) {
+      const a=3.26+i*.42,b=a+.46,h=3.24-i*.072;
+      quad(p(-5.86,h,a),p(5.86,h,a),p(5.86,h-.062,b),p(-5.86,h-.062,b),tint(shingle,.87+.04*(i%3)));
+    }
+    surface(52);
+    block(0,2.67,6.22,11.74,.09,.1,oak);
+    // Hung by the toes on pegs beside the doors.
+    block(2.44,1.65,3.37,1.24,.15,.12,timber);
+    register(p(2.44,1.55,3.5),1,()=>{
+      surface(0);
+      for(let j=0;j<4;j++) {
+        const x=2.02+j*.28;
+        block(x,1.68,3.48,.026,.026,.16,iron);
+        const shoe=(t,R)=>p(x+R*Math.sin(t),1.61+R*1.27*Math.cos(t),3.49);
+        for(let i=-5;i<5;i++) {
+          const a=i*.46,b=a+.46;
+          quad(shoe(a,.091),shoe(a,.064),shoe(b,.064),shoe(b,.091),0x363433);
+        }
+      }
+    });
+    // Stump, stepped anvil and tapered horn, with an iron tyre
+    // awaiting fitting against the opposite jamb.
+    ring(...p(3.2,-.45,4.4),.34,1,.28,timber,11);
+    surface(0);
+    block(3.2,.55,4.4,.55,.095,.36,iron);
+    block(3.2,.64,4.4,.27,.18,.23,iron);
+    block(3.2,.81,4.4,.64,.085,.23,0x575854);
+    for(const s of [-1,1]) tri(p(2.88,.89,4.4+s*.11),p(2.88,.79,4.4+s*.11),p(2.58,.89,4.4),iron);
+    tri(p(2.88,.895,4.29),p(2.88,.895,4.51),p(2.58,.89,4.4),0x73736b);
+    const rim=(a,t)=>p(-3.1+.64*Math.cos(a),.84+.64*Math.sin(a),3.65-.12*Math.sin(a)+t);
+    for(let i=0;i<24;i++) {
+      const a=i*TAU/24,b=a+TAU/24;
+      quad(rim(a,0),rim(b,0),rim(b,.085),rim(a,.085),iron);
+    }
   }
 
   // Light carts on the two verges, with open spoked wheels and long shafts.
@@ -152,10 +252,28 @@ export function buildCivic(tree,terrain,frame) {
       }
       block(s*.96,.52,0,.23,.21,.21,timber);
     }
-    if(index%3===0) for(let j=0;j<4;j++)
-      ring(...p((j%2-.5)*.64,.8,j<2?-.5:.35),.34,.63,.26,0xceb98b,7,1.27);
-    if(index%3===1) for(let j=0;j<2;j++)
-      ring(...p(0,.8,j-.54),.42,.82,.42,timber,10);
+    // Retain the cart material tag on every load so that goods leave
+    // the square with their owner when the market mask changes.
+    if(index%5===0) for(let j=0;j<4;j++) {
+      const u=(j%2-.5)*.64,v=j<2?-.55:.42;
+      ring(...p(u,.79,v),.27,.54,.32,0xbca57e,7,1.23);
+      ring(...p(u,1.33,v),.32,.17,.058,0xd0b98c,7,1.23);
+      ring(...p(u,1.5,v),.051,.073,.094,0xa18356,7);
+    }
+    if(index%5===1) for(const v of [-.54,.54]) {
+      ring(...p(0,.79,v),.35,.41,.423,wood,10);
+      ring(...p(0,1.2,v),.423,.4,.35,wood,10);
+      for(const h of [.88,1.47]) ring(...p(0,h,v),.38,.045,.38,iron,10);
+    }
+    if(index%5===2) for(let j=0;j<9;j++) {
+      const u=(j%3-1)*.37,h=.79+Math.floor(j/3)*.147;
+      block(u,h,(j%4)*.05, .34,.147,2.27-j*.036,tint(oak,1.14+.055*(j%4)));
+    }
+    if(index%5===3) for(const v of [-.74,0,.74]) {
+      ring(...p(0,.79,v),.34,.52,.54,0xb8955a,10,.62);
+      ring(...p(0,1.31,v),.55,.05,.55,0x886134,10,.62);
+      ring(...p(0,1.361,v),.49,.01,.49,0x533c28,10,.62);
+    }
   }
 
   function grounds(tree,terrain) {
@@ -235,13 +353,32 @@ export function buildCivic(tree,terrain,frame) {
   house(cottage,terrain,0xded2aa,shingle,3.22,5);
   const officeFrame=house(office,terrain,0xe9d6b1,shingle,3.47,5);
   board(officeFrame,0,3.8,2.733,'GMINA',1.74);
+  // Pinned sheets beside the council door, clear of the first window.
+  {
+    const {p,block}=officeFrame;
+    surface(52);
+    block(-1.93,1.17,3.87,1.31,.95,.11,timber);
+    block(-1.93,2.1,3.94,1.46,.083,.3,oak);
+    surface(0);
+    for(let i=0;i<3;i++) {
+      const x=-2.32+i*.39,h=1.39+.052*(i%2);
+      block(x,h,3.935,.34,.51,.013,[0xd7c392,0xede0bd,0xcabc99][i]);
+      register(p(x,h+.25,3.96),.4,()=>{
+        surface(0);
+        for(let k=0;k<10;k++) {
+          const y=h+.453-k*.04,w=k===0?.087:k===9?.053:.123+.015*Math.sin(k+i);
+          quad(p(x-w,y,3.946),p(x+w,y,3.946),p(x+w,y+.009,3.946),p(x-w,y+.009,3.946),0x74654d);
+        }
+        ring(...p(x+.086,h+.065,3.95),.019,.025,.019,0x904439,7);
+      });
+    }
+  }
   bench(officeFrame,-5,4.56,3.5);
   const smith=house(forge,terrain,0xb49472,0x554b43,3.39,3);
   smith.block(-4.3,2.91,-.51,1.57,4.05,1.38,0x804630);
   smith.block(-4.3,6.85,-.51,1.78,.25,1.6,stone);
   hearth(smith.p(-4.3,7.10,-.51),'forge');
-  smith.block(3.2,.13,4.4,.62,.56,.58,timber);
-  smith.block(3.2,.67,4.4,1.03,.29,.41,0x373933);
+  smithBay(smith);
   for(const lot of yard.slice(1)) house(lot,terrain,oak,shingle,3.23,1,'barn');
   drawWell(well,terrain,1.65);
   drawWell(pump,terrain,.95);
