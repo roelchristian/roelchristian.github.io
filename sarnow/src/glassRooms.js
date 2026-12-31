@@ -124,33 +124,184 @@ function rosette(p,r,rand) {
     }
   }
 }
+// A short, pleated fan and a tall pinnate palm alternate around the dome.
+// Both lean towards its light. Keep the outermost leaves below the drum.
+function fan(p,a,slope,size,colour) {
+  const foot=point(p,a,.78*size,.74*size*slope);
+  rod(p,foot,.027,0x85844a);
+  const v=(j,t,lift=0)=>{
+    const angle=(j-10)*.107;
+    return point(foot,a,size*t*cos(angle),size*t*(slope-.63*t-.27*Math.abs(angle)+lift),
+      size*t*sin(angle));
+  };
+  for(let j=0;j<20;j++) {
+    const l=.67+.18*cos((j-10)*.23),tip=v(j+.44,1+.059*sin(31*j+a),-.049);
+    const A=v(j,l),B=v(j+.5,l,.076),C=v(j+1,l);
+    tri(foot,A,B,colour);tri(foot,B,C,tint(colour,.68));
+    tri(A,B,tip,tint(colour,1.14));tri(B,C,tip,tint(colour,.84));
+  }
+}
+
+function fern(p,a,r,c) {
+  const stem=t=>point(p,a,t*r,r*t*(1.8-1.33*t));
+  for(let i=0;i<8;i++) {
+    const t=i/8,m=stem(t),q=stem(t+.125);
+    rod(m,q,.008,0x778143);
+    if(!i) continue;
+    for(const k of [-1,1]) {
+      const u=.169*r*sin(2.98*t+.37);
+      const b=point(m,a,.096*r,.025,k*u*.61),tip=point(m,a,.152*r,-.054,k*u);
+      tri(m,b,tip,c);tri(b,q,tip,tint(c,.76));
+    }
+  }
+}
+
+// Broad leaves unfurl from a sheathing base. A few margins split along
+// a lateral vein on the old, lower blades.
+function broadLeafClump(p,angle,scale,rand) {
+  for(let i=0;i<9;i++) {
+    const a=angle+2.4*i,span=scale*(.34+i*.079),rise=scale*(1.52-.091*i+.2*rand());
+    const c=tint(i%3?0x315e38:0x47743e,1.17-.023*i+.13*rand());
+    const base=point(p,a,.22*span,.62*rise);
+    rod(p,base,.023*scale,0x758446);
+    const blade=(t,k)=>point(base,a,t*span,rise*t*(1.23-.68*t)-Math.abs(k)*.065*scale*sin(t*3.14),
+      k*scale*(.017+.169*sin(t*3.12)));
+    for(let j=0;j<7;j++) {
+      const t=j/7,v=(j+1)/7;
+      for(const side of [-1,1]) {
+        const split=i>=5 && (i+j+side)%4===0 && j<6;
+        quad(blade(t,0),blade(t,side),blade(v-(split?.027:0),side),blade(v,0),side>0?c:tint(c,.82));
+      }
+      rod(blade(t,0),blade(v,0),.007,0x93a85b);
+    }
+  }
+}
+
+function collectionBed(b,y) {
+  const {x,z,variant}=b,dx=Math.sign(-54-x),dz=Math.sign(49.5-z);
+  const rng=randomStream(Math.round(z*881+x*51));
+  for(const k of [-1,1]) {
+    const p=[x+dx*(k<0?1.08:-.97),y+.463,z+dz*(k<0?-.92:1.18)];
+    broadLeafClump(p,k*1.38,k<0?1.21:.96,rng);
+  }
+  for(const k of [-1,1]) {
+    box(x+k*2.323,y+.176,z,.018,.096,4.62,0xb29d7e);
+    box(x,y+.176,z+k*2.323,4.62,.096,.018,0xb29d7e);
+    for(let j=-3;j<=3;j++) {
+      box(x+k*2.347,y+.318,z+j*.66,.03,.133,.011,0xb7ab93);
+      box(x+j*.66,y+.318,z+k*2.347,.011,.133,.03,0xb7ab93);
+    }
+  }
+  // Enamel plant label on a slender iron stake facing the cross walk.
+  const X=x+dx*1.98,Z=z+dz*1.51;
+  ring(X,y+.46,Z,.013,.472,.013,iron,6);
+  const face=(u,v,r=0)=>[X+dx*(.065-.11*v+r),y+.864+.113*v,Z+u];
+  quad(face(-.149,0),face(.149,0),face(.149,1),face(-.149,1),0x253c36);
+  for(let j=0;j<2;j++) for(let i=0;i<(variant?4:3);i++) {
+    const u=-.11+.057*i,v=.33+.34*j;
+    quad(face(u,v,.002),face(u+.044,v,.002),face(u+.044,v+.054,.002),face(u,v+.054,.002),cream);
+  }
+}
+
+function collectionFinish(b,y) {
+  const {x,z,kind,variant}=b;
+  const rng=randomStream(Math.round(x*119+z*1027));
+  if(kind==='palm') {
+    surface(0);
+    for(let i=0;i<9;i++) {
+      const a=i*2.4,p=point([x,y+.469,z],a,1.69+.23*rng(),0);
+      for(let j=0;j<3;j++) fern(p,a-.85+j*.91,.48+.43*rng(),tint(0x639448,.64+.49*rng()));
+    }
+    // Old petiole bases form overlapping diamonds on the lower stem.
+    const h=variant?7.65+.27*sin(z):5.51+.37*cos(x),a=Math.atan2(49.5-z,-54-x);
+    for(let j=1;j<14;j++) for(let i=0;i<11;i++) {
+      const t=j*.029,phi=(i+j*.5)*TAU/11;
+      const q=(v,du,r)=>{
+        const u=t+v,base=point([x,y+.46,z],a,(variant?1.27:.58)*u*u,h*u,.083*sin(4*u));
+        return point(base,phi+du,.24-.101*u+.196*Math.exp(-u*19)+r,0);
+      };
+      const c=tint(0x785133,.88+.27*rng());
+      tri(q(-.017,0,.002),q(0,-.27,.003),q(.01,0,.038),c);
+      tri(q(-.017,0,.002),q(0,.27,.003),q(.01,0,.038),tint(c,1.24));
+    }
+  } else if(kind==='tub') {
+    // Both seasonal arrangements occupy the same oak runners.
+    surface(101);
+    for(let i=0;i<18;i++) {
+      const a=i*TAU/18;
+      const edge=(r,t,h)=>point([x,y+.16,z],a,r,h,t);
+      quad(edge(.375,0,.083),edge(.375,.008,.083),edge(.443,.008,.882),edge(.443,0,.882),0x34413b);
+      if(i%3===0) for(const h of [.694,.865]) {
+        const r=h>.8?.463:.443;
+        quad(edge(r,-.012,h),edge(r,.012,h),edge(r,.012,h+.017),edge(r,-.012,h+.017),0x927e52);
+      }
+    }
+    surface(107);
+    for(let i=0;i<9;i++) {
+      const p=point([x,y+1.06,z],i*2.4,.049,.021);
+      rod(p,point(p,i*2.4,.14+.12*rng(),-.023),.014,0x71583e);
+    }
+    surface(102);
+    for(let i=0;i<5;i++) fern([x,y+.883,z],i*2.4,.46+.17*rng(),0x497844);
+  } else if(kind==='stage') {
+    surface(0);
+    for(let i=0;i<8;i++) {
+      const X=x-variant*.473,Z=z-b.d/2+.29+i*.565;
+      for(let j=0;j<3;j++) fern([X,y+.753,Z],variant>0?2.45+.69*j:-.7+.69*j,.34+.13*rng(),0x548048);
+    }
+  }
+  surface(0);
+}
+
 function palmBed({x,z,w,d,variant},y,rand) {
+  const a0=Math.atan2(49.5-z,-54-x),h=variant?7.65+.27*sin(z):5.51+.37*cos(x);
   box(x,y,z,w,.39,d,stone);
+  box(x,y+.073,z,w+.04,.084,d+.04,0x9c886c);
   box(x,y+.32,z,w+.07,.13,d+.07,cream);
   box(x,y+.45,z,w-.27,.018,d-.27,0x493726);
-  for(let i=0;i<19;i++) {
+  for(let i=0;i<16;i++) {
+    const a=i*2.4,p=point([x,y+.46,z],a,.68+rand()*1.15,0);
+    if(i%3) rosette(p,.36+.45*rand(),rand);
+    else for(let j=0;j<5;j++) fern(p,a+j*2.4,.62+.4*rand(),0x426135);
+  }
+  const axis=t=>point([x,y+.46,z],a0,(variant?1.27:.58)*t*t,h*t,.083*sin(4*t));
+  const bark=(i,t,r)=>point(axis(t),TAU*i/12,r,0);
+  const turns=variant?32:24;
+  for(let j=0;j<turns;j++) {
+    const t=j/turns,r=.24-.101*t+.196*Math.exp(-t*19)+.058*t**7;
+    for(let i=0;i<12;i++) {
+      const c=tint(variant?0x826341:0x80674f,.83+.15*sin(i*7+j*2.43));
+      for(const [a,b,R,S,col] of [[0,.84,r,r-.027,c],[.84,1,r-.027,r-.004,tint(c,1.24)]])
+        quad(bark(i,(j+a)/turns,R),bark(i+1,(j+a)/turns,R),
+          bark(i+1,(j+b)/turns,S),bark(i,(j+b)/turns,S),col);
+    }
+  }
+  for(let i=0;i<11;i++) {
     const a=i*2.4;
-    rosette(point([x,y+.46,z],a,.65+rand()*1.24,0),.55+.6*rand(),rand);
+    rod(point(axis(.018),a,.222,.147),point(axis(0),a,.49+.32*rand(),.003),.048,shadow);
+    const end=point(axis(.971),a,.277,.26*rand());
+    rod(axis(.925+i*.004),end,.061,0x846841);
   }
-  const h=variant?8.14:6.16;
-  for(let i=0;i<28;i++) {
-    const r=.25-i*.003;
-    ring(x,y+.46+h*i/28,z,r,h/28,r-.032,i%2?0x755a3c:0x806a46,10);
-  }
-  const p=[x,y+h+.46,z];
-  for(let i=0;i<19;i++) {
-    const a=i*2.4+.25*rand(),r=1.32+i*.085,up=3.14-i*.14;
-    const at=t=>point(p,a,r*t,t*(up+2.15-3.36*t));
-    const c=tint(0x3b6741,.78+.52*rand());
-    for(let j=0;j<14;j++) {
-      const q=at(j/14),v=at((j+1)/14);
-      rod(q,v,.039-.0021*j,0x78803c);
+  const p=axis(1);
+  for(let i=0;i<(variant?21:17);i++) {
+    const a=i*2.4+.23*rand(),c=tint(variant?0x356642:0x53724a,1.25-i*.017+.18*rand());
+    if(!variant) {
+      fan(p,a,1.43-.101*i,1.04+.19*rand(),c);
+      continue;
+    }
+    const r=1.32+i*.084,up=3.32-i*.147;
+    const at=t=>point(p,a,r*t,t*(up+1.87-3.45*t),.097*sin(t*4+i)*t);
+    for(let j=0;j<17;j++) {
+      const q=at(j/17),v=at((j+1)/17);
+      rod(q,v,.042-.0022*j,0x839049);
       if(j<2) continue;
-      const l=Math.sin(j*.215)*.78;
       for(const k of [-1,1]) {
-        const tip=point(q,a,l*.59,-l*(.32+.19*rand()),k*l);
-        const mid=point(q,a,l*.31,.08,k*l*.49);
-        tri(q,mid,tip,c);tri(v,mid,tip,tint(c,.8));
+        const l=sin((j-.4)*.184)*(.61+.22*rand());
+        const mid=point(q,a,l*.26,.023,k*l*.54);
+        const tip=point(q,a,l*.54,-l*(.32+.24*rand()),k*l);
+        const fold=point(mid,a,.073,.023);
+        tri(q,mid,tip,c);tri(q,fold,tip,tint(c,.74));
+        tri(q,v,fold,tint(c,.92));tri(mid,fold,tip,tint(c,1.11));
       }
     }
   }
@@ -875,7 +1026,7 @@ export function buildGardenRooms(terrain) {
     const y=terrain(s.x,s.z)+s.lift+.008;
     surface(0);
     switch(kind) {
-      case 'palm': palmBed(b,y,rand); break;
+      case 'palm': palmBed(b,y,randomStream(Math.round(x*271+z*903))); collectionBed(b,y); break;
       case 'tub':
         // Oak runners remain in the galleries when the tubs go outside.
         for(const k of [-1,1]) box(x+k*.29,y,z,.14,.13,1.06,shadow);
@@ -895,6 +1046,8 @@ export function buildGardenRooms(terrain) {
 export function gardenCloseWork(terrain) {
   for(const b of fittings) {
     const {site,x,z,kind}=b,y=terrain(site.x,site.z)+site.lift+.008;
+    if(site.key==='palm' && kind==='palm' || site.key==='wing' && (kind==='tub'||kind==='stage'))
+      register([x,y+1.4,z],kind==='palm'?3.6:kind==='stage'?2.7:1.6,()=>collectionFinish(b,y));
     if(kind==='vine'||kind==='peach')
       register([x,y+1.25,z],3.89,()=>fruitFinish(b,y,false),()=>fruitFinish(b,y,true));
   }

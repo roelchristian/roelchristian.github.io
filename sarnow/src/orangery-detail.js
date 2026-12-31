@@ -49,6 +49,20 @@ export function buildGlass() {
     const {site:s,x,z,w,d}=b;
     if(s.key==='wing' || s.key==='palm' || s.key==='vine'||s.key==='peach') {
       const y=terrain(s.x,s.z),low=s.h<2?.51:.84;
+      // Split at the glazing bars, including the short lights against a jamb.
+      if(s.key==='palm'||s.key==='wing') {
+        const wing=s.key==='wing',along=w>d,length=Math.max(w,d),centre=along?s.x:s.z;
+        const start=(along?x:z)-length/2,stop=start+length;
+        const rails=wing?(along?[.84,1.77,2.72,3.67,4.62,5.63]:[.84,1.79,2.71,3.63,4.56,5.63]):
+          [.84,1.65,2.43,3.21,3.99,4.77,5.55,6.33,7.11,7.89,8.66];
+        const cuts=[start];
+        for(let t=centre+Math.ceil((start-centre+.001)*2)/2;t<stop-.001;t+=.5) cuts.push(t);
+        cuts.push(stop);
+        const at=(i,j)=>[along?cuts[i]:x,y+rails[j],along?z:cuts[i]];
+        for(let i=1;i<cuts.length;i++) for(let j=1;j<rails.length;j++)
+          quad(at(i-1,j-1),at(i,j-1),at(i,j),at(i-1,j),tint(0x98b7b1,.941+.107*rand()));
+        continue;
+      }
       const count=Math.ceil(Math.max(w,d)),rows=Math.ceil(s.h-low);
       const p=(i,j)=>[x+(w>d?w*(i/count-.5):0),y+low+(s.h-low)*j/rows,z+(d>w?d*(i/count-.5):0)];
       for(let i=0;i<count;i++) for(let j=0;j<rows;j++)
@@ -63,8 +77,9 @@ export function buildGlass() {
     const wing=s.key==='wing',eave=wing?5.92:1.48,rise=wing?2.04:1.44;
     for(const side of [-1,1]) {
       const roof=(u,t)=>[s.x+side*(s.w/2+(wing?.25:.1)-(wing?5.87:3.6)*t),y+eave+t*rise,s.z+u];
-      for(let i=-s.d/2;i<s.d/2;i+=.5)
-        quad(roof(i,0),roof(i+.5,0),roof(i+.5,1),roof(i,1),tint(0x98b7bb,.95+.09*rand()));
+      const rows=wing?4:1;
+      for(let i=-s.d/2;i<s.d/2;i+=.5) for(let j=0;j<rows;j++)
+        quad(roof(i,j/rows),roof(i+.5,j/rows),roof(i+.5,(j+1)/rows),roof(i,(j+1)/rows),tint(0x98b7bb,.95+.09*rand()));
       if(wing && side!==Math.sign(s.z-cz)) continue;
       const z=s.z+side*s.d/2;
       if(wing) tri([s.x-6.7,y+eave,z],[s.x+6.7,y+eave,z],[s.x,y+8.24,z],0x8baaae);
@@ -91,6 +106,70 @@ export function buildGlass() {
     }
     const top=s.h<2?2.58:s.h;
     quad(at(-a,h),at(a,h),at(a,top),at(-a,top),0x91b4b3);
+  }
+}
+
+// The tie beams take the thrust of the paired principal rafters. The
+// shallow scrolls occupy the triangular space above the springing.
+function roofBay(x,y,z) {
+  const beam=(a,h,b,t,w,col)=>{
+    const l=Math.hypot(b-a,t-h),u=w*(h-t)/l,v=w*(b-a)/l;
+    const p=(r,s,k)=>[x+r+u*s,y+k+v*s,z];
+    for(const side of [-1,1]) {
+      const q=(r,s,k)=>{const point=p(r,s,k);point[2]+=side*.052;return point;};
+      quad(q(a,-1,h),q(a,1,h),q(b,1,t),q(b,-1,t),col);
+    }
+    for(const sign of [-1,1])
+      quad([x+a+u*sign,y+h+v*sign,z-.052],[x+a+u*sign,y+h+v*sign,z+.052],
+        [x+b+u*sign,y+t+v*sign,z+.052],[x+b+u*sign,y+t+v*sign,z-.052],tint(col,.74));
+  };
+  for(const k of [-1,1]) {
+    beam(k*6.5,5.754,k*.86,7.722,.079,iron);
+    beam(k*3.68,5.601,0,7.572,.036,sage);
+    beam(k*3.68,5.601,k*3.68,6.764,.033,iron);
+    beam(k*6.43,4.394,k*5.072,5.55,.057,iron);
+    for(const [a,h] of [[6.41,4.409],[5.12,5.547],[3.68,5.59],[3.68,6.744]]) {
+      box(x+k*a,y+h-.112,z,.212,.224,.143,iron);
+      for(const s of [-1,1]) box(x+k*a,y+h+s*.064,z,.041,.034,.166,bronze);
+    }
+    let a=5.37,h=5.53;
+    for(let i=0;i<=16;i++) {
+      const t=i*.417,r=.366-.018*i,b=5.984+r*Math.sin(t),v=5.224+r*Math.cos(t);
+      beam(k*a,h,k*b,v,.021,0x426157);
+      a=b;h=v;
+    }
+  }
+  box(x,y+5.47,z,.26,.22,.19,bronze);
+  box(x,y+7.527,z,.224,.416,.187,iron);
+}
+
+// Deep ribs and the compression ring are visible on the inside of the
+// dome. Narrow cover strips protect the edges of the outer sheets.
+function domeFrame(y) {
+  const p=(...args)=>dome(y,...args);
+  for(let i=0;i<48;i++) {
+    const main=i%4===0;
+    for(let j=0;j<10;j++) {
+      if(main) {
+        for(const k of [-1,1]) {
+          const n=i+k*.045;
+          quad(p(n,j,-.028),p(n,j+1,-.028),p(n,j+1,-.21),p(n,j,-.21),iron);
+        }
+        quad(p(i-.092,j,-.209),p(i+.092,j,-.209),p(i+.092,j+1,-.209),p(i-.092,j+1,-.209),sage);
+        if(j%2===0) {
+          quad(p(i-.156,j,-.222),p(i+.156,j,-.222),p(i+.156,j+.165,-.222),p(i-.156,j+.165,-.222),bronze);
+        }
+      }
+      if(j%2===0) quad(p(i,j,-.038),p(i+1,j,-.038),p(i+1,j,-.132),p(i,j,-.132),0x3e5a50);
+    }
+    quad(p(i,0,-.28),p(i+1,0,-.28),p(i+1,.25,-.28),p(i,.25,-.28),iron);
+    if(main) {
+      const a=i*TAU/48;
+      const f=wall(cx+7.76*Math.cos(a),y,cz+7.76*Math.sin(a),a);
+      f.block(0,9.066,.071,.43,.194,.398,sage);
+      f.block(0,9.197,.046,.487,.072,.43,bronze);
+      for(const k of [-1,1]) f.block(.134*k,9.105,-.132,.044,.045,.041,gold);
+    }
   }
 }
 
@@ -128,6 +207,19 @@ function gallery(y,side,rand) {
     block(0,.714,.121,23.87,.124,.212,light);
     surface(0);
     block(0,5.667,.249,24.26,.111,.14,sage);
+    // The glass returns into the rebate on both sides of each upright.
+    for(let j=0;j<8;j++) {
+      const u=j*3-10.5;
+      block(u,4.514,-.074,2.944,.072,.095,iron);
+      for(let i=-2;i<=2;i++) block(u+i*.5,.843,-.031,.026,3.678,.053,sage);
+      for(const h of [1.79,2.71,3.63]) block(u,h,-.047,2.966,.028,.051,sage);
+      for(const k of [-1,1]) {
+        block(u+k*1.39,4.484,-.049,.168,.131,.188,iron);
+        block(u+k*1.39,4.537,-.153,.045,.045,.038,bronze);
+      }
+    }
+    block(0,5.767,.307,24.24,.041,.228,0x637570);
+    block(0,5.797,.402,24.24,.102,.036,iron);
     // Principal rafters, intermediate glazing bars and ridge ventilator.
     const roof=(u,t,d=0)=>p(u,5.92+2.04*t+d,.25-5.87*t);
     for(let i=-24;i<24;i++) {
@@ -155,6 +247,7 @@ function gallery(y,side,rand) {
   for(let i=1;i<=5;i++) for(const k of [-1,1])
     block(k*(i<3?3.82:3.25),.82+i*.95,0,i<3?5.36:6.5,.061,.122,sage);
   for(let i=-3;i<=3;i++) {
+    roofBay(x,y,z+i*3);
     box(x,y+5.53,z+i*3,13,.105,.13,iron);
     box(x,y+5.61,z+i*3,.09,2.35,.09,sage);
   }
@@ -234,6 +327,16 @@ function palmHouse(y) {
     }
     for(const [h,w,l,col] of [[8.66,.36,.24,iron],[8.9,.55,.18,light],[9.08,.34,.17,sage]])
       block(0,h,0,16+w,l,w,col);
+    // Paired flange and step moulding around the underside of the drum.
+    block(0,8.594,-.196,16.04,.102,.197,iron);
+    block(0,8.685,-.272,16.08,.079,.127,bronze);
+    for(let i=-3;i<=3;i++) {
+      block(i*2,7.45,-.111,.168,1.149,.125,iron);
+      block(i*2,8.315,-.155,.265,.161,.217,sage);
+      block(i*2,8.452,-.161,.357,.15,.266,iron);
+      for(const sign of [-1,1])
+        bar([i*2,7.61],[i*2+sign*.86,8.631],.058,-.135,iron);
+    }
     // Pendentives close the four corners beneath the circular drum.
     const edge=i=>face.p(8*Math.sin(i*TAU/48),9.24,8*Math.cos(i*TAU/48)-8);
     for(const k of [-1,1]) {
@@ -251,6 +354,7 @@ function palmHouse(y) {
       quad(p(i,j,lift),p(i+1,j,lift),p(i+1,j+.065,lift),p(i,j+.065,lift),iron);
     }
   }
+  domeFrame(y);
   const cap=(h,r,l,t,col)=>ring(cx,y+h,cz,r,l,t,col,24);
   cap(15.77,1.92,.16,1.92,iron);
   cap(15.93,1.74,.61,1.74,0xadc5be);

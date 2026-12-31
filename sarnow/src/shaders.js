@@ -917,7 +917,7 @@ void main(){
   float type=round(pigment.a);
   float snow=cycle.w;
   float wetness=interior.w==0.?weatherFx.y:0.;
-  float pools=0.,pathCover=0.;
+  float pools=0.,pathCover=0.,glassFilm=0.;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
   // Work in the Seehaus axes for the joint courses, paving and folded
   // roof sheets, and leave the actual world-space light direction intact.
@@ -1265,6 +1265,25 @@ void main(){
     // Slight waviness in the panes breaks up the reflected skyline.
     vec2 q=pos.xz+pos.y*vec2(.31,.67);
     reflected.y+=.022*(noise(q*2.)-.5)+.009*tex;
+    // Rolled panes in the winter gardens. The colour of each sheet
+    // seeds a small difference in the angle of its reflected skyline.
+    if(pos.x> -63. && pos.x< -45. && pos.z>17. && pos.z<82. && d<58.) {
+      float nearPane=1.-smoothstep(22.,58.,d);
+      float seed=fract(pigment.g*167.3);
+      vec2 uv=abs(N.y)>.45?pos.xz:vec2(abs(N.x)>.5?pos.z:pos.x,pos.y);
+      float ripple=noise(uv*vec2(13.,1.6)+seed*17.);
+      reflected.y+=nearPane*(.043*(seed-.5)+.032*(ripple-.5));
+      reflected.x+=nearPane*.015*(ripple-.5);
+      float chill=clamp(.11+.49*rime+.31*front.y+.23*front.z,0.,1.);
+      float lower=1.-smoothstep(21.58,23.47,pos.y);
+      float run=noise(uv*vec2(71.,3.5)+ripple*.59);
+      glassFilm=nearPane*chill*(.27*lower+.058+.11*smoothstep(.63,.88,run));
+      if(detailed && d<16.) {
+        float drops=noise(uv*vec2(143.,102.)+seed);
+        glassFilm+=.19*chill*smoothstep(.71,.91,drops)*(1.-smoothstep(9.,16.,d));
+      }
+      base=mix(base,vec3(.79,.855,.815),glassFilm);
+    }
     float edge=1.-min(1.,abs(dot(N,ray)));
     float sky=smoothstep(-.12,.14,reflected.y);
     vec3 landscape=mix(vec3(.25,.36,.30),atmosphere(reflected),sky);
@@ -1874,7 +1893,7 @@ void main(){
   float opacity=1.;
   if(type==22.) {
     float incidence=1.-abs(dot(N,normalize(view)));
-    opacity=.145+.31*incidence*incidence+.055*tex+.13*front.y;
+    opacity=.145+.31*incidence*incidence+.055*tex+.13*front.y+glassFilm;
     if(abs(N.y)>.45) opacity+=.26*snow;
   }
   color=vec4(lakeMist(mix(lit,woodlandAir(valleyAir(haze,d),pos,d,woods),mist),-view),opacity);
