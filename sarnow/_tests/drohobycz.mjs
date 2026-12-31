@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {canStand,ground,views} from '../src/estate.js';
-import {townViews,townRoads} from '../src/drohobyczPlan.js';
+import {townViews,townRoads,churchWalks,townBlocked} from '../src/drohobyczPlan.js';
 import {stationViews,stationTrees} from '../src/stationPlan.js';
 import {roadX} from '../src/regionPlan.js';
 import {toEdge} from '../src/forestPlan.js';
@@ -75,4 +75,14 @@ test('Permanent town and station geometry, streamed detail in both directions',(
   }
   render({x:0,z:0},()=>true);
   assert.equal(bytes,0);
+});
+
+test('Drohobycz parish church, subsidiary roofs and planted walks',()=>{
+  for(const [line] of churchWalks)clear(line,false);
+  clear([[4318,-10465],[4318,-10429]],true);
+  for(const [x,z] of [[4275,-10423],[4283,-10441],[4291,-10452],[4303.5,-10418.7]])
+    assert.ok(townBlocked(x,z,false));
+  // The south recess alongside the choir and the north chapel return.
+  for(const [x,z] of [[4300,-10444],[4276,-10431],[4291,-10409]])
+    assert.ok(!townBlocked(x,z,false));
 });
