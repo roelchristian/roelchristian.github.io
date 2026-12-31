@@ -174,12 +174,25 @@ export function stationPriority(ids,coordinates,anchors){
 const railPriority=stationPriority(railIds,positions,[railIds[0],railIds[4],railIds.at(-1)]);
 const regionalPriority=[...new Set([...settlements,...northStationViews.map(v=>views.indexOf(v)),...railPriority])];
 const hubs=new Set([...areas.estate.ids.filter(i=>i!==4),...regionalPriority]);
+// Keep the gate, chapel, lake house and stables ahead of minor work sites.
+const middlePriority=[0,3,21,...settlements,17,9,5,29,16,14,18,22,24,23,15];
 const estateIds=[...new Set([...areas.estate.ids,...outer])];
 export function mapDensity(span,scale) {
   if(span>=4200 || scale<.075) return {spacing:45,area:32500,limit:10,pad:12};
-  if(span>=1250 || scale<.29) return {spacing:33,area:22000,limit:14,pad:9};
-  if(span>540 || scale<.85) return {spacing:25,area:16000,limit:19,pad:6};
+  if(span>=1250 || scale<.29) return {spacing:39,area:30000,limit:12,pad:11};
+  if(span>=850 || scale<.46) return {spacing:35,area:27500,limit:13,pad:10};
+  if(span>540 || scale<.85) return {spacing:30,area:23500,limit:15,pad:8};
+  if(span>=350 || scale<1.2) return {spacing:24,area:19500,limit:19,pad:6};
   return {spacing:17,area:11500,limit:26,pad:3};
+}
+// Intermediate zoom still offers every matching entry in the directory.
+// Keep a gap between names even when many short translations would fit.
+export function labelBudget(w,h,span,density){
+  const byArea=Math.max(3,Math.floor(w*h/density.area));
+  if(span<350 || span>=4200) return Math.min(density.limit,byArea);
+  const short=Math.min(w,h);
+  const compact=span>=850?7:span>540?8:10;
+  return Math.min(density.limit,byArea,compact+Math.max(0,Math.floor((short-390)/65)));
 }
 const principal=[...areas.estate.ids,...outer,views.indexOf(lowerView),5,9,11,13,15,20,22,26,27,29];
 const local=[...new Set([...principal,...views.keys()])];
@@ -404,7 +417,9 @@ function drawRoads(ctx,centre,scale) {
 
 function context(canvas) {
   const w=canvas.clientWidth, h=canvas.clientHeight;
-  const ratio=Math.min(canvas.parentNode.id==='minimap'?2:3,window.devicePixelRatio || 1);
+  // Use one backing surface. Bound the expanded sheet to 2.5 Mpx on
+  // high-DPI phones and tablets, including the margin for short drags.
+  const ratio=Math.min(canvas.parentNode.id==='minimap'?2:Math.min(3,Math.sqrt(2500000/(w*h))),window.devicePixelRatio || 1);
   const W=Math.round(w*ratio), H=Math.round(h*ratio);
   if(canvas.width!==W || canvas.height!==H) {
     canvas.width=W;
@@ -1721,6 +1736,16 @@ export function mapFrames(paint,request=requestAnimationFrame,cancel=cancelAnima
   };
 }
 
+// Map the last raster to the current viewport, using CSS pixels throughout.
+// Do a full draw before an uncovered edge or an excessively enlarged glyph.
+export function gestureTransform(base,view,w,h,pad){
+  const k=view.scale/base.scale;
+  const x=(view.z-base.z)*view.scale,y=(base.x-view.x)*view.scale;
+  if(k>1.38 || k<.75 || Math.abs(x)+w/2>(w/2+pad)*k ||
+     Math.abs(y)+h/2>(h/2+pad)*k) return null;
+  return {x,y,k};
+}
+
 export function estateMap(camera,go,resetInput,depart,changeSetting) {
   const $=s=>document.querySelector(s);
   const mini=$('#minimap'), plan=$('#plan');
@@ -1887,7 +1912,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     // Keep matching rooms aligned when comparing two storeys. Refit a
     // different footprint, such as the bell tower or Seehaus north cellar.
     if(search.value || (camera.inSee && i===0) || old.width!==building.width || old.height!==building.height ||
-       !localPlan(building,sheet.clientWidth,sheet.clientHeight)) return centreHere(true);
+       !localPlan(building,surface.clientWidth,surface.clientHeight)) return centreHere(true);
     paint();
   }
   const maximum=()=>interior()?32:10;
@@ -2012,7 +2037,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       preview={...indoorBounds(view,false),preview:view};
     }
     const [x,z]=positions[i]||[v.x,v.z];
-    const span=v.inPalace?38:Math.max(145,Math.min(520,Math.min(sheet.clientWidth,sheet.clientHeight)/viewport.scale));
+    const span=v.inPalace?38:Math.max(145,Math.min(520,Math.min(surface.clientWidth,surface.clientHeight)/viewport.scale));
     fit({x,z,width:span,height:span});
     paint();
     card.scrollTop=0;
@@ -2124,9 +2149,9 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   }
   function fit({x,z,width,height},preset) {
     // A short phone screen temporarily folds the map under the search field.
-    const h=sheet.clientHeight || size || sheet.clientWidth;
+    const h=surface.clientHeight || size || surface.clientWidth;
     if(preset==='rail'){width*=1.08;height*=1.12;}
-    viewport={x,z,preset,scale:Math.min(sheet.clientWidth/width,h/height,maximum())};
+    viewport={x,z,preset,scale:Math.min(surface.clientWidth/width,h/height,maximum())};
   }
   function centreHere(keepFloor=false) {
     clearChoice();
@@ -2168,13 +2193,36 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     plan.showModal();
     show(name);
   }
-  const frames=mapFrames(paint);
-  function paint() {
+  const surface=sheet.parentElement;
+  let raster=null,settle=0,moving=false;
+  const frames=mapFrames(moveSheet);
+  function resetMotion(){
     frames.clear();
-    if(!plan.open||!viewport||!sheet.clientWidth) return;
+    clearTimeout(settle);
+    if(moving){
+      sheet.style.transform=labels.style.transform='';
+      moving=false;
+    }
+  }
+  function moveSheet(){
+    if(!plan.open || !viewport || !raster) return paint();
+    const {w,h,pad}=raster;
+    viewport.x=Math.max(topRail,Math.min(bottomRail,viewport.x));
+    viewport.z=Math.max(rightRail,Math.min(west,viewport.z));
+    const shift=gestureTransform(raster,viewport,w,h,pad);
+    if(!shift || raster.elevation) return paint();
+    const {x,y,k}=shift;
+    moving=true;
+    sheet.style.transform=labels.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')';
+    clearTimeout(settle);
+    if(!pointers.size) settle=setTimeout(paint,125);
+  }
+  function paint() {
+    resetMotion();
+    if(!plan.open||!viewport||!surface.clientWidth) return;
     const building=interior();
-    levels.hidden=!!building && localPlan(building,sheet.clientWidth,sheet.clientHeight);
-    const w=sheet.clientWidth,h=sheet.clientHeight;
+    levels.hidden=!!building && localPlan(building,surface.clientWidth,surface.clientHeight);
+    const w=surface.clientWidth,h=surface.clientHeight;
     // Refit rectangular extents after rotation or changes to the directory height.
     const preset=viewport.preset;
     sheet.parentElement.classList.toggle('rail-sheet',preset==='rail');
@@ -2202,6 +2250,14 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     namesButton.hidden=localPlan(building,w,h) || selected>=0;
     viewport.hideNames=!showNames;
     labels.classList.toggle('dark-paper',colours()===palettes.dark);
+    // The canvas and label layer share a centre. Only the canvas extends
+    // beyond the clipped surface. Buttons and hit tests stay in surface space.
+    const pad=Math.min(128,Math.ceil(Math.min(w,h)*.26));
+    if(!raster || raster.pad!==pad){
+      sheet.style.inset=-pad+'px';
+      sheet.style.width=sheet.style.height='calc(100% + '+2*pad+'px)';
+    }
+    raster={w,h,pad,x:viewport.x,z:viewport.z,scale,elevation:viewport.elevation};
     draw(sheet,camera,viewport,null,null,shown);
     const ctx=sheet.getContext('2d');
     const bar=[1,2,5,10,20,50,100,200,500,1000,2000,5000].filter(m=>m*scale<Math.min(w*.31,105)).at(-1)||1;
@@ -2213,7 +2269,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const [u,v]=project(camera.x,camera.z,viewport,scale);
     const taken=[[0,0,43,57],[w-63,h-145,w,h],[0,h-44,bar*scale+29,h],
       [w/2+u-10,h/2+v-10,w/2+u+10,h/2+v+10]];
-    const bounds=sheet.getBoundingClientRect();
+    const bounds=surface.getBoundingClientRect();
     for(const tool of sheet.parentElement.querySelectorAll('.map-tools')) {
       const r=tool.getBoundingClientRect();
       if(r.width) taken.push([r.left-bounds.left-4,r.top-bounds.top-4,r.right-bounds.left+4,r.bottom-bounds.top+4]);
@@ -2265,14 +2321,16 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const span=Math.min(w,h)/scale, query=!!search.value.trim();
     const regional=!query && (viewport.preset==='valley' || span>=4200);
     const density=mapDensity(span,scale);
-    const limit=Math.min(density.limit,Math.max(3,Math.floor(w*h/density.area)));
+    const limit=labelBudget(w,h,span,density);
     const marked=regional?regionalPriority:!query && span>=1250?hubs:ids;
-    const priority=viewport.preset==='rail'?railPriority:regional?centres:!query && span>=1250?[0,3,21,...settlements]:[active];
+    const priority=viewport.preset==='rail'?railPriority:regional?centres:
+      !query && span>540?[...middlePriority,active]:[active];
     const candidates=new Set([focus,...priority,...marked]);
     const sequence=[],points=[];
     const available=new Set(ids);
     if(!directoryKey.startsWith('rooms')) for(const i of candidates) {
       if(i<0 || i>=views.length || !available.has(i)) continue;
+      if(!query && span>=350 && i!==focus && i!==active && views[i].aerial) continue;
       const [a,b]=project(...positions[i],viewport,scale);
       const px=w/2+a,py=h/2+b;
       if(px<4 || px>w-4 || py<4 || py>h-4) continue;
@@ -2372,20 +2430,22 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
         }
         if(best)names.push([name,...best]);
       }
+      let secondary=span>=850?1:span>540?2:limit;
       for(const [name,x,z] of names) {
-        if(count>=limit) break;
+        if(count>=limit || !secondary) break;
         const [a,b]=project(x,z,viewport,scale);
         const r=ctx.measureText(name).width/2,px=w/2+a,py=h/2+b;
         if(px<r+7 || px>w-r-7 || py<12 || py>h-12 ||
           taken.some(([l,t,u,v])=>px+r+4>l && px-r-4<u && py+11>t && py-11<v)) continue;
         count++;
-        taken.push([px-r,py-8,px+r,py+8]);
+        secondary--;
+        taken.push([px-r-6,py-12,px+r+6,py+12]);
         ctx.strokeText(name,a,b);ctx.fillText(name,a,b);
       }
       ctx.restore();
     }
   }
-  const minimum=()=>Math.min(sheet.clientWidth/areas.rail.width,sheet.clientHeight/areas.rail.height);
+  const minimum=()=>Math.min(surface.clientWidth/areas.rail.width,surface.clientHeight/areas.rail.height);
   function zoom(factor,dx=0,dy=0,render=paint) {
     viewport.preset=undefined;
     const old=viewport.scale;
@@ -2404,16 +2464,15 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   };
   $('#overview').onclick=()=>show('valley');
   // Zoom under the pointer even when a name lies beneath it.
-  const surface=sheet.parentElement;
   surface.onwheel=e=>{
     if(e.target.closest('.map-tools')) return;
     e.preventDefault();
-    const rect=sheet.getBoundingClientRect();
+    const rect=surface.getBoundingClientRect();
     zoom(wheelFactor(e.deltaY),
       e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2,frames.schedule);
   };
   const pointers=new Map();
-  let moved=0, pressedPin;
+  let moved=0, pressedPin,press;
   function gesture() {
     const [a,b]=pointers.values();
     if(!b) return a;
@@ -2421,7 +2480,9 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   }
   surface.onpointerdown=e=>{
     if(e.button!==0 || e.target.closest('.map-tools') || pointers.size>=2) return;
+    if(!pointers.size && moving) paint();
     moved=pointers.size?Infinity:0;
+    press={x:e.clientX,y:e.clientY};
     pressedPin=e.target.closest('.pin');
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     surface.setPointerCapture(e.pointerId);
@@ -2431,42 +2492,52 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const before=gesture();
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const after=gesture();
-    const dx=after.x-before.x,dy=after.y-before.y;
-    moved+=Math.hypot(dx,dy);
-    if(moved<=5) return;
+    // Retain the initial few pixels when crossing the tap threshold.
+    const origin=moved<=5?press:before;
+    const dx=after.x-origin.x,dy=after.y-origin.y;
+    if(moved<=5){
+      moved=Math.hypot(dx,dy);
+      if(moved<=5) return;
+    }
     viewport.preset=undefined;
     viewport.z+=dx/viewport.scale;
     viewport.x-=dy/viewport.scale;
     if(after.d) {
-      const rect=sheet.getBoundingClientRect();
+      const rect=surface.getBoundingClientRect();
       zoom(after.d/before.d,after.x-rect.left-rect.width/2,after.y-rect.top-rect.height/2,frames.schedule);
     } else frames.schedule();
   };
   surface.onpointerup=e=>{
-    if(!pointers.delete(e.pointerId) || moved>5) return;
+    if(!pointers.delete(e.pointerId)) return;
+    if(moved>5) {
+      if(!pointers.size) paint();
+      return;
+    }
     if(pressedPin) {pressedPin.click();return;}
     const d=p=>Math.hypot(p.x-e.offsetX,p.y-e.offsetY);
     const dot=dots.slice().sort((a,b)=>d(a)-d(b))[0];
     if(dot && d(dot)<(e.pointerType==='mouse'?13:22)) return choose(dot.i);
     const building=interior(),floor=building?.preview||camera;
-    if(floor.inPalace && building && localPlan(building,sheet.clientWidth,sheet.clientHeight)) {
-      const x=viewport.x+(e.offsetY-sheet.clientHeight/2)/viewport.scale;
-      const z=viewport.z-(e.offsetX-sheet.clientWidth/2)/viewport.scale;
+    if(floor.inPalace && building && localPlan(building,surface.clientWidth,surface.clientHeight)) {
+      const x=viewport.x+(e.offsetY-surface.clientHeight/2)/viewport.scale;
+      const z=viewport.z-(e.offsetX-surface.clientWidth/2)/viewport.scale;
       const key=palaceRoom(x,z,floor.palaceRise);
       const i=roomIds(palaceLevel(floor.palaceRise),{x,z}).find(i=>{
         const v=destinations[i];
         return key===v.number+' · '+v.label && distance(v,{x,z})<12;
       });
       if(i!=null) choose(i);
-    } else if(!mapOnly && !localPlan(building,sheet.clientWidth,sheet.clientHeight)) {
-      const point=surveyPoint(viewport,e.offsetX-sheet.clientWidth/2,e.offsetY-sheet.clientHeight/2);
+    } else if(!mapOnly && !localPlan(building,surface.clientWidth,surface.clientHeight)) {
+      const point=surveyPoint(viewport,e.offsetX-surface.clientWidth/2,e.offsetY-surface.clientHeight/2);
       if(!point) return;
       customTarget={...point,label:areaTitle(point,480),airPoint:true};
       choose(destinations.length);
     }
   };
-  surface.onlostpointercapture=surface.onpointercancel=e=>pointers.delete(e.pointerId);
-  plan.addEventListener('close',()=>{frames.clear();pointers.clear();});
+  surface.onlostpointercapture=surface.onpointercancel=e=>{
+    if(pointers.delete(e.pointerId) && !pointers.size && moved>5) paint();
+  };
+  plan.addEventListener('close',()=>{resetMotion();pointers.clear();});
 
   function searchPlaces() {
     clearChoice();
@@ -2482,8 +2553,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       if(onPlate(q)) fit(areas.xxix);
       else if(aerialQuery(q)) {
         // Leave the station and town pins clear of the mobile zoom controls.
-        const gutter=Math.min(70,sheet.clientWidth*.24);
-        fit({...areas.valley,z:areas.valley.z-gutter*areas.valley.width/(2*sheet.clientWidth)});
+        const gutter=Math.min(70,surface.clientWidth*.24);
+        fit({...areas.valley,z:areas.valley.z-gutter*areas.valley.width/(2*surface.clientWidth)});
       }
       else if(results.length) {
         const xs=results.map(i=>positions[i]?.[0]??destinations[i].x),zs=results.map(i=>positions[i]?.[1]??destinations[i].z);
@@ -2527,7 +2598,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   let size=0;
   new ResizeObserver(()=>{
     invalidateSizes();
-    const next=Math.min(sheet.clientWidth,sheet.clientHeight);
+    const next=Math.min(surface.clientWidth,surface.clientHeight);
     if(!plan.open) {size=0;return;}
     if(!next) return;
     if(size && size!==next) {
@@ -2535,7 +2606,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     }
     size=next;
     paint();
-  }).observe(sheet);
+  }).observe(surface);
   window.addEventListener('resize',()=>{previous='';cache.scale=null;});
   window.addEventListener('themechange',()=>{
     previous='';
@@ -2575,7 +2646,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
         previous='';
         cache.scale=null;
       }
-      if(plan.open && viewport && pondsInFrame({...viewport,w:sheet.clientWidth,h:sheet.clientHeight})) paint();
+      if(plan.open && viewport && pondsInFrame({...viewport,w:surface.clientWidth,h:surface.clientHeight})) paint();
     }
     if(lakeFrozen!==camera.lakeFrozen || citrusOut!==outdoors) {
       citrusOut=outdoors;
@@ -2642,7 +2713,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   }
   // Save the distance across the short side, independent of screen size.
   update.snapshot=()=>{
-    const spanOf=v=>v && {x:v.x,z:v.z,preset:v.preset,span:(size||Math.min(sheet.clientWidth,sheet.clientHeight))/v.scale};
+    const spanOf=v=>v && {x:v.x,z:v.z,preset:v.preset,span:(size||Math.min(surface.clientWidth,surface.clientHeight))/v.scale};
     return {manualSpan,indoorSpan,building:lastInterior,
       open:plan.open && {view:spanOf(viewport),prior:spanOf(savedView),
         query:search.value,scroll:list.scrollTop}};
@@ -2663,7 +2734,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const valid=v=>v && [v.x,v.z,v.span].every(Number.isFinite) && v.span>0;
     if(!valid(state?.view)) return;
     if(!plan.open) open('estate');
-    const unpack=({x,z,span,preset})=>({x,z,preset,scale:Math.min(maximum(),Math.min(sheet.clientWidth,sheet.clientHeight)/span)});
+    const unpack=({x,z,span,preset})=>({x,z,preset,scale:Math.min(maximum(),Math.min(surface.clientWidth,surface.clientHeight)/span)});
     search.value=typeof state.query==='string'?state.query:'';
     results=matches(search.value);
     savedView=valid(state.prior)?unpack(state.prior):null;

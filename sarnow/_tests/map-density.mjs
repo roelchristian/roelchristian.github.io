@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mapDensity,labelBox,mapFrames,stationPriority} from '../src/map.js';
+import {mapDensity,labelBox,mapFrames,stationPriority,labelBudget,gestureTransform} from '../src/map.js';
 
 test('regional sheets thin pins and type progressively, including narrow windows',()=>{
   const levels=[[220,2],[820,.63],[3100,.14],[24000,.019]].map(args=>mapDensity(...args));
@@ -54,4 +54,26 @@ test('rail labels spread along the line without reordering the directory',()=>{
   assert.deepEqual(order.slice(0,4),[0,2,6,4]);
   assert.deepEqual(ids,[0,1,2,3,4,5,6]);
   assert.deepEqual(order.slice().sort(),ids);
+});
+
+test('phone maps shed secondary names in stages at intermediate scales',()=>{
+  const budget=(w,h,span)=>labelBudget(w,h,span,mapDensity(span,Math.min(w,h)/span));
+  for(const [w,h] of [[390,650],[650,390],[320,540]]){
+    const limits=[220,390,665,950,1500].map(span=>budget(w,h,span));
+    assert(limits[0]>limits[1] && limits[1]>=limits[2] && limits[2]>=limits[3]);
+    assert(limits[2]<=8 && limits[3]<=7 && limits[4]<=7);
+  }
+  assert(budget(760,620,665)>budget(390,650,665));
+});
+test('short drags and pinches preserve the projected point and reject exposed edges',()=>{
+  const base={x:20,z:40,scale:2};
+  const project=(v,x,z)=>[(v.z-z)*v.scale,(x-v.x)*v.scale];
+  for(const v of [{x:16,z:59,scale:2},{x:28,z:55,scale:2.6},{x:19,z:39,scale:1.75}]){
+    const {x,y,k}=gestureTransform(base,v,390,650,102);
+    const [a,b]=project(base,44,13);
+    const [u,w]=project(v,44,13);
+    assert(Math.abs(a*k+x-u)<1e-6 && Math.abs(b*k+y-w)<1e-6);
+  }
+  for(const v of [{...base,x:80},{...base,z:-30},{...base,scale:1.5},{...base,scale:3}])
+    assert.equal(gestureTransform(base,v,390,650,102),null);
 });
