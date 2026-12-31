@@ -296,6 +296,70 @@ function margins(point,start,end,side) {
       quad(u[j],u[j+1],v[j+1],v[j],tint([0x978365,0xe0d1b0,0xc2b08e,0x968568][j],light));
   }
 }
+// Dressed flags on the house walks. Keep a verge of rolled gravel inside
+// the enclosure. Courses radiate from the centre of the terrace bend.
+function gardenPaving() {
+  const rng=randomStream(188542);
+  const along=(s,t)=>[s,42-t],across=(s,t)=>[roseAxis+t,s];
+  const porch=(s,t)=>[81+t,s];
+  surface(16);
+  function course(point,a,b,lo,hi,colour,lift) {
+    const p=(s,t)=>{
+      const [x,z]=point(s,t);
+      // The enclosed beds and the chapel square are level terraces.
+      const h=x>=77?21.8:x>=41 && x<=68 && z>=19 && z<=65?ground:terrain(x,z);
+      return [x,h+lift,z];
+    };
+    quad(p(a,lo),p(b,lo),p(b,hi),p(a,hi),colour);
+  }
+  // A recessed bed under each course keeps joints legible on slopes.
+  // Break joints in alternate courses, with half stones at the ends.
+  function flags(point,start,end,half,rows,columns,sett=false) {
+    const pitch=(end-start)/rows,unit=half*2/columns;
+    const joint=sett?.006:.007;
+    for(let i=0;i<rows;i++) {
+      const a=start+i*pitch,b=start+(i+1)*pitch;
+      course(point,a,b,-half,half,sett?0x756c5e:0x958b79,.034);
+      const offset=i%2?.5:0;
+      for(let j=0;j<columns+offset;j++) {
+        const l=Math.max(-half,(j-offset)*unit-half);
+        const r=Math.min(half,(j+1-offset)*unit-half);
+        const base=sett?0xab9f8e:rng()<.32?0xccc3ad:0xd6cbb4;
+        course(point,a+joint,b-joint,l+joint,r-joint,
+          tint(base,sett?.88+.21*rng():.946+.089*rng()),.041);
+      }
+    }
+  }
+  flags(rosePoint,-.81,approachLength,.99,38,3);
+  flags(along,36.5,41,.99,8,3);
+  flags(along,68,77,.99,16,3);
+  // Centre the crossing on a single square stone. The narrower
+  // courses leave 33 cm of fine gravel on either hand among the roses.
+  const half=.72;
+  flags(across,19,42-half,half,37,2);
+  flags(across,42+half,65,half,37,2);
+  flags(along,41,roseAxis-half,half,21,2);
+  flags(along,roseAxis+half,68,half,21,2);
+  flags(along,roseAxis-half,roseAxis+half,half,1,1);
+  // A flagged turning place in front of the door, flanked by small
+  // hand-set stones. Leave the outer corners of the square in gravel.
+  surface(35);
+  box(81,terrain(81,42)+.008,43.01,7.87,.019,5.84,0xd6c4a5);
+  for(const sign of [-1,1])
+    box(81+sign*2.88,terrain(81,42)+.008,39.06,2.11,.019,2.04,0xd6c4a5);
+  surface(16);
+  flags(along,77,80.01,.99,5,3);
+  flags(along,81.99,85,.99,5,3);
+  flags(porch,40,42.99,.99,5,3);
+  for(const sign of [-1,1]) {
+    const strip=(s,t)=>[81+sign*1.32+t,s];
+    flags(strip,40.08,41.01,.33,5,3,true);
+    const edge=(s,t)=>[s,42+sign*1.15-t];
+    flags(edge,77.08,sign<0?79.35:84.92,.16,sign<0?9:32,2,true);
+    if(sign<0) flags(edge,82.65,84.92,.16,9,2,true);
+  }
+}
+
 function walks() {
   // A single continuous axis through the two long borders, with the
   // garden seats in paved bays between the gravel and the first beds.
@@ -456,6 +520,7 @@ function rambler(x,z,angle,colour,rng,far) {
 export function buildRoseGarden() {
   const rng=randomStream(1895045);
   walks();
+  gardenPaving();
   buildRoseMargins();
   for(const [i,[x,z]] of roses.entries()) bed(x,z,varieties[i],rng);
   for(const site of roseSeats) seat(site);
