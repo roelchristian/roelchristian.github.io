@@ -1,5 +1,5 @@
 import * as m from './mesh.js';
-import {railwayLines,railwayStops,dniester as river} from './lembergLine.js';
+import {stryjPlaces,stryjWoods,railNear,railwayLines,railwayStops,dniester as river} from './lembergLine.js';
 import {buildLembergStation} from './lembergStations.js';
 
 function section(p){
@@ -50,11 +50,20 @@ export function buildLemberg(){
         }else{
           // Low-cost land strip. The outside hills are scenery. Only the
           // inner 95 metres either side of the railway can be walked.
-          band(-110,-.015,110,-.015,verge);
+          if(path===railwayLines[0] && p.z< -14900){
+            band(-9,-.015,9,-.015,verge);
+            for(const side of [-1,1]){
+              const plot=Math.floor(p.dist/(side<0?154:229));
+              const meadow=p.dist<5400 || p.dist>18700;
+              band(side*9,-.015,side*110,-.015,
+                (meadow?[0x89934f,0x92994f,0x889748]:[0xa19759,0x95994f,0xa8a163])[plot%3]);
+            }
+          }else band(-110,-.015,110,-.015,verge);
           for(const side of [-1,1]){
-            const h=10+9*Math.sin(p.dist/510+side);
+            const apron=path===railwayLines[0] && p.z< -14900;
+            const h=apron?-14:10+9*Math.sin(p.dist/510+side);
             const a=side*110,b=side*395;
-            m.quad(prev(a,-.015),prev(b,10+9*Math.sin(line[i-1].dist/510+side)),
+            m.quad(prev(a,-.015),prev(b,path===railwayLines[0] && line[i-1].z< -14900?-14:10+9*Math.sin(line[i-1].dist/510+side)),
               at(b,h),at(a,-.015),Math.floor(p.dist/340)%3?field:0x999854);
           }
         }
@@ -88,7 +97,74 @@ export function buildLemberg(){
       m.quad(prev(-110,-.015),prev(110,-.015),far(110,-.015),far(-110,-.015),0x858946);
     }
   }
+  stryjCountry();
   bridge();
   for(const s of railwayStops)buildLembergStation(m,s);
   m.surface(0);
+}
+
+// A shallow scenic apron underneath the railway. Keep the 95 m walking
+// limit, station platforms and all track levels independent of this mesh.
+function stryjCountry(){
+  const line=railwayLines[0],step=400,rnd=m.randomStream(188509);
+  const rows=[],colours=[0x929553,0x969952,0x8d944f,0xa39a5c,0x879354];
+  let i=0;
+  for(let e=14400;e<=36400;e+=step){
+    while(i+1<line.length && -line[i+1].z<e)i++;
+    const p=line[i],row=[];
+    for(let x=3600;x<=16800;x+=step){
+      const d=Math.abs(x-p.x),rise=Math.min(1,Math.max(0,(d-750)/2100));
+      const relief=e<26600?rise*(13+11*Math.sin(x/750+e/1050)):rise*2;
+      row.push([x,p.y-6+relief+rnd()*1.4,-e]);
+    }
+    rows.push(row);
+  }
+  m.surface(1);
+  for(let j=1;j<rows.length;j++)for(let k=1;k<rows[j].length;k++){
+    const a=rows[j-1],b=rows[j];
+    const c=colours[Math.floor(rnd()*5)];
+    m.tri(a[k-1],a[k],b[k],c,c,c,1024);
+    m.tri(a[k-1],b[k],b[k-1],c,c,c,1024);
+  }
+  // Same diagonal as mesh.quad, so even isolated roofs sit on the grade.
+  function ground(x,z){
+    const u=(x-3600)/step,v=(-z-14400)/step,k=Math.floor(u),j=Math.floor(v);
+    const a=rows[j],b=rows[j+1],s=u-k,t=v-j;
+    return (1-Math.max(s,t))*a[k][1]+Math.min(s,t)*b[k+1][1]+
+      Math.abs(s-t)*(s>t?a[k+1][1]:b[k][1]);
+  }
+  function grove(x,z,r){
+    const h=ground(x,z);
+    m.surface(1);
+    m.ring(x,h-2,z,r,9+r*.28,r*.51,0x536939,6,1,true);
+  }
+  for(const [x,z,a,b] of stryjWoods){
+    for(let k=0;k<14;k++){
+      const theta=k*2.4,r=Math.sqrt((k+.5)/14);
+      const X=x+a*r*Math.sin(theta),Z=z+b*r*Math.cos(theta);
+      if(!railNear(X,Z))grove(X,Z,34+42*rnd());
+    }
+  }
+  for(const {x,z,length,width,angle,name} of stryjPlaces){
+    const town=name==='Stryj',count=town?32:Math.round(length/58);
+    for(let k=0;k<count;k++){
+      const u=length*((k+.5)*2/count-1);
+      const v=(k%2?1:-1)*width*(.21+.62*rnd())*Math.sqrt(1-(u/length)**2);
+      const X=x+u*Math.sin(angle)+v*Math.cos(angle),Z=z-u*Math.cos(angle)+v*Math.sin(angle);
+      if(railNear(X,Z)||line.some(p=>(p.x-X)**2+(p.z-Z)**2<250**2))continue;
+      const y=ground(X,Z),w=town?14:7,d=town?23:13,h=town?7:3.1;
+      m.surface(0);
+      m.box(X,y-.8,Z,w,h+.8,d,k%3?0xcab895:0xa08a69);
+      m.hip(X,y+h,Z,w+1,d+1,3,.3,d-4,town?0x834f3b:k%3?0x867252:0x5c5142);
+      if(!town && k%2)grove(X+16,Z,7);
+    }
+  }
+  // Sparse groups at the field edges keep the view legible at rail level.
+  for(let j=20;j<line.length-30;j+=8){
+    const p=line[j],side=rnd()<.5?-1:1;
+    for(let k=0;k<3;k++){
+      const x=p.x+side*(310+45*rnd()),z=p.z+24*k;
+      if(z< -14500 && !railNear(x,z))grove(x,z,8+rnd()*8);
+    }
+  }
 }
