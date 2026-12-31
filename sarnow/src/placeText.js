@@ -1,6 +1,9 @@
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
 export const placeText={
+  'Lower valley':['Dolna dolina','Unteres Tal'],
+  'Monastery of St Elijah':['Monaster św. Eliasza','Eliaskloster'],
+  'Lower valley bridge':['Most w dolinie','Talbrücke'],
   // Estate and village
   'Palace':['Pałac','Schloss'],
   'Great Lake':['Wielkie Jezioro','Großer See'],

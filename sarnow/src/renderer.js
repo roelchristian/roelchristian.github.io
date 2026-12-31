@@ -1,3 +1,6 @@
+import {roadCart} from './roadCart.js';
+import {carriageView} from './carriageView.js';
+import {lowerRenderer} from './lowerValley.js';
 import {compressedArt} from './texturePacks.js';
 import {profiles,levelOf,targetSizes} from './quality.js';
 import {gpuClock,accounting,setFiltering} from './instruments.js';
@@ -295,6 +298,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const drawPeonies=peonyRenderer(gl,upload,terrain,commands);
   const drawExteriors=exteriorPass(exteriors,gl,upload,draw);
   const drawBotany=botanicalRender(gl,upload,commands,terrain,woodlandDetail);
+  const cart=roadCart(gl,program,commands);
+  const drawLowerValley=lowerRenderer(gl,upload,draw);
   const drawForest=forestRender(gl,upload,terrain,()=>{last='';},commands);
   function draw(block) {
     gl.bindVertexArray(block.vao);
@@ -555,7 +560,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const breeze=new Float32Array(4);
   let travel;
   let moreExteriors=false;
-  let last='', lastWater=-1, drawHorse, lastHorse;
+  let last='', lastWater=-1, drawHorse, drawCoach, lastHorse;
   let streamX,streamZ,nearStream=false;
   const bones=poseBuffer();
   let movingStud=false,lastStud=0;
@@ -959,6 +964,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       portalModel=land.u.model;
       const ornamental=camera.detailed && !reflect && !enclosed && !camera.inSee && !parish;
       if(ornamental) moreExteriors=drawExteriors(eye,landscape,vegetation.bonus,camera.max && !lightweight && !classic);
+      if(!reflect) moreExteriors=drawLowerValley(camera,landscape)||moreExteriors;
       portals(x,z,still,camera.palaceRise,landscape,ornamental);
       gl.uniformMatrix4fv(portalModel,false,resetModel);
       if(Math.hypot(x-latin.x,z-latin.z)<130) {
@@ -1094,7 +1100,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const fountainVisible=report.temp>0 && day>=106 && day<=304 && Math.hypot(x,z-51)<95 &&
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
-    const key=[camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const cartDue=cart.update(camera,seconds,still,minutes);
+    const key=[camera.carriage?.heading,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;
@@ -1124,13 +1131,18 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
     const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
-    if(moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    if(cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       moreExteriors=false;
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);
         drawHorse(camera,fx,fy,origin,still,flick,lighting,seconds);
       }
+      if(camera.carriage) {
+        drawCoach ??= carriageView(gl,program,commands);
+        drawCoach(camera,fx,fy,lighting);
+      }
+      cart.draw(camera,fx,fy,lighting);
       // Do not queue a backlog of water frames ahead of a date change.
       if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight),{
         cpu:performance.now()-now,gpu:timer.end(),level:profiles[level].name,

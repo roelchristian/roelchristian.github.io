@@ -1,3 +1,4 @@
+import {carriageControls} from './carriage.js';
 import {hillStops} from './hillWalk.js';
 import {benchmark} from './benchmark.js';
 import {levelOf,rememberPath,savedPath} from './quality.js';
@@ -152,19 +153,22 @@ function changeSetting(key,value) {
 window.addEventListener('themechange',applySettings);
 reducedMotion.addEventListener('change',applySettings);
 applySettings();
+const coach=carriageControls(camera,ground,()=>settings.language,()=>{
+  riding=false;motion={};resetInput();syncRide();
+});
 
 // Keep the chosen mode across destinations, suspending it in aerial views.
 const indoors=()=>!!camera.service||camera.inSee||camera.inPalace||camera.inChurch;
 function syncRide() {
   const afloat=!!camera.boat;
   camera.footOnly=undefined;
-  camera.mounted=riding&&!survey&&!indoors()&&!afloat;
+  camera.mounted=riding&&!survey&&!indoors()&&!afloat&&!camera.carriage;
   $('#ride-help').hidden=!settings.hints;
   document.body.classList.toggle('mounted',camera.mounted);
   describeRide(afloat);
   pads.setMounted(camera.mounted,survey,afloat);
   if(ride) {
-    ride.disabled=survey||indoors()||afloat;
+    ride.disabled=!!camera.carriage||survey||indoors()||afloat;
     ride.setAttribute('aria-pressed',camera.mounted);
   }
 }
@@ -186,6 +190,7 @@ document.addEventListener('sarnowlanguage',()=>{
   delete note.dataset.state;
 });
 if(ride) ride.onclick=()=>{
+  if(camera.carriage) return;
   riding=!riding;
   syncRide();
   hint.style.opacity=0;
@@ -237,6 +242,7 @@ async function depart(move) {
 }
 
 function go(i) {
+  coach.exit();
   iceUntil=returnUntil=0;
   returning=false;
   resetInput();
@@ -517,6 +523,7 @@ function step(dt,still) {
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
+  if(coach.step(dt,still,survey||indoors()||camera.boat,dialog.open||plan.open||settingsDialog.open)) return;
   if(camera.boat) {
     const b=camera.boat, heading=b.yaw;
     const steer=r+pressed('ArrowRight')-pressed('ArrowLeft');
@@ -744,7 +751,7 @@ async function openTour(recovery,webgl,progress,recover) {
       updateDoor();
     }
   } else if(garden) go(views.indexOf(garden));
-  else go(Math.max(0,views.findIndex(v=>v.label===destinations[entry])));
+  else go(Math.max(0,views.findIndex(v=>v.label===destinations[entry] || (entry && v.slug===entry))));
   if(Object.hasOwn(palaceViews,entry) || ['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
     passDoor(thresholds.find(site=>site.court));
     if(Object.hasOwn(palaceViews,entry)) {
@@ -1066,7 +1073,7 @@ async function openTour(recovery,webgl,progress,recover) {
       requestAnimationFrame(frame);
       return;
     }
-    const minutes=clock.tick();
+    const minutes=clock.tick(camera.carriage?.rate);
     if(sunDay!==clock.day) daylightHours=sunPath(sunDay=clock.day);
     camera.mapNight=minutes<daylightHours.rise || minutes>daylightHours.set;
     camera.lakeFrozen=clock.weather.frozen;

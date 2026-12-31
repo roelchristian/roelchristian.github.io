@@ -6,6 +6,14 @@ From the repository root, run `python3 -m http.server 8000` and visit <http://lo
 
 Refreshing the current tab resumes the tour where you left it, including the view direction, pace, horse or boat, estate clock and map. A running time-lapse resumes from the saved time. Motion keys are released. Opening a fresh link uses its own starting position and time. The current visit is saved in the tab’s session storage, while settings and appearance are shared across visits in the same browser.
 
+## The lower valley and St Elijah’s
+
+At the [palace court](./?view=court), choose **Carriage to the monastery**. Look around during the journey, change speed (1×, 3×, 8× or 16×), pause, or alight to explore on foot. The return carriage starts outside the [monastery gate](./?view=monastery). The running clock follows carriage speed for this journey and resumes its previous rate after alighting. Reloading mid-journey resumes on foot.
+
+To ride independently, follow the drive to the village, take the Drohobycz road east and cross the [timber bridge](./?view=lower-bridge&ride). Through the gate, turn left before the church and follow the path to the west gallery. Dismount before entering. The [timber church at Monastyr Liszniański](https://parafia.org.ua/UCA/church/illinska-tserkva-arhajichna-hrupa/) informed the gallery and belfry. The surrounding buildings, fields, paths and bridge are interpretations.
+
+The centreline runs 5.55 km to the monastery. Plate I guides the rest of the road through Lisznia (8.14 km) to Drohobycz (13.15 km) and its station (15.61 km). Beyond the monastery only the relief, watercourse and road alignment are modelled. The regional elevations are interpolated. The playable area ends just beyond the junction.
+
 ## The upper valley
 
 On a phone, tap the minimap for the local plan. Hold to enlarge it, drag vertically or pinch to change scale, and tap with two fingers to restore automatic zoom. A mouse wheel also changes scale, and Shift with the wheel restores it. Settings offers three sizes and a choice of north up, heading up or automatic orientation. Automatic keeps north at the top on foot and follows the heading on horseback and by boat.

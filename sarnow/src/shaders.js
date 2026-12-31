@@ -821,6 +821,7 @@ void main(){
       pools=roadPools(pos,length(view),N.y,path,wear,grit);
     snow=1.-.65*path;
   } else if(t==38.) {
+    if(pos.z< -3400. && pigment.b>.6) base=cropColour(pigment.rgb,pos.xz,length(view));
     base=turfDetail(base,pos.xz,length(view),1.);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
     snow=1.;
@@ -1098,7 +1099,10 @@ void main(){
       gravel-=disturbed*vec3(.091,.11,.12);
       base=mix(base,gravel+.112*tex+.068*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
     }
-    if(type==38.) base=turfDetail(base,pos.xz,d,1.);
+    if(type==38.) {
+      if(pos.z< -3400. && pigment.b>.6) base=cropColour(pigment.rgb,pos.xz,d);
+      base=turfDetail(base,pos.xz,d,1.);
+    }
     // Oblique mower passes on the oval. Short, broken highlights follow
     // the lay of the grass and fade into the existing turf at a distance.
     if(abs(pos.x)<28. && pos.z< -22. && pos.z> -65. && d<56.) {

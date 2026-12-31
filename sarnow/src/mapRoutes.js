@@ -1,3 +1,4 @@
+import {regionRoutes} from './regionPlan.js';
 // Plan only the leg on the visitor's current floor or means of travel.
 // Nothing here runs in the draw loop or changes the movement collision rules.
 import {canStand,onIsland,fall} from './estate.js';
@@ -249,7 +250,7 @@ function buildRoads() {
     const x=sign*5.4;
     garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[[[x,51],[sign*37,50]],2]);
   }
-  for(const [points,width] of [...roads,...hillRoads,...garden]) {
+  for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes]) {
     let last;
     function append(p) {
       const [x,z]=p,node={id:nodes.length,p,width,points,edges:[]};

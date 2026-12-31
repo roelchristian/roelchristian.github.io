@@ -27,7 +27,10 @@ function profile([radius,n,heights],j) {
     // Clear the corners of the coarse 7 km terrain grid too, so the
     // depth-tested software renderer sees the same silhouette as WebGL.
     const range=radius*(1+.048*bend(t)+.012*spur(t));
-    const r=j===0?range+(5030-range)*Math.sin(2*a)**8:range;
+    // Recede on the Lisznia bearing so the first skyline stays beyond
+    // the monastery, with the wooded shoulders still framing the valley.
+    const east=Math.max(0,Math.cos(a))**12;
+    const r=j===0?range+(5030-range)*Math.sin(2*a)**8+1870*east:range+420*east;
     const h=sample(heights,t);
     const relief=h*(.156*spur(t)+.082*fold(t)+.041*gully(t));
     // Each sample describes a group of crowns. Their uneven upper

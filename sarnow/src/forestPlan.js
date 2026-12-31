@@ -88,13 +88,17 @@ function contour(points) {
   return {contains,distance};
 }
 const verge=contour(treeLine),rim=contour(boundary);
-export const insideBoundary=rim.contains;
+// Beyond the old timber line the valley is open on both banks.
+export const eastLimit=5030;
+const extension=(x,z)=>Math.min(x+760,940-x,z+eastLimit,-z-2190);
+export const insideBoundary=(x,z)=>rim.contains(x,z)||extension(x,z)>0;
 export const inWoods=(x,z)=>!verge.contains(x,z) && rim.contains(x,z);
 // All calls for one frame (including both map captions) share the measurement.
 let lastX,lastZ,remaining;
 export function toEdge(x,z) {
   if(x!==lastX || z!==lastZ) {
     remaining=rim.distance(x,z)*(rim.contains(x,z)?1:-1);
+    if(z<-2190) remaining=Math.max(remaining,extension(x,z));
     lastX=x; lastZ=z;
   }
   return remaining;
@@ -183,6 +187,7 @@ export function forestMask(size) {
   const mask=new Uint8Array(size*size);
   for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
     const p=j*size+i,alpha=rgba[4*p+3];
+    if(j<k*560 && Math.abs((i+.5)/k-valleyLimit-170)<500) continue;
     mask[p]=alpha===255?255:Math.max(alpha,fringeCover((i+.5)/k-valleyLimit,(j+.5)/k-valleyLimit));
   }
   return mask;

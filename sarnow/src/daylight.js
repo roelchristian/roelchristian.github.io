@@ -86,11 +86,11 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     }
     return localWind(w,time,seed,options,mode,wind);
   }
-  function tick() {
+  function tick(travelRate) {
     if(held!==null && !surface) startSurface();
     const t=now();
     if(running && !hidden) {
-      minutes+=Math.max(0,t-previous)*speed/60000;
+      minutes+=Math.max(0,t-previous)*(travelRate??speed)/60000;
       advance(Math.floor(minutes/1440));
       minutes%=1440;
     }

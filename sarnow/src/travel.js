@@ -1,3 +1,4 @@
+import {eastLimit} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
 import {serviceStep,serviceBase} from './servicePlan.js';
@@ -73,7 +74,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
       const x=camera.x+dx*step,z=camera.z+dz*step;
       if(survey) {
         camera.x=clamp(x,-valleyLimit,valleyLimit);
-        camera.z=clamp(z,-valleyLimit,valleyLimit);
+        camera.z=clamp(z,-eastLimit,valleyLimit);
       } else {
         if(camera.parish===latin && enterTower(camera,dx,dz)) return;
         if(camera.inPalace && windLibrary(camera,dx,dz,dt/n)) {

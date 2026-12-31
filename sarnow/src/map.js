@@ -1,3 +1,6 @@
+import {eastLimit} from './forestPlan.js';
+import {regionRoutes,regionStream} from './regionPlan.js';
+import {lowerFields,lowerViews,farms,monasteryMap} from './lowerPlan.js';
 import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './mapNav.js';
 import {palaceLevel} from './palaceAccess.js';
 import {t} from './i18n.js';
@@ -66,9 +69,9 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews].map(v=>views.indexOf(v));
+const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews].map(v=>views.indexOf(v));
 export const areas={
-  valley:{x:0,z:0,width:2*valleyLimit+200,height:2*valleyLimit+200,ids:[0,3,21,...outer]},
+  valley:{x:0,z:(valleyLimit-eastLimit)/2,width:valleyLimit+eastLimit+200,height:2*valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
@@ -96,6 +99,7 @@ export function visibleViews(centre,width,height) {
 }
 
 export function areaTitle({x,z},span,index) {
+  if(z<-3280 && span<3800) return 'Lower valley';
   if(span<=1900 && inWoods(x,z)) return 'Outer woods';
   if(span>1900) return 'Upper valley';
   if(overview(span)) return 'Sarnów estate';
@@ -169,7 +173,7 @@ let roadPaths;
 function drawRoads(ctx,centre,scale) {
   if(!roadPaths) {
     roadPaths=new Map();
-    for(const route of [[walk,5],...roads,...hillRoads]) {
+    for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
       const through=throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
       const key=(through?-width:width)+'/'+material;
@@ -333,7 +337,7 @@ const wideSpan=3800,maxSpan=areas.valley.width+80;
 export function miniFrame(camera,span,w) {
   const wide=fall(wideSpan,maxSpan,span);
   const scale=(w-26*wide)/span;
-  return {x:camera.x*(1-wide)+9*wide/scale,z:camera.z*(1-wide),scale};
+  return {x:camera.x*(1-wide)+9*wide/scale,z:camera.z*(1-wide)+areas.valley.z*wide,scale};
 }
 
 // Keep an extra quarter of a screen on every side. The cached centre is
@@ -554,6 +558,14 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     for(const outline of polys) line(outline,fill,.6,fill);
   if(Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre)
     forestOnMap(ctx,centre,scale,dark,w,h);
+  if(centre.z-w/(2*scale)<-2240) {
+    for(const [a,b,l,r] of lowerFields) rect(l,-b,r-l,b-a,dark?'#4b4741':'#efead7',lawn);
+    line(regionStream,water,Math.max(1.4,7*scale));
+    for(const [x,z,a,b] of farms) rect(x-a/2,z-b/2,a,b,house);
+    line([[0,-4497],[0,-4421],[-118,-4421],[-118,-4579],[0,-4579],[0,-4503]],wall,Math.max(1,scale*.64));
+    for(const [x,z,a,b] of monasteryMap) rect(x,z,a,b,house);
+    rect(50.9,-3813,8.2,26,bridge);
+  }
   if(full && scale>.14) for(const [x,z,r] of trees) {
     if(Math.abs(x-centre.x)*scale>h*.5+8 || Math.abs(z-centre.z)*scale>w*.5+8) continue;
     if(r>1 || r<.49) continue;
@@ -1135,7 +1147,7 @@ export function estateMap(camera,go,resetInput,depart) {
     } else {
       const span=miniSpan();
       const wide=fall(wideSpan,maxSpan,span);
-      fit({x:camera.x*(1-wide),z:camera.z*(1-wide),width:span,height:span});
+      fit({x:camera.x*(1-wide),z:camera.z*(1-wide)+areas.valley.z*wide,width:span,height:span});
     }
     directoryKey='';
     paint();
@@ -1166,7 +1178,7 @@ export function estateMap(camera,go,resetInput,depart) {
     const building=interior();
     if(!h) return directory(w,size || w,building);
     viewport.x=Math.max(-valleyLimit,Math.min(valleyLimit,viewport.x));
-    viewport.z=Math.max(-valleyLimit,Math.min(valleyLimit,viewport.z));
+    viewport.z=Math.max(-eastLimit,Math.min(valleyLimit,viewport.z));
     viewport.scale=Math.max(minimum(),viewport.scale);
     const scale=viewport.scale;
     directory(w,h,building);

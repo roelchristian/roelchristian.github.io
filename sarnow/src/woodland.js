@@ -1,3 +1,4 @@
+import {roadX,riverX} from './regionPlan.js';
 // One stand per jittered grid cell. The walk and the renderer ask for
 // the same tree independently, even before its patch is in sight.
 import {nearby} from './forestFinds.js';
@@ -20,6 +21,7 @@ for(const [line,width] of [...valleyRoads,...outRoads,...landRoads]) for(let i=1
   }
 }
 function clearing(x,z) {
+  if(z<-2280 && (Math.abs(x-riverX(z))<12 || (z<-3090 && Math.abs(x-roadX(z))<16+( -3090-z)*.44))) return true;
   if(nearby(x,z,6)) return true;
   for(const s of rides.get(Math.floor(z/112))||empty) {
     if(x<s.l || x>s.h || z<s.m || z>s.n) continue;

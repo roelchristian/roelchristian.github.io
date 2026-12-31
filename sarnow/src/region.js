@@ -1,0 +1,136 @@
+// The same transverse sections carry the visible banks and carriageway.
+// Stitch rows of unequal density, retaining the exact edge of the old survey.
+import {tri,quad,box,tint,surface,randomStream,localMesh,batches} from './mesh.js';
+import {ribbon} from './current.js';
+import {terrain} from './estate.js';
+import {roadX,riverX,halfChannel,riverLevel,regionHeight,monasteryLevel} from './regionPlan.js';
+
+import {lowerFields} from './lowerPlan.js';
+const breaks=[...new Set(lowerFields.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);
+function section(e,seam) {
+  const z=-e,road=roadX(z),river=riverX(z),half=halfChannel(z);
+  const far=e>5400;
+  const line=seam??[];
+  if(!seam) {
+    const end=3516+Math.max(0,e-4800)*.43;
+    for(let x=-3516;x<end;x+=far?500:Math.abs(x-road)<360?31:Math.abs(x-road)<900?72:240) line.push(x);
+    line.push(end,road,river);
+    if(e>=3450 && e<=5140) for(const [a,b,l,r] of lowerFields)
+      if(e>=a && e<=b) line.push(l,r);
+    for(const s of [-1,1]) {
+      for(const d of far?[10,210]:[5.8,12,24,51,96,155,210]) line.push(road+s*d);
+      for(const d of far?[half,35,165]:[half,half+3,15,36,65,98,150]) line.push(river+s*d);
+    }
+    if(e>=4250 && e<=4750) line.push(-170,-140,-90,-40,0,35,65);
+    line.sort((a,b)=>a-b);
+  }
+  return line.filter((x,i)=>!i || x-line[i-1]>.00001)
+    .map(x=>[x,e<2660?terrain(x,z):regionHeight(x,z,0),z]);
+}
+
+function strip(a,b) {
+  let i=0,j=0;
+  const e=-(a[0][2]+b[0][2])/2;
+  const plots=e<3450 || e>5140?[]:lowerFields.filter(([start,end])=>start<e && e<end);
+  // Pick whichever diagonal crosses the shorter transverse distance.
+  while(i<a.length-1 || j<b.length-1) {
+    const p=a[i],q=b[j];
+    const next=j===b.length-1 || i<a.length-1 && a[i+1][0]-q[0]<b[j+1][0]-p[0];
+    const r=next?a[++i]:b[++j];
+    const x=(p[0]+q[0]+r[0])/3,z=p[2],d=Math.abs(x-riverX(z));
+    const col=d<9?0x766c46:d<40?0x738043:Math.abs(x-roadX(z))>740?0x637441:0x89924f;
+    tri(p,r,q,plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col);
+  }
+}
+
+function crossing() {
+  surface(0);
+  const y=-27.955;
+  for(const s of [-1,1]) {
+    const z=-3800+s*12;
+    box(55,y-4.4,z,8.6,4,1.86,0x807462);
+    box(55,y-.64,z,8.85,.22,2.04,0xb7a58a);
+    for(let i=-3;i<=3;i++) box(55+1.21*i,y-.49,z,.99,.18,2.06,0x796044);
+    const x=55+3.95*s;
+    for(let j=-6;j<=6;j++) {
+      box(x,y-.33,-3800+j*2,.19,1.47,.2,0x745338);
+      box(x,y+1.12,-3800+j*2,.23,.046,.23,0x997757);
+    }
+    for(const h of [.48,.95]) box(x,y+h,-3800,.135,.14,24.5,0x9a7c56);
+  }
+  for(let j=-4;j<=4;j++) box(55+j*.963,y-.58,-3800,.31,.43,25.6,0x644832);
+  for(let j=-2;j<=2;j++) box(55,y-.82,-3800+4*j,8.35,.28,.34,0x664b31);
+  const rng=randomStream(580);
+  for(let j=0;j<80;j++) box(55,y-.16,-3813+(j+.5)*.325,8.21+rng()*.06,.16,.324,tint(0x957250,.91+.16*rng()));
+}
+
+// Above the bridge the established road atlas already contains the gravel.
+// Beyond its last chord use crowned mesh strips with two worn wheel tracks.
+function lane(e,f) {
+  if(e<3314 || e>=3787 && e<3813) return;
+  const cuts=f>5200?[-3.8,3.8]:[-3.8,-1.04,-.81,.81,1.04,3.8];
+  const row=k=>{
+    const x=roadX(-k),scale=Math.hypot(1,(roadX(-k-1)-roadX(-k+1))*.5);
+    return cuts.map(d=>{
+      const u=x+d*scale;
+      return [u,regionHeight(u,-k,0)+.04+.024*(1-Math.abs(d)/3.8),-k];
+    });
+  };
+  const a=row(e),b=row(f);
+  surface(5);
+  for(let i=1;i<a.length;i++) {
+    const colour=i%2?i===3?0xbaa57d:0xc3ac86:0x998263;
+    quad(a[i-1],a[i],b[i],b[i-1],colour);
+  }
+}
+
+// The long-distance relief would otherwise allocate a separate GPU
+// buffer for every 256 m square, often for only two horizon triangles.
+// Keep those sparse faces in broad bands with exact conservative bounds.
+function panorama(e,a) {
+  for(const end of [6320,8000,9600,10550,11800,12900,13600]) {
+    const block=localMesh(()=>{
+      while(e<end) {
+        const f=Math.min(e+180,end),b=section(f);
+        surface(38);
+        strip(a,b);
+        lane(e,f);
+        const x=riverX(-f),y=riverLevel(f)+.018,w=halfChannel(-f)+.8;
+        const u=riverX(-e),h=riverLevel(e)+.018,v=halfChannel(-e)+.8;
+        surface(7);
+        quad([u-v,h,-e],[u+v,h,-e],[x+w,y,-f],[x-w,y,-f],0x403040);
+        a=b;e=f;
+      }
+    });
+    const {xyz,count}=block.data;
+    block.z=-end+500;
+    block.x=.215*(end-4800);
+    block.radius=0;
+    for(let i=0;i<count*5;i+=5)
+      block.radius=Math.max(block.radius,(xyz[i]-block.x)**2+(xyz[i+1]-15)**2+(xyz[i+2]-block.z)**2);
+    batches.set('regional-'+end,block);
+  }
+}
+
+export function buildRegion(seam) {
+  let a=section(2244,seam);
+  const stream=ribbon();
+  for(let e=2244;e<5400;) {
+    const step=e>=4900?26:Math.abs(e-3800)<105?2:9;
+    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400].filter(v=>v>e));
+    const b=section(f);
+    surface(e<3314?1:38);
+    strip(a,b);
+    lane(e,f);
+    if(f>=2340) {
+      const x=riverX(-f),y=riverLevel(f)+.018,w=halfChannel(-f)+.8;
+      stream([x-w,y,-f],[x+w,y,-f]);
+    }
+    a=b;e=f;
+  }
+  surface(5);
+  const h=monasteryLevel+.045;
+  quad([0,h,-4497.4],[22,h,-4497.4],[22,h,-4502.6],[0,h,-4502.6],0xc4af88);
+  crossing();
+  panorama(5400,a);
+}

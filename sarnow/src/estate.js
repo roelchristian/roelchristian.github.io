@@ -1,3 +1,6 @@
+import {regionHeight,regionGround,regionClear} from './regionPlan.js';
+import {monasteryBlocked} from './monastery.js';
+import {lowerViews,lowerBlocked} from './lowerPlan.js';
 import {setGrades,roadGrade} from './roadGrade.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
@@ -79,7 +82,9 @@ export function lakeMargin(x,z) {
 const survey=(x,z)=>valleyHeight(x,z,parkHeight);
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 export function terrain(x,z) {
-  return roadGrade(x,z,survey(x,z))-cut(x,z);
+  if(z<=-2660) return regionHeight(x,z,0);
+  const h=roadGrade(x,z,survey(x,z))-cut(x,z);
+  return z<-2244?regionHeight(x,z,h):h;
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -191,6 +196,7 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
+  if(z<-2340) return regionGround(x,z)??terrain(x,z);
   const platform=belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
   if(funeralSteps(x,z)) {
@@ -282,6 +288,8 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(z<-2244 && (!regionClear(x,z)||lowerBlocked(x,z)||monasteryBlocked(x,z,mounted))) return false;
+  if(z<-3400) return insideBoundary(x,z);
   if(mounted && funeralSteps(x,z)) return false;
   if(mounted && Math.abs(x)<3.18 && z<=court.z && z>court.z-apronDepth) return false;
   if(!mounted) {
@@ -388,5 +396,6 @@ export const views=[
   ...gardenViews,funeralView,...hillViews,lowerView,
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
-  {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035}
+  {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
+  ...lowerViews
 ];

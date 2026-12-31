@@ -1,3 +1,7 @@
+import {buildRegion} from './region.js';
+import {monasteryLevel} from './regionPlan.js';
+import {buildMonastery} from './monastery.js';
+import {buildLowerValley} from './lowerValley.js';
 import {westFoot} from './palaceThresholds.js';
 import {boxSprig} from './botany.js';
 import {sedgeWind} from './herbs.js';
@@ -105,6 +109,7 @@ function meadow() {
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
     const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
     const grass=tint(Math.abs(x)<90 && z<107 && z> -100?0x8b984f:0x85904b,.98+.04*(x<=lo||z<=lo||x>hi||z>hi?forestRng():rng()));
+    if(z<=-2244) continue;
     if(x> -42 && coords[i-1]<42 && z> -45 && coords[j-1]<1) {
       besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
       continue;
@@ -145,6 +150,7 @@ function meadow() {
       prev=row;
     }
   }
+  buildRegion(coords);
   // Seat low plants on the rendered triangles. A separate terrain()
   // sample can miss the coarse, sloping shore by several decimetres.
   function upper(v) {
@@ -474,7 +480,7 @@ export function buildPark() {
   buildChurches(planted('lime'));
   buildHouses(villageTree,terrain); buildCivic(villageTree,terrain,frame);
   buildIsland(terrain);
-  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand();
+  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); buildLowerValley(); buildMonastery(null,monasteryLevel,false);
   buildWayside(terrain);
   buildBurialGround(tree);
   buildHill(tree); buildBelweder();

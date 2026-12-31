@@ -31,7 +31,8 @@ assert.ok(Math.abs(widths.reduce((a,b)=>a+b)/widths.length-1000)<65);
 for(const [x,z] of treeLine) assert.ok(Math.max(Math.abs(x),Math.abs(z))>clearCentre+20);
 for(const [x,z] of boundary) {
   assert.ok(Math.max(Math.abs(x),Math.abs(z))<valleyLimit);
-  assert.ok(Math.abs(toEdge(x,z))<1e-7);
+  if(z<-2190 && x>-760 && x<940) assert.ok(toEdge(x,z)>0);
+  else assert.ok(Math.abs(toEdge(x,z))<1e-7);
 }
 assert.ok(toEdge(1600,-2950)>0 && toEdge(2350,-2950)<0);
 assert.ok(inWoods(-1900,0) && !inWoods(0,-1900));
@@ -125,10 +126,11 @@ for(const [index,site] of finds.entries()) {
 }
 for(const [index,[line]] of forestRoads.entries()) {
   const passed=new Set();
-  assert.ok(toEdge(...line.at(-1))>0 && toEdge(...line.at(-1))<5);
+  if(index===1) assert.ok(toEdge(...line.at(-1))>450);
+  else assert.ok(toEdge(...line.at(-1))>0 && toEdge(...line.at(-1))<5);
   const [x,z]=line[1],[u,v]=line[2];
   const cam={x,z,yaw:Math.atan2(u-x,z-v),y:0},motion={};
-  for(let i=0;i<830 && toEdge(cam.x,cam.z)>returnDistance;i++) {
+  for(let i=0;i<(index===1?2000:830) && toEdge(cam.x,cam.z)>returnDistance;i++) {
     travel(cam,.1,{mounted:true,f:1,galloping:true,followRoads:true,still:true},motion);
     passed.add(nearby(cam.x,cam.z,16));
   }
