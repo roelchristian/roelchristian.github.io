@@ -285,7 +285,7 @@ void main(){
              profile==9.?7.:profile==10.?5.:3.;
     bend=(code-10.*profile)/9.;
     room=(kind==39. || kind==249. || profile==11.) ? 0. : -1.-max(0.,profile-6.);
-  } else if(room>0. && (kind==3. || (kind>=70. && kind<80.) || kind==92. || kind==93.)) {
+  } else if(room>0. && (kind==3. || kind==38. || (kind>=70. && kind<80.) || kind==92. || kind==93.)) {
     float code=room-1.,profile=floor(code/31.);
     response=8.+profile;
     bend=(code-31.*profile)/30.;
