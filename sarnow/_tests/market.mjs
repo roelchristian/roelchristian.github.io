@@ -16,7 +16,7 @@ test('the two verges fill on Thursdays and empty again, including wheels and sha
     if(data.bytes[20*i+19]===0 && tag>=235) tags.add(255-tag);
   }
   assert.deepEqual(tags,new Set(marketCarts.keys()));
-  for(const day of [219,220,221,223,365,1]) {
+  for(const day of [217,218,219,221,365,1]) {
     setMarketDay(day);
     let n=0;
     marketCarts.forEach(([x,z,,,a],i)=>{
@@ -26,19 +26,19 @@ test('the two verges fill on Thursdays and empty again, including wheels and sha
       assert.equal(marketBlocked(x+2.95*Math.sin(a),z-2.95*Math.cos(a)),present);
       if(present)n++;
     });
-    if(day===220) assert.equal(n,21);
-    else if(day===223) assert.equal(n,6);
+    if([218,365,1].includes(day)) assert.equal(n,21);
+    else if(day===221) assert.equal(n,6);
     else assert(n>=2 && n<=5);
   }
   const [x,z]=marketCarts[2];
-  setMarketDay(220,{x,z});
+  setMarketDay(218,{x,z});
   assert(canStand(x,z));
-  setMarketDay(220);
+  setMarketDay(218);
   assert(!canStand(x,z));
 });
 
 test('market day keeps the through road, shop walk and school lane clear',()=>{
-  setMarketDay(220);
+  setMarketDay(218);
   const sample=(line,offset,blocked)=>{
     for(let i=1;i<line.length;i++) {
       const [x,z]=line[i-1],[a,b]=line[i],length=Math.hypot(a-x,b-z);

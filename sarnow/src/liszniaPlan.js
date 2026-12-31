@@ -101,7 +101,7 @@ for(const e of [8790,8970,9380]){
 for(let e=5200;e<10000;e+=42){
   const z=-e,x=roadX(z)-13*Math.hypot(1,(roadX(z-1)-roadX(z+1))/2);
   if(eastBlocked(x,z,true)||sideRoads.some(([p])=>Math.abs(p[0][1]-z)<6))continue;
-  telegraph.push([x,z]);solid(x,z,.31,.31);
+  telegraph.push([x,z]);solid(x,z,.234,.234);
 }
 for(let e=5070;e<10000;e+=6+random()*9){
   for(const s of [-1,1]){

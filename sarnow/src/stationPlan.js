@@ -25,14 +25,17 @@ export const signals=[[-175,-15], [175,-15],[-388,-23],[388,-32]];
 export const islandCrossing=[[X+36,Z-13.4],[X+36,Z-23.5]];
 export const oilCars=[89.08,97.22];
 
-// The coupler planes meet at the quoted lengths over buffers. The short
-// two-axle Ci has different end platforms, floor plan and door centres.
+// A compact two-axle third-class saloon with four opposed bench bays.
+// The end platforms, steps, walkable envelope and couplers all follow the body.
 let buffer=-9.435;
 export const consist=[1,2,3,3].map((rank,i)=>{
-  const third=rank===3,length=third?10.66:13.4,x=buffer-length/2;
+  const third=rank===3,bays=third?4:rank===1?3:4;
+  const bayPitch=1.60,body=third?bays*bayPitch+.2:10.7;
+  const deck=third?body/2+.94:6.28,length=third?2*(deck+.43):13.4,x=buffer-length/2;
+  const bayCentres=third?Array.from({length:bays},(_,j)=>(j-(bays-1)/2)*bayPitch):[];
   buffer-=length;
-  return {x,length,rank,door:x+(third?4.42:5.8),level:1.35,aisle:third?.215:.975,
-    bays:[3,4,5,5][i],seats:[18,32,50,50][i],body:third?7.92:10.7,
+  return {x,length,rank,door:x+deck-.48,level:1.35,aisle:third?.215:.975,
+    bays,seats:third?10*bays:rank===1?18:32,body,deck,bayCentres,bayPitch,
     openings:rank===1?[-3.5,-.58,.58,3.5]:rank===2?[-3,-1,1,3].map(k=>k*10.5/8):[],
     slug:['first-class','second-class','third-class','third-rear'][i],
     label:['First class','Second class','Third class','Third class · rear'][i]};
@@ -47,7 +50,7 @@ export const stationViews=[
   {slug:'station-buffet',label:'Third class waiting room',x:X+12.35,z:Z+1.48,yaw:.65,pitch:-.19,stationRoom:true,aliases:'bufet buffet poczekalnia Wartesaal'},
   {slug:'station-telegraph',label:'Station telegraph office',x:X-16.5,z:Z-2.4,yaw:-1.08,pitch:-.23,stationRoom:true,aliases:'telegram telegraf Telegraphenamt'},
   {slug:'island-platform',label:'Island platform',x:X+10,z:Z-23.5,yaw:-1.92,pitch:-.09,stationRoom:true,aliases:'peron wyspowy Mittelbahnsteig'},
-  ...vehicles.map(v=>({slug:v.slug,label:v.label,x:X+v.x+(v.rank===3?2.96:v.rank?v.openings.at(-1):-.49),
+  ...vehicles.map(v=>({slug:v.slug,label:v.label,x:X+v.x+(v.rank===3?v.bayCentres.at(-1):v.rank?v.openings.at(-1):-.49),
     z:Z+rail+(v.rank===3?v.aisle:v.rank?.39:0),
     yaw:v.rank===3?-1.57:v.rank?-.62:1.52,pitch:v.rank===3?-.34:v.rank?-.45:-.438,train:true,
     aliases:'Drohobycz train pociąg Zug '+(v.rank?'wagon Wagen klasa Klasse '+v.rank:'parowóz Führerstand')}))
@@ -130,7 +133,7 @@ for(const [x,z,w,d,h] of [[68,1,31,16,6],[-108,-4,12,12,4],[116,-2,26,14,5],[-53
 export const staffHouses=[[-58,.2,21,12,2],[-58,38,24,11,3]];
 for(const [x,z,w,d] of staffHouses){lot(x,z,w,d)}
 for(const [x,z] of signals)solid(x,z,.88,.88);
-for(let x=-180;x<=180;x+=30)solid(x,-66.5,.32,.32);
+for(let x=-180;x<=180;x+=30)solid(x,-66.5,.234,.234);
 solid(-26,-54.5,8,8);
 lot(-26,-54.5,8,8);
 for(const [x,z,w,d] of fittings.slice(-2))lot(x,z,w,d);
@@ -174,13 +177,12 @@ export function trainSpace(x,v){
       continue;
     }
     const u=x-car.x,a=Math.abs(u),third=car.rank===3;
-    if(a>(third?4.68:6.06)||v>1.12)continue;
+    if(a>car.deck-.22||v>1.12)continue;
     if(a>=car.body/2+.16||Math.abs(v-car.aisle)<=(third?.115:.145))return car;
     if(third){
       // The narrow foot space between opposed benches is clear along
       // the centre of each bay. The benches themselves remain solid.
-      const span=7.72/car.bays;
-      if(a<3.86&&Math.abs((u+3.86)%span-span/2)<.128)return car;
+      if(car.bayCentres.some(c=>Math.abs(u-c)<.128))return car;
     }else if(v<car.aisle){
       const opening=car.openings.find(c=>Math.abs(c-u)<.24);
       if(opening===undefined&&v>.42)continue;

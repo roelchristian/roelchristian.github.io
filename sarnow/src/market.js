@@ -1,5 +1,6 @@
 // Plate V shows both verges occupied. Thursday is an interpretation for
-// the walk, using the repeating 1895 calendar (1 January was a Tuesday).
+// the walk, using the repeating 1885 calendar (1 January was a Thursday).
+import {civilDate} from './seasons.js';
 import {village} from './villagePlan.js';
 
 export const marketCarts=[
@@ -21,7 +22,7 @@ function occupied(i,x,z,pad) {
 
 export let marketMask=0;
 export function setMarketDay(day,visitor) {
-  const weekday=day%7, count=weekday===3?21:weekday===6?6:2+day%4;
+  const weekday=civilDate(day).getUTCDay(), count=weekday===4?21:weekday===0?6:2+day%4;
   marketMask=0;
   for(let j=0;j<count;j++) {
     const i=(day*5+j*8)%marketCarts.length;

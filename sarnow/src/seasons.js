@@ -1,5 +1,7 @@
-// A repeating civil calendar for 1895. All dates are ordinal, 1 to 365,
+// A repeating civil calendar for 1885. All dates are ordinal, 1 to 365,
 // independent of the visitor's time zone and of the browser's current year.
+export const estateYear=1885;
+export const civilDate=day=>new Date(Date.UTC(estateYear,0,day));
 const months='January February March April May June July August September October November December'.split(' ');
 const starts=[1,32,60,91,121,152,182,213,244,274,305,335,366];
 export const presets={spring:125,summer:196,autumn:288,winter:15};

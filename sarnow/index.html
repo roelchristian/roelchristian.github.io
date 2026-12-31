@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#1e1f22">
-  <title>Sarnów · The village, palace and Great Lake, 1895</title>
+  <title>Sarnów · The village, palace and Great Lake, 1885</title>
   <link rel="icon" href="./arms.svg">
   <link rel="preload" as="image" href="./arms.svg">
   <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/IBMPlexSans.ttf">
@@ -34,13 +34,13 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=orangery-walk-02">
-  <link rel="stylesheet" href="./settings.css?v=orangery-walk-02">
-  <link rel="stylesheet" href="./mobile.css?v=orangery-walk-02">
-  <link rel="stylesheet" href="./journey.css?v=orangery-walk-02">
-  <link rel="stylesheet" href="./planner.css?v=orangery-walk-02">
-  <link rel="stylesheet" href="./coach.css?v=orangery-walk-02">
-  <link rel="stylesheet" href="./travel-controls.css?v=orangery-walk-02">
+  <link rel="stylesheet" href="./style.css?v=sarnow-1885-01">
+  <link rel="stylesheet" href="./settings.css?v=sarnow-1885-01">
+  <link rel="stylesheet" href="./mobile.css?v=sarnow-1885-01">
+  <link rel="stylesheet" href="./journey.css?v=sarnow-1885-01">
+  <link rel="stylesheet" href="./planner.css?v=sarnow-1885-01">
+  <link rel="stylesheet" href="./coach.css?v=sarnow-1885-01">
+  <link rel="stylesheet" href="./travel-controls.css?v=sarnow-1885-01">
   <style>
     #status {
       --gules:#ae1932; --silver:#b4b0a8; --level:100%;
@@ -83,7 +83,7 @@
   </style>
 </head>
 <body>
-  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Use the square brackets to change pace on foot. Press R to mount or dismount, comma for settings and H for controls."></canvas>
+  <canvas id="world" tabindex="0" aria-label="Sarnów estate in 1885. Drag to look around and move with W, A, S, D. Use the square brackets to change pace on foot. Press R to mount or dismount, comma for settings and H for controls."></canvas>
   <div id="wood-veil" aria-hidden="true"></div>
   <div class="shading"></div>
   <div id="boundary-note" role="status" aria-live="polite" aria-atomic="true">
@@ -97,7 +97,7 @@
   </div>
   <header>
     <img src="./arms.svg" alt="">
-    <div><h1>Sarnów</h1><div class="date"><span class="province">Galicia &nbsp;·&nbsp; </span><span id="short-date"></span><span id="visit-date"></span>1895</div></div>
+    <div><h1>Sarnów</h1><div class="date"><span class="province">Galicia &nbsp;·&nbsp; </span><span id="short-date"></span><span id="visit-date"></span>1885</div></div>
     <section id="journey-readings" hidden>
       <span><span id="air-sky" role="img"></span><span id="air-temp"></span></span>
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l5 9 3-5 5 10ZM7 11l3 1 2-2"/></svg><span id="altitude"></span></span>
@@ -379,7 +379,7 @@
     <p>At the schoolhouse, surgery, apothecary, shop, village forge, office and farm cottages, press E at an outside door and X to leave. The stairs at the back of the apothecary lead to the family rooms.</p>
     <p>At the lower mill, press E at either cart door. Walk up the timber stair to the gears and turn at the landing to reach the millstones. Use X at a ground-floor door to leave.</p>
     <p>The Angelus rings from the Latin church at 06:00, noon and 18:00. Click, tap or press a key to enable sound. On 28 August at 21:00, look across the Great Lake from the palace terrace for Józef’s birthday fireworks. The sound reaches the terrace a little over a second after each flash.</p>
-    <p>Open the clock to choose a season or drag the date slider to any day of 1895. Time-lapse starts at 60×, one estate minute per second. The date advances at midnight. Each season lasts ten simulated days by default. Choose Calendar for daily dates. Choose Automatic for passing weather, or hold a particular sky at any hour. Morning mist is thickest over the Great Lake. Severity changes the strength of heat, cold and precipitation. Turn variability off for the seasonal baseline. Setting the hour pauses the clock.</p>
+    <p>Open the clock to choose a season or drag the date slider to any day of 1885. Time-lapse starts at 60×, one estate minute per second. The date advances at midnight. Each season lasts ten simulated days by default. Choose Calendar for daily dates. Choose Automatic for passing weather, or hold a particular sky at any hour. Morning mist is thickest over the Great Lake. Severity changes the strength of heat, cold and precipitation. Turn variability off for the seasonal baseline. Setting the hour pauses the clock.</p>
     <p>Hold forward on horseback to follow a road. Steer to take a branch or leave the road. You can turn off road following in Settings.</p>
     <p>Watch for gold stars on the minimap. Come within 16 metres of an object to add it to your discoveries. Press J or select the book in the toolbar to open the journal.</p>
     <p>The map shows the survey limit. Within 450 metres a notice gives the distance. You slow down on approach and can turn back or follow the boundary.</p>
@@ -389,7 +389,7 @@
   <div id="status">
     <div id="loading-arms" aria-hidden="true"></div>
     <div id="estate-title">Sarnów</div>
-    <div id="loading-date">Galicia · 1895</div>
+    <div id="loading-date">Galicia · 1885</div>
     <div id="estimate" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
     <div id="progress" role="status">Opening Sarnów…</div>
     <div id="delay" hidden role="status"></div>
@@ -416,7 +416,7 @@
     }
     const estimate=document.getElementById('estimate');
     const delay=document.getElementById('delay');
-    document.getElementById('loading-date').textContent=loadingCopy('Galicia','Galicja','Galizien')+' · 1895';
+    document.getElementById('loading-date').textContent=loadingCopy('Galicia','Galicja','Galizien')+' · 1885';
     estimate.setAttribute('aria-label',loadingCopy('Estimated progress','Szacowany postęp','Geschätzter Fortschritt'));
     let percent=0;
     function advance(value,label) {

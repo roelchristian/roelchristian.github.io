@@ -1,6 +1,6 @@
 import {iceDay,conditionSurface,advanceSurface,readSurface} from './lakeIce.js';
 import {windValue,localWind,fixedTemperature,weatherModes,forecast,climateChoices,defaults,weatherAt} from './weather.js';
-import {cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt,tourDay} from './seasons.js';
+import {civilDate,cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt,tourDay} from './seasons.js';
 
 // The estate keeps local solar time. Water, riding and other motion keep
 // real seconds even when a whole day passes in less than half a minute.
@@ -232,7 +232,7 @@ function ramp(lo,hi,x) {
 // Short lunar series (degrees, J2000.0). The estate uses local solar
 // time at 49.4 N. Approximate the Galician meridian by 22 E. This is a
 // lighting model, not a prediction of eclipses or occultations.
-const rad=Math.PI/180, epoch=(Date.UTC(1895,0,1)-Date.UTC(2000,0,1,12))/86400000;
+const rad=Math.PI/180, epoch=(civilDate(1).getTime()-Date.UTC(2000,0,1,12))/86400000;
 const sind=a=>Math.sin(a*rad);
 const obliquity=23.453*rad;
 const ce=Math.cos(obliquity),se=Math.sin(obliquity);

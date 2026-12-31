@@ -1,6 +1,6 @@
 // The Rozwadów station flat and the Tarnobrzeg railway housing drawings
 // (G. Stojak, figs 2 and 8) suggest service dwellings. Ownership, stair
-// access, subdivision and furniture here are reconstructions for 1895.
+// access, subdivision and furniture here are reconstructions for 1885.
 import {box,ring,surface} from './mesh.js';
 import {X,Y,Z} from './stationPlan.js';
 

@@ -346,7 +346,17 @@ function openBook(e,s) {
     for(let j=0;j<15;j++) {
       const a=j*.022,b=a+.022;
       const uv=k=>Math.round(127.5+i*8.5*k);
-      print(leaf(a,-.186),leaf(b,-.186),leaf(b,.186),leaf(a,.186),105,0,uv(j),uv(j+1));
+      // Leave the title leaf undated. The source sheet prints MDCCCXCV
+      // below the ornament. Reuse the blank margin in both renderers.
+      if(i>0 && j>=4 && j<11) {
+        const band=(t,v,top=t,bottom=v)=>{
+          const z=k=>.372*k/255-.186;
+          print(leaf(a,z(t)),leaf(b,z(t)),leaf(b,z(v)),leaf(a,z(v)),105,0,uv(j),uv(j+1),top,bottom);
+        };
+        band(0,208);
+        band(208,234,202,208);
+        band(234,255);
+      } else print(leaf(a,-.186),leaf(b,-.186),leaf(b,.186),leaf(a,.186),105,0,uv(j),uv(j+1));
       for(const side of sides) {
         const z=side*.186;
         quad(leaf(a,z),leaf(b,z),p(b*i,z,.865),p(a*i,z,.865),0xdcbf88);
@@ -969,10 +979,10 @@ export const libraryGLSL=`
     base*=.94+.14*tooth;
     base+=vec3(.121,.087,.063)*pow(1.-abs(dot(N,normalize(view))),3.);
   } else if(type==103.) {
-    // Stieler's engraved grid is part of the scan. Longitude wraps, but
+    // Berghaus’ engraved grid is part of the scan. Longitude wraps, but
     // filtering at the poles must not bring the opposite cap into view.
     vec2 uv=vec2(pictureUV.x,clamp(pictureUV.y,.0005,.9995));
-    base=texture(stieler,uv,-.38).rgb+tex*.025;
+    base=texture(berghaus,uv,-.38).rgb+tex*.025;
     N=normalize(pos-vec3(-23.73,22.96,-3.74));
   } else if(type==101.||type==131.||(type>=104.&&type<=108.)) {
     vec2 uv=pictureUV;

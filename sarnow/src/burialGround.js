@@ -99,7 +99,9 @@ function marker(g) {
   mound(g,r);
   if(kind==='turf') return;
   const height=(small?.68:1)*(.93+r()*.47);
-  const date=1820+Math.floor(r()*76);
+  // Keep existing inscriptions through 1885 and the same random sequence.
+  const originalYear=1820+Math.floor(r()*76);
+  const date=originalYear>1885?originalYear-10:originalYear;
   if(kind==='timber') {
     const wood=tint(pick(r,[0x765439,0x89725b,0x504236,0x766957,0x554736]),.8+.38*r());
     const h=height+.18,t=h*.69;

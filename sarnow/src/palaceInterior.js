@@ -232,7 +232,7 @@ out vec4 color;
 uniform vec3 eye,ambientTint,solar;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
 uniform int craftLevel;
-uniform sampler2D grain,wash,surveys,collections,stieler;
+uniform sampler2D grain,wash,surveys,collections,berghaus;
 in vec2 pictureUV;
 in float room;
 ${windowGlow}

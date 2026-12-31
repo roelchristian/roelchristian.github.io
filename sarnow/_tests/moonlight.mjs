@@ -5,9 +5,9 @@ import {randomStream} from '../src/mesh.js';
 
 const clear={sky:[.035,0,0,.012],cycle:[1,0,0,0]};
 const partly={...clear,sky:[.46,0,0,.055]};
-const full=daylight(240,276,clear);
-const quarter=daylight(1410,150,clear);
-const crescent=daylight(1290,177,clear);
+const full=daylight(240,89,clear);
+const quarter=daylight(1410,82,clear);
+const crescent=daylight(1290,79,clear);
 const path=(light,w=clear,cloud=0)=>moonlight(light,w,cloud).silver;
 assert.ok(full.moon[2]>.9 && full.moon[1]>.2 && full.fraction>.99);
 assert.ok(path(full)>.95 && path(quarter)>.15 && path(quarter)<.28);

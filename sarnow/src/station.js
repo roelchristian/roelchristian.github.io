@@ -644,11 +644,17 @@ function goods(){
   // Pole line behind the siding. Wires are confined to the near mesh.
   surface(25);
   for(let x=-180;x<=180;x+=30){
-    turn(x,0,-66.5,.155,7.1,.09,oak,7);
-    for(const y of [6.1,6.77]){
-      b(x,y,-66.5,.14,.12,2.1,wood);
-      for(const s of sides)turn(x,y+.11,-66.5+s*.89,.086,.18,.065,cream,6);
+    turn(x,-1.25,-66.5,.125,8.35,.068,oak,7);
+    // Four telegraph circuits on paired iron brackets. Austrian white
+    // porcelain bell, 94 x 109 mm (MSPT 3.0.4980, 1862).
+    surface(18);
+    for(const y of [6.1,6.77])for(const s of sides){
+      const z=-66.5+s*.32;
+      b(x,y,-66.5+s*.17,.027,.026,.33,iron);
+      b(x,y,z,.026,.14,.026,iron);
+      turn(x,y+.13,z,.047,.109,.031,0xe9e6d9,6);
     }
+    surface(25);
   }
   // Cast iron water crane, drain and swinging arm.
   surface(18);
@@ -698,8 +704,8 @@ function goods(){
 function goodsTrim(){
   surface(18);
   for(let x=-180;x<180;x+=30)for(const y of [6.32,6.99])for(const s of sides){
-    const wire=k=>p(x+5*k,y-.04*k*(6-k),-66.5+s*.89);
-    for(let k=0;k<6;k++)strap(wire(k),wire(k+1),.019,iron);
+    const wire=k=>p(x+5*k,y-.04*k*(6-k),-66.5+s*.353);
+    for(let k=0;k<6;k++)strap(wire(k),wire(k+1),.008,iron);
   }
   surface(25);
   for(let i=0;i<6;i++){
@@ -827,15 +833,16 @@ const finishes=[null,
   {body:0x653226,seat:0x654435,lining:0x906043,trim:0xb5945b,fabric:covers.morocco},
   {body:0x62452f,seat:0xb4814a,lining:0xa57649,trim:wood,fabric:25}
 ];
-// Ci dimensions after the 6.5 m wheelbase kkStB series supplied from 1895
-// (Parostroj, passenger catalogue 175). Upper classes adapt the side-corridor
-// and vestibule arrangement described in Organ, 1886, no. 1, pp. 5–6.
-// Their length and running gear are representative, not a fleet identification.
-function coachFrame({rank,bays,length,body}){
+// Galician comparison: Milde, 1883, Carl-Ludwig-Bahn, two axles, vacuum
+// and spindle brakes, steam heat (Technisches Museum Wien EA-002152-28).
+// Dimensions are reconstructed: 5 m wheelbase by analogy with the 1878
+// Prussian through-car standards, not a measurement of the Galician drawing.
+// Upper classes follow the 1881/82 Simmering builds (Organ, 1886, pp. 5–6).
+function coachFrame({rank,bays,length,body,deck}){
   const ci=rank===3;
   return {
-    ci,half:body/2-.1,deck:ci?4.9:6.28,buffer:length/2,
-    ceiling:ci?3.59:3.78,axles:ci?[-3.25,3.25]:[-4.39,0,4.39],
+    ci,half:body/2-.1,deck,buffer:length/2,
+    ceiling:ci?3.59:3.78,axles:ci?[-2.5,2.5]:[-4.39,0,4.39],
     windows:ci?bays:bays*2
   };
 }
@@ -857,9 +864,14 @@ function passenger(car){
     b(x+s*(deck+.17),1.1,z,.36,.086,.091,iron);
   }
   if(ci){
-    // A 450-litre gas reservoir mounted longitudinally between the axles.
-    barrel(x,.732,z-.39,.225,2.83,iron,false,12);
-    for(const t of sides)barrel(x+t*.94,.732,z-.39,.239,.074,steel,false,12);
+    // Steam main below the floor and hand-brake screw on the closed end.
+    barrel(x,.87,z-.48,.042,2*deck,iron,false,8);
+    for(const t of sides)strap(p(x+t*deck,.87,z-.48),p(x+t*buffer,.69,z-.48),.064,iron);
+    const screw=x-deck+.18;
+    turn(screw,1.35,z-.86,.029,1.12,.029,iron,8);
+    turn(screw,2.27,z-.86,.061,.09,.061,iron,8);
+    b(screw,2.45,z-.74,.046,.038,.28,iron);
+    turn(screw,2.48,z-.62,.026,.145,.026,oak,8);
   }
   surface(25);
   b(x,level-.08,z,deck*2,.08,2.86,lining);
@@ -941,7 +953,7 @@ function passenger(car){
   }
   // Lamp chimneys follow the actual fittings below the roof.
   surface(18);
-  const vents=ci?[-3.088,0,3.088]:rank===1?[-3.5,-.875,.875,3.5]:car.openings;
+  const vents=ci?[car.bayCentres[0],car.bayCentres.at(-1)]:rank===1?[-3.5,-.875,.875,3.5]:car.openings;
   for(const u of vents)turn(x+u,ci?3.707:4.046,z+(ci?0:-.35),.107,.123,.092,iron,8);
   if(!ci)turn(x,3.956,z+.975,.097,.121,.084,iron,8);
   furnish(car);
@@ -949,7 +961,7 @@ function passenger(car){
 function trainTrim(){
   for(const car of consist){
     const {x,rank}=car,{trim,lining}=finishes[rank];
-    const {half,ci,axles,windows}=coachFrame(car),pitch=2*half/windows;
+    const {half,ci,axles,windows,deck,buffer}=coachFrame(car),pitch=2*half/windows;
     const pane=Math.min(.92,pitch-.22);
     for(const s of sides){
       surface(25);
@@ -969,15 +981,16 @@ function trainTrim(){
           b(x+k+t*.529,.531,rail+s*.785,.067,.323,.093,0x4d4941);
         }
       }
-      const reach=ci?1.84:2.21;
+      const reach=ci?1.09:2.21;
       b(x,.663,rail+s*.985,reach*2,.052,.052,iron);
       for(const t of sides)strap(p(x+t*reach,.67,rail+s*.985),p(x+t*(reach+1.25),1.10,rail+s*.985),.052,steel);
     }
     // Vacuum brake cylinder, pipe and hose to the adjacent coach.
     surface(18);
     turn(x+1.43,.565,rail+.316,.234,.398,.234,iron,10);
-    b(x,.927,rail+.592,ci?9.74:12.51,.045,.045,steel);
-    for(const t of sides)strap(p(x+t*(ci?4.87:6.255),.927,rail+.592),p(x+t*(ci?5.33:6.7),.711,rail+.592),.071,iron);
+    const pipe=deck-(ci?.03:.025);
+    b(x,.927,rail+.592,2*pipe,.045,.045,steel);
+    for(const t of sides)strap(p(x+t*pipe,.927,rail+.592),p(x+t*buffer,.711,rail+.592),.071,iron);
     furnishingTrim(car);
   }
   surface(18);
@@ -1013,7 +1026,7 @@ function trainTrim(){
 // StEG through carriages, Organ für die Fortschritte des Eisenbahnwesens,
 // 1886, pp. 5–6. Use the seating arrangements and hardware as precedents.
 // Textile colours, the fitted washstands and ornament are interpretive.
-function furnish({x,rank}){
+function furnish({x,rank,body,bayCentres,bayPitch}){
   const {lining,seat,trim,fabric}=finishes[rank],z=rail,first=rank===1;
   const lamp=(u,v,y)=>{
     surface(18);
@@ -1022,14 +1035,14 @@ function furnish({x,rank}){
     turn(u,y-.185,v,.034,.025,.058,trim,6);
   };
   if(rank===3){
-    for(const a of [-1,0,1])lamp(x+a*3.088,z,3.59);
-    // Five pairs of bent, pierced timber benches. Each side is a
+    for(const a of [bayCentres[0],bayCentres.at(-1)])lamp(x+a,z,3.59);
+    // Four pairs of bent, pierced timber benches. Each side is a
     // continuous moulded shell over two iron standards.
     const profile=[[.064,1.83],[.053,2.23],[.047,2.265],[.018,2.265],[.018,2.16],
       [.03,1.85],[.057,1.775],[.135,1.738],[.26,1.735],[.418,1.761],
       [.446,1.784],[.432,1.809],[.25,1.782],[.144,1.784],[.095,1.8]];
-    for(let j=-2;j<=2;j++)for(const a of sides)for(const s of sides){
-      const root=x+j*1.544+a*.772,v=z+(s>0?.89:-.6775),w=s>0?.81:1.245;
+    for(const c of bayCentres)for(const a of sides)for(const s of sides){
+      const root=x+c+a*bayPitch/2,v=z+(s>0?.89:-.6775),w=s>0?.81:1.245;
       surface(25);
       const point=(k,t)=>{const [d,h]=profile[k%profile.length];return p(root-a*d,h,v+w*t/2)};
       for(let k=0;k<profile.length;k++){
@@ -1044,8 +1057,8 @@ function furnish({x,rank}){
     }
     for(const s of sides){
       surface(25);
-      for(let j=0;j<3;j++)b(x,3.13,z+s*(.96+.14*j),7.6,.042,.074,lining);
-      b(x,3.15,z+s*.93,7.6,.08,.043,lining);
+      for(let j=0;j<3;j++)b(x,3.13,z+s*(.96+.14*j),body-.32,.042,.074,lining);
+      b(x,3.15,z+s*.93,body-.32,.08,.043,lining);
     }
     return;
   }
@@ -1117,12 +1130,12 @@ function furnish({x,rank}){
   }
 }
 
-function furnishingTrim({x,rank}){
+function furnishingTrim({x,rank,bayCentres,bayPitch}){
   const z=rail,{trim,lining}=finishes[rank];
   if(rank===3){
     surface(25);
-    for(let j=-2;j<=2;j++)for(const a of sides)for(const s of sides){
-      const root=x+j*1.544+a*.772,v=z+(s>0?.89:-.6775);
+    for(const c of bayCentres)for(const a of sides)for(const s of sides){
+      const root=x+c+a*bayPitch/2,v=z+(s>0?.89:-.6775);
       for(let k=s>0?-.5:-1;k<=(s>0?.5:1);k++){
         for(let row=0;row<3;row++)for(let h=-2;h<=2;h++){
           const y=1.951+.058*row,u=root-a*(.064-.0015*row),w=v+k*.41+h*.053;
@@ -1130,9 +1143,9 @@ function furnishingTrim({x,rank}){
         }
       }
     }
-    for(const s of sides)for(let j=-2;j<=2;j++){
-      strap(p(x+j*1.544,3.14,z+s*.93),p(x+j*1.544,3.4,z+s*1.29),.033,iron);
-      if(j===s)parcel(x+j*1.544,3.172,z+s*1.118,.527,.23,.262,lining);
+    for(const s of sides)for(const c of bayCentres){
+      strap(p(x+c,3.14,z+s*.93),p(x+c,3.4,z+s*1.29),.033,iron);
+      if(c===s*bayPitch/2)parcel(x+c,3.172,z+s*1.118,.527,.23,.262,lining);
     }
     return;
   }

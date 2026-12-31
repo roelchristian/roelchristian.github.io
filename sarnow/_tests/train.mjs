@@ -43,11 +43,11 @@ for(const car of consist){
   const third=car.rank===3;
   assert.ok(Math.abs(previous-car.x-car.length/2)<1e-7);
   previous=car.x-car.length/2;
-  assert.equal(car.length,third?10.66:13.4);
-  assert.equal(car.seats,[0,18,32,50][car.rank]);
+  assert.equal(car.length,third?9.34:13.4);
+  assert.equal(car.seats,[0,18,32,40][car.rank]);
   const clear=(u,v)=>canStand(X+car.x+u,Z+rail+v);
   for(let k=0;k<=100;k++)assert.ok(clear((car.door-car.x)*(k/50-1),car.aisle));
-  const gaps=third?[-2,-1,0,1,2].map(i=>1.544*i):car.openings;
+  const gaps=third?[-2.4,-.8,.8,2.4]:car.openings;
   for(const offset of gaps){
     for(let k=0;k<=40;k++)assert.ok(clear(offset,car.aisle-(car.aisle+.6)*k/40));
     const from={x:X+car.x+offset,z:Z+rail-.6,yaw:0,y:Y+3.04};
@@ -62,6 +62,6 @@ for(const car of consist){
     }
     assert.ok(!from.mapRoute,car.slug+' exit '+offset);
   }
-  assert.ok(!clear(third?.65:.01,-.23));
+  assert.ok(!clear(third?.18:.01,-.23));
   if(car.rank===1)assert.ok(!clear(.31,-1));
 }

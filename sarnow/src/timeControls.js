@@ -1,7 +1,7 @@
 import {weatherPicker} from './weatherIcons.js';
 import {t} from './i18n.js';
 import {climateChoices,weatherModes,windLimits,windValue,temperatureLimits,fixedTemperature} from './weather.js';
-import {dateLabel,presets,sunPath} from './seasons.js';
+import {civilDate,dateLabel,presets,sunPath} from './seasons.js';
 
 const format=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const pad=n=>String(n).padStart(2,'0');
@@ -147,7 +147,7 @@ export function timeControls(clock,changeSetting) {
       const {season}=report,{rise,set}=sunPath(day);
       date.textContent=t(dateLabel(day));
       document.getElementById('visit-date').textContent=date.textContent+' ';
-      const civil=new Date(Date.UTC(1895,0,day));
+      const civil=civilDate(day);
       document.getElementById('short-date').textContent=pad(civil.getUTCDate())+'.'+pad(civil.getUTCMonth()+1)+'.';
       year.value=day;
       year.setAttribute('aria-valuetext',date.textContent);

@@ -260,14 +260,21 @@ export function buildLisznia(){
   for(const [x,z] of telegraph){
     const y=terrain(x,z);
     surface(25);
-    ring(x,y-.6,z,.18,8.53,.11,oak,7);
-    box(x,y+7.41,z,2.35,.15,.17,timber);
+    // Twin telegraph circuits carried on iron side brackets. Insulator
+    // size from the Austrian porcelain bell MSPT 3.0.4980 (1862).
+    ring(x,y-1.3,z,.125,9.23,.068,oak,7);
+    surface(18);
     for(const s of signs){
-      ring(x+s,y+7.56,z,.092,.23,.08,cream,6);
+      const u=x+s*.32;
+      box(x+s*.17,y+7.51,z,.33,.026,.027,iron);
+      box(u,y+7.51,z,.026,.14,.026,iron);
+      ring(u,y+7.64,z,.047,.109,.031,0xe9e6d9,6);
       if(!last)continue;
       const [a,h,b]=last;
-      const wire=t=>[a+s+(x-a)*t,h+7.73+(y-h)*t-2.9*t*(1-t),b+(z-b)*t];
-      for(let k=0;k<6;k++)strap(wire(k/6),wire((k+1)/6),.035,iron);
+      // Tie at the outer shoulder. Render 4 mm iron at twice its width
+      // so the open wires remain legible at walking distance.
+      const wire=t=>[a+s*.353+(x-a)*t,h+7.73+(y-h)*t-2.9*t*(1-t),b+(z-b)*t];
+      for(let k=0;k<6;k++)strap(wire(k/6),wire((k+1)/6),.008,iron);
     }
     last=[x,y,z];
   }
