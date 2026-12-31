@@ -1020,7 +1020,7 @@ export function buildGardenRooms(terrain) {
   structure(terrain);
   const home=houses.find(s=>s.key==='gardener');
   cottage(home,terrain(home.x,home.z));
-  gardenWalk(houses.find(s=>s.key==='gardener'),houses.find(s=>s.key==='wing' && s.z<palm.z),terrain);
+  gardenWalk(home,terrain);
   for(const b of fittings) {
     const {kind,x,z,w,d,site:s}=b;
     const y=terrain(s.x,s.z)+s.lift+.008;

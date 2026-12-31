@@ -39,7 +39,8 @@ import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {roseCorners,roseSeats} from './roseWalk.js';
-import {parterreOutline,parterreScroll,urnCentres,esplanadeOutline,esplanadeRails,esplanadeRoundel,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
+import {parterreOutline,parterreScroll,urnCentres,esplanadeBeds,esplanadeBands,esplanadeOutline,esplanadeRails,esplanadeRoundel,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
+import {gardenBeds} from './esplanadeGarden.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {bridges} from './waterways.js';
 import {drawWater,drawBridges} from './mapWater.js';
@@ -47,7 +48,7 @@ import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
-import {roadMaterial,finish,gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {roadMaterial,finish,gardenLink,gardenFlags,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -200,7 +201,7 @@ let roadPaths;
 function drawRoads(ctx,centre,scale) {
   if(!roadPaths) {
     roadPaths=new Map();
-    for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes]) {
+    for(const route of [[walk,5],[gardenFlags,1.4],...roads,...hillRoads,...regionRoutes]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
       const through=throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
       const key=(through?-width:width)+'/'+material;
@@ -1048,8 +1049,13 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if(detail && scale>1.25) for(const side of [-1,1])
       line(parterreScroll(sx,sz,side),hedge,.35,hedge);
   }
+  if(scale>.45) {
+    for(const {outline} of gardenBeds) line(outline,ink,.46,hedge);
+    for(const outline of esplanadeBeds) line(outline,ink,.46,hedge);
+  }
   if(scale>.2) line(esplanadeOutline,stone,.72,dark?"#aa9f90":"#eee6d6");
   if(scale>1.25) {
+    for(const band of esplanadeBands) line(band,stone,Math.max(.64,.27*scale));
     // The balustrades turn back to leave the transverse walk open.
     for(const rail of esplanadeRails) line(rail,ink,Math.max(.78,.32*scale));
     ellipse(...esplanadeRoundel,1.46,1.46,gravel,stone,.85);
@@ -1896,7 +1902,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     }
     const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':rangeName?rangeName:
       Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-apronDepth?'Court entrance':
-      camera.x> -68 && camera.x< -47 && camera.z> -7 && camera.z<17.5?'Garden yard':
+      camera.x> -85 && camera.x< -60 && camera.z> -19 && camera.z<12?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':
       Math.abs(camera.x)<6.45 && camera.z>=westFoot && camera.z<=87.5?'Parterre':
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):

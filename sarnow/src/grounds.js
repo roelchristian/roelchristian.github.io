@@ -77,7 +77,12 @@ walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4
 // Coal carts reach the stokehouse from the east, away from the garden path.
 // The stable lane and the coal lane share a single junction on the drive.
 const coalLane=walk(3.5,[serviceTurn,[-92,-149],
-  ...[[1120,473],[983,465],[819,444]].map(fromPlate),[-105.5,11],[-94.5,17],[-93.8,27.5]],true);
+  ...[[1120,473],[983,465]].map(fromPlate),[-85,-41],[-76.25,-28],[-76.25,-12]],true);
+// Leave room for the cart to turn east of the boiler room. The barrow
+// lane narrows between the facing doors of the store and stokehouse.
+walk(2.24,[[-76.25,-12],[-76.25,3.5],[-76.25,12]]);
+walk(1.58,[[-79,3.5],[-74.5,3.5]]);
+walk(1.58,[[-83,3.5],[-85,3.5],[-85,12]],true);
 const gardenTurn=coalLane.find(([,z])=>z>=-144);
 // Shift the nursery lanes with the ranges. Keep the outer park junctions fixed.
 const nursery=point=>{const [x,z]=fromPlate(point);return [x-10.5,z];};
@@ -85,8 +90,22 @@ walk(2,[gardenTurn,[-75,-138],...[[1124,687],[950,682]].map(fromPlate),
   ...[[782,551],[719,535]].map(nursery)],true);
 walk(1.75,[...[[719,535],[714,508],[457,508]].map(nursery),...[[457,970],[712,970],[721,965],[721,946]].map(fromPlate)]);
 walk(1.8,[nursery([719,535]),fromPlate([718,706]),fromPlate([457,706])]);
-walk(1.6,[[-68.5,12],[-68.5,10.25]]);
-walk(1.6,[[-87.6,85.39],[-87.6,38],[-93.8,36],[-93.8,27.5]]);
+// The gardener's back door serves the forcing aisles. The front flags
+// curve round the end of the glass, south of the fuel yard.
+walk(1.6,[[-87.6,85.39],[-87.6,38],[-86.1,36],[-86.1,33.35]],true);
+walk(1.6,[[-80.6,27.5],[-74.8,27.5]]);
+walk(1.6,[[-91.6,27.5],[-103.76,27.5]]);
+walk(1.08,[[-95.7,27.5],[-95.7,32.95]]);
+walk(1.6,[[-83,12],[-83,14.5]]);
+export const gardenFlags=Array.from({length:43},(_,i)=>{
+  if(i<=10) {
+    const t=i/10;
+    return [-86.1+4.16*t*t,14.5+4.16*(1-t)**2];
+  }
+  if(i<=35) return [-81.94+(i-10)*14.98/25,14.5];
+  const t=(i-35)/7;
+  return [-65-1.96*(1-t)**2,14.5+1.96*t*t];
+});
 for(const s of [-1,1]) {
   const edge=49.5+s*9;
   walk(1.6,[[-52.5,s<0?12:85.39],[-52.5,edge+6*s],[-55.3,edge+3*s],[-55.3,edge]],true);
@@ -111,7 +130,7 @@ export const gardenLink=walk(2.05,[...[[369,579],[242,645],[153,668]].map(fromPl
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [-76.25,-12,12,11],[81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 export const limeSeat=[77.2,50.5,77.2,53.5];
 export const rectoryHedges=[
@@ -166,9 +185,9 @@ export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,vill
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
-  ['gardener',-68.5,3.25,11,14,5.2,4],
-  ['stove',-86.1,26,12,15,4.4,4],
-  ['store',-97.5,32.2,4,5.6,3.3,2],
+  ['gardener',-86.1,26,11,14,5.2,4],
+  ['stove',-68.5,2,12,15,4.4,4],
+  ['store',-81,3.5,4,5.6,3.3,2],
   ['kitchen',58.5,-33,13,28,5.05,7],
   ['annexe',70,-59,22,10,6.85,5],
   ['office',36.7,-93.3,7,19,4.55,5],

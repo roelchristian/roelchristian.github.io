@@ -135,7 +135,9 @@ export function rise(x,z,old) {
     h=bench(h,22,x,z,-34,34,-63,0,9);               // open entrance court
     const platform=22-1.28*fade(0,13,z);
     h=bench(h,platform,x,z,-44,44,-51,87.5,18);
-    h=bench(h,21.43,x,z,-75.5,-61.5,-5,11,6.5);        // gardener
+    // Keep the fuel yard on the nursery level. Feather the northern
+    // edge down to the surveyed spot by the privy, outside the store.
+    h=bench(h,20.72,x,z,-83.5,-61,-18,16,6.5);
     // Retain the landing under the extended stair and grade the gravel to the parterre.
     if(z>13.5) {
       const garden=z>=20.5?20.3:20.72-.42*Math.max(0,z-westFoot)/(20.5-westFoot);
@@ -157,7 +159,7 @@ export function rise(x,z,old) {
   }
   // Keep the court level through the gates. The long approach takes
   // up the rise gradually, with a shorter bank towards the stables.
-  // Stop at the gardener’s house, stable yards and lower garden walks.
+  // Stop at the fuel yard, stable yards and lower garden walks.
   if(x> -106 && x<133 && z> -138 && z<18) {
     const approach=fade(-138,-65,z), yard=fade(-82,-65,z);
     const front=approach+(yard-approach)*fade(6,32,x);

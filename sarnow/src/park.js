@@ -39,6 +39,7 @@ import {buildCivic} from './civic.js';
 import {buildCourts,frame} from './buildings.js';
 import {buildPalaceLandscape} from './palace-landscape.js';
 import {buildParterre} from './garden-detail.js';
+import {buildGardenBeds} from './esplanadeGarden.js';
 import {buildFountain} from './fountain.js';
 import {buildFollies} from './follies.js';
 import {buildStableDetails} from './stableDetails.js';
@@ -138,8 +139,8 @@ function meadow() {
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
-    // Follow the bank between the gardener’s threshold and the gallery.
-    if(u> -79 && u< -58 && v> -8 && v<21) return true;
+    // Resolve the service yard and the path to the gardener’s house.
+    if(u> -94 && u< -58 && v> -17 && v<24) return true;
     // Follow the rise beneath the esplanade and the new lip of the
     // terrace above the Seehaus, where the forcing houses end.
     if((u> -55 && u< -32 && v>36 && v<64) ||
@@ -439,6 +440,7 @@ function woodland() {
     for(let i=0;i<count;i++) {
       const u=x+(rng()-.5)*a*2,v=z+(rng()-.5)*b*2;
       if(occupied.has(key(u,v))) continue;
+      if(u> -86 && u< -67 && v> -21 && v< -5) continue; // coal-cart turning space
       if(u> -146 && u< -110 && v>121 && v<169) continue;
       if(trees.some(([r,t])=>Math.hypot(u-r,v-t)<4.6)) continue;
       plant(u,v,10+rng()*8,true);
@@ -542,6 +544,7 @@ function garden() {
   surface(0);
   buildPalaceLandscape();
   buildParterre(y,trees,terrain,finish);
+  buildGardenBeds(terrain);
   buildFountain(y+finish);
   // Preserve the original seed for the outlying woodlands independently
   // of the number of flowers and leaves in the formal beds.

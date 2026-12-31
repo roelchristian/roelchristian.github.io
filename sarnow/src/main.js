@@ -921,8 +921,8 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='terrace-door') Object.assign(camera,{yaw:0,pitch:.14});
   if(entry==='garden-yard') {
-    const x=-50.5,z=15.65;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:-.546,pitch:.197});
+    const x=-76.25,z=-16.5;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI-.035,pitch:.117});
   }
   if(entry==='west-front') {
     const x=-1.65,z=32;

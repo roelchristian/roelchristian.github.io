@@ -560,16 +560,18 @@ function shed(ctx,c,camera,inset) {
   }
 }
 
-// North-up bounds in world metres, including the two wings even when
-// the visitor is at the far end of one of them.
-// Frame the working yard and the palm-house landing together.
+// Frame all the working houses and the seven metres of palm-house landing.
+// In the north-up plan, width spans the east-west axis (world z).
 const gardenRear=Math.min(...gardenHouses.map(site=>site.x-site.w/2));
 const gardenFront=palm.x+palm.w/2+7;
+const gardenEast=Math.min(...gardenHouses.map(site=>site.z-site.d/2));
+const gardenWest=Math.max(...gardenHouses.map(site=>site.z+site.d/2));
 export function indoorBounds(camera,survey) {
   const title=indoorTitle(camera,survey);
   if(!title) return null;
   if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
-    x:(gardenRear+gardenFront)/2,z:39,width:90,height:gardenFront-gardenRear+4};
+    x:(gardenRear+gardenFront)/2,z:(gardenEast+gardenWest)/2,
+    width:gardenWest-gardenEast+4,height:gardenFront-gardenRear+4};
   if(camera.service) {
     if(camera.service==='mill') return {title,...millBounds};
     if(villageRooms.has(camera.service)) return {title,...villageRooms.get(camera.service).bounds};

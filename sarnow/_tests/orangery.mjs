@@ -4,6 +4,7 @@ import {buildOrangery,buildGlass} from '../src/orangery-detail.js';
 import {doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
 import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
 import {matches} from '../src/map.js';
+import {gardenFlags} from '../src/grounds.js';
 import {esplanadeRails} from '../src/garden-detail.js';
 import {localMesh} from '../src/mesh.js';
 import {resumePosition} from '../src/tourState.js';
@@ -44,9 +45,11 @@ for(const v of gardenViews) {
 }
 // The exterior view and the curved flagstone path to the winter gallery.
 assert.ok(canStand(-61,15.65));
-for(let j=0;j<=100;j++) {
-  const t=j/100;
-  assert.ok(canStand(-68.5+3.5*t*t*(3-2*t),10.59+5.87*t));
+assert.deepEqual(gardenFlags[0],[-86.1,18.66]);
+assert.deepEqual(gardenFlags.at(-1),[-65,16.46]);
+for(let i=1;i<gardenFlags.length;i++) {
+  const [x,z]=gardenFlags[i-1],[u,v]=gardenFlags[i];
+  for(let j=0;j<=10;j++) assert(canStand(x+(u-x)*j/10,z+(v-z)*j/10));
 }
 // Walk the entire length of the collection and each forcing-house aisle.
 for(let i=0;i<=660;i++) assert.ok(canStand(-65,16.5+i/10));

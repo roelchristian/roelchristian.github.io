@@ -37,6 +37,7 @@ import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {gardenViews,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed,esplanadeBlocked} from './garden-detail.js';
+import {gardenBedBlocked} from './esplanadeGarden.js';
 import {fountainRadius} from './fountain.js';
 import {bridgeView} from './parkBridge.js';
 import {bank,channelAt,deck,streamLevel,atSluice} from './waterways.js';
@@ -356,7 +357,7 @@ export function canStand(x,z,mounted=false) {
   if(marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
-  if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
+  if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);

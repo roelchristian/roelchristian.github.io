@@ -1,3 +1,4 @@
+import {gardenFlags} from './grounds.js';
 import {register} from './exteriorDetail.js';
 // Garden yard and service court. In each elevation, u follows the wall,
 // h is measured up from the site bench, v points out into the garden.
@@ -407,23 +408,26 @@ export function gardenRoof(kind,x,y,z,w,d,h,roof) {
   surface(0);
 }
 
-// Set the door flags into the bank, following the short fall to the
-// winter gallery. The last two courses fan out to meet its wider steps.
-export function gardenWalk(home,wing,terrain) {
-  const start=home.z+home.d/2+.34,end=wing.z-wing.d/2-1.04;
-  const rng=randomStream(2611);
-  const edge=(t,u,dy=0)=>{
-    const z=start+(end-start)*t;
-    const x=home.x+(wing.x-home.x)*t*t*(3-2*t)+u*(.84+.36*t);
+// Orient each flag course across the curve. Fan the last courses
+// towards the wider winter gallery steps, keeping both thresholds level.
+export function gardenWalk(home,terrain) {
+  const rng=randomStream(2611),n=gardenFlags.length-1;
+  const rows=gardenFlags.map(([x,z],i)=>{
+    const [a,b]=gardenFlags[Math.max(0,i-1)],[c,d]=gardenFlags[Math.min(n,i+1)];
+    const k=(.84+.36*Math.max(0,(i-n+6)/6))/Math.hypot(c-a,d-b);
+    return [x,z,(d-b)*k,(a-c)*k];
+  });
+  const edge=(i,u,dy=0)=>{
+    const [a,b,du,dv]=rows[i],x=a+du*u,z=b+dv*u;
     return [x,terrain(x,z)+.035+dy,z];
   };
   surface(16);
-  for(let i=0;i<15;i++) {
-    const a=i/15,b=(i+1)/15;
+  for(let i=0;i<n;i++) {
+    const a=i,b=i+1;
     const cuts=i%2?[-1,-.51,.51,1]:[-1,0,1];
     for(let k=1;k<cuts.length;k++) {
       const l=cuts[k-1],r=cuts[k]-.014;
-      quad(edge(a,l),edge(a,r),edge(b-.002,r),edge(b-.002,l),tint(0xc3b49a,.95+.088*rng()));
+      quad(edge(a,l),edge(a,r),edge(b,r),edge(b,l),tint(0xc3b49a,.95+.088*rng()));
     }
     for(const k of pair) quad(edge(a,k),edge(b,k),edge(b,k,-.114),edge(a,k,-.114),ledge);
   }

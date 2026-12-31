@@ -9,7 +9,7 @@ import {canStand,onIsland,fall} from './estate.js';
 import {islandDeck,islandPier} from './island.js';
 import {boathouseHome} from './landing.js';
 import {boatClear} from './rowing.js';
-import {roads} from './grounds.js';
+import {roads,gardenFlags} from './grounds.js';
 import {esplanadeWalk} from './garden-detail.js';
 import {palm,glassRoom} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
@@ -252,7 +252,7 @@ function buildRoads() {
   });
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
-  const garden=[[[[0,7.2],[0,44]],3],[[[0,59],...avenue,[-9,342]],1.6]];
+  const garden=[[gardenFlags,1.4],[[[0,7.2],[0,44]],3],[[[0,59],...avenue,[-9,342]],1.6]];
   const front=palm.x+palm.w/2,landing=palmLanding;
   for(const sign of [-1,1]) {
     const x=sign*5.4;
@@ -331,11 +331,27 @@ function byRoad(a,b,ride) {
   const free=(x,z)=>canStand(x,z,ride);
   if(distance(a,b)<30 && visible(a,b,free,.4)) return [a,b];
   const nodes=network??=buildRoads();
-  function approach(p) {
+  function approach(p,other) {
+    const room=!ride && glassRoom(...p);
+    // Leave the sitting room by the central passage when the destination
+    // lies towards the gallery. The nearer yard door leads around the house.
+    if(room?.key==='gardener' && other[0]>room.x && (other[1]<room.z || glassRoom(...other)?.key==='wing')) {
+      const turn=[room.x,room.z+1.5],step=gardenFlags[0];
+      if(visible(p,turn,free,.1) && visible(turn,step,free,.1)) {
+        const node=nodes.find(n=>n.p===step);
+        if(node) return {node,path:[p,turn,step]};
+      }
+    }
     // A visitor in the gallery aisle reaches the esplanade through the
     // central arch. The closest side path lies beyond a glazed wall.
-    const room=!ride && glassRoom(...p);
     if(room?.key==='wing') {
+      // The other end of the east gallery opens onto the flagstones
+      // to the gardener's house. Do not double back via the palm house.
+      const step=gardenFlags.at(-1);
+      if(room.z<palm.z && other[1]<room.z && visible(p,step,free,.1)) {
+        const node=nodes.find(n=>n.p===step);
+        if(node) return {node,path:[p,step]};
+      }
       const turn=[room.x,palm.z];
       if(visible(p,turn,free,.1) && visible(turn,palmLanding,free,.1)) {
         const node=nodes.find(n=>n.p===palmLanding);
@@ -358,7 +374,7 @@ function byRoad(a,b,ride) {
     const node=near[0].node;
     return {node,path:local(p,node.p,free)};
   }
-  const start=approach(a),end=approach(b);
+  const start=approach(a,b),end=approach(b,a);
   const best=new Float64Array(nodes.length).fill(Infinity),before=new Int32Array(nodes.length).fill(-1);
   const heap=[],visited=new Uint8Array(nodes.length);
   best[start.node.id]=0;

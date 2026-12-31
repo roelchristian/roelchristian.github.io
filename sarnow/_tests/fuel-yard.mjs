@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict';
+import {canStand,terrain} from '../src/estate.js';
 import {localMesh} from '../src/mesh.js';
 import {buildGardenRooms} from '../src/glassRooms.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 import {fittings,gardenBlocked} from '../src/glassPlan.js';
 
 // Keep the through route clear on the surveyed centre lines.
-for(const [x,z,w] of [[-97.5,32.2,4],[-86.1,27.5,12]]) {
+for(const [x,z,w] of [[-81,3.5,4],[-68.5,3.5,12]]) {
   for(let i=-10;i<=10;i++) assert(!gardenBlocked(x+i*w/20,z,false));
+}
+// Both facing openings are on the barrow line and the cart can
+// reach the gently draining gravel court without passing the gardener's house.
+for(let i=0;i<=160;i++) assert(canStand(-81+i*.1,3.5));
+for(let i=0;i<=155;i++) assert(canStand(-76.25,-12+i*.1));
+for(const x of [-82.25,-76.25,-70.25]) for(const z of [-17.5,-12,-6.5]) {
+  assert(canStand(x,z,true));
+  assert(Math.abs(terrain(x,z)-terrain(-76.25,-12))<=.04*Math.hypot(x+76.25,z+12));
 }
 const fuel=fittings.filter(b=>b.kind==='coal'||b.kind==='boiler');
 assert.equal(fuel.length,5);
