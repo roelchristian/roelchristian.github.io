@@ -3,7 +3,7 @@ import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
 import {carriagePoint} from './carriage.js';
 import {northernField} from './landUse.js';
-import {townViews,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
+import {townViews,churchWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCrossing,roomPlan,X as stationX,Z as stationZ} from './stationPlan.js';
 import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails,villagePlots,villageWell} from './liszniaPlan.js';
@@ -962,6 +962,8 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
           rect(x-a/2,z-d/2,a,d,['hall','church','synagogue'].includes(kind)?roof:house);
         }
         for(const routes of [townRoads,stationRoads]) for(const [path,width] of routes)
+          line(path,gravel,Math.max(.8,width*scale));
+        if(scale>.18) for(const [path,width] of churchWalks)
           line(path,gravel,Math.max(.8,width*scale));
         if(scale>.18) for(const {x,z,kind} of streetFurniture)
           if(['lime','apple','pear','walnut'].includes(kind)) ellipse(x,z,3,3,wood,wood,.4);
