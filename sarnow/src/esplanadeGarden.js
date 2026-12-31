@@ -62,7 +62,7 @@ const collections=[
 ];
 function cushion(x,y,z,r,colour,rand,leaf=0x56733d) {
   const point=(a,d,h)=>[x+r*Math.cos(a)*d,y+h,z+r*Math.sin(a)*d];
-  const white=colour===pelargonium,n=white?4:3;
+  const white=colour===pelargonium,n=white&&Math.cos(x+z)>0?4:3;
   const high=colour===verbena?.299:colour===heliotrope?.356:colour===0xbbcabb?.252:.345;
   const wide=white?.151:colour===heliotrope?.136:colour===0xad3548?.165:.119;
   const top=[x,y+high-.055+rand()*.04,z],phase=rand()*TAU;
@@ -71,12 +71,20 @@ function cushion(x,y,z,r,colour,rand,leaf=0x56733d) {
   surface(92);
   for(let i=0;i<5;i++) {
     const a=phase+i*TAU/5,b=a+TAU/5;
-    const A=point(a,.87,.172),B=point(b,.87,.172);
+    const shoulder=t=>point(t,.87+.072*Math.sin(3*t+phase),.165+.022*Math.cos(2*t-phase));
+    const A=shoulder(a),B=shoulder(b);
     quad(point(a,1,0),point(b,1,0),B,A,tint(leaf,.64+.29*rand()));
     tri(A,B,top,tint(leaf,.85+.26*rand()));
-    const head=point(a,.48,high+rand()*.042);
+    // Short, leaning trusses. The stem rises from inside the mound
+    // and meets the head where the small florets part at the crown.
+    const off=.43+.13*Math.sin(3*a);
+    const head=point(a,off,high+.025*rand()-.008*Math.cos(2*a));
+    tri(point(a-.09,.34,.169),point(a+.09,.34,.169),head,0x506239);
     const p=j=>[head[0]+wide*Math.cos(a+j*TAU/n),head[1]-(white?.088:.065),head[2]+wide*Math.sin(a+j*TAU/n)];
-    for(let j=0;j<n;j++) tri(head,p(j),p(j+1),tint(colour,.86+.22*rand()));
+    for(let j=0;j<n;j++) {
+      const petal=tint(colour,.89+.17*rand());
+      tri(head,p(j),p(j+1),tint(petal,1.07),tint(petal,.79),petal);
+    }
   }
 }
 
@@ -85,7 +93,10 @@ export function buildGardenBeds(terrain) {
   for(const {x,z,outline,project,outer} of gardenBeds) {
     const [edge,heart,leaf]=collections[(x<crossing?0:2)+(outer?1:0)];
     // Sample every arris on the ramp, including the inner edges of the box.
-    function onGrade([u,v],h) {return [u,terrain(u,v)+h,v];}
+    function onGrade([u,v],h) {
+      const clip=h>.3?.012*Math.sin(1.38*u+2.5*v)+.007*Math.cos(4*u-v):0;
+      return [u,terrain(u,v)+h+clip,v];
+    }
     function strip(a,b,h,k,col) {
       for(let i=1;i<a.length;i++) {
         quad(onGrade(a[i-1],h),onGrade(a[i],h),onGrade(b[i],k),onGrade(b[i-1],k),tint(col,.96+.08*rand()));
@@ -119,10 +130,10 @@ export function buildGardenBeds(terrain) {
     for(let j=2;j<=24;j++) {
       const [a,b]=sections[j],p=project(mix(a,b,-.45/Math.hypot(a[0]-b[0],a[1]-b[1])));
       cushion(...onGrade(p,.096),.402+.048*rand(),pelargonium,rand);
-      if(j%2===0) flowers(...onGrade(p,.11),.64,0);
+      if(j%2===0) flowers(...onGrade(p,.11),.53+.11*Math.sin(j),0);
     }
-    for(let j=0;j<28;j++) {
-      const t=2.4*j,r=Math.sqrt(j/28);
+    for(let j=0;j<26;j++) {
+      const t=2.4*j,r=Math.sqrt(j/26);
       const p=project([4.21+r*1.54*Math.cos(t),5.12+r*1.23*Math.sin(t)]);
       cushion(...onGrade(p,.095),.437+.06*rand(),j<9?heart:edge,rand,leaf);
       if(j%5===0) flowers(...onGrade(p,.11),.65,1);

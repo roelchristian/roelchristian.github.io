@@ -73,7 +73,7 @@ import {buildLodges} from './outer.js';
 import {buildParkSeats,buildCircuitSeats} from './parkSeats.js';
 import {buildParkSpecimens} from './parkSpecimens.js';
 import {buildParkFlora} from './parkFlora.js';
-import {buildShrubberies,lowerLawn} from './lowerPark.js';
+import {buildShrubberies,lowerTurf} from './lowerPark.js';
 import {buildAvenue,stableGrove} from './avenue.js';
 import {roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
 
@@ -120,7 +120,10 @@ function meadowTint(rows,i,j,grain) {
   const r=133+6*lawn+16*dry-9*bank+fleck;
   const g=144+8*lawn+3*dry-28*bank+fleck;
   const b=75+4*lawn-4*dry-7*bank+fleck;
-  return hayColour(x,z,Math.round(r)<<16 | Math.round(g)<<8 | Math.round(b));
+  const colour=hayColour(x,z,Math.round(r)<<16 | Math.round(g)<<8 | Math.round(b));
+  // A shared corner takes the same dye on both sides of the lower
+  // walk, even where the neighbouring cell is subdivided for drainage.
+  return x< -107 && x> -459 && z> -313 && z<200 ? lowerTurf(x,z,colour) : colour;
 }
 function blendTurf(a,b,t) {
   const k=1-t;
@@ -206,10 +209,6 @@ function meadow() {
     if(z<=-2244) continue;
     if(x> -42 && coords[i-1]<42 && z> -45 && coords[j-1]<1) {
       besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
-      continue;
-    }
-    if(x> -459 && x< -98 && z> -313 && z<208 && !fine[j][i]) {
-      lowerLawn(a[i-1],a[i],b[i],b[i-1],grass);
       continue;
     }
     if(!fine[j][i]) {

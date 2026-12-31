@@ -1,6 +1,7 @@
 // Three connected lawns between the glass range and the spring. Short
 // groups mask the junctions while keeping the long windows on water open.
 import {terrain,trees,fall} from './estate.js';
+import {grassWind} from './herbs.js';
 import {fromHill} from './grounds.js';
 import {reserve} from './parkGroves.js';
 import {estateTree,plume} from './estateTrees.js';
@@ -73,6 +74,7 @@ export function buildPleasureGround() {
       }
     }
   }
+  meadowFlowers(clear);
   surface(0);
 }
 
@@ -84,6 +86,77 @@ export function hayColour(x,z,col) {
   const h=fall(0,16,margin);
   const shadow=Math.sin(x*.075+z*.029+1.21*Math.cos(.066*z));
   const blade=Math.cos(.089*z-.077*x)+.34*Math.sin(x*.21+.134*z);
-  const dry=h*Math.max(0,.59*blade+.54*shadow),shade=h*Math.max(0,.74*shadow-.56*blade);
+  const depth=hayDepth(x,z);
+  const dry=h*(Math.max(0,.59*blade+.54*shadow)+.86*depth);
+  // Cool, uneven turf beneath the deciduous groups. Blend each margin
+  // independently of the camera so the shadow does not follow the eye.
+  let skirt=0;
+  for(const [a,b,rx,rz,turn] of drifts) {
+    const dx=x-a,dz=z-b;
+    if(Math.abs(dx)>rx*1.4 || Math.abs(dz)>rx*1.4)continue;
+    const c=Math.cos(turn),s=Math.sin(turn);
+    const u=(dx*c+dz*s)/rx,v=(dz*c-dx*s)/rz;
+    skirt=Math.max(skirt,1-.63*(u*u+v*v));
+  }
+  const shade=h*(Math.max(0,.74*shadow-.56*blade)+.84*skirt);
   return col+65536*Math.round(17*dry-22*shade)+256*Math.round(6*dry-13*shade)+Math.round(4*dry-4*shade);
+}
+
+// Leave tongues of long grass on the outer slopes. The scythe follows
+// the ground beneath the trees, leaving a generous verge on the walks.
+// Centres, half lengths and widths are in metres, angles in radians.
+const hayBanks=[
+  [-19,128,12,3.5,1.14],[-32,151,10,3,.34],[-58,147,11,4,1.26],
+  [-12,176,18,3.4,1.73],[-45,183,9,3,.55],[-56,218,12,4,.97],
+  [-25,211,10,3,.28],[-101,196,16,4,1.91],[-144,193,13,3.6,1.36],
+  [17,115,12,3.5,.95],[31,134,14,5,.5],[22,155,17,6,1.18],
+  [12,192,14,3.7,1.86],[28,207,10,4,.35],[52,225,21,5,1.21],
+  [6,243,14,3,1.69],[29,263,13,5,.44],[69,120,14,4,1.16],
+  [82,149,17,4,.14],[90,191,19,6,1.47],[119,225,18,5,2.12]
+].map(([x,z,a,b,angle])=>({x,z,a,b,c:Math.cos(angle),s:Math.sin(angle)}));
+
+export function hayDepth(x,z) {
+  if(z<95 || z>286 || x< -162 || x>142)return 0;
+  let depth=0;
+  for(const p of hayBanks) {
+    const dx=x-p.x,dz=z-p.z;
+    if(Math.abs(dx)>p.a+2 || Math.abs(dz)>p.a+2)continue;
+    const u=(p.c*dx+p.s*dz)/p.a,v=(p.c*dz-p.s*dx)/p.b;
+    const d=1-u*u-v*v;
+    if(d>depth)depth=d;
+  }
+  return depth;
+}
+
+// Fine nodding seed heads catch light at the top of the sward. Group
+// them in uneven handfuls, with the daisies nearest the cut turf.
+function meadowFlowers(clear) {
+  for(const {x,z,a,b,c,s} of hayBanks) {
+    const rng=randomStream(187506+x*153+z);
+    for(let n=0;n<32;n++){
+      const t=rng()*TAU,r=Math.sqrt(rng()),u=a*r*Math.cos(t),v=b*r*Math.sin(t);
+      const X=x+c*u-s*v,Z=z+s*u+c*v;
+      if(!clear(X,Z))continue;
+      const y=terrain(X,Z),h=(.22+.31*rng())*(1-.43*r*r);
+      sward(X,y,Z,h);
+      if(n%5===1)flowers(X,y,Z,.53+.29*rng(),r>.62?0:2);
+      const stem=tint(0x89904a,.82+.25*rng());
+      const spike=tint(n%4?0xc2af6c:0x998052,.89+.14*rng());
+      grassWind(71,y);
+      for(let j=0;j<5;j++){
+        const turn=j*2.4+t,C=Math.cos(turn),S=Math.sin(turn);
+        const f=X+C*.12,g=Z+S*.12,H=h*(.72+.38*rng());
+        const tip=[f+C*.12+.07,y+H,g+S*.12];
+        const p=[f-S*.017,y-.085,g+C*.017],q=[f+S*.017,y-.085,g-C*.017];
+        tri(p,q,tip,0x41572e,stem,stem);
+        const [i,k,l]=tip;
+        if(j%2===0) {
+          tri([i-S*.014,k-.032,l+C*.014],[i+S*.014,k-.032,l-C*.014],
+              [i+C*.054+.025,k+.068,l+S*.054],stem,spike,spike);
+        }
+        const mid=[f+C*.045,y+H*.46,g+S*.045];
+        tri(p,mid,[f+C*.22,y+H*.63,g+S*.22],0x445324,stem,tint(stem,1.18));
+      }
+    }
+  }
 }

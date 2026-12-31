@@ -6,7 +6,9 @@ import {islandWalk} from './island.js';
 import {rock} from './grottoCraft.js';
 import {hall} from './seehalle.js';
 import {estateTree,plume} from './estateTrees.js';
-import {bush,sward,flowers} from './botany.js';
+import {bush,sward,flowers,foldedLeaf} from './botany.js';
+import {register} from './exteriorDetail.js';
+import {sedgeWind} from './herbs.js';
 import {fern} from './parkFlora.js';
 import {randomStream,surface,treeWind,TAU,tri,quad,tint} from './mesh.js';
 
@@ -72,14 +74,72 @@ function outcrops(free){
         const t=i*TAU/7+.11*rand(),scale=r*(.78+.29*rand()),u=cos(t)*scale,v=sin(t)*scale;
         return [[a+u,base-r*.62,b+v],[a+u*.74,base+r*(.28+rand()*.45)-.19*u+.1*v,b+v*.72]];
       });
+      // A thin bed breaks back into the weathered face. Follow one
+      // dipping plane through all seven facets, darkening the damp foot.
+      const ledge=r>.64 && points.map(([p,q])=>{
+        const dx=p[0]-a,dz=p[2]-b,h=base+.17*r-.19*dx+.1*dz;
+        const at=(k,y)=>[a+dx*k,h+r*y,b+dz*k];
+        return [at(.92,-.07),at(.83,0),at(.91,.04)];
+      });
+      const crown=[a-.25*r,base+r*(.62+.08*sin(a*2+b)),b];
       for(let i=0;i<7;i++){
-        const [p,q]=points[i],[u,v]=points[(i+1)%7];
-        quad(p,u,v,q,tint(col,.7+rand()*.4));
-        tri(q,v,[a-.25*r,base+.93*r,b],rand()<.35?0x65714a:col);
+        const j=(i+1)%7,[p,q]=points[i],[u,v]=points[j];
+        const face=tint(col,.7+rand()*.4);
+        if(ledge){
+          const [l,m,n]=ledge[i],[L,M,N]=ledge[j];
+          quad(p,u,L,l,tint(face,.73));
+          quad(l,L,M,m,tint(face,.57));
+          quad(m,M,N,n,tint(face,.42));
+          quad(n,N,v,q,face);
+        }else quad(p,u,v,q,face);
+        const moss=rand()<.35;
+        tri(q,v,crown,moss?0x647047:face,moss?0x758256:col,tint(col,1.09));
+      }
+      if(ledge){
+        // Small hart's-tongue ferns grow from the exposed lip of the
+        // joint itself. Their evergreen blades hang over the lower bed.
+        const i=(Math.floor(Math.abs(x*4+z))%3)+1,root=ledge[i][2];
+        surface(69);
+        for(let j=0;j<5;j++)foldedLeaf(root,i*TAU/7+.58*(j-2),
+          .24+.12*cos(j*2+b),.094,.54-.44*Math.abs(j-2),j%2?0x456025:0x647734);
+        register(root,1.35,()=>fern(...root,randomStream(Math.round(a*133+b*371))));
+        surface(rock);
       }
     }
   }
   surface(0);
+}
+
+// Interrupted fans of yellow flag on the damp shelf above the reed
+// bed. Keep wide gaps between the drifts for the views from the walk.
+function flags(free){
+  const rand=randomStream(188261);
+  for(const [x,z,angle] of [[-100,303,.52],[-65,328,-.54],[-42,307,-.56],
+      [-19,307,.48],[16,322,-.22],[39,334,.74],[57,351,.66]]){
+    for(let j=0;j<19;j++){
+      const d=(rand()+rand()-1)*4.2;
+      const a=x+d*cos(angle)+rand()-.5,b=z+d*sin(angle)+rand()-.81;
+      if(!free(a,b,.78)||shore(a,b)>3.45)continue;
+      const y=terrain(a,b),h=(1-.1*Math.abs(d))*(.54+.34*rand()),t=angle+.93*rand();
+      const root=[a,y-.068,b];
+      sedgeWind(72+j%4,y);
+      for(let i=-2;i<=2;i++){
+        const v=t+.19*sin(j+i),k=h*(1-.112*Math.abs(i));
+        const at=(r,w)=>[a+.19*i*h*r*r*cos(v)-w*sin(v),y+k*r,b+.19*i*h*r*r*sin(v)+w*cos(v)];
+        const p=at(.47,-.025),q=at(.47,.025),c=i%2?0x638039:0x50693d;
+        tri(root,p,q,0x3d5125,c,c);
+        tri(p,q,at(1,0),c,c,tint(c,1.32));
+      }
+      if(j%3)continue;
+      const top=[a+.045,y+h*.86,b];
+      tri([a-.014,y-.04,b],[a+.014,y-.04,b],top,0x698336);
+      // Pale green spathes sit on the stem even after flowering.
+      register(top,.34,()=>{
+        sedgeWind(74,y);
+        for(const s of [-1,1])foldedLeaf([a+.04,top[1]-.102,b],t+s,.077,.16,1.8,0x95a753);
+      });
+    }
+  }
 }
 
 // Twining stems climb from the bank round the two landward corner posts.
@@ -138,6 +198,7 @@ export function buildShoreGardens(){
       if(i===3 && x<0)fern(a,y,b,rand);
     }
   }
+  flags(free);
   creepers();
   surface(0);
 }

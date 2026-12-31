@@ -10,7 +10,7 @@ export const lowerView={label:'Lower park',slug:'lower-park',aliases:'park walk 
 // The lawns are cut short towards the house. Beyond them, cooler, damper
 // hollows alternate with patches of longer, straw-coloured grass. Bake
 // the colour into the existing survey triangles, including in software 3D.
-function lawn([x,,z],col) {
+export function lowerTurf(x,z,col) {
   const edge=Math.min(-x-107,x+459,z+313,200-z);
   if(edge<=0) return col;
   const depth=Math.min(1,edge/35);
@@ -20,12 +20,6 @@ function lawn([x,,z],col) {
   const cool=depth*Math.max(0,.51*hollow-.36*sweep);
   return col+65536*Math.round(14*warm-22*cool)+256*Math.round(6*warm-8*cool)+Math.round(5*warm+3*cool);
 }
-export function lowerLawn(a,b,c,d,col) {
-  const A=lawn(a,col),B=lawn(b,col),C=lawn(c,col),D=lawn(d,col);
-  tri(a,b,c,A,B,C);
-  tri(a,c,d,A,C,D);
-}
-
 // Low skirts to the old clumps, with open turf between them. Each line
 // follows a few metres of woodland edge, away from the gravel and the
 // view out from the seats. The last value is the height of the oldest stool.

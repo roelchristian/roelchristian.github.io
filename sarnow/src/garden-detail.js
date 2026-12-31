@@ -57,11 +57,15 @@ export function parterreScroll(sx,sz,side) {
 // Sweep a narrow profile over successive sections. The cut faces are
 // darker than the fresh tips on top of the clipped box.
 function sweep(rows,profile,y,rng) {
-  let previous;
+  let previous,first;
   for(const pair of rows) {
     const [x,z]=pair[0];
     const height=rng()*.022+.024*Math.sin(x*2.15+z*.89);
-    const current=profile.map(([t,h])=>at(lerp(...pair,t),y+h+(h>.2?height:0)));
+    // Close each ring on the same cut. Keep the plane of the shears,
+    // with the odd twig breaking through on either shoulder.
+    const current=previous && pair===rows[0]?first:profile.map(([t,h])=>
+      at(lerp(...pair,t),y+h+(h>.2?height+.012*Math.sin(4*x-1.8*z+5*t):0)));
+    if(!first)first=current;
     if(previous) {
       const f=.95+.1*rng();
       for(let j=1;j<current.length;j++)
@@ -81,14 +85,24 @@ function edging(sx,sz,y,rng) {
     tri(at(a,y+.105),at(b,y+.105),[16*sx,y+.105,51+17*sz],0x7c904f);
     for(let i=0;i<n;i++) rows.push([lerp(a,b,i/n),lerp(inside[k-1],inside[k],i/n)]);
   }
-  for(const [a,b] of rows) for(const d of [.34,.83]) {
-    const [x,z]=lerp(a,b,d);
-    boxSprig(x,y+.396,z,1.27);
+  for(let i=0;i<rows.length;i++) for(const d of [.42,.79]) {
+    const t=.33+.29*Math.sin(i*4+d*8);
+    const [x,z]=lerp(lerp(...rows[i],d),lerp(...rows[(i+1)%rows.length],d),t);
+    boxSprig(x,y+.392,z,.83+.37*Math.cos(x*5+z));
   }
   rows.push(rows[0]);
   surface(16);
   sweep(rows,[[0,.04],[0,.122,0xa39378],[.04,.145,0xe0ceac],[.27,.145,0xd8c5a1],
     [.27,.103,0xa39676],[1,.11,0x685135]],y,rng);
+  // A narrow lime joint at each change of stone, continued down the
+  // face visible from the gravel. The arris is slightly worn at the foot.
+  for(let i=0;i<rows.length-1;i++) {
+    const [a,b]=rows[i], [c,d]=rows[i+1];
+    const p=(t,h)=>at(lerp(a,b,t),y+h);
+    const q=(t,h)=>at(lerp(lerp(a,b,t),lerp(c,d,t),.014),y+h);
+    quad(p(.042,.147),p(.268,.147),q(.268,.147),q(.042,.147),0xa69a80);
+    quad(p(-.002,.057),p(-.002,.122),q(-.002,.122),q(-.002,.057),0x897e68);
+  }
   surface(34);
   sweep(rows,[[.29,.105],[.33,.34,0x2d492e],[.44,.407,0x49633d],[.84,.407,0x547042],
     [.97,.35,0x415d38],[1,.105,0x334b30]],y,rng);
@@ -111,7 +125,11 @@ function tuft(x,y,z,r,h,col,rng,n=5,base=y-h) {
   }
 }
 function flowering(x,y,z,r,col,rng,base,petals=92) {
-  tuft(x,y,z,r,r*.86,0x476137,rng,5,base);
+  // Tender stock is lifted with the flowers. Keep the soil open
+  // through the winter, including inside the carved bowls.
+  surface(petals);
+  const flush=.5+.5*Math.sin(2.8*x+1.6*z);
+  tuft(x,y,z,r,r*(.48+.14*flush),tint(0x476137,.86+.2*flush),rng,5,base);
   const phase=rng()*TAU;
   for(let i=0;i<2;i++) {
     const a=phase+i*Math.PI,d=r*(.16+rng()*.31);
@@ -121,7 +139,7 @@ function flowering(x,y,z,r,col,rng,base,petals=92) {
       return [u+size*Math.cos(t),h+r*(.25*rng()-.09),v+size*Math.sin(t)];
     };
     surface(petals);
-    const c=tint(col,.88+.24*rng()),first=p(a);
+    const c=tint(col,.85+.17*rng()+.085*flush),first=p(a);
     let b=first;
     for(let j=1;j<=5;j++) {
       const q=j===5?first:p(a+j*TAU/5);
@@ -132,7 +150,6 @@ function flowering(x,y,z,r,col,rng,base,petals=92) {
       tri(b,q,[u,h+r*.055,v],j%2?c:tint(c,1.13));
       b=q;
     }
-    surface(3);
     // Leaves emerging between the flower heads.
     const t=a+1.36;
     const foot=[x+.44*r*Math.cos(t),y+.36*r,z+.44*r*Math.sin(t)];
@@ -227,7 +244,7 @@ function gardenVase(x,y,z,rng,landing=false) {
     flowering(x+r*Math.cos(a),y+2.448-.66*r*r+.09*rng(),z+r*Math.sin(a),
       .222,j<10?0xf7f1de:j%4?0xe8dfce:0xd7aaa0,rng,y+2.103);
   }
-  surface(34);
+  surface(92);
   for(let j=0;j<12;j++) {
     const a=TAU*(j+.5)/12;
     let root=p(.47*Math.cos(a),2.16,.47*Math.sin(a));
@@ -251,9 +268,8 @@ function gardenVase(x,y,z,rng,landing=false) {
 // a separate leafy cushion so the winter beds keep their clipped outline.
 function ribbon(x,z,y,colour,rng) {
   const size=.205+.06*rng(),h=y+.426+.11*rng();
-  surface(3);
-  tuft(x,h-.119,z,size,.187,0x455e32,rng,5,y+.115);
   surface(92);
+  tuft(x,h-.119,z,size,.187,0x455e32,rng,5,y+.115);
   for(let i=0;i<3;i++) {
     const a=rng()*.54+i*TAU/3,u=x+.108*Math.cos(a),v=z+.108*Math.sin(a);
     const b=h+.102*rng(),centre=[u,b,v];
@@ -308,7 +324,8 @@ function yew(x,y,z) {
     [.354,1.52,0x49653e],[.126,1.59,0x526c43]]) {
     const row=Array.from({length:n},(_,i)=>{
       const a=phase+TAU*i/n;
-      return at(a,r+.029*(rng()-.5),h+.032*(rng()-.5));
+      const lobe=Math.sin(5*a+phase+1.2*h)+.63*Math.cos(3*a-2*h);
+      return at(a,r*(1+.027*lobe)+.029*(rng()-.5),h+.032*(rng()-.5));
     });
     if(last) for(let i=0;i<n;i++) {
       const j=(i+1)%n, c=tint(col,.91+.15*rng());
@@ -362,7 +379,7 @@ function quarter(sx,sz,y,trees,rng) {
   // Three yews per quarter, paired with the armorial vase on the mitre.
   for(const [u,v] of [[6.1,27.6],[25.9,27.6],[25.9,6.4]]) {
     const [x,z]=world(sx,sz,[u,v]);
-    trees.push([x,z,.88]);
+    trees.push([x,z,.88,'fixture']);
     surface(36);
     ring(x,y+.1,z,.92,.04,.92,0x564831,24);
     surface(0);

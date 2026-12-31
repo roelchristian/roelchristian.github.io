@@ -14,7 +14,7 @@ const circuitSeats=[
   [-31.35,107.51,.23],[-57.42,208.27,-.35],[53.44,199.25,1.25],
   [-231.47,534.59,-2.48],[-156.7,589.89,-2.40],[63.78,644.92,-3.08],
   [133.75,594.74,2.0],[350.32,504.39,-2.74],[102.72,257.42,-2.30]
-].map(([x,z,angle])=>({x,z,angle,c:Math.cos(angle),s:Math.sin(angle)}));
+].map(([x,z,angle],i)=>({x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0}));
 export const allParkSeats=[...parkSeats,...circuitSeats];
 
 export function parkSeatBlocked(x,z) {
@@ -146,12 +146,19 @@ export function buildParkSeats(terrain) {
 // Lighter joinery for the long circuit. Bed each foot separately in
 // the falling ground, but keep the slats horizontal from end to end.
 export function buildCircuitSeats(terrain) {
-  for(const {x,z,angle,c,s} of circuitSeats) {
+  for(const {x,z,angle,c,s,foundry,pad} of circuitSeats) {
     const y=terrain(x,z),paint=z<180?0x2f5246:0x61452f;
     const at=(u,v)=>[x+c*u-s*v,z+s*u+c*v];
     function timber(u,h,v,w,r,d,col) {
       const [a,b]=at(u,v);
       box(a,y+h,b,w,r,d,col,angle);
+    }
+    // Both Seehaus seats belong to the same foundry order. The nearer
+    // one stands on the flags of the breakfast bay, the other on turf.
+    if(foundry) {
+      const point=(u,h,v)=>{const [a,b]=at(u,v);return [a,y+h+pad,b];};
+      ironSeat(point,(u,h,v,w,r,d,col)=>timber(u,h+pad,v,w,r,d,col));
+      continue;
     }
     surface(24);
     for(const side of [-1,1]) {

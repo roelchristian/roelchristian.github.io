@@ -193,6 +193,7 @@ function seat(u,v,trees) {
   }
   surface(0);
   if(u>0) {
+    surface(102);
     // A folded gazette held down by a leather-bound volume.
     box(...p(.61,.46,.01),.48,.012,.336,0xe2d7bd,house.angle+.064);
     // The folded sheet follows the skew of its masthead and columns.
@@ -204,6 +205,7 @@ function seat(u,v,trees) {
     box(...p(.47,.473,.13),.154,.002,.026,0x544735,house.angle);
     for(const [h,t,c] of [[.476,.009,0x4e2d23],[.485,.049,0xcfb684],[.534,.009,0x663626]])
       box(...p(.718,h,.05),.173,t,.231,c,house.angle-.14);
+    surface(0);
   }
 }
 
@@ -450,7 +452,7 @@ function shoreRushes(s,terrain,rnd) {
   surface(0);
 }
 
-// The sunny side of the house has a marble-topped gueridon on a
+// The sunny side of the house has a marble-topped guéridon on a
 // limestone pad. Its foot, not the overhanging rim, is set in the path.
 function wingGardens(terrain,trees) {
   const rnd=randomStream(188214),u=29.25,v=8.48;
@@ -458,15 +460,56 @@ function wingGardens(terrain,trees) {
   surface(16);
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++) {
     const [a,b]=toHill(u+.60*i,v+.69*j);
-    box(a,y-.14,b,.59,.14,.68,tint(0xd3c7ae,.91+.09*rnd()),house.angle);
+    const pale=tint(0xc6b89b,.91+.09*rnd());
+    // The joints are bedded in dark mortar. Slightly bevel the arrises,
+    // leaving fine irregular shadows around each limestone flag.
+    const corner=(k,h,d)=>[a+Math.cos(house.angle)*k-Math.sin(house.angle)*d,
+      y+h,b+Math.sin(house.angle)*k+Math.cos(house.angle)*d];
+    const corners=(w,h,d)=>[corner(-w,h,-d),corner(w,h,-d),corner(w,h,d),corner(-w,h,d)];
+    const top=corners(.29,0,.336),base=corners(.298,-.008,.343);
+    quad(...top,pale);
+    for(let k=0;k<4;k++){
+      const l=(k+1)%4;
+      quad(top[k],top[l],base[l],base[k],tint(pale,.77+.06*k));
+    }
   }
+  box(x,y-.16,z,2.997,.151,3.446,0x706756,house.angle);
   surface(0);
   for(const [h,r,dh,rt] of [[0,.35,.055,.33],[.055,.19,.08,.09],
      [.135,.052,.414,.044],[.549,.082,.074,.052],[.623,.056,.076,.33]])
     ring(x,y+h,z,r,dh,rt,0x364c42,10);
+  // A beaded iron collar and three scrolled brackets under the marble.
+  for(const h of [.123,.533,.647])ring(x,y+h,z,h===.647?.178:.072,.018,h===.647?.215:.072,bronze,12,1,false);
+  for(let i=0;i<3;i++) {
+    const a=house.angle+i*TAU/3;
+    const tip=(r,h,d)=>[x+r*Math.cos(a)-d*Math.sin(a),y+h,z+r*Math.sin(a)+d*Math.cos(a)];
+    let prev;
+    for(const [r,h] of [[.047,.295],[.106,.373],[.171,.511],[.235,.582],[.316,.583],[.369,.641],[.367,.699]]){
+      const row=[tip(r-.015,h,-.012),tip(r+.015,h,-.012),tip(r+.015,h,.012),tip(r-.015,h,.012)];
+      if(prev)for(let k=0;k<4;k++)quad(prev[k],prev[(k+1)%4],row[(k+1)%4],row[k],k===2?0x496154:0x293c34);
+      prev=row;
+    }
+  }
   surface(16);
   ring(x,y+.699,z,.55,.039,.567,0xc7bda6,20);
   ring(x,y+.738,z,.567,.013,.56,0xece2cf,20);
+  // Fine wandering calcite veins on a single slab, visible up close.
+  register([x,y+.73,z],.62,()=>{
+    const rand=randomStream(1339);
+    surface(16);
+    for(const d of [-.37,-.29,.062,.091,.31]){
+      const span=Math.sqrt(.51*.51-d*d);
+      let last;
+      for(let i=0;i<=17;i++){
+        const t=span*(i/8.5-1),m=d+.026*Math.sin(23*t+d*29)+.026*(rand()-.5);
+        const point=v=>[x+.8*t-.6*v,y+.752,z+.6*t+.8*v];
+        const row=[point(m),point(m+.001+rand()*.006)];
+        if(last)quad(last[0],last[1],row[1],row[0],tint(0xb9b4a5,.96+.12*rand()));
+        last=row;
+      }
+    }
+    surface(0);
+  });
   trees.push([x,z,.76,'fixture']);
   for(const side of [-1,1]) {
     const a=29.25+side*1.54,b=5.79;
@@ -478,7 +521,10 @@ function wingGardens(terrain,trees) {
       [29.2,.25,2.4,'hazel'],[-32,6.2,6.6,'hornbeam'],[-34.3,8.4,2.1,'elder'],
       [-29.7,7.7,1.8,'hazel'],[-34.8,10,1.7,'dogwood']]) {
     const [X,Z]=toHill(a,b),Y=terrain(X,Z);
-    estateTree(X,Y,Z,h,h*.021,kind);
+    // Short sprays on coppiced stems preserve a broken winter silhouette.
+    // Large sheets of foliage are particularly conspicuous at table height.
+    if(h>4) estateTree(X,Y,Z,h,h*.021,kind);
+    else gardenStool(X,Y,Z,h,kind);
     if(h>4) trees.push([X,Z,h*.021+.37]);
   }
   for(let i=0;i<13;i++) {
@@ -490,4 +536,33 @@ function wingGardens(terrain,trees) {
     else register([a,Y,b],1.2,()=>fern(a,Y,b,randomStream(188410+i)));
   }
   surface(0);
+}
+
+// Older wood forks below the leaves, with new shoots overhanging the
+// outer stools. Keep the open spaces between forked stems.
+function gardenStool(x,y,z,h,kind) {
+  const rand=randomStream(Math.round(199*x+57*z)),wood=kind==='dogwood'?0x814e39:0x574530;
+  const green=kind==='hazel'?0x61763a:kind==='elder'?0x466432:0x485e36;
+  bush(x,y,z,.47*h);
+  treeWind(kind,y,h,()=>{
+    for(let i=0;i<8;i++) {
+      const a=i*2.4+rand()*.45,c=Math.cos(a),s=Math.sin(a),reach=h*(.22+.21*rand());
+      const at=(r,v,d)=>[x+c*r-s*d,y+v,z+s*r+c*d];
+      const top=h*(.63+.36*rand()),leaf=71+i%6;
+      surface(39);
+      const twig=(p,q,r)=>{
+        const edge=(a,w)=>[a[0]-s*w,a[1],a[2]+c*w];
+        quad(edge(p,-r),edge(p,r),edge(q,r*.47),edge(q,-r*.47),wood);
+        tri([p[0]+r*c,p[1],p[2]+r*s],[p[0]-r*c,p[1],p[2]-r*s],q,wood);
+      };
+      const heel=at(.08,-.077,0),joint=at(.43*reach,top*.38,0),tip=at(reach,top,0);
+      twig(heel,joint,.023); twig(joint,tip,.014);
+      for(const side of [-1,1]){
+        const end=at(reach*.93,top*.69,side*.28);
+        surface(39);twig(joint,end,.011);
+        spray(...end,.31*h,.29*h,tint(green,.84+.16*rand()),a+.87*side,side*.57,3,leaf);
+      }
+      for(const v of [-1,1])spray(...tip,.29*h,.24*h,tint(green,1+.17*rand()),a+v*.92,.42*v,3,leaf);
+    }
+  });
 }

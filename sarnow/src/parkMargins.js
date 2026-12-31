@@ -21,9 +21,15 @@ function edge(x,z,h,kind,rand){
   treeWind(kind,y,h,()=>{
     surface(39);
     const bark=kind==='dogwood'?0x783e32:0x604932;
+    // Stools throw their shoots out sideways before they turn up
+    // towards the light. Fork the exposed outer rods above the bend.
     for(let j=0;j<4;j++){
-      const t=phase+2.4*j,u=x+h*.37*cos(t),v=z+h*.37*sin(t);
-      tri([x-.048,y-.15,z],[x+.04,y-.13,z+.023],[u,y+h*.67,v],bark);
+      const t=phase+2.4*j,w=.014+h*.006,c=cos(t),s=sin(t);
+      const at=(r,b,d)=>[x+h*r*c-d*s,y+h*b,z+h*r*s+d*c];
+      const l=at(.28,.23,-w),r=at(.28,.23,w);
+      quad(at(0,-.12,-w*1.4),at(0,-.12,w*1.4),r,l,bark);
+      tri(l,r,at(.37,.67,0),bark);
+      if(j%2)tri(l,r,at(.46,.47,.095*h),tint(bark,1.11));
     }
     plume([x,y+.58*h,z],phase,h*1.87,h*1.08,green,72+Math.floor(6*rand()),3);
   });
@@ -72,7 +78,21 @@ function screens(){
     const rand=randomStream(188210+37*x+z);
     for(let j=0;j<count;j++){
       const t=rand()*2-1,a=x+t*dx+rand()*4-2,b=z+t*dz+rand()*4-2;
-      if(clear(a,b))edge(a,b,h*(.56+.43*rand()-.21*t*t),kind,rand);
+      if(!clear(a,b))continue;
+      edge(a,b,h*(.56+.43*rand()-.21*t*t),kind,rand);
+      if(j%4 || kind==='hawthorn')continue;
+      // A low skirt of fern colonies at the foot of the taller stools.
+      // Separate their seed from the survey so that no tree moves.
+      const seed=188216+j+319*x+z,frond=randomStream(seed);
+      for(let k=0;k<5;k++){
+        const along=(frond()-.5)*.16,offset=.034+.062*frond();
+        const p=a+along*dx-offset*dz,q=b+along*dz+offset*dx;
+        if(!clear(p,q))continue;
+        const y=terrain(p,q);
+        sward(p,y,q,.18+.19*frond());
+        if(k===0) fern(p,y,q,randomStream(seed+43));
+        else if(k%2)register([p,y,q],1.42,()=>fern(p,y,q,randomStream(seed+k)));
+      }
     }
   }
   // An open spillway, a shaded footbridge, then the alder walk.

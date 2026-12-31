@@ -69,13 +69,37 @@ function bay(x,z){
   surface(102);
   for(const [h,b,r,t,c] of [[0,.084,.34,.34,iron],[.079,.56,.315,.411,paint],
     [.247,.036,.351,.363,iron],[.58,.051,.412,.423,iron],[.632,.018,.395,.397,0x46382b],
-    [.64,.8,.045,.032,0x6d5540]]) ring(x,floor+h,z,r,b,t,c,12);
-  const core=[x,floor+1.55,z];
+    [.64,.93,.045,.032,0x6d5540]]) ring(x,floor+h,z,r,b,t,c,12);
+  // Tapered staves darken towards the damp foot of the tub.
+  for(let i=0;i<12;i++) {
+    const p=(j,h)=>[x+cos(j*TAU/12)*(.318+.172*h),floor+.079+h,z+sin(j*TAU/12)*(.318+.172*h)];
+    const c=tint(paint,.87+.21*rand());
+    const a=p(i+.019,0),b=p(i+.981,0),d=p(i+.019,.548),e=p(i+.981,.548);
+    tri(a,b,d,tint(c,.64),tint(c,.69),c);
+    tri(d,b,e,c,tint(c,.69),c);
+  }
+  // A bay trained as a standard. Forks radiate from the head, with
+  // a dark inner ball visible between the lighter outer sprays.
+  const core=[x,floor+1.55,z],phase=rand()*TAU;
+  let last;
+  for(let j=-2;j<=2;j++){
+    const ring=Array.from({length:9},(_,i)=>{
+      const a=phase+i*TAU/9,span=.345*cos(j*.7)*(.91+.15*rand());
+      return [x+span*cos(a),core[1]+.33*sin(j*.7),z+span*sin(a)];
+    });
+    if(last) for(let i=0;i<9;i++){
+      const k=(i+1)%9;
+      quad(last[i],last[k],ring[k],ring[i],tint(0x364a2e,.76+.09*j+.15*rand()));
+    }
+    last=ring;
+  }
   for(let i=0;i<18;i++){
-    const a=i*2.4,r=.21+.19*rand(),u=x+cos(a)*r,v=z+sin(a)*r,h=floor+1.27+.63*rand();
+    const a=i*2.4+phase,latitude=(i-8.5)/9;
+    const r=(.31+.064*rand())*Math.sqrt(1-latitude*latitude);
+    const u=x+cos(a)*r,v=z+sin(a)*r,h=core[1]+.36*latitude;
     const k=tint(0x425831,.8+.5*rand());
-    tri(core,[u-.09,h,v],[u+.09,h+.03,v+.06],k);
-    for(let j=0;j<4;j++) foldedLeaf([u,h,v],a+j*1.5,.21+.07*rand(),.22,.7*rand()-.27,tint(k,.87+.33*rand()));
+    tri(core,[core[0]+.043*sin(a),core[1]-.04,core[2]-.043*cos(a)],[u,h,v],0x6d5540);
+    for(let j=0;j<4;j++) foldedLeaf([u,h,v],a+(j-1.5)*.91,.14+.064*rand(),.19,.65*latitude+.52*rand()-.17,tint(k,.87+.33*rand()));
   }
   trees.push([x,z,.65,true]);
 }
