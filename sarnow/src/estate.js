@@ -1,5 +1,7 @@
+import {yardBlocked} from './districtYards.js';
+import {districtFieldBlocked} from './districtFields.js';
 import {surveyDistrict,districtHeight,districtWet,crossingAt,bridgeLevel} from './districtLand.js';
-import {districtViews,districtBlocked} from './districtVillages.js';
+import {districtViews,districtBuildings,districtBlocked} from './districtVillages.js';
 import {northWalkHeight,northWalkTerrain} from './northWalk.js';
 import {castleStep} from './castleTower.js';
 import {CASTLE,blockedRuin} from './castlePlan.js';
@@ -355,7 +357,7 @@ export function wadeDepth(x,z) {
 
 export function canStand(x,z,mounted=false) {
   if(crossingAt(x,z))return true;
-  if(districtWet(x,z)||districtBlocked(x,z))return false;
+  if(districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
   if(!mounted && (churchOutside(x,z)||serviceExteriorStep(x,z))) return true;
   if(Math.abs(x-CASTLE.x)<35 && Math.abs(z-CASTLE.z)<35) {
     if(blockedRuin(x,z,mounted)) return false;
@@ -486,4 +488,4 @@ export const views=[
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews
 ];
 
-surveyDistrict(terrain);
+surveyDistrict(terrain,districtBuildings);

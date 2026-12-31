@@ -93,7 +93,20 @@ export const districtRivers=[
     [5080,780],[4970,340],[4940,80],[4880,-430],[4800,-960],[4620,-1400],
     [4390,-1850],[4080,-2240],[3790,-2530],[3550,-2860],tributary]),4.2],
   [alignment(17,[[6400,-8060],[6320,-8200],[6170,-8680],[5800,-9340],
-    [5640,-9820],[5400,-10300],[riverX(-10600),-10600]]),8.2]
+    [5640,-9820],[5400,-10300],[riverX(-10600),-10600]]),8.2],
+  // The gazetteer puts the Hryszne on the left bank of the Bar,
+  // and Bronica near the sources of the Trudnica. These small reaches
+  // interpolate between the roads and contours of the district sheet.
+  [alignment(8,[[2380,-2600],[2428,-2654],[2480,-2669],[2545,-2734],
+    [2590,-2735],[2640,-2779],[2710,-2784],[2750,-2777],[2810,-2790],
+    [2865,-2753],[2920,-2750],[2960,-2727],[3050,-2750],[3120,-2710],
+    [3200,-2724],[3270,-2700]]),3.4],
+  [alignment(17,[[-4430,-3910],[-4530,-4100],[-4560,-4410],[-4670,-4810],
+    [-4675,-4975],[-4755,-5300],[-4740,-5510],[-4690,-5740],[-4680,-5960],
+    [-4600,-6170],[-4620,-6360],[-4540,-6650],[-4340,-6910],[-4220,-7280],
+    [-4260,-7560],[-4140,-7810],[-4060,-8280],[-3920,-8630],[-3870,-9010],
+    [-3920,-9300],[-3880,-9620],[-3960,-10030],[-3880,-10610],[-3600,-11200],
+    [-3610,-11580],[-3480,-12170],[-3510,-12600],[-3420,-13040],[-3420,-13610]]),5.4]
 ];
 
 // Resolve bridge positions from actual interpolated centre-lines, so that
@@ -111,7 +124,8 @@ function cross([line,width],rail,streamIndex=-1){
     if(xmax<first||xmin>last)continue;
     function deck(t,span,sine,regional){
       const length=Math.max(18,Math.ceil((span+9)/Math.max(.2,sine)));
-      districtBridges.push({x:x+t*dx,z:z+t*dz,dx:dx/d,dz:dz/d,width,length,rail,regional});
+      if(districtBridges.some(b=>Math.hypot(b.x-x-t*dx,b.z-z-t*dz)<.01))return;
+      districtBridges.push({x:x+t*dx,z:z+t*dz,dx:dx/d,dz:dz/d,width,length,rail,regional,streamIndex});
     }
     if(!segment&&zmin<-2340){
       const a=x-riverX(z),b=u-riverX(v);
@@ -129,7 +143,7 @@ function cross([line,width],rail,streamIndex=-1){
       const ex=b[0]-a[0],ez=b[1]-a[1],det=dx*ez-dz*ex;
       if(!det)continue;
       const t=((a[0]-x)*ez-(a[1]-z)*ex)/det,s=((a[0]-x)*dz-(a[1]-z)*dx)/det;
-      if(t>0&&t<=1&&s>0&&s<=1)deck(t,span,Math.abs(det)/d/Math.hypot(ex,ez),false);
+      if(t>0&&t<=1&&s>=0&&s<1)deck(t,span,Math.abs(det)/d/Math.hypot(ex,ez),false);
     }
   }
 }
@@ -137,3 +151,7 @@ cross(districtRoutes[2],false);
 cross(districtRoutes[3],false,0);
 cross(districtRoutes[3],false,1);
 for(const line of districtRail)cross([line,4.8],true);
+
+cross(districtRoutes[2],false,3);
+cross(districtRoutes[5],false,4);
+cross([districtRail[0],4.8],true,4);

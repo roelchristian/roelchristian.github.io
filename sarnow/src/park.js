@@ -1,3 +1,5 @@
+import {buildDistrictFields,districtFieldTint} from './districtFields.js';
+import {buildDistrictYards} from './districtYards.js';
 import {buildDistrictWorks} from './districtWorks.js';
 import {buildDistrictVillages} from './districtVillages.js';
 import {districtClearance} from './districtLand.js';
@@ -103,6 +105,8 @@ function besidePalace(a,b,c,d,grass) {
 // and steep banks show the ochre of thin soil through the grass.
 function meadowTint(rows,i,j,grain) {
   const row=rows[j], [x,y,z]=row[i];
+  const plot=districtFieldTint(x,z);
+  if(plot)return plot;
   if(x< -2220) { const field=northernField(x,z); if(field)return field; }
   const n=row[i-1],s=row[i+1],e=rows[j-1]?.[i],w=rows[j+1]?.[i];
   const north=n?(n[1]-y)/(x-n[0]):0,south=s?(s[1]-y)/(s[0]-x):0;
@@ -254,7 +258,9 @@ function meadow() {
   const bankRows=[];
   buildRegion(coords,bankRows);
   buildDistrictWorks(terrain,ground);
+  buildDistrictFields(terrain);
   buildDistrictVillages(null,terrain);
+  buildDistrictYards(terrain);
   // Seat low plants on the rendered triangles. A separate terrain()
   // sample can miss the coarse, sloping shore by several decimetres.
   function upper(v) {

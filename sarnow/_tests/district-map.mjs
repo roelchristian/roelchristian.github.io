@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {views,canStand} from '../src/estate.js';
 import {districtBoundary} from '../src/districtLand.js';
-import {districtViews} from '../src/districtVillages.js';
+import {districtViews,districtBuildings} from '../src/districtVillages.js';
 import {areas,areaTitle,matches,miniFrame,project,surveyOutline,visibleViews} from '../src/map.js';
 import {planRoute} from '../src/mapRoutes.js';
 import {nearestCarriageStop} from '../src/mapNav.js';
@@ -54,8 +54,8 @@ test('Village destinations connect to the estate and expose actual journey lengt
 });
 
 import {coachSpan,carriagePoint} from '../src/carriage.js';
-import {districtRoutes,districtBridges,districtRail} from '../src/districtPlan.js';
-import {districtRailHeight,bridgeLevel} from '../src/districtLand.js';
+import {districtRoutes,districtBridges,districtRail,districtRivers} from '../src/districtPlan.js';
+import {districtRailHeight,bridgeLevel,streamLevel} from '../src/districtLand.js';
 import {ground,terrain} from '../src/estate.js';
 test('All district coach connections are reversible, traversable and meet their pins',()=>{
   for(let j=7;j<stops.length;j++)for(let i=0;i<j;i++){
@@ -73,7 +73,7 @@ test('All district coach connections are reversible, traversable and meet their 
   }
 });
 test('Bridge decks sit above the channels and district approaches retain their grades',()=>{
-  assert.equal(districtBridges.length,6);
+  assert.equal(districtBridges.length,9);
   for(const b of districtBridges){
     assert.equal(ground(b.x,b.z),bridgeLevel(b));
     assert.ok(terrain(b.x,b.z)<bridgeLevel(b)-1);
@@ -84,4 +84,15 @@ test('Bridge decks sit above the channels and district approaches retain their g
   }
   for(const line of districtRail)for(const [x,z] of line)
     assert.ok(terrain(x,z)<districtRailHeight(x,z)+.08,[x,z].join(','));
+});
+
+test('District water, railway and foundations follow the surveyed ground',()=>{
+  for(const [id,[line]] of districtRivers.entries())
+    for(const [x,z] of line)assert.ok(streamLevel(id,x,z)-terrain(x,z)>.4);
+  for(const line of districtRail)
+    for(const [x,z] of line)assert.ok(terrain(x,z)<=districtRailHeight(x,z)+.01);
+  for(const [x,z,w,d] of districtBuildings){
+    const h=[-1,1].flatMap(i=>[-1,1].map(j=>terrain(x+i*w/2,z+j*d/2)));
+    assert.ok(Math.max(...h)-Math.min(...h)<.75);
+  }
 });

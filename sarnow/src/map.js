@@ -9,7 +9,9 @@ import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails,villagePlots,villageWell} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
 import {districtBoundary} from './districtLand.js';
-import {districtViews,districtBuildings} from './districtVillages.js';
+import {districtViews,villages} from './districtVillages.js';
+import {districtYards} from './districtYards.js';
+import {districtFieldTint,districtPlots,districtFruit} from './districtFields.js';
 import {districtRoutes,districtRail,districtRivers} from './districtPlan.js';
 import {regionRoutes,fieldTint,throughRail} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
@@ -394,7 +396,7 @@ export function mapLandTile(row,col,step) {
     for(let j=0;j<16;j++) for(let i=0;i<16;i++) {
       const x=(16*row+j+.5)*step,z=-(16*col+i+.5)*step;
       if(x<north || x>south || z>Math.max(west,valleyLimit) || z<east) continue;
-      tile[j*16+i]=inWoods(x,z)?1:(z<=-5140 ? fieldTint(x,z) : northernField(x,z))?2:0;
+      tile[j*16+i]=inWoods(x,z)?1:districtFieldTint(x,z)||(z<=-5140 ? fieldTint(x,z) : northernField(x,z))?2:0;
     }
   }
   landTiles.set(key,tile);
@@ -876,6 +878,19 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   if(country) {
     prepareSurvey();
     forestOnMap(ctx,centre,scale,dark,w,h);
+    // The wash carries the district at small scales. Resolve individual
+    // strips on the estate and local sheets, from their actual boundaries.
+    if(scale>.075){
+      const dx=h/(2*scale),dz=w/(2*scale);
+      const strip=dark?{orchard:'#405443',meadow:'#434e40',garden:'#61523c',grain:'#6b593b'}:
+        {orchard:'#b7d3ae',meadow:'#d7e3c3',garden:'#e3d4ae',grain:'#f3e4bd'};
+      for(const plot of districtPlots){
+        if(plot.minX>centre.x+dx||plot.maxX<centre.x-dx||plot.minZ>centre.z+dz||plot.maxZ<centre.z-dz)continue;
+        line(plot.points,dark?'#746952':'#cfc4a4',.62,strip[plot.kind]);
+      }
+      if(scale>.34)for(const [x,z] of districtFruit)
+        if(here(x,z,3))ellipse(x,z,1.9,1.9,hedge,ink,.45);
+    }
   }
   if(centre.z-w/(2*scale)<-2240) {
     for(const [a,b,l,r] of lowerFields) rect(l,-b,r-l,b-a,dark?'#4b4741':'#efead7',lawn);
@@ -1071,8 +1086,39 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   }
   if(country) {
     drawRailway(ctx,centre,scale);
-    for(const [x,z,a,b] of districtBuildings)
-      if(here(x,z,a+b)) rect(x-a/2,z-b/2,a,b,house);
+    for(const [i,village] of villages.entries()){
+      if(!here(village.x,village.z,218))continue;
+      const {beds,rails,objects}=districtYards[i];
+      if(scale>.33){
+        for(const [x,z,h] of village.trees)
+          if(here(x,z,6))ellipse(x,z,h*.29,h*.29,hedge,ink,.44);
+        for(const [x,z,a,b] of beds)if(here(x,z,6)){
+          rect(x-a/2,z-b/2,a,b,lawn,hedge);
+          if(scale>1.65)for(const s of [-1,1])
+            line([[x+s*a/6,z-b/2],[x+s*a/6,z+b/2]],hedge,.65);
+        }
+        for(const [x,z,u,v,length] of rails)
+          if(here(x,z,length))line([[x,z],[x+u,z+v]],fence,.83);
+        for(const [x,z,a,b,kind] of objects)if(here(x,z,4)){
+          if(kind==='well')ellipse(x,z,1.02,1.02,water,wall,.95);
+          else if(kind==='rick'||scale>.83)rect(x-a/2,z-b/2,a,b,stone,wall);
+        }
+        if(scale>1.15)for(const [x,z,a,b] of village.yard)
+          if(here(x,z,2))rect(x-a/2,z-b/2,a,b,stone);
+      }
+      for(const [x,z,a,b,kind] of village.lots){
+        if(!here(x,z,a+b))continue;
+        const church=kind==='church'||kind==='chapel';
+        rect(x-a/2,z-b/2,a,b,church||kind==='belfry'?roof:kind==='barn'?stone:house);
+        if(church && scale>.14){
+          const arm=Math.max(2,scale*1.9);
+          const [u,v]=point(x,z);
+          ctx.beginPath();ctx.moveTo(u-arm,v);ctx.lineTo(u+arm,v);
+          ctx.moveTo(u,v-arm);ctx.lineTo(u,v+arm*1.7);
+          ctx.lineWidth=1.12;ctx.strokeStyle=paper;ctx.stroke();
+        }
+      }
+    }
   }
   drawRoads(ctx,centre,scale);
   if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
@@ -1914,16 +1960,27 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       pin.hidden=false;
     });
     // Toponyms are secondary to controls, destinations and the rider.
-    if(!building && scale<1.5 && viewport.z-w/(2*scale)<-1000) {
+    if(!building && scale<2.5 && Math.max(Math.abs(viewport.x),Math.abs(viewport.z))+Math.hypot(w,h)/(2*scale)>1900) {
       ctx.save();
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font='italic 13px Georgia, serif';
       ctx.lineWidth=3;ctx.strokeStyle=colours().paper;ctx.fillStyle=colours().dot;
       const names=scale>.07?[['Hryniowiec',810,-6200],['Tersewiszcze',3310,-6300],
         ['Dubiena',590,-6300],['Kopania',680,-5500]]:[];
-      for(const [name,i] of [['Bar',0],['Tyśmienica',2]]) {
-        const river=districtRivers[i][0];
-        names.push([name,...river[Math.floor(river.length/2)]]);
+      // Place names along the visible reach. The upper Bar is called
+      // Zbór at Nahujowice. Keep the tributaries off the regional sheet.
+      const streams=scale>.09?[['Zbór',0],['Bar',0],['Tyśmienica',2],['Hryszne',3],['Trudnica',4]]:
+        [['Bar',0],['Tyśmienica',2]];
+      for(const [name,i] of streams) {
+        const river=districtRivers[i]?.[0];
+        if(!river)continue;
+        let best,nearest=Infinity;
+        for(const [x,z] of river){
+          if(i===0 && (name==='Zbór')!==(z>700))continue;
+          const d=((viewport.x-x)/h)**2+((viewport.z-z)/w)**2;
+          if(d<nearest){nearest=d;best=[x,z];}
+        }
+        if(best)names.push([name,...best]);
       }
       for(const [name,x,z] of names) {
         const [a,b]=project(x,z,viewport,scale);

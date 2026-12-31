@@ -3,7 +3,7 @@
 import {tri,quad,surface,box,tint,randomStream} from './mesh.js';
 import {ribbon} from './current.js';
 import {districtRoutes,districtRivers,districtRail,districtBridges} from './districtPlan.js';
-import {barLevel,bridgeLevel,crossingAt,districtRailHeight,villageNear} from './districtLand.js';
+import {streamLevel,bridgeLevel,crossingAt,districtRailHeight,villageNear} from './districtLand.js';
 
 function station(path,i){
   const [x,z]=path[i],[a,b]=path[i-1]??path[i],[u,v]=path[i+1]??path[i];
@@ -51,11 +51,11 @@ function carriageway(path,width,ground){
   }
 }
 
-function stream(path,width,terrain){
+function stream(path,width,terrain,reach){
   const flow=ribbon(false,width);
   let previous;
   for(let i=0;i<path.length;i++){
-    const s=station(path,i),[x,z]=s,y=barLevel(z)+.022;
+    const s=station(path,i),[x,z]=s,y=streamLevel(reach,x,z)+.022;
     const radius=width*.5+.31+.19*Math.sin(x*.03-z*.093);
     flow(across(s,-radius,y),across(s,radius,y),width*.107,2*radius);
     surface(16);
@@ -115,7 +115,7 @@ function railway(path){
 }
 export function buildDistrictWorks(terrain,ground){
   for(const [line,width] of districtRoutes)carriageway(line,width,ground);
-  for(const [line,width] of districtRivers)stream(line,width,terrain);
+  for(const [reach,[line,width]] of districtRivers.entries())stream(line,width,terrain,reach);
   for(const b of districtBridges)crossing(b);
   for(const line of districtRail)railway(line);
   surface(0);

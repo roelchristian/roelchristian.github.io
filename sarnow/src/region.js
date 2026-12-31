@@ -1,3 +1,4 @@
+import {districtFieldTint} from './districtFields.js';
 import {districtClearance} from './districtLand.js';
 import {inWoods} from './forestPlan.js';
 // The same transverse sections carry the visible banks and carriageway.
@@ -126,7 +127,7 @@ function strip(a,b) {
     const r=next?a[++i]:b[++j];
     const x=(p[0]+q[0]+r[0])/3,d=Math.abs(x-river),band=Math.abs(x-road);
     const trees=p.leaves||q.leaves||r.leaves;
-    const crop=trees?0:fieldTint(x,-e,road,d);
+    const crop=trees?0:districtFieldTint(x,-e)||fieldTint(x,-e,road,d);
     const bank=Math.abs(x-(ra+rb+(next?ra:rb))/3)-margin;
     const col=crop || (bank<0?0x605a43:bank<2.2?0x91825f:bank<5?0x766c46:d<40 || hollow(x,e)>.68?0x738043:band>740?0x81884c:0x89924f);
     const shade=plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col;
@@ -264,7 +265,9 @@ export function buildRegion(seam,bankRows) {
   // Continue both flanks of the original square without re-sampling
   // or moving its edges. Shared rows use identical boundary vertices.
   const wings=[[],[]];
-  for(let x=seam[0]-24;x>=-6540;x-=24)wings[0].unshift(x);
+  // The northern meadow has no crossings west of this seam. Keep every
+  // boundary vertex, spacing open-ground columns at 72 m as on the east.
+  for(let x=seam[0]-72;x>=-6540;x-=72)wings[0].unshift(x);
   for(let x=seam.at(-1)+24;x<=7140;x+=24)wings[1].push(x);
   for(const [k,xs] of wings.entries()){
     const edge=k?seam.at(-1):seam[0];
@@ -276,7 +279,7 @@ export function buildRegion(seam,bankRows) {
       const row=coords.map(x=>[x,terrain(x,z),z]);
       if(prev)for(let i=1;i<row.length;i++){
         const x=coords[i],p=prev[i-1],q=prev[i],r=row[i],s=row[i-1];
-        const ink=inWoods(x,z)?0x67733c:0x899350;
+        const ink=inWoods(x,z)?0x67733c:districtFieldTint(x-12,z-12)||0x899350;
         if(districtClearance(x-12,z-12,26)){
           refine(p,q,r,ink);refine(p,r,s,ink);
         }else{

@@ -48,6 +48,7 @@ import {mapLandTile,surveyOutline,areaTitle} from '../src/map.js';
 import {inWoods,insideBoundary,eastLimit,southLimit,valleyLimit,toEdge} from '../src/forestPlan.js';
 import {northernField} from '../src/landUse.js';
 import {fieldTint} from '../src/regionPlan.js';
+import {districtFieldTint} from '../src/districtFields.js';
 const first=mapLandTile(2,12,32);
 assert.equal(first, mapLandTile(2,12,32));
 assert.equal(first.byteLength,256);
@@ -57,7 +58,7 @@ for(let a=-5;a<9;a++) for(let b=-5;b<23;b++) {
   for(let j=0;j<16;j+=3) for(let i=0;i<16;i+=3) {
     const x=(a*16+j+.5)*64,z=-(b*16+i+.5)*64;
     if(x< -valleyLimit || x>southLimit || z>valleyLimit || z< -eastLimit) continue;
-    const code=inWoods(x,z)?1:(z<=-5140?fieldTint(x,z):northernField(x,z))?2:0;
+    const code=inWoods(x,z)?1:districtFieldTint(x,z)||(z<=-5140?fieldTint(x,z):northernField(x,z))?2:0;
     assert.equal(t[j*16+i],code);
     counts[code]++;
   }

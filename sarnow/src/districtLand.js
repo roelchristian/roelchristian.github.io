@@ -21,8 +21,9 @@ function register(path,width,kind){
   for(let i=1;i<path.length;i++){
     const [x,z]=path[i-1],[a,b]=path[i],u=a-x,v=b-z,len=u*u+v*v;
     if(!len)continue;
-    const r=kind===2?385:kind===1?55:76;
-    const s={x,z,u,v,len,width,kind,path,i};
+    const reach=kind===2?districtRivers.findIndex(([p])=>p===path):-1;
+    const r=kind===2?(reach===3?84:reach===4?195:385):kind===1?55:76;
+    const s={x,z,u,v,len,width,kind,path,i,reach};
     for(let j=Math.floor((Math.min(x,a)-r)/96);j<=Math.floor((Math.max(x,a)+r)/96);j++)
       for(let k=Math.floor((Math.min(z,b)-r)/96);k<=Math.floor((Math.max(z,b)+r)/96);k++){
         const id=j*512+k;
@@ -58,11 +59,35 @@ export function crossingAt(x,z){
 }
 export const barLevel=z=>z< -7000?riverLevel(10600)+.004*(z+10600):-45+(z+6320)*.0048;
 export const districtRailHeight=(x,z)=>x<2620?railLevel(2620)+Math.max(0,z+13117)*.003:x>5260?railLevel(5260)-.002*(x-5260):railLevel(x);
+// Local datums in metres. The tributary descends quickly over the
+// southern lip, then joins the Bar at its exact water level.
+export function streamLevel(reach,x,z){
+  if(reach===3)return barLevel(-2700)+.067*(3270-x)+22*fade((3220-x)/290);
+  if(reach===4)return -30+.00485*(z+5740);
+  return barLevel(z);
+}
 export function bridgeLevel(b){
   if(b.rail)return districtRailHeight(b.x,b.z);
-  return (b.regional?riverLevel(-b.z):barLevel(b.z))+2.4;
+  return (b.regional?riverLevel(-b.z):streamLevel(b.streamIndex,b.x,b.z))+(b.streamIndex===3?1.2:2.4);
 }
+// Keep a short earthen bench under each rural sill. Feather it into
+// the surrounding slope before the ditch, the road or the next plot.
+const benches=new Map();
 export function districtHeight(x,z,h){
+  if(Math.abs(x)<1120&&Math.abs(z)<1320)return h;
+  const y=contourHeight(x,z,h),lots=benches.get(key(x,z));
+  if(!lots)return y;
+  let rise=0,weight=0;
+  for(const [a,b,w,d,level] of lots){
+    const edge=Math.max(Math.abs(x-a)-w,Math.abs(z-b)-d);
+    if(edge>6)continue;
+    if(edge<=0)return level+(y-level)*.13;
+    const f=fade((6-edge)/6);
+    rise+=(level-y)*f;weight+=f;
+  }
+  return weight && !districtClearance(x,z,1)?y+.87*rise/Math.max(weight,1):y;
+}
+function contourHeight(x,z,h){
   if(Math.abs(x)<1120&&Math.abs(z)<1320)return h;
   // Folded southern spurs above the Bar, a flatter northern drainage
   // basin, and a shallow saddle joining the two surveys.
@@ -73,19 +98,35 @@ export function districtHeight(x,z,h){
   h+=(basin-h)*south;
   const north=fade((-x-1700)/1780)*fade((-z-850)/2250);
   h+=(-9+z*.004+ripple-h)*north;
-  let d=Infinity,w=0,rail=Infinity;
+  let d=Infinity,w=0,rail=Infinity,reach=-1,creek=Infinity;
   for(const s of cells.get(key(x,z))??empty){
     if(!s.kind)continue;
     const q=distance(x,z,s);
-    if(s.kind===2&&q<d){d=q;w=s.width;}
+    if(s.kind===2){
+      if(s.reach===3){creek=Math.min(q,creek);continue;}
+      if(q<d){d=q;w=s.width;reach=s.reach;}
+    }
     if(s.kind===1)rail=Math.min(rail,q);
   }
   if(rail<55**2)h+=(districtRailHeight(x,z)-h)*fade((55-Math.sqrt(rail))/49)*fade((Math.abs(x-riverX(z))-halfChannel(z))/4);
   if(d<385**2){
     const bank=Math.sqrt(d)-w/2;
-    const level=barLevel(z);
-    h+=(level+.38+Math.min(4,Math.max(0,bank)*.058)-h)*fade((380-bank)/330);
+    const level=streamLevel(reach,x,z);
+    h+=(level+.38+Math.min(4,Math.max(0,bank)*.058)-h)*(reach===4?fade((190-bank)/160):fade((380-bank)/330));
     h-=1.16*fade((3-bank)/4);
+  }
+  if(creek<84**2){
+    const bank=Math.sqrt(creek)-1.7,level=streamLevel(3,x,z);
+    const y=level+.58+.067*Math.max(0,bank)-1.49*fade((3-bank)/3.5);
+    const weight=fade((81-bank)/66)*fade((Math.sqrt(d)-w/2+3)/20);
+    h+=(y-h)*weight;
+    if(bank<2)h=Math.min(h,level-.52+.42*(bank+1.7));
+    if(creek<d){d=creek;w=3.4;}
+  }
+  // Maintain a continuous track bed up to the bridge abutment.
+  if(reach===4 && rail<55**2){
+    const ballast=fade((55-Math.sqrt(rail))/49)*fade((Math.sqrt(d)-w/2)/9);
+    h+=(districtRailHeight(x,z)-h)*ballast;
   }
   let gradeBlend=1;
   for(const b of districtBridges){
@@ -107,7 +148,10 @@ export function districtHeight(x,z,h){
   const {path,i,u,v,len}=best,profile=grades.get(path);
   const t=Math.max(0,Math.min(1,((x-best.x)*u+(z-best.z)*v)/len));
   const road=profile[i-1]*(1-t)+profile[i]*t;
-  const radius=villageNear(x,z,210)?20:76;
+  // Ease out of the steeper verges as the road enters a farmyard.
+  let radius=76;
+  for(const [a,b] of sites)if(Math.abs(a-x)<330&&Math.abs(b-z)<330)
+    radius=Math.min(radius,20+56*fade((Math.hypot(a-x,b-z)-185)/125));
   const weight=fade((Math.sqrt(rail)-3)/20)*fade((radius-Math.sqrt(nearest))/(radius-8))*fade((Math.sqrt(d)-w/2-4)/30);
   return h+(road-h)*weight*gradeBlend;
 }
@@ -116,7 +160,7 @@ export function districtHeight(x,z,h){
 // junction. Work from the raw contours once, independently of draw order.
 let grading=false;
 const grades=new Map();
-export function surveyDistrict(terrain){
+export function surveyDistrict(terrain,buildings){
   const uses=new Map();
   for(const [line] of districtRoutes)for(const p of line)uses.set(String(p),(uses.get(String(p))||0)+1);
   for(const [line] of districtRoutes){
@@ -134,4 +178,14 @@ export function surveyDistrict(terrain){
     grades.set(line,profile);
   }
   grading=true;
+  const pads=buildings.map(([x,z,w,d])=>[x,z,w/2+.5,d/2+.5,terrain(x,z)]);
+  for(const pad of pads){
+    const [x,z,w,d]=pad;
+    for(let i=Math.floor((x-w-6)/96);i<=Math.floor((x+w+6)/96);i++)
+      for(let j=Math.floor((z-d-6)/96);j<=Math.floor((z+d+6)/96);j++){
+        const id=i*512+j;
+        if(!benches.has(id))benches.set(id,[]);
+        benches.get(id).push(pad);
+      }
+  }
 }

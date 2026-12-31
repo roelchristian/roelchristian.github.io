@@ -30,6 +30,8 @@ For a circuit by carriage, choose [Niedźwiedza](./?view=niedzwiedza) from the c
 
 Plate I supplies approximate village positions, road connections and railway directions. The junctions meet the earlier village, monastery, Lisznia and town surveys. The road profiles, stream beds, individual houses and churches are interpretations. The railway towards Borysław and the road towards Sambor end at the edge of the sheet.
 
+The Słownik geograficzny Królestwa Polskiego describes the two churches of Jasienica Solna, the upper and lower settlements at Nahujowice, the Hryszne at Uniatycze and the headwaters of the Trudnica near Bronica. The farmyards draw on the Franko holding at Nahujowice. Field boundaries, crops and the siting of individual wells, hives and hay stores are reconstructions.
+
 ## The upper valley
 
 On a phone, tap the minimap for the local plan. Hold to enlarge it, drag vertically or pinch to change scale, and tap with two fingers to restore automatic zoom. A mouse wheel also changes scale, and Shift with the wheel restores it. Settings offers three sizes and a choice of north up, heading up or automatic orientation. Automatic keeps north at the top on foot and follows the heading on horseback and by boat.

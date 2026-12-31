@@ -7,7 +7,8 @@ import {box,hip,quad,randomStream,ring,surface,tint,treeWind,leafQuad,winterBoug
 import {drying,sheaves} from './harvestSeason.js';
 
 export const districtViews=[],districtBuildings=[];
-const villages=[],signs=[-1,1];
+export const villages=[];
+const signs=[-1,1];
 const oak=0x593d2b,stone=0x867962,cream=0xe5d8b9;
 // Slug, common name in all three editions, search forms, reach of the
 // frontages, interval between holdings, local roof palette and church type.
@@ -15,13 +16,14 @@ const profiles=[
   ['niedzwiedza','Niedźwiedza','Niedzwiedza Medvezha Медвежа',127,26,0x826748,0],
   ['uniatycze','Uniatycze','Uniatychi Унятичі',174,23,0x92805b,1],
   ['nahujowice','Nahujowice','Nahuievychi Nagujowice Нагуєвичі',180,21,0x84694c,2],
-  ['jasienica','Jasienica Solna','Yasenytsia Silna Ясениця-Сільна',142,28,0x695340,1],
-  ['bronica','Bronica','Bronytsia Брониця',163,25,0x988057,0]
+  ['jasienica','Jasienica Solna','Yasenytsia Silna Ясениця-Сільна',142,28,0x695340,3],
+  ['bronica','Bronica','Bronytsia Брониця',163,25,0x988057,4]
 ];
 for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
   const [x,z]=districtSites[slug],rng=randomStream(1885+x*13+z);
   const lots=[],trees=[],stooks=[],roads=[],points=[];
-  villages.push({x,z,lots,trees,stooks,roof,style});
+  const yard=[];
+  villages.push({x,z,slug,lots,trees,stooks,roads,roof,style,yard});
   // Sample all arms of each fork. Avoid placing even the backs of
   // outbuildings across a second road or the upper farm approach.
   for(const [line,width] of [...districtRoutes,...valleyRoads]){
@@ -81,6 +83,56 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
       else trees.push([p,q,kind==='church'?11+6*rng():4.5+3*rng(),rng()]);
     }
   }
+  // The district plate omits outlying places of worship recorded in
+  // parish accounts. Seat these on separate arms of the village street.
+  // Plot offsets and the sizes of the precincts are conjectural.
+  const free=(p,q,w,d)=>clear(p,q,w,d)&&
+    !trees.some(([u,v])=>Math.abs(p-u)<w/2+1.6&&Math.abs(q-v)<d/2+1.6)&&
+    !stooks.some(([u,v])=>Math.abs(p-u)<w/2+2.4&&Math.abs(q-v)<d/2+1.6)&&
+    !yard.some(([u,v,W,D])=>Math.abs(p-u)<(w+W)/2+.68&&Math.abs(q-v)<(d+D)/2+.68);
+  function append(p,q,w,d,kind,form){
+    lots.push([p,q,w,d,kind,form]);
+    districtBuildings.push([p,q,w,d]);
+  }
+  function precinct(a,b,form){
+    // St Nicholas at Medvezha has a north belfry. The upper church
+    // at Bronica has its detached tower to the south-east.
+    const [tx,tz]=[[-14,0],[-13,5],[-14,2],[13,4],[15,-6],[-12,4],[-12,6],[13,2]][form];
+    const size=form===2?5.8:form===6?3.6:4.8;
+    if(form!==5){
+      let best,score=Infinity;
+      for(let i=-19;i<=19;i++)for(let j=-19;j<=19;j++){
+        const s=(i-tx)**2+(j-tz)**2;
+        if(s>=score||Math.abs(i)<6&&j>0||!free(a+i,b+j,size,size))continue;
+        score=s;best=[a+i,b+j];
+      }
+      if(best)append(...best,size,size,'belfry',form);
+    }
+    // Old grave markers flank the apse and the nave. Keep the west
+    // approach and both side passages open. No later memorial tablets.
+    const count=form===1?12:form===5?2:5;
+    for(let i=0,made=0;i<32&&made<count;i++){
+      const p=a+(i%2?1:-1)*(7.5+2.1*Math.floor(i/12)),q=b-10.4+3.25*(Math.floor(i/2)%6)+.29*Math.sin(i);
+      if(!free(p,q,.76,.46))continue;
+      yard.push([p,q,.76,.46,i%4===1,1+.38*Math.cos(i*1.8)]);
+      made++;
+    }
+  }
+  if(church)precinct(...church,style);
+  const extra={nahujowice:[-120,-130,5],jasienica:[163,-40,6],bronica:[-135,63,7]}[slug];
+  if(extra){
+    const [dx,dz,form]=extra,w=form===5?6.8:7.4,d=form===5?13:15;
+    let next,score=Infinity;
+    for(let i=-45;i<=45;i+=3)for(let j=-45;j<=45;j+=3){
+      const a=x+dx+i,b=z+dz+j,s=i*i+j*j;
+      if(s>=score||Math.hypot(dx+i,dz+j)>194||!free(a,b,w+5,d+5))continue;
+      score=s;next=[a,b];
+    }
+    if(next){
+      append(...next,w,d,'chapel',form);
+      precinct(...next,form);
+    }
+  }
 }
 
 export function districtBlocked(x,z){
@@ -88,77 +140,214 @@ export function districtBlocked(x,z){
     if(Math.abs(x-village.x)>245||Math.abs(z-village.z)>245)continue;
     for(const [a,b,w,d] of village.lots)
       if(Math.abs(x-a)<w*.5+.4&&Math.abs(z-b)<d*.5+.4)return true;
+    for(const [a,b,w,d] of village.yard)
+      if(Math.abs(x-a)<w*.5+.26&&Math.abs(z-b)<d*.5+.26)return true;
     for(const [a,b,h] of village.trees)
       if(Math.abs(x-a)<.36+h*.026&&Math.abs(z-b)<.36+h*.026)return true;
   }
   return false;
 }
 
-function church(x,y,z,style,foot){
-  const boards=[0x76503b,0x705440,0x855f42][style],shingle=0x4d4940;
-  surface(16);
-  box(x,foot,z,9.4,y+.56-foot,20,stone);
-  for(const i of [-1,0,1]){
-    const Z=z+i*6.7,w=i?7.1:9.4,h=i?4.7:6;
-    surface(25);
-    box(x,y+.55,Z,w,h-.55,6.66,boards);
-    hip(x,y+2.62,Z,w+1.9,7.1,.64,w,6.6,shingle);
-    hip(x,y+h,Z,w+1.36,7.55,2.7,3.3,3.3,shingle);
-    for(const s of signs){
-      box(x+s*w*.5,y+3.34,Z,.16,1.12,.91,0x364246);
-      box(x+s*w*.5,y+3.34,Z,.21,1.12,.085,cream);
-      box(x+s*w*.5,y+4,Z,.21,.075,.91,cream);
-    }
-    const base=y+h+2.7,H=i?1.45:2.58,r=i?1.5:2.1;
-    ring(x,base,Z,r,H,r,boards,8);
-    const top=base+H;
-    if(style===1||i&&style===0)ring(x,top,Z,r*1.3,2*r,.14,shingle,8);
-    else{
-      ring(x,top,Z,r*1.12,r*.66,1.29*r,shingle,8);
-      ring(x,top+.66*r,Z,1.29*r,1.34*r,.16,shingle,8);
-    }
-    box(x,top+2*r,Z,.1,1.68,.09,0xb79556);
-    box(x,top+2*r+1.04,Z,.85,.1,.09,0xb79556);
+// Timber fabric after the local inventories collected by V. Hromyk and
+// V. Slobodian. The number of divisions, upper works and detached towers
+// varies. Do not reproduce the later sheet-metal roof at Bronica (1909),
+// rebuilt lower church there (1903), or the 1938 replacement at Uniatycze.
+const iron=0x3f3832,shingles=0x51483d;
+function cross(x,y,z,h,c){
+  box(x,y,z,.056*h,h,.051*h,c);
+  box(x,y+h*.64,z,h*.54,.058*h,.058*h,c);
+}
+function crown(x,y,z,r,form){
+  const helm=form===5,step=form===1||form===7;
+  const h=r*(helm?.54:.78),roof=step?0x4d4033:shingles;
+  ring(x,y,z,r,h,r,0x79573b,8);
+  for(let i=0;i<8;i++){
+    const a=Math.PI*(i+.5)/4;
+    box(x+.924*r*Math.cos(a),y+.16*h,z+.924*r*Math.sin(a),.09,.64*h,r*.21,0x323c3c,a);
   }
-  box(x,y+.54,z+10.07,2.01,2.34,.15,0x38291e);
-  box(x,y+.53,z+10.16,.08,2.37,.1,boards);
+  const base=y+h;
+  const course=helm?[[1.12,.25,1.01],[1.01,.29,.69],[.69,.17,.15]]:
+    step?[[1.13,.49,.74],[.74,.2,.74],[.84,.92,.1]]:
+    [[1.13,.2,1.01],[1.01,.46,.89],[.89,.4,.52],[.52,.17,.18]];
+  let t=base;
+  for(const [a,b,c] of course){
+    ring(x,t,z,a*r,b*r,c*r,roof,8,1,false);
+    t+=b*r;
+  }
+  const lantern=Math.max(.22,.18*r);
+  ring(x,t,z,lantern,.77,lantern,oak,8);
+  ring(x,t+.77,z,1.55*lantern,.26,1.28*lantern,roof,8);
+  ring(x,t+1.03,z,1.28*lantern,.49,.065,roof,8);
+  cross(x,t+1.48,z,1.26,iron);
+}
+function church(x,y,z,w,d,form,foot){
+  const wood=[0x986b49,0x69513c,0x7d5e41,0x896145,0x966d47,0x775438,0x624934,0x624d3d][form];
+  const central=d*.4,end=d*.3,small=d<17;
+  const triple=form===3||form===2;
+  // The sanctuary faces east (negative z). A skirt of shingles shades
+  // the lower logs, leaving the high nave windows above the eaves.
+  for(const i of [-1,0,1]){
+    const Z=z+i*(central+end)*.5,W=i?w*.75:w,D=i?end:central;
+    const h=(i?4.81:5.91)-(small?.77:0)-(form===1?.45:0);
+    surface(16);
+    box(x,foot,Z,W+.16,y+.45-foot,D,stone);
+    surface(25);
+    box(x,y+.43,Z,W,h-.43,D,wood);
+    box(x,y+.48,Z,W+.21,.22,D+.08,oak);
+    for(const s of signs){
+      const X=x+s*W/2;
+      for(let row=0;row<8;row++){
+        const t=y+.78+.22*row;
+        quad([X+s*.012,t,Z-D/2],[X+s*.012,t+.025,Z-D/2],[X+s*.012,t+.025,Z+D/2],[X+s*.012,t,Z+D/2],oak);
+      }
+      for(const a of signs){
+        box(X,y+.54,Z+a*(D/2-.14),.19,1.93,.27,tint(wood,.82));
+        box(X+s*.3,y+2.27,Z+a*(D/2-.14),.89,.18,.22,oak);
+      }
+      const lights=i?[0]:[-D*.19,D*.19];
+      for(const u of lights){
+        const t=y+3.21,H=Math.min(1.53,h-3.46);
+        box(X,t,Z+u,.14,H,1.01,0x394544);
+        box(X,t,Z+u,.2,H,.065,0xb69365);
+        box(X,t+H*.57,Z+u,.21,.076,1.05,0xb69365);
+        box(X,t-.1,Z+u,.33,.11,1.22,oak);
+        box(X,t+H,Z+u,.31,.1,1.19,oak);
+      }
+      if(form===4)for(let k=-3;k<=3;k++)
+        box(X+s*.024,y+3.05,Z+k*.72,.065,h-3.05,.048,oak);
+    }
+    hip(x,y+2.42,Z,W+2.13,D+.94,.61,W-.04,D-.14,shingles);
+    const high=!i||triple;
+    const r=W*(i?.282:form===5?.39:.346);
+    const rise=high?(i?1.62:1.35):W*.42;
+    hip(x,y+h,Z,W+1.31,D+.98,rise,high?r*1.97:.13,high?r*1.97:D*.69,shingles);
+    if(high)crown(x,y+h+rise-.05,Z,r,form);
+    else cross(x,y+h+rise-.1,Z,.97,iron);
+  }
+  if(form===4)for(const s of signs){
+    const X=x+s*(w*.42),Z=z-d*.34;
+    box(X,foot,Z,1.6,y+2.57-foot,4.91,0x80583a);
+    hip(X,y+2.57,Z,2.4,5.67,1.04,.22,3.12,shingles);
+  }
+  const west=z+d*.5;
+  box(x,y+.29,west+.05,2.08,2.23,.16,oak);
+  box(x,y+.3,west+.15,.072,2.19,.085,iron);
+  for(const s of signs){
+    box(x+s*1.1,y+.25,west+.11,.15,2.29,.23,wood);
+    for(const t of [.63,2])box(x+s*.71,y+t,west+.15,.67,.082,.06,iron);
+  }
+  box(x,y+.15,west+.19,2.4,.18,.47,stone);
 }
 
-function dwelling(x,y,z,w,d,barn,variation,roof,foot){
-  const h=barn?3.6:2.68+variation*.42,across=d>w,L=Math.max(w,d),B=Math.min(w,d);
-  const dark=barn||variation<.18;
+function belfry(x,y,z,w,form,foot){
+  const stages=form===2?3:2,dark=form===1||form===7;
+  const timber=dark?0x654934:0x876244;
+  surface(16);
+  box(x,foot,z,w,y+.38-foot,w,stone);
+  surface(25);
+  let top=y+.38;
+  for(let level=1;level<stages;level++){
+    const h=level===1?3.44:2.59;
+    box(x,top,z,w,h,w,timber);
+    for(const s of signs){
+      for(let j=-3;j<=3;j++){
+        box(x+s*w*.5,top,z+j*w*.129,.086,h,.084,oak);
+        box(x+j*w*.129,top,z+s*w*.5,.084,h,.086,oak);
+      }
+    }
+    hip(x,top+h,z,w+1.1,w+1.1,.77,w*.78,w*.78,shingles);
+    top+=h+.74;w*=.78;
+  }
+  box(x,top,z,w+.49,.19,w+.49,oak);
+  for(const s of signs){
+    for(const q of signs)box(x+s*w*.47,top,z+q*w*.47,.24,2.52,.24,timber);
+    box(x,top+.2,z+s*w*.47,w,.55,.14,timber);
+    box(x+s*w*.47,top,z,.14,.76,w,timber);
+    box(x+s*w*.47,top,z,.18,2.51,.18,oak);
+  }
+  box(x,top+2.2,z,w+.13,.23,.27,oak);
+  surface(18);
+  for(const s of signs){
+    const X=x+s*w*.22,k=s>0?.38:.51;
+    ring(X,top+1.99-1.4*k,z,k,1.4*k,k*.54,0x685c3a,9);
+    ring(X,top+1.89-1.4*k,z,k*1.2,.12,k,0x8c794e,9);
+    ring(X,top+1.66-1.4*k,z,.064,.3,.065,iron,6);
+    box(X,top+1.97,z,.13,.28,.13,iron);
+  }
+  surface(25);
+  hip(x,top+2.38,z,w+1.23,w+1.23,w*.82,.18,.18,shingles);
+  cross(x,top+2.33+w*.82,z,.96,iron);
+}
+
+// Franko's account of his childhood home describes rye thatch and
+// south-facing lights. Give the sunny wall more windows where the
+// building lies east–west. Use flat joinery panels for the small details.
+function dwelling(x,y,z,w,d,barn,f,roof,foot,style){
+  const h=barn?3.52+f*.43:2.6+f*.49,across=d>w,L=Math.max(w,d),B=Math.min(w,d);
+  const dark=barn||f<[.22,.35,.39,.46,.26][style];
+  const straw=style===2||f<.71,wood=tint(0x785439,.8+f*.35);
+  const thatch=tint(straw?roof:0x64503e,.86+.32*f);
+  const pitch=B*(straw?.52:.405),ridge=L-B*(straw?.71:.29);
   surface(16);
   box(x,foot,z,w,y+.34-foot,d,stone);
   surface(dark?25:30);
-  box(x,y+.32,z,w,h-.32,d,tint(dark?0x71523c:cream,.85+.18*variation));
+  box(x,y+.32,z,w,h-.32,d,dark?wood:tint(cream,.85+.14*f));
   surface(25);
-  hip(x,y+h,z,w+1.42,d+1.42,B*.47,across?.26:L-4,across?L-4:.26,tint(roof,.78+.33*variation));
-  // Flat panels carry the small-paned lights and their painted bars.
+  box(x,y+h-.14,z,w+.29,.18,d+.29,oak);
+  hip(x,y+h,z,w+1.55,d+1.55,pitch,across?.39:ridge,across?ridge:.39,thatch);
+  box(x,y+h+pitch-.07,z,across?.46:ridge+.27,.21,across?ridge+.27:.46,tint(thatch,.78));
+  const trim=[0xb6a27a,0xb8a47e,0xc1b991,0x9f9a79,0xb4a77d][style];
   for(const s of signs){
-    const panel=(u,v,a,b,c,step)=> {
-      const t=s*(B/2+step);
-      const p=(l,k)=>across?[x+t,y+k,z+l]:[x+l,y+k,z+t];
-      quad(p(u-a/2,v),p(u+a/2,v),p(u+a/2,v+b),p(u-a/2,v+b),c);
+    const p=(l,k,t)=>across?[x+s*t,y+k,z+l]:[x+l,y+k,z+s*t];
+    const panel=(u,v,a,b,c,step)=>{
+      const t=B/2+step;
+      quad(p(u-a/2,v,t),p(u+a/2,v,t),p(u+a/2,v+b,t),p(u-a/2,v+b,t),c);
     };
-    panel(0,.31,barn?3.9:1.29,barn?3.1:2.08,oak,.04);
-    panel(0,.33,.075,barn?3.03:2.06,0x352a20,.065);
+    if(dark){
+      for(let k=1;k<9;k++)
+        panel(0,.32+k*(h-.41)/9,L,.031,oak,.012);
+    }else panel(0,.34,L,.21,f>.85?0x635a4e:0x857659,.012);
+    for(const q of signs)panel(q*(L/2-.11),.34,.19,h-.38,dark?0x503729:trim,.028);
+    const a=barn?3.78:1.24,b=barn?3.03:2.08;
+    panel(0,.31,a+.28,b+.13,oak,.042);
+    panel(0,.31,a,b,wood,.059);
+    for(const q of signs){
+      const t=barn?a*.25:a*.21;
+      panel(q*t,.35,.045,b-.05,oak,.078);
+      panel(q*a*.36,.56,a*.26,.071,iron,.09);
+      panel(q*a*.36,b-.03,a*.26,.071,iron,.09);
+      if(barn){
+        const u=q*.16,v=q*(a*.48),r=B/2+.085;
+        quad(p(u,.43,r),p(v,b-.1,r),p(v,b+.09,r),p(u,.62,r),oak);
+      }
+    }
     if(barn)continue;
-    for(const u of [-L*.33,-L*.18,L*.26]){
-      panel(u,1,1.05,1.16,0x425459,.04);
-      panel(u,1,.069,1.16,cream,.07);
-      panel(u,1.64,1.05,.07,cream,.07);
-      panel(u,.92,1.31,.12,oak,.08);
+    const count=across&&s<0?1:f>.62?4:3;
+    for(const u of [-L*.31,L*.31,-L*.16,L*.16].slice(0,count)){
+      panel(u,.92,1.19,1.31,oak,.037);
+      panel(u,1,.98,1.14,0x425459,.059);
+      panel(u,.99,.069,1.16,trim,.078);
+      panel(u,1.64,1.03,.071,trim,.078);
+      panel(u,.91,1.29,.12,trim,.09);
+      if(f>.74)for(const q of signs)panel(u+q*.78,1,.36,1.15,0x506465,.049);
+    }
+    const T=L/2+.02;
+    const end=(a,b)=>across?[x+a,y+b,z+s*T]:[x+s*T,y+b,z+a];
+    if(s>0||f>.3)for(const q of signs){
+      const a=q*B*.19;
+      quad(end(a-.49,1),end(a+.49,1),end(a+.49,2.09),end(a-.49,2.09),0x415255);
     }
   }
-  if(!barn){
+  if(!barn&&f>(style===2?.5:.22)){
     surface(16);
-    box(x,y+h+1.76,z,.54,2.53,.62,0xb29176);
-    box(x,y+h+4.26,z,.68,.14,.77,0x94593f);
+    const X=x+(across?0:1.45),Z=z+(across?1.45:0);
+    box(X,y+h+pitch-1.07,Z,.54,1.87,.62,0xb29176);
+    box(X,y+h+pitch+.78,Z,.68,.14,.77,0x94593f);
   }
 }
 
 export function buildDistrictVillages(_m,height){
-  for(const {lots,trees,stooks,style,roof} of villages){
+  for(const {lots,trees,stooks,style,roof,yard} of villages){
     for(const [x,z,w,d,kind,f] of lots){
       // On the Bar slope carry the masonry sill high enough to keep
       // the uphill lights above ground, with a deeper downhill plinth.
@@ -168,8 +357,15 @@ export function buildDistrictVillages(_m,height){
         y=Math.max(y,h-.64);
         foot=Math.min(foot,h-.95);
       }
-      if(kind==='church')church(x,y,z,style,foot);
-      else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot);
+      if(kind==='church'||kind==='chapel')church(x,y,z,w,d,kind==='chapel'?f:style,foot);
+      else if(kind==='belfry')belfry(x,y,z,w,f,foot);
+      else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot,style);
+    }
+    for(const [x,z,,,masonry,h] of yard){
+      const y=height(x,z);
+      surface(masonry?16:25);
+      if(masonry)box(x,y-.23,z,.63,.52,.42,stone);
+      cross(x,y+(masonry?.25:-.25),z,h+.42,masonry?0xaa9d84:oak);
     }
     for(const [x,z,h,f] of trees){
       const y=height(x,z),r=h*.33;
@@ -188,7 +384,7 @@ export function buildDistrictVillages(_m,height){
       const p=x+i*1.62,y=height(p,z);
       surface(i?sheaves:drying);
       ring(p,y-.24,z,.81,1.31,.45,0xb09858,6);
-      ring(p,y+1.07,z,.46,.52,0,0xccac64,6);
+      ring(p,y+1.07,z,.46,.52,.025,0xccac64,6,1,false);
     }
   }
   surface(0);

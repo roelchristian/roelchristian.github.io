@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {districtYards,yardBlocked,buildDistrictYards} from '../src/districtYards.js';
+import {districtClearance} from '../src/districtLand.js';
+import {districtViews,villages} from '../src/districtVillages.js';
+import {localMesh} from '../src/mesh.js';
+
+test('Five village yards leave the streets, doorways and church approaches clear',()=>{
+  assert.equal(districtYards.length,5);
+  for(const [i,{slug,objects,beds,rails}] of districtYards.entries()){
+    const v=villages[i];
+    assert.equal(v.slug,slug);
+    assert.ok(beds.length && rails.length && objects.some(p=>p[4]==='well'));
+    assert.ok(!yardBlocked(districtViews[i].x,districtViews[i].z));
+    for(const [x,z] of objects) {
+      assert.ok(yardBlocked(x,z));
+      assert.ok(!districtClearance(x,z,1.5));
+    }
+    for(const [x,z,u,w] of rails){
+      for(let j=0;j<=8;j++){
+        const a=x+u*j/8,b=z+w*j/8;
+        assert.ok(yardBlocked(a,b));
+        assert.ok(!districtClearance(a,b,1.5));
+      }
+    }
+    for(const [x,z,w,d,kind] of v.lots){
+      if(kind!=='barn'&&kind!=='house')continue;
+      for(const s of [-1,1])for(const gap of [.5,1,2,3]){
+        const a=d>w?x+s*(w/2+gap):x,b=d>w?z:z+s*(d/2+gap);
+        assert.ok(!yardBlocked(a,b),slug+' '+kind+' doorway');
+      }
+    }
+  }
+});
+
+test('Domestic details fit the shared geometry budget and have finite coordinates',()=>{
+  const mesh=localMesh(()=>buildDistrictYards((x,z)=>x*.03+z*.01));
+  assert.ok(mesh.data.count>0 && mesh.data.count<25000*3);
+  const {xyz,count}=mesh.data;
+  for(let i=0;i<count*5;i+=5)
+    assert.ok(Number.isFinite(xyz[i]+xyz[i+1]+xyz[i+2]));
+});
