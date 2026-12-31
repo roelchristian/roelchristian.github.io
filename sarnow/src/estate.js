@@ -1,3 +1,5 @@
+import {demesne,boundaryBlocked} from './demesne.js';
+import {bankDepth} from './demesneBank.js';
 import {yardBlocked} from './districtYards.js';
 import {districtFieldBlocked} from './districtFields.js';
 import {surveyDistrict,districtHeight,districtWet,crossingAt,bridgeLevel} from './districtLand.js';
@@ -106,7 +108,7 @@ export function terrain(x,z) {
     const ch=channelAt(x,z);
     if(ch&&ch.edge<6)return base;
   }
-  return districtHeight(x,z,base);
+  return districtHeight(x,z,base)-bankDepth(x,z,demesne);
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -402,7 +404,7 @@ export function canStand(x,z,mounted=false) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
+  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;

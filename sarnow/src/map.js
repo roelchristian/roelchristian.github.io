@@ -41,6 +41,7 @@ import {edgeViews,crofts,yards,fruitTrees,edgeFences} from './villageEdgesPlan.j
 import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
+import {demesne} from './demesne.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as gardenHouses} from './glassPlan.js';
 import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
@@ -218,6 +219,44 @@ const walk=Array.from({length:48},(_,i)=>{
   const z=85+i*4.9;
   return [-9*fall(174,307,z),z];
 });
+
+// Keep the actual openings between runs. Draw beneath the roads so even a
+// path wider on paper than on the ground has an unbroken crossing.
+let parkLimits;
+function drawParkLimits(ctx,centre,scale,full,here) {
+  if(scale<(full ? .075 : .15) || !demesne.length) return;
+  if(!parkLimits) {
+    const lines=new Map();
+    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity,previous;
+    for(const {kind,a,b} of demesne) {
+      if(!lines.has(kind)) lines.set(kind,new Path2D());
+      const path=lines.get(kind);
+      if(previous?.path!==path || previous.x!==a[0] || previous.z!==a[1])
+        path.moveTo(-a[1],a[0]);
+      path.lineTo(-b[1],b[0]);
+      previous={path,x:b[0],z:b[1]};
+      x0=Math.min(x0,a[0],b[0]);x1=Math.max(x1,a[0],b[0]);
+      z0=Math.min(z0,a[1],b[1]);z1=Math.max(z1,a[1],b[1]);
+    }
+    parkLimits={lines,x:(x0+x1)/2,z:(z0+z1)/2,r:Math.max(x1-x0,z1-z0)/2+2};
+  }
+  const {lines,x,z,r}=parkLimits;
+  if(!here(x,z,r)) return;
+  const {wall,fence,hedge,bridge}=colours();
+  ctx.save();
+  ctx.scale(scale,scale);
+  ctx.translate(centre.z,-centre.x);
+  ctx.lineCap='butt';
+  for(const [kind,path] of lines) {
+    const bank=kind==='haha',rail=kind==='wood',gate=kind==='iron';
+    ctx.strokeStyle=bank?hedge:rail?fence:gate?bridge:wall;
+    const pen=(full ? 1 : .8)*(kind==='farm' || rail ? .8 : 1);
+    ctx.lineWidth=Math.max(pen/scale,bank ? 1.4 : rail ? .22 : gate ? .42 : .5);
+    ctx.setLineDash(bank?[6/scale,2/scale]:rail?[2/scale,2/scale]:[]);
+    ctx.stroke(path);
+  }
+  ctx.restore();
+}
 
 // Store the network in map metres. Separate subpaths of the same width
 // share a stroke, so moving the camera only changes the transform.
@@ -1120,6 +1159,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       }
     }
   }
+  if(!building) drawParkLimits(ctx,centre,scale,full,here);
   drawRoads(ctx,centre,scale);
   if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
     const {x,z}=CASTLE;
