@@ -1,38 +1,108 @@
 // Plate XXXI, 12–18. Business is transacted on the court side. The
 // Count’s private writing table and bed are in the older lake return.
-import {suite} from './southFittings.js';
+import {books} from './library.js';
+import {dispatch,lathe,readersTools,seat} from './libraryCraft.js';
+import {bound,fauteuil,penwork} from './jozefEffects.js';
+import {quad,randomStream} from './mesh.js';
+import {pieces,suite} from './southFittings.js';
 
 export const count=suite(false);
 const {place,detail,rug,lamp}=count;
 const brass=0xcaa154, dark=0x41291f, walnut=0x75432b, baize=0x305546;
 const oxblood=0x803932, leather=0x64342a, paper=0xffeed0, iron=0x302e2a;
 
-// Open account book, ruled in two columns, inkstand and a brass seal.
-function ledger({B,R,use}) {
-  use(0);
-  B(0,.08,.801,.55,.37,.057,oxblood);
+// Translate the library fittings onto the supporting surface.
+function frame({B,R,p},x=0,z=0,y=0) {
+  const move=fn=>(u,v,h,...args)=>fn(x+u,z+v,y+h,...args);
+  return {block:move(B),turn:move(R),p:move(p)};
+}
+
+function bookcase(f,w,d,c) {
+  const {B,p,use}=f, rand=randomStream(Math.round(w*1000)), layout=randomStream(435);
+  pieces.shelf(f,w,d,c,'shelf');
+  B(0,0,2.055,w+.054,d+.045,.025,dark);
+  B(0,0,2.08,w+.086,d+.068,.032,c);
   for(const side of [-1,1]) {
-    B(side*.128,.08,.858,.249,.35,.027,paper);
-    B(side*.128+.058,.08,.885,.003,.326,.002,oxblood);
-    for(let j=0;j<7;j++) B(side*.128-.023,j*.036-.036,.885,.159,.006,.002,0x63534b);
+    const x=side*(w/2-.034);
+    B(x,d/2,.16,.046,.034,1.82,c);
+    B(x,d/2+.017,.21,.012,.006,1.72,dark);
+    B(x,0,0,.115,d,.079,dark);
   }
-  B(-.48,-.15,.801,.291,.116,.028,dark);
+  for(let j=0;j<4;j++) {
+    const h=.2+.44*j;
+    use(61);
+    B(0,d/2,h-.04,w-.13,.019,.029,dark);
+    books((x,z,y)=>p(x,z+d/2-.22,y),.08-w/2,w-.16,h,.397,rand,j<2,layout);
+  }
+}
+
+function writingDesk(f,w,d,c) {
+  const {B,use}=f;
+  pieces.desk(f,w,d,c,'desk');
+  B(0,0,.712,w-.022,d-.022,.014,dark);
+  use(69);
+  B(0,0,.79,w-.201,d-.191,.002,0xae8954);
+  use(107);
+  B(0,0,.792,w-.209,d-.199,.008,c);
+  use(69);
+  B(0,d/2-.045,.649,.058,.009,.044,brass);
+  use(0);
+  B(0,d/2-.039,.66,.008,.004,.019,iron);
+}
+
+const visitor=f=>seat(frame(f),false);
+
+// Day-book with red rules, a narrow money column and a ribbon marker.
+function ledger(f) {
+  const {B,R,p,use}=f;
+  use(107);
+  B(0,.08,.8,.55,.37,.012,oxblood);
+  use(0);
+  for(const side of [-1,1]) {
+    const x=side*.129;
+    B(x,.08,.812,.25,.35,.043,0xd6bb88);
+    B(x,.08,.855,.252,.351,.005,paper);
+    B(x+.056,.08,.86,.002,.326,.001,oxblood);
+    penwork(f,x-.108,-.036,.862,.153,.24,9);
+    for(let j=0;j<9;j++) {
+      const z=j*.24/9-.036;
+      B(x+.095,z,.861,.026+.009*Math.cos(j*side+1),.002,.001,dark);
+    }
+    B(x,.208,.86,.223,.002,.001,oxblood);
+  }
+  B(.015,.099,.863,.011,.375,.002,oxblood);
+  B(.015,.281,.8,.011,.003,.063,oxblood);
+  use(61);
+  B(-.48,-.15,.8,.291,.116,.024,dark);
+  use(69);
   for(const x of [-.56,-.4]) {
-    B(x,-.15,.829,.093,.089,.076,iron);
-    R(x,-.15,.905,.04,.015,.04,brass,8);
+    lathe(p,x,-.15,.824,[[0,.042],[.008,.048,brass],[.056,.045,iron],
+      [.067,.028,iron],[.079,.029,brass],[.086,.035,brass],[.096,0,brass]],8);
   }
-  B(-.5,.066,.802,.018,.241,.015,walnut);
-  R(.39,-.1,.801,.034,.034,.035,brass,8);
-  R(.39,-.1,.835,.015,.079,.033,dark,8);
+  B(-.49,.071,.8,.011,.185,.011,walnut);
+  B(-.49,-.021,.8,.012,.023,.012,brass);
+  quad(p(-.496,-.032,.804),p(-.484,-.032,.804),p(-.489,-.059,.801),p(-.491,-.059,.801),iron);
+  lathe(p,.39,-.1,.8,[[0,.029],[.012,.03,brass],[.024,.012,brass],
+    [.05,.014,dark],[.081,.026,walnut],[.094,.022,dark],[.1,0,dark]],9);
 }
 
 // Stacks of tied deeds, the red tapes left visible over the edge.
-function bundles({B,use},x,z,y,n) {
+function bundles({B,p,use},x,z,y,n) {
   use(0);
   for(let i=0;i<n;i++) {
-    const a=x+(i%2)*.033, b=y+i*.078;
+    const a=x+(i%2)*.033, b=y+i*.08;
     B(a,z,b,.41,.29,.077,i%2?0xd7bd8e:0xefe1be);
-    B(a,z,b,.016,.294,.079,oxblood);
+    // Only the exposed faces of the labels and tapes are visible.
+    const front=(x,h,d=.146)=>p(a+x,z+d,b+h);
+    quad(front(-.069,.014),front(.069,.014),front(.069,.056),front(-.069,.056),paper);
+    quad(front(-.058,.031,.147),front(-.011,.031,.147),
+      front(-.011,.035,.147),front(-.058,.035,.147),dark);
+    for(const d of [-.148,.148]) quad(front(.043,0,d),front(.059,0,d),
+      front(.059,.078,d),front(.043,.078,d),oxblood);
+    quad(front(.043,.078,-.148),front(.059,.078,-.148),
+      front(.059,.078,.148),front(.043,.078,.148),oxblood);
+    quad(front(-.205,.079,-.027),front(.205,.079,-.027),
+      front(.205,.079,-.013),front(-.205,.079,-.013),oxblood);
   }
 }
 
@@ -44,7 +114,10 @@ function copier({B,R,use}) {
   B(0,0,.899,.437,.34,.039,iron);
   for(const k of [-1,1]) B(k*.251,0,.848,.053,.091,.309,iron);
   B(0,0,1.157,.567,.094,.066,iron);
-  R(0,0,.938,.037,.391,.037,brass);
+  R(0,0,.938,.028,.391,.028,iron);
+  use(69);
+  for(let i=0;i<12;i++) R(0,0,.953+i*.016,.035,.006,.031,brass,8);
+  R(0,0,1.223,.055,.026,.046,brass,8);
   for(const k of [-1,1]) {
     B(k*.105,0,1.305,.212,.026,.026,iron);
     R(k*.216,0,1.28,.037,.072,.037,brass,8);
@@ -54,18 +127,20 @@ function copier({B,R,use}) {
 // 12. Keep the double doors clear of the business table and leave the
 // centre of the room open for callers from the inner passage.
 place(2.19,10.88,'S',.97,.97,'stove',0xb5c7af);
-place(6.78,12.38,'N',2.76,1.08,'desk',baize);
+place(6.78,12.38,'N',2.76,1.08,writingDesk,baize);
 detail(6.78,12.38,'N',f=>{
   ledger(f);
-  bundles(f,.94,0,.801,3);
+  bundles(f,.94,0,.8,3);
+  bound(f,-.937,.03,.8,.34,.401,.068,leather);
 });
-place(7.08,11.28,'S',.74,.72,'armchair',leather);
-for(const e of [6.11,7.45]) place(e,13.42,'N',.53,.54,'chair',baize);
-place(1.98,12.99,'E',2.26,.59,'books',walnut);
+place(7.08,11.28,'S',.74,.72,fauteuil,leather);
+for(const e of [6.11,7.45]) place(e,13.42,'N',.59,.59,visitor);
+place(1.98,12.99,'E',2.26,.59,bookcase,walnut);
 place(3.52,16.34,'N',1.81,.72,'sofa',baize);
 place(3.52,16.75,'N',1.98,.08,'picture','palace');
 place(7.57,16.4,'N',2.39,.61,'chest',walnut);
 detail(7.57,16.4,'N',f=>{
+  dispatch(frame(f,0,0,-.09));
   bundles(f,-.72,0,.95,2);
   bundles(f,.7,0,.95,4);
 });
@@ -74,8 +149,8 @@ rug(5.74,13.4,4.86,4.19,oxblood);
 lamp(5.74,13.4,true);
 
 // 13. A copying station by the window, pigeonholes opposite.
-place(8.57,18.84,'W',1.97,.82,'desk',leather);
-place(7.64,18.84,'E',.58,.55,'chair',baize);
+place(8.57,18.84,'W',1.97,.82,writingDesk,leather);
+place(7.64,18.84,'E',.59,.59,visitor);
 detail(8.57,18.84,'W',ledger);
 place(2.99,17.68,'S',1.84,.76,'table',walnut);
 detail(2.99,17.68,'S',f=>{
@@ -96,21 +171,27 @@ lamp(5.2,19.2);
 // 14. The writing table faces into the small private study. A stove
 // stands by the north wall so both leaves of the cabinet can open.
 place(-10.46,29.4,'S',.8,.863,'stove',0xe1d6b2);
-place(-8.91,29.34,'S',2.06,.813,'desk',oxblood);
-detail(-8.91,29.34,'S',({B,R,use})=>{
+place(-8.91,29.34,'S',2.06,.813,writingDesk,oxblood);
+detail(-8.91,29.34,'S',f=>{
+  const {B,R,p,use}=f;
+  readersTools(frame(f,-.18,-.69,-.054));
   use(0);
-  // A sheet of personal correspondence, one sealed letter and a taper.
-  B(-.49,.077,.801,.245,.334,.012,paper);
-  for(let i=0;i<7;i++) B(-.49,i*.029-.023,.813,i===6?.091:.185,.005,.001,dark);
-  B(.083,0,.801,.208,.126,.011,0xf5dfba);
-  R(.083,0,.812,.018,.009,.018,oxblood,8);
-  R(.669,-.136,.801,.108,.032,.091,brass);
-  R(.669,-.136,.833,.027,.198,.014,brass);
-  R(.669,-.136,1.031,.041,.033,.058,brass);
-  R(.669,-.136,1.064,.019,.157,.019,paper,8);
+  B(-.117,.088,.8,.245,.334,.004,paper);
+  penwork(f,-.209,-.018,.805,.187,.183,11);
+  B(.24,.046,.8,.208,.126,.008,0xf5dfba);
+  R(.24,.046,.808,.015,.005,.016,oxblood,10);
+  B(.065,.107,.8,.011,.175,.01,dark);
+  use(69);
+  B(.065,.011,.8,.01,.021,.009,brass);
+  lathe(p,.669,-.136,.8,[[0,.093],[.019,.105,brass],[.031,.063,0x937044],
+    [.057,.024,brass],[.131,.016,brass],[.156,.039,0xaa7e3d],[.18,.016,brass],
+    [.222,.021,brass],[.235,.072,brass],[.244,.074,0x916635],[.25,.03,brass],[.27,.029,brass],[.271,0,brass]]);
+  use(0);
+  R(.669,-.136,1.071,.019,.15,.017,paper,10);
+  R(.669,-.136,1.221,.002,.009,.002,iron,6);
 });
-place(-9.61,30.11,'N',.662,.614,'armchair',leather);
-place(-10.31,31.15,'N',1.29,.471,'books',dark);
+place(-9.61,30.11,'N',.662,.614,fauteuil,leather);
+place(-10.31,31.15,'N',1.29,.471,bookcase,dark);
 place(-9.17,28.89,'S',1.65,.08,'picture','estate');
 rug(-8.99,30.03,3.8,2.19,baize);
 lamp(-9.05,30.17);
@@ -138,12 +219,13 @@ detail(-4.73,28.72,'S',({B,R,use})=>{
 place(-2.08,29.47,'W',1.88,.81,'sofa',oxblood);
 place(-1.52,29.47,'W',1.57,.08,'picture',0x84704d);
 place(-3.41,29.69,'W',.81,.719,'table',walnut);
-detail(-3.41,29.69,'W',({B,use})=>{
-  use(0);
-  B(0,0,.79,.317,.238,.055,baize);
-  B(0,.006,.798,.31,.241,.034,paper);
+detail(-3.41,29.69,'W',f=>{
+  bound(f,-.046,-.016,.79,.372,.275,.054,baize);
+  bound(f,-.016,.01,.846,.29,.22,.037,leather);
+  f.use(0);
+  f.B(.053,.131,.849,.036,.042,.002,paper);
 });
-place(-2.92,33.35,'N',2.37,.59,'books',walnut);
+place(-2.92,33.35,'N',2.37,.59,bookcase,walnut);
 rug(-3.82,31.1,3.97,3.87,0x795344);
 lamp(-3.82,31.1);
 
