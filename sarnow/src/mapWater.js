@@ -1,3 +1,4 @@
+import {highBridge} from './villagePlan.js';
 import {shore,lake,island} from './estate.js';
 import {channels,bridges} from './waterways.js';
 import {millRace} from './mill.js';
@@ -162,7 +163,8 @@ export function drawBridges(ctx,centre,palette,w,h) {
   if(scale<.15) return; // Decks under three pixels would obscure the stream.
   ctx.save();
   ctx.lineCap='butt';
-  for(const [x,z,u,v,width,,halfSpan=9] of crossings) {
+  for(const crossing of crossings) {
+    const [x,z,u,v,width,,halfSpan=9]=crossing;
     const a=(centre.z-z)*scale,b=(x-centre.x)*scale;
     const half=(x===-442.73?4.5:halfSpan)*scale;
     if(Math.abs(a)>w/2+half+5 || Math.abs(b)>h/2+half+5) continue;
@@ -175,8 +177,17 @@ export function drawBridges(ctx,centre,palette,w,h) {
     ctx.strokeStyle=palette.bridge;
     ctx.lineWidth=Math.min(2,.9+.21*scale);
     ctx.beginPath();
-    const flare=Math.min(2.6,length*.21);
+    const extended=crossing===highBridge && scale>=.65;
+    const flare=extended?5.36*scale:Math.min(2.6,length*.21);
     for(const sign of [-1,1]) {
+      if(extended) {
+        const lip=sign*(r+.56*scale);
+        ctx.moveTo(-length-flare,lip);
+        ctx.quadraticCurveTo(-length-1.9*scale,lip,-length,sign*r);
+        ctx.lineTo(length,sign*r);
+        ctx.quadraticCurveTo(length+1.9*scale,lip,length+flare,lip);
+        continue;
+      }
       ctx.moveTo(-length-flare,sign*(r+flare*.65));
       ctx.lineTo(-length,sign*r);
       ctx.lineTo(length,sign*r);

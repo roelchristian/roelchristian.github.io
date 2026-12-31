@@ -58,6 +58,8 @@ export function bank(x,z) {
 }
 
 // null = on land, false = a railing, number = height of the deck.
+// The splay straightens into a low kerb before disappearing into the shoulder.
+const wingOffset=d=>.59*(1-Math.exp(-d/1.95));
 export function deck(x,z) {
   for(const bridge of bridges) {
     const [a,b,u,v,w,level=0]=bridge;
@@ -68,7 +70,7 @@ export function deck(x,z) {
     if(bridge===highBridge) {
       const end=along-bridge[6];
       if(end<.32 && across>=w/2-.41 && across<w/2+.37) return false;
-      if(end>=.32 && end<3.25 && Math.abs(across-w/2-.32*end)<.39) return false;
+      if(end>=.32 && end<4.64 && Math.abs(across-w/2-wingOffset(end))<.39) return false;
       if(end<.6 && across<w/2) return level+(end<0?.73:.665);
       continue;
     }
@@ -112,12 +114,14 @@ function buildHighBridge(beam,[x,z,u,v,w,level,half]) {
       beam(post,edge,1.82,.71,.71,.15,0xc1b59e);
       beam(post,edge,1.97,.54,.54,.09,0xb2a68e);
       // Each wing splays out from its end post and steps down into the verge.
-      for(let k=0;k<4;k++) {
-        const d=.28+(k+.5)*.73,s=end*(half+d),q=edge+side*.32*d;
+      for(let k=0;k<8;k++) {
+        const d=.25+k*.73,left=wingOffset(d),right=wingOffset(d+.73);
+        const s=end*(half+d+.365),q=edge+side*(left+right)/2;
+        const top=.59+.76*(1-k/7)**1.6;
         const block=(y,h,width,col)=>box(x+s*u-q*v,level+y,z+s*v+q*u,
-          .77,h,width,col,angle+end*side*Math.atan(.32));
-        block(-.52,1.72-.19*k,.45,tint(stone,.91+.15*rng()));
-        block(1.2-.19*k,.12,.53,0xb1a48c);
+          Math.hypot(.73,right-left)+.012,h,width,col,angle+end*side*Math.atan2(right-left,.73));
+        block(-.52,top+.40,.45,tint(stone,.91+.15*rng()));
+        block(top-.12,.12,.53,0xb1a48c);
       }
     }
   }

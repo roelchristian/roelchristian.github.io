@@ -372,7 +372,7 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
     if(points===highRoad) {
       // Feather the gravel from the full road width to the clear deck.
       const [a,b,,,,,half]=highBridge;
-      const radius=([x,z])=>width/2-.55*Math.max(0,Math.min(1,(half+11-Math.hypot(x-a,z-b))/11));
+      const radius=([x,z])=>width/2-.55*Math.max(0,Math.min(1,(half+6-Math.hypot(x-a,z-b))/6));
       for(let i=1;i<points.length;i++) {
         const p=points[i-1],q=points[i],r=radius(p),s=radius(q);
         const dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz);
@@ -380,6 +380,9 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
         ctx.fillStyle=ctx.strokeStyle;
         fill([at(p,r),at(q,s),at(q,-s),at(p,-r)]);
         ctx.beginPath();ctx.arc(...p,r,0,Math.PI*2);ctx.fill();
+        if(i===points.length-1) {
+          ctx.beginPath();ctx.arc(...q,s,0,Math.PI*2);ctx.fill();
+        }
       }
       continue;
     }

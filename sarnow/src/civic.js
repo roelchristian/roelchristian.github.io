@@ -6,7 +6,7 @@ import {hearth} from './hearths.js';
 // frontage from left to right. Positive v points out towards the road.
 import {inn,wing,world} from './innPlan.js';
 import {innFront} from './inn.js';
-import {village} from './villagePlan.js';
+import {village,surgeryFork} from './villagePlan.js';
 import {box,ring,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
 
 const stone=0xaba08a, lime=0xf4e5be, oak=0x906340, timber=0x603f2b,
@@ -39,7 +39,9 @@ export const civicPaths=[
   [1.47,[[525,322],[544,322],[544,306]]], [1.54,[[678,560],[680,548],[684,537]]],
   [2.1,[[431,503],[440,497]]],[2.5,[[567,558],[583,539]]],
   [2.3,[[645,614],[659,592]]],[1.6,[[597,487],[606,488],[627,495]]],
-  [1.7,[[744,640],[736,633],[737,618]]]
+  // Follow the front round to the house steps, with a separate branch to the surgery.
+  [1.7,[surgeryFork,[736,632],[744,636],[749,637],[752,637],[754,635]]],
+  [1.7,[surgeryFork,[731,624],[734,620],[737,618],[739,618],[742,619]]]
 ].map(([width,p])=>[p.map(q=>village(...q)),width]);
 // Wear under the verandah, and the cart track followed by the maid
 // through the open gateway to the kitchen yard.
