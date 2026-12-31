@@ -89,6 +89,8 @@ export const controlText={
   'Discoveries journal':['Dziennik odkryć','Entdeckungstagebuch'],
   'Discoveries journal (J)':['Dziennik odkryć (J)','Entdeckungstagebuch (J)'],
   'Settings (,)':['Ustawienia (,)','Einstellungen (,)'],
+  'Reload model':['Wczytaj model ponownie','Modell neu laden'],
+  'Load the latest version and keep your position and settings.':['Wczytaj najnowszą wersję, zachowując pozycję i ustawienia.','Neueste Version laden und Position und Einstellungen beibehalten.'],
   'Tour controls':['Sterowanie','Steuerung'],
   'Controls (H)':['Sterowanie (H)','Steuerung (H)'],
   'Full screen':['Pełny ekran','Vollbild'],

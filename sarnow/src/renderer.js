@@ -90,12 +90,14 @@ const lakeBounds={
 export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress,classic=false) {
   // Decode the printed sheets alongside shader preparation on direct entry.
   // Reuse the same images below and keep the ordinary approach lazy.
+  const retry=new URL(import.meta.url).searchParams.get('retry');
+  const artQuery=retry?'?retry='+encodeURIComponent(retry):'';
   const prints=new Map(),compressed=compressedArt(gl,import.meta.url);
   if(!compressed && /^(library|map-)/.test(new URLSearchParams(globalThis.location?.search).get('view') || '')) {
     for(const file of ['collections.webp','surveys.webp']) {
       const art=new Image();
       art.decoding='async';
-      art.src=new URL('../'+file,import.meta.url).href;
+      art.src=new URL('../'+file+artQuery,import.meta.url).href;
       prints.set(file,art);
     }
   }
@@ -420,7 +422,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       };
       if(!art.src || art.complete) {
         art.decoding='async';
-        art.src=new URL('../'+file,import.meta.url).href;
+        art.src=new URL('../'+file+artQuery,import.meta.url).href;
       }
     };
   }

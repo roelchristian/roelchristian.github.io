@@ -84,6 +84,13 @@ export function createSettings(onChange,onReset) {
         ${toggle('birdCalls','Bird calls','Hear nearby birds in the park and on the lake.')}
         ${toggle('reducedMotion','Reduce motion')}
         <div class="settings-tools"></div>
+        <div class="settings-tools">
+          <button type="button" id="reload-model" aria-describedby="reload-hint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
+            Reload model
+          </button>
+        </div>
+        <small id="reload-hint">Load the latest version and keep your position and settings.</small>
       </section>
       <section id="settings-advanced" hidden>
         <fieldset class="appearance" aria-describedby="detail-hint">
@@ -156,6 +163,13 @@ export function createSettings(onChange,onReset) {
   document.addEventListener('fullscreenchange',syncFullscreen);
   document.addEventListener('sarnowlanguage',syncFullscreen);
   tools.append(help,full);
+  dialog.querySelector('#reload-model').onclick=()=>{
+    // pagehide saves the visit. Close first so the walk resumes unobstructed.
+    dialog.close();
+    const url=new URL(location.href);
+    url.searchParams.set('retry',Date.now());
+    location.replace(url);
+  };
   document.body.append(dialog);
 
   const pages=dialog.querySelectorAll('[data-page]');

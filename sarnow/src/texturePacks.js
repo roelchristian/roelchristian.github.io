@@ -27,7 +27,9 @@ export function compressedArt(gl,source){
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),4000);
     try{
       const path='../packs/'+release+'/'+file.replace('.webp','.ktx2');
-      const result=await fetch(new URL(path,url),{signal:abort.signal});
+      const pack=new URL(path,url);
+      if(url.searchParams.has('retry')) pack.searchParams.set('retry',url.searchParams.get('retry'));
+      const result=await fetch(pack,{signal:abort.signal});
       if(!result.ok) return;
       const levels=readAtlas(await result.arrayBuffer());
       if(!levels || gl.isContextLost()) return;
