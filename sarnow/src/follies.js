@@ -1,4 +1,4 @@
-import {iceBlocked,iceFloor,buildIceVault} from './iceVault.js';
+import {iceBlocked,iceShelter,iceFloor,buildIceVault} from './iceVault.js';
 import {gardenSurface} from './gardenYear.js';
 import {votives,rock,flame,kneeler,atKneeler} from './grottoCraft.js';
 import {fern,flower} from './parkFlora.js';
@@ -49,7 +49,7 @@ export function blockedFolly(x,z,mounted=false) {
          Math.max(u,v,(u+v)*Math.SQRT1_2)<4.43;
 }
 export function follyHeight(x,z) {
-  if((x>=162.71 && x<168 && Math.abs(z-111)<1.34)||dist(x-172,z-111)<4.5) return iceFloor(terrain);
+  if(iceShelter(x,z)) return iceFloor(terrain);
   if(onLanding(x,z)) return landingHeight(z);
   const radius=dist(x+98,z-450);
   if(radius<=6.45) return 5.43;
@@ -452,6 +452,16 @@ function iceHouse() {
       if(r>=8.6 && i>=22 && i<26) continue;
       quad(edge(i,r,h),edge(i+1,r,h),edge(i+1,R,H),edge(i,R,H),tint(0x7e904b,.89+.2*rnd()));
     }
+  }
+  // Return the cut turf to the cheek walls instead of leaving the
+  // underside of the bank visible from an oblique approach.
+  for(const [i,sign] of [[22,1],[26,-1]]) {
+    const a=edge(i,9.6,-.49),b=edge(i,8.64,.91),c=edge(i,6.72,2.81);
+    const toe=[x-9.06,y-.19,z+sign*1.9];
+    const mid=[x-8.24,y+.83,z+sign*1.9];
+    const top=[x-6.54,y+2.49,z+sign*1.88];
+    quad(a,b,mid,toe,0x748645);
+    quad(b,c,top,mid,0x7a8a4a);
   }
   ring(x,y+4.36,z,.53,1.23,.51,0x97593f,10);
   ring(x,y+5.56,z,.71,.16,.71,stone);

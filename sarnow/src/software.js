@@ -1,4 +1,5 @@
 import {worksShelter} from './workingRooms.js';
+import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
 import {surveyHeight,softwareHorizon} from './airVisibility.js';
 import {pondPass} from './pondRender.js';
@@ -1323,7 +1324,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(fires) softwareSmoke(smoke,fires,seconds,project,p,pixels,depth,w,h,focal,ambient[0]+.28*beam[0],breeze);
     if(fireworks!==null && (enclosed?throughWindow:seen)?.(fireworkBounds))
       softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal,still);
-    if(!still && !enclosed && !parish && !camera.inSee && !camera.inCastle && !glassRoom(x,z) && !officeShelter(camera) && !worksShelter(camera) && rain+flakes>.035) {
+    if(!still && !enclosed && !parish && !camera.inSee && !camera.inCastle && !glassRoom(x,z) && !officeShelter(camera) && !worksShelter(camera) && !iceShelter(x,z,camera.aerial) && rain+flakes>.035) {
       // Sparse world-space precipitation with the same depth test as the
       // scene. No second raster pass on machines without WebGL.
       const wrap=t=>t-16*Math.floor((t+8)/16);

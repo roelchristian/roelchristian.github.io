@@ -4,6 +4,12 @@ const X=172,Z=111,R=4.5, throat=-R*Math.cos(TAU/20);
 export const iceDoors=[X-8.35,X-4.65];
 export const iceFloor=terrain=>terrain(163,Z)+.13;
 
+// The roof covers the entrance step as well as the two sets of doors.
+export function iceShelter(x,z,aerial=false) {
+  if(aerial || x<162.71 || x>X+R || Math.abs(z-Z)>R) return false;
+  return (x<X+throat && Math.abs(z-Z)<1.34) || Math.hypot(x-X,z-Z)<R;
+}
+
 // Allow for the walker at the retaining boards, bench and tool stand.
 export function iceBlocked(x,z,mounted) {
   const u=x-X,v=Math.abs(z-Z);
@@ -41,6 +47,7 @@ export function buildIceVault(y) {
     tri([X,y,Z],polar(i,R+.02,0),polar(i+1,R+.02,0),tint(0x81796b,.93+.09*rng()));
     if(i<18||i>=22){
       band(R-.03,-.04,R-.03,.34,0x554f48);
+      band(R-.03,.34,R,.34,0x746957);
       surface(37);
       band(R,.32,R,2.38,tint(0x975f48,.84+.17*rng()));
     }
@@ -55,7 +62,7 @@ export function buildIceVault(y) {
     tri([X,y+4.1,Z],polar(i,.33,4.1),polar(i+1,.33,4.1),0x201d1b);
   }
   // Close the spandrel above the squared inner portal.
-  slab(-4.31,2.27,0,.16,.29,2.86,0x693f30);
+  slab(-4.31,2.27,0,.22,.29,2.86,0x693f30);
   // Slatted stand over a grated meltwater channel.
   slab(.92,.004,0,3.54,.01,3.24,0x42372c);
   slab(-1.14,.005,0,.39,.01,2.97,0x272929);

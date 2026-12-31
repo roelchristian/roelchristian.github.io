@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {canStand,ground,terrain} from '../src/estate.js';
 import {localMesh} from '../src/mesh.js';
-import {iceFloor,iceDoors,buildIceVault} from '../src/iceVault.js';
+import {iceShelter,iceFloor,iceDoors,buildIceVault} from '../src/iceVault.js';
 import {estateEntrances,swing} from '../src/estateDoors.js';
 
 const floor=iceFloor(terrain);
@@ -28,3 +28,8 @@ for(const x of iceDoors){
 const {data}=localMesh(()=>buildIceVault(floor));
 for(let i=0;i<data.count;i++)for(let k=0;k<3;k++)assert(Number.isFinite(data.xyz[i*5+k]));
 console.log('Ice vault OK',data.count/3,'triangles');
+for(const [x,z] of [[162.75,111],[165,111],[169,111],[175,113],[170,108]]) {
+  assert(iceShelter(x,z));
+  assert(!iceShelter(x,z,true));
+}
+for(const [x,z] of [[162.5,111],[165,114],[178,111],[172,116]]) assert(!iceShelter(x,z));

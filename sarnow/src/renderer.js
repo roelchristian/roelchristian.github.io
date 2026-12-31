@@ -1,4 +1,5 @@
 import {worksShelter} from './workingRooms.js';
+import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
 import {surveyHeight} from './airVisibility.js';
 import {pondPass} from './pondRender.js';
@@ -859,7 +860,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // time edit, or stopping the clock, always displays the exact instant.
     const feast=feasts.update(report.day,minutes,camera.detailed);
     const {day,sky:[cloud,rain,snow],heat}=report;
-    const falling=!camera.inCastle && !still && !enclosed && !glassRoom(x,z) && !officeShelter(camera) && !worksShelter(camera) && !camera.inSee && !parish && rain+snow>.035;
+    const falling=!camera.inCastle && !still && !enclosed && !glassRoom(x,z) && !officeShelter(camera) && !worksShelter(camera) && !iceShelter(x,z,camera.aerial) && !camera.inSee && !parish && rain+snow>.035;
     const paused=wasRunning && !running;
     wasRunning=running;
     const celebration=Number.isFinite(camera.fireworks);
