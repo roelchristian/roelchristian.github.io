@@ -10,8 +10,9 @@ const gilt=0xc09a55, burnish=0xe8c789, bronze=0x795332, red=0x842e30;
 const argent=0xe7dfce, shade=0xa89d8c, steel=0x89837b, black=0x352820;
 const sides=[-1,1];
 
-export function stateArms(point) {
-  surface(carved,3);
+export function stateArms(point,exterior=false) {
+  if(exterior) surface(19);
+  else surface(carved,3);
   const p=(x,y,z)=>point(x*.0025,7.82-y*.0025,z*.001);
   // Each cut has a shaded return and a raised ridge along its spine.
   // The changing widths let the leaves curl back on themselves.
@@ -164,7 +165,8 @@ export function stateArms(point) {
   for(let i=-2;i<=2;i++) boss(i*29,302+2.6*i*i,6,6,158,bronze);
   boss(0,270,10,10,169,burnish);
   scroll(p,sweep);
-  surface(marble,3);
+  if(exterior) surface(16);
+  else surface(marble,3);
 }
 
 export const familyMotto='AD FONTES AQUARUM';
