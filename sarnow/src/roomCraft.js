@@ -1,3 +1,4 @@
+import {faience} from './blueSalon.js';
 import {office,study} from './countFine.js';
 // Fit small hardware to the same survey and hinges as the base joinery.
 // Locations remain in world metres until the palace shader applies its lift.
@@ -187,6 +188,8 @@ export function craftSites() {
       }
     }
   }});
+  list.push({x:16.371,y:palaceFloor+2.094,z:-8.973,r:1.03,
+    build:max=>faience((u,t,h)=>[16.371+u,palaceFloor+h,-8.973+t],max)});
   return list;
 }
 

@@ -1,3 +1,4 @@
+import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {canWalkPalace} from '../src/palacePlan.js';
 import {northViews} from '../src/northViews.js';
@@ -5,7 +6,7 @@ import {buildSalons} from '../src/salons.js';
 import {localMesh} from '../src/mesh.js';
 
 const walk=(e,s)=>canWalkPalace(s,-11-e);
-for(const key of ['fortepiano','musicalia','music-cabinet']) {
+for(const key of ['fortepiano','musicalia','music-cabinet','blue-windows','blue-tea']) {
   const [e,s]=northViews[key];
   assert(walk(e,s),key);
 }
@@ -25,3 +26,16 @@ for(let i=0;i<data.count;i+=3) {
   }
 }
 console.log('Music furniture, walkthroughs and salon mesh passed.',data.count/3,'triangles');
+
+// The old arms were fixed to a world elevation below their suspended cups.
+// Look for brass at the base of every shade and a clear space underneath.
+const sockets=new Set();
+for(let i=0;i<data.count;i++){
+  const x=xyz[i*5]-13.591,z=xyz[i*5+2]+6.243,h=xyz[i*5+1]-palaceFloor;
+  const radius=Math.hypot(x,z);
+  if(radius>.69 || h<1.9) continue;
+  assert(h>2.7,'detached chandelier arm');
+  if(bytes[20*i+19]===69 && h>3.00 && h<3.06 && Math.abs(radius-.548)<.025)
+    sockets.add((6+Math.round(Math.atan2(x,-z)*3/Math.PI))%6);
+}
+assert.equal(sockets.size,6);

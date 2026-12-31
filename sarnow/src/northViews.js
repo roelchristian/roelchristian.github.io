@@ -23,6 +23,8 @@ export const northViews={
   'jozef-lake-south':[-10.93,-35.05,Math.PI+.06,-.055,true],
   'musicalia':[-4.67,-12.20,Math.PI/2,-.22],
   'fortepiano':[-1.95,14.14,2.58,-.458],
+  'blue-windows':[-1.95,13.54,3.13,.23],
+  'blue-tea':[-6.15,16.12,-1.08,-.115],
   'music-cabinet':[-2.96,11.56,-.39,-.715],
   'library-table':[-5.99,-11.44,-1.18,-.12],
   'library-catalogue':[-5.50,-14.52,-.17,-.57],

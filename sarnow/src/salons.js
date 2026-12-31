@@ -1,3 +1,4 @@
+import {lustre,parkView,teaService} from './blueSalon.js';
 import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 4–7. The paired stoves, twelve covers, bench and
 // two ranges of linen presses follow the drawing. Loose pieces are inferred.
@@ -82,12 +83,22 @@ function stove({B},w,d) {
 
 // The folds narrow at the cords, above a short train.
 function curtains(e,s,face,col) {
-  const {B,p}=frame(e,s,face);
+  const {B,p,R}=frame(e,s,face);
   use(0);
   B(0,.25,4.18,2.57,.081,.075,walnut);
   use(123);
   B(0,.32,3.923,2.32,.127,.283,col);
   B(0,.33,3.91,2.342,.14,.022,tint(col,.77));
+  if(col===blue) {
+    use(69);
+    for(const side of sides) R(side*1.287,.25,4.153,.055,.114,.054,gilt,10);
+    use(123);
+    for(let j=0;j<36;j++) {
+      const v=(i,k)=>p((i/36-.5)*2.31,.406+.012*Math.cos(i*2.618),3.934-.128*Math.sin(i/12*Math.PI)**2+k);
+      quad(v(j,0),v(j+1,0),v(j+1,.278),v(j,.278),tint(col,.9+.1*Math.cos(j*2.618)));
+      quad(v(j,-.016),v(j+1,-.016),v(j+1,0),v(j,0),0xbc9e69);
+    }
+  }
   for(const i of sides) {
     const fold=(k,y,w)=>p(i*(1.054+(k/10-.53)*w),.244+(k%2)*.083,y);
     for(let k=0;k<10;k++) {
@@ -135,7 +146,7 @@ function pendant(e,s,n) {
   R(0,0,3.056,.226,.194,.069,gilt);
   for(let j=0;j<n;j++) {
     const a=j*TAU/n,x=.548*Math.cos(a),z=.548*Math.sin(a);
-    box(s+z/2,25.018,-11-e-x/2,.579,.032,.033,gilt,a-Math.PI/2);
+    box(s+z/2,palaceFloor+3.083,-11-e-x/2,.579,.032,.033,gilt,Math.PI/2-a);
     R(x,z,3.017,.028,.136,.124,gilt);
     use(100);
     R(x,z,3.153,.088,.135,.134,0xffe8bb);
@@ -157,7 +168,7 @@ export function posy({R},h) {
   }
 }
 
-function tea({R}) {
+function tea({R,p}) {
   use(61);
   R(0,0,.021,.336,.085,.24,dark);
   R(0,0,.106,.13,.411,.073,walnut);
@@ -165,7 +176,7 @@ function tea({R}) {
   R(0,0,.65,.528,.055,.528,dark,24);
   R(0,0,.705,.534,.024,.534,gilt,24);
   R(0,0,.729,.527,.027,.527,walnut,24);
-  posy({R},.756);
+  teaService({p});
 }
 
 export function cover({B,R}) {
@@ -295,12 +306,12 @@ export function buildSalons() {
   for(const build of fixtures) build();
   for(const s of [11.95,15.42]) curtains(-8.16,s,'E',blue);
   for(const s of [19,22.58,26.05]) curtains(-8.16,s,'E',0x774d45);
-  landscape(-3.614,10.22,'S',2.473,12);
-  landscape(-3.587,16.98,'N',1.657,40);
+  parkView(frame(-3.84,10.22,'S'),2.04,false);
+  parkView(frame(-3.76,16.98,'N'),1.59,true);
   landscape(-5.19,27.72,'N',3.286,61);
   landscape(-1.47,20.918,'W',2.495,29);
   landscape(5.79,24.116,'E',2.21,51);
-  pendant(-4.757,13.591,6);
+  lustre(frame(-4.757,13.591));
   pendant(-5.19,22.6,8);
   pendant(7.47,24.646,3);
   // Porcelain stacked on the sideboard, papers between the court windows.
