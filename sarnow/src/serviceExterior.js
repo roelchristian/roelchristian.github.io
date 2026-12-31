@@ -1,9 +1,8 @@
 // Domestic ranges between the palace and the stud. On each face u runs
 // along the wall, positive v towards the viewer. All levels start at grade.
-import {register} from './exteriorDetail.js';
 import {quad,tri,surface,tint,randomStream} from './mesh.js';
 import {casement,doorHood,elevation,espalier,rainPipe,roofTrim,stack} from './estateJoinery.js';
-import {hipCovers,gateIron,woodpile,yardLamp} from './yardDetails.js';
+import {gateIron,woodpile,yardLamp} from './yardDetails.js';
 import {studPlans} from './studPlan.js';
 import {opening} from './yardPlan.js';
 
@@ -188,20 +187,17 @@ function shedRange(x,y,z,w,d,h,frame,trees) {
 
 // Retain the arched gates and harness fittings on the three principal
 // fronts. Use the very same openings as the room plan on the other walls.
-function studRange(plan,y,h,rise,frame) {
+function studRange(plan,y,h,frame) {
   const {x,z,w,d}=plan,sideOn=w>d,face=plan.doors[0][0];
   const span=Math.max(w,d),depth=Math.min(w,d),bays=plan.doors.filter(b=>b[0]===face).length;
   const f=frame(x,y,z),back=face[1]==='+'?-1:1;
-  hipCovers(frame(x,y,z,sideOn?0:Math.PI/2),span+1,depth+1,h,rise,
-    Math.max(.5,span-depth*.79),.06,0x686964);
   const at=b=>{
     const a=opening(plan,b);
     return elevation(a.x,y,a.z,a.dx?'x':'z',a.dx||a.dz);
   };
   for(const b of plan.windows) {
-    const window=at(b);
-    studWindow(window,b[2],b[0]===face);
     if(b[0]===face) continue;
+    const window=at(b);
     casement(window,0,1.37,b[2],1.46,false,0,true);
     surface(0);
     for(const k of [-2,-1,0,1,2]) window.panel(.23*k,1.37,.097,.023,1.46,iron);
@@ -259,45 +255,5 @@ export function serviceRange(kind,x,y,z,w,d,h,rise,frame,trees) {
   if(kind==='office') return officeRange(x,y,z,w,d,h,rise);
   if(kind==='shed') return shedRange(x,y,z,w,d,h,frame,trees);
   const plan=studPlans.find(p=>p.x===x && p.z===z);
-  if(plan) studRange(plan,y,h,rise,frame);
-}
-
-// Gauged flat arches. The court casements are higher than the windows
-// at the back, where the existing brick lintel supplies the mortar bed.
-function studWindow({p,panel,block},width,front) {
-  const sill=front?1.54:1.37,head=front?3.105:2.83;
-  const depth=front?.148:.113,half=width/2+.12;
-  if(front) {
-    surface(16);
-    block(0,head,.046,width+.46,.235,.177,0xa96c50);
-    block(0,head+.235,.09,width+.56,.074,.211,stone);
-  }
-  surface(0);
-  panel(0,head+.003,depth+.009,.157,.23,0xe2d0af);
-  register(p(0,head+.12,depth),1.1,()=>{
-    surface(0);
-    const edge=(t,y)=>p(t*(half+y*.39),head+y,depth);
-    for(let i=0;i<11;i++) {
-      const a=2*i/11-1+.007,b=a+2/11-.014;
-      quad(edge(a,.008),edge(b,.008),edge(b,.228),edge(a,.228),
-        i===5?0xe2d0af:tint(0xa56549,.93+.13*Math.cos(i*13.21)));
-    }
-  });
-  // A shallow recessed field below each sill, and a stone weathering
-  // over the rough plinth. Keep the stable's tack pegs to either side.
-  const w=width+.25;
-  surface(30);
-  panel(0,.512,.012,w,sill-.71,0xc1a37e);
-  surface(16);
-  const a=w/2+.105;
-  panel(0,.409,.165,2*a,.075,0xb8a58b);
-  quad(p(-a,.484,.165),p(a,.484,.165),p(a,.512,.014),p(-a,.512,.014),0xd2c1a6);
-  for(const x of [-a,a])
-    quad(p(x,.409,.014),p(x,.409,.165),p(x,.484,.165),p(x,.512,.014),0xa08e79);
-  surface(0);
-  for(const s of pair) {
-    panel(s*(w/2-.036),.512,.026,.072,sill-.71,0xe4ceab);
-    const a=s*(width/2+.07);
-    tri(p(a-.062,sill-.186,.021),p(a+.046,sill-.186,.021),p(a+.013,.67,.021),0xae9272);
-  }
+  if(plan) studRange(plan,y,h,frame);
 }

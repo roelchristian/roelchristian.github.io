@@ -28,49 +28,19 @@ class Vertices {
   #tail=page(96);
   #pages;
   #start=0;
-  #seal;
-  constructor(seal) {
-    this.#seal=seal;
+  constructor() {
     this.count=0;
     Object.defineProperties(this,views);
   }
   // The CPU rasteriser can consume the original pages independently.
   // Every page ends on a triangle boundary, even after a partial read.
   *pages() {
-    if(this.#seal) {
-      if(this.#tail) throw Error('An exterior page is still being built');
-      yield* this.#pages;
-      return;
-    }
     if(this.#pages) for(const bytes of this.#pages)
       yield {bytes,count:bytes.length/20};
     const count=this.count-this.#start;
     if(count) yield {bytes:this.#tail.bytes.subarray(0,count*20),count};
   }
-  // Only Software 3D consumes sealed pages. A panorama may have already
-  // packed a local mesh to compute bounds. Split it at whole run boundaries.
-  finish(seal) {
-    if(!seal || !this.#tail)return;
-    if(!this.#seal) {
-      const pages=[];
-      for(const {bytes,count} of this.pages()) {
-        for(let i=0;i<count;i+=3072) {
-          const n=Math.min(3072,count-i);
-          const source=count===n?bytes:bytes.slice(i*20,(i+n)*20);
-          pages.push(seal({bytes:source,count:n}));
-        }
-      }
-      this.#pages=pages;
-      this.#seal=seal;
-    } else {
-      const count=this.count-this.#start;
-      this.#pages??=[];
-      if(count)this.#pages.push(seal({bytes:this.#tail.bytes.subarray(0,count*20),count}));
-    }
-    this.#tail=null;
-  }
   pack() {
-    if(this.#seal)throw Error('A sealed exterior mesh cannot be packed');
     if(this.#pages) {
       const all=page(this.count);
       let offset=0;
@@ -87,13 +57,9 @@ class Vertices {
   }
   put(x,y,z,n,col,kind) {
     if((this.count-this.#start)*20===this.#tail.bytes.length) {
-      const bytes=this.#tail.bytes;
-      (this.#pages??=[]).push(this.#seal?this.#seal({bytes,count:bytes.length/20}):bytes);
+      (this.#pages??=[]).push(this.#tail.bytes);
       this.#start=this.count;
-      // A copying encoder never retains its input. Refill the same scratch
-      // page once growth stops, keeping unsealed / retaining consumers intact.
-      const capacity=Math.min(3072,this.count);
-      if(!this.#seal?.recycleSource || bytes.length!==20*capacity) this.#tail=page(capacity);
+      this.#tail=page(Math.min(3072,this.count));
     }
     const {xyz,bytes}=this.#tail;
     const v=(this.count++-this.#start)*5, k=v*4;
@@ -154,9 +120,7 @@ export function leafTile(tag) {
 // Limit temporary packing and indexing buffers for dense outdoor cells.
 // 24 detail runs, 288 software runs and 18 full pages end together.
 // Keep each cell in insertion order, including after a failed WebGL start.
-// WebGL can release each four-run group as soon as it is uploaded.
-// Software and synchronous consumers retain the original 24-run grouping.
-let building=false,sealExterior,completed;
+let building=false;
 // Both renderers use the same ordered stream. Synchronous callers (including
 // later room exits) drain it immediately. Only startup yields to the browser.
 export function finishSteps(steps) {
@@ -165,7 +129,7 @@ export function finishSteps(steps) {
   return step.value;
 }
 export async function loadSteps(steps,progress) {
-  let start=performance.now(),last=-1,turns=0;
+  let start=performance.now(),last=-1;
   try {
     for(;;) {
       const step=steps.next();
@@ -176,12 +140,8 @@ export async function loadSteps(steps,progress) {
         last=value;
       }
       if(performance.now()-start<32) continue;
-      // A chain of priority continuations can starve ordinary tasks on
-      // slower devices. Give input, paint and reclamation regular turns.
-      if(globalThis.scheduler?.yield){
-        await globalThis.scheduler.yield();
-        if(++turns%5===0)await new Promise(resolve=>setTimeout(resolve,0));
-      }else await new Promise(resolve=>setTimeout(resolve,0));
+      if(globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+      else await new Promise(resolve=>setTimeout(resolve,0));
       start=performance.now();
     }
   } finally { steps.return(); }
@@ -189,37 +149,22 @@ export async function loadSteps(steps,progress) {
 export function sceneBlocks(build) {
   return finishSteps(sceneSteps(build));
 }
-export function* sceneSteps(build,sealPage,consume) {
+export function* sceneSteps(build) {
   building=true;
-  sealExterior=sealPage;
   try {
-    if(consume)completed=[];
     const steps=build();
-    if(consume){
-      // Upload only closed parts between construction stages. Leave their
-      // descriptors in place so spatial and coplanar draw order is unchanged.
-      const ready=completed;
-      if(steps?.next) for(const stage of steps){
-        for(const part of ready)if(consume(part))yield stage;
-        ready.length=0;
-        yield stage;
-      }
-      for(const part of ready)if(consume(part))yield 70;
-      ready.length=0;
-    } else if(steps?.next) yield* steps;
+    if(steps?.next) yield* steps;
     const blocks=[];
     for(const block of batches.values()) {
       if(block.parts) {
         blocks.push(...block.parts);
         delete block.parts;
       }
-      if(sealPage)block.data.finish(sealPage);
       blocks.push(block);
     }
     return blocks;
   } finally {
     building=false;
-    sealExterior=completed=undefined;
     batches.clear();
   }
 }
@@ -246,26 +191,18 @@ export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
   const id=size*100000+i*1000+j;
   let block = target ?? batches.get(id);
   if (!block) {
-    block = {x:size*(i+.5),z:size*(j+.5), data:new Vertices(sealExterior), radius:0};
+    block = {x:size*(i+.5),z:size*(j+.5), data:new Vertices(), radius:0};
     batches.set(id,block);
-  } else if(building && !target && block.data.count>=(completed?9216:55296)) {
+  } else if(building && !target && block.data.count>=55296) {
     const {x,z,radius,data}=block;
-    if(sealExterior)data.finish(sealExterior);
-    const part={x,z,radius,data};
-    (block.parts??=[]).push(part);
-    completed?.push(part);
+    (block.parts??=[]).push({x,z,radius,data});
     block.radius=0;
-    block.data=new Vertices(sealExterior);
+    block.data=new Vertices();
   }
-  // Compute one face normal without temporary edge arrays or iterators.
-  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
-  const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-  const inverse=1/(Math.hypot(nx,ny,nz)||1);
-  const normal=[nx*inverse,ny*inverse,nz*inverse];
-  for(let index=0;index<3;index++){
-    const point=index===0?a:index===1?b:c;
-    const x=point[0],y=point[1],z=point[2];
+  const normal = unit(cross([b[0]-a[0],b[1]-a[1],b[2]-a[2]],
+                            [c[0]-a[0],c[1]-a[1],c[2]-a[2]]));
+  for (const point of [a,b,c]) {
+    const [x,y,z]=point;
     block.radius=Math.max(block.radius,(x-block.x)**2+(y-15)**2+(z-block.z)**2);
     block.data.put(x,y,z,normal,point===a?color:point===b?colorB:colorC,material);
   }

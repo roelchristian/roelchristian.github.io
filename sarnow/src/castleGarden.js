@@ -7,7 +7,6 @@ import {terrain} from './estate.js';
 import {register} from './exteriorDetail.js';
 import {spray} from './canopy.js';
 import {fern,flower} from './parkFlora.js';
-import {gardenSurface} from './gardenYear.js';
 import {sedgeWind} from './herbs.js';
 import {treeWind,randomStream,tri,quad,tint,surface,TAU} from './mesh.js';
 
@@ -63,72 +62,7 @@ function climber(x,z,side,height,seed) {
   shoot(0,-.08,20,1);
 }
 
-// The canes remain in winter. Summer flowers sit at the elbow of each
-// shoot, with a few hanging hips visible after leaf fall.
-function briar(x,y,z,h,g) {
-  const start=g()*TAU;
-  for(let j=0;j<5;j++) {
-    const t=start+2.4*j,u=cos(t),v=sin(t),k=h*(.71+.27*g());
-    const p=(r,w,d)=>[x+k*(r*u-w*v),y+k*d,z+k*(r*v+w*u)];
-    surface(0);
-    const left=p(.24,-.013,.72),right=p(.24,.013,.72);
-    quad(p(.02,-.022,-.23),p(.02,.022,-.23),right,left,0x654637);
-    tri(left,right,p(.77,0,.59),0x815739);
-    tri(p(.42,0,.67),p(.44,0,.68),p(.61,0,.81),0x725336);
-    treeWind('hawthorn',y,k,()=>{
-      for(let i=0;i<3;i++) {
-        const c=p(.16+i*.18,.07*(i-1),.34+.32*sin(1.16*i));
-        spray(...c,k*.68,k*.81,tint(0x425e32,.83+.42*g()),t+1.57+.39*i,.37+.43*i,0,71+i);
-      }
-    });
-    if(j===1)continue;
-    gardenSurface(0,'summer');
-    const bloom=(angle,r,d)=>p(.61+(cos(angle)*.79+d*.6)*r,sin(angle)*r,.8+(d*.79-cos(angle)*.6)*r);
-    const rose=j%2?0xefcee0:0xf9ecdd;
-    for(let i=0;i<5;i++){
-      const a=i*TAU/5;
-      tri(bloom(a,0,0),bloom(a-.59,.065,.16),bloom(a+.59,.065,.16),0xd9a142,rose,rose);
-    }
-    gardenSurface(0,'autumn');
-    const top=p(.63,0,.715),tip=p(.64,0,.614);
-    for(let i=0;i<3;i++){
-      const hip=a=>p(.64+.029*cos(a),.029*sin(a),.654);
-      const a=hip(i*TAU/3),b=hip((i+1)*TAU/3);
-      tri(top,a,b,0xbc4120);
-      tri(tip,a,b,0x9f311b);
-    }
-  }
-  surface(0);
-}
-
-function outerWalk() {
-  const g=randomStream(186305);
-  // The westward opening between the old apples remains clear from the
-  // settle. Beyond the postern the lower bank falls away between two
-  // loose groups of rose and thorn, with no planting across the gap.
-  for(const [a,b,h] of [[-16.4,15.67,1.1],[-15.6,16.41,.78],[-9.15,15.18,.84],
-    [-7.6,15.26,.65],[-1.1,18.4,.84],[3.4,19.78,1.18],[4.45,20.93,.69],
-    [14.3,20.84,.96],[15.75,19.92,.71],[19.85,13.67,1.17],[20.64,12.61,.62],
-    [11.45,2.15,.83],[12.6,2.35,.74],[-4.8,-6.08,.71]]) {
-    const x=X+a,z=Z+b;
-    if(space(x,z,h*.95))briar(x,terrain(x,z),z,h,g);
-  }
-  // The two ends of the parapet sit over short arcs of long grass.
-  // At the summit only the flanks carry tall seed heads.
-  for(const [angle,radius,span] of [[-1.41,6.48,.29],[-.9,8.82,.24],[.8,7.1,.22],[1.36,6.94,.32]]) {
-    for(let i=0;i<18;i++) {
-      const phase=2*g()-1,t=BELWEDER.yaw+angle+span*phase;
-      const r=radius+1.68*(g()-.5),x=BELWEDER.x+r*sin(t),z=BELWEDER.z-r*cos(t);
-      if(!space(x,z,.56))continue;
-      const y=terrain(x,z);
-      tussock(x,y,z,.21+.18*(1-phase*phase),g);
-      if(i%4===0)flower(x,y,z,g,angle<0);
-    }
-  }
-}
-
 export function castleGarden() {
-  outerWalk();
   // Short runs of oxeye and harebell recur round both forks of the walk.
   // Coordinates relative to the keep. The last two columns are radii.
   const g=randomStream(188504);

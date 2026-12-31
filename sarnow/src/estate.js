@@ -6,14 +6,13 @@ import {workingRoom} from './workingRooms.js';
 import {worksViews,officeAccess,officeFloor,inOffice} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {forestViews,forestLots,medForestBlocked} from './medForest.js';
-import {lawnGrade} from './playLawn.js';
 import {medBed} from './medWater.js';
 import {medLots,medViews,medBlocked} from './medHoldings.js';
 import {medPins} from './medPlan.js';
 import {northVergeBlocked} from './northVerge.js';
 import {addProspects} from "./prospects.js";
 import {pondWater,pondBed} from './ponds.js';
-import {demesne,boundaryBlocked,lowWall} from './demesne.js';
+import {demesne,boundaryBlocked} from './demesne.js';
 import {bankDepth} from './demesneBank.js';
 import {northStationViews,northStationBlocked} from './northStations.js';
 import {yardBlocked} from './districtYards.js';
@@ -29,8 +28,7 @@ import {townViews,townBlocked,faraRise} from './drohobyczPlan.js';
 import {stationViews,stationBlocked,trainFloor} from './stationPlan.js';
 import {eastBlocked,eastViews} from './liszniaPlan.js';
 import {privyFloor,privyBlocked} from './privyPlan.js';
-import {districtRoutes} from "./districtPlan.js";
-import {regionalRoad,regionHeight,regionGround,regionClear} from './regionPlan.js';
+import {regionHeight,regionGround,regionClear} from './regionPlan.js';
 import {monasteryBlocked} from './monastery.js';
 import {lowerViews,lowerBlocked} from './lowerPlan.js';
 import {setGrades,roadGrade} from './roadGrade.js';
@@ -40,11 +38,7 @@ import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
 import {court,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
-import {loggiaBlocked,loggiaFloor,loggiaView} from './erlenLoggia.js';
-import {haltBlocked} from './erlenGrove.js';
-import {footBridge} from './erlenBrookPlan.js';
-import {gardenSeatBlocked} from './crossingGardens.js';
-import {parkSeatBlocked,allParkSeats} from './parkSeats.js';
+import {parkSeatBlocked} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
 import {blockedByRock,hillViews,railLines,stairSurface} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
@@ -137,15 +131,7 @@ export function terrain(x,z) {
     const ch=channelAt(x,z);
     if(ch&&ch.edge<6)return base;
   }
-  const land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
-  // Crown the standing ground lightly for drainage. Fade back to the
-  // natural slope before the through road and the two curved entrances.
-  if(z>727 && z<742 && x> -94 && x< -71) {
-    const d=x+82.5;
-    const w=(1-fall(3,11,Math.abs(d)))*(1-fall(2.5,7,Math.abs(z-734)));
-    return land+w*(2.13+.025*d-.012*Math.abs(z-734)-land);
-  }
-  return land;
+  return medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne)));
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -284,10 +270,6 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
-  if(z>705 && z<717 && x> -99 && x< -87){
-    const step=loggiaFloor(x,z);
-    if(step!==null)return step;
-  }
   const level=workingRoom(x,z,false,terrain);
   if(level!==null)return level;
   if(inOffice(x,z))return officeFloor(x,z,terrain);
@@ -416,36 +398,7 @@ export function wadeDepth(x,z) {
   return Math.max(0,(section?.level??0)-terrain(x,z));
 }
 
-// Built flights can span several risers per stride. The movement solver
-// still checks each individual riser and the edges of the landing.
-export function builtSteps(x,z) {
-  if((Math.abs(x+98)<8 && Math.abs(z-450)<9) ||
-     (Math.abs(x-111)<6 && Math.abs(z-189)<6))return follyHeight(x,z)!==null;
-  if(Math.abs(x)<6.45 && z>=westTop && z<westFoot)return true;
-  if(Math.abs(x)<3.18 && z<=court.z && z>=court.z-stepFoot-courtGoing/2)return true;
-  if(x<0 && x> -55 && z> -58 && z<18 && northWalkHeight(x,z)!==undefined)return true;
-  return onSteps(x,z) || funeralSteps(x,z) || stairSurface(x,z,terrain)!=null ||
-    churchApproachHeight(x,z,terrain)!=null || serviceLanding(x,z,terrain)!=null;
-}
-
-export function lowObstacle(x,z,u,v,running) {
-  if(Math.abs(x-limeSeat[0])<.56 && z>50.75 && z<53.25 && Math.abs(u)>.88)
-    return {seat:limeSeat,step:true};
-  if(!running)return;
-  for(const b of allParkSeats) {
-    const a=x-b.x,d=z-b.z;
-    if(Math.abs(a*b.c+d*b.s)<1.05 && Math.abs(d*b.c-a*b.s)<.68 &&
-       Math.abs(v*b.c-u*b.s)>.9)return b;
-  }
-  return lowWall(x,z,u,v);
-}
-
-export function canStand(x,z,mounted=false,skip) {
-  if(z>705 && z<740 && x> -99 && x< -77){
-    if(loggiaBlocked(x,z,mounted)||haltBlocked(x,z))return false;
-    if(loggiaFloor(x,z)!==null)return true;
-  }
-  if(mounted && Math.abs(x-footBridge[0])<5 && Math.abs(z-footBridge[1])<1.2)return false;
+export function canStand(x,z,mounted=false) {
   const room=workingRoom(x,z,mounted);
   if(room!==null)return room;
   const office=officeAccess(x,z,mounted);
@@ -498,7 +451,7 @@ export function canStand(x,z,mounted=false,skip) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(boundaryBlocked(x,z,mounted,skip) || marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z,skip) || gardenSeatBlocked(x,z)) return false;
+  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
@@ -528,9 +481,7 @@ export function canStand(x,z,mounted=false,skip) {
     const along=(v*leaf.dx-u*leaf.dz)*leaf.swing;
     if(along>=0 && along<leaf.span+.17 && Math.abs(u*leaf.dx+v*leaf.dz)<.29) return false;
   }
-  for(const edge of nearBoundaries(x,z)) {
-    if(edge===skip?.seat)continue;
-    const [a,b,c,d]=edge;
+  for(const [a,b,c,d] of nearBoundaries(x,z)) {
     const t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1);
     if((x-a-t*(c-a))**2+(z-b-t*(d-b))**2<.31) return false;
   }
@@ -605,43 +556,3 @@ views.push(...medPins,...medViews,...forestViews,...luzekViews);
 views.push(...railwayViews);
 
 views.push(...gardenPlaces);
-
-// Preserve saved view indices. Each arrival stands on the gravel, clear of the seat.
-views.push(
-  {label:'Mill cascade',slug:'mill-cascade',aliases:'weir falls water garden',x:-336,z:342,yaw:3.14,pitch:-.14},
-  {label:'Woodland bridge',slug:'woodland-bridge',aliases:'upper mill weir oak cascade',x:389,z:535,yaw:1.54,pitch:-.085},
-  {label:'Alder bridge',slug:'alder-bridge',aliases:'northern feeder brook rustic crossing',x:-102,z:719,yaw:-2.2,pitch:-.105}
-);
-
-// Append after all legacy views to preserve saved indices. These are
-// descriptive camera positions along the road, not extra settlements.
-export const roadViews=[
-  [-1,2607,-7827,"Post road beyond Lisznia"],
-  [0,-2460,2180,"Western approach to Niedźwiedza"],
-  [1,-841,-3037,"Monastery road bend"],
-  [2,2412,-4692,"Bar valley road"],
-  [3,4733,865,"Jasienica hill road"],
-  [5,-2200,-6324,"South of Bronica"],
-  [6,305,-5914,"Eastern monastery road"],
-  [8,-6180,-4510,"Łużek road junction"],
-  [9,-4924,-8022,"Trudnica valley road"],
-  [10,-7203,-8744,"Prusy–Wola road"],
-  [11,270,-9020,"Northern fork road"],
-  [11,-789,-10668,"Dobrowlany road bend"],
-  [11,-2630,-12510,"Southern approach to Dobrowlany"],
-  [16,-7260,-3303,"Nowoszyce road"],
-  [17,-5970,-1550,"West of Łużek Dolny"]
-].map(([route,south,west,label])=>{
-  const line=route<0?regionalRoad:districtRoutes[route][0];
-  const gap=([x,z])=>(x-south)**2+(z-west)**2;
-  const i=line.reduce((best,p,j)=>gap(p)<gap(line[best])?j:best,0);
-  const [x,z]=line[i],[a,b]=line[Math.max(0,i-1)],[u,v]=line[Math.min(line.length-1,i+1)];
-  return {x,z,label,yaw:Math.atan2(u-a,b-v),pitch:.06,
-    slug:'road-'+route+'-'+south,aliases:'wayside road stop gościniec przy drodze Landstraße Wegpunkt'};
-});
-views.push(...roadViews);
-views.push(
-  {...loggiaView,label:'Alder loggia',slug:'erlenloggia',aliases:'Erlenhain alder grove loggia ionic tea shelter'},
-  {label:'Alder carriage halt',slug:'erlen-halt',aliases:'carriage recess mounting block',x:-82.5,z:734,yaw:-.46,pitch:-.14},
-  {label:'Brook footbridge',slug:'erlensteg',aliases:'Erlenhain alder grove brook walk',x:footBridge[0],z:footBridge[1],yaw:.08,pitch:-.21}
-);

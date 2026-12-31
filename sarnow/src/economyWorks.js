@@ -377,121 +377,6 @@ function countingHouse([x,z,w,d,a]){
     B(q,2.55,0,.21,1.49,1.84,cream);
     B(q,2.46,0,.32,.13,2,oak);
   }
-  // The clerk looks towards +v. Keep the small, flat details on single
-  // faces so that ruled paper and veneer do not cost six faces per stroke.
-  const sides=[-1,1],ink=0x493e36,gilt=0xd4b477,walnut=0x75492f;
-  function line(pt,x,y,X,Y,w,c){
-    const k=w/(2*Math.hypot(X-x,Y-y)),a=(Y-y)*k,b=(x-X)*k;
-    quad(pt(x+a,y+b),pt(X+a,Y+b),pt(X-a,Y-b),pt(x-a,y-b),c);
-  }
-  const top=h=>(x,z)=>p(x,h,z);
-  const front=z=>(x,h)=>p(x,h,z);
-  function dial(pt,x,y,r,colour){
-    for(let j=0;j<24;j++){
-      const t=j*Math.PI/12,l=t+Math.PI/12;
-      tri(pt(x,y),pt(x+r*Math.cos(t),y+r*Math.sin(t)),pt(x+r*Math.cos(l),y+r*Math.sin(l)),colour);
-    }
-  }
-  // A narrow woven drugget stops short of the public counter.
-  B(0,.002,2.22,1.47,.006,5.46,0x773d32);
-  register(p(0,.01,2.22),3,()=>{
-    const mat=top(.009);
-    for(const s of sides){
-      for(const x of [.59,.68])line(mat,s*x,-.48,s*x,4.92,.018,gilt);
-      for(let i=0;i<26;i++){
-        const z=-.43+i*.205;
-        line(mat,s*.595,z,s*.675,z+.095,.018,cream);
-        line(mat,s*.675,z+.095,s*.595,z+.19,.018,cream);
-      }
-    }
-    for(let j=0;j<9;j++){
-      const z=-.17+j*.598;
-      for(const s of sides)for(const t of sides)
-        line(mat,0,z+s*.24,t*.33,z,.033,0xb97c50);
-      quad(...[[0,-.13],[.17,0],[0,.13],[-.17,0]].map(([x,d])=>mat(x,z+d)),green);
-    }
-  });
-  for(const s of sides){
-    // Deep plaster cornice and painted frieze returned into each room.
-    for(const [h,r,c] of [[3.56,.048,green],[3.79,.08,cream],[3.85,.13,0xccb592]]){
-      B(0,h,s*(5.06-r/2),22.1,.062,r,c);
-      for(const x of [11.06-r/2,4.745-r/2,4.955+r/2])B(s*x,h,0,r,.062,10.12-2*r,c);
-    }
-    for(let j=-3;j<=3;j++){
-      if(!j&&s>0)continue;
-      const x=j*3.3;
-      register(p(x,2,s*5),1.5,()=>{
-        for(const t of sides){
-          B(x+t*.73,1.015,s*5.025,.12,2.12,.073,cream);
-          B(x+t*.79,1.015,s*4.985,.025,2.12,.03,0xb69872);
-        }
-        B(x,3.085,s*5,1.72,.105,.14,cream);
-        B(x,3.19,s*4.97,1.81,.042,.19,0xcaba98);
-        // Linen roller shades, drawn to different heights.
-        const drop=.24+.09*((j+4+s)%4);
-        B(x,3.06-drop,s*5.15,1.33,drop,.027,0xdbcaa4);
-        B(x,3.04-drop,s*5.15,1.34,.031,.043,oak);
-        B(x+.56,2.07,s*5.12,.009,.98,.009,dark);
-        round(x+.56,2.01,s*5.12,.021,.06,.009,brass);
-      });
-    }
-    // Architraves and room names, visible from the public office.
-    const q=4.85*s;
-    B(q,2.59,0,.39,.09,2.22,dark);
-    B(q-s*.15,2.79,0,.1,.31,1.48,oak);
-    register(p(q,2,0),2,()=>{
-      for(const t of sides){
-        B(q,0,t*1.012,.35,.27,.22,dark);
-        B(q,.27,t*.98,.33,2.19,.057,pine);
-        B(q,2.39,t*.97,.37,.09,.2,dark);
-      }
-      inscription(s>0?'KASA':'POMIARY',(i,j)=>p(q-s*.203,2.855+j*.019,s*i*.019),gilt,67,true);
-    });
-  }
-  // Weight-driven regulator between rear windows, above the writing desk.
-  const cx=-1.65;
-  B(cx,1.57,-4.95,.59,1.59,.23,dark);
-  B(cx,1.64,-4.82,.47,1.42,.04,0x343834);
-  for(const h of [1.53,3.14])B(cx,h,-4.92,.73,.08,.32,walnut);
-  register(p(cx,2.4,-4.8),1,()=>{
-    for(const s of sides){
-      B(cx+s*.26,1.63,-4.79,.055,1.47,.08,pine);
-      round(cx+s*.21,3.22,-4.9,.054,.115,.017,brass);
-    }
-    B(cx,1.86,-4.774,.019,.73,.019,brass);
-    dial(front(-4.75),cx,1.86,.117,brass);
-    dial(front(-4.746),cx,1.86,.092,gilt);
-    dial(front(-4.74),cx,2.8,.255,brass);
-    dial(front(-4.736),cx,2.8,.232,cream);
-    for(let i=0;i<12;i++){
-      const a=i*Math.PI/6,X=Math.cos(a),Y=Math.sin(a);
-      line(front(-4.732),cx+.18*X,2.8+.18*Y,cx+.217*X,2.8+.217*Y,.015,ink);
-    }
-    line(front(-4.727),cx,2.8,cx-.119,2.86,.019,ink);
-    line(front(-4.726),cx,2.8,cx+.145,2.89,.012,ink);
-  });
-  // A rod-mounted field sketch on the survey room end wall. This is
-  // a working diagram, separate from the estate atlas.
-  B(-11.017,1.28,2.69,.054,1.83,2.68,0xcfba91);
-  for(const y of [1.24,3.09])B(-10.99,y,2.69,.112,.078,2.88,walnut);
-  register(p(-11,2.2,2.69),1.8,()=>{
-    const plane=x=>(z,h)=>p(x,h,z);
-    const sheet=plane(-10.982),road=plane(-10.974);
-    for(const s of sides){
-      line(sheet,1.43,2.18+s*.806,3.95,2.18+s*.806,.014,oak);
-      line(sheet,2.69+s*1.26,1.37,2.69+s*1.26,2.99,.014,oak);
-    }
-    const node=(i,j)=>[1.51+i*.29+.046*Math.sin(j+i),1.49+j*.27+.058*Math.cos(i+j)];
-    for(let i=0;i<8;i++)for(let j=0;j<5;j++){
-      const a=node(i,j),b=node(i,j+1),c=node(i+1,j+1),d=node(i+1,j);
-      quad(...[a,b,c,d].map(q=>sheet(...q)),[0xb1ad7b,0xdcc690,0xb8b079,0xe1cca5,0x8d986b][(i*3+j*7)%5]);
-      line(road,...a,...b,.009,oak);
-      line(road,...a,...d,.009,oak);
-      if(j===2)line(plane(-10.966),...b,...c,.041,paper);
-      if(j===2&&i>2&&i<7)line(plane(-10.962),b[0],b[1]+.08,b[0]+.095,b[1]+.08,.061,red);
-    }
-    for(const t of sides)line(plane(-11.032),2.69,3.49,2.69+t*1.19,3.16,.016,dark);
-  });
   // Milk-glass pendants over the counter and the two worktables.
   for(const u of [-8.16,1.1,8.94]){
     const v=u===1.1?-1.4:2.42;
@@ -542,13 +427,8 @@ function countingHouse([x,z,w,d,a]){
       round(u,2.64,v,.16,1.4,.16,iron);
       B(u-Math.sign(u)*.48,4.31,v,.99,.44,.51,brick);
       register(p(u,1.3,v),2,()=>{
-        for(let j=0;j<8;j++)for(let k=-1;k<=1;k++){
-          const y=.30+j*.26,c=(j+k)%2?0x829274:0x798d70;
-          if(j>1||k)B(u+k*.3,y,v+.523,.283,.247,.025,c);
-          B(u-Math.sign(u)*.468,y,v+k*.332,.024,.247,.315,c);
-        }
-        B(u,.361,v+.571,.394,.388,.016,0x272628);
-        for(let i=-2;i<=2;i++)B(u+i*.06,.39,v+.586,.019,.108,.02,iron);
+        for(let j=0;j<8;j++)for(let k=-1;k<=1;k++)
+          B(u+k*.3,.30+j*.26,v+.523,.283,.247,.025,(j+k)%2?0x829274:0x798d70);
         B(u+.17,.54,v+.59,.22,.044,.058,brass);
       });
       continue;
@@ -556,18 +436,7 @@ function countingHouse([x,z,w,d,a]){
     if(kind==='safe'){
       B(u,0,v,W,1.62,D,iron);
       B(u,.11,v+.59,1,1.38,.07,0x535754);
-      B(u,1.62,v,W+.05,.049,D+.05,iron);
-      register(p(u,1,v),1.6,()=>{
-        for(const t of sides){
-          B(u+t*.42,.18,v+.634,.023,1.235,.019,iron);
-          B(u,.795+t*.616,v+.634,.86,.023,.019,iron);
-        }
-        dial(front(v+.646),u-.11,.84,.108,brass);
-        dial(front(v+.651),u-.11,.84,.074,iron);
-        B(u-.11,.825,v+.669,.12,.029,.044,brass);
-        B(u,1.188,v+.635,.34,.103,.023,brass);
-        inscription('KASA',(i,j)=>p(u+i*.007,1.205+j*.007,v+.65),dark,43,true);
-      });
+      round(u,1.62,v,.13,.09,.11,brass);
       for(const h of [.3,1.18])B(u-.48,h,v+.65,.09,.21,.07,iron);
       B(u+.27,.72,v+.66,.07,.3,.09,brass);
       continue;
@@ -580,25 +449,12 @@ function countingHouse([x,z,w,d,a]){
           for(const s of [-1,1])B(u+s,.13+j*.15,v+.57,.22,.04,.045,brass);
         }
         for(let i=0;i<4;i++)round(u+1.34+i*.13,1.02,v,.06,.55+i*.067,.06,paper);
-      }else{
-        B(u,2.24,v,W+.088,.083,D+.16,oak);
-        B(u,2.323,v,W+.15,.043,D+.21,pine);
-        for(const s of sides)B(u+s*(W/2-.046),0,v+.414,.092,2.24,.13,walnut);
-        for(let j=0;j<5;j++){
-          B(u,.07+j*.43,v+.39,W,.05,.12,pine);
-          const pitch=(W-.22)/13,b=.12+j*.43;
-          for(let i=0;i<13;i++){
-            if((j===4&&i>9)||(j===1&&i===4))continue;
-            const x=u+pitch*(i-6),r=(i*17+j*13+(u>5?3:0))%11;
-            const H=.285+.008*r,c=[green,oak,red,dark,0x766348,0x594336][(j+Math.floor(i/3)+r%2)%6];
-            B(x,b,v+.403,pitch-.009,H,.102,c);
-            register(p(x,b,v),1,()=>{
-              const face=front(v+.457);
-              for(const y of [.041,H-.036])line(face,x-pitch*.44,b+y,x+pitch*.44,b+y,.009,gilt);
-              line(face,x,b+.192,x,b+.247,pitch*.73,r%3?paper:0xd7bd89);
-              for(let k=0;k<2;k++)line(front(v+.46),x-.032,b+.21+.018*k,x+.028-.007*(r%4),b+.21+.018*k,.006,ink);
-            });
-          }
+      }else for(let j=0;j<5;j++){
+        B(u,.07+j*.43,v+.39,W,.05,.12,pine);
+        for(let i=0;i<11;i++){
+          const a=u+W*(i-5)/12,b=.12+j*.43;
+          B(a,b,v+.4,W/13,.29+.03*((i+j)%3),.1,[green,oak,red,dark][(i+j*3)%4]);
+          register(p(a,b,v),1,()=>B(a,b+.2,v+.454,.091,.048,.015,paper));
         }
       }
       continue;
@@ -609,23 +465,7 @@ function countingHouse([x,z,w,d,a]){
     B(u,h-.075,v,W,.075,D,kind==='chart'?pine:oak);
     if(seat){
       if(kind==='bench')B(u+Math.sign(u)*.23,.46,v,.067,.42,D,oak);
-      else {
-        for(const t of sides)B(u+t*(W/2-.049),.47,v-.211,.062,.52,.061,walnut);
-        B(u,.854,v-.21,W,.128,.06,walnut);
-        B(u,.47,v-.21,.125,.385,.04,pine);
-        B(u,.47,v+.012,W-.065,.033,D-.102,green);
-      }
-      register(p(u,.5,v),1.6,()=>{
-        for(const t of sides){
-          B(u+t*(W/2-.079),.178,v,.042,.055,D-.13,dark);
-          B(u,.313,v+t*(D/2-.081),W-.119,.09,.061,walnut);
-        }
-        if(kind==='bench'){
-          const x=u+Math.sign(u)*.23;
-          B(x,.88,v,.09,.052,D+.036,dark);
-          for(let j=-2;j<=2;j++)B(x-Math.sign(u)*.038,.545,v+j*.51,.021,.265,.441,walnut);
-        }
-      });
+      else B(u,.46,v-.22,W,.51,.065,oak);
       continue;
     }
     if(kind==='counter'){
@@ -637,38 +477,11 @@ function countingHouse([x,z,w,d,a]){
       B(u+.14,h,v,1.25,.009,.64,green);
     }
     if(kind==='chart'){
-      // A washed parcel survey with a winding stream and roadside crofts.
       B(u,h,v,2.64,.018,1.37,paper);
-      const sheet=top(h+.02);
-      const bank=(i,s)=>[u-1.22+i*.152,v+.16*Math.sin(.57*i)+s*.042];
-      for(let i=0;i<16;i++){
-        const a=bank(i,-1),b=bank(i,1),c=bank(i+1,1),d=bank(i+1,-1);
-        quad(...[a,b,c,d].map(q=>sheet(...q)),0x719499);
-        for(const s of sides){
-          const edge=j=>[bank(j,s)[0]+.06*Math.sin(j),v+s*.586];
-          quad(...[bank(i,s),bank(i+1,s),edge(i+1),edge(i)].map(q=>sheet(...q)),
-            [0xcdb984,0xa7ac77,0xdcc79b,0x94a17e,0xd9ba83][(i+3*s+5)%5]);
-          line(top(h+.022),...bank(i,s),...edge(i),.006,oak);
-        }
-      }
-      B(u+.49,h+.025,v,.056,.027,1.5,oak);
-      register(p(u,h,v),2,()=>{
-        const plot=top(h+.024);
-        for(const s of sides){
-          line(plot,u-1.255,v+s*.624,u+1.255,v+s*.624,.006,ink);
-          line(plot,u+s*1.255,v-.624,u+s*1.255,v+.624,.006,ink);
-        }
-        line(plot,u-1.22,v-.47,u+1.21,v+.45,.034,paper);
-        for(let i=0;i<10;i++){
-          const x=u-.95+i*.093;
-          B(x,h+.025,v-.29+i*.035,.044,.003,.064,red);
-        }
-        for(let i=0;i<27;i++)line(top(h+.054),u+.463,v-.71+i*.054,u+.48+(i%5?0:.018),v-.71+i*.054,.004,gilt);
-        // Open dividers with a knurled hinge.
-        for(const s of sides)line(top(h+.029),u-.67,v+.48,u-.62+s*.115,v+.19,.017,brass);
-        round(u-.67,h+.025,v+.48,.024,.018,.024,brass);
-        for(const s of sides)round(u+s*1.19,h+.025,v-.54,.061,.046,.045,iron);
-      });
+      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)
+        B(u+i*.74,h+.018,v+j*.38,.69,.008,.34,[0xcbb477,0x9ba279,0xc1b187][(i+j+3)%3]);
+      B(u,h+.026,v,2.61,.011,.087,0x849c9f);
+      B(u+.41,h+.04,v,.058,.027,1.5,oak);
       continue;
     }
     if(kind==='till'){
@@ -677,118 +490,25 @@ function countingHouse([x,z,w,d,a]){
       for(let j=-2;j<=2;j++)B(u+j*.29,h+.05,v,.035,.075,.55,oak);
       for(const side of [-1,1])B(u,h+.05,v+side*.26,1.2,.075,.04,oak);
       for(let j=0;j<4;j++)for(const side of [-1,1])
-        round(u+(j-1.5)*.29,h+.05,v+side*.1,.028,.017+.013*((j+side+1)%4),.028,j%2?brass:0xb4afa5);
-      register(p(u,h,v),1.4,()=>{
-        for(let i=0;i<4;i++){
-          const x=u+(i-1.5)*.29;
-          for(let j=0;j<=i+1;j++)round(x+.071,h+.05+j*.009,v-.047,.023,.008,.023,i%2?brass:0xb4afa5);
-        }
-        B(u+.807,h,v,.295,.018,.428,green);
-        B(u+.807,h+.018,v,.263,.005,.38,paper);
-        for(let j=0;j<10;j++)line(top(h+.025),u+.7,v-.16+j*.034,u+.91,v-.16+j*.034,.004,ink);
-      });
+        round(u+(j-1.5)*.29,h+.05,v+side*.1,.061,.034+.016*((j+side+1)%4),.061,j%2?brass:0xb4afa5);
       B(u-.83,h,v,.32,.13,.48,paper);
       B(u-.83,h+.13,v,.026,.006,.49,red);
       continue;
     }
-    // Office furniture is finished on both the public and working faces.
-    const counter=kind==='counter',base=h+(counter?0:.009);
-    B(u,h-.106,v,W-.043,.032,D-.043,dark);
-    if(counter){
-      B(u,0,v+.34,W-.09,.105,.09,dark);
-      B(u,.79,v+.34,W-.09,.095,.09,walnut);
-      // Two letter trays and an attendant's bell at the receiving end.
-      for(let j=0;j<2;j++){
-        const x=u-2.58+j*.55;
-        B(x,h,v,.49,.034,.56,dark);
-        for(const s of sides)B(x+s*.23,h+.034,v,.03,.081,.56,pine);
-        B(x,h+.034,v,.37,.027+.04*j,.48,paper);
-        B(x,h+.061+.04*j,v,.028,.004,.49,j?green:red);
-      }
-      round(u+2.48,h,v,.105,.035,.105,dark);
-      round(u+2.48,h+.035,v,.097,.078,.037,brass);
-      round(u+2.48,h+.113,v,.018,.032,.021,iron);
-    }else{
-      B(u,h-.23,v+D/2-.065,W-.17,.125,.055,walnut);
-      B(u,h-.22,v-D/2+.08,W-.18,.115,.055,oak);
-    }
-    // Morocco covers and a recessed gutter beneath the opened leaves.
-    B(u,base,v,.72,.018,.47,red);
-    for(const s of sides){
-      B(u+s*.17,base+.018,v,.327,.052,.44,0xceb48b);
-      B(u+s*.17,base+.07,v,.329,.004,.441,paper);
-    }
-    const pile=u+(counter?-1.06:-.87);
-    for(let i=0;i<(counter?2:u>0?1:3);i++){
-      const x=pile+i*.017,y=h+i*.073,c=[green,red,dark][i];
-      B(x,y,v,.41,.073,.32,c);
-      B(x+.006,y+.011,v+.01,.407,.051,.315,paper);
-    }
-    const lamp=u+.91;
-    round(lamp,h,v+.16,.126,.036,.09,brass);
-    round(lamp,h+.036,v+.16,.035,.192,.029,brass);
-    round(lamp,h+.228,v+.16,.088,.093,.058,green);
-    round(lamp,h+.321,v+.16,.145,.113,.076,cream);
-    round(lamp,h+.434,v+.16,.043,.128,.032,0xd3cdb0);
-    B(u+.486,base,v+.116,.182,.024,.155,dark);
-    round(u+.486,base+.024,v+.116,.061,.081,.045,0x263838);
-    register(p(u,h,v),counter?3.6:1.6,()=>{
+    // Open daybook, inkstand and an uneven pile of bound volumes.
+    B(u,h,v,.72,.055,.47,red);
+    for(const s of [-1,1])B(u+s*.17,h+.055,v,.327,.031,.44,paper);
+    round(u+.48,h+(kind==='desk'?.01:0),v+.09,.069,.089,.048,iron);
+    for(let i=0;i<3;i++)B(u-.75+i*.027,h+i*.073,v,.41,.073,.32,[green,red,dark][i]);
+    register(p(u,h,v),2,()=>{
       surface(0);
-      if(counter){
-        for(let i=-3;i<=3;i++){
-          const x=u+i*.94;
-          B(x,.192,v+.359,.67,.52,.023,walnut);
-          for(const s of sides)B(x+s*.414,.11,v+.354,.042,.67,.044,pine);
-        }
-        B(u,.89,v+.376,W-.06,.024,.027,brass);
-      }else{
-        const x=u-W*.31;
-        for(let i=0;i<3;i++){
-          B(x,.089+i*.21,v-D/2+.028,.63,.184,.045,walnut);
-          B(x,.11+i*.21,v-D/2,.53,.136,.017,0x855638);
-        }
-        for(const s of sides){
-          B(u+.14+s*.609,base,v,.006,.002,.616,gilt);
-          B(u+.14,base,v+s*.304,1.22,.002,.006,gilt);
-        }
-      }
-      const rule=top(base+.076),script=top(base+.078);
-      for(const s of sides){
-        const x=u+s*.17;
-        for(let j=0;j<12;j++){
-          const z=v-.174+j*.031;
-          line(rule,x-.145,z,x+.145,z,.0025,j===10?red:0xad9b80);
-          if(j>=9+(s<0?1:0))continue;
-          line(script,x-.132,z+.012,x-.072+.016*((j*7+s+6)%5),z+.012,.005,ink);
-          if(j%4)line(script,x+.083,z+.012,x+.123,z+.012,.005,ink);
-        }
-        for(const dx of [-.093,.062,.109])line(rule,x+dx,v-.18,x+dx,v+.174,.003,red);
-      }
-      B(u,base+.02,v-.065,.012,.005,.405,red);
-      round(u+.486,base+.105,v+.116,.048,.017,.048,brass);
-      round(u+.486,base+.122,v+.116,.032,.003,.032,ink);
-      line(top(base+.002),u+.392,v-.236,u+.607,v-.026,.016,dark);
-      line(top(base+.003),u+.607,v-.026,u+.625,v-.008,.01,brass);
-      for(const [y,r] of [[.038,.051],[.193,.049],[.31,.076],[.43,.081]])
-        round(lamp,h+y,v+.16,r,.015,r,brass);
-      // Sealing wax at intake, a counting slip in the cash room,
-      // a draughtsman's square beside the surveyor's folio.
-      const x=lamp-.01,z=v-.164;
-      if(counter||Math.abs(u)<3){
-        B(x,h,z,.264,.009,.182,paper);
-        round(x,h+.009,z,.035,.008,.032,red);
-        round(x+.185,h,z,.034,.023,.034,brass);
-        round(x+.185,h+.023,z,.012,.084,.032,dark);
-      }else if(u>0){
-        B(x,h,z,.24,.034,.157,paper);
-        B(x,h+.034,z,.021,.005,.163,red);
-        for(let i=0;i<3;i++)round(x+.178,h,z+i*.056,.023,.015+i*.013,.023,brass);
-      }else{
-        const tool=top(h+.004);
-        line(tool,x-.107,z-.088,x+.127,z-.088,.024,pine);
-        line(tool,x+.127,z-.088,x+.127,z+.079,.024,pine);
-        line(tool,x+.127,z+.079,x-.107,z-.088,.024,pine);
-      }
+      for(const s of [-1,1])for(let j=0;j<8;j++)
+        B(u+s*.17,h+.087,v-.15+j*.042,.23+.018*(j%3),.002,.008,0x96846a);
+      B(u+.39,h+.012,v-.125,.28,.013,.014,dark);
+      round(u+.76,h,.11+v,.13,.04,.097,brass);
+      round(u+.76,h+.04,.11+v,.04,.25,.04,brass);
+      round(u+.76,h+.29,.11+v,.15,.14,.08,cream);
+      round(u+.76,h+.43,.11+v,.046,.15,.04,0xd3cdb0);
     });
   }
   surface(0);

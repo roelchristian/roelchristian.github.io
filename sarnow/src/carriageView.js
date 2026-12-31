@@ -1,7 +1,6 @@
 import {surveyDepthGLSL,surveyHeight} from './airVisibility.js';
 import {lightSpace} from './shaders.js';
-import {localMesh,box,quad,tri,ring,surface,randomStream} from './mesh.js';
-import {COATS} from './coats.js';
+import {localMesh,box,quad,ring,surface,randomStream} from './mesh.js';
 import {horse} from './studRooms.js';
 
 const leather=0x38211a, brass=0xb39350, green=0x203c32, enamel=0x171e1c, seat=0x5c342b;
@@ -25,7 +24,6 @@ export function buildCoach() {
   box(0,.82,-1.94,1.42,.26,.51,green);
   box(0,.82,-2.21,1.48,.81,.10,green);
   for(const [z,y,h] of [[-.10,1.36,.21],[-1.91,1.08,.41]]) {
-    surface(25);
     box(0,y,z,1.43,.113,.55,seat);
     box(0,y+.067,z+.276,1.41,.008,.008,welt);
     box(0,y+.08,z-.296,1.46,h+.055,.092,leather);
@@ -42,7 +40,6 @@ export function buildCoach() {
     box(0,y,d,1.55,.065,.095,i===1?0x342d29:0x211f20);
     box(0,y+.042,d-.048,1.55,.008,.009,0x52433b);
   }
-  surface(25);
   const dash=(x,y)=>[x,y,.745+.16*(y-1)-.102*x*x];
   for(let i=-8;i<8;i++){
     const x=i*.095,u=x+.095;
@@ -52,9 +49,8 @@ export function buildCoach() {
     surface(21);
     strap(dash(x,1.411),dash(u,1.411),.009,brass);
     if(i%2===0) box(x,1.374,dash(x,1.374)[2]-.009,.012,.012,.012,gilt);
-    surface(25);
+    surface(0);
   }
-  surface(0);
   // Perch, fifth wheel and iron-bound pole.
   box(0,.544,-.62,.104,.099,2.18,green);
   ring(0,.54,.47,.29,.052,.29,iron,20);
@@ -85,32 +81,6 @@ export function buildCoach() {
     for(let j=-2;j<=2;j++) box(side*.91,.432,-.85+j*.096,.238,.01,.018,0x74604a);
     for(let i=0;i<3;i++) strap([side*.77,1.3,-1.49],[side*.77,1.62+i*.053,-2.33+i*.051],.061,i===1?iron:enamel);
     box(side*.769,1.266,-1.49,.065,.07,.07,brass);
-    // Fine coach lining and clipped corners, kept clear of the door joint.
-    const panel=(y,z)=>[side*.736,y,z];
-    for(const [lo,hi] of [[-2.19,-1.213],[-1.112,-.588],[-.502,.147]]){
-      const border=[[.88,lo+.034],[.914,lo],[1.117,lo],[1.151,lo+.034],
-        [1.151,hi-.034],[1.117,hi],[.914,hi],[.88,hi-.034]];
-      border.forEach((a,i)=>strap(panel(...a),panel(...border[(i+1)%8]),.009,0xac4e36));
-    }
-    // Bent seat rail and sockets, lower edge of the apron and door furniture.
-    surface(21);
-    const railX=side*.693;
-    ring(railX,1.44,-.385,.013,.194,.013,brass,8);
-    strap([railX,1.628,-.385],[railX,1.628,.086],.023,brass);
-    strap([railX,1.628,.086],[railX,1.59,.13],.022,brass);
-    ring(railX,1.44,.13,.013,.155,.013,brass,8);
-    for(const y of [.885,1.072]){
-      box(side*.754,y,-1.15,.013,.034,.114,brass);
-      ring(side*.762,y-.011,-1.15,.012,.056,.012,gilt,6);
-    }
-    ring(side*.789,1.092,-.645,.022,.061,.022,brass,8);
-    box(side*.79,1.139,-.702,.03,.019,.137,gilt);
-    surface(25);
-    const belt=side*.506;
-    strap([belt,1.578,-2.39],[belt,1.774,-2.29],.046,leather);
-    strap([belt,1.774,-2.29],[belt,1.774,-2.17],.046,leather);
-    strap([belt,1.774,-2.17],[belt,1.541,-2.16],.046,leather);
-    box(belt,1.772,-2.22,.055,.008,.016,brass);
     for(const z of [-1.71,.47]) {
       const rear=z<0,r=rear?.64:.48;
       surface(rear?0:19);
@@ -134,7 +104,7 @@ export function buildCoach() {
           }
         }
       };
-      lathe(32,[[r-.065,-.026],[r,-.026,green],[r,.026,iron],[r-.014,.026,enamel],[r-.028,.026,0x365343],[r-.038,.026,0xa44c36],[r-.065,.026,0x365343],[r-.065,-.026,green]]);
+      lathe(32,[[r-.065,-.026],[r,-.026,green],[r,.026,iron],[r-.014,.026,enamel],[r-.065,.026,0x365343],[r-.065,-.026,green]]);
       lathe(12,[[.075,-.104],[.088,.046,green],[.086,.063,brass],[.064,.089,enamel],[.048,.116,brass],[0,.116,gilt]]);
       const n=rear?14:12;
       for(let j=0;j<n;j++){
@@ -169,8 +139,7 @@ export function buildCoach() {
     const base=side*.57;
     const P=(u,y,v)=>[base+u,y-.07,2.35+v];
     let head,body;
-    const coat=side===1?0:2;
-    horse({P,team:true,motion:i=>surface(1+i),tack:(b,h)=>{head=h;body=b;}},coat,false,rng);
+    horse({P,motion:i=>surface(1+i),tack:(b,h)=>{head=h;body=b;}},side===1?0:2,false,rng);
     // Fit each set of harness to the actual stature, neck turn and poll of its horse.
     const black=0x211b19,edgeLeather=0x79503a,metal=0xd0ad65;
     const run=(points,w,c=leather)=>{
@@ -190,38 +159,27 @@ export function buildCoach() {
     box(base,.785,.93,.82,.049,.048,enamel);
     stud([base,.783,.925],.034);
     surface(12);
-    const band=(i,h)=>body(.362*Math.cos(i*Math.PI/16),1.10-.055*Math.sin(i*Math.PI/16)+h,
-                           .06-.431*Math.sin(i*Math.PI/16));
+    const band=(i,h)=>body(.351*Math.cos(i*Math.PI/16),1.10-.055*Math.sin(i*Math.PI/16)+h,
+                           .06-.399*Math.sin(i*Math.PI/16));
     for(let i=0;i<16;i++){
       quad(band(i,0),band(i+1,0),band(i+1,.086),band(i,.086),black);
       strap(band(i,.079),band(i+1,.079),.009,edgeLeather);
       strap(band(i,0),band(i+1,0),.012,leather);
     }
     // The hip strap divides above the quarters. The crupper runs back from the pad.
-    run([body(0,1.57,.63),body(0,1.534,.34),body(0,1.601,.015),body(0,1.54,-.19),body(0,1.45,-.29)],.051,black);
+    run([body(0,1.57,.63),body(0,1.534,.34),body(0,1.59,.015),body(0,1.524,-.19),body(0,1.41,-.29)],.051,black);
     stud(body(0,1.603,.018),.022);
     for(const hand of [-1,1]) {
       const B=(x,y,z)=>body(hand*x,y,z),H=(x,y,z)=>head(hand*x,y,z);
-      // A cut strap has its width along the spine as it wraps down the flank.
-      const wrap=(path,width)=>{
-        const edge=([x,y,z],d)=>[x,y,z+d];
-        for(let j=1;j<path.length;j++){
-          const a=path[j-1],b=path[j];
-          quad(edge(a,-width),edge(a,width),edge(b,width),edge(b,-width),black);
-          strap(edge(a,width),edge(b,width),.005,edgeLeather);
-        }
-      };
-      const hip=[B(0,1.601,.015),B(.094,1.593,.019),B(.18,1.554,.02),
-        B(.258,1.48,.026),B(.317,1.386,.034),B(.35,1.263,.045),B(.36,1.145,.06)];
-      wrap(hip,.022);
-      wrap([hip[2],B(.228,1.487,-.092),B(.255,1.396,-.16),
-        B(.287,1.282,-.186),B(.294,1.102,-.192)],.017);
+      const hip=[B(0,1.59,.015),B(.18,1.532,.02),B(.30,1.395,.02),B(.352,1.22,.04),B(.352,1.145,.06)];
+      run(hip,.041,black);
+      run([hip[1],B(.24,1.39,-.179),B(.262,1.23,-.204),B(.263,1.102,-.206)],.032);
       loop(B(.355,1.145,.057),.036);
-      run([hip[6],B(.37,1.12,.67),B(.36,1.09,1.03)],.04);
+      run([hip[4],B(.37,1.12,.67),B(.36,1.09,1.03)],.04);
       // Harness pad, girth and raised rein guides.
-      const pad=[B(0,1.567,.58),B(.174,1.522,.58),B(.31,1.382,.58),B(.364,1.17,.58)];
-      wrap(pad,.073);
-      wrap([pad[3],B(.323,.93,.58),B(.18,.785,.58),B(0,.74,.58)],.044);
+      const pad=[B(0,1.567,.58),B(.174,1.52,.58),B(.31,1.36,.58),B(.35,1.17,.58)];
+      run(pad,.147,black);
+      run([pad[3],B(.31,.93,.58),B(.17,.80,.58),B(0,.766,.58)],.087);
       const guide=B(.208,1.604,.58);
       strap(B(.204,1.47,.58),B(.208,1.574,.58),.024,brass);
       loop(guide,.038,1);
@@ -264,33 +222,17 @@ export function buildCoach() {
       run([guide,H(.263,1.575,1.296),H(.192,1.545,1.81),bit],.018);
       surface(12);
     }
-    // Tapered locks follow the same poll and dock transforms as the hair beneath.
-    const shades=COATS[coat].mane;
-    const lock=(point,width,col)=>{
-      let l,r;
-      for(let j=0;j<=6;j++){
-        const t=j/6,w=width*(1-.975*t*t);
-        const a=point(t,-w),b=point(t,w);
-        if(j) quad(l,r,b,a,col);
-        l=a;r=b;
-      }
-    };
+    // Thin overlapping bundles break up the straight edge of the mane and switch.
     surface(2);
-    for(let i=0;i<35;i++){
-      const q=i/35,v=1.094+.581*q,y=1.615+.462*q;
-      const length=.158+.042*Math.sin(13*i);
-      lock((t,w)=>head(.006+(.22-.075*q)*Math.sin(1.88*t),
-        y+.064*Math.sin(4*t)-length*t*t+w*.6,
-        v-.083*t+.011*Math.sin(6*t+i)+w),i%2?.013:.029,shades[i%5]);
+    for(let i=0;i<16;i++){
+      const t=i/16,v=1.07+.59*t,y=1.606+.46*t,l=.14+.064*Math.sin(13*i);
+      quad(head(.015,y,v-.03),head(.02,y+.045,v+.032),head(.174,y-l,v-.033),head(.161,y-l+.028,v-.065),i%3?0x261e19:0x3b2c22);
     }
     surface(8);
-    for(let i=0;i<32;i++){
-      const a=i*2.4,c=Math.cos(a),d=Math.sin(a),len=1.20+.091*Math.sin(i*7);
-      lock((t,w)=>{
-        const r=.058+.046*Math.sin(2.9*t);
-        return body(.108*t*t+r*c+w*d+.009*Math.sin(10*t+i),
-          1.468-len*t,-.285-.094*(1-Math.exp(-12*t))-.099*t+r*d-w*c);
-      },i%3?.013:.022,shades[i%5]);
+    for(let i=0;i<11;i++){
+      const u=(i-5)*.015,k=.042*Math.cos(i*2.7);
+      run([body(u*.5,1.465,-.27),body(u,1.132,-.44+k*.32),body(.029+u,.701,-.471+k*.4),
+           body(.091+u*.8,.224+k,-.508+k)],.016,i%3?0x231b17:0x3c2e25);
     }
     surface(0);
   }
@@ -300,7 +242,7 @@ layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec4 paint;
 uniform vec2 lens,angle,tilt,heading;
-uniform float phase,slope,teamGrade,bob,wheel,motion,trot;
+uniform float phase,slope,bob,wheel,motion,trot;
 uniform vec3 origin;
 uniform bool farmer;
 uniform vec4 suspension; // steering angle, pitch, roll, rein tension
@@ -333,13 +275,9 @@ void main(){
       float f=clamp((t-stance)/(1.-stance),0.,1.);
       float lift=sin(3.141593*f);
       float sweep=stride*(stance*.5-t+smoothstep(0.,1.,f));
-      float reach=1.-smoothstep(.105,1.12,p.y);
+      float reach=1.-smoothstep(.10,1.19,p.y);
       p.z+=motion*(sweep*reach+(fore?.14:-.11)*lift*sin(3.141593*reach));
-      // The hoof rolls off the toe, folds under the knee, then levels for contact.
-      float fold=lift*lift;
-      float toe=(p.z-(fore?3.46:2.37))*motion*lift*(.30-.47*f)
-                *(1.-smoothstep(.085,.216,p.y));
-      p.y+=motion*mix(.105,.185,trot)*reach*fold-toe*lift;
+      p.y+=motion*mix(.105,.185,trot)*reach*lift*lift;
     }
     if(kind==8.) p.x+=motion*.085*sin(a-.8*p.y)*(1.6-p.y);
     if(kind==4.||kind==5.) {
@@ -363,9 +301,7 @@ void main(){
     p.xz=vec2(0.,.47)+turn*(p.xz-vec2(0.,.47));
     n.xz=turn*n.xz;
   }
-  // The pole pivots at the forecarriage as the team reaches a ramp.
   p.y+=slope*p.z-bob;
-  if(horsePart || kind==19.) p.y+=teamGrade*max(0.,p.z-.47);
   n.z-=slope*n.y;
   p+=origin;
   float x=dot(p.xz,vec2(angle.x,-angle.y)),z=dot(p.xz,angle.yx);
@@ -404,22 +340,14 @@ void main(){
   float sheen=(metal?.62:lacquer?.28:.095)*pow(gloss,metal?56.:lacquer?35.:18.);
   float occlusion=mix(.62,1.,smoothstep(.0,.85,local.y));
   vec3 lit=colour*(ambientTint*(.64+.148*n.y)*occlusion+beam*direct*max(dot(n,sun),0.));
-  if(tag==1. || tag==2. || tag==3. || tag==8.){
+  if(tag==1. || tag==2. || tag==8.){
     // Grain stays in coat space when the pair rounds a bend.
     vec2 lay=vec2(local.x+.19*local.y,local.y+.41*local.z);
-    if(tag==8.) lay=vec2(local.x+.14*local.z+.19*local.y-.067*local.y*local.y,local.y*.32);
     float fine=1.-smoothstep(.004,.018,length(fwidth(lay)));
     float fibres=hair(floor(lay*vec2(320.,63.)))-.5;
     float sweep=hair(floor(lay*vec2(57.,14.)))-.5;
     lit*=1.+fine*(.16*fibres+.068*sweep);
     sheen+=.065*pow(1.-clamp(dot(n,v),0.,1.),3.);
-  }
-  if(tag==23. || tag==25.){
-    // Broadcloth and grained leather. Fade the grain beyond close viewing.
-    vec2 uv=vec2(local.x+.63*local.z,local.y-.47*local.z);
-    float fine=1.-smoothstep(.002,.009,length(fwidth(uv)));
-    lit*=1.+fine*.16*(hair(floor(uv*vec2(370.,255.)))-.5);
-    sheen*=tag==23.?.26:1.45;
   }
   lit+=beam*direct*sheen;
   if(coachLamps && dusk>.05){
@@ -432,90 +360,36 @@ void main(){
 // The driver occupies the viewer’s place on the box while the coach
 // is waiting or approaching. Append once and omit this range from the seat.
 function coachman() {
-  const cloth=0x243a34, facing=0x385248, seam=0x182925, oxblood=0x783c31;
-  const boot=0x241e1c, silk=0x191a1d, buff=0xc7a279, skin=0xbe8868, hair=0x49352c;
-  // Horizontal oval sections, with the centre shifting forward at the neck.
-  function form(x,rows,col,n=12){
-    const point=([y,z,w,d],i)=>[x+w*Math.cos(i*2*Math.PI/n),y,z+d*Math.sin(i*2*Math.PI/n)];
-    for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){
-      const a=rows[j-1],b=rows[j];
-      if(!b[2]) tri(point(a,i),point(a,i+1),point(b,i),col);
-      else quad(point(a,i),point(a,i+1),point(b,i+1),point(b,i),b[4]??col);
-    }
-  }
-  // Round sections normal to the limb, including the bend of the wrist.
-  function limb(a,b,r,t,col,n=9){
-    const [u,v,w]=b.map((k,i)=>k-a[i]),h=Math.hypot(v,w),l=Math.hypot(u,h);
-    const pt=([x,y,z],radius,i)=>{
-      const c=radius*Math.cos(i*2*Math.PI/n),s=radius*Math.sin(i*2*Math.PI/n);
-      return [x+c*h/l,y-(c*u*v/l+s*w)/h,z+(s*v-c*u*w/l)/h];
-    };
-    for(let i=0;i<n;i++){
-      quad(pt(a,r,i),pt(a,r,i+1),pt(b,t,i+1),pt(b,t,i),col);
-      tri(pt(b,t,i),pt(b,t,i+1),b,col);
-    }
-  }
-  surface(23);
-  form(0,[[1.414,-.08,.232,.17],[1.52,-.094,.22,.168],[1.667,-.087,.177,.139],
-    [1.842,-.078,.216,.155],[1.954,-.071,.237,.134],[2.015,-.061,.148,.11],
-    [2.029,-.06,.103,.096]],cloth,16);
-  ring(0,2.016,-.06,.11,.054,.098,facing,16,.93);
-  ring(0,2.069,-.06,.099,.006,.099,oxblood,16,.93);
-  ring(0,2.075,-.06,.086,.03,.083,0xe3d9be,12);
-  surface(24);
-  form(0,[[2.081,-.012,.035,.052],[2.102,-.023,.067,.084],[2.163,-.038,.091,.105],
-    [2.193,-.043,.088,.099],[2.22,-.048,.094,.108],[2.268,-.058,.091,.105]],skin,16);
-  form(0,[[2.146,.069,.018,.019],[2.16,.072,.019,.026],[2.201,.05,.009,.011]],0xc38b69,8);
-  strap([-.026,2.121,.063],[.026,2.121,.063],.005,0x734437);
-  ring(0,2.103,-.104,.058,.09,.1,hair,12,.72);
-  ring(0,2.193,-.104,.1,.073,.094,hair,12,.76);
-  surface(22);
-  ring(0,2.248,-.063,.148,.001,.148,silk,20,1.14);
-  form(0,[[2.249,-.063,.148,.169],[2.261,-.063,.15,.17],[2.264,-.063,.112,.126],
-    [2.294,-.063,.109,.123,0x403737],[2.35,-.063,.106,.12],[2.415,-.063,.117,.129],
-    [2.42,-.063,.114,.126],[2.42,-.063,0,0]],silk,20);
-  for(const s of [-1,1]){
-    surface(24);
-    ring(.09*s,2.14,-.06,.016,.052,.017,skin,8,1.36);
-    strap([.088*s,2.214,-.04],[.093*s,2.143,-.035],.022,hair);
-    strap([.025*s,2.181,.058],[.049*s,2.183,.047],.007,0x362820);
-    strap([.018*s,2.196,.059],[.058*s,2.201,.041],.009,hair);
-    limb([0,2.14,.074],[.05*s,2.122,.045],.012,.004,hair,7);
-    surface(23);
-    const x=s*.133;
-    limb([x,1.492,-.105],[x,1.478,.275],.095,.076,cloth);
-    ring(x,1.387,.296,.071,.13,.087,cloth,10);
-    ring(x,1.517,.296,.087,.055,.024,cloth,10);
-    form(x,[[1.41,.099,.125,.22],[1.473,.125,.126,.247],[1.586,.061,.103,.235],[1.585,.061,0,0]],cloth);
-    const lapel=[[s*.091,2.023,.011],[s*.159,1.958,.035],[s*.118,1.947,.056],[s*.145,1.924,.047],[s*.036,1.759,.073]];
-    quad(lapel[0],lapel[1],lapel[2],lapel[4],facing);
-    tri(lapel[2],lapel[3],lapel[4],facing);
-    strap(lapel[2],lapel[3],.012,facing);
-    strap(lapel[3],lapel[4],.011,facing);
-    strap([s*.081,1.661,-.216],[s*.157,1.95,-.172],.007,seam);
-    const shoulder=[s*.19,1.936,-.068],elbow=[s*.249,1.672,-.064],wrist=[s*.222,1.69,.144];
-    ring(...shoulder,.083,.055,.031,cloth,10);
-    limb(shoulder,elbow,.083,.063,cloth);
-    ring(s*.249,1.611,-.064,.036,.07,.067,cloth,9);
-    limb(elbow,wrist,.068,.047,cloth);
-    limb([s*.228,1.685,.083],wrist,.059,.053,facing);
-    limb([s*.224,1.688,.124],[s*.223,1.689,.132],.056,.056,oxblood);
-    surface(25);
-    limb(wrist,[s*.22,1.692,.19],.046,.031,buff);
-    ring(s*.22,1.649,.196,.038,.084,.039,buff,8,1.07);
-    limb([s*.19,1.72,.176],[s*.199,1.707,.225],.018,.014,buff,7);
-    for(let i=0;i<3;i++)strap([s*.197,1.668+i*.016,.228],[s*.239,1.668+i*.016,.228],.003,0x906c50);
-    surface(22);
-    form(x,[[1.052,.399,.063,.145],[1.083,.399,.066,.143],[1.117,.385,.061,.139],
-      [1.161,.32,.054,.071],[1.308,.304,.071,.086],[1.405,.3,.079,.085]],boot);
-    ring(x,1.377,.30,.084,.037,.083,0x47312a,12,1.07);
-    box(x,1.034,.31,.109,.024,.095,boot);
-    surface(21);
-    for(const [y,z] of [[1.663,.045],[1.743,.06],[1.823,.073],[1.903,.065]])
-      ring(s*.063,y,z,.01,.016,.01,brass,7);
-    ring(s*.228,1.738,.108,.008,.008,.007,brass,7);
-  }
+  const coat=0x243331,boots=0x251e1c,hat=0x242525,skin=0xb17e59;
   surface(0);
+  ring(0,1.405,-.105,.228,.24,.175,coat,14,.73);
+  ring(0,1.645,-.105,.175,.335,.241,coat,14,.72);
+  ring(0,1.98,-.105,.24,.09,.094,coat,14,.72);
+  ring(0,2.04,-.105,.102,.058,.095,0xd5ccba);
+  ring(0,2.085,-.09,.074,.13,.108,skin,12,1.13);
+  ring(0,2.215,-.09,.108,.078,.085,skin,12,1.13);
+  ring(0,2.205,-.115,.112,.069,.104,0x463328,12,1.02);
+  ring(0,2.149,.025,.019,.051,.011,skin,7);
+  for(const side of [-1,1]){
+    ring(side*.041,2.182,.013,.009,.008,.009,boots,6);
+    ring(side*.102,2.143,-.091,.019,.053,.014,skin,7);
+    strap([0,2.14,.032],[side*.05,2.129,.016],.013,0x4c3225);
+    strap([side*.083,2.03,.056],[0,1.906,.075],.024,0x384a44);
+    for(let i=0;i<4;i++)ring(side*.061,1.73+.07*i,.049,.009,.013,.009,brass,6);
+  }
+  ring(0,2.263,-.105,.166,.017,.165,hat,16,1.13);
+  ring(0,2.28,-.105,.114,.126,.12,hat,16,1.1);
+  ring(0,2.282,-.105,.116,.026,.118,0x413d38,16,1.1);
+  for(const side of [-1,1]){
+    const x=side*.14;
+    strap([x,1.49,-.12],[x,1.43,.31],.155,coat);
+    ring(x,1.025,.32,.067,.415,.082,boots,10);
+    box(x,1,.39,.145,.09,.282,boots);
+    const elbow=[side*.265,1.704,-.05],hand=[side*.22,1.69,.19];
+    strap([side*.184,1.967,-.10],elbow,.135,coat);
+    strap(elbow,hand,.104,coat);
+    ring(...hand,.056,.065,.047,leather,8);
+  }
 }
 export function carriageView(gl,program,commands,build=buildCoach) {
   const {p,u}=program(vertex,fragment);
@@ -530,7 +404,7 @@ export function carriageView(gl,program,commands,build=buildCoach) {
   const groups=new Map();
   for(let i=0;i<seatedCount;i++){
     const offset=i*20,kind=bytes[offset+19];
-    if((kind>3 && kind!==8) || (kind===0 && xyz[i*5+2]<=1.6)) continue;
+    if(kind<1||kind>3) continue;
     const key=[kind,xyz[i*5],xyz[i*5+1],xyz[i*5+2]].join(',');
     let group=groups.get(key);
     if(!group) groups.set(key,group=[]);
@@ -582,88 +456,9 @@ export function carriageView(gl,program,commands,build=buildCoach) {
     } else gl.uniform3f(u.origin,0,-2.34,0);
     gl.uniform1f(u.phase,c.phase);
     gl.uniform1f(u.slope,c.slope);
-    gl.uniform1f(u.teamGrade,(c.teamSlope??c.slope)-c.slope);
     gl.uniform1f(u.bob,c.bob);
     gl.bindVertexArray(vao);
     commands.drawArrays(gl.TRIANGLES,0,carriage&&!cart?seatedCount:count);
     gl.bindVertexArray(null);
-  };
-}
-// Reuse the carriage geometry and motion tags. Project directly into the
-// existing depth buffer so reins, horses and scenery occlude one another.
-export function softwareCoach(){
-  let seatCount;
-  const {data}=localMesh(buildCoach,v=>{seatCount=v.count;coachman();});
-  const {xyz,bytes,count}=data,norm=new Int8Array(bytes.buffer);
-  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-  return (camera,p,buffer,rgb,ambient,meter)=>{
-    const seated=!!camera.carriage,c=camera.carriage||camera.waitingCoach;
-    const a=camera.yaw-c.heading,ca=Math.cos(a),sa=Math.sin(a);
-    const cp=Math.cos(camera.pitch),sp=Math.sin(camera.pitch);
-    const dx=seated?0:c.x-camera.x,dz=seated?0:c.z-camera.z;
-    const ox=dx*Math.cos(camera.yaw)+dz*Math.sin(camera.yaw);
-    const oz=dx*Math.sin(camera.yaw)-dz*Math.cos(camera.yaw);
-    const oy=seated?-2.34:c.y-camera.y;
-    const trot=Math.min(1,Math.max(0,(c.velocity-1.7)/1.4)),m=c.motion;
-    const steer=c.steer||0,cs=Math.cos(steer),sn=Math.sin(steer);
-    const limit=seated?seatCount:count;
-    const offset=.265+.09*Math.sin(c.phase);
-    const left=c.phase-offset,right=c.phase+offset;
-    const up=(.012+.02*trot)*m,nod=(.052-.031*trot)*m;
-    const upL=up*Math.sin(2*left),upR=up*Math.sin(2*right);
-    const nodL=nod*Math.sin(left+.6),nodR=nod*Math.sin(right+.6);
-    const rear=(c.wheel||0)/.64,front=(c.wheel||0)/.48;
-    const cr=Math.cos(rear),sr=Math.sin(rear),cf=Math.cos(front),sf=Math.sin(front);
-    let painted=0;
-    for(let i=0;i<limit;i+=3){
-      const off=i*20,tag=bytes[off+19],v=i*5;
-
-      for(let k=v,j=0;j<9;k+=5,j+=3){
-        let x=xyz[k],y=xyz[k+1],z=xyz[k+2];
-        const leg=tag===0 && z>1.6,horse=leg || (tag>0 && tag<16);
-        const spring=c.bob+(c.rock||0)*z+(c.roll||0)*x;
-        if(tag===17||tag===18){
-          const back=tag===17,r=back?.64:.48,h=back?-1.71:.47;
-          const co=back?cr:cf,si=back?sr:sf,dy=y-r,dz=z-h;
-          y=r+co*dy-si*dz;
-          z=h+si*dy+co*dz;
-        }else if(horse){
-          const side=Math.sign(x),phase=side<0?left:right;
-          if(leg && m){
-            const fore=z>2.9,foot=x<side*.57;
-            const beat=phase/(2*Math.PI)+(fore?0:.25+.25*trot)+(foot?.5:0);
-            const t=beat-Math.floor(beat),stance=.605-.2*trot;
-            const f=Math.max(0,(t-stance)/(1-stance)),lift=Math.sin(Math.PI*f);
-            const reach=1-smooth((y-.105)/1.015);
-            z+=m*((c.stride??2.55)*(.5*stance-t+smooth(f))*reach+(fore?.14:-.11)*lift*Math.sin(Math.PI*reach));
-            y+=m*(.105+.08*trot)*reach*lift*lift;
-          }
-          if(tag===8)x+=m*.085*Math.sin(phase-.8*y)*(1.6-y);
-          y+=(side<0?upL:upR)*smooth((z-.84)/1.26)*smooth(y/.95)
-            +(side<0?nodL:nodR)*smooth((z-3.5)/.71);
-          if(tag===13){
-            const reach=smooth((z-.19)/2.71);
-            y+=spring*(1-reach)+4*reach*(1-reach)*(.048*(c.pull||0)+m*.012*Math.sin(phase+z*3));
-          }
-        }
-        if(horse || tag===18 || tag===19){
-          const weight=tag===13?smooth((z-.19)/1.81):1;
-          const u=x,w=z-.47;
-          x+=weight*((cs-1)*u+sn*w);
-          z+=weight*((cs-1)*w-sn*u);
-        }
-        y+=c.slope*z-c.bob+oy;
-        if(horse||tag===19)y+=((c.teamSlope??c.slope)-c.slope)*Math.max(0,z-.47);
-        if(!horse&&tag!==17&&tag!==18&&tag!==19)y+=spring;
-        const d=oz+sa*x+ca*z;
-        p[j]=ox+ca*x-sa*z;p[j+1]=cp*y-sp*d;p[j+2]=sp*y+cp*d;
-      }
-      if(p[2]<.12 && p[5]<.12 && p[8]<.12)continue;
-      const shade=.68+.32*Math.abs(.42*norm[off+12]+.84*norm[off+13]-.34*norm[off+14])/127;
-      buffer.draw(p,rgb(bytes[off+16]*ambient[0]*shade,bytes[off+17]*ambient[1]*shade,bytes[off+18]*ambient[2]*shade));
-      painted+=3;
-    }
-    if(meter.enabled)meter.count(painted);
-    return limit;
   };
 }

@@ -25,7 +25,7 @@ function clear(p,x,z) {
   if(p.inChurch) return inNave(x,z,p.parish);
   const inside=!!p.inPalace;
   if(palacePassage(p,x,z)!==null) return !!p.inPalace===inside;
-  return inside?palaceStep(p,x,z):canStand(x,z,false,p.passed?.item);
+  return inside?palaceStep(p,x,z):canStand(x,z);
 }
 
 export function walkingCamera() {
@@ -95,7 +95,7 @@ export function walkingCamera() {
     const aboard=z<-12952&&trainFloor(x,z)!==null;
     const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(aboard?1.94:indoor?2.06:5.8));
     return {...c,x:x-s*reach,z:z+b*reach,y:height,pitch:Math.atan2(focus-height,reach),
-      walker:{x,z,lift:c.footLift||0,tuck:c.tuck||0,floor,onGround,heading,phase,amount,carry,pace,turn,still,time:still?0:moving||carry?clock:Math.floor(clock*18)/18}};
+      walker:{x,z,floor,onGround,heading,phase,amount,carry,pace,turn,still,time:still?0:moving||carry?clock:Math.floor(clock*18)/18}};
   };
 }
 
@@ -733,7 +733,7 @@ function foot(t,length,contact,run,weight) {
 
 // Solve both legs against the same pelvis. The shorter reach determines
 // the maximum hip height. A small bend remains in the supporting knee.
-export function walkingPose({tuck=0,phase,amount,carry=amount,pace=1.35,turn=0,still,time=0}) {
+export function walkingPose({phase,amount,carry=amount,pace=1.35,turn=0,still,time=0}) {
   const length=strideLength(pace),run=ease((pace-1.8)/2.55);
   const weight=amount*(still?.52:1);
   const contact=Math.min(.6,(.712+.048*run)/length);
@@ -753,8 +753,6 @@ export function walkingPose({tuck=0,phase,amount,carry=amount,pace=1.35,turn=0,s
   for(const side of [-1,1]) {
     const f=foot((t+(side<0?.5:0))%1,length,contact,run,weight);
     f.back+=side*.036*(1-amount);
-    f.height+=tuck;
-    f.back*=1-tuck;
     const hipX=sway+.086*side,hipZ=side*.086*Math.sin(pelvis);
     const drop=side*(.011*load*shift+.005*settle);
     const deltaX=side*(.087-.026*weight)-hipX;
@@ -798,7 +796,7 @@ export function jozefModel(upload,draw) {
       const C=Math.cos(heading+yaw),S=Math.sin(heading+yaw);
       const bx=-C*sb*ca-S*sa,by=cb*ca,bz=-S*sb*ca+C*sa;
       m.set([C*cb,sb,S*cb,0,bx,by,bz,0,C*sb*sa-S*ca,-cb*sa,S*sb*sa+C*ca,0,
-        x+c*u-s*w-bx*pivot,floor+(person.lift||0)+v+(1-by)*pivot,z+s*u+c*w-bz*pivot,1]);
+        x+c*u-s*w-bx*pivot,floor+v+(1-by)*pivot,z+s*u+c*w-bz*pivot,1]);
       if(index===11 && u<0) for(let j=0;j<3;j++) m[j]*=-1;
       set(m,index);
       draw(parts[index]);
@@ -821,7 +819,6 @@ export function jozefModel(upload,draw) {
       tiers[detail?0:1].parts[8]=parts[8];
     }
     function disc(u,w,yaw,width,length,strength) {
-      strength*=Math.exp(-3*(person.lift||0));
       if(strength<.005) return;
       const C=Math.cos(heading+yaw),S=Math.sin(heading+yaw);
       const X=c*u-s*w,Z=s*u+c*w;

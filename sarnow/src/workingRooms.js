@@ -1,4 +1,3 @@
-import {lodgeAccess,porters} from './lodgePlan.js';
 // Dimensions in the local frame of each range. Geometry, thresholds,
 // furniture collision and the moving leaves all read the same schedule.
 import {worksBuildings} from './economyWorksPlan.js';
@@ -97,8 +96,6 @@ for(const r of rooms){
     }
 }
 export function workingRoom(x,z,mounted=false,terrain=null){
-  const lodge=lodgeAccess(x,z,mounted,terrain);
-  if(lodge!==null)return lodge;
   const list=bins.get(key(x,z));
   if(!list)return null;
   for(const r of list){
@@ -124,7 +121,6 @@ export function workingRoom(x,z,mounted=false,terrain=null){
 // Shelter extends to the eaves, independently of the furniture and steps.
 export function worksShelter({x,z,aerial}){
   if(aerial)return false;
-  if(Math.abs(x+467)<5.4 && porters.some(r=>Math.abs(z-r.z)<6.4))return true;
   const list=bins.get(key(x,z));
   return !!list?.some(r=>Math.abs(r.c*(x-r.x)+r.s*(z-r.z))<=r.W+.56 &&
     Math.abs(r.c*(z-r.z)-r.s*(x-r.x))<=r.D+.56);

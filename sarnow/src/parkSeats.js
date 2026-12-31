@@ -20,10 +20,9 @@ const circuitSeats=[
 ].map(([x,z,angle],i)=>({x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0}));
 export const allParkSeats=[...parkSeats,...circuitSeats];
 
-export function parkSeatBlocked(x,z,skip) {
+export function parkSeatBlocked(x,z) {
   if(x< -287 || x>352 || z< -95 || z>647) return false;
   for(const b of allParkSeats) {
-    if(b===skip)continue;
     const dx=x-b.x,dz=z-b.z;
     if(Math.abs(dx*b.c+dz*b.s)<1.29 && Math.abs(dz*b.c-dx*b.s)<.68) return true;
   }

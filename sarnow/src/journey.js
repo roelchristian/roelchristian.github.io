@@ -13,7 +13,7 @@ const gaits=[['Stroll','Walk','Brisk','Jog','Run'],['Trot','Canter','Gallop','Wa
 // The destination survives the approach to a stop, the drive, a voluntary
 // break and the last walk. Only the current leg belongs to the map solver.
 export function setupJourney(camera,coach,pads,modes,ride) {
-  let sequence=null,trip=null,next=0,context='',lastRoute;
+  let trip=null,next=0,context='',lastRoute;
   const dock=document.createElement('section'),prompt=document.createElement('button');
   dock.id='journey'; dock.hidden=true;
   prompt.id='journey-prompt'; prompt.className='context-action';prompt.hidden=true;
@@ -36,7 +36,6 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   const route=(target,auto)=>send('routestart',{target,auto});
   const mode=()=>camera.mounted?'horse':'foot';
   function clear(){
-    sequence=null;
     trip=null;
     coach.exit(false);
     send('routeclear');
@@ -51,7 +50,6 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   listen('beginjourney',detail=>{
     clear();
     const {target,mode,auto,from}=detail;
-    if(detail.legs?.length)sequence={legs:detail.legs,index:0,auto};
     if(mode==='coach') {
       trip={...detail,stage:'approach'};
       if(coach.available() && distance(camera,stops[from])<26) board();
@@ -62,7 +60,6 @@ export function setupJourney(camera,coach,pads,modes,ride) {
     }
   });
   listen('coachstart',({index,auto,lake})=>{
-    sequence=null;
     // The excursion shares stop zero with ordinary return trips. A change
     // of service must discard any onward walk left from a parked carriage.
     if(!trip||trip.to!==index||(trip.lake||false)!==(lake||false))trip={target:stops[index],to:index,lake};
@@ -82,31 +79,12 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   listen('sarnowcarriagearrival',board);
   listen('endjourney',clear);
   listen('togglejourney',toggleAuto);
-  listen('routearrival',({auto,rate}={})=>{
-    next=0;
-    if(!sequence)return;
-    const target=sequence.legs[++sequence.index];
-    if(target){
-      sequence.auto=auto??sequence.auto;
-      route(target,sequence.auto);
-      if(camera.mapRoute && rate!=null) camera.mapRoute.rate=rate;
-    } else {
-      const last=sequence.legs.at(-1);
-      if(auto && !last.promenade && Number.isFinite(last.yaw)){
-        camera.yaw=last.yaw;
-        camera.pitch=last.pitch??0;
-      }
-      sequence=null;
-    }
-  });
+  listen('routearrival',()=>{next=0;});
   function toggleAuto(){
     const c=camera.carriage,r=camera.mapRoute;
     if(c)coach.setAuto(!c.auto);
-    else if(r?.target.promenade && !camera.boat && r.points.length>1 &&
-      Math.hypot(camera.x-r.points[0][0],camera.z-r.points[0][1])<4.1) r.auto=!r.auto;
     else if(r && r.via!=='bearing' && !camera.boat) route(r.target,!r.auto);
     else return;
-    if(sequence && r) sequence.auto=!!camera.mapRoute?.auto;
     try {localStorage.setItem('sarnow.journey.auto',(c||camera.mapRoute)?.auto?'1':'0');}catch{}
     next=0;
   }
@@ -187,7 +165,7 @@ export function setupJourney(camera,coach,pads,modes,ride) {
     const d=remaining>=1000?(remaining/1000).toLocaleString(document.documentElement.lang,{maximumFractionDigits:2})+' km':Math.ceil(remaining)+' m';
     const info=resting?t('Return to carriage'):[r.target.carriageStop?t(r.target.label):'',d,'≈ '+Math.max(1,Math.ceil(seconds/60))+' min'].filter(Boolean).join(' · ');
     const title=trip?.lake?[t(trip.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(dest.label);
-    write(place.firstElementChild,sequence ? (sequence.index+1)+'/'+sequence.legs.length+' · '+title : title);
+    write(place.firstElementChild,title);
     write(place.lastElementChild,info);
     place.title=byId('route-status').textContent||title;
     hold.hidden=auto.hidden=rate.hidden=face.hidden=!r;

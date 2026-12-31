@@ -13,10 +13,10 @@ function trip(x=0,z=38,yaw=0) {
 }
 
 for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
-  // Check nominal paces on the level palace terrace. The parterre slopes.
-  const {camera,move}=trip(-3,9.3);
+  // Use open ground beyond the parterre for diagonal speed checks.
+  const {camera,move}=trip(0,94);
   move({f:1,r:1,...input});
-  near(Math.hypot(camera.x+3,camera.z-9.3),speed);
+  near(Math.hypot(camera.x,camera.z-94),speed);
 }
 {
   // Exercise the same pace state on the left pad and the keyboard.
@@ -34,9 +34,9 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
     assert.equal(state.galloping,false);
     assert.equal(nodes['#move span'].textContent,['Stroll','Walk','Brisk','Jog','Run'][index]);
     for(const touch of [false,true]) {
-      const {camera,move}=trip(-3,9.3);
+      const {camera,move}=trip(0,94);
       move({f:1,r:1,touch,...state});
-      near(Math.hypot(camera.x+3,camera.z-9.3),[1.35,touch?4.4:2.65,5.1,6.6,8.5][index]);
+      near(Math.hypot(camera.x,camera.z-94),[1.35,touch?4.4:2.65,5.1,6.6,8.5][index]);
     }
   }
   check(1);
@@ -222,10 +222,8 @@ console.log('Gallop, acceleration, reduced motion, pace changes and collision at
 // Each natural channel, including the lower reach below the lake datum.
 // Cross with no bridge and keep the walker on the original bank.
 import {bridges} from '../src/waterways.js';
-// The old ford lies in the lily pool. Test deep-water refusal here and the natural ford upstream.
-assert.ok(wadeDepth(-110,704)>wadeLimit && !canStand(-110,704,true));
 for(const [x,z,yaw] of [[-646,-143,Math.PI/2],[-528,159,Math.PI/2],
-  [-355,336,Math.PI],[-132,756,Math.PI/2],[380,516,Math.PI]]) {
+  [-355,336,Math.PI],[-118,704,Math.PI/2],[380,516,Math.PI]]) {
   const walker=trip(x,z,yaw), rider=trip(x,z,yaw);
   walker.move({f:1,quick:true},45);
   const {camera,move,motion}=rider;
@@ -264,8 +262,7 @@ for(const [yaw,f,r] of [[0,-1,0],[Math.PI/2,0,1]]) {
 }
 for(const [i,[x,z,u,v,w]] of bridges.entries()) {
   assert.equal(wadeDepth(x,z),null);
-  const rail=i===1?3.575:w/2;
-  assert.ok(canStand(x,z,true) && !canStand(x-v*rail,z+u*rail,true));
+  assert.ok(canStand(x,z,true) && !canStand(x-v*w/2,z+u*w/2,true));
   if(i===0 || i===3) assert.ok(!canStand(x-v*3.15,z+u*3.15,true));
 }
 assert.ok(!canStand(-450,230.33,true));

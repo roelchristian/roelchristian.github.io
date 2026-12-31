@@ -151,14 +151,12 @@ export function courtLeaf(span) {
         quad(outer[i],outer[j],inner[j],inner[i],col);
       }
     }
-    const rubbed=tint(oak,y===1.17?1.095:.96);
-    tri(inner[0],inner[1],inner[2],rubbed,tint(rubbed,.953),tint(oak,.915));
-    tri(inner[0],inner[2],inner[3],rubbed,tint(oak,.915),tint(oak,.89));
+    quad(...inner,tint(oak,.93));
   }
   surface(18);
   for(const [x,b,d,h,col] of [[.103,.24,.066,.21,bronze],[.143,.303,.14,.04,brass]])
     block(x,1.05-h/2,b,.062,h,d,col);
-  ring(...p(.143,.999,.373),.05,.065,.069,0x8b683e,10,1,false);
+  ring(...p(.143,.999,.373),.05,.065,.069,bronze,10);
   ring(...p(.143,1.064,.373),.069,.044,.026,brass,10);
   doorFurniture({p,block},light);
   surface(17);

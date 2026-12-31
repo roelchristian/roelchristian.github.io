@@ -32,11 +32,7 @@ function mainRoof() {
     seams((u,h,v)=>roofPoint(u,-11+s*(depth-v),h),-35,35,depth,rise,32,wingRise/rise);
     const foot=t=>roofPoint(t*35,-11+s*depth);
     surface(11);
-    // Each pitch darkens towards the eaves. The protected roof above
-    // the court weathers a little differently from the lake front.
-    const lower=tint(C.slate,s>0?.90:.94);
-    tri(foot(-1),foot(1),join(1,s),lower,lower,C.slate);
-    tri(foot(-1),join(1,s),join(-1,s),lower,C.slate,C.slate);
+    quad(foot(-1),foot(1),join(1,s),join(-1,s),C.slate);
     quad(join(-1,s),join(1,s),apex(1),apex(-1),C.slate);
     tri(join(s,-1),apex(s),join(s,1),C.slate);
     surface(16);
@@ -59,16 +55,9 @@ function wingRoof(x) {
   }
 }
 
-function gutter({block,p},length) {
+function gutter({block},length) {
   block(0,11.72,.545,length,.105,.145,dark);
   block(0,11.825,.555,length,.04,.18,zinc);
-  // Irregular oxidised bands where the folded lengths overlap.
-  const n=Math.ceil(length/3);
-  for(let i=1;i<n;i++){
-    const u=(i/n-.5)*length;
-    quad(p(u-.037,11.728,.621),p(u+.037,11.728,.621),
-      p(u+.03,11.824,.621),p(u-.03,11.824,.621),i%3?0x535f5a:0x717f76);
-  }
 }
 
 // Stand the front on the slope and carry each cheek back to the line

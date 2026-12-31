@@ -2,7 +2,6 @@
 // bank. The shelter opens towards the lake and has no front balustrade.
 import {retreatCentres,hillDistance,southernPromenade,woodlandWalk} from './hillPlan.js';
 import {sedgeWind} from './herbs.js';
-import {bush,sward,flowers,foldedLeaf} from './botany.js';
 import {register} from './exteriorDetail.js';
 import {box,quad,tri,ring,surface,tint,randomStream,TAU} from './mesh.js';
 
@@ -56,48 +55,6 @@ function frame({x,z,c,s,yaw},terrain,lift=0) {
 }
 const dark=0x523625,oakBrown=0x815639,honey=0xb58a56,red=0x8d402c,green=0x335248;
 const signs=[-1,1];
-
-// Six petals cut from compass arcs. The same stamp occurs on the back
-// board of the forms, so that the carpenter's work reads as one set.
-function wheel(p,u,h,v,r) {
-  const point=(a,f)=>p(u+r*Math.cos(a)*f,h+r*Math.sin(a)*f,v);
-  for(let j=0;j<12;j++){
-    const a=TAU*j/12,b=a+TAU/12;
-    quad(point(a,1),point(a,.88),point(b,.88),point(b,1),honey);
-    if(j%2)continue;
-    const middle=point(a,0),tip=point(a,.829);
-    tri(middle,point(b,.412),tip,0xe4bf82);
-    tri(middle,point(a-TAU/12,.412),tip,0xae7446);
-  }
-}
-
-// Cream stoneware with a cobalt slip band. A covered water jug and two
-// small beakers occupy the far end of the table, clear of both places.
-function crockery(p,block) {
-  surface(0);
-  const stone=0xe2d4b4,blue=0x2e5376;
-  block(-.58,.775,.32,.583,.019,.384,dark);
-  const pot=(u,v,profile)=>{
-    for(let i=1;i<profile.length;i++){
-      const [y,r]=profile[i-1],[h,s,col]=profile[i];
-      ring(...p(u,.794+y,v),r,h-y,s,col,10,1,i===profile.length-1);
-    }
-  };
-  pot(-.679,.345,[[0,.065],[.023,.063,stone],[.09,.098,stone],[.16,.092,stone],
-    [.175,.085,blue],[.22,.053,stone],[.246,.058,stone],[.261,.064,blue],
-    [.279,.03,stone],[.298,.02,blue]]);
-  for(const v of [.229,.405]){
-    pot(-.417,v,[[0,.031],[.083,.041,stone],[.093,.043,blue],[.098,.043,stone]]);
-    ring(...p(-.417,.8925,v),.036,.001,.036,0x756553,10);
-  }
-  const at=(i,r)=>p(-.718-r*Math.sin(i*Math.PI/8),.94+.072*Math.cos(i*Math.PI/8),.345);
-  for(let i=0;i<8;i++)quad(at(i,.088),at(i,.109),at(i+1,.109),at(i+1,.088),stone);
-  // The rolled edge of the tray is interrupted at its ends.
-  for(const k of signs){
-    block(-.58,.794,.32+.184*k,.582,.022,.016,oakBrown);
-    block(-.58+.283*k,.794,.32,.016,.031,.244,oakBrown);
-  }
-}
 
 function shelter(terrain) {
   const {p,block,beam}=frame(swiss,terrain,rise);
@@ -157,29 +114,7 @@ function shelter(terrain) {
   block(0,.19,.3,1.88,.13,.094,oakBrown);
   for(let i=-1;i<=1;i++)block(0,.71,.30+i*.258,2.12,.065,.254,tint(honey,1+i*.054));
   for(const k of signs)for(const t of signs)block(0,.41,.3+.73*k+.098*t,2.16,.06,.192,0x9e7249);
-  // Pine dado and a pair of peg rails with hand-carved ends. Leave
-  // the centre of the tall gable open above the tie beam.
-  block(0,.09,1.756,4.54,.755,.047,green);
-  block(0,.839,1.735,4.55,.077,.091,oakBrown);
-  block(0,2.164,1.758,4.52,.128,.069,green);
-  for(const k of signs)block(1.51*k,1.61,1.75,1.098,.128,.073,dark);
-  crockery(p,block);
   register(p(0,1,0),5,()=>{
-    surface(17);
-    for(const k of signs) {
-      for(const a of [1.16,1.51,1.86]){
-        block(k*a,1.647,1.654,.039,.04,.134,honey);
-        block(k*a,1.645,1.59,.05,.086,.047,oakBrown);
-      }
-      // A second, thinner moulding picks out the inner arris.
-      beam(2.35*k,1.72*k,1.81,2.35,-1.919,.032,.022,honey);
-      block(2.35*k,1.099,-1.939,.102,.596,.024,green);
-      wheel(p,2.35*k,1.404,-1.953,.047);
-    }
-    block(0,1.312,1.751,.566,.566,.072,dark);
-    wheel(p,0,1.595,1.712,.237);
-    for(let j=-7;j<=7;j++)wheel(p,j*.29,2.228,1.721,.048);
-    for(const k of signs)block(0,2.29+k*.007,1.719,4.46,.012,.009,k>0?red:honey);
     surface(24);
     // Pierced verge trim, pendants and the painted ends of the purlins.
     for(const k of signs){
@@ -243,54 +178,12 @@ function seat(site,terrain) {
     beam(u,u+step,.65,.883,.189,.036,.037,dark);
     if(site===oak)beam(u+step,u,.65,.883,.216,.036,.032,oakBrown);
   }
-  register(p(0,.5,0),2,()=>{
-    surface(24);
-    for(const k of signs){
-      wheel(p,k*(w*.5-.14),.933,.146,.045);
-      const u=k*(w*.5-.14);
-      block(u,.697,-.23,.104,.016,.112,honey);
-      ring(...p(u,.713,-.222),.016,.006,.013,0x433327,6);
-    }
-    block(0,.958,.146,w-.03,.013,.013,honey);
-    surface(0);
-  });
-  surface(0);
-}
-
-// Shade in the lee of the boards, a small drift of oxeyes in the turf
-// beside the first bench, and fewer flowers among the high stones.
-function underplant(site,terrain) {
-  const {p}=frame(site,terrain),g=randomStream(3846+Math.round(site.x));
-  const groups=site===swiss?
-    [[-3.82,2.23,1.23],[3.94,-1.16,.74],[1.34,4.38,.91],[-4.65,-2.44,.63]]:
-    site===oak?[[-2.31,1.27,.93],[2.45,.21,.69],[.21,2.83,1.27]]:
-      [[-2.47,.42,.61],[2.16,1.05,.8],[.24,2.62,.51]];
-  for(const [u,v,size] of groups){
-    for(let j=0;j<11;j++){
-      const a=g()*TAU,d=Math.sqrt(g())*size;
-      const [x,,z]=p(u+Math.cos(a)*d,0,v+Math.sin(a)*d*.78);
-      if(hillDistance(x,z)<(j<2?1.96:1.57))continue;
-      const y=terrain(x,z);
-      if(j<2){
-        bush(x,y,z,size*(.54+.29*g()));
-        continue;
-      }
-      sward(x,y,z,.13+.16*g());
-      if(j%3===0 && (site!==rock||j===6))flowers(x,y,z,.6+.28*g(),site===oak?0:1);
-      if(j%4)continue;
-      // A basal rosette also shows in the software view.
-      sedgeWind(73,y);
-      for(let i=0;i<5;i++)
-        foldedLeaf([x,y-.04,z],a+2.4*i,.19+.18*g(),.154,.35+g(),tint(0x56703b,.8+.39*g()));
-    }
-  }
   surface(0);
 }
 
 export function buildRetreats(tree,terrain) {
   seat(oak,terrain);shelter(terrain);seat(rock,terrain);
   plantVerge(terrain);
-  for(const place of retreatSites)underplant(place,terrain);
   // The high cutting is kept low on the side of the prospect. The two
   // park oaks give way to beech and hornbeam at the shingled shelter.
   for(const [site,u,v,h,name] of [[oak,-4.7,2.6,16,'oak'],[oak,3.6,6,19,'oak'],

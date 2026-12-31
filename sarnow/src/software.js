@@ -1,10 +1,8 @@
-import {packScenery,readScenery} from './sceneryCodec.js';
 import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
 import {surveyHeight,softwareHorizon} from './airVisibility.js';
-import {pondPass,longSurface,pondDepth} from './pondRender.js';
-import {longRadius,spill} from './longPond.js';
+import {pondPass} from './pondRender.js';
 import {pondRevision} from './pondClimate.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
 import {feastScenes} from './feastScenes.js';
@@ -24,7 +22,6 @@ import {palaceFloor} from './palaceThresholds.js';
 import {windFrame,windOffset,windMargin} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
-import {household} from './household.js';
 import {createBirds} from './birds.js';
 import {plumes,softwareSmoke} from './hearths.js';
 import {roadSheet,roadSection} from './roadSurface.js';
@@ -69,27 +66,8 @@ import {buildYard} from './yardRooms.js';
 import {buildService} from './serviceInterior.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {skiffParts,skiffPose,skiffHome,boathouseHome} from './landing.js';
-import {softwareCoach} from './carriageView.js';
 import {model as horseModel} from './horse.js';
 import {COATS} from './coats.js';
-
-// The extent is measured from the first corner, matching the original
-// Float32 size test. Roads and waterways never disappear at subpixel scale.
-function faceExtent(xyz,k,kind) {
-  if(kind===1 || kind===7 || kind===253) return Infinity;
-  const x=xyz[k],y=xyz[k+1],z=xyz[k+2];
-  return Math.fround(Math.max(
-    Math.abs(xyz[k+5]-x),Math.abs(xyz[k+6]-y),Math.abs(xyz[k+7]-z),
-    Math.abs(xyz[k+10]-x),Math.abs(xyz[k+11]-y),Math.abs(xyz[k+12]-z)));
-}
-const runSize=192,runStride=8;
-function unpackRun(run,table,j,count) {
-  const i=j*runStride;
-  run.l=table[i];run.r=table[i+1];run.b=table[i+2];run.t=table[i+3];
-  run.n=table[i+4];run.f=table[i+5];run.max=table[i+6];run.min=table[i+7];
-  run.start=j*runSize;run.end=Math.min(run.start+runSize,count);
-  return run;
-}
 
 // Compact the procedural meshes once. Small contiguous runs retain their
 // world bounds, so most rooms and distant ornament never reach projection.
@@ -98,17 +76,11 @@ function prepare({data},rigs=[],currents) {
   // still need a private copy because current IDs overwrite vertex colours.
   const {count,bytes:source}=data;
   const bytes=currents && source.length===count*20 ? source : source.slice(0,count*20);
-  const xyz=new Float32Array(bytes.buffer,bytes.byteOffset,count*5);
-  const normals=new Int8Array(bytes.buffer,bytes.byteOffset,count*20);
-  // Scenery can contain millions of faces. Keep only the exact bounds
-  // and size interval of each run, in a single table per vertex page.
-  // Rigged room meshes retain their mutable runs for padStud.
-  const runs=currents?new Float64Array(Math.ceil(count/runSize)*runStride):[];
-  const sizes=currents?null:new Float32Array(count/3);
-  const bounds=emptyBounds();
-  for(let start=0;start<count;start+=runSize) {
-    const end=Math.min(start+runSize,count);
-    let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0,min=Infinity;
+  const xyz=new Float32Array(bytes.buffer),normals=new Int8Array(bytes.buffer);
+  const runs=[],sizes=new Float32Array(count/3);
+  for(let start=0;start<count;start+=192) {
+    const end=Math.min(start+192,count);
+    let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0;
     for(let i=start;i<end;i+=3) {
       const k=i*5,kind=bytes[i*20+19],pad=kind===250?1.5:kind===6?9.3:kind===8||kind===9?7:kind>=80&&kind<88?4:windMargin(kind,bytes[i*20+15]);
       if(kind===7 && currents) {
@@ -116,35 +88,30 @@ function prepare({data},rigs=[],currents) {
         bytes[i*20+16]=id>>8;
         bytes[i*20+17]=id&255;
       }
+      let size=0;
       for(let j=k;j<k+15;j+=5) {
         const x=xyz[j],y=xyz[j+1],z=xyz[j+2];
         l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y-(kind===6?9.3:pad>0 && pad<1?.12:0));t=Math.max(t,y+(kind===6?9.3:kind===250?.56:0));
         n=Math.min(n,z-pad);f=Math.max(f,z+pad);
+        size=Math.max(size,Math.abs(x-xyz[k]),Math.abs(y-xyz[k+1]),Math.abs(z-xyz[k+2]));
       }
-      const size=faceExtent(xyz,k,kind);
-      if(sizes) sizes[i/3]=size;
-      min=Math.min(min,size);max=Math.max(max,size);
+      // A missing ground triangle reveals the sky (or the level plane of
+      // the lake) when viewed from the high path, even below pixel size.
+      sizes[i/3]=kind===1 || kind===7 || kind===253 ? Infinity : size;
+      max=Math.max(max,sizes[i/3]);
     }
-    if(currents) {
-      const at=start/runSize*runStride;
-      runs[at]=l;runs[at+1]=r;runs[at+2]=b;runs[at+3]=t;
-      runs[at+4]=n;runs[at+5]=f;runs[at+6]=max;runs[at+7]=min;
-      extend(bounds,l,r,b,t,n,f);
-    } else runs.push({l,r,b,t,n,f,start,end,max,min});
+    runs.push({l,r,b,t,n,f,start,end,max});
   }
   if(rigs.length) padStud({runs},bytes);
-  if(!currents)for(const v of runs)extend(bounds,v.l,v.r,v.b,v.t,v.n,v.f);
-  // Resolve current coordinates before relinquishing the source page.
-  // Its two-byte token indexes the same table regardless of draw order.
-  if(currents) return {packed:packScenery(bytes),runs,count,bounds,rigs};
-  return {xyz,bytes,normals,runs,sizes,count,bounds,rigs};
+  return {xyz,bytes,normals,runs,sizes,bounds:enclose(runs),rigs};
 }
-function emptyBounds() {
-  return {l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity};
-}
-function extend(bounds,l,r,b,t,n,f) {
-  bounds.l=Math.min(bounds.l,l);bounds.n=Math.min(bounds.n,n);bounds.b=Math.min(bounds.b,b);
-  bounds.r=Math.max(bounds.r,r);bounds.f=Math.max(bounds.f,f);bounds.t=Math.max(bounds.t,t);
+function enclose(runs) {
+  const bounds={l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity};
+  for(const run of runs) {
+    bounds.l=Math.min(bounds.l,run.l);bounds.n=Math.min(bounds.n,run.n);bounds.b=Math.min(bounds.b,run.b);
+    bounds.r=Math.max(bounds.r,run.r);bounds.f=Math.max(bounds.f,run.f);bounds.t=Math.max(bounds.t,run.t);
+  }
+  return bounds;
 }
 const byte=x=>Math.max(0,Math.min(255,x))|0;
 const rgb=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
@@ -270,10 +237,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const k=4*((Math.floor(89*x)&255)+256*(Math.floor(89*z)&255));
     return .32*(chips[k+2]-128)+.23*(chips[k+3]-128);
   }
-  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,entryLeaves,drawLeaf,horse,drawTeam,last='';
+  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,entryLeaves,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
-  const staff=household(mesh=>({...prepare(mesh),staff:true}));
   const birds=createBirds(undefined,true);
   let movingStud=false,lastStud=0;
   const chapel=funeralSite(terrain);
@@ -353,24 +319,15 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let fields;
   function* outside() {
     if(land) return;
-    // Seal completed pages while the next part of the estate is built.
-    // Do not hold both a full landscape and its CPU representation.
-    const sealPage=data=>prepare({data},fixedRigs,currents);
-    sealPage.recycleSource=true;
-    const blocks=yield* sceneSteps(buildScene,sealPage);
+    const blocks=yield* sceneSteps(buildScene);
     let index=0;
     drawRoses=rosePlantings(build=>({...prepare(localMesh(build)),rose:true}));
     land=[];
     for(const block of blocks) {
       // Keep one culling and sort key for the original spatial cell.
       // Reading its pages in order avoids coalescing the whole landscape.
-      const parts=[],bounds=emptyBounds();
-      for(const part of block.data.pages()) {
-        const v=part.bounds;
-        parts.push(part);
-        extend(bounds,v.l,v.r,v.b,v.t,v.n,v.f);
-      }
-      if(parts.length) land.push({parts,bounds});
+      const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
+      if(parts.length) land.push({parts,bounds:enclose(parts.map(part=>part.bounds))});
       block.data=null;
       if(++index%32===0) yield 70+22*index/blocks.length;
     }
@@ -392,7 +349,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
       Object.entries(skiffParts(home)).map(([key,mesh])=>[key,prepare(mesh)])));
   }
-  const currents=[],fixedRigs=[],sceneryRun={};
+  const currents=[];
   const drift=mountainDrift(),drawCrops=softwareCrops(terrain);
   const drawPonds=pondPass(prepare);
   let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
@@ -413,7 +370,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const agl=surveyHeight(camera);
     const key=[agl,pondRevision(),camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
-      camera.carriage?.phase,camera.waitingCoach?.key,camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
+      camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
@@ -430,15 +387,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const halfX=w/(2*focal),halfY=h/(2*focal);
     const side=Math.min(w,h);
     const seen=viewTest([x,worldY,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
-    const pondY=longSurface(x,y,z,!enclosed && seen);
-    const waterFraction=1-(spill-pondY)/pondDepth;
     const approach=!agl && !enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace?palaceWindows(camera,seen):threshold?seen:null;
-    const staffDue=staff.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen);
     const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
     const windDue=!still && !parish && !camera.inSee && (!enclosed || throughWindow) && seconds-lastWater>=1/12;
-    if(last===key && !staffDue && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    if(last===key && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
     windFrame(weather,seconds,enclosed && !throughWindow,breeze);
     const travel=drift(seconds,breeze),[snowLine,cloudBase,scud,pool]=mountainWeather(weather);
     movingStud=false;
@@ -453,7 +407,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const fruit=smooth((weather.day-186)/26)*smooth((282-weather.day)/23);
     const ripeness=smooth((weather.day-203)/44);
     const {sun,ambient,beam,dusk}=sky;
-    if(dusk) windowLights(sky,lights,Number.isFinite(camera.fireworks),weather.day);
+    if(dusk) windowLights(sky,lights,Number.isFinite(camera.fireworks));
     const {sky:[cloud,rain,flakes,haze],wet,roof,storm,mist}=weather,snow=weather.cycle[3];
     const pulse=camera.lightning?.power??0;
     function cloudAt(dx,dy,dz) {
@@ -549,27 +503,21 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       if(!matrix && (!mesh.runs.length || !seen(mesh.bounds))) return;
       const inside=roomView || (enclosed && !throughGlass);
       const test=throughGlass?throughWindow:visible;
-      const {runs,sizes}=mesh;
+      const {xyz,bytes,normals,runs,sizes}=mesh;
       if(mesh.rigs.length) {
         movingStud=poseStud(mesh.rigs,seconds,still,seen,bones);
         lastStud=seconds;
       }
       let total=0;
-      const runCount=sizes?runs.length:runs.length/runStride;
-      for(let j=0;j<runCount;j++) {
-        const run=sizes?runs[j]:unpackRun(sceneryRun,runs,j,mesh.count);
+      for(const run of runs) {
         if(!matrix && !seen(run)) continue;
         const distance=matrix?0:Math.max(0,x-run.r,run.l-x,y-run.t,run.b-y,z-run.f,run.n-z);
         const limit=distance*(distance>100?1.4-.66*high:.64)/focal;
         if(run.max<limit || distance>horizon) continue;
         if(!matrix && (hidden(run) || ((roomView || inPalace) && !test(run)))) continue;
-        // Shared decode scratch is valid until this run has been rasterised.
-        const {xyz,bytes,normals}=mesh.packed?readScenery(mesh.packed,run.start,run.end):mesh;
-        // Only mixed, visible runs can need a per-face comparison.
-        const mixed=run.min<limit;
         for(let i=run.start;i<run.end;i+=3) {
+          if(sizes[i/3]<limit) continue;
           const a=i*20,kind=bytes[a+19];
-          if(mixed && (sizes?sizes[i/3]:faceExtent(xyz,i*5,kind))<limit) continue;
           const fitted=weather.day>=288 || weather.day<105;
           if((kind===245 && !fitted) || (inside && kind===246 && fitted)) continue;
           if(throughGlass && inPalace) {
@@ -643,12 +591,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(Math.min(p[0],p[3],p[6])>far*halfX || Math.max(p[0],p[3],p[6])< -far*halfX ||
             Math.min(p[1],p[4],p[7])>far*halfY || Math.max(p[1],p[4],p[7])< -far*halfY) continue;
           let nx=normals[a+12]/127,ny=normals[a+13]/127,nz=normals[a+14]/127;
-          if(mesh.staff) {
-            const a=nx,b=ny,c=nz;
-            nx=a*matrix[0]+b*matrix[4]+c*matrix[8];
-            ny=a*matrix[1]+b*matrix[5]+c*matrix[9];
-            nz=a*matrix[2]+b*matrix[6]+c*matrix[10];
-          } else if(mesh.rose) {
+          if(mesh.rose) {
             const localX=nx;
             nx=localX*matrix[0]+nz*matrix[8];
             nz=localX*matrix[2]+nz*matrix[10];
@@ -722,10 +665,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               g*=shade*ambient[1]+light*beam[1];
               b*=(shade+.09)*ambient[2]+light*beam[2];
             }
-            if(dusk && (kind===15 || ((kind===0||kind===2||kind===245) && tag>0))) {
+            if(dusk && kind===15) {
               const id=bytes[a+15];
               if(id===121) {r+=255*dusk;g+=178*dusk;b+=83*dusk;}
-              else if(kind===15 && lights[0] && palacePane(xyz[i*5],xyz[i*5+2])) {
+              else if(lights[0] && palacePane(xyz[i*5],xyz[i*5+2])) {
                 const scale=id>60?79:255;
                 r+=lights[0]*scale;g+=lights[1]*scale;b+=lights[2]*scale;
               } else if(id>0 && id<=120) {
@@ -845,7 +788,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       // Service thresholds share the exterior calendar with the palace windows.
       const outsideDoor=!!enclosed && !!threshold;
       drawLand(camera.inSee,outsideDoor);
-      drawPonds(seen,draw,pondY);
+      drawPonds(seen,draw);
       drawRoses(x,z,box=>seen(box) && !hidden(box),outsideDoor?
         (mesh,matrix)=>draw(mesh,matrix,false,true):draw);
       if(camera.inSee) for(const level of [upperHouse,northCellar]) draw(room(level,level.build));
@@ -866,7 +809,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(boat.home) draw(parts.ropes);
       }
     }
-    if(!enclosed || throughWindow) staff.draw(seconds,still,(mesh,matrix)=>draw(mesh,matrix,false,!!enclosed));
     const trail=trackSkiff(camera.boat,seconds,still);
     if(birds.count || trail.active) {
       function feather(a,b,c,d,e,f,g,i,j,tint) {
@@ -876,22 +818,15 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       birds.paint(feather,b=>wakeStrips(b,null,seconds,feather));
       if(trail.active) wakeStrips(camera.boat,trail,seconds,feather);
     }
-    if(camera.carriage || camera.waitingCoach){
-      drawTeam??=softwareCoach();
-      drawTeam(camera,p,buffer,rgb,ambient,meter);
-    }
     if(mounted) {
-      horse??=horseModel(false,null,true);
+      horse??=horseModel();
       const c=COATS.find(c=>c.id===coat)??COATS[0];
       const palette=[c.body,c.crest,c.face,c.muzzle,c.tip,...c.mane,0x392016,0xd5a451,0x49291d,0xab7161];
       const swing=still?0:.018*Math.min(2,camera.pace)*Math.sin(camera.stride);
-      const bearing=(camera.mapRoute?.heading??yaw)-yaw;
-      const ca=Math.cos(bearing),sa=Math.sin(bearing);
       for(let i=0;i<horse.length;i+=39) {
         for(let j=0,k=i;j<9;j+=3,k+=13) {
           const u=horse[k],v=horse[k+1],q=horse[k+2];
-          const lateral=u+swing*q,d=ca*q-sa*lateral;
-          p[j]=ca*lateral+sa*q;p[j+1]=v*cp-d*sp;p[j+2]=v*sp+d*cp;
+          p[j]=u+swing*q;p[j+1]=v*cp-q*sp;p[j+2]=v*sp+q*cp;
         }
         const col=palette[horse[i+6]],s=horse[i+7]*(.72+.28*Math.abs(horse[i+4]))*ambient[0];
         buffer.draw(p,rgb((col>>16)*s,((col>>8)&255)*s,(col&255)*s));
@@ -951,32 +886,23 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
       for(let col=0;col<w;col++,i++) {
         const inv=depth[i],u=(col-(w-1)*.5)/focal;
-        if((!enclosed || throughWindow) && dy<0 && y>0 && -dy>(y-pondY)*inv) {
-          // Test the raised sheet first. On a miss the same ray can still
-          // meet the Great Lake in the distance. Keep the underlying pixel
-          // for shingle, reeds and the submerged feet of the landing.
-          const dx=sy*d+cy*u,dz=-cy*d+sy*u;
-          let riseY=y-pondY,wx=x-dx*riseY/dy,wz=z-dz*riseY/dy;
-          const local=pondY>0 && wx>=1760 && wx<=2060 && wz>=-430 && wz<=-308 &&
-            longRadius(wx,wz)**2<waterFraction;
-          if(pondY && !local) {
-            riseY=y; wx=x-dx*y/dy; wz=z-dz*y/dy;
-          }
-          if(local || (-dy>y*inv && Math.abs(wx)<=560 && wz>=128 && wz<=900 &&
-             !(wx< -381 && wz<190 || wx< -495 && wz<215))) {
+        if((!enclosed || throughWindow) && dy<0 && y>0 && -dy>y*inv) {
+          const wx=x-(sy*d+cy*u)*y/dy,wz=z-(-cy*d+sy*u)*y/dy;
+          if(Math.abs(wx)<=560 && wz>=128 && wz<=900 &&
+             !(wx< -381 && wz<190 || wx< -495 && wz<215)) {
             const bottom=pixels[i];
             pixels[i]=water;
-            if(ice>=.99 && -dy*95>riseY) {
+            if(ice>=.99 && -dy*95>y) {
               // Fixed in world space so the surface stays still under wind.
               const grain=Math.sin(wx*.37+wz*.21)+.54*Math.sin(wz*.69-wx*.23);
               const vein=Math.max(0,1-25*Math.abs(grain-.13));
-              const light=(grain*13+vein*28)*(1+riseY/(dy*95));
+              const light=(grain*13+vein*28)*(1+y/(dy*95));
               pixels[i]=rgb((185+light)*ambient[0],(197+light)*ambient[1],(205+light)*ambient[2]);
             }
-            if(ice<.99 && -dy*90>riseY) {
+            if(ice<.99 && -dy*90>y) {
               visibleWater=true;
-              const drops=rain>.015 && -dy*18>riseY ? dropLight(wx,wz,seconds,rain)*smooth(1.5+riseY/(dy*12)):0;
-              const light=(pondLight(wx,wz,seconds,breeze,travel,rain)*(local?.76:1)+drops)*(1-ice)*(1+riseY/(dy*90));
+              const drops=rain>.015 && -dy*18>y ? dropLight(wx,wz,seconds,rain)*smooth(1.5+y/(dy*12)):0;
+              const light=(pondLight(wx,wz,seconds,breeze,travel,rain)+drops)*(1-ice)*(1+y/(dy*90));
               pixels[i]=rgb((75+ice*110+light)*ambient[0],(122+ice*75+light)*ambient[1],(141+ice*64+light)*ambient[2]);
             }
             if(exposure>.01 && ice<.95) {
@@ -1002,7 +928,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               }
             }
             if(inv>1/32 && ice<.97) {
-              const bed=-riseY-dy/inv;
+              const bed=-y-dy/inv;
               const f=(1-ice)*smooth(1-bed/1.38)*smooth(-dy*2.1)*.69;
               if(f>.001) {
                 const c=pixels[i],earth=!(bottom>>>24);
@@ -1013,7 +939,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
                 pixels[i]=rgb((c&255)*(1-f)+red*f,((c>>8)&255)*(1-f)+green*f,((c>>16)&255)*(1-f)+blue*f);
               }
             }
-            if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,local?pondY:0,wz,0,1,0));
+            if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,0,wz,0,1,0));
             continue;
           }
         }

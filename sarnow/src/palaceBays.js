@@ -79,13 +79,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     const [sx,,sz]=p(u,v,0);
     const room=palaceLight(sx,sz,upper);
     surface(15,room);
-    // A replaced light catches a different patch of sky. Retain
-    // the original pane and illumination tag for all other bays.
-    if(!door && Math.sin(sx*6.14+sz*3.1+v)>.57) {
-      const paneH=(y-foot)/rows;
-      for(let j=0;j<rows;j++)panel(u,foot+j*paneH,.075,w,paneH,
-        tint(glass,j===1?1.069:j===0?.951:1));
-    } else panel(u,foot,.075,w,y-foot,glass);
+    panel(u,foot,.075,w,y-foot,glass);
     // Gather the curtains at different heights in each apartment.
     surface(15,room?room+60:0);
     const draw=(upper ? .83 : .47)*rand();
@@ -244,13 +238,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     const bottom=level?5.38:0, top=level?11.72:5.38, paint=level?C.plaster:C.ground;
     let start=-width/2;
     function fill(a,b,y,h) {
-      if(b-a<=.0001||h<=.0001)return;
-      // Vary each lift of plaster slightly, especially sheltered
-      // returns. The upper coat carries a faint wash below the eaves.
-      const lime=tint(paint,1+.009*Math.sin(a*7.1+y+width));
-      const shade=tint(lime,y+h>11?.957:.989);
-      tri(p(a,y,0),p(b,y,0),p(b,y+h,0),lime,lime,shade);
-      tri(p(a,y,0),p(b,y+h,0),p(a,y+h,0),lime,shade,shade);
+      if(b-a>.0001 && h>.0001) panel((a+b)/2,y,0,b-a,h,paint);
     }
     apertures[level].sort((a,b)=>a[0]-b[0]);
     for(const [a,b,foot,head,rise] of apertures[level]) {

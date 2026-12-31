@@ -1,4 +1,3 @@
-import {registerStone} from './footing.js';
 // Broken shelves of washed stone, on the actual triangles of both banks.
 // The three berths, Seehalle, sluices and the ride into the water stay open.
 import {lake,island} from './estate.js';
@@ -35,7 +34,6 @@ function cobble(x,y,z,r,t,c,rng) {
   const w=r*(.51+.41*rng()),h=r*(.38+.62*rng()),a=cos(t),b=sin(t);
   const point=(u,v,l)=>[x+a*u*r-b*v*w,y+l*h,z+b*u*r+a*v*w];
   const top=point(rng()*.46-.23,rng()*.38-.19,.76+.24*rng());
-  registerStone(x,z,r,w,a,b,top[1]-y);
   const rim=[],base=[],n=r<.13?5:8;
   const tilt=.32*(rng()-.5);
   for(let i=0;i<n;i++) {

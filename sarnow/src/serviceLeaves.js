@@ -12,8 +12,6 @@ function leaf(d,terrain,inside=false) {
     const top=plan.kind==='glass'?1.96:plan.h;
     height=Math.min(top-.14,w>4?4.12:w>2?3.18:2.37);
     if(!plan.kind && w>2) height=Math.min(height,plan.h-.45);
-    // Keep the tall coach leaves below the glazed segmental head.
-    if(id==='coach' && w>4) height=3.62;
     style=plan.kind==='glass'?'glass':id==='coach'||id==='harness'?'painted':'rustic';
   } else if(id==='mill'||id==='smith') {
     height=id==='mill'?2.62:2.5;

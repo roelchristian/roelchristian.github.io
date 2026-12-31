@@ -11,8 +11,7 @@ for(const [i,v] of views.entries()) {
 }
 assert.deepEqual(matches('  cHaPeL '),[9,views.findIndex(v=>v.label==='Sarnowski chapel')]);
 assert.deepEqual(matches('mill'),[14,18,19,views.findIndex(v=>v.slug==='timber-yard'),
-  views.findIndex(v=>v.label==='Mill road workshops'),views.findIndex(v=>v.label==='Linseed press'),
-  views.findIndex(v=>v.slug==='mill-cascade'),views.findIndex(v=>v.slug==='woodland-bridge')]);
+  views.findIndex(v=>v.label==='Mill road workshops'),views.findIndex(v=>v.label==='Linseed press')]);
 assert.deepEqual(matches('Greek Catholic'),[23]);
 for(const name of ['Roman Catholic','Latin Catholic church','parish church'])
   assert.deepEqual(matches(name),matches('Latin church'));

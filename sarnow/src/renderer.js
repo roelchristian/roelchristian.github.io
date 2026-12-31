@@ -1,10 +1,8 @@
-import {sealUploadPage,uploadStaging} from './sceneryCodec.js';
 import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
 import {surveyHeight} from './airVisibility.js';
-import {pondPass,longSurface,pondDepth} from './pondRender.js';
-import {longProfile,spill} from './longPond.js';
+import {pondPass} from './pondRender.js';
 import {pondRevision} from './pondClimate.js';
 import {Z as ZStation} from './stationPlan.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
@@ -29,7 +27,6 @@ import {palaceFloor} from './palaceThresholds.js';
 import {windFrame} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
-import {household} from './household.js';
 import {createBirds} from './birds.js';
 import {birdRenderer} from './birdRender.js';
 import {wearMask} from './roadWear.js';
@@ -39,7 +36,7 @@ import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
-import {landscapeProbe,linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
+import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount,compactGeometry,buildHierarchy} from './detail.js';
 import {holdLight,refreshMirror,vegetationBudget,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
 import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
@@ -133,7 +130,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','pondProfile'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -155,95 +152,56 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   await nextFrame();
   checkContext(gl,'landscape preparation');
   clearPlants();
+  let blocks;
+  const exteriors=await loadSteps(exteriorSteps(function*(){
+    blocks=yield* sceneSteps(buildScene);
+  }),progress);
+  checkContext(gl,'scene construction');
+  const lightsAt=landscapeLights();
+  const homes=[skiffHome,boathouseHome];
+  const craft=homes.map(skiffParts),trackSkiff=skiffTrail();
+  const resetModel=new Float32Array(16);
+  // Yield between batches so the graphics process can consume uploads
+  // before the next set of large typed arrays crosses the process boundary.
+  const total=blocks.reduce((sum,b)=>sum+b.data.count*20,0);
   const terrainGrid=!classic && !lightweight && horizonGrid(),screens=[];
-  const debug=gl.getExtension('WEBGL_debug_renderer_info');
-  const shared=terrainGrid && (/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
-    debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)) ||
-    globalThis.navigator?.deviceMemory<=4 || globalThis.navigator?.maxTouchPoints>0);
-  // On shared-memory drivers keep sealed source pages. Only visible
-  // cells need GPU buffers. Keep recently used cells across frames.
-  const cells=exteriorCache(gl,upload,block=>{
-    block.data=stageBlock(block.source);
-    const detail=prepareDetail(block.data,true);
-    block.runs=detail.runs;
-    const radius=block.radius;
-    const size=sendCell(block,detail);
-    block.radius=radius;
-    return size;
-  });
-  let batch=0;
-  const stageBlock=uploadStaging();
-  function submit(block) {
-    if(shared)block.source=block.data;
-    block.data=stageBlock(block.data);
+  let submitted=0,batch=0;
+  for(const block of blocks) {
     const bytes=block.data.count*20;
     // The original Safari path keeps the authored triangle order, with
     // one vertex buffer per exterior block and no extra index buffer.
-    const detail=prepareDetail(block.data,!classic && !lightweight && !shared);
+    const detail=prepareDetail(block.data,!classic && !lightweight);
     if(terrainGrid) {
       terrainGrid.include(block.data);
       masonryScreens(block.data,screens);
     }
+    const packed=terrainGrid && compactGeometry(block.data,detail);
     block.runs=detail.runs;
     Object.assign(block,buildHierarchy(detail.runs));
-    if(shared){
-      block.boundsOnly=block.runs;
-      block.data=null;
-      block.radius=Math.sqrt(block.radius);
-      block.y=15;
-      batch+=bytes;
-    }else batch+=sendCell(block,detail);
-    if(batch<8*1024*1024)return false;
-    gl.flush();
-    checkContext(gl,'geometry upload');
-    batch=0;
-    return true;
-  }
-  function sendCell(block,detail){
-    const packed=terrainGrid && compactGeometry(block.data,detail);
     block.base=packed?.base??0;
     if(packed) block.data=packed.data;
     const indices=packed?.indices??detail.indices;
     block.y=15; // Centre of the bounding sphere in mesh.js.
     upload(block);
     if(indices) {
-      const indexBuffer=block.indexBuffer=gl.createBuffer();
+      const indexBuffer=gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);
       memory.buffer(indexBuffer,indices.byteLength);
       transfer(gl.ELEMENT_ARRAY_BUFFER,indices);
       block.step=indices.BYTES_PER_ELEMENT;
       block.indexType=block.step===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
     }
-    const size=block.count*20+(indices?.byteLength??0);
-    indices?.buffer.transfer?.(0);
-    if(packed)detail.indices?.buffer.transfer?.(0);
-    return size;
-  }
-  let blocks;
-  const exteriors=await loadSteps(exteriorSteps(function*(){
-    blocks=yield* sceneSteps(buildScene,sealUploadPage,submit);
-  }),progress);
-  checkContext(gl,'scene construction');
-  if(!blocks?.length) throw new GraphicsError('The exterior scene is empty.');
-  const probe=landscapeProbe(gl);
-  const lightsAt=landscapeLights();
-  const homes=[skiffHome,boathouseHome];
-  const craft=homes.map(skiffParts),trackSkiff=skiffTrail();
-  const resetModel=new Float32Array(16);
-  // Only each cell's final incomplete part and panorama strips remain.
-  const total=blocks.reduce((sum,b)=>sum+(b.data?.count??0),0);
-  let submitted=0;
-  for(const block of blocks) {
-    if(!block.data)continue;
-    submitted+=block.data.count;
-    if(submit(block)){
+    submitted+=bytes;
+    batch+=bytes+(indices?.byteLength??0);
+    if(batch>=8*1024*1024) {
       progress('Loading the estate · '+Math.floor(70+30*submitted/total)+'%');
+      gl.flush();
       await nextFrame();
       checkContext(gl,'geometry upload');
+      batch=0;
     }
   }
   progress('Preparing the gardens and water…');
-  await nextFrame();
   for(const parts of craft) for(const block of Object.values(parts)) upload(block);
   // Keep adjoining indexed spans in order. Submit them together where
   // supported, particularly along the avenue with the palace in the distance.
@@ -258,16 +216,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     else for(let i=0;i<n;i++) commands.drawElements(gl.TRIANGLES,counts[i],block.indexType,offsets[i]);
   }
   function drawVisible(block,test,eye,scale) {
-    const {groups}=block;
+    const {runs,groups,base,step}=block;
     if(!test(block.bounds)) {
-      meter?.visibility?.(block.runs.length,block.runs.length);
+      meter?.visibility?.(runs.length,runs.length);
       return;
     }
-    if(shared) {
-      if(!block.vao && !block.runs.some(run=>test(run))) return;
-      cells.use(block);
-    }
-    const {runs,base,step}=block;
     let queued=0,active=0;
     let first=-1,last=-1,bound=false;
     for(const group of groups) {
@@ -408,9 +361,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.texParameteri(T,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  const profile=longProfile();
-  texture(21,profile.length/4,1,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,profile);
-  gl.texParameteri(T,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   const grain=new Uint8Array(4*256*256);
   aggregate(grain);
   for(let i=0;i<65536;i++) {
@@ -421,7 +371,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   texture(0,256,256,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,grain);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  await nextFrame();
   const laneSize=Math.min(lightweight?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   // Two channels at 1/sqrt(2) the linear size keep the local sheet
   // within the original texture budget. Preserve the fine garden mask.
@@ -437,7 +386,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   texture(15,1024,1024,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,roadSheet(hillMask(1024,forestMask(1024))));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  await nextFrame();
   texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,2*valleyLimit,0,0));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -730,7 +678,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   await nextFrame();
   checkContext(gl,'texture upload');
   const getPalace=preparePalace(gl,upload,commands,!lightweight);
-  const staff=household(mesh=>{upload(mesh);return mesh;});
   const birds=createBirds();
   let flock;
   let reflectedView,mirrorDue=false,wasRunning=false;
@@ -846,7 +793,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const busy=!!pending && gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED;
     if(meter?.enabled) meter.poll(now,busy);
     if(busy) return false;
-    probe.poll(now);
     if(pending) {
       gl.deleteSync(pending);
       pending=null;
@@ -928,7 +874,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       season=report;
       gardens=gardenMask(report,minutes/60);
       light=daylight(minutes,day,report);
-      windowLights(light,lights,celebration,day);
+      windowLights(light,lights,celebration);
       const dim=(1-.88*cloud*cloud)*(1-.8*report.storm);
       light.beam=light.beam.map(v=>v*dim);
       light.ambient=light.ambient.map((v,i)=>v*(1-cloud*[.21,.17,.12][i]+heat*[.06,.01,-.06][i]-report.storm*[.31,.28,.22][i]));
@@ -951,7 +897,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       pulse[0]=dx/d; pulse[1]=dy/d; pulse[2]=dz/d;
       for(let i=0;i<3;i++) litAir[i]=light.ambient[i]+bolt.power*(.53+.09*i);
     }
-    const staffDue=staff.update(camera,seconds,minutes,report,still,outdoors);
     const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
     windFrame(report,seconds,!outdoors,breeze);
     travel=drift(seconds,breeze);
@@ -975,11 +920,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       outdoors(camera.inPalace?lakeBounds:{l:-560,r:560,t:0,b:0,n:128,f:900}));
     const distantWater=lakeVisible && y>55 ? smoothStep(55,100,y)*smoothStep(300,505,Math.hypot(
       Math.max(0,x-lakeBounds.r,lakeBounds.l-x),Math.max(0,z-lakeBounds.f,lakeBounds.n-z))) : 0;
-    // The two waters share a single reflection target. At Staw Długi
-    // any glimpse of the Great Lake is well beyond its reflection range.
-    const pondY=longSurface(x,outsideY,z,outdoors);
-    const waterVisible=lakeVisible || pondY>0;
-    const mirrorLake=pondY>0 || (lakeVisible && distantWater<1);
+    const mirrorLake=lakeVisible && distantWater<1;
     if(mirrorLake && targetSizes(level,scale,classic,lightweight,maxTexture).width!==w) targets(level,scale,true);
     const display=fireworkFrame(camera.fireworks,still);
     // A shell behind the viewer can still light the shore in front.
@@ -998,7 +939,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     function pass(reflect) {
       if(meter?.enabled) meter.pass?.(reflect?'lake':'view');
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
-      const eye=[x,reflect?2*pondY-outsideY:outsideY,z], f=flip(forward),u=flip(up);
+      const eye=flip([x,outsideY,z]), f=flip(forward),u=flip(up);
       const seen=reflect?viewTest(eye,f,right,u,fx,fy):interiorView(camera,inView);
       gl.bindFramebuffer(FB,reflect?mirror:null);
       gl.viewport(0,0,reflect?w:width,reflect?h:height);
@@ -1147,7 +1088,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
-      gl.uniform1f(land.u.mirrorLevel,pondY);
       if(roomId==='mill') {
         gl.uniform4f(land.u.interior,mill[0],millBase,mill[1],10);
         drawRoom(localRoom(mill,buildMillRooms),seen);
@@ -1212,12 +1152,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         return outdoors(mirroredBox);
       }
       const landscape=camera.inPalace?(reflect?throughWater:outdoors):seen;
-      // Only test ordinary views over dry ground. Exclude upward glances,
-      // open water, interiors, the telescope and the aerial survey.
-      const probing=!reflect && !enclosed && !parish && !camera.inSee && !agl &&
-        !camera.scope && !camera.boat && !waterVisible && pitch<=.06 &&
-        Math.abs(x)<1000 && Math.abs(z)<1000 && Math.abs(y-terrain(x,z))<5 &&
-        probe.begin(now);
       if(classic && !camera.inPalace && !camera.scope) {
         // Draw the original whole blocks outdoors. From the palace keep
         // the smaller, unindexed runs that fit through its windows.
@@ -1227,8 +1161,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens)):landscape;
         for(const b of blocks) drawVisible(b,visibleLand,eye,pixel);
       }
-      if(probing) probe.end();
-      if(!reflect) drawPonds(landscape,draw,pondY);
+      if(!reflect) drawPonds(landscape,draw);
       function visible(p,radius) {
         if(camera.inPalace) return landscape({
           l:p.x-radius,r:p.x+radius,n:p.z-radius,f:p.z+radius,b:p.y-radius,t:p.y+radius});
@@ -1259,13 +1192,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105),{eye:position,forward,right,up,fx:camera.scope?lens:fx,fy:camera.scope?lens:fy});
       if(showBotany && !reflect) drawBotany(x,z,landscape,yaw,pitch,fx,vegetation.limit,camera.max && !lightweight && !classic);
-      if(!reflect && outdoors) {
-        staff.draw(seconds,still,(mesh,model)=>{
-          gl.uniformMatrix4fv(land.u.model,false,model);
-          draw(mesh);
-        });
-        gl.uniformMatrix4fv(land.u.model,false,resetModel);
-      }
       // Test the skiffs at their current positions. The moving hulls receive
       // the cached shadows but never leave silhouettes at their old moorings.
       for(const boat of boats) {
@@ -1288,13 +1214,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         flock??=birdRenderer(gl,program,commands,birds);
         flock.draw(set,reflect,seconds);
       }
-      const sky=reflect || !waterVisible?drySky:waterSky;
+      const sky=reflect || !lakeVisible?drySky:waterSky;
       set(sky);
       if(!reflect) {
         const b=camera.boat,trail=trackSkiff(b,seconds,still);
-        if(waterVisible) {
-          gl.uniform2f(sky.u.pondPlane,pondY,pondY?(spill-pondY)/pondDepth:0);
-          gl.uniform1i(sky.u.washActive,!pondY && trail.active);
+        if(lakeVisible) {
+          gl.uniform1i(sky.u.washActive,trail.active);
           if(trail.active) {
             gl.uniform4f(sky.u.rowing,b.x,b.z,Math.sin(b.yaw)*b.speed,-Math.cos(b.yaw)*b.speed);
             gl.uniform4fv(sky.u['stern[0]'],trail.points);
@@ -1304,7 +1229,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       gl.uniform1f(sky.u.clock,seconds);
       gl.uniform1f(sky.u.ice,report.ice);
-      if(!reflect && waterVisible) gl.uniform1f(sky.u.distantWater,pondY?0:distantWater);
+      if(!reflect && lakeVisible) gl.uniform1f(sky.u.distantWater,distantWater);
       if(!reflect && mirrorLake) {
         gl.uniform3fv(sky.u.mirrorRight,reflectedView.right);
         gl.uniform3fv(sky.u.mirrorUp,reflectedView.up);
@@ -1313,7 +1238,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.bindVertexArray(null);
       // The depth-tested lake plane admits the submerged ground and the
       // actual feet of stones and reeds. Keep the sky and winter ice opaque.
-      const shallows=!reflect && waterVisible && outsideY-pondY<54;
+      const shallows=!reflect && lakeVisible && y<54;
       if(shallows) {
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -1322,7 +1247,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(shallows) gl.disable(gl.BLEND);
       if(outdoors && Math.abs(f[1])<1/Math.hypot(1,fy)+.16)
         drawRidges(set,ridgeVisibility(y,report),mountainWeather(report),travel);
-      if(!reflect && mirrorLake && !pondY && birds.swimmers) flock.wake(set,reflectedView,seconds);
+      if(!reflect && mirrorLake && birds.swimmers) flock.wake(set,reflectedView,seconds);
       if(!reflect && fires) {
         set(plume);
         gl.uniform4fv(plume.u['fires[0]'],smoke.data);
@@ -1403,10 +1328,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       mirrorDue=false;
     } else if(relight || key!==last || mirrorDue ||
               (!reflectedView || birdDue && birds.swimmers && now-reflectedView.time>=167)) {
-      const force=reflectedView?.plane!==pondY || relight && !running || reflectedView?.day!==day || !last;
+      const force=relight && !running || reflectedView?.day!==day || !last;
       if(refreshMirror(reflectedView,now,position,forward,fx,fy,force)) {
         pass(true);
-        reflectedView={plane:pondY,time:now,eye:position,forward,right,up,fx,fy,day};
+        reflectedView={time:now,eye:position,forward,right,up,fx,fy,day};
         mirrored=true;
         mirrorDue=false;
       } else mirrorDue=true;
@@ -1426,7 +1351,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
     const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
-    if(staffDue || cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    if(cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       moreExteriors=false;
       pass(false);
       drawWalker?.();
@@ -1458,31 +1383,4 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     last=key;
     return true;
   };
-}
-// A single cell is at most 55,296 vertices. Evict only between draws,
-// never while a multi-draw command is being assembled.
-export function exteriorCache(gl,upload,send,limit=128*1024*1024,maxEntries=1024) {
-  const active=new Map();
-  let used=0;
-  return {use(block){
-    let size=active.get(block);
-    if(size!==undefined) active.delete(block);
-    else {
-      size=send(block);
-      used+=size;
-    }
-    active.set(block,size);
-    while(active.size>1 && (used>limit || active.size>maxEntries)) {
-      const first=active.keys().next().value;
-      used-=active.get(first);
-      active.delete(first);
-      gl.deleteVertexArray(first.vao);
-      for(const buffer of [first.buffer,first.indexBuffer]) if(buffer) {
-        gl.deleteBuffer(buffer);
-        upload.release(buffer);
-      }
-      first.vao=first.buffer=first.indexBuffer=null;
-      first.runs=first.boundsOnly;
-    }
-  }};
 }

@@ -12,12 +12,11 @@ import {railHeight} from './railFloors.js';
 import {setMarketDay} from './market.js';
 import {stationBlocked} from './stationPlan.js';
 import {walkingCamera} from './jozefWalk.js';
-import {excursions} from './excursions.js';
 import {setupJourney} from './journey.js';
 import {travelModes} from './travelModes.js';
 import {carriageControls} from './carriage.js';
 import {hillStops as summitStops} from './hillWalk.js';
-import {surveyProspects,towerProspects} from './belwederProspects.js';
+import {towerProspects} from './belwederProspects.js';
 const hillStops={...summitStops,...towerProspects};
 import {benchmark} from './benchmark.js';
 import {levelOf,rememberPath,savedPath} from './quality.js';
@@ -104,9 +103,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let outside=null;
 const followJozef=walkingCamera();
 let drag=null, turned=false, survey=false, riding=false, motion={};
-const touch=matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints>0 ||
-  /iPhone|iPad|iPod/.test(navigator.userAgent);
-let touchLink=new URLSearchParams(location.search).get('controls')==='touch';
+const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to move · Swipe to look';
 const defaultHint=hint.textContent;
 const well=views.findIndex(v=>v.label==='Well');
@@ -117,11 +114,6 @@ const preferencesStore=preferences(touch,reducedMotion);
 let treeDay,treeHour;
 let settings,clock,landscape=false;
 const scope=telescope(camera,resetInput,()=>settings.sensitivity/100,walkSeed);
-const restorePads=$('#restore-pads');
-restorePads.onclick=()=>{
-  resetInput();
-  changeSetting('pads',true);
-};
 const settingsButton=$('#settings-toggle');
 settingsButton.addEventListener('click',resetInput);
 const syncSettings=createSettings(changeSetting,()=>{
@@ -152,7 +144,6 @@ function clearLanguageLink() {
 }
 function applySettings() {
   settings=preferencesStore.current();
-  if(touchLink) settings.pads=settings.swipeLook=true;
   if(linkedLanguage) settings.language=linkedLanguage;
   if(linkedDetail) settings.detail=linkedDetail;
   setLanguage(settings.language);
@@ -177,17 +168,9 @@ function applySettings() {
   document.body.classList.toggle('mobile-nav',mobile);
   document.body.classList.toggle('landscape-nav',landscape);
   pads.setVisible(settings.pads);
-  restorePads.hidden=!touch || settings.pads;
   syncSettings({...settings,landscape,theme:document.documentElement.dataset.appearance});
 }
 function changeSetting(key,value) {
-  if(touchLink && (key==='pads' || key==='swipeLook')) {
-    touchLink=false;
-    const url=new URL(location.href);
-    url.searchParams.delete('controls');
-    history.replaceState(history.state,'',url);
-    preferencesStore.set(key==='pads'?'swipeLook':'pads',true);
-  }
   if(key==='detail' && linkedDetail){
     linkedDetail=null;
     const url=new URL(location.href);
@@ -217,11 +200,6 @@ camera.travelPaces=()=>pads.paces();
 camera.travelWeather=()=>clock?.weather;
 camera.travelTouch=()=>touch;
 const journey=setupJourney(camera,coach,pads,modes,ride);
-const outings=excursions(camera,modes,resetInput,depart,point=>{
-  riding=false;
-  go(point);
-  coach.step(0,true,false,true);
-},()=>clock);
 function syncRide() {
   const afloat=!!camera.boat;
   camera.footOnly=undefined;
@@ -254,7 +232,7 @@ document.addEventListener('sarnowlanguage',()=>{
   delete note.dataset.state;
 });
 if(ride) ride.onclick=()=>{
-  if(camera.carriage || motion.crossing) return;
+  if(camera.carriage) return;
   coach.cancel();
   modes.close();
   riding=!riding;
@@ -484,7 +462,7 @@ $('#help').onclick=help;
 window.addEventListener('blur',resetInput);
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
-  if(scope.active || outings.open()) return;
+  if(scope.active) return;
   if(crossingMap) {e.preventDefault();return;}
   if(journal.open) {
     if(e.code==='KeyJ' && !e.repeat) journal.close();
@@ -601,7 +579,7 @@ function step(dt,still) {
   motion.actualSpeed=0;
   flight.update(survey && !journal.open && !modes.open() && !dialog.open && !plan.open &&
     !settingsDialog.open && !crossingMap && !document.hidden);
-  if(journal.open || modes.open() || outings.open()) return;
+  if(journal.open || modes.open()) return;
   if(camera.stair) {
     if(!dialog.open && !plan.open && !settingsDialog.open && !camera.mapRoute?.paused) {
       const walk=camera.stair.castle?walkCastleStair:camera.stair.tower?walkTower:camera.stair.chapel?walkLoftStair:walkStair;
@@ -687,7 +665,6 @@ function step(dt,still) {
 
 // Survey metres east and south, then the direction of the view.
 const palaceViews={
-  'saloon-lake':[-10.94,0,Math.PI,-.06,true],
   'main-passage':[.04,1.92,1.55,.064,true],
   'state-arms':armsView,
   'state-landing':[5.595,-12.25,-Math.PI/2,-.18,true],
@@ -901,7 +878,6 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='carpathians') Object.assign(camera,bearing(4));
   if(Object.hasOwn(hillStops,entry)) {
-    surveyProspects(terrain);
     const stop=hillStops[entry];
     Object.assign(camera,stop,{y:ground(stop.x,stop.z)+eyeHeight(camera.mounted)});
   }
@@ -1196,7 +1172,6 @@ async function openTour(recovery,webgl,progress,recover) {
     return;
   }
   updateMap.restore(saved?.map,survey);
-  if(!restored && !showJournal && !plan.open) outings.arrive(entry);
   const updateTime=timeControls(clock,changeSetting);
   const updateReadings=journeyReadings(ground);
   const angelus=createAngelus(camera),events=estateEvents(clock,angelus);
@@ -1257,7 +1232,7 @@ async function openTour(recovery,webgl,progress,recover) {
     }
     journey.tick();
     const travelling=camera.carriage || camera.mapRoute;
-    const held=travelling && (outings.open() || travelling.paused || modes.open() || journal.open || plan.open ||
+    const held=travelling && (travelling.paused || modes.open() || journal.open || plan.open ||
       dialog.open || settingsDialog.open || scope.active || crossingMap);
     const rate=held?0:camera.carriage?.rate??(camera.mapRoute && !camera.boat?(camera.mapRoute.effectiveRate??1):undefined);
     const minutes=clock.tick(rate);

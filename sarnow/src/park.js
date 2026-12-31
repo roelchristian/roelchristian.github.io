@@ -22,7 +22,6 @@ import {buildDistrictVillages} from './districtVillages.js';
 import {districtClearance} from './districtLand.js';
 import {buildWorkGardens} from './workGardens.js';
 import {buildLodgeGardens} from './lodgeGardens.js';
-import {buildResidence} from './residence.js';
 import {buildHouseGardens} from './houseGardens.js';
 import {buildParkCollection,deerColour} from './parkCollection.js';
 import {buildLakeWalks} from './lakeWalks.js';
@@ -31,12 +30,6 @@ import {buildParkMargins} from './parkMargins.js';
 import {buildShoreGardens} from './shoreGardens.js';
 import {buildFormalGardens} from './formalGardens.js';
 import {buildPrivateGarden} from './privateGarden.js';
-import {buildLoggia} from './erlenLoggia.js';
-import {buildErlenGrove} from './erlenGrove.js';
-import {buildFootBridge,buildBrookGarden} from './erlenBrook.js';
-import {footBridge} from './erlenBrookPlan.js';
-import {box as erlenBox} from './mesh.js';
-import {crossingGardens} from './crossingGardens.js';
 import {buildGroves} from './parkGroves.js';
 import {buildPleasureGround,hayColour} from './pleasureGround.js';
 import {castleGarden} from './castleGarden.js';
@@ -216,7 +209,6 @@ function* meadow() {
       if((u> -55 && u< -32 && v>17 && v<85) ||
          (u> -107 && u< -94 && v>12 && v<88) ||
          (u> -99 && u< -74 && v>76 && v<88)) return true;
-      if(Math.abs(u-84)<7 && Math.abs(v-81)<8)return true;
       // Resolve the short changes of grade beside the rose gates and
       // the arc off the terrace without refining the wider estate.
       if((u>37 && u<74 && v>1 && v<22) ||
@@ -310,15 +302,15 @@ function* meadow() {
   const bankRows=[];
   yield* regionSteps(coords,bankRows);
   yield 48;
-  buildDistrictWorks(terrain,ground); yield 48.2;
-  buildLemberg(); yield 48.4;
-  buildDistrictFields(terrain); yield 48.6;
-  buildDistrictVillages(null,terrain); yield 48.8;
+  buildDistrictWorks(terrain,ground);
+  buildLemberg();
+  buildDistrictFields(terrain);
+  buildDistrictVillages(null,terrain);
   buildDistrictYards(terrain);
   yield 49;
   northLane(terrain);
-  northVerge(terrain); yield 49.4;
-  buildMedHoldings(terrain); yield 49.7;
+  northVerge(terrain);
+  buildMedHoldings(terrain);
   buildMedForest(terrain);
   // Seat low plants on the rendered triangles. A separate terrain()
   // sample can miss the coarse, sloping shore by several decimetres.
@@ -346,10 +338,10 @@ function* meadow() {
     return (1-Math.max(u,v))*rows[j-1][i-1][1]+Math.abs(u-v)*mid[1]+Math.min(u,v)*rows[j][i][1];
   }
   yield 50;
-  buildPondBanks(renderedGround); yield 50.5;
+  buildPondBanks(renderedGround);
   buildGroundcover(renderedGround);
   yield 51;
-  buildShore(renderedGround); yield 51.4;
+  buildShore(renderedGround);
   buildRiverBanks(renderedGround,bankRows);
   surface(0);
   // The distant terrain now has its own mesh. Preserve the old 3 × 260
@@ -688,50 +680,43 @@ export function* parkSteps() {
   yield 52;
   garden(); yield 53;
   woodland(); yield 54;
-  chapelGrounds(); buildFollies(); yield 54.3;
-  buildBridges(); buildLodges(); buildMill(villageTree,terrain); yield 54.7; buildFarm(planted('apple'),planted('pear'));
+  chapelGrounds(); buildFollies();
+  buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   yield 55;
-  buildStableDetails(tree,terrain,frame); yield 55.3;
+  buildStableDetails(tree,terrain,frame);
   buildApproach((x,z,h,d,c)=>tree(x,z,h,d,c,z< -250?'pollard':'lime'),terrain);
   buildWalls(demesne,terrain); buildBanks(demesne,terrain);
   yield 56;
-  buildChurches(planted('lime')); yield 56.4;
+  buildChurches(planted('lime'));
   buildHouses(villageTree,terrain); buildCivic(villageTree,terrain,frame);
   buildIsland(terrain);
   yield 57;
-  buildVillageGrowth(); yield 57.5; buildEconomyWorks();
+  buildVillageGrowth(); buildEconomyWorks();
   yield 58;
   buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); yield 59;
   buildLowerValley(); yield 60;
   buildLisznia(); yield 61;
   buildTown(); yield 63;
-  buildStation(); yield 63.5; buildMonastery(null,monasteryLevel,false);
+  buildStation(); buildMonastery(null,monasteryLevel,false);
   yield 64;
   buildWayside(terrain);
-  buildBurialGround(tree); yield 64.3;
-  buildHahaBridge(terrain); buildRetreats(tree,terrain); buildHill(tree); buildBelweder(); yield 64.7;
+  buildBurialGround(tree);
+  buildHahaBridge(terrain); buildRetreats(tree,terrain); buildHill(tree); buildBelweder();
   castleHill(); buildCastleTower(); castleRooms();
   summitPaving(); castleGarden();
   yield 65;
-  buildParkSpecimens(); yield 65.2;
+  buildParkSpecimens();
   buildShrubberies((x,y,z,r,h,col,n,rand)=>{
     const angle=rand()*TAU;
     plume([x,y,z],angle,2.4*r,2.42*h,col,72+Math.floor(rand()*5),3);
   },terrain);
   buildParkSeats(terrain); buildCircuitSeats(terrain);
-  buildParkFlora(); yield 65.7;
+  buildParkFlora();
   addInnYard(); addDomesticLife(); buildPrivies(terrain);
   yield 66;
-  buildFormalGardens(); buildPrivateGarden(); yield 66.2;
+  buildFormalGardens(); buildPrivateGarden();
   buildLodgeGardens(); buildWorkGardens();
-  buildResidence(renderedGround); yield 66.4;
   buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);
-  crossingGardens(); yield 66.6;
-  buildLoggia();
-  const [ex,ez]=footBridge;
-  buildFootBridge((s,t,y,l,d,h,col)=>erlenBox(ex+s,y,ez+t,l,h,d,col),(s,t,y)=>[ex+s,y,ez+t]);
-  buildBrookGarden();
-  buildErlenGrove(); yield 66.8;
   buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
   yield 67;
