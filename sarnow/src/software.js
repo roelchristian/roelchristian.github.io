@@ -6,6 +6,7 @@ import {softwareCrops} from './cultivation.js';
 import {glassRoom} from './glassPlan.js';
 import {landMask} from './landPlan.js';
 import {mountainWeather,mountainDrift,softwareRidges} from './carpathians.js';
+import {mountainWeight} from './outerHills.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windFrame,windOffset,windMargin} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
@@ -185,6 +186,7 @@ function grove(i,j) {
 
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
+  const ridgeContrast=new Float32Array(7);
   const smoke=plumes(),foliage=leafSheet();
   // Project a fixed sidereal field in the fallback. Only visible points
   // need a cloud sample, with no extra full-screen sky pass.
@@ -679,7 +681,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(!enclosed && !camera.scope && !parish && !camera.inSee)
       drawCrops(camera,weather.day,breeze,ambient,project,p,buffer,rgb);
     if((!enclosed || throughWindow) && Math.abs(sp)<1/Math.hypot(1,focal*2/h)+.16)
-      softwareRidges(camera,weather,sky,project,p,buffer,rgb,w/(2*focal));
+      softwareRidges(camera,weather,sky,project,p,buffer,rgb,w/(2*focal),ridgeContrast);
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
     const tintRoad=(r,g,b)=>rgb(r*ambient[0]*(1-.34*wet),g*ambient[1]*(1-.31*wet),b*ambient[2]*(1-.25*wet));
     const lime=tintRoad(189,171,143),earth=tintRoad(131,102,77),
@@ -713,6 +715,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const sunVisible=facing>.14 && apparent>0 && discX>=0 && discX<w && discY>=0 && discY<h
       && !depth[Math.floor(discY)*w+Math.floor(discX)];
     const ice=weather.ice||0;
+    const [leaf,flush,autumn]=weather.cycle;
+    const grain=smooth((weather.day-163)/39),plough=smooth((weather.day-271)/24);
+    const fieldLight=.94+.67*Math.max(0,sun[1])*(1-cloud);
+    const woodR=40+40*autumn+23*(1-leaf),woodG=65+13*autumn,woodB=48-8*autumn;
     for(let row=0,i=0;row<h;row++) {
       const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
       const k=Math.min(1,Math.max(0,dy*1.9))*(1-cloud*.8);
@@ -846,22 +852,50 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const face=pixels[i],a=x+(sy*d+cy*u)/inv,b=z+(-cy*d+sy*u)/inv;
           const height=y+dy/inv+(a*a+b*b)/12742000;
           const fold=Math.sin(a*.024+b*.011)+.53*Math.sin(b*.043-height*.014);
+          // The same strip may cross the edge of the Beskids. Classify
+          // the actual point on the strip, independent of camera heading.
+          const mountain=mountainWeight(layer,Math.atan2(a,-b));
+          let red=face&255,green=(face>>8)&255,blue=(face>>16)&255;
+          if(mountain<1) {
+            // Stretch the fields down the apparent slope. Use the existing
+            // filtered noise table for the watercourses and field boundaries.
+            const course=skyTexture(.0013*a,.0013*b+.007*height);
+            const plot=skyTexture((.86*a+.51*b)*.009+.68*course,
+              (.86*b-.51*a)*.0025+.015*height);
+            const cereal=smooth((plot+.11)/.26);
+            const stand=Math.max(1-smooth((Math.abs(course)-.016)/.055),smooth((fold-.4)*1.7));
+            const growth=leaf*(1-cereal*plough);
+            const crop=grain*cereal;
+            const r=99+growth*(-8+18*flush+86*crop)+plot*23;
+            const g=82+growth*(35+22*flush+27*crop)+plot*23;
+            const bField=59+growth*(4+15*crop)+plot*19;
+            const cover=snow*(.91-.53*stand);
+            const light=(1-cover)*fieldLight;
+            const farmR=(light*(r+stand*(woodR-r))+230*cover)*ambient[0];
+            const farmG=(light*(g+stand*(woodG-g))+236*cover)*ambient[1];
+            const farmB=(light*(bField+stand*(woodB-bField))+242*cover)*ambient[2];
+            const contrast=ridgeContrast[layer+3]*(1.14-.84*smooth((1/inv-3500)/28500));
+            const open=1-mountain;
+            red+=open*(hazeR-red+contrast*(farmR-hazeR));
+            green+=open*(hazeG-green+contrast*(farmG-hazeG));
+            blue+=open*(hazeB-blue+contrast*(farmB-hazeB));
+          }
           // Let haze settle into the hollows of each divide independently.
           const veil=(.56-.26*clarity)*smooth(((layer<0?102:5)+fold*13-height)/162);
           const mantle=layer<0?snow*(.32+.11*fold):
             smooth((height-snowLine+126+fold*42)/253)*(.48+.16*layer);
           const drifted=(a-travel[0])*.008+(b-travel[1])*.014;
           const wisp=.5+.27*Math.sin(drifted+height*.025)+.21*Math.sin(drifted*.47-height*.013);
-          const cloud=scud*smooth((319-Math.abs(height-cloudBase))/242);
+          const cap=mountain*scud*smooth((319-Math.abs(height-cloudBase))/242);
           const fog=pool*smooth((190-Math.abs(height-87-160*pool))/155);
-          const t=(1-veil)*(1-Math.min(.96,(cloud+fog)*wisp));
-          const white=(mantle*(.61-.125*Math.max(0,layer))+.025*fold)*t;
+          const t=(1-veil)*(1-Math.min(.96,(cap+fog)*wisp));
+          const white=mountain*(mantle*(.61-.125*Math.max(0,layer))+.025*fold)*t;
           // Carry the sky's directional twilight into distant wooded folds.
           const aim=Math.max(0,(lightAlong*d+lightRight*u)/Math.sqrt(1+u*u+v*v));
           const glow=exposure*aim*aim*(layer<0?.63+.12*layer:.7);
-          pixels[i]=rgb((face&255)*t+hazeR*(1-t)+white*ambient[0]*155+glow*111,
-            ((face>>8)&255)*t+hazeG*(1-t)+white*ambient[1]*148+glow*(54-38*evening),
-            ((face>>16)&255)*t+hazeB*(1-t)+white*ambient[2]*143-glow*(17+26*evening));
+          pixels[i]=rgb(red*t+hazeR*(1-t)+white*ambient[0]*155+glow*111,
+            green*t+hazeG*(1-t)+white*ambient[1]*148+glow*(54-38*evening),
+            blue*t+hazeB*(1-t)+white*ambient[2]*143-glow*(17+26*evening));
           continue;
         }
         if((pixels[i]>>>24)===254) {

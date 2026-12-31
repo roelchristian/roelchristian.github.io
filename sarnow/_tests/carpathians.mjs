@@ -76,7 +76,7 @@ assert.deepEqual([...drift(0,[0,0,0])],[2.75,2.75]); // reduced motion
 
 // The new wooded divides must clear the coarse terrain grid, close
 // without a seam, and leave the southern mountain sightline unobstructed.
-import {hillProfiles} from '../src/outerHills.js';
+import {hillProfiles,mountainWeight} from '../src/outerHills.js';
 import {BELWEDER} from '../src/hillPlan.js';
 const hills=hillProfiles();
 assert.equal(hills.length,3);
@@ -91,15 +91,15 @@ for(const row of hills) {
 
 // Render a 70° panorama at the terrace. A missing column exposes the
 // sky. Check visible pixels of each new slope, not just its summit.
-function skyline(angle) {
+function skyline(angle,eye=mount) {
   const w=1401,h=131,frame=new Uint32Array(w*h),surface=raster(w,h,frame);
   const sin=Math.sin(angle),cos=Math.cos(angle);
   const project=(k,x,y,z)=>{
-    x-=mount.x;z-=mount.z;
-    p[k]=cos*x+sin*z;p[k+1]=y-mount.y;p[k+2]=sin*x-cos*z;
+    x-=eye.x;z-=eye.z;
+    p[k]=cos*x+sin*z;p[k+1]=y-eye.y;p[k+2]=sin*x-cos*z;
   };
   surface.begin(1000,.12);
-  softwareRidges({...mount,yaw:angle},fair,{ambient:[1,1,1],sun:[0,1,0],beam:[1,1,1]},
+  softwareRidges({...eye,yaw:angle},fair,{ambient:[1,1,1],sun:[0,1,0],beam:[1,1,1]},
     project,p,surface,()=>0xffffffff,.71);
   const heights=[],visible=new Map();
   for(let x=0;x<w;x++) {
@@ -113,10 +113,38 @@ function skyline(angle) {
     assert.ok(top<h);
     heights.push(top);
   }
-  return {visible,relief:Math.max(...heights)-Math.min(...heights)};
+  return {visible,centre:heights[700],top:Math.min(...heights),relief:Math.max(...heights)-Math.min(...heights)};
 }
 const panorama=skyline(BELWEDER.yaw);
-assert.ok(panorama.relief>=10);
-for(const tag of [248,249,250]) assert.ok(panorama.visible.get(tag)>1000);
+// Facing back across the lake, the Dniester foreland sits below eye
+// level (centre row 65) but still has individual wooded interfluves.
+assert.ok(panorama.top>65 && panorama.relief>=2 && panorama.relief<9);
+for(const tag of [248,249,250]) assert.ok(panorama.visible.get(tag)>300);
 const southView=skyline(yaw);
+assert.ok(southView.top<50 && southView.relief>=10);
+for(const layer of [-3,-2,-1,0,1,2,3]) {
+  for(const compass of [315,0,45,90]) {
+    const angle=(compass-90)*Math.PI/180;
+    assert.equal(mountainWeight(layer,angle),0);
+    assert.equal(mountainWeight(layer,angle+2*Math.PI),0);
+  }
+  assert.equal(mountainWeight(layer,yaw),1);
+}
+// The survey puts the distant plain roughly 0.4 degrees below the
+// horizontal. At focal length 1000, this is about seven pixels down.
+for(const compass of [315,0,45,90]) {
+  const {centre}=skyline((compass-90)*Math.PI/180);
+  assert.ok(centre>=69 && centre<=79);
+}
 for(const tag of [244,245,246,247]) assert.ok(southView.visible.get(tag)>1000);
+
+// Keep the mountain front to the traveller’s right all the way east.
+// Measure from the changing viewpoint, not just the centre of the estate.
+import {regionalSites} from '../src/regionPlan.js';
+for(const [name,y] of [['monastery',-18],['lisznia',-35],['drohobycz',-55],['station',-60]]) {
+  const [x,z]=regionalSites[name],eye={x,y,z};
+  const north=skyline(-Math.PI/2,eye),east=skyline(0,eye);
+  const south=skyline(yaw,eye);
+  assert.ok(north.centre>52 && east.centre>52,name+' must be open to the north and east');
+  assert.ok(south.centre<45,name+' should retain its Beskid prospect');
+}

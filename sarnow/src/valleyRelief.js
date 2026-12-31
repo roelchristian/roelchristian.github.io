@@ -40,6 +40,15 @@ export function valleyHeight(x,z,inner) {
   // Continue the hills gently where the last row of survey heights runs out.
   const depth=Math.hypot(Math.max(0,Math.abs(x)-2180),Math.max(0,Math.abs(z)-2180));
   if(depth>0) h+=fade(depth/290)*(depth*.022+5*Math.sin(x/94+z/126)+3*Math.cos(z/70-x/112));
+  // Beyond the surveyed northern fields the land drains towards the
+  // Dniester. Break the old continuous uphill rim into shallow spurs,
+  // keeping the surveyed farms, streams and approaches at their grades.
+  if(x< -2240) {
+    const north=fade((-x-2240)/1230);
+    const divide=11*Math.sin(z/402+x/309)+6*Math.cos(z/185-x/341);
+    const shelf=5+divide+19*fade((z-470)/1820);
+    h+=(shelf-h)*north;
+  }
   const stream=watercourse(x,z);
   if(stream) {
     const {edge,level}=stream;

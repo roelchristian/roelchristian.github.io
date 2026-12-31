@@ -1,4 +1,4 @@
-import {hillProfiles,valleyRange} from './outerHills.js';
+import {hillProfiles,valleyRange,skylineHeight,mountainWeight} from './outerHills.js';
 
 // An interpreted Sambor–Drohobycz prospect. The cadastral location of
 // Sarnów is unspecified. Bearings follow the walk (east 0°, south 90°,
@@ -38,7 +38,7 @@ export function ridgePoint(layer,turn) {
   const t=turn-Math.floor(turn),angle=t*tau;
   const [radius,heights]=belts[layer];
   const natural=radius*(1+.052*roll(t,13,layer+27)+.025*roll(t,35,layer+8));
-  const range=layer===3?natural:valleyRange(angle,natural,2*layer+1);
+  const range=valleyRange(angle,natural,Math.min(6,2*layer+1));
   const shoulder=roll(t,heights.length,0,heights);
   const relief=roll(t,57,layer)*.091+roll(t,132,layer+9)*.041+
     roll(t,331,layer+12)*.018+roll(t,825,layer+18)*.007;
@@ -62,8 +62,7 @@ export function ridgePoint(layer,turn) {
   }
   const height=accent+shoulder+Math.min(540,shoulder+51)*relief+canopy+
     Math.min(shoulder+18,range*.037)*spur;
-  // Approximate drop below the tangent plane, particularly at 29 km.
-  const y=height-range*range/12742000;
+  const y=skylineHeight(layer,t,range,height,70*relief+38*spur+canopy);
   return [range*Math.sin(angle),y,-range*Math.cos(angle)];
 }
 
@@ -119,7 +118,8 @@ const profile=j=>j<0?hillProfiles()[j+3]:ranges()[j];
 // far to near. No change to depth precision at doors or in the eyepiece.
 export const ridgeVertex=`
 layout(location=0) in vec4 crest;
-layout(location=1) in vec2 slope;
+layout(location=1) in vec3 slope;
+out float mountainShare;
 uniform vec4 visibility;
 uniform vec3 hillVisibility;
 out vec3 site;
@@ -131,17 +131,21 @@ void main(){
   site=crest.xyz;
   int j=int(crest.w);
   float strength=j<0?hillVisibility[j+3]:visibility[j];
-  face=vec4(slope,crest.w,strength);
+  face=vec4(slope.xy,crest.w,strength);
+  mountainShare=slope.z;
 }`;
 export const ridgeFragment=`
 uniform vec4 mountain;
 uniform vec2 travel;
 in vec3 site;
 in vec4 face;
+in float mountainShare;
 out vec4 color;
 void main(){
   float fall=face.x,layer=face.z;
-  if(fall<0. && mountain.z+mountain.w<=.045) discard;
+  // Keep scud on the mountain front. Over open country the sky already
+  // supplies the clouds, so no translucent wall should rise from a field.
+  if(fall<0. && (mountainShare<=0. || mountain.z+mountain.w<=.045)) discard;
   vec2 radial=normalize(site.xz);
   vec2 side=vec2(-radial.y,radial.x);
   float fold=face.y;
@@ -182,6 +186,35 @@ void main(){
   trees=mix(trees,vec3(.91,.946,.97),snow*.96);
   vec3 ridge=trees*(ambientTint*(.85+.26*rock+.12*wood)+beam*light*.56);
   ridge+=ambientTint*(.13*rock+.092*gully+.063*wood)*(1.-depth*.16);
+  if(mountainShare<1.) {
+    // Broad arable strips on a shallow slope. The same winding drainage
+    // trace carries alders and occasional clusters of orchard roofs.
+    vec2 plain=p-radial*fall*6.;
+    vec2 field=vec2(dot(plain,vec2(.86,.51)),dot(plain,vec2(-.51,.86)));
+    float course=noise(plain*.0013)-.5+.21*rock;
+    vec2 parcel=field*vec2(.009,.0025)+vec2(.68*course,.23*rock);
+    float plot=noise(parcel-.10*sin(6.283185*parcel));
+    float cereal=smoothstep(.39,.65,plot);
+    float ripe=smoothstep(155.,194.,ordinal-17.*plot);
+    float ploughed=smoothstep(263.,287.,ordinal-17.*plot);
+    vec3 grass=vec3(.36,.466,.25)+cycle.y*vec3(.071,.089,.006);
+    vec3 grainField=mix(vec3(.355,.45,.215),vec3(.692,.566,.302),ripe);
+    vec3 farm=mix(grass,grainField,cereal)+.107*rock+.092*(plot-.5);
+    farm=mix(vec3(.39,.323,.231),farm,cycle.x*(1.-ploughed*cereal));
+    float belt=1.-smoothstep(.023,.084,abs(course+.044*gully));
+    float stand=max(belt,smoothstep(.092,.32,rock+.33*gully+.12*wood));
+    vec3 leaves=vec3(.156,.255,.19)+cycle.z*vec3(.157,.051,-.033)
+      +(1.-cycle.x)*vec3(.09,-.013,-.002)+.08*wood;
+    farm=mix(farm,leaves,stand);
+    float roofs=smoothstep(.17,.39,gully)*smoothstep(.12,.29,wood)
+      *(1.-smoothstep(.026,.095,abs(course-.11)));
+    farm=mix(farm,vec3(.61,.45,.348),roofs);
+    farm=mix(farm,vec3(.903,.927,.95),cycle.w*(.91-.53*stand));
+    // A gently undulating field receives sunlight from above, even
+    // when the viewer is looking straight into the morning sun.
+    float sunlit=max(0.,sun.y+.24*rock*dot(sun.xz,radial));
+    ridge=mix(farm*(ambientTint*(.94+.16*rock)+beam*sunlit*.67),ridge,mountainShare);
+  }
   ridge=mix(ridge,vec3(.032,.042,.066),.44*(1.-day));
   float haze=.26*basin+.16*smoothstep(0.,230.,fall);
   // The remote valley floor disappears into the same air as the edge
@@ -194,6 +227,8 @@ void main(){
   float cover=smoothstep(.0,.22,face.w);
   vec3 mist=mix(air,horizonColour(ray),.15);
   float contrast=min(1.,face.w*(wooded?.94:1.06))*(1.-haze*.68);
+  float distanceToHill=length(site-eye);
+  contrast*=mix(1.14-.84*smoothstep(3500.,32000.,distanceToHill),1.,mountainShare);
   ridge=mix(mist,ridge,contrast);
   air=valleyAir(air,3200.);
   // Pool haze by *height* and descent from the local crest. A fixed
@@ -213,7 +248,7 @@ void main(){
   if(mountain.z+mountain.w>.045) {
     vec2 axis=vec2(.31,.95);
     float cap=0.,billow=.5,wisp=0.;
-    if(!wooded) {
+    if(!wooded && mountainShare>0.) {
       vec2 uv=vec2(dot(site.xz-travel,axis),altitude);
       vec2 flow=vec2(dot(site.xz-travel,vec2(.93,.37)),altitude);
       float eddy=noise(flow*vec2(.0019,.004));
@@ -221,7 +256,7 @@ void main(){
       wisp=noise(uv*vec2(.009,.022)+flow*.002);
       billow=.44*eddy+.38*body+.18*wisp;
       float cloudBand=1.-smoothstep(75.,330.,abs(altitude-mountain.y+320.*(eddy-.5)));
-      cap=smoothstep(.79-.51*mountain.z,.94-.36*mountain.z,billow)*cloudBand;
+      cap=smoothstep(.79-.51*mountain.z,.94-.36*mountain.z,billow)*cloudBand*mountainShare;
     }
     vec2 pool=vec2(dot(site.xz-.32*travel,axis),altitude);
     float curl=noise(pool*vec2(.004,.015)+.6*noise((site.xz-.32*travel)*.0025));
@@ -230,7 +265,7 @@ void main(){
     air=mix(air,mist,.64*veil);
     mist+=ambientTint*(.19*(billow-.5)+.058*wisp);
   }
-  float opacity=fall<0.?veil*(1.-smoothstep(50.,380.,-fall)):cover;
+  float opacity=fall<0.?mountainShare*veil*(1.-smoothstep(50.,380.,-fall)):cover;
   vec3 faceColour=mix(mix(ridge,air,low),mist,veil);
   color=vec4(fall<0.?mist:faceColour,opacity);
 }`;
@@ -254,27 +289,32 @@ function ranges() {
 export function ridgeRenderer(gl,program,commands) {
   // Two duplicate vertices between strips keep all seven in one draw.
   const vertices=nearToFar.reduce((n,j)=>n+profile(j).length/2+2,-2);
-  const vao=gl.createVertexArray(),data=new Float32Array(vertices*6);
+  const vao=gl.createVertexArray(),data=new Float32Array(vertices*7);
   let count=0;
   for(let i=nearToFar.length-1;i>=0;i--) {
     const j=nearToFar[i],row=profile(j),top=j<0?0:-380,last=row.length-4;
-    const vertex=(k,fall)=>{
+    // Compute the blend once per station, in estate coordinates. Both
+    // ends of a column must agree even when seen from the station road.
+    const share=k=>mountainWeight(j,k/last*tau);
+    const vertex=(k,fall,weight)=>{
       data[count++]=row[k];data[count++]=row[k+1]-fall;data[count++]=row[k+2];
-      data[count++]=j;data[count++]=fall;data[count++]=row[k+3];
+      data[count++]=j;data[count++]=fall;data[count++]=row[k+3];data[count++]=weight;
     };
-    if(count) vertex(0,top);
+    if(count) vertex(0,top*share(0),share(0));
     for(let k=0;k<row.length;k+=4) {
-      vertex(k,top);
-      vertex(k,row[k+1]+220);
+      const weight=share(k);
+      // Only the high ranges need triangles for summit cloud above them.
+      vertex(k,top*weight,weight);
+      vertex(k,row[k+1]+220,weight);
     }
-    if(i) vertex(last,row[last+1]+220);
+    if(i) vertex(last,row[last+1]+220,share(last));
   }
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
   for(let i=0;i<2;i++) {
     gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i,i?2:4,gl.FLOAT,false,24,i*16);
+    gl.vertexAttribPointer(i,i?3:4,gl.FLOAT,false,28,i*16);
   }
   gl.bindVertexArray(null);
   return (set,visibility,conditions,offset)=>{
@@ -288,7 +328,7 @@ export function ridgeRenderer(gl,program,commands) {
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    commands.drawArrays(gl.TRIANGLE_STRIP,0,count/6);
+    commands.drawArrays(gl.TRIANGLE_STRIP,0,count/7);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
@@ -297,7 +337,7 @@ export function ridgeRenderer(gl,program,commands) {
 
 // Reuse the same crests and ordinary depth buffer in the CPU fallback.
 // Reserve the finest sampling for the much narrower telescope view.
-export function softwareRidges(camera,weather,sky,project,p,buffer,rgb,tanHalfWidth) {
+export function softwareRidges(camera,weather,sky,project,p,buffer,rgb,tanHalfWidth,contrast) {
   const visibility=ridgeVisibility(camera.y,weather);
   if(visibility[0]<.005) return;
   const hills=hillVisibility(visibility);
@@ -306,6 +346,7 @@ export function softwareRidges(camera,weather,sky,project,p,buffer,rgb,tanHalfWi
   for(const j of nearToFar) {
     const a=j<0?hills[j+3]:visibility[j];
     if(a<.005) continue;
+    if(contrast) contrast[j+3]=a;
     const row=profile(j),stride=camera.scope?4:j<0?8:16;
     const base=[46,65,62+6*Math.max(j,0)];
     const dark=base.map((v,l)=>ambient[l]*([198,211,217][l]*(1-a)+a*v));
