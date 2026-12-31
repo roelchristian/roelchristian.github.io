@@ -74,7 +74,7 @@ assert.ok(canStand(61,-48.6));
 console.log(roads.length+' road traces, covered ways, house walls and loggias passed.');
 
 // Plate XVI and the lake circuit measured on XXVII.
-import {lakeCircuit} from '../src/parkroads.js';
+import {lakeCircuit,pleasureCircuit,northDrive,southDrive} from '../src/parkroads.js';
 import {bridges} from '../src/waterways.js';
 import {farmBuildings} from '../src/farmPlan.js';
 import {millBuildings} from '../src/mill.js';
@@ -83,7 +83,25 @@ import {fountainRadius,apronRadius} from '../src/fountain.js';
 assert.deepEqual(lakeCircuit[0],lakeCircuit.at(-1));
 const length=lakeCircuit.slice(1).reduce((s,[x,z],i)=>
   s+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
-assert.equal(Math.round(length),2053);
+assert.equal(Math.round(length),2114);
+assert.deepEqual(pleasureCircuit[0],pleasureCircuit.at(-1));
+for(const drive of [northDrive,southDrive]) {
+  const [x,z]=drive.at(-1);
+  assert.ok(pleasureCircuit.some(([a,b])=>a===x && b===z));
+}
+for(const line of [northDrive,southDrive,pleasureCircuit]) {
+  const levels=[];
+  for(let i=1,run=0;i<line.length;i++) {
+    const [x,z]=line[i-1],dx=line[i][0]-x,dz=line[i][1]-z,span=Math.hypot(dx,dz);
+    for(;run<span;run++) {
+      const a=x+dx*run/span,b=z+dz*run/span,h=ground(a,b);
+      assert.ok(canStand(a,b,true),'Carriage clearance at '+[a,b]);
+      if(levels.length>=12) assert.ok(Math.abs(h-levels.at(-12))<1.32,'Carriage grade at '+[a,b]);
+      levels.push(h);
+    }
+    run-=span;
+  }
+}
 for(const [i,[x,z,dx,dz,w,level=0]] of bridges.entries()) {
   assert.ok(canStand(x,z));
   // Plate XXVIII crowns the park arch 1.96 m above the stream.

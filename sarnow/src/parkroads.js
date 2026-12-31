@@ -5,7 +5,7 @@ export const parkRoads=[];
 
 // Interpolate through the surveyed forks and abutments. Limiting each
 // tangent to the shorter adjoining span keeps the bends inside the banks.
-function path(width,points,curved=true) {
+function path(width,points,curved=true,register=true) {
   const line=[];
   const distance=([u,v],[a,b])=>Math.hypot(u-a,v-b);
   const tangent=(a,b,c)=>{
@@ -22,7 +22,7 @@ function path(width,points,curved=true) {
     }
   }
   line.push(site(points.at(-1)));
-  parkRoads.push([line,width]);
+  if(register) parkRoads.push([line,width]);
   return line;
 }
 
@@ -38,16 +38,69 @@ const outlet=crossing(563,200,-.4,.9165);
 const deer=[489,872], ice=[592,708], west=[613,355];
 export const lakeCircuit=path(2.45,[
   fork,[643,566],landing,beach,[634,501],north,[649,425],[628,391],west,
-  [614,276],[606,238],[599,217],[593,209],...outlet,
-  [518,192],[487,196],[444,231],[377,301],[313,388],[288,409],
-  [253,415],[194,414],[168,418],...crossing(153,441,.998,.063),
+  [614,276],[611,238],[606,216],[598,207],...outlet,
+  [536,190],[518,187],[487,196],[444,231],[377,301],[313,388],[288,409],
+  [253,415],[205,397],[183,395],[165,400],[156,412],...crossing(153,441,.998,.063),
   [158,486],[185,514],[221,541],[241,571],[248,609],[246,658],
   [251,681],[282,700],[314,716],[321,731],[311,758],[285,786],
   [278,810],[283,833],[317,869],[326,894],[322,948],[329,973],
-  ...crossing(364,1012,.67,-.7424,6),[386,993],[395,967],[418,916],[438,897],
+  ...crossing(364,1012,.67,-.7424),[387,1028],[401,1027],[416,1015],[421,997],[419,975],[418,916],[438,897],
   deer,[514,841],[530,801],[541,763],[561,731],ice,[665,686],
   [682,665],[688,634],[682,602],fork
+],true,false);
+
+// Keep the enclosed shore below the Seehaus and the landings for walkers.
+// Elsewhere the promenade and drive share a single formation, including
+// the three surveyed crossings. Register each strip only once for the map,
+// planting clearances, the ground texture and the route planner.
+const plot=([x,z])=>[953-z*1.1,565+x*1.1];
+const indexAt=point=>{
+  const [x,z]=site(point);
+  return lakeCircuit.findIndex(([u,v])=>u===x&&v===z);
+};
+const a=indexAt(west),b=indexAt(ice);
+export const lakePromenade=[...lakeCircuit.slice(b,-1),...lakeCircuit.slice(0,a+1)];
+parkRoads.push([lakePromenade,2.45]);
+
+// The inland arc follows the shoulder, above the bathing place. Extra
+// end stations retain the incoming tangent on the common gravel.
+const northJoin=plot([-162,281]),southJoin=plot([97,223]);
+export const inlandArc=path(3.8,[
+  ice,plot([124,315]),plot([124,288]),plot([120,250]),southJoin,...[[70,216],[36,218],[2,215],
+    [-42,202],[-68,206],[-91,224],[-121,255]].map(plot),
+  northJoin,plot([-173,295]),plot([-183,305]),west
+],true,false);
+export const pleasureCircuit=[...lakeCircuit.slice(a,b),...inlandArc];
+parkRoads.push([pleasureCircuit,3.8]);
+
+// Common station with the return sweep, 49.1 m out from the Seehaus.
+// The southern passage shares the stable lane as far as the coach range,
+// then rounds the eastern edge of the deer walk, clear of the pavilion.
+const c=Math.cos(-.31),s=Math.sin(-.31);
+const seeHead=[-130-12.75*c+49.1*s,111.3-12.75*s-49.1*c];
+const yardHead=[74+14*Math.sin(Math.PI/4),-86+14*Math.cos(Math.PI/4)];
+export const northDrive=path(3.8,[
+  ...[seeHead,[-175,78],[-190,99],[-226,140],[-232,173],
+    [-214,203],[-201,244],[-185,268]].map(plot),northJoin
 ]);
+export const southDrive=path(3.8,[
+  ...[yardHead,[97,-76],[120,-76],[134,-71],[140,-58],[141,-38],
+    [150,-13],[164,9],[172,35],[164,68],[145,102],[145,136],
+    [160,176],[157,200],[139,217],[119,223]].map(plot),southJoin
+]);
+northDrive[0]=seeHead;
+southDrive[0]=yardHead;
+export const pleasureRoads=new Set([pleasureCircuit,northDrive,southDrive]);
+
+// Short grass-side passing places on the open reaches. The overlap is
+// confined to the same surface. No new centreline enters route finding.
+export const passingBays=new Set();
+for(const point of [[487,196],[253,415],[282,700],[418,916]]) {
+  const i=indexAt(point);
+  const bay=lakeCircuit.slice(i-3,i+4);
+  passingBays.add(bay);
+  parkRoads.push([bay,5.6]);
+}
 
 // From the existing Plate XVIII paths to the landing, grotto and lake house.
 const turn=[705,473], grove=[766.7,408], bend=[683,312];
@@ -83,7 +136,10 @@ export const leatWalk=path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8
   [632,159],[655,160],[676,167],lane,[742,197],bank]);
 export const millWalk=path(2,[[632,92],...crossing(669,121,.54,-.84),
   [696,135],[712,141],[724,155]]);
-export const millRoad=path(4.4,[turn,[715,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
+// Set the mill carts back from the crossing of the two pleasure walks.
+// The last 24 m towards the grotto are reserved for a little gravel path.
+export const millLink=path(1.8,[turn,[710,447]],false);
+export const millRoad=path(4.4,[[710,447],[715,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
   [788,127],[819,99],[867,107],[912,91],[943,68],[992,65]]);
 // Climb obliquely along the wooded shoulder beyond the mill. The first
 // station is common to the timber road on II.
@@ -99,7 +155,12 @@ const seeFork=[1161,432];
 export const seeTurn=site(seeFork),serviceTurn=site(split);
 export const limeDrive=path(6,[[995,22],[992,65],[1004,99],[1042,143],[1110,193],drive,[1215,300],
   [1225,337],[1217,375],[1187,409],seeFork,split]);
-path(5.4,[split,[1146,468],[1192,522],[1208,577],stable]);
+// Leave the avenue on the outside of its bend. The green wedge screens the stable wall.
+export function stableLane(start) {
+  const line=path(4.7,[plot(start),[1147,501],[1183,520],[1204,546],[1208,577],stable]);
+  line[0]=start;
+  return line;
+}
 export const orchardRoad=path(4.4,[[1125.7,661.8],[1130.1,660.7],stable],false);
 path(3.2,[[1129.43,613.51],[1136,616],[1136,657]],false);
 path(3.9,[[1069.18,704.04],[1109,723],[1124,742],[1124,757],[1175,770],farm,[1262,781]]);
@@ -113,4 +174,4 @@ path(2.1,[[1199.4,803],[1203.8,804.8]],false);
 const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);
 
 // Keep links across water and between walks at intermediate map scales.
-export const throughWalks=new Set([leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
+export const throughWalks=new Set([lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);

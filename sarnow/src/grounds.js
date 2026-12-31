@@ -32,9 +32,10 @@ function oval(x,z,rx,rz,width) {
 }
 // Carriage approach, turning circles and the branch across the north lawn.
 // Ease the turn into the court over the whole sweep. The upper fork,
-// the two branches, the gate piers and the oval keep their positions.
-walk(6,[serviceTurn,...[[1351,596],[1330,685],[1286,760],
+// now clear of the coal lane, leaves the gate piers and oval in place.
+const approachSweep=walk(6,[serviceTurn,...[[1351,596],[1330,685],[1286,760],
   [1235,809],[1174,840],[1068,840],[980,840]].map(fromPlate)],true);
+export const stableApproach=stableLane(approachSweep.find(([x])=>x>=-69));
 oval(0,courtOval.z,courtOval.rx,courtOval.rz,courtOval.width);
 road(3.6,[[870,840],[858,840]]);
 
@@ -73,7 +74,11 @@ function sweep(r) {
 // One fork north of the stable turning, clear of the carriage sweep.
 const branch=[seeTurn,[-138,-164],[-153,-146],...[[1240,245],[981,162]].map(fromPlate),
   east(2.655,108.489),east(-6.282,77.747),east(north,56),east(north,49.1),east(north,centre)];
-walk(width,branch,true);
+export const seeBranch=walk(width,branch,true);
+// The return arc and northern pleasure drive share a single surveyed
+// station. Restore it on the straight after rounding the approach.
+const seeJoin=east(north,49.1);
+seeBranch.splice(seeBranch.findIndex(([,z])=>z>seeJoin[1]),0,seeJoin);
 walk(width,arc(-straight,centre+2*radius,radius,Math.PI,1.5*Math.PI,24));
 walk(width,sweep(radius));
 const apron=[[-5.4,10.4],[5.4,10.4],[6.8,14.2],[10,18],[11.5,22],
@@ -87,21 +92,22 @@ export const turf=Array.from({length:81},(_,i)=>{
 });
 walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4)]);
 // Coal carts reach the stokehouse from the east, away from the garden path.
-// The stable lane and the coal lane share a single junction on the drive.
-const coalLane=walk(3.5,[serviceTurn,[-92,-149],
-  ...[[1120,473],[983,465]].map(fromPlate),[-85,-41],[-76.25,-28],[-76.25,-12]],true);
+// Lead deliveries off the side branch, behind the first belt of trees.
+const coalTurn=seeBranch.find(([,z])=>z>=-161);
+export const coalLane=walk(3.5,[coalTurn,[-126,-145],[-106,-138],[-99,-125],
+  ...[[1080,473],[983,465]].map(fromPlate),[-85,-41],[-76.25,-28],[-76.25,-12]],true);
 // Leave room for the cart to turn east of the boiler room. The barrow
 // lane narrows between the facing doors of the store and stokehouse.
 walk(2.24,[[-76.25,-12],[-76.25,3.5],[-76.25,12]]);
 walk(1.58,[[-79,3.5],[-76.25,3.5],[-74.5,3.5]]);
 walk(1.58,[[-83,3.5],[-86.1,3.5],[-86.1,12]]);
-const gardenTurn=coalLane.find(([,z])=>z>=-144);
+const gardenTurn=coalLane.find(([,z])=>z>=-127);
 // Shift the nursery lanes with the ranges. Keep the outer park junctions fixed.
 const nursery=point=>{
   const [x,z]=fromPlate(point);
   return [x-10.5,point[0]===719?12:z];
 };
-walk(2,[gardenTurn,[-75,-138],...[[1124,687],[950,682]].map(fromPlate),
+walk(2,[gardenTurn,[-78,-118],...[[1124,687],[950,682]].map(fromPlate),
   ...[[782,551],[719,535]].map(nursery)],true);
 walk(1.75,[...[[719,535],[714,508],[457,508]].map(nursery),...[[457,970],[712,970],[721,965],[721,946]].map(fromPlate)]);
 // One common line between the north stair and the gardener’s house.
@@ -137,13 +143,16 @@ for(const x of [-94.75,-80.8]) {
 }
 walk(1.4,[[-94.75,81.75],[-94.75,83.2],[-87.6,83.2]]);
 walk(1.4,[[-80.8,81.75],[-80.8,85.39]]);
-// Both through walks stay on level ground. Splay the front walk
-// locally so its full width clears the projecting entrance steps.
-const galleryApproach=[[-55.4,33.2],[-55.4,38.4],[-55.15,39.35],[-52.95,41.1],
-  [-52.75,41.6],[-52.75,43.6],[-51.75,45.5]];
-paved(2.1,[[-55.4,12],[-55.4,19]]);
-walk(2.1,[[-55.4,19],...galleryApproach,[-51.75,palmAxis],
-  ...galleryApproach.slice().reverse().map(([x,z])=>[x,2*palmAxis-z]),[-55.4,85.39]]);
+// One continuous pavement sweeps clear of the two seats and the perron.
+// Measure both verges and the mapped centre line from the same easing.
+export const palmWalkWidth=2.6;
+export function palmWalkX(z) {
+  const t=Math.max(0,Math.min(1,(Math.abs(z-palmAxis)-9.57)/2.1));
+  return -51.6-3.8*t*t*(3-2*t);
+}
+const frontage=[12,19,33.2,...Array.from({length:9},(_,i)=>39.33+2.1*i/8),45.6];
+paved(palmWalkWidth,[...frontage,51,...frontage.slice(1).reverse().map(z=>102-z),85.39]
+  .map(z=>[palmWalkX(z),z]));
 walk(1.6,[[-74.8,12],[-74.8,27.5],[-74.8,39.75],[-74.8,palmAxis],[-74.8,61.75],[-74.8,85.39]]);
 // A short apron joins the three west risers to the lake-side walk.
 paved(2.2,[[-65,palmAxis+32+1.04],[-65,85.39]]);
@@ -164,7 +173,9 @@ walk(2.25,[[0,17],[0,19.1]].map(p=>toHill(...p)));
 walk(2.1,[toHill(29,12.8),end]);
 const northLeg=walk(2.1,[lowerWalk[0],toHill(-33.8,44),toHill(-38.5,32),
   toHill(-38.5,20),toHill(-35,18.6),northEnd],true);
-const promenade=walk(2.25,[northEnd,toHill(0,19.1),end]);
+const promenade=walk(2.8,[northEnd,toHill(0,19.1),end]);
+// Width alone would invite a coach through the glasshouse or across the lake lawn.
+export const privateWalks=new Set([promenade,...[...galleryPaving,...northPaths].map(([line])=>line)]);
 const lawnLeg=walk(2.1,[end,toHill(40,19.1),toHill(49,18.2),
   ...[[367,580],[379,684]].map(fromPlate),[-17,115],[0,121]],true);
 // The breakfast terrace opens off the south steps. A narrower spur
@@ -216,11 +227,10 @@ road(1.95,[[813,992],[813,1008],[935,1008],[961,995]],false);
 road(1.95,[[856,1008],[856,1023]],false);
 road(2,[[934,1008],[934,1100],[948,1100],[948,1138],[1017,1155]],false);
 road(2,[[970,1131],[970,1140],[1004,1155]],false);
-walk(2,[[84,-76],[126.4,-76]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
-import {lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
+import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {approachRoads,coachTurn} from './approach.js';
 import {millPaths,millFences} from './mill.js';
 import {highRoad,highBridge,villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
@@ -230,6 +240,24 @@ export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,..
 export const fences=[...rails,...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
   valleyRoads,outRoads,edgeRoads,landRoads,[[crossing,.92],[spur,2.36]]);
+
+import {designate,parkCode} from './parkSurface.js';
+const dressed=new Set([...galleryPaving,...northPaths].map(([line])=>line));
+for(const [line,w] of paths) {
+  const [x,z]=line[0];
+  if(dressed.has(line) || w===roseWidth && (x===36.5 || line[0]===roseApproach[0])) designate(line,'flags');
+  else if(privateWalks.has(line)) designate(line,'garden');
+  else if(line===coalLane || line===yardRoad) designate(line,'setts',true);
+  else if(w>=3) designate(line,w>=4.5?'estate':'stone',true);
+  else if((x< -68 && x> -99 && z<84 && z>=-12) || (x>=44 && z<0)) designate(line,'brick');
+  else designate(line,'garden');
+}
+for(const [line,w] of parkRoads) {
+  if(line===limeDrive) designate(line,'estate',true);
+  else if(passingBays.has(line)) designate(line,'stone');
+  else if(pleasureRoads.has(line) || line===stableApproach || line===orchardRoad) designate(line,'stone',true);
+  else if(w<2.5) designate(line,'garden');
+}
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
@@ -413,7 +441,7 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   ctx.globalAlpha=1;
   for(const route of surfaces) {
     const [points,width]=route;
-    ctx.strokeStyle='rgb('+roadMaterial(route)+',0,0)';
+    ctx.strokeStyle='rgb('+parkCode(points,roadMaterial(route))+',0,0)';
     if(points===highRoad) {
       // Feather the gravel from the full road width to the clear deck.
       const [a,b,,,,,half]=highBridge;
@@ -456,7 +484,7 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
     for(const [x,z] of points) ctx.lineTo(x,z);
     ctx.fill();
   }
-  ctx.fillStyle='rgb('+finish.carriage+',0,0)';
+  ctx.fillStyle='rgb('+finish.drive+',0,0)';
   for(const outline of forecourt) fill(outline);
   ctx.globalCompositeOperation='destination-out';
   fill(turf);

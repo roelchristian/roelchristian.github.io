@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {roads,roadMaterial,roadMask,finish,gardenLink} from '../src/grounds.js';
-import {limeDrive,lakeCircuit,millRoad,orchardRoad} from '../src/parkroads.js';
+import {limeDrive,lakePromenade,millRoad,orchardRoad} from '../src/parkroads.js';
 import {approachRoads} from '../src/approach.js';
 import {highRoad,villageRoads} from '../src/villagePlan.js';
 import {timberRoad,upperRoad,lowerRoad} from '../src/valleyPlan.js';
@@ -13,7 +13,7 @@ for(const line of [approachRoads[0][0],limeDrive]) assert.equal(material(line),f
 for(const line of [highRoad,upperRoad,lowerRoad]) assert.equal(material(line),finish.village);
 for(const line of [timberRoad,orchardRoad,millRoad,approachRoads[4][0]])
   assert.equal(material(line),finish.carriage);
-for(const line of [lakeCircuit,gardenLink]) assert.equal(material(line),finish.foot);
+for(const line of [lakePromenade,gardenLink]) assert.equal(material(line),finish.foot);
 assert.equal(roadMaterial(hillRoads[0]),finish.carriage);
 for(const walk of hillRoads.slice(1)) assert.equal(roadMaterial(walk),finish.foot);
 for(const route of villageRoads) assert.equal(roadMaterial(route),route[1]<2.5?finish.foot:finish.village);
@@ -41,3 +41,17 @@ try {
 } finally {
   delete globalThis.document;
 }
+
+// Access rights follow the survey even on wide promenades and passing bays.
+import {privateWalks,coalLane,seeBranch,stableApproach} from '../src/grounds.js';
+import {pleasureRoads,passingBays} from '../src/parkroads.js';
+import {parkSurface,parkVehicle,parkCode} from '../src/parkSurface.js';
+assert.ok(seeBranch.includes(coalLane[0]));
+assert.ok(roads[0][0].includes(stableApproach[0]));
+assert.ok(Math.hypot(...stableApproach[0].map((a,i)=>a-limeDrive.at(-1)[i]))>25);
+for(const line of [...privateWalks,lakePromenade,...passingBays]) assert.equal(parkVehicle(line),false);
+for(const line of [...pleasureRoads,stableApproach,limeDrive,coalLane]) assert.equal(parkVehicle(line),true);
+for(const line of [...pleasureRoads,...passingBays]) assert.equal(parkSurface(line),'stone');
+const styles=new Map();
+for(const [line] of roads) if(parkSurface(line)) styles.set(parkSurface(line),parkCode(line));
+assert.equal(new Set(styles.values()).size,6);

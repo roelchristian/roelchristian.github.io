@@ -53,9 +53,9 @@ for(const [points,limit] of [[lakeCircuit,.12],[millRoad,.125],[timberApproach,.
     assert.ok(grade<limit,'Grade '+grade+' at '+at(d));
   }
 }
-// The Seehaus turns off once before the common stable and coal junction.
+// The Seehaus turns off once before the stable road, with coal deliveries off the side drive.
 assert.deepEqual(roads[3][0][0],seeTurn);
-assert.deepEqual(roads[7][0][0],serviceTurn);
+assert.ok(roads[3][0].includes(roads[7][0][0]));
 assert.deepEqual(limeDrive.at(-1),serviceTurn);
 assert.ok(!roads.some(([line])=>line.some(([x,z])=>Math.hypot(x+138,z+182)<6)));
 

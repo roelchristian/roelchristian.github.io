@@ -1,4 +1,7 @@
-import {districtCoach,villageStops} from './districtCoach.js';
+import {districtCoach,villageStops,measureCoach} from './districtCoach.js';
+import {bridges} from './waterways.js';
+import {seeBranch,cartRoad} from './grounds.js';
+import {northDrive,southDrive,pleasureCircuit} from './parkroads.js';
 import {districtSites} from './districtPlan.js';
 import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
@@ -63,6 +66,7 @@ for(let i=1;i<chain.length-1;i++) {
       (route[i][k]-route[i-1][k])/(chain[i]-chain[i-1]);
   }
 }
+const lakeBase=2**26;
 const stops=boardingPoints.map(s=>centre(s,false));
 const orderedStops=[...boardingPoints].sort((a,b)=>a-b);
 const anchors=[];
@@ -75,7 +79,37 @@ boardingPoints.push(...villageStops);
 stops.push(...Object.values(districtSites));
 const district=districtCoach(route,stops,boardingPoints);
 export const coachSpan=district.span;
+
+// Keep the excursion in its own chainage, so a parked coach, the map and
+// the post-road estimator can all sample different journeys concurrently.
+// Only measure the loop once, when it is first selected.
+let excursion;
+export function lakeSpan(){
+  if(!excursion){
+    function at(line,p) {
+      const i=line.findIndex(([x,z])=>Math.hypot(x-p[0],z-p[1])<.01);
+      if(i<0) throw Error('Disconnected lake carriage road at '+p);
+      return i;
+    }
+    const south=southDrive.at(-1),north=northDrive.at(-1);
+    const ring=pleasureCircuit.slice(0,-1),first=at(ring,south);
+    const lap=[...ring.slice(first),...ring.slice(0,first)];
+    // Enter from the south, make a complete circuit, then continue
+    // along the short eastern reach to the Seehaus branch and court.
+    // Only fillet the entrance and exit, leaving the through lap on axis.
+    const enter=[...south],leave=[...north];
+    const road=[drive.at(-1),...cartRoad.slice(0,at(cartRoad,southDrive[0])),
+      ...southDrive.slice(0,-1),enter,...lap.slice(1),...lap.slice(0,at(lap,north)),leave,
+      ...northDrive.slice(0,-1).reverse(),...seeBranch.slice(0,at(seeBranch,northDrive[0])).reverse(),
+      ...drive.slice(at(drive,seeBranch[0])+1)];
+    const forks=[cartRoad[0],southDrive[0],enter,leave,northDrive[0],seeBranch[0]];
+    excursion=measureCoach(road,lakeBase,[drive.at(-1)],forks);
+  }
+  return [lakeBase,excursion.end];
+}
+const tripAt=s=>s>lakeBase-128?excursion:district.trip(s);
 function centre(s,round) {
+  if(s>lakeBase-128)return excursion.sample(s);
   if(s>32000)return district.sample(s);
   if(s<=0) return route[0];
   if(s>=journeyLength) return route.at(-1);
@@ -152,9 +186,12 @@ export function roadLoad(s,dir,ground) {
   // Centring the curvature sample prevents an early surge at the apex.
   const before=carriagePoint(s-dir*4,dir),after=carriagePoint(s+dir*4,dir);
   const bend=wrap(after.heading-before.heading);
-  const bridge=!!crossingAt(x,z)||Math.abs(z+3800)<19 || (s>parkRamp-32 && s<parkRamp+15);
+  // Walk the pair across the three lake decks. Include the approach
+  // before the leading horses reach the boards and the rear axle clears.
+  const lakeDeck=s>=lakeBase-16 && bridges.some(([a,b],i)=>i<3 && (x-a)**2+(z-b)**2<16**2);
+  const bridge=lakeDeck||!!crossingAt(x,z)||Math.abs(z+3800)<19 || (s>parkRamp-32 && s<parkRamp+15);
   const town=villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || Math.abs(z+6320)<115 ||
-    (x< -510 && z> -350) || s<65 || Math.abs(z+9600)<85;
+    (x< -510 && z> -350) || s<65 || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   return {grade,bend,bridge,town};
 }
 
@@ -337,6 +374,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   });
   const gait=button('coach-gait'),mode=button('coach-mode'),more=button('coach-more'),next=button('coach-next');
   const rejoin=button('carriage-destination');
+  const lake=button('carriage-destination');
+  lake.onclick=()=>departTo(0,automatic,true,true);
+  const lakeName=()=>({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
   const places=boardingPoints.map((_,i)=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(i,automatic,true);
@@ -394,12 +434,14 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     last=key;
     const w=local(),p=copy();
     panel.className='context-action '+(c?'driving':'choosing');
-    panel.setAttribute('aria-label',c?w.coach+' · '+w.to[c.index]:w.coach);
+    lake.hidden=!!c || stop!==0;
+    lake.textContent=lakeName();
+    panel.setAttribute('aria-label',c?w.coach+' · '+(c.lake?lakeName():w.to[c.index]):w.coach);
     close.hidden=!!c;
     close.title=w.close;
     close.setAttribute('aria-label',w.close);
     rejoin.hidden=!!c||!canResume();
-    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+w.stops[parking.index];
+    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake?lakeName():w.stops[parking.index]);
     // Keep the two nearest connections first, with through destinations below.
     const [previous,following]=stop>=7
       ?[[0,1],[2,9],[8,10],[9,8],[1,4]][stop-7]
@@ -421,7 +463,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     });
     distance.hidden=pauseButton.hidden=more.hidden=gait.hidden=!c;
     speed.hidden=leave.hidden=!c||(optIn&&!expanded);
-    next.hidden=!c||!expanded;
+    next.hidden=!c||!expanded||c.lake;
     if(!optIn) gait.hidden=more.hidden=true;
     pauseButton.setAttribute('data-paused',String(!!c?.paused));
     pauseButton.title=c?.paused?w.resume:w.pause;
@@ -445,18 +487,20 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const c=camera.carriage;
     if(!c) return;
     const {s,index,auto,dir,heading}=c;
-    parking=arrived||!retain?null:{s,terminus:c.terminus,index,auto,dir,heading,x:camera.x,z:camera.z};
+    parking=arrived||!retain?null:{s,terminus:c.terminus,lake:c.lake,index,auto,dir,heading,x:camera.x,z:camera.z};
     camera.carriage=null;
     panel.className='context-action';
     camera.y=ground(camera.x,camera.z)+1.69;
     sync();
     document.dispatchEvent?.(new CustomEvent('coachend',{detail:{arrived,index,auto,discard:!retain}}));
   }
-  function boardAt(s,index,auto,resumed){
+  function boardAt(s,index,auto,resumed,lake=false){
     let target=boardingPoints[index];
-    if(!Number.isInteger(index)||target===undefined||s===target) return false;
-    if(!resumed)[s,target]=coachSpan(boardingPoints.indexOf(s),index);
-    else if(district.trip(s))target=parking.terminus;
+    if(!Number.isInteger(index)||target===undefined||(!lake&&s===target)) return false;
+    if(!resumed){
+      if(lake && (s!==0 || index!==0)) return false;
+      [s,target]=lake?lakeSpan():coachSpan(boardingPoints.indexOf(s),index);
+    } else if(tripAt(s))target=parking.terminus;
     const dir=Math.sign(target-s);
     automatic=auto;
     expanded=false;
@@ -464,7 +508,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     summon=null;
     camera.waitingCoach=null;
     board.hidden=true;
-    camera.carriage={s,origin:s,index,auto,pace,velocity:0,target,terminus:target,dir,heading:carriagePoint(s,dir).heading,
+    camera.carriage={s,origin:s,index,auto,lake,pace,velocity:0,target,terminus:target,dir,heading:carriagePoint(s,dir).heading,
       phase:0,slope:0,rate:auto?rates[choice]:1,paused:false,cyclePace:()=>changePace(1)};
     camera.yaw=camera.carriage.heading;
     camera.pitch=-.22;
@@ -474,17 +518,17 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     last='';
     step(0,true,false,false);
     remember();
-    document.dispatchEvent?.(new CustomEvent('coachstart',{detail:{index,auto,resumed}}));
+    document.dispatchEvent?.(new CustomEvent('coachstart',{detail:{index,auto,resumed,lake}}));
     return true;
   }
-  function departTo(index,auto=automatic,connections=false){
+  function departTo(index,auto=automatic,connections=false,lake=false){
     stop=nearby();
-    if(stop<0||!boardAt(boardingPoints[stop],index,auto,false)) return false;
+    if(stop<0||!boardAt(boardingPoints[stop],index,auto,false,lake)) return false;
     camera.carriage.connections=connections;
     return true;
   }
   function resume(){
-    return canResume()&&boardAt(parking.s,parking.index,parking.auto,true);
+    return canResume()&&boardAt(parking.s,parking.index,parking.auto,true,parking.lake);
   }
   function interact(){
     if(camera.carriage) {exit();return true;}
@@ -524,7 +568,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   next.onclick=()=>{
     const c=camera.carriage;
     // Keep the original terminus and bring the team to rest at the next stop.
-    const ahead=(district.trip(c.s)?.halts.map(h=>h.s)??orderedStops).filter(s=>(s-c.s)*c.dir>0);
+    const ahead=(tripAt(c.s)?.halts.map(h=>h.s)??orderedStops).filter(s=>(s-c.s)*c.dir>0);
     c.target=c.dir>0?ahead[0]:ahead.at(-1);
     expanded=false;
     labels();
@@ -547,7 +591,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const prompt=!held&&!choosing()&&!camera.mapRoute&&(i>=0||resumeHere)&&!(i===0&&summon);
     if(board.hidden===prompt) board.hidden=!prompt;
     if(prompt) {
-      const text=resumeHere?copy()[6]+' · '+local().stops[parking.index]:copy()[2];
+      const text=resumeHere?copy()[6]+' · '+(parking.lake?lakeName():local().stops[parking.index]):copy()[2];
       if(board.textContent!==text) board.textContent=text;
     }
     if(locked()) {camera.waitingCoach=null;return;}
@@ -632,14 +676,14 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       let seconds=0;
       for(let i=first;i<profile.length;i++)seconds+=1/roadSpeed(profile[i],c.pace,weather);
       const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
-      const name=local().stops[district.trip(c.s)?.halts.find(h=>h.s===c.target)?.index??boardingPoints.indexOf(c.target)];
+      const name=c.lake?lakeName():local().stops[tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index??boardingPoints.indexOf(c.target)];
       const detail=expanded||!optIn?[(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h',(grade>0?'+':'')+grade+'%']:
         !c.auto&&!c.paused&&!c.velocity?[copy()[3]]:[minutes+' min'];
       const readout=name+' · '+[d,...detail].join(' · ').replaceAll('.',separator);
       if(distance.textContent!==readout) distance.textContent=readout;
     }
     if(c.target===c.s){
-      camera.yaw=district.trip(c.s)?c.heading:c.target===0?Math.PI:c.target===journeyLength?0:-Math.PI/2;
+      camera.yaw=tripAt(c.s)?c.heading:c.target===0?Math.PI:c.target===journeyLength?0:-Math.PI/2;
       camera.pitch=c.target===journeyLength?.135:c.target===stages[4]?.29:.045;
       exit(true,c.target===c.terminus);
       if(c.connections&&optIn&&c.target===c.terminus) choose();

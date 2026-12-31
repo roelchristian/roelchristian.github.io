@@ -6,7 +6,9 @@ import {regionRoutes} from './regionPlan.js';
 import {hillRoads} from './hillWalk.js';
 import {roads} from './grounds.js';
 import {approachRoads} from './approach.js';
-import {limeDrive,lakeCircuit} from './parkroads.js';
+import {limeDrive} from './parkroads.js';
+import {parkVehicle} from './parkSurface.js';
+import {passingBays} from './parkroads.js';
 import {civicPaths} from './civic.js';
 
 // IV, XVI and XVIII trace successive parts of the same six-metre drive.
@@ -21,9 +23,9 @@ export const roadRoutes=[
 for(const route of roads) {
   const [points,width]=route;
   if(points===approach || points===limeDrive || points===court) continue;
-  // The broad standings by the well are gravel aprons. Leave garden walks
-  // and footpaths to the rider, retaining the 2.45 m circuit round the lake.
-  if(civicPaths.includes(route) || (width<2.5 && points!==lakeCircuit)) continue;
+  // A broad flagged promenade is still a pedestrian walk. Only capture
+  // the surveyed pleasure drive, never the narrower lakeside footway.
+  if(civicPaths.includes(route) || passingBays.has(points) || !(parkVehicle(points,width) ?? width>=2.5)) continue;
   // Ignore short door aprons, such as the three metres to the palace steps.
   const [x,z]=points[0];
   if(points.every(([u,v])=>Math.hypot(u-x,v-z)<width)) continue;

@@ -53,7 +53,7 @@ function network(spine,stops){
     return path.reverse();
   };
 }
-function measure(path,base,stops){
+export function measureCoach(path,base,stops,turns=junctions){
   const points=[],s=[],halts=[];
   function add(p){
     const d=points.length?dist(points.at(-1),p):0;
@@ -64,7 +64,7 @@ function measure(path,base,stops){
   // leaves that line, keep the surveyed junction and replace just the
   // last few metres of the old bend with the tangent of the new turn.
   const pin=p=>stops.findIndex(q=>dist(q,p)<.01);
-  const forks=path.filter(p=>junctions.includes(p));
+  const forks=path.filter(p=>turns.includes(p));
   const route=path.filter(p=>forks.includes(p)||pin(p)!==-1||!forks.some(q=>dist(p,q)<9));
   for(let i=0;i<route.length;i++){
     const a=route[i-1],p=route[i],b=route[i+1],index=pin(p);
@@ -110,7 +110,7 @@ export function districtCoach(spine,stops,boarding){
     const i=Math.min(a,b),j=Math.max(a,b),id=10+i*stops.length+j,base=id*stride;
     if(!trips.has(id)){
       shortest??=network(spine,stops);
-      trips.set(id,measure(shortest(i,j),base,stops));
+      trips.set(id,measureCoach(shortest(i,j),base,stops));
     }
     const end=trips.get(id).end;
     return a===i?[base,end]:[end,base];

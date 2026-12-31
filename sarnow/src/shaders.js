@@ -1137,6 +1137,7 @@ void main(){
     float wear=wearAt(pos.xz+vec2(grit,-grit)*.093);
     vec3 kind=roadTypes(lane,central,walk);
     vec3 gravel=roadColour(kind,forest,walk)-vec3(.118,.105,.088)*smoothstep(.27,.86,abs(wear))*(.84+.73*grit);
+    gravel=parkPaving(gravel,lane,central,pos.xz,length(view));
     gravel=roadFinishAt(pos.xz,length(view),forest,wear,path,gravel,kind,central);
     if(courtEdge<30. && hill>.01)
       gravel=mix(gravel,vec3(.61,.537,.419)+.12*grit+.065*(noise(pos.xz*23.)-.5),.76*hill);
@@ -1150,6 +1151,8 @@ void main(){
     if(interior.w==0. && (pos.x< -408. || (pos.x>0. && pos.z< -58.)))
       pools=roadPools(pos,length(view),N.y,path,wear,grit);
     snow=1.-.65*path;
+    if(cycle.w>0. && central>.99 && lane.r>.2)
+      snow*=1.-.64*path*householdPath(lane);
   } else if(t==38.) {
     woods=regionalWoods(pos,pigment.rgb);
     if(pos.z< -3400. && pigment.b>.6) base=cropColour(pigment.rgb,pos.xz,length(view));
@@ -1265,7 +1268,7 @@ void main(){
   float type=round(pigment.a);
   float snow=cycle.w;
   float wetness=interior.w==0.?weatherFx.y:0.;
-  float pools=0.,pathCover=0.,glassFilm=0.;
+  float pools=0.,pathCover=0.,glassFilm=0.,cleared=0.;
   float tex=noise((pos.xz+pos.y*vec2(.37,.63))*13.)-.5;
   // Work in the Seehaus axes for the joint courses, paving and folded
   // roof sheets, and leave the actual world-space light direction intact.
@@ -1325,6 +1328,7 @@ void main(){
       vec2 drift=vec2(blade,swath)*.38+vec2(swath,tex)*.21;
       vec2 surface=texture(lanes,atlas+drift/1600.).rg;
       float drive=mix(track,surface.r,edge);
+      if(snow>0. && edge>.99 && surface.r>.2) cleared=householdPath(surface);
       vec2 verge=vec2(tex,grass)*.065+vec2(swath,blade)*.036;
       drive=mix(drive,texture(walks,(site+verge)/216.+.5).r,nearHouse);
       vec2 canopyShift=sun.xz*(4./(1600.*max(.42,sun.y)));
@@ -1435,6 +1439,7 @@ void main(){
         gravel=mix(gravel,vec3(.43,.343,.233)+.08*swath-.23*damp,mud*.83);
         pathCover=clamp(pathCover+.21*mud+.085*shoulder*blade,0.,1.);
       }
+      gravel=parkPaving(gravel,surface,edge,pos.xz,d);
       gravel=roadFinishAt(pos.xz,d,forest,max(sweepWear,abs(wear)),pathCover,gravel,kind,edge);
       float turf=(1.-forest)*(1.-parcel.a+.85*meadow)*(1.-pathCover);
       base=turfDetail(base,pos.xz,d,turf);
@@ -2120,7 +2125,7 @@ void main(){
       exposed=(.43+.5*abs(N.y))*smoothstep(.58,1.04,rime);
     }
     float roadPack=smoothstep(.28,.96,snow+.37*(drift-.5))*(1.-.45*weatherFx.y);
-    float swept=drive?.54*roadPack:1.-(1.-.44*roadPack)*pathCover;
+    float swept=drive?.54*roadPack:1.-(1.-(.44-.28*cleared)*roadPack)*pathCover;
     vec3 crust=vec3(.85,.877,.903)+.11*(drift-.5)+.047*tex;
     base=mix(base,crust,cover*exposed*swept);
     if(!hedge && interior.w==0.) base=pressedSnow(base,pos.xz,cover*swept);

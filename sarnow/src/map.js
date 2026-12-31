@@ -1,7 +1,7 @@
 import {CASTLE,lanternRadii,summitWalks,ruinWalls,postern} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
-import {carriagePoint} from './carriage.js';
+import {carriagePoint,lakeSpan} from './carriage.js';
 import {northernField} from './landUse.js';
 import {townViews,churchWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCrossing,roomPlan,X as stationX,Z as stationZ} from './stationPlan.js';
@@ -25,7 +25,8 @@ import {BELWEDER} from './hillPlan.js';
 import {groveGroups} from './parkGroves.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
-import {throughWalks} from './parkroads.js';
+import {throughWalks,pleasureRoads} from './parkroads.js';
+import {parkSurface,parkVehicle} from './parkSurface.js';
 import {hillViews,hillRoads,summitTurn} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
@@ -71,12 +72,14 @@ export function heading(yaw) {
 const palettes={
   light:{
     paper:'#ebefe6',ink:'#697d70',lakeInk:'#528798',water:'#8fc8d9',shallows:'#d2f0ef',ice:'#d7e8ed',lawn:'#c8ddba',
+    park:{flags:'#ede4ce',setts:'#c2bfba',estate:'#fff9f1',garden:'#ecd3a9',brick:'#ce9379',stone:'#d3b996'},
     wall:'#88786c',gravel:'#fffefa',wood:'#dae7d4',verge:'#ac9978',bridge:'#765234',deck:'#f3dcb3',highway:'#f3d4a6',drive:'#fffdf6',track:'#f8ebd4',footway:'#ede2cc',path:'#927d61',
     fence:'#736448',roof:'#aa9888',house:'#b6a99c',glass:'#9ebbb2',hedge:'#a6be9b',
     rose:'#e4b7ad',contour:'#a18a65a6',route:'#25617b',stone:'#ab9a70',dot:'#176853',arrow:'#196be3',halo:'#ffffff'
   },
   dark:{
     paper:'#303236',ink:'#616469',lakeInk:'#79acba',water:'#305975',shallows:'#68a5b8',ice:'#8196a6',lawn:'#515c53',
+    park:{flags:'#cbc0a7',setts:'#a2a4ab',estate:'#e6dbbd',garden:'#c9ac84',brick:'#b77862',stone:'#ad9175'},
     wall:'#d3c6b8',gravel:'#858990',wood:'#3b4141',verge:'#242325',bridge:'#f2c58a',deck:'#9d8467',highway:'#edce92',drive:'#dfd8c7',track:'#b3aa99',footway:'#a39681',path:'#b9ab93',
     fence:'#797c80',roof:'#b4a79a',house:'#aba299',glass:'#79959e',hedge:'#829088',
     rose:'#ba9092',contour:'#c6b9a487',route:'#99d6ff',stone:'#99938b',dot:'#e0e4eb',arrow:'#81bdff',halo:'#1d1f23'
@@ -204,7 +207,7 @@ export function matches(query) {
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
-      i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
+      i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat pleasure drive lake circuit przejażdżka wokół jeziora seerundfahrt':'',i===5?'Seehaus':''];
     if(names.some(name=>name && normalise(name).includes(q))) partial.push(i);
   });
   return exact.concat(roomMatches(q),partial);
@@ -229,10 +232,12 @@ function drawRoads(ctx,centre,scale) {
     const paving=new Set([...galleryPaving,...northPaths].map(([line])=>line));
     for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes,...districtRoutes,...sideRoads]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
-      const paved=paving.has(points);
-      const through=paved || summit.has(points) || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
-      const key=(through?-width:width)+'/'+material+(paved?'/stone':'');
-      if(!roadPaths.has(key)) roadPaths.set(key,{width,through,material,paved,path:new Path2D()});
+      const surface=parkSurface(points,width),pleasure=pleasureRoads.has(points);
+      const foot=points===walk || !(parkVehicle(points,width) ?? width>=2.5);
+      const paved=surface==='flags'||surface==='setts'||surface==='brick'||paving.has(points);
+      const through=pleasure || paved || summit.has(points) || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
+      const key=(through?-width:width)+'/'+material+(paved?'/stone':'')+'/'+surface+'/'+pleasure+'/'+foot;
+      if(!roadPaths.has(key)) roadPaths.set(key,{width,through,material,paved,surface,pleasure,foot,path:new Path2D()});
       const {path}=roadPaths.get(key);
       path.moveTo(-points[0][1],points[0][0]);
       for(let i=1;i<points.length;i++) path.lineTo(-points[i][1],points[i][0]);
@@ -252,19 +257,18 @@ function drawRoads(ctx,centre,scale) {
   // Let paths recede before the carriage roads. Lay the verges first
   // so there is no line across the mouth of a side turning.
   for(const outline of [true,false]) {
-    for(const {width,path,through,material,paved} of roadPaths) {
-      const foot=width<2.5;
+    for(const {width,path,through,material,paved,surface,pleasure,foot} of roadPaths) {
       if(scale<.15 && width<2.45) continue;
       if(scale<.45 && width<2.1 && !through) continue;
-      const minimum=material===finish.drive?3.6:width>=7?3.4:width>=5?2.7:width>=3.5?2:foot?1.1:1.55;
+      const minimum=pleasure?2.75:material===finish.drive?3.6:width>=7?3.4:width>=5?2.7:width>=3.5?2:foot?1.1:1.55;
       const pixels=Math.max(minimum*pen,width*scale);
       const fine=foot && pixels<1.8;
       if(outline && fine) continue;
       ctx.lineWidth=(pixels+(outline?pen*(foot?.94:1.52):0))/scale;
-      const fill=paved?colours().deck:material===finish.drive?drive:material===finish.village?highway:
+      const fill=surface?colours().park[surface]:paved?colours().deck:material===finish.drive?drive:material===finish.village?highway:
         material===finish.foot?footway:width>8?gravel:track;
       ctx.strokeStyle=outline?verge:fine && !paved?trail:fill;
-      if(material===finish.foot && !through && scale>.58) {
+      if(!surface && material===finish.foot && !through && scale>.58) {
         ctx.setLineDash([3/scale,2/scale]);
         ctx.stroke(path);
         ctx.setLineDash([]);
@@ -599,7 +603,7 @@ export function travelSpan(camera,survey,building,room='') {
 
 // Never retain the full 15 km road for a moving inset. Only the nearby
 // bends are visible there, with the final point supplying the edge arrow.
-let coachLine;
+let coachLine,lakeGuide;
 function driveGuide(c,full) {
   const key=[full,c.target,c.dir,Math.floor(c.s/4)].join('/');
   if(coachLine?.key===key) return coachLine;
@@ -608,6 +612,23 @@ function driveGuide(c,full) {
   function append(s) {
     const {x,z}=carriagePoint(s,c.dir);
     points.push([x,z]);
+  }
+  // The loop returns to the starting point. Cache its samples once and
+  // keep the destination arrow separate from the clipped inset stroke,
+  // otherwise the map would draw a shortcut straight across the lake.
+  if(c.lake){
+    const end=carriagePoint(c.target,c.dir);
+    if(!lakeGuide){
+      lakeGuide=[];
+      const [start]=lakeSpan();
+      for(let s=c.target;s>=start;s-=3){
+        const {x,z}=carriagePoint(s,c.dir);
+        lakeGuide.push([x,z]);
+      }
+    }
+    append(c.s);
+    for(let i=Math.ceil(length/3)-1;i>=0 && length-3*i<=limit;i--) points.push(lakeGuide[i]);
+    return coachLine={key,points,terminus:end};
   }
   for(let d=0;d<limit;d+=full?12:5) append(c.s+c.dir*d);
   append(c.target);
@@ -631,7 +652,7 @@ function wayfinding(ctx,camera,point,w,h,full,building,elevation) {
     ctx.strokeStyle=ink;ctx.stroke();ctx.setLineDash([]);
   }
   const last=route?.points?.at(-1);
-  const target=home?{x:0,z:0}:last?{x:last[0],z:last[1]}:route.target;
+  const target=home?{x:0,z:0}:route.terminus??(last?{x:last[0],z:last[1]}:route.target);
   if(target) {
     const [a,b]=point(target.x,target.z);
     const k=Math.max(Math.abs(a)/(w/2-10),Math.abs(b)/(h/2-10));
@@ -1681,7 +1702,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     card.hidden=false;
     card.querySelector('strong').textContent=nameOf(v);
     card.querySelector('small').textContent=v.floor?t(v.floor):i===destinations.length?'':t(region(i).replace(/^./,c=>c.toUpperCase()));
-    const first=prepare(v,preferred,lastSurvey,i===destinations.length);
+    const first=prepare(v,preferred,lastSurvey,i===destinations.length,i===3);
     preview=null;
     if(v.inPalace && (!camera.inPalace || palaceLevel(camera.palaceRise)!==v.level)) {
       const view={...v,isFloorPreview:true};

@@ -4,7 +4,7 @@ import {buildOrangery,buildGlass} from '../src/orangery-detail.js';
 import {perron,setGardenDay,doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
 import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
 import {matches} from '../src/map.js';
-import {gardenFlags,roads} from '../src/grounds.js';
+import {gardenFlags,roads,privateWalks,palmWalkX} from '../src/grounds.js';
 import {frontageBeds,esplanadeWalk,esplanadeSeats,esplanadeUrns,esplanadeYews,orangeTubs} from '../src/garden-detail.js';
 import {localMesh} from '../src/mesh.js';
 import {resumePosition} from '../src/tourState.js';
@@ -137,7 +137,10 @@ for(const side of [-1,1]) for(let j=0;j<60;j++) {
   assert(canStand(-55.5,z));
   assert(Math.abs(ground(-55.5,z)-ground(-55.5,z-side*.025))<=.121);
 }
-const [promenade,width]=roads.find(([path])=>path.some(([x,z])=>x===-51.75 && z===51));
+const [promenade,width]=roads.find(([path])=>path.some(([x,z])=>x===palmWalkX(51) && z===51));
+assert.equal(width,2.6);
+assert(privateWalks.has(promenade));
+assert(Math.abs(palmWalkX(51)-width/2-(perron.x+perron.depth))<1e-5);
 for(let i=1;i<promenade.length;i++){
   const [x,z]=promenade[i-1],[u,v]=promenade[i],length=Math.hypot(x-u,z-v);
   for(let j=0;j<=100;j++) for(const k of [-width/2,0,width/2])

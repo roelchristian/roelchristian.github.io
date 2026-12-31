@@ -1,7 +1,7 @@
 import {districtViews} from './districtVillages.js';
 import {planRoute} from './mapRoutes.js';
 import {ground} from './estate.js';
-import {boardingPoints as stages,carriagePoint,boardingRadius,coachSpan,roadLoad,roadSpeed} from './carriage.js';
+import {boardingPoints as stages,carriagePoint,boardingRadius,coachSpan,lakeSpan,roadLoad,roadSpeed} from './carriage.js';
 import {t} from './i18n.js';
 
 const names=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn',...districtViews.map(v=>v.label)];
@@ -59,12 +59,19 @@ function driveSeconds(camera,start,end) {
   }
   return seconds;
 }
-export function itinerary(camera,target,mode) {
+export function itinerary(camera,target,mode,lakeRide=false) {
   if(mode!=='coach') {
     const leg=measure({...camera,mounted:mode==='horse'},target);
     return {...leg,minutes:leg.metres/travelSpeed(camera,mode)/60};
   }
-  const first=access(camera),last=access(target,true),from=first.i,to=last.i;
+  const first=access(camera),from=first.i;
+  if(lakeRide && from===0){
+    const [start,end]=lakeSpan(),drive=end-start,approach=first.metres;
+    const seconds=approach/travelSpeed(camera,camera.mounted?'horse':'foot')+driveSeconds(camera,start,end);
+    return {from,to:0,lake:true,approach,drive,onward:0,metres:drive+approach,
+      minutes:seconds/60,bearing:!!first.bearing};
+  }
+  const last=access(target,true),to=last.i;
   const [start,end]=coachSpan(from,to);
   const approach=first.metres,onward=last.metres,drive=Math.abs(end-start);
   const seconds=approach/travelSpeed(camera,camera.mounted?'horse':'foot')+
@@ -90,7 +97,7 @@ export function planner(card,camera,close) {
   nav.before(modes,summary);
   nav.after(actions);
   const buttons={},labels={foot:'On foot',horse:'Horseback',coach:'Carriage'};
-  let mode,target,automatic=false,cache,survey;
+  let mode,target,automatic=false,cache,survey,lakeRide;
   for(const key of Object.keys(labels)) {
     const b=buttons[key]=document.createElement('button');
     b.id='plan-'+key;
@@ -98,9 +105,9 @@ export function planner(card,camera,close) {
     modes.append(b);
   }
   function render() {
-    const leg=cache[mode]??=itinerary(camera,target,mode);
+    const leg=cache[mode]??=itinerary(camera,target,mode,lakeRide);
     for(const [key,b] of Object.entries(buttons)) b.setAttribute('aria-pressed',String(key===mode));
-    const localTrip=mode==='coach' && leg.from===leg.to;
+    const localTrip=mode==='coach' && !leg.lake && leg.from===leg.to;
     const unavailable=!!camera.boat || survey || leg.bearing;
     const guided=automatic && !unavailable;
     auto.disabled=unavailable;
@@ -109,19 +116,20 @@ export function planner(card,camera,close) {
     begin.disabled=localTrip;
     const mins=Math.max(1,Math.ceil(leg.minutes));
     const estimate=metres(leg.metres)+' · ≈ '+mins+' min';
-    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
+    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',leg.lake?[t('Court'),t('Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
       leg.onward>4?t('On foot')+' '+metres(leg.onward):'']:[];
     summary.textContent=localTrip?local('Same stop. Choose another mode.','Ten sam przystanek. Zmień środek podróży.','Gleiche Haltestelle. Andere Reiseart wählen.'):
       [estimate,...parts,leg.bearing?t('Bearing only'):''].filter(Boolean).join(' · ');
     begin.onclick=()=>{
       try { localStorage.setItem('sarnow.journey.auto',guided?'1':'0'); } catch {}
-      emit('beginjourney',{target,mode,auto:guided,...leg});
+      emit('beginjourney',{target:leg.lake?stops[0]:target,mode,auto:guided,...leg});
       close();
     };
   }
   own.onclick=()=>{automatic=false;render();};
   auto.onclick=()=>{automatic=true;render();};
-  return (v,preferred,lastSurvey,custom)=>{
+  return (v,preferred,lastSurvey,custom,lake=false)=>{
+    lakeRide=lake;
     try {automatic=localStorage.getItem('sarnow.journey.auto')==='1';} catch {}
     target=v;
     cache={};

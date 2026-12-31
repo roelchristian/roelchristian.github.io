@@ -2,7 +2,7 @@
 // separate wheel marks. Store only occupied 20 m squares in B/A of
 // woodFloor. The first 122 rows are a directory. Each tile has one
 // sample beyond every edge, so bilinear filtering crosses joins cleanly.
-import {roads} from './grounds.js';
+import {roads,privateWalks} from './grounds.js';
 import {hillRoads} from './hillWalk.js';
 const side=1024,rows=122,across=352,pitch=16,columns=Math.floor(side/pitch);
 const cell=20,step=cell/(pitch-2),offset=across*cell/2;
@@ -38,7 +38,7 @@ export function roadSheet(forest) {
     }
   }
   for(const [line,width] of lines) {
-    if(width<2.8 || width>8) continue;
+    if(privateWalks.has(line) || width<2.8 || width>8) continue;
     for(let n=1;n<line.length;n++) {
       const [x,z]=line[n-1],[u,v]=line[n],dx=u-x,dz=v-z,len2=dx*dx+dz*dz;
       if(len2<.0001) continue;
@@ -115,6 +115,31 @@ vec3 roadColour(vec3 kind,float forest,float walk) {
   vec3 path=mix(vec3(.55,.428,.277),vec3(.70,.605,.444),walk);
   return track*(1.-kind.x-kind.y-kind.z)+vec3(.727,.659,.551)*kind.x
         +vec3(.494,.387,.29)*kind.y+path*kind.z;
+}
+// Read the existing premultiplied finish channel. No extra atlas, texture
+// samples or geometry per brick. Let joints disappear before they alias.
+// Keep the flagged family walks and the household service ways swept.
+float householdPath(vec2 lane) {
+  float code=255.*lane.g/lane.r;
+  return (abs(code-65.)<6. || abs(code-86.)<6. || abs(code-202.)<7.)?1.:0.;
+}
+vec3 parkPaving(vec3 base,vec2 lane,float local,vec2 p,float d) {
+  if(local<.99 || lane.r<.1) return base;
+  float code=255.*lane.g/lane.r;
+  if(abs(code-34.)<7.) return mix(base,vec3(.757,.663,.503),.89);
+  if(abs(code-133.)<7.) return mix(base,vec3(.609,.552,.472),.8);
+  bool flag=abs(code-65.)<6., brick=abs(code-86.)<6.;
+  if(!flag && !brick && abs(code-202.)>=7.) return base;
+  vec3 stone=flag?vec3(.745,.688,.59):brick?vec3(.568,.337,.233):vec3(.452,.439,.422);
+  if(d<20.) {
+    vec2 cell=p/(flag?vec2(.81,.56):brick?vec2(.264,.132):vec2(.225,.163));
+    cell.x+=.5*mod(floor(cell.y),2.);
+    vec2 rim=abs(fract(cell)-.5);
+    float joint=smoothstep(.427,.499,max(rim.x,rim.y));
+    stone+=(1.-smoothstep(6.,20.,d))*(.095*(fract(dot(floor(cell),vec2(.613,.379)))-.5)
+        -joint*(.105+.035*weatherFx.y));
+  }
+  return stone;
 }
 vec3 roadFinishAt(vec2 p,float d,float forest,float wear,inout float path,vec3 colour,vec3 kind,float central) {
   if(path<.006 || d>225.) return colour;

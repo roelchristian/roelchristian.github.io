@@ -14,6 +14,8 @@ import {islandDeck,islandPier} from './island.js';
 import {boathouseHome} from './landing.js';
 import {boatClear} from './rowing.js';
 import {roads} from './grounds.js';
+import {parkVehicle} from './parkSurface.js';
+import {passingBays} from './parkroads.js';
 import {northPaths} from './northWalk.js';
 import {esplanadeWalk} from './garden-detail.js';
 import {palm,glassRoom} from './glassPlan.js';
@@ -274,10 +276,15 @@ function buildRoads() {
     garden.push([[[-40.4,z],[-55.4,z]],1.8]);
     garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[arm,2]);
   }
+  // A rider can leave the bridleway for a garden destination. Through
+  // traffic favours the carriage drive, even beside a broad promenade.
+  const gardenLines=new Set(garden.map(([line])=>line));
   for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...districtRoutes,...sideRoads,...townRoads,...stationRoads]) {
+    if(passingBays.has(points)) continue;
+    const walk=gardenLines.has(points)||parkVehicle(points,width)===false;
     let last;
     function append(p) {
-      const [x,z]=p,node={id:nodes.length,p,width,points,edges:[]};
+      const [x,z]=p,node={id:nodes.length,p,width,points,walk,edges:[]};
       nodes.push(node);
       function join(other) {
         const d=distance(other.p,p);
@@ -424,7 +431,7 @@ function byRoad(a,b,ride) {
     for(const [other,d] of node.edges) {
       if(ride && onFoot.has(other.points)) continue;
       const width=Math.min(node.width,other.width);
-      const g=best[node.id]+d*(ride && width<2.4?width<1.7?4:1.8:1);
+      const g=best[node.id]+d*(ride && (node.walk||other.walk)?4:ride && width<2.4?width<1.7?4:1.8:1);
       if(g>=best[other.id])continue;
       before[other.id]=node.id;best[other.id]=g;
       push(heap,other,g+distance(other.p,end.node.p));

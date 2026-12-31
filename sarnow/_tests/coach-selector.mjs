@@ -51,3 +51,42 @@ test('a carriage stop requires a choice and offers connections on arrival',t=>{
   step();
   assert.ok(!coach.choosing() && !camera.carriage);
 });
+
+test('Great Lake circuit leaves and regains the court, with a break en route',t=>{
+  const previous=globalThis.document;
+  const node=()=>({children:[],append(el){this.children.push(el)},setAttribute(k,v){this[k]=v}});
+  globalThis.document={body:node(),createElement:node};
+  t.after(()=>globalThis.document=previous);
+  const court=carriagePoint(0,1),camera={...court};
+  const coach=carriageControls(camera,()=>0,()=>'en',()=>{},true);
+  assert.ok(coach.choose());
+  const panel=document.body.children[0];
+  const lake=panel.children.find(el=>el.textContent==='Great Lake circuit');
+  assert.ok(lake && !lake.hidden);
+  lake.onclick();
+  const {origin,terminus}=camera.carriage;
+  assert.ok(terminus-origin>3000 && camera.carriage.lake);
+  for(const s of [origin,terminus]){
+    const {x,z}=carriagePoint(s,1);
+    assert.equal(Math.hypot(x-court.x,z-court.z),0);
+  }
+  let west=0,north=0,south=0,prev=court;
+  for(let s=origin+1;s<terminus;s++){
+    const p=carriagePoint(s,1);
+    assert.ok(Math.hypot(p.x-prev.x,p.z-prev.z)<=1.001);
+    assert.ok(Math.abs(Math.sin((p.heading-prev.heading)/2))<.16,'Sharp bend at '+s);
+    west=Math.max(west,p.z);north=Math.min(north,p.x);south=Math.max(south,p.x);
+    prev=p;
+  }
+  assert.ok(west>680 && north< -300 && south>300);
+  camera.carriage.s=origin+1200;
+  coach.step(.1,false,false,false);
+  coach.exit();
+  assert.ok(coach.resume());
+  assert.equal(camera.carriage.terminus,terminus);
+  assert.ok(camera.carriage.lake);
+  camera.carriage.s=terminus;
+  coach.step(.1,false,false,false);
+  assert.equal(camera.carriage,null);
+  assert.ok(coach.available());
+});

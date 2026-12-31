@@ -790,6 +790,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       softwareRidges(camera,weather,sky,project,p,buffer,rgb,w/(2*focal),ridgeContrast);
     // Resolve the sky, lake plane and gravel against the nearest actual surface.
     const tintRoad=(r,g,b)=>rgb(r*ambient[0]*(1-.34*wet),g*ambient[1]*(1-.31*wet),b*ambient[2]*(1-.25*wet));
+    const buff=tintRoad(193,169,128),flags=tintRoad(190,175,150),brick=tintRoad(145,86,59),
+      stone=tintRoad(155,141,120),setts=tintRoad(115,112,108);
     const lime=tintRoad(189,171,143),earth=tintRoad(131,102,77),
       gravel=tintRoad(159,132,96),footpathTint=tintRoad(141,111,73),sand=tintRoad(180,155,116);
     function brighten(col,f) {
@@ -1112,7 +1114,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(roads[at]) code=materials[at];
         }
         const formal=wz>85 && wz<314 && Math.abs(wx+9*smooth((wz-174)/133))<2.7;
-        let road=formal?sand:code>214?lime:code>142?earth:code>55?gravel:footpathTint;
+        let road=formal?sand:code===34?buff:code===65?flags:code===86?brick:
+          code===133?stone:code===202?setts:code>214?lime:code>142?earth:code>55?gravel:footpathTint;
         let q=1;
         if(inv>1/116) {
           const fade=smooth((116-1/inv)/67),edge=4*cover*(1-cover);
@@ -1124,7 +1127,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const clod=Math.sin(.61*wx+.42*wz);
           if(edge>0) cover=Math.min(1,Math.max(0,cover+edge*fade*(grit/240+.07*clod-.025)*(code>214?.32:1)));
           let mark=0;
-          if(!formal && code>55 && code<=142 && roadSection(sections,wx,wz,section)) {
+          if(inv>.125 && (code===65 || code===86 || code===202)) {
+            const row=wz/(code===65?.56:code===86?.132:.163);
+            const col=wx/(code===65?.81:code===86?.264:.225)+.5*(Math.floor(row)&1);
+            if(Math.abs(row-Math.round(row))<.042 || Math.abs(col-Math.round(col))<.035)
+              q-=.16*smooth((inv-.125)*8);
+          }
+          if(!formal && (code===110 || code===133) && roadSection(sections,wx,wz,section)) {
             if(!localRoad && section[1]>3.3) road=earth;
             const axle=Math.abs(section[0]+.092*clod);
             const rut=Math.abs((section[1]>3.3?Math.abs(axle-1.56):axle)-.73);
@@ -1134,7 +1143,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
         if(flash) road=brighten(road,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
         if(pack>0) {
-          const f=.46*pack*smooth((snow+.4*drift-.28)/.68)*(1-.45*wet);
+          const f=(code===65 || code===86 || code===202?.16:.46)*pack*smooth((snow+.4*drift-.28)/.68)*(1-.45*wet);
           road=rgb((road&255)*(1-f)+(mantle&255)*f,((road>>8)&255)*(1-f)+((mantle>>8)&255)*f,
             ((road>>16)&255)*(1-f)+((mantle>>16)&255)*f);
         }

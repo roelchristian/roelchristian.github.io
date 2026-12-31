@@ -44,7 +44,7 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   }
   function board(){
     if(trip?.stage==='return' && coach.resume())return;
-    if(trip?.stage==='approach' && coach.departTo(trip.to,trip.auto))return;
+    if(trip?.stage==='approach' && coach.departTo(trip.to,trip.auto,false,trip.lake))return;
     coach.choose();
   }
   listen('beginjourney',detail=>{

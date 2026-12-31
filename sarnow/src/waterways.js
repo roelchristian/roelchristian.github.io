@@ -30,8 +30,8 @@ export const channels=[...local,...valleyChannels];
 const localCourse=channelIndex(local);
 // Deck centre, direction and clear width. The wider cart bridge serves the mill.
 export const bridges=[
-  [-331.81818,354.54545,-.4,.9165,3.7],[-112.72727,727.27273,.998,.063,3.3],
-  [406.36364,535.45455,.67,-.7424,3.4],[-442.72727,254.54545,0,-1,5.3],
+  [-331.81818,354.54545,-.4,.9165,4.15],[-112.72727,727.27273,.998,.063,4.15],
+  [406.36364,535.45455,.67,-.7424,4.15],[-442.72727,254.54545,0,-1,5.3],
   [-403.63636,258.18182,.54,-.84,3.1],[-378.18182,326.36364,.6,-.8,3.1],
   parkBridge,
   highBridge,
@@ -44,7 +44,7 @@ export const bridges=[
 ];
 // Hold the road level through the last railing post. Both the riding
 // surface and the visible boards fall 23 cm to the stone abutment.
-const farmBridges=new Set(bridges.filter(([x,z])=>x===691 && z===552 || x===-1352 && z===-885));
+const rampedBridges=new Set(bridges.filter(([x,z],i)=>i<3 || x===691 && z===552 || x===-1352 && z===-885));
 const apron=d=>.85-.23*Math.max(0,(d-7.8)/2.2);
 export function channelAt(x,z) {
   const a=localCourse(x,z),b=watercourse(x,z);
@@ -79,7 +79,7 @@ export function deck(x,z) {
       continue;
     }
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
-    if(farmBridges.has(bridge) && along<=10 && across<w/2) return level+apron(along);
+    if(rampedBridges.has(bridge) && along<=10 && across<w/2) return level+apron(along);
     if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
   }
   return null;
@@ -168,7 +168,7 @@ export function buildBridges() {
       for(let j=0;j<60;j++) roll();
       continue;
     }
-    const ramped=farmBridges.has(bridges[i]);
+    const ramped=rampedBridges.has(bridges[i]);
     for(let j=0;j<60;j++) {
       const col=tint(0x926d48,.84+.33*roll());
       if(!ramped || j>=4 && j<56) beam(-8.85+j*.3,0,.64,.292,w,.21,col);
@@ -182,18 +182,18 @@ export function buildBridges() {
       }
       for(const h of [1.19,1.78]) beam(0,t,h,15.4,.14,.12,0x846342);
       if(ramped) {
-        const edge=(d,t,h=0)=>[a+t,level+apron(d)+h,b+side*d];
+        const edge=(d,t,h=0)=>[a+side*d*u-t*v,level+apron(d)+h,b+side*d*v+t*u];
         surface(52);
         for(let k=0;k<8;k++) {
           const l=7.8+k*.275,r=l+.275;
-          quad(edge(l,-2.4),edge(l,2.4),edge(r,2.4),edge(r,-2.4),tint(0x89654a,.89+.056*(k%4)));
-          for(const t of [-2.4,2.4]) quad(edge(l,t),edge(r,t),edge(r,t,-.19),edge(l,t,-.19),0x5a422d);
+          quad(edge(l,-w/2),edge(l,w/2),edge(r,w/2),edge(r,-w/2),tint(0x89654a,.89+.056*(k%4)));
+          for(const t of [-w/2,w/2]) quad(edge(l,t),edge(r,t),edge(r,t,-.19),edge(l,t,-.19),0x5a422d);
         }
         if(side===1) for(const t of [-1.56,0,1.56]) beam(0,t,.31,16.4,.28,.33,0x574230);
         surface(51);
         beam(side*9.3,0,-.59,1.34,w+.34,1.03,0xa6977e);
         for(const t of [-1,1]) for(let k=0;k<3;k++)
-          beam(side*(8.24+.62*k),t*(2.59+.14*k),-.73,.62,.45,1.37-.09*k,0x98866d);
+          beam(side*(8.24+.62*k),t*(w/2+.19+.14*k),-.73,.62,.45,1.37-.09*k,0x98866d);
         surface(0);
       } else beam(side*9.2,0,.49,.48,w,.235,0xb5a683);
       beam(side*7.86,0,-1,1.18,w+.48,1.59,0xb5a683);

@@ -381,14 +381,28 @@ function gardenPaving() {
   flags(rosePoint,-.81,approachLength,.99,38,3);
   flags(along,36.5,41,.99,8,3);
   flags(along,68,77,.99,16,3);
-  // Centre the crossing on a single square stone. The narrower
-  // courses leave 33 cm of fine gravel on either hand among the roses.
-  const half=.72;
-  flags(across,19,42-half,half,37,2);
-  flags(across,42+half,65,half,37,2);
-  flags(along,41,roseAxis-half,half,21,2);
-  flags(along,roseAxis+half,68,half,21,2);
-  flags(along,roseAxis-half,roseAxis+half,half,1,1);
+  // Carry the two routes from the house into the chapel walk. Leave
+  // the return towards the lake in buff gravel between the two sills.
+  const half=1, width=.91;
+  flags(across,19,42-half,width,30,2);
+  flags(across,42+half,44.55,width,2,2);
+  flags(across,63.45,65,width,2,2);
+  flags(along,41,roseAxis-half,width,17,2);
+  flags(along,roseAxis+half,68,width,17,2);
+  flags(along,roseAxis-half,roseAxis+half,half,3,3);
+  for(const side of [-1,1]) {
+    // Flush dark string courses stop short of the wicket mouldings.
+    const edge=(s,t)=>[roseAxis+side*.953+t,s];
+    course(edge,19.15,41,-.043,.043,0xa89b86,.041);
+    const rim=(s,t)=>[s,42+side*.953-t];
+    course(rim,41.15,roseAxis-1,-.043,.043,0xa89b86,.041);
+    course(rim,roseAxis+1,67.85,-.043,.043,0xa89b86,.041);
+    const sideX=roseAxis+side*.818;
+    for(const sign of [-1,1]) {
+      const sideZ=42+sign*.818;
+      course(along,sideX-.17,sideX+.17,42-sideZ-.17,42-sideZ+.17,0xa18e71,.046);
+    }
+  }
   // A flagged turning place in front of the door, flanked by small
   // hand-set stones. Leave the outer corners of the square in gravel.
   surface(35);
@@ -399,6 +413,14 @@ function gardenPaving() {
   flags(along,77,80.01,.99,5,3);
   flags(along,81.99,85,.99,5,3);
   flags(porch,40,42.99,.99,5,3);
+  // A second bank of flags on the open side gives room to wait clear
+  // of the path. A stone border along the lime side meets the two
+  // returns at a square butt joint, leaving the lower path unimpeded.
+  const bay=(s,t)=>[s,43.96-t];
+  flags(bay,79.15,82.85,.65,6,2);
+  const border=(s,t)=>[s,45.74-t];
+  flags(border,77.14,84.86,.16,11,1,true);
+  for(const x of [77.3,84.7]) flags((s,t)=>[x+t,s],43.31,45.58,.16,4,1,true);
   for(const sign of [-1,1]) {
     const strip=(s,t)=>[81+sign*1.32+t,s];
     flags(strip,40.08,41.01,.33,5,3,true);

@@ -3,10 +3,11 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 // Only the road bed and its banks are graded. The centreline still decides
 // the position of the gravel, planting clearances, map and riding guide.
 import {grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
-  landingJunction,millJunction} from './parkroads.js';
+  inlandArc,northDrive,southDrive,millLink,landingJunction,millJunction} from './parkroads.js';
 import {southRoad,timberRoad,fieldLane} from './valleyPlan.js';
 import {outRoads,outCentres} from './outfarmPlan.js';
 
+const arcBed=new Map(),spurBed=new Map();
 const cells=new Map(),walks=new Map(),gateGrid=new Map();
 const key=(x,z)=>Math.floor(x/32)*256+Math.floor(z/32);
 const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
@@ -103,6 +104,44 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
         ease(rise/.16),1-ease((p.z-950)/40));
     }
   }
+  // Hold the island sightline below the Seehaus and meet the south
+  // walk at its finished grade. Stations follow the inland arc in metres
+  // from the ice-house junction. Ease the crest over the summer walk.
+  if(line===inlandArc) {
+    const start=stations[0];
+    const tie=bed(cells.get(key(start.x,start.z)),start.x,start.z,start.h);
+    const profile=[[0,tie],[80,16.1],[97,16.5],[111,16.32],
+      [129,15.12],[178,10.7],[190,10.8],[220,11.8],[260,12],
+      [279,11.45],[351,5.48],[372,4.96],[400,4.64]];
+    let i=1;
+    for(const p of stations) {
+      while(i<profile.length && p.s>profile[i][0]) i++;
+      if(i===profile.length) break;
+      const [s,y]=profile[i-1],[end,h]=profile[i];
+      const t=(p.s-s)/(end-s);
+      p.y=y+(h-y)*t;
+      p.weight=1;
+    }
+  }
+  // Bring both spurs down to the finished surface of the circuit.
+  if(line===northDrive || line===southDrive) {
+    const first=stations.at(-1),run=p=>length-p.s;
+    const end=stations.find(p=>run(p)<(line===northDrive?124:74));
+    const startLevel=bed(arcBed.get(key(first.x,first.z)),first.x,first.z,first.h);
+    const endLevel=end.h+(end.y-end.h)*end.weight;
+    for(const p of stations) {
+      const t=run(p)/run(end);
+      if(t>=1) continue;
+      p.y=startLevel+t*(endLevel-startLevel);
+      p.weight=1;
+    }
+  }
+  // A common level at the crossing above the mill. Cut the old
+  // mill road back on both sides to the descending carriage grade.
+  if(line===millRoad) for(const p of stations) {
+    const run=Math.hypot(p.x+203.8,p.z-236.3);
+    p.y=Math.min(p.y,9.24+.078*(Math.hypot(run,6)-6));
+  }
   // The Zalesie fork lies partway up a graded carriage road. Match
   // its finished level at the mouth, then carry the fall to the bend.
   if(line===outRoads[1][0]) {
@@ -115,7 +154,10 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
       q.weight=1;
     }
   }
-  indexBed(cells,stations,radius,yard);
+  // Keep the cutting and the shore in separate layers. On a path
+  // between two banks, a nearest-road switch would introduce a step.
+  const grid=line===inlandArc?arcBed:line===northDrive || line===southDrive?spurBed:cells;
+  indexBed(grid,stations,radius,yard);
 }
 
 function indexBed(grid,stations,radius,yard) {
@@ -176,8 +218,9 @@ function gateGrade() {
 }
 
 export function setGrades(survey,margin) {
-  cells.clear();walks.clear();gateGrid.clear();
-  grade(lakeCircuit,1.35,.105,survey,margin);
+  cells.clear();arcBed.clear();spurBed.clear();walks.clear();gateGrid.clear();
+  grade(lakeCircuit,1.98,.095,survey,margin);
+  for(const drive of [inlandArc,northDrive,southDrive]) grade(drive,1.98,.083,survey,margin);
   grade(millRoad,2.3,.085,survey,margin);
   grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);
   grade([...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>550))],2.2,.093,survey,margin);
@@ -189,7 +232,7 @@ export function setGrades(survey,margin) {
   for(const i of [1,2,5]) grade(outRoads[i][0],2.1,.09,survey,margin,outCentres[i]);
   gateGrade();
   gradeWalk(southWalk,0,southWalk.length-1,survey,1.2);
-  const turn=grottoWalk.findIndex(([x,z])=>x===millRoad[0][0] && z===millRoad[0][1]);
+  const turn=grottoWalk.findIndex(([x,z])=>x===millLink[0][0] && z===millLink[0][1]);
   for(const section of [grottoWalk.slice(0,turn+1),grottoWalk.slice(turn)])
     gradeWalk(section,0,section.length-1,survey,0);
   const lane=leatWalk.findIndex(([x,z])=>x===millJunction[0] && z===millJunction[1]);
@@ -198,12 +241,26 @@ export function setGrades(survey,margin) {
   gradeWalk(millWalk,millWalk.findIndex(([,z])=>z<246),millWalk.length-1,survey);
 }
 
+function roadGap(strip,x,z) {
+  let gap=5;
+  if(strip) for(const {a,dx,dz,k,radius} of strip) {
+    const u=x-a.x,v=z-a.z,t=Math.min(1,Math.max(0,(u*dx+v*dz)*k));
+    gap=Math.min(gap,Math.hypot(u-t*dx,v-t*dz)-radius);
+  }
+  return gap;
+}
+
 export function roadGrade(x,z,h) {
   const id=key(x,z);
   // Preserve the carriageway through junctions. Feather the footpath
   // earthworks out across its verge rather than into the wheel tracks.
   const road=cells.get(id),path=walks.get(id);
   let level=bed(road,x,z,h);
+  const local=x> -255 && x<194 && z> -97 && z<348;
+  const arc=local&&arcBed.get(id),spur=local&&spurBed.get(id);
+  const clearance=arc || spur?roadGap(road,x,z):5;
+  if(arc && clearance>0) level+=(bed(arc,x,z,level)-level)*ease(clearance/5);
+  if(spur && clearance>0) level+=(bed(spur,x,z,level)-level)*ease(clearance/5);
   // Blend over the mill road at the fork, even where its centreline is nearer.
   if(x< -365 && x> -480) level=bed(gateGrid.get(id),x,z,level);
   if(Math.abs(x-CASTLE.x)<47 && Math.abs(z-CASTLE.z)<49) return castleRelief(x,z,level);
@@ -213,20 +270,16 @@ export function roadGrade(x,z,h) {
     level+=(h-level)*ease((z-290)/2)*(1-ease((Math.abs(x+9)-3)/7));
   if(!path) return level;
   const walk=bed(path,x,z,level);
-  if(!road || walk===level) return walk;
-  // The mill road ends against this path. Its first few metres have
+  if((!road && !arc && !spur) || walk===level) return walk;
+  // The mill footpath ends against this path. Its first few metres have
   // zero formation weight, so avoid carving the natural bank through
   // the middle of the walk at the junction.
-  const dx=x-millRoad[0][0],dz=z-millRoad[0][1];
+  const dx=x-millLink[0][0],dz=z-millLink[0][1];
   if(dx*dx+dz*dz<121) {
     const influence=ease((11-Math.hypot(dx,dz))/7)*ease((dx+dz*.22+1.5)/1.5);
     level+=(walk-level)*influence;
   }
-  let gap=5;
-  for(const {a,dx,dz,k,radius} of road) {
-    const u=x-a.x,v=z-a.z,t=Math.min(1,Math.max(0,(u*dx+v*dz)*k));
-    gap=Math.min(gap,Math.hypot(u-t*dx,v-t*dz)-radius);
-  }
+  const gap=arc || spur?Math.min(clearance,roadGap(arc,x,z),roadGap(spur,x,z)):roadGap(road,x,z);
   return level+(walk-level)*ease(gap/5);
 }
 
