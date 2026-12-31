@@ -21,7 +21,15 @@ for(const build of [buildCrypt,()=>buildFamilyVault(site),()=>buildFuneraryExter
 }
 function walk(c,x,z) {
   c.yaw=Math.atan2(x-c.x,c.z-z);
-  travel(c,Math.hypot(c.x-x,c.z-z)/2.65,{f:1},{});
+  // Uphill steps cover less ground. Keep the original heading and require
+  // forward progress along the same straight path until the target is reached.
+  const motion={};
+  for(let i=0;i<24;i++){
+    const remaining=Math.hypot(c.x-x,c.z-z);
+    if(remaining<.001) break;
+    travel(c,remaining/2.65,{f:1},motion);
+    assert(Math.hypot(c.x-x,c.z-z)<remaining,'No progress at '+[c.x,c.z]);
+  }
   assert(Math.hypot(c.x-x,c.z-z)<.001,'Blocked at '+[c.x,c.z]+' heading for '+[x,z]);
 }
 function enter(c,door,entering=true) {
