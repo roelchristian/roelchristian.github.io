@@ -14,7 +14,7 @@ export function wicketAngles(x,z,still=false) {
   });
 }
 
-function panel({block,p},width,inside,climber) {
+function panel({block,p},width,inside,climber,age) {
   surface(44);
   block(0,-.42,0,width,2.163,.34,0xdecba6);
   surface(16);
@@ -26,7 +26,31 @@ function panel({block,p},width,inside,climber) {
     const inner=sign===inside && climber;
     const w=width-.83;
     surface(inner?37:44);
-    block(0,.509,sign*.177,w,1.027,.021,inner?0xcfb397:0xd6c4a4);
+    // One recently renewed length, with the softer old wash retained
+    // behind the climbing roses. Each bay has its own exposure.
+    const wash=inner?0xcfb397:age>.83?0xe3d5b8:0xd6c4a4;
+    block(0,.509,sign*.177,w,1.027,.021,tint(wash,.968+.039*age+.012*sign));
+    // Rain trails start below the coping joints and taper into the wash.
+    if(age<.83) {
+      const d=sign*.19,t=sign*age-.15;
+      const tone=inner?0xbfa487:0xc8b898;
+      tri(p(t,1.505,d),p(t+.057,1.505,d),p(t+.049,1.17+.23*age,d),tone,tone,wash);
+      tri(p(t+.064,1.505,d),p(t+.09,1.505,d),p(t+.083,1.094+.24*age,d),tone,tone,wash);
+    }
+    if(inner) {
+      // Match the three iron wires at the back of the trained fans. A
+      // doubled bast tie catches the central cane and runs behind the wire.
+      surface(0);
+      for(const h of [.51,1.03,1.56]){
+        const t=.107*Math.sin(8*h/2.04);
+        const band=(u,v,w)=>p(t+u,h+v,sign*w);
+        for(const k of [-1,1]) {
+          quad(band(-.024,k*.019,.263),band(-.024,k*.005,.263),
+            band(.024,-k*.019,.405),band(.024,-k*.005,.405),0xa58049);
+          tri(band(.024,-k*.018,.405),band(.024,-k*.005,.405),band(.058*k,-.064,.413),0xb8935e);
+        }
+      }
+    }
     surface(16);
     for(const u of [-w/2,w/2]) block(u,.488,sign*.191,.044,1.07,.055,chalk);
     for(const y of [.488,1.515]) block(0,y,sign*.191,w,.044,.055,chalk);
@@ -41,7 +65,13 @@ function panel({block,p},width,inside,climber) {
   for(let i=0;i<n;i++) {
     const a=width*(i/n-.5),b=width*((i+1)/n-.5)-.008;
     for(const s of [-1,1]) {
-      const colour=tint(chalk,.95+.035*Math.sin(i*5));
+      const colour=tint(chalk,.93+.042*Math.sin(i*5+age)+.024*age);
+      if(age<.5 && s===inside && i%3===1) {
+        // A ragged fringe on the damp edge, clear of the pale drip.
+        const e=(u,t)=>p(a+u,1.848+t*.036,s*.246*(1-t));
+        tri(e(0,.01),e(.196,.01),e(.058,.32),0x78784f,0x99956b,0xbcb18c);
+        tri(e(.196,.01),e(.285,.01),e(.222,.14),0x99956b,0x827d58,0xa19b75);
+      }
       quad(p(a,1.844,s*.246),p(b,1.844,s*.246),p(b,1.88,0),p(a,1.88,0),colour);
       for(const u of [a,b]) tri(p(u,1.844,s*.246),p(u,1.844,0),p(u,1.88,0),shade);
     }
@@ -129,7 +159,7 @@ export function buildRoseWall(frame,finial) {
     for(let i=0;i<n;i++) {
       const [x,z]=point(i+.5);
       const trained=a===c && z!==27.25 && z!==56.75;
-      panel(frame(x,floor,z,angle),width,inside,trained);
+      panel(frame(x,floor,z,angle),width,inside,trained,.5+.5*Math.sin(x*3.49+z*1.82));
     }
     for(let i=0;i<=n;i++) {
       const [x,z]=point(i),key=x+','+z;

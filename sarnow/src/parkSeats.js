@@ -10,10 +10,13 @@ export const parkSeats=[
 // Backs are on the outside of the walks. The two wing seats face west,
 // the rest look across the path towards a break in the lakeside trees.
 const circuitSeats=[
-  [-99.948,109.234,-.31],[-156.761,130.688,-.31],
+  [-99.948,109.234,-.102],[-156.761,130.688,-.31],
   [-31.35,107.51,.23],[-57.42,208.27,-.35],[53.44,199.25,1.25],
-  [-231.47,534.59,-2.48],[-156.7,589.89,-2.40],[63.78,644.92,-3.08],
-  [133.75,594.74,2.0],[350.32,504.39,-2.74],[102.72,257.42,-2.30]
+  [-231.47,534.59,-2.48],[-157.12,590.35,-2.40],[63.78,644.62,-3.08],
+  [133.75,594.74,2.0],
+  // Cross the walk below the old mill inlet, then return above the bay.
+  // Measured from the landing fork, at 1,632 m and 1,954 m.
+  [311,475.1,1.112],[107.2,252.7,.701]
 ].map(([x,z,angle],i)=>({x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0}));
 export const allParkSeats=[...parkSeats,...circuitSeats];
 

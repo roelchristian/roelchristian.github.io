@@ -1,3 +1,4 @@
+import {gardenSurface} from './gardenYear.js';
 // The forcing yard between the gardener's west beds and the first
 // vineries. Gardeners can still bring a barrow through either door.
 import {terrain,trees} from './estate.js';
@@ -10,53 +11,180 @@ function obstacle(x,z,length,r) {
     trees.push([x,z+length*(i/n-.5),r,'fixture']);
 }
 
-// Hinged sash lights face south. Two are propped open, the last
-// has been lifted off entirely to allow a flat of plants to harden.
-function frames(x,z,offset) {
+// Hinged lights face south. On warm dry days the gardeners prop up two
+// and remove a third to harden the plants. Glazing shares the transparent
+// pass of the forcing houses. Solid bars survive in the software view.
+const coldFrames=[[-81.45,36.48,0],[-90.55,36.48,1]];
+export function frameGlass() {
+  for(const bed of coldFrames) frames(...bed,true);
+}
+function frames(x,z,offset,glass=false) {
   const y=terrain(x,z);
-  obstacle(x,z,2.8,.93);
-  surface(61);
-  for(const s of [-1,1]) {
-    box(x+s*.76,y-.075,z,.075,.54-s*.094,3.78,fir);
-    box(x,y-.075,z+s*1.87,1.53,.44,.067,0x78523b);
+  if(!glass) {
+    obstacle(x,z,2.8,.93);
+    surface(61);
+    for(const s of [-1,1]) {
+      box(x+s*.76,y-.075,z,.075,.54-s*.094,3.78,fir);
+      box(x,y-.075,z+s*1.87,1.53,.44,.067,0x78523b);
+    }
+    surface(36);
+    box(x,y,z,1.47,.175,3.68,0x553c2f);
   }
-  surface(36);
-  box(x,y,z,1.47,.175,3.68,0x553c2f);
   for(let i=0;i<4;i++) {
     const b=z+(i-1.5)*.93,gap=(i+offset)%5;
-    surface(90);
-    for(let j=0;j<9;j++) {
-      const a=x+(j%3-1)*.4,v=b+(Math.floor(j/3)-1)*.235;
-      for(const s of [-1,1]) tri([a,y+.162,v],[a+s*.18,y+.289,v-.098],
-        [a+s*.137,y+.304,v+.084],j%2?0x688044:0x537739);
+    if(!glass) {
+      surface(90);
+      for(let j=0;j<9;j++) {
+        const a=x+(j%3-1)*.4,v=b+(Math.floor(j/3)-1)*.235;
+        for(const s of [-1,1]) tri([a,y+.162,v],[a+s*.18,y+.289,v-.098],
+          [a+s*.137,y+.304,v+.084],j%2?0x688044:0x537739);
+      }
     }
-    if(gap===4) continue;
-    const lift=gap===1?.38:0;
-    function p(t,d,h=0){return [x-.79+1.58*t,y+.565+t*(lift-.183)+h,b+d];}
-    surface(22);
-    quad(p(0,-.45),p(0,.45),p(1,.45),p(1,-.45),0x94afac);
-    surface(61);
-    for(const d of [-.436,0,.436]) {
-      quad(p(0,d-.021,.023),p(1,d-.021,.023),p(1,d+.021,.023),p(0,d+.021,.023),green);
-      quad(p(0,d-.021,.023),p(1,d-.021,.023),p(1,d-.021,-.022),p(0,d-.021,-.022),fir);
+    // Adjustable lights alone require alternate meshes.
+    // Shut in the evening, in cold weather and before rain or snow.
+    function sash(lift,mask) {
+      const finish=k=>mask?gardenSurface(k,mask):surface(k);
+      function p(t,d,h=0){return [x-.79+1.58*t,y+.565+t*(lift-.183)+h,b+d];}
+      if(glass) {
+        finish(22);
+        quad(p(0,-.45),p(0,.45),p(1,.45),p(1,-.45),0x94afac);
+        return;
+      }
+      finish(61);
+      for(const d of [-.436,0,.436]) {
+        quad(p(0,d-.021,.023),p(1,d-.021,.023),p(1,d+.021,.023),p(0,d+.021,.023),green);
+        quad(p(0,d-.021,.023),p(1,d-.021,.023),p(1,d-.021,-.022),p(0,d-.021,-.022),fir);
+      }
+      for(const side of [0,1]) box(...p(side,0,-.026),.052,.056,.91,green);
+      if(lift) box(x+.743,y+.36,b+.407,.042,lift,.046,fir);
+      register(p(.5,0),1.25,()=>{
+        finish(61);
+        for(const t of [.25,.5,.75]) box(...p(t,0,.009),.014,.014,.86,0xc0b395);
+        for(const d of [-.31,.31]) box(...p(0,d,.012),.114,.018,.045,iron);
+      });
     }
-    for(const side of [0,1]) box(...p(side,0,-.026),.052,.056,.91,green);
-    if(lift) box(x+.743,y+.36,b+.407,.042,lift,.046,fir);
-    register(p(.5,0),1.25,()=>{
-      for(const t of [.25,.5,.75]) box(...p(t,0,.009),.014,.014,.86,0xc0b395);
-      for(const d of [-.31,.31]) box(...p(0,d,.012),.114,.018,.045,iron);
-    });
+    if(gap===4||gap===1) {
+      sash(0,'frameShut');
+      if(gap===1) sash(.38,'frameOpen');
+    } else sash(0);
+    if(glass) continue;
+    // Reed mats, bound with two withies, shelter the closed lights.
+    gardenSurface(61,'frameWinter');
+    for(let j=0;j<7;j++) {
+      const a=x-.826+j*.236,bh=y+.616-j*.027;
+      quad([a,bh,b-.46],[a+.237,bh-.027,b-.46],[a+.237,bh-.027,b+.46],[a,bh,b+.46],
+        j%3===0?0xb09564:0xbd9e65);
+    }
+    for(const side of [-1,1]) box(x+side*.58,y+.548-side*.066,b,.031,.028,.916,0x745437);
+    surface(0);
   }
 }
 
-function tub(x,z,r,water) {
-  const y=terrain(x,z),h=1.7*r;
+function tub(x,z,r,water,truck=false) {
+  const y=terrain(x,z)+(truck?.33:0),h=1.7*r;
+  if(truck) {
+    // Short wheelbase, oak deck and iron tyres. An idle truck carries
+    // spare tubs. Its twin lifting boards come out at the two moves.
+    surface(61);
+    for(let j=-2;j<=2;j++) box(x+j*.179,y-.12,z,.17,.079,.96,fir);
+    surface(0);
+    for(const s of [-1,1]) {
+      const X=x+s*.313;
+      box(X,y-.238,z,.048,.048,.934,iron);
+      for(const side of [-1,1]) {
+        const point=(i,w)=>[X+.123*Math.cos(i*Math.PI/5),y-.216+.123*Math.sin(i*Math.PI/5),z+side*(.394+w)];
+        for(let i=0;i<10;i++){
+          quad(point(i,0),point(i+1,0),point(i+1,.065),point(i,.065),iron);
+          tri(point(i,.065),point(i+1,.065),[X,y-.216,z+side*.459],0x6f4c2d);
+        }
+      }
+    }
+    gardenSurface(61,'tubMove');
+    for(const s of [-1,1]) {
+      box(x+s*.47,y-.083,z,.073,.138,1.25,fir);
+      box(x+s*.47,y-.09,z,.093,.066,.13,iron);
+    }
+  }
   trees.push([x,z,r+.27,'fixture']);
   surface(61);
   ring(x,y-.056,z,r*.88,h,r,fir);
   ring(x,y+h-.056,z,r*.9,.009,r*.9,water?0x38514e:0x54402e);
   surface(0);
   for(const k of [.15,.79]) ring(x,y+k*h,z,r*(.91+k*.13),.057,r*(.92+k*.13),iron,12,1,false);
+}
+
+// The engine end of a buried service main. The lake is 20 m below
+// the garden and the stokehouse is only 42 cm above the fountain apron.
+// A pressure line is needed for the jets. The little hand pump serves
+// the water butt from the separate covered soft-water cistern alone.
+function waterBay() {
+  const x=-99.74,z=19.11,y=terrain(x,z),brass=0xb18a48;
+  // Masonry cap, removable inspection cover and a timber pump platform.
+  trees.push([x,z,.66,'fixture'],[x-.76,z,.77,'fixture']);
+  surface(16);
+  box(x-.4,y-.21,z,1.61,.34,1.13,0x978d78);
+  surface(0);
+  ring(x-.77,y+.13,z,.43,.053,.4,iron,12);
+  ring(x-.77,y+.183,z,.336,.017,.336,0x65665e,12);
+  for(const a of [-1,1]) box(x-.77,y+.2,z+a*.194,.161,.027,.046,iron);
+  // Flanged column and spout over the adjacent coopered butt.
+  for(const [base,r,h,top,col] of [[.13,.214,.135,.188,iron],[.265,.137,1.13,.11,green],
+    [1.395,.151,.106,.092,iron],[1.5,.046,.185,.046,brass]])
+    ring(x,y+base,z,r,h,top,col,9);
+  for(const h of [.26,.81,1.16,1.34]) ring(x,y+h,z,.153,.052,.153,iron,9);
+  box(x+.32,y+1.113,z,.65,.098,.093,green);
+  ring(x+.616,y+1.044,z,.063,.147,.053,brass,8);
+  box(x-.384,y+1.645,z,.858,.073,.063,iron);
+  box(x-.802,y+1.632,z,.274,.09,.087,fir);
+  for(const s of [-1,1]) box(x-.175,y+1.334,z+s*.05,.05,.418,.027,green);
+  // Tap the buried pressure main at a pair of recessed valve boxes.
+  for(const [u,v] of [[-99.46,17.8],[-75.28,7.64]]) {
+    const level=terrain(u,v);
+    box(u,level-.05,v,.537,.083,.474,0x948d7e);
+    box(u,level+.033,v,.463,.018,.409,iron);
+    for(let j=-2;j<=2;j++) box(u+j*.067,level+.051,v,.019,.009,.23,0x63655d);
+  }
+  // The low eaves of the potting shed collect rain in the butt.
+  const X=-98.59;
+  box(X,y+2.193,22.15,.151,.074,5.32,0x666e69);
+  ring(X,y+1.09,19.608,.047,1.14,.047,0x586362,8);
+  box(X,y+1.044,19.406,.092,.1,.479,0x586362);
+  ring(X,y+.981,19.21,.053,.098,.053,iron,8);
+}
+
+// A second use for the dry part of the potting bay. The tray rack
+// lies under the existing bench and the hanging tools above the shelf.
+function toolRack(x,y,z) {
+  const a=x-.685,b=z+1.655;
+  surface(61);
+  for(const s of [-1,1]) box(a,y+.02,b+s*.35,.67,.77,.055,0x745338);
+  for(let j=0;j<4;j++) {
+    const h=y+.11+j*.178;
+    box(a,h,b,.67,.021,.65,0xa57c51);
+    for(const s of [-1,1]) box(a+s*.318,h+.02,b,.035,.065,.641,fir);
+    box(a+.34,h+.039,b,.02,.028,.155,iron);
+  }
+  gardenSurface(3,'harvestTray');
+  for(let j=0;j<3;j++)for(let i=0;i<5;i++){
+    const v=b+(i-2)*.113,u=a+.196,h=y+.191+j*.178;
+    ring(u,h-.054,v,.033,.048,.06,i%2?0xb47938:0x987238,5,1,false);
+    ring(u,h-.006,v,.06,.049,.029,i%2?0xcf9d43:0xb79b53,5);
+  }
+  surface(61);
+  box(x-1.065,y+2.071,z-.265,.078,.127,3.63,0x795438);
+  for(let j=0;j<6;j++) {
+    const v=z+(j-2.5)*.54;
+    box(x-.983,y+1.948,v,.052,.333,.043,fir);
+    box(x-.978,y+2.034,v,.086,.04,.069,iron);
+    if(j%2) {
+      box(x-.978,y+1.779,v,.037,.045,.184,iron);
+      for(let i=-1;i<=1;i++) box(x-.977,y+1.624,v+i*.073,.023,.159,.023,iron);
+    } else {
+      const p=(u,h,w)=>[x+u,y+h,v+w];
+      for(const s of [-1,1])tri(p(-.98,1.81,0),p(-.94,1.75,s*.102),p(-.965,1.587,0),iron);
+    }
+  }
+  surface(0);
 }
 
 function pottingBay() {
@@ -88,6 +216,16 @@ function pottingBay() {
     const h=y+(k?1.483:.904),r=.101+rand()*.057;
     ring(a,h,b,.67*r,1.37*r,r,tint(0xb16245,.81+.31*rand()),8);
     ring(a,h+1.37*r,b,r*.87,.008,r*.87,0x432f29,8);
+    if(!k && j%2) {
+      gardenSurface(3,'summer');
+      const leaf=h+1.37*r+.008;
+      for(let i=0;i<6;i++){
+        const u=.13*Math.cos(i*2.4),v=.13*Math.sin(i*2.4);
+        quad([a,leaf,b],[a+u*.5-v*.25,leaf+.09,b+v*.5+u*.25],
+          [a+u,leaf+.133,b+v],[a+u*.5+v*.25,leaf+.12,b+v*.5-u*.25],0x567342);
+      }
+      surface(61);
+    }
     register([a,h,b],.5,()=>{
       ring(a,h+1.21*r,b,r*1.04,.16*r,r*1.04,0xc98565,12,1,false);
       if(!k)return;
@@ -96,14 +234,31 @@ function pottingBay() {
   }
   // Straw mats rolled up beneath the work bench.
   for(let j=0;j<3;j++)box(x-.61,y+.021+j*.113,z, .58,.109,2.38-j*.146,tint(0xb69962,1-j*.09));
+  // Rake left against the south post after clearing the walk. Keep
+  // the tines within the post's existing collision and out of the aisle.
+  gardenSurface(61,'raking');
+  box(x+1.225,y+.081,z+2.39,.035,1.54,.034,0x997040);
+  box(x+1.225,y+.063,z+2.39,.063,.06,.54,0x624229);
+  for(let j=-5;j<=5;j++) box(x+1.26,y+.012,z+2.39+.048*j,.093,.063,.015,0x79542e);
+  for(let i=0;i<44;i++) {
+    const a=x+1.4+.64*rand(),b=z+2.19+.41*rand(),h=terrain(a,b)+.046;
+    const tone=tint(0x985b24,.74+rand()*.51);
+    tri([a-.088,h-.025,b],[a,h+.033,b-.056],[a+.045,h,b+.042],tone,tint(tone,1.14),tone);
+  }
+  gardenSurface(16,'wet');
+  for(const s of [-1,1]) {
+    const a=x+1.14,b=z+s*2.39;
+    ring(a,terrain(a,b)+.021,b,.28,.009,.23,0x61563f,10,.64);
+  }
+  toolRack(x,y,z);
+  waterBay();
   tub(x+1.19,z-3.04,.535,true);
-  tub(x+.67,z+3.28,.473,false);
+  tub(x+.67,z+3.28,.473,false,true);
   tub(x-.54,z+3.39,.38,false);
 }
 
 export function buildWorkGardens() {
   pottingBay();
-  frames(-81.45,36.48,0);
-  frames(-90.55,36.48,1);
+  for(const bed of coldFrames) frames(...bed);
   surface(0);
 }

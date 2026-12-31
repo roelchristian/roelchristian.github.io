@@ -6,6 +6,22 @@ import {tri,randomStream,tint,surface,TAU} from './mesh.js';
 
 const {sin,cos}=Math;
 const stone=[0x988e7d,0x84796d,0x77756d,0xa4977d,0x686961,0x837766,0x9c9689];
+// Scale, spacing and local stone underlay vary around the shore. The
+// garden front is close picked. Silt hides most of the shoal at the brook.
+const banks={
+  landing:[.68,.79,0xc8b79e], private:[.56,.44,0xa49981],
+  weir:[1.12,.85,0x716045], wood:[.97,.75,0x5d6552],
+  brook:[.58,.39,0x74634d], south:[1.08,.68,0xa08d70],
+  island:[.82,.82,0x565846]
+};
+function reach(x,z){
+  if(z>383 && z<516 && x> -160 && x< -32)return banks.island;
+  if(z<354 && x> -61 && x<55)return banks.landing;
+  if(z<365 && x> -181 && x<=-61)return banks.private;
+  if(x<=-197 && z<458)return banks.weir;
+  if(z>570 && x> -154 && x<55)return banks.brook;
+  return x<78?banks.wood:banks.south;
+}
 function sheltered(x,z) {
   return (z<352 && (Math.abs(x+31)<7 || Math.abs(x+9)<2.4 ||
     Math.abs(x+3)<1.7 || (x>.8 && x<10))) ||
@@ -54,6 +70,9 @@ export function buildShore(ground) {
   const onPath=pathIndex(),rng=randomStream(37911);
   function group(x,z,t,n,scale) {
     const u=cos(t),v=sin(t),tone=Math.floor(rng()*stone.length);
+    const [size,density,local]=reach(x,z);
+    scale*=size;
+    n=Math.ceil(n*density);
     const spread=1.13+2.5*rng();
     surface(248);
     for(let j=0;j<n;j++) {
@@ -63,7 +82,7 @@ export function buildShore(ground) {
       if(sheltered(a,b) || onPath(a,b)) continue;
       const y=ground(a,b);
       if(y<-.25 || y>.48 || y<-.08-r*.63) continue;
-      const c=stone[rng()<.54?tone:Math.floor(rng()*stone.length)];
+      const c=(j%3===0)?local:stone[rng()<.54?tone:Math.floor(rng()*stone.length)];
       cobble(a,y,b,r,t+1.6*rng()-.8,tint(c,.86+.23*rng()),rng);
     }
   }

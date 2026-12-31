@@ -32,7 +32,7 @@ export function buildBorders(terrain) {
       for(let i=-4;i<=4;i++) {
         const u=i*1.46,v=side*.68*b*sqrt(1-(u/a)**2);
         const head=[x+u+.035*cos(i),y+.63+.054*sin(i*3.7+side*x),z+v];
-        stem([x+u,y+.086,z+.9*v],offset(head,i,.004,.072),.013,0x94734d);
+        stem([x+u,y+.086,z+.9*v],offset(head,i,.004,.072),.013,x<0&&i>2?0xaf8961:0x94734d);
         if(last) {
           const mid=[(last[0]+head[0])/2,(last[1]+head[1])/2-.048,(head[2]+last[2])/2+side*.038];
           for(const [p,q] of [[last,mid],[mid,head]])
@@ -40,6 +40,18 @@ export function buildBorders(terrain) {
         }
         last=head;
       }
+    }
+    // Low folded zinc tally on the long-established division. Let the
+    // stakes at the opposite end differ slightly where they were renewed.
+    if(x>0) {
+      const a=x-1.34,b=z+.91;
+      surface(16);
+      stem([a,y+.085,b],[a,y+.45,b-.034],.009,0x3b423a);
+      const mark=(d,h,k=0)=>[a+d,y+.455+h,b-.034-.53*h+k];
+      quad(mark(-.119,-.049),mark(.119,-.049),mark(.119,.049),mark(-.119,.049),0x9fa9a3);
+      quad(mark(-.119,.049),mark(.119,.049),mark(.119,.052,-.016),mark(-.119,.052,-.016),0xc2c9bd);
+      for(const [w,h] of [[.097,.013],[.045,-.014]])
+        quad(mark(-w,h,.002),mark(w,h,.002),mark(w,h+.006,.002),mark(-w,h+.006,.002),0x4e554f);
     }
     surface(36);
     for(let i=0;i<490;i++) {

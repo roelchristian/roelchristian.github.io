@@ -127,7 +127,7 @@ function tuft(x,y,z,r,h,col,rng,n=5,base=y-h) {
 function flowering(x,y,z,r,col,rng,base,petals=92) {
   // Tender stock is lifted with the flowers. Keep the soil open
   // through the winter, including inside the carved bowls.
-  surface(petals);
+  surface(petals,-1-Math.floor(Math.abs(x*7+z*3)%8));
   const flush=.5+.5*Math.sin(2.8*x+1.6*z);
   tuft(x,y,z,r,r*(.48+.14*flush),tint(0x476137,.86+.2*flush),rng,5,base);
   const phase=rng()*TAU;
@@ -138,7 +138,7 @@ function flowering(x,y,z,r,col,rng,base,petals=92) {
       const size=r*(.23+.1*rng());
       return [u+size*Math.cos(t),h+r*(.25*rng()-.09),v+size*Math.sin(t)];
     };
-    surface(petals);
+    surface(petals,-1-Math.floor(Math.abs(x*7+z*3)%8));
     const c=tint(col,.85+.17*rng()+.085*flush),first=p(a);
     let b=first;
     for(let j=1;j<=5;j++) {
@@ -244,7 +244,7 @@ function gardenVase(x,y,z,rng,landing=false) {
     flowering(x+r*Math.cos(a),y+2.448-.66*r*r+.09*rng(),z+r*Math.sin(a),
       .222,j<10?0xf7f1de:j%4?0xe8dfce:0xd7aaa0,rng,y+2.103);
   }
-  surface(92);
+  surface(92,-11);
   for(let j=0;j<12;j++) {
     const a=TAU*(j+.5)/12;
     let root=p(.47*Math.cos(a),2.16,.47*Math.sin(a));

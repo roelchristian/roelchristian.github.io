@@ -1,10 +1,11 @@
 import {estateDoors,doorwayView} from './estateDoors.js';
 import {feastScenes} from './feastScenes.js';
 import {CASTLE} from './castlePlan.js';
+import {gardenMask} from './gardenYear.js';
 import {marketMask} from './market.js';
 import {moonlight,guideStars} from './sky.js';
 import {cl,sl} from './seasons.js';
-import {rosePlantings} from './rose-detail.js';
+import {rosePlantings,flowerVisible} from './rose-detail.js';
 import {basinLight} from './fountain.js';
 import {softwareCrops} from './cultivation.js';
 import {glassRoom} from './glassPlan.js';
@@ -372,6 +373,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(!enclosed || threshold || (inPalace && y>=palaceFloor-.1)) outside();
     if(!enclosed || throughWindow) shadeField.update(x,z);
     const flash=fireworkFlash(fireworks,still);
+    const gardens=gardenMask(weather,minutes/60);
     const sky=daylight(minutes,weather.day,weather),drying=laundryOut(weather,minutes/60);
     const blossom=smooth((weather.day-110)/11)*smooth((138-weather.day)/11);
     const fruit=smooth((weather.day-186)/26)*smooth((282-weather.day)/23);
@@ -484,7 +486,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const a=i*20,kind=bytes[a+19];
           const fitted=weather.day>=288 || weather.day<105;
           if((kind===245 && !fitted) || (inside && kind===246 && fitted)) continue;
-          if(throughGlass) {
+          if(throughGlass && inPalace) {
             const k=i*5, h=xyz[k+1];
             if(Math.abs(xyz[k])<43.1 && xyz[k+2]>-47 && xyz[k+2]<3.6 &&
               ((kind===15 && bytes[a+15]!==121 && h>palaceFloor+.65 && h<palaceFloor+10.2) || (y>palaceFloor+11.12 && h>palaceFloor+11.04))) continue;
@@ -494,11 +496,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             (kind>=118 && kind<=120 && !harvestVisible(kind,weather.day)) ||
             (kind===246 && (weather.day<82 || weather.day>127)) ||
             (kind===249 && (weather.day<134 || weather.day>155)) ||
+            (kind===103 && (weather.day<56 || weather.day>294)) ||
+            (kind===104 && (weather.day<153 || weather.day>252)) ||
             (kind===105 && (weather.day<126 || weather.day>220)) ||
             (kind===90 && (weather.day<123 || weather.day>285)) ||
             (kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
-            (kind===33 && (weather.day<151||weather.day>282)) ||
-            (kind===92 && (weather.day<110||weather.day>287)) ||
+            ((kind===33 || kind===92) && !flowerVisible(kind,normals[a+15],weather.day)) ||
             ((kind===93 || kind===102) && (weather.day<135||weather.day>278)) ||
             ((kind===107 || kind===101) && weather.day>=135 && weather.day<=278) ||
             (kind===21 && (weather.temp<=0||weather.day<106||weather.day>304)) || kind===22)) continue;
@@ -515,15 +518,17 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(age>launch/4.905) continue;
           }
           const tag=normals[a+15];
+          if(!inside && tag<=-64 && tag>=-94 && (kind<=36 || kind===61) &&
+              !(gardens & (1<<(-64-tag)))) continue;
           if(!inside && kind===0 && tag<0 && tag>=-31 && !(marketMask & (1<<(-1-tag)))) continue;
           let sprayX=0,sprayY=0,sprayZ=0;
           if(!inside && kind===21 && tag>0) {
             if(distance>38) continue;
             const h=1.02+(tag%11)*.102;
             const age=(seconds*4.905/h+tag/127)%1*h/4.905;
-            sprayX=age*.68*Math.cos(tag*2.4);
+            sprayX=age*(.68*Math.cos(tag*2.4)+2.6*age*breeze[0]*breeze[2]);
             sprayY=age*(h-4.905*age);
-            sprayZ=age*.68*Math.sin(tag*2.4);
+            sprayZ=age*(.68*Math.sin(tag*2.4)+2.6*age*breeze[1]*breeze[2]);
           }
           const mask=kind>=69 && kind<80 || kind===93 || kind===107;
           const tile=tag<0 && mask?leafTile(tag):-1;
@@ -740,8 +745,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       projectY=worldY;
     }
     if(!inPalace && (!enclosed || threshold)) {
-      for(const mesh of land) draw(mesh,null,camera.inSee);
-      drawRoses(x,z,box=>seen(box) && !hidden(box),draw);
+      // Service thresholds share the exterior calendar with the palace windows.
+      const outsideDoor=!!enclosed && !!threshold;
+      for(const mesh of land) draw(mesh,null,camera.inSee,outsideDoor);
+      drawRoses(x,z,box=>seen(box) && !hidden(box),outsideDoor?
+        (mesh,matrix)=>draw(mesh,matrix,false,true):draw);
       if(camera.inSee) for(const level of [upperHouse,northCellar]) draw(room(level,level.build));
       const span=spacing*12;
       if(Math.max(Math.abs(x),Math.abs(z))>clearCentre-360) {

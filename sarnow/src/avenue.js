@@ -268,7 +268,9 @@ export function buildAvenue(occupied) {
     const off=outer?14.7:6.85;
     const [x,z]=point(d+(rand()-.5)*1.62,side*(off+(rand()-.5)*.79));
     if(occupied(x,z) || trees.some(([u,v])=>Math.hypot(x-u,z-v)<4.35)) return;
-    const young=rand()<.055;
+    // A short run beside the old lime has been replanted together.
+    // Preserve the random draw and the perches on the older trees.
+    const young=rand()<.055||(!outer&&side>0&&d>189&&d<222);
     const h=young?5.6+rand()*2.6:14.5+rand()*4.7+(outer?.8:0);
     const [fx,fy,fz]=avenueTree(x,z,h,randomStream(Math.floor(rand()*4294967296)),outer);
     if(!outer && !young && d<=insideEnd && d%82<11) {

@@ -487,7 +487,9 @@ export const views=[
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
-  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews
+  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,
+  {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
+    x:-95.1,z:21,yaw:-1.29,pitch:-.19}
 ];
 
 surveyDistrict(terrain,districtBuildings);

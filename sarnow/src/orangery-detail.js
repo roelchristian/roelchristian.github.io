@@ -1,3 +1,5 @@
+import {frameGlass} from './workGardens.js';
+import {gardenSurface} from './gardenYear.js';
 // The south elevation on XXIII. The wings have eight arched lights apiece.
 // Dimensions are in metres above the garden walk, +x towards the parterre.
 import {box,quad,tri,ring,TAU,surface,tint,randomStream} from './mesh.js';
@@ -42,7 +44,17 @@ function pier({block,p},u,h,finial) {
 
 // Glass has its own final pass. Sections stop at the jambs, including
 // the openings from the palm house into the winter galleries.
+// Hinged lights share an axis with the timber frames. Rotate the
+// lower edge by about 17 degrees, keeping the length of the pane.
+const vents=[-5.5,.5,6.5];
+function sashPoint(at,u,t,h,open) {
+  if(!open)return at(u,t,h);
+  const run=.972-t;
+  return at(u,t-.071*run,h+1.16*run);
+}
+
 export function buildGlass() {
+  frameGlass();
   const rand=randomStream(189523);
   surface(22);
   for(const b of walls) {
@@ -78,8 +90,20 @@ export function buildGlass() {
     for(const side of [-1,1]) {
       const roof=(u,t)=>[s.x+side*(s.w/2+(wing?.25:.1)-(wing?5.87:3.6)*t),y+eave+t*rise,s.z+u];
       const rows=wing?4:1;
-      for(let i=-s.d/2;i<s.d/2;i+=.5) for(let j=0;j<rows;j++)
-        quad(roof(i,j/rows),roof(i+.5,j/rows),roof(i+.5,(j+1)/rows),roof(i,(j+1)/rows),tint(0x98b7bb,.95+.09*rand()));
+      for(let i=-s.d/2;i<s.d/2;i+=.5) for(let j=0;j<rows;j++){
+        const hue=tint(0x98b7bb,.95+.09*rand());
+        if(!wing && vents.some(a=>Math.abs(i+.25-a)<1)) {
+          for(const [lo,hi] of [[0,.56],[.972,1]])
+            quad(roof(i,lo),roof(i+.5,lo),roof(i+.5,hi),roof(i,hi),hue);
+          const at=(u,t,h)=>{const p=roof(u,t);p[1]+=h;return p;};
+          for(const open of [false,true]){
+            gardenSurface(22,open?'frameOpen':'frameShut');
+            const pane=(a,t)=>sashPoint(at,a,t,.015,open);
+            quad(pane(i,.56),pane(i+.5,.56),pane(i+.5,.972),pane(i,.972),hue);
+          }
+          surface(22);
+        } else quad(roof(i,j/rows),roof(i+.5,j/rows),roof(i+.5,(j+1)/rows),roof(i,(j+1)/rows),hue);
+      }
       if(wing && side!==Math.sign(s.z-cz)) continue;
       const z=s.z+side*s.d/2;
       if(wing) tri([s.x-6.7,y+eave,z],[s.x+6.7,y+eave,z],[s.x,y+8.24,z],0x8baaae);
@@ -481,24 +505,35 @@ function forcingHouse({x,z,w,d},y) {
     }
     // The jointed vent stays follow the ridge and clear the central walk.
     box(...at(0,.762,-.189),.038,.036,d-.72,0x5c665a);
-    for(const u of [-5.5,.5,6.5]) {
-      for(const side of [-1,1]) {
-        const a=u+side*.664;
-        box(...at(a,.966,.086),.109,.054,.157,0x43554c);
-        quad(at(a,.764,-.19),at(a+.031,.764,-.19),at(a+.031,.56,.042),at(a,.56,.042),iron);
-        box(...at(a,.762,-.193),.068,.071,.084,iron);
+    for(const open of [false,true]){
+      gardenSurface(0,open?'frameOpen':'frameShut');
+      const pane=(u,t)=>sashPoint(at,u,t,.043,open);
+      for(const u of vents) {
+        for(const j of [-1,1]){
+          const a=u+j*.928;
+          quad(pane(a,.56),pane(a+.052,.56),pane(a+.052,.972),pane(a,.972),iron);
+          const v=u+j*.664;
+          quad(at(v,.764,-.19),at(v+.031,.764,-.19),pane(v+.031,.56),pane(v,.56),iron);
+        }
+        for(const t of [.56,.964]) quad(pane(u-.928,t),pane(u+.98,t),
+          pane(u+.98,t+.019),pane(u-.928,t+.019),iron);
       }
     }
-    // Glazed ridge vents hinge along the upper edge of the roof.
-    for(const u of [-5.5,.5,6.5]) {
-      for(const j of [-1,1]) {
-        const a=u+j*.928;
-        quad(at(a,.56,.043),at(a+.052,.56,.043),at(a+.052,.972,.043),at(a,.972,.043),iron);
+    // External woven shades cover only the sunny lower lights.
+    if(k>0){
+      gardenSurface(61,'summerShade');
+      for(const u of [-6,-2,2,6]){
+        for(let i=0;i<12;i++){
+          const t=.01+i*.043;
+          quad(at(u-1.9,t,.106),at(u+1.9,t,.106),at(u+1.9,t+.038,.106),at(u-1.9,t+.038,.106),
+            i%2?0xb49a69:0xbda777);
+        }
+        for(const v of [-1.5,1.5]){
+          quad(at(u+v,.01,.113),at(u+v+.029,.01,.113),at(u+v+.029,.53,.113),at(u+v,.53,.113),0x71583b);
+        }
       }
-      for(const t of [.56,.964]) quad(at(u-.928,t,.043),at(u+.98,t,.043),
-        at(u+.98,t+.019,.043),at(u-.928,t+.019,.043),iron);
     }
-
+    surface(0);
   }
 }
 

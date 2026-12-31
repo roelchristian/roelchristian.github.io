@@ -205,7 +205,7 @@ vec3 movePart(int i,vec4 p) {
 }
 #endif
 uniform bool depthOnly, laundryOut;
-uniform highp int marketMask;
+uniform highp int marketMask, gardenMask;
 uniform mat4 model; // zero for static world coordinates
 uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
@@ -231,7 +231,6 @@ void main(){
   if(kind==94.) kind=attached?bough.w:70.+floor(10.*fract(dot(stem.xz,vec2(.3187,.2131))));
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
      (kind==21. && (frostShutdown || ordinal<106. || ordinal>304.)) || // jets
-     (kind==33. && (ordinal<151. || ordinal>282.)) || // roses
      (kind==246. && (ordinal<82. || ordinal>127.)) || // wood anemones
      (kind==249. && (ordinal<134. || ordinal>155.)) || // chestnut flowers
      (kind==247. && (ordinal<134. || ordinal>275.)) ||
@@ -267,6 +266,20 @@ void main(){
   }
 #endif
 #else
+  // Same flower cohorts as flowerVisible in rose-detail.js.
+  if(kind==33.) {
+    float d=ordinal-mod(room,32.);
+    bool inBloom=room==96. ? ordinal>=166. && ordinal<=195. :
+      (d>=153. && d<=173.) ||
+      ((room==0. || room>=64.) && d>=206. && d<=218.) ||
+      ((room==0. || room>=32.) && d>=239. && d<=252.);
+    if(!inBloom) {gl_Position=vec4(2.,2.,2.,1.); return;}
+    room=0.;
+  }
+  if(kind==92. && room<0.) {
+    if(ordinal<134.-room || ordinal>278.+room) {gl_Position=vec4(2.,2.,2.,1.); return;}
+    room=0.;
+  }
   // Limewashed walls carry the height of their footing in the spare
   // byte. Keep it out of the window-light lookup after decoding.
   if(kind==5. && room==119.) {
@@ -274,6 +287,13 @@ void main(){
     pigment.b=(paint.g-38.)/255.;
   }
   if(kind==50.) { pictureUV.x=.5*room-12.;room=0.; }
+  if(room<=-64. && room>=-94. && (kind<=36. || kind==61.)) {
+    if((gardenMask & (1<<int(-64.-room)))==0) {
+      gl_Position=vec4(2.,2.,2.,1.);
+      return;
+    }
+    room=0.;
+  }
   if(kind==0. && room<0. && room>=-31.) {
     if((marketMask & (1<<int(-1.-room)))==0) {
       gl_Position=vec4(2.,2.,2.,1.);
@@ -353,7 +373,15 @@ void main(){
     mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
     pos.xz=rot*pos.xz;
     n.xz=rot*n.xz;
-    pos=stem.xyz+pos*growth*(.98+.065*cos(turn*3.));
+    // Newly divided roots and older clumps, with linked stems and heads
+    // bending outward together once double petals have taken up rain.
+    float roots=sin(stem.x*4.1+stem.z*1.8);
+    float size=roots<-.93?.76:roots>.91?1.09:.98+.065*cos(turn*3.);
+    float waterLoad=clamp(front.y+.52*weatherFx.y,0.,1.)*smoothstep(146.,155.,ordinal)*
+      (1.-smoothstep(168.,179.,ordinal))*smoothstep(.38,1.,pos.y);
+    pos.xz*=1.+.29*waterLoad;
+    pos.y-=waterLoad*(.085+.065*cos(turn));
+    pos=stem.xyz+pos*growth*size;
     if(kind==95. || kind==100.) {
       pigment.rgb*=.95+.11*sin(turn*2.);
       pigment.rgb=mix(vec3(.49,.16,.13),pigment.rgb,smoothstep(84.,122.,ordinal));
@@ -449,6 +477,7 @@ void main(){
     float launch=1.02+mod(room,11.)*.102;
     float age=fract(clock*4.905/launch+room/127.)*launch/4.905;
     pos+=age*vec3(.68*cos(room*2.4),launch-4.905*age,.68*sin(room*2.4));
+    pos.xz+=breeze.xy*breeze.z*(2.6*age*age);
     room=0.;
   }
   if(kind==250.) {

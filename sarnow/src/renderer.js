@@ -2,6 +2,7 @@ import {Z as ZStation} from './stationPlan.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
 import {footShade} from './footShade.js';
 import {iceStrip,iceWidth,iceHeight} from './windowIce.js';
+import {gardenMask} from './gardenYear.js';
 import {marketMask} from './market.js';
 import {skinnedWalker} from './walkerSkin.js';
 import {roadCart} from './roadCart.js';
@@ -548,6 +549,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.bindTexture(T,reflection);
   }
   let lastShadow=-Infinity,lastKitchen=-Infinity;
+  let gardens=0,shadowGardens;
   let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry,shadowFrost;
   function calendar(u) {
     if(u.breeze) gl.uniform4fv(u.breeze,breeze);
@@ -561,6 +563,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(u.frostShutdown) gl.uniform1i(u.frostShutdown,season.temp<=0);
     if(u.laundryOut) gl.uniform1i(u.laundryOut,laundryOut(season,light.hour));
     if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
+    if(u.gardenMask) gl.uniform1i(u.gardenMask,gardens);
     if(u.marketMask) gl.uniform1i(u.marketMask,marketMask);
   }
   function cast(x,z,angle,sun,wickets,now,running) {
@@ -568,7 +571,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // Keep the exact projection used to write the depth map until the
     // light moves by about a tenth of a degree. A fresh matrix with an
     // old map would drag shadows across the façade.
-    const reusable=origin && shadowFrost===(season.temp<=0) && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
+    const reusable=origin && gardens===shadowGardens && shadowFrost===(season.temp<=0) && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
        Math.hypot(origin[0]-x,origin[2]-z)<91;
     if(reusable &&
        wickets.every((a,i)=>a===shadowWickets[i] || (a>0 && a<Math.PI/2 && Math.abs(a-shadowWickets[i])<.23)) &&
@@ -586,6 +589,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(!patch) lastShadow=now;
     shadowDate=season.day;
     shadowFrost=season.temp<=0;
+    shadowGardens=gardens;
     shadowLaundry=laundryOut(season,light.hour);
     shadowAngle=angle;
     shadowWickets=wickets;
@@ -851,6 +855,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       && Math.abs(minutes-litMinute)>=1/60);
     if(relight) {
       season=report;
+      gardens=gardenMask(report,minutes/60);
       light=daylight(minutes,day,report);
       windowLights(light,lights,celebration);
       const dim=(1-.88*cloud*cloud)*(1-.8*report.storm);

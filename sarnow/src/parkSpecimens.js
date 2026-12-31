@@ -1,10 +1,11 @@
+import {gardenSurface} from './gardenYear.js';
 import {roots,shoot} from './botany.js';
 // Open-grown trees on the two sides of the lime drive. Keep the centre
 // of the lower lawn open from the mill fork to the bend above the house.
 import {toHill} from './grounds.js';
 import {estateTree,plume} from './estateTrees.js';
 import {terrain,trees} from './estate.js';
-import {treeWind,TAU,randomStream,quad,tri,tint,surface} from './mesh.js';
+import {treeWind,TAU,randomStream,quad,tri,tint,ring,surface} from './mesh.js';
 
 const oak={bark:0x544534,leaf:0x536931,spread:.49,girth:.031,arms:15};
 const beech={bark:0x787468,leaf:0x48612f,spread:.38,girth:.024,arms:11};
@@ -87,13 +88,22 @@ function growSpecimen(kind,x,z,h) {
       plume(tip,t+1.57,width*.96,height*(silver?1.74:1.03),tint(col,.84+.26*rand()),leaf,silver?2:0);
     }
   }
-  foliage(stem(.78),phase,r*.65,h*.25,hue);
+  const split=x===173&&z===593;
+  if(split) {
+    // Splintered heartwood on the broken leader above a live side crown.
+    const rim=section(stem(.73),phase,w*.32,6);
+    for(let j=0;j<6;j++){
+      const p=rim[j],q=rim[(j+1)%6],tip=offset(leader,phase+j,.09,j%2?.3:1.12);
+      tri(p,q,tip,j%2?0x826848:0xbd9e74);
+    }
+  }else foliage(stem(.78),phase,r*.65,h*.25,hue);
   for(let i=0;i<kind.arms;i++) {
     const f=(i+rand())/kind.arms,a=phase+i*2.4;
     const reach=r*(.62+.31*rand())*Math.sqrt(1-.84*f*f);
     const rise=h*((old?.19:.25)+.085*rand());
     const start=stem(f*.62),bend=offset(start,a+.51*(rand()-.5),reach*.52,rise*(silver?.73:.31));
     const end=offset(start,a,reach,rise);
+    if(split&&f>.64)continue;
     shoot(name,end,h,a,base[1],leaf);
     const thick=w*(.46-.26*f),tilt=Math.atan2(reach,rise);
     const elbow=section(bend,a,thick*.54,4,tilt);
@@ -110,7 +120,85 @@ function growSpecimen(kind,x,z,h) {
     foliage(end,a,width,height,tint(hue,.87+.26*rand()));
   }
 }
+// The beech pair on the lower walk and the copper beech at the turn
+// already belong to the old planting. Keep their original centres.
+export const veteranTrees=[
+  ['lime',-319,-135],['oak',58,144],['copper',-169,29],
+  ['willow',-288,417],['beech',-254,-7],['pollard',-480,240],
+  ['pear',-166,139],['split',173,593]
+].map(([kind,x,z])=>({kind,x,z}));
+
+// Timber crutches support the same bowed limb at summer and leaf fall.
+// The head of each prop is forked around the joint. Its foot alone
+// occupies the ground, outside both gravel and wheel margins.
+function supportedLimb(x,z,pear) {
+  const y=terrain(x,z),a=pear?Math.PI:.87,d=pear?1.78:4.3,h=pear?2.15:3.61;
+  const along=(r,v)=>[x+cos(a)*r,y+v,z+sin(a)*r];
+  const limb=(p,q,r,s,col)=>{
+    const t=Math.atan2(q[2]-p[2],q[0]-p[0]);
+    const tilt=Math.atan2(Math.hypot(q[0]-p[0],q[2]-p[2]),q[1]-p[1]);
+    join(section(p,t,r,5,tilt),section(q,t,s,5,tilt),col);
+  };
+  const k=pear?.43:1,fork=along(0,h*.81),p=along(d,h),bud=along(1.38*d,h+.95*k);
+  surface(39);
+  limb(fork,p,.259*k,.126*k,0x514330);
+  limb(p,bud,.133*k,.023*k,0x514330);
+  const [u,,v]=along(.95*d,0),head=along(d,h-.27*k);
+  trees.push([u,v,.39,'fixture']);
+  surface(61);
+  limb([u,terrain(u,v)-.19,v],head,.104*k,.078*k,0x8c7452);
+  const wood=0x857252;
+  for(const side of [-1,1])limb(head,offset(p,a+side*1.57,.18*k,.02),.066*k,.04*k,wood);
+  if(pear){
+    // A few fruits on short pedicels carried by the propped lateral.
+    for(const t of [.58,.74,.88,1.08]){
+      const root=t<=1?along(t*d,h*(.81+.19*t)):along(t*d,h+.95*k*(t-1)/.38);
+      const [X,H,Z]=root;
+      gardenSurface(0,'lateCrop');
+      ring(X,H-.156,Z,.009,.156,.008,wood,4);
+      ring(X,H-.24,Z,.052,.09,.019,0xbdb052,6);
+      ring(X,H-.285,Z,.025,.045,.052,0x9e913b,6);
+    }
+  }else{
+    // A dark cavity and a rolled rim face the approaching carriage.
+    const at=(t,r,k)=>offset(offset([x,y+1.68,z],a+Math.PI,k,1.07*r*sin(t)),a+1.57,.41*r*cos(t),0);
+    surface(39);
+    for(let j=0;j<10;j++){
+      const t=TAU*j/10,u=t+TAU/10;
+      quad(at(t,1,.68),at(u,1,.68),at(u,.77,.9),at(t,.77,.9),tint(0x716049,1+.2*sin(t*3)));
+      tri(at(t,.77,.9),at(u,.77,.9),at(0,0,.86),0x2c231e);
+    }
+  }
+}
+function veterans(){
+  for(const {kind,x,z} of veteranTrees){
+    const y=terrain(x,z);
+    if(kind==='oak')specimen(oak,x,z,21);
+    else if(kind==='split')specimen(oak,x,z,18.5);
+    else if(kind==='beech') {
+      // Root ridges travel across the slope before sinking into leaf mould.
+      surface(39);
+      for(let i=0;i<7;i++){
+        const a=i*2.4,foot=[x,y,z],m=offset(foot,a,1.28,0),e=offset(foot,a+.13,2.8,0);
+        m[1]=terrain(m[0],m[2]);e[1]=terrain(e[0],e[2])-.054;
+        const knee=offset(m,a,0,.193),root=offset(foot,a,0,.715);
+        for(const side of [-1,1]){
+          const shoulder=offset(m,a+side*1.57,.22,-.073);
+          tri(root,shoulder,knee,0x756552,0x514537,0x877565);
+          tri(knee,shoulder,e,0x847362,0x695749,0x60503f);
+        }
+      }
+    }else if(kind!=='copper'){
+      const [h,w]=kind==='pear'?[6.2,.25]:kind==='lime'?[21,.84]:kind==='pollard'?[8.4,.37]:[15.5,.52];
+      estateTree(x,y,z,h,w,kind,kind==='lime');
+      trees.push([x,z,(kind==='pollard'?1.6:1)*w+.37]);
+      if(kind==='lime'||kind==='pear')supportedLimb(x,z,kind==='pear');
+    }
+  }
+}
+
 export function buildParkSpecimens() {
+  veterans();
   for(const tree of planting) specimen(...tree);
   // XLI garden margins. A copper beech marks the turn into the
   // carriage sweep. The paired groups on the lawn frame the island.

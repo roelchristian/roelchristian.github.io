@@ -1,3 +1,4 @@
+import {gardenSurface} from './gardenYear.js';
 // Plate XVII fixes the wooded shore. A light timber stage and a short
 // gravel walk serve the clearing between the existing trees.
 import {reedWind,sedgeWind} from './herbs.js';
@@ -107,6 +108,7 @@ function undergrowth(terrain,rnd) {
         }
       }
       if(!wet && j%3===0) {
+        surface(249);
         tri([x-.012,y-.36,z],[x+.012,y-.36,z+.014],[x,y+h,z],colour);
         for(let i=0;i<5;i++) {
           const u=.049*Math.cos(i*TAU/5),v=.049*Math.sin(i*TAU/5);
@@ -118,8 +120,42 @@ function undergrowth(terrain,rnd) {
   surface(0);
 }
 
+// Birch litter and the old cut ends either side of the jetty walk. Keep
+// everything below ankle height so the gravel landings remain clear.
+function woodFloor(terrain){
+  const rand=randomStream(184960),{cos,sin}=Math;
+  for(const [x,z] of [[-103.6,415],[-98,420],[-105.6,427],[-100.2,432]]){
+    const y=terrain(x,z);
+    if(y<.62)continue;
+    surface(39);
+    ring(x,y-.136,z,.209,.278,.144,0x554332,8);
+    ring(x,y+.142,z,.129,.009,.119,0xa07d4e,8);
+    for(let j=0;j<6;j++){
+      const t=j*2.39,r=.36+.38*rand();
+      const u=x+r*cos(t),v=z+r*sin(t),h=terrain(u,v);
+      const a=[x+.12*cos(t),y+.104,z+.12*sin(t)];
+      const b=[u,h-.034,v];
+      for(const k of [-1,1])tri(a,b,[x+.26*cos(t)+k*.07*sin(t),y-.045,z+.26*sin(t)-k*.07*cos(t)],k===1?0x47392e:0x64513a);
+    }
+    gardenSurface(36,'autumn');
+    for(let j=0;j<23;j++) {
+      const t=j*2.4,r=.22+rand()*.68;
+      const a=x+r*cos(t),b=z+r*sin(t),h=terrain(a,b);
+      const c=tint(j%2?0xb27032:0x986433,.7+.44*rand());
+      for(const k of [-1,1])tri([a,h-.02,b],[a+.126*cos(t),h+.029,b+.126*sin(t)],
+        [a+.07*cos(t)+k*.049*sin(t),h+.006,b+.07*sin(t)-k*.049*cos(t)],c,tint(c,.82),c);
+    }
+    for(let j=0;j<4;j++){
+      const a=x-.21-j*.041,b=z+.057*sin(j*2.4),h=terrain(a,b);
+      ring(a,h-.04,b,.013,.116,.01,0xd4b980,4);
+      ring(a,h+.072,b,.067-j*.007,.04,.017,0xb06532,6);
+    }
+  }
+  surface(0);
+}
 export function buildIsland(terrain) {
   const rnd=randomStream(1894);
+  woodFloor(terrain);
   stage(rnd);
   bench(terrain);
   undergrowth(terrain,rnd);

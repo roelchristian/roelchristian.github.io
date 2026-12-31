@@ -1,3 +1,4 @@
+import {gardenSurface} from './gardenYear.js';
 // Small plantations and exposed stone around the lake walks. Leave the
 // entrances, all three berths and the view from each seat over water open.
 import {terrain,shore,onIsland,trees,canStand,fall} from './estate.js';
@@ -132,10 +133,23 @@ function flags(free){
       }
       if(j%3)continue;
       const top=[a+.045,y+h*.86,b];
+      // Keep the stem rigid with the falls. The broader leaf fans sway independently.
+      surface(74);
       tri([a-.014,y-.04,b],[a+.014,y-.04,b],top,0x698336);
+      // Three drooping falls and smaller standards. Yellow flags finish
+      // before haying, leaving the leaf fans and spathes in place.
+      surface(249);
+      for(let k=0;k<3;k++) {
+        const dir=t+k*TAU/3;
+        const p=(r,w,h)=>[top[0]+r*cos(dir)-w*sin(dir),top[1]+h,b+r*sin(dir)+w*cos(dir)];
+        const left=p(.043,-.02,.016),right=p(.043,.02,.016);
+        tri(top,left,right,0xd28b20,0xffe466,0xffd14d);
+        tri(left,right,p(.062,0,-.033),0xffd53b,0xf5bd2f,0xe6a51b);
+        tri(top,p(.014,.011,.035),p(.019,-.007,.049),0xffdc56);
+      }
       // Pale green spathes sit on the stem even after flowering.
       register(top,.34,()=>{
-        sedgeWind(74,y);
+        surface(74);
         for(const s of [-1,1])foldedLeaf([a+.04,top[1]-.102,b],t+s,.077,.16,1.8,0x95a753);
       });
     }
@@ -158,6 +172,29 @@ function creepers(){
   }
 }
 
+// Sedge tussocks along the western feeder, interrupted by bare mud.
+function shallows(){
+  const rand=randomStream(18413);
+  for(const [x,z] of [[-103,654],[-96,651],[-42,623],[-11,607],[9,609]]) {
+    for(let j=-5;j<=5;j++){
+      const u=x+j*.68+rand()*.31;
+      let v=z+13;
+      while(v>z-18 && shore(u,v)>.52)v-=.6;
+      const y=terrain(u,v);
+      if(y<-.12 || y>.21 || shore(u,v)>1.6)continue;
+      sedgeWind(3,y);
+      for(let i=0;i<7;i++){
+        const a=i*2.4+j,r=.23+.26*rand(),h=.16+.4*rand(),c=i%3?0x68773d:0x86763c;
+        tri([u-.035,y-.16,v],[u+.035,y-.16,v+.03],[u+r*cos(a),y+h,v+r*sin(a)],0x4c482b,c,tint(c,1.16));
+      }
+      if(j%3===0){
+        gardenSurface(36,'lateCrop');
+        tri([u-.01,y-.1,v],[u+.01,y-.1,v],[u+.04,y+.61,v+.014],0x766331);
+        tri([u+.04,y+.59,v],[u+.027,y+.65,v+.01],[u+.07,y+.68,v],0x654525);
+      }
+    }
+  }
+}
 export function buildShoreGardens(){
   const free=margins(),rand=randomStream(188216);
   const nearby=trees.filter(([x,z])=>x> -160 && x<220 && z>60 && z<510);
@@ -198,6 +235,7 @@ export function buildShoreGardens(){
       if(i===3 && x<0)fern(a,y,b,rand);
     }
   }
+  shallows();
   flags(free);
   creepers();
   surface(0);

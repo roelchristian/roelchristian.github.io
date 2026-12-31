@@ -268,6 +268,15 @@ function paving({p,block}) {
       block(side*(3.18-edge/2),top-.084,(start+end)/2,edge-.008,.084,end-start,C.plinth);
   }
   const sill=.044;
+  // The iron bar stands beside the inner edge of the northern post.
+  surface(0);
+  for(const x of [-3.06,-2.68]){
+    block(x,sill-courtDrop,2.49,.095,.024,.158,iron);
+    block(x,sill-courtDrop+.024,2.49,.038,.156,.04,iron);
+  }
+  block(-2.87,sill-courtDrop+.115,2.49,.39,.052,.018,iron);
+  block(-2.87,sill-courtDrop+.167,2.49,.39,.008,.018,0x938975);
+  surface(16);
   flags(0,courtLanding-courtGoing,sill,2);
   flags(stepFoot,courtFoot,sill-courtDrop,4);
   for(const side of [-1,1])
@@ -280,6 +289,12 @@ function paving({p,block}) {
     for(let j=0;j<n;j++) {
       const x=(j-(n-1)/2)*w;
       const col=tint(stone,[.982,.948,.97,.955,.991][(i+j)%5]);
+      // The polished centre of a tread has a shallow, irregular margin.
+      if(Math.abs(x)<1.9) {
+        const foot=(k,d)=>p(x+w*k,top+.0015,front-d);
+        quad(foot(-.44,.055),foot(.37,.037),foot(.31,.244),foot(-.36,.30),
+          tint(col,1.03),tint(col,1.055),col,col);
+      }
       block(x,top-courtRiser-.006,front-.024,w-.005,courtRiser-.052,.024,tint(col,.71));
       block(x,top-.066,front-courtGoing/2,w-.004,.066,courtGoing-.003,col);
       block(x,top-.047,front+.004,w-.005,.036,.014,tint(col,1.04));

@@ -127,6 +127,7 @@ export const placeText={
   'Winter galleries':['Galerie zimowe','Wintergalerien'],
   'Peach house':['Brzoskwiniarnia','Pfirsichhaus'],
   'Gardener’s house':['Dom ogrodnika','Gärtnerhaus'],
+  'Garden pump':['Pompa ogrodowa','Gartenpumpe'],
   'Stokehouse':['Kotłownia','Heizhaus'],
   'Coal store':['Skład węgla','Kohlenlager'],
   'Sarnowski chapel':['Kaplica Sarnowskich','Grabkapelle der Sarnowski'],

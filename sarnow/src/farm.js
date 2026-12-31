@@ -1,3 +1,4 @@
+import {gardenSurface} from './gardenYear.js';
 import {yardShell} from './serviceLeaves.js';
 import {flowers} from './botany.js';
 import {stubble} from './harvestSeason.js';
@@ -275,7 +276,10 @@ function cropBed([x,z,w,d],i) {
         quad(soil(u,v),soil(u,end),soil(u,end,-.12),soil(u,v,-.12),0x634833);
     }
     for(const v of [v0,v1]) quad(soil(l,v),soil(r,v),soil(r,v,-.12),soil(l,v,-.12),0x634833);
-    surface(90);
+    // Successive sowings in two walled plots. The first strips are
+    // cleared by high summer, whilst neighbouring late rows fill out.
+    if(i===1 || i===5) gardenSurface(3,(j<7)===(i===1)?'earlyCrop':'lateCrop');
+    else surface(90);
     const leaves=tint(colour,.85+rnd()*.28);
     for(let k=1;k<d;k++) {
       const u=centre+.17*(rnd()-.5),v=v0+k+.14*rnd(),r=.34+.19*rnd();
@@ -293,6 +297,18 @@ function cropBed([x,z,w,d],i) {
         quad(stem,side(-.49),[u+dx,y+height+.21*rnd(),v+dz],side(.49),tint(leaves,.93+.29*rnd()));
       }
       if(i%3===1) hip(u,y+.06,v,.37,.35,.34,.14,.15,0x95ac60);
+    }
+    if(i===3 && j%3===0){
+      // Pea sticks stay in the soil while the first crop is picked.
+      gardenSurface(61,'earlyCrop');
+      for(let m=0;m<7;m++){
+        const v=v0+1.1+m*2,y=terrain(centre,v),a=centre+.15*Math.sin(m*3);
+        const tip=[a,y+1.32,v+.17];
+        tri([centre-.034,y,v],[centre+.034,y,v],tip,0x806340);
+        tri([centre,y,v-.034],[centre,y,v+.034],tip,0x71563e);
+        for(const sign of [-1,1])tri([a-.028,y+.66,v+.085],[a+.028,y+.66,v+.085],
+          [a+.26*sign,y+1.22,v+.32*sign],0x8a643d);
+      }
     }
     surface(0);
   }
