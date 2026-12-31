@@ -1,3 +1,4 @@
+import {openShell} from './serviceLeaves.js';
 import {register} from './exteriorDetail.js';
 import {cartPlaces} from './market.js';
 import {school,schoolBays,office,doctor,forge,shop,site} from './villageRoomsPlan.js';
@@ -78,7 +79,12 @@ export function buildCivic(tree,terrain,frame) {
     block(u,h+.026,v+.224,width-.055,.329,.025,0x345044);
     inscription(text,(i,y)=>p(u+i*Math.min(.029,(width-.21)/(text.length*9)),h+.088+y*.022,v+.244),0xf2e2b8);
   }
-  function house(lot,terrain,plaster,cover,h,n,style='window') {
+  function house(lot,...args) {
+    const id=lot===school?'school':lot===doctor?'halpern':lot===forge?'smith':
+      lot===office?'office':lot===shop?'shop':null;
+    return id?openShell(id,terrain,()=>front(lot,...args)):front(lot,...args);
+  }
+  function front(lot,terrain,plaster,cover,h,n,style='window') {
     const f=local(lot,terrain),{block,bay,roof}=f,[,,w,d]=lot;
     const rise=Math.min(4.46,d*.408),eaves=.7;
     surface(51);
@@ -340,13 +346,13 @@ export function buildCivic(tree,terrain,frame) {
   const schoolFront=house(school,terrain,0xead7ad,slate,4.24,5);
   board(schoolFront,2.31,6,2.872,'SZKOŁA',1.91);
   const side=frame(school[0],terrain(...school.slice(0,2)),school[1],school[4]-Math.PI/2);
-  side.bay(0,.23,9.5,1.31,2.31,1,'door');
+  // The side jambs and doors are part of the school shell.
   side.block(0,-.26,9.88,1.77,.48,.72,stone);
   house(doctor,terrain,0xf6e1b9,slate,3.9,5,'shutter');
   // Entrance at the west end, between the two surgery windows.
   const [dx,dz,,,da]=doctor;
   const entry=frame(dx,terrain(dx,dz),dz,da+Math.PI/2);
-  entry.bay(0,.23,8.5,1.32,2.33,1,'door');
+  // The surgery door swings independently of its name-board.
   entry.block(0,-.26,8.88,1.88,.48,.73,stone);
   board(entry,0,8.5,2.88,'DR HALPERN',2.47);
   board(house(shop,terrain,0xe9c68f,shingle,3.62,3,'shutter'),0,4,2.743,'SKLEP',1.84);

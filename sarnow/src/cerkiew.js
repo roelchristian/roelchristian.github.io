@@ -17,7 +17,8 @@ function timber(f) {
         block(u,y,s*(d/2-.31),w,t,.18,0x71432c);
     }
   }
-  block(-13.85,.48,0,.3,5.86,8,walnut);
+  for(const s of [-1,1]) block(-13.85,.48,s*2.48,.3,5.86,3.04,walnut);
+  block(-13.85,2.62,0,.3,3.72,1.92,walnut);
   block(-10,5.88,0,8,.24,8,walnut);
   for(let u=-13;u< -6;u+=1.44) block(u,5.62,0,.18,.28,7.7,ebony);
   for(const s of [-1,1]) {
@@ -30,12 +31,8 @@ function timber(f) {
   }
   block(-6,4.82,0,.7,3.34,12,walnut);
   block(-6,4.82,0,.78,.23,5.9,ebony);
-  block(-13.61,.5,0,.16,2.43,2.27,ebony);
-  for(const s of [-1,1]) {
-    block(-13.5,.5,s*.49,.1,2.28,.96,walnut);
-    for(const y of [.78,2.39]) block(-13.43,y,s*.59,.04,.076,.78,0x372f27);
-    block(-13.39,1.47,s*.135,.095,.16,.09,bronze);
-  }
+  for(const s of [-1,1]) block(-13.67,.5,s*1.04,.14,2.22,.16,ebony);
+  block(-13.67,2.62,0,.14,.16,2.24,ebony);
   surface(0);
   // Rising square vault with painted boarding, corner ribs and a star field.
   for(const s of [-1,1]) {

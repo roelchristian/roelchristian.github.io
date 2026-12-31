@@ -1,3 +1,4 @@
+import {openShell} from './serviceLeaves.js';
 import {casement,shutterStraps,thresholdTrim,villageRoof} from './exteriorDetail.js';
 import {inscription} from './lettering.js';
 import {hearth} from './hearths.js';
@@ -392,7 +393,11 @@ function fence([x,z,u,v],terrain) {
 
 export function buildHouses(tree,terrain) {
   const rng=randomStream(1894);
-  sites.forEach((site,i)=>cottage(houseLots[i],site[5],terrain,rng));
+  sites.forEach((site,i)=>{
+    const build=()=>cottage(houseLots[i],site[5],terrain,rng);
+    if(site[5]==='apothecary') openShell('apothecary',terrain,build);
+    else build();
+  });
   for(const line of houseFences) fence(line,terrain);
   // Long rows of beans between the byres and the river.
   for(const [u,v,count,len] of [[146,317,4,9],[218,547,4,14],[289,569,2,8],

@@ -9,7 +9,7 @@ const sides=[-1,1], stone=0xe1cfaf, ash=0xb6a892, iron=0x303539, porphyry=0x733d
 const slate=0x3b4748, vault=0x475c6d, bays=[-2.64,0,2.64];
 const half=2.56, end=4.06, spring=4.14;
 export const funeralWalls=[
-  [-3,-4.5,3,-end],[-3,-end,-half,end],[half,-end,3,end],[-3,end,3,4.5]
+  [-3,-4.5,3,-end],[-3,-end,-half,end],[half,-end,3,end],[-3,end,-.81,4.5],[.81,end,3,4.5]
 ];
 export const funeralFurniture=[
   [-1.72,-end,1.72,-2.61],                 // two altar steps
@@ -100,17 +100,7 @@ function portal({p,b},inside) {
   arch(plane(.067),2.35,.49,.524,iron);
   arch(plane(.07),2.35,0,.164,bronze);
   surface(61);
-  b(0,0,z(.037),1.64,2.37,.096,ebony);
   b(0,2.32,z(.078),1.7,.084,.13,iron);
-  for(const s of sides) {
-    for(const [y,h] of [[.13,.62],[.855,1.324]]) {
-      b(s*.407,y,z(.083),.685,h,.065,walnut);
-      b(s*.407,y+.049,z(.12),.585,h-.098,.037,ebony);
-    }
-    for(const y of [.24,1.98]) b(s*.566,y,z(.146),.523,.058,.032,iron);
-    b(s*.113,.875,z(.151),.082,.257,.057,bronze);
-    b(s*.113,1.017,z(.19),.059,.052,.11,inside?gold:bronze);
-  }
   surface(0);
 }
 
@@ -129,7 +119,10 @@ function courses({p},side,flank) {
       const left=Math.max(-span,u+.006),right=Math.min(span,u+block-.006);
       if(right<=left) continue;
       const shade=.971+.022*Math.cos(17*i+8*j+side);
-      quad(face(left,low),face(right,low),face(right,high),face(left,high),tint(limestone,shade));
+      const spans=!flank && side>0 && low<2.35?
+        [[left,Math.min(-.81,right)],[Math.max(.81,left),right]]:[[left,right]];
+      for(const [a,b] of spans) if(b>a)
+        quad(face(a,low),face(b,low),face(b,high),face(a,high),tint(limestone,shade));
     }
   }
 }
@@ -143,7 +136,9 @@ export function buildFuneraryExterior(site) {
     const reach=Math.min(1.18,(3-i)*.395);
     b(0,-.79,4.5+reach/2-.01,3.11-i*.295,.52+i*.135,reach+.02,0xd8d3c7);
   }
-  b(0,0,0,6,4.24,9,0xb5ae9f);
+  // A hollow shell lets the interior stay visible through the west portal.
+  for(const [l,a,h,c] of funeralWalls) b((l+h)/2,0,(a+c)/2,h-l,4.24,c-a,0xb5ae9f);
+  b(0,2.32,4.28,1.62,1.92,.44,0xb5ae9f);
   for(const s of sides) {
     courses(f,s,true);
     courses(f,s,false);
@@ -350,7 +345,12 @@ function altar({p,b}) {
 export function buildFuneraryInterior(site) {
   const f=frame(site),{p,b}=f;
   surface(30);
-  for(const [l,a,h,c] of funeralWalls) b((l+h)/2,0,(a+c)/2,h-l,spring,c-a,0xf0debf);
+  // Inset the lining to avoid coplanar outer and inner render passes.
+  for(const [l,a,h,c] of funeralWalls) {
+    const left=Math.max(l,-2.97),right=Math.min(h,2.97),north=Math.max(a,-4.47),south=Math.min(c,4.47);
+    b((left+right)/2,0,(north+south)/2,right-left+.008,spring,south-north+.008,0xf0debf);
+  }
+  b(0,2.32,4.26,1.62,spring-2.32,.41,0xf0debf);
   surface(16);
   b(0,-.073,0,5.18,.067,8.16,ash);
   // Set the border and pavement out from the centre of the vault cover.

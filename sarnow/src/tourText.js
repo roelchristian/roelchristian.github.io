@@ -4,7 +4,7 @@ export const tourText={
   'Tap the prompt at the stair to return':['Dotknij przycisku przy schodach, aby wrócić','Zum Zurückkehren an der Treppe auf die Schaltfläche tippen'],
   'WASD to move · X at the stair to return':['WASD – ruch · X przy schodach – powrót','WASD zum Bewegen · X an der Treppe, um zurückzukehren'],
   'Tap the prompt by the four lifting rings':['Dotknij przycisku przy czterech żelaznych uchwytach','Bei den vier Heberingen auf die Schaltfläche tippen'],
-  'E at the four lifting rings · X at the west door':['E przy czterech uchwytach · X przy zachodnich drzwiach','E an den vier Heberingen · X an der Westtür'],
+  'E at the four lifting rings · Walk out through the west door':['E przy czterech uchwytach · Wyjdź zachodnimi drzwiami','E an den vier Heberingen · Durch die Westtür hinausgehen'],
   'Walk through an outside door to leave':['Wyjdź przez drzwi zewnętrzne','Durch eine Außentür hinausgehen'],
   'Tap the door prompt to leave':['Dotknij przycisku przy drzwiach, aby wyjść','Zum Verlassen an der Tür auf die Schaltfläche tippen'],
   'WASD to move · X at an outside door to leave':['WASD – ruch · X przy drzwiach zewnętrznych – wyjście','WASD zum Bewegen · X an einer Außentür zum Verlassen'],

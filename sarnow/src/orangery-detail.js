@@ -99,8 +99,8 @@ export function buildGlass() {
     const y=terrain(s.x,s.z),h=s.h<2?2.46:s.key==='palm'&&!b.inside?5.16:3.6;
     const at=(a,v)=>[b.x+(b.axis==='z'?a:0),y+v,b.z+(b.axis==='x'?a:0)];
     const a=b.opening/2;
-    // Glazing within the folded door leaves.
-    for(const k of [-1,1]) {
+    // Exterior glazing moves with its hinges.
+    if(b.inside) for(const k of [-1,1]) {
       const pane=(l,t)=>b.axis==='x'?[b.x-l*b.side,y+t,b.z+k*a]:[b.x+k*a,y+t,b.z-l*b.side];
       quad(pane(0,.88),pane(a,.88),pane(a,h-.12),pane(0,h-.12),0x92b5b0);
     }

@@ -1,3 +1,4 @@
+import {openShell} from './serviceLeaves.js';
 import {roomSunGLSL} from './roomSun.js';
 import {box,ring,quad,tri,surface} from './mesh.js';
 import {kitchen,lower,upper,flight,serviceFloor} from './servicePlan.js';
@@ -797,8 +798,8 @@ function stairs() {
   for(let j=0;j<9;j++) block(6.16+.17*j,flight,2.01,.046,.85,.045,dark);
 }
 export function buildService(id) {
-  if(id==='kitchen') furnishing(kitchen);
-  else {furnishing(lower); furnishing(upper); stairs();}
+  openShell(id,null,()=>furnishing(id==='kitchen'?kitchen:lower),true);
+  if(id!=='kitchen') {furnishing(upper); stairs();}
   surface(0);
 }
 

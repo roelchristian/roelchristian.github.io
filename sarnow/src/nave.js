@@ -27,27 +27,6 @@ function arch({p,block},u,r,spring,rise,top,depth) {
   }
 }
 
-// The west doors have the same panel divisions on both faces.
-export function doors({block},plane,side) {
-  const piece=(x,y,t,w,h,d,c)=>block(x,y,plane+side*t,w,h,d,c);
-  surface(17);
-  piece(0,floor,.055,2.78,3.36,.1,dark);
-  for(const s of [-1,1]) {
-    piece(.647*s,floor,.114,1.27,3.23,.07,walnut);
-    for(const [y,h] of [[.91,.72],[1.79,1.19],[3.14,.68]]) {
-      piece(.647*s,y,.163,1.04,h,.045,dark);
-      piece(.647*s,y+.05,.19,.94,h-.1,.04,oak);
-      piece(.647*s,y+.115,.22,.82,h-.23,.035,walnut);
-    }
-  }
-  surface(18);
-  for(const s of [-1,1]) {
-    piece(.156*s,1.7,.22,.105,.31,.065,0x916636);
-    piece(.156*s,1.81,.27,.088,.07,.12,gilt);
-  }
-  surface(0);
-}
-
 function vault({p,block}) {
   const curve=(u,i,k)=>p(u,7.75+(1.53-k)*Math.sin(i*Math.PI/24),(5.58-k)*Math.cos(i*Math.PI/24));
   for(let i=0;i<24;i++) {
@@ -185,9 +164,14 @@ export function buildNave(f,west,light) {
     light(f,16.13,3.58*s,-s,2.6,1.78,4.4,false,true);
     surface(16);
   }
-  block(-17.28,.71,0,.44,4.5,7.6,plaster);
+  for(const s of [-1,1]) {
+    block(-17.28,.71,s*2.545,.44,4.5,2.51,plaster);
+    west.block(s*1.345,floor,17.28,.11,3.31,.51,walnut);
+  }
+  block(-17.28,3.98,0,.44,1.23,2.58,plaster);
+  west.block(0,3.98,17.28,2.8,.14,.51,walnut);
+  west.block(0,floor-.045,17.33,2.58,.045,.35,ashlar);
   surface(0);
-  doors(west,17.06,-1);
   block(16.12,8.32,0,5.28,.23,7.28,plaster);
   quad(f.p(18.76,8.32,-4),f.p(18.76,8.32,4),f.p(22.4,8.32,2),f.p(22.4,8.32,-2),plaster);
   arch(f,-13.28,2.3,3.52,1.54,9.5,.44);

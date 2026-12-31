@@ -1,4 +1,4 @@
-import {box,quad,tri,surface,tint,randomStream} from './mesh.js';
+import {box,quad,tri,surface} from './mesh.js';
 import {opening} from './yardPlan.js';
 import {yardFloor as floor} from './servicePlan.js';
 import {buildStud} from './studRooms.js';
@@ -34,7 +34,6 @@ function elevation(p,side) {
     if(glass) for(let i=0;i<Math.ceil(w/1.28);i++)
       b(start+(i+.5)*w/Math.ceil(w/1.28),.64,.34,.065,1.32,.072,cream);
   }
-  const random=randomStream(1895+Math.round(x-z));
   for(const {door,u,w} of openings.sort((a,b)=>a.u-b.u)) {
     wall(u-w/2);
     start=u+w/2;
@@ -54,22 +53,6 @@ function elevation(p,side) {
       continue;
     }
     b(u,0,.19,w,.05,.43,stone);
-    b(u,0,.076,w,head,.06,0x392e25);
-    const count=wide?2:1,a=w/count;
-    for(let i=0;i<count;i++) {
-      const m=u+(i-.5*(count-1))*a,n=Math.ceil(a/.235);
-      for(let j=0;j<n;j++)
-        b(m+a*((j+.5)/n-.5),.04,.146,a/n-.012,head-.07,.08,
-          tint(p.id==='coach'?0x466055:oak,.88+.22*random()),112);
-      for(const h of [.25,head-.34,...(wide?[head*.5]:[])]) {
-        b(m,h,.213,a-.06,.145,.078,0x9b7149,112);
-        const dir=i===0?-1:1;
-        b(m+dir*a*.305,h+.042,.26,a*.39,.066,.024,iron);
-        for(const f of [.18,.31,.42]) b(m+dir*a*f,h+.058,.279,.031,.031,.016,0x746856);
-      }
-    }
-    b(u,.98,.27,.53,.085,.095,iron);
-    for(const s of [-1,1]) b(u+s*.14,.95,.315,.05,.17,.052,iron);
   }
   wall(length/2);
   if(glass && dz) {

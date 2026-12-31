@@ -90,7 +90,7 @@ function structure(terrain) {
     for(const k of [-1,1]) {
       const edge=k*opening/2;
       block(edge,.03,0,.12,head-.08,.24,service?shadow:iron);
-      // Both leaves stand open against the reveals.
+      if(!b.inside) continue;
       const len=opening/2;
       block(edge,s.lift,-len/2,.085,.53,len,service?oak:verdigris);
       if(service) block(edge,s.lift+.52,-len/2,.073,head-s.lift-.65,len,oak);

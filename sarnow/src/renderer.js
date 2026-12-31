@@ -1,3 +1,5 @@
+import {Z as ZStation} from './stationPlan.js';
+import {estateDoors,doorwayView} from './estateDoors.js';
 import {footShade} from './footShade.js';
 import {iceStrip,iceWidth,iceHeight} from './windowIce.js';
 import {marketMask} from './market.js';
@@ -282,6 +284,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   upload(seeGlass);
   let portalModel;
   let walker;
+  const entranceLeaves=estateDoors(upload,(leaf,matrix)=>{
+    gl.uniformMatrix4fv(portalModel,false,matrix);
+    draw(leaf);
+  });
   const portals=palacePortals(upload,(leaf,matrix)=>{
     gl.uniformMatrix4fv(portalModel,false,matrix);
     draw(leaf);
@@ -789,6 +795,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       renderScale=scale;
       resize(scale);
     }
+    const threshold=doorwayView(camera);
+    const shift=threshold?.service?threshold.y-threshold.insideY:0;
+    const outsideY=y+(camera.service?shift:0);
     const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || parish===vault || !!camera.service;
     if(!rooms && !enclosed && Math.hypot(x,z+20)<165) getPalace.warm();
     const showBotany=camera.detailed && !enclosed && !camera.inSee && !parish;
@@ -855,7 +864,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
     // Cull the strips hidden by the eyepiece as well as the normal frustum.
-    const position=[x,y,z],lens=Math.max(fx,fy);
+    const position=[x,outsideY,z],lens=Math.max(fx,fy);
     const inView=camera.scope ? viewTest(position,forward,right,up,lens,lens)
       : viewTest(position,forward,right,up,fx,fy);
     const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
@@ -908,7 +917,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     function pass(reflect) {
       if(meter?.enabled) meter.pass?.(reflect?'lake':'view');
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
-      const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
+      const eye=flip([x,outsideY,z]), f=flip(forward),u=flip(up);
       const seen=reflect?viewTest(eye,f,right,u,fx,fy):interiorView(camera,inView);
       gl.bindFramebuffer(FB,reflect?mirror:null);
       gl.viewport(0,0,reflect?w:width,reflect?h:height);
@@ -932,7 +941,22 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         walker??=skinnedWalker(gl,program,upload,draw);
         walker(camera,light,set,enclosed||!!parish||camera.inSee||camera.inCastle,seconds,origin??position);
       };
-      const yard=yardPlans.get(camera.service);
+      // Keep a common eye height across the sill even where a yard
+      // room is modelled against its own local vertical datum.
+      const overlap=!reflect && threshold;
+      const roomId=camera.service || overlap?.service;
+      const roomParish=parish || overlap?.parish;
+      const roomShift=overlap?shift:0;
+      const roomSeen=roomShift?viewTest([x,outsideY-roomShift,z],f,right,u,fx,fy):seen;
+      if(enclosed && !overlap && !camera.inPalace && parish!==vault && parish!==crypt) {
+        set(land);
+        gl.uniform1i(land.u.mirrored,false);
+        gl.uniform4f(land.u.interior,0,0,0,0);
+        portalModel=land.u.model;
+        entranceLeaves(camera,seen,still,false,true);
+        gl.uniformMatrix4fv(portalModel,false,resetModel);
+      }
+      const yard=yardPlans.get(roomId);
       if(yard) {
         const interior=indoor.get(yard.id);
         yardShader??=program('#define STUD_INTERIOR\n#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,yardFragment);
@@ -943,6 +967,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
           lastYard=yard.id;
         }
         set(yardShader);
+        if(roomShift) gl.uniform3f(yardShader.u.eye,x,outsideY-roomShift,z);
         movingStud=poseStud(interior.rigs,seconds,still,seen,bones);
         lastStud=seconds;
         if(interior.rigs.length) gl.uniform4fv(yardShader.u['bones[0]'],bones);
@@ -950,27 +975,27 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform1f(yardShader.u.forge,yard.kind==='forge'?1:0);
         gl.uniform1f(yardShader.u.sill,['cottage','laundry'].includes(yard.kind)?1:1.45);
         gl.uniform1f(yardShader.u.roofHeight,yard.kind==='glass'?-yard.h:yard.h);
-        drawRoom(interior,seen);
+        drawRoom(interior,roomSeen);
         if(yard.kind==='cottage') ornaments('village',seen);
         if(camera.detailed && !reflect && interior.rigs.length)
           moreExteriors=studDetail(yard,interior.rigs,seen,x,z);
-        return;
+        if(!overlap) return;
       }
-      if(camera.service && !villageRooms.has(camera.service) && camera.service!=='inn' && camera.service!=='mill') {
-        const interior=indoor.get(camera.service);
+      if(!yard && roomId && !villageRooms.has(roomId) && roomId!=='inn' && roomId!=='mill') {
+        const interior=indoor.get(roomId);
         if(!serviceShader) {
           serviceShader=program('#define PALACE_INTERIOR\n#define SERVICE_INTERIOR\n'+meshVertex,serviceFragment);
           // Unit 2 is otherwise used for lake reflections, rebound each pass.
           serviceWash=texture(2,480,384,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,indoor.lights);
         }
         gl.bindTexture(T,serviceWash);
-        if(camera.service==='kitchen') castKitchen(interior,now,running);
+        if(roomId==='kitchen') castKitchen(interior,now,running);
         set(serviceShader);
-        if(camera.service==='annexe') admitLight(serviceShader.u,'annexe');
+        if(roomId==='annexe') admitLight(serviceShader.u,'annexe');
         gl.uniform3fv(serviceShader.u.kitchenSun,kitchenSun??light.sun);
         gl.uniform1f(serviceShader.u.kitchenScale,kitchenSize/size);
-        drawRoom(interior,wallVisibility(camera,seen,camera.service==='kitchen'?kitchenWalls:annexeWalls));
-        return;
+        drawRoom(interior,wallVisibility(camera,seen,roomId==='kitchen'?kitchenWalls:annexeWalls));
+        if(!overlap) return;
       }
       if(showRooms && !reflect) {
         if(camera.inPalace && camera.palaceRise<3 && Math.abs(x+23.73)<11 && Math.abs(z+3.74)<9) loadGlobe();
@@ -1040,7 +1065,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
-      if(camera.service==='mill') {
+      if(roomId==='mill') {
         gl.uniform4f(land.u.interior,mill[0],millBase,mill[1],10);
         drawRoom(localRoom(mill,buildMillRooms),seen);
         if(seen(driveBounds)) {
@@ -1050,36 +1075,37 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
           }
           gl.uniformMatrix4fv(land.u.model,false,resetModel);
         }
-        return;
+        if(!overlap) return;
       }
-      if(villageRooms.has(camera.service)) {
-        const p=villageRooms.get(camera.service);
+      if(villageRooms.has(roomId)) {
+        const p=villageRooms.get(roomId);
         gl.uniform4f(land.u.interior,p.x,p.base(terrain),p.z,11);
         drawRoom(localRoom(p,()=>buildVillageRooms(p,terrain)),seen);
-        return;
+        if(!overlap) return;
       }
-      if(camera.service==='inn') {
+      if(roomId==='inn') {
         gl.uniform4f(land.u.interior,inn[0],innFloor(terrain),inn[1],9);
         drawRoom(localRoom(inn,()=>buildInn(terrain)),seen);
-        return;
+        if(!overlap) return;
       }
       if(parish===vault) {
         gl.uniform4f(land.u.interior,vault.x, cemeterySite.y-vaultDepth,vault.z,8);
         drawRoom(localRoom(vault,buildVault),seen);
-        return;
+        if(!overlap) return;
       }
-      if(parish===crypt || parish===funeral) {
+      if(parish===crypt || roomParish===funeral) {
         const below=parish===crypt;
-        gl.uniform4f(land.u.interior,parish.x,below?cryptFloor:cemeterySite.y,parish.z,below?6:7);
-        drawRoom(localRoom(parish,below?buildCrypt:buildFuneral),seen);
-        return;
+        gl.uniform4f(land.u.interior,roomParish.x,below?cryptFloor:cemeterySite.y,roomParish.z,below?6:7);
+        drawRoom(localRoom(roomParish,below?buildCrypt:buildFuneral),seen);
+        if(!overlap) return;
       }
-      if(chapel) {
+      if(roomParish===family) {
         gl.uniform4f(land.u.interior,family.x,22,family.z,5);
         drawRoom(indoor.get('chapel'),seen);
         ornaments('church',seen);
-        return;
+        if(!overlap) return;
       }
+      if(overlap) gl.uniform4f(land.u.interior,0,0,0,0);
       // Both landings must be visible from the half-landing.
       if(camera.inSee) for(const plan of [upperHouse,northCellar]) {
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,4);
@@ -1126,6 +1152,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const ornamental=camera.detailed && !reflect && !enclosed && !camera.inSee && !parish;
       if(ornamental) moreExteriors=drawExteriors(eye,landscape,vegetation.bonus,camera.max && !lightweight && !classic);
       if(!reflect) moreExteriors=drawLowerValley(camera,landscape)||moreExteriors;
+      if(!camera.inPalace) entranceLeaves(camera,landscape,still);
       portals(camera.walker?.x??x,camera.walker?.z??z,still,camera.palaceRise,landscape,ornamental);
       gl.uniformMatrix4fv(portalModel,false,resetModel);
       if(Math.hypot(x-latin.x,z-latin.z)<130) {
@@ -1214,13 +1241,18 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       // foliage and masonry retain their own depth and cast the shadows.
       const glasshouses=visible({x:-67,y:26,z:50},42);
       const lakeHouse=visible({x:house.x,y:house.floor+1.7,z:house.z},28);
-      if(glasshouses || lakeHouse) {
+      if(glasshouses || lakeHouse || overlap || Math.abs(z-ZStation)<50) {
         gl.useProgram(land.p);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         if(glasshouses) draw(glazing);
         if(lakeHouse) draw(seeGlass);
+        if(!camera.inPalace) {
+          portalModel=land.u.model;
+          entranceLeaves(camera,landscape,still,true);
+          gl.uniformMatrix4fv(portalModel,false,resetModel);
+        }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
         gl.bindVertexArray(null);

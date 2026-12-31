@@ -18,7 +18,7 @@ import {telescope,bearing} from './telescope.js';
 import {northViews} from './northViews.js';
 import {yardPlans,yardViews} from './yardPlan.js';
 import {doors as millDoors,mx as millX,mz as millZ,rise as millRise} from './millPlan.js';
-import {serviceDoor,serviceDoors,crossService,serviceBase} from './servicePlan.js';
+import {serviceOnFoot,serviceDoors,crossService,serviceBase} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeOnFoot,seeDoors,crossSee,seeViews} from './seeAccess.js';
 import {openJournal} from './journal.js';
@@ -35,7 +35,7 @@ import {shedFloor,atShedDoor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
 import {latinApproach} from './villagePlan.js';
 import {deck,landing,walkTower,toll} from './belfry.js';
-import {latin,parishViews,churchDoor,crossThreshold,onSteps,funeralSteps,chapelDoors,churchFloor,family,funeral,crypt,hatch,vault,vaultHatch} from './churchPlan.js';
+import {latin,parishViews,churchDoor,churchOnFoot,crossThreshold,onSteps,funeralSteps,chapelDoors,churchFloor,family,funeral,crypt,hatch,vault,vaultHatch} from './churchPlan.js';
 import {createThunder} from './thunder.js';
 import {bellsSilent,observances} from './feastCalendar.js';
 import {setSaloonTree} from './palacePlan.js';
@@ -196,10 +196,9 @@ function syncRide() {
 function describeRide(afloat=!!camera.boat) {
   hint.textContent=t(camera.parish===vault || camera.parish===crypt?
     (touch?'Tap the prompt at the stair to return':'WASD to move · X at the stair to return'):
-    camera.parish===funeral?(touch?'Tap the prompt by the four lifting rings':'E at the four lifting rings · X at the west door'):
+    camera.parish===funeral?(touch?'Tap the prompt by the four lifting rings':'E at the four lifting rings · Walk out through the west door'):
     camera.inCastle?'Face the stairs and walk left to climb or right to descend':
-    (camera.inPalace||camera.inSee)?'Walk through an outside door to leave':
-    indoors()?(touch?'Tap the door prompt to leave':'WASD to move · X at an outside door to leave'):survey?'Choose a ground view to walk or ride':defaultHint);
+    indoors()?'Walk through an outside door to leave':survey?'Choose a ground view to walk or ride':defaultHint);
   if(ride) {
     const localised=indoors() && settings.language && settings.language!=='en';
     ride.title=t(localised||camera.inCastle?'Step outside to ride':afloat?'Go ashore to ride':camera.service?'Leave the '+(yardPlans.get(camera.service)?.label??villageRooms.get(camera.service)?.label??camera.service)+' to ride':camera.inSee?'Leave the Seehaus to ride':camera.inPalace?'Leave the palace to ride':camera.parish===vault?'Leave the vault and chapel to ride':camera.parish===crypt?'Leave the crypt and chapel to ride':camera.parish===family||camera.parish===funeral?'Leave the chapel to ride':camera.inChurch?'Leave the church to ride':survey?'Choose a ground view to ride':riding?'Dismount (R)':'Ride a horse (R)');
@@ -304,7 +303,7 @@ function updateDoor(refresh=false, arrival=null) {
   const {x,z}=camera;
   const garden=!survey && glassRoom(x,z);
   const railway=z<-12650 && (!!camera.railRise||stationBlocked(x,z,true));
-  const footOnly=(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const footOnly=(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -333,29 +332,25 @@ function updateDoor(refresh=false, arrival=null) {
   }
   bellButton.hidden=!camera.belfry || !!camera.stair;
   if(!door) return;
-  const site=serviceDoor(camera,survey)||churchDoor(camera,survey);
-  if(!site) {
+  const site=churchDoor(camera,survey);
+  if(!site?.upper) {
     if(!door.hidden) door.hidden=true;
     return;
   }
   const key=doorKey(site);
-  const label=site.upper?t(camera.parish===site.upper?'Descend to the '+site.name:'Return to the chapel'):
-    settings.language && settings.language!=='en'?
-      t(indoors()?'Leave':'Enter')+' · '+t(site.label||capitalise(site.name||site.service||'church')):
-    (indoors()?'Leave ':'Enter ')+((site.service && (villageRooms.has(site.service)||site.service==='cottage1'?site.label:site.label?.toLowerCase()))||site.service|| site.name||'church');
+  const label=t(camera.parish===site.upper?'Descend to the '+site.name:'Return to the chapel');
   if(!door.hidden && door.querySelector('span').textContent===label) return;
   door.setAttribute('aria-keyshortcuts',key);
   door.querySelector('kbd').textContent=key;
   door.querySelector('span').textContent=label;
   door.hidden=false;
 }
-function capitalise(name) { return name[0].toUpperCase()+name.slice(1); }
 function doorKey(site) {
   return site?.upper && camera.parish===site.upper?'E':indoors()?'X':'E';
 }
 function useDoor() {
-  const site=serviceDoor(camera,survey)||churchDoor(camera,survey);
-  if(site) passDoor(site);
+  const site=churchDoor(camera,survey);
+  if(site?.upper) passDoor(site);
 }
 function passDoor(site) {
   resetInput();
@@ -591,7 +586,7 @@ function step(dt,still) {
     turned=false;
     return;
   }
-  const wasInPalace=camera.inPalace, wasInSee=camera.inSee;
+  const wasInPalace=camera.inPalace, wasInSee=camera.inSee, wasService=camera.service, wasParish=camera.parish;
   const paused=dialog.open || plan.open || settingsDialog.open || crossingMap || document.hidden;
   const route=camera.mapRoute;
   const held=paused || route?.paused;
@@ -616,7 +611,7 @@ function step(dt,still) {
     options.maxStep=remaining || Infinity;
     if(guided && camera.mounted) options.cornerSpeed=route.cornerSpeed;
     travel(camera,stepTime,options,motion);
-    if(camera.stair || !!camera.inPalace!==!!wasInPalace || camera.inSee!==wasInSee || route?.points.length<2) break;
+    if(camera.stair || !!camera.inPalace!==!!wasInPalace || camera.inSee!==wasInSee || camera.service!==wasService || camera.parish!==wasParish || route?.points.length<2) break;
   }
   if(guided) {
     route.heading=camera.yaw;
@@ -624,7 +619,7 @@ function step(dt,still) {
   }
   if(route?.via==='dismount' && route.points.length===1 && camera.mounted && !held) ride.click();
   turned=false;
-  updateDoor(camera.inPalace!==wasInPalace || camera.inSee!==wasInSee);
+  updateDoor(camera.inPalace!==wasInPalace || camera.inSee!==wasInSee || camera.service!==wasService || camera.parish!==wasParish);
   updateBoatAction();
   const water=motion.tooDeep?'deep':motion.wading?'ford':'';
   if(camera.water!==water) {

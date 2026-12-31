@@ -1,3 +1,4 @@
+import {openShell} from './serviceLeaves.js';
 import {box,ring,quad,tri,tint,randomStream,surface,TAU} from './mesh.js';
 import {mx,mz,width,length,base,rise,bay,flights,cells,gearZ,spindle,runs,wheel} from './millPlan.js';
 
@@ -454,7 +455,8 @@ function spill(x,y,z,grain) {
 export function buildMillRooms() {
   for(let i=0;i<3;i++) {
     const y=base+i*rise;
-    shell(i,y);
+    if(i===0) openShell('mill',null,()=>shell(i,y),true);
+    else shell(i,y);
     for(const item of cells[i]) furnish(y,item);
     if(i===2) tools(y);
     for(const u of runs) spill(u,y,i===0?9.966:i===1?9.88:10.06,i===2);

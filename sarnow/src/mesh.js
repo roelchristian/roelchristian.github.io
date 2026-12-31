@@ -317,3 +317,17 @@ export function sideLimb(name,p,q,r,bark,a) {
   twigSpray(name,tip,turn,len*.36,r*.28,bark);
   return bend;
 }
+
+// A scoped writer for building openings. Keep the hot path for the rest
+// of the landscape free of tests against door positions.
+export function filterTriangles(make,build) {
+  const previous=tri;
+  tri=make(previous);
+  try {return build();} finally {tri=previous;}
+}
+const directTriangle=tri;
+export function deferredGeometry(build) {
+  if(!build || tri===directTriangle) return build;
+  const writer=tri;
+  return ()=>filterTriangles(()=>writer,build);
+}

@@ -370,7 +370,7 @@ function drum() {
   surface(17);
   for(const z of [-.49,.49]) B(0,11.50,z,6.66,.32,.24,walnut);
   surface(16);
-  // Recut portal with an open, iron-strapped door inside the deep reveal.
+  // Recut portal with a hinged, iron-strapped door inside the deep reveal.
   for(const s of [-1,1]) for(let j=0;j<6;j++)
     B(4.97,j*.4,1.08*s,.28,.39,.31,tint(stone,1+.06*(j%2)));
   for(let i=0;i<11;i++) {
@@ -382,14 +382,6 @@ function drum() {
   B(5.035,2.674,0,.261,.293,.254,lime);
   B(4.712,.019,0,.72,.018,1.47,0x948570);
   surface(17);
-  for(let i=0;i<9;i++) B(3.47+i*.17,0,.75,.166,2.41,.09,tint(oak,1-.05*(i%3)));
-  surface(0);
-  for(const y of [.24,1.15,2.15]) {
-    B(4.16,y,.694,1.51,.087,.032,iron);
-    for(let i=0;i<5;i++) B(3.50+.32*i,y+.043,.666,.027,.027,.034,0x242223);
-  }
-  B(3.57,.88,.666,.13,.26,.086,iron);
-  B(3.57,1.024,.58,.14,.031,.092,brass);
   surface(16);
   B(5,2.99,0,.27,.95,1.49,lime);
   register(p(4.86,2.08,0),2.68,()=>{
@@ -405,15 +397,6 @@ function drum() {
     for(const y of [3.012,3.864]) B(5.133,y,0,.058,.054,1.435,stone);
     B(5.079,3.957,0,.314,.066,1.701,lime);
     surface(0);
-    for(const y of [.32,2.17]) {
-      B(3.485,y,.795,.178,.075,.19,iron);
-      C(3.442,y-.046,.778,.047,.17,.044,iron,6);
-    }
-    // Small iron pull ring hanging from the latch.
-    for(let i=0;i<12;i++) {
-      const pt=(k,r)=>p(3.594+r*cos(k*PI/6),.955+r*sin(k*PI/6),.57);
-      quad(pt(i,.062),pt(i+1,.062),pt(i+1,.08),pt(i,.08),iron);
-    }
   });
   B(5.02,3.91,0,.37,.09,1.65,stone);
   carveBasRelief((u,v,d)=>p(5.142+d*.001,3.60+v*.00037,-u*.00037),stone);

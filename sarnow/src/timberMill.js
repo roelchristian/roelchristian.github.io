@@ -38,7 +38,7 @@ export function millShell(x,y,z,detail){
         block(s*8.3,.52,k*11,.25,1.01,16,grey);
         block(s*8.3,1.45,k*11,.41,.14,16,posts);
         block(s*8.3,4.15,k*11,.24,.74,16,grey);
-        // Open lights between structural posts. Shutters folded onto the jambs.
+        // Open lights between structural posts. The cross-bay gates move separately.
         for(const b of [3.1,8.35,13.6,18.85]){
           block(s*8.29,0,k*b,.36,6.17,.34,posts);
           for(const f of edges)if(b+f*2.5>3&&b+f*2.5<19)
@@ -48,9 +48,6 @@ export function millShell(x,y,z,detail){
           for(const f of [-1,0,1])block(s*8.29,1.57,k*b+f*1.28,.14,2.61,.115,oak);
           block(s*8.29,3.42,k*b,.15,.1,5.2,oak);
         }
-        block(s*8.61,.12,k*4.56,.17,4.52,2.96,0x795941);
-        beam(s*8.72,.32,k*3.24,s*8.72,4.44,k*5.87,.18,posts);
-        for(const h of [.34,2.3,4.37])block(s*8.715,h,k*4.56,.07,.125,2.89,posts);
         for(const u of [1.7,5.3]){
           block(s*u,0,k*18.65,.26,6.3,.25,posts);
           beam(s*u,1,k*18.61,s*(u+2.83),4.54,k*18.61,.18,posts);
@@ -88,11 +85,6 @@ export function millShell(x,y,z,detail){
           const t=k*(3.22+j*.277);
           block(s*8.447,.54,t,.046,.89,.036,posts);
           block(s*8.447,4.15,t,.046,.7,.036,posts);
-          if(j<10)block(s*8.704,.13,k*(3.23+j*.29),.025,4.49,.033,posts);
-        }
-        for(const h of [.36,4.39]){
-          block(s*8.774,h,k*3.95,.055,.09,1.54,iron);
-          for(const t of [3.32,3.74,4.5])block(s*8.81,h+.024,k*t,.032,.038,.038,0x92856b);
         }
       }
       for(let j=1;j<=4;j++)block(s*j*1.82,9.13-j*.67,0,.18,.22,39.7,oak);

@@ -34,7 +34,8 @@ import {outViews,farmAccess} from './outfarmPlan.js';
 import {islandDeck,islandAccess,islandPier} from './island.js';
 import {shedFloor} from './boathouse.js';
 import {funeralView,highBridge} from './villagePlan.js';
-import {funeral,funeralSteps,churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
+import {serviceExteriorStep,serviceLanding} from './servicePlan.js';
+import {churchOutside,churchApproachHeight,funeral,funeralSteps,churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {hall,hallAccess} from './seehalle.js';
@@ -256,6 +257,8 @@ export function ground(x,z) {
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
   const platform=privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
+  const landing=churchApproachHeight(x,z,terrain)??serviceLanding(x,z,terrain);
+  if(landing!=null) return landing;
   if(funeralSteps(x,z)) {
     const tread=Math.min(2,Math.floor((z-funeral.z-4.5)/.395));
     return terrain(funeral.x,funeral.z)+funeral.floor-.135*tread;
@@ -353,6 +356,7 @@ export function wadeDepth(x,z) {
 export function canStand(x,z,mounted=false) {
   if(crossingAt(x,z))return true;
   if(districtWet(x,z)||districtBlocked(x,z))return false;
+  if(!mounted && (churchOutside(x,z)||serviceExteriorStep(x,z))) return true;
   if(Math.abs(x-CASTLE.x)<35 && Math.abs(z-CASTLE.z)<35) {
     if(blockedRuin(x,z,mounted)) return false;
     const keep=castleStep(null,x,z,mounted);

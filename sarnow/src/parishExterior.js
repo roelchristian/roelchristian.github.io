@@ -60,15 +60,7 @@ export function portal({p,block}) {
     for(const t of [-1,0,1]) block(s*1.68+.124*t,1.56,18.075,.046,2.14,.012,0xd6c499);
     for(const [y,w] of [[1.46,.55],[3.76,.54],[3.85,.6]])
       block(s*1.68,y,17.84,w,.052,.63,chalk);
-    // Forged straps return over the stiles, clear of the recessed panels.
     surface(0);
-    for(const y of [1.705,3.055]) {
-      const z=17.748;
-      block(s*.982,y,z,.598,.055,.033,iron);
-      for(const t of sides) stroke(p,s*.815,y+.03,s*.675,y+.03+t*.072,z+.019,.032,iron);
-      for(const x of [.88,1.12]) block(s*x,y+.009,z+.023,.035,.035,.018,gold);
-    }
-    block(s*.155,1.58,17.744,.028,.073,.026,iron);
     block(s*2.38,2.55,18.05,.087,.09,.087,iron);
     ring(...p(s*2.38,3.25,18.05),.232,.146,.055,iron,4);
     surface(16);

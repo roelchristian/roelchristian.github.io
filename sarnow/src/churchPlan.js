@@ -45,6 +45,50 @@ export const chapelDoors=[
   {chapel:true,name:'family chapel',x:81,z:40,sign:1,inset:3.6,outset:2.7,width:1.45},
   {chapel:true,name:'sacristy',x:75.25,z:27,sign:-1,inset:1.4,outset:2.2,width:.93}
 ];
+// Each door's plane is the outside face of its wall. Clearances allow
+// room for both the open leaves and a walker at the jamb. Keep the
+// carriage and horse back from the stair while the rider dismounts.
+export const churchPortals=[
+  {parish:latin,x:churchX,z:churchZ-westDoor,dz:1,width:2.58,height:3.24,clear:.84,depth:1.56,approach:3.85},
+  {parish:greek,x:greekX,z:greekZ-greek.door,dz:1,width:1.92,height:2.12,clear:.69,depth:1.56,approach:1.94},
+  {parish:funeral,x:funeral.x,z:funeral.z+4.5,dz:1,width:1.62,height:2.32,clear:.54,depth:.77,approach:2.8},
+  {parish:family,x:chapelDoors[0].x,z:chapelDoors[0].z,dz:1,width:1.52,height:2,clear:.51,depth:.91,approach:2.1},
+  {parish:family,x:chapelDoors[1].x,z:chapelDoors[1].z,dz:-1,width:.91,height:2.03,clear:.27,depth:.91,approach:1.98,single:true}
+];
+const westLimit=Math.min(...churchPortals.map(p=>p.z))-5;
+const eastLimit=Math.max(...churchPortals.map(p=>p.z))+5;
+function portalAt(x,z,approach=false) {
+  if(z<westLimit || z>eastLimit) return null;
+  for(const p of churchPortals) {
+    if(Math.abs(x-p.x)>=p.clear+(approach?.32:0)) continue;
+    const d=(z-p.z)*p.dz;
+    if(d>=-p.depth && d<(approach?p.approach:.95)) return p;
+  }
+  return null;
+}
+export const churchOnFoot=(x,z)=>!!portalAt(x,z,true);
+export function churchOutside(x,z) {
+  const p=portalAt(x,z);
+  return !!p && (z-p.z)*p.dz>0;
+}
+export function churchPassage(camera,x,z) {
+  if(camera.loft || camera.belfry || camera.stair) return null;
+  const p=portalAt(x,z);
+  if(!p || (camera.inChurch && (camera.parish||latin)!==p.parish)) return null;
+  camera.inChurch=(z-p.z)*p.dz<=0;
+  camera.parish=camera.inChurch?p.parish:null;
+  return true;
+}
+export function churchApproachHeight(x,z,terrain) {
+  if(Math.abs(x-greekX)<1.58) {
+    const d=z-greekZ+greek.door;
+    if(d>=0 && d<1.165) return terrain(greekX,greekZ)+(d<.29?.5:d<.765?.33:.14);
+  }
+  if(Math.abs(x-81)<1.67 && z>=40 && z<40.59) return z<40.28?22.057:21.931;
+  if(Math.abs(x-75.25)<.86 && z<=27 && z>26.46) return 21.942;
+  return null;
+}
+
 export const chapelHeight=(x,z)=>22+chapelRise(x,z);
 
 export function churchFloor(site,x,z,terrain) {
@@ -84,15 +128,17 @@ export function crossThreshold(entering,site=latin) {
     ? {inChurch:true,parish:crypt,x:82.05,z:28.2,yaw:-.46,pitch:-.115}
     : {inChurch:true,parish:family,x:82.2,z:28.2,yaw:-Math.PI/2,pitch:0};
   if(site===funeral) return {inChurch:entering,parish:entering?site:null,x:site.x,
-    z:site.z+(entering?3.18:6.1),yaw:entering?0:Math.PI,pitch:entering?.06:0};
+    z:site.z+(entering?3.18:7.55),yaw:entering?0:Math.PI,pitch:entering?.06:0};
   if(site.chapel) return {inChurch:entering,parish:entering?family:null,x:site.x,
     z:site.z+site.sign*(entering?-site.inset:site.outset),
     yaw:(site.sign>0)===entering?0:Math.PI,pitch:entering?.095:0};
   return {inChurch:entering,parish:entering?site:null,x:site.x,
-    z:site.z-site.door+(entering?-3.6:2.7),yaw:entering?0:Math.PI,pitch:entering?.116:0};
+    z:site.z-site.door+(entering?-3.6:site===latin?4.05:2.7),yaw:entering?0:Math.PI,pitch:entering?.116:0};
 }
 
 export function inNave(x,z,site=latin) {
+  const p=portalAt(x,z);
+  if(p && p.parish===site && (z-p.z)*p.dz<=0) return true;
   if(site===vault) return canWalkVault(x-site.x,z-site.z);
   if(site===crypt) return canWalkCrypt(x,z);
   if(site===funeral) return canWalkFunerary(x,z,site);

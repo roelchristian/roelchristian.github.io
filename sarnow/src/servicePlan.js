@@ -148,6 +148,73 @@ function lodging(upper) {
 }
 export const kitchen=cookhouse(), lower=lodging(false), upper=lodging(true);
 export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side).concat(yardDoors,innDoors,millDoors,villageDoors);
+
+// Use the same exterior level as buildings.js (stud) and the highest
+// surveyed footing in farm.js. Yard room meshes keep their local datum.
+const grades=new WeakMap();
+export function serviceGrade(id,terrain) {
+  const p=yardPlans.get(id);
+  if(!p) return serviceBase(id,terrain);
+  let byPlan=grades.get(terrain);
+  if(!byPlan) grades.set(terrain,byPlan=new Map());
+  if(byPlan.has(p)) return byPlan.get(p);
+  let y=terrain(p.x,p.z);
+  if(p.kind) for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++)
+    y=Math.max(y,terrain(p.x+p.w*i/4,p.z+p.d*j/4));
+  y+=p.kind==='cottage'||p.kind==='laundry'?.15:.04;
+  byPlan.set(p,y);
+  return y;
+}
+
+// Store only cells within reach of an opening. Walking and ground probes
+// elsewhere should not have to scan the whole estate's door register.
+const byCell=new Map(), key=(i,j)=>i*16384+j;
+for(const d of serviceDoors) {
+  const r=d.width/2+2.4;
+  for(let i=Math.floor((d.x-r)/8);i<=Math.floor((d.x+r)/8);i++)
+    for(let j=Math.floor((d.z-r)/8);j<=Math.floor((d.z+r)/8);j++) {
+      const k=key(i,j);
+      if(!byCell.has(k)) byCell.set(k,[]);
+      byCell.get(k).push(d);
+    }
+}
+const rearLane=d=>d.dx===-1 && (d.service==='stable'||d.service==='carriage');
+const distance=(d,x,z)=>(x-d.x)*d.dx+(z-d.z)*d.dz;
+function opening(x,z,from,to,margin=.24) {
+  const sites=byCell.get(key(Math.floor(x/8),Math.floor(z/8)));
+  if(!sites) return null;
+  for(const d of sites) {
+    const pos=distance(d,x,z);
+    if(pos>=from && pos<=to && Math.abs((x-d.x)*d.dz-(z-d.z)*d.dx)<d.width/2-margin)
+      return d;
+  }
+  return null;
+}
+export function serviceOnFoot(x,z) {
+  const d=opening(x,z,-.05,1.99,.05);
+  return !!d && (!rearLane(d)||distance(d,x,z)<1.31);
+}
+export function serviceLanding(x,z,terrain) {
+  const d=opening(x,z,-.05,.85,-.11);
+  if(!d) return null;
+  const t=Math.max(0,(distance(d,x,z)-.11)/.74);
+  const floor=serviceGrade(d.service,terrain);
+  return floor+(terrain(x,z)-floor)*t*t*(3-2*t);
+}
+export function serviceExteriorStep(x,z) {
+  const d=opening(x,z,0,.42);
+  return !!d && distance(d,x,z)>0;
+}
+// The outward normal works for the rotated village houses as well as
+// the axial ranges. Only the ground floor can cross the wall plane.
+export function servicePassage(c,x,z) {
+  if(c.serviceRise || c.boat || c.inPalace || c.inChurch || c.inSee || c.inCastle) return null;
+  const d=opening(x,z,-.66,.42);
+  if(!d || (c.service && c.service!==d.service)) return null;
+  c.service=distance(d,x,z)<=0?d.service:null;
+  c.serviceRise=0;
+  return true;
+}
 const streetDoors=[...innDoors,...villageDoors];
 export const servicePlan=c=>c.service==='kitchen'?kitchen:c.serviceRise>=flight/2?upper:lower;
 export function serviceRoom(c) {
@@ -169,7 +236,7 @@ export function serviceDoor(c,survey) {
     const {x,z,dx,dz,width}=site;
     const a=c.x-x,b=c.z-z,forward=(c.service?-1:1)*(a*dx+b*dz);
     // A boundary wall runs two metres behind the two northern ranges.
-    const lane=dx===-1 && (site.service==='stable'||site.service==='carriage');
+    const lane=rearLane(site);
     if(forward>0 && forward<(c.service?1.92:lane?1.5:site.label?2.85:2.32) &&
        Math.abs(a*dz-b*dx)<width/2+.32 && a*a+b*b<nearest) {
       best=site; nearest=a*a+b*b;
@@ -180,12 +247,16 @@ export function serviceDoor(c,survey) {
 export function crossService(c,site) {
   const {x,z,dx,dz,service}=site;
   const sign=c.service?1:-1;
-  return {x:x+sign*1.37*dx,z:z+sign*1.37*dz,yaw:Math.atan2(sign*dx,-sign*dz),
+  // Direct view links and scripted exits start clear of the dismount zone.
+  const offset=c.service && !rearLane(site)?2.08:1.37;
+  return {x:x+sign*offset*dx,z:z+sign*offset*dz,yaw:Math.atan2(sign*dx,-sign*dz),
     pitch:-.09,service:c.service?null:service,serviceRise:0};
 }
 // A continuous walking surface runs over the two ten-tread flights.
 // The height check closes the drop at the upper landing and the underside.
 export function serviceStep(c,x,z) {
+  // A saved visit may be part-way through the wall reveal.
+  if(c.serviceRise===0 && opening(x,z,-.66,0)?.service===c.service) return true;
   if(villageRooms.has(c.service))return villageStep(c,x,z);
   if(c.service==='mill') return millStep(c,x,z);
   if(c.service==='inn') return c.serviceRise===0 && walkInn(x,z);

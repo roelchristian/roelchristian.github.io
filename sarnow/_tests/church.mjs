@@ -101,13 +101,16 @@ for(const mounted of [true,false]) {
   const move=(f,r,n=70)=>{
     for(let j=0;j<n;j++) travel(camera,.1,{f,r,mounted:camera.mounted,still:true,quick:true,galloping:true},motion);
   };
-  move(1,0);
+  for(let i=0;i<70 && !churchDoor(camera);i++) move(1,0,1);
+  if(!mounted) for(let i=0;i<15 && !onSteps(camera.x,camera.z);i++) move(1,0,1);
   assert.ok(churchDoor(camera));
   assert.equal(onSteps(camera.x,camera.z),!mounted);
   assert.ok(!churchDoor(camera,true));
   assert.ok(!churchDoor({...camera,x:churchX+4}));
-  if(!mounted) assert.equal(camera.y,floor+eyeHeight(false));
-  Object.assign(camera,crossThreshold(true),{mounted:false,y:floor+eyeHeight(false)});
+  camera.mounted=false;
+  for(let i=0;i<20 && (!camera.inChurch || churchDoor(camera));i++) move(1,0,1);
+  assert.equal(camera.parish,latin);
+  assert.equal(camera.y,floor+eyeHeight(false));
   assert.ok(!churchDoor(camera));
   assert.ok(inNave(camera.x,camera.z));
   move(1,0);
@@ -126,7 +129,8 @@ for(const mounted of [true,false]) {
     camera.x=churchX;
     move(1,0);
   }
-  move(-1,0);
+  for(let i=0;i<70 && camera.inChurch;i++) move(-1,0,1);
+  assert.equal(camera.inChurch,false);
   assert.ok(churchDoor(camera));
   const exit=crossThreshold(false);
   assert.ok(canStand(exit.x,exit.z,true));
@@ -143,18 +147,26 @@ for(const mounted of [false,true]) {
   function walk(f,r,n) {
     for(let i=0;i<n;i++) travel(camera,.1,{f,r,mounted:camera.mounted,still:true,followRoads:true},motion);
   }
-  walk(1,0,100);
+  for(let i=0;i<100 && !churchDoor(camera);i++) walk(1,0,1);
   assert.equal(churchDoor(camera),greek);
   assert.equal(churchDoor(camera,true),null);
-  Object.assign(camera,crossThreshold(true,greek),{mounted:false,y:terrain(greek.x,greek.z)+greek.floor+eyeHeight(false)});
+  camera.mounted=false;
+  for(let i=0;i<60 && (!camera.inChurch || churchDoor(camera));i++) walk(1,0,1);
+  assert.equal(camera.parish,greek);
+  assert.equal(camera.y,terrain(greek.x,greek.z)+greek.floor+eyeHeight(false));
   assert.equal(churchDoor(camera),null);
   walk(1,0,90);
-  assert.ok(greek.z-camera.z>.18 && greek.z-camera.z<.4,'stop by the tetrapod');
+  const distance=Math.hypot(camera.x-greek.x,greek.z-camera.z-1.3);
+  assert.ok(distance>=.91 && distance<1.06,'stop by the tetrapod');
   walk(0,1,6);
   walk(1,0,30);
   assert.ok(greek.z-camera.z>3.2 && greek.z-camera.z<=3.4,'stop at the solea');
   walk(-1,0,90);
   assert.equal(churchDoor(camera),greek);
+  assert(camera.inChurch,'The narthex wall beside the door must stop the walker');
+  for(let i=0;i<12 && camera.x-greek.x>.15;i++) walk(0,-1,1);
+  for(let i=0;i<12 && camera.inChurch;i++) walk(-1,0,1);
+  assert.equal(camera.inChurch,false);
   const exit=crossThreshold(false,greek);
   assert.ok(canStand(exit.x,exit.z,true));
   assert.ok(canStand(exit.x,exit.z));

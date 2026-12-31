@@ -1,6 +1,6 @@
 // Register in the survey's own local frames. Only the WebGL exterior
 // build collects these recipes. Interiors and shadow builds never add any.
-import {localMesh,quad,tri,tint,surface,TAU} from './mesh.js';
+import {deferredGeometry,localMesh,quad,tri,tint,surface,TAU} from './mesh.js';
 import {palette as C} from './palacePalette.js';
 
 let collecting;
@@ -21,8 +21,8 @@ export function register([x,y,z],radius,build,finish) {
   cell.l=Math.min(cell.l,x-radius);cell.r=Math.max(cell.r,x+radius);
   cell.b=Math.min(cell.b,y-radius);cell.t=Math.max(cell.t,y+radius);
   cell.n=Math.min(cell.n,z-radius);cell.f=Math.max(cell.f,z+radius);
-  cell.parts.push(build);
-  if(finish) cell.finish.push(finish);
+  cell.parts.push(deferredGeometry(build));
+  if(finish) cell.finish.push(deferredGeometry(finish));
 }
 
 // Limit the amount of work on the first frame after a map jump. Keep

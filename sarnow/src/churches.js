@@ -4,7 +4,7 @@ import {hood,portal,marianNiche,tower,naveTrim,chancelRoof,sacristy,parishHouse,
 import {buildTower} from './belfry.js';
 import {buildCerkiewInterior} from './cerkiew.js';
 import {lantern} from './illumination.js';
-import {buildNave,doors} from './nave.js';
+import {buildNave} from './nave.js';
 // Plate V at twice page size. Register the two enclosures to the well on IV.
 // The buildings are drawn looking north, with their altars at the east end.
 import {frame} from './buildings.js';
@@ -63,7 +63,6 @@ function fleche(f,u,y,size) {
 
 function westPortal(f) {
   const {block,p}=f;
-  doors(f,17.5,1);
   surface(16);
   for(let i=0;i<5;i++) {
     const reach=2.28-i*.36;
@@ -191,8 +190,12 @@ function cerkiew() {
         const end=a/2+((j+i)%2?.035:.19);
         const pt=(du,dy,t)=>face.p(mid+du,y+dy,plane+t);
         const colour=tint(0x966944,.87+.25*rnd());
-        quad(pt(-end,0,.008),pt(end,0,.008),pt(end,.051,.044),pt(-end,.051,.044),tint(colour,.68));
-        quad(pt(-end,.051,.044),pt(end,.051,.044),pt(end,.25,.044),pt(-end,.25,.044),colour);
+        // End the narthex logs at the door posts below the lintel.
+        const cut=u===-10 && i===1 && y<2.62;
+        for(const [a,b] of cut?[[-end,-.96],[.96,end]]:[[-end,end]]) {
+          quad(pt(a,0,.008),pt(b,0,.008),pt(b,.051,.044),pt(a,.051,.044),tint(colour,.68));
+          quad(pt(a,.051,.044),pt(b,.051,.044),pt(b,.25,.044),pt(a,.25,.044),colour);
+        }
         for(const k of [-end,end])
           quad(pt(k,.01,-.21),pt(k,.01,.044),pt(k,.25,.044),pt(k,.25,-.21),tint(colour,1.13));
       }
@@ -203,7 +206,9 @@ function cerkiew() {
         face.block(x,2.11,plane+.34,.31,.18,.85,oak);
         face.block(x,h-.49,plane+.18,.25,.29,.57,oak);
       }
-      if(u || i!==1) face.block(mid,.42,plane+.055,a+.21,.17,.21,shingle);
+      if(u===-10 && i===1) {
+        for(const s of [-1,1]) face.block(mid+s*2.5325,.42,plane+.055,3.145,.17,.21,shingle);
+      } else if(u || i!==1) face.block(mid,.42,plane+.055,a+.21,.17,.21,shingle);
       face.block(mid,h-.28,plane+.25,a+.91,.17,.55,shingle);
       if(i%2===0) {
         for(const du of (u?[0]:[-2.45,2.45])) {
@@ -222,16 +227,28 @@ function cerkiew() {
       surface(42);
       quad(f.p(u-e-.905,2.3,s*(b+.925)),f.p(u+e+.905,2.3,s*(b+.925)),
            f.p(u+e,3.24,s*b),f.p(u-e,3.24,s*b),shingle);
-      if(u && Math.sign(u)===s)
-        quad(f.p(u+s*(e+.905),2.3,-b-.925),f.p(u+s*(e+.905),2.3,b+.925),
-             f.p(u+s*e,3.24,b),f.p(u+s*e,3.24,-b),shingle);
+      if(u && Math.sign(u)===s) {
+        // Raise the west drip edge over the door, returning to the lower
+        // apron on either side. Keep the full height of the narthex open.
+        const edge=(v,y)=>f.p(u+s*(e+.905),y,v), wall=v=>f.p(u+s*e,3.24,v);
+        if(s<0) {
+          for(const k of [-1,1]) {
+            quad(edge(k*(b+.925),2.3),edge(k*1.57,2.3),wall(k*1.57),wall(k*b),shingle);
+            tri(edge(k*1.57,2.3),edge(k*1.57,2.93),wall(k*1.57),oak);
+          }
+          quad(edge(-1.57,2.93),edge(1.57,2.93),wall(1.57),wall(-1.57),shingle);
+        } else quad(edge(-b-.925,2.3),edge(b+.925,2.3),wall(b),wall(-b),shingle);
+      }
       if(!u) for(const k of [-1,1])
         quad(f.p(s*6.905,2.3,k*4),f.p(s*6.905,2.3,k*6.925),f.p(s*6,3.24,k*6),f.p(s*6,3.24,k*4),shingle);
       surface(0);
     }
     for(const s of [-1,1]) {
       block(u,2.15,s*(d/2+.46),w+1.81,.15,.93,shingle);
-      if(u && Math.sign(u)===s) block(u+s*(w/2+.45),2.15,0,.91,.15,d,shingle);
+      if(u && Math.sign(u)===s) {
+        if(s<0) for(const k of [-1,1]) block(u+s*(w/2+.45),2.15,k*(d/2+1.57)/2,.91,.15,d/2-1.57,shingle);
+        block(u+s*(w/2+.45),s<0?2.78:2.15,0,.91,.15,s<0?3.14:d,shingle);
+      }
       if(!u) for(const k of [-1,1]) block(s*6.45,2.15,k*5,.91,.15,2,shingle);
     }
     if(u) {
@@ -261,13 +278,13 @@ function cerkiew() {
     }
   }
   const west=local(709,691,Math.PI/2);
-  west.bay(0,.33,14.09,1.88,2.29,1,'door');
+  west.block(0,.33,14.12,1.98,.17,.34,oak);
   west.block(0,-.28,14.57,3.54,.42,1.19,stone);
   west.block(0,.14,14.36,3.19,.19,.81,oak);
   for(const s of [-1,1]) {
     west.block(1.13*s,.32,14.18,.24,2.52,.35,oak);
     west.block(1.13*s,.34,14.24,.31,.3,.41,shingle);
-    west.block(.12*s,1.39,14.27,.084,.16,.12,brass);
+    west.block(1.0*s,.5,14.04,.08,2.12,.14,shingle);
     west.bay(s*1.58,3.68,14.07,.82,1.42,1);
   }
   cross(west,0,3.66,14.16,1.77,0xc39c68);

@@ -4,7 +4,7 @@ import {railHeight,railStep} from './railFloors.js';
 import {eastLimit,southLimit,toEdge} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
-import {serviceStep,serviceBase} from './servicePlan.js';
+import {servicePassage,serviceStep,serviceBase} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeStep,seePassage} from './seeAccess.js';
 import {clearFloor,upper,enterStair} from './belvedere.js';
@@ -13,7 +13,7 @@ import {palaceStep,palacePassage} from './palaceAccess.js';
 import {followRoad} from './roadFollow.js';
 import {loftHeight,onLoft,enterLoftStair} from './familyChapel.js';
 import {onDeck,enterTower} from './belfry.js';
-import {inNave,latin,family,chapelHeight} from './churchPlan.js';
+import {churchPassage,churchFloor,inNave,latin,family,chapelHeight} from './churchPlan.js';
 import {canStand,clamp,terrain,ground,wadeDepth,wadeLimit} from './estate.js';
 
 export const eyeHeight=mounted=>mounted?2.52:1.69;
@@ -25,6 +25,7 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 // Keep a single position and heading when changing between foot and saddle.
 export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,footPace=1,walking,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
   if(camera.stair) return;
+  const fromService=camera.service;
   const riding=mounted && !camera.inCastle && !survey && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
   const scale=1/Math.max(1,Math.hypot(f,r));
@@ -77,6 +78,11 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
       if(z<-12650&&!riding){
         const ok=railStep(camera,x,z);
         if(ok!==null)return ok;
+      }
+      if(!riding && !camera.inPalace && !camera.inSee && !camera.inCastle && !camera.gallery && !camera.loft && !camera.belfry) {
+        const passage=(!camera.inChurch?servicePassage(camera,x,z):null)
+          ?? (!camera.service?churchPassage(camera,x,z):null);
+        if(passage!==null) return passage;
       }
       if(camera.service) return serviceStep(camera,x,z);
       if(camera.belfry) return onDeck(x,z);
@@ -171,7 +177,10 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     return;
   }
   if(camera.parish===family) camera.y=(camera.loft?22+loftHeight:chapelHeight(camera.x,camera.z))+eyeHeight(false);
+  else if(camera.inChurch && camera.parish && !camera.belfry)
+    camera.y=churchFloor(camera.parish,camera.x,camera.z,terrain)+eyeHeight(false);
   if(survey || camera.inChurch) return;
+  if(fromService && !camera.service) camera.y=ground(camera.x,camera.z)+eyeHeight(false);
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
   const height=(camera.gallery?upper:railHeight(camera)??ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
   const gap=height-camera.y;

@@ -1,3 +1,4 @@
+import {openShell} from './serviceLeaves.js';
 // Lower mill, Plate XXV B. Footprints registered on the western bridge.
 // The plan gives no elevations. The timber framing and machinery are conjectural.
 import {sedgeWind} from './herbs.js';
@@ -448,7 +449,8 @@ function millYard(tree) {
 export function buildMill(tree,terrain) {
   surface(0);
   buildRace(terrain);
-  for(const i of [0,1,3,4]) range(ranges[i],i);
+  openShell('mill',terrain,()=>range(ranges[0],0));
+  for(const i of [1,3,4]) range(ranges[i],i);
   oldMill(); cowShed(); millYard(tree); washingYard(tree,terrain);
   waterwheel();
   // Circular pump well in the yard.

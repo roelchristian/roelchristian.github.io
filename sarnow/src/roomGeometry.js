@@ -7,7 +7,8 @@ import {buildFamilyChapel,chapelWalls,chapelFurniture} from './familyChapel.js';
 import {buildService,serviceLight} from './serviceInterior.js';
 import {kitchen,lower,upper} from './servicePlan.js';
 
-export const roomLayout=name=>JSON.stringify(yardPlans.has(name)?[2,yardPlans.get(name)]:(name==='chapel'?[chapelWalls,chapelFurniture]:[kitchen,lower,upper]));
+// Keep old packs with fixed leaves out of walk-through doorways.
+export const roomLayout=name=>JSON.stringify(yardPlans.has(name)?[3,yardPlans.get(name)]:(name==='chapel'?[3,chapelWalls,chapelFurniture]:[3,kitchen,lower,upper]));
 
 export function roomGeometry(name,lighting) {
   const yard=yardPlans.get(name),rigs=[];

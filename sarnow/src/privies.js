@@ -34,8 +34,7 @@ function buildRange(p,terrain) {
       block(u,.045,v,r,1.99,s,0xb99b71);
       block(u,2.035,v,r,.046,s+.027,oak);
     } else if(kind==='leaf') {
-      block(u,.093,v,r,1.88,s,paint);
-      for(const h of [.27,1.68]) block(u,h,v+.04,r,.099,.03,tint(paint,.75));
+      continue; // the moving leaf uses the same hinge as the collision plan
     } else if(kind==='screen') {
       surface(id==='domestic'?13:17);
       block(u,-.38,v,r,2.18,s,id==='domestic'?0xc5b39b:paint);
@@ -102,16 +101,10 @@ function buildRange(p,terrain) {
   register([x,y+1.44,z],5.3,()=>{
     surface(17);
     for(const m of bays) {
-      // Rebates on the open leaves and the back of the pail cupboards.
-      const q=m-.451;
       for(let i=1;i<6;i++) {
-        block(b-.18-i*1.03/6,.095,q,.009,1.875,.013,tint(paint,.55));
         block(a-.057,.03,m-.43+i*.86/6,.008,.391,.009,tint(paint,.5));
       }
       block(a+.09,1.795,m,.275,.045,.84,sill);
-      for(const h of [.14,1.56]) block(b-.212,h,q,.049,.198,.061,iron);
-      block(b-1.07,.938,q,.233,.064,.024,iron);
-      block(b-1.106,.912,q+.022,.028,.124,.051,iron);
       block(a-.073,.188,m+.367,.028,.121,.074,iron);
       // A rounded, worn inner margin around the aperture.
       const lip=(i,r,h)=>point(a+.48+r*Math.cos(i*TAU/20),h,m+.825*r*Math.sin(i*TAU/20));

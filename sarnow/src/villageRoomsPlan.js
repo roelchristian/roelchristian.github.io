@@ -140,7 +140,10 @@ function premises(id,label,lot,h,aliases,first,look) {
     room(chem?'Dispensary':'General store',-U,2.11,-V,V);
     room(chem?'Preparation room':'Store room',2.11,U,-V,V);
     item(chem?'dispense':'goods',-2.58,-.35,5.51,.96);
-    for(const u of [-4.42,-.75]) item(chem?'medicine':'wares',u,-V+.61,3.49,.63);
+    // The village shop has a rear door where the dispensary has shelving.
+    item(chem?'medicine':'wares',-4.42,-V+.61,3.49,.63);
+    if(chem) item('medicine',-.75,-V+.61,3.49,.63);
+    else item('wares',-1.76,-V+.61,1.56,.63);
     item('settle',-6.26,1.52,2.13,.59,0,-1);
     item('cabinet',3.41,-V+.61,2.08,.63);
     if(chem) {

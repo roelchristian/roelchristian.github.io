@@ -174,7 +174,7 @@ function lantern(f,u,y) {
 // fanlight. The smaller door at the east of the sacristy has a single leaf.
 function doorway(f,service=false) {
   const {p,block,flat,head,disc,stripe}=f;
-  const y=service?.145:.26, r=service?.536:.846, s=service?2.037:2.154;
+  const y=service?.145:.26, r=service?.536:.846, s=service?2.247:2.331;
   f.opening(y,s,r,service?3.38:3.32,24);
   surface(16);
   head(y,s,r,[[0,-.165],[0,.035,plinth],[.052,.081,stone],[.064,.117,ivory],
@@ -204,39 +204,6 @@ function doorway(f,service=false) {
   }
   disc(s,.146,-.08,oak);
   disc(s,.116,-.077,0xa77a41);
-  flat(-r,y,r,s-.022,-.17,deep);
-  const leaves=service?[0]:signs, b=service?2*r-.154:r-.085;
-  for(const k of leaves) {
-    const centre=k*(r-.074)/2;
-    surface(17);
-    block(centre,y,-.16,b,s-y-.071,.094,oak);
-    for(const [base,h] of [[y+.123,.461],[y+.697,s-y-.92]]) {
-      const w=b/2-.084;
-      const corner=(i,j,a,d)=>p(centre+i*(w-a),base+h/2+j*(h/2-a),d);
-      const bevel=(a,d,A,D,c)=>{
-        for(const i of signs) {
-          quad(corner(i,-1,a,d),corner(i,1,a,d),corner(i,1,A,D),corner(i,-1,A,D),c);
-          quad(corner(-1,i,a,d),corner(1,i,a,d),corner(1,i,A,D),corner(-1,i,A,D),c);
-        }
-      };
-      bevel(0,-.109,.025,-.063,0x442c1d);
-      bevel(.025,-.063,.049,-.056,0x93643e);
-      bevel(.049,-.056,.063,-.097,0x422819);
-      bevel(.063,-.097,.116,-.076,0x785336);
-      flat(centre-w+.116,base+.116,centre+w-.116,base+h-.116,-.076,0x724c30);
-    }
-    block(centre,y+.018,-.083,b,.067,.086,0x573923);
-    const handle=service?.312:k*.092;
-    surface(18);
-    block(handle,y+.784,-.059,.082,.222,.035,0x91652e);
-    block(handle,y+.771,-.061,.054,.244,.031,brass);
-    block(handle,y+.921,-.016,.045,.049,.085,brass);
-    block(handle,y+.815,.022,.034,.139,.035,0xd09a49);
-    for(const h of [.821,.917]) block(handle,y+h,.022,.045,.018,.043,0xeacc8d);
-    block(handle,y+.812,-.016,.045,.042,.085,brass);
-    surface(0);
-    block(handle,y+.799,-.037,.013,.029,.018,iron);
-  }
   surface(16);
   block(0,y-.14,-.015,2*r+.09,.14,.431,stone);
   if(service) block(0,-.175,.21,1.72,.317,.66,stone);
@@ -400,7 +367,13 @@ function cornice(plan,section,ridge) {
     for(let n=1;n<section.length;n++) {
       const [h,r]=section[n-1], [v,R,col,mat=16]=section[n];
       surface(mat);
-      quad(a(h,r),b(h,r),b(v,R),a(v,R),col);
+      const gap=!ridge && (i===0?[.854,.954]:i===5?[.39125,.60875]:null);
+      if(gap) {
+        // Omit the base moulding across the porch and sacristy passages.
+        const at=(t,y,d)=>a(y,d).map((u,k)=>u+t*(b(y,d)[k]-u));
+        for(const [l,q] of [[0,gap[0]],[gap[1],1]])
+          quad(at(l,h,r),at(q,h,r),at(q,v,R),at(l,v,R),col);
+      } else quad(a(h,r),b(h,r),b(v,R),a(v,R),col);
     }
     if(ridge) {
       const [h,r]=section.at(-1), p=a(h,r), q=b(h,r);
@@ -462,7 +435,9 @@ export function buildChapel() {
   const north=chapel[0][0], south=chapel[5][0], east=chapel[2][1];
   const frontWall=front(x0,west);
   surface(30);
-  frontWall.flat(north-x0,-.22,south-x0,6.26,0,lime);
+  frontWall.flat(north-x0,-.22,-.87,6.26,0,lime);
+  frontWall.flat(.87,-.22,south-x0,6.26,0,lime);
+  frontWall.flat(-.87,2.33,.87,6.26,0,lime);
   roundel(frontWall);
   for(const k of signs) {
     const x=k<0?north:south;
@@ -478,7 +453,11 @@ export function buildChapel() {
       edge=dist+.732;
     }
     surface(30);
-    wall.flat(edge*k,-.22,11*k,6.26,0,lime);
+    if(k<0) {
+      wall.flat(edge*k,-.22,-9.26,6.26,0,lime);
+      wall.flat(-9.26,2.33,-10.36,6.26,0,lime);
+      wall.flat(-10.36,-.22,-11,6.26,0,lime);
+    } else wall.flat(edge*k,-.22,11*k,6.26,0,lime);
     for(const dist of (k<0?[.374,3.642]:[.374,3.642,6.324,10.617])) pier(wall,k*dist);
     const altar=front(x0,east,-1,0);
     surface(30);

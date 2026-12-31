@@ -1,3 +1,4 @@
+import {yardShell} from './serviceLeaves.js';
 import {flowers} from './botany.js';
 import {stubble} from './harvestSeason.js';
 import {grassWind,flowerWind} from './herbs.js';
@@ -432,7 +433,7 @@ function cottageGarden() {
 }
 
 export function buildFarm(tree,pear=tree) {
-  ranges.forEach(range);
+  ranges.forEach(lot=>yardShell(lot[0],lot[1],terrain,()=>range(lot)));
   laundryLines();
   farmBeds.forEach(cropBed);
   cottageGarden();

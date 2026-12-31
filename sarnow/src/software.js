@@ -1,3 +1,4 @@
+import {estateDoors,doorwayView} from './estateDoors.js';
 import {feastScenes} from './feastScenes.js';
 import {CASTLE} from './castlePlan.js';
 import {marketMask} from './market.js';
@@ -223,7 +224,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const k=4*((Math.floor(89*x)&255)+256*(Math.floor(89*z)&255));
     return .32*(chips[k+2]-128)+.23*(chips[k+3]-128);
   }
-  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,drawLeaf,horse,last='';
+  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,entryLeaves,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
   const birds=createBirds(undefined,true);
@@ -334,6 +335,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
     if(parish===funeral && !requested) loadPanel();
     if(inPalace && !plates && x< -6 && x> -32 && z> -14 && z<1) libraryPrints();
+    const threshold=doorwayView(camera);
+    const shift=threshold?.service?threshold.y-threshold.insideY:0;
+    const worldY=y+(service?shift:0);
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const key=[camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
@@ -353,10 +357,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const focal=.5*Math.min(h,Math.sqrt(w*h))/Math.tan((camera.fov??57)*Math.PI/360);
     const halfX=w/(2*focal),halfY=h/(2*focal);
     const side=Math.min(w,h);
-    const seen=viewTest([x,y,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
+    const seen=viewTest([x,worldY,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
     const approach=!enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
-    const throughWindow=inPalace && palaceWindows(camera,seen);
+    const throughWindow=inPalace?palaceWindows(camera,seen):threshold?seen:null;
     const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
     const windDue=!still && !parish && !camera.inSee && (!enclosed || throughWindow) && seconds-lastWater>=1/12;
     if(last===key && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
@@ -365,7 +369,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     movingStud=false;
     visibleWater=false;
     lastWater=seconds;
-    if(!enclosed || (inPalace && y>=palaceFloor-.1)) outside();
+    if(!enclosed || threshold || (inPalace && y>=palaceFloor-.1)) outside();
     if(!enclosed || throughWindow) shadeField.update(x,z);
     const flash=fireworkFlash(fireworks,still);
     const sky=daylight(minutes,weather.day,weather),drying=laundryOut(weather,minutes/60);
@@ -423,8 +427,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     for(const side of [-1,1]) transforms[side<0?8:9]=turn(gateX,gateZ+side*hinge,side*gateAngle(x,z,still));
     const angles=wicketAngles(x,z,still);
     wicketLeaves.forEach((g,i)=>transforms[i+80]=turn(g.x,g.z,g.swing*angles[g.index]));
+    let projectY=worldY;
     function project(k,a,b,c) {
-      a-=x;b-=y;c-=z;
+      a-=x;b-=projectY;c-=z;
       const d=sy*a-cy*c;
       p[k]=cy*a+sy*c;p[k+1]=cp*b-sp*d;p[k+2]=sp*b+cp*d;
     }
@@ -455,7 +460,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       return true;
     }
+    const roomSeen=shift?viewTest([x,worldY-shift,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h)):seen;
+    const exteriorSeen=seen;
     function draw(mesh,matrix,cutCellar=false,throughGlass=false,roomView=false) {
+      const seen=projectY===worldY?exteriorSeen:roomSeen;
       if(!matrix && (!mesh.runs.length || !seen(mesh.bounds))) return;
       const inside=roomView || (enclosed && !throughGlass);
       const test=throughGlass?throughWindow:visible;
@@ -694,6 +702,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       if(meter.enabled && total) meter.count(3*total);
     }
     drawLeaf=draw;
+    if(!inPalace && parish!==vault && parish!==crypt){
+      entryLeaves??=estateDoors(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,true));
+      entryLeaves(camera,seen,still,false,enclosed && !threshold);
+    }
     if(!enclosed || throughWindow) {
       portals??=palacePortals(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,true));
       portals(x,z,still,camera.palaceRise,throughWindow || seen);
@@ -712,17 +724,22 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         for(const mesh of land) draw(mesh,null,false,true);
         drawRoses(x,z,throughWindow,(mesh,matrix)=>draw(mesh,matrix,false,true),true);
       }
-    } else if(service==='mill') {
-      draw(room(service,buildMillRooms));
-      if(seen(driveBounds)) for(const rotor of rotors) draw(room(rotor,rotor.build),rotor.pose(seconds));
-    } else if(villageRooms.has(service)) draw(room(service,()=>buildVillageRooms(villageRooms.get(service),terrain)));
-    else if(service==='inn') draw(room(service,()=>buildInn(terrain)));
-    else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
-    else if(parish===vault) draw(room('vault',()=>buildFamilyVault(chapel)));
-    else if(parish===crypt) draw(room('crypt',buildCrypt));
-    else if(parish===funeral) draw(room('funeral',()=>buildFuneraryInterior(chapel)));
-    else if(parish===family) draw(room('chapel',buildFamilyChapel));
-    else {
+    } else {
+      const service=camera.service || threshold?.service,parish=camera.parish || threshold?.parish;
+      projectY=worldY-shift;
+      if(service==='mill') {
+        draw(room(service,buildMillRooms));
+        if(seen(driveBounds)) for(const rotor of rotors) draw(room(rotor,rotor.build),rotor.pose(seconds));
+      } else if(villageRooms.has(service)) draw(room(service,()=>buildVillageRooms(villageRooms.get(service),terrain)));
+      else if(service==='inn') draw(room(service,()=>buildInn(terrain)));
+      else if(service) draw(room(service,rigs=>yardPlans.has(service)?buildYard(yardPlans.get(service),rigs):buildService(service)));
+      else if(parish===vault) draw(room('vault',()=>buildFamilyVault(chapel)));
+      else if(parish===crypt) draw(room('crypt',buildCrypt));
+      else if(parish===funeral) draw(room('funeral',()=>buildFuneraryInterior(chapel)));
+      else if(parish===family) draw(room('chapel',buildFamilyChapel));
+      projectY=worldY;
+    }
+    if(!inPalace && (!enclosed || threshold)) {
       for(const mesh of land) draw(mesh,null,camera.inSee);
       drawRoses(x,z,box=>seen(box) && !hidden(box),draw);
       if(camera.inSee) for(const level of [upperHouse,northCellar]) draw(room(level,level.build));

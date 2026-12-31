@@ -1,3 +1,4 @@
+import {openShell} from './serviceLeaves.js';
 import {casement,thresholdTrim} from './exteriorDetail.js';
 import {grassWind} from './herbs.js';
 import {hearth} from './hearths.js';
@@ -94,6 +95,9 @@ function bays(y,inside) {
 }
 
 export function innFront(terrain,frame) {
+  return openShell('inn',terrain,()=>streetFront(terrain,frame));
+}
+function streetFront(terrain,frame) {
   const y=innFloor(terrain),{b,p,r}=joinery(y);
   const {roof}=frame(inn[0],y,inn[1],inn[4]);
   surface(16);
@@ -527,7 +531,7 @@ export function furnish(y,{kind,u,v,w,d,variant:k},frame=joinery) {
 
 export function buildInn(terrain) {
   const y=innFloor(terrain),f=joinery(y);
-  shell(y);
+  openShell('inn',terrain,()=>shell(y),true);
   for(const item of items) furnish(y,item);
   for(const {kind,u,v} of items) if(kind==='table'||kind==='work') lamp(f,u,v,kind==='work'?2.83:3.13);
   for(const [u,v] of [[-5.5,-2.86],[11.3,-2.46],[11.3,2.46],[6.6,-2.38]]) lamp(f,u,v,3.13);

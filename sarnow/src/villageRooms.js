@@ -1,3 +1,4 @@
+import {openShell} from './serviceLeaves.js';
 // Village workrooms, household rooms and the apothecary's lodging.
 // Keep all furniture in the plan's local axes, including the diagonal shops.
 import {box,ring,quad,tri,tint,surface,randomStream,TAU} from './mesh.js';
@@ -356,7 +357,8 @@ export function buildVillageRooms(plan,terrain) {
   const y=plan.base(terrain);
   for(const [i,floor] of plan.levels.entries()) {
     const base=y+i*stair.rise;
-    shell(plan,base,floor,i);
+    if(!i) openShell(plan.id,terrain,()=>shell(plan,base,floor,i),true);
+    else shell(plan,base,floor,i);
     for(const item of floor.items)fit(plan,base,item);
   }
   if(plan.levels.length>1)stairs(plan,y);

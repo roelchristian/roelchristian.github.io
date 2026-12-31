@@ -1,3 +1,4 @@
+import {openShell,yardShell} from './serviceLeaves.js';
 import {casement as casementTrim,thresholdTrim,villageRoof} from './exteriorDetail.js';
 import {elevation,casement,doorHood,roofTrim,gardenRoof,stack} from './estateJoinery.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -291,7 +292,11 @@ function serviceFront(p) {
     }
   }
 }
-export function outbuilding([kind,x,z,w,d,h]) {
+export function outbuilding(lot) {
+  const [id,x,z]=lot, build=()=>shell(lot);
+  return id==='kitchen'||id==='annexe'?openShell(id,terrain,build):yardShell(x,z,terrain,build);
+}
+function shell([kind,x,z,w,d,h]) {
   const long=w>d, W=long?w:d,D=long?d:w;
   const base=terrain(x,z), angle=long?0:Math.PI/2;
   const {block,roof}=frame(x,base,z,angle);

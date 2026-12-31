@@ -738,14 +738,13 @@ function furnishFara(x,y,west){
     }
   }
 
-  // Open leaves against the reveals, with a fixed pointed tympanum.
+  // The pointed tympanum stays above the hinged leaves.
   for(const f of [0,1]){
     const a=f?x:x+11.5,b=f?west:west-11.5;
     const Q=(i,h)=>[a+(f?i:.045),y+h,b+(f?.045:i)];
     box(a-(f?0:.55),y+3.42,b-(f?.55:0),1.1,11.58,2.6,0x99553f,f*Math.PI/2);
     tri(Q(-1.32,3.42),Q(1.32,3.42),Q(0,5.22),oak);
     for(const s of signs){
-      box(a+(f?s*1.22:-.68),y+.47,b+(f?-.68:s*1.22),1.35,2.95,.13,oak,f*Math.PI/2);
       box(a+(f?s*1.4:0),y+.44,b+(f?0:s*1.4),.33,3.02,.28,stone,f*Math.PI/2);
       quad(Q(s*1.21,3.42),Q(s*1.54,3.42),Q(0,5.47),Q(0,5.04),stone);
     }

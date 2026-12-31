@@ -180,20 +180,7 @@ function shoreEnd(rnd) {
     for(const y of [2.698,3.269]) block(x,y,299.283,1.87,.046,.087,ivory);
     block(x,1.931,299.25,2.21,.11,.335,green);
     block(s*1.637,1,299.31,.208,3.69,.31,green);
-    // Leave both doors swung in against their stops. The braces and
-    // strap hinges face the passage from the stone steps to the boats.
-    for(let i=0;i<10;i++)
-      block(s*1.54,.81,299.55+i*.152,.122,3.68,.148,tint(green,.91+.17*rnd()));
-    for(const y of [1.13,2.53,4.14]) {
-      block(1.45*s,y,300.22,.105,.156,1.5,pine);
-      block(1.38*s,y+.04,299.89,.052,.071,.896,iron);
-      round(1.54*s,y-.03,299.43,.05,.204,.05,iron);
-      for(let j=0;j<3;j++) block(1.35*s,y+.05,299.69+j*.256,.025,.04,.034,brass);
-    }
-    for(const y of [1.28,2.69])
-      bar([1.45*s,y,299.56],[1.45*s,y+1.262,300.88],.105,pine);
-    block(s*1.4,2.226,300.84,.093,.326,.066,iron);
-    block(s*1.32,2.38,300.84,.158,.043,.09,brass);
+    for(let i=0;i<10;i++) rnd(); // preserve the weathering sequence
     block(s*1.95,3.57,299.157,.097,.11,.58,iron);
     lamp(s*1.95,3.026,298.953);
   }
