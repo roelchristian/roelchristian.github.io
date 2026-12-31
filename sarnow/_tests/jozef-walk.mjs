@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {walkingCamera,jozefModel} from '../src/jozefWalk.js';
+import {walkingCamera,jozefModel,walkingPose} from '../src/jozefWalk.js';
 import {ground} from '../src/estate.js';
 import {parsePreferences} from '../src/preferences.js';
 assert.deepEqual(parsePreferences('{"thirdPerson":true}'),{thirdPerson:true});
@@ -37,8 +37,8 @@ const model=jozefModel(mesh=>{
   for(let i=0;i<mesh.data.count;i++) assert.ok(Number.isFinite(xyz[i*5]+xyz[i*5+1]+xyz[i*5+2]));
 },()=>calls++);
 for(const detail of [false,true,true]) model(walk.walker,detail,m=>assert.ok(m.every(Number.isFinite)),()=>calls++);
-assert.equal(count,11);
-assert.equal(calls,47);
+assert.equal(count,12);
+assert.equal(calls,53);
 assert.ok(triangles<6500);
 console.log(count,'shared meshes,',triangles,'stored triangles');
 
@@ -48,10 +48,33 @@ const matrices=[];
 const pose=(phase,still=false)=>{
   matrices.length=0;
   model({...walk.walker,heading:0,phase,amount:1,still},true,m=>matrices.push([...m]),()=>{});
-  return [matrices[4],matrices[10]].map(m=>m[6]);
+  return [matrices[4],matrices[11]].map(m=>m[6]);
 };
-const left=pose(Math.PI/2),right=pose(3*Math.PI/2);
+const left=pose(0),right=pose(Math.PI);
 assert.ok(left[0]*left[1]<0);
 assert.ok(Math.abs(left[0]-right[1])<1e-5);
-assert.deepEqual(pose(Math.PI/2,true),[0,0]);
-assert.equal(count,11);
+assert.ok(pose(Math.PI/2,true).every(a=>a===0));
+assert.equal(count,12);
+
+// Test the whole cycle including both transitions between support legs.
+for(const pace of [.5,1.35,2.65,4.4,5.1,6.6,8.5]) {
+  let previous;
+  for(let i=0;i<=360;i++) {
+    const {legs,height}=walkingPose({pace,phase:i*Math.PI/180,amount:1});
+    assert.ok(height>.83 && height<.95);
+    if(previous) assert.ok(Math.abs(height-previous)<.003);
+    previous=height;
+    for(const {f,thigh,shin,bank,deltaX,drop,hipZ} of legs) {
+      const extent=.437*Math.cos(thigh)+.425*Math.cos(shin);
+      assert.ok(thigh>=shin);
+      assert.ok(Math.abs(extent*Math.sin(bank)-deltaX)<1e-6);
+      assert.ok(Math.abs(height+drop-extent*Math.cos(bank)-f.height)<1e-6);
+      assert.ok(Math.abs(hipZ-.437*Math.sin(thigh)-.425*Math.sin(shin)-f.back)<1e-6);
+      for(const tip of [-.078,.206])
+        assert.ok(f.height-.085*Math.cos(f.angle)-tip*Math.sin(f.angle)>=-1e-6);
+    }
+  }
+}
+// One tenth of a stride on flat ground leaves the supporting sole fixed.
+const planted=t=>walkingPose({pace:1.35,phase:2*Math.PI*t,amount:1}).legs[1].f.back;
+assert.ok(Math.abs(planted(.25)-planted(.15)-.1423)<1e-6);

@@ -26,7 +26,7 @@ function clear(p,x,z) {
 }
 
 export function walkingCamera() {
-  let last,phase=0,amount=0,heading,reach;
+  let last,phase=0,amount=0,heading,reach,pace=0,turn=0;
   return (c,dt,enabled,still)=>{
     if(!enabled || c.mounted || c.boat || c.carriage || c.stair || c.scope) {
       last=null;
@@ -37,12 +37,19 @@ export function walkingCamera() {
     last={x,z};
     const moving=!reset && distance>.0001;
     const speed=moving?distance/Math.max(.001,dt):0;
-    if(reset) {heading=yaw; amount=phase=0;}
+    if(reset) {heading=yaw; amount=phase=turn=0; pace=speed;}
     const target=moving?Math.atan2(dx,-dz):heading;
-    heading+=Math.atan2(Math.sin(target-heading),Math.cos(target-heading))*(still?1:1-Math.exp(-dt*18));
-    amount+=((moving?Math.min(1,.52+speed*.105):0)-amount)*(still?1:1-Math.exp(-dt*16));
+    const delta=Math.atan2(Math.sin(target-heading),Math.cos(target-heading));
+    heading+=delta*(still?1:1-Math.exp(-dt*14));
+    turn=still?0:turn+(clamp(delta,-.74,.74)-turn)*(1-Math.exp(-dt*10));
+    if(Math.abs(turn)<.001) turn=0;
+    // Blend into the first step, but retain the length of the last
+    // stride during deceleration so that the trailing foot settles.
+    if(moving) pace+= (speed-pace)*(amount===0?1:1-Math.exp(-dt*9));
+    amount+=((moving?1:0)-amount)*(still?1:1-Math.exp(-dt*(moving?15:10)));
     if(amount<.002) amount=0;
-    if(moving) phase=(phase+distance*2*Math.PI/clamp(1.13+.25*speed,1.25,3.65))%(2*Math.PI);
+    if(amount>.999) amount=1;
+    if(moving) phase=(phase+distance*tau/strideLength(pace))%tau;
     const indoor=c.inPalace||c.inChurch||c.inSee||c.service;
     const floor=indoor||c.gallery||c.belfry||c.loft?y-eyeHeight(false):ground(x,z);
     const s=Math.sin(yaw),b=Math.cos(yaw);
@@ -79,7 +86,7 @@ export function walkingCamera() {
     const focus=y-eyeHeight(false)+.85+.68*(1-reach/max);
     const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(indoor?2.06:5.8));
     return {...c,x:x-s*reach,z:z+b*reach,y:height,pitch:Math.atan2(focus-height,reach),
-      walker:{x,z,floor,heading,phase,amount,still}};
+      walker:{x,z,floor,heading,phase,amount,pace,turn,still}};
   };
 }
 
@@ -141,13 +148,13 @@ function coat() {
   cut(linen,[[1.47,.083,.08],[1.546,.074,.077]]);
   cut(edge,[[1.439,.123,.111],[1.483,.102,.096],[1.517,.085,.092]]);
   // Silk waistcoat and linen opening, cut proud of the breast.
-  tri([-.075,1.387,-.147],[0,1.046,-.14],[.075,1.387,-.147],0x87684d);
-  tri([-.069,1.496,-.104],[0,1.246,-.189],[.069,1.496,-.104],linen);
-  cut(0x722e39,[[1.246,.018,.01,-.179],[1.383,.031,.017,-.157],[1.451,.018,.018,-.14],[1.475,.034,.024,-.125]],8);
+  tri([-.075,1.387,-.147],[0,1.046,-.119],[.075,1.387,-.147],0x87684d);
+  tri([-.069,1.496,-.104],[0,1.246,-.157],[.069,1.496,-.104],linen);
+  cut(0x722e39,[[1.246,.018,.01,-.149],[1.383,.031,.017,-.152],[1.451,.018,.018,-.14],[1.475,.034,.024,-.125]],8);
   stud(gilt,0,1.406,-.177,.008);
   for(const s of [-1,1]) {
     const P=(x,y,z)=>[s*x,y,z];
-    quad(P(.068,1.453,-.122),P(.142,1.403,-.117),P(.008,1.107,-.147),P(.036,1.313,-.16),edge);
+    quad(P(.068,1.453,-.122),P(.142,1.403,-.117),P(.008,1.107,-.127),P(.036,1.313,-.16),edge);
     tri(P(.061,1.505,-.081),P(.144,1.434,-.115),P(.06,1.398,-.149),0x243240);
     tri(P(.014,1.487,-.143),P(.065,1.535,-.065),P(.043,1.411,-.157),linen);
     sweep(0x607485,P(.134,1.4,-.119),P(.085,1.32,-.15),P(.008,1.112,-.14),.004,.003,front);
@@ -160,7 +167,7 @@ function coat() {
     quad(P(.074,1.015,-.112),P(.157,1.04,-.055),P(.16,1.01,-.056),P(.074,.988,-.115),fold);
   }
   sweep(fold,[0,1.465,.104],[0,1.345,.154],[0,1.062,.111],.004,.003,rear);
-  for(let i=0;i<3;i++) stud(0x211e1b,-.009,1.01+i*.058,-.131,.01);
+  for(let i=0;i<3;i++) stud(0x211e1b,-.009,1.01+i*.058,-.118,.01);
 }
 function skirt(sign) {
   // Half of a flared skirt. The front is cut back over the thighs.
@@ -244,23 +251,25 @@ function head() {
 function shapes() {
   return [
     coat,head,
-    ()=>cut(trousers,[[-.46,.062,.07],[-.39,.071,.081],[-.16,.085,.102],[.04,.087,.102]]),
-    ()=>cut(trousers,[[-.414,.067,.076],[-.38,.076,.084],[-.35,.066,.072],[-.18,.073,.081,.009],[-.071,.065,.07],[-.044,.07,.079],[.029,.063,.07]]),
+    // Rounded ends overlap inside the trouser folds even at full flexion.
+    ()=>cut(trousers,[[-.49,.034,.039],[-.463,.058,.065],[-.422,.065,.073,-.005],
+      [-.363,.066,.074],[-.23,.079,.088,-.009],[-.105,.087,.103],[.049,.082,.102]]),
+    ()=>cut(trousers,[[-.433,.063,.071],[-.394,.068,.077,-.004],[-.366,.062,.07],
+      [-.259,.063,.073,.008],[-.156,.072,.082,.013],[-.092,.065,.072,.005],
+      [-.058,.063,.07],[-.018,.067,.076],[.027,.055,.059],[.054,.032,.034]]),
     ()=>{
-      cut(0x201917,[[-.085,.071,.146,-.064],[-.063,.072,.147,-.064]]);
-      cut(leather,[[-.066,.072,.147,-.064],[-.026,.067,.137,-.058],[.028,.062,.076],[.089,.058,.064]]);
+      cut(0x201917,[[-.085,.061,.142,-.064],[-.067,.065,.144,-.064]]);
+      cut(leather,[[-.068,.064,.143,-.064],[-.041,.063,.14,-.063],
+        [-.021,.057,.13,-.057],[.008,.055,.09,-.017],[.058,.051,.064],[.099,.056,.069]]);
     },
-    ()=>cut(wool,[[-.321,.051,.061],[-.29,.057,.065],[-.25,.054,.06],[-.092,.066,.078],[-.018,.076,.089],[.038,.064,.075],[.065,.029,.041]]),
+    ()=>cut(wool,[[-.339,.032,.037],[-.315,.049,.059],[-.291,.053,.061],
+      [-.248,.052,.06],[-.143,.061,.072],[-.061,.067,.078],[-.016,.071,.081],
+      [.016,.068,.074],[.042,.051,.056],[.056,.029,.032]]),
     ()=>{
-      cut(wool,[[-.257,.046,.05],[-.215,.045,.052],[-.084,.058,.065],[.026,.052,.061]]);
-      cut(edge,[[-.256,.047,.052],[-.248,.047,.053]]);
-      cut(linen,[[-.272,.042,.045],[-.251,.042,.046]]);
-      cut(skin,[[-.366,.023,.039],[-.32,.031,.049],[-.265,.028,.033]],8);
-      for(let i=0;i<4;i++) {
-        const z=.029-.02*i;
-        cut(skin,[[-.408+.004*(i-2)**2,.009,.008,z-.008],[-.388,.014,.011,z-.005],[-.351,.018,.012,z]],6);
-      }
-      oval(skin,0,-.334,-.046,.018,.037,.017,6);
+      cut(wool,[[-.255,.043,.047],[-.201,.046,.052],[-.095,.054,.061],
+        [-.047,.055,.062],[.012,.049,.059],[.044,.031,.032]]);
+      cut(edge,[[-.255,.044,.048],[-.247,.045,.05]]);
+      cut(linen,[[-.272,.039,.043],[-.251,.039,.044]]);
     },
     ()=>{
       // Fine flyaways, watch chain and shirt studs.
@@ -269,7 +278,7 @@ function shapes() {
         sweep(0xf3d299,[x*.6,1.772,z-.018],[x-.027,1.724,z+.019],
           [x-.009,1.64+.022*Math.sin(i),z-.018],.005,.004,rear,6);
       }
-      sweep(gilt,[0,1.14,-.14],[.065,1.054,-.134],[.115,1.163,-.091],.003,.003,front,9);
+      sweep(gilt,[0,1.14,-.126],[.065,1.054,-.126],[.115,1.163,-.091],.003,.003,front,9);
     },
     ()=>{
       // Nested translucent ellipses give a soft contact edge without
@@ -280,7 +289,16 @@ function shapes() {
         for(let i=0;i<20;i++) tri([0,.024,-.035],pt((i+1)*Math.PI/10),pt(i*Math.PI/10),0x090705);
       }
     },
-    ()=>skirt(-1),()=>skirt(1)
+    ()=>skirt(-1),()=>skirt(1),
+    ()=>{
+      cut(skin,[[-.103,.021,.035,.003],[-.075,.027,.044],[-.039,.029,.041],[.015,.027,.031]],8);
+      for(let i=0;i<4;i++) {
+        const z=.029-.02*i;
+        cut(skin,[[-.154+.005*(i-2)**2,.008,.008,z+.009],[-.129,.012,.011,z+.003],[-.092,.014,.012,z]],6);
+      }
+      oval(skin,0,-.071,-.042,.016,.034,.016,6);
+    }
+
   ];
 }
 
@@ -315,42 +333,138 @@ function soften(data) {
   }
 }
 
+const tau=Math.PI*2,upper=.437,lower=.425;
+function ease(t) {
+  t=clamp(t,0,1);
+  return t*t*(3-2*t);
+}
+function strideLength(speed) {
+  return clamp(.91+.38*speed,1.06,4.12);
+}
+
+// Advance a shoe backwards exactly as far as the body travels during
+// contact. Roll about the heel on landing and about the toe on release.
+// The free leg recovers heel first, with a longer flight at a run.
+function foot(t,length,contact,run,weight) {
+  const u=clamp((t-contact)/(1-contact),0,1);
+  const support=t/contact;
+  const roll=(.41+.30*run)*ease((support-.68)/.32);
+  const heel=-.17*(1-.73*run);
+  const angle=weight*(roll*(1-ease((u-.17)/.61))+
+    heel*(1-ease(support/.2)+ease((u-.59)/.32))+
+    (.095+.3*run)*Math.sin(Math.PI*ease(u/.76)));
+  const pivot=angle<0?-.078:.206;
+  const swing=Math.sin(Math.PI*u);
+  const lift=weight*(.051+.167*run)*swing*swing*(1+.45*Math.cos(Math.PI*u));
+  // Blend the rear and front contact paths with matching end velocities.
+  // Keep the fast recovery inside leg reach. Ease away from the
+  // ground speed in a short interval at either end of flight.
+  const brake=8+length*6;
+  const recovery=u*(1-u)*(Math.exp(-brake*(1-u))-Math.exp(-brake*u));
+  const progress=length*(.43*contact-Math.min(t,contact)+contact*ease(u)+(1-contact)*recovery);
+  return {
+    back:-weight*progress-pivot*(1-Math.cos(angle))+.085*Math.sin(angle),
+    height:.085*Math.cos(angle)+pivot*Math.sin(angle)+lift,angle
+  };
+}
+
+// Solve both legs against the same pelvis. The shorter reach determines
+// the maximum hip height. A small bend remains in the supporting knee.
+export function walkingPose({phase,amount,pace=1.35,turn=0,still}) {
+  const length=strideLength(pace),run=ease((pace-1.8)/2.55);
+  const weight=amount*(still?.52:1);
+  const contact=Math.min(.6,(.712+.048*run)/length);
+  const t=phase/tau;
+  const wave=Math.cos(phase-.13),shift=Math.sin(phase+.25);
+  const motion=still?0:amount;
+  const sway=motion*(.039-.023*run)*shift;
+  const pelvis=-motion*(.096+.047*run)*wave;
+  const lean=-motion*(.045+.235*run);
+  const roll=motion*(.036*shift-.09*turn);
+  const twist=motion*(.102+.065*run)*Math.cos(phase-.28);
+  const walkRise=-.027-.021*Math.cos(2*phase-.25);
+  const runRise=-.056-.032*Math.cos(2*phase-tau*contact);
+  let height=.938+weight*(walkRise+(runRise-walkRise)*run);
+  const legs=[];
+  for(const side of [-1,1]) {
+    const f=foot((t+(side<0?.5:0))%1,length,contact,run,weight);
+    f.back+=side*.036*(1-amount);
+    const hipX=sway+.086*side,hipZ=side*.086*Math.sin(pelvis);
+    const drop=side*.011*motion*shift;
+    const deltaX=side*(.087-.026*weight)-hipX;
+    const back=f.back-hipZ;
+    const limit=f.height-drop+Math.sqrt(Math.max(.01,(upper+lower-.002)**2-back*back-deltaX*deltaX));
+    // Round the change of support to avoid a snap into a straight leg.
+    const blend=Math.max(0,.018-Math.abs(limit-height));
+    height=Math.min(height,limit)-blend*blend/.072;
+    legs.push({side,f,hipX,hipZ,drop,deltaX,back});
+  }
+  for(const leg of legs) {
+    const {f,drop,deltaX,back}=leg;
+    const down=height+drop-f.height,vertical=Math.hypot(down,deltaX);
+    const d=Math.hypot(vertical,back);
+    const bend=Math.acos(clamp((d*d-upper*upper-lower*lower)/(2*upper*lower),-1,1));
+    leg.thigh=Math.atan2(-back,vertical)+Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
+    leg.shin=leg.thigh-bend;
+    leg.bank=Math.atan2(deltaX,down);
+  }
+  return {legs,height,lean,roll,twist,sway,run,motion};
+}
+
 export function jozefModel(upload,draw) {
   const builders=shapes(),parts=[],m=new Float32Array(16);
-  return ({x,z,floor,heading,phase,amount,still},detail,set,shadow)=>{
+  return (person,detail,set,shadow)=>{
+    const {x,z,floor,heading,phase,turn=0,still}=person;
     const c=Math.cos(heading),s=Math.sin(heading);
-    function put(index,u,v,w,a=0,turn=0,pivot=0) {
+    // Rotate in the joint's own frame, then bank and turn. Pivots are
+    // measured from the same joint centres as the limb sections.
+    function put(index,u,v,w,a=0,yaw=0,pivot=0,bank=0) {
       if(!parts[index]) {
-        parts[index]=localMesh(builders[index],index<7?soften:null);
+        parts[index]=localMesh(builders[index],index<7||index===11?soften:null);
         upload(parts[index]);
       }
-      const ca=Math.cos(a),sa=Math.sin(a);
-      const C=Math.cos(heading+turn),S=Math.sin(heading+turn);
-      // Pitch the cloth about the waist seam, not about the feet.
-      v+=pivot*(1-ca);
-      w-=pivot*sa;
-      m.set([C,0,S,0,-S*sa,ca,C*sa,0,-S*ca,-sa,C*ca,0,x+c*u-s*w,floor+v,z+s*u+c*w,1]);
+      const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(bank),sb=Math.sin(bank);
+      const C=Math.cos(heading+yaw),S=Math.sin(heading+yaw);
+      const bx=-C*sb*ca-S*sa,by=cb*ca,bz=-S*sb*ca+C*sa;
+      m.set([C*cb,sb,S*cb,0,bx,by,bz,0,C*sb*sa-S*ca,-cb*sa,S*sb*sa+C*ca,0,
+        x+c*u-s*w-bx*pivot,floor+v+(1-by)*pivot,z+s*u+c*w-bz*pivot,1]);
       set(m);
       (index===8?shadow:draw)(parts[index]);
     }
-    const step=amount*Math.sin(phase),bob=still?0:-.027*step*step;
+    const {legs,height,lean,roll,twist,sway,run,motion}=walkingPose(person);
+    const rise=height-.938,waist=1.029;
     put(8,0,0,0);
-    const twist=still?0:.091*step;
-    put(0,0,bob,0,0,twist);
-    put(1,0,bob,0);
-    if(detail) put(7,0,bob,0,0,twist);
-    for(const sign of [-1,1]) {
-      const hip=sign*.091,swing=sign*step,flight=Math.max(0,sign*Math.cos(phase))*amount;
-      const tail=still?0:.39*swing-.075*amount+.042*amount*Math.sin(phase*2-.8);
-      put(sign<0?9:10,0,bob,0,tail,0,1.029);
-      const thigh=.49*swing+.31*flight,shin=thigh-.89*flight;
-      const knee=.94+bob-.435*Math.cos(thigh),back=-.435*Math.sin(thigh);
-      put(2,hip,.94+bob,0,thigh);
-      put(3,hip,knee,back,shin);
-      put(4,hip,Math.max(.085,knee-.42*Math.cos(shin)),back-.42*Math.sin(shin),-.28*flight);
-      const arm=-.36*swing-.08,shoulder=sign*.219*Math.sin(twist);
-      put(5,sign*.219,1.395+bob,shoulder,arm);
-      put(6,sign*.219,1.395+bob-.30*Math.cos(arm),shoulder-.30*Math.sin(arm),arm+.24+.31*amount);
+    put(0,sway,rise,0,lean,twist,waist,roll);
+    const neck=.49;
+    put(1,sway-neck*Math.sin(roll),rise+neck*(Math.cos(lean)-1),neck*Math.sin(lean),
+      .24*lean,turn*.57+.14*twist,waist+neck,roll*.22);
+    if(detail) put(7,sway,rise,0,lean,twist,waist,roll);
+    for(const {side,hipX,hipZ,drop,deltaX,thigh,shin,bank,f} of legs) {
+      const beat=side*Math.cos(phase-.34);
+      const tail=motion*(.14*beat-.044-.06*run+.038*Math.sin(phase*2-1.1));
+      put(side<0?9:10,sway,rise,0,tail,twist,waist,roll);
+      const knee=upper*Math.cos(thigh);
+      put(2,hipX,height+drop,hipZ,thigh,0,0,bank);
+      put(3,hipX+knee*Math.sin(bank),height+drop-knee*Math.cos(bank),hipZ-upper*Math.sin(thigh),shin,0,0,bank);
+      put(4,hipX+deltaX,f.height,f.back,f.angle,side*.064);
+
+      // The elbow trails the shoulder. Forearms fold on the forward
+      // stroke, with a separate, smaller rotation at the loose wrist.
+      const arm=-.115-motion*((.25+.43*run)*beat+.29*run);
+      const elbow=arm+.195+motion*(.10+.92*run-.10*side*Math.cos(phase-.69));
+      const spread=side*(.046+motion*(.041+.033*beat));
+      const foreBank=-side*(.012+motion*(.021+.12*run)*(1-beat));
+      const u=sway+side*.21*Math.cos(twist)-.365*Math.sin(roll);
+      const v=waist+rise+.365*Math.cos(lean)+side*.21*Math.sin(roll);
+      const w=.365*Math.sin(lean)+side*.21*Math.sin(twist);
+      put(5,u,v,w,arm,0,0,spread);
+      const ex=u+.30*Math.cos(arm)*Math.sin(spread);
+      const ey=v-.30*Math.cos(arm)*Math.cos(spread);
+      const ez=w-.30*Math.sin(arm);
+      put(6,ex,ey,ez,elbow,0,0,foreBank);
+      put(11,ex+.265*Math.cos(elbow)*Math.sin(foreBank),
+        ey-.265*Math.cos(elbow)*Math.cos(foreBank),ez-.265*Math.sin(elbow),
+        elbow-.09+.10*motion*side*Math.sin(phase-.43),side*.15,0,foreBank);
     }
   };
 }

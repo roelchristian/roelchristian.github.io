@@ -1122,7 +1122,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
-    const key=[camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;
