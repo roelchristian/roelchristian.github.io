@@ -149,7 +149,7 @@ function meadow() {
     if(u> -94 && u< -58 && v> -17 && v<24) return true;
     // Follow the rise beneath the esplanade and the new lip of the
     // terrace above the Seehaus, where the forcing houses end.
-    if((u> -55 && u< -32 && v>36 && v<64) ||
+    if((u> -55 && u< -32 && v>17 && v<85) ||
        (u> -107 && u< -94 && v>12 && v<88) ||
        (u> -99 && u< -74 && v>76 && v<88)) return true;
     // Resolve the short changes of grade beside the rose gates and
@@ -549,6 +549,22 @@ function garden() {
   }
   surface(0);
   buildPalaceLandscape();
+  // Continue the existing gravel at its exact height and texture. The
+  // 42 cm rise is distributed across the whole width of the garden.
+  surface(5);
+  const walk=(x,X,z,Z)=>{
+    const edge=(a,b,h=0)=>[a,terrain(a,b)+finish+h,b];
+    quad(edge(x,z),edge(X,z),edge(X,Z),edge(x,Z),gravel);
+    for(const b of [z,Z]) quad(edge(x,b),edge(X,b),edge(X,b,-.09),edge(x,b,-.09),gravel);
+  };
+  walk(-36.5,-49.5,20.5,83);
+  walk(-49.5,-51.2,20.5,83);
+  walk(-51.2,-56.5,40.5,58.5);
+  for(const [x,z,Z] of [[-51.2,20.5,40.5],[-51.2,58.5,83],[-56.5,40.5,58.5]]) {
+    const y=terrain(x,z)+finish;
+    quad([x,y,z],[x,y,Z],[x,y-.09,Z],[x,y-.09,z],gravel);
+  }
+  surface(0);
   buildParterre(y,trees,terrain,finish);
   buildGardenBeds(terrain);
   buildFountain(y+finish);

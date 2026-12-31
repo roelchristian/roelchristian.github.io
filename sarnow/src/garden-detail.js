@@ -396,35 +396,14 @@ export function citrus(x,y,z,face,rng,winter=false) {
   citrusCrown(x,h,z,1,false,winter?107:93);
 }
 
-// Keep the landing square to the fountain and both mitred bed corners.
-// The reverse curve begins beyond the gravel, taking up the 1.5 m offset
-// of the glasshouse entrance on the gradual rise to the upper court.
-const ease=t=>t*t*(3-2*t);
-const shoulder=t=>3.16+.55*ease(t);
-export const esplanadeRails=[-1,1].map(s=>Array.from({length:17},(_,i)=>
-  [-30-.35*i,51+s*shoulder(i/16)]));
-export const esplanadeRoundel=[-33,51];
-const landing=[[-26.5,51,3.03],[-27.3,51,3.04],[-28.2,51,3.05],[-29.1,51,3.06],
-  ...esplanadeRails[1].filter((_,i)=>i%2===0).map(([x,z])=>[x,51,z-51-.09]),[-36.5,51,3.63]];
-const ramp=Array.from({length:16},(_,i)=>{
-  const t=(i+1)/16;
-  const width=2.92+.71*(1-ease(Math.min(1,t*8/3)))+1.28*Math.max(0,4*t-3)**2;
-  return [-36.5-13*t,51-1.5*ease(t),width];
-});
-export const esplanadeWalk=[...landing,...ramp];
-const verge=s=>esplanadeWalk.map(([x,z,w])=>[x,z+s*w]);
-export const esplanadeOutline=[...verge(-1),[-49.5,40.5],[-56.5,40.5],[-56.5,58.5],[-49.5,58.5],
-  ...verge(1).reverse(),verge(-1)[0]];
-// Continue the marble fillets between the broderies. Gravel remains visible
-// between them until the first transverse flags at the mitres.
-export const esplanadeBands=[-1,1].map(s=>[[-8.4,51+s*2.895],[-26.5,51+s*2.895]]);
-// Two small clipped compartments echo the splayed corners of the beds.
-// Keep the gravel passage beside the old beds and the cross walk open.
-const compartment=[[31,4.89],[31.69,4.23],[32.85,4.34],[34.2,4.5],[35.44,4.67],[36.05,5.28],
-  [36.05,10.82],[35.07,11.8],[31.98,11.8],[31,10.82],[31,4.89]];
+// The north allée stays on the fountain axis. Only the last few
+// footsteps across the open gravel turn towards the palm-house doors.
+export const esplanadeWalk=[[-26.5,51,3],[-36.5,51,3],[-49.5,51,3],[-52,50.25,2]];
+const compartment=[[31,4.5],[32,3.5],[35.05,3.5],[36.05,4.5],
+  [36.05,10.8],[35.05,11.8],[32,11.8],[31,10.8],[31,4.5]];
 export const esplanadeBeds=[-1,1].map(s=>compartment.map(([u,v])=>[-u,51+s*v]));
 function insideCompartment(u,v) {
-  if(u<30.76 || u>36.29 || v<3.99 || v>12.04) return false;
+  if(u<30.76 || u>36.29 || v<3.25 || v>12.04) return false;
   // The clipped beds are convex. Extend each edge by a shoulder width.
   for(let i=1;i<compartment.length;i++) {
     const [a,b]=compartment[i-1],[c,d]=compartment[i];
@@ -438,51 +417,13 @@ export const esplanadeYews=esplanadeSeats.flatMap(([x,z])=>
   [-1,1].map(s=>[x+.73*s,z+Math.sign(z-49.5)*1.42]));
 export function esplanadeBlocked(x,z) {
   if(x< -55 || x> -29 || z<38 || z>64) return false;
-  if(x> -37) {
-    const v=Math.abs(z-51);
-    if(insideCompartment(-x,v)) return true;
-    // End piers overhang the rail. Allow for the turn of the outer plinth.
-    if(Math.abs(x+30)<.56 && Math.abs(v-shoulder(0))<.56) return true;
-    if((x+35.6)**2+(v-shoulder(1))**2<.69**2) return true;
-    return x<=-30 && x>=-35.6 && Math.abs(v-shoulder((-30-x)/5.6))<.46;
-  }
+  if(x> -37) return insideCompartment(-x,Math.abs(z-51));
   return esplanadeSeats.some(([a,b])=>Math.abs(x-a)<1.4 && Math.abs(z-b)<.57)
     || esplanadeYews.some(([a,b])=>(x-a)**2+(z-b)**2<1.08)
     || esplanadeUrns.some(([a,b])=>(x-a)**2+(z-b)**2<1.17);
 }
 
-// The ashlar joints grow closer towards the entrance, with three courses
-// of stone set across the gravel before the full-width flags begin.
-function inset(y) {
-  surface(67);
-  for(const [[start,z],[end]] of esplanadeBands) {
-    const side=Math.sign(z-51);
-    for(let i=0;i<18;i++) {
-      const station=t=>start+(end-start)*(1.24*t-.24*t*t);
-      const a=station(i/18),b=station((i+1)/18);
-      box((a+b)/2,y-.037,z+side*.031,a-b-.01,.037,.208,i%3?0xe1d9c6:0xe9e0ce);
-      box((a+b)/2,y-.037,z-side*.104,a-b-.01,.037,.062,0x8c897d);
-    }
-  }
-  for(const [x,w] of [[-21.5,.15],[-23.6,.24],[-25.45,.43]]) {
-    for(let j=0;j<6;j++) box(x,y-.032,51+.92*(j-2.5),w,.032,.91,0xd0c4ab);
-  }
-  box(-26.36,y-.032,51,.28,.032,5.52,0xaca491);
-  const [x,z]=esplanadeRoundel;
-  const point=(a,r)=>[x+r*Math.cos(a),y+.008,z+r*Math.sin(a)];
-  for(let i=0;i<32;i++) {
-    const a=TAU*i/32,b=TAU*(i+1)/32;
-    const r=k=>[1.16,.62,.84,.62][k%4];
-    tri(point(a,0),point(a,r(i)),point(b,r(i+1)),i%2?0x92968b:0x747e76);
-    quad(point(a,r(i)),point(a,1.25),point(b,1.25),point(b,r(i+1)),0xe5dccb);
-    quad(point(a,1.25),point(a,1.32),point(b,1.32),point(b,1.25),0x777b72);
-    quad(point(a,1.32),point(a,1.46),point(b,1.46),point(b,1.32),0xeae4d9);
-  }
-  ring(x,y+.009,z,.205,.003,.205,0xece0cc,16);
-}
-
-// Box edged in limestone surrounds a low mirrored pair of C-scrolls.
-// Keep the flowers below the coping, leaving the glazed wings in view.
+// Small box scrolls continue the parterre embroidery on the same datum.
 function landingBed(outline,y,rng) {
   const side=Math.sign(outline[0][1]-51);
   const p=(u,v)=>[-u,51+side*v];
@@ -532,114 +473,10 @@ function landingBed(outline,y,rng) {
   }
 }
 
-// Short, open returns keep the cross walk free and the view over the
-// balusters clear. Follow the same tangents for the base and the coping.
-function balustrade(rail,y,rng) {
-  const ivory=0xe5ddcc,shade=0xb9b09f;
-  const side=Math.sign(rail[0][1]-51);
-  const sections=rail.map(([x,z],i)=>{
-    const [a,b]=rail[Math.max(0,i-1)],[u,v]=rail[Math.min(i+1,16)];
-    const angle=Math.atan2(b-v,a-u);
-    return [(w,h)=>[x-w*Math.sin(angle),y+h,z+w*Math.cos(angle)],angle];
-  });
-  surface(67);
-  for(const profile of [[[-.21,-.035],[-.21,.105],[-.164,.105],[-.164,.165],[.164,.165],[.164,.105],[.21,.105],[.21,-.035]],
-    [[-.143,.716],[-.143,.761],[-.18,.779],[-.18,.847],[0,.871],[.18,.847],[.18,.779],[.143,.761],[.143,.716],[-.143,.716]]]) {
-    for(let i=1;i<rail.length;i++) {
-      const p=sections[i-1][0],q=sections[i][0];
-      for(let j=1;j<profile.length;j++) {
-        const a=profile[j-1],b=profile[j];
-        quad(p(...a),p(...b),q(...b),q(...a),j===1 || j===9?shade:ivory);
-      }
-    }
-  }
-  for(const i of [0,16]) {
-    const [x,z]=rail[i];
-    for(const [w,h,b,col] of [[.676,-.038,.152,shade],[.615,.114,.077,ivory],[.515,.191,.549,0xd7cebe],
-      [.58,.74,.065,shade],[.658,.805,.098,ivory],[.556,.903,.048,0xded5c3]])
-      box(x,y+h,z,w,b,w,col,sections[i][1]);
-  }
-  // Six facets per turned stone spindle. Keep the shared rings open.
-  for(let i=1;i<16;i++) {
-    const [x,z]=rail[i];
-    let last;
-    for(const [h,r] of [[.16,.125],[.222,.125],[.252,.085],[.353,.119],[.486,.071],
-      [.605,.052],[.65,.105],[.688,.092],[.719,.118]]) {
-      const row=Array.from({length:6},(_,j)=>[x+r*Math.cos(j*TAU/6),y+h,z+r*Math.sin(j*TAU/6)]);
-      if(last) for(let j=0;j<6;j++) quad(last[j],last[(j+1)%6],row[(j+1)%6],row[j],h===.252?shade:ivory);
-      last=row;
-    }
-  }
-  // A narrow strip of planting on the outer side follows the stonework.
-  for(let i=1;i<16;i++) {
-    const p=sections[i-1][0],q=sections[i][0];
-    surface(36);
-    quad(p(side*.17,-.009),p(side*.79,-.009),q(side*.79,-.009),q(side*.17,-.009),0x554933);
-    const [x,,z]=q(side*(.474+.08*rng()),0);
-    ribbon(x,z,y-.177,i%5?0xeae5d2:0xc9bfd0,rng);
-  }
-}
-
 function esplanade(terrain,lift) {
   const y=terrain(-53,49.5)+lift;
   const rng=randomStream(49173);
-  const lower=terrain(-33,51)+lift;
-  inset(lower);
-  for(const outline of esplanadeBeds) landingBed(outline,lower,rng);
-  for(const rail of esplanadeRails) balustrade(rail,lower,rng);
-  // Mortar on a low stone footing closes the joints even at grazing angles.
-  // Map u along the course and v across it, both in metres.
-  function course([x,z,w],[X,Z,W],court,i) {
-    const width=Math.min(w,W),edge=width-.27;
-    const base=terrain(x,z)+lift,rise=terrain(X,Z)+lift-base;
-    const p=(u,v,h=0)=>[x+(X-x)*u,base+rise*u+h,z+(Z-z)*u+v*(w+(W-w)*u)/width];
-    surface(16);
-    quad(p(0,-width,-.009),p(1,-width,-.009),p(1,width,-.009),p(0,width,-.009),0x938976);
-    for(const s of [-1,1]) {
-      const v=s*width;
-      quad(p(0,v,-.1),p(1,v,-.1),p(1,v),p(0,v),0xb3a48a);
-    }
-    function flag(a,b,col,stone) {
-      if(b<a) [a,b]=[b,a];
-      surface(stone);
-      quad(p(.006,a+.006),p(.994,a+.006),p(.994,b-.006),p(.006,b-.006),col);
-    }
-    for(const s of [-1,1]) {
-      flag(s*edge,s*(edge+.062),0x8c897d,67);
-      flag(s*(edge+.062),s*width,0xe6e1d4,67);
-    }
-    const n=court?16:5;
-    let a=-edge;
-    for(let j=1;j<=n;j++) {
-      const b=j===n?edge:-edge+(2*edge*j/n)+(court?0:.105*(i%2?1:-1)+.095*(rng()-.5));
-      const panel=court && (j===4 || j===13) && (i===2 || i===5);
-      flag(a,b,tint(panel?0xaaa699:0xd1c6b2,.956+.085*rng()),panel?67:16);
-      if(panel) {
-        surface(67);
-        const m=(a+b)/2;
-        quad(p(.12,m,.004),p(.5,m-.33,.004),p(.88,m,.004),p(.5,m+.33,.004),0xe4ded1);
-      }
-      a=b;
-    }
-  }
-  for(let i=1;i<esplanadeWalk.length;i++) course(esplanadeWalk[i-1],esplanadeWalk[i],false,i);
-  const row=i=>[-49.5-i*7/8,49.5,9];
-  for(let i=0;i<8;i++) course(row(i),row(i+1),true,i);
-  for(const s of [-1,1]) {
-    const z=49.5+s*6.6;
-    surface(16);
-    box(-49.5,y-.087,z,.021,.085,4.8,0xb5a992);
-    box(-56.5,y-.087,z,.021,.085,4.8,0xb5a992);
-  }
-  // Alyssum resumes beyond the cross walk, stopping at the tub stands.
-  for(const s of [-1,1]) for(let i=3;i<=12;i++) {
-    const [x,z,w]=ramp[i], [a,b,c]=ramp[i+1];
-    for(let j=0;j<3;j++) {
-      const u=(j+rng())/3, X=x+(a-x)*u, Z=z+(b-z)*u+s*(w+(c-w)*u+.34+.11*rng());
-      if(Math.abs(X-ramp[5][0])<.77 || Math.abs(X-ramp[11][0])<.77) continue;
-      ribbon(X,Z,terrain(X,Z)-.21,0xeee8d5,rng);
-    }
-  }
+  for(const outline of esplanadeBeds) landingBed(outline,terrain(-33,51),rng);
   for(const [x,z] of esplanadeSeats) {
     surface(16);
     for(const s of [-1,1]) {
@@ -672,9 +509,8 @@ export function buildParterre(y,trees,terrain,finish=.051) {
       // Keep the corresponding winter places in the galleries unchanged.
       let x=sx*33.36,z=16.55+i*5.97;
       if(sx<0 && i>=4 && i<=7) {
-        const [a,b]=ramp[i===4 || i===7?5:11];
-        x=a;
-        z=b+(i<6?-3.79:3.79);
+        x=i===4 || i===7?-39.65:-48.6;
+        z=51+(i<6?-3.39:3.39);
       }
       trees.push([x,z,.77]);
       surface(16);
@@ -685,7 +521,7 @@ export function buildParterre(y,trees,terrain,finish=.051) {
   for(const sx of [-1,1]) for(const sz of [-1,1]) embroidery(sx,sz,y);
   const flowers=randomStream(19041);
   for(const [x,z] of urnCentres) gardenVase(x,y,z,flowers);
-  esplanade(terrain,finish+.016);
+  esplanade(terrain,finish);
   buildBorders(terrain);
   surface(0);
 }

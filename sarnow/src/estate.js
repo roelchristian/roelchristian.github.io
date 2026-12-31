@@ -143,9 +143,9 @@ function parkHeight(x,z) {
   }
   park=rise(x,z,park);
   // Rise 42 cm from the gravel apron to the palm-house forecourt.
-  if(x< -36.5 && x> -52 && z>34 && z<65) {
+  if(x< -36.5 && x> -52 && z>14 && z<88) {
     const grade=20.3+.42*clamp((-x-36.5)/13,0,1);
-    park+=(grade-park)*(1-fall(9,15,Math.abs(z-49.5)));
+    park+=(grade-park)*fall(16,20.5,z)*(1-fall(83,88,z));
   }
   // Plate XXX. Keep the sill and the swing of both leaves on the
   // 341.5 m bench before the carriage drive begins to climb.

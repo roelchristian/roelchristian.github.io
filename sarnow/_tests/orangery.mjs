@@ -5,7 +5,7 @@ import {doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,at
 import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
 import {matches} from '../src/map.js';
 import {gardenFlags} from '../src/grounds.js';
-import {esplanadeRails} from '../src/garden-detail.js';
+import {esplanadeBeds} from '../src/garden-detail.js';
 import {localMesh} from '../src/mesh.js';
 import {resumePosition} from '../src/tourState.js';
 
@@ -102,14 +102,12 @@ for(const s of [-1,1]) {
   for(let j=0;j<40;j++) assert(canStand(-55.3,49.5+s*(7+.1*j)));
 }
 
-// The paired balustrades must stop a visitor throughout their curves.
-assert.equal(esplanadeRails.length,2);
-for(const rail of esplanadeRails) {
-  assert(rail.length>=2);
-  for(let i=1;i<rail.length;i++) {
-    const [a,b]=rail[i-1],[u,v]=rail[i];
-    const n=Math.ceil(Math.hypot(u-a,v-b)*10);
-    for(let k=0;k<=n;k++) assert(!canStand(a+(u-a)*k/n,b+(v-b)*k/n));
-  }
+// A continuous gravel walk and two clear transverse passages.
+for(let i=0;i<=205;i++) {
+  const x=-29-i/10;
+  for(const d of [-2.2,0,2.2]) assert(canStand(x,51+d));
+  for(const z of [20.5,32,51,67,83]) assert(Math.abs(terrain(x,z)-terrain(x,51))<.001);
 }
+for(const outline of esplanadeBeds) for(const [x,z] of outline) assert(!canStand(x,z));
+for(const x of [-30,-37.64]) for(let i=0;i<=260;i++) assert(canStand(x,38+i/10));
 console.log('Orangery, esplanade, two winter galleries, four forcing houses and garden yard passed.');

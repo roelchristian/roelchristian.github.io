@@ -40,7 +40,7 @@ import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {roseCorners,roseSeats} from './roseWalk.js';
-import {parterreOutline,parterreScroll,urnCentres,esplanadeBeds,esplanadeBands,esplanadeOutline,esplanadeRails,esplanadeRoundel,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
+import {parterreOutline,parterreScroll,urnCentres,esplanadeBeds,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
 import {gardenBeds} from './esplanadeGarden.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {bridges} from './waterways.js';
@@ -1057,22 +1057,17 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   for(const outline of forecourt) line(outline,gravel,.6,gravel);
   line(turf,hedge,.65,lawn);
   rect(-42,0,84,10,gravel);
-  rect(-36.5,12.5,73,75,gravel,stone);
+  line([[-36.5,12.5],[36.5,12.5],[36.5,87.5],[-36.5,87.5],[-36.5,83],
+    [-51.2,83],[-51.2,58.5],[-56.5,58.5],[-56.5,40.5],[-51.2,40.5],[-51.2,19],
+    [-36.5,19],[-36.5,12.5]],gravel,.5,gravel);
   for(const sx of [-1,1]) for(const sz of [-1,1]) {
     line(parterreOutline(sx,sz),hedge,.7,lawn);
     if(detail && scale>1.25) for(const side of [-1,1])
       line(parterreScroll(sx,sz,side),hedge,.35,hedge);
   }
   if(scale>.45) {
-    for(const {outline} of gardenBeds) line(outline,ink,.46,hedge);
-    for(const outline of esplanadeBeds) line(outline,ink,.46,hedge);
-  }
-  if(scale>.2) line(esplanadeOutline,stone,.72,dark?"#aa9f90":"#eee6d6");
-  if(scale>1.25) {
-    for(const band of esplanadeBands) line(band,stone,Math.max(.64,.27*scale));
-    // The balustrades turn back to leave the transverse walk open.
-    for(const rail of esplanadeRails) line(rail,ink,Math.max(.78,.32*scale));
-    ellipse(...esplanadeRoundel,1.46,1.46,gravel,stone,.85);
+    for(const {outline} of gardenBeds) line(outline,hedge,.7,lawn);
+    for(const outline of esplanadeBeds) line(outline,hedge,.7,lawn);
   }
   if(scale>2.5) {
     for(const [x,z] of esplanadeYews) ellipse(x,z,.82,.82,hedge,ink,.4);
