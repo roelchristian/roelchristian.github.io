@@ -79,7 +79,7 @@ import {pondWater} from './ponds.js';
 import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
-import {trees,views,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
+import {trees,views,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
 import {surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
 
@@ -120,7 +120,7 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
 const railIds=[stationViews[0],...railwayViews].map(v=>views.indexOf(v));
-const outer=[...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...retreatViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews].map(v=>views.indexOf(v));
+const outer=[...roadViews,...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...retreatViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews].map(v=>views.indexOf(v));
 // The map and the walking limits use the same Plate I outline, in metres.
 // A little margin at the edges leaves room for the broken survey line.
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
@@ -176,7 +176,7 @@ export function stationPriority(ids,coordinates,anchors){
 }
 const railPriority=stationPriority(railIds,positions,[railIds[0],railIds[4],railIds.at(-1)]);
 const regionalPriority=[...new Set([...settlements,...northStationViews.map(v=>views.indexOf(v)),...railPriority])];
-const hubs=new Set([...areas.estate.ids.filter(i=>i!==4),...regionalPriority]);
+const hubs=new Set([...roadViews.map(v=>views.indexOf(v)),...areas.estate.ids.filter(i=>i!==4),...regionalPriority]);
 // Keep the gate, chapel, lake house and stables ahead of minor work sites.
 const middlePriority=[0,3,21,...settlements,17,9,5,29,16,14,18,22,24,23,15];
 const estateIds=[...new Set([...areas.estate.ids,...outer])];
@@ -288,7 +288,7 @@ export function nearest(point) {
 const airNames=['Aerial','Z lotu ptaka','Luftansicht'];
 const localAir=labels=>labels[({pl:1,de:2})[document.documentElement.lang]??0];
 const aerialQuery=q=>airNames.some(name=>normalise(name)===normalise(q));
-const region=i=>views[i]?.aerial?'aerial':(railwayViews.includes(views[i])||districtViews.includes(views[i])||northStationViews.includes(views[i]))?'regional':views[i]?.z<-10000?'Drohobycz':eastViews.includes(views[i])?'regional':lowerViews.includes(views[i])?'lower valley':outer.includes(i)?((growthViews.includes(views[i])||edgeViews.includes(views[i]))?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
+const region=i=>roadViews.includes(views[i])?'regional':views[i]?.aerial?'aerial':(railwayViews.includes(views[i])||districtViews.includes(views[i])||northStationViews.includes(views[i]))?'regional':views[i]?.z<-10000?'Drohobycz':eastViews.includes(views[i])?'regional':lowerViews.includes(views[i])?'lower valley':outer.includes(i)?((growthViews.includes(views[i])||edgeViews.includes(views[i]))?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
 const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
 export function matches(query) {
   if(aerialQuery(query)) return airIds.slice();
@@ -1762,12 +1762,48 @@ export function mapFrames(paint,request=requestAnimationFrame,cancel=cancelAnima
 
 // Map the last raster to the current viewport, using CSS pixels throughout.
 // Do a full draw before an uncovered edge or an excessively enlarged glyph.
-export function gestureTransform(base,view,w,h,pad){
+export function gestureTransform(base,view,w,h,pad,maxZoom=1.38){
   const k=view.scale/base.scale;
   const x=(view.z-base.z)*view.scale,y=(base.x-view.x)*view.scale;
-  if(k>1.38 || k<.75 || Math.abs(x)+w/2>(w/2+pad)*k ||
+  if(k>maxZoom || k<.75 || Math.abs(x)+w/2>(w/2+pad)*k ||
      Math.abs(y)+h/2>(h/2+pad)*k) return null;
   return {x,y,k};
+}
+
+// Integrate a decaying velocity in CSS pixels per millisecond. Distance
+// depends on elapsed time, including on high-refresh displays.
+export function coastDistance(speed,ms){
+  return Math.min(2.3,speed)*170*(-Math.expm1(-ms/170));
+}
+export function zoomAt(view,scale,dx,dy){
+  const delta=1/scale-1/view.scale;
+  view.z+=dx*delta;
+  view.x-=dy*delta;
+  view.scale=scale;
+}
+export function roadArrival(point,scale){
+  // Inspect the actual centre lines only on a deliberate tap. Do not
+  // turn an arbitrary patch of forest, roof or frozen pond into a landing.
+  let best=null,limit=Math.min(100,24/scale)**2;
+  for(const routes of [districtRoutes,regionRoutes,surfacedRoads,hillRoads]){
+    for(const [path,width] of routes){
+      if(width<3) continue;
+      for(let j=1;j<path.length;j++){
+        const [a,b]=path[j-1],dx=path[j][0]-a,dz=path[j][1]-b;
+        const length=dx*dx+dz*dz;
+        if(!length) continue;
+        const f=Math.max(0,Math.min(1,((point.x-a)*dx+(point.z-b)*dz)/length));
+        const x=a+dx*f,z=b+dz*f,d=(x-point.x)**2+(z-point.z)**2;
+        if(d>limit) continue;
+        limit=d;
+        best={x,z,yaw:Math.atan2(dx,-dz),pitch:.06};
+      }
+    }
+  }
+  if(!best) return null;
+  const {x,z}=best;
+  if(!districtInside(x,z)||!canStand(x,z)||!canStand(x,z,true)||wadeDepth(x,z)!==null) return null;
+  return {...best,label:areaTitle(best,300)};
 }
 
 export function estateMap(camera,go,resetInput,depart,changeSetting) {
@@ -1831,6 +1867,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   // horse on the left pad. Long-press for a temporary loupe, drag or pinch
   // to change scale. A two-finger tap resumes automatic zoom.
   const fingers=new Map();
+  let miniTap=0,touchInset=false;
   let holdTimer,consumed=false,originY,startSpan,startGap,original,resetUntil=0;
   const gap=()=>{
     const [a,b]=fingers.values();
@@ -1839,6 +1876,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   mini.oncontextmenu=e=>e.preventDefault();
   mini.onpointerdown=e=>{
     if(e.button!==0 || fingers.size>=2) return;
+    clearTimeout(miniTap);
     mini.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});
     startSpan=cache.span||miniSpan();
@@ -1890,7 +1928,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     }
   };
   mini.addEventListener('click',e=>{
-    if(consumed && e.detail) {e.preventDefault();e.stopImmediatePropagation();}
+    if(consumed && e.detail) {miniTap=0;e.preventDefault();e.stopImmediatePropagation();}
   },true);
 
   const floorPanel=$('#map-floors'),options=$('#floor-options');
@@ -1949,7 +1987,9 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     row.hidden=pin.hidden=true;
     labels.append(pin);
     for(const button of [row,pin]) {
-      button.onclick=()=>choose(i);
+      // Pointer capture resolves pin taps on the surface. Ignore the
+      // compatibility click that some mobile browsers still send to the pin.
+      button.onclick=e=>{if(button===row || !e.detail) choose(i);};
       button.onpointerenter=e=>{if(e.pointerType==='mouse') highlight(i);};
       button.onpointerleave=()=>highlight(-1);
     }
@@ -1983,7 +2023,26 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   const surveyHere=document.createElement('button');
   surveyHere.id='survey-here';
   $('#travel-to').after(surveyHere);
+  const roadJump=document.createElement('button');
+  roadJump.id='road-jump';
+  roadJump.hidden=true;
+  roadJump.style.gridColumn='1/-1';
+  surveyHere.before(roadJump);
+  let arrival;
+  roadJump.onclick=()=>{
+    if(!arrival || selected!==destinations.length || !customTarget?.airPoint) return;
+    const target=roadArrival(arrival,1);
+    if(!target) {roadJump.hidden=true;return;}
+    notify('endjourney');
+    end();
+    depart(()=>{plan.close();go(target);});
+  };
   function airText() {
+    sheet.setAttribute('aria-label',localAir([
+      'North up. Drag to pan, pinch or double-tap to zoom. Tap near a road for instant travel.',
+      'Północ u góry. Przeciągnij mapę, zsuń lub rozsuń palce albo stuknij dwa razy. Stuknij przy drodze, aby się tam przenieść.',
+      'Norden oben. Zum Verschieben ziehen, zum Zoomen zwei Finger verwenden oder doppelt tippen. Für einen Ortswechsel an eine Straße tippen.'
+    ]));
     namesButton.title=namesButton.ariaLabel=localAir(['Place names','Nazwy miejsc','Ortsnamen']);
     airFilter.textContent=localAir(airNames);
     surveyHere.textContent=localAir(['Survey here','Zobacz z góry','Von oben ansehen']);
@@ -2051,7 +2110,12 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     card.hidden=false;
     card.querySelector('strong').textContent=nameOf(v);
     card.querySelector('small').textContent=v.aerial?localAir(airNames):v.floor?t(v.floor):i===destinations.length?'':t(region(i).replace(/^./,c=>c.toUpperCase()));
-    // Unmarked terrain need not be walkable. Offer only the flight action.
+    // The flight keeps the selected coordinates. Ground travel snaps to a
+    // checked road and reports the displacement before leaving the map.
+    arrival=v.airPoint?roadArrival(v,viewport.scale):null;
+    roadJump.hidden=!arrival;
+    if(arrival) roadJump.textContent=localAir(['Go to road','Przenieś na drogę','Zur Straße springen'])+
+      ' · '+Math.round(distance(v,arrival))+' m';
     card.classList.toggle('air-point',!!v.airPoint);
     surveyHere.hidden=!!v.y || !districtInside(...(positions[i]??[v.x,v.z]));
     const first=v.airPoint?surveyHere:prepare(v,preferred,lastSurvey,i===destinations.length,v.slug==='staw-dlugi'?'pond':i===3);
@@ -2212,6 +2276,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     paint();
   }
   function open(name) {
+    clearTimeout(miniTap);miniTap=0;
     resetInput();
     updatePace();
     plan.showModal();
@@ -2219,6 +2284,40 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   }
   const surface=sheet.parentElement;
   let raster=null,settle=0,moving=false;
+  let animation=null,tap=null;
+  const reduced=()=>document.body.classList.contains('reduce-motion') ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function cancelTap(){
+    if(tap){clearTimeout(tap.timer);cancelAnimationFrame(tap.frame);}
+    tap=null;
+  }
+  function halt(){
+    if(animation!==null) cancelAnimationFrame(animation);
+    animation=null;
+  }
+  // Rebase at the edge of the prepared canvas without losing the fling.
+  function animate(duration,advance){
+    halt();
+    frames.clear();
+    clearTimeout(settle);
+    const start=performance.now();
+    function step(now){
+      const elapsed=Math.min(duration,Math.max(0,now-start));
+      advance(elapsed);
+      if(elapsed>=duration) {animation=null;paint();return;}
+      moveSheet();
+      animation=requestAnimationFrame(step);
+    }
+    animation=requestAnimationFrame(step);
+  }
+  function doubleZoom(x,y){
+    const start=viewport.scale,goal=Math.min(maximum(),start*2);
+    if(start>=goal) return;
+    const dx=x-surface.clientWidth/2,dy=y-surface.clientHeight/2;
+    viewport.preset=undefined;
+    if(reduced()) return zoom(goal/start,dx,dy);
+    animate(235,t=>zoomAt(viewport,start*(goal/start)**(1-(1-t/235)**3),dx,dy));
+  }
   const frames=mapFrames(moveSheet);
   function resetMotion(){
     frames.clear();
@@ -2233,15 +2332,22 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const {w,h,pad}=raster;
     viewport.x=Math.max(topRail,Math.min(bottomRail,viewport.x));
     viewport.z=Math.max(rightRail,Math.min(west,viewport.z));
-    const shift=gestureTransform(raster,viewport,w,h,pad);
-    if(!shift || raster.elevation) return paint();
+    // A double tap only enlarges the visible area. Keep the original
+    // raster through the animation and redraw at the final resolution.
+    const shift=gestureTransform(raster,viewport,w,h,pad,animation===null?1.38:2.01);
+    if(!shift) return paint(true);
     const {x,y,k}=shift;
     moving=true;
     sheet.style.transform=labels.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')';
     clearTimeout(settle);
-    if(!pointers.size) settle=setTimeout(paint,125);
+    if(raster.elevation){
+      const level=lakeMargin(viewport.x,viewport.z)>0?0:pondWater(viewport.x,viewport.z)??ground(viewport.x,viewport.z);
+      reading.textContent=Math.round(348+level)+' m';
+    }
+    if(!pointers.size && animation===null) settle=setTimeout(paint,125);
   }
-  function paint() {
+  function paint(rebase=false) {
+    if(rebase!==true) halt();
     resetMotion();
     if(!plan.open||!viewport||!surface.clientWidth) return;
     const building=interior();
@@ -2334,6 +2440,15 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(selected>=0) {
       const target=destinations[selected]??customTarget;
       const [a,b]=project(...(positions[selected]||[target.x,target.z]),viewport,scale);
+      if(target.airPoint && arrival){
+        const [u,v]=project(arrival.x,arrival.z,viewport,scale);
+        ctx.save();
+        ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(u,v);
+        ctx.strokeStyle=colours().dot;ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.stroke();
+        ctx.setLineDash([]);ctx.beginPath();ctx.arc(u,v,5,0,Math.PI*2);
+        ctx.fillStyle=colours().dot;ctx.fill();ctx.strokeStyle=colours().halo;ctx.stroke();
+        ctx.restore();
+      }
       ctx.beginPath();ctx.arc(a,b,13,0,Math.PI*2);
       ctx.lineWidth=5;ctx.strokeStyle=colours().halo;ctx.stroke();
       ctx.lineWidth=2.5;ctx.strokeStyle=colours().dot;ctx.stroke();
@@ -2473,9 +2588,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   function zoom(factor,dx=0,dy=0,render=paint) {
     viewport.preset=undefined;
     const old=viewport.scale;
-    viewport.scale=Math.max(minimum(),Math.min(maximum(),old*factor));
-    viewport.z+=dx*(1/viewport.scale-1/old);
-    viewport.x-=dy*(1/viewport.scale-1/old);
+    zoomAt(viewport,Math.max(minimum(),Math.min(maximum(),old*factor)),dx,dy);
     render();
   }
   $('#zoom-in').onclick=()=>zoom(1.55);
@@ -2491,12 +2604,31 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   surface.onwheel=e=>{
     if(e.target.closest('.map-tools')) return;
     e.preventDefault();
+    halt();cancelTap();
     const rect=surface.getBoundingClientRect();
     zoom(wheelFactor(e.deltaY),
       e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2,frames.schedule);
   };
+  plan.addEventListener('pointerdown',e=>{
+    if(!surface.contains(e.target) || e.target.closest('.map-tools')){
+      cancelTap();
+      if(animation!==null) paint();
+    }
+  },true);
   const pointers=new Map();
-  let moved=0, pressedPin,press;
+  let moved=0,pressedPin,press,second=false,stopping=false,velocity;
+  function release(e){
+    const {vx,vy,time}=velocity;
+    const speed=Math.hypot(vx,vy);
+    if(e.pointerType!=='touch' || moved===Infinity || speed<.14 ||
+       e.timeStamp-time>85 || reduced()) return paint();
+    const {x,z,scale}=viewport;
+    animate(Math.min(760,170*Math.log(Math.min(2.3,speed)/.035)),t=>{
+      const d=coastDistance(speed,t)/(speed*scale);
+      viewport.z=z+vx*d;
+      viewport.x=x-vy*d;
+    });
+  }
   function gesture() {
     const [a,b]=pointers.values();
     if(!b) return a;
@@ -2504,7 +2636,12 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   }
   surface.onpointerdown=e=>{
     if(e.button!==0 || e.target.closest('.map-tools') || pointers.size>=2) return;
-    if(!pointers.size && moving) paint();
+    stopping=animation!==null;
+    if(stopping || (!pointers.size && moving)) paint();
+    second=!!tap && !pointers.size && e.pointerType==='touch' &&
+      e.timeStamp-tap.time<=300 && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30;
+    cancelTap();
+    velocity={vx:0,vy:0,time:e.timeStamp};
     moved=pointers.size?Infinity:0;
     press={x:e.clientX,y:e.clientY};
     pressedPin=e.target.closest('.pin');
@@ -2523,6 +2660,13 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       moved=Math.hypot(dx,dy);
       if(moved<=5) return;
     }
+    if(moved!==Infinity){
+      const dt=Math.max(4,e.timeStamp-velocity.time);
+      const mix=1-Math.exp(-dt/36);
+      velocity.vx+=mix*(dx/dt-velocity.vx);
+      velocity.vy+=mix*(dy/dt-velocity.vy);
+      velocity.time=e.timeStamp;
+    }
     viewport.preset=undefined;
     viewport.z+=dx/viewport.scale;
     viewport.x-=dy/viewport.scale;
@@ -2534,10 +2678,31 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   surface.onpointerup=e=>{
     if(!pointers.delete(e.pointerId)) return;
     if(moved>5) {
-      if(!pointers.size) paint();
+      if(!pointers.size) release(e);
       return;
     }
-    if(pressedPin) {pressedPin.click();return;}
+    if(stopping) return;
+    const rect=surface.getBoundingClientRect();
+    const hit={offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top,pointerType:e.pointerType};
+    const pin=pressedPin;
+    const tapped=viewport;
+    if(e.pointerType!=='touch') return selectAt(hit,pin);
+    if(second) return doubleZoom(hit.offsetX,hit.offsetY);
+    // Wait only for touch. Never open a destination on the first half
+    // of a double tap, even on a station that normally jumps immediately.
+    const pending=tap={x:e.clientX,y:e.clientY,time:e.timeStamp,frame:0};
+    // Allow queued touch events to run before committing the single tap
+    // when a busy frame delays delivery of the second pointerdown.
+    pending.timer=setTimeout(()=>{
+      pending.frame=requestAnimationFrame(()=>{
+        if(tap!==pending) return;
+        tap=null;
+        if(plan.open && viewport===tapped && !pointers.size) selectAt(hit,pin);
+      });
+    },325);
+  };
+  function selectAt(e,pin){
+    if(pin) {pin.click();return;}
     const d=p=>Math.hypot(p.x-e.offsetX,p.y-e.offsetY);
     const dot=dots.slice().sort((a,b)=>d(a)-d(b))[0];
     if(dot && d(dot)<(e.pointerType==='mouse'?13:22)) return choose(dot.i);
@@ -2561,7 +2726,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   surface.onlostpointercapture=surface.onpointercancel=e=>{
     if(pointers.delete(e.pointerId) && !pointers.size && moved>5) paint();
   };
-  plan.addEventListener('close',()=>{resetMotion();pointers.clear();});
+  plan.addEventListener('close',()=>{halt();cancelTap();resetMotion();pointers.clear();});
 
   function searchPlaces() {
     clearChoice();
@@ -2597,7 +2762,20 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(e.key==='Escape' && search.value) {e.preventDefault();search.value='';searchPlaces();}
   };
   $('#navigate').onclick=()=>open('here');
-  $('#location').onclick=mini.onclick=()=>open('here');
+  $('#location').onclick=()=>open('here');
+
+  mini.addEventListener('pointerdown',e=>{
+    touchInset=e.pointerType==='touch';
+    if(fingers.size>1 || !touchInset){clearTimeout(miniTap);miniTap=0;}
+  });
+  mini.onclick=e=>{
+    if(!touchInset || !e.detail) return open('here');
+    if(miniTap){
+      clearTimeout(miniTap);miniTap=0;
+      setSpan((cache.span??miniSpan())/2);
+      update(lastSurvey);
+    } else miniTap=setTimeout(()=>{miniTap=0;if(!plan.open) open('here');},300);
+  };
   update.setMinimap=(visible,elevation=false)=>{
     if(cache.elevation!==elevation) {
       cache.elevation=elevation;

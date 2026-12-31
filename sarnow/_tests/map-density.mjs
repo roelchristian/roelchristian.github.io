@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mapDensity,labelBox,mapFrames,stationPriority,labelBudget,gestureTransform} from '../src/map.js';
+import {mapDensity,labelBox,mapFrames,stationPriority,labelBudget,gestureTransform,coastDistance,zoomAt,roadArrival,visibleViews,matches} from '../src/map.js';
 
 test('regional sheets thin pins and type progressively, including narrow windows',()=>{
   const levels=[[220,2],[820,.63],[3100,.14],[24000,.019]].map(args=>mapDensity(...args));
@@ -76,4 +76,43 @@ test('short drags and pinches preserve the projected point and reject exposed ed
   }
   for(const v of [{...base,x:80},{...base,z:-30},{...base,scale:1.5},{...base,scale:3}])
     assert.equal(gestureTransform(base,v,390,650,102),null);
+});
+
+import {roadViews,views,canStand,wadeDepth} from '../src/estate.js';
+
+test('inertia decays with elapsed time and caps the longest fling',()=>{
+  assert.equal(coastDistance(1,0),0);
+  const a=coastDistance(1,80),b=coastDistance(1,160);
+  assert(a>0 && a<b && b-a<a);
+  assert(coastDistance(15,10000)<=391);
+});
+
+test('double zoom leaves the touched point fixed, including during animation',()=>{
+  const v={x:33,z:-51,scale:.6},dx=125,dy=-210;
+  const world=()=>[v.x+dy/v.scale,v.z-dx/v.scale];
+  const [x,z]=world();
+  for(const k of [.7,.91,1.12,1.2]){
+    zoomAt(v,k,dx,dy);
+    assert(Math.hypot(world()[0]-x,world()[1]-z)<1e-6);
+  }
+});
+
+test('country waypoints are spaced, searchable, dry and clear on foot and horseback',()=>{
+  assert(roadViews.length>=15);
+  for(const v of roadViews){
+    assert(visibleViews(v,800,800).includes(views.indexOf(v)),v.label);
+    assert.equal(matches(v.label)[0],views.indexOf(v),v.label);
+    assert(canStand(v.x,v.z) && canStand(v.x,v.z,true),v.label);
+    assert.equal(wadeDepth(v.x,v.z),null);
+    assert(views.every(p=>p===v || p.y || Math.hypot(p.x-v.x,p.z-v.z)>500),v.label);
+    const q=roadArrival(v,1);
+    assert(q && Math.hypot(q.x-v.x,q.z-v.z)<.1,v.label);
+  }
+  assert.equal(roadArrival({x:0,z:400},1),null);
+});
+
+test('a double tap near the sheet edge can zoom without an intermediate redraw',()=>{
+  const base={x:25,z:36,scale:1},v={...base};
+  zoomAt(v,2,190,328);
+  assert.deepEqual(gestureTransform(base,v,390,672,102,2.01),{x:-190,y:-328,k:2});
 });
