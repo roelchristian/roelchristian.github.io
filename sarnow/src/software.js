@@ -1,3 +1,4 @@
+import {surveyHeight,softwareHorizon} from './airVisibility.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
 import {feastScenes} from './feastScenes.js';
 import {CASTLE} from './castlePlan.js';
@@ -341,7 +342,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const worldY=y+(service?shift:0);
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
-    const key=[camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
+    const agl=surveyHeight(camera);
+    const key=[agl,camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
       camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
@@ -359,7 +361,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const halfX=w/(2*focal),halfY=h/(2*focal);
     const side=Math.min(w,h);
     const seen=viewTest([x,worldY,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
-    const approach=!enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
+    const approach=!agl && !enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace?palaceWindows(camera,seen):threshold?seen:null;
     const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
@@ -397,7 +399,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const snowTint=snow>0?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const marks=snowTint && camera.snowMarks?.active?camera.snowMarks:null;
     const roadSnow=marks ? .5*smooth((snow-.28)/.68)*(1-.45*wet) : 0;
-    const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
+    const high=smooth(((agl||y)-50)/59),horizon=softwareHorizon(y,agl,high);
     // Match the hilltop WebGL haze in the eyepiece, including wet days.
     const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?4490/(1+haze*3):(740+high*2540)/(1+haze*2.2+.35*cloud*cloud));
     // Carry clear-air relief below lake level on the road to Drohobycz.
@@ -792,7 +794,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       if(meter.enabled) meter.count(horse.length/13);
     }
-    if(!enclosed && !camera.scope && !parish && !camera.inSee)
+    if(!agl && !enclosed && !camera.scope && !parish && !camera.inSee)
       drawCrops(camera,weather.day,breeze,ambient,project,p,buffer,rgb);
     if((!enclosed || throughWindow) && Math.abs(sp)<1/Math.hypot(1,focal*2/h)+.16)
       softwareRidges(camera,weather,sky,project,p,buffer,rgb,w/(2*focal),ridgeContrast);

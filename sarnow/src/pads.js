@@ -1,3 +1,4 @@
+import {changeFlightSpeed} from './flight.js';
 import {t} from './i18n.js';
 // A captured pointer can slide between the four directions or steer diagonally.
 // A brief press still moves one short step, even between slow animation frames.
@@ -108,7 +109,7 @@ export function walkingPads(camera) {
   const afloat=['Row forward','Steer right','Back water','Steer left'];
   const pace=document.querySelector('#move .hub');
   const move=pad(document.querySelector('#move'),onLand,pace,()=>{
-    if(camera.carriage) return false;
+    if(camera.carriage || survey) return false;
     document.querySelector('#travel-toggle').click();
     return true;
   });
@@ -160,16 +161,25 @@ export function walkingPads(camera) {
       if(hint) hint.textContent=t(water==='deep'?'Turn back towards the bank':'Reach dry ground to dismount');
       return;
     }
+    if(survey) {
+      pace.disabled=false;
+      pace.title=t('Change pace');
+      pace.setAttribute('aria-label',pace.title);
+      pace.dataset.speed=0;
+      label.textContent=t('Move');
+      if(gait) gait.textContent='';
+      if(hint) hint.textContent='';
+      return;
+    }
     const next=names[(selected+1)%names.length];
-    pace.disabled=survey;
-    pace.title=mounted && (selected===2 || selected===3)?t(name)+' · '+t('Change pace'):t(survey?'Fixed survey speed':name+' · Change to '+next);
+    pace.disabled=false;
+    pace.title=mounted && (selected===2 || selected===3)?t(name)+' · '+t('Change pace'):t(name+' · Change to '+next);
     pace.setAttribute('aria-label',pace.title);
     pace.dataset.speed=mounted && i===3?'walk':i;
     label.textContent=t(name);
-    if(gait) gait.textContent=t(survey?'':name);
+    if(gait) gait.textContent=t(name);
     if(hint) {
-      if(survey) hint.textContent=t('');
-      else if(mounted && (selected===2 || selected===3) && !pads.hidden) hint.textContent=t('Change pace')+' · '+t(next);
+      if(mounted && (selected===2 || selected===3) && !pads.hidden) hint.textContent=t('Change pace')+' · '+t(next);
       else if(mounted && selected===3) hint.textContent=t('[ or ] to change pace');
       else if(!pads.hidden && !shift) {
         hint.textContent=t('Tap the left pad’s centre\n'+(mounted?'to '+next.toLowerCase():'for '+next));
@@ -230,7 +240,8 @@ export function walkingPads(camera) {
     updatePace();
   }
   function changeFootPace(delta) {
-    if(survey || rowing || water) return;
+    if(survey) return changeFlightSpeed(camera,delta);
+    if(rowing || water) return;
     if(mounted) {
       horsePace=saddleOrder[Math.max(0,Math.min(3,saddleOrder.indexOf(horsePace)+delta))];
       updatePace();
@@ -241,7 +252,8 @@ export function walkingPads(camera) {
   }
   pace.onclick=()=>{
     if(camera.carriage) return camera.carriage.cyclePace?.();
-    if(survey || water) return;
+    if(survey) return changeFlightSpeed(camera,1,true);
+    if(water) return;
     if(mounted) horsePace=(horsePace+1)%saddle.length;
     else footPace=(footPace+1)%foot.length;
     lastTap=-Infinity;
@@ -249,7 +261,7 @@ export function walkingPads(camera) {
   };
   function recentre() {
     look.clear();
-    camera.pitch=camera.carriage?-.22:0;
+    camera.pitch=survey?-.72:camera.carriage?-.22:0;
     camera.yaw=camera.boat?.yaw??camera.carriage?.heading??camera.mapRoute?.heading??camera.yaw;
   }
   document.querySelector('#look .hub').onclick=recentre;

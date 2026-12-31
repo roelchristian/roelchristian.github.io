@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {canStand,ground,views,wadeDepth,wadeLimit} from '../src/estate.js';
+import {canStand,ground,terrain,views,wadeDepth,wadeLimit} from '../src/estate.js';
 import {eyeHeight,travel,ridingRate} from '../src/travel.js';
 import {walkingPads} from '../src/pads.js';
 
@@ -24,7 +24,7 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
     classList:{toggle(){}},setAttribute(){},append(){}});
   const nodes={};
   globalThis.document={addEventListener(){},createElement:element,querySelector:key=>nodes[key]??=element()};
-  const pads=walkingPads({});
+  const viewer={},pads=walkingPads(viewer);
   pads.setMounted(false);
   const hub=nodes['#move .hub'];
   function check(index) {
@@ -64,8 +64,11 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
   pads.setMounted(false);
   check(3);
   pads.setMounted(false,true);
-  assert.equal(hub.disabled,true);
+  assert.equal(hub.disabled,false);
   pads.changeFootPace(-1);
+  assert.equal(viewer.flightSpeed,30);
+  hub.onclick();
+  assert.equal(viewer.flightSpeed,75);
   pads.setMounted(false);
   check(3);
   delete globalThis.document;
@@ -124,10 +127,10 @@ for(const [f,r] of [[-1,0],[0,1],[0,-1]]) {
 {
   const {camera,move,motion}=trip();
   Object.assign(camera,views.find(v=>v.label==='Survey'),{yaw:0});
-  const {y,z}=camera;
+  const {x,y,z}=camera;
   move({...fast,survey:true});
-  near(camera.z,z-55);
-  near(camera.y,y);
+  near(camera.z,z-75);
+  near(camera.y-terrain(camera.x,camera.z),y-terrain(x,z));
   near(motion.pace,0);
 }
 {

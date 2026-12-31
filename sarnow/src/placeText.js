@@ -1,6 +1,21 @@
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
 export const placeText={
+  'Choose Aerial on the map or select a place and choose Survey here. Hold + or − to change height (Page Up or Page Down). Tap the speed to cycle through four speeds or use [ and ]. Land returns you to nearby open ground on foot.':['Na mapie wybierz panoramę z lotu ptaka lub wskaż miejsce i wybierz „Zobacz z góry”. Przytrzymaj + lub −, aby zmienić wysokość (Page Up lub Page Down). Dotknij prędkości, aby wybrać jedną z czterech, albo użyj [ i ]. Po wylądowaniu możesz ruszyć pieszo.','Auf der Karte die Luftansicht wählen oder einen Ort markieren und „Von oben ansehen“ wählen. Zum Steigen oder Sinken + oder − gedrückt halten (Bild auf oder Bild ab). Durch Antippen der Geschwindigkeit oder mit [ und ] eine der vier Stufen wählen. Nach der Landung geht es zu Fuß weiter.'],
+  'Aerial survey':['Panorama z lotu ptaka','Luftansicht'],
+  'Sarnów demesne':['Park pałacowy w Sarnowie','Schlosspark Sarnów'],
+  'Sarnów environs':['Okolice Sarnowa','Umgebung von Sarnów'],
+  'Belweder from above':['Belweder z lotu ptaka','Belweder aus der Luft'],
+  'Lower valley and monastery':['Dolna dolina i klasztor','Unteres Tal und Kloster'],
+  'Lisznia from above':['Lisznia z lotu ptaka','Lisznia aus der Luft'],
+  'Eastern approach':['Dojazd od wschodu','Östliche Zufahrt'],
+  'Southern district':['Południe powiatu','Südlicher Bezirksteil'],
+  'Northern district':['Północ powiatu','Nördlicher Bezirksteil'],
+  'Drohobycz panorama':['Panorama Drohobycza','Panorama von Drohobycz'],
+  'Historic centre':['Stare miasto','Altstadt'],
+  'Saltworks and western suburbs':['Żupa i zachodnie przedmieścia','Saline und westliche Vorstädte'],
+  'Stryjska and railway':['Ulica Stryjska i kolej','Stryjer Straße und Eisenbahn'],
+  'Station yard from above':['Stacja z lotu ptaka','Bahnhofsgelände aus der Luft'],
   'Niedźwiedza':['Niedźwiedza','Niedźwiedza'],
   'Uniatycze':['Uniatycze','Uniatycze'],
   'Nahujowice':['Nahujowice','Nahujowice'],

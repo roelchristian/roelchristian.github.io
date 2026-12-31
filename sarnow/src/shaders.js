@@ -1,3 +1,4 @@
+import {surveyDepthGLSL} from './airVisibility.js';
 import {CASTLE} from './castlePlan.js';
 import {votiveLight,cragFinish} from './grottoCraft.js';
 import {roomSunGLSL} from './roomSun.js';
@@ -45,8 +46,9 @@ uniform vec2 lens;
 // Push the near plane out for the telescope. Keep the same far limit
 // and projection for the shore, water and falling rain.
 uniform bool scopeView;
+${surveyDepthGLSL}
 float projectedDepth(float z) {
-  return scopeView ? z*1.0008-4.8 : z*1.00004-.24;
+  return cameraDepth(z,scopeView);
 }
 uniform sampler2D grain;
 uniform float clock, wake;
@@ -155,7 +157,7 @@ float aerialMist(float d,float lowland,float damp) {
   // The station road drops below lake level. Only true uplands rise
   // above the denser air. In fair weather keep the far slopes legible
   // even from the valley floor, with less contrast than at the summit.
-  float high=smoothstep(50.,109.,eye.y);
+  float high=smoothstep(50.,109.,surveyHeight>0.?surveyHeight:eye.y);
   // In clear weather separate the middle valley from its wooded backdrop.
   // Bring back the full veil in mist, rain and falling snow.
   float clear=1.-smoothstep(.035,.63,front.w+front.y+front.z+fogDensity*6.+front.x*.44);

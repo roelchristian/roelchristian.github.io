@@ -1,3 +1,4 @@
+import {surveyDepthGLSL,surveyHeight} from './airVisibility.js';
 import {lightSpace} from './shaders.js';
 import {localMesh,box,quad,ring,surface,randomStream} from './mesh.js';
 import {horse} from './studRooms.js';
@@ -236,7 +237,7 @@ export function buildCoach() {
     surface(0);
   }
 }
-const vertex=`
+const vertex=surveyDepthGLSL+`
 layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec4 paint;
@@ -309,7 +310,7 @@ void main(){
   norm=vec3(dot(n.xz,heading),n.y,n.x*heading.y-n.z*heading.x);
   view=vec3(dot(p.xz,heading),p.y,p.x*heading.y-p.z*heading.x);
   colour=paint.rgb/255.;
-  gl_Position=vec4(vec2(x,y)*lens,z*1.00004-.24,z);
+  gl_Position=vec4(vec2(x,y)*lens,cameraDepth(z,false),z);
 }`;
 const fragment=lightSpace+`
 in vec3 colour,norm,view,local;
@@ -428,11 +429,13 @@ export function carriageView(gl,program,commands,build=buildCoach) {
   gl.vertexAttribPointer(1,3,gl.BYTE,true,20,12);
   gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   for(let i=0;i<3;i++) gl.enableVertexAttribArray(i);
-  return ({carriage,waitingCoach,yaw,pitch,x,y,z},fx,fy,lighting,cart,shadowOrigin)=>{
+  return (camera,fx,fy,lighting,cart,shadowOrigin)=>{
+    const {carriage,waitingCoach,yaw,pitch,x,y,z}=camera;
     const c=cart??carriage??waitingCoach;
     const a=yaw-c.heading;
     gl.useProgram(p);
     lighting(u);
+    gl.uniform1f(u.surveyHeight,surveyHeight(camera));
     gl.uniform1i(u.coachLamps,!cart);
     gl.uniform1i(u.receiveShade,!!shadowOrigin);
     if(shadowOrigin) gl.uniform3fv(u.shadowOrigin,shadowOrigin);

@@ -11,7 +11,7 @@ import {seeStep} from './seeAccess.js';
 import {clearFloor,startStair,walkStair,upper} from './belvedere.js';
 // A visit belongs to one tab. New links should still open at the place
 // and time they request, even when the link itself is later refreshed.
-import {valleyLimit} from './valleyPlan.js';
+import {flightHeight,flightSpeed} from './flight.js';
 import {canStand,ground,terrain,views,onIsland} from './estate.js';
 import {palaceStep} from './palaceAccess.js';
 import {loftHeight,onLoft,enterLoftStair,walkLoftStair} from './familyChapel.js';
@@ -70,6 +70,7 @@ export function position(camera,riding,survey) {
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
   return {x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
+    agl:survey?camera.agl:undefined,flightSpeed:survey?camera.flightSpeed:undefined,
     castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
@@ -88,7 +89,7 @@ export function resumePosition(saved) {
   if(![-1,0,1].includes(seeLevel)) return;
   const {x,z,yaw,pitch,label,riding,survey,inPalace,skiff}=saved;
   if(![x,z,yaw,pitch].every(Number.isFinite) || !insideBoundary(x,z) ||
-     pitch< -1.48 || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
+     pitch<(survey?-Math.PI/2:-1.48) || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
   const view=views.find(v=>v.label===label);
   const parish=[latin,greek,family,crypt,funeral,vault].find(p=>p.label===saved.parish) || null;
   if(!view || (saved.parish && !parish) || (survey && !view.y)) return;
@@ -116,11 +117,15 @@ export function resumePosition(saved) {
   if(belfry && parish!==latin) return;
   if(loft && parish!==family) return;
   if((gallery || (saved.stairTime!=null && parish!==family && parish!==latin)) && (survey || boat || riding || parish || inSee || inPalace)) return;
-  let y, serviceRise=0, palaceRise=0, seeRise=0;
+  let y, agl, serviceRise=0, palaceRise=0, seeRise=0;
   if(gallery) {
     if(!clearFloor(x,z,true)) return;
     y=upper+eyeHeight(false);
-  } else if(survey) y=view.y;
+  } else if(survey) {
+    const base=terrain(x,z);
+    agl=flightHeight(Number.isFinite(saved.agl)?saved.agl:view.y-base);
+    y=base+agl;
+  }
   else if(boat) y=1.19;
   else if(service) {
     const step={service,serviceRise:saved.serviceRise};
@@ -163,6 +168,7 @@ export function resumePosition(saved) {
     y=(railHeight(saved)??ground(x,z))+eyeHeight(riding);
   }
   const camera={inCastle,castleLevel,railRise:saved.railRise||0,service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
+  if(survey) Object.assign(camera,{agl,flightSpeed:flightSpeed(saved.flightSpeed)});
   if(saved.castleFlight!=null) {
     // Recheck the original step across the threshold before replaying the turn.
     const {dx,dz,time}=saved.castleFlight;

@@ -3,7 +3,7 @@ import {nearestCarriageStop} from './mapNav.js';
 import {canStand} from './estate.js';
 
 const paces=[['Stroll','Walk','Brisk','Jog','Run'],['Walk','Trot','Canter','Gallop']];
-const names=['On foot','Horseback','Carriage','Rowing','Survey'];
+const names=['On foot','Horseback','Carriage','Rowing','Aerial survey'];
 
 // The toolbar reflects actual travel. Picking a stop never mounts the team
 // until a destination has been selected.

@@ -1,3 +1,7 @@
+import {flightControls} from './flight.js';
+import {overPoint} from './prospects.js';
+import {insideBoundary} from './forestPlan.js';
+import {airLanding} from './airLanding.js';
 import {snowMarks} from './snowMarks.js';
 import {CASTLE,observingLevel,observingFloor,towerFloors} from './castlePlan.js';
 import {walkCastleStair} from './castleTower.js';
@@ -72,6 +76,17 @@ const trail=snowMarks();
 const keys=new Set(), camera={boats:[createBoat(),createBoat(true)]};
 const boatAction=$('#boat-action');
 const pads=walkingPads(camera);
+const flight=flightControls(camera,()=>{
+  if(!survey || crossingMap)return false;
+  const point=airLanding(camera);
+  if(!point)return false;
+  depart(()=>{riding=false;go(point);});
+  return true;
+});
+document.addEventListener('surveyhere',({detail})=>{
+  const point=overPoint(detail,camera,terrain,insideBoundary);
+  if(point)depart(()=>go(point));
+});
 const mapFade=$('#map-fade');
 let crossingMap=false,viewReady;
 const updateMap=estateMap(camera,go,resetInput,depart,changeSetting);
@@ -222,7 +237,7 @@ const note=$('#boundary-note'),heading=note.querySelector('strong'),detail=note.
 const metres=note.querySelector('span');
 let iceUntil=0;
 function boundaryNotice(distance,now,found) {
-  const state=now<iceUntil?'ice':!survey && distance<=warningDistance?'near':found?'find':'';
+  const state=now<iceUntil?'ice':distance<=warningDistance?'near':found?'find':'';
   if(state!==(note.dataset.state||'')) {
     if(!state || state==='find') {
       if(state) note.dataset.state=state;
@@ -284,9 +299,12 @@ function go(i) {
   for(const b of camera.boats) if(!b.home) Object.assign(b,createBoat(b.inside));
   camera.boat=null;
   const room=typeof i==='object' && i.inPalace;
-  const v=room?i:views[i];
+  const v=typeof i==='object'?i:views[i];
   if(onIsland(v.x,v.z)) moorAtIsland(camera.boats[0]);
   survey=!!v.y;
+  camera.agl=v.agl;
+  camera.aerial=survey;
+  camera.slug=v.slug;
   motion={};
   camera.water='';
   if(room) {
@@ -422,7 +440,7 @@ function useBoat(automatic=false) {
 }
 if(boatAction) boatAction.onclick=()=>useBoat();
 function resetInput() {
-  keys.clear(); drag=null; turned=false; pads.clear(); pads.setShift(false);
+  flight.reset(); keys.clear(); drag=null; turned=false; pads.clear(); pads.setShift(false);
 }
 function help() {
   resetInput();
@@ -525,7 +543,7 @@ canvas.onpointermove=e=>{
   const scale=drag.scale*settings.sensitivity/100;
   if(e.clientX!==drag.x) turned=true;
   camera.yaw+=(e.clientX-drag.x)*scale;
-  camera.pitch=clamp(camera.pitch-(e.clientY-drag.y)*scale,-1.48,1.4);
+  camera.pitch=clamp(camera.pitch-(e.clientY-drag.y)*scale,survey?-Math.PI/2:-1.48,1.4);
   drag.x=e.clientX; drag.y=e.clientY;
   hint.style.opacity=0;
 };
@@ -553,6 +571,8 @@ function groundRate(dt) {
 }
 function step(dt,still) {
   motion.actualSpeed=0;
+  flight.update(survey && !journal.open && !modes.open() && !dialog.open && !plan.open &&
+    !settingsDialog.open && !crossingMap && !document.hidden);
   if(journal.open || modes.open()) return;
   if(camera.stair) {
     if(!dialog.open && !plan.open && !settingsDialog.open && !camera.mapRoute?.paused) {
@@ -568,7 +588,7 @@ function step(dt,still) {
   const pad=pads.read(dt);
   const turn=pad.turn+pressed('ArrowRight')-pressed('ArrowLeft');
   const look=dt*settings.sensitivity/100;
-  camera.pitch=clamp(camera.pitch+pad.tilt*look*1.10,-1.48,1.4);
+  camera.pitch=clamp(camera.pitch+pad.tilt*look*1.10,survey?-Math.PI/2:-1.48,1.4);
   if(turn || pad.tilt) hint.style.opacity=0;
   camera.yaw+=(camera.boat?pad.turn:turn)*look*1.49;
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
@@ -1042,6 +1062,8 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,restored);
     riding=saved.position.riding;
     survey=saved.position.survey;
+    camera.aerial=survey;
+    if(!survey)camera.agl=undefined;
     if(camera.boat) seatedView(camera.boat);
     // Discard any provisional arrival from the original URL.
     outside=null;
@@ -1149,7 +1171,7 @@ async function openTour(recovery,webgl,progress,recover) {
     const room=indoor[label],mounted=label==='Forest ride';
     const [x,b,yaw,pitch,rise]=room||[];
     const point=room?{x,z:b,yaw,pitch,y:palaceFloor+rise+eyeHeight(false)}:views.find(v=>v.label===label);
-    return {...camera,...point,label,y:point.y??ground(point.x,point.z)+eyeHeight(mounted),
+    return {...camera,...point,agl:point.agl,aerial:!!point.aerial,label,y:point.y??ground(point.x,point.z)+eyeHeight(mounted),
       mounted,boat:null,service:null,parish:null,inCastle:false,castleLevel:0,inChurch:false,inPalace:!!room,inSee:false,
       palaceRise:rise||0,scope:false,stair:null,fireworks:null,lightning:null,wake:0};
   }
