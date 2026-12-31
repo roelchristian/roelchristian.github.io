@@ -1,7 +1,7 @@
 // The surviving curtain and ranges follow the earthworks. No animated
 // objects or private buffers: foliage and stone use the estate batches.
 import {register} from './exteriorDetail.js';
-import {CASTLE,ruinWalls,summitClearance,postern} from './castlePlan.js';
+import {CASTLE,ruinWalls,summitClearance,postern,bay,hitchAngle,gableSeat} from './castlePlan.js';
 import {estateTree} from './estateTrees.js';
 import {terrain,trees} from './estate.js';
 import {box,quad,tri,ring,randomStream,tint,surface,TAU} from './mesh.js';
@@ -356,6 +356,8 @@ export function castleHill() {
   posternArch(random);
   vault();
   cistern();
+  hitchingRail();
+  wallSeat();
   // Sandstone breaks through the scarp on the north side.
   surface(16);
   for(let i=0;i<16;i++) {
@@ -371,5 +373,66 @@ export function castleHill() {
     estateTree(X+a,ground(a,b),Z+b,h,.021*h,kind,false);
     trees.push([X+a,Z+b,.51]);
   }
+  surface(0);
+}
+
+// Three oak posts stand on the downhill lip of the lay-by, parallel to
+// the ride. The rail follows the gentle fall of the stone sockets.
+function hitchingRail() {
+  const wood=0x735238;
+  const y0=terrain(...bay(-3,2.36)),rise=(terrain(...bay(3,2.36))-y0)/6;
+  const p=(u,h,v=0)=>{
+    const [x,z]=bay(u,2.36+v);
+    return [x,y0+(u+3)*rise+h,z];
+  };
+  for(const u of [-3,0,3]) {
+    surface(16);
+    box(...p(u,-.38),.32,.47,.32,stone,hitchAngle);
+    box(...p(u,.086),.275,.05,.275,ashlar,hitchAngle);
+    surface(17);
+    box(...p(u,.1),.18,1.16,.18,wood,hitchAngle);
+    for(const y of [.14,1.15]) box(...p(u,y),.196,.076,.196,iron,hitchAngle);
+    ring(...p(u,1.26),.14,.075,.065,0x5e5850,8);
+  }
+  surface(17);
+  const ends=[-3.24,3.24].map(u=>[[1,-.071],[1,.071],[1.14,.071],[1.14,-.071]].map(([h,v])=>p(u,h,v)));
+  for(const end of ends) quad(...end,0x9b7954);
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    quad(ends[0][i],ends[1][i],ends[1][j],ends[0][j],tint(wood,i===2?1.27:.92));
+  }
+  for(const u of [-2.34,-.72,.72,2.34]) {
+    box(...p(u,.981),.061,.174,.163,iron,hitchAngle);
+    box(...p(u,1.043,-.097),.05,.05,.077,iron,hitchAngle);
+  }
+  register(p(0,.87),3.6,()=>{
+    surface(17);
+    for(const u of [-2.34,-.72,.72,2.34]) {
+      const eye=(i,r)=>p(u+r*Math.cos(i*TAU/12),1+r*Math.sin(i*TAU/12),-.124);
+      for(let i=0;i<12;i++) quad(eye(i,.077),eye(i+1,.077),eye(i+1,.059),eye(i,.059),iron);
+    }
+    surface(0);
+  });
+}
+
+// A timber settle facing west, tucked under the surviving range wall.
+function wallSeat() {
+  const [x,z]=gableSeat,y=terrain(x,z);
+  const wood=0x826347;
+  for(const s of [-1,1]) {
+    const a=x+s*.98;
+    surface(16);
+    box(a,y-.19,z,.31,.31,.61,stone);
+    box(a,y+.12,z,.21,.22,.46,ashlar);
+    box(a,y+.34,z,.28,.07,.58,stone);
+    surface(17);
+    box(a,y+.38,z-.241,.059,.56,.064,iron);
+    box(a,y+.42,z+.196,.037,.26,.037,iron);
+    box(a,y+.68,z,.086,.054,.52,wood);
+    ring(a,y+.94,z-.241,.05,.05,.026,iron,7);
+  }
+  for(let i=0;i<4;i++)box(x,y+.41,z-.175+.121*i,2.66,.058,.111,tint(wood,.93+.048*i));
+  for(const h of [.62,.79])box(x,y+h,z-.185,2.58,.134,.048,wood);
+  for(const s of [-1,1])for(const h of [.68,.86])box(x+s*.98,y+h,z-.16,.026,.026,.011,iron);
   surface(0);
 }

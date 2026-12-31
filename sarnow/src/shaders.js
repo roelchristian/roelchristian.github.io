@@ -24,9 +24,7 @@ const hillTrack=`
     hill=textureLod(woodFloor,uv,0.).g;
     float edge=(noise(pos.xz*3.6)-.5)*.31;
     hill=smoothstep(.02,.98,hill+edge);
-    // The track peters out in the grass outside the postern.
-    if(courtOffset.x>15.5 && abs(courtOffset.y-11.6)<2.)
-      hill*=1.-smoothstep(15.7,18.2,courtOffset.x+edge*3.);
+
   } else if(uvHill.y<${1-inset.side-.001} && all(lessThan(abs(uvHill-.5),vec2(.5)))) hill=texture(woodFloor,uvHill).g;
 `;
 import {firstJoint,joints,maxHorses} from './studMotion.js';

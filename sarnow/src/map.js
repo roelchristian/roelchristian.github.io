@@ -36,7 +36,7 @@ import {t} from './i18n.js';
 import {placeText} from './placeText.js';
 import {court,courtFoot,stepFoot,courtOval,courtGoing,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
-import {BELWEDER} from './hillPlan.js';
+import {BELWEDER,bridgePoint,southernPromenade,woodlandWalk} from './hillPlan.js';
 import {veteranTrees} from './parkSpecimens.js';
 import {specimens,trialBed,woodLots} from './parkCollection.js';
 import {breakfast,carpet,breakfastLane} from './houseGardens.js';
@@ -45,6 +45,7 @@ import {allParkSeats as parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
 import {throughWalks,pleasureRoads} from './parkroads.js';
 import {parkSurface,parkVehicle} from './parkSurface.js';
+import {retreatSites} from './hillRetreats.js';
 import {hillViews,hillRoads,summitTurn} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
@@ -77,7 +78,7 @@ import {pondWater} from './ponds.js';
 import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
-import {trees,views,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
+import {trees,views,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
 import {surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
 
@@ -118,7 +119,7 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
 const railIds=[stationViews[0],...railwayViews].map(v=>views.indexOf(v));
-const outer=[...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews].map(v=>views.indexOf(v));
+const outer=[...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...retreatViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews].map(v=>views.indexOf(v));
 // The map and the walking limits use the same Plate I outline, in metres.
 // A little margin at the edges leaves room for the broken survey line.
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
@@ -374,7 +375,7 @@ function drawRoads(ctx,centre,scale) {
       const surface=parkSurface(points,width),pleasure=pleasureRoads.has(points);
       const foot=points===walk || !(parkVehicle(points,width) ?? width>=2.5);
       const paved=surface==='flags'||surface==='setts'||surface==='brick'||paving.has(points);
-      const through=pleasure || paved || summit.has(points) || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
+      const through=pleasure || paved || summit.has(points) || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0] || points===southernPromenade || points===woodlandWalk;
       const key=(through?-width:width)+'/'+material+(paved?'/stone':'')+'/'+surface+'/'+pleasure+'/'+foot;
       if(!roadPaths.has(key)) roadPaths.set(key,{width,through,material,paved,surface,pleasure,foot,path:new Path2D()});
       const {path}=roadPaths.get(key);
@@ -1391,6 +1392,16 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       }
       line([[x+3.42,z],[x+5.2,z]],gravel,1.35*scale);
     } else if(scale>.72) ellipse(x,z,3.5,3.5,roof,wall);
+  }
+  if(scale>.7) {
+    const {x,z,c,s}=retreatSites[1];
+    const corner=(u,v)=>[x+u*c-v*s,z+u*s+v*c];
+    line([corner(-2.55,-2),corner(2.55,-2),corner(2.55,2),corner(-2.55,2)],ink,.65,roof);
+    line([bridgePoint(-1,-1.4),bridgePoint(5.5,-1.4),bridgePoint(5.5,1.4),bridgePoint(-1,1.4)],ink,.6,gravel);
+    if(scale>3) {
+      for(const w of [-1.28,1.28])line([bridgePoint(-1,w),bridgePoint(5.5,w)],fence,.65);
+      line([corner(-2.5,0),corner(2.5,0)],wall,.7);
+    }
   }
   if(hillInFrame && scale>.44) {
     const {x,z,yaw}=BELWEDER,c=Math.cos(yaw),s=Math.sin(yaw);

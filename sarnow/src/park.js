@@ -1,3 +1,6 @@
+import {surveyProspects} from './belwederProspects.js';
+import {buildHahaBridge} from './hahaBridge.js';
+import {buildRetreats} from './hillRetreats.js';
 import {buildLemberg} from './lembergWorks.js';
 import {buildVillageGrowth} from './villageGrowth.js';
 import {buildEconomyWorks} from './economyWorks.js';
@@ -672,6 +675,7 @@ export function buildPark() {
   finishSteps(parkSteps());
 }
 export function* parkSteps() {
+  surveyProspects(terrain);
   const renderedGround=yield* meadow();
   yield 52;
   garden(); yield 53;
@@ -697,7 +701,7 @@ export function* parkSteps() {
   yield 64;
   buildWayside(terrain);
   buildBurialGround(tree);
-  buildHill(tree); buildBelweder();
+  buildHahaBridge(terrain); buildRetreats(tree,terrain); buildHill(tree); buildBelweder();
   castleHill(); buildCastleTower(); castleRooms();
   summitPaving(); castleGarden();
   yield 65;

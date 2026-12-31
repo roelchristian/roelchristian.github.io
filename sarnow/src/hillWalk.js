@@ -1,5 +1,5 @@
 import {CASTLE,summitWalks} from './castlePlan.js';
-import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
+import {bridgePoint,bridgeFrame,southernPromenade,woodlandWalk,BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
 
 const {x,z,yaw}=BELWEDER;
 const [a,b]=bridleway[0],[u,v]=bridleway[2];
@@ -14,7 +14,7 @@ export const hillViews=[
   {label:'Hill footpath',slug:'footpath',aliases:'walk climb steps',
     x:fx,z:fz,yaw:Math.atan2(dx,-dz),pitch:.035}
 ];
-export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45],...summitWalks];
+export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45],...summitWalks,[southernPromenade,2.25],[woodlandWalk,1.95]];
 
 // The valley-wide road sheet is too coarse for a narrow woodland path.
 // Use the spare channel of the forest mask with an independent local scale.
@@ -75,7 +75,17 @@ export const flights=[[113,23,1],[161,27,-1],[179,17,-1],[226,24,1]].map(([start
   const [x,z]=treads[n>>1];
   return {x,z,side,treads};
 });
+// Span the uninterrupted ditch from uncut turf to uncut turf. This same
+// plane sets both the visible deck and the soles of a passing walker.
+export function bridgeLevel(t,w,terrain) {
+  const a=terrain(...bridgePoint(-1,w)),b=terrain(...bridgePoint(5.5,w));
+  return a+(b-a)*(t+1)/6.5+.018;
+}
 export function stairSurface(x,z,terrain) {
+  if(x>330 && x<340 && z>35 && z<41) {
+    const [t,w]=bridgeFrame(x,z);
+    if(t>=-1 && t<=5.5 && Math.abs(w)<=1.4) return bridgeLevel(t,w,terrain);
+  }
   if(x<480 || x>650 || z< -300 || z> -245) return;
   for(const f of flights) {
     if(Math.abs(x-f.x)>9 || Math.abs(z-f.z)>9) continue;

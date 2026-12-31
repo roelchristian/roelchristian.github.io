@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import {canStand,ground,terrain,retreatViews,trees} from '../src/estate.js';
+import {southernPromenade,woodlandWalk,bridgePoint,bridleway} from '../src/hillPlan.js';
+import {hillRoads} from '../src/hillWalk.js';
+import {surveyProspects,towerProspects} from '../src/belwederProspects.js';
+import {buildPark} from '../src/park.js';
+surveyProspects(terrain);
+if(process.argv.includes('--scene'))buildPark();
+console.log('Trees',trees.length);
+for(const [name,p] of Object.entries(towerProspects)){
+ const {x,z}=p;
+ let clearance=Infinity;
+ for(let i=1;i<980;i++) {
+   const t=i/1000;
+   clearance=Math.min(clearance,ground(x,z)+1.68+(152-ground(x,z)-1.68)*t-terrain(x+(784-x)*t,z+(-273-z)*t));
+ }
+ console.log(name,x,z,canStand(x,z),clearance);
+ assert(clearance>0 && canStand(x,z),name);
+}
+let failures=0;
+for(const line of [southernPromenade,woodlandWalk]){
+ assert(hillRoads.some(([path])=>path===line));
+ let length=0,blocked=0,max=0;
+ for(let i=1;i<line.length;i++){
+   const [x,z]=line[i-1],[a,b]=line[i],d=Math.hypot(a-x,b-z),n=Math.ceil(d*3);
+   length+=d;
+   for(let j=0;j<n;j++){
+    const u=x+(a-x)*j/n,v=z+(b-z)*j/n;
+    if(!canStand(u,v)&&blocked++<4)console.log('blocked',u,v);
+    max=Math.max(max,Math.abs(ground(u,v)-ground(u+(a-x)/n,v+(b-z)/n))*n/d);
+   }
+ }
+ console.log({length,blocked,max});failures+=blocked;
+}
+for(const v of retreatViews)assert(canStand(v.x,v.z),v.label);
+assert(!canStand(...bridgePoint(2),true));
+assert.deepEqual(woodlandWalk[0],southernPromenade.at(-1));
+assert(bridleway.some(([x,z])=>x===woodlandWalk.at(-1)[0]&&z===woodlandWalk.at(-1)[1]));
+assert.equal(failures,0);

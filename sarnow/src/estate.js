@@ -1,3 +1,4 @@
+import {retreatsBlocked,retreatFloor,retreatSites} from './hillRetreats.js';
 import {railNear,railWalk,railwayViews} from './lembergLine.js';
 import {groundworks,onStage,stageY} from './longPond.js';
 import {growthViews} from './villageGrowthPlan.js';
@@ -285,7 +286,7 @@ export function ground(x,z) {
     if(stair!==undefined) return stair;
   }
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
-  const platform=privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
+  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
   const landing=churchApproachHeight(x,z,terrain)??serviceLanding(x,z,terrain);
   if(landing!=null) return landing;
@@ -435,7 +436,7 @@ export function canStand(x,z,mounted=false) {
   if(shedFloor(x,z)!==null) return !mounted;
   const isle=islandAccess(x,z);
   if(isle!==null) return isle && !mounted;
-  if(belwederBlocked(x,z,mounted) || blockedByRock(x,z,mounted) || blockedFolly(x,z,mounted)) return false;
+  if(retreatsBlocked(x,z,mounted) || belwederBlocked(x,z,mounted) || blockedByRock(x,z,mounted) || blockedFolly(x,z,mounted)) return false;
   const crossing=deck(x,z);
   if(crossing!==null) return crossing!==false;
   const depth=wadeDepth(x,z);
@@ -490,6 +491,11 @@ export function canStand(x,z,mounted=false) {
   return true;
 }
 import {gardenPlaces} from './gardenPlaces.js';
+export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
+  const d=i===1?1.6:1.25;
+  return {label:['Oak seat','Swiss shelter','Rock seat'][i],slug:['oak-seat','swiss-shelter','rock-seat'][i],
+    x:x+d*s,z:z-d*c,yaw,pitch:-.07,aliases:'Belweder woodland walk'};
+});
 export const views=[
   {label:'Parterre',x:0,z:73,yaw:0,pitch:.065},
   {label:'Court',x:0,z:-62,yaw:Math.PI,pitch:.188},
@@ -530,7 +536,7 @@ export const views=[
   peonyView,
   {label:'Kitchen',x:50.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
   {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01},
-  ...gardenViews,funeralView,...hillViews,lowerView,
+  ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},

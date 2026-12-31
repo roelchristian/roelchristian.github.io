@@ -32,13 +32,61 @@ const walk=bends([
 export const bridleway=ride.map(([x,z])=>[x,z]);
 export const hillFootpath=walk.map(([x,z])=>[x,z]);
 
+// Perpendicular crossing of the wall between (337,64) and (328,13).
+const cs=51/Math.hypot(51,9),sn=-9/Math.hypot(51,9);
+export const bridgePoint=(t,w=0)=>[332.5+cs*t-sn*w,38.5+sn*t+cs*w];
+export const bridgeFrame=(x,z)=>[(x-332.5)*cs+(z-38.5)*sn,(z-38.5)*cs-(x-332.5)*sn];
+export const retreatCentres=[[376.8,18.4],[708,-40],[667.08,-232.79]];
+
+// The entrance is a surveyed fork on the deer walk. Straight gravel verges
+// hold the path square to the coping on both sides of the iron footbridge.
+const approach=bends([
+  [(888-565)/1.1,(953-892)/1.1,24],[303,46,24.5],
+  [...bridgePoint(-12),25.2],[...bridgePoint(12),26],
+  [363,25,26.8],[375,16,27.1],[387,7,27.5],
+  [401,-10,28.2],[444,-21,31.8],[468,-29,34],ride[28]
+]);
+
+// Ease each bend in plan before setting grades so the returning branches
+// of a hairpin cannot become steeper than its two tangent approaches.
+function incline(a,stations,b) {
+  const line=bends([a,...stations,b].map(([x,z])=>[x,z]));
+  let metres=0;
+  for(let i=0;i<line.length;i++) {
+    const [x,z]=line[i];
+    if(i) metres+=Math.hypot(x-line[i-1][0],z-line[i-1][1]);
+    line[i].push(metres);
+  }
+  for(const p of line) p[2]=a[2]+(b[2]-a[2])*p[2]/metres;
+  return line;
+}
+// Return to the riding road at three intermediate forks. Its final few
+// yards are shared, keeping the terrace and the castle approach intact.
+const lower=incline(ride[28],[
+  [490,-88],[489,-126],[490,-173],[484,-212],[505,-224],
+  [526,-197],[536,-150],[575,-105],[621,-66],[665,-49],
+  [684,-35],[722,-35],[771,-37],[831,-45],[859,-56]
+],ride[96]);
+const middle=incline(ride[96],[
+  [806,-104],[748,-109],[723,-129],[674,-143],
+  [644,-178],[647,-197]
+],ride[132]);
+const upper=incline(ride[132],[
+  [640,-240],[655,-234.26],[677,-225.74],[694,-214],
+  [726,-200],[779,-188],[823,-202],[852,-227],
+  [856,-258],[841,-283],[818,-289]
+],ride[184]);
+const woodland=[...lower,...middle.slice(1),...upper.slice(1)];
+export const southernPromenade=approach.map(([x,z])=>[x,z]);
+export const woodlandWalk=woodland.map(([x,z])=>[x,z]);
+
 // Keep cut and fill local. The same index supplies distances to both
 // roads for the terrain mesh and the planting clearances.
 const cells=new Map();
-for(const line of [walk,ride]) {
+for(const line of [walk,ride,approach,woodland]) {
   for(let i=1;i<line.length;i++) {
     const [x,z,y]=line[i-1],[a,b,h]=line[i],dx=a-x,dz=b-z;
-    const segment={x,z,y,dx,dz,dy:h-y,k:1/(dx*dx+dz*dz),horse:line===ride};
+    const segment={x,z,y,dx,dz,dy:h-y,k:1/(dx*dx+dz*dz),kind:line===ride?1:line===walk?0:2};
     for(let u=Math.floor(Math.min(x,a)/32)-1;u<=Math.floor(Math.max(x,a)/32)+1;u++)
       for(let v=Math.floor(Math.min(z,b)/32)-1;v<=Math.floor(Math.max(z,b)/32)+1;v++) {
         const id=u*128+v;
@@ -51,20 +99,27 @@ function nearby(x,z) {
   if(x<270 || x>990 || z< -390 || z>105) return;
   return cells.get(Math.floor(x/32)*128+Math.floor(z/32));
 }
-function nearest(cell,x,z,horse) {
+function nearest(cell,x,z,kind) {
   let segment,t,d=32*32;
   for(const s of cell) {
-    if(horse!==undefined && horse!==s.horse) continue;
+    if(kind!==undefined && kind!==s.kind) continue;
     const u=x-s.x,v=z-s.z,f=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)*s.k));
     const r=(u-s.dx*f)**2+(v-s.dz*f)**2;
     if(r<d) { d=r; t=f; segment=s; }
   }
   return segment && {d:Math.sqrt(d),y:segment.y+segment.dy*t};
 }
-// Minimum distance to either ascent within a 32 m planting buffer.
+// Minimum distance to paths and occupied ground within a 32 m planting buffer.
 export function hillDistance(x,z) {
   const cell=nearby(x,z);
-  return cell ? nearest(cell,x,z)?.d ?? Infinity : Infinity;
+  if(!cell) return Infinity;
+  let d=nearest(cell,x,z)?.d ?? Infinity;
+  for(let i=0;i<retreatCentres.length;i++) {
+    const [a,b]=retreatCentres[i];
+    if(Math.abs(x-a)<12 && Math.abs(z-b)<12)
+      d=Math.min(d,Math.max(0,Math.hypot(x-a,z-b)-(i===1?3:0)));
+  }
+  return d;
 }
 function ease(x) {
   return x<=0 ? 0 : x>=1 ? 1 : x*x*(3-2*x);
@@ -97,10 +152,29 @@ export function hillHeight(x,z,base) {
   h=spur(x,z,h);
   const cell=nearby(x,z);
   if(cell) {
-    const foot=nearest(cell,x,z,false);
+    const path=nearest(cell,x,z,2);
+    const foot=nearest(cell,x,z,0);
     if(foot) h+=(foot.y-h)*(1-ease((foot.d-1)/16));
-    const horse=nearest(cell,x,z,true);
+    const horse=nearest(cell,x,z,1);
     if(horse) h+=(horse.y-h)*(1-ease((horse.d-2)/(13+11*ease((radius-34)/50))));
+    if(path) {
+      // The stone ride keeps its crown. Narrow the blend at a crossing,
+      // rather than pulling the higher footway down the full batter.
+      const weight=horse?ease((horse.d-.2)/5):1;
+      h+=(path.y-h)*(1-ease((path.d-1.45)/16))*weight;
+      if(x>328 && x<342 && z>34 && z<43) {
+        // Shallow gravel ramps meet the slightly raised deck.
+        const [t,w]=bridgeFrame(x,z);
+        const edge=Math.max(-1-t,t-5.5);
+        h+=.072*ease(1+edge/.57)*(1-ease(edge/2.3))*(1-ease((Math.abs(w)-1.3)/.85));
+      }
+      for(let i=0;i<retreatCentres.length;i++) {
+        const [a,b]=retreatCentres[i];
+        if(Math.abs(x-a)>9 || Math.abs(z-b)>9) continue;
+        const landing=i===1?3.84:2.2;
+        h+=([27.11,67.46,100.85][i]-h)*(1-ease((Math.hypot(x-a,z-b)-landing)/4))*ease(path.d/1.38);
+      }
+    }
   }
   if(radius<21) {
     const apron=BELWEDER.y-1.2*ease((radius-3)/1.6)*ease((front-.2)/2.8);

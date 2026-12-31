@@ -30,8 +30,10 @@ function headroom(x,z) {
 // stream for the rest of the valley.
 export function hillTree(x,z,h) {
   if(hillDistance(x,z)<3.3) {
-    for(let i=0;i<14;i++) {
-      const a=x+5*Math.cos(2.4*i),b=z+5*Math.sin(2.4*i);
+    // A second ring reaches beyond the broad clearing at the tea shelter.
+    for(let i=0;i<28;i++) {
+      const radius=i<14?5:10;
+      const a=x+radius*Math.cos(2.4*i),b=z+radius*Math.sin(2.4*i);
       if(hillDistance(a,b)>3.4) { x=a; z=b; break; }
     }
   }

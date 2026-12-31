@@ -34,11 +34,29 @@ const lower=bends([castlePath[4],at(-6.07,-10.25),at(-7.68,-5.1),at(-7.24,.2),
   at(-5.05,4.28),court]);
 const gate=bends([castlePath.at(-7),at(7.6,1.72),at(6.89,5.1),turn]);
 const across=bends([court,at(-2.9,7.55),at(.54,8.84),at(4.71,8.02),turn]);
+// Follow the remaining ledge outside the postern, then regain the court
+// through the breach above the apple trees. A side spur ends at the gable.
+const outside=at(17.72,11.6),orchard=at(-3.15,14.7);
+const wicketWalk=bends([outside,at(17.68,14.36),at(15.72,17.5),at(12.85,19.04),
+  at(9.12,19.48),at(5.24,18.48),at(2.67,14.82),orchard]);
+const seatWalk=bends([orchard,at(-4.26,16.98),at(-7.6,17.21),at(-10,16.54),at(-13,16.32)]);
+export const gableSeat=at(-13,15);
+// A gravel lay-by branches off before the last bend. Along and across
+// are measured parallel and perpendicular to the last pitch of the ride.
+export const hitchAngle=-Math.atan(.375);
+const hc=Math.cos(hitchAngle),hs=Math.sin(hitchAngle);
+export const bay=(along,across)=>at(9+hc*along-hs*across,-17.3+hs*along+hc*across);
+const standing=bends([bridleway.at(-16),bay(4.4,-3.4),bay(4,-.92),bay(2,0),
+  bay(-2,0),bay(-4,-.7),bay(-5,-3.36),bridleway.at(-12)]);
 export const summitWalks=[
   [castlePath,2.25],[[terrace,arrival],2.44],[lower,1.54],[gate,1.62],[across,1.36],
-  [bends([turn,at(8.33,10.83),at(10.91,11.6),at(14,11.6),at(17.72,11.6)]),1.56],
+  [bends([turn,at(8.33,10.83),at(10.91,11.6),at(14,11.6),outside]),1.56],
   [[court,at(-11.5,7)],1.24],
-  [bends([court,at(-5.11,8.86),at(-8.52,8.77),at(-9.68,11.92),at(-14.96,12.12)]),1.04]
+  [bends([court,at(-5.11,8.86),at(-8.52,8.77),at(-9.68,11.92),at(-14.96,12.12)]),1.04],
+  [wicketWalk,1.22],[bends([orchard,at(-2.07,12.61),at(-2.64,10.14),court]),1.24],
+  [seatWalk,1.16],[standing,3.76],
+  // The terrace gravel flares out on the side away from the horses.
+  [bends([arrival,at(-9.26,-13.38),at(-8.25,-11.53),lower[4]]),3.46]
 ];
 
 // World-space clearance to the verge, for planting and loose stone only.
@@ -47,7 +65,10 @@ const verges=summitWalks.flatMap(([line,width])=>line.slice(1).map(([a,b],i)=>{
   return {x,z,dx,dz,k:1/(dx*dx+dz*dz),r:width*.5};
 }));
 export function summitClearance(x,z) {
-  let d=Infinity;
+  // Leave loose stones and nettles clear of the seat and the tying rail.
+  const a=x-X-9,b=z-Z+17.3;
+  let d=Math.min(Math.max(Math.abs(x-gableSeat[0])-1.6,Math.abs(z-gableSeat[1])-.65),
+    Math.max(Math.abs(a*hc+b*hs)-3.6,Math.abs(b*hc-a*hs)-2.4));
   for(const p of verges) {
     const a=x-p.x,b=z-p.z,t=Math.max(0,Math.min(1,(a*p.dx+b*p.dz)*p.k));
     d=Math.min(d,Math.sqrt((a-p.dx*t)**2+(b-p.dz*t)**2)-p.r);
@@ -56,12 +77,19 @@ export function summitClearance(x,z) {
 }
 export function castleClearing(x,z) {
   const a=x-X,b=z-Z;
+  if(a>0 && a<18 && b> -26 && b< -10) return true;
   return a> -29 && a<23 && b> -15 && b<29 &&
     (a>-10 || b>1) && (a<13 || b> -6);
 }
 export function castleRelief(x,z,h) {
   const a=x-X,b=z-Z;
-  if(Math.abs(a)>46 || b< -15 || b>48) return h;
+  if(Math.abs(a)>46 || b< -26 || b>48) return h;
+  if(a>0 && a<18 && b< -8) {
+    const l=(a-9)*hc+(b+17.3)*hs,k=(b+17.3)*hc-(a-9)*hs;
+    const pad=ease((7.8-Math.abs(l))/4.2)*ease((5.8-Math.abs(k))/3.25);
+    h+=(CASTLE.y-1.02-.072*l-.017*k-h)*pad;
+  }
+  if(b< -15) return h;
   // Protect the original bridleway, the downhill parapet and its sightlines.
   const back=ease((b+15)/7)*ease((a+18)/10)*ease((Math.hypot(x-BELWEDER.x,z-BELWEDER.z)-7)/4);
   const shelf=Math.max(back,ease((b+5)/12)*ease((a+36)/14));
@@ -120,6 +148,10 @@ export const ruinWalls=[
 export function blockedRuin(x,z,mounted=false) {
   const a=x-CASTLE.x,b=z-CASTLE.z;
   if(Math.abs(a)>32 || Math.abs(b)>32) return false;
+  const margin=mounted?.68:.23;
+  if(Math.abs(x-gableSeat[0])<1.34+margin && Math.abs(z-gableSeat[1])<.31+margin) return true;
+  if(Math.abs((a-9)*hc+(b+17.3)*hs)<3.24+margin &&
+    Math.abs((b+17.3)*hc-(a-9)*hs-2.36)<.15+margin) return true;
   if(mounted && Math.abs(a-postern.x)<1 && Math.abs(b-postern.z)<postern.r) return true;
   if((a-1.2)**2+(b-11.5)**2<1.43**2) return true;
   if(a> -18.7 && a< -11.74 && Math.abs(b-7)<2.05 &&

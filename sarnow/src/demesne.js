@@ -1,5 +1,6 @@
 // Metres in the estate survey. Each run ends at a pier, gate or natural
 // break. Keep this sheet independent of the scene for the map and workers.
+import {bridgeFrame} from './hillPlan.js';
 export const demesne=[];
 function run(kind,...points) {
   for(let i=1;i<points.length;i++)
@@ -39,6 +40,16 @@ for(const {a:[x,z],b:[X,Z],kind} of demesne) {
 }
 export function boundaryBlocked(x,z,mounted=false) {
   if(x< -470||x>368||z< -306||z>461) return false;
+  // Keep the wall and trench continuous under the span. The parapet
+  // defines the usable width and the crossing is for pedestrians only.
+  if(x>330 && x<340 && z>35 && z<42) {
+    const [t,w]=bridgeFrame(x,z);
+    const margin=mounted?.74:.29;
+    if(t>=-1-margin && t<=5.5+margin) {
+      if(Math.abs(Math.abs(w)-1.28)<margin) return true;
+      if(Math.abs(w)<1.28) return mounted;
+    }
+  }
   const list=grid.get(Math.floor(x/32)*65536+Math.floor(z/32));
   if(!list) return false;
   for(const s of list) {

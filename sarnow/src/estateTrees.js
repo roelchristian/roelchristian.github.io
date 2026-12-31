@@ -1,3 +1,4 @@
+import {crownHeight} from './belwederProspects.js';
 import {roots,shoot,bush} from './botany.js';
 // Each profile describes the mature half-spread, the first fork and the
 // turn of the lower scaffold branches. Heights come from the estate plans.
@@ -113,6 +114,8 @@ function conifer(x,y,z,h,w,detail,rng,spruce) {
 // Static woodland, orchard rows and individual trees. A separate stream
 // keeps changes to a branch from moving the next tree or any nearby path.
 export function estateTree(x,y,z,h,w,kind,detail=false,colour) {
+  const trimmed=crownHeight(x,y,z,h);
+  if(trimmed<h) { w*=trimmed/h; h=trimmed; }
   treeWind(kind,y,h,()=>growTree(x,y,z,h,w,kind,detail,colour));
 }
 
