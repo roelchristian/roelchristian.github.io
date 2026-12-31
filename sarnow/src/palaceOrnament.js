@@ -1,3 +1,4 @@
+import {stateArms} from './stateArms.js';
 import {lantern} from './illumination.js';
 import {quad,tri,ring,surface,TAU} from './mesh.js';
 import {palette as C} from './palacePalette.js';
@@ -15,29 +16,9 @@ export function gardenShield(p) {
 }
 
 export function courtArms(p,light) {
-  const y=14.12;
-  light(p,0,y,1.54,1.83,[[0,.228],[.05,.281,0x907e64],[.11,.412,C.ivory],
-    [.17,.394,C.stone],[.205,.277,0x998365],[.238,.307,C.ivory],[.28,.14,C.stone]],
-    false,0xaf9d80);
-  surface(18);
-  light(p,0,y,1.51,1.8,[[0,.25],[.028,.313,brass],[.064,.294,gold]]);
-  surface(19);
-  const relief=(u,v,d)=>p(u*.00193,y-.061+v*.00193,.23+d*.00172);
-  carveShield(relief,arms);
-  // Incised brows and modelling of the bridge of the nose, following XV.
-  for(const s of [-1,1]) {
-    const pt=(u,v,d=182)=>relief(s*u,v,d);
-    tri(pt(5,-16),pt(38,-55,191),pt(12,-188),0xd8cdbc);
-    tri(pt(41,-59),pt(79,-93),pt(48,-174,185),0xc7bba9);
-    tri(pt(89,-104),pt(116,-70),pt(158,-90,186),0x9e9181);
-    tri(pt(89,-104),pt(126,-84,194),pt(158,-90,186),0xf6e8ce);
-    tri(pt(82,-172),pt(56,-222,187),pt(45,-352),0xa49b90);
-    tri(pt(57,-212,187),pt(65,-361),pt(45,-352),0xd9cdbc);
-    tri(pt(16,-385,210),pt(52,-372,213),pt(39,-395,209),0x31251f);
-    tri(pt(0,-437,211),pt(0,-447,209),pt(49,-433,210),0x685446);
-    tri(pt(16,328,163),pt(110,265,163),pt(110,395,179),0xffdf8c);
-  }
-  surface(16);
+  // Centre the full achievement on the curved attic. The plaster face
+  // is at .14 m. Deepen the carving for the view from the court below.
+  stateArms((x,y,d)=>p(1.25*x,14.32+1.25*(y-6.105),.14+1.65*d),true);
   // Folded leaves hang in two shallow festoons beneath the oval paterae.
   for(const s of [-1,1]) {
     const stem=(t,v,d)=>p(s*(1.36+2.62*t),13.29-.57*Math.sin(t*Math.PI)+v,d);
