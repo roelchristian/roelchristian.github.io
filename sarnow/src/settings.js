@@ -62,6 +62,7 @@ export function createSettings(onChange,onReset) {
         </fieldset>
         ${toggle('minimap','Minimap')}
         <div id="map-options">
+          ${toggle('mapElevation','Elevation overlay','Green marks lower ground, ochre higher ground. Heights are in metres above sea level.')}
           <label class="setting-language">Map size
             <select name="mapSize"><option value="compact">Compact</option><option value="standard">Standard</option><option value="expanded">Expanded</option></select>
           </label>

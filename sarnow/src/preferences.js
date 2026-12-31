@@ -15,7 +15,7 @@ export function parsePreferences(text) {
   if(['en','pl','de'].includes(saved.language)) result.language=saved.language;
   for(const [name,choices] of Object.entries(climateChoices))
     if(choices.includes(saved[name])) result[name]=saved[name];
-  for(const name of ['minimap','pads','swipeLook','hints','birdCalls','followRoads','thirdPerson','reducedMotion','renderStats','lockResolution']) {
+  for(const name of ['minimap','mapElevation','pads','swipeLook','hints','birdCalls','followRoads','thirdPerson','reducedMotion','renderStats','lockResolution']) {
     if(typeof saved[name]==='boolean') result[name]=saved[name];
   }
   if(COATS.some(c=>c.id===saved.coat)) result.coat=saved.coat;
@@ -36,7 +36,7 @@ export function preferences(touch,systemMotion) {
     } catch {} // Private windows may allow changes only for this visit.
   }
   return {
-    current:()=>({detail:'basic',minimap:true,mapSize:'standard',mapOrientation:'auto',pads:touch,swipeLook:touch,hints:true,birdCalls:true,followRoads:true,thirdPerson:false,renderStats:false,lockResolution:false,reducedMotion:systemMotion.matches,
+    current:()=>({detail:'basic',minimap:true,mapElevation:false,mapSize:'standard',mapOrientation:'auto',pads:touch,swipeLook:touch,hints:true,birdCalls:true,followRoads:true,thirdPerson:false,renderStats:false,lockResolution:false,reducedMotion:systemMotion.matches,
       coat:COATS[0].id,fov:57,sensitivity:100,...chosen}),
     set(name,value) { chosen[name]=value; save(); },
     reset() { chosen={}; save(); }

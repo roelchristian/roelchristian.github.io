@@ -45,7 +45,7 @@ import {drawWater,drawBridges} from './mapWater.js';
 import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
-import {trees,views,fall,terrain,onIsland} from './estate.js';
+import {trees,views,fall,terrain,ground,onIsland} from './estate.js';
 import {roadMaterial,finish,gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
@@ -542,7 +542,7 @@ function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
       base.fillStyle=colours().paper;
       base.fillRect(-cache.w/2,-cache.h/2,cache.w,cache.h);
       indoorMap(base,camera,colours(),centre.scale,true);
-    } else paperMap(base,cache.w,cache.h,centre,camera,false,null);
+    } else paperMap(base,cache.w,cache.h,centre,camera,false,null,cache.elevation);
     placement=[-cache.w/2,-cache.h/2,cache.w,cache.h];
   }
   ctx.drawImage(image,...placement);
@@ -608,7 +608,7 @@ function driveGuide(c,full) {
 }
 
 // Use CSS pixels for signs independent of the paper scale or device ratio.
-function wayfinding(ctx,camera,point,w,h,full,building) {
+function wayfinding(ctx,camera,point,w,h,full,building,elevation) {
   if(building?.preview) return;
   const route=camera.carriage?driveGuide(camera.carriage,full):camera.mapRoute, home=!route && !full && !building && Math.hypot(camera.x,camera.z)>215;
   if(!route && !home) return;
@@ -637,6 +637,7 @@ function wayfinding(ctx,camera,point,w,h,full,building) {
       let x=a/k,y=b/k;
       // Keep bearings clear of the north indicator and desktop caption.
       if(x>w/2-29 && y<29-h/2) x=w/2-29;
+      if(elevation && x<55-w/2 && y<30-h/2) y=30-h/2;
       if(h>118 && y>h/2-24 && Math.abs(x)<w/2-14) y=h/2-24;
       ctx.translate(x,y);
       ctx.fillStyle=halo;ctx.strokeStyle=ink;
@@ -697,13 +698,14 @@ function draw(canvas,camera,viewport,span,cache,building) {
       const [a,b]=point(...positions[i]);
       if(Math.abs(a)>w/2-3 || b<3-h/2 || b>h/2-13 || (a>w/2-23 && b<23-h/2) ||
          Math.hypot(a-x,b-y)<12 || occupied.some(([u,v])=>(a-u)**2+(b-v)**2<81)) continue;
+      if(cache.elevation && a<51-w/2 && b<24-h/2) continue;
       occupied.push([a,b]);
       ctx.beginPath();ctx.arc(a,b,2.3,0,Math.PI*2);
       ctx.strokeStyle=colours().halo;ctx.lineWidth=1.7;ctx.stroke();
       ctx.fillStyle=colours().dot;ctx.fill();
     }
   }
-  wayfinding(ctx,camera,point,w,h,full,building);
+  wayfinding(ctx,camera,point,w,h,full,building,!building && cache?.elevation);
   if(!full && cache.rotating) {
     ctx.save();ctx.translate(w/2-13,13-h/2);ctx.rotate(turn);
     ctx.fillStyle=colours().halo;
@@ -718,6 +720,22 @@ function draw(canvas,camera,viewport,span,cache,building) {
     const f=camera.wayside;
     star(ctx,[x,y],point(f.x,f.z));
   }
+  if(!full && !building && cache.elevation) {
+    const level=Math.round(348+(camera.boat?0:ground(camera.x,camera.z)));
+    ctx.save();
+    ctx.font='600 '+(w<100?10:11)+'px sans-serif';
+    const value=level+' m',width=ctx.measureText(value).width+9;
+    const left=5-w/2,top=5-h/2;
+    ctx.fillStyle=colours().paper;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(left,top,width,16,7);
+    else ctx.rect(left,top,width,16);
+    ctx.fill();
+    ctx.fillStyle=colours()===palettes.dark?'#f3f5ef':'#254137';
+    ctx.textBaseline='middle';
+    ctx.fillText(value,left+4.5,top+8.5);
+    ctx.restore();
+  }
   if(!building?.preview) {
     ctx.save();ctx.translate(x,y);
     if(!full) {
@@ -729,7 +747,44 @@ function draw(canvas,camera,viewport,span,cache,building) {
   }
 }
 
-function paperMap(ctx,w,h,centre,camera,full,building) {
+// One small north-up raster per paper rebuild. A one-cell border supplies
+// central differences for north-west lighting. Turns reuse the cached paper.
+let tintCanvas,tintPixels;
+const side=40,stride=side+2;
+export function sampleRelief(centre,w,h,pixels,dark,sample=terrain) {
+  const dx=h/(side*centre.scale),dz=w/(side*centre.scale);
+  const grid=new Float32Array(stride*stride);
+  for(let i=0;i<stride;i++) for(let j=0;j<stride;j++)
+    grid[i*stride+j]=sample(centre.x+(i-(side+1)/2)*dx,centre.z-(j-(side+1)/2)*dz);
+  let k=0;
+  for(let i=1;i<=side;i++) for(let j=1;j<=side;j++) {
+    const p=i*stride+j;
+    const slope=(grid[p+stride]-grid[p-stride])/(2*dx)+(grid[p+1]-grid[p-1])/(2*dz);
+    const light=Math.max(-55,Math.min(55,155*slope));
+    // The lake is zero in terrain coordinates. Retain a common colour
+    // scale from the low country through the palace to the Belweder.
+    const t=Math.min(1,Math.max(0,(grid[p]+25)/153));
+    pixels[k++]=92+143*t+light;
+    pixels[k++]=163-17*t+light;
+    pixels[k++]=140-77*t+light;
+    pixels[k++]=dark?88:131;
+  }
+}
+function paintRelief(ctx,w,h,centre,dark) {
+  if(!tintCanvas) {
+    tintCanvas=document.createElement('canvas');
+    tintCanvas.width=tintCanvas.height=side;
+    tintPixels=tintCanvas.getContext('2d').createImageData(side,side);
+  }
+  sampleRelief(centre,w,h,tintPixels.data,dark);
+  tintCanvas.getContext('2d').putImageData(tintPixels,0,0);
+  ctx.save();
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(tintCanvas,-w/2,-h/2,w,h);
+  ctx.restore();
+}
+
+function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
   const scale=centre.scale,detail=full && scale>.59;
   const point=(x,z)=>project(x,z,centre,scale);
@@ -817,6 +872,7 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     if(radius*scale<.8) continue;
     ellipse(x,z,radius,radius,wood,wood,.4);
   }
+  if(elevation) paintRelief(ctx,w,h,centre,dark);
   const hillInFrame=scale>.15 && Math.abs(centre.x-1050)<800+h/(2*scale) &&
     Math.abs(centre.z+100)<800+w/(2*scale);
   if(hillInFrame && !centre.plate) {
@@ -1698,7 +1754,12 @@ export function estateMap(camera,go,resetInput,depart) {
   };
   $('#navigate').onclick=()=>open(camera.inPalace?'here':'valley');
   $('#location').onclick=mini.onclick=()=>open('here');
-  update.setMinimap=visible=>{
+  update.setMinimap=(visible,elevation=false)=>{
+    if(cache.elevation!==elevation) {
+      cache.elevation=elevation;
+      cache.scale=null;
+      previous='';
+    }
     if(visible===!mini.hidden) return;
     mini.hidden=!visible;
     previous='';

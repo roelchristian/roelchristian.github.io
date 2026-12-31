@@ -130,7 +130,7 @@ function applySettings() {
   $('#ride-help').hidden=!settings.hints && !camera.water;
   document.body.dataset.mapSize=settings.mapSize;
   document.body.dataset.mapOrientation=settings.mapOrientation;
-  updateMap.setMinimap(settings.minimap);
+  updateMap.setMinimap(settings.minimap,settings.mapElevation);
   const mobile=settings.pads && settings.swipeLook;
   if(!mobile && landscape) {
     landscape=false;
@@ -1231,5 +1231,4 @@ if(!$('#progress')) {
     }
   });
 }
-
 
