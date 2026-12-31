@@ -3,7 +3,7 @@
 import {tri,quad,box,tint,surface,randomStream,localMesh,batches} from './mesh.js';
 import {ribbon} from './current.js';
 import {terrain} from './estate.js';
-import {roadX,riverX,halfChannel,riverOffset,riverLevel,regionHeight,monasteryLevel,
+import {roadX,riverX,halfChannel,riverOffset,riverDepth,riverRadius,riverLevel,regionHeight,monasteryLevel,
   regionEdges,fieldTint,hollow,throughRail,railLevel} from './regionPlan.js';
 
 import {regionalWood} from './landUse.js';
@@ -238,7 +238,7 @@ function panorama(e,a) {
   }
 }
 
-export function buildRegion(seam) {
+export function buildRegion(seam,bankRows) {
   let a=section(2244,seam);
   const stream=ribbon();
   for(let e=2244;e<13600;) {
@@ -253,7 +253,8 @@ export function buildRegion(seam) {
     lane(e,f);
     if(f>=2340) {
       const x=riverX(-f),y=riverLevel(f)+.018,w=halfChannel(-f)+.8;
-      stream([x-w,y,-f],[x+w,y,-f]);
+      bankRows?.push(f);
+      stream([x-w,y,-f],[x+w,y,-f],riverDepth(-f),2*riverRadius(-f));
     }
     a=b;e=f;
   }

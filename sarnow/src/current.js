@@ -1,16 +1,41 @@
 import {tri,surface,randomStream,TAU} from './mesh.js';
 import {wheel} from './millPlan.js';
 
-// A water vertex stores downstream distance (16 bits, sixteenths of a
-// metre) and a bank-to-bank coordinate. The high bit flags the faster race.
-// Both renderers interpolate the same continuous coordinates through bends.
-export function ribbon(race=false) {
+// Ordinary flow, m/s. Grade sets the reach speed. Locally, continuity
+// accelerates the water across a shallow gravel bar and slows it in a
+// wide pool. Dampen the area ratio because each row gives the maximum
+// depth, not an integrated discharge. Flat backwaters still drain.
+export function currentSpeed(grade,depth,width,normalWidth) {
+  const run=.22+.36*Math.sqrt(Math.max(0,grade)/.006);
+  const section=.115*normalWidth*normalWidth/(width*depth);
+  return Math.min(1.52,Math.max(.16,run*Math.pow(section,.45)));
+}
+
+// Both renderers advance .83 texture metres per second. Integrate the
+// travel time at build time, keeping the existing 16-bit vertex layout.
+// The mill retains its own 1.78 m/s coordinates and wheel synchronisation.
+export function ribbon(race=false,normalWidth=7) {
   let last,distance=0;
-  return (left,right)=>{
-    const x=(left[0]+right[0])/2,z=(left[2]+right[2])/2;
-    if(last) distance+=Math.hypot(x-last.x,z-last.z);
+  return (left,right,depth,width)=>{
+    const x=(left[0]+right[0])/2,z=(left[2]+right[2])/2,y=(left[1]+right[1])/2;
+    if(last) {
+      const len=Math.hypot(x-last.x,z-last.z);
+      if(!len) return;
+      if(race || depth===undefined || last.depth===undefined) distance+=len;
+      else {
+        const speed=currentSpeed((last.y-y)/len,(last.depth+depth)/2,
+          (last.width+width)/2,normalWidth);
+        distance+=len*.83/speed;
+      }
+      // Rebase BOTH ends of the next face before the packed value wraps.
+      // 2048 is a shared period of the CPU and GPU noise samples.
+      if(distance>=4095) {
+        distance-=2048;
+        last.code-=2048*16*256;
+      }
+    }
     const code=Math.round(distance*16)*256+(race?128:0);
-    const row={left,right,x,z,code};
+    const row={left,right,x,y,z,depth,width,code};
     if(last) {
       surface(7);
       // Only the short race needs a grid for the lifting water at the
@@ -84,8 +109,8 @@ export function currentLight(map,x,z,seconds) {
   const u=x-map.x,v=z-map.z;
   const s=map.S+map.sx*u+map.sz*v-(map.race?1.78:.83)*seconds;
   const t=(map.T+map.tx*u+map.tz*v-63.5)*(map.race?.0315:.063);
-  const wave=sample(s*1.1,t*2.5),q=t+.16*wave;
-  const ripple=sample(s*4.5,q*2.8),strand=sample(s*1.38,q*11);
+  const wave=sample(s*(map.race?1.1:1.125),t*2.5),q=t+.16*wave;
+  const ripple=sample(s*4.5,q*2.8),strand=sample(s*(map.race?1.38:1.375),q*11);
   const light=24*wave+43*ripple+21*strand;
   if(!map.race) return light;
   const d=wheel[0]-x,contact=Math.abs(Math.abs(d)-1.65);

@@ -84,7 +84,10 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
     }
     // Retain the original abutments, stream beds and junctions.
     const water=margin(p.x,p.z);
-    p.weight=ease((water-7)/(closed?7:16))*(closed?1:ease(Math.min(p.s,length-p.s)/32));
+    // A two-metre brook leaves nine metres of dry ground between the water
+    // and the far end of the cross-sill. Keep that full approach level.
+    const clearance=!closed && (p.x< -900 || p.x>600)?10:7;
+    p.weight=ease((water-clearance)/(closed?7:16))*(closed?1:ease(Math.min(p.s,length-p.s)/32));
     p.bank=Math.min(14,Math.max(4,water-radius-3));
     p.y=landing?Math.min(sum/total,p.ceiling):sum/total;
     // Carry the shelf to the forest boundary. A slight crown sheds rain

@@ -13,6 +13,7 @@ import {boxSprig} from './botany.js';
 import {sedgeWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {buildShore} from './shoreline.js';
+import {buildRiverBanks} from './riverBanks.js';
 import {buildGroundcover} from './groundcover.js';
 import {nearBed} from './roadGrade.js';
 import {nearDrain,cut} from './roadWear.js';
@@ -45,7 +46,7 @@ import {buildFarm} from './farm.js';
 import {buildApproach} from './approach.js';
 import {buildChurches} from './churches.js';
 import {buildMill} from './mill.js';
-import {bank,buildBridges,channels} from './waterways.js';
+import {bank,buildBridges,channels,channelAt} from './waterways.js';
 import {buildLodges} from './outer.js';
 import {buildParkSeats} from './parkSeats.js';
 import {buildParkSpecimens} from './parkSpecimens.js';
@@ -102,6 +103,18 @@ function blendTurf(a,b,t) {
   return Math.round((a>>16)*k+(b>>16)*t)<<16 |
          Math.round((a>>8&255)*k+(b>>8&255)*t)<<8 |
          Math.round((a&255)*k+(b&255)*t);
+}
+
+// Blend wet gravel into the sward on the existing vertices. Shallow
+// shelves carry pale deposits, cut banks a narrow band of darker silt.
+function sediment(x,z,grass) {
+  const q=channelAt(x,z);
+  if(!q || q.edge>3.6) return grass;
+  const fleck=.5+.28*Math.sin(1.37*x+.61*z)+.22*Math.cos(.56*x-2.44*z);
+  const light=Math.min(1,Math.max(0,.55+q.bed*1.6));
+  const gravel=blendTurf(0x514d40,0xb6a282,light*(.64+.36*fleck));
+  const edge=Math.max(0,q.edge);
+  return blendTurf(gravel,grass,Math.min(1,edge*(.22+.24*fleck)+Math.max(0,q.bed-.16)));
 }
 
 function meadow() {
@@ -179,10 +192,11 @@ function meadow() {
     const garden=fine[j][i]===3;
     const summit=Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60;
     const water=fine[j][i]===5;
+    const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
     const step=fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
-    const bed=water?new Float32Array((nz+1)*(nx+1)):null;
-    if(water) bankMesh.set(j*coords.length+i,{bed,nx,nz});
+    const bed=water||river?new Float32Array((nz+1)*(nx+1)):null;
+    if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
     let prev;
     for(let v=0;v<=nz;v++) {
       const row=[],left=blendTurf(colA,colD,v/nz),right=blendTurf(colB,grass,v/nz);
@@ -194,8 +208,9 @@ function meadow() {
           +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
         // Keep the turf just beneath the terrace flags at the flush exit.
         const under=garden && X<42.1 && Z<6.9;
-        if(water) bed[v*(nx+1)+u]=y;
-        row.push([X,under?y-.024:y,Z,blendTurf(left,right,u/nx)]);
+        if(bed) bed[v*(nx+1)+u]=y;
+        const turf=blendTurf(left,right,u/nx);
+        row.push([X,under?y-.024:y,Z,river?sediment(X,Z,turf):turf]);
       }
       if(prev) for(let u=1;u<=nx;u++) {
         const top=prev[u-1],bottom=row[u];
@@ -209,7 +224,8 @@ function meadow() {
       prev=row;
     }
   }
-  buildRegion(coords);
+  const bankRows=[];
+  buildRegion(coords,bankRows);
   // Seat low plants on the rendered triangles. A separate terrain()
   // sample can miss the coarse, sloping shore by several decimetres.
   function upper(v) {
@@ -223,10 +239,11 @@ function meadow() {
   }
   function renderedGround(x,z) {
     const i=upper(x),j=upper(z);
-    if(fine[j][i] && fine[j][i]!==5) return terrain(x,z);
+    const sample=fine[j][i] && bankMesh.get(j*coords.length+i);
+    if(fine[j][i] && !sample) return terrain(x,z);
     const u=(x-coords[i-1])/(coords[i]-coords[i-1]),v=(z-coords[j-1])/(coords[j]-coords[j-1]);
-    if(fine[j][i]===5) {
-      const {bed,nx,nz}=bankMesh.get(j*coords.length+i);
+    if(sample) {
+      const {bed,nx,nz}=sample;
       const a=Math.min(nx-1,Math.floor(u*nx)),b=Math.min(nz-1,Math.floor(v*nz));
       const s=u*nx-a,t=v*nz-b,k=b*(nx+1)+a;
       return (1-Math.max(s,t))*bed[k]+Math.abs(s-t)*bed[k+(s>t?1:nx+1)]+Math.min(s,t)*bed[k+nx+2];
@@ -236,6 +253,7 @@ function meadow() {
   }
   buildGroundcover(renderedGround);
   buildShore(renderedGround);
+  buildRiverBanks(renderedGround,bankRows);
   surface(0);
   // The distant terrain now has its own mesh. Preserve the old 3 × 260
   // crest samples in the planting sequence so no trees or paths move.

@@ -508,12 +508,13 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
   float speed=race?1.78:.83;
   float s=uv.x-clock*speed;
   float t=uv.y*(race?2.:4.);
-  float bend=noise(vec2(s*.73,t*1.84))-.5;
-  float back=noise(vec2((uv.x-clock*speed*.44)*1.6,t*3.3))-.5;
+  // Eighths keep both sides of each 2048-unit current rebase in phase.
+  float bend=noise(vec2(s*(race?.73:.75),t*1.84))-.5;
+  float back=noise(vec2((uv.x-clock*speed*.44)*(race?1.6:1.625),t*3.3))-.5;
   float eddy=smoothstep(.47,1.,side);
   vec2 q=vec2(s+.14*bend+.21*back,t+.16*bend+.11*eddy*back);
   float crest=noise(q*vec2(4.5,2.8))-.5;
-  float ribbon=noise(q*vec2(1.38,11.))-.5;
+  float ribbon=noise(q*vec2(race?1.38:1.375,11.))-.5;
   float broken=noise(q*vec2(11.,23.))-.5;
   float wake=0.;
   float pulse=0.;
@@ -533,6 +534,15 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
   vec3 shade=mix(vec3(.14,.32,.293),vec3(.49,.64,.698),.21+.62*gloss);
   shade*=1.-.23*eddy;
   shade+=(.178*rough+.103*ribbon+.115*broken*wake)*(1.+front.y*.38);
+  // Gravel stays fixed in world space beneath the drifting surface.
+  // At grazing angles reflection hides the bed. Fade the grain before
+  // it shrinks to a pixel, without another render pass or depth texture.
+  if(!race && side>.27 && dot(view,view)<324.) {
+    float shallow=smoothstep(.27,.78,side)*(1.-gloss)*(1.-smoothstep(5.,18.,length(view)));
+    float grain=noise(p.xz*12.+vec2(crest,bend)*.27);
+    vec3 shingle=mix(vec3(.18,.204,.156),vec3(.55,.49,.35),smoothstep(.21,.79,grain));
+    shade=mix(shade,shingle,.61*shallow);
+  }
   float lace=.42*ribbon+.23*broken+.23*bend+.15*crest;
   float foam=smoothstep(.18,.54,lace+.39*min(1.28,wake)+.055*eddy);
   float capillary=noise(q*vec2(18.,8.)+vec2(.42*clock,.6*bend))-.5;

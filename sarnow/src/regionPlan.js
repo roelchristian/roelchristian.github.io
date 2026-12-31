@@ -112,8 +112,13 @@ for(let e=2340;e<=13604;e+=8){
   const down=fade((e-2340)/6900);
   const bar=Math.sin(e/17+1.7*Math.sin(e/88))*.62+.38*Math.cos(e/32);
   const pool=fade(.42+.58*bar+.52*Math.abs(turn));
-  const radius=3.5+.15*fade((e-2340)/60)+free*(.64*down+.56*Math.sin(e/72)
-    +.23*Math.sin(e/21)-.47*bar);
+  // Ordinary wetted width, using the Bystrytsia as a local analogue
+  // (Bairak 2024, p. 115). Widen on open reaches and pinch at the
+  // terraces. Neither the 1877 sheet nor this model gives gauge data.
+  const open=fade((e-3860)/3480)*(1-.55*fade((e-10400)/2200));
+  const floodplain=fade(.5+.39*Math.sin(e/384)+.22*Math.cos(e/181));
+  const radius=3.5+.15*fade((e-2340)/60)+free*(.1+open*(1.35+1.86*floodplain)
+    +.44*Math.sin(e/72)+.19*Math.sin(e/21)-.39*bar);
   radii.push(radius);
   projected.push(radius*Math.hypot(1,slope));
   depths.push(.85+free*(.31+.12*down+1.08*pool-.85));
@@ -124,6 +129,7 @@ function sample(values,z){
   return values[i]+(t-i)*((values[i+1]??values[i])-values[i]);
 }
 export const riverRadius=z=>sample(radii,z);
+export const riverDepth=z=>sample(depths,z);
 export const halfChannel=z=>sample(projected,z);
 export const riverOffset=z=>sample(offsets,z);
 
@@ -200,7 +206,7 @@ export function regionHeight(x,z,existingHeight) {
     const u=(x-r)/half-offset;
     const t=Math.abs(u)/(1-Math.sign(u)*offset);
     const bed=y+(bank<0?-sample(depths,z)*(1-t*t):
-      Math.min(.78,bank*riverRadius(z)/half*(.34+.34*Math.sign(x-r)*offset)));
+      Math.min(.78,bank*riverRadius(z)/half*(.34+.49*Math.sign(x-r)*offset)));
     h=blend(h,bed,(1-fade((bank-4)/88)));
   }
   // Grade the embankments independently of the incision below the deck.

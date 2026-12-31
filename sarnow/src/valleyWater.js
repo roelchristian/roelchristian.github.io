@@ -27,13 +27,17 @@ export function sections(line,width,id) {
       const pool=.5+.34*bar+.16*Math.cos(.39*p+id);
       const feeder=id===4 || id===7;
       const taper=feeder?Math.min(1,s/(id===4?1570:205)):0;
-      const nominal=width===3?2.45:width*(1-.37*taper);
+      // The nearby Bar averages up to 2 m. Keep the upper brooks tight,
+      // with local expansions on bars and a broader reach below junctions.
+      const nominal=width===3?2.1:width*(1-.46*taper);
       // Preserve the masonry throat and stop logs on the mill pound.
       const mill=id===0 && Z>216?Math.min(1,Math.abs(X+332)/14,Math.abs(X+443)/17):1;
       const mix=id===3?Math.max(0,Math.min(1,(-Z-2240)/100)):0;
       // Below two metres the coarse woodland mesh can bridge a shallow riffle.
       const w=Math.max(2,nominal*(1+mill*(.135*Math.sin(.29*p+1)+.065*Math.sin(1.71*p)-.09*bar)));
-      const depth=nominal*(.064+.125*pool);
+      // Preserve the gravel ford just upstream of the park bridge.
+      const ford=id===0?Math.max(0,1-Math.abs(Z+143)/15):0;
+      const depth=nominal*(.064+.125*pool)*(1-.38*ford*ford);
       points.push([X,Z,y+(h-y)*t]);
       widths.push(w+(7-w)*mix);
       depths.push(depth+(.85-depth)*mix);
@@ -96,20 +100,32 @@ export function channelIndex(lines) {
 }
 export const valleyChannels=reaches.map(([width,line],i)=>sections(line,width,i+3));
 export const watercourse=channelIndex(valleyChannels);
-export function streamStrips() {
-  for(const [line,,widths] of valleyChannels) {
+export function streamStrips(inlets) {
+  for(const [index,channel] of valleyChannels.entries()) {
+    let [line,width,widths,depths]=channel;
+    // Continue the two incoming brooks to the lake on the same clock.
+    // The impounded mill reach keeps its own reflective water and weirs.
+    const inlet=inlets?.[index===1?2:index===4?1:-1];
+    if(inlet) {
+      const [points,,w,d]=inlet;
+      const lip=points.findIndex(([x,z])=>index===1?x>=358:z>=672);
+      line=points.slice(lip,-1).concat(line);
+      widths=w.slice(lip,-1).concat(widths);
+      depths=d.slice(lip,-1).concat(depths);
+    }
     const reverse=line[0][2]<line.at(-1)[2],step=reverse?-1:1;
-    const flow=ribbon();
+    const flow=ribbon(false,width);
     for(let i=reverse?line.length-1:0;i>=0 && i<line.length;i+=step) {
       const [x,z,y]=line[i],p=line[i-step]||line[i],q=line[i+step]||line[i];
       const a=Math.atan2(q[1]-p[1],q[0]-p[0]),r=widths[i]/2+.85;
       if(z===-2340) {
         // The first regional row is transverse to z, not the river axis.
         const half=widths[i]/2*Math.hypot(1,97/380)+.8;
-        flow([x-half,y+.018,z],[x+half,y+.018,z]);
+        flow([x-half,y+.018,z],[x+half,y+.018,z],depths[i],widths[i]);
         continue;
       }
-      flow([x+r*Math.sin(a),y+.015,z-r*Math.cos(a)],[x-r*Math.sin(a),y+.015,z+r*Math.cos(a)]);
+      const h=y+(inlet && i===0?-.01:.015);
+      flow([x+r*Math.sin(a),h,z-r*Math.cos(a)],[x-r*Math.sin(a),h,z+r*Math.cos(a)],depths[i],widths[i]);
     }
   }
 }

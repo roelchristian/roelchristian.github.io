@@ -1,4 +1,5 @@
 import {ribbon} from './current.js';
+import {riverX,halfChannel,riverRadius} from './regionPlan.js';
 import {parkBridge,buildParkBridge,parkDeck} from './parkBridge.js';
 import {valleyChannels,watercourse,streamStrips,sections,channelIndex} from './valleyWater.js';
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
@@ -47,6 +48,11 @@ export function channelAt(x,z) {
   return a;
 }
 export function bank(x,z) {
+  // The idle animation test also runs beside the road to Drohobycz.
+  if(z<=-2340) {
+    const half=halfChannel(z);
+    return (Math.abs(x-riverX(z))-half)*riverRadius(z)/half;
+  }
   return channelAt(x,z)?.edge??Infinity;
 }
 
@@ -75,10 +81,10 @@ export function atSluice(x,z) {
 }
 export function buildBridges() {
   const roll=randomStream(1749);
-  streamStrips();
+  streamStrips(local);
   // Join short cross-sections, sampling the same level as the banks.
-  const flow=ribbon();
-  const [line,,widths]=local[0];
+  const [line,width,widths,depths]=local[0];
+  const flow=ribbon(false,width);
   const start=line.findIndex(([x,z])=>x===reach[0][0] && z===reach[0][1]);
   for(let j=start+1;j<line.length;j++) {
     const [a,b]=line[j-1],[c,d]=line[j],n=Math.ceil(Math.hypot(c-a,d-b)/3);
@@ -93,7 +99,7 @@ export function buildBridges() {
         const Z=z+s*(v+(V-v)*t);
         return [x+s*(u+(U-u)*t),streamLevel(Z)+.015,Z];
       });
-      flow(...row);
+      flow(...row,depths[j-1]*(1-t)+depths[j]*t,2*(r-1.1));
     }
   }
   surface(0);
