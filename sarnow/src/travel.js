@@ -20,7 +20,7 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
-export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
+export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
   if(camera.stair) return;
   const riding=mounted && !survey && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
@@ -35,7 +35,7 @@ export function travel(camera,dt,{f=0,r=0,footPace=1,quick,galloping,touch,surve
     motion.speed=start+clamp(target-start,-22*dt,acceleration*dt);
     speed=(start+motion.speed)/2;
   } else motion.speed=0;
-  const forward=f*scale*(riding && f<0?shortStep:speed);
+  const forward=Math.min(f*scale*(riding && f<0?shortStep:speed),maxStep/(dt||1));
   const right=r*scale*(riding?shortStep:speed);
   const guide=followRoads && riding && forward>0 && depth===null;
   // Slight thumb drift should not disengage the road guide. The lateral

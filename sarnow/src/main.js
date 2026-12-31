@@ -49,6 +49,7 @@ import {peonyView} from './peonies.js';
 import {terrain,ground,views,clamp,onIsland} from './estate.js';
 import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
+import {routeStep} from './mapNav.js';
 import {travel,eyeHeight} from './travel.js';
 import {setLandscape} from './orientation.js';
 import {walkingPads} from './pads.js';
@@ -528,6 +529,7 @@ function step(dt,still) {
   const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
+  if(camera.mapRoute?.auto && (camera.boat || camera.carriage)) camera.mapRoute.auto=false;
   if(coach.step(dt,still,survey||indoors()||camera.boat,dialog.open||plan.open||settingsDialog.open,camera.carriage ? clock.weather : null)) return;
   if(camera.boat) {
     const b=camera.boat, heading=b.yaw;
@@ -540,8 +542,10 @@ function step(dt,still) {
     return;
   }
   const wasInPalace=camera.inPalace;
-  travel(camera,dt,{f,r,footPace:pad.footPace,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,
-    still,followRoads:settings.followRoads,turn:turn || turned},motion);
+  const paused=dialog.open || plan.open || settingsDialog.open || crossingMap || document.hidden;
+  const remaining=routeStep(camera,dt,f || r || turn || turned || survey,paused);
+  travel(camera,dt,{f:remaining?1:f,r,maxStep:remaining || Infinity,footPace:pad.footPace,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,
+    still,followRoads:!remaining && settings.followRoads,turn:turn || turned},motion);
   turned=false;
   updateDoor(camera.inPalace!==wasInPalace);
   updateBoatAction();

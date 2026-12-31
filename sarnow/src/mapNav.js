@@ -36,8 +36,10 @@ export function navigation(camera,status,stop) {
     status.hidden=stop.hidden=true;
     touch();
   }
-  function start(target) {
-    camera.mapRoute=planRoute(camera,target);
+  function start(target,auto=false) {
+    const route=camera.mapRoute=planRoute(camera,target);
+    route.auto=auto && route.points.length>1 && !camera.boat && !camera.carriage;
+    route.context=mode(camera);
     origin=[camera.x,camera.z];
     travelled=0;
     lastMode=mode(camera);
@@ -56,9 +58,9 @@ export function navigation(camera,status,stop) {
     const {points,target}=route;
     const indoor=!!camera.inPalace;
     const distance=Math.hypot(target.x-camera.x,target.z-camera.z);
-    if(distance<(indoor?1.1:4) && !!target.inPalace===indoor &&
+    if(distance<(route.auto ? .16 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
       (!indoor || target.level===palaceLevel(camera.palaceRise))) return end();
-    if(lastMode!==mode(camera)) return start(target);
+    if(lastMode!==mode(camera)) return start(target,route.auto);
     const dx=camera.x-origin[0],dz=camera.z-origin[1];
     if(dx*dx+dz*dz>(indoor?.09:1)) {
       origin=[camera.x,camera.z];
@@ -71,7 +73,7 @@ export function navigation(camera,status,stop) {
         const d=Math.hypot(camera.x-x-u*f,camera.z-z-v*f);
         if(d<best) {best=d;next=i;}
       }
-      if(best>(indoor?1.2:7) && travelled>(indoor?1.4:8)) return start(target);
+      if(best>(indoor?1.2:7) && travelled>(indoor?1.4:8)) return start(target,route.auto);
       if(next) {
         points.splice(0,next,[camera.x,camera.z]);
         touch();
@@ -82,9 +84,49 @@ export function navigation(camera,status,stop) {
       metres=0;
       for(let i=1;i<points.length;i++) metres+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
     }
-    const text=[t(target.label),via[route.via] && t(via[route.via]),Math.ceil(metres)+' m'].filter(Boolean).join(' · ');
+    const text=[route.auto && t('Auto'),t(target.label),via[route.via] && t(via[route.via]),Math.ceil(metres)+' m'].filter(Boolean).join(' · ');
     if(status.textContent!==text) status.textContent=text;
   }
   stop.onclick=end;
   return {start,end,refresh};
+}
+
+// Supply only a heading and a stride limit. Normal movement still handles
+// gait, horse acceleration, doorways, gradients and every collision.
+export function routeStep(camera,dt,manual,paused) {
+  const route=camera.mapRoute;
+  if(!route?.auto) return 0;
+  if(manual || camera.boat || camera.carriage) {
+    route.auto=false;
+    return 0;
+  }
+  if(paused || camera.stair || dt<=0) return 0;
+  const {points}=route;
+  while(points.length>1) {
+    const dx=points[1][0]-camera.x,dz=points[1][1]-camera.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance<.06) {
+      points.shift();
+      camera.mapRevision=(camera.mapRevision||0)+1;
+      route.best=Infinity;
+      route.stalled=0;
+      continue;
+    }
+    const delta=Math.atan2(dx,-dz)-camera.yaw;
+    const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
+    const turn=Math.min(Math.abs(angle),dt*2.8);
+    camera.yaw+=Math.sign(angle)*turn;
+    if(Math.abs(angle)>turn) return 0;
+    if(distance<(route.best??Infinity)-.01) {
+      route.best=distance;
+      route.stalled=0;
+    } else if((route.stalled+=dt)>1.2) {
+      route.auto=false;
+      return 0;
+    }
+    return distance;
+  }
+  // Wait for the map to replan after a threshold or a change of floor.
+  if(mode(camera)===route.context) route.auto=false;
+  return 0;
 }

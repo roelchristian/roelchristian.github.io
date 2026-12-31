@@ -14,6 +14,7 @@ export const controlText={
   'Places':['Miejsca','Orte'],
   'Back to places':['Wróć do miejsc','Zurück zu den Orten'],
   'End route':['Zakończ trasę','Route beenden'],
+  'Own pace':['Własne tempo','Eigenes Tempo'],
   'Show route':['Pokaż trasę','Route anzeigen'],
   'Go there':['Przenieś się','Dorthin'],
   'Go upstairs':['Schodami w górę','Treppe hinauf'],

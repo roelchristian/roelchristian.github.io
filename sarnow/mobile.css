@@ -158,6 +158,11 @@ body[data-map-size=expanded] #minimap { width:clamp(155px,16vw,218px) }
   pointer-events:auto; box-shadow:0 2px 10px #182e2830 }
 #map-options { margin:8px 0 18px; color:var(--text2) }
 #map-options .setting-language { margin-bottom:6px; font-weight:500 }
+#plan #route-pace { bottom:auto; top:8px; right:50%; transform:translateX(50%); min-height:44px;
+  padding:6px 14px; color:var(--teal); font-size:14px; font-weight:600 }
+#plan #route-pace[hidden],#plan.chosen #route-pace { display:none }
+#destination-card div { flex-wrap:wrap }
+#destination-card div button { padding:5px; overflow-wrap:normal }
 #end-route { color:var(--teal); font-size:13px; font-weight:600; min-height:44px }
 #destination-card { padding:15px; overflow:auto }
 #destination-card strong,#destination-card small { display:block; overflow-wrap:anywhere }

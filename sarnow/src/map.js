@@ -1105,6 +1105,7 @@ export function estateMap(camera,go,resetInput,depart) {
     card.querySelector('strong').textContent=nameOf(v);
     card.querySelector('small').textContent=[v.floor?t(v.floor):t(region(i).replace(/^./,c=>c.toUpperCase())), Math.round(distance(camera,v))+' m'].join(' · ');
     $('#route-to').hidden=!!v.y;
+    $('#auto-route').hidden=!!v.y || !!camera.boat || !!camera.carriage || lastSurvey;
     preview=null;
     if(v.inPalace && (!camera.inPalace || palaceLevel(camera.palaceRise)!==v.level)) {
       const view={...v,isFloorPreview:true};
@@ -1122,8 +1123,24 @@ export function estateMap(camera,go,resetInput,depart) {
     list.scrollTop=scroll;
   };
   $('#travel-to').onclick=()=>visit(selected);
-  $('#route-to').onclick=()=>{
-    start(destinations[selected]);
+  const pace=$('#route-pace');
+  function updatePace() {
+    const route=camera.mapRoute;
+    const hidden=!route || !!camera.boat || !!camera.carriage || !!lastSurvey || route.via==='bearing';
+    if(pace.hidden!==hidden) pace.hidden=hidden;
+    if(!pace.hidden) {
+      const label=t(route.auto?'Own pace':'Automatic');
+      if(pace.textContent!==label) pace.textContent=label;
+    }
+  }
+  pace.onclick=()=>{
+    const route=camera.mapRoute;
+    if(!route) return;
+    start(route.target,!route.auto);
+    plan.close();
+  };
+  $('#route-to').onclick=$('#auto-route').onclick=e=>{
+    start(destinations[selected],e.currentTarget.id==='auto-route');
     plan.close();
   };
   plan.addEventListener('close',()=>{clearChoice(false);drawer(false);});
@@ -1235,6 +1252,7 @@ export function estateMap(camera,go,resetInput,depart) {
   }
   function open(name) {
     resetInput();
+    updatePace();
     plan.showModal();
     show(name);
   }
@@ -1475,6 +1493,7 @@ export function estateMap(camera,go,resetInput,depart) {
   let lakeFrozen=false;
   function update(survey) {
     refreshRoute();
+    if(plan.open) updatePace();
     if(nightMap!==!!camera.mapNight) {
       nightMap=!!camera.mapNight;
       previous='';
