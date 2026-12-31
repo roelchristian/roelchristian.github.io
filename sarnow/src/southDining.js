@@ -2,20 +2,21 @@ import {drop,swag} from './looms.js';
 // Plate XXXII, 4 and 5. Ten guests along each side, leaving both ends
 // clear of the doors from the anteroom and the two serving pantries.
 import {suite} from './southFittings.js';
-import {cover,posy} from './salons.js';
+import {cover,posy,linen,compote,decanters} from './salons.js';
 
 export const dining=suite(true);
 const {place,detail,lamp,rug}=dining;
 const damask=0xfff8e5, oak=0x674638, gilt=0xb39262, silver=0xc5ccce;
 const e=5.31,s=15.675;
-place(e,s,'S',2.08,7.6,({B,use},w,d)=>{
+place(e,s,'S',2.08,7.6,(f,w,d)=>{
+  const {B,use}=f;
   for(const i of [-1,1]) for(const j of [-3.48,0,3.48]) {
-    B(.86*i,j,0,.119,.119,.735,oak);
+    B(.86*i,j,0,.119,.119,.741,oak);
     B(.86*i,j,.079,.151,.151,.076,0x483329);
   }
+  linen(f,w,d,true);
+  for(const side of [-1,1]) compote(f,side*3.02,.828);
   use(123);
-  B(0,0,.423,w,d,.399,damask);
-  B(0,0,.474,w+.005,d+.005,.026,0xddd0b8);
   B(0,0,.822,.44,7.52,.006,0x9b8974);
   for(const i of [-1,1]) B(.188*i,0,.828,.012,7.52,.003,gilt);
 });
@@ -24,7 +25,7 @@ for(const side of [-1,1]) {
   for(let j=0;j<10;j++) {
     const south=s+(j-4.5)*.76;
     place(e+side*1.39,south,side>0?'W':'E',.517,.517,'chair',0x67423a,'morocco');
-    detail(e+side*.782,south,side>0?'E':'W',cover);
+    detail(e+side*.782,south,side>0?'E':'W',f=>cover(f,true));
   }
   lamp(e,s+side*1.93,true);
   detail(e,s+side*1.93,'S',({R,B,use})=>{
@@ -44,8 +45,11 @@ detail(e,s,'S',f=>posy(f,.828));
 place(2.26,11.02,'E',.96,.98,'stove',0xeeddb3);
 for(const y of [13.14,18.79]) {
   place(1.988,y,'E',2.24,.722,'chest',oak);
-  place(1.56,y,'E',1.84,.08,'picture',y<15?'palace':0x55706a);
-  detail(1.988,y,'E',({R,B,use})=>{
+  if(y<15) place(1.56,y,'E',1.84,.08,'picture','palace');
+  else detail(1.988,y,'E',plateDresser);
+  detail(1.988,y,'E',f=>{
+    const {R,B,use}=f;
+    if(y<15) return decanters(f,.95);
     use(69);
     B(0,0,.95,1.28,.462,.034,silver);
     for(const x of [-.37,.37]) {
@@ -68,6 +72,41 @@ for(const y of [11.95,15.42,19]) detail(8.99,y,'W',({B,p,use})=>{
   B(0,0,4.775,2.72,.207,.076,gilt);
   swag(p,use,2.61,.099,4.78,.275,0x705953,'rep');
 });
+
+// The dresser grows out of the existing base. Its shallow gallery leaves
+// the whole front of the slab available for the two covered dishes.
+function plateDresser({B,R,use}) {
+  B(0,-.309,.95,2.18,.07,1.75,0x402b23);
+  for(const i of [-1,1]) {
+    B(i*1.045,-.174,.95,.082,.265,1.726,oak);
+    R(i*1.043,-.042,.95,.068,.112,.048,oak);
+    R(i*1.043,-.042,1.062,.042,1.492,.035,0x885437);
+    R(i*1.043,-.042,2.554,.042,.094,.082,gilt);
+    R(i*1.043,-.148,2.792,.073,.15,.017,oak);
+  }
+  B(0,-.174,2.648,2.242,.342,.081,oak);
+  B(0,-.174,2.729,2.308,.364,.063,0x906040);
+  for(const y of [1.448,2.032]) {
+    use(61);
+    B(0,-.143,y,2.013,.287,.049,oak);
+    B(0,.004,y+.009,2,.013,.012,gilt);
+    use(0);
+    for(let j=-3;j<=3;j++) {
+      const x=j*.277,h=y+.049;
+      if((j===0 || Math.abs(j)===3) && y>2) {
+        R(x,-.137,h,.068,.162,.12,0xf2e9d4);
+        R(x,-.137,h+.162,.12,.119,.056,0x284758);
+        R(x,-.137,h+.281,.056,.067,.077,damask);
+        R(x,-.137,h+.348,.077,.012,.077,gilt);
+      } else {
+        for(let k=0;k<3+(j&1);k++) {
+          R(x,-.134,h+k*.039,.083,.033,.117,damask,12);
+          R(x,-.134,h+k*.039+.033,.117,.006,.117,0x284758,12);
+        }
+      }
+    }
+  }
+}
 
 // Marble slab for dishing up, plate racks, salvers, and a hot cupboard.
 // The pantry door at 3.43 leads straight to the turn from C.

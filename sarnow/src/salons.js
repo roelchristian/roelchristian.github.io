@@ -173,25 +173,118 @@ function tea({R,p}) {
   teaService({p});
 }
 
-export function cover({B,R}) {
+// Local +z faces the diner. The raised rim, gilt line and recessed well
+// share edges so the porcelain stays legible at a grazing angle.
+export function cover(f,formal=false) {
+  const {B,R,p}=f, enamel=formal?0x284758:0x42644e;
   use(0);
-  R(0,0,.822,.099,.028,.144,0xc7bfa5,16);
-  R(0,0,.85,.144,.008,.144,gilt,16);
-  R(0,0,.858,.136,.005,.136,0xfff8ea,16);
-  B(0,0,.863,.09,.188,.021,ivory);
+  R(0,0,.822,.091,.026,.141,0xcabfa8,16);
+  R(0,0,.848,.141,.004,.141,gilt,16);
+  R(0,0,.852,.135,.002,.135,enamel,16);
+  R(0,0,.854,.123,.002,.123,0xfff9ec,16);
+  use(123);
+  if(formal) {
+    // Pleats meeting at a crown, folded back over the foot.
+    for(let i=0;i<8;i++){
+      const a=i*TAU/8,b=(i+1)*TAU/8;
+      const foot=t=>p(.093*Math.cos(t),.078*Math.sin(t),.856);
+      const peak=(t,j)=>p(.047*Math.cos(t),.047*Math.sin(t),j%2?.953:1.018);
+      const v=peak(a,i),u=peak(b,i+1);
+      quad(foot(a),foot(b),u,v,i%2?ivory:0xfffcf0);
+      tri(v,u,p(0,0,.914),0xdacbb2);
+    }
+  } else {
+    B(0,0,.856,.109,.182,.016,ivory);
+    B(.009,0,.872,.083,.18,.009,0xfff9ec);
+    B(.009,.062,.881,.083,.009,.002,enamel);
+  }
   use(69);
-  for(const i of sides) B(i*.19,0,.822,.022,.219,.009,0xb4af9c);
-  R(.144,-.205,.822,.036,.084,.009,0xb2b7ac,7);
-  R(.144,-.205,.906,.016,.073,.043,0xb2b7ac,9);
+  const silver=0xc7c7bd;
+  for(const x of formal?[-.218,-.174]:[-.174]) {
+    B(x,.036,.822,.017,.146,.008,silver);
+    B(x,-.048,.822,.029,.024,.009,silver);
+    for(let i=-1;i<=1;i++) B(x+i*.011,-.085,.824,.005,.05,.004,silver);
+  }
+  B(.178,.066,.822,.021,.104,.014,ivory);
+  B(.174,-.049,.824,.022,.127,.006,silver);
+  if(formal) {
+    B(.223,.034,.822,.016,.162,.009,silver);
+    R(.223,-.072,.822,.015,.012,.025,silver,8);
+  }
+  goblet(f,.112,-.212,.822,false);
+  if(formal) goblet(f,.211,-.171,.822,true);
 }
 
-function dining({B},w,d) {
+function goblet({R},x,z,h,wine) {
+  use(69);
+  R(x,z,h,.033,.007,.009,0xd2d8d3,8);
+  R(x,z,h+.007,.006,.065,.005,0xbac9c8,6);
+  R(x,z,h+.072,.012,.036,.039,wine?0x78363b:0x99b3b5,8);
+  R(x,z,h+.108,.039,wine?.025:.048,.034,0xdbe5df,8);
+}
+
+// The cloth hangs free of the rails. Work round the four edges in order
+// so that adjoining falls meet even where the corners hang lower.
+export function linen({p,B},w,d,formal) {
+  use(61);
+  B(0,0,.741,w-.024,d-.024,.068,dark);
+  use(123);
+  B(0,0,.809,w,d,.013,0xfffaec);
+  for(const i of sides) for(const long of [true,false]) {
+    const n=Math.ceil((long?d:w)/.085);
+    function edge(j) {
+      const t=2*j/n-1,corner=Math.pow(Math.abs(t),14);
+      const fold=(.016+.012*Math.sin(j*1.65)+.006*Math.sin(j*.49))*(1-corner)+.023*corner;
+      const hem=(formal?.48:.523)-.119*corner+.005*Math.sin(j*Math.PI*6/n);
+      const pt=(a,h)=>long?p(i*(w/2+a),i*t*(d/2+a*corner),h):p(-i*t*(w/2+a*corner),i*(d/2+a),h);
+      return [pt(0,.822),pt(fold*.84,hem+.054),pt(fold*.89,hem+.037),pt(fold,hem)];
+    }
+    let prev=edge(0);
+    for(let j=1;j<=n;j++){
+      const next=edge(j);
+      for(let k=0;k<3;k++) quad(prev[k],next[k],next[k+1],prev[k+1],k===1?(formal?0xc3ab7d:0x93a085):ivory);
+      prev=next;
+    }
+  }
+}
+
+export function compote({R},z,h) {
+  use(69);
+  R(0,z,h,.103,.028,.05,gilt);
+  R(0,z,h+.028,.047,.095,.023,gilt);
+  R(0,z,h+.123,.061,.076,.183,0xe0d8be,16);
+  R(0,z,h+.199,.185,.012,.185,gilt,16);
+  use(0);
+  for(let i=0;i<10;i++) {
+    const r=i<7?.121:.05,x=r*Math.cos(i*2.69),y=z+r*Math.sin(i*2.69);
+    const b=h+(i<7?.211:.273),c=[0x983f32,0xdca354,0x91a151][i%3];
+    R(x,y,b,.022,.046,.049,c,7);
+    R(x,y,b+.046,.049,.041,.021,c,7);
+    R(x,y,b+.087,.004,.016,.003,dark,5);
+  }
+}
+
+export function decanters(f,h) {
+  const {B,R}=f;
+  use(69);
+  B(0,0,h,1.25,.465,.021,0xbead91);
+  B(0,0,h+.021,1.21,.425,.005,0x80908b);
+  for(const i of sides) {
+    const x=i*.157,b=h+.026;
+    R(x,0,b,.085,.153,.095,i<0?0x693039:0xb88646,12);
+    R(x,0,b+.153,.095,.074,.026,0xb9cbc8,12);
+    R(x,0,b+.227,.026,.078,.036,0xdbe5de);
+    R(x,0,b+.305,.022,.039,.049,0x9bacac,8);
+    R(x,0,b+.344,.049,.036,.019,0xe8ece1,8);
+    for(const z of [-.083,.083]) for(const a of [.36,.49]) goblet(f,i*a,z,b,false);
+  }
+}
+function dining(f,w,d) {
+  const {B}=f;
   use(61);
   for(const i of sides) for(const j of sides) B(i*.706,j*2,0,.117,.119,.769,walnut);
-  B(0,0,.691,w,d,.104,dark);
-  use(0);
-  B(0,0,.484,w+.025,d+.025,.338,ivory);
-  B(0,0,.532,w+.029,d+.029,.026,0xdac49b);
+  linen(f,w+.025,d+.025,false);
+  compote(f,0,.822);
   for(const i of sides) {
     cover(frame(-5.19,22.6+i*2.06,i>0?'S':'N'));
     for(let j=-2;j<=2;j++) cover(frame(-5.19+i*.626,22.6+.912*j,i>0?'E':'W'));
@@ -203,7 +296,7 @@ function dining({B},w,d) {
     use(0);
     R(0,0,1.141,.026,.213,.026,ivory,8);
   }
-  posy(frame(-5.19,22.6),.822);
+
 }
 
 function folded({B},x,z,y,w,d,n) {
@@ -310,6 +403,25 @@ export function buildSalons() {
   pendant(-5.19,22.6,8);
   pendant(7.47,24.646,3);
   // Porcelain stacked on the sideboard, papers between the court windows.
+  const sideboard=frame(-5.19,27.19,'N');
+  decanters(sideboard,1.017);
+  for(const i of sides) {
+    const {B,R}=sideboard;
+    use(61);
+    const x=i*.792;
+    B(x,0,1.017,.24,.32,.051,walnut);
+    use(0);
+    for(let j=0;j<4;j++) {
+      B(x,.005*(j%2),1.068+.038*j,.213,.292,.037,ivory);
+      B(x,.152+.005*(j%2),1.084+.038*j,.197,.004,.005,0xb8a481);
+    }
+    use(69);
+    R(i*1.463,0,1.017,.092,.038,.061,gilt);
+    R(i*1.463,0,1.055,.048,.193,.108,0xbabcb3);
+    R(i*1.463,0,1.248,.108,.032,.112,gilt);
+    R(i*1.463,0,1.28,.094,.005,.094,0x515248);
+  }
+  use(0);
   for(const e of [-6.309,-4.071]) {
     const {R}=frame(e,27.19);
     for(let j=0;j<6;j++) R(0,0,1.017+j*.038,.124,.037,.161,ivory,16);
