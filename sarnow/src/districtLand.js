@@ -1,8 +1,13 @@
 // Plate I. The outer sheet runs across the watersheds, independently of
 // the roads. Preserve a margin beyond every road and both railway ends.
-import {districtRoutes,districtRail,districtSites,districtRivers,districtBridges} from './districtPlan.js';
+import {districtRoutes,districtRail,districtSites,northSites,districtRivers,districtBridges} from './districtPlan.js';
 import {riverLevel,railLevel,riverX,halfChannel} from './regionPlan.js';
-export const districtBoundary=[[-5930,2800],[-6000,1000],[-5830,-1600],[-5990,-4220],[-5900,-6600],[-6000,-8350],[-5850,-11400],[-5920,-13260],[-3400,-13500],[410,-13420],[3120,-13600],[3400,-13600],[5400,-13580],[6650,-13500],[6800,-10600],[6610,-7600],[6790,-4700],[6630,-1600],[6770,2400],[6090,3110],[4150,3210],[2710,3130],[620,3240],[-1490,3180],[-4020,3250],[-5930,2800]];
+export const districtBoundary=[[-12280,2970],[-12420,540],[-12340,-3640],[-12450,-7950],
+  [-12320,-11600],[-12300,-14210],[-12040,-17190],[-8180,-17320],[-4230,-17200],
+  [-630,-17340],[2130,-17300],[2800,-15700],[3400,-13600],[5400,-13580],
+  [6650,-13500],[6800,-10600],[6610,-7600],[6790,-4700],[6630,-1600],[6770,2400],
+  [6090,3110],[4150,3210],[2710,3130],[620,3240],[-1490,3180],[-4020,3250],
+  [-6890,3120],[-9750,3220],[-12280,2970]];
 export function districtEdge(x,z){
   let inside=false,d=Infinity;
   for(let i=1;i<districtBoundary.length;i++){
@@ -14,7 +19,7 @@ export function districtEdge(x,z){
   return (inside?1:-1)*Math.sqrt(d);
 }
 export const districtInside=(x,z)=>Math.abs(x)<5600&&z<3000&&z> -13250||districtEdge(x,z)>0;
-const sites=Object.values(districtSites),cells=new Map(),empty=[];
+const sites=[...Object.values(districtSites),...Object.values(northSites),[-5100,-15100],[-10500,-2750]],cells=new Map(),empty=[];
 const key=(x,z)=>Math.floor(x/96)*512+Math.floor(z/96);
 const fade=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
 function register(path,width,kind){
@@ -44,6 +49,7 @@ export function districtClearance(x,z,pad){
   return false;
 }
 export function villageNear(x,z,r){
+  if(r>=145 && stationPad(x,z)>0)return true;
   for(const [a,b] of sites)if(Math.abs(x-a)<r&&Math.abs(z-b)<r)return true;
   return false;
 }
@@ -58,12 +64,22 @@ export function crossingAt(x,z){
   }
 }
 export const barLevel=z=>z< -7000?riverLevel(10600)+.004*(z+10600):-45+(z+6320)*.0048;
-export const districtRailHeight=(x,z)=>x<2620?railLevel(2620)+Math.max(0,z+13117)*.003:x>5260?railLevel(5260)-.002*(x-5260):railLevel(x);
+// Level station yards, with long vertical transitions between the two valleys.
+export function districtRailHeight(x,z){
+  if(x>=2620)return x>5260?railLevel(5260)-.002*(x-5260):railLevel(x);
+  return railLevel(2620)-10*fade((2620-x)/6300)+38*fade((z+14900)/11500)*fade(-x/2000);
+}
+function stationPad(x,z){
+  if(x> -4700)return 0;
+  const along=x< -9000?z+2750:x+5100,across=x< -9000?x+10500:z+15100;
+  return fade((370-Math.abs(along))/125)*fade((224-Math.abs(across-22))/164);
+}
 // Local datums in metres. The tributary descends quickly over the
 // southern lip, then joins the Bar at its exact water level.
 export function streamLevel(reach,x,z){
   if(reach===3)return barLevel(-2700)+.067*(3270-x)+22*fade((3220-x)/290);
-  if(reach===4)return -30+.00485*(z+5740);
+  if(reach===4)return -30+.00485*(z+5740)+.00195*Math.max(0,-z-10700);
+  if(reach===5)return -34+.0025*(z+4150);
   return barLevel(z);
 }
 export function bridgeLevel(b){
@@ -96,7 +112,7 @@ function contourHeight(x,z,h){
   const ridge=fade((x-3920)/2060);
   const basin=-11+.005*z+ripple+ridge*(71+16*Math.sin(z/535+x/314));
   h+=(basin-h)*south;
-  const north=fade((-x-1700)/1780)*fade((-z-850)/2250);
+  const north=fade((-x-1700)/1780)*Math.max(fade((-z-850)/2250),fade((-x-4700)/1650));
   h+=(-9+z*.004+ripple-h)*north;
   // 1880 spot heights relative to Bronica (292 m, local y ≈ -25).
   // Interpolate the watershed, leaving the inhabited valley floors alone.
@@ -136,7 +152,7 @@ function contourHeight(x,z,h){
     if(creek<d){d=creek;w=3.4;}
   }
   // Maintain a continuous track bed up to the bridge abutment.
-  if(reach===4 && rail<55**2){
+  if(reach>=4 && rail<55**2){
     const ballast=fade((55-Math.sqrt(rail))/49)*fade((Math.sqrt(d)-w/2)/9);
     h+=(districtRailHeight(x,z)-h)*ballast;
   }
@@ -148,7 +164,13 @@ function contourHeight(x,z,h){
     if(along< -3||b.rail)continue;
     h+=(bridgeLevel(b)-h)*fade((along+3)/3)*fade((100-along)/92)*fade((26-Math.abs(u*b.dz-v*b.dx))/20)*fade((Math.sqrt(d)-w/2)/2);
   }
-  if(!grading)return h;
+  // The Sambor road and the railway share a level crossing west of
+  // Kranzberg. Carry the embankment under both approach ramps.
+  const crossing=x< -10150 && Math.abs(z+1970)<450?
+    fade((335-Math.abs(x+10500))/300)*fade((450-Math.abs(z+1970))/200):0;
+  const pad=Math.max(crossing,stationPad(x,z));
+  if(pad)h+=(districtRailHeight(x,z)-h)*pad;
+  if(!grading||pad===1)return h;
   let nearest=76**2,best;
   for(const s of cells.get(key(x,z))??empty){
     if(s.kind!==0)continue;

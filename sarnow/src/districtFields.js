@@ -4,7 +4,7 @@ import {forestWorkBlocked,inCzertyz} from './czertyz.js';
 // of crops, hay and pasture. Lots, orchard rows and wayside objects are
 // interpretations, not individual parcels taken from a cadastral survey.
 import {register as nearby} from './exteriorDetail.js';
-import {districtRoutes,districtSites} from './districtPlan.js';
+import {districtRoutes,districtSites,northSites,northRoadStart} from './districtPlan.js';
 import {districtClearance,districtInside,villageNear} from './districtLand.js';
 import {roadX,riverX} from './regionPlan.js';
 import {inWoods} from './forestPlan.js';
@@ -16,7 +16,7 @@ const fields=new Map(),obstacles=new Map(),markers=[],work=[];
 const key=(i,j)=>i*512+j;
 const random=randomStream(18850907);
 const between=(a,b)=>a+(b-a)*random();
-const sites=Object.values(districtSites);
+const sites=[...Object.values(districtSites),...Object.values(northSites)];
 const linear=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 function inside(plot,x,z){
   if(x<plot.minX||x>plot.maxX||z<plot.minZ||z>plot.maxZ)return false;
@@ -66,6 +66,9 @@ export function districtFieldBlocked(x,z,mounted=false){
 // forks. Leave their approaches unplanted, including room for turning.
 const forks=[[-2620,2820],[2773,1862],[2764,-1979]];
 function clear(x,z,setback=17){
+  // Includes sidings, goods roads and approaches beyond the switches.
+  if(Math.abs(x+5100)<435&&Math.abs(z+15100)<105||
+     Math.abs(x+10500)<105&&Math.abs(z+2750)<435)return false;
   if(Math.max(Math.abs(x),Math.abs(z))<2050||villageNear(x,z,216)||
     !districtInside(x,z)||districtClearance(x,z,setback)||inCzertyz(x,z)||inWoods(x,z))return false;
   if(z< -2250&&(Math.abs(x-roadX(z))<300||Math.abs(x-riverX(z))<65))return false;
@@ -152,7 +155,7 @@ function strips(id,start,end,depth,grass){
       const [x,z]=p(span*.5,near);
       if(!clear(x,z))continue;
       let kind=random()<grass?'meadow':random()<.34?'garden':'grain';
-      if(districtFruit.length<155&&random()<.19&&sites.some(([m,n])=>(m-x)**2+(n-z)**2<765**2))kind='orchard';
+      if(districtFruit.length<(id<7?155:208)&&random()<.19&&sites.some(([m,n])=>(m-x)**2+(n-z)**2<765**2))kind='orchard';
       const palette=palettes[kind];
       let ink=palette[Math.floor(random()*palette.length)];
       // In the lower valley the blue byte encodes the furrow angle.
@@ -178,6 +181,21 @@ strips(3,171,428,201,.29);
 strips(5,4,282,291,.14);
 strips(5,290,515,203,.25);
 strips(6,39,160,132,.32);
+
+// Moist pastures north of Nowoszyce and below Prusy, long arable
+// strips around Wola Jakubowa and finer market plots at Dobrowlany.
+// Keep the grain running inland from the road and leave the banks free.
+// Bound the new harvest meshes independently of the length of each road.
+for(const [id,start,end,depth,grass] of [
+  [7,0,98,178,.31],[7,98,186,122,.79],[7,186,Infinity,210,.29],
+  [8,4,275,238,.24],[8,275,Infinity,156,.36],
+  [9,0,162,145,.66],[9,162,Infinity,198,.33],
+  [10,9,Infinity,184,.38]
+]){
+  const before=work.length;
+  strips(northRoadStart+id-7,start,end,depth,grass);
+  if(work.length>before+6)work.length=before+6;
+}
 
 // The Sarnów lane lies inside the upper-valley parcel mask. Keep its
 // surveyed strips and their furrow directions. A small orchard occupies

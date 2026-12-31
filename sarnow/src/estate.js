@@ -7,6 +7,7 @@ import {addProspects} from "./prospects.js";
 import {pondWater,pondBed} from './ponds.js';
 import {demesne,boundaryBlocked} from './demesne.js';
 import {bankDepth} from './demesneBank.js';
+import {northStationViews,northStationBlocked} from './northStations.js';
 import {yardBlocked} from './districtYards.js';
 import {districtFieldBlocked} from './districtFields.js';
 import {surveyDistrict,districtHeight,districtWet,crossingAt,bridgeLevel} from './districtLand.js';
@@ -371,7 +372,7 @@ export function wadeDepth(x,z) {
 export function canStand(x,z,mounted=false) {
   if(onStage(x,z)) return !mounted;
   if(crossingAt(x,z))return true;
-  if(northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
+  if(northStationBlocked(x,z)||northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
   if(!mounted && (churchOutside(x,z)||serviceExteriorStep(x,z))) return true;
   if(Math.abs(x-CASTLE.x)<35 && Math.abs(z-CASTLE.z)<35) {
     if(blockedRuin(x,z,mounted)) return false;
@@ -499,7 +500,7 @@ export const views=[
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
-  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,
+  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
     x:-95.1,z:21,yaw:-1.29,pitch:-.19}
 ];

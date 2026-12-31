@@ -13,6 +13,7 @@ import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCr
 import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails,villagePlots,villageWell} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
+import {northStationViews,northStationRails,northStationBuildings,northStationAprons} from './northStations.js';
 import {districtBoundary,districtInside} from './districtLand.js';
 import {districtViews,villages} from './districtVillages.js';
 import {districtYards} from './districtYards.js';
@@ -106,13 +107,13 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews].map(v=>views.indexOf(v));
+const outer=[...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews].map(v=>views.indexOf(v));
 // The map and the walking limits use the same Plate I outline, in metres.
 // A little margin at the edges leaves room for the broken survey line.
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
 const north=Math.min(...xs),south=Math.max(...xs),east=Math.min(...zs),west=Math.max(...zs);
 const airIds=views.flatMap((v,i)=>v.aerial?[i]:[]);
-const districtPins=[0,...districtViews.map(v=>views.indexOf(v)),views.indexOf(eastViews[0]),
+const districtPins=[0,...northStationViews.map(v=>views.indexOf(v)),...districtViews.map(v=>views.indexOf(v)),views.indexOf(eastViews[0]),
   views.indexOf(townViews[0]),views.indexOf(stationViews[0]),views.indexOf(lowerViews[1])];
 export const areas={
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer,...airIds]},
@@ -147,7 +148,7 @@ export function visibleViews(centre,width,height) {
 const ridgeNames=[['Nad Kińskim',...czertyzSites.nadKinskim],['Hołoka',...czertyzSites.holoka]];
 export function areaTitle({x,z},span,index) {
   if(span>=4200) return 'Regional';
-  for(const village of districtViews)
+  for(const village of [...districtViews,...northStationViews])
     if((village.x-x)**2+(village.z-z)**2<470**2) return village.label;
   if(x< -1700) {
     if((x-forester[0])**2+(z-forester[1])**2<17**2) return 'Forester’s cottage';
@@ -215,7 +216,7 @@ export function nearest(point) {
 const airNames=['Aerial','Z lotu ptaka','Luftansicht'];
 const localAir=labels=>labels[({pl:1,de:2})[document.documentElement.lang]??0];
 const aerialQuery=q=>airNames.some(name=>normalise(name)===normalise(q));
-const region=i=>views[i]?.aerial?'aerial':districtViews.includes(views[i])?'regional':views[i]?.z<-10000?'Drohobycz':eastViews.includes(views[i])?'regional':lowerViews.includes(views[i])?'lower valley':outer.includes(i)?((growthViews.includes(views[i])||edgeViews.includes(views[i]))?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
+const region=i=>views[i]?.aerial?'aerial':(districtViews.includes(views[i])||northStationViews.includes(views[i]))?'regional':views[i]?.z<-10000?'Drohobycz':eastViews.includes(views[i])?'regional':lowerViews.includes(views[i])?'lower valley':outer.includes(i)?((growthViews.includes(views[i])||edgeViews.includes(views[i]))?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
 const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
 export function matches(query) {
   if(aerialQuery(query)) return airIds.slice();
@@ -1196,6 +1197,10 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     ctx.restore();
   }
   if(country) {
+    if(scale>.18) {
+      for(const [x,z,a,b] of northStationAprons)if(here(x,z,a+b))rect(x-a/2,z-b/2,a,b,gravel,gravel);
+      for(const path of northStationRails)if(here(...path[0],400))line(path,wall,1.25);
+    }
     drawRailway(ctx,centre,scale);
     // Working tracks terminate in the forest. Keep them distinct from
     // the continuous district road shared by the inset and route planner.
@@ -1208,6 +1213,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       const [x,z]=forester;
       if(here(x,z,6)) rect(x-3.5,z-2.6,7,5.2,house);
     }
+    for(const [x,z,a,b] of northStationBuildings)if(here(x,z,a+b))rect(x-a/2,z-b/2,a,b,roof,wall);
     for(const [i,village] of villages.entries()){
       if(!here(village.x,village.z,218))continue;
       const {beds,rails,objects}=districtYards[i];
@@ -2150,8 +2156,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       }
       // Place names along the visible reach. The upper Bar is called
       // Zbór at Nahujowice. Keep the tributaries off the regional sheet.
-      const streams=scale>.09?[['Zbór',0],['Bar',0],['Tyśmienica',2],['Hryszne',3],['Trudnica',4]]:
-        [['Bar',0],['Tyśmienica',2]];
+      const streams=scale>.09?[['Zbór',0],['Bar',0],['Tyśmienica',2],['Hryszne',3],['Trudnica',4],['Bystrzyca',5]]:
+        [['Bar',0],['Tyśmienica',2],['Bystrzyca',5]];
       for(const [name,i] of streams) {
         const river=districtRivers[i]?.[0];
         if(!river)continue;

@@ -73,7 +73,7 @@ test('All district coach connections are reversible, traversable and meet their 
   }
 });
 test('Bridge decks sit above the channels and district approaches retain their grades',()=>{
-  assert.equal(districtBridges.length,9);
+  assert.equal(districtBridges.length,12);
   for(const b of districtBridges){
     assert.equal(ground(b.x,b.z),bridgeLevel(b));
     assert.ok(terrain(b.x,b.z)<bridgeLevel(b)-1);

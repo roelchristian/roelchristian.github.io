@@ -1,10 +1,11 @@
+import {northStationViews} from './northStations.js';
 import {districtViews} from './districtVillages.js';
 import {planRoute} from './mapRoutes.js';
 import {ground} from './estate.js';
 import {boardingPoints as stages,carriagePoint,boardingRadius,coachSpan,lakeSpan,roadLoad,roadSpeed} from './carriage.js';
 import {t} from './i18n.js';
 
-const names=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn',...districtViews.map(v=>v.label)];
+const names=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn',...[...districtViews,...northStationViews].map(v=>v.label)];
 export const stops=stages.map((s,i)=>({...carriagePoint(s,1),label:names[i],carriageStop:true}));
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function travelSpeed(camera,mode) {

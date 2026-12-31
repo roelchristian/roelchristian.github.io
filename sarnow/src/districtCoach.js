@@ -1,10 +1,17 @@
 // Preserve the original post-road chainage. Give each unordered pair of
 // district stops a separate interval so the map, axles and driver can
 // sample different journeys concurrently, including a parked carriage.
-import {districtRoutes,districtSites} from './districtPlan.js';
+import {districtRoutes,coachSites} from './districtPlan.js';
 import {valleyRoads} from './valleyPlan.js';
 import {townRoads} from './drohobyczPlan.js';
-const sites=Object.values(districtSites),stride=65536;
+const sites=coachSites,stride=65536;
+// Avoid scanning every road for each axle while a carriage is waiting.
+const approaches=sites.map(p=>{
+  const [line]=districtRoutes.find(([path])=>path.some(a=>a[0]===p[0]&&a[1]===p[1]));
+  const k=line.findIndex(a=>a[0]===p[0]&&a[1]===p[1]);
+  const [x,z]=line[k-1]||p,[a,b]=line[k+1]||p,d=Math.hypot(a-x,b-z);
+  return [(a-x)/d,(b-z)/d];
+});
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const villageStops=sites.map((_,i)=>stride*(i+1));
 const key=p=>p.map(x=>Math.round(x*100)).join('/');
@@ -117,29 +124,43 @@ export function measureCoach(path,base,stops,turns=junctions){
     const f=(d-s[i])/(s[j]-s[i]);
     return [points[i][0]*(1-f)+points[j][0]*f,points[i][1]*(1-f)+points[j][1]*f];
   }
-  return {sample,halts,end:s.at(-1),woodland};
+  return {sample,halts,end:s.at(-1),woodland,estimatedBytes:points.length*160+halts.length*96+1024};
 }
 export function districtCoach(spine,stops,boarding){
   const trips=new Map();
-  let shortest;
+  // A parked carriage can outlive the planner preview that created it.
+  // Recover older routes from the encoded pair if the cache has rotated.
+  let shortest,bytes=0;
+  const baseId=sites.length+1;
+  function lookup(id){
+    if(trips.has(id))return trips.get(id);
+    const pair=id-baseId,i=Math.floor(pair/stops.length),j=pair%stops.length;
+    if(i<0||j<7||j<=i)return;
+    shortest??=network(spine,stops);
+    const route=measureCoach(shortest(i,j),id*stride,stops);
+    while(trips.size && (trips.size>=8 || bytes+route.estimatedBytes>4*1024*1024)){
+      const oldest=trips.keys().next().value;
+      bytes-=trips.get(oldest).estimatedBytes;
+      trips.delete(oldest);
+    }
+    if(route.estimatedBytes<=4*1024*1024){
+      trips.set(id,route);
+      bytes+=route.estimatedBytes;
+    }
+    return route;
+  }
   function span(a,b){
     if(a===b||Math.max(a,b)<7)return [boarding[a],boarding[b]];
-    const i=Math.min(a,b),j=Math.max(a,b),id=10+i*stops.length+j,base=id*stride;
-    if(!trips.has(id)){
-      shortest??=network(spine,stops);
-      trips.set(id,measureCoach(shortest(i,j),base,stops));
-    }
-    const end=trips.get(id).end;
+    const i=Math.min(a,b),j=Math.max(a,b),id=baseId+i*stops.length+j,base=id*stride;
+    const end=lookup(id).end;
     return a===i?[base,end]:[end,base];
   }
-  const trip=s=>trips.get(Math.floor((s+128)/stride));
+  const trip=s=>lookup(Math.floor((s+128)/stride));
   function sample(s){
     const t=trip(s);
     if(t)return t.sample(s);
-    const i=Math.round(s/stride)-1,p=sites[i],line=districtRoutes.find(([line])=>line.some(a=>dist(a,p)<.01))[0];
-    const k=line.findIndex(a=>dist(a,p)<.01),a=line[k-1]||p,b=line[k+1]||p;
-    const f=(s-villageStops[i])/dist(a,b);
-    return [p[0]+(b[0]-a[0])*f,p[1]+(b[1]-a[1])*f];
+    const i=Math.round(s/stride)-1,p=sites[i],[dx,dz]=approaches[i],offset=s-villageStops[i];
+    return [p[0]+dx*offset,p[1]+dz*offset];
   }
   return {span,sample,trip};
 }

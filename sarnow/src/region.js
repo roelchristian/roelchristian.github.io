@@ -25,7 +25,7 @@ const breaks=[...new Set(lowerFields.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);
 function hillside(x,z,y,north,south) {
   const p=[x,y,z];
   if(z>-3314 || !inWoods(x,z)) return p;
-  const edge=Math.max(-6000-x,x-6800,-z-13600);
+  const edge=Math.max(-12450-x,x-6800,-z-17340);
   const wood=Math.max(0,Math.min(1,(edge-185)/245,(-z-3480)/290));
   // Each distant vertex stands for a grove. Keep the open river shelf
   // low and give the southern foothills a taller, uneven canopy.
@@ -38,7 +38,7 @@ function hillside(x,z,y,north,south) {
 
 function section(e,seam) {
   const z=-e,road=roadX(z),river=riverX(z),half=halfChannel(z);
-  const far=e>13600,[north,south]=regionEdges(z);
+  const far=e>17400,[north,south]=regionEdges(z);
   const line=seam??[];
   const low=river+half*riverOffset(z);
   const anchors=!seam&&!far?[river-half,(river-half+low)/2,low,(river+half+low)/2,river+half]:null;
@@ -46,8 +46,8 @@ function section(e,seam) {
     const end=Math.max(7120,3516+Math.max(0,e-4800)*.43);
     // Stable transverse samples under the new woods. Only subdivide
     // a chord where the mesh would visibly leave the roots suspended.
-    for(let x=-6500;x<end;x+=far?500:90)
-      if(far || x===-6500 || x<north-155 || x>south+155)line.push(x);
+    for(let x=-12800;x<end;x+=far?500:90)
+      if(far || x===-12800 || x<north-155 || x>south+155)line.push(x);
     if(!far) {
       const l=e<3480?-3456:Math.floor((north-156)/64)*64;
       const h=e<3480?3456:Math.min(end,south+156);
@@ -79,7 +79,7 @@ function section(e,seam) {
   const row=[];
   const level=x=>terrain(x,z);
   function join(x,y,u,h){
-    if(!far && u-x>5 && (u-x>15 || districtClearance((u+x)/2,z,18))){
+    if(!far && (u> -6000||districtClearance((x+u)/2,z,64)) && u-x>5 && (u-x>15 || districtClearance((u+x)/2,z,18))){
       const close=districtClearance((u+x)/2,z,10+(u-x)/2);
       const mid=(x+u)/2,height=level(mid);
       if(close||Math.abs(height-(y+h)/2)>.32){
@@ -133,7 +133,7 @@ function strip(a,b) {
     const shade=plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col;
     // Retain large terrain batches on the flanks, even where roots
     // require a finer surface. The crop atlas needs flat plot colours.
-    if(!trees && e<13600 && districtClearance(x,-e,18)){
+    if(!trees && e<17400 && districtClearance(x,-e,18)){
       refine(p,r,q,shade);
       continue;
     }
@@ -237,7 +237,7 @@ function lane(e,f) {
 // buffer for every 256 m square, often for only two horizon triangles.
 // Keep those sparse faces in broad bands with exact conservative bounds.
 function panorama(e,a) {
-  for(const end of [14500,15800,17500]) {
+  for(const end of [18200,19400,21000]) {
     const block=localMesh(()=>{
       while(e<end) {
         const f=Math.min(e+180,end),b=section(f);
@@ -267,7 +267,7 @@ export function buildRegion(seam,bankRows) {
   const wings=[[],[]];
   // The northern meadow has no crossings west of this seam. Keep every
   // boundary vertex, spacing open-ground columns at 72 m as on the east.
-  for(let x=seam[0]-72;x>=-6540;x-=72)wings[0].unshift(x);
+  for(let x=seam[0]-72;x>=-12840;x-=72)wings[0].unshift(x);
   for(let x=seam.at(-1)+24;x<=7140;x+=24)wings[1].push(x);
   for(const [k,xs] of wings.entries()){
     const edge=k?seam.at(-1):seam[0];
@@ -291,12 +291,12 @@ export function buildRegion(seam,bankRows) {
   }
   let a=section(2244,[...wings[0],...seam,...wings[1]]);
   const stream=ribbon();
-  for(let e=2244;e<13600;) {
+  for(let e=2244;e<17400;) {
     // Keep tight steps on the bridge approaches, village and yard.
     // The longer field runs carry fewer rows to offset extra contour samples.
-    const step=Math.abs(e-8970)<43?5:e>9950&&e<10280?8:Math.abs(e-3800)<105?2:e<5350?11:e<5650?6:
+    const step=e>13600?30:Math.abs(e-8970)<43?5:e>9950&&e<10280?8:Math.abs(e-3800)<105?2:e<5350?11:e<5650?6:
       e>6010&&e<6540 || e>9450&&e<9710 || e>12750&&e<13210?9:16;
-    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,8928,8946,8970,8994,9012,9540,9600,9660,10000,10400,10550,10700,12650,12770,12900,13090,13600].filter(v=>v>e));
+    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,8928,8946,8970,8994,9012,9540,9600,9660,10000,10400,10550,10700,12650,12770,12900,13090,13600,17400].filter(v=>v>e));
     const b=section(f);
     surface(e<3314?1:38);
     strip(a,b);
@@ -313,7 +313,7 @@ export function buildRegion(seam,bankRows) {
   quad([0,h,-4497.4],[22,h,-4497.4],[22,h,-4502.6],[0,h,-4502.6],0xc4af88);
   crossing();
   railway();
-  panorama(13600,a);
+  panorama(17400,a);
 }
 
 // Bisect long chords only under the district roadbeds and banks.

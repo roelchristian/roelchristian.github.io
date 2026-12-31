@@ -1,4 +1,4 @@
-// Domestic ground within the five villages only. The well, orchard apiary
+// Domestic ground within the district villages. The well, orchard apiary
 // and hay barracks draw on the Franko holding at Nahujowice, as described
 // before its reconstruction (https://kamenyar.info/sadyba/). The parcels
 // and the distribution of trades here are interpretations of Plate I.
@@ -71,10 +71,10 @@ function layOut(v) {
       continue;
     }
     if(kind!=='house')continue;
-    if(wells<3 && sidePlot(lot,2.25,2.25,'well'))wells++;
+    if(wells<(slug==='kranzberg'?5:3) && sidePlot(lot,2.25,2.25,'well'))wells++;
     else if(bees<(slug==='nahujowice'?3:1) && (slug==='nahujowice'||rng()<.18) && sidePlot(lot,3.6,1.25,'apiary'))bees++;
     else if(rng()<.3)sidePlot(lot,2.8,1.12,'fuel');
-    if(rng()>.73)continue;
+    if(rng()>(slug==='kranzberg'?.93:.73))continue;
     const W=3.4+1.1*rng(),D=4.7+2*rng();
     sidePlot(lot,W,D,'bed');
   }

@@ -1,7 +1,8 @@
 // Plate I fixes the five settlements and marks a church at each.
 // Individual holdings, the form of the timber churches and the extent of
 // cultivation are interpretations. Use one plan for the map and the walk.
-import {districtRoutes,districtSites} from './districtPlan.js';
+import {districtClearance} from './districtLand.js';
+import {districtRoutes,districtSites,northSites} from './districtPlan.js';
 import {valleyRoads} from './valleyPlan.js';
 import {box,hip,quad,randomStream,ring,surface,tint,treeWind,leafQuad,winterBoughs} from './mesh.js';
 import {drying,sheaves} from './harvestSeason.js';
@@ -17,10 +18,19 @@ const profiles=[
   ['uniatycze','Uniatycze','Uniatychi Унятичі',174,23,0x92805b,1],
   ['nahujowice','Nahujowice','Nahuievychi Nagujowice Нагуєвичі',180,21,0x84694c,2],
   ['jasienica','Jasienica Solna','Yasenytsia Silna Ясениця-Сільна',142,28,0x695340,3],
-  ['bronica','Bronica','Bronytsia Брониця',163,25,0x988057,4]
+  ['bronica','Bronica','Bronytsia Брониця',163,25,0x988057,4],
+  // Northern roadside groups are representative holdings. The parish
+  // and school provision follows Słownik geograficzny II, VII, IX, XIII.
+  ['wola','Wola Jakubowa','Volia Yakubova Воля Якубова',146,28,0x938155,1],
+  ['dobrowlany','Dobrowlany','Dobrivliany Добрівляни',164,25,0xa08453,3],
+  ['nowoszyce','Nowoszyce','Novoshychi Новошичі Dolina',111,31,0x8c7957,0],
+  ['prusy','Prusy','Bystrytsia Пруси Бистриця',124,27,0x94784a,4],
+  ['dublany','Dublany','Dubliany Дубляни',170,23,0x7f674c,1],
+  ['kranzberg','Kranzberg','Krancberg Кранцберг',159,27,0x817357,0]
 ];
 for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
-  const [x,z]=districtSites[slug],rng=randomStream(1885+x*13+z);
+  const north=!!northSites[slug],colony=slug==='kranzberg';
+  const [x,z]=districtSites[slug]??northSites[slug],rng=randomStream(1885+x*13+z);
   const lots=[],trees=[],stooks=[],roads=[],points=[];
   const yard=[];
   villages.push({x,z,slug,lots,trees,stooks,roads,roof,style,yard});
@@ -45,6 +55,7 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
   }
   function clear(X,Z,w,d){
     const radius=Math.hypot(w,d)*.5+3.5;
+    if(north&&districtClearance(X,Z,radius+1))return false;
     for(const [u,v,dx,dz,l,h] of roads){
       const t=Math.max(0,Math.min(1,((X-u)*dx+(Z-v)*dz)/l));
       if((X-u-t*dx)**2+(Z-v-t*dz)**2<(h+radius)**2)return false;
@@ -58,25 +69,38 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
     return true;
   }
   points.sort((a,b)=>a[4]-b[4]);
-  let church;
+  let church,school,latin;
   for(const [a,b,u,v] of points){
     for(const side of signs){
       const dx=side*u,dz=side*v;
-      if(!church){
+      // The colony shared the Latin parish in Dublany. Its filial school
+      // marks the centre of the regular street in place of a parish church.
+      if((colony||slug==='dublany')&&!school){
+        const p=a+dx*23,q=b+dz*23;
+        if(place(p,q,16,8,'school'))school=[p,q];
+        continue;
+      }
+      if(slug==='dublany'&&!latin){
+        const p=a+dx*42,q=b+dz*42;
+        if(place(p,q,12,27,'church'))latin=[p,q];
+        continue;
+      }
+      if(!colony&&!church&&(slug!=='dublany'||Math.hypot(a-latin[0],b-latin[1])>68)){
         const p=a+dx*32,q=b+dz*32;
         if(place(p,q,9.4,20,'church'))church=[p,q];
         continue;
       }
-      if(rng()<.18)continue;
-      const setback=14+rng()*14,X=a+dx*setback,Z=b+dz*setback;
+      if(rng()<(colony?.06:.18))continue;
+      const setback=colony?20+rng()*2:14+rng()*14,X=a+dx*setback,Z=b+dz*setback;
       const narrow=5.9+rng()*1.8,long=10.8+rng()*4.6;
-      const across=(Math.abs(dx)>.707)!=(rng()<.21);
+      const across=colony?Math.abs(dx)<.707:(Math.abs(dx)>.707)!=(rng()<.21);
       if(!place(X,Z,across?narrow:long,across?long:narrow,'house'))continue;
       const offset=17+8*rng();
-      if(rng()<.6)place(X+offset*dx,Z+offset*dz,across?12:7,across?7:12,'barn');
+      if(rng()<(colony?.94:.6))place(X+offset*dx,Z+offset*dz,across?12:7,across?7:12,'barn');
     }
   }
-  districtViews.push({label,slug,aliases,x,z,yaw:church?Math.atan2(church[0]-x,z-church[1]):0,pitch:.09});
+  const focus=latin||church||school;
+  districtViews.push({label,slug,aliases,x,z,yaw:focus?Math.atan2(focus[0]-x,z-focus[1]):0,pitch:.09});
   for(const [X,Z,,,kind] of lots){
     for(let j=0;j<(kind==='church'?7:2);j++){
       const a=6.28*rng(),r=11+9*rng(),p=X+Math.cos(a)*r,q=Z+Math.sin(a)*r;
@@ -121,13 +145,13 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
     }
   }
   if(church)precinct(...church,style);
-  if(slug==='niedzwiedza'&&church){
+  if((slug==='niedzwiedza'||north)&&(church||school)){
     // Keep the street and the church green intact. Give a few holdings
     // a return wing at the back, with its door facing the house. Record
     // the same footprint for the foundations, map and walking mesh.
     let count=0;
     for(const [a,b,w,d,type,f] of lots){
-      if(type!=='house'||count===6)continue;
+      if(type!=='house'||count===(north?3:6))continue;
       let nearest=Infinity,front;
       for(const [u,v,dx,dz,len] of roads){
         const t=Math.max(0,Math.min(1,((a-u)*dx+(b-v)*dz)/len));
@@ -142,7 +166,7 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
         const offset=side*((alongX?w:d)/2+6.2+depth/2);
         const p=a-(alongX?offset:(f-.5)*w),q=b-(alongX?(f-.5)*d:offset);
         const W=alongX?depth:length,D=alongX?length:depth;
-        if(Math.hypot(p-x,q-z)>169||Math.hypot(p-church[0],q-church[1])<24||
+        if(Math.hypot(p-x,q-z)>169||Math.hypot(p-focus[0],q-focus[1])<24||
           !free(p,q,W+2,D+2))continue;
         append(p,q,W,D,grain?'granary':'byre',side);
         count++;
@@ -520,8 +544,63 @@ function farmWing(x,y,z,w,d,grain,side,foot){
   }
 }
 
+// Brick Latin church, Dublany, 1737. The material and parish are
+// documented (Słownik geograficzny II, p.192). The dimensions, lime
+// render, window bays and ridge turret are interpretive.
+function latinChurch(x,y,z,foot){
+  const plaster=0xd7bd90,high=0xeee0c2,slate=0x54463b;
+  surface(16);
+  for(const [offset,w,d,h] of [[3,12,21,9.5],[-10.5,8.8,6,7.75]]){
+    const Z=z+offset;
+    box(x,foot,Z,w+.15,y+.64-foot,d,stone);
+    surface(30);
+    box(x,y+.63,Z,w,h-.63,d,plaster);
+    box(x,y+h-.44,Z,w+.55,.43,d+.28,high);
+    for(const sign of signs){
+      const X=x+sign*w*.5;
+      for(let i=0;i<(d>10?4:1);i++){
+        const a=Z+(i-(d>10?1.5:0))*5;
+        box(X,y+3.23,a,.14,4.19,2.1,high);
+        box(X,y+3.44,a,.24,3.77,1.68,0x354243);
+        box(X,y+3.44,a,.28,3.77,.084,oak);
+        box(X,y+5.78,a,.28,.084,1.74,oak);
+        box(X,y+.58,a-2.21,.47,h-.96,.63,high);
+      }
+    }
+    surface(25);
+    hip(x,y+h,Z,w+1,d+.87,w*.41,.19,d-3,slate);
+  }
+  box(x,y,z+13.51,3.62,5.11,.28,high);
+  box(x,y,z+13.67,2.76,4.64,.24,oak);
+  for(const side of signs)box(x+side*4.89,y+.52,z+13.5,.9,8.5,.54,cream);
+  box(x,y+5.86,z+13.54,1.76,2.09,.16,0x374044);
+  ring(x,y+13.71,z-3,1.05,2.82,.9,0x665441,8);
+  ring(x,y+16.53,z-3,1.33,1.18,.93,slate,8);
+  ring(x,y+17.71,z-3,.93,1.53,.1,slate,8);
+  cross(x,y+19.19,z-3,1.62,iron);
+}
+
+// End windows on the ordered gable fronts of the colony. The long
+// walls of the two schoolrooms have a closer run of taller lights.
+function schoolOrGable(x,y,z,w,d,school){
+  const across=d>w;
+  for(const side of signs){
+    const n=school?6:2;
+    for(let j=0;j<n;j++){
+      const off=school?(j-2.5)*2.47:(j-.5)*2.35;
+      const X=across||school?x+off:x+side*w/2;
+      const Z=across||school?z+side*d/2:z+off;
+      const frame=(depth,width,h,k,c)=>box(X,y+k,Z,across||school?width:depth,h,across||school?depth:width,c);
+      frame(.18,1.36,1.68,1,cream);
+      frame(.23,1.11,1.43,1.12,0x3e5255);
+      frame(.25,.067,1.43,1.12,oak);
+      frame(.25,1.12,.077,2.02,oak);
+    }
+  }
+}
+
 export function buildDistrictVillages(_m,height){
-  for(const {lots,trees,stooks,style,roof,yard} of villages){
+  for(const {slug,lots,trees,stooks,style,roof,yard} of villages){
     // The Franko homestead account records a working forge. Interpret
     // one existing outbuilding in Nahujowice as a smithy, keeping all
     // the inherited parcels, doorway approaches and random draws.
@@ -536,10 +615,23 @@ export function buildDistrictVillages(_m,height){
         y=Math.max(y,h-.64);
         foot=Math.min(foot,h-.95);
       }
-      if(kind==='church'||kind==='chapel')church(x,y,z,w,d,kind==='chapel'?f:style,foot);
+      if(slug==='dublany'&&kind==='church'&&w===12)latinChurch(x,y,z,foot);
+      else if(kind==='school'){
+        surface(16);
+        box(x,foot,z,w,y+.53-foot,d,stone);
+        surface(30);
+        box(x,y+.5,z,w,3.54,d,cream);
+        surface(25);
+        hip(x,y+4,z,w+1,d+1,3.39,w-3,.28,shingles);
+        box(x-4,y+6.1,z,.61,2.32,.58,0x965e42);
+        for(const sign of signs)box(x+sign*w/2,y,z,.23,2.75,1.75,oak);
+        schoolOrGable(x,y,z,w,d,true);
+      }
+      else if(kind==='church'||kind==='chapel')church(x,y,z,w,d,kind==='chapel'?f:style,foot);
       else if(kind==='granary'||kind==='byre')farmWing(x,y,z,w,d,kind==='granary',f,foot);
       else if(kind==='belfry')belfry(x,y,z,w,f,foot);
       else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot,style,lot===smithy);
+      if(slug==='kranzberg'&&kind==='house')schoolOrGable(x,y,z,w,d,false);
     }
     for(const [x,z,,,masonry,h] of yard){
       const y=height(x,z);

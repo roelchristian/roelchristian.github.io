@@ -93,7 +93,7 @@ function contour(points) {
 }
 const verge=contour(treeLine);
 // Beyond the old timber line the valley is open on both banks.
-export const eastLimit=13600, southLimit=6800;
+export const eastLimit=17340, northLimit=12450, southLimit=6800;
 export const insideBoundary=(x,z)=>districtInside(x,z);
 // One land-use query for the floor, map, collisions and streamed stands.
 function stand(x,z) {

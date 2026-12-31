@@ -84,13 +84,53 @@ road(3.3,niedzwiedza,[-1536,-1107],[-1570,-1121],[-1610,-1140],[-1740,-1140],
   [-3550,-3840],[-3470,-4130],[-3440,-4410],[-3420,-4680],
   [-3340,-5050],[-3250,-5420],[-3210,-5740],forestFork);
 
+// Northern extension. The villages are road junctions, separate from
+// both booking offices. Keep the existing district stop indices stable.
+export const northSites={
+  dublany:[-10900,-1940],kranzberg:[-10440,-3520],nowoszyce:[-7840,-4600],
+  dobrowlany:[-5100,-13900],wola:[-5380,-10400],prusy:[-8690,-6760]
+};
+const {dublany,kranzberg,nowoszyce,dobrowlany,wola,prusy}=northSites;
+export const northForecourts={dobrowlany:[-5100,-15040],dublany:[-10440,-2750]};
+export const northRoadStart=districtRoutes.length;
+// The Sambor highway crosses the Bystrzyca beyond Nowoszyce. The
+// Dublany crossing clears the western points of the station loop.
+road(7.2,[-5770,-4730],[-6180,-4510],[-6660,-4460],[-7180,-4580],nowoszyce,
+  [-8020,-4530],[-8290,-4270],[-8600,-4020],[-9080,-3890],[-9620,-3810],
+  [-10090,-3730],[-10330,-3640],kranzberg,[-10440,-3400],[-10440,-3130],
+  [-10440,-2900],northForecourts.dublany,[-10440,-2590],[-10440,-2350],
+  [-10440,-2110],[-10460,-2010],[-10500,-1970],[-10670,-1950],dublany,
+  [-11180,-1800],[-11590,-1480],[-12110,-1110]);
+// The Trudnica valley road stays on the northern terraces. Final bend
+// runs alongside the forecourt, keeping the turning circle off the lane.
+road(5.9,bronica,[-5150,-6170],[-5200,-6840],[-4990,-7690],[-4910,-8200],
+  [-5020,-8930],[-5230,-9520],wola,[-5230,-11100],[-4970,-11600],
+  [-4880,-12300],[-4940,-13000],dobrowlany,[-5270,-14310],[-5370,-14730],
+  [-5360,-14900],[-5280,-15010],[-5210,-15040],northForecourts.dobrowlany,
+  [-4960,-15040],[-4820,-15020],[-4680,-14880],[-4510,-14500],
+  [-4550,-14260],[-4790,-14040],dobrowlany);
+road(5.3,nowoszyce,[-8100,-5180],[-8200,-5680],[-8470,-6380],prusy,
+  [-8440,-7370],[-7960,-7790],[-7420,-8390],[-7040,-8990],[-6430,-9570],
+  [-5890,-9810],wola);
+road(6.4,northFork,[540,-8090],[270,-9020],[-350,-10080],[-1030,-10930],
+  [-1890,-11600],[-2630,-12510],[-3150,-13040],[-3660,-13240],
+  [-4350,-13430],dobrowlany);
+
+// The two new station tangents and the intervening curves approximate
+// the gazetteer chainages of 13 and 29 km from Drohobycz.
 // The Dniester line follows the developed approach curves at either
 // end of the yard. The Borysław branch turns out of the southern throat.
 const northEnd=[2620,throughRail(2620)],southEnd=[5260,throughRail(5260)];
 export const districtRail=[
-  alignment(24,[northEnd,[2470,-13156],[2030,-13208],[1490,-13154],
-    [880,-13003],[138,-12800],[-570,-12460],[-1450,-11900],[-2340,-11060],
-    [-3170,-9960],[-3880,-8790],[-4610,-7430],[-5240,-6100],[-5740,-4830]]),
+  alignment(24,[northEnd,[2470,-13172],[2260,-13300],[2110,-13580],
+    [2070,-14100],[2030,-15250],[1960,-16218],[1790,-16648],[1500,-16938],
+    [1130,-16998],[720,-16848],[220,-16240],[-490,-15490],[-1050,-15200],
+    [-2200,-15100],[-3130,-15100],[-4170,-15100],[-4600,-15100],[-5100,-15100],
+    [-5600,-15100],[-6100,-15100],[-7180,-15080],[-8110,-14910],[-8770,-14610],
+    [-9340,-13980],[-9740,-13220],[-9910,-12000],[-10010,-10460],
+    [-10180,-9350],[-10330,-8540],[-10470,-7660],[-10500,-6860],
+    [-10500,-4410],[-10500,-3250],[-10500,-2750],[-10500,-2250],
+    [-10500,-1700],[-10620,-480],[-11010,690],[-11760,2510]]),
   alignment(24,[southEnd,[5490,-13219],[5700,-13232],[6020,-13215],[6240,-13190]]),
   alignment(24,[[4500,throughRail(4500)],[4690,-12954],[4900,-12902],
     [5110,-12776],[5390,-12430],[5680,-11860],[6010,-11030],[6320,-10050],[6470,-9520]])
@@ -119,7 +159,21 @@ export const districtRivers=[
     [-4600,-6170],[-4620,-6360],[-4540,-6650],[-4340,-6910],[-4220,-7280],
     [-4260,-7560],[-4140,-7810],[-4060,-8280],[-3920,-8630],[-3870,-9010],
     [-3920,-9300],[-3880,-9620],[-3960,-10030],[-3880,-10610],[-3600,-11200],
-    [-3610,-11580],[-3480,-12170],[-3510,-12600],[-3420,-13040],[-3420,-13610]]),5.4]
+    [-3610,-11580],[-3480,-12170],[-3510,-12600],[-3420,-13040],[-3580,-13310],
+    [-3950,-13520],[-4050,-13900],[-4110,-14260],[-3950,-14520],
+    [-3830,-14910],[-3810,-15220],[-3690,-15560],[-3810,-16010],
+    [-3610,-16370],[-3590,-16840],[-3480,-17260]]),5.4],
+  // Bystrzyca: gravel reaches, meanders and a northward turn where the
+  // railway crosses. Heights are assigned separately from the Trudnica.
+  [alignment(23,[[-6810,3230],[-7020,2600],[-6940,2230],[-6960,1740],
+    [-7310,1120],[-7200,610],[-7310,270],[-7690,-260],[-7580,-710],
+    [-7720,-1320],[-7740,-1740],[-7940,-2140],[-7850,-2560],[-7980,-3110],
+    [-7960,-3620],[-8170,-4180],[-8600,-4580],[-8680,-5170],[-8990,-5750],
+    [-9040,-6290],[-9200,-6760],[-9130,-7310],[-9330,-7770],[-9680,-7890],
+    [-10020,-7860],[-10560,-7770],[-10920,-8050],[-11070,-8490],
+    [-11050,-9170],[-11360,-9740],[-11220,-10440],[-11370,-10830],
+    [-11610,-11180],[-11520,-11640],[-11750,-12200],[-11810,-12830],
+    [-12080,-13320],[-12370,-14120]]),16.5]
 ];
 
 // Resolve bridge positions from actual interpolated centre-lines, so that
@@ -168,3 +222,11 @@ for(const line of districtRail)cross([line,4.8],true);
 cross(districtRoutes[2],false,3);
 cross(districtRoutes[5],false,4);
 cross([districtRail[0],4.8],true,4);
+for(const reach of [4,5]){
+  if(reach===5)cross([districtRail[0],4.8],true,reach);
+  for(let i=northRoadStart;i<districtRoutes.length;i++)cross(districtRoutes[i],false,reach);
+}
+
+// Append only. Saved carriage stops use the original district indices.
+export const coachSites=[...Object.values(districtSites),wola,dobrowlany,nowoszyce,prusy,
+  dublany,kranzberg,northForecourts.dobrowlany,northForecourts.dublany];

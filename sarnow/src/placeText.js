@@ -32,6 +32,8 @@ export const placeText={
   'Uniatycze':['Uniatycze','Uniatycze'],
   'Nahujowice':['Nahujowice','Nahujowice'],
   'Jasienica Solna':['Jasienica Solna','Jasienica Solna'],
+  'Dobrowlany station':['Stacja Dobrowlany','Bahnhof Dobrowlany'],
+  'Dublany–Kranzberg station':['Stacja Dublany–Kranzberg','Bahnhof Dublany–Kranzberg'],
   'Bronica':['Bronica','Bronica'],
   'Forester’s cottage':['Leśniczówka','Forsthaus'],
 

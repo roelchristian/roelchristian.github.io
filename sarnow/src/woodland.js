@@ -8,7 +8,7 @@ import {nearby} from './forestFinds.js';
 import {valleyRoads} from './valleyPlan.js';
 import {landRoads} from './landPlan.js';
 import {countryLots,outRoads} from './outfarmPlan.js';
-import {valleyLimit,eastLimit,clearCentre,fringeCover} from './forestPlan.js';
+import {valleyLimit,eastLimit,northLimit,clearCentre,fringeCover} from './forestPlan.js';
 import {watercourse} from './valleyWater.js';
 import {heights} from './valleyGrid.js';
 export const spacing=7;
@@ -79,7 +79,7 @@ export function sapling(i,j) {
   const bits=(seed^(seed>>>16))>>>0;
   const x=(i+.11+.78*(bits&1023)/1024)*spacing,z=(j+.11+.78*((bits>>>10)&1023)/1024)*spacing;
   // The skyline beyond the modelled soil is supplied by the terrain mesh.
-  if(z>valleyLimit || z< -eastLimit || x< -6100 ||
+  if(z>valleyLimit || z< -eastLimit || x< -northLimit ||
      x>6880 || Math.max(Math.abs(x),Math.abs(z))<clearCentre) return;
   let scale=.7+.59*((bits>>>20)&255)/255;
   const cover=fringeCover(x,z);

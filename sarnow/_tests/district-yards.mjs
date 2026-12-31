@@ -5,8 +5,8 @@ import {districtClearance} from '../src/districtLand.js';
 import {districtViews,villages} from '../src/districtVillages.js';
 import {localMesh} from '../src/mesh.js';
 
-test('Five village yards leave the streets, doorways and church approaches clear',()=>{
-  assert.equal(districtYards.length,5);
+test('Eleven village yards leave the streets, doorways and church approaches clear',()=>{
+  assert.equal(districtYards.length,11);
   for(const [i,{slug,objects,beds,rails}] of districtYards.entries()){
     const v=villages[i];
     assert.equal(v.slug,slug);
@@ -35,7 +35,7 @@ test('Five village yards leave the streets, doorways and church approaches clear
 
 test('Domestic details fit the shared geometry budget and have finite coordinates',()=>{
   const mesh=localMesh(()=>buildDistrictYards((x,z)=>x*.03+z*.01));
-  assert.ok(mesh.data.count>0 && mesh.data.count<25000*3);
+  assert.ok(mesh.data.count>0 && mesh.data.count<villages.length*5000*3);
   const {xyz,count}=mesh.data;
   for(let i=0;i<count*5;i+=5)
     assert.ok(Number.isFinite(xyz[i]+xyz[i+1]+xyz[i+2]));
@@ -46,11 +46,15 @@ import {buildDistrictVillages} from '../src/districtVillages.js';
 import {buildDistrictWorks} from '../src/districtWorks.js';
 import {terrain,ground} from '../src/estate.js';
 
+// Retain the original ceiling of 15,000 triangles per village, plus
+// 5,000 per yard group. Two districts share one spatially binned mesh.
+// Cap the extended roads, stations and waterways at twice the former
+// 62,000 and allow less than double the old field allowance.
 test('Fields, village buildings and crossings stay within static mesh budgets',()=>{
   for(const [name,build,limit] of [
-    ['fields',()=>buildDistrictFields(terrain),18000],
-    ['villages',()=>buildDistrictVillages(null,terrain),75000],
-    ['roads and rivers',()=>buildDistrictWorks(terrain,ground),62000]
+    ['fields',()=>buildDistrictFields(terrain),28000],
+    ['villages',()=>buildDistrictVillages(null,terrain),villages.length*15000],
+    ['roads and rivers',()=>buildDistrictWorks(terrain,ground),124000]
   ]){
     const {count,xyz}=localMesh(build).data;
     console.log(name,count/3);
@@ -58,4 +62,20 @@ test('Fields, village buildings and crossings stay within static mesh budgets',(
     for(let i=0;i<count*5;i+=5)
       assert.ok(Number.isFinite(xyz[i]+xyz[i+1]+xyz[i+2]),name);
   }
+});
+
+import {northStationBuildings,northStationAprons} from '../src/northStations.js';
+import {districtPlots} from '../src/districtFields.js';
+
+test('Northern plots leave the station buildings and aprons clear',()=>{
+  const northern=districtPlots.filter(p=>p.maxX < -6200);
+  assert.ok(northern.length>100);
+  for(const [x,z,w,d] of [...northStationBuildings,...northStationAprons]){
+    for(const p of districtPlots)
+      assert.ok(p.maxX<=x-w/2||p.minX>=x+w/2||p.maxZ<=z-d/2||p.minZ>=z+d/2);
+  }
+  const inVillage=slug=>villages.find(v=>v.slug===slug).lots;
+  assert.equal(inVillage('dublany').filter(p=>p[4]==='church').length,2);
+  assert.ok(inVillage('kranzberg').some(p=>p[4]==='school'));
+  assert.ok(!inVillage('kranzberg').some(p=>p[4]==='church'));
 });

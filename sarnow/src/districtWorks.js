@@ -1,5 +1,6 @@
 // Continuous transverse sections keep the carriageway, flowing water and
 // railway gauge aligned to the very same curves used for the regional map.
+import {buildNorthStations} from './northStations.js';
 import {tri,quad,surface,box,tint,randomStream} from './mesh.js';
 import {buildForestWork,woodlandVerge} from './czertyz.js';
 import {ribbon} from './current.js';
@@ -179,5 +180,6 @@ export function buildDistrictWorks(terrain,ground){
   for(const [reach,[line,width]] of districtRivers.entries())stream(line,width,terrain,reach);
   for(const b of districtBridges)crossing(b);
   for(const line of districtRail)railway(line);
+  buildNorthStations(districtRailHeight,railway);
   surface(0);
 }
