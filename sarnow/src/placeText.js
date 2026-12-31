@@ -42,6 +42,8 @@ export const placeText={
   'Third class · rear':['Klasa trzecia · ostatni wagon','Dritte Klasse · letzter Wagen'],
   'Lisznia':['Lisznia','Lisznia'],
   'Lisznia parish':['Cerkiew w Liszni','Pfarrkirche von Lisznia'],
+  'Lisznia school':['Szkoła w Liszni','Schule von Lisznia'],
+  'Lisznia orchards':['Sady w Liszni','Obstgärten von Lisznia'],
   'Timber yard':['Skład drewna','Holzplatz'],
   'Drohobycz outskirts':['Przedmieście Drohobycza','Vorstadt von Drohobycz'],
   'Lower valley':['Dolna dolina','Unteres Tal'],

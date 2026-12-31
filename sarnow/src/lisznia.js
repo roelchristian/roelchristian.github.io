@@ -6,7 +6,7 @@ import {twigSpray,tri,box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQ
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
-import {firstHolding,premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
+import {firstLane,firstHolding,premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
 import {panel,chandelier} from './fittings.js';
 import {inscription} from './lettering.js';
 import {strap} from './carriageView.js';
@@ -67,13 +67,28 @@ function room(site,y){
     for(const s of signs){
       block(0,0,s*5,d,.54,.42,0x968976);
       block(front,0,s*3.15,.48,.54,3.69,0x968976);
-      for(const u of [-9.8,-6.3,-3.1,3.1,6.3,9.8]){
+      for(const u of [-9.8,-3.1,3.1,9.8]){
         block(u,.5,s*5,.51,h-.51,.53,0xd1c09e);
         block(u,h-.63,s*5,.72,.29,.73,cream);
       }
       block(front,.5,s*4.72,.61,h-.5,.48,cream);
       block(front,.5,s*1.84,.7,h-.5,.42,cream);
-      block(front-.34,1,s*3.1,.11,2.97,.1,cream);
+      // The piers fall between the lights. Return the lime-rendered
+      // surrounds over semicircular heads, with a projecting key.
+      function arch(at,r){
+        const pt=(j,R)=>at(R*Math.cos(j*Math.PI/10),R*Math.sin(j*Math.PI/10));
+        for(let j=0;j<10;j++){
+          tri(at(0,0),pt(j,r),pt(j+1,r),0x394f55);
+          quad(pt(j,r),pt(j,r+.19),pt(j+1,r+.19),pt(j+1,r),j===4||j===5?cream:0xcbb795);
+        }
+      }
+      arch((a,t)=>p(front-.21,4.02+t,s*3.1+a),.78);
+      for(const k of signs)block(front-.19,1,s*3.1+k*.87,.14,3.02,.18,0xcbb795);
+      for(const u of [-6.2,0,6.2]){
+        arch((a,t)=>p(u+a,4.86+t,s*5.205),.71);
+        for(const k of signs)block(u+k*.8,1.06,s*5.19,.18,3.8,.14,0xcbb795);
+        block(u,3.68,s*5.24,1.42,.07,.08,cream);
+      }
     }
     block(0,h-.31,0,d+.91,.31,w+.9,0xcfbf9e);
     block(front-.28,2.93,0,.68,.23,3.47,oak);
@@ -114,6 +129,15 @@ function room(site,y){
     surface(18);
     block(0,.66,2,.67,.27,.33,iron);
     block(0,.93,2,1.18,.1,.39,iron);
+    // Horn of the anvil, hearth tongs and the smith’s rack of hammers.
+    for(const s of signs)tri(p(-.58,.79,2+s*.14),p(-.58,1.03,2+s*.14),p(-.99,.96,2),iron);
+    block(4.76,1.83,-2.88,.23,.14,1.94,oak);
+    for(let j=0;j<4;j++){
+      const v=-3.58+j*.43;
+      block(4.6,1.42-j*.081,v,.06,.59+j*.081,.067,timber);
+      block(4.6,1.97,v,.31,.11+j*.013,.12,iron);
+    }
+    for(const s of signs)strap(p(1.95,1.04,s*.17),p(2.89,1.13,-s*.086),.037,iron);
     for(let j=0;j<5;j++)strap(p(3,0,3+j*.31),p(4.8,2.22,3+j*.31),.074,iron);
     return;
   }
@@ -123,6 +147,8 @@ function room(site,y){
     block(front-.23,.5,s*(span/2-.17),.22,h-.5,.4,cream);
     block(front-2.21,0,s*2.04,.2,3.06,.2,timber);
     block(front-2.21,0,s*2.04,.36,.42,.36,0x99876c);
+    strap(p(front-2.21,2.04,s*2.04),p(front-2.21,2.76,s*1.31),.15,oak);
+    strap(p(front-2.21,2.04,s*2.04),p(front-1.37,2.99,s*2.04),.15,oak);
     for(const v of [.18*span,.36*span])for(const k of signs)
       block(front-.2,1,s*v+k*.97,.13,1.5,.34,0x495544);
   }
@@ -152,17 +178,62 @@ function room(site,y){
     }
   }
 }
+// A single room lit from a bank of three windows, with one smaller
+// light on the other side of the entry. The school has a closed shell.
+function school({x,z,w,d,h,frontSign:s},y){
+  const a=x+s*w/2;
+  surface(16);
+  box(x,y-2,z,w,2.42,d,0x867563);
+  surface(30);
+  box(x,y+.41,z,w,h-.41,d,0xd9c9a6);
+  box(x,y+h-.32,z,w+.33,.32,d+.33,cream);
+  surface(42);
+  hip(x,y+h,z,w+1.18,d+1.23,3.48,.24,d-6,0x695c49);
+  surface(16);
+  box(x,y+h+1,z+2,.69,3.32,.77,0x9e6149);
+  box(x,y+h+4.21,z+2,.89,.17,.97,brick);
+  surface(25);
+  for(const k of signs)for(const v of [-5.95,-3.34,-.73,5.7]){
+    const u=x+k*(w/2+.06);
+    box(u,y+1,z+v,.14,1.93,1.34,0x384b50);
+    box(u+k*.09,y+1,z+v,.07,1.93,.083,cream);
+    box(u+k*.09,y+2.22,z+v,.07,.08,1.38,cream);
+    box(u,y+.87,z+v,.41,.14,1.62,oak);
+    box(u,y+2.93,z+v,.26,.14,1.61,cream);
+  }
+  box(a,y+.08,z+2.4,.24,2.43,1.58,oak);
+  for(const k of signs){
+    box(a+s*.13,y+.17,z+2.4+k*.35,.06,2.23,.65,timber);
+    box(a+s*.13,y+.12,z+2.4+k*.83,.15,2.42,.13,cream);
+  }
+  box(a+s*.12,y+2.53,z+2.4,.18,.59,2.43,0x39433e);
+  inscription('SZKOŁA',(u,v)=>[a+s*.22,y+2.68+v*.032,z+2.4-s*u*.039],cream,51,true);
+}
+const village=z=>z<-5700&&z>-7140;
+const streetSide=b=>b.frontSign??((b.x===708&&b.z===-5511)||b.x>roadX(b.z)?-1:1);
+function bays(b){
+  if(b.kind!=='cottage'||!village(b.z))return [-.374,-.21,.21,.374];
+  const k=Math.floor(b.x)%2?1:-1;
+  return b.d<12.6?[-.28,.28]:[-k*.31,k*.17,k*.364];
+}
 function house(b,rng){
   const {kind,x,z,w,d,h,face}=b,y=terrain(x,z);
   if(kind==='sawmill'){rng();rng();return;} // retain the seeded colours of the next holding
   if(face)return room(b,y);
+  if(kind==='school')return school(b,y);
   const shop=kind==='shop',home=kind==='cottage',wood=!shop&&!home;
   surface(16);
   box(x,y-2,z,w,2.3,d,0x837563);
   surface(wood?25:30);
   box(x,y+.29,z,w,h-.29,d,tint(wood?timber:shop?0xd1ae86:cream,.83+rng()*.19));
   surface(42);
-  hip(x,y+h,z,w+1.37,d+1.44,3.3,w>d?w-4:.19,w>d?.19:d-(shop?1:4),tint(home?0xa78852:shop?brick:oak,.74+rng()*.37));
+  const local=village(z),thatch=local&&home,roof=tint(home?0xa78852:shop?brick:oak,.74+rng()*.37);
+  const rise=thatch?2.89+.115*(w-6)+.42*Math.abs(Math.sin(z)):3.3;
+  hip(x,y+h,z,w+1.37,d+1.44,rise,w>d?w-4:.19,w>d?.19:d-(shop?1:4),roof);
+  if(thatch){
+    hip(x,y+h-.21,z,w+1.29,d+1.36,.21,w+1.37,d+1.44,tint(roof,.64));
+    hip(x,y+h+rise-.13,z,.76,d-3.51,.28,.18,d-4,tint(roof,.86));
+  }
   if(kind==='belfry'){
     for(const s of signs)for(const v of signs){
       box(x+s*w/2,y+3,z+v,.1,2.39,1.42,iron);
@@ -170,17 +241,26 @@ function house(b,rng){
     }
     cupola(x,y+h+2,z,1);return;
   }
-  const s=(x===708&&z===-5511)||x>roadX(z)?-1:1,a=x+s*w/2;
+  const s=streetSide(b),a=x+s*w/2;
   surface(25);
   box(a,y+.14,z,.18,wood?h-.1:2.36,wood?4:1.36,0x392b24);
   if(!wood){
-    for(const k of signs)for(const t of [.21,.374]){
-      box(a,y+1,z+k*t*d,.14,shop?2.31:1.26,shop?1.63:1.14,0x394b52);
-      box(a+s*.077,y+.91,z+k*t*d,.17,.12,shop?1.86:1.36,oak);
+    for(const t of bays(b)){
+      box(a,y+1,z+t*d,.14,shop?2.31:1.26,shop?1.63:1.14,0x394b52);
+      box(a+s*.077,y+.91,z+t*d,.17,.12,shop?1.86:1.36,oak);
     }
     if(shop)box(a,y+2.74,z,.29,.62,5,0x513128);
     surface(16);
     box(x+.4,y+h+1,z-2,.65,3.26,.75,brick);
+    if(local){
+      box(x+.4,y+h+4.16,z-2,.79,.16,.89,0x663d2d);
+      surface(25);
+      for(const k of signs){
+        const end=z+k*(d/2+.05);
+        box(x,y+1,end,1.19,1.26,.13,0x40535a);
+        box(x,y+.91,end,1.39,.12,.31,oak);
+      }
+    }
   }
   if(kind==='mill'){
     surface(16);
@@ -262,13 +342,41 @@ function industry(rng){
 export function buildLisznia(){
   const rng=randomStream(189591);
   surface(5);
-  for(const [line,width] of sideRoads) for(let i=1;i<line.length;i++){
-    const [x,z]=line[i-1],[a,b]=line[i],dx=a-x,dz=b-z,l=Math.hypot(dx,dz),n=Math.ceil(l/3);
-    function edge(j,s){
-      const u=x+dx*j/n+s*dz*width/(2*l),v=z+dz*j/n-s*dx*width/(2*l);
-      return [u,terrain(u,v)+(width<2?.06:.045),v];
+  for(const [index,[line,width]] of sideRoads.entries()){
+    const lane=index>=firstLane;
+    // Share a transverse section at every bend so the wheel marks turn
+    // with the lane without leaving a triangular hole at the outer edge.
+    const normals=line.slice(1).map(([x,z],i)=>{
+      const dx=x-line[i][0],dz=z-line[i][1],l=Math.hypot(dx,dz);
+      return [dz/l,-dx/l];
+    });
+    function join(i,n){
+      const a=normals[i-1],b=normals[i];
+      if(!lane||!a||!b)return n;
+      const d=Math.max(.72,1+a[0]*b[0]+a[1]*b[1]);
+      return [(a[0]+b[0])/d,(a[1]+b[1])/d];
     }
-    for(let j=0;j<n;j++)quad(edge(j,-1),edge(j,1),edge(j+1,1),edge(j+1,-1),width<2?0x978460:0xb8a17c);
+    for(let i=1;i<line.length;i++){
+      const [x,z]=line[i-1],[a,b]=line[i],dx=a-x,dz=b-z,n=Math.ceil(Math.hypot(dx,dz)/3);
+      const start=join(i-1,normals[i-1]),end=join(i,normals[i-1]);
+      function section(t){
+        const nx=start[0]*(1-t)+end[0]*t,nz=start[1]*(1-t)+end[1]*t;
+        const wear=.045*Math.sin((x+dx*t)*.38+(z+dz*t)*.27);
+        return (lane?[-width/2,-.85+wear,-.57+wear,.57+wear,.85+wear,width/2]:[-width/2,width/2]).map(s=>{
+          const u=x+dx*t+s*nx,v=z+dz*t+s*nz;
+          return [u,terrain(u,v)+(width<2?.06:.045),v];
+        });
+      }
+      let row=section(0);
+      for(let j=1;j<=n;j++){
+        const next=section(j/n);
+        for(let k=1;k<row.length;k++){
+          const colour=lane?(k===3?0x988957:k%2?0xa89570:0x89704f):width<2?0x978460:0xb8a17c;
+          quad(row[k-1],row[k],next[k],next[k-1],colour);
+        }
+        row=next;
+      }
+    }
   }
   const rural=randomStream(18950714);
   premises.forEach((b,i)=>house(b,i<firstHolding?rng:rural));
@@ -366,15 +474,42 @@ export function liszniaDetail(i){
       box(x,-23.85,z,.12,.4,.85,oak);
     }
   }
-  for(const {x,z,w,d,kind} of premises){
-    if(Math.floor(-z/96)!==i||!['cottage','shop'].includes(kind))continue;
-    const s=x<roadX(z)?1:-1,y=terrain(x,z),a=x+s*(w/2+.12),shop=kind==='shop';
+  for(const b of premises){
+    const {x,z,w,d,h,kind}=b;
+    if(Math.floor(-z/96)!==i)continue;
+    const barn=kind==='barn'&&village(z),shop=kind==='shop';
+    if(!barn&&!shop&&kind!=='cottage')continue;
+    const s=streetSide(b),y=terrain(x,z),a=x+s*(w/2+.12);
     surface(25);
-    for(const k of signs)for(const t of [.21,.374]){
-      const v=z+k*t*d;
+    // Flush planking and diagonal ledges on the two leaves of the barn.
+    if(barn){
+      const pt=(u,v,t)=>[a+s*u,y+t,z+v];
+      for(let j=-5;j<5;j++){
+        const v=j*.4;
+        quad(pt(0,v,.15),pt(0,v+.38,.15),pt(0,v+.38,h-.07),pt(0,v,h-.07),tint(timber,.7+.17*Math.sin(j+x)));
+      }
+      for(const k of signs){
+        strap(pt(.02,k*1.86,.48),pt(.02,k*.1,h-.48),.12,timber);
+        for(const t of [.43,h-.42])box(a+s*.03,y+t,z+k*1.02,.09,.12,1.93,timber);
+      }
+      continue;
+    }
+    const paint=village(z)?[0x3b5647,0x526365,0x79533a,0x5f6248][Math.floor(x)%4]:0x385746;
+    for(const t of bays(b)){
+      const v=z+t*d;
       box(a,y+1,v,.09,shop?2.31:1.26,.067,cream);
       box(a,y+1.69,v,.09,.068,shop?1.65:1.15,cream);
-      if(!shop)for(const q of signs)box(a,y+1,v+q*.79,.09,1.28,.4,0x385746);
+      if(!shop)for(const q of signs)box(a,y+1,v+q*.79,.09,1.28,.4,paint);
+    }
+    if(village(z)){
+      for(const k of signs){
+        box(x,y+1,z+k*(d/2+.13),.07,1.26,.08,cream);
+        box(x,y+1.68,z+k*(d/2+.13),1.22,.06,.08,cream);
+        box(a,y+.16,z+k*.72,.14,2.32,.11,timber);
+      }
+      box(a,y+2.43,z,.17,.11,1.68,oak);
+      for(const t of [.49,2.09])box(a,y+t,z-.38,.09,.073,.61,iron);
+      box(a,y+1.12,z+.49,.1,.16,.07,iron);
     }
     if(shop){
       const name=['SKLEP','TYTOŃ','PIEKARNIA','KRAWIEC'][Math.floor(-z)%4];

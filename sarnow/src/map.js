@@ -6,7 +6,7 @@ import {northernField} from './landUse.js';
 import {townViews,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCrossing,roomPlan,X as stationX,Z as stationZ} from './stationPlan.js';
 import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
-import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees} from './liszniaPlan.js';
+import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
 import {regionRoutes,regionEdges,fieldTint,throughRail} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
@@ -208,7 +208,7 @@ function drawRoads(ctx,centre,scale) {
     roadPaths=new Map();
     const summit=new Set(summitWalks.map(([line])=>line));
     const paving=new Set([...galleryPaving,...northPaths].map(([line])=>line));
-    for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes]) {
+    for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes,...sideRoads]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
       const paved=paving.has(points);
       const through=paved || summit.has(points) || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
@@ -819,9 +819,17 @@ function paintRelief(ctx,w,h,centre,dark) {
   ctx.restore();
 }
 
+// Preserve the same open doorways and fittings as the collision plan.
+// The mounted exclusion for each interior covers the whole building.
+const roadsidePlans=new Map();
+for(const site of premises) if(site.face) {
+  roadsidePlans.set(site,eastSolids.filter(b=>!b.horseOnly &&
+    Math.abs(site.x-b.x)<=site.w/2+2.3 && Math.abs(site.z-b.z)<=site.d/2+.1));
+}
 function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
   const scale=centre.scale,detail=full && scale>.59;
+  const here=(x,z,r)=>Math.abs(x-centre.x)<h/(2*scale)+r && Math.abs(z-centre.z)<w/(2*scale)+r;
   const point=(x,z)=>project(x,z,centre,scale);
   function line(points,stroke,width,fill) {
     ctx.beginPath();
@@ -864,8 +872,19 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       ctx.fillStyle=dark?'#52735c':'#a5c39b';ctx.fill();
     }
     if(centre.z-w/(2*scale)<-4800) {
-      for(const {x,z,w:a,d,kind} of premises) {
-        if(Math.abs(x-centre.x)*scale>h/2+25||Math.abs(z-centre.z)*scale>w/2+25)continue;
+      if(scale>.56) {
+        for(const [x,z,a,b] of kopaniaRails) if(here(x,z,Math.max(a,b)/2))
+          line([[x-a/2,z-b/2],[x+a/2,z+b/2]],fence,Math.max(.8,scale*.16));
+        // Keep fruit rows legible among the broad crowns of the roadside trees.
+        for(const [x,z,height,kind] of avenue) if((kind==='apple'||kind==='pear') && here(x,z,3)) {
+          const r=height*.29;
+          ellipse(x,z,r,r,lawn,ink,.6);
+          if(scale>1.5) ellipse(x,z,.28,.28,ink,ink,.45);
+        }
+      }
+      for(const site of premises) {
+        const {x,z,w:a,d,kind,face}=site;
+        if(!here(x,z,kind==='sawmill'?60:Math.max(a,d)/2+3))continue;
         if(kind==='sawmill' && scale>.48){
           for(const [u,v,b,c] of stacks)rect(x-27+u-b/2,z+v-c/2,b,c,house);
           for(const [u,v,b,c] of gateObstacles)if(Math.max(b,c)>3)rect(x-27+u-b/2,z+v-c/2,b,c,ink);
@@ -873,9 +892,24 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
           for(const [u,v,b,c] of millWalls)rect(x+u-b/2,z+v-c/2,b,c,ink);
           if(scale>2)for(const [u,v,b,c] of millObstacles)rect(x+u-b/2,z+v-c/2,b,c,house);
           ellipse(x+4,z+13,1.5,1.5,ink);
-        }else rect(x-a/2,z-d/2,a,d,kind==='church'?roof:house);
+        }else if(face && scale>1.75) {
+          rect(x-a/2,z-d/2,a,d,paper,paper);
+          for(const b of roadsidePlans.get(site)) {
+            const fill=Math.min(b.w,b.d)<.2?wall:house;
+            rect(b.x-b.w,b.z-b.d,b.w*2,b.d*2,fill,ink);
+          }
+        }else{
+          const church=kind==='church',shed=kind==='barn'||kind==='stable'||kind==='coach';
+          rect(x-a/2,z-d/2,a,d,church||kind==='school'||kind==='belfry'||face?roof:shed?gravel:house);
+          if(church && scale>.55){
+            line([[x-3,z],[x+3,z]],paper,1.25);
+            line([[x-1,z-2],[x-1,z+2]],paper,1.25);
+          }else if(scale>1.2 && (shed||kind==='cottage'||kind==='shop')){
+            const u=a>d?a/2-1.6:0,v=a>d?0:d/2-1.6;
+            line([[x-u,z-v],[x+u,z+v]],ink,.65);
+          }
+        }
       }
-      for(const [path,width] of sideRoads) line(path,gravel,Math.max(.8,width*scale));
       if(centre.z-w/(2*scale)<-9900){
         const station=centre.z-w/(2*scale)<-12650;
         for(const lots of station?[townLots,stationLots]:[townLots]) for(const {x,z,w:a,d,kind,compound} of lots){
@@ -911,7 +945,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
           if(scale>.18)for(const [x,z] of stationTrees)ellipse(x,z,3,3,wood,wood,.4);
         }
       }
-      if(scale>.3) for(const [x,z] of gravesEast) rect(x-.35,z-1,.7,2,stone);
+      if(scale>.3) for(const [x,z] of gravesEast) if(here(x,z,1)) rect(x-.42,z-.945,.84,1.89,stone);
     }
     for(const [x,z,a,b] of farms) rect(x-a/2,z-b/2,a,b,house);
     line([[0,-4497],[0,-4421],[-118,-4421],[-118,-4579],[0,-4579],[0,-4503]],wall,Math.max(1,scale*.64));
@@ -951,7 +985,6 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   }
   drawWater(ctx,centre,colours(),camera.lakeFrozen,w,h);
   if(centre.z-w/(2*scale)<-2240) rect(50.9,-3813,8.2,26,bridge);
-  const here=(x,z,r)=>Math.abs(x-centre.x)<h/(2*scale)+r && Math.abs(z-centre.z)<w/(2*scale)+r;
   if(scale>=.45) {
     ctx.save();
     ctx.fillStyle=gravel;

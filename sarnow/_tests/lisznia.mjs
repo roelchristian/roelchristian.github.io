@@ -76,3 +76,22 @@ test('Village geometry and both tiers of streamed roadside detail',()=>{
   render({x:0,z:0},()=>true);
   assert.equal(bytes,0);
 });
+
+import {firstLane,firstLaneLot,sideRoads} from '../src/liszniaPlan.js';
+
+test('Lisznia school and orchard circuits admit a horse across the bends',()=>{
+  const lots=premises.slice(firstLaneLot);
+  assert.ok(lots.some(b=>b.kind==='school'));
+  assert.ok(lots.filter(b=>b.kind==='cottage').length>=24);
+  for(const [line,width] of sideRoads.slice(firstLane)){
+    assert.ok(width>2);
+    for(let i=1;i<line.length;i++){
+      const [x,z]=line[i-1],dx=line[i][0]-x,dz=line[i][1]-z,l=Math.hypot(dx,dz);
+      const n=Math.ceil(l*4);
+      for(let j=0;j<=n;j++)for(const offset of [-1,0,1]){
+        const u=x+dx*j/n+dz*offset/l,v=z+dz*j/n-dx*offset/l;
+        assert.ok(canStand(u,v,true),JSON.stringify([u,v]));
+      }
+    }
+  }
+});

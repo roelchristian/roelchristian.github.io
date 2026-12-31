@@ -7,6 +7,8 @@ export const eastViews=[
   {label:'Lisznia',slug:'lisznia',x:1810,z:-6320,yaw:-1.67,pitch:.08,aliases:'Lishnia Лішня village karczma'},
   {label:'Lisznia parish',slug:'lisznia-parish',x:1764,z:-6291,yaw:0,pitch:.265,aliases:'cerkiew belfry cemetery cmentarz Friedhof'},
   {label:'Timber yard',slug:'timber-yard',x:roadX(-8970),z:-8970,yaw:1.57,pitch:.02,aliases:'sawmill tartak drewno skład holzplatz sägewerk'},
+  {label:'Lisznia school',slug:'lisznia-school',x:1670,z:-6332,yaw:1.57,pitch:.03,aliases:'szkoła Schule schoolhouse'},
+  {label:'Lisznia orchards',slug:'lisznia-orchards',x:1968,z:-6311,yaw:1.72,pitch:.04,aliases:'sady Obstgärten fruit trees'},
   {label:'Drohobycz outskirts',slug:'posting-inn',x:roadX(-9600),z:-9600,yaw:-1.57,pitch:.085,aliases:'post house Drohobycz rogatka coach'}
 ];
 // Kopania sits on a small terrace above the road to Lisznia.
@@ -189,4 +191,47 @@ for(const [x,z,turn,bend,byre,pair] of [
     const second=holding(...pair,0);
     sideRoads.push([[fork,[second[0]-Math.sign(dx)*17,second[1]+4],second],1.23]);
   }
+}
+
+// Reconstructed lanes on the dry shelf, with the school beside the parish
+// and orchard rows climbing the opposite slope. Preserve the earlier draws.
+export const firstLaneLot=premises.length,firstLane=sideRoads.length;
+const schoolTurn=[1675,-6303],orchardTurn=[1906,-6260];
+sideRoads.push(
+  [[[1700,-6312],schoolTurn,[1670,-6332],[1673,-6351],[1686,-6362],[1712,-6369],
+    [1754,-6365],[1780,-6367],[1804,-6379],[roadX(-6393),-6393]],3.6],
+  [[schoolTurn,[1667,-6276],[1668,-6249],[1675,-6222],[1694,-6201],[roadX(-6194),-6194]],3.1],
+  [[[roadX(-6266),-6266],[1801,-6257],[1832,-6255],[1868,-6264],orchardTurn,
+    [1934,-6263],[1955,-6271],[1966,-6289],[1968,-6311],[1961,-6334],[1948,-6351],
+    [1921,-6360],[1885,-6363],[1859,-6371],[roadX(-6362),-6362]],3.8],
+  [[orchardTurn,[1894,-6281],[1897,-6317],[1891,-6341],[1885,-6363]],2.65]
+);
+site('school',1688,-6332,10,16,3.6);
+premises.at(-1).frontSign=-1;
+const village=randomStream(188512);
+for(const [x,z,front,byre] of [
+  [1656,-6219,1,0],[1688,-6238,-1,0],[1659,-6255,1,0],[1684,-6270,-1,1],
+  [1700,-6291,-1,0],[1706,-6348,1,0],[1737,-6381,1,0],[1777,-6387,-1,0],
+  [1714,-6244,1,1],[1746,-6272,1,0],[1789,-6345,1,0],
+  [1814,-6237,-1,0],[1839,-6240,1,1],[1827,-6280,-1,0],[1860,-6283,-1,1],
+  [1879,-6235,1,0],[1917,-6227,-1,-1],[1911,-6288,-1,0],[1916,-6315,-1,-1],
+  [1946,-6306,1,0],[1872,-6344,1,0],[1869,-6389,-1,0],[1899,-6388,-1,1],
+  [1936,-6382,-1,0]
+]){
+  site('cottage',x,z,6.1+village()*2.7,11.4+village()*4.2,2.56+village()*.56);
+  premises.at(-1).frontSign=front;
+  if(byre){
+    site('barn',x+front*6,z+byre*14,9+village()*3,6.1,2.65+village()*.52);
+    premises.at(-1).frontSign=-front;
+  }
+}
+for(const [a,b,rows,count,bias] of [
+  [1980,-6329,4,8,1.7],[1956,-6251,3,5,-1.1],[1642,-6298,3,4,-.8],
+  [1713,-6325,2,3,1.3],[1697,-6279,2,3,.5],[1928,-6340,2,4,-1.2]
+])for(let i=0;i<rows;i++)for(let j=0;j<count;j++){
+  const x=a+i*8.1+j*bias+village()*1.7,z=b+j*7.6+village()*2.1;
+  if(village()<.14)continue;
+  const h=4.1+village()*3.2;
+  avenue.push([x,z,h,i%3===1?'pear':'apple']);
+  solid(x,z,h*.045,h*.045);
 }
