@@ -16,7 +16,11 @@ function hillside(x,z,y,road,river) {
   if(margin<=0) return p;
   const wood=Math.max(0,Math.min(1,.48+.47*Math.sin(x/274+z/183)
     +.31*Math.cos(z/67-x/155)+.21*Math.sin(x/83+z/51)))*Math.min(1,margin/250);
-  p[1]+=wood*(13+2.6*Math.sin(x*.31+z*.23)+1.6*Math.cos(z*.49-x*.27));
+  // Each distant vertex stands for a grove. Keep the open river shelf
+  // low and give the southern foothills a taller, uneven canopy.
+  const foothill=Math.max(0,Math.min(1,(x-road+320)/2010));
+  const stand=18+7*foothill+4*Math.sin(x/320-z/193)+3*Math.cos(z/126+x/163);
+  p[1]+=wood*(stand+2.6*Math.sin(x*.31+z*.23)+1.6*Math.cos(z*.49-x*.27));
   p.leaves=tint(0x637441,1.1-.25*wood);
   return p;
 }

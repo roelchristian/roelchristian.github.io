@@ -46,13 +46,19 @@ function choose(x,z,u,v,previous) {
     if(route===previous || x<route.left || x>route.right || z<route.near || z>route.far) continue;
     const hit=project(route,x,z);
     if(hit.distance>route.radius) continue;
-    const alignment=u*hit.segment.u+v*hit.segment.v;
-    if(!previous && Math.abs(alignment)<.65) continue; // Riding across the road.
+    const [a,b]=previous?pointAt(route,hit.position):[x,z];
     for(const dir of [1,-1]) {
-      if(alignment*dir < -.1) continue;
       const remaining=dir===1?route.length-hit.position:hit.position;
       if(!route.loop && remaining<1) continue;
-      const score=hit.distance/route.radius+1-alignment*dir;
+      // At a vertex the nearest chord can belong to the opposite arm.
+      // Judge each exit by the line the horse will actually take.
+      let alignment=dir*(u*hit.segment.u+v*hit.segment.v);
+      if(previous) {
+        const [c,d]=pointAt(route,hit.position+dir*(route.loop?6:Math.min(6,remaining)));
+        alignment=(u*(c-a)+v*(d-b))/(Math.hypot(c-a,d-b)||1);
+      }
+      if(alignment<(previous?-.16:.65)) continue;
+      const score=hit.distance/route.radius+1-alignment;
       if(score<best) {
         best=score;
         choice={...hit,dir};
@@ -65,11 +71,19 @@ function choose(x,z,u,v,previous) {
 function pointAt(route,position) {
   if(route.loop) position=(position+route.length)%route.length;
   // Extrapolate along the final tangent when looking past a dead end.
-  const s=route.segments.find(s=>position<=s.start+s.span)??route.segments.at(-1);
+  const line=route.segments;
+  let left=0,right=line.length-1;
+  while(left<right) {
+    const mid=(left+right)>>1;
+    if(position>line[mid].start+line[mid].span) left=mid+1;
+    else right=mid;
+  }
+  const s=line[left];
   return [s.x+s.u*(position-s.start),s.z+s.v*(position-s.start)];
 }
 
 export function followRoad(camera,motion,dt,speed,steering) {
+  motion.cornerSpeed=Infinity;
   // Give a deliberate turn time to carry the horse clear of the road.
   if(!speed || steering) {
     motion.road=null;
@@ -94,9 +108,10 @@ export function followRoad(camera,motion,dt,speed,steering) {
 
   const {route,dir,position}=hit;
   const ahead=2.4+speed*.11;
+  const preview=ahead+Math.min(route.radius*1.45,speed*.24);
   const remaining=dir===1?route.length-position:position;
   let target;
-  if(!route.loop && remaining<ahead) {
+  if(!route.loop && remaining<24) {
     const end=dir===1?route.length:0;
     const [a,b]=pointAt(route,end);
     const last=dir===1?route.segments.at(-1):route.segments[0];
@@ -106,8 +121,31 @@ export function followRoad(camera,motion,dt,speed,steering) {
       return;
     }
     if(next) {
-      target=pointAt(next.route,next.position+next.dir*(ahead-remaining));
-      if(remaining<.4*ahead) motion.road=next;
+      // The two survey lines can overlap without meeting exactly.
+      // Start the exit tangent on the new centreline.
+      const [e,f]=pointAt(next.route,next.position);
+      const [c,d]=pointAt(next.route,next.position+next.dir*4);
+      const cosine=(last.u*(c-e)+last.v*(d-f))*dir/4;
+      // Bring the horse back to a trot before a right-angle turn.
+      // At 7 m/s² a gallop takes 16 m to shed speed. Allow a stride
+      // before the corner and carry the shorter gait into the exit.
+      if(cosine<.5) {
+        // A broad turning circle allows a rolling approach at a canter.
+        const pace=next.route.loop && next.route.radius>=2.5 ? 11 : 5.5;
+        motion.cornerSpeed=Math.sqrt(pace**2+14*Math.max(0,remaining-2.4));
+      }
+      const extra=Math.min(preview-ahead,next.route.radius*1.45)*Math.min(1,Math.max(0,(.93-cosine)*1.4));
+      const reach=ahead+extra;
+      if(remaining<reach) {
+        // Anticipate tighter turns sooner, then ease onto the outgoing
+        // line as the rider crosses the common part of the two beds.
+        const handoff=Math.min(.86*next.route.radius,.4*ahead+.22*extra);
+        const t=Math.min(1,(reach-remaining)/(reach-handoff));
+        const along=((x-e)*(c-e)+(z-f)*(d-f))*.25;
+        const look=reach-remaining+(along+ahead-reach+remaining)*t*t*(3-2*t);
+        target=pointAt(next.route,next.position+next.dir*look);
+        if(remaining<handoff) motion.road=next;
+      }
     }
   }
   target??=pointAt(route,position+dir*ahead);

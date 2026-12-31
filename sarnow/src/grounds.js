@@ -147,7 +147,7 @@ road(4.6,[[1137,1155],[1137,1290]],false);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
 import {parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
-import {approachRoads} from './approach.js';
+import {approachRoads,coachTurn} from './approach.js';
 import {millPaths,millFences} from './mill.js';
 import {villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
 import {houseLots,houseFences,housePaths} from './houses.js';
@@ -231,7 +231,59 @@ export function roadMaterial(route) {
   if(width<2.5) return finish.foot;
   return villageLanes.has(route)?finish.village:finish.carriage;
 }
-const surfaces=[...roads,[islandWalk,1.55]].sort((a,b)=>roadMaterial(a)-roadMaterial(b));
+// A loaded cart cuts inside the centreline as it turns. Round the inner
+// gravel corners at shared survey stations. Only an actual road end may
+// seed a junction, so passing tracks and garden walks cannot grow bays.
+export function forkAprons(routes) {
+  const nodes=new Map(),aprons=[];
+  const key=([x,z])=>Math.round(x*100)+','+Math.round(z*100);
+  for(const [line,width] of routes) if(width>=2.8 && width<=8) {
+    for(const p of [line[0],line.at(-1)]) nodes.set(key(p),[]);
+  }
+  for(const route of routes) {
+    const [line,width]=route;
+    if(width<2.8 || width>8) continue;
+    for(let i=0;i<line.length;i++) {
+      const arms=nodes.get(key(line[i]));
+      if(!arms) continue;
+      const [x,z]=line[i];
+      for(const sign of [-1,1]) {
+        let j=i+sign;
+        if(!line[j]) continue;
+        // Look along the bend rather than taking a short chord at the pin.
+        while(line[j+sign] && Math.hypot(line[j][0]-x,line[j][1]-z)<4) j+=sign;
+        const dx=line[j][0]-x,dz=line[j][1]-z,len=Math.hypot(dx,dz);
+        if(len>1) arms.push({x,z,u:dx/len,v:dz/len,angle:Math.atan2(dz,dx),
+          half:width/2,material:roadMaterial(route)});
+      }
+    }
+  }
+  for(const arms of nodes.values()) {
+    if(arms.length<3) continue;
+    arms.sort((a,b)=>a.angle-b.angle);
+    for(let i=0;i<arms.length;i++) {
+      const a=arms[i],b=arms[(i+1)%arms.length];
+      const sin=a.u*b.v-a.v*b.u,cos=a.u*b.u+a.v*b.v;
+      // Omit straight continuations and shallow merges. The bridge turn
+      // has a separately surveyed sweep where its two lines run together.
+      if(sin<.56 || cos>.77) continue;
+      const run=(b.half+a.half*cos)/sin;
+      const x=a.x+run*a.u-a.half*a.v,z=a.z+run*a.v+a.half*a.u;
+      const reach=Math.min(6,1.15*(a.half+b.half))*(1+.37*cos);
+      // Tangent returns tuck a little inside each verge for a clean join.
+      const outline=[[a.x,a.z]];
+      for(let n=0;n<=10;n++) {
+        const t=n/10,s=1-t;
+        outline.push([x+s*s*(reach*a.u+.35*a.v)+t*t*(reach*b.u-.35*b.v),
+                      z+s*s*(reach*a.v-.35*a.u)+t*t*(reach*b.v+.35*b.u)]);
+      }
+      aprons.push([outline,Math.min(a.material,b.material)]);
+    }
+  }
+  return aprons;
+}
+const aprons=forkAprons(roads);
+const surfaces=[...roads,[islandWalk,1.55],[coachTurn,4.8]].sort((a,b)=>roadMaterial(a)-roadMaterial(b));
 export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
@@ -270,6 +322,15 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
     for(const [along,across] of [[3,-splay],[4.6,-1.7+q*.36],[6,-1.23],[6,1.23],[4.4,2+.27*q],[3,splay+1]])
       ctx.lineTo(x+u*along-v*across,z+v*along+u*across);
     ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // Feather the swept verge first, then carry the through surface over it.
+  ctx.globalAlpha=.83;
+  for(const [outline,code] of aprons) {
+    const [[x,z]]=outline;
+    if(Math.max(Math.abs(x-cx),Math.abs(z-cz))>span/2+18) continue;
+    ctx.fillStyle='rgb('+code+',0,0)';
+    fill(outline);
   }
   ctx.globalAlpha=1;
   for(const route of surfaces) {

@@ -31,6 +31,21 @@ function villageTurn([x,z]) {
   });
 }
 
+// Opposite branch of the same fork. The team leaves the bridge on
+// its axis and joins the high road tangentially, clear of the well.
+function easternTurn() {
+  const [x,z]=bridgePoint(-ramp),[,,u,v]=parkBridge;
+  const [a,b]=highRoad[9],[c,d]=highRoad[10],dx=c-a,dz=d-b;
+  const run=((x-a)*dz-(z-b)*dx)/(u*dz-v*dx);
+  const turn=Math.atan2(v*dx-u*dz,-u*dx-v*dz);
+  const radius=run/Math.tan(turn/2);
+  return Array.from({length:17},(_,i)=>{
+    const angle=turn*i/16;
+    return bridgePoint(-ramp-radius*Math.sin(angle),-radius*(1-Math.cos(angle)));
+  });
+}
+export const coachTurn=easternTurn();
+
 const road=[
   ...villageTurn(highRoad[9]),bridgePoint(0),
   ...sweep([bridgePoint(ramp),bridgePoint(22),[-607,-148],[-596,-135],[-577,-104],[-550,-72],

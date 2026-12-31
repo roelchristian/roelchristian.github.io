@@ -28,20 +28,21 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,quick,gall
   // Retain the original, faster default walk on touch screens.
   const pace=quick?footSpeeds.length-1:footPace;
   let speed=survey?55:touch && pace===1?4.4:footSpeeds[pace];
+  const guide=followRoads && riding && f>0 && depth===null;
+  // Slight thumb drift still reaches the movement calculation.
+  const steering=turn || (touch && guide && Math.abs(r)<.10*f ? 0 : r);
   if(riding && f>0) {
     // Give the horse time to lengthen its stride. Releasing movement still stops at once.
-    const target=depth!==null?wadeSpeed:galloping?gallop:quick?canter:trot, start=motion.speed??0;
+    const gait=depth!==null?wadeSpeed:galloping?gallop:quick?canter:trot;
+    const target=guide && !steering ? Math.min(gait,motion.cornerSpeed??Infinity) : gait;
+    const start=motion.speed??0;
     const acceleration=galloping?10:22;
     motion.speed=start+clamp(target-start,-22*dt,acceleration*dt);
     speed=(start+motion.speed)/2;
   } else motion.speed=0;
   const forward=Math.min(f*scale*(riding && f<0?shortStep:speed),maxStep/(dt||1));
   const right=r*scale*(riding?shortStep:speed);
-  const guide=followRoads && riding && forward>0 && depth===null;
-  // Slight thumb drift should not disengage the road guide. The lateral
-  // component still reaches the movement calculation at every angle.
-  const steering=touch && guide && Math.abs(r)<.10*f ? 0 : r;
-  followRoad(camera,motion,dt,guide?forward:0,turn || steering);
+  followRoad(camera,motion,dt,guide?forward:0,steering);
   const x0=camera.x,z0=camera.z;
   if(forward || right) {
     // Even a gallop at low frame rates must respect narrow walls and banks.

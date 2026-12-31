@@ -92,6 +92,13 @@ export function forecourtPose(distance,atInn=false){
   const heading=centre.heading+distance/radius;
   return {heading,x:centre.x-radius*Math.cos(heading),z:centre.z-radius*Math.sin(heading)};
 }
+// The 4.5 m turns require a walk. Check the team as the lanes
+// separate, and resume the trot only once the shafts straighten.
+export function forecourtSpeed(distance){
+  const along=distance%(leg+arc);
+  const t=Math.max(0,Math.min(1,Math.min(along,leg-along)/19));
+  return 1.55+1.85*t*t*(3-2*t);
+}
 const models=[buildCart,buildRider,()=>buildCart(true)];
 export function roadCart(gl,program,commands) {
   const traffic=[carriageLength-830,5980,6960,8030,8250,9150,9830,10330,10750,11200,11690,12015]
@@ -115,7 +122,7 @@ export function roadCart(gl,program,commands) {
       for(const t of traffic){
         let turning=false,intoTurn=0;
         if(t.distance!==undefined){
-          t.distance=(t.distance+dt*3.4)%loop;
+          t.distance=(t.distance+dt*forecourtSpeed(t.distance))%loop;
           if(camera.z> -9340){t.pose=null;continue;}
           t.dir=t.distance<leg+arc?1:-1;
           intoTurn=t.distance%(leg+arc)-leg;
@@ -138,6 +145,11 @@ export function roadCart(gl,program,commands) {
         const blend=t.distance===undefined?0:Math.max(0,1-Math.min(turnStart-t.s,t.s-innStart)/19);
         const offset=t.offset+(radius-t.offset)*blend*blend*(3-2*blend);
         const pose=t.pose=turning?forecourtPose(intoTurn,t.dir===-1):cartPose(t.s,t.dir,offset);
+        if(!turning && blend>0) {
+          // Face along the widening lane rather than sliding sideways.
+          const entering=(turnStart-t.s<t.s-innStart?1:-1)*t.dir;
+          pose.heading-=entering*Math.atan((radius-t.offset)*6*blend*(1-blend)/19);
+        }
         const {x,z,heading}=pose;
         pose.y=ground(x,z);
         pose.slope=(ground(x+3*Math.sin(heading),z-3*Math.cos(heading))-pose.y)/3;

@@ -42,7 +42,15 @@ export function ridgePoint(layer,turn) {
   const shoulder=roll(t,heights.length,0,heights);
   const relief=roll(t,57,layer)*.091+roll(t,132,layer+9)*.041+
     roll(t,331,layer+12)*.018+roll(t,825,layer+18)*.007;
-  const canopy=3.1*roll(t,1981,layer+71)+1.45*roll(t,steps,layer+88);
+  // The sampled skyline already includes woodland. Vary the residual
+  // height by stand, retaining the low saddles. Wind-exposed crests
+  // carry less timber than the folds below them.
+  const fold=roll(t,193,layer+94);
+  const sheltered=clamp(.53+.38*fold-2.2*relief);
+  const high=clamp((shoulder-490)/380);
+  const crowns=3.1*roll(t,1981,layer+71)+1.45*roll(t,steps,layer+88);
+  const canopy=(1-.52*high)*((.8+.64*sheltered)*crowns+
+    6*(sheltered-.5)+3*roll(t,481,layer+42));
   // Shorter transverse spurs overlap the long NW–SE divides. Different
   // widths and phases keep their saddles from lining up in the eyepiece.
   const spur=roll(t,73,layer+301)*.093+roll(t,174,layer+457)*.044+

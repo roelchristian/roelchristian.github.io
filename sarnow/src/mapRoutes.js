@@ -288,6 +288,35 @@ function buildRoads() {
   for(const node of linked) for(const [other] of node.edges) linked.add(other);
   return nodes.filter(node=>linked.has(node)).map((node,id)=>{node.id=id;return node;});
 }
+// Map-guided rides follow their own chosen branch. Round a junction
+// only if every chord clears the mounted collision envelope. Keep the
+// two end approaches intact for doors and boarding points.
+export function ridingLine(path,free) {
+  if(path.length<3) return path;
+  const line=[path[0]];
+  for(let i=1;i<path.length-1;i++) {
+    const p=path[i],[x,z]=p,[a,b]=path[i-1],[c,d]=path[i+1];
+    const l=Math.hypot(a-x,b-z),r=Math.hypot(c-x,d-z);
+    if(Math.min(l,r)<1.5) { line.push(p); continue; }
+    const u=(a-x)/l,v=(b-z)/l,w=(c-x)/r,h=(d-z)/r;
+    const turn=Math.acos(Math.max(-1,Math.min(1,-u*w-v*h)));
+    if(turn<.15 || turn>2.15) { line.push(p); continue; }
+    const reach=Math.min(.44*l,.44*r,6,1.85/Math.sin(turn/2));
+    const n=Math.ceil(turn/.21),start=line.length;
+    for(let j=0;j<=n;j++) {
+      const t=j/n,left=reach*(1-t)**2,right=reach*t*t;
+      const q=[x+u*left+w*right,z+v*left+h*right];
+      if(!free(...q) || (j && !visible(line.at(-1),q,free,.12))) {
+        line.length=start;
+        line.push(p);
+        break;
+      }
+      line.push(q);
+    }
+  }
+  line.push(path.at(-1));
+  return line;
+}
 function byRoad(a,b,ride) {
   const free=(x,z)=>canStand(x,z,ride);
   if(distance(a,b)<30 && visible(a,b,free,.4)) return [a,b];
@@ -329,7 +358,8 @@ function byRoad(a,b,ride) {
         if(l>=2 && distance(p,path[l-2])+.000001>=distance(p,path[l-1])+distance(path[l-1],path[l-2])) path.pop();
         path.push(p);
       }
-      return [...start.path.slice(0,-1),...path.reverse(),...end.path.reverse().slice(1)];
+      const result=[...start.path.slice(0,-1),...path.reverse(),...end.path.reverse().slice(1)];
+      return ride?ridingLine(result,free):result;
     }
     for(const [other,d] of node.edges) {
       const width=Math.min(node.width,other.width);

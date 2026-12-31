@@ -1,5 +1,6 @@
 // Stations measured from the preceding bend on the high road. Leave gaps
 // at entrances, at the smithy, in the market widening and on the bridge.
+import {coachTurn} from './approach.js';
 import {highRoad,villageRoads} from './villagePlan.js';
 import {housePaths} from './houses.js';
 import {edgeRoads} from './villageEdgesPlan.js';
@@ -122,6 +123,8 @@ export function wearMask(walks,size) {
     }
   }
   for(const route of [...villageRoads,...housePaths,...edgeRoads,[upperRoad,7.6],[lowerRoad,7.6]]) stroke(route,sheets[0]);
+  // Continue the paired marks round the tight eastbound turn at the bridge.
+  stroke([coachTurn,4.8],sheets[0]);
   for(const route of farmRoads) stroke(route,sheets[1]);
   for(const points of yardTracks) stroke([points,3.1],sheets[1]);
   // The entrance by the hitching rails is approached at an angle.

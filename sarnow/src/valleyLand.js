@@ -1,3 +1,4 @@
+import {standGrowth} from './woodland.js';
 import {register} from './exteriorDetail.js';
 import {grassWind} from './herbs.js';
 import {bush,sward,flowers} from './botany.js';
@@ -207,6 +208,13 @@ export function buildValleyLand() {
     const kind=waterside?(choice<.28?'willow':'alder'):
       fir?'fir':wood===3?'oak':choice<.55?'beech':choice<.83?'hornbeam':'oak';
     const y=terrain(x,z);
+    // Keep surveyed summit clearances and the pollarded stream banks.
+    // Trees on field divisions are generally younger than forest trees.
+    if(!waterside && !(x>265 && x<1085 && z<155 && z> -435)) {
+      const growth=standGrowth(x,z);
+      const crown=kind==='hornbeam'?.72:kind==='oak'?.93:1.04;
+      h*=crown*(1+(growth-1)*(h<14?.4:1));
+    }
     estateTree(x,y,z,h,h*.022,kind);
     if(kind==='beech' && shape<.18)
       estateTree(x+1.55,terrain(x+1.55,z-.64),z-.64,2.3+shape*8,.058,'hazel');

@@ -7,7 +7,38 @@ import {landRoads} from './landPlan.js';
 import {outRoads} from './outfarmPlan.js';
 import {inWoods,clearCentre,fringeCover} from './forestPlan.js';
 import {watercourse} from './valleyWater.js';
+import {heights} from './valleyGrid.js';
 export const spacing=7;
+
+const unit=t=>Math.max(0,Math.min(1,t));
+// The valley survey is in decimetres. Read the local aspect and convexity
+// once per grid node. Fade the influence of the last contour into the
+// unsurveyed forest rather than projecting long stripes out to the edge.
+const shelter=heights.map((row,i)=>row.map((h,j)=>{
+  if(!i || !j || i===64 || j===64) return 0;
+  const north=heights[i-1][j],south=heights[i+1][j];
+  const east=row[j-1],west=row[j+1];
+  return Math.max(-1,Math.min(1,(south-north+.5*(west-east))/240+
+    (north+south+east+west-4*h)/130));
+}));
+function aspect(x,z) {
+  const u=x/70+32,v=z/70+32;
+  if(u<=0 || u>=64 || v<=0 || v>=64) return 0;
+  const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
+  return (1-a)*((1-b)*shelter[i][j]+b*shelter[i][j+1])+
+    a*((1-b)*shelter[i+1][j]+b*shelter[i+1][j+1]);
+}
+
+// Stand age varies over several tree lengths. The outer timber and
+// sheltered Beskid foothills carry the taller storey, with shorter
+// regeneration in the same stands. Coordinates run south and west.
+export function standGrowth(x,z) {
+  const fold=Math.sin(x*.012+z*.009)+.55*Math.cos(z*.022-x*.017);
+  const cohort=Math.cos(.033*x+.024*z+fold)+.56*Math.sin(.043*z-.018*x);
+  const mature=unit((Math.hypot(x,z)+155*fold-1550)/1180);
+  const foothill=unit((x+.28*z-700)/1650);
+  return .96+.16*mature+.09*foothill+.075*fold+.084*cohort+.12*aspect(x,z);
+}
 
 // Each streamed stand only needs the road segments in its own strip.
 const rides=new Map(),empty=[];
@@ -51,6 +82,18 @@ export function sapling(i,j) {
   const mix=Math.imul(bits,0x85ebca6b)>>>24;
   const species=fir?'fir':mix<52?'hornbeam':
     mix<134+46*Math.cos(.024*x-.015*z)?'oak':'beech';
+  const growth=standGrowth(x,z);
+  const young=(Math.imul(bits,0x27d4eb2d)>>>24)/256;
+  const leader=fir || species==='beech';
+  const vigour=leader?growth:1+(growth-1)*(species==='oak'?.56:.24);
+  // Preserve a broken lower canopy and a few old emergent stems.
+  const age=young<.17?.57+2.53*young:1;
+  const limit=fir?1.68:species==='beech'?1.81:species==='oak'?1.52:1.35;
+  const size=scale*vigour*age;
+  // Ease towards the upper envelope without a flat cut across crowns.
+  const taper=leader?.19:.28;
+  const knee=limit-taper;
+  scale=size<=knee?size:knee+taper*(size-knee)/(taper+size-knee);
   return {x,z,scale,fir,species};
 }
 export function hitsTrunk(x,z,mounted) {

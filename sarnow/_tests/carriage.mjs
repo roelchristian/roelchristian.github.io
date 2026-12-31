@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {roadLoad,roadSpeed,carriageLength,carriagePoint,carriageControls,journeyLength,stages} from '../src/carriage.js';
 import {canStand,ground} from '../src/estate.js';
 import {buildCoach} from '../src/carriageView.js';
-import {buildCart,cartPose,forecourtPose} from '../src/roadCart.js';
+import {buildCart,cartPose,forecourtPose,forecourtSpeed} from '../src/roadCart.js';
 import {localMesh} from '../src/mesh.js';
 
 test('carriage follows the continuous ride in either direction, with safe stops',()=>{
@@ -63,7 +63,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
 });
 
 test('Clear road from the posting inn through the Rynek and around the station forecourt',()=>{
-  assert.deepEqual(stages.slice(4).map(Math.round),[13150,15609]);
+  assert.deepEqual(stages.slice(4).map(Math.round),[13142,15600]);
   assert.equal(journeyLength,stages[5]);
   for(let s=stages[3];s<journeyLength;s+=.8)for(const offset of [-2.16,0,2.16]){
     const {x,z}=cartPose(s,1,offset);
@@ -123,7 +123,7 @@ test('the same hill reverses, the bridge checks the team and slippery roads slow
   assert.ok(roadSpeed({...flat,grade:-.09},2)<roadSpeed(flat,2));
   assert.ok(roadSpeed({...flat,bend:1},2)<roadSpeed(flat,2));
   for(const dir of [-1,1]){
-    const bridge=roadLoad(4833,dir,ground);
+    const bridge=roadLoad(4824,dir,ground);
     assert.ok(bridge.bridge && roadSpeed(bridge,2)<1.7);
   }
   const wet=roadSpeed(flat,1,{wet:1,temp:7});
@@ -167,4 +167,35 @@ test('pace and time are independent, with gradual starts, steady holds and a che
   for(let i=0;cam.carriage && i<700;i++)tick();
   assert.equal(c.s,stages[2]);
   assert.equal(c.velocity,0);
+});
+
+test('both teams clear the park bridge and turn without reversing by the well',()=>{
+  for(const dir of [-1,1]) {
+    let peak=0,total=0;
+    for(let s=862;s<910;s+=.25) {
+      const {x,z,heading}=carriagePoint(s,dir);
+      const delta=carriagePoint(s+.25,dir).heading-heading;
+      const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
+      assert.ok(turn> -1e-8);
+      peak=Math.max(peak,Math.abs(turn)*4);
+      total+=turn;
+      for(const side of [-1,1]) for(const forward of [-1.5,0,2.35,4.5]) {
+        assert.ok(canStand(x+forward*Math.sin(heading)+side*Math.cos(heading),
+          z-forward*Math.cos(heading)+side*Math.sin(heading),true));
+      }
+      if(s<905) assert.ok(roadSpeed(roadLoad(s,dir,ground),2)<=1.62);
+    }
+    assert.ok(peak<.2 && total>1.95);
+  }
+});
+
+test('local carts walk through the station and posting inn turns',()=>{
+  const leg=journeyLength-8-(stages[3]-35),arc=Math.PI*4.5;
+  for(const start of [leg,2*leg+arc]) {
+    assert.ok(Math.abs(forecourtSpeed(start-20)-3.4)<1e-8);
+    assert.ok(forecourtSpeed(start-10)<3);
+    assert.equal(forecourtSpeed(start+arc/2),1.55);
+    assert.ok(forecourtSpeed(start+arc+10)<3);
+    assert.ok(Math.abs(forecourtSpeed(start+arc+20)-3.4)<1e-8);
+  }
 });

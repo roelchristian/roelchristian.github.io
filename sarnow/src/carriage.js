@@ -1,22 +1,48 @@
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
+import {coachTurn} from './approach.js';
 import {roadRoutes} from './roadRoutes.js';
 import {highRoad} from './villagePlan.js';
 import {lowerRoad} from './valleyPlan.js';
 import {regionalRoad} from './regionPlan.js';
 
 const drive=roadRoutes[1].points;
-const route=[...drive.slice(9).reverse(),[-657.9,-157.7],[-658.55,-158.9],[-658.45,-160.3],
+const line=[...drive.slice(17).reverse(),...coachTurn,
   ...highRoad.slice(10),...lowerRoad.slice(1)];
 for(const p of regionalRoad) {
-  if(p[1]<route.at(-1)[1]) route.push(p);
+  if(p[1]<line.at(-1)[1]) line.push(p);
+}
+// Round long survey chords on the open road. A quadratic tangent at
+// both ends cuts at most 0.8 m inside each bend. Keep all six stops,
+// the two bridge decks and the short chords of the gravel turns fixed.
+const stopZ=[-4500,-6320,-9600,-10550,-12900];
+const route=[];
+for(let i=0;i<line.length;i++) {
+  const p=line[i],[x,z]=p;
+  if(!i || i===line.length-1 || stopZ.includes(z) || Math.abs(z+3800)<22) {
+    route.push(p);
+    continue;
+  }
+  const [a,b]=line[i-1],[c,d]=line[i+1];
+  const l=Math.hypot(a-x,b-z),r=Math.hypot(c-x,d-z);
+  if(Math.min(l,r)<5) { route.push(p); continue; }
+  const u=(a-x)/l,v=(b-z)/l,w=(c-x)/r,h=(d-z)/r;
+  const angle=Math.hypot(u+w,v+h);
+  if(angle<.075) { route.push(p); continue; }
+  const run=Math.min(.45*l,.45*r,14,3.2/angle);
+  const n=Math.ceil(run*2);
+  for(let j=0;j<=n;j++) {
+    const t=j/n,back=run*(1-t)**2,next=run*t*t;
+    route.push([x+u*back+w*next,z+v*back+h*next]);
+  }
 }
 const chain=[0];
 for(let i=1;i<route.length;i++) {
   const [x,z]=route[i-1],[a,b]=route[i];
   chain.push(chain[i-1]+Math.hypot(x-a,z-b));
 }
-export const stages=[0,...[-4500,-6320,-9600,-10550,-12900].map(z=>chain[route.findIndex(p=>p[1]===z)])];
+const parkRamp=chain[route.indexOf(coachTurn[0])];
+export const stages=[0,...stopZ.map(z=>chain[route.findIndex(p=>p[1]===z)])];
 export const carriageLength=stages[1],journeyLength=stages.at(-1);
 export const boardingRadius=26;
 
@@ -34,6 +60,7 @@ function along(s) {
   return [x+(a-x)*t,z+(b-z)*t];
 }
 export function carriagePoint(s,dir) {
+  s=Math.max(0,Math.min(journeyLength,s));
   const [x,z]=along(s),[a,b]=along(s-dir*2.5),[u,v]=along(s+dir*3.5);
   return {x,z,heading:Math.atan2(u-a,b-v)};
 }
@@ -57,10 +84,12 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function roadLoad(s,dir,ground) {
   const height=d=>ground(...along(s+dir*d));
   const grade=(height(9)-height(-3))/12;
-  const {x,z,heading}=carriagePoint(s,dir);
-  const ahead=carriagePoint(s+dir*8,dir);
-  const bend=wrap(ahead.heading-heading);
-  const bridge=Math.abs(z+3800)<19;
+  const [x,z]=along(s);
+  // Keep the team at a walk until the hind wheels clear the bend.
+  // Centring the curvature sample prevents an early surge at the apex.
+  const before=carriagePoint(s-dir*4,dir),after=carriagePoint(s+dir*4,dir);
+  const bend=wrap(after.heading-before.heading);
+  const bridge=Math.abs(z+3800)<19 || (s>parkRamp-32 && s<parkRamp+15);
   const town=Math.abs(z+10550)<115 || z< -12800 || Math.abs(z+6320)<115 ||
     (x< -510 && z> -350) || s<65 || Math.abs(z+9600)<85;
   return {grade,bend,bridge,town};
@@ -80,22 +109,33 @@ export function roadSpeed(load,pace,weather) {
 }
 
 function advance(c,seconds,ground,weather) {
-  // Sample at metre intervals, including the next braking point. The
-  // rolling pair of samples belongs to this journey alone.
+  // Check the next sixteen metres in one-metre steps. An approaching
+  // bend can fall entirely between two widely spaced speed samples.
+  // Reuse the longitudinal section as the team advances a metre.
   const survey=()=>{
     const cell=Math.floor(c.s);
     if(cell!==c.cell) {
+      const start=cell+.5;
+      if(!c.section || cell-c.cell!==c.dir) {
+        c.section=Array.from({length:17},(_,i)=>roadLoad(start+i*c.dir,c.dir,ground));
+      } else {
+        c.section.shift();
+        c.section.push(roadLoad(start+16*c.dir,c.dir,ground));
+      }
       c.cell=cell;
-      c.load=roadLoad(c.s,c.dir,ground);
-      c.next=roadLoad(c.s+10*c.dir,c.dir,ground);
+      c.load=c.section[0];
     }
   };
   survey();
   while(seconds>0 && c.s!==c.target) {
     const dt=Math.min(seconds,.1);
     const left=Math.abs(c.target-c.s);
-    const goal=Math.min(roadSpeed(c.load,c.pace,weather),roadSpeed(c.next,c.pace,weather)+.42,
-      Math.sqrt(1.42*left));
+    // Reserve room for a gentle check on the reins before the turn.
+    let goal=Math.min(roadSpeed(c.load,c.pace,weather),Math.sqrt(1.42*left));
+    for(let i=1;i<=16 && i<left;i++) {
+      const limit=roadSpeed(c.section[i],c.pace,weather);
+      goal=Math.min(goal,Math.sqrt(limit*limit+1.35*(i-1)));
+    }
     const v=Math.max(c.velocity-1.05*dt,Math.min(c.velocity+.55*dt,goal));
     const ds=Math.min(left,(v+c.velocity)*.5*dt);
     c.s=ds>=left?c.target:c.s+ds*c.dir;
