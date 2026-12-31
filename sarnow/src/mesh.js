@@ -90,7 +90,10 @@ class Vertices {
       const bytes=this.#tail.bytes;
       (this.#pages??=[]).push(this.#seal?this.#seal({bytes,count:bytes.length/20}):bytes);
       this.#start=this.count;
-      this.#tail=page(Math.min(3072,this.count));
+      // A copying encoder never retains its input. Refill the same scratch
+      // page once growth stops, keeping unsealed / retaining consumers intact.
+      const capacity=Math.min(3072,this.count);
+      if(!this.#seal?.recycleSource || bytes.length!==20*capacity) this.#tail=page(capacity);
     }
     const {xyz,bytes}=this.#tail;
     const v=(this.count++-this.#start)*5, k=v*4;
@@ -160,7 +163,7 @@ export function finishSteps(steps) {
   return step.value;
 }
 export async function loadSteps(steps,progress) {
-  let start=performance.now(),last=-1;
+  let start=performance.now(),last=-1,turns=0;
   try {
     for(;;) {
       const step=steps.next();
@@ -171,8 +174,12 @@ export async function loadSteps(steps,progress) {
         last=value;
       }
       if(performance.now()-start<32) continue;
-      if(globalThis.scheduler?.yield) await globalThis.scheduler.yield();
-      else await new Promise(resolve=>setTimeout(resolve,0));
+      // A chain of priority continuations can starve ordinary tasks on
+      // slower devices. Give input, paint and reclamation regular turns.
+      if(globalThis.scheduler?.yield){
+        await globalThis.scheduler.yield();
+        if(++turns%5===0)await new Promise(resolve=>setTimeout(resolve,0));
+      }else await new Promise(resolve=>setTimeout(resolve,0));
       start=performance.now();
     }
   } finally { steps.return(); }
@@ -234,10 +241,15 @@ export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
     block.radius=0;
     block.data=new Vertices(sealExterior);
   }
-  const normal = unit(cross([b[0]-a[0],b[1]-a[1],b[2]-a[2]],
-                            [c[0]-a[0],c[1]-a[1],c[2]-a[2]]));
-  for (const point of [a,b,c]) {
-    const [x,y,z]=point;
+  // Compute one face normal without temporary edge arrays or iterators.
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+  const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  const inverse=1/(Math.hypot(nx,ny,nz)||1);
+  const normal=[nx*inverse,ny*inverse,nz*inverse];
+  for(let index=0;index<3;index++){
+    const point=index===0?a:index===1?b:c;
+    const x=point[0],y=point[1],z=point[2];
     block.radius=Math.max(block.radius,(x-block.x)**2+(y-15)**2+(z-block.z)**2);
     block.data.put(x,y,z,normal,point===a?color:point===b?colorB:colorC,material);
   }

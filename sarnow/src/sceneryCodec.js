@@ -74,6 +74,7 @@ export function readScenery(packed,start,end) {
 export function sealUploadPage({bytes,count}) {
   return {encoded:packScenery(bytes),count};
 }
+sealUploadPage.recycleSource=true;
 export function uploadStaging(){
   let buffer=new Uint8Array(0);
   return data=>{

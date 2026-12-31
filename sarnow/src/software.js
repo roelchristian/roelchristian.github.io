@@ -356,6 +356,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     // Seal completed pages while the next part of the estate is built.
     // Do not hold both a full landscape and its CPU representation.
     const sealPage=data=>prepare({data},fixedRigs,currents);
+    sealPage.recycleSource=true;
     const blocks=yield* sceneSteps(buildScene,sealPage);
     let index=0;
     drawRoses=rosePlantings(build=>({...prepare(localMesh(build)),rose:true}));

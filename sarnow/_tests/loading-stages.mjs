@@ -27,8 +27,11 @@ try {
   performance.now=()=>elapsed+=40;
   let turns=0;
   Object.defineProperty(globalThis,'scheduler',{configurable:true,value:{yield:async()=>{turns++}}});
+  let timerTurn=-1;
+  setTimeout(()=>{timerTurn=turns;},0);
   await loadSteps(sceneSteps(build),()=>{});
   assert.equal(turns,10);
+  assert.ok(timerTurn>=0 && timerTurn<turns,'priority continuations must give ordinary tasks a turn');
   Object.defineProperty(globalThis,'scheduler',{configurable:true,value:undefined});
   let painted=false;
   setTimeout(()=>{painted=true},0);
@@ -40,3 +43,4 @@ try {
   else delete globalThis.scheduler;
 }
 console.log('OK: scheduling and timer fallback');
+
