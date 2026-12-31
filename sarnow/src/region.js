@@ -8,6 +8,13 @@ import {roadX,riverX,halfChannel,riverLevel,regionHeight,monasteryLevel,
 
 import {regionalWood} from './landUse.js';
 import {lowerFields} from './lowerPlan.js';
+import {firstTrack,sideRoads} from './liszniaPlan.js';
+// Keep the narrow paths on the visible ground between the 64 m samples.
+// Only refine rows that touch a path, including one row on either side.
+const tracks=sideRoads.slice(firstTrack).flatMap(([line])=>line.slice(1).map(([x,z],i)=>{
+  const [a,b]=line[i];
+  return [Math.min(x,a)-10,Math.max(x,a)+10,Math.min(-z,-b)-16,Math.max(-z,-b)+16];
+}));
 const breaks=[...new Set(lowerFields.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);
 
 // Trees are streamed across the playable ground. Only lift the distant
@@ -41,6 +48,8 @@ function section(e,seam) {
       const l=e<3480?-3456:Math.floor((north-156)/64)*64;
       const h=e<3480?3456:Math.min(end,south+156);
       for(let x=l;x<h;x+=64)line.push(x);
+      for(const [start,end,lo,hi] of tracks)if(e>=lo&&e<=hi)
+        for(let x=Math.floor(start/8)*8;x<=end;x+=8)line.push(x);
       if(e>5350&&e<5630)for(let x=625;x<891;x+=12)line.push(x);
       if(e>12790&&e<13255)for(let x=2620;x<=5260;x+=12)
         if(Math.abs(z-throughRail(x))<40)line.push(x);

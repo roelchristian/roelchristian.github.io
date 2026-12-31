@@ -2,7 +2,7 @@ import {box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQuad} from './m
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
-import {premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
+import {firstHolding,premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
 import {panel,chandelier} from './fittings.js';
 import {inscription} from './lettering.js';
 import {strap} from './carriageView.js';
@@ -228,11 +228,12 @@ export function buildLisznia(){
     const [x,z]=line[i-1],[a,b]=line[i],dx=a-x,dz=b-z,l=Math.hypot(dx,dz),n=Math.ceil(l/3);
     function edge(j,s){
       const u=x+dx*j/n+s*dz*width/(2*l),v=z+dz*j/n-s*dx*width/(2*l);
-      return [u,terrain(u,v)+.045,v];
+      return [u,terrain(u,v)+(width<2?.06:.045),v];
     }
-    for(let j=0;j<n;j++)quad(edge(j,-1),edge(j,1),edge(j+1,1),edge(j+1,-1),0xb8a17c);
+    for(let j=0;j<n;j++)quad(edge(j,-1),edge(j,1),edge(j+1,1),edge(j+1,-1),width<2?0x978460:0xb8a17c);
   }
-  for(const b of premises)house(b,rng);
+  const rural=randomStream(18950714);
+  premises.forEach((b,i)=>house(b,i<firstHolding?rng:rural));
   for(const [x,z] of gravesEast){
     const y=terrain(x,z),h=.8+rng()*.83,c=rng()<.29?0xb8b29d:oak;
     surface(16);

@@ -145,3 +145,41 @@ for(let i=0;i<3;i++)for(let j=0;j<5;j++){
 export const kopaniaRails=[[640,-5495,.16,74],[680,-5538,80,.16],[719,-5511,.16,53],
   [671,-5458,62,.16]];
 for(const rail of kopaniaRails)solid(...rail);
+
+// Outlying households, not another ribbon of village frontage. Fixed draws
+// screened against the Bar, hollows, woods, slope and cultivated strips.
+// Słownik geograficzny, Podmanasterek and Radelicz, informs the preference
+// for dry valley shelves. Neither the number nor the lots are surveyed.
+export const firstHolding=premises.length;
+export const firstTrack=sideRoads.length;
+const croft=randomStream(18950713);
+function holding(x,z,byreSide){
+  const s=Math.sign(roadX(z)-x),w=5.9+croft()*1.1;
+  site('cottage',x,z,w,11.6+croft()*2.7,2.54+croft()*.31);
+  if(byreSide)site('barn',x+s*(6+croft()*3),z+12*byreSide,8+croft()*2,5.2,2.35);
+  const count=2+Math.floor(croft()*3);
+  for(let j=0;j<count;j++){
+    const u=x-s*(8+croft()*4),v=z-9+j*6+croft()*2,h=4.8+croft()*2.1;
+    avenue.push([u,v,h,croft()<.35?'pear':'apple']);
+    solid(u,v,h*.048,h*.048);
+  }
+  return [x+s*(w/2+.2),z];
+}
+// Keep the verge crossing, then let the track turn along the headland.
+for(const [x,z,turn,bend,byre,pair] of [
+  [96,-5284,-5325,19,1],
+  [1918,-6092,-6139,-12,0],
+  [1323,-6472,-6489,-15,1,[1344,-6449]],
+  [2730,-7316,-7267,18,0],
+  [3324,-8031,-8087,-31,-1,[3342,-8066]],
+  [3448,-9351,-9367,13,-1]
+]){
+  const door=holding(x,z,byre),a=roadX(turn),dx=door[0]-a,dz=z-turn;
+  const at=(t,offset=0)=>[a+t*dx,turn+t*dz+offset];
+  const fork=at(.83,bend*.36);
+  sideRoads.push([[[a,turn],at(.27),at(.49,bend),fork,door],byre?1.82:1.24]);
+  if(pair){
+    const second=holding(...pair,0);
+    sideRoads.push([[fork,[second[0]-Math.sign(dx)*17,second[1]+4],second],1.23]);
+  }
+}
