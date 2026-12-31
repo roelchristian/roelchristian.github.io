@@ -1,4 +1,4 @@
-import {hillProfiles} from './outerHills.js';
+import {hillProfiles,valleyRange} from './outerHills.js';
 
 // An interpreted Sambor–Drohobycz prospect. The cadastral location of
 // Sarnów is unspecified. Bearings follow the walk (east 0°, south 90°,
@@ -37,7 +37,8 @@ function roll(x,n,s,samples) {
 export function ridgePoint(layer,turn) {
   const t=turn-Math.floor(turn),angle=t*tau;
   const [radius,heights]=belts[layer];
-  const range=radius*(1+.052*roll(t,13,layer+27)+.025*roll(t,35,layer+8));
+  const natural=radius*(1+.052*roll(t,13,layer+27)+.025*roll(t,35,layer+8));
+  const range=layer===3?natural:valleyRange(angle,natural,2*layer+1);
   const shoulder=roll(t,heights.length,0,heights);
   const relief=roll(t,57,layer)*.091+roll(t,132,layer+9)*.041+
     roll(t,331,layer+12)*.018+roll(t,825,layer+18)*.007;
@@ -192,6 +193,10 @@ void main(){
   // from the Belweder. Only the nearest foot meets the modelled woods.
   float floorLevel=mix(88.,19.,smoothstep(0.,1.,depth))+52.*rock+24.*gully;
   float low=smoothstep(3.,89.,fall)*(1.-smoothstep(floorLevel-66.,floorLevel+43.,altitude));
+  // The road descends below lake level. Keep the lower flanks visible
+  // through clear air there, while allowing a wet inversion to fill them.
+  float clear=1.-smoothstep(.04,.65,front.w+front.y+front.z+fogDensity*6.+front.x*.44);
+  low*=1.-.64*clear;
   air+=ambientTint*(.052*rock+.024*gully+.018*wood);
   // Two moving layers. A low ribbon collects in the gaps. Broken
   // clouds higher up can hide a summit or pass clear above its crest.

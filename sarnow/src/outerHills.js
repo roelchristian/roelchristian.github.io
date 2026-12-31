@@ -14,6 +14,15 @@ function sample(values,t) {
   return values[i]+(values[(i+1)%values.length]-values[i])*u*u*(3-2*u);
 }
 
+// Both the wooded divides and the Beskids must clear the lower valley.
+// Alternate seven profiles in painter's order, with the last beyond the
+// entire survey. Blend across north so no visible seam appears at turn 0.
+export function valleyRange(angle,range,order) {
+  const bearing=Math.abs(Math.atan2(Math.sin(angle-.34),Math.cos(angle-.34)));
+  const shift=Math.max(0,Math.min(1,(.82-bearing)/.47));
+  return range+(17300+order*1050-range)*shift*shift*(3-2*shift);
+}
+
 function profile([radius,n,heights],j) {
   const rand=randomStream(189501+j);
   const wave=count=>{
@@ -30,10 +39,8 @@ function profile([radius,n,heights],j) {
     // Recede on the Lisznia bearing so the first skyline stays beyond
     // the monastery, with the wooded shoulders still framing the valley.
     const east=Math.max(0,Math.cos(a))**12;
-    const bearing=Math.abs(Math.atan2(Math.sin(a-.34),Math.cos(a-.34)));
-    const shift=Math.max(0,Math.min(1,(.66-bearing)/.36));
     const old=j===0?range+(5030-range)*Math.sin(2*a)**8+1870*east:range+420*east;
-    const r=old+(17300+j*2100-old)*shift*shift*(3-2*shift);
+    const r=valleyRange(a,old,2*j);
     const h=sample(heights,t);
     const relief=h*(.156*spur(t)+.082*fold(t)+.041*gully(t));
     // Each sample describes a group of crowns. Their uneven upper

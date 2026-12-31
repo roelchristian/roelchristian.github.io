@@ -366,6 +366,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     // Match the hilltop WebGL haze in the eyepiece, including wet days.
     const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?4490/(1+haze*3):(740+high*2540)/(1+haze*2.2+.35*cloud*cloud));
+    // Carry clear-air relief below lake level on the road to Drohobycz.
+    // Reuse the existing visibility budget and keep wet weather opaque.
+    const clarity=1-smooth((haze+rain+flakes+6*(weather.fog||0)+.44*cloud-.04)/.61);
+    const hazeScale=1/(hazeRange*(1+.74*clarity*(1-high)));
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
     const clip=camera.scope?2.4:.12;
     buffer.begin(focal,clip);
@@ -501,8 +505,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
           const light=Math.abs(nx*sun[0]+ny*sun[1]+nz*sun[2])*(1-.7*cloud);
           const shade=.56+.17*Math.abs(ny);
-          const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)/hazeRange);
+          const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)*hazeScale);
           let r=bytes[a+16],g=bytes[a+17],b=bytes[a+18];
+          // Regional fields encode furrow direction in blue, not a pigment.
+          if(kind===38 && xyz[i*5+2]<-3400 && b>153) b=.55*g;
           if(kind===250) {r=183;g=214;b=207;}
           if(kind===7) {r=70;g=112;b=116;}
           // In the WebGL mesh some colours encode atlas coordinates or a binding index.
@@ -831,7 +837,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const height=y+dy/inv+(a*a+b*b)/12742000;
           const fold=Math.sin(a*.024+b*.011)+.53*Math.sin(b*.043-height*.014);
           // Let haze settle into the hollows of each divide independently.
-          const veil=.56*smooth(((layer<0?102:5)+fold*13-height)/162);
+          const veil=(.56-.26*clarity)*smooth(((layer<0?102:5)+fold*13-height)/162);
           const mantle=layer<0?snow*(.32+.11*fold):
             smooth((height-snowLine+126+fold*42)/253)*(.48+.16*layer);
           const drifted=(a-travel[0])*.008+(b-travel[1])*.014;

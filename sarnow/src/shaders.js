@@ -73,19 +73,26 @@ uniform bool frostShutdown;
 // Match the cool wooded floor of distant valleys to the foot of the
 // mountain panorama, preserving warmer air in the middle distance.
 vec3 valleyAir(vec3 air,float d) {
-  float clearAir=1.-smoothstep(.06,.8,front.w+front.y+front.z);
-  float belt=smoothstep(1350.,2630.,d)*smoothstep(54.,120.,abs(eye.y));
+  float clearAir=1.-smoothstep(.06,.8,front.w+front.y+front.z+fogDensity*8.);
+  // Use the same foothill colour at the base of the panorama and on
+  // the ground. Road-level views retain a little more valley haze.
+  float belt=smoothstep(790.,2630.,d)*mix(.61,1.,smoothstep(54.,120.,eye.y));
   return mix(air,vec3(.46,.555,.562)*ambientTint,belt*clearAir*(.85-.4*cycle.w));
+}
+// The outlying wooded slopes share the ochre-green ink of region.js.
+// Keep the blue-coded fields and the light green meadows open.
+float regionalWoods(vec3 point,vec3 ink) {
+  return point.z< -3314. && ink.r<.435 && ink.g>.36 && ink.b<.29 ? 1. : 0.;
 }
 // Beyond the last individual tree, follow the forest mask with groups
 // of crowns. Vary the haze with the terrain, even where a grazing ray
 // crosses several kilometres of woodland in just a few screen pixels.
 vec3 woodlandAir(vec3 air,vec3 point,float d,float forest) {
-  if(d<1200. || forest<.01 || abs(eye.y)<54.) return air;
-  float cover=forest*smoothstep(1200.,2310.,d)*smoothstep(54.,120.,abs(eye.y));
+  if(d<690. || forest<.01) return air;
+  float cover=forest*smoothstep(690.,1880.,d)*(1.-smoothstep(3400.,5600.,d));
   float clearAir=1.-smoothstep(.06,.8,front.w+front.y+front.z+fogDensity*8.);
   float spur=noise(point.xz*.0038)-.5;
-  vec2 along=normalize(point.xz);
+  vec2 along=point.xz/max(1.,length(point.xz));
   vec2 copse=point.xz-along*(.84*length(point.xz)-point.y);
   float wood=noise(copse*.037+spur)-.5;
   float stand=smoothstep(-.31,.31,spur*.67+wood+.004*(point.y-55.));
@@ -97,7 +104,10 @@ vec3 woodlandAir(vec3 air,vec3 point,float d,float forest) {
 // Above the low-lying haze the two church roofs remain distinct even
 // from 1.5 km away. Keep the weather and merge the outer hills into sky.
 float aerialMist(float d,float lowland,float damp) {
-  float high=smoothstep(50.,109.,abs(eye.y));
+  // The station road drops below lake level. Only true uplands rise
+  // above the denser air. In fair weather keep the far slopes legible
+  // even from the valley floor, with less contrast than at the summit.
+  float high=smoothstep(50.,109.,eye.y);
   // In clear weather separate the middle valley from its wooded backdrop.
   // Bring back the full veil in mist, rain and falling snow.
   float clear=1.-smoothstep(.035,.63,front.w+front.y+front.z+fogDensity*6.+front.x*.44);
@@ -105,7 +115,9 @@ float aerialMist(float d,float lowland,float damp) {
   float thin=1.-exp(-d*(.00018*(1.+damp)+.000000095*d+.00072*front.w)*(1.-relief));
   // The nearer woods keep their silhouettes as successive belts
   // disappear into rain. Clear air restores the distant tree line.
-  float veil=mix(lowland,thin,high);
+  float openAir=1.-smoothstep(.055,.55,front.w+front.y+front.z+fogDensity*8.+.17*front.x);
+  float valley=mix(lowland,min(lowland,thin),.72*openAir);
+  float veil=mix(valley,thin,high);
   float extinction=.012*fogDensity+.0007*front.x*front.x+.0017*front.y+.0023*front.z;
   return 1.-(1.-veil)*exp(-extinction*max(d-26.,0.));
 }
@@ -822,6 +834,7 @@ void main(){
       pools=roadPools(pos,length(view),N.y,path,wear,grit);
     snow=1.-.65*path;
   } else if(t==38.) {
+    woods=regionalWoods(pos,pigment.rgb);
     if(pos.z< -3400. && pigment.b>.6) base=cropColour(pigment.rgb,pos.xz,length(view));
     base=turfDetail(base,pos.xz,length(view),1.);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
@@ -1101,6 +1114,7 @@ void main(){
       base=mix(base,gravel+.112*tex+.068*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
     }
     if(type==38.) {
+      woods=regionalWoods(pos,pigment.rgb);
       if(pos.z< -3400. && pigment.b>.6) base=cropColour(pigment.rgb,pos.xz,d);
       base=turfDetail(base,pos.xz,d,1.);
     }

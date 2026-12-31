@@ -7,6 +7,20 @@ import {roadX,riverX,halfChannel,riverLevel,regionHeight,monasteryLevel} from '.
 
 import {lowerFields} from './lowerPlan.js';
 const breaks=[...new Set(lowerFields.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);
+
+// Beyond the 900 m walking boundary, fold groups of crowns into the
+// existing hill mesh. Keep the river terraces and the survey seam bare.
+function hillside(x,z,y,road,river) {
+  const p=[x,y,z];
+  const margin=Math.min(Math.abs(x-road)-1100,Math.abs(x-river)-210,-z-3400);
+  if(margin<=0) return p;
+  const wood=Math.max(0,Math.min(1,.48+.47*Math.sin(x/274+z/183)
+    +.31*Math.cos(z/67-x/155)+.21*Math.sin(x/83+z/51)))*Math.min(1,margin/250);
+  p[1]+=wood*(13+2.6*Math.sin(x*.31+z*.23)+1.6*Math.cos(z*.49-x*.27));
+  p.leaves=tint(0x637441,1.1-.25*wood);
+  return p;
+}
+
 function section(e,seam) {
   const z=-e,road=roadX(z),river=riverX(z),half=halfChannel(z);
   const far=e>13600;
@@ -15,7 +29,10 @@ function section(e,seam) {
     const end=3516+Math.max(0,e-4800)*.43;
     for(let x=-3516;x<end;x+=far?500:e>5200?420:Math.abs(x-road)<360?31:Math.abs(x-road)<900?72:240) line.push(x);
     if(e>=5100 && !far) {
-      for(const sign of [-1,1]) for(const d of [330,520,730,1030]) line.push(road+sign*d);
+      // Resolve the nearer shoulders of the valley without refining the
+      // entire regional mesh or introducing separate woodland batches.
+      for(const sign of [-1,1]) for(const d of [330,520,730,1030,1210,1450,1660,1890])
+        if(road+sign*d<end) line.push(road+sign*d);
       if(e>6000&&e<6550)line.push(1692,1730,1760,1810,1850,1908);
       if(e>=10180&&e<=10920)line.push(4225,4295,4380,4465,4535);
       if(e>=12530&&e<=13310)line.push(3600,3800,4020,4220,4440);
@@ -32,7 +49,7 @@ function section(e,seam) {
     line.sort((a,b)=>a-b);
   }
   return line.filter((x,i)=>!i || x-line[i-1]>.00001)
-    .map(x=>[x,e<2660?terrain(x,z):regionHeight(x,z,0),z]);
+    .map(x=>hillside(x,z,e<2660?terrain(x,z):regionHeight(x,z,0),road,river));
 }
 
 function strip(a,b) {
@@ -52,7 +69,9 @@ function strip(a,b) {
     // Broad peripheral slopes contain few vertices per hectare. Combine
     // those cells while keeping the road, fields and river finely culled.
     const shade=plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col;
-    tri(p,r,q,shade,shade,shade,e>5100&&band>425&&d>180?1024:0);
+    const upland=shade===0x637441;
+    tri(p,r,q,upland?p.leaves??shade:shade,upland?r.leaves??shade:shade,
+      upland?q.leaves??shade:shade,e>5100&&band>425&&d>180?1024:0);
   }
 }
 
