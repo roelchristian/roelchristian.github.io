@@ -1630,9 +1630,30 @@ function trinity({x,z},y){
 function refinery({x,z},y){
   surface(5);
   const rand=randomStream(187411);
+  const wear=randomStream(188505);
+  // Share vertex colours across the apron so the grid disappears.
+  const jitter=randomStream(188207);
+  const nodes=Array.from({length:13},(_,i)=>Array.from({length:9},(_,j)=>({
+    p:[x-90+i*15+(i&&i<12?(jitter()-.5)*7:0),y+.035,
+       z-64+j*16+(j&&j<8?(jitter()-.5)*7:0)],c:tint(0x80715e,.88+wear()*.13)
+  })));
+  const earth=(a,b,c)=>tri(a.p,b.p,c.p,a.c,b.c,c.c);
   for(let i=0;i<12;i++)for(let j=0;j<8;j++){
-    const a=x-90+i*15,b=z-64+j*16;
-    quad([a,y+.035,b],[a,y+.035,b+16],[a+15,y+.035,b+16],[a+15,y+.035,b],tint(0x81715c,.91+rand()*.1));
+    const a=nodes[i],b=nodes[i+1];
+    earth(a[j],a[j+1],b[j+1]);
+    earth(a[j],b[j+1],b[j]);
+  }
+  // Paired wheel marks lead off the through road to the loading bays.
+  function ruts(u,v,length){
+    for(const side of signs){
+      let last;
+      for(let j=0;j<=8;j++){
+        const k=j/8,i=x+u+side*.74+(1-k)**2*3.6,l=z+v+k*length;
+        const r=.05+wear()*.085,p=[[i-r,y+.055,l],[i+r,y+.055,l]];
+        if(last)quad(last[0],p[0],p[1],last[1],tint(0x625341,.89+wear()*.26));
+        last=p;
+      }
+    }
   }
   for(const [kind,u,v,w,d] of worksPlan){
     const a=x+u,b=z+v;
@@ -1645,6 +1666,12 @@ function refinery({x,z},y){
         block(0,2.23,j,.26,.11,3,timber);
       }
       for(const t of [.41,1.9])block(.09,t,0,.11,.19,d,oak);
+      // Narrow board joints on the approach, punctuated by repairs.
+      for(let j=0;j<190;j++){
+        const l=b-d/2+j*.3,r=l+(j%37===4?.29:.022);
+        const pt=(z,t)=>[a-.093,y+t,z];
+        quad(pt(l,.04),pt(l,2.23),pt(r,2.23),pt(r,.04),j%37===4?0x927250:0x513b2b);
+      }
       continue;
     }
     if(kind==='gate'){
@@ -1653,20 +1680,48 @@ function refinery({x,z},y){
       block(0,4.2,0,1.3,.24,1.3,stone);
       surface(18);
       ring(a,y+4.44,b,.28,.49,.2,iron,6);
+      block(0,0,0,1.18,.65,1.18,stone);
+      for(const t of [.98,2.87])block(0,t,0,1.08,.13,1.08,0x693e2f);
+      if(v>0){
+        // Franko, Zadlia praznyka, describes the end-of-shift signal
+        // and the untidy yard. The bell's location is conjectural.
+        surface(18);
+        block(.93,3.7,0,1.02,.11,.11,iron);
+        block(1.16,3.49,0,.075,.21,.075,iron);
+        ring(a+1.16,y+3.08,b,.31,.13,.21,0x786043,10,1,false);
+        ring(a+1.16,y+3.21,b,.21,.28,.15,0x927451,10);
+        ring(a+1.16,y+3.02,b,.32,.06,.31,0x59472e,10,1,false);
+        ring(a+1.16,y+2.94,b,.054,.53,.054,iron,6);
+        block(1.38,1.47,0,.026,2.23,.026,0xa4865c);
+      }
       continue;
     }
     if(kind==='chimney'){
-      const h=w>4.8?35:26;
+      const h=w>4.8?35:26,base=w*.45,neck=base*.51;
       surface(16);
       block(0,-.3,0,w,5.4,d,0x844833);
+      block(0,0,0,w+.22,.52,d+.22,0x6c5a49);
+      // Lintelled soot door on the yard side of the brick pedestal.
+      block(0,1.78,d/2,1.29,.21,.32,stone);
+      surface(18);
+      block(0,.48,d/2,1.03,1.3,.12,iron);
+      for(const t of [.71,1.47])block(-.17,t,d/2+.08,.76,.08,.08,0x665143);
+      block(.36,.99,d/2+.09,.08,.28,.09,0x937653);
+      surface(16);
       block(0,4.86,0,w+.35,.4,d+.35,0x70412e);
-      ring(a,y+5.26,b,2.27,h-5.26,1.14,0x91533d,10);
+      ring(a,y+5.26,b,base,h-5.26,neck,0x91533d,10,1,false);
+      surface(18);
       for(const k of [.34,.59,.8,.95]){
-        const r=2.3-1.13*k;
-        ring(a,y+5.26+(h-5.26)*k,b,r,.14,r,0x44352c,10);
+        const r=base+(neck-base)*k+.029;
+        ring(a,y+5.26+(h-5.26)*k,b,r,.115,r,0x44352c,10,1,false);
       }
-      ring(a,y+h,b,1.24,1.15,1.48,0x593e31,10);
-      ring(a,y+h+1.15,b,1.15,.035,1.15,0x241f1b,10);
+      // Corbelled courses, with the black bore recessed below the lip.
+      surface(16);
+      ring(a,y+h,b,neck,.43,neck+.21,0x784333,10,1,false);
+      ring(a,y+h+.43,b,neck+.21,.53,neck+.21,0x593e31,10,1,false);
+      ring(a,y+h+.96,b,neck+.21,.19,neck+.31,0x49372f,10,1,false);
+      ring(a,y+h+1.15,b,neck+.31,0,neck-.19,0x3f3129,10,1,false);
+      ring(a,y+h+1.15,b,neck-.19,-1.03,neck-.19,0x241f1b,10);
       continue;
     }
     if(kind==='tank'){
@@ -1674,29 +1729,85 @@ function refinery({x,z},y){
       surface(16);
       ring(a,y-.4,b,r+.21,.91,r+.21,stone,18);
       surface(18);
+      // Stagger the lapped vertical joints between courses. The narrow
+      // strips follow the facets of the shell rather than its circumcircle.
       for(let i=0;i<5;i++){
         const t=y+.51+i*h/5;
-        ring(a,t,b,r,h/5,r,tint(0x51483d,.88+.17*rand()),18);
-        ring(a,t,b,r+.05,.098,r+.05,iron,18);
+        ring(a,t,b,r,h/5,r,tint(0x51483d,.88+.17*rand()),18,1,false);
+        ring(a,t,b,r+.038,.078,r+.038,iron,18,1,false);
+        for(let j=i%2;j<18;j+=2){
+          const angle=j*Math.PI/9;
+          const edge=(s,v)=>[a+(r+.014)*Math.cos(angle)-s*Math.sin(angle),v,
+            b+(r+.014)*Math.sin(angle)+s*Math.cos(angle)];
+          quad(edge(-.044,t+.078),edge(.044,t+.078),edge(.044,t+h/5),edge(-.044,t+h/5),0x393734);
+        }
       }
       ring(a,y+.51+h,b,r+.14,1.14,.6,0x423e36,18);
       ring(a,y+1.65+h,b,.62,.47,.62,iron,10);
+      ring(a,y+2.12+h,b,.81,.19,.22,0x373531,10);
+      // The ladder bears on the stone plinth. A low draw-off cock
+      // faces the cartway, clear of the feet of the ladder.
+      for(const m of signs){
+        block(m*.32,.47,r+.065,.065,h+.97,.075,iron);
+        for(const t of [.85,h+.4])block(m*.32,t,r-.03,.085,.085,.49,iron);
+      }
+      for(let t=.79;t<h+.51;t+=.34){
+        const rung=(i,j)=>[a+i,y+t+j,b+r+.065];
+        quad(rung(-.32,0),rung(-.32,.05),rung(.32,.05),rung(.32,0),0x736554);
+      }
+      block(1.43,.83,r-.12,.19,.19,.96,iron);
+      block(1.43,.65,r+.32,.19,.27,.18,iron);
+      block(1.43,1.02,r+.17,.065,.23,.065,iron);
+      block(1.43,1.25,r+.17,.42,.07,.085,0x906837);
+      surface(5);
+      ring(a+1.43,y+.049,b+r+.45,.52,.008,.52,0x473c30,8,1.67);
       continue;
     }
     if(kind==='casks'){
+      surface(25);
+      for(const j of signs)for(const m of signs)block(0,.04,j*.57+m*.18,7.47,.13,.16,oak);
       for(let i=-3;i<=3;i++)for(const j of signs){
         const k=a+i*1.03,q=b+j*.57+rand()*.13;
         surface(25);
         const c=tint(timber,.64+.46*rand());
-        ring(k,y+.04,q,.39,.58,.46,c,8);
-        ring(k,y+.62,q,.46,.58,.39,c,8);
+        if(u<0 && i===-3 && j<0){
+          // Split staves retained by one hoop, with the head missing.
+          ring(k,y+.17,q,.39,.34,.43,c,10,1,false);
+          for(let n=0;n<9;n++){
+            const pt=(m,t,r)=>[k+r*Math.cos(m*.62832),y+t,q+r*Math.sin(m*.62832)];
+            const t=.59+.61*wear();
+            quad(pt(n,.51,.43),pt(n+.97,.51,.43),pt(n+.97,t,.46),pt(n,t+.05,.46),tint(c,.78+.36*wear()));
+          }
+          surface(18);
+          ring(k,y+.42,q,.434,.062,.44,iron,10,1,false);
+          ring(k,y+.32,q,.4,.01,.4,0x302920,10);
+          for(const m of signs){
+            const i=k+m*.28,l=q-1.02+.14*m;
+            ring(i,y+.04,l,.137,.34,.192,0x726f63,9,1,false);
+            ring(i,y+.36,l,.202,.026,.202,0x99978a,9,1,false);
+            ring(i,y+.29,l,.177,.01,.177,0x342c21,9);
+          }
+          continue;
+        }
+        if(u===71 && i>1 && j>0)continue;
+        ring(k,y+.17,q,.39,.58,.46,c,8,1,false);
+        ring(k,y+.75,q,.46,.58,.39,c,8);
+        quad([k+.12,y+1.34,q-.06],[k+.24,y+1.34,q-.06],[k+.24,y+1.34,q+.06],[k+.12,y+1.34,q+.06],oak);
         surface(18);
-        for(const t of [.26,.93])ring(k,y+t,q,.442,.065,.442,iron,8);
+        for(const t of [.39,1.06])ring(k,y+t,q,.432,.065,.432,iron,8,1,false);
       }
       continue;
     }
     const board=kind==='cooper'||kind==='stores',office=kind==='office',high=kind==='still'||kind==='press';
     const h=board?4.35:office?8.4:high?9.3:6.6;
+    if(!office){
+      surface(5);
+      const side=Math.sign(v),end=v-side*(d/2+.45);
+      const reach=kind==='cooper'?6:kind==='still'?8:Math.min(11,Math.abs(end)-4);
+      ruts(u,end-side*reach,side*reach);
+      surface(16);
+      for(let j=-2;j<=2;j++)block(j*.78,0,-side*(d/2+.59),.76,.105,1.04,tint(stone,.79+wear()*.24));
+    }
     const wall=board?0x79583c:office?0xceb898:kind==='candles'?0xb89176:0xa05e42;
     surface(board?25:30);
     block(0,-.32,0,w,h+.32,d,wall);
@@ -1705,20 +1816,95 @@ function refinery({x,z},y){
     block(0,h-.31,0,w+.53,.33,d+.53,board?oak:0xe0be92);
     surface(42);
     hip(a,y+h,b,w+1,d+1,board?2.3:3.25,w>d?w-2:.16,w>d?.16:d-2,board?0x554a41:slate);
+    // Different rooflines along the approach. The melting room has
+    // short ventilators, the smithy a single square hearth flue.
+    if(kind==='candles'||kind==='forge'){
+      for(const i of kind==='forge'?[0]:[-19,0,19]){
+        const flue=kind==='forge',t=h+(flue?6:4.48);
+        surface(flue?16:25);
+        block(i,h+2,0,1.55,t-h-2,1.55,flue?0x874b39:oak);
+        if(!flue)for(let j=1;j<=3;j++)block(i,t-j*.3,0,1.72,.11,1.72,timber);
+        block(i,t,0,1.88,.21,1.88,flue?0x533d32:slate);
+        if(flue)block(i,t+.21,0,1.3,.04,1.3,0x29221f);
+        else { surface(42);hip(a+i,y+t+.21,b,2.12,2.12,.73,.19,.19,slate); }
+      }
+    }
     if(office){
       surface(25);
-      block(0,4.13,-d/2-.18,14.6,.82,.23,oak);
-      inscription('KANTOR',(m,n)=>[a-m*.103,y+4.24+.052*n,b-d/2-.31],lime);
+      block(0,4.13,-d/2-.24,6.2,.82,.23,oak);
+      inscription('KANTOR',(m,n)=>[a-m*.103,y+4.24+.052*n,b-d/2-.37],lime);
     }
     if(high){
       surface(25);
       block(0,h+2.4,0,w*.71,2.4,4.5,oak);
-      for(let j=0;j<4;j++)block(0,h+3.37+j*.29,0,w*.72,.12,4.71,0x917659);
+      if(kind==='still'){
+        for(let j=0;j<4;j++)block(0,h+3.37+j*.29,0,w*.72,.12,4.71,0x917659);
+      }else{
+        surface(56);
+        block(0,h+3.23,0,w*.7,1.32,4.56,0x485454);
+      }
+      surface(25);
+      for(let i=-7;i<=7;i++)block(i*w*.05,h+2.63,0,.16,2.17,4.8,0x513b2d);
       surface(42);
       hip(a,y+h+4.8,b,w*.74,5.36,.92,w*.7,.16,slate);
     }
     for(const s of signs){
-      const n=Math.floor(w/8);
+      const n=Math.floor(w/8),edge=s*d/2;
+      // The 1882 Gazeta Narodowa account describes repeated additions.
+      // Cantilever the weather hoods to leave the dray approaches clear.
+      if(s===-Math.sign(v)&&(kind==='press'||kind==='candles'||kind==='cooper')){
+        const width=kind==='press'?3.12:2.35,run=board?1.44:2.1,top=board?4.68:5.23;
+        const pt=(i,t,r)=>[a+i,y+t,b+edge+s*r];
+        const roof=(i,r)=>pt(i,top-r*.27,r);
+        surface(42);
+        const start=board?-.98:0;
+        quad(roof(-width,start),roof(width,start),roof(width,run),roof(-width,run),board?0x564233:0x4c4944);
+        surface(25);
+        block(0,top-run*.27-.15,edge+s*run,width*2,.16,.12,oak);
+        for(const m of signs){
+          const i=m*(width-.31);
+          block(i,top-1.51,edge+s*.12,.16,1.51,.27,oak);
+          for(const offset of [-.07,.07]){
+            const at=(t,r)=>pt(i+offset,top-t,r);
+            quad(at(1.49,.19),at(1.3,.19),at(run*.27+.05,run-.08),at(run*.27+.22,run-.08),timber);
+          }
+        }
+      }
+      // Narrow applied joinery, flush with the face of the doors.
+      const strip=(l,r,t,H,depth,col)=>{
+        const pt=(i,j)=>[a+s*i,y+j,b+edge+s*depth];
+        quad(pt(l,t),pt(l,t+H),pt(r,t+H),pt(r,t),col);
+      };
+      surface(25);
+      for(const m of signs){
+        for(let j=1;j<=4;j++)strip(m*.78-.73+j*.29,m*.78-.7+j*.29,.09,3.8,.224,oak);
+        surface(18);
+        for(const t of [.55,3.37])strip(m*.78-.55,m*.78+.55,t,.13,.235,iron);
+        strip(m*.19-.06,m*.19+.06,1.39,.39,.24,iron);
+        surface(25);
+      }
+      if(kind==='candles'&&s<0){
+        // Ragged losses of render at the damp foot of the masonry.
+        surface(16);
+        for(const i of [-23.4,-10.9,6.9,18.4]){
+          for(let j=0;j<5;j++){
+            const span=(1-j*.15)*(.47+wear()*.53);
+            strip(i-span,i+span,.86+j*.105,.099,.016,tint(0x976044,.85+.23*wear()));
+          }
+        }
+      }
+      if(board){
+        for(let j=1;j<8;j++)strip(-w/2,w/2,.47*j,.034,.012,0x513d30);
+        for(let i=-n;i<=n+1;i++)block((i-.5)*w/(2*n+1),.82,edge,.16,h-.82,.21,oak);
+      }else{
+        surface(18);
+        block(0,h-.18,edge+s*.47,w+.8,.18,.21,iron);
+        for(const m of signs){
+          const i=m*(w/2-.53);
+          ring(a+i,y+.22,b+edge+s*.38,.092,h-.28,.092,iron,6);
+          for(const t of [1,h*.69])block(i,t,edge+s*.21,.23,.11,.46,iron);
+        }
+      }
       for(let i=-n;i<=n;i++){
         const k=i*w/(2*n+1),q=s*d/2;
         if(i===0){
@@ -1731,8 +1917,9 @@ function refinery({x,z},y){
           surface(56,office?roomAt([a+k,y+t,b+q]):0);
           block(k,t,q,1.92,H,.11,glass);
           surface(18);
-          block(k,t,q+s*.09,.09,H,.11,iron);
-          for(const j of [.37,.72])block(k,t+j*H,q+s*.09,1.92,.084,.11,iron);
+          strip(s*k-.045,s*k+.045,t,H,.09,iron);
+          for(const j of [.37,.72])strip(s*k-.96,s*k+.96,t+j*H,.084,.098,iron);
+          if(high)for(const m of signs)strip(s*k+m*.49-.027,s*k+m*.49+.027,t,H,.065,iron);
           if(!board){
             surface(16);
             block(k,t-.16,q,2.17,.16,.43,stone);
@@ -1741,12 +1928,75 @@ function refinery({x,z},y){
         }
         if(!board){
           surface(16);
-          block(k-1.72,.83,q,.43,h-1.15,.54,0x8d5039);
+          const pier=(i)=>block(i,.83,q,.36,h-1.15,.54,office?0xd7c2a2:0x8d5039);
+          const step=w/(2*n+1);
+          pier(k-step/2);
+          if(i===n)pier(k+step/2);
         }
       }
       surface(25);
-      if(office)for(let i=-2;i<=2;i++)block(i*3.8,5.1,s*d/2,1.52,2.34,.15,glass);
-      for(let j=-1;j<=1;j++)block(s*w/2,1.4,j*d*.28, .15,board?1.25:2.83,1.8,board?oak:glass);
+      if(office)for(let i=-2;i<=2;i++){
+        const k=i*w/5;
+        surface(56,roomAt([a+k,y+5.1,b+edge]));
+        block(k,5.1,edge,1.52,2.34,.15,glass);
+        surface(25);
+        strip(k-.045,k+.045,5.1,2.34,.09,lime);
+        strip(k-.76,k+.76,6.63,.09,.1,lime);
+        surface(16);
+        block(k,4.96,edge,1.84,.14,.42,stone);
+        block(k,7.44,edge,1.94,.22,.38,lime);
+      }
+      if(office){
+        // A glazed transom shortens the office doors beneath the sign.
+        surface(56,roomAt([a,y+3.4,b+edge]));
+        strip(-1.5,1.5,2.97,.91,.25,glass);
+        surface(25);
+        strip(-1.56,1.56,2.87,.12,.265,oak);
+        for(let j=-2;j<=2;j++)strip(j*.5-.035,j*.5+.035,2.99,.89,.27,oak);
+        surface(16);
+        block(0,.03,edge+s*.43,3.63,.13,.79,stone);
+        // Paired domestic stacks in the heated counting house.
+        block(s*5.6,h+2,0,.88,2.86,.77,0x975c43);
+        block(s*5.6,h+4.86,0,1.06,.18,.95,0x734536);
+        block(s*5.6,h+5.04,0,.59,.025,.49,0x352b25);
+      }
+      // End walls are especially visible from the gate. Use flat joinery
+      // and give only the sills a projecting edge.
+      const endPoint=(j,t,r)=>[a+s*(w/2+r),y+t,b-s*j];
+      const panel=(j,t,l,H,r,c)=>{
+        const p=(m,n)=>endPoint(j+m*l/2,t+n*H,r);
+        quad(p(-1,0),p(-1,1),p(1,1),p(1,0),c);
+      };
+      if(board){
+        surface(25);
+        for(let j=2;j<=8;j++)panel(0,j*.47,d,.035,.012,0x513d30);
+        for(const m of signs)panel(m*(d/2-.14),.85,.26,h-1.16,.025,oak);
+      }
+      for(let i=-1;i<=1;i++){
+        const j=i*d*.28;
+        if(board){
+          surface(25);
+          panel(j,1.78,1.74,1.32,.04,0x372c24);
+          for(let k=0;k<5;k++)panel(j,1.86+k*.24,1.61,.135,.065,timber);
+          continue;
+        }
+        for(let level=0;level<=(office?1:0);level++){
+          const t=level?5.1:high?3.1:1.36,H=level?2.34:high?3.7:2.08;
+          const l=office?1.52:1.92,frame=office?lime:iron;
+          surface(16);
+          panel(j,t-.08,l+.2,H+.16,.018,0x604b3d);
+          panel(j,t+H,l+.39,.23,.04,office?lime:0xc9956d);
+          panel(j,t-.14,l+.25,.14,.19,stone);
+          const sill=(m,r)=>endPoint(j+m*(l+.25)/2,t,r);
+          quad(sill(-1,0),sill(-1,.19),sill(1,.19),sill(1,0),0xaa9984);
+          surface(56,office?roomAt(endPoint(j,t,0)):0);
+          panel(j,t,l,H,.045,glass);
+          surface(office?25:18);
+          panel(j,t,.085,H,.065,frame);
+          if(high)for(const m of signs)panel(j+m*.49,t,.05,H,.065,iron);
+          for(const f of office?[.65]:[.37,.72])panel(j,t+f*H,l,.078,.08,frame);
+        }
+      }
     }
   }
   surface(0);
