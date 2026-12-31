@@ -93,7 +93,7 @@ void main() {
 
 export function birdRenderer(gl,program,commands,birds) {
   const body=program(vertex,fragment),trail=program(wakeVertex,wakeFragment);
-  const data=new Float32Array(12000*12),bytes=new Uint8Array(data.buffer),wakes=new Float32Array(48*8);
+  const data=new Float32Array(18000*12),bytes=new Uint8Array(data.buffer),wakes=new Float32Array(48*8);
   const meshVA=gl.createVertexArray();
   function setup(vao,array,instanced) {
     gl.bindVertexArray(vao);

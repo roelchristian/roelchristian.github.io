@@ -1,3 +1,5 @@
+import {drawMammal} from './mammalModels.js';
+import {createMammals} from './mammals.js';
 import {paintBird} from './birdModels.js';
 import {createWaterfowl} from './waterfowl.js';
 import {createFlights} from './birdFlight.js';
@@ -7,9 +9,14 @@ import {birdCalls} from './birdCalls.js';
 // reflection and the listener, even when the lake mirror is refreshed first.
 export const walkSeed=Math.floor(Math.random()*4294967296);
 export function createBirds(seed=walkSeed,software=false) {
+  const mammals=createMammals(seed,software);
   const lake=createWaterfowl(seed),sky=createFlights(seed),sound=birdCalls();
   const visible=[],detail=[],box={},batch={count:0,version:0,swimmers:0,update,paint};
-  let next=0,day,paused,eye,test,zoom,delay;
+  function add(a,lod) {
+    const i=batch.count++;
+    visible[i]=a;detail[i]=lod;
+  }
+  let birdCount=0,next=0,day,paused,eye,test,zoom,delay;
   function collect(b) {
     sound.offer(b);
     const d2=((b.x-eye.x)**2+(b.y-eye.y)**2+(b.z-eye.z)**2)*zoom;
@@ -21,8 +28,7 @@ export function createBirds(seed=walkSeed,software=false) {
     if(!test(box)) return;
     const d=d2/(big||b.large?2:1);
     const lod=d<196 && (!software || d<49)?0:d<(software?900:2500)?1:2;
-    const i=batch.count++;
-    visible[i]=b;detail[i]=lod;
+    add(b,lod);
     if(b.swim && !paused && lod<2) batch.swimmers++;
     delay=Math.min(delay,b.flight>.01?33:b.swim || big?(lod===2?110:50):180);
   }
@@ -49,6 +55,8 @@ export function createBirds(seed=walkSeed,software=false) {
     lake(seconds,camera,minutes,weather,still,collect);
     sky(seconds,camera,minutes,weather,still,collect);
     sound.end(minutes);
+    birdCount=batch.count;
+    delay=Math.min(delay,mammals(camera,seconds,minutes,still,test,zoom,add));
     next=now+(still?500:Math.max(software?100:0,delay));
     if(!previous && !batch.count) return false;
     batch.version++;
@@ -57,7 +65,8 @@ export function createBirds(seed=walkSeed,software=false) {
   function paint(triangle,wake) {
     for(let i=0;i<batch.count;i++) {
       const b=visible[i];
-      paintBird(b,detail[i],triangle);
+      if(i>=birdCount) drawMammal(triangle,b,detail[i]);
+      else paintBird(b,detail[i],triangle);
       if(wake && b.swim && !paused && detail[i]<2) wake(b);
     }
   }
