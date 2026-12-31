@@ -1,3 +1,4 @@
+import {railNear} from './lembergLine.js';
 import {pondClearing} from './pondFieldPlan.js';
 import {inLozy,bankDistance} from './lozy.js';
 import {inCzertyz,workingGlade} from './czertyz.js';
@@ -131,6 +132,8 @@ let lastX,lastZ,remaining;
 export function toEdge(x,z) {
   if(x!==lastX || z!==lastZ) {
     remaining=districtEdge(x,z);
+    const line=railNear(x,z);
+    if(line)remaining=Math.max(remaining,95-line.d);
     lastX=x; lastZ=z;
   }
   return remaining;
@@ -237,4 +240,12 @@ export function forestMask(size) {
       mask[p]=Math.max(alpha,fringeCover(x,z));
   }
   return mask;
+}
+
+// The railway strip is narrower than the district's 450 m warning zone.
+// Keep real metre readings near its edge without shading every platform.
+export function warningEdge(x,z){
+  const d=toEdge(x,z);
+  if(d>40 && d<=640 && railNear(x,z))return Infinity;
+  return d;
 }

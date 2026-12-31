@@ -65,3 +65,12 @@ test('Rail map lists all nineteen locations in order with working searches',asyn
   }
   assert.ok(matches('Lemberg').includes(ids[18]));
 });
+test('Railway viewpoints clear the old district warning, lateral limits retain metre readings',async()=>{
+  const {warningEdge,toEdge}=await import('../src/forestPlan.js');
+  for(const {x,z} of railwayViews){
+    assert.ok(toEdge(x,z)>70);
+    assert.ok(warningEdge(x,z)>450);
+  }
+  const s=stops.at(-1);
+  assert.ok(Math.abs(warningEdge(s.x-85*s.dz,s.z+85*s.dx)-10)<1);
+});
