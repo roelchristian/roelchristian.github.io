@@ -975,10 +975,10 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   // banks at small scales. Keep the stream visible on the valley sheet.
   if(scale>=.15 && scale<.65) {
     ctx.save();ctx.strokeStyle=colours().halo;ctx.lineCap='round';
-    for(const [x,z,u,v,width] of bridges) {
+    for(const [x,z,u,v,width,,halfSpan=9] of bridges) {
       const [a,b]=point(x,z);
       if(Math.abs(a)>w/2+11 || Math.abs(b)>h/2+11) continue;
-      const k=Math.max(2.1,9*scale);
+      const k=Math.max(2.1,halfSpan*scale);
       ctx.lineWidth=Math.max(2.9,width*scale)+2.5;
       ctx.beginPath();ctx.moveTo(a-v*k,b+u*k);ctx.lineTo(a+v*k,b-u*k);ctx.stroke();
     }

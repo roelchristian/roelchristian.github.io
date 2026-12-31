@@ -162,9 +162,9 @@ export function drawBridges(ctx,centre,palette,w,h) {
   if(scale<.15) return; // Decks under three pixels would obscure the stream.
   ctx.save();
   ctx.lineCap='butt';
-  for(const [x,z,u,v,width] of crossings) {
+  for(const [x,z,u,v,width,,halfSpan=9] of crossings) {
     const a=(centre.z-z)*scale,b=(x-centre.x)*scale;
-    const half=(x===-442.73?4.5:9)*scale;
+    const half=(x===-442.73?4.5:halfSpan)*scale;
     if(Math.abs(a)>w/2+half+5 || Math.abs(b)>h/2+half+5) continue;
     const r=Math.max(1.45,width*scale/2),length=Math.max(2.1,half);
     ctx.save();

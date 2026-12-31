@@ -176,7 +176,7 @@ walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
 import {parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {approachRoads,coachTurn} from './approach.js';
 import {millPaths,millFences} from './mill.js';
-import {villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
+import {highRoad,highBridge,villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
 import {houseLots,houseFences,housePaths} from './houses.js';
 import {civicLots,civicFences,civicPaths} from './civic.js';
 export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...outLots,...landLots];
@@ -368,6 +368,20 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   for(const route of surfaces) {
     const [points,width]=route;
     ctx.strokeStyle='rgb('+roadMaterial(route)+',0,0)';
+    if(points===highRoad) {
+      // Feather the gravel from the full road width to the clear deck.
+      const [a,b,,,,,half]=highBridge;
+      const radius=([x,z])=>width/2-.55*Math.max(0,Math.min(1,(half+11-Math.hypot(x-a,z-b))/11));
+      for(let i=1;i<points.length;i++) {
+        const p=points[i-1],q=points[i],r=radius(p),s=radius(q);
+        const dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz);
+        const at=([x,z],t)=>[x-dz*t/len,z+dx*t/len];
+        ctx.fillStyle=ctx.strokeStyle;
+        fill([at(p,r),at(q,s),at(q,-s),at(p,-r)]);
+        ctx.beginPath();ctx.arc(...p,r,0,Math.PI*2);ctx.fill();
+      }
+      continue;
+    }
     ctx.lineWidth=width;
     ctx.beginPath();
     for(const [x,z] of points) ctx.lineTo(x,z);

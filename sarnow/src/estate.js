@@ -30,7 +30,7 @@ import {landViews} from './landPlan.js';
 import {outViews,farmAccess} from './outfarmPlan.js';
 import {islandDeck,islandAccess,islandPier} from './island.js';
 import {shedFloor} from './boathouse.js';
-import {funeralView} from './villagePlan.js';
+import {funeralView,highBridge} from './villagePlan.js';
 import {funeral,funeralSteps,churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
@@ -132,10 +132,12 @@ function parkHeight(x,z) {
       if(margin<25) {
         const low=section.level+section.bed;
         park=low+(park-low)*fall(10,25,margin);
-        // The skew crossing needs a longer abutment at its downstream corner.
-        const a=x+610.602,b=z+222.359;
-        const end=Math.max(Math.abs(Math.abs(a*.65079-b*.75926)-10.3)-1.2,Math.abs(a*.75926+b*.65079)-3.5);
-        park+=(-11.05-park)*(1-fall(0,2.4,end));
+        // Gravel shoulders meet both stone sills without filling the stream bed.
+        const [bx,bz,u,v,w,level,half]=highBridge;
+        const a=x-bx,b=z-bz,run=Math.abs(a*u+b*v)-half;
+        const side=Math.abs(b*u-a*v)-w/2;
+        const apron=fall(-1.35,0,run)*(1-fall(1.4,4.6,run))*(1-fall(.65,2.1,side));
+        park+=(level+.6-park)*apron;
       }
       const cottage=Math.max(Math.abs(x+535)-25,Math.abs(z+10)-21);
       park+=(-9.15-park)*(1-fall(0,10,cottage));

@@ -4,14 +4,15 @@ import {parkBridge,buildParkBridge,parkDeck} from './parkBridge.js';
 import {valleyChannels,watercourse,streamStrips,sections,channelIndex} from './valleyWater.js';
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
 // Widths are in metres. The small races at the mill are in mill.js.
-import {village} from './villagePlan.js';
+import {village,highBridge} from './villagePlan.js';
 import {box,ring,tint,randomStream,surface} from './mesh.js';
 // The lower reach falls away from the lake. Its own water surface
 // follows the bed down to the two crossings on the village sheet.
 const reach=[[-493,223],[-508,199],[-517,159],[-526,119],[-541,57],
   ...[[178,765],[216,748],[296,730],[338,719],[380,689],[415,649],[449,623],
     [482,606],[510,599],[534,599],[557,601],[587,605],[616,614],[643,641],
-    [671,657],[694,654],[712,653],[731,664],[754,672],[790,672],[846,660],[887,650],
+    [654,655],[663,660],[671,661],[679,660.6],[694,654],[709,647.4],
+    [717,647],[726,650],[740,661],[754,669],[790,672],[846,660],[887,650],
     [925,652],[968,663],[1040,679],[1210,656],[1420,613]].map(p=>village(...p))];
 export function streamLevel(z) {
   const t=Math.min(1,Math.max(0,(210-z)/224));
@@ -33,7 +34,7 @@ export const bridges=[
   [406.36364,535.45455,.67,-.7424,3.4],[-442.72727,254.54545,0,-1,5.3],
   [-403.63636,258.18182,.54,-.84,3.1],[-378.18182,326.36364,.6,-.8,3.1],
   parkBridge,
-  [...village(694,654),.65079,-.75926,7.1,-11.65],
+  highBridge,
   [-601.129,-410,-1,0,5.1,-11.65],
   ...[[-981.025,-700.192,-6,-46],[1532.136,357.405,370,468],
       [691,552,0,1],[-1352,-885,0,1]].map(([x,z,u,v])=>{
@@ -60,10 +61,17 @@ export function bank(x,z) {
 export function deck(x,z) {
   for(const bridge of bridges) {
     const [a,b,u,v,w,level=0]=bridge;
-    const reach=bridge===parkBridge?15:11;
+    const reach=bridge===parkBridge?15:bridge===highBridge?13:11;
     if(Math.abs(x-a)>reach || Math.abs(z-b)>reach) continue;
     const along=Math.abs((x-a)*u+(z-b)*v),across=Math.abs((x-a)*v-(z-b)*u);
     if(bridge===parkBridge) return parkDeck(along,across,w/2,level);
+    if(bridge===highBridge) {
+      const end=along-bridge[6];
+      if(end<.32 && across>=w/2-.41 && across<w/2+.37) return false;
+      if(end>=.32 && end<3.25 && Math.abs(across-w/2-.32*end)<.39) return false;
+      if(end<.6 && across<w/2) return level+(end<0?.73:.665);
+      continue;
+    }
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
     if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
   }
@@ -78,6 +86,41 @@ export function atSluice(x,z) {
     if(Math.abs(along)<5.85 && Math.abs(across-3.15)<1) return true;
   }
   return false;
+}
+// Through stringers bear on two timber trestles and coursed stone seats.
+function buildHighBridge(beam,[x,z,u,v,w,level,half]) {
+  const rng=randomStream(694654),angle=Math.atan2(v,u),stone=0x9a907d;
+  for(let j=0;j<52;j++)
+    beam(-half+.15+j*.3,0,.52,.294,w,.21,tint(0x826a51,.84+.29*rng()));
+  for(let j=-3;j<=3;j++) beam(0,j*1.08,.16,half*2,.29,.36,0x554636);
+  for(const end of [-1,1]) {
+    for(let j=-2;j<=2;j++) beam(end*2.8,1.55*j,-2,.29,.29,1.93,0x514332);
+    beam(end*2.8,0,-.07,.38,w,.23,0x61503b);
+    beam(end*(half-.54),0,-1.2,1.3,w+.42,1.36,stone);
+    beam(end*(half+.3),0,.08,.6,w,.585,0xb6aa92);
+    const t=end*(w/2-.13);
+    beam(0,t,.73,half*2,.24,.14,0x5a4938);
+    for(let j=-3;j<=3;j++) {
+      beam(j*2.15,t,.86,.18,.18,.98,tint(0x766047,.86+.22*rng()));
+      beam(j*2.15,t,1.75,.2,.2,.06,0x403e37);
+    }
+    for(const h of [1.19,1.81]) beam(0,t,h,half*2-.52,.17,.12,0x806b52);
+    beam(0,t,1.93,half*2-.52,.19,.034,0xa28b6d);
+    for(const side of [-1,1]) {
+      const post=end*(half-.04),edge=side*w/2;
+      beam(post,edge,.12,.62,.62,1.7,stone);
+      beam(post,edge,1.82,.71,.71,.15,0xc1b59e);
+      beam(post,edge,1.97,.54,.54,.09,0xb2a68e);
+      // Each wing splays out from its end post and steps down into the verge.
+      for(let k=0;k<4;k++) {
+        const d=.28+(k+.5)*.73,s=end*(half+d),q=edge+side*.32*d;
+        const block=(y,h,width,col)=>box(x+s*u-q*v,level+y,z+s*v+q*u,
+          .77,h,width,col,angle+end*side*Math.atan(.32));
+        block(-.52,1.72-.19*k,.45,tint(stone,.91+.15*rng()));
+        block(1.2-.19*k,.12,.53,0xb1a48c);
+      }
+    }
+  }
 }
 export function buildBridges() {
   const roll=randomStream(1749);
@@ -111,6 +154,11 @@ export function buildBridges() {
       continue;
     }
     const beam=(s,t,y,l,d,h,col)=>box(a+s*u-t*v,y+level,b+s*v+t*u,l,h,d,col,Math.atan2(v,u));
+    if(bridges[i]===highBridge) {
+      buildHighBridge(beam,highBridge);
+      for(let j=0;j<60;j++) roll();
+      continue;
+    }
     for(let j=0;j<60;j++) beam(-8.85+j*.3,0,.64,.292,w,.21,tint(0x926d48,.84+.33*roll()));
     for(const side of [-1,1]) {
       const t=side*(w/2-.11);

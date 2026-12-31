@@ -456,7 +456,7 @@
 
     async function openEstate() {
       const style=new URL(document.querySelector('link[rel=stylesheet]').href);
-      const release=style.searchParams.get('v');
+      const release=style.searchParams.get('v')+'-highbridge1';
       const stamp=Number(address.searchParams.get('retry'));
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {

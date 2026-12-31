@@ -10,9 +10,11 @@ import {upperRoad,lowerRoad} from './valleyPlan.js';
 export const drains=[
   [1,-1,6,56],[1,-1,73,93],[1,1,56,92],[2,1,22,36],
   [3,1,4,32],[4,1,8,31],[4,-1,16,32],[11,1,9,19],
-  [16,-1,6,32],[17,-1,3,35],[17,1,16,43],[19,1,15,58]
-].map(([i,side,start,end])=>{
-  const [x,z]=highRoad[i-1],[a,b]=highRoad[i];
+  // Anchor the far ditches to the last three reaches, beyond the curves.
+  [highRoad.length-4,-1,0,20,5],[highRoad.length-3,-1,3,35],
+  [highRoad.length-3,1,16,43],[highRoad.length-1,1,15,58]
+].map(([i,side,start,end,steps=1])=>{
+  const [x,z]=highRoad[i-steps],[a,b]=highRoad[i];
   const l=Math.hypot(a-x,b-z),u=(a-x)/l,v=(b-z)/l;
   const post=t=>[x+u*t-v*5*side,z+v*t+u*5*side];
   const [X,Z]=post(start),[A,B]=post(end);
