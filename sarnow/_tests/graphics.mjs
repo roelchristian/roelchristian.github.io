@@ -99,7 +99,11 @@ try {
     canvas.dispatchEvent(Object.assign(new Event('webglcontextcreationerror'),{statusMessage:'driver declined'}));
     return null;
   };
-  await assert.rejects(openContext(canvas,full,assert.fail),/driver declined/);
+  // A diagnostic event must not turn a rejected context into a page reload.
+  for(const recovery of [full,graphicsRecovery(attempts[1],assert.fail)]) {
+    assert.equal(await openContext(canvas,recovery,assert.fail),null);
+    assert.equal(recovery.pending,false);
+  }
 
   // Both stages and all requested programs should be submitted before
   // the first status read, with or without parallel shader compilation.

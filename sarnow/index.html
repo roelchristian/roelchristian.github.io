@@ -35,15 +35,15 @@
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
-  <link rel="stylesheet" href="./style.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
-  <link rel="stylesheet" href="./settings.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
-  <link rel="stylesheet" href="./mobile.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
-  <link rel="stylesheet" href="./journey.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1-walks1">
-  <link rel="stylesheet" href="./planner.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
-  <link rel="stylesheet" href="./coach.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
-  <link rel="stylesheet" href="./travel-controls.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
-  <link rel="stylesheet" href="./flight.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
-  <link rel="stylesheet" href="./airmap.css?v=castle-ascent-01&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
+  <link rel="stylesheet" href="./style.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
+  <link rel="stylesheet" href="./settings.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
+  <link rel="stylesheet" href="./mobile.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
+  <link rel="stylesheet" href="./journey.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1-walks1">
+  <link rel="stylesheet" href="./planner.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
+  <link rel="stylesheet" href="./coach.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
+  <link rel="stylesheet" href="./travel-controls.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
+  <link rel="stylesheet" href="./flight.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
+  <link rel="stylesheet" href="./airmap.css?v=castle-ascent-01-recovery1&amp;footing=1&amp;ui=map-motion-1885-01-lodge1">
   <style>
     #status {
       --gules:#ae1932; --silver:#b4b0a8; --level:100%;
@@ -200,6 +200,9 @@
   <footer>
     <p id="hint">Drag to look · WASD to move · Shift to run or canter · R to mount or dismount</p>
     <nav aria-label="Navigation">
+      <button id="restore-pads" hidden aria-controls="pads" aria-label="On-screen controls" title="On-screen controls" style="flex:none;width:44px;height:44px;padding:0;justify-content:center;color:var(--teal);background:var(--mint)">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 3 5 8l1 4c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-4c1-5 2-8 5-8Z"/><path d="M6 11h4m-2-2v4m7-1h.5M17 10h.5"/></svg>
+      </button>
       <button id="navigate" aria-haspopup="dialog" aria-controls="plan" title="Explore the map (M)">
         <svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19 M15 5V22"/></svg>
         Map

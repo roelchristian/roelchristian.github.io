@@ -259,3 +259,22 @@ walking.step(.05,false);
 assert.equal(camera.agl,undefined);
 assert.equal(toolbar.hidden,true);
 assert.ok(canStand(camera.x,camera.z));
+
+// A saved keyboard preference must not strand a visitor on a touch screen.
+assert.equal(node('#restore-pads').hidden,true);
+globalThis.matchMedia=query=>({matches:query==='(any-pointer:coarse)',addEventListener(){}});
+let saved=JSON.stringify({pads:false,swipeLook:false});
+Object.defineProperty(globalThis,'localStorage',{value:{
+  getItem:key=>key==='sarnow-settings'?saved:null,
+  setItem(key,value){if(key==='sarnow-settings') saved=value;}
+}});
+await load();
+assert.equal(node('#pads').hidden,true);
+assert.equal(node('#restore-pads').hidden,false);
+node('#restore-pads').click();
+assert.equal(node('#pads').hidden,false);
+assert.equal(node('#restore-pads').hidden,true);
+assert.deepEqual(JSON.parse(saved),{pads:true,swipeLook:false});
+await load();
+assert.equal(node('#pads').hidden,false);
+assert.equal(node('#restore-pads').hidden,true);

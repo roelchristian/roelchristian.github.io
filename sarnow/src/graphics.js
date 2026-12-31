@@ -92,7 +92,9 @@ export async function openContext(canvas,recovery,progress) {
          canvas.getContext('webgl2',{alpha:true,antialias:false});
     }
     if(!gl) {
-      if(reason) throw new GraphicsError('WebGL 2 creation · '+reason);
+      // All surface attempts failed before the canvas acquired a context.
+      // Reuse it for Software 3D without reloading the whole estate.
+      if(reason) console.warn('WebGL 2 creation · '+reason);
       return null;
     }
     // Let the GPU process finish initialising before issuing the first shader.

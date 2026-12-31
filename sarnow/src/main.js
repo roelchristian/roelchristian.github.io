@@ -117,6 +117,11 @@ const preferencesStore=preferences(touch,reducedMotion);
 let treeDay,treeHour;
 let settings,clock,landscape=false;
 const scope=telescope(camera,resetInput,()=>settings.sensitivity/100,walkSeed);
+const restorePads=$('#restore-pads');
+restorePads.onclick=()=>{
+  resetInput();
+  changeSetting('pads',true);
+};
 const settingsButton=$('#settings-toggle');
 settingsButton.addEventListener('click',resetInput);
 const syncSettings=createSettings(changeSetting,()=>{
@@ -172,6 +177,7 @@ function applySettings() {
   document.body.classList.toggle('mobile-nav',mobile);
   document.body.classList.toggle('landscape-nav',landscape);
   pads.setVisible(settings.pads);
+  restorePads.hidden=!touch || settings.pads;
   syncSettings({...settings,landscape,theme:document.documentElement.dataset.appearance});
 }
 function changeSetting(key,value) {
