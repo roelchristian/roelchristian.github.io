@@ -5,7 +5,7 @@ import {castleStep} from './castleTower.js';
 import {CASTLE,blockedRuin} from './castlePlan.js';
 import {railViews,railSurface} from './railFloors.js';
 import {marketBlocked} from './market.js';
-import {townViews,townBlocked} from './drohobyczPlan.js';
+import {townViews,townBlocked,faraRise} from './drohobyczPlan.js';
 import {stationViews,stationBlocked,trainFloor} from './stationPlan.js';
 import {eastBlocked,eastViews} from './liszniaPlan.js';
 import {privyFloor,privyBlocked} from './privyPlan.js';
@@ -242,6 +242,10 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
+  if(z<-10409&&z>-10454&&x>4270&&x<4305){
+    const rise=faraRise(x,z);
+    if(rise>0)return terrain(4291,-10422.5)+rise;
+  }
   const span=crossingAt(x,z);
   if(span)return bridgeLevel(span);
   if(z<-12952&&z>-12961)return trainFloor(x,z)??regionGround(x,z)??terrain(x,z);
