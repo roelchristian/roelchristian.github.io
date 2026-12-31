@@ -2,7 +2,8 @@ import {drop,swag} from './looms.js';
 // Plate XXXII, 4 and 5. Ten guests along each side, leaving both ends
 // clear of the doors from the anteroom and the two serving pantries.
 import {suite} from './southFittings.js';
-import {cover,posy,linen,compote,decanters} from './salons.js';
+import {quad} from './mesh.js';
+import {cover,posy,linen,compote,decanters,diningChair,cruet} from './salons.js';
 
 export const dining=suite(true);
 const {place,detail,lamp,rug}=dining;
@@ -24,22 +25,12 @@ rug(e,s,4.62,8.88,0x61544a,false,'wilton');
 for(const side of [-1,1]) {
   for(let j=0;j<10;j++) {
     const south=s+(j-4.5)*.76;
-    place(e+side*1.39,south,side>0?'W':'E',.517,.517,'chair',0x67423a,'morocco');
+    place(e+side*1.39,south,side>0?'W':'E',.517,.517,diningChair,true);
     detail(e+side*.782,south,side>0?'E':'W',f=>cover(f,true));
   }
   lamp(e,s+side*1.93,true);
-  detail(e,s+side*1.93,'S',({R,B,use})=>{
-    use(69);
-    R(0,0,.828,.135,.067,.06,gilt);
-    R(0,0,.895,.055,.286,.022,gilt);
-    B(0,0,1.181,.039,.461,.034,gilt);
-    for(const z of [-.209,0,.209]) {
-      const h=z?1.215:1.327;
-      R(0,z,1.215,.027,h-1.154,.066,gilt);
-      use(0);
-      R(0,z,h+.061,.026,.244,.026,damask,7);
-    }
-  });
+  detail(e,s+side*1.93,'S',candelabrum);
+  for(const i of [-1,1]) detail(e,s,'S',f=>cruet(f,i*.355,side*1.13));
 }
 detail(e,s,'S',f=>posy(f,.828));
 place(2.26,11.02,'E',.96,.98,'stove',0xeeddb3);
@@ -55,7 +46,14 @@ for(const y of [13.14,18.79]) {
     for(const x of [-.37,.37]) {
       R(x,0,.984,.167,.131,.236,silver,14);
       R(x,0,1.115,.237,.102,.055,0xe2ddcb,14);
-      R(x,0,1.217,.042,.067,.053,gilt);
+      R(x,0,1.115,.242,.013,.242,gilt,16);
+      R(x,0,1.217,.048,.024,.028,gilt);
+      R(x,0,1.241,.028,.044,.05,gilt);
+      for(const i of [-1,1]) {
+        scroll((a,b,h)=>f.p(x+b,a,h),[[.195,1.075],[.245,1.103],[.284,1.094],[.287,1.065],[.245,1.047],[.188,1.049]]
+          .map(([z,h])=>[0,i*z,h]),.011);
+      }
+      serviceSpoons(f,Math.sign(x)*.835);
     }
   });
 }
@@ -72,6 +70,68 @@ for(const y of [11.95,15.42,19]) detail(8.99,y,'W',({B,p,use})=>{
   B(0,0,4.775,2.72,.207,.076,gilt);
   swag(p,use,2.61,.099,4.78,.275,0x705953,'rep');
 });
+
+// Sweep a round section in the local vertical plane. The same profile
+// gives the branches of the lights and the loop handles on the covers.
+function scroll(p,points,radius) {
+  let prev;
+  for(let i=0;i<points.length;i++) {
+    const [x,z,y]=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(i+1,points.length-1)];
+    const angle=Math.atan2(b[2]-a[2],b[1]-a[1]);
+    const next=[];
+    for(let j=0;j<6;j++) {
+      const t=j*Math.PI/3,r=radius*Math.sin(t);
+      next.push(p(x+radius*Math.cos(t),z-r*Math.sin(angle),y+r*Math.cos(angle)));
+    }
+    if(prev) for(let j=0;j<6;j++) {
+      const k=(j+1)%6;
+      quad(prev[j],prev[k],next[k],next[j],gilt);
+    }
+    prev=next;
+  }
+}
+
+function candelabrum({R,p,use}) {
+  use(69);
+  R(0,0,.828,.13,.024,.128,gilt,16);
+  R(0,0,.852,.111,.041,.052,0xd6b879,12);
+  R(0,0,.893,.045,.135,.022,gilt);
+  R(0,0,1.028,.038,.059,.057,0xe1bd79);
+  R(0,0,1.087,.057,.037,.026,gilt);
+  R(0,0,1.124,.026,.21,.016,gilt);
+  for(const i of [-1,1]) {
+    scroll(p,[[0,1.06],[.074,1.012],[.15,1.005],[.215,1.04],[.247,1.103],
+      [.236,1.154],[.212,1.187],[.212,1.224]].map(([z,h])=>[0,i*z,h]),.013);
+    scroll(p,[[.11,1.009],[.133,1.06],[.121,1.104],[.078,1.116],
+      [.056,1.089],[.076,1.065]].map(([z,h])=>[0,i*z,h]),.008);
+  }
+  for(const z of [-.212,0,.212]) {
+    const h=z?1.221:1.33,length=z<0?.218:z?.226:.242;
+    use(69);
+    R(0,z,h,.024,.024,.065,gilt,12);
+    R(0,z,h+.024,.065,.008,.065,0xe4c584,12);
+    R(0,z,h+.032,.028,.048,.033,gilt);
+    use(0);
+    R(0,z,h+.08,.022,length,.018,damask,8);
+    R(0,z,h+.08+length,.003,.013,.002,0x45312a,5);
+  }
+}
+
+// Spare serving spoons laid in the baize at the ends of the slab.
+function serviceSpoons({B,R,use},x) {
+  use(61);
+  B(x,0,.95,.266,.47,.025,oak);
+  use(0);
+  B(x,0,.975,.246,.448,.004,0x334d42);
+  use(69);
+  for(const i of [-1,1]) {
+    const u=x+i*.055;
+    B(u,.049,.979,.019,.27,.009,silver);
+    R(u,.17,.979,.021,.009,.021,silver,8);
+    R(u,-.114,.979,.032,.015,.049,silver,10);
+    R(u,-.114,.994,.041,.002,.041,0x879392,10);
+  }
+}
 
 // The dresser grows out of the existing base. Its shallow gallery leaves
 // the whole front of the slab available for the two covered dishes.

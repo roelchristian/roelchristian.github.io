@@ -173,6 +173,88 @@ function tea({R,p}) {
   teaService({p});
 }
 
+// The back is the most conspicuous face of a chair drawn up to table.
+// Sweep the crest and its narrow moulding between the two uprights.
+export function diningChair({B,R,p},w,d,formal=false) {
+  const a=w/2-.049,b=d/2-.056,wood=formal?0x633928:walnut;
+  const hide=formal?0x603330:leather;
+  use(61);
+  for(const side of sides) {
+    const x=side*a;
+    B(x,-b,0,.052,.053,.987,wood);
+    R(x,b,0,.016,.256,.032,wood,8);
+    R(x,b,.256,.038,.027,.031,dark,8);
+    B(x,b,.283,.059,.059,.121,wood);
+    B(x,-b,.985,.065,.063,.033,dark);
+    if(formal) {
+      R(x,-b,1.018,.021,.037,.032,wood,8);
+      R(x,-b,1.055,.032,.041,.009,wood,8);
+    }
+  }
+  B(0,0,.348,w-.04,d-.046,.056,wood);
+  B(0,-b,.566,2*a,.046,.043,wood);
+  for(const side of sides) {
+    B(side*(a-.032),-b,.609,.022,.047,.34,wood);
+    B(side*(a-.058),-b-.026,.613,.008,.009,.319,0xb9854c);
+  }
+  function section(t) {
+    const h=.965+(formal?.085:.046)*(1-t*t);
+    return [[-.033,-.041],[-.033,.01],[-.039,.015],[-.039,.026],[.032,.026],[.032,-.041]]
+      .map(([z,y])=>p(t*a,z-b,y+h));
+  }
+  let prev=section(-1);
+  for(let i=1;i<=8;i++) {
+    const next=section(i/4-1);
+    for(let j=0;j<6;j++) {
+      const k=(j+1)%6;
+      quad(prev[j],prev[k],next[k],next[j],j===2?0xae7443:wood);
+    }
+    prev=next;
+  }
+  use(coverTag('morocco',p));
+  squab(p,0,.011,.404,w-.047,d-.04,.084,hide);
+  B(0,-b,.602,2*a-.066,.05,.335,hide);
+  use(61);
+  // A central splat covers the back seam and carries the carved boss.
+  B(0,-b-.026,.604,.065,.016,formal?.417:.377,wood);
+  B(0,-b-.036,.631,.033,.008,.282,0x905538);
+  for(const side of sides) {
+    const t=p(0,-b-.043,.785),u=p(.063*side,-b-.043,.785);
+    for(const y of [.697,.873]) {
+      const v=p(0,-b-.043,y),m=p(0,-b-.061,.785);
+      tri(v,u,m,y>.785?0xb27946:0x88512f);
+      tri(t,v,u,wood);
+    }
+  }
+}
+
+// A low open salt and a pepper caster share a chased foot.
+export function cruet({R,B},x,z) {
+  use(69);
+  B(x,z,.822,.193,.094,.012,0xacaaa2);
+  R(x-.043,z,.834,.032,.035,.049,0xc7c9bf,8);
+  R(x-.043,z,.869,.044,.004,.044,0xfffae9,8);
+  R(x+.052,z,.834,.029,.023,.019,gilt,8);
+  R(x+.052,z,.857,.019,.051,.032,0xa8b3b2,8);
+  R(x+.052,z,.908,.032,.029,.012,0xe1ded1,8);
+  R(x+.052,z,.937,.009,.012,.008,gilt,6);
+}
+
+function breadDish({R,B},z) {
+  use(69);
+  R(0,z,.822,.149,.05,.208,0xb4a88e,16);
+  R(0,z,.872,.208,.009,.208,gilt,16);
+  use(123);
+  B(0,z,.881,.297,.297,.008,ivory);
+  use(0);
+  for(const i of sides) for(const j of sides) {
+    const x=i*.071,t=z+j*.071;
+    R(x,t,.889,.043,.032,.069,0xb77536);
+    R(x,t,.921,.069,.036,.041,i===j?0xe4ad61:0xd4984a);
+    B(x,t,.957,.055,.008,.003,0xf4d29c);
+  }
+}
+
 // Local +z faces the diner. The raised rim, gilt line and recessed well
 // share edges so the porcelain stays legible at a grazing angle.
 export function cover(f,formal=false) {
@@ -286,6 +368,8 @@ function dining(f,w,d) {
   linen(f,w+.025,d+.025,false);
   compote(f,0,.822);
   for(const i of sides) {
+    breadDish(f,i*1.436);
+    cruet(f,.279*i,.49*i);
     cover(frame(-5.19,22.6+i*2.06,i>0?'S':'N'));
     for(let j=-2;j<=2;j++) cover(frame(-5.19+i*.626,22.6+.912*j,i>0?'E':'W'));
     const {R}=frame(-5.19,22.6+i*.967);
@@ -294,7 +378,8 @@ function dining(f,w,d) {
     R(0,0,.879,.04,.217,.018,gilt);
     R(0,0,1.096,.017,.045,.073,gilt);
     use(0);
-    R(0,0,1.141,.026,.213,.026,ivory,8);
+    R(0,0,1.141,.023,.212,.019,ivory,8);
+    R(0,0,1.353,.003,.013,.002,dark,5);
   }
 
 }
@@ -376,7 +461,7 @@ place(-2.027,16.371,'W',.942,.883,stove);
 place(-2.027,18.042,'W',.942,.883,stove);
 place(-5.19,22.6,'S',1.76,4.696,dining);
 for(const i of sides) {
-  for(let j=-2;j<=2;j++) place(-5.19+i*1.17,22.6+j*.912,i>0?'W':'E',.51,.568,seat,leather);
+  for(let j=-2;j<=2;j++) place(-5.19+i*1.17,22.6+j*.912,i>0?'W':'E',.51,.568,diningChair);
   place(-5.19,22.6+i*2.667,i>0?'N':'S',.61,.58,seat,leather,true);
 }
 place(-5.19,27.19,'N',3.352,.782,buffet);
