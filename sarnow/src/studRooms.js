@@ -26,7 +26,7 @@ function frame(P,flip) {
 
 // Vary the angle of the neck, stance, socks and blaze independently of the
 // stud colours. Sections are ellipses running across the long bone or body.
-export function horse({P,motion,tack},coat,heavy,rnd,rigs) {
+export function horse({P,motion,tack,team=false},coat,heavy,rnd,rigs) {
   const {body,mane,face,muzzle,tip}=COATS[coat];
   const height=heavy?1.05:.96+rnd()*.07, girth=heavy?1.23:1;
   const turn=rnd()*.5-.25, nod=rnd()*.19;
@@ -48,7 +48,13 @@ export function horse({P,motion,tack},coat,heavy,rnd,rigs) {
     for(const [u,y,v,a,b,c] of rows) {
       const edge=Array.from({length:n},(_,i)=>{
         const angle=TAU*i/n, k=b*Math.sin(angle);
-        return fn(u+a*Math.cos(angle),along?y+k:y,along?v:v+k);
+        const side=Math.cos(angle);
+        // Shallow spinal channel between the gluteals, narrowing into the loin.
+        if(team && along && v<.46 && k>0){
+          const weight=Math.min(1,(.46-v)*4,b*3);
+          return fn(u+a*side,y+k+weight*(.012-.028*Math.exp(-42*side*side)),v);
+        }
+        return fn(u+a*side,along?y+k:y,along?v:v+k);
       });
       if(last) for(let i=0;i<n;i++){
         const j=(i+1)%n;
@@ -58,7 +64,18 @@ export function horse({P,motion,tack},coat,heavy,rnd,rigs) {
     }
   }
   part(0);
-  skin([[0,1.13,-.34,0,0],[0,1.17,-.24,.24,.28,body],[0,1.18,.01,.34,.39,body],
+  // Keep the lighter profile for loose boxes. The driving pair is seen
+  // from just behind the dock, with the saddle and breeching in silhouette.
+  if(team) skin([
+    [0,1.26,-.338,.018,.056],[0,1.215,-.285,.185,.214,body],
+    [0,1.198,-.185,.286,.316,body],[0,1.184,-.076,.331,.377,body],
+    [0,1.18,.032,.343,.394,body],[0,1.175,.157,.335,.378,body],
+    [0,1.172,.31,.312,.348,body],[0,1.15,.46,.328,.366,body],
+    [0,1.147,.58,.344,.391,body],[0,1.144,.74,.36,.404,body],
+    [0,1.166,.93,.347,.42,body],[0,1.207,1.054,.326,.414,body],
+    [0,1.206,1.17,.292,.364,body],[0,1.164,1.278,.216,.258,body],
+    [0,1.144,1.348,.102,.146,body],[0,1.16,1.37,0,0,body]],24,pt,true);
+  else skin([[0,1.13,-.34,0,0],[0,1.17,-.24,.24,.28,body],[0,1.18,.01,.34,.39,body],
     [0,1.17,.32,.31,.33,body],[0,1.13,.73,.355,.41,body],[0,1.18,1.04,.336,.42,body],
     [0,1.14,1.24,.27,.31,body],[0,1.19,1.32,0,0,body]],12,pt,true);
   surface(0);
@@ -66,30 +83,74 @@ export function horse({P,motion,tack},coat,heavy,rnd,rigs) {
     const u=s*.2, z=hind?0:1.09, dark=coat===1?body:tip;
     const step=rnd()*.2-.1;
     const sock=rnd()<.32?linen:dark;
+    if(team){
+      // Distinct gaskin and hock behind, elbow and carpus in front.
+      // Both descend to the cannon, fetlock, sloping pastern and hoof wall.
+      const leg=(y,d,w,r,col=body,f=0)=>[u,y,z+d+step*f,w,r,col];
+      const upper=hind?[
+        leg(1.46,0,.046,.088),leg(1.305,-.022,.133,.235),
+        leg(1.125,-.015,.144,.255),leg(.956,.024,.136,.22),
+        leg(.821,.094,.105,.164),leg(.719,.061,.093,.126),
+        leg(.614,-.023,.073,.095,dark,.28),leg(.513,-.099,.055,.084,dark,.58),
+        leg(.467,-.094,.047,.061,dark,.64)
+      ]:[
+        leg(1.48,-.075,.042,.084),leg(1.295,-.034,.123,.205),
+        leg(1.11,.014,.134,.209),leg(.95,-.018,.113,.175),
+        leg(.823,-.065,.092,.124),leg(.692,-.036,.072,.092,body,.24),
+        leg(.571,-.016,.05,.065,dark,.48),leg(.503,-.009,.058,.073,dark,.59),
+        leg(.452,-.015,.049,.056,dark,.66)
+      ];
+      skin([...upper,leg(.394,hind?-.08:-.026,.041,.049,dark,.74),
+        leg(.265,-.055,.038,.046,dark,.96),leg(.219,-.056,.052,.063,sock,1),
+        leg(.188,-.047,.05,.058,sock,1),leg(.129,-.014,.044,.051,sock,1),
+        leg(.105,0,.061,.066,sock,1),leg(.092,.003,.064,.071,tint(iron,1.45),1),
+        leg(.018,.023,.074,.092,iron,1),leg(.009,.025,.073,.093,0x191815,1),
+        leg(0,.025,.071,.09,0x585450,1),leg(0,.025,0,0,iron,1)],12);
+      continue;
+    }
     skin([[u,1.41,z,0,0],[u,1.23,z,.134,.255,body],[u,.92,z+(hind?.06:0),.135,.178,body],
       [u,.75,z+(hind?.094:-.04),.1,.12,body],[u,.5,z+(hind?-.085:0)+step*.5,.068,.072,dark],
       [u,.27,z+step-.053,.043,.055,dark],[u,.2,z+step-.05,.058,.065,sock],
       [u,.1,z+step,.052,.06,sock],[u,.095,z+step,.066,.078,iron],[u,0,z+step+.026,.078,.102,iron]],8);
   }
   part(1);
-  skin([[0,1.06,1.07,.2,.22],[0,1.39,1.2,.25,.37,body],[0,1.65,1.4,.188,.293,body],
+  if(team) skin([[0,1.07,1.07,.22,.21],[0,1.275,1.16,.258,.286,body],
+    [0,1.42,1.205,.247,.342,body],[0,1.55,1.283,.218,.345,body],
+    [0,1.665,1.395,.19,.301,body],[0,1.762,1.488,.164,.254,body],
+    [0,1.867,1.578,.143,.211,body],[0,1.957,1.642,.127,.175,body],
+    [0,2.026,1.703,.099,.136,body],[0,2.061,1.732,0,0,body]],20,head);
+  else skin([[0,1.06,1.07,.2,.22],[0,1.39,1.2,.25,.37,body],[0,1.65,1.4,.188,.293,body],
     [0,1.87,1.57,.142,.201,body],[0,2.017,1.69,.104,.15,body],[0,2.06,1.72,0,0,body]],11,head);
   skin([[0,1.46,.87,.06,.05],[0,1.66,1.13,.081,.088,mane[0]],[0,1.895,1.37,.071,.071,mane[1]],
     [0,2.09,1.68,.047,.102,mane[0]],[0,2.04,1.84,0,0,mane[1]]],7,head);
   part(7);
-  skin([[0,1.47,-.25,.07,.1],[0,1.17,-.36,.081,.069,mane[1]],[.025,.75,-.39,.091,.074,mane[0]],
+  if(team) skin([[0,1.504,-.231,.054,.069],[0,1.429,-.317,.077,.087,mane[0]],
+    [0,1.314,-.365,.069,.078,mane[1]],[.003,1.12,-.39,.077,.068,mane[0]],
+    [.016,.885,-.417,.089,.073,mane[2]],[.042,.62,-.431,.095,.073,mane[0]],
+    [.072,.378,-.458,.088,.057,mane[1]],[.093,.25,-.475,.062,.045,mane[0]],
+    [.105,.176,-.482,.009,.014,mane[2]]],12);
+  else skin([[0,1.47,-.25,.07,.1],[0,1.17,-.36,.081,.069,mane[1]],[.025,.75,-.39,.091,.074,mane[0]],
     [.085,.28,-.42,.082,.06,mane[2]],[.1,.18,-.47,.015,.022,mane[0]]],7);
   part(2);
   skin([[0,2.066,1.72,0,0],[0,2.02,1.74,.124,.134,face],[0,1.89,1.8,.156,.21,face],
     [0,1.75,1.84,.144,.213,face],[0,1.58,2,.099,.128,face],[0,1.49,2.032,.117,.14,muzzle],
-    [0,1.411,2.06,.092,.105,muzzle],[0,1.395,2.056,.02,.025,tip]],11,head);
+    [0,1.411,2.06,.092,.105,muzzle],[0,1.395,2.056,.02,.025,tip]],team?18:11,head);
   if(coat===1 || coat===0)
     quad(head(-.046,1.92,2.002),head(.052,1.92,2.002),head(.011,1.54,2.157),head(-.019,1.54,2.157),linen);
   for(const s of signs) {
     part(s<0?3:4);
+    if(team){
+      skin([[s*.085,1.986,1.706,.035,.036],[s*.095,2.05,1.718,.039,.041,face],
+        [s*.112,2.108,1.734,.045,.046,body],[s*.132,2.169,1.746,.033,.032,body],
+        [s*.144,2.208,1.753,.017,.017,tip],[s*.146,2.226,1.751,0,0,tip]],12,head);
+      const lip=(x,y,z)=>head(s*x,y,z);
+      quad(lip(.074,2.09,1.759),lip(.13,2.08,1.769),lip(.153,2.159,1.774),lip(.107,2.157,1.775),muzzle);
+      tri(lip(.153,2.159,1.774),lip(.107,2.157,1.775),lip(.144,2.207,1.771),muzzle);
+    } else {
     skin([[s*.09,1.97,1.712,.044,.048],[s*.11,2.11,1.73,.042,.051,body],
       [s*.15,2.229,1.755,0,0,tip]],6,head);
     tri(head(s*.069,2.082,1.774),head(s*.144,2.082,1.774),head(s*.15,2.219,1.761),muzzle);
+    }
     for(const [x,y,z,r] of [[.125,1.86,1.916,.028],[.077,1.497,2.13,.027]]) {
       part(y>1.7?5:2);
       skin([[x*s,y+r,z,0,0],[x*s,y,z,r,r,0x160f0e],[x*s,y-r,z,0,0,0x160f0e]],7,head);

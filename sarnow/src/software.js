@@ -69,6 +69,7 @@ import {buildYard} from './yardRooms.js';
 import {buildService} from './serviceInterior.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {skiffParts,skiffPose,skiffHome,boathouseHome} from './landing.js';
+import {softwareCoach} from './carriageView.js';
 import {model as horseModel} from './horse.js';
 import {COATS} from './coats.js';
 
@@ -269,7 +270,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const k=4*((Math.floor(89*x)&255)+256*(Math.floor(89*z)&255));
     return .32*(chips[k+2]-128)+.23*(chips[k+3]-128);
   }
-  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,entryLeaves,drawLeaf,horse,last='';
+  let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,entryLeaves,drawLeaf,horse,drawTeam,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
   const staff=household(mesh=>({...prepare(mesh),staff:true}));
@@ -411,7 +412,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const agl=surveyHeight(camera);
     const key=[agl,pondRevision(),camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
-      camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
+      camera.carriage?.phase,camera.waitingCoach?.key,camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
@@ -874,15 +875,22 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       birds.paint(feather,b=>wakeStrips(b,null,seconds,feather));
       if(trail.active) wakeStrips(camera.boat,trail,seconds,feather);
     }
+    if(camera.carriage || camera.waitingCoach){
+      drawTeam??=softwareCoach();
+      drawTeam(camera,p,buffer,rgb,ambient,meter);
+    }
     if(mounted) {
-      horse??=horseModel();
+      horse??=horseModel(false,null,true);
       const c=COATS.find(c=>c.id===coat)??COATS[0];
       const palette=[c.body,c.crest,c.face,c.muzzle,c.tip,...c.mane,0x392016,0xd5a451,0x49291d,0xab7161];
       const swing=still?0:.018*Math.min(2,camera.pace)*Math.sin(camera.stride);
+      const bearing=(camera.mapRoute?.heading??yaw)-yaw;
+      const ca=Math.cos(bearing),sa=Math.sin(bearing);
       for(let i=0;i<horse.length;i+=39) {
         for(let j=0,k=i;j<9;j+=3,k+=13) {
           const u=horse[k],v=horse[k+1],q=horse[k+2];
-          p[j]=u+swing*q;p[j+1]=v*cp-q*sp;p[j+2]=v*sp+q*cp;
+          const lateral=u+swing*q,d=ca*q-sa*lateral;
+          p[j]=ca*lateral+sa*q;p[j+1]=v*cp-d*sp;p[j+2]=v*sp+d*cp;
         }
         const col=palette[horse[i+6]],s=horse[i+7]*(.72+.28*Math.abs(horse[i+4]))*ambient[0];
         buffer.draw(p,rgb((col>>16)*s,((col>>8)&255)*s,(col&255)*s));

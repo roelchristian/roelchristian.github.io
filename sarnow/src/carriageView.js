@@ -1,6 +1,7 @@
 import {surveyDepthGLSL,surveyHeight} from './airVisibility.js';
 import {lightSpace} from './shaders.js';
 import {localMesh,box,quad,ring,surface,randomStream} from './mesh.js';
+import {COATS} from './coats.js';
 import {horse} from './studRooms.js';
 
 const leather=0x38211a, brass=0xb39350, green=0x203c32, enamel=0x171e1c, seat=0x5c342b;
@@ -139,7 +140,8 @@ export function buildCoach() {
     const base=side*.57;
     const P=(u,y,v)=>[base+u,y-.07,2.35+v];
     let head,body;
-    horse({P,motion:i=>surface(1+i),tack:(b,h)=>{head=h;body=b;}},side===1?0:2,false,rng);
+    const coat=side===1?0:2;
+    horse({P,team:true,motion:i=>surface(1+i),tack:(b,h)=>{head=h;body=b;}},coat,false,rng);
     // Fit each set of harness to the actual stature, neck turn and poll of its horse.
     const black=0x211b19,edgeLeather=0x79503a,metal=0xd0ad65;
     const run=(points,w,c=leather)=>{
@@ -159,27 +161,38 @@ export function buildCoach() {
     box(base,.785,.93,.82,.049,.048,enamel);
     stud([base,.783,.925],.034);
     surface(12);
-    const band=(i,h)=>body(.351*Math.cos(i*Math.PI/16),1.10-.055*Math.sin(i*Math.PI/16)+h,
-                           .06-.399*Math.sin(i*Math.PI/16));
+    const band=(i,h)=>body(.362*Math.cos(i*Math.PI/16),1.10-.055*Math.sin(i*Math.PI/16)+h,
+                           .06-.431*Math.sin(i*Math.PI/16));
     for(let i=0;i<16;i++){
       quad(band(i,0),band(i+1,0),band(i+1,.086),band(i,.086),black);
       strap(band(i,.079),band(i+1,.079),.009,edgeLeather);
       strap(band(i,0),band(i+1,0),.012,leather);
     }
     // The hip strap divides above the quarters. The crupper runs back from the pad.
-    run([body(0,1.57,.63),body(0,1.534,.34),body(0,1.59,.015),body(0,1.524,-.19),body(0,1.41,-.29)],.051,black);
+    run([body(0,1.57,.63),body(0,1.534,.34),body(0,1.601,.015),body(0,1.54,-.19),body(0,1.45,-.29)],.051,black);
     stud(body(0,1.603,.018),.022);
     for(const hand of [-1,1]) {
       const B=(x,y,z)=>body(hand*x,y,z),H=(x,y,z)=>head(hand*x,y,z);
-      const hip=[B(0,1.59,.015),B(.18,1.532,.02),B(.30,1.395,.02),B(.352,1.22,.04),B(.352,1.145,.06)];
-      run(hip,.041,black);
-      run([hip[1],B(.24,1.39,-.179),B(.262,1.23,-.204),B(.263,1.102,-.206)],.032);
+      // A cut strap has its width along the spine as it wraps down the flank.
+      const wrap=(path,width)=>{
+        const edge=([x,y,z],d)=>[x,y,z+d];
+        for(let j=1;j<path.length;j++){
+          const a=path[j-1],b=path[j];
+          quad(edge(a,-width),edge(a,width),edge(b,width),edge(b,-width),black);
+          strap(edge(a,width),edge(b,width),.005,edgeLeather);
+        }
+      };
+      const hip=[B(0,1.601,.015),B(.094,1.593,.019),B(.18,1.554,.02),
+        B(.258,1.48,.026),B(.317,1.386,.034),B(.35,1.263,.045),B(.36,1.145,.06)];
+      wrap(hip,.022);
+      wrap([hip[2],B(.228,1.487,-.092),B(.255,1.396,-.16),
+        B(.287,1.282,-.186),B(.294,1.102,-.192)],.017);
       loop(B(.355,1.145,.057),.036);
-      run([hip[4],B(.37,1.12,.67),B(.36,1.09,1.03)],.04);
+      run([hip[6],B(.37,1.12,.67),B(.36,1.09,1.03)],.04);
       // Harness pad, girth and raised rein guides.
-      const pad=[B(0,1.567,.58),B(.174,1.52,.58),B(.31,1.36,.58),B(.35,1.17,.58)];
-      run(pad,.147,black);
-      run([pad[3],B(.31,.93,.58),B(.17,.80,.58),B(0,.766,.58)],.087);
+      const pad=[B(0,1.567,.58),B(.174,1.522,.58),B(.31,1.382,.58),B(.364,1.17,.58)];
+      wrap(pad,.073);
+      wrap([pad[3],B(.323,.93,.58),B(.18,.785,.58),B(0,.74,.58)],.044);
       const guide=B(.208,1.604,.58);
       strap(B(.204,1.47,.58),B(.208,1.574,.58),.024,brass);
       loop(guide,.038,1);
@@ -222,17 +235,33 @@ export function buildCoach() {
       run([guide,H(.263,1.575,1.296),H(.192,1.545,1.81),bit],.018);
       surface(12);
     }
-    // Thin overlapping bundles break up the straight edge of the mane and switch.
+    // Tapered locks follow the same poll and dock transforms as the hair beneath.
+    const shades=COATS[coat].mane;
+    const lock=(point,width,col)=>{
+      let l,r;
+      for(let j=0;j<=6;j++){
+        const t=j/6,w=width*(1-.975*t*t);
+        const a=point(t,-w),b=point(t,w);
+        if(j) quad(l,r,b,a,col);
+        l=a;r=b;
+      }
+    };
     surface(2);
-    for(let i=0;i<16;i++){
-      const t=i/16,v=1.07+.59*t,y=1.606+.46*t,l=.14+.064*Math.sin(13*i);
-      quad(head(.015,y,v-.03),head(.02,y+.045,v+.032),head(.174,y-l,v-.033),head(.161,y-l+.028,v-.065),i%3?0x261e19:0x3b2c22);
+    for(let i=0;i<35;i++){
+      const q=i/35,v=1.094+.581*q,y=1.615+.462*q;
+      const length=.158+.042*Math.sin(13*i);
+      lock((t,w)=>head(.006+(.22-.075*q)*Math.sin(1.88*t),
+        y+.064*Math.sin(4*t)-length*t*t+w*.6,
+        v-.083*t+.011*Math.sin(6*t+i)+w),i%2?.013:.029,shades[i%5]);
     }
     surface(8);
-    for(let i=0;i<11;i++){
-      const u=(i-5)*.015,k=.042*Math.cos(i*2.7);
-      run([body(u*.5,1.465,-.27),body(u,1.132,-.44+k*.32),body(.029+u,.701,-.471+k*.4),
-           body(.091+u*.8,.224+k,-.508+k)],.016,i%3?0x231b17:0x3c2e25);
+    for(let i=0;i<32;i++){
+      const a=i*2.4,c=Math.cos(a),d=Math.sin(a),len=1.20+.091*Math.sin(i*7);
+      lock((t,w)=>{
+        const r=.058+.046*Math.sin(2.9*t);
+        return body(.108*t*t+r*c+w*d+.009*Math.sin(10*t+i),
+          1.468-len*t,-.285-.094*(1-Math.exp(-12*t))-.099*t+r*d-w*c);
+      },i%3?.013:.022,shades[i%5]);
     }
     surface(0);
   }
@@ -275,9 +304,13 @@ void main(){
       float f=clamp((t-stance)/(1.-stance),0.,1.);
       float lift=sin(3.141593*f);
       float sweep=stride*(stance*.5-t+smoothstep(0.,1.,f));
-      float reach=1.-smoothstep(.10,1.19,p.y);
+      float reach=1.-smoothstep(.105,1.12,p.y);
       p.z+=motion*(sweep*reach+(fore?.14:-.11)*lift*sin(3.141593*reach));
-      p.y+=motion*mix(.105,.185,trot)*reach*lift*lift;
+      // The hoof rolls off the toe, folds under the knee, then levels for contact.
+      float fold=lift*lift;
+      float toe=(p.z-(fore?3.46:2.37))*motion*lift*(.30-.47*f)
+                *(1.-smoothstep(.085,.216,p.y));
+      p.y+=motion*mix(.105,.185,trot)*reach*fold-toe*lift;
     }
     if(kind==8.) p.x+=motion*.085*sin(a-.8*p.y)*(1.6-p.y);
     if(kind==4.||kind==5.) {
@@ -340,9 +373,10 @@ void main(){
   float sheen=(metal?.62:lacquer?.28:.095)*pow(gloss,metal?56.:lacquer?35.:18.);
   float occlusion=mix(.62,1.,smoothstep(.0,.85,local.y));
   vec3 lit=colour*(ambientTint*(.64+.148*n.y)*occlusion+beam*direct*max(dot(n,sun),0.));
-  if(tag==1. || tag==2. || tag==8.){
+  if(tag==1. || tag==2. || tag==3. || tag==8.){
     // Grain stays in coat space when the pair rounds a bend.
     vec2 lay=vec2(local.x+.19*local.y,local.y+.41*local.z);
+    if(tag==8.) lay=vec2(local.x+.14*local.z+.19*local.y-.067*local.y*local.y,local.y*.32);
     float fine=1.-smoothstep(.004,.018,length(fwidth(lay)));
     float fibres=hair(floor(lay*vec2(320.,63.)))-.5;
     float sweep=hair(floor(lay*vec2(57.,14.)))-.5;
@@ -404,7 +438,7 @@ export function carriageView(gl,program,commands,build=buildCoach) {
   const groups=new Map();
   for(let i=0;i<seatedCount;i++){
     const offset=i*20,kind=bytes[offset+19];
-    if(kind<1||kind>3) continue;
+    if((kind>3 && kind!==8) || (kind===0 && xyz[i*5+2]<=1.6)) continue;
     const key=[kind,xyz[i*5],xyz[i*5+1],xyz[i*5+2]].join(',');
     let group=groups.get(key);
     if(!group) groups.set(key,group=[]);
@@ -460,5 +494,72 @@ export function carriageView(gl,program,commands,build=buildCoach) {
     gl.bindVertexArray(vao);
     commands.drawArrays(gl.TRIANGLES,0,carriage&&!cart?seatedCount:count);
     gl.bindVertexArray(null);
+  };
+}
+// Reuse the carriage geometry and motion tags. Project directly into the
+// existing depth buffer so reins, horses and scenery occlude one another.
+export function softwareCoach(){
+  let seatCount;
+  const {data}=localMesh(buildCoach,v=>{seatCount=v.count;coachman();});
+  const {xyz,bytes,count}=data,norm=new Int8Array(bytes.buffer);
+  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  return (camera,p,buffer,rgb,ambient,meter)=>{
+    const seated=!!camera.carriage,c=camera.carriage||camera.waitingCoach;
+    const a=camera.yaw-c.heading,ca=Math.cos(a),sa=Math.sin(a);
+    const cp=Math.cos(camera.pitch),sp=Math.sin(camera.pitch);
+    const dx=seated?0:c.x-camera.x,dz=seated?0:c.z-camera.z;
+    const ox=dx*Math.cos(camera.yaw)+dz*Math.sin(camera.yaw);
+    const oz=dx*Math.sin(camera.yaw)-dz*Math.cos(camera.yaw);
+    const oy=seated?-2.34:c.y-camera.y;
+    const trot=Math.min(1,Math.max(0,(c.velocity-1.7)/1.4)),m=c.motion;
+    const steer=c.steer||0,cs=Math.cos(steer),sn=Math.sin(steer);
+    const limit=seated?seatCount:count;
+    const offset=.265+.09*Math.sin(c.phase);
+    const left=c.phase-offset,right=c.phase+offset;
+    const up=(.012+.02*trot)*m,nod=(.052-.031*trot)*m;
+    const upL=up*Math.sin(2*left),upR=up*Math.sin(2*right);
+    const nodL=nod*Math.sin(left+.6),nodR=nod*Math.sin(right+.6);
+    let painted=0;
+    for(let i=0;i<limit;i+=3){
+      const off=i*20,tag=bytes[off+19],v=i*5;
+
+      for(let k=v,j=0;j<9;k+=5,j+=3){
+        let x=xyz[k],y=xyz[k+1],z=xyz[k+2];
+        const leg=tag===0 && z>1.6,horse=leg || (tag>0 && tag<16);
+        if(horse){
+          const side=Math.sign(x),phase=side<0?left:right;
+          if(leg && m){
+            const fore=z>2.9,foot=x<side*.57;
+            const beat=phase/(2*Math.PI)+(fore?0:.25+.25*trot)+(foot?.5:0);
+            const t=beat-Math.floor(beat),stance=.605-.2*trot;
+            const f=Math.max(0,(t-stance)/(1-stance)),lift=Math.sin(Math.PI*f);
+            const reach=1-smooth((y-.105)/1.015);
+            z+=m*((c.stride??2.55)*(.5*stance-t+smooth(f))*reach+(fore?.14:-.11)*lift*Math.sin(Math.PI*reach));
+            y+=m*(.105+.08*trot)*reach*lift*lift;
+          }
+          if(tag===8)x+=m*.085*Math.sin(phase-.8*y)*(1.6-y);
+          y+=(side<0?upL:upR)*smooth((z-.84)/1.26)*smooth(y/.95)
+            +(side<0?nodL:nodR)*smooth((z-3.5)/.71);
+          if(tag===13){
+            const reach=smooth((z-.19)/2.71);
+            y+=c.bob*(1-reach)+4*reach*(1-reach)*(.048*(c.pull||0)+m*.012*Math.sin(phase+z*3));
+          }
+        }
+        if(horse || tag===18 || tag===19){
+          const weight=tag===13?smooth((z-.19)/1.81):1;
+          const u=x,w=z-.47;
+          x+=weight*((cs-1)*u+sn*w);
+          z+=weight*((cs-1)*w-sn*u);
+        }
+        y+=c.slope*z-(horse||tag===19?c.bob:0)+oy;
+        const d=oz+sa*x+ca*z;
+        p[j]=ox+ca*x-sa*z;p[j+1]=cp*y-sp*d;p[j+2]=sp*y+cp*d;
+      }
+      if(p[2]<.12 && p[5]<.12 && p[8]<.12)continue;
+      const shade=.68+.32*Math.abs(.42*norm[off+12]+.84*norm[off+13]-.34*norm[off+14])/127;
+      buffer.draw(p,rgb(bytes[off+16]*ambient[0]*shade,bytes[off+17]*ambient[1]*shade,bytes[off+18]*ambient[2]*shade));
+      painted+=3;
+    }
+    if(meter.enabled)meter.count(painted);
   };
 }
