@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {boardingPoints,carriagePoint,journeyLength} from '../src/carriage.js';
+
+test('Carriage follows a continuous tangent through the drive, fork and inn turn',()=>{
+  // Check the displacement as well as the view. Averaging the heading
+  // alone can hide a sudden sideways change in the passenger's path.
+  const step=.05;
+  for(const [start,end] of [[153,184],[844,912],[970,1010]]) {
+    let a=carriagePoint(start,1),b=carriagePoint(start+step,1);
+    for(let s=start+2*step;s<=end;s+=step) {
+      const c=carriagePoint(s,1);
+      const acceleration=Math.hypot(c.x-2*b.x+a.x,c.z-2*b.z+a.z)/(step*step);
+      assert.ok(acceleration<.21,'Lateral jolt at '+s);
+      const stride=Math.hypot(c.x-b.x,c.z-b.z)/step;
+      assert.ok(stride>.97 && stride<1.03,'Irregular progress at '+s);
+      a=b;
+      b=c;
+    }
+  }
+});
+
+test('Outbound and return carriages share a tangent and every boarding point',()=>{
+  for(let s=0;s<journeyLength;s+=.75) {
+    const p=carriagePoint(s,1),q=carriagePoint(s,-1);
+    assert.equal(p.x,q.x);
+    assert.equal(p.z,q.z);
+    assert.ok(Math.abs(Math.cos(p.heading-q.heading)+1)<1e-10,'Misaligned return at '+s);
+  }
+  const stops=[[0,-61.516854],[25,-4500],[1810,-6320],[3911.698355,-9600],
+    [4380,-10550],[4020,-12900],[-653.162143,-159.244028]];
+  for(const [i,s] of boardingPoints.entries()) {
+    const {x,z}=carriagePoint(s,1);
+    assert.ok(Math.hypot(x-stops[i][0],z-stops[i][1])<1e-6,'Shifted stop '+i);
+  }
+});

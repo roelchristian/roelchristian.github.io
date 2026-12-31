@@ -49,10 +49,26 @@ export const boardingRadius=26;
 // The village inn is a request stop on the existing drive. Its ID is
 // appended so the six established stage IDs remain stable on the map.
 export const boardingPoints=[...stages,894];
-const stops=boardingPoints.map(along);
+// Each short chord changes direction instantaneously at its ends. Spread
+// that change over the length of the carriage, with zero curvature where
+// the easing rejoins the straight. Keep the survey chainage for all stops.
+const reach=1.55;
+const turns=new Float64Array(2*chain.length);
+for(let i=1;i<chain.length-1;i++) {
+  for(let k=0;k<2;k++) {
+    turns[2*i+k]=(route[i+1][k]-route[i][k])/(chain[i+1]-chain[i])-
+      (route[i][k]-route[i-1][k])/(chain[i]-chain[i-1]);
+  }
+}
+const stops=boardingPoints.map(s=>centre(s,false));
 const orderedStops=[...boardingPoints].sort((a,b)=>a-b);
+const anchors=[];
+for(const [i,s] of boardingPoints.entries()) {
+  const [x,z]=centre(s,true);
+  if(x!==stops[i][0] || z!==stops[i][1]) anchors.push([s,stops[i][0]-x,stops[i][1]-z]);
+}
 
-function along(s) {
+function centre(s,round) {
   if(s<=0) return route[0];
   if(s>=journeyLength) return route.at(-1);
   let i=0,j=chain.length-1;
@@ -61,11 +77,37 @@ function along(s) {
     if(chain[k]>s) j=k; else i=k;
   }
   const [x,z]=route[i],[a,b]=route[j], t=(s-chain[i])/(chain[j]-chain[i]);
-  return [x+(a-x)*t,z+(b-z)*t];
+  let u=x+(a-x)*t,v=z+(b-z)*t;
+  if(round) {
+    // Integrated parabolic kernel. Adjacent easements can overlap even
+    // where the junction was drawn with very short survey chords.
+    while(i>0 && chain[i-1]>s-reach) i--;
+    for(;i<chain.length && chain[i]<s+reach;i++) {
+      const q=1-Math.abs(s-chain[i])/reach;
+      if(q<=0) continue;
+      const w=reach*q*q*q*(4-q)/16;
+      u+=w*turns[2*i];
+      v+=w*turns[2*i+1];
+    }
+  }
+  return [u,v];
+}
+function along(s) {
+  // Ease the small residual offset back to zero at a stopping place.
+  const p=centre(s,true);
+  for(const [at,dx,dz] of anchors) {
+    const t=(s-at)/4.6;
+    if(Math.abs(t)>=1) continue;
+    const w=(1-t*t)**3;
+    p[0]+=w*dx;
+    p[1]+=w*dz;
+  }
+  return p;
 }
 export function carriagePoint(s,dir) {
   s=Math.max(0,Math.min(journeyLength,s));
-  const [x,z]=along(s),[a,b]=along(s-dir*2.5),[u,v]=along(s+dir*3.5);
+  // A centred four-metre chord gives the same tangent on the return leg.
+  const [x,z]=along(s),[a,b]=along(s-dir*2),[u,v]=along(s+dir*2);
   return {x,z,heading:Math.atan2(u-a,b-v)};
 }
 
@@ -121,10 +163,15 @@ export function roadSpeed(load,pace,weather) {
 // the pair. The headings are unwrapped before interpolation at due south.
 function alignment(s,dir) {
   const pos=carriagePoint(s,dir);
-  const bend=wrap(carriagePoint(s+dir*2,dir).heading-carriagePoint(s-dir*2,dir).heading);
+  // The two adjacent four-metre chords share the passenger position.
+  const [a,b]=along(s-dir*4),[x,z]=along(s+dir*4);
+  const incoming=a===pos.x && b===pos.z ? pos.heading : Math.atan2(pos.x-a,b-pos.z);
+  const outgoing=x===pos.x && z===pos.z ? pos.heading : Math.atan2(x-pos.x,pos.z-z);
+  const bend=wrap(outgoing-incoming);
   pos.steer=Math.atan(.545*bend); // 2.18 m between axles / 4 m baseline
   pos.steer=Math.max(-.48,Math.min(.48,pos.steer));
-  pos.heading-=.52*pos.steer;
+  // The axle midpoint is .62 m behind the passenger on a 2.18 m wheelbase.
+  pos.heading-=(.62/2.18)*pos.steer;
   return pos;
 }
 
@@ -141,7 +188,9 @@ function suspension(c,dt) {
   // outside spring takes more load as the carriage enters the turn.
   const heave=.78*fore+.22*rear+.004*amplitude*Math.sin(c.phase*2);
   const pitch=(fore-rear)/2.18+.009*c.accel;
-  const roll=.032*c.velocity*c.velocity*Math.tan(c.steer)/2.18;
+  // Use this physics step's curvature, not the steering angle left by
+  // the last display frame, which can be metres behind at 16×.
+  const roll=.032*c.velocity*c.velocity*c.load.bend/8;
   c.heaveV+=(100*(heave-c.heave)-12*c.heaveV)*dt;
   c.pitchV+=(81*(pitch-c.nose)-11*c.pitchV)*dt;
   c.rollV+=(64*(roll-c.bank)-10*c.rollV)*dt;
@@ -149,14 +198,30 @@ function suspension(c,dt) {
   c.nose+=c.pitchV*dt;
   c.bank+=c.rollV*dt;
 }
+// Bridge deck joints can step up 6.5 cm in one frame. Let each axle ride
+// a cubic B-spline over metre samples, preserving a constant grade exactly.
+// The two wheel contacts share eight slots (128 bytes) per occupied coach.
+function axleHeight(c,s,ground) {
+  const samples=c.axleSamples??=new Float64Array(16).fill(NaN);
+  const i=Math.floor(s),t=s-i,u=1-t;
+  for(let n=i-1;n<=i+2;n++) {
+    const slot=n&7;
+    if(samples[slot]!==n) {
+      samples[slot]=n;
+      samples[slot+8]=ground(...along(n));
+    }
+  }
+  return (u*u*u*samples[8+((i-1)&7)]+(4-6*t*t+3*t*t*t)*samples[8+(i&7)]+
+    (4-6*u*u+3*u*u*u)*samples[8+((i+1)&7)]+t*t*t*samples[8+((i+2)&7)])/6;
+}
 function advance(c,seconds,ground,weather,throttle=1) {
   // Cache a metre-by-metre braking horizon including the rear axle.
   // On wet descents leave more room for the pair to check the load.
   const horizon=26;
   const survey=()=>{
-    const cell=Math.floor(c.s);
+    const cell=c.dir*Math.floor(c.dir*c.s);
     if(cell!==c.cell) {
-      const start=cell+.5;
+      const start=cell;
       if(!c.section || cell-c.cell!==c.dir) {
         c.section=Array.from({length:horizon+1},(_,i)=>roadLoad(start+i*c.dir,c.dir,ground));
       } else {
@@ -164,8 +229,15 @@ function advance(c,seconds,ground,weather,throttle=1) {
         c.section.push(roadLoad(start+horizon*c.dir,c.dir,ground));
       }
       c.cell=cell;
-      c.load=c.section[0];
     }
+    // Interpolate between survey marks in the direction of travel. Keep
+    // discrete restrictions in force until the axle clears the boundary.
+    const a=c.section[0],b=c.section[1],f=(c.s-cell)*c.dir;
+    const load=c.load??={};
+    load.grade=a.grade+f*(b.grade-a.grade);
+    load.bend=a.bend+f*(b.bend-a.bend);
+    load.town=a.town||b.town;
+    load.bridge=a.bridge||b.bridge;
   };
   if(c.accel===undefined) Object.assign(c,{accel:0,stride:1.7,pull:0,
     heave:0,nose:0,bank:0,heaveV:0,pitchV:0,rollV:0,steer:0});
@@ -182,7 +254,7 @@ function advance(c,seconds,ground,weather,throttle=1) {
     let goal=Math.min(roadSpeed(c.load,c.pace,weather),halt);
     for(let i=1;i<=horizon && i<left;i++) {
       const limit=roadSpeed(c.section[i],c.pace,weather);
-      goal=Math.min(goal,Math.sqrt(limit*limit+2*brake*Math.max(0,i-1.5)));
+      goal=Math.min(goal,Math.sqrt(limit*limit+2*brake*Math.max(0,i-(c.s-c.cell)*c.dir-1.5)));
     }
     goal*=Math.max(0,throttle);
     const urgent=throttle<0;
@@ -203,6 +275,28 @@ function advance(c,seconds,ground,weather,throttle=1) {
     seconds-=dt;
     survey();
   }
+}
+
+// Keep the selected multiplier separate from the pace of the team.
+// Reuse the braking survey to ease time down before the coach turns,
+// then restore it gradually after the rear wheels have cleared the bend.
+function passageRate(c,selected,dt) {
+  const left=Math.abs(c.target-c.s);
+  let limit=Math.min(selected,Math.sqrt(1+10*Math.max(0,left-12)));
+  if(c.section && limit>1) {
+    const offset=(c.s-c.cell)*c.dir;
+    for(let i=0;i<c.section.length && i<=left+1;i++) {
+      const {town,bridge,bend,grade}=c.section[i];
+      const distance=Math.max(0,i-offset-4);
+      // Cap apparent yaw on tight turns and slow the view over steep grades.
+      const local=Math.min(bridge?3:town?8:16,1.25/Math.max(.075,Math.abs(bend)),
+        .65/Math.max(.04,Math.abs(grade)));
+      limit=Math.min(limit,Math.sqrt(local*local+10*distance));
+    }
+  }
+  const previous=c.driveRate??1;
+  c.driveRate=Math.max(1,previous+Math.max(-26*dt,Math.min(8*dt,limit-previous)));
+  return c.driveRate;
 }
 
 // The passenger chooses a terminus, not a succession of individual legs.
@@ -390,7 +484,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const c=camera.carriage;
     if(!c) return;
     c.paused=!c.paused;
-    c.rate=c.paused?0:c.auto?rates[choice]:1;
+    c.rate=c.paused?0:optIn?(c.driveRate??1):c.auto?rates[choice]:1;
     labels();
   }
   function setAuto(auto){
@@ -471,22 +565,24 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       return false;
     }
     if(!c.paused&&!held&&c.auto&&Math.abs(forward)>.24) setAuto(false);
-    const left=Math.abs(c.target-c.s);
-    const limit=!optIn?16:left<12?1:left<45||c.load?.bridge||Math.abs(c.load?.bend)>.28?3:c.load?.town?8:16;
-    c.rate=c.paused||held?0:Math.min(limit,rates[choice]);
+    c.rate=c.paused||held?0:optIn?passageRate(c,rates[choice],dt):rates[choice];
     advance(c,dt*c.rate,ground,weather,c.auto?1:Math.abs(forward)<.09?0:Math.min(1,forward));
-    if(!c.auto&&!c.velocity&&forward<=.09&&!c.paused&&!held) c.rate=1;
+    if(!c.auto&&!c.velocity&&forward<=.09&&!c.paused&&!held) c.driveRate=c.rate=1;
     const {x,z,heading,steer}=alignment(c.s,c.dir);
     c.steer=steer;
     camera.yaw+=wrap(heading-c.heading);
     c.heading=heading;
     camera.x=x;
     camera.z=z;
-    const base=ground(x,z);
+    // Interpolate the driver's seat between the actual wheel contacts.
+    // Sampling in road metres avoids time lag downhill and at high rates.
+    const fore=axleHeight(c,c.s+.47*c.dir,ground);
+    const rear=axleHeight(c,c.s-1.71*c.dir,ground);
+    c.slope=(fore-rear)/2.18;
+    const base=fore-.47*c.slope;
     // Filter road vibration at accelerated time to avoid aliasing.
     const scale=still?0:1/Math.sqrt(Math.max(1,c.rate||c.lastRate||1));
     if(c.rate) c.lastRate=c.rate;
-    c.slope=(ground(...along(c.s+c.dir*3))-ground(...along(c.s-c.dir)))/4;
     c.wheel=Math.abs(c.s-c.origin);
     c.motion=still?0:Math.min(1,c.velocity/1.5);
     c.bob=scale*c.heave;
