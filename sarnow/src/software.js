@@ -454,7 +454,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       lastMill=seconds;
       transforms[6]=axlePose(seconds);
     }
-    for(const side of [-1,1]) transforms[side<0?8:9]=turn(gateX,gateZ+side*hinge,side*gateAngle(x,z,still));
+    // turn uses the opposite XZ convention to the GLSL gate matrix.
+    const opening=gateAngle(x,z,still);
+    for(const side of [-1,1]) transforms[side<0?8:9]=turn(gateX,gateZ+side*hinge,-side*opening);
     const angles=wicketAngles(x,z,still);
     wicketLeaves.forEach((g,i)=>transforms[i+80]=turn(g.x,g.z,g.swing*angles[g.index]));
     let projectY=worldY;
