@@ -80,3 +80,21 @@ test('The station road loses its upper floors before the open fields',()=>{
   for(let e=11020;e<=12650;e+=.5)for(const side of [-1,1])
     assert.ok(!townBlocked(roadX(-e)+side*3.8,-e,true));
 });
+
+test('Church buttresses retain their outer faces and the three fence returns share corner posts',()=>{
+  for(const side of [-1,1]){
+    for(const [radius,e] of [[13,10410.36],[13.35,10433.5],[7.3,10449.82],[3.2,10453.8]]){
+      const x=4291+side*radius;
+      assert(townBlocked(x,-e,false));
+      assert(townBlocked(x,-e,true));
+    }
+  }
+  const fence=streetFurniture.filter(b=>b.kind==='church-fence');
+  for(const [x,z] of [[4268,-10460],[4268,-10406],[4324,-10406]]){
+    const rails=fence.filter(b=>b.w>b.d&&b.z===z&&Math.abs(b.x-x)===b.w/2);
+    const returns=fence.filter(b=>b.x===x&&b.join&&Math.abs(b.z+b.join*(b.d/2+b.trim)-z)<1e-8);
+    assert.equal(rails.length,1);
+    assert.equal(returns.length,1);
+    assert(townBlocked(x,z,false));
+  }
+});

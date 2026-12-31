@@ -2097,7 +2097,7 @@ function yardFurniture({x,z,kind,style,turned,side,w,d}){
   block(0,h-.144,1.12,4.7,.1,.09,old);
 }
 
-function furniture({x,z,w,d,kind,trade:assigned},rng){
+function furniture({x,z,w,d,kind,trade:assigned,join=0,trim=0},rng){
   const y=terrain(x,z);
   if(kind==='garden-wall'){
     surface(16);
@@ -2116,10 +2116,13 @@ function furniture({x,z,w,d,kind,trade:assigned},rng){
   }
   if(kind==='church-fence'){
     surface(0);
+    z+=join*trim/2;
+    d+=trim;
     const length=Math.max(w,d),n=Math.ceil(length/.25);
     for(const h of [.29,.83])box(x,y+h,z,w>d?w:.09,.1,d>w?d:.09,timber);
     // Thin two-sided pales, with solid posts at intervals.
     for(let j=0;j<=n;j++){
+      if((join<0&&j===0)||(join>0&&j===n))continue;
       const r=length*(j/n-.5),a=x+(w>d?r:0),b=z+(d>w?r:0);
       if(j%10===0||j===n)box(a,y,b,.17,1.17,.17,oak);
       else{
