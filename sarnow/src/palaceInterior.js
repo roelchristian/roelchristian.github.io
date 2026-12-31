@@ -5,7 +5,7 @@ import {sash,projection,innerSetback} from './palaceSash.js';
 import {palaceSun} from './windowSun.js';
 import {stairLighting} from './stairLight.js';
 import {libraryFunctions,libraryLighting} from './libraryLight.js';
-import {privateLightGLSL,privateShading} from './jozefLight.js';
+import {privateLightGLSL,privateShading,wallSilk} from './jozefLight.js';
 import {palaceFloor,palaceLift} from './palaceThresholds.js';
 import {palaceLight,windowGlow} from './illumination.js';
 import {buildBackStairs} from './backStairs.js';
@@ -729,6 +729,16 @@ void shadePalace(vec3 pos, vec3 view) {
   float distanceToEye=length(view);
   if(craftLevel>0 && distanceToEye<16. && fromGarden<.5) {
     float nearMaterial=1.-smoothstep(4.,16.,distanceToEye);
+    // The skirting, dado rail and cornice project 34, 38 and 50 mm
+    // at their roots (palaceRooms). Restrict contact to the wall wash,
+    // leaving the two-storey stair, furniture and open archways clear.
+    if((type==0. || type==${wallSilk}.) && abs(N.y)<.05 && !landing && light.r>.28) {
+      float wall=smoothstep(.28,.405,light.r);
+      float below=(upper?5.6:4.95)-.29-h;
+      float mould=.21*exp(-abs(below)*14.)+.17*exp(-abs(1.04-h)*27.)
+                 +.091*exp(-abs(1.14-h)*36.)+.104*exp(-abs(h-.23)*43.);
+      lit*=1.-nearMaterial*wall*mould;
+    }
     vec3 V=normalize(view);
     vec3 ray=reflect(-V,N);
     float sheen=max(0.,dot(skyDir,ray));
@@ -754,6 +764,41 @@ void shadePalace(vec3 pos, vec3 view) {
       float sealed=clamp(.64+.54*burl+.45*line-.23*seam,0.,1.);
       float gloss=stone?11.:wax?7.+7.*sealed:type==17.?16.:22.+32.*sealed;
       float amount=stone?.105:wax?.065+.085*sealed:type==17.?.092:.13+.21*sealed;
+      if(!stone && distanceToEye<8.) {
+        // Walkable gaps in the furniture plan lose wax first. Respect
+        // the direction and the 12 cm width of each parquet strip.
+        float close=1.-smoothstep(3.,8.,distanceToEye);
+        float rubbed;
+        if(wax) {
+          float clear=1.-smoothstep(.06,.63,max(light.r,irradiance.a));
+          float path=noise(pos.xz*vec2(1.07,1.63)+tex*.12);
+          rubbed=clear*smoothstep(.22,.79,path+.13*line);
+          float strip=noise(floor(plane*vec2(6.,1.))+.5);
+          amount*=1.+close*(.25*(strip-.5)-.40*rubbed);
+          gloss*=1.-.35*close*rubbed;
+          lit*=1.+close*rubbed*vec3(.035,.047,.058);
+        } else {
+          // A broad rub across a working top, narrower and more
+          // irregular at hand height on upright cabinet faces.
+          float handling=1.-smoothstep(.08,.48,abs(h-.98));
+          float contact=max(.86*max(0.,N.y),handling);
+          rubbed=contact*smoothstep(.29,.82,noise(plane*vec2(5.,3.)+.31*burl));
+          amount*=1.-.29*close*rubbed;
+          gloss*=1.-.36*close*rubbed;
+          lit*=1.+close*rubbed*vec3(.11,.083,.063);
+        }
+        if(craftLevel>1) {
+          // Broken hairline scuffs through the finish. Average them
+          // away as the camera drops towards a grazing angle.
+          vec2 scratch=wax?pos.xz:plane;
+          vec2 mark=vec2(scratch.x+.29*scratch.y,scratch.y-.29*scratch.x);
+          float px=fwidth(mark.x);
+          float stroke=noise(mark*vec2(163.,6.)+.29*burl);
+          float cut=close*rubbed*(1.-smoothstep(.001,.007,px))*smoothstep(.69,.91,stroke);
+          lit*=1.+cut*vec3(.18,.21,.23);
+          amount*=1.-.65*cut;
+        }
+      }
       float graze=pow(1.-clamp(dot(N,V),0.,1.),3.);
       float polish=pow(clamp(sheen,0.,1.),gloss);
       vec3 specular=ambientTint*windowArea*(polish+graze*(wax?.54:.34));
@@ -771,6 +816,17 @@ void shadePalace(vec3 pos, vec3 view) {
       float oxide=0.;
       if(metal) {
         oxide=smoothstep(.35,.82,noise(plane*31.+.32*tex)+.2*tex);
+        if(distanceToEye<6.) {
+          // Repeated handling keeps the exposed parts of the fittings
+          // brighter. Retain dark pinpricks in the rubbed metal.
+          float handling=1.-smoothstep(.08,.51,abs(h-1.02));
+          float close=1.-smoothstep(2.,6.,distanceToEye);
+          float rub=close*handling*smoothstep(.22,.74,noise(plane*13.+tex*.09));
+          float pits=smoothstep(.72,.93,noise(plane*171.+.6*tex))*
+            (1.-smoothstep(.001,.006,max(fwidth(plane.x),fwidth(plane.y))));
+          oxide=mix(oxide,1.,close*pits*.78)*(1.-rub*.81);
+          lit*=1.+rub*vec3(.12,.105,.076)-close*pits*.13;
+        }
         lit*=1.-nearMaterial*oxide*vec3(.22,.14,.065);
       }
       float gleam=pow(clamp(sheen,0.,1.),metal?54.-43.*oxide:12.);

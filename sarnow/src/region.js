@@ -206,10 +206,18 @@ function lane(e,f) {
   };
   const a=row(e),b=row(f);
   const paved=e>=10000 && e<10700;
-  surface(paved?16:5);
+  // On unpaved sections the blue byte carries the signed distance
+  // across the road. Keep the same strip count and surveyed crown.
+  surface(paved?16:5,paved?0:119);
   for(let i=1;i<a.length;i++) {
     const colour=paved?(i%2?0x998e7d:0x867c6d):i%2?i===3?0xbaa57d:0xc3ac86:0x998263;
-    quad(a[i-1],a[i],b[i],b[i-1],colour);
+    if(paved) quad(a[i-1],a[i],b[i],b[i-1],colour);
+    else {
+      const l=(colour&0xffff00)+128+Math.round(cuts[i-1]*32);
+      const r=(colour&0xffff00)+128+Math.round(cuts[i]*32);
+      tri(a[i-1],a[i],b[i],l,r,r);
+      tri(a[i-1],b[i],b[i-1],l,r,l);
+    }
   }
 }
 

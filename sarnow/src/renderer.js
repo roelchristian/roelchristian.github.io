@@ -1,3 +1,4 @@
+import {footShade} from './footShade.js';
 import {iceStrip,iceWidth,iceHeight} from './windowIce.js';
 import {marketMask} from './market.js';
 import {skinnedWalker} from './walkerSkin.js';
@@ -120,7 +121,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -372,6 +373,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   // Soft contact shadows under the distant trees, beyond the detailed
   // shadow map. One metre per texel keeps the second mask small.
+  const footing=footShade();
+  const footMap=texture(20,512,512,gl.R8,gl.RED,gl.UNSIGNED_BYTE);
   const cover=new Uint8Array(1600*1600*2);
   markDrive(cover,1600);
   for(const [a,b,r] of trees) {
@@ -990,6 +993,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       const inRoof=camera.inPalace && y>palaceFloor+11.12 && !reflect;
       set(land);
+      if(footing.update(x,z)){
+        gl.activeTexture(gl.TEXTURE0+20);
+        gl.bindTexture(T,footMap);
+        gl.texSubImage2D(T,0,0,0,512,512,gl.RED,gl.UNSIGNED_BYTE,footing.data);
+        gl.activeTexture(gl.TEXTURE2);
+      }
+      gl.uniform2f(land.u.footOrigin,footing.left,footing.top);
       if(camera.inSee || parish || camera.service) {
         const id=camera.inSee?'see':chapel?'chapel':parish===latin?'latin':parish===greek?'greek':camera.service;
         admitLight(land.u,parish===funeral?'funeral':id);

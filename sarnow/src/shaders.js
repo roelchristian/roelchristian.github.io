@@ -269,6 +269,10 @@ void main(){
 #else
   // Limewashed walls carry the height of their footing in the spare
   // byte. Keep it out of the window-light lookup after decoding.
+  if(kind==5. && room==119.) {
+    pictureUV.x=(paint.b-128.)/32.;
+    pigment.b=(paint.g-38.)/255.;
+  }
   if(kind==50.) { pictureUV.x=.5*room-12.;room=0.; }
   if(kind==0. && room<0. && room>=-21.) {
     if((marketMask & (1<<int(-1.-room)))==0) {
@@ -810,6 +814,32 @@ const closeFinish=`
 uniform int craftLevel;
 uniform bool detailed;
 ${keepFinish}
+// Broken margins of the crowned regional road. Reveal the original
+// meadow through the outermost stones, even on a curved section.
+vec3 regionalGravel(vec3 c,float lateral,float d,float grit){
+  float near=1.-smoothstep(14.,64.,d);
+  float drift=noise(pos.xz*.67)-.5;
+  float grain=noise(pos.xz*8.7)-.5;
+  float flank=abs(lateral)+.51*drift+.23*grain+.32*grit;
+  float loose=smoothstep(2.48,3.76,flank);
+  if(flank>3.59+.14*(1.-near)) discard;
+  float rut=abs(abs(lateral+.18*drift+.064*grain)-.91);
+  float wear=(1.-smoothstep(.055,.28,rut))*(.71+.58*drift+.24*grain);
+  vec3 earth=mix(vec3(.46,.35,.235),vec3(.298,.316,.161),smoothstep(3.02,3.71,flank));
+  earth+=.145*grain+.26*grit+.098*drift;
+  c+=.097*drift+.074*grain-.058;
+  c-=vec3(.13,.133,.115)*wear*(.8+.52*weatherFx.y);
+  return mix(c,earth,loose*(.79+.21*near));
+}
+uniform sampler2D footMap;
+uniform vec2 footOrigin;
+float groundContact(vec2 p){
+  vec2 delta=p-eye.xz;
+  float r2=dot(delta,delta);
+  if(r2>=729.) return 1.;
+  vec2 uv=(p-footOrigin)/64.;
+  return 1.-.34*(1.-smoothstep(400.,729.,r2))*textureLod(footMap,uv,0.).r;
+}
 // A separate reflected component keeps the colour of the light on wet
 // stone and paint. Only brass colours the reflection with the metal.
 vec3 surfaceReflection(float id, vec3 N, vec3 view, float d, float grain, inout float direct) {
@@ -873,7 +903,11 @@ vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float l
     float track=1.-smoothstep(.23,1.68,abs(p.x+.16*sin(p.z*2.))+.23*grain);
     float wear=track*(1.-smoothstep(4.,6.,d));
     float scuff=noise(p.xz*vec2(67.,12.)+grain)-.5;
-    c*=1.+wear*(.072+.13*scuff+.064*grain);
+    float pit=smoothstep(.24,.46,grain-.45*scuff);
+    c*=1.+wear*(.072+.13*scuff+.064*grain-.088*pit);
+    // The polished strip catches the sky at a shallow angle.
+    float rim=1.-clamp(abs(normalize(eye-p).y),0.,1.);
+    c+=wear*.115*rim*rim*(1.-pit);
   }
   if(!detailed || d>72.) return c;
   float fade=1.-smoothstep(22.,72.,d);
@@ -915,6 +949,16 @@ vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float l
       float end=fract(piece.y+.094*(noise(floor(piece)+.5)-.5));
       return c+fade*(.093*tuft+.118*comb+.126*fine*fibre-.084*exp(-end*9.));
     }
+    if(d<6.){
+      // Flaking paint follows the long fibres. Recesses expose a warmer
+      // timber undercoat, with a narrow light edge facing the sun.
+      float paint=max(smoothstep(-.02,.04,pigment.g-pigment.r),smoothstep(.64,.83,pigment.g));
+      float worn=smoothstep(.23,.42,tuft-.56*comb+.34*fibre);
+      float strip=noise(q*vec2(81.,5.)+.4*comb)-.5;
+      float depth=1.-smoothstep(3.5,6.,d);
+      c=mix(c,vec3(.48,.346,.222)+.13*strip,depth*paint*worn*.78);
+      c*=1.+depth*(.14*strip+.11*light*dot(sun.xz,axis)*comb-.083*worn);
+    }
     return c+fade*(.053*tuft+.078*comb+.095*fine*fibre);
   }
   if(id==56. || id==15. || id==2.) {
@@ -947,6 +991,13 @@ vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float l
   if(render) {
     float streak=smoothstep(.14,.48,run+.36*wash);
     patina-=vec3(.052,.046,.033)*streak;
+    if(d<7. && (id==50. || id==30. || id==44.)){
+      // Overlapping passes of the lime brush, interrupted by small
+      // losses where the earlier coat shows through.
+      float stroke=noise(face*vec2(34.,2.7)+.48*wash)-.5;
+      float loss=smoothstep(.31,.52,wash-.3*stroke+.27*grain);
+      patina+=(1.-smoothstep(4.,7.,d))*(.065*stroke-vec3(.095,.124,.159)*loss);
+    }
     patina-=vec3(.12,.133,.121)*breakage*(id==12.?.53:1.);
     patina+=.055*fine*(noise(face*vec2(9.,43.)+.67*wash)-.5);
   } else {
@@ -1102,6 +1153,7 @@ void main(){
   else if(t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
   if(t==69. && room<-.5) snow=.69*smoothstep(.67,1.24,foliage+.42*grit);
   if(t==5. || t==35. || t==28.) base+=flint(pos.xz,length(view));
+  if(t==5. && room>118.5) base=regionalGravel(base,pictureUV.x,length(view),grit);
   if(t==248.) base=bankStone(base,pos,N);
   base=closeSurface(base,t,pos,N,length(view),road,shadow*max(0.,dot(sun,N)));
   float cover=snow*cycle.w;
@@ -1116,6 +1168,7 @@ void main(){
   }
   base=mix(base*foliage,vec3(.88,.91,.93),cover)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
+  if(t==1. && interior.w==0.) base*=groundContact(pos.xz);
   vec3 finish=surfaceReflection(t,N,view,length(view),grit,direct);
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct)+finish;
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
@@ -1549,6 +1602,7 @@ void main(){
     float grit=noise(pos.xz*93.);
     float stone=smoothstep(.64,.92,grit)-smoothstep(.64,.92,1.-grit);
     base+=.079*tex+.061*(noise(pos.xz*2.)-.5)+.094*stone+.86*flint(pos.xz,d);
+    if(type==5. && room>118.5) base=regionalGravel(base,pictureUV.x,d,tex);
     if(type==35. && abs(pos.x)<17.3 && pos.z> -65. && pos.z< -25.) {
       // The wheel lines follow the camber and converge on the apron.
       vec2 q=vec2(pos.x,pos.z+${-courtOval.z});
@@ -2071,6 +2125,7 @@ void main(){
       }
     }
   }
+  if(type==1. && interior.w==0.) base*=groundContact(pos.xz);
   vec3 finish=surfaceReflection(type,N,view,d,tex,direct);
   vec3 lit=base*(ambient*ambientTint+beam*direct)+finish;
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);

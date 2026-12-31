@@ -1,3 +1,8 @@
+import {valleyRoads} from './valleyPlan.js';
+import {regionRoutes,riverX,halfChannel} from './regionPlan.js';
+import {outRoads} from './outfarmPlan.js';
+import {sideRoads} from './liszniaPlan.js';
+import {watercourse} from './valleyWater.js';
 import {baseVegetation} from './frameBudget.js';
 import {sapling,spacing} from './woodland.js';
 // Keep the surveyed planting positions. Only the little terminal shoots
@@ -327,6 +332,120 @@ export function rootFlare(w=.35,bark=0x534334) {
   }
 }
 
+// A 12 m index of the valley lanes. Seed only the neighbourhood in
+// view, with stable positions as the observer crosses a cell boundary.
+function vergeStream(terrain,layers) {
+  const index=new Map(),cache=new Map();
+  function trace([line,width],plant) {
+    for(let i=1;i<line.length;i++) {
+      const [x,z]=line[i-1],[a,b]=line[i],len=Math.hypot(a-x,b-z);
+      if(len<.001) continue;
+      const u=(a-x)/len,v=(b-z)/len,n=Math.ceil(len/12);
+      for(let k=0;k<n;k++) {
+        const length=len/n,X=x+u*k*length,Z=z+v*k*length;
+        const id=key(cell(X+u*length*.5),cell(Z+v*length*.5));
+        if(!index.has(id)) index.set(id,[]);
+        index.get(id).push({x:X,z:Z,u,v,length,r:width*.5,plant});
+      }
+    }
+  }
+  for(const line of valleyRoads) trace(line,true);
+  trace(regionRoutes[0],true);
+  for(const line of [...sideRoads,...outRoads]) trace(line,false);
+  function clear(x,z) {
+    const a=cell(x),b=cell(z);
+    for(let i=a-1;i<=a+1;i++) for(let j=b-1;j<=b+1;j++) {
+      const lines=index.get(key(i,j));
+      if(!lines) continue;
+      for(const s of lines) {
+        const dx=x-s.x,dz=z-s.z,t=Math.max(0,Math.min(s.length,dx*s.u+dz*s.v));
+        if((dx-s.u*t)**2+(dz-s.v*t)**2<(s.r+.15)**2) return false;
+      }
+    }
+    return true;
+  }
+  function populate(lines,id) {
+    const rng=randomStream(id^0x2371),points=[];
+    for(const {x,z,u,v,length,r,plant} of lines) {
+      if(!plant) continue;
+      for(const side of [-1,1]) for(let t=rng()*2;t<length;t+=1.3+2.1*rng()) {
+        const along=x+t*u,west=z+t*v;
+        // Leave village frontages, bridge decks, monastery entrance
+        // and posting yards open, including the narrow approaches.
+        if((Math.abs(along)<925 && Math.abs(west)<610) || west< -9860 ||
+           Math.abs(west+3800)<22 || Math.abs(west+4500)<12 ||
+           Math.abs(west+6320)<160 || Math.abs(west+8970)<22 || Math.abs(west+9600)<72) continue;
+        if(west< -2250 ? Math.abs(along-riverX(west))<halfChannel(west)+9 :
+          watercourse(along,west)?.edge<10) continue;
+        const drift=.5+.5*sin(.29*along+.37*west+side*2.7);
+        const size=.42+.52*drift+.28*rng();
+        const bloom=rng()<.35*drift,kind=rng()<.6?'daisy':rng()<.5?'buttercup':'cornflower';
+        const count=2+Math.floor(drift*4);
+        for(let m=0;m<count;m++) {
+          const offset=side*(r+(m===0?.19+.19*rng():.44+.95*rng()**2));
+          const step=1.54*(rng()-.5);
+          const X=along+step*u-offset*v,Z=west+step*v+offset*u;
+          if(!clear(X,Z)) continue;
+          const name=!m?'chips':bloom && m===2?kind:
+            m===1 && size>.8?'plantain':'grass';
+          const scale=!m?.6+.68*rng():size*(.64+.46*rng());
+          points.push(name,X,terrain(X,Z)-.015,Z,scale);
+        }
+      }
+    }
+    return points;
+  }
+  return (x,z)=>{
+    const a=cell(x),b=cell(z);
+    for(const id of cache.keys()) {
+      const i=Math.round(id/65536),j=id-i*65536;
+      if(Math.abs(i-a)>2 || Math.abs(j-b)>2) cache.delete(id);
+    }
+    for(let i=a-2;i<=a+2;i++) for(let j=b-2;j<=b+2;j++) {
+      const id=key(i,j),lines=index.get(id);
+      if(!lines) continue;
+      if(!cache.has(id)) cache.set(id,populate(lines,id));
+      const p=cache.get(id);
+      for(let k=0;k<p.length;k+=5) {
+        const d=Math.hypot(p[k+1]-x,p[k+3]-z);
+        if(d>=11) continue;
+        const f=Math.min(1,(11-d)/6);
+        layers.get(p[k]).bins[d<5?0:1+Math.floor(d/3)].push(p[k+1],p[k+2],p[k+3],-p[k+4]*f*f*(3-2*f));
+      }
+    }
+  };
+}
+
+// Low rosettes of ribwort at the trodden edge. Their darker seed
+// heads ride on bare, wiry stems above the surrounding grass.
+function plantain() {
+  grassWind(71,0);
+  const root=[0,0,0];
+  for(let j=0;j<9;j++) {
+    const a=j*2.4;
+    foldedLeaf(root,a,.19+.057*cos(a*2),.108,.41+.31*sin(a),j%2?0x78833c:0x566e2d);
+  }
+  for(let j=0;j<3;j++) {
+    const a=2.4*j,h=.31+.055*j;
+    const neck=step(root,a,.103,h),tip=step(neck,a,.018,.056);
+    for(const b of [a,a+1.57]) {
+      tri(step(root,b,.005,-.026),step(root,b,-.005,-.026),neck,0x646530);
+      tri(step(neck,b,.012,0),step(neck,b,-.012,0),tip,0x593e24,0x977040,0xb39b67);
+    }
+  }
+}
+
+// Scattered, angular fragments of road metal, half buried in the verge.
+function roadChips() {
+  surface(16);
+  const rng=randomStream(911);
+  for(const colour of [0x93846c,0xb9ae9b,0x887866,0xc5b59c,0x77695e]) {
+    const p=[.32*(rng()-.5),0,.32*(rng()-.5)],r=.024+.037*rng();
+    const top=step(p,1.1,r*.25,.91*r),edge=i=>step(p,i*TAU/5,r*(.95+.27*sin(i*7.5)),-.39*r);
+    for(let j=0;j<5;j++) tri(edge(j+1),edge(j),top,tint(colour,.64),tint(colour,.71),tint(colour,1.14));
+  }
+}
+
 export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
   const models=new Map();
   const blooms=['daisy','buttercup','cornflower'];
@@ -336,6 +455,8 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
     layers.set(name,{range,limit,branch,bins:Array.from({length:13},()=>[])});
   }
   layer('roots',27,40);
+  layer('chips',11,44);
+  layer('plantain',11,32);
   layer('grass',30,320);
   layer('lawn',22,300);
   layer('box',33,380);
@@ -352,6 +473,8 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
       else if(blooms.includes(name)) flowerClump(name);
       else if(name==='lawn') grassFan(0,0,0,2871,true);
       else if(name==='grass') grassFan();
+      else if(name==='chips') roadChips();
+      else if(name==='plantain') plantain();
       else if(name.startsWith('wood:')) woodlandDetail(name.slice(5));
       else if(name.startsWith('fine:')) woodlandDetail(name.slice(5),true);
       else treeWind(name==='copper'?'beech':name,-8,15,()=>branchFan(name));
@@ -374,6 +497,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
     models.set(name,b);
     return b;
   }
+  const verge=vergeStream(terrain,layers);
   let woodI,woodJ;
   const nearby=[];
   function woods(x,z,limit,max,budget) {
@@ -453,6 +577,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
           }
         }
       }
+      verge(x,z);
       // Pay for nearby plants first. Woodland used to exhaust the
       // allowance before the nearest blade or flower could be drawn.
       // Reserve at most 30% for this pass; return unused space immediately.

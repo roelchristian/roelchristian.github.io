@@ -30,6 +30,7 @@ import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFirewor
 import {hillSheet,hillMask,inset} from './hillWalk.js';
 import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
+import {footShade} from './footShade.js';
 import {randomStream,treeWind,leafTile,batches,localMesh,cross,ring,tri,surface} from './mesh.js';
 import {windowLights,palacePane} from './illumination.js';
 import {daylight} from './daylight.js';
@@ -212,6 +213,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const section=new Float32Array(2),chips=new Uint8Array(256*256*4);
   aggregate(chips);
   const turfMap=softTurf(),trackSkiff=skiffTrail();
+  const shadeField=footShade();
   function shingle(x,z) {
     const k=4*((Math.floor(89*x)&255)+256*(Math.floor(89*z)&255));
     return .32*(chips[k+2]-128)+.23*(chips[k+3]-128);
@@ -359,6 +361,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     visibleWater=false;
     lastWater=seconds;
     if(!enclosed || (inPalace && y>=palaceFloor-.1)) outside();
+    if(!enclosed || throughWindow) shadeField.update(x,z);
     const flash=fireworkFlash(fireworks,still);
     const sky=daylight(minutes,weather.day,weather),drying=laundryOut(weather,minutes/60);
     const blossom=smooth((weather.day-110)/11)*smooth((138-weather.day)/11);
@@ -543,6 +546,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const shade=.56+.17*Math.abs(ny);
           const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)*hazeScale);
           let r=bytes[a+16],g=bytes[a+17],b=bytes[a+18];
+          if(kind===5 && tag===119) b=g-38;
           // Regional fields encode furrow direction in blue, not a pigment.
           if(kind===38 && xyz[i*5+2]<-3400 && b>153) b=.55*g;
           if(kind===250) {r=183;g=214;b=207;}
@@ -635,6 +639,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(parish===funeral && kind===64 && panel) colour=0;
           if(!inside && kind===38 && frost) colour=frost;
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
+          // Preserve the survey sill height for splash staining, reserving
+          // zero for roads and the high alpha codes for water and ridges.
+          if(!inside && kind===50 && tag>=0 && Math.min(p[2],p[5],p[8])<32)
+            colour=(colour&0xffffff)|((1+tag)<<24);
           if(!inside && kind===20 && Math.min(p[2],p[5],p[8])<32)
             colour=weather.temp<=0||weather.day<106||weather.day>304 ? rgb(116*ambient[0],124*ambient[1],122*ambient[2]) : 0xfc000000;
           // Keep short-range water coordinates through the depth test.
@@ -966,7 +974,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
           continue;
         }
-        if(pixels[i]>>>24) continue;
+        const finishTag=pixels[i]>>>24;
+        if(finishTag) {
+          if(finishTag<=128) {
+            const face=pixels[i],h=y+dy/inv+12-.5*(finishTag-1);
+            const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
+            const grain=inv>.1?shingle(.49*wx+.19*h,.49*wz+.33*h)*smooth((inv-.1)*9):0;
+            const damp=1-smooth((h+.003*grain-.05)/.74);
+            const k=1+smooth((32-1/inv)/18)*(.00145*grain-damp*(.145+.135*wet));
+            pixels[i]=rgb((face&255)*k,((face>>8)&255)*k,((face>>16)&255)*k);
+          }
+          continue;
+        }
         const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
         if(parish===funeral && panel) {
           const tx=.5+(wx-chapel.x)/altarpiece.width;
@@ -1024,7 +1043,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             ((turf>>8)&255)*(1-f)+214*ambient[1]*f,
             ((turf>>16)&255)*(1-f)+219*ambient[2]*f);
         }
-        if(cover<=0) {pixels[i]=turf;continue;}
+        // The footprint belongs to the ground, including snow and lane
+        // finishes. The depth pass adds the much tighter contact crease.
+        const footing=inv>1/80?1-.33*shadeField.sample(wx,wz):1;
+        if(cover<=0) {
+          pixels[i]=footing===1?turf:rgb((turf&255)*footing,((turf>>8)&255)*footing,((turf>>16)&255)*footing);
+          continue;
+        }
         let code=finish.carriage;
         const localRoad=Math.abs(wx+190)<798 && Math.abs(wz-172)<798;
         if(localRoad) {
@@ -1053,7 +1078,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           q+=fade*(grit/(road===footpathTint?320:198)+.044*clod-.117*edge-mark);
         }
         if(flash) road=brighten(road,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
-        q*=cover;
+        q*=cover*footing;
         if(wx< -408 || (wx>0 && wz< -58)) {
           const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+wet);
           if(wet>.36 && inv>1/42 && mark>.08 && !frost) {
@@ -1065,7 +1090,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
           q*=1-(.26+.14*wet)*mark-.41*mud;
         } else if(cover>=1 && q===1) {pixels[i]=road;continue;}
-        const a=1-cover;
+        const a=(1-cover)*footing;
         pixels[i]=rgb((turf&255)*a+(road&255)*q,((turf>>8)&255)*a+((road>>8)&255)*q,
           ((turf>>16)&255)*a+((road>>16)&255)*q);
       }
