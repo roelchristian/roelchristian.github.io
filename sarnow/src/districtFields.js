@@ -1,15 +1,17 @@
 import {pondFieldTint,pondPost} from './pondFieldPlan.js';
+import {sedgeWind} from './herbs.js';
+import {bankDistance} from './lozy.js';
 import {forestWorkBlocked,inCzertyz} from './czertyz.js';
 // Słownik geograficzny Królestwa Polskiego, entries for the five villages
 // and the district of Drohobycz. The reported land uses guide the balance
 // of crops, hay and pasture. Lots, orchard rows and wayside objects are
 // interpretations, not individual parcels taken from a cadastral survey.
 import {register as nearby} from './exteriorDetail.js';
-import {districtRoutes,districtSites,northSites,northRoadStart} from './districtPlan.js';
+import {districtRoutes,districtSites,northSites,northRoadStart,luzekRoadStart,districtRivers,districtBridges} from './districtPlan.js';
 import {districtClearance,districtInside,villageNear} from './districtLand.js';
 import {roadX,riverX} from './regionPlan.js';
 import {originalStand as inWoods} from './forestPlan.js';
-import {randomStream,treeWind,winterBoughs,leafQuad,ring,box,quad,surface,tint} from './mesh.js';
+import {randomStream,treeWind,winterBoughs,leafQuad,ring,box,quad,tri,surface,tint} from './mesh.js';
 import {drying,sheaves,stubble} from './harvestSeason.js';
 
 export const districtPlots=[],districtFruit=[];
@@ -33,6 +35,8 @@ export function districtFieldTint(x,z){
   const smallholding=pondFieldTint(x,z);
   if(smallholding)return smallholding;
   if(Math.abs(x)<2000&&Math.abs(z)<2000)return 0;
+  const bank=bankDistance(x,z);
+  if(bank<33)return bank<3?0x706648:bank<11?0x596e3d:0x708549;
   const plots=at(x,z);
   if(plots)for(const p of plots)if(inside(p,x,z)){
     // Leave the outer baulk and the turning ground at both ends in
@@ -90,6 +94,7 @@ function intersects(a,b){
   }
   return true;
 }
+let markerLimit=Infinity;
 function parcel(points,kind,colour){
   // Where the new lane cuts the headlands, keep the original outer
   // boundaries. Taper the kitchen plot and set back the cereal strip.
@@ -138,7 +143,7 @@ function parcel(points,kind,colour){
   }else if((kind==='meadow'||kind==='grain')&&random()<.27){
     work.push([a,b,kind]);
   }
-  if(random()<.14){
+  if(markers.length<markerLimit&&random()<.14){
     const [x,z]=points[0],angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
     const f=random(),u=x-13*Math.cos(angle),v=z-13*Math.sin(angle);
     if(!clear(u,v,7))return;
@@ -171,6 +176,7 @@ function strips(id,start,end,depth,grass){
       if(!clear(x,z))continue;
       let kind=random()<grass?'meadow':random()<.34?'garden':'grain';
       if(districtFruit.length<(id<7?155:208)&&random()<.19&&sites.some(([m,n])=>(m-x)**2+(n-z)**2<765**2))kind='orchard';
+      if(id>=luzekRoadStart&&bankDistance(x,z)<56)kind='meadow';
       const palette=palettes[kind];
       let ink=palette[Math.floor(random()*palette.length)];
       // In the lower valley the blue byte encodes the furrow angle.
@@ -210,6 +216,16 @@ for(const [id,start,end,depth,grass] of [
   const before=work.length;
   strips(northRoadStart+id-7,start,end,depth,grass);
   if(work.length>before+6)work.length=before+6;
+}
+
+// Long strips on the way to Kawna, shorter pasture against Łozy,
+// meadow along the headwaters. Leave the working forest ride unploughed.
+// Cap new geometry independently of the area covered by the soil tint.
+markerLimit=markers.length+6;
+const harvestLimit=work.length+4;
+for(const [offset,depth,grass] of [[1,104,.59],[2,188,.27],[3,218,.2],[4,148,.39],[5,104,.67]]){
+  strips(luzekRoadStart+offset,0,Infinity,depth,grass);
+  if(work.length>harvestLimit)work.length=harvestLimit;
 }
 
 // The Sarnów lane lies inside the upper-valley parcel mask. Keep its
@@ -349,7 +365,34 @@ function headlands(terrain){
   }
 }
 
+// Reed-free shallows at the small bridges. A few wind-responsive sedge
+// clumps run out from each abutment on the low shelves, clear of the deck.
+function streamSedges(terrain){
+  const rng=randomStream(188412);
+  for(const b of districtBridges){
+    if(b.z< -5000||!(b.streamIndex===4||b.streamIndex===6))continue;
+    const [line,width]=districtRivers[b.streamIndex];
+    const i=line.findIndex(([x,z])=>z<=b.z);
+    if(i<1)continue;
+    const [a,c]=line[i-1],[d,e]=line[i],length=Math.hypot(d-a,e-c);
+    const u=(d-a)/length,v=(e-c)/length;
+    for(const sign of [-1,1])for(const side of [-1,1])for(let j=0;j<5;j++){
+      const along=sign*(7+j*.88+rng()),across=side*(width*.5+1.4+1.2*rng());
+      const x=b.x+along*u-across*v,z=b.z+along*v+across*u;
+      if(districtClearance(x,z,1)||bankDistance(x,z)>5)continue;
+      const y=terrain(x,z)-.09;
+      sedgeWind(72,y);
+      for(let k=0;k<9;k++){
+        const t=k*2.4+j,h=.33+.42*rng(),r=.08+.4*rng();
+        const p=(s,w,H)=>[x+s*Math.cos(t)-w*Math.sin(t),y+H,z+s*Math.sin(t)+w*Math.cos(t)];
+        tri(p(.04,-.045,0),p(.04,.045,0),p(r,0,h),0x59672b,0x637631,tint(0x9d9c49,.86+.26*rng()));
+      }
+    }
+  }
+  surface(0);
+}
 export function buildDistrictFields(terrain){
+  streamSedges(terrain);
   laneHarvest(terrain);
   headlands(terrain);
   const harvestRng=randomStream(18850821),fruitRng=randomStream(18850929);

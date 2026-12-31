@@ -5,8 +5,8 @@ import {districtClearance} from '../src/districtLand.js';
 import {districtViews,villages} from '../src/districtVillages.js';
 import {localMesh} from '../src/mesh.js';
 
-test('Eleven village yards leave the streets, doorways and church approaches clear',()=>{
-  assert.equal(districtYards.length,11);
+test('Fourteen village yards leave the streets, doorways and church approaches clear',()=>{
+  assert.equal(districtYards.length,14);
   for(const [i,{slug,objects,beds,rails}] of districtYards.entries()){
     const v=villages[i];
     assert.equal(v.slug,slug);

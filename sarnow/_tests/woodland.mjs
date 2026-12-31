@@ -27,13 +27,13 @@ assert.equal(returnDistance,100);
 import {districtBoundary} from '../src/districtLand.js';
 for(const p of districtBoundary)assert.ok(Math.abs(toEdge(...p))<1e-7);
 for(const p of treeLine)assert.ok(toEdge(...p)>745);
-for(const p of [[1600,-2950],[2350,-2950],[-5000,-5600],[5400,-1250]])assert.ok(toEdge(...p)>0);
-for(const p of [[0,3600],[-6200,0],[7000,-3200]])assert.ok(toEdge(...p)<0);
+for(const p of [[1600,-2950],[2350,-2950],[-5000,-5600],[-6200,0],[5400,-1250]])assert.ok(toEdge(...p)>0);
+for(const p of [[0,3600],[-12600,0],[7000,-3200]])assert.ok(toEdge(...p)<0);
 assert.ok(inWoods(-1900,0) && !inWoods(0,-1900));
 for(const poly of [...fields,...meadows]) for(const p of poly) assert.ok(!inWoods(...p));
 let dense=0,meadow=0;
 for(const s of [-1,1]) for(const t of [-1,1]) {
-  assert.ok(!canStand(s*7000,t*valleyLimit,true));
+  assert.ok(!canStand(s<0?-12600:7000,t*valleyLimit,true));
   for(const [u,v] of [[s*2600,t*900],[s*900,t*2600],[s*2190,t*2240]]) {
     let count=0;
     for(let i=0;i<18;i++) for(let j=0;j<18;j++) {
@@ -146,6 +146,8 @@ console.log('Woodland coverage, wayside discoveries, trunk collisions, six fores
 
 // Survey the intended land-use pattern independently of loaded render cells.
 // Percentages exclude small ornamental and orchard trees on the inner plans.
+import {inLozy} from '../src/lozy.js';
+import {inCzertyz} from '../src/czertyz.js';
 import {insideBoundary} from '../src/forestPlan.js';
 import {regionEdges} from '../src/regionPlan.js';
 for(const [a,b,lo,hi] of [[-3500,3314,32,39],[3314,5150,28,46],
@@ -153,8 +155,12 @@ for(const [a,b,lo,hi] of [[-3500,3314,32,39],[3314,5150,28,46],
   let n=0,covered=0;
   for(let e=a+9;e<b;e+=21)for(let x=-5990;x<6790;x+=21) {
     if(!insideBoundary(x,-e))continue;
-    n++;
-    if(inWoods(x,-e))covered++;
+    // Łozy has its own survey in lozy.mjs. Keep the old longitudinal
+    // sample, including the entire historical Czertyż ridge.
+    if(!inLozy(x,-e)||inCzertyz(x,-e)){
+      n++;
+      if(inWoods(x,-e))covered++;
+    }
     if(e>3450 && fringeCover(x,-e)) {
       const mid=v=>(Math.floor(v/112)+.5)*112;
       assert.ok(woodedPatch(mid(x),mid(-e),112/Math.SQRT2));
@@ -166,7 +172,8 @@ for(const [a,b,lo,hi] of [[-3500,3314,32,39],[3314,5150,28,46],
 // On an open field, press towards the edge at speed, then step back.
 // The visitor should remain beside the same field in either travel mode.
 for(const mounted of [false,true]){
-  const z=-4220,edge=districtBoundary[3][0],cam={x:edge+8,z,yaw:-Math.PI/2},motion={speed:16};
+  const z=-4220,[x1,z1]=districtBoundary[2],[x2,z2]=districtBoundary[3];
+  const edge=x1+(x2-x1)*(z-z1)/(z2-z1),cam={x:edge+8,z,yaw:-Math.PI/2},motion={speed:16};
   for(let i=0;i<100;i++)travel(cam,.1,{f:1,quick:true,mounted,galloping:true,still:true},motion);
   assert.ok(cam.x>=edge&&cam.x<edge+2 && cam.z===z,JSON.stringify(cam));
   const end=cam.x;

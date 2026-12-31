@@ -15,7 +15,7 @@ import {northStationViews,northStationBlocked} from './northStations.js';
 import {yardBlocked} from './districtYards.js';
 import {districtFieldBlocked} from './districtFields.js';
 import {surveyDistrict,districtHeight,districtWet,crossingAt,bridgeLevel} from './districtLand.js';
-import {districtViews,districtBuildings,districtBlocked} from './districtVillages.js';
+import {luzekViews,districtViews,districtBuildings,districtBlocked} from './districtVillages.js';
 import {northWalkHeight,northWalkTerrain} from './northWalk.js';
 import {castleStep} from './castleTower.js';
 import {CASTLE,blockedRuin} from './castlePlan.js';
@@ -504,7 +504,7 @@ export const views=[
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
-  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,
+  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
     x:-95.1,z:21,yaw:-1.29,pitch:-.19}
 ];
@@ -516,4 +516,4 @@ for(const v of [...growthViews,...worksViews,...pastureViews]){
   v.slug=v.label.normalize('NFD').replace(/[\u0300-\u036f’]/g,'').toLowerCase().replaceAll(' ','-');
   views.push(v);
 }
-views.push(...medPins,...medViews,...forestViews);
+views.push(...medPins,...medViews,...forestViews,...luzekViews);

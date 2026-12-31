@@ -1,3 +1,5 @@
+import {inLozy,bankDistance} from './lozy.js';
+import {inCzertyz} from './czertyz.js';
 import {medRoads} from './medPlan.js';
 import {medClearing} from './medHoldings.js';
 import {forestOpening,coppice} from './medForest.js';
@@ -92,8 +94,14 @@ export function sapling(i,j) {
     scale*=.64+.36*cover/255;
   }
   if(clearing(x,z)||districtClearance(x,z,4)||villageNear(x,z,205)) return;
-  const site=habitat(x,z),mix=Math.imul(bits,0x85ebca6b)>>>24;
+  let site=habitat(x,z);
+  const mix=Math.imul(bits,0x85ebca6b)>>>24;
   const cohort=.5+.3*Math.sin(x/119+z/76)+.2*Math.cos(x/48-z/91);
+  if(x< -1700&&z<950&&x> -6700&&z> -6020){
+    if(bankDistance(x,z)<23)site='wet';
+    else if(inCzertyz(x,z))site=cohort<.16?'young':'upland';
+    else if(inLozy(x,z))site=cohort<.44?'young':'lower';
+  }
   // The crown of an old seed tree occasionally rises above the stools.
   // Merchantable trunks are gone from the cut, leaving scattered stools,
   // birch regeneration and open ground between extraction tracks.

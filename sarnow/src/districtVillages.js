@@ -2,7 +2,8 @@
 // Individual holdings, the form of the timber churches and the extent of
 // cultivation are interpretations. Use one plan for the map and the walk.
 import {districtClearance} from './districtLand.js';
-import {districtRoutes,districtSites,northSites} from './districtPlan.js';
+import {addLuzek,parishDetails} from './luzekVillage.js';
+import {districtRoutes,districtSites,northSites,luzekRoadStart} from './districtPlan.js';
 import {pondLink,valleyRoads} from './valleyPlan.js';
 import {box,hip,quad,randomStream,ring,surface,tint,treeWind,leafQuad,winterBoughs} from './mesh.js';
 import {drying,sheaves} from './harvestSeason.js';
@@ -36,7 +37,7 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
   villages.push({x,z,slug,lots,trees,stooks,roads,roof,style,yard});
   // Sample all arms of each fork. Avoid placing even the backs of
   // outbuildings across a second road or the upper farm approach.
-  for(const [line,width] of [...districtRoutes,...valleyRoads]){
+  for(const [line,width] of [...districtRoutes.slice(0,luzekRoadStart),...valleyRoads]){
     // Remote lanes add no frontages. Preserve the seed for every village.
     if(line===districtRoutes[7][0] || line===pondLink)continue;
     let next=spacing*rng();
@@ -189,6 +190,9 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
     }
   }
 }
+
+addLuzek(villages,districtViews,districtBuildings);
+export const luzekViews=districtViews.slice(-3);
 
 export function districtBlocked(x,z){
   for(const village of villages){
@@ -631,6 +635,7 @@ export function buildDistrictVillages(_m,height){
       else if(kind==='granary'||kind==='byre')farmWing(x,y,z,w,d,kind==='granary',f,foot);
       else if(kind==='belfry')belfry(x,y,z,w,f,foot);
       else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot,style,lot===smithy);
+      if(slug==='luzek')parishDetails(x,y,z,w,d,kind);
       if(slug==='kranzberg'&&kind==='house')schoolOrGable(x,y,z,w,d,false);
     }
     for(const [x,z,,,masonry,h] of yard){

@@ -1,10 +1,9 @@
 import {medBridges} from './medWater.js';
-import {medNames,medStops} from './medPlan.js';
-import {districtCoach,villageStops,measureCoach} from './districtCoach.js';
+import {medNames} from './medPlan.js';
+import {districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
 import {seeBranch,cartRoad} from './grounds.js';
 import {northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
-import {coachSites} from './districtPlan.js';
 import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -79,7 +78,7 @@ for(const [i,s] of boardingPoints.entries()) {
 }
 
 boardingPoints.push(...villageStops);
-stops.push(...coachSites,...medStops);
+stops.push(...districtStops);
 const district=districtCoach(route,stops,boardingPoints,pondConnection);
 export const coachSpan=district.span;
 
@@ -200,10 +199,11 @@ const words={
     pause:'Halt',resume:'Weiter',alight:'Aussteigen',time:'Zeit',speed:'Zeitraffer'}
 };
 const villages=['Niedźwiedza','Uniatycze','Nahujowice','Jasienica Solna','Bronica','Wola Jakubowa','Dobrowlany','Nowoszyce','Prusy','Dublany','Kranzberg'];
+const parish=['Łużek Dolny','Broniczary','Kawna'];
 for(const [lang,w] of Object.entries(words)){
   const stations=lang==='pl'?['Stacja Dobrowlany','Stacja Dublany–Kranzberg']:lang==='de'?['Bahnhof Dobrowlany','Bahnhof Dublany–Kranzberg']:['Dobrowlany station','Dublany–Kranzberg station'];
-  w.stops.push(...villages,...stations,...medNames);
-  w.to.push(...villages,...stations,...medNames);
+  w.stops.push(...villages,...stations,...medNames,...parish);
+  w.to.push(...villages,...stations,...medNames,...parish);
 }
 const rates=[1,3,8,16];
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -488,7 +488,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     // Keep the two nearest connections first, with through destinations below.
     const [previous,following]=stop>=7
       ?[[0,11],[2,9],[8,10],[9,8],[7,14],
-         [11,13],[18,12],[11,17],[14,12],[19,17],[19,14],[13,12],[17,16]][stop-7]
+         [11,13],[18,12],[11,17],[14,12],[19,17],[19,14],[13,12],[17,16],
+         [22,23],[7,20],[20,23],[20,22],
+         [26,11],[7,26],[25,24]][stop-7]
       :[stop===0?1:stop===6?0:stop-1,stop===6?1:stop===0||stop===5?-1:stop+1];
     for(const [b,i] of [[back,previous],[onward,following]]){
       b.hidden=!!c||stop<0||!w.stops[i];

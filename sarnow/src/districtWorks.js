@@ -17,7 +17,7 @@ const across=([x,z,u,v],d,y)=>[x+u*d,y,z+v*d];
 const sides=[-1,1];
 
 function carriageway(path,width,ground){
-  const wooded=path===districtRoutes[7][0];
+  const ridge=path===districtRoutes[7][0],wooded=ridge||width<=3.8;
   const half=width/2,cuts=wooded?[-half,-.65,.65,half]:[-half,-1.04,-.8,.8,1.04,half];
   const codes=cuts.map(d=>128+Math.round(d*(wooded?39:32)));
   function slice(s){
@@ -62,7 +62,7 @@ function carriageway(path,width,ground){
   for(let i=1;i<path.length;i++){
     const b=station(path,i),right=slice(b);
     strip(a,b,left,right);
-    if(wooded&&i>22&&i<path.length-5)woodlandVerge(a,b,path,i,ground);
+    if(ridge&&i>22&&i<path.length-5)woodlandVerge(a,b,path,i,ground);
     a=b;left=right;
   }
 }
@@ -96,7 +96,7 @@ function stream(path,width,terrain,reach){
         const lip=.28/(high[1]-low[1]);
         const shingle=reach===3||Math.abs(turn)>.04||rng()<.32;
         if(shingle){
-          for(let n=0;n<4;n++){
+          for(let n=0;n<(near?4:2);n++){
             const t=lip+.14*rng(),u=rng()*2.4-1.2,r=.08+.22*rng();
             const top=point(t,u,r*.54),tone=tint(0x998c78,.72+.46*rng());
             let a=point(t+r*.4,u,-.08);
@@ -127,8 +127,17 @@ function crossing(b){
   const n=Math.ceil(length/.34),step=length/n;
   surface(25);
   if(rail)beam(0,0,-.38,length,width,.38,0x65503e);
-  else for(let i=0;i<n;i++)
-    beam((i+.5)*step-length/2,0,-.18,step-.002,width+.54,.2,tint(0x9e7952,.87+.24*rng()));
+  else {
+    // A continuous soffit and edge. Draw only the exposed wearing face
+    // of each plank, leaving fine dark joints over the solid deck.
+    beam(0,0,-.18,length,width+.54,.194,0x60452f);
+    const top=(u,v)=>[x+u*dx-v*dz,level+.02,z+u*dz+v*dx];
+    const r=width/2+.27;
+    for(let i=0;i<n;i++){
+      const a=i*step-length/2+.002,b=a+step-.004;
+      quad(top(a,-r),top(a,r),top(b,r),top(b,-r),tint(0x9e7952,.87+.24*rng()));
+    }
+  }
   for(let i=-2;i<=2;i++)beam(0,i*width*.216,-.61,length,.32,.45,oak);
   for(const side of sides){
     const u=side*(length/2-.78),v=side*(width/2+.1);

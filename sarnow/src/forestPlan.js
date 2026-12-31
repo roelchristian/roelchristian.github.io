@@ -1,4 +1,5 @@
 import {pondClearing} from './pondFieldPlan.js';
+import {inLozy,bankDistance} from './lozy.js';
 import {inCzertyz,workingGlade} from './czertyz.js';
 import {districtInside,districtEdge,districtClearance,villageNear} from './districtLand.js';
 import {estateMargin, regionalCover, regionalPatch} from './landUse.js';
@@ -102,6 +103,13 @@ export const originalStand=(x,z)=>stand(x,z)===255;
 function stand(x,z) {
   if(villageNear(x,z,205)||districtClearance(x,z,4))return 0;
   if(inCzertyz(x,z))return workingGlade(x,z)?0:255;
+  if(x< -3100 && x> -6700 && z> -5540 && z<950){
+    if(villageNear(x,z,225))return 0;
+    if(inLozy(x,z))return 255;
+    const d=bankDistance(x,z);
+    // Groups of alders alternate with open hay grounds on the alluvium.
+    if(d<56)return d<15+5*Math.sin(z/49)&&Math.sin(x/44+z/109)>.03?177:0;
+  }
   const fringe=220*Math.sin(z/430+x/280)+97*Math.sin(x/102-z/131);
   if(x< -2660+fringe||x>3400+fringe&&z> -5400+fringe ||
       z< -5150+fringe && x<Math.min(4050,(-z-5200)*.76)-1380+fringe ||

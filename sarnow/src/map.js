@@ -23,7 +23,8 @@ import {districtViews,villages} from './districtVillages.js';
 import {districtYards} from './districtYards.js';
 import {pondPlots,pondPost} from './pondFieldPlan.js';
 import {districtFieldTint,districtPlots,districtFruit} from './districtFields.js';
-import {districtRoutes,districtRail,districtRivers,czertyzSites} from './districtPlan.js';
+import {districtRoutes,districtRail,districtRivers,czertyzSites,luzekSites} from './districtPlan.js';
+import {inLozy} from './lozy.js';
 import {inCzertyz,skidTrails,forester} from './czertyz.js';
 import {regionRoutes,fieldTint,throughRail} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
@@ -150,6 +151,7 @@ export function visibleViews(centre,width,height) {
   });
 }
 
+const parishLots=villages.find(v=>v.slug==='luzek').lots.filter(l=>l[4]==='church'||l[4]==='school');
 const ridgeNames=[['Nad Kińskim',...czertyzSites.nadKinskim],['Hołoka',...czertyzSites.holoka]];
 export function areaTitle({x,z},span,index) {
   if(span>=4200) return 'Regional';
@@ -160,6 +162,7 @@ export function areaTitle({x,z},span,index) {
     if((x-forester[0])**2+(z-forester[1])**2<17**2) return 'Forester’s cottage';
     for(const [name,a,b] of ridgeNames) if((x-a)**2+(z-b)**2<180**2) return name;
     if(inCzertyz(x,z)) return 'Czertyż';
+    if(inLozy(x,z)) return 'Łozy';
   }
   // Easting alone cannot distinguish the northern railway and the roads
   // along the Bar from Lisznia or the post road at the same longitude.
@@ -2163,17 +2166,22 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     });
     // Toponyms are secondary to controls, destinations and the rider.
     const nearBrook=viewport.x< -1460 && viewport.x> -2460 && viewport.z<0 && viewport.z> -2450;
-    if(!building && scale<2.5 && (nearBrook||Math.max(Math.abs(viewport.x),Math.abs(viewport.z))+Math.hypot(w,h)/(2*scale)>1900)) {
+    const parishInView=scale>.8&&Math.abs(viewport.x-luzekSites.luzek[0])<220+h/(2*scale)&&Math.abs(viewport.z-luzekSites.luzek[1])<220+w/(2*scale);
+    if(!building && (scale<2.5||parishInView) && (nearBrook||Math.max(Math.abs(viewport.x),Math.abs(viewport.z))+Math.hypot(w,h)/(2*scale)>1900)) {
       ctx.save();
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font='italic 13px Georgia, serif';
       ctx.lineWidth=3;ctx.strokeStyle=colours().paper;ctx.fillStyle=colours().dot;
       const names=scale>.07?[['Hryniowiec',810,-6200],['Tersewiszcze',3310,-6300],
         ['Dubiena',590,-6300],['Kopania',680,-5500]]:[];
+      if(parishInView)for(const [x,z,a,b,kind] of parishLots) {
+        const name=t(kind==='school'?'Schoolhouse':'St George’s church');
+        names.push([name,x-a/2-12/scale,z]);
+      }
       // The road turns east at Nad Kińskim. Set the type west of the
       // elbow, with the cottage caption on the opposite side of the lane.
       if(scale>.07 && viewport.x-h/(2*scale)<-1700) {
-        names.push(['Czertyż',-2560,-2920]);
+        names.push(['Czertyż',-2560,-2920],['Łozy',-3930,-1960]);
         if(scale>.12) {
           const [name,x,z]=ridgeNames[0];
           names.push([name,x-14/scale,z+(ctx.measureText(name).width/2+9)/scale],ridgeNames[1]);
@@ -2188,6 +2196,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       const streams=scale>.09?[['Zbór',0],['Bar',0],['Tyśmienica',2],['Hryszne',3],['Trudnica',4],['Bystrzyca',5]]:
         [['Bar',0],['Tyśmienica',2],['Bystrzyca',5]];
       if(scale>.13&&(nearBrook||scale<.7))streams.push(['Medweżanka',-1]);
+      if(scale>.14&&viewport.x-h/(2*scale)<-3900&&viewport.z+w/(2*scale)>-5600)
+        streams.push([t('Broniczary stream'),6]);
       for(const [name,i] of streams) {
         const river=i<0?medChannels[0][0]:districtRivers[i]?.[0];
         if(!river)continue;

@@ -58,7 +58,7 @@ test('Road and railway decks span each northern stream with freeboard above ordi
     const [,width]=districtRivers[reach];
     for(const rail of [false,true]){
       const decks=districtBridges.filter(b=>b.streamIndex===reach&&b.rail===rail&&b.x< -3000);
-      assert.equal(decks.length,rail||reach===5?1:2);
+      assert.equal(decks.length,rail||reach===5?1:3);
       for(const b of decks){
         assert.ok(b.length>=width+8);
         assert.ok(bridgeLevel(b)-streamLevel(reach,b.x,b.z)>1.8,[reach,b.x,b.z].join(','));

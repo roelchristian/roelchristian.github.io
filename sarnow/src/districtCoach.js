@@ -2,11 +2,16 @@ import {medRoads,medStops} from './medPlan.js';
 // Preserve the original post-road chainage. Give each unordered pair of
 // district stops a separate interval so the map, axles and driver can
 // sample different journeys concurrently, including a parked carriage.
-import {districtRoutes,coachSites} from './districtPlan.js';
+import {districtRoutes,coachSites,luzekRoadStart,luzekSites} from './districtPlan.js';
 import {valleyRoads} from './valleyPlan.js';
 import {townRoads} from './drohobyczPlan.js';
 const coachRoads=[...districtRoutes,...medRoads];
-const sites=[...coachSites,...medStops],stride=65536;
+// Keep the railway and Medweża stop numbers stable across map revisions.
+export const districtStops=[...coachSites,...medStops,...Object.values(luzekSites)];
+const sites=districtStops,stride=65536;
+// Both the long drive and its spur rise through the forest. Use interior
+// vertices only so through traffic on the Sambor road stays on dry footing.
+const wooded=new Set([7,luzekRoadStart].flatMap(i=>districtRoutes[i][0].slice(1,-1)));
 // Avoid scanning every road for each axle while a carriage is waiting.
 const approaches=sites.map(p=>{
   const [line]=coachRoads.find(([path])=>path.some(a=>a[0]===p[0]&&a[1]===p[1]));
@@ -85,13 +90,14 @@ export function measureCoach(path,base,stops,turns=junctions){
     }
   }
   const route=path.filter((_,i)=>!trim.has(i));
-  // The ridge lane has no intermediate coach junction. Test one interior
-  // graph vertex to distinguish it from a through run along the highway.
-  // Store the two chainages once, shared by the outward and return journeys.
-  const lane=districtRoutes[7][0],woodland=path.includes(lane[1])?[]:null;
+  // The branch can be taken from either end of the drive. Record the
+  // actual extent travelled, including the short chord at each junction.
+  const first=route.findIndex(p=>wooded.has(p));
+  const woodland=first<0?null:[];
+  const entry=route[first-1],exit=woodland?route[route.findLastIndex(p=>wooded.has(p))+1]:null;
   function mark(p,index){
     if(index!==-1)halts.push({s:s.at(-1),index});
-    if(woodland&&(dist(p,lane[0])<.01||dist(p,lane.at(-1))<.01))woodland.push(s.at(-1));
+    if(woodland&&(p===entry||p===exit))woodland.push(s.at(-1));
   }
   for(let i=0;i<route.length;i++){
     const a=route[i-1],p=route[i],b=route[i+1],index=pin(p);

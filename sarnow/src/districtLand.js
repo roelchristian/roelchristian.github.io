@@ -1,7 +1,7 @@
 import {medRoads} from './medPlan.js';
 // Plate I. The outer sheet runs across the watersheds, independently of
 // the roads. Preserve a margin beyond every road and both railway ends.
-import {districtRoutes,districtRail,districtSites,northSites,districtRivers,districtBridges} from './districtPlan.js';
+import {districtRoutes,luzekRoadStart,districtRail,districtSites,northSites,luzekSites,districtRivers,districtBridges} from './districtPlan.js';
 import {riverLevel,railLevel,riverX,halfChannel} from './regionPlan.js';
 export const districtBoundary=[[-12280,2970],[-12420,540],[-12340,-3640],[-12450,-7950],
   [-12320,-11600],[-12300,-14210],[-12040,-17190],[-8180,-17320],[-4230,-17200],
@@ -20,7 +20,7 @@ export function districtEdge(x,z){
   return (inside?1:-1)*Math.sqrt(d);
 }
 export const districtInside=(x,z)=>Math.abs(x)<5600&&z<3000&&z> -13250||districtEdge(x,z)>0;
-const sites=[...Object.values(districtSites),...Object.values(northSites),[-5100,-15100],[-10500,-2750]],cells=new Map(),empty=[];
+const sites=[...Object.values(districtSites),...Object.values(northSites),...Object.values(luzekSites),[-5100,-15100],[-10500,-2750]],cells=new Map(),empty=[];
 const key=(x,z)=>Math.floor(x/96)*512+Math.floor(z/96);
 const fade=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
 function register(path,width,kind){
@@ -30,7 +30,7 @@ function register(path,width,kind){
     if(!len)continue;
     const reach=kind===2?districtRivers.findIndex(([p])=>p===path):-1;
     const pondBank=path===districtRoutes[2][0] && Math.abs(z+560)<285;
-    const r=kind===2?(reach===3?84:reach===4?195:385):kind===1?55:pondBank?164:76;
+    const r=kind===2?(reach===3?84:reach===6?204:reach===4?195:385):kind===1?55:pondBank?164:76;
     const s={x,z,u,v,len,width,kind,path,i,reach,localLane};
     for(let j=Math.floor((Math.min(x,a)-r)/96);j<=Math.floor((Math.max(x,a)+r)/96);j++)
       for(let k=Math.floor((Math.min(z,b)-r)/96);k<=Math.floor((Math.max(z,b)+r)/96);k++){
@@ -83,6 +83,7 @@ function stationPad(x,z){
 export function streamLevel(reach,x,z){
   if(reach===3)return barLevel(-2700)+.067*(3270-x)+22*fade((3220-x)/290);
   if(reach===4)return -30+.00485*(z+5740)+.00195*Math.max(0,-z-10700);
+  if(reach===6)return streamLevel(4,x,-4410)+.008*(z+4410)+9*fade((z+3940)/1880);
   if(reach===5)return -34+.0025*(z+4150);
   return barLevel(z);
 }
@@ -144,7 +145,7 @@ function contourHeight(x,z,h){
   if(d<385**2){
     const bank=Math.sqrt(d)-w/2;
     const level=streamLevel(reach,x,z);
-    h+=(level+.38+Math.min(4,Math.max(0,bank)*.058)-h)*(reach===4?fade((190-bank)/160):fade((380-bank)/330));
+    h+=(level+.38+Math.min(4,Math.max(0,bank)*.058)-h)*(reach===6?fade((198-bank)/155):reach===4?fade((190-bank)/160):fade((380-bank)/330));
     h-=1.16*fade((3-bank)/4);
   }
   if(creek<84**2){
@@ -203,9 +204,15 @@ const grades=new Map();
 export function surveyDistrict(terrain,buildings){
   const uses=new Map();
   for(const [line] of ruralRoads)for(const p of line)uses.set(String(p),(uses.get(String(p))||0)+1);
+  // Grade the existing forest lane first. Fit the spur to the finished
+  // crown so the new junction cannot introduce a hump in the through road.
+  const ridge=districtRoutes[7][0],spur=districtRoutes[luzekRoadStart][0];
+  const fork=ridge.findIndex(([x,z])=>x===spur[0][0]&&z===spur[0][1]);
   for(const [line] of ruralRoads){
     const profile=line.map(([x,z])=>terrain(x,z)),pinned=line.map(([x,z],i)=>
       uses.get(String(line[i]))>1 || districtBridges.some(b=>Math.hypot(x-b.x,z-b.z)<b.length/2+16));
+    if(line===ridge)pinned[fork]=false;
+    if(line===spur)profile[0]=grades.get(ridge)[fork];
     for(let pass=0;pass<84;pass++){
       const a=profile.slice();
       for(let i=1;i<a.length-1;i++){
