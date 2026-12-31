@@ -233,7 +233,7 @@ export function regionHeight(x,z,existingHeight) {
     h=blend(h,grade(9600),1-edge/105);
   }
   if(e>9870 && e<12770) {
-    const terrace=fade((e-9870)/130)*fade((12770-e)/120)*fade((175-Math.abs(x-a))/90);
+    const terrace=fade((e-9870)/130)*fade((12770-e)/120)*fade((225-Math.abs(x-a))/105);
     h=blend(h,grade(e),terrace);
   }
   // A shared bench under the Rynek and another under the railway yard.

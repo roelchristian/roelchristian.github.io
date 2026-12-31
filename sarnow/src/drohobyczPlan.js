@@ -37,7 +37,7 @@ const item=(kind,x,e,w,d)=>lot(kind,x,e,w,d,{},streetFurniture);
 for(const x of [4397,4410,4423]) for(const e of [10511,10520,10529,10538,10562,10571,10580,10589])
   if(rng()>.15)item('stall',x,e,3.4,5);
 for(const x of [4336,4362,4391,4426])for(const e of [10503,10597])item('lime',x,e,.74,.74);
-for(const x of [4364,4389,4439])for(const e of [10521,10579])item('lamp',x,e,.3,.3);
+for(const x of [4364,4389,4442])for(const e of [10521,10579])item('lamp',x,e,.3,.3);
 item('well',4409,10543,3.1,3.1);
 const fronts=['APTEKA','SUKNO','PIEKARNIA','KSIĘGARNIA','NAFTA','KRAWIEC','HOTEL','WINO','KAWA','PAPIER','TYTOŃ','HERBATA'];
 function frontage(x,e,w,d,face,turned,levels,back=false){
@@ -149,6 +149,8 @@ for(const [line,width] of townRoads)for(let i=1;i<line.length;i++){
   segments.push([x,-z,u-x,z-v,width/2]);
 }
 function free(x,e,w,d){
+  // Preserve the forecourt and diagonal view from the synagogue stop.
+  if(Math.abs(x-4319)<w/2+16&&Math.abs(e-10659)<d/2+17)return false;
   if(x<4418&&e>10655&&e<10732&&x>4354)return false;
   for(const t of [-d/2,0,d/2])if(Math.abs(x-roadX(-e-t))<w/2+11)return false;
   for(const b of townLots)if(Math.abs(x-b.x)<(w+b.w)/2+1.1&&Math.abs(e+b.z)<(d+b.d)/2+1.1)return false;

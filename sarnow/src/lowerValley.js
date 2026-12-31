@@ -123,20 +123,18 @@ export function lowerRenderer(gl,upload,draw){
       if(j<33||j>141)continue;
       const n=-(j+1)*96;
       const a=roadX(n),b=riverX(n);
-      // Stream the cross streets independently of the full valley strip.
-      // A distant riverbank should not pull in every shop on the Rynek.
-      if(detailed&&j>=103&&j<=132){
-        const centre=Math.floor(x/144);
-        for(const band of [centre,centre-1,centre+1]){
-          const l=band*144;
-          if(!hasTownDetail(j,band)||!visible({l:l-18,r:l+162,n:n-16,f:n+112,b:-70,t:-22}))continue;
-          patch('town/'+j+'/'+band,()=>townDetail(j,band));
-        }
-      }
-      if(!visible({l:Math.min(a,b)-310,r:Math.max(a,b)+310,n:n-90,f:n+186,b:-95,t:65})) continue;
-      patch(j+(detailed?'D':'B'),()=>verge(j,detailed));
+      // Keep the five-buffer valley budget. Only decorate the adjoining
+      // blocks on either side of the observer, even in the dense centre.
+      const town=detailed&&j>=103&&j<=132;
+      const centre=Math.floor(x/144);
+      const bands=town?[centre,centre-1,centre+1].filter(k=>hasTownDetail(j,k)):[];
+      if(!visible({l:Math.min(a,b,bands.length?centre*144:a)-310,r:Math.max(a,b)+310,n:n-90,f:n+186,b:-95,t:65})) continue;
+      patch(j+(detailed?'D':'B')+bands.join('/'),()=>{
+        verge(j,detailed);
+        for(const band of bands)townDetail(j,band);
+      });
     }
-    // Release both roadside strips and town cells as the camera leaves.
+    // Retire roadside strips as the camera leaves.
     for(const key of cache.keys()) if(!desired.has(key)) release(key);
     return pending;
   };
