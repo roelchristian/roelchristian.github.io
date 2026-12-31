@@ -11,7 +11,33 @@ const reaches=[
     [1360,420,48],[1690,300,62]]],
   [3,[[-630,-661,-12.8],[-722,-659,-11],[-892,-643,-6],[-1057,-749,-2],
     [-1188,-850,1],[-1310,-885,4],[-1352,-885,5],[-1440,-870,8],[-1500,-810,10],[-1690,-758,14]]],
-  [4,[[-137,845,0],[-105,937,8],[-66,1020,16]]]
+  [4,[[-137,845,0],[-105,937,8],[-66,1020,16]]],
+  // Medweżanka. The geographical dictionary describes a north-easterly
+  // headwater, turning east and receiving several small forest streams.
+  // The local reach is interpolated between contours. Its last bend
+  // passes into the wet woodland at the eastern edge of the valley sheet.
+  [3.6,[[-1735,-128,32.75],[-1772,-167,32.6],[-1780,-198,32.52],
+    [-1801,-218,32.4],[-1794,-259,32.26],[-1804,-279,32.14],
+    [-1805,-322,32.05],[-1822,-354,31.9],[-1814,-382,31.83],
+    [-1824,-423,31.71],[-1819,-479,31.64],[-1827,-505,31.55],
+    [-1812,-551,31.43],[-1813,-574,31.35],[-1805,-596,31.25],
+    [-1845,-615,31.13],[-1863,-648,30.83],[-1850,-701,30.11],
+    [-1869,-743,29.47],[-1893,-769,28.87],[-1907,-827,27.85],
+    [-1882,-899,26.34],[-1891,-955,25.42],[-1872,-1010,24.14],
+    [-1880,-1043,23.72],[-1911,-1065,23.41],[-1921,-1113,22.96],
+    [-1910,-1168,22.56],[-1924,-1231,22.26],[-1955,-1268,22.04],
+    [-1986,-1340,21.81],[-1983,-1381,21.63],[-1996,-1425,21.41],
+    [-1981,-1470,21.15],[-1934,-1536,20.74],[-1917,-1590,20.47],
+    [-1884,-1604,20.02],[-1852,-1640,19.22],[-1802,-1676,18.4],
+    [-1776,-1724,17.82],[-1782,-1761,17.25],[-1756,-1806,16.65],
+    [-1737,-1820,16.37],[-1733,-1916,15.72],[-1720,-1950,15.43],
+    [-1738,-2005,15.05],[-1727,-2045,14.81],[-1757,-2090,14.51],
+    [-1766,-2172,14.18],[-1788,-2217,13.87]]],
+  [2.7,[[-2238,-973,26.97],[-2180,-982,26.12],[-2122,-961,25.33],
+    [-2063,-977,24.83],[-2033,-997,24.59],[-1994,-995,24.42],
+    [-1934,-1031,23.94],[-1880,-1043,23.72]]],
+  [2.6,[[-2108,-1857,20.61],[-2032,-1862,19.56],[-1973,-1838,18.92],
+    [-1908,-1840,18.51],[-1841,-1817,18.12],[-1782,-1761,17.25]]]
 ];
 // Full wetted widths in metres. Leave the surveyed stations in place,
 // adding sections between them so a long straight can carry several bars.
@@ -99,7 +125,18 @@ export function channelIndex(lines) {
   };
 }
 export const valleyChannels=reaches.map(([width,line],i)=>sections(line,width,i+3));
-export const watercourse=channelIndex(valleyChannels);
+// Keep the valley-wide query cheap and expose the local channel separately
+// so road grading can restore the wetted cross-section after interpolation.
+export const medChannels=valleyChannels.slice(5);
+export const medCourse=channelIndex(medChannels);
+const upperCourse=channelIndex(valleyChannels.slice(0,5));
+export function watercourse(x,z){
+  if(x> -1620||z> -25||z< -2320)return upperCourse(x,z);
+  const b=medCourse(x,z),a=upperCourse(x,z);
+  if(!b||a&&a.edge<b.edge)return a;
+  b.med=true;
+  return b;
+}
 export function streamStrips(inlets) {
   for(const [index,channel] of valleyChannels.entries()) {
     let [line,width,widths,depths]=channel;

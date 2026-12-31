@@ -1,3 +1,4 @@
+import {medBridges} from './medWater.js';
 import {ribbon} from './current.js';
 import {riverX,halfChannel,riverRadius} from './regionPlan.js';
 import {parkBridge,buildParkBridge,parkDeck} from './parkBridge.js';
@@ -40,11 +41,11 @@ export const bridges=[
       [691,552,0,1],[-1352,-885,0,1]].map(([x,z,u,v])=>{
     const length=Math.hypot(u,v);
     return [x,z,u/length,v/length,4.8,watercourse(x,z).level];
-  })
+  }),...medBridges
 ];
 // Hold the road level through the last railing post. Both the riding
 // surface and the visible boards fall 23 cm to the stone abutment.
-const rampedBridges=new Set(bridges.filter(([x,z],i)=>i<3 || x===691 && z===552 || x===-1352 && z===-885));
+const rampedBridges=new Set(bridges.filter(([x,z],i)=>i<3 || medBridges.includes(bridges[i]) || x===691 && z===552 || x===-1352 && z===-885));
 const apron=d=>.85-.23*Math.max(0,(d-7.8)/2.2);
 export function channelAt(x,z) {
   const a=localCourse(x,z),b=watercourse(x,z);

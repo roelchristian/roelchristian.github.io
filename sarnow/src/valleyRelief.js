@@ -53,9 +53,15 @@ export function valleyHeight(x,z,inner) {
     const {edge,level}=stream;
     const bed=level+stream.bed;
     // The three original inlets overlap the new reach for a few metres.
-    const overlap=Math.max(fade((-z-354)/14),Math.min(1,(x-490)/30),
+    const overlap=stream.med?1:Math.max(fade((-z-354)/14),Math.min(1,(x-490)/30),
       Math.min(1,(z-823)/22));
-    h+=(bed-h)*(1-fade((edge-8)/86))*overlap;
+    // Narrow shelves of flood grass vary in width round the Medweżanka
+    // bends. Retain the raw saddle between neighbouring headwaters.
+    if(stream.med){
+      const shelf=9+2.8*Math.sin(x*.051+z*.046)+1.5*Math.cos(z*.108);
+      const bank=bed+fade((edge-3)/8)*(.12*Math.sin(x*.26-z*.11)-.065);
+      h+=(bank-h)*(1-fade((edge-shelf)/56));
+    }else h+=(bed-h)*(1-fade((edge-8)/86))*overlap;
   }
   // Bed the final plank at each end on the same level as the cross-sill.
   for(let i=8;i<bridges.length;i++) {

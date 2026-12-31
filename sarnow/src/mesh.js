@@ -32,6 +32,14 @@ class Vertices {
     this.count=0;
     Object.defineProperties(this,views);
   }
+  // The CPU rasteriser can consume the original pages independently.
+  // Every page ends on a triangle boundary, even after a partial read.
+  *pages() {
+    if(this.#pages) for(const bytes of this.#pages)
+      yield {bytes,count:bytes.length/20};
+    const count=this.count-this.#start;
+    if(count) yield {bytes:this.#tail.bytes.subarray(0,count*20),count};
+  }
   pack() {
     if(this.#pages) {
       const all=page(this.count);
@@ -109,6 +117,29 @@ export function leafTile(tag) {
 }
 
 // Moving parts have their own local coordinates, independent of terrain cells.
+// Limit temporary packing and indexing buffers for dense outdoor cells.
+// 24 detail runs, 288 software runs and 18 full pages end together.
+// Keep each cell in insertion order, including after a failed WebGL start.
+let building=false;
+export function sceneBlocks(build) {
+  building=true;
+  try {
+    build();
+    const blocks=[];
+    for(const block of batches.values()) {
+      if(block.parts) {
+        blocks.push(...block.parts);
+        delete block.parts;
+      }
+      blocks.push(block);
+    }
+    return blocks;
+  } finally {
+    building=false;
+    batches.clear();
+  }
+}
+
 let target;
 export function localMesh(build,append) {
   const previous=target, paint=material, light=room, tree=species, group=herb, foot=base, slope=scale;
@@ -133,6 +164,11 @@ export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
   if (!block) {
     block = {x:size*(i+.5),z:size*(j+.5), data:new Vertices(), radius:0};
     batches.set(id,block);
+  } else if(building && !target && block.data.count>=55296) {
+    const {x,z,radius,data}=block;
+    (block.parts??=[]).push({x,z,radius,data});
+    block.radius=0;
+    block.data=new Vertices();
   }
   const normal = unit(cross([b[0]-a[0],b[1]-a[1],b[2]-a[2]],
                             [c[0]-a[0],c[1]-a[1],c[2]-a[2]]));

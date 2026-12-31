@@ -203,7 +203,7 @@ function equipment(x,y,z,kind,f) {
     for(const side of signs)box(x+side*.93,y+.88,z+side*.21,.32,.12+.07*f,.21,0x797364);
   }
 }
-function kitchenBed(height,x,z,w,d,_,f){
+export function kitchenBed(height,x,z,w,d,_,f){
   // Share a small patch of ground between the three ridges. This avoids
   // probing the complete terrain profile for every leaf and furrow.
   const grid=[-1,0,1].map(j=>[-1,0,1].map(i=>height(x+i*w/2,z+j*d/2)));

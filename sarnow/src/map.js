@@ -3,6 +3,10 @@ import {growthViews} from './villageGrowthPlan.js';
 import {worksViews} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {cropStrips,furrowRuns} from './landPlan.js';
+import {medChannels} from './valleyWater.js';
+import {forestViews,forestTracks,forestLots} from './medForest.js';
+import {medViews,medLots,medRails,medBeds} from './medHoldings.js';
+import {medPins} from './medPlan.js';
 import {CASTLE,lanternRadii,summitWalks,ruinWalls,postern} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
@@ -107,7 +111,7 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews].map(v=>views.indexOf(v));
+const outer=[...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews].map(v=>views.indexOf(v));
 // The map and the walking limits use the same Plate I outline, in metres.
 // A little margin at the edges leaves room for the broken survey line.
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
@@ -148,6 +152,7 @@ export function visibleViews(centre,width,height) {
 const ridgeNames=[['Nad Kińskim',...czertyzSites.nadKinskim],['Hołoka',...czertyzSites.holoka]];
 export function areaTitle({x,z},span,index) {
   if(span>=4200) return 'Regional';
+  for(const pin of medPins)if((pin.x-x)**2+(pin.z-z)**2<195**2)return pin.label;
   for(const village of [...districtViews,...northStationViews])
     if((village.x-x)**2+(village.z-z)**2<470**2) return village.label;
   if(x< -1700) {
@@ -1202,6 +1207,20 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       for(const path of northStationRails)if(here(...path[0],400))line(path,wall,1.25);
     }
     drawRailway(ctx,centre,scale);
+    if(here(-1720,-1100,1300)){
+      if(scale>.19)for(const [path,width] of forestTracks)
+        line(path,gravel,Math.max(.68,scale*width));
+      for(const lots of [medLots,forestLots])for(const [x,z,a,b,kind] of lots){
+        if(!here(x,z,a+b))continue;
+        const shed=kind==='shed'||kind==='barn'||kind==='granary'||kind==='byre';
+        if(scale<.075&&shed)continue;
+        rect(x-a/2,z-b/2,a,b,shed?stone:kind==='house'?house:roof);
+      }
+      if(scale>.44)for(const [x,z,a,b] of medBeds)
+        if(here(x,z,6))rect(x-a/2,z-b/2,a,b,lawn,hedge);
+      if(scale>.44)for(const [x,z,u,v] of medRails)
+        line([[x,z],[x+u,z+v]],fence,.94);
+    }
     // Working tracks terminate in the forest. Keep them distinct from
     // the continuous district road shared by the inset and route planner.
     if(scale>=.45) {
@@ -2134,7 +2153,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       pin.hidden=false;
     });
     // Toponyms are secondary to controls, destinations and the rider.
-    if(!building && scale<2.5 && Math.max(Math.abs(viewport.x),Math.abs(viewport.z))+Math.hypot(w,h)/(2*scale)>1900) {
+    const nearBrook=viewport.x< -1460 && viewport.x> -2460 && viewport.z<0 && viewport.z> -2450;
+    if(!building && scale<2.5 && (nearBrook||Math.max(Math.abs(viewport.x),Math.abs(viewport.z))+Math.hypot(w,h)/(2*scale)>1900)) {
       ctx.save();
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font='italic 13px Georgia, serif';
@@ -2158,8 +2178,9 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       // Zbór at Nahujowice. Keep the tributaries off the regional sheet.
       const streams=scale>.09?[['Zbór',0],['Bar',0],['Tyśmienica',2],['Hryszne',3],['Trudnica',4],['Bystrzyca',5]]:
         [['Bar',0],['Tyśmienica',2],['Bystrzyca',5]];
+      if(scale>.13&&(nearBrook||scale<.7))streams.push(['Medweżanka',-1]);
       for(const [name,i] of streams) {
-        const river=districtRivers[i]?.[0];
+        const river=i<0?medChannels[0][0]:districtRivers[i]?.[0];
         if(!river)continue;
         let best,nearest=Infinity;
         for(const [x,z] of river){

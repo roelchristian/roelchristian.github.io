@@ -2,6 +2,10 @@ import {groundworks,onStage,stageY} from './longPond.js';
 import {growthViews} from './villageGrowthPlan.js';
 import {worksViews} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
+import {forestViews,forestLots,medForestBlocked} from './medForest.js';
+import {medBed} from './medWater.js';
+import {medLots,medViews,medBlocked} from './medHoldings.js';
+import {medPins} from './medPlan.js';
 import {northVergeBlocked} from './northVerge.js';
 import {addProspects} from "./prospects.js";
 import {pondWater,pondBed} from './ponds.js';
@@ -116,7 +120,7 @@ export function terrain(x,z) {
     const ch=channelAt(x,z);
     if(ch&&ch.edge<6)return base;
   }
-  return pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne));
+  return medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne)));
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -372,7 +376,7 @@ export function wadeDepth(x,z) {
 export function canStand(x,z,mounted=false) {
   if(onStage(x,z)) return !mounted;
   if(crossingAt(x,z))return true;
-  if(northStationBlocked(x,z)||northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
+  if(medForestBlocked(x,z)||medBlocked(x,z)||northStationBlocked(x,z)||northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
   if(!mounted && (churchOutside(x,z)||serviceExteriorStep(x,z))) return true;
   if(Math.abs(x-CASTLE.x)<35 && Math.abs(z-CASTLE.z)<35) {
     if(blockedRuin(x,z,mounted)) return false;
@@ -505,10 +509,11 @@ export const views=[
     x:-95.1,z:21,yaw:-1.29,pitch:-.19}
 ];
 
-surveyDistrict(terrain,districtBuildings);
+surveyDistrict(terrain,[...districtBuildings,...medLots,...forestLots]);
 addProspects(views,terrain);
 // Stable shortcuts, without changing existing camera or survey indices.
 for(const v of [...growthViews,...worksViews,...pastureViews]){
   v.slug=v.label.normalize('NFD').replace(/[\u0300-\u036f’]/g,'').toLowerCase().replaceAll(' ','-');
   views.push(v);
 }
+views.push(...medPins,...medViews,...forestViews);

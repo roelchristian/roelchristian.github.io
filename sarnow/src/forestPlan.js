@@ -164,6 +164,11 @@ for(let i=0;i<treeLine.length;i++) {
     thicket(x+d*u,z+d*v,16+rand()*27,.14+rand()*.4);
   }
 }
+// Two irregular lobes of Krasny Las above the extraction track.
+// The same sparse edge mask feeds streamed trees, ground and maps.
+for(const [a,b,r] of [[-1180,-1790,102],[-1126,-1838,96],[-1234,-1788,77],
+                         [-1288,-1840,78],[-1140,-1902,119],[-1100,-1950,96]])
+  thicket(a,b,r,1.62);
 // Only parcels whose bounds reach this far out can interrupt a stand.
 const openGround=[...fields,...meadows]
   .filter(poly=>poly.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>=clearCentre))

@@ -1,3 +1,4 @@
+import {forestJoin} from './medPlan.js';
 // Plate II. Convert eastings and southings to the walk's south/west axes.
 // Keep the final survey stations on IV and XVI at the joins.
 import {highRoad} from './villagePlan.js';
@@ -73,6 +74,8 @@ extend(0,null,[-2360,2520],[-2510,2650],[-2620,2820],[-2704,2892]);
 extend(1,null,[175,-2400],[206,-2590],[182,-2780],[197,-2930],[294,-3314]);
 extend(2,[-540,2290],[-550,2430],[-532,2570],[-568,2770],[-576,2980],[-547,3186]);
 extend(3,[-2300,-1690],[-2460,-1775],[-2600,-1825],[-2797,-1962]);
+// Keep the forest ride endpoints, splitting its long straight at the lower village turn.
+valleyRoads[3][0].splice(valleyRoads[3][0].length-4,0,forestJoin);
 extend(4,[2310,-1720],[2450,-1830],[2600,-1880],[2764,-1979]);
 extend(6,[2310,1586],[2400,1690],[2560,1740],[2773,1862]);
 const [[,,[x,z],[u,v]]]=forestRoads[2];

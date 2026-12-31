@@ -84,7 +84,7 @@ import {skiffTrail} from './wake.js';
 import {aggregate} from './shoreline.js';
 import {farmyards,roadMask} from './grounds.js';
 import {feastScenes} from './feastScenes.js';
-import {localMesh,batches,cross,randomStream} from './mesh.js';
+import {localMesh,sceneBlocks,cross,randomStream} from './mesh.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
 import {leafSheet,sheetSize,prepareLeaves} from './canopy.js';
 import {shadowFragment,frame,meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
@@ -149,10 +149,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   await nextFrame();
   checkContext(gl,'landscape preparation');
   clearPlants();
-  const exteriors=collectExteriors(buildScene);
+  let blocks;
+  const exteriors=collectExteriors(()=>{blocks=sceneBlocks(buildScene);});
   checkContext(gl,'scene construction');
   const lightsAt=landscapeLights();
-  const blocks=Array.from(batches.values());
   const homes=[skiffHome,boathouseHome];
   const craft=homes.map(skiffParts),trackSkiff=skiffTrail();
   const resetModel=new Float32Array(16);
@@ -279,7 +279,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   }
   upload.release=buffer=>memory.buffer(buffer,0);
-  batches.clear();
   const clapper=makeClapper(),towerBase=terrain(latin.x,latin.z);
   upload(clapper);
   const glazing=localMesh(buildGlass);

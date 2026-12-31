@@ -1,3 +1,6 @@
+import {medRoads} from './medPlan.js';
+import {medClearing} from './medHoldings.js';
+import {forestOpening,coppice} from './medForest.js';
 import {pondMargin} from './ponds.js';
 import {districtClearance,villageNear} from './districtLand.js';
 import {roadX,riverX,halfChannel} from './regionPlan.js';
@@ -45,7 +48,7 @@ export function standGrowth(x,z) {
 
 // Each streamed stand only needs the road segments in its own strip.
 const rides=new Map(),empty=[];
-for(const [line,width] of [...valleyRoads,...outRoads,...landRoads,
+for(const [line,width] of [...valleyRoads,...medRoads,...outRoads,...landRoads,
   ...countryLots.map(([x,z,w,d])=>[[[x-w/2,z],[x+w/2,z]],d])]) for(let i=1;i<line.length;i++) {
   const [x,z]=line[i-1],[a,b]=line[i],r=width/2+2.3;
   const s={x,z,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2,r,
@@ -64,7 +67,7 @@ function clearing(x,z) {
     // woods approach independently from the two shoulders of the valley.
     if(z<-3090 && Math.abs(x-roadX(z))<16+(-3090-z)*.44) return true;
   }
-  if(pondMargin(x,z)<2 || nearby(x,z,6)) return true;
+  if(forestOpening(x,z)||medClearing(x,z,5)||pondMargin(x,z)<2 || nearby(x,z,6)) return true;
   for(const s of rides.get(Math.floor(z/112))||empty) {
     if(x<s.l || x>s.h || z<s.m || z>s.n) continue;
     const u=x-s.x,v=z-s.z,t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)/s.len));
@@ -94,7 +97,7 @@ export function sapling(i,j) {
   // The crown of an old seed tree occasionally rises above the stools.
   // Merchantable trunks are gone from the cut, leaving scattered stools,
   // birch regeneration and open ground between extraction tracks.
-  if(site==='cut') {
+  if(site==='cut'||coppice(x,z)) {
     if(mix<120) return;
     if(mix<209) return {x,z,scale,fir:false,species:'stump'};
     if(mix<244) return {x,z,scale:scale*.32,fir:false,species:'birch'};

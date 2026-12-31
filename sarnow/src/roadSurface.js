@@ -4,7 +4,7 @@
 // sample beyond every edge, so bilinear filtering crosses joins cleanly.
 import {roads,privateWalks} from './grounds.js';
 import {hillRoads} from './hillWalk.js';
-const side=1024,rows=122,across=352,pitch=16,columns=Math.floor(side/pitch);
+const side=1024,rows=122,across=352,pitch=15,columns=Math.floor(side/pitch);
 const cell=20,step=cell/(pitch-2),offset=across*cell/2;
 const lines=roads.concat(hillRoads);
 export function roadSheet(forest) {

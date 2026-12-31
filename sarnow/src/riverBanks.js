@@ -64,7 +64,7 @@ function tuft(x,y,z,tall,rng) {
 
 // Capture only small arrays of planted positions. The cached builders
 // must never retain the terrain grid or the survey's height sampler.
-function plant(points,seed,angle,gravel,reed,size) {
+function plant(points,seed,angle,gravel,reed,size,closeOnly) {
   function draw(start,end) {
     const rng=randomStream(seed+start);
     for(let i=start;i<end;i+=4) {
@@ -79,7 +79,9 @@ function plant(points,seed,angle,gravel,reed,size) {
   // One permanent landmark in a fraction of the patches. Finer groups
   // are built only near the camera, within the existing exterior budget.
   const nearEstate=Math.abs(points[0])<800 && Math.abs(points[2])<900;
-  const split=nearEstate ? (seed%3===0?12:4) : seed%3===0?4:0;
+  // The Medweżanka already has a continuous bed, coloured flood banks
+  // and two crossings at distance. Stream its stones and reeds locally.
+  const split=closeOnly?0:nearEstate ? (seed%3===0?12:4) : seed%3===0?4:0;
   if(split) draw(0,4);
   register(points,8,()=>draw(split,points.length));
 }
@@ -93,7 +95,7 @@ function open(x,z) {
   return true;
 }
 
-function colony(seed,x,z,u,v,side,level,grade,bias,ground) {
+function colony(seed,x,z,u,v,side,level,grade,bias,ground,closeOnly=false) {
   const rng=randomStream(Math.imul(seed,0x9e3779b1));
   const coarse=Math.min(1,Math.abs(grade)*35+.39*Math.max(0,1+z/6100));
   const gravel=rng()<.19+.56*coarse-.37*bias;
@@ -109,7 +111,7 @@ function colony(seed,x,z,u,v,side,level,grade,bias,ground) {
     if(dry<-.16 || dry>.46) continue;
     points.push(a,y,b,dry);
   }
-  if(points.length>=12) plant(new Float32Array(points),seed,Math.atan2(v,u),gravel,reed,size);
+  if(points.length>=12) plant(new Float32Array(points),seed,Math.atan2(v,u),gravel,reed,size,closeOnly);
 }
 
 export function buildRiverBanks(ground=terrain,rows=regionStream.map(([,z])=>-z)) {
@@ -118,14 +120,14 @@ export function buildRiverBanks(ground=terrain,rows=regionStream.map(([,z])=>-z)
     let next=3+rng()*7;
     for(let j=1;j<line.length;j++) {
       const [a,b]=line[j-1],[c,d]=line[j],len=Math.hypot(c-a,d-b),u=(c-a)/len,v=(d-b)/len;
-      for(;next<len;next+=(id<3?4:8)*(1+2.1*rng())) {
+      for(;next<len;next+=(id<3?4:id>=8?12:8)*(1+2.1*rng())) {
         const t=next/len,side=rng()<.5?-1:1,r=(widths[j-1]*(1-t)+widths[j]*t)/2;
         const x=a+u*next-v*r*side,z=b+v*next+u*r*side;
         if(!open(x,z)) continue;
         const here=channelAt(x,z),ahead=channelAt(x+u,z+v);
         if(!here || !ahead || Math.abs(here.edge)>.4) continue;
         colony(47987+id*10000+j*7+Math.round(t*5),x,z,u,v,side,here.level,
-          ahead.level-here.level,side*shifts[j],z< -2240?terrain:ground);
+          ahead.level-here.level,side*shifts[j],z< -2240?terrain:ground,here.med);
       }
       next-=len;
     }

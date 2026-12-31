@@ -1,3 +1,4 @@
+import {medRoads} from './medPlan.js';
 // Plate I. The outer sheet runs across the watersheds, independently of
 // the roads. Preserve a margin beyond every road and both railway ends.
 import {districtRoutes,districtRail,districtSites,northSites,districtRivers,districtBridges} from './districtPlan.js';
@@ -23,12 +24,13 @@ const sites=[...Object.values(districtSites),...Object.values(northSites),[-5100
 const key=(x,z)=>Math.floor(x/96)*512+Math.floor(z/96);
 const fade=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
 function register(path,width,kind){
+  const localLane=medRoads.some(route=>route[0]===path);
   for(let i=1;i<path.length;i++){
     const [x,z]=path[i-1],[a,b]=path[i],u=a-x,v=b-z,len=u*u+v*v;
     if(!len)continue;
     const reach=kind===2?districtRivers.findIndex(([p])=>p===path):-1;
     const r=kind===2?(reach===3?84:reach===4?195:385):kind===1?55:76;
-    const s={x,z,u,v,len,width,kind,path,i,reach};
+    const s={x,z,u,v,len,width,kind,path,i,reach,localLane};
     for(let j=Math.floor((Math.min(x,a)-r)/96);j<=Math.floor((Math.max(x,a)+r)/96);j++)
       for(let k=Math.floor((Math.min(z,b)-r)/96);k<=Math.floor((Math.max(z,b)+r)/96);k++){
         const id=j*512+k;
@@ -37,7 +39,8 @@ function register(path,width,kind){
       }
   }
 }
-for(const [p,w] of districtRoutes)register(p,w,0);
+const ruralRoads=[...districtRoutes,...medRoads];
+for(const [p,w] of ruralRoads)register(p,w,0);
 for(const p of districtRail)register(p,5,1);
 for(const [p,w] of districtRivers)register(p,w,2);
 function distance(x,z,s){
@@ -183,7 +186,7 @@ function contourHeight(x,z,h){
   const t=Math.max(0,Math.min(1,((x-best.x)*u+(z-best.z)*v)/len));
   const road=profile[i-1]*(1-t)+profile[i]*t;
   // Ease out of the steeper verges as the road enters a farmyard.
-  let radius=76;
+  let radius=best.localLane?19:76;
   for(const [a,b] of sites)if(Math.abs(a-x)<330&&Math.abs(b-z)<330)
     radius=Math.min(radius,20+56*fade((Math.hypot(a-x,b-z)-185)/125));
   const weight=fade((Math.sqrt(rail)-3)/20)*fade((radius-Math.sqrt(nearest))/(radius-8))*fade((Math.sqrt(d)-w/2-4)/30);
@@ -196,8 +199,8 @@ let grading=false;
 const grades=new Map();
 export function surveyDistrict(terrain,buildings){
   const uses=new Map();
-  for(const [line] of districtRoutes)for(const p of line)uses.set(String(p),(uses.get(String(p))||0)+1);
-  for(const [line] of districtRoutes){
+  for(const [line] of ruralRoads)for(const p of line)uses.set(String(p),(uses.get(String(p))||0)+1);
+  for(const [line] of ruralRoads){
     const profile=line.map(([x,z])=>terrain(x,z)),pinned=line.map(([x,z],i)=>
       uses.get(String(line[i]))>1 || districtBridges.some(b=>Math.hypot(x-b.x,z-b.z)<b.length/2+16));
     for(let pass=0;pass<84;pass++){

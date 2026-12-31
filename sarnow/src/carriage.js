@@ -1,3 +1,5 @@
+import {medBridges} from './medWater.js';
+import {medNames,medStops} from './medPlan.js';
 import {districtCoach,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
 import {seeBranch,cartRoad} from './grounds.js';
@@ -77,7 +79,7 @@ for(const [i,s] of boardingPoints.entries()) {
 }
 
 boardingPoints.push(...villageStops);
-stops.push(...coachSites);
+stops.push(...coachSites,...medStops);
 const district=districtCoach(route,stops,boardingPoints);
 export const coachSpan=district.span;
 
@@ -190,8 +192,8 @@ const words={
 const villages=['Niedźwiedza','Uniatycze','Nahujowice','Jasienica Solna','Bronica','Wola Jakubowa','Dobrowlany','Nowoszyce','Prusy','Dublany','Kranzberg'];
 for(const [lang,w] of Object.entries(words)){
   const stations=lang==='pl'?['Stacja Dobrowlany','Stacja Dublany–Kranzberg']:lang==='de'?['Bahnhof Dobrowlany','Bahnhof Dublany–Kranzberg']:['Dobrowlany station','Dublany–Kranzberg station'];
-  w.stops.push(...villages,...stations);
-  w.to.push(...villages,...stations);
+  w.stops.push(...villages,...stations,...medNames);
+  w.to.push(...villages,...stations,...medNames);
 }
 const rates=[1,3,8,16];
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -210,8 +212,8 @@ export function roadLoad(s,dir,ground) {
   const lakeDeck=s>=lakeBase-16 && bridges.some(([a,b],i)=>i<3 && (x-a)**2+(z-b)**2<16**2);
   // The ridge road and Sambor highway pass the same eastings as the
   // post-road bridge and Lisznia, several kilometres to their north.
-  const bridge=lakeDeck||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
-  const town=villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
+  const bridge=lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
+  const town=(x< -1350&&x> -1850&&z< -145&&z> -2130)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
     (x< -510 && z> -350) || s<65 || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
   const woodland=!!lane&&s>=lane[0]&&s<=lane[1];

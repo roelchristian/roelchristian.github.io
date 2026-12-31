@@ -2,6 +2,8 @@ import {buildVillageGrowth} from './villageGrowth.js';
 import {buildEconomyWorks} from './economyWorks.js';
 import {growthLots} from './villageGrowthPlan.js';
 import {worksLots} from './economyWorksPlan.js';
+import {buildMedForest} from './medForest.js';
+import {buildMedHoldings} from './medHoldings.js';
 import {northVerge} from './northVerge.js';
 import {northLane} from './northLane.js';
 import {buildPondBanks} from './pondBanks.js';
@@ -178,6 +180,7 @@ function meadow() {
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
     if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
     if(nearBank(u,v,r,demesne)) return 9;
+    if(u< -1600 && v<0 && bank(u,v)<6+r)return true;
     // Preserve the fine terrace grid across the entrance and the vaulted ramp.
     if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
     if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
@@ -279,6 +282,8 @@ function meadow() {
   buildDistrictYards(terrain);
   northLane(terrain);
   northVerge(terrain);
+  buildMedHoldings(terrain);
+  buildMedForest(terrain);
   // Seat low plants on the rendered triangles. A separate terrain()
   // sample can miss the coarse, sloping shore by several decimetres.
   function upper(v) {

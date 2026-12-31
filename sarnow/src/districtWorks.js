@@ -1,3 +1,4 @@
+import {medDeck} from './medWater.js';
 // Continuous transverse sections keep the carriageway, flowing water and
 // railway gauge aligned to the very same curves used for the regional map.
 import {buildNorthStations} from './northStations.js';
@@ -32,8 +33,8 @@ function carriageway(path,width,ground){
   function strip(a,b,left,right){
     const x=.5*(a[0]+b[0]),z=.5*(a[1]+b[1]);
     const span=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
-    const bridge=crossingAt(x,z);
-    if(span>1&&(bridge||crossingAt(a[0],a[1])||crossingAt(b[0],b[1])||
+    const bridge=crossingAt(x,z)||medDeck(x,z);
+    if(span>1&&(bridge||medDeck(a[0],a[1])||medDeck(b[0],b[1])||crossingAt(a[0],a[1])||crossingAt(b[0],b[1])||
       span>6&&villageNear(x,z,45)||
       span>2&&Math.abs(ground(x,z)+(wooded?.079:.095)-.5*(left[2][1]+right[wooded?1:3][1]))>.036)){
       const m=[x,z,(a[2]+b[2])/2,(a[3]+b[3])/2],mid=slice(m);

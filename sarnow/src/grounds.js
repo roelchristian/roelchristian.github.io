@@ -1,5 +1,6 @@
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
+import {medRoads} from './medPlan.js';
 import {courtOval} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
@@ -242,7 +243,7 @@ import {civicLots,civicFences,civicPaths} from './civic.js';
 export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...growthLots,...worksLots,...outLots,...landLots,keeper,skiff];
 export const fences=[...rails,...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
-  valleyRoads,outRoads,edgeRoads,growthRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]]);
+  valleyRoads,outRoads,edgeRoads,growthRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]],medRoads);
 
 import {designate,parkCode} from './parkSurface.js';
 const dressed=new Set([...galleryPaving,...northPaths].map(([line])=>line));

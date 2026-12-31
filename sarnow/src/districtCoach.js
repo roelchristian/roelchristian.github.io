@@ -1,13 +1,15 @@
+import {medRoads,medStops} from './medPlan.js';
 // Preserve the original post-road chainage. Give each unordered pair of
 // district stops a separate interval so the map, axles and driver can
 // sample different journeys concurrently, including a parked carriage.
 import {districtRoutes,coachSites} from './districtPlan.js';
 import {valleyRoads} from './valleyPlan.js';
 import {townRoads} from './drohobyczPlan.js';
-const sites=coachSites,stride=65536;
+const coachRoads=[...districtRoutes,...medRoads];
+const sites=[...coachSites,...medStops],stride=65536;
 // Avoid scanning every road for each axle while a carriage is waiting.
 const approaches=sites.map(p=>{
-  const [line]=districtRoutes.find(([path])=>path.some(a=>a[0]===p[0]&&a[1]===p[1]));
+  const [line]=coachRoads.find(([path])=>path.some(a=>a[0]===p[0]&&a[1]===p[1]));
   const k=line.findIndex(a=>a[0]===p[0]&&a[1]===p[1]);
   const [x,z]=line[k-1]||p,[a,b]=line[k+1]||p,d=Math.hypot(a-x,b-z);
   return [(a-x)/d,(b-z)/d];
@@ -38,7 +40,7 @@ function network(spine,stops){
     }
     main.splice(at,0,p);
   }
-  for(const path of [main,valleyRoads[3][0],valleyRoads[4][0],townRoads[5][0].slice(0,2),...districtRoutes.map(r=>r[0])]){
+  for(const path of [main,valleyRoads[3][0],valleyRoads[4][0],townRoads[5][0].slice(0,2),...coachRoads.map(r=>r[0])]){
     for(let i=1;i<path.length;i++) link(get(path[i-1]),get(path[i]));
   }
   return function shortest(i,j){

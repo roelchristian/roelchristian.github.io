@@ -36,7 +36,7 @@ import {hillSheet,hillMask,inset} from './hillWalk.js';
 import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
 import {footShade} from './footShade.js';
-import {randomStream,treeWind,leafTile,batches,localMesh,cross,ring,tri,surface} from './mesh.js';
+import {randomStream,treeWind,leafTile,sceneBlocks,localMesh,cross,ring,tri,surface} from './mesh.js';
 import {windowLights,palacePane} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
@@ -69,7 +69,10 @@ import {COATS} from './coats.js';
 // Compact the procedural meshes once. Small contiguous runs retain their
 // world bounds, so most rooms and distant ornament never reach projection.
 function prepare({data},rigs=[],currents) {
-  const {count}=data,bytes=data.bytes.slice(0,count*20);
+  // The landscape hands off its packed buffers permanently. Shared meshes
+  // still need a private copy because current IDs overwrite vertex colours.
+  const {count,bytes:source}=data;
+  const bytes=currents && source.length===count*20 ? source : source.slice(0,count*20);
   const xyz=new Float32Array(bytes.buffer),normals=new Int8Array(bytes.buffer);
   const runs=[],sizes=new Float32Array(count/3);
   for(let start=0;start<count;start+=192) {
@@ -97,12 +100,15 @@ function prepare({data},rigs=[],currents) {
     runs.push({l,r,b,t,n,f,start,end,max});
   }
   if(rigs.length) padStud({runs},bytes);
+  return {xyz,bytes,normals,runs,sizes,bounds:enclose(runs),rigs};
+}
+function enclose(runs) {
   const bounds={l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity};
   for(const run of runs) {
     bounds.l=Math.min(bounds.l,run.l);bounds.n=Math.min(bounds.n,run.n);bounds.b=Math.min(bounds.b,run.b);
     bounds.r=Math.max(bounds.r,run.r);bounds.f=Math.max(bounds.f,run.f);bounds.t=Math.max(bounds.t,run.t);
   }
-  return {xyz,bytes,normals,runs,sizes,bounds,rigs};
+  return bounds;
 }
 const byte=x=>Math.max(0,Math.min(255,x))|0;
 const rgb=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
@@ -310,11 +316,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let fields;
   function outside() {
     if(land) return;
-    buildScene();
+    const blocks=sceneBlocks(buildScene);
     drawRoses=rosePlantings(build=>({...prepare(localMesh(build)),rose:true}));
     land=[];
-    for(const block of batches.values()) {land.push(prepare(block,[],currents));block.data=null;}
-    batches.clear();
+    for(const block of blocks) {
+      // Keep one culling and sort key for the original spatial cell.
+      // Reading its pages in order avoids coalescing the whole landscape.
+      const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
+      if(parts.length) land.push({parts,bounds:enclose(parts.map(part=>part.bounds))});
+      block.data=null;
+    }
     // Draw the palace and garden before the distant woods. Sort only once
     // so coplanar details always have the same order as the camera turns.
     const range=({bounds:v})=>Math.max(0,-v.r,v.l,-v.f,v.n);
@@ -469,6 +480,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     }
     const roomSeen=shift?viewTest([x,worldY-shift,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h)):seen;
     const exteriorSeen=seen;
+    function drawLand(cutCellar,throughGlass) {
+      for(const cell of land) if(seen(cell.bounds))
+        for(const mesh of cell.parts) draw(mesh,null,cutCellar,throughGlass);
+    }
     function draw(mesh,matrix,cutCellar=false,throughGlass=false,roomView=false) {
       const seen=projectY===worldY?exteriorSeen:roomSeen;
       if(!matrix && (!mesh.runs.length || !seen(mesh.bounds))) return;
@@ -737,7 +752,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(inPalace) {
       // Use the same park and lake behind open casements in software.
       if(throughWindow) {
-        for(const mesh of land) draw(mesh,null,false,true);
+        drawLand(false,true);
         drawRoses(x,z,throughWindow,(mesh,matrix)=>draw(mesh,matrix,false,true),true);
       }
     } else {
@@ -758,7 +773,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(!inPalace && (!enclosed || threshold)) {
       // Service thresholds share the exterior calendar with the palace windows.
       const outsideDoor=!!enclosed && !!threshold;
-      for(const mesh of land) draw(mesh,null,camera.inSee,outsideDoor);
+      drawLand(camera.inSee,outsideDoor);
       drawPonds(seen,draw);
       drawRoses(x,z,box=>seen(box) && !hidden(box),outsideDoor?
         (mesh,matrix)=>draw(mesh,matrix,false,true):draw);

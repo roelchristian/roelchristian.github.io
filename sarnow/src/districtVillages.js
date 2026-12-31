@@ -14,7 +14,7 @@ const oak=0x593d2b,stone=0x867962,cream=0xe5d8b9;
 // Slug, common name in all three editions, search forms, reach of the
 // frontages, interval between holdings, local roof palette and church type.
 const profiles=[
-  ['niedzwiedza','Niedźwiedza','Niedzwiedza Medvezha Медвежа',127,26,0x826748,0],
+  ['niedzwiedza','Niedźwiedza','Niedzwiedza Niedźwiedzia Medweża Medvezha Медвежа',127,26,0x826748,0],
   ['uniatycze','Uniatycze','Uniatychi Унятичі',174,23,0x92805b,1],
   ['nahujowice','Nahujowice','Nahuievychi Nagujowice Нагуєвичі',180,21,0x84694c,2],
   ['jasienica','Jasienica Solna','Yasenytsia Silna Ясениця-Сільна',142,28,0x695340,3],
@@ -213,8 +213,8 @@ function cross(x,y,z,h,c){
   box(x,y+h*.64,z,h*.54,.058*h,.058*h,c);
 }
 function crown(x,y,z,r,form){
-  const helm=form===5,step=form===1||form===7;
-  const h=r*(helm?.54:.78),roof=step?0x4d4033:shingles;
+  const helm=form===5||form===0,step=form===1||form===7;
+  const h=r*(form===0?.99:helm?.54:.78),roof=step?0x4d4033:shingles;
   ring(x,y,z,r,h,r,0x79573b,8);
   for(let i=0;i<8;i++){
     const a=Math.PI*(i+.5)/4;
@@ -236,7 +236,7 @@ function crown(x,y,z,r,form){
   cross(x,t+1.48,z,1.26,iron);
 }
 function church(x,y,z,w,d,form,foot){
-  const wood=[0x986b49,0x69513c,0x7d5e41,0x896145,0x966d47,0x775438,0x624934,0x624d3d][form];
+  const wood=[0xa27953,0x69513c,0x7d5e41,0x896145,0x966d47,0x775438,0x624934,0x624d3d][form];
   const central=d*.4,end=d*.3,small=d<17;
   const triple=form===3||form===2;
   // The sanctuary faces east (negative z). A skirt of shingles shades

@@ -1,4 +1,5 @@
 import {pondPath,keeperWalk} from './valleyPlan.js';
+import {forestTracks} from './medForest.js';
 import {districtRoutes} from './districtPlan.js';
 import {roadAt} from './roadFollow.js';
 import {CASTLE} from './castlePlan.js';
@@ -280,7 +281,7 @@ function buildRoads() {
   // A rider can leave the bridleway for a garden destination. Through
   // traffic favours the carriage drive, even beside a broad promenade.
   const gardenLines=new Set(garden.map(([line])=>line));
-  for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...districtRoutes,...sideRoads,...townRoads,...stationRoads]) {
+  for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...districtRoutes,...sideRoads,...townRoads,...stationRoads,...forestTracks]) {
     if(passingBays.has(points)) continue;
     const walk=gardenLines.has(points)||parkVehicle(points,width)===false;
     let last;
