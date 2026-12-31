@@ -36,7 +36,7 @@ import {hall,hallAccess} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {gardenViews,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
-import {inParterreBed} from './garden-detail.js';
+import {inParterreBed,esplanadeBlocked} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
 import {bridgeView} from './parkBridge.js';
 import {bank,channelAt,deck,streamLevel,atSluice} from './waterways.js';
@@ -139,6 +139,11 @@ function parkHeight(x,z) {
     }
   }
   park=rise(x,z,park);
+  // Rise 42 cm from the gravel apron to the palm-house forecourt.
+  if(x< -36.5 && x> -50 && z>34 && z<65) {
+    const grade=20.3+.42*clamp((-x-36.5)/10.5,0,1);
+    park+=(grade-park)*(1-fall(9,15,Math.abs(z-49.5)));
+  }
   // Plate XXX. Keep the sill and the swing of both leaves on the
   // 341.5 m bench before the carriage drive begins to climb.
   if(Math.abs(x-gateX)<20 && Math.abs(z-gateZ)<26) {
@@ -149,7 +154,7 @@ function parkHeight(x,z) {
   if(x> -205 && x< -67 && z>12 && z<122) {
     const [u,v]=fromHill(x,z);
     const r=Math.hypot(Math.max(0,Math.abs(u)-7),v+29.6);
-    park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-88,-108,x);
+    park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-97,-108,x);
   }
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=signedDistance(x,z,lake),d=scallop(distance,x,z);
@@ -350,7 +355,7 @@ export function canStand(x,z,mounted=false) {
   if(marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
-  if(inParterreBed(x,z) || inBorder(x,z)) return false;
+  if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
@@ -385,7 +390,7 @@ export const views=[
   {label:'Landing',x:-8.43,z:339.88,yaw:3.29,pitch:-.37},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
-  {label:'Orangery',x:-10,z:49.5,yaw:-Math.PI/2,pitch:.145},
+  {label:'Orangery',x:-30,z:51,yaw:Math.atan2(-24,1.5),pitch:.055},
   {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
   {label:'Kitchen court',x:43.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},

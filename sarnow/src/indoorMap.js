@@ -565,7 +565,7 @@ function shed(ctx,c,camera,inset) {
 export function indoorBounds(camera,survey) {
   const title=indoorTitle(camera,survey);
   if(!title) return null;
-  if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,x:-67,z:39,width:87,height:46};
+  if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,x:-75,z:39,width:90,height:48};
   if(camera.service) {
     if(camera.service==='mill') return {title,...millBounds};
     if(villageRooms.has(camera.service)) return {title,...villageRooms.get(camera.service).bounds};

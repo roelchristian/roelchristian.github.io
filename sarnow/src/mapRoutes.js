@@ -252,7 +252,10 @@ function buildRoads() {
   const garden=[[[[0,7.2],[0,44]],3],[[[0,59],...avenue,[-9,342]],1.6]];
   for(const sign of [-1,1]) {
     const x=sign*5.4;
-    garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[[[x,51],[sign*37,50]],2]);
+    // Keep the northern arm centred between the citrus tubs, then turn
+    // gently onto the palm-house forecourt, stopping short of its steps.
+    const arm=sign<0?[[x,51],[-29,51],[-47,49.5],[-52,49.5]]:[[x,51],[37,50]];
+    garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[arm,2]);
   }
   for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...sideRoads,...townRoads,...stationRoads]) {
     let last;

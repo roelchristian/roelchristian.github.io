@@ -106,17 +106,17 @@ export function rise(x,z,old) {
   }
 
   // Retaining terraces at the palace, covered passages and kitchens.
-  if(x>-115 && x<107 && z>-75 && z<120) {
+  if(x>-123 && x<107 && z>-75 && z<120) {
     h=bench(h,22,x,z,39,83,-65,1,7);                // service wing
     h=bench(h,22,x,z,74,89,-14,4,12);               // rectory
     h=bench(h,21.8,x,z,74,86,23,54,11);             // chapel and lime
     const bank=11+15*fade(18,63,z);
-    h=bench(h,20.72,x,z,-89,-42,17.5,82,bank);     // glasshouses
+    h=bench(h,20.72,x,z,-97,-42,17.5,82,bank);     // glasshouses
     h=bench(h,20.72,x,z,40,68,18,66,7);             // rose garden
     h=bench(h,22,x,z,-34,34,-63,0,9);               // open entrance court
     const platform=22-1.28*fade(0,13,z);
     h=bench(h,platform,x,z,-44,44,-51,87.5,18);
-    h=bench(h,21.43,x,z,-65,-51,-5,11,6.5);        // gardener
+    h=bench(h,21.43,x,z,-73,-59,-5,11,6.5);        // gardener
     // Retain the landing under the extended stair and grade the gravel to the parterre.
     if(z>13.5) {
       const garden=z>=20.5?20.3:20.72-.42*Math.max(0,z-westFoot)/(20.5-westFoot);
@@ -129,8 +129,8 @@ export function rise(x,z,old) {
   const hill=Math.hypot(x+130,z-111.3);
   if(hill<62) {
     // Keep the glasshouse foundations clear of the hollow by the lake
-    // house. The shortest bank between these terraces is only 20 m.
-    const upper=Math.hypot(Math.max(0,-88-x),Math.max(0,z-82));
+    // house. The shortest bank between these terraces is now about 13 m.
+    const upper=Math.hypot(Math.max(0,-97-x),Math.max(0,z-82));
     const lower=Math.max(0,hill-31);
     const grade=15.24+5.48*lower/(upper+lower);
     const park=15.24+(h-15.24)*fade(31,56,hill);

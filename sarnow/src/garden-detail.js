@@ -396,22 +396,132 @@ export function citrus(x,y,z,face,rng,winter=false) {
   citrusCrown(x,h,z,1,false,winter?107:93);
 }
 
+// The fountain and palm-house doors are 1.5 m out of register. A very
+// shallow reverse curve meets each at right angles. The last four courses
+// flare into the marble-framed, 18 by 7 metre forecourt.
+const approach=Array.from({length:21},(_,i)=>{
+  // A transverse joint falls at the edge of the gravel platform.
+  const run=i<=8?7.5*i/8:7.5+10.5*(i-8)/12;
+  const t=run/18;
+  return [-29-run,51-1.5*t*t*(3-2*t),2.75+1.45*Math.max(0,(i-16)/4)**2];
+});
+const verge=s=>approach.map(([x,z,w])=>[x,z+s*w]);
+export const esplanadeOutline=[...verge(-1),[-47,40.5],[-54,40.5],[-54,58.5],[-47,58.5],
+  ...verge(1).reverse(),verge(-1)[0]];
+export const esplanadeUrns=[[-48.25,44.1],[-48.25,54.9]];
+export const esplanadeSeats=[[-50.5,41.45],[-50.5,57.55]];
+export const esplanadeYews=esplanadeSeats.flatMap(([x,z])=>
+  [-1,1].map(s=>[x+.73*s,z+Math.sign(z-49.5)*1.42]));
+export function esplanadeBlocked(x,z) {
+  if(x< -53 || x> -47 || z<38 || z>61) return false;
+  return esplanadeSeats.some(([a,b])=>Math.abs(x-a)<1.4 && Math.abs(z-b)<.57)
+    || esplanadeYews.some(([a,b])=>(x-a)**2+(z-b)**2<1.08)
+    || esplanadeUrns.some(([a,b])=>(x-a)**2+(z-b)**2<1.17);
+}
+
+function esplanade(terrain,lift) {
+  const y=terrain(-50.5,49.5)+lift;
+  const rng=randomStream(49173);
+  // Mortar on a low stone footing closes the joints even at grazing angles.
+  // Map u along the course and v across it, both in metres.
+  function course([x,z,w],[X,Z,W],court,i) {
+    const width=Math.min(w,W),edge=width-.27;
+    const base=terrain(x,z)+lift,rise=terrain(X,Z)+lift-base;
+    const p=(u,v,h=0)=>[x+(X-x)*u,base+rise*u+h,z+(Z-z)*u+v*(w+(W-w)*u)/width];
+    surface(16);
+    quad(p(0,-width,-.009),p(1,-width,-.009),p(1,width,-.009),p(0,width,-.009),0x938976);
+    for(const s of [-1,1]) {
+      const v=s*width;
+      quad(p(0,v,-.1),p(1,v,-.1),p(1,v),p(0,v),0xb3a48a);
+    }
+    function flag(a,b,col,stone) {
+      if(b<a) [a,b]=[b,a];
+      surface(stone);
+      quad(p(.006,a+.006),p(.994,a+.006),p(.994,b-.006),p(.006,b-.006),col);
+    }
+    for(const s of [-1,1]) {
+      flag(s*edge,s*(edge+.062),0x8c897d,67);
+      flag(s*(edge+.062),s*width,0xe6e1d4,67);
+    }
+    const n=court?16:5;
+    let a=-edge;
+    for(let j=1;j<=n;j++) {
+      const b=j===n?edge:-edge+(2*edge*j/n)+(court?0:.105*(i%2?1:-1)+.095*(rng()-.5));
+      const panel=court && (j===4 || j===13) && (i===2 || i===5);
+      flag(a,b,tint(panel?0xaaa699:0xd1c6b2,.956+.085*rng()),panel?67:16);
+      if(panel) {
+        surface(67);
+        const m=(a+b)/2;
+        quad(p(.12,m,.004),p(.5,m-.33,.004),p(.88,m,.004),p(.5,m+.33,.004),0xe4ded1);
+      }
+      a=b;
+    }
+  }
+  for(let i=1;i<approach.length;i++) course(approach[i-1],approach[i],false,i);
+  const row=i=>[-47-i*7/8,49.5,9];
+  for(let i=0;i<8;i++) course(row(i),row(i+1),true,i);
+  for(const s of [-1,1]) {
+    const z=49.5+s*6.6;
+    surface(16);
+    box(-47,y-.087,z,.021,.085,4.8,0xb5a992);
+    box(-54,y-.087,z,.021,.085,4.8,0xb5a992);
+  }
+  // A low edging of alyssum outside the flagstones, interrupted at
+  // the tub stands. The two grassy verges remain open towards the lake.
+  for(const s of [-1,1]) for(let i=11;i<=16;i++) {
+    const [x,z,w]=approach[i], [a,b,c]=approach[i+1];
+    for(let j=0;j<3;j++) {
+      const u=(j+rng())/3, X=x+(a-x)*u, Z=z+(b-z)*u+s*(w+(c-w)*u+.34+.11*rng());
+      if(Math.abs(X-approach[11][0])<.77 || Math.abs(X-approach[16][0])<.77) continue;
+      ribbon(X,Z,terrain(X,Z)-.21,0xeee8d5,rng);
+    }
+  }
+  for(const [x,z] of esplanadeSeats) {
+    surface(16);
+    for(const s of [-1,1]) {
+      const a=x+s*.78;
+      box(a,y,z,.36,.07,.51,0xbeb19a);
+      box(a,y+.07,z,.24,.24,.37,0xd0c6af);
+      box(a,y+.31,z,.31,.064,.48,0xccc2ae);
+    }
+    surface(67);
+    box(x,y+.374,z,2.3,.094,.58,0xdcd7c9);
+    box(x,y+.468,z,2.26,.02,.54,0xe4dfd3);
+  }
+  for(const [x,z] of esplanadeYews) {
+    surface(36);
+    ring(x,y-.079,z,.71,.094,.74,0x5a4936,16);
+    surface(0);
+    ring(x,y,z,.107,.48,.08,0x51462f,7);
+    yew(x,y,z);
+  }
+  for(const [x,z] of esplanadeUrns) gardenVase(x,y-.09,z,rng);
+}
+
 export function buildParterre(y,trees,terrain,finish=.051) {
   for(const sx of [-1,1]) {
     // Seed the two sides independently.
     const rng=randomStream(sx<0?189505:4185125534);
     for(const sz of [-1,1]) quarter(sx,sz,y,trees,rng);
     for(let i=0;i<12;i++) {
-      const x=sx*33.36,z=16.55+i*5.97;
+      // Turn four of the existing 24 summer tubs up the new walk.
+      // Keep the corresponding winter places in the galleries unchanged.
+      let x=sx*33.36,z=16.55+i*5.97;
+      if(sx<0 && i>=4 && i<=7) {
+        const [a,b]=approach[i===4 || i===7?11:16];
+        x=a;
+        z=b+(i<6?-3.79:3.79);
+      }
       trees.push([x,z,.77]);
       surface(16);
-      ring(x,terrain(x,z)+finish,z,.59,.047,.57,0xc3ae8d,12);
+      ring(x,terrain(x,z)-.018,z,.59,finish+.065,.57,0xc3ae8d,12);
       citrus(x,terrain(x,z)+finish+.047,z,-sx,rng);
     }
   }
   for(const sx of [-1,1]) for(const sz of [-1,1]) embroidery(sx,sz,y);
   const flowers=randomStream(19041);
   for(const [x,z] of urnCentres) gardenVase(x,y,z,flowers);
+  esplanade(terrain,finish+.016);
   buildBorders(terrain);
   surface(0);
 }

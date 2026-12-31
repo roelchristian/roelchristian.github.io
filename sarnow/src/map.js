@@ -34,12 +34,12 @@ import {placeName,indoorMap,indoorBounds,indoorTitle,mapFloors,palaceRoom} from 
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
-import {gardenViews,glassRoom,yardKinds} from './glassPlan.js';
+import {gardenViews,glassRoom,yardKinds,palm as palmHouse,houses as gardenHouses} from './glassPlan.js';
 import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {roseCorners,roseSeats} from './roseWalk.js';
-import {parterreOutline,parterreScroll,urnCentres} from './garden-detail.js';
+import {parterreOutline,parterreScroll,urnCentres,esplanadeOutline,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {bridges} from './waterways.js';
 import {drawWater,drawBridges} from './mapWater.js';
@@ -47,7 +47,7 @@ import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
-import {roadMaterial,finish,gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {roadMaterial,finish,gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -89,7 +89,8 @@ export const areas={
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
-const sites={[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[-49,49.5],'Lake house':[-130,119],
+const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
+const sites={[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':[-130,119],
   [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -174,7 +175,7 @@ export function matches(query) {
     }
     const area=region(i);
     const names=[...labels,...(placeText[landmarks[i]]??[]),
-      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,i===6?'orangerie':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
+      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
@@ -1047,6 +1048,12 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if(detail && scale>1.25) for(const side of [-1,1])
       line(parterreScroll(sx,sz,side),hedge,.35,hedge);
   }
+  if(scale>.2) line(esplanadeOutline,stone,.72,colours().deck);
+  if(scale>2.5) {
+    for(const [x,z] of esplanadeYews) ellipse(x,z,.82,.82,hedge,ink,.4);
+    for(const [x,z] of esplanadeSeats) line([[x-1.15,z],[x+1.15,z]],ink,.52*scale);
+    for(const [x,z] of esplanadeUrns) ellipse(x,z,.62,.62,gravel,stone,.75);
+  }
   if(scale>.65) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);
   if(scale>.65) ellipse(0,51,apronRadius,apronRadius,gravel,stone,.6);
   ellipse(0,51,fountainRadius,fountainRadius,water,lakeInk);
@@ -1067,7 +1074,6 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   if(detail) for(const [a,b,c,d] of rectoryHedges) line([[a,b],[c,d]],hedge,detail?1.35:.7);
   for(const outline of [chapel,porch,sacristy,rectory]) line(outline,ink,.72,roof);
   if(detail) for(const [x,z] of roses) ellipse(x,z,2.9,2.9,rose,stone,.6);
-  if(!building?.garden) for(const [x,z] of housesUnderGlass) rect(x-3.5,z-9,7,18,glass);
   for(const [name,x,z,a,b] of buildings) {
     if(building?.garden && yardKinds.includes(name)) continue;
     rect(x-a/2,z-b/2,a,b,['shed','coach','stable','carriage'].includes(name)?wall:roof);
@@ -1096,10 +1102,8 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     }
   }
   for(const [x,z,a,b] of crossings) rect(x-a/2,z-b/2,a,b,stone);
-  if(!building?.garden) {
-    rect(-61,17.5,13,64,glass);
-    rect(-62,41.5,16,16,glass);
-  }
+  if(!building?.garden) for(const {x,z,w,d} of glasshouses)
+    rect(x-w/2,z-d/2,w,d,glass);
   const hillRect=(a,b,u,v,fill)=>line([[a,b],[u,b],[u,v],[a,v]].map(p=>toHill(...p)),ink,.64,fill);
   hillRect(-25.5,10.4,25.5,15.2,gravel);
   hillRect(-25.5,-10.4,25.5,10.4,roof);

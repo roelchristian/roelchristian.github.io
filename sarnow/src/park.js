@@ -126,7 +126,12 @@ function meadow() {
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
     // Follow the bank between the gardener’s threshold and the gallery.
-    if(u> -68 && u< -48 && v> -8 && v<21) return true;
+    if(u> -76 && u< -56 && v> -8 && v<21) return true;
+    // Follow the rise beneath the esplanade and the new lip of the
+    // terrace above the Seehaus, where the forcing houses end.
+    if((u> -52 && u< -32 && v>36 && v<64) ||
+       (u> -104 && u< -92 && v>12 && v<88) ||
+       (u> -96 && u< -72 && v>76 && v<88)) return true;
     // Resolve the short changes of grade beside the rose gates and
     // the arc off the terrace without refining the wider estate.
     if((u>37 && u<74 && v>1 && v<22) ||

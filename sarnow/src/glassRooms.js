@@ -3,7 +3,7 @@ import {yardWall,yardHead,gardenWalk} from './estateJoinery.js';
 // The two galleries share the collection with the summer parterre.
 // The internal arrangement of the working houses is conjectural.
 import {box,quad,tri,ring,TAU,surface,tint,randomStream} from './mesh.js';
-import {houses,walls,doors,fittings,yardKinds} from './glassPlan.js';
+import {houses,walls,doors,fittings,yardKinds,palm} from './glassPlan.js';
 import {citrus} from './garden-detail.js';
 const iron=0x29463f,verdigris=0x65867b,brass=0xc39a52,oak=0x96633e,shadow=0x5b402d;
 const stone=0xceb994,clay=0xae5f42,cream=0xf5e4c5,coal=0x282a2b;
@@ -178,7 +178,7 @@ function broadLeafClump(p,angle,scale,rand) {
 }
 
 function collectionBed(b,y) {
-  const {x,z,variant}=b,dx=Math.sign(-54-x),dz=Math.sign(49.5-z);
+  const {x,z,variant}=b,dx=Math.sign(palm.x-x),dz=Math.sign(palm.z-z);
   const rng=randomStream(Math.round(z*881+x*51));
   for(const k of [-1,1]) {
     const p=[x+dx*(k<0?1.08:-.97),y+.463,z+dz*(k<0?-.92:1.18)];
@@ -213,7 +213,7 @@ function collectionFinish(b,y) {
       for(let j=0;j<3;j++) fern(p,a-.85+j*.91,.48+.43*rng(),tint(0x639448,.64+.49*rng()));
     }
     // Old petiole bases form overlapping diamonds on the lower stem.
-    const h=variant?7.65+.27*sin(z):5.51+.37*cos(x),a=Math.atan2(49.5-z,-54-x);
+    const h=variant?7.65+.27*sin(z):5.51+.37*cos(x),a=Math.atan2(palm.z-z,palm.x-x);
     for(let j=1;j<14;j++) for(let i=0;i<11;i++) {
       const t=j*.029,phi=(i+j*.5)*TAU/11;
       const q=(v,du,r)=>{
@@ -254,7 +254,7 @@ function collectionFinish(b,y) {
 }
 
 function palmBed({x,z,w,d,variant},y,rand) {
-  const a0=Math.atan2(49.5-z,-54-x),h=variant?7.65+.27*sin(z):5.51+.37*cos(x);
+  const a0=Math.atan2(palm.z-z,palm.x-x),h=variant?7.65+.27*sin(z):5.51+.37*cos(x);
   box(x,y,z,w,.39,d,stone);
   box(x,y+.073,z,w+.04,.084,d+.04,0x9c886c);
   box(x,y+.32,z,w+.07,.13,d+.07,cream);
@@ -337,13 +337,13 @@ function summerPot(x,y,z,rand) {
   pot(x,y+.22,z,.47);
   const base=[x,y+.88,z];
   for(let i=0;i<3;i++) rosette(point(base,i*2.1,.17,.085*i),.53+.21*rand(),rand);
-  if(Math.abs(z-49.5)%7>3) {
+  if(Math.abs(z-palm.z)%7>3) {
     for(let i=0;i<5;i++) {
       const p=point(base,i*2.4,.31,.71+.26*rand());
       rod(base,p,.016,0x42623b);
       for(let j=0;j<15;j++) {
         const a=j*2.4,b=point(p,a,.123,.107*sin(j*4.1));
-        const c=tint(x< -54?0xe7b9ba:0xd8d2eb,.84+.22*rand());
+        const c=tint(x<palm.x?0xe7b9ba:0xd8d2eb,.84+.22*rand());
         for(let k=0;k<4;k++) tri(b,point(b,k*1.57,.069,.04,.046),point(b,k*1.57,.069,.04,-.046),c);
       }
     }
@@ -1020,7 +1020,7 @@ export function buildGardenRooms(terrain) {
   structure(terrain);
   const home=houses.find(s=>s.key==='gardener');
   cottage(home,terrain(home.x,home.z));
-  gardenWalk(houses.find(s=>s.key==='gardener'),houses.find(s=>s.key==='wing' && s.z<49.5),terrain);
+  gardenWalk(houses.find(s=>s.key==='gardener'),houses.find(s=>s.key==='wing' && s.z<palm.z),terrain);
   for(const b of fittings) {
     const {kind,x,z,w,d,site:s}=b;
     const y=terrain(s.x,s.z)+s.lift+.008;

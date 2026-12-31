@@ -1,13 +1,13 @@
 // The south elevation on XXIII. The wings have eight arched lights apiece.
 // Dimensions are in metres above the garden walk, +x towards the parterre.
 import {box,quad,tri,ring,TAU,surface,tint,randomStream} from './mesh.js';
-import {houses,walls,doors} from './glassPlan.js';
+import {houses,walls,doors,palm} from './glassPlan.js';
 import {buildGardenRooms,gardenCloseWork} from './glassRooms.js';
 import {terrain} from './estate.js';
 
 const iron=0x27453f, sage=0x698478, bronze=0x797256, gold=0xb99a5a;
 const stone=0xd9cdb6, light=0xece5d2, base=0xb0a38c;
-const cx=-54, cz=49.5;
+const {x:cx,z:cz}=palm;
 
 // Local u follows the wall, v measures relief towards the viewer.
 function wall(x,y,z,angle) {
@@ -174,7 +174,7 @@ function domeFrame(y) {
 }
 
 function gallery(y,side,rand) {
-  const x=-54.5,z=cz+side*20;
+  const x=cx-.5,z=cz+side*20;
   for(const k of [-1,1]) {
     box(x+k*6.5,y+5.63,z,.36,.19,24.2,sage);
     box(x+k*6.5,y+5.82,z,.48,.1,24.24,iron);

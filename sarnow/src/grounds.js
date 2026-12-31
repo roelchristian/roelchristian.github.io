@@ -77,14 +77,21 @@ walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4
 // Coal carts reach the stokehouse from the east, away from the garden path.
 // The stable lane and the coal lane share a single junction on the drive.
 const coalLane=walk(3.5,[serviceTurn,[-92,-149],
-  ...[[1120,473],[983,465],[819,444],[678,497],[667,546]].map(fromPlate)],true);
+  ...[[1120,473],[983,465],[819,444]].map(fromPlate),[-103,11],[-92,17],[-91.3,27.5]],true);
 const gardenTurn=coalLane.find(([,z])=>z>=-144);
-walk(2,[gardenTurn,[-75,-138],...[[1124,687],[950,682],[782,551],[719,535]].map(fromPlate)],true);
-road(1.75,[[720,535],[714,508],[457,508],[457,970],[712,970],[721,965],[721,946]],false);
-road(1.8,[[719,535],[718,706],[457,706]],false);
-road(1.6,[[718,678],[750,678],[750,657]],false);
-road(1.6,[[457,566],[638,566]],false);
-road(1.6,[[586,684],[586,719]],false);
+// Shift the nursery lanes with the ranges. Keep the outer park junctions fixed.
+const nursery=point=>{const [x,z]=fromPlate(point);return [x-8,z];};
+walk(2,[gardenTurn,[-75,-138],...[[1124,687],[950,682]].map(fromPlate),
+  ...[[782,551],[719,535]].map(nursery)],true);
+walk(1.75,[...[[719,535],[714,508],[457,508]].map(nursery),...[[457,970],[712,970],[721,965],[721,946]].map(fromPlate)]);
+walk(1.8,[nursery([719,535]),fromPlate([718,706]),fromPlate([457,706])]);
+walk(1.6,[[-66,12],[-66,10.25]]);
+walk(1.6,[[-85.1,85.39],[-85.1,38],[-91.3,36],[-91.3,27.5]]);
+for(const s of [-1,1]) {
+  const edge=49.5+s*9;
+  walk(1.6,[[-50,s<0?12:85.39],[-50,edge+6*s],[-52.8,edge+3*s],[-52.8,edge]],true);
+}
+walk(1.6,[[-72.3,12],[-72.3,85.39]]);
 // The transverse walk skirts the longer garden flight, then returns to
 // the line on XVIII alongside the peony borders.
 walk(1.6,[fromPlate([719,706]),fromPlate([711,717]),[-18,14.05],[-9,17.2],
@@ -92,7 +99,7 @@ walk(1.6,[fromPlate([719,706]),fromPlate([711,717]),[-18,14.05],[-9,17.2],
 // The terrace walk past the west end of the glass and the older park walk.
 walk(2.25,[[457,699],[426,627],[369,579],[376,537]].map(fromPlate)
   .concat([toHill(31,12.8),toHill(25.5,12.8),toHill(8,14.08),toHill(0,13.82),toHill(-13.3,13.82)]),true);
-road(1.85,[[457,508],[449,457],[403,341],[398,334]]);
+walk(1.85,[nursery([457,508]),...[[449,457],[403,341],[398,334]].map(fromPlate)],true);
 road(1.95,[[327,392],[285,396],[239,429]]);
 // Start at the grove fork on XVI, where the lower park walk takes over.
 // Meet the formal avenue once, leaving the intervening lawn uncut.
@@ -159,9 +166,9 @@ export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,vill
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
-  ['gardener',-58,3.25,11,14,5.2,4],
-  ['stove',-75.6,26,12,15,4.4,4],
-  ['store',-87,32.2,4,5.6,3.3,2],
+  ['gardener',-66,3.25,11,14,5.2,4],
+  ['stove',-83.6,26,12,15,4.4,4],
+  ['store',-95,32.2,4,5.6,3.3,2],
   ['kitchen',58.5,-33,13,28,5.05,7],
   ['annexe',70,-59,22,10,6.85,5],
   ['office',36.7,-93.3,7,19,4.55,5],
@@ -173,7 +180,7 @@ export const buildings=[
   ['coach',119,-135,19,44,4.9,3]
 ];
 export const housesUnderGlass=[];
-for(const x of [-84.25,-70.3]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
+for(const x of [-92.25,-78.3]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
 
 // Walls are split at doors and wickets. Omit tiny decorative piers from the plan.
 export const walls=[...farmWalls,...latinWalls];
