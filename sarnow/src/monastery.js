@@ -15,8 +15,8 @@ function wall(x,z,w,d,h,c=timber,material=61) {
 }
 function post(x,z,w,h,c=dark) { posts.push({x,z,w,h,c}); }
 for(const s of signs) {
-  wall(0,s*41,.64,76,1.82,stone,16);
-  wall(-59,s*79,118,.64,1.82,stone,16);
+  wall(0,s*41,.64,76,1.82,stone,51);
+  wall(-59,s*79,118,.64,1.82,stone,51);
   wall(0,s*3,.95,.95,3.69,lime,16);
   obstacles.push({x:-1.25,z:s*2.67,w:2.5,d:.12},{x:6,z:s*8,w:4.4,d:.2});
   // Nave, west doorway, carved gallery columns, benches.
@@ -26,12 +26,12 @@ for(const s of signs) {
   for(const x of [1.7,4.98]) post(nave+s*x,11.88,.25,2.72);
   for(const z of [8,5.4]) post(nave+s*4.98,z,.24,2.72);
 }
-wall(-118,0,.64,158,1.82,stone,16);
+wall(-118,0,.64,158,1.82,stone,51);
 wall(nave,-6.88,8.6,4.25,6.95,dark);
 wall(nave,-2.67,1.12,.79,1.05,dark);
-wall(-17,15,5.9,5.9,5.6,dark,17);
+wall(-17,15,5.9,5.9,5.6,0x796049,52);
 const ranges=[[-88,0,8,40],[-70,-16,28,8],[-70,16,28,8],[-96,55,12,31],[-69,66,26,9]];
-for(const [x,z,w,d] of ranges) wall(x,z,w,d,3.24,x===-96?timber:lime,x===-96?17:16);
+for(const [x,z,w,d] of ranges) wall(x,z,w,d,3.24,x===-96?timber:lime,x===-96?52:50);
 for(const s of signs) for(let i=0;i<7;i++) {
   post(-81+4*i,s*9,.24,2.66);
   post(-81,1.8*s*(i+1),.19,2.66);
@@ -137,6 +137,7 @@ function church(y,detail) {
   } else {
     surface(61);
     for(const s of signs) {
+      surface(61);
       // Raised seat boards and a narrow moulding along the bench backs.
       block(1,.44,s*3.72,7.11,.087,.67,0x9b704b);
       block(1,.94,s*3.89,7.13,.078,.59,0x785135);
@@ -147,17 +148,30 @@ function church(y,detail) {
         const c=tint(timber,.77+.21*Math.cos(i*3.3));
         for(const u of [-8.84,8.84])
           block(u,h,s*4.41,i%2?.32:1.03,.249,i%2?.84:.32,c);
-        if(h<3.05 || h>5.1) {
-          const at=(u,t)=>p(u,t,s*4.548);
-          quad(at(-8.73,h),at(8.73,h),at(8.73,h+.019),at(-8.73,h+.019),dark);
-        }
+        // Hewn faces stand just proud of the continuous wall. Leave
+        // the rebate in shadow and bevel the lower edge of each course.
+        const spans=h+.261>4.06 && h<5.94
+          ?[[-8.73,-4.7],[-3.3,.9],[2.3,5.1],[6.5,8.73]]:[[-8.73,8.73]];
+        const depth=.016+.006*Math.sin(i*7+s);
+        const log=(face,a,b)=>{
+          const v=face(a,h+.039,depth),w=face(b,h+.039,depth);
+          quad(face(a,h+.014,.002),face(b,h+.014,.002),w,v,tint(c,.76));
+          quad(v,w,face(b,h+.261,depth),face(a,h+.261,depth),
+            tint(0x886347,.91+.085*Math.sin(i*2.3+s)+.025*Math.cos(i*7)));
+        };
+        for(const [a,b] of spans) log((u,t,r)=>p(u,t,s*(4.54+r)),a,b);
+        for(const [a,b] of spans) if(a<4.3) log((u,t,r)=>p(u,t,s*(4.22-r)),a,Math.min(b,4.3));
+        log((v,t,r)=>p(-9.035-r,t,s*v),h<2.4?1.14:0,4.27);
+        log((v,t,r)=>p(9.005+r,t,s*v),0,4.27);
       }
       for(const u of [-4,1.6,5.8]) {
-        block(u,3.11,s*4.65,1.61,.1,.34,dark);
-        block(u,5.05,s*4.63,1.58,.11,.26,timber);
+        block(u,3.98,s*4.65,1.61,.1,.34,dark);
+        block(u,5.93,s*4.63,1.58,.11,.26,timber);
       }
       // Oak leaves folded back against the jambs. Wrought strap hinges.
+      surface(52);
       for(let i=0;i<5;i++) block(-9.13-i*.196,.12,s*1.059,.182,2.2,.035,tint(timber,.88+.05*i));
+      surface(18);
       for(const h of [.44,1.94]) block(-9.45,h,s*1.033,.8,.065,.033,0x39332b);
       // Beaded doors, inset fields and turned bases of the icon screen.
       for(const v of [.045,.722]) block(4.276,.18,s*v,.058,2.64,.047,gold);
@@ -165,11 +179,13 @@ function church(y,detail) {
       for(const h of [.59,2.47]) rosette(f,4.23,h,s*.38,.19,8);
       for(const v of [.88,2.43,3.95]) for(const h of [1,2.8])
         ring(...p(4.24,h,s*v),.143,.14,.113,bronze,8);
+      surface(61);
       for(let i=0;i<12;i++) {
         const v=s*(.21+.421*i);
         block(-11.89,2.34,v,.67,.26,.115,dark);
       }
       // Four helically cut gallery supports.
+      surface(52);
       for(const v of [1.7,4.98]) {
         const pt=(a,t)=>p(-11.88+.19*Math.sin(a+11*t),.16+2.37*t,s*v+.19*Math.cos(a+11*t));
         for(let i=0;i<22;i++) for(let j=0;j<4;j++) {
@@ -182,6 +198,7 @@ function church(y,detail) {
         const v=s*(i+.5)*.252;
         block(-12.202,2.91,v,.046,.96,.235,tint(timber,.88+.13*Math.sin(i*17)));
       }
+      surface(61);
       for(const u of [-4,1.6,5.8]) for(const v of [4.6,4.15]) for(const k of [-1,1]) {
         block(u+.32*k,4.11,s*v,.031,1.81,.08,lime);
         block(u,5+.45*k,s*v,1.25,.031,.08,lime);
@@ -211,14 +228,24 @@ export function buildMonastery(m,y,detailed=false) {
   };
   if(!detailed) {
     for(const {x,z,w,d,h,c,material} of solids) {
-      surface(material);
+      surface(material,material===50?Math.round((y+12)*2):0);
       b(x,-.09,z,w,h+.09,d,c);
       if(h===1.82) {
-        surface(42);
-        b(x,h,z,w+.24,.16,d+.24,roof);
+        // Fieldstone footing, recessed eaves and two slopes of split shingles.
+        b(x,-.08,z,w+.085,.43,d+.085,0x827965);
+        surface(61);
+        b(x,h-.095,z,w+.12,.105,d+.12,0x514435);
+        const length=x===0?d-.12:d+.35;
+        b(x,h,z,w+.35,.064,length,roof);
+        cap(x,h+.064,z,w+.35,length,.23);
+      } else if(material===50 || material===52) {
+        surface(51);
+        b(x,-.06,z,w+.065,.39,d+.065,0x95856b);
+        surface(61);
+        b(x,h-.2,z,w+.14,.17,d+.14,dark);
       }
     }
-    surface(61);
+    surface(52);
     for(const {x,z,w,h,c} of posts) if(h) b(x,0,z,w,h,w,c);
     // Curb around an open shaft. Only the masonry obstructs the walk.
     surface(16);
@@ -236,12 +263,15 @@ export function buildMonastery(m,y,detailed=false) {
     // Entrance, open leaves, tie rail outside the precinct.
     b(0,3.55,0,.6,.44,6.82,dark);
     cap(0,3.99,0,2.7,8.4,1.51);
+    surface(52);
     b(0,5.28,0,.093,1.18,.093,dark);
     b(0,6,0,.093,.09,.67,dark);
     for(const s of signs) {
+      surface(52);
       b(-1.25,.12,s*2.67,2.5,2.07,.12,timber);
       b(4,0,s*8,.21,1.22,.21,dark);
       b(8,0,s*8,.21,1.22,.21,dark);
+      surface(61);
       b(6,.96,s*8,4.4,.17,.16,timber);
     }
     surface(5);
@@ -303,27 +333,50 @@ export function buildMonastery(m,y,detailed=false) {
       ring(...p(-108,3.02,37+i*7),2.08,2,0,0xc2a572,8);
     }
   } else {
+    // Darker individual stones below the drip line. Vary the exposed
+    // faces on each side without introducing a second solid wall.
+    const wear=randomStream(1843);
+    surface(51);
+    for(const {x,z,w,d,h} of solids) if(h===1.82) {
+      const along=w>d,L=Math.max(w,d)/2;
+      for(const side of signs) for(let u=-L+.55;u<L-.6;u+=.78+wear()*2.65) {
+        const foot=wear()<.48, v=side*(foot?.369:.328);
+        const face=(a,t)=>along?p(x+u+a,t,z+v):p(x+v,t,z+u+a);
+        const low=foot?.035+wear()*.12:.4+wear()*1.1;
+        const r=.09+wear()*.16, top=low+.09+wear()*.09;
+        quad(face(-r,low),face(r,low+.012),face(r*.84,top),face(-r*.77,top-.017),
+          tint(foot?0x837a66:stone,.79+.27*wear()));
+      }
+    }
     for(const s of signs) {
+      surface(52);
       for(const x of [-.43,-2.23]) b(x,.19,s*2.67,.13,2,.17,dark);
+      surface(61);
       for(const h of [.37,1.77]) b(-1.25,h,s*2.67,2.48,.14,.17,dark);
       surface(61);
       for(const a of signs) {
         const face=(u,h,v)=>a===1?p(-17+u,h,15+s*v):p(-17+s*v,h,15+u);
         const rail=(u,h,v,w,t,d,c)=>box(...face(u,h,v),a===1?w:d,t,a===1?d:w,c);
+        surface(52);
         for(let i=-9;i<=9;i++) rail(i*.31,.21,2.96,.046,5.35,.083,tint(timber,.72+.17*Math.cos(i*13)));
+        surface(61);
         for(const h of [.16,2.66,5.37]) rail(0,h,2.99,6.15,.18,.18,dark);
         for(const k of signs) {
           quad(face(k*2.29,7,2.32),face(k*2.29,7.31,2.32),
             face(k*.92,8.71,2.32),face(k*.61,8.71,2.32),timber);
         }
       }
+      surface(52);
       for(let i=0;i<11;i++) b(-.55-i*.182,.15,s*2.595,.17,2.02,.034,tint(timber,.89+.14*Math.sin(i*7)));
+      surface(18);
       for(const h of [.4,1.8]) {
         b(-1.12,h,s*2.562,1.63,.098,.049,0x403d36);
         for(const x of [-.53,-1,-1.67]) b(x,h+.028,s*2.528,.046,.046,.034,bronze);
       }
+      surface(16);
       b(-70,.84,s*.767,1.86,.095,.32,lime);
       b(-70+s*.767,.84,0,.32,.095,1.22,lime);
+      surface(61);
       // A continuous wall plate ties the open bays together.
       b(-69,2.51,s*9,25.5,.19,.22,dark);
       b(-81,2.51,s*4.54,.22,.19,9.08,dark);
