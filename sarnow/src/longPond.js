@@ -2,14 +2,30 @@
 // south of the midpoint. The upstream reach shelves into a reed bed.
 export const longIndex=7, spill=54.25;
 export const keeper=[1858,-313,5.4,3.8];
-export function spine(x) {
-  const t=Math.max(-1,Math.min(1,(x-1910)/150));
-  return -371+32*t+15*Math.sin(4.7*t);
+// Independent bank offsets in metres. The far bank opens into two
+// sheltered bays, the near point projects obliquely across the narrows.
+// Sample once at metre intervals for the terrain and collision queries.
+const offsets=[
+  [1760,0,0],[1773,-2,1],[1784,2,-2],[1797,-6,0],[1811,-2,-2],
+  [1822,1,2],[1837,-5,0],[1844,-3,-1],[1860,1,0],[1875,-5,3],
+  [1886,-1,1],[1899,3,5],[1910,-3,3],[1917,-1,-1],[1926,-5,-4],
+  [1939,2,-5],[1956,-6,1],[1968,-2,0],[1983,4,-6],[1998,1,1],
+  [2011,-4,5],[2023,2,1],[2034,4,-3],[2046,-4,3],[2060,0,0]
+];
+const profiles=Array.from({length:301},(_,i)=>{
+  const x=1760+i,t=(x-1910)/150;
+  const j=Math.max(1,offsets.findIndex(row=>row[0]>=x));
+  const a=offsets[j-1],b=offsets[j],u=(x-a[0])/(b[0]-a[0]),f=u*u*(3-2*u);
+  const left=a[1]+f*(b[1]-a[1]),right=a[2]+f*(b[2]-a[2]);
+  return [-371+32*t+15*Math.sin(4.7*t)+(left+right)/2,
+    28+4*Math.sin(8*t+2.4)+1.3*Math.cos(17*t)-21.4*Math.exp(-(((t-.05)/.113)**2))+(right-left)/2];
+});
+function profile(x,k) {
+  const t=Math.max(0,Math.min(300,x-1760)),i=Math.min(299,Math.floor(t));
+  return profiles[i][k]+(t-i)*(profiles[i+1][k]-profiles[i][k]);
 }
-function half(x) {
-  const t=(x-1910)/150;
-  return 28+4*Math.sin(8*t+2.4)+1.3*Math.cos(17*t)-21.4*Math.exp(-(((t-.05)/.113)**2));
-}
+export const spine=x=>profile(x,0);
+const half=x=>profile(x,1);
 export function section(x) {
   const u=(x-1940)/150;
   // Invert the longitudinal warp without cancellation at the deepest point.
@@ -22,8 +38,8 @@ export function longRadius(x,z) {
   return Math.hypot(2*u/(1+Math.sqrt(1-.8*u)),(z-spine(x))/half(x));
 }
 export function longOutline(size,scale) {
-  return Array.from({length:144},(_,j)=>{
-    const t=j*Math.PI/72,u=size*Math.cos(t)*(1-(scale-1)*.91*Math.cos(t)**6),x=1940+150*u-30*u*u;
+  return Array.from({length:240},(_,j)=>{
+    const t=j*Math.PI/120,u=size*Math.cos(t)*(1-(scale-1)*.91*Math.cos(t)**6),x=1940+150*u-30*u*u;
     return [x,spine(x)+size*Math.sin(t)*half(x)];
   });
 }
