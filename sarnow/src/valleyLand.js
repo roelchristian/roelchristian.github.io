@@ -44,7 +44,9 @@ function clearance() {
   for(const [x,z,w,d] of villageLots) reserve(x,z,Math.hypot(w,d)/2+9);
   for(const {x,z} of views) reserve(x,z,8);
   for(const [x,z] of trees) reserve(x,z,5);
-  reserve(366,1450,19);
+  // The outermost roe rest 21.95 m from the centre. Allow for trunks
+  // when changed paths or viewpoints shift the planting sequence.
+  reserve(366,1450,24);
   const clear=(x,z)=>{
     if(Math.abs(x)>2190 || Math.abs(z)>2190 || inside(park,x,z) ||
        (x>-540 && x<365 && z>-359 && z<820)) return false;
