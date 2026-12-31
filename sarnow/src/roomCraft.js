@@ -243,6 +243,43 @@ export function familyHardware() {
   });
 }
 
+// Close work on the court consoles. Keep the cap and the tray in
+// the ordinary mesh so that no silhouette changes on approach.
+function courtConsole(side,max) {
+  const p=(u,z,h)=>[side*3.29-u,palaceFloor+h,-12.91-z];
+  const metal=0xae8042, gilt=0xe1bb75;
+  surface(69,3);
+  for(const s of signs) {
+    for(let i=0;i<12;i++) {
+      const y=1.36+i*.163;
+      const tip=p(s*.906,-.147,y+.117),root=p(s*.906,-.149,y);
+      for(const k of signs) {
+        const ridge=p(s*.906,-.132,y+.052),edge=p(s*.906+k*.029,-.151,y+.049);
+        tri(root,ridge,edge,k>0?metal:gilt);
+        tri(tip,ridge,edge,k>0?gilt:metal);
+      }
+    }
+    // Pierced brass gallery around the wax socket and a charred wick.
+    const at=(i,r,h)=>p(s*.707+r*Math.cos(i*TAU/18),.02+r*Math.sin(i*TAU/18),h);
+    for(let i=0;i<18;i++){
+      quad(at(i,.088,1.322),at(i+1,.088,1.322),at(i+1,.088,1.337),at(i,.088,1.337),gilt);
+      if(max && i%2) tri(at(i,.088,1.337),at(i+1,.088,1.337),at(i+.5,.086,1.357),metal);
+    }
+    ring(...p(s*.707,.02,1.586),.003,.012,.002,0x382c22,5);
+  }
+  surface(0,3);
+  // Three visiting cards, each lying at its own angle on the salver.
+  for(let i=0;i<3;i++){
+    const a=side*[.26,-.18,.06][i],c=Math.cos(a),s=Math.sin(a);
+    const at=(u,v,h)=>p(-.075+i*.053+u*c-v*s,.028+i*.026+u*s+v*c,.992+.002*i+h);
+    const strip=(w,z,d,h,col)=>quad(at(-w,z,h),at(w,z,h),at(w,z+d,h),at(-w,z+d,h),col);
+    strip(.053,-.03,.06,0,i===1?0xd6c2a4:0xf4ebd3);
+    strip(.033,-.002,.0025,.0007,0x514132);
+    if(max) strip(.019,.009,.0014,.0007,0x746350);
+  }
+  surface(0);
+}
+
 export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
   // Keep close metalwork and the mirror fittings out of distant room packs.
@@ -277,6 +314,8 @@ export function roomCraft(gl,upload,draw) {
     }});
   }
   sites.push(...familyHardware());
+  for(const side of signs) sites.push({x:side*3.29,y:palaceFloor+2.21,z:-12.91,
+    r:1.68,reach:4,build:max=>courtConsole(side,max)});
   sites.push(...archiveSites.map(site=>({...site,reach:5})));
   // Separate batches for the court offices and the lake-side study and cabinet.
   sites.push({x:15,y:palaceFloor+1.4,z:-16,r:6.2,build:office.build},

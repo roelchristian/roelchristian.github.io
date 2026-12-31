@@ -1,5 +1,5 @@
 import {drop,binding} from './looms.js';
-import {cover} from './upholstery.js';
+import {cover,squab} from './upholstery.js';
 import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 1–3. The garden lustres hang over the two parquet
 // stars. Keep the court-to-terrace axis and the approach to stair A clear.
@@ -73,7 +73,8 @@ function seat({B,p,w,d,e,T}) {
   }
   B(0,0,.314,w-.05,d-.07,.105,wood);
   use(cover(sofa?'damask':'wool',p));
-  B(0,0,.419,w-.15,d-.038,.098,cloth);
+  if(sofa) B(0,0,.419,w-.15,d-.038,.098,cloth);
+  else squab(p,0,.025,.418,w-.203,d-.109,.111,cloth,2);
   use(61);
   B(0,-r,.887,w,.107,.123,wood);
   if(sofa) {
@@ -102,7 +103,19 @@ function seat({B,p,w,d,e,T}) {
     B(0,r+.029,.385,w-.128,.028,.019,gold);
   } else {
     use(61);
-    for(let i=-4;i<=4;i++) B(i*w/11,-r,.505,.046,.047,.39,wood);
+    for(let i=-4;i<=4;i++) {
+      const x=i*w/11;
+      const P=(a,t,h)=>p(x+a,-r+t,h);
+      for(const s of sides){
+        const a=P(0,.022,.675),b=P(.06*s,0,.74);
+        tri(P(s*.037,0,.488),P(0,0,.488),a,chestnut);
+        tri(a,P(s*.037,0,.488),b,wood);
+        tri(a,b,P(.026*s,0,.892),chestnut);
+        tri(a,P(.026*s,0,.892),P(0,0,.892),wood);
+      }
+    }
+    B(0,r+.019,.361,w-.146,.021,.012,0xb48c55);
+    B(0,-r+.055,.913,w-.115,.012,.011,0xb48c55);
   }
 }
 
@@ -111,6 +124,15 @@ function seat({B,p,w,d,e,T}) {
 function glass({B,T,p,w,d}) {
   const r=d/2,l=w/2-.105;
   for(const i of sides) for(const j of sides) {
+    if(w>1.6) {
+      const z=j*(r-.077);
+      turning(p,i*l,z,0,[[0,.048],[.016,.051,bronze],[.037,.052,gold],
+        [.079,.039,bronze],[.127,.046,chestnut],[.49,.061,walnut],[.512,.067,chestnut],
+        [.532,.067,bronze],[.548,.058,gold],[.568,.071,chestnut],[.59,.078,walnut]],8);
+      B(i*l,z,.589,.147,.147,.115,chestnut);
+      B(i*l,z,.68,.153,.153,.023,bronze);
+      continue;
+    }
     T(i*l,j*(r-.077),0,.046,.59,.068,walnut);
     T(i*l,j*(r-.077),.59,.078,.113,.042,gold);
   }
@@ -120,9 +142,12 @@ function glass({B,T,p,w,d}) {
   B(0,0,.852,w,d,.062,0x814b39);
   B(0,0,.914,w+.05,d+.025,.043,stone);
   for(const [z,h,trim,c] of [[.05,1.21,.06,bronze],[.09,1.257,.16,gold],[.108,1.31,.266,ebony],[.12,1.327,.30,0xa2b5b2]]) {
+    if(w>1.6 && z===.12) use(111);
     B(0,z-r,h,w-trim,.042,4.69-2*h,c);
   }
-  for(const x of [-.24,.12]) {
+  use(69);
+  if(w>1.6) pierCrown(p,B,w);
+  else for(const x of [-.24,.12]) {
     const stripe=(u,v)=>p((x+u)*w+.057*v,.145-r,2.345+v);
     quad(stripe(0,-.978),stripe(.095,-.978),stripe(.095,.978),stripe(0,.978),0xc0ccc5);
   }
@@ -356,8 +381,25 @@ function pendant(e,s,count) {
     shade(.71,3.323,.104,.152,.133,ivory);
     shade(.71,3.475,.133,.102,.07,ivory);
     use(69);
-    shade(.405,2.758,.004,.164,.046,ivory);
-    shade(.405,2.922,.046,.098,.01,stone);
+    if(count!==10){
+      shade(.405,2.758,.004,.164,.046,ivory);
+      shade(.405,2.922,.046,.098,.01,stone);
+      continue;
+    }
+    // Prisms hung on short brass wires. The facets meet at a sharp drop.
+    shade(.405,2.896,.006,.094,.006,bronze);
+    const facet=(i,r,h)=>p(.405+r*Math.cos(i*TAU/6),h,r*Math.sin(i*TAU/6));
+    for(let i=0;i<6;i++) {
+      const a=facet(i,.047,2.846),b=facet(i+1,.047,2.846);
+      tri(a,b,p(.405,2.723,0),[0xd9eced,0xa0acac,ivory][i%3]);
+      tri(b,a,p(.405,2.905,0),i%2?0xf5efda:0xbfc9c5);
+    }
+    // A shallow cast scroll bridging the lower sweep and the socket.
+    const curl=(k,d)=>{
+      const a=k*.415,r=.124-.006*k+d;
+      return p(.532+r*Math.sin(a),3.218-r*Math.cos(a),.004);
+    };
+    for(let k=0;k<14;k++) quad(curl(k,-.012),curl(k,.012),curl(k+1,.012),curl(k+1,-.012),k<6?gold:bronze);
   }
 }
 
@@ -367,6 +409,7 @@ export function buildHalls() {
   for(const side of sides) {
     landscape(side);
     hallBay(side);
+    stoneBand(side);
   }
   fittings.forEach(fit);
   for(const i of sides) {
@@ -402,14 +445,27 @@ function plasterwork() {
       turn(e,s,.855,.312,.052,.316,ashlar,16);
       turn(e,s,4.26,.269,.045,.266,ochre,16);
       turn(e,s,4.32,.261,.03,.282,ivory,16);
-      // The fillets diminish with the shaft.
+      // A concave channel between narrow lands. Run each flute out
+      // into the round neck and foot before the two astragals.
       for(let j=0;j<16;j++) {
-        const a=(j+.5)*TAU/16;
-        const P=(r,b,y)=>point(e+r*Math.cos(a+b),s+r*Math.sin(a+b),y);
-        for(const i of sides)
-          quad(P(.284,.114*i,.906),P(.301,0,.906),P(.261,0,4.26),P(.244,.114*i,4.26),
-            i<0?0xcfb791:ivory);
+        const a=j*TAU/16;
+        const rows=[[.905,.314,0],[.992,.314,.017],[2.09,.306,.017],
+          [4.194,.269,.013],[4.264,.268,0]];
+        const profile=[[-.5,0],[-.39,0],[-.24,.77],[0,1],[.24,.77],[.39,0],[.5,0]];
+        const P=(k,i)=>{
+          const [h,r,t]=rows[k],[u,v]=profile[i],b=a+u*TAU/16;
+          return point(e+(r-t*v)*Math.cos(b),s+(r-t*v)*Math.sin(b),h);
+        };
+        for(let k=0;k<4;k++) for(let i=0;i<6;i++)
+          quad(P(k,i),P(k,i+1),P(k+1,i+1),P(k+1,i),
+            [0xf2e5ca,0xdfceb0,0xd7c5a8,0xe1cfb2,0xefe0c4,0xf2e5ca][i]);
       }
+      const axis=(x,z,y)=>point(e+x,s+z,y);
+      turning(axis,0,0,.646,[[0,.367],[.023,.395,ashlar],[.057,.402,ivory],
+        [.087,.379,stone],[.11,.376,ashlar],[.132,.344,stone],[.168,.326,ivory],
+        [.184,.339,stone],[.198,.34,ashlar],[.218,.316,ivory]],24);
+      turning(axis,0,0,4.277,[[0,.268],[.036,.284,stone],[.051,.284,ivory],
+        [.074,.271,ashlar],[.097,.275,stone],[.114,.289,ivory]],24);
     }
     for(const [w,d,c] of [[.52,.173,stone],[.42,.204,ivory],[.37,.227,ashlar]]) {
       block(7.005+3.665*side,0,4.95-d,w,8.54,d,c);
@@ -697,4 +753,75 @@ function porcelainLoop(p,x,z,h,w,r,t) {
   };
   for(let i=0;i<14;i++) for(let j=0;j<5;j++)
     quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),ivory);
+}
+
+// Match the high glass to its console. A shallow scallop surmounts the
+// sight edge. The carved leaves return over the pilaster heads.
+function pierCrown(p,B,w) {
+  use(69);
+  // Lozenge inlay on the drawer front and a suspended ring pull.
+  B(0,.281,.771,w-.18,.009,.071,walnut);
+  for(let j=-6;j<=6;j++) {
+    const x=j*.131;
+    if(!j) continue;
+    const v=(u,h)=>p(x+u,.288,.806+h);
+    for(const sign of sides) quad(v(-.064,0),v(0,.032*sign),v(.064,0),v(0,.02*sign),0xbf9451);
+  }
+  const loop=(j,r)=>p(r*Math.cos(j*TAU/16),.308,.769+r*Math.sin(j*TAU/16));
+  B(0,.292,.788,.032,.041,.031,gold);
+  for(let j=0;j<16;j++) quad(loop(j,.033),loop(j,.043),loop(j+1,.043),loop(j+1,.033),j<8?gold:bronze);
+  // A serpentine stretcher between the front and rear feet.
+  use(61);
+  for(const s of sides) {
+    B(s*.885,0,.122,.063,.469,.062,walnut);
+    const V=(u,v,h)=>p(s*(.885-u),v,h);
+    for(let j=0;j<10;j++) {
+      const edge=(i,k)=>V(.886*i/10,.191*Math.cos(i*TAU/20)+k,.148);
+      const U=(i,k)=>V(.886*i/10,.191*Math.cos(i*TAU/20)+k,.195);
+      quad(U(j,-.028),U(j,.028),U(j+1,.028),U(j+1,-.028),chestnut);
+      for(const k of [-.028,.028]) quad(edge(j,k),U(j,k),U(j+1,k),edge(j+1,k),walnut);
+    }
+  }
+  use(69);
+  const at=(a,t,d)=>p(t*.374*Math.sin(a),-.219+d,3.523+t*(.248*Math.cos(a)+.075));
+  for(let j=0;j<18;j++){
+    const a=(j-9)*.132,b=a+.132;
+    const l=at(a,1,.047),r=at(b,1,.047),c=at((a+b)/2,1.023,.078);
+    const root=at(0,0,.095);
+    tri(root,l,c,bronze);tri(root,c,r,gold);
+    tri(l,r,c,stone);
+  }
+  for(const s of sides){
+    for(const [y,h,t,d,c] of [[1.18,.074,.17,.127,bronze],[1.254,.05,.139,.142,gold],
+      [3.364,.051,.133,.154,bronze],[3.415,.055,.169,.166,gold]]){
+      B(s*(w/2-.093),-.199,y,t,d,h,c);
+    }
+    for(let j=0;j<7;j++){
+      const v=(k,u,z)=>p(s*(.226+.103*k),-.163+z,3.53+.094*Math.sin(.46*k)+u);
+      quad(v(j,-.012,0),v(j+.999,-.012,0),v(j+.999,.007,0),v(j,.007,0),bronze);
+      const root=v(j,0,0),tip=v(j+1.28,.057,.008),ridge=v(j+.63,.035,.038);
+      for(const i of sides) {
+        const edge=v(j+.51,.029+.039*i,.013);
+        tri(root,edge,ridge,i>0?gold:bronze);tri(ridge,edge,tip,i>0?stone:gold);
+      }
+    }
+  }
+}
+
+// Two tones of stone, cut as a running lozenge border on either side
+// of the carpet. The runner itself remains continuous under the lustre.
+function stoneBand(side) {
+  const at=(j,x,z,y=.0055)=>point(4.255+.5*j+x,side*(3.705+z),y);
+  use(0);
+  for(const s of sides) block(7.005,side*(3.705+s*.198),.001,6,.028,.004,0x614e40);
+  for(let j=0;j<12;j++){
+    const P=(a,b)=>at(j,a,b);
+    for(const s of sides) {
+      quad(P(-.25,0),P(0,.19*s),P(.25,0),P(0,.114*s),s<0?0x6f4433:0x835541);
+      tri(P(-.25,0),P(0,.114*s),P(0,0),0xddd0b5);
+      tri(P(.25,0),P(0,.114*s),P(0,0),0xddd0b5);
+    }
+    const v=(x,z)=>at(j,x,z,.0069);
+    quad(v(-.082,0),v(0,.067),v(.082,0),v(0,-.067),0x41524a);
+  }
 }

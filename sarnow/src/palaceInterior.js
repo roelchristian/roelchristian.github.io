@@ -348,15 +348,66 @@ void shadePalace(vec3 pos, vec3 view) {
       base*=1.+.072*damask*(1.-smoothstep(.008,.047,max(span.x,span.y)));
     }
   } else if(type==111.) {
-    // The upper hall faces three court windows, the saloon five garden windows.
-    bool court=pos.z< -12.;
-    float span=court?pos.z+23.29:.29-pos.z;
-    vec2 hit=pos.xy-view.xy*span/max(.1,court?-view.z:view.z);
-    float bay=abs(mod(hit.x+2.,4.)-2.);
-    float d=max(max(bay-.84,abs(hit.x)-(court?4.84:8.84)),abs(hit.y-30.31)-1.76);
-    float panes=smoothstep(.015,.1,min(bay,abs(mod(hit.y-28.48,.75)-.375)));
-    float gleam=(1.-smoothstep(-.1,.1,d))*(.61+.39*panes);
-    base=mix(base,vec3(.55,.64,.61),.54)+.35*gleam*(1.-.8*dusk)+.04*tex;
+    // The paired pier glasses look back into the court hall. Project
+    // onto its floor and three elevations, softening the silvering.
+    if(!upper && !cellar && abs(pos.z+12.746)<.05 && abs(pos.x)<4.36) {
+      vec3 origin=vec3(pos.x,h,-11.-pos.z);
+      vec3 ray=normalize(vec3(-view.x,-view.y,max(.001,abs(view.z))));
+      vec3 t=abs(mix(vec3(-5.71,0.,0.),vec3(5.71,4.95,12.16),step(vec3(0.),ray))-origin)
+        /max(abs(ray),vec3(.0001));
+      float reach=min(t.x,min(t.y,t.z));
+      vec3 hit=origin+ray*reach;
+      vec3 c=vec3(.68,.63,.51);
+      if(reach==t.y) {
+        if(ray.y<0.) {
+          float tile=sin(3.74*(hit.x+hit.z))*sin(3.74*(hit.z-hit.x));
+          c=mix(vec3(.38,.34,.31),vec3(.71,.65,.55),smoothstep(-.67,.67,tile));
+          c=mix(c,vec3(.41,.19,.13),1.-smoothstep(1.76,1.94,
+            max(abs(hit.x),abs(hit.z-6.97)*.566)));
+        } else c=vec3(.83,.79,.71);
+      } else {
+        float u=reach==t.x ? hit.z : abs(hit.x);
+        c*=.84+.16*smoothstep(1.,1.15,hit.y);
+        if(reach==t.x) {
+          vec2 panel=vec2(u-8.57,hit.y-2.77);
+          c=mix(c,vec3(.44,.53,.46),1.-smoothstep(1.19,1.34,max(abs(panel.x),abs(panel.y))));
+          c+=.19*(1.-smoothstep(.04,.16,abs(length(panel)-.98)));
+          c=mix(c,vec3(.34,.23,.16),1.-smoothstep(.92,1.1,max(abs(panel.x),hit.y)));
+          float entry=hit.x<0.?5.55:5.97;
+          float opening=max(abs(u-entry)/(hit.x<0.?1.32:.955),hit.y/(hit.x<0.?3.68:3.24));
+          c*=.48+.52*smoothstep(.93,1.04,opening);
+        } else {
+          vec2 q=vec2(u-4.,hit.y-1.5);
+          float arch=max(abs(q.x)-.795,max(-q.y,q.y-2.39-.60*sqrt(max(0.,1.-1.58*q.x*q.x))));
+          float panes=smoothstep(.008,.105,min(abs(q.x),abs(mod(q.y+.399,.798)-.399)));
+          c+=vec3(.65,.79,.92)*(1.-smoothstep(-.08,.08,arch))*(.36+.64*panes)*(1.-dusk);
+          c*=.55+.45*smoothstep(1.21,1.34,max(u,hit.y*.34));
+          float glow=length(vec2(u-2.264,hit.y-2.45));
+          c+=vec3(1.,.69,.31)*dusk/(1.+22.*glow*glow);
+        }
+      }
+      // Shafts intervene before the plaster. Work on the illuminated
+      // portion of the ray only, including views down on to the paving.
+      for(int j=0;j<2;j++) {
+        float travel=((j==0?3.34:10.67)-origin.z)/max(ray.z,.001);
+        vec3 col=origin+travel*ray;
+        float r=col.y<.67?.41:col.y>4.32?.4:.30;
+        float sep=abs(abs(col.x)-4.72)*ray.z/max(.001,length(ray.xz));
+        float mask=(1.-smoothstep(r-.055,r+.055,sep))*step(travel,reach);
+        c=mix(c,vec3(.86,.79,.65)*(.96-.33*smoothstep(.06,.32,sep)),mask);
+      }
+      base=mix(c,vec3(.52,.63,.61),.32)+.036*tex;
+    } else {
+      // The upper hall faces three court windows, the saloon five garden windows.
+      bool court=pos.z< -12.;
+      float span=court?pos.z+23.29:.29-pos.z;
+      vec2 hit=pos.xy-view.xy*span/max(.1,court?-view.z:view.z);
+      float bay=abs(mod(hit.x+2.,4.)-2.);
+      float d=max(max(bay-.84,abs(hit.x)-(court?4.84:8.84)),abs(hit.y-30.31)-1.76);
+      float panes=smoothstep(.015,.1,min(bay,abs(mod(hit.y-28.48,.75)-.375)));
+      float gleam=(1.-smoothstep(-.1,.1,d))*(.61+.39*panes);
+      base=mix(base,vec3(.55,.64,.61),.54)+.35*gleam*(1.-.8*dusk)+.04*tex;
+    }
   } else if(type==64.||type==65.) {
     ${palaceFloorGLSL}
   } else if(type==121.) {
