@@ -156,9 +156,12 @@ function ridingAim(camera,route) {
   const [a,b]=route.legStart??points[0],span=Math.hypot(x-a,z-b)||1;
   let u=(x-a)/span,v=(z-b)/span;
   let ahead=Math.max(0,(x-camera.x)*u+(z-camera.z)*v),pace=Infinity;
-  if(ahead>2.7) {
-    x-=(ahead-2.7)*u;
-    z-=(ahead-2.7)*v;
+  // The planner has already rounded the turn. A second long chord
+  // across that arc would put the horse on the inside verge.
+  const reach=1.85;
+  if(ahead>reach) {
+    x-=(ahead-reach)*u;
+    z-=(ahead-reach)*v;
   }
   for(let i=2;i<points.length && ahead<21 && i<64;i++) {
     const dx=points[i][0]-points[i-1][0],dz=points[i][1]-points[i-1][1];
@@ -169,12 +172,12 @@ function ridingAim(camera,route) {
       // Allow 7 m/s² to shorten the stride. Closely spaced chords of a
       // tight curve call for the same caution as a single sharp corner.
       const radius=Math.min(length,3)/Math.sqrt(2-2*cosine);
-      const speed=Math.max(2.5,Math.sqrt(8*radius));
+      const speed=Math.max(2.5,Math.sqrt(4.8*radius));
       pace=Math.min(pace,Math.sqrt(speed*speed+14*Math.max(0,ahead-2.7)));
     }
     if(cosine<-.5) break; // turn back at an actual reversal
-    if(ahead<2.7) {
-      const f=Math.min(1,(2.7-ahead)/length);
+    if(ahead<reach) {
+      const f=Math.min(1,(reach-ahead)/length);
       x+=dx*f;
       z+=dz*f;
     }
@@ -218,7 +221,7 @@ export function routeStep(camera,dt,manual,paused,assisted=false) {
       continue;
     }
     route.cornerSpeed=Infinity;
-    const [aimX,aimZ]=riding?ridingAim(camera,route):[dx,dz];
+    const [aimX,aimZ]=camera.mounted?ridingAim(camera,route):[dx,dz];
     const delta=Math.atan2(aimX,-aimZ)-camera.yaw;
     const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
     const turn=Math.min(Math.abs(angle),dt*2.8);

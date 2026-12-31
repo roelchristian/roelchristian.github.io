@@ -93,8 +93,17 @@ for(const speed of [5.5,11,16]) for(const dir of [1,-1]) for(const fps of [10,60
 for(const dir of [1,-1]) {
   const [x,z]=lakeCircuit[0];
   const [a,b]=lakeCircuit[dir===1?1:lakeCircuit.length-2];
-  const {camera,move}=trip(x,z,Math.atan2(a-x,z-b));
-  move({quick:true},1866);
+  const {camera,motion,move}=trip(x,z,Math.atan2(a-x,z-b));
+  // The horse now shortens its stride at sharp bends. Check the actual
+  // circuit and road lock, allowing up to ten extra seconds per lap.
+  move({quick:true});
+  const road=motion.road.route;
+  for(let i=1;i<1966;i++) {
+    move({quick:true});
+    assert.equal(motion.road?.route===road,true,'Lost the lake road');
+    assert.ok(motion.road.distance<road.radius,'Crossed the lake verge');
+    if(i>1800 && Math.hypot(camera.x-x,camera.z-z)<1.2) break;
+  }
   assert.ok(Math.hypot(camera.x-x,camera.z-z)<10,'Failed to complete the lake circuit');
   move({quick:true},15);
   const [u,v]=lakeCircuit[dir===1?4:lakeCircuit.length-5];

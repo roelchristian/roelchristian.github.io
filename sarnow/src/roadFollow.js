@@ -9,7 +9,7 @@ const routes=roadRoutes.map(({points,width})=>{
     const [x,z]=points[i-1],dx=points[i][0]-x,dz=points[i][1]-z;
     const span=Math.hypot(dx,dz);
     if(!span) continue;
-    segments.push({x,z,u:dx/span,v:dz/span,start:length,span});
+    segments.push({index:segments.length,x,z,u:dx/span,v:dz/span,start:length,span});
     length+=span;
   }
   const loop=Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<.01;
@@ -36,6 +36,42 @@ function project(route,x,z) {
     }
   }
   return {route,segment,position,distance:Math.sqrt(best)};
+}
+
+// Use the same surveyed width for short map journeys and for road capture.
+// Open ground is often passable across the inside of a road bend.
+export function roadAt(x,z) {
+  let best;
+  for(const route of routes) {
+    if(x<route.left || x>route.right || z<route.near || z>route.far) continue;
+    const hit=project(route,x,z);
+    if(hit.distance<=route.radius && (!best || hit.distance<best.distance)) best=hit;
+  }
+  return best;
+}
+
+// A single road can turn as sharply as a junction. Preview the next
+// braking distance in either direction, including the seam of a circuit.
+function bendSpeed({route,segment,position,dir}) {
+  const line=route.segments;
+  let distance=dir>0?segment.start+segment.span-position:position-segment.start;
+  let limit=Infinity;
+  for(let n=0;n<line.length && distance<23;n++) {
+    let i=segment.index+dir;
+    if(i<0 || i===line.length) {
+      if(!route.loop) break;
+      i=dir>0?0:line.length-1;
+    }
+    const next=line[i],cosine=segment.u*next.u+segment.v*next.v;
+    if(cosine<.88) {
+      const radius=Math.min(3.6,route.radius*1.5)*Math.sqrt((1+cosine)/(1-cosine));
+      const pace=Math.max(2.4,Math.sqrt(4.4*Math.max(0,radius)));
+      limit=Math.min(limit,Math.sqrt(pace*pace+14*Math.max(0,distance-3.5)));
+    }
+    segment=next;
+    distance+=next.span;
+  }
+  return limit;
 }
 
 // At a crossing keep the current road. Only choose another at its end,
@@ -107,7 +143,8 @@ export function followRoad(camera,motion,dt,speed,steering) {
   if(!hit) return;
 
   const {route,dir,position}=hit;
-  const ahead=2.4+speed*.11;
+  motion.cornerSpeed=bendSpeed(hit);
+  const ahead=Math.min(2.4+speed*.11,1.35+route.radius*1.1);
   const preview=ahead+Math.min(route.radius*1.45,speed*.24);
   const remaining=dir===1?route.length-position:position;
   let target;
@@ -132,7 +169,7 @@ export function followRoad(camera,motion,dt,speed,steering) {
       if(cosine<.5) {
         // A broad turning circle allows a rolling approach at a canter.
         const pace=next.route.loop && next.route.radius>=2.5 ? 11 : 5.5;
-        motion.cornerSpeed=Math.sqrt(pace**2+14*Math.max(0,remaining-2.4));
+        motion.cornerSpeed=Math.min(motion.cornerSpeed,Math.sqrt(pace**2+14*Math.max(0,remaining-2.4)));
       }
       const extra=Math.min(preview-ahead,next.route.radius*1.45)*Math.min(1,Math.max(0,(.93-cosine)*1.4));
       const reach=ahead+extra;
@@ -152,7 +189,10 @@ export function followRoad(camera,motion,dt,speed,steering) {
   const angle=Math.atan2(target[0]-x,z-target[1])-yaw;
   const delta=Math.atan2(Math.sin(angle),Math.cos(angle));
   // Limit the turn on entry from the verge and at sharp junctions.
-  const limit=dt*(2.6+.22*speed);
+  // Keep the shorter stride through the apex. The nearest segment
+  // changes before the shoulders have aligned with the outgoing road.
+  if(Math.abs(delta)>.14 && speed<7) motion.cornerSpeed=Math.min(motion.cornerSpeed,Math.max(3.2,speed));
+  const limit=dt*2.35;
   const turn=delta*(1-Math.exp(-dt*(6+speed*.55)));
   camera.yaw+=Math.max(-limit,Math.min(limit,turn));
 }

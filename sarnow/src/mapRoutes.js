@@ -1,3 +1,4 @@
+import {roadAt} from './roadFollow.js';
 import {CASTLE} from './castlePlan.js';
 import {castleStep} from './castleTower.js';
 import {flights as railFlights,railSurface,railPlan,activeFlight} from './railFloors.js';
@@ -320,11 +321,16 @@ export function ridingLine(path,free) {
     const u=(a-x)/l,v=(b-z)/l,w=(c-x)/r,h=(d-z)/r;
     const turn=Math.acos(Math.max(-1,Math.min(1,-u*w-v*h)));
     if(turn<.15 || turn>2.15) { line.push(p); continue; }
-    const reach=Math.min(.44*l,.44*r,6,1.85/Math.sin(turn/2));
+    // A tangent arc spreads the change of heading evenly. Its greatest
+    // lateral offset from the nearer arm is radius * (1 - cos(turn/2)).
+    const half=turn/2,tangent=Math.tan(half);
+    const radius=Math.min(.44*Math.min(l,r)/tangent,6/tangent,.72/(1-Math.cos(half)));
+    const reach=radius*tangent,sign=Math.sign(v*w-u*h);
+    const cx=x+u*reach+sign*v*radius,cz=z+v*reach-sign*u*radius;
     const n=Math.ceil(turn/.21),start=line.length;
     for(let j=0;j<=n;j++) {
-      const t=j/n,left=reach*(1-t)**2,right=reach*t*t;
-      const q=[x+u*left+w*right,z+v*left+h*right];
+      const angle=turn*j/n,along=radius*Math.sin(angle),normal=sign*radius*Math.cos(angle);
+      const q=[cx-v*normal-u*along,cz+u*normal-v*along];
       if(!free(...q) || (j && !visible(line.at(-1),q,free,.12))) {
         line.length=start;
         line.push(p);
@@ -342,7 +348,13 @@ function byRoad(a,b,ride) {
   // even when both endpoints fall between network survey stations.
   if(!ride && a[1]===palm.z && b[1]===palm.z && Math.max(a[0],b[0])<=-5.4 &&
     Math.min(a[0],b[0])>=palmPassage.at(-1)[0] && visible(a,b,free,.1)) return [a,b];
-  if(distance(a,b)<30 && visible(a,b,free,.4)) return [a,b];
+  if(distance(a,b)<30 && visible(a,b,free,.4)) {
+    if(!ride) return [a,b];
+    const start=roadAt(...a),end=roadAt(...b);
+    // Keep direct access to open fields and yards. Between two roads only
+    // take a straight line if the entire chord stays on the road surface.
+    if(!start || !end || visible(a,b,(x,z)=>!!roadAt(x,z),.5)) return [a,b];
+  }
   const nodes=network??=buildRoads();
   function approach(p,other) {
     const room=!ride && glassRoom(...p);
@@ -397,11 +409,12 @@ function byRoad(a,b,ride) {
       const result=[...start.path.slice(0,-1),...path.reverse(),...end.path.reverse().slice(1)];
       // Joining an aisle between survey stations can insert a short
       // out-and-back at either end. Drop only the collinear overlap.
-      if(!ride && (glassRoom(...a) || glassRoom(...b))) {
+      if(ride || glassRoom(...a) || glassRoom(...b)) {
         for(const start of [true,false]) {
           if(result.length<3) break;
           const [p,q,r]=start?result:result.slice(-3);
-          if(Math.abs((p[0]-q[0])*(q[1]-r[1])-(p[1]-q[1])*(q[0]-r[0]))<1e-7)
+          if(Math.abs((p[0]-q[0])*(q[1]-r[1])-(p[1]-q[1])*(q[0]-r[0]))<1e-7 &&
+             (!ride || visible(p,r,free,.12)))
             result.splice(start?1:-2,1);
         }
       }
