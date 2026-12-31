@@ -1,4 +1,5 @@
 // Józef’s enlarged north-west suite. The former Lake Saloon is the private reception room.
+import {nightPot} from './southFittings.js';
 import {northKit} from './northKit.js';
 import {books} from './library.js';
 import {randomStream,tri,quad} from './mesh.js';
@@ -32,7 +33,6 @@ detail(-4.7,-28.86,'N',0,0,({B,R,use})=>{
     B(i*.036,i*.019,.826+(i+1)*.001,.058,.003,.001,0x665549);
   }
 });
-detail(-5.19,-28.86,'N',0,0,personal.fern);
 detail(-4.15,-28.84,'N',0,0,personal.oilLamp);
 detail(-7.65,-28.275,'N',2.22,1.41,personal.lakeStudy);
 detail(-8.65,-33.86,'S',1.68,1.04,'picture',0x556152);
@@ -85,7 +85,7 @@ lamp(2.47,-38.88);
 // The enlarged bedroom has a separate reading area towards both lake
 // windows. The bed faces west from the blind internal wall of the old study.
 place(-1.26,-39.85,'W',1.393,2.19,personal.bed);
-detail(-1.26,-39.85,'W',0,0,personal.slippers);
+detail(-.70,-38.64,'W',0,0,nightPot);
 place(-.70,-38.64,'W',.714,.652,personal.table);
 detail(-.80,-38.85,'W',0,0,personal.oilLamp);
 detail(-.70,-38.64,'W',0,0,personal.bedside);
@@ -110,12 +110,14 @@ lamp(-3.25,-39.75);
 // the linen lobby is now a circulation space rather than a furnished room.
 place(-5.45,-37.47,'S',1.27,.59,personal.washstand);
 detail(-5.45,-37.47,'S',1.27,.59,personal.shaving);
-place(-6.423,-35.58,'E',.732,.309,personal.coatStand);
-place(-3.85,-35.15,'W',1.34,.607,'press',walnut);
-detail(-3.85,-35.15,'W',0,0,personal.travellingCase);
-place(-5.54,-34.72,'N',1.388,.635,personal.commode);
-detail(-5.54,-34.72,'N',0,0,personal.brushes);
-lamp(-4.91,-36);
+place(-4.99,-35.39,'W',.732,.309,personal.coatStand);
+place(-6.21,-35.43,'E',1.20,.607,'press',walnut);
+detail(-6.21,-35.43,'E',0,0,personal.travellingCase);
+place(-5.69,-34.518,'N',1.388,.536,personal.commode);
+detail(-5.69,-34.518,'N',0,0,personal.brushes);
+lamp(-5.49,-35.99);
+place(-4.05,-34.63,'N',.65,.75,'wc',walnut);
+lamp(-4.05,-35.36);
 // The small valet's stand fits in the blind south-west angle; the
 // remaining lobby is unobstructed, including every door's sweep.
 place(-2.95,-36.58,'E',.46,.36,'table',walnut);
@@ -184,7 +186,7 @@ place(-7.51,-40.48,'S',1.83,.755,({B,R,use},w,d)=>{
   }
 });
 detail(-5.3,-38.111,'N',1.56,.96,'picture',0x60695a);
-place(-3.79,-37.03,'W',.86,.49,({B,R,use})=>{
+place(-3.79,-37.29,'W',.86,.49,({B,R,use})=>{
   use(61);
   for(const i of [-1,1]) {
     B(i*.39,0,.018,.06,.48,.069,walnut);
@@ -219,6 +221,8 @@ function portrait({p,B,use},w,h,side) {
 
 // Small effects use a separate, visibility-culled batch in Detailed mode.
 export const jozefFine=northKit(true);
+jozefFine.detail(-1.26,-39.85,'W',0,0,personal.slippers);
+jozefFine.detail(-5.19,-28.86,'N',0,0,personal.fern);
 jozefFine.detail(-10.06,-33.41,'S',0,0,f=>{
   personal.bound(f,-.348,.002,1.455,.238,.32,.051,wine);
   personal.bound(f,-.334,.017,1.508,.196,.27,.046,green);
@@ -289,4 +293,24 @@ jozefFine.detail(-5.3,-38.53,'N',0,0,f=>{
     patch(.013,.04,.073,.879,0x534033);
     patch(.023,.073,.106,.879,0x514030);
   }
+});
+
+// Closer views pick out the individual links of the pull and the folded
+// hand towel on a brass rail clear of the inward opening door.
+jozefFine.detail(-4.05,-34.63,'N',0,0,({B,use})=>{
+  use(69);
+  for(let i=0;i<32;i++) {
+    const h=1.313+i*.029;
+    for(const sign of [-1,1]) B(.28145+sign*.008,-.135,h,.004,.004,.021,gilt);
+    B(.28145,-.135,h+.021,.017,.004,.006,gilt);
+  }
+});
+detail(-4.65,-35.4,'E',0,0,({B,R,use})=>{
+  use(69);
+  B(0,.091,1.223,.456,.017,.018,gilt);
+  for(const side of [-1,1]) B(side*.222,.045,1.216,.018,.094,.032,gilt);
+  use(150);
+  B(0,.091,.631,.327,.035,.615,0xf1e8cd);
+  B(0,.114,.778,.327,.018,.46,0xe6dac4);
+  for(const y of [.811,.836]) B(0,.124,y,.327,.005,.009,0x496573);
 });

@@ -1,3 +1,4 @@
+import {cistern} from './waterworks.js';
 import {loom} from './looms.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface,tint} from './mesh.js';
@@ -169,6 +170,7 @@ function furnish([kind,e,s,w,d,k],index) {
   const turn=(x,z,y,r,h,t,c)=>ring(...P(e+x,s+z,y),r,h,t,c,9);
   const colour=tint(wood,.88+.065*(index%5));
   use(61);
+  if(kind==='cistern') return cistern(block,turn,(x,z,y)=>P(e+x,s+z,y),w,d);
   if(kind==='flue') {
     use(0);
     block(0,0,0,w,d,H,0xb8aa8d);
@@ -369,6 +371,14 @@ function furnish([kind,e,s,w,d,k],index) {
     block(0,0,.42,w+.016,d+.023,.045,pine);
     turn(0,0,.465,.224,.042,.217,oak);
     turn(0,0,.507,.162,.005,.162,iron);
+    const front=Math.sign(s);
+    block(0,-front*.324,.465,.467,.043,.473,pine);
+    block(0,-front*.296,.487,.418,.016,.423,wood);
+    block(0,front*.412,.039,w-.09,.021,.332,oak);
+    block(0,front*.425,.068,w-.149,.016,.272,wood);
+    use(0);
+    for(const a of [-1,1]) block(a*.167,-front*.27,.465,.052,.081,.027,iron);
+    block(0,front*.44,.257,.127,.029,.019,brass);
   }
 }
 

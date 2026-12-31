@@ -1,3 +1,4 @@
+import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
 import {parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
@@ -154,7 +155,7 @@ import {civicLots,civicFences,civicPaths} from './civic.js';
 export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...outLots,...landLots];
 export const fences=[...rails,...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
-  valleyRoads,outRoads,edgeRoads,landRoads,[[crossing,.92]]);
+  valleyRoads,outRoads,edgeRoads,landRoads,[[crossing,.92],[spur,2.36]]);
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[

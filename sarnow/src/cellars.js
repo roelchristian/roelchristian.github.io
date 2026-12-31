@@ -1,3 +1,4 @@
+import {pump} from './waterworks.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {box,quad,randomStream,ring,surface,tint,tri,TAU} from './mesh.js';
 import {cellarPlan,cellarHeight,fittings} from './cellarPlan.js';
@@ -278,6 +279,9 @@ function furnish(kind,e,s,w,d,y) {
   use(61);
   const plank=(u,v,h,b,k,t,c)=>block(e+u,s+v,y+h,b,k,t,c);
   const rand=randomStream(Math.round((s+42)*1000+e*19));
+  if(kind==='pump') return pump((x,z,h)=>point(e+x,s+z,y+h),
+    (x,z,h,...args)=>block(e+x,s+z,y+h,...args),
+    (x,z,h,...args)=>turn(e+x,s+z,y+h,...args));
   if(kind==='tun') return tun(e,s,y);
   if(kind==='case') {
     const stain=.78+.25*rand();

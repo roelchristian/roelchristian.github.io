@@ -3,7 +3,7 @@ import {faded} from './palaceTextiles.js';
 // Plate XXXII. The long view through the drawing and morning rooms
 // should take in the lake windows and stop just to the left of the bed.
 import {quad,tri,tint,TAU} from './mesh.js';
-import {suite} from './southFittings.js';
+import {suite,waterCloset,nightPot} from './southFittings.js';
 
 export const countess=suite(true);
 const {place,detail,rug,lamp}=countess;
@@ -102,6 +102,7 @@ detail(-3.36,22.82,'S',f=>{
   hangings(f,damson,3.11,1.06);
 });
 for(const s of [22.55,25.97]) place(-1.74,s,'W',2.49,.48,'press',mahogany);
+detail(-5.32,22.46,'S',nightPot);
 place(-5.32,22.46,'S',.55,.56,'table',mahogany);
 detail(-5.32,22.46,'S',({R,B,use})=>{
   use(0);
@@ -253,14 +254,7 @@ place(-8.977,40.11,'W',1.05,.36,({B,use},w,d)=>{
     }
   }
 });
-place(-1.26,40.74,'N',.69,.74,({B,R,use},w,d)=>{
-  use(61);
-  B(0,0,0,w,d,.427,mahogany);
-  B(0,0,.427,w+.04,d+.04,.062,0x915539);
-  use(0);
-  R(0,0,.489,.24,.028,.24,cream);
-  R(0,0,.517,.164,.006,.164,0x382820);
-});
+place(-1.75,40.43,'E',.69,.74,waterCloset,mahogany);
 
 // 13–14. The sleeping room and the recess for night duty.
 lamp(2.55,38.89);

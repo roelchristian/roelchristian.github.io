@@ -234,6 +234,12 @@ function workshop(p) {
       block(e,0,s,w,.45,d,oak);board(e,.45,s,w,d,pine);
       round(e,.505,s,.165,.014,.165,dark);
       round(e,.519,s,.122,.005,.122,iron);
+      block(e+.289,.505,s,.044,.442,.444,oak);
+      block(e+.26,.534,s,.021,.39,.392,pine);
+      block(e-w/2,.046,s,.018,.353,d-.076,dark);
+      block(e-w/2-.015,.073,s,.018,.301,d-.131,oak);
+      for(const sign of signs) block(e+.231,.505,s+sign*.145,.082,.025,.039,iron,63);
+      block(e-w/2-.037,.292,s,.042,.019,.125,brass,63);
     } else if(kind==='pegs') {
       bench(.44);
       block(e,1.62,s-.18,w,.115,.06,oak);

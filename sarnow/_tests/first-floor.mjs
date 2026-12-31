@@ -44,7 +44,7 @@ const privateArea=keys=>keys.reduce((sum,key)=>sum+area[key],0);
 assert(area['17']>48 && area['26']>50);
 assert(privateArea(['15','17','18','26','35'])>137);
 assert(privateArea(['15','17','18','26','35'])>1.2*privateArea(['21','22','23','24']));
-assert.equal(firstPlan.openings.length,77);
+assert.equal(firstPlan.openings.length,78);
 assert.equal(firstPlan.windows.length,76);
 for(const [e,s,axis,width,depth] of firstPlan.openings) {
   for(const delta of [-1,0,1]) {

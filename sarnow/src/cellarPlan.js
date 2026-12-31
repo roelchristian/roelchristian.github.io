@@ -1,3 +1,4 @@
+import {forcePump} from './waterPlan.js';
 import {cellarRise} from './backStairPlan.js';
 
 // Plate XXXIV. Only the old range is excavated. The mews ends of the
@@ -153,6 +154,8 @@ place("reserve",-10.23,3.42,1.01,.66);
 place("sacks",-7.07,16.95,1.37,.92);
 place("sacks",-7.27,26.28,.78,.87);
 place("hampers",3.21,20.8,2.16,.93);
+
+place('pump',...forcePump);
 
 // Walk-in starts only. The plan still shows the numbered rooms.
 export const cellarViews={

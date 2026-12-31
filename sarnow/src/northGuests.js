@@ -1,5 +1,6 @@
 // Plate XXXII, north-west return. Keep the court windows in 27 clear.
 // The two chambers over the map room now serve visitors.
+import {nightPot} from './southFittings.js';
 import {northKit} from './northKit.js';
 import {quad,tri,surface,tint,TAU} from './mesh.js';
 
@@ -117,6 +118,7 @@ function hatShelf({B,p,R},w) {
 
 // 27. The headboard and both passages follow the plate.
 for(const s of [-22.58,-26.05]) detail(9.29,s,'W',1.48,0,'drapes',claret);
+detail(2.388,-26.415,'S',0,0,nightPot);
 place(2.957,-26.415,'S',1.594,2.24,'bed',claret);
 place(4.255,-27.189,'S',.694,.582,'table',walnut);
 detail(4.255,-27.189,'S',0,0,'lamp');

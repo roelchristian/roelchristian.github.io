@@ -1,3 +1,5 @@
+import {slopSink} from './waterPlan.js';
+import {sink} from './waterworks.js';
 // Plate XXXI. The stacks, the two refectory stoves, the long table and
 // its sixteen places are drawn on the plate. The contents are inferred.
 import {suite} from './southFittings.js';
@@ -410,6 +412,9 @@ place(25.63,-39.67,'E',1.87,.68,'press',oak);
 place(27.49,-40.58,'S',1.59,.76,'washstand',oak);
 place(28.05,-38.6,'N',.51,.48,'chair',green);
 lamp(26.98,-39.61);
+
+// Deep glazed sink off the north back stair, separate from the pantries.
+place(slopSink[0],slopSink[1],'W',slopSink[3],slopSink[2],sink);
 
 // 28. A screened closet and basin on the court side.
 place(30.96,-30.17,'E',.99,.98,'wc',oak);

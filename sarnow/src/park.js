@@ -1,3 +1,5 @@
+import {buildPrivies} from './privies.js';
+import {inspectionCovers} from './waterworks.js';
 import {buildRegion} from './region.js';
 import {monasteryLevel} from './regionPlan.js';
 import {buildMonastery} from './monastery.js';
@@ -470,6 +472,7 @@ function garden() {
   // of the number of flowers and leaves in the formal beds.
   rng=randomStream(2680339218);
   buildCourts(crown);
+  inspectionCovers(terrain);
 }
 
 export function buildPark() {
@@ -491,5 +494,5 @@ export function buildPark() {
   },terrain);
   buildParkSeats(terrain);
   buildParkFlora();
-  addInnYard(); addDomesticLife();
+  addInnYard(); addDomesticLife(); buildPrivies(terrain);
 }

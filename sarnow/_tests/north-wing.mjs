@@ -15,7 +15,7 @@ import {localMesh} from '../src/mesh.js';
 import {views} from '../src/estate.js';
 import {position,resumePosition} from '../src/tourState.js';
 
-assert.equal(northDoors.length,29);
+assert.equal(northDoors.length,30);
 for(const door of northDoors) {
   assert.equal(doorAngle(door,door.s,-11-door.e),Math.PI/2);
   assert.equal(doorAngle(door,0,0),0);
@@ -154,7 +154,7 @@ for(const [rise,route] of [
   [storey,[[-2.28,-36.7],[-2.28,-37.15],[-2.68,-37.15],[-2.68,-39.52],[-10.97,-39.52]]],
   [storey,[[-2.28,-37.1],[1.0,-37.1]]],
   // The dressing room opens from the bedroom rather than the public passage.
-  [storey,[[-7.8,-36.59],[-5.1,-36.59]]]
+  [storey,[[-7.8,-36.59],[-5.1,-36.59],[-4.05,-36.59],[-4.05,-35.55],[-4.05,-36.59]]]
 
 ]) {
   const walker={palaceRise:rise,x:route[0][1],z:-11-route[0][0]};

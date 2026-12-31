@@ -1,3 +1,4 @@
+import {privies} from './privyPlan.js';
 import {eastLimit} from './forestPlan.js';
 import {regionRoutes,regionStream} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap} from './lowerPlan.js';
@@ -399,6 +400,11 @@ export function followHeading(angle,yaw,seconds) {
   return Math.abs(delta)<.009 ? angle : angle+delta*(1-Math.exp(-seconds*10));
 }
 
+// At a service entrance the inset can show the open leaves and the
+// screened approach without registering a new landmark or indoor level.
+function serviceRange({x,z}) {
+  return privies.find(p=>Math.abs(z-p.z)<=p.d/2 && x>=p.x-p.w/2 && x<=p.x+p.w/2+1.64);
+}
 export function travelSpan(camera,survey,building,room='') {
   if(building) {
     if(camera.belfry || camera.stair?.tower) return 12;
@@ -410,6 +416,14 @@ export function travelSpan(camera,survey,building,room='') {
   if(survey) return 1150;
   if(camera.boat) return 360+115*fall(0,4,Math.abs(camera.boat.speed||0));
   const {x,z}=camera;
+  if(!camera.mounted && !camera.inPalace && !camera.service) {
+    for(const p of privies) {
+      // Do not zoom through a rear wall or the screen from the cart road.
+      const front=p.x+p.w/2;
+      const gap=Math.max(0,(p.x-p.w/2-x)*4,(x-front-1.64)*4,Math.abs(z-p.z)-p.d/2);
+      if(gap<4) return 14+116*fall(.9,4,gap);
+    }
+  }
   const garden=1-fall(110,210,Math.hypot(x,z));
   const village=1-fall(195,310,Math.hypot(x+667,z+134));
   const walk=220-90*garden-50*village+155*fall(145,315,z);
@@ -717,6 +731,29 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
   for(const [name,x,z,a,b] of buildings) {
     if(building?.garden && yardKinds.includes(name)) continue;
     rect(x-a/2,z-b/2,a,b,['shed','coach','stable','carriage'].includes(name)?wall:roof);
+  }
+  if(scale>=.45) for(const p of privies) {
+    const {x,z,w:depth,d:width}=p;
+    const [u,v]=point(x,z);
+    if(Math.abs(u)>w/2+width*scale/2+70 || Math.abs(v)>h/2+(depth/2+2)*scale+20) continue;
+    rect(x-depth/2,z-width/2,depth,width,scale>4?paper:roof);
+    if(scale>4) {
+      for(const [a,b,dx,dz,kind] of p.rects) {
+        const colour=kind==='seat'?stone:kind==='leaf'?fence:wall;
+        rect(a-dx/2,b-dz/2,dx,dz,colour,colour);
+      }
+      // Keep type upright on the full sheet. The rotating inset uses
+      // its own translated location heading, clear of the position arrow.
+      if(full) {
+        ctx.save();
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.font='600 11px "IBM Plex Sans", sans-serif';
+        ctx.strokeStyle=colours().halo;ctx.lineWidth=3;ctx.fillStyle=colours().dot;
+        const name=t(p.label),top=v-depth*scale/2-10;
+        ctx.strokeText(name,u,top);ctx.fillText(name,u,top);
+        ctx.restore();
+      }
+    }
   }
   for(const [x,z,a,b] of crossings) rect(x-a/2,z-b/2,a,b,stone);
   if(!building?.garden) {
@@ -1436,12 +1473,13 @@ export function estateMap(camera,go,resetInput,depart) {
     }
     const find=camera.wayside,range=find?distance(camera,find):Infinity;
     const span=miniSpan();
-    const title=find && span<wideSpan?(range<=readAt?t(find.title):'✦ '+Math.ceil(range)+' m'):placeName(building||areaTitle(camera,span,i));
+    const rangeName=!survey && !building && !camera.mounted && serviceRange(camera)?.label;
+    const title=find && span<wideSpan?(range<=readAt?t(find.title):'✦ '+Math.ceil(range)+' m'):placeName(building||rangeName||areaTitle(camera,span,i));
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label',t('Open map')+' · '+title);
     }
-    const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':
+    const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':rangeName?rangeName:
       Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-apronDepth?'Court entrance':
       camera.x> -68 && camera.x< -47 && camera.z> -7 && camera.z<17.5?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':

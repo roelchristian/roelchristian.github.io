@@ -1,3 +1,4 @@
+import {vents} from './waterworks.js';
 import {seams,dormerTrim} from './exteriorDetail.js';
 import {palaceFloor as base} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface,tint} from './mesh.js';
@@ -126,6 +127,7 @@ export function buildRoofs(face) {
   for(const sign of [-1,1]) {
     const x=sign*35, pitch=wingRise/wingRun;
     wingRoof(x);
+    vents(sign,pitch);
     const outer=face(sign*42,-22,-sign*Math.PI/2);
     gutter(outer,49.1);
     gutter(face(sign*28,-34,sign*Math.PI/2),25.1);

@@ -1,3 +1,4 @@
+import {privyFloor,privyBlocked} from './privyPlan.js';
 import {regionHeight,regionGround,regionClear} from './regionPlan.js';
 import {monasteryBlocked} from './monastery.js';
 import {lowerViews,lowerBlocked} from './lowerPlan.js';
@@ -197,7 +198,7 @@ export function onIsland(x,z) {
 }
 export function ground(x,z) {
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
-  const platform=belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
+  const platform=privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
   if(funeralSteps(x,z)) {
     const tread=Math.min(2,Math.floor((z-funeral.z-4.5)/.395));
@@ -324,7 +325,7 @@ export function canStand(x,z,mounted=false) {
   }
   if(gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
-  if(gardenBlocked(x,z,mounted)) return false;
+  if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
   if(x< -98 && z>86) {

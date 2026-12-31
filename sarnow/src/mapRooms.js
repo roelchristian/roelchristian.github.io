@@ -9,6 +9,10 @@ import {atticRise} from './backStairPlan.js';
 import {placeText} from './placeText.js';
 
 const terms={
+  'Józef’s closet':'Józef WC toilet lavatory water closet toaleta Abort',
+  'Count’s washroom and closet':'Count WC toilet lavatory water closet toaleta Abort',
+  'Closets':'WC toilet lavatory water closet toaleta Abort',
+  'Countess’s bath and closet':'Countess WC toilet lavatory water closet toaleta Abort',
   'Map room':'map-room globe maps globus kartensaal mapy',
   'Library':'books shelves biblioteka',
   'Family archive':'archives records archiwum archiv',

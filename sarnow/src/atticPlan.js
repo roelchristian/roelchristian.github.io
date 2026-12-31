@@ -1,3 +1,4 @@
+import {headerTank} from './waterPlan.js';
 // Plate XXXIII, in metres east and south. The pockets behind the dwarf
 // walls are solid on the walking plan except where a dormer cuts through.
 const walls=[], openings=[], windows=[], rooms=[], furniture=[];
@@ -85,6 +86,8 @@ for(const r of [-1,1]) {
   label(r>0?'C':'B',r>0?'South back stair':'North back stair',[11.81,r*38.71]);
 }
 
+item('cistern',...headerTank);
+
 // The low verge below the rafters is beyond standing headroom.
 walls.push([-12,-10,-9.94,10],[10.94,-10,13,10]);
 NS(-1.23,-10,10,[[1.94,.86]]);
@@ -108,7 +111,7 @@ label(2,'Women servants',[4.34,13.41],[4.32,22.11]);
 label(3,'Menservants',[-4.13,-13.48],[-4.12,-22.07]);
 label(6,'Wardrobes',[4.22,-13.86],[4.22,-19.98],[4.22,-25.31]);
 label(7,'Luggage',[10.16,-32.17],[16.16,-32.26]);
-label(8,'Airing linen',[10.49,32.69],[15.18,32.68],[20.39,32.68]);
+label(8,'Airing linen',[10.68,32.18],[15.18,32.68],[20.39,32.68]);
 label(9,'Open roof space',[6.76,0],[18.49,37.8]);
 label(10,'Over the great saloon',[-5.53,0]);
 label(12,'Boxroom',[18.23,-37.83],[22.18,-32.21]);

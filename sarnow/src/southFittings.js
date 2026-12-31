@@ -282,3 +282,62 @@ function pendant({p,R},top,large) {
 export const pieces={chair:seat,armchair:upholstered,sofa:upholstered,stool:seat,desk:table,table,
   press:casework,chest:casework,shelf:casework,books:casework,bed,wash,stove,picture:frame,mirror:frame};
 
+
+// Covered earthenware on the floor beneath the night table or bed.
+export function nightPot({R,B,use}) {
+  const china=0xe9e4d6, band=0x476089;
+  use(0);
+  R(0,0,0,.082,.023,.089,china);
+  R(0,0,.023,.089,.087,.119,china);
+  R(0,0,.11,.119,.028,.109,china);
+  R(0,0,.138,.109,.009,.12,band);
+  R(0,0,.147,.12,.016,.121,china);
+  R(0,0,.163,.116,.023,.038,china);
+  R(0,0,.186,.018,.019,.026,band,8);
+  B(.153,0,.068,.014,.022,.076,china);
+  for(const h of [.063,.133]) B(.13,0,h,.059,.022,.014,china);
+}
+
+// Raised cast-iron cistern with a side feed, suspended lever and
+// porcelain pull. The turned mahogany seat follows the oval pan.
+export function waterCloset({p,B,R,use},w,d,wood=walnut) {
+  const back=-d/2, iron=0x34413f, rim=0xd4c9ad, china=0xfff6df;
+  const pipe=back+.058, chain=w*.433, front=back+.24;
+  use(0);
+  B(0,back+.135,1.985,w-.111,.247,.343,iron);
+  B(0,back+.135,2.328,w-.076,.268,.034,0x243132);
+  B(0,back+.261,2.035,w-.173,.018,.236,0x495852);
+  for(const side of sides) {
+    B(side*.176,back+.118,1.951,.037,.23,.034,iron);
+    B(side*.176,back+.021,1.816,.037,.033,.151,iron);
+  }
+  R(0,pipe,.179,.022,1.806,.022,rim,8);
+  R(-.193,pipe,0,.012,1.986,.012,iron,6);
+  for(const h of [.331,1.025,1.929]) R(0,pipe,h,.032,.044,.032,brass,8);
+  B(0,pipe+.091,.207,.052,.193,.054,rim);
+  use(69);
+  B(chain-.075,front,2.246,.178,.019,.022,brass);
+  R(chain,front,1.295,.005,.96,.005,brass,5);
+  for(const h of [1.294,1.872,2.213]) R(chain,front,h,.012,.037,.012,brass,6);
+  use(0);
+  R(chain,front,1.159,.024,.14,.013,china,8);
+  R(chain,front,1.141,.015,.018,.024,china,8);
+  // Stoneware trap and a glazed skirt, hollow through the seat.
+  B(0,pipe+.088,0,.158,.148,.195,china);
+  const centre=d/2-.271;
+  function profile(rows) {
+    const at=([h,r],i)=>p(r*Math.cos(i*TAU/16),centre+r*1.24*Math.sin(i*TAU/16),h);
+    for(let j=1;j<rows.length;j++) for(let i=0;i<16;i++) {
+      const a=rows[j-1],b=rows[j];
+      quad(at(a,i),at(a,i+1),at(b,i+1),at(b,i),b[2]);
+    }
+  }
+  profile([[0,.155],[.034,.157,rim],[.051,.106,china],[.224,.107,china],
+    [.31,.178,china],[.385,.19,china],[.397,.139,rim],[.27,.082,0xaca69b]]);
+  R(0,centre,.254,.102,.017,.102,0x576564);
+  use(61);
+  profile([[.396,.201],[.431,.201,wood],[.442,.191,tint(wood,1.26)],
+    [.442,.136,wood],[.434,.128,dark],[.395,.128,dark]]);
+  use(69);
+  for(const u of [-.099,.099]) B(u,centre-.214,.409,.036,.075,.028,brass);
+}

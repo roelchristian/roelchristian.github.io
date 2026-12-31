@@ -1,3 +1,4 @@
+import {sanitaryFittings} from './waterPlan.js';
 import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
 import {openingAt,court,apronDepth} from './palaceThresholds.js';
@@ -54,6 +55,7 @@ export const rooms=[
   [-9.16,30.67,'14','Private study'],
   [-3.66,31.59,'15','Cabinet'],
   [-8.34,36.36,'16','Bedroom'],
+  [-9.85,39.98,'16a','Count’s washroom and closet'],
   [-4.69,36.39,'17','Dressing room'],
   [-0.23,40.2,'18','Valet'],
   [13.27,-30.86,'19','Steward'],
@@ -219,6 +221,13 @@ function annotations(ctx,c,keys,camera,scale,inset) {
     ctx.strokeText(text,x,y);
     ctx.fillText(text,x,y);
     return true;
+  }
+  // Equipment has no room number or teleport target. Reserve space at
+  // survey scale only, so the lettered stairs still read at wing scale.
+  if(!inset && scale>=18) {
+    const level=palaceLevel(camera.palaceRise);
+    for(const [storey,e,s,label] of sanitaryFittings)
+      if(storey===level) write(e*scale,s*scale,t(label),c.route);
   }
   for(const rank of [0,1,2]) for(const [e,s,key,name] of keys) {
     const stair=key>='A',major=principal.has(name);

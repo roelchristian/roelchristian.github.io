@@ -31,7 +31,7 @@ function explore(e,s,id) {
 }
 explore(7,0,1);
 explore(2.79,40,2);
-assert.equal(rooms.length,43);
+assert.equal(rooms.length,44);
 for(const [e,s,key,name] of rooms) {
   assert.equal(grid[cell(e,s)],key==='29'?2:1,name);
   assert.equal(palaceRoom(s,-11-e),key+' · '+name);

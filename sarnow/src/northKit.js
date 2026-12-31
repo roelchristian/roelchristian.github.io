@@ -2,23 +2,12 @@ import {drop,swag,textile} from './looms.js';
 import {faded} from './palaceTextiles.js';
 // Both ranges were fitted by the same joiner. Reuse the old wing's
 // frames, cases and light fittings, with a common working height of .80 m.
-import {suite,pieces} from './southFittings.js';
+import {suite,pieces,waterCloset} from './southFittings.js';
 import {tint,quad} from './mesh.js';
 
 const walnut=0x73432d, dark=0x452a1c, gilt=0xd3a558, porcelain=0xfff4dc;
 const pair=[-1,1];
 
-function closet({B,R,use},w,d,c=walnut) {
-  B(0,0,0,w,d,.41,c);
-  B(0,0,.41,w+.02,d+.02,.045,dark);
-  R(0,.025,.455,.202,.018,.202,porcelain,16);
-  R(0,.025,.473,.18,.031,.18,c,16);
-  B(0,-d/2+.04,.455,w,.064,.61,c);
-  B(0,-d/2+.075,.59,w-.13,.046,.394,dark);
-  B(0,-d/2+.098,.62,w-.19,.028,.329,tint(c,1.17));
-  use(0);
-  R(0,.025,.504,.025,.022,.032,gilt);
-}
 function oilLamp({R,use},w,d,c=0x487269) {
   use(69);
   R(0,0,.8,.117,.034,.105,gilt);
@@ -88,7 +77,7 @@ function blind({B,p,use},w,h) {
   B(w/2+.08,.206,1.82,.012,.012,2.99,0xbd9e6e);
   B(w/2+.08,.206,1.76,.037,.037,.082,walnut);
 }
-const fittings={...pieces,towel,linen,blind,washstand:pieces.wash,bench:pieces.stool,wc:closet,lamp:oilLamp};
+const fittings={...pieces,towel,linen,blind,washstand:pieces.wash,bench:pieces.stool,wc:waterCloset,lamp:oilLamp};
 
 export function northKit(upper) {
   const room=suite(upper);

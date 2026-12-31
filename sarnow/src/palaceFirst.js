@@ -37,6 +37,10 @@ northSouth(-1.25,-36.18,-34.04,[[-35.1,.94]],.24);
 // and west window bays and all perimeter masonry remain untouched.
 northSouth(-6.72,-38,-34.04,[[-36.59,1.0]],.24);
 northSouth(-3.32,-38,-34.04,[],.24);
+// A narrow cabinet in the blind corner of 18. Its door folds against
+// the eastern return, leaving the service lobby and lake bays intact.
+northSouth(-4.73,-36.06,-34.04,[],.14);
+eastWest(-36.06,-4.73,-3.32,[[-4.05,.84]],.14);
 eastWest(-38,-6.72,.1,[[-2.5,1.1]],.22);
 northSouth(.1,-42,-36.18,[[-37.1,1.05]],.24);
 northSouth(4.79, -42, -36.18);
@@ -108,6 +112,7 @@ export const firstRooms=[
   [2.47,-38.01,'15','Józef’s study and books'],
   [-8.46,-37.18,'17','Józef’s bedroom'],
   [-4.92,-36.42,'18','Józef’s dressing room'],
+  [-4.05,-35.55,'18a','Józef’s closet'],
   [11.51,-30.24,'19','Józef’s valet'],
   [25.83,31.09,'20','Józef’s former room'],
   [17.23,-39.13,'21','Władysław’s sitting room'],

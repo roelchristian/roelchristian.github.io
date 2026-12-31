@@ -4,7 +4,7 @@ import {books} from './library.js';
 import {dispatch,lathe,readersTools,seat} from './libraryCraft.js';
 import {bound,fauteuil,penwork} from './jozefEffects.js';
 import {quad,randomStream} from './mesh.js';
-import {pieces,suite} from './southFittings.js';
+import {pieces,suite,waterCloset,nightPot} from './southFittings.js';
 
 export const count=suite(false);
 const {place,detail,rug,lamp}=count;
@@ -232,6 +232,7 @@ lamp(-3.82,31.1);
 // 16. A low kneeler beneath the wall cross. The western window and
 // the little wash closet beyond the foot of the bed remain accessible.
 place(-10.05,33.17,'S',1.56,2.25,'bed',0x475c49);
+detail(-9.49,32.59,'E',nightPot);
 place(-8.93,32.42,'S',.512,.61,'chest',walnut);
 place(-7.13,33.04,'W',1.47,.685,'press',dark);
 place(-7.17,37.16,'W',1.53,.69,'chest',walnut);
@@ -249,6 +250,7 @@ place(-10.61,37.02,'E',.76,.774,({B,use})=>{
 place(-10.05,31.98,'S',1.26,.08,'picture',0x9c886e);
 rug(-8.87,35.7,3.37,3.64,0x963932);
 lamp(-8.8,35.13);
+place(-10.73,40.68,'E',.67,.75,waterCloset,walnut);
 place(-9.05,40,'W',1.36,.647,'wash');
 
 // 17. Hat and gloves left on the chest beside the glass.

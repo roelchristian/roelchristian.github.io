@@ -1,6 +1,7 @@
 // Plate XXXII. The Count receives callers on the court side. Władysław's
 // private rooms face the lime walk, with his man across the passage.
 import {commode,washstand,shaving,waterSet,bound,penwork} from './jozefEffects.js';
+import {nightPot} from './southFittings.js';
 import {northKit} from './northKit.js';
 import {quad,tri,surface} from './mesh.js';
 
@@ -262,6 +263,7 @@ lamp(24.12,-31.19);
 
 // 23. The bed backs onto the pier between the last two windows.
 place(29.54,-39.95,'S',1.35,2.26,'bed',blue);
+detail(28.34,-40.55,'S',0,0,nightPot);
 place(28.34,-40.55,'S',.64,.59,'table',mahogany);
 detail(28.34,-40.55,'S',0,0,'lamp');
 place(30.69,-40.55,'S',.63,.59,commode);
