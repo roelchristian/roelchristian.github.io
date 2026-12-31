@@ -1,21 +1,59 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gardenNames,gardenPlaces} from '../src/gardenPlaces.js';
-import {views,terrain,canStand,shore} from '../src/estate.js';
+import {views,terrain,canStand,shore,trees,treeWithin} from '../src/estate.js';
 import {visibleViews,matches} from '../src/map.js';
 import {woodlandPromenades,lakeCircuit} from '../src/parkroads.js';
 import {parkSurface,parkVehicle} from '../src/parkSurface.js';
 import {buildParkCollection,specimens} from '../src/parkCollection.js';
 import {buildHouseGardens} from '../src/houseGardens.js';
 import {buildLakeWalks} from '../src/lakeWalks.js';
-import {sceneBlocks} from '../src/mesh.js';
+import {collectExteriors} from '../src/exteriorDetail.js';
+import {gardenMask} from '../src/gardenYear.js';
+import {sceneBlocks,localMesh} from '../src/mesh.js';
 
 test('Garden additions fit the static vertex budget and leave all four arrivals open',()=>{
-  const blocks=sceneBlocks(()=>{buildHouseGardens();buildLakeWalks();buildParkCollection();});
+  let blocks;
+  const cells=collectExteriors(()=>{blocks=sceneBlocks(()=>{
+    buildHouseGardens();buildLakeWalks();buildParkCollection();
+  });});
+  let close=0;
+  for(const cell of cells){
+    const mesh=localMesh(()=>{for(const draw of cell.parts)draw();});
+    assert.ok(Number.isFinite(mesh.radius));
+    close+=mesh.data.count;
+  }
+  assert.ok(cells.length>=3 && close>0 && close<1800);
+  for(const [u,v] of [[-7,641],[-240,488],[3,632],[291,536],[84,81],[96,96],[0,0]]){
+    for(const r of [1,2.5,8,36]){
+      const expected=trees.some(([x,z])=>(x-u)**2+(z-v)**2<r*r);
+      assert.equal(treeWithin(u,v,r),expected);
+    }
+  }
   assert.equal(specimens.length,18);
   assert.ok(blocks.every(b=>Number.isFinite(b.radius)));
   const n=blocks.reduce((sum,b)=>sum+b.data.count,0);
-  assert.ok(n>20000 && n<56000,n);
+  console.log({staticTriangles:n/3,nearTriangles:close/3});
+  assert.ok(n>20000 && n<44000 && n+close<46734,n);
+
+  // Test the actual calendar tags packed into the service and hoop meshes.
+  const dry={day:180,temp:18,sky:[0,0,0]},rain={...dry,sky:[0,1,0]};
+  const morning=gardenMask(dry,9),wet=gardenMask(rain,9),night=gardenMask(dry,21);
+  const found=new Set();
+  for(const {data} of blocks){
+    const {xyz,bytes,count}=data;
+    for(let i=0;i<count;i++){
+      const tag=bytes[i*20+15]-256;
+      if(bytes[i*20+19]!==24 || tag> -64 || tag< -94)continue;
+      const x=xyz[i*5],z=xyz[i*5+2];
+      if(Math.abs(x-84)<.65 && Math.abs(z-81)<.65)found.add('porcelain');
+      else if(Math.abs(x-76)<.1 && Math.abs(z-95)<.1)found.add('hoop');
+      else continue;
+      const bit=1<<(-64-tag);
+      assert.ok((bit&morning) && !(bit&wet) && !(bit&night));
+    }
+  }
+  assert.equal(found.size,2);
   for(const v of gardenPlaces){
     const i=views.indexOf(v);
     assert.ok(i>=0 && canStand(v.x,v.z),v.label);

@@ -364,6 +364,17 @@ function spatialIndex(items,bounds) {
   };
 }
 const nearTrees=spatialIndex(trees,(x,z,r)=>[x-r,z-r,x+r,z+r]);
+// Probe all cells covered by the planting circle, including either
+// side of a grid line. The walking index already holds the trunk centres.
+export function treeWithin(x,z,r) {
+  const left=Math.floor((x-r)/32),right=Math.floor((x+r)/32);
+  const top=Math.floor((z-r)/32),bottom=Math.floor((z+r)/32);
+  for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
+    for(const [u,v] of nearTrees(32*i,32*j))
+      if((x-u)**2+(z-v)**2<r*r)return true;
+  }
+  return false;
+}
 const nearProperties=spatialIndex(properties,(x,z,w,d)=>{
   const r=Math.hypot(w,d);
   return [x-r,z-r,x+r,z+r];

@@ -1,8 +1,9 @@
+import {register} from './exteriorDetail.js';
 // The collection shares the estate's wind and leaf atlas. Separate silhouettes
 // distinguish the introductions without an extra texture or animation pass.
 import {terrain,trees} from './estate.js';
 import {spray} from './canopy.js';
-import {treeWind,TAU,box,tri,ring,tint,surface,randomStream} from './mesh.js';
+import {treeWind,TAU,box,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
 import {gardenSurface} from './gardenYear.js';
 import {estateTree} from './estateTrees.js';
 
@@ -31,8 +32,8 @@ function specimen(x,z,kind,h) {
   treeWind(tile,y,h,()=>{
     surface(39);
     ring(x,y-.14,z,w*1.3,h*fork+.14,w*.83,bark,6,1,false);
-    ring(x,y+h*fork,z,w*.83,h*(.94-fork),.008,bark,5);
-    const n=h<2?7:conic?19:12;
+    ring(x,y+h*fork,z,w*.83,h*(.94-fork),.008,bark,6,1,false);
+    const n=h<2?6:conic?16:11;
     for(let i=0;i<n;i++) {
       const a=phase+i*2.4,t=(i+.4*rng())/n;
       const len=r*(.8+.25*rng())*(conic?1-.86*t:habit==='spire'?1-.65*t:1-.44*t*t);
@@ -91,6 +92,26 @@ function trials(){
     box(x+s*w/2,y-.05,z,.052,.17,d,0x77624a);
     box(x,y-.05,z+s*d/2,w,.17,.052,0x77624a);
   }
+  // Slightly stagger the courses of the straw screen and bind them
+  // to the stakes. The winter mask keeps the bindings with the mat.
+  register([x,y+.55,z],3,()=>{
+    gardenSurface(61,'frameWinter');
+    for(const height of [.27,.77])
+      box(x-.692,y+height,z,.024,.029,d-.19,0x755334);
+    for(let i=-2;i<=2;i++)for(const h of [.25,.75])
+      box(x-.74,y+h,z+i*1.18,.154,.068,.032,0x806038);
+    surface(61);
+    for(let i=0;i<4;i++){
+      const v=z+(i-1.5)*1.27;
+      // Each zinc label is held by two small copper nails.
+      for(const t of [-1,1]){
+        const X=x-.501,Y=y+.365,Z=v+t*.066;
+        quad([X,Y-.006,Z],[X,Y,Z-.006],[X,Y+.006,Z],[X,Y,Z+.006],0x795942);
+      }
+      box(x+.058,y+(i===0?.33:.51),v,.184,.036,.062,0x69533d);
+    }
+    surface(0);
+  });
   // A windbreak of straw mats comes out for the first hard frosts.
   gardenSurface(61,'frameWinter');
   box(x-.73,y,z,.055,1.09,d-.24,0xb19159);
@@ -138,6 +159,26 @@ function browsedOak(x,z,h){
     }
   });
 }
+// The close-set pole crop has long clean boles and small high crowns.
+// A handful of irregular branch whorls suffices for these younger trees.
+function poleHornbeam(x,y,z,h){
+  const phase=x*.43+z;
+  treeWind('hornbeam',y,h,()=>{
+    surface(39);
+    ring(x,y-.22,z,.12,h*.86+.22,.031,0x726858,5,1,false);
+    for(let j=0;j<6;j++){
+      const a=phase+j*2.4,r=h*(.154-.017*j),u=x+cos(a)*r,v=z+sin(a)*r;
+      const Y=y+h*(.52+.066*j),tip=Y+.105*h;
+      tri([x,Y-.041,z],[x,Y+.04,z],[u,tip,v],0x645644);
+      spray((u+x)*.5,tip,(v+z)*.5,r*1.84,h*.231,tint(0x68833d,.78+.061*j),a+.32,-.19,0,74);
+    }
+    // A pale blaze left on alternate stems when the next cut was marked.
+    if(x%2===0){
+      surface(39);
+      tri([x-.05,y+1.32,z+.092],[x+.05,y+1.31,z+.092],[x,y+1.53,z+.103],0xc0a780);
+    }
+  });
+}
 function deerWoods(){
   const rand=randomStream(188509);
   for(const [x,z,h] of [[254,154,20],[234,177,15],[222,188,21],[390,1427,18],[348,1426,23],[384,1473,17],[406,1446,16],[344,1478,21]]){
@@ -147,15 +188,20 @@ function deerWoods(){
     const y=terrain(x,z);
     if(kind==='coppice'){
       surface(39);
-      ring(x,y-.15,z,.26,.4,.22,0x68533b,6);
+      ring(x,y-.15,z,.26,.4,.22,0x68533b,5);
       for(let j=0;j<5;j++){
         const a=j*2.4;
-        ring(x+.15*cos(a),y+.22,z+.15*sin(a),.066,.09+.14*rand(),.057,0xa37d52,4);
+        const u=x+.15*cos(a),v=z+.15*sin(a),cut=y+.31+.14*rand();
+        // Taper down into the stool and leave a pale, oblique axe cut.
+        const base=[u,y+.22,v],a0=[u+.059,cut+.018,v],b=[u-.031,cut,v+.05],c=[u-.031,cut,v-.05];
+        tri(base,a0,b,0x68452b);tri(base,b,c,0x755033);tri(base,c,a0,0x58412b);
+        tri(a0,b,c,0xc69a63);
       }
       if(i%3===0)estateTree(x,y,z,1.18,.04,'hazel');
     }else{
       const pole=kind==='poles',h=pole?8+rand()*2:2.5+rand()*3;
-      estateTree(x,y,z,h,pole?.1:.06,pole?'hornbeam':['hawthorn','fir','hazel','dogwood'][i%4]);
+      if(pole)poleHornbeam(x,y,z,h);
+      else estateTree(x,y,z,h,.06,['hawthorn','fir','hazel','dogwood'][i%4]);
       trees.push([x,z,x===323?.93:pole?.48:.43]);
     }
   }
