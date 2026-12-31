@@ -24,14 +24,20 @@ const southSchedule=[
   'SW','SE','ES','EN','ES','WS','WS','NW','SW','EN','NW','SE',
   'SE','SE','SE','S','SE','NW','NW','NW','SW','NW','SW','EN','NW'
 ];
-// Plate XXXII. Keep the state stair open to its landing. The small
-// doors between the suites open away from the narrow passage.
-const northSchedule=[
-  'E','N','NE','EN','WS','WN','WN','EN',
-  'S','SE','SE','SW','SE','SW','SE','SW',
-  'NE','N','NE','NW','NW',
-  'WS','WN','WN','WS','WN','SW','ES','EN','SW'
-];
+// Plate XXXII. Keep the state stair open to its landing. Key the north
+// leaves by their actual opening, not partition order: altering the
+// private suite must not change the hinges in Władysław's apartment.
+const northSchedule={
+  '1.33,-11.35':'E','0,-28':'N','5.97,-28':'NE','1.33,-24.15':'EN',
+  '-1.25,-30.93':'W','-1.25,-26.5':'WN','-1.25,-22.52':'WN','-1.25,-15.53':'EN',
+  '-2.28,-34.04':'SE','0,-34.04':'S','2.87,-34.04':'SE','6.44,-34.04':'SE',
+  '11.65,-34.04':'SW','15.25,-34.04':'SE','24.48,-34.04':'SW',
+  '28.19,-34.04':'SE','31.71,-34.04':'SW',
+  '11.65,-36.18':'NE','16.31,-36.18':'NW','24.68,-36.18':'NW',
+  '-1.25,-35.1':'EN','-6.72,-36.59':'WN','-1.8,-38':'NE','0.1,-37.1':'EN',
+  '4.41,-29.08':'WN','11.65,-32.72':'SW','21.32,-39.05':'ES',
+  '26.47,-38.16':'EN','23.66,-39.42':'SW'
+};
 function fitDoors(gaps,codes,upper) {
   return gaps.flatMap(([e,s,axis,w,d],i)=>{
     const code=codes[i];
@@ -51,7 +57,8 @@ export const southDoors=fitDoors(firstPlan.openings.filter(([,s])=>s>=10),southS
 // The former north doors are now blind panels on the saloon wall.
 export const saloonDoors=fitDoors(firstPlan.openings.filter(([e,s])=>
   s===0 && e===-1.25),['W'],true);
-export const northDoors=fitDoors(firstPlan.openings.filter(([,s])=>s< -10),northSchedule,true);
+const northGaps=firstPlan.openings.filter(([,s])=>s< -10);
+export const northDoors=fitDoors(northGaps,northGaps.map(([e,s])=>northSchedule[e+','+s]??'-'),true);
 export const upperDoors=[...southDoors,...saloonDoors,...northDoors];
 
 // One metre reference leaf. Keep the profile, handle height and hinge

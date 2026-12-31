@@ -55,8 +55,10 @@ function windowView([e,x,yaw,pitch,upper]) {
 }
 assert.equal(windowView([9.75,0,Math.PI,-.62]),null);
 assert.equal(windowView([2.29,7.83,.09,-1.15]),null);
-const lake=windowView(northViews['jozef-lake']);
-assert(lake({l:-62,r:-60,n:422,f:424,b:0,t:0}));
+for(const key of ['jozef-lake','jozef-lake-south']) {
+  const lake=windowView(northViews[key]);
+  assert(lake && lake({l:-62,r:-60,n:422,f:424,b:0,t:0}),key);
+}
 
 // Grass used to share the floor's depth. Check the actual terrain on
 // both sides of each return, retaining the open courts between wings.

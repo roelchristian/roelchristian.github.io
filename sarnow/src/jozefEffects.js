@@ -629,7 +629,8 @@ export function fauteuil(f,w,d,c) {
 }
 
 // A loose cushion and a checked wool rug over the nearer arm of the settee.
-export function settee({p,use}) {
+export function settee({p,use},w=1.93) {
+  const point=p; p=(x,z,y)=>point(x*w/1.93,z,y);
   use(123);
   fabric(p,18,14,(u,v)=>{
     const a=v*TAU, r=Math.pow(Math.max(.00002,sin(u*PI)),.36);

@@ -32,7 +32,16 @@ export function palaceLight(x,z,upper) {
   }
   const e=-11-z;
   if(x<0) {
-    if(upper) return span>36?(e< -6.72?21:e<4.79?52:0):0;
+    if(upper) {
+      // The enlarged apartment has three distinct occupied rooms. The
+      // western casements and the former study's northern casements
+      // now all belong to the corner bedroom. The old public lake
+      // saloon is the private saloon and shares a single evening light.
+      if(e< -10 && span<34.04) return 53;
+      if(e< -10 || (span>36.18 && e<.1)) return 21;
+      if(span>36.18 && e<4.79) return 52;
+      return 0;
+    }
     return e>10 && e<21.55?(span>36?15:56):0;
   }
   if(e< -2.18) return upper?0:43;

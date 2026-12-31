@@ -18,22 +18,27 @@ eastWest(5.4, -1.25, 1.33, [[0,1.75]], 0.24);
 northSouth(9.65, 5.93, 10, [[6.99,0.93]], 0.23);
 eastWest(7.93, 9.65, 11.605, [], 0.17);
 
-// North passage and lake saloon
+// North passage and Józef's private saloon (the former Lake Saloon).
 eastWest(-20.8, 1.33, 10);
 eastWest(-28, -9, 10, [[0,1.99], [5.97,1.15]], 0.55);
 northSouth(1.33, -34.04, -20.8, [[-24.15,1.34]]);
-northSouth(-1.25, -34.04, -10, [[-30.93,1.46], [-26.5,1.03], [-22.52,1.13], [-15.53,1.04]]);
-eastWest(-34.04, -12, 34, [[0,1.74], [2.87,1.06], [6.44,1.13], [11.65,1.06], [15.25,1.34], [24.48,1.19], [28.19,1.04], [31.71,1.17]]);
+northSouth(-1.25, -34.04, -10, [[-30.93,1.84], [-26.5,1.03], [-22.52,1.13], [-15.53,1.04]]);
+eastWest(-34.04, -12, 34, [[-2.28,1.1], [0,1.74], [2.87,1.06], [6.44,1.13], [11.65,1.06], [15.25,1.34], [24.48,1.19], [28.19,1.04], [31.71,1.17]]);
 northSouth(10, -34.04, -28);
 northSouth(21.55, -34.04, -28);
 northSouth(29.78, -34.04, -28);
-// Paired doors lead into 15. The smaller door beside them opens into
-// linen lobby 35, where the valet turns west to reach 18 in private.
-eastWest(-36.18, -3.32, 34, [[-1.98,.94], [1.58,1.76], [11.65,1.38], [16.31,1.2], [24.68,1.14]]);
-northSouth(-6.72,-42,-34.04,[[-38.92,1.04],[-36.59,1.0]],.24);
-northSouth(-3.32,-38,-34.04,[[-37.11,.94]],.24);
-eastWest(-38,-6.72,.1,[],.22);
-northSouth(.1,-42,-36.18,[[-39.34,1.12]],.24);
+// The redundant end of the public passage becomes the lower half of
+// private lobby 35. Its service door is distinct from the saloon's
+// principal entrance. The old doors directly into the study and the
+// former linen lobby no longer interrupt the public passage.
+eastWest(-36.18, -1.25, 34, [[11.65,1.38], [16.31,1.2], [24.68,1.14]]);
+northSouth(-1.25,-36.18,-34.04,[[-35.1,.94]],.24);
+// The old bedroom and study now form one L-shaped bedroom. The north
+// and west window bays and all perimeter masonry remain untouched.
+northSouth(-6.72,-38,-34.04,[[-36.59,1.0]],.24);
+northSouth(-3.32,-38,-34.04,[],.24);
+eastWest(-38,-6.72,.1,[[-1.8,1.05]],.22);
+northSouth(.1,-42,-36.18,[[-37.1,1.05]],.24);
 northSouth(4.79, -42, -36.18);
 northSouth(13.05, -42, -36.18);
 
@@ -100,8 +105,7 @@ export const firstRooms=[
   [-8.04,37.43,'12','Countess’s bath and closet'],
   [2.15,39.05,'13','Lady’s maid'],
   [-1.62,29.48,'14','Bell and folding bed'],
-  [2.47,-38.01,'15','Józef’s sitting room'],
-  [-3.34,-39.28,'16','Józef’s study and books'],
+  [2.47,-38.01,'15','Józef’s study and books'],
   [-8.46,-37.18,'17','Józef’s bedroom'],
   [-4.92,-36.42,'18','Józef’s dressing room'],
   [11.51,-30.24,'19','Józef’s valet'],
@@ -111,7 +115,7 @@ export const firstRooms=[
   [31.69,-37.99,'23','Władysław’s bedroom'],
   [23.39,-37.8,'24','Władysław’s dressing and wash'],
   [28.64,-29.78,'25','His man'],
-  [-6.55,-31.05,'26','Lake saloon'],
+  [-6.55,-31.05,'26','Józef’s private saloon'],
   [5.87,-24.45,'27','Guest’s bedroom'],
   [-4.58,-25.85,'28','Guest’s man'],
   [-4.81,-22.45,'29','Other guest rooms'],
@@ -123,7 +127,7 @@ export const firstRooms=[
   [32.12,31.04,'32','Closets'],
   [11.48,8.55,'33','Retiring room'],
   [-6.49,18.75,'34','Morning room'],
-  [-2.16,-37.11,'35','Linen lobby'],
+  [-2.16,-37.11,'35','Józef’s private lobby'],
   [7.24,-31.14,'36','Guest’s dressing room'],
   [5.59,-11.45,'A','State staircase'],
   [11.81,-38.71,'B','North back stair'],

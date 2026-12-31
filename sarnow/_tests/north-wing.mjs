@@ -15,7 +15,7 @@ import {localMesh} from '../src/mesh.js';
 import {views} from '../src/estate.js';
 import {position,resumePosition} from '../src/tourState.js';
 
-assert.equal(northDoors.length,30);
+assert.equal(northDoors.length,29);
 for(const door of northDoors) {
   assert.equal(doorAngle(door,door.s,-11-door.e),Math.PI/2);
   assert.equal(doorAngle(door,0,0),0);
@@ -61,7 +61,7 @@ for(let i=0;i<packed.length;i+=60) {
   finishes.add(packed[i+19]);
 }
 for(const finish of [mirror,glaze,glass,linenWeave,quilted,carpetPile]) assert(finishes.has(finish));
-for(const [name,number] of [['coffee',15],['papers',16],['reading',17],['lake',17],['bedside',17],['washstand',18]]) {
+for(const [name,number] of [['coffee',26],['papers',15],['reading',17],['lake',17],['bedside',17],['washstand',18],['lobby',35],['study',15],['bedroom',17]]) {
   const [e,s]=northViews['jozef-'+name];
   assert(palaceRoom(s,-11-e,storey).startsWith(number+' · Józef'),name);
 }
@@ -81,39 +81,53 @@ for(const [name,[e,x,yaw,pitch,upper]] of Object.entries(northViews)) {
   assert.equal(saved.x,x);
   assert.equal(saved.z,camera.z);
 }
-// The former public doorway and the wall between desk and linen stay solid.
-for(const s of [-35.5,-35.1,-34.7]) assert(!canWalkPalace(s,-11+3.32,firstPlan));
-assert(!canWalkPalace(-38,-11+2,firstPlan));
-assert.equal(palaceRoom(-37.11,-11+2,storey),'35 · Linen lobby');
-assert.equal(palaceRoom(-37.11,-11+4.5,storey),'18 · Józef’s dressing room');
-const entry=northDoors.find(d=>d.s===-36.18 && d.e===1.58);
+// Room 16 is absorbed by the enlarged bedchamber; the former lake
+// saloon is now the sole principal entrance, with its name on the plan.
+function roomAt(e,s) { return palaceRoom(s,-11-e,storey); }
+assert.equal(roomAt(-9,-37.11),'17 · Józef’s bedroom');
+assert.equal(roomAt(-2,-40),'17 · Józef’s bedroom');
+assert.equal(roomAt(-5,-36.9),'18 · Józef’s dressing room');
+assert.equal(roomAt(-2.16,-37.11),'35 · Józef’s private lobby');
+assert.equal(roomAt(2.47,-38.01),'15 · Józef’s study and books');
+assert.equal(roomAt(-6,-30.5),'26 · Józef’s private saloon');
+assert.deepEqual(northViews['lake-saloon'],northViews.jozef);
+assert.equal(firstPlan.windows.filter(([e,s,side])=>e===-12 && side==='W' && [-35,-39.52].includes(s)).length,2);
+assert(!northDoors.some(d=>d.s===-36.18 && d.e===1.58));
+const entry=northDoors.find(d=>d.e===-1.25 && d.s===-30.93);
+assert.equal(entry.w,1.84);
 assert.equal(entry.hinges.length,2);
 assert.equal(entry.oak,false);
-// A straight walk from the entrance view opens the pair and leaves
-// the valet’s door shut, even on the diagonal approach.
+const service=northDoors.find(d=>d.e===-1.25 && d.s===-35.1);
+assert(service && service.hinges.length===1 && service.oak);
+// A straight walk from the entrance view opens the main pair, without
+// opening the discreet service door farther along the passage.
 {
   const [e,s,yaw]=northViews['jozef-entrance'];
   const move=doorMotion(), visitor={palaceRise:storey};
-  const linen=northDoors.find(d=>d.e===-1.98 && d.s===-36.18);
-  assert(linen);
   for(let i=0;i<=72;i++) {
     const x=s+.05*i*Math.sin(yaw),z=-11-e-.05*i*Math.cos(yaw);
-    assert(palaceStep(visitor,x,z));
+    assert(palaceStep(visitor,x,z),'Saloon approach obstructed at '+[-11-z,x]);
     const angles=move(x,z,storey);
-    assert(!angles.has(linen));
-    if(Math.abs(x-entry.s)<.15) assert.equal(angles.get(entry),Math.PI/2);
-    if(i===72) assert.equal(palaceRoom(x,z,storey),'15 · Józef’s sitting room');
+    assert(!angles.has(service));
+    if(Math.abs(-11-z-entry.e)<.15) assert.equal(angles.get(entry),Math.PI/2);
+    if(i===72) assert.equal(palaceRoom(x,z,storey),'26 · Józef’s private saloon');
   }
 }
 // The full length of both cross passages and the aisles around the long table.
 for(const [rise,route] of [
-  [0,[[-10.5,-35.11],[32.4,-35.11]]], [storey,[[-2.9,-35.11],[32.4,-35.11]]],
+  [0,[[-10.5,-35.11],[32.4,-35.11]]], [storey,[[.05,-35.11],[32.4,-35.11]]],
   [0,[[14.68,-37.5],[14.68,-40.61],[23.47,-40.61],[23.47,-37.52],[14.68,-37.52]]],
   [storey,[[.04,-15.53],[-2.78,-15.53],[-2.78,-19.42],[-5.64,-19.42]]],
-  // The valet turns through 35 without crossing the sitting room or study.
-  [storey,[[11.65,-30.2],[11.65,-35.11],[-1.98,-35.11],[-1.98,-37.11],[-4.57,-37.11],[-4.57,-36.59],[-8.1,-36.59],[-9.11,-38.49]]],
-  // Visitors arrive along the north passage and enter 15, then 16 and 17.
-  [storey,[[0,-32],[0,-35.1],[1.58,-35.1],[1.58,-38.05],[1.30,-38.05],[1.30,-39.34],[-1,-39.34],[-1,-39.16],[-5.92,-39.16],[-6.72,-38.92],[-8.11,-38.92],[-8.11,-37.2]]]
+  // Service access from the back stair reaches 35 without crossing 26.
+  [storey,[[11.65,-30.2],[11.65,-35.1],[-2.28,-35.1],[-2.28,-36.7]]],
+  // A visitor reaches the saloon and its private lobby from the main passage.
+  [storey,[[0,-27],[0,-30.93],[-3.25,-30.93],[-3.25,-32.25],[-2.28,-32.25],[-2.28,-36.7]]],
+  // Inner doorways lead from the lobby to the bedroom and the separate study.
+  [storey,[[-2.28,-36.7],[-1.8,-36.7],[-1.8,-38.62],[-3.5,-38.62],[-3.5,-39.52],[-10.97,-39.52]]],
+  [storey,[[-2.28,-37.1],[1.0,-37.1]]],
+  // The dressing room opens from the bedroom rather than the public passage.
+  [storey,[[-7.8,-36.59],[-5.1,-36.59]]]
+
 ]) {
   const walker={palaceRise:rise,x:route[0][1],z:-11-route[0][0]};
   for(const [e,s] of route.slice(1)) {

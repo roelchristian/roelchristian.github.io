@@ -14,13 +14,13 @@ export const northFirst=[...jozef.furniture,...northGuestFurniture,...northFamil
 function passage(upper) {
   const hall=northKit(upper);
   if(!upper) for(const s of [-13,-19.3,-25.4,-31.1]) hall.lamp(.04,s);
-  for(const e of [...(upper?[]:[-8]),-1.5,5,11.6,18.2,24.8,31.35]) hall.lamp(e,-35.11);
+  for(const e of [...(upper?[.04]:[-8,-1.5]),5,11.6,18.2,24.8,31.35]) hall.lamp(e,-35.11);
   hall.lamp(11.76,-38.85);
   if(!upper) for(const [s,col] of [[-13.96,0x496057],[-18.38,'palace'],[-22.19,0x676b57],[-26.04,'estate']]) {
     hall.detail(1.11,s,'W',1.36,col==='estate'?1.36:.91,'picture',col);
   }
   if(upper) {
-    hall.detail(14.75,-35.11,'E',1.12,35.1,carpet,0x50574b);
+    hall.detail(15.78,-35.11,'E',1.12,33.04,carpet,0x50574b);
   }
   return hall;
 }

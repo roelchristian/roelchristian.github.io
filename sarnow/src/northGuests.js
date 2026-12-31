@@ -10,78 +10,6 @@ const mahogany=0x643320,walnut=0x71472e,brass=0xd0a054,linen=0xfaf0da;
 const peacock=0x28595d,blue=0x48667c,claret=0x803a3b,sage=0x738470;
 const use=id=>surface(id,3);
 
-// A closed Viennese grand with a curved treble cheek and a hinged front flap.
-// Local x runs from bass to treble as seen from the stool.
-function grand({B,R,p}) {
-  const casewood=0x3f221a,ebony=0x211916;
-  use(61);
-  for(const [x,z] of [[-.64,.78],[.64,.78],[-.39,-.83]]) {
-    R(x,z,0,.043,.075,.052,brass);
-    R(x,z,.075,.061,.068,.048,casewood);
-    R(x,z,.143,.034,.342,.064,mahogany);
-    R(x,z,.485,.064,.063,.082,casewood);
-    B(x,z,.548,.156,.156,.083,casewood);
-  }
-  for(const i of [-1,1]) {
-    B(.095*i,.614,.099,.032,.041,.486,casewood);
-    B(i*.054,.692,.081,.033,.151,.023,brass);
-    B(i*.688,.889,.625,.093,.238,.218,casewood);
-  }
-  B(0,.612,.057,.27,.114,.087,casewood);
-  B(0,.877,.624,1.46,.242,.09,mahogany);
-  B(0,.877,.714,1.32,.224,.014,ebony);
-  use(0);
-  const step=.0245;
-  for(let i=0;i<52;i++) {
-    const x=(i-25.5)*step;
-    B(x,.909,.728,step-.001,.17,.023,linen);
-    if(i!==51 && i%7!==1 && i%7!==4)
-      B(x+step/2,.863,.751,.014,.102,.017,ebony);
-  }
-  const rim=[[-.73,.814],[-.73,-.795],[-.688,-.944],[-.554,-1.005],[-.24,-1.005],
-    [-.06,-.953],[.088,-.817],[.18,-.604],[.224,-.356],[.31,-.172],[.413,-.048],
-    [.612,.03],[.73,.034],[.73,.814]];
-  use(61);
-  for(let i=0;i<rim.length;i++) {
-    const a=rim[i],b=rim[(i+1)%rim.length];
-    const v=(q,y)=>p(...q,y);
-    tri(v(a,.617),v(b,.617),p(-.51,.136,.617),casewood);
-    tri(v(b,.979),v(a,.979),p(-.51,.136,.979),mahogany);
-    for(const [lo,hi,col] of [[.617,.913,casewood],[.913,.926,brass],[.926,.979,mahogany]]) {
-      quad(v(a,lo),v(b,lo),v(b,hi),v(a,hi),col);
-    }
-  }
-  B(0,.534,.979,1.47,.56,.038,casewood);
-  B(0,.259,1.017,1.441,.014,.008,brass);
-  B(0,.583,1.017,.744,.046,.286,mahogany);
-  B(0,.625,1.017,.808,.135,.038,casewood);
-  B(0,.814,.849,.14,.005,.024,brass);
-}
-
-// Porcelain coffee service on a brass tray, with a pair of cups.
-function coffee({R,B}) {
-  use(69);
-  R(0,0,.8,.336,.021,.354,brass,20);
-  R(0,0,.821,.332,.003,.331,0x786042,20);
-  use(0);
-  for(const sign of [-1,1]) {
-    const x=.184*sign;
-    R(x,.084,.824,.065,.014,.091,linen);
-    R(x,.084,.838,.036,.067,.063,linen);
-    R(x,.084,.905,.064,.006,.064,brass);
-    R(x,.084,.911,.058,.001,.058,0x4b2414);
-    B(x+sign*.068,.084,.863,.033,.016,.031,linen);
-  }
-  R(0,-.094,.824,.076,.121,.116,linen);
-  R(0,-.094,.945,.116,.081,.071,linen);
-  R(0,-.094,1.026,.072,.008,.073,brass);
-  R(0,-.094,1.034,.073,.03,.022,linen);
-  R(0,-.094,1.064,.018,.023,.021,brass);
-  for(let i=0;i<4;i++) R(-.101-.021*i,-.094,.928+.027*i,.034-.004*i,.035,.029-.004*i,linen,8);
-  for(const y of [.907,1.004]) B(.127,-.094,y,.092,.019,.018,linen);
-  B(.164,-.094,.913,.018,.019,.091,linen);
-}
-
 function trunk({B},w,d) {
   const hide=0x48291f;
   use(61);
@@ -120,29 +48,6 @@ function glass({p,B,R},w,d) {
     tri(edge(i+1,1,-.044),edge(i,1,-.044),p(0,-.044,1.18),mahogany);
     const colour=j=>tint(0xb8c7bd,.96+.16*Math.sin(j*TAU/24));
     tri(edge(i,.887,.029),edge(i+1,.887,.029),p(0,.029,1.18),colour(i),colour(i+1),0xd0dad3);
-  }
-}
-
-// Small ebonised clock on the commode. The enamel dial is recessed
-// behind a brass bezel, with individual divisions and blued hands.
-function clock({B,p}) {
-  const ebony=0x31231e;
-  B(0,0,.8,.557,.271,.045,ebony);
-  B(0,0,.845,.513,.252,.017,brass);
-  B(0,0,.862,.469,.224,.478,ebony);
-  B(0,0,1.34,.508,.244,.027,brass);
-  B(0,0,1.367,.554,.284,.052,ebony);
-  use(0);
-  const at=(t,r,z)=>p(r*Math.sin(t),z,1.108+r*Math.cos(t));
-  for(let i=0;i<36;i++) {
-    const t=i*TAU/36,u=(i+1)*TAU/36;
-    quad(at(t,.201,.113),at(u,.201,.113),at(u,.178,.132),at(t,.178,.132),brass);
-    tri(at(t,.178,.13),at(u,.178,.13),p(0,.13,1.108),linen);
-    if(i%3===0) quad(at(t-.021,.139,.132),at(t+.021,.139,.132),
-      at(t+.021,.162,.132),at(t-.021,.162,.132),ebony);
-  }
-  for(const [t,r] of [[-.983,.1],[1.047,.147]]) {
-    tri(at(t+1.57,.009,.134),at(t-1.57,.009,.134),at(t,r,.134),0x1f2b37);
   }
 }
 
@@ -209,24 +114,6 @@ function hatShelf({B,p,R},w) {
   }
   for(let j=0;j<4;j++) B(-.405,.202+j*.008,1.488-j*.085,.017,.013,.018,0x1b1c20);
 }
-
-// 26. The lake saloon now opens only onto the central corridor.
-detail(-11.29,-30.48,'E',1.48,0,'drapes',peacock);
-detail(-6.6,-31.05,'S',6.88,4.2,'rug',peacock);
-place(-4.47,-32.667,'S',1.48,2.022,grand);
-place(-4.47,-31.27,'N',.63,.39,'stool',peacock);
-place(-7.68,-29.258,'N',2.344,.834,'sofa',peacock);
-place(-7.68,-30.304,'N',1.04,.832,'table',mahogany);
-detail(-7.68,-30.304,'N',0,0,coffee);
-place(-8.66,-31.459,'S',.803,.813,'armchair',peacock);
-place(-7.14,-31.459,'S',.803,.813,'armchair',peacock);
-place(-2.097,-33.227,'S',1.033,1.008,'stove',0xd5dbc3);
-place(-3.607,-28.717,'N',2.36,.621,'chest',mahogany);
-detail(-4.354,-28.717,'N',0,0,'lamp');
-detail(-3.607,-28.717,'N',0,0,clock);
-detail(-7.68,-33.87,'S',2.234,1.372,'picture');
-detail(-6.109,-28.275,'N',2.452,1.304,'picture','palace');
-lamp(-6.345,-30.978,true);
 
 // 27. The headboard and both passages follow the plate.
 for(const s of [-22.58,-26.05]) detail(9.29,s,'W',1.48,0,'drapes',claret);

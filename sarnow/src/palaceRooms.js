@@ -60,16 +60,18 @@ const firstFinishes=[
   [-9,20.79,-1.25,28,0xd1c6d0,0xb57d50,65],
   [1.33,10,10,21.35,0xb7c5b9,0x9a603c,65],
   [1.33,21.35,10,28,0xe3dbc3,0xcbb897,14],
-  // The corner suite. The final colour is the paint below the chair rail.
+  // The corner suite. Both parts of the enlarged bedroom use the same
+  // floor, wall finish and dado, including across the former partition.
   [-12,-42,-6.72,-34.04,0xe0d7c3,0xa67550,65,0xc5bfa7],
-  [-6.72,-42,.1,-38,0xb9c2ae,0xa07653,65,0xa5ae98],
-  [.1,-42,4.79,-36.18,0xc1ccce,0xa67855,65,0xadb9b9],
+  [-6.72,-42,.1,-38,0xe0d7c3,0xa67550,65,0xc5bfa7],
+  [.1,-42,4.79,-36.18,0xb9c2ae,0xa07653,65,0xa5ae98],
   [-6.72,-38,-3.32,-34.04,0xdcd6c6,0xaa805c,65,0xbcb9a8],
   [-3.32,-38,.1,-36.18,0xe2dccb,0xaa805c,65],
+  [-3.32,-36.18,-1.25,-34.04,0xe2dccb,0xaa805c,65],
   [4.79,-42,13.05,-36.18,0xe5dbc7,0xcab995,14],
   [13.05,-42,34,-36.18,0xb9c5cc,0x975d39,65],
-  [-3.32,-36.18,34,-34.04,0xeee2cb,0xcab995,14],
-  [-12,-34.04,-1.25,-28,0xbbd3d4,0xad784a,65],
+  [-1.25,-36.18,34,-34.04,0xeee2cb,0xcab995,14],
+  [-12,-34.04,-1.25,-28,0xbbcbc9,0xad784a,65,0x9baea9],
   [-1.25,-34.04,1.33,-28,0xeee2cb,0xe2cba9,64],
   [1.33,-34.04,13.66,-28,0xdcd5bc,0xb38861,65],
   [13.66,-34.04,21.55,-28,0xc6b69d,0x915d3c,65],

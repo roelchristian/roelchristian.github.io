@@ -25,12 +25,26 @@ for(const k of queue) {
     } else grid[i]=255;
   }
 }
-assert.equal(new Set(firstRooms.map(r=>Number(r[2])).filter(Boolean)).size,36);
+assert.equal(new Set(firstRooms.map(r=>Number(r[2])).filter(Boolean)).size,35);
+assert(!firstRooms.some(r=>r[2]==='16')); // merged into the expanded bedroom
 for(const [e,s,key,name] of firstRooms) {
   assert.equal(grid[cell(e,s)],1,name);
   assert.equal(palaceRoom(s,-11-e,storey),key+' · '+name);
 }
-assert.equal(firstPlan.openings.length,78);
+// Verify the revised apartment's actual clear plan area, not just the
+// numbers on its labels. Sample the masonry-sealed map, before deducting
+// movables, across the northern return. Bedroom 17 now takes in the old
+// study and the former Lake Saloon 26 belongs to the private suite.
+const area={};
+for(let i=-60;i<170;i++) for(let j=-210;j< -140;j++) {
+  const key=palaceRoom((j+.5)/5,-11-(i+.5)/5,storey).split(' · ')[0];
+  area[key]=(area[key]??0)+.04;
+}
+const privateArea=keys=>keys.reduce((sum,key)=>sum+area[key],0);
+assert(area['17']>48 && area['26']>50);
+assert(privateArea(['15','17','18','26','35'])>137);
+assert(privateArea(['15','17','18','26','35'])>1.2*privateArea(['21','22','23','24']));
+assert.equal(firstPlan.openings.length,77);
 assert.equal(firstPlan.windows.length,76);
 for(const [e,s,axis,width,depth] of firstPlan.openings) {
   for(const delta of [-1,0,1]) {
