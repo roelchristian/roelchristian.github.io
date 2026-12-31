@@ -1,0 +1,180 @@
+/* Small monochrome masks inherit the label colour in both themes.
+   Keep the names and keyboard actions on the original buttons. */
+:root {
+  --trip-foot:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="14" cy="4" r="2"/%3E%3Cpath d="m4 13 2-4 5-2 4 5 4 1M11 7l-2 7 5 3 2 5M9 14l-1 4-4 4"/%3E%3C/svg%3E');
+  --trip-horse:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M21 21c0-10-3-16-10-16.5L8 2v4l-5 7.5q-1 1.5.5 2.5l1.5 1q1 .7 2.4-.5L10 14q3 0 4-3M13 13c0 4-4 4.5-4 8M8.5 9h.2M5 11l4 4"/%3E%3C/svg%3E');
+  --trip-coach:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="6" cy="18" r="4"/%3E%3Ccircle cx="18" cy="18" r="3"/%3E%3Cpath d="M10 18h5M5 14 3 5h12l-1 8h5l2-4M2 5l2-2h10l2 2M9 5v7m-4-1h9"/%3E%3C/svg%3E');
+  --trip-route:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="5" cy="18" r="2.5"/%3E%3Ccircle cx="19" cy="6" r="2.5"/%3E%3Cpath d="M7.5 18H17a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9.5"/%3E%3C/svg%3E');
+  --trip-pin:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="12" cy="9.5" r="2.6"/%3E%3Cpath d="M19.5 9.5C19.5 15 12 22 12 22S4.5 15 4.5 9.5a7.5 7.5 0 1 1 15 0Z"/%3E%3C/svg%3E');
+  --trip-auto:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="m4 20 8-18 8 18-8-4-8 4Z"/%3E%3C/svg%3E');
+  --trip-own:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="12" cy="12" r="8"/%3E%3Ccircle cx="12" cy="12" r="3"/%3E%3Cpath d="M12 2v3m0 14v3M2 12h3m14 0h3"/%3E%3C/svg%3E');
+  --trip-go:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M3 12h17m-7-7 7 7-7 7"/%3E%3C/svg%3E');
+  --trip-jump:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="m4 6 6 6-6 6m7-12 6 6-6 6M21 5v14"/%3E%3C/svg%3E');
+  --trip-pace:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M4 19v-3m5 3v-7m5 7V8m5 11V4" stroke-width="2.6"/%3E%3C/svg%3E');
+  --trip-clock:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="12" cy="12" r="9"/%3E%3Cpath d="M12 6v6l4 2"/%3E%3C/svg%3E');
+  --trip-centre:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="12" cy="12" r="8"/%3E%3Cpath d="M9 14l3-6 3 6-3-1Z"/%3E%3C/svg%3E');
+  --trip-leave:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/%3E%3C/svg%3E');
+  --trip-stop:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Crect x="5" y="5" width="14" height="14" rx="3"/%3E%3C/svg%3E');
+  --trip-next:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="m5 5 10 7-10 7V5Zm14 0v14"/%3E%3C/svg%3E');
+  --trip-more:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="5" cy="12" r="1" fill="black"/%3E%3Ccircle cx="12" cy="12" r="1" fill="black"/%3E%3Ccircle cx="19" cy="12" r="1" fill="black"/%3E%3C/svg%3E');
+  --trip-close:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M6 6l12 12M18 6 6 18"/%3E%3C/svg%3E');
+}
+#plan-foot,#j-walk { --symbol:var(--trip-foot) }
+#plan-horse { --symbol:var(--trip-horse) }
+#plan-coach,#coach-board,#j-return { --symbol:var(--trip-coach) }
+#choose-route,#j-change,#journal-route { --symbol:var(--trip-route) }
+#auto-route,#j-auto[aria-pressed=true],.coach-mode[aria-pressed=true] { --symbol:var(--trip-auto) }
+#route-to,#j-auto,.coach-mode { --symbol:var(--trip-own) }
+#begin-journey { --symbol:var(--trip-go) }
+#travel-to { --symbol:var(--trip-jump) }
+#j-face { --symbol:var(--trip-centre) }
+#j-end { --symbol:var(--trip-stop) }
+#j-gait,.coach-gait { --symbol:var(--trip-pace) }
+#j-rate,.coach-speed { --symbol:var(--trip-clock) }
+.coach-alight { --symbol:var(--trip-leave) }
+.coach-next { --symbol:var(--trip-next) }
+.carriage-destination { --symbol:var(--trip-pin) }
+#j-more,.coach-more { --symbol:var(--trip-more) }
+#j-more[aria-expanded=true],.coach-more[aria-expanded=true] { --symbol:var(--trip-close) }
+
+:is(#plan #destination-card div button,#travel-menu #choose-route,#journal-route,
+    #coach-board,#carriage button:not(.coach-pause,.carriage-close),#journey button:not(#j-pause,#j-place)) {
+  display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px;
+}
+:is(#plan #destination-card div button,#choose-route,#journal-route,#coach-board,
+    #carriage button:not(.coach-pause,.carriage-close),#journey button:not(#j-pause,#j-place))::before {
+  content:''; flex:none; width:18px; height:18px; background:currentColor;
+  -webkit-mask:var(--symbol) center/contain no-repeat;
+  mask:var(--symbol) center/contain no-repeat;
+}
+#travel-menu #choose-route { padding-inline:14px; gap:13px; font-weight:600 }
+#choose-route::after,.carriage-destination::after { margin-inline-start:auto }
+#travel-menu #travel-paces { gap:2px }
+#travel-menu .travel-option { padding-block:9px }
+#travel-menu .travel-option svg { color:var(--teal) }
+#travel-menu .travel-option[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--line) }
+#travel-menu .travel-option:disabled svg { color:inherit }
+#travel-menu #travel-paces button { min-height:44px }
+#plan #destination-card .plan-modes button { flex-direction:column; gap:3px; min-height:58px; font-weight:600 }
+#plan #destination-card .plan-modes button::before { width:22px;height:22px }
+#plan #destination-card output:not([hidden]) { margin:10px 2px; line-height:1.35 }
+#plan #destination-card .plan-nav button { font-weight:500 }
+#plan #destination-card .plan-actions { margin-top:10px }
+#plan #destination-card #begin-journey { background:var(--ink); color:var(--surface) }
+#plan #destination-card #begin-journey::before { order:1 }
+#plan #destination-card #travel-to { font-size:12px }
+#plan #destination-card div button:hover:not(:disabled,[aria-pressed=true],#begin-journey) { background:var(--over) }
+#plan #destination-card #begin-journey:hover:not(:disabled) { filter:brightness(1.15) }
+#plan #destination-card :is(.plan-nav,.plan-actions) button { flex-wrap:wrap; gap:4px }
+#plan #destination-card .plan-actions button { min-height:46px }
+
+/* The expanded controls open above the primary row, which stays under the thumb. */
+body #journey,body #carriage.driving { border-radius:22px; border:1px solid var(--rim); gap:4px; padding:5px }
+body:not(.hide) #carriage.driving {
+  grid-template-areas:"rate leave stop stop" "read read read read" "hold gait auto more";
+  grid-template-columns:44px minmax(0,1fr) minmax(0,1.22fr) 44px;
+  width:min(388px,100vw - 2 * var(--edge));
+  bottom:var(--bottom);
+}
+body:not(.hide) #carriage.driving:not(:has(.coach-more[aria-expanded=true])) {
+  grid-template-areas:"read read read read" "hold gait auto more"
+}
+#carriage.driving small { color:var(--ink); padding:3px 5px; line-height:1.25; font-size:13px }
+#carriage.driving .coach-gait,#journey #j-auto,#carriage.driving .coach-mode,
+#j-more,#carriage .coach-more { background:var(--subtle) }
+body #carriage .coach-mode[aria-pressed=true],body #journey #j-auto[aria-pressed=true] { color:var(--teal);background:var(--mint) }
+#journey #j-more,#carriage.driving .coach-more { font-size:0; gap:0; width:44px; padding:0 }
+#journey #j-more::before,#carriage .coach-more::before { width:22px;height:22px }
+#journey button,#carriage.driving button { border-radius:16px }
+#journey #j-place { padding:3px 6px; line-height:1.3 }
+#journey #j-place small { font-size:12px }
+#j-tools { gap:5px; padding:6px; border-radius:20px }
+#journey #j-tools button { justify-content:flex-start; text-align:left; padding:7px 10px; font-size:13px; line-height:1.25 }
+#journey #j-tools #j-end { justify-content:center; background:transparent; color:var(--text2) }
+#carriage.driving .coach-speed::before { display:none }
+#carriage.driving :is(.coach-next,.coach-alight,.coach-speed) { background:var(--subtle) }
+body:has(#carriage.driving) footer { display:none }
+body.mobile-nav:has(#carriage.driving) #pads { --dock:calc(var(--bottom) + 98px) }
+body #carriage.choosing { width:min(356px,100vw - 2 * var(--edge)); gap:4px; padding:6px; border-radius:20px }
+body #carriage.choosing .carriage-destination { justify-content:flex-start; gap:10px; padding:7px 13px; border-radius:13px; font-size:14px }
+#carriage.choosing .carriage-destination::before { color:var(--teal); width:16px; height:16px }
+#carriage.choosing .carriage-destination:hover { background:var(--mint) }
+#carriage.choosing .coach-mode { background:var(--subtle); font-size:14px }
+#coach-board { gap:8px; padding-inline:16px }
+body.mobile-nav:has(#j-tools:not([hidden]),.coach-more[aria-expanded=true],#carriage.choosing) #pads { visibility:hidden }
+body:has(#j-tools:not([hidden])) :is(#journey-prompt,#coach-board) { visibility:hidden }
+@media(orientation:landscape) and (min-width:480px) {
+  body.mobile-nav:has(#carriage.driving) #pads { --dock:var(--bottom) }
+  body.mobile-nav:not(.hide) #carriage.driving,body.mobile-nav #carriage.choosing {
+    left:calc(var(--edge) + var(--cross) + 10px);transform:none;
+    max-width:var(--nav-width);bottom:var(--bottom);max-height:calc(100dvh - var(--top) - var(--bottom) - 65px)
+  }
+  body.mobile-nav #carriage.choosing { bottom:calc(var(--bottom) + 56px); max-height:calc(100dvh - var(--top) - var(--bottom) - 126px) }
+}
+@media(orientation:portrait),(max-width:479px) {
+  body.mobile-nav #carriage.choosing { bottom:calc(var(--bottom) + 62px);max-height:calc(100dvh - var(--top) - var(--bottom) - 130px) }
+}
+@media(max-width:380px),(max-height:465px) {
+  #plan #destination-card .plan-modes button { min-height:48px;gap:2px }
+  #plan #destination-card .plan-modes button::before { width:18px;height:18px }
+  #plan #destination-card output:not([hidden]) { margin:5px 1px }
+  #plan #destination-card .plan-actions { margin-top:5px }
+  #journey #j-auto,#carriage.driving button { font-size:12px;gap:3px }
+}
+@media(max-width:359px),(orientation:landscape) and (max-width:660px) {
+  #journey #j-auto::before,#carriage.driving :is(.coach-mode,.coach-gait,.coach-alight)::before { display:none }
+}
+
+/* The route label keeps the available width. Only the icon is optional. */
+body #journey #j-auto { max-width:none; overflow-wrap:normal; font-size:13px; flex:none }
+body #carriage.driving .coach-more { font-size:0;gap:0 }
+body #carriage.choosing button:focus-visible { outline-offset:-3px }
+body #carriage.choosing button:focus:not(:focus-visible) { outline:none }
+@media(max-width:410px),(orientation:landscape) and (max-width:740px) {
+  body #journey #j-auto { font-size:12px; padding-inline:7px }
+  #journey #j-auto::before { display:none }
+  #journey #j-place strong { font-size:13px }
+  #journey #j-place small { font-size:11.5px }
+}
+@media(max-width:365px) {
+  #journey #j-place { padding-inline:2px }
+  #journey #j-place strong,#journey #j-place small { white-space:normal;overflow-wrap:anywhere }
+  #journey #j-place small { font-size:11px }
+  body #journey { gap:2px; padding:4px }
+}
+@media(orientation:landscape) and (min-width:580px) {
+  body.mobile-nav #carriage.choosing {
+    width:min(510px,100vw - 2 * var(--edge)); max-width:calc(100vw - 2 * var(--edge));
+    left:50%; transform:translateX(-50%); grid-template-columns:repeat(2,minmax(0,1fr));
+    max-height:calc(100dvh - var(--top) - var(--bottom) - 68px); bottom:var(--bottom)
+  }
+  body.mobile-nav #carriage.choosing .carriage-destination { grid-column:auto; font-size:13px;gap:6px; padding:4px 9px }
+  body.mobile-nav #carriage.choosing .coach-mode { grid-column:1/-1;margin-right:48px }
+  body.mobile-nav #carriage.choosing .carriage-close { grid-column:2; justify-self:end }
+  body.mobile-nav:has(#carriage.choosing) footer { visibility:hidden }
+}
+@media(orientation:landscape) and (max-height:540px) {
+  #plan #destination-card .plan-nav button { flex-direction:column; flex-wrap:nowrap; gap:2px; padding-block:3px }
+  #plan #destination-card .plan-actions button::before { display:none }
+}
+/* Map, current place and clock are still reachable from the expanded bar. */
+body:has(#carriage.driving .coach-more[aria-expanded=true]) footer {
+  display:grid; bottom:calc(var(--bottom) + 144px); top:auto; justify-items:center
+}
+body.mobile-nav:has(#carriage.driving .coach-more[aria-expanded=true]) #pads:not([hidden]) ~ footer {
+  bottom:calc(var(--bottom) + 144px)
+}
+body:has(#carriage.driving .coach-more[aria-expanded=true]) #hint { display:none }
+@media(max-height:450px) {
+  body:has(#carriage.driving .coach-more[aria-expanded=true]) .orientation { visibility:hidden }
+}
+@media(orientation:landscape) and (min-width:480px) {
+  body.mobile-nav:not(.hide) #carriage.driving,body.mobile-nav #journey {
+    left:calc(var(--edge) + var(--cross) + 14px + var(--nav-width) / 2);
+    transform:translateX(-50%)
+  }
+}
+@media(max-width:365px) {
+  #journey #j-place small { text-wrap:balance }
+  body.mobile-nav .actions #travel-toggle { gap:5px }
+}
