@@ -106,6 +106,7 @@ export const placeText={
   'Upper wood farm':['Folwark pod górnym lasem','Vorwerk am oberen Wald'],
   'Long fields farm':['Folwark przy długich polach','Vorwerk an den langen Feldern'],
   'Deer park':['Zwierzyniec','Wildpark'],
+  'Woodcutters’ shelter':['Wiata drwali','Holzfällerhütte'],
   'Beech wood':['Buczyna','Buchenwald'],
   'Water meadows':['Łąki zalewowe','Auwiesen'],
   'Long fields overlook':['Widok na długie pola','Blick auf die langen Felder'],

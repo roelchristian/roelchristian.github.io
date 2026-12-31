@@ -75,11 +75,46 @@ export const landFences=[
   [357,1443,357,1455],[357,1455,361,1455],[364,1455,370,1455],[373,1455,376,1455],[376,1455,376,1446],
   [357,1443,361,1443],[371,1443,376,1446]
 ];
+// Inferred connections on the dry shoulder above the brook head.
+function ride(points) {
+  const line=[points[0]];
+  for(let i=1;i<points.length;i++) {
+    const a=points[i-2]??points[0],b=points[i-1],c=points[i],d=points[i+1]??c;
+    const n=Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/8);
+    for(let j=1;j<n;j++) {
+      const t=j/n,s=1-t;
+      line.push(b.map((u,k)=>u+(c[k]-u)*t*t*(1+2*s)+.5*t*s*(s*(c[k]-a[k])-t*(d[k]-u))));
+    }
+    line.push(c);
+  }
+  return line;
+}
+export const lakeRide=ride([[-268.79853473450464,497.5698447097705],[-264,514],[-251,538],[-233,560],[-214,578],[-208,596],
+  [-215,622],[-227,652],[-245,681],[-248,708],[-241,743],[-246,765],[-272,809],[-284,845],[-299,862]]);
+export const highRide=ride([[-308,974],[-288,993],[-277,1022],[-263,1052],[-244,1074],
+  [-225,1086],[-194,1092],[-161,1089],[-122,1101],[-89,1125],[-45,1141],[-11,1169],
+  [4,1201],[8,1240],[27,1288],[55,1324],[66,1360],[65,1397],[81,1422]]);
+export const wolkaRoads=[[lakeRide,2.15],[highRide,3.1],[[[-225,1086],[-226,1090],[-225,1094]],2.1]];
+landRoads.push(...wolkaRoads);
+export const woodSeats=[[-247,748],[-122,1106],[251,1470]];
+export const woodStacks=[[-232,1094],[-217,1097],[-351,1136],[169,1438],[-439,1475]];
+export const postSite=[-302,970];
+export const crossSite=[-396,1336];
+// Individual posts and a back wall leave the front of the shelter open.
+export const wolkaLots=[[-225,1099,5.6,.21],[-227.65,1095.4,.21,.21],[-222.35,1095.4,.21,.21],
+  [-225,1098.37,3.6,.56],[...crossSite,.76,.76],[...postSite,.17,.17],
+  ...woodSeats.map(p=>[...p,2.6,.55]),...woodStacks.map(p=>[...p,3.84,1.22])];
+landLots.push(...wolkaLots);
+landFences.push([-227.65,1095.4,-227.65,1099],[-222.35,1095.4,-222.35,1099],
+  [-238,1095,-237,1103],[-237,1103,-223,1106],[-223,1106,-214,1105],
+  [-444,1487,-438,1508],[-438,1508,-436,1522],[155,1434,144,1430],[144,1430,130,1427]);
+export const shelterView={label:'Woodcutters’ shelter',x:-225,z:1089,yaw:Math.PI,pitch:-.04,aliases:'drwale drwali Holzfäller shelter'};
 export const landViews=[
   {label:'Deer park',x:346,z:1436.375,yaw:Math.atan2(20,-18),pitch:-.014},
   {label:'Beech wood',x:1727,z:735,yaw:-1.94,pitch:.03},
   {label:'Water meadows',x:-611,z:-754,yaw:-2.37,pitch:-.08},
-  {label:'Long fields overlook',x:873,z:-620,yaw:.96,pitch:-.05}
+  {label:'Long fields overlook',x:873,z:-620,yaw:.96,pitch:-.05},
+  shelterView
 ];
 
 // The map texture and the harvest geometry share the exact same holdings,

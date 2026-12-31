@@ -1,3 +1,6 @@
+import {inscription} from './lettering.js';
+import {pathIndex} from './groundcover.js';
+import {timberRoad} from './valleyPlan.js';
 import {castleClearing} from './castlePlan.js';
 import {standGrowth} from './woodland.js';
 import {register} from './exteriorDetail.js';
@@ -11,9 +14,10 @@ import {terrain,trees,views} from './estate.js';
 import {outCentres} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels} from './waterways.js';
-import {landFences,landLots,valleyWoods as woods,valleyFields as fields,ridgeWoods,ridgeFields,meadows,park} from './landPlan.js';
+import {landFences,landLots,landRoads,woodSeats,woodStacks,crossSite,postSite,
+  wolkaRoads,wolkaLots,shelterView,valleyWoods as woods,valleyFields as fields,ridgeWoods,ridgeFields,meadows,park} from './landPlan.js';
 import {estateTree} from './estateTrees.js';
-import {box,quad,tri,surface,tint,randomStream,TAU} from './mesh.js';
+import {box,ring,quad,tri,surface,tint,randomStream,TAU} from './mesh.js';
 
 function inside(p,x,z) {
   let yes=false;
@@ -26,8 +30,12 @@ function inside(p,x,z) {
 
 // Only used when planting. A cell contains the obstacles touching it,
 // including crowns on the far side of a road or a long barn.
+// Keep local clearings separate from the sequence which seeds the
+// whole valley. A felled tree still uses its draw and former spacing.
+const newRides=new Set(wolkaRoads.map(([p])=>p));
+const workLots=new Set(wolkaLots);
 function clearance() {
-  const cells=new Map(), key=(i,j)=>128*i+j;
+  const openings=[],cells=new Map(), key=(i,j)=>128*i+j;
   function reserve(x,z,r) {
     const item=[x,z,r*r];
     for(let i=Math.floor((x-r)/48);i<=Math.floor((x+r)/48);i++)
@@ -39,10 +47,21 @@ function clearance() {
   }
   for(const [line,width] of [...roads,...channels]) for(let i=1;i<line.length;i++) {
     const [x,z]=line[i-1],[a,b]=line[i],n=Math.ceil(Math.hypot(a-x,b-z)/7)||1;
+    if(newRides.has(line)) {
+      openings.push([(x+a)/2,(z+b)/2,(width/2+5)**2]);
+      continue;
+    }
     for(let j=0;j<=n;j++) reserve(x+(a-x)*j/n,z+(b-z)*j/n,width/2+5);
   }
-  for(const [x,z,w,d] of villageLots) reserve(x,z,Math.hypot(w,d)/2+9);
-  for(const {x,z} of views) reserve(x,z,8);
+  for(const lot of villageLots) {
+    const [x,z,w,d]=lot;
+    if(workLots.has(lot)) openings.push([x,z,(Math.hypot(w,d)/2+7)**2]);
+    else reserve(x,z,Math.hypot(w,d)/2+9);
+  }
+  for(const {x,z} of views) {
+    if(x===shelterView.x && z===shelterView.z) openings.push([x,z,64]);
+    else reserve(x,z,8);
+  }
   for(const [x,z] of trees) reserve(x,z,5);
   // The outermost roe rest 21.95 m from the centre. Allow for trunks
   // when changed paths or viewpoints shift the planting sequence.
@@ -55,7 +74,9 @@ function clearance() {
     if(cell) for(const [a,b,r] of cell) if((a-x)**2+(b-z)**2<r) return false;
     return true;
   };
-  return {reserve,clear};
+  const cut=(x,z)=>z>480 && z<1500 && x>-460 && x<270 &&
+    openings.some(([a,b,r])=>(x-a)**2+(z-b)**2<r);
+  return {reserve,clear,cut};
 }
 
 // The forester's feeding station. Keep the ride and the openings
@@ -200,7 +221,10 @@ function woodcraft() {
 export function buildValleyLand() {
   surface(0);
   woodcraft();
-  const rng=randomStream(250001895),{clear,reserve}=clearance();
+  woodcamp();
+  fingerpost();
+  rideMargins();
+  const rng=randomStream(250001895),{clear,reserve,cut}=clearance();
   function plant(x,z,h,wood,waterside=false) {
     if(!clear(x,z)) return;
     if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
@@ -219,6 +243,7 @@ export function buildValleyLand() {
       const crown=kind==='hornbeam'?.72:kind==='oak'?.93:1.04;
       h*=crown*(1+(growth-1)*(h<14?.4:1));
     }
+    if(cut(x,z)) {reserve(x,z,5.5);return;}
     estateTree(x,y,z,h,h*.022,kind);
     if(kind==='beech' && shape<.18)
       estateTree(x+1.55,terrain(x+1.55,z-.64),z-.64,2.3+shape*8,.058,'hazel');
@@ -238,6 +263,7 @@ export function buildValleyLand() {
   // Fill the near faces of the woods along the cart tracks and mark
   // meanders with little lines of alders, leaving the crossings clear.
   for(const routes of [roads,channels]) for(const [line,w] of routes) {
+    if(newRides.has(line)) continue;
     for(let i=1;i<line.length;i++) {
       const [x,z]=line[i-1],[a,b]=line[i],d=Math.hypot(a-x,b-z);
       for(let l=3;l<d;l+=7+9*rng()) {
@@ -292,4 +318,174 @@ export function buildValleyLand() {
   }
   for(const field of ridgeFields) for(const [x,z] of field)
     if(rng()<.53) plant(x,z,7+7*rng(),3);
+  // Beech and hornbeam coppice on the dry bank. Leave the lakeward
+  // opening below each seat and the approaches to the worksite clear.
+  const growth=randomStream(55178);
+  for(const [x,z] of [[-291,882],[-285,951],[-265,1014],[-250,1054],
+    [-201,1107],[-165,1076],[-145,1101],[-106,1126],[-60,1121],[-26,1175],
+    [16,1191],[23,1248],[19,1300],[78,1369],[115,1428],[205,1440]]) {
+    for(let j=0;j<4;j++) {
+      const a=growth()*TAU,r=3+growth()*11;
+      plant(x+r*Math.cos(a),z+r*Math.sin(a),8+growth()*13,1);
+    }
+  }
+}
+// An open work bay on the high ride. The uphill wall is closed against
+// weather, with split rails on either side and no sill across the entrance.
+function woodcamp() {
+  const oak=0x735033,cut=0xbc9360,dark=0x49362a,iron=0x393631;
+  const rng=randomStream(47731);
+  const x=-225,z=1097,y=terrain(x,z);
+  const p=(u,h,v)=>[x+u,y+h,z+v];
+  const beam=(u,h,v,w,H,d,c)=>box(...p(u,h,v),w,H,d,c);
+  surface(52);
+  for(const s of [-1,1]) {
+    for(const v of [-1.6,2]) beam(s*2.65,-.61,v,.21,3.09,.21,dark);
+    beam(0,2.35,s<0?-1.6:2,5.97,.2,.21,oak);
+    beam(s*2.65,2.51,.2,.19,.17,4.59,oak);
+    quad(p(s*2.6,1.69,-1.72),p(s*2.6,1.96,-1.72),p(s*2.08,2.4,-1.72),p(s*1.8,2.4,-1.72),oak);
+    tri(p(2.7*s,2.63,-1.97),p(2.7*s,2.63,2.37),p(2.7*s,3.91,.2),dark);
+  }
+  for(let j=0;j<24;j++) beam((j-11.5)*.22,-.25,2,.217,2.64,.14,tint(oak,.75+rng()*.38));
+  for(const h of [.4,1.83]) beam(0,h,1.89,5.35,.13,.12,dark);
+  beam(0,3.87,.2,6.57,.16,.18,dark);
+  for(const s of [-1,1]) {
+    const r=(u,t,h=0)=>p(u,3.95-1.46*t+h,.2+s*2.62*t);
+    surface(52);
+    quad(r(-3.23,0,-.1),r(3.23,0,-.1),r(3.23,1,-.1),r(-3.23,1,-.1),dark);
+    for(let i=-4;i<=4;i++) {
+      const u=i*.76;
+      quad(r(u,0,-.09),r(u,0,-.23),r(u,1,-.23),r(u,1,-.09),oak);
+    }
+    surface(42);
+    for(let i=0;i<9;i++) {
+      const a=i/9,b=(i+1)/9;
+      quad(r(-3.23,a),r(3.23,a),r(3.23,b,.026),r(-3.23,b,.026),tint(0x68533e,.84+.24*rng()));
+      quad(r(-3.23,b,.026),r(3.23,b,.026),r(3.23,b,-.1),r(-3.23,b,-.1),dark);
+    }
+  }
+  surface(52);
+  for(const s of [-1,1]) beam(s*1.44,-.18,1.37,.18,1.08,.49,dark);
+  beam(0,.88,1.37,3.6,.12,.56,cut);
+  // Frame saw hung from the back rail, axe and sharpening stone.
+  for(const s of [-1,1]) beam(.74*s,1.18,1.76,.064,.79,.067,cut);
+  beam(0,1.56,1.76,1.52,.065,.067,oak);
+  beam(0,1.88,1.76,1.53,.021,.03,dark);
+  surface(0);
+  beam(0,1.22,1.76,1.55,.086,.016,iron);
+  beam(-.85,1.01,1.31,1.04,.046,.06,oak);
+  beam(-1.35,1,1.31,.17,.114,.25,iron);
+  ring(...p(1.24,1,1.37),.122,.071,.119,0x989077,9);
+  register(p(0,1.2,1.43),2.2,()=>{
+    surface(0);
+    for(let i=0;i<42;i++) {
+      const u=i*.033-.69;
+      tri(p(u,1.22,1.75),p(u+.024,1.22,1.75),p(u+.019,1.197,1.75),iron);
+    }
+    for(let i=0;i<34;i++) {
+      const u=1.34*Math.sin(i*13),v=1.2+.31*Math.cos(i*5);
+      tri(p(u,1.002,v),p(u+.072,1.006,v-.014),p(u+.046,1.016,v+.015),cut);
+    }
+  });
+  for(const [a,b] of woodSeats) {
+    const h=terrain(a,b);
+    surface(52);
+    for(const s of [-1,1]) {
+      box(a+s*.95,h-.32,b+.19,.125,1.27,.13,dark);
+      box(a+s*.95,h-.32,b-.18,.12,.79,.12,oak);
+      box(a+s*.95,h+.34,b,.12,.1,.53,dark);
+    }
+    for(const v of [-.115,.115]) box(a,h+.44,b+v,2.6,.075,.214,oak);
+    box(a,h+.72,b+.116,2.54,.18,.067,oak);
+  }
+  // Split billets between end stakes, with cut faces at both ends.
+  for(const [i,[a,b]] of woodStacks.entries()) {
+    const h=terrain(a,b),rows=3+(i%3);
+    surface(52);
+    for(const t of [-1,1]) {
+      box(a,h-.24,b+t*.38,3.84,.37,.15,dark);
+      for(const s of [-1,1]) box(a+1.81*s,h-.34,b+t*.49,.11,.65+rows*.236,.12,oak);
+    }
+    for(let j=0;j<rows;j++) for(let k=0;k<12-j%2;k++) {
+      const u=a+.289*(k-5.5+.5*(j%2)),v=h+.26+j*.234,r=.49+rng()*.105;
+      const end=(n,s)=>[u+.146*Math.cos(n*TAU/5),v+.141*Math.sin(n*TAU/5),b+s*r];
+      const bark=tint(dark,.83+.62*rng()),heart=tint(cut,.72+.42*rng());
+      for(let n=0;n<5;n++) {
+        quad(end(n,-1),end(n+1,-1),end(n+1,1),end(n,1),bark);
+        for(const s of [-1,1]) tri(end(n,s),end(n+1,s),[u,v,b+s*r],heart);
+      }
+    }
+  }
+  // Low coppice stools beside the stacks, bleached cuts and fresh shoots.
+  for(const [u,v] of woodStacks) for(let j=0;j<3;j++) {
+    const a=u+2.7+j*1.06,b=v+1.5*Math.sin(j*2.4),h=terrain(a,b),r=.14+.14*rng();
+    if(Math.hypot(a+225,b-1097)<4) continue;
+    surface(52);
+    ring(a,h-.17,b,1.4*r,.38,r,dark,8);
+    ring(a,h+.21,b,r,.016,.87*r,cut,8);
+    for(let k=0;k<5;k++) {
+      const t=k*TAU/5;
+      tri([a,h+.18,b],[a+2*r*Math.cos(t),h-.05,b+2*r*Math.sin(t)],
+        [a+r*Math.cos(t+.6),h-.05,b+r*Math.sin(t+.6)],oak);
+    }
+    sward(a+r,h,b,.21);
+  }
+  const [a,b]=crossSite,h=terrain(a,b);
+  surface(51);
+  box(a,h-.26,b,.76,.49,.76,0x887f6e);
+  box(a,h+.23,b,.55,.42,.55,0xac9e83);
+  surface(52);
+  box(a,h+.6,b,.19,2.93,.19,dark);
+  box(a,h+2.62,b,1.66,.16,.2,oak);
+  for(const s of [-1,1]) {
+    quad([a,h+3.65,b-.4],[a,h+3.65,b+.4],[a+s*1.05,h+2.86,b+.4],[a+s*1.05,h+2.86,b-.4],dark);
+    box(a,h+1.21,b+s*.112,.16,.18,.04,0xc8b28c);
+  }
+  surface(0);
+}
+
+function rideMargins() {
+  const rand=randomStream(188531),onPath=pathIndex();
+  // Interrupted clumps, with open grass in the bends and at the forks.
+  for(const [line,width] of [...landRoads.slice(0,3),[timberRoad,5.4]]) {
+    for(let j=1;j<line.length;j++) {
+      const [x,z]=line[j-1],[a,b]=line[j];
+      if(z>1555 || b>1555) continue;
+      const d=Math.hypot(a-x,b-z),c=(a-x)/d,s=(b-z)/d;
+      for(let t=2+rand()*6;t<d;t+=5+rand()*10) {
+        const side=rand()<.5?1:-1,r=width/2+1.35+rand()*4;
+        const X=x+t*c-side*r*s,Z=z+t*s+side*r*c;
+        if(Math.hypot(X-366,Z-1450)<25 || Math.hypot(X+225,Z-1096)<14) continue;
+        const dense=rand()<.36;
+        for(let k=0;k<7;k++) {
+          const u=X+3.6*(rand()-.5),v=Z+3.6*(rand()-.5);
+          if(onPath(u,v)) continue;
+          const h=terrain(u,v);
+          if(dense && k<2) bush(u,h,v,.52+rand()*.82);
+          else if(k%3===0) flowers(u,h,v,.17+rand()*.22,k%2?0:2);
+          else sward(u,h,v,.16+rand()*.24);
+        }
+      }
+    }
+  }
+}
+// Fingerboards stand on the shoulder, beyond the turning circle.
+// Paint both faces so the lower return is legible from the high ride.
+function fingerpost() {
+  const [x,z]=postSite,y=terrain(x,z);
+  surface(52);
+  box(x,y-.4,z,.17,3.55,.17,0x604630);
+  for(const [label,dx,dz,h] of [['WÓLKA',-48,156,2.85],['ZWIERZYNIEC',20,19,2.5],['JEZIORO',9,-112,2.15]]) {
+    const a=Math.atan2(dz,dx),c=Math.cos(a),s=Math.sin(a);
+    const at=(u,v,t)=>[x+u*c-t*s,y+h+v,z+u*s+t*c];
+    const L=.52+.087*label.length;
+    surface(52);
+    box(...at(L/2,-.125,0),L,.25,.087,0x4e4736,a);
+    for(const side of [-1,1]) {
+      const t=side*.0435;
+      tri(at(L,-.125,t),at(L,.125,t),at(L+.17,0,t),0x4e4736);
+      surface(0);
+      inscription(label,(u,v)=>at(.055+L/2+side*u*.011,v*.012-.052,side*.048),0xe6d9b5,9*label.length,true);
+    }
+  }
 }
