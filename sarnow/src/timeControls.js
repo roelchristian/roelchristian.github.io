@@ -116,7 +116,8 @@ export function timeControls(clock,changeSetting) {
     if(report!==clock.weather) {
       report=clock.weather;
       showWind(report);
-      picker.show(clock.weatherMode,report);
+      const {rise,set}=sunPath(clock.day);
+      picker.show(clock.weatherMode,report,clock.minutes<rise || clock.minutes>set);
       shuffle.disabled=options.variability==='Off' || clock.weatherMode!=='auto';
       const auto=clock.temperature===null;
       automatic.setAttribute('aria-pressed',auto);

@@ -34,13 +34,13 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=rail-homes-01">
-  <link rel="stylesheet" href="./settings.css?v=rail-homes-01">
-  <link rel="stylesheet" href="./mobile.css?v=rail-homes-01">
-  <link rel="stylesheet" href="./journey.css?v=rail-homes-01">
-  <link rel="stylesheet" href="./planner.css?v=rail-homes-01">
-  <link rel="stylesheet" href="./coach.css?v=rail-homes-01">
-  <link rel="stylesheet" href="./travel-controls.css?v=rail-homes-01">
+  <link rel="stylesheet" href="./style.css?v=sky-info-01">
+  <link rel="stylesheet" href="./settings.css?v=sky-info-01">
+  <link rel="stylesheet" href="./mobile.css?v=sky-info-01">
+  <link rel="stylesheet" href="./journey.css?v=sky-info-01">
+  <link rel="stylesheet" href="./planner.css?v=sky-info-01">
+  <link rel="stylesheet" href="./coach.css?v=sky-info-01">
+  <link rel="stylesheet" href="./travel-controls.css?v=sky-info-01">
   <style>
     #status { font-size:17px; overflow:auto; align-content:safe center; overflow-wrap:anywhere }
     #status img {
@@ -72,7 +72,7 @@
     <img src="./arms.svg" alt="">
     <div><h1>Sarnów</h1><div class="date"><span class="province">Galicia &nbsp;·&nbsp; </span><span id="short-date"></span><span id="visit-date"></span>1895</div></div>
     <section id="journey-readings" hidden>
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 9v9"/></svg><span id="air-temp"></span></span>
+      <span><span id="air-sky" role="img"></span><span id="air-temp"></span></span>
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l5 9 3-5 5 10ZM7 11l3 1 2-2"/></svg><span id="altitude"></span></span>
       <span hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19a10 10 0 1 1 16 0ZM12 15l5-7M5 13h1m6-8v1m6 7h1"/></svg><span id="road-speed"></span></span>
     </section>

@@ -37,3 +37,24 @@ for(const lang of ['pl','de','en']) {
     if(lang!=='en') assert.notEqual(b.title,weatherModes[b.dataset.mode]);
   }
 }
+
+const reading={setAttribute(key,value){this[key]=value}};
+const original=document.getElementById;
+document.getElementById=id=>id==='air-sky'?reading:original(id);
+const hud=weatherPicker(weatherModes,()=>{});
+for(const mode of ['clear','partly','haze','heavy','storm','snow','fog','sleet']){
+  const condition=weatherModes[mode];
+  hud.show('auto',{condition},false);
+  const day=reading.innerHTML;
+  assert.equal(reading['aria-label'],condition);
+  assert.doesNotMatch(day,/undefined/);
+  hud.show('auto',{condition},true);
+  assert.equal(day!==reading.innerHTML,['clear','partly','haze'].includes(mode));
+}
+hud.show('auto',{condition:'Severe frost',sky:[.1,0,0]},true);
+const frostyNight=reading.innerHTML;
+hud.show('clear',{condition:'Clear'},true);
+assert.equal(reading.innerHTML,frostyNight);
+setLanguage('pl');
+hud.show('heavy',{condition:'Snowfall'});
+assert.equal(reading.title,'Opady śniegu');

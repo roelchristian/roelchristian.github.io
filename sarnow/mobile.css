@@ -311,6 +311,8 @@ body:not(.hide) #carriage.choosing { display:grid }
   fill:none; stroke-linejoin:round; stroke-linecap:round; filter:drop-shadow(0 1px 2px #0009)
 }
 #journey-readings[hidden],#journey-readings > [hidden] { display:none }
+#air-sky { display:inline-flex; align-items:center }
+#journey-readings #air-sky svg { width:17px; height:17px; stroke-width:2.2 }
 #graphics-notice,#render-stats { translate:0 18px }
 @media (max-width:560px) {
   #journey-readings { top:51px; font-size:11px; gap:7px; line-height:15px }
@@ -326,6 +328,6 @@ body:not(.hide) #carriage.choosing { display:grid }
 @media (max-width:365px) {
   #journey-readings { gap:6px }
   #journey-readings > span { gap:2px }
-  #journey-readings > span:first-child svg { display:none }
+  #journey-readings #air-sky svg { width:15px; height:15px }
   .mobile-nav #travel-toggle { max-width:calc(100vw - 207px); padding-inline:9px }
 }

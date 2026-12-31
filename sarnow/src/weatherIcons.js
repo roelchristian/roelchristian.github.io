@@ -8,6 +8,9 @@ const dawn='M8 14a6 6 0 0 1 12 0M14 2v3M4 6l3 2m17-2-3 2M2 14h24';
 const partly='M4 12a5 5 0 0 1 8-6M7 1v2m-5 1 1 1M2 10h1M10 22a4 4 0 1 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 0 9Z';
 const flake='M14 2v24M4 8l20 12M4 20 24 8M11 5l3 3 3-3m-6 18 3-3 3 3M5 12l4-1-1-4m12 14-1-4 4-1M5 16l4 1-1 4m12-14-1 4 4 1';
 const paths={
+  moon:'M23.5 17A10.5 10.5 0 0 1 11 4a10.5 10.5 0 1 0 12.5 13Z',
+  moonCloud:'M6 13a7 7 0 0 1 4-11 6 6 0 0 0 4 7M9 24a5 5 0 0 1 0-10 6.5 6.5 0 0 1 12-1 5.5 5.5 0 0 1 0 11Z',
+  nightHaze:'M19 11A7 7 0 0 1 11 3a7 7 0 0 0-4 11M3 17h22M6 21h16M10 25h8',
   auto:'M24 12a10 10 0 0 0-18-4L4 11m0-6v6h6m-6 5a10 10 0 0 0 18 4l2-3m0 6v-6h-6M17 14a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   clear:sun,partly,overcast:cloud+'M8 21h12',
   haze:dawn+'M6 18h16M10 22h8',mist:'M5 10h17M2 14h14m4 0h6M6 18h18M3 22h13',
@@ -38,6 +41,9 @@ const captions={
 export function weatherPicker(modes,choose) {
   const group=document.getElementById('weather-mode');
   const symbols=document.querySelectorAll('.sky-symbol');
+  const reading=document.getElementById('air-sky');
+  const afterDark={clear:'moon',partly:'moonCloud',haze:'nightHaze'};
+  let shown;
   const byName=Object.fromEntries(Object.entries(modes).map(([key,name])=>[name,key]));
   const fallback={'Severe frost':'snow',Frost:'snow','Extreme heat':'clear',Mist:'mist',Cloudy:'overcast'};
   const buttons=Object.entries(modes).map(([key,name])=>{
@@ -62,7 +68,7 @@ export function weatherPicker(modes,choose) {
   }
   translate();
   let last,current;
-  return {translate,show(mode,report) {
+  return {translate,show(mode,report,night=false) {
     if(last!==mode) {
       for(const {button,key} of buttons) button.setAttribute('aria-pressed',key===mode);
       last=mode;
@@ -71,6 +77,19 @@ export function weatherPicker(modes,choose) {
     if(current!==symbol) {
       for(const el of symbols) el.innerHTML=icon(symbol);
       current=symbol;
+    }
+    // Temperature extremes describe the air, not precipitation.
+    const cover=report.sky?.[0]??0;
+    const sky=['Frost','Severe frost','Extreme heat'].includes(report.condition)
+      ? (cover>.63?'overcast':cover>.37?'partly':'clear') : symbol;
+    const glyph=(night && afterDark[sky])||sky;
+    if(reading && shown!==glyph) {
+      reading.innerHTML=icon(glyph);
+      shown=glyph;
+    }
+    if(reading && reading.title!==t(report.condition)) {
+      reading.title=t(report.condition);
+      reading.setAttribute?.('aria-label',reading.title);
     }
     needle.style.transform='rotate('+report.windFrom+'deg)';
   }};
