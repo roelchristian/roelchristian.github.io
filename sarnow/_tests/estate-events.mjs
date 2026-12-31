@@ -47,10 +47,10 @@ for(const rate of speeds) {
   const launch=advance(1.25);
   assert.ok(launch>=0 && launch<showDuration);
   assert.ok(Number.isFinite(advance(29.5)));
-  assert.equal(advance(.25),undefined);
+  assert.equal(Number.isFinite(advance(.25)),rate>1);
   advance(150);
   assert.deepEqual(calls,[rate,rate,rate]);
-  assert.equal(advance(0),undefined);
+  assert.equal(Number.isFinite(advance(0)),rate>60);
   clock.setMinutes(1260);
   assert.equal(advance(0),undefined);
   assert.deepEqual(calls,[rate,rate,rate]);
@@ -60,17 +60,30 @@ for(const rate of speeds) {
   assert.equal(calls.length,4);
   clock.setDay(jozefBirthday);
   clock.setMinutes(1260);
-  assert.equal(advance(0),0);
+  assert.equal(advance(0),showDuration-60);
   now+=1250;
-  assert.equal(advance(0),1.25);
+  assert.equal(advance(0),showDuration-58.75);
   events.resetTimer();
   now+=65000;
-  assert.equal(advance(0),1.25);
-  now+=showDuration*1000;
-  assert.equal(advance(0),1.25);
+  assert.equal(advance(0),showDuration-58.75);
+  now+=58750;
+  assert.equal(advance(0),undefined);
   clock.setMinutes(1275);
   assert.ok(Number.isFinite(advance(0)));
   clock.setMinutes(1290);
   assert.equal(advance(0),undefined);
 }
 console.log('Angelus crossings, birthday, compressed dates, pause, seeks and recovery passed.');
+
+for(const rate of speeds) {
+  const clock=make('date=08-28&time=21:00&lapse='+rate);
+  const events=estateEvents(clock,bell);
+  const duration=Math.max(60,1800/rate);
+  assert.equal(events.update(now),showDuration-duration);
+  now+=duration*1000-100;
+  clock.tick();
+  assert.ok(Math.abs(events.update(now)-(showDuration-.1))<.001);
+  now+=101;
+  clock.tick();
+  assert.equal(events.update(now),undefined);
+}

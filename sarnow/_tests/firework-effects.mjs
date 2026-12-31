@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fireworkFlash,fireworkShells,flashStrength} from '../src/fireworks.js';
+import {showDuration,fireworkFlash,fireworkShells,flashStrength} from '../src/fireworks.js';
 import {reportPath,createFireworkSound} from '../src/fireworkSound.js';
 import {estateEvents} from '../src/estateEvents.js';
 
@@ -59,15 +59,15 @@ const clock={minutes:1260,day:240,seeks:0,running:true,speed:60};
 const events=estateEvents(clock,{audio,update(){},stop(){},ring(){}});
 for(let year=0;year<2;year++) {
   clock.minutes=1260;
-  for(let n=0;n<=300;n++) {
+  for(let n=0;n<=600;n++) {
     clock.minutes=1260+n/10;
-    events.update(40000*year+100*n,far);
+    events.update(70000*year+100*n,far);
   }
   clock.minutes=0;
   clock.day=1;
-  events.update(40000*year+38000,far);
+  events.update(70000*year+68000,far);
   clock.day=240;
-  assert.equal(starts.length,(year+1)*shells.length);
+  assert.equal(starts.length,(year+1)*shells.filter(s=>s.burst>=showDuration-60).length);
 }
 assert.ok(buffers<=4);
 console.log('Burst synchrony, light falloff, distance delay, occlusion, seeking and annual replay passed.');

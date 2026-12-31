@@ -1196,7 +1196,7 @@ async function openTour(recovery,webgl,progress,recover) {
     previous=now;
     const view=scope.active?scope.look(dt,still?0:birdTime,minutes,clock.weather):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     view.birdTime=still?0:birdTime;
-    view.fireworks=events.update(now,view);
+    view.fireworks=events.update(now,view,rate);
     view.lightning=thunder.update(now,view,angelus.audio,clock.seeks,clock.weather.storm,still);
     updateTime();
     updateReadings(now,clock.weather.temp,camera,motion.actualSpeed,indoors()||camera.gallery||camera.stair,clock.minutes);

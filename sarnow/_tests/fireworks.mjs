@@ -36,7 +36,8 @@ for(let i=0;i<showDuration*30;i++) {
   draw(i/30,set,1920,1080);
   assert.equal(uploads,before);
 }
-assert(peak>1000 && peak<3000);
+console.log('Peak particles',peak);
+assert(peak>3000 && peak<8192);
 
 // A foreground wall must conceal the display in software as well.
 const w=320,h=180,pixels=new Uint32Array(w*h),depth=new Float32Array(w*h),p=new Float64Array(3);

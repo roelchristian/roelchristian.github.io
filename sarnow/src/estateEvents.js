@@ -1,6 +1,6 @@
 import {jozefBirthday} from './seasons.js';
 import {createFireworkSound} from './fireworkSound.js';
-import {showDuration} from './fireworks.js';
+import {showDuration,shortProgramme} from './fireworks.js';
 
 const showTime=21*60, showMinutes=30;
 
@@ -8,8 +8,8 @@ const showTime=21*60, showMinutes=30;
 // real seconds, including when the visitor holds the sky at a fixed hour.
 export function estateEvents(clock,bell) {
   const reports=createFireworkSound();
-  let previous,seek,stamp,show;
-  function update(now,listener) {
+  let previous,seek,stamp,show,age,finished=false;
+  function update(now,listener,travelRate) {
     const {minutes,day,seeks,speed,running}=clock;
     const jump=seek!==seeks;
     const dt=stamp==null?0:Math.max(0,(now-stamp)/1000);
@@ -17,6 +17,7 @@ export function estateEvents(clock,bell) {
     if(jump) {
       if(seek!=null) {bell.stop(); reports.stop();}
       show=undefined;
+      finished=false;
       seek=seeks;
     }
     // Seeking directly to an event previews it. Scrubbing past the hour
@@ -27,20 +28,28 @@ export function estateEvents(clock,bell) {
     if(hour && from<hour) bell.ring(speed);
     bell.update();
 
-    // The estate clock gates the entire occasion, including direct entry.
-    // Repeat the score at 1×, fit one at 60× and retain the finale in lapse.
+    // The clock starts the display. Once launched it can outlive the
+    // half-hour (even midnight in fast lapse). A deliberate seek cancels it.
     const elapsed=minutes-showTime;
-    if(day!==jozefBirthday || elapsed<0 || elapsed>=showMinutes) {
-      if(show!=null) reports.stop();
+    const eligible=day===jozefBirthday && elapsed>=0 && elapsed<showMinutes;
+    if(!eligible) finished=false;
+    const start=show==null;
+    if(start) {
+      if(!eligible || finished) return;
+      // A direct visit previews the corresponding point of the programme.
+      age=jump?elapsed/showMinutes*shortProgramme:0;
+    } else age+=dt;
+    const rate=travelRate??speed;
+    const estateLeft=eligible && running && rate>0?(showMinutes-elapsed)*60/Math.max(1,rate):0;
+    const remaining=Math.max(shortProgramme-age,estateLeft);
+    if(remaining<=0) {
+      reports.stop();
       show=undefined;
+      finished=true;
       return;
     }
-    const progress=elapsed/showMinutes;
-    const phase=!running ? ((show??progress*showDuration)+(jump?0:dt))%showDuration
-      : speed===1 ? elapsed*60%showDuration
-      : speed===60 ? progress*showDuration
-      : 29.6+progress*5;
-    if(show==null || phase<show) reports.stop(phase);
+    const phase=showDuration-remaining;
+    if(start || phase<show || phase-show>dt+.25) reports.stop(phase);
     show=phase;
     reports.update(show,listener,bell.audio);
     return show;
