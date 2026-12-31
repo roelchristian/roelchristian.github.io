@@ -1,3 +1,6 @@
+import {register} from './exteriorDetail.js';
+import {grassWind} from './herbs.js';
+import {bush,sward,flowers} from './botany.js';
 import {harvest} from './harvest.js';
 import {hillTree} from './hillLandscape.js';
 // Plate II. Native stands give way to pollards by the water and to
@@ -51,19 +54,110 @@ function clearance() {
   return {reserve,clear};
 }
 
+// The forester's feeding station. Keep the ride and the openings
+// through the back hurdles free of underwood.
+function deerGlade() {
+  const rng=randomStream(18951450),oak=0x705238,iron=0x403e34;
+  const [x,z]=landLots[0],y=terrain(x,z);
+  surface(25);
+  for(const s of [-1,1]) {
+    box(x,y+2.005,z+s*1.216,4.96,.115,.086,oak);
+    for(const t of [-1,1]) {
+      const u=x+1.89*t,v=z+.62*s;
+      quad([u,y+1.6,v],[u,y+1.79,v],[u-.46*t,y+2.25,v],[u-.65*t,y+2.25,v],oak);
+      box(u,y+1.35,v,.19,.065,.19,iron);
+    }
+    for(let j=-3;j<=3;j++) {
+      const u=x+j*.7;
+      quad([u-.06,y+2.025,z+s*1.24],[u+.06,y+2.025,z+s*1.24],
+           [u+.06,y+3.025,z],[u-.06,y+3.025,z],0x674936);
+    }
+  }
+  // Hollowed oak water trough on sleepers, with iron binding straps.
+  const [a,b]=landLots[2],h=terrain(a,b);
+  for(const s of [-1,1]) {
+    box(a,h-.2,b+s*1.12,.83,.36,.24,oak);
+    box(a+s*.315,h+.15,b,.12,.43,3.16,0x896847);
+    box(a,h+.15,b+s*1.52,.54,.43,.12,oak);
+    for(const t of [-1,1]) box(a+t*.315,h+.14,b+s*1.32,.138,.45,.064,iron);
+  }
+  surface(0);
+  box(a,h+.16,b,.54,.318,2.92,0x627b74);
+  // A salt block seated in the fork of a short hewn post.
+  const [u,v]=landLots[3],base=terrain(u,v);
+  box(u,base-.23,v,.27,1.06,.26,oak);
+  box(u,base+.83,v,.52,.1,.52,0x896848);
+  box(u,base+.93,v,.33,.19,.34,0xc9bda4,.12);
+  for(const s of [-1,1]) box(u+s*.22,base+.91,v,.055,.12,.5,oak);
+
+  // Patchy hay, broken stalks and shingle courses at close range.
+  for(let j=0;j<45;j++) {
+    const u=x-1.72+rng()*3.44,v=z+(rng()-.5)*.65;
+    const top=y+1.45+rng()*.32;
+    tri([u-.15,y+1.37,v],[u+.15,y+1.37,v],[u+.21,top,v+.08],tint(0xc9ac64,.75+rng()*.43));
+  }
+  register([x,y+1.5,z],4,()=>{
+    const rand=randomStream(1450);
+    for(const s of [-1,1]) {
+      for(let j=0;j<6;j++) for(let i=0;i<20;i++) {
+        const x0=x-2.46+i*.246;
+        const pt=(t,k)=>[x0+t,y+3.075-k/6,z+s*1.24*k/6];
+        quad(pt(0,j),pt(.243,j),pt(.243,j+1),pt(0,j+1),tint(0x745646,.76+.34*rand()));
+      }
+      for(let j=0;j<100;j++) {
+        const u=x-1.78+3.56*rand(),v=z+s*(.6+.65*rand()),b=terrain(u,v)+.032;
+        tri([u,b,v],[u+.022,b,v],[u+.17*rand(),b+.04*rand(),v+s*.16],0xc4a668);
+      }
+    }
+  });
+  for(const [cx,cz] of [[347,1447],[351,1466],[345,1462],[383,1443],[389,1454],
+      [381,1469],[374,1478],[354,1479],[342,1426],[392,1432]]) {
+    for(let j=0;j<4;j++) {
+      const u=cx+4*rng()-2,v=cz+3*rng()-1.5;
+      estateTree(u,terrain(u,v),v,1.45+2.6*rng(),.048,'hazel');
+      bush(u+.6,terrain(u+.6,v),v,.6+.8*rng());
+    }
+  }
+  for(let j=0;j<96;j++) {
+    const angle=TAU*rng(),r=11+13*rng(),u=x+Math.cos(angle)*r,v=z+Math.sin(angle)*r;
+    if(v<1445 && u<374) continue;
+    for(let k=0;k<7;k++) {
+      const a=u+3*rng()-1.5,b=v+2*rng()-1;
+      const ground=terrain(a,b),height=.16+.28*rng();
+      sward(a,ground,b,height);
+      grassWind(71+(j%4),ground);
+      for(let m=0;m<3;m++) {
+        const angle=2.4*m+k;
+        tri([a-.026,ground-.055,b],[a+.026,ground-.055,b+.018],
+          [a+.2*Math.cos(angle),ground+height*(1-.16*m),b+.19*Math.sin(angle)],
+          0x515d2c,0x65733a,0xa2a153);
+      }
+      if(k===0) flowers(a,terrain(a,b),b,.26+rng()*.16,j%2?0:2);
+    }
+  }
+  surface(0);
+}
+
 function woodcraft() {
   const timber=0x705338;
+  deerGlade();
   // Short runs of split rails follow the ground either side of the rack.
   for(const [x,z,a,b] of landFences) {
     const n=Math.ceil(Math.hypot(a-x,b-z)/2.7),dx=(a-x)/n,dz=(b-z)/n;
     for(let i=0;i<=n;i++) {
       const u=x+dx*i,v=z+dz*i,h=terrain(u,v);
-      box(u,h-.4,v,.15,1.95,.15,timber);
+      surface(25);
+      box(u,h-.4,v,.15,1.92+.05*Math.cos(u+v),.15,timber);
+      surface(0);
       if(!i) continue;
       const prior=terrain(u-dx,v-dz);
       for(const y of [.48,.88,1.28]) {
         const p=[u,h+y,v],q=[u-dx,prior+y,v-dz];
-        quad(p,q,[q[0],q[1]+.115,q[2]],[u,p[1]+.115,v],0x937653);
+        const length=Math.hypot(dx,dz),ox=.04*dz/length,oz=-.04*dx/length;
+        const rail=(point,s,r)=>[point[0]+s*ox,point[1]+r,point[2]+s*oz];
+        for(const s of [-1,1])
+          quad(rail(p,s,0),rail(q,s,0),rail(q,s,.115),rail(p,s,.115),i%3?0x937653:0x82674d);
+        quad(rail(p,-1,.115),rail(q,-1,.115),rail(q,1,.115),rail(p,1,.115),0xa68c67);
       }
     }
   }

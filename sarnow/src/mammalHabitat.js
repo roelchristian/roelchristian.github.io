@@ -59,3 +59,10 @@ export function mammalHomes() {
     for(const [x,z,radius] of places) homes.push({kind,x,z,radius});
   return homes;
 }
+
+// Visiting roe, independent of the resident pair. The first three
+// stations are in the feeding court, the others along the woodland edge.
+export const parkRoe=[
+  [362,1452],[369,1452],[373,1453],[378,1462],
+  [350,1461],[382,1450],[367,1471]
+].map(([x,z],i)=>({kind:'roe',x,z,radius:i<3?13:21,visitor:i}));

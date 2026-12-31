@@ -50,13 +50,13 @@ export const park=plot('-884,-268 -606,-354 -377,-355 -207,-414 -11,-488 85,-428
 // The plate names the deer park and timber road. The roofed hay rack,
 // short hurdles and log pile are conjectural details, on open ground.
 export const landRoads=[[[[-400,1330],[-242,1304],[-74,1343],[81,1422],[252,1464],[334,1436],[366,1437]],2.8]];
-export const landLots=[[366,1450,4.1,1.5],[1714,740,2.6,5.8]];
+export const landLots=[[366,1450,4.1,1.5],[1714,740,2.6,5.8],[359,1448,.83,3.16],[374,1447,.52,.52]];
 export const landFences=[
-  [357,1443,357,1455],[357,1455,376,1455],[376,1455,376,1446],
+  [357,1443,357,1455],[357,1455,361,1455],[364,1455,370,1455],[373,1455,376,1455],[376,1455,376,1446],
   [357,1443,361,1443],[371,1443,376,1446]
 ];
 export const landViews=[
-  {label:'Deer park',x:366,z:1437,yaw:Math.PI,pitch:.055},
+  {label:'Deer park',x:346,z:1436.375,yaw:Math.atan2(20,-18),pitch:-.014},
   {label:'Beech wood',x:1727,z:735,yaw:-1.94,pitch:.03},
   {label:'Water meadows',x:-611,z:-754,yaw:-2.37,pitch:-.08},
   {label:'Long fields overlook',x:873,z:-620,yaw:.96,pitch:-.05}
