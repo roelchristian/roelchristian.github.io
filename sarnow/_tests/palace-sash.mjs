@@ -24,14 +24,22 @@ for(const plan of [groundPlan,firstPlan]) {
     const [e,s,side]=q,[nx,nz]={N:[-1,0],S:[1,0],W:[0,1],E:[0,-1]}[side];
     const {sill,head,jamb,rows}=sash(q,plan.upper);
     const y=palaceFloor+(plan.upper?storey:0);
-    const matches=sheets.filter(([x,z,b,t])=>{
+    // A replacement pane splits the exterior glass into horizontal rows.
+    // Match its complete opening and verify every joint, including the two
+    // edges beside the replacement. Do not count the rows as separate sashes.
+    const panes=sheets.filter(([x,z,b,t])=>{
       const dx=x-s,dz=z+11+e;
       return close(nx*dz,nz*dx) && nx*dx+nz*dz>0 && nx*dx+nz*dz<2.1 &&
-        close(b,y+sill) && close(t,y+jamb);
-    });
-    assert.equal(matches.length,1,'unpaired exterior at '+q+' height '+y);
+        b>=y+sill-.0001 && t<=y+jamb+.0001;
+    }).sort((a,b)=>a[2]-b[2]);
+    assert(panes.length===1 || panes.length===rows,'unpaired exterior at '+q+' height '+y);
+    for(const [j,[x,z,b,t]] of panes.entries()) {
+      const h=(jamb-sill)/panes.length;
+      assert(close(x,panes[0][0]) && close(z,panes[0][1]),'misaligned row at '+q);
+      assert(close(b,y+sill+j*h) && close(t,y+sill+(j+1)*h),'glass gap or overlap at '+q);
+    }
     assert.ok(close(inner.xyz[offset*5+1],y+sill) && close(inner.xyz[offset*5+11],y+head));
-    const [x,z]=matches[0];
+    const [x,z]=panes[0];
     const separation=nx*(x-inner.xyz[offset*5])+nz*(z-inner.xyz[offset*5+2]);
     assert.ok(close(separation,.195),'glass offset at '+q);
     const code=inner.bytes[20*offset+18];

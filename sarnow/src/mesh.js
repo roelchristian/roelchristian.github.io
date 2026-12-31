@@ -28,19 +28,49 @@ class Vertices {
   #tail=page(96);
   #pages;
   #start=0;
-  constructor() {
+  #seal;
+  constructor(seal) {
+    this.#seal=seal;
     this.count=0;
     Object.defineProperties(this,views);
   }
   // The CPU rasteriser can consume the original pages independently.
   // Every page ends on a triangle boundary, even after a partial read.
   *pages() {
+    if(this.#seal) {
+      if(this.#tail) throw Error('An exterior page is still being built');
+      yield* this.#pages;
+      return;
+    }
     if(this.#pages) for(const bytes of this.#pages)
       yield {bytes,count:bytes.length/20};
     const count=this.count-this.#start;
     if(count) yield {bytes:this.#tail.bytes.subarray(0,count*20),count};
   }
+  // Only Software 3D consumes sealed pages. A panorama may have already
+  // packed a local mesh to compute bounds. Split it at whole run boundaries.
+  finish(seal) {
+    if(!seal || !this.#tail)return;
+    if(!this.#seal) {
+      const pages=[];
+      for(const {bytes,count} of this.pages()) {
+        for(let i=0;i<count;i+=3072) {
+          const n=Math.min(3072,count-i);
+          const source=count===n?bytes:bytes.slice(i*20,(i+n)*20);
+          pages.push(seal({bytes:source,count:n}));
+        }
+      }
+      this.#pages=pages;
+      this.#seal=seal;
+    } else {
+      const count=this.count-this.#start;
+      this.#pages??=[];
+      if(count)this.#pages.push(seal({bytes:this.#tail.bytes.subarray(0,count*20),count}));
+    }
+    this.#tail=null;
+  }
   pack() {
+    if(this.#seal)throw Error('A sealed exterior mesh cannot be packed');
     if(this.#pages) {
       const all=page(this.count);
       let offset=0;
@@ -57,7 +87,8 @@ class Vertices {
   }
   put(x,y,z,n,col,kind) {
     if((this.count-this.#start)*20===this.#tail.bytes.length) {
-      (this.#pages??=[]).push(this.#tail.bytes);
+      const bytes=this.#tail.bytes;
+      (this.#pages??=[]).push(this.#seal?this.#seal({bytes,count:bytes.length/20}):bytes);
       this.#start=this.count;
       this.#tail=page(Math.min(3072,this.count));
     }
@@ -120,7 +151,7 @@ export function leafTile(tag) {
 // Limit temporary packing and indexing buffers for dense outdoor cells.
 // 24 detail runs, 288 software runs and 18 full pages end together.
 // Keep each cell in insertion order, including after a failed WebGL start.
-let building=false;
+let building=false,sealExterior;
 // Both renderers use the same ordered stream. Synchronous callers (including
 // later room exits) drain it immediately. Only startup yields to the browser.
 export function finishSteps(steps) {
@@ -149,8 +180,9 @@ export async function loadSteps(steps,progress) {
 export function sceneBlocks(build) {
   return finishSteps(sceneSteps(build));
 }
-export function* sceneSteps(build) {
+export function* sceneSteps(build,sealPage) {
   building=true;
+  sealExterior=sealPage;
   try {
     const steps=build();
     if(steps?.next) yield* steps;
@@ -160,11 +192,13 @@ export function* sceneSteps(build) {
         blocks.push(...block.parts);
         delete block.parts;
       }
+      if(sealPage)block.data.finish(sealPage);
       blocks.push(block);
     }
     return blocks;
   } finally {
     building=false;
+    sealExterior=undefined;
     batches.clear();
   }
 }
@@ -191,13 +225,14 @@ export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
   const id=size*100000+i*1000+j;
   let block = target ?? batches.get(id);
   if (!block) {
-    block = {x:size*(i+.5),z:size*(j+.5), data:new Vertices(), radius:0};
+    block = {x:size*(i+.5),z:size*(j+.5), data:new Vertices(sealExterior), radius:0};
     batches.set(id,block);
   } else if(building && !target && block.data.count>=55296) {
     const {x,z,radius,data}=block;
+    if(sealExterior)data.finish(sealExterior);
     (block.parts??=[]).push({x,z,radius,data});
     block.radius=0;
-    block.data=new Vertices();
+    block.data=new Vertices(sealExterior);
   }
   const normal = unit(cross([b[0]-a[0],b[1]-a[1],b[2]-a[2]],
                             [c[0]-a[0],c[1]-a[1],c[2]-a[2]]));

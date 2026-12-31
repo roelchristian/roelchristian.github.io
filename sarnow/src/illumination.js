@@ -100,7 +100,9 @@ export function windowLights({hour,dusk},rgb=new Float32Array(61*3),celebration=
   const use=(id,from,to,power,rise=0,finish=0)=>{
     const band=(a,b,h)=>fade(a-.2,a,h)*(1-fade(b,b+.25,h));
     const work=band(from,to,evening)+(rise?band(rise,finish,hour):0);
-    const level=power*work*fade(.015,.5,dusk);
+    // Keep a single, dimmer lamp burning in the hall after the last arrival.
+    const watch=id===58?1-.48*fade(22.5,24.5,evening):1;
+    const level=power*work*watch*fade(.015,.64,dusk);
     rgb[id*3]=level;rgb[id*3+1]=level*.63;rgb[id*3+2]=level*.29;
   };
   use(11,16,21.75,.52,5,7.5); // pantry

@@ -136,7 +136,8 @@ function fir(x,z,h) {
 export function buildHill(tree) {
   const rng=randomStream(4651895);
   const tones=[0x4d6734,0x617939,0x697e3e,0x425d36,0x73843d];
-  tree(X-5.6*c-3.1*s,Z-5.6*s+3.1*c,19,true,0x526e34);
+  // Set the specimen back from the widened gravel at the castle fork.
+  tree(X-6.8*c-3.1*s,Z-6.8*s+3.1*c,19,true,0x526e34);
   // Reserve the cart tracks and the turning place for the returning rider.
   function plant(x,z) {
     if(castleClearing(x,z) || x<360 || z< -376 || z>133 || hillDistance(x,z)<3.2 || Math.hypot(x-X,z-Z)<14) return;

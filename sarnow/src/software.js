@@ -1,3 +1,4 @@
+import {packScenery,readScenery} from './sceneryCodec.js';
 import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
@@ -70,6 +71,24 @@ import {skiffParts,skiffPose,skiffHome,boathouseHome} from './landing.js';
 import {model as horseModel} from './horse.js';
 import {COATS} from './coats.js';
 
+// The extent is measured from the first corner, matching the original
+// Float32 size test. Roads and waterways never disappear at subpixel scale.
+function faceExtent(xyz,k,kind) {
+  if(kind===1 || kind===7 || kind===253) return Infinity;
+  const x=xyz[k],y=xyz[k+1],z=xyz[k+2];
+  return Math.fround(Math.max(
+    Math.abs(xyz[k+5]-x),Math.abs(xyz[k+6]-y),Math.abs(xyz[k+7]-z),
+    Math.abs(xyz[k+10]-x),Math.abs(xyz[k+11]-y),Math.abs(xyz[k+12]-z)));
+}
+const runSize=192,runStride=8;
+function unpackRun(run,table,j,count) {
+  const i=j*runStride;
+  run.l=table[i];run.r=table[i+1];run.b=table[i+2];run.t=table[i+3];
+  run.n=table[i+4];run.f=table[i+5];run.max=table[i+6];run.min=table[i+7];
+  run.start=j*runSize;run.end=Math.min(run.start+runSize,count);
+  return run;
+}
+
 // Compact the procedural meshes once. Small contiguous runs retain their
 // world bounds, so most rooms and distant ornament never reach projection.
 function prepare({data},rigs=[],currents) {
@@ -77,11 +96,17 @@ function prepare({data},rigs=[],currents) {
   // still need a private copy because current IDs overwrite vertex colours.
   const {count,bytes:source}=data;
   const bytes=currents && source.length===count*20 ? source : source.slice(0,count*20);
-  const xyz=new Float32Array(bytes.buffer),normals=new Int8Array(bytes.buffer);
-  const runs=[],sizes=new Float32Array(count/3);
-  for(let start=0;start<count;start+=192) {
-    const end=Math.min(start+192,count);
-    let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0;
+  const xyz=new Float32Array(bytes.buffer,bytes.byteOffset,count*5);
+  const normals=new Int8Array(bytes.buffer,bytes.byteOffset,count*20);
+  // Scenery can contain millions of faces. Keep only the exact bounds
+  // and size interval of each run, in a single table per vertex page.
+  // Rigged room meshes retain their mutable runs for padStud.
+  const runs=currents?new Float64Array(Math.ceil(count/runSize)*runStride):[];
+  const sizes=currents?null:new Float32Array(count/3);
+  const bounds=emptyBounds();
+  for(let start=0;start<count;start+=runSize) {
+    const end=Math.min(start+runSize,count);
+    let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0,min=Infinity;
     for(let i=start;i<end;i+=3) {
       const k=i*5,kind=bytes[i*20+19],pad=kind===250?1.5:kind===6?9.3:kind===8||kind===9?7:kind>=80&&kind<88?4:windMargin(kind,bytes[i*20+15]);
       if(kind===7 && currents) {
@@ -89,30 +114,35 @@ function prepare({data},rigs=[],currents) {
         bytes[i*20+16]=id>>8;
         bytes[i*20+17]=id&255;
       }
-      let size=0;
       for(let j=k;j<k+15;j+=5) {
         const x=xyz[j],y=xyz[j+1],z=xyz[j+2];
         l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y-(kind===6?9.3:pad>0 && pad<1?.12:0));t=Math.max(t,y+(kind===6?9.3:kind===250?.56:0));
         n=Math.min(n,z-pad);f=Math.max(f,z+pad);
-        size=Math.max(size,Math.abs(x-xyz[k]),Math.abs(y-xyz[k+1]),Math.abs(z-xyz[k+2]));
       }
-      // A missing ground triangle reveals the sky (or the level plane of
-      // the lake) when viewed from the high path, even below pixel size.
-      sizes[i/3]=kind===1 || kind===7 || kind===253 ? Infinity : size;
-      max=Math.max(max,sizes[i/3]);
+      const size=faceExtent(xyz,k,kind);
+      if(sizes) sizes[i/3]=size;
+      min=Math.min(min,size);max=Math.max(max,size);
     }
-    runs.push({l,r,b,t,n,f,start,end,max});
+    if(currents) {
+      const at=start/runSize*runStride;
+      runs[at]=l;runs[at+1]=r;runs[at+2]=b;runs[at+3]=t;
+      runs[at+4]=n;runs[at+5]=f;runs[at+6]=max;runs[at+7]=min;
+      extend(bounds,l,r,b,t,n,f);
+    } else runs.push({l,r,b,t,n,f,start,end,max,min});
   }
   if(rigs.length) padStud({runs},bytes);
-  return {xyz,bytes,normals,runs,sizes,bounds:enclose(runs),rigs};
+  if(!currents)for(const v of runs)extend(bounds,v.l,v.r,v.b,v.t,v.n,v.f);
+  // Resolve current coordinates before relinquishing the source page.
+  // Its two-byte token indexes the same table regardless of draw order.
+  if(currents) return {packed:packScenery(bytes),runs,count,bounds,rigs};
+  return {xyz,bytes,normals,runs,sizes,count,bounds,rigs};
 }
-function enclose(runs) {
-  const bounds={l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity};
-  for(const run of runs) {
-    bounds.l=Math.min(bounds.l,run.l);bounds.n=Math.min(bounds.n,run.n);bounds.b=Math.min(bounds.b,run.b);
-    bounds.r=Math.max(bounds.r,run.r);bounds.f=Math.max(bounds.f,run.f);bounds.t=Math.max(bounds.t,run.t);
-  }
-  return bounds;
+function emptyBounds() {
+  return {l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity};
+}
+function extend(bounds,l,r,b,t,n,f) {
+  bounds.l=Math.min(bounds.l,l);bounds.n=Math.min(bounds.n,n);bounds.b=Math.min(bounds.b,b);
+  bounds.r=Math.max(bounds.r,r);bounds.f=Math.max(bounds.f,f);bounds.t=Math.max(bounds.t,t);
 }
 const byte=x=>Math.max(0,Math.min(255,x))|0;
 const rgb=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
@@ -321,15 +351,23 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let fields;
   function* outside() {
     if(land) return;
-    const blocks=yield* sceneSteps(buildScene);
+    // Seal completed pages while the next part of the estate is built.
+    // Do not hold both a full landscape and its CPU representation.
+    const sealPage=data=>prepare({data},fixedRigs,currents);
+    const blocks=yield* sceneSteps(buildScene,sealPage);
     let index=0;
     drawRoses=rosePlantings(build=>({...prepare(localMesh(build)),rose:true}));
     land=[];
     for(const block of blocks) {
       // Keep one culling and sort key for the original spatial cell.
       // Reading its pages in order avoids coalescing the whole landscape.
-      const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
-      if(parts.length) land.push({parts,bounds:enclose(parts.map(part=>part.bounds))});
+      const parts=[],bounds=emptyBounds();
+      for(const part of block.data.pages()) {
+        const v=part.bounds;
+        parts.push(part);
+        extend(bounds,v.l,v.r,v.b,v.t,v.n,v.f);
+      }
+      if(parts.length) land.push({parts,bounds});
       block.data=null;
       if(++index%32===0) yield 70+22*index/blocks.length;
     }
@@ -351,7 +389,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     craft=[skiffHome,boathouseHome].map(home=>Object.fromEntries(
       Object.entries(skiffParts(home)).map(([key,mesh])=>[key,prepare(mesh)])));
   }
-  const currents=[];
+  const currents=[],fixedRigs=[],sceneryRun={};
   const drift=mountainDrift(),drawCrops=softwareCrops(terrain);
   const drawPonds=pondPass(prepare);
   let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
@@ -506,21 +544,27 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       if(!matrix && (!mesh.runs.length || !seen(mesh.bounds))) return;
       const inside=roomView || (enclosed && !throughGlass);
       const test=throughGlass?throughWindow:visible;
-      const {xyz,bytes,normals,runs,sizes}=mesh;
+      const {runs,sizes}=mesh;
       if(mesh.rigs.length) {
         movingStud=poseStud(mesh.rigs,seconds,still,seen,bones);
         lastStud=seconds;
       }
       let total=0;
-      for(const run of runs) {
+      const runCount=sizes?runs.length:runs.length/runStride;
+      for(let j=0;j<runCount;j++) {
+        const run=sizes?runs[j]:unpackRun(sceneryRun,runs,j,mesh.count);
         if(!matrix && !seen(run)) continue;
         const distance=matrix?0:Math.max(0,x-run.r,run.l-x,y-run.t,run.b-y,z-run.f,run.n-z);
         const limit=distance*(distance>100?1.4-.66*high:.64)/focal;
         if(run.max<limit || distance>horizon) continue;
         if(!matrix && (hidden(run) || ((roomView || inPalace) && !test(run)))) continue;
+        // Shared decode scratch is valid until this run has been rasterised.
+        const {xyz,bytes,normals}=mesh.packed?readScenery(mesh.packed,run.start,run.end):mesh;
+        // Only mixed, visible runs can need a per-face comparison.
+        const mixed=run.min<limit;
         for(let i=run.start;i<run.end;i+=3) {
-          if(sizes[i/3]<limit) continue;
           const a=i*20,kind=bytes[a+19];
+          if(mixed && (sizes?sizes[i/3]:faceExtent(xyz,i*5,kind))<limit) continue;
           const fitted=weather.day>=288 || weather.day<105;
           if((kind===245 && !fitted) || (inside && kind===246 && fitted)) continue;
           if(throughGlass && inPalace) {
