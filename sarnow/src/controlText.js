@@ -84,7 +84,7 @@ export const controlText={
     'Majątek Sarnów w 1885 r. Przeciągnij, aby się rozejrzeć. Poruszaj się klawiszami W, A, S, D. Nawiasami kwadratowymi zmienisz tempo marszu. Klawisz R pozwala wsiąść na konia lub z niego zsiąść. Przecinek otwiera ustawienia, a H pokazuje sterowanie.',
     'Das Gut Sarnau im Jahr 1885. Zum Umsehen ziehen, zum Bewegen W, A, S, D drücken. Mit den eckigen Klammern das Gehtempo ändern. Mit R auf- oder absteigen, mit der Kommataste die Einstellungen und mit H die Steuerung aufrufen.'
   ],
-  'Galicia ·':['Galicja ·','Galizien ·'],
+  'Galicia ·':['Galicya ·','Galizien ·'],
   'Horseback':['Jazda konna','Reiten'],
   'Ride a horse (R)':['Wsiądź na konia (R)','Aufsteigen (R)'],
   'Minimap':['Minimapa','Minikarte'],
@@ -294,7 +294,7 @@ export const controlText={
   'Lake frozen · Rowing closed':['Jezioro zamarzło · Łodzie niedostępne','See zugefroren · Rudern gesperrt'],
   'Lake ice · Rowing closed':['Lód na jeziorze · Łodzie niedostępne','Eis auf dem See · Rudern gesperrt'],
   'Ice at the banks · Rowing open':['Lód przy brzegach · Można pływać łodzią','Eis am Ufer · Rudern möglich'],
-  'Galicia · Historical mean':['Galicja · Średnia historyczna','Galizien · Historisches Mittel'],
+  'Galicia · Historical mean':['Galicya · Średnia historyczna','Galizien · Historisches Mittel'],
 
   'Swipe to look':['Rozglądanie gestem','Durch Wischen umsehen'],
   'Move with your left thumb and swipe across the scene with your right. Turn off for two pads.':['Lewym kciukiem steruj ruchem, a prawym przesuwaj widok. Wyłącz, aby używać dwóch paneli.','Mit dem linken Daumen bewegen, mit dem rechten über die Szene wischen. Für zwei Steuerfelder ausschalten.'],

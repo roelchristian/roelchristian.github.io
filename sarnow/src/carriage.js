@@ -1,3 +1,4 @@
+import {placeText} from './placeText.js';
 import {medBridges} from './medWater.js';
 import {medNames} from './medPlan.js';
 import {districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
@@ -201,9 +202,10 @@ const words={
 const villages=['Niedźwiedza','Uniatycze','Nahujowice','Jasienica Solna','Bronica','Wola Jakubowa','Dobrowlany','Nowoszyce','Prusy','Dublany','Kranzberg'];
 const parish=['Łużek Dolny','Broniczary','Kawna'];
 for(const [lang,w] of Object.entries(words)){
-  const stations=lang==='pl'?['Stacja Dobrowlany','Stacja Dublany–Kranzberg']:lang==='de'?['Bahnhof Dobrowlany','Bahnhof Dublany–Kranzberg']:['Dobrowlany station','Dublany–Kranzberg station'];
-  w.stops.push(...villages,...stations,...medNames,...parish);
-  w.to.push(...villages,...stations,...medNames,...parish);
+  const labels=[...villages,'Dobrowlany station','Dublany–Kranzberg station',...medNames,...parish];
+  const names=labels.map(key=>lang==='en'?key:(placeText[key]?.[lang==='pl'?0:1]??key));
+  w.stops.push(...names);
+  w.to.push(...names);
 }
 const rates=[1,3,8,16];
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));

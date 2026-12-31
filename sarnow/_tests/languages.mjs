@@ -31,13 +31,24 @@ for(const [lang,label,date] of [['pl','Ustawienia','7 sierpnia'],['de','Einstell
   assert.equal(t('Sarnów'),lang==='de'?'Sarnau':'Sarnów');
   assert.equal(t('Wólka Sarnowska'),lang==='de'?'Sarnauer Wólka':'Wólka Sarnowska');
   assert.equal(matches('Sarnau')[0],0);
-  for(const [source,german] of [['Lwów','Lemberg'],['Bolechowce–Nowa Wieś','Bolechowce–Neudorf'],
+  for(const [source,german,polish=source] of [['Lwów','Lemberg'],['Bolechowce–Nowa Wieś','Bolechowce–Neudorf','Bolechowce-Neudorf'],
     ['Miasto Szczerzec','Stadt Szczerzec']]) {
-    assert.equal(t(source),lang==='de'?german:source);
+    assert.equal(t(source),lang==='de'?german:lang==='pl'?polish:source);
     assert.equal(views[matches(german)[0]].label,source);
     assert.equal(views[matches(source)[0]].label,source);
   }
   assert.equal(t('Drohobycz – Stryj – Lwów'),lang==='de'?'Drohobycz – Stryj – Lemberg':'Drohobycz – Stryj – Lwów');
+  assert.equal(views[matches('Bolechowce-Nowa Wies')[0]].label,'Bolechowce–Nowa Wieś');
+  assert.equal(views[matches('Bolechowce Neudorf')[0]].label,'Bolechowce–Nowa Wieś');
+  if(lang==='pl') {
+    assert.equal(t('Galicia ·'),'Galicya ·');
+    assert.equal(views[matches('Stacja Dublany-Kranzberg')[0]].label,'Dublany–Kranzberg station');
+    assert.equal(t('Gaje Wyżne'),'Gaje wyżne');
+    assert.equal(t('Łużek Dolny'),'Łużek dolny');
+    assert.equal(t('Jasienica Solna'),'Jasienica solna');
+    assert.equal(t('Wola Jakubowa'),'Wola Jakubowa');
+    assert.equal(t('Dublany–Kranzberg station'),'Stacya Dublany-Kranzberg');
+  }
   if(lang==='de') {
     assert.equal(t('Sarnów park'),'Sarnauer Schlosspark');
     assert.match(t('Sarnowski chapel'),/Sarnowski/);

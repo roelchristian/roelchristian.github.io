@@ -275,11 +275,14 @@ const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|2
 export function matches(query) {
   if(aerialQuery(query)) return airIds.slice();
   if(onPlate(query)) return areas.xxix.ids;
-  const q=normalise(query),exact=[],partial=[];
+  // Printed compound names, older map labels and typed spaces should match.
+  const placeKey=s=>normalise(s).replace(/^stacya\b/,'stacja').replace(/[\s‐‑–—-]+/g,' ').trim();
+  const q=placeKey(query),exact=[],partial=[];
+  if(!q && query.trim()) return [];
   views.forEach((view,i)=>{
     // Keep all three languages searchable even after changing the interface.
     const labels=[view.label,...(placeText[view.label]??[])];
-    if(labels.some(label=>normalise(label)===q)) {
+    if(labels.some(label=>placeKey(label)===q)) {
       exact.push(i);
       return;
     }
@@ -290,9 +293,9 @@ export function matches(query) {
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
       i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat pleasure drive great lake circuit przejażdżka wokół jeziora seerundfahrt':'',i===5?'Seehaus':''];
-    if(names.some(name=>name && normalise(name).includes(q))) partial.push(i);
+    if(names.some(name=>name && placeKey(name).includes(q))) partial.push(i);
   });
-  return exact.concat(roomMatches(q),partial);
+  return exact.concat(roomMatches(normalise(query)),partial);
 }
 
 // Keep the cadastral symbols tied to the same objects as collision and terrain.
