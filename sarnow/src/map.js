@@ -151,7 +151,30 @@ const positions=views.map(v=>sites[v.label]||v.lot?.slice(0,2)||[v.x,v.z]);
 // distances as well as ground span so narrow screens shed detail sooner.
 const centres=new Set([0,views.indexOf(townViews[0]),views.indexOf(eastViews[0])]);
 const settlements=new Set([...centres,...districtViews.map(v=>views.indexOf(v)),views.indexOf(lowerViews[1])]);
-const hubs=new Set([...districtPins,...areas.estate.ids.filter(i=>i!==4)]);
+// Fill the largest gaps first. Keep the searchable directory in timetable
+// order while both directions of the line remain represented on small maps.
+export function stationPriority(ids,coordinates,anchors){
+  const order=ids.filter(id=>anchors.includes(id));
+  const rest=ids.filter(id=>!anchors.includes(id));
+  while(rest.length){
+    let best=0,largest=-1;
+    for(let j=0;j<rest.length;j++){
+      const [x,z]=coordinates[rest[j]];
+      let nearest=Infinity;
+      for(const i of order){
+        const [a,b]=coordinates[i];
+        nearest=Math.min(nearest,(x-a)**2+(z-b)**2);
+      }
+      if(nearest>largest){largest=nearest;best=j;}
+    }
+    order.push(rest.splice(best,1)[0]);
+  }
+  return order;
+}
+const railPriority=stationPriority(railIds,positions,[railIds[0],railIds[4],railIds.at(-1)]);
+const regionalPriority=[...new Set([...settlements,...northStationViews.map(v=>views.indexOf(v)),...railPriority])];
+const hubs=new Set([...areas.estate.ids.filter(i=>i!==4),...regionalPriority]);
+const estateIds=[...new Set([...areas.estate.ids,...outer])];
 export function mapDensity(span,scale) {
   if(span>=4200 || scale<.075) return {spacing:45,area:32500,limit:10,pad:12};
   if(span>=1250 || scale<.29) return {spacing:33,area:22000,limit:14,pad:9};
@@ -161,11 +184,11 @@ export function mapDensity(span,scale) {
 const principal=[...areas.estate.ids,...outer,views.indexOf(lowerView),5,9,11,13,15,20,22,26,27,29];
 const local=[...new Set([...principal,...views.keys()])];
 const overview=span=>span>=1250;
-const level=span=>span>1900?areas.valley.ids:overview(span)?[...areas.estate.ids,...outer]:span>540?principal:local;
+const level=span=>span>1900?areas.valley.ids:overview(span)?estateIds:span>540?principal:local;
 
 export function visibleViews(centre,width,height) {
   if(centre.preset==='rail')return railIds;
-  const ids=centre.preset==='estate'?[...new Set([...areas.estate.ids,...outer])]:level(Math.min(width,height));
+  const ids=centre.preset==='estate'?estateIds:level(Math.min(width,height));
   return ids.filter(i=>{
     const [x,z]=positions[i];
     return Math.abs(x-centre.x)<=height/2 && Math.abs(z-centre.z)<=width/2;
@@ -825,7 +848,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     const occupied=[];
     const spacing=span>=1250?21:span>540?17:14;
     const limit=Math.max(3,Math.floor(w*h/(spacing*spacing*4)));
-    for(const i of span>=wideSpan?districtPins:level(span)) {
+    for(const i of span>=wideSpan?regionalPriority:level(span)) {
       if(occupied.length>=limit) break;
       const [a,b]=point(...positions[i]);
       if(Math.abs(a)>w/2-3 || b<3-h/2 || b>h/2-13 || (a>w/2-23 && b<23-h/2) ||
@@ -1680,6 +1703,21 @@ export function labelBox(x,y,w,h,width,height,occupied,gap=10,regional=false,bel
   }
 }
 
+// Apply every gesture delta immediately, but render at most once per frame.
+// An explicit paint (preset, search or resize) supersedes queued work.
+export function mapFrames(paint,request=requestAnimationFrame,cancel=cancelAnimationFrame) {
+  let pending=null;
+  return {
+    schedule(){
+      if(pending===null) pending=request(()=>{pending=null;paint();});
+    },
+    clear(){
+      if(pending!==null) cancel(pending);
+      pending=null;
+    }
+  };
+}
+
 export function estateMap(camera,go,resetInput,depart,changeSetting) {
   const $=s=>document.querySelector(s);
   const mini=$('#minimap'), plan=$('#plan');
@@ -1865,15 +1903,24 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     }
     row.onfocus=()=>highlight(i);
     row.onblur=()=>highlight(-1);
-    return {row,pin};
+    // One pair of dimensions per existing directory entry, regardless of zoom.
+    return {row,pin,width:0,height:0};
   });
+  const visiblePins=new Set();
+  function invalidateSizes(){
+    for(const entry of entries) entry.width=0;
+  }
+  function mark(i,on){
+    if(i<0) return;
+    const {row,pin}=entries[i];
+    row.classList.toggle('highlight',on);
+    pin.classList.toggle('highlight',on);
+  }
   function highlight(i) {
     if(i===focus) return;
+    mark(focus,false);
     focus=i;
-    entries.forEach(({row,pin},j)=>{
-      row.classList.toggle('highlight',i===j);
-      pin.classList.toggle('highlight',i===j);
-    });
+    mark(i,true);
     if(plan.open && i<views.length && (i<0 || entries[i].pin.hidden)) paint();
   }
   const card=$('#destination-card'),toggle=$('#drawer-toggle'),status=$('#route-status');
@@ -2035,14 +2082,12 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const key=!q && selected<0 && roomLevel!=null?'rooms'+roomLevel:[!!q,broad,district,...next].join(',');
     if(key===directoryKey) return;
     directoryKey=key;
+    mark(focus,false);
     focus=-1;
     list.replaceChildren();
     ids=next;
-    entries.forEach(({pin,row})=>{
-      row.classList.remove('highlight');
-      pin.classList.remove('highlight');
-      pin.hidden=true;
-    });
+    for(const i of visiblePins) entries[i].pin.hidden=true;
+    visiblePins.clear();
     const occupied=camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):null;
     const here=occupied && roomIds(palaceLevel(camera.palaceRise),camera).find(i=>{
       const r=destinations[i];
@@ -2052,6 +2097,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       const {row,pin}=entries[i];
       row.hidden=false;
       const v=destinations[i];
+      const oldName=pin.textContent,wasSettlement=pin.classList.contains('settlement');
       pin.textContent=row.textContent=v.inPalace?nameOf(v):district && i===0?t('Sarnów'):t((broad && landmarks[i])||v.label);
       pin.removeAttribute('aria-label');
       pin.classList.toggle('settlement',district && settlements.has(i));
@@ -2059,6 +2105,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
         pin.textContent=({de:'Bahnhof',pl:'Dworzec'})[document.documentElement.lang]||'Station';
         pin.setAttribute('aria-label',row.textContent);
       }
+      if(pin.textContent!==oldName || wasSettlement!==pin.classList.contains('settlement')) entries[i].width=0;
       if(q && v.inPalace) row.textContent+=' · '+t(v.floor);
       row.setAttribute('aria-current',v.inPalace?
         i===here:
@@ -2118,7 +2165,9 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     plan.showModal();
     show(name);
   }
+  const frames=mapFrames(paint);
   function paint() {
+    frames.clear();
     if(!plan.open||!viewport||!sheet.clientWidth) return;
     const building=interior();
     levels.hidden=!!building && localPlan(building,sheet.clientWidth,sheet.clientHeight);
@@ -2153,7 +2202,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     draw(sheet,camera,viewport,null,null,shown);
     const ctx=sheet.getContext('2d');
     const bar=[1,2,5,10,20,50,100,200,500,1000,2000,5000].filter(m=>m*scale<Math.min(w*.31,105)).at(-1)||1;
-    $('#scale').textContent=bar>=1000?bar/1000+' km':bar+' m';
+    const scaleText=bar>=1000?bar/1000+' km':bar+' m';
+    if($('#scale').textContent!==scaleText) $('#scale').textContent=scaleText;
     $('#scale').style.width=bar*scale+'px';
     $('#zoom-out').disabled=scale<=minimum();
     $('#zoom-in').disabled=scale>=maximum();
@@ -2213,14 +2263,13 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const regional=!query && (viewport.preset==='valley' || span>=4200);
     const density=mapDensity(span,scale);
     const limit=Math.min(density.limit,Math.max(3,Math.floor(w*h/density.area)));
-    const marked=regional?districtPins:!query && span>=1250?hubs:ids;
-    const priority=viewport.preset==='rail'?[railIds[0],railIds[4],railIds[18]]:regional?centres:!query && span>=1250?[0,3,21,...settlements]:[active];
+    const marked=regional?regionalPriority:!query && span>=1250?hubs:ids;
+    const priority=viewport.preset==='rail'?railPriority:regional?centres:!query && span>=1250?[0,3,21,...settlements]:[active];
     const candidates=new Set([focus,...priority,...marked]);
     const sequence=[],points=[];
-    // Remove stale labels even if the same directory survived a pan.
-    for(const i of ids) entries[i].pin.hidden=true;
+    const available=new Set(ids);
     if(!directoryKey.startsWith('rooms')) for(const i of candidates) {
-      if(i<0 || i>=views.length || !ids.includes(i)) continue;
+      if(i<0 || i>=views.length || !available.has(i)) continue;
       const [a,b]=project(...positions[i],viewport,scale);
       const px=w/2+a,py=h/2+b;
       if(px<4 || px>w-4 || py<4 || py>h-4) continue;
@@ -2235,16 +2284,22 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     }
     let count=0;
     const eligible=i=>i===focus || (showNames && (query || regional || span<1250 || hubs.has(i) || i===active));
-    // Measure all names in one layout pass, including after a font swap.
-    for(const i of sequence) if(eligible(i)) entries[i].pin.hidden=false;
-    const sizes=sequence.map(i=>[entries[i].pin.offsetWidth,entries[i].pin.offsetHeight]);
+    // Only expose unmeasured names for layout. Batch reads before positioning.
+    const measure=sequence.filter(i=>eligible(i) && !entries[i].width);
+    for(const i of measure) {
+      entries[i].pin.hidden=false;
+      visiblePins.add(i);
+    }
+    for(const i of measure) {
+      const entry=entries[i];
+      entry.width=entry.pin.offsetWidth;
+      entry.height=entry.pin.offsetHeight;
+    }
+    const placed=new Set();
     sequence.forEach((i,k)=>{
       const {pin}=entries[i],view=views[i];
       const [a,b]=points[k];
       const x=a+w/2,y=b+h/2;
-      pin.hidden=true;
-      if(x<0||y<0||x>w||y>h) return;
-      if(floor && x>=floor[0] && x<=floor[2] && y>=floor[1] && y<=floor[3]) return;
       const isHere=distance(camera,view)<4 && Math.abs((camera.railRise||0)-(view.railRise||0))<.35;
       dots.push({x,y,i});
       const nearArrow=Math.hypot(a-u,b-v)<14;
@@ -2254,7 +2309,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
         ctx.fillStyle=colours().dot;ctx.fill();
       }
       if(count>=limit || !eligible(i)) return;
-      const box=labelBox(x,y,...sizes[k],w,h,taken,nearArrow?16:9,regional || span>=1250,
+      const box=labelBox(x,y,entries[i].width,entries[i].height,w,h,taken,nearArrow?16:9,regional || span>=1250,
         !query && !regional && span>540 && i===0);
       if(!box) return;
       count++;
@@ -2263,8 +2318,12 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       pin.classList.toggle('current',isHere);
       pin.style.left=box[0]+'px';
       pin.style.top=box[1]+'px';
-      pin.hidden=false;
+      if(!visiblePins.has(i)) pin.hidden=false;
+      placed.add(i);
     });
+    for(const i of visiblePins) if(!placed.has(i)) entries[i].pin.hidden=true;
+    visiblePins.clear();
+    for(const i of placed) visiblePins.add(i);
     // Toponyms are secondary to controls, destinations and the rider.
     const nearBrook=viewport.x< -1460 && viewport.x> -2460 && viewport.z<0 && viewport.z> -2450;
     const parishInView=scale>.8&&Math.abs(viewport.x-luzekSites.luzek[0])<220+h/(2*scale)&&Math.abs(viewport.z-luzekSites.luzek[1])<220+w/(2*scale);
@@ -2324,13 +2383,13 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     }
   }
   const minimum=()=>Math.min(sheet.clientWidth/areas.rail.width,sheet.clientHeight/areas.rail.height);
-  function zoom(factor,dx=0,dy=0) {
+  function zoom(factor,dx=0,dy=0,render=paint) {
     viewport.preset=undefined;
     const old=viewport.scale;
     viewport.scale=Math.max(minimum(),Math.min(maximum(),old*factor));
     viewport.z+=dx*(1/viewport.scale-1/old);
     viewport.x-=dy*(1/viewport.scale-1/old);
-    paint();
+    render();
   }
   $('#zoom-in').onclick=()=>zoom(1.55);
   $('#zoom-out').onclick=()=>zoom(1/1.55);
@@ -2348,7 +2407,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     e.preventDefault();
     const rect=sheet.getBoundingClientRect();
     zoom(wheelFactor(e.deltaY),
-      e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2);
+      e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2,frames.schedule);
   };
   const pointers=new Map();
   let moved=0, pressedPin;
@@ -2377,8 +2436,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     viewport.x-=dy/viewport.scale;
     if(after.d) {
       const rect=sheet.getBoundingClientRect();
-      zoom(after.d/before.d,after.x-rect.left-rect.width/2,after.y-rect.top-rect.height/2);
-    } else paint();
+      zoom(after.d/before.d,after.x-rect.left-rect.width/2,after.y-rect.top-rect.height/2,frames.schedule);
+    } else frames.schedule();
   };
   surface.onpointerup=e=>{
     if(!pointers.delete(e.pointerId) || moved>5) return;
@@ -2404,7 +2463,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     }
   };
   surface.onlostpointercapture=surface.onpointercancel=e=>pointers.delete(e.pointerId);
-  plan.addEventListener('close',()=>pointers.clear());
+  plan.addEventListener('close',()=>{frames.clear();pointers.clear();});
 
   function searchPlaces() {
     clearChoice();
@@ -2464,6 +2523,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   };
   let size=0;
   new ResizeObserver(()=>{
+    invalidateSizes();
     const next=Math.min(sheet.clientWidth,sheet.clientHeight);
     if(!plan.open) {size=0;return;}
     if(!next) return;
@@ -2479,10 +2539,13 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     cache.scale=null;
     paint();
   });
-  document.fonts.ready.then(()=>{previous='';cache.scale=null;paint();});
+  const fontsChanged=()=>{invalidateSizes();previous='';cache.scale=null;paint();};
+  document.fonts.ready.then(fontsChanged);
+  document.fonts.addEventListener?.('loadingdone',fontsChanged);
   const mapOnlyNote='Map only. The 3D walk requires WebGL 2.';
   document.addEventListener('sarnowlanguage',()=>{
     airText();
+    invalidateSizes();
     directoryKey=previous='';
     if(plan.open) {
       floors?.levels.forEach(({label},i)=>labelFloor(options.children[i],label));
