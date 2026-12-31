@@ -1230,3 +1230,112 @@ export function lakeStudy(f,w,h) {
     }
   }
 }
+
+// A short wall-hung tester leaves the window end of the bed open.
+// The falls gather behind the two posts, clear of the lamp and its chimney.
+export function tester(f) {
+  const {p,B,use}=f;
+  use(61);
+  for(const [y,w,d,h,c] of [[3.279,1.718,.815,.107,oak],[3.386,1.756,.834,.024,gold],
+    [3.41,1.791,.852,.048,dark],[3.458,1.81,.862,.015,edge]]) B(0,d/2,y,w,d,h,c);
+  for(const side of pair) {
+    B(side*.789,.068,2.962,.075,.112,.32,dark);
+    for(let j=0;j<5;j++) B(side*.789,.125+.047*j,3.026+.05*j,.063,.06,.257-.05*j,oak);
+  }
+  // Gathered lining behind the headboard, with a narrow return at the sides.
+  textile(use,p,'damask');
+  for(let i=0;i<36;i++){
+    const at=(j,h)=>p((j-18)*.043,.067+.017*cos(j*2.13+.43*h),h);
+    quad(at(i,1.26),at(i+1,1.26),at(i+1,3.28),at(i,3.28),tint(pine,.75+.12*sin(i*2.13)));
+  }
+  for(const side of pair) {
+    textile(use,(x,z,y)=>p(z,x,y),'rep');
+    const rows=[[.47,.165,.41],[.83,.145,.38],[1.51,.078,.24],[1.56,.078,.24],
+      [1.73,.101,.32],[2.47,.15,.544],[3.28,.193,.782]];
+    const at=(i,j)=>{
+      const [h,w,z]=rows[j],u=i/18;
+      return p(side*(.741+w*(.47-u*.42)+.033*sin(29*u+j*.19)*w/.19),
+        .108+u*(z-.108),h+(j===0?.025*cos(18*u):0));
+    };
+    for(let i=0;i<18;i++) for(let j=0;j<rows.length-1;j++)
+      quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),
+        j===2||i===17?gold:tint(0x42665a,.87+.14*cos(i*1.61+j*.22)));
+  }
+  // Three scallops with a woven guard following the lower edge.
+  textile(use,p,'rep');
+  const hem=(i,t)=>{
+    const u=i/48,fall=.151+.155*sin(3*PI*u)**2;
+    return p((u-.5)*1.699,.783+.019*sin(i*1.73)+.028*t,3.287-fall*t);
+  };
+  for(let i=0;i<48;i++) for(const [a,b,c] of [[0,.87,0x476959],[.87,.94,gold],[.94,1,pine]])
+    quad(hem(i,a),hem(i+1,a),hem(i+1,b),hem(i,b),tint(c,.9+.15*cos(i*1.73)));
+}
+
+// Piped horsehair bolster. The end discs draw in towards covered buttons.
+export function couchRoll({p,use}) {
+  use(123);
+  const at=(i,z,r)=>p(-.596+r*cos(i*TAU/20),z,.69+r*sin(i*TAU/20));
+  const rows=[[-.359,0],[-.359,.012],[-.368,.115],[-.369,.145],[-.354,.149],[-.348,.144],
+    [.343,.144],[.349,.149],[.364,.145],[.366,.12],[.35,.013],[.354,0]];
+  for(let j=1;j<rows.length;j++) for(let i=0;i<20;i++){
+    const v=(k,n)=>at(k,...rows[n]);
+    quad(v(i,j-1),v(i+1,j-1),v(i+1,j),v(i,j),j===4||j===8?0xc8ae77:
+      j===11||j===1?pine:tint(0x6d8070,j===6?1:.95+.064*sin(i*2.4)));
+  }
+}
+
+// Matching gilt bronze lights flank a covered porcelain garniture.
+export function mantel(f) {
+  const {B,use}=f;
+  for(const s of pair) {
+    use(69);
+    turn(f,.643*s,-.085,1.392,[[0,.094],[.015,.094,edge],[.028,.086,gold],[.046,.046,0xb68a47],
+      [.081,.025,gold],[.109,.041,edge],[.134,.025,gold],[.24,.016,0xb78342],
+      [.262,.031,gold],[.284,.019,edge],[.292,.067,gold],[.301,.068,edge],
+      [.305,.031,gold],[.357,.027,edge],[.365,.034,gold],[.366,0,gold]],10);
+    use(0);
+    const h=s>0?.131:.174;
+    turn(f,.643*s,-.085,1.758,[[0,.018],[h,.017,linen],[h-.004,0,paper]],8);
+    B(.643*s,-.085,1.754+h,.004,.004,.012,ink);
+  }
+  use(glaze);
+  turn(f,0,-.091,1.392,[[0,.129],[.022,.129,gold],[.033,.116,blue],[.062,.076,porcelain],
+    [.091,.079,gold],[.133,.137,blue],[.179,.167,porcelain],[.259,.189,porcelain],
+    [.319,.165,porcelain],[.368,.119,blue],[.378,.129,gold],[.388,.128,blue],
+    [.398,.131,gold],[.432,.076,porcelain],[.437,.026,blue],[.467,.035,gold],[.49,0,gold]],20);
+  use(69);
+  for(const s of pair) loop(f,.164*s,-.091,1.684,.061,.074,.009,gold,s<0?PI/2:-PI/2,s<0?1.5*PI:PI/2);
+}
+
+export function enamel({p,use}) {
+  use(glaze);
+  // Sprigs follow the belly of the jar in the same profile as the glaze.
+  for(let j=0;j<12;j++) {
+    const point=(a,h)=>{const r=.169+.275*h;
+      return p(r*sin(j*PI/6+a),r*cos(j*PI/6+a)-.091,1.571+h);};
+    for(const s of pair) for(const y of [.009,.038]) {
+      tri(point(0,y),point(.139*s,y+.012),point(.205*s,y+.033),blue);
+      tri(point(0,y),point(.205*s,y+.033),point(.053*s,y+.023),0x52758c);
+    }
+    quad(point(-.013,.003),point(.013,.003),point(.012,.078),point(-.012,.078),blue);
+  }
+}
+
+// A washable panel set behind the marble top, stopping below the glass.
+export function splash({p,B,use}) {
+  use(glaze);
+  B(0,-.403,.798,1.305,.026,.456,0x9b9685);
+  for(let j=0;j<3;j++) for(let i=0;i<9;i++){
+    const x=(i-4)*.144,y=.802+j*.146;
+    const at=(a,b,z)=>p(x+a,z,y+b);
+    quad(at(-.071,0,-.387),at(.071,0,-.387),at(.071,.144,-.387),at(-.071,.144,-.387),
+      [porcelain,0xede9d8,0xf8f2df][(i+2*j)%3]);
+    if(j!==2) continue;
+    for(const s of pair) {
+      const v=(a,b)=>at(s*a,b,-.385);
+      quad(v(0,.067),v(.036,.045),v(.069,.074),v(.038,.088),blue);
+      tri(v(0,.07),v(.024,.105),v(0,.128),0x597b84);
+    }
+  }
+  B(0,-.387,1.239,1.316,.029,.019,blue);
+}
