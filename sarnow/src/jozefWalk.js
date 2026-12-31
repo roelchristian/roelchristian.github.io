@@ -147,23 +147,116 @@ const front=[0,0,-1],rear=[0,0,1];
 function stud(col,x,y,z,r) {
   oval(col,x,y,z,r,r,r*.54,6);
 }
-function coat() {
-  cut(wool,[[.926,.18,.133,.009],[1.00,.17,.12],[1.084,.144,.109],
-    [1.16,.155,.116],[1.295,.196,.134,-.007],[1.37,.219,.136,-.003],
-    [1.432,.23,.113],[1.467,.175,.096],[1.505,.086,.078]],20);
-  cut(linen,[[1.47,.083,.08],[1.546,.074,.077]]);
-  cut(edge,[[1.439,.123,.111],[1.483,.102,.096],[1.517,.085,.092]]);
-  // Silk waistcoat and linen opening, cut proud of the breast.
-  tri([-.075,1.387,-.147],[0,1.046,-.119],[.075,1.387,-.147],0x87684d);
-  tri([-.069,1.492,-.108],[0,1.246,-.157],[.069,1.492,-.108],linen);
-  cut(0x722e39,[[1.246,.018,.01,-.149],[1.383,.031,.017,-.152],[1.451,.015,.014,-.139],[1.475,.024,.019,-.121]],8);
-  stud(gilt,0,1.406,-.177,.008);
+// Give the cloth a cut of its own. Folds run obliquely into the armhole,
+// gather above the small of the back and break over the instep.
+function tailored(col,rows,n,shape) {
+  let last;
+  for(const [y,w,d,z=0] of rows){
+    const line=[];
+    for(let i=0;i<n;i++){
+      const a=tau*i/n,x=Math.sin(a),b=Math.cos(a);
+      const [tuck,light,fall=0]=shape(y,a,x,b);
+      line.push({p:[x*(w+tuck),y+fall,z+b*(d+tuck)],c:tint(col,light)});
+    }
+    if(last) for(let i=0;i<n;i++){
+      const k=(i+1)%n,A=last[i],B=last[k],C=line[k],D=line[i];
+      tri(A.p,B.p,C.p,A.c,B.c,C.c);
+      tri(A.p,C.p,D.p,A.c,C.c,D.c);
+    }
+    if(y===rows[0][0] || y===rows.at(-1)[0]) for(let i=1;i<n-1;i++){
+      const q=[line[0].p,line[i].p,line[i+1].p];
+      if(last) q.reverse();
+      tri(...q,col);
+    }
+    last=line;
+  }
+}
+function bodyCut(y,a,x,b) {
+  const u=Math.abs(x),back=Math.max(0,b),v=y-1.08;
+  const seam=bell(u-.42-.93*v,.045)*back;
+  const arm=bell(u-.97,.225)*bell(y-1.338,.079);
+  const tension=bell(u-.72,.25)*bell(v-.035,.094)*Math.sin(67*v-8*u);
+  const line=bell(y-1.03,.009);
+  const shoulder=bell(y-1.39,.068)*bell(u-.56,.32);
+  return [.005*tension-.002*seam-.006*arm+.004*shoulder,
+    1+.069*tension-.16*seam-.21*arm-.13*line+.056*shoulder-.09*bell(y-1.48,.05)];
+}
+function sleeve(y,a,x,b) {
+  const crook=bell(y+.249,.043)*Math.sin(y*135+3*x+2*b);
+  const shoulder=bell(y+.032,.1)*Math.sin(7*a+7*y);
+  return [.004*crook+.0028*shoulder,1+.08*crook+.05*shoulder-.09*bell(y+.3,.03)];
+}
+function trouser(y,a,x,b) {
+  const ankle=bell(y+.378,.043),knee=bell(y+.067,.046);
+  const ripple=ankle*Math.sin(144*y+3*x+2*b)+knee*Math.sin(126*y+3*x-2*b);
+  const crease=bell(x,.21)*Math.max(0,-b);
+  return [.005*ripple+.003*crease,1+.092*ripple+.065*crease-.15*bell(y+.441,.016),
+    .012*bell(y+.446,.017)*Math.max(0,-b)];
+}
+// Stacked heel, bevelled welt and separate cap over the vamp.
+function boot(detail){
+  const n=detail?22:10;
+  cut(0x1e1715,[[-.085,.052,.050,.026],[-.079,.055,.052,.026],[-.058,.055,.052,.026]],n);
+  cut(0x241c19,[[-.085,.059,.086,-.12],[-.072,.062,.089,-.119],[-.066,.063,.089,-.119]],n);
+  cut(0x2a211e,[[-.073,.061,.14,-.064],[-.065,.064,.145,-.064],[-.061,.065,.145,-.064]],n);
+  cut(0x69452f,[[-.062,.065,.145,-.064],[-.058,.064,.144,-.064]],n);
+  cut(leather,[[-.059,.064,.144,-.064],[-.046,.063,.143,-.064],[-.032,.062,.139,-.061],
+    [-.022,.058,.132,-.057],[-.011,.056,.107,-.034],[.006,.054,.082,-.013],
+    [.024,.044,.054,.002],[.041,.039,.045,.002],[.059,.032,.039,.002]],n);
+  sweep(0x201615,[-.06,-.04,-.127],[0,.007,-.133],[.06,-.04,-.127],.0024,.001,[0,1,-.4],15);
+  if(detail) for(let i=0;i<4;i++){
+    const y=.006+i*.008,z=-.098+i*.009;
+    sweep(0x201913,[-.032,y-.006,z+.018],[0,y+.007,z-.012],[.032,y-.003,z+.018],.002,.002,[0,1,-1],6);
+  }
+}
+function hand(){
+  surface(1);
+  cut(skin,[[-.099,.017,.034,.002],[-.084,.023,.042],[-.062,.024,.044],
+    [-.038,.025,.038],[-.017,.024,.032],[.012,.027,.031]],12);
+  // The knuckles describe a shallow arc. The last two fingers naturally
+  // curl further into the palm when the hand hangs at rest.
+  for(let i=0;i<4;i++){
+    const z=.03-.02*i,length=[.054,.068,.074,.066][i],r=[.0085,.0096,.0101,.0095][i];
+    const k=.036-.006*i;
+    cut(i===0?0xe7ac8b:skin,[[1,.42],[.97,.76],[.86,.88],[.68,.91],[.62,.98],[.39,.91],[.33,1.06],[0,1.12],[-.18,1.21]].map(([t,m])=>
+      [-.086-length*t,r*m,r*m,z+.006*t,.006-k*t*t]),9);
+    oval(0xf3bd9c,.015,-.084,z,.005,.01,.008);
+  }
+  cut(0xe6aa87,[[-.099,.006,.007,-.049,-.028],[-.094,.01,.011,-.05,-.026],
+    [-.075,.013,.013,-.047,-.021],[-.052,.015,.016,-.035,-.013],[-.03,.013,.013,-.021,-.009]],10);
+}
+function coat(detail) {
+  tailored(wool,[[.973,.173,.128,.003],[1.021,.169,.122],[1.03,.167,.12],[1.04,.16,.116],
+    [1.067,.153,.111],[1.084,.15,.11],[1.11,.15,.111],[1.136,.154,.114],[1.16,.16,.117],
+    [1.207,.173,.123,-.003],[1.258,.186,.13,-.006],[1.295,.196,.134,-.007],
+    [1.334,.21,.135,-.005],[1.37,.219,.136,-.003],[1.407,.229,.126],
+    [1.432,.226,.113],[1.452,.198,.105],[1.467,.168,.096],[1.492,.103,.081],[1.505,.086,.078]],detail?48:14,bodyCut);
+  cut(linen,[[1.47,.083,.08],[1.55,.072,.074]]);
+  cut(edge,[[1.439,.123,.111],[1.483,.102,.096],[1.517,.085,.092],[1.522,.084,.089]]);
+  // The waistcoat and both revers roll over the same breast sections.
+  // Each row records height, inner fold, outer edge and the two depths.
+  const chest=[[1.045,.009,.012,.128,.126],[1.13,.024,.042,.134,.131],
+    [1.215,.036,.071,.144,.14],[1.30,.047,.102,.153,.131],
+    [1.358,.053,.126,.152,.123],[1.405,.056,.146,.145,.112],
+    [1.425,.058,.108,.139,.121],[1.49,.064,.079,.108,.103]];
+  cut(0x722e39,[[1.249,.002,.002,-.156],[1.27,.02,.008,-.155],[1.383,.029,.012,-.154],
+    [1.449,.012,.011,-.144],[1.456,.021,.017,-.141],[1.482,.025,.019,-.126]],8);
+  stud(gilt,0,1.406,-.164,.006);
   for(const s of [-1,1]) {
     const P=(x,y,z)=>[s*x,y,z];
-    quad(P(.068,1.453,-.122),P(.142,1.403,-.117),P(.008,1.107,-.127),P(.036,1.313,-.16),edge);
-    tri(P(.061,1.505,-.081),P(.144,1.434,-.115),P(.06,1.398,-.149),0x243240);
-    tri(P(.022,1.483,-.133),P(.061,1.504,-.086),P(.042,1.426,-.143),linen);
-    sweep(0x516572,P(.134,1.4,-.119),P(.085,1.32,-.15),P(.008,1.112,-.14),.004,.003,front);
+    let prev;
+    for(const [y,l,r,d,o] of chest){
+      const row=[P(0,y,-d),P(l,y,-d+.004),P(l*.72+r*.28,y,-d-.003),P(r,y,-o)];
+      if(prev){
+        quad(prev[0],prev[1],row[1],row[0],y>1.358?linen:0x816044);
+        quad(prev[1],prev[2],row[2],row[1],0x23323f);
+        quad(prev[2],prev[3],row[3],row[2],0x2b3d4c);
+      }
+      prev=row;
+    }
+    tri(P(.061,1.505,-.081),P(.144,1.429,-.115),P(.058,1.405,-.149),0x243240);
+    tri(P(.016,1.483,-.138),P(.061,1.504,-.103),P(.042,1.426,-.147),linen);
+    sweep(0x516572,P(.142,1.4,-.116),P(.078,1.285,-.156),P(.014,1.077,-.132),.003,.002,front);
     // Curved side-body seams run into the two horn buttons at the vent.
     sweep(edge,P(.176,1.426,.069),P(.068,1.279,.129),P(.063,1.04,.115),.005,.004,rear);
     sweep(0x465964,P(.195,1.423,.051),P(.107,1.324,.122),P(.072,1.15,.106),.014,.006,rear);
@@ -174,22 +267,36 @@ function coat() {
     quad(P(.074,1.015,-.112),P(.157,1.04,-.055),P(.16,1.01,-.056),P(.074,.988,-.115),fold);
   }
   sweep(fold,[0,1.465,.104],[0,1.345,.154],[0,1.062,.111],.004,.003,rear);
-  for(let i=0;i<3;i++) stud(0x211e1b,-.009,1.01+i*.058,-.118,.01);
+  for(let i=0;i<4;i++) stud(0x2d2522,-.003,1.04+i*.057,-.129-.005*i,.0075);
+  sweep(0x1a2633,[.058,1.15,-.131],[.085,1.159,-.117],[.125,1.173,-.084],.005,.002,front);
+  // Turned collar, upper welt, handkerchief and a bound buttonhole.
+  cut(0x283743,[[1.495,.098,.095],[1.51,.094,.096],[1.518,.091,.095]],detail?24:12);
+  quad([.084,1.326,-.14],[.171,1.344,-.092],[.171,1.353,-.092],[.084,1.337,-.14],edge);
+  tri([.092,1.338,-.137],[.125,1.361,-.116],[.158,1.35,-.099],0xe7decc);
+  sweep(0x121d2b,[.088,1.396,-.145],[.105,1.394,-.139],[.117,1.392,-.133],.002,.001,front);
+  for(const side of [-1,1]){
+    const p=(x,y,z)=>[side*x,y,z];
+    sweep(fold,p(.046,1.461,.096),p(.12,1.45,.09),p(.201,1.418,.054),.002,.001,rear,8);
+    sweep(0x465966,p(.037,1.439,.105),p(.13,1.427,.103),p(.198,1.398,.064),.005,.002,rear,8);
+    sweep(edge,p(.009,1.029,.125),p(.072,1.03,.118),p(.138,1.03,.071),.0035,.002,rear,9);
+  }
 }
-function skirt(sign) {
+function skirt(sign,detail) {
   // Half of a flared skirt. The front is cut back over the thighs.
   let prev;
-  for(const t of [0,.22,.61,.965,1]) {
+  const panels=detail?36:16;
+  for(const t of detail?[0,.045,.12,.21,.34,.5,.7,.86,.962,.985,1]:[0,.12,.34,.7,.962,1]) {
     const row=[];
-    for(let i=0;i<=16;i++) {
-      const a=Math.PI*i/16;
-      const pleat=Math.cos(8*a+.3)*.008*t;
-      const x=sign*((.168+t*.036+pleat)*Math.sin(a)+.004*t*t);
+    for(let i=0;i<=panels;i++) {
+      const a=Math.PI*i/panels;
+      const pleat=(.006*Math.cos(8*a+.3)+.004*Math.sin(13*a+1.9*t))*t
+        +.013*bell(a-.39-.07*t,.095)-.007*bell(a-.25-.07*t,.073);
+      const x=sign*((.176+t*.032+pleat)*Math.sin(a)+.004*t*t);
       const y=1.029-t*(.212+.116*Math.cos(a));
-      const z=(.122+.038*t+pleat)*Math.cos(a)+.027*t*t-.071*t*t*Math.max(0,-Math.cos(a));
+      const z=(.132+.033*t+pleat)*Math.cos(a)+.027*t*t-.044*t*t*Math.max(0,-Math.cos(a));
       row.push([x,y,z]);
       if(prev && i) {
-        const shade=t===1?fold:tint(wool,1+.085*Math.sin(8*a));
+        const shade=t>=.985||i===1?fold:tint(wool,1+pleat*5-.08*bell(t-.08,.08));
         const q=[prev[i-1],row[i-1],row[i],prev[i]];
         if(sign<0) q.reverse();
         quad(...q,shade);
@@ -215,13 +322,13 @@ const sections=[
 ];
 const bell=(v,w)=>Math.exp(-v*v/(w*w));
 function portraitPoint(a,[y,w,z,d,bridge]) {
-  const x=w*Math.sin(a),f=Math.cos(a),u=Math.abs(x);
+  const x=w*(1-.066*bell(y-1623,36))*Math.sin(a),f=Math.cos(a),u=Math.abs(x);
   // Recede beneath the brow and behind the mouth, preserving the
   // cheekbones. Wrap the jaw upwards behind the point of the chin.
   const arch=bell(u-34,19)*(6.1*bell(y-1693,11)-4*bell(y-1675,11));
-  const cheek=bell(u-46,22)*(3.7*bell(y-1657,25)-2.2*bell(y-1628,20));
+  const cheek=bell(u-46,22)*(4.7*bell(y-1657,20)-3.4*bell(y-1628,19));
   const alar=10*bell(u-12,5.5)*bell(y-1646,5.6);
-  const nose=bridge*bell(x,y<1656?10:11)+alar;
+  const nose=(bridge+3.8*bell(y-1655,20))*bell(x,y<1656?10:11)+alar;
   const muzzle=bell(x,24)*(4*bell(y-1619,12)-2*bell(y-1604,6))+
     bell(y-1632,6)*(1.6*bell(u-4,2)-bell(x,2));
   const jaw=(1-Math.max(0,f))*Math.max(0,1622-y)*.28;
@@ -239,10 +346,11 @@ function skinTone([x,y,z]) {
   return tint((239<<16)|(Math.round(187-12*flush)<<8)|Math.round(154-9*flush),
     1-.13*socket-.055*shade-.044*bell(v-1594,17));
 }
-function face() {
+function face(detail) {
   // Concentrate loops at the nose, lids and mouth, not the back of the skull.
   const arc=[0,.03,.063,.096,.13,.16,.193,.23,.27,.32,.38,.44,.50,.56,.62,.69,.77,.86,.96,1.08,1.21,1.37,1.54,1.76,2,2.3,2.65,Math.PI];
-  const angles=[...arc.slice(1).reverse().map(a=>-a),...arc];
+  const samples=detail?arc:arc.filter((_,i)=>i<5||i%2);
+  const angles=[...samples.slice(1).reverse().map(a=>-a),...samples];
   let prev;
   for(const row of sections) {
     const points=angles.map(a=>portraitPoint(a,row));
@@ -258,7 +366,7 @@ function eye(s) {
   // The iris is painted on the curved cornea, clipped by both eyelids.
   const P=(t,h)=>{
     const x=16+32*t,k=Math.sin(Math.PI*t);
-    return [s*x*.001,(1673+2.1*t+k*(h*9.9-4))*.001,
+    return [s*x*.001,(1673.2+1.2*t+k*(h*8.7-4.15+.95*Math.cos(3.14*t)))*.001,
       (-104+13*t-4.8*k+2.3*(h-.48)**2)*.001];
   };
   surface(3);
@@ -272,11 +380,11 @@ function eye(s) {
   for(const top of [0,1]) {
     const edge=(t,h)=>{
       const [x,y,z]=P(t,top),k=Math.sin(Math.PI*t);
-      return [x,y+(top?1:-1)*h*.005*(.25+k),z-.00065+h*.003];
+      return [x,y+(top?1:-1)*h*.0058*(.25+k),z-.00065+h*.003];
     };
     for(let i=0;i<16;i++) {
       const a=i/16,b=(i+1)/16;
-      for(const [l,r,col] of [[0,.21,top?0x563a30:0xb07866],[.21,1,top?0xca9072:0xe8ae8f]]) {
+      for(const [l,r,col] of [[0,.21,top?0x493026:0xb07866],[.21,1,top?0xca9072:0xe8ae8f]]) {
         const q=[edge(a,l),edge(a,r),edge(b,r),edge(b,l)];
         if((s<0)===!!top) q.reverse();
         quad(...q,col);
@@ -284,28 +392,30 @@ function eye(s) {
     }
   }
   surface(1);
-  sweep(0x73523c,[s*.013,1.689,-.109],[s*.039,1.698,-.107],[s*.061,1.689,-.078],.004,.0018,front,9);
+  sweep(0xaf7256,[s*.015,1.678,-.106],[s*.033,1.69,-.107],[s*.052,1.676,-.087],.0012,.0007,front,10);
+  sweep(0xe0a889,[s*.021,1.669,-.104],[s*.031,1.661,-.105],[s*.049,1.669,-.088],.0017,.0006,front,10);
+  sweep(0x73523c,[s*.013,1.687,-.109],[s*.039,1.698,-.107],[s*.061,1.689,-.078],.0032,.0018,front,9);
   sweep(0x9e6946,[s*.017,1.692,-.109],[s*.038,1.701,-.105],[s*.059,1.692,-.082],.002,.0013,front,8);
 }
 function mouth() {
   let prev;
   for(let i=-12;i<=12;i++) {
-    const t=i/12,k=1-t*t,x=.025*t,y=1.62+.0021*t*t;
+    const t=i/12,k=1-t*t,x=.025*t,y=1.6185-.0007*t*t+.0008*bell(t,.27);
     const z=-.1158+.010*t*t,arch=.0033+.0014*bell(Math.abs(t)-.33,.22);
     const row=[[x,y-.005*k,z+.004],[x,y-.003*k,z-.001],
       [x,y-.0007*k,z],[x,y+.0006*k,z-.0004],[x,y+arch*k,z+.003]];
     if(prev) for(let j=0;j<4;j++)
-      quad(prev[j],prev[j+1],row[j+1],row[j],[0xce8b76,0xd7947a,0x713d37,0xb47261][j]);
+      quad(prev[j],prev[j+1],row[j+1],row[j],[0xce8b76,0xd7947a,0x793d38,0xad6254][j]);
     prev=row;
   }
 }
 // Combed sections share boundaries. Irregular hairline, off-centre
 // parting and wave direction determine the silhouette at every angle.
-function hairCap() {
-  const count=96;
+function hairCap(detail) {
+  const count=detail?72:36,rings=detail?15:9;
   let prev;
-  for(let j=0;j<=15;j++) {
-    const v=j/15;
+  for(let j=0;j<=rings;j++) {
+    const v=j/rings;
     const line=[];
     for(let i=0;i<=count;i++) {
       const a=i/count*tau,x=Math.sin(a),front=Math.cos(a);
@@ -322,86 +432,146 @@ function hairCap() {
         1.704+(.126+ridge-.009*part)*Math.cos(phi)+.004*Math.sin(3*u)*r,
         -.118*r*Math.cos(u)+.009]);
       if(prev && i) {
-        const colour=tint(0xc89d60,.82+.17*Math.sin(v*3.45)+.048*Math.sin(21*a)+.04*Math.cos(8*a));
+        const colour=tint(0xb98950,.82+.17*Math.sin(v*3.45)+.048*Math.sin(21*a)+.04*Math.cos(8*a));
         quad(prev[i-1],line[i-1],line[i],prev[i],colour);
       }
     }
     prev=line;
   }
 }
-function head() {
+function head(detail) {
   surface(1);
-  cut(0xd6a182,[[1.486,.065,.06],[1.547,.057,.061,.004],[1.581,.054,.061,.009],[1.628,.063,.074,.009]],16);
-  face();
+  cut(0xd6a182,[[1.486,.065,.06],[1.533,.058,.062,.005],[1.555,.054,.059,.008],[1.58,.052,.058,.012],[1.604,.054,.065,.014],[1.628,.063,.074,.009]],24);
+  face(detail);
   mouth();
   for(const s of [-1,1]) {
     oval(0xde9f82,.081*s,1.657,.004,.014,.033,.018,12);
     oval(0xb97763,.093*s,1.658,.001,.003,.018,.011);
     sweep(0xeab093,[s*.092,1.64,.009],[s*.101,1.69,.019],[s*.089,1.681,-.01],.004,.003,[s,0,0],9);
-    oval(0x794f40,s*.009,1.642,-.119,.0034,.00135,.0017,8);
+    oval(0x794f40,s*.009,1.642,-.122,.0034,.00135,.0017,8);
+    sweep(0xf0b599,[s*.096,1.646,.004],[s*.099,1.668,-.012],[s*.095,1.674,.007],.0026,.002,[s,0,0],8);
+    oval(0xebae8a,s*.095,1.652,-.008,.003,.005,.004);
+    sweep(0xb6795d,[s*.008,1.641,-.121],[s*.019,1.643,-.114],[s*.015,1.65,-.11],.0014,.0008,front);
     eye(s);
   }
   surface(2);
-  hairCap();
+  hairCap(detail);
   // Darker undercut and a swept side part with loose ends at the nape.
-  cut(0xa37c50,[[1.603,.043,.033,.048],[1.63,.076,.053,.048],
+  cut(0xa37c50,[[1.611,.034,.029,.046],[1.63,.076,.053,.048],
     [1.69,.089,.074,.041],[1.73,.089,.098,.006],[1.77,.081,.088],[1.8,.056,.06],[1.818,.021,.029],[1.821,.002,.002]],16);
-  for(let i=-5;i<=5;i++) {
-    const t=i/5,x=.083*t,z=.114-.055*t*t;
-    sweep(i%2?0xdcb477:0xc99b5c,[x*.68,1.768,z*.84],[x+.039,1.691,z+.032],
-      [x*.92-.027,1.61+.045*t*t+.008*Math.cos(i*4),z-.027],.018,.007,rear,8);
+  coiffure(detail);
+  if(!detail) return;
+  // Shorter broken wisps cross the larger sections near the hairline.
+  for(let i=0;i<6;i++){
+    const t=i/5;
+    lock(i%2?0xb68850:0xdeaf70,[.029,1.769,-.089],[-.023,1.748+.016*t,-.125],
+      [-.063+.052*t,1.762-.066*t,-.119],[-.083+.087*t,1.721-.012*t+.01*Math.cos(i*4),-.081-.033*t],
+      .002+.003*t,.002,front,11);
   }
-  for(const s of [-1,1]) for(let i=0;i<5;i++) {
-    const z=.024*i-.075;
-    sweep(i%2?0xd2a061:0xe3b572,[.05*s,1.78,z-.021],[s*.113,1.753,z-.019],
-      [s*(.082+.006*Math.sin(i)),1.679+.016*Math.cos(i*2),z+.02],.023,.012,[s,0,-.24]);
+  for(let i=-5;i<=5;i++){
+    const t=i/5;
+    lock(i%2?0xa77847:0xd5a76b,[.047*t+.021,1.775,.108],[.072*t+.032,1.741,.136-.043*t*t],
+      [.073*t-.03,1.67,.122-.034*t*t],[.064*t-.012,1.613+.04*t*t+.009*Math.cos(i*2),.081-.026*t*t],
+      .003,.0016,rear,11);
   }
-  for(let j=0;j<5;j++) {
-    const x=.018*j-.038;
-    sweep(j%2?0xd3a46c:0xe7bf84,[x+.033,1.804-.007*j,.039],
-      [x-.049,1.782-.014*j,.155],[x-.012,1.699-.014*j,.109-.002*j],
-      .023,.012,[-.25,.15,1],6);
-  }
-  for(let i=0;i<7;i++) {
-    const t=i/6;
-    sweep(i%2?0xe1be84:0xd3a366,[.048,1.78+.024*t,-.061],
-      [-.037,1.818-.099*t,-.143],[-.103+.083*t,1.737+.013*Math.sin(i*3)-.022*t,-.067-.048*t],
-      .022,.013,[0,.45,-1],7);
-  }
-  sweep(0xe7bd7e,[.043,1.794,-.055],[.1,1.776,-.108],[.091,1.695,-.052],.03,.018,[.65,.45,-1]);
 }
-function shapes() {
+// A lock follows a curved path from the part to the temple or nape.
+// A dark trough beside each raised ridge keeps the combing legible
+// when a whole lock projects to only two or three pixels.
+function lock(col,a,b,c,d,width,bulge,out,steps=10) {
+  let last,previous;
+  for(let i=0;i<=steps;i++){
+    const t=i/steps,r=1-t;
+    const p=a.map((v,j)=>v*r**3+3*b[j]*r*r*t+3*c[j]*r*t*t+d[j]*t**3);
+    const tangent=unit(a.map((v,j)=>(b[j]-v)*r*r+2*(c[j]-b[j])*r*t+(d[j]-c[j])*t*t));
+    const side=unit(cross(tangent,out)),n=cross(side,tangent);
+    const k=(.34+.78*Math.sin(Math.PI*t))*(1-t**5);
+    const row=[-1,-.66,-.22,.04,.48,.84,1].map(h=>p.map((v,j)=>
+      v+k*(side[j]*h*width+n[j]*bulge*(1-h*h)*(.93+.12*Math.cos(11*h+t)))));
+    const colour=[.64,.89,1.08,1,.93,.82,.64].map(f=>tint(col,f*(.79+.21*Math.sin(t*3.2))));
+    if(last) for(let j=1;j<row.length;j++) {
+      tri(last[j-1],last[j],row[j],previous[j-1],previous[j],colour[j]);
+      tri(last[j-1],row[j],row[j-1],previous[j-1],colour[j],colour[j-1]);
+    }
+    previous=colour;last=row;
+  }
+}
+function coiffure(detail) {
+  const wave=detail?lock:(col,a,b,c,d,width,bulge,out)=>lock(col,a,b,c,d,width,bulge,out,4);
+  // A broken crown, with the longest wave falling to his left.
+  for(let i=0;i<9;i++){
+    const t=i/8+.026*Math.sin(i*1.77);
+    wave(i%3===1?0xe2b678:0xd6a967,[.036,1.812-.047*t,-.024-.075*t],
+      [-.004+.015*t,1.849-.104*t+.011*Math.sin(i*2.6),-.067-.081*t],
+      [-.108+.064*t,1.795-.085*t+.015*Math.cos(i*2.31),-.074-.077*t],
+      [-.095+.076*t+.011*Math.sin(i*2.64),1.69+.035*t+.018*Math.cos(i*2.4),-.037-.083*t],
+      (.018-.005*t)*(.88+.21*Math.cos(i*3.6)),.008,[-.32,.58,-1]);
+  }
+  for(let i=0;i<5;i++){
+    const t=i/4;
+    wave(0xcfa166,[.031,1.815-.058*t,-.021-.073*t],[.073,1.823-.052*t,-.05-.064*t],
+      [.111,1.744-.018*t,-.054-.029*t],[.094-.009*t,1.666+.039*t,-.015-.05*t],
+      .016,.009,[.85,.4,-.7]);
+  }
+  for(const s of [-1,1]) for(let j=0;j<8;j++) {
+    const t=j/7,z=-.064+.137*t;
+    wave(j%2?0xca995d:0xb8874e,[s*.062,1.769,z*.68-.022],
+      [s*.102,1.748,z-.022],[s*(.103-.015*t),1.696,z+.006],
+      [s*(.085-.023*t*t),1.648+.036*Math.sin(t*4.3)+.007*Math.sin(j*4),z+.025],
+      .016,.006,[s,0,t-.5],8);
+  }
+  for(let i=-8;i<=8;i++){
+    const t=i/8,x=.085*t,q=t*t;
+    wave(i%3===0?0xd5a96c:0xc59758,[.022+.045*t,1.81-.019*q,.041],
+      [x+.037+.011*Math.sin(i),1.797-.03*q,.139-.048*q],[x-.019+.013*Math.sin(2.1*i),1.683+.027*Math.cos(1.3*i),.133-.046*q],
+      [x*.88-.007+.005*Math.cos(i*2.49),1.606+.053*q+.011*Math.sin(i*4.2),.084-.038*q],
+      .015+.003*Math.cos(i*3),.007,[t,.1,1],13);
+  }
+}
+function shapes(detail) {
+  const n=detail?20:12;
   return [
-    coat,head,
+    ()=>coat(detail),()=>head(detail),
     // Rounded ends overlap inside the trouser folds even at full flexion.
-    ()=>cut(trousers,[[-.437,.065,.073],[-.405,.066,.074],[-.385,.067,.076,-.002],
-      [-.363,.066,.074],[-.23,.079,.088,-.009],[-.105,.087,.103],[.049,.082,.102]]),
-    ()=>cut(trousers,[[-.446,.066,.079],[-.394,.068,.077,-.004],[-.366,.062,.07],
-      [-.259,.063,.073,.008],[-.156,.072,.082,.013],[-.092,.065,.072,.005],
-      [-.058,.064,.073],[-.029,.066,.074],[0,.065,.073]]),
+    ()=>tailored(trousers,[[-.437,.065,.073],[-.405,.066,.074],[-.385,.067,.076,-.002],
+      [-.363,.066,.074],[-.31,.072,.079],[-.23,.079,.088,-.009],[-.105,.085,.099],[-.043,.083,.093],[0,.075,.076],[.036,.052,.054],[.054,.022,.024]],n,
+      (y,a,x,b)=>trouser(y+.437,a,x,b)),
+    ()=>tailored(trousers,[[-.446,.066,.081],[-.43,.068,.082],[-.407,.068,.08],
+      [-.394,.068,.077,-.004],[-.38,.069,.077],[-.365,.064,.074],[-.351,.063,.072],[-.327,.061,.07],
+      [-.259,.062,.073,.008],[-.156,.072,.082,.013],[-.102,.066,.074,.005],[-.087,.066,.073],
+      [-.069,.064,.074],[-.055,.064,.073],[-.039,.065,.073],[-.023,.066,.074],[0,.065,.073]],n,trouser),
+    ()=>boot(detail),
+    ()=>tailored(wool,[[-.3,.052,.06],[-.284,.053,.061],[-.27,.054,.063],[-.255,.052,.061],
+      [-.241,.052,.06],[-.223,.053,.061],[-.195,.055,.064],[-.143,.061,.072],
+      [-.102,.067,.077],[-.061,.071,.079],[-.016,.073,.081],[.014,.069,.076],
+      [.034,.061,.068],[.049,.048,.053],[.056,.027,.031]],n,sleeve),
     ()=>{
-      cut(0x201917,[[-.085,.061,.142,-.064],[-.067,.065,.144,-.064]]);
-      cut(leather,[[-.068,.064,.143,-.064],[-.041,.063,.14,-.063],
-        [-.021,.057,.13,-.057],[.008,.055,.09,-.017],[.029,.044,.049],[.042,.029,.035]]);
-    },
-    ()=>cut(wool,[[-.3,.052,.06],[-.276,.054,.063],[-.264,.052,.061],
-      [-.248,.052,.06],[-.143,.061,.072],[-.061,.067,.078],[-.016,.071,.081],
-      [.016,.068,.074],[.042,.051,.056],[.056,.029,.032]]),
-    ()=>{
-      cut(wool,[[-.255,.043,.047],[-.201,.046,.052],[-.095,.054,.061],
-        [-.047,.055,.062],[-.023,.054,.061],[0,.052,.06]]);
+      tailored(wool,[[-.255,.043,.047],[-.201,.046,.052],[-.145,.05,.058],[-.095,.054,.061],
+        [-.071,.055,.062],[-.056,.056,.063],[-.043,.055,.062],[-.027,.053,.06],
+        [-.016,.054,.061],[0,.052,.06]],n,(y,a,x,b)=>sleeve(y-.3,a,x,b));
       for(let j=0;j<3;j++) stud(0x1b232b,0,-.23+.018*j,.051+j*.001,.006);
       cut(edge,[[-.255,.044,.048],[-.247,.045,.05]]);
       cut(linen,[[-.272,.039,.043],[-.251,.039,.044]]);
     },
     ()=>{
-      // Fine flyaways, watch chain and shirt studs.
-      for(let i=-4;i<=4;i++) {
-        const x=i*.02,z=.126-.003*i*i;
-        sweep(0xf3d299,[x*.6,1.772,z-.018],[x-.027,1.724,z+.019],
-          [x-.009,1.64+.022*Math.sin(i),z-.018],.005,.004,rear,6);
+      // Piped edges and picks of light along the lapels.
+      for(const sign of [-1,1]){
+        for(let i=0;i<22;i++){
+          const t=i/22,x=.128-.117*t,y=1.393-.271*t,z=-.123-.019*Math.sin(t*3.14)-.011*t;
+          const p=(u)=>[sign*(x-.002*u),y-.004*u,z];
+          quad(p(0),p(1),[sign*(x-.001),y-.004,z],[sign*(x+.001),y,z],0x647380);
+        }
+        stud(0x151f25,sign*.062,1.036,.121,.0105);
+        stud(0x836549,sign*.06,1.04,.127,.003);
       }
-      sweep(gilt,[0,1.14,-.126],[.065,1.054,-.126],[.115,1.163,-.091],.003,.003,front,9);
+      // Fine links, following the curve across the waistcoat.
+      sweep(0x977039,[-.003,1.154,-.143],[.038,1.093,-.143],[.079,1.157,-.121],.0016,.001,front,16);
+      for(let i=0;i<17;i++) {
+        const t=i/16;
+        oval(i%2?0xbb9558:0xebc789,-.003+.082*t,1.154-.031*Math.sin(Math.PI*t)+.003*t,
+          -.143+.022*t*t,.0044,i%2?.0017:.003,.002,6);
+      }
+
     },
     ()=>{
       // One reusable soft disc for both boots and the broader penumbra.
@@ -410,17 +580,7 @@ function shapes() {
         for(let i=0;i<16;i++) tri([0,0,0],pt((i+1)*Math.PI/8),pt(i*Math.PI/8),0x090705);
       }
     },
-    ()=>skirt(-1),()=>skirt(1),
-    ()=>{
-      surface(1);
-      cut(skin,[[-.103,.021,.035,.003],[-.075,.027,.044],[-.039,.029,.041],[.015,.027,.031]],8);
-      for(let i=0;i<4;i++) {
-        const z=.029-.02*i;
-        cut(skin,[[-.154+.005*(i-2)**2,.008,.008,z+.009],[-.129,.012,.011,z+.003],[-.092,.014,.012,z]],6);
-      }
-      oval(skin,0,-.071,-.042,.016,.034,.016,6);
-    }
-
+    ()=>skirt(-1,detail),()=>skirt(1,detail),hand
   ];
 }
 
@@ -485,7 +645,7 @@ function foot(t,length,contact,run,weight) {
   const recovery=u*(1-u)*(Math.exp(-brake*(1-u))-Math.exp(-brake*u));
   const progress=length*(.43*contact-Math.min(t,contact)+contact*ease(u)+(1-contact)*recovery);
   return {
-    back:-weight*progress-pivot*(1-Math.cos(angle))+.085*Math.sin(angle),
+    back:-weight*progress-pivot*(1-Math.cos(angle))-.085*Math.sin(angle),
     height:.085*Math.cos(angle)+pivot*Math.sin(angle)+lift,angle
   };
 }
@@ -534,22 +694,28 @@ export function walkingPose({phase,amount,pace=1.35,turn=0,still}) {
 }
 
 export function jozefModel(upload,draw) {
-  const builders=shapes(),parts=[],m=new Float32Array(16);
+  // Separate lazy buffers keep Basic inexpensive. A change of quality
+  // reuses the contact discs and hands, and never rebuilds an existing mesh.
+  const tiers=[false,true].map(fine=>({builders:shapes(fine),parts:[]}));
+  const m=new Float32Array(16);
   return (person,detail,set,shadow)=>{
+    const {builders,parts}=tiers[detail?1:0];
     const {x,z,floor,heading,phase,turn=0,still}=person;
     const c=Math.cos(heading),s=Math.sin(heading);
     // Rotate in the joint's own frame, then bank and turn. Pivots are
     // measured from the same joint centres as the limb sections.
     function put(index,u,v,w,a=0,yaw=0,pivot=0,bank=0) {
       if(!parts[index]) {
-        parts[index]=localMesh(builders[index],index<7||index===11?soften:null);
+        parts[index]=localMesh(builders[index],index!==7?soften:null);
         upload(parts[index]);
+        if(index===11) tiers[detail?0:1].parts[index]=parts[index];
       }
       const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(bank),sb=Math.sin(bank);
       const C=Math.cos(heading+yaw),S=Math.sin(heading+yaw);
       const bx=-C*sb*ca-S*sa,by=cb*ca,bz=-S*sb*ca+C*sa;
       m.set([C*cb,sb,S*cb,0,bx,by,bz,0,C*sb*sa-S*ca,-cb*sa,S*sb*sa+C*ca,0,
         x+c*u-s*w-bx*pivot,floor+v+(1-by)*pivot,z+s*u+c*w-bz*pivot,1]);
+      if(index===11 && u<0) for(let j=0;j<3;j++) m[j]*=-1;
       set(m,index);
       draw(parts[index]);
     }
@@ -557,7 +723,8 @@ export function jozefModel(upload,draw) {
     const time=person.time??0;
     const rest=still?0:1-motion;
     const breath=.0038*Math.sin(time*1.67)*rest;
-    const glance=rest*(.086*Math.sin(.83*time)+.042*Math.sin(1.57*time));
+    const glance=rest*(.064*Math.sin(.83*time)+.042*Math.sin(1.57*time))+
+      motion*(.026*Math.sin(phase-.4)+.033*Math.sin(.86*time));
     const rise=height-.938+breath,waist=1.029;
     // Match the local grade, ignoring drops off platforms and bridges.
     // Enclosed floors and upper galleries have their own elevation.
@@ -567,6 +734,7 @@ export function jozefModel(upload,draw) {
     if(!parts[8]) {
       parts[8]=localMesh(builders[8]);
       upload(parts[8]);
+      tiers[detail?0:1].parts[8]=parts[8];
     }
     function disc(u,w,yaw,width,length,strength) {
       if(strength<.005) return;
@@ -586,14 +754,14 @@ export function jozefModel(upload,draw) {
       const pivot=sa<0?.078:-.206;
       const lift=Math.max(0,f.height-.085*ca+pivot*sa);
       const roll=ease(Math.abs(sa)/.39);
-      const offset=(-.064+(pivot+.064)*roll*.74)*ca-.085*sa;
+      const offset=(-.064+(pivot+.064)*roll*.74)*ca+.085*sa;
       disc(hipX+deltaX-Math.sin(yaw)*offset,f.back+Math.cos(yaw)*offset,yaw,
         .106+.28*lift,.21-.104*roll+.19*lift,.97*Math.exp(-21*lift));
     }
     put(0,sway,rise,0,lean,twist,waist,roll);
     const neck=.49;
     put(1,sway-neck*Math.sin(roll),rise+neck*(Math.cos(lean)-1),neck*Math.sin(lean),
-      .24*lean+.013*motion*Math.sin(phase*2-.8)+breath*3,turn*.57+.14*twist+glance,waist+neck,roll*.22);
+      .24*lean+.013*motion*Math.sin(phase*2-.8)+breath*3,turn*.57+.14*twist+glance,waist+neck,roll*.22+.014*rest*Math.sin(.96*time));
     if(detail) put(7,sway,rise,0,lean,twist,waist,roll);
     for(const {side,hipX,hipZ,drop,deltaX,thigh,shin,bank,f} of legs) {
       const swingPhase=phase-.34+.043*side+.057*Math.sin(time*1.93);
@@ -604,17 +772,18 @@ export function jozefModel(upload,draw) {
       const knee=upper*Math.cos(thigh);
       put(2,hipX,height+drop,hipZ,thigh,0,0,bank);
       put(3,hipX+knee*Math.sin(bank),height+drop-knee*Math.cos(bank),hipZ-upper*Math.sin(thigh),shin,0,0,bank);
-      put(4,hipX+deltaX,f.height,f.back,f.angle,side*.064);
+      // Local forward is -Z. Positive sole roll lowers the toe.
+      put(4,hipX+deltaX,f.height,f.back,-f.angle,side*.064);
 
       // The elbow trails the shoulder. Forearms fold on the forward
       // stroke, with a separate, smaller rotation at the loose wrist.
-      const arm=-.127+side*.034*rest+breath*3-motion*((.277+.389*run)*beat+
+      const arm=-.202+side*.034*rest+breath*3-motion*((.277+.389*run)*beat+
         .302*run+.036*Math.sin(phase*2-.53));
-      const elbow=arm+.228+motion*(.11+.86*run-.144*side*Math.cos(phase-.93));
+      const elbow=arm+.365+motion*(.11+.86*run-.144*side*Math.cos(phase-.93));
       const spread=side*(.046+motion*(.041+.033*beat));
       const foreBank=-side*(.012+motion*(.021+.12*run)*(1-beat));
-      const u=sway+side*.21*Math.cos(twist)-.365*Math.sin(roll);
-      const v=waist+rise+.365*Math.cos(lean)+side*.21*Math.sin(roll);
+      const u=sway+side*.202*Math.cos(twist)-.365*Math.sin(roll);
+      const v=waist+rise+.355*Math.cos(lean)+side*.21*Math.sin(roll);
       const w=.365*Math.sin(lean)+side*.21*Math.sin(twist);
       put(5,u,v,w,arm,0,0,spread);
       const ex=u+.30*Math.cos(arm)*Math.sin(spread);

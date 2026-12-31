@@ -36,12 +36,21 @@ const model=jozefModel(mesh=>{
   const {xyz}=mesh.data;
   for(let i=0;i<mesh.data.count;i++) assert.ok(Number.isFinite(xyz[i*5]+xyz[i*5+1]+xyz[i*5+2]));
 },()=>calls++);
-for(const detail of [false,true,true]) model(walk.walker,detail,m=>assert.ok(m.every(Number.isFinite)),(_,alpha)=>{assert.ok(alpha>0 && alpha<=1);shadows++;});
-assert.equal(count,12);
+const exercise=detail=>model(walk.walker,detail,m=>assert.ok(m.every(Number.isFinite)),(_,alpha)=>{
+  assert.ok(alpha>0 && alpha<=1);
+  shadows++;
+});
+exercise(false);
+assert.ok(triangles<13200);
+const basic=triangles;
+exercise(true);
+const both=triangles;
+exercise(true);
+assert.equal(triangles,both);
+assert.equal(count,21);
 assert.equal(calls,50);
 assert.equal(shadows,9);
-assert.ok(triangles<13200);
-console.log(count,'shared meshes,',triangles,'stored triangles');
+assert.ok(triangles<41000);
 
 // Each skirt pivots independently, but the seam stays at the waist.
 // No extra geometry may be uploaded when changing pace or turning.
@@ -55,7 +64,7 @@ const left=pose(0),right=pose(Math.PI);
 assert.ok(left[0]*left[1]<0);
 assert.ok(Math.abs(left[0]-right[1])<1e-5);
 assert.ok(pose(Math.PI/2,true).every(a=>a===0));
-assert.equal(count,12);
+assert.equal(count,21);
 
 // Test the whole cycle including both transitions between support legs.
 for(const pace of [.5,1.35,2.65,4.4,5.1,6.6,8.5]) {
@@ -84,6 +93,24 @@ assert.ok(Math.abs(planted(.25)-planted(.15)-.1423)<1e-6);
 const geometry=[];
 const rig=jozefModel(b=>geometry.push(b.data),()=>{});
 rig(walk.walker,true,()=>{},()=>{});
+const detailed=geometry.reduce((sum,d)=>sum+d.count/3,0);
+assert.ok(detailed>basic && detailed<28000);
+console.log('Stored triangles by quality', {basic,detailed});
+// Test the matrices too. The solver and the boot must use opposite
+// rotation signs because a toe lies on the negative local Z axis.
+for(const pace of [1.35,5.2]) for(let i=0;i<60;i++){
+  const p={...walk.walker,pace,amount:1,phase:i*Math.PI/30,heading:0};
+  let shoe=0;
+  const {legs}=walkingPose(p);
+  rig(p,true,(m,id)=>{
+    if(id!==4) return;
+    const {f}=legs[shoe++];
+    assert.ok(Math.abs(m[9]-Math.sin(f.angle))<1e-6);
+    for(const z of [-.206,.078]) assert.ok(m[13]-.085*m[5]+z*m[9]>=p.floor-1e-5);
+  },()=>{});
+  assert.equal(shoe,2);
+}
+assert.equal(geometry.length,12);
 function ring(data,level) {
   const points=new Set();
   for(let i=0;i<data.count;i++){

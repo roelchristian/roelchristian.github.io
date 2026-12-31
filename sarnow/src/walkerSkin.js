@@ -11,9 +11,9 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec4 paint;
 uniform vec3 eye,rightDir,upDir,forwardDir;
 uniform vec2 lens;
-uniform mat4 bone,adjacent;
+uniform mat4 bone,adjacent,ankle;
 uniform highp int part;
-uniform float blink,breath;
+uniform float blink,breath,stride;
 out vec3 local,N,base,view;
 flat out highp int kind;
 void main(){
@@ -28,6 +28,10 @@ void main(){
   if(part==9||part==10){
     float hem=1.-smoothstep(.69,1.029,vertex.y);
     p.z+=hem*.009*sin(vertex.x*66.+breath*1.8);
+    // The advancing thigh carries the front quarters of the coat with it.
+    float lift=stride*(1.-smoothstep(.89,1.026,p.y))*smoothstep(.001,.089,-p.z);
+    p.z-=.128*lift;
+    p.y+=.051*lift;
   }
   local=vertex;
   base=paint.rgb/255.;
@@ -42,6 +46,22 @@ void main(){
     vec3 other=p+vec3(0.,proximal?len:-len,0.);
     q=mix(q,adjacent*vec4(other,1.),w);
     n=mix(n,mat3(adjacent)*normal,w);
+  }
+  // Fit the trouser break over the boot. Both meshes share the same
+  // ankle rotation through the overlap, even at full toe-off.
+  if(part==3||part==4){
+    bool boot=part==4;
+    float h=p.y+(boot?0.:.425);
+    float w=smoothstep(-.032,.074,h);
+    vec3 other=p+vec3(0.,boot?-.425:.425,0.);
+    if(!boot) w=1.-w;
+    q=mix(q,ankle*vec4(other,1.),w);
+    n=mix(n,mat3(ankle)*normal,w);
+  }
+  if(part==9||part==10||part==1){
+    float anchor=part==1 ? 1.-smoothstep(1.55,1.606,vertex.y) : smoothstep(.83,1.023,vertex.y);
+    q=mix(q,adjacent*vec4(p,1.),anchor);
+    n=mix(n,mat3(adjacent)*normal,anchor);
   }
   view=eye-q.xyz;
   N=n;
@@ -95,14 +115,15 @@ void main(){
   vec3 albedo=base;
   vec3 bounce=vec3(0.);
   if(kind==3){
-    vec2 uv=vec2(abs(local.x)-.0325,local.y-1.675)/.0061;
+    vec2 uv=vec2(abs(local.x)-.0325,local.y-1.6748)/.00655;
     float d=length(uv);
-    vec3 iris=mix(vec3(.15,.21,.22),vec3(.36,.48,.49),.5-.46*uv.y);
+    vec3 iris=mix(vec3(.14,.20,.24),vec3(.38,.51,.54),.5-.46*uv.y);
+    iris*=1.+.09*sin(29.*atan(uv.y,uv.x+.00001)+d*2.);
     iris*=1.-.44*smoothstep(.73,.98,d);
-    iris=mix(vec3(.062,.064,.075),iris,smoothstep(.39,.49,d));
+    iris=mix(vec3(.062,.064,.075),iris,smoothstep(.41,.53,d));
     albedo=mix(iris,base,smoothstep(.93,1.04,d));
     albedo*=1.-.37*smoothstep(.08,.76,uv.y);
-    albedo+=.73*(1.-smoothstep(.09,.24,length(uv-vec2(-.2,.28))));
+    albedo+=.79*(1.-smoothstep(.09,.24,length(uv-vec2(-.2,.28))));
     albedo=mix(albedo,vec3(.67,.39,.29),blink);
   } else if(kind==1||kind==4||part==11){
     float wrap=max(0.,(dot(n,L)+.56)/1.56);
@@ -117,13 +138,21 @@ void main(){
     }
     direct=mix(wrap,.58,.28);
     shine=.08*pow(max(0.,dot(n,H)),26.);
+    if(part==1 && local.z<-.067){
+      vec2 f=vec2(abs(local.x),local.y);
+      // Occlusion below the nasal wings and beneath the lower lip.
+      vec2 nose=(f-vec2(.008,1.642))*vec2(76.,285.);
+      vec2 lip=(f-vec2(0.,1.611))*vec2(62.,257.);
+      albedo*=1.-.16*exp(-dot(nose,nose))-.12*exp(-dot(lip,lip));
+    }
     if(part==1) albedo*=.76+.24*smoothstep(1.54,1.605,local.y);
   } else if(kind==2){
     // Directional golden filaments with a darker root at the nape.
     float strand=atan(local.x,local.z)+.49*sin(19.*local.y+local.x*14.);
-    albedo*=.72+.27*smoothstep(1.61,1.795,local.y);
+    albedo*=.69+.26*smoothstep(1.61,1.795,local.y);
+    albedo*=1.+.049*fibre(strand*15.+.24*sin(114.*local.y));
     albedo*=1.+.045*fibre(strand*47.)+.038*fibre(strand*79.);
-    shine=.13*pow(max(0.,dot(n,H)),13.)+.09*rim;
+    shine=.095*pow(max(0.,dot(n,H)),15.)+.048*rim;
   } else if(part==4){
     shine=.31*pow(max(0.,dot(n,H)),34.)+.045*rim;
   } else {
@@ -142,8 +171,8 @@ void main(){
     }
     if(part==5||part==6||part==2||part==3){
       float h=local.y+(part==5?.30:part==2?.437:0.);
-      float fold=exp(-abs(h)*16.)*sin(148.*h+local.x*33.+1.7*sin(h*39.));
-      albedo*=1.+.135*fold;
+      float fold=exp(-abs(h)*21.)*sin(127.*h+local.x*47.+1.7*sin(h*39.));
+      albedo*=1.+.07*fold;
     }
     shine=.048*rim+.036*pow(max(0.,dot(n,H)),10.);
     if(base.r>base.b*1.4 && base.r>.53) shine+=.32*pow(max(0.,dot(n,H)),32.);
@@ -173,10 +202,11 @@ export function skinnedWalker(gl,program,upload,draw) {
   const shader=program(walkerVertex,walkerFragment),{u}=shader;
   const bones=Array.from({length:20},()=>new Float32Array(16));
   const parts=new Int8Array(20),strength=new Float32Array(20),meshes=[];
-  let count;
+  let count,torso;
   const capture=(matrix,index)=>{
     bones[count].set(matrix);
     parts[count]=index;
+    if(index===0) torso=count;
   };
   const model=jozefModel(upload,mesh=>{meshes[count++]=mesh;});
   let lastTime,inside=0,room;
@@ -211,10 +241,16 @@ export function skinnedWalker(gl,program,upload,draw) {
     }
     if(source) gl.uniform4fv(u.lantern,source);
     else gl.uniform4f(u.lantern,0,0,0,0);
+    const sn=Math.sin(pose.heading),cs=Math.cos(pose.heading);
     for(let i=0;i<count;i++){
-      const id=parts[i],other=id===2||id===5?i+1:id===3||id===6?i-1:i;
+      const id=parts[i],other=id===1||id===9||id===10?torso:id===2||id===5?i+1:id===3||id===6?i-1:i;
+      if(id===9||id===10){
+        const thigh=bones[i+1];
+        gl.uniform1f(u.stride,Math.max(0,cs*thigh[6]-sn*thigh[4]));
+      }
       gl.uniformMatrix4fv(u.bone,false,bones[i]);
       gl.uniformMatrix4fv(u.adjacent,false,bones[other]);
+      if(id===3||id===4) gl.uniformMatrix4fv(u.ankle,false,bones[id===3?i+1:i-1]);
       gl.uniform1i(u.part,id);
       if(id===8){
         gl.enable(gl.BLEND);
