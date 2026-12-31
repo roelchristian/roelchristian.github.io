@@ -1,3 +1,5 @@
+import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './mapNav.js';
+import {palaceLevel} from './palaceAccess.js';
 import {t} from './i18n.js';
 import {placeText} from './placeText.js';
 import {court,apronDepth,westTop,westFoot} from './palaceThresholds.js';
@@ -28,6 +30,7 @@ import {borders,peonyView} from './peonies.js';
 import {roseCorners,roseSeats} from './roseWalk.js';
 import {parterreOutline,parterreScroll,urnCentres} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
+import {bridges} from './waterways.js';
 import {drawWater,drawBridges} from './mapWater.js';
 import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds} from './farmPlan.js';
@@ -58,7 +61,8 @@ const palettes={
     rose:'#ba9092',contour:'#c6b9a487',route:'#99d6ff',stone:'#99938b',dot:'#e0e4eb',arrow:'#81bdff',halo:'#1d1f23'
   }
 };
-const colours=()=>palettes[document.documentElement.dataset.theme]||palettes.light;
+let nightMap=false;
+const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.dataset.theme]||palettes.light;
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
@@ -130,8 +134,7 @@ export function nearest(point) {
   return best;
 }
 const region=i=>outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
-const normalise=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/ß/g,'ss').trim();
-const onPlate=q=>/^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
+const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
 export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
   const q=normalise(query),exact=[],partial=[];
@@ -151,7 +154,7 @@ export function matches(query) {
       i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat':'',i===5?'Seehaus':''];
     if(names.some(name=>name && normalise(name).includes(q))) partial.push(i);
   });
-  return exact.concat(partial);
+  return exact.concat(roomMatches(q),partial);
 }
 
 const walk=Array.from({length:48},(_,i)=>{
@@ -193,7 +196,7 @@ function drawRoads(ctx,centre,scale) {
       const foot=width<2.5;
       if(scale<.15 && width<2.45) continue;
       if(scale<.45 && width<2.1 && !through) continue;
-      const minimum=width>=7?3.4:width>=5?2.7:width>=3.5?2:foot?1.1:1.55;
+      const minimum=material===finish.drive?3.6:width>=7?3.4:width>=5?2.7:width>=3.5?2:foot?1.1:1.55;
       const pixels=Math.max(minimum*pen,width*scale);
       const fine=foot && pixels<1.8;
       if(outline && fine) continue;
@@ -201,7 +204,11 @@ function drawRoads(ctx,centre,scale) {
       const fill=material===finish.drive?drive:material===finish.village?highway:
         material===finish.foot?footway:width>8?gravel:track;
       ctx.strokeStyle=outline?verge:fine?trail:fill;
-      ctx.stroke(path);
+      if(material===finish.foot && !through && scale>.58) {
+        ctx.setLineDash([3/scale,2/scale]);
+        ctx.stroke(path);
+        ctx.setLineDash([]);
+      } else ctx.stroke(path);
     }
   }
   ctx.restore();
@@ -209,7 +216,7 @@ function drawRoads(ctx,centre,scale) {
 
 function context(canvas) {
   const w=canvas.clientWidth, h=canvas.clientHeight;
-  const ratio=Math.min(3,window.devicePixelRatio || 1);
+  const ratio=Math.min(canvas.parentNode.id==='minimap'?2:3,window.devicePixelRatio || 1);
   const W=Math.round(w*ratio), H=Math.round(h*ratio);
   if(canvas.width!==W || canvas.height!==H) {
     canvas.width=W;
@@ -351,18 +358,23 @@ function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
   // The only boats on the paper are moored. Rowing changes the position
   // arrow, but only boarding or mooring changes the berths and hulls.
   const landing=mooring(camera.boats?.[0]),shed=mooring(camera.boats?.[1]);
-  let placement=cache.building===building && cache.landing===landing && cache.shed===shed &&
+  const room=camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):'';
+  // For a turning crop reserve its diagonal, leaving room to cross
+  // several junctions without rebuilding the paper on every yaw change.
+  const extent=cache.rotating?Math.SQRT2:1;
+  let placement=cache.room===room && cache.building===building && cache.landing===landing && cache.shed===shed &&
     cache.width===canvas.width && cache.height===canvas.height &&
-    (building || detailBand(cache.scale)===detailBand(centre.scale)) && miniPlacement(cache,centre,w,h);
+    (building || detailBand(cache.scale)===detailBand(centre.scale)) && miniPlacement(cache,centre,w*extent,h*extent);
   if(!placement) {
-    const W=canvas.width+2*Math.ceil(canvas.width/4),H=canvas.height+2*Math.ceil(canvas.height/4);
+    const margin=cache.rotating?.45:.25;
+    const W=canvas.width+2*Math.ceil(canvas.width*margin),H=canvas.height+2*Math.ceil(canvas.height*margin);
     if(image.width!==W) image.width=W;
     if(image.height!==H) image.height=H;
     const base=image.getContext('2d');
     const sx=canvas.width/w,sy=canvas.height/h;
     base.setTransform(sx,0,0,sy,W/2,H/2);
     base.lineJoin=base.lineCap='round';
-    Object.assign(cache,centre,{w:W/sx,h:H/sy,width:canvas.width,height:canvas.height,building,landing,shed});
+    Object.assign(cache,centre,{w:W/sx,h:H/sy,width:canvas.width,height:canvas.height,building,landing,shed,room});
     if(building) {
       base.fillStyle=colours().paper;
       base.fillRect(-cache.w/2,-cache.h/2,cache.w,cache.h);
@@ -373,37 +385,143 @@ function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
   ctx.drawImage(image,...placement);
 }
 
+// The plan is always north-up. Only the cropped inset is turned, so
+// following a heading does not invalidate the north-up paper underneath.
+export function followHeading(angle,yaw,seconds) {
+  const goal=-Math.PI/2-yaw;
+  if(angle==null || seconds>.5) return goal;
+  const delta=Math.atan2(Math.sin(goal-angle),Math.cos(goal-angle));
+  return Math.abs(delta)<.009 ? angle : angle+delta*(1-Math.exp(-seconds*10));
+}
+
+export function travelSpan(camera,survey,building,room='') {
+  if(building) {
+    if(camera.belfry || camera.stair?.tower) return 12;
+    if(!camera.inPalace) return camera.inChurch?26:19;
+    if(/library|great saloon|great hall/i.test(room)) return 34;
+    if(/passage|corridor|hall|stair|gallery/i.test(room)) return 24;
+    return 16;
+  }
+  if(survey) return 1150;
+  if(camera.boat) return 360+115*fall(0,4,Math.abs(camera.boat.speed||0));
+  const {x,z}=camera;
+  const garden=1-fall(110,210,Math.hypot(x,z));
+  const village=1-fall(195,310,Math.hypot(x+667,z+134));
+  const walk=220-90*garden-50*village+155*fall(145,315,z);
+  const ride=camera.mounted?Math.min(3,camera.pace||0):0;
+  const span=Math.max(walk,ride?195+ride*114:0);
+  if(Math.max(Math.abs(x),Math.abs(z))<1800) return span;
+  return span+(1120-span)*(1-fall(warningDistance,warningDistance+190,toEdge(x,z)));
+}
+
+// Use CSS pixels for signs independent of the paper scale or device ratio.
+function wayfinding(ctx,camera,point,w,h,full,building) {
+  if(building?.preview) return;
+  const route=camera.mapRoute, home=!route && !full && !building && Math.hypot(camera.x,camera.z)>215;
+  if(!route && !home) return;
+  const {halo,route:ink}=colours();
+  ctx.save();
+  if(route?.points?.length) {
+    ctx.beginPath();
+    for(const p of route.points) ctx.lineTo(...point(p[0],p[1]));
+    ctx.lineWidth=full?5:3.6;
+    ctx.strokeStyle=halo;ctx.stroke();
+    ctx.lineWidth=full?3:2;
+    ctx.setLineDash(full?[7,5]:[4,3]);
+    ctx.strokeStyle=ink;ctx.stroke();ctx.setLineDash([]);
+  }
+  const last=route?.points?.at(-1);
+  const target=home?{x:0,z:0}:last?{x:last[0],z:last[1]}:route.target;
+  if(target) {
+    const [a,b]=point(target.x,target.z);
+    const k=Math.max(Math.abs(a)/(w/2-10),Math.abs(b)/(h/2-10));
+    if(k<=1 && !home) {
+      ctx.beginPath();ctx.arc(a,b,full?6:4,0,Math.PI*2);
+      ctx.fillStyle=ink;ctx.fill();ctx.strokeStyle=halo;ctx.lineWidth=2;ctx.stroke();
+    } else if(k>1 && !full) {
+      const [u,v]=point(camera.x,camera.z);
+      const angle=Math.atan2(b-v,a-u);
+      let x=a/k,y=b/k;
+      // Keep bearings clear of the north indicator and desktop caption.
+      if(x>w/2-29 && y<29-h/2) x=w/2-29;
+      if(h>118 && y>h/2-24 && Math.abs(x)<w/2-14) y=h/2-24;
+      ctx.translate(x,y);
+      ctx.fillStyle=halo;ctx.strokeStyle=ink;
+      ctx.beginPath();ctx.arc(0,0,home?6:7,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();
+      if(home) {
+        ctx.moveTo(-4,0);ctx.lineTo(0,-3.5);ctx.lineTo(4,0);
+        ctx.moveTo(-2.6,-1);ctx.lineTo(-2.6,3);ctx.lineTo(2.6,3);ctx.lineTo(2.6,-1);
+        ctx.lineWidth=1.4;ctx.stroke();
+      } else {
+        ctx.rotate(angle);
+        ctx.moveTo(5,0);ctx.lineTo(-4,-4);ctx.lineTo(-2,0);ctx.lineTo(-4,4);
+        ctx.fillStyle=ink;ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function draw(canvas,camera,viewport,span,cache,building) {
   const {ctx,w,h}=context(canvas);
   const full=!!viewport;
   const centre=viewport || (building?{x:camera.x,z:camera.z,scale:Math.min(w,h)/span}:miniFrame(camera,span,w));
-  const scale=centre.scale;
-  const point=(x,z)=>project(x,z,centre,scale);
-  if(full) paperMap(ctx,w,h,centre,camera,true,building);
-  else miniPaper(ctx,canvas,w,h,cache,centre,camera,building);
-  if(!full && building) {
-    ctx.save();
-    ctx.scale(.73,.73);
-    arrow(ctx,camera.yaw,0,0,25);
-    ctx.restore();
-    return;
+  const scale=centre.scale,turn=full?0:cache.turn||0;
+  const cos=Math.cos(turn),sin=Math.sin(turn);
+  if(!full && cache.lead) {
+    // Below centre in heading-up mode, giving the road ahead more space.
+    centre.x-=cos*cache.lead*span;
+    centre.z+=sin*cache.lead*span;
   }
-  if(!full && span<wideSpan) {
-    // The caption and arrow follow the visitor. Check dot clearance every frame.
-    for(const i of visibleViews(camera,span,span)) {
+  const point=(x,z)=>{
+    const a=(centre.z-z)*scale,b=(x-centre.x)*scale;
+    return [cos*a-sin*b,sin*a+cos*b];
+  };
+  if(full) paperMap(ctx,w,h,centre,camera,true,building);
+  else {
+    ctx.save();ctx.rotate(turn);
+    miniPaper(ctx,canvas,w,h,cache,centre,camera,building);
+    ctx.restore();
+  }
+  const [x,y]=point(camera.x,camera.z);
+  if(!full && !building && span<wideSpan) {
+    // Principal destinations win when two sites lie under the same dot.
+    const occupied=[];
+    for(const i of level(span)) {
       const [a,b]=point(...positions[i]);
-      if(Math.hypot(a,b)<10 || b>h/2-22 || (a>w/2-29 && b<29-h/2)) continue;
-      ctx.beginPath();ctx.arc(a,b,2.4,0,Math.PI*2);
-      ctx.strokeStyle=colours().halo;ctx.lineWidth=2;ctx.stroke();
+      if(Math.abs(a)>w/2-3 || b<3-h/2 || b>h/2-13 || (a>w/2-23 && b<23-h/2) ||
+         Math.hypot(a-x,b-y)<12 || occupied.some(([u,v])=>(a-u)**2+(b-v)**2<81)) continue;
+      occupied.push([a,b]);
+      ctx.beginPath();ctx.arc(a,b,2.3,0,Math.PI*2);
+      ctx.strokeStyle=colours().halo;ctx.lineWidth=1.7;ctx.stroke();
       ctx.fillStyle=colours().dot;ctx.fill();
     }
   }
-  // A find belongs to the observer, never to a pan or a directory search.
-  if(camera.wayside && (full?scale*1900>Math.min(w,h):span<wideSpan)) {
-    const f=camera.wayside;
-    star(ctx,point(camera.x,camera.z),point(f.x,f.z));
+  wayfinding(ctx,camera,point,w,h,full,building);
+  if(!full && cache.rotating) {
+    ctx.save();ctx.translate(w/2-13,13-h/2);ctx.rotate(turn);
+    ctx.fillStyle=colours().halo;
+    ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(4,-4);ctx.lineTo(-4,-4);
+    ctx.fillStyle=colours().dot;ctx.fill();
+    ctx.translate(0,2);ctx.rotate(-turn);
+    ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('N',0,0);ctx.restore();
   }
-  if(!building?.preview) arrow(ctx,camera.yaw,...point(camera.x,camera.z),full?28:22);
+  if(camera.wayside && (full?scale*1900>Math.min(w,h):!building && span<wideSpan)) {
+    const f=camera.wayside;
+    star(ctx,[x,y],point(f.x,f.z));
+  }
+  if(!building?.preview) {
+    ctx.save();ctx.translate(x,y);
+    if(!full) {
+      const factor=building ? .63 : w<98 ? .74 : .86;
+      ctx.scale(factor,factor);
+    }
+    arrow(ctx,camera.yaw+turn,0,0,full?28:22);
+    ctx.restore();
+  }
 }
 
 function paperMap(ctx,w,h,centre,camera,full,building) {
@@ -430,7 +548,7 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     line([[x,z],[x+a,z],[x+a,z+b],[x,z+b]],stroke,.73,fill);
   }
   ctx.fillStyle=paper;ctx.fillRect(-w/2,-h/2,w,h);
-  const dark=document.documentElement.dataset.theme==='dark';
+  const dark=colours()===palettes.dark;
   for(const [polys,fill] of [[woods,wood],[fields,dark?'#4b4741':'#efead7'],[meadows,lawn]])
     for(const outline of polys) line(outline,fill,.6,fill);
   if(Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre)
@@ -482,6 +600,19 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     }
   }
   for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
+  // A narrow outline separates the bridge rails from the adjacent
+  // banks at small scales. Keep the stream visible on the valley sheet.
+  if(scale>=.15 && scale<.65) {
+    ctx.save();ctx.strokeStyle=colours().halo;ctx.lineCap='round';
+    for(const [x,z,u,v,width] of bridges) {
+      const [a,b]=point(x,z);
+      if(Math.abs(a)>w/2+11 || Math.abs(b)>h/2+11) continue;
+      const k=Math.max(2.1,9*scale);
+      ctx.lineWidth=Math.max(2.9,width*scale)+2.5;
+      ctx.beginPath();ctx.moveTo(a-v*k,b+u*k);ctx.lineTo(a+v*k,b-u*k);ctx.stroke();
+    }
+    ctx.restore();
+  }
   drawBridges(ctx,centre,colours(),w,h);
   if(detail) for(const [x,z,a,b] of fences) line([[x,z],[a,b]],fence,.8);
   for(const [x,z,a,b,angle=0] of villageLots) {
@@ -524,7 +655,15 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
   for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
   for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
     rect(x-a/2,z-b/2,a,b,house);
-  if(detail && scale>1.1) for(const side of [-1,1]) {
+  if(scale>=.15 && scale<=1.1) {
+    // Keep the gate piers further apart than the width of the road symbol.
+    const [gx,gy]=point(gateX,gateZ);
+    for(const sign of [-1,1]) {
+      ctx.fillStyle=bridge;
+      ctx.fillRect(gx+sign*Math.max(4,pierOffset*scale)-1.5,gy-2,3,4);
+    }
+  }
+  if(scale>1.1) for(const side of [-1,1]) {
     const z=gateZ+side*pierOffset;
     line([[gateX,z],[gateX,gateZ+side*6.5]],fence,1);
     rect(gateX-pierWidth/2,z-pierWidth/2,pierWidth,pierWidth,stone,ink);
@@ -613,7 +752,8 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
   }
   if(full && building) {
     ctx.save();
-    ctx.translate(...point(camera.x,camera.z));
+    const origin=building.preview??camera;
+    ctx.translate(...point(origin.x,origin.z));
     indoorMap(ctx,building.preview??camera,colours(),scale);
     ctx.restore();
   }
@@ -680,21 +820,92 @@ export function estateMap(camera,go,resetInput,depart) {
   // Ease out far enough to see the approaching edge. A visitor's manual
   // zoom always takes precedence over the automatic framing.
   function miniSpan() {
-    if(manualSpan!=null) return manualSpan;
-    if(lastSurvey) return 1150;
-    const normal=215+175*fall(115,315,camera.z);
-    if(Math.max(Math.abs(camera.x),Math.abs(camera.z))<1800) return normal;
-    const d=toEdge(camera.x,camera.z);
-    return normal+(1120-normal)*(1-fall(warningDistance,warningDistance+190,d));
+    return manualSpan??travelSpan(camera,lastSurvey,null);
+  }
+  const compass=mini.querySelector('span');
+  function setSpan(span) {
+    if(lastInterior) indoorSpan=Math.max(10,Math.min(55,span));
+    else manualSpan=Math.max(90,Math.min(maxSpan,span));
+    previous='';
+  }
+  function resumeScale() {
+    if(lastInterior) indoorSpan=undefined;
+    else manualSpan=undefined;
+    previous='';
   }
   mini.onwheel=e=>{
     e.preventDefault();
-    if(lastInterior) indoorSpan=Math.max(10,Math.min(55,indoorSpan/wheelFactor(e.deltaY)));
-    else manualSpan=Math.max(90,Math.min(maxSpan,miniSpan()/wheelFactor(e.deltaY)));
-    previous='';
-    cache.scale=null;
+    if(e.shiftKey) resumeScale();
+    else setSpan((lastInterior?indoorSpan??cache.span??20:miniSpan())/wheelFactor(e.deltaY));
     update(lastSurvey);
   };
+
+  // Capture on the inset only. A second finger may still be steering the
+  // horse on the left pad. Long-press for a temporary loupe, drag or pinch
+  // to change scale. A two-finger tap resumes automatic zoom.
+  const fingers=new Map();
+  let holdTimer,consumed=false,originY,startSpan,startGap,original,resetUntil=0;
+  const gap=()=>{
+    const [a,b]=fingers.values();
+    return Math.max(10,Math.hypot(a.x-b.x,a.y-b.y));
+  };
+  mini.oncontextmenu=e=>e.preventDefault();
+  mini.onpointerdown=e=>{
+    if(e.button!==0 || fingers.size>=2) return;
+    mini.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});
+    startSpan=cache.span||miniSpan();
+    if(fingers.size===1) {
+      consumed=false;resetUntil=0;
+      original=lastInterior?indoorSpan:manualSpan;
+      originY=e.clientY;
+      holdTimer=setTimeout(()=>{
+        consumed=true;
+        mini.classList.add('mini-expanded');
+        previous='';
+      },360);
+    } else {
+      clearTimeout(holdTimer);
+      consumed=true;
+      startGap=gap();resetUntil=e.timeStamp+430;
+    }
+  };
+  mini.onpointermove=e=>{
+    const finger=fingers.get(e.pointerId);
+    if(!finger) return;
+    finger.x=e.clientX;finger.y=e.clientY;
+    if(resetUntil && Math.hypot(finger.x-finger.x0,finger.y-finger.y0)>6) resetUntil=0;
+    if(resetUntil) return;
+    const dy=e.clientY-originY;
+    if(fingers.size===1 && Math.abs(dy)<7) {
+      if(consumed && !startGap) {
+        if(lastInterior) indoorSpan=original;
+        else manualSpan=original;
+        previous='';
+      }
+      return;
+    }
+    clearTimeout(holdTimer);
+    consumed=true;
+    setSpan(startSpan*(fingers.size===2?startGap/gap():Math.exp(dy/80)));
+  };
+  mini.onpointerup=mini.onpointercancel=mini.onlostpointercapture=e=>{
+    if(!fingers.delete(e.pointerId)) return;
+    clearTimeout(holdTimer);
+    if(fingers.size) {
+      originY=fingers.values().next().value.y;
+      startSpan=(lastInterior?indoorSpan:manualSpan)??cache.span;
+    } else {
+      if(e.type==='pointerup' && e.timeStamp<resetUntil) resumeScale();
+      startGap=0;resetUntil=0;
+      mini.classList.remove('mini-expanded');
+      previous='';
+    }
+  };
+  mini.addEventListener('click',e=>{
+    if(consumed && e.detail) {e.preventDefault();e.stopImmediatePropagation();}
+  },true);
+
   const floorPanel=$('#map-floors'),options=$('#floor-options');
   let floors,preview;
   function labelFloor(button,label) {
@@ -723,11 +934,12 @@ export function estateMap(camera,go,resetInput,depart) {
       Math.abs(building.z-viewport.z)<(w/viewport.scale+building.width)/2;
   }
   function selectFloor(i) {
+    clearChoice();
     const old=interior();
     preview=null;
     if(i!==floors.current) {
       const level=floors.levels[i];
-      const view={...camera,stair:null,...level.state};
+      const view={...camera,isFloorPreview:true,stair:null,...level.state};
       preview={...indoorBounds(view,lastSurvey),preview:view};
       if(level.title) preview.title=level.title;
     }
@@ -741,7 +953,7 @@ export function estateMap(camera,go,resetInput,depart) {
   }
   const maximum=()=>interior()?32:10;
   const current=()=>nearest(camera);
-  const entries=views.map((view,i)=>{
+  const entries=destinations.map((view,i)=>{
     const row=document.createElement('button'),pin=document.createElement('button');
     pin.className='pin';
     // The parallel directory has a keyboard-accessible entry for every pin.
@@ -749,7 +961,7 @@ export function estateMap(camera,go,resetInput,depart) {
     row.hidden=pin.hidden=true;
     labels.append(pin);
     for(const button of [row,pin]) {
-      button.onclick=()=>visit(i);
+      button.onclick=()=>choose(i);
       button.onpointerenter=e=>{if(e.pointerType==='mouse') highlight(i);};
       button.onpointerleave=()=>highlight(-1);
     }
@@ -764,18 +976,88 @@ export function estateMap(camera,go,resetInput,depart) {
       row.classList.toggle('highlight',i===j);
       pin.classList.toggle('highlight',i===j);
     });
-    if(plan.open && (i<0 || entries[i].pin.hidden)) paint();
+    if(plan.open && i<views.length && (i<0 || entries[i].pin.hidden)) paint();
   }
+  const card=$('#destination-card'),toggle=$('#drawer-toggle'),status=$('#route-status');
+  const {start,end,refresh:refreshRoute}=navigation(camera,status,$('#end-route'));
+  status.onclick=()=>open('here');
+  let selected=-1,prior;
+  const drawer=expanded=>{
+    plan.classList.toggle('directory-open',expanded);
+    toggle.setAttribute('aria-expanded',String(expanded));
+  };
+  toggle.onclick=e=>{
+    if(swiped && e.detail) {swiped=false;return;}
+    const expand=!plan.classList.contains('directory-open');
+    if(!expand) search.blur();
+    drawer(expand);
+  };
+  let grab,swiped=false;
+  toggle.onpointerdown=e=>{
+    grab=e.clientY;swiped=false;
+    toggle.setPointerCapture(e.pointerId);
+  };
+  toggle.onpointerup=e=>{
+    if(Math.abs(e.clientY-grab)<16) return;
+    drawer(e.clientY<grab);
+    swiped=true;
+  };
+  search.onfocus=()=>drawer(true);
+  function clearChoice(restore=true) {
+    if(selected<0) return;
+    if(restore) {viewport=prior.viewport;preview=prior.preview;}
+    prior=null;
+    selected=-1;
+    card.hidden=true;
+    plan.classList.remove('chosen');
+    directoryKey='';
+  }
+  function choose(i) {
+    const v=destinations[i];
+    if(!v) return;
+    if(mapOnly) return visit(i);
+    if(selected<0) prior={viewport,preview,scroll:list.scrollTop};
+    selected=i;
+    search.blur();
+    plan.classList.add('chosen');
+    card.hidden=false;
+    card.querySelector('strong').textContent=nameOf(v);
+    card.querySelector('small').textContent=[v.floor?t(v.floor):t(region(i).replace(/^./,c=>c.toUpperCase())), Math.round(distance(camera,v))+' m'].join(' · ');
+    $('#route-to').hidden=!!v.y;
+    preview=null;
+    if(v.inPalace && (!camera.inPalace || palaceLevel(camera.palaceRise)!==v.level)) {
+      const view={...v,isFloorPreview:true};
+      preview={...indoorBounds(view,false),preview:view};
+    }
+    const [x,z]=positions[i]||[v.x,v.z];
+    const span=v.inPalace?38:Math.max(145,Math.min(520,Math.min(sheet.clientWidth,sheet.clientHeight)/viewport.scale));
+    fit({x,z,width:span,height:span});
+    paint();
+    $('#travel-to').focus({preventScroll:true});
+  }
+  $('#dismiss-place').onclick=()=>{
+    const scroll=prior.scroll;
+    clearChoice();paint();
+    list.scrollTop=scroll;
+  };
+  $('#travel-to').onclick=()=>visit(selected);
+  $('#route-to').onclick=()=>{
+    start(destinations[selected]);
+    plan.close();
+  };
+  plan.addEventListener('close',()=>{clearChoice(false);drawer(false);});
   function visit(i) {
+    const target=i<views.length?i:destinations[i];
+    end();
     if(mapOnly) {
-      go(i);
-      lastSurvey=!!views[i].y;
+      go(target);
+      lastSurvey=!!destinations[i].y;
       centreHere();
       return;
     }
     depart(()=>{
       plan.close();
-      go(i);
+      go(target);
     });
   }
   // A pan need not rebuild the buttons or disturb the reader's scroll position
@@ -790,12 +1072,16 @@ export function estateMap(camera,go,resetInput,depart) {
       $('#map-note').textContent=viewport.plate?t('Plate XXIX · Cart road B–B′ · 1 m contours'):
         localFloor && building.preview?t('Select the target to return to your floor.'):
         localFloor?(room?placeName(room)+' · ':'')+t('Zoom out to see more of the estate.'):
-        t('Zoom in for more viewpoints. Select a place to go there.');
+        t('Select a place to preview it.');
     }
     const q=search.value.trim();
-    const next=q?results:visibleViews(viewport,w/viewport.scale,h/viewport.scale);
+    const floorView=building?.preview||camera;
+    const roomLevel=localFloor && floorView.inPalace?palaceLevel(floorView.palaceRise):null;
+    if(!q && selected<0 && roomLevel!=null && directoryKey==='rooms'+roomLevel) return;
+    const next=selected>=0?[selected]:q?results:roomLevel!=null?
+      roomIds(roomLevel,camera):visibleViews(viewport,w/viewport.scale,h/viewport.scale);
     const broad=!q && span>540;
-    const key=[!!q,broad,...next].join(',');
+    const key=!q && selected<0 && roomLevel!=null?'rooms'+roomLevel:[!!q,broad,...next].join(',');
     if(key===directoryKey) return;
     directoryKey=key;
     focus=-1;
@@ -806,11 +1092,20 @@ export function estateMap(camera,go,resetInput,depart) {
       pin.classList.remove('highlight');
       pin.hidden=true;
     });
+    const occupied=camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):null;
+    const here=occupied && roomIds(palaceLevel(camera.palaceRise),camera).find(i=>{
+      const r=destinations[i];
+      return occupied===r.number+' · '+r.label;
+    });
     for(const i of ids) {
       const {row,pin}=entries[i];
       row.hidden=false;
-      pin.textContent=row.textContent=t((broad && landmarks[i])||views[i].label);
-      row.setAttribute('aria-current',distance(camera,views[i])<4);
+      const v=destinations[i];
+      pin.textContent=row.textContent=v.inPalace?nameOf(v):t((broad && landmarks[i])||v.label);
+      if(q && v.inPalace) row.textContent+=' · '+t(v.floor);
+      row.setAttribute('aria-current',v.inPalace?
+        i===here:
+        !camera.inPalace && distance(camera,v)<4);
       list.append(row);
     }
     if(!ids.length) {
@@ -826,6 +1121,7 @@ export function estateMap(camera,go,resetInput,depart) {
     viewport={x,z,scale:Math.min(sheet.clientWidth/width,h/height,maximum())};
   }
   function centreHere(keepFloor=false) {
+    clearChoice();
     if(!keepFloor) setupFloors();
     search.blur();
     search.value='';
@@ -842,6 +1138,7 @@ export function estateMap(camera,go,resetInput,depart) {
     paint();
   }
   function show(name) {
+    clearChoice();
     if(name==='here') return centreHere();
     setupFloors();
     search.value='';
@@ -904,7 +1201,17 @@ export function estateMap(camera,go,resetInput,depart) {
     }
     dots=[];
     const active=current();
-    const sequence=[...new Set([focus,active,...ids])].filter(i=>ids.includes(i));
+    if(selected>=0) {
+      const target=destinations[selected];
+      const [a,b]=project(...(positions[selected]||[target.x,target.z]),viewport,scale);
+      ctx.beginPath();ctx.arc(a,b,13,0,Math.PI*2);
+      ctx.lineWidth=5;ctx.strokeStyle=colours().halo;ctx.stroke();
+      ctx.lineWidth=2.5;ctx.strokeStyle=colours().dot;ctx.stroke();
+      return;
+    }
+    // Room keys are painted by the floor renderer, without a DOM pin per room.
+    const sequence=directoryKey.startsWith("rooms")?[]:
+      [...new Set([focus,active,...ids])].filter(i=>i<views.length && ids.includes(i));
     // Reserve every point before placing any type so adjacent destinations
     // cannot hide one another, even when their names have different lengths.
     const points=sequence.map(i=>{
@@ -996,12 +1303,25 @@ export function estateMap(camera,go,resetInput,depart) {
     if(pressedPin) {pressedPin.click();return;}
     const d=p=>Math.hypot(p.x-e.offsetX,p.y-e.offsetY);
     const dot=dots.slice().sort((a,b)=>d(a)-d(b))[0];
-    if(dot && d(dot)<13) visit(dot.i);
+    if(dot && d(dot)<(e.pointerType==='mouse'?13:22)) return choose(dot.i);
+    const building=interior(),floor=building?.preview||camera;
+    if(floor.inPalace && building && localPlan(building,sheet.clientWidth,sheet.clientHeight)) {
+      const x=viewport.x+(e.offsetY-sheet.clientHeight/2)/viewport.scale;
+      const z=viewport.z-(e.offsetX-sheet.clientWidth/2)/viewport.scale;
+      const key=palaceRoom(x,z,floor.palaceRise);
+      const i=roomIds(palaceLevel(floor.palaceRise),{x,z}).find(i=>{
+        const v=destinations[i];
+        return key===v.number+' · '+v.label && distance(v,{x,z})<12;
+      });
+      if(i!=null) choose(i);
+    }
   };
   surface.onlostpointercapture=surface.onpointercancel=e=>pointers.delete(e.pointerId);
   plan.addEventListener('close',()=>pointers.clear());
 
   function searchPlaces() {
+    clearChoice();
+    drawer(true);
     const q=search.value.trim();
     if(!q) {
       if(savedView) viewport=savedView;
@@ -1012,7 +1332,7 @@ export function estateMap(camera,go,resetInput,depart) {
       results=matches(q);
       if(onPlate(q)) fit(areas.xxix);
       else if(results.length) {
-        const xs=results.map(i=>positions[i][0]),zs=results.map(i=>positions[i][1]);
+        const xs=results.map(i=>positions[i]?.[0]??destinations[i].x),zs=results.map(i=>positions[i]?.[1]??destinations[i].z);
         const top=Math.min(...xs),bottom=Math.max(...xs),left=Math.max(...zs),right=Math.min(...zs);
         fit({x:(top+bottom)/2,z:(left+right)/2,
           width:Math.max(220,(left-right)*1.38),height:Math.max(220,(bottom-top)*1.38)});
@@ -1023,18 +1343,21 @@ export function estateMap(camera,go,resetInput,depart) {
   }
   search.oninput=searchPlaces;
   search.onkeydown=e=>{
-    if(e.key==='Enter' && ids.length) {e.preventDefault();visit(ids[0]);}
+    if(e.key==='Enter' && ids.length) {e.preventDefault();choose(ids[0]);}
     if(e.key==='ArrowDown' && ids.length) {e.preventDefault();entries[ids[0]].row.focus();}
     if(e.key==='Escape' && search.value) {e.preventDefault();search.value='';searchPlaces();}
   };
-  $('#navigate').onclick=()=>open('valley');
+  $('#navigate').onclick=()=>open(camera.inPalace?'here':'valley');
   $('#location').onclick=mini.onclick=()=>open('here');
   update.setMinimap=visible=>{
     if(visible===!mini.hidden) return;
     mini.hidden=!visible;
     previous='';
   };
-  plan.oncancel=e=>{if(mapOnly)e.preventDefault();};
+  plan.oncancel=e=>{
+    if(selected>=0) {e.preventDefault();clearChoice();paint();}
+    else if(mapOnly) e.preventDefault();
+  };
   plan.onclick=e=>{
     if(e.target!==plan||mapOnly) return;
     const b=plan.getBoundingClientRect();
@@ -1070,6 +1393,13 @@ export function estateMap(camera,go,resetInput,depart) {
   });
   let lakeFrozen=false;
   function update(survey) {
+    refreshRoute();
+    if(nightMap!==!!camera.mapNight) {
+      nightMap=!!camera.mapNight;
+      previous='';
+      cache.scale=null;
+      paint();
+    }
     if(lakeFrozen!==camera.lakeFrozen) {
       lakeFrozen=camera.lakeFrozen;
       previous='';
@@ -1078,13 +1408,14 @@ export function estateMap(camera,go,resetInput,depart) {
     }
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
-    const key=[camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
+    const {mapSize,mapOrientation='auto'}=document.body.dataset;
+    const key=[mapSize,mapOrientation,camera.mapRevision,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
     const building=indoorTitle(camera,survey);
     if(building!==lastInterior) {
-      if(!camera.inPalace || !wasInPalace) indoorSpan=camera.belfry||camera.stair?.tower?12:camera.inPalace?22:20;
+      if(!camera.inPalace || !wasInPalace) indoorSpan=undefined;
       wasInPalace=camera.inPalace;
       lastInterior=building;
     }
@@ -1103,7 +1434,30 @@ export function estateMap(camera,go,resetInput,depart) {
       onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
       parishPlace(camera) || (distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i)));
     if($('#location span').textContent!==name) $('#location span').textContent=name;
-    if(!mini.hidden) draw(panel,camera,null,building?indoorSpan:span,cache,building);
+    if(mini.hidden) return;
+    const now=performance.now(),dt=(now-(cache.time??0))/1000;
+    const reduced=document.body.classList.contains('reduce-motion');
+    const instant=reduced || dt>.5 || !cache.span || !!building!==!!cache.building;
+    cache.time=now;
+    const target=building?indoorSpan??travelSpan(camera,survey,building,
+      camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):''):span;
+    const manual=building?indoorSpan:manualSpan;
+    const blend=instant || manual!=null?1:1-Math.exp(-dt*5);
+    cache.span=Math.abs(target-cache.span)<.25?target:target*blend+(cache.span||0)*(1-blend);
+    const follow=!survey && target<wideSpan && (mapOrientation==='heading' ||
+      (mapOrientation==='auto' && !building && !!(camera.mounted || camera.boat)));
+    const before=cache.turn;
+    cache.turn=follow?followHeading(instant?null:before,camera.yaw,dt):0;
+    // A drawn compass turns about its own centre independently of the
+    // area caption. North-up uses the fixed N already in the button.
+    if(cache.rotating!==follow) {
+      cache.rotating=follow;
+      compass.hidden=follow;
+    }
+    const lead=follow && !building ? .145*fall(0,1,camera.boat?Math.abs(camera.boat.speed):camera.pace||0) : 0;
+    cache.lead=!lead && !follow?0:Math.abs(lead-(cache.lead||0))<.002?lead:lead*blend+(cache.lead||0)*(1-blend);
+    if(cache.span!==target || before!==cache.turn || cache.lead!==lead) previous='';
+    draw(panel,camera,null,cache.span,cache,building);
   }
   // Save the distance across the short side, independent of screen size.
   update.snapshot=()=>{

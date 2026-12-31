@@ -8,6 +8,10 @@ Refreshing the current tab resumes the tour where you left it, including the vie
 
 ## The upper valley
 
+On a phone, tap the minimap for the local plan. Hold to enlarge it, drag vertically or pinch to change scale, and tap with two fingers to restore automatic zoom. A mouse wheel also changes scale, and Shift with the wheel restores it. Settings offers three sizes and a choice of north up, heading up or automatic orientation. Automatic keeps north at the top on foot and follows the heading on horseback and by boat.
+
+Open Places to browse the current floor or search for a room by name or number in English, Polish or German. Select a destination to preview it. Go there travels directly. Show route keeps the walk open and follows the current leg to a door, stair or landing. The distance on the preview is in a straight line. The directions show the remaining length of the current leg. Bearing only indicates that a clear route could not be calculated. Use End route on the map to clear the guide.
+
 Open the [valley map](./?map=valley) or press M. Follow the high road from the [upper village](./?view=upper&ride) past the forge and the two churches to the [eastern holdings](./?view=east). The western timber road leads from the lower mill to [Wólka Sarnowska](./?view=wolka) and the [deer park](./?view=deer). The path beyond the old mill runs to [Bereźnica](./?view=bereznica). The home farm road leads to [Zalesie](./?view=zalesie) and the [long fields](./?view=fields).
 
 The cart lane leaves the high road just before the eastern fork and serves both home farm gates. South of the cottages the road skirts the eastern shoulder of the Belweder, with a turning for Zalesie and a cross-field link to the eastern cart road before Long Fields farm. These alignments and the rise through the timber woods are interpretations of the surveyed contours. On the valley map, line weight distinguishes the high road, drives, cart lanes and walks.

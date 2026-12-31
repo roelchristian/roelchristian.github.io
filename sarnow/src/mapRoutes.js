@@ -1,0 +1,366 @@
+// Plan only the leg on the visitor's current floor or means of travel.
+// Nothing here runs in the draw loop or changes the movement collision rules.
+import {canStand,onIsland,fall} from './estate.js';
+import {islandDeck,islandPier} from './island.js';
+import {boathouseHome} from './landing.js';
+import {boatClear} from './rowing.js';
+import {roads} from './grounds.js';
+import {hillRoads} from './hillWalk.js';
+import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
+import {firstPlan} from './palaceFirst.js';
+import {atticPlan} from './atticPlan.js';
+import {cellarPlan} from './cellarPlan.js';
+import {doors,upperDoors} from './palaceDoors.js';
+import {palaceLevel,thresholds} from './palaceAccess.js';
+import {openingAt} from './palaceThresholds.js';
+import {stairWells,runs,flights,storey} from './palaceStairs.js';
+import {inWell,galleryStep,clearLibraryFoot} from './libraryGallery.js';
+
+const point=p=>[p.x,p.z],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const flats=[cellarPlan,groundPlan,firstPlan,atticPlan];
+const sheets=new Map();
+const step=.125,W=688,H=384;
+const pixel=(x,z)=>Math.round((x+43)/step)+W*Math.round((z+46)/step);
+const world=i=>[(i%W)*step-43,Math.floor(i/W)*step-46];
+
+// Rasterise the actual wall, furniture, column and folded-door footprints
+// once per floor. The extra margin covers rounding between grid samples.
+function floorSheet(level) {
+  if(sheets.has(level)) return sheets.get(level);
+  const plan=flats[level+1],mask=new Uint8Array(W*H);
+  function block(a,b,c,d,pad=.231) {
+    const first=Math.max(0,Math.ceil((b-pad+43)/step));
+    const last=Math.min(W,Math.floor((d+pad+43)/step)+1);
+    const top=Math.max(0,Math.ceil((35-c-pad)/step));
+    const end=Math.min(H,Math.floor((35-a+pad)/step)+1);
+    for(let i=top;i<end;i++) {
+      const e=35-i*step, de=Math.max(0,a-e,e-c);
+      for(let j=first;j<last;j++) {
+        const x=j*step-43, ds=Math.max(0,b-x,x-d);
+        if(de*de+ds*ds<pad*pad) mask[i*W+j]=1;
+      }
+    }
+  }
+  for(const r of plan.walls) block(...r.slice(0,4));
+  for(const r of plan.furniture??(level===1?firstFurniture:groundFurniture)) block(...r.slice(0,4));
+  for(const [a,b] of plan.columns) block(a,b,a,b,.70);
+  for(const r of (level===0||level===1?stairWells:stairWells.slice(1,3))) block(...r,.231);
+  for(const door of level===0?doors:level===1?upperDoors:[]) {
+    const {e,s,east,w,offset,span,swing}=door;
+    const a=offset,b=a+swing*(span-.04),lo=Math.min(a,b),hi=Math.max(a,b);
+    for(const side of door.hinges) {
+      const k=side*(w/2-.032);
+      if(east) block(e+k,s+lo,e+k,s+hi,.201);
+      else block(e+lo,s+k,e+hi,s+k,.201);
+    }
+  }
+  // The wings enclose two open courts. Do not cut across their voids.
+  for(let i=0;i<H;i++) {
+    const z=i*step-46,e=-11-z;
+    for(let j=0;j<W;j++) {
+      const x=j*step-43,s=Math.abs(x);
+      if(s>42 || (s<=10?e< -12 || e>13:s<28?e< -9 || e>10:e< -12 || e>(plan.eastLimit??34)) ||
+        (s<21 && s>10 && x<0 && e<0 && (level===0?!clearLibraryFoot(x,z):
+          level===1 && inWell(e,x) && !galleryStep(x,z,storey)))) mask[i*W+j]=1;
+    }
+  }
+  sheets.set(level,mask);
+  return mask;
+}
+function visible(a,b,free,interval) {
+  const n=Math.ceil(distance(a,b)/interval);
+  for(let i=1;i<n;i++) {
+    const t=i/n;
+    if(!free(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)) return false;
+  }
+  return true;
+}
+
+// Sparse visibility checks straighten long runs without losing door turns.
+function simplify(chain,free,interval) {
+  const out=[chain[0]];
+  for(let i=0;i<chain.length-1;) {
+    let end=i+1;
+    for(let k=i+2;k<chain.length;k++) {
+      if(!visible(chain[i],chain[k],free,interval)) break;
+      end=k;
+    }
+    out.push(chain[end]);
+    i=end;
+  }
+  return out;
+}
+let queue,prev;
+function floorPath(mask,a,b) {
+  function near(p) {
+    const index=pixel(...p);
+    if(mask[index]===0) return index;
+    let best=-1,d=.64;
+    for(let x=-5;x<=5;x++) for(let z=-5;z<=5;z++) {
+      const i=index+x+z*W;
+      if(mask[i]===0 && distance(world(i),p)<d) {best=i;d=distance(world(i),p);}
+    }
+    return best;
+  }
+  const start=near(a),end=near(b);
+  if(start<0 || end<0) return [];
+  queue??=new Int32Array(W*H);
+  prev??=new Int32Array(W*H);
+  prev.fill(0);
+  prev[start]=-1;
+  queue[0]=start;
+  const dirs=[1,-1,W,-W];
+  for(let head=0,tail=1;head<tail && !prev[end];head++) {
+    const i=queue[head];
+    for(let j=0;j<4;j++) {
+      const k=i+dirs[j];
+      if(mask[k]===0 && !prev[k]) {prev[k]=i;queue[tail++]=k;}
+    }
+  }
+  if(!prev[end]) return [];
+  const path=[];
+  for(let i=end;i>=0;i=prev[i]) path.push(world(i));
+  path.reverse();
+  return simplify([a,...path,b],(x,z)=>{
+    const u=(x+43)/step,v=(z+46)/step;
+    const l=Math.floor(u),r=Math.ceil(u),t=Math.floor(v)*W,d=Math.ceil(v)*W;
+    return !(mask[l+t] || mask[l+d] || mask[r+t] || mask[r+d]);
+  },step*.5);
+}
+
+function staircase(index,up) {
+  const [,,east,south]=stairWells[index],run=runs[index]+.51;
+  const xy=(u,v)=>index?[v,u-11-east]:[south-u,-11-v];
+  const mid=([a,b])=>(a+b)/2;
+  const lower=mid(flights[index][0]),upper=mid(flights[index][1]);
+  const line=[xy(-.56,lower),xy(run,lower),xy(run,upper),xy(-.56,upper)];
+  return up?line:line.reverse();
+}
+function indoors(a,b,level,goal) {
+  const mask=floorSheet(level);
+  if(level===0) {
+    const start=openingAt(...a);
+    if(start) {
+      const inner=[start.x-(start.depth+.4)*start.dx,start.z-(start.depth+.4)*start.dz];
+      const next=indoors(inner,b,level,goal);
+      if(next.points.length) next.points.unshift(a);
+      return next;
+    }
+    if(cellarEntry(a) && (goal!==0 || !cellarEntry(b))) {
+      const path=floorPath(mask,a,[40.5,-13.79]);
+      if(path.length) path.push(sideDoor);
+      return {points:path,via:'exit'};
+    }
+    if(goal===0 && cellarEntry(b) && !cellarEntry(a)) b=front;
+  }
+  if(goal!==level) {
+    const up=goal>level,choices=[1,2];
+    if(level===0 && up || level===1 && !up) choices.push(0);
+    const stairs=choices.map(i=>staircase(i,up));
+    const score=line=>distance(a,line[0])+distance(line[3],b);
+    for(const line of stairs.sort((l,r)=>score(l)-score(r))) {
+      const path=floorPath(mask,a,line[0]);
+      if(path.length) return {points:path.concat(line.slice(1)),via:up?'stairs-up':'stairs-down'};
+    }
+    return {points:[]};
+  }
+  if(goal===0 && (b===front || b===terrace)) {
+    const path=floorPath(mask,a,[0,b===front?-22.5:-.5]);
+    if(path.length) path.push(b);
+    return {points:path,via:'exit'};
+  }
+  return {points:floorPath(mask,a,b)};
+}
+const front=point(thresholds[0]),terrace=point(thresholds[1]),sideDoor=point(thresholds[4]);
+// Room 29 has its own door off the south yard, with no door to the passage.
+const cellarEntry=([x,z])=>x>36.18 && z< -11.64 && z> -15.79;
+
+// Small binary heap shared by the road network and local water/foot searches.
+function push(heap,id,cost) {
+  let i=heap.length;
+  while(i>0) {
+    const j=(i-1)>>1;
+    if(heap[j][1]<=cost) break;
+    heap[i]=heap[j];i=j;
+  }
+  heap[i]=[id,cost];
+}
+function pop(heap) {
+  const first=heap[0],last=heap.pop();
+  if(heap.length) {
+    let i=0;
+    while(2*i+1<heap.length) {
+      let j=2*i+1;
+      if(j+1<heap.length && heap[j+1][1]<heap[j][1]) j++;
+      if(heap[j][1]>=last[1]) break;
+      heap[i]=heap[j];i=j;
+    }
+    heap[i]=last;
+  }
+  return first[0];
+}
+
+// Used for the last few metres to a gate, landing or doorstep. Bound the
+// number of visits so a submerged or isolated destination cannot stall a frame.
+function local(a,b,free,unit=.65,limit=950) {
+  const spacing=Math.min(.35,unit*.35);
+  if(visible(a,b,free,spacing)) return [a,b];
+  const heap=[],seen=new Set(),nodes=new Map();
+  const start={x:0,z:0,p:a,g:0};
+  push(heap,start,0);
+  while(heap.length && seen.size<limit) {
+    const node=pop(heap),{x,z,p,g}=node,k=x+z*4096;
+    if(seen.has(k)) continue;
+    seen.add(k);
+    if(distance(p,b)<unit*4 && visible(p,b,free,spacing)) {
+      const result=[b];
+      for(let i=node;i;i=i.prev)result.push(i.p);
+      return simplify(result.reverse(),free,spacing);
+    }
+    for(let u=x-1;u<=x+1;u++) for(let v=z-1;v<=z+1;v++) {
+      const id=u+4096*v;
+      if(seen.has(id)) continue;
+      const cost=g+unit*(u!==x&&v!==z?Math.SQRT2:1);
+      if(nodes.has(id) && nodes.get(id)<=cost) continue;
+      const q=[a[0]+unit*u,a[1]+unit*v];
+      if(!nodes.has(id) && !free(...q)) {nodes.set(id,0);continue;}
+      if(!visible(p,q,free,spacing)) continue;
+      const next={p:q,x:u,z:v,g:cost,prev:node};
+      nodes.set(id,cost);
+      push(heap,next,cost+1.12*distance(q,b));
+    }
+  }
+  return [];
+}
+
+// Keep the surveyed curves, joining intersecting paths and their abutments.
+// Build the graph on the first outdoor route only. The island has no land link.
+let network;
+function buildRoads() {
+  const nodes=[],cells=new Map();
+  const avenue=Array.from({length:48},(_,i)=>{
+    const z=85+i*4.9;
+    return [-9*fall(174,307,z),z];
+  });
+  // The parterre, terrace steps and lake walk are drawn separately from
+  // ordinary lanes. Both paths round the fountain must stay outside its basin.
+  const garden=[[[[0,7.2],[0,44]],3],[[[0,59],...avenue,[-9,342]],1.6]];
+  for(const sign of [-1,1]) {
+    const x=sign*5.4;
+    garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[[[x,51],[sign*37,50]],2]);
+  }
+  for(const [points,width] of [...roads,...hillRoads,...garden]) {
+    let last;
+    function append(p) {
+      const [x,z]=p,node={id:nodes.length,p,width,points,edges:[]};
+      nodes.push(node);
+      function join(other) {
+        const d=distance(other.p,p);
+        node.edges.push([other,d]);
+        other.edges.push([node,d]);
+      }
+      if(last) join(last);
+      last=node;
+      const cell=Math.floor(x/5)+Math.floor(z/5)*65536;
+      for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) {
+        const near=cells.get(cell+i*65536+j);
+        if(!near) continue;
+        for(const other of near) if(other.points!==points &&
+          distance(other.p,p)<=Math.min(4.5,Math.max(2.35,(width+other.width)/2))) join(other);
+      }
+      if(!cells.has(cell))cells.set(cell,[]);
+      cells.get(cell).push(node);
+    }
+    append(points[0]);
+    for(let i=1;i<points.length;i++) {
+      const a=points[i-1],b=points[i],n=Math.ceil(distance(a,b)/4);
+      for(let j=1;j<n;j++) append([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);
+      append(b);
+    }
+  }
+  // A handful of door aprons are separate from the road network. Reach
+  // them through a checked last leg instead of snapping to a dead component.
+  const linked=new Set([nodes[0]]);
+  for(const node of linked) for(const [other] of node.edges) linked.add(other);
+  return nodes.filter(node=>linked.has(node)).map((node,id)=>{node.id=id;return node;});
+}
+function byRoad(a,b,ride) {
+  const free=(x,z)=>canStand(x,z,ride);
+  if(distance(a,b)<30 && visible(a,b,free,.4)) return [a,b];
+  const nodes=network??=buildRoads();
+  function approach(p) {
+    const near=[];
+    let max=Infinity;
+    for(const node of nodes) {
+      const d=(node.p[0]-p[0])**2+(node.p[1]-p[1])**2;
+      if(d>=max) continue;
+      near.push({node,d});
+      near.sort((l,r)=>l.d-r.d);
+      if(near.length>12) near.pop();
+      if(near.length===12) max=near[11].d;
+    }
+    for(const {node} of near) {
+      if(visible(p,node.p,free,.18)) return {node,path:[p,node.p]};
+    }
+    const node=near[0].node;
+    return {node,path:local(p,node.p,free)};
+  }
+  const start=approach(a),end=approach(b);
+  const best=new Float64Array(nodes.length).fill(Infinity),before=new Int32Array(nodes.length).fill(-1);
+  const heap=[],visited=new Uint8Array(nodes.length);
+  best[start.node.id]=0;
+  push(heap,start.node,0);
+  while(heap.length) {
+    const node=pop(heap);
+    if(visited[node.id])continue;
+    visited[node.id]=1;
+    if(node===end.node) {
+      if(!start.path.length || !end.path.length) break;
+      // Coalesce straight sections once, rather than stroking hundreds
+      // of collinear segments each time the minimap follows the rider.
+      const path=[];
+      for(let id=node.id;id>=0;id=before[id]) {
+        const p=nodes[id].p,l=path.length;
+        if(l && distance(p,path[l-1])<.001)continue;
+        if(l>=2 && distance(p,path[l-2])+.000001>=distance(p,path[l-1])+distance(path[l-1],path[l-2])) path.pop();
+        path.push(p);
+      }
+      return [...start.path.slice(0,-1),...path.reverse(),...end.path.reverse().slice(1)];
+    }
+    for(const [other,d] of node.edges) {
+      const width=Math.min(node.width,other.width);
+      const g=best[node.id]+d*(ride && width<2.4?width<1.7?4:1.8:1);
+      if(g>=best[other.id])continue;
+      before[other.id]=node.id;best[other.id]=g;
+      push(heap,other,g+distance(other.p,end.node.p));
+    }
+  }
+  return distance(a,b)<130?local(a,b,free):[];
+}
+function island(p) {
+  return islandDeck(...p)!==null || onIsland(...p);
+}
+function leg(camera,target) {
+  const a=point(camera),b=point(target);
+  const door=target.inPalace && !target.palaceRise && cellarEntry(b)?sideDoor:
+    (camera.inPalace?b:a)[1]>-10?terrace:front;
+  if(camera.inPalace)
+    return indoors(a,target.inPalace?b:door,palaceLevel(camera.palaceRise),target.inPalace?palaceLevel(target.palaceRise):0);
+  if(camera.boat) {
+    const boat=camera.boat,dock=island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,324]:[-9,347.5];
+    return {via:'land',points:local(point(boat),dock,(x,z)=>boatClear(boat,x,z),2.5,1800)};
+  }
+  if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
+  const ride=!!camera.mounted;
+  if(island(b)) return {via:'board',points:byRoad(a,[-9,342],ride)};
+  if(target.inPalace) {
+    const path=byRoad(a,door===front?[0,-29.8]:door===sideDoor?[45,-13.79]:[0,7.2],ride);
+    if(path.length)path.push(door);
+    return {via:'entrance',points:path};
+  }
+  return {points:byRoad(a,b,ride)};
+}
+export function planRoute(camera,target) {
+  const {points,via=null}=leg(camera,target);
+  return {target,points,via:points.length?via:'bearing',mode:camera.boat?'boat':camera.mounted?'ride':'walk'};
+}

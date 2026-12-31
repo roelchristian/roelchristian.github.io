@@ -1,0 +1,49 @@
+// Survey markers double as tested landing points. No floor mesh or
+// per-frame path search is required to open the directory.
+import {palaceFloors,rooms} from './indoorMap.js';
+import {firstRooms} from './palaceFirst.js';
+import {atticPlan} from './atticPlan.js';
+import {cellarPlan,cellarHeight} from './cellarPlan.js';
+import {storey} from './palaceStairs.js';
+import {atticRise} from './backStairPlan.js';
+import {placeText} from './placeText.js';
+
+const terms={
+  'Map room':'map-room globe maps globus kartensaal mapy',
+  'Library':'books shelves biblioteka',
+  'Family archive':'archives records archiwum archiv',
+  'Józef’s private saloon':'Józef suite apartment salon sitting room apartament Józefa Wohngemächer Józefs',
+  'Józef’s bedroom':'Józef lake view',
+  'Władysław’s sitting room':'Władysław suite apartment salon apartament Władysława',
+  'Count’s audience room':'count study audience',
+  'Private study':'Count’s study count gabinet hrabiego Arbeitszimmer des Grafen',
+  'Business room':'Count’s business room',
+  'Great saloon':'grand salon ballroom',
+  'State staircase':'stairs grand staircase schody treppe',
+  'North back stair':'stairs north staircase',
+  'South back stair':'stairs south staircase',
+  'Private stair':'stairs private staircase'
+};
+const words=s=>[s,...(placeText[s]??[])].join(' ');
+const headings={
+  'Józef’s bedroom':-.32,'Józef’s private saloon':Math.PI,'Józef’s study and books':-1.4,
+  'Map room':-2.96,'Family archive':Math.PI,'Library':-1.5,'Library gallery':1.29,
+  'State staircase':-Math.PI/2,'North back stair':Math.PI,'South back stair':Math.PI,'Private stair':Math.PI
+};
+export const palaceDestinations=[];
+const ground=rooms.slice();
+// Offer the public end, beside the map room, before the inner repositories.
+const entrance=ground.findLastIndex(r=>r[3]==='Family archive');
+ground.splice(ground.findIndex(r=>r[3]==='Family archive'),0,...ground.splice(entrance,1));
+for(const [index,entries] of [cellarPlan.rooms,ground,[...firstRooms,[-5.64,-19.42,'8','Library gallery']],atticPlan.rooms].entries()) {
+  const floor=palaceFloors[index],occurrences=new Map();
+  for(const [e,x,number,label] of entries) {
+    const n=(occurrences.get(label)??0)+1;
+    occurrences.set(label,n);
+    const section=entries.some(r=>r[3]===label && (r[0]!==e || r[1]!==x))?['I','II','III','IV','V'][n-1]:'';
+    const palaceRise=[cellarHeight(x),0,storey,atticRise][index];
+    const aliases=[words(label),words(floor),terms[label],number,'room '+number,'pokój '+number,'Zimmer '+number].join(' ');
+    palaceDestinations.push({x,z:-11-e,label,aliases,number,section,floor,level:index-1,inPalace:true,palaceRise,
+      yaw:headings[label]??(e>0?Math.PI:0),pitch:label==='Library gallery'?-.71:-.15});
+  }
+}

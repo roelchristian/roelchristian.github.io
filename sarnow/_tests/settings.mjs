@@ -15,6 +15,8 @@ for(const t of [null,'not JSON','null','{}','{"coat":"other","pads":"no","follow
 assert.deepEqual(parsePreferences('{"fov":180,"minimap":false,"hints":true,"coat":"grey","__proto__":1}'),
   {minimap:false,hints:true,coat:'grey'});
 
+assert.deepEqual(parsePreferences('{"mapSize":"compact","mapOrientation":"heading"}'),{mapSize:'compact',mapOrientation:'heading'});
+assert.deepEqual(parsePreferences('{"mapSize":"invalid","mapOrientation":"invalid"}'),{});
 const store=new Map();
 globalThis.localStorage={
   getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)
@@ -43,7 +45,7 @@ system.matches=true;
 assert.equal(prefs.current().reducedMotion,true);
 prefs.set('reducedMotion',false);
 const restored=preferences(false,system);
-assert.deepEqual(restored.current(),{detail:'basic',minimap:true,pads:false,swipeLook:false,hints:true,birdCalls:false,renderStats:true,lockResolution:true,followRoads:false,reducedMotion:false,
+assert.deepEqual(restored.current(),{detail:'basic',minimap:true,mapSize:'standard',mapOrientation:'auto',pads:false,swipeLook:false,hints:true,birdCalls:false,renderStats:true,lockResolution:true,followRoads:false,reducedMotion:false,
   coat:'grey',fov:57,sensitivity:140});
 restored.set('detail','detailed');
 assert.equal(preferences(true,system).current().detail,'detailed');

@@ -147,3 +147,67 @@ body.mobile-nav.landscape-nav { --mini:82px; --cross:138px; --dock:calc(var(--bo
   .mobile-nav .context-action { right:calc(var(--edge) + 66px); bottom:calc(var(--bottom) + 52px) }
   .mobile-nav #look { bottom:var(--bottom) }
 }
+
+/* The map remains usable with touch controls disabled. */
+#minimap { touch-action:none }
+#minimap span[hidden],#drawer-toggle,#plan.chosen :is(#places,.search,#map-note,#map-floors,#drawer-toggle) { display:none }
+body[data-map-size=compact] #minimap { width:86px }
+body[data-map-size=expanded] #minimap { width:clamp(155px,16vw,218px) }
+#route-status { position:absolute; top:calc(100% + 6px); right:0; background:var(--surface); color:var(--ink);
+  padding:8px 12px; width:max-content; max-width:min(68vw,290px); font-size:13px; border-radius:15px;
+  pointer-events:auto; box-shadow:0 2px 10px #182e2830 }
+#map-options { margin:8px 0 18px; color:var(--text2) }
+#map-options .setting-language { margin-bottom:6px; font-weight:500 }
+#end-route { color:var(--teal); font-size:13px; font-weight:600; min-height:44px }
+#destination-card { padding:15px; overflow:auto }
+#destination-card strong,#destination-card small { display:block; overflow-wrap:anywhere }
+#destination-card small { color:var(--text2); margin:5px 0 12px }
+#dismiss-place { float:right; width:44px; height:44px; font-size:22px; color:var(--text2) }
+#destination-card div { display:flex; clear:both; gap:6px }
+#destination-card div button { min-height:44px; flex:1; background:var(--subtle); color:var(--ink); font-size:14px; font-weight:600; border-radius:11px }
+#destination-card #route-to { color:var(--on-accent); background:var(--teal) }
+@media (max-width:750px), (max-height:530px) and (max-width:1050px), (pointer:coarse) {
+  .mobile-nav[data-map-size] #minimap { width:clamp(98px,27vmin,112px) }
+  .mobile-nav[data-map-size=compact] #minimap { width:76px }
+  .mobile-nav[data-map-size=expanded] #minimap,body[data-map-size] #minimap.mini-expanded { width:clamp(144px,39vmin,160px) }
+  #plan :is(#overview,.close,.map-tools button,#map-settings) { min-width:44px; min-height:44px }
+  #plan #floor-options button { min-height:44px }
+  #plan .map-head { padding:4px 10px; gap:6px }
+  #plan .pin { min-height:32px; font-size:13px }
+  #plan .search { height:44px; flex:none; margin:6px 10px }
+  #plan #search { font-size:16px }
+  #plan #map-note { display:none }
+  #plan #drawer-toggle { display:flex; align-items:center; justify-content:center; flex:none; gap:12px;
+    min-height:44px; touch-action:none; font-weight:600; font-size:14px; color:var(--teal) }
+  #plan #drawer-toggle::after { content:''; width:7px; height:7px; border:solid currentColor; border-width:2px 2px 0 0; transform:rotate(-45deg) }
+  #plan.directory-open #drawer-toggle::after { transform:rotate(135deg) }
+  #plan:not(.directory-open) :is(#places,#browse-journal) { display:none }
+  #plan.chosen #drawer-toggle { display:none }
+  #plan #map-floors { margin:0 8px }
+  #plan .floor-key { display:none }
+  #plan #destinations { background:var(--surface) }
+}
+@media (max-width:750px) and (orientation:portrait) {
+  #plan[open],.mobile-nav #plan[open] { grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto }
+  #plan #destinations { display:grid; grid-template-columns:auto 1fr; padding:4px 0 max(5px,env(safe-area-inset-bottom)); align-items:center }
+  #plan #drawer-toggle { grid-row:2; grid-column:1; padding-inline:16px 5px }
+  #plan .search { grid-row:2; grid-column:2; min-width:0 }
+  #plan :is(#map-floors,#places,#destination-card,#browse-journal) { grid-column:1/-1 }
+  #plan #places { height:min(36dvh,340px); min-height:0 }
+  #plan #destination-card { padding:10px 16px }
+  #plan .map-head { padding-top:max(4px,env(safe-area-inset-top)) }
+  #plan #map-area { font-size:16px }
+}
+@media (orientation:landscape) and (max-height:530px) and (max-width:1050px) {
+  #plan[open]:not(.directory-open):not(.chosen) { grid-template-columns:100%; grid-template-rows:auto minmax(0,1fr) }
+  #plan:not(.directory-open):not(.chosen) #destinations { position:absolute; left:7px; bottom:8px; border-radius:14px; box-shadow:0 2px 8px #182e282e; flex-direction:row; align-items:center; max-width:calc(100% - 70px) }
+  #plan:not(.directory-open):not(.chosen) .search { display:none }
+  #plan:not(.directory-open):not(.chosen) #scale { bottom:66px }
+  #plan #drawer-toggle { padding-inline:14px }
+  #plan #floor-options button { padding:0 5px }
+  #plan .search { margin:4px 8px }
+  #plan .map-tools { right:8px; bottom:8px }
+  #plan #places { min-height:0 }
+  .mobile-nav #route-status { top:0; right:calc(100% + 10px); max-width:30vw }
+  .mobile-nav #minimap.mini-expanded { max-width:calc(100dvh - 134px) }
+}

@@ -119,6 +119,8 @@ function applySettings() {
   camera.fov=settings.fov;
   document.body.classList.toggle('reduce-motion',settings.reducedMotion);
   $('#ride-help').hidden=!settings.hints && !camera.water;
+  document.body.dataset.mapSize=settings.mapSize;
+  document.body.dataset.mapOrientation=settings.mapOrientation;
   updateMap.setMinimap(settings.minimap);
   const mobile=settings.pads && settings.swipeLook;
   if(!mobile && landscape) {
@@ -250,14 +252,18 @@ function go(i) {
   // A map jump ends an excursion and returns the borrowed skiff to its berth.
   for(const b of camera.boats) if(!b.home) Object.assign(b,createBoat(b.inside));
   camera.boat=null;
-  const v=views[i];
+  const room=typeof i==='object' && i.inPalace;
+  const v=room?i:views[i];
   if(onIsland(v.x,v.z)) moorAtIsland(camera.boats[0]);
   survey=!!v.y;
   motion={};
   camera.water='';
-  Object.assign(camera,v);
+  if(room) {
+    const {x,z,yaw,pitch,palaceRise,label}=v;
+    Object.assign(camera,{x,z,yaw,pitch,palaceRise,label,inPalace:true,gallery:label==='Library gallery'});
+  } else Object.assign(camera,v);
   updateDoor(true);
-  camera.y=v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted);
+  camera.y=room?palaceFloor+v.palaceRise+eyeHeight(false):v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted);
   $('#location span').textContent=t(v.label);
   updateBoatAction();
   canvas.focus({preventScroll:true});
@@ -1013,6 +1019,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const veil=$('#wood-veil'),court=views.findIndex(v=>v.label==='Court');
   const softwareDensity=viewDensity();
   let previous=0,red=0,birdTime=0;
+  let sunDay,daylightHours;
   function frame(now) {
     if(recovery.pending || (webgl && webgl.isContextLost())) return;
     const run=tour?.tick(now);
@@ -1029,6 +1036,8 @@ async function openTour(recovery,webgl,progress,recover) {
       return;
     }
     const minutes=clock.tick();
+    if(sunDay!==clock.day) daylightHours=sunPath(sunDay=clock.day);
+    camera.mapNight=minutes<daylightHours.rise || minutes>daylightHours.set;
     camera.lakeFrozen=clock.weather.frozen;
     if(camera.boat && camera.lakeFrozen) useBoat(true);
     const still=settings.reducedMotion;

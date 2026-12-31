@@ -59,6 +59,15 @@ export function createSettings(onChange,onReset) {
           </div>
         </fieldset>
         ${toggle('minimap','Minimap')}
+        <div id="map-options">
+          <label class="setting-language">Map size
+            <select name="mapSize"><option value="compact">Compact</option><option value="standard">Standard</option><option value="expanded">Expanded</option></select>
+          </label>
+          <label class="setting-language">Orientation
+            <select name="mapOrientation"><option value="auto">Automatic</option><option value="north">North up</option><option value="heading">Heading up</option></select>
+          </label>
+          <small>Hold to enlarge. Pinch to zoom, tap with two fingers to reset. Automatic turns the map when riding or rowing.</small>
+        </div>
         ${toggle('pads','On-screen controls')}
         <div id="touch-options">
           ${toggle('swipeLook','Swipe to look','Move with your left thumb and swipe across the scene with your right. Turn off for two pads.')}
@@ -188,6 +197,8 @@ export function createSettings(onChange,onReset) {
   return function sync(settings) {
     dialog.querySelector('#touch-options').hidden=!settings.pads;
     dialog.querySelector('#landscape-option').hidden=!settings.swipeLook;
+    dialog.querySelector('#map-options').hidden=!settings.minimap;
+    for(const key of ['mapSize','mapOrientation']) dialog.querySelector('[name='+key+']').value=settings[key];
     language.value=settings.language||'en';
     for(const input of inputs) {
       const value=settings[input.name];

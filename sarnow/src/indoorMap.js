@@ -160,13 +160,95 @@ function galleryPlan(ctx,c,active,scale) {
   ctx.restore();
 }
 
-function palace(ctx,c,rise,scale) {
+// Retain only a few rectangles for the occupied room. A room can wrap
+// round a stair or project into the return, so a bounding box is unsafe.
+const washes=new WeakMap();
+function roomWash(ctx,c,plan,camera) {
+  const level=palaceLevel(camera.palaceRise)+1;
+  const grid=labels[level]??=roomLabels(plan,plan.rooms);
+  const id=grid[cell(-11-camera.z,camera.x)];
+  if(!id || id===255) return;
+  const seed=plan.rooms[id-1];
+  if(!washes.has(seed)) {
+    const parts=[];
+    let last;
+    for(let start=grid.indexOf(id);start>=0;) {
+      let end=start+1;
+      while(grid[end]===id) end++;
+      const e=start%stride,s=Math.floor(start/stride),width=end-start;
+      if(last && last[0]===e && last[1]+last[3]===s && last[2]===width) last[3]++;
+      else parts.push(last=[e,s,width,1]);
+      start=grid.indexOf(id,end);
+    }
+    washes.set(seed,parts);
+  }
+  ctx.save();
+  ctx.globalAlpha=.21;
+  ctx.fillStyle=c.arrow;
+  for(const [e,s,w,h] of washes.get(seed)) ctx.fillRect(e/10-13,s/10-43,w/10,h/10);
+  ctx.restore();
+}
+
+const apartmentNames={'Józef’s bedroom':'Józef','Władysław’s bedroom':'Władysław'};
+const principal=new Set(['Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
+  'Józef’s bedroom','Władysław’s bedroom','Countess’s bedroom','Great dining room','Reserve wines',
+  'Bottling room','Lamp store','Airing linen','Boxroom','Luggage','Chambermaids']);
+function annotations(ctx,c,keys,camera,scale,inset) {
+  if(inset && scale<5.5 || !inset && scale<2.1) return;
+  // Work in CSS pixels so key numbers stay legible on a fitted phone plan.
+  // The small map is cached and may rotate, so it carries only the keys.
+  ctx.save();
+  ctx.scale(1/scale,1/scale);
+  const used=[],written=new Set();
+  if(!camera.isFloorPreview) {
+    const x=(-11-camera.z)*scale,y=camera.x*scale;
+    used.push([x-10,y-9,x+10,y+9]);
+  }
+  const size=inset?9:scale<4.5?10:scale<10?11:12;
+  ctx.font='600 '+size+'px "IBM Plex Sans", sans-serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.lineJoin='round';
+  ctx.lineWidth=3;
+  ctx.strokeStyle=c.halo;
+  function write(x,y,text,colour) {
+    const w=ctx.measureText(text).width/2+3,h=size/2+2;
+    if(used.some(([a,b,r,d])=>x+w>a && y+h>b && x-w<r && y-h<d)) return false;
+    used.push([x-w,y-h,x+w,y+h]);
+    ctx.fillStyle=colour;
+    ctx.strokeText(text,x,y);
+    ctx.fillText(text,x,y);
+    return true;
+  }
+  for(const rank of [0,1,2]) for(const [e,s,key,name] of keys) {
+    const stair=key>='A',major=principal.has(name);
+    if(rank!==(stair?0:major?1:2)) continue;
+    const x=e*scale,y=s*scale;
+    if(!inset && (major || scale>=12) && (!written.has(name) || scale>=12)) {
+      // At wing scale show the occupants instead of long room names.
+      const title=scale<12 && apartmentNames[name] || t(name);
+      if(ctx.measureText(title).width<=Math.max(78,scale*8.5) &&
+         (write(x,y,title,c.dot) || (major && scale>=3 && !camera.isFloorPreview &&
+           Math.hypot(x+(11+camera.z)*scale,y-camera.x*scale)<18 &&
+           write(x,y+(y<camera.x*scale?-1:1)*(size+7),title,c.dot)))) {
+        written.add(name);
+        continue;
+      }
+    }
+    if(stair || scale>=7 || major && scale>=5.5 && !written.has(name)) write(x,y,key,stair?c.route:c.dot);
+  }
+  ctx.restore();
+}
+
+function palace(ctx,c,camera,scale,inset) {
+  const rise=camera.palaceRise;
   const level=palaceLevel(rise),upper=level===1;
-  const {walls,windows,outerDoors,columns,thickness:t,furniture,rooms:keys}=plans[1+level];
+  const {walls,windows,openings,outerDoors,columns,thickness:t,furniture,rooms:keys}=plans[1+level];
   ctx.fillStyle=c.halo;
   ctx.fillRect(-9,-28,19,56);
   ctx.fillRect(-12,-10,25,20);
   for(const s of [-42,28]) ctx.fillRect(-12,s,12+(plans[level+1].eastLimit??34),14);
+  if(!camera.isFloorPreview) roomWash(ctx,c,plans[level+1],camera);
   ctx.fillStyle=c.wall;
   for(const [a,b,u,v] of walls) ctx.fillRect(a,b,Math.max(.23,u-a),Math.max(.23,v-b));
   for(const [a,b] of columns) {
@@ -181,6 +263,16 @@ function palace(ctx,c,rise,scale) {
   }
   marks(windows,c.glass);
   marks(outerDoors,c.route);
+  // Contrast the clear width of a door with the much finer furniture.
+  ctx.save();
+  ctx.fillStyle=c.route;
+  ctx.globalAlpha=.68;
+  for(const [e,s,axis,width,depth] of openings) {
+    const d=Math.max(depth??.2,1.5/scale),w=Math.max(width,2/scale);
+    if(axis==='E') ctx.fillRect(e-w/2,s-d/2,w,d);
+    else ctx.fillRect(e-d/2,s-w/2,d,w);
+  }
+  ctx.restore();
   if(level===0) {
     const plane=-11-court.z;
     ctx.fillStyle=c.halo;
@@ -213,22 +305,28 @@ function palace(ctx,c,rise,scale) {
       }
     }
   });
-  // Direction of travel from this floor. Keep the centre clear above.
-  ctx.fillStyle=c.route;
-  if(level===0 || level===1) for(const [l,r,back] of flights[0]) {
-    if(back!==upper) continue;
-    const mid=(l+r)/2;
-    ctx.beginPath();
-    ctx.moveTo(mid,-14.2);
-    ctx.lineTo(mid-.49,-13.27);
-    ctx.lineTo(mid+.49,-13.27);
-    ctx.fill();
+  // Only show arrows on flights that can be taken from this landing.
+  // The upper and lower arrows describe the change of level.
+  if(scale>=3.4) {
+    ctx.save();
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold '+Math.max(9/scale,Math.min(1.9,14/scale))+'px sans-serif';
+    ctx.strokeStyle=c.halo;ctx.fillStyle=c.route;ctx.lineWidth=2.2/scale;
+    flights.forEach((group,i)=>{
+      const backStair=i===1 || i===2;
+      if(!backStair && (level<0 || level>1)) return;
+      const [,,east,south]=stairWells[i];
+      for(const [left,right,back] of group) {
+        if(backStair?(back?level===-1:level===2):back!==upper) continue;
+        const mid=(left+right)/2, x=i?east-runs[i]/2:mid, y=i?mid:south-runs[i]/2;
+        const mark=back?'↓':'↑';
+        ctx.strokeText(mark,x,y);
+        ctx.fillText(mark,x,y);
+      }
+    });
+    ctx.restore();
   }
-  if(scale<4.5) return;
-  ctx.font='500 1.52px "IBM Plex Sans", sans-serif';
-  ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillStyle=c.dot;
-  for(const [e,s,key] of keys) ctx.fillText(key,e,s);
+  annotations(ctx,c,keys,camera,scale,inset);
 }
 
 function burialMap(ctx,c,site) {
@@ -333,7 +431,7 @@ function church(ctx,c,site) {
 
 // Only the expanded plan uses these overrides. The live camera and the
 // small map keep the real stair progress, even at a half-landing.
-const palaceFloors=['Cellars','Ground floor','First floor','Attic'];
+export const palaceFloors=['Cellars','Ground floor','First floor','Attic'];
 export function mapFloors(camera,survey) {
   if(survey || camera.boat) return null;
   if(camera.inPalace) return {
@@ -500,7 +598,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   const southOrigin=island?centre.x:camera.inPalace?0:site?.x??-31;
   ctx.translate(camera.z-eastOrigin,southOrigin-camera.x);
   if(island) belvedere(ctx,c,camera.gallery);
-  else if(camera.inPalace) palace(ctx,c,camera.palaceRise,scale);
+  else if(camera.inPalace) palace(ctx,c,camera,scale,inset);
   else if(site===crypt || site===funeral || site===vault) burialMap(ctx,c,site);
   else if(site===family) chapelMap(ctx,c,camera.loft);
   else if(camera.belfry || camera.stair?.tower) tower(ctx,c);

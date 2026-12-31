@@ -9,6 +9,8 @@ export function parsePreferences(text) {
   try { saved=JSON.parse(text); } catch { return {}; }
   if(!saved || typeof saved!=='object') return {};
   const result={};
+  if(['compact','standard','expanded'].includes(saved.mapSize)) result.mapSize=saved.mapSize;
+  if(['auto','north','heading'].includes(saved.mapOrientation)) result.mapOrientation=saved.mapOrientation;
   if(['basic','detailed','max'].includes(saved.detail)) result.detail=saved.detail;
   if(['en','pl','de'].includes(saved.language)) result.language=saved.language;
   for(const [name,choices] of Object.entries(climateChoices))
@@ -34,7 +36,7 @@ export function preferences(touch,systemMotion) {
     } catch {} // Private windows may allow changes only for this visit.
   }
   return {
-    current:()=>({detail:'basic',minimap:true,pads:touch,swipeLook:touch,hints:true,birdCalls:true,followRoads:true,renderStats:false,lockResolution:false,reducedMotion:systemMotion.matches,
+    current:()=>({detail:'basic',minimap:true,mapSize:'standard',mapOrientation:'auto',pads:touch,swipeLook:touch,hints:true,birdCalls:true,followRoads:true,renderStats:false,lockResolution:false,reducedMotion:systemMotion.matches,
       coat:COATS[0].id,fov:57,sensitivity:100,...chosen}),
     set(name,value) { chosen[name]=value; save(); },
     reset() { chosen={}; save(); }
