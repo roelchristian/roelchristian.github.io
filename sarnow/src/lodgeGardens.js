@@ -86,7 +86,7 @@ export function buildLodgeGardens() {
     plot(x+3.16,outer+s*1.29,3.38,.92,i?'mallow':'herbs',rng);
     plot(x+(i?-3.13:3.19),outer+s*3.52,3.72,1.25,'currant',rng);
     plot(x+(i?3.29:-2.94),outer+s*4.18,3.31,1.12,i?'herbs':'sage',rng);
-    // The pear and apple stand off the central way out of each back door.
+    // The fruit trees stand clear of the railings between the beds.
     const a=x+(i?3.43:-2.77),b=outer+s*(i?7.2:6.58);
     estateTree(a,terrain(a,b),b,i?5.2:4.6,.127,i?'pear':'apple');
     trees.push([a,b,.51]);
