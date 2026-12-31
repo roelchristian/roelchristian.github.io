@@ -1,3 +1,4 @@
+import {landscapeProbe} from "../src/graphics.js";
 import assert from 'node:assert/strict';
 import {GraphicsError,graphicsRecovery,linkProgram,openContext,waitForRestore,preparePrograms} from '../src/graphics.js';
 import {prepareDetail} from '../src/detail.js';
@@ -165,3 +166,26 @@ const light=prepareDetail(data,false);
 assert.equal(light.indices,undefined);
 assert.equal(light.runs[0].end,data.count);
 console.log('Lost graphics context, shader diagnostics, bounded recovery and unindexed geometry passed.');
+
+{
+  let available=false,visible=false,disposed=0;
+  const probe=landscapeProbe({
+    QUERY_RESULT_AVAILABLE:1,QUERY_RESULT:2,createQuery:()=>({}),
+    beginQuery(){},endQuery(){},deleteQuery(){disposed++;},
+    getQueryParameter:(_,key)=>key===1?available:visible
+  });
+  assert(probe.begin(0));probe.end();
+  probe.poll(1);
+  assert(!probe.begin(2));
+  available=true;
+  probe.poll(3);
+  assert(probe.begin(4));probe.end();
+  visible=true;
+  probe.poll(5);
+  assert(!probe.begin(6));
+  visible=false;
+  assert(probe.begin(5010));probe.end();probe.poll(5011);
+  assert(probe.begin(5012));probe.end();
+  assert.throws(()=>probe.poll(5013),GraphicsError);
+  assert.equal(disposed,4);
+}

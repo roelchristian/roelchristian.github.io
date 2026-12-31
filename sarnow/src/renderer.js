@@ -1,3 +1,4 @@
+import {sealUploadPage,uploadStaging} from './sceneryCodec.js';
 import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
@@ -38,7 +39,7 @@ import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
-import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
+import {landscapeProbe,linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount,compactGeometry,buildHierarchy} from './detail.js';
 import {holdLight,refreshMirror,vegetationBudget,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
 import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
@@ -156,9 +157,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   clearPlants();
   let blocks;
   const exteriors=await loadSteps(exteriorSteps(function*(){
-    blocks=yield* sceneSteps(buildScene);
+    blocks=yield* sceneSteps(buildScene,sealUploadPage);
   }),progress);
   checkContext(gl,'scene construction');
+  if(!blocks?.length) throw new GraphicsError('The exterior scene is empty.');
+  const probe=landscapeProbe(gl);
   const lightsAt=landscapeLights();
   const homes=[skiffHome,boathouseHome];
   const craft=homes.map(skiffParts),trackSkiff=skiffTrail();
@@ -168,7 +171,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const total=blocks.reduce((sum,b)=>sum+b.data.count*20,0);
   const terrainGrid=!classic && !lightweight && horizonGrid(),screens=[];
   let submitted=0,batch=0;
+  const stageBlock=uploadStaging();
   for(const block of blocks) {
+    block.data=stageBlock(block.data);
     const bytes=block.data.count*20;
     // The original Safari path keeps the authored triangle order, with
     // one vertex buffer per exterior block and no extra index buffer.
@@ -799,6 +804,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const busy=!!pending && gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED;
     if(meter?.enabled) meter.poll(now,busy);
     if(busy) return false;
+    probe.poll(now);
     if(pending) {
       gl.deleteSync(pending);
       pending=null;
@@ -1164,6 +1170,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         return outdoors(mirroredBox);
       }
       const landscape=camera.inPalace?(reflect?throughWater:outdoors):seen;
+      // Only test ordinary views over dry ground. Exclude upward glances,
+      // open water, interiors, the telescope and the aerial survey.
+      const probing=!reflect && !enclosed && !parish && !camera.inSee && !agl &&
+        !camera.scope && !camera.boat && !waterVisible && pitch<=.06 &&
+        Math.abs(x)<1000 && Math.abs(z)<1000 && Math.abs(y-terrain(x,z))<5 &&
+        probe.begin(now);
       if(classic && !camera.inPalace && !camera.scope) {
         // Draw the original whole blocks outdoors. From the palace keep
         // the smaller, unindexed runs that fit through its windows.
@@ -1173,6 +1185,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens)):landscape;
         for(const b of blocks) drawVisible(b,visibleLand,eye,pixel);
       }
+      if(probing) probe.end();
       if(!reflect) drawPonds(landscape,draw,pondY);
       function visible(p,radius) {
         if(camera.inPalace) return landscape({

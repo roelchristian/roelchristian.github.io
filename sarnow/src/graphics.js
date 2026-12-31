@@ -162,3 +162,31 @@ export async function preparePrograms(gl,sources) {
   }
   return jobs.map(job=>job.finish());
 }
+
+// Verify the estate pass independently of the sky, hills and avatar. A live
+// WebGL context alone does not establish that the landscape reached the screen.
+export function landscapeProbe(gl) {
+  let query, misses=0, next=0;
+  return {
+    poll(now) {
+      if(!query || !gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE)) return;
+      const visible=gl.getQueryParameter(query,gl.QUERY_RESULT);
+      gl.deleteQuery(query);
+      query=null;
+      if(visible) {
+        misses=0;
+        next=now+5000;
+      } else if(++misses>=2) {
+        throw new GraphicsError('No visible estate geometry in consecutive ground views.');
+      }
+    },
+    begin(now) {
+      if(query || now<next || !gl.createQuery) return false;
+      query=gl.createQuery();
+      if(!query) return false;
+      gl.beginQuery(gl.ANY_SAMPLES_PASSED,query);
+      return true;
+    },
+    end() { gl.endQuery(gl.ANY_SAMPLES_PASSED); }
+  };
+}

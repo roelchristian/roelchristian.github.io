@@ -54,3 +54,13 @@ assert.equal(batches.size,0);
 assert.deepEqual(sceneBlocks(build).map(b=>b.data.count),blocks.map(b=>b.data.count));
 assert(stored<raw);
 console.log('Exterior page round trips and recovery passed',{stored,raw,ratio:stored/raw});
+
+import {sealUploadPage,uploadStaging} from '../src/sceneryCodec.js';
+const staged=finishSteps(sceneSteps(build,sealUploadPage)),stage=uploadStaging();
+const baseline=sceneBlocks(build);
+assert.equal(staged.length,baseline.length);
+for(const [i,block] of staged.entries()) {
+  const actual=stage(block.data),expected=baseline[i].data;
+  assert.equal(actual.count,expected.count);
+  assert.deepEqual(actual.bytes,expected.bytes.subarray(0,expected.count*20));
+}

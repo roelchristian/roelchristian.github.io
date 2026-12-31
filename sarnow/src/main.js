@@ -104,7 +104,9 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let outside=null;
 const followJozef=walkingCamera();
 let drag=null, turned=false, survey=false, riding=false, motion={};
-const touch=matchMedia('(any-pointer:coarse)').matches;
+const touch=matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints>0 ||
+  /iPhone|iPad|iPod/.test(navigator.userAgent);
+let touchLink=new URLSearchParams(location.search).get('controls')==='touch';
 if(touch) hint.textContent='Left pad to move · Swipe to look';
 const defaultHint=hint.textContent;
 const well=views.findIndex(v=>v.label==='Well');
@@ -145,6 +147,7 @@ function clearLanguageLink() {
 }
 function applySettings() {
   settings=preferencesStore.current();
+  if(touchLink) settings.pads=settings.swipeLook=true;
   if(linkedLanguage) settings.language=linkedLanguage;
   if(linkedDetail) settings.detail=linkedDetail;
   setLanguage(settings.language);
@@ -172,6 +175,13 @@ function applySettings() {
   syncSettings({...settings,landscape,theme:document.documentElement.dataset.appearance});
 }
 function changeSetting(key,value) {
+  if(touchLink && (key==='pads' || key==='swipeLook')) {
+    touchLink=false;
+    const url=new URL(location.href);
+    url.searchParams.delete('controls');
+    history.replaceState(history.state,'',url);
+    preferencesStore.set(key==='pads'?'swipeLook':'pads',true);
+  }
   if(key==='detail' && linkedDetail){
     linkedDetail=null;
     const url=new URL(location.href);

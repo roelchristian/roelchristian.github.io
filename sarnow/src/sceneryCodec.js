@@ -1,4 +1,4 @@
-// A software-only, page-local dictionary of exact 32-bit words. Every
+// A page-local dictionary of exact 32-bit words. Every
 // 192-vertex visibility run is independently readable. Treating both
 // attributes and coordinates as bits preserves NaNs, colour and flex tags.
 const run=192,page=3072,words=5;
@@ -67,4 +67,28 @@ export function readScenery(packed,start,end) {
     offset=first+((n+3)>>>2);
   }
   return scratch;
+}
+
+// WebGL keeps the estate packed until each block is ready for upload.
+// Decode into a single reusable staging area, preserving authored order.
+export function sealUploadPage({bytes,count}) {
+  return {encoded:packScenery(bytes),count};
+}
+export function uploadStaging(){
+  let buffer=new Uint8Array(0);
+  return data=>{
+    const size=data.count*20;
+    if(buffer.length<size) buffer=new Uint8Array(Math.max(55296*20,size));
+    let offset=0;
+    for(const {encoded,count} of data.pages()) {
+      for(let start=0;start<count;start+=run) {
+        const end=Math.min(start+run,count);
+        const source=readScenery(encoded,start,end);
+        buffer.set(source.bytes.subarray(start*20,end*20),offset);
+        offset+=(end-start)*20;
+      }
+    }
+    if(offset!==size) throw Error('Incomplete exterior vertex stream');
+    return {count:data.count,bytes:buffer.subarray(0,size),xyz:new Float32Array(buffer.buffer,0,size/4)};
+  };
 }
