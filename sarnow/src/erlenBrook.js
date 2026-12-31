@@ -100,6 +100,14 @@ export function buildBrookGarden(){
   const rng=randomStream(188541);
   poolWalk(brookWalks[1]);
   sill(rng);
+  // The shallow crescents leave a continuous reflection down the middle.
+  const fringe=randomStream(188543);
+  for(const [x,z] of [[-103,703],[-105,710],[-112,696],[-109,716],[-117,707]]){
+    for(let i=0;i<9;i++){
+      const a=x+.9*Math.sin(i*.39)+fringe()*.52,b=z+i*.32-1.2;
+      if(terrain(a,b)<-.09)lilies(a,b,fringe);
+    }
+  }
   for(const [x,z] of [[-115,701],[-116,704],[-114,708],[-105,705],[-105,699],[-109,712]]){
     for(let j=0;j<11;j++){
       const a=x+rng()*2.55-1.28,b=z+rng()*2.36-1.18;
