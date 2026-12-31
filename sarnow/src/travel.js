@@ -20,7 +20,7 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
-export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
+export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
   if(camera.stair) return;
   const riding=mounted && !survey && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
@@ -33,7 +33,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,quick,gall
   const steering=turn || (touch && guide && Math.abs(r)<.10*f ? 0 : r);
   if(riding && f>0) {
     // Give the horse time to lengthen its stride. Releasing movement still stops at once.
-    const gait=depth!==null?wadeSpeed:galloping?gallop:quick?canter:trot;
+    const gait=depth!==null?wadeSpeed:walking?shortStep:galloping?gallop:quick?canter:trot;
     const target=guide && !steering ? Math.min(gait,motion.cornerSpeed??Infinity) : gait;
     const start=motion.speed??0;
     const acceleration=galloping?10:22;
@@ -124,7 +124,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,quick,gall
   if(!riding || still) motion.phase=0;
   else {
     // 1.4, 1.9 and 2.2 strides per second at the three steady speeds.
-    const cycles=motion.wading?Math.min(1,actual/wadeSpeed):
+    const cycles=walking && !motion.wading ? .85*Math.min(1,actual/shortStep):motion.wading?Math.min(1,actual/wadeSpeed):
       1.4*trotWeight+1.9*longStride+.3*extension;
     motion.phase=((motion.phase??0)+cycles*dt*2*Math.PI)%(2*Math.PI);
   }

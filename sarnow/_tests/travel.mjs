@@ -52,6 +52,9 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
   pads.setVisible(true);
   pads.setMounted(true);
   pads.changeFootPace(-1);
+  assert.equal(nodes['#move span'].textContent,'Walk');
+  assert.equal(pads.read(.1).walking,true);
+  pads.changeFootPace(1);
   assert.equal(nodes['#move span'].textContent,'Trot');
   assert.equal(pads.read(.1).quick,false);
   hub.onclick();
@@ -68,6 +71,13 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
   delete globalThis.document;
 }
 const ride={mounted:true,f:1},fast={...ride,quick:true};
+{
+  const {camera,move}=trip(0,94);
+  move({...ride,walking:true},4);
+  const start=camera.z;
+  move({...ride,walking:true});
+  near(start-camera.z,1.8);
+}
 {
   const {camera,move,motion}=trip();
   move({mounted:true},1);

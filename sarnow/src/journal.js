@@ -88,6 +88,15 @@ function miniature(site) {
 export function openJournal(previous,resetInput) {
   const $=id=>document.getElementById(id);
   const dialog=$('journal'),grid=$('journal-grid'),entry=$('journal-entry');
+  const visit=document.createElement('button');
+  visit.id='journal-route';
+  entry.querySelector('p').after(visit);
+  visit.onclick=()=>{
+    if(!selected)return;
+    const {title:label,x,z}=selected;
+    dialog.close();
+    document.dispatchEvent(new CustomEvent('openplanner',{detail:{target:{label,x,z}}}));
+  };
   let selected;
   const store=journalCollection(previous,()=>localStorage,f=>{
     selected=f;
@@ -97,6 +106,8 @@ export function openJournal(previous,resetInput) {
   window.addEventListener('storage',e=>store.receive(e.key,e.newValue));
   function select(site) {
     selected=site;
+    visit.hidden=!site;
+    visit.textContent=t('Map')+' · '+t('Choose a destination');
     const picture=$('journal-picture');
     if(site) {
       const large=document.createElement('canvas');

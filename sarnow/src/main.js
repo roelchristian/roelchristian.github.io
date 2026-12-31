@@ -1,6 +1,7 @@
 import {setMarketDay} from './market.js';
 import {stationBlocked} from './stationPlan.js';
 import {walkingCamera} from './jozefWalk.js';
+import {setupJourney} from './journey.js';
 import {travelModes} from './travelModes.js';
 import {carriageControls} from './carriage.js';
 import {hillStops} from './hillWalk.js';
@@ -166,6 +167,10 @@ const coach=carriageControls(camera,ground,()=>settings.language,()=>{
 // Keep the chosen mode across destinations, suspending it in aerial views.
 const indoors=()=>!!camera.service||camera.inSee||camera.inPalace||camera.inChurch;
 const modes=travelModes(camera,coach,pads,ride,()=>({survey,indoors:indoors()}),resetInput);
+camera.travelPaces=()=>pads.paces();
+camera.travelWeather=()=>clock?.weather;
+camera.travelTouch=()=>touch;
+const journey=setupJourney(camera,coach,pads,modes,ride);
 function syncRide() {
   const afloat=!!camera.boat;
   camera.footOnly=undefined;
@@ -252,7 +257,7 @@ async function depart(move) {
 
 function go(i) {
   modes.close();
-  coach.exit();
+  document.dispatchEvent(new Event('endjourney'));
   iceUntil=0;
   resetInput();
   camera.gallery=false;
@@ -464,9 +469,14 @@ window.addEventListener('keydown',e=>{
   if(e.repeat) return;
   if(e.code==='Comma') {settingsButton.click();return;}
   if(e.code==='BracketLeft' || e.code==='BracketRight') {
-    pads.changeFootPace(e.code==='BracketLeft'?-1:1);
+    const delta=e.code==='BracketLeft'?-1:1;
+    if(camera.carriage) coach.changePace(delta);
+    else pads.changeFootPace(delta);
     return;
   }
+  if(e.code==='KeyU') {journey.toggleAuto();return;}
+  if(e.code==='KeyK') {journey.pause();return;}
+  if(e.code==='KeyL') {pads.recentre();return;}
   if(e.code==='KeyE' && !survey && !$('#use-telescope').hidden) {
     scope.enter();
     return;
@@ -480,7 +490,8 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyE' || e.code==='KeyX') {
     if(camera.boat || mooredBoat()) {
       if(e.code===(camera.boat?'KeyX':'KeyE')) useBoat();
-    } else if(e.code==='Key'+doorKey(churchDoor(camera,survey))) useDoor();
+    } else if(!door.hidden && e.code==='Key'+doorKey(churchDoor(camera,survey))) useDoor();
+    else if(e.code==='KeyE' && !survey) journey.interact();
   }
   if(e.code==='KeyB' && !bellButton.hidden) bellButton.click();
   if(e.code==='KeyR') ride?.click();
@@ -517,11 +528,26 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden) resetInput();});
 matchMedia('(orientation: landscape)').addEventListener('change',resetInput);
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
+// Limit acceleration at thresholds, tight bends and final approaches.
+// Each accelerated step still uses the normal collision and steering solver.
+function groundRate() {
+  const route=camera.mapRoute;
+  if(!route || indoors() || camera.stair || camera.water || !(route.rate>1)) return 1;
+  const [,b,c]=route.points;
+  if(!b) return 1;
+  const dx=b[0]-camera.x,dz=b[1]-camera.z,d=Math.hypot(dx,dz);
+  if(!c && d<12) return 1;
+  if(c && d<12) {
+    const x=c[0]-b[0],z=c[1]-b[1];
+    if(x*dx+z*dz<.92*d*Math.hypot(x,z)) return 1;
+  }
+  return Math.max(1,Math.min(8,Math.floor(route.rate)));
+}
 function step(dt,still) {
   motion.actualSpeed=0;
   if(journal.open || modes.open()) return;
   if(camera.stair) {
-    if(!dialog.open && !plan.open && !settingsDialog.open) {
+    if(!dialog.open && !plan.open && !settingsDialog.open && !camera.mapRoute?.paused) {
       const walk=camera.stair.tower?walkTower:camera.stair.chapel?walkLoftStair:walkStair;
       walk(camera,dt,eyeHeight(false),still);
       if(!camera.stair) {
@@ -541,7 +567,7 @@ function step(dt,still) {
   const r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
   if(camera.mapRoute?.auto && (camera.boat || camera.carriage)) camera.mapRoute.auto=false;
-  if(coach.step(dt,still,survey||indoors()||camera.boat,dialog.open||plan.open||settingsDialog.open,camera.carriage ? clock.weather : null)) return;
+  if(coach.step(dt,still,survey||indoors()||camera.boat,dialog.open||plan.open||settingsDialog.open,camera.carriage ? clock.weather : null,clamp(f,-1,1))) return;
   if(camera.boat) {
     const b=camera.boat, heading=b.yaw;
     const steer=r+pressed('ArrowRight')-pressed('ArrowLeft');
@@ -554,9 +580,34 @@ function step(dt,still) {
   }
   const wasInPalace=camera.inPalace;
   const paused=dialog.open || plan.open || settingsDialog.open || crossingMap || document.hidden;
-  const remaining=routeStep(camera,dt,f || r || turn || turned || survey,paused);
-  travel(camera,dt,{f:remaining?1:f,r,maxStep:remaining || Infinity,footPace:pad.footPace,quick:pad.quick,galloping:pad.galloping,touch,survey,mounted:camera.mounted,
-    still,followRoads:!remaining && settings.followRoads,turn:turn || turned},motion);
+  const route=camera.mapRoute;
+  const held=paused || route?.paused;
+  // Ignore a resting thumb. Pressing forward takes over the throttle while
+  // lateral movement deliberately leaves the line. Looking never steers it.
+  const manual=Math.hypot(f,r)>.14;
+  const guided=route && !held && !survey && route.points.length>1 &&
+    ((route.auto && !manual) || (f>.14 && Math.abs(r)<.30*f));
+  if(route && !held && (manual || survey)) route.auto=false;
+  if(route && manual && !guided && !held) route.heading=undefined;
+  const offset=guided?camera.yaw-(route.heading??camera.yaw):0;
+  if(guided) camera.yaw-=offset;
+  const count=guided?groundRate():1;
+  if(route) route.effectiveRate=count;
+  const options={footPace:pad.footPace,walking:pad.walking,quick:pad.quick,galloping:pad.galloping,
+    touch,survey,mounted:camera.mounted,still,followRoads:!guided && settings.followRoads,turn:turn || turned};
+  for(let i=0;i<count;i++) {
+    const remaining=guided?routeStep(camera,dt,false,false,true):0;
+    options.f=guided?(remaining?(route.auto?1:f):0):held || (route && !manual)?0:f;
+    options.r=guided || held || (route && !manual)?0:r;
+    options.maxStep=remaining || Infinity;
+    travel(camera,dt,options,motion);
+    if(camera.stair || !!camera.inPalace!==!!wasInPalace || route?.points.length<2) break;
+  }
+  if(guided) {
+    route.heading=camera.yaw;
+    camera.yaw+=offset;
+  }
+  if(route?.via==='dismount' && route.points.length===1 && camera.mounted && !held) ride.click();
   turned=false;
   updateDoor(camera.inPalace!==wasInPalace);
   updateBoatAction();
@@ -1094,7 +1145,12 @@ async function openTour(recovery,webgl,progress,recover) {
       requestAnimationFrame(frame);
       return;
     }
-    const minutes=clock.tick(camera.carriage && (modes.open() || journal.open)?0:camera.carriage?.rate);
+    journey.tick();
+    const travelling=camera.carriage || camera.mapRoute;
+    const held=travelling && (travelling.paused || modes.open() || journal.open || plan.open ||
+      dialog.open || settingsDialog.open || scope.active || crossingMap);
+    const rate=held?0:camera.carriage?.rate??(camera.mapRoute && !camera.boat?(camera.mapRoute.effectiveRate??1):undefined);
+    const minutes=clock.tick(rate);
     if(sunDay!==clock.day) {
       daylightHours=sunPath(sunDay=clock.day);
       setMarketDay(clock.day,camera);
@@ -1124,7 +1180,7 @@ async function openTour(recovery,webgl,progress,recover) {
         const scale=softwareDensity(view,.68,now);
         if(scale!==renderScale) resize(scale);
       }
-      const frame=followJozef(view,dt,settings.thirdPerson && !software && !survey && !scope.active,still);
+      const frame=followJozef(view,dt*(rate||1),settings.thirdPerson && !software && !survey && !scope.active,still);
       ready=render(frame,still?0:now*.001,still,minutes,clock.running,clock.weather);
     } catch(error) {
       if(!(error instanceof GraphicsError) && !webgl?.isContextLost()) throw error;

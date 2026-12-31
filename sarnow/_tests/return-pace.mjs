@@ -20,7 +20,7 @@ function node(key) {
   return nodes.get(key);
 }
 node('#render-stats').children=Array.from({length:4},element);
-globalThis.document={body:element(),documentElement:element(),addEventListener(){},
+globalThis.document={dispatchEvent(){},body:element(),documentElement:element(),addEventListener(){},
   querySelector:node,createElement:element,getElementById:id=>node('#'+id)};
 globalThis.window={addEventListener(name,cb){events[name]=cb;}};
 globalThis.matchMedia=()=>({matches:false,addEventListener(){}});
@@ -28,6 +28,7 @@ globalThis.location={href:'https://example.org/sarnow/?view=court&retry=1',pathn
 Object.defineProperty(globalThis,'sessionStorage',{value:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
 globalThis.setInterval=globalThis.setTimeout=()=>{};
 const stubs={
+  'journey.js':'export const setupJourney=()=>({})',
   'map.js':'export const estateMap=()=>({setMinimap(){},browse(){},restore(){},snapshot(){}})',
   'journal.js':'export const openJournal=()=>({snapshot(){}})',
   'settings.js':'export const createSettings=()=>()=>{}'
@@ -49,7 +50,7 @@ const app=await load(),ride=node('#ride-toggle'),hub=node('#move .hub');
 const court=views.findIndex(v=>v.label==='Court');
 const sites=[...thresholds,...serviceDoors,...seeDoors,latin,greek,funeral,...chapelDoors];
 for(const site of sites) for(const mounted of [false,true]) {
-  for(let speed=0;speed<(mounted?3:5);speed++) {
+  for(let speed=0;speed<(mounted?4:5);speed++) {
     app.go(court);
     const c=app.camera;
     if(c.mounted!==mounted) ride.click();
@@ -200,3 +201,33 @@ assert.equal(walking.pads.read(.01).y,1);
 move.onlostpointercapture(finger(8));
 assert.equal(walking.pads.read(.01).y,0);
 assert.equal(knob.style.transform,'');
+
+// Swipe while following a journey, recentre and take over with the left thumb.
+walking.go(court);
+camera.yaw=0;
+const route=camera.mapRoute={mode:'walk',auto:true,points:[[0,-62],[0,-90]]};
+walking.step(.05,false);
+world.onpointerdown(finger(9,200,200));
+world.onpointermove(finger(9,360,200));
+world.onpointerup(finger(9));
+const gaze=camera.yaw;
+assert.ok(gaze>.1);
+walking.step(.05,false);
+assert.ok(route.auto && camera.z< -62);
+assert.equal(camera.x,0);
+assert.equal(camera.yaw,gaze);
+walking.pads.recentre();
+assert.equal(camera.yaw,0);
+route.paused=true;
+const halted=camera.z;
+walking.step(.05,false);
+assert.equal(camera.z,halted);
+route.paused=false;
+move.onpointerdown(finger(10,75,20));
+walking.step(.05,false);
+assert.equal(route.auto,false);
+assert.ok(camera.z<halted);
+move.onpointerup(finger(10));
+const released=camera.z;
+walking.step(.05,false);
+assert.equal(camera.z,released);

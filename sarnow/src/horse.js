@@ -10,7 +10,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint; // palette index, occlusion, surface
 layout(location=3) in vec4 detail; // ear weight, hair weight, texture coordinates
 uniform vec3 palette[14];
-uniform vec2 heading, tilt, swing, wind;
+uniform vec2 gaze, heading, tilt, swing, wind;
 uniform float flick;
 uniform vec3 carriage;
 out vec3 pos, n, coat, local;
@@ -35,9 +35,11 @@ void main(){
   float weight=smoothstep(.13,1.19,p.z);
   p.xy+=weight*(swing+vec2(.18*flick,-.06*abs(flick)));
   p.z+=weight*(.36*swing.y+.012*wind.x);
+  pos=eye+world(p);
+  // Rotate the horse into view space after computing world lighting.
+  p.xz=mat2(gaze.x,-gaze.y,gaze.y,gaze.x)*p.xz;
   float z=dot(p.zy,tilt);
   float y=dot(p.yz,tilt*vec2(1.,-1.));
-  pos=eye+world(p);
   n=world(normal);
   coat=palette[int(paint.x)]*paint.y;
   material=paint.z;
@@ -284,7 +286,7 @@ export function horse(gl,program,commands=gl) {
   let previous;
   const count=data.length/13;
   const basic=counts.basic;
-  return ({x,y,z,yaw,pitch,stride,pace,detailed,coat=COATS[0].id},fx,fy,origin,still,flick,lighting,seconds=0)=>{
+  return ({x,y,z,yaw,mapRoute,pitch,stride,pace,detailed,coat=COATS[0].id},fx,fy,origin,still,flick,lighting,seconds=0)=>{
     const movement=still?0:pace;
     const extension=Math.max(0,movement-2);
     const longStride=Math.min(1,Math.max(0,movement-1));
@@ -302,7 +304,9 @@ export function horse(gl,program,commands=gl) {
     gl.uniform3f(u.eye,x,y,z);
     gl.uniform3fv(u.shadowOrigin,origin);
     gl.uniform2f(u.lens,fx,fy);
-    gl.uniform2f(u.heading,Math.cos(yaw),Math.sin(yaw));
+    const bearing=mapRoute?.heading??yaw;
+    gl.uniform2f(u.heading,Math.cos(bearing),Math.sin(bearing));
+    gl.uniform2f(u.gaze,Math.cos(bearing-yaw),Math.sin(bearing-yaw));
     gl.uniform2f(u.tilt,Math.cos(pitch),Math.sin(pitch));
     gl.uniform1f(u.flick,still?0:flick);
     const fine=detailed && !still;

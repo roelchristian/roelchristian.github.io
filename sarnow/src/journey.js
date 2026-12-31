@@ -1,0 +1,188 @@
+import {t} from './i18n.js';
+import {stops,travelSpeed,reachableStop} from './planner.js';
+import {yardDoors} from './yardPlan.js';
+
+const send=(name,detail)=>document.dispatchEvent(new CustomEvent(name,{detail}));
+const listen=(name,fn)=>document.addEventListener(name,e=>fn(e.detail));
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const yards=yardDoors.filter(d=>['stable','coach','carriage'].includes(d.service));
+const byId=id=>document.getElementById(id);
+const write=(b,text)=>{if(b.textContent!==text)b.textContent=text;};
+const gaits=[['Stroll','Walk','Brisk','Jog','Run'],['Trot','Canter','Gallop','Walk']];
+
+// The destination survives the approach to a stop, the drive, a voluntary
+// break and the last walk. Only the current leg belongs to the map solver.
+export function setupJourney(camera,coach,pads,modes,ride) {
+  let trip=null,next=0,context='',lastRoute;
+  const dock=document.createElement('section'),prompt=document.createElement('button');
+  dock.id='journey'; dock.hidden=true;
+  prompt.id='journey-prompt'; prompt.className='context-action';prompt.hidden=true;
+  prompt.setAttribute('aria-keyshortcuts','E');
+  dock.innerHTML=`<button id="j-pause" aria-keyshortcuts="K"></button>
+    <button id="j-place"><strong></strong><small></small></button>
+    <button id="j-auto" aria-keyshortcuts="U"></button><button id="j-more" aria-expanded="false" aria-controls="j-tools">•••</button>
+    <div id="j-tools" hidden><button id="j-gait"></button><button id="j-rate"></button>
+    <button id="j-face"></button><button id="j-change"></button><button id="j-return"></button><button id="j-walk"></button><button id="j-end"></button></div>`;
+  document.body.append(dock,prompt);
+  const [hold,place,auto,more,gait,rate,face,change,back,walk,end]=dock.querySelectorAll('button');
+  const tools=byId('j-tools');
+  function expand(open){
+    tools.hidden=!open;
+    more.setAttribute('aria-expanded',String(open));
+  }
+  more.onclick=()=>expand(tools.hidden);
+  document.addEventListener('pointerdown',e=>{if(!tools.hidden&&!dock.contains(e.target))expand(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tools.hidden)expand(false);});
+  const route=(target,auto)=>send('routestart',{target,auto});
+  const mode=()=>camera.mounted?'horse':'foot';
+  function clear(){
+    trip=null;
+    coach.exit(false);
+    send('routeclear');
+    expand(false);
+    next=0;
+  }
+  function board(){
+    if(trip?.stage==='return' && coach.resume())return;
+    if(trip?.stage==='approach' && coach.departTo(trip.to,trip.auto))return;
+    coach.choose();
+  }
+  listen('beginjourney',detail=>{
+    clear();
+    const {target,mode,auto,from}=detail;
+    if(mode==='coach') {
+      trip={...detail,stage:'approach'};
+      if(coach.available() && distance(camera,stops[from])<26) board();
+      else route(stops[from],auto);
+    } else {
+      if(!!camera.mounted!==(mode==='horse') && !ride.disabled) ride.click();
+      route(target,auto);
+    }
+  });
+  listen('coachstart',({index,auto})=>{
+    if(!trip||trip.to!==index)trip={target:stops[index],to:index};
+    Object.assign(trip,{stage:'drive',auto});
+    send('routeclear');
+    expand(false);
+    next=0;
+  });
+  listen('coachend',({arrived,auto,discard})=>{
+    if(discard){trip=null;return;}
+    if(!trip)return;
+    if(!arrived){trip.stage='break';trip.auto=auto;next=0;return;}
+    const target=trip.target;
+    trip=null;
+    if(!target.carriageStop && (target.inPalace || distance(camera,target)>2)) route(target,auto);
+  });
+  listen('sarnowcarriagearrival',board);
+  listen('endjourney',clear);
+  listen('togglejourney',toggleAuto);
+  listen('routearrival',()=>{next=0;});
+  function toggleAuto(){
+    const c=camera.carriage,r=camera.mapRoute;
+    if(c)coach.setAuto(!c.auto);
+    else if(r && r.via!=='bearing' && !camera.boat) route(r.target,!r.auto);
+    else return;
+    try {localStorage.setItem('sarnow.journey.auto',(c||camera.mapRoute)?.auto?'1':'0');}catch{}
+    next=0;
+  }
+  function pause(){
+    if(camera.carriage)coach.pause();
+    else if(camera.mapRoute) {
+      camera.mapRoute.paused=!camera.mapRoute.paused;
+      pads.clear();
+    }
+    next=0;
+  }
+  function localAction(){
+    if(camera.carriage || camera.boat || ride.disabled || camera.stair || camera.water ||
+      coach.choosing() || coach.available() || modes.open() || !byId('church-door').hidden)return '';
+    if(distance(camera,{x:88.48,z:-115.3})<10)return camera.mounted?'Dismount':'Mount';
+    for(const d of yards) if(distance(camera,d)<7 && (camera.x-d.x)*d.dx+(camera.z-d.z)*d.dz>0)
+      return camera.mounted?'Dismount':d.service==='coach'?'Request carriage':'Mount';
+    return '';
+  }
+  function interact(){
+    if(coach.interact())return true;
+    const act=localAction();
+    if(!act)return false;
+    if(act==='Request carriage'){
+      clear();
+      const i=reachableStop(camera);
+      if(i===0)coach.request();
+      route(stops[i],false);
+    }else ride.click();
+    return true;
+  }
+  prompt.onclick=interact;
+  hold.onclick=pause;
+  auto.onclick=toggleAuto;
+  place.onclick=()=>byId('minimap').click();
+  face.onclick=()=>{pads.recentre();expand(false);};
+  gait.onclick=()=>{expand(false);modes.toggle();};
+  rate.onclick=()=>{
+    const r=camera.mapRoute;
+    if(r)r.rate=r.rate===8?1:(r.rate||1)*2;
+    next=0;
+  };
+  change.onclick=()=>{expand(false);send('openplanner',{mode:trip?'coach':mode()});};
+  back.onclick=()=>{
+    expand(false);
+    const p=coach.parked();
+    if(!p||coach.resume())return;
+    trip.stage='return';
+    route({x:p.x,z:p.z,label:'Return to carriage',carriageStop:true},trip.auto);
+  };
+  walk.onclick=()=>{
+    const {target,auto}=trip;
+    clear();
+    if(camera.mounted)ride.click();
+    route({...target,carriageStop:false},auto);
+  };
+  end.onclick=clear;
+  function tick(){
+    const now=performance.now(),r=camera.mapRoute;
+    if(r===lastRoute && now<next)return;
+    lastRoute=r;next=now+200;
+    context=localAction();
+    prompt.hidden=!context;
+    if(context)write(prompt,t(context));
+    const resting=trip?.stage==='break';
+    const show=!!(r||resting)&&!camera.carriage&&!coach.choosing();
+    if(dock.hidden===show)dock.hidden=!show;
+    document.body.classList.toggle('journey-active',show);
+    document.body.classList.toggle('journey-auto',!!r?.auto&&!r.paused);
+    if(!show){expand(false);return;}
+    if(trip && r && trip.stage==='approach')trip.auto=r.auto;
+    const dest=trip?.target||r?.target;
+    if(!dest)return;
+    const metres=camera.journeyMetres||0;
+    const remaining=metres+(trip?.stage==='approach'?(trip.drive||0)+(trip.onward||0):0);
+    const seconds=metres/travelSpeed(camera,mode())+(trip?.stage==='approach'?
+      Math.max(0,trip.minutes*60-trip.approach/travelSpeed(camera,mode())):0);
+    const d=remaining>=1000?(remaining/1000).toLocaleString(document.documentElement.lang,{maximumFractionDigits:2})+' km':Math.ceil(remaining)+' m';
+    const info=resting?t('Return to carriage'):[r.target.carriageStop?t(r.target.label):'',d,'≈ '+Math.max(1,Math.ceil(seconds/60))+' min'].filter(Boolean).join(' · ');
+    write(place.firstElementChild,t(dest.label));
+    write(place.lastElementChild,info);
+    place.title=byId('route-status').textContent||t(dest.label);
+    hold.hidden=auto.hidden=rate.hidden=face.hidden=!r;
+    auto.hidden=!r || r.via==='bearing'||!!camera.boat;
+    hold.title=t(r?.paused?'Resume':'Pause');
+    hold.setAttribute('aria-label',hold.title);
+    hold.dataset.paused=String(!!r?.paused);
+    write(auto,t(r?.auto?'Automatic':'Own pace'));
+    auto.setAttribute('aria-pressed',String(!!r?.auto));
+    more.title=t('Journey options');more.setAttribute('aria-label',more.title);
+    write(rate,t('Journey speed')+' · '+(r?.rate||1)+'×');
+    const p=pads.paces();
+    write(gait,t(gaits[+!!camera.mounted][camera.mounted?p.horsePace:p.footPace]));
+    write(face,t('Face forwards'));
+    write(change,t('Change destination'));
+    back.hidden=!resting;
+    walk.hidden=!trip;
+    write(back,t('Return to carriage'));
+    write(walk,t('Continue on foot'));
+    write(end,t('End route'));
+  }
+  return {tick,pause,toggleAuto,interact};
+}

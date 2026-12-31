@@ -46,7 +46,11 @@ export const stages=[0,...stopZ.map(z=>chain[route.findIndex(p=>p[1]===z)])];
 export const carriageLength=stages[1],journeyLength=stages.at(-1);
 export const boardingRadius=26;
 
-const stops=stages.map(along);
+// The village inn is a request stop on the existing drive. Its ID is
+// appended so the six established stage IDs remain stable on the map.
+export const boardingPoints=[...stages,894];
+const stops=boardingPoints.map(along);
+const orderedStops=[...boardingPoints].sort((a,b)=>a-b);
 
 function along(s) {
   if(s<=0) return route[0];
@@ -65,16 +69,20 @@ export function carriagePoint(s,dir) {
   return {x,z,heading:Math.atan2(u-a,b-v)};
 }
 
-// Buttons name the next destination, so both directions fit on a phone.
+const prompts={
+  en:['Automatic','Own pace','Board carriage','Hold forward to proceed','More','Next stop','Continue to','Call carriage'],
+  pl:['Automatycznie','Własne tempo','Wsiądź do powozu','Przytrzymaj kierunek jazdy','Więcej','Następny postój','Jedź dalej do','Przywołaj powóz'],
+  de:['Automatisch','Eigenes Tempo','Einsteigen','Vorwärts gedrückt halten','Mehr','Nächster Halt','Weiter nach','Kutsche rufen']
+};
 const words={
-  en:{coach:'Carriage',close:'Close carriage destinations',paces:['Walk','Trot','Brisk trot'],to:['Carriage to the palace','Carriage to the monastery','To Lisznia','To Drohobycz outskirts','To the Rynek','To the station'],
-    stops:['Palace','St Elijah’s','Lisznia','Drohobycz outskirts','Rynek','Station'],
+  en:{coach:'Carriage',close:'Close carriage destinations',paces:['Walk','Trot','Brisk trot'],to:['Carriage to the palace','Carriage to the monastery','To Lisznia','To Drohobycz outskirts','To the Rynek','To the station','To the inn'],
+    stops:['Palace','St Elijah’s','Lisznia','Drohobycz outskirts','Rynek','Station','Inn'],
     pause:'Pause',resume:'Resume',alight:'Alight',time:'Time',speed:'Time multiplier'},
-  pl:{coach:'Powóz',close:'Zamknij wybór przystanku',paces:['Stęp','Kłus','Żwawy kłus'],to:['Powozem do pałacu','Powozem do klasztoru','Do Liszni','Na przedmieścia Drohobycza','Na Rynek','Na dworzec'],
-    stops:['Pałac','Klasztor św. Eliasza','Lisznia','Przedmieścia Drohobycza','Rynek','Dworzec'],
+  pl:{coach:'Powóz',close:'Zamknij wybór przystanku',paces:['Stęp','Kłus','Żwawy kłus'],to:['Powozem do pałacu','Powozem do klasztoru','Do Liszni','Na przedmieścia Drohobycza','Na Rynek','Na dworzec','Do karczmy'],
+    stops:['Pałac','Klasztor św. Eliasza','Lisznia','Przedmieścia Drohobycza','Rynek','Dworzec','Karczma'],
     pause:'Postój',resume:'Dalej',alight:'Wysiądź',time:'Czas',speed:'Mnożnik czasu'},
-  de:{coach:'Kutsche',close:'Zielauswahl schließen',paces:['Schritt','Trab','Flotter Trab'],to:['Kutsche zum Schloss','Kutsche zum Kloster','Nach Lisznia','Zum Stadtrand von Drohobycz','Zum Marktplatz','Zum Bahnhof'],
-    stops:['Schloss','Eliaskloster','Lisznia','Stadtrand Drohobycz','Marktplatz','Bahnhof'],
+  de:{coach:'Kutsche',close:'Zielauswahl schließen',paces:['Schritt','Trab','Flotter Trab'],to:['Kutsche zum Schloss','Kutsche zum Kloster','Nach Lisznia','Zum Stadtrand von Drohobycz','Zum Marktplatz','Zum Bahnhof','Zum Gasthaus'],
+    stops:['Schloss','Eliaskloster','Lisznia','Stadtrand Drohobycz','Marktplatz','Bahnhof','Gasthaus'],
     pause:'Halt',resume:'Weiter',alight:'Aussteigen',time:'Zeit',speed:'Zeitraffer'}
 };
 const rates=[1,3,8,16];
@@ -108,7 +116,7 @@ export function roadSpeed(load,pace,weather) {
   return Math.min(paces[pace]*effort,descent,corner,bridge?1.62:town?2.67:5.1)*grip;
 }
 
-function advance(c,seconds,ground,weather) {
+function advance(c,seconds,ground,weather,throttle=1) {
   // Check the next sixteen metres in one-metre steps. An approaching
   // bend can fall entirely between two widely spaced speed samples.
   // Reuse the longitudinal section as the team advances a metre.
@@ -136,7 +144,8 @@ function advance(c,seconds,ground,weather) {
       const limit=roadSpeed(c.section[i],c.pace,weather);
       goal=Math.min(goal,Math.sqrt(limit*limit+1.35*(i-1)));
     }
-    const v=Math.max(c.velocity-1.05*dt,Math.min(c.velocity+.55*dt,goal));
+    goal*=Math.max(0,throttle);
+    const v=Math.max(c.velocity-(throttle<0?2.3:1.05)*dt,Math.min(c.velocity+.55*dt,goal));
     const ds=Math.min(left,(v+c.velocity)*.5*dt);
     c.s=ds>=left?c.target:c.s+ds*c.dir;
     c.velocity=c.s===c.target?0:v;
@@ -146,133 +155,277 @@ function advance(c,seconds,ground,weather) {
   }
 }
 
+// The passenger chooses a terminus, not a succession of individual legs.
+// The team remains on the road when the passenger gets out for a walk.
 export function carriageControls(camera,ground,language,sync,optIn=false) {
   const panel=document.createElement('div');
   panel.className='context-action';
   panel.id='carriage';
   panel.setAttribute('role','group');
   panel.hidden=true;
-  const button=()=>{
+  const button=(name='')=>{
     const b=document.createElement('button');
+    b.className=name;
     b.type='button';
     panel.append(b);
     return b;
   };
   const distance=document.createElement('small');
   panel.append(distance);
-  const start=button(),pause=button(),speed=button(),leave=button(),onward=button();
-  const gaits=paces.map(()=>button());
-  start.className=onward.className='carriage-destination';
-  const close=button();
-  close.className='carriage-close';
+  const back=button('carriage-destination'),pauseButton=button('coach-pause'),speed=button('coach-speed'),leave=button('coach-alight'),onward=button('carriage-destination');
+  const gaits=optIn?[]:paces.map((_,i)=>{
+    const b=button();
+    b.onclick=()=>changePace(i-pace);
+    return b;
+  });
+  const gait=button('coach-gait'),mode=button('coach-mode'),more=button('coach-more'),next=button('coach-next');
+  const rejoin=button('carriage-destination');
+  const places=boardingPoints.map((_,i)=>{
+    const b=button('carriage-destination');
+    b.onclick=()=>departTo(i,automatic,true);
+    return b;
+  });
+  const close=button('carriage-close');
   close.textContent='×';
   close.onclick=cancel;
   panel.onkeydown=e=>{
     if(e.key==='Escape' && choosing()) cancel();
   };
-  let pace=1;
-  gaits.forEach((b,i)=>b.onclick=()=>{
-    pace=i;
-    if(camera.carriage) camera.carriage.pace=i;
-    labels();
-  });
   document.body.append(panel);
-  let stop=0,choice=0,last='',lastDist='',blocked=false;
-  // A destination choice belongs to one particular stop. Do not carry it
-  // through a map jump, a change of travel mode or an excursion on foot.
-  const nearby=()=>blocked||camera.carriage?-1:
-    stops.findIndex(([x,z])=>(camera.x-x)**2+(camera.z-z)**2<boardingRadius**2);
-  const available=()=>nearby()>=0;
+  const board=document.createElement('button');
+  board.id='coach-board';
+  board.className='context-action';
+  board.setAttribute('aria-keyshortcuts','E');
+  board.hidden=true;
+  board.onclick=()=>canResume()?resume():choose();
+  document.body.append(board);
+  const pref='sarnow.coach.v1';
+  let pace=1,automatic=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(pref));
+    if(typeof saved?.auto==='boolean') automatic=saved.auto;
+    if(Number.isInteger(saved?.pace) && paces[saved.pace]) pace=saved.pace;
+  } catch {}
+  function remember(){
+    try {localStorage.setItem(pref,JSON.stringify({pace,auto:automatic}));} catch {}
+  }
+  let stop=-1,choice=0,last='',blocked=false,expanded=false,parking=null,drawnAt=0,summon=null;
+  const near=(x,z)=>(camera.x-x)**2+(camera.z-z)**2<boardingRadius**2;
+  const locked=()=>blocked||camera.carriage||camera.stair||camera.water||camera.footOnly;
+  const nearby=()=>locked()?-1:stops.findIndex(([x,z])=>near(x,z));
+  const canResume=()=>!!(parking&&!locked()&&near(parking.x,parking.z));
+  const available=()=>nearby()>=0||canResume();
   const choosing=()=>!camera.carriage&&!panel.hidden;
   function choose() {
-    const i=nearby();
-    if(i<0) return false;
-    stop=i;
+    if(!available()) return false;
+    stop=nearby();
+    board.hidden=true;
     labels();
     panel.hidden=false;
-    start.focus?.({preventScroll:true});
+    (canResume()?rejoin:back)?.focus?.({preventScroll:true});
     return true;
   }
   function cancel() {
     if(choosing()) panel.hidden=true;
   }
-  function labels() {
-    const c=camera.carriage, lang=language();
-    const key=[lang,stop,choice,pace,!!c,c?.paused].join('/');
+  const local=()=>words[language()]??words.en;
+  const copy=()=>prompts[language()]??prompts.en;
+  function labels(){
+    const c=camera.carriage;
+    const key=[language(),stop,choice,pace,!!c,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
     if(last===key) return;
     last=key;
-    const w=words[lang]??words.en;
-    panel.className='context-action'+(c?' driving':optIn?' choosing':'');
-    panel.setAttribute('aria-label',c?w.coach+' · '+w.to[stop+c.dir]:w.coach);
-    close.hidden=!!c||!optIn;
+    const w=local(),p=copy();
+    panel.className='context-action '+(c?'driving':'choosing');
+    panel.setAttribute('aria-label',c?w.coach+' · '+w.to[c.index]:w.coach);
+    close.hidden=!!c;
     close.title=w.close;
     close.setAttribute('aria-label',w.close);
+    rejoin.hidden=!!c||!canResume();
+    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+w.stops[parking.index];
+    // Keep the two nearest connections first, with through destinations below.
+    const previous=stop===0?1:stop===6?0:stop-1,following=stop===6?1:stop===0||stop===5?-1:stop+1;
+    for(const [b,i] of [[back,previous],[onward,following]]){
+      b.hidden=!!c||stop<0||!w.stops[i];
+      b.textContent=(optIn?w.stops[i]:w.to[i])||'';
+      b.onclick=()=>{if(!b.hidden&&nearby()===stop) departTo(i,automatic,true);};
+    }
     gaits.forEach((b,i)=>{
       b.hidden=!c;
       b.textContent=w.paces[i];
       b.setAttribute('aria-pressed',String(i===pace));
     });
-    for(const [b,index] of [[start,stop===0?1:stop-1],[onward,stop+1]]) {
-      b.hidden=!!c||(b===onward && (stop===0||stop===stages.length-1));
-      if(!b.hidden) {
-        b.textContent=optIn?w.stops[index]:w.to[index];
-        b.title=w.to[index];
-        b.setAttribute('aria-label',optIn?w.stops[index]+' · '+w.to[index]:w.to[index]);
-      }
-    }
-    distance.hidden=pause.hidden=speed.hidden=leave.hidden=!c;
-    pause.textContent=c?.paused?w.resume:w.pause;
-    speed.textContent=w.time+' '+rates[choice]+'×';
-    speed.setAttribute('aria-label',w.speed+" "+rates[choice]+"×");
+    places.forEach((b,i)=>{
+      b.hidden=!!c||i===stop||i===previous||i===following||stop<0;
+      b.textContent=optIn?w.stops[i]:w.to[i];
+      b.title=w.to[i];
+    });
+    distance.hidden=pauseButton.hidden=more.hidden=gait.hidden=!c;
+    speed.hidden=leave.hidden=!c||(optIn&&!expanded);
+    next.hidden=!c||!expanded;
+    if(!optIn) gait.hidden=more.hidden=true;
+    pauseButton.setAttribute('data-paused',String(!!c?.paused));
+    pauseButton.title=c?.paused?w.resume:w.pause;
+    pauseButton.setAttribute('aria-label',pauseButton.title);
+    gait.textContent=w.paces[pace];
+    if(c) c.paceLabel=gait.textContent;
+    mode.textContent=p[automatic?0:1];
+    mode.setAttribute('aria-pressed',String(automatic));
+    more.textContent=expanded?'−':'…';
+    more.setAttribute('aria-label',p[4]);
+    more.setAttribute('aria-expanded',String(expanded));
+    speed.textContent=rates[choice]+'×';
+    speed.setAttribute('aria-label',w.speed+' '+rates[choice]+'×');
     leave.textContent=w.alight;
+    next.textContent=p[5];
+    drawnAt=0;
   }
-  function exit() {
+  function exit(retain=true,arrived=false){
     panel.hidden=true;
-    if(!camera.carriage) return;
+    if(!retain) {parking=null;summon=null;camera.waitingCoach=null;}
+    const c=camera.carriage;
+    if(!c) return;
+    const {s,index,auto,dir,heading}=c;
+    parking=arrived||!retain?null:{s,index,auto,dir,heading,x:camera.x,z:camera.z};
     camera.carriage=null;
     panel.className='context-action';
     camera.y=ground(camera.x,camera.z)+1.69;
     sync();
+    document.dispatchEvent?.(new CustomEvent('coachend',{detail:{arrived,index,auto,discard:!retain}}));
   }
-  start.onclick=()=>depart(stop===0?1:-1);
-  onward.onclick=()=>depart(1);
-  function depart(direction){
-    if(!choosing()||nearby()!==stop) return;
-    const s=stages[stop],target=stages[stop+direction];
-    if(target===undefined)return;
-    camera.carriage={s,pace,velocity:0,target,dir:direction,heading:carriagePoint(s,direction).heading,phase:0,slope:0,rate:rates[choice],paused:false};
+  function boardAt(s,index,auto,resumed){
+    const target=boardingPoints[index];
+    if(!Number.isInteger(index)||target===undefined||s===target) return false;
+    const dir=Math.sign(target-s);
+    automatic=auto;
+    expanded=false;
+    parking=null;
+    summon=null;
+    camera.waitingCoach=null;
+    board.hidden=true;
+    camera.carriage={s,origin:s,index,auto,pace,velocity:0,target,dir,heading:carriagePoint(s,dir).heading,
+      phase:0,slope:0,rate:auto?rates[choice]:1,paused:false,cyclePace:()=>changePace(1)};
     camera.yaw=camera.carriage.heading;
     camera.pitch=-.22;
     camera.stride=camera.wake=camera.pace=0;
     sync();
+    panel.hidden=false;
+    last='';
     step(0,true,false,false);
-    if(optIn) pause.focus?.({preventScroll:true});
-  };
-  pause.onclick=()=>{
-    const c=camera.carriage;
-    c.paused=!c.paused;
-    c.rate=c.paused?0:rates[choice];
+    remember();
+    document.dispatchEvent?.(new CustomEvent('coachstart',{detail:{index,auto,resumed}}));
+    return true;
+  }
+  function departTo(index,auto=automatic,connections=false){
+    stop=nearby();
+    if(stop<0||!boardAt(boardingPoints[stop],index,auto,false)) return false;
+    camera.carriage.connections=connections;
+    return true;
+  }
+  function resume(){
+    return canResume()&&boardAt(parking.s,parking.index,parking.auto,true);
+  }
+  function interact(){
+    if(camera.carriage) {exit();return true;}
+    if(canResume()) return resume();
+    return choose();
+  }
+  function changePace(delta) {
+    pace=(pace+delta+paces.length)%paces.length;
+    if(camera.carriage) camera.carriage.pace=pace;
+    remember();
     labels();
-  };
+  }
+  function pause(){
+    const c=camera.carriage;
+    if(!c) return;
+    c.paused=!c.paused;
+    c.rate=c.paused?0:c.auto?rates[choice]:1;
+    labels();
+  }
+  function setAuto(auto){
+    automatic=!!auto;
+    if(camera.carriage) camera.carriage.auto=automatic;
+    else if(canResume()) parking.auto=automatic;
+    remember();
+    labels();
+  }
+  pauseButton.onclick=pause;
+  gait.onclick=()=>changePace(1);
+  more.onclick=()=>{expanded=!expanded;labels();};
+  mode.onclick=()=>setAuto(!automatic);
   speed.onclick=()=>{
     choice=(choice+1)%rates.length;
-    if(!camera.carriage.paused) camera.carriage.rate=rates[choice];
     labels();
   };
-  leave.onclick=exit;
-  function step(dt,still,unavailable,held,weather) {
+  leave.onclick=()=>exit();
+  rejoin.onclick=resume;
+  next.onclick=()=>{
+    const c=camera.carriage;
+    // Keep the original terminus and bring the team to rest at the next stop.
+    const ahead=orderedStops.filter(s=>(s-c.s)*c.dir>0);
+    c.target=c.dir>0?ahead[0]:ahead.at(-1);
+    expanded=false;
+    labels();
+  };
+  function request(){
+    if(camera.carriage) return false;
+    parking=null;
+    summon={s:65,target:0,dir:-1,velocity:0,pace:1,phase:0};
+    return true;
+  }
+  function waiting(dt,held,weather){
+    if(summon&&!held){
+      advance(summon,dt,ground,weather);
+      if(summon.s===0) summon=null;
+    }
+    const i=nearby(),resumeHere=canResume();
+    if(!optIn&&i>=0&&!choosing()) choose();
+    if(choosing()&&((stop!==i)||(i===-1&&!resumeHere))) cancel();
+    if(choosing()) labels();
+    const prompt=!held&&!choosing()&&!camera.mapRoute&&(i>=0||resumeHere)&&!(i===0&&summon);
+    if(board.hidden===prompt) board.hidden=!prompt;
+    if(prompt) {
+      const text=resumeHere?copy()[6]+' · '+local().stops[parking.index]:copy()[2];
+      if(board.textContent!==text) board.textContent=text;
+    }
+    if(locked()) {camera.waitingCoach=null;return;}
+    // Draw only the nearest team, using the same VAO as the moving coach.
+    let nearest=90**2,s,dir;
+    const consider=(x,z,u,d)=>{
+      const r=(camera.x-x)**2+(camera.z-z)**2;
+      if(r<nearest){nearest=r;s=u;dir=d;}
+    };
+    if(parking) consider(parking.x,parking.z,parking.s,parking.dir);
+    if(summon) consider(...along(summon.s),summon.s,-1);
+    for(let j=0;j<stops.length;j++){
+      if(j===0&&summon || parking&&Math.abs(parking.s-boardingPoints[j])<boardingRadius) continue;
+      consider(...stops[j],boardingPoints[j],j===stages.length-1?-1:1);
+    }
+    if(s===undefined){camera.waitingCoach=null;return;}
+    const moving=summon&&s===summon.s;
+    const key=s+':'+dir;
+    if(camera.waitingCoach?.key!==key){
+      const pos=carriagePoint(s,dir);
+      pos.x+=Math.cos(pos.heading)*1.6;
+      pos.z+=Math.sin(pos.heading)*1.6;
+      camera.waitingCoach={...pos,key,y:ground(pos.x,pos.z),slope:roadLoad(s,dir,ground).grade,
+        velocity:moving?summon.velocity:0,phase:moving?summon.phase:0,wheel:moving?65-s:0,motion:moving?Math.min(1,summon.velocity/1.5):0,bob:0};
+    }
+  }
+  function step(dt,still,unavailable,held,weather,forward=0) {
     const c=camera.carriage;
     blocked=unavailable;
     if(!c) {
-      if(optIn && panel.hidden) return false;
-      const i=nearby(),show=i>=0 && (!optIn||stop===i);
-      stop=i;
-      if(panel.hidden===show) panel.hidden=!show;
-      if(show) labels();
+      waiting(dt,held,weather);
       return false;
     }
-    c.rate=c.paused||held?0:rates[choice];
-    advance(c,dt*c.rate,ground,weather);
+    if(!c.paused&&!held&&c.auto&&Math.abs(forward)>.24) setAuto(false);
+    const left=Math.abs(c.target-c.s);
+    const limit=!optIn?16:left<12?1:left<45||c.load?.bridge||Math.abs(c.load?.bend)>.28?3:c.load?.town?8:16;
+    c.rate=c.paused||held?0:Math.min(limit,rates[choice]);
+    advance(c,dt*c.rate,ground,weather,c.auto?1:Math.abs(forward)<.09?0:Math.min(1,forward));
+    if(!c.auto&&!c.velocity&&forward<=.09&&!c.paused&&!held) c.rate=1;
     const {x,z,heading}=carriagePoint(c.s,c.dir);
     camera.yaw+=wrap(heading-c.heading);
     c.heading=heading;
@@ -282,24 +435,46 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const oldSlope=c.slope;
     c.slope=(ground(...along(c.s+c.dir*3))-ground(...along(c.s-c.dir)))/4;
     if(!still) camera.pitch+=.68*(Math.atan(c.slope)-Math.atan(oldSlope));
-    c.wheel=Math.abs(c.s-stages[stop]);
+    c.wheel=Math.abs(c.s-c.origin);
     c.motion=still?0:Math.min(1,c.velocity/1.5);
     c.bob=c.motion*(.011*Math.sin(c.phase*2)+.006*Math.sin(c.wheel*3.7));
     camera.y=base+2.34+c.bob;
-    const left=Math.abs(c.target-c.s);
-    const d=left>=1000?(left/1000).toFixed(2)+' km':Math.ceil(left)+' m';
-    const grade=Math.round(c.load.grade*100);
-    const lang=language(),separator=lang==='de'||lang==='pl'?',':'.';
-    const readout=(d+'  ·  '+(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h  ·  '+(grade>0?'+':'')+grade+'%').replaceAll('.',separator);
-    if(readout!==lastDist) distance.textContent=lastDist=readout;
     labels();
-    if(c.target===c.s) {
+    drawnAt-=dt;
+    if(drawnAt<=0){
+      drawnAt=.22;
+      const remaining=Math.abs(c.target-c.s);
+      const d=remaining>=1000?(remaining/1000).toFixed(2)+' km':Math.ceil(remaining)+' m';
+      const grade=Math.round(c.load.grade*100);
+      const separator=['de','pl'].includes(language())?',':'.';
+      // Spread grade samples over several frames instead of extrapolating
+      // a single sharp bend to the entire distance to the terminus.
+      if(!c.profile||c.until!==c.target){
+        c.profile=[];
+        c.until=c.target;
+        c.interval=Math.max(1,Math.abs(c.target-c.origin)/64);
+      }
+      const profile=c.profile;
+      for(let j=0;j<6&&profile.length<64;j++){
+        profile.push(roadLoad(c.origin+c.dir*(profile.length+.5)*c.interval,c.dir,ground));
+      }
+      const first=Math.floor(c.wheel/c.interval);
+      let seconds=0;
+      for(let i=first;i<profile.length;i++)seconds+=1/roadSpeed(profile[i],c.pace,weather);
+      const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
+      const name=local().stops[boardingPoints.indexOf(c.target)];
+      const detail=expanded||!optIn?[(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h',(grade>0?'+':'')+grade+'%']:
+        !c.auto&&!c.paused&&!c.velocity?[copy()[3]]:[minutes+' min'];
+      const readout=name+' · '+[d,...detail].join(' · ').replaceAll('.',separator);
+      if(distance.textContent!==readout) distance.textContent=readout;
+    }
+    if(c.target===c.s){
       camera.yaw=c.target===0?Math.PI:c.target===journeyLength?0:-Math.PI/2;
       camera.pitch=c.target===journeyLength?.135:c.target===stages[4]?.29:.045;
-      exit();
-      if(optIn) choose();
+      exit(true,c.target===boardingPoints[c.index]);
+      if(c.connections&&optIn&&c.target===boardingPoints[c.index]) choose();
     }
     return true;
   }
-  return {step,exit,choose,available,choosing,cancel};
+  return {step,exit,choose,available,choosing,cancel,departTo,interact,changePace,setAuto,pause,request,resume,parked:()=>parking};
 }

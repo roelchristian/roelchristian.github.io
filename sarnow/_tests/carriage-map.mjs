@@ -34,7 +34,7 @@ test('the carriage selector routes to each boarding point without changing the t
   }
 });
 
-test('switching to horseback stops automatic movement and boarding clears old directions',()=>{
+test('switching to horseback preserves automatic navigation and boarding clears old directions',()=>{
   const camera={...carriagePoint(90,1),mounted:false};
   const events=new EventTarget(),status={},stop={};
   const nav=navigation(camera,status,stop,events);
@@ -42,9 +42,10 @@ test('switching to horseback stops automatic movement and boarding clears old di
   assert.equal(camera.mapRoute.auto,true);
   camera.mounted=true;
   assert.equal(routeStep(camera,.1,false,false),0);
-  assert.equal(camera.mapRoute.auto,false);
+  assert.equal(camera.mapRoute.auto,true);
   nav.refresh();
   assert.equal(camera.mapRoute.mode,'ride');
+  assert.equal(camera.mapRoute.auto,true);
   camera.carriage={};
   nav.refresh();
   assert.equal(camera.mapRoute,null);

@@ -20,7 +20,7 @@ test('travel menu switches in place, exposes only applicable paces and routes to
   });
   t.after(()=>{setLanguage('en');globalThis.document=previous});
   let routes=0,atStop=false,chosen=false;
-  doc.addEventListener('sarnowcarriagestop',()=>routes++);
+  doc.addEventListener('openplanner',e=>{assert.equal(e.detail.mode,'coach');routes++});
   const camera={...carriagePoint(stages[1]-100,1),mounted:false};
   const ride={click(){camera.mounted=!camera.mounted}};
   const state={footPace:1,horsePace:0};
@@ -37,14 +37,14 @@ test('travel menu switches in place, exposes only applicable paces and routes to
   open();horse.click();
   assert.equal(camera.mounted,true);
   open();
-  assert.deepEqual(bar.children.filter(b=>!b.hidden).map(b=>b.textContent),['Trot','Canter','Gallop']);
-  bar.children[1].click();
+  assert.deepEqual(bar.children.filter(b=>!b.hidden).map(b=>b.textContent),['Walk','Trot','Canter','Gallop']);
+  bar.children[0].click();assert.equal(state.horsePace,3);open();bar.children[2].click();
   assert.deepEqual(state,{footPace:2,horsePace:1});
   open();get('travel-coach').click();
   assert.equal(routes,1);
   assert.equal(chosen,false);
   atStop=true;
-  doc.dispatchEvent(new Event('sarnowcarriagearrival'));
+  open();get('travel-coach').click();
   assert.equal(chosen,true);
   camera.carriage={};camera.mounted=false;
   open();

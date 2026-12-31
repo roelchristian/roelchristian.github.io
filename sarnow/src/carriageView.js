@@ -142,9 +142,38 @@ void main(){
   float diffuse=max(dot(n,sun),0.);
   color=vec4(colour*((vec3(.603,.676,.77)+.092*n.y)*ambientTint+beam*diffuse),1.);
 }`;
+// The driver occupies the viewer’s place on the box while the coach
+// is waiting or approaching. Append once and omit this range from the seat.
+function coachman() {
+  const coat=0x243331,boots=0x251e1c,hat=0x242525,skin=0xb17e59;
+  surface(0);
+  ring(0,1.405,-.105,.228,.24,.175,coat,14,.73);
+  ring(0,1.645,-.105,.175,.335,.241,coat,14,.72);
+  ring(0,1.98,-.105,.24,.09,.094,coat,14,.72);
+  ring(0,2.04,-.105,.102,.058,.095,0xd5ccba);
+  ring(0,2.085,-.09,.074,.13,.108,skin,12,1.13);
+  ring(0,2.215,-.09,.108,.078,.085,skin,12,1.13);
+  ring(0,2.263,-.105,.166,.017,.165,hat,16,1.13);
+  ring(0,2.28,-.105,.114,.126,.12,hat,16,1.1);
+  ring(0,2.282,-.105,.116,.026,.118,0x413d38,16,1.1);
+  for(const side of [-1,1]){
+    const x=side*.14;
+    strap([x,1.49,-.12],[x,1.43,.31],.155,coat);
+    ring(x,1.025,.32,.067,.415,.082,boots,10);
+    box(x,1,.39,.145,.09,.282,boots);
+    const elbow=[side*.265,1.704,-.05],hand=[side*.22,1.69,.19];
+    strap([side*.184,1.967,-.10],elbow,.135,coat);
+    strap(elbow,hand,.104,coat);
+    ring(...hand,.056,.065,.047,leather,8);
+  }
+}
 export function carriageView(gl,program,commands,build=buildCoach) {
   const {p,u}=program(vertex,fragment);
-  const {data}=localMesh(build),count=data.count;
+  let seatedCount;
+  const {data}=localMesh(build,vertices=>{
+    seatedCount=vertices.count;
+    if(build===buildCoach)coachman();
+  }),count=data.count;
   const vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
@@ -153,8 +182,8 @@ export function carriageView(gl,program,commands,build=buildCoach) {
   gl.vertexAttribPointer(1,3,gl.BYTE,true,20,12);
   gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   for(let i=0;i<3;i++) gl.enableVertexAttribArray(i);
-  return ({carriage,yaw,pitch,x,y,z},fx,fy,lighting,cart)=>{
-    const c=cart??carriage;
+  return ({carriage,waitingCoach,yaw,pitch,x,y,z},fx,fy,lighting,cart)=>{
+    const c=cart??carriage??waitingCoach;
     const a=yaw-c.heading;
     gl.useProgram(p);
     lighting(u);
@@ -166,7 +195,7 @@ export function carriageView(gl,program,commands,build=buildCoach) {
     gl.uniform1f(u.wheel,c.wheel??0);
     gl.uniform1f(u.motion,cart?1:c.motion);
     gl.uniform1f(u.trot,cart?1:Math.max(0,Math.min(1,(c.velocity-1.7)/1.4)));
-    if(cart){
+    if(cart||!carriage){
       const dx=c.x-x,dz=c.z-z,cs=Math.cos(c.heading),sn=Math.sin(c.heading);
       gl.uniform3f(u.origin,dx*cs+dz*sn,c.y-y,dx*sn-dz*cs);
     } else gl.uniform3f(u.origin,0,-2.34,0);
@@ -174,7 +203,7 @@ export function carriageView(gl,program,commands,build=buildCoach) {
     gl.uniform1f(u.slope,c.slope);
     gl.uniform1f(u.bob,c.bob);
     gl.bindVertexArray(vao);
-    commands.drawArrays(gl.TRIANGLES,0,count);
+    commands.drawArrays(gl.TRIANGLES,0,carriage&&!cart?seatedCount:count);
     gl.bindVertexArray(null);
   };
 }

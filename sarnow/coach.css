@@ -1,0 +1,51 @@
+/* During a carriage journey the left thumb signals the driver. */
+body.mobile-nav:has(#carriage.driving) #move { display:block }
+body:has(#carriage.driving) #move span { visibility:hidden }
+body:has(#carriage.driving) #move .hub svg { display:none }
+body:has(#carriage.driving) #move .hub::before { content:'↕'; font-size:22px; color:white }
+#carriage [hidden],#carriage.choosing [hidden].carriage-destination { display:none!important }
+#carriage.choosing { max-height:min(410px,70dvh); overflow:auto; overscroll-behavior:contain }
+#carriage.choosing button[aria-pressed] { grid-column:1; color:var(--teal); background:var(--mint) }
+#carriage.driving button { flex:1 1 auto; padding-inline:7px }
+#carriage.driving button[aria-pressed] { order:0 }
+#carriage.driving small { white-space:normal; overflow-wrap:anywhere; line-height:1.25 }
+body:has(:is(#church-door,#boat-action,#use-telescope):not([hidden])) #coach-board,
+body:has(#travel-toggle[aria-expanded=true]) #coach-board { display:none }
+.mobile-nav #coach-board { min-height:44px }
+@media (orientation:portrait),(max-width:479px) {
+  body.mobile-nav #carriage.driving { bottom:calc(var(--dock) + var(--cross) + 12px) }
+  body.mobile-nav #carriage.choosing { max-height:calc(100dvh - var(--dock) - var(--cross) - var(--top) - 76px) }
+}
+@media (orientation:landscape) and (min-width:480px) {
+  body.mobile-nav #carriage:is(.driving,.choosing) {
+    left:calc(var(--edge) + var(--cross) + 8px); right:auto; transform:none;
+    max-width:calc(100vw - 2 * var(--edge) - var(--cross) - 92px);
+    bottom:calc(var(--bottom) + 60px); max-height:calc(100dvh - var(--top) - var(--bottom) - 116px); overflow:auto
+  }
+}
+/* The same four primary controls remain in place when details expand. */
+body:not(.hide) #carriage.driving {
+  display:grid;
+  grid-template-columns:44px repeat(2,minmax(0,1fr)) 44px;
+  grid-template-areas:"read read read read" "hold gait auto more" "rate leave stop stop"
+}
+#carriage.driving small { grid-area:read }
+#carriage.driving button { overflow-wrap:anywhere; white-space:normal; font-size:13px; padding:4px 2px }
+#carriage.driving .coach-pause { grid-area:hold }
+#carriage.driving .coach-gait { grid-area:gait }
+#carriage.driving .coach-mode { grid-area:auto }
+#carriage.driving .coach-more { grid-area:more }
+#carriage.driving .coach-speed { grid-area:rate }
+#carriage.driving .coach-alight { grid-area:leave }
+#carriage.driving .coach-next { grid-area:stop }
+#carriage.choosing .coach-mode { grid-row:1; grid-column:1 }
+#carriage.choosing .carriage-destination { grid-column:1/-1 }
+#carriage.driving .coach-pause {
+  background:var(--mint); color:var(--teal); display:grid; place-items:center
+}
+#carriage.driving .coach-pause::before {
+  content:''; width:6px; height:14px; border-inline:4px solid currentColor; box-sizing:content-box
+}
+#carriage.driving .coach-pause[data-paused=true]::before {
+  width:0; height:0; border:8px solid transparent; border-left:13px solid currentColor; margin-left:9px
+}

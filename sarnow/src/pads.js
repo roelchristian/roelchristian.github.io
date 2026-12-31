@@ -1,7 +1,7 @@
 import {t} from './i18n.js';
 // A captured pointer can slide between the four directions or steer diagonally.
 // A brief press still moves one short step, even between slow animation frames.
-function pad(root,labels,hub=null) {
+function pad(root,labels,hub=null,hold=null) {
   const buttons=labels.map((label,i)=>{
     const button=document.createElement('button');
     button.title=t(label);
@@ -51,6 +51,11 @@ function pad(root,labels,hub=null) {
       const rect=root.getBoundingClientRect();
       const a=e.clientX-rect.left-rect.width/2,b=rect.top+rect.height/2-e.clientY;
       stick={rect,a,b,tap:Math.hypot(a,b)<=rect.width*.20};
+      if(stick.tap && hold && !hub.disabled) {
+        stick.timer=setTimeout(()=>{
+          if(stick?.tap && !hub.disabled && hold()) clear();
+        },480);
+      }
       root.classList.toggle('steering',true);
       remaining=0;
       set(0,0);
@@ -71,6 +76,7 @@ function pad(root,labels,hub=null) {
   };
   function clear() {
     if(stick) {
+      if(stick.timer) clearTimeout(stick.timer);
       hub.style.transform='';
       root.classList.toggle('steering',false);
       stick=null;
@@ -101,24 +107,39 @@ export function walkingPads(camera) {
   const onLand=['Move forward','Move right','Move backwards','Move left'];
   const afloat=['Row forward','Steer right','Back water','Steer left'];
   const pace=document.querySelector('#move .hub');
-  const move=pad(document.querySelector('#move'),onLand,pace);
+  const move=pad(document.querySelector('#move'),onLand,pace,()=>{
+    if(camera.carriage) return false;
+    document.querySelector('#travel-toggle').click();
+    return true;
+  });
   const look=pad(document.querySelector('#look'),['Look up','Turn right','Look down','Turn left']);
   const pads=document.querySelector('#pads');
   const label=document.querySelector('#move span');
   const gait=document.querySelector('#gait'), hint=document.querySelector('#pace-hint');
-  const foot=['Stroll','Walk','Brisk','Jog','Run'], saddle=['Trot','Canter','Gallop'];
+  const foot=['Stroll','Walk','Brisk','Jog','Run'], saddle=['Trot','Canter','Gallop','Walk'];
+  const saddleOrder=[3,0,1,2];
   const run=foot.length-1;
   let footPace=1, horsePace=0;
   let rowing=false, water='', shift=false, mounted=false, survey=false, lastTap=-Infinity;
   function current() {
     if(survey) return 0;
-    if(mounted) return Math.max(horsePace,Number(shift));
+    if(mounted) return shift && horsePace!==2?1:horsePace;
     return shift?run:footPace;
   }
   function updatePace() {
     const names=mounted?saddle:foot;
     const selected=mounted?horsePace:footPace;
     const i=current(), name=survey?'Move':names[i];
+    if(camera.carriage) {
+      pace.disabled=false;
+      pace.title=t('Change pace');
+      pace.setAttribute('aria-label',pace.title);
+      pace.dataset.speed=camera.carriage.pace;
+      label.textContent=camera.carriage.paceLabel||t('Carriage');
+      if(gait) gait.textContent=label.textContent;
+      if(hint) hint.textContent='';
+      return;
+    }
     if(rowing) {
       pace.disabled=true;
       pace.title=t('Row and steer with the left control');
@@ -141,13 +162,15 @@ export function walkingPads(camera) {
     }
     const next=names[(selected+1)%names.length];
     pace.disabled=survey;
-    pace.title=t(survey?'Fixed survey speed':name+' · Change to '+next);
+    pace.title=mounted && (selected===2 || selected===3)?t(name)+' · '+t('Change pace'):t(survey?'Fixed survey speed':name+' · Change to '+next);
     pace.setAttribute('aria-label',pace.title);
-    pace.dataset.speed=i;
+    pace.dataset.speed=mounted && i===3?'walk':i;
     label.textContent=t(name);
     if(gait) gait.textContent=t(survey?'':name);
     if(hint) {
       if(survey) hint.textContent=t('');
+      else if(mounted && (selected===2 || selected===3) && !pads.hidden) hint.textContent=t('Change pace')+' · '+t(next);
+      else if(mounted && selected===3) hint.textContent=t('[ or ] to change pace');
       else if(!pads.hidden && !shift) {
         hint.textContent=t('Tap the left pad’s centre\n'+(mounted?'to '+next.toLowerCase():'for '+next));
       } else if(!mounted) {
@@ -207,19 +230,29 @@ export function walkingPads(camera) {
     updatePace();
   }
   function changeFootPace(delta) {
-    if(mounted || survey || rowing) return;
+    if(survey || rowing || water) return;
+    if(mounted) {
+      horsePace=saddleOrder[Math.max(0,Math.min(3,saddleOrder.indexOf(horsePace)+delta))];
+      updatePace();
+      return;
+    }
     footPace=Math.max(0,Math.min(run,footPace+delta));
     updatePace();
   }
   pace.onclick=()=>{
+    if(camera.carriage) return camera.carriage.cyclePace?.();
     if(survey || water) return;
     if(mounted) horsePace=(horsePace+1)%saddle.length;
     else footPace=(footPace+1)%foot.length;
     lastTap=-Infinity;
     updatePace();
   };
-  document.querySelector('#look .hub').onclick=()=>{look.clear();camera.pitch=0;
-    if(rowing) camera.yaw=camera.boat.yaw;};
+  function recentre() {
+    look.clear();
+    camera.pitch=camera.carriage?-.22:0;
+    camera.yaw=camera.boat?.yaw??camera.carriage?.heading??camera.mapRoute?.heading??camera.yaw;
+  }
+  document.querySelector('#look .hub').onclick=recentre;
   const validFoot=i=>Number.isInteger(i) && !!foot[i];
   const validHorse=i=>Number.isInteger(i) && !!saddle[i];
   const validPaces=saved=>validFoot(saved?.footPace) && validHorse(saved?.horsePace);
@@ -228,11 +261,12 @@ export function walkingPads(camera) {
     if(validHorse(saved?.horsePace)) horsePace=saved.horsePace;
     updatePace();
   }
-  return {clear,setVisible,setMounted,setShift,setWater,changeFootPace,
+  return {clear,recentre,setVisible,setMounted,setShift,setWater,changeFootPace,
     paces:()=>({footPace,horsePace}),validPaces,restorePaces,read(dt) {
+    if(camera.carriage?.paceLabel && label.textContent!==camera.carriage.paceLabel) updatePace();
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);
     const i=current();
     return {x,y,turn,tilt,footPace:mounted||survey?footPace:i,
-      quick:mounted?i>0:i===run,galloping:mounted && i===2};
+      walking:mounted && i===3,quick:mounted?(i===1 || i===2):i===run,galloping:mounted && i===2};
   }};
 }

@@ -1,0 +1,34 @@
+/* The same card docks below the map on a phone and beside it in landscape. */
+#plan.chosen #browse-journal,
+#destination-card [hidden] { display:none }
+#plan #destination-card { min-height:0; overscroll-behavior:contain; scrollbar-width:thin }
+#plan #destination-card small { margin:3px 0 9px; font-size:13px }
+#plan #destination-card div { display:grid; gap:4px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+#plan #destination-card .plan-modes { grid-template-columns:repeat(3,minmax(0,1fr)) }
+#plan #destination-card div[hidden],#plan #destination-card button[hidden] { display:none }
+#plan #destination-card div button {
+  font-size:13px; line-height:1.18; padding:5px 3px; min-width:0;
+  overflow-wrap:anywhere; hyphens:auto; color:var(--ink); background:var(--subtle)
+}
+#plan #destination-card div button:disabled { opacity:.48 }
+#plan #destination-card div button[aria-pressed=true] {
+  color:var(--teal); background:var(--over); box-shadow:inset 0 0 0 1.5px var(--teal)
+}
+#plan #destination-card output:not([hidden]) {
+  display:block; margin:9px 1px; color:var(--text2); font-size:13px;
+  font-variant-numeric:tabular-nums; line-height:1.4; overflow-wrap:anywhere
+}
+#plan #destination-card .plan-actions { margin-top:9px }
+#plan #destination-card .plan-actions button:only-child,
+#plan #destination-card .plan-actions:has([hidden]) button { grid-column:1/-1 }
+#plan #destination-card #begin-journey { color:var(--on-accent); background:var(--teal) }
+#plan #destination-card #travel-to { color:var(--text2); background:transparent; font-weight:500 }
+#plan #destination-card button:focus-visible { outline:2px solid var(--teal); outline-offset:1px }
+@media (max-width:680px) and (orientation:portrait) {
+  #plan #destination-card { max-height:54dvh }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #plan #destination-card { padding:5px 7px }
+  #plan #destination-card div button { font-size:12px }
+  #plan #destination-card output:not([hidden]) { margin:5px 1px }
+}

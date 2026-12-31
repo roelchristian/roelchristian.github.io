@@ -1,0 +1,144 @@
+import {planRoute} from './mapRoutes.js';
+import {ground} from './estate.js';
+import {boardingPoints as stages,carriagePoint,boardingRadius,roadLoad,roadSpeed} from './carriage.js';
+import {t} from './i18n.js';
+
+const names=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn'];
+export const stops=stages.map((s,i)=>({...carriagePoint(s,1),label:names[i],carriageStop:true}));
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export function travelSpeed(camera,mode) {
+  const {horsePace=0,footPace=1}=camera.travelPaces?.()??{};
+  if(mode==='horse') return [5.5,11,16,1.8][horsePace];
+  if(mode==='coach') return [1.62,3.92,4.85][camera.carriage?.pace??1];
+  return footPace===1 && camera.travelTouch?.()?4.4:[1.35,2.65,5.1,6.6,8.5][footPace];
+}
+
+// The route engine deliberately plans only to the next floor change or
+// transfer. Count an unfinished leg as an estimate, never as zero distance.
+function measure(a,b) {
+  const {points,via}=planRoute(a,b);
+  if(points.length<2) return {metres:gap(a,b),bearing:true};
+  let metres=0;
+  for(let i=1;i<points.length;i++)
+    metres+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
+  if(via) {
+    const [x,z]=points.at(-1);
+    metres+=gap({x,z},b);
+  }
+  return {metres,bearing:false};
+}
+
+// Straight-line distances are lower bounds. Only run another road search
+// when a different stop could actually offer a shorter walk.
+function access(p,arrival=false) {
+  const order=stops.map((s,i)=>({i,d:gap(s,p)})).sort((a,b)=>a.d-b.d);
+  let best;
+  for(const {i,d} of order) {
+    if(best && d>=best.metres) break;
+    if(!arrival && d<boardingRadius && !(p.inPalace||p.inChurch||p.inSee||p.service||p.footOnly||p.water))
+      return {i,metres:0};
+    const leg=arrival?measure(stops[i],p):measure(p,stops[i]);
+    if(!leg.bearing && (!best || leg.metres<best.metres)) best={i,metres:leg.metres};
+    // A failed local approach is common inside buildings. Avoid repeating
+    // the same expensive failed search for stops across the district.
+    if(!best && d>order[0].d+1200) break;
+  }
+  return best??{i:order[0].i,metres:order[0].d,bearing:true};
+}
+export const reachableStop=camera=>access(camera).i;
+
+// Sample once per selection, including wet roads, grades and village limits.
+function driveSeconds(camera,from,to) {
+  const dir=Math.sign(stages[to]-stages[from]),weather=camera.travelWeather?.();
+  const length=Math.abs(stages[to]-stages[from]);
+  let seconds=0;
+  for(let d=0;d<length;d+=80) {
+    const span=Math.min(length-d,80);
+    seconds+=span/roadSpeed(roadLoad(stages[from]+dir*(d+span/2),dir,ground),camera.carriage?.pace??1,weather);
+  }
+  return seconds;
+}
+export function itinerary(camera,target,mode) {
+  if(mode!=='coach') {
+    const leg=measure({...camera,mounted:mode==='horse'},target);
+    return {...leg,minutes:leg.metres/travelSpeed(camera,mode)/60};
+  }
+  const first=access(camera),last=access(target,true),from=first.i,to=last.i;
+  const approach=first.metres,onward=last.metres,drive=Math.abs(stages[to]-stages[from]);
+  const seconds=approach/travelSpeed(camera,camera.mounted?'horse':'foot')+
+    driveSeconds(camera,from,to)+onward/travelSpeed(camera,'foot');
+  return {from,to,approach,onward,drive,metres:approach+drive+onward,minutes:seconds/60,
+    bearing:!!(first.bearing||last.bearing)};
+}
+
+const language=()=>document.documentElement.lang;
+const local=(en,pl,de)=>language()==='pl'?pl:language()==='de'?de:en;
+const metres=m=>m<1000?Math.ceil(m)+' m':(m/1000).toLocaleString(language(),{maximumFractionDigits:2})+' km';
+const emit=(name,detail)=>document.dispatchEvent(new CustomEvent(name,{detail}));
+export function planner(card,camera,close) {
+  const own=card.querySelector('#route-to'),auto=card.querySelector('#auto-route'),jump=card.querySelector('#travel-to');
+  const nav=own.parentElement;
+  const modes=document.createElement('div'),summary=document.createElement('output'),actions=document.createElement('div');
+  const begin=document.createElement('button');
+  modes.className='plan-modes';
+  nav.className='plan-nav';
+  actions.className='plan-actions';
+  begin.id='begin-journey';
+  actions.append(begin,jump);
+  nav.before(modes,summary);
+  nav.after(actions);
+  const buttons={},labels={foot:'On foot',horse:'Horseback',coach:'Carriage'};
+  let mode,target,automatic=false,cache,survey;
+  for(const key of Object.keys(labels)) {
+    const b=buttons[key]=document.createElement('button');
+    b.id='plan-'+key;
+    b.onclick=()=>{mode=key;render();};
+    modes.append(b);
+  }
+  function render() {
+    const leg=cache[mode]??=itinerary(camera,target,mode);
+    for(const [key,b] of Object.entries(buttons)) b.setAttribute('aria-pressed',String(key===mode));
+    const localTrip=mode==='coach' && leg.from===leg.to;
+    const unavailable=!!camera.boat || survey || leg.bearing;
+    const guided=automatic && !unavailable;
+    auto.disabled=unavailable;
+    own.setAttribute('aria-pressed',String(!guided));
+    auto.setAttribute('aria-pressed',String(guided));
+    begin.disabled=localTrip;
+    const mins=Math.max(1,Math.ceil(leg.minutes));
+    const estimate=metres(leg.metres)+' · ≈ '+mins+' min';
+    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
+      leg.onward>4?t('On foot')+' '+metres(leg.onward):'']:[];
+    summary.textContent=localTrip?local('Same stop. Choose another mode.','Ten sam przystanek. Zmień środek podróży.','Gleiche Haltestelle. Andere Reiseart wählen.'):
+      [estimate,...parts,leg.bearing?t('Bearing only'):''].filter(Boolean).join(' · ');
+    begin.onclick=()=>{
+      try { localStorage.setItem('sarnow.journey.auto',guided?'1':'0'); } catch {}
+      emit('beginjourney',{target,mode,auto:guided,...leg});
+      close();
+    };
+  }
+  own.onclick=()=>{automatic=false;render();};
+  auto.onclick=()=>{automatic=true;render();};
+  return (v,preferred,lastSurvey,custom)=>{
+    try {automatic=localStorage.getItem('sarnow.journey.auto')==='1';} catch {}
+    target=v;
+    cache={};
+    survey=lastSurvey;
+    const locked=!!v.y || !!camera.carriage;
+    own.textContent=t('Own pace');
+    auto.textContent=t('Automatic');
+    jump.hidden=custom;
+    jump.textContent=local('Go instantly','Przenieś się','Sofort hin');
+    begin.textContent=local('Begin journey','W drogę','Reise starten');
+    modes.hidden=summary.hidden=nav.hidden=begin.hidden=locked;
+    if(locked) return jump;
+    for(const [key,b] of Object.entries(buttons)) b.textContent=t(labels[key]);
+    buttons.horse.textContent=local('Horse\u00adback','Konno','Reiten');
+    buttons.horse.setAttribute('aria-label',t('Horseback'));
+    buttons.horse.disabled=!!(survey||camera.boat||camera.inPalace||camera.inChurch||camera.inSee||camera.service||camera.footOnly);
+    buttons.coach.disabled=!!(camera.boat||survey);
+    mode=buttons[preferred] && !buttons[preferred].disabled?preferred:camera.mounted?'horse':'foot';
+    render();
+    return buttons[mode];
+  };
+}

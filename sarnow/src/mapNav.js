@@ -5,11 +5,11 @@ import {palaceLevel} from './palaceAccess.js';
 import {views} from './estate.js';
 import {planRoute} from './mapRoutes.js';
 import {t} from './i18n.js';
-import {stages,carriagePoint,boardingRadius} from './carriage.js';
+import {boardingPoints as stages,carriagePoint,boardingRadius} from './carriage.js';
 
 // The Rynek viewpoint, for instance, is some distance from the actual
 // boarding point. Keep route endpoints on the surveyed carriage line.
-const stopNames=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station'];
+const stopNames=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn'];
 const carriageStops=stages.map((s,i)=>{
   const {x,z}=carriagePoint(s,1);
   return {x,z,label:stopNames[i],carriageStop:true};
@@ -47,11 +47,19 @@ export function navigation(camera,status,stop,events=globalThis.document) {
   const touch=()=>camera.mapRevision=(camera.mapRevision||0)+1;
   function end() {
     camera.mapRoute=null;
+    camera.journeyMetres=0;
     status.hidden=stop.hidden=true;
     touch();
   }
   function start(target,auto=false) {
+    const previous=camera.mapRoute;
     const route=camera.mapRoute=planRoute(camera,target);
+    if(previous?.target===target) {
+      route.paused=previous.paused;
+      route.rate=previous.rate;
+      route.heading=previous.heading;
+    }
+    camera.journeyMetres=Math.hypot(camera.x-target.x,camera.z-target.z);
     route.auto=auto && route.points.length>1 && !camera.boat && !camera.carriage;
     route.context=mode(camera);
     origin=[camera.x,camera.z];
@@ -80,8 +88,12 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       return;
     }
     if(!target.carriageStop && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
-      (!indoor || target.level===palaceLevel(camera.palaceRise))) return end();
-    if(lastMode!==mode(camera)) return start(target,route.auto && !changedMount(route,camera));
+      (!indoor || target.level===palaceLevel(camera.palaceRise))) {
+      end();
+      events?.dispatchEvent(new Event('routearrival'));
+      return;
+    }
+    if(lastMode!==mode(camera)) return start(target,route.auto);
     const dx=camera.x-origin[0],dz=camera.z-origin[1];
     if(dx*dx+dz*dz>(indoor?.09:1)) {
       origin=[camera.x,camera.z];
@@ -96,6 +108,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       }
       if(best>(indoor?1.2:7) && travelled>(indoor?1.4:8)) return start(target,route.auto);
       if(next) {
+        if(next>1) {route.best=Infinity;route.stalled=0;}
         points.splice(0,next,[camera.x,camera.z]);
         touch();
       }
@@ -105,6 +118,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       metres=0;
       for(let i=1;i<points.length;i++) metres+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
     }
+    camera.journeyMetres=metres;
     const text=[route.auto && t('Auto'),target.carriageStop && t('Carriage'),t(target.label),via[route.via] && t(via[route.via]),Math.ceil(metres)+' m'].filter(Boolean).join(' · ');
     if(status.textContent!==text) status.textContent=text;
   }
@@ -119,14 +133,14 @@ export function navigation(camera,status,stop,events=globalThis.document) {
 
 // Supply only a heading and a stride limit. Normal movement still handles
 // gait, horse acceleration, doorways, gradients and every collision.
-export function routeStep(camera,dt,manual,paused) {
+export function routeStep(camera,dt,manual,paused,assisted=false) {
   const route=camera.mapRoute;
-  if(!route?.auto) return 0;
-  if(manual || camera.boat || camera.carriage || changedMount(route,camera)) {
+  if(!route || (!route.auto && !assisted)) return 0;
+  if(manual || camera.boat || camera.carriage) {
     route.auto=false;
     return 0;
   }
-  if(paused || camera.stair || dt<=0) return 0;
+  if(paused || route.paused || changedMount(route,camera) || camera.stair || dt<=0) return 0;
   const {points}=route;
   while(points.length>1) {
     const dx=points[1][0]-camera.x,dz=points[1][1]-camera.z;
@@ -148,11 +162,12 @@ export function routeStep(camera,dt,manual,paused) {
       route.stalled=0;
     } else if((route.stalled+=dt)>1.2) {
       route.auto=false;
+      route.stalled=0;
       return 0;
     }
     return distance;
   }
   // Wait for the map to replan after a threshold or a change of floor.
-  if(mode(camera)===route.context) route.auto=false;
+  if(mode(camera)===route.context && route.via!=='dismount') route.auto=false;
   return 0;
 }

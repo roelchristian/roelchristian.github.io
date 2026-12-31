@@ -1,6 +1,23 @@
 // Interface copy, keyed by the English text after whitespace normalisation.
 // Each pair contains the Polish and German translations, in that order.
 export const controlText={
+  'Plan via':['Zaplanuj przez','Planen über'],
+  'Pause or resume journey':['Wstrzymaj lub wznów podróż','Reise anhalten oder fortsetzen'],
+  'Own pace / Automatic':['Własne tempo / Automatycznie','Eigenes Tempo / Automatisch'],
+  'Face forwards':['Spójrz przed siebie','Nach vorn blicken'],
+  'Request carriage':['Zamów powóz','Kutsche bestellen'],
+  'Board carriage':['Wsiądź do powozu','Einsteigen'],
+  'Resume journey':['Wznów podróż','Reise fortsetzen'],
+  'Mount':['Wsiądź na konia','Aufsteigen'],
+  'Dismount':['Zsiądź z konia','Absteigen'],
+  'Pause':['Wstrzymaj','Pause'],
+  'Resume':['Wznów','Weiter'],
+  'Journey speed':['Przyspieszenie podróży','Reisezeitraffer'],
+  'Journey options':['Opcje podróży','Reiseoptionen'],
+  'Return to carriage':['Wróć do powozu','Zurück zur Kutsche'],
+  'Change destination':['Zmień cel','Ziel ändern'],
+  'Continue on foot':['Dalej pieszo','Zu Fuß weiter'],
+  "Choose a destination on the map, select how to travel, then choose Own pace or Automatic. Hold forward to follow the route at your own pace. Steer to leave it. Look around freely, or tap the right target to face forwards. At a carriage stop, tap Board carriage. Alight to explore and return to the waiting carriage to resume.":["Wybierz miejsce na mapie, sposób podróży i własne tempo lub podróż automatyczną. Przytrzymaj ruch naprzód, aby podążać trasą. Skręć, aby ją opuścić. Rozglądaj się swobodnie. Dotknij prawego celownika, aby spojrzeć przed siebie. Na przystanku wybierz Wsiądź do powozu. Możesz wysiąść i wrócić do powozu, aby wznowić podróż.","Wähle auf der Karte Ziel, Reiseart und eigenes Tempo oder automatische Fahrt. Halte die Vorwärtsrichtung, um der Route zu folgen. Lenke zur Seite, um sie zu verlassen. Sieh dich frei um. Tippe rechts auf das Fadenkreuz, um nach vorn zu blicken. Wähle an der Haltestelle Einsteigen. Du kannst aussteigen und später zur wartenden Kutsche zurückkehren."],
   'Travel mode':['Sposób podróży','Reiseart'],
   'On foot':['Pieszo','Zu Fuß'],
   'Carriage':['Powóz','Kutsche'],
