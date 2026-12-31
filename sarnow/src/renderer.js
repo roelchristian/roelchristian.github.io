@@ -103,7 +103,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','stieler'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -372,8 +372,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     };
   }
   // WebGL 2 guarantees at least 32 combined units. The palace pass
-  // samples only four, independently of the exterior's sixteen.
+  // samples only five, independently of the exterior's sixteen.
   const loadCollections=paintings(16,'collections.webp');
+  const loadGlobe=paintings(18,'stieler.webp');
   const loadSurveys=paintings(14,'surveys.webp');
   const loadPaintings=paintings(7,'paintings.webp');
   const loadFeasts=paintings(8,'feasts.webp');
@@ -739,6 +740,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         return;
       }
       if(showRooms && !reflect) {
+        if(camera.inPalace && camera.palaceRise<3 && Math.abs(x+23.73)<11 && Math.abs(z+3.74)<9) loadGlobe();
         if(!palace) {
           loadSurveys();
           loadCollections();

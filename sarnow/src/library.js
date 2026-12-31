@@ -53,7 +53,7 @@ function rect(a,b,c,d,id) {
   tri(a,c,d,0x000000,0xffff00,0x00ff00);
   material(61);
 }
-// A single sheet for the carpet, globe, catalogue, hanging plans and type.
+// A single sheet for the carpet, school map, catalogue, hanging plans and type.
 // The third byte selects a region or a drawer number.
 function print(a,b,c,d,id,index=0,l=0,r=255,t=0,v=255) {
   material(id);
@@ -428,9 +428,9 @@ function globeStand() {
       quad(mark(a,r),mark(a,.346),mark(a+.005,.346),mark(a+.005,r),dark);
     }
   }
-  // The poles sit in the meridian, with Europe facing the library door.
+  // The poles sit in the meridian, with central Europe facing the inspection position.
   const sphere=(u,v)=>{
-    const a=(u-90)*TAU/255,b=(127.5-v)*Math.PI/255;
+    const a=(u-109)*TAU/255,b=(127.5-v)*Math.PI/255;
     const r=.318*Math.cos(b),latitude=.318*Math.sin(b);
     const along=r*Math.sin(a), across=r*Math.cos(a);
     const east=.92*along+.392*latitude;
@@ -966,10 +966,16 @@ export const libraryGLSL=`
     float tooth=noise((pos.xz+pos.y*vec2(.59,.81))*330.);
     base*=.94+.14*tooth;
     base+=vec3(.121,.087,.063)*pow(1.-abs(dot(N,normalize(view))),3.);
-  } else if(type==101.||(type>=103.&&type<=108.)) {
+  } else if(type==103.) {
+    // Stieler's engraved grid is part of the scan. Longitude wraps, but
+    // filtering at the poles must not bring the opposite cap into view.
+    vec2 uv=vec2(pictureUV.x,clamp(pictureUV.y,.0005,.9995));
+    base=texture(stieler,uv,-.38).rgb+tex*.025;
+    N=normalize(pos-vec3(-23.73,22.96,-3.74));
+  } else if(type==101.||type==131.||(type>=104.&&type<=108.)) {
     vec2 uv=pictureUV;
     vec4 region=vec4(3.,1027.,506.,1018.);
-    if(type==103.) region=vec4(1.,2.,2046.,1019.);
+    if(type==131.) region=vec4(1.,2.,2046.,1019.);
     if(type==104.) region=vec4(516.,1028.,760.,760.);
     if(type==105.) region=vec4(1284.,1412.,760.,376.);
     if(type==106.) region=vec4(512.+128.*round(pigment.b*255.),1954.,128.,92.);
@@ -977,14 +983,6 @@ export const libraryGLSL=`
     base=texture(collections,(region.xy+uv*region.zw)/2048.,-.42).rgb;
     if(type==106.) base=mix(vec3(.9,.79,.55),vec3(.16,.081,.052),base.r);
     if(type==105.) base*=1.-.33*exp(-abs(uv.x-.5)*78.);
-    if(type==103.) {
-      // Smooth the gores across mesh edges without increasing tessellation.
-      N=normalize(pos-vec3(-23.73,22.96,-3.74));
-      vec2 graticule=uv*vec2(36.,18.);
-      vec2 edge=abs(fract(graticule+.5)-.5);
-      float fine=1.-smoothstep(.04,.27,length(fwidth(graticule)));
-      base*=1.-.17*fine*(1.-smoothstep(.004,.019,min(edge.x,edge.y)));
-    }
     if(type==101.) {
       float yarn=dot(base,vec3(.26,.61,.13));
       base=mix(base,vec3(yarn),.24)*.83+vec3(.083,.071,.054);

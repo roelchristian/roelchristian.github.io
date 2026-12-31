@@ -47,7 +47,7 @@ export const rooms=[
   [2.76,-39.12,'10','Family archive'],
   [-1.13,-39.08,'10','Family archive'],
   [5.2,-31.72,'10','Family archive'],
-  [-9.29,-29.71,'10','Family archive'],
+  [-5.37,-30.93,'10','Family archive'],
   [5.52,-24.33,'11','Librarian’s room'],
   [5.68,14.53,'12','Business room'],
   [5.22,19.24,'13','Secretary'],

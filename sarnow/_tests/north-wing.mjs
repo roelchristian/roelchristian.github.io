@@ -113,8 +113,28 @@ assert(service && service.hinges.length===1 && service.oak);
     if(i===72) assert.equal(palaceRoom(x,z,storey),'26 · Józef’s private saloon');
   }
 }
+// A walker turning north by the map drawers should never have the
+// cupboard leaf across the approach, even if it was opened first.
+const archiveDoor=doors.find(d=>d.e===-5.37 && d.s===-28);
+const cupboardDoor=doors.find(d=>d.e===-6.33 && d.s===-26.35);
+assert.equal(cupboardDoor.swing,-1);
+assert.equal(archiveDoor.swing,-1);
+for(const e of [-5.62,-5.37,-5.12]) {
+  const move=doorMotion(), reader={palaceRise:0};
+  for(let i=0;i<=124;i++) {
+    const x=-26.3-i*.05,z=-11-e;
+    assert(palaceStep(reader,x,z),'Obstructed archive entrance at '+[e,x]);
+    const angles=move(x,z);
+    if(Math.abs(x+28)<.25) assert.equal(angles.get(archiveDoor),Math.PI/2);
+    if(i===124) assert.equal(palaceRoom(x,z),'10 · Family archive');
+  }
+}
 // The full length of both cross passages and the aisles around the long table.
 for(const [rise,route] of [
+  // Turn either way after entering from the map room.
+  [0,[[-5.37,-30.93],[-.04,-30.93]]],
+  [0,[[-5.37,-30.93],[-6.68,-30.93],[-6.68,-32.67],[-9.75,-32.67],[-9.75,-35.11]]],
+  [0,[[-5.37,-29.58],[-9.04,-29.58]]],
   [0,[[-10.5,-35.11],[32.4,-35.11]]], [storey,[[.05,-35.11],[32.4,-35.11]]],
   [0,[[14.68,-37.5],[14.68,-40.61],[23.47,-40.61],[23.47,-37.52],[14.68,-37.52]]],
   [storey,[[.04,-15.53],[-2.78,-15.53],[-2.78,-19.42],[-5.64,-19.42]]],

@@ -180,7 +180,7 @@ function stove({B},w,d,c=0xd1d5be) {
 }
 
 function frame({B,p},w,d,c=0x546752,kind) {
-  const mirror=kind==='mirror', y=mirror?1.14:1.53, print=({world:103,estate:104,palace:108})[c];
+  const mirror=kind==='mirror', y=mirror?1.14:1.53, print=({world:131,estate:104,palace:108})[c];
   const h=mirror?1.67:print===104?w:print?w*.5+.08:w*.69;
   B(0,0,y,w,d,h,dark);
   B(0,d/2,y+.034,w-.068,.023,h-.068,gold);

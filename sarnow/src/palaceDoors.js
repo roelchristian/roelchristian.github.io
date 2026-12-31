@@ -10,9 +10,9 @@ import {doorHeight} from './palaceRooms.js';
 // denotes a pair. The three broad arches and stair passage stay open.
 const schedule=[
   'N','-','-','S','W','-','EN','-','EN','S','S','N','S','EN',
-  'SW','N','NW','ES','EN','WN','ES','ES','WN','NW',
+  'NW','N','NW','ES','EN','WN','ES','ES','WN','NW',
   'SW','S','SW','SW','SW','SW','SW','EN',
-  'NW','NW','NW','NE','N','NW','WN','ES','EN','EN','WN','ES',
+  'NW','NW','NW','NE','N','NW','WN','ES','EN','EN','WN','WN',
   'WN','WN','WN','EN','EN','S','NE','N','SW','SW','EN','WN','SW',
   'W','WN','NW','NW','WN','NW','NW','SE','SW','S','SW','NW',
   'NW','NW','NW','NW','EN','ES','WN','SW'

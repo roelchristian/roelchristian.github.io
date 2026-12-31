@@ -72,13 +72,23 @@ function register({B,p,R},w,d,col) {
   R(-.588,.008,.944,.032,.009,.029,red);
 }
 
-// 10. Leave a passage round each end of the free-standing presses,
-// especially at the west end of the two ranges beyond the map room.
+// 10. Free-standing stacks in the outer range.
 for(const [i,e] of [-10.46,-7.78,-5.16].entries())
   place(e,-39.065,'E',2.93,.5,recordCase,12+i);
-for(const [i,s] of [-29.335,-32.415].entries())
-  place(-4.69,s,i?'S':'N',3.52,.39,recordCase,15+i);
-place(-9.35,-31.08,'S',2.98,.58,'chest',oak);
+
+// The map-room door opens between two presses. Leave the centre clear
+// from the threshold to the north cases and across to the inner store.
+place(-7.11,-28.61,'N',1.66,.47,recordCase,15);
+place(-3.12,-28.61,'N',2.72,.47,recordCase,16);
+place(-3.97,-33.48,'S',4.34,.49,recordCase,25);
+detail(-4.61,-30.99,'S',4.82,3.51,'rug',0x48605c);
+// A register can be consulted by the west window without carrying it
+// across the passage to the archivist’s other table.
+place(-9.47,-30.94,'S',2.39,.86,'desk',green);
+detail(-9.52,-30.94,'S',0,0,register,red);
+detail(-8.61,-31.09,'S',0,0,'lamp');
+place(-9.48,-30.03,'N',.54,.54,'chair',green);
+detail(-9.47,-31.469,'S',1.41,1.41,'picture','estate');
 place(-10.73,-32.81,'E',1.48,.63,'press',dark);
 place(.06,-38.9,'W',4.08,.54,recordCase,17);
 place(-1.48,-40.65,'S',2.22,.72,'chest',dark);
