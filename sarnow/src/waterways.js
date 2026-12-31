@@ -44,7 +44,7 @@ export const bridges=[
 ];
 // Hold the road level through the last railing post. Both the riding
 // surface and the visible boards fall 23 cm to the stone abutment.
-const bereznicaBridge=bridges.find(([x,z])=>x===691 && z===552);
+const farmBridges=new Set(bridges.filter(([x,z])=>x===691 && z===552 || x===-1352 && z===-885));
 const apron=d=>.85-.23*Math.max(0,(d-7.8)/2.2);
 export function channelAt(x,z) {
   const a=localCourse(x,z),b=watercourse(x,z);
@@ -79,7 +79,7 @@ export function deck(x,z) {
       continue;
     }
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
-    if(bridge===bereznicaBridge && along<=10 && across<w/2) return level+apron(along);
+    if(farmBridges.has(bridge) && along<=10 && across<w/2) return level+apron(along);
     if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
   }
   return null;
@@ -168,10 +168,10 @@ export function buildBridges() {
       for(let j=0;j<60;j++) roll();
       continue;
     }
-    const bereznica=bridges[i]===bereznicaBridge;
+    const ramped=farmBridges.has(bridges[i]);
     for(let j=0;j<60;j++) {
       const col=tint(0x926d48,.84+.33*roll());
-      if(!bereznica || j>=4 && j<56) beam(-8.85+j*.3,0,.64,.292,w,.21,col);
+      if(!ramped || j>=4 && j<56) beam(-8.85+j*.3,0,.64,.292,w,.21,col);
     }
     for(const side of [-1,1]) {
       const t=side*(w/2-.11);
@@ -181,7 +181,7 @@ export function buildBridges() {
         beam(j*2.5,t,1.91,.23,.23,.05,0xb99d74);
       }
       for(const h of [1.19,1.78]) beam(0,t,h,15.4,.14,.12,0x846342);
-      if(bereznica) {
+      if(ramped) {
         const edge=(d,t,h=0)=>[a+t,level+apron(d)+h,b+side*d];
         surface(52);
         for(let k=0;k<8;k++) {

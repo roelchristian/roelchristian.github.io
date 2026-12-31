@@ -6,7 +6,7 @@ import {habitat} from './landUse.js';
 import {nearby} from './forestFinds.js';
 import {valleyRoads} from './valleyPlan.js';
 import {landRoads} from './landPlan.js';
-import {outRoads} from './outfarmPlan.js';
+import {countryLots,outRoads} from './outfarmPlan.js';
 import {valleyLimit,eastLimit,clearCentre,fringeCover} from './forestPlan.js';
 import {watercourse} from './valleyWater.js';
 import {heights} from './valleyGrid.js';
@@ -44,7 +44,8 @@ export function standGrowth(x,z) {
 
 // Each streamed stand only needs the road segments in its own strip.
 const rides=new Map(),empty=[];
-for(const [line,width] of [...valleyRoads,...outRoads,...landRoads]) for(let i=1;i<line.length;i++) {
+for(const [line,width] of [...valleyRoads,...outRoads,...landRoads,
+  ...countryLots.map(([x,z,w,d])=>[[[x-w/2,z],[x+w/2,z]],d])]) for(let i=1;i<line.length;i++) {
   const [x,z]=line[i-1],[a,b]=line[i],r=width/2+2.3;
   const s={x,z,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2,r,
     l:Math.min(x,a)-r,h:Math.max(x,a)+r,m:Math.min(z,b)-r,n:Math.max(z,b)+r};

@@ -1,3 +1,7 @@
+import * as northwest from './northwestPlan.js';
+import * as oak from './oakPlan.js';
+import * as wolka from './wolkaPlan.js';
+import * as upper from './upperPlan.js';
 // Plate II fixes centres and approaches. Local reconstructions of the yards.
 // Local x points south and z west. The uses, gate openings and short
 // cart tracks between the surveyed roads and the yards are inferred.
@@ -159,6 +163,7 @@ export const bereznicaEdges=[
 ];
 outRoads.push(...bereznicaTracks);
 outLots.push(...bereznicaLots);
+export const originalRails=outFences.slice();
 const firstHedge=outFences.length;
 for(const line of [...hillHedges,...bereznicaEdges]) for(let i=1;i<line.length;i++) outFences.push([...line[i-1],...line[i]]);
 export const slopeRails=outFences.slice(firstHedge);
@@ -180,3 +185,15 @@ for(const {lot,kind} of [...hillSheds,...bereznicaSheds]) {
     }
   });
 }
+
+// Append after the original survey to keep the indices of the seven gates.
+export const countryLots=[],countryTracks=[],countryRails=[];
+for(const plan of [northwest,oak,wolka,upper]) {
+  countryLots.push(...plan.lots);
+  countryTracks.push(...plan.tracks);
+  for(const line of plan.edges) for(let i=1;i<line.length;i++)
+    countryRails.push([...line[i-1],...line[i]]);
+}
+outLots.push(...countryLots);
+outRoads.push(...countryTracks);
+outFences.push(...countryRails);

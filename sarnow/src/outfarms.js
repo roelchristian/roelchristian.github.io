@@ -10,7 +10,7 @@ import {farmCraft} from './outCraft.js';
 import {furnishHouse} from './outHouse.js';
 import {furnishStore} from './outStores.js';
 import {register} from './exteriorDetail.js';
-import {bereznicaSheds,bereznicaLogs,bereznicaSeats,bereznicaHay,hillSheds,hillRicks,slopeRails,farmTurns,rangeAccess,orchardTrees,outFences,ranges,loads} from './outfarmPlan.js';
+import {bereznicaSheds,bereznicaLogs,bereznicaSeats,bereznicaHay,hillSheds,hillRicks,slopeRails,farmTurns,rangeAccess,orchardTrees,originalRails,ranges,loads} from './outfarmPlan.js';
 
 const wood=0x684b37,stone=0xb6a58e,brick=0xa96043,cream=0xf0dfbf,iron=0x393e3a;
 // From north, then clockwise round the standing for the carts.
@@ -33,8 +33,7 @@ function range([x,z,w,d,k,i]) {
   const timber=use==='barn'||use==='shed';
   const h=home?3.57:loft?6.7:byre?4.15:use==='shed'?4.4:5.25;
   const r=D*(home?.33:i%2?.39:.43),ridge=W-D*(timber?.37:.88);
-  const foothill=i===1||i===2||i===6;
-  const finish=foothill?(timber?52:loft?55:50):(timber?25:loft?37:30);
+  const finish=timber?52:loft?55:50;
   const footing=finish===50?Math.min(127,Math.round((y+12)*2)):0;
   const roofCol=tint(roofColours[i],1-.057*k);
   const {items}=rangeAccess[i*4+k];
@@ -84,8 +83,8 @@ function range([x,z,w,d,k,i]) {
   (home?furnishHouse:furnishStore)({...kit,block:inside.block,p:inside.p,h:h-.085});
   surface(0);
   block(0,h-.41,0,W+.26,.26,D+.26,timber?wood:cream);
-  roof(0,h,0,W+1.4,D+1.4,r,ridge,.12,roofCol,false,foothill?(i===1&&!timber?54:42):4);
-  if(foothill) {
+  roof(0,h,0,W+1.4,D+1.4,r,ridge,.12,roofCol,false,i===1&&!timber?54:42);
+  register(p(0,h,0),W/2+3,()=>{
     surface(52);
     for(const s of [-1,1]) {
       // Weather side of the eaves and the braced ends of the upper doors.
@@ -98,14 +97,14 @@ function range([x,z,w,d,k,i]) {
       }
     }
     surface(0);
-  }
+  });
   block(0,h+r-.06,0,ridge+.3,.18,.25,tint(roofCol,1.23));
   // Stone sills, shuttered openings and a little pentice on the dwelling.
   if(home) {
     for(const s of [-1,1]) {
       block(s*11,h,0,.83,r+1.2,.88,brick);
       block(s*11,h+r+1.1,0,1.02,.21,1.08,cream);
-      if(foothill) {
+      {
         surface(55);
         block(s*11,h+r+1.305,0,.88,.17,.81,brick);
         surface(0);
@@ -190,8 +189,7 @@ function range([x,z,w,d,k,i]) {
     bay(0,4.65,D/2,2.39,1.47,1,'barn');
     block(0,4.46,D/2+.64,3.1,.2,1.4,wood);
     block(0,h-.51,D/2+1.12,.19,.23,2.32,wood);
-    if(!foothill) block(0,h-1.29,D/2+2.13,.06,.84,.06,iron);
-    else {
+    register(p(0,h-1,face+2),3,()=>{
       const v=face+2.08;
       for(const s of [-1,1]) {
         block(s*.12,h-.91,v,.049,.51,.098,iron);
@@ -208,7 +206,7 @@ function range([x,z,w,d,k,i]) {
       block(0,3.81,v,.06,.25,.055,iron);
       block(0,3.8,v+.07,.06,.058,.16,iron);
       block(0,3.85,v+.14,.06,.093,.054,iron);
-    }
+    });
     roof(0,h-.19,D/2+.6,3.67,3,1.36,.14,3,roofCol);
   }
 }
@@ -271,7 +269,7 @@ export function buildOutfarms(tree) {
   hillRicks.forEach(hayBarrack);
   fieldMargins();
   bereznicaCountry();
-  for(const [x,z,u,v] of outFences.slice(0,-slopeRails.length)) {
+  for(const [x,z,u,v] of originalRails) {
     const y=terrain(x,z),n=Math.ceil(Math.hypot(u-x,v-z)/3.45);
     for(let j=0;j<=n;j++) box(x+(u-x)*j/n,y-.3,z+(v-z)*j/n,.17,1.65,.17,wood);
     for(const t of [.45,1.05]) box((x+u)/2,y+t,(z+v)/2,Math.abs(u-x)+.1,.13,Math.abs(v-z)+.1,0x8a6d50);

@@ -1,3 +1,4 @@
+import {buildFarmCountry} from './farmCountry.js';
 import {inscription} from './lettering.js';
 import {pathIndex} from './groundcover.js';
 import {timberRoad} from './valleyPlan.js';
@@ -11,7 +12,7 @@ import {hillTree} from './hillLandscape.js';
 // Plate II. Native stands give way to pollards by the water and to
 // individual trees along the old field divisions.
 import {terrain,trees,views} from './estate.js';
-import {beeStands,outRoads,outCentres,hillTracks,hillLots,bereznicaTracks,bereznicaLots} from './outfarmPlan.js';
+import {countryLots,countryTracks,beeStands,outRoads,outCentres,hillTracks,hillLots,bereznicaTracks,bereznicaLots} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels,bank} from './waterways.js';
 import {landFences,landLots,landRoads,woodSeats,woodStacks,crossSite,postSite,
@@ -32,34 +33,34 @@ function inside(p,x,z) {
 // including crowns on the far side of a road or a long barn.
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
-const newRides=new Set([...wolkaRoads,...hillTracks,...bereznicaTracks].map(([p])=>p));
-const workLots=new Set([...wolkaLots,...hillLots,...bereznicaLots]);
+const newRides=new Set([...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks].map(([p])=>p));
+const workLots=new Set([...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
-  const openings=[],cells=new Map(), key=(i,j)=>128*i+j;
-  function reserve(x,z,r) {
+  const openings=new Map(),cells=new Map(), key=(i,j)=>128*i+j;
+  function reserve(x,z,r,index=cells) {
     const item=[x,z,r*r];
     for(let i=Math.floor((x-r)/48);i<=Math.floor((x+r)/48);i++)
       for(let j=Math.floor((z-r)/48);j<=Math.floor((z+r)/48);j++) {
         const k=key(i,j);
-        if(!cells.has(k)) cells.set(k,[]);
-        cells.get(k).push(item);
+        if(!index.has(k)) index.set(k,[]);
+        index.get(k).push(item);
       }
   }
   for(const [line,width] of [...roads,...channels]) for(let i=1;i<line.length;i++) {
     const [x,z]=line[i-1],[a,b]=line[i],n=Math.ceil(Math.hypot(a-x,b-z)/7)||1;
     if(newRides.has(line)) {
-      for(let j=0;j<=n;j++) openings.push([x+(a-x)*j/n,z+(b-z)*j/n,(width/2+5)**2]);
+      for(let j=0;j<=n;j++) reserve(x+(a-x)*j/n,z+(b-z)*j/n,width/2+5,openings);
       continue;
     }
     for(let j=0;j<=n;j++) reserve(x+(a-x)*j/n,z+(b-z)*j/n,width/2+5);
   }
   for(const lot of villageLots) {
     const [x,z,w,d]=lot;
-    if(workLots.has(lot)) openings.push([x,z,(Math.hypot(w,d)/2+7)**2]);
+    if(workLots.has(lot)) reserve(x,z,Math.hypot(w,d)/2+7,openings);
     else reserve(x,z,Math.hypot(w,d)/2+9);
   }
   for(const {x,z} of views) {
-    if(x===shelterView.x && z===shelterView.z) openings.push([x,z,64]);
+    if(x===shelterView.x && z===shelterView.z) reserve(x,z,8,openings);
     else reserve(x,z,8);
   }
   for(const [x,z] of trees) reserve(x,z,5);
@@ -74,10 +75,8 @@ function clearance() {
     if(cell) for(const [a,b,r] of cell) if((a-x)**2+(b-z)**2<r) return false;
     return true;
   };
-  const cut=(x,z)=>((z>480 && z<1500 && x>-460 && x<270) ||
-    (z>445 && z<875 && x>565 && x<950) ||
-    (z< -470 && z> -700 && x>410 && x<1350)) &&
-    openings.some(([a,b,r])=>(x-a)**2+(z-b)**2<r);
+  const cut=(x,z)=>openings.get(key(Math.floor(x/48),Math.floor(z/48)))
+    ?.some(([a,b,r])=>(x-a)**2+(z-b)**2<r);
   return {reserve,clear,cut};
 }
 
@@ -222,6 +221,7 @@ function woodcraft() {
 
 export function buildValleyLand() {
   surface(0);
+  buildFarmCountry();
   woodcraft();
   woodcamp();
   fingerpost();
