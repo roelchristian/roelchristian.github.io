@@ -30,8 +30,8 @@ for(const s of [-1,1]){
   for(const t of [7.7,15.3])fit('pier',s*4.5,t,1.18,1.18);
   for(const t of [5.7,17.25])for(let i=-2;i<=2;i++)fit('pew',s*2.83,t+i*1.06,3.15,.81);
   for(const t of [7.7,15.3])fit('side',s*8,t,3.2,1.26);
-  fit('stall',s*3.57,30.7,1.36,6.8);
-  fit('rail',s*2.63,24,3.22,.22);
+  fit('stall',s*3.57,29.36,1.36,5.46);
+  fit('rail',s*2.68,33.06,3.38,.22);
   fit('chapelWall',-15.7,11.5+s*3.65,8.4,.7);
   fit('vestryWall',-8.45,29+s*5.65,5.9,.7);
 }
@@ -47,7 +47,7 @@ fit('chest',-9.95,29.1,1.28,7.6);
 fit('press',-7.5,34,3.7,.9);
 fit('tomb',-5.41,21.24,2.95,1.35);
 fit('pulpit',5.35,21.2,1.76,1.76);
-fit('confessional',3.65,25.8,1.45,2.9);
+fit('confessional',3.65,25.03,1.45,2.9);
 
 function faraBlocked(u,t){
   if(t>38.52 && t<42.29 && Math.abs(u)<5.8 && Math.abs(u)+t>43.55 && Math.abs(u)+t<44.88)return true;
@@ -57,6 +57,7 @@ export function faraRise(x,z){
   const u=x-4291,t=-10411-z;
   if(Math.abs(u)<1.3&&t<0)return Math.max(0,Math.min(.47,.47+t*.34));
   if(Math.abs(t-11.5)<1.3&&u>11.5)return Math.max(0,.47-(u-11.5)*.34);
+  if(t>=32.32&&t<42&&Math.abs(u)<5.5&&Math.abs(u)+t<44.3)return t<32.7?.62:.77;
   return (Math.abs(u)<=11.5&&t>=0&&t<=23 || Math.abs(u)<=5.5&&t>23&&t<42&&Math.abs(u)+t<44.3 ||
     u<=-11.5&&u>=-19.9&&Math.abs(t-11.5)<4 || u<=-5.5&&u>=-11.4&&Math.abs(t-29)<6)?.47:0;
 }

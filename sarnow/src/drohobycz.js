@@ -626,7 +626,17 @@ function furnishFara(x,y,west){
   quad(P(-5.4,38.8,.47),P(-2.27,42,.47),P(2.27,42,.47),P(5.4,38.8,.47),grey);
   for(let i=0;i<21;i++)for(const s of signs)
     B(s*1.04,1.55+i*1.01,.47,2.066,.993,.012,i%2?0xb1a590:0xafa18a);
-  B(0,31,.47,2,13.8,.018,red);
+  // Drohobycz, Sprawozdanie 1903, pp. 10–11. The eastern half of the
+  // presbytery rises two steps. The oak gradus belongs to the altar.
+  B(0,32.51,.47,9,.38,.15,0xb6aa96);
+  B(0,35.75,.47,9,6.1,.30,0xafa493);
+  quad(P(-4.5,38.8,.77),P(-2.28,42,.77),P(2.28,42,.77),P(4.5,38.8,.77),0xafa493);
+  for(const [t,d,h] of [[28.16,8.32,.47],[32.51,.38,.62],[35.05,4.7,.77]]){
+    B(0,t,h,1.78,d,.016,red);
+    for(const s of signs)B(.817*s,t,h+.016,.033,d,.008,0xb68d54);
+  }
+  for(const [t,h] of [[32.32,.47],[32.7,.62]])B(0,t,h,1.78,.027,.166,red);
+
   // A tiled groin vault with ribs running up from each springing.
   function vault(a,b,c,d){
     const pt=(i,j)=>P(a+(b-a)*i/6,c+(d-c)*j/6,9.5+4.25*Math.sqrt(1-(Math.min(Math.abs(i-3),Math.abs(j-3))/3)**2));
@@ -647,36 +657,420 @@ function furnishFara(x,y,west){
   }
   for(const s of signs)tri(P(0,38.8,13.75),P(5.5*s,38.8,9.5),P(2.3*s,42,9.5),cream);
   tri(P(0,38.8,13.75),P(-2.3,42,9.5),P(2.3,42,9.5),cream);
-  function altar(u,t,k,rotate,high){
-    const part=(a,b,h,w,d,H,col)=>rotate?B(u-b*k,t+a*k,.47+h*k,d*k,w*k,H*k,col):B(u+a*k,t+b*k,.47+h*k,w*k,d*k,H*k,col);
-    const post=(a,b,h,r,H,q,col)=>R(u+(rotate?-b:a)*k,t+(rotate?a:b)*k,.47+h*k,r*k,H*k,q*k,col);
-    part(0,.26,0,3.08,.39,4.52,wood);
-    part(0,.01,2,1.76,.14,2.12,red);
-    for(const h of [1.25,4.4,4.67])part(0,0,h,3.23,.59,.12,gold);
-    for(const s of signs){
-      for(const a of [1,1.34]){
-        post(s*a,0,1.1,.13,3.08,.105,cream);
-        post(s*a,0,4.18,.12,.22,.19,gold);
+  // Subjects and sequence from the 1903 inventory, pp. 11, 19–20 and 24.
+  // Original miniatures, not facsimiles. The shallow layers stand clear of
+  // the panels even with the town's world coordinates packed as float32.
+  function picture(id,part,post,project){
+    const amber=0xe0b456,ivory=0xffedc1,flesh=0xd59a65,umber=0x593528,
+      wine=0x922e29,blue=0x28486a,sky=0x598398,moss=0x476353,ink=0x302127;
+    const panel=(w,base,h,b)=> (a,v,l)=>project(a*w*.01,b-.004*l,base+h*v*.01);
+    let q=panel(1.76,2,2.12,-.06);
+    function paint(l,c,...pts){
+      const pt=i=>q(pts[i],pts[i+1],l);
+      for(let i=2;i+3<pts.length;i+=2){
+        const area=(pts[i]-pts[0])*(pts[i+3]-pts[1])-(pts[i+1]-pts[1])*(pts[i+2]-pts[0]);
+        if(area>0)tri(pt(0),pt(i),pt(i+2),c);
+        if(area<0)tri(pt(0),pt(i+2),pt(i),c);
       }
-      post(s*.94,-.5,1.12,.12,.26,.04,gold);
-      post(s*.94,-.5,1.38,.045,.42,.045,cream);
     }
-    part(0,-.34,0,2.6,.68,1.01,0xb2a18a);
-    part(0,-.34,1.01,2.82,.82,.12,cream);
-    part(0,-.35,1.13,.59,.48,.72,gold);
-    part(0,-.12,2.13,.105,.11,1.86,gold);
-    part(0,-.12,3.41,1.23,.11,.1,gold);
-    post(0,.04,4.78,.92,.84,.12,wood);
-    if(high){
-      part(0,-.16,2.56,.21,.14,.94,cream);
-      part(0,-.18,3.36,1.12,.14,.09,cream);
-      post(0,-.17,3.46,.12,.23,.11,cream);
+    function oval(l,c,a,v,r,h,n=8){
+      const pts=[];
+      for(let i=0;i<n;i++){
+        const theta=i*2*Math.PI/n;
+        pts.push(a+r*Math.cos(theta),v+h*Math.sin(theta));
+      }
+      paint(l,c,...pts);
+    }
+    const ground=c=>paint(1,c,-49,1,49,1,49,99,-49,99);
+    function head(a,v,r,l,hair=umber,halo=true){
+      if(halo)oval(l,amber,a,v+r*.37,r*1.67,r*1.42,10);
+      oval(l+1,hair,a,v,r*1.14,r*1.18);
+      oval(l+2,flesh,a+r*.09,v-r*.16,r*.81,r*.91,7);
+      paint(l+3,0xb46c43,a+r*.19,v+r*.46,a+r*.83,v+r*.28,a+r*.6,v-r*.69,a,v-r);
+      for(const s of signs)paint(l+4,ink,a+s*r*.58,v,a+s*r*.18,v-r*.07,a+s*r*.31,v-r*.17);
+    }
+    function robe(a,v,r,l,c,light){
+      const drape=(i,col,...pts)=>paint(l+i,col,...pts.map((p,j)=>j%2?v+p*r:a+p*r));
+      drape(0,c,-2,-1.8,0,-.7,1.94,-1.8,2.7,-6,-2.6,-5.8);
+      drape(1,light,-1.9,-1.8,-.82,-1.25,-.08,-2.7,-2.5,-5.6);
+      drape(1,tint(c,.67),1.6,-2,2.6,-5.9,.14,-5.7);
+      drape(2,light,-.7,-5.7,.74,-2.9,.26,-5.8);
+      drape(2,c,-2,-2.7,1,-1.29,1.6,-1.73,-1.3,-3.48);
+      drape(3,amber,-2,-2.7,1,-1.32,-1.92,-2.86);
+    }
+    function figure(a,v,r,l,c,light,hair){
+      robe(a,v,r,l,c,light);
+      head(a,v,r,l+2,hair);
+    }
+    function mother(childMantle){
+      figure(-6,69,10,3,blue,sky,blue);
+      paint(10,wine,-20,45,-3,55,6,16,-3,10);
+      figure(13,50,5.8,11,childMantle,ivory,0x995133);
+      paint(20,flesh,-14,26,8,23,14,26,9,28);
+      paint(20,flesh,23,33,19,28,27,32,27,37);
+    }
+    function cloud(y){
+      for(let j=-3;j<=3;j++)oval(2,j%2?0xbaa482:0xd0b990,j*12,y+Math.abs(j)*2,11,6);
+    }
+    if(id==='high'){
+      ground(0x812529);
       for(const s of signs){
-        post(s*.69,-.16,2,.21,.93,.09,s>0?oxide:0x45586a);
-        post(s*.69,-.16,2.93,.095,.2,.08,cream);
+        const a=s*39;
+        paint(2,0x552528,a-9,45,a+9,45,a+9,88,a-9,88);
+        paint(3,wood,a-1,47,a+1,47,a+1,85,a-1,85);
+        paint(3,wood,a-8,77,a+8,77,a+8,79,a-8,79);
+        paint(4,flesh,a-7,79,a+7,79,a+2,75,a-2,75);
+        paint(4,flesh,a-2,76,a+2,76,a+2*s,66,a,54);
+        head(a,76,2.5,5,umber,false);
+        figure(s*25,40,5.7,5,s<0?blue:wine,s<0?sky:0xcd7541,s<0?ivory:umber);
+      }
+      // The central carved crucifix over the older Ruthenian icon.
+      part(0,-.122,2.09,.103,.081,1.96,0x432a20);
+      part(0,-.124,3.59,1.12,.082,.095,0x432a20);
+      part(0,-.174,3.89,.28,.031,.09,ivory);
+      inscription('INRI',(a,v)=>project(a*.007,-.197,3.903+v*.006),umber,30,true);
+      for(const s of signs){
+        paint(32,ivory,s*29,78,s*28,75,s*6,67,s*4,71);
+        oval(33,flesh,s*29,77,1.5,1.8);
+        oval(34,ink,s*29,77,.6,.55);
+      }
+      paint(33,ivory,-7,71,7,71,4,56,6,47,-5,47,-4,56);
+      paint(34,flesh,5,68,4,56,5,48,1,49,2,63);
+      paint(33,ivory,-5,47,5,46,5,37,0,16,-2,17,-4,34);
+      paint(34,flesh,1,42,4,35,0,17,-1,17);
+      paint(35,0xdfc294,-6,51,6,49,8,41,-6,44);
+      paint(36,ivory,-6,51,6,49,-4,46);
+      head(-2,72,4.6,36);
+    }else if(id==='supper'){
+      ground(0x462c23);
+      for(const a of [-22,0,22]){
+        oval(2,0xb3864d,a,74,9,12);
+        paint(2,0xb3864d,a-9,74,a+9,74,a+9,51,a-9,51);
+      }
+      for(const s of signs)for(let i=0;i<4;i++){
+        const a=s*(11+i*9),v=57+4*Math.sin(i*3.8+s);
+        robe(a,v,3.5,3,0x935634,amber);
+        oval(7,umber,a,v,4.3,4.5);
+        oval(8,0xdda667,a-s,v-.4,3,3.5,6);
+      }
+      figure(0,60,5,9,wine,amber);
+      paint(19,ivory,-40,43,40,43,48,30,-48,30);
+      paint(19,0xb99367,-48,30,48,30,48,15,-48,15);
+      for(const a of [-22,-9,12,25])oval(20,0xad662e,a,36,4,1.7);
+      paint(21,amber,-3,46,3,46,0,39);
+      paint(21,amber,0,42,3,37,-3,37);
+      for(const s of signs)for(let i=0;i<2;i++){
+        const a=s*(17+18*i),v=30+10*i;
+        robe(a,v,4.8,22,i?moss:umber,amber);
+        oval(26,i?umber:0x85512b,a,v,5.5,5.7);
+      }
+    }else if(id==='trinity'){
+      ground(0x795033);
+      cloud(23);
+      for(const s of signs){
+        figure(s*19,64,7,4,s<0?wine:0x866038,amber,s<0?umber:ivory);
+        paint(15,ivory,0,80,s*21,93,s*15,83,s*3,78);
+      }
+      oval(16,ivory,0,80,3,6);
+      paint(17,ivory,0,77,-5,71,5,71);
+      paint(14,ivory,14,60,24,59,17,48);
+      oval(14,blue,0,31,11,10,12);
+      paint(15,amber,-11,31,11,31,10,29,-10,29);
+      paint(15,amber,-1,21,1,21,1,49,-1,49);
+      paint(15,amber,-4,45,4,45,4,47,-4,47);
+    }else if(id==='transfiguration'){
+      ground(blue);
+      oval(2,amber,0,67,29,30,16);
+      oval(3,ivory,0,67,22,27,16);
+      for(const s of signs){
+        figure(s*34,67,4.6,4,s<0?moss:wine,amber);
+        paint(5,ivory,s*5,71,s*25,83,s*23,76,s*6,64);
+      }
+      figure(0,80,6.4,6,0xd1c098,0xfff9df);
+      for(const s of [-1,0,1])figure(s*27,s?29:23,3.5,16,s===0?wine:umber,amber);
+    }else if(id==='anthony'){
+      ground(0x9b7032);
+      figure(-9,73,10,3,0x9fa7a9,0xe6e4d5);
+      figure(14,55,5.4,12,ivory,amber);
+      paint(22,flesh,-16,33,17,28,18,32,-12,37);
+      paint(22,moss,-30,21,-29,21,-34,58,-35,58);
+      for(const s of [-1,0,1])paint(23,ivory,-35,55,-38+s*7,62,-32+s*7,61);
+    }else{
+      ground(0x4d2731);
+      mother(amber);
+      inscription('ZDROWAŚ MARJO',(a,v)=>q(a*.83,86+v*.75,3),ivory,106,true);
+      for(let j=0;j<15;j++)oval(22,amber,26+6*Math.sin(j*.45),24+9*Math.cos(j*.45),.94,.83,5);
+      paint(22,amber,25,5,27,5,27,16,25,16);
+      paint(22,amber,22,11,30,11,30,13,22,13);
+      return;
+    }
+    // Predella and attic. The St Anthony shutter is shown withdrawn.
+    q=panel(.64,1.32,.62,-.11);
+    ground(0x654026);
+    if(id==='high')mother(wine);
+    else{
+      const bishop=id!=='trinity';
+      figure(0,64,10,3,bishop?wine:ink,ivory);
+      if(bishop)paint(13,amber,-13,70,0,95,13,70);
+      else paint(13,ink,-15,69,15,69,10,81,-12,81);
+    }
+    q=panel(.82,4.78,.7,-.06);
+    ground(0x49302c);
+    if(id==='anthony'){
+      for(const s of signs)figure(s*21,65,8,3,ink,grey);
+      oval(14,blue,0,33,11,12);
+      paint(15,ivory,-9,19,9,19,9,28,-9,28);
+    }else{
+      const c={high:wine,trinity:0x945023,supper:umber,transfiguration:blue}[id];
+      figure(0,67,10,3,c,amber,id==='transfiguration'?blue:umber);
+      if(id==='high')paint(13,ivory,18,25,18,69,24,61);
+    }
+    if(id==='high'){
+      q=panel(.64,5.6,.58,-.06);
+      ground(sky);cloud(20);
+      for(const s of signs)paint(4,blue,s*6,63,s*38,78,s*9,46);
+      figure(0,73,8.5,5,blue,ivory);
+    }
+  }
+
+  // Drohobycz, Sprawozdanie (1903), pp. 10–11, 19–20, 24.
+  // Retables are in local coordinates. Negative b faces the congregation.
+  function altar(u,t,k,rotate,high){
+    const id=high?'high':rotate?'rosary':t>11?(u>0?'trinity':'supper'):(u>0?'transfiguration':'anthony');
+    const floor=high?.77:.47,project=(a,b,h)=>P(u+(rotate?-b:a)*k,t+(rotate?a:b)*k,floor+h*k);
+    const part=(a,b,h,w,d,H,col)=>box(...project(a,b,h),(rotate?d:w)*k,H*k,(rotate?w:d)*k,col);
+    const post=(a,b,h,r,H,q,col)=>ring(...project(a,b,h),r*k,H*k,q*k,col,6);
+    const face=(a,b,h,w,H,c)=>quad(project(a-w/2,b,h),project(a+w/2,b,h),project(a+w/2,b,h+H),project(a-w/2,b,h+H),c);
+    const green=0x315748,body=high?green:rotate?0xb9a586:id==='anthony'?0x693d33:id==='supper'?0x404846:wood;
+    const fillet=0xe1b959,shadow=0x815b29,plain=id==='transfiguration';
+    // Carved, green-painted wood and two pairs of faux-bronze shafts
+    // at the high altar. The Rosary chapel has marbled masonry instead.
+    part(0,.25,0,3.06,.39,4.42,body);
+    part(0,0,1.12,3.16,.55,.14,body);
+    part(0,.02,4.32,3.21,.57,.27,body);
+    part(0,.02,4.57,3.29,.65,.09,gold);
+    face(0,-.272,4.33,3.19,.052,fillet);
+    const panel=(w,h,H,b,c)=>{
+      part(0,b+.079,h-.051,w+.105,.132,H+.102,shadow);
+      face(0,b+.007,h-.043,w+.082,H+.086,fillet);
+      face(0,b,h,w,H,c);
+    };
+    panel(1.76,2,2.12,-.06,high?red:0x403025);
+    if(!rotate){
+      panel(.64,1.32,.62,-.11,0x372923);
+      part(0,.15,4.65,1.08,.26,.93,body);
+      panel(.82,4.78,.7,-.06,0x422d28);
+    }
+    if(high){
+      part(0,.15,5.56,.81,.26,.72,body);
+      panel(.64,5.6,.58,-.06,0x595345);
+    }
+    picture(id,part,post,project);
+    for(const s of signs){
+      for(const a of high||rotate?[1.063,1.391]:[1.15]){
+        const A=s*a,b=a>1.3?-.016:-.104;
+        part(A,b,1.26,.325,.32,.24,body);
+        part(A,b,1.5,.33,.335,.07,gold);
+        if(plain)part(A,b,1.57,.254,.17,2.57,0x906341);
+        else{
+          post(A,b,1.57,.132,2.54,.11,high?0x705334:rotate?0xe2d4be:0xb7976c);
+          if(high||rotate)for(let i=0;i<12;i++){
+            const v=1.64+i*.2,r=.133-i*.0017,m=.057*Math.cos(i*13.7+a*16);
+            const fleck=(n,l)=>project(A+r*Math.sin(n),b-r*Math.cos(n),l);
+            tri(fleck(m*12,v),fleck(m*12+.23,v+.02),fleck(m*12-.21,v+.061),high?0x453626:0x9d8775);
+          }
+        }
+        post(A,b,4.10,.106,.20,.188,gold);
+        part(A,b,4.28,.36,.35,.054,fillet);
+      }
+      // Broken pediment with paired S-scrolls framing the upper picture.
+      const points=[[1.54,4.68],[1.19,4.78],[.97,4.99],[.88,5.24],[.72,5.41],[.58,5.38],[.55,5.24],[.68,5.18],[.71,5.27]];
+      for(let i=1;i<points.length;i++){
+        const edge=(j,r)=>project(s*(points[j][0]+r),-.128,points[j][1]+r*.38);
+        quad(edge(i-1,-.047),edge(i-1,.047),edge(i,.047),edge(i,-.047),i%2?gold:fillet);
+        if(i<6)tri(edge(i-1,0),edge(i,0),project(s*.51,.032,4.64),body);
+      }
+    }
+    const summit=high?6.28:rotate?4.66:5.58;
+    part(0,.115,summit,.058,.072,.44,gold);
+    part(0,.115,summit+.264,.28,.072,.057,gold);
+    // Keep the mensae at human scale even under the taller retables.
+    const top=high?.81:rotate?.88:1.11,base=high?.17:0;
+    if(high){
+      part(0,-.26,0,3.56,1.81,.085,timber);
+      part(0,-.26,.085,3.35,1.48,.085,oak);
+    }
+    part(0,-.264,base,2.39,.568,top-base-.075,high||rotate?grey:body);
+    part(0,-.29,top-.075,2.62,.715,.075,0xeee5cf);
+    const front=plain?-.638:-.57;
+    if(plain)part(0,-.55,.15,1.59,.15,.77,0x835136);
+    face(0,front,base+.06,2.18,top-base-.196,gold);
+    face(0,front-.008,base+.086,2.12,top-base-.248,body);
+    const centre=(base+top)/2-.038;
+    for(let j=0;j<12;j++){
+      const ray=(a,r)=>project(r*Math.cos(a),front-.016,centre+r*Math.sin(a));
+      tri(ray(j*.524,.155),ray(j*.524-.26,.088),ray(j*.524+.26,.088),gold);
+    }
+    face(0,front-.022,centre-.112,.03,.224,fillet);
+    face(0,front-.023,centre+.022,.137,.026,fillet);
+    if(high){
+      part(0,-.264,top,.55,.394,.406,green);
+      part(0,-.264,1.214,.61,.43,.066,gold);
+      face(0,-.472,.846,.373,.365,gold);
+      face(0,-.483,.869,.311,.311,wood);
+      face(0,-.49,.918,.021,.207,fillet);
+      face(0,-.49,1.046,.128,.021,fillet);
+      for(const s of signs)post(.236*s,-.474,top,.039,.41,.035,gold);
+    }
+    for(const s of signs)for(let j=0;j<(high?3:1);j++){
+      const A=s*(1.057-j*.253),b=-.366-j*.053,H=(high?.285:.36)+j*.034;
+      post(A,b,top,.086,H*.27,.022,shadow);
+      post(A,b,top+H*.27,.022,H*.73,.06,gold);
+      post(A,b,top+H,.027,high?.236:.33,.022,cream);
+    }
+  }
+
+  // Drohobycz, 1903, pp. 17–19, 25. The panels follow the order
+  // from the high altar. Colours and the silhouettes are interpretative.
+  function carved(kind,u,t,w,d){
+    const umber=0x37221b,honey=0xa06a37,ivory=0xddd0ad,black=0x302f30;
+    // Small painted half-lengths in sunk panels, in the local face plane.
+    function portrait(point,k,robe,mitre=false){
+      const p=(a,b,z)=>point(a*k,b*k,z);
+      const band=(h,l,a,b,z,c)=>quad(p(-a,h,z),p(a,h,z),p(b,l,z),p(-b,l,z),c);
+      const halo=(i,r,z)=>p(r*Math.cos(i*Math.PI/5),.26+r*Math.sin(i*Math.PI/5),z);
+      for(let i=0;i<10;i++)tri(p(0,.26,.006),halo(i,.22,.006),halo(i+1,.22,.006),gold);
+      band(-.52,-.06,.32,.28,.01,robe);
+      band(-.06,.095,.28,.105,.01,robe);
+      for(const s of signs)quad(p(0,-.44,.015),p(s*.22,0,.015),p(s*.15,.06,.015),p(0,-.24,.015),ivory);
+      band(.08,.34,.08,.136,.018,0xca986c);
+      band(.34,.405,.14,.087,.018,umber);
+      tri(p(-.106,.185,.022),p(.1,.16,.022),p(-.025,-.075,.022),0xa29277);
+      if(mitre)tri(p(-.15,.35,.024),p(.15,.35,.024),p(0,.63,.024),ivory);
+      quad(p(.02,-.35,.024),p(.21,-.3,.024),p(.19,-.13,.024),p(0,-.18,.024),gold);
+    }
+    // Narrow, faceted wood carvings. Flared hem, mantle, face and hair.
+    function figure(a,b,h,k,c){
+      const tier=(v,r,H,q,col)=>ring(...P(a,b,h+v*k),r*k,H*k,q*k,col,6,.83);
+      tier(0,.19,.51,.106,c);tier(.51,.106,.22,.17,c);
+      tier(.73,.17,.07,.07,gold);tier(.8,.073,.135,.105,ivory);tier(.935,.11,.08,.048,honey);
+    }
+    if(kind==='stall'){
+      const s=Math.sign(u),bay=d/5;
+      B(u+s*.58,t,.47,.2,d,3.28,wood);
+      B(u,t,.47,1.32,d,.13,oak);B(u,t,.94,1,d,.105,timber);
+      B(u,t,3.76,1.44,d,.15,oak);B(u,t,3.9,1.47,d,.047,honey);
+      for(let i=0;i<=5;i++){
+        const b=t+(i-2.5)*(d-.14)/5;
+        B(u,b,.56,1.18,.09,.8,oak);B(u,b,1.34,1.29,.135,.08,timber);
+        B(u+s*.4,b,1.42,.15,.14,2.21,timber);
+        B(u+s*.34,b,3.54,.27,.21,.22,honey);
+        for(const j of signs){
+          const q=(a,h)=>P(u+s*a,b+.065*j,h);
+          quad(q(.32,3.18),q(.32,3.76),q(-.55,3.76),q(-.1,3.56),gold);
+          tri(q(.32,3.18),q(-.1,3.56),q(.04,3.26),honey);
+        }
+      }
+      for(let j=-2;j<=2;j++){
+        const b=t+j*bay;
+        B(u+s*.45,b,1.68,.081,bay*.79,1.72,honey);
+        B(u+s*.40,b,1.74,.042,bay*.71,1.6,umber);
+        const p=(a,h,z)=>P(u+s*(.378-z),b+a*s,2.51+h);
+        // North: Augustine, Ambrose, Gregory, Jerome. South: Chrysostom,
+        // Gregory Nazianzen, Basil and Macarius. Centre, the Holy Names.
+        if(j)portrait(p,1.04,(s<0?[red,0x514768,0x88472c,0x643931]:[0x6d6150,0x395149,0x734334,0x715838])[j>0?2-j:1-j],s<0&&j>0);
+        else{
+          for(let i=0;i<20;i++){
+            const q=(a,r)=>p(.33*r*Math.cos(a*Math.PI/10),.58*r*Math.sin(a*Math.PI/10),.012);
+            tri(q(i-.4,.43),q(i+.4,.43),q(i,i%2?.81:1),gold);
+          }
+          B(u+s*.34,b,2.32,.04,.035,.39,ivory);
+          B(u+s*.34,b,2.57,.04,.21,.034,ivory);
+          B(u+s*.13,b,3.98,.24,.42,.21,ivory);
+          hip(...P(u+s*.13,b,4.19),.33,.51,.16,.01,.42,honey);
+          for(const side of signs)figure(u+s*.13,b+side*.32,3.94,.46,gold);
+        }
+      }
+    }else if(kind==='font'){
+      R(u,t,.47,.46,.13,.4,grey);R(u,t,.6,.33,.19,.16,ivory);
+      R(u,t,.79,.16,.31,.19,grey);R(u,t,1.1,.24,.32,.55,ivory);
+      R(u,t,1.42,.56,.09,.56,grey);R(u,t,1.51,.54,.06,.54,gold);
+      R(u,t,1.57,.54,.25,.23,wood);R(u,t,1.82,.23,.08,.18,honey);
+      figure(u,t,1.9,.58,0x94633e);
+      B(u,t-.13,1.91,.022,.022,.69,gold);B(u,t-.13,2.48,.022,.17,.027,gold);
+    }else if(kind==='pulpit'){
+      R(u,t,.47,.52,.24,.39,wood);R(u,t,.71,.39,1.65,.25,oak);
+      R(u,t,2.36,.26,.45,.96,honey);R(u,t,2.81,1,.1,1,gold);
+      R(u,t,2.91,.88,.93,.88,wood);R(u,t,3.84,1,.12,1,gold);
+      B(u+.69,t,3.96,.19,.84,2.04,oak);
+      R(u,t,6,1.1,.11,1.22,gold);R(u,t,6.11,1.22,.19,1.13,wood);
+      for(let j=0;j<4;j++){
+        const a=(j+.5)*Math.PI/2,C=Math.cos(a),S=Math.sin(a);
+        figure(u+.86*C,t+.86*S,2.9,.89,ivory);
+        B(u+.97*C,t+.97*S,3.22,.17,.18,.23,honey);
+        for(const side of signs){
+          const q=(r,h)=>P(u+C*r-S*.065*side,t+S*r+C*.065*side,h);
+          quad(q(.95,6.3),q(.69,6.3),q(.52,6.85),q(.73,6.89),gold);
+          quad(q(.73,6.89),q(.52,6.85),q(.06,7.26),q(.08,7.4),honey);
+        }
+      }
+      R(u,t,7.29,.26,.12,.31,gold);
+      figure(u,t,7.41,1.07,ivory);
+      B(u,t+.22,7.42,.036,.036,1.24,gold);
+      B(u,t,8.2,.22,.58,.14,cream);
+      R(u,t-.26,8.22,.084,.16,.066,cream);
+    }else if(kind==='tomb'){
+      // Ramułtowa: contrasting alabasters, headrest and beads.
+      B(u,t,.47,w,d,.21,black);B(u,t,.68,w-.16,d-.12,.73,ivory);
+      B(u,t-d/2+.038,.75,w-.48,.06,.59,black);
+      B(u,t,1.41,w,d,.14,black);B(u,t,1.55,w-.07,d,.09,ivory);
+      B(u,t+.51,1.64,w,.24,1.39,black);
+      for(const s of signs){
+        R(u+s*1.27,t+.21,1.64,.105,1.39,.105,ivory);
+        B(u+s*1.27,t+.21,2.9,.31,.34,.14,grey);
+      }
+      B(u,t+.31,3.03,w,.65,.17,ivory);
+      B(u,t+.31,3.2,.08,.08,.78,black);B(u,t+.31,3.69,.46,.08,.081,black);
+      B(u-.93,t,1.64,.46,.61,.22,grey);
+      R(u-.91,t,1.86,.2,.18,.15,cream);R(u-.91,t,2.04,.15,.06,.09,ivory);
+      const folds=[[-.8,.19,2.01],[-.55,.26,2.06],[-.22,.18,1.94],[.3,.26,1.9],[1.04,.34,1.82]];
+      for(let i=0;i<4;i++){
+        const q=(n,f)=>P(u+folds[n][0],t+folds[n][1]*Math.sin(f),1.64+(folds[n][2]-1.64)*Math.cos(f));
+        for(let j=-4;j<4;j++)quad(q(i,j*.39),q(i+1,j*.39),q(i+1,(j+1)*.39),q(i,(j+1)*.39),j%2?ivory:cream);
+      }
+      B(u-.27,t-.14,1.93,.41,.13,.11,cream);
+      for(let i=0;i<11;i++){
+        const a=u-.22+i*.028,h=1.97-.163*Math.sin(i*.314);
+        tri(P(a-.017,t-.255,h),P(a,t-.255,h+.035),P(a+.017,t-.255,h),black);
+      }
+    }else if(kind==='confessional'){
+      // Four pilasters and three painted fields above the penitents and priest.
+      B(u+.5,t,.47,.43,d,2.83,wood);
+      B(u,t,.47,w,d,.12,oak);B(u,t,2.56,w,d,.83,wood);
+      B(u,t,3.39,w,d,.095,honey);
+      for(let j=0;j<4;j++){
+        const b=t+(j-1.5)*.91;
+        B(u,b,.58,1.3,.115,2,oak);
+        B(u-.63,b,.58,.15,.145,2.73,timber);
+        B(u-.63,b,3.25,.21,.19,.14,gold);
+      }
+      for(let j=-1;j<=1;j++){
+        const b=t+j*.91;
+        B(u-.22,b,.59,.73,.74,j?.16:.42,timber);
+        B(u-.73,b,2.63,.056,.72,.64,umber);
+        const p=(a,h,z)=>P(u-.76-z,b+a,2.95+h);
+        portrait(p,.5,j<0?0x73563c:j>0?red:0x394963);
+        if(!j)for(const side of signs)portrait((a,h,z)=>p(a+side*.222,h-.09,z),.32,honey);
+        figure(u-.38,b,3.48,j?.42:.65,ivory);
+        if(j)R(u-.38,b+j*.31,3.48,.05,.23,.09,gold);
+      }
+      for(const side of signs)for(let i=0;i<6;i++){
+        const p=(a,h)=>P(u-.49,t+side*.447+a,h);
+        quad(p(0,1.35+i*.074),p(0,1.39+i*.074),p(.021,1.39+i*.074),p(.021,1.35+i*.074),gold);
       }
     }
   }
+
   for(const {kind,u,t,w,d} of faraParts){
     if(/wall$/i.test(kind)){
       const chapel=kind==='chapelWall',vestry=kind==='vestryWall',H=chapel?8.6:vestry?6.3:15;
@@ -696,39 +1090,28 @@ function furnishFara(x,y,west){
       B(u,t-.31,.78,w,.12,.74,oak);
       B(u,t+.34,.58,w,.14,.1,timber);
       for(const s of signs)B(u+s*1.51,t,.47,.13,.8,.95,wood);
-    }else if(kind==='stall'){
-      const s=Math.sign(u);
-      B(u+s*.58,t,.47,.22,d,3.32,wood);
-      B(u,t,.97,1,d,.13,timber);
-      B(u,t,3.78,1.5,d,.17,oak);
-      for(let j=-3;j<=3;j++){
-        B(u,t+j*1.08,.47,1.31,.13,1.1,oak);
-        B(u+s*.43,t+j*1.08,1.57,.15,.15,2.24,gold);
-      }
+    }else if(['stall','pulpit','font','confessional','tomb'].includes(kind)){
+      carved(kind,u,t,w,d);
     }else if(kind==='rail'){
-      B(u,t,1.28,w,d,.1,wood);
-      for(let j=-4;j<=4;j++)R(u+j*.36,t,.47,.065,.81,.046,wood);
+      B(u,t,.77,w,d,.13,oak);
+      B(u,t,1.52,w,.29,.077,wood);
+      B(u,t,1.59,w,.32,.034,0xc3a376);
+      for(const s of signs)B(u+s*1.59,t,.77,.21,.29,.91,wood);
+      for(let j=-4;j<=4;j++){
+        const a=u+j*.326;
+        ring(...P(a,t,.90),.05,.29,.091,wood,6);
+        ring(...P(a,t,1.19),.091,.09,.038,timber,6);
+        ring(...P(a,t,1.28),.038,.24,.061,wood,6);
+      }
+
     }else if(kind==='high')altar(0,39.2,1.74,false,true);
     else if(kind==='side')altar(u,t,.93,false,false);
     else if(kind==='rosary')altar(-18,11.5,1.26,true,false);
-    else if(kind==='font'){
-      R(u,t,.47,.38,.67,.2,grey);R(u,t,1.14,.21,.36,.56,cream);
-      R(u,t,1.5,.56,.44,.07,wood);R(u,t,1.94,.06,.22,.05,gold);
-    }else if(kind==='pulpit'){
-      R(u,t,.47,.51,2,.31,wood);R(u,t,2.47,.54,.39,1,gold);
-      R(u,t,2.86,.96,1,.96,wood);R(u,t,3.86,1.03,.14,1.03,gold);
-      R(u,t,6,1.14,.26,1.24,gold);R(u,t,6.26,1.19,1.26,.18,wood);
-      B(u+.68,t,3.92,.17,.32,2.16,oak);
-    }else if(kind==='tomb'){
-      B(u,t,.47,w,d,1.05,0x825d4d);B(u,t,1.52,w+.09,d,.14,cream);
-      B(u,t,1.66,2.1,.58,.31,grey);R(u-1.06,t,1.72,.23,.37,.18,cream);
-    }else{
-      const press=kind==='press',conf=kind==='confessional',H=press?2.62:conf?2.9:1.1;
+    else{
+      const press=kind==='press',H=press?2.62:1.1;
       B(u,t,.47,w,d,H,wood);
       B(u,t,.47+H,w+.09,d+.08,.12,oak);
-      if(conf){
-        for(let j=-1;j<=1;j++)arch(x+u-w/2,y+.52,west-t+j*.91,2,.33,1.84,timber,j?oak:iron);
-      }else for(let j=-2;j<=2;j++){
+      for(let j=-2;j<=2;j++){
         if(press)B(u+j*.72,t-.46,.6,.66,.08,2.25,timber);
         else for(let i=0;i<3;i++){
           B(u+.65,t+j*1.44,.55+i*.32,.07,1.37,.27,timber);
@@ -754,6 +1137,50 @@ function furnishFara(x,y,west){
   B(-5,25.9,3.26,1,1.8,11.74,0x99553f);
   // Close the springing above the choir arch and line the west gallery.
   B(0,22.5,12.9,10.8,1,2.1,cream);
+  // The gallery and chapel texts follow the report, pp. 20–23.
+  // A black commemorative tablet stood left of the chapel entrance.
+  surface(25);
+  B(0,4.595,5.44,7.4,.10,.65,oak);
+  for(const h of [5.48,6.01])B(0,4.655,h,7.22,.038,.025,gold);
+  inscription('DOMUM TUAM DECET SANCTITUDO DOMINE',(a,b)=>P(-a*.037,4.681,5.62+b*.029),0xe6c881,182,true);
+  B(-10.35,11.5,5.83,.16,5.28,.69,0xc5af89);
+  inscription('LAUDATE DOMINUM IN LOCO SANCTO EIUS',(a,b)=>P(-10.247,11.5+a*.024,6.05+b*.023),oak,205,true);
+  B(-10.31,8.08,1.72,.092,1.32,1.66,iron);
+  for(const s of signs)B(-10.25,8.08+s*.59,1.8,.024,.026,1.5,gold);
+  for(const h of [1.8,3.28])B(-10.25,8.08,h,.024,1.19,.025,gold);
+  inscription('MDCLXXXIII',(a,b)=>P(-10.234,8.08+a*.016,2.89+b*.014),gold,62,true);
+  for(let j=0;j<8;j++)B(-10.243,8.08,2.02+j*.1,.014,j===0?.49:.9-.09*(j%3),.016,0xb1965c);
+  // Sanctuary lamp on three chains, clear of the sightline to the rood.
+  const lamp=1.87;
+  for(const s of [-1,0,1]){
+    const p=(a,h)=>P(lamp+a,34.88+(s?-.13:.24)*(7.9-h)/3.94,h);
+    quad(p(-.009,7.9),p(.009,7.9),p(.225*s+.009,3.96),p(.225*s-.009,3.96),0x735734);
+  }
+  R(lamp,34.88,7.9,.017,5.86,.017,oak);
+  R(lamp,34.88,3.58,.044,.28,.238,gold);
+  R(lamp,34.88,3.86,.238,.09,.274,0xe7bf6b);
+  R(lamp,34.88,3.95,.132,.24,.16,0xb4261a);
+  R(lamp,34.88,4.19,.16,.034,.167,gold);
+  // Folded linens, brass cruets and a standing cross on the sacristy chest.
+  for(let j=0;j<4;j++)B(-9.94,29.3,1.69+j*.056,.76,.62-j*.018,.055,j%2?cream:0xece4cf);
+  B(-10.23,31.55,1.69,.31,.44,.081,oak);
+  B(-10.23,31.55,1.77,.066,.063,.86,wood);
+  B(-10.23,31.55,2.36,.07,.47,.065,wood);
+  for(const t of [30.43,30.7]){
+    R(-9.85,t,1.69,.081,.14,.114,gold);
+    R(-9.85,t,1.83,.114,.09,.033,0xb39148);
+    R(-9.85,t,1.92,.033,.086,.054,gold);
+  }
+  surface(16);
+  // Close the chapel and sacristy below their hipped roof timbers.
+  B(-15.7,11.5,8.19,8.36,7.92,.11,cream);
+  B(-8.45,29,5.88,5.84,11.9,.08,0xd7c9ac);
+  for(const s of signs){
+    arch(x-15.7,y+2.6,west-11.5+s*3.27,s>0?3:1,.71,3.12,lime,glass);
+    arch(x-10.65,y+1.95,west-29+s*2.27,0,.62,2.3,lime,glass);
+  }
+  surface(16);
+
   // Western choir loft and pipe case.
   B(0,2.72,4.85,20.86,3.4,.46,oak);
   B(0,4.4,5.31,20.86,.2,.92,wood);
