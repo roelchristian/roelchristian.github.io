@@ -150,6 +150,7 @@ export function regionClear(x,z) {
 const grain=[0xaaa2be,0x8498d3,0xb49ab1,0x9b90cd];
 export function fieldTint(x,z,a=roadX(z),distance=Math.abs(x-riverX(z))){
   const e=-z,band=Math.abs(x-a);
+  if(e>9940&&e<11070&&x>4030&&x<4680)return 0;
   if(e<=5140 || e>15400 || distance<82 ||
     band<(e<5780?108:e<6830?225:e<8550?98:e<9940?192:242) ||
     band>1020+152*Math.sin(e/422+x/620)) return 0;
@@ -240,6 +241,15 @@ export function regionHeight(x,z,existingHeight) {
   if(e>10180 && e<10920){
     const edge=Math.max(Math.abs(x-4380)-155,Math.abs(e-10550)-150);
     h=blend(h,-57,1-edge/200);
+  }
+  // Drohobycz side streets share a shallow terrace with the post
+  // road. Keep the salt yard level and raise the church knoll gently.
+  if(e>9800&&e<11270&&x>3830&&x<4850){
+    const edge=Math.max(4030-x,x-4650,9980-e,e-11060);
+    const bench=blend(grade(e),-57,1-(Math.abs(e-10550)-165)/240);
+    const yard=blend(bench,-55,1-Math.max(Math.abs(x-4480)-64,Math.abs(e-10030)-56)/90);
+    const knoll=blend(yard,-52.9,1-Math.max(Math.abs(x-4580)-32,Math.abs(e-10135)-30)/85);
+    h=blend(h,knoll,Math.min(1-edge/170,(d-55)/80));
   }
   if(e>12530){
     const edge=Math.max(Math.abs(x-4020)-420,Math.abs(e-12930)-160);

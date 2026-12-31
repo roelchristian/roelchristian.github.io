@@ -868,7 +868,8 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       for(const [path,width] of sideRoads) line(path,gravel,Math.max(.8,width*scale));
       if(centre.z-w/(2*scale)<-9900){
         const station=centre.z-w/(2*scale)<-12650;
-        for(const lots of station?[townLots,stationLots]:[townLots]) for(const {x,z,w:a,d,kind} of lots){
+        for(const lots of station?[townLots,stationLots]:[townLots]) for(const {x,z,w:a,d,kind,compound} of lots){
+          if(compound)continue;
           if(Math.abs(x-centre.x)*scale>h/2+40||Math.abs(z-centre.z)*scale>w/2+40)continue;
           rect(x-a/2,z-d/2,a,d,['hall','church','synagogue'].includes(kind)?roof:house);
         }

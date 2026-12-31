@@ -56,6 +56,7 @@ function section(e,seam) {
       if(e>12790&&e<13255)for(let x=2620;x<=5260;x+=12)
         if(Math.abs(z-throughRail(x))<40)line.push(x);
       if(e>6000&&e<6550)line.push(1692,1730,1760,1810,1850,1908);
+      if(e>=9950&&e<=10280)for(let x=4360;x<4690;x+=12)line.push(x);
       if(e>=10180&&e<=10920)line.push(4225,4295,4380,4465,4535);
       if(e>=12530&&e<=13310)line.push(3600,3800,4020,4220,4440);
       if(e>9300&&e<9900)line.push(3824,3880,3920,3996);
@@ -244,7 +245,7 @@ export function buildRegion(seam,bankRows) {
   for(let e=2244;e<13600;) {
     // Keep tight steps on the bridge approaches, village and yard.
     // The longer field runs carry fewer rows to offset extra contour samples.
-    const step=Math.abs(e-3800)<105?2:e<5350?11:e<5650?6:
+    const step=e>9950&&e<10280?8:Math.abs(e-3800)<105?2:e<5350?11:e<5650?6:
       e>6010&&e<6540 || e>9450&&e<9710 || e>12750&&e<13210?9:16;
     const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,9540,9600,9660,10000,10400,10550,10700,12650,12770,12900,13090,13600].filter(v=>v>e));
     const b=section(f);

@@ -1,4 +1,4 @@
-import {townDetail} from './drohobycz.js';
+import {townDetail,hasTownDetail} from './drohobycz.js';
 import {stationDetail} from './station.js';
 import {liszniaDetail} from './lisznia.js';
 import {localMesh,box,hip,ring,surface,tri,tint,randomStream,windSurface} from './mesh.js';
@@ -72,7 +72,6 @@ export function buildLowerValley(){
 function verge(i,dense){
   if(dense){
     if(i>=51&&i<=104)liszniaDetail(i);
-    if(i>=103&&i<=132)townDetail(i);
     if(i>=131&&i<=137)stationDetail(i);
   }
   const rng=randomStream(35037+i);
@@ -124,10 +123,20 @@ export function lowerRenderer(gl,upload,draw){
       if(j<33||j>141)continue;
       const n=-(j+1)*96;
       const a=roadX(n),b=riverX(n);
+      // Stream the cross streets independently of the full valley strip.
+      // A distant riverbank should not pull in every shop on the Rynek.
+      if(detailed&&j>=103&&j<=132){
+        const centre=Math.floor(x/144);
+        for(const band of [centre,centre-1,centre+1]){
+          const l=band*144;
+          if(!hasTownDetail(j,band)||!visible({l:l-18,r:l+162,n:n-16,f:n+112,b:-70,t:-22}))continue;
+          patch('town/'+j+'/'+band,()=>townDetail(j,band));
+        }
+      }
       if(!visible({l:Math.min(a,b)-310,r:Math.max(a,b)+310,n:n-90,f:n+186,b:-95,t:65})) continue;
       patch(j+(detailed?'D':'B'),()=>verge(j,detailed));
     }
-    // At most five roadside cells and one nearby church ornament layer.
+    // Release both roadside strips and town cells as the camera leaves.
     for(const key of cache.keys()) if(!desired.has(key)) release(key);
     return pending;
   };

@@ -19,7 +19,7 @@ function lot(kind,x,e,w,d,extra={},group=townLots){
 }
 export function townBlocked(x,z,mounted){
   const list=rows.get(Math.floor(-z/24)),pad=mounted?.56:.29;
-  if(list)for(const b of list)if(Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad)return true;
+  if(list)for(const b of list)if(!(b.kind==='belfry'&&Math.abs(x-b.x)<2.1-pad)&&Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad)return true;
   return false;
 }
 function crossStreet(e,x,a,width){
@@ -31,7 +31,7 @@ crossStreet(10550,4361,4494,7);
 for(const x of [4329,4438]) townRoads.push([[[x,-10465],[x,-10550],[x,-10640]],6]);
 lot('hall',4349,10550,21,39,{levels:2});
 lot('church',4291,10432,22,43);
-lot('belfry',4318,10440,10,10);
+lot('belfry',4318,10440,13,13);
 lot('synagogue',4293,10674,29,36);
 const item=(kind,x,e,w,d)=>lot(kind,x,e,w,d,{},streetFurniture);
 for(const x of [4397,4410,4423]) for(const e of [10511,10520,10529,10538,10562,10571,10580,10589])
@@ -89,4 +89,96 @@ for(const [e,side,count] of [[10081,-1,4],[10258,1,3],[10930,-1,4],
   }
   // Side walls leave the end of each holding open to the lane.
   for(const s of [-1,1])item('garden-wall',x+side*4,e+18*s,26,.36);
+}
+
+// Drohobycz, 1853 cadastral sketch (TsDIAL, Gesher Galicia), central
+// sheet reproduced by Drohobych.City, article 453521. Interpret the
+// courts, narrow plots and diverging lanes within the atlas control points.
+// Eastings are positive here, x increases southwards. Outlying distances
+// are compressed, especially between Zawizna and the Rynek.
+townViews.push(
+  {slug:'drohobycz-salt',label:'Drohobycz saltworks',x:4483,z:-10020,yaw:-.72,pitch:.14,aliases:'Żupa salina Salzwerk Zawizna солеварня'},
+  {slug:'drohobycz-george',label:'St George’s wooden church',x:4563,z:-10112,yaw:.65,pitch:.21,aliases:'Cerkiew św. Jura Georgskirche Юра'},
+  {slug:'drohobycz-east',label:'Eastern market',x:4404,z:-10722,yaw:-1.96,pitch:.12,aliases:'Targ Ostmarkt Drohobycz'}
+);
+// A compound has several solid footprints. Keep the passages open
+// and use the same individual outlines on the map.
+function compound(kind,x,e,w,d,parts){
+  townLots.push({kind,x,z:-e,w,d,compound:true});
+  for(const [u,v,a,b] of parts)lot('outline',x+u,e-v,a,b);
+}
+compound('saltworks',4480,10030,90,72,[[-20,-18,42,16],[21,-17,31,14],
+  [1,21,35,13],[-29,9,13,13],[30,12,16,13],[-9,0,10,10]]);
+compound('george',4580,10135,32,24,[[0,0,14,21],[11,7,6,6]]);
+function lane(width,...points){
+  const path=points.map(([x,e])=>[x,-e]);
+  townRoads.push([path,width]);
+}
+// Salt carts come in past the churchyard. A second fork rejoins
+// the post road, leaving strips for detached houses with orchards.
+lane(6,[4494,10465],[4502,10396],[4480,10310],[4461,10219],[4474,10150],[4483,10075],[4483,10030]);
+lane(4.8,[roadX(-10310)+112,10310],[4480,10310],[4543,10295],[4600,10249],[4610,10150],[4612,10097],[4522,10078],[4483,10075]);
+lane(4,[roadX(-10150)+112,10150],[4474,10150],[4527,10117],[4563,10112],[4612,10097]);
+lane(3.2,[4580,10107],[4580,10122]);
+lane(5,[4494,10465],[4568,10422],[4631,10368],[4600,10249]);
+// Outer streets enclose the short, tightly divided burgage plots.
+lane(5,[4250,10465],[4234,10531],[4242,10601],[4250,10640],[4246,10709],[4229,10720],[4201,10772],[roadX(-10840)-112,10840]);
+lane(4.5,[4250,10465],[4213,10414],[4175,10361],[roadX(-10310)-112,10310]);
+lane(4,[4234,10531],[4162,10564],[4109,10624],[4085,10724],[roadX(-10840)-112,10840]);
+lane(4,[4250,10640],[4183,10622],[4109,10624]);
+lane(5,[4494,10465],[4494,10550],[4494,10640],[4482,10715],[4448,10794],[4423,10840],[roadX(-10840)+112,10840]);
+lane(4.5,[4494,10550],[4561,10523],[4611,10441],[4631,10368]);
+lane(4,[4494,10640],[4560,10659],[4581,10585],[4561,10523]);
+// Open eastern trading space, with a lane back behind the synagogue.
+lane(6,[4438,10640],[4415,10681],[4404,10722],[4409,10784],[4423,10840]);
+lane(4,[4246,10709],[4302,10711],[roadX(-10710),10710]);
+lane(4,[roadX(-10710),10710],[4371,10711],[4404,10722],[4482,10715]);
+lane(4,[roadX(-10840)+112,10840],[4359,10919],[roadX(-11008)+112,11008]);
+lane(4,[roadX(-10840)-112,10840],[4097,10898],[roadX(-11008)-112,11008]);
+for(const e of [10677,10689,10701]){
+  for(const x of [4370,4384,4397])item('stall',x,e,3.4,5);
+}
+item('well',4391,10670,3.1,3.1);
+for(const [x,e] of [[4562,10134],[4599,10126],[4599,10148],[4565,10151],[4445,10680],[4419,10709]])item('lime',x,e,.74,.74);
+
+// Test each proposed plot against all the streets, including oblique
+// corners and the existing station approach. This runs only at start-up.
+const segments=[];
+for(const [line,width] of townRoads)for(let i=1;i<line.length;i++){
+  const [x,z]=line[i-1],[u,v]=line[i];
+  segments.push([x,-z,u-x,z-v,width/2]);
+}
+function free(x,e,w,d){
+  if(x<4418&&e>10655&&e<10732&&x>4354)return false;
+  for(const t of [-d/2,0,d/2])if(Math.abs(x-roadX(-e-t))<w/2+11)return false;
+  for(const b of townLots)if(Math.abs(x-b.x)<(w+b.w)/2+1.1&&Math.abs(e+b.z)<(d+b.d)/2+1.1)return false;
+  for(const b of streetFurniture)if(Math.abs(x-b.x)<(w+b.w)/2+2&&Math.abs(e+b.z)<(d+b.d)/2+2)return false;
+  for(const [a,b,u,v,r] of segments){
+    const l=w/2+r+1.5,h=d/2+r+1.5,p=x-a,q=e-b;
+    if(Math.abs(p-u/2)>l+Math.abs(u)/2||Math.abs(q-v/2)>h+Math.abs(v)/2)continue;
+    if(Math.abs(p*v-q*u)<=l*Math.abs(v)+h*Math.abs(u))return false;
+  }
+  return true;
+}
+const plots=randomStream(188503);
+for(const [a,b,u,v,r] of segments){
+  const length=Math.hypot(u,v),turned=Math.abs(u)>Math.abs(v);
+  if(b<10060||b>11010||length<24)continue;
+  for(const side of [-1,1]){
+    const face=side*(turned?Math.sign(u):Math.sign(v));
+    for(let t=8,step;t<length;t+=step){
+      const outer=b<10380||a<4210||a>4520||b>10838;
+      step=(outer?20:11)+plots()*(outer?15:5);
+      const span=Math.min(16,step-1.6),depth=10+plots()*6;
+      const offset=r+depth/2+2+Math.min(Math.abs(u),Math.abs(v))/length*7+plots()*(outer?6:1);
+      const x=a+(u*t-v*side*offset)/length,e=b+(v*t+u*side*offset)/length;
+      const w=turned?span:depth,d=turned?depth:span;
+      if(!free(x,e,w,d))continue;
+      frontage(x,e,w,d,face,turned,outer?1+(plots()<.17):1+(plots()<.71));
+      const k=depth/2+10+plots()*5,xx=x-(turned?0:face*k),ee=e+(turned?face*k:0);
+      if(!free(xx,ee,9,8))continue;
+      if(outer&&plots()<.52)item(plots()<.5?'apple':'pear',xx,ee,.5,.5);
+      else frontage(xx,ee,9,8,face,turned,1,true);
+    }
+  }
 }
