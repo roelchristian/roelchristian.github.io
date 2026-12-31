@@ -60,3 +60,40 @@ test('The cellar, both upper households and all principal rooms have a route in'
     }
   }
 });
+
+import {travel} from '../src/travel.js';
+import {house,fromHill} from '../src/grounds.js';
+import {canStand} from '../src/estate.js';
+
+test('Walk through every Seehaus door and back without turning or changing pace',()=>{
+  for(const d of seeDoors) for(const touch of [false,true]) {
+    const yaw=house.angle+(d.side>0?Math.PI:0);
+    const [x,z]=toHill(d.south,d.v-d.side*1.3);
+    const c={x,z,y:17.6,yaw,pitch:-.12,inSee:false,seeLevel:0,seeRise:0};
+    const motion={pace:0,phase:0,depth:0};
+    for(const f of [1,-1]) {
+      let switches=0;
+      for(let i=0;i<36;i++) {
+        const inside=c.inSee;
+        travel(c,1/60,{f,touch,quick:true},motion);
+        if(c.inSee!==inside) switches++;
+        assert.equal(c.yaw,yaw);
+        assert.equal(c.pitch,-.12);
+        assert(c.inSee?seeClear(c.x,c.z):canStand(c.x,c.z));
+        if((fromHill(c.x,c.z)[1]-d.v)*d.side*f>1.15) break;
+      }
+      assert.equal(switches,1,JSON.stringify(d));
+      assert.equal(c.inSee,f===1);
+    }
+  }
+});
+
+test('Folded leaves block sideways movement, and the upper storey stays enclosed',()=>{
+  for(const d of seeDoors) {
+    const edge=toHill(d.south+d.clear+.2,d.v-.55*d.side);
+    assert(!canStand(...edge));
+    const [x,z]=toHill(d.south,d.v-.12*d.side);
+    assert(!canStand(x,z,true));
+    assert(!seeStep({seeLevel:1,seeRise:4.2},x,z));
+  }
+});

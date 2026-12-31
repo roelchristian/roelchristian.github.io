@@ -43,6 +43,17 @@ const c=Math.cos(house.angle),s=Math.sin(house.angle);
 export const toHill=(u,v)=>[house.x+u*c-v*s,house.z+u*s+v*c];
 export const fromHill=(x,z)=>[(x-house.x)*c+(z-house.z)*s,(z-house.z)*c-(x-house.x)*s];
 
+// Clear half-widths allow for the walker and the folded leaves. The
+// portico wall is at v=-6.4, 40 cm beyond the vestibule plan line.
+export const seeDoors=[[16.4,0,1,.72],[3.6,0,-1,.64],[3.6,-3.32,-1,.64],
+  [3.6,3.32,-1,.64],[20.8,-7.42,1,.31]]
+  .map(([east,south,side,clear])=>({see:true,east,south,side,clear,v:east===16.4?-6.4:10.4-east}));
+export function seeSill(u,v,reach=1.05) {
+  for(const door of seeDoors)
+    if(Math.abs(u-door.south)<door.clear && Math.abs(v-door.v)<reach) return door;
+  return null;
+}
+
 // Seehaus, XVIII and XLI. Local u follows the front towards the south.
 // Measure d outwards from the house centre through the east loggia.
 const east=(u,d)=>toHill(u,-d);

@@ -28,7 +28,7 @@ for(let i=0;i<garden.count;i++) {
 assert(planting>0);
 localMesh(buildParkSpecimens);
 const panes=localMesh(buildSeeGlass).data;
-assert.equal(panes.count,36*6);
+assert.equal(panes.count,39*6);
 for(let i=0;i<panes.count;i++) assert.equal(panes.bytes[i*20+19],22);
 for(const mesh of [houseMesh,garden,panes]) {
   const xyz=mesh.xyz;

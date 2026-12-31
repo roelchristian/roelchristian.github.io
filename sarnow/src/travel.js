@@ -6,7 +6,7 @@ import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
 import {serviceStep,serviceBase} from './servicePlan.js';
 import {house} from './grounds.js';
-import {seeStep} from './seeAccess.js';
+import {seeStep,seePassage} from './seeAccess.js';
 import {clearFloor,upper,enterStair} from './belvedere.js';
 import {valleyLimit} from './valleyPlan.js';
 import {palaceStep,palacePassage} from './palaceAccess.js';
@@ -75,7 +75,11 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
       if(camera.service) return serviceStep(camera,x,z);
       if(camera.belfry) return onDeck(x,z);
       if(camera.loft) return onLoft(x,z);
-      if(camera.inSee) return seeStep(camera,x,z);
+      if(!riding && !camera.inPalace && !camera.inChurch) {
+        const passage=seePassage(camera,x,z);
+        if(passage!==null) return passage;
+        if(camera.inSee) return seeStep(camera,x,z);
+      }
       if(camera.gallery) return clearFloor(x,z,true);
       if(camera.inChurch) return inNave(x,z,camera.parish);
       // Test each axis of the same small step. Crossing changes the floor

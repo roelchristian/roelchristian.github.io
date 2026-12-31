@@ -49,7 +49,7 @@ import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
 import {roseSeats} from './roseWalk.js';
-import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house} from './grounds.js';
+import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -256,11 +256,11 @@ export function ground(x,z) {
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<5.25 && v< -10.4 && v> -12.7) return house.floor-.12+.69*(v+10.4)/2.3;
-    if(Math.abs(u+7.42)<.96 && v< -10.4 && v> -11.68) return house.floor-.12+.69*(v+10.4)/1.28;
+    if(Math.abs(u+7.42)<.96 && v<= -10.4 && v> -11.68) return house.floor-.12+.69*(v+10.4)/1.28;
     if(Math.abs(u)<5.25 && v>15.2 && v<17.35) return house.floor-.12-.69*(v-15.2)/2.15;
     if(u>25.5 && u<27.65 && v>10 && v<15.2) return house.floor-.12-.69*(u-25.5)/2.15;
     if(Math.abs(u)<=25.5 && v>=10.4 && v<=15.2) return house.floor-.12;
-    if(Math.abs(u)<5.25 && Math.abs(v)>6.4 && Math.abs(v)<=10.4) return house.floor-.12;
+    if(Math.abs(u)<5.25 && Math.abs(v)>=6.4 && Math.abs(v)<=10.4) return house.floor-.12;
     if(Math.abs(u+7.42)<.96 && v<=-10.4 && v>=-11.68) return 15.24+.69*(11.68+v)/1.28;
     if(Math.abs(u)<5.25 && v< -10.4 && v>=-12.7) return 15.24+.69*(12.7+v)/2.3;
   }
@@ -387,7 +387,15 @@ export function canStand(x,z,mounted=false) {
   if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z-courtOval.z)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
-    if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;
+    if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:v>0?6.98:6.78)) {
+      const door=!mounted && seeSill(u,v);
+      return !!door && (v-door.v)*door.side<0;
+    }
+    // The open leaves project from their jambs into the loggias.
+    if(Math.abs(u)<8.5 && Math.abs(v)<12) for(const d of seeDoors) {
+      const distance=(d.v-v)*d.side, lateral=Math.abs(u-d.south);
+      if(distance>=0 && distance<d.clear+.55 && lateral>=d.clear && lateral<d.clear+.51) return false;
+    }
     // Stone parapet, open at the three garden arches and south steps.
     if(Math.abs(u)>5.19 && Math.abs(u)<25.65 && v>14.69 && v<15.49) return false;
     if(Math.abs(v)>9.33 && Math.abs(v)<10.84 && (Math.abs(Math.abs(u)-1.66)<.66 || Math.abs(Math.abs(u)-4.98)<.66)) return false;

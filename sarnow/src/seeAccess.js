@@ -1,18 +1,34 @@
-import {house,fromHill,toHill} from './grounds.js';
+import {house,fromHill,toHill,seeDoors,seeSill} from './grounds.js';
 import {seeWalls,seeRooms} from './seePlan.js';
 import {seeFurniture} from './seeFurniture.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 
 const principal={walls:seeWalls,rooms:seeRooms,furniture:seeFurniture};
 const plan=level=>level===1?upperHouse:level===-1?northCellar:principal;
-export const seeDoors=[[16.4,0,1],[3.6,0,-1],[3.6,-3.32,-1],[3.6,3.32,-1],[20.8,-7.42,1]]
-  .map(([east,south,side])=>({see:true,east,south,side}));
+export {seeDoors};
+
+export function seeOnFoot(x,z) {
+  return Math.abs(x-house.x)<15 && Math.abs(z-house.z)<16 && !!seeSill(...fromHill(x,z),1.85);
+}
+
+// The two sides share a plane. Walk backwards or stop on it without
+// turning the camera, moving it to a spawn point or retriggering entry.
+export function seePassage(camera,x,z) {
+  if(camera.seeLevel || Math.abs(x-house.x)>15 || Math.abs(z-house.z)>16) return null;
+  const [u,v]=fromHill(x,z), door=seeSill(u,v);
+  if(!door) return null;
+  camera.inSee=(v-door.v)*door.side>=0;
+  camera.seeLevel=camera.seeRise=0;
+  return true;
+}
 function atlas(x,z) {
   const [u,v]=fromHill(x,z);
   return [10.4-v,u];
 }
 export function seeClear(x,z,level=0) {
   const [a,b]=atlas(x,z), t=Math.abs(b);
+  const door=!level && seeSill(b,10.4-a);
+  if(door) return (10.4-a-door.v)*door.side>=-1e-9;
   if(t>25.27 || (t<5.25?(level!==0||a<3.83||a>16.17):a<(level===-1?10.83:.23)||a>20.57)) return false;
   if(level===-1 && b>0) return false;
   const {walls,furniture}=plan(level);
@@ -57,7 +73,7 @@ export function seeDoor(camera,survey) {
 export function crossSee(camera,site) {
   const {east,south,side}=site;
   const inSee=!camera.inSee;
-  const offset=side*(inSee?-1.22:east===20.8?1.85:1.64);
+  const offset=side*(inSee?-1.22:2.4);
   const [x,z]=toHill(south,10.4-east-offset);
   const yaw=house.angle+((inSee?-side:side)>0?0:Math.PI);
   return {x,z,yaw,pitch:-.06,inSee,seeLevel:0,seeRise:0};

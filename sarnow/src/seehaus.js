@@ -63,23 +63,45 @@ function lining({trim,panel},x,y,w,h,window,port) {
     trim(x+s*(r+.052),y,-.427,.11,h,.06,frame);
     trim(x+s*(r+.008),y,-.454,.024,h,.03,stone);
     trim(x+s*(r-.015),y,-.175,.032,h,.45,frame);
-    if(!window) {
-      const u=x+s*r/2;
-      for(const [b,t] of (port?[[.09,.53],[.64,2.3]]:[[.09,.5]])) {
-        panel(u,b,.07,r-.12,t-b,0x583d2a);
-        panel(u,b+.044,.06,r-.22,t-b-.088,oak);
-      }
-      if(!port) trim(x+s*.078,.58,.09,.083,h-.58,.067,oak);
-      surface(18);
-      trim(x+s*.105,1,.048,.062,.24,.032,brass);
-      trim(x+s*.156,1.16,.004,.15,.036,.07,brass);
-      surface(17);
-    }
   }
   trim(x,y+h,-.424,w+.27,.114,.077,frame);
   trim(x,y+h+.092,-.447,w+.33,.035,.112,stone);
   if(window) trim(x,y-.064,-.224,w+.29,.066,.544,ivory);
   else trim(x,-.061,-.216,w,.066,.49,stone);
+}
+
+// Park each leaf at a right angle on the outer hinge. The fixed lights
+// over the oak doors stay in the wall. The French lights turn with the wood.
+function openLeaves({trim},x,w,h,port) {
+  const r=w/2, top=port?2.4:h, foot=port?top:.58;
+  surface(17);
+  if(port) {
+    for(const s of signs) trim(x+s*(r-.034),top,.085,.068,h-top,.065,oak);
+    trim(x,top,.085,.068,h-top,.065,oak);
+    for(const y of [top,h-.06]) trim(x,y,.085,w,.06,.065,oak);
+  }
+  for(const s of signs) {
+    const u=x+s*(r-.018), mid=.08+r/2;
+    trim(u,.014,mid,.066,foot-.014,r,oak);
+    if(!port) {
+      for(const d of [.12,r+.04]) trim(u,foot,d,.064,h-foot,.08,ivory);
+      for(const y of [foot,.28*h,.54*h,.78*h,h-.06])
+        trim(u,y,mid,.055,.053,r-.08,ivory);
+    }
+    for(const k of signs) {
+      for(const [b,t] of (port?[[.09,.53],[.64,2.3]]:[[.09,.5]])) {
+        trim(u+k*.039,b,mid,.014,t-b,r-.13,0x593e2d);
+        trim(u+k*.05,b+.029,mid,.012,t-b-.058,r-.19,0xb58a61);
+        trim(u+k*.061,b+.062,mid,.012,t-b-.124,r-.25,0x835736);
+      }
+      surface(18);
+      trim(u+k*.038,.026,mid,.014,.056,r-.055,0x917246);
+      trim(u+k*.045,1.01,r+.027,.031,.246,.063,brass);
+      trim(u+k*.078,1.178,r-.019,.052,.038,.15,brass);
+      surface(17);
+    }
+    for(const y of [.19,top/2,top-.24]) trim(u,y,.066,.087,.145,.052,bronze);
+  }
 }
 
 function opening(f,x,y,w,h,rnd,kind='sash') {
@@ -137,41 +159,14 @@ function opening(f,x,y,w,h,rnd,kind='sash') {
     }
   }
   surface(17);
-  const frame=port?oak:0xeee3c7;
-  for(const s of signs) panel(x+s*(r-.032),foot,.098,.066,y+h-foot,frame);
-  for(const t of [foot,y+h-.06]) panel(x,t,.103,w,.06,frame);
-  if(!port) for(const t of [.28,.54,.78])
-    panel(x,y+h*t,.112,w,t>.7?.076:.031,frame);
-  trim(x,foot,.113,.078,y+h-foot,.05,frame);
-  panel(x,foot,.142,.019,y+h-foot,port?0x583d2a:0xb7a787);
-  if(door) {
-    panel(x,0,.083,w,foot,oak);
-    if(!port) for(const s of signs) panel(x+s*.068,foot,.132,.060,h-foot,oak);
-    for(const s of signs) {
-      const u=x+s*r/2;
-      for(const [bottom,top] of (port?[[.09,.53],[.64,2.3]]:[[.09,.5]])) {
-        panel(u,bottom,.103,r-.14,top-bottom,0x593e2d);
-        panel(u,bottom+.027,.115,r-.19,top-bottom-.054,0xb58a61);
-        panel(u,bottom+.085,.129,r-.29,top-bottom-.17,0x835736);
-      }
-      surface(18);
-      panel(x+s*.099,1.01,.148,.068,.246,brass);
-      trim(x+s*.15,1.178,.196,.15,.04,.068,brass);
-      surface(17);
-    }
-    trim(x,0,.112,.051,foot,.064,0x513725);
-    // Protective brass shoes on the outer leaves. The tall oak doors
-    // also have recessed key plates below the handles.
-    surface(18);
-    for(const s of signs) {
-      panel(x+s*r/2,.017,.15,r-.055,.056,0x917246);
-      for(const k of signs) panel(x+s*r/2+k*(r/2-.071),.037,.153,.015,.015,brass);
-      if(port) {
-        panel(x+s*.099,.876,.149,.053,.092,brass);
-        panel(x+s*.099,.902,.152,.011,.036,0x4b3525);
-      }
-    }
-  } else {
+  if(door) openLeaves(f,x,w,h,port);
+  else {
+    const frame=0xeee3c7;
+    for(const s of signs) panel(x+s*(r-.032),foot,.098,.066,y+h-foot,frame);
+    for(const t of [foot,y+h-.06]) panel(x,t,.103,w,.06,frame);
+    for(const t of [.28,.54,.78]) panel(x,y+h*t,.112,w,t>.7?.076:.031,frame);
+    trim(x,foot,.113,.078,y+h-foot,.05,frame);
+    panel(x,foot,.142,.019,y+h-foot,0xb7a787);
     // Hinged, folded shutters. One angled face per louvre catches the sun.
     for(const s of signs) {
       const a=x+s*(r+.31);
@@ -348,7 +343,15 @@ export function buildSeeGlass() {
   surface(22);
   const glaze=(f,bays)=>{
     for(const [x,y,w,h,kind] of bays) {
-      const bottom=kind==='oak'?2.4:kind==='french'?.58:y;
+      if(kind==='french') {
+        for(const s of signs) {
+          const p=(y,d)=>f.p(x+s*(w/2-.018),y,d);
+          const end=w/2+.04;
+          quad(p(.61,.12),p(.61,end),p(h-.03,end),p(h-.03,.12),0x58685e);
+        }
+        continue;
+      }
+      const bottom=kind==='oak'?2.4:y;
       f.panel(x,bottom+.03,.074,w-.073,y+h-bottom-.06,0x58685e);
     }
   };
