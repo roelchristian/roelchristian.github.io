@@ -8,7 +8,7 @@ import {limeDrive} from './parkroads.js';
 import {roads} from './grounds.js';
 import {gateX} from './parkGate.js';
 import {terrain,trees} from './estate.js';
-import {treeWind,randomStream,ring,tri,quad,tint,surface,TAU} from './mesh.js';
+import {twigSpray,crownForks,treeWind,randomStream,ring,tri,quad,tint,surface,TAU} from './mesh.js';
 
 function alignment() {
   const line=[...limeDrive,...roads[0][0].slice(1)];
@@ -78,6 +78,7 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
   limb(foot,base,1.48*w,w,9);
   limb(base,fork,w,.72*w,9);
   limb(fork,[x,y+h*.83,z],w*.72,.035,6);
+  crownForks(chestnut?"chestnut":"lime",fork,[x,y+h*.83,z],phase,h,w,bark,true);
   for(let i=0;i<7;i++) {
     const t=phase+i*2.4,d=w*(1.75+rand()*1.1),u=cos(t),v=sin(t);
     const tip=[x+d*u,terrain(x+d*u,z+d*v)-.09,z+d*v];
@@ -105,6 +106,7 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
     limb(start,elbow,w*(.48-.25*f),w*.22,4);
     shoot(chestnut?'chestnut':'lime',tip,h,t,y,leaves);
     limb(elbow,tip,w*.22,.026,4);
+    twigSpray(chestnut?'chestnut':'lime',tip,t,h*(.105+.033*sin(3*t)),.026,bark,true);
     const width=r*(.84+.29*rand())*(1-.23*f);
     const height=h*((chestnut?.28:.32)+.088*rand())*(1-.19*f);
     plume(tip,t+1.57,width,height,col,leaves);
@@ -126,6 +128,7 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
     for(const s of [-1,1]) {
       const p=[tip[0]+width*.24*cos(t+s*.98),tip[1]+height*.24,tip[2]+width*.24*sin(t+s*.98)];
       tri(elbow,[elbow[0]+w*.09,elbow[1]+w*.13,elbow[2]+w*.12],p,bark);
+      twigSpray(chestnut?'chestnut':'lime',p,t+s*.98,h*.073,w*.045,bark);
     }
     if(i<9) for(const s of [-1,1]) {
       const a=t+s*1.18;

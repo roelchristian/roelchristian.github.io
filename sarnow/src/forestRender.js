@@ -1,6 +1,6 @@
 import {woodlandCompute,sightPlanes,stemVisible} from './woodCompute.js';
 import {branchFan,grassFan,rootFlare,branch,foldedLeaf} from './botany.js';
-import {treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
+import {twigSpray,crownForks,treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
 import {regionEdges} from './regionPlan.js';
@@ -63,6 +63,7 @@ function deciduous(name,close) {
   for(let i=0;i<3;i++)
     spray(0,(h+base)/2,0,r*1.54,h-base+1,tint(leaf,.86+.06*i),i*2.1,.24*sin(i));
   if(close) limb([0,base,0],[.38,h-1,0],w*.8,bark);
+  if(close)crownForks(name,[0,base,0],[.38,h-1,0],r,h,w,birch?0x624e41:bark,true);
   for(let j=0;j<9;j+=close?1:2) {
     const a=j*2.4+.19*cos(4*j),f=j/9;
     const spread=r*(.71+.08*sin(j*3.8))*Math.sqrt(1-.95*f*f);
@@ -76,6 +77,9 @@ function deciduous(name,close) {
     if(!close) {
       // Crossed triangular limbs retain a legible bare crown at 300 m.
       for(const t of [a,a+1.57]) tri(step(start,t,-.16,0),step(start,t,.16,0),end,bark);
+      const joint=start.map((v,k)=>v+.55*(end[k]-v));
+      tri(step(joint,a,.069,0),step(joint,a,-.069,0),
+        step(end,a+1.2,r*.39,birch?-1.4:1.8),bark);
       continue;
     }
     // Oak forks out low in crooked elbows. Beech rises then levels out,
@@ -84,6 +88,8 @@ function deciduous(name,close) {
     const radius=w*(.56-.34*f);
     limb(start,bend,radius,bark,radius*.58);
     limb(bend,end,radius*.64,bark);
+    const wood=birch?0x624e41:bark;
+    twigSpray(name,end,a,r*(.37+.09*sin(a)),radius*.36,wood,true);
     if(!oak && j<3) {
       const joint=bend.map((v,k)=>v+.61*(end[k]-v));
       const tip=step(end,a+.41,spread*.32,rise*.24);
@@ -95,6 +101,8 @@ function deciduous(name,close) {
       const angle=a+side*1.04;
       const fork=step(end,angle,width*.26,height*(birch?-.34:side>0?.26:-.14));
       limb(bend,fork,.29*radius,bark);
+      twigSpray(name,fork,angle,r*.29,radius*.23,wood);
+      if(birch) twigSpray(name,bend.map((v,i)=>v+.78*(fork[i]-v)),angle+.61,r*.46,radius*.18,wood);
       const joint=bend.map((v,k)=>v+.71*(fork[k]-v));
       limb(joint,step(fork,angle-.53*side,.7,.79),.13*radius,bark);
       spray(...fork,width*.85,height*.78,tint(tone,1+.09*side),angle,side*.96);
@@ -178,7 +186,7 @@ function stool() {
 function tree(name,close) {
   const {h,w,base,bark}=trees[name];
   surface(39);
-  const top=evergreen(name)?h:close?base+.32:h*.76;
+  const top=evergreen(name)?h:close?base+.32:h*.9;
   if(close) {
     buttress(w,top,evergreen(name)?.06:w*.72,bark,name);
     if(name==='alder') {
@@ -276,6 +284,19 @@ function distant(fir) {
   if(fir) {
     for(let i=0;i<4;i++) spray(0,8+4*i,0,17-3.35*i,12,tint(0x36583c,.85+.09*i),i*2.2,.12,1);
   } else {
+    // Leaf cards disappear completely after shedding. Keep two offset
+    // trunks and their outer forks in the existing four-stem batch.
+    surface(39);
+    for(const s of [-1,1]){
+      const p=[s*3.6,0,s*1.9],tip=[s*4.5,16+s*1.8,s*2.6];
+      const axis=t=>p.map((v,k)=>v+(tip[k]-v)*t);
+      const a=s*1.17;
+      tri(step(p,a,.53,-2),step(p,a,-.53,-2),tip,0x594d41);
+      for(const j of [-1,1]){
+        const q=axis(.44+.09*j);
+        tri(step(q,a+1.57,.29,0),step(q,a+1.57,-.29,0),step(q,a,j*4,5.7),0x504739);
+      }
+    }
     for(let i=0;i<3;i++) spray(0,11,0,20,18,tint(0x587039,.86+.12*i),i*2.1,.2*sin(i));
   }
 }

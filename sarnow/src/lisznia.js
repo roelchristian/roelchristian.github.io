@@ -1,4 +1,4 @@
-import {box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQuad} from './mesh.js';
+import {twigSpray,tri,box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQuad} from './mesh.js';
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
@@ -283,7 +283,17 @@ export function buildLisznia(){
       for(let i=0;i<6;i++){
         const a=i*2.4,dx=Math.cos(a)*r,dz=Math.sin(a)*r;
         const u=x+.45*dx,v=z+.45*dz,top=y+h*(.82+.21*rng()),low=y+h*(willow?.16:.37);
-        strap([x,y+h*.34,z],[u,top-.16*h,v],.12,oak);
+        const tip=[u,top-.16*h,v],angle=a+.42*Math.sin(x+3*i);
+        const elbow=[x+r*.31*Math.cos(angle),y+h*(.44+.035*i),z+r*.31*Math.sin(angle)];
+        const base=[x,y+h*(.25+.047*i),z];
+        const du=.012*h*Math.sin(angle),dv=-.012*h*Math.cos(angle);
+        for(const [dx,dz] of [[du,dv],[dv,-du]])
+          tri([x+dx,base[1],z+dz],[x-dx,base[1],z-dz],elbow,oak);
+        tri([elbow[0]-du,elbow[1],elbow[2]-dv],[elbow[0]+du,elbow[1],elbow[2]+dv],tip,oak);
+        const side=[u+.43*dz,tip[1]-h*(willow?.16:.063),v-.43*dx];
+        tri(elbow,[elbow[0]+dv,elbow[1],elbow[2]-du],side,oak);
+        twigSpray(kind,tip,a,h*(willow?.32:.135),h*.0036,oak);
+        twigSpray(kind,side,a-1.29,h*(willow?.28:.105),h*.003,oak);
         leafQuad([u-dz,low,v+dx],[u+dz,low,v-dx],[u+dz,top,v-dx],[u-dz,top,v+dx],
           tint(willow?0x83925a:0x627c39,.79+.41*rng()),willow?2:0,72,i%2);
       }

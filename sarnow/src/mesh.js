@@ -229,3 +229,46 @@ export function leafQuad(a,b,c,d,colour,tile,kind,flip) {
   tri(a,c,d,left,right+2,left+2);
   surface(paint,light);herb=group;
 }
+
+// Dormant outer wood shares its parent's bark material and wind frame.
+// Alternate the plane of the tapered ribbons around each axis so the
+// silhouette also reads from below. No random draws from the planting plan.
+export function twigSpray(name,p,a,length,w,bark,fine=false) {
+  const hanging=name==='willow'||name==='birch',crooked=name==='oak'||name==='apple';
+  const upright=name==='hornbeam'||name==='pear'||name==='pollard'||name==='alder';
+  const phase=Math.sin(3.17*a+p[1]*1.27),side=phase<0?-1:1;
+  const run=hanging?.32:upright?.45:crooked?.91:.73;
+  const rise=hanging?-.91:upright?.91:crooked?.34:.67;
+  function shoot(root,t,d,h,r,roll){
+    const u=Math.cos(t),v=Math.sin(t),k=r*Math.sin(roll)/Math.hypot(d,h);
+    const x=-v*r*Math.cos(roll)-u*h*k,y=d*k,z=u*r*Math.cos(roll)-v*h*k;
+    const end=[root[0]+length*d*u,root[1]+length*h,root[2]+length*d*v];
+    tri([root[0]-x,root[1]-y,root[2]-z],[root[0]+x,root[1]+y,root[2]+z],end,bark);
+    return end;
+  }
+  const turn=a+phase*(crooked?.76:.35);
+  const knee=shoot(p,turn,run*.57,rise*.51+.11*phase,w,.37*phase);
+  shoot(knee,a-.43*side,run*.45,rise*.53,w*.57,1.16);
+  const fork=shoot(knee,turn+1.04*side,run*.38,rise*.31+.12,w*.49,-.46);
+  if(!fine)return;
+  const joint=p.map((v,i)=>v+.48*(knee[i]-v));
+  const spur=shoot(joint,a-1.17*side,run*.46,rise*.45,w*.56,1.38);
+  shoot(spur,a-.71*side,run*.23,rise*.23+.065,w*.28,-.65);
+  shoot(fork,turn+.49*side,run*.18,rise*.26,w*.27,.86);
+  shoot(knee,a-.98*side,run*.22,rise*.37-.08,w*.33,-.97);
+}
+
+// Short competing leaders emerge below the apex. Avoid the single
+// exposed spike left by the tapered trunk when the upper leaves fall.
+export function crownForks(name,base,top,a,h,w,col,rich) {
+  const broad=name==='oak'||name==='apple'||name==='chestnut'||name==='willow';
+  for(let j=0;j<(rich?5:3);j++){
+    const t=a+2.4*j,f=.69+.055*j+.025*Math.sin(t);
+    const p=base.map((v,i)=>v+(top[i]-v)*f);
+    const d=h*(broad?.149:.087)*(.84+.22*Math.cos(t*3));
+    const q=[p[0]+d*Math.cos(t),p[1]+(top[1]-p[1])*(.66+.24*Math.sin(t)),p[2]+d*Math.sin(t)];
+    const u=w*(1-f)*.52*Math.sin(t),v=-w*(1-f)*.52*Math.cos(t);
+    tri([p[0]-u,p[1],p[2]-v],[p[0]+u,p[1],p[2]+v],q,col);
+    if(rich)twigSpray(name,q,t,h*.078,w*.059,col);
+  }
+}

@@ -1,7 +1,7 @@
 import {roots,shoot,bush} from './botany.js';
 // Each profile describes the mature half-spread, the first fork and the
 // turn of the lower scaffold branches. Heights come from the estate plans.
-import {treeWind,tri,quad,ring,tint,randomStream,surface,TAU,unit,cross} from './mesh.js';
+import {twigSpray,crownForks,treeWind,tri,quad,ring,tint,randomStream,surface,TAU,unit,cross} from './mesh.js';
 import {spray} from './canopy.js';
 
 const profiles={
@@ -150,6 +150,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
         step(foot,phase+(i+1)*TAU/4,trunk*1.32,0),top,bark);
     }
   }
+  if(!stool && !pollard) crownForks(kind,base,top,phase,h,w,bark,detail||fruit);
   const kindId=stool?3:fruit||kind==='cherry'?4:0;
   const crownHeight=trail?.68:kind==='oak'||kind==='apple'?.73:.76;
   plume([x,y+crownHeight*h,z],phase,r*1.64,h*(1-crownHeight)*2.1,tint(hue,1.04),leaf,kindId);
@@ -163,6 +164,10 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
       (end[1]-start[1])*profile.bend);
     if(!stool) shoot(kind,end,h,a,y,leaf);
     const thick=trunk*(pollard?.23:.52-.28*f);
+    if(!stool) {
+      const span=h*(.081+.039*sin(a*3.7)+.035*(1-f));
+      twigSpray(kind,end,a,span,thick*.31,bark,detail);
+    }
     if(detail || fruit || pollard) {
       limb(start,bend,thick,thick*.59,bark,detail?4:3);
       if(detail) limb(bend,end,thick*.59,thick*.17,bark,3);
@@ -171,6 +176,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
         const tip=step(end,a+side*1.36,r*.28,h*(trail?-.14:.1));
         const joint=mix(bend,end,.52+side*.13);
         twig(joint,tip,a,thick*.29,bark);
+        if(detail && !stool) twigSpray(kind,tip,a+side*1.36,h*.074,thick*.19,bark);
         if(detail || fruit) {
           const split=mix(joint,tip,.52);
           const shoot=step(split,a+side*.66,r*.22,h*(trail?-.089:.063));
@@ -192,9 +198,12 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
         }
       }
     } else {
-      twig(start,end,a+1.57,thick,bark);
-      twig(start,end,a,thick,bark);
-      if(i<3) twig(mix(start,end,.57),step(end,a+1.38,r*.36,h*.09),a,thick*.46,bark);
+      const knee=stool?mix(start,end,.57):bend;
+      if(!stool) limb(start,knee,thick,thick*.57,bark,3);
+      else {twig(start,knee,a+1.57,thick,bark);twig(start,knee,a,thick,bark);}
+      if(!stool) twig(knee,end,a,thick*.56,bark);
+      twig(knee,end,a+1.57,thick*.62,bark);
+      if(i<3 || !stool) twig(knee,step(end,a+1.38,r*.36,h*.09),a,thick*.46,bark);
     }
     const col=tint(hue,.74+.32*f+.21*rng());
     const width=r*(detail?1.32:1.79)*(.88+.28*rng());

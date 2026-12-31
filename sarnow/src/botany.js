@@ -2,7 +2,7 @@ import {baseVegetation} from './frameBudget.js';
 import {sapling,spacing} from './woodland.js';
 // Keep the surveyed planting positions. Only the little terminal shoots
 // and the sward are instanced, using the landscape shader's stem transform.
-import {localMesh,treeWind,tri,quad,tint,surface,randomStream,TAU,unit,cross} from './mesh.js';
+import {twigSpray,localMesh,treeWind,tri,quad,tint,surface,randomStream,TAU,unit,cross} from './mesh.js';
 import {grassWind,flowerWind} from './herbs.js';
 import {spray} from './canopy.js';
 
@@ -271,6 +271,8 @@ export function branchFan(name,root=[0,0,0],angle=0,scale=1,threshold=94) {
           spray(...q,r*.47,r*.3,tint(green,.88+.067*k),b,spruce?.31:1.27,1);
         }
       } else {
+        twigSpray(name,tip,t,scale*.38,scale*.009,bark,true);
+        twigSpray(name,spur,t-s*1.24,scale*.23,scale*.006,bark);
         terminal(name,spur,t-s*1.24,scale,green,threshold);
         if(pendant) {
           const tail=step(tip,t,.068*r,-.49*scale);
