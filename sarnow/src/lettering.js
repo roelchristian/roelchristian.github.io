@@ -91,6 +91,7 @@ function cut(ch,small) {
       case 'M':
         stem(14,8);stem(98);
         faces.push([[13,97],[28,97],[61,7],[54,7]],[[54,7],[61,7],[99,97],[91,97]]);return 115;
+      case 'Ń':rule(31,110,50,130,9); // fall through
       case 'N':
         stem(14,8);stem(87,8);rule(16,97,85,4,13);return 101;
       case 'Ó':case 'O':case 'Q':
@@ -127,6 +128,8 @@ function cut(ch,small) {
         if(ch==='Y') {rect(39,0,53,51);foot(46);}
         else {rule(45,50,77,3,14);rule(46,50,14,3,8);foot(77);foot(14,0,14);}
         return 94;
+      case 'J':rect(25,93,67,100);rect(39,28,53,95);curve(46,28,46,-5,10,-4,8,21,14,9);return 66;
+      case 'Ź':rule(29,110,48,130,9); // fall through
       case 'Z':
         rect(5,93,77,100);rect(5,79,11,100);
         faces.push([[5,5],[21,5],[77,95],[61,95]]);

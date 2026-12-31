@@ -1,6 +1,6 @@
 // A smallholder bound for the village. Keep to the left on the public road.
 // Use elapsed seconds instead of the time-lapse multiplier for the traffic.
-import {carriageLength,carriagePoint} from './carriage.js';
+import {carriageLength,carriagePoint,journeyLength} from './carriage.js';
 import {carriageView,strap} from './carriageView.js';
 import {ground} from './estate.js';
 import {horse} from './studRooms.js';
@@ -51,40 +51,68 @@ export function cartPose(s,dir,offset) {
   return {x:x-offset*Math.cos(heading),z:z-offset*Math.sin(heading),heading};
 }
 
+export function buildRider(){
+  const coat=0x353e4a,boot=0x312722;
+  horse({P:(x,y,z)=>[x,y-.07,z+.2],motion:i=>surface(i+1)},2,false,randomStream(419));
+  surface(12);
+  ring(0,1.32,.73,.235,.59,.255,coat);
+  ring(0,1.91,.75,.116,.24,.119,0xba8762);
+  ring(0,2.13,.73,.195,.025,.195,boot);
+  ring(0,2.155,.73,.13,.12,.114,boot);
+  for(const s of [-1,1]){
+    strap([s*.2,1.82,.74],[s*.24,1.49,.94],.14,coat);
+    strap([s*.24,1.49,.94],[s*.12,1.59,1.24],.105,coat);
+    strap([s*.12,1.59,1.24],[s*.16,1.46,2.19],.02,boot);
+    strap([s*.16,1.41,.74],[s*.38,1.12,1.02],.19,0x857467);
+    strap([s*.38,1.12,1.02],[s*.39,.64,.88],.142,boot);
+    box(s*.39,.6,.96,.14,.12,.29,boot);
+  }
+  surface(0);
+}
+// Share two immutable meshes across the route. Turn back only off camera.
 export function roadCart(gl,program,commands) {
-  let draw,previous=0,visible=false,s=carriageLength-830,dir=-1,offset=2.16,pose;
+  const traffic=[carriageLength-830,5980,6960,8030,8250,9150,9830,10330,10750,11200,11690,12015]
+    .map((s,i)=>({s,dir:i%2?1:-1,rider:i%3===1,offset:2.16,pose:null}));
+  const draw=[];
+  let previous=0,visible=false;
   return {
-    update(camera,seconds,still,minutes) {
+    update(camera,seconds,still,minutes){
       const dt=Math.max(0,Math.min(.25,seconds-previous));
       previous=seconds;
       const was=visible;
       visible=false;
-      if(minutes<330 || minutes>1190 || still) return was;
-      const movement=2.75*dt;
-      if((dir<0 && s<=990)||(dir>0 && s>=carriageLength-4)) {
-        if(!was) dir=-dir;
-      } else s+=dir*movement;
-      if(camera.z> -50 || camera.inPalace || camera.service || camera.inChurch) return was;
-      const road=carriagePoint(s,dir),dx=camera.x-road.x,dz=camera.z-road.z;
-      if(dx*dx+dz*dz>230*230) return was;
-      const across=-dx*Math.cos(road.heading)-dz*Math.sin(road.heading);
-      const ahead=dx*Math.sin(road.heading)-dz*Math.cos(road.heading);
-      const avoid=across>.95 && across<3.6 && ahead> -4 && ahead<21;
-      offset+=Math.max(-dt*2.65,Math.min(dt*2.65,(avoid?-.95:2.16)-offset));
-      pose=cartPose(s,dir,offset);
-      const {x,z,heading}=pose;
-      pose.y=ground(x,z);
-      pose.slope=(ground(x+3*Math.sin(heading),z-3*Math.cos(heading))-pose.y)/3;
-      pose.phase=(s*dir*2.17)%(2*Math.PI);
-      pose.wheel=(s*dir/.57)%(2*Math.PI);
-      pose.bob=0;
-      visible=true;
-      return true;
+      if(minutes<330||minutes>1190||still)return was;
+      for(const t of traffic){
+        const end=t.s>=journeyLength-5&&t.dir>0||t.s<=990&&t.dir<0;
+        if(end){
+          if(!t.pose)t.dir*=-1;
+        }else t.s+=t.dir*dt*(t.rider?4.6:2.75);
+        t.pose=null;
+        if(camera.z> -50||camera.inPalace||camera.service||camera.inChurch)continue;
+        const road=carriagePoint(t.s,t.dir),dx=camera.x-road.x,dz=camera.z-road.z;
+        if(dx*dx+dz*dz>230*230)continue;
+        const across=-dx*Math.cos(road.heading)-dz*Math.sin(road.heading);
+        const ahead=dx*Math.sin(road.heading)-dz*Math.cos(road.heading);
+        const avoid=across>.95&&across<3.6&&ahead> -4&&ahead<21;
+        t.offset+=Math.max(-dt*2.65,Math.min(dt*2.65,(avoid?-.95:2.16)-t.offset));
+        const pose=t.pose=cartPose(t.s,t.dir,t.offset);
+        const {x,z,heading}=pose;
+        pose.y=ground(x,z);
+        pose.slope=(ground(x+3*Math.sin(heading),z-3*Math.cos(heading))-pose.y)/3;
+        pose.phase=(t.s*t.dir*2.17)%(2*Math.PI);
+        pose.wheel=(t.s*t.dir/.57)%(2*Math.PI);
+        pose.bob=0;
+        visible=true;
+      }
+      return was||visible;
     },
-    draw(camera,fx,fy,lighting) {
-      if(!visible) return;
-      draw??=carriageView(gl,program,commands,buildCart);
-      draw(camera,fx,fy,lighting,pose);
+    draw(camera,fx,fy,lighting){
+      if(!visible)return;
+      for(const t of traffic)if(t.pose){
+        const k=Number(t.rider);
+        draw[k]??=carriageView(gl,program,commands,k?buildRider:buildCart);
+        draw[k](camera,fx,fy,lighting,t.pose);
+      }
     }
   };
 }

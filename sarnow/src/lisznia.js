@@ -1,0 +1,290 @@
+import {box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQuad} from './mesh.js';
+import {estateTree} from './estateTrees.js';
+import {terrain} from './estate.js';
+import {roadX} from './regionPlan.js';
+import {premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks} from './liszniaPlan.js';
+import {panel,chandelier} from './fittings.js';
+import {inscription} from './lettering.js';
+import {strap} from './carriageView.js';
+
+const timber=0x755034,oak=0x503929,cream=0xe4d6b7,iron=0x363536,slate=0x475759,brick=0x904e37;
+const signs=[-1,1];
+function cupola(x,y,z,r){
+  surface(30);
+  ring(x,y,z,r,2*r,r,cream,8);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    box(x+r*.93*Math.cos(a),y+r*.68,z+r*.93*Math.sin(a),.36*r,r,.36*r,iron);
+  }
+  surface(18);
+  for(const [base,a,h,b] of [[2,1.18,.24,1.06],[2.24,1.06,.69,1.28],[2.93,1.28,.56,1.05],[3.49,1.05,.85,.23],[4.34,.23,.52,.05]])
+    ring(x,y+r*base,z,r*a,h*r,b*r,slate,16);
+  box(x,y+4.7*r,z,.07,1.22*r,.07,0xbd9347);
+  box(x,y+5.5*r,z,r*.76,.076,.07,0xbd9347);
+}
+function room(site,y){
+  const {kind,x,z,w,d,h,at,depth,span,walls,door,face}=site;
+  const church=kind==='church',forge=kind==='forge',front=-depth/2;
+  const p=(u,t,v)=>{const [a,b]=at(u,v);return [a,y+t,b]};
+  const block=(u,t,v,a,b,c,col)=>box(...p(u,t,v),church?c:a,b,church?a:c,col);
+  const f={block,p};
+  surface(61);
+  block(0,-.24,0,depth,.29,span,timber);
+  block(0,h-.16,0,depth,.17,span,oak);
+  surface(forge?25:30);
+  for(const [u,v,a,b] of walls)block(u,-.3,v,a,h+.3,b,forge?timber:cream);
+  block(front,2.83,0,.29,h-2.83,door,cream);
+  surface(25);
+  for(const s of signs){
+    block(front,.02,s*(door/2+.07),.49,2.86,.16,oak);
+    for(let i=-1;i<=1;i++){
+      const u=i*depth*.31,v=s*(span/2+.16);
+      for(const side of [-1,1]){
+        block(u,1.06,v+side*.03,1.42,church?3.8:1.55,.065,0x46606a);
+        block(u,1.06,v+side*.08,.095,church?3.8:1.55,.07,cream);
+        block(u,1.83,v+side*.08,1.5,.08,.07,cream);
+      }
+      block(u,1,v,1.62,.1,.56,oak);
+    }
+    for(let i=1;i<=(church||forge?1:2);i++){
+      const v=s*i*span*(church||forge?.31:.18);
+      block(front-.16,1.02,v,.08,church?3:1.45,1.56,0x394f55);
+      block(front-.21,1,v,.062,church?3:1.45,.08,cream);
+      block(front-.21,1.75,v,.062,.095,1.6,cream);
+      block(front-.23,.93,v,.32,.12,1.78,oak);
+    }
+  }
+  block(front,2.82,0,.49,.2,door+.5,oak);
+  for(let i=-2;i<=2;i++) block(i*depth*.19,h-.4,0,.19,.24,span,oak);
+  surface(42);
+  hip(x,y+h,z,w+1.5,d+1.5,church?3.4:3.96,.24,d-5,church?slate:kind==='post'?brick:oak);
+  if(church){
+    surface(16);
+    for(const s of signs){
+      block(0,0,s*5,d,.54,.42,0x968976);
+      block(front,0,s*3.15,.48,.54,3.69,0x968976);
+      for(const u of [-9.8,-6.3,-3.1,3.1,6.3,9.8]){
+        block(u,.5,s*5,.51,h-.51,.53,0xd1c09e);
+        block(u,h-.63,s*5,.72,.29,.73,cream);
+      }
+      block(front,.5,s*4.72,.61,h-.5,.48,cream);
+      block(front,.5,s*1.84,.7,h-.5,.42,cream);
+      block(front-.34,1,s*3.1,.11,2.97,.1,cream);
+    }
+    block(0,h-.31,0,d+.91,.31,w+.9,0xcfbf9e);
+    block(front-.28,2.93,0,.68,.23,3.47,oak);
+    panel(f,front-.41,3.63,0,1.73,2.09,1);
+    surface(18);
+    hip(...p(front-.75,3.12,0),3.94,2.16,.59,.11,1.81,slate);
+    cupola(x,y+8,z,2.36);
+    for(const s of signs){
+      cupola(x,y+8,z+7*s,1.25);
+      block(0,.07,4.56*s,9,.51,.59,timber);
+      block(0,.58,4.78*s,9,.75,.11,oak);
+    }
+    surface(25);
+    block(6.11,0,0,.31,4.53,9.88,0x623624);
+    for(let i=-3;i<=3;i++){
+      panel(f,5.82,1.04,i*1.34,1.01,1.96,i+3);
+      panel(f,5.82,3.44,i*1.34,.91,.76,(i+10)%12);
+      block(5.79,.2,i*1.34,.09,.62,1,0x987541);
+    }
+    block(5.9,4.5,0,.18,1.34,.14,0xc49c50);
+    block(5.9,5.37,0,.18,.14,.95,0xc49c50);
+    chandelier(f,-1,h-.16,3.45,1,10);
+    return;
+  }
+  surface(16);
+  block(depth/2-1,.1,0,1.13,h+5,1.42,brick);
+  block(depth/2-1,h+5,0,1.39,.26,1.68,oak);
+  surface(25);
+  const label=forge?'KUŹNIA':kind==='post'?'ZAJAZD':'KARCZMA';
+  block(front-.24,3.06,0,.18,.61,4.1,oak);
+  inscription(label,(u,v)=>p(front-.34,3.16+v*.042,-face*u*.054),cream,9*label.length-3,true);
+  if(forge){
+    surface(16);
+    block(3,.06,0,2.4,.92,3.5,0x605347);
+    hip(...p(3,2.19,0),2.65,3.63,1.56,1.21,1.52,iron);
+    for(let j=0;j<13;j++) ring(...p(2.48+.18*(j%4),.95,Math.sin(j)*.54),.16,.14,.09,j%3?0xc85522:iron,6);
+    ring(...p(0,0,2),.42,.67,.37,oak,9);
+    surface(18);
+    block(0,.66,2,.67,.27,.33,iron);
+    block(0,.93,2,1.18,.1,.39,iron);
+    for(let j=0;j<5;j++)strap(p(3,0,3+j*.31),p(4.8,2.22,3+j*.31),.074,iron);
+    return;
+  }
+  // Sheltered entrance and a continuous sill facing the road.
+  for(const s of signs){
+    block(front,0,s*(span+door)/4,.42,.49,(span-door)/2,0x968472);
+    block(front-.23,.5,s*(span/2-.17),.22,h-.5,.4,cream);
+    block(front-2.21,0,s*2.04,.2,3.06,.2,timber);
+    block(front-2.21,0,s*2.04,.36,.42,.36,0x99876c);
+    for(const v of [.18*span,.36*span])for(const k of signs)
+      block(front-.2,1,s*v+k*.97,.13,1.5,.34,0x495544);
+  }
+  block(front-1.15,2.92,0,2.69,.13,4.91,oak);
+  block(front-2.21,2.68,0,.25,.27,4.61,timber);
+  for(const s of signs)for(const v of [-4,4]){
+    const u=s*2.14;
+    block(u,.83,v,3.26,.1,1.06,timber);
+    for(const t of signs){
+      block(u,.48,v+t*.99,3.2,.09,.42,oak);
+      for(const k of signs){
+        block(u+k*1.29,0,v+t*.99,.24,.49,.35,oak);
+        block(u+k*1.32,0,v+t*.39,.11,.84,.11,oak);
+      }
+      ring(...p(u+t,.93,v),.2,.04,.215,cream,9);
+      ring(...p(u+t*.61,.93,v+.19),.078,.17,.09,brick,8);
+    }
+  }
+  const rear=depth/2;
+  block(rear-1.96,.03,0,.71,1.08,8,oak);
+  block(rear-1.96,1.1,0,.85,.1,8.2,timber);
+  for(const t of [1.41,2.08,2.75]){
+    block(rear-.45,t,0,.65,.09,7.6,timber);
+    for(let j=-9;j<=9;j++)if(Math.abs(j)>2){
+      ring(...p(rear-.48,t+.09,j*.39),.092,.26,.078,j%2?0x324b34:0x74412d,6);
+      ring(...p(rear-.48,t+.35,j*.39),.04,.12,.036,0x384237,6);
+    }
+  }
+}
+function house(b,rng){
+  const {kind,x,z,w,d,h,face}=b,y=terrain(x,z);
+  if(face)return room(b,y);
+  const shop=kind==='shop',home=kind==='cottage',wood=!shop&&!home;
+  surface(16);
+  box(x,y-2,z,w,2.3,d,0x837563);
+  surface(wood?25:30);
+  box(x,y+.29,z,w,h-.29,d,tint(wood?timber:shop?0xd1ae86:cream,.83+rng()*.19));
+  surface(42);
+  hip(x,y+h,z,w+1.37,d+1.44,3.3,w>d?w-4:.19,w>d?.19:d-(shop?1:4),tint(home?0xa78852:shop?brick:oak,.74+rng()*.37));
+  if(kind==='belfry'){
+    for(const s of signs)for(const v of signs){
+      box(x+s*w/2,y+3,z+v,.1,2.39,1.42,iron);
+      box(x+v,y+3,z+s*d/2,1.42,2.39,.1,iron);
+    }
+    cupola(x,y+h+2,z,1);return;
+  }
+  const s=x<roadX(z)?1:-1,a=x+s*w/2;
+  surface(25);
+  box(a,y+.14,z,.18,wood?h-.1:2.36,wood?4:1.36,0x392b24);
+  if(!wood){
+    for(const k of signs)for(const t of [.21,.374]){
+      box(a,y+1,z+k*t*d,.14,shop?2.31:1.26,shop?1.63:1.14,0x394b52);
+      box(a+s*.077,y+.91,z+k*t*d,.17,.12,shop?1.86:1.36,oak);
+    }
+    if(shop)box(a,y+2.74,z,.29,.62,5,0x513128);
+    surface(16);
+    box(x+.4,y+h+1,z-2,.65,3.26,.75,brick);
+  }
+  if(kind==='mill'){
+    surface(16);
+    ring(x+4,y,z+13,1.72,29,.95,brick,10);
+    ring(x+4,y+28,z+13,1.14,.8,1.14,oak,10);
+    for(let i=-4;i<=4;i++)box(a,y+3.51,z+i*3.8,.13,2,2,0x3f4948);
+  }
+}
+function industry(rng){
+  for(const [x,z] of yards){
+    surface(61);
+    for(let k=0;k<6;k++){
+      const a=x-9+k%3*8,b=z+(k<3?13:-13),y=terrain(a,b);
+      for(let j=0;j<7;j++)box(a,y-.49+j*.45,b,5,.4,15.8-rng(),tint(0xb48452,.73+rng()*.51));
+    }
+  }
+  // Timber derricks on the south side, beyond the inhabited frontage.
+  for(const [x,z] of derricks){
+    const y=terrain(x,z);
+    surface(25);
+    const point=(s,t,j)=>[x+s*(4-.44*j),y-2+j*4,z+t*(4-.44*j)];
+    for(const s of signs)for(const t of signs){
+      strap(point(s,t,0),point(s,t,8),.32,oak);
+      for(let j=0;j<8;j++){
+        strap(point(s,t,j),point(-t,s,j),.21,timber);
+        strap(point(s,t,j),point(-t,s,j+1),.14,oak);
+      }
+    }
+    box(x,y+30,z,2.44,1.33,2.44,oak);
+  }
+  for(let i=0;i<99;i++){
+    const x=4090+rng()*630,z=-10320-rng()*362,y=terrain(x,z),h=10+rng()*9;
+    surface(30);
+    box(x,y-8,z,21,h+8,19,0xb69e82);
+    hip(x,y+h,z,22,20,6,11,.1,i%3?slate:brick);
+    if(i%23===0){
+      box(x,y+h,z,8,23,8,cream);
+      hip(x,y+h+23,z,10,10,18,.23,.23,slate);
+    }
+  }
+}
+export function buildLisznia(){
+  const rng=randomStream(189591);
+  surface(5);
+  for(const [line,width] of sideRoads) for(let i=1;i<line.length;i++){
+    const [x,z]=line[i-1],[a,b]=line[i],dx=a-x,dz=b-z,l=Math.hypot(dx,dz),n=Math.ceil(l/3);
+    function edge(j,s){
+      const u=x+dx*j/n+s*dz*width/(2*l),v=z+dz*j/n-s*dx*width/(2*l);
+      return [u,terrain(u,v)+.045,v];
+    }
+    for(let j=0;j<n;j++)quad(edge(j,-1),edge(j,1),edge(j+1,1),edge(j+1,-1),0xb8a17c);
+  }
+  for(const b of premises)house(b,rng);
+  for(const [x,z] of gravesEast){
+    const y=terrain(x,z),h=.8+rng()*.83,c=rng()<.29?0xb8b29d:oak;
+    surface(16);
+    box(x,y-.07,z,.84,.23,1.89,0x797251);
+    box(x,y,z-.71,.12,h,.12,c);
+    box(x,y+h*.68,z-.71,.76,.095,.12,c);
+  }
+  for(const [x,z,h] of greenTrees)estateTree(x,terrain(x,z),z,h,h*.025,'lime');
+  industry(rng);
+  let last;
+  for(const [x,z] of telegraph){
+    const y=terrain(x,z);
+    surface(25);
+    ring(x,y-.6,z,.18,8.53,.11,oak,7);
+    box(x,y+7.41,z,2.35,.15,.17,timber);
+    for(const s of signs){
+      ring(x+s,y+7.56,z,.092,.23,.08,cream,6);
+      if(!last)continue;
+      const [a,h,b]=last;
+      const wire=t=>[a+s+(x-a)*t,h+7.73+(y-h)*t-2.9*t*(1-t),b+(z-b)*t];
+      for(let k=0;k<6;k++)strap(wire(k/6),wire((k+1)/6),.035,iron);
+    }
+    last=[x,y,z];
+  }
+  for(const [x,z,h,kind] of avenue){
+    const y=terrain(x,z),willow=kind==='willow',r=h*(willow?.38:.32);
+    treeWind(kind,y,h,()=>{
+      surface(39);
+      ring(x,y-.5,z,h*.023,h*.86,.039,oak,6);
+      for(let i=0;i<6;i++){
+        const a=i*2.4,dx=Math.cos(a)*r,dz=Math.sin(a)*r;
+        const u=x+.45*dx,v=z+.45*dz,top=y+h*(.82+.21*rng()),low=y+h*(willow?.16:.37);
+        strap([x,y+h*.34,z],[u,top-.16*h,v],.12,oak);
+        leafQuad([u-dz,low,v+dx],[u+dz,low,v-dx],[u+dz,top,v-dx],[u-dz,top,v+dx],
+          tint(willow?0x83925a:0x627c39,.79+.41*rng()),willow?2:0,72,i%2);
+      }
+    });
+  }
+  surface(0);
+}
+
+// Near details share the grass cache. Nothing here changes a footprint.
+export function liszniaDetail(i){
+  for(const {x,z,w,d,kind} of premises){
+    if(Math.floor(-z/96)!==i||!['cottage','shop'].includes(kind))continue;
+    const s=x<roadX(z)?1:-1,y=terrain(x,z),a=x+s*(w/2+.12),shop=kind==='shop';
+    surface(25);
+    for(const k of signs)for(const t of [.21,.374]){
+      const v=z+k*t*d;
+      box(a,y+1,v,.09,shop?2.31:1.26,.067,cream);
+      box(a,y+1.69,v,.09,.068,shop?1.65:1.15,cream);
+      if(!shop)for(const q of signs)box(a,y+1,v+q*.79,.09,1.28,.4,0x385746);
+    }
+    if(shop){
+      const name=['SKLEP','TYTOŃ','PIEKARNIA','KRAWIEC'][Math.floor(-z)%4];
+      inscription(name,(u,v)=>[a+s*.041,y+2.89+v*.036,z-s*u*.05],cream,9*name.length-3,true);
+    }
+  }
+}

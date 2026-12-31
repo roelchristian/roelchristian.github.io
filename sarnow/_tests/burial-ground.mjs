@@ -12,7 +12,8 @@ assert.equal(plots.filter(g=>g.source==='atlas').length,10);
 assert.equal(plots.filter(g=>g.kind!=='turf').length,180);
 assert.equal(graves.length-plots.length,13);
 const index=views.findIndex(v=>v.label==='Burial ground');
-for(const word of ['cemetery','churchyard','cmentarz']) assert.deepEqual(matches(word),[index]);
+assert.deepEqual(matches('churchyard'),[index]);
+for(const word of ['cemetery','cmentarz']) assert.deepEqual(matches(word),[index,views.findIndex(v=>v.slug==='lisznia-parish')]);
 const mesh=localMesh(()=>buildBurialGround(()=>{}));
 assert.ok(mesh.data.count>0 && mesh.data.count/3<50000);
 for(let i=0;i<mesh.data.count;i++)

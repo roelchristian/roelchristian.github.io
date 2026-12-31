@@ -30,7 +30,10 @@ function profile([radius,n,heights],j) {
     // Recede on the Lisznia bearing so the first skyline stays beyond
     // the monastery, with the wooded shoulders still framing the valley.
     const east=Math.max(0,Math.cos(a))**12;
-    const r=j===0?range+(5030-range)*Math.sin(2*a)**8+1870*east:range+420*east;
+    const bearing=Math.abs(Math.atan2(Math.sin(a-.34),Math.cos(a-.34)));
+    const shift=Math.max(0,Math.min(1,(.66-bearing)/.36));
+    const old=j===0?range+(5030-range)*Math.sin(2*a)**8+1870*east:range+420*east;
+    const r=old+(13400+j*2100-old)*shift*shift*(3-2*shift);
     const h=sample(heights,t);
     const relief=h*(.156*spur(t)+.082*fold(t)+.041*gully(t));
     // Each sample describes a group of crowns. Their uneven upper

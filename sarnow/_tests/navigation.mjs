@@ -10,7 +10,7 @@ for(const [i,v] of views.entries()) {
   assert.ok(matches(v.label).includes(i));
 }
 assert.deepEqual(matches('  cHaPeL '),[9,views.findIndex(v=>v.label==='Sarnowski chapel')]);
-assert.deepEqual(matches('mill'),[14,18,19]);
+assert.deepEqual(matches('mill'),[14,18,19,views.findIndex(v=>v.slug==='timber-yard')]);
 assert.deepEqual(matches('Greek Catholic'),[23]);
 for(const name of ['Roman Catholic','Latin Catholic church','parish church','Kościół','kosciol'])
   assert.deepEqual(matches(name),matches('Latin church'));

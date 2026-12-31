@@ -125,8 +125,8 @@ export function localMesh(build,append) {
   }
 }
 
-export function tri(a,b,c,color,colorB=color,colorC=color) {
-  const size=Math.max(Math.abs(a[0]),Math.abs(a[2]))<220 || (a[0]< -395 && a[0]> -960 && Math.abs(a[2])<410)?64:256;
+export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
+  const size=cellSize||(Math.max(Math.abs(a[0]),Math.abs(a[2]))<220 || (a[0]< -395 && a[0]> -960 && Math.abs(a[2])<410)?64:256);
   const i=Math.floor(a[0]/size), j=Math.floor(a[2]/size);
   const id=size*100000+i*1000+j;
   let block = target ?? batches.get(id);

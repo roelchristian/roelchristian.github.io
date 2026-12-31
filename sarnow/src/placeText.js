@@ -1,6 +1,10 @@
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
 export const placeText={
+  'Lisznia':['Lisznia','Lisznia'],
+  'Lisznia parish':['Cerkiew w Liszni','Pfarrkirche von Lisznia'],
+  'Timber yard':['Skład drewna','Holzplatz'],
+  'Drohobycz outskirts':['Przedmieście Drohobycza','Vorstadt von Drohobycz'],
   'Lower valley':['Dolna dolina','Unteres Tal'],
   'Monastery of St Elijah':['Monaster św. Eliasza','Eliaskloster'],
   'Lower valley bridge':['Most w dolinie','Talbrücke'],

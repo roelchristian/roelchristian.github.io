@@ -1,3 +1,4 @@
+import {sideRoads} from './liszniaPlan.js';
 import {regionRoutes} from './regionPlan.js';
 import {hillRoads} from './hillWalk.js';
 import {roads} from './grounds.js';
@@ -11,7 +12,7 @@ const [approach,width]=approachRoads[0], [court]=roads[0];
 export const roadRoutes=[
   {points:hillRoads[0][0],width:hillRoads[0][1]},
   {points:[...approach,...limeDrive.slice(1),...court.slice(1)],width},
-  ...regionRoutes.map(([points,width])=>({points,width}))
+  ...[...regionRoutes,...sideRoads].map(([points,width])=>({points,width}))
 ];
 
 for(const route of roads) {

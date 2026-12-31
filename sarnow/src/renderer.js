@@ -706,8 +706,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     }
     if(chapel) loadStatuary();
     if(parish===funeral || Math.hypot(x-funeral.x,z-funeral.z)<20) loadStations();
-    if(parish || x< -660 && z< -30 && z> -150) loadPaintings();
-    if(parish===greek || Math.abs(x-greek.x)<34 && Math.abs(z-greek.z)<34) loadFeasts();
+    const monasteryNearby=Math.abs(z+4500)<220 && Math.abs(x+50)<220;
+    const liszniaNearby=Math.abs(z+6320)<220 && Math.abs(x-1764)<220;
+    if(monasteryNearby || liszniaNearby || parish || x< -660 && z< -30 && z> -150) loadPaintings();
+    if(monasteryNearby || parish===greek || Math.abs(x-greek.x)<34 && Math.abs(z-greek.z)<34) loadFeasts();
     if(parish===latin || Math.abs(x-latin.x)<34 && Math.abs(z-latin.z)<34) {
       loadStations();
       loadStatuary();

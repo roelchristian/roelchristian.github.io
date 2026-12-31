@@ -1,3 +1,4 @@
+import {roadX} from './regionPlan.js';
 import {randomStream} from './mesh.js';
 import {fields,meadows,landLots} from './landPlan.js';
 import {outCentres} from './outfarmPlan.js';
@@ -89,8 +90,11 @@ function contour(points) {
 }
 const verge=contour(treeLine),rim=contour(boundary);
 // Beyond the old timber line the valley is open on both banks.
-export const eastLimit=5030;
-const extension=(x,z)=>Math.min(x+760,940-x,z+eastLimit,-z-2190);
+export const eastLimit=10250, southLimit=5200;
+function extension(x,z) {
+  const axis=z< -4500?roadX(z)+65*Math.max(0,(z+4700)/200):90;
+  return Math.min(900-Math.abs(x-axis),z+eastLimit,-z-2190);
+}
 export const insideBoundary=(x,z)=>rim.contains(x,z)||extension(x,z)>0;
 export const inWoods=(x,z)=>!verge.contains(x,z) && rim.contains(x,z);
 // All calls for one frame (including both map captions) share the measurement.

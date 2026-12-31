@@ -1,0 +1,124 @@
+// The village occupies both sides of the road. Southings increase with x,
+// eastings with -z. The yard and village green share their graded benches.
+import {roadX,riverX} from './regionPlan.js';
+import {randomStream} from './mesh.js';
+export const eastViews=[
+  {label:'Lisznia',slug:'lisznia',x:1810,z:-6320,yaw:-1.67,pitch:.08,aliases:'Lishnia Лішня village karczma'},
+  {label:'Lisznia parish',slug:'lisznia-parish',x:1764,z:-6291,yaw:0,pitch:.265,aliases:'cerkiew belfry cemetery cmentarz Friedhof'},
+  {label:'Timber yard',slug:'timber-yard',x:roadX(-8970),z:-8970,yaw:1.57,pitch:.02,aliases:'sawmill drewno'},
+  {label:'Drohobycz outskirts',slug:'posting-inn',x:roadX(-9600),z:-9600,yaw:-1.57,pitch:.085,aliases:'post house Drohobycz rogatka coach'}
+];
+export const sideRoads=[
+  [[[roadX(-6298),-6298],[1764,-6298],[1728,-6298],[1700,-6312]],4],
+  [[[1764,-6291],[1764,-6298],[1764,-6310]],3],
+  [[[1810,-6320],[1837.5,-6320]],5],
+  [[[roadX(-6220),-6220],[1764,-6220]],4],
+  [[[roadX(-9600),-9600],[3886.5,-9600]],5],
+  [[[roadX(-8970),-8970],[roadX(-8970)+62,-8970]],5]
+];
+export const premises=[],gravesEast=[],telegraph=[],avenue=[],solids=[];
+const cells=new Map(), key=(x,z)=>Math.floor(x/32)*1024+Math.floor(-z/32);
+function solid(x,z,w,d,horseOnly=false){
+  const b={x,z,w:w/2,d:d/2,horseOnly};
+  solids.push(b);
+  for(let a=Math.floor((x-w/2-1)/32);a<=Math.floor((x+w/2+1)/32);a++)
+    for(let i=Math.floor((-z-d/2-1)/32);i<=Math.floor((-z+d/2+1)/32);i++){
+      const k=a*1024+i;
+      if(!cells.has(k)) cells.set(k,[]);
+      cells.get(k).push(b);
+    }
+}
+export function eastBlocked(x,z,mounted){
+  const list=cells.get(key(x,z)),pad=mounted?.55:.28;
+  if(list) for(const a of list) if((mounted||!a.horseOnly)&&Math.abs(a.x-x)<a.w+pad&&Math.abs(a.z-z)<a.d+pad)return true;
+  return false;
+}
+function site(kind,x,z,w,d,h,face=0){
+  const p={kind,x,z,w,d,h,face};
+  premises.push(p);
+  if(!face){solid(x,z,w,d);return;}
+  solid(x,z,w,d,true);
+  // Local u runs from the door to the far wall. v goes across the room.
+  const church=kind==='church',depth=church?d:w,span=church?w:d;
+  const at=(u,v)=>church?[x+v,z-u]:[x-face*u,z+v];
+  const obstacle=(u,v,a,b)=>solid(...at(u,v),church?b:a,church?a:b);
+  const walls=[],door=kind==='forge'?4:2.4;
+  function wall(u,v,a,b){walls.push([u,v,a,b]);obstacle(u,v,a,b)}
+  wall(depth/2,0,.29,span);
+  for(const s of [-1,1]){
+    wall(0,s*span/2,depth,.29);
+    wall(-depth/2,s*(span+door)/4,.29,(span-door)/2);
+  }
+  Object.assign(p,{depth,span,walls,at,door});
+  if(church){
+    obstacle(6,0,.54,span);
+    for(const s of [-1,1])obstacle(0,4.55*s,9,.61);
+  }else if(kind==='forge'){
+    obstacle(3,0,2.4,3.5);obstacle(0,2,1.3,.75);
+  }else{
+    for(const s of [-1,1])obstacle(-depth/2-2.21,s*2.04,.34,.34);
+    for(const s of [-1,1])for(const v of [-4,4])obstacle(s*2.14,v,3.25,2.42);
+    obstacle(depth/2-1.2,0,2.4,8);
+  }
+}
+site('church',1764,-6320,10,20,6.55,1);
+site('belfry',1749,-6306,5.8,5.8,5.9);
+site('inn',1844,-6320,13,20,3.8,-1);
+site('forge',1769,-6220,10,10,3.65,-1);
+site('post',3879,-9600,15,25,4.7,1);
+site('stable',3851,-9620,12,29,4.3);
+site('coach',3883,-9634,26,10,4.3);
+site('shop',1870,-6314,11,18,4.25);
+site('shop',1793,-6225,9,13,3.55);
+const random=randomStream(189503);
+for(let i=0;i<6;i++)for(let j=0;j<8;j++){
+  const x=1733+i*3+random()*.32,z=-6312-j*4.6+random();
+  gravesEast.push([x,z]);solid(x,z,1.05,2);
+}
+for(let e=5220;e<9970;e+=e>5780&&e<6900?24+random()*13:e>8500?26+random()*33:110+random()*145){
+  if(e>6150&&e<6400||e>8895&&e<9030||e>9490&&e<9680)continue;
+  for(const s of [-1,1]){
+    if(random()<(e>5800&&e<6900?.12:.36))continue;
+    const z=-e+random()*6,x=roadX(z)+s*(29+random()*21);
+    const suburb=e>8600,kind=suburb&&random()<.48?'shop':'cottage';
+    site(kind,x,z,7+random()*3,11+random()*6,kind==='shop'?4+random()*2:2.52+random()*.61);
+    if(random()<.67){
+      const bx=x+s*(24+random()*15),bz=z+random()*10;
+      if(s<0||![8790,8970,9380].some(v=>Math.abs(v+bz)<32))site('barn',bx,bz,9,14,3.25);
+    }
+  }
+}
+export const yards=[];
+for(const e of [8790,8970,9380]){
+  const x=roadX(-e)+60;
+  yards.push([x,-e]);site('mill',x+27,-e,17,38,6.25);
+  for(let k=0;k<6;k++) solid(x-9+(k%3)*8,-e+(k<3?13:-13),5.2,16);
+}
+for(let e=5200;e<10190;e+=42){
+  const z=-e,x=roadX(z)-13*Math.hypot(1,(roadX(z-1)-roadX(z+1))/2);
+  if(eastBlocked(x,z,true)||sideRoads.some(([p])=>Math.abs(p[0][1]-z)<6))continue;
+  telegraph.push([x,z]);solid(x,z,.31,.31);
+}
+for(let e=5070;e<10200;e+=6+random()*9){
+  for(const s of [-1,1]){
+    const z=-e+random()*3,byWater=random()<.26;
+    const x=byWater?riverX(z)+s*(13+random()*11):roadX(z)+s*(16+random()**2*160);
+    if(Math.abs(x-riverX(z))<10 || (e>6160&&e<6400||e>9500&&e<9670||e>8900&&e<9030)&&Math.abs(x-roadX(z))<106) continue;
+    if(premises.some(b=>Math.abs(x-b.x)<b.w/2+5 && Math.abs(z-b.z)<b.d/2+5))continue;
+    const h=5+random()*11;
+    avenue.push([x,z,h,byWater?'willow':random()<.3?'lime':'oak']);
+    solid(x,z,h*.043,h*.043);
+  }
+}
+
+// Mature limes along the cemetery boundary and at the two posting yards.
+export const greenTrees=[
+  [1756,-6303,13],[1774,-6304,16],[1753,-6324,14],[1776,-6338,15],
+  [1730,-6305,11],[1726,-6330,14],[1744,-6350,13],[1760,-6347,16],
+  [1786,-6308,12],[1778,-6289,14],[1740,-6288,14],[1720,-6291,11],
+  [1831,-6307,13],[1833,-6336,14],[1857,-6334,11],[1859,-6304,12],
+  [3893,-9615,14],[3894,-9585,15],[3864,-9580,13],[3864,-9617,11]
+];
+for(const [x,z,h] of greenTrees)solid(x,z,h*.05,h*.05);
+export const derricks=[[3580,-8850],[3660,-8880],[4070,-9460],[4140,-9520],[4230,-9530]];
+for(const [x,z] of derricks) for(const i of [-1,1])for(const j of [-1,1])solid(x+i*3.7,z+j*3.7,.6,.6);

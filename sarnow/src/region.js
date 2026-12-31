@@ -9,11 +9,16 @@ import {lowerFields} from './lowerPlan.js';
 const breaks=[...new Set(lowerFields.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);
 function section(e,seam) {
   const z=-e,road=roadX(z),river=riverX(z),half=halfChannel(z);
-  const far=e>5400;
+  const far=e>10300;
   const line=seam??[];
   if(!seam) {
     const end=3516+Math.max(0,e-4800)*.43;
-    for(let x=-3516;x<end;x+=far?500:Math.abs(x-road)<360?31:Math.abs(x-road)<900?72:240) line.push(x);
+    for(let x=-3516;x<end;x+=far?500:e>5200?420:Math.abs(x-road)<360?31:Math.abs(x-road)<900?72:240) line.push(x);
+    if(e>=5100 && !far) {
+      for(const sign of [-1,1]) for(const d of [330,520,730,1030]) line.push(road+sign*d);
+      if(e>6000&&e<6550)line.push(1692,1730,1760,1810,1850,1908);
+      if(e>9300&&e<9900)line.push(3824,3880,3920,3996);
+    }
     line.push(end,road,river);
     if(e>=3450 && e<=5140) for(const [a,b,l,r] of lowerFields)
       if(e>=a && e<=b) line.push(l,r);
@@ -38,8 +43,14 @@ function strip(a,b) {
     const next=j===b.length-1 || i<a.length-1 && a[i+1][0]-q[0]<b[j+1][0]-p[0];
     const r=next?a[++i]:b[++j];
     const x=(p[0]+q[0]+r[0])/3,z=p[2],d=Math.abs(x-riverX(z));
-    const col=d<9?0x766c46:d<40?0x738043:Math.abs(x-roadX(z))>740?0x637441:0x89924f;
-    tri(p,r,q,plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col);
+    const band=Math.abs(x-roadX(z));
+    const arable=e>5140 && e<9400 && d>72 && band>100 && band<650 && !(e>5800&&e<6830&&band<220);
+    const crop=arable && Math.floor(e/55)%5!==0?[0xaaa2be,0x8498d3,0xb49ab1,0x9b90cd][Math.floor(e/55+band/193)%4]:0;
+    const col=crop || (d<9?0x766c46:d<40?0x738043:Math.abs(x-roadX(z))>740?0x637441:0x89924f);
+    // Broad peripheral slopes contain few vertices per hectare. Combine
+    // those cells while keeping the road, fields and river finely culled.
+    const shade=plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col;
+    tri(p,r,q,shade,shade,shade,e>5100&&band>425&&d>180?1024:0);
   }
 }
 
@@ -68,7 +79,7 @@ function crossing() {
 // Beyond its last chord use crowned mesh strips with two worn wheel tracks.
 function lane(e,f) {
   if(e<3314 || e>=3787 && e<3813) return;
-  const cuts=f>5200?[-3.8,3.8]:[-3.8,-1.04,-.81,.81,1.04,3.8];
+  const cuts=f>10300?[-3.8,3.8]:[-3.8,-1.04,-.81,.81,1.04,3.8];
   const row=k=>{
     const x=roadX(-k),scale=Math.hypot(1,(roadX(-k-1)-roadX(-k+1))*.5);
     return cuts.map(d=>{
@@ -88,7 +99,7 @@ function lane(e,f) {
 // buffer for every 256 m square, often for only two horizon triangles.
 // Keep those sparse faces in broad bands with exact conservative bounds.
 function panorama(e,a) {
-  for(const end of [6320,8000,9600,10550,11800,12900,13600]) {
+  for(const end of [10550,11800,12900,13600]) {
     const block=localMesh(()=>{
       while(e<end) {
         const f=Math.min(e+180,end),b=section(f);
@@ -115,9 +126,9 @@ function panorama(e,a) {
 export function buildRegion(seam) {
   let a=section(2244,seam);
   const stream=ribbon();
-  for(let e=2244;e<5400;) {
-    const step=e>=4900?26:Math.abs(e-3800)<105?2:9;
-    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400].filter(v=>v>e));
+  for(let e=2244;e<10300;) {
+    const step=e>=4700?(e>5800&&e<6800 || e>9200?9:12):Math.abs(e-3800)<105?2:9;
+    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,9540,9600,9660,10300].filter(v=>v>e));
     const b=section(f);
     surface(e<3314?1:38);
     strip(a,b);
@@ -132,5 +143,5 @@ export function buildRegion(seam) {
   const h=monasteryLevel+.045;
   quad([0,h,-4497.4],[22,h,-4497.4],[22,h,-4502.6],[0,h,-4502.6],0xc4af88);
   crossing();
-  panorama(5400,a);
+  panorama(10300,a);
 }

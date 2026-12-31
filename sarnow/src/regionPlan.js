@@ -57,7 +57,9 @@ function points(stations,fn,interval) {
   return line;
 }
 export const stationRoad=points(bends,roadX,12);
-export const regionalRoad=stationRoad.filter(([,z])=>z>=-4700);
+// Include the inn in the measured route without changing the survey spline.
+stationRoad.splice(stationRoad.findIndex(([,z])=>z< -9600),0,[roadX(-9600),-9600]);
+export const regionalRoad=stationRoad.filter(([,z])=>z>=-10000);
 export const regionRoutes=[[regionalRoad,7.6],[[[0,-4500],[25,-4500]],5.2]];
 const grade=curve([[2244,2.72],[2380,2.6],[2640,-3.6],[2810,-3.2],[3140,-12],
   [3280,-13],[3510,-20],[3600,-21.4],[3775,-28],[3825,-28],[4020,-23.5],
@@ -109,5 +111,16 @@ export function regionHeight(x,z,existingHeight) {
   const margin=fade((e-2244)/415);
   const cut=Math.max(1-fade((Math.abs(x-a)-7)/195),1-fade((d-8)/99));
   const f=Math.max(margin,fade((e-2244)/96)*cut);
+  // Level the village green and the posting yard, feathering each
+  // platform into its own terrace and preserving the falling river.
+  if(e>4800 && Math.abs(x-a)<18) h=blend(h,grade(e),(18-Math.abs(x-a))/7);
+  if(e>6000 && e<6550) {
+    const edge=Math.max(Math.abs(x-1800)-108,Math.abs(e-6280)-95);
+    h=blend(h,-37,1-edge/125);
+  }
+  if(e>9300 && e<9900){
+    const edge=Math.max(Math.abs(x-3910)-86,Math.abs(e-9600)-60);
+    h=blend(h,grade(9600),1-edge/105);
+  }
   return existingHeight+(h-existingHeight)*f;
 }
