@@ -37,7 +37,21 @@ const model=jozefModel(mesh=>{
   for(let i=0;i<mesh.data.count;i++) assert.ok(Number.isFinite(xyz[i*5]+xyz[i*5+1]+xyz[i*5+2]));
 },()=>calls++);
 for(const detail of [false,true,true]) model(walk.walker,detail,m=>assert.ok(m.every(Number.isFinite)),()=>calls++);
-assert.equal(count,9);
-assert.equal(calls,41);
+assert.equal(count,11);
+assert.equal(calls,47);
 assert.ok(triangles<6500);
 console.log(count,'shared meshes,',triangles,'stored triangles');
+
+// Each skirt pivots independently, but the seam stays at the waist.
+// No extra geometry may be uploaded when changing pace or turning.
+const matrices=[];
+const pose=(phase,still=false)=>{
+  matrices.length=0;
+  model({...walk.walker,heading:0,phase,amount:1,still},true,m=>matrices.push([...m]),()=>{});
+  return [matrices[4],matrices[10]].map(m=>m[6]);
+};
+const left=pose(Math.PI/2),right=pose(3*Math.PI/2);
+assert.ok(left[0]*left[1]<0);
+assert.ok(Math.abs(left[0]-right[1])<1e-5);
+assert.deepEqual(pose(Math.PI/2,true),[0,0]);
+assert.equal(count,11);
