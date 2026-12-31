@@ -232,7 +232,7 @@ function sortingTop({B,p,R},w,d) {
   B(.449,.032,1.498,.007,.376,.002,0xaa875e);
   B(.449,.253,1.473,.016,.069,.003,red);
 }
-export const archivePress={e:-3.86,s:-31.04,w:1.92,d:.89};
+export const archivePress={e:-3.90,s:-31.86,w:1.92,d:.89};
 {
   const {e,s,w,d}=archivePress;
   place(e,s,'S',w,d,sortingTop);
@@ -243,7 +243,7 @@ export const archivePress={e:-3.86,s:-31.04,w:1.92,d:.89};
 stack(-7.11,-28.61,'N',1.66,.47,15);
 stack(-3.12,-28.61,'N',2.72,.47,16);
 stack(-3.97,-33.48,'S',4.34,.49,25);
-detail(-5.53,-31.04,'S',1.49,3.74,'rug',0x48605c);
+detail(-5.67,-31.04,'S',1.49,3.74,'rug',0x48605c);
 // A register can be consulted by the west window without carrying it
 // across the passage to the archivist’s other table.
 place(-9.47,-30.94,'S',2.39,.86,'desk',green);

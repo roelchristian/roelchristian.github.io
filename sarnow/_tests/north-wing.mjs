@@ -132,6 +132,7 @@ for(const e of [-5.62,-5.37,-5.12]) {
 // The full length of both cross passages and the aisles around the long table.
 for(const [rise,route] of [
   // Turn either way after entering from the map room.
+  [0,[[-5.37,-30.93],[-.04,-30.93]]],
   [0,[[-5.37,-30.93],[-5.37,-29.65],[-2.05,-29.65],[-2.05,-30.93],[-.04,-30.93]]],
   [0,[[-5.37,-30.93],[-6.68,-30.93],[-6.68,-32.67],[-9.75,-32.67],[-9.75,-35.11]]],
   [0,[[-5.37,-29.58],[-9.04,-29.58]]],

@@ -262,7 +262,16 @@ function bunker({x,z,w,d,site},y) {
     box(...p(k*a,0,v),.127,1.17,.125,shadow);
     for(const h of [.15,.91]) box(...p(k*a,h,v),.14,.076,.137,coal);
   }
-  for(const k of [-1,1]) box(...p(k*a*.56,0,b+.038),.074,.59,.041,iron);
+  for(const k of [-1,1]) {
+    box(...p(k*a*.56,0,b+.038),.074,.59,.041,iron);
+    for(const h of [.11,.29,.47]) box(...p(k*a*.56,h,b+.06),.037,.034,.017,0x8d7758);
+  }
+  // Scoured front lip, iron shoes and the two unused board grooves.
+  box(...p(0,.55,b),2*a-.11,.012,.075,0xa78356);
+  for(const k of [-1,1]) {
+    box(...p(k*a,0,b),.139,.181,.134,0x45413c);
+    box(...p(k*(a-.067),.564,b),.009,.536,.044,0x382b20);
+  }
   // A continuous broken surface beneath the larger pieces. The low
   // hollow behind the front board is where the shovel has been working.
   const height=(u,v)=>.44+.48*(1-v)/2+.49*(1-u*u)*(1-v*v)
@@ -316,11 +325,113 @@ function pail(x,y,z,s) {
   for(let i=0;i<8;i++) rod(bail(i*TAU/16),bail((i+1)*TAU/16),.008,iron);
 }
 
+// A rolled sheet-iron hod. The mouth rises towards the pouring lip.
+function hod(x,y,z,hand) {
+  const p=(i,h,r)=> {
+    const a=TAU*i/16,u=hand*cos(a);
+    return [x+r*.207*u+.053*hand*h,y+h*(.29+.094*cos(a)),z+r*.145*sin(a)];
+  };
+  for(let i=0;i<16;i++) {
+    const band=(h,r,H,R,c)=>quad(p(i,h,r),p(i+1,h,r),p(i+1,H,R),p(i,H,R),c);
+    band(0,.69,.06,.72,0x777668);
+    band(.06,.72,1,1,0x3d4342);
+    band(1,1,1.035,1.014,0x878373);
+    band(1.035,1.014,1.023,.959,0xaca490);
+    band(1.023,.959,.055,.655,0x242523);
+    tri(p(i,.055,.655),p(i+1,.055,.655),[x,y+.017,z],coal);
+  }
+  for(const sign of [-1,1]) {
+    rod([x,y+.204,z+sign*.131],[x,y+.334,z+sign*.095],.011,iron);
+    ring(x,y+.175,z+sign*.127,.018,.044,.018,0x766752,7);
+  }
+  rod([x,y+.334,z-.095],[x,y+.334,z+.095],.021,shadow);
+}
+
+// The wire bottom sits just inside a bent ash hoop.
+function riddle(x,y,z) {
+  const at=(i,r,h)=>[x+r*sin(i*TAU/22),y+h,z+r*cos(i*TAU/22)];
+  for(let i=0;i<22;i++) {
+    const band=(r,h,R,H,c)=>quad(at(i,r,h),at(i+1,r,h),at(i+1,R,H),at(i,R,H),c);
+    band(.222,0,.239,.139,oak);
+    band(.239,.139,.227,.139,0xbf9565);
+    band(.227,.139,.211,0,shadow);
+    band(.224,.011,.226,.029,iron);
+  }
+  for(let i=-9;i<=9;i++) {
+    const t=i*.022,l=Math.sqrt(.214**2-t*t);
+    quad([x+t,y+.019,z-l],[x+t+.004,y+.019,z-l],[x+t+.004,y+.019,z+l],[x+t,y+.019,z+l],iron);
+    quad([x-l,y+.021,z+t],[x+l,y+.021,z+t],[x+l,y+.021,z+t+.004],[x-l,y+.021,z+t+.004],iron);
+  }
+}
+
+// Round sections and socket joints on the heating mains.
+function mainPipe(x,y,z,length,r,c) {
+  const v=(i,u)=>[x+u,y+r*cos(i*TAU/12),z+r*sin(i*TAU/12)];
+  for(let i=0;i<12;i++) {
+    quad(v(i,0),v(i+1,0),v(i+1,length),v(i,length),c);
+    for(const u of [0,length]) tri(v(i,u),v(i+1,u),[x+u,y,z],c);
+  }
+}
+
+function draught(x,y,z,setting) {
+  // A rotating hit-and-miss damper in the ash door.
+  const p=(t,r,h)=>[x+cos(t)*r,y+sin(t)*r,z+h];
+  for(let i=0;i<32;i++) {
+    const a=i*TAU/32,b=(i+1)*TAU/32;
+    tri(p(a,.139,0),p(b,.139,0),p(0,0,0),0x171717);
+    quad(p(a,.139,0),p(b,.139,0),p(b,.124,.012),p(a,.124,.012),0x716555);
+    if(i%8<4) quad(p(a+setting,.12,.01),p(b+setting,.12,.01),
+      p(b+setting,.028,.01),p(a+setting,.028,.01),0x50504b);
+  }
+  box(x,y-.022,z+.015,.046,.044,.034,brass);
+  rod(p(setting,.014,.027),p(setting,.105,.065),.011,brass);
+}
+
+// Individual firebrick joints, blackened above the firing door.
+function fireFront(x,y,face) {
+  for(let j=0;j<10;j++) {
+    const h=y+.26+j*.165,offset=j%2?.19:0;
+    for(let i=-4;i<4;i++) {
+      const a=Math.max(-1.14,i*.38+offset),b=Math.min(1.14,(i+1)*.38+offset);
+      if(b-a<.02) continue;
+      const soot=Math.exp(-2.8*(a+b)**2)*Math.max(0,1-Math.abs(j-7)*.29);
+      const c=tint(0x9c523b,.91+.091*sin(i*68+j*11)-.51*soot);
+      const p=(u,v)=>[x+u,h+v,face-.044];
+      quad(p(a,.002),p(b-.013,.002),p(b-.013,.146),p(a,.146),c);
+    }
+  }
+  for(const sign of [-1,1]) {
+    box(x+.48*sign,y+.312,face+.012,.053,.055,.179,iron);
+    box(x+.48*sign,y+.316,face+.105,.089,.055,.025,0x675845);
+  }
+  mainPipe(x-.49,y+.34,face+.11,.98,.019,iron);
+}
+
 function fuelRack({x,z},y) {
   const rng=randomStream(1864);
   for(let j=0;j<4;j++) {
     const h=y+.145+j*.48;
-    for(let i=0;i<4-j;i++) pail(x-1.31+i*.448,h,z,.92-j*.065);
+    if(j===0) {
+      hod(x-1.25,h,z,-1);
+      hod(x-.67,h,z+.024,1);
+      pail(x-.105,h,z,.94);
+    } else if(j===1) {
+      riddle(x-1.28,h,z);
+      riddle(x-1.28,h+.14,z);
+      pail(x-.729,h,z,.82);
+      // Firebricks for relining the firebox.
+      for(let i=0;i<3;i++) for(let k=0;k<4;k++)
+        box(x-.39+i*.258,h+k*.074,z-.066+.024*sin(k+i),.248,.073,.134,tint(0xca9564,.82+.21*rng()));
+    } else if(j===2) {
+      for(let i=0;i<3;i++) pail(x-1.25+i*.432,h,z+.047*cos(i*4),.98-i*.093);
+    } else {
+      // Rolled hessian sacks, bound with cord, beside the wood.
+      for(let i=0;i<3;i++) {
+        const H=h+.11+(i===2?.174:0),Z=z+(i===2?0:i*.219-.109);
+        mainPipe(x-1.38+i*.029,H,Z,.81,.106,0xa78b60);
+        for(const k of [0,.48]) mainPipe(x-1.2+k,H,Z,.023,.111,shadow);
+      }
+    }
     for(let k=0;k<3+j;k++) for(let n=0;n<3;n++) {
       const X=x+1.44-k*.146,Z=z-.215+.048*rng(),Y=h+.105*n;
       const c=tint(oak,.65+.41*rng());
@@ -339,6 +450,8 @@ function fuelRack({x,z},y) {
 function boilerFittings({x,z,d,site},y) {
   const face=z+d*.5;
   const off=x-site.x;
+  fireFront(x,y,face);
+  draught(x,y+.655,face+.105,.57+off*.104);
   // Gauge spindle, raised bezel and independently set dial hands.
   const dial=(t,r,l)=>[x+r*sin(t),y+2.42+r*cos(t),z+l];
   rod([x,y+2.42,z+.81],[x,y+2.42,z+.911],.082,iron);
@@ -387,7 +500,7 @@ function boilerFittings({x,z,d,site},y) {
   });
 }
 function boiler(b,y) {
-  const {x,z,w,d}=b;
+  const {x,z,w,d,site}=b;
   box(x,y,z,w,.26,d,coal);
   box(x,y+.26,z,w-.12,1.58,d-.1,0x934d36);
   for(let i=0;i<9;i++) box(x,y+.36+.165*i,z,w-.1,.019,d-.082,0xc48c64);
@@ -404,15 +517,26 @@ function boiler(b,y) {
   ring(x,y+1.93,z,.85,1.11,.85,iron,20);
   for(const h of [1.98,2.86]) ring(x,y+h,z,.87,.078,.87,brass,20);
   ring(x,y+3.04,z,.52,.22,.26,iron,12);
-  ring(x,y+3.26,z,.26,1.05,.26,coal,12);
+  ring(x,y+3.26,z,.26,x===site.x?1.05:.82,.26,coal,12);
   for(const a of [-1,1]) {
     ring(x+a*.88,y+1.92,z+1.11,.088,1.73,.088,iron,8);
     for(const h of [2.53,3.46]) ring(x+a*.88,y+h,z+1.11,.116,.075,.116,brass,8);
   }
-  box(x,y+3.57,z+1.11,3.45,.15,.15,iron);
+  // Feed and return cross the battery, then pass through the south wall.
+  const end=x-site.x>3 ? .795 : 0;
+  for(const [h,v] of [[3.57,1.11],[3.22,-1.11]]) {
+    mainPipe(x-1.725,y+h,z+v,3.45+end,.087,iron);
+    for(const k of [-1,1]) mainPipe(x+k*1.34-.048,y+h,z+v,.096,.119,0x52534b);
+    if(end) mainPipe(x+2.34,y+h,z+v,.105,.162,0x45433e);
+    if(x<site.x-3) ring(x-1.697,y+h-.064,z+v,.098,.13,.098,0x48443b,10);
+  }
+  ring(x,y+1.92,z-1.11,.079,1.31,.079,iron,10);
+  box(x,y+2.15,z-.9,.14,.129,.49,iron);
+  ring(x,y+3.01,z-1.11,.112,.066,.112,brass,10);
   for(const k of [-1,1]) {
     box(x+k*.88,y+3.54,z+1.11,.169,.09,.169,iron);
     box(x+k*.88,y+2.03,z+.75,.126,.133,.75,iron);
+    mainPipe(x+(k<0?-.88:.49),y+2.096,z+.412,.39,.067,iron);
   }
   const at=(i,r)=>[x+r*cos(i*TAU/18),y+2.42+r*sin(i*TAU/18),z+.91];
   for(let i=0;i<18;i++) {

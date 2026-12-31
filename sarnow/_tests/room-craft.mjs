@@ -47,12 +47,12 @@ test('craft is local, independently gated, cached and released',()=>{
 
 test('map-room approach and both faces of the archive press remain accessible',()=>{
   const clear=(e,s)=>canWalkPalace(s,-11-e);
-  assert(!clear(-3.54,-31.04));
+  assert(!clear(-3.9,-31.86));
   for(let i=0;i<=100;i++) {
     const t=i/100;
     assert(clear(-5.37,-27.4-5.25*t));
-    assert(clear(-2.05,-29.65-2.81*t));
-    for(const s of [-29.65,-32.46]) assert(clear(-5.37+3.32*t,s));
+    assert(clear(-2.05,-29.65-3.12*t));
+    for(const s of [-29.65,-32.77]) assert(clear(-5.37+3.32*t,s));
     assert(clear(-2.05+2.05*t,-30.93));
     assert(clear(-5.37-2.51*t,-30.93));
   }
