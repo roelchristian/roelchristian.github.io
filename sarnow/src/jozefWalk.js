@@ -1,3 +1,4 @@
+import {trainFloor} from './stationPlan.js';
 import {localMesh,quad,tri,tint,surface,unit,cross} from './mesh.js';
 import {canStand,ground,clamp} from './estate.js';
 import {eyeHeight} from './travel.js';
@@ -85,7 +86,8 @@ export function walkingCamera() {
     if(limit-reach<.002) reach=limit;
     if(reach<.68) return c;
     const focus=y-eyeHeight(false)+.85+.68*(1-reach/max);
-    const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(indoor?2.06:5.8));
+    const aboard=z<-12952&&trainFloor(x,z)!==null;
+    const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(aboard?1.94:indoor?2.06:5.8));
     return {...c,x:x-s*reach,z:z+b*reach,y:height,pitch:Math.atan2(focus-height,reach),
       walker:{x,z,floor,heading,phase,amount,pace,turn,still,time:still?0:moving?clock:Math.floor(clock*12)/12}};
   };

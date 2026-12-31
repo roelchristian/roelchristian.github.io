@@ -1,5 +1,5 @@
 import {townRoads} from './drohobyczPlan.js';
-import {stationRoads} from './stationPlan.js';
+import {stationRoads,platformExit} from './stationPlan.js';
 import {sideRoads} from './liszniaPlan.js';
 import {regionRoutes} from './regionPlan.js';
 // Plan only the leg on the visitor's current floor or means of travel.
@@ -356,13 +356,21 @@ function leg(camera,target) {
   }
   if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
   const ride=!!camera.mounted;
-  if(ride && (target.slug==="ticket-hall" || target.slug==="platform"))
+  if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.train))
     return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
   if(island(b)) return {via:'board',points:byRoad(a,[-9,342],ride)};
   if(target.inPalace) {
     const path=byRoad(a,door===front?[0,-29.8]:door===sideDoor?[45,-13.79]:[0,7.2],ride);
     if(path.length)path.push(door);
     return {via:'entrance',points:path};
+  }
+  const from=platformExit(...a),to=platformExit(...b);
+  if(from||to){
+    const first=from?[a,...from]:[],last=to?[...to].reverse().concat([b]):[];
+    const middle=from&&to?[]:byRoad(first.at(-1)??a,last[0]??b,false);
+    if(!middle.length&&!(from&&to))return {points:[]};
+    const points=[...first,...middle,...last];
+    return {points:points.filter((p,i)=>!i||distance(p,points[i-1])>.001)};
   }
   return {points:byRoad(a,b,ride)};
 }

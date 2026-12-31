@@ -1,5 +1,5 @@
 import {townViews,townBlocked} from './drohobyczPlan.js';
-import {stationViews,stationBlocked} from './stationPlan.js';
+import {stationViews,stationBlocked,trainFloor} from './stationPlan.js';
 import {eastBlocked,eastViews} from './liszniaPlan.js';
 import {privyFloor,privyBlocked} from './privyPlan.js';
 import {regionHeight,regionGround,regionClear} from './regionPlan.js';
@@ -214,6 +214,7 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
+  if(z<-12952&&z>-12956)return trainFloor(x,z)??regionGround(x,z)??terrain(x,z);
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
   const platform=privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;

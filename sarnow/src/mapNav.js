@@ -79,7 +79,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       events?.dispatchEvent(new Event('sarnowcarriagearrival'));
       return;
     }
-    if(!target.carriageStop && distance<(route.auto ? .16 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
+    if(!target.carriageStop && distance<(route.auto ? .16 : target.train ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
       (!indoor || target.level===palaceLevel(camera.palaceRise))) return end();
     if(lastMode!==mode(camera)) return start(target,route.auto && !changedMount(route,camera));
     const dx=camera.x-origin[0],dz=camera.z-origin[1];
