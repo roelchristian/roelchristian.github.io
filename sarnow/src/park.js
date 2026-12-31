@@ -1,3 +1,6 @@
+import {demesne} from './demesne.js';
+import {nearBank,buildBanks} from './demesneBank.js';
+import {buildWalls} from './demesneWall.js';
 import {buildDistrictFields,districtFieldTint} from './districtFields.js';
 import {buildDistrictYards} from './districtYards.js';
 import {buildDistrictWorks} from './districtWorks.js';
@@ -165,6 +168,7 @@ function meadow() {
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+    if(nearBank(u,v,r,demesne)) return 9;
     // Preserve the fine terrace grid across the entrance and the vaulted ramp.
     if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
     if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
@@ -223,7 +227,7 @@ function meadow() {
       (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
     const water=fine[j][i]===5;
     const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-    const step=fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const step=fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
     const bed=water||river?new Float32Array((nz+1)*(nx+1)):null;
     if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
@@ -614,6 +618,7 @@ export function buildPark() {
   buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   buildStableDetails(tree,terrain,frame);
   buildApproach((x,z,h,d,c)=>tree(x,z,h,d,c,z< -250?'pollard':'lime'),terrain);
+  buildWalls(demesne,terrain); buildBanks(demesne,terrain);
   buildChurches(planted('lime'));
   buildHouses(villageTree,terrain); buildCivic(villageTree,terrain,frame);
   buildIsland(terrain);

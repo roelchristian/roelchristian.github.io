@@ -1,8 +1,10 @@
 // Three connected lawns between the glass range and the spring. Short
 // groups mask the junctions while keeping the long windows on water open.
 import {terrain,trees,fall} from './estate.js';
+import {gardenSurface} from './gardenYear.js';
 import {grassWind} from './herbs.js';
 import {fromHill} from './grounds.js';
+import {allParkSeats} from './parkSeats.js';
 import {reserve} from './parkGroves.js';
 import {estateTree,plume} from './estateTrees.js';
 import {bush,flowers,sward} from './botany.js';
@@ -32,6 +34,12 @@ export function openProspect(x,z) {
   const [u,v]=fromHill(x,z);
   if(v>10 && Math.abs(u+.223*(v-12.8))<19) return true;
   if(x>0 && z<200 && Math.abs(x-111*z/189)<14) return true;
+  if(z>242 && z<312 && x>40 && x<120){
+    // The southern seat looks obliquely through the edge of the oak
+    // group. Reserve room for a mature crown along the forward ray.
+    const {x:a,z:b,s,c}=allParkSeats.at(-1),u=x-a,w=z-b;
+    if(w*c-u*s>0 && Math.abs(u*c+w*s)<9)return true;
+  }
   return x>0 && z>172 && Math.abs(x-111)<14;
 }
 
@@ -128,22 +136,71 @@ export function hayDepth(x,z) {
   return depth;
 }
 
+// Dry one strip at a time. Lay a handful of stems on the actual
+// ground, obliquely to the sweep of the scythe. The third day they
+// are gathered into low cocks beyond the closely mown lawns.
+function swath(x,z,c,s,lot,clear){
+  const u=x+c*.8-s*.18,v=z+s*.8+c*.18;
+  if(!clear(u,v))return;
+  const y=terrain(x,z),h=terrain(u,v);
+  gardenSurface(24,'swath'+lot);
+  for(let j=-1;j<=1;j++){
+    const d=.078*j;
+    tri([x-s*d,y+.025,z+c*d],[x-s*(d+.15),y+.081,z+c*(d+.15)],
+      [u+.14*j*c,h+.053,v+.14*j*s],0x93824c,0xd7bc7b,0xb3a259);
+  }
+}
+
+function cock(x,z,lot,clear){
+  if(openProspect(x,z))return false;
+  const y=terrain(x,z),points=[];
+  for(let i=0;i<8;i++){
+    const a=TAU*i/8,r=.49+.061*Math.sin(5*a);
+    const u=x+r*Math.cos(a),v=z+r*Math.sin(a);
+    if(!clear(u,v))return false;
+    const h=terrain(u,v);
+    if(Math.abs(h-y)>.16)return false;
+    points.push([[u,h-.085,v],[x+.76*(u-x),y+.37+.03*Math.cos(3*a),z+.76*(v-z)]]);
+  }
+  gardenSurface(24,'cock'+lot);
+  for(let j=0;j<8;j++) {
+    const [p,q]=points[j],[r,t]=points[(j+1)%8],k=tint(0xb09655,.87+.17*Math.sin(1.7*j));
+    tri(p,q,r,0x847142,k,0x796132);
+    tri(q,t,r,k,0xc3a864,0x856e3e);
+    tri(q,t,[x+.093,y+.66,z-.045],k,0xbc9e62,0xd5be79);
+    tri(q,[x+1.04*(p[0]-x),p[1]+.15,z+1.04*(p[2]-z)],t,0x9d8042,0xcab070,0xc5aa64);
+  }
+  return true;
+}
+
 // Fine nodding seed heads catch light at the top of the sward. Group
 // them in uneven handfuls, with the daisies nearest the cut turf.
 function meadowFlowers(clear) {
   for(const {x,z,a,b,c,s} of hayBanks) {
+    // The sunny lawns are cut first, the far side of the spring last.
+    const lot=x>0&&z<190?0:x<0&&z>180?2:1;
+    let gathered=z<140;
     const rng=randomStream(187506+x*153+z);
     for(let n=0;n<32;n++){
       const t=rng()*TAU,r=Math.sqrt(rng()),u=a*r*Math.cos(t),v=b*r*Math.sin(t);
       const X=x+c*u-s*v,Z=z+s*u+c*v;
       if(!clear(X,Z))continue;
       const y=terrain(X,Z),h=(.22+.31*rng())*(1-.43*r*r);
-      sward(X,y,Z,h);
-      if(n%5===1)flowers(X,y,Z,.53+.29*rng(),r>.62?0:2);
+      sward(X,y,Z,.071);
+      if(n%5===1)flowers(X,y,Z,.32+.18*rng(),r>.62?0:2);
+      if(n%3===0)swath(X,Z,c,s,lot,clear);
+      if(!gathered&&n<8)gathered=cock(X,Z,lot,clear);
       const stem=tint(0x89904a,.82+.25*rng());
       const spike=tint(n%4?0xc2af6c:0x998052,.89+.14*rng());
       grassWind(71,y);
-      for(let j=0;j<5;j++){
+      // Stubble stays under the taller crop. Fresh, lower shoots
+      // in spring and after the cut have no seed heads.
+      tri([X-.035,y-.07,Z],[X+.035,y-.07,Z],[X+.041,y+.108,Z+.032],0x6b713e,0x777737,0xc4b378);
+      gardenSurface(3,'second'+lot);
+      for(const sign of [-1,1])
+        tri([X-.05,y-.062,Z],[X+.05,y-.062,Z],[X+sign*.108,y+h*.55,Z+.1*sign],0x526632,0x6e813b,0x96a855);
+      gardenSurface(3,'hay'+lot);
+      for(let j=0;j<3;j++){
         const turn=j*2.4+t,C=Math.cos(turn),S=Math.sin(turn);
         const f=X+C*.12,g=Z+S*.12,H=h*(.72+.38*rng());
         const tip=[f+C*.12+.07,y+H,g+S*.12];

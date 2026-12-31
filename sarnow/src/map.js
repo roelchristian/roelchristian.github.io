@@ -22,6 +22,7 @@ import {placeText} from './placeText.js';
 import {court,courtFoot,stepFoot,courtOval,courtGoing,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER} from './hillPlan.js';
+import {veteranTrees} from './parkSpecimens.js';
 import {groveGroups} from './parkGroves.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
@@ -42,6 +43,7 @@ import {edgeViews,crofts,yards,fruitTrees,edgeFences} from './villageEdgesPlan.j
 import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
+import {demesne} from './demesne.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as gardenHouses} from './glassPlan.js';
 import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
@@ -58,7 +60,7 @@ import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
-import {roadMaterial,finish,gardenLink,galleryPaving,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -101,7 +103,7 @@ export const areas={
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-667,z:-134,width:504,height:394,ids:[21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
@@ -109,7 +111,7 @@ const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
-const sites={[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':[-130,119],
+const sites={'Garden pump':[-99.74,19.11],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':[-130,119],
   [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -207,7 +209,7 @@ export function matches(query) {
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
-      i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat pleasure drive lake circuit przejażdżka wokół jeziora seerundfahrt':'',i===5?'Seehaus':''];
+      i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat pleasure drive great lake circuit przejażdżka wokół jeziora seerundfahrt':'',i===5?'Seehaus':''];
     if(names.some(name=>name && normalise(name).includes(q))) partial.push(i);
   });
   return exact.concat(roomMatches(q),partial);
@@ -222,6 +224,44 @@ const walk=Array.from({length:48},(_,i)=>{
   return [-9*fall(174,307,z),z];
 });
 
+// Keep the actual openings between runs. Draw beneath the roads so even a
+// path wider on paper than on the ground has an unbroken crossing.
+let parkLimits;
+function drawParkLimits(ctx,centre,scale,full,here) {
+  if(scale<(full ? .075 : .15) || !demesne.length) return;
+  if(!parkLimits) {
+    const lines=new Map();
+    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity,previous;
+    for(const {kind,a,b} of demesne) {
+      if(!lines.has(kind)) lines.set(kind,new Path2D());
+      const path=lines.get(kind);
+      if(previous?.path!==path || previous.x!==a[0] || previous.z!==a[1])
+        path.moveTo(-a[1],a[0]);
+      path.lineTo(-b[1],b[0]);
+      previous={path,x:b[0],z:b[1]};
+      x0=Math.min(x0,a[0],b[0]);x1=Math.max(x1,a[0],b[0]);
+      z0=Math.min(z0,a[1],b[1]);z1=Math.max(z1,a[1],b[1]);
+    }
+    parkLimits={lines,x:(x0+x1)/2,z:(z0+z1)/2,r:Math.max(x1-x0,z1-z0)/2+2};
+  }
+  const {lines,x,z,r}=parkLimits;
+  if(!here(x,z,r)) return;
+  const {wall,fence,hedge,bridge}=colours();
+  ctx.save();
+  ctx.scale(scale,scale);
+  ctx.translate(centre.z,-centre.x);
+  ctx.lineCap='butt';
+  for(const [kind,path] of lines) {
+    const bank=kind==='haha',rail=kind==='wood',gate=kind==='iron';
+    ctx.strokeStyle=bank?hedge:rail?fence:gate?bridge:wall;
+    const pen=(full ? 1 : .8)*(kind==='farm' || rail ? .8 : 1);
+    ctx.lineWidth=Math.max(pen/scale,bank ? 1.4 : rail ? .22 : gate ? .42 : .5);
+    ctx.setLineDash(bank?[6/scale,2/scale]:rail?[2/scale,2/scale]:[]);
+    ctx.stroke(path);
+  }
+  ctx.restore();
+}
+
 // Store the network in map metres. Separate subpaths of the same width
 // share a stroke, so moving the camera only changes the transform.
 let roadPaths;
@@ -230,7 +270,7 @@ function drawRoads(ctx,centre,scale) {
     roadPaths=new Map();
     const summit=new Set(summitWalks.map(([line])=>line));
     const paving=new Set([...galleryPaving,...northPaths].map(([line])=>line));
-    for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes,...districtRoutes,...sideRoads]) {
+    for(const route of [[walk,5],...surfacedRoads,...hillRoads,...regionRoutes,...districtRoutes,...sideRoads]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
       const surface=parkSurface(points,width),pleasure=pleasureRoads.has(points);
       const foot=points===walk || !(parkVehicle(points,width) ?? width>=2.5);
@@ -885,7 +925,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   function ellipse(x,z,a,b,fill,stroke=ink,weight=.7) {
     ctx.beginPath();
     ctx.ellipse(...point(x,z),b*scale,a*scale,0,0,Math.PI*2);
-    ctx.fillStyle=fill;ctx.fill();
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
     ctx.lineWidth=weight;ctx.strokeStyle=stroke;ctx.stroke();
   }
   function rect(x,z,a,b,fill,stroke=ink) {
@@ -1141,6 +1181,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       }
     }
   }
+  if(!building) drawParkLimits(ctx,centre,scale,full,here);
   drawRoads(ctx,centre,scale);
   if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
     const {x,z}=CASTLE;
@@ -1321,6 +1362,21 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     }
   }
   if(scale>.58) for(const [x,z,a,b] of walls) line([[x,z],[a,b]],ink,detail?1.1:.72);
+  // Open crowns distinguish the eight old park trees at local scales.
+  if(detail) for(const {x,z,kind} of veteranTrees) {
+    const r=kind==='pear'||kind==='pollard'?2.18:3.58;
+    if(!here(x,z,r)) continue;
+    ellipse(x,z,r,r,null,kind==='copper'?rose:hedge,1.2);
+    ellipse(x,z,.46,.46,ink);
+  }
+  if(detail && here(-92,27,20)) {
+    rect(-101.53,19.5,2.86,5.3,roof,ink);
+    ellipse(-99.74,19.11,.56,.56,water,ink,.75);
+    for(const x of [-81.45,-90.55]) {
+      rect(x-.8,34.59,1.6,3.78,glass,stone);
+      if(scale>3)for(let i=1;i<=3;i++)line([[x-.8,34.59+.945*i],[x+.8,34.59+.945*i]],stone,.55);
+    }
+  }
   if(detail) for(const {x,z,c,s} of parkSeats)
     line([[x-c,z-s],[x+c,z+s]],ink,Math.max(1,.5*scale));
   if(detail) for(const arc of roseCorners) line(arc,gravel,.65,gravel);

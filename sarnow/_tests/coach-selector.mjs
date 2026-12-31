@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {boardingRadius,carriageControls,carriagePoint,stages} from '../src/carriage.js';
+import {northDrive,southDrive} from '../src/parkroads.js';
 
 test('a carriage stop requires a choice and offers connections on arrival',t=>{
   const previous=globalThis.document;
@@ -71,14 +72,18 @@ test('Great Lake circuit leaves and regains the court, with a break en route',t=
     assert.equal(Math.hypot(x-court.x,z-court.z),0);
   }
   let west=0,north=0,south=0,prev=court;
+  const forks=[northDrive,southDrive].map(line=>({point:line.at(-1),gap:Infinity}));
   for(let s=origin+1;s<terminus;s++){
     const p=carriagePoint(s,1);
+    for(const fork of forks) fork.gap=Math.min(fork.gap,Math.hypot(p.x-fork.point[0],p.z-fork.point[1]));
     assert.ok(Math.hypot(p.x-prev.x,p.z-prev.z)<=1.001);
     assert.ok(Math.abs(Math.sin((p.heading-prev.heading)/2))<.16,'Sharp bend at '+s);
     west=Math.max(west,p.z);north=Math.min(north,p.x);south=Math.max(south,p.x);
     prev=p;
   }
   assert.ok(west>680 && north< -300 && south>300);
+  // The turn may be rounded, but the other pass follows the surveyed arc.
+  for(const fork of forks) assert.ok(fork.gap<.75,'Missed through junction at '+fork.point+' by '+fork.gap+' m');
   camera.carriage.s=origin+1200;
   coach.step(.1,false,false,false);
   coach.exit();

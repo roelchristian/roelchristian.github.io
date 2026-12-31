@@ -1,3 +1,4 @@
+import {gardenSurface} from './gardenYear.js';
 import {register} from './exteriorDetail.js';
 import {fern} from './parkFlora.js';
 import {citrusCrown} from './citrus.js';
@@ -193,7 +194,7 @@ function seat(u,v,trees) {
   }
   surface(0);
   if(u>0) {
-    surface(102);
+    gardenSurface(24,'reading');
     // A folded gazette held down by a leather-bound volume.
     box(...p(.61,.46,.01),.48,.012,.336,0xe2d7bd,house.angle+.064);
     // The folded sheet follows the skew of its masthead and columns.
@@ -250,7 +251,7 @@ function climbingRose(s,terrain,rnd) {
             p(x+dx,y+dy,.111),p(x+dx*.6+dy*.28,y+dy*.6-dx*.35,.087),tint(0x3f582e,.75+.6*rnd()));
       }
       if(rnd()<.64) continue;
-      surface(92);
+      surface(33,1+(i+3*j)%12);
       const c=rnd()<.24?0xd29e8f:0xf0dfbc;
       for(let k=0;k<6;k++) {
         const a=k*TAU/6;
@@ -478,6 +479,16 @@ function wingGardens(terrain,trees) {
   for(const [h,r,dh,rt] of [[0,.35,.055,.33],[.055,.19,.08,.09],
      [.135,.052,.414,.044],[.549,.082,.074,.052],[.623,.056,.076,.33]])
     ring(x,y+h,z,r,dh,rt,0x364c42,10);
+  // Grasses confined to two outer joints, clear of the serving path.
+  register([x,y,z],2.6,()=>{
+    const grass=randomStream(5879);
+    surface(3);
+    for(let i=0;i<36;i++) {
+      const [a,b]=toHill(u-1.19+.6*(i%2)+.065*grass(),v-1.706+grass()*.031);
+      const h=.025+.044*grass();
+      tri([a-.013,y-.003,b],[a+.013,y-.003,b],[a+.042*grass(),y+h,b-.03],0x43522c,0x718247,0x8d934a);
+    }
+  });
   // A beaded iron collar and three scrolled brackets under the marble.
   for(const h of [.123,.533,.647])ring(x,y+h,z,h===.647?.178:.072,.018,h===.647?.215:.072,bronze,12,1,false);
   for(let i=0;i<3;i++) {
@@ -543,7 +554,25 @@ function wingGardens(terrain,trees) {
 function gardenStool(x,y,z,h,kind) {
   const rand=randomStream(Math.round(199*x+57*z)),wood=kind==='dogwood'?0x814e39:0x574530;
   const green=kind==='hazel'?0x61763a:kind==='elder'?0x466432:0x485e36;
-  bush(x,y,z,.47*h);
+  bush(x,y,z,.43*h);
+  // Break the nearest outline with paired leaflets along the outer shoots.
+  register([x,y+.55*h,z],1.25*h,()=>{
+    const leaf=randomStream(Math.floor(123*z-73*x));
+    gardenSurface(3,'boughs');
+    for(let i=0;i<11;i++) {
+      const a=i*2.4,c=Math.cos(a),s=Math.sin(a),r=h*(.29+.12*leaf());
+      const at=(t,d,k)=>[x+c*r*t+s*d,y+h*(.33+.31*t)+k,z+s*r*t-c*d];
+      const mid=at(.75,0,.02);
+      tri(at(.15,-.009,0),at(.15,.009,0),mid,wood);
+      tri(at(.75,-.009,.02),at(.75,.009,.02),at(1.18,0,-.035),wood);
+      for(let j=0;j<9;j++){
+        const side=j%2?1:-1,t=.64+.052*j,w=.062+.063*leaf();
+        const p=at(t,0,.02-.11*(t-.75)),m=at(t+.062,side*w*.5,.026),q=at(t+.123,side*w,-.017);
+        for(const k of [-.024,.024])
+          quad(p,at(t+.065+k,side*w*.57-k,-.002),q,m,tint(green,.78+leaf()*.47));
+      }
+    }
+  });
   treeWind(kind,y,h,()=>{
     for(let i=0;i<8;i++) {
       const a=i*2.4+rand()*.45,c=Math.cos(a),s=Math.sin(a),reach=h*(.22+.21*rand());

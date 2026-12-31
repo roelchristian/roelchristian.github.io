@@ -1,6 +1,7 @@
+import {gardenSurface} from './gardenYear.js';
 import {votives,rock,flame,kneeler,atKneeler} from './grottoCraft.js';
 import {fern,flower} from './parkFlora.js';
-import {immaculata,flowers} from './statuary.js';
+import {immaculata} from './statuary.js';
 import {inscription} from './lettering.js';
 import {reedWind} from './herbs.js';
 import {buildGallery,clearFloor,centre,lower,upper} from './belvedere.js';
@@ -208,6 +209,11 @@ function kneelingDesk(){
   plank(0,.781,-.259,w,.052,.227,wood);
   plank(0,.833,-.259,w-.024,.012,.212,0x966c47);
   plank(0,.073,.193,w,.042,.34,wood);
+  for(const k of [-1,1]){
+    const centre=[x+.197*k,top+.846,z-.222];
+    const lip=t=>[centre[0]+.134*Math.cos(t),centre[1],centre[2]+.042*Math.sin(t)];
+    for(let j=0;j<11;j++)tri(centre,lip(j*TAU/11),lip((j+1)*TAU/11),0xc69762,0x9a7047,0x9a7047);
+  }
   // A worn leather pad edged in brass tacks.
   surface(0);
   plank(0,.115,.193,w-.045,.041,.318,0x593429);
@@ -321,10 +327,30 @@ function shrine(x,y,z) {
     surface(16);
     box(...p(sign*1.115,1.205,1.531),.73,.123,.585,stone);
     box(...p(sign*1.115,.93,1.42),.44,.275,.354,0x887c64);
-    flowers({p},sign*1.236,1.328,1.483,.64,0xe8dfcc,sign+1865);
+    // A plain jug for May devotions and a second bunch at the Assumption.
+    gardenSurface(16,'votive');
+    const u0=sign*1.236;
+    ring(...p(u0,1.328,1.483),.058,.145,.076,0xe1d6b9,10);
+    ring(...p(u0,1.473,1.483),.076,.041,.051,0xb5a685,10);
+    ring(...p(u0,1.514,1.483),.051,.024,.057,0xe9dcbc,10);
+    for(let j=0;j<(sign>0?8:5);j++){
+      const a=j*2.4,r=.11*Math.sqrt(j/8);
+      const u=u0+r*Math.cos(a),v=1.483+r*Math.sin(a),h=1.782-r*.85+.03*Math.sin(a*3);
+      const head=p(u,h,v),root=p(u0,1.528,1.483);
+      tri(root,head,p(u0+.009,1.528,1.483),0x496437);
+      tri(root,p(u,h-.088,v),p(u+.075*Math.cos(a),h-.065,v+.083*Math.sin(a)),0x6e7f37);
+      const rim=t=>p(u+.041*Math.cos(t),h+.031+.015*Math.sin(t),v+.035*Math.sin(t));
+      for(let i=0;i<7;i++){
+        const t=i*TAU/7;
+        tri(head,rim(t),rim(t+.79),0xc2a257,j%3?0xfffdf2:0xe7a8a1,0xefe1cc);
+      }
+    }
     for(const [u,base,v] of votives){
       if(Math.sign(u)!==sign) continue;
       const turn=(h,r,t,b,c)=>ring(...p(u,base+h,v),r,t,b,c,10);
+      surface(0);
+      ring(...p(u+.028,base+.001,v+.035),.036,.004,.028,0xf2dfaf,7,.61);
+      ring(...p(u-.039,base+.001,v+.047),.012,.004,.008,0xc6ab79,6);
       surface(18);
       turn(0,.054,.017,.051,brass);
       surface(43);
@@ -463,6 +489,24 @@ function iceHouse() {
   }
   hip(front+1.31,y+2.69,z,4.56,4.53,.95,3.61,.06,slate);
   box(front+1.25,y+2.53,z,4.36,.17,4.43,stone);
+  // Iron ice tongs hung from the return, well outside the passage.
+  gardenSurface(0,'iceWork');
+  const X=front-.858,Z=z+1.625;
+  box(X+.025,y+1.28,Z,.126,.029,.028,iron);
+  for(const k of [-1,1]){
+    const p=(u,h)=>[X+.017*k,y+h,Z+u*k];
+    const jaw=[p(0,1.304),p(.095,1.19),p(.059,1.01),p(-.14,.73),p(-.106,.645),p(-.054,.669)];
+    for(let j=1;j<jaw.length;j++)spar(jaw[j-1],jaw[j],.022,0x3c3b36);
+  }
+  const grain=randomStream(183622);
+  gardenSurface(36,'iceWork');
+  for(let i=0;i<84;i++){
+    const u=front-.9-grain()*2.6,v=z+(i%2?1:-1)*(.73+.75*grain()),t=grain()*3;
+    const h=terrain(u,v);
+    tri([u,h+.005,v],[u+.016*Math.sin(t),h+.015,v-.016*Math.cos(t)],
+      [u+.31*Math.cos(t),h+.022,v+.31*Math.sin(t)],tint(0xb49864,.74+.5*grain()));
+  }
+  surface(0);
 }
 
 function islandBelvedere() {

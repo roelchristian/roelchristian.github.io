@@ -201,14 +201,14 @@ walk(roseWidth,[[36.5,42],[81,42]]);
 walk(2.1,[[81,42],[90,42],[96.2,43.3],[102,45],[117.5,53.4],fromPlate([558,1298])],true);
 // The seats occupy bays off the straight walk. Keep the alignment
 // through both pairs of gates and soften the turn back to the parterre.
-walk(roseWidth,[...roseApproach,[roseAxis,65]]);
+const roseSpine=walk(roseWidth,[...roseApproach,[roseAxis,65]]);
 walk(2,[[36,85.4],[46,82.2],[54.5,79.5],[54.5,72],[54.5,65]],true);
 // The narrower lower walk forks away on the outside of the curve.
 walk(1.8,[rosePoint(4.25),[51.8,6.75],[57.5,7.4],[64,8.2],[71,10.1],[82,12.6],[88.5,17],
   [93.5,28],[96.2,43.3],[99.3,78],[101,123],fromPlate([231,1257])],true);
 // The chaplain crosses the bend to the sacristy. His eastern gate
 // leads past the kitchen wall to the wicket by the servants' annexe.
-walk(1.5,[[75.2,26.5],[75.2,23.9],[73,19.1],[71,10.1],[81.25,7],[81.25,2.5]]);
+const sacristyWalk=walk(1.5,[[75.2,26.5],[75.2,23.9],[73,19.1],[71,10.1],[81.25,7],[81.25,2.5]]);
 walk(1.5,[[81.25,-12.5],[81.25,-15.3],[70,-15.3],[70,-48.6]]);
 // Office, stable lane, annexe wicket and cask slide. Both crossings are open.
 // The cart turns in the yard at 86 m on section B–B′ (XXIX–XXX).
@@ -249,7 +249,7 @@ for(const [line,w] of paths) {
   else if(privateWalks.has(line)) designate(line,'garden');
   else if(line===coalLane || line===yardRoad) designate(line,'setts',true);
   else if(w>=3) designate(line,w>=4.5?'estate':'stone',true);
-  else if((x< -68 && x> -99 && z<84 && z>=-12) || (x>=44 && z<0)) designate(line,'brick');
+  else if(line===sacristyWalk || (x< -68 && x> -99 && z<84 && z>=-12) || (x>=44 && z<0)) designate(line,'brick');
   else designate(line,'garden');
 }
 for(const [line,w] of parkRoads) {
@@ -343,12 +343,12 @@ export function roadMaterial(route) {
 export function forkAprons(routes) {
   const nodes=new Map(),aprons=[];
   const key=([x,z])=>Math.round(x*100)+','+Math.round(z*100);
-  for(const [line,width] of routes) if(width>=2.8 && width<=8) {
+  for(const [line,width] of routes) if(width>=2.8 && width<=8 && !privateWalks.has(line) && !passingBays.has(line)) {
     for(const p of [line[0],line.at(-1)]) nodes.set(key(p),[]);
   }
   for(const route of routes) {
     const [line,width]=route;
-    if(width<2.8 || width>8) continue;
+    if(width<2.8 || width>8 || privateWalks.has(line) || passingBays.has(line)) continue;
     for(let i=0;i<line.length;i++) {
       const arms=nodes.get(key(line[i]));
       if(!arms) continue;
@@ -360,7 +360,7 @@ export function forkAprons(routes) {
         while(line[j+sign] && Math.hypot(line[j][0]-x,line[j][1]-z)<4) j+=sign;
         const dx=line[j][0]-x,dz=line[j][1]-z,len=Math.hypot(dx,dz);
         if(len>1) arms.push({x,z,u:dx/len,v:dz/len,angle:Math.atan2(dz,dx),
-          half:width/2,material:roadMaterial(route)});
+          half:width/2,material:parkCode(line,roadMaterial(route))});
       }
     }
   }
@@ -389,7 +389,18 @@ export function forkAprons(routes) {
   return aprons;
 }
 const aprons=forkAprons(roads);
-const surfaces=[...roads,[islandWalk,1.55],[coachTurn,4.8]].sort((a,b)=>roadMaterial(a)-roadMaterial(b));
+// Keep the through survey intact for walkers. Only the material changes
+// at the two stone sills towards the lake, in the plan and on the ground.
+export const surfacedRoads=roads.flatMap(route=>{
+  if(route[0]!==roseSpine) return [route];
+  const a=[roseAxis,44.55],b=[roseAxis,63.45];
+  const strips=[[...roseApproach,a],[a,b],[b,roseSpine.at(-1)]];
+  return strips.map((line,i)=>{
+    designate(line,i===1?'garden':'flags');
+    return [line,roseWidth];
+  });
+});
+const surfaces=[...surfacedRoads,[islandWalk,1.55],[coachTurn,4.8]].sort((a,b)=>roadMaterial(a)-roadMaterial(b));
 export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;

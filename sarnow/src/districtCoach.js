@@ -64,8 +64,18 @@ export function measureCoach(path,base,stops,turns=junctions){
   // leaves that line, keep the surveyed junction and replace just the
   // last few metres of the old bend with the tangent of the new turn.
   const pin=p=>stops.findIndex(q=>dist(q,p)<.01);
-  const forks=path.filter(p=>turns.includes(p));
-  const route=path.filter(p=>forks.includes(p)||pin(p)!==-1||!forks.some(q=>dist(p,q)<9));
+  // A round trip may cross the same junction twice. Trim only the
+  // contiguous approaches to the turn, leaving the through pass intact.
+  const trim=new Set();
+  for(let i=0;i<path.length;i++) if(turns.includes(path[i])){
+    for(const step of [-1,1]){
+      for(let j=i+step;j>=0&&j<path.length;j+=step){
+        if(dist(path[i],path[j])>=9||turns.includes(path[j])||pin(path[j])!==-1)break;
+        trim.add(j);
+      }
+    }
+  }
+  const route=path.filter((_,i)=>!trim.has(i));
   for(let i=0;i<route.length;i++){
     const a=route[i-1],p=route[i],b=route[i+1],index=pin(p);
     if(!a||!b){

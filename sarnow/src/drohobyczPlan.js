@@ -79,20 +79,40 @@ townRoads.push([[[roadX(-10566),-10566],[4418,-10566],[4438,-10550],[4494,-10550
 for(const x of [4329,4438]) townRoads.push([[[x,-10465],[x,-10550],[x,-10640]],6]);
 lot('hall',4402,10536,24,39,{levels:2});
 // Mańkowski fig. 16. Separate lots leave the recesses beside the choir open.
-lot('church',4291,10422.5,23,23,{fara:true});
-lot('outline',4291,10441.9,11,15.8,{fara:true});
-lot('outline',4291,10450.6,9.4,1.6,{fara:true});
-lot('outline',4291,10452.2,6.2,1.6,{fara:true});
-lot('outline',4275.3,10422.5,8.4,8,{fara:true});
-lot('outline',4282.55,10440,5.9,12,{fara:true});
-for(const s of [-1,1]){
-  lot('outline',4291+s*12.14,10410.36,1.85,1.85);
-  lot('outline',4291+s*12.4,10433.5,2,1.12);
-  lot('outline',4291+s*6.36,10449.82,2,1.4);
-  lot('outline',4291+s*2.56,10453.8,1.42,2);
+// Keep the union of the survey rectangles. Where a buttress returns
+// around a corner, only its projections belong to the exterior obstacle.
+// Work in millimetres so adjacent survey edges coincide exactly.
+const churchFaces=[];
+function masonry(kind,x,e,w,d,extra){
+  let pieces=[[x-w/2,e-d/2,x+w/2,e+d/2].map(v=>Math.round(v*1000))];
+  for(const [l,t,r,b] of churchFaces){
+    pieces=pieces.flatMap(([a,c,u,v])=>{
+      if(u<=l||a>=r||v<=t||c>=b)return [[a,c,u,v]];
+      const lo=Math.max(a,l),hi=Math.min(u,r);
+      return [[a,c,lo,v],[hi,c,u,v],[lo,c,hi,t],[lo,b,hi,v]]
+        .filter(([i,j,k,m])=>i<k&&j<m);
+    });
+  }
+  for(const [a,c,u,v] of pieces){
+    // Inset by a micrometre to keep centre/half-width rounding inside the face.
+    lot(kind,(a+u)/2000,(c+v)/2000,(u-a)/1000-.000002,(v-c)/1000-.000002,extra);
+  }
+  if(extra?.fara)churchFaces.push(...pieces);
 }
-for(const e of [10418.7,10426.3])lot('outline',4303.4,e,2,1.12);
-for(const e of [10439,10444.4])lot('outline',4297.4,e,2,1.12);
+masonry('church',4291,10422.5,23,23,{fara:true});
+masonry('outline',4291,10441.9,11,15.8,{fara:true});
+masonry('outline',4291,10450.6,9.4,1.6,{fara:true});
+masonry('outline',4291,10452.2,6.2,1.6,{fara:true});
+masonry('outline',4275.3,10422.5,8.4,8,{fara:true});
+masonry('outline',4282.55,10440,5.9,12,{fara:true});
+for(const s of [-1,1]){
+  masonry('outline',4291+s*12.14,10410.36,1.85,1.85);
+  masonry('outline',4291+s*12.4,10433.5,2,1.12);
+  masonry('outline',4291+s*6.36,10449.82,2,1.4);
+  masonry('outline',4291+s*2.56,10453.8,1.42,2);
+}
+for(const e of [10418.7,10426.3])masonry('outline',4303.4,e,2,1.12);
+for(const e of [10439,10444.4])masonry('outline',4297.4,e,2,1.12);
 lot('belfry',4318,10440,13,13);
 lot('synagogue',4293,10674,29,36);
 const item=(kind,x,e,w,d)=>lot(kind,x,e,w,d,{},streetFurniture);
@@ -452,7 +472,16 @@ townViews.push({slug:'drohobycz-rynek',label:'Rynek shopfronts',x:4329,z:-10603,
 
 // Planted former cemetery; gates on the walks and a clear route through the tower.
 for(const [x,e] of [[4273,10454],[4283,10457],[4298,10457],[4309,10458],[4270,10448],[4271,10412],[4275,10411],[4307.8,10407.6],[4316,10411],[4322,10421]])item('lime',x,e,.52,.52);
-for(const [x,e,w,d] of [[4290,10460,44,.26],[4268,10451,.26,18],[4268,10421,.26,30],[4277,10406,18,.26],[4310,10406,28,.26],[4324,10417,.26,22],[4324,10431,.26,4],[4311,10449,.26,5]])item('church-fence',x,e,w,d);
+// The east-west returns meet a post already carried by the cross rail.
+// End their clearance rectangles at its face and carry just the rails
+// through to its centre. Gate openings stay at the surveyed ends.
+for(const [x,e,w] of [[4290,10460,44],[4277,10406,18],[4310,10406,28]])
+  item('church-fence',x,e,w,.26);
+for(const [x,e,d,join=0] of [[4268,10451,18,-1],[4268,10421,30,1],
+    [4324,10417,22,1],[4324,10431,4],[4311,10449,5]]){
+  const trim=join?.131:0;
+  lot('church-fence',x,e+join*trim/2,.26,d-trim,{join,trim},streetFurniture);
+}
 
 export const churchWalks=[
   [[[4318,-10465],[4318,-10433],[4315,-10427],[4310,-10422.5],[4302.95,-10422.5]],3.8,.064,0xb2a38c],

@@ -3,7 +3,7 @@
 import {terrain,trees} from './estate.js';
 import {estateTree} from './estateTrees.js';
 import {flowers,sward,foldedLeaf} from './botany.js';
-import {surface,randomStream,tint,TAU} from './mesh.js';
+import {surface,randomStream,tint,TAU,tri} from './mesh.js';
 
 export const chapelGrove=[
   [78,18,11,'hornbeam'],[82,16,15,'lime'],[86.2,18.7,10,'hornbeam'],
@@ -15,7 +15,47 @@ export const chapelGrove=[
 
 // Short, irregular drifts between the trees. The ends of the drifts
 // feather out before the paving, leaving the path to the sacristy clear.
+function chapelMargins(){
+  const {cos,sin}=Math,rand=randomStream(187718);
+  // Cool leaf mould beneath the limes. Let the outer clay meet the grass
+  // irregularly, with a low colony of lily of the valley at each edge.
+  for(const [x,z] of [[72.2,34.9],[72,47.3],[74,30.8],[88.4,32.2]]){
+    const y=terrain(x,z);
+    surface(36);
+    const edge=i=>{
+      const a=i*TAU/9,r=.56+.13*sin(4*a+x),u=x+r*cos(a),v=z+r*sin(a);
+      return [u,terrain(u,v)-.019,v];
+    };
+    for(let j=0;j<9;j++)tri([x,y+.036,z],edge(j),edge(j+1),0x463b29,0x615737,0x574d34);
+    for(let j=0;j<3;j++){
+      const a=j*2.4+rand(),u=x+.36*cos(a),v=z+.38*sin(a),h=terrain(u,v)+.008;
+      const p=(t,k,w=0)=>[u+t*cos(a)-w*sin(a),h+k,v+t*sin(a)+w*cos(a)];
+      surface(71);
+      for(const s of [-1,1])foldedLeaf(p(0,-.026),a+s*1.26,.14+.05*rand(),.22,1.07+.32*rand(),0x427132);
+      surface(249);
+      tri(p(0,-.025,-.004),p(0,-.025,.004),p(.029,.257),0x61823d);
+      for(let i=0;i<4;i++){
+        const d=.026+i*.022,b=.256-.005*i*i;
+        const next=p(d+.022,.256-.005*(i+1)**2);
+        tri(p(d,b,-.004),p(d,b,.004),next,0x628449);
+        const top=p(d,b),tip=p(d,b-.028,.014);
+        tri(top,p(d-.014,b-.025,-.008),tip,0xd7dfba,0xfffae5,0xf5f6d9);
+        tri(top,tip,p(d+.014,b-.025,-.01),0xe7ead9,0xfffee9,0xebefd8);
+      }
+    }
+  }
+  // On the gravel, an intermittent pressed line where the chaplain
+  // turns off for the sacristy. End before the threshold.
+  surface(36);
+  for(let j=0;j<25;j++){
+    const z=20.04+rand()*6,x=75.2-.458*Math.max(0,23.9-z)+.28*(rand()-.5);
+    const p=(u,v)=>[x+u,terrain(x+u,z+v)+.021,z+v];
+    tri(p(-.047,0),p(.069,.005),p(.036,.133),0xa28e75,0xb8a387,0xb09d80);
+  }
+  surface(0);
+}
 export function buildPrivateGarden(){
+  chapelMargins();
   const rand=randomStream(185211);
   for(const [x,z,h,kind] of chapelGrove){
     const w=.019*h;
@@ -36,7 +76,10 @@ export function buildPrivateGarden(){
       for(let j=0;j<4;j++) {
         const r=rand()*TAU,p=a+Math.cos(r)*1.03,q=b+Math.sin(r)*1.03,y=terrain(p,q);
         sward(p,y,q,.16);
-        if(rand()<.43) flowers(p,y,q,.6,rand()<.7?0:1);
+        if(rand()<.43) {
+          const kind=rand()<.7?0:1;
+          if(p<68 || p>95 || j===0 && kind===0) flowers(p,y,q,.6,kind);
+        }
         surface(93);
         for(let k=0;k<3;k++)
           foldedLeaf([p,y+.015,q],r+k*1.93,.19+rand()*.24,.18,.19+.55*rand(),tint(0x517044,.8+.34*rand()));

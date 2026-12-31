@@ -789,6 +789,34 @@ function boilerFittings({x,z,d,site},y) {
     }
   });
 }
+// Direct-acting service pump on the south boiler plinth. A steam
+// cylinder drives a smaller plunger, with check valves either side.
+// The air vessel damps the strokes before the main turns down through
+// the brick casing. The supply is independent of the domestic tank.
+function pressurePump(x,y,z) {
+  const g=0x344e3f,metal=0x424a49;
+  box(x,y,z,1.52,.074,.37,metal);
+  for(const side of [-1,1]) {
+    const u=x+side*.448,r=side<0?.149:.108;
+    box(u,y+.074,z,.34,.121,.134,g);
+    mainPipe(u-.225,y+.275,z,.45,r,g);
+    for(const k of [-1,1]) mainPipe(u+k*.222-.025,y+.275,z,.05,r+.018,metal);
+  }
+  mainPipe(x-.256,y+.275,z,.512,.034,brass);
+  rod([x-.51,y+.275,z],[x-.51,y+.275,z-.94],.035,metal);
+  ring(x-.51,y+.36,z,.045,.154,.045,brass,8);
+  box(x-.51,y+.51,z,.204,.029,.029,iron);
+  for(const k of [-1,1]){
+    const u=x+.448+k*.135;
+    ring(u,y+.26,z,.044,.177,.044,metal,8);
+    ring(u,y+.431,z,.078,.049,.078,brass,8);
+    rod([u,y+.458,z],[u,y+.458,z+.23],.036,metal);
+    ring(u,y-.1,z+.23,.033,.56,.033,iron,8);
+  }
+  ring(x+.583,y+.48,z,.092,.379,.092,g,10);
+  ring(x+.583,y+.859,z,.092,.071,.019,brass,10);
+}
+
 function boiler(b,y) {
   const {x,z,w,d,site}=b;
   box(x,y,z,w,.26,d,coal);
@@ -833,6 +861,7 @@ function boiler(b,y) {
     tri(at(i,.216),at(i+1,.216),at(0,0),cream);
     quad(at(i,.216),at(i+1,.216),at(i+1,.26),at(i,.26),brass);
   }
+  if(end) pressurePump(x,y+1.936,z+1.46);
   boilerFittings(b,y);
 }
 // Tin watering can with a separate rose and an open filling neck.

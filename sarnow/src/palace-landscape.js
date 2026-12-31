@@ -1,3 +1,4 @@
+import {gardenSurface} from './gardenYear.js';
 import {roots,shoot,sward} from './botany.js';
 import {courtGrade,courtOval} from './palaceThresholds.js';
 import {grassWind,flowerWind} from './herbs.js';
@@ -40,12 +41,16 @@ function carriageSweep(rand) {
       if((gate||apron) && j>=13) break;
       const [,,finish,col]=section[j];
       surface(finish);
-      quad(a[j],b[j],b[j+1],a[j+1],tint(col,.99+.02*rand()));
+      // The near track widens where a carriage stands before the door.
+      const stop=apron && j>=4 && j<=12 ? Math.max(0,1-Math.abs(a[j][0])/8) : 0;
+      const wear=stop*(j===5||j===10?.135:.057);
+      quad(a[j],b[j],b[j+1],a[j+1],tint(col,.99+.02*rand()-wear));
     }
     if(apron) {
       const returnAt=p=>[p[0],courtGrade+.044,-24.35];
       surface(35);
-      quad(a[13],b[13],returnAt(b[13]),returnAt(a[13]),gravel);
+      const tone=tint(gravel,.94+.035*cos(i*2.27));
+      quad(a[13],b[13],returnAt(b[13]),returnAt(a[13]),tone,tone,gravel,gravel);
     }
     surface(38);
     tri(a[0],b[0],[0,courtGrade+.055,centre],turf);
@@ -87,7 +92,9 @@ function runnels(side,rand) {
       const profile=[[-.04,.055],[.39,.016],[.58,.043],[.63,-.002]];
       for(let m=1;m<profile.length;m++) {
         const p=t=>point(t,...profile[m-1]),q=t=>point(t,...profile[m]);
-        quad(p(left),p(right),q(right),q(left),m===2?tint(col,.78):col);
+        // Darken damp lengths under the northern return and near drain mouths.
+        const damp=(side<0?.948:1)*(j%11===0?.87:1);
+        quad(p(left),p(right),q(right),q(left),tint(col,damp*(m===2?.78:1)));
         quad(p(right),p(next),q(next),q(right),0x80715e);
       }
     }
@@ -151,8 +158,18 @@ function roseBush(rand,x,z,size,col) {
   };
   const edge=i=>soil(TAU*i/21,.85+.073*cos(i*TAU*8/21));
   for(let j=0;j<21;j++) tri(soil(0,0),edge(j),edge(j+1),0x60462e);
-  surface(3);
   const y=courtGrade+.075;
+  // Bare pruned canes above an earthing-up of the stock in winter.
+  surface(0);
+  for(let i=0;i<9;i++) {
+    const a=i*2.4, dx=.29*size*sin(a),dz=.29*size*cos(a);
+    const heel=[x+.17*dx,y,z+.17*dz],fork=[x+dx,y+.32+.08*sin(i),z+dz];
+    bough(heel,fork,.021,.013,0x654638,4);
+    bough(fork,[x+1.33*dx,y+.56+.05*cos(i),z+1.41*dz],.013,.007,0x754639,3);
+  }
+  gardenSurface(36,'frost');
+  ring(x,y-.015,z,.52,.217,.176,0x67513b,10);
+  gardenSurface(3,'boughs');
   tuft(rand,x,y+.265,z,.57*size,.27,0x425829,10);
   for(let j=0;j<10;j++) {
     const t=j*2.4,r=size*(.24+.37*rand());
@@ -161,7 +178,7 @@ function roseBush(rand,x,z,size,col) {
   for(let j=0;j<47;j++) {
     const a=j*2.4,r=.91*size*Math.sqrt(rand());
     const u=x+r*sin(a),v=z+r*cos(a),h=y+.71+.24*rand()-.42*r;
-    surface(3);
+    gardenSurface(3,'boughs');
     const stem=[x+r*.4*sin(a),y+.17,z+r*.4*cos(a)];
     tri(stem,[u-.012,h,v-.013],[u+.012,h,v+.013],0x475328);
     for(let k=0;k<6;k++) {
@@ -206,12 +223,12 @@ function ovalBed(rand) {
         tint(0x829038,.72+.59*rand()));
     }
   }
-  const colours=[0xb53243,0xfff4d7,0xf2e2cb,0xa5283c,0xc53947,0xffecd2];
+  const colours=[0x812339,0xf5e7c4,0xf9eccf,0x8a1a32,0x841d36,0xffefd0];
   for(let i=0;i<12;i++) {
     const a=(i+.5)*TAU/12;
     roseBush(rand,4.93*sin(a),centre+3.45*cos(a),.91+.13*rand(),colours[i%6]);
   }
-  roseBush(rand,0,centre,1.14,0xb22d42);
+  roseBush(rand,0,centre,1.14,0x7e1730);
 }
 
 // Short, overlapping fans of grass. The blade tips catch more light than
@@ -279,7 +296,7 @@ function underplant(rand) {
       surface(3);
       for(let k=0;k<9;k++) {
         const b=t+k*2.4;
-        leaflet(x,y,z,b,.14+.23*rand(),.11+.16*rand(),tint(0x859266,.71+.39*rand()));
+        leaflet(x,y,z,b,.14+.23*rand(),.11+.16*rand(),tint(0x9aa485,.71+.39*rand()));
       }
       flowerWind(93,y);
       for(let k=0;k<4;k++) {

@@ -59,8 +59,10 @@ export function setupJourney(camera,coach,pads,modes,ride) {
       route(target,auto);
     }
   });
-  listen('coachstart',({index,auto})=>{
-    if(!trip||trip.to!==index)trip={target:stops[index],to:index};
+  listen('coachstart',({index,auto,lake})=>{
+    // The excursion shares stop zero with ordinary return trips. A change
+    // of service must discard any onward walk left from a parked carriage.
+    if(!trip||trip.to!==index||!!trip.lake!==!!lake)trip={target:stops[index],to:index,lake};
     Object.assign(trip,{stage:'drive',auto});
     send('routeclear');
     expand(false);
@@ -162,9 +164,10 @@ export function setupJourney(camera,coach,pads,modes,ride) {
       Math.max(0,trip.minutes*60-trip.approach/travelSpeed(camera,mode())):0);
     const d=remaining>=1000?(remaining/1000).toLocaleString(document.documentElement.lang,{maximumFractionDigits:2})+' km':Math.ceil(remaining)+' m';
     const info=resting?t('Return to carriage'):[r.target.carriageStop?t(r.target.label):'',d,'≈ '+Math.max(1,Math.ceil(seconds/60))+' min'].filter(Boolean).join(' · ');
-    write(place.firstElementChild,t(dest.label));
+    const title=trip?.lake?[t('Great Lake'),t('Court')].join(' → '):t(dest.label);
+    write(place.firstElementChild,title);
     write(place.lastElementChild,info);
-    place.title=byId('route-status').textContent||t(dest.label);
+    place.title=byId('route-status').textContent||title;
     hold.hidden=auto.hidden=rate.hidden=face.hidden=!r;
     auto.hidden=!r || r.via==='bearing'||!!camera.boat;
     hold.title=t(r?.paused?'Resume':'Pause');

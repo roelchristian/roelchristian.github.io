@@ -27,3 +27,22 @@ for(let i=0;i<data.count;i++) {
 }
 assert(blades>900 && blades<=21*32*13*3);
 console.log('Meadow banks, seed heads and open turf passed.',blades/3,'grass triangles');
+
+// Read only seasonal material tags. Tree branch heights use the same
+// signed byte on other materials, so discard those before counting.
+const phases=Array(12).fill(0);
+for(let i=0;i<data.count;i+=3){
+  const material=bytes[i*20+19],tag=192-bytes[i*20+15];
+  if((material!==3 && material!==24)||tag<0||tag>=12)continue;
+  phases[tag]++;
+  for(let j=i;j<i+3;j++){
+    const x=xyz[j*5],y=xyz[j*5+1],z=xyz[j*5+2];
+    assert(Number.isFinite(x+y+z));
+    assert(Math.abs(x+9*fall(174,307,z))>3.3);
+    if(j%23===0)assert(Math.abs(y-terrain(x,z))<.88,'Floating hay or grass');
+  }
+}
+assert(phases.every(n=>n>0),JSON.stringify(phases));
+const total=phases.reduce((a,b)=>a+b)+blades/3;
+assert(total<9000,'Static budget for all phases');
+console.log('Staggered cuts, swaths, cocks and regrowth',phases,'triangles',total);

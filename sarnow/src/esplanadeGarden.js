@@ -68,7 +68,8 @@ function cushion(x,y,z,r,colour,rand,leaf=0x56733d) {
   const top=[x,y+high-.055+rand()*.04,z],phase=rand()*TAU;
   // Lift the tender foliage with the flowers. The edging and scroll
   // remain evergreen on the turf when the bedding is taken up.
-  surface(92);
+  // White ribbons are set out before the tender heliotrope.
+  surface(92,-1-(white?0:colour===heliotrope?11:5)-Math.floor(Math.abs(x*3+z)%5));
   for(let i=0;i<5;i++) {
     const a=phase+i*TAU/5,b=a+TAU/5;
     const shoulder=t=>point(t,.87+.072*Math.sin(3*t+phase),.165+.022*Math.cos(2*t-phase));

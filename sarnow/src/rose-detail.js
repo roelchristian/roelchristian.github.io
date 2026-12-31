@@ -13,6 +13,11 @@ const {sin,cos}=Math;
 const ivory=[0xfff3dc,0xd6ab83], alba=[0xf9e7df,0xd69896],
   centifolia=[0xf2c0bf,0xb96879], damask=[0xcc7785,0x842f49];
 const varieties=[ivory,centifolia,damask,alba,alba,damask,centifolia,ivory];
+// Two acquisitions in the middle of the beds. The remaining central
+// plants are autumn damasks and the family's older white standards.
+const hardy=[0xfffdee,0xe1d6a6], jacqueminot=[0xbc2549,0x741734],
+  autumn=[0xe28d9d,0x99264e];
+const centres=[ivory,hardy,jacqueminot,autumn]; // 'Madame Hardy', 'Général Jacqueminot'
 const along=(p,d,r)=>p.map((v,i)=>v+d[i]*r);
 
 // Tubes for the canes, trellis and iron seat brackets.
@@ -71,13 +76,19 @@ function spray(p,a,d,h,c,far) {
 
 // Each head has its own tilted calyx, overlapping guard petals, and
 // progressively tighter folds. Keep the petal edges lighter than the throat.
-function flower(p,a,tilt,r,[outer,inner],source,far=false,stage=source()) {
+function flower(p,a,tilt,r,colour,source,far=false,stage=source()) {
+  const [outer,inner]=colour;
   const rng=randomStream(source()*4294967296);
   const u=[-sin(a),0,cos(a)],v=[-cos(a)*cos(tilt),sin(tilt),-sin(a)*cos(tilt)];
   const axis=cross(v,u), phase=rng()*TAU;
   const point=(t,s,h)=>along(along(along(p,u,r*s*cos(t)),v,r*s*sin(t)),axis,r*h);
   const bud=stage<.19, open=stage>.52, spread=bud?.31:open?1:.714;
-  surface(33);
+  // Encode a whole flower's cohort in one byte. The two mesh sizes use
+  // the same stage and opening day. Only a few heads bloom a second time.
+  const late=colour===jacqueminot?64:colour===autumn?32:0;
+  const offset=colour===centifolia?9:colour===hardy?6:colour===alba?3:0;
+  const tag=offset+1+Math.floor((1-stage)*12);
+  surface(33,tag+(stage<.5?late:0));
   if(far) {
     const mid=point(0,0,.72);
     const rim=i=>point(phase+TAU*i/6,spread*(open?.95:.83),open?.52:1.02);
@@ -185,7 +196,7 @@ function underplant(x,z,a,rng) {
     surface(93);
     tri(along(base,[.007,0,0],1),along(base,[0,0,.006],1),p(1),0x71805a);
     for(let k=1;k<6;k++) leaf(p(k*.119),b+2.4*k,.097,.049,tint(0x788769,.79+.36*rng()));
-    surface(33);
+    surface(93);
     for(let k=0;k<5;k++) {
       const q=p(.74+k*.058),t=b+k*2.4;
       tri(q,along(q,[cos(t),.69,sin(t)],.031),p(.813+k*.058),k%2?0x9488ac:0xb3a6bf);
@@ -201,7 +212,7 @@ function mulch(x,z,colours) {
     const root=[x+r*cos(a),h,z+r*sin(a)];
     const q=TAU*rand(),u=[cos(q),0,sin(q)],v=[-sin(q),0,cos(q)];
     if(i%7===0) {
-      surface(33);
+      surface(33,96);
       const tip=along(root,u,.043);
       tip[1]+=.012;
       for(const side of [-1,1]) {
@@ -622,7 +633,7 @@ export function rosePlantings(make) {
       add(x+1.7*cos(a),z+1.7*sin(a),rand()*TAU,id,
         (rng,far)=>shrub(0,0,false,varieties[id],rng,far),1.28);
     }
-    add(x,z,rand()*TAU,id+4,(rng,far)=>shrub(0,0,true,varieties[id],rng,far),1.36);
+    add(x,z,rand()*TAU,id+4,(rng,far)=>shrub(0,0,true,centres[id],rng,far),1.36);
   }
   for(const side of [-1,1]) for(const [i,z] of [21.75,32.75,38.25,45.75,51.25,62.25].entries())
     add(side>0?41:68,z,side>0?0:Math.PI,8+i%2,
@@ -642,4 +653,17 @@ export function rosePlantings(make) {
       draw(plant.models[+(coarse || d>plant.range)],plant.matrix);
     }
   };
+}
+
+
+// The clipped box and tied wood remain. Old roses give one flush, with
+// smaller returns on named bushes. The untagged court roses are remontants.
+// Keep the same windows in the WebGL vertex pass and the software view.
+export function flowerVisible(kind,tag,day) {
+  if(kind===92) return tag<0 ? day>=134-tag && day<=278+tag : day>=110 && day<=287;
+  if(tag===96) return day>=166 && day<=195; // shed petals
+  const d=day-tag%32;
+  return d>=153 && d<=173 ||
+    (tag===0 || tag>=64) && d>=206 && d<=218 ||
+    (tag===0 || tag>=32) && d>=239 && d<=252;
 }

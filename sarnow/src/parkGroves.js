@@ -7,7 +7,7 @@ import {landLots,landFences} from './landPlan.js';
 import {bank} from './waterways.js';
 import {parkRoe} from './mammalHabitat.js';
 import {estateTree} from './estateTrees.js';
-import {randomStream,surface,TAU} from './mesh.js';
+import {randomStream,surface,TAU,tri,quad,tint} from './mesh.js';
 
 export const groveGroups=[
   // The northern arm from the weir round to the feeder brook.
@@ -80,10 +80,40 @@ export function reserve() {
   return {put,clear};
 }
 
+// A windthrow in the far beechwood. Follow the ground under the
+// sagging bole, with open splinters and small patches of moss on top.
+function fallen(x,z,a,clear,put){
+  const c=Math.cos(a),s=Math.sin(a),line=[];
+  for(let j=0;j<6;j++){
+    const u=x+c*j,v=z+s*j;
+    if(!clear(u,v))return false;
+    const y=terrain(u,v),r=.27-.019*j;
+    line.push(Array.from({length:7},(_,i)=>{
+      const t=TAU*i/7,d=r*Math.sin(t),m=j===0?.37*Math.sin(7*t+2.2*i):0;
+      return [u-s*d+c*m,y+.52*r+r*Math.cos(t),v+c*d+s*m];
+    }));
+  }
+  surface(39);
+  for(let j=0;j<5;j++){
+    const u=x+j*c,v=z+j*s;
+    put(u,v,u+c,v+s,2.1);
+    trees.push([u+.5*c,v+.5*s,.67,'fixture']);
+    for(let i=0;i<7;i++){
+      const k=(i+1)%7;
+      quad(line[j][i],line[j][k],line[j+1][k],line[j+1][i],
+        tint(i===0&&j<4?0x657239:0x675338,.8+.12*Math.sin(i+4*j)));
+      if(j===4)tri(line[5][i],line[5][k],[u+c,line[5][0][1]-.17,v+s],i%2?0x987451:0x846044);
+    }
+  }
+  return true;
+}
+
 export function buildGroves(){
   const {put,clear}=reserve();
   for(const {x,z,rx,rz,angle,count,kind} of groveGroups){
     const random=randomStream(188201+x*971+z*71),c=Math.cos(angle),s=Math.sin(angle);
+    const beechWood=x===15&&z===659,coppice=x===277&&z===566;
+    let wantBole=beechWood;
     const choose=list=>list[Math.floor(random()*list.length)];
     // Sheltered standards towards the heart, smaller and more irregular
     // outliers at each end. Coppice grows in runs with openings between.
@@ -91,14 +121,15 @@ export function buildGroves(){
       const a=random()*TAU,r=Math.sqrt(random())*(.96+.1*Math.cos(3*a)+.07*Math.sin(5*a));
       const u=rx*Math.cos(a)*r,v=rz*Math.sin(a)*r,X=x+c*u-s*v,Z=z+s*u+c*v;
       if(!clear(X,Z))continue;
-      const species=choose(palettes[kind]);
-      const h=(kind==='wet'?16:kind==='screen'?14:23)*(1.12-.37*r*r)*(.73+random()*.43);
+      if(wantBole&&fallen(X,Z,angle,clear,put)){wantBole=false;continue;}
+      const species=beechWood?'beech':coppice?'hornbeam':choose(palettes[kind]);
+      const h=(beechWood?26:coppice?11:kind==='wet'?16:kind==='screen'?14:23)*(1.12-.37*r*r)*(.73+random()*.43);
       const w=h*(species==='oak'?.031:.021);
       trees.push([X,Z,w+.37]);
-      put(X,Z,X,Z,4.4);
+      put(X,Z,X,Z,beechWood?6.5:coppice?3.1:4.4);
       estateTree(X,terrain(X,Z),Z,h,w,species);
       n++;
-      if(n%3!==0 || (r<.61 && kind!=='screen'))continue;
+      if(beechWood||n%3!==0 || (r<.61 && kind!=='screen'))continue;
       const side=a+angle+.37;
       for(let k=-1;k<=1;k++){
         const b=side+.4*k,p=X+4.8*Math.cos(b),q=Z+4.8*Math.sin(b);
