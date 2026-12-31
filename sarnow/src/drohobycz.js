@@ -131,6 +131,11 @@ function frontage(b,detail){
   const n=villa?5:cottage?3:Math.max(3,Math.min(6,Math.round(span/(3.1+.24*(style%4)))));
   const bay=span/n,entry=!b.home&&style%5===0?0:Math.floor(n/2),doorV=bay*(entry-(n-1)/2);
   const balcony=!villa&&!low&&((style>>1)%4===1||b.rynek&&style%3===0)&&entry>0;
+  // The broader mouldings of the square give way to plain window
+  // hoods in the streets behind it. Keep working yards unembellished.
+  const urban=!back&&!b.home&&!low&&Math.abs(x-4380)<175&&Math.abs(z+10550)<165;
+  const attic=b.rynek&&style%3!==1;
+  const shade=tint(wall,.69),light=tint(trim,1.06);
   if(!detail){
     surface(board?25:30);
     box(x,y-5,z,w,h+5,d,wall);
@@ -178,9 +183,49 @@ function frontage(b,detail){
         if(!door)surface(56,back?0:roomAt(p(0,a,Math.floor(i/2)*bay),display?.23:.48));
         panel(.072,a,v,r,t,door?oak:glass);
         surface(25);
+        if(urban&&j){
+          // Shadow of the reveal, and a timber meeting stile at every tier.
+          panel(.081,a,v,r,.065,shade);
+          panel(.084,a+t-.11,v,r,.11,oak);
+          panel(.093,a,v,.068,t,frame);
+          if(b.rynek&&!french){
+            panel(.047,a-.48,v,r+.19,.34,shade);
+            panel(.057,a-.43,v,r+.08,.24,style%2?trim:tint(wall,1.09));
+          }
+        }
         if(!back)panel(.089,a+t*.69,v,r,.087,frame);
       }else{
-        panel(.105,a,v,.072,t,frame);
+        if(!urban||!j)panel(.105,a,v,.072,t,frame);
+        if(urban&&j){
+          for(const side of signs){
+            const edge=v+side*r/2;
+            quad(p(.075,a,edge),p(.164,a,edge),p(.164,a+t,edge),p(.075,a+t,edge),shade);
+            panel(.164,a,edge+side*.055,.11,t,light);
+            if(b.rynek&&style%3!==1){
+              panel(.136,a+t-.08,edge+side*.12,.21,.17,trim);
+              panel(.13,a-.29,edge-side*.1,.15,.17,shade);
+            }
+          }
+          if((style+i+j)%4===0){
+            // Gathered linen visible through only some of the lower lights.
+            for(const side of signs){
+              const edge=v+side*(r/2-.02);
+              quad(p(.08,a+.08,edge),p(.08,a+.08,edge-side*.11),
+                p(.08,a+t*.66,edge-side*.36),p(.08,a+t*.66,edge),tint(trim,.78));
+            }
+          }
+        }
+        if(b.rynek&&door){
+          for(const side of signs){
+            const u=v+side*r*.25;
+            for(const bottom of [.21,.94]){
+              panel(.132,bottom,u,r*.35,.61,oak);
+              panel(.144,bottom+.05,u,r*.31,.51,tint(paint,1.25));
+            }
+            panel(.156,.91,v+side*.085,.055,.23,ochre);
+          }
+          block(.17,-.07,v,.38,.16,r+.25,stone);
+        }
         if(door){
           for(const s of signs)panel(.127,.39,v+s*r*.25,r*.39,1.45,timber);
           if(!cottage)panel(.13,1.97,v,r-.15,t+a-2.07,glass);
@@ -188,6 +233,42 @@ function frontage(b,detail){
         }else{
           block(.113,a-.16,v,.27,.14,r+.34,board?oak:stone);
           if(display){
+            if(b.rynek&&sign!=='HOTEL'){
+              // Shallow silhouettes behind the glazing bars. Leave the
+              // upper panes clear for reflections and evening room light.
+              const bottles=['WINO','APTEKA','KORZENIE','NAFTA','KAWA'].includes(sign);
+              const books=sign==='KSIĘGARNIA'||sign==='PAPIER';
+              const cloth=['SUKNO','KRAWIEC','KRAWCOWA','GALANTERYA'].includes(sign);
+              panel(.096,.83,v,r-.06,.07,oak);
+              for(let k=-2;k<=2;k++){
+                const u=v+k*r*.17,q=(style+i+k+5)%5;
+                const colour=[0x894234,0xb88c54,0x486052,0x59637a,0xd0be91][q];
+                if(bottles){
+                  const H=.22+.04*q;
+                  panel(.084,.9,u,.18,H,q%2?0x597468:0x86502b);
+                  panel(.084,.9+H,u,.072,.14,oak);
+                  panel(.093,.96,u,.145,.09,trim);
+                }else if(books){
+                  for(const side of signs)panel(.084,.9,u+side*.076,.138,.31+.04*((q+side+5)%5),side>0?colour:oak);
+                  panel(.093,.96,u,.28,.025,ochre);
+                }else if(cloth){
+                  for(let row=0;row<=q;row++)panel(.084,.9+row*.108,u,r*.16,.096,tint(colour,1-row*.09));
+                }else if(sign==='PIEKARNIA'||sign==='KAPELUSZE'){
+                  panel(.084,.9,u,.33,.065,sign==='PIEKARNIA'?ochre:oak);
+                  panel(.084,.965,u,.22,sign==='PIEKARNIA'?.049:.18,sign==='PIEKARNIA'?0xe0ad6d:paint);
+                }else if(sign==='OBUWIE'){
+                  panel(.084,.9,u,.31,.095,oak);
+                  panel(.084,.995,u+.073,.164,.18,oak);
+                }else if(sign==='ZEGARMISTRZ'){
+                  for(let m=0;m<10;m++){
+                    const rim=k=>p(.084,1.05+.139*Math.cos(k*.2*Math.PI),u+.139*Math.sin(k*.2*Math.PI));
+                    tri(p(.084,1.05,u),rim(m),rim(m+1),trim);
+                  }
+                  panel(.093,1.05,u,.02,.103,iron);
+                  panel(.093,1.04,u+.036,.084,.02,iron);
+                }else panel(.084,.9,u,r*.15,.16+.045*q,colour);
+              }
+            }
             for(const s of signs)panel(.105,a,v+s*r*.29,.052,t,paint);
             panel(.078,.12,v,r+.22,.39,paint);
             panel(.12,.19,v,r-.07,.23,tint(paint,1.36));
@@ -201,7 +282,7 @@ function frontage(b,detail){
         }
         if(!sign||j>0){
           block(.106,a+t+.095,v,.24,.133,r+.43,frame);
-          if(!low&&style%3===2)tri(p(.106,a+t+.24,v-r*.65),p(.106,a+t+.24,v+r*.65),p(.106,a+t+.61,v),trim);
+          if(!low&&style%3===2&&(!attic||j<levels-1||h>a+t+1.62))tri(p(.106,a+t+.24,v-r*.65),p(.106,a+t+.24,v+r*.65),p(.106,a+t+.61,v),trim);
         }
       }
     }
@@ -241,14 +322,16 @@ function frontage(b,detail){
     if(!detail){
       surface(16);
       block(.07,h-.51,0,.27,.13,span,trim);
-      if(style%3!==1)for(let j=0;j<n;j++){
+      panel(.049,h-.34,0,span,.09,shade);
+      block(.124,h-.1,0,.39,.092,span,light);
+      if(attic)for(let j=0;j<n;j++){
         const v=bay*(j-(n-1)/2);
         panel(.054,h-.98,v,.86,.39,trim);
         panel(.076,h-.93,v,.69,.29,glass);
         panel(.094,h-.93,v,.054,.29,oak);
       }
       if(style%4!==1)for(let j=0;j<n;j++){
-        const v=bay*(j-(n-1)/2),r=Math.min(bay*.42,j===entry?.98:1.26);
+        const v=bay*(j-(n-1)/2),r=Math.min(bay*.42,j===entry?(entry===0?1.185:.77):1.21);
         const pt=(k,out,depth)=>p(depth,2.16+(.84+out)*Math.sin(k*Math.PI/8),v+(r+out)*Math.cos(k*Math.PI/8));
         for(let k=0;k<8;k++){
           // Mask the square corners of the display glass, then add
@@ -258,11 +341,34 @@ function frontage(b,detail){
           tri(p(.156,2.16,v),pt(k,0,.156),pt(k+1,0,.156),glass);
           quad(pt(k,0,.17),pt(k+1,0,.17),pt(k+1,.13,.17),pt(k,.13,.17),trim);
         }
+        for(const side of signs){
+          const u=v+side*(r+.063);
+          // Cover the last sliver of the rectangular casing beside the arch.
+          panel(.152,2.16,v+side*(r+.083),.168,.91,wall);
+          panel(.17,.43,u,.126,1.74,trim);
+          panel(.18,2.06,u,.25,.13,light);
+          panel(.18,.35,u,.195,.22,stone);
+        }
         panel(.177,2.13,v,2*r,.1,paint);
         panel(.177,2.16,v,.076,.83,paint);
       }
     }else{
       surface(16);
+      if(!attic){
+        for(let k=0;k<2*n;k++){
+          const u=(k+.5)*bay/2-span/2;
+          block(.125,h-.77,u,.25,.27,.19,trim);
+          panel(.251,h-.61,u,.23,.083,light);
+        }
+      }
+      if(style%4!==1)for(let k=0;k<n;k++){
+        const v=bay*(k-(n-1)/2),r=Math.min(bay*.42,k===entry?(entry===0?1.185:.77):1.21);
+        for(const side of signs){
+          const u=v+side*r*.707;
+          quad(p(.181,2.17,v-.027),p(.181,2.17,v+.027),p(.181,2.75,u+.027),p(.181,2.75,u-.027),paint);
+        }
+        quad(p(.188,2.94,v-.09),p(.188,2.94,v+.09),p(.188,3.14,v+.144),p(.188,3.14,v-.144),light);
+      }
       for(const side of signs){
         const v=side*(span/2-.23);
         block(.13,h-.58,v,.52,.36,.45,trim);
@@ -279,6 +385,28 @@ function frontage(b,detail){
       quad(p(.19,3.09,-half),p(.19,3.09,half),p(1.27,2.68,half),p(1.27,2.68,-half),paint);
       panel(1.27,2.51,0,boardWidth,.18,paint);
     }
+  }
+  if(urban&&!detail){
+    // Balcony slabs and rails must survive the detail-cell transition.
+    if(balcony){
+      surface(16);
+      block(.52,3.91,doorV,1.09,.16,3,stone);
+      surface(18);
+      block(1.03,4.93,doorV,.08,.075,3,iron);
+      for(let k=-7;k<=7;k++)panel(1.03,4.06,doorV+k*.205,.048,.88,iron);
+      for(const side of signs){
+        const u=doorV+side*1.45;
+        block(.52,4.93,u,1.05,.075,.07,iron);
+        for(let k=1;k<5;k++){
+          const a=k*.202;
+          quad(p(a,4.06,u),p(a+.04,4.06,u),p(a+.04,4.94,u),p(a,4.94,u),iron);
+        }
+      }
+    }
+    surface(18);
+    const pipe=span/2-.25;
+    block(.293,.04,pipe,.108,h-.24,.105,0x655f55);
+    block(.245,h-.32,0,.154,.13,span,0x655f55);
   }
   if(!detail)return;
   if(sign){
@@ -308,7 +436,25 @@ function frontage(b,detail){
     block(.09,.5,u,.22,h-.58,.45,trim);
     if(style%3!==0)for(let i=0;i<5;i++)panel(.222,.63+i*.62,u,.55,.51,0xd2c4a8);
   }
-  if(balcony){
+  if(urban){
+    surface(18);
+    for(let t=.35;t<h-.5;t+=1.8)panel(.354,t,span/2-.25,.19,.066,iron);
+    if(balcony){
+      for(const side of signs){
+        const u=doorV+side*1.22;
+        for(const edge of signs){
+          const v=u+edge*.081;
+          tri(p(.1,sign?3.77:3.34,v),p(.1,3.91,v),p(.91,3.91,v),stone);
+        }
+        quad(p(.1,sign?3.77:3.34,u-.081),p(.1,sign?3.77:3.34,u+.081),p(.91,3.91,u+.081),p(.91,3.91,u-.081),trim);
+      }
+      for(const t of [4.16,4.79])panel(1.043,t,doorV,2.92,.048,iron);
+      for(let k=-3;k<=3;k++)for(const side of signs)for(const up of signs){
+        const u=doorV+k*.41,t=4.5+up*.29;
+        quad(p(1.05,t,u-.023),p(1.05,t,u+.023),p(1.05,4.5,u+side*.205+.023),p(1.05,4.5,u+side*.205-.023),iron);
+      }
+    }
+  }else if(balcony){
     surface(18);
     block(.52,3.91,doorV,1.09,.16,3,stone);
     block(1.03,4.93,doorV,.08,.075,3,iron);
