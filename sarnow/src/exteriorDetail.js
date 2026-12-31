@@ -10,7 +10,7 @@ export function collectExteriors(build) {
   try {build();} finally {collecting=null;}
   return [...cells.values()];
 }
-function register([x,y,z],radius,build,finish) {
+export function register([x,y,z],radius,build,finish) {
   if(!collecting) return;
   const key=Math.floor(x/16)*65536+Math.floor(z/16);
   let cell=collecting.get(key);

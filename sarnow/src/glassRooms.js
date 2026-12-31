@@ -1,3 +1,4 @@
+import {register} from './exteriorDetail.js';
 import {yardWall,yardHead,gardenWalk} from './estateJoinery.js';
 // The two galleries share the collection with the summer parterre.
 // The internal arrangement of the working houses is conjectural.
@@ -29,7 +30,10 @@ function floor(s,y) {
     const c=large?(rim===1?iron:rim===2?0xad6547:(i+j)%2?0xc9b99c:0xe5d5b7):
       key==='gardener'?0xb67150:0x976649;
     const u=x-w/2+w*i/n,v=z-d/2+d*j/m;
-    quad([u,h,v],[u+w/n-.013,h,v],[u+w/n-.013,h,v+d/m-.013],[u,h,v+d/m-.013],tint(c,.97+.045*sin(i+j*6.24)));
+    const fuel=key==='store'||key==='stove';
+    const dust=fuel?Math.exp(-Math.pow((v-z-(key==='store'?-.72:1.48))/.77,2)):0;
+    const tone=fuel?tint(0x826859,.83+.1*sin(i*7+j*2.6)-.32*dust):c;
+    quad([u,h,v],[u+w/n-.013,h,v],[u+w/n-.013,h,v+d/m-.013],[u,h,v+d/m-.013],tint(tone,.97+.045*sin(i+j*6.24)));
   }
   if(!large) return;
   // Cast-iron heating grilles along the walk.
@@ -93,6 +97,13 @@ function structure(terrain) {
       for(const v of [-len,-len*.5,0]) block(edge,s.lift,v,.068,head-s.lift-.1,.071,iron);
       for(const h of [s.lift+.52,head*.62,head-.16]) block(edge,h,-len/2,.074,.064,len,iron);
       block(edge,1.21,-len+.11,.21,.126,.094,brass);
+      if(service && s.key!=='gardener') {
+        for(let n=1;n<6;n++) block(edge-k*.039,s.lift+.013,-n*len/6,.01,head-s.lift-.132,.008,shadow);
+        for(const h of [.44,1.91]) {
+          block(edge-k*.048,h,-len*.45,.02,.058,len*.87,coal);
+          for(let i=1;i<5;i++) block(edge-k*.064,h+.015,-i*.15,.016,.027,.026,0x807766);
+        }
+      }
     }
   }
 }
@@ -233,7 +244,150 @@ function fruitBed({kind,x,z,w,d,variant:k},y,rand) {
     }
   }
 }
-function boiler({x,z,w,d},y) {
+// The bunker in the stokehouse opens towards the fires. Across the yard
+// the lower removable boards face the through passage instead.
+function bunker({x,z,w,d,site},y) {
+  const side=site.key==='store'?1:-1;
+  const p=(u,h,v)=>[x+u,y+h,z+side*v];
+  const a=w/2-.073,b=d/2-.07;
+  const rand=randomStream(side+1846);
+  surface(0);
+  for(let i=0;i<6;i++) {
+    const c=tint(0x69503b,.82+.29*rand());
+    box(...p(0,.015+i*.181,-b),2*a,.174,.076,c);
+    if(i<3) box(...p(0,.015+i*.181,b),2*a,.174,.08,c);
+    for(const k of [-1,1]) box(...p(k*a,.015+i*.181,0),.069,.174,2*b,c);
+  }
+  for(const k of [-1,1]) for(const v of [-b,b]) {
+    box(...p(k*a,0,v),.127,1.17,.125,shadow);
+    for(const h of [.15,.91]) box(...p(k*a,h,v),.14,.076,.137,coal);
+  }
+  for(const k of [-1,1]) box(...p(k*a*.56,0,b+.038),.074,.59,.041,iron);
+  // A continuous broken surface beneath the larger pieces. The low
+  // hollow behind the front board is where the shovel has been working.
+  const height=(u,v)=>.44+.48*(1-v)/2+.49*(1-u*u)*(1-v*v)
+    -.19*Math.exp(-12*((u-.29)**2+(v-.55)**2))+.048*sin(12*u+4*v)*cos(9*v);
+  const pos=(u,v,h)=>p(u*(a-.019),height(u,v)+h,v*(b-.019));
+  const rows=Array.from({length:11},(_,j)=>Array.from({length:19},(_,i)=>
+    pos(i/9-1,j/5-1,rand()*.071)));
+  for(let j=0;j<10;j++) for(let i=0;i<18;i++) {
+    const q=rows[j],r=rows[j+1];
+    tri(q[i],q[i+1],r[i],tint(coal,.51+.51*rand()));
+    tri(q[i+1],r[i+1],r[i],tint(coal,.52+.47*rand()));
+  }
+  function lumps(n,scale,seed) {
+    const rng=randomStream(seed);
+    surface(0);
+    for(let i=0;i<n;i++) {
+      const u=rng()*1.83-.915,v=rng()*1.64-.82,r=scale*(.48+.52*rng());
+      const [X,Y,Z]=pos(u,v,.018),angle=TAU*rng();
+      const tip=[X+.24*r,Y+1.15*r,Z-.21*r],c=tint(0x303237,.55+.72*rng());
+      const edge=Array.from({length:5},(_,k)=>{
+        const t=angle+TAU*k/5;
+        return [X+r*cos(t),Y+r*(rng()*.49-.16),Z+.81*r*sin(t)];
+      });
+      for(let k=0;k<5;k++) {
+        const l=edge[k],m=edge[(k+1)%5];
+        tri(l,m,tip,tint(c,k===1?1.37:.9));
+        tri(m,l,[X,Y-r,Z],tint(c,.68));
+      }
+    }
+  }
+  lumps(123,.139,124);
+  register([x,y+.74,z],2.45,()=>lumps(192,.083,396),()=>lumps(137,.062,713));
+  // Spilled slack stays below the walking surface tolerance.
+  for(let i=0;i<89;i++) {
+    const u=(rand()-.5)*w*.92,v=b+.074+.64*rand()**3,r=.008+.038*rand();
+    tri(p(u-r,0,v),p(u+r,0,v-.011),p(u+.007,.016,v+r),tint(coal,.7+rand()));
+  }
+}
+
+// Galvanised pails with a rolled lip, hollow mouths and wire bails.
+function pail(x,y,z,s) {
+  const p=(i,h,r)=>[x+s*r*cos(i*TAU/12),y+s*h,z+s*r*sin(i*TAU/12)];
+  for(let i=0;i<12;i++) {
+    quad(p(i,0,.128),p(i+1,0,.128),p(i+1,.273,.177),p(i,.273,.177),0x666a65);
+    quad(p(i,.273,.177),p(i+1,.273,.177),p(i+1,.286,.179),p(i,.286,.179),0xaaa48e);
+    quad(p(i,.286,.179),p(i+1,.286,.179),p(i+1,.279,.161),p(i,.279,.161),0x817e70);
+    quad(p(i,.279,.161),p(i+1,.279,.161),p(i+1,.01,.122),p(i,.01,.122),0x414542);
+    tri(p(i,.01,.122),p(i+1,.01,.122),p(0,.01,0),coal);
+  }
+  const bail=t=>[x+.179*s*cos(t),y+s*(.244+.164*sin(t)),z];
+  for(let i=0;i<8;i++) rod(bail(i*TAU/16),bail((i+1)*TAU/16),.008,iron);
+}
+
+function fuelRack({x,z},y) {
+  const rng=randomStream(1864);
+  for(let j=0;j<4;j++) {
+    const h=y+.145+j*.48;
+    for(let i=0;i<4-j;i++) pail(x-1.31+i*.448,h,z,.92-j*.065);
+    for(let k=0;k<3+j;k++) for(let n=0;n<3;n++) {
+      const X=x+1.44-k*.146,Z=z-.215+.048*rng(),Y=h+.105*n;
+      const c=tint(oak,.65+.41*rng());
+      box(X,Y,Z+.19,.139,.103,.38,c);
+      box(X,Y+.006,Z,.114,.088,.004,tint(0xc49863,.86+.25*rng()));
+    }
+  }
+  // Flat coal shovel and long poker laid on the top shelf.
+  for(const k of [-1,1]) {
+    rod([x-1.34,y+2.097,z+.13*k],[x+1.02,y+2.097,z+.13*k],.024,k<0?oak:iron);
+    box(x+1.17,y+2.072,z+.13*k,.38,.026,k<0?.215:.036,coal);
+  }
+  for(const k of [-1,1]) box(x+1.17,y+2.098,z-.13+k*.101,.38,.059,.013,iron);
+}
+
+function boilerFittings({x,z,d,site},y) {
+  const face=z+d*.5;
+  const off=x-site.x;
+  // Gauge spindle, raised bezel and independently set dial hands.
+  const dial=(t,r,l)=>[x+r*sin(t),y+2.42+r*cos(t),z+l];
+  rod([x,y+2.42,z+.81],[x,y+2.42,z+.911],.082,iron);
+  const angle=.51+off*.121;
+  rod(dial(angle,-.042,.931),dial(angle,.171,.931),.012,coal);
+  for(const h of [.45,.94]) {
+    for(const k of [-1,1]) {
+      box(x-.69,y+h+.2+k*.137,face+.091,.26,.055,.057,0x4a4940);
+      ring(x-.795,y+h+.15+k*.137,face+.102,.038,.116,.038,coal,7);
+    }
+  }
+  // Branch flues turn into the common uptake below the chimney.
+  if(off) {
+    box(x-off/2,y+3.89,z,Math.abs(off),.391,.46,coal);
+    for(const u of [.18,.78]) box(x-off*u,y+3.868,z,.091,.438,.51,0x474847);
+  }
+  const X=x+.88,Z=z+1.29,H=y+2.19;
+  rod([X,H,Z-.21],[X,H,Z],.03,brass);
+  const wheel=(a,r)=>[X+r*cos(a),H+r*sin(a),Z];
+  for(let i=0;i<16;i++) {
+    const a=i*TAU/16;
+    rod(wheel(a,.178),wheel(a+TAU/16,.178),.018,0x773e2d);
+    if(i%4===0) rod(wheel(a,0),wheel(a,.178),.013,iron);
+  }
+  register([x,y+1.83,z+.32],2.35,()=>{
+    surface(0);
+    for(let i=0;i<36;i++) {
+      const a=i*TAU/36,b=a+TAU/36;
+      quad(dial(a,.219,.912),dial(b,.219,.912),dial(b,.232,.928),dial(a,.232,.928),brass);
+      if(i>21&&i<33) continue;
+      const r=i%3?.176:.153;
+      quad(dial(a,r,.915),dial(a+.023,r,.915),dial(a+.023,.201,.915),dial(a,.201,.915),i===10?clay:coal);
+    }
+    for(const h of [2.02,2.9]) for(let i=0;i<22;i++) {
+      const a=i*TAU/22;
+      ring(x+.869*cos(a),y+h-.023,z+.869*sin(a),.024,.046,.022,0x876942,6);
+    }
+    for(let i=0;i<9;i++) for(const sign of [-1,1]) {
+      for(let j=0;j<6;j++) {
+        const v=z-1.57+.548*j+(i%2)*.23;
+        const X=x+sign*1.142;
+        quad([X,y+.37+.165*i,v],[X,y+.37+.165*i,v+.014],
+          [X,y+.525+.165*i,v+.014],[X,y+.525+.165*i,v],0xba8565);
+      }
+    }
+  });
+}
+function boiler(b,y) {
+  const {x,z,w,d}=b;
   box(x,y,z,w,.26,d,coal);
   box(x,y+.26,z,w-.12,1.58,d-.1,0x934d36);
   for(let i=0;i<9;i++) box(x,y+.36+.165*i,z,w-.1,.019,d-.082,0xc48c64);
@@ -256,30 +410,27 @@ function boiler({x,z,w,d},y) {
     for(const h of [2.53,3.46]) ring(x+a*.88,y+h,z+1.11,.116,.075,.116,brass,8);
   }
   box(x,y+3.57,z+1.11,3.45,.15,.15,iron);
+  for(const k of [-1,1]) {
+    box(x+k*.88,y+3.54,z+1.11,.169,.09,.169,iron);
+    box(x+k*.88,y+2.03,z+.75,.126,.133,.75,iron);
+  }
   const at=(i,r)=>[x+r*cos(i*TAU/18),y+2.42+r*sin(i*TAU/18),z+.91];
   for(let i=0;i<18;i++) {
     tri(at(i,.216),at(i+1,.216),at(0,0),cream);
     quad(at(i,.216),at(i+1,.216),at(i+1,.26),at(i,.26),brass);
   }
-  rod([x,y+2.42,z+.93],[x+.103,y+2.557,z+.93],.012,coal);
+  boilerFittings(b,y);
 }
 function furniture(b,y,rand) {
   const {x,z,w,d,kind}=b;
   if(kind==='boiler') boiler(b,y);
-  if(kind==='coal') {
-    box(x,y,z,w,.57,d,shadow);
-    for(let j=0;j<145;j++) {
-      const a=rand()-.5,c=rand()-.5;
-      const p=[x+a*(w-.23),y+.57,z+c*(d-.23)];
-      const h=.09+.53*(1-2*Math.max(Math.abs(a),Math.abs(c)))+.17*rand();
-      ring(...p,.128,h,.061,tint(coal,.58+rand()),5);
-    }
-  }
+  if(kind==='coal') bunker(b,y);
   if(kind==='shelf'||kind==='cupboard') {
     const along=w>d;
     for(const k of [-1,1]) box(x+(along?k*(w/2-.04):0),y,z+(along?0:k*(d/2-.04)),along?.08:w,2.09,along?d:.08,shadow);
     for(let j=0;j<5;j++) box(x,y+.08+j*.48,z,w,.065,d,oak);
-    if(kind==='cupboard') {
+    if(b.site.key==='store') fuelRack(b,y);
+    else if(kind==='cupboard') {
       for(const k of [-1,1]) {
         box(x,y+.1,z+k*d*.25,w-.03,1.96,d*.5-.027,oak);
         box(x+w/2,y+1.12,z+k*.099,.086,.08,.068,brass);
@@ -322,7 +473,12 @@ function furniture(b,y,rand) {
       box(x,y+.864,z,.74,.008,.45,cream);
       for(let j=-4;j<=4;j++) box(x,y+.874,z+j*.045,.57,.002,.005,shadow);
       ring(x-.52,y+.82,z,.064,.12,.049,iron,10);
-      for(let i=0;i<3;i++) pot(x+.85,y+.82+i*.067,z,.166);
+      if(b.site.key==='stove') {
+        pail(x+1.21,y+.82,z,.88);
+        box(x+.762,y+.82,z,.27,.061,.392,0x653323);
+        box(x+.758,y+.83,z,.269,.04,.397,cream);
+        for(const h of [.04,.34]) box(x+.762,y+.883,z+h-.19,.205,.002,.005,brass);
+      } else for(let i=0;i<3;i++) pot(x+.85,y+.82+i*.067,z,.166);
       rod([x-.52,y+.94,z],[x-.63,y+1.13,z+.11],.011,oak);
       ring(x+.45,y+.82,z+.21,.093,.065,.064,brass,8);
       surface(0,59);ring(x+.45,y+.885,z+.21,.052,.23,.049,cream,8);surface(0);

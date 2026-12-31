@@ -180,7 +180,22 @@ export function yardWall({site:s,x,z,w,d},y) {
       if(store) {
         surface(0);
         block(u,sill,0,width,h,.071,0x302d29);
-        for(let k=0;k<6;k++) block(u,sill+k*.087,.056,width,.053,.104,0x62594a);
+        // Recessed air inlet with canted timber louvres and iron guards.
+        for(let k=0;k<6;k++) {
+          const h=sill+k*.087;
+          quad(face.p(u-width/2,h+.078,.04),face.p(u+width/2,h+.078,.04),
+            face.p(u+width/2,h,.142),face.p(u-width/2,h,.142),0x766750);
+          block(u,h,.14,width,.016,.014,0x493b30);
+        }
+        for(const i of pair) {
+          block(u+i*.607,sill-.036,.117,.07,h+.068,.084,0x554437);
+          block(u+i*.29,sill,.16,.027,h,.026,iron);
+        }
+        surface(16);
+        block(u,sill-.079,.061,1.41,.082,.295,ledge);
+        surface(37);
+        for(let j=-5;j<=5;j++)
+          block(u+j*.124,sill+h+.014,.114,.116,.206,.044,j%3?0x884d3c:0x9f604a);
       }else{
         casement(outside,u,sill,width,h,garden,-.124,!garden);
         if(garden) {
@@ -220,6 +235,17 @@ export function yardHead({site:s,x,z,axis,side,opening},y,head) {
     surface(16);
     block(0,head,.093,opening+.4,.21,.224,ashlar);
     block(0,head+.21,.107,opening+.5,.065,.264,ledge);
+    surface(0);
+    // Stone wheel guards and iron straps where the barrow clears the jambs.
+    for(const k of pair) {
+      const u=k*(opening/2+.17);
+      block(u,.024,.196,.192,.413,.192,ledge);
+      block(u,.437,.196,.208,.046,.208,iron);
+      block(u,.483,.196,.161,.053,.151,ashlar);
+      block(k*(opening/2+.046),.51,.127,.094,.54,.031,iron);
+      for(const h of [.57,.97,2.28])
+        block(k*(opening/2+.046),h,.152,.04,.043,.026,0x86735c);
+    }
   }
   surface(0);
 }
