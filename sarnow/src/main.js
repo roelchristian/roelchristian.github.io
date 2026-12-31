@@ -561,6 +561,11 @@ const palaceViews={
   ...cellarViews,
   'attic':[4.69,-9.10,1.51,.17,atticRise],
   'dormer':[-7.74,20.14,Math.PI,-.091,atticRise],
+  'attic-valets':[-5.16,-34.89,2.04,-.21,atticRise],
+  'attic-linen':[10.49,32.69,-.85,-.30,atticRise],
+  'attic-wardrobes':[6.32,-18.98,-2.43,-.24,atticRise],
+  'attic-boxroom':[18.23,-37.83,Math.PI,-.19,atticRise],
+  'south-service':[3.54,32.66,-1.8,-.24],
   'south-wing':[2.67,15.24,-.54,-.14],
   'count-study':[-7.07,30.54,-2.61,-.24],
   'great-dining-room':[7.98,10.94,2.07,-.095,true],
@@ -1130,3 +1135,4 @@ if(!$('#progress')) {
     }
   });
 }
+

@@ -188,9 +188,10 @@ function furnish([kind,e,s,w,d,k],index) {
       for(const x of [-1,1]) block(x*(w/2-.04),z*(d/2-.04),0,.083,.084,y,iron);
       block(0,z*(d/2-.04),.432,w-.083,.05,y-.487,colour);
     }
-    use(0);
+    use(150);
     block(0,0,.435,w-.03,d-.17,.14,linen);
     block(0,k*.636,.575,w-.17,.39,.111,0xe7d9bf);
+    use(148);
     block(0,-k*.219,.576,w,.447+d*.45,.062,quilt);
     block(0,-k*.219,.447,w+.045,.447+d*.45,.159,quilt);
     block(0,k*.363,.634,w+.016,.163,.028,linen);
@@ -221,7 +222,7 @@ function furnish([kind,e,s,w,d,k],index) {
     for(const j of [-1,0,1]) {
       block(0,.285*j,1.8,2.14,.052,.061,pine);
       const h=.27+(j+1)*.188;
-      use(0);
+      use(150);
       block(.074*j,j*.285,h,1.69,.069,1.887-h,linen);
       for(const v of [.037,.08]) block(.074*j,j*.285,h+v,1.69,.075,.018,blue);
       use(61);
@@ -235,6 +236,131 @@ function furnish([kind,e,s,w,d,k],index) {
       turn(x,0,1.031,.238,.005,.237,0xa1b5b0);
       turn(x+.289,-k*.17,.866,.083,.217,.131,linen);
       turn(x+.289,-k*.17,1.083,.131,.121,.073,linen);
+    }
+  } else if(kind==='toilet'||kind==='table'||kind==='folding'||kind==='stool') {
+    const stool=kind==='stool',top=stool?.46:.79;
+    for(const i of [-1,1]) for(const j of [-1,1]) {
+      const x=i*(w/2-.062),z=j*(d/2-.063);
+      block(x,z,0,.057,.057,top-.036,colour);
+      block(x,z,.092,.068,.068,.032,oak);
+      if(i>0) block(0,z,.177,w-.124,.036,.045,wood);
+      if(j>0) block(x,0,.167,.04,d-.126,.05,wood);
+    }
+    block(0,0,top-.127,w-.09,d-.086,.084,colour);
+    block(0,0,top-.043,w,d,.043,pine);
+    if(stool) return;
+    if(kind==='toilet') {
+      // White enamel basin, pitcher, soap dish and a small tilting glass.
+      use(0);
+      turn(-.28,.036*k,top,.124,.139,.229,linen);
+      turn(-.28,.036*k,.929,.235,.012,.231,blue);
+      turn(-.28,.036*k,.941,.217,.004,.214,0xbac7c0);
+      for(const [y,r,h,t] of [[.79,.081,.045,.115],[.835,.115,.16,.104],[.995,.104,.063,.06],[1.058,.06,.077,.081]])
+        turn(.136,-.071*k,y,r,h,t,linen);
+      turn(.136,-.071*k,1.135,.085,.011,.088,blue);
+      for(const y of [.905,1.044]) block(.252,-.071*k,y,.091,.022,.022,linen);
+      block(.294,-.071*k,.905,.023,.023,.157,linen);
+      block(.12,.17*k,.79,.157,.112,.02,blue);
+      block(.12,.17*k,.81,.106,.061,.027,0xeace98);
+      use(61);
+      block(.486,-.082*k,top,.298,.177,.028,oak);
+      block(.486,-.101*k,.818,.265,.051,.407,wood);
+      use(0);
+      block(.486,-.069*k,.855,.221,.016,.328,0x95a5a4);
+      use(150);
+      block(-.559,0,.79,.127,d+.016,.018,linen);
+      block(-.559,k*d/2,.52,.127,.024,.286,linen);
+      block(-.559,k*(d/2+.013),.55,.127,.004,.018,blue);
+    } else if(kind==='folding') {
+      for(const side of [-1,1]) {
+        for(let j=0;j<(side<0?4:2);j++) {
+          use(150);
+          const x=.365*side+.015*(j%2),h=.79+.074*j;
+          block(x,.02,h,.528,.455,.072,j%2?linen:0xd7c9b1);
+          block(x-.148,.02,h,.021,.462,.075,index%2?blue:0x964936);
+        }
+      }
+    } else {
+      use(107);
+      block(-.21,.055,.79,.265,.196,.047,0x63442b);
+      use(0);
+      block(-.21,.055,.8,.269,.198,.027,linen);
+      turn(.232,-.055,.79,.092,.019,.102,blue);
+      turn(.232,-.055,.809,.051,.102,.073,linen);
+      turn(.232,-.055,.911,.066,.002,.066,0x685038);
+    }
+  } else if(kind==='rail') {
+    for(const x of [-1,1]) {
+      block(x*(w/2-.077),0,0,.051,.06,1.73,wood);
+      block(x*(w/2-.077),0,.018,.076,d,.067,oak);
+    }
+    block(0,0,1.63,w,.08,.096,colour);
+    for(let j=-2;j<=2;j++) {
+      const x=j*w*.164;
+      use(69);
+      block(x,k*.064,1.665,.019,.099,.023,brass);
+      if(j===1 || j===-2) continue;
+      use(j===0?150:148);
+      const c=[0x45555e,linen,0x79513e,0x716d53][(index+j+4)%4];
+      for(let i=-2;i<=2;i++){
+        const h=.38+.095*(j+1)+.022*(i%2);
+        block(x+i*.046,k*(.084+.012*(i%2)),h,.047,.044,1.57-h,tint(c,i%2?.83:1));
+      }
+      block(x,.085*k,1.56,.207,.06,.046,c);
+      block(x,.081*k,1.6,.032,.033,.072,c);
+    }
+  } else if(kind==='hamper') {
+    const r=w*.46;
+    use(114);
+    turn(0,0,.044,r*.81,.53,r,0xb48a55);
+    for(const h of [.05,.291,.56]) turn(0,0,h,r*(.814+h*.35),.03,r*(.814+h*.35),wood);
+    use(150);
+    turn(0,0,.585,r*.92,.06,r*.66,linen);
+    block(.071,.031,.638,.264,.237,.056,0xd7ccb6);
+  } else if(kind==='cases') {
+    for(let i=0;i<2+(index%2);i++) {
+      const a=w-i*.197,b=d-i*.075,y=i*.376,x=(i%2)*.056;
+      block(x,0,y,a,b,.366,tint(pine,.81+.07*i));
+      for(const side of [-1,1]) {
+        block(x+side*(a/2-.081),0,y,.088,b+.026,.375,wood);
+        block(x,side*b/2,y+.293,a,.01,.008,oak);
+        use(0);
+        block(x-.11,side*(b/2+.009),y+.09,.215,.009,.132,0xead8b5);
+        for(let j=0;j<3;j++) block(x-.119,side*(b/2+.016),y+.12+j*.032,.101+j*.024,.007,.007,iron);
+        use(61);
+      }
+    }
+  } else if(kind==='trestles') {
+    for(const side of [-1,1]) {
+      for(const z of [-1,1]) block(side*w*.34,z*.213,0,.065,.069,.73,oak);
+      block(side*w*.34,0,.73,.115,d,.073,wood);
+    }
+    for(let i=0;i<5;i++) block((i%2)*.042,0,.806+i*.054,w-.109-.07*i,d-.053,.048,i%2?colour:pine);
+  } else if(kind==='rolls') {
+    // Rolled runners with contrast borders, twine and visible hollow cores.
+    for(const [z,h,c] of [[-.182,.171,blue],[.182,.171,0x734034],[0,.46,0x887153]]) {
+      const at=(x,i,r)=>P(e+x,s+z+r*Math.cos(i*Math.PI/6),h+r*Math.sin(i*Math.PI/6));
+      const a=w/2-.045;
+      for(let i=0;i<12;i++){
+        const band=(x,u,r,col)=>quad(at(x,i,r),at(x,i+1,r),at(u,i+1,r),at(u,i,r),col);
+        use(148);band(-a,a,.17,c);
+        for(const side of [-1,1]) {
+          band(side*(a-.105),side*(a-.067),.172,0xc39b64);
+          band(side*.78,side*.803,.174,linen);
+          quad(at(side*a,i,.17),at(side*a,i+1,.17),at(side*a,i+1,.04),at(side*a,i,.04),tint(c,1.31));
+        }
+        use(0);band(-a,a,.04,iron);
+      }
+    }
+  } else if(kind==='frames') {
+    for(let i=0;i<3;i++){
+      const a=w/2-.044-.143*i,y=1.76-.29*i,z=k*(i-1)*.167;
+      block(0,z,.054,2*a,.059,y,i===2?0x807568:0x76604b);
+      for(const side of [-1,1]){
+        block(side*a,z,0,.077,.104,y+.106,oak);
+        block(0,z,side<0?.02:y,2*a,.104,.085,wood);
+        block(side*(a-.066),z+k*.047,.068,.015,.012,y-.056,brass);
+      }
     }
   } else if(kind==='closet') {
     block(0,0,0,w,d,.42,wood);
@@ -281,3 +407,4 @@ export function buildAttic() {
   for(const s of [-35.2,35.2]) for(const e of [0,6,12,18]) lamp(e,s);
   surface(0);
 }
+

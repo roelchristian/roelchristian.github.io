@@ -1,3 +1,5 @@
+import {fittings as loftFittings} from './atticPlan.js';
+import {atticRise} from './backStairPlan.js';
 import {faience} from './blueSalon.js';
 import {office,study} from './countFine.js';
 // Fit small hardware to the same survey and hinges as the base joinery.
@@ -209,6 +211,37 @@ export function craftSites() {
 
 export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
+  // Keep close metalwork and the mirror fittings out of distant room packs.
+  const floor=palaceFloor+atticRise;
+  for(const [kind,e,s,w,d,k] of loftFittings) {
+    const glass=kind==='toilet';
+    if(!glass&&kind!=='trunk'&&kind!=='chest') continue;
+    const p=(u,y,t)=>[s+t,floor+y,-11-e-u];
+    sites.push({x:s,y:floor+.74,z:-11-e,r:1,reach:3,build(max){
+      surface(0,3);
+      if(glass) {
+        const face=(x,y,t)=>p(x,y,t*k);
+        const at=(x,y)=>face(x,y,-.060);
+        quad(at(.39,1.074),at(.39,1.104),at(.503,1.17),at(.557,1.17),0xc4d1c7);
+        for(const i of signs) {
+          screw(face,.486+i*.121,1.018,-.074,.009,i*.53);
+          if(max) screw(face,.486+i*.121,.837,-.074,.006,i*.8);
+        }
+        for(const y of [.869,.882]) ring(...p(.136,y,-.071*k),.115,.005,.115,0x475875,16);
+      } else {
+        const t=d/2+.024;
+        for(const i of signs) {
+          screw(p,i*.038,.569,t,.009,.74*i);
+          screw(p,i*.038,.449,t,.009,.23*i);
+          if(max) for(const y of [.075,.496,.591]) screw(p,i*w*.34,y,t,.008,y*6);
+        }
+        const at=(x,y)=>p(x,y,t);
+        quad(at(-.009,.5),at(.009,.5),at(.005,.525),at(-.005,.525),0x31251c);
+        screw(p,0,.53,t,.012,1.55);
+      }
+      surface(0);
+    }});
+  }
   sites.push(...archiveSites.map(site=>({...site,reach:5})));
   // Separate batches for the court offices and the lake-side study and cabinet.
   sites.push({x:15,y:palaceFloor+1.4,z:-16,r:6.2,build:office.build},
@@ -249,3 +282,4 @@ export function roomCraft(gl,upload,draw) {
     while(resident.size>32) release(resident.keys().next().value);
   };
 }
+

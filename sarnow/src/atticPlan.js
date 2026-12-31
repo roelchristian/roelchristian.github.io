@@ -112,3 +112,63 @@ label(8,'Airing linen',[10.49,32.69],[15.18,32.68],[20.39,32.68]);
 label(9,'Open roof space',[6.76,0],[18.49,37.8]);
 label(10,'Over the great saloon',[-5.53,0]);
 label(12,'Boxroom',[18.23,-37.83],[22.18,-32.21]);
+
+
+// The visiting servants bring their own boxes. Leave a passage between
+// the two beds and a clear approach to each end dormer.
+for(const side of [-1,1]) {
+  const add=(kind,e,s,w,d,k=1)=>item(kind,e,side*s,w,d,k*side);
+  for(const [x,y] of [[-6.18,31.2],[27.48,31.2]]) {
+    add('toilet',x,y,1.44,.69);
+    add('stool',x+.28,y+.78,.4,.4);
+    add('rail',x+1.72,y-.32,1.53,.39);
+    add('trunk',x-.46,38.83,1.29,.67);
+  }
+  add('chest',-8.22,38.86,1.64,.67);
+  add('press',25.21,39,1.71,.71,-1);
+  add('trunk',30.24,32.26,1.35,.78);
+  add('table',28.73,36.67,1.23,.79);
+  add('stool',28.69,37.48,.4,.4);
+  add('hamper',5.24,33.58,.61,.61);
+  add('hamper',-1.96,33.54,.55,.55);
+  // Spare shutters and the carpenter's equipment stand away from flues.
+  add('frames',-2.14,39.02,1.74,.63,-1);
+  add('trestles',1.26,38.68,1.88,.67);
+  add('trunk',3.93,38.84,1.22,.68);
+}
+
+// Sleeping rooms along the two sides of the main roof.
+for(const [x,y,k] of [[-3.68,-12.67,1],[-3.37,-18.45,-1],
+  [-3.51,16.25,-1],[-2.37,21.68,-1],[-2.61,27.3,-1],
+  [3.92,10.91,1],[4.11,17.53,1]]) {
+  item('toilet',x,y,1.39,.61,k);
+  item('stool',x+.18,y+.76*k,.39,.39);
+}
+for(const [x,y] of [[-5.64,-16.92],[-5.19,21.68],
+  [-3.41,12.34],[3.33,15.99],[3.08,21.1],[6.22,26.45]])
+  item('trunk',x,y,1.18,.59);
+for(const [x,y,k] of [[-4.44,22.78,1],[3.6,15.14,-1],[-3.59,-22.74,1],
+  [3.78,-22.67,1],[3.86,-11.05,1],[4.16,-26.99,1]])
+  item('rail',x,y,1.7,.434,k);
+
+// Clothes, travelling cases and clean linen are stored separately.
+for(const [x,y] of [[4.41,-13.08],[4.48,-20.96],[4.12,-24.48],
+  [11.46,31.54],[14.69,33.33],[22.19,31.53]])
+  item('folding',x,y,1.56,.72);
+for(const [x,y] of [[2.04,-15.02],[2.04,-21.76],[6.69,-26.29],
+  [6.68,31.27],[16.55,31.52],[17.75,31.45],[23.17,33.46]])
+  item('hamper',x,y,.69,.69);
+for(const [x,y] of [[9.63,-31.32],[14.43,-31.35],[18.73,-31.32],
+  [21.63,-33.37],[18.44,-38.8],[22.96,-38.84]])
+  item('cases',x,y,1.44,.72);
+
+// Keep the central spans open. Rolled carpets, surplus furniture and
+// packing boards occupy the margins, between the principal trusses.
+for(const [x,y] of [[-7.98,-8.84],[-6.26,-8.84],[4.02,8.84],[5.72,8.84],
+  [17.14,38.75],[22.35,38.84]]) item('cases',x,y,1.49,.82);
+for(const [x,y] of [[-7.84,6.84],[-4.62,8.74],[7.89,-8.64],[4.59,-8.64],
+  [14.86,38.81]]) item('rolls',x,y,2.82,.86);
+for(const [x,y] of [[-7.85,-4.81],[-7.85,-2.48],[8.8,5.03],[8.8,6.83],
+  [18.38,36.98]]) item('trestles',x,y,2.17,.69);
+for(const [x,y,k] of [[-5.28,-6.71,1],[7.29,8.99,-1],[9.17,-5.93,1],
+  [21.72,36.91,1]]) item('frames',x,y,1.48,.67,k);

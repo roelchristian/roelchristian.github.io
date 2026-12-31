@@ -310,3 +310,60 @@ school.detail(17.09,40.06,'N',({B,R,use})=>{
 school.place(15.88,39.25,'S',.56,.5,'stool',oak);
 school.place(18.39,39.25,'S',.56,.5,'chair',sage,'linen');
 school.lamp(17.08,38.97);
+
+
+// Retiring room. The screen separates the basin from the close stool.
+household.place(10.9,6.49,'S',1.22,.58,'wash',dark);
+household.place(10.9,6.2,'S',.89,.065,'mirror');
+household.place(10.29,8.56,'E',.77,.72,({B,R,use},w,d)=>{
+  B(0,0,0,w,d,.09,dark);
+  B(0,0,.09,w-.06,d-.06,.36,oak);
+  B(0,0,.45,w,d,.05,dark);
+  B(0,-.32,.5,w,.06,.63,oak);
+  B(0,-.28,.56,w-.12,.036,.51,dark);
+  use(0);
+  R(0,.026,.5,.21,.021,.22,chalk,18);
+  R(0,.026,.521,.18,.004,.18,0x756253,18);
+  for(const i of [-1,1]) B(.24*i,-.262,.5,.09,.07,.038,brass);
+});
+
+// Plate and linen on the service route behind the little dining room.
+household.place(1.98,31.02,'E',3.12,.69,'press',dark);
+household.place(4.91,29.36,'W',1.77,.73,'table',oak);
+household.detail(4.91,29.36,'W',f=>{
+  for(const x of [-.61,-.25,.11]) {
+    plates(f,x,-.12,.79);
+    if(x<0) plates(f,x,-.12,.897);
+  }
+  urn(f,.54,.03,.79,pewter);
+  f.B(-.16,.17,.79,.93,.21,.024,pewter);
+  for(let i=0;i<7;i++) f.B(i*.11-.49,.17,.814,.043,.164,.018,dark);
+});
+household.place(6.22,29.49,'E',1.86,.64,'press',oak);
+household.place(6.94,33.36,'N',1.99,.7,'chest',oak);
+household.detail(6.94,33.36,'N',({B,use})=>{
+  use(0);
+  for(const [x,n] of [[-.57,5],[0,3],[.57,4]]) for(let i=0;i<n;i++){
+    const z=.01*Math.sin(i*8+x);
+    B(x,z,.95+i*.052,.51,.46,.052,i%2?chalk:0xebe1c7);
+    B(x+.16,z,.951+i*.052,.019,.464,.052,red);
+  }
+});
+household.place(9.19,29.37,'S',.93,.67,'shelf',oak);
+household.lamp(3.35,30.64);
+household.lamp(7.17,31.4);
+
+// The plans kept in the little recess beside the map room.
+household.place(-7.34,-27.34,'S',1.26,.57,'chest',dark);
+household.detail(-7.34,-27.34,'S',({B,R,use})=>{
+  use(0);
+  for(let i=0;i<6;i++){
+    const x=-.46+i*.17,z=-.09+.044*(i%2),h=.51+.13*(i%3);
+    R(x,z,.95,.067,h,.067,i%2?chalk:0xe2cf9d);
+    R(x,z,.95+h,.049,.002,.049,0x796245);
+    R(x,z,1.19,.07,.032,.07,red);
+  }
+  B(0,.147,.95,.94,.19,.066,sage);
+  B(0,.147,1.016,.91,.18,.024,chalk);
+});
+for(const e of [3.03,8.14]) school.place(e,-9.26,'S',1.83,.74,'sofa',sage,'linen');

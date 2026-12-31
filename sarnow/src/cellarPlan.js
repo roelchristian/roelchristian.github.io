@@ -146,6 +146,14 @@ for(const r of [-1,1]) place('chopping',-2.71,37.51*r,1.4,1.22);
 place('lampBench',-.32,-38.4,1.05,2.55);
 place('rope',-.13,40.1,1.36,1.12);
 
+// Recesses off the pantry, reserve wine cellar and vegetable stores.
+place("dry",10.21,-8.48,2.47,.54);
+place("reserve",-10.23,-3.42,1.01,.66);
+place("reserve",-10.23,3.42,1.01,.66);
+place("sacks",-7.07,16.95,1.37,.92);
+place("sacks",-7.27,26.28,.78,.87);
+place("hampers",3.21,20.8,2.16,.93);
+
 // Walk-in starts only. The plan still shows the numbered rooms.
 export const cellarViews={
   cellars:[-5.03,-10.99,-1.66,-.12],
@@ -158,3 +166,4 @@ export const cellarViews={
   'cask-slide':[1.35,37.03,1.12,-.05]
 };
 for(const view of Object.values(cellarViews)) view.push(cellarHeight(view[1]));
+
