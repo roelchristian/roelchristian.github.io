@@ -1,3 +1,4 @@
+import {feastPicker} from './feastCalendar.js';
 import {palaceTemperature} from './palaceHeat.js';
 import {weatherPicker} from './weatherIcons.js';
 import {t} from './i18n.js';
@@ -189,6 +190,7 @@ export function timeControls(clock,changeSetting) {
     clock.setMinutes(minutes);
     update();
   }
+  feastPicker(clock,update);
   year.oninput=()=>{clock.setDay(year.valueAsNumber);update();};
   seasons.forEach(button=>{
     const target=presets[button.dataset.season];

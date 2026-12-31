@@ -76,6 +76,7 @@ import {turfAtlas,turfWidth,turfHeight} from './turf.js';
 import {skiffTrail} from './wake.js';
 import {aggregate} from './shoreline.js';
 import {roadMask} from './grounds.js';
+import {feastScenes} from './feastScenes.js';
 import {localMesh,batches,cross,randomStream} from './mesh.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
 import {leafSheet,sheetSize,prepareLeaves} from './canopy.js';
@@ -614,6 +615,19 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.bindFramebuffer(FB,null);
     gl.viewport(0,0,canvas.width,canvas.height);
   }
+  const feasts=feastScenes(block=>{
+    Object.assign(block,indoorRanges(block.data));
+    upload(block);
+    return block;
+  },block=>{
+    upload.release(block.buffer);
+    gl.deleteBuffer(block.buffer);
+    gl.deleteVertexArray(block.vao);
+  });
+  function ornaments(name,seen) {
+    const block=feasts.get(name);
+    if(block) drawRoom(block,seen);
+  }
   const localRooms=new Map();
   function localRoom(plan,build) {
     if(!localRooms.has(plan)) {
@@ -727,6 +741,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const angle=gateAngle(x,z,still);
     // Limit sky and mirror updates with a stationary camera. A manual
     // time edit, or stopping the clock, always displays the exact instant.
+    const feast=feasts.update(report.day,minutes,camera.detailed);
     const {day,sky:[cloud,rain,snow],heat}=report;
     const falling=!camera.inCastle && !still && !enclosed && !glassRoom(x,z) && !camera.inSee && !parish && rain+snow>.035;
     const paused=wasRunning && !running;
@@ -849,6 +864,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform1f(yardShader.u.sill,['cottage','laundry'].includes(yard.kind)?1:1.45);
         gl.uniform1f(yardShader.u.roofHeight,yard.kind==='glass'?-yard.h:yard.h);
         drawRoom(interior,seen);
+        if(yard.kind==='cottage') ornaments('village',seen);
         if(camera.detailed && !reflect && interior.rigs.length)
           moreExteriors=studDetail(yard,interior.rigs,seen,x,z);
         return;
@@ -881,8 +897,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         }
         set(palace);
         gl.uniform1f(palace.u.fromGarden,exteriorLight(camera));
+        gl.uniform1f(palace.u.glassTime,still?0:seconds);
+        gl.uniform1i(palace.u.treeLit,feast.treeLit);
         rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
+        ornaments('palace',seen);
         if(!outdoors) return;
       }
       const inRoof=camera.inPalace && y>palaceFloor+11.12 && !reflect;
@@ -940,6 +959,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(chapel) {
         gl.uniform4f(land.u.interior,family.x,22,family.z,5);
         drawRoom(indoor.get('chapel'),seen);
+        ornaments('church',seen);
         return;
       }
       // Both landings must be visible from the half-landing.
@@ -947,6 +967,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,4);
         drawRoom(localRoom(plan,plan.build),seen);
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
+      }
+      if(!reflect && !camera.inSee) {
+        if(parish===latin || parish===greek) ornaments('church',seen);
+        else if(!parish) ornaments('village',seen);
       }
       const pixel=reflect?1/Math.max(305,h*fy*.45):detailScale;
       // Project reflected scenery through the same panes, allowing for

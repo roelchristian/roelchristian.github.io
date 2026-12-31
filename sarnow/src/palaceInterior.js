@@ -279,6 +279,7 @@ in vec3 pos,n;
 in vec4 pigment;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar;
+uniform bool treeLit;
 uniform sampler2D iceLace;
 uniform vec2 glassWind;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
@@ -783,4 +784,10 @@ void shadePalace(vec3 pos, vec3 view) {
 }
 void main() {
   shadePalace(pos-vec3(0.,${palaceLift},0.),eye-pos);
+  if(pigment.a==254.) color=vec4(1.,.77+.09*sin(glassTime*11.+pos.y*34.),.29,1.);
+  else if(treeLit) {
+    vec3 offset=pos-vec3(1.84,${palaceLift+29.48},-2.12);
+    float pool=max(0.,1.-length(offset*vec3(.24,.36,.24)));
+    color.rgb+=pigment.rgb*vec3(1.,.55,.17)*pool*pool*(1.36+.04*sin(glassTime*7.));
+  }
 }`;

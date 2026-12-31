@@ -157,7 +157,10 @@ eastWest(38.43, -12, -8.52, [[-9.82,0.91]], 0.25);
 
 // A small circular clearance lets a walker turn through the narrower
 // service doors without catching on the projecting corners of the jambs.
+let saloonTree=false;
+export function setSaloonTree(present) {saloonTree=present;}
 export function canWalkPalace(x,z,plan=groundPlan) {
+  if(saloonTree && plan.upper && Math.hypot(x-1.84,z+2.12)<1.04) return false;
   const e=-11-z, s=Math.abs(x), radius=.23;
   if(s>42 || (s<=10 ? e< -12 || e>13 : s<28 ? e< -9 || e>10 : e< -12 || e>(plan.eastLimit??34))) return false;
   if(plan===groundPlan && !clearLibraryFoot(x,z)) return false;

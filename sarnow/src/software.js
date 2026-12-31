@@ -1,3 +1,4 @@
+import {feastScenes} from './feastScenes.js';
 import {CASTLE} from './castlePlan.js';
 import {marketMask} from './market.js';
 import {moonlight,guideStars} from './sky.js';
@@ -320,6 +321,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const currents=[];
   const drift=mountainDrift(),drawCrops=softwareCrops(terrain);
   let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
+  const feasts=feastScenes(prepare);
   return (camera,seconds,still,minutes,running,weather)=>{
     const {width:w,height:h}=canvas;
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
@@ -607,7 +609,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               }
             }
           }
+          if(roomView && feast.treeLit) {
+            const k=i*5,dx=xyz[k]-1.84,dy=(xyz[k+1]-palaceFloor-7.48)*1.5,dz=xyz[k+2]+2.12;
+            const glow=Math.max(0,1-(dx*dx+dy*dy+dz*dz)/16);
+            r+=bytes[a+16]*glow*.68;g+=bytes[a+17]*glow*.38;b+=bytes[a+18]*glow*.13;
+          }
           let colour=rgb(r+(hazeR-r)*fog,g+(hazeG-g)*fog,b+(hazeB-b)*fog);
+          if(kind===254) colour=rgb(255,201,75);
           if(parish===funeral && kind===64 && panel) colour=0;
           if(!inside && kind===38 && frost) colour=frost;
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
@@ -644,6 +652,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       portals??=palacePortals(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,true));
       portals(x,z,still,camera.palaceRise,throughWindow || seen);
     }
+    const feast=feasts.update(weather.day,minutes,false);
+    const festal=feasts.get(inPalace?'palace':parish?'church':'village');
+    if(festal) draw(festal,null,false,false,inPalace);
     if(inPalace || approach) {
       draw(room('palace',buildInterior),null,false,false,true);
       doors??=palaceDoors(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,false,true));

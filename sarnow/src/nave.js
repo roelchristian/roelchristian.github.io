@@ -7,7 +7,7 @@ import {quad,tri,ring,surface,tint} from './mesh.js';
 import {naveFloor as floor,pewRows} from './churchPlan.js';
 
 const plaster=0xfff2d5, moulding=0xe3c598, ashlar=0xb8a588, walnut=0x754631;
-const gilt=0xf6c660, oak=0x975b39, dark=0x472922, linen=0xfff9e7;
+const gilt=0xf6c660, oak=0x975b39, dark=0x472922;
 
 // A transverse arch, filled to the soffit above and returned into the opening.
 function arch({p,block},u,r,spring,rise,top,depth) {
@@ -117,7 +117,7 @@ function sanctuary(f) {
   block(18.05,1.51,0,.98,.98,4.5,walnut);
   block(17.54,1.58,0,.08,.81,4.31,gilt);
   block(17.48,1.63,0,.055,.71,4.2,0x894039);
-  block(18.05,2.47,0,1.31,.12,4.8,linen);
+  block(18.05,2.47,0,1.31,.12,4.8,ashlar);
   block(18.54,2.59,0,.42,.32,4.55,moulding);
   // Reredos and tabernacle.
   block(18.97,1.36,0,.45,5.57,4.84,0x43544d);
@@ -246,7 +246,7 @@ function sideAltars(f) {
     block(12.15,1.02,v,.07,.71,1.46,gilt);
     block(12.1,1.085,v,.055,.58,1.34,0x803932);
     rosette(f,12.06,1.38,v,.235);
-    block(12.48,1.86,v,.95,.092,1.93,linen);
+    block(12.48,1.86,v,.95,.092,1.93,ashlar);
     block(12.91,1.94,v,.24,2.96,1.83,green);
     sideShrine(f,v);
     for(const k of [-1,1]) shaft(f,12.56,2.05,v+.76*k,.086,2.45,red);

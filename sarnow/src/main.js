@@ -36,6 +36,8 @@ import {latinApproach} from './villagePlan.js';
 import {deck,landing,walkTower,toll} from './belfry.js';
 import {latin,parishViews,churchDoor,crossThreshold,onSteps,funeralSteps,chapelDoors,churchFloor,family,funeral,crypt,hatch,vault,vaultHatch} from './churchPlan.js';
 import {createThunder} from './thunder.js';
+import {bellsSilent,observances} from './feastCalendar.js';
+import {setSaloonTree} from './palacePlan.js';
 import {createAngelus} from './angelus.js';
 import {estateEvents} from './estateEvents.js';
 import {estateClock,daylight} from './daylight.js';
@@ -72,7 +74,7 @@ const mapFade=$('#map-fade');
 let crossingMap=false,viewReady;
 const updateMap=estateMap(camera,go,resetInput,depart,changeSetting);
 const bellButton=$('#toll');
-bellButton.onclick=()=>{if(camera.belfry && !camera.stair) toll();};
+bellButton.onclick=()=>{if(camera.belfry && !camera.stair && !bellsSilent(clock.day,clock.minutes)) toll();};
 const ride=$('#ride-toggle'), door=$('#church-door');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let outside=null;
@@ -86,6 +88,7 @@ if(!touch) setTimeout(()=>{hint.style.opacity=0;},5500);
 
 const meter=renderStats($('#render-stats'));
 const preferencesStore=preferences(touch,reducedMotion);
+let treeDay,treeHour;
 let settings,clock,landscape=false;
 const scope=telescope(camera,resetInput,()=>settings.sensitivity/100,walkSeed);
 const settingsButton=$('#settings-toggle');
@@ -1191,6 +1194,12 @@ async function openTour(recovery,webgl,progress,recover) {
       dialog.open || settingsDialog.open || scope.active || crossingMap);
     const rate=held?0:camera.carriage?.rate??(camera.mapRoute && !camera.boat?(camera.mapRoute.effectiveRate??1):undefined);
     const minutes=clock.tick(rate);
+    if(camera.belfry) bellButton.disabled=bellsSilent(clock.day,minutes);
+    if(clock.day!==treeDay || (clock.day===358 && treeHour!==Math.floor(minutes/60))) {
+      treeDay=clock.day;
+      treeHour=Math.floor(minutes/60);
+      setSaloonTree(observances(treeDay,minutes).tree);
+    }
     if(sunDay!==clock.day) {
       daylightHours=sunPath(sunDay=clock.day);
       setMarketDay(clock.day,camera);

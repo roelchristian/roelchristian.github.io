@@ -181,12 +181,6 @@ export function sideShrine(f,v) {
     carving(f,12.293,2.201,v,1.94,child,553);
     lilies(f,v);
   }
-  for(const s of [-1,1]) {
-    taper(f,12.18,1.952,v+s*.806,.81,true);
-    const china=0xfbf0d6, glass=s<0?0x39797a:0x51537b;
-    flowers(f,12.28,1.952,v+s*.512,marian?(s<0?1:.94):.73,marian?glass:china,110+s*v*100,marian);
-    if(marian) flowers(f,12.105,1.952,v+s*.31,.57,china,18+s);
-  }
   // A shallow brass tray with little red votive glasses beneath the lace.
   block(11.984,1.738,v,.242,.043,1.3,ebony);
   block(11.984,1.781,v,.219,.024,1.25,bronze);
@@ -213,8 +207,24 @@ export function highAltarWing(f,s) {
   // The six candlesticks stand on a separate gradine in front of the columns.
   block(18.222,2.59,1.426*s,.338,.305,1.944,green);
   block(18.222,2.895,1.426*s,.34,.028,1.944,gold);
-  for(let i=0;i<3;i++) taper(f,18.205,2.923,s*(.72+.714*i),1.276-.112*i);
-  flowers(f,17.765,2.59,1.375*s,.91,ivory,553+s);
+}
+
+// Movable candlesticks and vases follow the altar linen into the sacristy.
+export function altarFittings(f,bloom) {
+  for(const s of [-1,1]) {
+    for(let i=0;i<3;i++) taper(f,18.205,2.923,s*(.72+.714*i),1.276-.112*i);
+    if(bloom) flowers(f,17.765,2.59,1.375*s,.91,ivory,553+s);
+  }
+  for(const v of [-4.47,4.47]) {
+    const marian=v<0;
+    for(const s of [-1,1]) {
+      taper(f,12.18,1.952,v+s*.806,.81,true);
+      if(!bloom) continue;
+      const china=0xfbf0d6, glass=s<0?0x39797a:0x51537b;
+      flowers(f,12.28,1.952,v+s*.512,marian?(s<0?1:.94):.73,marian?glass:china,110+s*v*100,marian);
+      if(marian) flowers(f,12.105,1.952,v+s*.31,.57,china,18+s);
+    }
+  }
 }
 
 // West portal. The carving faces the churchyard (+z). Dimensions are

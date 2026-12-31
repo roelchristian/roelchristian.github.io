@@ -1,3 +1,4 @@
+import {bellsSilent} from './feastCalendar.js';
 import {jozefBirthday} from './seasons.js';
 import {createFireworkSound} from './fireworkSound.js';
 import {showDuration,shortProgramme} from './fireworks.js';
@@ -8,7 +9,7 @@ const showTime=21*60, showMinutes=30;
 // real seconds, including when the visitor holds the sky at a fixed hour.
 export function estateEvents(clock,bell) {
   const reports=createFireworkSound();
-  let previous,seek,stamp,show,age,finished=false;
+  let silent=false,previous,seek,stamp,show,age,finished=false;
   function update(now,listener,travelRate) {
     const {minutes,day,seeks,speed,running}=clock;
     const jump=seek!==seeks;
@@ -25,7 +26,13 @@ export function estateEvents(clock,bell) {
     const from=jump?Math.floor(minutes)-1:previous>minutes?-1:previous;
     previous=minutes;
     const hour=Math.floor(minutes/360)*360;
-    if(hour && from<hour) bell.ring(speed);
+    if(bellsSilent(day,minutes)) {
+      if(!silent) bell.stop();
+      silent=true;
+    } else {
+      silent=false;
+      if(hour && from<hour) bell.ring(speed);
+    }
     bell.update();
 
     // The clock starts the display. Once launched it can outlive the

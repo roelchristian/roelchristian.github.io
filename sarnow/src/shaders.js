@@ -942,6 +942,7 @@ void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
+  if(pigment.a==254.) {color=vec4(1.,.77+.09*sin(clock*11.+pos.y*34.),.29,1.);return;}
   ${palaceGlass}
   vec3 sprayInk=vec3(1.,0.,0.);
   if(room<-.5) sprayInk=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
@@ -1080,6 +1081,7 @@ void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
+  if(pigment.a==254.) {color=vec4(1.,.77+.09*sin(clock*11.+pos.y*34.),.29,1.);return;}
   ${palaceGlass}
   vec3 sprayInk=vec3(1.,0.,0.);
   if(room<-.5) sprayInk=sprayLight(pictureUV,abs(dot(n,normalize(eye-pos))));
