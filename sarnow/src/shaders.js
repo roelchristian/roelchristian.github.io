@@ -1,3 +1,4 @@
+import {CASTLE} from './castlePlan.js';
 import {votiveLight,cragFinish} from './grottoCraft.js';
 import {roomSunGLSL} from './roomSun.js';
 import {windGLSL} from './wind.js';
@@ -690,10 +691,81 @@ vec3 poolLight(vec3 p,vec3 view,float shade) {
 
 // Surface detail is sampled in metres. Keep the masonry in its local
 // courses, with a light-facing lip and a recessed, darker mortar bed.
+// Sandstone from the same quarry weathers differently on dressed faces,
+// exposed wall heads and shaded rubble. Sample the existing grain field in
+// local metres so wetting and drying do not move the bedding or rain marks.
+const keepOrigin=CASTLE.x.toFixed(2)+','+CASTLE.y.toFixed(2)+','+CASTLE.z.toFixed(2);
+const keepFinish=`
+const vec3 keepOrigin=vec3(${keepOrigin});
+vec3 keepStone(vec3 c,float id,vec3 q,vec3 N,float d,float light) {
+  float radius=length(q.xz);
+  bool upper=abs(N.y)>.67;
+  vec2 f=upper?q.xz:vec2(dot(q.xz,vec2(N.z,-N.x)),q.y);
+  float damp=noise(f*vec2(1.07,.56));
+  float vein=noise(f*vec2(.68,8.)+damp*.71);
+  float fallLine=noise(f*vec2(6.8,.51)+.15*vein);
+  float age=radius<5.5?.62:1.;
+  float foot=1.-smoothstep(-.45,1.72,q.y-.61*damp);
+  float drip=smoothstep(.42,.95,fallLine)*(.28+.72*damp);
+  float shade=clamp(.32-.26*N.x+.42*max(0.,N.y)+.24*foot,0.,1.);
+  float stain=smoothstep(.53,.92,.55*damp+.27*fallLine+.16*vein+.22*shade);
+  vec3 patina=c*(1.-.17*foot-.11*drip-.12*weatherFx.y*stain);
+  patina+=vec3(.081,.064,.047)*(vein-.5);
+  patina=mix(patina,patina*vec3(.62,.73,.55),age*stain);
+#ifdef LIGHT_MASONRY
+  // The light renderer omits the general ashlar pass.
+  if(!upper && id==51. && d<34.) {
+    vec2 grid=f/vec2(.47,.216)+vec2(.16,.12)*(vein+.55*fallLine);
+    grid.x+=.76*noise(vec2(floor(grid.y),13.));
+    vec2 edge=abs(fract(grid+.5)-.5)*vec2(.47,.216);
+    float joint=1.-smoothstep(.002,.018,min(edge.x,edge.y));
+    patina*=1.+(.33*(noise(floor(grid)+.5)-.5)-.27*joint)*(1.-smoothstep(16.,34.,d));
+  }
+#endif
+  if(detailed && d<24.) {
+    float grain=noise(f*31.+.45*vein);
+    float chips=noise(f*76.+.65*grain);
+    float pits=smoothstep(.72,.93,.64*grain+.36*chips);
+    float crust=smoothstep(.69,.86,.37*stain+.27*grain+.36*noise(f*8.+drip));
+    float nearMix=1.-smoothstep(8.,24.,d);
+    patina+=nearMix*((.068+.047*light)*(grain-.5)-.124*pits);
+    patina=mix(patina,vec3(.61,.604,.421)+.12*(chips-.5),crust*age*nearMix*.74);
+  }
+  if(upper && N.y>0. && id==51.) patina=mix(patina,vec3(.84,.87,.89),cycle.w*smoothstep(.61,.98,N.y));
+  return mix(c,patina,1.-smoothstep(28.,68.,d));
+}
+// The shaded reading lamps have separate pools of light. The floor above
+// each one screens its light, and the lantern stays dim for observation.
+vec3 keepLamps(vec3 lit,vec3 c,vec3 p,vec3 normal) {
+  vec3 q=p-keepOrigin;
+  if(abs(q.x)>3.38 || abs(q.z)>3.38 || q.y<-.05 || q.y>15.7 || dot(q.xz,q.xz)>11.42) return lit;
+  float level=floor((q.y+.015)*.25);
+  if(level==2.) return lit;
+  vec3 lamp=level<1.?vec3(1.84,1.24,-1.96):level<2.?vec3(-.65,5.065,-2.63):vec3(-.48,13.07,-2.74);
+  vec3 delta=lamp-q;
+  float r2=dot(delta,delta);
+  float warm=(level>2.?.21:.67)*smoothstep(.14,.88,dusk);
+  float pool=(.21+.79*max(0.,dot(normal,delta)*inversesqrt(.002+r2)))/(.32+r2);
+  return lit+vec3(1.,.65,.33)*warm*(c*pool+1.2*(1.-smoothstep(.003,.021,r2)));
+}
+`;
 const closeFinish=`
 uniform int craftLevel;
 uniform bool detailed;
+${keepFinish}
 vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float light) {
+  if(d<68. && abs(p.x-keepOrigin.x)<33. && abs(p.z-keepOrigin.z)<31.) {
+    vec3 q=p-keepOrigin;
+    if((id==16. || id==51.) && (q.z> -3. || dot(q.xz,q.xz)<35.))
+      c=keepStone(c,id,q,N,d,light);
+    if(id==1. || id==38.) {
+      float gap=min(length(q.xz)-5.,length(q.xz-vec2(1.2,11.5))-1.);
+      float wear=1.-smoothstep(-.1,1.65,gap);
+      c*=1.-.23*wear;
+      if(q.x< -11.7 && q.x> -18.5 && abs(q.z-7.)<1.75)
+        c*=.43+.57*smoothstep(-16.,-11.7,q.x);
+    }
+  }
   if(!detailed || d>72.) return c;
   float fade=1.-smoothstep(22.,72.,d);
   if(id==1. || id==38.) {
@@ -835,6 +907,7 @@ uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy,weather;
 ${wearGLSL}
 ${roadFinish}
 ${surfaceWeather}
+#define LIGHT_MASONRY
 ${closeFinish}
 uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
@@ -930,6 +1003,7 @@ void main(){
   base=mix(base*foliage,vec3(.88,.91,.93),cover)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct);
+  if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(pools>0.) lit=mix(lit,poolLight(pos,view,shadow),pools*.76);
   if(interior.w>0.) {
@@ -1859,6 +1933,7 @@ void main(){
     }
   }
   vec3 lit=base*(ambient*ambientTint+beam*direct);
+  if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(pools>0.) {
     float grazing=1.-clamp(normalize(view).y,0.,1.);
     lit=mix(lit,poolLight(pos,view,shadow),pools*(.34+.56*grazing*grazing));

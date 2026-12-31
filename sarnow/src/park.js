@@ -1,3 +1,4 @@
+import {castleRooms} from './castleRooms.js';
 import {buildNorthWalk} from './northWalk.js';
 import {buildGalleryWalks} from './galleryWalks.js';
 import {castleHill} from './castleHill.js';
@@ -598,7 +599,7 @@ export function buildPark() {
   buildWayside(terrain);
   buildBurialGround(tree);
   buildHill(tree); buildBelweder();
-  castleHill(); buildCastleTower();
+  castleHill(); buildCastleTower(); castleRooms();
   buildParkSpecimens();
   buildShrubberies((x,y,z,r,h,col,n,rand)=>{
     const angle=rand()*TAU;

@@ -1,5 +1,6 @@
 // The old sandstone drum is carried up to the gallery. All four floors,
 // stair treads and walking positions share the same local metre grid.
+import {register} from './exteriorDetail.js';
 import {CASTLE} from './castlePlan.js';
 import {refractor} from './castleScope.js';
 import {box,ring,quad,tri,TAU,tint,surface,randomStream} from './mesh.js';
@@ -163,8 +164,106 @@ function floor(h,r) {
   }
 }
 
+// Reuse the actual openings as breaks in the courses. The stones run
+// across the facets of the drum, avoiding long vertical joints. The
+// upper, re-faced stage has closer beds and longer dressed stones.
+function facing() {
+  const rand=randomStream(1467),step=TAU/32;
+  const palette=[0x98866f,0xa99a86,0xad9075,0xb6a38c,0xbaad99,0xa99981,0x998d7a];
+  function range(lo,hi,start,stop,upper) {
+    let y=lo;
+    const x0=start*step,x1=stop*step;
+    while(y<hi-.01) {
+      let h=upper?.32+rand()*.084:.17+rand()*.16;
+      if(y+h+.13>hi) h=hi-y;
+      const lift=(x,v)=>Math.abs(v-lo)<.01 || Math.abs(v-hi)<.01?0:
+        (.019*sin(13*x+v*7)+.011*cos(32*x-v*3.7))*(upper?.34:1);
+      for(let a=x0;a<x1-.001;) {
+        let end=a+(upper?.119+rand()*.079:.065+rand()*.111);
+        if(end+.052>x1) end=x1;
+        const left=a+.0018+.001*rand(),right=end-.0017-.001*rand();
+        const r=5.036+.014*rand(),grain=upper?stone:palette[Math.floor(rand()*palette.length)];
+        const u=y+lift(left,y),v=y+lift(right,y),w=y+h+lift(right,y+h),k=y+h+lift(left,y+h);
+        const L=radial(left,u+.01,r),R=radial(right,v+.01,r),
+          T=radial(right-.001*rand(),w-.011,r+.006*rand()),U=radial(left+.001*rand(),k-.01,r);
+        const foot=y<.55+.25*sin(7*a),damp=foot || (y<1.74 && sin(5*a+1.6*y)+.6*cos(a*8)>1);
+        const tone=tint(damp?0x857e5d:grain,(upper?.93:.89)+.18*rand()-(y>11.13?.14:0));
+        if(!upper && rand()<.18) {
+          const ridge=radial(.44*left+.56*right,(u+w)*.5,r+.012);
+          tri(L,R,ridge,tint(tone,.93));
+          tri(R,T,ridge,tint(tone,.92));
+          tri(T,U,ridge,tint(tone,1.04));
+          tri(U,L,ridge,tone);
+        } else if(!upper && rand()<.39) {
+          const D=radial(left+.016,k-.014,r),E=radial(left+.001,k-h*.28,r);
+          quad(L,R,T,E,tone);
+          tri(T,D,E,tint(tone,1.04));
+        } else quad(L,R,T,U,tone);
+        a=end;
+      }
+      y+=h;
+    }
+  }
+  surface(16);
+  range(0,1.71,1,31,false);
+  range(1.71,2.65,1,15,false);
+  range(1.71,2.65,17,23,false);
+  range(1.71,2.65,25,31,false);
+  range(2.65,2.76,1,31,false);
+  range(2.76,5.05,0,32,false);
+  for(const [a,b] of [[1,15],[17,23],[25,31]]) range(5.05,6.98,a,b,false);
+  range(6.98,9.05,0,32,true);
+  for(const [a,b] of [[1,7],[9,13],[15,23],[25,31]]) range(9.05,10.98,a,b,true);
+  range(10.98,11.64,0,32,true);
+}
+
+// The recut lights have projecting weathered stone heads and sloping
+// sills. Keep all opening leaves clear of the sightlines from the rooms.
+function dressLight(angle,level,sill,lintel) {
+  const at=(q,y,r)=>p(r*cos(angle)-q*sin(angle),y,r*sin(angle)+q*cos(angle));
+  const trim=(q,y,r,w,h,d,col)=>box(...at(q,y,r),d,h,w,col,angle);
+  surface(16);
+  const frame=level?0xc0ae94:0xa39684;
+  trim(0,sill-.19,4.97,2.35,.141,.47,frame);
+  quad(at(-1.18,sill,4.59),at(1.18,sill,4.59),at(1.18,sill-.049,5.21),at(-1.18,sill-.049,5.21),tint(frame,1.11));
+  trim(0,lintel,4.955,2.36,.236,.39,frame);
+  if(level) trim(0,lintel+.227,5.026,2.49,.067,.372,stone);
+  const n=level?5:3,h=(lintel-sill)/n;
+  for(const s of [-1,1]) for(let i=0;i<n;i++) {
+    const w=(i%2?.168:.241);
+    trim(s*(.969+w*.5),sill+i*h,4.916,w,h-.009,.32,tint(frame,.90+(i%3)*.062));
+  }
+  surface(17);
+  for(const q of [-.86,0,.86]) trim(q,sill,4.57,.068,lintel-sill,.095,walnut);
+  for(const y of [sill,(sill+lintel)/2,lintel-.05]) trim(0,y,4.57,1.82,.055,.095,oak);
+  for(const k of [-.42,.42]) trim(k,sill,4.57,.026,lintel-sill,.055,walnut);
+  if(!level) {
+    surface(0);
+    for(let i=-2;i<=2;i++) trim(i*.35,sill,4.822,.031,lintel-sill,.036,iron);
+    trim(0,sill+.5,4.806,1.92,.044,.063,iron);
+  }
+  register(at(0,(sill+lintel)*.5,4.86),2.1,()=>{
+    surface(17);
+    for(const q of [-.806,-.058,.058,.806]) trim(q,sill+.02,4.586,.033,lintel-sill-.047,.092,oak);
+    for(const k of [-1,1]) {
+      surface(0);
+      for(const f of [.16,.82]) trim(.84*k,sill+f*(lintel-sill),4.624,.074,.096,.025,iron);
+      surface(16);
+      trim(.91*k,sill-.231,4.98,.24,.064,.32,tint(stone,.84));
+      trim(k*1.144,sill,4.98,.043,lintel-sill,.19,tint(stone,.96));
+    }
+    for(let j=-3;j<=3;j++) {
+      const x=j*.283;
+      quad(at(x-.124,lintel+.011,5.16),at(x+.124,lintel+.011,5.16),
+        at(x+.132+j*.027,lintel+.227,5.16),at(x-.132+j*.027,lintel+.227,5.16),tint(frame,.94+.044*(j%3)));
+    }
+    surface(0);
+  });
+  surface(16);
+}
+
 function drum() {
-  const rand=randomStream(1805);
+  facing();
   const rad=TAU/32;
   surface(16);
   for(let i=0;i<32;i++) {
@@ -184,21 +283,10 @@ function drum() {
       };
       const face=(l,t)=>{
         if(t<=l) return;
-        strip(5,l,t,0x867c6c);
+        surface(51);
+        strip(5,l,t,0x746e62);
+        surface(16);
         strip(3.33,l,t,level?lime:0xa7987f);
-        // Each facing stone uses the same plane as its bay. Stagger the
-        // joints within each course instead of assembling solid boxes.
-        const rows=Math.max(1,Math.round((t-l)/.33)),dh=(t-l)/rows;
-        for(let j=0;j<rows;j++) {
-          const y=l+j*dh;
-          const pt=(k,v)=>p(5.016*(cos(a)*(1-k)+cos(b)*k),v,5.016*(sin(a)*(1-k)+sin(b)*k));
-          const split=rand()<.36?.32+.38*rand():1;
-          for(const [u,v] of split===1?[[0,1]]:[[0,split],[split,1]]) {
-            const lo=u+.012,hi=v-.012;
-            quad(pt(lo,y+.012),pt(hi,y+.019),pt(hi-.007,y+dh-.013),pt(lo+.016,y+dh-.009),
-              tint(y<.9?0x968b74:stone,.84+rand()*.26));
-          }
-        }
       };
       if(!light) face(h,h+4);
       else {
@@ -208,13 +296,28 @@ function drum() {
         quad(radial(e,sill,3.33),radial(e,sill,5),radial(e,lintel,5),radial(e,lintel,3.33),stone);
         if(!door && shifted%8===0) {
           const angle=side*PI/2-(level===2 && side===2?PI/8:0);
-          const beam=(q,y,w,height,col)=>B(4.57*cos(angle)-q*sin(angle),y,4.57*sin(angle)+q*cos(angle),
-            .095,height,w,col,angle);
-          for(const q of [-.86,0,.86]) beam(q,sill,.068,lintel-sill,walnut);
-          for(const y of [sill,(sill+lintel)/2,lintel-.05]) beam(0,y,1.82,.055,oak);
-          for(const k of [-.42,.42]) beam(k,sill,.026,lintel-sill,iron);
+          dressLight(angle,level,sill,lintel);
         }
       }
+    }
+    // Battered footing, a coping course and stepped brackets under the
+    // gallery. The entrance is cut down flush through the old plinth.
+    if(i>0 && i<31) {
+      const rock=tint(0x827967,.91+.027*(i%7));
+      quad(radial(a,-.07,5.211),radial(b,-.07,5.211),radial(b,.46,5.127),radial(a,.46,5.127),rock);
+      quad(radial(a,.46,5.127),radial(b,.46,5.127),radial(b,.51,4.98),radial(a,.51,4.98),tint(rock,1.13));
+    }
+    if(i%2===0) {
+      const q=a+rad*.5;
+      B(5.005*cos(q),11.34,5.005*sin(q),.248,.25,.24,stone,q);
+      B(5.07*cos(q),11.53,5.07*sin(q),.264,.118,.323,lime,q);
+    }
+    if(i%8===4) {
+      const q=a+rad*.5;
+      // Drain the gallery through lead-lined projecting spouts.
+      for(const sign of [-1,1]) B(5.32*cos(q)-sign*.105*sin(q),11.85,
+        5.32*sin(q)+sign*.105*cos(q),.74,.12,.038,slate,q);
+      B(5.32*cos(q),11.825,5.32*sin(q),.74,.038,.248,0x36423f,q);
     }
     // The lower vault springs from the inside face, clear of the stair.
     if(i<4 || i>=12) {
@@ -240,14 +343,42 @@ function drum() {
     quad(key(i,1.26),key(i+1,1.26),key(i+1,1.26,4.79),key(i,1.26,4.79),stone);
     quad(key(i,.93),key(i+1,.93),key(i+1,1.26),key(i,1.26),tint(lime,1-.07*(i%3)));
   }
+  B(5.035,2.674,0,.261,.293,.254,lime);
+  B(4.712,.019,0,.72,.018,1.47,0x948570);
+  surface(17);
   for(let i=0;i<9;i++) B(3.47+i*.17,0,.75,.166,2.41,.09,tint(oak,1-.05*(i%3)));
+  surface(0);
   for(const y of [.24,1.15,2.15]) {
     B(4.16,y,.694,1.51,.087,.032,iron);
     for(let i=0;i<5;i++) B(3.50+.32*i,y+.043,.666,.027,.027,.034,0x242223);
   }
   B(3.57,.88,.666,.13,.26,.086,iron);
   B(3.57,1.024,.58,.14,.031,.092,brass);
+  surface(16);
   B(5,2.99,0,.27,.95,1.49,lime);
+  register(p(4.86,2.08,0),2.68,()=>{
+    surface(16);
+    // Moulded tablet, impost blocks and worn protective stops.
+    for(const side of [-1,1]) {
+      B(5.043,2.254,side*1.093,.288,.119,.427,lime);
+      B(5.043,2.191,side*1.093,.255,.071,.365,stone);
+      B(5.133,3.046,side*.681,.061,.824,.061,stone);
+      B(4.99,.017,side*1.101,.363,.402,.376,0x968876);
+      B(5.047,.413,side*1.101,.227,.059,.311,stone);
+    }
+    for(const y of [3.012,3.864]) B(5.133,y,0,.058,.054,1.435,stone);
+    B(5.079,3.957,0,.314,.066,1.701,lime);
+    surface(0);
+    for(const y of [.32,2.17]) {
+      B(3.485,y,.795,.178,.075,.19,iron);
+      C(3.442,y-.046,.778,.047,.17,.044,iron,6);
+    }
+    // Small iron pull ring hanging from the latch.
+    for(let i=0;i<12;i++) {
+      const pt=(k,r)=>p(3.594+r*cos(k*PI/6),.955+r*sin(k*PI/6),.57);
+      quad(pt(i,.062),pt(i+1,.062),pt(i+1,.08),pt(i,.08),iron);
+    }
+  });
   B(5.02,3.91,0,.37,.09,1.65,stone);
   carveBasRelief((u,v,d)=>p(5.142+d*.001,3.60+v*.00037,-u*.00037),stone);
   inscription('MDCCCV',(u,v)=>p(5.145,3.079+v*.017,-u*.017),walnut);
@@ -276,6 +407,27 @@ function lantern() {
       for(const y of [1.11,3.15]) piece(1.15*s,y,R+.17,.43,.068,.034,iron);
     }
     if(i!==0) piece(0,2.9,R,1.88,.077,.12,oak);
+    // Corner posts are mortised into the tie beam. Folded shutter
+    // leaves sit against the cheeks, leaving the two doors unobstructed.
+    for(const sign of [-1,1]) {
+      piece(sign*1.363,3.21,R+.04,.185,.18,.319,walnut);
+      piece(sign*1.363,3.374,R+.04,.246,.12,.383,oak);
+    }
+    register(p(R*cos(a),13.75,R*sin(a)),2.73,()=>{
+      surface(17);
+      const foot=door?.02:.94;
+      for(const sign of [-1,1]) {
+        const q=1.15*sign;
+        for(const k of [-1,0,1]) piece(q+k*.107,foot,R+.167,.012,3.36-foot,.014,0x27352c);
+        for(const y of [1.12,3.16]) {
+          surface(0);
+          piece(q+.18*sign,y-.044,R+.203,.042,.145,.057,iron);
+          for(const k of [-1,1]) piece(q+k*.103,y+.013,R+.197,.036,.031,.026,0x9e895d);
+          surface(17);
+        }
+      }
+      surface(0);
+    });
   }
   // Two pitched roof planes, cropped at the diagonal corners.
   surface(0);
@@ -285,7 +437,16 @@ function lantern() {
     for(let j=0;j<2;j++) {
       const [a,b]=rows[j],[c,d]=rows[j+1];
       quad(roof(-b,a),roof(b,a),roof(d,c),roof(-d,c),slate);
+      // Close the eaves above the octagon, with a continuous drip edge.
+      const lower=(x,z,y)=>p(x,y,s*z);
+      for(const side of [-1,1]) {
+        const u=b*side,v=d*side;
+        quad(roof(u,a),roof(v,c),lower(v,c,15.73),lower(u,a,15.73),walnut);
+        const lip=(x,z)=>lower(x,z,17.15-.373*z);
+        quad(roof(u*1.005,a),roof(v*1.005,c),lip(v*1.005,c),lip(u*1.005,a),0x687575);
+      }
     }
+    B(0,15.702,s*3.89,3.265,.115,.057,0x536160);
     for(let j=-6;j<=6;j++) {
       const x=j*.57,k=Math.min(3.89,5.50-Math.abs(x));
       const seam=(u,v)=>{const q=roof(u,v);q[1]+=.027;return q;};
@@ -294,11 +455,33 @@ function lantern() {
     B(0,16.87,s*.69,7.8,.17,.084,iron);
     const panel=(x,z)=>{const v=roof(x,z);v[1]+=.11;return v;};
     quad(panel(-3.86,.79),panel(3.86,.79),panel(3.86,1.49),panel(-3.86,1.49),0x697474);
-    for(const x of [-3.57,-1.45,1.45,3.57]) B(x,15.67,1.1*s,.115,1.23,.115,oak);
+    for(const x of [-3.57,-1.45,1.45,3.57]) {
+      B(x,15.67,1.1*s,.115,1.23,.115,oak);
+      const shoe=(u,v)=>{const q=panel(u,v);q[1]+=.027;return q;};
+      quad(shoe(x-.038,.74),shoe(x+.038,.74),shoe(x+.038,1.53),shoe(x-.038,1.53),iron);
+    }
+    // The gable boarding follows the parked shutters on either side.
+    for(const g of [-1,1]) for(let k=0;k<5;k++) {
+      const z=.765+.175*k,h=1.49-.373*z;
+      surface(17);
+      B(g*3.897,15.72,z*s,.044,h,.163,k%2?oak:walnut);
+    }
+    surface(0);
   }
   // Lightning conductor on the northern ridge, with the lead clear of the slit.
   C(-3.41,16.94,-1.13,.034,1.54,.016,iron,7);
   C(-3.41,18.31,-1.13,.062,.074,.052,brass,7);
+  // The down lead follows a corner post, crosses the deck and skirts the
+  // railing. Short saddles secure it to the old stone at each storey.
+  const angle=PI+PI/8;
+  const lead=(r,y)=>radial(angle,y,r);
+  const run=(a,b)=>{
+    const u=(v,r)=>[v[0]-r*sin(angle),v[1],v[2]+r*cos(angle)];
+    quad(u(a,-.018),u(a,.018),u(b,.018),u(b,-.018),0x49584d);
+  };
+  const line=[p(-3.41,17.064,-1.13),lead(4.21,16.63),lead(4.21,15.72),lead(3.825,15.65),lead(3.825,12.02),lead(5.19,12.02),lead(5.19,11.72),lead(5.133,11.19),lead(5.133,.71),lead(5.28,.039)];
+  for(let i=1;i<line.length;i++) run(line[i-1],line[i]);
+  for(let j=0;j<7;j++) B(5.071*cos(angle),.85+1.66*j,5.071*sin(angle),.181,.043,.085,iron,angle);
   // Light wrought balusters and a double handrail.
   for(let i=0;i<72;i++) {
     const a=i*TAU/72,b=(i+1)*TAU/72;

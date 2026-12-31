@@ -1,3 +1,4 @@
+import {CASTLE} from './castlePlan.js';
 import {marketMask} from './market.js';
 import {moonlight,guideStars} from './sky.js';
 import {cl,sl} from './seasons.js';
@@ -557,6 +558,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             const lamp=.11+.37*dusk;
             r*=fill*ambient[0]+lamp;g*=fill*ambient[1]+.74*lamp;b*=fill*ambient[2]+.45*lamp;
           } else {
+            // A per-face wash keeps the software path independent of the fragment shader.
+            if((kind===16 || kind===51) && Math.abs(xyz[i*5]-CASTLE.x)<32 && Math.abs(xyz[i*5+2]-CASTLE.z)<30) {
+              const h=xyz[i*5+1]-CASTLE.y;
+              const foot=1-smooth((h+.28)/1.83);
+              const dark=1-.14*foot-.045*wet;
+              r*=dark;g*=dark+.024*foot;b*=dark-.067*foot;
+            }
             if(kind===248) {
               const damp=1-.26*smooth((.15-xyz[i*5+1])/.16)-.11*wet;
               r*=damp;g*=damp;b*=damp;

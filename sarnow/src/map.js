@@ -1,4 +1,4 @@
-import {CASTLE,castlePath,ruinWalls} from './castlePlan.js';
+import {CASTLE,castlePath,ruinWalls,postern} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
 import {carriagePoint} from './carriage.js';
@@ -962,9 +962,17 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
     const {x,z}=CASTLE;
     if(scale>.34) {
+      if(scale>2) for(const [a,b,u,v,d] of ruinWalls) line([[x+a,z+b],[x+u,z+v]],wall,d*scale+.9);
       for(const [a,b,u,v,d] of ruinWalls) line([[x+a,z+b],[x+u,z+v]],stone,Math.max(.9,d*scale));
       ellipse(x+1.2,z+11.5,1.25,1.25,water,wall);
       rect(x-18.7,z+5,7,4,stone);
+      if(scale>2) {
+        ctx.save();
+        ctx.lineCap="butt";
+        line([[x-17.45,z+7],[x-11.25,z+7]],gravel,2*scale);
+        line([[x+postern.x-2,z+postern.z],[x+postern.x+2,z+postern.z]],gravel,2*postern.r*scale);
+        ctx.restore();
+      }
     }
     ellipse(x,z,4.85,4.85,house,ink,1.1);
     if(scale>.72) ellipse(x,z,3.5,3.5,roof,wall);

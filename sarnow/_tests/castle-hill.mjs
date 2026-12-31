@@ -40,3 +40,13 @@ test('the old tower has a level apron and a walkable ruin and approach',()=>{
   }
   for(const [a,b] of southRoad) assert.equal(castleRelief(a,b,83),83);
 });
+
+test('Belweder postern, guardroom and open flank remain accessible on foot',()=>{
+  const {x,z}=CASTLE;
+  for(const offset of [-.45,0,.45])
+    for(let i=80;i<=200;i++) assert.ok(canStand(x+i/10,z+11.6+offset));
+  assert.ok(blockedRuin(x+15,z+11.6,true));
+  for(let i=80;i<=130;i++) assert.ok(canStand(x+i/10,z+6.85));
+  for(let i=150;i<=250;i++) assert.ok(canStand(x-4,z+i/10));
+  assert.ok(canStand(x-8,z+9.2));
+});
