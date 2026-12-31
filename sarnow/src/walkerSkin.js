@@ -7,27 +7,37 @@ import {jozefModel} from './jozefWalk.js';
 // cloth. The two rings at a joint use the same blended bone transform.
 export const walkerVertex=`
 layout(location=0) in vec3 vertex;
-layout(location=1) in vec3 normal;
+layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
 uniform vec3 eye,rightDir,upDir,forwardDir;
 uniform vec2 lens;
 uniform mat4 bone,adjacent,ankle;
 uniform highp int part;
 uniform float blink,breath,stride;
+uniform vec3 followThrough;
+out vec2 lockUV;
 out vec3 local,N,base,view;
 flat out highp int kind;
 void main(){
   vec3 p=vertex;
   kind=int(paint.w+.5);
+  lockUV=vec2(-1.,0.);
+  if(kind==2 && normal.w>0.){
+    float code=round(normal.w*127.)-1.;
+    lockUV=vec2(mod(code,7.)/6.,floor(code/7.)/16.);
+    p+=lockUV.y*lockUV.y*followThrough;
+  }
   if(part==1 && (kind==4||kind==3) && p.z<-.078 && abs(p.x)<.054){
     float h=p.y-1.674;
     float k=1.-smoothstep(.006,.013,abs(h));
-    p.y-=blink*k*(h+.001);
+    p.y-=blink*k*(h+.0018);
+    if(kind==4) p.z-=.0008*blink*k;
   }
   if(part==0||part==7) p.z*=1.+breath*.016*smoothstep(1.09,1.34,p.y);
   if(part==9||part==10){
     float hem=1.-smoothstep(.69,1.029,vertex.y);
-    p.z+=hem*.009*sin(vertex.x*66.+breath*1.8);
+    p.z+=hem*(.005*sin(vertex.x*46.+breath*1.3)+followThrough.y*3.);
+    p.x+=hem*hem*followThrough.x*4.;
     // The advancing thigh carries the front quarters of the coat with it.
     float lift=stride*(1.-smoothstep(.89,1.026,p.y))*smoothstep(.001,.089,-p.z);
     p.z-=.128*lift;
@@ -36,7 +46,7 @@ void main(){
   local=vertex;
   base=paint.rgb/255.;
   vec4 q=bone*vec4(p,1.);
-  vec3 n=mat3(bone)*normal;
+  vec3 n=mat3(bone)*normal.xyz;
   if(part==2||part==3||part==5||part==6){
     bool proximal=part==2||part==5;
     float len=part<4?.437:.3;
@@ -45,7 +55,7 @@ void main(){
     if(proximal) w=1.-w;
     vec3 other=p+vec3(0.,proximal?len:-len,0.);
     q=mix(q,adjacent*vec4(other,1.),w);
-    n=mix(n,mat3(adjacent)*normal,w);
+    n=mix(n,mat3(adjacent)*normal.xyz,w);
   }
   // Fit the trouser break over the boot. Both meshes share the same
   // ankle rotation through the overlap, even at full toe-off.
@@ -56,12 +66,12 @@ void main(){
     vec3 other=p+vec3(0.,boot?-.425:.425,0.);
     if(!boot) w=1.-w;
     q=mix(q,ankle*vec4(other,1.),w);
-    n=mix(n,mat3(ankle)*normal,w);
+    n=mix(n,mat3(ankle)*normal.xyz,w);
   }
   if(part==9||part==10||part==1){
     float anchor=part==1 ? 1.-smoothstep(1.55,1.606,vertex.y) : smoothstep(.83,1.023,vertex.y);
     q=mix(q,adjacent*vec4(p,1.),anchor);
-    n=mix(n,mat3(adjacent)*normal,anchor);
+    n=mix(n,mat3(adjacent)*normal.xyz,anchor);
   }
   view=eye-q.xyz;
   N=n;
@@ -72,6 +82,8 @@ void main(){
 
 export const walkerFragment=`
 in vec3 local,N,base,view;
+in vec2 lockUV;
+uniform vec2 gaze;
 flat in highp int kind;
 uniform highp int part;
 uniform vec3 ambientTint,beam,sun;
@@ -115,7 +127,7 @@ void main(){
   vec3 albedo=base;
   vec3 bounce=vec3(0.);
   if(kind==3){
-    vec2 uv=vec2(abs(local.x)-.0325,local.y-1.6748)/.00655;
+    vec2 uv=vec2(local.x-sign(local.x)*.0325,local.y-1.6748)/.00655-gaze;
     float d=length(uv);
     vec3 iris=mix(vec3(.14,.20,.24),vec3(.38,.51,.54),.5-.46*uv.y);
     iris*=1.+.09*sin(29.*atan(uv.y,uv.x+.00001)+d*2.);
@@ -123,7 +135,11 @@ void main(){
     iris=mix(vec3(.062,.064,.075),iris,smoothstep(.41,.53,d));
     albedo=mix(iris,base,smoothstep(.93,1.04,d));
     albedo*=1.-.37*smoothstep(.08,.76,uv.y);
-    albedo+=.79*(1.-smoothstep(.09,.24,length(uv-vec2(-.2,.28))));
+    // Both corneas reflect the same source.
+    vec2 glint=vec2(-.21,.29)+.12*vec2(dot(H,direction(cross(vec3(0.,1.,0.),v))),H.y);
+    albedo+=.74*(1.-smoothstep(.065,.22,length(uv-glint)));
+    albedo+=.19*(1.-smoothstep(.025,.13,length(uv+.96*glint)));
+    albedo*=1.-.14*smoothstep(.38,.92,abs(uv.x));
     albedo=mix(albedo,vec3(.67,.39,.29),blink);
   } else if(kind==1||kind==4||part==11){
     float wrap=max(0.,(dot(n,L)+.56)/1.56);
@@ -136,25 +152,42 @@ void main(){
       albedo*=1.-.16*socket-.16*jaw-.19*fringe;
       albedo=mix(albedo,albedo.bgr,.095*jaw);
     }
-    direct=mix(wrap,.58,.28);
-    shine=.08*pow(max(0.,dot(n,H)),26.);
+    direct=mix(wrap,.54,.14);
+    shine=.052*pow(max(0.,dot(n,H)),24.);
     if(part==1 && local.z<-.067){
       vec2 f=vec2(abs(local.x),local.y);
       // Occlusion below the nasal wings and beneath the lower lip.
       vec2 nose=(f-vec2(.008,1.642))*vec2(76.,285.);
       vec2 lip=(f-vec2(0.,1.611))*vec2(62.,257.);
+      vec2 cheek=(f-vec2(.046,1.654))*vec2(39.,62.);
+      float blush=exp(-dot(cheek,cheek));
+      albedo*=vec3(1.,.98,.97)+vec3(.009,-.038,-.024)*blush;
       albedo*=1.-.16*exp(-dot(nose,nose))-.12*exp(-dot(lip,lip));
+      albedo*=1.-.13*smoothstep(.048,.08,f.x)*smoothstep(1.668,1.716,f.y);
     }
     if(part==1) albedo*=.76+.24*smoothstep(1.54,1.605,local.y);
   } else if(kind==2){
-    // Directional golden filaments with a darker root at the nape.
-    float strand=atan(local.x,local.z)+.49*sin(19.*local.y+local.x*14.);
-    albedo*=.69+.26*smoothstep(1.61,1.795,local.y);
-    albedo*=1.+.049*fibre(strand*15.+.24*sin(114.*local.y));
-    albedo*=1.+.045*fibre(strand*47.)+.038*fibre(strand*79.);
-    shine=.095*pow(max(0.,dot(n,H)),15.)+.048*rim;
+    // Recover the tangent of each lock from the gradient across its width.
+    // Bands of reflected light follow the combing as he turns.
+    float width=lockUV.x;
+    vec3 along=dFdx(view)*dFdy(width)-dFdy(view)*dFdx(width);
+    float projection=dot(direction(along*10000.),H);
+    float silk=exp(-23.*projection*projection);
+    float thread=width*8.+.22*sin(9.*lockUV.y+width*2.);
+    float strands=.058*fibre(thread)+.037*fibre(thread*2.29);
+    float scatter=pow(max(0.,dot(n,H)),7.);
+    float roots=smoothstep(1.605,1.755,local.y);
+    albedo*=mix(vec3(.68,.61,.54),vec3(.98,.96,.95),roots);
+    if(width>=0.){
+      albedo*=.9+.14*smoothstep(0.,.5,lockUV.y)+strands;
+      shine=.16*silk*(.22+.78*scatter)+.035*rim;
+    } else {
+      shine=.052*scatter+.028*rim;
+    }
   } else if(part==4){
-    shine=.31*pow(max(0.,dot(n,H)),34.)+.045*rim;
+    float polish=1.-smoothstep(-.15,-.038,local.z);
+    shine=(.15+.19*polish)*pow(max(0.,dot(n,H)),31.)+.037*rim;
+    if(local.y<-.064) shine*=.18;
   } else {
     float u=local.x+local.z*.64;
     float y=local.y;
@@ -164,7 +197,10 @@ void main(){
       twill+=.045*fibre(u*96.);
       y+=part==3?-.437:0.;
     }
-    albedo*=1.+weave+twill;
+    // Reverse the twill across narrow herringbone stripes.
+    float stripe=abs(fract(u*72.)-.5);
+    float herringbone=fibre(216.*y+stripe*2.)*(1.-smoothstep(.15,.46,fwidth(u)*72.));
+    albedo*=1.+weave+.67*twill+.03*herringbone;
     if(part==0||part==9||part==10){
       float waist=abs(y-1.043);
       albedo*=1.-.13*exp(-waist*35.);
@@ -175,7 +211,15 @@ void main(){
       albedo*=1.+.07*fold;
     }
     shine=.048*rim+.036*pow(max(0.,dot(n,H)),10.);
-    if(base.r>base.b*1.4 && base.r>.53) shine+=.32*pow(max(0.,dot(n,H)),32.);
+    if(part==0){
+      float armhole=smoothstep(.145,.215,abs(local.x))*(1.-smoothstep(.03,.105,abs(local.z)));
+      float collar=smoothstep(1.398,1.49,y)*(1.-smoothstep(.055,.15,abs(local.x)));
+      albedo*=1.-.21*armhole-.14*collar;
+      if(base.r>base.g*1.7 && local.z<-.115) shine+=.13*pow(max(0.,dot(n,H)),16.);
+    }
+    if(part==2) albedo*=.73+.27*smoothstep(.10,.295,-y);
+    if(base.r>base.b*1.4 && base.r>.53 && base.g>.44)
+      shine+=.32*pow(max(0.,dot(n,H)),32.);
   }
   float wrap=(kind==1||kind==4||part==11)?.23:.07;
   float glass=max(0.,(dot(n,windowDir)+wrap)/(1.+wrap));
@@ -195,6 +239,8 @@ void main(){
   vec3 peak=max(lit-.74,vec3(0.));
   color=vec4(min(lit,vec3(.74))+peak/(1.+3.85*peak),1.);
 }`;
+
+const blinkTimes=[2.45,6.17,9.09,9.49,14.15];
 
 // Gather the pose before drawing so both sides of a joint can refer to
 // each other. Matrices, mesh references and vertex buffers are reused.
@@ -223,9 +269,29 @@ export function skinnedWalker(gl,program,upload,draw) {
     model(pose,camera.detailed,capture,(mesh,alpha=1)=>{strength[count]=alpha;meshes[count++]=mesh;});
     set(shader);
     const time=pose.time??0;
-    const blink=Math.min(...[2.45,6.17,9.09].map(t=>Math.abs(time%11.74-t)));
-    gl.uniform1f(u.blink,pose.still?0:Math.max(0,1-blink/.135));
-    gl.uniform1f(u.breath,pose.still?0:Math.sin(time*1.67));
+    const animation=pose.still?0:1;
+    // Close the lids quickly and allow a slower opening.
+    const cycle=time%17.38;
+    let blink=0;
+    for(const at of blinkTimes){
+      const dt=cycle-at;
+      if(dt>-.084 && dt<.154){
+        const t=dt<0?1+dt/.084:1-dt/.154;
+        blink=t*t*(3-2*t);
+      }
+    }
+    const focus=Math.tanh(5*Math.sin(1.37*time+.7*Math.sin(time*.91)));
+    const turn=pose.turn??0;
+    gl.uniform2f(u.gaze,animation*(.098*focus+.30*turn),
+      animation*(.038*Math.sin(.84*time)-.052*pose.amount));
+    gl.uniform1f(u.blink,animation*blink);
+    gl.uniform1f(u.breath,animation*Math.sin(time*1.67));
+    const motion=animation*(pose.carry??pose.amount),phase=pose.phase;
+    const speed=motion*Math.min(1,(pose.pace??1.35)/4);
+    gl.uniform3f(u.followThrough,
+      .0017*motion*Math.sin(phase-.55)-.004*animation*turn,
+      speed*(.0016+.0014*Math.sin(2*phase-.36)),
+      (.0009*motion+.0016*speed)*Math.cos(2*phase-.75));
     gl.uniform1f(u.inside,inside);
     gl.uniform3fv(u.shadowOrigin,origin);
     if(room){

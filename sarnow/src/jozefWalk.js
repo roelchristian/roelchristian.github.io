@@ -29,7 +29,7 @@ function clear(p,x,z) {
 }
 
 export function walkingCamera() {
-  let last,phase=0,amount=0,heading,reach,pace=0,turn=0,clock=0;
+  let last,phase=0,amount=0,heading,reach,pace=0,turn=0,clock=0,carry=0;
   return (c,dt,enabled,still)=>{
     if(!enabled || c.mounted || c.boat || c.carriage || c.stair || c.scope) {
       last=null;
@@ -41,7 +41,7 @@ export function walkingCamera() {
     last={x,z};
     const moving=!reset && distance>.0001;
     const speed=moving?distance/Math.max(.001,dt):0;
-    if(reset) {heading=yaw; amount=phase=turn=0; pace=speed;}
+    if(reset) {heading=yaw; carry=amount=phase=turn=0; pace=speed;}
     const target=moving?Math.atan2(dx,-dz):heading;
     const delta=Math.atan2(Math.sin(target-heading),Math.cos(target-heading));
     heading+=delta*(still?1:1-Math.exp(-dt*14));
@@ -53,6 +53,9 @@ export function walkingCamera() {
     amount+=((moving?1:0)-amount)*(still?1:1-Math.exp(-dt*(moving?15:10)));
     if(amount<.002) amount=0;
     if(amount>.999) amount=1;
+    // Let the shoulders take up the stride after the legs and settle more slowly.
+    carry=still?amount:carry+(amount-carry)*(1-Math.exp(-dt*(moving?14:9)));
+    if(Math.abs(carry-amount)<.001) carry=amount;
     if(moving) phase=(phase+distance*tau/strideLength(pace))%tau;
     const indoor=c.inCastle||c.inPalace||c.inChurch||c.inSee||c.service;
     const onGround=!(indoor||c.gallery||c.belfry||c.loft);
@@ -92,7 +95,7 @@ export function walkingCamera() {
     const aboard=z<-12952&&trainFloor(x,z)!==null;
     const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(aboard?1.94:indoor?2.06:5.8));
     return {...c,x:x-s*reach,z:z+b*reach,y:height,pitch:Math.atan2(focus-height,reach),
-      walker:{x,z,floor,onGround,heading,phase,amount,pace,turn,still,time:still?0:moving?clock:Math.floor(clock*12)/12}};
+      walker:{x,z,floor,onGround,heading,phase,amount,carry,pace,turn,still,time:still?0:moving||carry?clock:Math.floor(clock*18)/18}};
   };
 }
 
@@ -178,8 +181,11 @@ function bodyCut(y,a,x,b) {
   const tension=bell(u-.72,.25)*bell(v-.035,.094)*Math.sin(67*v-8*u);
   const line=bell(y-1.03,.009);
   const shoulder=bell(y-1.39,.068)*bell(u-.56,.32);
-  return [.005*tension-.002*seam-.006*arm+.004*shoulder,
-    1+.069*tension-.16*seam-.21*arm-.13*line+.056*shoulder-.09*bell(y-1.48,.05)];
+  const blade=bell(u-.52,.34)*bell(y-1.334,.105)*back;
+  const hollow=bell(x,.16)*bell(y-1.29,.185)*back;
+  const drape=bell(u-.27,.32)*bell(y-1.146,.093)*Math.sin(23*u-7*v)*back;
+  return [.008*blade-.005*hollow+.003*drape+.005*tension-.002*seam-.006*arm+.004*shoulder,
+    1+.057*blade-.094*hollow+.041*drape+.069*tension-.16*seam-.21*arm-.13*line+.056*shoulder-.09*bell(y-1.48,.05)];
 }
 function sleeve(y,a,x,b) {
   const crook=bell(y+.249,.043)*Math.sin(y*135+3*x+2*b);
@@ -230,7 +236,7 @@ function coat(detail) {
     [1.067,.153,.111],[1.084,.15,.11],[1.11,.15,.111],[1.136,.154,.114],[1.16,.16,.117],
     [1.207,.173,.123,-.003],[1.258,.186,.13,-.006],[1.295,.196,.134,-.007],
     [1.334,.21,.135,-.005],[1.37,.219,.136,-.003],[1.407,.229,.126],
-    [1.432,.226,.113],[1.452,.198,.105],[1.467,.168,.096],[1.492,.103,.081],[1.505,.086,.078]],detail?48:14,bodyCut);
+    [1.432,.226,.113],[1.452,.198,.105],[1.467,.168,.096],[1.492,.103,.081],[1.505,.086,.078]],detail?48:16,bodyCut);
   cut(linen,[[1.47,.083,.08],[1.55,.072,.074]]);
   cut(edge,[[1.439,.123,.111],[1.483,.102,.096],[1.517,.085,.092],[1.522,.084,.089]]);
   // The waistcoat and both revers roll over the same breast sections.
@@ -246,9 +252,11 @@ function coat(detail) {
     const P=(x,y,z)=>[s*x,y,z];
     let prev;
     for(const [y,l,r,d,o] of chest){
-      const row=[P(0,y,-d),P(l,y,-d+.004),P(l*.72+r*.28,y,-d-.003),P(r,y,-o)];
+      const row=[P(0,y,-d-.002),P(l,y,-d+.004),P(l*.72+r*.28,y,-d-.003),P(r,y,-o),P(r-.002,y,-o+.009),P(l*.59,y,-d-.002)];
       if(prev){
-        quad(prev[0],prev[1],row[1],row[0],y>1.358?linen:0x816044);
+        quad(prev[0],prev[5],row[5],row[0],y>1.358?linen:0x876447);
+        quad(prev[5],prev[1],row[1],row[5],y>1.358?0xe8ddc8:0x705237);
+        quad(prev[3],prev[4],row[4],row[3],edge);
         quad(prev[1],prev[2],row[2],row[1],0x23323f);
         quad(prev[2],prev[3],row[3],row[2],0x2b3d4c);
       }
@@ -269,6 +277,17 @@ function coat(detail) {
   sweep(fold,[0,1.465,.104],[0,1.345,.154],[0,1.062,.111],.004,.003,rear);
   for(let i=0;i<4;i++) stud(0x2d2522,-.003,1.04+i*.057,-.129-.005*i,.0075);
   sweep(0x1a2633,[.058,1.15,-.131],[.085,1.159,-.117],[.125,1.173,-.084],.005,.002,front);
+  // Curved collar fall over the centre seam.
+  const count=detail?32:12;
+  let lastBand;
+  for(let i=0;i<=count;i++) {
+    const a=Math.PI*(i/count-.5),x=Math.sin(a),b=Math.cos(a);
+    const row=[[.119*x,1.457+.022*x*x,.109*b],[.121*x,1.462+.022*x*x,.11*b],
+      [.091*x,1.511,.097*b],[.088*x,1.516,.095*b]];
+    if(lastBand) for(let j=0;j<3;j++) quad(lastBand[j],row[j],row[j+1],lastBand[j+1],
+      [0x192735,0x2c3c4a,0x455763][j]);
+    lastBand=row;
+  }
   // Turned collar, upper welt, handkerchief and a bound buttonhole.
   cut(0x283743,[[1.495,.098,.095],[1.51,.094,.096],[1.518,.091,.095]],detail?24:12);
   quad([.084,1.326,-.14],[.171,1.344,-.092],[.171,1.353,-.092],[.084,1.337,-.14],edge);
@@ -292,8 +311,8 @@ function skirt(sign,detail) {
       const pleat=(.006*Math.cos(8*a+.3)+.004*Math.sin(13*a+1.9*t))*t
         +.013*bell(a-.39-.07*t,.095)-.007*bell(a-.25-.07*t,.073);
       const x=sign*((.176+t*.032+pleat)*Math.sin(a)+.004*t*t);
-      const y=1.029-t*(.212+.116*Math.cos(a));
-      const z=(.132+.033*t+pleat)*Math.cos(a)+.027*t*t-.044*t*t*Math.max(0,-Math.cos(a));
+      const y=1.029-t*(.212+.116*Math.cos(a)+.004*Math.sin(6*a+.4)-.008*bell(a,.12));
+      const z=(.135+.037*t+pleat)*Math.cos(a)+.027*t*t-.044*t*t*Math.max(0,-Math.cos(a));
       row.push([x,y,z]);
       if(prev && i) {
         const shade=t>=.985||i===1?fold:tint(wool,1+pleat*5-.08*bell(t-.08,.08));
@@ -301,6 +320,13 @@ function skirt(sign,detail) {
         if(sign<0) q.reverse();
         quad(...q,shade);
       }
+    }
+    // Fold the cloth under along the moving vent and hem.
+    const inside=([x,y,z])=>[x*.972,y+.003,z*.954];
+    if(prev) quad(prev[0],row[0],inside(row[0]),inside(prev[0]),edge);
+    if(t===1) for(let i=1;i<=panels;i++) {
+      const a=row[i-1],b=row[i];
+      quad(a,b,inside(b),inside(a),edge);
     }
     prev=row;
   }
@@ -362,29 +388,33 @@ function face(detail) {
     prev=points;
   }
 }
-function eye(s) {
+function eye(s,detail) {
   // The iris is painted on the curved cornea, clipped by both eyelids.
   const P=(t,h)=>{
     const x=16+32*t,k=Math.sin(Math.PI*t);
-    return [s*x*.001,(1673.2+1.2*t+k*(h*8.7-4.15+.95*Math.cos(3.14*t)))*.001,
-      (-104+13*t-4.8*k+2.3*(h-.48)**2)*.001];
+    return [s*x*.001,(1673+1.75*t+k*(h*9.2-4.05+.74*Math.cos(Math.PI*t)))*.001,
+      (-105+15.6*t-5.5*k+3.5*k*(h-.48)**2)*.001];
   };
   surface(3);
   for(let i=0;i<16;i++) {
     const a=i/16,b=(i+1)/16;
-    const q=[P(a,0),P(a,1),P(b,1),P(b,0)];
-    if(s<0) q.reverse();
-    quad(...q,0xe3d7c7);
+    const rows=detail?4:2;
+    for(let j=0;j<rows;j++){
+      const l=j/rows,h=(j+1)/rows;
+      const q=[P(a,l),P(a,h),P(b,h),P(b,l)];
+      if(s<0) q.reverse();
+      quad(...q,i===0?0xbc8471:0xe3d7c7);
+    }
   }
   surface(4);
   for(const top of [0,1]) {
     const edge=(t,h)=>{
       const [x,y,z]=P(t,top),k=Math.sin(Math.PI*t);
-      return [x,y+(top?1:-1)*h*.0058*(.25+k),z-.00065+h*.003];
+      return [x,y+(top?1:-1)*h*.0058*(.25+k),z-.0005-.00084*Math.sin(h*Math.PI)+h*h*(.002+.004*k)];
     };
     for(let i=0;i<16;i++) {
       const a=i/16,b=(i+1)/16;
-      for(const [l,r,col] of [[0,.21,top?0x493026:0xb07866],[.21,1,top?0xca9072:0xe8ae8f]]) {
+      for(const [l,r,col] of [[0,.16,top?0x543427:0xb57b69],[.16,.54,top?0xe0a68a:0xeab698],[.54,1,top?0xc68b70:0xdfa485]]) {
         const q=[edge(a,l),edge(a,r),edge(b,r),edge(b,l)];
         if((s<0)===!!top) q.reverse();
         quad(...q,col);
@@ -412,7 +442,7 @@ function mouth() {
 // Combed sections share boundaries. Irregular hairline, off-centre
 // parting and wave direction determine the silhouette at every angle.
 function hairCap(detail) {
-  const count=detail?72:36,rings=detail?15:9;
+  const count=detail?80:36,rings=detail?17:10;
   let prev;
   for(let j=0;j<=rings;j++) {
     const v=j/rings;
@@ -422,17 +452,19 @@ function hairCap(detail) {
       const temple=bell(Math.abs(x)-.86,.12)*Math.max(front,0);
       const edge=1.683+.063*front-.06*temple+.004*Math.cos(8*a)+.003*Math.sin(15*a);
       const part=bell(x-.36,.08)*Math.max(0,front);
-      const ridge=.002*Math.sin(21*a+.7*Math.cos(6*a))+.001*Math.sin(37*a);
+      const tuck=Math.max(0,-front)**2*bell(1-v,.23);
+      const flow=a+.21*Math.sin(v*4+.45*Math.sin(3*a))+.085*Math.sin(a*6+v*3);
+      const ridge=(.002*Math.sin(11*flow)+.0014*Math.sin(17*flow+1))*v;
       const phi=v*Math.acos(clamp((edge-1.704)/.126,-1,1));
-      const r=Math.sin(phi)*(1+.025*Math.cos(13*a)-.047*part);
+      const r=Math.sin(phi)*(1+ridge*9-.047*part-.083*v**12-.176*tuck);
 
       const sweep=.22*Math.sin(phi*2)*Math.max(0,front)+.11*Math.sin(phi*2);
       const u=a-sweep;
       line.push([.099*r*Math.sin(u)+.012*(1-v)**3,
-        1.704+(.126+ridge-.009*part)*Math.cos(phi)+.004*Math.sin(3*u)*r,
-        -.118*r*Math.cos(u)+.009]);
+        1.704+(.126+ridge-.009*part*v)*Math.cos(phi)+.004*Math.sin(3*u)*r,
+        -.118*r*Math.cos(u)+.009-.014*tuck]);
       if(prev && i) {
-        const colour=tint(0xb98950,.82+.17*Math.sin(v*3.45)+.048*Math.sin(21*a)+.04*Math.cos(8*a));
+        const colour=tint(0xc49659,.81+.18*Math.sin(v*3.32)+ridge*18-.07*tuck);
         quad(prev[i-1],line[i-1],line[i],prev[i],colour);
       }
     }
@@ -452,13 +484,17 @@ function head(detail) {
     sweep(0xf0b599,[s*.096,1.646,.004],[s*.099,1.668,-.012],[s*.095,1.674,.007],.0026,.002,[s,0,0],8);
     oval(0xebae8a,s*.095,1.652,-.008,.003,.005,.004);
     sweep(0xb6795d,[s*.008,1.641,-.121],[s*.019,1.643,-.114],[s*.015,1.65,-.11],.0014,.0008,front);
-    eye(s);
+    eye(s,detail);
   }
   surface(2);
   hairCap(detail);
   // Darker undercut and a swept side part with loose ends at the nape.
-  cut(0xa37c50,[[1.611,.034,.029,.046],[1.63,.076,.053,.048],
-    [1.69,.089,.074,.041],[1.73,.089,.098,.006],[1.77,.081,.088],[1.8,.056,.06],[1.818,.021,.029],[1.821,.002,.002]],16);
+  tailored(0xad8351,[[1.604,.033,.026,.044],[1.615,.054,.038,.048],[1.635,.069,.049,.048],
+    [1.69,.089,.074,.041],[1.73,.089,.098,.006],[1.77,.081,.088],[1.8,.056,.06],[1.818,.021,.029],[1.821,.002,.002]],detail?32:16,(y,a,x,b)=>{
+    const nape=bell(y-1.611,.045);
+    return [.002*nape*Math.cos(13*a),1-.14*nape+.05*Math.sin(15*a),
+      nape*(.018*(1-b)+.003*Math.cos(9*a))];
+  });
   coiffure(detail);
   if(!detail) return;
   // Shorter broken wisps cross the larger sections near the hairline.
@@ -470,8 +506,8 @@ function head(detail) {
   }
   for(let i=-5;i<=5;i++){
     const t=i/5;
-    lock(i%2?0xa77847:0xd5a76b,[.047*t+.021,1.775,.108],[.072*t+.032,1.741,.136-.043*t*t],
-      [.073*t-.03,1.67,.122-.034*t*t],[.064*t-.012,1.613+.04*t*t+.009*Math.cos(i*2),.081-.026*t*t],
+    lock(i%2?0xa77847:0xd5a76b,[.047*t+.021,1.775,.088-.025*t*t],[.067*t+.019,1.741,.128-.045*t*t],
+      [.065*t-.019,1.67,.117-.037*t*t],[.058*t-.006,1.618+.04*t*t+.009*Math.cos(i*2),.074-.023*t*t],
       .003,.0016,rear,11);
   }
 }
@@ -479,18 +515,24 @@ function head(detail) {
 // A dark trough beside each raised ridge keeps the combing legible
 // when a whole lock projects to only two or three pixels.
 function lock(col,a,b,c,d,width,bulge,out,steps=10) {
+  const seed=109*a[0]+231*d[1]+188*d[2];
   let last,previous;
   for(let i=0;i<=steps;i++){
     const t=i/steps,r=1-t;
     const p=a.map((v,j)=>v*r**3+3*b[j]*r*r*t+3*c[j]*r*t*t+d[j]*t**3);
     const tangent=unit(a.map((v,j)=>(b[j]-v)*r*r+2*(c[j]-b[j])*r*t+(d[j]-c[j])*t*t));
     const side=unit(cross(tangent,out)),n=cross(side,tangent);
-    const k=(.34+.78*Math.sin(Math.PI*t))*(1-t**5);
+    const k=(.18+.89*Math.sin(Math.PI*t**(.82+.22*Math.cos(seed))))*(1-t**7);
+    const roll=.34*Math.sin(seed+4*t),bend=.23*Math.sin(7*t+seed)*k;
     const row=[-1,-.66,-.22,.04,.48,.84,1].map(h=>p.map((v,j)=>
-      v+k*(side[j]*h*width+n[j]*bulge*(1-h*h)*(.93+.12*Math.cos(11*h+t)))));
-    const colour=[.64,.89,1.08,1,.93,.82,.64].map(f=>tint(col,f*(.79+.21*Math.sin(t*3.2))));
+      v+k*(side[j]*(h+bend)*width+n[j]*bulge*((1-h*h)*(1+roll*h)-.29+.09*Math.cos(10*h+t)))));
+    const colour=[.82,.95,1.04,1.02,.99,.93,.81].map(f=>tint(col,f*(.81+.19*Math.sin(t*2.96+.23*Math.sin(seed)))));
+    // Save this strip's longitudinal samples in the unused room byte.
+    // Each ring has seven vertices, shared by the six quads across it.
     if(last) for(let j=1;j<row.length;j++) {
+      surface(2,1+Math.round(16*(i-1)/steps));
       tri(last[j-1],last[j],row[j],previous[j-1],previous[j],colour[j]);
+      surface(2,1+Math.round(16*t));
       tri(last[j-1],row[j],row[j-1],previous[j-1],colour[j],colour[j-1]);
     }
     previous=colour;last=row;
@@ -503,29 +545,50 @@ function coiffure(detail) {
     const t=i/8+.026*Math.sin(i*1.77);
     wave(i%3===1?0xe2b678:0xd6a967,[.036,1.812-.047*t,-.024-.075*t],
       [-.004+.015*t,1.849-.104*t+.011*Math.sin(i*2.6),-.067-.081*t],
-      [-.108+.064*t,1.795-.085*t+.015*Math.cos(i*2.31),-.074-.077*t],
-      [-.095+.076*t+.011*Math.sin(i*2.64),1.69+.035*t+.018*Math.cos(i*2.4),-.037-.083*t],
+      [-.1+.059*t,1.788-.078*t+.015*Math.cos(i*2.31),-.074-.077*t],
+      [-.09+.07*t+.007*Math.sin(i*2.64),1.69+.035*t+.018*Math.cos(i*2.4),-.037-.083*t],
       (.018-.005*t)*(.88+.21*Math.cos(i*3.6)),.008,[-.32,.58,-1]);
   }
   for(let i=0;i<5;i++){
     const t=i/4;
     wave(0xcfa166,[.031,1.815-.058*t,-.021-.073*t],[.073,1.823-.052*t,-.05-.064*t],
-      [.111,1.744-.018*t,-.054-.029*t],[.094-.009*t,1.666+.039*t,-.015-.05*t],
+      [.104,1.744-.018*t,-.054-.029*t],[.089-.011*t,1.666+.039*t+.011*Math.cos(i*2.66),-.015-.05*t],
       .016,.009,[.85,.4,-.7]);
   }
   for(const s of [-1,1]) for(let j=0;j<8;j++) {
-    const t=j/7,z=-.064+.137*t;
+    const t=j/7+.03*Math.cos(j*2.69+s),z=-.064+.137*t;
     wave(j%2?0xca995d:0xb8874e,[s*.062,1.769,z*.68-.022],
       [s*.102,1.748,z-.022],[s*(.103-.015*t),1.696,z+.006],
-      [s*(.085-.023*t*t),1.648+.036*Math.sin(t*4.3)+.007*Math.sin(j*4),z+.025],
+      [s*(.085-.023*t*t),1.65+.036*Math.sin(t*4.3)+.008*Math.sin(j*4+s)+.029*t*t,z+.021-.02*t*t],
       .016,.006,[s,0,t-.5],8);
   }
+  if(detail) for(let j=-4;j<=4;j++){
+    const t=j/4;
+    wave(j%2?0xc3965e:0xd2a566,[.021+.026*t,1.812-.012*t*t,.006],
+      [.026+.047*t,1.843-.036*t*t,.062],
+      [-.012+.083*t,1.757-.019*t*t,.134-.049*t*t],
+      [.046*t-.004,1.719+.02*Math.sin(j*2.7),.113-.034*t*t],
+      .012+.003*Math.sin(j*4),.005,[t,.68,1],11);
+  }
+  // The crown turns into a loose S above the occiput. Staggered ends
+  // overlap a shorter, darker layer that turns under towards the collar.
   for(let i=-8;i<=8;i++){
-    const t=i/8,x=.085*t,q=t*t;
-    wave(i%3===0?0xd5a96c:0xc59758,[.022+.045*t,1.81-.019*q,.041],
-      [x+.037+.011*Math.sin(i),1.797-.03*q,.139-.048*q],[x-.019+.013*Math.sin(2.1*i),1.683+.027*Math.cos(1.3*i),.133-.046*q],
-      [x*.88-.007+.005*Math.cos(i*2.49),1.606+.053*q+.011*Math.sin(i*4.2),.084-.038*q],
-      .015+.003*Math.cos(i*3),.007,[t,.1,1],13);
+    const t=i/8+.025*Math.sin(2.28*i),x=.082*t,q=t*t;
+    const fall=.016*Math.sin(i*1.83)+.009*Math.cos(i*3.51);
+    const curl=.012*Math.sin(i*1.24);
+    wave([0xd3a469,0xc19459,0xd6a966,0xc8985d,0xb6884e][(i+10)%5],
+      [.021+.047*t,1.8-.034*q,.038+.009*Math.cos(3*i)],
+      [x+.032+curl,1.794-.035*q,.147-.071*q],
+      [x-.026+curl,1.698+fall,.141-.063*q],
+      [x*.87-.006+.005*Math.cos(i*2.49),1.624+.042*q+fall,.082-.032*q+.41*fall],
+      .015+.004*Math.cos(i*2.4),.008+.002*Math.sin(i),[t,.1,1],13);
+  }
+  for(let i=-6;i<=6;i++){
+    const t=i/6,x=.068*t,q=t*t,bend=.011*Math.sin(i*2.3);
+    wave(i%3?0xb4854c:0xc39457,[x+.009,1.704,.109-.042*q],
+      [x-.013,1.668,.139-.049*q],[x+bend,1.627+.026*q,.104-.032*q],
+      [x*.81+bend,1.605+.041*q+.007*Math.cos(2.5*i),.069-.018*q],
+      .011+.003*Math.sin(i*2),.005,[t,-.18,1]);
   }
 }
 function shapes(detail) {
@@ -550,7 +613,11 @@ function shapes(detail) {
         [-.071,.055,.062],[-.056,.056,.063],[-.043,.055,.062],[-.027,.053,.06],
         [-.016,.054,.061],[0,.052,.06]],n,(y,a,x,b)=>sleeve(y-.3,a,x,b));
       for(let j=0;j<3;j++) stud(0x1b232b,0,-.23+.018*j,.051+j*.001,.006);
-      cut(edge,[[-.255,.044,.048],[-.247,.045,.05]]);
+      cut(edge,[[-.255,.044,.048],[-.251,.045,.049],[-.247,.045,.05]]);
+      if(detail) {
+        sweep(0x24303c,[.014,-.252,.046],[.018,-.198,.05],[.021,-.125,.054],.002,.001,rear,9);
+        sweep(0x475965,[.018,-.252,.046],[.022,-.198,.049],[.025,-.125,.053],.002,.001,rear,9);
+      }
       cut(linen,[[-.272,.039,.043],[-.251,.039,.044]]);
     },
     ()=>{
@@ -588,6 +655,20 @@ function shapes(detail) {
 // before upload. Keep crisp creases at the jaw, soles and cuffs.
 function soften(data) {
   const {bytes,xyz}=data.pack(),normals=new Int8Array(bytes.buffer);
+  // Encode width and length for each hair vertex before uploading.
+  // Zero belongs to the cap. Codes 1…119 fit a normalised signed byte.
+  let column=0;
+  for(let i=0;i<data.count;i++) {
+    const k=20*i+15;
+    if(bytes[k+4]!==2 || !bytes[k]) continue;
+    const a=(bytes[k]-1)*7+column+1,b=(bytes[k+60]-1)*7+column+1;
+    bytes[k]=bytes[k+60]=a;
+    bytes[k+20]=a+1;
+    bytes[k+40]=bytes[k+80]=b+1;
+    bytes[k+100]=b;
+    column=(column+1)%6;
+    i+=5;
+  }
   const buckets=new Map(),groups=[];
   for(let i=0;i<data.count;i++) {
     const j=i*5,k=i*20+12;
@@ -652,18 +733,19 @@ function foot(t,length,contact,run,weight) {
 
 // Solve both legs against the same pelvis. The shorter reach determines
 // the maximum hip height. A small bend remains in the supporting knee.
-export function walkingPose({phase,amount,pace=1.35,turn=0,still}) {
+export function walkingPose({phase,amount,carry=amount,pace=1.35,turn=0,still,time=0}) {
   const length=strideLength(pace),run=ease((pace-1.8)/2.55);
   const weight=amount*(still?.52:1);
   const contact=Math.min(.6,(.712+.048*run)/length);
   const t=phase/tau;
-  const wave=Math.cos(phase-.13),shift=Math.sin(phase+.25);
-  const motion=still?0:amount;
-  const sway=motion*(.033-.02*run)*shift+.012*(1-amount);
-  const pelvis=-motion*(.096+.047*run)*wave;
-  const lean=-motion*(.058+.207*run+.017*Math.sin(2*phase-.45));
-  const roll=motion*(.042*shift-.09*turn)+.013*(1-amount);
-  const twist=motion*(.124+.074*run)*Math.cos(phase-.27)+.045*(1-amount);
+  const wave=Math.cos(phase-.13),shift=Math.cos(phase-Math.PI*contact+.16);
+  const motion=still?0:carry,load=still?0:amount;
+  const settle=(still?0:1-motion)*Math.sin(.47*time+.34*Math.sin(time*.81));
+  const sway=load*(.034-.021*run)*shift+.012*(1-amount)+.016*settle;
+  const pelvis=-load*(.096+.047*run)*wave;
+  const lean=-motion*(.058+.207*run+.017*Math.sin(2*phase-.45))-.035*(load-motion);
+  const roll=motion*(.029*shift-.107*turn)+.013*(1-amount)+.014*settle;
+  const twist=motion*((.124+.074*run)*Math.cos(phase-.27)+.16*turn)+.045*(1-amount)+.021*settle;
   const walkRise=-.027-.021*Math.cos(2*phase-.25);
   const runRise=-.056-.032*Math.cos(2*phase-tau*contact);
   let height=.938+weight*(walkRise+(runRise-walkRise)*run);
@@ -672,7 +754,7 @@ export function walkingPose({phase,amount,pace=1.35,turn=0,still}) {
     const f=foot((t+(side<0?.5:0))%1,length,contact,run,weight);
     f.back+=side*.036*(1-amount);
     const hipX=sway+.086*side,hipZ=side*.086*Math.sin(pelvis);
-    const drop=side*.011*motion*shift;
+    const drop=side*(.011*load*shift+.005*settle);
     const deltaX=side*(.087-.026*weight)-hipX;
     const back=f.back-hipZ;
     const limit=f.height-drop+Math.sqrt(Math.max(.01,(upper+lower-.002)**2-back*back-deltaX*deltaX));
@@ -723,8 +805,8 @@ export function jozefModel(upload,draw) {
     const time=person.time??0;
     const rest=still?0:1-motion;
     const breath=.0038*Math.sin(time*1.67)*rest;
-    const glance=rest*(.064*Math.sin(.83*time)+.042*Math.sin(1.57*time))+
-      motion*(.026*Math.sin(phase-.4)+.033*Math.sin(.86*time));
+    const glance=(rest+.4*motion)*(.17*ease((Math.sin(.74*time)-.75)*5)
+      -.135*ease((Math.sin(.51*time-1.34)-.81)*6));
     const rise=height-.938+breath,waist=1.029;
     // Match the local grade, ignoring drops off platforms and bridges.
     // Enclosed floors and upper galleries have their own elevation.
@@ -759,13 +841,16 @@ export function jozefModel(upload,draw) {
         .106+.28*lift,.21-.104*roll+.19*lift,.97*Math.exp(-21*lift));
     }
     put(0,sway,rise,0,lean,twist,waist,roll);
-    const neck=.49;
-    put(1,sway-neck*Math.sin(roll),rise+neck*(Math.cos(lean)-1),neck*Math.sin(lean),
-      .24*lean+.013*motion*Math.sin(phase*2-.8)+breath*3,turn*.57+.14*twist+glance,waist+neck,roll*.22+.014*rest*Math.sin(.96*time));
+    // Use the coat axes for both shoulders and the neck through banked turns.
+    const neck=.49,ax=m[0]*c+m[2]*s,ay=m[1],az=m[2]*c-m[0]*s;
+    const bx=m[4]*c+m[6]*s,by=m[5],bz=m[6]*c-m[4]*s;
+    put(1,sway+neck*bx,rise+neck*(by-1),neck*bz,
+      .24*lean+.013*motion*Math.sin(phase*2-.8)+breath*3-.065*Math.abs(glance),
+      turn*.57+.10*twist+glance,waist+neck,roll*.22+.014*rest*Math.sin(.96*time));
     if(detail) put(7,sway,rise,0,lean,twist,waist,roll);
     for(const {side,hipX,hipZ,drop,deltaX,thigh,shin,bank,f} of legs) {
       const swingPhase=phase-.34+.043*side+.057*Math.sin(time*1.93);
-      const beat=side*Math.cos(swingPhase);
+      const beat=side*(.94*Math.cos(swingPhase)+.06*Math.cos(3*swingPhase-.42));
       const tail=motion*(.148*side*Math.cos(phase-.63)-.044-.06*run+
         .032*Math.sin(phase*2-1.1)+.019*side*Math.sin(time*4.3));
       put(side<0?9:10,sway,rise,0,tail,twist,waist,roll);
@@ -777,14 +862,14 @@ export function jozefModel(upload,draw) {
 
       // The elbow trails the shoulder. Forearms fold on the forward
       // stroke, with a separate, smaller rotation at the loose wrist.
-      const arm=-.202+side*.034*rest+breath*3-motion*((.277+.389*run)*beat+
+      const arm=-.202+side*.034*rest+breath*3-motion*((.277+.389*run)*(1-.19*side*turn)*beat+
         .302*run+.036*Math.sin(phase*2-.53));
-      const elbow=arm+.365+motion*(.11+.86*run-.144*side*Math.cos(phase-.93));
+      const elbow=arm+.365+.018*rest*Math.sin(1.35*time+side)+motion*(.11+.86*run-.144*side*Math.cos(phase-.93));
       const spread=side*(.046+motion*(.041+.033*beat));
       const foreBank=-side*(.012+motion*(.021+.12*run)*(1-beat));
-      const u=sway+side*.202*Math.cos(twist)-.365*Math.sin(roll);
-      const v=waist+rise+.355*Math.cos(lean)+side*.21*Math.sin(roll);
-      const w=.365*Math.sin(lean)+side*.21*Math.sin(twist);
+      const u=sway+side*.202*ax+.355*bx;
+      const v=waist+rise+.355*by+side*.202*ay;
+      const w=.355*bz+side*.202*az;
       put(5,u,v,w,arm,0,0,spread);
       const ex=u+.30*Math.cos(arm)*Math.sin(spread);
       const ey=v-.30*Math.cos(arm)*Math.cos(spread);
@@ -792,7 +877,7 @@ export function jozefModel(upload,draw) {
       put(6,ex,ey,ez,elbow,0,0,foreBank);
       put(11,ex+.265*Math.cos(elbow)*Math.sin(foreBank),
         ey-.265*Math.cos(elbow)*Math.cos(foreBank),ez-.265*Math.sin(elbow),
-        elbow-.09+.10*motion*side*Math.sin(phase-.43),side*(.22+.19*motion*beat),0,foreBank);
+        elbow-.09+.024*rest*Math.sin(time*1.18+side)+.10*motion*side*Math.sin(phase-.43),side*(.22+.19*motion*beat),0,foreBank);
     }
   };
 }

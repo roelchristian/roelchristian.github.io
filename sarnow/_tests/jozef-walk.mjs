@@ -41,7 +41,7 @@ const exercise=detail=>model(walk.walker,detail,m=>assert.ok(m.every(Number.isFi
   shadows++;
 });
 exercise(false);
-assert.ok(triangles<13200);
+assert.ok(triangles<14500);
 const basic=triangles;
 exercise(true);
 const both=triangles;
@@ -50,7 +50,7 @@ assert.equal(triangles,both);
 assert.equal(count,21);
 assert.equal(calls,50);
 assert.equal(shadows,9);
-assert.ok(triangles<41000);
+assert.ok(triangles<46500);
 
 // Each skirt pivots independently, but the seam stays at the waist.
 // No extra geometry may be uploaded when changing pace or turning.
@@ -94,7 +94,7 @@ const geometry=[];
 const rig=jozefModel(b=>geometry.push(b.data),()=>{});
 rig(walk.walker,true,()=>{},()=>{});
 const detailed=geometry.reduce((sum,d)=>sum+d.count/3,0);
-assert.ok(detailed>basic && detailed<28000);
+assert.ok(detailed>basic && detailed<32000);
 console.log('Stored triangles by quality', {basic,detailed});
 // Test the matrices too. The solver and the boot must use opposite
 // rotation signs because a toe lies on the negative local Z axis.
@@ -133,6 +133,27 @@ for(let i=0;i<portrait.count;i++){
 }
 assert.ok(tip<-.127 && tip>-.14);
 assert.deepEqual(tags,new Set([1,2,3,4]));
+// The shader reads width and length from the spare signed byte.
+const widths=new Set(),rows=new Set();
+for(let i=0;i<portrait.count;i++){
+  const code=portrait.bytes[20*i+15];
+  if(!code) continue;
+  assert.equal(portrait.bytes[20*i+19],2);
+  assert.ok(code<=119);
+  widths.add((code-1)%7);
+  rows.add(Math.floor((code-1)/7));
+}
+assert.equal(widths.size,7);
+assert.ok(rows.has(0) && rows.has(16));
+const idle=t=>{
+  const p={...walk.walker,amount:0,carry:0,heading:0,turn:0,time:t};
+  const joints=[];
+  rig(p,true,(m,id)=>{if(id!==8) joints.push([id,...m]);},()=>{});
+  return joints;
+};
+const atRest=idle(0),later=idle(2);
+assert.deepEqual(atRest.filter(q=>q[0]===4),later.filter(q=>q[0]===4));
+assert.ok(atRest[0][13]!==later[0][13]);
 
 // The entrance faces the court. Its central lustre hangs farther inside.
 import {roomLight} from '../src/walkerLight.js';
