@@ -55,7 +55,12 @@ function fade(start,end,x) {
   const t=Math.min(1,Math.max(0,(x-start)/(end-start)));
   return t*t*(3-2*t);
 }
-export function windowLights({hour,dusk},rgb=new Float32Array(61*3)) {
+export function windowLights({hour,dusk},rgb=new Float32Array(61*3),celebration=false) {
+  // Slot zero is reserved for the palace. Ordinary unassigned windows
+  // still return black in windowLight, including neighbouring houses.
+  rgb[0]=celebration?.91:0;
+  rgb[1]=celebration?.56:0;
+  rgb[2]=celebration?.235:0;
   if(!dusk) return rgb.fill(0);
   const evening=hour<12?hour+24:hour;
   for(let id=1;id<=60;id++) {
@@ -70,8 +75,18 @@ export function windowLights({hour,dusk},rgb=new Float32Array(61*3)) {
   return rgb;
 }
 
+export function palacePane(x,z) {
+  return Math.abs(x)<43.1 && z> -47 && z<3.6;
+}
+
 export const windowGlow=`
 uniform vec3 windowLights[61];
+bool palacePane(vec3 p) {
+  return abs(p.x)<43.1 && p.z> -47. && p.z<3.6;
+}
+vec3 festalLight(float room) {
+  return windowLights[0]*(room>60.?.31:1.)*(.88+.12*fract(.618034*room));
+}
 vec3 windowLight(float room) {
   if(room<=0. || room>120.) return vec3(0.);
   int id=int(room>60.?room-60.:room);
@@ -82,12 +97,13 @@ vec3 windowLight(float room) {
 export const illumination=windowGlow+`
 uniform vec4 lamps[${capacity}];
 uniform int lampCount;
-vec3 lamplight(float room,vec3 p,vec3 normal,vec3 albedo) {
+vec3 lamplight(float kind,float room,vec3 p,vec3 normal,vec3 albedo) {
   if(dusk<=0.) return vec3(0.);
   vec3 light=vec3(0.);
-  if(room>0. && room<=120.) {
+  bool palace=kind==15. && room<=120. && palacePane(p) && windowLights[0].r>0.;
+  if(palace || (room>0. && room<=120.)) {
     float shade=textureLod(grain,(p.xz+p.y*vec2(.39,.86))*1.18/256.,0.).r;
-    light=windowLight(room)*(.75+.4*shade);
+    light=(palace?festalLight(room):windowLight(room))*(.75+.4*shade);
   }
   float strength=smoothstep(.08,.64,dusk);
   for(int i=0;i<lampCount;i++) {

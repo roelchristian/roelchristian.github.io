@@ -1048,6 +1048,7 @@ void main(){
   }
   float lamp=round(room);
   if(lamp==121.) lit+=vec3(1.,.63,.26)*smoothstep(.08,.64,dusk);
+  else if(t==15. && palacePane(pos) && windowLights[0].r>0.) lit+=festalLight(lamp);
   else if(lamp>0.) lit+=windowLight(lamp);
   if(t==62.) lit+=vec3(1.,.72,.22);
   float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
@@ -2118,7 +2119,7 @@ void main(){
   }
   if(type==43.) lit+=vec3(.25,.025,.005); // sanctuary lamp
   ${votiveLight}
-  lit+=lamplight(round(room),pos,N,base);
+  lit+=lamplight(type,round(room),pos,N,base);
   float damp=.35*cycle.y+.62*cycle.z+.53*snow+front.w*7.;
   float mist=aerialMist(d,1.-exp(-.00056*d*(1.+damp)-.00000125*d*d),damp);
   vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));

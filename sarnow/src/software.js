@@ -30,7 +30,7 @@ import {hillSheet,hillMask,inset} from './hillWalk.js';
 import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
 import {randomStream,treeWind,leafTile,batches,localMesh,cross,ring,tri,surface} from './mesh.js';
-import {windowLights} from './illumination.js';
+import {windowLights,palacePane} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
 import {terrain} from './estate.js';
@@ -363,7 +363,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const fruit=smooth((weather.day-186)/26)*smooth((282-weather.day)/23);
     const ripeness=smooth((weather.day-203)/44);
     const {sun,ambient,beam,dusk}=sky;
-    if(dusk) windowLights(sky,lights);
+    if(dusk) windowLights(sky,lights,Number.isFinite(camera.fireworks));
     const {sky:[cloud,rain,flakes,haze],wet,roof,storm,mist}=weather,snow=weather.cycle[3];
     const pulse=camera.lightning?.power??0;
     function cloudAt(dx,dy,dz) {
@@ -560,7 +560,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
           if(inside) {
             const fill=.65+.16*Math.abs(ny)+.06*nx;
-            const lamp=.11+.37*dusk;
+            const lamp=.11+.37*dusk+(roomView && dusk?.25*lights[0]:0);
             r*=fill*ambient[0]+lamp;g*=fill*ambient[1]+.74*lamp;b*=fill*ambient[2]+.45*lamp;
           } else {
             // A per-face wash keeps the software path independent of the fragment shader.
@@ -598,7 +598,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(dusk && kind===15) {
               const id=bytes[a+15];
               if(id===121) {r+=255*dusk;g+=178*dusk;b+=83*dusk;}
-              else if(id>0 && id<=120) {
+              else if(lights[0] && palacePane(xyz[i*5],xyz[i*5+2])) {
+                const scale=id>60?79:255;
+                r+=lights[0]*scale;g+=lights[1]*scale;b+=lights[2]*scale;
+              } else if(id>0 && id<=120) {
                 const i=3*(id>60?id-60:id), scale=id>60?79:255;
                 r+=lights[i]*scale;g+=lights[i+1]*scale;b+=lights[i+2]*scale;
               }

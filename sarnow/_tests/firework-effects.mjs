@@ -59,7 +59,10 @@ const clock={minutes:1260,day:240,seeks:0,running:true,speed:60};
 const events=estateEvents(clock,{audio,update(){},stop(){},ring(){}});
 for(let year=0;year<2;year++) {
   clock.minutes=1260;
-  for(let n=0;n<370;n++) events.update(40000*year+100*n,far);
+  for(let n=0;n<=300;n++) {
+    clock.minutes=1260+n/10;
+    events.update(40000*year+100*n,far);
+  }
   clock.minutes=0;
   clock.day=1;
   events.update(40000*year+38000,far);

@@ -381,8 +381,8 @@ void shadePalace(vec3 pos, vec3 view) {
     float alpha=.072+.055*ripple+.39*graze+.23*glint+.10*streak*dusk+.28*fromGarden;
     // From outdoors, cool reflections mask the unlit rooms. Hold back
     // the tint close to the glass so the joinery and drapery show through.
-    if(fromGarden>0. && dusk>0. && !attic) {
-      vec3 lamp=windowLight(round(room));
+    if(fromGarden>0. && dusk>0. && (!attic || windowLights[0].r>0.)) {
+      vec3 lamp=max(windowLight(round(room)),festalLight(round(room)));
       float lit=smoothstep(0.,.43,lamp.r);
       float farPane=smoothstep(3.,26.,length(view));
       vec3 night=vec3(.039,.061,.092)+.045*streak+.023*ripple;
@@ -569,7 +569,7 @@ void shadePalace(vec3 pos, vec3 view) {
   vec3 tint=vec3(1.,.976,.938)*(.54+.55*relief+diffuseSky)+vec3(.93,.975,1.)*direct;
   // Keep moonlight cool at the casements. Let the pools under the
   // chandeliers and reading lamps carry the warmth of the room.
-  vec3 lit=base*(tint*ambientTint+dusk*vec3(.316,.205,.113)*(.9+relief-.47*light.g))*occlusion;
+  vec3 lit=base*(tint*ambientTint+.25*windowLights[0]+dusk*vec3(.316,.205,.113)*(.9+relief-.47*light.g))*occlusion;
   if(cellar || attic) {
     // Keep the service levels independent of chandeliers in the halls.
     float e=-11.-pos.z,s=abs(pos.x);
@@ -712,7 +712,7 @@ void shadePalace(vec3 pos, vec3 view) {
   // Deep jambs fill most of an oblique view. Give them the spill from
   // their own window instead of the ambient light of the occupied rooms.
   if(fromGarden>0. && dusk>0.) {
-    vec3 spill=type==113.?windowLight(round(room)):vec3(0.);
+    vec3 spill=type==113.?max(windowLight(round(room)),festalLight(round(room))):vec3(0.);
     lit=mix(lit,base*(vec3(.085,.125,.19)+.91*spill)+.12*lit,dusk*fromGarden);
   }
   color=vec4(lit,1.);

@@ -46,7 +46,9 @@ for(const rate of speeds) {
   assert.equal(advance(178),undefined);
   const launch=advance(1.25);
   assert.ok(launch>=0 && launch<showDuration);
-  advance(180);
+  assert.ok(Number.isFinite(advance(29.5)));
+  assert.equal(advance(.25),undefined);
+  advance(150);
   assert.deepEqual(calls,[rate,rate,rate]);
   assert.equal(advance(0),undefined);
   clock.setMinutes(1260);
@@ -65,7 +67,10 @@ for(const rate of speeds) {
   now+=65000;
   assert.equal(advance(0),1.25);
   now+=showDuration*1000;
-  assert.equal(advance(0),undefined);
+  assert.equal(advance(0),1.25);
+  clock.setMinutes(1275);
+  assert.ok(Number.isFinite(advance(0)));
+  clock.setMinutes(1290);
   assert.equal(advance(0),undefined);
 }
 console.log('Angelus crossings, birthday, compressed dates, pause, seeks and recovery passed.');

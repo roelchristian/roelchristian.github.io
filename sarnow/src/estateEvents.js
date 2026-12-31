@@ -2,7 +2,7 @@ import {jozefBirthday} from './seasons.js';
 import {createFireworkSound} from './fireworkSound.js';
 import {showDuration} from './fireworks.js';
 
-const showTime=21*60;
+const showTime=21*60, showMinutes=30;
 
 // Crossings use estate time. Once begun, the bells and rockets move in
 // real seconds, including when the visitor holds the sky at a fixed hour.
@@ -27,17 +27,22 @@ export function estateEvents(clock,bell) {
     if(hour && from<hour) bell.ring(speed);
     bell.update();
 
-    if(day!==jozefBirthday || minutes<showTime) show=undefined;
-    else if(from<showTime) {
-      const available=running?(1440-showTime)*60/speed:showDuration;
-      // At 3600× include the last three bursts before midnight.
-      show=Math.min(29.6,Math.max(0,showDuration-available));
-      reports.stop(show);
-    } else if(show!=null) {
-      show+=dt;
-      if(show>=showDuration) show=undefined;
+    // The estate clock gates the entire occasion, including direct entry.
+    // Repeat the score at 1×, fit one at 60× and retain the finale in lapse.
+    const elapsed=minutes-showTime;
+    if(day!==jozefBirthday || elapsed<0 || elapsed>=showMinutes) {
+      if(show!=null) reports.stop();
+      show=undefined;
+      return;
     }
-    if(show!=null) reports.update(show,listener,bell.audio);
+    const progress=elapsed/showMinutes;
+    const phase=!running ? ((show??progress*showDuration)+(jump?0:dt))%showDuration
+      : speed===1 ? elapsed*60%showDuration
+      : speed===60 ? progress*showDuration
+      : 29.6+progress*5;
+    if(show==null || phase<show) reports.stop(phase);
+    show=phase;
+    reports.update(show,listener,bell.audio);
     return show;
   }
   return {update,resetTimer(){stamp=undefined;reports.stop(show);}};

@@ -726,7 +726,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const falling=!camera.inCastle && !still && !enclosed && !glassRoom(x,z) && !camera.inSee && !parish && rain+snow>.035;
     const paused=wasRunning && !running;
     wasRunning=running;
-    const relight=paused || report!==season || minutes!==litMinute && (!running || !light ||
+    const celebration=Number.isFinite(camera.fireworks);
+    const relight=celebration!==(lights[0]>0) || paused || report!==season || minutes!==litMinute && (!running || !light ||
       // At fast time-lapse the disc can travel its own diameter
       // between two ordinary lighting updates. Keep the shadow budget
       // separate and track the low sun on every such displayed frame.
@@ -735,7 +736,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(relight) {
       season=report;
       light=daylight(minutes,day,report);
-      windowLights(light,lights);
+      windowLights(light,lights,celebration);
       const dim=(1-.88*cloud*cloud)*(1-.8*report.storm);
       light.beam=light.beam.map(v=>v*dim);
       light.ambient=light.ambient.map((v,i)=>v*(1-cloud*[.21,.17,.12][i]+heat*[.06,.01,-.06][i]-report.storm*[.31,.28,.22][i]));
