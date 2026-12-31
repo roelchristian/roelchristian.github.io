@@ -157,6 +157,10 @@ export function rise(x,z,old) {
     const park=15.24+(h-15.24)*fade(31,56,hill);
     h=grade+(park-grade)*fade(25,31,upper+lower);
   }
+  // The west gallery now reaches the transverse walk. Keep the last
+  // bays and their three steps level all the way to the gravel edge.
+  if(x> -80 && x< -49 && z>81 && z<91)
+    h=bench(h,20.72,x,z,-75.75,-53,81,86.3,4);
   // The long approach takes
   // up the rise gradually, with a shorter bank towards the stables.
   // Stop at the fuel yard, stable yards and lower garden walks.

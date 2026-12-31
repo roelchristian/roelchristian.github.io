@@ -6,7 +6,7 @@ import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
 import {openingAt,court,apronDepth,courtGoing,courtFoot} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
-import {glassRoom,gardenMap,houses as gardenHouses,palm} from './glassPlan.js';
+import {glassRoom,gardenMap,houses as gardenHouses} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
 import {innBounds} from './innPlan.js';
 import {yardPlans} from './yardPlan.js';
@@ -573,10 +573,10 @@ function shed(ctx,c,camera,inset) {
   }
 }
 
-// Frame all the working houses and the seven metres of palm-house landing.
+// Include the formal garden up to the transverse walk facing the glass.
 // In the north-up plan, width spans the east-west axis (world z).
 const gardenRear=Math.min(...gardenHouses.map(site=>site.x-site.w/2));
-const gardenFront=palm.x+palm.w/2+7;
+const gardenFront=-40.4;
 const gardenEast=Math.min(...gardenHouses.map(site=>site.z-site.d/2));
 const gardenWest=Math.max(...gardenHouses.map(site=>site.z+site.d/2));
 export function indoorBounds(camera,survey) {

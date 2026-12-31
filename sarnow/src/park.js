@@ -542,7 +542,8 @@ function garden() {
   // Keep the paths on grade, with a central oval on the entrance drive.
   surface(5);
   // The gravel apron takes up the last 42 cm below the west flight.
-  box(0,y-.24,54,73,.24+finish,67,gravel);
+  box(3,y-.24,54,67,.24+finish,67,gravel);
+  box(-33.5,y-.24,85.25,6,.24+finish,4.5,gravel);
   for(let z=12.5;z<20.5;z+=.5) {
     const edge=(x,v)=>[x,terrain(0,Math.max(westFoot,v))+finish,v];
     quad(edge(-36.5,z),edge(36.5,z),edge(36.5,z+.5),edge(-36.5,z+.5),gravel);
@@ -557,13 +558,16 @@ function garden() {
     quad(edge(x,z),edge(X,z),edge(X,Z),edge(x,Z),gravel);
     for(const b of [z,Z]) quad(edge(x,b),edge(X,b),edge(X,b,-.09),edge(x,b,-.09),gravel);
   };
-  walk(-36.5,-49.5,20.5,83);
-  walk(-49.5,-51.2,20.5,83);
-  walk(-51.2,-56.5,40.5,58.5);
-  for(const [x,z,Z] of [[-51.2,20.5,40.5],[-51.2,58.5,83],[-56.5,40.5,58.5]]) {
-    const y=terrain(x,z)+finish;
-    quad([x,y,z],[x,y,Z],[x,y-.09,Z],[x,y-.09,z],gravel);
+  walk(-30.5,-50.5,20.5,83);
+  walk(-50.5,-56.5,20.5,83);
+  // Match the fall by the terrace steps along the narrow eastern verge.
+  for(let i=0;i<26;i++) {
+    const a=-30.5-i,b=a-1;
+    const edge=(x,z)=>[x,terrain(x,z)+finish,z];
+    for(const z of [19,19.5,20]) quad(edge(a,z),edge(b,z),edge(b,z+.5),edge(a,z+.5),gravel);
   }
+  const h=terrain(-56.5,51)+finish;
+  quad([-56.5,h,19],[-56.5,h,83],[-56.5,h-.09,83],[-56.5,h-.09,19],gravel);
   surface(0);
   buildParterre(y,trees,terrain,finish);
   buildGardenBeds(terrain);

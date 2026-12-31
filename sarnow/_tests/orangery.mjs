@@ -5,7 +5,7 @@ import {doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,at
 import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
 import {matches} from '../src/map.js';
 import {gardenFlags} from '../src/grounds.js';
-import {esplanadeBeds} from '../src/garden-detail.js';
+import {frontageBeds,esplanadeWalk,esplanadeSeats,esplanadeUrns,esplanadeYews,orangeTubs} from '../src/garden-detail.js';
 import {localMesh} from '../src/mesh.js';
 import {resumePosition} from '../src/tourState.js';
 
@@ -46,14 +46,18 @@ for(const v of gardenViews) {
 // The exterior view and the curved flagstone path to the winter gallery.
 assert.ok(canStand(-61,15.65));
 assert.deepEqual(gardenFlags[0],[-86.1,18.66]);
-assert.deepEqual(gardenFlags.at(-1),[-65,16.46]);
+assert.deepEqual(gardenFlags.at(-1),[-65,17.96]);
 for(let i=1;i<gardenFlags.length;i++) {
   const [x,z]=gardenFlags[i-1],[u,v]=gardenFlags[i];
   for(let j=0;j<=10;j++) assert(canStand(x+(u-x)*j/10,z+(v-z)*j/10));
 }
 // Walk the entire length of the collection and each forcing-house aisle.
-for(let i=0;i<=660;i++) assert.ok(canStand(-65,16.5+i/10));
-for(let i=0;i<=200;i++) assert.ok(canStand(-74.5+i/10,49.5));
+for(let i=0;i<=680;i++) assert.ok(canStand(-65,17.5+i/10));
+for(let i=0;i<=214;i++) for(const z of [49.8,51,52.2])
+  assert.ok(canStand(-74.8+i/10,z),'Clear passage through both palm-house doors');
+assert.deepEqual(doors.filter(d=>d.site.key==='wing').map(d=>d.z),[19,83]);
+assert.deepEqual(doors.filter(d=>d.site.key==='palm' && !d.inside).map(d=>d.z),[51,51]);
+assert.equal(terrain(-65,83),terrain(-65,85.39));
 for(const s of houses.filter(s=>s.h<2)) {
   for(let j=-100;j<=100;j++) assert.ok(canStand(s.x,s.z+j/10));
 }
@@ -64,6 +68,9 @@ for(const build of [buildOrangery,buildGlass]) {
     assert.ok(Number.isFinite(data.xyz[i*5]+data.xyz[i*5+1]+data.xyz[i*5+2]));
     assert.ok(data.bytes[k+12]||data.bytes[k+13]||data.bytes[k+14]);
     materials.add(data.bytes[k+19]);
+    const x=data.xyz[i*5],y=data.xyz[i*5+1],z=data.xyz[i*5+2];
+    if(x> -74.8 && x< -53.5 && Math.abs(z-51)<1.2)
+      assert(y<=21.22 || y>=23.27,'Glazing or joinery in the palm-house passage');
   }
   if(build===buildGlass) assert.deepEqual([...materials],[22]);
   else {
@@ -91,23 +98,29 @@ for(const x of [-39.21,-35.05]) for(let z=0;z<=86;z++)
 for(const site of houses) for(const u of [-.5,.5]) for(const v of [-.5,.5])
   assert(Math.abs(terrain(site.x+site.w*u,site.z+site.d*v)-terrain(site.x,site.z))<.01,site.name);
 assert(matches('esplanada').includes(views.findIndex(v=>v.label==='Orangery')));
-for(let j=0;j<=275;j++) {
-  const x=-29-j/10,t=Math.min(1,Math.max(0,(j-75)/130)),z=51-1.5*t*t*(3-2*t);
-  for(const offset of [-1,0,1]) assert(canStand(x,z+offset));
-  if(j) assert(Math.abs(ground(x,z)-ground(x+.1,z))<.13);
+const view=views.find(v=>v.label==='Orangery');
+assert.equal(view.yaw,-Math.PI/2);
+assert.equal(view.z,51);
+assert.equal(palm.z,51);
+for(const [,z] of esplanadeWalk) assert.equal(z,palm.z);
+for(const {z} of doors.filter(d=>d.site===palm && d.axis==='x')) assert.equal(z,palm.z);
+for(let j=0;j<=655;j++) {
+  const x=-9-j/10;
+  for(const offset of [-1,0,1]) assert(canStand(x,51+offset),'central arch at '+x);
+  if(j) assert(Math.abs(ground(x,51)-ground(x+.1,51))<.13);
 }
-for(const s of [-1,1]) {
-  for(const [x,d] of [[-53,8.05],[-50.75,5.4],[-53.73,9.47]])
-    assert(!canStand(x,49.5+s*d));
-  for(let j=0;j<40;j++) assert(canStand(-55.3,49.5+s*(7+.1*j)));
+assert.equal(orangeTubs.length,24);
+for(let i=0;i<8;i+=2) {
+  const [x,z]=orangeTubs[i];
+  assert.deepEqual(orangeTubs[i+1],[x,102-z]);
+  if(i) assert(Math.abs(orangeTubs[i-2][0]-x-5.7)<1e-5);
 }
-
-// A continuous gravel walk and two clear transverse passages.
-for(let i=0;i<=205;i++) {
-  const x=-29-i/10;
-  for(const d of [-2.2,0,2.2]) assert(canStand(x,51+d));
-  for(const z of [20.5,32,51,67,83]) assert(Math.abs(terrain(x,z)-terrain(x,51))<.001);
+for(const [x,z] of [...esplanadeUrns,...esplanadeSeats,...esplanadeYews]) assert(!canStand(x,z));
+for(const outline of frontageBeds) for(const [x,z] of outline) assert(!canStand(x,z));
+for(let j=0;j<=200;j++) {
+  const x=-30.5-j/10;
+  for(const z of [20.5,32,51,67,83]) assert(Math.abs(terrain(x,z)-(20.3+.42*j/200))<.001);
+  for(const d of [-3,0,3]) assert(canStand(x,51+d));
 }
-for(const outline of esplanadeBeds) for(const [x,z] of outline) assert(!canStand(x,z));
-for(const x of [-30,-37.64]) for(let i=0;i<=260;i++) assert(canStand(x,38+i/10));
-console.log('Orangery, esplanade, two winter galleries, four forcing houses and garden yard passed.');
+for(const x of [-30,-40.4]) for(let i=0;i<=610;i++) assert(canStand(x,20.5+i/10));
+console.log('Orangery axis, paired gardens, service yard and both glasshouse doors passed.');

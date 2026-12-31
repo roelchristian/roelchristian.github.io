@@ -244,7 +244,10 @@ function local(a,b,free,unit=.65,limit=950) {
 
 // Keep the surveyed curves, joining intersecting paths and their abutments.
 // Build the graph on the first outdoor route only. The island has no land link.
-const palmLanding=[palm.x+palm.w/2+2,palm.z];
+// Only pedestrians can cross the two sets of glass doors. The landings
+// meet the two walks immediately in front of and behind the palm house.
+const palmLanding=[palm.x+palm.w/2+3,palm.z];
+const palmPassage=[palmLanding,[palm.x-palm.w/2-2.3,palm.z]];
 let network;
 function buildRoads() {
   const nodes=[],cells=new Map();
@@ -254,15 +257,13 @@ function buildRoads() {
   });
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
-  const garden=[[gardenFlags,1.4],[[[0,7.2],[0,44]],3],[[[0,59],...avenue,[-9,342]],1.6]];
-  const front=palm.x+palm.w/2,landing=palmLanding;
+  const garden=[[gardenFlags,1.4],[[[0,7.2],[0,44]],3],[[[0,59],[0,73],...avenue,[-9,342]],1.6]];
+  garden.push([palmPassage,2],[[20.5,33.2,51,68.8,81.5].map(z=>[-40.4,z]),2]);
   for(const sign of [-1,1]) {
-    const x=sign*5.4;
-    // Keep the northern arm centred between the citrus tubs, then turn
-    // gently onto the palm-house forecourt, stopping short of its steps.
-    const arm=sign<0?[[x,51],...esplanadeWalk.map(([u,v])=>[u,v]),landing]:[[x,51],[37,50]];
-    // The gallery walks come around the backs of the benches.
-    garden.push([[landing,[front+1.2,palm.z+4*sign],[front+1.2,palm.z+9*sign]],1.6]);
+    const x=sign*5.4,z=palm.z+sign*17.8;
+    // One straight axis through the centre of the matching broderies.
+    const arm=sign<0?[[x,51],...esplanadeWalk.map(([u,v])=>[u,v]),palmLanding]:[[x,51],[37,50]];
+    garden.push([[[-40.4,z],[-55.4,z]],1.8]);
     garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[arm,2]);
   }
   for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...sideRoads,...townRoads,...stationRoads]) {
@@ -331,6 +332,10 @@ export function ridingLine(path,free) {
 }
 function byRoad(a,b,ride) {
   const free=(x,z)=>canStand(x,z,ride);
+  // Preserve a straight bearing over the full length of the northern arm,
+  // even when both endpoints fall between network survey stations.
+  if(!ride && a[1]===palm.z && b[1]===palm.z && Math.max(a[0],b[0])<=-5.4 &&
+    Math.min(a[0],b[0])>=palmPassage[1][0] && visible(a,b,free,.1)) return [a,b];
   if(distance(a,b)<30 && visible(a,b,free,.4)) return [a,b];
   const nodes=network??=buildRoads();
   function approach(p,other) {
@@ -363,6 +368,7 @@ function byRoad(a,b,ride) {
     const near=[];
     let max=Infinity;
     for(const node of nodes) {
+      if(ride && node.points===palmPassage) continue;
       const d=(node.p[0]-p[0])**2+(node.p[1]-p[1])**2;
       if(d>=max) continue;
       near.push({node,d});
@@ -371,6 +377,7 @@ function byRoad(a,b,ride) {
       if(near.length===12) max=near[11].d;
     }
     for(const {node} of near) {
+      if(distance(p,node.p)<.00001) return {node,path:[p]};
       if(visible(p,node.p,free,.18)) return {node,path:[p,node.p]};
     }
     const node=near[0].node;
@@ -400,6 +407,7 @@ function byRoad(a,b,ride) {
       return ride?ridingLine(result,free):result;
     }
     for(const [other,d] of node.edges) {
+      if(ride && other.points===palmPassage) continue;
       const width=Math.min(node.width,other.width);
       const g=best[node.id]+d*(ride && width<2.4?width<1.7?4:1.8:1);
       if(g>=best[other.id])continue;

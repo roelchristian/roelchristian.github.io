@@ -47,3 +47,20 @@ for(const inside of [false,true]) {
   assert.equal(nearDock({...boat,x,z}).label,'Island');
 }
 console.log('Doorways, stair turns, separate entrances, carriage drive and both lake crossings passed.');
+
+// The palm-house doors share the north allée's axis, including the
+// service-side exit. A mounted route must still go round the glass.
+const orangery=views.find(v=>v.label==='Orangery');
+const palmHouse=views.find(v=>v.slug==='palm-house');
+const yardWalk={x:-74.8,z:51};
+for(const [a,b] of [[orangery,palmHouse],[yardWalk,palmHouse],[orangery,yardWalk],[yardWalk,orangery]]) {
+  const path=planRoute(a,b);
+  assert.deepEqual(path.points,[[a.x,51],[b.x,51]]);
+  check(path.points,(x,z)=>canStand(x,z));
+}
+const roundGlass=planRoute({...orangery,mounted:true},yardWalk);
+check(roundGlass.points,(x,z)=>canStand(x,z,true));
+for(const z of [33.2,68.8]) {
+  const path=planRoute({x:-40.4,z},{x:-55.4,z});
+  check(path.points,(x,z)=>canStand(x,z));
+}

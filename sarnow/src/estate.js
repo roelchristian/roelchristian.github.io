@@ -145,8 +145,8 @@ function parkHeight(x,z) {
   }
   park=rise(x,z,park);
   // Rise 42 cm from the gravel apron to the palm-house forecourt.
-  if(x< -36.5 && x> -52 && z>14 && z<88) {
-    const grade=20.3+.42*clamp((-x-36.5)/13,0,1);
+  if(x< -30.5 && x> -52 && z>16 && z<88) {
+    const grade=20.3+.42*clamp((-x-30.5)/20,0,1);
     park+=(grade-park)*fall(16,20.5,z)*(1-fall(83,88,z));
   }
   // Plate XXX. Keep the sill and the swing of both leaves on the
@@ -405,7 +405,7 @@ export const views=[
   {label:'Landing',x:-8.43,z:339.88,yaw:3.29,pitch:-.37},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
-  {label:'Orangery',x:-17.5,z:51,yaw:Math.atan2(-39,1.5),pitch:.028},
+  {label:'Orangery',x:-17.5,z:51,yaw:-Math.PI/2,pitch:.028},
   {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
   {label:'Kitchen court',x:43.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},

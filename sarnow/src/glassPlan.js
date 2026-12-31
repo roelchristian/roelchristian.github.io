@@ -1,6 +1,6 @@
 // Plates XVIII and XXIII. Positive x is south, positive z west.
 // Openings, walkable margins, planting and the navigator use one survey.
-import {buildings,housesUnderGlass} from './grounds.js';
+import {buildings,housesUnderGlass,palmAxis} from './grounds.js';
 export const yardKinds=['gardener','stove','store'];
 export const houses=[];
 export const walls=[],fittings=[],doors=[];
@@ -23,7 +23,7 @@ function wall(site,axis,side,opening=0,offset=0,inside=false) {
   section(offset+opening/2,span/2);
   doors.push({site,axis,side,opening,inside,...at(offset,opening,.2)});
 }
-export const palm=house('palm','Palm house',-64.5,49.5,16,16,8.66,.36);
+export const palm=house('palm','Palm house',-64.5,palmAxis,16,16,8.66,.36);
 for(const s of [-1,1]) {
   wall(palm,'x',s,3.48);
   wall(palm,'z',s,3.4,-.5,true);
@@ -80,7 +80,7 @@ for(const [kind,x,z,w,d,h] of buildings) {
     fit(site,'shelf',0,2.27,3.31,.6);
   }
 }
-const nearby=(x,z)=>x< -53.5 && x> -102.5 && z> -8 && z<84;
+const nearby=(x,z)=>x< -53.5 && x> -102.5 && z> -8 && z<palm.z+34;
 const within=(x,z,b,r)=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.d/2+r;
 export const glassRoom=(x,z)=>nearby(x,z)?houses.find(b=>within(x,z,b,.001)):undefined;
 export function gardenBlocked(x,z,mounted) {
@@ -112,7 +112,7 @@ export function gardenRise(x,z) {
 const locationOf=key=>houses.find(s=>s.key===key);
 export const gardenViews=[
   ['palm-house','Palm house',palm.x+6.64,palm.z,-Math.PI/2,.23],
-  ['winter-gallery','Winter galleries',palm.x-.5,40.35,0,.01,'winter gallery orange trees'],
+  ['winter-gallery','Winter galleries',palm.x-.5,palm.z-9.15,0,.01,'winter gallery orange trees'],
   ['peach-house','Peach house',houses.findLast(s=>s.key==='peach').x,65,Math.PI,-.12,'peaches forcing houses'],
   ['gardener','Gardener’s house',locationOf('gardener').x-2.55,locationOf('gardener').z+1.25,-2.86,-.19],
   ['stokehouse','Stokehouse',locationOf('stove').x,locationOf('stove').z+2.8,0,-.06,'furnace boiler'],

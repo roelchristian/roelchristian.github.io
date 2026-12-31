@@ -40,7 +40,7 @@ import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {roseCorners,roseSeats} from './roseWalk.js';
-import {parterreOutline,parterreScroll,urnCentres,esplanadeBeds,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
+import {parterreOutline,parterreScroll,urnCentres,frontageBeds,orangeTubs,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
 import {gardenBeds} from './esplanadeGarden.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {bridges} from './waterways.js';
@@ -1065,22 +1065,28 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   for(const outline of forecourt) line(outline,gravel,.6,gravel);
   line(turf,hedge,.65,lawn);
   rect(-42,0,84,10,gravel);
-  line([[-36.5,12.5],[36.5,12.5],[36.5,87.5],[-36.5,87.5],[-36.5,83],
-    [-51.2,83],[-51.2,58.5],[-56.5,58.5],[-56.5,40.5],[-51.2,40.5],[-51.2,19],
-    [-36.5,19],[-36.5,12.5]],gravel,.5,gravel);
-  for(const sx of [-1,1]) for(const sz of [-1,1]) {
-    line(parterreOutline(sx,sz),hedge,.7,lawn);
-    if(detail && scale>1.25) for(const side of [-1,1])
-      line(parterreScroll(sx,sz,side),hedge,.35,hedge);
-  }
-  if(scale>.45) {
-    for(const {outline} of gardenBeds) line(outline,hedge,.7,lawn);
-    for(const outline of esplanadeBeds) line(outline,hedge,.7,lawn);
-  }
-  if(scale>2.5) {
-    for(const [x,z] of esplanadeYews) ellipse(x,z,.82,.82,hedge,ink,.4);
-    for(const [x,z] of esplanadeSeats) line([[x-1.15,z],[x+1.15,z]],ink,.52*scale);
-    for(const [x,z] of esplanadeUrns) ellipse(x,z,.62,.62,gravel,stone,.75);
+  // Avoid tracing the box embroidery when the gardens are off the sheet.
+  if(Math.abs(centre.x+10)<h/(2*scale)+50 && Math.abs(centre.z-50)<w/(2*scale)+40) {
+    line([[-36.5,12.5],[36.5,12.5],[36.5,87.5],[-36.5,87.5],[-36.5,83],
+      [-56.5,83],[-56.5,19],[-36.5,19],[-36.5,12.5]],gravel,.5,gravel);
+    for(const sx of [-1,1]) for(const sz of [-1,1]) {
+      line(parterreOutline(sx,sz),hedge,.7,lawn);
+      if(detail && scale>1.25) for(const side of [-1,1])
+        line(parterreScroll(sx,sz,side),hedge,.35,hedge);
+    }
+    if(scale>.45) {
+      for(const {outline,scrolls} of gardenBeds) {
+        line(outline,hedge,.7,lawn);
+        if(detail && scale>1.25) for(const scroll of scrolls) line(scroll,hedge,.35,hedge);
+      }
+      for(const outline of frontageBeds) line(outline,hedge,.7,lawn);
+    }
+    if(scale>2.5) {
+      for(const [x,z] of orangeTubs) ellipse(x,z,.58,.58,hedge,stone,.55);
+      for(const [x,z] of esplanadeYews) ellipse(x,z,.82,.82,hedge,ink,.4);
+      for(const [x,z] of esplanadeSeats) line([[x-1.15,z],[x+1.15,z]],ink,.52*scale);
+      for(const [x,z] of esplanadeUrns) ellipse(x,z,.62,.62,gravel,stone,.75);
+    }
   }
   if(scale>.65) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);
   if(scale>.65) ellipse(0,51,apronRadius,apronRadius,gravel,stone,.6);
