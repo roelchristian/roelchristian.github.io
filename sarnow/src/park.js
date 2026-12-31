@@ -468,7 +468,7 @@ function garden() {
 
 export function buildPark() {
   meadow(); garden(); woodland(); chapelGrounds(); buildFollies();
-  buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'));
+  buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   buildStableDetails(tree,terrain,frame);
   buildApproach((x,z,h,d,c)=>tree(x,z,h,d,c,z< -250?'pollard':'lime'),terrain);
   buildChurches(planted('lime'));

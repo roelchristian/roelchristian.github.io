@@ -33,7 +33,7 @@ import {fountainRadius,apronRadius} from './fountain.js';
 import {bridges} from './waterways.js';
 import {drawWater,drawBridges} from './mapWater.js';
 import {millBuildings} from './mill.js';
-import {farmBuildings,farmBeds} from './farmPlan.js';
+import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,fall,terrain,onIsland} from './estate.js';
 import {roadMaterial,finish,gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
@@ -69,7 +69,7 @@ const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
 const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews].map(v=>views.indexOf(v));
 export const areas={
   valley:{x:0,z:0,width:2*valleyLimit+200,height:2*valleyLimit+200,ids:[0,3,21,...outer]},
-  xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30]},
+  xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-174,z:163,width:1510,height:1500,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
@@ -112,6 +112,7 @@ export function areaTitle({x,z},span,index) {
   if(x< -380 && x>= -510 && z<=95) return 'Main park gate';
   if(x>320 && z>370) return 'Upper mill';
   if(z>285 || (z>216 && Math.abs(x)<90)) return 'Great Lake';
+  if(span<=360 && x>=101 && x<=164 && z>=-224 && z<=-170) return 'Family orchard';
   if(z< -185 && x> -90 && x<255) return 'Home farm';
   if(span<=360) {
     if(Math.hypot(x+130,z-119)<65) return 'Lake house';
@@ -652,6 +653,8 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     }
     line([[x-1.22,west],[x+1.22,west]],colours().route,Math.max(2,.68*scale));
   }
+  if(scale>.6 && Math.abs(centre.x-135)<h/(2*scale)+30 && Math.abs(centre.z+197)<w/(2*scale)+30)
+    for(const [x,z,kind] of fruitRows) ellipse(x,z,kind==='pear'?1.25:1.8,1.55,hedge,ink,.4);
   for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
   for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
     rect(x-a/2,z-b/2,a,b,house);

@@ -61,3 +61,18 @@ export const farmRoads=[
   ...cottages.map(z=>[[[257.14,z],[246,z]],1.35]),
   ...[[-210,-228],[-244,-261],[-277,-295]].map(([z,end])=>[[[246,z],[246,end]],1.35])
 ];
+
+// Four rows west of the walk and five more closely spaced rows east.
+// The two narrow ranks of pears leave light for the spreading apples.
+export const fruitRows=[];
+for(let i=0;i<9;i++) for(let j=0;j<9;j++)
+  fruitRows.push([111+i*6,j<4?-173-6.75*j:-200-5.25*(j-4),j===5||j===7?'pear':'apple']);
+farmRoads.push([[[72.5,-193],[78,-195.8],[86,-197],[167,-197],[177,-197.4],[185.3,-197.8]],1.85]);
+export const workLots=[
+  ['sort',105,-193.35,2.65,1.03],['tub',105,-192.25,.53,.53],['ladder',116.95,-191.7,1.12,1.86],
+  ['ladder',153,-212.5,1.12,1.86],['bench',136,-171.1,2.26,.65],
+  ['pump',136,-273.7,3.86,1.24],['rick',140,-267.15,4.3,3.1],
+  ['rick',134.2,-267,4.3,3.1],['cooper',74.1,-332.4,3.15,1.2],
+  ['cooper',74.1,-335,3.15,1.2]
+];
+for(const [,x,z,w,d] of workLots) farmBuildings.push([x,z,w,d]);

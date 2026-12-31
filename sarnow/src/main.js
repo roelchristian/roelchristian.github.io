@@ -687,7 +687,8 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations.obelisk=destinations.carpathians=destinations.sunrise='Belweder';
   for(const name of Object.keys(hillStops)) destinations[name]='Belweder';
   destinations.moonlight=destinations.sunset='Landing';
-  destinations['apple-trees']='Orchard fork';
+  destinations['apple-trees']=destinations['family-orchard']='Family orchard';
+  destinations['home-farm']='Home farm';
   destinations['seehaus-oval']='Lake house';
   if(Object.hasOwn(seeViews,entry)) destinations[entry]='Lake house';
   const serviceViews={

@@ -4,7 +4,8 @@ import {box,quad,tri,ring,hip,tint,surface,randomStream} from './mesh.js';
 import {terrain} from './estate.js';
 import {frame} from './buildings.js';
 import {yardLamp,gateIron,wheelwright,woodpile} from './yardDetails.js';
-import {ranges,farmBeds,orchardRails} from './farmPlan.js';
+import {register} from './exteriorDetail.js';
+import {ranges,farmBeds,orchardRails,fruitRows,workLots} from './farmPlan.js';
 
 const cream=0xe9d4ad,brick=0xb57355,wood=0x855e40,stone=0xae9d82;
 const rnd=randomStream(1896);
@@ -130,6 +131,7 @@ function range([x,z,w,d,kind]) {
         // No board joints running through the cart doors. Darken the
         // exposed ends of the weatherboards just above the stone cill.
         if(gate) continue;
+        barnBay(local,u,v,side,W/n,h);
         for(let k=1;k<12;k++) {
           const a=u+W/n*(k/12-.5), t=v+side*.013;
           const end=.49+.21*Math.abs(Math.sin(21*a));
@@ -269,7 +271,7 @@ function orchardGrass(x,z) {
   surface(0);
 }
 
-function orchard(tree) {
+function orchard(tree,pear) {
   for(const [a,b,x,z] of orchardRails) {
     const n=Math.ceil(Math.hypot(x-a,z-b)/3);
     let prev;
@@ -284,9 +286,10 @@ function orchard(tree) {
       prev=p;
     }
   }
-  for(let i=0;i<9;i++) for(let j=0;j<9;j++) {
-    const x=111+i*6.05,z=-173-j*6.05,h=5.95+rnd()*1.55;
-    tree(x,z,h,false,tint(0x668235,.89+rnd()*.23));
+  for(const [x,z,kind] of fruitRows) {
+    const h=5.95+rnd()*1.55;
+    const grow=kind==='pear'?pear:tree;
+    grow(x,z,h+(kind==='pear'?.72:0),false,tint(0x668235,.89+rnd()*.23));
     orchardGrass(x,z);
     // The whitewashed stems and their forks belong to the fruit tree
     // mesh. Preserve the survey seed for the height of the next tree.
@@ -354,13 +357,196 @@ function cottageGarden() {
   surface(0);
 }
 
-export function buildFarm(tree) {
+export function buildFarm(tree,pear=tree) {
   ranges.forEach(range);
   laundryLines();
   farmBeds.forEach(cropBed);
   cottageGarden();
   espaliers();
-  orchard(tree);
+  orchard(tree,pear);
+  farmWork();
   for(let i=0;i<6;i++) tree(173.2,-229-i*8.46,7+rnd()*2);
   for(let i=0;i<13;i++) tree(276,-202-i*10.35,7+rnd()*2);
+}
+
+// Square timber between arbitrary points, including the inclined legs
+// of the picking ladders. End grain is concealed at the joints.
+function rail(a,b,w,col) {
+  const [dx,dy,dz]=b.map((v,i)=>v-a[i]),r=Math.hypot(dx,dz)||1,n=Math.hypot(dx,dy,dz);
+  const u=[dz/r,0,-dx/r],v=[-dx*dy/r/n,r/n,-dz*dy/r/n];
+  const corner=(p,k)=>p.map((t,i)=>t+w*.5*((k%4<2?1:-1)*u[i]+(k%4===1||k%4===2?1:-1)*v[i]));
+  for(let k=0;k<4;k++) quad(corner(a,k),corner(a,k+1),corner(b,k+1),corner(b,k),col);
+}
+const iron=0x3f403b,oak=0x65462f,ash=0xad865a;
+function basket(x,y,z,r) {
+  ring(x,y,z,r*.7,.32,r,0x986b3f,12);
+  ring(x,y+.321,z,r*.91,.012,r*.9,0x493322,12);
+  register([x,y,z],1,()=>{
+    for(let i=0;i<8;i++) {
+      const h=.036*i+.038,a=r*(.74+.032*i);
+      // Wicker courses have no lid across the dark mouth.
+      for(let j=0;j<12;j++) {
+        const p=(k,t)=>[x+a*Math.cos(k*Math.PI/6),y+h+t,z+a*Math.sin(k*Math.PI/6)];
+        quad(p(j,0),p(j+1,0),p(j+1,.017),p(j,.017),j%2?0xb99058:0xc49e6a);
+      }
+    }
+  });
+  let prev;
+  for(let j=0;j<=12;j++) {
+    const t=j*Math.PI/12,p=[x+r*Math.cos(t),y+.307+r*Math.sin(t),z];
+    if(prev) rail(prev,p,.027,ash);
+    prev=p;
+  }
+}
+function farmWork() {
+  surface(61);
+  // A pair of leaves folded back against the rails at each entrance.
+  for(const x of [108,162]) for(const s of [-1,1]) {
+    const u=x+(x===108?.19:-.19),z=-197+2*s,y=terrain(x,z);
+    for(const t of [0,1.87]) box(u,y+.13,z+s*t,.085,1.13,.095,oak);
+    for(const h of [.21,.66,1.11]) box(u,y+h,z+s*.94,.074,.094,1.88,ash);
+    rail([u,y+.26,z],[u,y+1.16,z+s*1.87],.065,wood);
+    for(const h of [.24,1.14]) box(u,y+h,z+s*.22,.089,.046,.51,iron);
+    register([u,y,z],3,()=>{
+      for(let j=1;j<9;j++) box(u,y+.16,z+s*j*.208,.035,1.07,.058,wood);
+      box(x,y+1.28,z,.19,.046,.19,iron);
+    });
+  }
+  // Press bed, juice lip and staved collecting tub.
+  box(105,terrain(105,-191)+.29,-191.98,.23,.06,.65,ash);
+  const base=terrain(105,-191);
+  ring(105,base-.06,-192.25,.21,.28,.26,wood);
+  ring(105,base+.223,-192.25,.23,.006,.23,0x362b21);
+  register([105,base+1,-191],2,()=>{
+    for(let i=0;i<24;i++) {
+      const a=i*Math.PI/12;
+      box(105+.609*Math.cos(a),base+.36,-191+.609*Math.sin(a),.027,.89,.017,oak,-a);
+    }
+    for(let i=0;i<16;i++) ring(105,base+1.31+i*.069,-191,.113,.028,.099,iron,8);
+    for(const s of [-1,1]) for(const h of [.41,1.98])
+      box(105+.76*s,base+h,-191,.19,.11,.294,iron);
+  });
+  for(const [kind,x,z] of workLots) {
+    const y=terrain(x,z),rand=randomStream(Math.round(x*521-z*37));
+    surface(61);
+    if(kind==='tub') continue;
+    if(kind==='sort'||kind==='bench') {
+      const table=kind==='sort',h=table?.82:.44,w=table?2.54:2.15;
+      for(const s of [-1,1]) {
+        for(const t of [-1,1]) box(x+s*(w/2-.16),y-.17,z+t*(table?.34:.21),.105,h+.17,.1,oak);
+        box(x,y+h-.14,z+s*(table?.34:.21),w-.15,.13,.065,wood);
+        if(!table) box(x+s*.91,y+.4,z+.23,.097,.56,.085,oak);
+      }
+      if(!table) box(x,y+.74,z+.24,w,.2,.055,wood);
+      for(let i=-1;i<=1;i++) box(x,y+h,z+i*(table?.32:.19),w,.058,table?.31:.18,tint(ash,1+i*.08));
+      if(table) {
+        basket(x-.8,y+.878,z,.36);
+        basket(x+.2,y+.878,z+.04,.29);
+        basket(x+.85,y-.04,z,.31);
+        for(const s of [-1,1]) box(x,y+.875,z+s*.46,w,.095,.037,oak);
+      }
+    } else if(kind==='ladder') {
+      for(const s of [-1,1]) rail([x+s*.49,y-.08,z-.79],[x+s*.16,y+3.33,z+.1],.076,ash);
+      rail([x,y-.09,z+.88],[x+.012,y+3.25,z+.1],.082,oak);
+      for(let j=1;j<=10;j++) box(x,y+j*.303,z-.77+j*.079,1.03-j*.058,.051,.095,wood);
+      box(x,y+3.18,z+.082,.56,.09,.115,iron);
+    } else if(kind==='pump') {
+      surface(16);
+      box(x+.35,y-.16,z,3.06,.38,1.19,stone);
+      for(const s of [-1,1]) {
+        box(x+.35,y+.22,z+s*.49,3.06,.42,.19,0x978a71);
+        box(x+.35+s*1.43,y+.22,z,.19,.42,.8,stone);
+      }
+      surface(0);
+      box(x+.35,y+.22,z,2.67,.32,.78,0x485e58);
+      ring(x-1.56,y-.13,z,.27,.36,.23,iron,10);
+      ring(x-1.56,y+.23,z,.141,1.24,.122,0x345047,10);
+      for(const h of [.29,.94,1.42]) ring(x-1.56,y+h,z,.168,.072,.168,iron,10);
+      box(x-1.24,y+.94,z,.67,.097,.11,iron);
+      ring(x-.94,y+.83,z,.067,.16,.064,iron,8);
+      rail([x-1.56,y+1.52,z],[x-1.62,y+1.73,z+.29],.058,iron);
+      rail([x-1.62,y+1.73,z+.29],[x-1.62,y+1.06,z+.6],.057,iron);
+      register([x,y,z],3,()=>{
+        for(const s of [-1,1]) for(let j=-1;j<=1;j++)
+          box(x+.35+j*1.02,y+.64,z+s*.49,1.009,.047,.21,stone);
+        for(const r of [.062,.117,.18]) for(let j=0;j<16;j++) {
+          const p=(a,d)=>[x-.94+d*Math.cos(a*Math.PI/8),y+.544,z+.72*d*Math.sin(a*Math.PI/8)];
+          quad(p(j,r),p(j+1,r),p(j+1,r+.007),p(j,r+.007),0x819489);
+        }
+      });
+    } else if(kind==='rick') {
+      const h=1.46+rand()*.55;
+      surface(0);
+      hip(x,y-.22,z,3.66,2.52,h+.22,4.14,2.91,0xb69252);
+      hip(x,y+h,z,4.28,3.04,1.18,2.92,.17,0xc1a161);
+      for(const s of [-1,1]) for(const u of [-1.37,0,1.37])
+        rail([x+u,y+h+1.21,z],[x+u,y+h-.04,z+s*1.57],.039,oak);
+      // A ragged drip edge and bands of straw where the forks have cut
+      // into the stack. The fine layer adds loose stems over this thatch.
+      for(const side of [-1,1]) for(let i=0;i<32;i++) {
+        const u=x-2.11+i*.132;
+        const hem=(a,t)=>[u+a,y+h+t,z+side*(1.535-.13*t)];
+        tri(hem(0,0),hem(.15,0),hem(.055,-.08-.19*rand()),tint(0xbca066,.74+.39*rand()));
+        const f=rand(),v=z+side*(1.281+.18*f),b=y+f*h;
+        tri([x+(u-x)*.84,b,v],[x+(u-x)*.84+.19,b+.043,v],[x+(u-x)*.84+.12,b+.073,v],
+          tint(0xb79552,.7+.56*rand()));
+      }
+      register([x,y+1,z],4,()=>{
+        const rng=randomStream(Math.round(x*29));
+        for(let i=0;i<380;i++) {
+          const u=x+4.18*(rng()-.5),s=i%2?1:-1,a=rng(),v=z+s*(1.525-1.43*a),b=y+h+1.18*a;
+          if(Math.abs(u-x)>2.11-.69*a) continue;
+          tri([u,b,v],[u+.037,b,v],[u+.06*rng(),b-.22,v+s*.265],tint(0xc6a260,.66+.53*rng()));
+        }
+      });
+    } else if(kind==='cooper') {
+      for(const u of [-1,0,1]) {
+        const h=.96+rand()*.35;
+        ring(x+u,y-.09,z,.37,h*.55,.48,wood,12);
+        ring(x+u,y-.09+h*.55,z,.48,h*.55,.37,ash,12);
+        for(const f of [.07,.36,.71,1.03]) {
+          const r=.498-.2*Math.abs(f-.55);
+          ring(x+u,y-.09+h*f,z,r,.048,r,iron,12);
+        }
+      }
+    }
+  }
+  surface(0);
+}
+
+// Ventilated timber bays sit on a low masonry sill. Keep the sill in
+// individual lengths, stopping short of the threshing drives.
+function barnBay({p,block},u,v,side,width,h) {
+  const face=(a,b,d)=>p(u+a,b,v+d*side);
+  const span=width-.32;
+  surface(16);
+  block(u,.02,v+.052*side,span,.35,.16,0x9c8b70);
+  surface(61);
+  block(u,.37,v+.09*side,span,.092,.15,oak);
+  surface(0);
+  register(face(0,h/2,0),Math.hypot(width,h)/2+.35,()=>{
+    const rand=randomStream(Math.round(face(0,0,0)[0]*877+face(0,0,0)[2]*57));
+    for(const s of [-1,1]) {
+      const edge=s*(span/2-.04);
+      rail(face(edge,h-1.36,.069),face(edge-s*.99,h-.36,.069),.099,oak);
+      for(const a of [.15,.77])
+        box(...face(edge-s*a,h-1.21+a-.15,.126),.049,.045,.049,iron);
+    }
+    for(let i=1;i<13;i++) {
+      const a=span*(i/13-.5),b=.45+rand()*.13;
+      tri(face(a,b,.024),face(a+.025,b,.024),face(a+.049,b+.4+rand(),.024),0x533c2d);
+      const t=span*(rand()-.5);
+      quad(face(t,.021,.135),face(t+.011,.021,.135),face(t+.04,.366,.135),face(t+.028,.366,.135),0x705e4b);
+    }
+    for(let i=-2;i<=2;i++) {
+      const a=i*.29;
+      quad(face(a-.022,h-1.51,.06),face(a+.022,h-1.51,.06),
+           face(a+.022,h-.73,.06),face(a-.022,h-.73,.06),0x614530);
+    }
+  },()=>{
+    for(let j=-3;j<=3;j++) {
+      const a=j*span/8;
+      rail(face(a,h-.49,.109),face(a+.001,h-.13,.43),.087,wood);
+    }
+  });
 }

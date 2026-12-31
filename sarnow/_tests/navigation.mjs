@@ -39,7 +39,7 @@ console.log('Viewpoints, search, map extents and label spacing passed.');
 for(const q of ['XXIX','Plate 29','cart road']) assert.deepEqual(matches(q),areas.xxix.ids);
 assert.deepEqual(matches('stables'),[29]);
 assert.deepEqual(matches('granary'),[30]);
-assert.deepEqual(matches('orchard'),[31]);
+assert.deepEqual(matches('orchard'),[31,views.findIndex(v=>v.slug==='family-orchard')]);
 assert.deepEqual(matches('Bootshaus'),[33]);
 assert.deepEqual(matches('Seehaus'),[5]);
 assert.deepEqual(matches('altana nad jeziorem'),[32]);

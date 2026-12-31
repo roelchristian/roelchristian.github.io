@@ -245,3 +245,13 @@ for(const wing of [-1,1]) {
 }
 assert.ok(ground(...toHill(-7.42,-11))>15.5);
 console.log('Landing ramp, boarding treads, Seehalle extension and Seehaus entrances passed.');
+
+// The orchard is a through walk between the two lanes, even after
+// registering all orchard trunks, equipment and both folded gates.
+import {fruitRows,workLots} from '../src/farmPlan.js';
+assert.equal(new Set(fruitRows.map(([x,z])=>x+','+z)).size,81);
+for(const kind of ['apple','pear']) assert.ok(fruitRows.some(row=>row[2]===kind));
+for(const [x,z] of fruitRows) assert.ok(!canStand(x,z),'Missing fruit tree at '+[x,z]);
+for(const [kind,x,z] of workLots) assert.ok(!canStand(x,z),kind);
+for(let x=102;x<=166;x+=.25) for(const dz of [-.4,0,.4])
+  assert.ok(canStand(x,-197+dz,true),'Mounted access at '+[x,-197+dz]);

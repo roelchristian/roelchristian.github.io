@@ -45,6 +45,7 @@ export const placeText={
   'Lower houses':['Dolne zabudowania','Untere Häuser'],
   'Stable yard':['Dziedziniec stajenny','Stallhof'],
   'Granary':['Spichlerz','Kornspeicher'],
+  'Family orchard':['Sad rodzinny','Familienobstgarten'],
   'Orchard fork':['Rozstaje przy sadzie','Weggabelung am Obstgarten'],
   'Seehalle':['Pawilon nad jeziorem','Seehalle'],
   'Boathouse':['Przystań łodzi','Bootshaus'],
