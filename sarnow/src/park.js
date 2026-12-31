@@ -1,3 +1,4 @@
+import {buildLemberg} from './lembergWorks.js';
 import {buildVillageGrowth} from './villageGrowth.js';
 import {buildEconomyWorks} from './economyWorks.js';
 import {growthLots} from './villageGrowthPlan.js';
@@ -283,6 +284,7 @@ function meadow() {
   const bankRows=[];
   buildRegion(coords,bankRows);
   buildDistrictWorks(terrain,ground);
+  buildLemberg();
   buildDistrictFields(terrain);
   buildDistrictVillages(null,terrain);
   buildDistrictYards(terrain);

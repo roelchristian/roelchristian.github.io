@@ -1,3 +1,4 @@
+import {railNear} from './lembergLine.js';
 import {districtFieldTint} from './districtFields.js';
 import {districtClearance} from './districtLand.js';
 import {inWoods} from './forestPlan.js';
@@ -23,6 +24,11 @@ const breaks=[...new Set(lowerFields.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);
 // canopy beyond the last walkable bank and the stand overlap. Keep the
 // underlying soil dark up to the very same margins as the navigable wood.
 function hillside(x,z,y,north,south) {
+  // Keep the former distant backdrop beneath the new eastern track.
+  if(z<=-13600 && x>5300){
+    const rail=railNear(x,z);
+    if(rail&&rail.d<105)return [x,rail.y-.45,z];
+  }
   const p=[x,y,z];
   if(z>-3314 || !inWoods(x,z)) return p;
   const edge=Math.max(-12450-x,x-6800,-z-17340);
@@ -65,6 +71,7 @@ function section(e,seam) {
       if(Math.abs(e-8970)<46)for(let x=3520;x<=3620;x+=5)line.push(x);
       if(e>9300&&e<9900)line.push(3824,3880,3920,3996);
     }
+    if(far)for(let x=5600;x<end;x+=32)if(railNear(x,z))line.push(x);
     line.push(end,road);
     if(anchors)line.push(...anchors);else line.push(river);
     if(e>=3450 && e<=5140) for(const [a,b,l,r] of lowerFields)

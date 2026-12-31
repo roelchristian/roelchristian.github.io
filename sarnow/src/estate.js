@@ -1,3 +1,4 @@
+import {railNear,railWalk,railwayViews} from './lembergLine.js';
 import {groundworks,onStage,stageY} from './longPond.js';
 import {growthViews} from './villageGrowthPlan.js';
 import {worksViews} from './economyWorksPlan.js';
@@ -113,6 +114,14 @@ export function lakeMargin(x,z) {
 const survey=(x,z)=>groundworks(x,z,valleyHeight(x,z,parkHeight));
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 export function terrain(x,z) {
+  if(z< -13050){
+    const p=railNear(x,z);
+    if(p){
+      if(p.d<=105)return p.y;
+      const f=(p.d-105)/60;
+      return p.y+(districtHeight(x,z,regionHeight(x,z,0))-p.y)*f*f*(3-2*f);
+    }
+  }
   if(z<=-2660) return districtHeight(x,z,regionHeight(x,z,0));
   const h=roadGrade(x,z,survey(x,z))-cut(x,z);
   const base=z<-2244?regionHeight(x,z,h):h;
@@ -374,6 +383,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(z< -13050){const ok=railWalk(x,z);if(ok!==undefined)return ok;}
   if(onStage(x,z)) return !mounted;
   if(crossingAt(x,z))return true;
   if(medForestBlocked(x,z)||medBlocked(x,z)||northStationBlocked(x,z)||northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
@@ -517,3 +527,4 @@ for(const v of [...growthViews,...worksViews,...pastureViews]){
   views.push(v);
 }
 views.push(...medPins,...medViews,...forestViews,...luzekViews);
+views.push(...railwayViews);
