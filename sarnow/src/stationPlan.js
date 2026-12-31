@@ -128,7 +128,7 @@ for(const [x,z,w,d,h] of [[68,1,31,16,6],[-108,-4,12,12,4],[116,-2,26,14,5],[-53
 // A service building at the platform and staff quarters set back to
 // the west. The site drawing is later, the dimensions are estimates.
 export const staffHouses=[[-58,.2,21,12,2],[-58,38,24,11,3]];
-for(const [x,z,w,d] of staffHouses){solid(x,z,w,d);lot(x,z,w,d)}
+for(const [x,z,w,d] of staffHouses){lot(x,z,w,d)}
 for(const [x,z] of signals)solid(x,z,.88,.88);
 for(let x=-180;x<=180;x+=30)solid(x,-66.5,.32,.32);
 solid(-26,-54.5,8,8);

@@ -87,7 +87,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       events?.dispatchEvent(new Event('sarnowcarriagearrival'));
       return;
     }
-    if(!target.carriageStop && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
+    if(!target.carriageStop && Math.abs((target.railRise||0)-(camera.railRise||0))<.35 && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
       (!indoor || target.level===palaceLevel(camera.palaceRise))) {
       end();
       events?.dispatchEvent(new Event('routearrival'));
@@ -95,7 +95,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
     }
     if(lastMode!==mode(camera)) return start(target,route.auto);
     const dx=camera.x-origin[0],dz=camera.z-origin[1];
-    if(dx*dx+dz*dz>(indoor?.09:1)) {
+    if(!(route.auto && route.railway) && dx*dx+dz*dz>(indoor?.09:1)) {
       origin=[camera.x,camera.z];
       travelled+=Math.hypot(dx,dz);
       let best=Infinity,next=0;

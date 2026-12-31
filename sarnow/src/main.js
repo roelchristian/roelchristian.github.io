@@ -1,3 +1,4 @@
+import {railHeight} from './railFloors.js';
 import {setMarketDay} from './market.js';
 import {stationBlocked} from './stationPlan.js';
 import {walkingCamera} from './jozefWalk.js';
@@ -260,6 +261,7 @@ function go(i) {
   document.dispatchEvent(new Event('endjourney'));
   iceUntil=0;
   resetInput();
+  camera.railRise=0;
   camera.gallery=false;
   camera.belfry=false;
   camera.loft=false;
@@ -284,7 +286,7 @@ function go(i) {
     Object.assign(camera,{x,z,yaw,pitch,palaceRise,label,inPalace:true,gallery:label==='Library gallery'});
   } else Object.assign(camera,v);
   updateDoor(true);
-  camera.y=room?palaceFloor+v.palaceRise+eyeHeight(false):v.y ?? ground(v.x,v.z)+eyeHeight(camera.mounted);
+  camera.y=room?palaceFloor+v.palaceRise+eyeHeight(false):v.y ?? (railHeight(camera)??ground(v.x,v.z))+eyeHeight(camera.mounted);
   $('#location span').textContent=t(v.label);
   updateBoatAction();
   canvas.focus({preventScroll:true});
@@ -292,7 +294,7 @@ function go(i) {
 function updateDoor(refresh=false, arrival=null) {
   const {x,z}=camera;
   const garden=!survey && glassRoom(x,z);
-  const railway=z<-12650 && stationBlocked(x,z,true);
+  const railway=z<-12650 && (!!camera.railRise||stationBlocked(x,z,true));
   const footOnly=railway||palaceOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.

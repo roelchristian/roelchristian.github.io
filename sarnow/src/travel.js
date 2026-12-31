@@ -1,3 +1,4 @@
+import {railHeight,railStep} from './railFloors.js';
 import {eastLimit,southLimit,toEdge} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
@@ -61,6 +62,10 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
     const clear=(x,z)=>{
+      if(z<-12650&&!riding){
+        const ok=railStep(camera,x,z);
+        if(ok!==null)return ok;
+      }
       if(camera.service) return serviceStep(camera,x,z);
       if(camera.belfry) return onDeck(x,z);
       if(camera.loft) return onLoft(x,z);
@@ -147,7 +152,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
   if(camera.parish===family) camera.y=(camera.loft?22+loftHeight:chapelHeight(camera.x,camera.z))+eyeHeight(false);
   if(survey || camera.inChurch) return;
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
-  const height=(camera.gallery?upper:ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
+  const height=(camera.gallery?upper:railHeight(camera)??ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
   const gap=height-camera.y;
   if(Math.abs(gap)<.001 || (still && motion.mounted!==mounted)) camera.y=height;
   else camera.y+=gap*(1-Math.exp(-dt*(Math.abs(gap)>.1?10:24)));

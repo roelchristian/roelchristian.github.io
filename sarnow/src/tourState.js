@@ -1,3 +1,4 @@
+import {railSurface,railHeight} from './railFloors.js';
 import {insideBoundary} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
@@ -66,7 +67,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
-  return {x,z,yaw,pitch,label,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.time,
+  return {x,z,yaw,pitch,label,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.time,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
@@ -139,10 +140,13 @@ export function resumePosition(saved) {
     if(!inNave(x,z,parish)) return;
     y=churchFloor(parish,x,z,terrain)+eyeHeight(false);
   } else {
-    if(!canStand(x,z,riding)) return;
-    y=ground(x,z)+eyeHeight(riding);
+    if(saved.railRise){
+      const h=railSurface(x,z,saved.railRise);
+      if(riding||!Number.isFinite(saved.railRise)||typeof h!=='number'||Math.abs(h-saved.railRise)>.01)return;
+    }else if(!canStand(x,z,riding)) return;
+    y=(railHeight(saved)??ground(x,z))+eyeHeight(riding);
   }
-  const camera={service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
+  const camera={railRise:saved.railRise||0,service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
   if(saved.stairTime!=null) {
     if(!Number.isFinite(saved.stairTime) || saved.stairTime<0) return;
     if(parish===latin) {

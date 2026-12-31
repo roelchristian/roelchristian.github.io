@@ -4,7 +4,7 @@ import {strap} from './carriageView.js';
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
 import {covers,squab} from "./upholstery.js";
-import {X,Y,Z,depthScale,staffHouses,stationRails,signals,oilCars,rail,consist,engine,stationTrees,fittings,walls,lamps,benches,columns,sheds,stationRoads} from './stationPlan.js';
+import {X,Y,Z,depthScale,stationRails,signals,oilCars,rail,consist,engine,stationTrees,fittings,walls,lamps,benches,columns,sheds,stationRoads} from './stationPlan.js';
 
 const iron=0x282e30,steel=0x777976,red=0x87342a,green=0x2c4940,cream=0xe9daba,
   plaster=0xd8b07c,slate=0x465258,oak=0x563829,wood=0x91613d,gold=0xba8d47,glass=0x405460;
@@ -43,11 +43,10 @@ function portal(x,z,w){
   hallBox(x,2.91,z,w,.14,.29,oak);
   for(const a of [-.25,0,.25])hallBox(x+w*a,3.02,z,.066,.72,.094,wood);
 }
-function sash(x,y,z,h,upper){
+function sash(x,y,z,h){
   surface(56);
   // The lower panes in occupied rooms remain clear through the wall.
-  if(upper)hallBox(x,y,z,1.52,h,.066,glass);
-  else hallBox(x,y+h-.59,z,1.52,.59,.06,glass);
+  hallBox(x,y+h-.59,z,1.52,.59,.06,glass);
   surface(25);
   for(const t of [-.742,0,.742])hallBox(x+t,y,z,.077,h,.155,oak);
   hallBox(x,y+h-.61,z,1.54,.087,.17,oak);
@@ -111,18 +110,39 @@ function stationFacade(){
   for(const s of sides){
     // Two taller service blocks flank the long, low public rooms.
     const u=s*19.1;
-    surface(30);hallBox(u,5.47,0,10.18,4.04,15.4,limewash);
+    // Load-bearing inner return conceals the end of the hall roof.
+    // The other three elevations have real reveals around the open sashes.
+    surface(30);b(s*14.34,5.47,0,.66,4.04,12.32,limewash);
+    for(const t of sides){
+      const z=t*5.98;
+      b(u,5.47,z,10.18,.84,.36,limewash);
+      b(u,8.59,z,10.18,.92,.36,limewash);
+      for(const [a,w] of [[14.625,1.23],[17.55,1.58],[20.65,1.58],[23.575,1.23]])
+        b(s*a,6.31,z,w,2.28,.36,limewash);
+    }
+    const end=(z,y,h,d)=>b(24*s,y,z,.38,h,d,limewash);
+    end(1.165,5.47,.84,9.27);
+    end(-5.445,5.47,.84,.71);
+    end(0,8.59,.92,11.6);
+    for(const [a,d] of [[-5.445,.71],[-2.837,1.266],[0,1.544],[2.884,1.36],[5.398,.804]])
+      end(a,6.31,2.28,d);
+    end(-4.28,7.99,.60,1.62);
+    surface(25);
+    for(const t of sides)b(24*s,5.50,-4.28+t*.81,.49,2.5,.11,oak);
+    b(24*s,7.93,-4.28,.49,.12,1.77,oak);
     surface(16);hallBox(u,9.51,0,10.75,.31,15.99,cream);
     gable(u,5.61,9.82,2.96,16.85);
     for(const t of sides){
       surface(16);
       for(const x of [14.15,23.84])hallBox(s*x,5.47,t*7.68,.43,4.06,.34,cream);
-      for(const x of [16,19.1,22.2])sash(s*x,6.31,t*7.71,2.28,true);
+      for(const x of [16,19.1,22.2])sash(s*x,6.31,t*7.71,2.28);
       surface(30);hallBox(u,5.42,t*7.74,10.13,.092,.152,ashlar);
       // Narrow service windows on the short returns of the pavilions.
       for(const v of [1.86,5.35]){
         const z=t*v;
-        surface(56);hallBox(s*24.205,6.31,z,.055,2.28,1.79,glass);
+        if(t<0&&v===5.35)continue; // staff entrance
+        surface(56);hallBox(s*24.205,7.91,z,.055,.68,1.79,glass);
+        surface(25);for(const a of [-.88,.88])hallBox(s*24.205,6.31,z+a,.08,2.28,.08,oak);
         surface(25);hallBox(s*24.24,6.31,z,.105,2.28,.084,oak);
         hallBox(s*24.24,7.83,z,.105,.089,1.81,oak);
         surface(16);
@@ -137,7 +157,7 @@ function stationFacade(){
     surface(16);hallBox(s*9.42,7.16,.91,.611,2.14,.68,0x975c42);
     hallBox(s*9.42,9.24,.91,.763,.17,.87,cream);
     portal(0,s*7.5,3.2);portal(12.35,s*7.5,2.1);
-    for(const x of bayAxes)sash(x,1.07,s*7.5,2.49,false);
+    for(const x of bayAxes)sash(x,1.07,s*7.5,2.49);
     surface(16);
     for(const x of [-23.84,-14.15,14.15,23.84]){
       hallBox(x,.65,s*7.5,.46,4.45,.74,cream);
@@ -444,7 +464,7 @@ function train(){
   }
 }
 export function buildStation(){
-  forecourt();yard();hall();canopy();lines();train();
+  staffRooms(false);forecourt();yard();hall();canopy();lines();train();
   rooms();goods();
   for(const [x,z,h] of stationTrees)estateTree(x,terrain(x,z),z,h,h*.023,'lime');
   surface(0);
@@ -457,7 +477,7 @@ export function stationDetail(i){
     surface(0);return;
   }
   if(i!==134)return;
-  joinery();facadeTrim();
+  staffRooms(true);joinery();facadeTrim();
   trainTrim();
   // Stanchions, handrails, smokebox latch, coupling and vacuum pipes.
   surface(18);
@@ -1319,39 +1339,6 @@ function stationInteriorDetail(){
 // Northern service pair. The smaller block faces the platform, the
 // deeper forecourt separates it from the three-storey staff lodging.
 function forecourt(){
-  for(const [x,z,w,d,n] of staffHouses){
-    const h=.62+n*3.61;
-    surface(30);b(x,0,z,w,h,d,n===2?0xd2ac81:0xcdb693);
-    surface(16);b(x,0,z,w+.18,.65,d+.18,ashlar);
-    for(let k=1;k<=n;k++)b(x,.39+k*3.61,z,w+.43,.23,d+.43,cream);
-    surface(42);roof(x,h,z,w+1.28,d+1.18,3.17,w-3,.13,tile);
-    for(const t of sides){
-      surface(16);
-      b(x+t*w*.26,h+2,z,.82,2.09,.87,0x89523b);
-      b(x+t*w*.26,h+4,z,1.01,.19,1.08,cream);
-      for(let k=0;k<n;k++)for(let i=-3;i<=3;i++){
-        const a=x+i*w/8,y=1.27+k*3.61,v=z+t*d/2;
-        if(!k&&!i){
-          surface(25);b(a,.03,v,1.89,3.11,.15,oak);
-          b(a,.24,v+.09*t,.068,2.8,.046,wood);
-          b(a,2.76,v+.09*t,1.67,.36,.04,glass);
-          continue;
-        }
-        surface(56);b(a,y,v,1.28,1.93,.12,glass);
-        surface(25);b(a,y,v,.065,1.93,.18,cream);
-        b(a,y+1.31,v,1.31,.065,.19,cream);
-        surface(16);b(a,y-.11,v,1.53,.12,.45,cream);
-        b(a,y+1.93,v,1.55,.15,.38,cream);
-      }
-      for(let k=0;k<n;k++)for(const j of [-1,0,1]){
-        const u=x+t*w/2,v=z+j*3.1,y=1.27+k*3.61;
-        surface(56);b(u,y,v,.12,1.93,1.27,glass);
-        surface(25);b(u,y,v,.17,1.93,.066,cream);
-        b(u,y+1.31,v,.17,.062,1.3,cream);
-        surface(16);b(u,y-.11,v,.41,.12,1.54,cream);
-      }
-    }
-  }
   // Stone margin and a shallow gutter between the cab rank and pavement.
   surface(16);
   b(0,.021,9.17,49,.048,6.35,0xb6a38c);
@@ -1359,5 +1346,48 @@ function forecourt(){
     b(side*13.69,.065,12.27,21.6,.049,.26,ashlar);
     b(side*13.69,.025,12.59,21.6,.012,.33,0x766656);
     for(let k=0;k<15;k++)b(side*(3.15+1.45*k),.115,12.27,.019,.003,.24,0x66584b);
+  }
+}
+
+import {render as pavilionRooms} from './pavilions.js';
+import {render as serviceRooms} from './railService.js';
+import {render as familyRooms} from './railLodging.js';
+import {flights as staffFlights} from './railFloors.js';
+function staffRooms(detail){
+  pavilionRooms(detail);serviceRooms(detail);familyRooms(detail);
+  if(detail)return;
+  for(const {x,w,a,b:end,lo,hi,outside} of staffFlights){
+    const n=Math.round((hi-lo)/.18),dz=(end-a)/n,dy=(hi-lo)/n;
+    surface(25);
+    for(let i=0;i<n;i++){
+      b(x,lo+i*dy,a+(i+.5)*dz,w,dy,Math.abs(dz)+.002,oak);
+      b(x,lo+(i+1)*dy-.042,a+i*dz,w+.04,.043,.076,wood);
+    }
+    for(const side of sides){
+      const u=x+side*(w/2-.048);
+      surface(25);
+      strap(p(u,lo+.01,a),p(u,hi+.01,end),.17,oak);
+      strap(p(u,lo+1,a),p(u,hi+1,end),.092,oak);
+      surface(18);
+      for(let i=0;i<=n;i+=2)b(u,lo+i*dy,a+i*dz,.048,1,.048,iron);
+      if(outside)for(const j of [.33,.66,1])b(u,0,a+j*(end-a),.135,j*hi,.135,iron);
+    }
+    if(outside){
+      const s=Math.sign(x);
+      surface(25);b(s*25.22,hi-.18,-4.3,2.28,.18,1.8,oak);
+      surface(18);
+      b(s*26.31,hi,-5.15,.09,1,.09,iron);
+      b(s*26.31,hi+.94,-4.3,.08,.08,1.8,iron);
+      b(s*25.22,hi+.94,-5.15,2.22,.08,.08,iron);
+      for(let j=1;j<=6;j++)b(s*(24+j*.33),hi,-5.15,.05,.94,.05,iron);
+    }else{
+      surface(25);b(x,hi+.94,a,w,.08,.08,oak);
+      for(const s of sides)b(x+s*(w/2-.05),hi,a,.09,.95,.09,oak);
+      for(const s of sides){
+        const u=x+s*(w/2-.042);
+        b(u,hi+.94,(a+end)/2,.075,.08,Math.abs(end-a),oak);
+        for(let j=1;j<12;j++)b(u,hi,a+(end-a)*j/12,.047,.94,.047,oak);
+      }
+    }
   }
 }

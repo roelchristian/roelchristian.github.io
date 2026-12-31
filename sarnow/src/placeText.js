@@ -1,6 +1,13 @@
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
 export const placeText={
+"Stationmaster’s flat":["Mieszkanie zawiadowcy","Wohnung des Stationsvorstands"],
+"Deputy stationmaster’s flat":["Mieszkanie zastępcy zawiadowcy","Wohnung des Stellvertreters"],
+"Railway service building":["Budynek służbowy kolei","Bahndienstgebäude"],
+"Railway accounts office":["Rachuba kolejowa","Rechnungsbüro der Bahn"],
+"Railway staff quarters":["Dom kolejowy","Eisenbahnerhaus"],
+"Officials’ flats":["Mieszkania urzędników","Beamtenwohnungen"],
+"Railway families":["Rodziny kolejarzy","Eisenbahnerfamilien"],
   'Drohobycz':['Drohobycz','Drohobycz'],
   'St Bartholomew':['Kościół św. Bartłomieja','St. Bartholomäus'],
   'Great Synagogue':['Wielka Synagoga','Große Synagoge'],

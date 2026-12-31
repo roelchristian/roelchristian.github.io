@@ -1,3 +1,4 @@
+import {railViews,railSurface} from './railFloors.js';
 import {marketBlocked} from './market.js';
 import {townViews,townBlocked} from './drohobyczPlan.js';
 import {stationViews,stationBlocked,trainFloor} from './stationPlan.js';
@@ -308,6 +309,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(z<-12650 && railSurface(x,z,0,mounted,true)===false)return false;
   if(z<-12650 && stationBlocked(x,z,mounted))return false;
   if(z<-9900 && z>=-12650 && townBlocked(x,z,mounted))return false;
   if(z<-4800 && z>-10100 && eastBlocked(x,z,mounted))return false;
@@ -420,5 +422,5 @@ export const views=[
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
-  ...lowerViews,...eastViews,...townViews,...stationViews
+  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews
 ];

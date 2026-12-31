@@ -1,3 +1,4 @@
+import {flights as railFlights,railSurface,railPlan,activeFlight} from './railFloors.js';
 import {townRoads} from './drohobyczPlan.js';
 import {stationRoads,platformExit,X as sx,Z as sz} from './stationPlan.js';
 import {sideRoads} from './liszniaPlan.js';
@@ -395,6 +396,46 @@ function stationPassage([x,z]){
   if(visible([x,z],at(0,0),canStand,.08))return [at(0,0)];
   return null;
 }
+// Build a route out to the street, retaining the storey at each landing.
+// Flat searches cannot cross an open stairwell. Only the flight itself
+// links successive floors.
+function staffPath(p){
+  let rise=p.railRise||0;
+  const x=p.x-sx,z=p.z-sz;
+  if(x< -71||x>27||z< -7||z>44)return;
+  const floor=railPlan(x,z,rise),stair=activeFlight(x,z,rise);
+  if(!floor&&!stair&&!rise)return;
+  const path=[point(p)],at=(u,v)=>[sx+u,sz+v];
+  function across(u,v){
+    const free=(a,b)=>typeof railSurface(a,b,rise,false,true)==='number';
+    const run=local(path.at(-1),at(u,v),free,.18,6000);
+    if(!run.length)return false;
+    path.push(...run.slice(1));
+    return true;
+  }
+  function descend(f){
+    path.push(at(f.x,f.a+Math.sign(f.a-f.b)*.72));
+    rise=f.lo;
+  }
+  if(stair)descend(stair);
+  if(x> -40){
+    const f=railFlights[x<0?0:1];
+    if(!stair){
+      if(!across(f.x,-4.28))return [];
+      descend(f);
+    }
+  }else{
+    const service=z<20;
+    for(const f of service?[railFlights[2]]:[railFlights[4],railFlights[3]]){
+      if(rise<f.hi-.1)continue;
+      if(!across(f.x,f.b+Math.sign(f.b-f.a)*.72))return [];
+      descend(f);
+    }
+    if(!across(-58,service?5.5:33.15))return [];
+    path.push(at(-58,service?7.6:31.3));
+  }
+  return path;
+}
 function leg(camera,target) {
   const a=point(camera),b=point(target);
   const door=target.inPalace && !target.palaceRise && cellarEntry(b)?sideDoor:
@@ -414,6 +455,22 @@ function leg(camera,target) {
     const path=byRoad(a,door===front?[0,-29.8]:door===sideDoor?[45,-13.79]:[0,7.2],ride);
     if(path.length)path.push(door);
     return {via:'entrance',points:path};
+  }
+  const staffOut=staffPath(camera),staffIn=staffPath(target);
+  if(staffOut||staffIn){
+    if(staffOut?.length===0||staffIn?.length===0)return {points:[]};
+    const first=staffOut||[a],last=staffIn||[b];
+    // A shared landing shortens transfers within one house.
+    if(staffOut&&staffIn&&distance(first.at(-1),last.at(-1))<.01){
+      while(first.length>1&&last.length>1&&distance(first.at(-2),last.at(-2))<.01){
+        first.pop();last.pop();
+      }
+      return {points:first.concat(last.reverse().slice(1)),railway:true};
+    }
+    const outside=([x,z])=>({x,z});
+    const middle=leg(staffOut?outside(first.at(-1)):camera,staffIn?outside(last.at(-1)):target);
+    if(!middle.points.length)return middle;
+    return {...middle,railway:true,points:[...first.slice(0,-1),...middle.points,...last.reverse().slice(1)]};
   }
   const leave=stationPassage(a),enter=stationPassage(b);
   if(leave&&enter&&visible(a,b,canStand,.08))return {points:[a,b]};
@@ -448,6 +505,6 @@ function leg(camera,target) {
   return {points:byRoad(a,b,ride)};
 }
 export function planRoute(camera,target) {
-  const {points,via=null}=leg(camera,target);
-  return {target,points,via:points.length?via:'bearing',mode:camera.boat?'boat':camera.mounted?'ride':'walk'};
+  const {points,via=null,railway}=leg(camera,target);
+  return {target,points,railway,via:points.length?via:'bearing',mode:camera.boat?'boat':camera.mounted?'ride':'walk'};
 }

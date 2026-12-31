@@ -1,3 +1,4 @@
+import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
 import {carriagePoint} from './carriage.js';
 import {northernField} from './landUse.js';
@@ -76,7 +77,7 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews].map(v=>views.indexOf(v));
+const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews].map(v=>views.indexOf(v));
 export const areas={
   valley:{x:(southLimit-valleyLimit)/2,z:(valleyLimit-eastLimit)/2,width:valleyLimit+eastLimit+200,height:southLimit+valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
@@ -153,7 +154,8 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function nearest(point) {
   let best=0,closest=Infinity;
   for(let i=0;i<views.length;i++) {
-    const d=(point.x-views[i].x)**2+(point.z-views[i].z)**2;
+    const vertical=(point.railRise||0)-(views[i].railRise||0);
+    const d=(point.x-views[i].x)**2+(point.z-views[i].z)**2+vertical**2*16;
     if(d<closest) {closest=d;best=i;}
   }
   return best;
@@ -521,7 +523,7 @@ function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
   // The only boats on the paper are moored. Rowing changes the position
   // arrow, but only boarding or mooring changes the berths and hulls.
   const landing=mooring(camera.boats?.[0]),shed=mooring(camera.boats?.[1]);
-  const room=camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):'';
+  const room=camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):Math.round((camera.railRise||0)/1.8);
   // For a turning crop reserve its diagonal, leaving room to cross
   // several junctions without rebuilding the paper on every yaw change.
   const extent=cache.rotating?Math.SQRT2:1;
@@ -853,6 +855,17 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
           if(scale>2.6){
             rect(stationX-24,stationZ-6,48,12,paper);
             for(const [x,z,a,b] of roomPlan)rect(stationX+x-a/2,stationZ+z-b/2,a,b,wall,wall);
+            for(const f of railPlans){
+              const [u,v,w,d]=f.bounds;
+              if(f.level && (Math.abs(camera.railRise-f.y)>1.8||!camera.railRise))continue;
+              rect(stationX+u-w/2,stationZ+v-d/2,w,d,paper);
+              for(const [x,z,a,b] of f.blocks)rect(stationX+x-a/2,stationZ+z-b/2,a,b,wall,wall);
+            }
+            for(const {x,a,b,w,lo,hi} of flights){
+              if((camera.railRise||0)<lo-.3||(camera.railRise||0)>hi+.3)continue;
+              rect(stationX+x-w/2,stationZ+Math.min(a,b),w,Math.abs(a-b),gravel);
+              for(let j=0;j<=9;j++)rect(stationX+x-w/2,stationZ+a+(b-a)*j/9,w,.08,wall);
+            }
           }
           if(scale>.18)for(const [x,z] of stationTrees)ellipse(x,z,3,3,wood,wood,.4);
         }
@@ -1181,7 +1194,7 @@ export function estateMap(camera,go,resetInput,depart) {
   // Ease out far enough to see the approaching edge. A visitor's manual
   // zoom always takes precedence over the automatic framing.
   function miniSpan() {
-    return manualSpan??travelSpan(camera,lastSurvey,null);
+    return manualSpan??(camera.railRise?26:travelSpan(camera,lastSurvey,null));
   }
   const compass=mini.querySelector('span');
   function setSpan(span) {
@@ -1492,7 +1505,7 @@ export function estateMap(camera,go,resetInput,depart) {
       if(q && v.inPalace) row.textContent+=' · '+t(v.floor);
       row.setAttribute('aria-current',v.inPalace?
         i===here:
-        !camera.inPalace && distance(camera,v)<4);
+        !camera.inPalace && distance(camera,v)<4 && Math.abs((camera.railRise||0)-(v.railRise||0))<.35);
       list.append(row);
     }
     if(!ids.length) {
@@ -1619,7 +1632,7 @@ export function estateMap(camera,go,resetInput,depart) {
       pin.hidden=true;
       if(x<0||y<0||x>w||y>h) return;
       if(floor && x>=floor[0] && x<=floor[2] && y>=floor[1] && y<=floor[3]) return;
-      const isHere=distance(camera,view)<4;
+      const isHere=distance(camera,view)<4 && Math.abs((camera.railRise||0)-(view.railRise||0))<.35;
       dots.push({x,y,i});
       const nearArrow=Math.hypot(a-u,b-v)<14;
       if(!nearArrow) {
@@ -1820,7 +1833,7 @@ export function estateMap(camera,go,resetInput,depart) {
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
     const {mapSize,mapOrientation='auto'}=document.body.dataset;
-    const key=[marketMask,mapSize,mapOrientation,camera.mapRevision,camera.carriage?.target,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
+    const key=[marketMask,mapSize,mapOrientation,camera.mapRevision,camera.railRise,camera.carriage?.target,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
