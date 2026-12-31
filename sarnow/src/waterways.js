@@ -81,6 +81,10 @@ export function deck(x,z) {
       if(end<.6 && across<w/2) return level+(end<0?.73:.665);
       continue;
     }
+    // Give the broad stone caps and splayed wing walls a physical edge.
+    if(bridge===bridges[0] && along<7.76 && across>=1.60 && across<2.39 &&
+       (Math.abs(along-3.75)<.38 || along>7.12)) return false;
+    if(bridge===bridges[0] && along>=7.76 && along<10 && across>1.88 && across<2.66) return false;
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
     if(rampedBridges.has(bridge) && along<=10 && across<w/2) {
       if(bridge===bridges[0]) return westGrade(along);

@@ -27,9 +27,17 @@ export function woodCrossing(beam,point,east) {
     const p=(s,t,h=0)=>point(s,t,grade(s)+h);
     quad(p(a,-2.075),p(a,2.075),p(b,2.075),p(b,-2.075),
       tint(east?0x936a48:0x987859,.87+.23*rand()));
-    for(const t of [-2.075,2.075])
-      quad(p(a,t),p(b,t),p(b,t,-.18),p(a,t,-.18),oak);
+
   }
+  // Fascias are continuous oak. Sample the camber every four planks
+  // and run one piece down each straight abutment.
+  const fascia=(a,b)=>{
+    for(const t of [-2.075,2.075])
+      quad(point(a,t,grade(a)),point(b,t,grade(b)),point(b,t,grade(b)-.18),point(a,t,grade(a)-.18),oak);
+  };
+  for(let i=-26;i<26;i+=4) fascia(i*.3,(i+4)*.3);
+  fascia(-10,-7.8);
+  fascia(7.8,10);
   for(let i=-26;i<26;i++) plank(i*.3,(i+1)*.3);
   for(let i=-3;i<3;i++) {
     const a=i*2.6,b=a+2.6;
@@ -37,7 +45,11 @@ export function woodCrossing(beam,point,east) {
     quad(under(a,-2.075),under(b,-2.075),under(b,2.075),under(a,2.075),oak);
   }
   for(const side of [-1,1]) {
-    for(let i=0;i<8;i++) plank(side*(7.8+i*.275),side*(7.8+(i+1)*.275));
+    for(let i=0;i<8;i++) {
+      const a=7.8+i*.275,b=a+.275;
+      if(side<0) plank(-b,-a);
+      else plank(a,b);
+    }
     const t=side*1.965;
     for(let k=-3;k<=3;k++) {
       const s=k*2.5,h=grade(s),terminal=Math.abs(k)===3;

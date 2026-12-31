@@ -128,7 +128,15 @@ function underplant(){
       sward(a,y,b,.39);
       flowers(a,y,b,.67+random()*.39,j%2?2:0);
       sedgeWind(74,y);
-      for(let k=0;k<5;k++)foldedLeaf([a,y-.035,b],k*1.31,.29,.053,.92+random());
+      // A flag leaf is only three centimetres wide. Two tapered faces
+      // retain the bend without a separate raised rib on every blade.
+      for(let k=0;k<5;k++){
+        const u=Math.cos(k*1.31),v=Math.sin(k*1.31),h=.29*(.92+random());
+        const l=[a+.13*u-.017*v,y+.57*h,b+.13*v+.017*u];
+        const r=[a+.13*u+.017*v,y+.57*h,b+.13*v-.017*u];
+        tri([a,y-.035,b],l,r,0x526638);
+        tri(l,[a+.29*u,y+h,b+.29*v],r,0x788648);
+      }
       if(j%3)continue;
       const p=[a,y+.63,b];
       tri([a-.014,y,b],[a+.014,y,b],p,0x607636);
@@ -171,7 +179,7 @@ export function crossingGardens(){
   for(const [x,z,h,kind] of [
     [-341,339,20,'lime'],[-332,336,18,'lime'],[-319,345,12,'willow'],[-349,358,10,'willow'],
     [-337,325,3,'elder'],[-351,372,2,'dogwood'],[379,539,13,'birch'],[392,543,11,'birch'],[376,548,23,'beech'],[393,558,21,'beech'],
-    [396,537,11,'alder'],[382,534,10,'willow'],[414,546,12,'alder'],[412,522,15,'beech'],
+    [394,539.5,11,'alder'],[382,534,10,'willow'],[414,546,12,'alder'],[412,522,15,'beech'],
     [-124,719,13,'alder'],[-121,734,8,'pollard'],[-105,713,10,'alder'],[-96,736,13,'alder'],
     [-96,718,3,'hazel'],[-119,713,2,'dogwood']
   ]){

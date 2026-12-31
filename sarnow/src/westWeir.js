@@ -22,8 +22,9 @@ export function westWeir(beam,p) {
       const t=2.075*side,h=onSpan ? .115 : 0;
       surface(16);
       band(t,-.16,t,h,0xa99a81);
-      band(t,h,t-.16*side,h,tint(0xd3c3a6,.94+.07*rand()));
-      if(!onSpan) continue;
+      const cap=tint(0xd3c3a6,.94+.07*rand());
+      if(!onSpan) continue; // No coplanar kerb over the gravel ramp.
+      band(t,h,t-.16*side,h,cap);
       band(t-.16*side,h,t-.16*side,0,stone);
       surface(0);
       for(const y of [.235,1.04]) {
