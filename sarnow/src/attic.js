@@ -1,3 +1,4 @@
+import {loom} from './looms.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface,tint} from './mesh.js';
 import {atticPlan,fittings} from './atticPlan.js';
@@ -343,8 +344,9 @@ function furnish([kind,e,s,w,d,k],index) {
       const a=w/2-.045;
       for(let i=0;i<12;i++){
         const band=(x,u,r,col)=>quad(at(x,i,r),at(x,i+1,r),at(u,i+1,r),at(u,i,r),col);
-        use(148);band(-a,a,.17,c);
+        use(loom.wilton);band(-a,a,.17,c);
         for(const side of [-1,1]) {
+          use(loom.braid);
           band(side*(a-.105),side*(a-.067),.172,0xc39b64);
           band(side*.78,side*.803,.174,linen);
           quad(at(side*a,i,.17),at(side*a,i+1,.17),at(side*a,i+1,.04),at(side*a,i,.04),tint(c,1.31));

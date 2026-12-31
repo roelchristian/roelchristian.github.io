@@ -1,3 +1,4 @@
+import {loom} from '../src/looms.js';
 import {covers} from '../src/upholstery.js';
 import assert from 'node:assert/strict';
 import {firstPlan,firstRooms} from '../src/palaceFirst.js';
@@ -81,7 +82,7 @@ for(const build of [buildGreatSaloon,buildUpperHall,buildCentralRooms,buildMainP
     const {xyz,bytes}=data;
     for(let i=0;i<data.count;i++) {
       const material=bytes[20*i+19];
-      if(material===122 && xyz[5*i+1]>22+storey+1.3 && xyz[5*i]>9.5) hanging++;
+      if(material===loom.verdure && xyz[5*i+1]>22+storey+1.3 && xyz[5*i]>9.5) hanging++;
       if(material===covers.wool || material===covers.wool+1) upholstery++;
     }
     assert(hanging>0 && upholstery>0);

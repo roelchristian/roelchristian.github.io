@@ -42,8 +42,8 @@ export function suite(upper) {
     lights.push([e,s]);
     detail(e,s,'S',f=>pendant(f,upper?5.6:4.95,large));
   }
-  function rug(e,s,w,d,col,medallion=false) {
-    detail(e,s,'S',f=>carpet(f,w,d,col,medallion));
+  function rug(e,s,w,d,col,medallion=false,kind) {
+    detail(e,s,'S',f=>carpet(f,w,d,col,medallion,kind));
   }
   return {furniture,lights,place,detail,lamp,rug,build(){for(const draw of fixtures) draw();surface(0);}};
 }

@@ -1,3 +1,4 @@
+import {drop,binding} from './looms.js';
 import {seat,readersTools,instrumentTray,scroll,prismLamp,dispatch,lathe} from './libraryCraft.js';
 import {glaze as ceramic,glass} from './jozefLight.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -607,20 +608,10 @@ function curtains(s,mapRoom) {
   for(const side of sides) {
     B(side*1.2,.01,4.4,.086,.083,.083,brass);
     B(side*1.04,-.116,4.392,.059,.294,.074,oak);
-    const levels=[[.11,.81,.54],[.145,.81,.54],[1.53,.955,.21],
-      [1.619,.955,.21],[2.68,.88,.455],[4.326,.791,.605],[4.406,.791,.605]];
-    const fold=(k,j)=>{
-      const [h,x,w]=levels[k], t=j/24;
-      return p(side*(x+(t-.5)*w),.106+.056*Math.cos(j*TAU/4)*w/.55,
-        h+(k===0?.017*Math.sin(t*TAU*3):0));
-    };
-    for(let j=0;j<24;j++) for(let k=0;k<levels.length-1;k++) {
-      const tape=k===2 || !j || !k || k===5;
-      material(tape?122:123);
-      const silk=mapRoom?0x716353:0x36554f;
-      quad(fold(k,j),fold(k,j+1),fold(k+1,j+1),fold(k+1,j),
-        tint(tape?0xaa9470:silk,.78+.22*Math.cos((j+.5)*TAU/4)));
-    }
+    drop(p,material,side,.106,[[.11,.81,.54,.052],[.305,.823,.479,.051],
+      [1.57,.955,.21,.019],[2.68,.88,.455,.048],[4.406,.791,.605,.056]],
+      mapRoom?0x716353:0x36554f,mapRoom?'rep':'velvet',0xaa9470,20);
+    B(side*.955,.144,1.53,.224,.053,.062,0xaa9470);
     material(69);
     B(side*.862,.175,1.295,.018,.018,.29,brass);
     material(122);
@@ -867,6 +858,7 @@ function fittings() {
 
 function rug(e,s,w,d) {
   const {p}=frame(e,s);
+  binding(p,material,w,d,0x724538,false,.011);
   rect(p(-w/2,-d/2,.011),p(w/2,-d/2,.011),p(w/2,d/2,.011),p(-w/2,d/2,.011),101);
   const rand=randomStream(614);
   material(122);

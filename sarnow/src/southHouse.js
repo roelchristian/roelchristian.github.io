@@ -313,8 +313,8 @@ school.lamp(17.08,38.97);
 
 
 // Retiring room. The screen separates the basin from the close stool.
-household.place(10.9,6.49,'S',1.22,.58,'wash',dark);
-household.place(10.9,6.2,'S',.89,.065,'mirror');
+household.place(11.07,6.49,'S',.811,.58,'wash',dark);
+household.place(11.07,6.2,'S',.78,.065,'mirror');
 household.place(10.29,8.56,'E',.77,.72,({B,R,use},w,d)=>{
   B(0,0,0,w,d,.09,dark);
   B(0,0,.09,w-.06,d-.06,.36,oak);
@@ -340,9 +340,9 @@ household.detail(4.91,29.36,'W',f=>{
   for(let i=0;i<7;i++) f.B(i*.11-.49,.17,.814,.043,.164,.018,dark);
 });
 household.place(6.22,29.49,'E',1.86,.64,'press',oak);
-household.place(6.94,33.36,'N',1.99,.7,'chest',oak);
-household.detail(6.94,33.36,'N',({B,use})=>{
-  use(0);
+household.place(6.84,33.36,'N',1.74,.7,'chest',oak);
+household.detail(6.84,33.36,'N',({B,use})=>{
+  use(150);
   for(const [x,n] of [[-.57,5],[0,3],[.57,4]]) for(let i=0;i<n;i++){
     const z=.01*Math.sin(i*8+x);
     B(x,z,.95+i*.052,.51,.46,.052,i%2?chalk:0xebe1c7);

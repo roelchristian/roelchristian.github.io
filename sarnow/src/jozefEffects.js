@@ -1,3 +1,4 @@
+import {drop,textile} from './looms.js';
 import {cover} from './upholstery.js';
 import {glaze,mirror,glass as cutGlass,linenWeave,quilted,carpetPile} from './jozefLight.js';
 // Private fittings at Sarnów. Measurements in the local frame of each piece.
@@ -866,26 +867,17 @@ export function curtains(f,w,d,c) {
   use(61);
   B(0,.235,4.97,w+.988,.067,.065,dark);
   for(const s of pair) {
+    use(61);
     B(s*(w/2+.406),.133,4.918,.061,.265,.078,oak);
-    use(123);
-    const row=(j,t)=>{
-      const u=j/12,k=Math.pow(Math.abs(t-.32)/(.32+(t>.32?.36:0)),.7);
-      const x=w/2+.195-.181*k+u*(.211+.227*k);
-      const z=.295+.011*sin(11*t)+(.028+.04*k)*cos(6*PI*u+.44*sin(10*t));
-      return p(s*x,z,.115+t*4.863+.018*cos(PI*6*u)*(1-t));
-    };
-    let last;
-    for(const t of [0,.018,.13,.24,.317,.41,.56,.78,1]) {
-      const next=Array.from({length:13},(_,j)=>row(j,t));
-      if(last) for(let j=0;j<12;j++)
-        quad(last[j],last[j+1],next[j+1],next[j],j===0?0x908469:tint(cloth,[1.04,.82,.92,1.09][j%4]));
-      last=next;
-    }
-    use(122);
+    drop(p,use,s,.295,[[.115,w/2+.233,.438,.069],[.35,w/2+.256,.37,.055],
+      [1.66,w/2+.296,.211,.024],[3.41,w/2+.25,.36,.053],[4.978,w/2+.233,.438,.064]],
+      cloth,c===0x485f6a?'damask':'rep',trim,12);
+    textile(use,p,'holland');
     for(let j=0;j<8;j++) {
       const at=(k,v)=>p(s*(w/2-.006+.022*k+v*.133),.195+.023*cos(k*PI),4.93-3.79*v);
       quad(at(j,0),at(j+1,0),at(j+1,1),at(j,1),j%2?0xece2ca:0xd6cbb3);
     }
+    use(122);
     for(const h of [1.64,1.669]) B(s*(w/2+.29),.349,h,.252,.023,.024,trim);
     const x=s*(w/2+.187);
     B(x,.367,1.432,.013,.012,.23,trim);

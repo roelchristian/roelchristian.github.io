@@ -1,3 +1,4 @@
+import {drop,swag} from './looms.js';
 // Plate XXXII, 4 and 5. Ten guests along each side, leaving both ends
 // clear of the doors from the anteroom and the two serving pantries.
 import {suite} from './southFittings.js';
@@ -18,7 +19,7 @@ place(e,s,'S',2.08,7.6,({B,use},w,d)=>{
   B(0,0,.822,.44,7.52,.006,0x9b8974);
   for(const i of [-1,1]) B(.188*i,0,.828,.012,7.52,.003,gilt);
 });
-rug(e,s,4.62,8.88,0x61544a);
+rug(e,s,4.62,8.88,0x61544a,false,'wilton');
 for(const side of [-1,1]) {
   for(let j=0;j<10;j++) {
     const south=s+(j-4.5)*.76;
@@ -57,14 +58,15 @@ for(const y of [13.14,18.79]) {
 place(3.61,10.23,'S',1.25,.08,'picture',0xa78254);
 place(7.62,10.23,'S',1.88,.08,'picture',0x68795b);
 place(5.94,21.11,'N',1.42,.08,'mirror');
-for(const y of [11.95,15.42,19]) detail(8.99,y,'W',({B,use})=>{
-  use(123);
+for(const y of [11.95,15.42,19]) detail(8.99,y,'W',({B,p,use})=>{
   for(const i of [-1,1]) {
-    for(let j=-2;j<=2;j++) B(i*.98+j*.073,j%2*.046,.071,.075,.107,4.708,j%2?0x67514a:0x78625a);
-    B(i*.98,0,1.459,.413,.215,.084,gilt);
+    drop(p,use,i,0,[[.071,.968,.41,.058],[.33,.977,.39,.047],
+      [1.5,.98,.262,.027],[4.79,.965,.49,.059]],0x705953,'rep');
+    use(69);
+    B(i*.98,0,1.459,.288,.112,.06,gilt);
   }
   B(0,0,4.775,2.72,.207,.076,gilt);
-  B(0,0,4.558,2.61,.14,.217,0x705953);
+  swag(p,use,2.61,.099,4.78,.275,0x705953,'rep');
 });
 
 // Marble slab for dishing up, plate racks, salvers, and a hot cupboard.

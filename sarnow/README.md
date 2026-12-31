@@ -434,3 +434,19 @@ the warp direction. The dimensions of `squab(p,x,z,y,w,d,h,dye,places)`
 include its piping, with y measured at the underside. Keep the fine
 weave filtered by pixel size and check the cushion at both room distance
 and arm’s length. Rebuild the room packs after changing a covering.
+
+### Curtains, wall hangings and carpets
+
+Use the local frame in `src/looms.js`. A curtain drop takes rows of
+height, centre distance from the window axis, cloth width and fold depth,
+in metres from the hem upwards. Keep the tie within its cord, the hem
+above the floor and the opening clear. Choose velvet, damask, taffeta,
+holland or rep independently of colour. Use the same fabric on a matching
+swag. The paired material codes keep the pattern aligned with the rail.
+
+Pass `kilim`, `wilton` or `knotted` after the medallion flag in a wing
+kit’s rug call. Narrow runners end at the binding. Allow 41 mm beyond
+each end of a loose knotted rug for its fringe. Keep woven ornament on
+the same curve as its backing and filter fine repeats by pixel size.
+Check the tapestry, Blue Room and Great Saloon at all three detail
+levels after changes to the common shader. Rebuild the room packs.

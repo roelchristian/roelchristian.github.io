@@ -1,3 +1,4 @@
+import {drop,swag,binding} from './looms.js';
 import {lustre,parkView,teaService} from './blueSalon.js';
 import {cover as coverTag,squab} from './upholstery.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -87,26 +88,15 @@ function curtains(e,s,face,col) {
   const {B,p,R}=frame(e,s,face);
   use(0);
   B(0,.25,4.18,2.57,.081,.075,walnut);
-  use(123);
-  B(0,.32,3.923,2.32,.127,.283,col);
-  B(0,.33,3.91,2.342,.14,.022,tint(col,.77));
-  if(col===blue) {
+  const fabric=col===blue?'damask':'taffeta';
+  if(col===blue){
     use(69);
     for(const side of sides) R(side*1.287,.25,4.153,.055,.114,.054,gilt,10);
-    use(123);
-    for(let j=0;j<36;j++) {
-      const v=(i,k)=>p((i/36-.5)*2.31,.406+.012*Math.cos(i*2.618),3.934-.128*Math.sin(i/12*Math.PI)**2+k);
-      quad(v(j,0),v(j+1,0),v(j+1,.278),v(j,.278),tint(col,.9+.1*Math.cos(j*2.618)));
-      quad(v(j,-.016),v(j+1,-.016),v(j+1,0),v(j,0),0xbc9e69);
-    }
   }
+  swag(p,use,2.342,.373,4.21,col===blue?.418:.308,col,fabric);
   for(const i of sides) {
-    const fold=(k,y,w)=>p(i*(1.054+(k/10-.53)*w),.244+(k%2)*.083,y);
-    for(let k=0;k<10;k++) {
-      const drape=(y,a,h,b)=>quad(fold(k,y,a),fold(k+1,y,a),fold(k+1,h,b),fold(k,h,b),tint(col,k%2?.89:1.17));
-      drape(.035,.535,1.49,.239);
-      drape(1.49,.239,4.18,.691);
-    }
+    drop(p,use,i,.287,[[.035,1.04,.535,.049],[.28,1.045,.452,.042],
+      [1.49,1.046,.239,.02],[4.18,1.035,.691,.046]],col,fabric);
     B(i*1.046,.297,1.445,.277,.131,.076,gilt);
     B(i*.977,.348,1.212,.037,.036,.234,gilt);
     B(i*.977,.348,1.142,.069,.063,.112,gilt);
@@ -269,6 +259,7 @@ function workTable(f,w,d) {
 
 function carpet(e,s,w,d) {
   const {p}=frame(e,s);
+  binding(p,use,w,d,0x785044,true,.012);
   use(101);
   const a=p(-w/2,-d/2,.012),b=p(w/2,-d/2,.012),c=p(w/2,d/2,.012),f=p(-w/2,d/2,.012);
   tri(a,b,c,0,0xff0000,0xffff00);

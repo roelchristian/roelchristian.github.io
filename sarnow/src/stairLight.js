@@ -71,6 +71,12 @@ export const stairLighting=`
         leaf+=.63*(1.-smoothstep(.035,.088,length(bud-vec2(.19,0.))));
         float visible=1.-smoothstep(.012,.046,max(span.x,span.y));
         float pile=noise(uv*vec2(158.,229.))-.5;
+        if(craftLevel>0){
+          float px=max(span.x,span.y);
+          float knot=sin(1280.*pos.z)*cos(1450.*travel);
+          lit*=1.+.082*knot*(1.-smoothstep(.0007,.003,px));
+          if(craftLevel>1 && px<.0016) lit*=1.+.14*(noise(uv*511.)-.5)*(1.-smoothstep(.0004,.0016,px));
+        }
         lit*=.95+.17*detail*pile+.12*mottling+.086*visible*leaf*(1.-smoothstep(.18,.32,bud.y));
         lit+=base*.084*ambientTint*pow(1.-abs(dot(N,V)),2.);
       } else if(type==${metal}. || type==${carved}.) {

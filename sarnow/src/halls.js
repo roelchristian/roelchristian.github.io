@@ -1,3 +1,4 @@
+import {drop,binding} from './looms.js';
 import {cover} from './upholstery.js';
 import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 1–3. The garden lustres hang over the two parquet
@@ -309,23 +310,10 @@ function silk(s) {
   use(69);
   block(-10.79,s,4.39,.152,2.56,.081,bronze);
   for(const i of sides) {
-    use(123);
-    const fold=(k,y,w,x)=>point(-10.775+.065*(k%2)+.026*Math.sin(k*1.7+y),
-      s+i*(x+w*k/10),y+(y<.1?.018*Math.cos(k*1.4+s):0));
-    const profile=[[.085,.51,.709],[1.53,.209,.943],[3.35,.48,.671],[4.398,.71,.439]];
-    for(let k=0;k<10;k++) {
-      for(let j=0;j<3;j++) {
-        const a=profile[j],b=profile[j+1];
-        quad(fold(k,...a),fold(k+1,...a),fold(k+1,...b),fold(k,...b),k%2?green:0x70917b);
-      }
-    }
+    const p=(x,z,y)=>point(-10.775+z,s+x,y);
+    drop(p,use,i,.032,[[.085,.964,.51,.043],[.33,.994,.422,.038],[1.53,1.047,.209,.019],
+      [3.35,.911,.48,.039],[4.398,.794,.71,.046]],green,'taffeta',0xc9a66b);
     use(69);
-    // A weighted cord follows the inner edge of the gathered drop.
-    for(let j=1;j<profile.length;j++) {
-      const a=profile[j-1],b=profile[j];
-      const edge=(v,t)=>point(-10.737+.026*Math.sin(v[0]),s+i*(v[2]+t),v[0]);
-      quad(edge(a,0),edge(a,.016),edge(b,.016),edge(b,0),0xc9a66b);
-    }
     block(-10.74,s+i*1.045,1.51,.137,.237,.058,gold);
     turn(-10.646,s+i*.979,1.233,.055,.278,.012,gold,6);
   }
@@ -393,6 +381,7 @@ export function buildHalls() {
     {rim:gold,fillet:bronze,field:0x752822,antler:gold,cross:ivory});
   // Oriental carpet over the diamond paving, matching the library runner.
   const rug=(u,v)=>point(6.97+u*3.27,v*1.851,.011);
+  binding((x,z,y)=>point(6.97+z,x,y),use,3.702,6.54,0x774539,true,.011);
   use(101);
   tri(rug(-1,-1),rug(-1,1),rug(1,1),0,0xff0000,0xffff00);
   tri(rug(-1,-1),rug(1,1),rug(1,-1),0,0xffff00,0x00ff00);

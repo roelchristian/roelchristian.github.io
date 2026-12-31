@@ -1,3 +1,4 @@
+import {drop,swag,textile} from './looms.js';
 import {faded} from './palaceTextiles.js';
 // Both ranges were fitted by the same joiner. Reuse the old wing's
 // frames, cases and light fittings, with a common working height of .80 m.
@@ -36,22 +37,15 @@ function hangings({B,p,use},w,top,c=0x743538) {
   use(61);
   B(0,.21,top,w+.73,.054,.057,walnut);
   c=faded(c,.22);
-  use(123);
+  const fabric=top>4.7?'damask':'rep';
   for(const i of pair) {
-    const fold=(j,k,t,y)=>p(i*(w*.5+k+(j-2.5)*t),.26+.064*(j%2),y);
-    for(let j=0;j<6;j++) {
-      const edge=k=>[fold(k,.056,.104,top),fold(k,.23,.05,1.58),fold(k,.095,.101,.12)];
-      const [a,b,f]=edge(j), [g,h,l]=edge(j+1);
-      const shade=tint(c,j%2?.93:1.05);
-      quad(a,b,h,g,shade);
-      quad(b,f,l,h,shade);
-    }
+    drop(p,use,i,.29,[[.12,w/2+.146,.605,.049],[.37,w/2+.17,.54,.043],
+      [1.58,w/2+.257,.295,.022],[top-.08,w/2+.109,.62,.049]],c,fabric);
     B(i*(w*.5+.257),.295,1.55,.326,.106,.05,tint(c,.77));
     B(i*(w*.5+.17),.337,1.28,.022,.021,.25,tint(c,.81));
     B(i*(w*.5+.17),.337,1.22,.046,.046,.071,tint(c,.84));
   }
-  B(0,.293,top-.15,w+.66,.09,.181,c);
-  B(0,.332,top-.15,w+.68,.036,.013,tint(c,1.21));
+  swag(p,use,w+.67,.348,top+.02,.214,c,fabric);
 }
 // The washrooms share a turned rail. A shorter fold falls behind the bar,
 // with a woven double stripe just above the longer hem.
@@ -82,10 +76,14 @@ function linen({B,use},w,d,c=0x81332e) {
 }
 
 // Plain holland blinds over the servants’ and washroom windows.
-function blind({B,use},w,h) {
+function blind({B,p,use},w,h) {
   B(0,.193,4.76,w+.24,.076,.09,walnut);
-  use(0);
-  B(0,.205,4.76-h,w+.04,.025,h,0xe6dbc0);
+  textile(use,p,'holland');
+  for(let i=0;i<10;i++){
+    const at=(j,t)=>p((j/10-.5)*(w+.04),.205+.009*Math.sin(1.7*j+t),4.76-h*t-.015*Math.sin(j*Math.PI/10)*t);
+    quad(at(i,0),at(i+1,0),at(i+1,1),at(i,1),0xe6dbc0);
+  }
+  use(61);
   B(0,.205,4.76-h,w+.097,.048,.04,walnut);
   B(w/2+.08,.206,1.82,.012,.012,2.99,0xbd9e6e);
   B(w/2+.08,.206,1.76,.037,.037,.082,walnut);

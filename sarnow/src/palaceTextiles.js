@@ -1,9 +1,10 @@
+import {binding,loom,textile} from './looms.js';
 import {cover,squab} from './upholstery.js';
 // The wool and silk carry their dye colours in the mesh, so the folds,
 // borders and figures also survive in the software view.
 import {quad,tri,tint,TAU,randomStream} from './mesh.js';
 
-const pair=[-1,1], walnut=0x5e4031, dark=0x402c24, wool=122;
+const pair=[-1,1], walnut=0x5e4031, dark=0x402c24;
 export function faded(c,amount=.28) {
   const flax=0xb6a38a;
   return [16,8,0].reduce((n,s)=>n*256+
@@ -69,8 +70,11 @@ export function upholstered({p,B,R,use,covering='wool'},w,d,c=0x784b44) {
 
 // Mitred guards and a scrolling leaf border. Work the pattern in local
 // metres to keep the scale of the weave independent of the room size.
-export function carpet({p,use},w,d,dye=0x78483f,medallion=false) {
-  use(wool);
+export function carpet({p,use},w,d,dye=0x78483f,medallion=false,kind) {
+  const runner=Math.min(w,d)<1.45;
+  kind??=runner?'wilton':Math.min(w,d)<2.2?'kilim':'knotted';
+  binding(p,use,w,d,dye,!runner && kind==='knotted');
+  textile(use,p,kind);
   const a=w/2,b=d/2,k=Math.min(.315,.19*Math.min(a,b));
   const field=faded(dye,.32), cord=tint(field,.71), straw=faded(field,.64);
   const ground=faded(field,.26);
@@ -120,9 +124,21 @@ export function verdure({p,B,R,use},w,d) {
   use(61);
   B(0,.094,3.28,w+.22,.046,.044,walnut);
   for(const j of pair) R(j*(w*.5+.117),.094,3.264,.035,.057,.034,0x98754b,8);
-  use(wool);
-  const at=(u,v,z=0)=>p((u-.5)*w,.106+z*.002,1.45+v*d);
-  const strip=(a,b,l,h,z,c)=>quad(at(a,l,z),at(b,l,z),at(b,h,z),at(a,h,z),c);
+  use(loom.verdure);
+  // The heavy backing bows away from the wall. Subdivide the long
+  // colour fields so the landscape stays on the same curve as the border.
+  const at=(u,v,z=0)=>{
+    const bow=Math.sin(Math.PI*u);
+    return p((u-.5)*w,.106+z*.002+.016*bow+.003*Math.sin(u*TAU*3),
+      1.45+v*d-.021*bow-.006*Math.sin(u*TAU*9)**2);
+  };
+  const strip=(a,b,l,h,z,c)=>{
+    const n=Math.ceil((b-a)*40);
+    for(let i=0;i<n;i++){
+      const x=a+(b-a)*i/n,t=a+(b-a)*(i+1)/n;
+      quad(at(x,l,z),at(t,l,z),at(t,h,z),at(x,h,z),c);
+    }
+  };
   for(let i=0;i<9;i++) strip(.04+i*.11,.078+i*.11,.986,1.045,0,0x59665a);
   for(const [i,c] of [0x43544a,0xb19972,0x596451,0xc0ab82,0xd0bc96].entries()) {
     const t=[0,.009,.016,.053,.059][i];
@@ -183,5 +199,13 @@ export function verdure({p,B,R,use},w,d) {
       }
     }
   }
-  for(let i=0;i<78;i++) strip((i+.21)/78,(i+.7)/78,-.023-rng()*.011,0,0,0xb6a384);
+  use(loom.braid);
+  for(let i=0;i<78;i++){
+    const u=(i+.5)/78,v=-.025-rng()*.011,lean=.003*(rng()-.5);
+    for(const sign of pair){
+      const x=u+sign*.0026;
+      quad(at(u,0,1),at(x,0,1),at(x+lean+sign*.002,v,1),at(x+lean,v,1),
+        tint(0xb6a384,.85+.24*rng()));
+    }
+  }
 }

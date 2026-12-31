@@ -1,3 +1,4 @@
+import {drop,swag} from './looms.js';
 import {faded} from './palaceTextiles.js';
 // Plate XXXII. The long view through the drawing and morning rooms
 // should take in the lake windows and stop just to the left of the bed.
@@ -13,19 +14,14 @@ const sides=[-1,1];
 // Silk curtains gathered at the cords. A narrower pair hangs from a
 // shallow half-tester at the head of the Countess's bed.
 function hangings({B,p,use},colour,top,spread) {
-  use(123);
+  const fabric=colour===damson?'velvet':colour===eau?'taffeta':'damask';
   colour=faded(colour,.18);
+  use(61);
   B(0,.03,top,2*spread+.56,.125,.066,mahogany);
-  B(0,.038,top-.23,2*spread+.48,.13,.23,colour);
-  B(0,.039,top-.258,2*spread+.5,.146,.018,tint(colour,1.18));
+  swag(p,use,2*spread+.48,.135,top,.294,colour,fabric);
   for(const k of sides) {
-    const fold=(i,y,width)=>p(k*(spread+width*(i/6-.5)),(i%2)*.097,y);
-    for(let i=0;i<6;i++) {
-      const drape=(y,w,h,t)=>quad(fold(i,y,w),fold(i+1,y,w),fold(i+1,h,t),
-        fold(i,h,t),tint(colour,i%2?.93:1.04));
-      drape(.041,.46,1.32,.181);
-      drape(1.32,.181,top-.18,.69);
-    }
+    drop(p,use,k,.051,[[.041,spread,.46,.049],[.32,spread+.015,.375,.043],
+      [1.32,spread,.181,.021],[top-.03,spread,.69,.05]],colour,fabric);
     B(k*spread,.052,1.29,.204,.134,.045,tint(colour,.77));
   }
 }
@@ -52,7 +48,7 @@ function peonies({R,p,use}) {
 }
 
 // 7. A small circle of chairs east of the double doors.
-rug(-4.9,13.57,5.2,4.88,0x85473e);
+rug(-4.9,13.57,5.2,4.88,0x85473e,false,'knotted');
 lamp(-4.92,13.6,true);
 place(-2.03,16.34,'W',.92,.89,'stove',0xe8dab7);
 place(-3.53,10.77,'S',2.3,.89,'sofa',silk,'damask');
@@ -65,7 +61,7 @@ place(-1.78,11.66,'W',1.64,.56,'chest',mahogany);
 place(-1.47,11.66,'W',1.39,.08,'mirror');
 
 // 34. Coffee for one on the long work table opposite the window.
-rug(-4.71,18.99,4.56,2.43,0x6f8879);
+rug(-4.71,18.99,4.56,2.43,0x6f8879,false,'kilim');
 lamp(-4.38,18.94);
 place(-4.08,19.16,'W',.83,1.97,'table',mahogany);
 place(-2.64,19.13,'W',.61,.65,'chair',eau,'linen');

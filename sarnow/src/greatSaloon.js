@@ -1,3 +1,4 @@
+import {drop,textile} from './looms.js';
 import {cover} from './upholstery.js';
 import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXII, no. 2. The two lustres hang above the compass flowers.
@@ -91,32 +92,21 @@ export function lustre({p,R}) {
 function hanging({B,p,R}) {
   use(61);
   B(0,.29,4.93,2.56,.094,.09,walnut);
-  use(123);
   for(const side of both) {
-    // The leading edge falls out from the tie, with a heavier kick at the hem.
-    const shape=[[.027,.62,.93,.096],[.34,.51,.976,.065],[1.63,.26,1.04,.038],
-      [2.65,.42,.997,.074],[4.08,.64,.903,.093],[4.95,.74,.86,.079]];
-    const fold=(i,[y,w,x,t],lift=0)=>p(side*(x+w*(i/12-.5)),
-      .292+t*(i%2)+.022*Math.sin(i*1.7+y)+lift,y+(y<.1?.018*Math.cos(i*2):0));
-    use(123);
-    for(let j=1;j<shape.length;j++) {
-      const a=shape[j-1],b=shape[j];
-      for(let i=0;i<12;i++)
-        quad(fold(i,a),fold(i+1,a),fold(i+1,b),fold(i,b),i%2?velvet:rose);
-      quad(fold(0,a,.004),fold(.38,a,.004),fold(.38,b,.004),fold(0,b,.004),light);
-    }
+    drop(p,use,side,.334,[[.027,.93,.62,.053],[.34,.976,.51,.042],[1.63,1.04,.26,.026],
+      [2.65,.997,.42,.038],[4.08,.903,.64,.045],[4.95,.86,.74,.045]],velvet,'velvet',light,20);
     use(69);
     B(side*1.04,.32,1.59,.305,.13,.058,shade);
     R(side*.957,.398,1.31,.016,.32,.016,light);
     R(side*.957,.398,1.21,.074,.11,.027,gilt);
   }
-  use(123);
-  const edge=(i,h)=>p(1.28*(i/10-1),.43+.036*(i%2),h-.36*Math.sin(i*Math.PI/20));
+  textile(use,p,'velvet');
+  const edge=(i,h)=>p(1.28*(i/10-1),.443+.018*Math.sin(i*2.17),h-.36*Math.sin(i*Math.PI/20));
   for(let i=0;i<20;i++) {
     const top=j=>p(1.28*(j/10-1),.41,4.98);
     let left=top(i),right=top(i+1);
     for(let j=1;j<=6;j++) {
-      const tuck=k=>j===6?edge(k,4.76):p(1.28*(k/10-1),.427+.043*(j%2),
+      const tuck=k=>j===6?edge(k,4.76):p(1.28*(k/10-1),.442+.023*Math.cos(2.63*j+.45*Math.sin(k*.92)),
         4.98-j*(.22+.36*Math.sin(k*Math.PI/20))/6);
       const a=tuck(i),b=tuck(i+1);
       quad(left,right,b,a,j%2?rose:velvet);
