@@ -40,3 +40,22 @@ test('Domestic details fit the shared geometry budget and have finite coordinate
   for(let i=0;i<count*5;i+=5)
     assert.ok(Number.isFinite(xyz[i]+xyz[i+1]+xyz[i+2]));
 });
+
+import {buildDistrictFields} from '../src/districtFields.js';
+import {buildDistrictVillages} from '../src/districtVillages.js';
+import {buildDistrictWorks} from '../src/districtWorks.js';
+import {terrain,ground} from '../src/estate.js';
+
+test('Fields, village buildings and crossings stay within static mesh budgets',()=>{
+  for(const [name,build,limit] of [
+    ['fields',()=>buildDistrictFields(terrain),18000],
+    ['villages',()=>buildDistrictVillages(null,terrain),75000],
+    ['roads and rivers',()=>buildDistrictWorks(terrain,ground),62000]
+  ]){
+    const {count,xyz}=localMesh(build).data;
+    console.log(name,count/3);
+    assert.ok(count>0 && count<=3*limit,name);
+    for(let i=0;i<count*5;i+=5)
+      assert.ok(Number.isFinite(xyz[i]+xyz[i+1]+xyz[i+2]),name);
+  }
+});

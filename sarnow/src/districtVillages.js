@@ -236,6 +236,27 @@ function church(x,y,z,w,d,form,foot){
     box(x+s*1.1,y+.25,west+.11,.15,2.29,.23,wood);
     for(const t of [.63,2])box(x+s*.71,y+t,west+.15,.67,.082,.06,iron);
   }
+  // Narrow planking behind the iron straps. The lower St Nicholas at
+  // Nahujowice gets fuller forged fittings, without identifying a maker.
+  for(const sign of signs){
+    for(let j=1;j<=4;j++){
+      const a=x+sign*j*.202;
+      quad([a,y+.34,west+.14],[a+.018,y+.34,west+.14],
+        [a+.018,y+2.42,west+.14],[a,y+2.42,west+.14],0x392a20);
+    }
+    if(form===2)for(const t of [.63,2])for(const rise of signs){
+      const a=x+sign*.4,b=y+t,zf=west+.188;
+      quad([a,b-.032,zf],[a-sign*.19,b+rise*.14-.032,zf],
+           [a-sign*.19,b+rise*.14+.032,zf],[a,b+.032,zf],iron);
+    }
+  }
+  surface(18);
+  for(const sign of signs){
+    const a=x+sign*.19;
+    box(a,y+1.16,west+.15,.105,.24,.05,iron);
+    box(a,y+1.23,west+.19,.069,.085,.093,0x9b7c4e);
+  }
+  surface(16);
   box(x,y+.15,west+.19,2.4,.18,.47,stone);
 }
 
@@ -245,6 +266,12 @@ function belfry(x,y,z,w,form,foot){
   surface(16);
   box(x,foot,z,w,y+.38-foot,w,stone);
   surface(25);
+  // Leave a plank door in the lower boarding and cut its two hinge
+  // straps clear of the battens. The opening belongs to the solid shell.
+  const west=z+w*.5;
+  box(x,y+.33,west+.04,1.44,2.23,.105,oak);
+  box(x,y+.39,west+.103,1.19,2.01,.029,tint(timber,.77));
+  for(const q of [.71,2.1])box(x-.22,y+q,west+.132,.78,.067,.031,iron);
   let top=y+.38;
   for(let level=1;level<stages;level++){
     const h=level===1?3.44:2.59;
@@ -252,7 +279,8 @@ function belfry(x,y,z,w,form,foot){
     for(const s of signs){
       for(let j=-3;j<=3;j++){
         box(x+s*w*.5,top,z+j*w*.129,.086,h,.084,oak);
-        box(x+j*w*.129,top,z+s*w*.5,.084,h,.086,oak);
+        const gap=level===1&&s===1&&Math.abs(j*w*.129)<.73?2.17:0;
+        box(x+j*w*.129,top+gap,z+s*w*.5,.084,h-gap,.086,oak);
       }
     }
     hip(x,top+h,z,w+1.1,w+1.1,.77,w*.78,w*.78,shingles);
@@ -282,10 +310,10 @@ function belfry(x,y,z,w,form,foot){
 // Franko's account of his childhood home describes rye thatch and
 // south-facing lights. Give the sunny wall more windows where the
 // building lies east–west. Use flat joinery panels for the small details.
-function dwelling(x,y,z,w,d,barn,f,roof,foot,style){
+function dwelling(x,y,z,w,d,barn,f,roof,foot,style,forge){
   const h=barn?3.52+f*.43:2.6+f*.49,across=d>w,L=Math.max(w,d),B=Math.min(w,d);
   const dark=barn||f<[.22,.35,.39,.46,.26][style];
-  const straw=style===2||f<.71,wood=tint(0x785439,.8+f*.35);
+  const straw=!forge&&(style===2||f<.71),wood=tint(0x785439,.8+f*.35);
   const thatch=tint(straw?roof:0x64503e,.86+.32*f);
   const pitch=B*(straw?.52:.405),ridge=L-B*(straw?.71:.29);
   surface(16);
@@ -303,6 +331,16 @@ function dwelling(x,y,z,w,d,barn,f,roof,foot,style){
       const t=B/2+step;
       quad(p(u-a/2,v,t),p(u+a/2,v,t),p(u+a/2,v+b,t),p(u-a/2,v+b,t),c);
     };
+    // A dark, unevenly weathered lower course beneath the rye bundles.
+    // The edge of the thatch is thicker than the edge of a shingle roof.
+    const e=B*.5+.77,l=L*.5+.77;
+    quad(p(-l,h,e),p(l,h,e),p(l,h-(straw?.195:.079),e),
+      p(-l,h-(straw?.195:.079),e),tint(thatch,straw?.69:.56));
+    if(straw&&style===2)for(const t of [.16,.32,.49,.68]){
+      const a=l*(1-t)+ridge*.5*t,b=e*(1-t)+.195*t+.028;
+      quad(p(-a,h+t*pitch,b),p(a,h+t*pitch,b),
+           p(a,h+t*pitch+.035,b),p(-a,h+t*pitch+.035,b),tint(thatch,.79));
+    }
     if(dark){
       for(let k=1;k<9;k++)
         panel(0,.32+k*(h-.41)/9,L,.031,oak,.012);
@@ -321,7 +359,20 @@ function dwelling(x,y,z,w,d,barn,f,roof,foot,style){
         quad(p(u,.43,r),p(v,b-.1,r),p(v,b+.09,r),p(u,.62,r),oak);
       }
     }
-    if(barn)continue;
+    if(barn){
+      // Through ventilation over hay bays. The smithy has a hooded
+      // smoke vent on the hearth side in place of the narrow slots.
+      for(const q of signs){
+        const a=q*L*.347;
+        if(forge&&q===1){
+          panel(a,1.4,1.72,1.57,0x302c27,.051);
+          panel(a,1.48,1.54,1.22,0x1f2220,.066);
+          const r=B/2+.09;
+          quad(p(a-.94,2.99,r),p(a+.94,2.99,r),p(a+1,2.83,r+.28),p(a-1,2.83,r+.28),iron);
+        }else for(const t of [2.22,2.53])panel(a,t,1.33,.11,0x30281f,.043);
+      }
+      continue;
+    }
     const count=across&&s<0?1:f>.62?4:3;
     for(const u of [-L*.31,L*.31,-L*.16,L*.16].slice(0,count)){
       panel(u,.92,1.19,1.31,oak,.037);
@@ -332,11 +383,21 @@ function dwelling(x,y,z,w,d,barn,f,roof,foot,style){
       if(f>.74)for(const q of signs)panel(u+q*.78,1,.36,1.15,0x506465,.049);
     }
     const T=L/2+.02;
-    const end=(a,b)=>across?[x+a,y+b,z+s*T]:[x+s*T,y+b,z+a];
+    const end=(a,b,t=T)=>across?[x+a,y+b,z+s*t]:[x+s*t,y+b,z+a];
     if(s>0||f>.3)for(const q of signs){
       const a=q*B*.19;
       quad(end(a-.49,1),end(a+.49,1),end(a+.49,2.09),end(a-.49,2.09),0x415255);
+      const r=T+.031;
+      quad(end(a-.038,1,r),end(a+.038,1,r),end(a+.038,2.09,r),end(a-.038,2.09,r),trim);
+      quad(end(a-.49,1.61,r),end(a+.49,1.61,r),end(a+.49,1.68,r),end(a-.49,1.68,r),trim);
     }
+  }
+  if(forge){
+    const X=x+(across?0:L*.34),Z=z+(across?L*.34:0),top=y+h+pitch;
+    surface(16);
+    box(X,top-2.05,Z,1.01,3.39,.95,0x805340);
+    box(X,top+1.31,Z,1.14,.18,1.09,0x624232);
+    box(X,top+1.49,Z,.88,.29,.84,0x403834);
   }
   if(!barn&&f>(style===2?.5:.22)){
     surface(16);
@@ -348,7 +409,12 @@ function dwelling(x,y,z,w,d,barn,f,roof,foot,style){
 
 export function buildDistrictVillages(_m,height){
   for(const {lots,trees,stooks,style,roof,yard} of villages){
-    for(const [x,z,w,d,kind,f] of lots){
+    // The Franko homestead account records a working forge. Interpret
+    // one existing outbuilding in Nahujowice as a smithy, keeping all
+    // the inherited parcels, doorway approaches and random draws.
+    const smithy=style===2?lots.find(p=>p[4]==='barn'):null;
+    for(const lot of lots){
+      const [x,z,w,d,kind,f]=lot;
       // On the Bar slope carry the masonry sill high enough to keep
       // the uphill lights above ground, with a deeper downhill plinth.
       let y=height(x,z),foot=y-1;
@@ -359,7 +425,7 @@ export function buildDistrictVillages(_m,height){
       }
       if(kind==='church'||kind==='chapel')church(x,y,z,w,d,kind==='chapel'?f:style,foot);
       else if(kind==='belfry')belfry(x,y,z,w,f,foot);
-      else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot,style);
+      else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot,style,lot===smithy);
     }
     for(const [x,z,,,masonry,h] of yard){
       const y=height(x,z);

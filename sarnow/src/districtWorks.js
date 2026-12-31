@@ -53,7 +53,8 @@ function carriageway(path,width,ground){
 
 function stream(path,width,terrain,reach){
   const flow=ribbon(false,width);
-  let previous;
+  const rng=randomStream(188514+reach);
+  let previous,previousNormal;
   for(let i=0;i<path.length;i++){
     const s=station(path,i),[x,z]=s,y=streamLevel(reach,x,z)+.022;
     const radius=width*.5+.31+.19*Math.sin(x*.03-z*.093);
@@ -66,6 +67,39 @@ function stream(path,width,terrain,reach){
       if(previous)quad(...previous[j],row[1],row[0],i%5?0x89785c:0x908162);
       return row;
     });
+    // A short loose shoal on the inside of a bend. Root every clump
+    // in the drawn bank section, including the steep Hryszne ravine.
+    const near=villageNear(x,z,490)||districtBridges.some(b=>Math.abs(x-b.x)+Math.abs(z-b.z)<160);
+    if(previous && rng()<(near?.53:.066) && !crossingAt(x,z)){
+      const turn=(s[2]*previousNormal[1]-s[3]*previousNormal[0]);
+      const side=Math.abs(turn)<.009?(rng()<.5?0:1):turn>0?1:0;
+      const [low,high]=rows[side];
+      const point=(t,u,h)=>[low[0]+t*(high[0]-low[0])+u*s[3],
+        low[1]+t*(high[1]-low[1])+h,low[2]+t*(high[2]-low[2])-u*s[2]];
+      if(high[1]>y && high[1]<y+1.2){
+        const lip=.28/(high[1]-low[1]);
+        const shingle=reach===3||Math.abs(turn)>.04||rng()<.32;
+        if(shingle){
+          for(let n=0;n<4;n++){
+            const t=lip+.14*rng(),u=rng()*2.4-1.2,r=.08+.22*rng();
+            const top=point(t,u,r*.54),tone=tint(0x998c78,.72+.46*rng());
+            let a=point(t+r*.4,u,-.08);
+            for(let k=1;k<=4;k++){
+              const b=point(t+r*.4*Math.cos(k*Math.PI/2),u+r*1.45*Math.sin(k*Math.PI/2),-.08);
+              tri(a,top,b,tone);a=b;
+            }
+          }
+        }else{
+          surface(1);
+          for(let n=0;n<9;n++){
+            const t=lip+.27*rng(),u=rng()*2.8-1.4;
+            tri(point(t,u-.085,-.12),point(t-.1,u+.44*rng()-.22,.34+.63*rng()),
+              point(t+.04,u+.08,-.12),0x646636,0xb5ad62,0x6a713d);
+          }
+        }
+      }
+    }
+    previousNormal=s.slice(2);
     previous=rows;
   }
 }
@@ -86,6 +120,18 @@ function crossing(b){
     beam(u,0,-8,1.6,width+.95,7.37,0x847764);
     beam(u,0,-.73,1.82,width+1.12,.23,0xb7a88c);
     surface(rail?18:25);
+    // Sacrificial edge timbers beside the wheel track, and iron straps
+    // on the end posts. Both remain outside the surveyed carriageway.
+    if(!rail){
+      beam(0,v,.025,length,.26,.17,0x735339);
+      for(const end of sides){
+        const at=end*length/2;
+        surface(18);
+        for(const h of [.31,.91])beam(at,v,h,.178,.18,.078,0x393732);
+        surface(25);
+        beam(at,v,1.13,.21,.21,.06,0x836546);
+      }
+    }
     const count=Math.ceil(length/2.1);
     for(let i=0;i<=count;i++)
       beam(length*(i/count-.5),v,-.35,.16,.16,1.48,oak);

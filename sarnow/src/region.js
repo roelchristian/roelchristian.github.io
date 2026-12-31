@@ -323,6 +323,14 @@ function refine(a,b,c,colour){
   if(bc>ab && bc>=ca)[a,b,c]=[b,c,a];
   else if(ca>ab && ca>bc)[a,b,c]=[c,a,b];
   const x=(a[0]+b[0])/2,z=(a[2]+b[2])/2;
+  // Leave the outer shoulder coarse wherever all three sides would
+  // interpolate linearly. Retain the original spacing at water and roads.
+  if(Math.max(ab,bc,ca)<=144 && !districtClearance(x,z,12)
+    && !districtClearance((a[0]+c[0])/2,(a[2]+c[2])/2,12)
+    && !districtClearance((b[0]+c[0])/2,(b[2]+c[2])/2,12)){
+    tri(a,b,c,colour,colour,colour,512);
+    return;
+  }
   const m=[x,districtClearance(x,z,12)?terrain(x,z):(a[1]+b[1])/2,z];
   refine(a,m,c,colour);refine(m,b,c,colour);
 }

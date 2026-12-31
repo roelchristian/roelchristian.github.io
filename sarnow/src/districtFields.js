@@ -7,7 +7,7 @@ import {districtClearance,districtInside,villageNear} from './districtLand.js';
 import {roadX,riverX} from './regionPlan.js';
 import {inWoods} from './forestPlan.js';
 import {randomStream,treeWind,winterBoughs,leafQuad,ring,box,quad,surface,tint} from './mesh.js';
-import {drying,sheaves} from './harvestSeason.js';
+import {drying,sheaves,stubble} from './harvestSeason.js';
 
 export const districtPlots=[],districtFruit=[];
 const fields=new Map(),obstacles=new Map(),markers=[],work=[];
@@ -29,7 +29,16 @@ const at=(x,z)=>fields.get(key(Math.floor(x/128),Math.floor(z/128)));
 export function districtFieldTint(x,z){
   if(Math.abs(x)<2000&&Math.abs(z)<2000)return 0;
   const plots=at(x,z);
-  if(plots)for(const p of plots)if(inside(p,x,z))return p.colour;
+  if(plots)for(const p of plots)if(inside(p,x,z)){
+    // Leave the outer baulk and the turning ground at both ends in
+    // grass. The blue byte on the tilled ground still carries the
+    // furrow angle for the lower-valley seasonal shader.
+    const a=p.points[0],u=x-a[0],v=z-a[1];
+    const across=p.ux*u+p.uz*v,along=p.vx*u+p.vz*v;
+    if(across<1.7||across>p.width-1.7||along<3.6||along>p.depth-4)
+      return p.kind==='meadow'?0x708147:0x7c8d4a;
+    return p.colour;
+  }
   return 0;
 }
 function register(index,box,size,item){
@@ -91,6 +100,10 @@ function parcel(points,kind,colour){
     const [x,z]=points[i],[u,v]=points[(i+1)%4],n=Math.ceil(Math.hypot(u-x,v-z)/16);
     for(let j=1;j<n;j++)if(districtClearance(x+(u-x)*j/n,z+(v-z)*j/n,17))return;
   }
+  const [o,r,,l]=points,dx=r[0]-o[0],dz=r[1]-o[1],ex=l[0]-o[0],ez=l[1]-o[1];
+  const width=Math.hypot(dx,dz),depth=Math.hypot(ex,ez),det=dx*ez-dz*ex;
+  if(det<1)return;
+  Object.assign(plot,{width,depth,ux:width*ez/det,uz:-width*ex/det,vx:-depth*dz/det,vz:depth*dx/det});
   districtPlots.push(plot);
   register(fields,plot,128,plot);
   if(kind==='orchard'){
@@ -192,7 +205,53 @@ function post(x,z,angle,f,terrain){
   }
 }
 
+// A few hand-worked beds near the headland, hay gathered into loose
+// windrows, and rows of cut straw left between the stooks. Bound the
+// number of groups, not the extent of the fields. These low, soft
+// details use existing seasonal surfaces and add no collision shapes.
+function headlands(terrain){
+  const rng=randomStream(18850703);
+  const left={garden:32,meadow:24,grain:30,orchard:7};
+  for(const {points,kind,width,depth} of districtPlots){
+    const hay=kind==='meadow'||kind==='orchard',bed=kind==='garden';
+    if(!left[kind]||rng()>(hay?.74:bed?.61:.33))continue;
+    left[kind]--;
+    const [a,b,c,d]=points,side=rng()<.5?1:-1;
+    const pitch=hay?2.8:bed?.82:1.7,count=hay?2:bed?6:3;
+    const radius=hay?.54:bed?.32:.245;
+    const length=Math.min(depth*.41,hay?16:bed?10:12);
+    const low=hay?0x877a42:bed?0x62462e:0x948048;
+    const high=hay?0xb1a465:bed?0x855f39:0xc5ac68;
+    surface(hay?drying:bed?16:stubble);
+    for(let row=0;row<count;row++){
+      const offset=3.2+row*pitch,start=4.6+rng()*2.5;
+      let prev;
+      for(let j=0;j<=4;j++){
+        const t=(start+length*j/4)/depth;
+        const near=linear(a,d,t),far=linear(b,c,t);
+        const across=offset+(hay?.47:.12)*(rng()-.5);
+        const centre=linear(near,far,side>0?across/width:1-across/width);
+        const [x,z]=centre,y=terrain(x,z),top=hay?.31:bed?.168:.14;
+        const crown=[x,y+top*(j===0||j===4?.28:.87+.25*rng()),z];
+        const edges=[-1,1].map(s=>{
+          const f=s*radius/width;
+          const u=x+(far[0]-near[0])*f,v=z+(far[1]-near[1])*f;
+          return [u,y-.19,v];
+        });
+        // Break the row on abrupt changes of grade instead of spanning
+        // the hollow. Sink the feet below the mesh on either flank.
+        if(prev&&Math.abs(prev.y-y)<length*.034){
+          quad(prev.edges[0],prev.crown,crown,edges[0],low);
+          quad(prev.crown,prev.edges[1],edges[1],crown,high);
+        }
+        prev={edges,crown,y};
+      }
+    }
+  }
+}
+
 export function buildDistrictFields(terrain){
+  headlands(terrain);
   const rng=randomStream(18850821);
   for(const [x,z] of districtFruit){
     const y=terrain(x,z),h=4.1+2.4*rng(),r=h*(.32+.12*rng()),phase=rng()*3;

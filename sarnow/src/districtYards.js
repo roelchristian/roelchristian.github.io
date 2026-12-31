@@ -115,6 +115,13 @@ export function yardBlocked(x,z){
   return false;
 }
 
+// Two narrow crossed faces keep slender implements legible even at the
+// end of a lane. All the equipment stays inside the existing yard solids.
+function rod(a,b,r,c){
+  const edge=([x,y,z],dx,dy,dz)=>[x+dx,y+dy,z+dz];
+  for(const [u,v,w] of [[r,0,0],Math.abs(a[1]-b[1])>.1?[0,0,r]:[0,r,0]])
+    quad(edge(a,u,v,w),edge(a,-u,-v,-w),edge(b,-u,-v,-w),edge(b,u,v,w),c);
+}
 function equipment(x,y,z,kind,f) {
   const timber=tint(oak,.9+.4*f);
   surface(25);
@@ -129,7 +136,14 @@ function equipment(x,y,z,kind,f) {
     box(x,y+.48,z,1.32,.035,1.23,0x333834);
     box(x,y+1.42,z,1.94,.18,.18,timber);
     box(x+.99,y+1.4,z,.08,.36,.07,split);
-    box(x,y+.54,z,.032,.89,.032,0xb49260);
+    // A stave pail hangs at a different height on each windlass.
+    const foot=y+.58+.21*f;
+    box(x,foot+.44,z,.032,y+1.43-foot-.44,.032,0xb49260);
+    ring(x,foot,z,.157,.32,.193,split,7,1,false);
+    surface(18);
+    for(const [t,r] of [[.04,.167],[.28,.195]])ring(x,foot+t,z,r,.026,r+.003,0x423e34,7,1,false);
+    for(const s of signs)rod([x+s*.19,foot+.29,z],[x,foot+.49,z],.012,0x473c32);
+    surface(25);
     hip(x,y+2.12,z,2.22,1.99,.61,1.96,.05,0x584c41);
   } else if(kind==='rick'){
     // Oborih: the thatched cap lowers over the hay between four poles.
@@ -139,6 +153,16 @@ function equipment(x,y,z,kind,f) {
     box(x,y-.49,z,2.64,h+.4,2.62,0xa77e42);
     box(x,y+h-.37,z,2.82,.37,2.8,0xc19b60);
     hip(x,y+h,z,3.79,3.78,1.31,1.36,.15,0x85673f);
+    // Through-pegs under the adjustable frame, with spare holes above.
+    for(const a of signs)for(const b of signs){
+      const p=x+a*1.44,q=z+b*1.44;
+      rod([p,y+h-.15,q-.26],[p,y+h-.15,q+.26],.045,split);
+      for(let k=1;k<=3;k++){
+        const v=y+h-.15+k*.34,u=p+a*.067;
+        quad([u,v,q-.022],[u,v,q+.022],[u,v+.045,q+.022],[u,v+.045,q-.022],0x38291b);
+      }
+    }
+    for(const s of signs)box(x+s*1.44,y+h-.106,z,.18,.13,3.38,timber);
   } else if(kind==='apiary'){
     for(const s of signs)box(x+s*1.18,y-.25,z,.16,.7,.21,timber);
     box(x,y+.39,z,3.42,.13,.78,split);
@@ -147,17 +171,30 @@ function equipment(x,y,z,kind,f) {
       ring(a,y+.5,z,.32,1.03,.29,oak,6,1,false);
       ring(a,y+1.52,z,.55,.44,.07,0xb49159,6,1,false);
       box(a,y+.59,z+.28,.18,.06,.09,0x2e271f);
+      // Sloping alighting board at the flight hole of each hollow log.
+      quad([a-.154,y+.59,z+.31],[a+.154,y+.59,z+.31],
+        [a+.154,y+.54,z+.55],[a-.154,y+.54,z+.55],split);
+      ring(a,y+1.68,z,.395,.04,.351,0x765632,6,1,false);
     }
   } else if(kind==='trough'){
     box(x,y-.31,z,2.54,.84,.83,timber);
     box(x,y+.535,z,2.28,.025,.62,0x465754);
-    for(const s of signs)box(x,y+.5,z+s*.37,2.54,.14,.11,split);
+    for(const s of signs){
+      box(x,y+.5,z+s*.37,2.54,.14,.11,split);
+      box(x+s*1.21,y+.5,z,.115,.14,.66,timber);
+      for(const end of signs){
+        const a=x+end*.94,b=z+s*.427;
+        quad([a-.034,y,b],[a+.034,y,b],[a+.034,y+.535,b],[a-.034,y+.535,b],0x494437);
+      }
+    }
   } else {
     // Dried cordwood is kept under two weighted planks.
     box(x,y-.21,z,2.61,1,.87,0x755337);
     for(const s of signs)for(let i=0;i<3;i++)
       box(x,y+.13+i*.21,z+s*.44,2.53,.075,.04,0xa48559);
     box(x,y+.79,z,2.71,.09,1.05,timber);
+    surface(16);
+    for(const side of signs)box(x+side*.93,y+.88,z+side*.21,.32,.12+.07*f,.21,0x797364);
   }
 }
 function kitchenBed(height,x,z,w,d,_,f){
@@ -170,6 +207,26 @@ function kitchenBed(height,x,z,w,d,_,f){
     return [a,at(grid[j])*(1-(v-j))+at(grid[j+1])*(v-j)+h,b];
   }
   const left=x-w/2,top=z-d/2;
+  // Climbing beans occupy the end ridge of some kitchen plots. Bare
+  // paired poles and their ridge stick remain after the foliage falls.
+  if(f<.32){
+    surface(25);
+    const a=left+w/6;
+    const ridge=[];
+    for(const t of [.17,.5,.83]){
+      const b=top+d*t,tip=grade(a,b,1.83+f*.42);
+      ridge.push(tip);
+      for(const s of signs){
+        const base=grade(a+s*.43,b,.04);
+        rod(base,tip,.027,split);
+        treeWind('fern',base[1],1.72,()=>{
+          const edge=(p,shift)=>[p[0],p[1],p[2]+shift];
+          leafQuad(edge(base,-.32),edge(base,.32),edge(tip,.24),edge(tip,-.24),0x556e32,4,75,0);
+        });
+      }
+    }
+    for(let i=1;i<ridge.length;i++)rod(ridge[i-1],ridge[i],.031,oak);
+  }
   // Keep the tilled ridges in winter. Grown leaves share the seasonal
   // ground-layer material, so they shed independently of the exposed soil.
   for(let i=0;i<3;i++){
