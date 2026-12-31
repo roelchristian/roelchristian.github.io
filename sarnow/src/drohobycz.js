@@ -30,6 +30,12 @@ function yard(){
     const x=4309+i*10,z=-10490-j*10;
     quad([x,y,z],[x+10,y,z],[x+10,y,z-10],[x,y,z-10],tint(0xa49781,.96+.04*Math.cos(i*j)));
   }
+  // Worn forecourt of the parish church, extending below the belfry.
+  surface(5);
+  for(const [a,b,c,d] of [[4267,4327,-10461,-10405],[4316,4320,-10466,-10461]]){
+    const t=y-.012;
+    quad([a,t,c],[a,t,d],[b,t,d],[b,t,c],0xaba08a);
+  }
   // Forecourt and cloister walk at Holy Trinity.
   surface(16);
   for(const [x,z,w,d] of [[4507,-10511,19,29],[4531,-10487,24,12]]){
@@ -42,6 +48,18 @@ function yard(){
     for(let i=0;i<8;i++){
       const a=cx-w/2+i*w/8,b=a+w/8;
       quad([a,y,cz+d/2],[b,y,cz+d/2],[b,y,cz-d/2],[a,y,cz-d/2],tint(0x99836c,.97+.03*Math.sin(i*17)));
+    }
+  }
+  // Flagged strips under the shop windows. Keep the central standing
+  // broad, with no kerbs or raised islands across carriage routes.
+  surface(16);
+  for(const side of signs){
+    for(let i=0;i<54;i++){
+      const a=4380+side*61.8,b=10550+side*59.1;
+      const x=4317+i*2.34,z=-10490-i*2.22;
+      const t=y+.031;
+      quad([a-1.37,t,z],[a+1.37,t,z],[a+1.37,t,z-2.19],[a-1.37,t,z-2.19],tint(0xb7ab94,.92+.055*Math.cos(i*4)));
+      quad([x,t+.004,-b-1.28],[x,t+.004,-b+1.28],[x+2.31,t+.004,-b+1.28],[x+2.31,t+.004,-b-1.28],tint(0xb7ab94,.93+.046*Math.sin(i*7)));
     }
   }
   for(const [line,width] of townRoads){
@@ -92,12 +110,15 @@ function frontage(b,detail){
   const flue=Math.min(1.9,depth*.17),offset=Math.min(span*.22,ridge*.36);
   const n=Math.max(3,Math.min(6,Math.round(span/(3.1+.24*(style%4)))));
   const bay=span/n,entry=style%5===0?0:Math.floor(n/2),doorV=bay*(entry-(n-1)/2);
-  const balcony=!low&&(style>>1)%4===1&&entry>0;
+  const balcony=!low&&((style>>1)%4===1||b.rynek&&style%3===0)&&entry>0;
   if(!detail){
     surface(board?25:30);
     box(x,y-5,z,w,h+5,d,wall);
     surface(42);
-    hip(x,y+h,z,w+.57,d+.57,rise,turned?ridge:.15,turned?.15:ridge,roof);
+    // Continuous ridges along the market rows rather than a separate
+    // pyramidal cap at every party wall.
+    const crest=b.rynek?span:ridge;
+    hip(x,y+h,z,w+(b.rynek&&turned?.02:.57),d+(b.rynek&&!turned?.02:.57),rise,turned?crest:.15,turned?.15:crest,roof);
     surface(16);
     block(flue-depth/2,h,offset,.78,rise+.55,.96,oxide);
     if(!back){
@@ -165,6 +186,41 @@ function frontage(b,detail){
       }
     }
   }
+  if(b.rynek){
+    // Low attic lights below projecting cornices, and segmental heads
+    // over the older shop openings, after the early Ringplatz views.
+    if(!detail){
+      surface(16);
+      block(.07,h-.51,0,.27,.13,span,trim);
+      if(style%3!==1)for(let j=0;j<n;j++){
+        const v=bay*(j-(n-1)/2);
+        panel(.054,h-.98,v,.86,.39,trim);
+        panel(.076,h-.93,v,.69,.29,glass);
+        panel(.094,h-.93,v,.054,.29,oak);
+      }
+      if(style%4!==1)for(let j=0;j<n;j++){
+        const v=bay*(j-(n-1)/2),r=Math.min(bay*.42,j===entry?.98:1.26);
+        const pt=(k,out,depth)=>p(depth,2.16+(.84+out)*Math.sin(k*Math.PI/8),v+(r+out)*Math.cos(k*Math.PI/8));
+        for(let k=0;k<8;k++){
+          // Mask the square corners of the display glass, then add
+          // the stone arch ring and a dark fanlight above its transom.
+          const a=pt(k,0,.151),c=pt(k+1,0,.151);
+          quad(a,c,p(.151,3.07,v+r*Math.cos((k+1)*Math.PI/8)),p(.151,3.07,v+r*Math.cos(k*Math.PI/8)),wall);
+          tri(p(.156,2.16,v),pt(k,0,.156),pt(k+1,0,.156),glass);
+          quad(pt(k,0,.17),pt(k+1,0,.17),pt(k+1,.13,.17),pt(k,.13,.17),trim);
+        }
+        panel(.177,2.13,v,2*r,.1,paint);
+        panel(.177,2.16,v,.076,.83,paint);
+      }
+    }else{
+      surface(16);
+      for(const side of signs){
+        const v=side*(span/2-.23);
+        block(.13,h-.58,v,.52,.36,.45,trim);
+        block(.17,3.91,v,.37,.25,.41,trim);
+      }
+    }
+  }
   if(back)return;
   const boardWidth=Math.min(span-.6,Math.max(4.4,(sign||'').length*.65+.55));
   if(sign&&!detail){
@@ -229,7 +285,7 @@ function hall({x,z,w,d},y){
       box(x+3.48*j,y+t-.12,z+s*d/2,1.95,2.95,.27,lime);
       box(x+3.48*j,y+t,z+s*d/2+s*.17,1.58,2.72,.13,glass);
     }
-    for(const i of [-1,1])box(x+s*9.97,y+.4,z+i*18.92,1.36,9.3,1.36,lime);
+    for(const i of [-1,1])box(x+s*(w/2-.53),y+.4,z+i*18.92,1.36,9.3,1.36,lime);
   }
   surface(42);
   hip(x,y+10,z,w+1.3,d+1.3,6,.2,23,slate);
@@ -924,7 +980,7 @@ function yardFurniture({x,z,kind,style,turned,side,w,d}){
   block(0,h-.144,1.12,4.7,.1,.09,old);
 }
 
-function furniture({x,z,kind},rng){
+function furniture({x,z,kind,trade:assigned},rng){
   const y=terrain(x,z);
   if(kind==='garden-wall'){
     surface(16);
@@ -997,7 +1053,7 @@ function furniture({x,z,kind},rng){
     // The eastern square serves more country produce. The mix of
     // crafts and goods is inferred, with no claim for individual pitches.
     const east=z< -10640,rand=randomStream(Math.imul(x,17431)^Math.imul(z,1091));
-    const trade=Math.floor(rand()*(east?3:5)),shade=rand(),h=2.25+.27*rand();
+    const trade=assigned??Math.floor(rand()*(east?3:5)),shade=rand(),h=2.25+.27*rand();
     const cloth=[0x984d3a,0x465d5b,0xb99c74,0x6d6260,0xddd1b7][Math.floor(rand()*5)];
     // Shallow worn patches, hoof marks and splinters alongside the counters.
     surface(east?5:16);

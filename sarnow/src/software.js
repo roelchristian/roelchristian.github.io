@@ -500,7 +500,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(age>launch/4.905) continue;
           }
           const tag=normals[a+15];
-          if(!inside && kind===0 && tag<0 && tag>=-21 && !(marketMask & (1<<(-1-tag)))) continue;
+          if(!inside && kind===0 && tag<0 && tag>=-31 && !(marketMask & (1<<(-1-tag)))) continue;
           let sprayX=0,sprayY=0,sprayZ=0;
           if(!inside && kind===21 && tag>0) {
             if(distance>38) continue;

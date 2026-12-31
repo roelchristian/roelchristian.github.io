@@ -3,7 +3,7 @@
 import {roadX} from './regionPlan.js';
 import {randomStream} from './mesh.js';
 export const townViews=[
-  {slug:'drohobycz',label:'Drohobycz',x:4403,z:-10550,yaw:-Math.PI/2,pitch:.32,aliases:'Drohobych Дрогобич Rynek market square Ratusz Rathaus'},
+  {slug:'drohobycz',label:'Drohobycz',x:4335,z:-10570,yaw:2.02,pitch:.22,aliases:'Drohobych Дрогобич Rynek market square Ratusz Rathaus'},
   {slug:'drohobycz-church',label:'St Bartholomew',x:4329,z:-10465,yaw:-2.07,pitch:.25,aliases:'Bartłomiej farny Bartholomäus'},
   {slug:'drohobycz-synagogue',label:'Great Synagogue',x:4329,z:-10640,yaw:-.98,pitch:.22,aliases:'Wielka Synagoga Choralna Synagoge'}
 ];
@@ -27,18 +27,28 @@ function crossStreet(e,x,a,width){
 }
 crossStreet(10465,4250,4494,6);
 crossStreet(10640,4250,4494,6);
-crossStreet(10550,4361,4494,7);
+// The westward offset of the old hall leaves a broad trading ground
+// to the east. Bend the transverse approach around its eastern end.
+townRoads.push([[[roadX(-10566),-10566],[4418,-10566],[4438,-10550],[4494,-10550]],6]);
 for(const x of [4329,4438]) townRoads.push([[[x,-10465],[x,-10550],[x,-10640]],6]);
-lot('hall',4349,10550,21,39,{levels:2});
+lot('hall',4402,10536,24,39,{levels:2});
 lot('church',4291,10432,22,43);
 lot('belfry',4318,10440,13,13);
 lot('synagogue',4293,10674,29,36);
 const item=(kind,x,e,w,d)=>lot(kind,x,e,w,d,{},streetFurniture);
-for(const x of [4397,4410,4423]) for(const e of [10511,10520,10529,10538,10562,10571,10580,10589])
-  if(rng()>.15)item('stall',x,e,3.4,5);
-for(const x of [4336,4362,4391,4426])for(const e of [10503,10597])item('lime',x,e,.74,.74);
-for(const x of [4364,4389,4442])for(const e of [10521,10579])item('lamp',x,e,.3,.3);
-item('well',4409,10543,3.1,3.1);
+// Leave room for wheels and shafts between the standings. Preserve the
+// random stream for the established town outside the market.
+for(let i=0;i<24;i++)rng();
+for(const [x,e,trade] of [
+  [4322,10508,4],[4322,10515,4],[4322,10523,4],[4322,10531,3],
+  [4322,10571,3],[4322,10579,3],[4322,10587,3],
+  [4431,10509,2],[4431,10517,2],[4431,10526,2],[4431,10534,1],
+  [4431,10572,0],[4431,10580,0],[4431,10588,1],
+  [4348,10598,1],[4356,10598,1],[4364,10598,0],[4402,10598,2],[4411,10598,2]
+])lot('stall',x,e,3.4,5,{trade},streetFurniture);
+for(const x of [4336,4369,4391,4426])for(const e of [10503,10597])item('lime',x,e,.74,.74);
+for(const x of [4336,4386,4442])for(const e of [10521,10579])item('lamp',x,e,.3,.3);
+item('well',4353,10543,3.1,3.1);
 const fronts=['APTEKA','SUKNO','PIEKARNIA','KSIĘGARNIA','NAFTA','KRAWIEC','HOTEL','WINO','KAWA','PAPIER','TYTOŃ','HERBATA'];
 function frontage(x,e,w,d,face,turned,levels,back=false){
   const style=Math.floor(1e6*rng());
@@ -52,8 +62,23 @@ for(const s of [-1,1]){
   }
   for(const x of [4343,4356,4400,4413,4426]){
     if(x===4356&&s===1)continue;
-    frontage(x,10550+s*68,12.4,15,-s,true,rng()<.68?2:3);
+    frontage(x,10550+s*68,12.4,15,s,true,rng()<.68?2:3);
   }
+}
+// Early Rynek views show a largely two-storey cornice broken by a
+// handful of taller houses. Narrow shop plots have adjoining party walls.
+// Trade labels are representative, not an 1885 directory of tenants.
+const rynekTrades=['APTEKA','WINO','KSIĘGARNIA','SUKNO','KRAWIEC','KAWA',
+  'HOTEL','PIEKARNIA','PAPIER','SKŁAD','WINO',
+  'KORZENIE','TYTOŃ','SUKNO','PIEKARNIA','KAPELUSZE','GALANTERYA',
+  'ZEGARMISTRZ','NAFTA','OBUWIE','KRAWCOWA'];
+let shop=0;
+for(const b of townLots)if(b.kind==='house'){
+  b.levels=b.style%11===0?3:2;
+  b.sign=rynekTrades[shop++];
+  if(b.turned)b.w=12.98;
+  else b.d=15.98;
+  b.rynek=true;
 }
 for(const e of [10150,10310,10840,11008,11176,11344,11512,11848,12016,12184,12352,12520]){
   crossStreet(e,roadX(-e)-112,roadX(-e)+112,5.5);
@@ -188,6 +213,11 @@ for(const [line,width] of townRoads)for(let i=1;i<line.length;i++){
   segments.push([x,-z,u-x,z-v,width/2]);
 }
 function free(x,e,w,d){
+  // The market and churchyard are public open ground. Do not allow
+  // inferred side-street houses or their rear sheds to spill into either.
+  if(townViews.some(v=>Math.abs(x-v.x)<w/2+4&&Math.abs(e+v.z)<d/2+4))return false;
+  if(Math.abs(x-4380)<w/2+63&&Math.abs(e-10550)<d/2+60)return false;
+  if(Math.abs(x-4297)<w/2+31&&Math.abs(e-10432)<d/2+30)return false;
   // Preserve the forecourt and diagonal view from the synagogue stop.
   if(Math.abs(x-4319)<w/2+16&&Math.abs(e-10659)<d/2+17)return false;
   if(x<4418&&e>10655&&e<10732&&x>4354)return false;
@@ -241,7 +271,6 @@ function layOutYards(){
   function place(kind,x,e,turned,length,depth,side,style){
     const w=turned?depth:length,d=turned?length:depth;
     if(e-d/2<9990||e+d/2>12640||!free(x,e,w,d))return false;
-    if(townViews.some(v=>Math.abs(x-v.x)<w/2+4&&Math.abs(e+v.z)<d/2+4))return false;
     lot('yard-'+kind,x,e,w,d,{turned,side,style},streetFurniture);
     return true;
   }
@@ -275,3 +304,7 @@ function layOutYards(){
   }
 }
 layOutYards();
+
+// Sightline along the northern house row to the old bell gate.
+townViews.push({slug:'drohobycz-rynek',label:'Rynek shopfronts',x:4329,z:-10603,
+  yaw:-3.07,pitch:.11,aliases:'Ringplatz Drohobycz kamienice handel Rynek'});

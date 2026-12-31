@@ -274,7 +274,7 @@ void main(){
     pigment.b=(paint.g-38.)/255.;
   }
   if(kind==50.) { pictureUV.x=.5*room-12.;room=0.; }
-  if(kind==0. && room<0. && room>=-21.) {
+  if(kind==0. && room<0. && room>=-31.) {
     if((marketMask & (1<<int(-1.-room)))==0) {
       gl_Position=vec4(2.,2.,2.,1.);
       return;

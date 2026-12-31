@@ -20,6 +20,7 @@ export const placeText={
 "Officials’ flats":["Mieszkania urzędników","Beamtenwohnungen"],
 "Railway families":["Rodziny kolejarzy","Eisenbahnerfamilien"],
   'Drohobycz':['Drohobycz','Drohobycz'],
+  'Rynek shopfronts':['Kamienice przy Rynku','Häuser am Ringplatz'],
   'Drohobycz saltworks':['Żupa drohobycka','Saline Drohobycz'],
   'St George’s wooden church':['Cerkiew św. Jura','Holzkirche St. Georg'],
   'Holy Trinity and the Basilian school':['Cerkiew Świętej Trójcy i szkoła bazylianów','Dreifaltigkeitskirche und Basilianerschule'],

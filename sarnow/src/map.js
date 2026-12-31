@@ -29,7 +29,7 @@ import {sapling,spacing} from './woodland.js';
 import {woodView,warningDistance,toEdge} from './valleyPlan.js';
 import {valleyLimit,eastLimit,southLimit,boundary,inWoods,clearCentre} from './forestPlan.js';
 import {woods,meadows,fields,landViews} from './landPlan.js';
-import {marketCarts,marketMask} from './market.js';
+import {cartPlaces,marketMask} from './market.js';
 import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
 import {edgeViews,crofts,yards,fruitTrees,edgeFences} from './villageEdgesPlan.js';
 import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
@@ -693,11 +693,12 @@ function draw(canvas,camera,viewport,span,cache,building) {
     ctx.restore();
   }
   // Carts move with the calendar. They must never enter the cached paper.
-  if(!building && scale>1.1 && Math.hypot(centre.x+680,centre.z+95)<70+Math.hypot(w,h)/scale) {
+  if(!building && scale>1.1 && Math.min(Math.hypot(centre.x+680,centre.z+95),Math.hypot(centre.x-4355,centre.z+10550))<70+Math.hypot(w,h)/scale) {
     ctx.save();
     ctx.fillStyle=colours().fence;
     for(let bits=marketMask;bits;bits&=bits-1) {
-      const [cx,cz,a,b,r]=marketCarts[31-Math.clz32(bits&-bits)];
+      const [cx,cz,a,b,r]=cartPlaces[31-Math.clz32(bits&-bits)];
+      if(Math.abs(cx-centre.x)*scale>h+10||Math.abs(cz-centre.z)*scale>w+10)continue;
       ctx.save();ctx.translate(...point(cx,cz));ctx.rotate(turn+r);
       ctx.fillRect(-b*scale/2,-a*scale/2,b*scale,a*scale);
       ctx.restore();

@@ -35,3 +35,34 @@ test('The school arch and refinery gate open into their yards',()=>{
   for(const [x,z] of [[4525,-10483],[4525,-10492],[4211,-12422],[4211,-12410]])
     assert.ok(townBlocked(x,z,false));
 });
+
+import {rynekCarts,setMarketDay,marketBlocked} from '../src/market.js';
+import {canStand} from '../src/estate.js';
+
+test('The town hall stands south-west of centre, the houses face inwards and the floor stays open',()=>{
+  const hall=townLots.find(b=>b.kind==='hall');
+  assert.ok(hall.x>4380&&hall.z> -10550);
+  for(const b of townLots.filter(b=>b.kind==='house')){
+    assert.ok(Math.abs(b.x-4380)>=63+b.w/2||Math.abs(b.z+10550)>=60+b.d/2);
+    if(b.rynek)assert.ok((b.turned?b.z+10550:b.x-4380)*b.face<0);
+  }
+});
+
+test('Monday standings are separate from the village market and leave the carriage road clear',()=>{
+  try{
+    for(const day of [5,6,8,12]){
+      setMarketDay(day);
+      for(const [x,z,,,a] of rynekCarts){
+        const monday=day===5||day===12;
+        assert.equal(canStand(x,z),!monday);
+        assert.equal(marketBlocked(x+2.95*Math.sin(a),z-2.95*Math.cos(a)),monday);
+      }
+      for(let e=10490;e<10610;e+=.25)for(const offset of [-3,0,3])
+        assert.ok(canStand(roadX(-e)+offset,-e,true));
+      for(const v of townViews)assert.ok(canStand(v.x,v.z));
+    }
+    const [x,z]=rynekCarts[0];
+    setMarketDay(5,{x,z});
+    assert.ok(canStand(x,z));
+  }finally{setMarketDay(1)}
+});

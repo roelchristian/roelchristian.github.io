@@ -1,4 +1,4 @@
-import {marketCarts} from './market.js';
+import {cartPlaces} from './market.js';
 import {school,schoolBays,office,doctor,forge,shop,site} from './villageRoomsPlan.js';
 import {inscription} from './lettering.js';
 import {hearth} from './hearths.js';
@@ -246,7 +246,7 @@ export function buildCivic(tree,terrain,frame) {
   drawWell(well,terrain,1.65);
   drawWell(pump,terrain,.95);
   cart(yardCart,terrain,21);
-  marketCarts.forEach((lot,i)=>{
+  cartPlaces.forEach((lot,i)=>{
     surface(0,-1-i);
     cart(lot,terrain,i);
   });

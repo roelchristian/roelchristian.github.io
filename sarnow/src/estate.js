@@ -344,7 +344,7 @@ export function canStand(x,z,mounted=false) {
   }
   if(z<-12650 && railSurface(x,z,0,mounted,true)===false)return false;
   if(z<-12650 && stationBlocked(x,z,mounted))return false;
-  if(z<-9900 && z>=-12650 && townBlocked(x,z,mounted))return false;
+  if(z<-9900 && z>=-12650 && (townBlocked(x,z,mounted)||marketBlocked(x,z)))return false;
   if(z<-4800 && z>-10100 && eastBlocked(x,z,mounted))return false;
   if(z<-2244 && (!regionClear(x,z)||lowerBlocked(x,z)||monasteryBlocked(x,z,mounted))) return false;
   if(z<-3400) return insideBoundary(x,z) && !hitsTrunk(x,z,mounted);
