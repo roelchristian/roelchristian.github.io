@@ -673,3 +673,35 @@ body:has(#eyepiece[open]) :is(header,.actions,.shading,footer,.orientation,#pads
   #eyepiece .wind-rose button { width:34px; min-width:34px }
   #eyepiece.panorama .scope-close { padding:0 7px }
 }
+
+/* Direct lettering keeps the road network visible between names. */
+#labels { --paper-halo:#fff; --map-type:#253d38; --map-here:#104f9c }
+#labels.dark-paper { --paper-halo:#232629; --map-type:#f1f5ef; --map-here:#a9d4ff }
+#plan #labels .pin {
+  padding:2px 4px; min-height:26px; border-radius:7px;
+  backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;
+  background:transparent; color:var(--map-type); font-size:13px;
+  paint-order:stroke fill; -webkit-text-stroke:3px var(--paper-halo);
+  text-shadow:0 1px 3px var(--paper-halo); touch-action:none;
+}
+#plan #labels .settlement { font-size:15px; letter-spacing:.02em }
+#plan #labels .current { color:var(--map-here) }
+#plan #labels .pin:is(:hover,.highlight) {
+  background:var(--teal); color:var(--on-accent); -webkit-text-stroke:0; text-shadow:none;
+}
+#plan #map-names {
+  top:62px; right:10px; bottom:auto; width:44px; height:44px;
+  place-items:center; font-size:17px; border-radius:50%; color:var(--ink);
+}
+#plan #map-names[aria-pressed=false] { text-decoration:line-through; color:var(--text2) }
+#plan #sheet-relief,#plan .search,#plan #map-levels { border-radius:28px }
+#plan #map-levels button { border-radius:24px }
+#plan #locate { color:var(--accent); border-bottom:1px solid var(--line) }
+#plan #scale { text-shadow:0 0 3px var(--surface),0 0 3px var(--surface); white-space:nowrap }
+#plan .sheet { container-type:size }
+@container (max-height:270px) {
+  #plan #map-names { top:10px; right:146px }
+}
+@media (max-width:600px) {
+  #plan .sheet:has(#route-pace:not([hidden])) #map-names { top:58px; right:146px }
+}
