@@ -18,6 +18,7 @@ for(let i=1;i<route.length;i++) {
 }
 export const stages=[0,...[-4500,-6320,-9600,-10550,-12900].map(z=>chain[route.findIndex(p=>p[1]===z)])];
 export const carriageLength=stages[1],journeyLength=stages.at(-1);
+export const boardingRadius=26;
 
 const stops=stages.map(along);
 
@@ -39,11 +40,14 @@ export function carriagePoint(s,dir) {
 
 // Buttons name the next destination, so both directions fit on a phone.
 const words={
-  en:{paces:['Walk','Trot','Brisk trot'],to:['Carriage to the palace','Carriage to the monastery','To Lisznia','To Drohobycz outskirts','To the Rynek','To the station'],
+  en:{coach:'Carriage',close:'Close carriage destinations',paces:['Walk','Trot','Brisk trot'],to:['Carriage to the palace','Carriage to the monastery','To Lisznia','To Drohobycz outskirts','To the Rynek','To the station'],
+    stops:['Palace','St Elijah’s','Lisznia','Drohobycz outskirts','Rynek','Station'],
     pause:'Pause',resume:'Resume',alight:'Alight',time:'Time',speed:'Time multiplier'},
-  pl:{paces:['Stęp','Kłus','Żwawy kłus'],to:['Powozem do pałacu','Powozem do klasztoru','Do Liszni','Na przedmieścia Drohobycza','Na Rynek','Na dworzec'],
+  pl:{coach:'Powóz',close:'Zamknij wybór przystanku',paces:['Stęp','Kłus','Żwawy kłus'],to:['Powozem do pałacu','Powozem do klasztoru','Do Liszni','Na przedmieścia Drohobycza','Na Rynek','Na dworzec'],
+    stops:['Pałac','Klasztor św. Eliasza','Lisznia','Przedmieścia Drohobycza','Rynek','Dworzec'],
     pause:'Postój',resume:'Dalej',alight:'Wysiądź',time:'Czas',speed:'Mnożnik czasu'},
-  de:{paces:['Schritt','Trab','Flotter Trab'],to:['Kutsche zum Schloss','Kutsche zum Kloster','Nach Lisznia','Zum Stadtrand von Drohobycz','Zum Marktplatz','Zum Bahnhof'],
+  de:{coach:'Kutsche',close:'Zielauswahl schließen',paces:['Schritt','Trab','Flotter Trab'],to:['Kutsche zum Schloss','Kutsche zum Kloster','Nach Lisznia','Zum Stadtrand von Drohobycz','Zum Marktplatz','Zum Bahnhof'],
+    stops:['Schloss','Eliaskloster','Lisznia','Stadtrand Drohobycz','Marktplatz','Bahnhof'],
     pause:'Halt',resume:'Weiter',alight:'Aussteigen',time:'Zeit',speed:'Zeitraffer'}
 };
 const rates=[1,3,8,16];
@@ -102,24 +106,30 @@ function advance(c,seconds,ground,weather) {
   }
 }
 
-export function carriageControls(camera,ground,language,sync) {
+export function carriageControls(camera,ground,language,sync,optIn=false) {
   const panel=document.createElement('div');
   panel.className='context-action';
   panel.id='carriage';
+  panel.setAttribute('role','group');
   panel.hidden=true;
-  panel.style.cssText='padding:1px 5px;gap:0;flex-wrap:wrap;justify-content:center';
   const button=()=>{
     const b=document.createElement('button');
     b.type='button';
-    b.style.cssText='min-height:44px;min-width:44px;font:inherit;border:0;padding:0 5px;border-radius:22px;touch-action:manipulation';
     panel.append(b);
     return b;
   };
   const distance=document.createElement('small');
-  distance.style.cssText='padding:0 6px;font-variant-numeric:tabular-nums';
   panel.append(distance);
   const start=button(),pause=button(),speed=button(),leave=button(),onward=button();
   const gaits=paces.map(()=>button());
+  start.className=onward.className='carriage-destination';
+  const close=button();
+  close.className='carriage-close';
+  close.textContent='×';
+  close.onclick=cancel;
+  panel.onkeydown=e=>{
+    if(e.key==='Escape' && choosing()) cancel();
+  };
   let pace=1;
   gaits.forEach((b,i)=>b.onclick=()=>{
     pace=i;
@@ -127,23 +137,49 @@ export function carriageControls(camera,ground,language,sync) {
     labels();
   });
   document.body.append(panel);
-  let stop=0,choice=0,last='',lastDist='';
+  let stop=0,choice=0,last='',lastDist='',blocked=false;
+  // A destination choice belongs to one particular stop. Do not carry it
+  // through a map jump, a change of travel mode or an excursion on foot.
+  const nearby=()=>blocked||camera.carriage?-1:
+    stops.findIndex(([x,z])=>(camera.x-x)**2+(camera.z-z)**2<boardingRadius**2);
+  const available=()=>nearby()>=0;
+  const choosing=()=>!camera.carriage&&!panel.hidden;
+  function choose() {
+    const i=nearby();
+    if(i<0) return false;
+    stop=i;
+    labels();
+    panel.hidden=false;
+    start.focus?.({preventScroll:true});
+    return true;
+  }
+  function cancel() {
+    if(choosing()) panel.hidden=true;
+  }
   function labels() {
     const c=camera.carriage, lang=language();
     const key=[lang,stop,choice,pace,!!c,c?.paused].join('/');
     if(last===key) return;
     last=key;
     const w=words[lang]??words.en;
-    panel.className='context-action'+(c?' driving':'');
+    panel.className='context-action'+(c?' driving':optIn?' choosing':'');
+    panel.setAttribute('aria-label',c?w.coach+' · '+w.to[stop+c.dir]:w.coach);
+    close.hidden=!!c||!optIn;
+    close.title=w.close;
+    close.setAttribute('aria-label',w.close);
     gaits.forEach((b,i)=>{
       b.hidden=!c;
       b.textContent=w.paces[i];
       b.setAttribute('aria-pressed',String(i===pace));
     });
-    start.hidden=!!c;
-    start.textContent=w.to[stop===0?1:stop-1];
-    onward.hidden=!!c||stop===0||stop===stages.length-1;
-    onward.textContent=onward.hidden?'':w.to[stop+1];
+    for(const [b,index] of [[start,stop===0?1:stop-1],[onward,stop+1]]) {
+      b.hidden=!!c||(b===onward && (stop===0||stop===stages.length-1));
+      if(!b.hidden) {
+        b.textContent=optIn?w.stops[index]:w.to[index];
+        b.title=w.to[index];
+        b.setAttribute('aria-label',optIn?w.stops[index]+' · '+w.to[index]:w.to[index]);
+      }
+    }
     distance.hidden=pause.hidden=speed.hidden=leave.hidden=!c;
     pause.textContent=c?.paused?w.resume:w.pause;
     speed.textContent=w.time+' '+rates[choice]+'×';
@@ -161,7 +197,7 @@ export function carriageControls(camera,ground,language,sync) {
   start.onclick=()=>depart(stop===0?1:-1);
   onward.onclick=()=>depart(1);
   function depart(direction){
-    if(camera.carriage||panel.hidden) return;
+    if(!choosing()||nearby()!==stop) return;
     const s=stages[stop],target=stages[stop+direction];
     if(target===undefined)return;
     camera.carriage={s,pace,velocity:0,target,dir:direction,heading:carriagePoint(s,direction).heading,phase:0,slope:0,rate:rates[choice],paused:false};
@@ -170,6 +206,7 @@ export function carriageControls(camera,ground,language,sync) {
     camera.stride=camera.wake=camera.pace=0;
     sync();
     step(0,true,false,false);
+    if(optIn) pause.focus?.({preventScroll:true});
   };
   pause.onclick=()=>{
     const c=camera.carriage;
@@ -183,15 +220,13 @@ export function carriageControls(camera,ground,language,sync) {
     labels();
   };
   leave.onclick=exit;
-  function step(dt,still,blocked,held,weather) {
+  function step(dt,still,unavailable,held,weather) {
     const c=camera.carriage;
+    blocked=unavailable;
     if(!c) {
-      let show=false;
-      if(!blocked) {
-        const {x,z}=camera;
-        stop=stops.findIndex(([a,b])=>(x-a)**2+(z-b)**2<26**2);
-        show=stop>=0;
-      }
+      if(optIn && panel.hidden) return false;
+      const i=nearby(),show=i>=0 && (!optIn||stop===i);
+      stop=i;
       if(panel.hidden===show) panel.hidden=!show;
       if(show) labels();
       return false;
@@ -222,8 +257,9 @@ export function carriageControls(camera,ground,language,sync) {
       camera.yaw=c.target===0?Math.PI:c.target===journeyLength?0:-Math.PI/2;
       camera.pitch=c.target===journeyLength?.135:c.target===stages[4]?.29:.045;
       exit();
+      if(optIn) choose();
     }
     return true;
   }
-  return {step,exit};
+  return {step,exit,choose,available,choosing,cancel};
 }

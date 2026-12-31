@@ -1104,7 +1104,7 @@ export function estateMap(camera,go,resetInput,depart) {
     card.hidden=false;
     card.querySelector('strong').textContent=nameOf(v);
     card.querySelector('small').textContent=[v.floor?t(v.floor):t(region(i).replace(/^./,c=>c.toUpperCase())), Math.round(distance(camera,v))+' m'].join(' · ');
-    $('#route-to').hidden=!!v.y;
+    $('#route-to').hidden=!!v.y || !!camera.carriage;
     $('#auto-route').hidden=!!v.y || !!camera.boat || !!camera.carriage || lastSurvey;
     preview=null;
     if(v.inPalace && (!camera.inPalace || palaceLevel(camera.palaceRise)!==v.level)) {

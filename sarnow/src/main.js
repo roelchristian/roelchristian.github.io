@@ -1,5 +1,6 @@
 import {stationBlocked} from './stationPlan.js';
 import {walkingCamera} from './jozefWalk.js';
+import {travelModes} from './travelModes.js';
 import {carriageControls} from './carriage.js';
 import {hillStops} from './hillWalk.js';
 import {benchmark} from './benchmark.js';
@@ -159,10 +160,11 @@ reducedMotion.addEventListener('change',applySettings);
 applySettings();
 const coach=carriageControls(camera,ground,()=>settings.language,()=>{
   riding=false;motion={};resetInput();syncRide();
-});
+},true);
 
 // Keep the chosen mode across destinations, suspending it in aerial views.
 const indoors=()=>!!camera.service||camera.inSee||camera.inPalace||camera.inChurch;
+const modes=travelModes(camera,coach,pads,ride,()=>({survey,indoors:indoors()}),resetInput);
 function syncRide() {
   const afloat=!!camera.boat;
   camera.footOnly=undefined;
@@ -175,6 +177,7 @@ function syncRide() {
     ride.disabled=!!camera.carriage||survey||indoors()||afloat;
     ride.setAttribute('aria-pressed',camera.mounted);
   }
+  modes.refresh();
 }
 function describeRide(afloat=!!camera.boat) {
   hint.textContent=t(camera.parish===vault || camera.parish===crypt?
@@ -195,6 +198,8 @@ document.addEventListener('sarnowlanguage',()=>{
 });
 if(ride) ride.onclick=()=>{
   if(camera.carriage) return;
+  coach.cancel();
+  modes.close();
   riding=!riding;
   syncRide();
   hint.style.opacity=0;
@@ -246,6 +251,7 @@ async function depart(move) {
 }
 
 function go(i) {
+  modes.close();
   coach.exit();
   iceUntil=returnUntil=0;
   returning=false;
@@ -448,6 +454,11 @@ window.addEventListener('keydown',e=>{
     if(shortcut>=0 || e.code==='KeyV') updateMap.visit(shortcut>=0?shortcut:well);
     return;
   }
+  if(e.code==='KeyG' && !e.repeat) {modes.toggle();return;}
+  if(e.code==='Escape' && (modes.open() || coach.choosing())) {
+    modes.close(true);coach.cancel();return;
+  }
+  if(modes.open() && e.code!=='Space' && e.code!=='Enter' && e.code!=='Tab' && !e.code.startsWith('Shift')) modes.close();
   if(e.code==='KeyH' && !e.repeat) {help();return;}
   if(e.code==='Space' && e.target.tagName==='BUTTON') return;
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
@@ -508,7 +519,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden) resetInput
 matchMedia('(orientation: landscape)').addEventListener('change',resetInput);
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 function step(dt,still) {
-  if(journal.open) return;
+  if(journal.open || modes.open()) return;
   if(camera.stair) {
     if(!dialog.open && !plan.open && !settingsDialog.open) {
       const walk=camera.stair.tower?walkTower:camera.stair.chapel?walkLoftStair:walkStair;
@@ -1082,7 +1093,7 @@ async function openTour(recovery,webgl,progress,recover) {
       requestAnimationFrame(frame);
       return;
     }
-    const minutes=clock.tick(camera.carriage?.rate);
+    const minutes=clock.tick(camera.carriage && (modes.open() || journal.open)?0:camera.carriage?.rate);
     if(sunDay!==clock.day) daylightHours=sunPath(sunDay=clock.day);
     camera.mapNight=minutes<daylightHours.rise || minutes>daylightHours.set;
     camera.lakeFrozen=clock.weather.frozen;

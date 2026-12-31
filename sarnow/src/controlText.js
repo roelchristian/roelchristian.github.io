@@ -1,6 +1,20 @@
 // Interface copy, keyed by the English text after whitespace normalisation.
 // Each pair contains the Polish and German translations, in that order.
 export const controlText={
+  'Travel mode':['Sposób podróży','Reiseart'],
+  'On foot':['Pieszo','Zu Fuß'],
+  'Carriage':['Powóz','Kutsche'],
+  'Pace':['Tempo','Tempo'],
+  'Alight and walk':['Wysiądź i idź pieszo','Aussteigen und zu Fuß gehen'],
+  'Alight and ride':['Wysiądź i wsiądź na konia','Aussteigen und aufsteigen'],
+  'Route to stop':['Droga do przystanku','Weg zur Haltestelle'],
+  'Travel between stops':['Podróż między przystankami','Fahrt zwischen Haltestellen'],
+  'Leave the building first':['Najpierw wyjdź z budynku','Zuerst das Gebäude verlassen'],
+  'Return to land first':['Najpierw wróć na ląd','Zuerst an Land gehen'],
+  'Choose a ground view':['Wybierz widok z ziemi','Bodenansicht wählen'],
+  'Finish the stairs first':['Najpierw zejdź ze schodów','Zuerst die Treppe verlassen'],
+  'Follow the road':['Podążaj drogą','Der Straße folgen'],
+  'Explore paths and interiors':['Ścieżki i wnętrza','Wege und Innenräume'],
   'Select a place to preview it.':['Wybierz miejsce, aby je obejrzeć.','Ort für eine Vorschau auswählen.'],
   'Find a room or place':['Znajdź pokój lub miejsce','Zimmer oder Ort suchen'],
   'Map size':['Wielkość mapy','Kartengröße'],
@@ -389,9 +403,9 @@ export const controlText={
     "Konno możesz przejeżdżać w bród przez strumienie i brodzić wzdłuż brzegu jeziora. Wyjedź na suchy ląd, aby zsiąść.",
     "Zu Pferd können Sie Bäche durchqueren und am Seeufer durchs Wasser reiten. Zum Absteigen kehren Sie aufs Trockene zurück."
   ],
-  "Tap the horse in the toolbar to mount or dismount at ground level. Drag the left joystick in any direction. Push farther to move faster. Swipe across the scene to look around. Tap the centre of the pad to change pace or the target on the right to level the view. On foot, choose Stroll, Walk, Brisk, Jog or Run. On horseback, choose Trot, Canter or Gallop.":[
-    "Dotknij ikony konia na pasku narzędzi, aby wsiąść lub zsiąść na poziomie gruntu. Przesuń lewy drążek w dowolnym kierunku. Im dalej go wychylisz, tym szybciej się poruszasz. Przesuń palcem po ekranie, aby się rozejrzeć. Dotknij środka lewego panelu, aby zmienić tempo, a celownika po prawej, aby wyrównać widok. Pieszo masz do wyboru spacer, marsz, szybki marsz, trucht lub bieg. Konno możesz jechać kłusem, galopem lub cwałem.",
-    "Tippen Sie am Boden auf das Pferd in der Symbolleiste, um auf- oder abzusteigen. Bewegen Sie den linken Steuerknüppel in die gewünschte Richtung. Je weiter Sie ihn auslenken, desto schneller bewegen Sie sich. Wischen Sie zum Umsehen über die Szene. Tippen Sie in die Mitte des linken Feldes, um das Tempo zu ändern, oder auf das Fadenkreuz rechts, um den Blick waagerecht auszurichten. Zu Fuß können Sie schlendern, gehen, zügig gehen, joggen oder laufen. Zu Pferd stehen Trab, Galopp und Renngalopp zur Wahl."
+  "Open the travel menu to walk, ride or take a carriage. Away from a stop, select Carriage for directions to the nearest one. Drag the left joystick in any direction. Push farther to move faster. Swipe across the scene to look around. Tap the centre of the pad to change pace or the target on the right to level the view. On foot, choose Stroll, Walk, Brisk, Jog or Run. On horseback, choose Trot, Canter or Gallop.":[
+    "W menu podróży wybierz drogę pieszo, konno lub powozem. Wybierz powóz poza przystankiem, aby zobaczyć drogę do najbliższego przystanku. Przesuń lewy drążek w dowolnym kierunku. Im dalej go wychylisz, tym szybciej się poruszasz. Przesuń palcem po ekranie, aby się rozejrzeć. Dotknij środka lewego panelu, aby zmienić tempo, a celownika po prawej, aby wyrównać widok. Pieszo masz do wyboru spacer, marsz, szybki marsz, trucht lub bieg. Konno możesz jechać kłusem, galopem lub cwałem.",
+    "Wählen Sie im Reisemenü zwischen Fußweg, Ritt und Kutschfahrt. Unterwegs zeigt Ihnen die Option Kutsche den Weg zur nächsten Haltestelle. Bewegen Sie den linken Steuerknüppel in die gewünschte Richtung. Je weiter Sie ihn auslenken, desto schneller bewegen Sie sich. Wischen Sie zum Umsehen über die Szene. Tippen Sie in die Mitte des linken Feldes, um das Tempo zu ändern, oder auf das Fadenkreuz rechts, um den Blick waagerecht auszurichten. Zu Fuß können Sie schlendern, gehen, zügig gehen, joggen oder laufen. Zu Pferd stehen Trab, Galopp und Renngalopp zur Wahl."
   ],
 
   // Loading and rendering

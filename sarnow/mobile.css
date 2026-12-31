@@ -218,19 +218,81 @@ body[data-map-size=expanded] #minimap { width:clamp(155px,16vw,218px) }
 }
 
 /* The driver steers. Leave the look pad free for the passenger. */
-#carriage.driving { width:320px; padding:5px 8px; font-size:14px; font-variant-numeric:tabular-nums }
-#carriage.driving small { flex:0 0 100%; text-align:center; line-height:1.65; white-space:nowrap }
-#carriage.driving button { flex:1 1 30%; white-space:nowrap }
-#carriage.driving button[aria-pressed=true] { color:var(--teal); background:var(--mint) }
-#carriage.driving button[aria-pressed] { order:-1 }
-#carriage.driving small { order:-2 }
+#carriage { gap:3px; flex-wrap:wrap; justify-content:center; padding:5px; font-variant-numeric:tabular-nums }
+#carriage button { min-height:44px; min-width:44px; padding:0 5px; border-radius:14px; font-weight:600 }
+#carriage.driving { width:320px; font-size:14px; border-radius:20px }
+#carriage.driving small { order:-2; flex:0 0 100%; text-align:center; line-height:1.65; font-size:13px; padding-block:2px }
+#carriage.driving button { flex:1 1 30%; line-height:1.2; padding-inline:2px }
+#carriage.driving button[aria-pressed] { order:-1; background:var(--subtle) }
+#carriage.driving button[aria-pressed=true] { color:var(--teal); background:var(--mint); box-shadow:inset 0 0 0 1px var(--line) }
+#carriage.driving button:hover:not([aria-pressed=true]) { background:var(--over) }
 .mobile-nav:has(#carriage.driving) #move { display:none }
 .mobile-nav #carriage.driving { left:50%; right:auto; transform:translateX(-50%); max-width:calc(100vw - 2 * var(--edge)); bottom:calc(var(--dock) + var(--cross) / 2 + 40px) }
 @media (orientation:landscape) {
   .mobile-nav #carriage.driving { bottom:calc(var(--bottom) + 64px); font-size:13px }
 }
-body:has(#carriage.driving) #ride-help { display:none }
-@media (orientation:landscape) and (min-width:600px) {
-  .mobile-nav #carriage.driving { left:var(--edge); transform:none; width:min(300px,43vw) }
+body:has(#carriage.driving) :is(#ride-help,#route-status) { display:none }
+@media (orientation:landscape) and (min-width:480px) {
+  .mobile-nav #carriage.driving { left:var(--edge); transform:none; width:min(300px,50vw) }
   .mobile-nav #carriage.driving button { font-size:12px }
+}
+
+/* Keep the travel controls reachable inside the safe area. */
+.mobile-nav #travel-toggle { min-height:44px; font-size:14px; gap:7px; padding-inline:12px }
+@media (max-width:380px), (max-height:420px) {
+  #travel-menu { border-radius:17px; padding:5px; gap:2px }
+  #travel-menu > button { padding:6px 10px; min-height:44px }
+  #travel-menu .travel-option { gap:9px }
+  #travel-menu small { font-size:12px }
+}
+body:not(.hide) #carriage.choosing { display:grid }
+#carriage.choosing {
+  grid-template-columns:minmax(0,1fr) 44px;
+  width:max-content; max-width:min(370px,100vw - 2 * var(--edge)); border-radius:19px
+}
+#carriage.choosing .carriage-destination {
+  grid-column:1; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:14px; text-align:start; white-space:normal;
+  overflow-wrap:anywhere; line-height:1.3; padding-inline:14px; background:var(--subtle)
+}
+#carriage.choosing .carriage-destination::after {
+  content:''; width:6px; height:6px; flex:none; border:solid currentColor;
+  border-width:1.7px 1.7px 0 0; transform:rotate(45deg)
+}
+#carriage.choosing .carriage-destination:hover { color:var(--teal); background:var(--mint) }
+#carriage.choosing .carriage-close {
+  grid-column:2; grid-row:1; width:44px; height:44px; font-size:21px;
+  border-radius:50%; color:var(--text2)
+}
+#carriage.choosing .carriage-close:hover { background:var(--subtle) }
+.mobile-nav #route-status { min-height:44px; overflow-wrap:anywhere; font-weight:500 }
+@media (orientation:portrait), (max-width:479px) {
+  .mobile-nav #carriage.choosing {
+    left:50%; right:auto; transform:translateX(-50%);
+    bottom:calc(var(--dock) + var(--cross) + 12px)
+  }
+}
+@media (orientation:landscape) and (min-width:480px) {
+  .mobile-nav #carriage.choosing {
+    left:calc(var(--edge) + var(--cross) + 14px); right:auto;
+    max-width:min(370px,var(--nav-width)); bottom:calc(var(--bottom) + 62px)
+  }
+}
+
+
+/* Across a short screen the three modes fit in one row, keeping pace
+   choices visible without reducing any touch target. */
+@media (orientation:landscape) and (max-height:460px) and (min-width:480px) {
+  #travel-menu {
+    width:min(594px,100vw - 2 * var(--edge)); grid-template-columns:repeat(3,minmax(0,1fr))
+  }
+  #travel-menu .travel-option {
+    position:relative; display:flex; flex-direction:column; align-items:flex-start;
+    justify-content:flex-start; gap:5px; padding:10px
+  }
+  #travel-menu .travel-option::after {
+    position:absolute; top:17px; right:16px
+  }
+  .mobile-nav .actions:has(#travel-toggle[aria-expanded=true]) ~ #pads { visibility:hidden }
+  #travel-menu #travel-paces { grid-column:1/-1; flex-wrap:nowrap }
+  #travel-menu #travel-paces button { flex:1 1 0; font-size:12px; padding:3px }
 }

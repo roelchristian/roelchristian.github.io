@@ -5,6 +5,19 @@ import {palaceLevel} from './palaceAccess.js';
 import {views} from './estate.js';
 import {planRoute} from './mapRoutes.js';
 import {t} from './i18n.js';
+import {stages,carriagePoint,boardingRadius} from './carriage.js';
+
+// The Rynek viewpoint, for instance, is some distance from the actual
+// boarding point. Keep route endpoints on the surveyed carriage line.
+const stopNames=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station'];
+const carriageStops=stages.map((s,i)=>{
+  const {x,z}=carriagePoint(s,1);
+  return {x,z,label:stopNames[i],carriageStop:true};
+});
+export function nearestCarriageStop(camera) {
+  const d=p=>(p.x-camera.x)**2+(p.z-camera.z)**2;
+  return carriageStops.reduce((a,b)=>d(a)<=d(b)?a:b);
+}
 
 export const destinations=views.concat(palaceDestinations);
 export const normalise=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/ß/g,'ss').replace(/[’']/g,'').trim();
@@ -28,7 +41,8 @@ export function roomIds(level,camera) {
 export const nameOf=v=>[v.number,t(v.label),v.section].filter(Boolean).join(' · ');
 const via={dismount:'Dismount at the station','stairs-up':'Go upstairs','stairs-down':'Go downstairs',entrance:'Palace entrance',exit:'Exit',board:'Board a boat',land:'Landing',bearing:'Bearing only'};
 const mode=c=>[c.inPalace?palaceLevel(c.palaceRise):'out',c.service,c.inSee,c.inChurch,c.mounted,!!c.boat,c.lakeFrozen].join('/');
-export function navigation(camera,status,stop) {
+const changedMount=(route,camera)=>(route.mode==='ride' && !camera.mounted) || (route.mode==='walk' && camera.mounted);
+export function navigation(camera,status,stop,events=globalThis.document) {
   let lastMode='',lastCheck=0,origin,travelled=0;
   const touch=()=>camera.mapRevision=(camera.mapRevision||0)+1;
   function end() {
@@ -50,6 +64,7 @@ export function navigation(camera,status,stop) {
   function refresh() {
     const route=camera.mapRoute;
     if(!route || camera.stair) return;
+    if(camera.carriage) return end();
     const rise=camera.palaceRise;
     if(camera.inPalace && rise>cellarRise+.02 && Math.min(Math.abs(rise),Math.abs(rise-storey),Math.abs(rise-atticRise))>.02) return;
     const now=performance.now();
@@ -58,9 +73,15 @@ export function navigation(camera,status,stop) {
     const {points,target}=route;
     const indoor=!!camera.inPalace;
     const distance=Math.hypot(target.x-camera.x,target.z-camera.z);
-    if(distance<(route.auto ? .16 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
+    if(target.carriageStop && distance<boardingRadius && !indoor && !camera.inSee && !camera.inChurch &&
+      !camera.service && !camera.boat && !camera.water && !camera.footOnly) {
+      end();
+      events?.dispatchEvent(new Event('sarnowcarriagearrival'));
+      return;
+    }
+    if(!target.carriageStop && distance<(route.auto ? .16 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
       (!indoor || target.level===palaceLevel(camera.palaceRise))) return end();
-    if(lastMode!==mode(camera)) return start(target,route.auto);
+    if(lastMode!==mode(camera)) return start(target,route.auto && !changedMount(route,camera));
     const dx=camera.x-origin[0],dz=camera.z-origin[1];
     if(dx*dx+dz*dz>(indoor?.09:1)) {
       origin=[camera.x,camera.z];
@@ -84,9 +105,14 @@ export function navigation(camera,status,stop) {
       metres=0;
       for(let i=1;i<points.length;i++) metres+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
     }
-    const text=[route.auto && t('Auto'),t(target.label),via[route.via] && t(via[route.via]),Math.ceil(metres)+' m'].filter(Boolean).join(' · ');
+    const text=[route.auto && t('Auto'),target.carriageStop && t('Carriage'),t(target.label),via[route.via] && t(via[route.via]),Math.ceil(metres)+' m'].filter(Boolean).join(' · ');
     if(status.textContent!==text) status.textContent=text;
   }
+  events?.addEventListener?.('sarnowcarriagestop',()=>{
+    if(camera.carriage || camera.boat) return;
+    start(nearestCarriageStop(camera));
+    refresh();
+  });
   stop.onclick=end;
   return {start,end,refresh};
 }
@@ -96,7 +122,7 @@ export function navigation(camera,status,stop) {
 export function routeStep(camera,dt,manual,paused) {
   const route=camera.mapRoute;
   if(!route?.auto) return 0;
-  if(manual || camera.boat || camera.carriage) {
+  if(manual || camera.boat || camera.carriage || changedMount(route,camera)) {
     route.auto=false;
     return 0;
   }

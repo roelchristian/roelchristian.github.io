@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {boardingRadius,carriageControls,carriagePoint,stages} from '../src/carriage.js';
+
+test('a carriage stop requires a choice and offers connections on arrival',t=>{
+  const previous=globalThis.document;
+  const node=()=>({children:[],style:{},append(el){this.children.push(el)},setAttribute(k,v){this[k]=v}});
+  globalThis.document={body:node(),createElement:node};
+  t.after(()=>globalThis.document=previous);
+  const palace=carriagePoint(stages[0],1),camera={...palace};
+  let lang='en';
+  const coach=carriageControls(camera,()=>0,()=>lang,()=>{},true);
+  const step=(blocked=false)=>coach.step(.1,false,blocked,false);
+  const [panel]=document.body.children;
+  const [back,next]=panel.children.filter(el=>el.className==='carriage-destination');
+  const close=panel.children.find(el=>el.className==='carriage-close');
+  step();
+  assert.ok(coach.available() && !coach.choosing() && panel.hidden);
+  step(true);
+  assert.ok(!coach.available() && !coach.choose());
+  step();
+  assert.ok(coach.choose() && coach.choosing() && next.hidden && !close.hidden);
+  close.onclick();
+  step();
+  assert.ok(!coach.choosing());
+  coach.choose();
+  camera.x+=boardingRadius+1;
+  back.onclick();
+  assert.ok(!camera.carriage && !coach.available());
+  step();
+  Object.assign(camera,palace);
+  step();
+  assert.ok(!coach.choosing());
+  coach.choose();
+  back.onclick();
+  coach.cancel();
+  assert.ok(camera.carriage && !coach.available() && !coach.choosing() && !panel.hidden);
+  assert.equal(camera.carriage.target,stages[1]);
+  camera.carriage.s=stages[1];
+  step();
+  assert.ok(!camera.carriage && coach.choosing() && !back.hidden && !next.hidden);
+  for(const [language,name] of [['en','Palace'],['pl','Pałac'],['de','Schloss']]) {
+    lang=language;
+    step();
+    assert.equal(back.textContent,name);
+    assert.equal(next.textContent,'Lisznia');
+  }
+  next.onclick();
+  assert.equal(camera.carriage.target,stages[2]);
+  coach.exit();
+  step();
+  assert.ok(!coach.choosing() && !camera.carriage);
+});
