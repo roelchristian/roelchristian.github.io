@@ -81,7 +81,7 @@ export function weatherAt(day,minute,serial,seed,options=defaults,held=null) {
   // Ground cover responds more slowly than falling snow. A single cold
   // evening cannot turn a green field white, or a noon thaw clear a drift.
   const ground=normal+(departure(t-1)+departure(t-.5)+departure(t))/3;
-  cycle[3]=clamp(1-ramp(-1.65,2.3,ground)+.3*flakes);
+  cycle[3]=0; // The surface history supplies settled snow.
   profile.groundTemp=ground;
   const heat=ramp(24,34,temp);
   const condition=storm>.16?'Thunderstorm':mist>.26?'Morning mist':flakes>.6?'Heavy snow':flakes>.08?'Snow':
@@ -146,35 +146,18 @@ export function forecast(profile,history,mode,spell,minute,held=null) {
       else if(skies[mode][2]) w.temp=Math.min(-.6,w.temp);
       else if(skies[mode][1]) w.temp=Math.max(w.storm?14:2,w.temp);
       w.heat=ramp(24,34,w.temp);
-      // Preserve the previous spell's surface state while the new sky
-      // takes effect. A paused clock holds the amount of water and snow.
-      const elapsed=Math.max(0,minute-spell.start);
-      const {wet,roof}=spell;
-      if(passing) {
-        // Hold moisture through the breaks. Integrate the recent cells
-        // in short steps, with bounded work even after a long visit.
-        const start=Math.max(0,elapsed-240);
-        w.wet=wet*Math.exp(-start/145);
-        w.roof=roof*Math.exp(-start*.00065*Math.max(0,w.temp));
-        for(let m=start;m<elapsed;m+=5) {
-          const dt=Math.min(5,elapsed-m);
-          const cell=passingCell(m+.5*dt);
-          const rain=skies[mode][1]*cell,snow=skies[mode][2]*cell;
-          w.roof=clamp(w.roof*Math.exp(-dt*(.00065*Math.max(0,w.temp)+.009*rain))+dt*snow*.01);
-          w.wet=clamp(w.wet*Math.exp(-dt/145)+dt*rain*.035);
-        }
-        w.cycle[3]=Math.max(w.cycle[3],.84*w.roof);
-      } else {
-        const [,rain,snow]=w.sky;
-        const melt=Math.exp(-elapsed*(.00065*Math.max(0,w.temp)+.009*rain));
-        w.roof=snow?1-(1-Math.max(.32,roof))*Math.exp(-elapsed/74):roof*melt;
-        w.wet=rain?1-(1-Math.max(wet,.36+.45*rain))*Math.exp(-elapsed*rain/22):
-          clamp(wet*Math.exp(-elapsed/(mode==='clear'?67:145))+.37*roof*(1-melt)*Math.exp(-elapsed/145));
-        if(rain) w.cycle[3]*=melt;
-        if(snow) w.cycle[3]=Math.max(w.cycle[3],.84*w.roof);
-      }
     }
   }
+  // Passing bands within a continuous fall. Use estate time, including
+  // through midnight, and keep heavy falls distinct from light flurries.
+  if(w.sky[2]>0 && mode!=='auto' && mode!=='flurries' && mode!=='showers') {
+    const [cloud,rain,snow,haze]=w.sky;
+    const d=minute-(spell?.start??0);
+    const band=.61*front(712,9,d/23)+.39*front(712,8,d/7);
+    const rate=Math.min(1-rain,snow*(.62+.46*band));
+    w.sky=[cloud,rain,rate,clamp(haze+.38*(rate-snow))];
+  }
+  if(Number.isFinite(history.cover)) w.cycle[3]=history.cover;
   // Open leads give off less vapour as the ice closes over them.
   if(mode==='auto') {
     w.mist*=1-.87*w.ice;

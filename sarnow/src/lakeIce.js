@@ -13,7 +13,7 @@ const iceCover=load=>Math.min(1,Math.max(0,(load-firstIce)/(solid-firstIce)));
 export function iceDay(day,phase,serial,seed,options) {
   const length=options.seasonDays || 94;
   const hours=[];
-  let cold=0,closed=false,wet=0,roof=0;
+  let state={at:0,cold:0,frozen:false,wet:0,roof:0,cover:0,groundTemp:0};
   // Replay the same sequence as the clock, including across New Year.
   // Start in the preceding warm season so date jumps, saves and large
   // time steps need neither a frame history nor a second random stream.
@@ -21,28 +21,23 @@ export function iceDay(day,phase,serial,seed,options) {
     const date=back===0?day:options.seasonDays?
       tourDay((phase+4-back/length)%4,length):1+(day-1-back+365)%365;
     for(let h=0;h<24;h++) {
-      if(!back) hours.push({cold,closed,wet,roof});
-      const {temp,sky:[cloud,rain,snow]}=weatherAt(date,60*h+30,serial-back,seed,options);
-      // The same hourly history supplies runoff and snow load. Gravel
-      // dries in hours, whereas undisturbed roofs can hold snow for days.
-      const melt=Math.min(roof,Math.max(0,temp+.2)*.038+rain*.32);
-      roof=Math.min(1,roof-melt+.53*snow);
-      wet=Math.min(1,wet*Math.exp(-.16-.39*(1-cloud)-.013*Math.max(0,temp))
-        +1.38*rain+.59*melt);
-      cold=Math.max(0,Math.min(34,cold+coldRate(temp,length)));
-      if(cold>=closeAt) closed=true;
-      if(cold<=reopenAt) closed=false;
+      // Include two hours before midnight for links into an existing front.
+      if(!back || (back===1 && h>=22)) hours.push(state);
+      const air=weatherAt(date,60*h+30,serial-back,seed,options);
+      state=advanceSurface(state,air,60,length);
     }
   }
-  hours.push({cold,closed,wet,roof});
+  hours.push(state);
   return minute=>{
-    const h=Math.floor(minute/60),a=hours[h],b=hours[h+1];
+    const h=Math.floor(minute/60),a=hours[h+2],b=hours[h+3];
     const load=a.cold+(b.cold-a.cold)*(minute/60-h);
     return {
+      cover:a.cover+(b.cover-a.cover)*(minute/60-h),
+      groundTemp:a.groundTemp+(b.groundTemp-a.groundTemp)*(minute/60-h),
       wet:a.wet+(b.wet-a.wet)*(minute/60-h),
       roof:a.roof+(b.roof-a.roof)*(minute/60-h),
       cold:load,ice:iceCover(load),
-      frozen:a.closed?load>reopenAt:load>=closeAt
+      frozen:a.frozen?load>reopenAt:load>=closeAt
     };
   };
 }
@@ -55,10 +50,9 @@ export function conditionSurface(state,temp) {
   const thaw=bound((temp-1)/11);
   const cold=Math.min(34*(1-thaw),Math.max(state.cold,freeze));
   const frozen=state.frozen?cold>reopenAt:cold>=closeAt;
-  const roof=Math.min(state.roof,1-thaw);
-  const cover=Math.min(state.cover,1-thaw);
-  const wet=Math.min(bound(state.wet+.59*(state.roof-roof)),bound((temp+3)/3));
-  return {...state,cold,frozen,groundTemp:temp,roof,cover,wet};
+  // Changing the thermometer cannot remove a snowpack while paused.
+  const wet=Math.min(state.wet,bound((temp+3)/3));
+  return {...state,cold,frozen,groundTemp:temp,wet};
 }
 
 // Carry the actual state forward as time passes. Rain wets the
@@ -69,11 +63,17 @@ export function advanceSurface(state,air,minutes,seasonDays) {
   const cold=Math.max(0,Math.min(34,state.cold+h*coldRate(temp,seasonDays||94)));
   const frozen=state.frozen?cold>reopenAt:cold>=closeAt;
   const groundTemp=temp+(state.groundTemp-temp)*Math.exp(-h/10);
-  const melt=Math.min(state.roof,h*(Math.max(0,temp+.2)*.038+rain*.32));
-  const roof=bound(state.roof-melt+.53*flakes*h);
-  const wet=bound(state.wet*Math.exp(-h*(.16+.39*(1-cloud)+.013*Math.max(0,temp)))+
-    1.38*rain*h+.59*melt);
-  const cover=bound(state.cover+h*(.32*flakes-.19*rain-.017*Math.max(0,groundTemp)));
+  // Roof sheets cool quickly. Warm soil consumes the first flakes,
+  // then insulates the remaining pack through short afternoon thaws.
+  const warmth=Math.max(0,temp),soil=Math.max(0,groundTemp);
+  const catchRate=1/(1+.16*soil+.6*warmth);
+  const melt=Math.min(state.roof,h*(warmth*.038+rain*.32));
+  const roof=bound(state.roof-melt+.46*flakes*h/(1+warmth));
+  const loss=Math.min(state.cover,h*(.15*rain+.014*warmth+.007*soil+.0015));
+  const cover=bound(state.cover-loss+.29*flakes*h*catchRate);
+  const runoff=loss+.29*flakes*h*(1-catchRate);
+  const wet=bound(state.wet*Math.exp(-h*(.16+.39*(1-cloud)+.013*warmth))+
+    1.38*rain*h+.59*melt+.85*runoff);
   return {at:state.at+minutes,cold,frozen,groundTemp,roof,wet,cover};
 }
 
@@ -82,5 +82,5 @@ export function readSurface(state,report) {
   report.cycle[3]=cover;
   const ice=iceCover(cold);
   const mist=report.mist*(1-.87*ice);
-  return {...report,cold,frozen,groundTemp,roof,wet,ice,mist,fx:[mist,wet,roof,report.storm]};
+  return {...report,cold,frozen,groundTemp,roof,wet,cover,ice,mist,fx:[mist,wet,roof,report.storm]};
 }

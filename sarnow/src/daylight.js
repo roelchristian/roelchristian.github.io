@@ -46,12 +46,20 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   const instant=()=>serial*1440+Math.floor(minutes);
   function checkpoint(w) {
     const {cold,frozen,wet,roof,groundTemp}=w;
-    surface={at:instant(),cold,frozen,wet,roof,groundTemp,cover:w.cycle[3]};
+    surface={at:instant(),cold,frozen,wet,roof,groundTemp,cover:w.cover??w.cycle[3]};
   }
   function startSurface() {
     lake??=iceDay(day,phase,serial,seed,options);
     const m=Math.floor(minutes);
-    checkpoint({...weatherAt(day,m,serial,seed,options),...lake(m)});
+    if(mode!=='auto' && !spell) {
+      const duration=held===null?120:0;
+      spell={start:instant()-duration,wet:0,roof:lake(m).roof};
+    }
+    // Replace the final part of the reconstructed history with the
+    // selected front. Do not count those hours twice on the lake.
+    const back=held===null && spell?Math.min(120,Math.max(0,instant()-spell.start)):0;
+    checkpoint(lake(m-back));
+    surface.at-=back;
     if(held!==null) surface=conditionSurface(surface,held);
   }
   function airAt(time) {
@@ -65,12 +73,14 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   function temperatureReport(time) {
     // Sample brief showers more often than a steady front. Commit only
     // whole steps so changing frame rate never changes the accumulation.
-    const step=mode==='showers' || mode==='flurries'?5:60;
+    const step=mode==='showers' || mode==='flurries'?5:15;
     while(surface.at+step<=time)
       surface=advanceSurface(surface,airAt(surface.at+step/2),step,options.seasonDays);
     const remaining=time-surface.at;
     const current=remaining?advanceSurface(surface,airAt(surface.at+remaining/2),remaining,options.seasonDays):surface;
-    return readSurface(current,airAt(time));
+    const w=readSurface(current,airAt(time));
+    if(held===null && w.sky[1]>0) w.fx[1]=w.wet=Math.max(w.wet,.36*w.sky[1]);
+    return w;
   }
   // Anchor the Moon to the chosen date and advance one lunar day per
   // elapsed day. Interpolate the seasonal orbit across skipped dates
@@ -87,7 +97,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
     return localWind(w,time,seed,options,mode,wind);
   }
   function tick(travelRate) {
-    if(held!==null && !surface) startSurface();
+    if(!surface && (held!==null || mode!=='auto')) startSurface();
     const t=now();
     if(running && !hidden) {
       minutes+=Math.max(0,t-previous)*(travelRate??speed)/60000;
@@ -112,7 +122,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       const next=fixedTemperature(value);
       if((next===null && value!==null) || next===held) return;
       tick();
-      checkpoint(this.weather);
+      if(!surface || surface.at!==instant()) checkpoint(this.weather);
       held=next;
       if(held!==null) surface=conditionSurface(surface,held);
       report=null;
@@ -122,7 +132,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       if(!Object.hasOwn(weatherModes,value) || value===mode) return;
       tick();
       const {wet,roof}=this.weather;
-      if(surface) checkpoint(this.weather);
+      if(!surface || surface.at!==instant()) checkpoint(this.weather);
       mode=value;
       spell=mode==='auto'?null:{start:serial*1440+Math.floor(minutes),wet,roof};
       report=null;
@@ -147,7 +157,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       const minute=Math.floor(minutes);
       if(!report || stamp!==minute) {
         const time=instant();
-        if(held!==null && !surface) startSurface();
+        if(!surface && (held!==null || mode!=='auto')) startSurface();
         if(surface) {
           if(mode!=='auto' && !spell) spell={start:time,wet:surface.wet,roof:surface.roof};
           report=completeReport(temperatureReport(time),time);
@@ -156,16 +166,13 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         }
         lake??=iceDay(day,phase,serial,seed,options);
         const history=lake(minute);
-        // Links start during an established spell. Let it continue
-        // accumulating as the clock runs, just like a manual selection.
-        if(mode!=='auto' && !spell) spell={start:time-120,wet:0,roof:history.roof};
         report=completeReport(forecast(weatherAt(day,minute,serial,seed,options),history,mode,spell,time),time);
         stamp=minute;
       }
       return report;
     },
     snapshot(){
-      if(surface || held!==null) void this.weather;
+      if(surface || held!==null || mode!=='auto') void this.weather;
       return {minutes,day,running,speed,phase,serial,seed,mode,spell,held,surface,conditioned:true,wind:{...wind}};
     },
     restoreCycle(saved){
@@ -210,9 +217,9 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
       seeks++;
       previous=now();
       const next=((value%1440)+1440)%1440;
-      if(held!==null && !surface) startSurface();
+      if(!surface && (held!==null || mode!=='auto')) startSurface();
       if(surface && next<minutes) {
-        checkpoint(this.weather);
+        if(surface.at!==instant()) checkpoint(this.weather);
         surface.at=serial*1440+Math.floor(next);
         report=null;
       }

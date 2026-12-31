@@ -679,6 +679,11 @@ const surfaceWeather=waterEdgeGLSL+turfGLSL+rainGLSL+`
 bool roofMaterial(float t) {
   return t==4. || t==11. || t==29. || t==42. || t==53. || t==54. || t==68.;
 }
+// A fixed deposition field keeps the same hollows white as snow recedes.
+float settledSnow(float amount,float drift,float slope) {
+  float load=amount+.93*(drift-.5)-.33*(1.-abs(slope));
+  return smoothstep(0.,.085,amount)*smoothstep(.21,.66,load);
+}
 float roofCover(vec3 p,vec3 normal,float grit) {
   float slope=abs(normal.y);
   if(weatherFx.z<=0. || slope<.28) return 0.;
@@ -1156,7 +1161,11 @@ void main(){
   if(t==5. && room>118.5) base=regionalGravel(base,pictureUV.x,length(view),grit);
   if(t==248.) base=bankStone(base,pos,N);
   base=closeSurface(base,t,pos,N,length(view),road,shadow*max(0.,dot(sun,N)));
-  float cover=snow*cycle.w;
+  float cover=0.;
+  if(snow>0. && cycle.w>0.) {
+    float drift=.72*noise(pos.xz*.21)+.28*(grit+.5);
+    cover=snow*settledSnow(cycle.w,drift,N.y);
+  }
   if(interior.w==0.) {
     if(roofMaterial(t)) cover=roofCover(pos,N,grit);
     if(weatherFx.y>0.) {
@@ -2083,7 +2092,7 @@ void main(){
     base=mix(base,vec3(.873,.904,.932)+.048*tex,roofLoad);
   } else if(snow>0. && (turf || hedge || drive)) {
     float drift=.6*noise(pos.xz*.21)+.26*noise(pos.xz*1.64)+.14*(tex+.5);
-    float cover=smoothstep(.52,.85,snow+.79*(drift-.5));
+    float cover=settledSnow(snow,drift,N.y);
     float exposed=hedge?smoothstep(.1,.89,N.y+.4*(drift-.5)):1.;
     if(type==69. && room<-.5) {
       // Snow lodges on clusters of needles, leaving the darker twigs
@@ -2091,7 +2100,8 @@ void main(){
       float rime=.45*noise(pos.xz*3.8+pos.y)+.24*tex+.55*foliage;
       exposed=(.43+.5*abs(N.y))*smoothstep(.58,1.04,rime);
     }
-    float swept=drive?.42:1.-.66*pathCover;
+    float roadPack=smoothstep(.28,.96,snow+.37*(drift-.5))*(1.-.45*weatherFx.y);
+    float swept=drive?.54*roadPack:1.-(1.-.44*roadPack)*pathCover;
     vec3 crust=vec3(.85,.877,.903)+.11*(drift-.5)+.047*tex;
     base=mix(base,crust,cover*exposed*swept);
   }
@@ -2552,19 +2562,20 @@ void main(){
   seed+=dot(seed,seed.yzx+33.33);
   seed=fract((seed.xxy+seed.yzz)*seed.zyx);
   snow=step(fract(id*.61803),front.z/max(.001,front.y+front.z));
-  float scale=mix(.39,.19,snow);
-  vec3 speed=vec3(breeze.xy*22.*breeze.z*scale,mix(-9.-4.*seed.x,-.75-.64*seed.x,snow)).xzy;
+  float size=.4+.94*seed.z;
+  float scale=mix(.39,.24-.09*seed.y,snow);
+  vec3 speed=vec3(breeze.xy*22.*breeze.z*scale,mix(-9.-4.*seed.x,-.38-.64*seed.x-.24*size,snow)).xzy;
   vec3 p=seed*20.-eye;
   p.y+=speed.y*clock;
   p.xz+=advection*scale+breeze.xy*breeze.z*.59*sin(.93*clock+seed.x*2.);
-  p.xz+=snow*.29*vec2(sin(clock*1.6+id),cos(clock+id));
+  p.xz+=snow*(.09+.31*seed.y)*vec2(sin(clock*(.72+seed.z)+id),cos(clock*(.56+seed.x)+id));
   p=mod(p+10.,20.)-10.;
   float d=length(p);
-  alpha=smoothstep(.55,2.,d)*(1.-smoothstep(7.4,10.,d))*mix(.32,.83,snow);
+  alpha=smoothstep(.55,2.,d)*(1.-smoothstep(7.4,10.,d))*mix(.32,.54+.36*seed.y,snow);
   const vec2 corners[6]=vec2[6](vec2(-1.,-1.),vec2(-1.,1.),vec2(1.,1.),
     vec2(-1.,-1.),vec2(1.,1.),vec2(1.,-1.));
   uv=corners[gl_VertexID];
-  float radius=mix(.007,.021,snow)*(.75+.55*seed.z);
+  float radius=mix(.007*(.75+.55*seed.z),.019*size,snow);
   p+=rightDir*radius*uv.x+mix(.012*speed,upDir*radius,snow)*uv.y;
   float z=dot(p,forwardDir);
   gl_Position=vec4(vec2(dot(p,rightDir),dot(p,upDir))*lens,projectedDepth(z),z);

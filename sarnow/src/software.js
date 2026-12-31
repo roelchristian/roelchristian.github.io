@@ -383,7 +383,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       ambient[i]=ambient[i]*(1-cloud*(.19-.04*i)-storm*(.31-.04*i))+pulse*(.53+.09*i);
       beam[i]*=1-.87*storm;
     }
-    const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
+    const snowTint=snow>0?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     // Match the hilltop WebGL haze in the eyepiece, including wet days.
     const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?4490/(1+haze*3):(740+high*2540)/(1+haze*2.2+.35*cloud*cloud));
@@ -589,6 +589,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               const soak=1-wet*(.14+.11*Math.abs(ny));
               r*=soak;g*=soak;b*=soak;
             }
+            if(snow>0 && (kind===3 || kind===34 || kind===69 || kind===5 || kind===14 || kind===35)) {
+              const greens=kind===3 || kind===34 || kind===69;
+              const load=greens?.84*smooth((ny-.14)/.72)*smooth(snow/.74):
+                .5*smooth((snow-.28)/.68)*(1-.45*wet)*smooth((Math.abs(ny)-.65)/.3);
+              r+=(218-r)*load;g+=(225-g)*load;b+=(233-b)*load;
+            }
             if(flash) {
               const k=i*5,px=xyz[k],py=xyz[k+1],pz=xyz[k+2];
               const side=nx*(x-px)+ny*(y-py)+nz*(z-pz)<0?-1:1;
@@ -637,7 +643,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           let colour=rgb(r+(hazeR-r)*fog,g+(hazeG-g)*fog,b+(hazeB-b)*fog);
           if(kind===254) colour=rgb(255,201,75);
           if(parish===funeral && kind===64 && panel) colour=0;
-          if(!inside && kind===38 && frost) colour=frost;
+          if(!inside && kind===38 && snowTint) {
+            colour=rgb((colour&255)*(1-snow)+(snowTint&255)*snow,
+              ((colour>>8)&255)*(1-snow)+((snowTint>>8)&255)*snow,
+              ((colour>>16)&255)*(1-snow)+((snowTint>>16)&255)*snow);
+          }
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
           // Preserve the survey sill height for splash staining, reserving
           // zero for roads and the high alpha codes for water and ridges.
@@ -997,6 +1007,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           continue;
         }
         let cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
+        const drift=snowTint?.19*Math.sin(.51*wx+.38*wz)+.14*Math.cos(.89*wz-.27*wx)
+          +.09*Math.sin(2.16*wx-.83*wz)*smooth(inv*28):0;
+        const pack=snowTint?smooth(snow/.085)*smooth((snow+drift-.21)/.45):0;
+        const frost=pack===1?snowTint:0;
         let turf=frost || (pixels[i]|0xff000000);
         // Resolve crops only at visible ground pixels, before painting lanes.
         if(fields && !frost && cover<1 && Math.abs(wx)<2400 && Math.abs(wz)<2400) {
@@ -1043,6 +1057,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             ((turf>>8)&255)*(1-f)+214*ambient[1]*f,
             ((turf>>16)&255)*(1-f)+219*ambient[2]*f);
         }
+        if(pack>0 && !frost) turf=rgb((turf&255)*(1-pack)+(snowTint&255)*pack,
+          ((turf>>8)&255)*(1-pack)+((snowTint>>8)&255)*pack,
+          ((turf>>16)&255)*(1-pack)+((snowTint>>16)&255)*pack);
         // The footprint belongs to the ground, including snow and lane
         // finishes. The depth pass adds the much tighter contact crease.
         const footing=inv>1/80?1-.33*shadeField.sample(wx,wz):1;
@@ -1078,6 +1095,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           q+=fade*(grit/(road===footpathTint?320:198)+.044*clod-.117*edge-mark);
         }
         if(flash) road=brighten(road,182*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));
+        if(pack>0) {
+          const f=.46*pack*smooth((snow+.4*drift-.28)/.68)*(1-.45*wet);
+          road=rgb((road&255)*(1-f)+(snowTint&255)*f,((road>>8)&255)*(1-f)+((snowTint>>8)&255)*f,
+            ((road>>16)&255)*(1-f)+((snowTint>>16)&255)*f);
+        }
         q*=cover*footing;
         if(wx< -408 || (wx>0 && wz< -58)) {
           const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+wet);
@@ -1206,18 +1228,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const light=.31+.69*ambient[2];
       for(let i=1;i<=count;i++) {
         const seed=(i*.754877666)%1,flake=(i*.618034)%1<flakes/(rain+flakes);
-        const dx=wrap(i*5.3821+travel[0]*(flake?.19:.39)-x);
+        const dx=wrap(i*5.3821+travel[0]*(flake?.24-.09*seed:.39)-x+(flake?.24*Math.sin(seconds*(.68+seed)+i):0));
         const dz=wrap(i*1.3741+travel[1]*(flake?.19:.39)-z);
-        const dy=wrap(seed*16-seconds*(flake?.75+.64*seed:9+4*seed)-y);
+        const dy=wrap(seed*16-seconds*(flake?.49+.87*seed:9+4*seed)-y);
         const ahead=sy*dx-cy*dz,dist=sp*dy+cp*ahead;
         if(dist<1 || dist>8) continue;
         const u=Math.floor(w*.5+(cy*dx+sy*dz)*focal/dist);
         const v=Math.floor(h*.5-(cp*dy-sp*ahead)*focal/dist);
         if(u<0 || u>=w || v<0 || v>=h) continue;
-        const length=flake?1:Math.min(9,Math.ceil(focal*.09/dist));
-        const f=(flake?.79:.32)*smooth((8-dist)*.4);
+        const length=flake?(seed>.64 && dist<4?2:1):Math.min(9,Math.ceil(focal*.09/dist));
+        const f=(flake?.52+.38*seed:.32)*smooth((8-dist)*.4);
         for(let j=0;j<length && v+j<h;j++) {
-          const col=u+Math.round(j*slant);
+          const col=flake?u:u+Math.round(j*slant);
           if(col<0 || col>=w) break;
           const k=(v+j)*w+col;
           if(depth[k]*dist>=1) break;
