@@ -40,6 +40,9 @@ import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
 import {court,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
+import {loggiaBlocked,loggiaFloor,loggiaView} from './erlenLoggia.js';
+import {haltBlocked} from './erlenGrove.js';
+import {footBridge} from './erlenBrookPlan.js';
 import {gardenSeatBlocked} from './crossingGardens.js';
 import {parkSeatBlocked} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
@@ -134,7 +137,15 @@ export function terrain(x,z) {
     const ch=channelAt(x,z);
     if(ch&&ch.edge<6)return base;
   }
-  return lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  const land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  // Crown the standing ground lightly for drainage. Fade back to the
+  // natural slope before the through road and the two curved entrances.
+  if(z>727 && z<742 && x> -94 && x< -71) {
+    const d=x+82.5;
+    const w=(1-fall(3,11,Math.abs(d)))*(1-fall(2.5,7,Math.abs(z-734)));
+    return land+w*(2.13+.025*d-.012*Math.abs(z-734)-land);
+  }
+  return land;
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -273,6 +284,10 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
+  if(z>705 && z<717 && x> -99 && x< -87){
+    const step=loggiaFloor(x,z);
+    if(step!==null)return step;
+  }
   const level=workingRoom(x,z,false,terrain);
   if(level!==null)return level;
   if(inOffice(x,z))return officeFloor(x,z,terrain);
@@ -402,6 +417,11 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(z>705 && z<740 && x> -99 && x< -77){
+    if(loggiaBlocked(x,z,mounted)||haltBlocked(x,z))return false;
+    if(loggiaFloor(x,z)!==null)return true;
+  }
+  if(mounted && Math.abs(x-footBridge[0])<5 && Math.abs(z-footBridge[1])<1.2)return false;
   const room=workingRoom(x,z,mounted);
   if(room!==null)return room;
   const office=officeAccess(x,z,mounted);
@@ -594,3 +614,8 @@ export const roadViews=[
     slug:'road-'+route+'-'+south,aliases:'wayside road stop gościniec przy drodze Landstraße Wegpunkt'};
 });
 views.push(...roadViews);
+views.push(
+  {...loggiaView,label:'Alder loggia',slug:'erlenloggia',aliases:'Erlenhain alder grove loggia ionic tea shelter'},
+  {label:'Alder carriage halt',slug:'erlen-halt',aliases:'carriage recess mounting block',x:-82.5,z:734,yaw:-.46,pitch:-.14},
+  {label:'Brook footbridge',slug:'erlensteg',aliases:'Erlenhain alder grove brook walk',x:footBridge[0],z:footBridge[1],yaw:.08,pitch:-.21}
+);

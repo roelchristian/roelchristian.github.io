@@ -1,3 +1,5 @@
+import {erlenBridge,erlenDeck} from './erlenBridge.js';
+import {footBridge,footDeck,widenBrook} from './erlenBrookPlan.js';
 import {westWeir,westGrade} from './westWeir.js';
 import {woodCrossing,woodGrade} from './woodCrossings.js';
 import {medBridges} from './medWater.js';
@@ -29,6 +31,7 @@ const local=[
   [[[327,524],[350,527],[366,524],[394,527],[406.36364,535.45455],
     [424,546],[455,547],[479,561],[520,585]],6]
 ].map(([line,w],i)=>sections(line,w,i));
+widenBrook(local[1]);
 export const channels=[...local,...valleyChannels];
 const localCourse=channelIndex(local);
 // Deck centre, direction and clear width. The wider cart bridge serves the mill.
@@ -68,11 +71,14 @@ export function bank(x,z) {
 // The splay straightens into a low kerb before disappearing into the shoulder.
 const wingOffset=d=>.59*(1-Math.exp(-d/1.95));
 export function deck(x,z) {
+  if(Math.abs(x-footBridge[0])<=5 && Math.abs(z-footBridge[1])<1.2)
+    return footDeck(Math.abs(x-footBridge[0]),Math.abs(z-footBridge[1]));
   for(const bridge of bridges) {
     const [a,b,u,v,w,level=0]=bridge;
     const reach=bridge===parkBridge?15:bridge===highBridge?13:11;
     if(Math.abs(x-a)>reach || Math.abs(z-b)>reach) continue;
     const along=Math.abs((x-a)*u+(z-b)*v),across=Math.abs((x-a)*v-(z-b)*u);
+    if(bridge===bridges[1]) return erlenDeck(along,across);
     if(bridge===parkBridge) return parkDeck(along,across,w/2,level);
     if(bridge===highBridge) {
       const end=along-bridge[6];
@@ -88,7 +94,7 @@ export function deck(x,z) {
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
     if(rampedBridges.has(bridge) && along<=10 && across<w/2) {
       if(bridge===bridges[0]) return westGrade(along);
-      if(bridge===bridges[1] || bridge===bridges[2]) return woodGrade(along,bridge===bridges[2]);
+      if(bridge===bridges[2]) return woodGrade(along,true);
       return level+apron(along);
     }
     if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
@@ -187,7 +193,8 @@ export function buildBridges() {
     if(i<3) {
       const point=(s,t,y)=>[a+s*u-t*v,y,b+s*v+t*u];
       if(i===0) westWeir(beam,point);
-      else woodCrossing(beam,point,i===2);
+      else if(i===1) erlenBridge(beam,point);
+      else woodCrossing(beam,point,true);
       // Preserve the sequence for unrelated bridges downstream.
       for(let j=0;j<(i===0?234:60);j++) roll();
       continue;

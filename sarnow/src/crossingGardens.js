@@ -181,7 +181,7 @@ export function crossingGardens(){
     [-337,325,3,'elder'],[-351,372,2,'dogwood'],[379,539,13,'birch'],[392,543,11,'birch'],[376,548,23,'beech'],[393,558,21,'beech'],
     [394,539.5,11,'alder'],[382,534,10,'willow'],[414,546,12,'alder'],[412,522,15,'beech'],
     [-124,719,13,'alder'],[-121,734,8,'pollard'],[-105,713,10,'alder'],[-96,736,13,'alder'],
-    [-96,718,3,'hazel'],[-119,713,2,'dogwood']
+    [-86,719,3,'hazel'],[-119,713,2,'dogwood']
   ]){
     if(!canStand(x,z)||treeWithin(x,z,2.6))continue;
     const r=.022*h;
