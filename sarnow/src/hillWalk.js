@@ -6,7 +6,7 @@ const d=Math.hypot(u-a,v-b);
 const [fx,fz,dx,dz]=along(hillFootpath,5);
 // Stand clear of the cart road so that road-following takes the uphill fork.
 export const hillViews=[
-  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory viewpoint obelisk telescope brass 480',
+  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama viewpoint obelisk telescope brass 480',
     x:x+1.48*Math.sin(yaw)-.32*Math.cos(yaw),z:z-1.48*Math.cos(yaw)-.32*Math.sin(yaw),yaw,pitch:-.154},
   {label:'Bridleway',slug:'bridleway',aliases:'hill ascent ride climb trail',
     x:a+6*(u-a)/d,z:b+6*(v-b)/d,yaw:Math.atan2(u-a,b-v),pitch:.045},

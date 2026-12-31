@@ -1,3 +1,5 @@
+import {CASTLE} from './castlePlan.js';
+import {castleStep} from './castleTower.js';
 import {flights as railFlights,railSurface,railPlan,activeFlight} from './railFloors.js';
 import {townRoads} from './drohobyczPlan.js';
 import {stationRoads,platformExit,X as sx,Z as sz} from './stationPlan.js';
@@ -473,6 +475,13 @@ function staffPath(p){
 }
 function leg(camera,target) {
   const a=point(camera),b=point(target);
+  if(camera.inCastle) {
+    const {x,z}=CASTLE,level=camera.castleLevel;
+    const free=(u,v)=>castleStep({inCastle:true,castleLevel:level},u,v)===true;
+    const points=local(a,level?[x-.79,z+.54]:[x+4.92,z],free,.13,5500);
+    if(points.length) points.push(level?[x-.79,z+1.04]:[x+5.45,z]);
+    return {points,via:level?'stairs-down':'exit'};
+  }
   const door=target.inPalace && !target.palaceRise && cellarEntry(b)?sideDoor:
     (camera.inPalace?b:a)[1]>-10?terrace:front;
   if(camera.inPalace)

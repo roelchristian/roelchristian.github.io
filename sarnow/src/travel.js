@@ -1,3 +1,5 @@
+import {CASTLE} from './castlePlan.js';
+import {castleStep,enterCastleStair} from './castleTower.js';
 import {railHeight,railStep} from './railFloors.js';
 import {eastLimit,southLimit,toEdge} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -23,7 +25,7 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 // Keep a single position and heading when changing between foot and saddle.
 export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
   if(camera.stair) return;
-  const riding=mounted && !survey && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace;
+  const riding=mounted && !camera.inCastle && !survey && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
   const scale=1/Math.max(1,Math.hypot(f,r));
   // Retain the original, faster default walk on touch screens.
@@ -62,6 +64,10 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
     const clear=(x,z)=>{
+      if(camera.inCastle || (!riding && Math.abs(x-CASTLE.x)<6 && Math.abs(z-CASTLE.z)<6)) {
+        const ok=castleStep(camera,x,z,riding);
+        if(ok!==null) return ok;
+      }
       if(z<-12650&&!riding){
         const ok=railStep(camera,x,z);
         if(ok!==null)return ok;
@@ -91,6 +97,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
         camera.x=clamp(x,-valleyLimit,southLimit);
         camera.z=clamp(z,-eastLimit,valleyLimit);
       } else {
+        if(camera.inCastle && enterCastleStair(camera,dx,dz)) return;
         if(camera.parish===latin && enterTower(camera,dx,dz)) return;
         if(camera.inPalace && windLibrary(camera,dx,dz,dt/n)) {
           // The next substep follows the new tangent even at running pace.
@@ -137,6 +144,10 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
   const relax=Math.exp(-8*dt);
   motion.lean=(!riding || still)?0:(motion.lean??0)*relax+extension*(1-relax);
   if(motion.lean<.001) motion.lean=0;
+  if(camera.inCastle) {
+    camera.y=CASTLE.y+camera.castleLevel*4+eyeHeight(false);
+    return;
+  }
   if(camera.service) {
     camera.y=serviceBase(camera.service,terrain)+camera.serviceRise+eyeHeight(false);
     return;

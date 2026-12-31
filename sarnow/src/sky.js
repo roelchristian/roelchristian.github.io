@@ -1,3 +1,20 @@
+import {cl,sl} from './seasons.js';
+
+// Polaris, Vega, Sirius, Mizar and Alcor. Rounded J2000 hours and
+// declinations (AstroPixels and Sky & Telescope), rotated to the estate's
+// 1885 equinox. These are visual guides, without proper motion or nutation.
+// The eyepiece and both renderers use identical equatorial positions.
+export const guideStars=[
+  [2.5302,89.2642,2.1,.68],[18.61565,38.7837,2.7,.19],
+  [6.75248,-16.7161,3.3,.28],[13.39875,54.9253,2.08,.42],[13.42056,54.9881,1.22,.34]
+].map(([hours,dec,flux,hue])=>{
+  const rad=Math.PI/180,angle=hours*15*rad-.73665*rad,d=dec*rad,tilt=-.6403*rad;
+  const u=Math.cos(d)*Math.cos(angle),v=Math.cos(d)*Math.sin(angle),w=Math.sin(d);
+  const p=Math.cos(tilt)*u-Math.sin(tilt)*w,q=Math.sin(tilt)*u+Math.cos(tilt)*w;
+  const a=-.73636*rad;
+  return [p*Math.cos(a)-v*Math.sin(a),q,p*Math.sin(a)+v*Math.cos(a),flux,hue];
+});
+
 // Shared by the sky, the lake's mirrored view, the glazing and distant haze.
 // The lunar vector and angular radius share a uniform. The other four
 // values are sky brightness, lit fraction, lunar light and sidereal angle.
@@ -36,9 +53,16 @@ vec3 starLayer(vec3 field,float width,float density,float gain,float air) {
   return colour*point*flux*flicker*gain*step(1.-density,mag);
 }
 
+vec3 guidePoint(vec3 delta,float gain,float hue) {
+  vec3 v=delta*10000.;
+  float r=dot(v,v);
+  return mix(vec3(.66,.8,1.),vec3(1.,.87,.64),hue)*gain*
+    (exp(-r)+.24*exp(-r*.15)+.042*exp(-r*.012));
+}
+
 vec3 starlight(vec3 dir,float glare) {
-  const vec3 pole=vec3(-.75927,.65077,0.);
-  const vec3 noon=vec3(.65077,.75927,0.);
+  const vec3 pole=vec3(-${cl},${sl},0.);
+  const vec3 noon=vec3(${sl},${cl},0.);
   vec2 phase=vec2(cos(nightLight.w),sin(nightLight.w));
   float meridian=dot(noon,dir);
   vec3 eq=vec3(dot(phase,vec2(meridian,dir.z)),dot(pole,dir),
@@ -56,6 +80,10 @@ vec3 starlight(vec3 dir,float glare) {
   float size=scopeView ? .026 : .084;
   vec3 stars=starLayer(eq*32.,size*.72,.45,1.42,air);
   stars+=starLayer(eq*79.,size,.42+.32*cloud,.69*contrast,air);
+  if(scopeView) {
+    ${guideStars.map(([x,y,z,flux,hue])=>
+      `stars+=guidePoint(eq-vec3(${x},${y},${z}),${flux},${hue});`).join('\n    ')}
+  }
   stars+=cloud*vec3(.064,.073,.09)*contrast*contrast;
   return stars*(1.-.46*glare);
 }

@@ -1,3 +1,4 @@
+import {CASTLE,castlePath,castleStand,ruinWalls} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
 import {carriagePoint} from './carriage.js';
@@ -78,7 +79,7 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews].map(v=>views.indexOf(v));
+const outer=[views.find(v=>v.slug==='castle'),...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews].map(v=>views.indexOf(v));
 export const areas={
   valley:{x:(southLimit-valleyLimit)/2,z:(valleyLimit-eastLimit)/2,width:valleyLimit+eastLimit+200,height:southLimit+valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
@@ -203,7 +204,7 @@ function drawRoads(ctx,centre,scale) {
     roadPaths=new Map();
     for(const route of [[walk,5],[gardenFlags,1.4],...roads,...hillRoads,...regionRoutes]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
-      const through=throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
+      const through=points===castlePath || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
       const key=(through?-width:width)+'/'+material;
       if(!roadPaths.has(key)) roadPaths.set(key,{width,through,material,path:new Path2D()});
       const {path}=roadPaths.get(key);
@@ -568,7 +569,7 @@ function serviceRange({x,z}) {
 }
 export function travelSpan(camera,survey,building,room='') {
   if(building) {
-    if(camera.belfry || camera.stair?.tower) return 12;
+    if(camera.inCastle || camera.belfry || camera.stair?.tower) return 12;
     if(!camera.inPalace) return camera.inChurch?26:19;
     if(/library|great saloon|great hall/i.test(room)) return 34;
     if(/passage|corridor|hall|stair|gallery/i.test(room)) return 24;
@@ -585,6 +586,8 @@ export function travelSpan(camera,survey,building,room='') {
       if(gap<4) return 14+116*fall(.9,4,gap);
     }
   }
+  const keepDistance=Math.hypot(x-CASTLE.x,z-CASTLE.z);
+  if(keepDistance<115 && !camera.mounted) return 65+155*fall(24,115,keepDistance);
   const garden=1-fall(110,210,Math.hypot(x,z));
   const village=1-fall(195,310,Math.hypot(x+667,z+134));
   const walk=220-90*garden-50*village+155*fall(145,315,z);
@@ -944,6 +947,17 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     ctx.restore();
   }
   drawRoads(ctx,centre,scale);
+  if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
+    const {x,z}=CASTLE;
+    if(scale>.34) {
+      ellipse(...castleStand,7.9,6.7,gravel,gravel);
+      for(const [a,b,u,v,d] of ruinWalls) line([[x+a,z+b],[x+u,z+v]],stone,Math.max(.9,d*scale));
+      ellipse(x+1.2,z+11.5,1.25,1.25,water,wall);
+      rect(x-18.7,z+5,7,4,stone);
+    }
+    ellipse(x,z,4.85,4.85,house,ink,1.1);
+    if(scale>.72) ellipse(x,z,3.5,3.5,roof,wall);
+  }
   if(hillInFrame && scale>.44) {
     const {x,z,yaw}=BELWEDER,c=Math.cos(yaw),s=Math.sin(yaw);
     const at=(u,v)=>[x+c*u-s*v,z+s*u+c*v];
@@ -1882,7 +1896,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
     const {mapSize,mapOrientation='auto'}=document.body.dataset;
-    const key=[marketMask,mapSize,mapOrientation,camera.mapRevision,camera.railRise,camera.carriage?.target,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
+    const key=[marketMask,mapSize,mapOrientation,camera.mapRevision,camera.inCastle,camera.castleLevel,camera.railRise,camera.carriage?.target,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
@@ -1900,7 +1914,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label',t('Open map')+' · '+title);
     }
-    const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':rangeName?rangeName:
+    const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inCastle || camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':rangeName?rangeName:
       Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-apronDepth?'Court entrance':
       camera.x> -85 && camera.x< -60 && camera.z> -19 && camera.z<12?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':

@@ -1,3 +1,6 @@
+import {castleHill} from './castleHill.js';
+import {buildCastleTower} from './castleTower.js';
+import {CASTLE} from './castlePlan.js';
 import {northernField} from './landUse.js';
 import {buildTown} from './drohobycz.js';
 import {buildStation} from './station.js';
@@ -139,6 +142,9 @@ function meadow() {
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+    // Resolve the ramp, ditch and ruined curtain locally. Coarse boundary
+    // samples are shared with the existing southern forest road mesh.
+    if(Math.abs(u-CASTLE.x)<44+r && Math.abs(v-CASTLE.z)<44+r) return 7;
     // Resolve the service yard and the path to the gardener’s house.
     if(u> -94 && u< -58 && v> -17 && v<24) return true;
     // Follow the rise beneath the esplanade and the new lip of the
@@ -194,7 +200,7 @@ function meadow() {
     const summit=Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60;
     const water=fine[j][i]===5;
     const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-    const step=fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const step=fine[j][i]===7 ? 1.5 : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
     const bed=water||river?new Float32Array((nz+1)*(nx+1)):null;
     if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
@@ -565,6 +571,7 @@ export function buildPark() {
   buildWayside(terrain);
   buildBurialGround(tree);
   buildHill(tree); buildBelweder();
+  castleHill(); buildCastleTower();
   buildParkSpecimens();
   buildShrubberies((x,y,z,r,h,col,n,rand)=>{
     const angle=rand()*TAU;

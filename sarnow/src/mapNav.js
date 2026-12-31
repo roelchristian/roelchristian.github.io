@@ -40,7 +40,7 @@ export function roomIds(level,camera) {
 }
 export const nameOf=v=>[v.number,t(v.label),v.section].filter(Boolean).join(' · ');
 const via={dismount:'Dismount at the station','stairs-up':'Go upstairs','stairs-down':'Go downstairs',entrance:'Palace entrance',exit:'Exit',board:'Board a boat',land:'Landing',bearing:'Bearing only'};
-const mode=c=>[c.inPalace?palaceLevel(c.palaceRise):'out',c.service,c.inSee,c.inChurch,c.mounted,!!c.boat,c.lakeFrozen].join('/');
+const mode=c=>[c.inPalace?palaceLevel(c.palaceRise):'out',c.inCastle?c.castleLevel:'-',c.service,c.inSee,c.inChurch,c.mounted,!!c.boat,c.lakeFrozen].join('/');
 const changedMount=(route,camera)=>(route.mode==='ride' && !camera.mounted) || (route.mode==='walk' && camera.mounted);
 export function navigation(camera,status,stop,events=globalThis.document) {
   let lastMode='',lastCheck=0,origin,travelled=0;

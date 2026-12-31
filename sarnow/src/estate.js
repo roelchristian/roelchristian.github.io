@@ -1,3 +1,5 @@
+import {castleStep} from './castleTower.js';
+import {CASTLE,blockedRuin} from './castlePlan.js';
 import {railViews,railSurface} from './railFloors.js';
 import {marketBlocked} from './market.js';
 import {townViews,townBlocked} from './drohobyczPlan.js';
@@ -316,6 +318,11 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(x>1780 && x<1860 && z>940 && z<1020) {
+    if(blockedRuin(x,z,mounted)) return false;
+    const keep=castleStep(null,x,z,mounted);
+    if(keep!==null) return keep;
+  }
   if(z<-12650 && railSurface(x,z,0,mounted,true)===false)return false;
   if(z<-12650 && stationBlocked(x,z,mounted))return false;
   if(z<-9900 && z>=-12650 && townBlocked(x,z,mounted))return false;
@@ -429,5 +436,7 @@ export const views=[
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
-  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews
+  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,
+  {label:'Castle Hill',slug:'castle',aliases:'Góra Zamkowa Zamczysko Stara Baszta Schlossberg watchtower ruins observatory astronomical telescope Observatorium 1805',
+    x:CASTLE.x+20,z:CASTLE.z+3,yaw:-1.422,pitch:.30}
 ];

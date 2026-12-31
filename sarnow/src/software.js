@@ -1,5 +1,6 @@
 import {marketMask} from './market.js';
-import {moonlight} from './sky.js';
+import {moonlight,guideStars} from './sky.js';
+import {cl,sl} from './seasons.js';
 import {rosePlantings} from './rose-detail.js';
 import {basinLight} from './fountain.js';
 import {softwareCrops} from './cultivation.js';
@@ -190,8 +191,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const smoke=plumes(),foliage=leafSheet();
   // Project a fixed sidereal field in the fallback. Only visible points
   // need a cloud sample, with no extra full-screen sky pass.
-  const stars=new Float32Array(4608*5),starSeed=randomStream(1895);
-  for(let i=0;i<stars.length;i+=5) {
+  const stars=new Float32Array((4608+guideStars.length)*5),starSeed=randomStream(1895);
+  for(let i=0;i<4608*5;i+=5) {
     const h=starSeed()*2-1,r=Math.sqrt(1-h*h),a=starSeed()*2*Math.PI;
     stars[i]=r*Math.cos(a);
     stars[i+1]=h;
@@ -199,6 +200,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     stars[i+3]=.19+.81*starSeed()**4;
     stars[i+4]=starSeed();
   }
+  stars.set(guideStars.flat(),4608*5);
   const breeze=new Float32Array(4),shift=new Float32Array(3);
   const treeResponse=[1,2,3,4,5,6,7,4,6,7,5,3];
   let wear,sections,materials;
@@ -1055,11 +1057,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const a=Math.cos(sky.sidereal),b=Math.sin(sky.sidereal);
       const night=dark*(1-smooth((cloud-.46)/.48))*(1-.86*haze)*(1-.98*(weather.fog||0));
       const glare=sky.fraction**2*smooth(my/.21);
-      for(let i=0;i<stars.length;i+=5) {
+      for(let i=0,n=camera.scope?stars.length:4608*5;i<n;i+=5) {
         const ra=stars[i],dec=stars[i+1],s=stars[i+2],meridian=a*ra+b*s;
-        const dy=.65077*meridian+.75927*dec;
+        const dy=cl*meridian+sl*dec;
         if(dy<=.02) continue;
-        const dx=.75927*meridian-.65077*dec,dz=b*ra-a*s;
+        const dx=sl*meridian-cl*dec,dz=b*ra-a*s;
         const d=sy*dx-cy*dz,fwd=sp*dy+cp*d;
         if(fwd<=0) continue;
         const col=midX+focal*(cy*dx+sy*dz)/fwd,row=midY-focal*(cp*dy-sp*d)/fwd;
@@ -1069,6 +1071,20 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const t=stars[i+4],flicker=1+.114*Math.sin(seconds*(3+4*t)+t*113);
         const flux=242*night*stars[i+3]*flicker*smooth((dy-.02)/.27)*(1-cloudAt(dx,dy,dz))*
           (1-glare*(.38+.55*smooth((dot-.89)/.11)));
+        // Only the five guide stars need a resolved image at high power.
+        // Keep the optical skirt to a small patch, even in a tall viewport.
+        if(i>=4608*5) {
+          const scale=Math.min(2.5,Math.max(.95,focal*.0001)),r=Math.ceil(scale*4);
+          for(let iy=Math.max(0,Math.floor(row)-r);iy<=Math.min(h-1,row+r);iy++)
+            for(let ix=Math.max(0,Math.floor(col)-r);ix<=Math.min(w-1,col+r);ix++) {
+              const k=iy*w+ix;
+              if(depth[k]) continue;
+              const d=((ix-col)**2+(iy-row)**2)/(scale*scale);
+              const c=pixels[k],f=flux*(Math.exp(-d)+.24*Math.exp(-d*.15));
+              pixels[k]=rgb((c&255)+f*(.68+.32*t),((c>>8)&255)+.92*f,((c>>16)&255)+f*(1-.37*t));
+            }
+          continue;
+        }
         for(let j=0;j<4;j++) {
           const x=Math.floor(col)+(j&1),y=Math.floor(row)+(j>>1),k=y*w+x;
           if(depth[k]) continue;
@@ -1106,7 +1122,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(fires) softwareSmoke(smoke,fires,seconds,project,p,pixels,depth,w,h,focal,ambient[0]+.28*beam[0],breeze);
     if(fireworks!==null && (enclosed?throughWindow:seen)?.(fireworkBounds))
       softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal);
-    if(!still && !enclosed && !parish && !camera.inSee && !glassRoom(x,z) && rain+flakes>.035) {
+    if(!still && !enclosed && !parish && !camera.inSee && !camera.inCastle && !glassRoom(x,z) && rain+flakes>.035) {
       // Sparse world-space precipitation with the same depth test as the
       // scene. No second raster pass on machines without WebGL.
       const wrap=t=>t-16*Math.floor((t+8)/16);

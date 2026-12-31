@@ -1,3 +1,4 @@
+import {castleClearing} from './castlePlan.js';
 import {estateMargin, regionalCover, regionalPatch} from './landUse.js';
 import {regionEdges} from './regionPlan.js';
 import {randomStream} from './mesh.js';
@@ -100,6 +101,7 @@ function extension(x,z) {
 export const insideBoundary=(x,z)=>rim.contains(x,z)||extension(x,z)>0;
 // One land-use query for the floor, map, collisions and streamed stands.
 function stand(x,z) {
+  if(castleClearing(x,z)) return 0;
   if(z<=-3314)return regionalCover(x,z);
   const beyond=z< -2990?regionalCover(x,z):0;
   if(verge.contains(x,z))return beyond;
@@ -162,6 +164,7 @@ const openGround=[...fields,...meadows]
   .filter(poly=>poly.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>=clearCentre))
   .map(contour);
 export function fringeCover(x,z) {
+  if(castleClearing(x,z)) return 0;
   if(z<=-3314 || !verge.contains(x,z)) return stand(x,z);
   const i=Math.floor(x/step)+half,j=Math.floor(z/step)+half;
   if(i<0 || j<0 || i>=stride || j>=stride) return 0;

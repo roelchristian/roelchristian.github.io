@@ -1,3 +1,4 @@
+import {atRefractor,observingPanel,observe} from './castleScope.js';
 import {t} from './i18n.js';
 import {prospect} from './carpathians.js';
 import {groups,centre,daylight,inSeason} from './airGroups.js';
@@ -21,7 +22,7 @@ export function lensAngle(fov,power) {
   return Math.atan(Math.tan(fov*Math.PI/360)/power)*360/Math.PI;
 }
 export function inReach(camera) {
-  return Math.abs(camera.x-hill.x)<5 && Math.abs(camera.z-hill.z)<5 &&
+  return atRefractor(camera) || Math.abs(camera.x-hill.x)<5 && Math.abs(camera.z-hill.z)<5 &&
     !camera.inPalace && !camera.boat && camera.y>hill.y && camera.y<hill.y+3 &&
     (camera.x-mount.x)**2+(camera.z-mount.z)**2<3.3**2;
 }
@@ -33,39 +34,40 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
   const targets=[...panel.querySelectorAll('[data-sight]')];
   const power=panel.querySelector('output'),keys=new Set(),fingers=new Map();
   const label=panel.querySelector('.scope-species'),target={};
-  let view,zoom=8,selected=0,flock=-1;
+  let restore,view,zoom=8,selected=0,flock=-1;
   function setZoom(value) {
-    zoom=bound(value,2,20);
+    zoom=bound(value,+range.min,+range.max);
     const display=Math.round(zoom*10)/10;
     if(+range.value!==display) range.value=display;
     if(power.textContent!==display+'×') power.textContent=display+'×';
-    view.fov=lensAngle(camera.fov??57,zoom);
+    view.fov=lensAngle(restore?57:camera.fov??57,zoom);
   }
   function select(i) {
-    if(i===3) {
+    if(!restore && i===3) {
       flock=(flock+1)%groups.length;
       if(selected!==3) setZoom(Math.max(zoom,16));
-    } else if(i>=0) {
+    } else if(!restore && i>=0) {
       Object.assign(view,bearing(i));
       if(i===4 && selected!==4) setZoom(Math.max(zoom,12));
     }
     selected=i;
     view.followBirds=null;
-    label.hidden=i!==3;
+    label.hidden=!restore && i!==3;
     targets.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
   }
   function pan(dx,dy) {
     if(!dx && !dy) return;
     if(selected!==-1) select(-1);
     view.yaw+=dx;
-    view.pitch=bound(view.pitch+dy,-.55,.48);
+    view.pitch=restore?bound(view.pitch+dy,.065,1.566):bound(view.pitch+dy,-.55,.48);
   }
   function reset() { keys.clear(); fingers.clear(); }
   function enter(birds,mountains=false) {
     if(panel.open || !inReach(camera)) return;
     clear(); reset();
     view={...camera,...mount,scope:true,mounted:false,wake:0,stride:0,pace:0};
-    select(0); setZoom(8);
+    if(atRefractor(camera)) restore=observingPanel(panel,targets,range);
+    select(0); setZoom(restore?36:8);
     flock=-1;
     if(mountains) select(4);
     else if(typeof birds==='string') {
@@ -77,7 +79,10 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
     field.focus({preventScroll:true});
   }
   prompt.onclick=enter;
-  panel.onclose=()=>{clear();reset();document.getElementById('world').focus({preventScroll:true});};
+  panel.onclose=()=>{
+    if(restore) {restore();restore=null;panel.style.backgroundColor='';}
+    clear();reset();document.getElementById('world').focus({preventScroll:true});
+  };
   panel.querySelector('.scope-close').onclick=()=>panel.close();
   targets.forEach((button,i)=>button.onclick=()=>select(i));
   range.oninput=()=>setZoom(+range.value);
@@ -138,7 +143,8 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
         pan((held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'))*rate,
             (held('ArrowUp','KeyW')-held('ArrowDown','KeyS'))*rate);
       }
-      if(selected===3) {
+      if(restore) observe(view,selected,minutes,weather,label);
+      else if(selected===3) {
         if(!inSeason(groups[flock],weather.day)) flock=(flock+1)%groups.length;
         const group=groups[flock],awake=daylight(weather.day,minutes);
         const text=awake?t(group.name)+' · '+group.count:t('Birds roosting until dawn');

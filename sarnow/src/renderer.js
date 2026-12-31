@@ -721,7 +721,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // Limit sky and mirror updates with a stationary camera. A manual
     // time edit, or stopping the clock, always displays the exact instant.
     const {day,sky:[cloud,rain,snow],heat}=report;
-    const falling=!still && !enclosed && !glassRoom(x,z) && !camera.inSee && !parish && rain+snow>.035;
+    const falling=!camera.inCastle && !still && !enclosed && !glassRoom(x,z) && !camera.inSee && !parish && rain+snow>.035;
     const paused=wasRunning && !running;
     wasRunning=running;
     const relight=paused || report!==season || minutes!==litMinute && (!running || !light ||

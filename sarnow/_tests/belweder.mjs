@@ -14,7 +14,7 @@ const local=(u,v)=>[X+c*u-s*v,Z+s*u+c*v];
 assert.equal(terrain(X,Z)+348,480);
 assert.equal(terrain(0,0)+348,370.96);
 assert.equal(matches('Belweder')[0],views.indexOf(summit));
-assert.deepEqual(matches('observatory'),[views.indexOf(summit)]);
+assert.deepEqual(matches('observatory'),[views.findIndex(v=>v.slug==='castle')]);
 assert.deepEqual(matches('Bridleway'),[views.indexOf(start)]);
 assert.equal(views[matches('belvedere')[0]].label,'Island Belvedere');
 for(const v of hillViews) assert.ok(canStand(v.x,v.z) && canStand(v.x,v.z,true));

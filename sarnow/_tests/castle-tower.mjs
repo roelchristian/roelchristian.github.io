@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {CASTLE} from '../src/castlePlan.js';
+import {walkCastleStair} from '../src/castleTower.js';
+import {atRefractor} from '../src/castleScope.js';
+import {views,canStand} from '../src/estate.js';
+import {travel} from '../src/travel.js';
+import {mapFloors,indoorTitle} from '../src/indoorMap.js';
+import {position,resumePosition} from '../src/tourState.js';
+import {planRoute} from '../src/mapRoutes.js';
+const view=views.find(v=>v.slug==='castle'),c={...view,y:90,boats:[]};
+const {x:X,z:Z,y:Y}=CASTLE;
+assert(canStand(c.x,c.z) && canStand(c.x,c.z,true));
+assert(!canStand(X+4,Z,true));
+for(const mounted of [true,false]){
+  const route=planRoute({...views[0],mounted},view);
+  assert.ok(route.points.length>1 && !route.via);
+}
+function walk(a,b){
+  const x=X+a,z=Z+b;
+  for(let i=0;i<500;i++){
+    const d=Math.hypot(x-c.x,z-c.z);
+    if(d<.001||c.stair)return;
+    c.yaw=Math.atan2(x-c.x,c.z-z);
+    travel(c,.025,{touch:true,f:1,maxStep:d},{});
+  }
+  assert.fail('Blocked on '+indoorTitle(c,false)+' heading to '+[a,b]);
+}
+walk(7,0);
+walk(.79,0);
+for(let level=0;level<4;level++){
+  assert.equal(c.castleLevel,level);
+  assert.equal(mapFloors(c,false).current,level);
+  assert.equal(resumePosition(position(c,false,false)).castleLevel,level);
+  if(level===3)break;
+  walk(.79,.45);
+  walk(.79,1);
+  assert(c.stair?.castle);
+  while(c.stair)walkCastleStair(c,.03,1.69);
+}
+walk(-1.3,-.4);
+assert(atRefractor(c));
+walk(-4.28,0);
+for(let i=1;i<=80;i++)walk(-4.28*Math.cos(i*Math.PI/40),4.28*Math.sin(i*Math.PI/40));
+for(let level=3;level>=0;level--){
+  const route=planRoute(c,views[0]);
+  assert.equal(route.via,level?'stairs-down':'exit');
+  for(const [x,z] of route.points)walk(x-X,z-Z);
+  if(level){
+    assert(c.stair?.down);
+    walkCastleStair(c,.01,1.69,true);
+    assert.equal(c.y,Y+4*(level-1)+1.69);
+  }
+}
+assert(!c.inCastle);

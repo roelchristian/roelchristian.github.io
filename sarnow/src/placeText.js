@@ -1,6 +1,16 @@
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
 export const placeText={
+  'The Count converted the surviving tower of the old Ruthenian stronghold into an observatory in 1805. Face the stairs and take the left flight up or the right flight down. At the telescope, tap Use telescope or press E. Choose the Moon or a star to track it.':['W 1805 r. hrabia urządził obserwatorium w ocalałej baszcie dawnego grodu ruskiego. Stań przodem do schodów. Lewy bieg prowadzi w górę, prawy w dół. Przy lunecie dotknij przycisku lub naciśnij E. Wybierz Księżyc lub gwiazdę, aby śledzić ruch ciała niebieskiego.','1805 richtete der Graf im erhaltenen Turm der alten ruthenischen Burg eine Sternwarte ein. Vor der Treppe geht es links hinauf und rechts hinunter. Am Fernrohr die Schaltfläche antippen oder E drücken. Mond oder Stern zur Nachführung wählen.'],
+  'Castle Hill':['Góra Zamkowa','Schlossberg'],
+  'Old tower':['Stara Baszta','Alter Turm'],
+  'Vaulted chamber':['Izba sklepiona','Gewölbekammer'],
+  'Count’s cabinet':['Gabinet hrabiego','Kabinett des Grafen'],
+  'Instrument room':['Sala przyrządów','Instrumentenzimmer'],
+  'Observatory':['Obserwatorium','Sternwarte'],
+  'Cabinet':['Gabinet','Kabinett'],
+  'Instruments':['Przyrządy','Instrumente'],
+  'Face the stairs and walk left to climb or right to descend':['Stań przodem do schodów. Lewy bieg prowadzi w górę, prawy w dół','Vor der Treppe links hinauf und rechts hinunter gehen'],
 "Stationmaster’s flat":["Mieszkanie zawiadowcy","Wohnung des Stationsvorstands"],
 "Deputy stationmaster’s flat":["Mieszkanie zastępcy zawiadowcy","Wohnung des Stellvertreters"],
 "Railway service building":["Budynek służbowy kolei","Bahndienstgebäude"],

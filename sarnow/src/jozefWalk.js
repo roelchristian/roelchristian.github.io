@@ -1,3 +1,4 @@
+import {castleStep} from './castleTower.js';
 import {trainFloor} from './stationPlan.js';
 import {localMesh,quad,tri,tint,surface,unit,cross} from './mesh.js';
 import {canStand,ground,clamp} from './estate.js';
@@ -15,6 +16,7 @@ import {clearFloor} from './belvedere.js';
 // A disposable probe may climb stairs, but must never change the player's
 // room, cross to another rendering pass or move the minimap marker.
 function clear(p,x,z) {
+  if(p.inCastle) return castleStep(p,x,z)===true && p.inCastle;
   if(p.service) return serviceStep(p,x,z);
   if(p.belfry) return onDeck(x,z);
   if(p.loft) return onLoft(x,z);
@@ -52,7 +54,7 @@ export function walkingCamera() {
     if(amount<.002) amount=0;
     if(amount>.999) amount=1;
     if(moving) phase=(phase+distance*tau/strideLength(pace))%tau;
-    const indoor=c.inPalace||c.inChurch||c.inSee||c.service;
+    const indoor=c.inCastle||c.inPalace||c.inChurch||c.inSee||c.service;
     const floor=indoor||c.gallery||c.belfry||c.loft?y-eyeHeight(false):ground(x,z);
     const s=Math.sin(yaw),b=Math.cos(yaw);
     const max=clamp(2.14/Math.tan((c.fov??57)*Math.PI/360),2.85,4.9);

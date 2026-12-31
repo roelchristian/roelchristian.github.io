@@ -1,3 +1,5 @@
+import {CASTLE} from './castlePlan.js';
+import {castleStep} from './castleTower.js';
 import {railSurface,railHeight} from './railFloors.js';
 import {insideBoundary} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -67,7 +69,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
-  return {x,z,yaw,pitch,label,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.time,
+  return {x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
@@ -84,6 +86,9 @@ export function resumePosition(saved) {
   const parish=[latin,greek,family,crypt,funeral,vault].find(p=>p.label===saved.parish) || null;
   if(!view || (saved.parish && !parish) || (survey && !view.y)) return;
   const service=saved.service??null;
+  const inCastle=saved.inCastle===true,castleLevel=inCastle?saved.castleLevel:0;
+  if(inCastle && (survey||riding||inSee||inPalace||parish||service||skiff||saved.gallery||saved.stairTime!=null||
+      ![0,1,2,3].includes(castleLevel))) return;
   if(service!==null && ((!['kitchen','annexe','inn','mill'].includes(service)&&!villageRooms.has(service)&&!yardPlans.has(service))||survey||riding||parish||inSee||inPalace||skiff||saved.gallery||saved.stairTime!=null)) return;
   if(skiff && (survey || riding || parish || inSee || inPalace)) return;
   const boats=[createBoat(),createBoat(true)];
@@ -115,6 +120,10 @@ export function resumePosition(saved) {
     if(!Number.isFinite(step.serviceRise)||!serviceStep(step,x,z)||Math.abs(step.serviceRise-saved.serviceRise)>.001) return;
     serviceRise=step.serviceRise;
     y=serviceBase(service,terrain)+serviceRise+eyeHeight(false);
+  } else if(inCastle) {
+    const probe={inCastle,castleLevel};
+    if(!castleStep(probe,x,z) || !probe.inCastle) return;
+    y=CASTLE.y+4*castleLevel+eyeHeight(false);
   } else if(inSee) {
     const step={seeLevel,seeRise:saved.seeRise??(seeHeight(seeLevel)-seeHeight(0))};
     if(!Number.isFinite(step.seeRise)||!seeStep(step,x,z)||step.seeLevel!==seeLevel) return;
@@ -146,7 +155,7 @@ export function resumePosition(saved) {
     }else if(!canStand(x,z,riding)) return;
     y=(railHeight(saved)??ground(x,z))+eyeHeight(riding);
   }
-  const camera={railRise:saved.railRise||0,service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
+  const camera={inCastle,castleLevel,railRise:saved.railRise||0,service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
   if(saved.stairTime!=null) {
     if(!Number.isFinite(saved.stairTime) || saved.stairTime<0) return;
     if(parish===latin) {

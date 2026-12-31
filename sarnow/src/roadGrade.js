@@ -1,3 +1,4 @@
+import {castleRelief} from './castlePlan.js';
 // Set out a longitudinal section once, before building the ground mesh.
 // Only the road bed and its banks are graded. The centreline still decides
 // the position of the gravel, planting clearances, map and riding guide.
@@ -170,6 +171,8 @@ export function roadGrade(x,z,h) {
   // earthworks out across its verge rather than into the wheel tracks.
   const road=cells.get(id),path=walks.get(id);
   let level=bed(road,x,z,h);
+  // The castle apron meets the forest road bank, outside its running surface.
+  if(x>1760 && x<1880 && z>920 && z<1040) return castleRelief(x,z,level);
   // Below the resting place the straight ramp takes precedence over
   // the feathered bank of the circuit running across its head.
   if(z>290 && z<316 && Math.abs(x+9)<10)

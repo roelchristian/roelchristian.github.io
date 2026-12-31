@@ -35,7 +35,7 @@ function access(p,arrival=false) {
   let best;
   for(const {i,d} of order) {
     if(best && d>=best.metres) break;
-    if(!arrival && d<boardingRadius && !(p.inPalace||p.inChurch||p.inSee||p.service||p.footOnly||p.water))
+    if(!arrival && d<boardingRadius && !(p.inCastle||p.inPalace||p.inChurch||p.inSee||p.service||p.footOnly||p.water))
       return {i,metres:0};
     const leg=arrival?measure(stops[i],p):measure(p,stops[i]);
     if(!leg.bearing && (!best || leg.metres<best.metres)) best={i,metres:leg.metres};
@@ -135,7 +135,7 @@ export function planner(card,camera,close) {
     for(const [key,b] of Object.entries(buttons)) b.textContent=t(labels[key]);
     buttons.horse.textContent=local('Horse\u00adback','Konno','Reiten');
     buttons.horse.setAttribute('aria-label',t('Horseback'));
-    buttons.horse.disabled=!!(survey||camera.boat||camera.inPalace||camera.inChurch||camera.inSee||camera.service||camera.footOnly);
+    buttons.horse.disabled=!!(survey||camera.boat||camera.inCastle||camera.inPalace||camera.inChurch||camera.inSee||camera.service||camera.footOnly);
     buttons.coach.disabled=!!(camera.boat||survey);
     mode=buttons[preferred] && !buttons[preferred].disabled?preferred:camera.mounted?'horse':'foot';
     render();

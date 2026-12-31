@@ -1,3 +1,6 @@
+import {CASTLE} from './castlePlan.js';
+import {castleMap} from './castleTower.js';
+const towerRooms=['Vaulted chamber','Count’s cabinet','Instrument room','Observatory'];
 import {sanitaryFittings} from './waterPlan.js';
 import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
@@ -443,6 +446,12 @@ function church(ctx,c,site) {
 export const palaceFloors=['Cellars','Ground floor','First floor','Attic'];
 export function mapFloors(camera,survey) {
   if(survey || camera.boat) return null;
+  if(camera.inCastle) return {
+    current:camera.castleLevel,
+    levels:['Ground','Cabinet','Instruments','Observatory'].map((label,castleLevel)=>({
+      label,title:'Old tower · '+towerRooms[castleLevel],state:{castleLevel}
+    }))
+  };
   if(camera.inPalace) return {
     current:palaceLevel(camera.palaceRise)+1,
     levels:[cellarRise,0,storey,atticRise].map((palaceRise,i)=>({
@@ -494,6 +503,7 @@ export function mapFloors(camera,survey) {
 
 export function indoorTitle(camera,survey) {
   if(survey || camera.boat) return null;
+  if(camera.inCastle) return 'Old tower · '+towerRooms[camera.castleLevel];
   const garden=glassRoom(camera.x,camera.z);
   if(garden) return garden.name;
   if(atBelvedere(camera.x,camera.z)) return camera.stair?'Spiral stair':camera.gallery?'Upper gallery':'Belvedere';
@@ -569,6 +579,7 @@ const gardenWest=Math.max(...gardenHouses.map(site=>site.z+site.d/2));
 export function indoorBounds(camera,survey) {
   const title=indoorTitle(camera,survey);
   if(!title) return null;
+  if(camera.inCastle) return {title,x:CASTLE.x,z:CASTLE.z,width:12,height:12};
   if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
     x:(gardenRear+gardenFront)/2,z:(gardenEast+gardenWest)/2,
     width:gardenWest-gardenEast+4,height:gardenFront-gardenRear+4};
@@ -607,6 +618,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   ctx.scale(scale,scale);
   if(glassRoom(camera.x,camera.z)) { gardenMap(ctx,c,camera,scale,inset,placeName); ctx.restore(); return; }
   if(camera.service) { serviceMap(ctx,c,camera); ctx.restore(); return; }
+  if(camera.inCastle) { castleMap(ctx,c,camera); ctx.restore(); return; }
   if(camera.inSee) { seeMap(ctx,c,camera); ctx.restore(); return; }
   const island=atBelvedere(camera.x,camera.z);
   const eastOrigin=island?centre.z:camera.inPalace?-11:site?.z??299.5;
