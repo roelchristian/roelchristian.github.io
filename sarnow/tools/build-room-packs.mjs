@@ -10,7 +10,7 @@ import {packRoom,unpackRoom,chunksFor} from '../src/roomPacks.js';
 
 const base=new URL('../',import.meta.url);
 const html=await readFile(new URL('index.html',base),'utf8');
-const release=html.match(/style\.css\?v=([\w-]+)"/)?.[1];
+const release=html.match(/style\.css\?v=([\w-]+)(?=["&])/)?.[1];
 assert(release);
 const dir=new URL('packs/'+release+'/',base);
 await mkdir(dir,{recursive:true});

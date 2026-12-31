@@ -30,7 +30,13 @@ function bridge(){
   beam(0,0,-5.7,124,730,.1,0x527478);
 }
 export function buildLemberg(){
-  for(const line of railwayLines){
+  for(const path of railwayLines){
+    // The Stryj mileage ends at the station centre. Carry the yard track
+    // and ground beyond the entire platform and walkable end of the strip.
+    const end=path.at(-1);
+    const line=end.id===5?[...path,...[30,60,95,140,190,240,290].map(u=>({
+      ...end,id:0,x:end.x+u*end.dx,z:end.z+u*end.dz,dist:end.dist+u
+    }))]:path;
     let prev;
     for(let i=0;i<line.length;i++){
       const p=line[i],at=section(p);
@@ -74,6 +80,12 @@ export function buildLemberg(){
         }
       }
       prev=at;
+    }
+    // Cover the rounded walking limit at the end of the Lwów yard.
+    if(path===railwayLines[1]){
+      const far=section({...end,x:end.x+200*end.dx,z:end.z+200*end.dz});
+      m.surface(1);
+      m.quad(prev(-110,-.015),prev(110,-.015),far(110,-.015),far(-110,-.015),0x858946);
     }
   }
   bridge();

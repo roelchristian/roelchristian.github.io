@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {ground,terrain,canStand,views} from '../src/estate.js';
+import {insideBoundary} from '../src/forestPlan.js';
 import {valleyRoads,valleyLimit} from '../src/valleyPlan.js';
 import {edgeViews,crofts} from '../src/villageEdgesPlan.js';
 import {landViews,landRoads} from '../src/landPlan.js';
@@ -49,6 +50,12 @@ for(const [x,z,u,v,,level] of bridges.slice(8)) {
 }
 // The northern district and the eastward extension now include both old edges.
 assert.ok(canStand(-6001,0) && canStand(0,-13601,true));
+// Check the surveyed edge to within a metre on each axis.
+for(const [x,z] of [[-12409,0],[0,-17330]]) assert.ok(insideBoundary(x,z));
+for(const [x,z] of [[-12410,0],[0,-17331]]) {
+  assert.ok(!insideBoundary(x,z));
+  assert.ok(!canStand(x,z) && !canStand(x,z,true));
+}
 for(const [x,z] of [[-12451,0],[6801,0],[0,-17341],[0,valleyLimit+1]]) {
   assert.ok(!canStand(x,z) && !canStand(x,z,true));
 }
