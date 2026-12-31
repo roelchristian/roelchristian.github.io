@@ -33,7 +33,21 @@ crossStreet(10640,4250,4494,6);
 townRoads.push([[[roadX(-10566),-10566],[4418,-10566],[4438,-10550],[4494,-10550]],6]);
 for(const x of [4329,4438]) townRoads.push([[[x,-10465],[x,-10550],[x,-10640]],6]);
 lot('hall',4402,10536,24,39,{levels:2});
-lot('church',4291,10432,22,43);
+// Mańkowski fig. 16. Separate lots leave the recesses beside the choir open.
+lot('church',4291,10422.5,23,23);
+lot('outline',4291,10441.9,11,15.8);
+lot('outline',4291,10450.6,9.4,1.6);
+lot('outline',4291,10452.2,6.2,1.6);
+lot('outline',4275.3,10422.5,8.4,8);
+lot('outline',4282.55,10440,5.9,12);
+for(const s of [-1,1]){
+  lot('outline',4291+s*12.14,10410.36,1.85,1.85);
+  lot('outline',4291+s*12.4,10433.5,2,1.12);
+  lot('outline',4291+s*6.36,10449.82,2,1.4);
+  lot('outline',4291+s*2.56,10453.8,1.42,2);
+}
+for(const e of [10418.7,10426.3])lot('outline',4303.4,e,2,1.12);
+for(const e of [10439,10444.4])lot('outline',4297.4,e,2,1.12);
 lot('belfry',4318,10440,13,13);
 lot('synagogue',4293,10674,29,36);
 const item=(kind,x,e,w,d)=>lot(kind,x,e,w,d,{},streetFurniture);
@@ -390,3 +404,15 @@ layOutYards();
 // Sightline along the northern house row to the old bell gate.
 townViews.push({slug:'drohobycz-rynek',label:'Rynek shopfronts',x:4329,z:-10603,
   yaw:-3.07,pitch:.11,aliases:'Ringplatz Drohobycz kamienice handel Rynek'});
+
+// Planted former cemetery; gates on the walks and a clear route through the tower.
+for(const [x,e] of [[4273,10454],[4283,10457],[4298,10457],[4309,10458],[4270,10448],[4271,10412],[4275,10411],[4307.8,10407.6],[4316,10411],[4322,10421]])item('lime',x,e,.52,.52);
+for(const [x,e,w,d] of [[4290,10460,44,.26],[4268,10451,.26,18],[4268,10421,.26,30],[4277,10406,18,.26],[4310,10406,28,.26],[4324,10417,.26,22],[4324,10431,.26,4],[4311,10449,.26,5]])item('church-fence',x,e,w,d);
+
+export const churchWalks=[
+  [[[4318,-10465],[4318,-10433],[4315,-10427],[4310,-10422.5],[4302.95,-10422.5]],3.8,.064,0xb2a38c],
+  [[[4310,-10422.5],[4307,-10414],[4306,-10408.3],[4291,-10408],[4291,-10402]],2.65,.059,0xa89980],
+  [[[4291,-10410.6],[4291,-10408],[4276,-10408.25],[4269.8,-10415],[4269.6,-10431],[4272,-10438],[4279.3,-10438]],2.1,.056,0xb2a38c],
+  [[[4266,-10439],[4272,-10438]],1.75,.061,0xa89980],
+  [[[4307,-10423],[4306,-10434],[4301,-10440],[4301,-10449],[4305,-10455],[4318,-10455]],2.1,.057,0xa89980]
+];
