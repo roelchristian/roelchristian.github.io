@@ -68,7 +68,7 @@ export function enterCastleStair(c,dx,dz) {
   const width=flightScale(c.castleLevel+(down?0:1))[0];
   if(Math.abs(Math.abs(u)/width-.79)>.55 || (down?c.castleLevel===0:c.castleLevel===observingLevel)) return false;
   const {x,y,z,yaw,pitch}=c;
-  c.stair={castle:true,down,time:0,from:{x,y,z,yaw,pitch}};
+  c.stair={castle:true,down,dx,dz,time:0,from:{x,y,z,yaw,pitch}};
   return true;
 }
 export function walkCastleStair(c,dt,eye,skip=false) {
@@ -91,6 +91,25 @@ export function walkCastleStair(c,dt,eye,skip=false) {
   }
 }
 
+// Seen from the landing, the rising flight is on the left (+x).
+// Fix the last plate to the handrail where the newel finishes.
+function landingPlate(level) {
+  const top=level===observingLevel;
+  const x=top ? .24*flightScale(level)[0] : 0,y=towerFloors[level]+(top ? .94 : 1.43);
+  const z=top ? .916 : .888;
+  surface(18);
+  B(x,y-.091,z+.016,.327,.182,.06,brass);
+  const face=(u,v)=>p(x+u,y+v,z-.017);
+  if(level) inscription(['','I','II','III','IV','V'][level],(u,v)=>face(-u*.01,v*.01-.045),walnut,14,true);
+  for(const d of [-1,1]){
+    if((d===1 && top)||(d===-1 && !level)) continue;
+    const a=.118*d;
+    const q=(i,j)=>face(a+i,j*d);
+    tri(q(-.028,.018),q(.028,.018),q(0,.056),walnut);
+    quad(q(-.009,-.049),q(.009,-.049),q(.009,.018),q(-.009,.018),walnut);
+  }
+  surface(17);
+}
 function staircase(to) {
   const h=towerFloors[to-1],rise=towerFloors[to]-h,step=rise/20;
   const [sx,sz]=flightScale(to);
@@ -752,6 +771,7 @@ export function buildCastleTower() {
     floor(i,i<3?3.47:i===3?5.04:lanternRadii[i-3]/cos(PI/8)+.04);
     staircase(i);
   }
+  for(let i=0;i<=observingLevel;i++) landingPlate(i);
   lantern();
   stores();
   cabinet();
@@ -839,15 +859,39 @@ export function castleMap(ctx,c,camera) {
       }
       ctx.closePath();ctx.fillStyle=col;ctx.fill();
     }
-    if(level===observingLevel) disc(.46,c.stone);
+    if(level===observingLevel) {
+      // The parked refractor projects towards the southern shutter.
+      disc(.46,c.stone);
+      const k=cos(.61);
+      ctx.fillStyle=c.route;
+      ctx.fillRect(-.94*k,-.062,.41*k,.124);
+      ctx.fillRect(-.53*k,-.11,1.39*k,.22);
+      ctx.fillRect(.86*k,-.16,.21*k,.32);
+      ctx.fillRect(-.05,-.23,.10,.46);
+    }
   } else disc(3.33,c.halo);
   ctx.fillStyle=c.route;
   if(!level) ctx.fillRect(3.16,-.7,1.92,1.4);
   if(level===3) for(const s of [-1,1]) ctx.fillRect(s*3.4-.25,-.82,.5,1.64);
-  ctx.strokeStyle=c.route;ctx.lineWidth=.082;
+  // Mark the two actual starting points. The ascending flight narrows
+  // one landing before the descending flight at each lantern setback.
+  const flight=level+(camera.stair?.castle&&!camera.stair.down?1:0);
+  ctx.strokeStyle=c.route;ctx.lineWidth=.064;
+  ctx.beginPath();
   for(let i=0;i<=20;i++) {
-    const [x,z]=winding(i,.23,level),[a,b]=winding(i,1.32,level);
-    ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(a,b);ctx.stroke();
+    const [x,z]=winding(i,.23,flight),[a,b]=winding(i,1.32,flight);
+    ctx.moveTo(x,z);ctx.lineTo(a,b);
+  }
+  ctx.stroke();
+  for(const side of [-1,1]) {
+    if(side<0?!level:level===observingLevel) continue;
+    const [x,z]=winding(side<0?20:0,.79,level+(side>0?1:0));
+    ctx.fillStyle=c.route;
+    ctx.beginPath();ctx.arc(x,z+.28,.34,0,TAU);ctx.fill();
+    // The plan rotates by a quarter turn. Local z is horizontal.
+    ctx.fillStyle=c.halo;
+    ctx.fillRect(x-.05,z+.07,.10,.42);
+    if(side>0) ctx.fillRect(x-.21,z+.23,.42,.10);
   }
   ctx.fillStyle=c.stone;
   for(const [x,z,w,d] of fixtures[level]) ctx.fillRect(x-w/2,z-d/2,w,d);

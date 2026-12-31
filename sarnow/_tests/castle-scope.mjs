@@ -35,3 +35,31 @@ for(const minutes of [0,130,600,720,1030,1380]) {
 const a=guideStars[3],b=guideStars[4];
 const minutes=Math.acos(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])*10800/Math.PI;
 assert.ok(minutes>11.5 && minutes<12.5);
+
+// At night the drive can acquire Polaris even when the Moon has set.
+// An explicit selection retains its true altitude beneath the shutter.
+assert.ok(!atRefractor({...camera,stair:{}}));
+const view={};
+let checked=false;
+for(let day=1;day<=31;day++){
+  const night={...weather,day},sky=daylight(0,day,night);
+  if(sky.moon[1]>=-.1) continue;
+  checked=true;
+  assert.equal(observe(view,null,0,night,label),1);
+  assert.match(label.textContent,/Polaris/);
+  assert.equal(observe(view,0,0,night,label),0);
+  assert.match(label.textContent,/Below horizon.*Alt -/);
+  assert.ok(view.pitch>0);
+  break;
+}
+assert.ok(checked);
+view.yaw=-8*Math.PI;
+observe(view,-1,0,weather,label);
+assert.match(label.textContent,/Az 90\.0°/);
+const [sx,sy,sz]=daylight(720,weather.day,weather).solar;
+view.yaw=Math.atan2(sx,-sz);
+view.pitch=Math.asin(sy);
+observe(view,-1,720,weather,label);
+assert.equal(label.parentNode.style.backgroundColor,'black');
+observe(view,1,720,weather,label);
+assert.equal(label.parentNode.style.backgroundColor,'');

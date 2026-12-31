@@ -1,5 +1,5 @@
 import {CASTLE,towerFloors} from './castlePlan.js';
-import {castleStep} from './castleTower.js';
+import {castleStep,enterCastleStair,walkCastleStair} from './castleTower.js';
 import {railSurface,railHeight} from './railFloors.js';
 import {insideBoundary} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -70,6 +70,7 @@ export function position(camera,riding,survey) {
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
   return {x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
+    castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
@@ -162,6 +163,13 @@ export function resumePosition(saved) {
     y=(railHeight(saved)??ground(x,z))+eyeHeight(riding);
   }
   const camera={inCastle,castleLevel,railRise:saved.railRise||0,service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
+  if(saved.castleFlight!=null) {
+    // Recheck the original step across the threshold before replaying the turn.
+    const {dx,dz,time}=saved.castleFlight;
+    if(!inCastle || ![dx,dz,time].every(Number.isFinite) || time<0 ||
+       Math.hypot(dx,dz)>.5 || !enterCastleStair(camera,dx,dz)) return;
+    walkCastleStair(camera,time,eyeHeight(false));
+  }
   if(saved.stairTime!=null) {
     if(!Number.isFinite(saved.stairTime) || saved.stairTime<0) return;
     if(parish===latin) {

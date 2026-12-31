@@ -1,4 +1,4 @@
-import {CASTLE,summitWalks,ruinWalls,postern} from './castlePlan.js';
+import {CASTLE,lanternRadii,summitWalks,ruinWalls,postern} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
 import {carriagePoint} from './carriage.js';
@@ -988,7 +988,17 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       }
     }
     ellipse(x,z,4.85,4.85,house,ink,1.1);
-    if(scale>.72) ellipse(x,z,3.5,3.5,roof,wall);
+    if(scale>2) {
+      // Each lantern stage steps back from the gallery below it.
+      for(let k=0;k<lanternRadii.length;k++){
+        const r=lanternRadii[k]/Math.cos(Math.PI/8);
+        line(Array.from({length:8},(_,i)=>{
+          const a=(i+.5)*Math.PI/4;
+          return [x+r*Math.cos(a),z+r*Math.sin(a)];
+        }),ink,.7,[stone,house,roof][k]);
+      }
+      line([[x+3.42,z],[x+5.2,z]],gravel,1.35*scale);
+    } else if(scale>.72) ellipse(x,z,3.5,3.5,roof,wall);
   }
   if(hillInFrame && scale>.44) {
     const {x,z,yaw}=BELWEDER,c=Math.cos(yaw),s=Math.sin(yaw);

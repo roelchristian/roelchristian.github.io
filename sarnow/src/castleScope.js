@@ -68,14 +68,14 @@ export function refractor(x,y,z) {
 
 export function atRefractor(camera) {
   return Math.abs(camera.x-CASTLE.x)<2 && Math.abs(camera.z-CASTLE.z)<2 &&
-    !camera.mounted && !camera.boat && Math.abs(camera.y-CASTLE.y-observingFloor-1.7)<.95 &&
+    !camera.stair && !camera.mounted && !camera.boat && Math.abs(camera.y-CASTLE.y-observingFloor-1.7)<.95 &&
     (camera.x-CASTLE.x)**2+(camera.z-CASTLE.z)**2<1.95**2;
 }
 
 const words={
-  en:['Moon','Polaris','Vega','Sirius','Mizar','Astronomical telescope','Below horizon','Daylight','Overcast','Sun shield'],
-  pl:['Księżyc','Polaris','Wega','Syriusz','Mizar','Luneta astronomiczna','Pod horyzontem','Światło dzienne','Zachmurzenie','Osłona słoneczna'],
-  de:['Mond','Polaris','Wega','Sirius','Mizar','Astronomisches Fernrohr','Unter Horizont','Tageslicht','Bewölkt','Sonnenschutz']
+  en:['Moon','Polaris','Vega','Sirius','Mizar','Astronomical telescope','Below horizon','Daylight','Overcast','Sun shield','Below sill'],
+  pl:['Księżyc','Polaris','Wega','Syriusz','Mizar','Luneta astronomiczna','Pod horyzontem','Światło dzienne','Zachmurzenie','Osłona słoneczna','Poniżej parapetu'],
+  de:['Mond','Polaris','Wega','Sirius','Mizar','Astronomisches Fernrohr','Unter Horizont','Tageslicht','Bewölkt','Sonnenschutz','Unter der Brüstung']
 };
 const locale=()=>words[document.documentElement.lang]??words.en;
 
@@ -108,18 +108,24 @@ export function sightVector(i,sky) {
 }
 
 const degrees=180/Math.PI;
+// The shutter limits both manual pointing and the tracking drive.
+export const lowestAltitude=Math.asin(.065);
 export function observe(view,i,minutes,weather,label) {
   const sky=daylight(minutes,weather.day,weather),lang=locale();
   // The viewing ray leaves the movable roof shutters. Keep all close
   // architecture behind the field, including at very low elevations.
   view.x=CASTLE.x;view.y=CASTLE.y+observingFloor+6;view.z=CASTLE.z;
-  let note='';
+  // Acquire a visible guide on entry when the Moon has set or is new.
+  // Once chosen, track that same object even as it sets.
+  if(i===null) i=sky.solar[1]<-.06 && (sky.moon[1]<.065 || sky.fraction<.01)?1:0;
+  let note='',altitude=view.pitch;
   if(i>=0) {
     const [x,y,z]=sightVector(i,sky);
     view.yaw=Math.atan2(x,-z);
-    view.pitch=Math.asin(Math.max(.065,Math.min(1,y)));
+    altitude=Math.asin(Math.max(-1,Math.min(1,y)));
+    view.pitch=Math.max(lowestAltitude,altitude);
     if(y<=0) note=lang[6];
-    else if(y<.065) note=lang[i]+' '+(degrees*Math.asin(y)).toFixed(1)+'°';
+    else if(y<.065) note=lang[10];
     else if(sky.solar[1]>(i===0?.19:-.06)) note=lang[7];
     else if(weather.sky[0]>.88||weather.fog>.7) note=lang[8];
     else if(i===0) note=lang[0]+' '+Math.round(100*sky.fraction)+'%';
@@ -130,7 +136,8 @@ export function observe(view,i,minutes,weather,label) {
   const shield=alignment>.991;
   if(shield) note=lang[9];
   if(label.parentNode.style.backgroundColor!==(shield?'black':'')) label.parentNode.style.backgroundColor=shield?'black':'';
-  const az=(view.yaw*degrees+450)%360;
-  const text=(note?note+'  ·  ':'')+'Az '+az.toFixed(1)+'°  ·  Alt '+(view.pitch*degrees).toFixed(1)+'°';
+  const az=(Math.round((view.yaw*degrees+90)*10)%3600+3600)%3600/10;
+  const text=(note?note+'  ·  ':'')+'Az '+az.toFixed(1)+'°  ·  Alt '+(altitude*degrees).toFixed(1)+'°';
   if(label.textContent!==text) label.textContent=text;
+  return i;
 }

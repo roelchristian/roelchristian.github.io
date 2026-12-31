@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {CASTLE,castlePath,towerFloors,lanternRadii} from '../src/castlePlan.js';
-import {walkCastleStair} from '../src/castleTower.js';
+import {walkCastleStair,enterCastleStair,castleStep} from '../src/castleTower.js';
 import {atRefractor} from '../src/castleScope.js';
 import {views,canStand} from '../src/estate.js';
 import {travel} from '../src/travel.js';
@@ -59,3 +59,17 @@ for(let level=5;level>=0;level--){
   }
 }
 assert(!c.inCastle);
+
+// Approach each of the two narrower flights along the centres of its
+// own treads. Descent must finish on clear floor, including after a skip.
+for(const [to,scale] of [[4,.79],[5,.71]]) for(const down of [false,true]){
+  const level=down?to:to-1;
+  const stair={inCastle:true,castleLevel:level,x:X+(down?-1:1)*.79*scale,
+    y:Y+towerFloors[level]+1.69,z:Z+.73,yaw:Math.PI,pitch:0};
+  assert(castleStep(stair,stair.x,stair.z));
+  assert(enterCastleStair(stair,0,.10));
+  assert.equal(stair.stair.down,down);
+  while(stair.stair)walkCastleStair(stair,.025,1.69,down);
+  assert.equal(stair.castleLevel,down?to-1:to);
+  assert(castleStep(stair,stair.x,stair.z));
+}

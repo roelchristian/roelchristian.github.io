@@ -1,5 +1,5 @@
 import {atLantern,compass,windowView,towerSight,panoramaPanel} from './towerView.js';
-import {atRefractor,observingPanel,observe} from './castleScope.js';
+import {atRefractor,observingPanel,observe,lowestAltitude} from './castleScope.js';
 import {t} from './i18n.js';
 import {prospect} from './carpathians.js';
 import {groups,centre,daylight,inSeason} from './airGroups.js';
@@ -69,7 +69,7 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
     if(!dx && !dy) return;
     if(selected!==-1) select(-1);
     view.yaw+=dx;
-    view.pitch=wide?bound(view.pitch+dy,-1.48,1.48):restore?bound(view.pitch+dy,.065,1.566):bound(view.pitch+dy,-.55,.48);
+    view.pitch=wide?bound(view.pitch+dy,-1.48,1.48):restore?bound(view.pitch+dy,lowestAltitude,1.566):bound(view.pitch+dy,-.55,.48);
   }
   function reset() { keys.clear(); fingers.clear(); }
   function enter(birds,mountains=false) {
@@ -77,7 +77,7 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
     clear(); reset();
     view={...camera,...mount,scope:true,mounted:false,wake:0,stride:0,pace:0};
     if(atRefractor(camera)) restore=observingPanel(panel,targets,range);
-    select(0); setZoom(restore?36:8);
+    select(restore?null:0); setZoom(restore?36:8);
     flock=-1;
     if(mountains) select(4);
     else if(typeof birds==='string') {
@@ -186,7 +186,10 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
           dial.textContent=points[Math.round(angle/45)%8]+'  '+String(angle).padStart(3,'0')+'°';
           lastAngle=angle;
         }
-      } else if(restore) observe(view,selected,minutes,weather,label);
+      } else if(restore) {
+        const acquired=observe(view,selected,minutes,weather,label);
+        if(selected===null) select(acquired);
+      }
       else if(selected===3) {
         if(!inSeason(groups[flock],weather.day)) flock=(flock+1)%groups.length;
         const group=groups[flock],awake=daylight(weather.day,minutes);

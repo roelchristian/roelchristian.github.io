@@ -1,7 +1,7 @@
 // All fittings stay within the tower's existing furniture and wall clearances.
 // Keep the coarser work in the static scene. The nearby pass carries inlay,
 // dial graduations, gilt bindings and the joints of the old store.
-import {CASTLE,observingFloor} from './castlePlan.js';
+import {CASTLE,observingFloor,towerFloors,observingLevel} from './castlePlan.js';
 import {register} from './exteriorDetail.js';
 import {box,ring,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
 
@@ -157,7 +157,29 @@ function meridian(){
   }
   timber(.55,h+.812,-1.63,.05,.04,.012,brass);
 }
+// An ivory rule along the near edge of the chart, and open brass
+// dividers on the unoccupied strip beside the chart.
+function drawingTools(){
+  const h=towerFloors[observingLevel-1]+.795;
+  surface(17);
+  timber(.05,h,-1.873,.51,.009,.036,vellum);
+  surface(18);
+  for(const side of [-1,1]){
+    const z=-2.31,angle=.16*side;
+    timber(.793-.13*sin(angle),h-.011,z+.13*cos(angle),.012,.014,.26,brass,angle);
+    const tip=(u,v)=>at(.793+u*cos(angle)-v*sin(angle),h-.004,z+v*cos(angle)+u*sin(angle));
+    tri(tip(-.007,.26),tip(.007,.26),tip(0,.309),ink);
+  }
+  round(.793,h-.011,-2.31,.022,.022,.022,brass,8);
+  round(.793,h+.011,-2.31,.009,.005,.009,slate,6);
+  surface(0);
+}
 function fineWork(){
+  const rule=towerFloors[observingLevel-1]+.806;
+  for(let i=0;i<=48;i++){
+    const d=i%8===0?.026:i%4===0?.019:.009;
+    flat(-.19+.01*i,rule,-1.891+d*.5,.002,d,ink);
+  }
   const facet=(x,y,z,w,h,c)=>quad(at(x,y,z-w/2),at(x,y+h,z-w/2),
     at(x,y+h,z+w/2),at(x,y,z+w/2),c);
   surface(18);
@@ -199,9 +221,10 @@ function fineWork(){
 export function castleRooms(){
   lining();
   study();
+  drawingTools();
   meridian();
   surface(0);
-  register(at(0,6.6,0),7.8,()=>{
+  register(at(0,8.5,0),9.3,()=>{
     storeCourses();
     fineWork();
   });
