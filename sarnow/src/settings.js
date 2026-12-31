@@ -3,10 +3,12 @@ import {COATS} from './coats.js';
 
 const colour=n=>'#'+n.toString(16).padStart(6,'0');
 
-function swatch({id,name,body,crest,mane}) {
+function swatch({id,name,stableName,body,crest,mane}) {
   return `<label title="${name}">
-    <input type="radio" name="coat" value="${id}" aria-label="${name}">
+    <input type="radio" name="coat" value="${id}">
     <span class="coat-${id}" style="--body:${colour(body)};--crest:${colour(crest)};--mane:${colour(mane[2])}"></span>
+    <strong>${stableName}</strong>
+    <small>${name}</small>
   </label>`;
 }
 
@@ -211,6 +213,7 @@ export function createSettings(onChange,onReset) {
         input.parentElement.querySelector('output').value=display;
       }
     }
-    coatName.value=t(COATS.find(coat=>coat.id===settings.coat)?.name||'');
+    const chosen=COATS.find(coat=>coat.id===settings.coat);
+    coatName.value=chosen ? `${chosen.stableName} · ${t(chosen.name)}` : '';
   };
 }

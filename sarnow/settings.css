@@ -55,7 +55,13 @@
 #graphics-status { display:block; margin-bottom:10px; color:var(--text2); white-space:pre-line; overflow-wrap:anywhere }
 #retry-graphics:not([hidden]) { display:inline-block; margin-bottom:14px; color:var(--teal); font-weight:600 }
 #settings-advanced .setting-switch { margin-bottom:10px }
-#settings .coats { gap:10px; padding:3px; background:none }
+#settings .coats {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(104px,100%),1fr));
+  gap:12px; padding:3px; background:none; text-align:center;
+}
+#settings .coats strong { display:block; margin-top:7px; font-size:14px }
+#settings .coats small { display:block; color:var(--text2); font-size:13px; overflow-wrap:anywhere }
+#settings .coats input:checked ~ strong { color:var(--teal) }
 #settings .coats span {
   height:40px; box-shadow:inset 0 0 0 1px #0002;
   background:linear-gradient(130deg,var(--mane) 26%,var(--crest) 27%,var(--body) 75%);

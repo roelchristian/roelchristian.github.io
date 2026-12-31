@@ -3,7 +3,9 @@ import {COATS} from '../src/coats.js';
 import {preferences,parsePreferences} from '../src/preferences.js';
 
 assert.deepEqual(COATS.map(c=>c.id),['bay','chestnut','black','grey','palomino']);
+assert.equal(new Set(COATS.map(c=>c.stableName)).size,COATS.length);
 for(const c of COATS) {
+  assert.ok(c.stableName.trim());
   assert.equal(c.mane.length,5);
   for(const rgb of [c.body,c.crest,c.face,c.muzzle,c.tip,...c.mane])
     assert.ok(Number.isInteger(rgb) && rgb>=0 && rgb<=0xffffff);
