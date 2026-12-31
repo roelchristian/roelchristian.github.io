@@ -269,7 +269,7 @@ function paving({p,block}) {
   }
   const sill=.044;
   // The iron bar stands beside the inner edge of the northern post.
-  surface(0);
+  surface(18);
   for(const x of [-3.06,-2.68]){
     block(x,sill-courtDrop,2.49,.095,.024,.158,iron);
     block(x,sill-courtDrop+.024,2.49,.038,.156,.04,iron);
