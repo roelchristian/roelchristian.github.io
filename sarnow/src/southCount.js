@@ -133,10 +133,10 @@ detail(6.78,12.38,'N',f=>{
   bundles(f,.94,0,.8,3);
   bound(f,-.937,.03,.8,.34,.401,.068,leather);
 });
-place(7.08,11.28,'S',.74,.72,fauteuil,leather);
+place(7.08,11.28,'S',.74,.72,fauteuil,leather,'morocco');
 for(const e of [6.11,7.45]) place(e,13.42,'N',.59,.59,visitor);
 place(1.98,12.99,'E',2.26,.59,bookcase,walnut);
-place(3.52,16.34,'N',1.81,.72,'sofa',baize);
+place(3.52,16.34,'N',1.81,.72,'sofa',baize,'wool');
 place(3.52,16.75,'N',1.98,.08,'picture','palace');
 place(7.57,16.4,'N',2.39,.61,'chest',walnut);
 detail(7.57,16.4,'N',f=>{
@@ -190,7 +190,7 @@ detail(-8.91,29.34,'S',f=>{
   R(.669,-.136,1.071,.019,.15,.017,paper,10);
   R(.669,-.136,1.221,.002,.009,.002,iron,6);
 });
-place(-9.61,30.11,'N',.662,.614,fauteuil,leather);
+place(-9.61,30.11,'N',.662,.614,fauteuil,leather,'morocco');
 place(-10.31,31.15,'N',1.29,.471,bookcase,dark);
 place(-9.17,28.89,'S',1.65,.08,'picture','estate');
 rug(-8.99,30.03,3.8,2.19,baize);
@@ -216,7 +216,7 @@ detail(-4.73,28.72,'S',({B,R,use})=>{
   B(0,0,1.115,.012,.012,.118,brass);
   R(0,0,1.08,.056,.067,.056,brass,8);
 });
-place(-2.08,29.47,'W',1.88,.81,'sofa',oxblood);
+place(-2.08,29.47,'W',1.88,.81,'sofa',oxblood,'morocco');
 place(-1.52,29.47,'W',1.57,.08,'picture',0x84704d);
 place(-3.41,29.69,'W',.81,.719,'table',walnut);
 detail(-3.41,29.69,'W',f=>{

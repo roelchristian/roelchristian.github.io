@@ -114,7 +114,7 @@ export function northKit(upper) {
         f.B=(x,z,h,u,v,t,c)=>B(x,z,h*k,u,v,t*k,c);
         f.R=(x,z,h,r,t,...rest)=>R(x,z,h*k,r,t*k,...rest);
       }
-      fittings[kind](f,w,d,args[0],kind);
+      fittings[kind]({...f,covering:args[1]},w,d,args[0],kind);
     });
   }
   function place(e,s,face,w,d,...args) {

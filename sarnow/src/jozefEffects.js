@@ -1,3 +1,4 @@
+import {cover} from './upholstery.js';
 import {glaze,mirror,glass as cutGlass,linenWeave,quilted,carpetPile} from './jozefLight.js';
 // Private fittings at Sarnów. Measurements in the local frame of each piece.
 // The small objects are reconstructed at their working height, not enlarged
@@ -524,7 +525,8 @@ export function travellingCase(f) {
 
 // The drawing-room suite shares one pattern. The fronts of the arms
 // curl into scrolls. The upholstered back is pulled over staggered buttons.
-export function fauteuil(f,w,d,c) {
+export function fauteuil(f,w,d,c,covering=f.covering??'velvet') {
+  const cloth=cover(f.covering??(typeof covering==='string'?covering:'velvet'),f.p);
   const {B,p,use}=f, a=w/2,b=d/2,wide=w>1;
   const dye=tint(c,1.13),welt=tint(dye,.63),cord=tint(dye,1.29);
   use(61);
@@ -562,7 +564,7 @@ export function fauteuil(f,w,d,c) {
     }
     turn(f,x,b-.098,.404,[[0,.039],[.025,.041,dark],[.062,.03,edge],[.135,.019,oak],
       [.164,.034,edge],[.184,.037,dark]],8);
-    use(123);
+    use(cloth);
     const armPad=(u,v)=>{
       const k=sin(v*PI),r=.041*(.77+.23*k);
       return [x+r*cos(u*PI),.142-b+v*(d-.311),.675-.024*k+r*sin(u*PI)+.024*v*v];
@@ -576,7 +578,7 @@ export function fauteuil(f,w,d,c) {
   // A soft seat with a piped front edge. Its depression follows the
   // cushion and clears the folded wool throw over the settee arm.
   const n=wide?24:12;
-  use(123);
+  use(cloth);
   const contour=[[.127-b,.409],[b-.06,.411],[b-.022,.451],[b-.018,.477],[b-.022,.484],
     [b-.037,.507],[b-.077,.524],[.086,.534],[-.108,.531],[.13-b,.505]];
   fabric(p,n,contour.length-1,(u,v)=>{
@@ -607,7 +609,7 @@ export function fauteuil(f,w,d,c) {
     rail(.956,.102,.937,.109,edge);
     rail(.937,.109,.88,.093,oak);
     rail(.88,.093,.854,.099,dark);
-    use(123);
+    use(cloth);
     quad(back(l,.854,.099),back(r,.854,.099),pad(i+1,8),pad(i,8),cord);
     for(let j=0;j<8;j++) {
       const shade=(x,y)=>tuft(x,y)?tint(dye,.81):tint(dye,1-.14*Math.abs(y-4)/4);
@@ -631,7 +633,7 @@ export function fauteuil(f,w,d,c) {
 // A loose cushion and a checked wool rug over the nearer arm of the settee.
 export function settee({p,use},w=1.93) {
   const point=p; p=(x,z,y)=>point(x*w/1.93,z,y);
-  use(123);
+  use(cover('damask',p));
   fabric(p,18,14,(u,v)=>{
     const a=v*TAU, r=Math.pow(Math.max(.00002,sin(u*PI)),.36);
     return [-.562+.469*u-.047*r*cos(a),-.064+.113*r*sin(a)-.09*r*cos(a),

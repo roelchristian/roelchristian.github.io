@@ -70,7 +70,7 @@ function bookpress({B,p,use},w,d) {
 // The desk receives the northern light; the bookpress faces the writing table.
 place(4.35,-39.55,'W',3.15,.48,bookpress);
 place(2.78,-40.31,'S',1.914,.889,personal.table,true);
-place(2.78,-39.24,'N',.633,.657,'chair',wine);
+place(2.78,-39.24,'N',.633,.657,'chair',wine,'morocco');
 detail(3.42,-40.53,'S',0,0,personal.oilLamp);
 detail(2.78,-40.31,'S',0,0,personal.fieldDesk);
 place(.49,-40.08,'E',1.046,.427,personal.letterPress);
@@ -93,7 +93,7 @@ detail(-.70,-38.64,'W',0,0,personal.waterSet);
 detail(-2.75,-39.95,'S',2.9,2.35,'rug',green);
 place(-5.3,-38.53,'N',1.65,.57,personal.commode);
 place(-7.589,-34.8,'W',.88,.86,personal.stove,0xe1d8bc);
-place(-9.9,-36.1,'E',.807,.826,personal.fauteuil,green);
+place(-9.9,-36.1,'E',.807,.826,personal.fauteuil,green,'wool');
 place(-9.42,-34.68,'N',.91,.623,personal.table);
 detail(-9.42,-34.68,'N',0,0,personal.reading);
 detail(-9.71,-34.56,'N',0,0,personal.oilLamp);

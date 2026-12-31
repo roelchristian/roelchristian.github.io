@@ -1,4 +1,5 @@
 import {lustre,parkView,teaService} from './blueSalon.js';
+import {cover as coverTag,squab} from './upholstery.js';
 import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 4–7. The paired stoves, twelve covers, bench and
 // two ranges of linen presses follow the drawing. Loose pieces are inferred.
@@ -28,8 +29,8 @@ function place(e,s,face,w,d,draw,...args) {
   fixtures.push(()=>draw(frame(e,s,face),w,d,...args));
 }
 
-function seat(f,w,d,col,arms=false) {
-  if(arms) return upholstered({...f,use},w,d,col);
+function seat(f,w,d,col,arms=false,covering='morocco') {
+  if(arms) return upholstered({...f,use,covering},w,d,col);
   const {B}=f;
   use(61);
   const a=w/2-.054,b=d/2-.063;
@@ -40,8 +41,8 @@ function seat(f,w,d,col,arms=false) {
   B(0,0,.348,w-.046,d-.034,.061,dark);
   B(0,-b,.508,w-.05,.072,.475,walnut);
   B(0,-b,.961,w,.095,.072,walnut);
-  use(0);
-  B(0,0,.408,w-.104,d,.079,col);
+  use(coverTag(covering,f.p));
+  squab(f.p,0,0,.408,w-.104,d,.079,col);
   B(0,-b,.55,w-.194,.115,.379,col);
 }
 
@@ -276,10 +277,10 @@ function carpet(e,s,w,d) {
 
 // The lake enfilade stays open past the tail. Keep the passage door's
 // inward swing clear between the cabinet and the keyboard.
-place(-3.94,10.789,'S',2.269,.88,seat,velvet,true);
+place(-3.94,10.789,'S',2.269,.88,seat,velvet,true,'velvet');
 place(-4.75,12.272,'S',1.07,1.07,tea);
-place(-3.71,12.315,'W',.747,.718,seat,blue,true);
-place(-7.35,11.95,'E',.747,.718,seat,blue,true);
+place(-3.71,12.315,'W',.747,.718,seat,blue,true,'damask');
+place(-7.35,11.95,'E',.747,.718,seat,blue,true,'damask');
 place(-1.81,11.09,'W',1.07,.58,musicCabinet);
 place(-4.02,15.30,'E',1.36,2.24,fortepiano);
 place(-2.45,15.30,'W',.45,.45,pianoStool);
@@ -294,7 +295,7 @@ for(const i of sides) {
 place(-5.19,27.19,'N',3.352,.782,buffet);
 
 // Waiting room between the secretary's office and the inner passage.
-place(6.181,24.116,'E',3.142,.602,seat,0x465c45,true);
+place(6.181,24.116,'E',3.142,.602,seat,0x465c45,true,'horsehair');
 place(8.62,24.366,'W',.85,.542,buffet);
 place(10.651,31.308,'E',3.986,.68,press);
 place(16.185,31.308,'W',3.986,.68,press);

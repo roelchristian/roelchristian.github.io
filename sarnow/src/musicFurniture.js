@@ -1,3 +1,4 @@
+import {cover} from './upholstery.js';
 // Loose furniture in the Blue Room, in the same local frame as the piano.
 // The small drawers take loose sheets flat. The adjoining pigeonholes
 // are deep enough for the larger bound parts, stored in tied portfolios.
@@ -114,7 +115,7 @@ export function pianoStool({p}) {
   use(61);
   turning(p,0,0,.408,[[0,.048],[.013,.187,dark],[.029,.192,mahogany],
     [.033,.194,bead],[.044,.191,mahogany]],24);
-  use(123);
+  use(cover('velvet',p));
   turning(p,0,0,.452,[[0,.19],[.024,.199,0x4a6478],[.029,.2,0x95a5aa],
     [.043,.194,0x577388],[.058,.169,0x607c90],[.064,.033,0x607c90],
     [.057,.019,0x455f73],[.061,0,0x486275]],24);

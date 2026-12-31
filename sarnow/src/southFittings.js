@@ -1,3 +1,4 @@
+import {cover,squab} from './upholstery.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {carpet,upholstered,faded} from './palaceTextiles.js';
 // Joinery for the old wing. Work in the survey axes, rotating local +z
@@ -31,11 +32,11 @@ export function suite(upper) {
       draw({B,R,p,use});
     });
   }
-  function place(e,s,face,w,d,kind,colour) {
+  function place(e,s,face,w,d,kind,colour,covering) {
     const [u,v]=facing[face][0]?[w/2,d/2]:[d/2,w/2];
     if(kind!=='picture' && kind!=='mirror') furniture.push([e-u,s-v,e+u,s+v]);
     const make=typeof kind==='function'?kind:pieces[kind];
-    detail(e,s,face,f=>make(f,w,d,colour,kind));
+    detail(e,s,face,f=>make({...f,covering},w,d,colour,kind));
   }
   function lamp(e,s,large=false) {
     lights.push([e,s]);
@@ -47,7 +48,8 @@ export function suite(upper) {
   return {furniture,lights,place,detail,lamp,rug,build(){for(const draw of fixtures) draw();surface(0);}};
 }
 
-function seat({B},w,d,col=0x794138,kind) {
+function seat({B,p,covering='horsehair'},w,d,col=0x794138,kind) {
+  const cloth=cover(covering,p);
   const a=w/2-.05,b=d/2-.052, stool=kind==='stool';
   for(const i of sides) {
     B(i*a,b,0,.059,.057,.394,walnut);
@@ -57,12 +59,12 @@ function seat({B},w,d,col=0x794138,kind) {
   if(!stool) {
     B(0,-b,.52,w-.05,.06,.49,walnut);
     B(0,-b,1.01,w,.08,.041,walnut);
-    use(0);
+    use(cloth);
     B(0,-b+.034,.555,w-.14,.026,.402,col);
   }
-  use(0);
-  B(0,.017,.404,w-.044,d-.04,.085,col);
-  B(0,d/2,.424,w-.06,.009,.008,tint(col,.77));
+  use(cloth);
+  squab(p,0,.017,.404,w-.044,d-.04,.085,col);
+  use(61);
 }
 
 function table({B},w,d,col,kind) {

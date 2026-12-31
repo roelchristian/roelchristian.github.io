@@ -1,3 +1,4 @@
+import {cover} from './upholstery.js';
 // Small joinery and personal effects. All coordinates here are in the
 // local frame of the supporting table or case, in metres.
 import {quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
@@ -25,7 +26,7 @@ export function lathe(p,x,z,h,sections,n=12) {
 export function seat({p,block:B,turn:R},wide) {
   if(wide) {
     // The deep chairs beside the windows are upholstered in morocco.
-    fauteuil({p,B,R,use:id=>use(id===123?107:id)},.76,.78,0x67352c);
+    fauteuil({p,B,R,use},.76,.78,0x67352c,'morocco');
     return;
   }
   // A straighter chair with the front arms cut short to clear the table.
@@ -41,7 +42,7 @@ export function seat({p,block:B,turn:R},wide) {
     lathe(p,x,.155,.447,[[0,.036],[.034,.031,dark],[.105,.018,walnut],[.145,.034,edge],[.188,.029,walnut]],9);
     B(x,-.022,.619,.073,.485,.046,walnut);
     B(x,-.022,.626,.078,.487,.008,edge);
-    use(107);
+    use(cover('morocco',p));
     B(x,-.034,.665,.071,.336,.031,leather);
     use(61);
   }
@@ -58,7 +59,7 @@ export function seat({p,block:B,turn:R},wide) {
       const crest=(u,h)=>p(.244*u,-.239+sign*.051,rise(u)+h);
       quad(crest(a,-.016),crest(b,-.016),crest(b,.025),crest(a,.025),walnut);
       quad(crest(a,.025),crest(b,.025),crest(b,.033),crest(a,.033),edge);
-      use(107);
+      use(cover('morocco',p));
       for(let k=0;k<6;k++) {
         const l=k/6,r=(k+1)/6;
         quad(back(a,l,sign),back(b,l,sign),back(b,r,sign),back(a,r,sign),
@@ -69,7 +70,7 @@ export function seat({p,block:B,turn:R},wide) {
     quad(p(a*.244,-.29,rise(a)+.033),p(b*.244,-.29,rise(b)+.033),
       p(b*.244,-.188,rise(b)+.033),p(a*.244,-.188,rise(a)+.033),edge);
   }
-  use(107);
+  use(cover('morocco',p));
   B(0,0,.429,.554,.548,.037,leather);
   B(0,0,.46,.56,.552,.008,0x48261e);
   const seat=(u,v)=>p(u*.277,v*.274,.468+.064*(1-u*u)*(1-v*v));

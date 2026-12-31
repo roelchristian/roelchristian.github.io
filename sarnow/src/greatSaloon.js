@@ -1,3 +1,4 @@
+import {cover} from './upholstery.js';
 import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXII, no. 2. The two lustres hang above the compass flowers.
 // Keep the enfilade and both parquet fields clear for dancing.
@@ -241,7 +242,7 @@ function fauteuil({p,B,R,oval},w,d) {
     B(i*a,-b,.36,.054,.054,.497,walnut);
     B(i*a,b,.408,.044,.044,.236,walnut);
     B(i*a,0,.635,.091,d-.076,.053,walnut);
-    use(123);
+    use(cover('damask',p));
     B(i*a,0,.688,.089,d-.19,.045,velvet);
     use(61);
   }
@@ -251,7 +252,7 @@ function fauteuil({p,B,R,oval},w,d) {
     R(0,i*b,.023,.035,.04,.037,gilt);
   }
   B(0,d/2,.381,w-.048,.009,.009,gilt);
-  use(123);
+  use(cover('damask',p));
   // Sprung seat with a rolled, piped edge. Divide the long seats at the seams.
   const count=w>1?3:1,span=(w-.139)/count;
   for(let j=0;j<count;j++) {
@@ -274,7 +275,7 @@ function fauteuil({p,B,R,oval},w,d) {
   for(const i of both) {
     oval(0,-b+.033*i,.839,w*.49,.337,walnut,28);
     oval(0,-b+.04*i,.839,w*.454,.306,gilt,28);
-    use(123);
+    use(cover('damask',p));
     oval(0,-b+.046*i,.839,w*.44,.295,i>0?rose:velvet,28);
     for(const k of [-1,0,1]) {
       const count=k?4:5;

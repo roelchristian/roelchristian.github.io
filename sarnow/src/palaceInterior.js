@@ -1,3 +1,4 @@
+import {upholsteryGLSL} from './upholstery.js';
 import {sash,projection,innerSetback} from './palaceSash.js';
 import {palaceSun} from './windowSun.js';
 import {stairLighting} from './stairLight.js';
@@ -235,6 +236,7 @@ in vec2 pictureUV;
 in float room;
 ${windowGlow}
 float noise(vec2 p){return texture(grain,p/256.).r;}
+${upholsteryGLSL}
 ${privateLightGLSL}
 ${palaceSun([groundPlan,firstPlan])}
 ${libraryFunctions}
@@ -440,6 +442,8 @@ void shadePalace(vec3 pos, vec3 view) {
   vec2 rise=vec2(texture(wash,uv+vec2(stepUV.x,0.)).b-texture(wash,uv-vec2(stepUV.x,0.)).b,
                  texture(wash,uv+vec2(0.,stepUV.y)).b-texture(wash,uv-vec2(0.,stepUV.y)).b);
   vec3 skyDir=normalize(vec3(rise.y,.035+.035*max(0.,2.9-h),-rise.x));
+  if(type>=140. && type<152.)
+    base=coverFinish(base,type,pos,N,normalize(view),skyDir,light.b*(1.-dusk),length(view));
   float face=max(0.,dot(N,skyDir));
   float direct=light.g*(.15+.12*high)*(.57+.72*face);
   float diffuseSky=light.b*(.12+.14*face);

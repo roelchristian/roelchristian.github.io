@@ -22,7 +22,7 @@ rug(e,s,4.62,8.88,0x61544a);
 for(const side of [-1,1]) {
   for(let j=0;j<10;j++) {
     const south=s+(j-4.5)*.76;
-    place(e+side*1.39,south,side>0?'W':'E',.517,.517,'chair',0x67423a);
+    place(e+side*1.39,south,side>0?'W':'E',.517,.517,'chair',0x67423a,'morocco');
     detail(e+side*.782,south,side>0?'E':'W',cover);
   }
   lamp(e,s+side*1.93,true);

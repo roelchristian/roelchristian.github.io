@@ -1,3 +1,4 @@
+import {cover} from './upholstery.js';
 import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 1–3. The garden lustres hang over the two parquet
 // stars. Keep the court-to-terrace axis and the approach to stair A clear.
@@ -50,7 +51,7 @@ function fit([e,s,w,d,face,make]) {
 }
 
 function fauteuil({p,B,T,w,d}) {
-  upholstered({p,B,R:T,use},w,d,0x577568);
+  upholstered({p,B,R:T,use,covering:'velvet'},w,d,0x577568);
 }
 
 function seat({B,p,w,d,e,T}) {
@@ -64,16 +65,18 @@ function seat({B,p,w,d,e,T}) {
       B(i*l,j*r,.022,.081,.081,.042,bronze);
     }
     B(i*l,0,.42,.075,d,.255,wood);
+    use(cover(sofa?'damask':'wool',p));
     B(i*l,0,.675,.134,d,.062,cloth);
+    use(61);
     B(i*l,-r,.44,.084,.085,.59,wood);
   }
   B(0,0,.314,w-.05,d-.07,.105,wood);
-  use(123);
+  use(cover(sofa?'damask':'wool',p));
   B(0,0,.419,w-.15,d-.038,.098,cloth);
   use(61);
   B(0,-r,.887,w,.107,.123,wood);
   if(sofa) {
-    use(123);
+    use(cover(sofa?'damask':'wool',p));
     B(0,-r+.059,.515,w-.16,.156,.461,cloth);
     for(let i=-5;i<=5;i++) B(i*.224,-r+.141,.817,.025,.019,.025,gold);
     // Three cushions with piped fronts and a pair of bolsters.
@@ -97,6 +100,7 @@ function seat({B,p,w,d,e,T}) {
     }
     B(0,r+.029,.385,w-.128,.028,.019,gold);
   } else {
+    use(61);
     for(let i=-4;i<=4;i++) B(i*w/11,-r,.505,.046,.047,.39,wood);
   }
 }

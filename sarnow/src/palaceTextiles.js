@@ -1,8 +1,9 @@
+import {cover,squab} from './upholstery.js';
 // The wool and silk carry their dye colours in the mesh, so the folds,
 // borders and figures also survive in the software view.
 import {quad,tri,tint,TAU,randomStream} from './mesh.js';
 
-const pair=[-1,1], walnut=0x5e4031, dark=0x402c24, silk=123, wool=122;
+const pair=[-1,1], walnut=0x5e4031, dark=0x402c24, wool=122;
 export function faded(c,amount=.28) {
   const flax=0xb6a38a;
   return [16,8,0].reduce((n,s)=>n*256+
@@ -11,7 +12,8 @@ export function faded(c,amount=.28) {
 
 // A continuous sprung seat, with a shallow roll to the front and a
 // camel back. Keep the old arm height for the throw in Józef's rooms.
-export function upholstered({p,B,R,use},w,d,c=0x784b44) {
+export function upholstered({p,B,R,use,covering='wool'},w,d,c=0x784b44) {
+  const cloth=cover(covering,p);
   const a=w/2,b=d/2,col=faded(c,.16),welt=tint(col,.78);
   use(61);
   for(const i of pair) {
@@ -23,21 +25,14 @@ export function upholstered({p,B,R,use},w,d,c=0x784b44) {
     B(x,.057-b,.325,.062,.076,.558,walnut);
     R(x,b-.066,.395,.028,.235,.039,walnut,8);
     B(x,0,.624,.081,d-.042,.051,walnut);
-    use(silk);
-    B(x,-.012,.675,.077,d-.146,.045,col);
+    use(cloth);
+    squab(p,x,-.012,.675,.077,d-.146,.045,col);
     use(61);
   }
   B(0,0,.331,w-.034,d-.044,.078,walnut);
   B(0,b-.02,.351,w-.088,.009,.012,0x916e4d);
-  use(silk);
-  const edge=(x,z,h)=>p(x*(a-.099),z,h);
-  const roll=[[.075-b,.409],[b-.049,.409],[b-.018,.44],[b-.014,.473],
-    [b-.014,.482],[b-.034,.509],[b-.076,.524],[.075-b,.524]];
-  for(let j=1;j<roll.length;j++) {
-    const [z,h]=roll[j-1],[v,y]=roll[j];
-    quad(edge(-1,z,h),edge(1,z,h),edge(1,v,y),edge(-1,v,y),j===4?welt:col);
-    for(const i of pair) tri(edge(i,z,h),edge(i,v,y),edge(i,0,.465),col);
-  }
+  use(cloth);
+  squab(p,0,.0305,.409,w-.198,d-.089,.123,col,Math.max(1,Math.round(w/.78)));
   const n=w>1?14:8;
   const back=(j,z,k)=>{
     const u=2*j/n-1;
@@ -50,15 +45,20 @@ export function upholstered({p,B,R,use},w,d,c=0x784b44) {
     band(.019,0,.019,1,walnut);
     band(.019,1,.11,1,walnut);
     band(.11,1,.121,.936,walnut);
-    use(silk);
+    use(cloth);
     band(.121,.936,.127,.906,welt);
     band(.127,.906,.146,.813,col);
-    band(.146,.813,.166,0,col);
+    // Ease the stuffing into the timber at the edges.
+    const bulge=i=>.028*(1-(2*i/n-1)**2);
+    for(const [v,t,r,q] of [[.813,.49,.146,.181],[.49,.18,.181,.178],[.18,0,.178,.166]]){
+      const point=(i,k,z)=>back(i,z+bulge(i)*Math.sin(Math.PI*k/.813),k);
+      quad(point(j,v,r),point(j+1,v,r),point(j+1,t,q),point(j,t,q),t===0?tint(col,.91):col);
+    }
     if(j===0||j===n-1) {
       const end=j===0?0:n;
       use(61);
       let last=back(end,.019,1);
-      for(const [z,k] of [[.11,1],[.121,.936],[.127,.906],[.146,.813],[.166,0]]) {
+      for(const [z,k] of [[.11,1],[.121,.936],[.127,.906],[.146,.813],[.181,.49],[.178,.18],[.166,0]]) {
         const next=back(end,z,k);
         tri(back(end,.019,0),last,next,walnut);
         last=next;

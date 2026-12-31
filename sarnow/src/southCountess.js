@@ -55,10 +55,10 @@ function peonies({R,p,use}) {
 rug(-4.9,13.57,5.2,4.88,0x85473e);
 lamp(-4.92,13.6,true);
 place(-2.03,16.34,'W',.92,.89,'stove',0xe8dab7);
-place(-3.53,10.77,'S',2.3,.89,'sofa',silk);
+place(-3.53,10.77,'S',2.3,.89,'sofa',silk,'damask');
 place(-3.53,10.22,'S',1.76,.08,'picture',0x677452);
-place(-4.46,15.25,'N',.84,.87,'armchair',silk);
-place(-3.05,15.11,'N',.84,.87,'armchair',silk);
+place(-4.46,15.25,'N',.84,.87,'armchair',silk,'damask');
+place(-3.05,15.11,'N',.84,.87,'armchair',silk,'damask');
 place(-3.68,13.09,'S',1.3,.79,'table',mahogany);
 detail(-3.68,13.09,'S',peonies);
 place(-1.78,11.66,'W',1.64,.56,'chest',mahogany);
@@ -68,7 +68,7 @@ place(-1.47,11.66,'W',1.39,.08,'mirror');
 rug(-4.71,18.99,4.56,2.43,0x6f8879);
 lamp(-4.38,18.94);
 place(-4.08,19.16,'W',.83,1.97,'table',mahogany);
-place(-2.64,19.13,'W',.61,.65,'chair',eau);
+place(-2.64,19.13,'W',.61,.65,'chair',eau,'linen');
 place(-1.47,19,'W',1.37,.08,'picture',0x809a9a);
 detail(-4.08,19.16,'W',({B,R,p,use})=>{
   use(0);
@@ -113,16 +113,16 @@ detail(-5.32,22.46,'S',({R,B,use})=>{
   B(.13,.145,.79,.186,.138,.046,0x482f26);
   B(.13,.15,.796,.18,.138,.031,flax);
 });
-place(-7.17,24.35,'E',.86,.81,'armchair',damson);
+place(-7.17,24.35,'E',.86,.81,'armchair',damson,'velvet');
 place(-3.76,27.67,'N',1.39,.08,'picture',0x6e8471);
 
 // 8. A writing table and a hearth chair in the small return.
 rug(-8.89,31.33,3.53,3.69,eau);
 lamp(-8.87,31.49);
 place(-7.31,33.06,'N',.91,.91,'stove',0xa4c4b9);
-place(-10.13,32.88,'N',.95,1,'armchair',eau);
+place(-10.13,32.88,'N',.95,1,'armchair',eau,'linen');
 place(-9.65,29.19,'S',1.58,.73,'desk',eau);
-place(-9.65,30.03,'N',.56,.54,'chair',eau);
+place(-9.65,30.03,'N',.56,.54,'chair',eau,'linen');
 detail(-9.65,29.19,'S',({B,R,use})=>{
   // A sheet left on the blotter, a brass pen rest and an ink bottle.
   use(0);
@@ -135,7 +135,7 @@ detail(-9.65,29.19,'S',({B,R,use})=>{
   R(.469,-.116,.875,.049,.024,.054,gilt,8);
 });
 place(-9.67,28.76,'S',1.28,.08,'picture',0x687f6a);
-place(-4.59,28.76,'S',2.14,.72,'sofa',damson);
+place(-4.59,28.76,'S',2.14,.72,'sofa',damson,'velvet');
 place(-4.58,28.33,'S',1.43,.08,'picture',0x576d7a);
 place(-2.52,33.41,'N',1.56,.6,'chest',mahogany);
 lamp(-4.13,31.19);
@@ -271,7 +271,7 @@ place(1.39,40.66,'N',.99,.61,'wash');
 place(4.19,37.54,'W',1.62,.61,'press');
 // At the head of the maid's bed, an open workbox and a candle on a chamber stick.
 place(2.476,39.851,'W',.851,.64,'table',0x925f3c);
-place(1.61,39.847,'E',.492,.494,'chair',eau);
+place(1.61,39.847,'E',.492,.494,'chair',eau,'linen');
 detail(2.476,39.851,'W',({B,R,use})=>{
   B(-.122,0,.79,.388,.282,.126,mahogany);
   B(-.122,-.129,.916,.388,.035,.263,mahogany);

@@ -61,11 +61,11 @@ household.detail(26.32,29.37,'S',f=>{
     B(x+.035,-.368,y,.068,.025,.047,brass);
   }
 });
-household.place(26.46,30.22,'N',.59,.58,'chair',sage);
+household.place(26.46,30.22,'N',.59,.58,'chair',sage,'linen');
 household.place(28.35,33.17,'N',1.03,.96,range,0xbec8a9);
 household.place(29.11,31.23,'W',1.72,.68,'chest',oak);
 household.place(29.47,31.23,'W',1.03,.08,'mirror');
-household.place(23.21,33.33,'N',1.85,.76,'sofa',0x765442);
+household.place(23.21,33.33,'N',1.85,.76,'sofa',0x765442,'horsehair');
 household.rug(25.91,31.36,3.41,1.87,0x964a34);
 household.lamp(25.8,31);
 
@@ -214,7 +214,7 @@ school.place(28.49,33.41,'N',1.73,.62,'press',dark);
 school.place(29.15,31.39,'W',1.26,.7,'wash');
 school.place(26.34,33.29,'N',1.45,.78,'desk',sage);
 school.detail(26.34,33.29,'N',f=>paper(f,-.06,0,.79));
-school.place(26.37,32.43,'S',.51,.55,'chair',sage);
+school.place(26.37,32.43,'S',.51,.55,'chair',sage,'linen');
 school.place(26.34,33.79,'N',1.27,.08,'picture',blue);
 school.rug(25.87,31.27,3.73,2.22,0x80402e);
 school.lamp(25.81,31.19);
@@ -269,7 +269,7 @@ school.place(22.36,37.07,'S',.91,.91,range,0x98a28c);
 school.place(21.95,39.11,'E',1.46,.63,'books',dark);
 school.place(23.52,36.41,'S',2.04,.08,'picture','world');
 school.place(23.65,37.39,'S',1.47,.71,'desk',sage);
-school.place(23.7,36.69,'S',.51,.51,'chair',sage);
+school.place(23.7,36.69,'S',.51,.51,'chair',sage,'linen');
 school.detail(23.65,37.39,'S',f=>paper(f,.08,.025,.79));
 school.lamp(24.62,38.81);
 school.lamp(30.29,38.81);
@@ -308,5 +308,5 @@ school.detail(17.09,40.06,'N',({B,R,use})=>{
   }
 });
 school.place(15.88,39.25,'S',.56,.5,'stool',oak);
-school.place(18.39,39.25,'S',.56,.5,'chair',sage);
+school.place(18.39,39.25,'S',.56,.5,'chair',sage,'linen');
 school.lamp(17.08,38.97);
