@@ -12,7 +12,15 @@ import {doors} from '../src/glassPlan.js';
 const nodes=new Map(),events={},store=new Map();
 function element() {
   return {style:{},dataset:{},firstChild:{style:{}},classList:{toggle(){},contains(){return false;}},
-    append(){},remove(){},focus(){},removeEventListener(){},addEventListener(){},setAttribute(){},removeAttribute(){},
+    // The flight toolbar inserts a flat row of buttons and a height readout.
+    children:[],
+    get innerHTML(){return this.markup??"";},
+    set innerHTML(markup) {
+      this.markup=String(markup);
+      this.children=Array.from(this.markup.matchAll(/<(button|span)\b/g),()=>element());
+    },
+    prepend(...items){this.children.unshift(...items);},
+    append(...items){this.children.push(...items);},remove(){},focus(){},removeEventListener(){},addEventListener(){},setAttribute(){},removeAttribute(){},
     querySelector:element,querySelectorAll:()=>[],getContext:()=>null,click(){if(!this.disabled) this.onclick();}};
 }
 function node(key) {
@@ -231,3 +239,23 @@ move.onpointerup(finger(10));
 const released=camera.z;
 walking.step(.05,false);
 assert.equal(camera.z,released);
+
+// The same movement controls must release their aerial state on landing.
+camera.mapRoute=null;
+walking.go(views.findIndex(v=>v.slug==='air-rynek'));
+walking.step(.05,false);
+const toolbar=node('footer').children[0];
+assert.equal(toolbar.id,'flight-controls');
+assert.equal(toolbar.hidden,false);
+const [down,height,up,speed,land]=toolbar.children;
+assert.equal(height.textContent,'220 m');
+speed.click();
+assert.equal(camera.flightSpeed,180);
+up.onclick({detail:0});
+walking.step(.05,false);
+assert.ok(camera.agl>220);
+land.click();
+walking.step(.05,false);
+assert.equal(camera.agl,undefined);
+assert.equal(toolbar.hidden,true);
+assert.ok(canStand(camera.x,camera.z));
