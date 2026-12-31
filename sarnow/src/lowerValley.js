@@ -7,7 +7,7 @@ import {sheaves,drying} from './harvestSeason.js';
 import {terrain} from './estate.js';
 import {estateTree} from './estateTrees.js';
 import {farms,markers,groves} from './lowerPlan.js';
-import {roadX,riverX,monasteryLevel} from './regionPlan.js';
+import {roadX,riverX,halfChannel,monasteryLevel} from './regionPlan.js';
 import {buildMonastery} from './monastery.js';
 
 export function buildLowerValley(){
@@ -80,9 +80,10 @@ function verge(i,dense){
     const z=-(i+rng())*96,s=rng()<.5?-1:1;
     if(Math.abs(z+6320)<115||Math.abs(z+9600)<50||Math.abs(z+8970)<12||Math.abs(z+3800)<18 || Math.abs(z+4500)<5) continue;
     const wet=rng()<.26, u=roadX(z), slope=Math.hypot(1,(roadX(z-1)-roadX(z+1))/2);
-    const x=wet?riverX(z)+s*(5+6*rng()):u+s*(4.1*slope+6*rng()**2);
+    const half=halfChannel(z);
+    const x=wet?riverX(z)+s*(half+.65+6*rng()):u+s*(4.1*slope+6*rng()**2);
     if(z<-10000&&!wet)continue;
-    if(Math.abs(x-u)<4*slope || Math.abs(x-riverX(z))<4) continue;
+    if(Math.abs(x-u)<4*slope || Math.abs(x-riverX(z))<half+.45) continue;
     const y=terrain(x,z)-.064,h=(wet?.89:.46)*rng()+.19;
     if(!wet&&rng()<.04){
       surface(16);

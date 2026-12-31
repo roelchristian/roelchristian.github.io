@@ -3,7 +3,7 @@
 import {tri,quad,box,tint,surface,randomStream,localMesh,batches} from './mesh.js';
 import {ribbon} from './current.js';
 import {terrain} from './estate.js';
-import {roadX,riverX,halfChannel,riverLevel,regionHeight,monasteryLevel,
+import {roadX,riverX,halfChannel,riverOffset,riverLevel,regionHeight,monasteryLevel,
   regionEdges,fieldTint,hollow,throughRail,railLevel} from './regionPlan.js';
 
 import {regionalWood} from './landUse.js';
@@ -38,6 +38,8 @@ function section(e,seam) {
   const z=-e,road=roadX(z),river=riverX(z),half=halfChannel(z);
   const far=e>13600,[north,south]=regionEdges(z);
   const line=seam??[];
+  const low=river+half*riverOffset(z);
+  const anchors=!seam&&!far?[river-half,(river-half+low)/2,low,(river+half+low)/2,river+half]:null;
   if(!seam) {
     const end=3516+Math.max(0,e-4800)*.43;
     // Stable transverse samples under the new woods. Only subdivide
@@ -58,12 +60,13 @@ function section(e,seam) {
       if(e>=12530&&e<=13310)line.push(3600,3800,4020,4220,4440);
       if(e>9300&&e<9900)line.push(3824,3880,3920,3996);
     }
-    line.push(end,road,river);
+    line.push(end,road);
+    if(anchors)line.push(...anchors);else line.push(river);
     if(e>=3450 && e<=5140) for(const [a,b,l,r] of lowerFields)
       if(e>=a && e<=b) line.push(l,r);
     for(const s of [-1,1]) {
       for(const d of far?[10,210]:[5.8,12,24,51,96,155,210]) line.push(road+s*d);
-      for(const d of far?[half,35,165]:[half,half+3,15,36,65,98,150]) line.push(river+s*d);
+      for(const d of far?[half,35,165]:[half+3,15,36,65,98,150]) line.push(river+s*d);
     }
     if(e>=4250 && e<=4750) line.push(-170,-140,-90,-40,0,35,65);
     line.sort((a,b)=>a-b);
@@ -91,6 +94,11 @@ function section(e,seam) {
     else join(last,height,x,h);
     last=x;height=h;
   }
+  if(anchors){
+    row.bed=[];
+    for(let i=0;i<row.length;i++)
+      if(Math.abs(row[i][0]-anchors[row.bed.length])<.000011)row.bed.push(i);
+  }
   return row;
 }
 
@@ -98,16 +106,24 @@ function strip(a,b) {
   let i=0,j=0;
   const e=-(a[0][2]+b[0][2])/2;
   const road=roadX(-e),river=riverX(-e);
+  const margin=halfChannel(-e),ra=riverX(a[0][2]),rb=riverX(b[0][2]);
   const plots=e<3450 || e>5140?[]:lowerFields.filter(([start,end])=>start<e && e<end);
-  // Pick whichever diagonal crosses the shorter transverse distance.
+  // Pair both banks and the deepest line before choosing diagonals.
+  // On steeply oblique reaches the river can shift several channel
+  // widths between rows, otherwise dry land triangles span the water.
+  const paired=a.bed&&b.bed;
+  let k=0;
   while(i<a.length-1 || j<b.length-1) {
     const p=a[i],q=b[j];
-    const next=j===b.length-1 || i<a.length-1 && a[i+1][0]-q[0]<b[j+1][0]-p[0];
+    if(paired && i===a.bed[k] && j===b.bed[k])k++;
+    const next=paired && i===a.bed[k]?false:paired && j===b.bed[k]?true:
+      j===b.length-1 || i<a.length-1 && a[i+1][0]-q[0]<b[j+1][0]-p[0];
     const r=next?a[++i]:b[++j];
     const x=(p[0]+q[0]+r[0])/3,d=Math.abs(x-river),band=Math.abs(x-road);
     const trees=p.leaves||q.leaves||r.leaves;
     const crop=trees?0:fieldTint(x,-e,road,d);
-    const col=crop || (d<9?0x766c46:d<40 || hollow(x,e)>.68?0x738043:band>740?0x81884c:0x89924f);
+    const bank=Math.abs(x-(ra+rb+(next?ra:rb))/3)-margin;
+    const col=crop || (bank<0?0x605a43:bank<2.2?0x91825f:bank<5?0x766c46:d<40 || hollow(x,e)>.68?0x738043:band>740?0x81884c:0x89924f);
     const shade=plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col;
     // Retain large terrain batches on the flanks, even where roots
     // require a finer surface. The crop atlas needs flat plot colours.

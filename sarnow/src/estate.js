@@ -19,7 +19,6 @@ import {lowerView} from './lowerPark.js';
 import {blockedByRock,hillViews,railLines,stairSurface} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {valleyHeight} from './valleyRelief.js';
-import {watercourse} from './valleyWater.js';
 import {woodView} from './valleyPlan.js';
 import {nearby} from './forestFinds.js';
 import {insideBoundary} from './forestPlan.js';
@@ -40,7 +39,7 @@ import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
 import {bridgeView} from './parkBridge.js';
-import {bank,deck,streamLevel,atSluice} from './waterways.js';
+import {bank,channelAt,deck,streamLevel,atSluice} from './waterways.js';
 import {rise} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
@@ -126,9 +125,9 @@ function parkHeight(x,z) {
       park+=(plain-park)*fall(-463,-550,x)*(1-fall(210,270,z));
     }
     if(x< -460) {
-      const margin=bank(x,z);
+      const section=channelAt(x,z),margin=section?.edge??Infinity;
       if(margin<25) {
-        const low=streamLevel(z)+Math.min(.6,margin*.29);
+        const low=section.level+section.bed;
         park=low+(park-low)*fall(10,25,margin);
         // The skew crossing needs a longer abutment at its downstream corner.
         const a=x+610.602,b=z+222.359;
@@ -186,9 +185,9 @@ function parkHeight(x,z) {
     const grade=15.36-.093*(v-23)+.23*Math.sin(.071*v+.07*u);
     height+=Math.min(0,grade-height)*blend;
   }
-  const edge=bank(x,z);
+  const section=channelAt(x,z),edge=section?.edge??Infinity;
   if(edge<85) {
-    const margin=Math.min(.60,edge*.29);
+    const margin=section.level+section.bed;
     height=margin+(height-margin)*fall(10,85,edge);
   }
   // Cut back the brow above the landing. A broad, even descent reaches
@@ -297,15 +296,16 @@ const nearProperties=spatialIndex(properties,(x,z,w,d)=>{
 });
 const nearBoundaries=spatialIndex(boundaries,(x,z,a,b)=>
   [Math.min(x,a)-1,Math.min(z,b)-1,Math.max(x,a)+1,Math.max(z,b)+1]);
-// The widest natural channel is just over a metre deep at its centre.
+// Shallow gravel crossings can be ridden. Deeper pools exceed the limit.
 // Measure from the local water surface, including the falling village reach.
 // null denotes a dry route. Zero includes the soft bank off the walking path.
 export const wadeLimit=1.05;
 export function wadeDepth(x,z) {
   if(onIsland(x,z) || shedFloor(x,z)!==null) return null;
-  if(bank(x,z)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
+  const section=channelAt(x,z);
+  if((section?.edge??Infinity)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
   if(hallAccess(x,z)===true || onLanding(x,z) || raceDeck(x,z) || typeof deck(x,z)==='number') return null;
-  return Math.max(0,(watercourse(x,z)?.level??streamLevel(z))-terrain(x,z));
+  return Math.max(0,(section?.level??0)-terrain(x,z));
 }
 
 export function canStand(x,z,mounted=false) {

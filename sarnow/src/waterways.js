@@ -1,6 +1,6 @@
 import {ribbon} from './current.js';
 import {parkBridge,buildParkBridge,parkDeck} from './parkBridge.js';
-import {valleyChannels,watercourse,streamStrips} from './valleyWater.js';
+import {valleyChannels,watercourse,streamStrips,sections,channelIndex} from './valleyWater.js';
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
 // Widths are in metres. The small races at the mill are in mill.js.
 import {village} from './villagePlan.js';
@@ -16,14 +16,16 @@ export function streamLevel(z) {
   const t=Math.min(1,Math.max(0,(210-z)/224));
   return -11.65*t*t*(3-2*t);
 }
-export const channels=[
+const local=[
   [[[-308,362],[-322,359],[-331.81818,354.54545],[-348,349],[-361,342],
     [-378.18182,326.36364],[-385,310],[-392,279],[-397,266],[-403.63636,258.18182],
     [-414,255],[-442.72727,254.54545],[-475,254.54545],[-484,247],...reach],7],
   [[[-95,638],[-100,672],[-108,704],[-112.72727,727.27273],[-123,756],[-131,786],[-137,845]],4],
   [[[327,524],[350,527],[366,524],[394,527],[406.36364,535.45455],
-    [424,546],[455,547],[479,561],[520,585]],6],...valleyChannels
-];
+    [424,546],[455,547],[479,561],[520,585]],6]
+].map(([line,w],i)=>sections(line,w,i));
+export const channels=[...local,...valleyChannels];
+const localCourse=channelIndex(local);
 // Deck centre, direction and clear width. The wider cart bridge serves the mill.
 export const bridges=[
   [-331.81818,354.54545,-.4,.9165,3.7],[-112.72727,727.27273,.998,.063,3.3],
@@ -38,22 +40,14 @@ export const bridges=[
     return [x,z,u/length,v/length,4.8,watercourse(x,z).level];
   })
 ];
+export function channelAt(x,z) {
+  const a=localCourse(x,z),b=watercourse(x,z);
+  if(!a || b && b.edge<a.edge) return b;
+  a.level=streamLevel(z);
+  return a;
+}
 export function bank(x,z) {
-  let distance=watercourse(x,z)?.edge??Infinity;
-  for(let i=0;i<3;i++) {
-    if(i===0 && (x> -240 || z>460 || (x> -480 && z<90) || (x< -690 && z<200)) ||
-       i===1 && (x< -220 || x>0 || z<550) ||
-       i===2 && (x<245 || z<420 || z>690)) continue;
-    const [line,w]=channels[i];
-    let [a,b]=line[0];
-    for(let j=1;j<line.length;j++) {
-      const [u,v]=line[j],dx=u-a,dz=v-b;
-      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
-      distance=Math.min(distance,Math.hypot(x-a-t*dx,z-b-t*dz)-w/2);
-      a=u;b=v;
-    }
-  }
-  return distance;
+  return channelAt(x,z)?.edge??Infinity;
 }
 
 // null = on land, false = a railing, number = height of the deck.
@@ -84,15 +78,21 @@ export function buildBridges() {
   streamStrips();
   // Join short cross-sections, sampling the same level as the banks.
   const flow=ribbon();
-  for(let j=1;j<reach.length;j++) {
-    const [a,b]=reach[j-1],[c,d]=reach[j],n=Math.ceil(Math.hypot(c-a,d-b)/3);
-    const angle=k=>{
-      const p=reach[Math.max(k-1,0)],q=reach[Math.min(k+1,reach.length-1)];
-      return Math.atan2(q[1]-p[1],q[0]-p[0]);
+  const [line,,widths]=local[0];
+  const start=line.findIndex(([x,z])=>x===reach[0][0] && z===reach[0][1]);
+  for(let j=start+1;j<line.length;j++) {
+    const [a,b]=line[j-1],[c,d]=line[j],n=Math.ceil(Math.hypot(c-a,d-b)/3);
+    const normal=k=>{
+      const p=line[k-1],q=line[k+1]||line[k],len=Math.hypot(q[0]-p[0],q[1]-p[1]);
+      return [(p[1]-q[1])/len,(q[0]-p[0])/len];
     };
-    for(let i=j===1?0:1;i<=n;i++) {
-      const t=i/n,x=a+(c-a)*t,z=b+(d-b)*t,r=angle(j-1)*(1-t)+angle(j)*t;
-      const row=[-4.6,4.6].map(s=>[x-s*Math.sin(r),streamLevel(z+s*Math.cos(r))+.015,z+s*Math.cos(r)]);
+    const [u,v]=normal(j-1),[U,V]=normal(j);
+    for(let i=j===start+1?0:1;i<=n;i++) {
+      const t=i/n,x=a+(c-a)*t,z=b+(d-b)*t,r=1.1+(widths[j-1]*(1-t)+widths[j]*t)/2;
+      const row=[-r,r].map(s=>{
+        const Z=z+s*(v+(V-v)*t);
+        return [x+s*(u+(U-u)*t),streamLevel(Z)+.015,Z];
+      });
       flow(...row);
     }
   }

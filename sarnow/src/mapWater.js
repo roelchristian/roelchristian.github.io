@@ -1,6 +1,7 @@
 import {shore,lake,island} from './estate.js';
 import {channels,bridges} from './waterways.js';
 import {millRace} from './mill.js';
+import {regionStream,halfChannel} from './regionPlan.js';
 
 // Walk only the cells crossed by the lake margin. The edge points from
 // dry ground to water. Interpolate the zero of the same signed distance
@@ -54,7 +55,7 @@ function path(points,reach,closed) {
 }
 // Smoothing over a few metres keeps the rippled margin from flickering
 // at riding scale. Use the full trace when inspecting a landing on foot.
-let bank,streams;
+let bank,streams,river;
 const sheets=[];
 function sheet(detail) {
   const points=detail?(bank??=shoreline()):lake;
@@ -73,12 +74,42 @@ function sheet(detail) {
   return {rim,isle,surface};
 }
 
+// Trace each wet margin once, in map coordinates. Regional cross-sections
+// run along x, whereas the estate widths are measured normal to the flow.
+function channelPath([points,width,widths]) {
+  const regional=points===regionStream;
+  if(!widths && !regional) return {line:path(points,1,false),width};
+  const line=new Path2D(),banks=new Path2D(),back=[];
+  let ux=0,uz=0;
+  for(let i=0;i<points.length;i++) {
+    const [x,z]=points[i];
+    let dx=0,dz=0;
+    if(regional || z===-2340) dx=halfChannel(z);
+    else {
+      const [a,b]=points[i+1]??points[i],len=Math.hypot(a-x,b-z);
+      const vx=len?(a-x)/len:ux,vz=len?(b-z)/len:uz;
+      if(!i) {ux=vx;uz=vz;}
+      // Bisect bends, limiting the mitre at very tight corners.
+      const k=.5*widths[i]/Math.max(1.35,1+ux*vx+uz*vz);
+      dx=-(uz+vz)*k;dz=(ux+vx)*k;
+      ux=vx;uz=vz;
+    }
+    line.lineTo(-z,x);
+    banks.lineTo(-z-dz,x+dx);
+    back.push([-z+dz,x-dx]);
+  }
+  for(let i=back.length-1;i>=0;i--) banks.lineTo(...back[i]);
+  banks.closePath();
+  return {line,banks,width:0};
+}
+
 export function drawWater(ctx,centre,palette,frozen,w,h) {
   const {water,lakeInk,shallows,ice,lawn}=palette;
   const {x,z,scale}=centre;
   const detail=scale>1.2?2:scale>=.15?1:0;
-  streams??=[...channels,[millRace,4]].map(([line,width])=>
-    [path(line,line===millRace?1:Math.min(6,width),false),width]);
+  streams??=[...channels,[millRace,4]].map(channelPath);
+  const visible=z-w/(2*scale)<-2240?
+    [...streams,river??=channelPath([regionStream])]:streams;
   const nearLake=Math.abs(x)<385+h/(2*scale) && Math.abs(z-480)<210+w/(2*scale);
   ctx.save();
   ctx.scale(scale,scale);
@@ -90,10 +121,17 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
   const thin=Math.min(1.05,.45+7*scale);
   // Paint all banks first, then the connected water. No seams across
   // tributaries or at the three mouths of the lake.
-  for(const [line,width] of streams)
+  for(const {line,banks,width} of visible) {
+    if(banks) stroke(banks,lakeInk,edge);
     stroke(line,lakeInk,Math.max(thin,width*scale)+edge);
+  }
   const fillChannels=()=>{
-    for(const [line,width] of streams) stroke(line,water,Math.max(thin,width*scale));
+    ctx.fillStyle=water;
+    for(const {line,banks,width} of visible) {
+      if(banks) ctx.fill(banks);
+      // Keep even the narrowest brook legible at the overview scale.
+      stroke(line,water,Math.max(thin,width*scale));
+    }
   };
   // A frozen lake covers the submerged ends of the channels.
   if(frozen) fillChannels();

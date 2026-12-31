@@ -1,8 +1,7 @@
 import {hillHeight} from './hillPlan.js';
-import {bridges} from './waterways.js';
+import {bridges,channelAt} from './waterways.js';
 import {heights} from './valleyGrid.js';
 import {outCentres} from './outfarmPlan.js';
-import {watercourse} from './valleyWater.js';
 
 // A shared tangent on either side of each 70 m survey line removes
 // the grid creases. Limit the grade at ridges and stream hollows so
@@ -49,13 +48,13 @@ export function valleyHeight(x,z,inner) {
     const shelf=5+divide+19*fade((z-470)/1820);
     h+=(shelf-h)*north;
   }
-  const stream=watercourse(x,z);
+  const stream=channelAt(x,z);
   if(stream) {
     const {edge,level}=stream;
-    const bed=level+Math.min(.62,edge*.31);
+    const bed=level+stream.bed;
     // The three original inlets overlap the new reach for a few metres.
-    const overlap=Math.max(0,Math.min(1,(x-490)/30),
-      Math.min(1,(z-823)/22),Math.min(1,(-z-560)/14));
+    const overlap=Math.max(fade((-z-354)/14),Math.min(1,(x-490)/30),
+      Math.min(1,(z-823)/22));
     h+=(bed-h)*(1-fade((edge-8)/86))*overlap;
   }
   // Bed the final plank at each end on the same level as the cross-sill.
@@ -73,6 +72,12 @@ export function valleyHeight(x,z,inner) {
     const d=Math.sqrt(dx*dx+dz*dz);
     const margin=a===-1352?29:64;
     if(d<margin) return y+(h-y)*fade(d/margin);
+  }
+  // The survey blend and the cottage platform can otherwise dam the
+  // last metres of the inlets. Cut through raised ground only, so the
+  // deeper lake bed survives beneath the three mouths.
+  if(stream && stream.edge<6) {
+    h+=Math.min(0,stream.level+stream.bed-h)*(1-fade((stream.edge-1)/5));
   }
   return h;
 }

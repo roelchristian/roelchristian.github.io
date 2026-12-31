@@ -6,7 +6,7 @@ import {townViews,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCrossing,roomPlan,X as stationX,Z as stationZ} from './stationPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
-import {regionRoutes,regionStream,regionEdges,fieldTint,throughRail} from './regionPlan.js';
+import {regionRoutes,regionEdges,fieldTint,throughRail} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
 import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './mapNav.js';
 import {palaceLevel} from './palaceAccess.js';
@@ -892,11 +892,9 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       }
       if(scale>.3) for(const [x,z] of gravesEast) rect(x-.35,z-1,.7,2,stone);
     }
-    line(regionStream,water,Math.max(1.4,7*scale));
     for(const [x,z,a,b] of farms) rect(x-a/2,z-b/2,a,b,house);
     line([[0,-4497],[0,-4421],[-118,-4421],[-118,-4579],[0,-4579],[0,-4503]],wall,Math.max(1,scale*.64));
     for(const [x,z,a,b] of monasteryMap) rect(x,z,a,b,house);
-    rect(50.9,-3813,8.2,26,bridge);
   }
   if(full && scale>.14) for(const [x,z,r] of trees) {
     if(Math.abs(x-centre.x)*scale>h*.5+8 || Math.abs(z-centre.z)*scale>w*.5+8) continue;
@@ -931,6 +929,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       ellipse(111+i*6.05,-173-j*6.05,1.9,1.9,hedge,hedge,.35);
   }
   drawWater(ctx,centre,colours(),camera.lakeFrozen,w,h);
+  if(centre.z-w/(2*scale)<-2240) rect(50.9,-3813,8.2,26,bridge);
   const here=(x,z,r)=>Math.abs(x-centre.x)<h/(2*scale)+r && Math.abs(z-centre.z)<w/(2*scale)+r;
   if(scale>=.45) {
     ctx.save();

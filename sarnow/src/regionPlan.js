@@ -96,13 +96,36 @@ const waterLine=[[1960,-447],[2340,-350],[2490,-335],[2700,-242],[2870,-263],
   [3900,193],[4090,252],[4190,228],[4500,342],[4680,307],[5010,620],[5380,1050],
   [5720,1760],[6320,2450],[7120,2760],[8250,3600],[9130,3980],[10550,5150],[12900,5320]];
 const river=curve(waterLine);
-export const riverX=z=>river(-z);
+// Continue the last straight chord of the upper valley through the seam.
+export const riverX=z=>z>-2340&&z<=-1960?-350-(z+2340)*97/380:river(-z);
 export const regionStream=points(waterLine.slice(1),riverX,10);
 export const riverLevel=curve([[2340,-23],[2930,-26],[3800,-30.4],[4450,-35],[5520,-40],
   [6320,-45],[8250,-53],[10550,-64],[12900,-70]]);
-export function halfChannel(z) {
-  return 3.65*Math.hypot(1,(riverX(z-2)-riverX(z+2))*.25);
+// Modelled ordinary flow. Sample the cross-sections once, so terrain,
+// movement and the map can all interpolate the same pools and gravel bars.
+// A positive turn puts the outside of the bend on the +x bank.
+const radii=[],projected=[],depths=[],offsets=[];
+for(let e=2340;e<=13604;e+=8){
+  const x=river(e),slope=e===2340?97/380:(riverX(-e-2)-riverX(-e+2))*.25;
+  const turn=Math.tanh((2*x-river(e-48)-river(e+48))/(9+8*slope*slope));
+  const free=fade((e-2340)/60)*fade((Math.abs(e-3800)-22)/58);
+  const down=fade((e-2340)/6900);
+  const bar=Math.sin(e/17+1.7*Math.sin(e/88))*.62+.38*Math.cos(e/32);
+  const pool=fade(.42+.58*bar+.52*Math.abs(turn));
+  const radius=3.5+.15*fade((e-2340)/60)+free*(.64*down+.56*Math.sin(e/72)
+    +.23*Math.sin(e/21)-.47*bar);
+  radii.push(radius);
+  projected.push(radius*Math.hypot(1,slope));
+  depths.push(.85+free*(.31+.12*down+1.08*pool-.85));
+  offsets.push(free*(.32*turn+.12*Math.sin(e/68)));
 }
+function sample(values,z){
+  const t=Math.max(0,Math.min(values.length-1,(-z-2340)/8)),i=Math.floor(t);
+  return values[i]+(t-i)*((values[i+1]??values[i])-values[i]);
+}
+export const riverRadius=z=>sample(radii,z);
+export const halfChannel=z=>sample(projected,z);
+export const riverOffset=z=>sample(offsets,z);
 
 export function regionGround(x,z) {
   return Math.abs(x-55)<=4.08 && Math.abs(z+3800)<=13?-27.955:null;
@@ -148,7 +171,7 @@ export function hollow(x,e){
 // with damp meadows next to the river and long folds above the fields.
 export function regionHeight(x,z,existingHeight) {
   if(z>=-2244) return existingHeight;
-  const e=-z,a=roadX(z),r=riverX(z),d=Math.abs(x-r),y=riverLevel(e);
+  const e=-z,a=roadX(z),r=riverX(z),d=Math.abs(x-r),y=e<2340?-23+(2340-e)/190:riverLevel(e);
   const far=fade((d-150)/1550);
   const relief=(11*Math.sin(x/317+e/483)+7*Math.sin(e/237-x/271)+
     5*Math.cos(x/100+e/357)+2*Math.sin(e/92+x/126));
@@ -171,13 +194,18 @@ export function regionHeight(x,z,existingHeight) {
   // Transition to the channel bed before blending into the survey. The
   // first water surface meets the final ribbon on Plate II at -23 m.
   if(d<115) {
-    const bank=d-halfChannel(z);
-    const bed=y+Math.min(.78,bank*.34);
-    h=blend(h,bed,(1-fade((bank-4)/88))*fade((e-2300)/40));
+    const half=halfChannel(z),bank=d-half,offset=riverOffset(z);
+    // Measure depth perpendicular to the current, even on oblique rows.
+    // The low point migrates towards the cut bank opposite a long shoal.
+    const u=(x-r)/half-offset;
+    const t=Math.abs(u)/(1-Math.sign(u)*offset);
+    const bed=y+(bank<0?-sample(depths,z)*(1-t*t):
+      Math.min(.78,bank*riverRadius(z)/half*(.34+.34*Math.sign(x-r)*offset)));
+    h=blend(h,bed,(1-fade((bank-4)/88)));
   }
   // Grade the embankments independently of the incision below the deck.
-  if(d<115 && Math.abs(x-a)<28)
-    h=blend(h,grade(e),fade((Math.abs(e-3800)-8)/4)*(1-fade((Math.abs(x-a)-6)/22)));
+  if(d<115 && Math.abs(x-a)<28 && d>halfChannel(z))
+    h=blend(h,grade(e),fade((Math.abs(e-3800)-8)/4)*(1-fade((Math.abs(x-a)-6)/22))*fade((d-halfChannel(z))/5));
   const margin=fade((e-2244)/415);
   const cut=Math.max(1-fade((Math.abs(x-a)-7)/195),1-fade((d-8)/99));
   const f=Math.max(margin,fade((e-2244)/96)*cut);
@@ -216,5 +244,9 @@ export function regionHeight(x,z,existingHeight) {
     const end=Math.min((x-2400)/220,(5370-x)/110,(d-18)/42);
     h=blend(h,railLevel(x),Math.min(end,1-(cross-6)/105));
   }
-  return existingHeight+(h-existingHeight)*f;
+  // The last 96 metres of the upper stream already have a carved bed.
+  // Retain it until the two surveys meet, otherwise the transverse
+  // meadow blends through the water and leaves a spur across the channel.
+  const weight=e<2340&&d<40?f*Math.max(fade((d-10)/30),fade((e-2328)/12)):f;
+  return existingHeight+(h-existingHeight)*weight;
 }
