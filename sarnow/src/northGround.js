@@ -17,15 +17,24 @@ function print(a,b,c,d,id,i=0) {
   use(0);
 }
 
-function recordCase({B,p},w,d,seed) {
+function recordCase({B,p},w,d,seed,rows=6) {
   const rand=randomStream(seed), f=d/2, bays=Math.round(w/.95), pitch=(w-.08)/bays;
   use(61);
-  B(0,-f+.028,.04,w,.055,2.51,dark);
+  const cap=.177+rows*.39;
+  B(0,-f+.028,.04,w,.055,cap-.04,dark);
   B(0,0,.015,w,d,.146,dark);
-  B(0,0,2.517,w,d,.071,oak);
-  B(0,0,2.588,w+.046,d+.044,.047,dark);
-  for(let j=0;j<=bays;j++) B((j-bays/2)*pitch,0,.16,.074,d,2.357,oak);
-  for(let row=0;row<6;row++) {
+  B(0,f,.114,w,.022,.036,oak);
+  if(rows===6) {
+    B(0,0,cap,w,d,.071,oak);
+    B(0,0,cap+.071,w+.046,d+.044,.047,dark);
+    B(0,f,cap-.025,w+.014,.027,.023,0xb38355);
+  }
+  for(let j=0;j<=bays;j++) {
+    const x=(j-bays/2)*pitch;
+    B(x,0,.16,.074,d,cap-.16,oak);
+    B(x,f,.173,.032,.012,cap-.2,0x986746);
+  }
+  for(let row=0;row<rows;row++) {
     const h=.161+row*.39;
     use(61);
     B(0,0,h,w-.04,d-.018,.038,0x96613d);
@@ -42,12 +51,31 @@ function recordCase({B,p},w,d,seed) {
       for(const l of [x-a,x+a]) quad(p(l,z,y),p(l,z,top),p(l,.064-f,top),p(l,.064-f,y),tint(c,.72));
       quad(p(x-a,z,top),p(x+a,z,top),p(x+a,.064-f,top),p(x-a,.064-f,top),tint(c,1.17));
       front(x-a,x+a,y,top,z,c);
-      if(rand()<.36) {
+      if((j+3*row+seed)%9===0) {
+        // Calf-bound estate ledgers laid flat, with raised bands and a lettering piece.
+        const n=top-y>.265?4:3,step=(top-y)/n;
+        for(let k=0;k<n;k++) {
+          const h=y+k*step,t=z+.003+.008*(k%2),r=k%2?0x64402b:0x533229;
+          front(x-a,x+a,h,h+step-.004,t,r);
+          for(const u of [-.67,-.54,.54,.67])
+            front(x+u*a-.005,x+u*a+.005,h+.002,h+step-.006,t+.002,0xae8252);
+          front(x-.06,x+.06,h+.012,h+step-.014,t+.002,k%2?green:red);
+          front(x-.037,x+.037,h+step*.49,h+step*.49+.004,t+.003,brass);
+        }
+      } else if(rand()<.36) {
         front(x-a,x+a,y+.018,top-.019,z+.002,tint(paper,.67+rand()*.28));
+        for(let k=1;k<5;k++) {
+          const h=y+(top-y)*k/5;
+          front(x-a,x+a,h,h+.003,z+.004,0x977957);
+        }
         front(x-.014,x+.014,y,top,z+.006,red);
+        front(x-.049,x+.049,y+.062,y+.104,z+.008,0xf2e4c9);
+        front(x-.032,x+.026,y+.079,y+.084,z+.009,dark);
         quad(p(x-.014,z,top+.004),p(x+.014,z,top+.004),p(x+.014,.064-f,top+.004),p(x-.014,.064-f,top+.004),red);
       } else {
         front(x-a,x+a,top-.049,top-.031,z+.003,dark);
+        front(x-a,x+a,top-.03,top,z+.004,tint(c,1.22));
+        for(const u of [x-a,x+a-.029]) front(u,u+.029,y,y+.034,z+.003,0x9a7846);
         front(x-.079,x+.079,y+.056,y+.153,z+.003,brass);
         print(p(x-.069,z+.005,y+.141),p(x+.069,z+.005,y+.141),p(x+.069,z+.005,y+.067),p(x-.069,z+.005,y+.067),106,(j+row+seed)%12);
       }
@@ -61,7 +89,19 @@ function register({B,p,R},w,d,col) {
   use(0);
   B(0,0,.823,.608,.403,.056,paper);
   print(p(-.304,-.201,.88),p(.304,-.201,.88),p(.304,.201,.88),p(-.304,.201,.88),105);
+  B(.002,0,.88,.007,.403,.002,0xb59970);
   B(.06,.239,.813,.023,.074,.004,red);
+  // A sand shaker and a turned seal beside the inkstand.
+  use(69);
+  R(.585,-.112,.8,.048,.014,.046,brass);
+  R(.585,-.112,.814,.046,.074,.032,0x845833);
+  R(.585,-.112,.888,.032,.019,.045,brass);
+  for(let j=0;j<6;j++) R(.585+.022*Math.cos(j*1.047),-.112+.022*Math.sin(j*1.047),.907,.003,.001,.003,iron,4);
+  R(.58,.07,.8,.03,.016,.03,brass);
+  R(.58,.07,.816,.017,.063,.01,dark);
+  R(.58,.07,.879,.01,.04,.026,dark);
+  R(.58,.07,.919,.026,.021,.013,dark);
+  use(0);
   B(.46,-.13,.8,.146,.129,.027,brass);
   R(.46,-.13,.827,.054,.071,.042,iron);
   R(.46,-.13,.898,.038,.013,.041,brass);
@@ -76,12 +116,53 @@ function register({B,p,R},w,d,col) {
 for(const [i,e] of [-10.46,-7.78,-5.16].entries())
   place(e,-39.065,'E',2.93,.5,recordCase,12+i);
 
-// The map-room door opens between two presses. Leave the centre clear
-// from the threshold to the north cases and across to the inner store.
+// A low double press beside the map-room axis. Both halves share a
+// single working top and a single footprint on the plan.
+function sortingTop({B,p,R},w,d) {
+  use(61);
+  B(0,0,1.347,w-.026,d-.026,.032,dark);
+  B(0,0,1.379,w,d,.048,oak);
+  for(const sign of [-1,1]) {
+    const side=sign*(w/2-.017);
+    B(side,0,.158,.012,d-.12,1.186,0x70432d);
+    for(const z of [-.185,.185]) {
+      B(side+sign*.008,z,.246,.012,.318,1.007,dark);
+      B(side+sign*.014,z,.27,.009,.273,.96,oak);
+    }
+  }
+  // Two shallow trays, one awaiting the next return.
+  for(const x of [-.66,-.19]) {
+    B(x,0,1.427,.418,.508,.019,dark);
+    for(const sign of [-1,1]) {
+      B(x+sign*.201,0,1.446,.016,.508,.078,oak);
+      B(x,sign*.246,1.446,.387,.016,.034,oak);
+    }
+  }
+  use(0);
+  for(let k=0;k<4;k++) B(-.66+.007*(k%2),0,1.446+.012*k,.342,.433,.012,k%2?paper:cream);
+  B(-.66,0,1.494,.018,.439,.004,green);
+  B(-.66,.091,1.495,.35,.018,.004,green);
+  R(-.66,.091,1.499,.024,.007,.021,red);
+  use(107);
+  B(.446,.032,1.427,.581,.389,.026,green);
+  use(0);
+  B(.446,.032,1.453,.563,.377,.044,paper);
+  print(p(.166,-.156,1.498),p(.726,-.156,1.498),p(.726,.22,1.498),p(.166,.22,1.498),105);
+  B(.449,.032,1.498,.007,.376,.002,0xaa875e);
+  B(.449,.253,1.473,.016,.069,.003,red);
+}
+export const archivePress={e:-3.54,s:-31.04,w:1.92,d:.89};
+{
+  const {e,s,w,d}=archivePress;
+  place(e,s,'S',w,d,sortingTop);
+  detail(e,s+.215,'S',w-.05,.43,recordCase,26,3);
+  detail(e,s-.215,'N',w-.05,.43,recordCase,27,3);
+}
+
 place(-7.11,-28.61,'N',1.66,.47,recordCase,15);
 place(-3.12,-28.61,'N',2.72,.47,recordCase,16);
 place(-3.97,-33.48,'S',4.34,.49,recordCase,25);
-detail(-4.61,-30.99,'S',4.82,3.51,'rug',0x48605c);
+detail(-5.53,-31.04,'S',1.49,3.74,'rug',0x48605c);
 // A register can be consulted by the west window without carrying it
 // across the passage to the archivist’s other table.
 place(-9.47,-30.94,'S',2.39,.86,'desk',green);

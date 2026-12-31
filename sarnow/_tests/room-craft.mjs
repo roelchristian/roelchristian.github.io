@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {localMesh} from '../src/mesh.js';
-import {groundPlan} from '../src/palacePlan.js';
+import {groundPlan,canWalkPalace} from '../src/palacePlan.js';
 import {firstPlan} from '../src/palaceFirst.js';
 import {craftSites,roomCraft} from '../src/roomCraft.js';
 
 test('two levels of fitted brasswork stay within their culling bounds',()=>{
   const sites=craftSites();
-  assert.equal(sites.length,groundPlan.windows.length+firstPlan.windows.length+5);
+  assert.equal(sites.length,groundPlan.windows.length+firstPlan.windows.length+6);
   for(const site of sites) {
     let previous=0;
     for(const max of [false,true]) {
@@ -42,4 +42,18 @@ test('craft is local, independently gated, cached and released',()=>{
   for(const site of sites) render({...camera,...site},()=>true);
   assert.equal(allocated-freed,32);
   assert.equal(freed,released);
+});
+
+
+test('map-room approach and both faces of the archive press remain accessible',()=>{
+  const clear=(e,s)=>canWalkPalace(s,-11-e);
+  assert(!clear(-3.54,-31.04));
+  for(let i=0;i<=100;i++) {
+    const t=i/100;
+    assert(clear(-5.37,-27.4-5.25*t));
+    assert(clear(-2.05,-29.65-2.81*t));
+    for(const s of [-29.65,-32.46]) assert(clear(-5.37+3.32*t,s));
+    assert(clear(-2.05+2.05*t,-30.93));
+    assert(clear(-5.37-2.51*t,-30.93));
+  }
 });

@@ -1,7 +1,9 @@
 // Survey metres east and south, yaw, pitch and first-floor flag.
 export const northViews={
   'north-wing':[4.98,-26.09,.733,-.17],
-  'archive':[-3.22,-29.59,-2.76,-.14],
+  'archive':[-5.67,-29.32,-.69,-.21],
+  'archive-stacks':[-8.72,-36.99,-1.57,-.11],
+  'letter-books':[24.05,-32.83,1.42,-.18,true],
   'steward':[13.23,-33.13,1.79,-.21],
   'servants-hall':[14.63,-37.69,-.302,-.114],
   'boot-room':[25.53,-32.94,2.55,-.174],

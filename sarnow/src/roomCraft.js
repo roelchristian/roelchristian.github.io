@@ -7,6 +7,7 @@ import {storey} from './palaceStairs.js';
 import {firstPlan} from './palaceFirst.js';
 import {groundPlan} from './palacePlan.js';
 import {indoorRanges} from './indoorMesh.js';
+import {archivePress} from './northGround.js';
 import {readingTables} from './library.js';
 
 const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]}, signs=[-1,1];
@@ -126,6 +127,25 @@ function lustre(x,max) {
   }
 }
 
+// Recessed brass label holders on the end panels of the double press.
+function pressHardware(max) {
+  const {e,s,w}=archivePress;
+  surface(69,3);
+  for(const side of signs) for(const z of signs) {
+    const p=(u,y,t)=>[s+z*.185+u,palaceFloor+1.034+y,-11-e-side*(w/2+.002+t)];
+    const face=(x,y,a,b,t,col)=>quad(p(x,y,t),p(a,y,t),p(a,b,t),p(x,b,t),col);
+    face(-.103,-.047,.103,.047,0,umber);
+    face(-.1,-.044,.1,.044,.001,brass);
+    face(-.073,-.032,.073,.032,.002,0xead7ae);
+    for(let k=-1;k<=1;k++) face(-.05,.014*k,.036+.009*k,.014*k+.003,.003,0x564031);
+    if(max) {
+      for(const x of signs) screw(p,x*.087,0,.002,.007,side*z*x);
+      face(-.075,-.036,.075,-.032,.004,light);
+      face(-.075,.032,.075,.036,.004,light);
+    }
+  }
+}
+
 export function craftSites() {
   const list=[];
   for(const {windows,upper} of [groundPlan,firstPlan]) for(const site of windows) {
@@ -138,6 +158,7 @@ export function craftSites() {
     list.push({x:t[1],y:palaceFloor+.6,z:-11-t[0],r:2,build:max=>table(t,max)});
   for(const x of [-5.43,5.43])
     list.push({x,y:palaceFloor+storey+3.7,z:-4.77,r:1.3,build:max=>lustre(x,max)});
+  list.push({x:archivePress.s,y:palaceFloor+1.034,z:-11-archivePress.e,r:1.08,build:pressHardware});
   // Blue Room. Keep the nameboard screws, key blocks and wrest pins in
   // one culled draw. The entire instrument remains in the base mesh.
   list.push({x:15.30,y:palaceFloor+.83,z:-6.98,r:1.42,build(max){

@@ -49,7 +49,7 @@ function papers({B,R,p},w,d,map=false) {
 }
 
 // Bundles of correspondence tied with tape, each shelf divided by estate.
-function cases({B},w,d) {
+function cases({B,p},w,d) {
   use(61);
   B(0,-d/2+.031,.04,w,.062,2.28,ebony);
   B(0,0,.025,w,d,.173,mahogany);
@@ -57,6 +57,19 @@ function cases({B},w,d) {
   B(0,0,2.375,w+.104,d+.085,.062,mahogany);
   const n=Math.round(w/.53),step=(w-.052)/n;
   for(let i=0;i<=n;i++) B((i-n/2)*step,0,.198,.052,d,2.096,mahogany);
+  // Brass-edged bay numbers and a bead along the cornice.
+  B(0,d/2+.019,2.365,w+.06,.018,.014,oak);
+  for(let i=0;i<n;i++) {
+    const x=(i-(n-1)/2)*step,z=d/2+.046;
+    use(69);
+    B(x,z,2.311,.109,.012,.083,brass);
+    const a=p(x-.048,z+.008,2.386),b=p(x+.048,z+.008,2.386);
+    const c=p(x+.048,z+.008,2.319),e=p(x-.048,z+.008,2.319);
+    use(106);
+    tri(a,b,c,i,0xff0000+i,0xffff00+i);
+    tri(a,c,e,i,0xffff00+i,0x00ff00+i);
+  }
+  use(61);
   for(let j=0;j<5;j++) {
     const y=.198+j*.42;
     B(0,.013,y,w,d-.014,.047,oak);
@@ -64,12 +77,32 @@ function cases({B},w,d) {
     for(let i=0;i<n;i++) {
       if(i===1 && j===2) continue;
       const x=(i-(n-1)/2)*step,z=(j*5+i*3)%4*.013;
+      // A few current letter books stand upright among the tied papers.
+      if((i+2*j)%6===3) {
+        for(let k=0;k<5;k++) {
+          const u=x+(k-2)*.071,h=.265+.014*((k+i)%5),f=d/2-.028;
+          B(u,f-.18,y+.047,.067,.36,h,[bottle,oxblood,mahogany][(i+k)%3]);
+          B(u,f,y+.047+h-.105,.056,.004,.061,vellum);
+          B(u,f+.003,y+.047+h-.078,.034,.003,.006,ebony);
+          for(const t of [.027,h-.032]) B(u,f,y+.047+t,.066,.005,.008,brass);
+        }
+        continue;
+      }
       const h=.081+((j+3*i)%4)*.023;
       for(const k of [0,1]) {
         const a=y+.047+k*h,b=x+.014*k;
         B(b,z,a,step-.113,d-.119,h-.006,[0xb89767,0xd3ba92,0xc9ad7f][(i+j+k)%3]);
         B(b,z,a,.021,d-.112,h-.002,k?oxblood:bottle);
-        B(b+.078,z+d/2-.058,a+.022,.101,.009,.041,vellum);
+        const face=z+d/2-.0595;
+        B(b+.078,face,a+.022,.101,.009,.041,vellum);
+        const line=(u,v,lo,hi,t,c)=>quad(p(b+u,face+t,a+lo),p(b+v,face+t,a+lo),
+          p(b+v,face+t,a+hi),p(b+u,face+t,a+hi),c);
+        line(.04,.103,.047,.051,.006,ebony);
+        line(.04,.084,.035,.038,.006,mahogany);
+        for(const side of [-1,1]) for(const f of [.31,.62]) {
+          const edge=side*(step-.113)/2;
+          line(Math.min(edge,side*.011),Math.max(edge,side*.011),h*f,h*f+.003,.002,0x977652);
+        }
       }
     }
     use(61);
