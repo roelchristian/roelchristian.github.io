@@ -287,8 +287,9 @@ function house(b,rng){
   const shop=kind==='shop',home=kind==='cottage',wood=!shop&&!home;
   surface(16);
   box(x,y-2,z,w,2.3,d,0x837563);
-  surface(wood?25:30);
-  box(x,y+.29,z,w,h-.29,d,tint(wood?timber:shop?0xd1ae86:cream,.83+rng()*.19));
+  const logWall=b.washed===false;
+  surface(wood||logWall?25:30);
+  box(x,y+.29,z,w,h-.29,d,tint(logWall?0x946d49:wood?timber:shop?0xd1ae86:cream,.83+rng()*.19));
   surface(42);
   const local=village(z),thatch=local&&home,roof=tint(home?0xa78852:shop?brick:oak,.74+rng()*.37);
   const rise=thatch?2.89+.115*(w-6)+.42*Math.abs(Math.sin(z)):3.3;
@@ -555,6 +556,13 @@ export function liszniaDetail(i){
     if(!barn&&!shop&&kind!=='cottage')continue;
     const s=streetSide(b),y=terrain(x,z),a=x+s*(w/2+.12);
     surface(25);
+    if(b.washed===false){
+      // The unplastered houses show projecting log ends at the corners.
+      for(const side of signs)for(let j=0;j<9;j++){
+        const v=z+side*d/2,t=y+.32+j*(h-.36)/9;
+        box(x,t,v,w+.45,.16,.19,j%2?oak:timber);
+      }
+    }
     // Flush planking and diagonal ledges on the two leaves of the barn.
     if(barn){
       const pt=(u,v,t)=>[a+s*u,y+t,z+v];
@@ -609,6 +617,14 @@ function kitchenGardens(){
           quad(at(b,-s*a,.07),at(u,-s*a,h),at(u,s*a,h),at(b,s*a,.07),crop);
         }
       }
+    }else if(kind==='rick'){
+      // Hay built round a stake, with a dark undercut and a peaked cap.
+      const top=2.7+.48*Math.sin(x);
+      surface(25);
+      box(x,y,z,.11,top+.59,.11,oak);
+      surface(42);
+      ring(x,y-.26,z,1.28,1.34,1.68,0x928048,9);
+      ring(x,y+1.08,z,1.68,top-1.08,.21,0xb59a5b,9);
     }else if(kind==='rail'){
       surface(25);
       const a=z-d/2,b=z+d/2;
