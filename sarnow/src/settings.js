@@ -77,6 +77,7 @@ export function createSettings(onChange,onReset) {
             ${toggle('landscape','Landscape navigation','Use compact controls for this visit. If the view stays upright, turn your phone sideways.')}
           </div>
         </div>
+        ${toggle('thirdPerson','Follow Józef on foot','Third-person view · P')}
         ${toggle('hints','Walking and riding hints')}
         ${toggle('followRoads','Follow roads on horseback','Hold forward to follow the road. Steer to leave it.')}
         ${toggle('birdCalls','Bird calls','Hear nearby birds in the park and on the lake.')}

@@ -170,7 +170,7 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
       }
       drawCraft(camera,visible);
       model=uniform;
-      doors(camera.x,camera.z,still,camera.inPalace?camera.palaceRise:-1,visible,!!camera.inPalace);
+      doors(camera.walker?.x??camera.x,camera.walker?.z??camera.z,still,camera.inPalace?camera.palaceRise:-1,visible,!!camera.inPalace);
     }
     return {lights,draw};
   }

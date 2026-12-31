@@ -1,3 +1,4 @@
+import {jozefModel} from './jozefWalk.js';
 import {roadCart} from './roadCart.js';
 import {carriageView} from './carriageView.js';
 import {lowerRenderer} from './lowerValley.js';
@@ -278,6 +279,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const seeGlass=localMesh(buildSeeGlass);
   upload(seeGlass);
   let portalModel;
+  let walker;
   const portals=palacePortals(upload,(leaf,matrix)=>{
     gl.uniformMatrix4fv(portalModel,false,matrix);
     draw(leaf);
@@ -788,6 +790,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       Math.abs(x)<76 && z<36 && z> -81 && y<49 &&
       inView({l:-43,r:43,n:-47,f:3,b:palaceFloor-.2,t:palaceFloor+14}));
 
+    let drawWalker;
     function pass(reflect) {
       if(meter?.enabled) meter.pass?.(reflect?'lake':'view');
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
@@ -811,6 +814,24 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         if(loc.scopeView) gl.uniform1i(loc.scopeView,camera.scope?1:0);
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
       }
+      if(!reflect && camera.walker) drawWalker=()=>{
+        set(land);
+        gl.uniform1i(land.u.mirrored,false);
+        gl.uniform1i(land.u.inRoof,false);
+        gl.uniform4f(land.u.interior,0,0,0,0);
+        gl.uniform3fv(land.u.shadowOrigin,origin??position);
+        walker??=jozefModel(upload,draw);
+        walker(camera.walker,camera.detailed,m=>gl.uniformMatrix4fv(land.u.model,false,m),mesh=>{
+          gl.enable(gl.BLEND);
+          gl.blendColor(0,0,0,.115);
+          gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);
+          gl.depthMask(false);
+          draw(mesh);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        });
+        gl.uniformMatrix4fv(land.u.model,false,resetModel);
+      };
       const yard=yardPlans.get(camera.service);
       if(yard) {
         const interior=indoor.get(yard.id);
@@ -965,7 +986,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const ornamental=camera.detailed && !reflect && !enclosed && !camera.inSee && !parish;
       if(ornamental) moreExteriors=drawExteriors(eye,landscape,vegetation.bonus,camera.max && !lightweight && !classic);
       if(!reflect) moreExteriors=drawLowerValley(camera,landscape)||moreExteriors;
-      portals(x,z,still,camera.palaceRise,landscape,ornamental);
+      portals(camera.walker?.x??x,camera.walker?.z??z,still,camera.palaceRise,landscape,ornamental);
       gl.uniformMatrix4fv(portalModel,false,resetModel);
       if(Math.hypot(x-latin.x,z-latin.z)<130) {
         gl.uniformMatrix4fv(land.u.model,false,clapperPose(towerBase,now/1000,still));
@@ -1101,7 +1122,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
-    const key=[camera.carriage?.heading,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;
@@ -1134,6 +1155,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       moreExteriors=false;
       pass(false);
+      drawWalker?.();
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);
         drawHorse(camera,fx,fy,origin,still,flick,lighting,seconds);

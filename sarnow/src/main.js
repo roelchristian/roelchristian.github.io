@@ -1,3 +1,4 @@
+import {walkingCamera} from './jozefWalk.js';
 import {carriageControls} from './carriage.js';
 import {hillStops} from './hillWalk.js';
 import {benchmark} from './benchmark.js';
@@ -67,6 +68,7 @@ bellButton.onclick=()=>{if(camera.belfry && !camera.stair) toll();};
 const ride=$('#ride-toggle'), door=$('#church-door');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let outside=null;
+const followJozef=walkingCamera();
 let drag=null, turned=false, survey=false, riding=false, motion={};
 const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to move · Swipe to look';
@@ -469,6 +471,7 @@ window.addEventListener('keydown',e=>{
   }
   if(e.code==='KeyB' && !bellButton.hidden) bellButton.click();
   if(e.code==='KeyR') ride?.click();
+  if(e.code==='KeyP') changeSetting('thirdPerson',!settings.thirdPerson);
   if(e.code==='KeyC') changeSetting('pads',!settings.pads);
   if(e.code==='Space') {pads.clear();document.body.classList.toggle('hide');}
   if(e.code==='Escape') document.body.classList.remove('hide');
@@ -1104,7 +1107,8 @@ async function openTour(recovery,webgl,progress,recover) {
         const scale=softwareDensity(view,.68,now);
         if(scale!==renderScale) resize(scale);
       }
-      ready=render(view,still?0:now*.001,still,minutes,clock.running,clock.weather);
+      const frame=followJozef(view,dt,settings.thirdPerson && !software && !survey && !scope.active,still);
+      ready=render(frame,still?0:now*.001,still,minutes,clock.running,clock.weather);
     } catch(error) {
       if(!(error instanceof GraphicsError) && !webgl?.isContextLost()) throw error;
       recover(error);
