@@ -2054,17 +2054,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   function fit({x,z,width,height},preset) {
     // A short phone screen temporarily folds the map under the search field.
     const h=sheet.clientHeight || size || sheet.clientWidth;
-    if(preset==='rail'){
-      width*=1.08;
-      height*=1.12;
-      // Leave space above Lwów for the elevation control on portrait screens.
-      if(sheet.clientWidth<h){
-        const inset=Math.min(60,h*.12);
-        const scale=Math.min(sheet.clientWidth/width,(h-inset)/height);
-        viewport={x:x-inset/(2*scale),z,preset,scale};
-        return;
-      }
-    }
+    if(preset==='rail'){width*=1.08;height*=1.12;}
     viewport={x,z,preset,scale:Math.min(sheet.clientWidth/width,h/height,maximum())};
   }
   function centreHere(keepFloor=false) {
@@ -2114,6 +2104,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const w=sheet.clientWidth,h=sheet.clientHeight;
     // Refit rectangular extents after rotation or changes to the directory height.
     const preset=viewport.preset;
+    sheet.parentElement.classList.toggle('rail-sheet',preset==='rail');
     if(h && (preset==='estate'||preset==='valley'||preset==='rail')) fit(areas[preset],preset);
     for(const button of levels.children) {
       const pressed=String(preset===levelNames[button.dataset.level]);

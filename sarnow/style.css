@@ -705,3 +705,9 @@ body:has(#eyepiece[open]) :is(header,.actions,.shading,footer,.orientation,#pads
 @media (max-width:600px) {
   #plan .sheet:has(#route-pace:not([hidden])) #map-names { top:58px; right:146px }
 }
+/* The northern terminus occupies the upper right on narrow sheets. */
+#plan .rail-sheet #sheet-relief { left:50px; right:auto }
+#plan .rail-sheet #map-names { left:50px; right:auto; top:62px }
+@media(max-width:620px) {
+  #plan .rail-sheet:has(#route-pace:not([hidden])) #map-names { left:190px; top:58px }
+}
