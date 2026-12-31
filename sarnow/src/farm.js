@@ -457,7 +457,13 @@ export function buildFarm(tree,pear=tree) {
   orchard(tree,pear);
   farmWork();
   for(let i=0;i<6;i++) tree(173.2,-229-i*8.46,7+rnd()*2);
-  for(let i=0;i<13;i++) tree(276,-202-i*10.35,7+rnd()*2);
+  // Continue the apple row as low, trained trees in the strip between
+  // the old cottages and the four-family ranges. Leave the cart lane open.
+  for(let i=0;i<13;i++){
+    const h=7+rnd()*2;
+    if(i<6)tree(276,-202-i*10.35,h);
+    else tree(270.42,[-260,-270,-280,-289,-300,-311,-322][i-6],h*.40);
+  }
 }
 
 // Square timber between arbitrary points, including the inclined legs

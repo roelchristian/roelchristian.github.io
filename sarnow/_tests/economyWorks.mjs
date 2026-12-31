@@ -3,20 +3,21 @@ import {canStand,wadeDepth,views} from '../src/estate.js';
 import {villageLots,roads} from '../src/grounds.js';
 import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
-import {worksLots,worksRoads,worksViews,worksNames,worksBuildings} from '../src/economyWorksPlan.js';
+import {worksLots,worksRoads,worksViews,worksNames,worksBuildings,worksEquipment} from '../src/economyWorksPlan.js';
 import {buildEconomyWorks} from '../src/economyWorks.js';
 
 assert.equal(worksBuildings.filter(b=>['quarters','tenement'].includes(b.kind)).length,4);
-assert.equal(worksViews.length,10);
+assert.equal(worksViews.length,11);
 for(const v of worksViews){
   assert(views.includes(v)&&worksNames[v.label].length===2);
-  assert(canStand(v.x,v.z,true),v.label);
+  assert(canStand(v.x,v.z,v.label!=='Counting room'),v.label);
 }
 for(const lot of worksLots){
   const [x,z]=lot;
   assert(villageLots.includes(lot));
   assert.equal(wadeDepth(x,z),null,'dry lot '+lot);
-  assert(!canStand(x,z),'reserved '+lot);
+  if(worksEquipment.some(e=>e.lot===lot))assert(!canStand(x,z),'reserved '+lot);
+  else assert(!canStand(x,z,true),'indoor '+lot);
 }
 for(const road of worksRoads){
   assert(roads.includes(road));

@@ -1,3 +1,4 @@
+import {roomDoors} from './workingRooms.js';
 import {iceDoors,iceFloor} from './iceVault.js';
 import {officeLevels} from './economyWorksPlan.js';
 // Opaque joinery and the transparent pass share one hinge pose. Repeated
@@ -17,6 +18,7 @@ import {X,Y,Z,depthScale,workRooms} from './stationPlan.js';
 
 export function estateEntrances(){
   const sites=serviceLeaves(terrain);
+  sites.push(...roomDoors(terrain));
   for(const x of iceDoors) sites.push({x,z:111,dx:-1,dz:0,y:iceFloor(terrain),
     width:2.32,height:2.18,style:'rustic'});
   sites.push({x:-51,z:-321.29,dx:0,dz:-1,y:officeLevels(terrain).floor,width:1.82,height:2.62,style:"oak"});

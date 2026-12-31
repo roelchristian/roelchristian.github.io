@@ -414,3 +414,9 @@ export function porchCarving(p) {
     }
   });
 }
+
+// The software scene is built once and has no proximity pass.
+export function roomCell(point,radius,build){
+  if(collecting)register(point,radius,()=>build(true));
+  else build(false);
+}

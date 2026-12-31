@@ -1,3 +1,5 @@
+import {rooms} from './workingRooms.js';
+import {furnish} from './roomFittings.js';
 import {worksBuildings,worksEquipment,officeFit,officeLevels} from './economyWorksPlan.js';
 import {terrain} from './estate.js';
 import {frame} from './buildings.js';
@@ -27,7 +29,30 @@ function building({kind,lot}){
   const cover=plant?slate:masonry||kind==='butter'?0x944e38:0x675446;
   surface(51);block(0,low-y,0,w+.21,y-low+.14,d+.21,stone);
   surface(timber?52:masonry?0:50,Math.min(127,Math.max(0,Math.round((y+12)*2))));
-  block(0,.1,0,w,H-.1,d,colour);
+  const units=rooms.filter(r=>r.lot===lot);
+  block(0,.14,-D+.14,w,H-.14,.28,colour);
+  for(const side of [-1,1])block(side*(W-.14),.14,0,.28,H-.14,d-.56,colour);
+  for(const r of units){
+    const {centre,door,width,height}=r;
+    const u=centre+door,l=u-width/2,b=u+width/2;
+    const left=centre===units[0].centre?-W:centre-r.W;
+    const right=r===units.at(-1)?W:centre+r.W;
+    if(r!==units[0])block(left,.14,0,.16,H-.14,d-.56,0xcab998);
+    block((left+l)/2,.14,D-.14,l-left,H-.14,.28,colour);
+    block((b+right)/2,.14,D-.14,right-b,H-.14,.28,colour);
+    block(u,.14+height,D-.14,width,H-height-.14,.28,colour);
+    surface(0);
+    for(const edge of [l,b])block(edge,.14,D-.14,.095,height,.41,oak);
+    block(u,.14+height,D-.14,width+.31,.13,.43,oak);
+    const grade=terrain(...r.point(door,D+r.run))-y;
+    const count=Math.max(2,Math.ceil((.14-grade)/.19));
+    for(let i=0;i<count;i++){
+      const t=r.run/count;
+      block(u,grade-.36,D+t*(i+.5),width+.35,.36+(.14-grade)*(1-i/count),t+.002,stone);
+    }
+    furnish(r,p,block,H);
+    surface(timber?52:masonry?0:50,Math.min(127,Math.max(0,Math.round((y+12)*2))));
+  }
   surface(52);block(0,H-.23,0,w+.32,.21,d+.32,oak);
   const rise=Math.min(4,d*.4);
   roof(0,H,0,w+1.22,d+1.25,rise,w-d*(timber?.23:.77),.14,cover,false,42);
@@ -41,7 +66,13 @@ function building({kind,lot}){
     const at=(b,c,v)=>p(u+b,h+c,side*(D+v));
     const flat=(l,b,r,t,v,col)=>quad(at(l,b,v),at(r,b,v),at(r,t,v),at(l,t,v),col);
     const r=width/2;
-    surface(0);flat(-r-.11,-.1,r+.11,height+.1,.021,timber?oak:lime);
+    surface(0);
+    const pane=(l,b,r,t,v,col)=>quad(at(r,b,v),at(l,b,v),at(l,t,v),at(r,t,v),col);
+    pane(-r-.07,-.07,r+.07,height+.07,-.29,oak);
+    pane(-r,0,r,height,-.30,0xb4c5bd);
+    pane(-.03,0,.03,height,-.31,oak);
+    pane(-r,height*.56,r,height*.56+.05,-.315,oak);
+    flat(-r-.11,-.1,r+.11,height+.1,.021,timber?oak:lime);
     flat(-r,0,r,height,.041,0x314347);
     flat(-.033,0,.033,height,.06,plant?iron:lime);
     flat(-r,.59*height,r,.59*height+.049,.065,plant?iron:lime);
@@ -52,31 +83,20 @@ function building({kind,lot}){
       block(u,h-.14,side*(D+.11),width+.36,.12,.29,stone);
     });
   }
-  function entrance(u,barn=false){
-    const width=barn?2.63:1.04,height=barn?2.84:2.11;
-    surface(0);bay(u,.14,D,width,height,1,barn?'barn':'door');
-    const [X,,Z]=p(u,0,D+.32),level=terrain(X,Z)-y;
-    const n=Math.max(1,Math.ceil((.14-level)/.21));
-    for(let i=0;i<n;i++){
-      const bottom=level-.33,top=level+(.14-level)*(i+1)/n;
-      block(u,bottom,D+.23+(n-1-i)*.26,width+.46,top-bottom,.45,stone);
-    }
-  }
   if(quarters){
     for(const u of [-9.3,-3.1,3.1,9.3]){
       const s=Math.sign(Math.sin(u*.5));
-      entrance(u+s*1.24);window(u-s*1.22,1);window(u,-1);
+      window(u-s*1.22,1);window(u,-1);
       block(u+s*1.24,2.54,D+.26,1.75,.12,.68,oak);
     }
   }else{
-    entrance(0,stable||plant);
+
     const n=Math.max(1,Math.floor((w-3)/6));
     for(const side of [-1,1]){
       if(side<0)window(0,side);
       for(let i=1;i<=n;i++)for(const s of [-1,1]){
         const u=s*(W-1.51)*i/n;
-        if(stable&&side>0&&i===1&&n>1)entrance(u,true);
-        else window(u,side,stable?1.9:1.03,stable?.69:plant?2.3:1.35,plant?1.56:1.12);
+        window(u,side,stable?1.9:1.03,stable?.69:plant?2.3:1.35,plant?1.56:1.12);
         if(spirit)window(u,side,4.1,1.16,1.56);
       }
     }
