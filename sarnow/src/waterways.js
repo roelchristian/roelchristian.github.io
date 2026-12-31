@@ -5,7 +5,7 @@ import {valleyChannels,watercourse,streamStrips,sections,channelIndex} from './v
 // Plate XVI. Each centreline runs from the lake to the edge of the sheet.
 // Widths are in metres. The small races at the mill are in mill.js.
 import {village,highBridge} from './villagePlan.js';
-import {box,ring,tint,randomStream,surface} from './mesh.js';
+import {box,ring,quad,tint,randomStream,surface} from './mesh.js';
 // The lower reach falls away from the lake. Its own water surface
 // follows the bed down to the two crossings on the village sheet.
 const reach=[[-493,223],[-508,199],[-517,159],[-526,119],[-541,57],
@@ -42,6 +42,10 @@ export const bridges=[
     return [x,z,u/length,v/length,4.8,watercourse(x,z).level];
   })
 ];
+// Hold the road level through the last railing post. Both the riding
+// surface and the visible boards fall 23 cm to the stone abutment.
+const bereznicaBridge=bridges.find(([x,z])=>x===691 && z===552);
+const apron=d=>.85-.23*Math.max(0,(d-7.8)/2.2);
 export function channelAt(x,z) {
   const a=localCourse(x,z),b=watercourse(x,z);
   if(!a || b && b.edge<a.edge) return b;
@@ -75,6 +79,7 @@ export function deck(x,z) {
       continue;
     }
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
+    if(bridge===bereznicaBridge && along<=10 && across<w/2) return level+apron(along);
     if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
   }
   return null;
@@ -163,7 +168,11 @@ export function buildBridges() {
       for(let j=0;j<60;j++) roll();
       continue;
     }
-    for(let j=0;j<60;j++) beam(-8.85+j*.3,0,.64,.292,w,.21,tint(0x926d48,.84+.33*roll()));
+    const bereznica=bridges[i]===bereznicaBridge;
+    for(let j=0;j<60;j++) {
+      const col=tint(0x926d48,.84+.33*roll());
+      if(!bereznica || j>=4 && j<56) beam(-8.85+j*.3,0,.64,.292,w,.21,col);
+    }
     for(const side of [-1,1]) {
       const t=side*(w/2-.11);
       beam(0,t,.29,17.8,.29,.37,0x584331);
@@ -172,7 +181,21 @@ export function buildBridges() {
         beam(j*2.5,t,1.91,.23,.23,.05,0xb99d74);
       }
       for(const h of [1.19,1.78]) beam(0,t,h,15.4,.14,.12,0x846342);
-      beam(side*9.2,0,.49,.48,w,.235,0xb5a683);
+      if(bereznica) {
+        const edge=(d,t,h=0)=>[a+t,level+apron(d)+h,b+side*d];
+        surface(52);
+        for(let k=0;k<8;k++) {
+          const l=7.8+k*.275,r=l+.275;
+          quad(edge(l,-2.4),edge(l,2.4),edge(r,2.4),edge(r,-2.4),tint(0x89654a,.89+.056*(k%4)));
+          for(const t of [-2.4,2.4]) quad(edge(l,t),edge(r,t),edge(r,t,-.19),edge(l,t,-.19),0x5a422d);
+        }
+        if(side===1) for(const t of [-1.56,0,1.56]) beam(0,t,.31,16.4,.28,.33,0x574230);
+        surface(51);
+        beam(side*9.3,0,-.59,1.34,w+.34,1.03,0xa6977e);
+        for(const t of [-1,1]) for(let k=0;k<3;k++)
+          beam(side*(8.24+.62*k),t*(2.59+.14*k),-.73,.62,.45,1.37-.09*k,0x98866d);
+        surface(0);
+      } else beam(side*9.2,0,.49,.48,w,.235,0xb5a683);
       beam(side*7.86,0,-1,1.18,w+.48,1.59,0xb5a683);
     }
     if(i===0 || i===3) {

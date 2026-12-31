@@ -11,9 +11,9 @@ import {hillTree} from './hillLandscape.js';
 // Plate II. Native stands give way to pollards by the water and to
 // individual trees along the old field divisions.
 import {terrain,trees,views} from './estate.js';
-import {outCentres,hillTracks,hillLots} from './outfarmPlan.js';
+import {beeStands,outRoads,outCentres,hillTracks,hillLots,bereznicaTracks,bereznicaLots} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
-import {channels} from './waterways.js';
+import {channels,bank} from './waterways.js';
 import {landFences,landLots,landRoads,woodSeats,woodStacks,crossSite,postSite,
   wolkaRoads,wolkaLots,shelterView,valleyWoods as woods,valleyFields as fields,ridgeWoods,ridgeFields,meadows,park} from './landPlan.js';
 import {estateTree} from './estateTrees.js';
@@ -32,8 +32,8 @@ function inside(p,x,z) {
 // including crowns on the far side of a road or a long barn.
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
-const newRides=new Set([...wolkaRoads,...hillTracks].map(([p])=>p));
-const workLots=new Set([...wolkaLots,...hillLots]);
+const newRides=new Set([...wolkaRoads,...hillTracks,...bereznicaTracks].map(([p])=>p));
+const workLots=new Set([...wolkaLots,...hillLots,...bereznicaLots]);
 function clearance() {
   const openings=[],cells=new Map(), key=(i,j)=>128*i+j;
   function reserve(x,z,r) {
@@ -75,6 +75,7 @@ function clearance() {
     return true;
   };
   const cut=(x,z)=>((z>480 && z<1500 && x>-460 && x<270) ||
+    (z>445 && z<875 && x>565 && x<950) ||
     (z< -470 && z> -700 && x>410 && x<1350)) &&
     openings.some(([a,b,r])=>(x-a)**2+(z-b)**2<r);
   return {reserve,clear,cut};
@@ -225,6 +226,7 @@ export function buildValleyLand() {
   woodcamp();
   fingerpost();
   rideMargins();
+  slopeApiary();
   const rng=randomStream(250001895),{clear,reserve,cut}=clearance();
   function plant(x,z,h,wood,waterside=false) {
     if(!clear(x,z)) return;
@@ -448,10 +450,11 @@ function woodcamp() {
 function rideMargins() {
   const rand=randomStream(188531),onPath=pathIndex();
   // Interrupted clumps, with open grass in the bends and at the forks.
-  for(const [line,width] of [...landRoads.slice(0,3),[timberRoad,5.4]]) {
+  for(const [line,width] of [...landRoads.slice(0,3),[timberRoad,5.4],outRoads[2]]) {
     for(let j=1;j<line.length;j++) {
       const [x,z]=line[j-1],[a,b]=line[j];
-      if(z>1555 || b>1555) continue;
+      const farm=line===outRoads[2][0];
+      if(z>1555 || b>1555 || farm && (x>=847 || x<406)) continue;
       const d=Math.hypot(a-x,b-z),c=(a-x)/d,s=(b-z)/d;
       for(let t=2+rand()*6;t<d;t+=5+rand()*10) {
         const side=rand()<.5?1:-1,r=width/2+1.35+rand()*4;
@@ -460,7 +463,8 @@ function rideMargins() {
         const dense=rand()<.36;
         for(let k=0;k<7;k++) {
           const u=X+3.6*(rand()-.5),v=Z+3.6*(rand()-.5);
-          if(onPath(u,v)) continue;
+          if(onPath(u,v) || farm && (bank(u,v)<1.4 ||
+             bereznicaLots.some(([x,z,w,d])=>Math.abs(x-u)<w/2+1 && Math.abs(z-v)<d/2+1))) continue;
           const h=terrain(u,v);
           if(dense && k<2) bush(u,h,v,.52+rand()*.82);
           else if(k%3===0) flowers(u,h,v,.17+rand()*.22,k%2?0:2);
@@ -489,4 +493,41 @@ function fingerpost() {
       inscription(label,(u,v)=>at(.055+L/2+side*u*.011,v*.012-.052,side*.048),0xe6d9b5,9*label.length,true);
     }
   }
+}
+
+// Based on the Łanowce account in Bartnik (pp. 332–334). Two colonies
+// share one cap, with their flight boards on opposite faces. Each pair
+// stands level on four stakes cut to the fall of the ground.
+function slopeApiary() {
+  const rng=randomStream(88534);
+  for(const [i,[x,z]] of beeStands.entries()) {
+    const y=terrain(x,z),fir=tint(0xb58a58,.81+rng()*.22);
+    const p=(u,h,v)=>[x+u,y+h,z+v];
+    surface(52);
+    for(const s of [-1,1]) {
+      for(const t of [-1,1]) box(...p(.286*s,-.46,t*.39),.093,.88,.093,0x614431);
+      box(...p(0,.4,.27*s),.728,.91,.53,fir);
+      box(...p(0,.47,.541*s),.226,.048,.019,0x302c22);
+      box(...p(0,.438,.61*s),.37,.033,.19,0x79543b);
+      const edge=(v,h)=>p(s*.488,1.29+h,v),ridge=(v,h)=>p(0,1.61+h,v);
+      quad(edge(-.7,0),edge(.7,0),ridge(.7,0),ridge(-.7,0),0x6e543c);
+      quad(edge(-.7,0),edge(.7,0),edge(.7,-.052),edge(-.7,-.052),0x49382a);
+      tri(p(-.46,1.28,.54*s),p(.46,1.28,.54*s),p(0,1.6,.54*s),0x87643f);
+    }
+    register(p(0,.9,0),1.2,()=>{
+      surface(52);
+      for(const s of [-1,1]) {
+        for(let j=1;j<5;j++) box(...p(0,.42+j*.17,.54*s),.72,.009,.013,0x765536);
+        for(const t of [-1,1]) box(...p(.314*t,.42,.554*s),.044,.864,.034,0x89643e);
+        box(...p(0,.95,.566*s),.156,.04,.035,0x49392a);
+      }
+      surface(0);
+    });
+    for(let j=0;j<16;j++) {
+      const a=x+2*rng()-1,b=z-2.8+1.72*rng(),h=terrain(a,b);
+      if(j%3) flowers(a,h,b,.19+.19*rng(),(i+j)%3);
+      else sward(a,h,b,.23);
+    }
+  }
+  surface(0);
 }

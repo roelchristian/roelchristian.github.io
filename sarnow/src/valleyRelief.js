@@ -60,9 +60,14 @@ export function valleyHeight(x,z,inner) {
   // Bed the final plank at each end on the same level as the cross-sill.
   for(let i=8;i<bridges.length;i++) {
     const [a,b,u,v,w,water]=bridges[i];
-    if(Math.abs(x-a)>17 || Math.abs(z-b)>17) continue;
+    const longApron=a===691 && b===552,reach=longApron?20:17;
+    if(Math.abs(x-a)>reach || Math.abs(z-b)>reach) continue;
     const along=(x-a)*u+(z-b)*v,across=(x-a)*v-(z-b)*u;
-    const d=Math.max(Math.abs(Math.abs(along)-10)-1.45,Math.abs(across)-w/2-.5);
+    // Give the Bereźnica crossing a longer transition on the landward
+    // side only. Preserve the original stream section under the deck.
+    const run=longApron && Math.abs(along)>10?(Math.abs(along)-10)*.46:
+      Math.abs(Math.abs(along)-10)-1.45;
+    const d=Math.max(run,Math.abs(across)-w/2-.5);
     h+=(water+.62-h)*(1-fade(d/4));
   }
   h=hillHeight(x,z,h);

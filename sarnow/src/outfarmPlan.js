@@ -124,10 +124,45 @@ export const hillHedges=[
 outRoads.push(...hillTracks);
 export const hillLots=[...hillSheds.map(s=>s.lot),...hillRicks];
 outLots.push(...hillLots);
+// Bereźnica. The two working bays are reached from opposite corners of
+// the surveyed yard. The third stands on the dry bench before the brook.
+export const bereznicaSheds=[
+  {lot:[866,726,15,8,0],kind:'saw'},
+  {lot:[866,834,12.6,6.6,Math.PI],kind:'press'},
+  {lot:[590,474,10.8,5.8,0],kind:'fold'}
+];
+export const bereznicaTracks=[
+  [[[910,767],[904,757],[901,743],[892,738],[881,737],[871,736],[866,734],[866,730.6]],3.4],
+  [[[859,818],[863,821],[866,825],[866,830]],2.8],
+  [[[594,491],[592,487],[590,482],[590,477.5]],2.7],
+  [[[592,487],[601,486],[616,484],[625,485],[634,485],[642,484]],2.8],
+  [[[684,525],[679,532],[675,539],[673,545],[673,552],[673,556]],1.52],
+  [[[563,501],[553,499],[543,498],[529,498],[518,496],[511,496],[499,496]],1.44]
+];
+export const bereznicaHay=[[624,478,4.6,4.6],[634,475,4.8,4.8],[744,679,4.8,4.8]];
+export const bereznicaLogs=[[853,730,8.9,5.2],[856,720,8.9,5.2],[883,729,8.9,5.2]];
+export const bereznicaSeats=[[676,555,2.4,.62],[702,595,2.4,.62]];
+// Paired fir-board hives on the shelf above the lake road.
+export const beeStands=Array.from({length:7},(_,i)=>[498+2.82*i,492.9+.2*Math.sin(i),.84,1.36]);
+export const bereznicaLots=[...beeStands,...bereznicaSheds.map(s=>s.lot),...bereznicaHay,...bereznicaLogs,...bereznicaSeats];
+export const bereznicaEdges=[
+  [[495,496],[494,489],[504,488],[519,489],[520,493]],
+  [[579,480],[578,469],[583,462],[600,464],[603,473],[602,478]],
+  [[612,470],[612,465],[629,459],[644,465],[648,478]],
+  [[689,612],[692,630],[702,650],[713,659]],
+  [[748,660],[758,684],[770,695],[787,702]],
+  [[766,722],[776,736],[787,759],[790,776]],
+  [[816,755],[827,770],[848,786],[852,797]],
+  [[846,738],[844,714],[876,712],[879,717]],
+  [[849,827],[849,843],[882,845],[892,838],[912,840]],
+  [[918,840],[942,837],[947,826],[945,818]]
+];
+outRoads.push(...bereznicaTracks);
+outLots.push(...bereznicaLots);
 const firstHedge=outFences.length;
-for(const line of hillHedges) for(let i=1;i<line.length;i++) outFences.push([...line[i-1],...line[i]]);
+for(const line of [...hillHedges,...bereznicaEdges]) for(let i=1;i<line.length;i++) outFences.push([...line[i-1],...line[i]]);
 export const slopeRails=outFences.slice(firstHedge);
-for(const {lot,kind} of hillSheds) {
+for(const {lot,kind} of [...hillSheds,...bereznicaSheds]) {
   const [x,z,w,d,a]=lot,side=a?-1:1,U=w/2,V=d/2;
   // Leave the central bay free from the road to the rear sill.
   farmAccess.set(lot,{
@@ -138,6 +173,8 @@ for(const {lot,kind} of hillSheds) {
       if(Math.abs(Math.abs(u)-w/6)<.5 && v>V-.58) return true;
       if(Math.abs(u)<w/6-.48) return false;
       if(kind==='fold') return v< -V+1.65;
+      if(kind==='saw') return u<0?v<2.3:v<2.85;
+      if(kind==='press') return v<1.98;
       if(kind==='cart') return u<0?Math.abs(u+w/3)<1.62 && v<3.49:v<1.7;
       return v<1.9;
     }

@@ -10,7 +10,7 @@ import {farmCraft} from './outCraft.js';
 import {furnishHouse} from './outHouse.js';
 import {furnishStore} from './outStores.js';
 import {register} from './exteriorDetail.js';
-import {hillSheds,hillRicks,slopeRails,farmTurns,rangeAccess,orchardTrees,outFences,ranges,loads} from './outfarmPlan.js';
+import {bereznicaSheds,bereznicaLogs,bereznicaSeats,bereznicaHay,hillSheds,hillRicks,slopeRails,farmTurns,rangeAccess,orchardTrees,outFences,ranges,loads} from './outfarmPlan.js';
 
 const wood=0x684b37,stone=0xb6a58e,brick=0xa96043,cream=0xf0dfbf,iron=0x393e3a;
 // From north, then clockwise round the standing for the carts.
@@ -33,7 +33,7 @@ function range([x,z,w,d,k,i]) {
   const timber=use==='barn'||use==='shed';
   const h=home?3.57:loft?6.7:byre?4.15:use==='shed'?4.4:5.25;
   const r=D*(home?.33:i%2?.39:.43),ridge=W-D*(timber?.37:.88);
-  const foothill=i===1||i===6;
+  const foothill=i===1||i===2||i===6;
   const finish=foothill?(timber?52:loft?55:50):(timber?25:loft?37:30);
   const footing=finish===50?Math.min(127,Math.round((y+12)*2)):0;
   const roofCol=tint(roofColours[i],1-.057*k);
@@ -133,6 +133,13 @@ function range([x,z,w,d,k,i]) {
   }
 
   const n=W>70?13:W>60?11:9;
+  // The wall hides the backs of these uprights and the sill and
+  // fascia cover both ends. Retain the three visible planes.
+  function upright(u,v) {
+    const at=(t,z,y)=>p(u+t,y,v+Math.sign(v)*z),colour=timber?wood:cream;
+    quad(at(-.125,.16,.33),at(.125,.16,.33),at(.125,.16,h-.29),at(-.125,.16,h-.29),colour);
+    for(const t of [-.125,.125]) quad(at(t,0,.33),at(t,.16,.33),at(t,.16,h-.29),at(t,0,h-.29),colour);
+  }
   // The slats are painted across the openings, with solid posts between
   // bays and the door leaves hung separately under a continuous lintel.
   function vent(u,v,b,width) {
@@ -167,9 +174,9 @@ function range([x,z,w,d,k,i]) {
         }
       }
       if(loft && (mid||s<0)) vent(u,v,4.73,1.48);
-      block(u-W/(2*n),.33,v,.25,h-.62,.32,timber?wood:cream);
+      upright(u-W/(2*n),v);
     }
-    block(W/2-.12,.33,v,.26,h-.62,.32,timber?wood:cream);
+    upright(W/2-.12,v);
     const end=frame(x,y,z,a+Math.PI/2);
     if(timber) end.bay(0,.04,s*W/2,3.65,h-.9,s,'barn');
     else for(const q of [-1,1]) end.bay(q*D*.23,1.42,s*W/2,1.07,1.26,s);
@@ -247,8 +254,8 @@ function equipment([x,z,kind,i]) {
   } else {
     const hay=kind==='hay',col=hay?0xaaa362:0xd3a456;
     const h=(hay?2.23:3.23)+.27*Math.cos(x);
-    ring(x,y-.1,z,2.17,h,2.47,col,11);
-    ring(x,y+h-.16,z,2.61,1.31,1.48,tint(col,.93),11);
+    ring(x,y-.1,z,2.17,h,2.47,col,11,1,false);
+    ring(x,y+h-.16,z,2.61,1.31,1.48,tint(col,.93),11,1,false);
     ring(x,y+h+1.11,z,1.58,1.46,.23,tint(col,1.04),11);
     box(x,y+h+2.53,z,.14,.58,.14,wood);
   }
@@ -263,6 +270,7 @@ export function buildOutfarms(tree) {
   for(const shed of hillSheds) dependency(shed);
   hillRicks.forEach(hayBarrack);
   fieldMargins();
+  bereznicaCountry();
   for(const [x,z,u,v] of outFences.slice(0,-slopeRails.length)) {
     const y=terrain(x,z),n=Math.ceil(Math.hypot(u-x,v-z)/3.45);
     for(let j=0;j<=n;j++) box(x+(u-x)*j/n,y-.3,z+(v-z)*j/n,.17,1.65,.17,wood);
@@ -276,7 +284,7 @@ export function buildOutfarms(tree) {
 function dependency({lot:[x,z,w,d,a],kind}) {
   const y=terrain(x,z),{block,p,roof}=frame(x,y,z,a);
   const fold=kind==='fold',grain=kind==='grain',U=w/2,V=d/2;
-  const H=fold?2.86:grain?4.84:3.96,R=fold?1.59:grain?3.35:2.62;
+  const H=fold?2.86:grain?4.84:kind==='press'?3.72:3.96,R=fold?1.59:grain?3.35:2.62;
   const oak=0x614330,deal=0xaa8054,plank=fold?0x766149:grain?0x976d43:0x89613e;
   const rng=randomStream(x*17);
   surface(52);
@@ -302,14 +310,20 @@ function dependency({lot:[x,z,w,d,a],kind}) {
   }
   for(let j=0;j<Math.floor(w/.62);j++) {
     const u=-U+.36+j*.62;
-    block(u,H-.25,V+.28,.1,.16,.62,deal);
-    block(u,-.33,-V-.01,.06,H+.28,.067,tint(plank,.8+.32*rng()));
+    // Only the cut end and underside project beyond the lintel.
+    const end=(t,h,v)=>p(u+t,H+h,V+v);
+    quad(end(-.05,-.25,.59),end(.05,-.25,.59),end(.05,-.09,.59),end(-.05,-.09,.59),deal);
+    quad(end(-.05,-.25,.59),end(.05,-.25,.59),end(.05,-.25,0),end(-.05,-.25,0),oak);
+    const v=-V-.044;
+    quad(p(u-.03,-.33,v),p(u+.03,-.33,v),p(u+.03,H-.05,v),p(u-.03,H-.05,v),tint(plank,.8+.32*rng()));
   }
   const ridge=w-(fold?1.4:grain?3.1:2.26);
   roof(0,H,0,w+1.39,d+1.4,R,ridge,.14,fold?0x8f7348:grain?0x79503a:0x665241,false,fold?53:42);
   surface(52);
   block(0,H+R-.05,0,ridge+.32,.17,.28,oak);
-  if(fold) {
+  if(kind==='saw') sawBay({p,block});
+  else if(kind==='press') orchardBay({p,block});
+  else if(fold) {
     // Continuous hay manger against the dry rear wall.
     for(const s of [-1,1]) {
       const u=s*w/3;
@@ -379,12 +393,19 @@ function dependency({lot:[x,z,w,d,a],kind}) {
   surface(0);
   register(p(0,H/2,0),U+2,()=>{
     surface(52);
+    for(let j=0;j<Math.floor(w/.62);j++) {
+      const u=-U+.36+j*.62;
+      for(const s of [-1,1]) {
+        const a=u+.05*s,b=u+.03*s;
+        quad(p(a,H-.25,V),p(a,H-.25,V+.59),p(a,H-.09,V+.59),p(a,H-.09,V),deal);
+        quad(p(b,-.33,-V),p(b,-.33,-V-.044),p(b,H-.05,-V-.044),p(b,H-.05,-V),oak);
+      }
+    }
     for(let k=-3;k<=3;k+=2) block(k*(U-.12)/3,H-.14,V+.42,.14,.091,.19,deal);
     for(const s of [-1,1]) {
       for(let j=.11;j<d;j+=.247)
         block(s*(U+.012),-.3,j-V,.031,H+.21,.036,tint(oak,.96+.19*Math.sin(j*46)));
-      if(s===1) for(let k=-3;k<=3;k+=2)
-        block(k*(U-.12)/3,H-.14,V+.42,.14,.091,.19,deal);
+
     }
     surface(0);
   });
@@ -409,7 +430,7 @@ function hayBarrack([x,z,w],i) {
   surface(53);
   for(let j=0;j<6;j++) {
     const r=1.91+.12*Math.sin(j*.78+i);
-    ring(x,y+.59+j*(h-.62)/6,z,r,(h-.62)/6+.037,r+.07,tint(c,.85+j*.027),12);
+    ring(x,y+.59+j*(h-.62)/6,z,r,(h-.62)/6+.037,r+.07,tint(c,.85+j*.027),12,1,j===5);
   }
   roof(0,h+.06,0,w+.36,w+.36,1.99,.36,.28,0x937346,false,53);
   surface(52);
@@ -436,16 +457,22 @@ function hayBarrack([x,z,w],i) {
 // The orchard pales and field boundaries follow each local fall. Breaks
 // between runs leave room for a wagon and the turning head of the plough.
 function fieldMargins() {
-  const rng=randomStream(85132);
+  const rng=randomStream(85132),posts=new Set();
   for(const [x,z,a,b] of slopeRails) {
     const L=Math.hypot(a-x,b-z),n=Math.ceil(L/2.83),c=(a-x)/L,s=(b-z)/L;
-    const garden=x<500||x>1200;
+    const garden=(x<500&&z<0)||x>1200||z>820;
     let prev;
     for(let i=0;i<=n;i++) {
       const u=x+(a-x)*i/n,v=z+(b-z)*i/n,y=terrain(u,v);
       const at=(h,t=0)=>[u-s*t,y+h,v+c*t];
       surface(52);
-      box(u,y-.33,v,.13,1.49+rng()*.19,.14,tint(wood,.87+rng()*.26));
+      // At a change of direction the two rails share a single post.
+      const height=1.49+rng()*.19,colour=tint(wood,.87+rng()*.26);
+      const key=u+','+v;
+      if(!posts.has(key)) {
+        posts.add(key);
+        box(u,y-.33,v,.13,height,.14,colour);
+      }
       if(prev) {
         for(const h of [.39,.91]) {
           for(const t of [-.04,.04]) quad(prev(h,t),at(h,t),at(h+.106,t),prev(h+.106,t),0x89633f);
@@ -453,7 +480,8 @@ function fieldMargins() {
         }
         if(garden) for(let j=1;j<=6;j++) {
           const A=u-c*L*j/(7*n),B=v-s*L*j/(7*n),H=terrain(A,B);
-          box(A,H+.09,B,.146,.91+rng()*.21,.045,0x997456,Math.atan2(s,c));
+          const at=(t,h)=>[A+c*t,H+h,B+s*t],top=1+rng()*.21;
+          quad(at(-.073,.09),at(.073,.09),at(.073,top),at(-.073,top),0x997456);
         }
       }
       prev=at;
@@ -465,6 +493,93 @@ function fieldMargins() {
         else sward(X,h,Z,.19+.24*rng());
       }
     }
+  }
+  surface(0);
+}
+// The saw bay has a clear central gangway, with dressed boards on
+// stickers opposite a pair of trestles and a beam under the frame saw.
+function sawBay({p,block}) {
+  const oak=0x67442b,deal=0xbc905b;
+  surface(52);
+  for(const z of [-1.92,1.29]) {
+    for(const s of [-1,1]) {
+      const at=(u,h,v)=>p(-5+s*u,h,z+v);
+      for(const v of [-.078,.078])
+        quad(at(.86,-.02,v),at(.65,-.02,v),at(.22,1.04,v),at(.43,1.04,v),oak);
+      quad(at(.86,-.02,-.078),at(.86,-.02,.078),at(.43,1.04,.078),at(.43,1.04,-.078),deal);
+    }
+    block(-5,.98,z,2.18,.16,.24,oak);
+    block(-5,.39,z,1.48,.11,.12,deal);
+  }
+  block(-5,1.14,-.39,.49,.39,5.28,deal);
+  for(const s of [-1,1]) block(-5+s*.78,1.53,.25,.08,1.19,.08,oak);
+  block(-5,2.58,.25,1.64,.09,.09,oak);
+  block(-5,1.73,.25,1.63,.085,.085,oak);
+  surface(0);
+  block(-5,1.53,.25,1.56,.068,.018,iron);
+  surface(52);
+  for(let j=0;j<8;j++) {
+    const y=.08+j*.22;
+    for(const z of [-2.46,1.86]) block(5,y-.09,z,2.72,.102,.13,oak);
+    block(5,y,-.29,2.6,.142,5.76+.18*Math.cos(j),tint(deal,.82+.17*Math.sin(j*4)));
+  }
+  register(p(-5,1.2,0),3.9,()=>{
+    surface(0);
+    for(let j=0;j<35;j++) {
+      const a=-5.7+j*.04;
+      tri(p(a,1.532,.26),p(a+.037,1.532,.26),p(a+.027,1.505,.26),iron);
+      const u=-4.3+.51*Math.sin(j),v=1.15+Math.cos(5*j);
+      tri(p(u,.017,v),p(u+.13,.024,v),p(u+.04,.047,v+.05),deal);
+    }
+  });
+}
+
+// Hand press and slatted picking crates beside the fruit trees.
+function orchardBay({p,block}) {
+  const oak=0x705035,deal=0xb88c55;
+  surface(52);
+  for(const s of [-1,1]) {
+    block(-4.2+s*1.08,-.15,0,.22,2.96,.35,oak);
+    block(-4.2+s*.71,-.1,0,.18,.76,1.65,oak);
+  }
+  block(-4.2,2.58,0,2.86,.29,.4,oak);
+  block(-4.2,.64,0,2.34,.13,1.79,deal);
+  block(-4.2,.66,1.16,.19,.084,.63,oak);
+  for(let j=0;j<24;j++) {
+    const t=j*TAU/24;
+    box(...p(-4.2+.74*Math.cos(t),.77,.74*Math.sin(t)),.082,.94,.166,j%2?deal:oak,t);
+  }
+  surface(0);
+  for(const h of [.86,1.49]) ring(...p(-4.2,h,0),.794,.063,.794,iron,24,1,false);
+  ring(...p(-4.2,1.59,0),.68,.1,.68,oak,18);
+  ring(...p(-4.2,1.69,0),.108,1.71,.108,iron,10);
+  block(-4.2,2.16,0,1.84,.084,.084,deal);
+  ring(...p(-4.2,-.04,1.43),.22,.54,.31,oak,12);
+  ring(...p(-4.2,.5,1.43),.276,.015,.276,0x433328,12);
+  surface(52);
+  for(const u of [3.33,4.89]) for(let k=0;k<(u<4?3:2);k++) {
+    const h=.52*k;
+    block(u,h,-.29,1.38,.064,1.02,oak);
+    for(const s of [-1,1]) {
+      block(u+s*.64,h,-.29,.086,.52,.93,oak);
+      for(let j=0;j<3;j++) block(u,h+.068+j*.163,-.29+s*.49,1.38,.12,.054,deal);
+    }
+  }
+  register(p(-4.2,2,0),2,()=>{
+    surface(0);
+    for(let i=0;i<19;i++) ring(...p(-4.2,1.75+i*.085,0),.13,.031,.13,0x857963,9,1,false);
+  });
+}
+
+function bereznicaCountry() {
+  for(const shed of bereznicaSheds) dependency(shed);
+  bereznicaHay.forEach((lot,i)=>hayBarrack(lot,i+1));
+  for(const [x,z] of bereznicaLogs) logs(x,terrain(x,z),z);
+  for(const [x,z] of bereznicaSeats) {
+    const y=terrain(x,z);
+    surface(52);
+    for(const s of [-1,1]) box(x+s*.87,y-.36,z,.18,.84,.52,wood);
+    box(x,y+.48,z,2.4,.11,.53,0x956947);
   }
   surface(0);
 }
