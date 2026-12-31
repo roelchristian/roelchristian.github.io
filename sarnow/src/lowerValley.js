@@ -1,3 +1,5 @@
+import {townDetail} from './drohobycz.js';
+import {stationDetail} from './station.js';
 import {liszniaDetail} from './lisznia.js';
 import {localMesh,box,hip,ring,surface,tri,tint,randomStream,windSurface} from './mesh.js';
 import {inscription} from './lettering.js';
@@ -68,13 +70,18 @@ export function buildLowerValley(){
 // A moving window of seed heads, stones, rushes and grasses. The permanent
 // terrain and every solid object remain available on the first frame.
 function verge(i,dense){
-  if(dense&&i>=51) liszniaDetail(i);
+  if(dense){
+    if(i>=51&&i<=104)liszniaDetail(i);
+    if(i>=103&&i<=132)townDetail(i);
+    if(i>=131&&i<=137)stationDetail(i);
+  }
   const rng=randomStream(35037+i);
   for(let n=0;n<(dense?900:350);n++){
     const z=-(i+rng())*96,s=rng()<.5?-1:1;
     if(Math.abs(z+6320)<115||Math.abs(z+9600)<50||Math.abs(z+8970)<12||Math.abs(z+3800)<18 || Math.abs(z+4500)<5) continue;
     const wet=rng()<.26, u=roadX(z), slope=Math.hypot(1,(roadX(z-1)-roadX(z+1))/2);
     const x=wet?riverX(z)+s*(5+6*rng()):u+s*(4.1*slope+6*rng()**2);
+    if(z<-10000&&!wet)continue;
     if(Math.abs(x-u)<4*slope || Math.abs(x-riverX(z))<4) continue;
     const y=terrain(x,z)-.064,h=(wet?.89:.46)*rng()+.19;
     if(!wet&&rng()<.04){
@@ -98,7 +105,7 @@ export function lowerRenderer(gl,upload,draw){
   return (camera,visible)=>{
     if(camera.z>=-3120 && !cache.size) return false;
     const {x,z,detailed}=camera, i=Math.floor(-z/96);
-    const active=z<-3120 && z>-10250;
+    const active=z<-3120 && z>-13600;
     const desired=new Set();
     let made=false,pending=false;
     function patch(key,build){
@@ -113,14 +120,13 @@ export function lowerRenderer(gl,upload,draw){
     if(active && detailed && Math.hypot(x+50,z+4500)<230)
       patch('church',()=>buildMonastery(null,monasteryLevel,true));
     if(active) for(const j of [i,i-1,i+1,i-2,i+2]){
-      if(j<33||j>106)continue;
+      if(j<33||j>141)continue;
       const n=-(j+1)*96;
       const a=roadX(n),b=riverX(n);
-      if(!visible({l:Math.min(a,b)-250,r:Math.max(a,b)+250,n:n-24,f:n+120,b:-95,t:50})) continue;
+      if(!visible({l:Math.min(a,b)-310,r:Math.max(a,b)+310,n:n-90,f:n+186,b:-95,t:65})) continue;
       patch(j+(detailed?'D':'B'),()=>verge(j,detailed));
     }
-    // Five 96 m cells, at most 900 clumps of four blades or ten stone
-    // triangles each, plus the single nearby church ornament layer.
+    // At most five roadside cells and one nearby church ornament layer.
     for(const key of cache.keys()) if(!desired.has(key)) release(key);
     return pending;
   };

@@ -90,7 +90,7 @@ function contour(points) {
 }
 const verge=contour(treeLine),rim=contour(boundary);
 // Beyond the old timber line the valley is open on both banks.
-export const eastLimit=10250, southLimit=5200;
+export const eastLimit=13600, southLimit=5400;
 function extension(x,z) {
   const axis=z< -4500?roadX(z)+65*Math.max(0,(z+4700)/200):90;
   return Math.min(900-Math.abs(x-axis),z+eastLimit,-z-2190);

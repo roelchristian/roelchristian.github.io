@@ -12,8 +12,9 @@ for(const [i,v] of views.entries()) {
 assert.deepEqual(matches('  cHaPeL '),[9,views.findIndex(v=>v.label==='Sarnowski chapel')]);
 assert.deepEqual(matches('mill'),[14,18,19,views.findIndex(v=>v.slug==='timber-yard')]);
 assert.deepEqual(matches('Greek Catholic'),[23]);
-for(const name of ['Roman Catholic','Latin Catholic church','parish church','Kościół','kosciol'])
+for(const name of ['Roman Catholic','Latin Catholic church','parish church'])
   assert.deepEqual(matches(name),matches('Latin church'));
+for(const name of ['Kościół','kosciol']) assert.deepEqual(matches(name),[22,views.findIndex(v=>v.slug==='drohobycz-church')]);
 assert.deepEqual(matches('no such place'),[]);
 // Leave space for the arrow beside the current destination.
 assert.ok(labelBox(120,110,80,30,320,270,[[110,100,130,120]],16));

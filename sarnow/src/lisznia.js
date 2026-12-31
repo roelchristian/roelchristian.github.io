@@ -206,16 +206,6 @@ function industry(rng){
     }
     box(x,y+30,z,2.44,1.33,2.44,oak);
   }
-  for(let i=0;i<99;i++){
-    const x=4090+rng()*630,z=-10320-rng()*362,y=terrain(x,z),h=10+rng()*9;
-    surface(30);
-    box(x,y-8,z,21,h+8,19,0xb69e82);
-    hip(x,y+h,z,22,20,6,11,.1,i%3?slate:brick);
-    if(i%23===0){
-      box(x,y+h,z,8,23,8,cream);
-      hip(x,y+h+23,z,10,10,18,.23,.23,slate);
-    }
-  }
 }
 export function buildLisznia(){
   const rng=randomStream(189591);

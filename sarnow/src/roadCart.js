@@ -1,12 +1,12 @@
 // A smallholder bound for the village. Keep to the left on the public road.
 // Use elapsed seconds instead of the time-lapse multiplier for the traffic.
-import {carriageLength,carriagePoint,journeyLength} from './carriage.js';
+import {carriageLength,carriagePoint,journeyLength,stages} from './carriage.js';
 import {carriageView,strap} from './carriageView.js';
 import {ground} from './estate.js';
 import {horse} from './studRooms.js';
 import {box,ring,quad,randomStream,surface} from './mesh.js';
 
-export function buildCart() {
+export function buildCart(luggage=false) {
   const oak=0x8f603b,ash=0xbe955d,iron=0x342f27,cloth=0x483e35;
   const P=(x,y,z)=>[x,y-.07,z+2.35];
   horse({P,motion:i=>surface(i+1)},1,true,randomStream(371));
@@ -37,6 +37,19 @@ export function buildCart() {
   ring(0,1.57,.34,.106,.24,.12,0xb98b62);
   ring(0,1.76,.33,.214,.032,.211,iron);
   ring(0,1.79,.33,.127,.106,.102,iron);
+  if(luggage){
+    // Baggage from the morning train. Fit leather trunks between the rails.
+    for(const [z,y,w,h,col] of [[-1.2,.71,1.08,.57,0x583527],[-.45,.71,.91,.47,0x374339],[-1.2,1.28,.87,.31,0x936444]]){
+      box(0,y,z,w,h,.65,col);
+      box(0,y+h-.088,z,w+.015,.035,.67,iron);
+      for(const s of [-1,1]){
+        box(s*w*.32,y,z,.059,h+.01,.665,0x332821);
+        box(s*w*.5,y+h*.52,z,.038,.052,.23,0xc79c56);
+      }
+    }
+    surface(0);
+    return;
+  }
   for(const x of [-.3,.3]) {
     ring(x,.7,-1.25,.196,.51,.19,0x74746b);
     ring(x,1.21,-1.25,.19,.065,.11,0xa5a69c);
@@ -69,10 +82,27 @@ export function buildRider(){
   }
   surface(0);
 }
-// Share two immutable meshes across the route. Turn back only off camera.
+// Flare the two traffic lanes into a half-circle at the station so
+// horses wheel clear of the footpath and never reverse on the spot.
+const turnStart=journeyLength-8,radius=4.5,arc=Math.PI*radius;
+const innStart=stages[3]-35,leg=turnStart-innStart;
+const turns=[carriagePoint(turnStart,1),carriagePoint(innStart,-1)];
+export function forecourtPose(distance,atInn=false){
+  const centre=turns[atInn?1:0];
+  const heading=centre.heading+distance/radius;
+  return {heading,x:centre.x-radius*Math.cos(heading),z:centre.z-radius*Math.sin(heading)};
+}
+const models=[buildCart,buildRider,()=>buildCart(true)];
 export function roadCart(gl,program,commands) {
   const traffic=[carriageLength-830,5980,6960,8030,8250,9150,9830,10330,10750,11200,11690,12015]
-    .map((s,i)=>({s,dir:i%2?1:-1,rider:i%3===1,offset:2.16,pose:null}));
+    .map((s,i)=>({s,dir:i%2?1:-1,model:i%3===1?1:0,offset:2.16,pose:null}));
+  // A local service keeps circulating between the posting inn and station.
+  // Equally paced carts and riders remain separated even over long visits.
+  const loop=2*(leg+arc);
+  for(let i=0;i<18;i++){
+    const distance=i*loop/18+94;
+    traffic.push({distance,model:[2,1,0,1,2,0][i%6],offset:2.16,pose:null});
+  }
   const draw=[];
   let previous=0,visible=false;
   return {
@@ -83,10 +113,20 @@ export function roadCart(gl,program,commands) {
       visible=false;
       if(minutes<330||minutes>1190||still)return was;
       for(const t of traffic){
-        const end=t.s>=journeyLength-5&&t.dir>0||t.s<=990&&t.dir<0;
-        if(end){
-          if(!t.pose)t.dir*=-1;
-        }else t.s+=t.dir*dt*(t.rider?4.6:2.75);
+        let turning=false,intoTurn=0;
+        if(t.distance!==undefined){
+          t.distance=(t.distance+dt*3.4)%loop;
+          if(camera.z> -9340){t.pose=null;continue;}
+          t.dir=t.distance<leg+arc?1:-1;
+          intoTurn=t.distance%(leg+arc)-leg;
+          turning=intoTurn>=0;
+          t.s=(t.dir===1?turnStart:innStart)+t.dir*Math.min(0,intoTurn);
+        }else{
+          const end=t.s>=stages[3]-5&&t.dir>0||t.s<=990&&t.dir<0;
+          if(end){
+            if(!t.pose)t.dir*=-1;
+          }else t.s+=t.dir*dt*(t.model===1?4.6:2.75);
+        }
         t.pose=null;
         if(camera.z> -50||camera.inPalace||camera.service||camera.inChurch)continue;
         const road=carriagePoint(t.s,t.dir),dx=camera.x-road.x,dz=camera.z-road.z;
@@ -95,12 +135,15 @@ export function roadCart(gl,program,commands) {
         const ahead=dx*Math.sin(road.heading)-dz*Math.cos(road.heading);
         const avoid=across>.95&&across<3.6&&ahead> -4&&ahead<21;
         t.offset+=Math.max(-dt*2.65,Math.min(dt*2.65,(avoid?-.95:2.16)-t.offset));
-        const pose=t.pose=cartPose(t.s,t.dir,t.offset);
+        const blend=t.distance===undefined?0:Math.max(0,1-Math.min(turnStart-t.s,t.s-innStart)/19);
+        const offset=t.offset+(radius-t.offset)*blend*blend*(3-2*blend);
+        const pose=t.pose=turning?forecourtPose(intoTurn,t.dir===-1):cartPose(t.s,t.dir,offset);
         const {x,z,heading}=pose;
         pose.y=ground(x,z);
         pose.slope=(ground(x+3*Math.sin(heading),z-3*Math.cos(heading))-pose.y)/3;
-        pose.phase=(t.s*t.dir*2.17)%(2*Math.PI);
-        pose.wheel=(t.s*t.dir/.57)%(2*Math.PI);
+        const travel=t.distance??t.s*t.dir;
+        pose.phase=(travel*2.17)%(2*Math.PI);
+        pose.wheel=(travel/.57)%(2*Math.PI);
         pose.bob=0;
         visible=true;
       }
@@ -108,10 +151,9 @@ export function roadCart(gl,program,commands) {
     },
     draw(camera,fx,fy,lighting){
       if(!visible)return;
-      for(const t of traffic)if(t.pose){
-        const k=Number(t.rider);
-        draw[k]??=carriageView(gl,program,commands,k?buildRider:buildCart);
-        draw[k](camera,fx,fy,lighting,t.pose);
+      for(const {pose,model} of traffic)if(pose){
+        draw[model]??=carriageView(gl,program,commands,models[model]);
+        draw[model](camera,fx,fy,lighting,pose);
       }
     }
   };

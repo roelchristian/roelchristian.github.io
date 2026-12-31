@@ -13,7 +13,7 @@ import {toEdge} from '../src/forestPlan.js';
 import {lowerRenderer} from '../src/lowerValley.js';
 
 test('Road, traffic lanes, doorways and wayfinding',()=>{
-  assert.deepEqual(stages.map(Math.round),[0,5547,8144,12082]);
+  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5547,8144,12082]);
   for(const dir of [-1,1]){
     for(let s=stages[1];s<=stages[3];s+=.9)for(const offset of [0,2.16]){
       const {x,z}=cartPose(s,dir,offset);
@@ -48,7 +48,7 @@ test('Onward and return carriages at both intermediate stops',t=>{
   for(const [i,b] of [[2,onward],[3,onward],[2,back],[1,back]]){
     trip.step(.1,false,false,false);
     assert.equal(panel.hidden,false);
-    assert.equal(onward.hidden,camera.z===-9600);
+    assert.equal(onward.hidden,false);
     b.onclick();
     assert.equal(camera.carriage.target,stages[i]);
     for(let n=0;camera.carriage&&n<12000;n++)trip.step(.1,false,false,false);

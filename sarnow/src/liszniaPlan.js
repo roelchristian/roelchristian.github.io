@@ -94,12 +94,12 @@ for(const e of [8790,8970,9380]){
   yards.push([x,-e]);site('mill',x+27,-e,17,38,6.25);
   for(let k=0;k<6;k++) solid(x-9+(k%3)*8,-e+(k<3?13:-13),5.2,16);
 }
-for(let e=5200;e<10190;e+=42){
+for(let e=5200;e<10000;e+=42){
   const z=-e,x=roadX(z)-13*Math.hypot(1,(roadX(z-1)-roadX(z+1))/2);
   if(eastBlocked(x,z,true)||sideRoads.some(([p])=>Math.abs(p[0][1]-z)<6))continue;
   telegraph.push([x,z]);solid(x,z,.31,.31);
 }
-for(let e=5070;e<10200;e+=6+random()*9){
+for(let e=5070;e<10000;e+=6+random()*9){
   for(const s of [-1,1]){
     const z=-e+random()*3,byWater=random()<.26;
     const x=byWater?riverX(z)+s*(13+random()*11):roadX(z)+s*(16+random()**2*160);

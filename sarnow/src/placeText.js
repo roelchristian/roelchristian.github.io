@@ -1,6 +1,12 @@
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
 export const placeText={
+  'Drohobycz':['Drohobycz','Drohobycz'],
+  'St Bartholomew':['Kościół św. Bartłomieja','St. Bartholomäus'],
+  'Great Synagogue':['Wielka Synagoga','Große Synagoge'],
+  'Drohobycz station':['Dworzec w Drohobyczu','Bahnhof Drohobycz'],
+  'Ticket hall':['Hala kasowa','Schalterhalle'],
+  'Railway platform':['Peron','Bahnsteig'],
   'Lisznia':['Lisznia','Lisznia'],
   'Lisznia parish':['Cerkiew w Liszni','Pfarrkirche von Lisznia'],
   'Timber yard':['Skład drewna','Holzplatz'],

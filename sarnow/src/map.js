@@ -1,3 +1,5 @@
+import {townViews,townLots,townRoads} from './drohobyczPlan.js';
+import {stationViews,stationLots,stationRoads,stationTrees} from './stationPlan.js';
 import {premises,sideRoads,eastViews,gravesEast} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
 import {eastLimit,southLimit} from './forestPlan.js';
@@ -71,7 +73,7 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews].map(v=>views.indexOf(v));
+const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews].map(v=>views.indexOf(v));
 export const areas={
   valley:{x:(southLimit-valleyLimit)/2,z:(valleyLimit-eastLimit)/2,width:valleyLimit+eastLimit+200,height:southLimit+valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
@@ -101,6 +103,8 @@ export function visibleViews(centre,width,height) {
 }
 
 export function areaTitle({x,z},span,index) {
+  if(z<-12650 && span<3800) return 'Drohobycz station';
+  if(z<-10000 && span<3800) return 'Drohobycz';
   if(z<-9150 && span<3800) return 'Drohobycz outskirts';
   if(z<-5780 && z>-6950 && span<3800) return 'Lisznia';
   if(z<-4800 && span<3800) return 'Drohobycz road';
@@ -143,7 +147,7 @@ export function nearest(point) {
   }
   return best;
 }
-const region=i=>outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
+const region=i=>views[i]?.z<-10000?'Drohobycz':outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
 const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
 export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
@@ -584,6 +588,19 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
         rect(x-a/2,z-d/2,a,d,kind==='church'?roof:house);
       }
       for(const [path,width] of sideRoads) line(path,gravel,Math.max(.8,width*scale));
+      if(centre.z-w/(2*scale)<-9900){
+        const station=centre.z-w/(2*scale)<-12650;
+        for(const lots of station?[townLots,stationLots]:[townLots]) for(const {x,z,w:a,d,kind} of lots){
+          if(Math.abs(x-centre.x)*scale>h/2+40||Math.abs(z-centre.z)*scale>w/2+40)continue;
+          rect(x-a/2,z-d/2,a,d,['hall','church','synagogue'].includes(kind)?roof:house);
+        }
+        for(const routes of [townRoads,stationRoads]) for(const [path,width] of routes)
+          line(path,gravel,Math.max(.8,width*scale));
+        if(station){
+          for(const e of [12954.5,12960,12966])line([[3622,-e],[4418,-e]],wall,Math.max(.75,scale));
+          if(scale>.18)for(const [x,z] of stationTrees)ellipse(x,z,3,3,wood,wood,.4);
+        }
+      }
       if(scale>.3) for(const [x,z] of gravesEast) rect(x-.35,z-1,.7,2,stone);
     }
     line(regionStream,water,Math.max(1.4,7*scale));

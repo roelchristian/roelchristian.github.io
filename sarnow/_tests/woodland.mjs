@@ -130,12 +130,14 @@ for(const [index,[line]] of forestRoads.entries()) {
   else assert.ok(toEdge(...line.at(-1))>0 && toEdge(...line.at(-1))<5);
   const [x,z]=line[1],[u,v]=line[2];
   const cam={x,z,yaw:Math.atan2(u-x,z-v),y:0},motion={};
-  for(let i=0;i<(index===1?6500:830) && toEdge(cam.x,cam.z)>returnDistance;i++) {
+  // The eastern road now terminates at the station, inside the boundary.
+  const arrived=()=>index===1?Math.hypot(cam.x-4020,cam.z+12900)<4:toEdge(cam.x,cam.z)<=returnDistance;
+  for(let i=0;i<(index===1?10500:830) && !arrived();i++) {
     travel(cam,.1,{mounted:true,f:1,galloping:true,followRoads:true,still:true},motion);
     passed.add(nearby(cam.x,cam.z,16));
   }
   assert.ok(passed.has(finds[index]),'Road following missed '+finds[index].title);
-  assert.ok(toEdge(cam.x,cam.z)<=returnDistance,'Could not ride to the boundary from '+[x,z]);
+  assert.ok(arrived(),'Could not finish ride from '+[x,z]);
 }
 const restored=discoveries([...book.snapshot(),'unknown',finds[0].id]);
 const legacy=discoveries(['bell','dial','glass','hive','urn','key']);

@@ -1,3 +1,5 @@
+import {townRoads} from './drohobyczPlan.js';
+import {stationRoads} from './stationPlan.js';
 import {sideRoads} from './liszniaPlan.js';
 import {regionRoutes} from './regionPlan.js';
 // Plan only the leg on the visitor's current floor or means of travel.
@@ -251,7 +253,7 @@ function buildRoads() {
     const x=sign*5.4;
     garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[[[x,51],[sign*37,50]],2]);
   }
-  for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...sideRoads]) {
+  for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...sideRoads,...townRoads,...stationRoads]) {
     let last;
     function append(p) {
       const [x,z]=p,node={id:nodes.length,p,width,points,edges:[]};
@@ -354,6 +356,8 @@ function leg(camera,target) {
   }
   if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
   const ride=!!camera.mounted;
+  if(ride && (target.slug==="ticket-hall" || target.slug==="platform"))
+    return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
   if(island(b)) return {via:'board',points:byRoad(a,[-9,342],ride)};
   if(target.inPalace) {
     const path=byRoad(a,door===front?[0,-29.8]:door===sideDoor?[45,-13.79]:[0,7.2],ride);

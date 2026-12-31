@@ -1,3 +1,4 @@
+import {stationBlocked} from './stationPlan.js';
 import {walkingCamera} from './jozefWalk.js';
 import {carriageControls} from './carriage.js';
 import {hillStops} from './hillWalk.js';
@@ -280,7 +281,8 @@ function go(i) {
 function updateDoor(refresh=false, arrival=null) {
   const {x,z}=camera;
   const garden=!survey && glassRoom(x,z);
-  const footOnly=palaceOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const railway=z<-12650 && stationBlocked(x,z,true);
+  const footOnly=railway||palaceOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -304,7 +306,7 @@ function updateDoor(refresh=false, arrival=null) {
     camera.footOnly=steps;
     if(ride && !survey && !indoors() && !camera.boat && !camera.water) {
       ride.disabled=steps;
-      ride.title=t(garden?'Step outside to ride':footOnly?'Return to the park to ride':steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)');
+      ride.title=t(railway?'Return to the forecourt to ride':garden?'Step outside to ride':footOnly?'Return to the park to ride':steps?'Step down to the churchyard to ride':riding?'Dismount (R)':'Ride a horse (R)');
     }
   }
   bellButton.hidden=!camera.belfry || !!camera.stair;

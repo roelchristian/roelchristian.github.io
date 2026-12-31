@@ -9,7 +9,7 @@ import {lowerFields} from './lowerPlan.js';
 const breaks=[...new Set(lowerFields.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);
 function section(e,seam) {
   const z=-e,road=roadX(z),river=riverX(z),half=halfChannel(z);
-  const far=e>10300;
+  const far=e>13600;
   const line=seam??[];
   if(!seam) {
     const end=3516+Math.max(0,e-4800)*.43;
@@ -17,6 +17,8 @@ function section(e,seam) {
     if(e>=5100 && !far) {
       for(const sign of [-1,1]) for(const d of [330,520,730,1030]) line.push(road+sign*d);
       if(e>6000&&e<6550)line.push(1692,1730,1760,1810,1850,1908);
+      if(e>=10180&&e<=10920)line.push(4225,4295,4380,4465,4535);
+      if(e>=12530&&e<=13310)line.push(3600,3800,4020,4220,4440);
       if(e>9300&&e<9900)line.push(3824,3880,3920,3996);
     }
     line.push(end,road,river);
@@ -78,8 +80,8 @@ function crossing() {
 // Above the bridge the established road atlas already contains the gravel.
 // Beyond its last chord use crowned mesh strips with two worn wheel tracks.
 function lane(e,f) {
-  if(e<3314 || e>=3787 && e<3813) return;
-  const cuts=f>10300?[-3.8,3.8]:[-3.8,-1.04,-.81,.81,1.04,3.8];
+  if(e>=12900 || e<3314 || e>=3787 && e<3813) return;
+  const cuts=[-3.8,-1.04,-.81,.81,1.04,3.8];
   const row=k=>{
     const x=roadX(-k),scale=Math.hypot(1,(roadX(-k-1)-roadX(-k+1))*.5);
     return cuts.map(d=>{
@@ -88,9 +90,10 @@ function lane(e,f) {
     });
   };
   const a=row(e),b=row(f);
-  surface(5);
+  const paved=e>=10000 && e<10700;
+  surface(paved?16:5);
   for(let i=1;i<a.length;i++) {
-    const colour=i%2?i===3?0xbaa57d:0xc3ac86:0x998263;
+    const colour=paved?(i%2?0x998e7d:0x867c6d):i%2?i===3?0xbaa57d:0xc3ac86:0x998263;
     quad(a[i-1],a[i],b[i],b[i-1],colour);
   }
 }
@@ -99,7 +102,7 @@ function lane(e,f) {
 // buffer for every 256 m square, often for only two horizon triangles.
 // Keep those sparse faces in broad bands with exact conservative bounds.
 function panorama(e,a) {
-  for(const end of [10550,11800,12900,13600]) {
+  for(const end of [14500,15800,17500]) {
     const block=localMesh(()=>{
       while(e<end) {
         const f=Math.min(e+180,end),b=section(f);
@@ -126,9 +129,9 @@ function panorama(e,a) {
 export function buildRegion(seam) {
   let a=section(2244,seam);
   const stream=ribbon();
-  for(let e=2244;e<10300;) {
+  for(let e=2244;e<13600;) {
     const step=e>=4700?(e>5800&&e<6800 || e>9200?9:12):Math.abs(e-3800)<105?2:9;
-    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,9540,9600,9660,10300].filter(v=>v>e));
+    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,9540,9600,9660,10000,10400,10550,10700,12650,12770,12900,13090,13600].filter(v=>v>e));
     const b=section(f);
     surface(e<3314?1:38);
     strip(a,b);
@@ -143,5 +146,5 @@ export function buildRegion(seam) {
   const h=monasteryLevel+.045;
   quad([0,h,-4497.4],[22,h,-4497.4],[22,h,-4502.6],[0,h,-4502.6],0xc4af88);
   crossing();
-  panorama(10300,a);
+  panorama(13600,a);
 }

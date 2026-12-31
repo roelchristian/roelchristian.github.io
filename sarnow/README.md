@@ -16,7 +16,13 @@ To ride independently, follow the drive to the village, take the Drohobycz road 
 
 At the monastery (5.55 km from the palace), continue by carriage to [Lisznia](./?view=lisznia), 8.14 km from the court. Each intermediate stop offers a carriage in either direction. The village inn stands opposite the [parish church](./?view=lisznia-parish). Dismount to enter either building or the smithy. Follow the telegraph line past the [timber yard](./?view=timber-yard) to the [posting inn](./?view=posting-inn) on the outskirts of Drohobycz, 12.08 km from the court.
 
-Plate I supplies the regional control points. The elevations between them, local street plan, church, posting yards, oil works and distant townscape are interpretations. The ride ends outside Drohobycz. The alignment continues to the town centre (13.15 km) and station (15.61 km) for a future extension.
+## Drohobycz and the railway
+
+From the posting inn, continue by carriage to the [Rynek](./?view=drohobycz), 13.15 km from the palace. The old town hall faces the market stalls. Side streets lead to [St Bartholomew’s](./?view=drohobycz-church) and the [Great Synagogue](./?view=drohobycz-synagogue). These are exterior views.
+
+Choose **To the station** at the market or follow the road east on horseback to the [forecourt](./?view=station), 15.61 km from the palace. Dismount before the portico. The [ticket hall](./?view=ticket-hall) opens on the waiting room and the [platform](./?view=platform). The locomotive and rolling stock are stationary. Walk back through the hall to take a carriage to the Rynek. Each earlier stage offers a return service.
+
+Plate I supplies the regional control points. The terrain between them, the village and town plans, the railway buildings, traffic and rolling stock are interpretations of the period. The distances follow the modelled road from the court.
 
 ## The upper valley
 

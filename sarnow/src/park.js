@@ -1,3 +1,5 @@
+import {buildTown} from './drohobycz.js';
+import {buildStation} from './station.js';
 import {buildLisznia} from './lisznia.js';
 import {buildPrivies} from './privies.js';
 import {inspectionCovers} from './waterworks.js';
@@ -529,7 +531,7 @@ export function buildPark() {
   buildChurches(planted('lime'));
   buildHouses(villageTree,terrain); buildCivic(villageTree,terrain,frame);
   buildIsland(terrain);
-  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); buildLowerValley(); buildLisznia(); buildMonastery(null,monasteryLevel,false);
+  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); buildLowerValley(); buildLisznia(); buildTown(); buildStation(); buildMonastery(null,monasteryLevel,false);
   buildWayside(terrain);
   buildBurialGround(tree);
   buildHill(tree); buildBelweder();

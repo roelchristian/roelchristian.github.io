@@ -12,6 +12,8 @@ export const tourText={
   'Choose a ground view to ride':['Aby dosiąść konia, wybierz widok z ziemi','Zum Reiten eine Ansicht am Boden wählen'],
   'Go ashore to ride':['Aby dosiąść konia, wysiądź na brzeg','Zum Reiten an Land gehen'],
   'Step outside to ride':['Aby dosiąść konia, wyjdź na zewnątrz','Zum Reiten hinausgehen'],
+  'Dismount at the station':['Zsiądź przed dworcem','Am Bahnhof absteigen'],
+  'Return to the forecourt to ride':['Aby dosiąść konia, wróć na plac przed dworcem','Zum Reiten auf den Bahnhofsvorplatz zurückkehren'],
   'Return to the park to ride':['Aby dosiąść konia, wróć do parku','Zum Reiten in den Park zurückkehren'],
   'Step down to the churchyard to ride':['Aby dosiąść konia, zejdź na plac kościelny','Zum Reiten auf den Kirchhof hinuntergehen'],
   'Return to dry ground to dismount':['Aby zsiąść, wróć na suchy ląd','Zum Absteigen ans Ufer zurückkehren'],

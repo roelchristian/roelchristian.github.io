@@ -59,7 +59,7 @@ function points(stations,fn,interval) {
 export const stationRoad=points(bends,roadX,12);
 // Include the inn in the measured route without changing the survey spline.
 stationRoad.splice(stationRoad.findIndex(([,z])=>z< -9600),0,[roadX(-9600),-9600]);
-export const regionalRoad=stationRoad.filter(([,z])=>z>=-10000);
+export const regionalRoad=stationRoad;
 export const regionRoutes=[[regionalRoad,7.6],[[[0,-4500],[25,-4500]],5.2]];
 const grade=curve([[2244,2.72],[2380,2.6],[2640,-3.6],[2810,-3.2],[3140,-12],
   [3280,-13],[3510,-20],[3600,-21.4],[3775,-28],[3825,-28],[4020,-23.5],
@@ -121,6 +121,20 @@ export function regionHeight(x,z,existingHeight) {
   if(e>9300 && e<9900){
     const edge=Math.max(Math.abs(x-3910)-86,Math.abs(e-9600)-60);
     h=blend(h,grade(9600),1-edge/105);
+  }
+  if(e>9870 && e<12770) {
+    const terrace=fade((e-9870)/130)*fade((12770-e)/120)*fade((175-Math.abs(x-a))/90);
+    h=blend(h,grade(e),terrace);
+  }
+  // A shared bench under the Rynek and another under the railway yard.
+  // Fade into the river terraces well outside the building footprints.
+  if(e>10180 && e<10920){
+    const edge=Math.max(Math.abs(x-4380)-155,Math.abs(e-10550)-150);
+    h=blend(h,-57,1-edge/200);
+  }
+  if(e>12530){
+    const edge=Math.max(Math.abs(x-4020)-420,Math.abs(e-12930)-160);
+    h=blend(h,-62,1-edge/220);
   }
   return existingHeight+(h-existingHeight)*f;
 }
