@@ -24,8 +24,9 @@ import {sapling,spacing} from './woodland.js';
 import {woodView,warningDistance,toEdge} from './valleyPlan.js';
 import {valleyLimit,treeLine,boundary,inWoods,clearCentre} from './forestPlan.js';
 import {woods,meadows,fields,landViews} from './landPlan.js';
-import {outViews} from './outfarmPlan.js';
-import {edgeViews} from './villageEdgesPlan.js';
+import {marketCarts,marketMask} from './market.js';
+import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
+import {edgeViews,crofts,yards,fruitTrees,edgeFences} from './villageEdgesPlan.js';
 import {placeName,indoorMap,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
@@ -171,6 +172,10 @@ export function matches(query) {
   return exact.concat(roomMatches(q),partial);
 }
 
+// Keep the cadastral symbols tied to the same objects as collision and terrain.
+const croftSymbols=new Map(crofts.map(c=>[c.lot,c]));
+const plotLines=[...edgeFences,...outFences];
+const fruitSymbols=[...fruitTrees,...orchardTrees];
 const walk=Array.from({length:48},(_,i)=>{
   const z=85+i*4.9;
   return [-9*fall(174,307,z),z];
@@ -511,6 +516,18 @@ function draw(canvas,camera,viewport,span,cache,building) {
     miniPaper(ctx,canvas,w,h,cache,centre,camera,building);
     ctx.restore();
   }
+  // Carts move with the calendar. They must never enter the cached paper.
+  if(!building && scale>1.1 && Math.hypot(centre.x+680,centre.z+95)<70+Math.hypot(w,h)/scale) {
+    ctx.save();
+    ctx.fillStyle=colours().fence;
+    for(let bits=marketMask;bits;bits&=bits-1) {
+      const [cx,cz,a,b,r]=marketCarts[31-Math.clz32(bits&-bits)];
+      ctx.save();ctx.translate(...point(cx,cz));ctx.rotate(turn+r);
+      ctx.fillRect(-b*scale/2,-a*scale/2,b*scale,a*scale);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   const [x,y]=point(camera.x,camera.z);
   if(!full && !building && span<wideSpan) {
     // Principal destinations win when two sites lie under the same dot.
@@ -642,6 +659,17 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
       ellipse(111+i*6.05,-173-j*6.05,1.9,1.9,hedge,hedge,.35);
   }
   drawWater(ctx,centre,colours(),camera.lakeFrozen,w,h);
+  const here=(x,z,r)=>Math.abs(x-centre.x)<h/(2*scale)+r && Math.abs(z-centre.z)<w/(2*scale)+r;
+  if(scale>=.45) {
+    ctx.save();
+    ctx.fillStyle=gravel;
+    for(const [x,z,a,b,r] of yards) if(here(x,z,a+b)){
+      ctx.beginPath();
+      ctx.ellipse(...point(x,z),b*scale/2,a*scale/2,r,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   drawRoads(ctx,centre,scale);
   if(hillInFrame && scale>.44) {
     const {x,z,yaw}=BELWEDER,c=Math.cos(yaw),s=Math.sin(yaw);
@@ -670,12 +698,24 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     ctx.restore();
   }
   drawBridges(ctx,centre,colours(),w,h);
-  if(detail) for(const [x,z,a,b] of fences) line([[x,z],[a,b]],fence,.8);
-  for(const [x,z,a,b,angle=0] of villageLots) {
+  if(scale>.58) for(const [x,z] of fruitSymbols)
+    if(here(x,z,3)) ellipse(x,z,1.65,1.65,hedge,hedge,.35);
+  if(detail || (!full && scale>.65)) {
+    for(const [x,z,a,b] of detail?fences:plotLines)
+      if(here((x+a)/2,(z+b)/2,Math.abs(x-a)+Math.abs(z-b))) line([[x,z],[a,b]],fence,full?.8:.48);
+  }
+  for(const lot of villageLots) {
+    const [x,z,a,b,angle=0]=lot;
     if((Math.abs(x-centre.x)-a-b)*scale>h/2 || (Math.abs(z-centre.z)-a-b)*scale>w/2) continue;
-    const c=Math.cos(angle),s=Math.sin(angle);
+    const c=Math.cos(angle),s=Math.sin(angle),symbol=croftSymbols.get(lot);
     line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
-      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,house);
+      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,symbol?.shed?stone:house);
+    if(symbol && scale>1.2) {
+      const u=symbol.doorU||0;
+      const edge=t=>[x+c*(u+t)-s*b/2,z+s*(u+t)+c*b/2];
+      const radius=symbol.shed?1.4:.63;
+      line([edge(-radius),edge(radius)],paper,1.55);
+    }
   }
   // At walking scale show the head and foot of each plot. The broad
   // survey keeps the cemetery outline and the existing destination pin.
@@ -1509,7 +1549,7 @@ export function estateMap(camera,go,resetInput,depart) {
     if(plan.open || document.body.classList.contains('hide')) return;
     lastSurvey=survey;
     const {mapSize,mapOrientation='auto'}=document.body.dataset;
-    const key=[mapSize,mapOrientation,camera.mapRevision,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
+    const key=[marketMask,mapSize,mapOrientation,camera.mapRevision,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();

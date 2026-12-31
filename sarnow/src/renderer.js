@@ -1,3 +1,4 @@
+import {marketMask} from './market.js';
 import {skinnedWalker} from './walkerSkin.js';
 import {roadCart} from './roadCart.js';
 import {carriageView} from './carriageView.js';
@@ -459,6 +460,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(u.frostShutdown) gl.uniform1i(u.frostShutdown,season.temp<=0);
     if(u.laundryOut) gl.uniform1i(u.laundryOut,laundryOut(season,light.hour));
     if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
+    if(u.marketMask) gl.uniform1i(u.marketMask,marketMask);
   }
   function cast(x,z,angle,sun,wickets,now,running) {
     // Refresh at intervals during the swing, and exactly at both stops.

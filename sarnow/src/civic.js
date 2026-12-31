@@ -1,3 +1,4 @@
+import {marketCarts} from './market.js';
 import {school,schoolBays,office,doctor,forge,shop,site} from './villageRoomsPlan.js';
 import {inscription} from './lettering.js';
 import {hearth} from './hearths.js';
@@ -17,14 +18,9 @@ const yard=[
   site(618,462,23.8,7.1,.591),site(513,269,7,4.1)
 ];
 const well=site(445.5,496,3.3,3.3), pump=site(599,480,1.9,1.9);
-const carts=[
-  [367,461],[375,460],[382,460],[390,463],[398,465],[405,466],[413,467],
-  [411,479,1.22],[419,484,1.22],
-  [373,507],[381,508],[389,510],[397,512],[410,515],[418,517],[425,519],[435,522],
-  [465,545],[474,548],[484,551],[497,555],[626,510,-.98]
-].map(([u,v,a],i)=>site(u,v,1.8,3.8,a??(.1*Math.sin(i*2)+.13)));
+const yardCart=site(626,510,1.8,3.8,-.98);
 const offset=([x,z,,,a],u,v,w,d)=>[x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a),w,d,a];
-export const civicLots=[inn,school,forge,office,cottage,shop,doctor,well,pump,...yard,...carts];
+export const civicLots=[inn,school,forge,office,cottage,shop,doctor,well,pump,...yard,yardCart];
 for(const side of [-1,1]) {
   civicLots.push(offset(gate,side*3.69,0,2.15,7.5));
   civicLots.push(offset(inn,side*8.6,6.4,4,.6));
@@ -35,6 +31,8 @@ export const civicPaths=[
   // The broad gravel standing on both verges of the high road (V).
   [17,[[368,480],[397,488],[434,502]]],
   [15,[[370,494],[410,506],[456,520],[504,536]]],
+  // The worn strip follows the two shop steps and turns into the school lane.
+  [2.25,[[455,506],[471,504],[484,509],[503,515],[515,520],[534,529]]],
   [9.5,[[598,491],[618,493],[646,504]]],
   [2.5,[[298,468],[301,445]]],[2,[[155,429],[155,418]]],
   [2.3,[[442,308],[457,307],[470,304],[490,307],[497,322],[525,322]]],
@@ -176,22 +174,44 @@ export function buildCivic(tree,terrain,frame) {
     }
     for(const [u,v] of [[562,342],[483,286],[562,506],[733,596],[793,623],[693,505]])
       tree(...village(u,v),6+3*rng(),false,0x657534);
-    for(const [U,V,w,d] of [[777,582,10.8,6.2],[560,278,2.88,10.5]]) {
-      for(let i=-1;i<=1;i++) for(const k of (w>4?[-1,1]:[0])) {
-        const [x,z]=village(U+i*(w+2)*2.06,V+k*9.1);
-        const y=terrain(x,z);
-        box(x,y-.3,z,d,.44,w,0x805e38);
-        for(let j=0;j<5;j++) box(x,y+.15,z+(j-2)*w/5,d-.43,.23,w*.14,tint(0x647334,.83+rng()*.44));
+    // Leave the path from the surgery's garden door to the wicket open.
+    // One side has long rows of roots, the other shorter beds near the fruit wall.
+    // The schoolmaster's narrower strips follow the splay of the fence.
+    for(const [U,V,length,width,rows,turn] of [
+      [753,566,12.2,5.1,5,.028],[756,585,14,4.6,4,-.018],
+      [749,598,8.8,2.5,3,.033],[798,565,9.4,4.3,4,-.026],
+      [801,580,12.5,5.3,5,.012],[793,596,8.7,3.6,3,-.04],
+      [550,273,2.7,8.5,2,.09],[560,280,3.2,10.2,3,.12],[570,282,2.3,8.1,2,.14]
+    ]) {
+      const [x,z]=village(U,V),bed=frame(x,terrain(x,z),z,turn);
+      const pieces=Math.ceil(width/2.2);
+      for(let i=0;i<pieces;i++) {
+        const u=width*((i+.5)/pieces-.5),[a,,b]=bed.p(u,0,0);
+        const y=terrain(a,b)-terrain(x,z);
+        bed.block(u,y-.28,0,width/pieces+.01,.39,length,0x805e38);
+        surface(90);
+        for(let j=0;j<rows;j++) {
+          const v=length*((j+.5)/rows-.5),colour=rows>3?0x6f803b:0x4f6b34;
+          if(rng()<.08) continue;
+          bed.block(u,y+.1,v,width/pieces-.1,.14+rng()*.19,length/rows*(.51+.24*rng()),tint(colour,.86+rng()*.3));
+        }
+        surface(0);
       }
     }
+    for(const [u,v,h] of [[768,599,4.8],[814,596,6.2],[580,302,5.3],[506,348,7.8],
+      [315,406,6.4],[330,422,5.2],[286,396,6],[481,472,5.3],[509,481,6.7]])
+      tree(...village(u,v),h,false,0x667939);
     // Peaches trained flat against the warm face of the leased garden wall.
     for(let j=0;j<7;j++) {
       const [x,z]=village(738+12.65*j,548),y=terrain(x,z);
       box(x,y-.22,z,.14,1.78,.13,timber);
       for(const s of [-1,1]) for(let i=0;i<4;i++) {
         const h=.9+i*.34,v=z+s*(.3+i*.31);
+        surface(90);
         ring(x,y+h-.3,v,.22,.52,.24,tint(0x5a782b,.85+rng()*.35),6,2.4);
+        surface(105);
         ring(x+.24,y+h-.13,v+.14,.078,.14,.07,0xe8a14e,6);
+        surface(0);
       }
     }
   }
@@ -223,6 +243,11 @@ export function buildCivic(tree,terrain,frame) {
   for(const lot of yard.slice(1)) house(lot,terrain,oak,shingle,3.23,1,'barn');
   drawWell(well,terrain,1.65);
   drawWell(pump,terrain,.95);
-  carts.forEach((lot,i)=>cart(lot,terrain,i));
+  cart(yardCart,terrain,21);
+  marketCarts.forEach((lot,i)=>{
+    surface(0,-1-i);
+    cart(lot,terrain,i);
+  });
+  surface(0);
   grounds(tree,terrain);
 }

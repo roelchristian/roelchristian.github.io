@@ -1,3 +1,4 @@
+import {marketMask} from './market.js';
 import {moonlight} from './sky.js';
 import {rosePlantings} from './rose-detail.js';
 import {basinLight} from './fountain.js';
@@ -442,6 +443,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             (kind>=118 && kind<=120 && !harvestVisible(kind,weather.day)) ||
             (kind===246 && (weather.day<82 || weather.day>127)) ||
             (kind===249 && (weather.day<134 || weather.day>155)) ||
+            (kind===105 && (weather.day<126 || weather.day>220)) ||
             (kind===90 && (weather.day<123 || weather.day>285)) ||
             (kind>=70&&kind<80&&weather.cycle[0]<(kind-69.5)*.1) ||
             (kind===33 && (weather.day<151||weather.day>282)) ||
@@ -462,6 +464,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(age>launch/4.905) continue;
           }
           const tag=normals[a+15];
+          if(!inside && kind===0 && tag<0 && tag>=-21 && !(marketMask & (1<<(-1-tag)))) continue;
           let sprayX=0,sprayY=0,sprayZ=0;
           if(!inside && kind===21 && tag>0) {
             if(distance>38) continue;

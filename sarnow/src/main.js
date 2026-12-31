@@ -1,3 +1,4 @@
+import {setMarketDay} from './market.js';
 import {stationBlocked} from './stationPlan.js';
 import {walkingCamera} from './jozefWalk.js';
 import {travelModes} from './travelModes.js';
@@ -1094,7 +1095,10 @@ async function openTour(recovery,webgl,progress,recover) {
       return;
     }
     const minutes=clock.tick(camera.carriage && (modes.open() || journal.open)?0:camera.carriage?.rate);
-    if(sunDay!==clock.day) daylightHours=sunPath(sunDay=clock.day);
+    if(sunDay!==clock.day) {
+      daylightHours=sunPath(sunDay=clock.day);
+      setMarketDay(clock.day,camera);
+    }
     camera.mapNight=minutes<daylightHours.rise || minutes>daylightHours.set;
     camera.lakeFrozen=clock.weather.frozen;
     if(camera.boat && camera.lakeFrozen) useBoat(true);

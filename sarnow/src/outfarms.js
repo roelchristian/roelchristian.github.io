@@ -1,4 +1,4 @@
-// Plate II supplies the footprints. The four elevations are reconstructed
+// Plate II supplies the yard centres. The four elevations are reconstructed
 // from the working ranges on the home farm. The timber yards have long
 // boarded sheds, the arable farms a loft with a loading hood over the doors.
 import {terrain} from './estate.js';
@@ -8,7 +8,7 @@ import {farmCraft} from './outCraft.js';
 import {furnishHouse} from './outHouse.js';
 import {furnishStore} from './outStores.js';
 import {register} from './exteriorDetail.js';
-import {farmTurns,rangeAccess,outCentres,outFences,ranges,loads} from './outfarmPlan.js';
+import {farmTurns,rangeAccess,orchardTrees,outFences,ranges,loads} from './outfarmPlan.js';
 
 const wood=0x684b37,stone=0xb6a58e,brick=0xa96043,cream=0xf0dfbf,iron=0x393e3a;
 // From north, then clockwise round the standing for the carts.
@@ -212,12 +212,8 @@ function equipment([x,z,kind,i]) {
 
 export function buildOutfarms(tree) {
   // Small orchard strips behind the west windows, with a gap at the back door.
-  if(tree) for(const [i,[x,z]] of outCentres.entries()) {
-    for(let j=0;j<5+i%3;j++) {
-      const a=x-7+7*j,b=z+60+4*Math.cos(j*1.5+i);
-      tree(a,b,6.7+1.2*Math.sin(j+i),false,j%2?0x657b3a:0x536e35);
-    }
-  }
+  if(tree) for(const [a,b,i,j] of orchardTrees)
+    tree(a,b,6.7+1.2*Math.sin(j+i),false,j%2?0x657b3a:0x536e35);
   for(const r of ranges) range(r);
   for(const load of loads) equipment(load);
   for(const [x,z,u,v] of outFences) {

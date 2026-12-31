@@ -154,6 +154,7 @@ vec3 movePart(int i,vec4 p) {
 }
 #endif
 uniform bool depthOnly, laundryOut;
+uniform highp int marketMask;
 uniform mat4 model; // zero for static world coordinates
 uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
@@ -201,6 +202,13 @@ void main(){
   // Limewashed walls carry the height of their footing in the spare
   // byte. Keep it out of the window-light lookup after decoding.
   if(kind==50.) { pictureUV.x=.5*room-12.;room=0.; }
+  if(kind==0. && room<0. && room>=-21.) {
+    if((marketMask & (1<<int(-1.-room)))==0) {
+      gl_Position=vec4(2.,2.,2.,1.);
+      return;
+    }
+    room=0.;
+  }
   // Decode the plant byte before interpolation. Only the original tile
   // number reaches the fragment shader, including on bare winter limbs.
   float response=0.,bend=0.;

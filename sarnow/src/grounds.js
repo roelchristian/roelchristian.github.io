@@ -3,7 +3,7 @@ import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
 import {parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {valleyRoads} from './valleyPlan.js';
-import {edgeLots,edgeFences,edgeRoads} from './villageEdgesPlan.js';
+import {edgeLots,edgeFences,edgeRoads,yards} from './villageEdgesPlan.js';
 import {landLots,landFences,landRoads} from './landPlan.js';
 import {outLots,outFences,outRoads,outCourts} from './outfarmPlan.js';
 import {islandWalk} from './island.js';
@@ -241,6 +241,37 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   ctx.lineCap=ctx.lineJoin='round';
   ctx.fillStyle='rgb('+finish.carriage+',0,0)';
   for(const [x,z,w,d] of gravelCourts) ctx.fillRect(x-w/2,z-d/2,w,d);
+  // Paint trodden earth directly on sloping courts. Stagger the worn
+  // patches towards the cart turn so grass persists in quiet corners.
+  ctx.fillStyle='#000';
+  for(const [x,z,w,d,a] of yards) {
+    if(Math.max(Math.abs(x-cx),Math.abs(z-cz))>span/2+Math.max(w,d)) continue;
+    const shift=Math.sin(x+z)*w*.17;
+    ctx.globalAlpha=.46;
+    ctx.beginPath();
+    ctx.ellipse(x,z,w*.46,d*.47,a,0,2*Math.PI);
+    ctx.fill();
+    ctx.globalAlpha=.76;
+    ctx.beginPath();
+    ctx.ellipse(x+shift*Math.cos(a),z+shift*Math.sin(a),w*.32,d*.4,a+.19,0,2*Math.PI);
+    ctx.fill();
+  }
+  // Splayed entrances show where the wheels leave the highway. End the
+  // fan before the fork and preserve a narrow verge alongside the drain.
+  ctx.fillStyle='rgb('+finish.village+',0,0)';
+  for(const [points,width] of edgeRoads) {
+    if(width!==2.65) continue;
+    const [[x,z],[a,b]]=points;
+    if(Math.max(Math.abs(x-cx),Math.abs(z-cz))>span/2+10) continue;
+    const u=(a-x)/7,v=(b-z)/7;
+    const q=Math.sin(x+z),splay=2.6+.54*q;
+    ctx.globalAlpha=.64;
+    ctx.beginPath();
+    for(const [along,across] of [[3,-splay],[4.6,-1.7+q*.36],[6,-1.23],[6,1.23],[4.4,2+.27*q],[3,splay+1]])
+      ctx.lineTo(x+u*along-v*across,z+v*along+u*across);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
   for(const route of surfaces) {
     const [points,width]=route;
     ctx.strokeStyle='rgb('+roadMaterial(route)+',0,0)';

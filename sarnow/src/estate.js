@@ -1,3 +1,4 @@
+import {marketBlocked} from './market.js';
 import {townViews,townBlocked} from './drohobyczPlan.js';
 import {stationViews,stationBlocked,trainFloor} from './stationPlan.js';
 import {eastBlocked,eastViews} from './liszniaPlan.js';
@@ -344,7 +345,7 @@ export function canStand(x,z,mounted=false) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
+  if(marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || inBorder(x,z)) return false;

@@ -18,20 +18,48 @@ export const drains=[
   return {x:X,z:Z,u,v,length:end-start,l:Math.min(X,A)-1,r:Math.max(X,A)+1,
     n:Math.min(Z,B)-1,f:Math.max(Z,B)+1};
 });
+// Cut short grips on either side of selected cart entrances. Keep
+// the crossing itself at the road grade, with room for both wheels.
+// These stations are measured from the bend at the start of each reach.
+export const vergeDrains=[];
+for(const [road,station,side,before,after] of [
+  [upperRoad,152,1,10,13],[upperRoad,342,-1,14,8],
+  [lowerRoad,167,1,9,13],[lowerRoad,480,-1,12,10]
+]) {
+  let gate=station,i=1;
+  while(i<road.length) {
+    const [x,z]=road[i-1],[a,b]=road[i],len=Math.hypot(a-x,b-z);
+    if(gate>len) {gate-=len;i++;continue;}
+    const u=(a-x)/len,v=(b-z)/len;
+    for(const sign of [-1,1]) {
+      const t=gate+sign*1.8,X=x+t*u-5.16*v*side,Z=z+t*v+5.16*u*side;
+      const length=sign<0?before:after,A=X+sign*u*length,B=Z+sign*v*length;
+      vergeDrains.push({x:X,z:Z,u:u*sign,v:v*sign,length,
+        l:Math.min(X,A)-1,r:Math.max(X,A)+1,n:Math.min(Z,B)-1,f:Math.max(Z,B)+1});
+    }
+    break;
+  }
+}
+const empty=[];
+function nearby(x,z,r) {
+  if((x> -988-r && x< -795+r && z>250-r && z<465+r) ||
+     (x> -448-r && x< -275+r && z> -852-r && z< -504+r)) return vergeDrains;
+  return x< -485+r && x> -765-r && z<150+r && z> -405-r ? drains:empty;
+}
 export function nearDrain(x,z,r=0) {
-  return x< -485+r && x> -765-r && z<150+r && z> -405-r &&
-    drains.some(d=>x>=d.l-r && x<=d.r+r && z>=d.n-r && z<=d.f+r &&
+  return nearby(x,z,r).some(d=>x>=d.l-r && x<=d.r+r && z>=d.n-r && z<=d.f+r &&
       Math.abs((x-d.x)*d.v-(z-d.z)*d.u)<r+1);
 }
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 export function cut(x,z) {
-  if(x> -485 || x< -765 || z>150 || z< -405) return 0;
-  for(const d of drains) {
+  const candidates=nearby(x,z,0);
+  if(candidates===empty) return 0;
+  for(const d of candidates) {
     if(x<d.l || x>d.r || z<d.n || z>d.f) continue;
     const a=x-d.x,b=z-d.z,t=a*d.u+b*d.v;
     if(t<=0 || t>=d.length) continue;
     const bank=Math.abs(a*d.v-b*d.u+.09*Math.sin(t*.81)+.08*Math.sin(t*.37));
-    const depth=ease((.8-bank)*1.66)*ease(t*.38)*ease((d.length-t)*.38);
+    const depth=ease((.8-bank)*1.66)*ease(t*(candidates===vergeDrains?1.45:.38))*ease((d.length-t)*.38);
     return depth*(.31+.032*Math.cos(t*1.28));
   }
   return 0;
