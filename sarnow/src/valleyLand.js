@@ -10,7 +10,7 @@ import {terrain,trees,views} from './estate.js';
 import {outCentres} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels} from './waterways.js';
-import {landFences,landLots,woods,fields,meadows,park} from './landPlan.js';
+import {landFences,landLots,valleyWoods as woods,valleyFields as fields,ridgeWoods,ridgeFields,meadows,park} from './landPlan.js';
 import {estateTree} from './estateTrees.js';
 import {box,quad,tri,surface,tint,randomStream,TAU} from './mesh.js';
 
@@ -262,4 +262,30 @@ export function buildValleyLand() {
       plant(x+r*Math.cos(a),z+r*Math.sin(a),9+rng()*18,wood);
     }
   }
+  // Sample only at build time. A few clusters of mature beech and oak
+  // define the second crown. In the dry hollows the smaller trees close
+  // up along either bank, leaving breaks near the heads of the gullies.
+  const [crown,west]=ridgeWoods;
+  for(let x=982;x<1250;x+=31) for(let z=-277;z<6;z+=31) {
+    const a=x+30*rng(),b=z+30*rng();
+    if(!inside(crown,a,b) || rng()<.22) continue;
+    plant(a,b,15+12*rng(),8);
+    if(rng()<.45) plant(a+7,b-5,9+10*rng(),8);
+  }
+  for(const [wood,line] of [
+    [crown,[[1020,-175],[1048,-262],[1085,-311],[1110,-360]]],
+    [west,[[1310,110],[1220,180],[1140,245],[1089,244],[1020,275]]]
+  ]) for(let i=1;i<line.length;i++) {
+    const [x,z]=line[i-1],[a,b]=line[i],length=Math.hypot(a-x,b-z);
+    for(let d=4;d<length;d+=6+10*rng()) {
+      const u=x+(a-x)*d/length,v=z+(b-z)*d/length;
+      for(const bank of [-1,1]) {
+        const offset=bank*(3+13*rng())/length;
+        const p=u-(b-z)*offset,q=v+(a-x)*offset;
+        if(inside(wood,p,q) && rng()<.79) plant(p,q,7+11*rng(),8);
+      }
+    }
+  }
+  for(const field of ridgeFields) for(const [x,z] of field)
+    if(rng()<.53) plant(x,z,7+7*rng(),3);
 }

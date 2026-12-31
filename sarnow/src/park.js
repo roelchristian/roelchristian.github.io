@@ -134,6 +134,8 @@ function meadow() {
     if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
         (u> -431 && u< -272 || u> -24 && u<80)) && nearBed(u,v,r)) return 4;
     if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
+    // Keep the narrow graded approach on the lower spur flush with the gravel.
+    if(u>1350 && u<1515 && v> -150 && v<325 && nearBed(u,v,r)) return 4;
     // Subdivide only the coarse cells crossed by the southern forest road.
     if(u>1500 && v>340 && nearBed(u,v,r)) return 6;
     if(v>292 && v<681 && u> -337 && u<367 && Math.abs(rows[j][i][1])<3.1 &&

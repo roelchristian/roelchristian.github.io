@@ -71,7 +71,7 @@ function ease(x) {
 }
 const forwardX=Math.sin(BELWEDER.yaw),forwardZ=-Math.cos(BELWEDER.yaw);
 export function hillHeight(x,z,base) {
-  if(x<270 || x>1610 || z< -915 || z>345) return base;
+  if(x<270 || x>1610 || z< -915 || z>442) return base;
   // A broad saddle runs south to the long fields, branching on either
   // side of the cart track. Leave the river valley and farmyards alone.
   const lobe=(a,b,r,w,slant)=>{
@@ -82,7 +82,7 @@ export function hillHeight(x,z,base) {
   const shoulder=20*lobe(982,-241,620,438,-.09)
     +11*lobe(1080,-555,480,354,.18)+8*lobe(944,34,459,293,-.14);
   base+=shoulder;
-  if(x>1210 || z< -530 || z>200) return base;
+  if(x>1210 || z< -530 || z>200) return spur(x,z,base);
   const dx=x-BELWEDER.x,dz=z-BELWEDER.z;
   const radius=Math.hypot(dx,dz),front=forwardX*dx+forwardZ*dz;
   const t=Math.hypot(dx/(dx<0?412:433),dz/(dz<0?218:466));
@@ -94,6 +94,7 @@ export function hillHeight(x,z,base) {
     h+=6*ease((x-490)/115)*(1-ease((x-618)/100))*ease((z+259)/69)*(1-ease((z+137)/90));
 
   }
+  h=spur(x,z,h);
   const cell=nearby(x,z);
   if(cell) {
     const foot=nearest(cell,x,z,false);
@@ -106,4 +107,39 @@ export function hillHeight(x,z,base) {
     h=apron+(h-apron)*ease((radius-7)/14);
   }
   return h;
+}
+
+// The spur curves round the head of the long fields. All levels are in
+// metres above the lake. Keep the stream bed and farm platforms clear.
+function spur(x,z,h) {
+  if(x<500 || x>1600 || z< -575 || z>442) return h;
+  if(x>820 && z<180) {
+    const a=x-1168,b=z+93-.24*a;
+    const u=a/(a<0?161:258),v=b/(b<0?184:254);
+    const crown=Math.max(0,1-u*u-v*v);
+    h+=35*crown*crown;
+    // The first hollow opens towards the east above the long fields.
+    const d=z+175, g=(x-1014+.54*d)/92;
+    const cut=Math.max(0,1-g*g);
+    h-=cut*cut*(9+4*ease(-d/170))*ease((z+575)/196)*ease((5-z)/155);
+  }
+  if(z<0) return h;
+  const u=(x-1392)/157,v=(z-218+.18*(x-1392))/166;
+  const knoll=Math.max(0,1-u*u-v*v);
+  h+=18*knoll*knoll;
+  // The lower hollow drains north-west, just inside the last rise.
+  if(x>880 && x<1400) {
+    const a=(x-1130)/250,b=(z-226+.54*(x-1130)+.0016*(x-1130)**2)/64;
+    const cut=Math.max(0,1-a*a-b*b);
+    h-=(4.6-1.9*a)*cut*cut*ease(z/65);
+  }
+  // The terminal slope turns back along the near bank of the brook.
+  const t=1400-x;
+  if(t<0 || t>900) return h;
+  const axis=220+142*ease(t/257)-42*ease((t-350)/410)-50*ease((t-725)/200);
+  const dz=(z-axis)/116;
+  if(dz*dz>=1) return h;
+  const level=65-t*(.071-.0000289*t);
+  const mask=ease((442-z)/64)*ease(t/65)*ease((900-t)/95)*ease((1-dz*dz)*1.2);
+  return h+(level-4*dz*dz-h)*mask;
 }

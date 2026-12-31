@@ -148,6 +148,8 @@ export function setGrades(survey,margin) {
   grade(millRoad,2.3,.085,survey,margin);
   grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);
   grade([...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>550))],2.2,.093,survey,margin);
+  // Ease the descent from the cultivated knoll before the brook crossing.
+  grade(southRoad.filter(([x,z])=>x>1350 && z> -130 && z<310),2.2,.092,survey,margin);
   // Beyond the brook the forest road climbs the valley shoulder.
   grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1550)),2.2,.098,survey,margin);
   grade(fieldLane,2,.083,survey,margin);
@@ -183,7 +185,7 @@ export function roadGrade(x,z,h) {
 // The outer meadow normally samples at 24 m. Split only tiles close
 // enough to contain the graded bed or its drainage channel.
 export function nearBed(x,z,r) {
-  const grid=z>930 || x>1500?cells:walks;
+  const grid=z>930 || x>1350?cells:walks;
   const cell=grid.get(key(x,z));
   if(!cell) return false;
   for(const {a,dx,dz,k} of cell) {

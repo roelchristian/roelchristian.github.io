@@ -122,6 +122,7 @@ function lookout(u,v,targetX,targetZ,height) {
 }
 const [stepX,stepZ,stepU,stepV]=along(hillFootpath,114);
 export const hillStops={
+  'south-west-spur':lookout(0,6.1,1156,-108,100),
   'hill-steps':{x:stepX,z:stepZ,yaw:Math.atan2(stepU,-stepV)+.43,pitch:.115},
   'lake-prospect':lookout(-1.82,-2.63,-91,436,4),
   'village-prospect':lookout(2.97,-1.49,-698,-96,6),

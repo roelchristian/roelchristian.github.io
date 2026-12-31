@@ -258,21 +258,23 @@ function context(canvas) {
   return {ctx,w,h};
 }
 
-// Construct each set of contours only when its sheet comes into view.
-// Plate XXIX uses metre intervals. Above the fields, follow the hill in
-// ten-metre steps starting at 410 m above sea level (62 m above the lake).
 // Trace crossings in two triangles per cell, avoiding ambiguous saddles.
-const contours=[];
-function reliefLines(hill=0) {
-  if(contours[hill]) return contours[hill];
-  const [x0,x1,z0,z1,grid,step]=hill?[270,1610,-915,345,10,10]:[-222,258,-393,144,3,1];
-  const path=new Path2D();
-  function section(a,b,c) {
-    const [lo,mid,hi]=[a,b,c].sort((p,q)=>p[2]-q[2]);
-    const cross=(p,q,y,k)=>p[k]+(q[k]-p[k])*(y-p[2])/(q[2]-p[2]);
-    const first=hill?Math.max(62,2+10*(1+Math.floor((lo[2]-2)/10))):Math.floor(lo[2])+1;
+// Plate XXIX keeps its one-metre intervals. The hill sheet starts at
+// 370 m (22 m above the lake), so the shallow western foot is visible.
+let plateContours;
+function reliefLines(x0,x1,z0,z1,grid,step) {
+  const hill=step===10;
+  const paths=hill?[]:[new Path2D()];
+  let band=0;
+  const cross=(p,q,y,k)=>p[k]+(q[k]-p[k])*(y-p[2])/(q[2]-p[2]);
+  function section(lo,mid,hi) {
+    if(lo[2]>mid[2]) [lo,mid]=[mid,lo];
+    if(mid[2]>hi[2]) [mid,hi]=[hi,mid];
+    if(lo[2]>mid[2]) [lo,mid]=[mid,lo];
+    const first=hill?Math.max(22,2+10*(1+Math.floor((lo[2]-2)/10))):Math.floor(lo[2])+1;
     for(let y=first;y<=hi[2];y+=step) {
       const p=mid[2]<y?mid:lo,q=mid[2]<y?hi:mid;
+      const path=paths[band]??=new Path2D();
       path.moveTo(-cross(lo,hi,y,1),cross(lo,hi,y,0));
       path.lineTo(-cross(p,q,y,1),cross(p,q,y,0));
     }
@@ -284,14 +286,34 @@ function reliefLines(hill=0) {
       const i=row.length;
       row.push([x,z,terrain(x,z)]);
       if(i && last) {
+        if(hill) {
+          // Soften the edge of the local survey where open contours continue.
+          const edge=Math.min(x-250,1850-x+grid,z+900,700-z+grid);
+          band=Math.min(3,Math.floor(edge/50));
+        }
         section(row[i-1],row[i],last[i]);
         section(last[i-1],row[i-1],last[i]);
       }
     }
     last=row;
   }
-  contours[hill]=path;
-  return path;
+  return paths;
+}
+// Both maps share at most sixteen 33 × 33 samples of the actual surface.
+// A moving inset only needs the visible tiles, once per session.
+const hillContours=[],surveyFade=[.10,.36,.72,1];
+function drawHillContours(ctx,centre,scale,w,h,full) {
+  const alpha=full?.69:.52;
+  for(let i=0;i<16;i++) {
+    const x=250+400*(i>>2),z=-900+400*(i%4);
+    if(Math.abs(centre.x-x-200)>200+h/(2*scale) ||
+       Math.abs(centre.z-z-200)>200+w/(2*scale)) continue;
+    const paths=hillContours[i]??=reliefLines(x,x+400,z,z+400,12.5,10);
+    for(let j=0;j<paths.length;j++) if(paths[j]) {
+      ctx.globalAlpha=alpha*surveyFade[j];
+      ctx.stroke(paths[j]);
+    }
+  }
 }
 // The map and the small moving plan share the same north-up contours.
 // Sample the same stands as the walk. Fade the symbols in as the
@@ -732,7 +754,7 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
   }
   ctx.fillStyle=paper;ctx.fillRect(-w/2,-h/2,w,h);
   const dark=colours()===palettes.dark;
-  for(const [polys,fill] of [[woods,wood],[fields,dark?'#4b4741':'#efead7'],[meadows,lawn]])
+  for(const [polys,fill] of [[fields,dark?'#4b4741':'#efead7'],[woods,wood],[meadows,lawn]])
     for(const outline of polys) line(outline,fill,.6,fill);
   const country=Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre;
   if(country) {
@@ -795,16 +817,15 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     if(radius*scale<.8) continue;
     ellipse(x,z,radius,radius,wood,wood,.4);
   }
-  const hillInFrame=scale>.15 && Math.abs(centre.x-940)<670+h/(2*scale) &&
-    Math.abs(centre.z+285)<630+w/(2*scale);
+  const hillInFrame=scale>.15 && Math.abs(centre.x-1050)<800+h/(2*scale) &&
+    Math.abs(centre.z+100)<800+w/(2*scale);
   if(hillInFrame && !centre.plate) {
     ctx.save();
     ctx.scale(scale,scale);
     ctx.translate(centre.z,-centre.x);
     ctx.strokeStyle=colours().contour;
-    ctx.globalAlpha=full?.69:.52;
     ctx.lineWidth=(full?.96:.78)/scale;
-    ctx.stroke(reliefLines(1));
+    drawHillContours(ctx,centre,scale,w,h,full);
     ctx.restore();
   }
   if(full && centre.plate) {
@@ -813,7 +834,7 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
     ctx.translate(centre.z,-centre.x);
     ctx.strokeStyle=colours().contour;
     ctx.lineWidth=.82/scale;
-    ctx.stroke(reliefLines());
+    ctx.stroke(plateContours??=reliefLines(-222,258,-393,144,3,1)[0]);
     ctx.restore();
   }
   if(detail) {
