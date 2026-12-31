@@ -26,8 +26,8 @@ for(const s of [-1,1]){
   wall(6.45,s*7.5,9.7,.4);
   wall(18.7,s*7.5,10.6,.4);
   wall(8,s*4.4,.32,6.2);
-  for(const x of [12,19])bench(x,4.95*s,s);
-  for(const x of [-19,14])bench(x,-8.45,-1);
+  for(const x of [10.1,18.7])bench(x,4.95*s,s);
+  bench(s<0?-19:15,-8.45,1);
   for(const x of [6,18,32,52]){
     lamps.push(x*s);solid(x*s,14.5,.46,.46);
   }
@@ -36,7 +36,16 @@ for(const s of [-1,1]){
   }
   columns.push([4.7*s,11.5]);solid(4.7*s,11.5,.34,.34);
 }
-solid(-16,0,16,15);
+// Clear passage beside the ticket desk into the parcels office.
+solid(-8,-.85,.45,13.3);
+solid(-10.98,0,1.03,8.4);
+export const fittings=[
+  [-19,1,5.2,1.42],[-21,-6.51,4,1.4],[-14,-6.51,4,1.4],
+  [-23.28,2,1,6],[15.1,0,2.42,1.17],[5.7,-6.41,2.44,1.16],
+  [23.15,4.6,1.05,3],[23.15,-4.6,1.05,3],
+  [20,-16.18,.88,.88],[-53,-36,25,4.9],[87,-35.9,30,4.1]
+];
+for(const item of fittings)solid(...item);
 solid(-7.7,0,1.24,10);
 solid(22.5,0,1.3,1.3);
 solid(4.6,5.9,2.4,1.2);

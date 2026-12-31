@@ -3,7 +3,7 @@ import {inscription} from './lettering.js';
 import {strap} from './carriageView.js';
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
-import {X,Y,Z,stationTrees,walls,lamps,benches,columns,sheds,stationRoads} from './stationPlan.js';
+import {X,Y,Z,stationTrees,fittings,walls,lamps,benches,columns,sheds,stationRoads} from './stationPlan.js';
 
 const iron=0x282e30,steel=0x777976,red=0x87342a,green=0x2c4940,cream=0xe9daba,
   plaster=0xd8b07c,slate=0x465258,oak=0x563829,wood=0x91613d,gold=0xba8d47,glass=0x405460;
@@ -91,11 +91,11 @@ function hall(){
     for(const s of sides)strap(p(x,3.16,z),p(x+s*1.46,4.39,z),.13,green);
   }
   surface(25);
-  b(-8,0,0,.45,1.18,15,oak);
-  b(-8,2.49,0,.45,2.64,15,oak);
+  b(-8,0,-.85,.45,1.18,13.3,oak);
+  b(-8,2.49,-.85,.45,2.64,13.3,oak);
   b(-7.62,1.13,0,1.09,.1,10,wood);
   for(const s of sides){
-    b(-8,1.17,s*5.51,.45,1.32,3.98,oak);
+    b(-8,1.17,s>0?4.66:-5.51,.45,1.32,s>0?2.28:3.98,oak);
     b(-8,1.17,s*1.47,.45,1.32,.19,oak);
   }
   b(-8,1.17,0,.45,1.32,.21,oak);
@@ -116,7 +116,7 @@ function hall(){
       b(x,.13,s*7.24,width,.72,.098,oak);
       b(x,.82,s*7.23,width,.092,.152,wood);
     }
-    for(const x of [12,19])b(x,1.56,s*7.19,.74,.79,.034,cream);
+    
   }
   for(const x of [12,19]){
     b(x,4.78,0,.19,.26,14.71,oak);
@@ -124,12 +124,13 @@ function hall(){
   }
   // Suspended opal glass globes.
   surface(18);
-  for(const x of [-4,4,12,19]){
-    turn(x,3.75,0,.024,1.32,.024,gold,6);
-    turn(x,3.72,0,.28,.18,.09,gold,8);
-    turn(x,3.43,0,.33,.29,.17,0xeee5ce,9);
-    turn(x,3.13,0,.075,.3,.33,0xeee5ce,9);
-    turn(x,3.07,0,.049,.07,.093,gold,7);
+  for(const x of [-17,-4,4,12,19]){
+    const offset=x===-4?-1.65:0;
+    turn(x,3.75,offset,.024,1.32,.024,gold,6);
+    turn(x,3.72,offset,.28,.18,.09,gold,8);
+    turn(x,3.43,offset,.33,.29,.17,0xeee5ce,9);
+    turn(x,3.13,offset,.075,.3,.33,0xeee5ce,9);
+    turn(x,3.07,offset,.049,.07,.093,gold,7);
   }
   for(const [x,z,t] of benches){
     surface(25);
@@ -188,6 +189,8 @@ function yard(){
 // The track gauge remains 1.435 m throughout, including the goods siding.
 // Represent distant sleepers with a single upper face.
 function lines(){
+  surface(5);
+  b(0,-.17,-25.4,415,.197,17.25,0x74695c);
   for(const z of [-19.5,-25,-31]){
     surface(16);b(0,-.18,z,796,.223,3.75,0x645f56);
     surface(25);
@@ -287,16 +290,44 @@ function train(){
 }
 export function buildStation(){
   yard();hall();lines();train();
+  rooms();goods();
   for(const [x,z,h] of stationTrees)estateTree(x,terrain(x,z),z,h,h*.023,'lime');
   surface(0);
 }
 export function stationDetail(i){
   if(i===135){
+    goodsTrim();
     surface(25);
     for(let k=-117;k<=117;k++)b(k*.8,.045,-31,.22,.055,2.59,oak);
     surface(0);return;
   }
   if(i!==134)return;
+  joinery();
+  // Stanchions, handrails, smokebox latch, coupling and vacuum pipes.
+  surface(18);
+  for(const s of sides){
+    const z=track+s*.914;
+    barrel(.89,2.59,z,.037,6.41,steel,false,6);
+    for(let i=0;i<6;i++)barrel(-2.08+i*1.18,2.59,z-s*.081,.048,.21,iron,true,6);
+    barrel(1.14,1.94,z,.066,4.62,0x987349,false,7);
+    turn(3.45,1.53,z,.064,.43,.064,0x987349,7);
+    for(let j=0;j<3;j++)b(-3.97,.63+j*.34,track+s*1.48,.78,.074,.36,iron);
+    for(let j=0;j<7;j++)barrel(4.686,1.46,track+s*(.23+.134*j),.047,.053,iron,false,6);
+    strap(p(4.71,1.25,track+s*.36),p(4.96,.67,track+s*.33),.081,iron);
+  }
+  barrel(4.33,2.41,track,.103,.18,gold,false,10);
+  strap(p(4.43,2.17,track-.19),p(4.43,2.65,track+.19),.06,steel);
+  b(4.82,1.16,track,.39,.15,.16,iron);
+  for(const s of sides)strap(p(4.96,1.18,track+.087*s),p(4.87,.74,track+.11*s),.062,iron);
+  b(4.87,.71,track,.075,.069,.26,iron);
+  // Broken ash and ballast on the shoulders, below the sleeper tops.
+  const ash=randomStream(1895);
+  surface(16);
+  for(let j=0;j<740;j++){
+    const x=ash()*112-56,z=track+(ash()<.5?-1:1)*(1.28+ash()*.58),r=.034+ash()*.11;
+    tri(p(x-r,.046,z),p(x+.01,.074,z-r),p(x+r,.046,z+.037),tint(0x807366,.55+ash()*.89));
+  }
+  for(let j=-36;j<=36;j++)b(j*1.52,.131,-16.94,.019,.006,.5,0x827360);
   surface(25);
   for(let k=-117;k<=117;k++)b(k*.8,.045,track,.22,.055,2.59,oak);
   // Ticket grilles, the tariff and the luggage scale.
@@ -308,8 +339,10 @@ export function stationDetail(i){
   b(4.6,1.04,5.9,1.85,.082,.86,iron);
   turn(4.6,1.12,5.9,.078,.5,.078,iron);
   b(4.6,1.62,5.9,1.5,.061,.8,steel);
-  b(-7.73,1.19,5.9,.11,1.96,1.65,cream);
-  for(let j=0;j<15;j++)b(-7.66,1.32+.115*j,5.9,.035,.027,j%4===0?1.1:1.42,oak);
+  surface(25);
+  b(-7.68,1.29,4.65,.15,1.93,1.73,wood);
+  surface(0);b(-7.59,1.34,4.65,.058,1.82,1.59,cream);
+  for(let j=0;j<15;j++)b(-7.547,1.41+.111*j,4.65,.035,.027,j%4===0?1.1:1.42,oak);
   for(const s of sides){
     for(const x of drivers){
       for(let j=0;j<16;j++){
@@ -339,4 +372,210 @@ export function stationDetail(i){
   const rng=randomStream(1867);
   for(let j=0;j<54;j++)turn(-8.6+rng()*3.2,2.92+rng()*.31,track+rng()-.5,.22,.24,.09,tint(iron,.7+rng()*.5),5);
   surface(0);
+}
+
+// A writing table, baggage desk, sorting bench and shelves. Footprints are
+// shared with the pedestrian collision plan, even on the lowest tier.
+function parcel(x,y,z,w,h,d,col){
+  surface(25);
+  b(x,y,z,w,h,d,col);
+  for(const s of sides)b(x+s*w*.32,y-.004,z,.045,h+.014,d+.018,oak);
+  b(x+.04,y+h+.003,z,w*.23,.014,d*.31,cream);
+}
+function rooms(){
+  surface(25);
+  b(-8,3.05,6.65,.45,2.07,1.7,oak);
+  b(-7.74,3.16,6.58,.1,.53,1.6,green);
+  inscription('SPEDYCYA',(u,v)=>p(-7.68,3.3+v*.028,6.58-u*.021),cream);
+  for(const i of [0,4,5]){
+    const [x,z,w,d]=fittings[i];
+    b(x,.9,z,w,.11,d,wood);
+    b(x,.7,z,w-.15,.21,d-.16,oak);
+    for(const a of sides)for(const t of sides)b(x+a*(w/2-.16),.09,z+t*(d/2-.16),.12,.63,.12,oak);
+    b(x+.31,1.019,z,.69,.057,.43,red);
+    b(x+.31,1.078,z,.66,.017,.42,cream);
+    turn(x-.42,1.02,z-.18,.074,.14,.053,iron,7);
+  }
+  for(const i of [1,2,3,6,7]){
+    const [x,z,w,d]=fittings[i],along=w>d;
+    for(const t of sides)b(x+(along?t*(w/2-.06):0),.09,z+(along?0:t*(d/2-.06)),along?.12:w,2.32,along?d:.12,oak);
+    for(let j=0;j<4;j++){
+      const y=.21+.72*j;
+      b(x,y,z,w,.08,d,wood);
+      if(j===3)break;
+      for(let k=-1;k<=1;k++){
+        if((i+j+k)%4===0)continue;
+        parcel(x+(along?k*1.19:0),y+.08,z+(along?0:k*(d-.42)/3),along?.98:.73,.36+.09*(k+1),along?.76:.66,[0xa37650,0x70402a,0xb19a71][k+1]);
+      }
+    }
+  }
+  parcel(-20.6,1.01,1,1.21,.52,.91,0xb59160);
+  parcel(-17.4,1.01,.86,.83,.26,.62,0xc3a87b);
+  // Inlaid borders to the terrazzo, interrupted at the thresholds.
+  surface(16);
+  for(const s of sides){
+    for(const [x,w] of [[-12.8,22.4],[6.45,9.7],[18.7,10.6]])
+      b(x,.096,6.89*s,w,.009,.21,0x754939);
+    b(7.6,.096,4.28*s,.18,.009,5.32,0x754939);
+    b(23.51,.096,3.49*s,.18,.009,6.98,0x754939);
+    surface(25);
+    if(s===1)for(const x of [-8,8,24])b(x-.23,4.81,0,.23,.27,14.65,oak);
+    if(s===1)for(const x of [-6,6])b(x,4.9,0,.22,.2,14.75,wood);
+    for(const [x,w] of [[-12.8,22.4],[6.45,9.7],[18.7,10.6]])b(x,4.74,s*7.19,w,.25,.17,oak);
+    surface(16);
+  }
+  // The direction board is independent of the simulation clock.
+  surface(25);
+  b(-7.71,3.78,0,.18,.91,6.78,wood);
+  b(-7.6,3.85,0,.06,.76,6.61,green);
+  for(const [z,name] of [[2.15,'SAMBOR'],[0,'STRYJ'],[-2.15,'BORYSŁAW']])
+    inscription(name,(u,v)=>p(-7.55,4.08+v*.029,z-u*.029),cream,60,true);
+  for(const z of [-3.24,-1.06,1.06,3.24])b(-7.55,3.87,z,.05,.73,.043,gold);
+  for(const z of [-3.54,-1.47,0,1.47,3.54]){
+    b(-7.7,.1,z,.22,2.51,.15,wood);
+    b(-7.66,2.51,z,.32,.17,.32,gold);
+  }
+  for(const y of [.19,1.01,2.52,4.79])b(-7.68,y,y===2.52?-1.96:-.85,.26,.09,y===2.52?11.02:13.24,wood);
+}
+function joinery(){
+  // Flush tile inserts cost two triangles each.
+  surface(16);
+  for(let j=-8;j<=8;j++)for(let k=-9;k<=9;k++){
+    const x=k*.76,z=j*.76,r=.094;
+    quad(p(x-r,.108,z),p(x,.108,z+r),p(x+r,.108,z),p(x,.108,z-r),j%2?0x62463a:green);
+  }
+  surface(25);
+  for(let j=-8;j<=8;j++){
+    const z=j*.59;
+    b(-7.76,.32,z,.06,.58,.49,wood);
+    b(-7.718,.37,z,.04,.48,.4,0x6e4026);
+  }
+  for(const z of [-2.49,-.76,.76,2.49]){
+    b(-7.39,1.236,z,.48,.025,.36,gold);
+    b(-7.39,1.263,z,.37,.013,.29,oak);
+  }
+  for(const s of sides){
+    for(const x of [-21,-17,-13,-10,-5,-3,3,5,9.55,15.5,19,22]){
+      for(const a of sides)b(x+a*.82,1,s*7.5,.105,2.64,.55,wood);
+      b(x,1.82,s*7.5,1.62,.044,.54,cream);
+      b(x,3.77,s*7.5,2.15,.084,.8,cream);
+    }
+    for(const [x,z,t] of benches){
+      b(x+s*1.39,.81,z,.102,.084,.61,oak);
+      strap(p(x+s*1.39,.56,z-.23*t),p(x+s*1.39,.83,z-.23*t),.066,iron);
+    }
+    for(const z of [-7.5,7.5])for(const x of [-23.75,-8,8,23.75])
+      for(let j=0;j<8;j++)b(x,.79+j*.49,z,.64,.075,.79,cream);
+  }
+  for(let j=0;j<6;j++)turn(22.5,.45+j*.31,0,.612,.045,.61,0x577564,12);
+  b(21.82,.77,0,.08,.082,.31,gold);
+  for(const [x,z] of columns){
+    for(const y of [.66,3.08,3.99])turn(x,y,z,.15,.08,.15,gold,8);
+    for(const t of sides)strap(p(x,3.53,z),p(x+t*.97,4.16,z),.071,green);
+  }
+}
+
+// Goods platforms face the third road. Leave the running line clear.
+function goods(){
+  // S-shaped crossovers outside the standing stock. All three road
+  // centres retain their original spacing and rail-head height.
+  for(const side of sides){
+    const start=side<0?track:-25, delta=side<0?-5.5:-6;
+    const centre=t=>start+delta*t*t*(3-2*t);
+    surface(16);
+    for(let k=0;k<20;k++){
+      const z=centre(k/20),next=centre((k+1)/20);
+      const x=side*(116+4*k),angle=Math.atan((next-z)/(4*side)),len=Math.hypot(4,next-z);
+      b(x+2*side,-.16,(z+next)/2,len+.08,.2,3.6,0x645f56,angle);
+      for(const t of sides)b(x+2*side,.072,(z+next)/2+t*.751,len+.01,.13,.067,steel,angle);
+      for(let j=0;j<5;j++){
+        const u=x+side*.8*j,v=centre((k+j/5)/20);
+        quad(p(u-.11,.073,v-1.29),p(u+.11,.073,v-1.29),p(u+.11,.073,v+1.29),p(u-.11,.073,v+1.29),oak);
+      }
+    }
+  }
+  for(const [x,z,w,d] of fittings.slice(-2)){
+    surface(16);b(x,0,z,w,1.06,d,0x88715d);
+    surface(25);b(x,1.06,z,w,.16,d,wood);
+    for(const s of sides){
+      for(let k=0;k<3;k++)parcel(x+s*(4+k*1.61),1.22,z,1.5,.97,1.35,0xa67b4a);
+      parcel(x+s*4.6,2.19,z,1.38,.79,1.24,wood);
+    }
+  }
+  // Pole line behind the siding. Wires are confined to the near mesh.
+  surface(25);
+  for(let x=-150;x<=150;x+=30){
+    turn(x,0,-33.5,.155,7.1,.09,oak,7);
+    for(const y of [6.1,6.77]){
+      b(x,y,-33.5,.14,.12,2.1,wood);
+      for(const s of sides)turn(x,y+.11,-33.5+s*.89,.086,.18,.065,cream,6);
+    }
+  }
+  // Cast iron water crane, drain and swinging arm.
+  surface(18);
+  turn(20,.11,-16.18,.44,.55,.34,iron,10);
+  turn(20,.66,-16.18,.22,4.33,.17,green,10);
+  barrel(20,4.86,-17.81,.165,3.59,green,true,10);
+  turn(20,4.55,-19.46,.17,.47,.17,iron,9);
+  strap(p(20,3.35,-16.18),p(20,4.79,-18.41),.094,iron);
+  for(const y of [.69,3.21,4.52])turn(20,y,-16.18,.26,.11,.26,iron,10);
+  // Two riveted cistern wagons following the covered vans.
+  for(const x of [89.74,99.56]){
+    for(const s of sides)axle(x+s*2.73,-31,.48);
+    b(x,1.1,-31,9.79,.29,2.78,iron);
+    for(const s of sides)b(x+s*2.7,1.39,-31,.58,.52,2.23,oak);
+    barrel(x,2.59,-31,1.12,8.68,0x565b56,false,16);
+    for(const k of [-3.9,-2.7,2.7,3.9])barrel(x+k,2.59,-31,1.15,.12,iron);
+    turn(x,3.62,-31,.37,.42,.37,iron,10);
+    turn(x,4.04,-31,.42,.085,.42,steel,10);
+    b(x,2.16,-29.86,2.62,.75,.06,iron);
+    sign('NAFTA',x,2.37,-29.81,.037);
+  }
+  for(const [x,z,w,d,h] of sheds){
+    surface(25);
+    for(const s of sides){
+      const face=z+s*(d/2+.14);
+      b(x,h*.79,face,7.4,.18,.24,iron);
+      for(const a of sides){
+        b(x+a*1.99,0,face,.17,h*.8,.2,wood);
+        strap(p(x+a*1.97,.32,face),p(x,h*.74,face),.14,wood);
+        b(x+a*w*.33,h*.48,face,.1,1.38,.12,cream);
+      }
+      b(x,h-.32,face,w,.2,.31,oak);
+    }
+  }
+}
+function goodsTrim(){
+  surface(18);
+  for(let x=-150;x<150;x+=30)for(const y of [6.32,6.99])for(const s of sides){
+    const wire=k=>p(x+5*k,y-.04*k*(6-k),-33.5+s*.89);
+    for(let k=0;k<6;k++)strap(wire(k),wire(k+1),.019,iron);
+  }
+  surface(25);
+  for(let i=0;i<6;i++){
+    const x=31+9.82*i;
+    for(const s of sides){
+      const z=-31+1.42*s;
+      b(x,1.41,z,2.88,2.23,.16,wood);
+      b(x,3.58,z,5.45,.104,.21,iron);
+      for(const t of sides){
+        strap(p(x+t*1.39,1.53,z+s*.1),p(x-t*1.39,3.54,z+s*.1),.082,oak);
+        b(x+t*3.4,2.94,z,.94,.38,.105,iron);
+        b(x+t*2.73,.65,z,.32,.42,.13,iron);
+      }
+      b(x-3.53,1.85,z,.71,.46,.086,cream);
+    }
+  }
+  for(const x of [89.74,99.56]){
+    for(const s of sides)b(x+1.85+s*.29,1.35,-29.71,.059,2.77,.064,iron);
+    for(let k=0;k<9;k++)b(x+1.85,1.56+.31*k,-29.7,.63,.041,.07,steel);
+  }
+  for(const y of [10.9,11.4,12.65,14.15,15.42])turn(-36,y,-43,4.65,.13,4.65,iron,12);
+  for(const [x,z,w,d] of fittings.slice(-2)){
+    for(let j=-5;j<=5;j++)b(x+2.24*j,0,z+d/2,.23,1.24,.18,oak);
+  }
+  for(const x of [-128,133])for(const z of [-15,-35]){
+    for(const s of sides)b(x+s*.28,0,z-.27,.043,7.03,.052,iron);
+    for(let j=1;j<21;j++)b(x,.32*j,z-.27,.58,.039,.054,iron);
+  }
 }
