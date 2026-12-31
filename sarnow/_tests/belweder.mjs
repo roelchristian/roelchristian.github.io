@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from '../src/hillPlan.js';
+import {summitWalks,CASTLE,castlePath} from "../src/castlePlan.js";
 import {hillViews,flights,railLines,hillStops,ledges,blockedByRock} from '../src/hillWalk.js';
 import {buildPark} from '../src/park.js';
 import {terrain,ground,canStand,views} from '../src/estate.js';
@@ -98,5 +99,20 @@ for(const line of [bridleway,hillFootpath]) {
     const [x,z]=line[i],[a,b]=line[i-1],d=Math.hypot(a-x,b-z);
     for(let j=0;j<d;j+=.4)
       assert(!blockedByRock(x+(a-x)*j/d,z+(b-z)*j/d,ride));
+  }
+}
+
+// Test the main walk and every branch after the tree register is live.
+for(const [line,width] of summitWalks) {
+  for(let i=1;i<line.length;i++) {
+    const [x,z]=line[i-1],[a,b]=line[i],d=Math.hypot(a-x,b-z);
+    assert(d>0);
+    const dx=(a-x)/d,dz=(b-z)/d;
+    for(let t=0;t<=d;t+=.12) {
+      const u=x+dx*t,v=z+dz*t;
+      const jambs=line===castlePath && Math.hypot(u-CASTLE.x,v-CASTLE.z)<5.6;
+      for(const s of jambs?[0]:[-.48,0,.48])
+        assert(canStand(u+s*width*dz,v-s*width*dx),[u,v,s].join());
+    }
   }
 }

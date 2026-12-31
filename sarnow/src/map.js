@@ -1,4 +1,4 @@
-import {CASTLE,castlePath,ruinWalls,postern} from './castlePlan.js';
+import {CASTLE,summitWalks,ruinWalls,postern} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
 import {carriagePoint} from './carriage.js';
@@ -203,11 +203,12 @@ let roadPaths;
 function drawRoads(ctx,centre,scale) {
   if(!roadPaths) {
     roadPaths=new Map();
+    const summit=new Set(summitWalks.map(([line])=>line));
     const paving=new Set([...galleryPaving,...northPaths].map(([line])=>line));
     for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
       const paved=paving.has(points);
-      const through=paved || points===castlePath || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
+      const through=paved || summit.has(points) || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
       const key=(through?-width:width)+'/'+material+(paved?'/stone':'');
       if(!roadPaths.has(key)) roadPaths.set(key,{width,through,material,paved,path:new Path2D()});
       const {path}=roadPaths.get(key);

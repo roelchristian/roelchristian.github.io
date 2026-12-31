@@ -12,11 +12,21 @@ import {wearGLSL} from './roadWear.js';
 import {strokes} from './current.js';
 import {court,courtFoot,courtOval,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
-import {hillSheet} from './hillWalk.js';
+import {hillSheet,inset} from './hillWalk.js';
 const hillTrack=`
   vec2 uvHill=(pos.xz-vec2(${hillSheet.x}.,${hillSheet.z}.))/${hillSheet.span}.+.5;
   float hill=0.;
-  if(all(lessThan(abs(uvHill-.5),vec2(.5)))) hill=texture(woodFloor,uvHill).g;
+  vec2 courtOffset=pos.xz-vec2(${inset.x}.,${inset.z}.);
+  float courtEdge=max(abs(courtOffset.x),abs(courtOffset.y));
+  if(courtEdge<${inset.span/2-1}.) {
+    vec2 uv=vec2(${inset.side/2},${1-inset.side/2})+courtOffset*${inset.side/inset.span};
+    hill=textureLod(woodFloor,uv,0.).g;
+    float edge=(noise(pos.xz*3.6)-.5)*.31;
+    hill=smoothstep(.02,.98,hill+edge);
+    // The track peters out in the grass outside the postern.
+    if(courtOffset.x>15.5 && abs(courtOffset.y-11.6)<2.)
+      hill*=1.-smoothstep(15.7,18.2,courtOffset.x+edge*3.);
+  } else if(uvHill.y<${1-inset.side-.001} && all(lessThan(abs(uvHill-.5),vec2(.5)))) hill=texture(woodFloor,uvHill).g;
 `;
 import {firstJoint,joints,maxHorses} from './studMotion.js';
 import {driveSheet} from './avenue.js';
@@ -972,6 +982,8 @@ void main(){
     vec3 kind=roadTypes(lane,central,walk);
     vec3 gravel=roadColour(kind,forest,walk)-vec3(.118,.105,.088)*smoothstep(.27,.86,abs(wear))*(.84+.73*grit);
     gravel=roadFinishAt(pos.xz,length(view),forest,wear,path,gravel,kind,central);
+    if(courtEdge<30. && hill>.01)
+      gravel=mix(gravel,vec3(.61,.537,.419)+.12*grit+.065*(noise(pos.xz*23.)-.5),.76*hill);
     base=turfDetail(base,pos.xz,length(view),(1.-forest)*(1.-field.a)*(1.-path));
     base=mix(base,gravel,path);
     base*=1.-.26*central*texture(canopy,atlas/1600.+.5).r;
@@ -1185,6 +1197,10 @@ void main(){
         vec3 shale=vec3(.53,.479,.388)+.16*swath+.082*grass+.057*tex;
         shale+=.1*worn+.135*(grit-.5)*(1.-smoothstep(10.,40.,d));
         shale-=wetness*(.106-.066*worn);
+        if(courtEdge<30.) {
+          float loose=smoothstep(.51,.82,grit+.28*(bed-.5));
+          shale+=vec3(.048,.031,.016)+.074*loose-.082*(1.-hill);
+        }
         gravel=mix(gravel,shale,hill*(1.-smoothstep(30.,62.,d)));
       }
       float sweepWear=0.;

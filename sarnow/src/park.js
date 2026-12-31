@@ -1,3 +1,5 @@
+import {castleGarden} from './castleGarden.js';
+import {summitPaving} from './summitPaving.js';
 import {castleRooms} from './castleRooms.js';
 import {buildNorthWalk} from './northWalk.js';
 import {buildGalleryWalks} from './galleryWalks.js';
@@ -202,7 +204,8 @@ function meadow() {
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const ditch=fine[j][i]===2;
     const garden=fine[j][i]===3;
-    const summit=Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60;
+    const summit=(Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60) ||
+      (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
     const water=fine[j][i]===5;
     const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
     const step=fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
@@ -600,6 +603,7 @@ export function buildPark() {
   buildBurialGround(tree);
   buildHill(tree); buildBelweder();
   castleHill(); buildCastleTower(); castleRooms();
+  summitPaving(); castleGarden();
   buildParkSpecimens();
   buildShrubberies((x,y,z,r,h,col,n,rand)=>{
     const angle=rand()*TAU;

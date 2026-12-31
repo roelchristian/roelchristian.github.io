@@ -26,7 +26,7 @@ import {laundryOut} from './laundry.js';
 import {currentMap,currentLight,pondLight,skyTexture,strokes} from './current.js';
 import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
-import {hillSheet,hillMask} from './hillWalk.js';
+import {hillSheet,hillMask,inset} from './hillWalk.js';
 import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
 import {randomStream,treeWind,leafTile,batches,localMesh,cross,ring,tri,surface} from './mesh.js';
@@ -140,7 +140,10 @@ function pathCover(x,z,walks,drive,roads,regional,hill) {
     const distance=Math.abs(x+9*smooth((z-174)/133));
     alpha=Math.max(alpha,smooth((2.67-distance)/.45));
   }
-  if(x>270 && x<1070 && z> -526 && z<274)
+  if(Math.max(Math.abs(x-inset.x),Math.abs(z-inset.z))<inset.span/2-1) {
+    const n=1024*inset.side,k=n/inset.span;
+    alpha=Math.max(alpha,coverage(hill,1024,n/2-.5+(x-inset.x)*k,1023.5-n/2+(z-inset.z)*k));
+  } else if(x>270 && x<1070 && z> -526 && z< hillSheet.z+hillSheet.span*(.5-inset.side)-1)
     alpha=Math.max(alpha,coverage(hill,1024,511.5+(x-hillSheet.x)*1024/hillSheet.span,511.5+(z-hillSheet.z)*1024/hillSheet.span));
   return alpha;
 }

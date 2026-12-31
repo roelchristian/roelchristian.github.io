@@ -1,7 +1,7 @@
 // The surviving curtain and ranges follow the earthworks. No animated
 // objects or private buffers: foliage and stone use the estate batches.
 import {register} from './exteriorDetail.js';
-import {CASTLE,ruinWalls,castlePath,postern} from './castlePlan.js';
+import {CASTLE,ruinWalls,summitClearance,postern} from './castlePlan.js';
 import {estateTree} from './estateTrees.js';
 import {terrain,trees} from './estate.js';
 import {box,quad,tri,ring,randomStream,tint,surface,TAU} from './mesh.js';
@@ -10,8 +10,7 @@ const {x:X,y:Y,z:Z}=CASTLE;
 const stone=0xa89980, ashlar=0xc2b397, iron=0x413831;
 const ground=(a,b)=>terrain(X+a,Z+b);
 
-// Chipped caps and discontinuous courses break the silhouette above
-// the lime joint texture. A few flags have tumbled beyond each face.
+// Sandstone outcrops below the curtain.
 function rubble(x,z,r,h,random) {
   const y=ground(x,z),angle=random()*TAU,colour=tint(stone,.77+.29*random());
   const side=(i,k)=>{
@@ -112,10 +111,6 @@ function curtain([a,b,c,d,w,h,custom],random) {
     register([X+u,y+height*.5,Z+v],height*.5+1.6,
       ()=>facing(p,span-.055,height,seed),seed%4===0?()=>ivy(p,height,seed):undefined);
     if(random()<.095) ivy(p,height,seed+9);
-    if(h<1 || random()<.23) continue;
-    const r=(random()<.5?-1:1)*(.6*w+random()*1.21);
-    surface(16);
-    rubble(u-r*dz/len,v+r*dx/len,.14+random()*.36,.09+random()*.19,random);
   }
 }
 
@@ -283,6 +278,77 @@ function cistern() {
     box(x,y+.825,z+offset,length,.034,.031,iron);
   }
 }
+// Dressed stones lie on their long sides, with one corner sheared off.
+// Bury the lower arrises and darken the faces where they enter the turf.
+function fallenBlock(x,y,z,r,angle,random) {
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const length=r*.83,width=r*(.31+.21*random());
+  const lean=(random()-.5)*.31,tip=(random()-.5)*.25;
+  const top=r*(.26+.22*random()),cut=.18+.6*random();
+  const stonework=tint(random()<.32?ashlar:stone,.79+.28*random());
+  const point=(u,v,h)=>[x+c*u*length-s*v*width,y+h,z+s*u*length+c*v*width];
+  const outline=[[-1,-1],[-1,1],[1-cut,1],[1,1-cut*1.65],[.92,-.93]];
+  const cap=outline.map(([u,v])=>point(u,v,top+r*(u*lean+v*tip)));
+  const foot=outline.map(([u,v])=>point(u,v,-.96*r));
+  const earth=tint(stonework,.48);
+  for(let i=0;i<5;i++) {
+    const j=(i+1)%5;
+    const col=tint(stonework,i===2?1.15:.92);
+    tri(foot[i],foot[j],cap[j],earth,earth,col);
+    tri(foot[i],cap[j],cap[i],earth,col,col);
+  }
+  for(let j=1;j<4;j++) tri(cap[0],cap[j],cap[j+1],stonework);
+}
+
+// An individual fall spreads away from a particular fracture. The heavy
+// stones settle at its foot and smaller shards travel across the bank.
+function stoneFall(x,z,angle,reach,n,seed,fine) {
+  const c=Math.cos(angle),s=Math.sin(angle),random=randomStream(seed);
+  surface(16);
+  for(let i=0;i<n;i++) {
+    const t=random()**1.65,d=t*reach,side=(random()-.5)*(.95+d*1.39);
+    const a=x+c*d-s*side,b=z+s*d+c*side;
+    const r=(1-.49*t)*(fine?.048+.12*random():.19+.28*random());
+    // Preserve a clear apron at the vault, postern and guardroom.
+    if((a>8 && Math.abs(b-postern.z)<1.08+r) ||
+       (a>8 && a<14 && Math.abs(b-6.85)<.72+r) ||
+       (a< -6 && a> -19 && Math.abs(b-7)<1.17+r) ||
+       summitClearance(X+a,Z+b)<r+.08) continue;
+    const yaw=angle+Math.PI*.5+(random()-.5)*(1.28+3*t);
+    if(!fine && i%3!==2) {
+      fallenBlock(X+a,ground(a,b),Z+b,r,yaw,random);
+      continue;
+    }
+    // Faceted hearting stone interspersed with flat chips of pale mortar.
+    const col=tint(fine && random()<.34?0xc9bc9e:0x998971,.69+.36*random());
+    const y=ground(a,b),peak=[X+a,y+r*(.24+.35*random()),Z+b];
+    const rim=[];
+    for(let j=0;j<5;j++) {
+      const q=yaw+j*TAU/5,rad=r*(.59+.41*random());
+      rim.push([X+a+rad*Math.cos(q),y-r*(.19+.15*random()),Z+b+rad*Math.sin(q)]);
+    }
+    for(let j=0;j<5;j++) tri(rim[(j+1)%5],rim[j],peak,tint(col,.64),tint(col,.64),col);
+  }
+  surface(0);
+}
+function fallenMasonry() {
+  // Local fracture, outward bearing, throw and number of larger fragments.
+  for(const [x,z,angle,reach,count] of [
+    [-19.67,12.7,3.42,2.73,13],[-15.6,13.51,-1.7,1.95,9],
+    [-7.49,11.64,3.32,2.36,8],[-11.86,8.77,.38,1.58,6],
+    [-14.38,3.58,-1.26,1.6,7],[-23.78,9.1,.41,1.99,8],
+    [-20.27,15.95,-.72,1.76,6],[-12.29,22.06,-1.19,2.39,8],
+    [-7.21,25.62,-.72,1.66,6],[-.73,23.24,-1.26,1.77,8],
+    [7.32,23.27,-1.91,2.46,12],[10.41,16.21,-1.98,1.83,7],
+    [14.13,13.75,2.91,2.05,10],[12.41,9.34,.3,1.57,6],
+    [14.12,5.24,2.91,1.76,9],[15.58,5.21,-.41,2.32,8]
+  ]) {
+    const seed=Math.round(x*1e5+z*37);
+    stoneFall(x,z,angle,reach,count,seed,false);
+    register([X+x,ground(x,z),Z+z],reach*1.65+1,
+      ()=>stoneFall(x,z,angle,reach*1.21,count*3,seed+11,true));
+  }
+}
 export function castleHill() {
   const random=randomStream(18051354);
   for(const wall of ruinWalls) curtain(wall,random);
@@ -296,12 +362,7 @@ export function castleHill() {
     const t=i*.064+.28;
     rubble(-20-6*Math.cos(t)-random()*2,13+12*Math.sin(t),1.1+random()*1.76,.57+random()*1.3,random);
   }
-  // Half-buried pavers survive just inside the breach.
-  for(let i=5;i<castlePath.length-1;i+=2) {
-    const [x,z]=castlePath[i],[a,b]=castlePath[i+1];
-    box(x,terrain(x,z)-.18,z,.49+random()*.22,.221,1.16+random()*.24,
-      tint(stone,.83+.25*random()),Math.atan2(b-z,a-x)+random()*.16);
-  }
+  fallenMasonry();
   for(const [a,b,h,kind] of [
     [-18,18,5.4,'apple'],[-5,18.9,6.2,'pear'],[-11,19,5.1,'apple'],
     [-25,13,3.5,'hazel'],[-28,6,3.3,'elder'],[-18,16,2.1,'hawthorn'],

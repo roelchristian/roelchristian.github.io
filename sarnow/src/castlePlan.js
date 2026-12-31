@@ -17,8 +17,39 @@ function bends(line) {
   }
   return line;
 }
-export const castlePath=bends([bridleway.at(-1),[X-5,Z-13],[X+2,Z-10],
-  [X+8,Z-8],[X+10,Z-3],[X+8,Z],[X+5,Z]]);
+// The gravel on the axis of the two seats runs into the turning place.
+// Beyond it the main walk sweeps round the keep and squares up to the door.
+// Lighter foot traffic on the other side has worn a circuit of the court.
+const at=(a,b)=>[X+a,Z+b];
+const arrival=bridleway.at(-1);
+const terrace=[BELWEDER.x-2.34*Math.sin(BELWEDER.yaw),BELWEDER.z+2.34*Math.cos(BELWEDER.yaw)];
+export const castlePath=bends([arrival,at(-5.8,-12.3),at(-1,-10),at(4.6,-9.2),
+  at(8.7,-7),at(9.7,-2.7),at(8.8,0),at(5,0)]);
+const court=at(-4.78,6.92),turn=at(7.36,8.26);
+const lower=bends([castlePath[4],at(-6.07,-10.25),at(-7.68,-5.1),at(-7.24,.2),
+  at(-5.05,4.28),court]);
+const gate=bends([castlePath.at(-7),at(7.6,1.72),at(6.89,5.1),turn]);
+const across=bends([court,at(-2.9,7.55),at(.54,8.84),at(4.71,8.02),turn]);
+export const summitWalks=[
+  [castlePath,2.25],[[terrace,arrival],2.44],[lower,1.54],[gate,1.62],[across,1.36],
+  [bends([turn,at(8.33,10.83),at(10.91,11.6),at(14,11.6),at(17.72,11.6)]),1.56],
+  [[court,at(-11.5,7)],1.24],
+  [bends([court,at(-5.11,8.86),at(-8.52,8.77),at(-9.68,11.92),at(-14.96,12.12)]),1.04]
+];
+
+// World-space clearance to the verge, for planting and loose stone only.
+const verges=summitWalks.flatMap(([line,width])=>line.slice(1).map(([a,b],i)=>{
+  const [x,z]=line[i],dx=a-x,dz=b-z;
+  return {x,z,dx,dz,k:1/(dx*dx+dz*dz),r:width*.5};
+}));
+export function summitClearance(x,z) {
+  let d=Infinity;
+  for(const p of verges) {
+    const a=x-p.x,b=z-p.z,t=Math.max(0,Math.min(1,(a*p.dx+b*p.dz)*p.k));
+    d=Math.min(d,Math.sqrt((a-p.dx*t)**2+(b-p.dz*t)**2)-p.r);
+  }
+  return d;
+}
 export function castleClearing(x,z) {
   const a=x-X,b=z-Z;
   return a> -29 && a<23 && b> -15 && b<29 &&
@@ -40,9 +71,17 @@ export function castleRelief(x,z,h) {
     ease((a+12)/5)*ease((17-a)/5)*ease((-b+5)/6)*ease((b+15)/5));
   h+=(CASTLE.y-h)*apron;
   // The vault is cut into the western bank, below the first range.
-  const court=ease((a+25)/5)*ease((-a-6)/3)*ease((b+1)/5)*ease((19-b)/5);
+  const bank=ease((b-5)/3)*ease((15-b)/3);
+  const court=ease((a+25)/5)*ease((-a-6+bank)/(3+2*bank))*ease((b+1)/5)*ease((19-b)/5);
   h+=(CASTLE.y-.32-h)*court;
-  h-=1.48*ease((a+20)/2)*ease((-a-5)/8)*ease((3.3-Math.abs(b-7))/1.7);
+  // Keep the gable walk on a shelf above the sunken vault approach.
+  // A nearly uniform fall leaves headroom under the mouth of the arch.
+  if(a< -4.9 && a> -20 && Math.abs(b-7)<3.3) {
+    const mouth=ease((-a-9.3)/2.6),side=b>7?1.42+1.88*mouth:3.3;
+    const d=-a-4.9,fall=d<1.4?d*d/2.8:d-.7;
+    const ramp=CASTLE.y-1.8*Math.min(1,fall/7.85);
+    h+=(ramp-h)*ease((a+20)/2)*ease((side-Math.abs(b-7))/(side-.78));
+  }
   return h;
 }
 

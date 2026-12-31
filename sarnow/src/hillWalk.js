@@ -1,4 +1,4 @@
-import {castlePath} from './castlePlan.js';
+import {CASTLE,summitWalks} from './castlePlan.js';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
 
 const {x,z,yaw}=BELWEDER;
@@ -14,28 +14,40 @@ export const hillViews=[
   {label:'Hill footpath',slug:'footpath',aliases:'walk climb steps',
     x:fx,z:fz,yaw:Math.atan2(dx,-dz),pitch:.035}
 ];
-export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45],[castlePath,2.25]];
+export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45],...summitWalks];
 
 // The valley-wide road sheet is too coarse for a narrow woodland path.
 // Use the spare channel of the forest mask with an independent local scale.
 export const summitTurn=[x-7.5*Math.sin(yaw),z+7.5*Math.cos(yaw),6.6,4.7,yaw+Math.PI/2];
 export const hillSheet={x:670,z:-126,span:800};
+// The ascent ends well before the last quarter of the sheet. Reuse its
+// lower left corner for the 64 m court at four samples per metre.
+export const inset={x:CASTLE.x,z:CASTLE.z,span:64,side:.25};
 export function hillMask(size,forest) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const g=canvas.getContext('2d'),k=size/hillSheet.span;
-  g.setTransform(k,0,0,k,size/2-hillSheet.x*k,size/2-hillSheet.z*k);
-  g.lineCap=g.lineJoin='round';
-  for(const [points,width] of hillRoads) {
-    g.lineWidth=width;
+  function draw(k,u,v) {
+    g.setTransform(k,0,0,k,u,v);
+    g.lineCap=g.lineJoin='round';
+    for(const [points,width] of hillRoads) {
+      g.lineWidth=width;
+      g.beginPath();
+      for(const p of points) g.lineTo(...p);
+      g.stroke();
+    }
+    // The two tracks open onto one gravel turning place behind the stonework.
     g.beginPath();
-    for(const p of points) g.lineTo(...p);
-    g.stroke();
+    g.ellipse(...summitTurn,0,2*Math.PI);
+    g.fill();
   }
-  // The two tracks open onto one gravel turning place behind the stonework.
+  draw(k,size/2-hillSheet.x*k,size/2-hillSheet.z*k);
+  const n=size*inset.side,r=n/inset.span;
+  g.setTransform(1,0,0,1,0,0);
   g.beginPath();
-  g.ellipse(...summitTurn,0,2*Math.PI);
-  g.fill();
+  g.rect(0,size-n,n,n);
+  g.clip();
+  draw(r,n/2-inset.x*r,size-n/2-inset.z*r);
   const pixels=g.getImageData(0,0,size,size).data;
   canvas.width=0;
   const mask=new Uint8Array(size*size*(forest?2:1));
@@ -129,5 +141,6 @@ export const hillStops={
   'lake-prospect':lookout(-1.82,-2.63,-91,436,4),
   'village-prospect':lookout(2.97,-1.49,-698,-96,6),
   'palace-prospect':lookout(-.83,-3.26,0,-10,28),
+  'castle-walk':lookout(1.32,2.28,CASTLE.x+2,CASTLE.z-3,135.8),
   'belweder-approach':lookout(0,6.1,x,z,131.82)
 };
