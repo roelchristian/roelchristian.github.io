@@ -157,7 +157,7 @@ function court(s) {
 function floor(x,y,u,v,h,rnd) {
   surface(0);
   block((x+u)/2,(y+v)/2,h,u-x,v-y,.04,ivory);
-  block((x+u)/2,(y+v)/2,-.12,u-x,v-y,.117,0x6f4833);
+  block((x+u)/2,(y+v)/2,-.12,u-x,v-y,.105,0x6f4833);
   surface(61);
   const n=Math.ceil((v-y)/.212), w=(v-y)/n;
   for(let i=0;i<n;i++) {

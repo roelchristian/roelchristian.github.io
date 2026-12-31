@@ -89,3 +89,16 @@ export function seeMap(ctx,c,camera) {
   for(const s of camera.seeLevel===-1?[-1]:[-1,1])
     for(let j=0;j<9;j++) ctx.fillRect(17.28,s*(10.89+j*.31),3,s*.15);
 }
+
+
+// Walking destinations use the plan's own axes, independent of the rotation
+// of the lake house. The route back out always runs through the real stairs.
+export const seeViews={
+  'seehaus-hall':[10.47,.15,0,Math.PI+.36,-.13],
+  'seehaus-bedroom':[2.31,-12.92,0,-.93,-.21],
+  'seehaus-stair':[18.02,-10.05,0,-Math.PI/2,.23],
+  'seehaus-basement':[12,-17.3,-1,-1.45,-.14],
+  'seehaus-stores':[14.1,-17.52,-1,1.04,-.24],
+  'seehaus-cellar':[12.3,-22.92,-1,0,-.13],
+  'seehaus-upper':[15.25,-22.4,1,.07,-.19]
+};

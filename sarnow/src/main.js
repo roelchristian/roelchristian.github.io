@@ -9,7 +9,7 @@ import {yardPlans,yardViews} from './yardPlan.js';
 import {doors as millDoors,mx as millX,mz as millZ,rise as millRise} from './millPlan.js';
 import {serviceDoor,serviceDoors,crossService,serviceBase} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
-import {seeDoor,seeDoors,crossSee} from './seeAccess.js';
+import {seeDoor,seeDoors,crossSee,seeViews} from './seeAccess.js';
 import {openJournal} from './journal.js';
 import {finds,nearby} from './forestFinds.js';
 import {toEdge,warning,warningDistance,returnDistance} from './valleyPlan.js';
@@ -682,6 +682,7 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations.moonlight=destinations.sunset='Landing';
   destinations['apple-trees']='Orchard fork';
   destinations['seehaus-oval']='Lake house';
+  if(Object.hasOwn(seeViews,entry)) destinations[entry]='Lake house';
   const serviceViews={
     'annexe-yard':[87,-76,-2.30,.177],
     'estate-office':[49,-80,-.77,.094],
@@ -838,6 +839,14 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   // The directory retains the lake view. The arrival link faces the loggia.
   if(entry==='seehaus-interior') passDoor(seeDoors[0]);
+  if(Object.hasOwn(seeViews,entry)) {
+    passDoor(seeDoors[0]);
+    const [e,s,seeLevel,angle,pitch]=seeViews[entry];
+    const [x,z]=toHill(s,10.4-e),floor=seeHeight(seeLevel);
+    Object.assign(camera,{x,z,y:floor+eyeHeight(false),yaw:house.angle+angle,pitch,
+      seeLevel,seeRise:floor-house.floor});
+    updateDoor(true);
+  }
   if(entry==='seehaus-garden' || entry==='seehaus-terrace') {
     const garden=entry==='seehaus-garden';
     const [x,z]=garden?toHill(-12,46):toHill(0,12.8);

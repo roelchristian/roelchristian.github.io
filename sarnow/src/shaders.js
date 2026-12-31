@@ -711,6 +711,39 @@ vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float l
 `;
 
 // Reduced graphics keeps the survey and depth atlas with simpler finishes.
+const cellarGLSL=`// Seehaus service basement. Work in the same east/south axes as the
+// partitions, with no window light leaking through the hillside.
+vec3 cellarLight(vec2 p,float height,vec3 N,vec3 base,float material) {
+  vec2 xy=vec2(10.4-p.y,p.x);
+  vec2 lamp;
+  float south=-xy.y;
+  bool wine=south>20.35;
+  if(wine) lamp=vec2(xy.x<17.25?15.5:19.,-22.85);
+  else if(xy.x<13.33) lamp=vec2(12.,south<14.?-10.:-18.);
+  else if(south<9.46) lamp=xy.x<16.98?vec2(15.15,-7.28):vec2(18.9,-7.34);
+  else if(south<14.72) lamp=xy.x<16.98?vec2(12.,-10.):vec2(18.9,-7.34);
+  else lamp=vec2(15.15,-17.3);
+  vec2 delta=lamp-xy;
+  vec3 L=vec3(.95233*delta.y-.30506*delta.x,2.16-height,-.30506*delta.y-.95233*delta.x);
+  float d2=max(.02,dot(L,L));
+  float direct=.53+.47*max(0.,dot(N,L)*inversesqrt(d2));
+  float pool=1.54*direct/(1.+.31*d2);
+  if(wine) {
+    vec2 other=vec2(34.5-lamp.x,-22.85)-xy;
+    pool+=.73/(1.+.39*(dot(other,other)+(height-2.16)*(height-2.16)));
+  }
+  float footing=.78+.22*smoothstep(0.,.32,height);
+  vec3 light=vec3(.305,.265,.225)*(.95+.09*N.y)+vec3(1.,.735,.44)*pool;
+  // The north stair borrows a little daylight at the open turn.
+  float stair=smoothstep(16.8,17.6,xy.x)*(1.-smoothstep(1.7,2.55,abs(south-12.56)));
+  light+=ambientTint*stair*(.19+.28*smoothstep(1.,2.95,height));
+  vec3 lit=base*light*footing;
+  if(material==217.) lit+=vec3(1.,.68,.24);
+  if(material==18.) lit+=vec3(.16,.102,.04)*pool;
+  return lit;
+}
+`;
+
 export const lightFragment=leafMask+scene+'uniform vec4 sunBand;\n'+lakeMistGLSL+lightSpace+windowGlow+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
@@ -719,6 +752,7 @@ in float room;
 out vec4 color;
 uniform vec4 interior;
 ${roomSunGLSL}
+${cellarGLSL}
 uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy,weather;
@@ -824,7 +858,8 @@ void main(){
     vec3 q=pos-interior.xyz;
     vec2 localRoom=mat2(.95233,.30506,-.30506,.95233)*q.xz;
     bool house=interior.w==3. || interior.w==4.;
-    if(!house || (abs(localRoom.x)<25.55 && abs(localRoom.y)<10.55 && q.y<7.2)) {
+    if(interior.w==4. && q.y<-.02) lit=cellarLight(localRoom,q.y+2.95,N,base,t);
+    else if(!house || (abs(localRoom.x)<25.55 && abs(localRoom.y)<10.55 && q.y<7.2)) {
       float pass=q.y<-.02?0.:transmitted(q,N,interior.w);
       lit=base*((.7+.11*N.y)*ambientTint+beam*pass+dusk*vec3(.28,.16,.08));
       if(t==41.) lit=base*(ambientTint*1.25+.04);
@@ -846,6 +881,7 @@ in vec2 pictureUV;
 uniform sampler2D paintings,feasts,stations,statuary;
 uniform vec4 interior;
 ${roomSunGLSL}
+${cellarGLSL}
 uniform bool openPalace,inRoof;
 uniform mat4 model;
 in float room;
@@ -1085,8 +1121,25 @@ void main(){
     float vein=1.-smoothstep(.018,.14,abs(strand));
     base+=.044*tex+.045*(noise(p*1.6)-.5);
     base-=vec3(.175,.14,.1)*vein*(.32+.8*noise(p*.75));
+  }else if(type==216.){ // Seehaus woven covers and household linen
+    vec2 axis=toLocal*normal.xz;
+    vec2 at=toLocal*(pos.xz-hillOrigin);
+    vec2 fabric=abs(N.y)>.7?at:vec2(abs(axis.x)>.7?at.y:at.x,pos.y);
+    base*=1.+.082*(noise(fabric*vec2(104.,19.))-.5)+.061*tex;
+    if(craftLevel>0 && d<9.) {
+      vec2 thread=fabric*vec2(207.,163.);
+      vec2 px=fwidth(thread);
+      float focus=1.-smoothstep(.25,.82,max(px.x,px.y));
+      base*=1.+.143*focus*cos(3.14159*thread.x)*cos(3.14159*thread.y);
+      if(craftLevel>1) base+=.074*focus*(noise(fabric*339.)-.5);
+    }
   }else if(type==61.){ // Interior timber, grain running along the boards
     vec2 q=abs(N.y)>.7?pos.xz:vec2(pos.y,abs(N.x)>.7?pos.z:pos.x);
+    if(interior.w>=3.) {
+      vec2 at=toLocal*(pos.xz-hillOrigin),axis=toLocal*N.xz;
+      q=abs(N.y)>.7?at:vec2(pos.y,abs(axis.x)>.7?at.y:at.x);
+      if(craftLevel>0 && d<8.) q.x+=.011*(noise(q*vec2(11.,1.4))-.5);
+    }
     float fibre=noise(q*vec2(123.,3.5)+.07*tex)-.5;
     float wave=noise(q*vec2(9.,1.1))-.5;
     base+=vec3(1.,.74,.45)*(.14*fibre+.11*wave+.044*tex);
@@ -1268,6 +1321,10 @@ void main(){
   }else if(type>=23. && type<=25.){ // Deck planks, longitudinal boards and piles
     vec2 grain=type==23.?vec2(pos.z+pos.y,pos.x):
                type==24.?vec2(pos.x+pos.y,pos.z):vec2(pos.x+pos.z,pos.y);
+    if(interior.w==4.) {
+      vec2 uv=toLocal*(pos.xz-hillOrigin);
+      grain=type==23.?vec2(uv.y+pos.y,uv.x):type==24.?vec2(uv.x+pos.y,uv.y):vec2(uv.x+uv.y,pos.y);
+    }
     if(model[3].w>0.) grain=pictureUV;
     float wave=noise(grain*vec2(4.6,.8))-.5;
     grain.x+=.024*wave+.004*sin(grain.y*3.7+grain.x*15.);
@@ -1775,12 +1832,13 @@ void main(){
     // Exclude terrain and plinth inside the north cellar, leaving the
     // independently drawn stair and cellar mesh intact.
     if(interior.w<3.5 && q.y<-.02 && p.x< -5.25 && p.x> -25.5 && p.y<-.2 && p.y> -10.4) discard;
-    if(q.y<-.02 && interior.w>3.5) lit=base*vec3(.60,.45,.32)*(.8+.2*abs(N.y));
+    if(q.y<-.02 && interior.w>3.5) lit=cellarLight(p,q.y+2.95,N,base,round(pigment.a));
     else if(abs(p.x)<25.55 && abs(p.y)<10.55 && q.y>=-.05 && q.y<7.2) {
       float window=exp(-.36*max(0.,10.4-abs(p.y)));
       lit=base*(ambientTint*(.55+.12*N.y+.34*window)+beam*transmitted(q,N,interior.w)
           +vec3(.29,.16,.08)*dusk);
       if(type==41.) lit=base*(ambientTint*1.2+.04);
+      if(type==217.) lit+=vec3(1.,.72,.34)*(.28+.67*dusk);
     }
   } else if(interior.w>0.) {
     // Soft lateral light from the bays. The shoulders of the vault, skirting

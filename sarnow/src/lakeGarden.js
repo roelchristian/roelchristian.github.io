@@ -23,6 +23,22 @@ function citrus(u,v,y,trees,rnd) {
   for(const [h,w] of [[.052,.33],[.19,.36],[.522,.413],[.61,.432]])
     ring(x,y+h,z,w,.047,w+.005,0x928970,16);
   ring(x,y+.652,z,.40,.012,.40,0x4d3926);
+  // Hinged carrying bails on opposite staves. The upper hoop carries
+  // the lugs and both ends of each handle turn back into the wood.
+  surface(18);
+  for(const side of [-1,1]) {
+    const p=(w,h,r)=>rim(rot+side*TAU/4+w,r,h);
+    for(const k of [-1,1]) {
+      const a=k*.217;
+      quad(p(a-.052,.469,.41),p(a+.052,.469,.41),p(a+.052,.563,.429),p(a-.052,.563,.429),bronze);
+      quad(p(a-.022,.49,.421),p(a+.022,.49,.421),p(a+.022,.517,.421),p(a-.022,.517,.421),brass);
+    }
+    const bail=(i,k)=>{
+      const a=i*Math.PI/8;
+      return p((.217+k*.02)*Math.cos(a),.505-(.113+k*.01)*Math.sin(a),.42+.017*Math.sin(a));
+    };
+    for(let i=0;i<8;i++) quad(bail(i,-1),bail(i,1),bail(i+1,1),bail(i+1,-1),bronze);
+  }
   surface(93);
   ring(x,y+.66,z,.057,.64,.042,0x71563c,7);
   // Rounded crowns with leaves and a few last fruits below the canopy.
@@ -54,7 +70,10 @@ function border(u,v,terrain,rnd) {
   // The four narrow beds lie below the terrace coping.
   const [x,z]=toHill(u,v),base=terrain(x,z);
   box(x,base-.12,z,5.48,.174,1.27,0x64533b,house.angle);
+  surface(16);
   for(const side of [-1,1]) {
+    const [l,m]=toHill(u+side*2.73,v);
+    box(l,base-.072,m,.086,.208,1.206,0xbfa988,house.angle);
     const [a,b]=toHill(u,v+side*.64);
     box(a,base-.072,b,5.54,.208,.086,0xc4b08c,house.angle);
   }
@@ -148,12 +167,31 @@ function seat(u,v,trees) {
     rail([[-.24,.39],[.23,.39]],.029);
     for(const k of [-1,1]) ring(...p(x,0,k*.298),.062,.036,.039,bronze,8);
     ring(...p(x,.94,-.38),.048,.072,.021,brass,8);
+    // A cast scroll inside each arm, with small fixings through the slats.
+    const curl=Array.from({length:12},(_,i)=>{
+      const t=i*.58,r=.113-i*.008;
+      return [.042+Math.sin(t)*r,.559+Math.cos(t)*r];
+    });
+    rail(curl,.012);
+    for(let i=0;i<5;i++) {
+      const h=.567+i*.093,z=-.228-i*.022;
+      quad(p(x-.011,h-.011,z),p(x+.011,h-.011,z),p(x+.011,h+.011,z),p(x-.011,h+.011,z),brass);
+    }
+    for(let i=0;i<6;i++) {
+      const h=.454+.004*(i-2)**2,z=i*.094-.225;
+      quad(p(x-.011,h,z-.011),p(x+.011,h,z-.011),p(x+.011,h,z+.011),p(x-.011,h,z+.011),bronze);
+    }
   }
   surface(0);
   if(u>0) {
     // A folded gazette held down by a leather-bound volume.
     box(...p(.61,.46,.01),.48,.012,.336,0xe2d7bd,house.angle+.064);
-    for(let j=0;j<8;j++) box(...p(.472,.473,j*.026-.064),.141,.002,.004,0x74664e,house.angle);
+    // The folded sheet follows the skew of its masthead and columns.
+    const sheet=(x,z)=>p(.61+x*Math.cos(.064)-z*Math.sin(.064),.474,.01+x*Math.sin(.064)+z*Math.cos(.064));
+    for(const x of [-.215,-.107]) for(let j=0;j<18;j++) {
+      const z=j*.012-.127,w=j%6===5?.068:.093;
+      quad(sheet(x,z),sheet(x+w,z),sheet(x+w,z+.004),sheet(x,z+.004),j%6?0x847763:0x5b4d40);
+    }
     box(...p(.47,.473,.13),.154,.002,.026,0x544735,house.angle);
     for(const [h,t,c] of [[.476,.009,0x4e2d23],[.485,.049,0xcfb684],[.534,.009,0x663626]])
       box(...p(.718,h,.05),.173,t,.231,c,house.angle-.14);
@@ -170,6 +208,18 @@ function climbingRose(s,terrain,rnd) {
   const base=terrain(...toHill(s*5.39,-10.73))-house.floor;
   surface(16);
   box(...p(5.44,base,.08),.42,.13,.52,0x594630,house.angle);
+  // A painted fan trellis is tied back to the outer pier. The rails
+  // remain visible between last year's bare canes in winter.
+  surface(17);
+  for(const a of [-.34,0,.34]) {
+    quad(p(5.13+a*.28,base,-.042),p(5.17+a*.28,base,-.042),
+         p(5.17+a,3.86,-.042),p(5.13+a,3.86,-.042),green);
+  }
+  for(let i=0;i<9;i++) {
+    const h=.14+i*.442,w=.21+i*.023;
+    quad(p(5.15-w,h,-.03),p(5.15+w,h,-.03),p(5.15+w,h+.027,-.03),p(5.15-w,h+.027,-.03),green);
+    if(i%3===0) box(...p(5.15,h,-.17),.055,.035,.31,bronze,house.angle);
+  }
   for(let j=0;j<4;j++) {
     let prev=p(5.46,base);
     const span=[1.72,.71,-.31,-.98][j];
@@ -195,6 +245,10 @@ function climbingRose(s,terrain,rnd) {
         const a=k*TAU/6;
         const petal=t=>p(x+.079*Math.cos(t),y+.08*Math.sin(t),.168);
         tri(p(x,y,.15),petal(a),petal(a+.96),tint(c,.88+.034*k));
+        const inner=t=>p(x+.048*Math.cos(t),y+.048*Math.sin(t),.186);
+        tri(p(x,y,.171),inner(a+.41),inner(a+1.56),tint(c,.80+.044*k));
+        if(k%2===0) tri(p(x,y,.182),p(x+.015*Math.cos(a),y+.015*Math.sin(a),.195),
+          p(x+.015*Math.cos(a+2.1),y+.015*Math.sin(a+2.1),.195),0xc29950);
       }
     }
   }
