@@ -419,7 +419,7 @@ export function canStand(x,z,mounted=false) {
   if(shedFloor(x,z)!==null) return !mounted;
   const isle=islandAccess(x,z);
   if(isle!==null) return isle && !mounted;
-  if(belwederBlocked(x,z,mounted) || blockedByRock(x,z,mounted) || blockedFolly(x,z)) return false;
+  if(belwederBlocked(x,z,mounted) || blockedByRock(x,z,mounted) || blockedFolly(x,z,mounted)) return false;
   const crossing=deck(x,z);
   if(crossing!==null) return crossing!==false;
   const depth=wadeDepth(x,z);

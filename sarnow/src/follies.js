@@ -1,3 +1,4 @@
+import {iceBlocked,iceFloor,buildIceVault} from './iceVault.js';
 import {gardenSurface} from './gardenYear.js';
 import {votives,rock,flame,kneeler,atKneeler} from './grottoCraft.js';
 import {fern,flower} from './parkFlora.js';
@@ -27,7 +28,7 @@ export function onLanding(x,z) {
   if(u>6.22 || (x> -4 && z>342.68)) return false;
   return Math.hypot(u-3.68,Math.abs(z-341.55)-1.29)>.36;
 }
-export function blockedFolly(x,z) {
+export function blockedFolly(x,z,mounted=false) {
   // canStand accepts deck positions first. Neither a walker nor a horse
   // can pass through the edge ropes where the bank is still shallow.
   if(z>=312 && z<340.1 && Math.abs(x+9)<1.89) return true;
@@ -38,7 +39,7 @@ export function blockedFolly(x,z) {
     if(r<=4.23) return !clearFloor(x,z);
     if(z>=450 || Math.abs(x+98)>.92) return true;
   }
-  if(dist(x-172,z-111)<9.6 && !(x<163.55 && Math.abs(z-111)<1.31)) return true;
+  if(iceBlocked(x,z,mounted)) return true;
   if(atKneeler(x,z)) return true;
   if(dist(x+27,z-255)<5.5 && !(Math.abs(x+27)<1.56 && z>257.91)) return true;
   const u=Math.abs(x-111),v=Math.abs(z-189);
@@ -48,6 +49,7 @@ export function blockedFolly(x,z) {
          Math.max(u,v,(u+v)*Math.SQRT1_2)<4.43;
 }
 export function follyHeight(x,z) {
+  if((x>=162.71 && x<168 && Math.abs(z-111)<1.34)||dist(x-172,z-111)<4.5) return iceFloor(terrain);
   if(onLanding(x,z)) return landingHeight(z);
   const radius=dist(x+98,z-450);
   if(radius<=6.45) return 5.43;
@@ -464,29 +466,10 @@ function iceHouse() {
       box(front-.74,y+i*.253,z+sign*1.64,.11,.222,.63,tint(brick,.81+rnd()*.33));
   }
   surface(0);
-  box(front+.91,y-.37,z,1.71,3.52,2.83,dark);
-  surface(25);
-  for(let i=0;i<13;i++) box(front+.016,y-.24,z+(i-6)*.193,.13,2.77,.174,tint(wood,.7+.24*rnd()));
-  surface(16);
-  box(front-.3,y-.24,z,.83,.295,2.67,0xa79a82);
-  box(front-.08,y+2.36,z,.34,.22,2.88,stone);
-  surface(0);
+  buildIceVault(iceFloor(terrain));
+  // Preserve the seeded planting sequence following the former plank doors.
+  for(let i=0;i<13;i++) rnd();
   const iron=0x302e28;
-  for(const sign of [-1,1]) {
-    box(front-.036,y,z+sign*1.255,.22,2.39,.15,0x513827);
-    for(const h of [.41,1.84]) {
-      box(front-.091,y+h,z+sign*.665,.067,.113,1.16,iron);
-      ring(front-.15,y+h-.042,z+sign*1.235,.048,.20,.048,iron,8);
-      for(const t of [.21,.62,1.08]) box(front-.134,y+h+.034,z+sign*t,.034,.047,.047,0x72695a);
-    }
-  }
-  box(front-.071,y+.05,z,.078,2.31,.093,0x63452f);
-  box(front-.125,y+1.03,z,.066,.087,.58,iron);
-  box(front-.16,y+.96,z+.16,.075,.225,.105,0x75664b);
-  for(let i=0;i<10;i++) {
-    const p=j=>[front-.216,y+1.022+.09*Math.cos(j*TAU/10),z+.16+.09*Math.sin(j*TAU/10)];
-    spar(p(i),p(i+1),.023,iron);
-  }
   hip(front+1.31,y+2.69,z,4.56,4.53,.95,3.61,.06,slate);
   box(front+1.25,y+2.53,z,4.36,.17,4.43,stone);
   // Iron ice tongs hung from the return, well outside the passage.
