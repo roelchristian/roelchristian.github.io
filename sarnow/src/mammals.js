@@ -8,12 +8,18 @@ import {createAnimal,stepAnimal} from './mammalMotion.js';
 export function createMammals(seed,software) {
   const homes=mammalHomes(),animals=[];
   const eye=[0,0,0],box={},near=[];
-  let lastTime=0;
+  let lastTime;
+  let startled=[],alarms=[];
   function collect(camera,time,minutes,still,test,zoom,add) {
-    const dt=still?0:Math.max(0,time-lastTime);
+    const dt=still?0:Math.max(0,time-(lastTime??time));
+    // Ignore viewpoint changes, long pauses and the first frame.
+    const dx=camera.x-eye[0],dz=camera.z-eye[2];
+    const rate=dt>0 && dt<.5 && dx*dx+dz*dz<(22*dt)**2?1/dt:0;
+    const vx=dx*rate,vz=dz*rate;
     lastTime=time;
     eye[0]=camera.x;eye[1]=camera.y;eye[2]=camera.z;
     let count=0,delay=160;
+    startled.length=0;
     for(let j=0;j<homes.length;j++) {
       let a=animals[j]??homes[j];
       const large=a.kind==='roe'||a.kind==='boar';
@@ -27,7 +33,17 @@ export function createMammals(seed,software) {
       box.l=a.x-1.5;box.r=a.x+1.5;box.n=a.z-1.5;box.f=a.z+1.5;
       box.b=a.y-.3;box.t=a.y+1.7;
       const seen=test(box);
-      if(seen || d2<35*35) stepAnimal(a,dt,time,eye,camera.mounted,minutes/60);
+      if(seen || d2<55*55 || a.flight) {
+        let alarmed=false;
+        if(a.kind==='roe') {
+          for(const other of alarms) if(other!==a && (other.x-a.x)**2+(other.z-a.z)**2<14*14) {
+            alarmed=true;
+            break;
+          }
+        }
+        stepAnimal(a,dt,time,eye,camera.mounted,minutes/60,vx,vz,alarmed);
+        if(a.kind==='roe' && a.flight) startled.push(a);
+      }
       if(!seen) continue;
       const d=apparent/(large?1.6:1);
       let i=count;
@@ -37,9 +53,13 @@ export function createMammals(seed,software) {
       near[i]=a;
       count=Math.min(count+1,software?4:8);
     }
+    const old=alarms;alarms=startled;startled=old;
     for(let i=0;i<count;i++) {
       const a=near[i],d=a.distance;
-      const lod=i<3 && d<(software?64:400)?0:d<(software?625:2500)?1:2;
+      // Keep the full mesh for a close, undisturbed view. A retreating
+      // deer keeps its articulated silhouette on the two lighter meshes.
+      const close=a.kind==='roe'?(!a.wary && d<(software?36:81)):d<(software?64:400);
+      const lod=i<3 && close?0:d<(software?625:2500)?1:2;
       delay=Math.min(delay,a.speed>1.6?33:lod===2?125:50);
       add(a,lod);
     }

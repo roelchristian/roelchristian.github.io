@@ -6,10 +6,10 @@ const {sin,cos,atan2,hypot,min,max,abs}=Math;
 // Flight distance, walk and run (m/s), stride at either gait (m), pause (s).
 // Hares sit tight until quite close. Yard animals merely give way.
 const habits={
-  roe: [13,.75,6.6,.81,1.94,7],
+  roe: [16,.75,9.2,.81,3.15,7],
   boar:[10,.68,4.8,.95,2.1,5],
   hare:[6,.82,6,.45,1.5,9],
-  fox: [11,1.23,5.4,.57,1.42,3],
+  fox: [13,1.23,6.4,.57,1.42,3],
   cat: [3,.65,3.1,.35,.83,10],
   dog: [2,1.03,3.4,.60,1.3,5]
 };
@@ -19,7 +19,7 @@ export function createAnimal(home,seed) {
   const yaw=random()*TAU;
   return {home,kind,x,z,y:terrain(x,z),yaw,seed,random,phase:random()*TAU,
     speed:0,alert:0,time:0,shy:.87+.26*random(),heading:yaw,
-    walk:0,rest:random()*habits[kind][5],flight:0,detour:0};
+    walk:0,rest:random()*habits[kind][5],flight:0,detour:0,watchTurn:0,wary:0,probe:0,quiet:0};
 }
 
 function wander(a) {
@@ -38,7 +38,9 @@ function move(a,dt,stride,limit) {
   let left=a.speed*dt;
   while(left>0) {
     const step=min(.4,left),x=a.x+step*dx,z=a.z+step*dz;
-    if((x-a.home.x)**2+(z-a.home.z)**2>limit*limit || !safeGround(x,z)) {
+    const old=(a.x-a.home.x)**2+(a.z-a.home.z)**2;
+    const next=(x-a.home.x)**2+(z-a.home.z)**2;
+    if((next>limit*limit && next>old) || !safeGround(x,z)) {
       a.speed=0;
       a.heading=a.yaw+(a.random()<.5?-1:1)*(1.65+.8*a.random());
       a.detour=.65;
@@ -51,29 +53,74 @@ function move(a,dt,stride,limit) {
   a.y=terrain(a.x,a.z);
 }
 
-export function stepAnimal(a,dt,time,eye,riding,hour) {
+// A few metres of foresight keep a bounding animal from repeatedly
+// stopping at the same trunk. Prefer the opening nearest its escape line.
+function opening(a,heading) {
+  for(const offset of [0,.52,-.52,1,-1,1.45,-1.45]) {
+    const angle=heading+offset,x=sin(angle),z=cos(angle);
+    if(safeGround(a.x+1.45*x,a.z+1.45*z) && safeGround(a.x+2.8*x,a.z+2.8*z)) return angle;
+  }
+  return heading;
+}
+
+export function stepAnimal(a,dt,time,eye,riding,hour,vx=0,vz=0,alarmed=false) {
   a.time=time;
   if(!(dt>0)) return;
   dt=min(.25,dt);
   const [radius,walk,run,short,long,pause]=habits[a.kind];
   const x=a.x-eye[0],z=a.z-eye[2],distance=hypot(x,z,a.y-eye[1]+(riding?2.52:1.69));
-  const startle=radius*a.shy*(riding?1.35:1),watch=distance<startle*1.85;
+  const roe=a.kind==='roe',wild=a.kind!=='cat' && a.kind!=='dog';
+  // Project the visitor's movement towards the animal. A passing rider
+  // gives less cause for alarm than a gallop straight at a feeding pair.
+  const closing=max(0,(vx*x+vz*z)/max(.1,distance));
+  const rush=wild?min(1,closing/9):0;
+  const startle=radius*(a.shy*(riding?1.35:1)+rush*(roe?1.55:.72));
+  // After several quiet seconds a feeding deer resumes browsing, while
+  // remaining sensitive to a new approach.
+  a.quiet=roe && distance>startle && distance<radius*2 && vx*vx+vz*vz<.09?a.quiet+dt:0;
+  const watch=distance<max(startle*1.4,radius*1.9) && a.quiet<4+4*a.shy;
   a.detour=max(0,a.detour-dt);
   a.flight=max(0,a.flight-dt);
-  if(distance<startle && (a.alert>.46 || distance<.65*startle || riding)) {
+  a.wary=max(0,a.wary-dt);
+  a.probe=max(0,a.probe-dt);
+  if((distance<startle && (a.alert>.46 || distance<.65*startle || riding || rush>.5)) ||
+      (alarmed && !a.wary)) {
     if(!a.flight) {
       a.walk=0;
       a.rest=2+3*a.random();
-      a.escape=(a.random()-.5)*.92;
+      a.detour=a.probe=0;
+      if(roe) {
+        // Break to the near side of the ride, clear of the horse's line.
+        const side=x*vz-z*vx;
+        const sign=abs(side)>.1?Math.sign(side):a.random()<.5?-1:1;
+        a.escape=sign*(.48+.45*a.random());
+        a.burst=3.6+1.7*a.random();
+        a.line=atan2(x,z)+a.escape;
+      } else {
+        a.escape=(a.random()-.5)*.92;
+        a.burst=(.44+.075*radius)*(wild?1.65:1);
+      }
     }
-    a.flight=.44+.075*radius;
+    a.flight=a.burst;
+    a.wary=a.flight+(roe?14:3);
   }
-  a.alert+=((watch || a.flight?1:0)-a.alert)*(1-Math.exp(-dt*(watch?6:.8)));
+  a.alert+=((watch || a.wary?1:0)-a.alert)*(1-Math.exp(-dt*(watch?6:.8)));
+  const bearing=atan2(-x,-z)-a.yaw;
+  const look=watch && !a.flight?max(-1,min(1,atan2(sin(bearing),cos(bearing)))):0;
+  a.watchTurn+=(look-a.watchTurn)*(1-Math.exp(-dt*6));
   let target=0;
   if(a.flight) {
-    if(!a.detour) a.heading=atan2(x,z)+a.escape;
+    if(!a.detour && !a.probe) {
+      if(roe) {
+        // Hold the initial bearing through successive bounds. Continuously
+        // adding an angle to a receding bearing would produce a spiral.
+        if(x*sin(a.line)+z*cos(a.line)<0) a.line=atan2(x,z)+a.escape;
+        a.heading=opening(a,a.line);
+        a.probe=.18;
+      } else a.heading=atan2(x,z)+a.escape;
+    }
     target=run;
-  } else if(!watch) {
+  } else if(!watch && !(roe && a.wary)) {
     if(a.walk>0) {
       a.walk-=dt;
       target=walk*a.shy;
@@ -94,6 +141,6 @@ export function stepAnimal(a,dt,time,eye,riding,hour) {
   a.speed+=max(-change,min(change,target-a.speed));
   if(a.speed>0) {
     const stride=short+(long-short)*max(0,(a.speed-walk)/(run-walk));
-    move(a,dt,stride,a.home.radius+radius*1.5);
+    move(a,dt,stride,roe && a.flight?Infinity:a.home.radius+radius*1.5);
   }
 }

@@ -132,14 +132,19 @@ export function drawMammal(tri,a,lod){
   const idle=time+seed*1.671;
   const lower=(1-alert)*(1-moving)*Math.max(0,Math.sin(idle*.81));
   const graze=kind==='roe'?2.24:kind==='boar'?.68:hare?.86:.94;
-  const tilt=angle+.127*alert+.042*Math.sin(idle*2.77)-lower*graze;
+  // The neck extends forward in flight. A small pitch through the stride
+  // lifts the shoulders at take-off and lowers them on landing.
+  const bound=kind==='roe'?Math.max(0,Math.min(1,(speed-2)/5)):0;
+  const pitch=.105*bound*Math.cos(phase);
+  const tilt=angle-.49*bound+.127*alert+.042*Math.sin(idle*2.77)-lower*graze;
   const ct=Math.cos(tilt),st=Math.sin(tilt);
   const nod=.095*alert+.057*Math.cos(idle*2.1)-lower*.91;
   const cn=Math.cos(nod),sn=Math.sin(nod);
-  const turn=.29*Math.sin(idle*1.41)*(1-moving);
+  const turn=((a.watchTurn??0)*alert+.29*Math.sin(idle*1.41)*(1-.8*alert))*(1-moving);
   const ch=Math.cos(turn),sh=Math.sin(turn);
   const wag=(kind==='dog'?.45:.18)*Math.sin(idle*(kind==='dog'?7:3.4));
   const bounce=hare?.48*Math.max(0,Math.sin(phase)):.062*Math.cos(2*phase);
+  const leap=.15*bound*Math.max(0,Math.sin(phase))**2;
   const bob=d*(bounce*moving+.014*Math.sin(idle*3.17));
   let i=0;
   for(let part=0;part<ends.length;part++){
@@ -164,6 +169,12 @@ export function drawMammal(tri,a,lod){
         const weight=Math.max(0,1-b/h);
         q+=weight*swing;
         b+=weight*(lift-(hare?Math.min(0,bob):bob));
+      }
+      if(bound) {
+        const lean=(b-h)*pitch;
+        b+=leap+q*pitch;
+        q-=lean;
+        if(part>=legs) b=Math.max(0,b+bob)-bob;
       }
       v[i]=x+u*co+q*si;
       v[i+1]=y+(b+bob)*scale;

@@ -43,3 +43,36 @@ for(const software of [true,false]) {
   assert.deepEqual(seen.map(a=>[a.x,a.z,a.phase]),start);
   collect(camera,10,360,false,()=>false,1,()=>assert.fail('Out of view'));
 }
+
+// Start well back along the ride. Keep the same pair in view to test the
+// actual approach velocity, the companion's response and mesh selection.
+function approach(speed,software) {
+  const collect=createMammals(1895,software),mounted=speed>4;
+  const fled=new Set();
+  let first=0,bounds=0;
+  const dt=software?.1:.05;
+  for(let i=0;i*dt<=(speed?58/speed:6);i++) {
+    const time=i*dt,z=2400+speed*time,x=-550+.1*(z-2430);
+    collect({x,z,y:terrain(x,z)+(mounted?2.52:1.69),mounted},time,360,false,()=>true,1,(a,lod)=>{
+      if(a.kind!=='roe' || Math.abs(a.home.z-2457)>4) return;
+      if(!a.flight) return;
+      if(!first) first=Math.hypot(a.x-x,a.z-z);
+      fled.add(a.seed);
+      assert(lod>0,'Retreating roe use lightweight meshes');
+      assert(safeGround(a.x,a.z));
+      if(a.speed>7 && bounds<15) {
+        drawMammal((x,y,z,u,v,w,r,s,t)=>{
+          assert(Math.min(y,v,s)>=a.y-.001);
+        },a,lod);
+        bounds++;
+      }
+    });
+  }
+  assert.equal(fled.size,speed?2:0);
+  if(speed) assert(bounds>0);
+  return first;
+}
+for(const software of [false,true]) {
+  assert.equal(approach(0,software),0);
+  assert(approach(16,software)>approach(1.35,software)+10);
+}
