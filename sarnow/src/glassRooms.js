@@ -199,24 +199,112 @@ function summerPot(x,y,z,rand) {
   }
   surface(0);
 }
+// The exposed end of a cast-iron heating run. Socket bands, brackets
+// and a return bend keep the pipe clear of the damp soil.
+function borderHeat(x,y,z,d) {
+  const v=(i,t,h,r)=>[x+r*cos(i*TAU/8),y+h+r*sin(i*TAU/8),z+t];
+  function pipe(a,b,h,r,c) {
+    for(let i=0;i<8;i++) quad(v(i,a,h,r),v(i+1,a,h,r),v(i+1,b,h,r),v(i,b,h,r),c);
+  }
+  const l=d/2-.11;
+  for(const h of [.399,.537]) {
+    pipe(-l,l,h,.045,0x3e4944);
+    for(const t of [-l+.105,0,l-.105]) pipe(t-.034,t+.034,h,.055,0x68685b);
+  }
+  for(const k of [-1,1]) {
+    ring(x,y+.355,z+k*l,.052,.229,.052,iron,8);
+    box(x,y+.307,z+k*(l-.44),.134,.079,.112,0x79604b);
+  }
+}
+
+// The same dormant wood supports the seasonal foliage and fruit.
+function fruitFinish({kind,x,z,variant:k},y,extra) {
+  surface(0);
+  const u=x-k*.84,grape=kind==='vine';
+  const random=randomStream(1384+Math.round(z*100+x));
+  for(let j=0;j<4;j++) for(const s of [-1,1]) {
+    const v=z+(j-1.5)*1.79;
+    for(let i=0;i<3;i++) {
+      const t=.21+i*.31,X=u-k*.047,Z=v+t*s*.74,Y=y+.96+t*1.21;
+      surface(0);
+      // Soft ties around the trained leader. Short laterals carry the buds.
+      const a=[u,Y-.02,Z],b=[u+k*.082,Y+.054,Z+s*.253];
+      rod(a,b,.013,0x775034);
+      rod([u-.04,Y-.044,Z],[u+.04,Y+.031,Z],.011,0xb59463);
+      if(!extra) {
+        surface(103);
+        for(let q=0;q<2;q++) {
+          const A=q?a:b,angle=random()*TAU;
+          const c=tint(grape?0x537a38:0x51773b,.85+.3*random());
+          const at=(r,l)=>point(A,angle,r,-r*.43+Math.abs(l)*.28,l);
+          // A lobed lamina for the vine, a long folded blade for the peach.
+          for(const side of [-1,1]) {
+            if(grape) {
+              const L=at(.088,.128*side),M=at(.11,.065*side),T=at(.184,.089*side);
+              tri(A,at(.025,.084*side),L,c);
+              tri(A,L,M,tint(c,.83));
+              tri(A,M,T,c);
+              tri(A,T,at(.216,0),tint(c,.93));
+            } else quad(A,at(.081,.035*side),at(.148,.028*side),at(.209,0),side<0?c:tint(c,.79));
+          }
+        }
+      } else if(grape) {
+        // Tendrils grip the training wire; they disappear at leaf fall.
+        surface(103);
+        const at=t=>[X+.029*cos(t),Y+.023*sin(t),Z+s*.014*t];
+        for(let n=0;n<8;n++) rod(at(n*1.2),at((n+1)*1.2),.004,0x85904c);
+      } else {
+        surface(105);
+        const at=t=>[u-k*(.05+.057*cos(t)),Y+.048*sin(t),Z+.005*sin(2*t)];
+        for(let n=-2;n<2;n++) rod(at(n*.59),at((n+1)*.59),.0027,0xd77b44);
+      }
+    }
+  }
+  surface(0);
+}
+
 function fruitBed({kind,x,z,w,d,variant:k},y,rand) {
   const grape=kind==='vine',u=x-k*.84;
   box(x,y,z,w,.29,d,clay);box(x,y+.29,z,w-.19,.018,d-.18,0x483220);
-  for(let j=-1;j<=1;j++) box(x+k*.84,y+.33+j*.086,z,.08,.071,d,iron);
-  for(const end of [-1,1]) box(u,y+.3,z+end*d*.49,.074,1.93,.076,oak);
-  for(let i=0;i<5;i++) box(u,y+.74+i*.351,z,.019,.024,d,iron);
+  borderHeat(x+k*.84,y,z,d);
+  // Coping bricks and the narrow fall of the path to its channel.
+  box(x-k*(w/2-.044),y+.289,z,.116,.055,d,0xb87751);
+  for(let i=-9;i<=9;i++)
+    box(x-k*(w/2-.044),y+.29,z+i*.38,.12,.056,.009,0xe0b892);
+  box(x-k*(w/2+.054),y,z,.102,.012,d,0x594f41);
+  for(let i=-12;i<=12;i++)
+    box(x-k*(w/2+.054),y+.012,z+i*.291,.094,.009,.024,iron);
+  for(const end of [-1,1]) {
+    box(u,y+.3,z+end*d*.49,.074,1.89,.076,oak);
+    box(u,y+1.01,z+end*d*.49,.129,.18,.115,0x806848);
+    box(u-k*.067,y+1.034,z+end*d*.49,.013,.127,.107,cream);
+    for(let n=0;n<3;n++) box(u-k*.075,y+1.066+n*.025,z+end*d*.49,.004,.005,n===1?.078:.049,shadow);
+  }
+  for(let i=0;i<5;i++) box(u,y+.74+i*.342,z,.012,.014,d,iron);
   for(let j=0;j<4;j++) {
     const v=z+(j-1.5)*1.79;
     const p=[u+k*.49,y+.31,v],q=[u,y+.96,v];
     rod(p,q,.051,shadow);
     for(const s of [-1,1]) {
-      const end=[u,y+2.17,v+s*.74];
+      const end=[u,y+2.089,v+s*.74];
       rod(q,end,.033,shadow);
-      rod([u,y+1.24,v+s*.17],[u,y+1.37,v+s*.82],.022,oak);
+      if(grape) {
+        // Spurs along a tied cordon.
+        rod([u,y+1.24,v+s*.184],[u,y+1.37,v+s*.82],.022,oak);
+        for(const r of [.37,.56,.77]) rod([u,y+1.2+r*.21,v+s*r],
+          [u-k*.044,y+1.54+.13*cos(j+r*16),v+s*(r+.055)],.012,shadow);
+      } else {
+        // Peach fans renew from low laterals, with the centre kept open.
+        const elbow=[u,y+1.083,v+s*.392];
+        rod(q,elbow,.029,shadow);
+        rod(elbow,[u,y+1.47,v+s*.869],.019,oak);
+        rod(elbow,[u,y+1.797,v+s*.798],.015,oak);
+        rod([u,y+1.47,v+s*.335],[u,y+2.018,v+s*.158],.014,shadow);
+      }
       surface(103);
       for(let i=0;i<16;i++) {
-        const t=rand(),a=[u,y+.94+1.22*t,v+s*t*.74];
-        const b=point(a,TAU*rand(),.15+rand()*.14,.14);
+        const t=rand(),a=[u,y+.94+1.15*t,v+s*t*.74];
+        const b=point(a,TAU*rand(),.15+rand()*.14,.071+.068*sin(i+j));
         const c=tint(grape?0x527335:0x4c7640,.77+.45*rand());
         for(const sign of [-1,1]) tri(a,[u+sign*(grape?.14:.061),a[1]+.114,a[2]+s*.089],b,sign<0?c:tint(c,.79));
       }
@@ -545,8 +633,156 @@ function boiler(b,y) {
   }
   boilerFittings(b,y);
 }
+// Tin watering can with a separate rose and an open filling neck.
+function wateringCan(x,y,z) {
+  const tin=0x73847d;
+  ring(x,y,z,.171,.32,.168,tin,16);
+  for(const h of [.008,.234,.31]) ring(x,y+h,z,.177,.015,.177,0x425952,16);
+  ring(x,y+.326,z,.104,.006,.104,0x22342e,14);
+  const handle=t=>[x+.142*cos(t),y+.317+.167*sin(t),z];
+  const ear=t=>[x-.155-.128*sin(t),y+.159+.118*cos(t),z];
+  for(let i=0;i<10;i++) for(const arc of [handle,ear])
+    rod(arc(TAU*i/20),arc(TAU*(i+1)/20),.012,tin);
+  const p=(i,u,r)=>[x+.114+.417*u-.63*r*cos(i*TAU/10),y+.058+.343*u+.77*r*cos(i*TAU/10),z+r*sin(i*TAU/10)];
+  for(let i=0;i<10;i++) {
+    quad(p(i,0,.043),p(i+1,0,.043),p(i+1,1,.02),p(i,1,.02),tin);
+    quad(p(i,1,.02),p(i+1,1,.02),p(i+1,1.13,.074),p(i,1.13,.074),iron);
+    tri(p(i,1.13,.074),p(i+1,1.13,.074),p(0,1.14,0),brass);
+  }
+  rod([x+.13,y+.271,z],[x+.398,y+.291,z],.009,iron);
+}
+
+function nurseryBench(x,y,z) {
+  const rand=randomStream(1887);
+  wateringCan(x+.74,y,z-.048);
+  // Open flats with damp compost, hazel labels and pairs of cotyledons.
+  for(const k of [-1,1]) {
+    const Z=z+.253*k;
+    box(x-.177,y,Z,.81,.105,.392,shadow);
+    box(x-.177,y+.105,Z,.79,.011,.375,0x34261c);
+    for(const i of [-1,1]) {
+      box(x-.177+i*.408,y,Z,.022,.15,.428,oak);
+      box(x-.177,y,Z+i*.205,.81,.15,.022,0xaf794b);
+    }
+    for(let j=0;j<6;j++) {
+      const X=x-.481+j*.122;
+      if(j%2===0) {
+        box(X,y+.11,Z-.148,.044,.159,.009,0xe4c393);
+        for(let n=0;n<3;n++) box(X,y+.222+.011*n,Z-.142,.029,.002,.002,shadow);
+      }
+      for(let n=0;n<3;n++) {
+        if(rand()<.14) continue;
+        const v=Z-.09+n*.086,h=y+.141+.07*rand(),a=rand()*TAU;
+        rod([X,y+.114,v],[X,h,v],.003,0x718634);
+        for(const sign of [-1,1]) {
+          const q=(r,t)=>point([X,h,v],a,r*sign,.43*r,t);
+          quad(q(0,0),q(.028,.012),q(.051,0),q(.024,-.014),sign<0?0x79923f:0x486933);
+        }
+      }
+    }
+  }
+  for(let j=0;j<3;j++) pot(x-1.155+j*.021,y+.064*j,z-.17,.137);
+  // Trowel with folded shoulders and ferrule.
+  mainPipe(x-1.29,y+.029,z+.215,.209,.028,shadow);
+  mainPipe(x-1.085,y+.029,z+.215,.042,.023,brass);
+  for(const s of [-1,1]) quad([x-1.044,y+.024,z+.215],[x-.977,y+.048,z+.215+s*.066],
+    [x-.776,y+.037,z+.215+s*.044],[x-.691,y+.005,z+.215],0x7c8078);
+  for(let i=0;i<44;i++) {
+    const X=x-.722+.25*rand(),Z=z-.43+.85*rand();
+    if(X<x-.603) tri([X,y+.003,Z],[X+.009,y+.007,Z],[X,y+.003,Z+.014],shadow);
+  }
+}
+
+function household({x,z,w,d,kind,site},y) {
+  if(kind==='cupboard') {
+    box(x,y+2.065,z,w+.043,.077,d+.075,shadow);
+    for(const k of [-1,1]) {
+      for(const h of [.225,1.19]) {
+        box(x+w/2,y+h,z+k*d/4,.038,.732,d*.5-.116,shadow);
+        box(x+w/2+.022,y+h+.039,z+k*d/4,.031,.655,d*.5-.19,0x885931);
+      }
+      for(const h of [.341,1.73]) box(x+w/2+.034,y+h,z+k*(d/2-.04),.042,.092,.091,iron);
+    }
+  }
+  if(kind==='bed') {
+    for(const s of [-1,1]) {
+      for(const k of [-1,1]) {
+        const h=k<0?1.086:.773;
+        ring(x+k*1.021,y,z+s*.587,.044,h,.044,shadow,8);
+        ring(x+k*1.021,y+h,z+s*.587,.067,.058,.041,oak,8);
+      }
+      box(x+.37,y+.425,z+s*.638,1.47,.298,.021,0x853f32);
+      for(const h of [.467,.514]) box(x+.37,y+h,z+s*.652,1.47,.016,.006,0xd6a878);
+    }
+    for(let i=0;i<3;i++) box(x-.26+i*.053,y+.74,z,.02,.006,d-.01,0xd5af86);
+    box(x-.48,y+.665,z,.23,.074,d-.014,0xf1e1c7);
+    for(let i=-4;i<=4;i++) box(x+.413,y+.741,z+i*.137,1.22,.003,.006,0xa0654a);
+    box(x+1.016,y+.34,z,.063,.332,d-.03,oak);
+  }
+  if(kind==='range') {
+    for(let i=-3;i<=3;i++) box(x+.163,y+.94,z+i*.224,.012,1.742,.009,0xacc1a4);
+    for(const h of [2.72,3.28,3.82]) ring(x-.23,y+h,z,.216,.047,.216,0x46504a,12);
+    ring(x+.31,y+1.19,z+.28,.057,.033,.04,shadow,10);
+    const handle=t=>[x+.31,y+1.092+.234*sin(t),z+.28+.201*cos(t)];
+    for(let i=0;i<10;i++) rod(handle(i*TAU/20),handle((i+1)*TAU/20),.014,coal);
+    ring(x+.337,y+.913,z-.351,.219,.019,.219,0x54524a,14);
+    ring(x+.337,y+.932,z-.351,.148,.011,.148,coal,14);
+    box(x+.645,y+.053,z,.042,.127,.628,0x494e49);
+    for(let i=-4;i<=4;i++) box(x+.668,y+.077,z+.059*i,.01,.07,.029,0x181b1a);
+  }
+  if(kind==='table') {
+    for(const s of [-1,1]) {
+      box(x,y+.63,z+s*.545,1.32,.207,.016,0xe3d5b6);
+      for(const k of [-1,1]) box(x+k*.56,y+.631,z+s*.555,.032,.201,.006,0x964638);
+      ring(x+s*.81,y+.82,z+.367,.057,.134,.066,0xddd1b3,10);
+      ring(x+s*.81,y+.954,z+.367,.054,.003,.054,0x63371b,10);
+      box(x+s*1.033,y+.822,z,.014,.009,.248,0x807c6d);
+      ring(x+s*1.033,y+.823,z-.123,.028,.009,.032,0x9d9784,8);
+    }
+  }
+  if(kind==='desk' && z<site.z-3) {
+    // A ruled planting book and a box of folded seed packets.
+    for(const a of [-.045,.136,.246]) box(x+a,y+.873,z,.003,.002,.419,0x963a2b);
+    box(x-1.014,y+.82,z,.497,.048,.355,shadow);
+    for(const k of [-1,1]) {
+      box(x-1.014+k*.239,y+.863,z,.022,.123,.354,oak);
+      box(x-1.014,y+.863,z+k*.167,.452,.098,.023,oak);
+    }
+    const rand=randomStream(1895);
+    for(let i=0;i<2;i++) for(let j=0;j<8;j++) {
+      const u=x-1.12+i*.216,v=z-.132+j*.035,h=y+1.023+.087*rand();
+      const q=(a,b)=>[u+a,v-.026*b,y+.865+(h-y-.865)*b];
+      quad(q(-.092,0),q(.092,0),q(.092,1),q(-.092,1),j%3?cream:0xd5c6a4);
+      tri(q(-.092,1),q(.092,1),[u,v+.005,h-.064],0xccae83);
+    }
+  }
+}
+
+// Plastered ceilings beneath the ventilated loft and a timber chair rail.
+function cottage(s,y) {
+  const {x,z,w,d}=s;
+  box(x,y+3.57,z,w-.23,.083,d-.22,0xe3d5bc);
+  for(let i=-4;i<=4;i++) box(x,y+3.414,z+i*1.52,w-.22,.158,.139,0x78533c);
+  for(const b of walls.filter(b=>b.site===s)) {
+    const across=b.w>b.d;
+    for(const h of [.159,.915]) {
+      const size=h<.2?.127:.041;
+      box(b.x,y+h,b.z,b.w+(across?0:.054),size,b.d+(across?.054:0),h<.2?shadow:oak);
+    }
+    if(b.partition) box(b.x,y+2.64,b.z,b.w+.036,.072,b.d+.036,oak);
+  }
+  // A continuous lintel above each of the four open internal doorways.
+  for(const side of [-1,1]) for(const [v,span] of [[-3.8,1.4],[1.01,1.66]]) {
+    const X=x+side*1.07;
+    box(X,y+2.64,z+v,.163,.931,span,0xe2cfae);
+    box(X,y+2.572,z+v,.235,.092,span+.147,oak);
+    for(const k of [-1,1]) box(X,y+.14,z+v+k*(span/2-.029),.22,2.437,.063,oak);
+  }
+}
+
 function furniture(b,y,rand) {
   const {x,z,w,d,kind}=b;
+  if(b.site.key==='gardener') household(b,y);
   if(kind==='boiler') boiler(b,y);
   if(kind==='coal') bunker(b,y);
   if(kind==='shelf'||kind==='cupboard') {
@@ -560,6 +796,23 @@ function furniture(b,y,rand) {
         box(x+w/2,y+1.12,z+k*.099,.086,.08,.068,brass);
       }
     } else for(let i=0;i<4;i++) for(let j=-2;j<=2;j++) {
+      if(b.site.key==='gardener' && i===0 && j===0) {
+        pail(x,y+.145,z,.88);
+        continue;
+      }
+      if(b.site.key==='gardener' && i===2 && j>=0) {
+        const a=z+j*d*.178;
+        for(let n=0;n<2;n++) {
+          const h=y+1.105+n*.167;
+          box(x,h,a,w-.024,.161,d*.158,shadow);
+          box(x,h+.018,a,w+.012,.125,d*.158-.023,oak);
+          for(const k of [-1,1]) {
+            box(x+k*(w/2+.01),h+.045,a,.014,.071,.184,brass);
+            box(x+k*(w/2+.02),h+.057,a,.008,.047,.158,cream);
+          }
+        }
+        continue;
+      }
       const u=x+(along?j*w*.178:0),v=z+(along?0:j*d*.178);
       for(let n=0;n<2+(i+j)%2;n++) pot(u,y+.145+i*.48+n*.072,v,.129);
     }
@@ -583,6 +836,8 @@ function furniture(b,y,rand) {
   }
   if(kind==='table'||kind==='desk') {
     bench(x,y,z,w,kind==='desk'?d:1.1,.82);
+    if(kind==='desk' && b.site.key==='gardener' && z>b.site.z-3)
+      return nurseryBench(x,y+.82,z);
     if(kind==='table') {
       for(const k of [-1,1]) bench(x,y,z+k*.92,w,.46,.46);
       box(x,y+.825,z,1.32,.018,1.14,0xefe4d1);
@@ -612,6 +867,8 @@ function furniture(b,y,rand) {
 export function buildGardenRooms(terrain) {
   const rand=randomStream(189523);
   structure(terrain);
+  const home=houses.find(s=>s.key==='gardener');
+  cottage(home,terrain(home.x,home.z));
   gardenWalk(houses.find(s=>s.key==='gardener'),houses.find(s=>s.key==='wing' && s.z<49.5),terrain);
   for(const b of fittings) {
     const {kind,x,z,w,d,site:s}=b;
@@ -632,4 +889,13 @@ export function buildGardenRooms(terrain) {
     }
   }
   surface(0);
+}
+
+// Collected separately from the permanent shell and the transparent pass.
+export function gardenCloseWork(terrain) {
+  for(const b of fittings) {
+    const {site,x,z,kind}=b,y=terrain(site.x,site.z)+site.lift+.008;
+    if(kind==='vine'||kind==='peach')
+      register([x,y+1.25,z],3.89,()=>fruitFinish(b,y,false),()=>fruitFinish(b,y,true));
+  }
 }

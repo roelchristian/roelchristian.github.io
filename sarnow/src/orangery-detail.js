@@ -2,7 +2,7 @@
 // Dimensions are in metres above the garden walk, +x towards the parterre.
 import {box,quad,tri,ring,TAU,surface,tint,randomStream} from './mesh.js';
 import {houses,walls,doors} from './glassPlan.js';
-import {buildGardenRooms} from './glassRooms.js';
+import {buildGardenRooms,gardenCloseWork} from './glassRooms.js';
 import {terrain} from './estate.js';
 
 const iron=0x27453f, sage=0x698478, bronze=0x797256, gold=0xb99a5a;
@@ -268,6 +268,17 @@ function palmHouse(y) {
 
 function forcingHouse({x,z,w,d},y) {
   box(x,y+2.9,z,.27,.12,d+.14,sage);
+  box(x,y+3.016,z,.148,.046,d+.22,0x64786d);
+  for(const side of [-1,1]) {
+    const Z=z+side*d/2;
+    for(const sign of [-1,1]) {
+      box(x+sign*.86,y+.12,Z,.109,2.403,.166,iron);
+      box(x+sign*.86,y+.09,Z,.164,.365,.221,base);
+    }
+    box(x,y+2.548,Z,1.94,.044,.204,sage);
+    ring(x,y+3.036,Z,.082,.11,.052,iron,8);
+    ring(x,y+3.146,Z,.052,.097,.007,bronze,8);
+  }
   for(const k of [-1,1]) {
     box(x+k*3.5,y+1.38,z,.22,.1,d+.1,iron);
     const at=(u,t,l=0)=>[x+k*(w/2+.1)*(1-t),y+1.48+t*1.44+l,z+u];
@@ -281,6 +292,38 @@ function forcingHouse({x,z,w,d},y) {
     for(const side of [-1,1]) {
       block(side*2.16,.439,.105,2.65,.11,.147,base);
       block(side*2.16,1.013,.055,2.64,.046,.093,iron);
+    }
+    // Zinc eaves trough with paired outlets and a narrow backing board.
+    const X=x+k*(w/2+.145);
+    box(X,y+1.364,z,.158,.036,d+.22,0x455754);
+    box(X+k*.071,y+1.398,z,.019,.082,d+.22,0x64736c);
+    for(const side of [-1,1]) {
+      const Z=z+side*(d/2-.26);
+      ring(X,y+.065,Z,.047,1.32,.047,0x4e5e5b,9);
+      ring(X,y+1.252,Z,.061,.117,.08,0x7f8c82,9);
+      for(const h of [.38,1.06]) box(X,y+h,Z,.159,.034,.117,iron);
+      box(X,y+.04,Z,.129,.065,.155,base);
+    }
+    // Lapped panes, putty lines and the iron purlin beneath the roof.
+    for(const t of [.204,.408,.612,.816])
+      quad(at(-d/2,t,.009),at(d/2,t,.009),at(d/2,t+.004,.009),at(-d/2,t+.004,.009),0x91a49a);
+    box(...at(0,.501,-.084),.074,.089,d,iron);
+    for(let i=-8;i<=8;i+=4) {
+      const q=(t,h)=>at(i,t,h);
+      quad(q(.018,-.065),q(.04,-.065),q(.489,-.109),q(.466,-.134),sage);
+      // Knee brace from upright to rafter.
+      quad(q(.021,-.51),q(.021,-.434),q(.224,-.028),q(.206,-.038),iron);
+      box(...q(.496,-.055),.104,.112,.086,0x415f54);
+    }
+    // The jointed vent stays follow the ridge and clear the central walk.
+    box(...at(0,.762,-.189),.038,.036,d-.72,0x5c665a);
+    for(const u of [-5.5,.5,6.5]) {
+      for(const side of [-1,1]) {
+        const a=u+side*.664;
+        box(...at(a,.966,.086),.109,.054,.157,0x43554c);
+        quad(at(a,.764,-.19),at(a+.031,.764,-.19),at(a+.031,.56,.042),at(a,.56,.042),iron);
+        box(...at(a,.762,-.193),.068,.071,.084,iron);
+      }
     }
     // Glazed ridge vents hinge along the upper edge of the roof.
     for(const u of [-5.5,.5,6.5]) {
@@ -301,4 +344,5 @@ export function buildOrangery() {
   palmHouse(y);
   for(const s of houses) if(s.key==='vine'||s.key==='peach') forcingHouse(s,y);
   buildGardenRooms(terrain);
+  gardenCloseWork(terrain);
 }

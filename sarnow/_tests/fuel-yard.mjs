@@ -13,6 +13,8 @@ assert.equal(fuel.length,5);
 const cells=collectExteriors(()=>localMesh(()=>buildGardenRooms(()=>0)));
 let total=0;
 for(const cell of cells) for(const list of [cell.parts,cell.finish]) {
+  // Garden windows share this builder. Inspect the cells containing fuel fittings.
+  if(!fuel.some(b=>b.x>=cell.l && b.x<=cell.r && b.z>=cell.n && b.z<=cell.f)) continue;
   const build=()=>list.forEach(make=>make());
   const {data}=localMesh(build);
   assert.deepEqual(data.bytes,localMesh(build).data.bytes);

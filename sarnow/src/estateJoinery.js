@@ -1,3 +1,4 @@
+import {register} from './exteriorDetail.js';
 // Garden yard and service court. In each elevation, u follows the wall,
 // h is measured up from the site bench, v points out into the garden.
 import {box,quad,ring,tri,surface,randomStream,tint} from './mesh.js';
@@ -156,6 +157,61 @@ export function espalier({p,block},u,sign,rng) {
   }
 }
 
+// The outer faces of the cottage have painted shutters, the inner faces
+// have deep timber linings. Leave the existing pane and night light intact.
+function cottageWindow({block,p},u,sill,width,h) {
+  surface(0);
+  for(const k of pair) {
+    block(u+k*(width/2+.032),sill-.061,-.133,.08,h+.117,.071,0xb7946a);
+    block(u+k*.043,sill+.82,-.073,.028,.166,.059,0xb79559);
+    const a=u+k*(width/2+.123+width*.23+.035);
+    for(const t of [.15,h-.21]) {
+      block(a,sill+t,.235,.505,.034,.029,iron);
+      for(const m of [-1,0,1]) block(a+m*.193,sill+t+.007,.252,.016,.018,.009,0xa19576);
+    }
+  }
+  block(u,sill-.072,-.117,width+.21,.073,.255,0x996e47);
+  block(u,sill+h,-.126,width+.15,.069,.066,0xc6a375);
+  // Spring clips and the separate bevelled edge of the shutter panels.
+  register(p(u,sill+h/2,0),1.75,()=>{
+    surface(0);
+    for(const k of pair) {
+      const a=u+k*(width/2+.123+width*.23+.035);
+      for(const t of [.114,.683])
+        block(a,sill+t,.233,.43,.025,.032,0x779079);
+      for(const m of pair)
+        block(a+m*.203,sill+.126,.232,.023,.558,.032,0x657e68);
+      block(a,sill-.074,.272,.069,.023,.044,iron);
+      block(a,sill-.048,.292,.023,.096,.013,iron);
+    }
+  });
+}
+
+function cottageRoof(x,y,z,w,d,rise,ridge) {
+  const a=(w+1)/2,b=(d+1)/2;
+  surface(0);
+  for(const i of pair) for(const j of pair) {
+    const edge=(t,u,h)=>[x+i*(a*(1-t)+.06*t+u),y+rise*t+h,z+j*(b*(1-t)+ridge*t/2-u)];
+    for(const s of pair)
+      quad(edge(0,0,.073),edge(1,0,.073),edge(1,.067*s,.002),edge(0,.067*s,.002),s>0?0x616b6d:0x454e50);
+  }
+  // Narrow leading edges catch the light on the long slate slopes.
+  for(const k of pair) {
+    register([x+k*a*.5,y+rise*.5,z],b+.18,()=>{
+      surface(0);
+      for(let j=1;j<19;j++) {
+        const t=j/19,l=b*(1-t)+ridge*t/2-.066;
+        const v=(u,r,h)=>[x+k*(a*(1-r)+.06*r),y+r*rise+h,z+u];
+        quad(v(-l,t,.009),v(l,t,.009),v(l,t+.003,.009),v(-l,t+.003,.009),0x384548);
+      }
+    });
+    for(let i=-6;i<=6;i++) {
+      box(x+k*(w/2+.213),y-.292,z+i,.394,.109,.099,0x73583f);
+      box(x+k*(w/2+.313),y-.337,z+i,.149,.068,.078,0x866d50);
+    }
+  }
+}
+
 export function yardWall({site:s,x,z,w,d},y) {
   const axis=w<d?'x':'z',side=Math.sign(axis==='x'?x-s.x:z-s.z);
   const face=elevation(x,y,z,axis,side),{block,panel}=face;
@@ -199,6 +255,7 @@ export function yardWall({site:s,x,z,w,d},y) {
       }else{
         casement(outside,u,sill,width,h,garden,-.124,!garden);
         if(garden) {
+          cottageWindow(face,u,sill,width,h);
           // Latticed vents to the loft above the inhabited rooms.
           surface(16);
           block(u,3.758,.111,.838,.463,.079,ashlar);
@@ -226,6 +283,18 @@ export function yardHead({site:s,x,z,axis,side,opening},y,head) {
   block(0,head,0,opening,s.h-head-.16,.2,home?0xe1d3b4:s.key==='store'?0x9c6553:0xcaba9f);
   if(home) {
     doorHood(face,opening,head,axis==='z',axis==='z' && side>0);
+    surface(0);
+    for(const sign of pair) {
+      for(const n of [-1,0,1]) block(sign*(opening/2+.11)+n*.041,.53,.164,.018,1.986,.014,0xbca988);
+      block(sign*(opening/2+.11),2.513,.185,.209,.057,.044,ledge);
+    }
+    if(axis==='z') {
+      for(let n=-3;n<=3;n++) {
+        const a=n*.297;
+        quad(face.p(a,head+.445,.01),face.p(a+.02,head+.445,.01),
+          face.p(a+.02,head+.273,.75),face.p(a,head+.273,.75),zinc);
+      }
+    }
     surface(15,57);
     block(0,head+.448,.109,opening*.79,.328,.032,0x53666a);
     surface(17);
@@ -297,7 +366,16 @@ export function gardenRoof(kind,x,y,z,w,d,h,roof) {
   box(x,y+h+rise-.04,z,.21,.129,ridge+.18,0x475151);
   if(store) return;
   if(home) {
-    stack(x-1.08,y+h,z-.69,rise+.67,true,true);
+    cottageRoof(x,y+h,z,w,d,rise,ridge);
+    // Follow the range below, keeping the collar tight to the slates.
+    const flue=x-4.74;
+    stack(flue,y+h-.12,z-.68,2.82,false,true);
+    surface(0);
+    for(const k of pair) {
+      const X=flue+k*.405;
+      const H=y+h+rise*(X-x+(w+1)/2)/((w+1)/2-.06);
+      box(X,H-.052,z-.68,.087,.207,.823,zinc);
+    }
     // Broad eaves shelter the loft vents. Thin raised bands and
     // staggered returns at the corners bind the elevations together.
     surface(16);
