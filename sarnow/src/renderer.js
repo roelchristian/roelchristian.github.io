@@ -1,4 +1,4 @@
-import {jozefModel} from './jozefWalk.js';
+import {skinnedWalker} from './walkerSkin.js';
 import {roadCart} from './roadCart.js';
 import {carriageView} from './carriageView.js';
 import {lowerRenderer} from './lowerValley.js';
@@ -817,22 +817,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
       }
       if(!reflect && camera.walker) drawWalker=()=>{
-        set(land);
-        gl.uniform1i(land.u.mirrored,false);
-        gl.uniform1i(land.u.inRoof,false);
-        gl.uniform4f(land.u.interior,0,0,0,0);
-        gl.uniform3fv(land.u.shadowOrigin,origin??position);
-        walker??=jozefModel(upload,draw);
-        walker(camera.walker,camera.detailed,m=>gl.uniformMatrix4fv(land.u.model,false,m),mesh=>{
-          gl.enable(gl.BLEND);
-          gl.blendColor(0,0,0,.115);
-          gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);
-          gl.depthMask(false);
-          draw(mesh);
-          gl.depthMask(true);
-          gl.disable(gl.BLEND);
-        });
-        gl.uniformMatrix4fv(land.u.model,false,resetModel);
+        walker??=skinnedWalker(gl,program,upload,draw);
+        walker(camera.walker,camera.detailed,set,enclosed||!!parish||camera.inSee);
       };
       const yard=yardPlans.get(camera.service);
       if(yard) {
@@ -1124,7 +1110,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
-    const key=[camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;

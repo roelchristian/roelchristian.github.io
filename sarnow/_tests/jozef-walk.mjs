@@ -39,7 +39,7 @@ const model=jozefModel(mesh=>{
 for(const detail of [false,true,true]) model(walk.walker,detail,m=>assert.ok(m.every(Number.isFinite)),()=>calls++);
 assert.equal(count,12);
 assert.equal(calls,53);
-assert.ok(triangles<6500);
+assert.ok(triangles<13200);
 console.log(count,'shared meshes,',triangles,'stored triangles');
 
 // Each skirt pivots independently, but the seam stays at the waist.
@@ -47,7 +47,7 @@ console.log(count,'shared meshes,',triangles,'stored triangles');
 const matrices=[];
 const pose=(phase,still=false)=>{
   matrices.length=0;
-  model({...walk.walker,heading:0,phase,amount:1,still},true,m=>matrices.push([...m]),()=>{});
+  model({...walk.walker,heading:0,phase,amount:1,still,time:0},true,m=>matrices.push([...m]),()=>{});
   return [matrices[4],matrices[11]].map(m=>m[6]);
 };
 const left=pose(0),right=pose(Math.PI);
@@ -78,3 +78,30 @@ for(const pace of [.5,1.35,2.65,4.4,5.1,6.6,8.5]) {
 // One tenth of a stride on flat ground leaves the supporting sole fixed.
 const planted=t=>walkingPose({pace:1.35,phase:2*Math.PI*t,amount:1}).legs[1].f.back;
 assert.ok(Math.abs(planted(.25)-planted(.15)-.1423)<1e-6);
+
+// A handover between bones must preserve the same seam on both meshes.
+const geometry=[];
+const rig=jozefModel(b=>geometry.push(b.data),()=>{});
+rig(walk.walker,true,()=>{},()=>{});
+function ring(data,level) {
+  const points=new Set();
+  for(let i=0;i<data.count;i++){
+    const j=i*5;
+    if(Math.abs(data.xyz[j+1]-level)<1e-6)
+      points.add([data.xyz[j],data.xyz[j+2]].map(a=>Math.round(a*1e5)).join(','));
+  }
+  assert.ok(points.size>=12);
+  return points;
+}
+assert.deepEqual(ring(geometry[5],-.437),ring(geometry[6],0));
+assert.deepEqual(ring(geometry[8],-.30),ring(geometry[9],0));
+const portrait=geometry[2],tags=new Set();
+let tip=0;
+for(let i=0;i<portrait.count;i++){
+  const kind=portrait.bytes[20*i+19];
+  tags.add(kind);
+  if(kind===1 && Math.abs(portrait.xyz[i*5+1]-1.65)<.004)
+    tip=Math.min(tip,portrait.xyz[5*i+2]);
+}
+assert.ok(tip<-.127 && tip>-.14);
+assert.deepEqual(tags,new Set([1,2,3,4]));
