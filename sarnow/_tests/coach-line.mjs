@@ -1,3 +1,4 @@
+import {districtSites} from '../src/districtPlan.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {boardingPoints,carriagePoint,journeyLength} from '../src/carriage.js';
@@ -28,7 +29,7 @@ test('Outbound and return carriages share a tangent and every boarding point',()
     assert.ok(Math.abs(Math.cos(p.heading-q.heading)+1)<1e-10,'Misaligned return at '+s);
   }
   const stops=[[0,-61.516854],[25,-4500],[1810,-6320],[3911.698355,-9600],
-    [4380,-10550],[4020,-12900],[-653.162143,-159.244028]];
+    [4380,-10550],[4020,-12900],[-653.162143,-159.244028],...Object.values(districtSites)];
   for(const [i,s] of boardingPoints.entries()) {
     const {x,z}=carriagePoint(s,1);
     assert.ok(Math.hypot(x-stops[i][0],z-stops[i][1])<1e-6,'Shifted stop '+i);

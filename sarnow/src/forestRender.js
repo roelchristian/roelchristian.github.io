@@ -3,7 +3,6 @@ import {branchFan,grassFan,rootFlare,branch,foldedLeaf} from './botany.js';
 import {sideLimb,twigSpray,crownForks,treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
-import {regionEdges} from './regionPlan.js';
 import {woodedPatch,valleyLimit,southLimit,eastLimit} from './forestPlan.js';
 
 // Dimensions at the median stem. Scale, turn and value are varied by
@@ -361,14 +360,11 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
   // patch on each of CPU and GPU. Avoid indexing the entire region on load.
   function patch(i,j) {
     const x=(i+.5)*size,z=(j+.5)*size;
-    if(z>valleyLimit+size || z< -eastLimit-size || x< -valleyLimit-size || x>southLimit+610) return;
+    if(z>valleyLimit+size || z< -eastLimit-size || x< -6100-size || x>southLimit+610) return;
     const key=id(i,j);
     let p=woods.get(key);
     if(!p) {
-      // Above the last accessible crest the tessellated hills already carry
-      // their own canopy. Keep only the near part of that overlap in stems.
-      const [north,south]=z< -3540?regionEdges(z):[-valleyLimit,valleyLimit];
-      const empty=x<north-610 || x>south+610 || !woodedPatch(x,z,size/Math.SQRT2);
+      const empty=!woodedPatch(x,z,size/Math.SQRT2);
       p={i,j,x,z,empty};
       woods.set(key,p);
     }

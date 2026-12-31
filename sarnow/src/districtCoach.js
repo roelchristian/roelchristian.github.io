@@ -1,0 +1,128 @@
+// Preserve the original post-road chainage. Give each unordered pair of
+// district stops a separate interval so the map, axles and driver can
+// sample different journeys concurrently, including a parked carriage.
+import {districtRoutes,districtSites} from './districtPlan.js';
+import {valleyRoads} from './valleyPlan.js';
+import {townRoads} from './drohobyczPlan.js';
+const sites=Object.values(districtSites),stride=65536;
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+export const villageStops=sites.map((_,i)=>stride*(i+1));
+const key=p=>p.map(x=>Math.round(x*100)).join('/');
+const junctions=[districtRoutes[1][0].at(-1),districtRoutes[2][0].at(-1),
+  townRoads[5][0][1],valleyRoads[3][0][0],valleyRoads[4][0][0]];
+function network(spine,stops){
+  const nodes=new Map();
+  function get(p){
+    const id=key(p);
+    if(!nodes.has(id))nodes.set(id,{p,edges:[]});
+    return nodes.get(id);
+  }
+  function link(a,b){
+    const d=dist(a.p,b.p);
+    if(d>.001){a.edges.push([b,d]);b.edges.push([a,d]);}
+  }
+  const main=spine.slice();
+  // Split the post road exactly at each cross street or stopping place.
+  for(const p of [...stops.slice(0,7),...junctions]){
+    let best=Infinity,at=0;
+    for(let i=1;i<main.length;i++){
+      const a=main[i-1],b=main[i],gap=dist(p,a)+dist(p,b)-dist(a,b);
+      if(gap<best){best=gap;at=i;}
+    }
+    main.splice(at,0,p);
+  }
+  for(const path of [main,valleyRoads[3][0],valleyRoads[4][0],townRoads[5][0].slice(0,2),...districtRoutes.map(r=>r[0])]){
+    for(let i=1;i<path.length;i++) link(get(path[i-1]),get(path[i]));
+  }
+  return function shortest(i,j){
+    const start=get(stops[i]),end=get(stops[j]),pending=new Set([start]),cost=new Map([[start,0]]),prev=new Map();
+    while(pending.size){
+      let a;
+      for(const n of pending)if(!a||cost.get(n)<cost.get(a))a=n;
+      if(a===end)break;
+      pending.delete(a);
+      for(const [b,length] of a.edges){
+        const d=cost.get(a)+length;
+        if(d>=(cost.get(b)??Infinity))continue;
+        prev.set(b,a);cost.set(b,d);pending.add(b);
+      }
+    }
+    if(!cost.has(end))throw Error('Disconnected coach road '+i+'–'+j);
+    const path=[];
+    for(let n=end;n;n=prev.get(n))path.push(n.p);
+    return path.reverse();
+  };
+}
+function measure(path,base,stops){
+  const points=[],s=[],halts=[];
+  function add(p){
+    const d=points.length?dist(points.at(-1),p):0;
+    if(points.length&&d<.001)return;
+    s.push((s.at(-1)??base)+d);points.push(p);
+  }
+  // The main carriage line already rounds its bends. Where the coach
+  // leaves that line, keep the surveyed junction and replace just the
+  // last few metres of the old bend with the tangent of the new turn.
+  const pin=p=>stops.findIndex(q=>dist(q,p)<.01);
+  const forks=path.filter(p=>junctions.includes(p));
+  const route=path.filter(p=>forks.includes(p)||pin(p)!==-1||!forks.some(q=>dist(p,q)<9));
+  for(let i=0;i<route.length;i++){
+    const a=route[i-1],p=route[i],b=route[i+1],index=pin(p);
+    if(!a||!b){
+      add(p);halts.push({s:s.at(-1),index});continue;
+    }
+    const l=dist(a,p),r=dist(p,b),u=(a[0]-p[0])/l,v=(a[1]-p[1])/l,w=(b[0]-p[0])/r,h=(b[1]-p[1])/r;
+    const angle=Math.atan2(v*w-u*h,-u*w-v*h);
+    if(Math.abs(angle)<.04){
+      add(p);
+      if(index!==-1)halts.push({s:s.at(-1),index});
+      continue;
+    }
+    // A tangent arc keeps the axle speed constant. At the midpoint
+    // its distance from the nearer centreline is R (1 - cos(theta/2)).
+    // At a through halt use that point for alighting. Origins and final
+    // destinations still coincide exactly with the surveyed stopping pin.
+    const tangent=Math.tan(Math.abs(angle)/2);
+    const radius=Math.min(20,.47*Math.min(l,r)/tangent,1.32/(1-Math.cos(angle/2)));
+    const run=radius*tangent,side=Math.sign(angle)*radius;
+    const n=2*Math.ceil(radius*Math.abs(angle));
+    for(let k=0;k<=n;k++){
+      const t=k*angle/n,back=run-side*Math.sin(t),offset=side*(1-Math.cos(t));
+      add([p[0]+back*u+offset*v,p[1]+back*v-offset*u]);
+      if(index!==-1&&k===n/2)halts.push({s:s.at(-1),index});
+    }
+  }
+  function sample(d){
+    if(d<=base)return points[0];
+    if(d>=s.at(-1))return points.at(-1);
+    let i=0,j=s.length-1;
+    while(j-i>1){const k=(i+j)>>1;if(s[k]>d)j=k;else i=k;}
+    const f=(d-s[i])/(s[j]-s[i]);
+    return [points[i][0]*(1-f)+points[j][0]*f,points[i][1]*(1-f)+points[j][1]*f];
+  }
+  return {sample,halts,end:s.at(-1)};
+}
+export function districtCoach(spine,stops,boarding){
+  const trips=new Map();
+  let shortest;
+  function span(a,b){
+    if(a===b||Math.max(a,b)<7)return [boarding[a],boarding[b]];
+    const i=Math.min(a,b),j=Math.max(a,b),id=10+i*stops.length+j,base=id*stride;
+    if(!trips.has(id)){
+      shortest??=network(spine,stops);
+      trips.set(id,measure(shortest(i,j),base,stops));
+    }
+    const end=trips.get(id).end;
+    return a===i?[base,end]:[end,base];
+  }
+  const trip=s=>trips.get(Math.floor((s+128)/stride));
+  function sample(s){
+    const t=trip(s);
+    if(t)return t.sample(s);
+    const i=Math.round(s/stride)-1,p=sites[i],line=districtRoutes.find(([line])=>line.some(a=>dist(a,p)<.01))[0];
+    const k=line.findIndex(a=>dist(a,p)<.01),a=line[k-1]||p,b=line[k+1]||p;
+    const f=(s-villageStops[i])/dist(a,b);
+    return [p[0]+(b[0]-a[0])*f,p[1]+(b[1]-a[1])*f];
+  }
+  return {span,sample,trip};
+}

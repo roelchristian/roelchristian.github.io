@@ -1,5 +1,6 @@
+import {districtInside,districtEdge,districtClearance,villageNear} from './districtLand.js';
 import {estateMargin, regionalCover, regionalPatch} from './landUse.js';
-import {regionEdges} from './regionPlan.js';
+import {roadX as regionAxis} from './regionPlan.js';
 import {randomStream} from './mesh.js';
 import {fields,meadows,landLots} from './landPlan.js';
 import {outCentres} from './outfarmPlan.js';
@@ -89,17 +90,22 @@ function contour(points) {
   }
   return {contains,distance};
 }
-const verge=contour(treeLine),rim=contour(boundary);
+const verge=contour(treeLine);
 // Beyond the old timber line the valley is open on both banks.
-export const eastLimit=13600, southLimit=5400;
-function extension(x,z) {
-  if(z>=-2190)return -Infinity;
-  const [north,south]=regionEdges(z);
-  return Math.min(x-north,south-x,z+eastLimit,-z-2190);
-}
-export const insideBoundary=(x,z)=>rim.contains(x,z)||extension(x,z)>0;
+export const eastLimit=13600, southLimit=6800;
+export const insideBoundary=(x,z)=>districtInside(x,z);
 // One land-use query for the floor, map, collisions and streamed stands.
 function stand(x,z) {
+  if(villageNear(x,z,205)||districtClearance(x,z,4))return 0;
+  const fringe=220*Math.sin(z/430+x/280)+97*Math.sin(x/102-z/131);
+  if(x< -2660+fringe||x>3400+fringe&&z> -5400+fringe ||
+      z< -5150+fringe && x<Math.min(4050,(-z-5200)*.76)-1380+fringe ||
+      z< -5300+fringe && x>Math.min(5750,(-z-5200)*.76+2420)+fringe){
+    const forest=Math.sin(x/365+z/430)+.66*Math.cos(x/198-z/302)+.29*Math.cos(x/68+z/143);
+    const ridge=x>4500&&z> -7400 || x< -3350&&z< -7200;
+    const density=forest+(ridge?.73:0)+.35*Math.sin(z/1220-x/815);
+    return density>.95?255:0;
+  }
   if(z<=-3314)return regionalCover(x,z);
   const beyond=z< -2990?regionalCover(x,z):0;
   if(verge.contains(x,z))return beyond;
@@ -111,8 +117,7 @@ export const inWoods=(x,z)=>stand(x,z)===255;
 let lastX,lastZ,remaining;
 export function toEdge(x,z) {
   if(x!==lastX || z!==lastZ) {
-    remaining=z< -3500?-Infinity:rim.distance(x,z)*(rim.contains(x,z)?1:-1);
-    if(z<-2190) remaining=Math.max(remaining,extension(x,z));
+    remaining=districtEdge(x,z);
     lastX=x; lastZ=z;
   }
   return remaining;
@@ -175,6 +180,7 @@ export function fringeCover(x,z) {
 // A 112 m patch can straddle a bend even when its centre is in a field.
 export function woodedPatch(x,z,radius) {
   if(Math.max(Math.abs(x),Math.abs(z))<clearCentre-radius) return false;
+  if(z< -12400&&x>5100||x< -2280||x>3100&&z> -5800||z< -4900&&Math.abs(x-regionAxis(z))>900)return true;
   if(z+radius<=-3314)return regionalPatch(x,z,radius);
   if(z-radius<=-3314)return true;
   if(!verge.contains(x,z)) return true;

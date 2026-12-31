@@ -23,23 +23,17 @@ for(const [road] of forestRoads) for(const w of [86,102,128,168]) {
   }
 }
 assert.equal(returnDistance,100);
-// Check the rendered contours directly, including the indentation between
-// the two western headlands. Neither the old square nor a circle will pass.
-const widths=treeLine.map(([x,z])=>toEdge(x,z));
-assert.ok(Math.min(...widths)>745 && Math.max(...widths)<1280);
-assert.ok(Math.abs(widths.reduce((a,b)=>a+b)/widths.length-1000)<65);
-for(const [x,z] of treeLine) assert.ok(Math.max(Math.abs(x),Math.abs(z))>clearCentre+20);
-for(const [x,z] of boundary) {
-  assert.ok(Math.max(Math.abs(x),Math.abs(z))<valleyLimit);
-  if(z<-2190 && x>-810 && x<990) assert.ok(toEdge(x,z)>0);
-  else assert.ok(Math.abs(toEdge(x,z))<1e-7);
-}
-assert.ok(toEdge(1600,-2950)>0 && toEdge(2350,-2950)<0);
+// The former timber line is now an interior contour on Plate I.
+import {districtBoundary} from '../src/districtLand.js';
+for(const p of districtBoundary)assert.ok(Math.abs(toEdge(...p))<1e-7);
+for(const p of treeLine)assert.ok(toEdge(...p)>745);
+for(const p of [[1600,-2950],[2350,-2950],[-5000,-5600],[5400,-1250]])assert.ok(toEdge(...p)>0);
+for(const p of [[0,3600],[-6200,0],[7000,-3200]])assert.ok(toEdge(...p)<0);
 assert.ok(inWoods(-1900,0) && !inWoods(0,-1900));
 for(const poly of [...fields,...meadows]) for(const p of poly) assert.ok(!inWoods(...p));
 let dense=0,meadow=0;
 for(const s of [-1,1]) for(const t of [-1,1]) {
-  assert.ok(!canStand(s*valleyLimit,t*valleyLimit,true));
+  assert.ok(!canStand(s*7000,t*valleyLimit,true));
   for(const [u,v] of [[s*2600,t*900],[s*900,t*2600],[s*2190,t*2240]]) {
     let count=0;
     for(let i=0;i<18;i++) for(let j=0;j<18;j++) {
@@ -129,12 +123,11 @@ for(const [index,site] of finds.entries()) {
 }
 for(const [index,[line]] of forestRoads.entries()) {
   const passed=new Set();
-  if(index===1) assert.ok(toEdge(...line.at(-1))>450);
-  else assert.ok(toEdge(...line.at(-1))>0 && toEdge(...line.at(-1))<5);
+  assert.ok(toEdge(...line.at(-1))>0);
   const [x,z]=line[1],[u,v]=line[2];
   const cam={x,z,yaw:Math.atan2(u-x,z-v),y:0},motion={};
   // The eastern road now terminates at the station, inside the boundary.
-  const arrived=()=>index===1?Math.hypot(cam.x-4020,cam.z+12900)<4:toEdge(cam.x,cam.z)<=returnDistance;
+  const arrived=()=>index===1?Math.hypot(cam.x-4020,cam.z+12900)<4:Math.hypot(cam.x-line.at(-1)[0],cam.z-line.at(-1)[1])<=returnDistance;
   for(let i=0;i<(index===1?10500:830) && !arrived();i++) {
     travel(cam,.1,{mounted:true,f:1,galloping:true,followRoads:true,still:true},motion);
     passed.add(nearby(cam.x,cam.z,16));
@@ -155,10 +148,10 @@ console.log('Woodland coverage, wayside discoveries, trunk collisions, six fores
 // Percentages exclude small ornamental and orchard trees on the inner plans.
 import {insideBoundary} from '../src/forestPlan.js';
 import {regionEdges} from '../src/regionPlan.js';
-for(const [a,b,lo,hi] of [[-3500,3314,40,46],[3314,5150,28,46],
-    [5150,7400,27,34.5],[7400,9900,15,25],[9900,12300,5,12],[12300,13600,2,7]]) {
+for(const [a,b,lo,hi] of [[-3500,3314,32,39],[3314,5150,28,46],
+    [5150,7400,27,34.5],[7400,9900,15,25],[9900,12300,16,24],[12300,13600,16,24]]) {
   let n=0,covered=0;
-  for(let e=a+9;e<b;e+=21)for(let x=-3490;x<5400;x+=21) {
+  for(let e=a+9;e<b;e+=21)for(let x=-5990;x<6790;x+=21) {
     if(!insideBoundary(x,-e))continue;
     n++;
     if(inWoods(x,-e))covered++;
@@ -173,7 +166,7 @@ for(const [a,b,lo,hi] of [[-3500,3314,40,46],[3314,5150,28,46],
 // On an open field, press towards the edge at speed, then step back.
 // The visitor should remain beside the same field in either travel mode.
 for(const mounted of [false,true]){
-  const z=-11460,edge=regionEdges(z)[0],cam={x:edge+8,z,yaw:-Math.PI/2},motion={speed:16};
+  const z=-4220,edge=districtBoundary[3][0],cam={x:edge+8,z,yaw:-Math.PI/2},motion={speed:16};
   for(let i=0;i<100;i++)travel(cam,.1,{f:1,quick:true,mounted,galloping:true,still:true},motion);
   assert.ok(cam.x>=edge&&cam.x<edge+2 && cam.z===z,JSON.stringify(cam));
   const end=cam.x;

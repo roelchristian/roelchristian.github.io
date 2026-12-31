@@ -1,3 +1,4 @@
+import {districtRoutes} from './districtPlan.js';
 import {roadAt} from './roadFollow.js';
 import {CASTLE} from './castlePlan.js';
 import {castleStep} from './castleTower.js';
@@ -273,7 +274,7 @@ function buildRoads() {
     garden.push([[[-40.4,z],[-55.4,z]],1.8]);
     garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[arm,2]);
   }
-  for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...sideRoads,...townRoads,...stationRoads]) {
+  for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...districtRoutes,...sideRoads,...townRoads,...stationRoads]) {
     let last;
     function append(p) {
       const [x,z]=p,node={id:nodes.length,p,width,points,edges:[]};

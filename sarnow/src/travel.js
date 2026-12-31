@@ -104,7 +104,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
       const step=depth===null?1:slow;
       const x=camera.x+dx*step,z=camera.z+dz*step;
       if(survey) {
-        camera.x=clamp(x,-valleyLimit,southLimit);
+        camera.x=clamp(x,-6000,southLimit);
         camera.z=clamp(z,-eastLimit,valleyLimit);
       } else {
         if(camera.inCastle && enterCastleStair(camera,dx,dz)) return;

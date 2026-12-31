@@ -1,3 +1,4 @@
+import {districtRivers,districtBridges} from './districtPlan.js';
 import {highBridge} from './villagePlan.js';
 import {shore,lake,island} from './estate.js';
 import {channels,bridges} from './waterways.js';
@@ -108,7 +109,7 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
   const {water,lakeInk,shallows,ice,lawn}=palette;
   const {x,z,scale}=centre;
   const detail=scale>1.2?2:scale>=.15?1:0;
-  streams??=[...channels,[millRace,4]].map(channelPath);
+  streams??=[...channels,...districtRivers,[millRace,4]].map(channelPath);
   const visible=z-w/(2*scale)<-2240?
     [...streams,river??=channelPath([regionStream])]:streams;
   const nearLake=Math.abs(x)<385+h/(2*scale) && Math.abs(z-480)<210+w/(2*scale);
@@ -157,7 +158,8 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
 }
 
 // Two rails along a light deck keep the road continuous over the water.
-const crossings=[...bridges,[-442.73,232.58,0,1,4.4]];
+const crossings=[...bridges,[-442.73,232.58,0,1,4.4],
+  ...districtBridges.filter(b=>!b.rail).map(({x,z,dx,dz,width,length})=>[x,z,dx,dz,width,0,length/2])];
 export function drawBridges(ctx,centre,palette,w,h) {
   const {scale}=centre;
   if(scale<.15) return; // Decks under three pixels would obscure the stream.

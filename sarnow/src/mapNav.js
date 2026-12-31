@@ -5,15 +5,9 @@ import {palaceLevel} from './palaceAccess.js';
 import {views} from './estate.js';
 import {planRoute} from './mapRoutes.js';
 import {t} from './i18n.js';
-import {boardingPoints as stages,carriagePoint,boardingRadius} from './carriage.js';
+import {boardingRadius} from './carriage.js';
+import {stops as carriageStops} from './planner.js';
 
-// The Rynek viewpoint, for instance, is some distance from the actual
-// boarding point. Keep route endpoints on the surveyed carriage line.
-const stopNames=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn'];
-const carriageStops=stages.map((s,i)=>{
-  const {x,z}=carriagePoint(s,1);
-  return {x,z,label:stopNames[i],carriageStop:true};
-});
 export function nearestCarriageStop(camera) {
   const d=p=>(p.x-camera.x)**2+(p.z-camera.z)**2;
   return carriageStops.reduce((a,b)=>d(a)<=d(b)?a:b);

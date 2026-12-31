@@ -1,3 +1,6 @@
+import {buildDistrictWorks} from './districtWorks.js';
+import {buildDistrictVillages} from './districtVillages.js';
+import {districtClearance} from './districtLand.js';
 import {castleGarden} from './castleGarden.js';
 import {summitPaving} from './summitPaving.js';
 import {castleRooms} from './castleRooms.js';
@@ -40,7 +43,7 @@ import {edgeLots} from './villageEdgesPlan.js';
 import {buildIsland} from './island.js';
 import {estateTree,plume} from './estateTrees.js';
 import {box,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
-import {terrain,shore,trees} from './estate.js';
+import {terrain,ground,shore,trees} from './estate.js';
 
 import {buildHouses} from './houses.js';
 import {buildCivic} from './civic.js';
@@ -148,6 +151,7 @@ function meadow() {
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
     // Preserve the fine terrace grid across the entrance and the vaulted ramp.
+    if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
     if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
     if((u> -51 && u< -36 && v> -5 && v<18) ||
        (u> -49 && u< -10 && v> -55 && v< -46) ||
@@ -208,7 +212,7 @@ function meadow() {
       (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
     const water=fine[j][i]===5;
     const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-    const step=fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const step=fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
     const bed=water||river?new Float32Array((nz+1)*(nx+1)):null;
     if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
@@ -241,6 +245,8 @@ function meadow() {
   }
   const bankRows=[];
   buildRegion(coords,bankRows);
+  buildDistrictWorks(terrain,ground);
+  buildDistrictVillages(null,terrain);
   // Seat low plants on the rendered triangles. A separate terrain()
   // sample can miss the coarse, sloping shore by several decimetres.
   function upper(v) {

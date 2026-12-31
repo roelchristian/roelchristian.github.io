@@ -87,7 +87,7 @@ export function resumePosition(saved) {
   const inSee=saved.inSee===true, seeLevel=inSee?saved.seeLevel:0;
   if(![-1,0,1].includes(seeLevel)) return;
   const {x,z,yaw,pitch,label,riding,survey,inPalace,skiff}=saved;
-  if(![x,z,yaw,pitch].every(Number.isFinite) || (z< -valleyLimit ? !insideBoundary(x,z) : Math.max(Math.abs(x),z)>valleyLimit) ||
+  if(![x,z,yaw,pitch].every(Number.isFinite) || !insideBoundary(x,z) ||
      pitch< -1.48 || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
   const view=views.find(v=>v.label===label);
   const parish=[latin,greek,family,crypt,funeral,vault].find(p=>p.label===saved.parish) || null;

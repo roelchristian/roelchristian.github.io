@@ -24,6 +24,12 @@ Choose **To the station** at the market or follow the road east on horseback to 
 
 Plate I supplies the regional control points. The terrain between them, the village and town plans, the railway buildings, traffic and rolling stock are interpretations of the period. The distances follow the modelled road from the court.
 
+## The district on Plate I
+
+For a circuit by carriage, choose [Niedźwiedza](./?view=niedzwiedza) from the court, continue to St Elijah’s, then drive through Lisznia to [Uniatycze](./?view=uniatycze). The return approaches Sarnów by the long fields. From Uniatycze the direct road along the Bar and the longer road over the saddle through [Jasienica Solna](./?view=jasienica) both reach [Nahujowice](./?view=nahujowice). [Bronica](./?view=bronica) is on the northern approach to Drohobycz. Choose each stop separately to specify a circuit. Direct bookings use the shortest available coach route between the selected stops on the new roads.
+
+Plate I supplies approximate village positions, road connections and railway directions. The junctions meet the earlier village, monastery, Lisznia and town surveys. The road profiles, stream beds, individual houses and churches are interpretations. The railway towards Borysław and the road towards Sambor end at the edge of the sheet.
+
 ## The upper valley
 
 On a phone, tap the minimap for the local plan. Hold to enlarge it, drag vertically or pinch to change scale, and tap with two fingers to restore automatic zoom. A mouse wheel also changes scale, and Shift with the wheel restores it. Settings offers three sizes and a choice of north up, heading up or automatic orientation. Automatic keeps north at the top on foot and follows the heading on horseback and by boat.

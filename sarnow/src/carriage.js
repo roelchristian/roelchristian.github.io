@@ -1,3 +1,6 @@
+import {districtCoach,villageStops} from './districtCoach.js';
+import {districtSites} from './districtPlan.js';
+import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
 import {coachTurn} from './approach.js';
@@ -68,7 +71,12 @@ for(const [i,s] of boardingPoints.entries()) {
   if(x!==stops[i][0] || z!==stops[i][1]) anchors.push([s,stops[i][0]-x,stops[i][1]-z]);
 }
 
+boardingPoints.push(...villageStops);
+stops.push(...Object.values(districtSites));
+const district=districtCoach(route,stops,boardingPoints);
+export const coachSpan=district.span;
 function centre(s,round) {
+  if(s>32000)return district.sample(s);
   if(s<=0) return route[0];
   if(s>=journeyLength) return route.at(-1);
   let i=0,j=chain.length-1;
@@ -105,7 +113,7 @@ function along(s) {
   return p;
 }
 export function carriagePoint(s,dir) {
-  s=Math.max(0,Math.min(journeyLength,s));
+  if(s<32000)s=Math.max(0,Math.min(journeyLength,s));
   // A centred four-metre chord gives the same tangent on the return leg.
   const [x,z]=along(s),[a,b]=along(s-dir*2),[u,v]=along(s+dir*2);
   return {x,z,heading:Math.atan2(u-a,b-v)};
@@ -127,6 +135,11 @@ const words={
     stops:['Schloss','Eliaskloster','Lisznia','Stadtrand Drohobycz','Marktplatz','Bahnhof','Gasthaus'],
     pause:'Halt',resume:'Weiter',alight:'Aussteigen',time:'Zeit',speed:'Zeitraffer'}
 };
+const villages=['Niedźwiedza','Uniatycze','Nahujowice','Jasienica Solna','Bronica'];
+for(const w of Object.values(words)){
+  w.stops.push(...villages);
+  w.to.push(...villages);
+}
 const rates=[1,3,8,16];
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Survey the centre line in the direction of travel. A short, centred
@@ -139,8 +152,8 @@ export function roadLoad(s,dir,ground) {
   // Centring the curvature sample prevents an early surge at the apex.
   const before=carriagePoint(s-dir*4,dir),after=carriagePoint(s+dir*4,dir);
   const bend=wrap(after.heading-before.heading);
-  const bridge=Math.abs(z+3800)<19 || (s>parkRamp-32 && s<parkRamp+15);
-  const town=Math.abs(z+10550)<115 || z< -12800 || Math.abs(z+6320)<115 ||
+  const bridge=!!crossingAt(x,z)||Math.abs(z+3800)<19 || (s>parkRamp-32 && s<parkRamp+15);
+  const town=villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || Math.abs(z+6320)<115 ||
     (x< -510 && z> -350) || s<65 || Math.abs(z+9600)<85;
   return {grade,bend,bridge,town};
 }
@@ -388,7 +401,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     rejoin.hidden=!!c||!canResume();
     if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+w.stops[parking.index];
     // Keep the two nearest connections first, with through destinations below.
-    const previous=stop===0?1:stop===6?0:stop-1,following=stop===6?1:stop===0||stop===5?-1:stop+1;
+    const [previous,following]=stop>=7
+      ?[[0,1],[2,9],[8,10],[9,8],[1,4]][stop-7]
+      :[stop===0?1:stop===6?0:stop-1,stop===6?1:stop===0||stop===5?-1:stop+1];
     for(const [b,i] of [[back,previous],[onward,following]]){
       b.hidden=!!c||stop<0||!w.stops[i];
       b.textContent=(optIn?w.stops[i]:w.to[i])||'';
@@ -430,7 +445,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const c=camera.carriage;
     if(!c) return;
     const {s,index,auto,dir,heading}=c;
-    parking=arrived||!retain?null:{s,index,auto,dir,heading,x:camera.x,z:camera.z};
+    parking=arrived||!retain?null:{s,terminus:c.terminus,index,auto,dir,heading,x:camera.x,z:camera.z};
     camera.carriage=null;
     panel.className='context-action';
     camera.y=ground(camera.x,camera.z)+1.69;
@@ -438,8 +453,10 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     document.dispatchEvent?.(new CustomEvent('coachend',{detail:{arrived,index,auto,discard:!retain}}));
   }
   function boardAt(s,index,auto,resumed){
-    const target=boardingPoints[index];
+    let target=boardingPoints[index];
     if(!Number.isInteger(index)||target===undefined||s===target) return false;
+    if(!resumed)[s,target]=coachSpan(boardingPoints.indexOf(s),index);
+    else if(district.trip(s))target=parking.terminus;
     const dir=Math.sign(target-s);
     automatic=auto;
     expanded=false;
@@ -447,7 +464,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     summon=null;
     camera.waitingCoach=null;
     board.hidden=true;
-    camera.carriage={s,origin:s,index,auto,pace,velocity:0,target,dir,heading:carriagePoint(s,dir).heading,
+    camera.carriage={s,origin:s,index,auto,pace,velocity:0,target,terminus:target,dir,heading:carriagePoint(s,dir).heading,
       phase:0,slope:0,rate:auto?rates[choice]:1,paused:false,cyclePace:()=>changePace(1)};
     camera.yaw=camera.carriage.heading;
     camera.pitch=-.22;
@@ -507,7 +524,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   next.onclick=()=>{
     const c=camera.carriage;
     // Keep the original terminus and bring the team to rest at the next stop.
-    const ahead=orderedStops.filter(s=>(s-c.s)*c.dir>0);
+    const ahead=(district.trip(c.s)?.halts.map(h=>h.s)??orderedStops).filter(s=>(s-c.s)*c.dir>0);
     c.target=c.dir>0?ahead[0]:ahead.at(-1);
     expanded=false;
     labels();
@@ -615,17 +632,17 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       let seconds=0;
       for(let i=first;i<profile.length;i++)seconds+=1/roadSpeed(profile[i],c.pace,weather);
       const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
-      const name=local().stops[boardingPoints.indexOf(c.target)];
+      const name=local().stops[district.trip(c.s)?.halts.find(h=>h.s===c.target)?.index??boardingPoints.indexOf(c.target)];
       const detail=expanded||!optIn?[(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h',(grade>0?'+':'')+grade+'%']:
         !c.auto&&!c.paused&&!c.velocity?[copy()[3]]:[minutes+' min'];
       const readout=name+' · '+[d,...detail].join(' · ').replaceAll('.',separator);
       if(distance.textContent!==readout) distance.textContent=readout;
     }
     if(c.target===c.s){
-      camera.yaw=c.target===0?Math.PI:c.target===journeyLength?0:-Math.PI/2;
+      camera.yaw=district.trip(c.s)?c.heading:c.target===0?Math.PI:c.target===journeyLength?0:-Math.PI/2;
       camera.pitch=c.target===journeyLength?.135:c.target===stages[4]?.29:.045;
-      exit(true,c.target===boardingPoints[c.index]);
-      if(c.connections&&optIn&&c.target===boardingPoints[c.index]) choose();
+      exit(true,c.target===c.terminus);
+      if(c.connections&&optIn&&c.target===c.terminus) choose();
     }
     return true;
   }

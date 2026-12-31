@@ -1,3 +1,5 @@
+import {surveyDistrict,districtHeight,districtWet,crossingAt,bridgeLevel} from './districtLand.js';
+import {districtViews,districtBlocked} from './districtVillages.js';
 import {northWalkHeight,northWalkTerrain} from './northWalk.js';
 import {castleStep} from './castleTower.js';
 import {CASTLE,blockedRuin} from './castlePlan.js';
@@ -94,9 +96,14 @@ export function lakeMargin(x,z) {
 const survey=(x,z)=>valleyHeight(x,z,parkHeight);
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 export function terrain(x,z) {
-  if(z<=-2660) return regionHeight(x,z,0);
+  if(z<=-2660) return districtHeight(x,z,regionHeight(x,z,0));
   const h=roadGrade(x,z,survey(x,z))-cut(x,z);
-  return z<-2244?regionHeight(x,z,h):h;
+  const base=z<-2244?regionHeight(x,z,h):h;
+  if(x< -1180&&x> -1770&&z> -1000&&z< -640){
+    const ch=channelAt(x,z);
+    if(ch&&ch.edge<6)return base;
+  }
+  return districtHeight(x,z,base);
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -235,6 +242,8 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
+  const span=crossingAt(x,z);
+  if(span)return bridgeLevel(span);
   if(z<-12952&&z>-12961)return trainFloor(x,z)??regionGround(x,z)??terrain(x,z);
   if(x<0 && x> -55 && z> -58 && z<18) {
     const stair=northWalkHeight(x,z);
@@ -329,6 +338,7 @@ const nearBoundaries=spatialIndex(boundaries,(x,z,a,b)=>
 // null denotes a dry route. Zero includes the soft bank off the walking path.
 export const wadeLimit=1.05;
 export function wadeDepth(x,z) {
+  if(crossingAt(x,z))return null;
   if(onIsland(x,z) || shedFloor(x,z)!==null) return null;
   const section=channelAt(x,z);
   if((section?.edge??Infinity)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
@@ -337,6 +347,8 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(crossingAt(x,z))return true;
+  if(districtWet(x,z)||districtBlocked(x,z))return false;
   if(Math.abs(x-CASTLE.x)<35 && Math.abs(z-CASTLE.z)<35) {
     if(blockedRuin(x,z,mounted)) return false;
     const keep=castleStep(null,x,z,mounted);
@@ -463,5 +475,7 @@ export const views=[
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
-  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews
+  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews
 ];
+
+surveyDistrict(terrain);

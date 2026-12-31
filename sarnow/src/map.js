@@ -8,7 +8,10 @@ import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCr
 import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails,villagePlots,villageWell} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
-import {regionRoutes,regionEdges,fieldTint,throughRail} from './regionPlan.js';
+import {districtBoundary} from './districtLand.js';
+import {districtViews,districtBuildings} from './districtVillages.js';
+import {districtRoutes,districtRail,districtRivers} from './districtPlan.js';
+import {regionRoutes,fieldTint,throughRail} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
 import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './mapNav.js';
 import {palaceLevel} from './palaceAccess.js';
@@ -27,7 +30,7 @@ import {seeRoom} from './seeAccess.js';
 import {readAt} from './forestFinds.js';
 import {sapling,spacing} from './woodland.js';
 import {woodView,warningDistance,toEdge} from './valleyPlan.js';
-import {valleyLimit,eastLimit,southLimit,boundary,inWoods,clearCentre} from './forestPlan.js';
+import {valleyLimit,inWoods,clearCentre} from './forestPlan.js';
 import {woods,meadows,fields,landViews} from './landPlan.js';
 import {cartPlaces,marketMask} from './market.js';
 import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
@@ -81,9 +84,15 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews].map(v=>views.indexOf(v));
+const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews].map(v=>views.indexOf(v));
+// The map and the walking limits use the same Plate I outline, in metres.
+// A little margin at the edges leaves room for the broken survey line.
+const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
+const north=Math.min(...xs),south=Math.max(...xs),east=Math.min(...zs),west=Math.max(...zs);
+const districtPins=[0,...districtViews.map(v=>views.indexOf(v)),views.indexOf(eastViews[0]),
+  views.indexOf(townViews[0]),views.indexOf(stationViews[0]),views.indexOf(lowerViews[1])];
 export const areas={
-  valley:{x:(southLimit-valleyLimit)/2,z:(valleyLimit-eastLimit)/2,width:valleyLimit+eastLimit+200,height:southLimit+valleyLimit+200,ids:[0,3,21,...outer]},
+  valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
@@ -113,6 +122,13 @@ export function visibleViews(centre,width,height) {
 }
 
 export function areaTitle({x,z},span,index) {
+  if(span>=4200) return 'Regional';
+  for(const village of districtViews)
+    if((village.x-x)**2+(village.z-z)**2<470**2) return village.label;
+  // Easting alone cannot distinguish the northern railway and the roads
+  // along the Bar from Lisznia or the post road at the same longitude.
+  if(x< -2450 || (x< -900 && z< -3550) || (x<1200 && z< -8000) ||
+     (x>3800 && z> -8100) || (x>2450 && z> -4200) || x>5300) return 'Regional';
   if(span<3800 && z<-5000 && z>-7650) {
     if(Math.hypot(x-680,z+5500)<95) return 'Kopania';
     if(Math.hypot(x-590,z+6300)<80) return 'Dubiena';
@@ -167,7 +183,7 @@ export function nearest(point) {
   }
   return best;
 }
-const region=i=>views[i]?.z<-10000?'Drohobycz':outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
+const region=i=>districtViews.includes(views[i])?'regional':views[i]?.z<-10000?'Drohobycz':outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
 const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
 export function matches(query) {
   if(onPlate(query)) return areas.xxix.ids;
@@ -208,7 +224,7 @@ function drawRoads(ctx,centre,scale) {
     roadPaths=new Map();
     const summit=new Set(summitWalks.map(([line])=>line));
     const paving=new Set([...galleryPaving,...northPaths].map(([line])=>line));
-    for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes,...sideRoads]) {
+    for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes,...districtRoutes,...sideRoads]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
       const paved=paving.has(points);
       const through=paved || summit.has(points) || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
@@ -376,7 +392,7 @@ export function mapLandTile(row,col,step) {
     tile=new Uint8Array(256);
     for(let j=0;j<16;j++) for(let i=0;i<16;i++) {
       const x=(16*row+j+.5)*step,z=-(16*col+i+.5)*step;
-      if(x< -valleyLimit || x>southLimit || z>valleyLimit || z< -eastLimit) continue;
+      if(x<north || x>south || z>Math.max(west,valleyLimit) || z<east) continue;
       tile[j*16+i]=inWoods(x,z)?1:(z<=-5140 ? fieldTint(x,z) : northernField(x,z))?2:0;
     }
   }
@@ -384,34 +400,8 @@ export function mapLandTile(row,col,step) {
   return tile;
 }
 
-// Join the eastern opening of the old survey to the two independent
-// sides of the valley. Keep this line separate from the woodland wash.
 export function surveyOutline() {
-  const line=[],south=[];
-  let side=0;
-  for(let i=0;i<boundary.length;i++) {
-    const [x,z]=boundary[i];
-    if(z< -2190 && side<2) {
-      const [a,b]=boundary[i-1];
-      const u=a-regionEdges(b)[side],v=x-regionEdges(z)[side];
-      if(u<=0 && v>0) {
-        // Refine the meeting of this chord and the curving regional edge.
-        let lo=0,hi=1;
-        for(let n=0;n<18;n++) {
-          const f=(lo+hi)/2;
-          if(a+(x-a)*f>regionEdges(b+(z-b)*f)[side]) hi=f; else lo=f;
-        }
-        const join=b+(z-b)*hi;
-        const bank=side?south:line;
-        for(let t=join;t> -eastLimit;t-=16) bank.push([regionEdges(t)[side],t]);
-        bank.push([regionEdges(-eastLimit)[side],-eastLimit]);
-        if(side) line.push(...south.reverse());
-        side++;
-      }
-    }
-    if(side!==1) line.push(boundary[i]);
-  }
-  return line;
+  return districtBoundary.slice(0,-1);
 }
 let surveyPath,outside;
 function prepareSurvey() {
@@ -706,10 +696,10 @@ function draw(canvas,camera,viewport,span,cache,building) {
     ctx.restore();
   }
   const [x,y]=point(camera.x,camera.z);
-  if(!full && !building && span<wideSpan) {
+  if(!full && !building) {
     // Principal destinations win when two sites lie under the same dot.
     const occupied=[];
-    for(const i of level(span)) {
+    for(const i of span>=wideSpan?districtPins:level(span)) {
       const [a,b]=point(...positions[i]);
       if(Math.abs(a)>w/2-3 || b<3-h/2 || b>h/2-13 || (a>w/2-23 && b<23-h/2) ||
          Math.hypot(a-x,b-y)<12 || occupied.some(([u,v])=>(a-u)**2+(b-v)**2<81)) continue;
@@ -825,6 +815,33 @@ const planScale=1.75,roadsidePlans=new Map();
 for(const site of premises) if(site.face) {
   roadsidePlans.set(site,eastSolids.filter(b=>!b.horseOnly &&
     Math.abs(site.x-b.x)<=site.w/2+2.3 && Math.abs(site.z-b.z)<=site.d/2+.1));
+}
+// Use a single railway symbol for the Dniester main line, the station
+// approach and the Borysław branch, including at the smallest scales.
+let mainRails;
+function drawRailway(ctx,centre,scale) {
+  if(!mainRails) {
+    mainRails=new Path2D();
+    const station=[];
+    for(let x=2620;x<5260;x+=16) station.push([x,throughRail(x)]);
+    station.push([5260,throughRail(5260)]);
+    for(const path of [station,...districtRail]) {
+      mainRails.moveTo(-path[0][1],path[0][0]);
+      for(let i=1;i<path.length;i++) mainRails.lineTo(-path[i][1],path[i][0]);
+    }
+  }
+  ctx.save();
+  ctx.scale(scale,scale);
+  ctx.translate(centre.z,-centre.x);
+  ctx.lineCap='butt';
+  ctx.lineWidth=Math.max(1.55/scale,1.8);
+  ctx.strokeStyle=colours().wall;
+  ctx.stroke(mainRails);
+  ctx.lineWidth=Math.max(.75/scale,1.25);
+  ctx.strokeStyle=colours().paper;
+  if(scale<1) ctx.setLineDash([5/scale,4/scale]);
+  ctx.stroke(mainRails);
+  ctx.restore();
 }
 function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
@@ -948,9 +965,6 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
         if(scale>.18) for(const {x,z,kind} of streetFurniture)
           if(['lime','apple','pear','walnut'].includes(kind)) ellipse(x,z,3,3,wood,wood,.4);
         if(station){
-          const rails=[];
-          for(let x=2620;x<=5260;x+=16) rails.push([x,throughRail(x)]);
-          line(rails,wall,Math.max(.85,scale));
           for(const path of stationRails.slice(1))line(path,wall,Math.max(.75,scale));
           if(scale>.6)line(islandCrossing,gravel,Math.max(1,1.7*scale));
           if(scale>2.6){
@@ -1029,6 +1043,11 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     ctx.fillStyle=gravel;
     ctx.fill();
     ctx.restore();
+  }
+  if(country) {
+    drawRailway(ctx,centre,scale);
+    for(const [x,z,a,b] of districtBuildings)
+      if(here(x,z,a+b)) rect(x-a/2,z-b/2,a,b,house);
   }
   drawRoads(ctx,centre,scale);
   if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
@@ -1338,8 +1357,14 @@ function arrow(ctx,yaw,x,y,radius) {
 
 // Place names beside their actual coordinates, leaving room for the
 // position arrow and map tools. A crowded name stays in the directory.
-export function labelBox(x,y,w,h,width,height,occupied,gap=10) {
-  for(const [left,top] of [[x+gap,y-h/2],[x-w-gap,y-h/2],[x-w/2,y+gap],[x-w/2,y-h-gap]]) {
+export function labelBox(x,y,w,h,width,height,occupied,gap=10,regional=false) {
+  // A settlement close to the sheet edge can have its name aligned
+  // with the point at either end, as on Plate I.
+  const inset=regional?Math.max(5,Math.min(width-w-5,x-w/2)):x-w/2;
+  const options=[[x+gap,y-h/2],[x-w-gap,y-h/2],[inset,y+gap],[inset,y-h-gap]];
+  if(regional) options.push([x+gap,y-h-gap],[x-w-gap,y-h-gap],[x+gap,y+gap],[x-w-gap,y+gap],
+    [inset,y+gap+14],[inset,y-h-gap-14]);
+  for(const [left,top] of options) {
     const right=left+w, bottom=top+h;
     if(left<5||top<5||right>width-5||bottom>height-5) continue;
     if(occupied.some(([a,b,c,d])=>left<c+4 && top<d+4 && right>a-4 && bottom>b-4)) continue;
@@ -1637,7 +1662,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const span=Math.min(w,h)/viewport.scale;
     const localFloor=localPlan(building,w,h);
     const title=viewport.plate?t('Plate XXIX · Cart road'):localFloor?placeName(building.title):
-      viewport.preset==='valley'||span>=4200?t('Sarnów – Lisznia – Drohobycz'):
+      viewport.preset==='valley'||span>=4200?t('Regional')+' · Sarnów – Drohobycz':
       viewport.preset==='estate'?placeName('Sarnów estate'):placeName(areaTitle(viewport,span));
     if(heading.textContent!==title) heading.textContent=title;
     if(!mapOnly) {
@@ -1651,10 +1676,13 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const floorView=building?.preview||camera;
     const roomLevel=localFloor && floorView.inPalace?palaceLevel(floorView.palaceRise):null;
     if(!q && selected<0 && roomLevel!=null && directoryKey==='rooms'+roomLevel) return;
-    const next=selected===destinations.length?[]:selected>=0?[selected]:q?results:roomLevel!=null?
+    let next=selected===destinations.length?[]:selected>=0?[selected]:q?results:roomLevel!=null?
       roomIds(roomLevel,camera):visibleViews(viewport,w/viewport.scale,h/viewport.scale);
     const broad=!q && span>540;
-    const key=!q && selected<0 && roomLevel!=null?'rooms'+roomLevel:[!!q,broad,...next].join(',');
+    const district=broad && (viewport.preset==='valley'||span>=4200);
+    if(district && selected<0 && roomLevel==null)
+      next=[...districtPins.filter(i=>next.includes(i)),...next.filter(i=>!districtPins.includes(i))];
+    const key=!q && selected<0 && roomLevel!=null?'rooms'+roomLevel:[!!q,broad,district,...next].join(',');
     if(key===directoryKey) return;
     directoryKey=key;
     focus=-1;
@@ -1674,7 +1702,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       const {row,pin}=entries[i];
       row.hidden=false;
       const v=destinations[i];
-      pin.textContent=row.textContent=v.inPalace?nameOf(v):t((broad && landmarks[i])||v.label);
+      pin.textContent=row.textContent=v.inPalace?nameOf(v):district && i===0?'Sarnów':t((broad && landmarks[i])||v.label);
+      if(district && v===stationViews[0]) {
+        pin.textContent=({de:'Bahnhof',pl:'Dworzec'})[document.documentElement.lang]||'Station';
+        pin.setAttribute('aria-label',row.textContent);
+      }
       if(q && v.inPalace) row.textContent+=' · '+t(v.floor);
       row.setAttribute('aria-current',v.inPalace?
         i===here:
@@ -1745,8 +1777,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       if(button.getAttribute('aria-pressed')!==pressed) button.setAttribute('aria-pressed',pressed);
     }
     if(!h) return directory(w,size || w,building);
-    viewport.x=Math.max(-valleyLimit,Math.min(southLimit,viewport.x));
-    viewport.z=Math.max(-eastLimit,Math.min(valleyLimit,viewport.z));
+    viewport.x=Math.max(north,Math.min(south,viewport.x));
+    viewport.z=Math.max(east,Math.min(west,viewport.z));
     viewport.scale=Math.max(minimum(),viewport.scale);
     const scale=viewport.scale;
     directory(w,h,building);
@@ -1812,8 +1844,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       return;
     }
     // Room keys are painted by the floor renderer, without a DOM pin per room.
+    // Keep the directory complete. At regional scale reserve the map
+    // itself for settlements instead of overlapping every station room.
+    const marked=!search.value.trim() && (viewport.preset==='valley' || Math.min(w,h)/scale>=4200)?districtPins:ids;
     const sequence=directoryKey.startsWith("rooms")?[]:
-      [...new Set([focus,active,...ids])].filter(i=>i<views.length && ids.includes(i));
+      [...new Set([focus,active,...marked])].filter(i=>i<views.length && ids.includes(i));
     // Reserve every point before placing any type so adjacent destinations
     // cannot hide one another, even when their names have different lengths.
     const points=sequence.map(i=>{
@@ -1841,7 +1876,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
         ctx.strokeStyle=colours().halo;ctx.lineWidth=3;ctx.stroke();
         ctx.fillStyle=colours().dot;ctx.fill();
       }
-      const box=labelBox(x,y,...sizes[k],w,h,taken,nearArrow?16:10);
+      const box=labelBox(x,y,...sizes[k],w,h,taken,nearArrow?16:10,marked===districtPins);
       if(!box) return;
       taken.push(box);
       pin.classList.toggle('current',isHere);
@@ -1850,13 +1885,18 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       pin.hidden=false;
     });
     // Toponyms are secondary to controls, destinations and the rider.
-    if(!building && scale>.07 && scale<1.5 && viewport.z-w/(2*scale)<-5100) {
+    if(!building && scale<1.5 && viewport.z-w/(2*scale)<-1000) {
       ctx.save();
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font='italic 13px Georgia, serif';
       ctx.lineWidth=3;ctx.strokeStyle=colours().paper;ctx.fillStyle=colours().dot;
-      for(const [name,x,z] of [['Hryniowiec',810,-6200],['Tersewiszcze',3310,-6300],
-        ['Dubiena',590,-6300],['Kopania',680,-5500]]) {
+      const names=scale>.07?[['Hryniowiec',810,-6200],['Tersewiszcze',3310,-6300],
+        ['Dubiena',590,-6300],['Kopania',680,-5500]]:[];
+      for(const [name,i] of [['Bar',0],['Tyśmienica',2]]) {
+        const river=districtRivers[i][0];
+        names.push([name,...river[Math.floor(river.length/2)]]);
+      }
+      for(const [name,x,z] of names) {
         const [a,b]=project(x,z,viewport,scale);
         const r=ctx.measureText(name).width/2,px=w/2+a,py=h/2+b;
         if(px<r+7 || px>w-r-7 || py<12 || py>h-12 ||

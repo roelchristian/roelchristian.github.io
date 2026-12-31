@@ -1,9 +1,10 @@
+import {districtViews} from './districtVillages.js';
 import {planRoute} from './mapRoutes.js';
 import {ground} from './estate.js';
-import {boardingPoints as stages,carriagePoint,boardingRadius,roadLoad,roadSpeed} from './carriage.js';
+import {boardingPoints as stages,carriagePoint,boardingRadius,coachSpan,roadLoad,roadSpeed} from './carriage.js';
 import {t} from './i18n.js';
 
-const names=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn'];
+const names=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn',...districtViews.map(v=>v.label)];
 export const stops=stages.map((s,i)=>({...carriagePoint(s,1),label:names[i],carriageStop:true}));
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function travelSpeed(camera,mode) {
@@ -48,13 +49,13 @@ function access(p,arrival=false) {
 export const reachableStop=camera=>access(camera).i;
 
 // Sample once per selection, including wet roads, grades and village limits.
-function driveSeconds(camera,from,to) {
-  const dir=Math.sign(stages[to]-stages[from]),weather=camera.travelWeather?.();
-  const length=Math.abs(stages[to]-stages[from]);
+function driveSeconds(camera,start,end) {
+  const dir=Math.sign(end-start),weather=camera.travelWeather?.();
+  const length=Math.abs(end-start);
   let seconds=0;
   for(let d=0;d<length;d+=80) {
     const span=Math.min(length-d,80);
-    seconds+=span/roadSpeed(roadLoad(stages[from]+dir*(d+span/2),dir,ground),camera.carriage?.pace??1,weather);
+    seconds+=span/roadSpeed(roadLoad(start+dir*(d+span/2),dir,ground),camera.carriage?.pace??1,weather);
   }
   return seconds;
 }
@@ -64,9 +65,10 @@ export function itinerary(camera,target,mode) {
     return {...leg,minutes:leg.metres/travelSpeed(camera,mode)/60};
   }
   const first=access(camera),last=access(target,true),from=first.i,to=last.i;
-  const approach=first.metres,onward=last.metres,drive=Math.abs(stages[to]-stages[from]);
+  const [start,end]=coachSpan(from,to);
+  const approach=first.metres,onward=last.metres,drive=Math.abs(end-start);
   const seconds=approach/travelSpeed(camera,camera.mounted?'horse':'foot')+
-    driveSeconds(camera,from,to)+onward/travelSpeed(camera,'foot');
+    driveSeconds(camera,start,end)+onward/travelSpeed(camera,'foot');
   return {from,to,approach,onward,drive,metres:approach+drive+onward,minutes:seconds/60,
     bearing:!!(first.bearing||last.bearing)};
 }

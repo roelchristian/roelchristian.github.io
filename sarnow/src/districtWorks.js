@@ -1,0 +1,122 @@
+// Continuous transverse sections keep the carriageway, flowing water and
+// railway gauge aligned to the very same curves used for the regional map.
+import {tri,quad,surface,box,tint,randomStream} from './mesh.js';
+import {ribbon} from './current.js';
+import {districtRoutes,districtRivers,districtRail,districtBridges} from './districtPlan.js';
+import {barLevel,bridgeLevel,crossingAt,districtRailHeight,villageNear} from './districtLand.js';
+
+function station(path,i){
+  const [x,z]=path[i],[a,b]=path[i-1]??path[i],[u,v]=path[i+1]??path[i];
+  const l=Math.hypot(u-a,v-b);
+  return [x,z,(b-v)/l,(u-a)/l];
+}
+const across=([x,z,u,v],d,y)=>[x+u*d,y,z+v*d];
+const sides=[-1,1];
+
+function carriageway(path,width,ground){
+  const half=width/2,cuts=[-half,-1.04,-.8,.8,1.04,half];
+  const codes=cuts.map(d=>128+Math.round(d*32));
+  function slice(s){
+    const [x,z,u,v]=s;
+    return cuts.map(d=>across(s,d,ground(x+u*d,z+v*d)+.075+.026*(1-Math.abs(d)/half)));
+  }
+  // Only subdivide a long chord where the road rises over its endpoints.
+  // Carry the signed transverse road coordinate in the same byte as the
+  // older post road, for the gravel and wheel wear in both renderers.
+  function strip(a,b,left,right){
+    const x=.5*(a[0]+b[0]),z=.5*(a[1]+b[1]);
+    const span=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
+    const bridge=crossingAt(x,z);
+    if(span>1&&(bridge||crossingAt(a[0],a[1])||crossingAt(b[0],b[1])||
+      span>6&&villageNear(x,z,45)||
+      span>2&&Math.abs(ground(x,z)+.095-.5*(left[2][1]+right[3][1]))>.036)){
+      const m=[x,z,(a[2]+b[2])/2,(a[3]+b[3])/2],mid=slice(m);
+      strip(a,m,left,mid);strip(m,b,mid,right);
+      return;
+    }
+    if(bridge)return;
+    for(let i=1;i<cuts.length;i++){
+      const colour=i%2===0?0x917900:i===3?0xb6a000:0xc0a900;
+      const l=colour+codes[i-1],r=colour+codes[i];
+      tri(left[i-1],left[i],right[i],l,r,r);
+      tri(left[i-1],right[i],right[i-1],l,r,l);
+    }
+  }
+  surface(5,119);
+  let a=station(path,0),left=slice(a);
+  for(let i=1;i<path.length;i++){
+    const b=station(path,i),right=slice(b);
+    strip(a,b,left,right);
+    a=b;left=right;
+  }
+}
+
+function stream(path,width,terrain){
+  const flow=ribbon(false,width);
+  let previous;
+  for(let i=0;i<path.length;i++){
+    const s=station(path,i),[x,z]=s,y=barLevel(z)+.022;
+    const radius=width*.5+.31+.19*Math.sin(x*.03-z*.093);
+    flow(across(s,-radius,y),across(s,radius,y),width*.107,2*radius);
+    surface(16);
+    const rows=sides.map((side,j)=>{
+      const p=across(s,side*(radius+1.93),0);
+      p[1]=terrain(p[0],p[2])+.026;
+      const row=[across(s,side*(radius-.48),y-.28),p];
+      if(previous)quad(...previous[j],row[1],row[0],i%5?0x89785c:0x908162);
+      return row;
+    });
+    previous=rows;
+  }
+}
+
+function crossing(b){
+  const {x,z,dx,dz,width,length,rail}=b,angle=Math.atan2(dz,dx),level=bridgeLevel(b);
+  const oak=0x6d4d34,rng=randomStream(2780+Math.floor(x));
+  const beam=(u,v,y,w,d,h,c)=>box(x+u*dx-v*dz,level+y,z+u*dz+v*dx,w,h,d,c,angle);
+  const n=Math.ceil(length/.34),step=length/n;
+  surface(25);
+  if(rail)beam(0,0,-.38,length,width,.38,0x65503e);
+  else for(let i=0;i<n;i++)
+    beam((i+.5)*step-length/2,0,-.18,step-.002,width+.54,.2,tint(0x9e7952,.87+.24*rng()));
+  for(let i=-2;i<=2;i++)beam(0,i*width*.216,-.61,length,.32,.45,oak);
+  for(const side of sides){
+    const u=side*(length/2-.78),v=side*(width/2+.1);
+    surface(16);
+    beam(u,0,-8,1.6,width+.95,7.37,0x847764);
+    beam(u,0,-.73,1.82,width+1.12,.23,0xb7a88c);
+    surface(rail?18:25);
+    const count=Math.ceil(length/2.1);
+    for(let i=0;i<=count;i++)
+      beam(length*(i/count-.5),v,-.35,.16,.16,1.48,oak);
+    for(const h of [.43,1.02])beam(0,v,h,length+.17,.13,.13,oak);
+  }
+}
+
+function railway(path){
+  let last;
+  for(let i=0;i<path.length;i++){
+    const s=station(path,i),y=districtRailHeight(s[0],s[1]);
+    const p=(d,h)=>across(s,d,y+h);
+    if(last){
+      const band=(a,h,b,k,col)=>quad(last(a,h),last(b,k),p(b,k),p(a,h),col);
+      surface(16);
+      band(-1.85,.074,1.85,.074,0x665e53);
+      for(const side of sides){
+        surface(16);
+        band(1.85*side,.074,2.54*side,-.44,0x766955);
+        surface(18);
+        band(.718*side,.21,.786*side,.21,0x6d6a62);
+        band(.718*side,.21,.718*side,.068,0x433d36);
+      }
+    }
+    last=p;
+  }
+}
+export function buildDistrictWorks(terrain,ground){
+  for(const [line,width] of districtRoutes)carriageway(line,width,ground);
+  for(const [line,width] of districtRivers)stream(line,width,terrain);
+  for(const b of districtBridges)crossing(b);
+  for(const line of districtRail)railway(line);
+  surface(0);
+}

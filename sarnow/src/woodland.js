@@ -1,3 +1,4 @@
+import {districtClearance,villageNear} from './districtLand.js';
 import {roadX,riverX,halfChannel} from './regionPlan.js';
 import {habitat} from './landUse.js';
 // One stand per jittered grid cell. The walk and the renderer ask for
@@ -76,8 +77,8 @@ export function sapling(i,j) {
   const bits=(seed^(seed>>>16))>>>0;
   const x=(i+.11+.78*(bits&1023)/1024)*spacing,z=(j+.11+.78*((bits>>>10)&1023)/1024)*spacing;
   // The skyline beyond the modelled soil is supplied by the terrain mesh.
-  if(z>valleyLimit || z< -eastLimit || x< -valleyLimit ||
-     x>valleyLimit+Math.max(0,-z-4800)*.43 || Math.max(Math.abs(x),Math.abs(z))<clearCentre) return;
+  if(z>valleyLimit || z< -eastLimit || x< -6100 ||
+     x>6880 || Math.max(Math.abs(x),Math.abs(z))<clearCentre) return;
   let scale=.7+.59*((bits>>>20)&255)/255;
   const cover=fringeCover(x,z);
   if(cover<255) {
@@ -85,7 +86,7 @@ export function sapling(i,j) {
     if(!cover || (Math.imul(bits,0x9e3779b1)>>>24)>=cover) return;
     scale*=.64+.36*cover/255;
   }
-  if(clearing(x,z)) return;
+  if(clearing(x,z)||districtClearance(x,z,4)||villageNear(x,z,205)) return;
   const site=habitat(x,z),mix=Math.imul(bits,0x85ebca6b)>>>24;
   const cohort=.5+.3*Math.sin(x/119+z/76)+.2*Math.cos(x/48-z/91);
   // The crown of an old seed tree occasionally rises above the stools.
