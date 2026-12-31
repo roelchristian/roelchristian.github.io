@@ -1,5 +1,5 @@
 import {lantern,roomAt} from './illumination.js';
-import {worksPlan,churchWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
+import {worksPlan,faraParts,churchWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
 import {box,hip,quad,ring,tri,surface,randomStream,tint} from './mesh.js';
@@ -612,18 +612,182 @@ function gateTower({x,z,w,d},y){
 // Mańkowski, Dawny Lwów, fig. 16 (Lwów municipal archive).
 // Scale to the 42 × 23 m exterior and 11 m choir recorded in the
 // Drohobycz school report of 1903, pp. 5–9. Local +x south, -z east.
+// See Drohobycz school report (1903), pp. 10–25, for the arrangement
+// of altars, stalls, memorial, pulpit, four blocks of benches and font.
+// Carving and figures are schematic. The sacristy furniture is inferred.
+function furnishFara(x,y,west){
+  const gold=0xc39a4d,wood=0x583621,cream=0xe3d7b9,red=0x7a3130,grey=0x998f7e;
+  const P=(u,t,h)=>[x+u,y+h,west-t];
+  const B=(u,t,h,w,d,H,c)=>box(...P(u,t,h),w,H,d,c);
+  const R=(u,t,h,r,H,q,c)=>ring(...P(u,t,h),r,H,q,c,8);
+  surface(16);
+  for(const [u,t,w,d] of [[0,11.5,22.8,23],[0,30.9,10.4,15.8],[-15.6,11.5,8.4,7.7],[-8.4,29,5.8,11.7]])
+    B(u,t,.08,w,d,.39,grey);
+  quad(P(-5.4,38.8,.47),P(-2.27,42,.47),P(2.27,42,.47),P(5.4,38.8,.47),grey);
+  for(let i=0;i<21;i++)for(const s of signs)
+    B(s*1.04,1.55+i*1.01,.47,2.066,.993,.012,i%2?0xb1a590:0xafa18a);
+  B(0,31,.47,2,13.8,.018,red);
+  // A tiled groin vault with ribs running up from each springing.
+  function vault(a,b,c,d){
+    const pt=(i,j)=>P(a+(b-a)*i/6,c+(d-c)*j/6,9.5+4.25*Math.sqrt(1-(Math.min(Math.abs(i-3),Math.abs(j-3))/3)**2));
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++)
+      quad(pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),cream);
+    for(const s of signs)for(let i=0;i<6;i++){
+      const r=k=>pt(k,s>0?k:6-k),low=k=>{const v=r(k);v[1]-=.18;return v;};
+      quad(r(i),low(i),low(i+1),r(i+1),0x957a59);
+    }
+    R((a+b)/2,(c+d)/2,13.39,.24,.36,.36,gold);
+  }
+  const xs=[-10.5,-4.5,4.5,10.5],ts=[.9,7.7,15.3,23];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)vault(xs[i],xs[i+1],ts[j],ts[j+1]);
+  for(const t of [23,28.25,33.5])vault(-4.55,4.55,t,t+5.25);
+  for(const s of signs){
+    const a=P(0,38.8,13.75),b=P(s*5.5,38.8,9.5);
+    tri(a,b,P(s*5.5,38.8,13.75),cream);
+  }
+  for(const s of signs)tri(P(0,38.8,13.75),P(5.5*s,38.8,9.5),P(2.3*s,42,9.5),cream);
+  tri(P(0,38.8,13.75),P(-2.3,42,9.5),P(2.3,42,9.5),cream);
+  function altar(u,t,k,rotate,high){
+    const part=(a,b,h,w,d,H,col)=>rotate?B(u-b*k,t+a*k,.47+h*k,d*k,w*k,H*k,col):B(u+a*k,t+b*k,.47+h*k,w*k,d*k,H*k,col);
+    const post=(a,b,h,r,H,q,col)=>R(u+(rotate?-b:a)*k,t+(rotate?a:b)*k,.47+h*k,r*k,H*k,q*k,col);
+    part(0,.26,0,3.08,.39,4.52,wood);
+    part(0,.01,2,1.76,.14,2.12,red);
+    for(const h of [1.25,4.4,4.67])part(0,0,h,3.23,.59,.12,gold);
+    for(const s of signs){
+      for(const a of [1,1.34]){
+        post(s*a,0,1.1,.13,3.08,.105,cream);
+        post(s*a,0,4.18,.12,.22,.19,gold);
+      }
+      post(s*.94,-.5,1.12,.12,.26,.04,gold);
+      post(s*.94,-.5,1.38,.045,.42,.045,cream);
+    }
+    part(0,-.34,0,2.6,.68,1.01,0xb2a18a);
+    part(0,-.34,1.01,2.82,.82,.12,cream);
+    part(0,-.35,1.13,.59,.48,.72,gold);
+    part(0,-.12,2.13,.105,.11,1.86,gold);
+    part(0,-.12,3.41,1.23,.11,.1,gold);
+    post(0,.04,4.78,.92,.84,.12,wood);
+    if(high){
+      part(0,-.16,2.56,.21,.14,.94,cream);
+      part(0,-.18,3.36,1.12,.14,.09,cream);
+      post(0,-.17,3.46,.12,.23,.11,cream);
+      for(const s of signs){
+        post(s*.69,-.16,2,.21,.93,.09,s>0?oxide:0x45586a);
+        post(s*.69,-.16,2.93,.095,.2,.08,cream);
+      }
+    }
+  }
+  for(const {kind,u,t,w,d} of faraParts){
+    if(/wall$/i.test(kind)){
+      const chapel=kind==='chapelWall',vestry=kind==='vestryWall',H=chapel?8.6:vestry?6.3:15;
+      B(u,t,-.48,w,d,H+.48,chapel?0xd3c4aa:vestry?0xbe9980:0x99553f);
+      B(u,t,-.2,w+.16,d+.16,1.13,stone);
+      if(w>d){
+        const direction=chapel?11.5-t:vestry?29-t:11.5-t;
+        B(u,t+Math.sign(direction)*(d/2+.012),.48,w,.035,Math.min(9,H-1),cream);
+      }
+      else B(u-Math.sign(u)*(w/2+.015),t,.48,.04,d,Math.min(9,H-1),cream);
+    }else if(kind==='pier'){
+      R(u,t,.47,.78,.7,.71,grey);
+      R(u,t,1.17,.61,8.02,.58,cream);
+      R(u,t,9.19,.59,.58,.96,grey);
+    }else if(kind==='pew'){
+      B(u,t,.89,w,.46,.1,wood);
+      B(u,t-.31,.78,w,.12,.74,oak);
+      B(u,t+.34,.58,w,.14,.1,timber);
+      for(const s of signs)B(u+s*1.51,t,.47,.13,.8,.95,wood);
+    }else if(kind==='stall'){
+      const s=Math.sign(u);
+      B(u+s*.58,t,.47,.22,d,3.32,wood);
+      B(u,t,.97,1,d,.13,timber);
+      B(u,t,3.78,1.5,d,.17,oak);
+      for(let j=-3;j<=3;j++){
+        B(u,t+j*1.08,.47,1.31,.13,1.1,oak);
+        B(u+s*.43,t+j*1.08,1.57,.15,.15,2.24,gold);
+      }
+    }else if(kind==='rail'){
+      B(u,t,1.28,w,d,.1,wood);
+      for(let j=-4;j<=4;j++)R(u+j*.36,t,.47,.065,.81,.046,wood);
+    }else if(kind==='high')altar(0,39.2,1.74,false,true);
+    else if(kind==='side')altar(u,t,.93,false,false);
+    else if(kind==='rosary')altar(-18,11.5,1.26,true,false);
+    else if(kind==='font'){
+      R(u,t,.47,.38,.67,.2,grey);R(u,t,1.14,.21,.36,.56,cream);
+      R(u,t,1.5,.56,.44,.07,wood);R(u,t,1.94,.06,.22,.05,gold);
+    }else if(kind==='pulpit'){
+      R(u,t,.47,.51,2,.31,wood);R(u,t,2.47,.54,.39,1,gold);
+      R(u,t,2.86,.96,1,.96,wood);R(u,t,3.86,1.03,.14,1.03,gold);
+      R(u,t,6,1.14,.26,1.24,gold);R(u,t,6.26,1.19,1.26,.18,wood);
+      B(u+.68,t,3.92,.17,.32,2.16,oak);
+    }else if(kind==='tomb'){
+      B(u,t,.47,w,d,1.05,0x825d4d);B(u,t,1.52,w+.09,d,.14,cream);
+      B(u,t,1.66,2.1,.58,.31,grey);R(u-1.06,t,1.72,.23,.37,.18,cream);
+    }else{
+      const press=kind==='press',conf=kind==='confessional',H=press?2.62:conf?2.9:1.1;
+      B(u,t,.47,w,d,H,wood);
+      B(u,t,.47+H,w+.09,d+.08,.12,oak);
+      if(conf){
+        for(let j=-1;j<=1;j++)arch(x+u-w/2,y+.52,west-t+j*.91,2,.33,1.84,timber,j?oak:iron);
+      }else for(let j=-2;j<=2;j++){
+        if(press)B(u+j*.72,t-.46,.6,.66,.08,2.25,timber);
+        else for(let i=0;i<3;i++){
+          B(u+.65,t+j*1.44,.55+i*.32,.07,1.37,.27,timber);
+          B(u+.71,t+j*1.44,.65+i*.32,.07,.19,.065,gold);
+        }
+      }
+    }
+  }
+
+  // Open leaves against the reveals, with a fixed pointed tympanum.
+  for(const f of [0,1]){
+    const a=f?x:x+11.5,b=f?west:west-11.5;
+    const Q=(i,h)=>[a+(f?i:.045),y+h,b+(f?.045:i)];
+    box(a-(f?0:.55),y+3.42,b-(f?.55:0),1.1,11.58,2.6,0x99553f,f*Math.PI/2);
+    tri(Q(-1.32,3.42),Q(1.32,3.42),Q(0,5.22),oak);
+    for(const s of signs){
+      box(a+(f?s*1.22:-.68),y+.47,b+(f?-.68:s*1.22),1.35,2.95,.13,oak,f*Math.PI/2);
+      box(a+(f?s*1.4:0),y+.44,b+(f?0:s*1.4),.33,3.02,.28,stone,f*Math.PI/2);
+      quad(Q(s*1.21,3.42),Q(s*1.54,3.42),Q(0,5.47),Q(0,5.04),stone);
+    }
+    for(let j=0;j<3;j++)box(a+(f?0:.34),y+.08+j*.13,b+(f?.34:0),1.5-j*.35,.13,3.8-j*.29,stone,f*Math.PI/2);
+  }
+  B(-10.95,11.5,5.7,1.1,4.8,9.3,0x99553f);
+  B(-5,25.9,3.26,1,1.8,11.74,0x99553f);
+  // Close the springing above the choir arch and line the west gallery.
+  B(0,22.5,12.9,10.8,1,2.1,cream);
+  // Western choir loft and pipe case.
+  B(0,2.72,4.85,20.86,3.4,.46,oak);
+  B(0,4.4,5.31,20.86,.2,.92,wood);
+  for(let i=-8;i<=8;i++){
+    const u=i*.38;
+    B(u,4.53,5.52,.29,.085,.48,timber);
+    R(u,2.8,5.32,.155,3.38+1.72*Math.cos(i*.78),.155,0xb2ada1);
+  }
+  for(const s of signs){
+    for(const t of [3.7,19.2])arch(x+s*10.36,y+5.6,west-t,s>0?2:0,1,5.36,grey,glass,true);
+    for(const t of [7.7,15.3])R(s*4.5,t,9.37,.85,.18,.88,gold);
+  }
+  for(const t of [25.6,30.7,36])arch(x+4.46,y+5.6,west-t,2,.94,5.45,grey,glass,true);
+  for(const t of [11.5,19.4,28.25]){
+    R(0,t,6.34,.033,7.28,.033,iron);
+    R(0,t,6.17,.76,.15,.9,gold);
+    for(let j=0;j<8;j++)R(.82*Math.cos(j*Math.PI/4),t+.82*Math.sin(j*Math.PI/4),6.32,.05,.32,.05,cream);
+  }
+}
+
 function parishChurch({x,z},y){
   const brick=0x99553f,clinker=0x533e36,blue=0x354e60,west=z+11.5;
   const Z=t=>west-t;
   surface(16);
-  box(x,y-1,z,23,16,23,brick);
-  box(x,y-.5,z,23.4,1.48,23.4,stone);
+  furnishFara(x,y,west);
   // Same eaves on both roofs before the twentieth-century restoration.
   const rim=[[-5.5,23],[-5.5,38.8],[-2.3,42],[2.3,42],[5.5,38.8],[5.5,23]];
   for(let i=0;i<5;i++){
     const [u,t]=rim[i],[v,h]=rim[i+1];
     const p=(a,b,k,r=1)=>[x+a*r,y+k,Z(b+(b-32)*(r-1)*.52)];
     for(const [lo,hi,r,col] of [[-.5,15,1,brick],[-.51,.98,1.03,stone],[13.92,14.18,1.012,blue],[14.64,15,1.035,oxide]]){
+      if(i===0&&lo<13)continue;
+      if(i===4&&lo<13)continue;
       quad(p(u,t,lo,r),p(v,h,lo,r),p(v,h,hi,r),p(u,t,hi,r),col);
     }
     surface(42);
@@ -689,8 +853,7 @@ function parishChurch({x,z},y){
   // Rosary chapel and the sacristy against the north wall.
   for(const [u,t,w,d,H,col] of [[-15.7,11.5,8.4,8,8.6,0xd3c4aa],[-8.45,29,5.9,12,6.3,0xbe9980]]){
     const a=x+u,b=Z(t);
-    box(a,y-.5,b,w,H+.5,d,col);
-    box(a,y-.2,b,w+.24,1.08,d+.22,stone);
+
     box(a,y+H-.34,b,w+.37,.35,d+.36,lime);
     surface(42);
     hip(a,y+H,b,w+.72,d+.72,3.5,w>7?4:.1,w>7?.1:7,slate);
@@ -698,14 +861,6 @@ function parishChurch({x,z},y){
     for(const s of signs){
       if(w>7)arch(a,y+2.6,b+s*d/2,s>0?1:3,.73,3.12,lime,glass);
       else arch(a-w/2,y+1.95,b+s*2.27,2,.62,2.3,lime,glass);
-    }
-  }
-  for(const f of [0,1]){
-    const a=f?x:x+11.5,b=f?west:z;
-    arch(a,y+.42,b,f,1.22,2.55,stone,oak,true);
-    for(let j=0;j<3;j++){
-      box(a+(f?0:.34),y+.08+j*.13,b+(f?.34:0),1.5-j*.35,.13,3.8-j*.29,stone,f*Math.PI/2);
-      box(a+(f?0:.11),y+1+j*.78,b+(f?.11:0),.08,.08,2.36,iron,f*Math.PI/2);
     }
   }
   box(x,y+24.6,Z(17),2.4,4.9,2.4,oak);
