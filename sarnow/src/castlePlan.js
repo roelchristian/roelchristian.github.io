@@ -3,6 +3,10 @@ import {BELWEDER,bridleway} from './hillPlan.js';
 // The keep stands behind the western end of the Belweder terrace.
 // Both telescopes share one summit and the same turning place.
 export const CASTLE={x:BELWEDER.x+14,z:BELWEDER.z+14,y:BELWEDER.y};
+// Walking planes above the keep and clear geometry for the timber stages.
+export const towerFloors=[0,4,8,12,16,19.4];
+export const observingLevel=towerFloors.length-1,observingFloor=towerFloors[observingLevel];
+export const lanternRadii=[3.42,2.84,2.24]; // centre to each flat
 const {x:X,z:Z}=CASTLE;
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 function bends(line) {

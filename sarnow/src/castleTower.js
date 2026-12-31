@@ -1,7 +1,8 @@
-// The old sandstone drum is carried up to the gallery. All four floors,
+// The old sandstone drum is carried up to the gallery. All six floors,
 // stair treads and walking positions share the same local metre grid.
 import {register} from './exteriorDetail.js';
-import {CASTLE} from './castlePlan.js';
+import {CASTLE,towerFloors,observingFloor,observingLevel,lanternRadii} from './castlePlan.js';
+import {guideStars} from './sky.js';
 import {refractor} from './castleScope.js';
 import {box,ring,quad,tri,TAU,tint,surface,randomStream} from './mesh.js';
 import {inscription} from './lettering.js';
@@ -20,7 +21,9 @@ const fixtures=[
   [[0,-2.52,1.72,.83],[0,-1.55,.66,.7],[-2.55,-.19,.83,2.08],
     [2.77,-.26,.48,1.36],[-1.86,-2.05,.68,.68]],
   [[0,-2.56,1.85,.75],[-2.84,0,.5,.61],[2.69,-.22,.7,1.53]],
-  [[0,-2.75,1.52,.66]]
+  [[0,-2.75,1.52,.66],[-2.02,-1.98,.86,.51],[2.02,-1.98,.86,.51]],
+  [[0,-2.15,1.81,.71],[2.31,0,.55,1.25],[-2.31,0,.55,1.25]],
+  [[0,-1.75,1.52,.66]]
 ];
 export function castleStep(camera,x,z,mounted=false) {
   const a=x-X,b=z-Z;
@@ -31,12 +34,14 @@ export function castleStep(camera,x,z,mounted=false) {
     if(camera) camera.inCastle=false;
     return null;
   }
-  if(level===3) {
+  if(level>=3) {
     // Signed extent against the eight faces of the lantern.
     const wall=Math.max(Math.abs(a),Math.abs(b),(.70710678)*(Math.abs(a)+Math.abs(b)));
-    if(r>4.76 || r<.64 || wall>3.10 && wall<3.76 && Math.abs(b)>.65) return false;
+    if(level===3) {
+      if(r>4.76 || wall>3.10 && wall<3.76 && Math.abs(b)>.65) return false;
+    } else if(wall>lanternRadii[level-3]-.32 || (level===observingLevel && r<.62)) return false;
   } else if(r>3.07 && (level || a<0 || Math.abs(b)>.48)) return false;
-  if(Math.abs(a)<1.53 && b>.79 && b<3.39) return false;
+  if(Math.abs(a)<1.36*flightScale(level)[0]+.17 && b>.79 && b<3.39) return false;
   for(const [u,v,w,d] of fixtures[level])
     if(Math.abs(a-u)<.20+w/2 && Math.abs(b-v)<.20+d/2) return false;
   if(camera) {
@@ -48,14 +53,20 @@ export function castleStep(camera,x,z,mounted=false) {
 
 // Wind round the end of the newel. The first and last five treads
 // are straight. A flight always stops on the next landing.
-function winding(i,r=.79) {
+// Scale the well about its front trimmer. Reuse this transformation
+// for the mesh, the camera on the winders and the floor plan.
+const wide=[1,1],middle=[.79,.71],narrow=[.71,.50];
+const flightScale=to=>to===5?narrow:to===4?middle:wide;
+function winding(i,r=.79,to=1) {
+  const [sx,sz]=flightScale(to);
   const angle=PI*Math.max(0,Math.min(1,(i-5)/10));
-  return [cos(angle)*r,1.94+sin(angle)*r-.2*Math.max(0,5-i,i-15),angle];
+  return [cos(angle)*r*sx,.94+sz*(1+sin(angle)*r-.2*Math.max(0,5-i,i-15)),angle];
 }
 export function enterCastleStair(c,dx,dz) {
   if(!c.inCastle || dz<=Math.hypot(dx,dz)*.48 || c.z>Z+.79 || c.z+dz<=Z+.79) return false;
   const u=c.x+dx-X,down=u<0;
-  if(Math.abs(Math.abs(u)-.79)>.55 || (down?c.castleLevel===0:c.castleLevel===3)) return false;
+  const width=flightScale(c.castleLevel+(down?0:1))[0];
+  if(Math.abs(Math.abs(u)/width-.79)>.55 || (down?c.castleLevel===0:c.castleLevel===observingLevel)) return false;
   const {x,y,z,yaw,pitch}=c;
   c.stair={castle:true,down,time:0,from:{x,y,z,yaw,pitch}};
   return true;
@@ -64,8 +75,9 @@ export function walkCastleStair(c,dt,eye,skip=false) {
   const s=c.stair;
   const t=skip?1:Math.min(1,(s.time+=dt)/3.65);
   const walk=Math.max(0,Math.min(1,(t-.1)/.8)),f=s.down?1-walk:walk;
-  const [a,b,angle]=winding(f*20);
-  const y=Y+eye+4*(c.castleLevel+(s.down?f-1:f));
+  const to=c.castleLevel+(s.down?0:1);
+  const [a,b,angle]=winding(f*20,.79,to);
+  const y=Y+eye+towerFloors[to-1]+f*(towerFloors[to]-towerFloors[to-1]);
   const yaw=angle+(s.down?0:PI),pitch=s.down?-.56:.12;
   const k=t<.1?1-10*t:Math.max(0,10*t-9), blend=k*k*(3-2*k);
   const end=t<.1?s.from:{x:X+a,y,z:Z+.37,yaw:0,pitch:-.19};
@@ -79,42 +91,46 @@ export function walkCastleStair(c,dt,eye,skip=false) {
   }
 }
 
-function staircase(h) {
+function staircase(to) {
+  const h=towerFloors[to-1],rise=towerFloors[to]-h,step=rise/20;
+  const [sx,sz]=flightScale(to);
   surface(17);
   const at=(i,r,y)=>{
-    const [x,z]=winding(i,r);
+    const [x,z]=winding(i,r,to);
     return p(x,h+y,z);
   };
   for(let i=0;i<20;i++) {
-    const y=(i+1)*.2;
+    const y=(i+1)*step;
     const tread=v=>[at(i,.22,v),at(i,1.36,v),at(i+1,1.36,v),at(i+1,.22,v)];
-    const top=tread(y),bottom=tread(y-.2);
+    const top=tread(y),bottom=tread(y-step);
     quad(...top,tint(oak,i%2?1.07:.98));
     quad(...bottom,walnut);
     for(let j=0;j<3;j++) quad(top[j],bottom[j],bottom[j+1],top[j+1],j===0?oak:walnut);
     for(const r of [.25,1.31]) {
       if(r===.25 && i%2===1) continue;
       const n=i+(r===.25?2:1);
-      const rail=(j,k)=>at(j,r+k,.2*j+1.04);
+      const rail=(j,k)=>at(j,r+k,step*j+1.04);
       quad(rail(i,-.04),rail(n,-.04),rail(n,.04),rail(i,.04),oak);
-      for(const k of [-.04,.04]) quad(rail(i,k),rail(n,k),at(n,r+k,.2*n+.97),at(i,r+k,.2*i+.97),walnut);
+      for(const k of [-.04,.04]) quad(rail(i,k),rail(n,k),at(n,r+k,step*n+.97),at(i,r+k,step*i+.97),walnut);
       ring(...at(i,r,y-.10),.025,.94,.025,iron,5);
     }
   }
-  C(0,h,1.94,.23,4,.23,walnut,10);
-  B(0,h,1.43,.45,4,1.04,walnut);
+  C(0,h,.94+sz,.23*sx,rise,.23*sx,walnut,10);
+  B(0,h,.94+.49*sz,.45*sx,rise,1.04*sz,walnut);
   for(const s of [-1,1]) {
-    B(1.33*s,h,.95,.10,4,.10,oak);
-    B(.23*s,h,.93,.08,4,.08,oak);
+    B(1.33*s*sx,h,.95,.10,rise,.10,oak);
+    B(.23*s*sx,h,.93,.08,rise,.08,oak);
   }
 }
 
-function floor(h,r) {
+function floor(level,r) {
+  const h=level?towerFloors[level]:.025;
+  const [sx,sz]=flightScale(level),half=1.36*sx;
   const upper=h>.1;
   surface(upper?17:16);
   // Break the floor into planks, with the trimmers either side of the well.
   const edge=x=>Math.sqrt(Math.max(0,r*r-x*x));
-  const cuts=[-r,-1.36,1.36,r];
+  const cuts=[-r,-half,half,r];
   for(let j=0;j<3;j++) for(let i=0;i<12;i++) {
     const dx=(cuts[j+1]-cuts[j])/12;
     const x=cuts[j]+i*dx,u=x+dx;
@@ -131,8 +147,8 @@ function floor(h,r) {
     // Rear edge of the stairwell follows the same winders as the stair.
     // The outside gallery continues in an unbroken ring behind it.
     const edgePoint=(k,outer)=>{
-      const a=k*PI/20,x=1.36*cos(a);
-      return [x,outer?edge(x):1.94+1.36*sin(a)];
+      const a=k*PI/20,x=half*cos(a);
+      return [x,outer?edge(x):.94+sz*(1+1.36*sin(a))];
     };
     for(let i=0;i<20;i++) {
       const cover=(j,k,v)=>{const [x,z]=edgePoint(j,k);return p(x,v,z);};
@@ -142,8 +158,9 @@ function floor(h,r) {
         quad(cover(i,outer,h),cover(i+1,outer,h),cover(i+1,outer,h-.19),cover(i,outer,h-.19),walnut);
     }
   }
-  if(upper) for(const x of [-1.36,1.36]) B(x,h-.21,2.05,.10,.21,2.22,walnut);
-  if(h===12) {
+  if(upper) for(const x of [-half,half]) B(x,h-.21,.94+1.11*sz,.10,.21,2.22*sz,walnut);
+  if(level===observingLevel) {
+    const B=(x,v,z,w,k,d,col)=>box(...p(x*sx,v,.94+(z-.94)*sz),w*sx,k,d*sz,col);
     // Guard the unused half of the opening at the head of the last flight.
     for(const x of [-1.36,.24,1.36]) {
       B(x,h,1.43,.066,.91,.064,iron);
@@ -154,7 +171,7 @@ function floor(h,r) {
     for(let i=0;i<=5;i++) B(.32+i*.18,h,.95,.025,.95,.032,iron);
     for(let i=0;i<12;i++) {
       const a=i*PI/12;
-      const post=(k,y,r)=>p(r*cos(k),h+y,1.94+r*sin(k));
+      const post=(k,y,r)=>p(sx*r*cos(k),h+y,.94+sz*(1+r*sin(k)));
       B(1.355*cos(a),h,1.94+1.355*sin(a),.045,.95,.045,iron);
       const b=a+PI/12;
       quad(post(a,.98,1.31),post(a,.98,1.4),post(b,.98,1.4),post(b,.98,1.31),oak);
@@ -429,6 +446,71 @@ function lantern() {
       surface(0);
     });
   }
+  setback(3);
+  upperFrame(4);
+  setback(4);
+  upperFrame(5);
+  observingRoof();
+  galleryRail();
+}
+
+// Low seamed metal aprons cover the shoulders between successive
+// octagons. Their inner lips turn up against the upper sill.
+function setback(level) {
+  const y=towerFloors[level+1],outer=lanternRadii[level-3]+.26,inner=lanternRadii[level-2]+.06;
+  for(let i=0;i<8;i++){
+    const a=i*PI/4;
+    const at=(t,r,h)=>p(r*(cos(a)-t*sin(a)),y+h,r*(sin(a)+t*cos(a)));
+    const k=Math.tan(PI/8);
+    const band=(r,h,s,v,col)=>quad(at(-k,r,h),at(k,r,h),at(k,s,v),at(-k,s,v),col);
+    surface(17);
+    band(outer,-.24,inner,-.16,walnut);
+    surface(0);
+    band(outer,-.24,outer,-.14,iron);
+    band(outer,-.14,inner,.22,slate);
+    band(inner,.22,inner,.29,0x74817b);
+    for(let j=0;j<5;j++){
+      const t=k*(j*.4-1);
+      quad(at(t,outer,-.115),at(t+.009,outer,-.115),at(t+.009,inner,.24),at(t,inner,.24),0x798981);
+    }
+  }
+}
+
+function upperFrame(level) {
+  const y=towerFloors[level],r=lanternRadii[level-3],half=r*Math.tan(PI/8);
+  const top=level===observingLevel,h=top?2.96:3.2;
+  for(let i=0;i<8;i++){
+    const a=i*PI/4;
+    const part=(u,v,d,w,k,t,col)=>B((r+d)*cos(a)-u*sin(a),y+v,(r+d)*sin(a)+u*cos(a),t,k,w,col,a);
+    surface(17);
+    part(-half,0,0,.155,h,.17,walnut);
+    part(0,h-.24,0,2*half,.24,.24,oak);
+    part(0,h-.12,0,2*half+.14,.13,.39,walnut);
+    part(0,0,0,2*half,.93,.122,top?0x63756c:0xb4a17b);
+    part(0,.89,0,2*half,.085,.28,oak);
+    for(let j=-3;j<=3;j++) part(j*half/4,.26,.073,.028,.63,.046,walnut);
+    for(const side of [-1,1]){
+      const u=side*(half-.26);
+      part(u,.95,0,.083,h-1.16,.144,oak);
+      part(side*(half-.149),.98,.105,.24,h-1.28,.069,0x40554b);
+      for(const v of [1.14,h-.51]) part(side*(half-.149),v,.15,.23,.041,.036,iron);
+    }
+    // Keep the sighting bays open. The chart room has paired casements.
+    if(!top){
+      const width=2*(half-.26);
+      part(0,.968,0,.061,h-1.2,.109,oak);
+      part(0,2.37,0,width,.065,.107,oak);
+      for(const j of [-1,1]) part(j*width*.25,.97,0,.028,h-1.2,.048,oak);
+    }
+  }
+  surface(0);
+}
+
+function observingRoof() {
+  const scale=lanternRadii[2]/lanternRadii[0],rise=.78;
+  const p=(x,y,z)=>[X+x*scale,Y+observingFloor+(y-12)*rise,Z+z*scale];
+  const B=(x,y,z,w,h,d,c)=>box(...p(x,y,z),w*scale,h*rise,d*scale,c);
+  const C=(x,y,z,r,h,t,c,n)=>ring(...p(x,y,z),r*scale,h*rise,t*scale,c,n);
   // Two pitched roof planes, cropped at the diagonal corners.
   surface(0);
   for(const s of [-1,1]) {
@@ -479,8 +561,13 @@ function lantern() {
     const u=(v,r)=>[v[0]-r*sin(angle),v[1],v[2]+r*cos(angle)];
     quad(u(a,-.018),u(a,.018),u(b,.018),u(b,-.018),0x49584d);
   };
-  const line=[p(-3.41,17.064,-1.13),lead(4.21,16.63),lead(4.21,15.72),lead(3.825,15.65),lead(3.825,12.02),lead(5.19,12.02),lead(5.19,11.72),lead(5.133,11.19),lead(5.133,.71),lead(5.28,.039)];
+  const line=[p(-3.41,17.064,-1.13),lead(2.76,23.01),lead(2.76,22.32),lead(2.54,22.25),
+    lead(2.54,19.73),lead(3.39,19.31),lead(3.39,19.14),lead(3.18,19.08),
+    lead(3.18,16.33),lead(4.01,15.92),lead(4.01,15.73),lead(3.825,15.65),lead(3.825,12.02),lead(5.19,12.02),lead(5.19,11.72),lead(5.133,11.19),lead(5.133,.71),lead(5.28,.039)];
   for(let i=1;i<line.length;i++) run(line[i-1],line[i]);
+}
+function galleryRail(){
+  const angle=PI+PI/8;
   for(let j=0;j<7;j++) B(5.071*cos(angle),.85+1.66*j,5.071*sin(angle),.181,.043,.085,iron,angle);
   // Light wrought balusters and a double handrail.
   for(let i=0;i<72;i++) {
@@ -651,10 +738,10 @@ function instruments() {
 
 export function buildCastleTower() {
   drum();
-  floor(.025,3.45);
-  for(let i=1;i<=3;i++) {
-    floor(i*4,i===3?5.04:3.47);
-    staircase((i-1)*4);
+  floor(0,3.45);
+  for(let i=1;i<=observingLevel;i++) {
+    floor(i,i<3?3.47:i===3?5.04:lanternRadii[i-3]/cos(PI/8)+.04);
+    staircase(i);
   }
   lantern();
   stores();
@@ -665,7 +752,62 @@ export function buildCastleTower() {
   table(0,12,-2.75,1.52,.66);
   record(.14,12.79,-2.66);
   lamp(-.48,12.79,-2.74);
-  refractor(X,Y+12,Z);
+  // Paired benches on the viewing gallery leave both balcony doors free.
+  for(const side of [-1,1]){
+    const seat=(u,v,z,w,h,d,col)=>B(side*2.02+u,12+v,-1.98+z,w,h,d,col);
+    seat(0,.43,0,.86,.076,.51,oak);
+    for(const i of [-1,1]){
+      seat(i*.33,0,.17,.075,.46,.075,walnut);
+      seat(i*.33,0,-.17,.075,.89,.075,walnut);
+    }
+    seat(0,.76,-.17,.86,.142,.055,oak);
+  }
+  // Chart presses with brass pulls, rolled sheets and a reading lamp.
+  table(0,16,-2.15,1.81,.71);
+  // A pair of polar charts, using the same precessed guide stars as
+  // the eyepiece. Brass weights keep the loose sheet flat in the draught.
+  surface(0);
+  B(.12,16.785,-2.15,1.14,.009,.58,paper);
+  for(const side of [-1,1]){
+    const x=.12+.278*side;
+    const at=(i,r,h)=>p(x+r*cos(i*TAU/32),16.795+h,-2.15+r*sin(i*TAU/32));
+    for(let i=0;i<32;i++){
+      tri(at(i,0,0),at(i,.239,0),at(i+1,.239,0),0x344455);
+      quad(at(i,.239,0),at(i,.248,0),at(i+1,.248,0),at(i+1,.239,0),walnut);
+      if(i%4===0) tri(at(i,0,.001),at(i,.238,.001),at(i+.085,.238,.001),0x979487);
+    }
+    const star=(u,v,r)=>quad(p(x+u-r,16.8,-2.15+v),p(x+u,16.8,-2.15+v+r),
+      p(x+u+r,16.8,-2.15+v),p(x+u,16.8,-2.15+v-r),paper);
+    const rand=randomStream(1805+side);
+    for(let i=0;i<42;i++){
+      const a=rand()*TAU,r=.229*Math.sqrt(rand());
+      star(r*cos(a),r*sin(a),.003+rand()*.004);
+    }
+    for(const [a,b,c] of guideStars) if(side*b>0){
+      const r=.239*Math.acos(Math.abs(b))/(PI/2),t=Math.atan2(c,a);
+      star(r*cos(t),side*r*sin(t),.011);
+    }
+    C(.12+side*.54,16.795,-2.39,.034,.026,.026,brass,8);
+  }
+  lamp(-.69,16.79,-2.15);
+  for(const side of [-1,1]){
+    const x=side*2.31;
+    surface(17);
+    B(x,16,0,.50,.94,1.23,walnut);
+    B(x,16.94,0,.55,.06,1.25,oak);
+    for(let j=0;j<6;j++){
+      B(x-side*.254,16.05+j*.145,0,.04,.124,1.15,oak);
+      for(const sign of [-1,1]) B(x-side*.287,16.1+j*.145,sign*.32,.042,.029,.12,brass);
+    }
+    for(let j=0;j<3;j++){
+      const tube=(i,z)=>p(x+.11*(j-1)+.051*cos(i*PI/4),17.051+.051*sin(i*PI/4),z);
+      for(let i=0;i<8;i++) quad(tube(i,-.48),tube(i,.48),tube(i+1,.48),tube(i+1,-.48),j===1?red:paper);
+    }
+  }
+  table(0,observingFloor,-1.75,1.52,.66);
+  record(.02,observingFloor+.79,-1.68);
+  lamp(-.48,observingFloor+.79,-1.74);
+  refractor(X,Y+observingFloor,Z);
   surface(0);
 }
 
@@ -676,10 +818,11 @@ export function castleMap(ctx,c,camera) {
   const disc=(r,col)=>{
     ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
   };
-  disc(5.08,c.wall);
-  if(level===3) {
-    disc(4.97,c.halo);
-    for(const [radius,col] of [[3.8,c.wall],[3.53,c.halo]]) {
+  if(level<=3) disc(5.08,c.wall);
+  if(level>=3) {
+    if(level===3) disc(4.97,c.halo);
+    const R=lanternRadii[level-3]/cos(PI/8);
+    for(const [radius,col] of [[R+.1,c.wall],[R-.16,c.halo]]) {
       ctx.beginPath();
       for(let i=0;i<8;i++) {
         const a=(i+.5)*PI/4;
@@ -687,14 +830,14 @@ export function castleMap(ctx,c,camera) {
       }
       ctx.closePath();ctx.fillStyle=col;ctx.fill();
     }
-    disc(.46,c.stone);
+    if(level===observingLevel) disc(.46,c.stone);
   } else disc(3.33,c.halo);
   ctx.fillStyle=c.route;
   if(!level) ctx.fillRect(3.16,-.7,1.92,1.4);
   if(level===3) for(const s of [-1,1]) ctx.fillRect(s*3.4-.25,-.82,.5,1.64);
   ctx.strokeStyle=c.route;ctx.lineWidth=.082;
   for(let i=0;i<=20;i++) {
-    const [x,z]=winding(i,.23),[a,b]=winding(i,1.32);
+    const [x,z]=winding(i,.23,level),[a,b]=winding(i,1.32,level);
     ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(a,b);ctx.stroke();
   }
   ctx.fillStyle=c.stone;

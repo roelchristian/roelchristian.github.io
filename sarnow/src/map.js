@@ -1380,6 +1380,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     preview=null;
     floorPanel.hidden=!floors;
     options.replaceChildren();
+    options.classList.toggle("tower-levels",!!camera.inCastle);
     floors?.levels.forEach(({label},i)=>{
       const button=document.createElement('button');
       labelFloor(button,label);

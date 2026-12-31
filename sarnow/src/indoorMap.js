@@ -1,6 +1,6 @@
 import {CASTLE} from './castlePlan.js';
 import {castleMap} from './castleTower.js';
-const towerRooms=['Vaulted chamber','Count’s cabinet','Instrument room','Observatory'];
+const towerRooms=['Vaulted chamber','Count’s cabinet','Instrument room','Viewing gallery','Star charts','Observatory'];
 import {sanitaryFittings} from './waterPlan.js';
 import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
@@ -452,7 +452,7 @@ export function mapFloors(camera,survey) {
   if(survey || camera.boat) return null;
   if(camera.inCastle) return {
     current:camera.castleLevel,
-    levels:['Ground','Cabinet','Instruments','Observatory'].map((label,castleLevel)=>({
+    levels:['Ground','Cabinet','Instruments','Viewing gallery','Star charts','Observatory'].map((label,castleLevel)=>({
       label,title:'Old tower · '+towerRooms[castleLevel],state:{castleLevel}
     }))
   };
@@ -583,7 +583,10 @@ const gardenWest=Math.max(...gardenHouses.map(site=>site.z+site.d/2));
 export function indoorBounds(camera,survey) {
   const title=indoorTitle(camera,survey);
   if(!title) return null;
-  if(camera.inCastle) return {title,x:CASTLE.x,z:CASTLE.z,width:12,height:12};
+  if(camera.inCastle) {
+    const size=camera.castleLevel===5?6:camera.castleLevel===4?8:12;
+    return {title,x:CASTLE.x,z:CASTLE.z,width:size,height:size};
+  }
   if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
     x:(gardenRear+gardenFront)/2,z:(gardenEast+gardenWest)/2,
     width:gardenWest-gardenEast+4,height:gardenFront-gardenRear+4};

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {CASTLE,castlePath} from '../src/castlePlan.js';
+import {CASTLE,castlePath,towerFloors,lanternRadii} from '../src/castlePlan.js';
 import {walkCastleStair} from '../src/castleTower.js';
 import {atRefractor} from '../src/castleScope.js';
 import {views,canStand} from '../src/estate.js';
@@ -27,11 +27,19 @@ function walk(a,b){
 }
 for(const [x,z] of castlePath) walk(x-X,z-Z);
 walk(.79,0);
-for(let level=0;level<4;level++){
+for(let level=0;level<6;level++){
   assert.equal(c.castleLevel,level);
   assert.equal(mapFloors(c,false).current,level);
   assert.equal(resumePosition(position(c,false,false)).castleLevel,level);
-  if(level===3)break;
+  assert.equal(mapFloors(c,false).levels.length,6);
+  assert.equal(atRefractor(c),level===5);
+  assert(Math.abs(c.y-Y-1.69-towerFloors[level])<.01);
+  if(level===3) {
+    walk(-4.28,0);
+    for(let i=1;i<=80;i++)walk(-4.28*Math.cos(i*Math.PI/40),4.28*Math.sin(i*Math.PI/40));
+    walk(-.79,0);
+  }
+  if(level===5)break;
   walk(.79,.45);
   walk(.79,1);
   assert(c.stair?.castle);
@@ -39,9 +47,8 @@ for(let level=0;level<4;level++){
 }
 walk(-1.3,-.4);
 assert(atRefractor(c));
-walk(-4.28,0);
-for(let i=1;i<=80;i++)walk(-4.28*Math.cos(i*Math.PI/40),4.28*Math.sin(i*Math.PI/40));
-for(let level=3;level>=0;level--){
+assert(lanternRadii[0]>lanternRadii[1] && lanternRadii[1]>lanternRadii[2]);
+for(let level=5;level>=0;level--){
   const route=planRoute(c,views[0]);
   assert.equal(route.via,level?'stairs-down':'exit');
   for(const [x,z] of route.points)walk(x-X,z-Z);

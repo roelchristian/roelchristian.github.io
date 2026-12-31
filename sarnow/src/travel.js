@@ -1,4 +1,4 @@
-import {CASTLE} from './castlePlan.js';
+import {CASTLE,towerFloors} from './castlePlan.js';
 import {castleStep,enterCastleStair} from './castleTower.js';
 import {railHeight,railStep} from './railFloors.js';
 import {eastLimit,southLimit,toEdge} from './forestPlan.js';
@@ -149,7 +149,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
   motion.lean=(!riding || still)?0:(motion.lean??0)*relax+extension*(1-relax);
   if(motion.lean<.001) motion.lean=0;
   if(camera.inCastle) {
-    camera.y=CASTLE.y+camera.castleLevel*4+eyeHeight(false);
+    camera.y=CASTLE.y+towerFloors[camera.castleLevel]+eyeHeight(false);
     return;
   }
   if(camera.service) {

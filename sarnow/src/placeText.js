@@ -6,6 +6,8 @@ export const placeText={
   'Vaulted chamber':['Izba sklepiona','Gewölbekammer'],
   'Count’s cabinet':['Gabinet hrabiego','Kabinett des Grafen'],
   'Instrument room':['Sala przyrządów','Instrumentenzimmer'],
+  'Viewing gallery':['Galeria widokowa','Aussichtsgalerie'],
+  'Star charts':['Mapy nieba','Sternkarten'],
   'Observatory':['Obserwatorium','Sternwarte'],
   'Cabinet':['Gabinet','Kabinett'],
   'Instruments':['Przyrządy','Instrumente'],

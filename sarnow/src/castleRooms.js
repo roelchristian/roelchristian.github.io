@@ -1,7 +1,7 @@
 // All fittings stay within the tower's existing furniture and wall clearances.
 // Keep the coarser work in the static scene. The nearby pass carries inlay,
 // dial graduations, gilt bindings and the joints of the old store.
-import {CASTLE} from './castlePlan.js';
+import {CASTLE,observingFloor} from './castlePlan.js';
 import {register} from './exteriorDetail.js';
 import {box,ring,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
 
@@ -130,8 +130,9 @@ function study(){
 // The observing floor has a flush brass meridian through the axis of
 // the pier and a fitted case for the eyepieces.
 function meridian(){
+  const h=observingFloor;
   surface(18);
-  const point=(i,r)=>at(r*cos(i*TAU/64),12.011,r*sin(i*TAU/64));
+  const point=(i,r)=>at(r*cos(i*TAU/64),h+.011,r*sin(i*TAU/64));
   for(let i=0;i<64;i++){
     for(const [r,t,c] of [[.68,.75,walnut],[.75,.78,brass]])
       quad(point(i,r),point(i+1,r),point(i+1,t),point(i,t),c);
@@ -141,20 +142,20 @@ function meridian(){
       tri(point(i+1,.68),point(i,r),point(i,.68),brass);
     }
   }
-  for(const s of [-1,1]) flat(2*s,12.009,0,2.44,.023,brass);
+  for(const s of [-1,1]) flat(1.43*s,h+.009,0,1.29,.023,brass);
   surface(61);
-  timber(.55,12.785,-2.76,.34,.074,.25,walnut);
-  timber(.55,12.86,-2.76,.302,.008,.221,indigo);
-  timber(.55,12.855,-2.878,.34,.229,.026,oak);
-  timber(.55,12.873,-2.862,.30,.193,.012,indigo);
+  timber(.55,h+.785,-1.76,.34,.074,.25,walnut);
+  timber(.55,h+.86,-1.76,.302,.008,.221,indigo);
+  timber(.55,h+.855,-1.878,.34,.229,.026,oak);
+  timber(.55,h+.873,-1.862,.30,.193,.012,indigo);
   surface(18);
   for(let i=-1;i<=1;i++){
     const x=.55+i*.095;
-    round(x,12.869,-2.745,.034,.072+i*.022,.034,brass,9);
-    round(x,12.941+i*.022,-2.745,.041,.023,.041,ink,9);
-    round(x,12.964+i*.022,-2.745,.026,.004,.026,0x446470,9);
+    round(x,h+.869,-1.745,.034,.072+i*.022,.034,brass,9);
+    round(x,h+.941+i*.022,-1.745,.041,.023,.041,ink,9);
+    round(x,h+.964+i*.022,-1.745,.026,.004,.026,0x446470,9);
   }
-  timber(.55,12.812,-2.63,.05,.04,.012,brass);
+  timber(.55,h+.812,-1.63,.05,.04,.012,brass);
 }
 function fineWork(){
   const facet=(x,y,z,w,h,c)=>quad(at(x,y,z-w/2),at(x,y+h,z-w/2),

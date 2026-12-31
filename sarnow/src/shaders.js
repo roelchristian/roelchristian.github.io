@@ -765,10 +765,11 @@ vec3 keepStone(vec3 c,float id,vec3 q,vec3 N,float d,float light) {
 // each one screens its light, and the lantern stays dim for observation.
 vec3 keepLamps(vec3 lit,vec3 c,vec3 p,vec3 normal) {
   vec3 q=p-keepOrigin;
-  if(abs(q.x)>3.38 || abs(q.z)>3.38 || q.y<-.05 || q.y>15.7 || dot(q.xz,q.xz)>11.42) return lit;
-  float level=floor((q.y+.015)*.25);
+  if(abs(q.x)>3.38 || abs(q.z)>3.38 || q.y<-.05 || q.y>22.32 || dot(q.xz,q.xz)>11.42) return lit;
+  float level=q.y>=19.385?5.:floor((q.y+.015)*.25);
   if(level==2.) return lit;
-  vec3 lamp=level<1.?vec3(1.84,1.24,-1.96):level<2.?vec3(-.65,5.065,-2.63):vec3(-.48,13.07,-2.74);
+  vec3 lamp=level<1.?vec3(1.84,1.24,-1.96):level<2.?vec3(-.65,5.065,-2.63):level<4.?vec3(-.48,13.07,-2.74):
+    level<5.?vec3(-.69,17.07,-2.15):vec3(-.48,20.47,-1.74);
   vec3 delta=lamp-q;
   float r2=dot(delta,delta);
   float warm=(level>2.?.21:.67)*smoothstep(.14,.88,dusk);

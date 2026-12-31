@@ -235,6 +235,8 @@ dd { margin:0; font-weight:600; text-align:right }
   content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:4px; vertical-align:1px }
 #floor-options { display:flex; padding:3px; gap:2px; background:var(--subtle); border-radius:12px }
 #floor-options button { flex:1 0 auto; min-height:36px; border-radius:9px; font-size:13px; color:var(--text2) }
+#floor-options.tower-levels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+#floor-options.tower-levels button { white-space:normal; overflow-wrap:anywhere; line-height:1.15; padding:3px }
 #floor-options button:hover { color:var(--ink); background:var(--over) }
 #floor-options button[aria-pressed=true] { background:var(--surface); color:var(--teal); box-shadow:0 1px 4px #1c403524; font-weight:600 }
 @media (max-height:540px) {

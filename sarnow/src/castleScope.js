@@ -1,4 +1,4 @@
-import {CASTLE} from './castlePlan.js';
+import {CASTLE,observingFloor} from './castlePlan.js';
 import {ring,box,tri,quad,surface,tint,TAU} from './mesh.js';
 import {daylight} from './daylight.js';
 import {cl,sl} from './seasons.js';
@@ -68,7 +68,7 @@ export function refractor(x,y,z) {
 
 export function atRefractor(camera) {
   return Math.abs(camera.x-CASTLE.x)<2 && Math.abs(camera.z-CASTLE.z)<2 &&
-    !camera.mounted && !camera.boat && Math.abs(camera.y-CASTLE.y-13.7)<.95 &&
+    !camera.mounted && !camera.boat && Math.abs(camera.y-CASTLE.y-observingFloor-1.7)<.95 &&
     (camera.x-CASTLE.x)**2+(camera.z-CASTLE.z)**2<1.95**2;
 }
 
@@ -112,7 +112,7 @@ export function observe(view,i,minutes,weather,label) {
   const sky=daylight(minutes,weather.day,weather),lang=locale();
   // The viewing ray leaves the movable roof shutters. Keep all close
   // architecture behind the field, including at very low elevations.
-  view.x=CASTLE.x;view.y=CASTLE.y+20;view.z=CASTLE.z;
+  view.x=CASTLE.x;view.y=CASTLE.y+observingFloor+6;view.z=CASTLE.z;
   let note='';
   if(i>=0) {
     const [x,y,z]=sightVector(i,sky);

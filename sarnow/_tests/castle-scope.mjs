@@ -5,12 +5,12 @@ import {CASTLE} from '../src/castlePlan.js';
 import {atRefractor,refractor,sightVector,observe} from '../src/castleScope.js';
 import {guideStars} from '../src/sky.js';
 
-const camera={x:CASTLE.x-1.3,y:CASTLE.y+13.7,z:CASTLE.z-.4};
+const camera={x:CASTLE.x-1.3,y:CASTLE.y+21.1,z:CASTLE.z-.4};
 assert.ok(atRefractor(camera));
 assert.ok(!atRefractor({...camera,mounted:true}));
 assert.ok(!atRefractor({...camera,y:camera.y-4}));
 assert.ok(!atRefractor({...camera,z:camera.z+4}));
-const mesh=localMesh(()=>refractor(CASTLE.x,CASTLE.y+12,CASTLE.z));
+const mesh=localMesh(()=>refractor(CASTLE.x,CASTLE.y+19.4,CASTLE.z));
 assert.ok(mesh.data.count>0 && mesh.data.count<8000);
 const weather={day:219,sky:[.1,0,0,0]};
 const label={parentNode:{style:{}}};

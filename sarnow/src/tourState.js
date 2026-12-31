@@ -1,4 +1,4 @@
-import {CASTLE} from './castlePlan.js';
+import {CASTLE,towerFloors} from './castlePlan.js';
 import {castleStep} from './castleTower.js';
 import {railSurface,railHeight} from './railFloors.js';
 import {insideBoundary} from './forestPlan.js';
@@ -94,7 +94,7 @@ export function resumePosition(saved) {
   const service=saved.service??null;
   const inCastle=saved.inCastle===true,castleLevel=inCastle?saved.castleLevel:0;
   if(inCastle && (survey||riding||inSee||inPalace||parish||service||skiff||saved.gallery||saved.stairTime!=null||
-      ![0,1,2,3].includes(castleLevel))) return;
+      !Number.isInteger(castleLevel)||towerFloors[castleLevel]==null)) return;
   if(service!==null && ((!['kitchen','annexe','inn','mill'].includes(service)&&!villageRooms.has(service)&&!yardPlans.has(service))||survey||riding||parish||inSee||inPalace||skiff||saved.gallery||saved.stairTime!=null)) return;
   if(skiff && (survey || riding || parish || inSee || inPalace)) return;
   const boats=[createBoat(),createBoat(true)];
@@ -129,7 +129,7 @@ export function resumePosition(saved) {
   } else if(inCastle) {
     const probe={inCastle,castleLevel};
     if(!castleStep(probe,x,z) || !probe.inCastle) return;
-    y=CASTLE.y+4*castleLevel+eyeHeight(false);
+    y=CASTLE.y+towerFloors[castleLevel]+eyeHeight(false);
   } else if(inSee) {
     const step={seeLevel,seeRise:saved.seeRise??(seeHeight(seeLevel)-seeHeight(0))};
     if(!Number.isFinite(step.seeRise)||!seeStep(step,x,z)||step.seeLevel!==seeLevel) return;
