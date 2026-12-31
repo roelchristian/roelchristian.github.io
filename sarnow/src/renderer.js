@@ -1,3 +1,4 @@
+import {iceStrip,iceWidth,iceHeight} from './windowIce.js';
 import {marketMask} from './market.js';
 import {skinnedWalker} from './walkerSkin.js';
 import {roadCart} from './roadCart.js';
@@ -118,7 +119,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -336,6 +337,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const rng=randomStream(18);
   // Pack the lake distance field beside the noise to keep the sampler
   // count unchanged on devices with only sixteen fragment texture units.
+  texture(19,iceWidth,iceHeight,gl.R8,gl.RED,gl.UNSIGNED_BYTE,iceStrip());
+  gl.texParameteri(T,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.generateMipmap(T);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const grain=new Uint8Array(4*256*256);
   aggregate(grain);
   for(let i=0;i<65536;i++) {
@@ -1082,6 +1087,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         set(palace);
         gl.uniform1f(palace.u.outsideTemp,report.temp);
         gl.uniform1f(palace.u.wetGlass,rain);
+        gl.uniform2f(palace.u.glassWind,breeze[0]*breeze[2],breeze[1]*breeze[2]);
         gl.uniform1f(palace.u.glassTime,still?0:seconds);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);

@@ -279,6 +279,8 @@ in vec3 pos,n;
 in vec4 pigment;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar;
+uniform sampler2D iceLace;
+uniform vec2 glassWind;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
 uniform int craftLevel;
 uniform sampler2D grain,wash,surveys,collections,berghaus;
@@ -327,43 +329,105 @@ void shadePalace(vec3 pos, vec3 view) {
     float border=min(rim.x,rim.y);
     vec2 edge=min(uv,1.-uv);
     float cold=min(edge.x,edge.y*1.75);
-    float fleck=noise(xy*89.)*.55+noise(xy*22.)*.3+noise(xy*6.)*.15;
-    float breath=(1.-smoothstep(0.,11.,outsideTemp))*(1.-smoothstep(.0,.19,cold));
-    float freeze=(1.-smoothstep(-14.,-.8,outsideTemp));
-    // The warmer inner leaf stays clearer. Cold, idle rooms lose more of the view.
+    float metres=length(view);
+    float closeGlass=1.-smoothstep(3.,11.,metres);
+    float fleck=noise(xy*89.)*.35+noise(xy*22.)*.32+noise(xy*6.)*.33;
     float warmth=attic?0.:code>0.?smoothstep(3.,19.,pigment.r*32.-8.):.48;
-    float spread=mix(.24,.108,warmth)+.065*(1.-smoothstep(-27.,-12.,outsideTemp));
-    float lace=abs(sin(41.*xy.y+9.*fleck+sin(74.*xy.x)));
-    float crystals=freeze*(1.-smoothstep(.012,spread,cold-.12*(fleck-.47)-.018*lace));
-    breath*=mix(1.,.64,warmth);
-    float frost=crystals*(.28+.72*smoothstep(.29,.76,fleck));
-    float wet=wetGlass*smoothstep(-2.,3.,outsideTemp);
-    // Millimetre beads cling to uneven glass. A few heavier beads
-    // gather a short trail and run faster than their neighbours.
-    vec2 cell=xy*vec2(83.,61.);
-    float lane=noise(vec2(floor(cell.x)+.5,42.5));
-    cell.y+=glassTime*smoothstep(.67,.96,lane)*1.9;
-    float seed=noise(floor(cell)+.5);
-    vec2 bead=fract(cell)-.5-vec2(fract(seed*21.)-.5,fract(seed*7.)-.5)*.48;
-    float radius=.056+.095*seed;
-    float dist=length(bead*vec2(1.,.92));
-    float drops=(1.-smoothstep(radius*.65,radius,dist))*(.42+.55*smoothstep(-.05,.06,bead.y));
-    drops+=.22*lane*(1.-smoothstep(.008,.033,abs(bead.x)))*smoothstep(.04,.16,bead.y)*(1.-smoothstep(.16,.27,bead.y));
-    drops*=wet*smoothstep(.46,.79,seed)*(1.-smoothstep(1.3,4.,length(view)));
+    bool paired=code>0. && pigment.g<.5 && !attic;
+    // Moisture gathers by the lower rail and the colder outside corners.
+    float chill=outsideTemp+warmth*(paired?3.6:1.4);
+    float freeze=1.-smoothstep(-14.,-.65,chill);
+    vec2 gap=rim*(attic?vec2(.60,.45):vec2(.38,.81));
+    float foot=1.-smoothstep(.025,.23,pane.y);
+    float corner=(1.-smoothstep(.01,.16,gap.x))*(1.-smoothstep(.02,.19,gap.y));
+    float damp=clamp(.42*foot+.46*corner+.66*(1.-smoothstep(.01,.11,cold))+.32*(fleck-.5),0.,1.);
+    float breath=(1.-smoothstep(1.,12.,chill))*(1.-.72*freeze)*damp*(1.-.47*warmth);
+    float frost=0.;
+    if(freeze>.001) {
+      float chillMap=noise(xy*vec2(3.1,2.1)+pos.z*.17);
+      float depth=freeze*(.53+.91*chillMap)*(.023+.095*damp+.054*(1.-warmth)+.035*(1.-smoothstep(-28.,-12.,outsideTemp)));
+      float fog=1.-smoothstep(.0,depth,min(gap.x,gap.y)+.048*(.5-fleck));
+      float needles=0.;
+      if(closeGlass>.0) {
+        // Independent fans from the rails and stiles. Their roots stay put as the frost deepens.
+        float phase=dot(pos.xz,vec2(.137,.341));
+        vec2 along=xy*vec2(1.18,.94)+phase+.005*(fleck-.5);
+        vec2 reach=clamp(gap/max(.032,depth*2.21),.002,.998);
+        float a=texture(iceLace,vec2(along.x+.34*step(.5,pane.y),reach.y)).r;
+        float b=texture(iceLace,vec2(along.y+.53*step(.5,pane.x),reach.x)).r;
+        vec2 fade=1.-smoothstep(vec2(.30),vec2(.49),rim);
+        needles=max(a*fade.y,b*fade.x)*closeGlass;
+        if(craftLevel>0) {
+          float fine=texture(iceLace,vec2(along.x*1.82+.23,clamp(reach.y*1.42,.002,.998))).r;
+          needles=max(needles,.68*fine*closeGlass*fade.y);
+        }
+      }
+      frost=freeze*min(1.,(.15+.29*damp+.3*fleck)*fog+.92*needles);
+    }
+    // Wind drives rain onto the upstream elevation. A sheltered pane
+    // still catches spray, especially during a downpour.
+    vec2 outward=fromGarden>.5?N.xz:-N.xz;
+    float wet=wetGlass*smoothstep(-1.,3.,outsideTemp)*clamp(.72-dot(outward,glassWind)*.68,.19,1.);
+    float drops=0.,shine=0.;
+    if(wet>.002 && metres<6.) {
+      vec2 cell=xy*vec2(74.,56.);
+      float lane=noise(vec2(floor(cell.x)+.5,42.5));
+      cell.y+=lane*8.;
+      float move=smoothstep(.76,.97,lane)*smoothstep(.07,.78,wet);
+      float time=glassTime*move*(3.+7.*lane);
+      cell.y+=time-.65*sin(time);
+      float seed=noise(floor(cell)+.5);
+      vec2 bead=fract(cell)-.5-vec2(fract(seed*21.)-.5,fract(seed*7.)-.5)*.47;
+      float radius=.061+.109*seed+.048*move;
+      float dist=length(bead*vec2(1.,.95-.31*move));
+      float aa=clamp(fwidth(dist),.026,.14);
+      float shape=1.-smoothstep(radius-aa,radius+aa,dist);
+      float beadLight=1.-smoothstep(.014,.092,length(bead+vec2(.047,.052)));
+      float trail=move*(1.-smoothstep(.008,.037,abs(bead.x)))*smoothstep(.04,.19,bead.y);
+      float visible=smoothstep(.31,.67,seed+.28*wet-.32+.31*(fleck-.5))*(1.-smoothstep(2.,6.,metres))*sqrt(wet);
+      drops=(shape+.28*trail)*visible;
+      shine=beadLight*visible*.66;
+      // Longer, sparse rivulets. Each follows a shallow meander, stalls
+      // briefly, then gathers speed. Positive local y trails above the drop.
+      if(wet>.18 && metres<4.) {
+        vec2 run=xy*vec2(17.,4.6);
+        float strip=noise(vec2(floor(run.x)+.5,87.5));
+        float tick=glassTime*(.34+strip*.94)+strip*25.;
+        run.y+=tick-.14*sin(tick*6.);
+        float id=noise(floor(run)+.5);
+        float x=fract(run.x)-.5+.51*(id-.5)+.038*sin(xy.y*63.+id*6.)+.019*(fleck-.5);
+        float y=fract(run.y)-.19;
+        float head=length(vec2(x,y*2.35));
+        float rivulet=(1.-smoothstep(.004,.023,abs(x)))*smoothstep(.01,.08,y)*(1.-smoothstep(.09,.68,y));
+        float strength=smoothstep(.18,.76,wet)*smoothstep(.45,.71,id)*(1.-smoothstep(2.,4.,metres));
+        drops=max(drops,strength*(1.-smoothstep(.034,.074,head)+.58*rivulet));
+        shine=max(shine,strength*(1.-smoothstep(.006,.041,length(vec2(x+.019,y*2.35+.021)))));
+      }
+    }
     float ripple=noise(xy*vec2(6.,2.))-.5;
     vec3 ray=reflect(-normalize(view),N);
     float graze=pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
     float glint=pow(max(dot(ray,sun),0.),64.)*sunBand.w*min(1.,beam.r*1.6);
-    float streak=smoothstep(.86,.99,cos(8.*ray.x+6.*ray.z+.45*ripple));
-    // Offset the weaker second reflection at oblique angles without a second blend pass.
-    if(code>0. && pigment.g<.5 && !attic && dusk>.01) {
-      float shift=.53*dot(ray,vec3(N.z,0.,-N.x));
-      float echo=smoothstep(.945,.997,cos(8.*ray.x+6.*ray.z+shift-.23*ripple));
-      streak=.84*streak+.45*echo;
+    // A wavering reflection of the lit room on both leaves. Keep dark
+    // apartments dark, including when viewed through a neighbouring pane.
+    vec3 lamplight=max(windowLight(round(room)),festalLight(round(room)));
+    float interiorGlow=dusk*(1.-fromGarden)*smoothstep(0.,.52,lamplight.r);
+    float slope=dot(ray,vec3(N.z,0.,-N.x));
+    vec2 highlight=vec2(slope+.03*ripple,ray.y+.04+.012*ripple);
+    float streak=0.;
+    if(interiorGlow>.001) {
+      vec2 point=highlight*vec2(14.,8.);
+      streak=1./(1.+dot(point,point));
+      if(paired) {
+        point+=vec2(.68*ray.z+.26*ray.x,.31+.29*ray.y);
+        streak+=.39/(1.+dot(point,point)*1.7);
+      }
     }
-    vec3 glass=mix(vec3(.54,.68,.72),vec3(.98,.69,.41),dusk*(1.-fromGarden));
-    glass=glass*(.32+.61*ambientTint)+vec3(.72,.56,.37)*dusk*(.45+streak)*.47;
-    glass+=(vec3(.4,.54,.61)*(frost+.4*breath)+vec3(.62)*drops)*(.38+.62*ambientTint)+glint;
+    vec3 glass=vec3(.54,.68,.72)*(.12+.87*ambientTint);
+    glass+=lamplight*interiorGlow*(.17+.83*streak);
+    glass=mix(glass,vec3(.85,.91,.97)*(.12+.88*ambientTint)+.19*lamplight*interiorGlow,
+      clamp(frost+.44*breath,0.,1.));
+    glass=glass*(1.-.42*drops)+vec3(shine)*(.22+.78*ambientTint)+glint*(1.-.8*frost);
     // Uneven cylinder glass catches the sky in vertical streaks. Keep
     // the western prospect clear when looking straight out.
     if(craftLevel>0 && length(view)<14.) {
@@ -378,11 +442,11 @@ void shadePalace(vec3 pos, vec3 view) {
         glass+=weight*step(.96,seed)*(1.-smoothstep(.015,.063,abs(bubble-.14)));
       }
     }
-    float alpha=.072+.055*ripple+.39*graze+.23*glint+.10*streak*dusk+.28*fromGarden;
+    float alpha=.072+.055*ripple+.39*graze+.23*glint+.22*streak*interiorGlow+.28*fromGarden;
     // From outdoors, cool reflections mask the unlit rooms. Hold back
     // the tint close to the glass so the joinery and drapery show through.
     if(fromGarden>0. && dusk>0. && (!attic || windowLights[0].r>0.)) {
-      vec3 lamp=max(windowLight(round(room)),festalLight(round(room)));
+      vec3 lamp=lamplight;
       float lit=smoothstep(0.,.43,lamp.r);
       float farPane=smoothstep(3.,26.,length(view));
       vec3 night=vec3(.039,.061,.092)+.045*streak+.023*ripple;
@@ -391,7 +455,7 @@ void shadePalace(vec3 pos, vec3 view) {
       glass=mix(glass,night,dusk*fromGarden);
       alpha=mix(alpha,mix(.74,.32,lit)+farPane*mix(.14,.39,lit)+.1*graze,dusk*fromGarden);
     }
-    alpha+=.07*(1.-smoothstep(0.,.09,border))+.19*breath+.62*frost+.4*drops;
+    alpha+=.07*(1.-smoothstep(0.,.09,border))+.29*breath+.81*frost+.34*drops+.19*shine;
     color=vec4(glass,clamp(alpha,.055,.91));
     return;
   } else if(type==122. || type==123.) {
