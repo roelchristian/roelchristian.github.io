@@ -12,6 +12,7 @@ layout(location=3) in vec4 detail; // ear weight, hair weight, texture coordinat
 uniform vec3 palette[14];
 uniform vec2 heading, tilt, swing, wind;
 uniform float flick;
+uniform vec3 carriage;
 out vec3 pos, n, coat, local;
 out vec2 tex;
 out float material;
@@ -21,11 +22,16 @@ vec3 world(vec3 v) {
 void main(){
   vec3 p=point;
   float ear=max(detail.x*sign(flick),0.);
-  p.x+=flick*ear;
+  // One ear follows sounds to the side while the other remains forward.
+  float swivel=detail.x<0.?carriage.x:carriage.y;
+  p.x+=flick*ear+swivel*detail.x;
+  p.z-=abs(detail.x*swivel)*.83;
+  p.y-=abs(detail.x*swivel)*.28;
   p.zy-=abs(flick)*ear*vec2(.68,.32);
   // Loose ends trail behind the crest and lift into the wind at a gallop.
   float wave=wind.y-7.*p.z+9.*p.x;
   p+=detail.y*wind.x*vec3(.019*sin(wave),.028+.019*cos(wave),-.047);
+  p.y+=carriage.z*smoothstep(.21,1.02,p.z);
   float weight=smoothstep(.13,1.19,p.z);
   p.xy+=weight*(swing+vec2(.18*flick,-.06*abs(flick)));
   p.z+=weight*(.36*swing.y+.012*wind.x);
@@ -93,7 +99,7 @@ const sub=(a,b)=>a.map((x,i)=>x-b[i]);
 const add=(a,b,s)=>a.map((x,i)=>x+b[i]*s);
 const leather=10, brass=11, saddle=12, lining=13;
 
-export function model(){
+export function model(extra=false,counts){
   const data=[], rng=randomStream(35);
   // Surface grid with shared normals. Join the ends for closed sections.
   function surface(rows,count,section,material=0,closed=true) {
@@ -232,17 +238,42 @@ export function model(){
       -.426+h*Math.sin(Math.PI*t)-.008*t,1.071+.244*t],
       [1,0,0],.005+rng()*.011,5+i%5,rng()*4);
   }
+  if(counts) counts.basic=data.length/13;
+  if(extra){
+    // Fine tufts follow the cartilage, unlike the loose hairs on the crest.
+    const tufts=[0,.32,.61,.84,1];
+    for(const s of [-1,1]) for(let i=0;i<38;i++){
+      const t=.17+.61*rng(),u=(rng()-.5)*.052;
+      const length=.012+.026*rng(),curl=(rng()-.5)*.013;
+      surface(tufts,2,(a,j)=>{
+        const q=t+a*length/.224;
+        const x=.071+.043*q+u*(1-.45*q)+a*curl;
+        return [[s*x+(j-.5)*.0014*(1-.96*a),-.451+(.224-.006*s)*q,
+          1.153+.071*q-.019-.019*Math.sin(a*2.08)],5+i%5,.92+.27*a,s*q*q,0,i*.11,a];
+      },1,false);
+    }
+    // A narrow second layer breaks up the outline of the mane without
+    // repeating the full five-column surface of the underlying locks.
+    for(let i=0;i<66;i++){
+      const z=.24+.831*rng(), y=crest(z),f=.032+.063*rng(),w=.001+.002*rng();
+      surface(tufts,2,(a,j)=>[[.14*a-.016+(j-.5)*w*(1-.95*a),
+        y-.014+f*Math.sin(a*3.2)-.131*a*a,z-.172*a+.008*Math.sin(a*7+i)],
+        5+i%5,.8+.32*a,0,a*a,.51*i+j*.28,a],1,false);
+    }
+  }
   return new Float32Array(data);
 }
 
 export function earFlick(t) {
-  const p=Math.floor(t*24)%147;
-  return p<15 ? .039*Math.sin(p*Math.PI/14)*(Math.floor(t*24/147)%2?1:-1) : 0;
+  const cycle=Math.floor(t/6),p=t-6*cycle-1.2-1.1*Math.sin(2.37*cycle);
+  if(p<0 || p>.64) return 0;
+  const a=p/.64;
+  return .047*Math.sin(Math.PI*a)**2*(1-.48*a)*(Math.sin(cycle*8.1+1)>0?1:-1);
 }
 
 export function horse(gl,program,commands=gl) {
   const {p,u}=program(vertex,fragment);
-  const vao=gl.createVertexArray(), data=model();
+  const vao=gl.createVertexArray(), counts={},data=model(true,counts);
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
@@ -252,7 +283,8 @@ export function horse(gl,program,commands=gl) {
   }
   let previous;
   const count=data.length/13;
-  return ({x,y,z,yaw,pitch,stride,pace,coat=COATS[0].id},fx,fy,origin,still,flick,lighting)=>{
+  const basic=counts.basic;
+  return ({x,y,z,yaw,pitch,stride,pace,detailed,coat=COATS[0].id},fx,fy,origin,still,flick,lighting,seconds=0)=>{
     const movement=still?0:pace;
     const extension=Math.max(0,movement-2);
     const longStride=Math.min(1,Math.max(0,movement-1));
@@ -273,11 +305,16 @@ export function horse(gl,program,commands=gl) {
     gl.uniform2f(u.heading,Math.cos(yaw),Math.sin(yaw));
     gl.uniform2f(u.tilt,Math.cos(pitch),Math.sin(pitch));
     gl.uniform1f(u.flick,still?0:flick);
-    gl.uniform2f(u.wind,.09*trot+.24*longStride+.76*extension,2*stride);
+    const fine=detailed && !still;
+    const t=fine?seconds:0;
+    const breath=fine?.005*Math.sin(t*1.41+.14*Math.sin(.71*t)):0;
+    gl.uniform3f(u.carriage,fine?.032*Math.max(0,Math.sin(t*1.37))**5:0,
+      fine?.039*Math.max(0,Math.sin(t*1.12-1))**6:0,breath+.007*longStride*Math.sin(2*stride-.82));
+    gl.uniform2f(u.wind,.09*trot+.24*longStride+.76*extension+(fine?.024:0),2*stride+.12*Math.sin(1.4*t));
     gl.uniform2f(u.swing,(.012*(movement-extension)+.003*extension)*Math.sin(stride),
       .014*trot*Math.sin(2*stride)+(.036*longStride+.011*extension)*Math.sin(stride-.6));
     gl.bindVertexArray(vao);
-    commands.drawArrays(gl.TRIANGLES,0,count);
+    commands.drawArrays(gl.TRIANGLES,0,detailed?count:basic);
     gl.bindVertexArray(null);
   };
 }

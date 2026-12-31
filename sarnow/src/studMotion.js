@@ -69,17 +69,19 @@ export function poseStud(rigs,t,still,seen,out) {
     }
     visible=true;
     const s=r.seed,phase=hash(s)*6.283;
-    const breath=Math.sin(t*(1.06+.61*hash(s+9))+phase);
+    const cycle=t*(1.06+.61*hash(s+9))+phase+.12*Math.sin(.39*t+phase);
+    const breath=.89*Math.sin(cycle)+.11*Math.sin(2*cycle-.65);
+    const shift=gesture(t,s+239,16,6.2,.38,true);
     const look=gesture(t,s+17,7.7,3.9,.28,true);
     const dip=gesture(t,s+41,10.4,3.65,.22);
     const nod=gesture(t,s+53,5.4,1.14,.08,true);
-    const turn=.167*look+.026*Math.sin(t*.84+phase);
-    const lower=.072*dip+.012*breath+.016*nod;
+    const turn=.033*shift+.167*look+.026*Math.sin(t*.84+phase);
+    const lower=.017*Math.abs(shift)+.072*dip+.012*breath+.016*nod;
     // World forward is either signed X or signed Z. Hooves stay planted.
     const {dx,dz}=r;
-    joint(out,k,r.ribs,0,0,0,-1,1+Math.abs(dz)*.019*breath,1+.009*breath,1+Math.abs(dx)*.019*breath);
+    joint(out,k,r.ribs,.012*dx*shift,0,-.012*dz*shift,-1,1+Math.abs(dz)*.019*breath,1+.009*breath,1+Math.abs(dx)*.019*breath);
     joint(out,k+12,r.shoulder,dz*lower,turn,-dx*lower);
-    const flex=.064*dip+.042*nod+.013*breath;
+    const flex=.064*dip+.042*nod+.013*breath+.019*gesture(t-.13,s+53,5.4,1.14,.08,true);
     joint(out,k+24,r.poll,dz*flex,look*.087,-dx*flex,k+12);
     for(let j=0;j<2;j++) {
       const ear=gesture(t,s+77+37*j,3.9+j*.39,.83,.13)+.48*gesture(t,s+131+j,8.3,2.3,.42);
@@ -87,7 +89,7 @@ export function poseStud(rigs,t,still,seen,out) {
       const side=(2*j-1)*(.38*ear+.08*look);
       joint(out,k+36+j*12,r.ears[j],dz*flick+Math.abs(dx)*side,side,-dx*flick-Math.abs(dz)*side,k+24);
     }
-    const blink=gesture(t,s+161,5.3,.265,.05);
+    const blink=Math.max(gesture(t,s+161,5.3,.265,.05),gesture(t-.32,s+161,5.3,.19,.04)*Math.max(0,Math.sin(t*.27+phase)));
     joint(out,k+60,r.eye,0,0,0,k+24,1,1-Math.min(.94,blink*1.42),1);
     const sweep=gesture(t,s+173,8.5,1.31,.03,true);
     const lag=gesture(t-.19,s+173,8.5,1.31,.03,true);

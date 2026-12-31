@@ -27,6 +27,7 @@ import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
 import {wickets as wicketSites} from './grounds.js';
 import {viewTest,sunTest,horizonGrid,masonryScreens,shadowPatch} from './visibility.js';
 import {markDrive} from './avenue.js';
+import {drawStudDetail} from './studDetail.js';
 import {poseBuffer,poseStud} from './studMotion.js';
 import {inn,innFloor} from './innPlan.js';
 import {mill,base as millBase} from './millPlan.js';
@@ -574,6 +575,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(panes.length) gl.uniform4fv(u['lightsInWall[0]'],panes);
   }
   const indoor=prepareRooms(gl,upload,!lightweight);
+  const studDetail=drawStudDetail(upload,draw);
   const drawRoom=indoorDrawer(gl,commands);
   const kitchenWalls=servicePartitions(kitchen,serviceFloor);
   const annexeWalls=[...servicePartitions(lower,serviceFloor),...servicePartitions(upper,serviceFloor+flight)];
@@ -823,6 +825,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform1f(yardShader.u.sill,['cottage','laundry'].includes(yard.kind)?1:1.45);
         gl.uniform1f(yardShader.u.roofHeight,yard.kind==='glass'?-yard.h:yard.h);
         drawRoom(interior,seen);
+        if(camera.detailed && !reflect && interior.rigs.length)
+          moreExteriors=studDetail(yard,interior.rigs,seen,x,z);
         return;
       }
       if(camera.service && !villageRooms.has(camera.service) && camera.service!=='inn' && camera.service!=='mill') {
@@ -1125,7 +1129,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       pass(false);
       if(camera.mounted) {
         drawHorse ??= horse(gl,program,commands);
-        drawHorse(camera,fx,fy,origin,still,flick,lighting);
+        drawHorse(camera,fx,fy,origin,still,flick,lighting,seconds);
       }
       // Do not queue a backlog of water frames ahead of a date change.
       if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight),{

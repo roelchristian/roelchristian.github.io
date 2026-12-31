@@ -10,7 +10,7 @@ export function createMammals(seed,software) {
   const eye=[0,0,0],box={},near=[];
   let lastTime;
   let startled=[],alarms=[];
-  function collect(camera,time,minutes,still,test,zoom,add) {
+  function collect(camera,time,minutes,still,test,zoom,add,day=180) {
     const dt=still?0:Math.max(0,time-(lastTime??time));
     // Ignore viewpoint changes, long pauses and the first frame.
     const dx=camera.x-eye[0],dz=camera.z-eye[2];
@@ -60,6 +60,11 @@ export function createMammals(seed,software) {
       // deer keeps its articulated silhouette on the two lighter meshes.
       const close=a.kind==='roe'?(!a.wary && d<(software?36:81)):d<(software?64:400);
       const lod=i<3 && close?0:d<(software?625:2500)?1:2;
+      // Permit a richer middle mesh at the distance a feeding pair
+      // normally notices the visitor. Keep antlers through the first bounds.
+      const rich=camera.detailed && !software && i<3 && lod<2;
+      a.detailed=!!rich && !a.flight && d<(a.kind==='roe'?1050:420);
+      a.antlers=!!rich && a.kind==='roe' && a.seed%2===0 && day>=85 && day<302;
       delay=Math.min(delay,a.speed>1.6?33:lod===2?125:50);
       add(a,lod);
     }

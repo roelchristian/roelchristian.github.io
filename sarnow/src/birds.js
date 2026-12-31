@@ -41,12 +41,12 @@ export function createBirds(seed=walkSeed,software=false) {
       return !!previous;
     }
     const moved=eye && (camera.x-eye.x)**2+(camera.z-eye.z)**2+(camera.y-eye.y)**2>4;
-    if(now<next && (!camera.followBirds || still) && eye.followBirds===camera.followBirds && day===weather.day && still===paused && !moved &&
+    if(now<next && camera.detailed===eye.detailed && (!camera.followBirds || still) && eye.followBirds===camera.followBirds && day===weather.day && still===paused && !moved &&
         Math.abs(camera.yaw-eye.yaw)+Math.abs(camera.pitch-eye.pitch)<(camera.scope?camera.fov*.0015:.09) &&
         eye.fov===camera.fov && eye.birdCalls===camera.birdCalls) return false;
     eye??={};
     const {x,y,z,yaw,pitch,fov,birdCalls,followBirds}=camera;
-    Object.assign(eye,{x,y,z,yaw,pitch,fov,birdCalls,followBirds});
+    Object.assign(eye,{detailed:camera.detailed,x,y,z,yaw,pitch,fov,birdCalls,followBirds});
     test=outdoors;day=weather.day;paused=still;
     zoom=camera.scope?((camera.fov??10)/57)**2:1;
     batch.count=batch.swimmers=0;
@@ -56,7 +56,7 @@ export function createBirds(seed=walkSeed,software=false) {
     sky(seconds,camera,minutes,weather,still,collect);
     sound.end(minutes);
     birdCount=batch.count;
-    delay=Math.min(delay,mammals(camera,seconds,minutes,still,test,zoom,add));
+    delay=Math.min(delay,mammals(camera,seconds,minutes,still,test,zoom,add,day));
     next=now+(still?500:Math.max(software?100:0,delay));
     if(!previous && !batch.count) return false;
     batch.version++;

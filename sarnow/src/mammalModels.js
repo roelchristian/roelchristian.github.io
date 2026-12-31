@@ -22,12 +22,12 @@ const builds={
 };
 const cache=new Map(), ink=0x241e1a, cream=0xf5ead5;
 const body=0,neck=1,head=2,tail=3,legs=4;
-function model(kind,lod,variant){
+function model(kind,lod,variant,fine,buck){
   const [h,l,d,w,rise,reach,r,snout,ear,length,...coats]=builds[kind];
   const [fur,back,bib,sock]=coats[variant];
   const roe=kind==='roe',boar=kind==='boar',hare=kind==='hare',cat=kind==='cat',fox=kind==='fox';
-  const near=lod===0,far=lod===2,n=near?10:far?4:6,k=near?6:4;
-  const points=[],faces=[],ends=[];
+  const near=lod===0,far=lod===2,n=fine?(near?14:9):near?10:far?4:6,k=fine?(near?8:5):near?6:4;
+  const points=[],faces=[],ends=[],pin=[],eyes=[];
   function point(x,y,z){points.push(x,y,z);return points.length-3;}
   function tri(a,b,c,color){faces.push(a,b,c,color);}
   // Join transverse sections, with a single vertex at each closed tip.
@@ -53,7 +53,9 @@ function model(kind,lod,variant){
   const haunch=hare?1.2:boar?.84:1;
   skin([[-l*.51,h,0,0],[-l*.405,h,w*.84,d*.83*haunch,roe?cream:undefined],
     ...(!far?[[-l*.27,h+d*.04,w,d*haunch]]:[]),
+    ...(fine?[[ -l*.16,h+d*.05,w*.97,d*(roe?.88:1)]]:[]),
     [0,h+d*.04,w*.92,d*(boar?1:.85)],
+    ...(fine?[[l*.145,h+d*.02,w*1.02,d*(boar?1.1:1)]]:[]),
     ...(near?[[l*.23,h,w,d*(boar?1.14:1.03)]]:[]),
     [l*.36,h,w*.88,d],[l*.49,h,0,0]],n,coat);
   ends[body]=points.length;
@@ -61,14 +63,15 @@ function model(kind,lod,variant){
   // The neck is aligned with the reach axis until posed.
   const span=Math.hypot(rise,reach);
   skin([[-.06*span,0,0,0],[0,0,w*.92,d*.88],
-    ...(near?[[span*.52,0,r*.89,r*1.08]]:[]),
+    ...(fine?[[span*.22,0,w*.8,d*.73]]:[]),
+    ...(near||fine?[[span*.52,0,r*.89,r*1.08]]:[]),
     [span,0,r*.75,r*.8],[span+r*.4,0,0,0]],k,t=>t<-.4?bib:fur);
   ends[neck]=points.length;
   const nose=r*(.55+snout);
   skin([[-r,0,0,0],[-r*.43,0,r*.9,r*.98],
     ...(!far?[[r*.19,0,r*.97,r]]:[]),
     [r*.58,-r*.1,r*.73,r*.72],
-    ...(near?[[nose*.73,-r*.29,r*.49,r*.46]]:[]),
+    ...(near||fine?[[nose*.73,-r*.29,r*.49,r*.46]]:[]),
     [nose,-r*.34,r*(boar?.45:.3),r*.3],[nose+r*.095,-r*.32,0,0,ink]],n,
     t=>t<-.5?bib:fur);
   for(const sign of [-1,1]){
@@ -76,15 +79,36 @@ function model(kind,lod,variant){
     const x=sign*r*.54;
     const tip=flop?-ear*.42:ear;
     const lean=hare?-.39:-.22;
+    pin.push(points.length);
     skin([[-r*.24,r*.33,0,0],[-r*.28,r*.69,r*.39,r*.23,fur,x*.19],
-      ...(near?[[-r*.28+ear*lean*.62,r*.69+tip*.62,r*(hare?.33:.24),r*.124,undefined,x*(flop?1.08:.47)]]:[]),
+      ...(near||fine?[[-r*.28+ear*lean*.62,r*.69+tip*.62,r*(hare?.33:.24),r*.124,undefined,x*(flop?1.08:.47)]]:[]),
       [-r*.27+ear*lean,r*.69+tip,0,0,hare||fox?ink:back,x*(flop?1.3:.66)]],
-      near?6:3,t=>t>0?0xac7660:back,true,x);
-    if(near){
+      fine?7:near?6:3,t=>t>0?0xac7660:back,true,x);
+    pin.push(points.length);
+    eyes.push(points.length);
+    if(near||fine){
       const ex=sign*r*.865;
       skin([[r*.31,r*.156,0,0],[r*.41,r*.155,r*.108,r*.115,ink],
         [r*.54,r*.158,0,0,ink]],6,null,false,ex);
       tri(point(ex*1.122,r*.18,r*.38),point(ex*1.118,r*.22,r*.412),point(ex*1.122,r*.18,r*.45),cream);
+    }
+    eyes.push(points.length);
+    if(fine) {
+      // A soft lower jaw, nostril and the crease behind the nose.
+      skin([[nose*.48,-r*.51,0,0],[nose*.73,-r*.62,r*.27,r*.18,bib],
+        [nose*.96,-r*.55,0,0,fur]],5,null,false,sign*r*.13);
+      tri(point(sign*r*.32,-r*.29,nose),point(sign*r*.39,-r*.25,nose*.94),
+        point(sign*r*.4,-r*.37,nose*.93),ink);
+    }
+    if(buck) {
+      // Short paired beams, brow tine and terminal fork. All branches
+      // are skull vertices and share the head turn, clear of the ears.
+      const beam=(rows)=>skin(rows.map(([x,y,z,w],i)=>[z,y,w,w,
+        i===rows.length-1?0xc2a581:0x715138,sign*x]),fine?5:3,null,true);
+      beam([[.034,.057,.012,.015],[.048,.098,.02,.014],[.071,.172,.006,.011],
+        [.086,.222,-.013,.009],[.099,.29,.009,0]]);
+      beam([[.067,.163,.006,.009],[.074,.195,.044,.006],[.078,.227,.067,0]]);
+      beam([[.085,.218,-.011,.008],[.101,.264,-.07,0]]);
     }
   }
   ends[head]=points.length;
@@ -111,15 +135,17 @@ function model(kind,lod,variant){
     const knee=z+l*(front?-.044:hare?.163:.091),heel=z-l*(front?.023:.072);
     const t=hare&&!front?.148:.08;
     skin([[z,h+d*.48,0,0],[z,h-d*.08,w*.437,d*.657,fur],
+      ...(fine?[[z+l*(front?-.035:.048),h*.78,w*.298,d*.42,fur]]:[]),
       ...(!far?[[knee,h*.61,width*1.42,width*1.93,fur]]:[]),
-      ...(near?[[heel,h*.29,width,width*1.18,sock]]:[]),
+      ...(near||fine?[[heel,h*.29,width,width*1.18,sock]]:[]),
+      ...(fine?[[z-l*.02,h*.147,width*1.23,width*1.3,sock]]:[]),
       [z,h*.09,width,width*1.19,sock],
-      ...(near?[[z+t*l*.35,h*.041,width*1.27,t*l*.54,foot]]:[]),
+      ...(near||fine?[[z+t*l*.35,h*.041,width*1.27,t*l*.54,foot]]:[]),
       [z+t*l*.44,0,0,0,foot]],k,null,true,x);
     ends[legs+i]=points.length;
   }
   return {p:new Float32Array(points),v:new Float64Array(points.length),faces:new Uint32Array(faces),
-    map:far?null:furMap(points,ends,kind,l,h,variant,r),ends,span,pivot,angle:Math.atan2(rise,reach),h,l,d};
+    pin,eyes,r,map:far?null:furMap(points,ends,kind,l,h,variant,r),ends,span,pivot,angle:Math.atan2(rise,reach),h,l,d};
 }
 
 export function drawMammal(tri,a,lod){
@@ -127,11 +153,16 @@ export function drawMammal(tri,a,lod){
   const variant=Math.abs(seed)%(builds[kind].length-10);
   let levels=cache.get(kind);
   if(!levels)cache.set(kind,levels=[]);
-  const index=variant*3+lod;
-  const {p,v,faces,map,ends,span,pivot,angle,h,l,d}=levels[index]??=model(kind,lod,variant);
+  const fine=!!a.detailed && lod<2,buck=!!a.antlers && lod<2;
+  const index=variant*12+lod+(fine?3:0)+(buck?6:0);
+  const {p,v,faces,map,pin,eyes,r,ends,span,pivot,angle,h,l,d}=levels[index]??=model(kind,lod,variant,fine,buck);
   const co=scale*Math.cos(yaw),si=scale*Math.sin(yaw);
   const moving=Math.min(1,speed*2.8),hare=kind==='hare';
-  const idle=time+seed*1.671;
+  const idle=time+(seed%8191)*1.671;
+  const breath=fine?.014*Math.sin(2.04*idle+.19*Math.sin(idle*.63))*(1-moving):0;
+  const blink=fine?Math.max(0,1-Math.abs((idle%4.87)-2.2)*7):0;
+  const left=fine?.31*Math.max(0,Math.sin(1.8*idle))**10:0;
+  const right=fine?.34*Math.max(0,Math.sin(1.38*idle+1.5))**12:0;
   const lower=(1-alert)*(1-moving)*Math.max(0,Math.sin(idle*.81));
   const graze=kind==='roe'?2.24:kind==='boar'?.68:hare?.86:.94;
   // The neck extends forward in flight. A small pitch through the stride
@@ -157,10 +188,23 @@ export function drawMammal(tri,a,lod){
     const lift=Math.max(0,Math.cos(step))*moving*h*.22;
     for(;i<ends[part];i+=3){
       let u=p[i],b=p[i+1],q=p[i+2];
-      if(part===neck){
+      if(part===body && fine){
+        u*=1+breath;
+        b+=(b-h)*breath;
+      }else if(part===neck){
         b=h+p[i+1]*ct+q*st;
         q=pivot+q*ct-p[i+1]*st;
       }else if(part===head){
+        if(fine) {
+          const side=i>=pin[2]?1:0;
+          if(i>=pin[side*2] && i<pin[side*2+1]){
+            const tip=Math.max(0,b-.62*r);
+            const twitch=side?right:left;
+            u+=(side?1:-1)*tip*(twitch+.16*alert);
+            q-=tip*(.62*twitch+.24*bound);
+            b-=tip*twitch*.24;
+          }else if(i>=eyes[side*2] && i<eyes[side*2+1]) b+=(.155*r-b)*blink;
+        }
         const f=q*cn-b*sn;
         b=h+span*st+b*cn+q*sn;
         q=pivot+span*ct+f*ch-u*sh;
@@ -170,6 +214,14 @@ export function drawMammal(tri,a,lod){
       }else if(part>=legs){
         const weight=Math.max(0,1-b/h);
         q+=weight*swing;
+        if(kind==='roe' && lod<2){
+          // Fold the foreleg at the carpus and draw the hind hock
+          // forward on recovery. The stance foot travels backwards.
+          const fold=Math.max(0,1-Math.abs(weight-.48)*2);
+          q+=fold*lift*(front?.95:-.64);
+          b+=fold*lift*.48;
+          q-=weight*lift*(front?.5:-.22);
+        }
         b+=weight*(lift-(hare?Math.min(0,bob):bob));
       }
       if(bound) {
