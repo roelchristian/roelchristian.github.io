@@ -116,3 +116,18 @@ for(const x of [-2.9,0,2.9]) {
   close(ground(x,foot+1.5*courtGoing),palaceFloor);
   assert(!canStand(x,foot+.05,true));
 }
+
+// The turf between the north stair and the return of the balustrade
+// follows the same bank, without a second crest against the stonework.
+{
+  const {northStair:s}=await import('../src/northWalk.js');
+  const {terrain:level}=await import('../src/estate.js');
+  for(let i=0;i<=80;i++) {
+    const z=s.top+(s.foot-s.top)*i/80;
+    for(const x of [-44.8,-42.9])
+      assert(Math.abs(level(x,z)-level(s.x,z))<.001);
+    if(i) assert(level(s.x,z)<level(s.x,z-.01));
+  }
+}
+
+for(const x of [-42,-41,-40,-39,-38,-37]) assert(Math.abs(ground(x,10.35)-20.72)<.001);

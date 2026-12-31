@@ -26,12 +26,18 @@ export function northWalkHeight(u,v) {
 // Set the bank just beneath the nosings, with level landings where the
 // flags turn into the open terrace and at the foot of the stair.
 export function northWalkTerrain(u,v,base) {
-  if(v< -1 || v>=foot || u<x-3.6 || u>=-42) return base;
+  // Continue the same earthwork under the balustrade return. The former
+  // half-metre blend back to terrace height left a ridge beside the stair.
+  if(v< -1 || v>=13 || u<x-4.8 || u>=-35) return base;
   const blend=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-  const fade=blend((u-x+3.6)/2.25)*blend((-42-u)/.5)*blend((v+1)/4);
+  const fade=blend((u-x+4.8)/3.65)*blend((-38-u)/4)*blend((v+1)/4);
   const cut=v<top?palaceFloor-.035-.185*blend(v-top+1):
     palaceFloor-.22-(palaceFloor-.22-20.72)*(v-top)/(foot-top);
-  return base+fade*(cut-base);
+  const grade=v>=foot?base:base+fade*(cut-base);
+  // The terrace plinth retains the bank. Keep the strip of lawn in
+  // front of its stonework flush with the lower walk.
+  const apron=blend((u+42.85)/.85)*blend((-35-u)/2)*blend((v-8.3)/1.65)*blend((13-v)/2);
+  return grade+apron*(20.72-grade);
 }
 
 export function buildNorthWalk(terrain) {

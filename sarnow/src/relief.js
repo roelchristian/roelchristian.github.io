@@ -185,14 +185,14 @@ export function rise(x,z,old) {
     const south=fade(133,89,x)*(1-fade(-37,-57,z)*fade(83,94,x));
     const flank=fade(44,74,x);
     h+=palaceLift*front*north*south*fade(13+5*flank,4*flank,z);
-    // Bring the turf flush with the paving at both open ends of the
+    // At the south end bring the turf flush with the paving of the
     // terrace, then fall away behind the balustrade returns.
     const side=Math.abs(x);
     // Lower only the carriage court. Recover the original benches along
     // both wings and taper the cut out along the existing avenue.
     if(side<28 && z< -18 && z> -72)
       h-=courtDrop*fade(28,18,side)*fade(-72,-65,z)*fade(-18,-24.5,z);
-    if(side>37 && side<50 && z>0 && z<13)
+    if(x>37 && x<50 && z>0 && z<13)
       h+=(palaceFloor-h)*fade(37,41,side)*fade(50,42,side)*fade(13,6.7,z);
   }
   return roseGrade(h,x,z);
