@@ -6,7 +6,7 @@ import {northernField} from './landUse.js';
 import {townViews,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCrossing,roomPlan,X as stationX,Z as stationZ} from './stationPlan.js';
 import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
-import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails} from './liszniaPlan.js';
+import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails,villagePlots,villageWell} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
 import {regionRoutes,regionEdges,fieldTint,throughRail} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
@@ -821,7 +821,7 @@ function paintRelief(ctx,w,h,centre,dark) {
 
 // Preserve the same open doorways and fittings as the collision plan.
 // The mounted exclusion for each interior covers the whole building.
-const roadsidePlans=new Map();
+const planScale=1.75,roadsidePlans=new Map();
 for(const site of premises) if(site.face) {
   roadsidePlans.set(site,eastSolids.filter(b=>!b.horseOnly &&
     Math.abs(site.x-b.x)<=site.w/2+2.3 && Math.abs(site.z-b.z)<=site.d/2+.1));
@@ -875,6 +875,28 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       if(scale>.56) {
         for(const [x,z,a,b] of kopaniaRails) if(here(x,z,Math.max(a,b)/2))
           line([[x-a/2,z-b/2],[x+a/2,z+b/2]],fence,Math.max(.8,scale*.16));
+        // The rails and planting strips follow the same boundaries as the
+        // holdings in the walk. Let the furrows merge on a village-wide sheet.
+        for(const {x,z,w:a,d:b,kind} of villagePlots) {
+          if(!here(x,z,Math.max(a,b)/2))continue;
+          const u=a>b?a/2:0,v=a>b?0:b/2;
+          if(kind==='rail'){
+            line([[x-u,z-v],[x+u,z+v]],fence,Math.max(.85,Math.min(a,b)*scale));
+            continue;
+          }
+          const bed=kind==='bed';
+          rect(x-a/2,z-b/2,a,b,bed?lawn:stone,bed?hedge:fence);
+          if(scale*Math.min(a,b)>5) for(const k of [-1,0,1]) {
+            const xx=x+(v?k*a*.27:0),zz=z+(u?k*b*.27:0);
+            line([[xx-u*.87,zz-v*.87],[xx+u*.87,zz+v*.87]],bed?hedge:fence,.72);
+          }
+        }
+        const [wellX,wellZ]=villageWell;
+        if(here(wellX,wellZ,4)){
+          const radius=Math.max(1.1,1.6/scale);
+          ellipse(wellX,wellZ,radius,radius,water,lakeInk,1);
+          if(scale>planScale) rect(wellX+1.25,wellZ-.37,2.5,.74,water,fence);
+        }
         // Keep fruit rows legible among the broad crowns of the roadside trees.
         for(const [x,z,height,kind] of avenue) if((kind==='apple'||kind==='pear') && here(x,z,3)) {
           const r=height*.29;
@@ -892,15 +914,19 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
           for(const [u,v,b,c] of millWalls)rect(x+u-b/2,z+v-c/2,b,c,ink);
           if(scale>2)for(const [u,v,b,c] of millObstacles)rect(x+u-b/2,z+v-c/2,b,c,house);
           ellipse(x+4,z+13,1.5,1.5,ink);
-        }else if(face && scale>1.75) {
+        }else if(face && scale>planScale) {
           rect(x-a/2,z-d/2,a,d,paper,paper);
           for(const b of roadsidePlans.get(site)) {
-            const fill=Math.min(b.w,b.d)<.2?wall:house;
-            rect(b.x-b.w,b.z-b.d,b.w*2,b.d*2,fill,ink);
+            const thin=Math.min(b.w,b.d)<.2;
+            rect(b.x-b.w,b.z-b.d,b.w*2,b.d*2,thin?wall:house,thin&&dark?wall:ink);
           }
         }else{
           const church=kind==='church',shed=kind==='barn'||kind==='stable'||kind==='coach';
           rect(x-a/2,z-d/2,a,d,church||kind==='school'||kind==='belfry'||face?roof:shed?gravel:house);
+          if(face && scale>.85) {
+            const front=-site.depth/2;
+            line([site.at(front,-site.door/2),site.at(front,site.door/2)],paper,1.65);
+          }
           if(church && scale>.55){
             line([[x-3,z],[x+3,z]],paper,1.25);
             line([[x-1,z-2],[x-1,z+2]],paper,1.25);
@@ -1766,6 +1792,14 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       const dx=building.width*scale/2,dy=building.height*scale/2;
       floor=[w/2+a-dx,h/2+b-dy,w/2+a+dx,h/2+b+dy];
       taken.push(floor);
+    }
+    // Keep village labels clear of the entrances even when a translated
+    // school or parish name is wider than the space beside its pin.
+    if(scale>planScale && !building) for(const site of roadsidePlans.keys()){
+      const [a,b]=project(site.x,site.z,viewport,scale);
+      const dx=site.d*scale/2,dy=site.w*scale/2;
+      if(Math.abs(a)<=w/2+dx && Math.abs(b)<=h/2+dy)
+        taken.push([w/2+a-dx,h/2+b-dy,w/2+a+dx,h/2+b+dy]);
     }
     dots=[];
     const active=current();

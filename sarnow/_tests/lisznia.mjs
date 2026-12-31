@@ -95,3 +95,24 @@ test('Lisznia school and orchard circuits admit a horse across the bends',()=>{
     }
   }
 });
+
+import {villageWell,villagePlots} from '../src/liszniaPlan.js';
+
+test('Classroom aisles, village well and working yards match their footprints',()=>{
+  const room=premises.find(p=>p.kind==='school');
+  assert.equal(room.face,-1);
+  const level=ground(room.x,room.z);
+  for(let v=-7;v<=7;v+=.25){
+    assert.ok(canStand(...room.at(0,v)));
+    for(const u of [-4,0,4])assert.ok(Math.abs(ground(...room.at(u,v))-level)<.01);
+  }
+  for(const u of [-2.15,2.15])for(const v of [-4,-2.35,2.1,3.75,5.4])
+    assert.ok(!canStand(...room.at(u,v)));
+  for(const [u,v] of [[-2.2,-6.3],[3.91,-6.68],[2.3,7.42]])assert.ok(!canStand(...room.at(u,v)));
+  const [x,z]=villageWell;
+  for(const a of [x,x+2.5]){
+    assert.ok(!canStand(a,z));
+    for(const s of [-1,1])assert.ok(canStand(a,z+s*2,true));
+  }
+  for(const {kind,x,z} of villagePlots)if(kind!=='bed')assert.ok(!canStand(x,z));
+});

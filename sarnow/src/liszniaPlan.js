@@ -60,6 +60,11 @@ function site(kind,x,z,w,d,h,face=0){
   if(church){
     obstacle(6,0,.54,span);
     for(const s of [-1,1])obstacle(0,4.55*s,9,.61);
+  }else if(kind==='school'){
+    for(const u of [-2.15,2.15])for(const v of [-4,-2.35,2.1,3.75,5.4])obstacle(u,v,2.62,1.18);
+    obstacle(-2.2,-6.3,2.15,.94);
+    obstacle(3.91,-6.68,1.24,1.24);
+    obstacle(2.3,7.42,2.44,.72);
   }else if(kind==='forge'){
     obstacle(3,0,2.4,3.5);obstacle(0,2,1.3,.75);
   }else{
@@ -206,7 +211,11 @@ sideRoads.push(
     [1921,-6360],[1885,-6363],[1859,-6371],[roadX(-6362),-6362]],3.8],
   [[orchardTurn,[1894,-6281],[1897,-6317],[1891,-6341],[1885,-6363]],2.65]
 );
-site('school',1688,-6332,10,16,3.6);
+sideRoads.push([[[1670,-6332],[1676,-6331.7],[1682,-6332]],2.25]);
+export const villageWell=[1824,-6307];
+solid(...villageWell,2.32,2.12);
+solid(villageWell[0]+2.5,villageWell[1],2.5,.74);
+site('school',1688,-6332,10,16,3.6,-1);
 premises.at(-1).frontSign=-1;
 const village=randomStream(188512);
 for(const [x,z,front,byre] of [
@@ -234,4 +243,30 @@ for(const [a,b,rows,count,bias] of [
   const h=4.1+village()*3.2;
   avenue.push([x,z,h,i%3===1?'pear':'apple']);
   solid(x,z,h*.045,h*.045);
+}
+
+export const villagePlots=[];
+// Kitchen gardens on the flatter ends of the strips. Leave the headlands
+// open. A break between rails on the house side admits a handcart.
+for(const [x,z,side,w,d] of [
+  [1698,-6233,-1,4.2,6],[1684,-6284,0,3.6,5],[1696,-6353,1,4.6,5.2],
+  [1727,-6381,1,4,6],[1787,-6382,-1,4.8,6],[1714,-6258,0,4,5.6],
+  [1736,-6267,1,4.2,5.8],[1789,-6359,0,3.6,4.6],[1814,-6223,0,4.6,6],
+  [1829,-6240,1,4.2,5.4],[1837,-6275,-1,4.5,6],[1870,-6288,-1,4.4,5.6],
+  [1869,-6230,1,4.6,6],[1911,-6274,0,3.6,5],[1916,-6301,0,4.5,5.5],
+  [1862,-6349,1,4.2,5.2],[1879,-6384,-1,4,6],[1909,-6393,0,3.6,5.5]
+]){
+  villagePlots.push({kind:'bed',x,z,w,d});
+  if(side)for(const s of [-1,1]){
+    const a=x+side*(w/2+.81),b=z+s*(d/4+.84),length=d/2-.54;
+    villagePlots.push({kind:'rail',x:a,z:b,w:.14,d:length});
+    solid(a,b,.14,length);
+  }
+}
+for(const [x,z] of [[1656,-6229],[1688,-6248],[1659,-6245],[1691,-6274],
+  [1706,-6358],[1737,-6391],[1777,-6397],[1707,-6248],[1739,-6276],
+  [1789,-6335],[1821,-6241],[1839,-6250],[1827,-6290],[1879,-6245],
+  [1924,-6231],[1918,-6292],[1946,-6316],[1872,-6334],[1936,-6372]]){
+  villagePlots.push({kind:'logs',x,z,w:2.4,d:.88});
+  solid(x,z,2.4,.88);
 }

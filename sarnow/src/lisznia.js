@@ -6,7 +6,7 @@ import {twigSpray,tri,box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQ
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
-import {firstLane,firstHolding,premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
+import {villageWell,villagePlots,firstLane,firstHolding,premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
 import {panel,chandelier} from './fittings.js';
 import {inscription} from './lettering.js';
 import {strap} from './carriageView.js';
@@ -178,36 +178,99 @@ function room(site,y){
     }
   }
 }
-// A single room lit from a bank of three windows, with one smaller
-// light on the other side of the entry. The school has a closed shell.
-function school({x,z,w,d,h,frontSign:s},y){
-  const a=x+s*w/2;
+// One shared schoolroom. The two banks of forms leave a cross aisle
+// at the entrance and an uninterrupted passage to the board.
+function school({x,z,w,d,h,walls,door},y){
+  const pt=(u,t,v)=>[x+u,y+t,z+v];
+  const block=(u,t,v,a,b,c,col)=>box(...pt(u,t,v),a,b,c,col);
+  const front=-w/2;
   surface(16);
-  box(x,y-2,z,w,2.42,d,0x867563);
+  block(0,-1.5,0,w,1.49,d,0x867563);
+  surface(61);
+  block(0,-.05,0,w,.1,d,0xa57c52);
+  block(0,h-.15,0,w,.15,d,0xceaf83);
   surface(30);
-  box(x,y+.41,z,w,h-.41,d,0xd9c9a6);
-  box(x,y+h-.32,z,w+.33,.32,d+.33,cream);
+  for(const [u,v,a,c] of walls){
+    block(u,-.34,v,a,h+.34,c,0xe2d5b7);
+    block(u,.03,v,a+.025,.81,c+.025,0x9a9b80);
+    block(u,.82,v,a+.08,.07,c+.08,oak);
+  }
+  block(front,2.55,0,.29,h-2.55,door,cream);
+  block(0,h-.32,0,w+.45,.18,d+.45,cream);
   surface(42);
   hip(x,y+h,z,w+1.18,d+1.23,3.48,.24,d-6,0x695c49);
   surface(16);
-  box(x,y+h+1,z+2,.69,3.32,.77,0x9e6149);
-  box(x,y+h+4.21,z+2,.89,.17,.97,brick);
+  block(3.91,h,-6.68,.69,1.89,.77,0x9e6149);
+  block(3.91,h+1.83,-6.68,.89,.17,.97,brick);
   surface(25);
-  for(const k of signs)for(const v of [-5.95,-3.34,-.73,5.7]){
-    const u=x+k*(w/2+.06);
-    box(u,y+1,z+v,.14,1.93,1.34,0x384b50);
-    box(u+k*.09,y+1,z+v,.07,1.93,.083,cream);
-    box(u+k*.09,y+2.22,z+v,.07,.08,1.38,cream);
-    box(u,y+.87,z+v,.41,.14,1.62,oak);
-    box(u,y+2.93,z+v,.26,.14,1.61,cream);
-  }
-  box(a,y+.08,z+2.4,.24,2.43,1.58,oak);
+  for(let j=-3;j<=3;j++)block(0,h-.36,j*2.19,w,.22,.16,oak);
   for(const k of signs){
-    box(a+s*.13,y+.17,z+2.4+k*.35,.06,2.23,.65,timber);
-    box(a+s*.13,y+.12,z+2.4+k*.83,.15,2.42,.13,cream);
+    block(front,.04,k*(door/2+.05),.45,2.53,.15,timber);
+    for(const v of [-5.95,-3.84,-1.73,1.73,3.84,5.95]){
+      const u=k*w/2;
+      block(u,1,v,.33,1.93,1.34,0x526670);
+      block(u,1,v,.38,1.93,.083,cream);
+      block(u,2.22,v,.38,.08,1.38,cream);
+      block(u,.9,v,.55,.12,1.62,oak);
+      block(u,2.93,v,.47,.14,1.61,cream);
+    }
   }
-  box(a+s*.12,y+2.53,z+2.4,.18,.59,2.43,0x39433e);
-  inscription('SZKOŁA',(u,v)=>[a+s*.22,y+2.68+v*.032,z+2.4-s*u*.039],cream,51,true);
+  // Worn stone sill across the head of the footpath.
+  surface(16);
+  block(front-.52,-.12,0,1.09,.18,door+.18,0xa99a85);
+  surface(25);
+  block(front,2.49,0,.46,.12,door+.38,oak);
+  block(front-.21,2.59,0,.18,.59,2.43,0x39433e);
+  inscription('SZKOŁA',(u,v)=>pt(front-.31,2.71+v*.032,u*.039),cream,51,true);
+
+  // Two children to a form, with slates, wooden frames and inkwells.
+  const rand=randomStream(18856332);
+  for(const k of signs)for(const v of [-4,-2.35,2.1,3.75,5.4]){
+    const u=k*2.15,c=tint(0x90633e,.81+rand()*.29);
+    block(u,.77,v-.27,2.62,.075,.59,c);
+    block(u,.47,v+.39,2.62,.068,.34,c);
+    block(u,.19,v-.23,2.48,.08,.14,oak);
+    for(const a of signs){
+      block(u+a*1.14,.05,v-.27,.083,.73,.51,timber);
+      block(u+a*1.14,.05,v+.39,.083,.43,.29,timber);
+      block(u+a*.64,.845,v-.48,.085,.018,.084,iron);
+      if(rand()<.65){
+        const l=u+a*(.46+rand()*.43);
+        block(l,.845,v-.19,.36,.021,.245,0xc29056);
+        block(l,.866,v-.19,.321,.006,.21,0x353935);
+      }
+    }
+  }
+  // Teacher's books and a raised chalk lip under the blackboard.
+  block(-2.2,.89,-6.3,2.15,.09,.94,oak);
+  for(const a of signs)block(-2.2+a*.92,.05,-6.3,.12,.84,.81,timber);
+  for(const [i,c] of [0x704434,0x465544,0x442e25].entries()){
+    block(-2.84+i*.025,.98+i*.065,-6.38,.46,.065,.31,c);
+    block(-2.84+i*.025,.99+i*.065,-6.23,.43,.043,.019,cream);
+  }
+  block(0,.99,-7.76,3.97,1.47,.15,oak);
+  block(0,1.07,-7.67,3.8,1.31,.05,0x333a35);
+  block(0,.97,-7.6,3.96,.07,.28,timber);
+  block(.86,1.04,-7.53,.13,.024,.022,cream);
+  inscription('A B C',(u,t)=>pt(u*.031-.94,1.79+t*.034,-7.636),0xe5dfcf,41,true);
+  inscription('3 · 4',(u,t)=>pt(u*.031+.93,1.79+t*.034,-7.636),0xe5dfcf,41,true);
+  block(0,2.57,-7.76,.075,.61,.082,oak);
+  block(0,2.96,-7.76,.41,.07,.082,oak);
+  block(2.3,.05,7.42,2.44,2.19,.72,oak);
+  for(const a of signs){
+    block(2.3+a*.59,.24,7.04,1.13,1.89,.065,timber);
+    block(2.3+a*.11,1.11,6.99,.065,.08,.06,0xb28c52);
+    for(const t of [.33,1.16])block(2.3+a*.59,t,6.99,.94,.72,.05,0x65452d);
+  }
+  // Glazed earthenware stove with a dark iron fire door and flue.
+  surface(16);
+  block(3.91,.05,-6.68,1.24,.24,1.24,0x746956);
+  for(let j=0;j<7;j++)block(3.91,.29+j*.27,-6.68,1.03,.262,1.03,j%2?0x536249:0x56664e);
+  block(3.91,2.18,-6.68,1.16,.13,1.16,0x3f4c36);
+  surface(18);
+  block(3.91,.44,-6.14,.53,.45,.07,iron);
+  block(4.09,.64,-6.08,.17,.05,.08,oak);
+  ring(...pt(3.91,2.31,-6.68),.13,h-2.31,.13,iron,8);
 }
 const village=z=>z<-5700&&z>-7140;
 const streetSide=b=>b.frontSign??((b.x===708&&b.z===-5511)||b.x>roadX(b.z)?-1:1);
@@ -219,8 +282,8 @@ function bays(b){
 function house(b,rng){
   const {kind,x,z,w,d,h,face}=b,y=terrain(x,z);
   if(kind==='sawmill'){rng();rng();return;} // retain the seeded colours of the next holding
-  if(face)return room(b,y);
   if(kind==='school')return school(b,y);
+  if(face)return room(b,y);
   const shop=kind==='shop',home=kind==='cottage',wood=!shop&&!home;
   surface(16);
   box(x,y-2,z,w,2.3,d,0x837563);
@@ -340,10 +403,11 @@ function industry(rng){
   }
 }
 export function buildLisznia(){
+  kitchenGardens();
   const rng=randomStream(189591);
   surface(5);
   for(const [index,[line,width]] of sideRoads.entries()){
-    const lane=index>=firstLane;
+    const lane=index>=firstLane && width>=2.5;
     // Share a transverse section at every bend so the wheel marks turn
     // with the lane without leaving a triangular hole at the outer edge.
     const normals=line.slice(1).map(([x,z],i)=>{
@@ -380,12 +444,22 @@ export function buildLisznia(){
   }
   const rural=randomStream(18950714);
   premises.forEach((b,i)=>house(b,i<firstHolding?rng:rural));
+  drawVillageWell();
   for(const [x,z] of gravesEast){
     const y=terrain(x,z),h=.8+rng()*.83,c=rng()<.29?0xb8b29d:oak;
     surface(16);
     box(x,y-.07,z,.84,.23,1.89,0x797251);
+    const stone=c!==oak;
+    if(stone){
+      box(x,y+.12,z-.71,.64,.23,.42,0x887d6b);
+      box(x,y+.35,z-.71,.47,.32,.31,0xa0927c);
+    }
     box(x,y,z-.71,.12,h,.12,c);
     box(x,y+h*.68,z-.71,.76,.095,.12,c);
+    if(!stone && Math.floor(x*5+z*7)%3!==0){
+      box(x,y+h*.86,z-.71,.36,.065,.09,timber);
+      strap([x-.22,y+h*.37,z-.71],[x+.22,y+h*.29,z-.71],.063,timber);
+    }
   }
   for(const [x,z,h] of greenTrees)estateTree(x,terrain(x,z),z,h,h*.025,'lime');
   industry(rng);
@@ -516,4 +590,77 @@ export function liszniaDetail(i){
       inscription(name,(u,v)=>[a+s*.041,y+2.89+v*.036,z-s*u*.05],cream,9*name.length-3,true);
     }
   }
+}
+
+function kitchenGardens(){
+  const rng=randomStream(188506);
+  for(const {kind,x,z,w,d} of villagePlots){
+    const y=terrain(x,z);
+    if(kind==='bed'){
+      surface(5);
+      const at=(u,v,h)=>[x+u,terrain(x+u,z+v)+h,z+v];
+      quad(at(-w/2,-d/2,.06),at(-w/2,d/2,.06),at(w/2,d/2,.06),at(w/2,-d/2,.06),0x765639);
+      const n=Math.floor(w/.78),a=d/2-.18;
+      for(let i=0;i<n;i++){
+        const u=w*((i+.5)/n-.5),crop=rng()<.32?0x8a6946:rng()<.5?0x637641:0x73814e;
+        const h=crop===0x8a6946?.16:.22+.15*rng();
+        for(const s of signs){
+          const b=u+s*.29;
+          quad(at(b,-s*a,.07),at(u,-s*a,h),at(u,s*a,h),at(b,s*a,.07),crop);
+        }
+      }
+    }else if(kind==='rail'){
+      surface(25);
+      const a=z-d/2,b=z+d/2;
+      for(const v of [a,b])box(x,terrain(x,v)-.18,v,w,1.17+rng()*.2,w,oak);
+      for(const h of [.38,.82])strap([x,terrain(x,a)+h,a],[x,terrain(x,b)+h,b],.087,timber);
+    }else{
+      surface(25);
+      const h=.6+.44*rng();
+      box(x,y-.16,z,w,h+.16,d,oak);
+      for(let i=-2;i<=2;i++){
+        const u=x+i*.44,top=y+h-.1*Math.abs(i);
+        for(const s of signs)box(u,top-.19,z+s*d/2,.36,.18,.055,tint(0xbc935c,.8+rng()*.32));
+      }
+      box(x,y+h,z,w+.16,.09,d+.23,timber);
+    }
+  }
+}
+
+// Shingled windlass well on the inn side of the road. The wooden trough
+// sits beyond the winding post, leaving both long sides open to a horse.
+function drawVillageWell(){
+  const [x,z]=villageWell,y=terrain(x,z);
+  surface(16);
+  ring(x,y-.12,z,1.46,.17,1.39,0x978a70,12);
+  ring(x,y+.05,z,.95,.68,.92,0x827566,12);
+  ring(x,y+.72,z,1,.16,1,0xb3a48d,12);
+  ring(x,y+.88,z,.71,.01,.71,0x282823,12);
+  surface(25);
+  for(const s of signs){
+    box(x+s*1.04,y,z,.19,3.08,.2,oak);
+    box(x+s*1.04,y+2.47,z,.18,.18,2.42,timber);
+    for(const t of signs)strap([x+s*1.04,y+1.98,z],[x+s*1.04,y+2.55,z+t*.82],.1,oak);
+    box(x+2.5,y+.13,z+s*.31,2.5,.49,.12,timber);
+    box(x+2.5+s*1.18,y+.13,z,.14,.49,.53,oak);
+    box(x+2.5+s*.77,y-.08,z,.21,.31,.82,oak);
+  }
+  box(x+2.5,y+.17,z,2.36,.13,.56,oak);
+  surface(18);
+  box(x+2.5,y+.47,z,2.22,.02,.5,0x4a5c54);
+  surface(42);
+  hip(x,y+2.64,z,3.02,2.68,.88,2.98,.07,0x594839);
+  surface(25);
+  box(x,y+3.46,z,3.1,.13,.16,oak);
+  strap([x-1.35,y+1.69,z],[x+1.18,y+1.69,z],.21,timber);
+  strap([x,y+.88,z],[x,y+1.69,z],.036,0xbaa178);
+  for(let j=-3;j<=3;j++)box(x+j*.046,y+1.56,z,.034,.26,.26,0xad9166);
+  surface(18);
+  box(x-1.32,y+1.32,z,.073,.4,.07,iron);
+  box(x-1.46,y+1.32,z,.32,.067,.067,iron);
+  surface(25);
+  ring(x+.46,y+.89,z+.62,.16,.38,.21,timber,9);
+  for(const h of [.95,1.19])ring(x+.46,y+h,z+.62,h===.95?.18:.215,.035,h===.95?.18:.215,iron,9);
+  ring(x+.46,y+1.27,z+.62,.18,.01,.18,0x392c23,9);
+  surface(0);
 }

@@ -231,6 +231,11 @@ export function regionHeight(x,z,existingHeight) {
     const edge=Math.max(Math.abs(x-1800)-108,Math.abs(e-6280)-95);
     h=blend(h,-37,1-edge/125);
   }
+  // Cut the school platform into the rising ground above the village.
+  if(e>6306 && e<6358 && x>1665 && x<1711){
+    const edge=Math.max(Math.abs(x-1688)-8,Math.abs(e-6332)-13);
+    h=blend(h,-36.8,1-edge/10);
+  }
   // A tamped terrace beneath the timber skids and mill. Leave the post road alone.
   if(Math.abs(e-8970)<47){
     const u=x-roadX(-8970)-60;
