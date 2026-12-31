@@ -47,6 +47,12 @@ for(const p of yardPlans.values()) {
   assert(!lights && mesh.wash.length===256*256*4);
   assert(mesh.data.count>0 && mesh.data.count%3===0);
   for(const run of mesh.runs) assert([run.l,run.r,run.n,run.f,run.b,run.t].every(Number.isFinite));
+  if(p.kind) {
+    // Entering again must restore precisely the same repairs and scuffs.
+    const repeat=roomGeometry(p.id,true).mesh;
+    assert.deepEqual(repeat.data.bytes,mesh.data.bytes);
+    assert.deepEqual(repeat.wash,mesh.wash);
+  }
   largest=Math.max(largest,mesh.data.count);
 }
 let freed=0;

@@ -41,6 +41,18 @@ export function cut(x,z) {
 // Encode distance to the axle's centre, then resolve each tyre after
 // interpolation. This avoids regularly spaced gaps on diagonal roads.
 const sheets=[[-960,-537,560,1008,0,.64],[0,-388,315,371,.64,.36]];
+// Tyre sweeps on existing hardstanding only. These are marks left by
+// turning carts, never extra roads for the riding or map graph.
+const yardTracks=[
+  [[37,-278],[41,-282],[47,-284],[55,-284],[60,-287],[61,-293],[58,-297],[52.6,-298]],
+  [[38,-279],[33,-282],[30,-288],[29,-296],[32,-300],[38,-301],[43,-298]],
+  [[94,-278],[100,-277],[105,-274],[108,-270],[109.67,-264]],
+  [[113,-278],[120,-276],[125,-273],[127.5,-269],[128,-264]],
+  [[143,-281],[146,-285],[145,-291],[144.33,-296.8]],
+  [[141,-280],[134,-282],[129,-285],[126.5,-290],[126,-296.8]],
+  [[89,-291],[93,-286],[99,-285],[104,-288],[107,-292],[107.67,-296.8]],
+  [[88,-325],[91,-332],[96,-336],[104,-337],[110,-336],[113,-332]]
+];
 export function wearMask(walks,size) {
   const packed=new Uint8Array(2*walks.length);
   for(let i=0;i<walks.length;i++) {
@@ -78,6 +90,9 @@ export function wearMask(walks,size) {
   }
   for(const route of [...villageRoads,...housePaths,...edgeRoads,[upperRoad,7.6],[lowerRoad,7.6]]) stroke(route,sheets[0]);
   for(const route of farmRoads) stroke(route,sheets[1]);
+  for(const points of yardTracks) stroke([points,3.1],sheets[1]);
+  for(const points of [[[131,-279],[132,-276],[134,-274]],[[120,-266],[123,-269],[127,-271],[134,-273]]])
+    stroke([points,1.2],sheets[1]);
   return packed;
 }
 export const wearGLSL=`

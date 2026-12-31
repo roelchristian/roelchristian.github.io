@@ -1,5 +1,6 @@
 // Working interiors of the home farm. Only the occupied range is built.
 // The materials, uses of the smaller stores and household goods are inferred.
+import {opening} from './yardPlan.js';
 import {box,ring,quad,tri,surface,randomStream,tint,TAU} from './mesh.js';
 
 const oak=0x865435, deal=0xc19660, beam=0x5a3e29, iron=0x3c3c38, steel=0x72746c;
@@ -9,6 +10,30 @@ const signs=[-1,1];
 export function buildFolwark(p,y) {
   const {x,z,w,d,h,kind}=p,long=w>d,W=Math.max(w,d),D=Math.min(w,d);
   const rnd=randomStream(x*701-z*173);
+  const wear=randomStream(173*x+233*z);
+  // Separate random stream so a repaired board never moves the stored goods.
+  function nick(pt,u,v,length,width,angle,col) {
+    const a=Math.cos(angle),b=Math.sin(angle);
+    tri(pt(u-a*length,v-b*length),pt(u-b*width,v+a*width),
+        pt(u+a*length,v+b*length),col);
+  }
+  surface(0);
+  for(const door of p.doors) {
+    const frame=opening(p,door),wide=frame.width>2;
+    const pt=(u,v,b=.007)=>[frame.x+u*frame.dz-v*frame.dx,y+b,frame.z-u*frame.dx-v*frame.dz];
+    // Rounded threshold arrises, rubbed at wheel gauge or in the middle
+    // of a cottage step. Scuffs grow shorter towards the clean floor.
+    for(const s of (wide?[-1,1]:[0])) {
+      for(let i=0;i<(wide?32:13);i++) {
+        const a=wear(),t=.736*s+(wear()-.5)*(.17+.22*a);
+        nick(pt,t,.71+a*(wide?2.64:1.06),.044+.18*wear()*(1-a),.006+.019*wear(),
+          1.52+wear()*.16,i%3===0?0xb79a73:kind==='forge'?0x544a40:0x795e46);
+      }
+      for(let i=0;i<8;i++)
+        nick((a,b)=>pt(a,b,.055),s*.74+(wear()-.5)*.28,.29+.065*wear(),
+          .027+.044*wear(),.012,1.45+.29*wear(),i%3?0xc5b69d:0x908271);
+    }
+  }
   const point=(u,b,v)=>[x+(long?u:-v),y+b,z+(long?v:u)];
   const local=(a,b)=>long?[a,b]:[b,-a];
   const vary=(c,f=.22)=>tint(c,1+f*(rnd()-.5));
@@ -125,6 +150,33 @@ export function buildFolwark(p,y) {
   }
   for(const [type,x,z,dx,dz] of p.items) {
     const [u,v]=local(x,z),a=long?dx:dz,c=long?dz:dx,s=Math.sign(v)||1;
+    // Sweepings cling to the edges of bins and bales. At the forge the
+    // hammer scale falls close to the stump, with a few bright flakes.
+    const straw=['sheaves','flail','hay'].includes(type);
+    const grain=type==='sacks'||type==='bin';
+    const scale=type==='anvil'||type==='hearth'||type==='coal';
+    const chips=type==='boards'||(type==='work'&&kind!=='forge');
+    if(straw||grain||scale||chips) {
+      surface(0);
+      const pt=(i,j)=>point(i,.006,j);
+      for(let i=0;i<(scale?95:42);i++) {
+        const e=wear(),t=wear()*TAU;
+        const du=(wear()-.5)*a,dv=-s*(c/2+.025+.92*e*e);
+        const r=.4+.87*e;
+        const A=type==='anvil'?u+Math.cos(t)*r:u+du,B=type==='anvil'?v+Math.sin(t)*r:v+dv;
+        if(Math.abs(A)>W/2-.56||Math.abs(B)>D/2-.56) continue;
+        const length=straw?.05+.145*wear():chips?.026+.065*wear():scale?.009+.023*wear():.012;
+        const col=straw?0xd8b66d:grain?0xe1bb71:chips?0xc09a6a:i%9?0x423b36:0x908c81;
+        nick(pt,A,B,length,straw?.009:chips?.018:.007,wear()*TAU,tint(col,.71+.56*wear()));
+      }
+    }
+    if(type==='work'||type==='ledger') {
+      surface(0);
+      const pt=(i,j)=>point(i,.824,j);
+      for(let i=0;i<24;i++)
+        nick(pt,u+(wear()-.5)*a*.76,v+(wear()-.5)*c*.67,.045+.085*wear(),.006,
+          wear()*2.4,i%3?0x835e39:0xd4ae73);
+    }
     switch(type) {
       case 'post':
         if(kind==='glass') block(u,0,v,.1,2.57,.1,cream);
@@ -132,6 +184,13 @@ export function buildFolwark(p,y) {
           block(u,0,v,a,.35,c,stone,16);
           block(u,.35,v,.28,h-.67,.28,beam);
           block(u,h-.52,v,.72,.17,.36,oak);
+          surface(0);
+          for(const t of signs) {
+            const face=(i,b)=>point(u+i,b,v+t*.144);
+            for(let i=0;i<15;i++)
+              nick(face,.21*(wear()-.5),.46+wear()*.65,.03+.085*wear(),.009,1.46+wear()*.21,
+                i%4?0x966840:0x382a1f);
+          }
           for(const t of signs) tie(u,h-1.34,v,u+t*1.02,h-.38,v,.07,oak);
         }
         break;
@@ -281,6 +340,25 @@ export function buildFolwark(p,y) {
           ring(...point(u+rnd()-.5,.92,v+rnd()-.71),.135,.065+rnd()*.094,.088,
             i%3===1?0xff6520:soot,6);
         }
+        // Soot follows the draught up both cheeks. The outer corners are
+        // still red, with a few individual firebricks replaced at the lip.
+        for(const t of signs) {
+          for(let j=0;j<8;j++) {
+            const b=.93+j*.151;
+            block(u+t*.932,b,v-.22,.021,.143,c-.52,tint(0x684334,1-.072*j),37);
+            block(u+t*1.035,b,v-c/2-.008,.185+.09*wear(),.143,.02,
+              tint(j===1?0x99583e:0x77422b,1-.064*j),37);
+          }
+          for(let j=0;j<14;j++) {
+            const a=u+t*(.95+.326*wear()),l=.056+.23*wear();
+            tri(point(a,2.168,v-c/2-.024),point(a+.062,2.168,v-c/2-.024),
+                point(a+.03,2.168-l,v-c/2-.024),0x462f26);
+          }
+        }
+        for(let j=0;j<11;j++) {
+          const a=u+(j-5)*.241;
+          block(a,.69,v-c/2-.014,.232,.102,.029,tint(0x814631,.76+.46*wear()),37);
+        }
         tools(u,.93,v-.879);
         break;
       case 'bellows':
@@ -293,9 +371,14 @@ export function buildFolwark(p,y) {
         break;
       case 'anvil':
         round(u,0,v,.36,.57,.317,beam,14,61);
+        for(const b of [.09,.44]) round(u,b,v,.37-b*.075,.052,.366-b*.075,iron,14);
         block(u,.57,v,.55,.09,.34,iron,0);
         block(u,.66,v,.34,.19,.192,iron,0);
         block(u,.85,v,.65,.13,.256,steel,0);
+        block(u,.976,v,.648,.009,.252,0x98968a,0);
+        for(let j=0;j<26;j++)
+          nick((i,k)=>point(i,.987,k),u+.5*(wear()-.5),v+.18*(wear()-.5),.016+.029*wear(),
+               .006,wear()*TAU,j%3?0x686761:0xbab8a9);
         for(let i=0;i<4;i++) block(u+.34+i*.037,.88+i*.009,v,.039,.09-i*.017,.196-.042*i,steel,0);
         break;
       case 'work':

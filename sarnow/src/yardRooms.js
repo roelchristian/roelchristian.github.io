@@ -133,6 +133,23 @@ export function yardLight(p) {
       wash(x,z,w,d,1.48,3,.82);
     for(let i=0;i<n;i++) for(const j of [i,n*(n-1)+i,n*i,n*i+n-1]) data[4*j+3]=0;
   }
+  // Re-use the floor shadow channel for broad stains. Keep window alpha
+  // and the smithy heat field independent of dirt at the door.
+  if(p.kind) {
+    const domestic=p.kind==='cottage'||p.kind==='glass';
+    for(const door of p.doors) {
+      const {x,z,dx,dz,width}=opening(p,door);
+      const run=width>2?2.45:1.14;
+      for(const s of (width>2?[-1,1]:[0])) {
+        const a=x-p.x-dx*run/2+s*dz*.74,b=z-p.z-dz*run/2+s*dx*.74;
+        wash(a,b,dx?run:.1,dz?run:.1,domestic?.47:.61,0,domestic?.24:.46);
+      }
+    }
+    for(const [name,x,z,w,d] of p.items) {
+      if(['hearth','anvil','coal'].includes(name)) wash(x,z,w,d,1.42,0,.86);
+      if(['copper','tub','casks'].includes(name)) wash(x,z,w,d,1.04,0,.62);
+    }
+  }
   // The outermost texels are outside the usable floor. Reserve their
   // alpha for the positions of the real casements on each wall.
   for(const bay of p.windows) {

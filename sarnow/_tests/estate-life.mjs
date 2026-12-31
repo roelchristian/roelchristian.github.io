@@ -32,6 +32,14 @@ for(let i=0;i<walk.length;i++) {
   if(mask[i*2+1]<60) feet++;
 }
 assert(wheels>2000 && feet>500);
+// Cart approaches to the two drives and foot traffic to the trough.
+function yardMark(x,z) {
+  const i=Math.floor(1024*(.64+.36*x/315)),j=Math.floor(1024*(z+388)/371);
+  return mask[2*(j*1024+i)+1];
+}
+for(const [x,z] of [[127.5,-269],[126.5,-290],[107,-292],[146,-285],[108,-270]])
+  assert.ok(yardMark(x,z)>190);
+assert.ok(yardMark(133,-275)<75);
 buildPark();
 for(const use of ['forge','house','bake','range','wash','inn']) {
   const f=[...flues.values()].find(f=>f.use===use);

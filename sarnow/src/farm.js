@@ -91,6 +91,14 @@ function range([x,z,w,d,kind]) {
     surface(0);
     block(i*W*.25,top+.21,0,t-.24,.025,t-.24,0x352d25);
     block(i*W*.25,top,0,t+.23,.21,t+.23,stone);
+    if(forge) for(const s of [-1,1]) {
+      // Smoke and rain streak the brickwork immediately below the cap.
+      const at=(a,b)=>p(i*W*.25+a,top+b,s*(t/2+.008));
+      for(let j=0;j<7;j++) {
+        const a=(j-3)*.196;
+        tri(at(a-.1,-.38),at(a+.1,-.38),at(a+.03,-.72-.81*Math.abs(Math.cos(j*13+x))),0x745044);
+      }
+    }
     if(i===1) hearth(p(i*W*.25,top+.235,0),forge?'forge':laundry?'wash':'house');
   }
   if(grain) {
@@ -113,6 +121,7 @@ function range([x,z,w,d,kind]) {
         const width=Math.min(4.4,W/n-.7), height=Math.min(4.2,h-.66);
         bay(u,.04,v,width,height,side,'barn');
         gateIron(local,u,v,width,height,side);
+        cartWear(local,u,v,width,side);
       }
       else if(centre) {
         bay(u,.15,v,1.31,2.42,side,'door');
@@ -121,6 +130,8 @@ function range([x,z,w,d,kind]) {
       }
       else if(home||laundry) bay(u,1,v,1.04,1.39,side,'shutter');
       else if(!barn&&!shed) bay(u,1.48,v,1.17,1.34,side);
+      if(!gate && !(centre&&(home||laundry)))
+        weatherBay(local,u,v,W/n,side,kind);
       if((grain||barn||shed)&&!gate) {
         block(u,h-1.53,v,1.44,.81,.1,0x43342a);
         for(const k of [-1,0,1]) block(u,h-1.43+k*.21+.27,v+side*.064,1.45,.09,.09,wood);
@@ -547,6 +558,97 @@ function barnBay({p,block},u,v,side,width,h) {
     for(let j=-3;j<=3;j++) {
       const a=j*span/8;
       rail(face(a,h-.49,.109),face(a+.001,h-.13,.43),.087,wood);
+    }
+  });
+}
+
+// Seed each face independently. Deferred detail can be evicted and built
+// again in any order without changing a stain or the planting stream.
+function wearSeed(p) {
+  return Math.round(p[0]*20939+p[2]*9677);
+}
+function cartWear({p},u,v,w,side) {
+  const at=(a,b,d=.081)=>p(u+a,b,v+side*d);
+  const seed=wearSeed(at(0,0)),rng=randomStream(seed);
+  surface(0);
+  for(const s of [-1,1]) {
+    // Bleached, splintered jambs at the height of a passing wheel hub.
+    const a=s*(w/2+.073),b=.64+.21*rng();
+    tri(at(a-.045,b-.14,.194),at(a+.036,b,.194),at(a-.014,b+.26,.194),0xb88755);
+    for(let j=0;j<4;j++) {
+      const t=s*(.11+.218*j)*w*.48,h=.13+.18*rng();
+      tri(at(t,.046),at(t+s*.16,.046),at(t+s*.044,h),0x4d392a);
+    }
+  }
+  register(at(0,1),w*.7+1,()=>{
+    const r=randomStream(seed+91);
+    for(const s of [-1,1]) {
+      const edge=s*(w/2+.087);
+      for(let j=0;j<12;j++) {
+        const a=edge+.117*(r()-.5),b=.46+r()*.52;
+        tri(at(a,b,.198),at(a+.009,b+.012,.198),at(a-.018,b+.025+.12*r(),.198),j%3?0xc19464:0x483425);
+      }
+      for(const a of [.17,.62]) {
+        const t=s*(w/2-a);
+        tri(at(t-.02,.36,.158),at(t+.02,.36,.158),at(t,.265,.158),0x88492a);
+        quad(at(t-.015,.387,.174),at(t+.015,.387,.174),at(t+.012,.401,.174),at(t-.012,.401,.174),0xb99975);
+      }
+      // Hand-polished grain beside the latch, interrupted by the meeting stile.
+      for(let j=0;j<15;j++) {
+        const t=s*(.047+r()*.158),b=1.02+r()*.22;
+        tri(at(t,b),at(t+.009,b+.008),at(t+.005,b+.027+r()*.071),j%3?0x906740:0x473125);
+      }
+    }
+  });
+}
+function weatherBay({p,block},u,v,w,side,kind) {
+  const timber=kind==='shed'||kind==='barn',brickwork=kind==='forge';
+  const at=(a,b,d=.009)=>p(u+a,b,v+side*d);
+  const seed=wearSeed(at(0,0)),rng=randomStream(seed);
+  const half=w*.5-(kind==='granary'?.2:.16);
+  const base=timber?.47:.385;
+  const colour=timber?0x60432e:brickwork?0x90513c:kind==='cottage'?0xc7b695:0xb49572;
+  surface(0);
+  // Broken splash line above the masonry footing.
+  const n=Math.ceil(half*3);
+  let left=base+.12*rng();
+  for(let j=0;j<n;j++) {
+    const a=half*(2*j/n-1),b=half*(2*(j+1)/n-1),right=base+.044+.17*rng();
+    quad(at(a,base),at(b,base),at(b,right),at(a,left),tint(colour,.94+.11*rng()));
+    left=right;
+  }
+  // Scarfed-in replacement boards, still paler than the adjoining wall.
+  const mend=timber&&rng()<.32;
+  const a=(rng()<.5?1:-1)*w*.285;
+  if(mend) {
+    surface(61);
+    block(u+a,.468,v+side*.032,.246,1.17,.044,0x98724c);
+    surface(0);
+  }
+  register(at(0,1.2),half+1.4,()=>{
+    const r=randomStream(seed+131);
+    if(mend) for(const b of [.59,1.55]) for(const t of [-.078,.078])
+      block(u+a+t,b,v+side*.059,.022,.023,.014,iron);
+    if(timber) {
+      for(let j=0;j<8;j++) {
+        const t=(r()*2-1)*half,b=.48+r()*.16;
+        tri(at(t,b,.026),at(t+.017,b,.026),at(t+.024,b+.32+r()*.53,.026),0x463222);
+      }
+      return;
+    }
+    // Streaks below projecting stone sills and losses in the limewash.
+    const sill=kind==='cottage'||kind==='laundry'?.85:1.33;
+    for(const s of [-1,1]) for(let j=0;j<4;j++) {
+      const t=s*(.56+.14*r());
+      tri(at(t,sill,.016),at(t+.032,sill,.016),at(t+.018,sill-.13-.24*r(),.016),colour);
+    }
+    if(r()<.55) {
+      const t=(r()-.5)*half*1.5;
+      for(let j=0;j<16;j++) {
+        const q=t+(r()-.5)*.43,b=.49+.18*r(),l=.02+.09*r();
+        tri(at(q,b,.021),at(q+l,b+.019,.021),at(q+.018,b+.014+l*.4,.021),
+          tint(brickwork?0xc1926e:0x947962,.82+.38*r()));
+      }
     }
   });
 }
