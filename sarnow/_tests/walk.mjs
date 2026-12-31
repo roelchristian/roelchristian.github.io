@@ -87,7 +87,7 @@ assert.equal(Math.round(length),2053);
 for(const [i,[x,z,dx,dz,w,level=0]] of bridges.entries()) {
   assert.ok(canStand(x,z));
   // Plate XXVIII crowns the park arch 1.96 m above the stream.
-  assert.equal(ground(x,z),level+(i===6?1.96:.85));
+  assert.equal(ground(x,z),level+(i===6?1.96:i===7?.73:.85));
   assert.ok(!canStand(x-dz*w/2,z+dx*w/2));
 }
 for(const [x,z] of [...farmBuildings,...millBuildings,...lodges]) assert.ok(!canStand(x,z));
@@ -127,7 +127,7 @@ const drive=approachRoads[0][0];
 assert.ok(highRoad.some(p=>Math.hypot(p[0]-drive[0][0],p[1]-drive[0][1])<.01));
 assert.ok(Math.hypot(...drive.at(-1).map((v,i)=>v-limeDrive[0][i]))<.01);
 assert.ok(Math.abs(ground(-467,-35.6)+6.5)<.05);
-for(const [point,height] of [[[557,601],-9.69],[[694,654],-10.8]]) {
+for(const [point,height] of [[[557,601],-9.69],[[694,654],-10.92]]) {
   assert.ok(canStand(...village(...point)));
   assert.ok(Math.abs(ground(...village(...point))-height)<.01);
 }
@@ -184,9 +184,10 @@ for(let i=0;i<=14;i++) {
   assert(canStand(0,z));
   assert(Math.abs(ground(0,z)-(22.96-i*.16))<1e-8);
 }
-for(const [x,z] of [[0,-45],[-35,-45],[35,-45],[47,-37.5],[58.5,-33],[70,-59]]) {
+for(const [x,z] of [[-35,-45],[35,-45],[47,-37.5],[58.5,-33],[70,-59]]) {
   assert.equal(ground(x,z),palaceFloor);
 }
+assert.equal(ground(0,-45),palaceFloor-.28);
 let distance=0;
 for(let j=1;j<cartRoad.length;j++) {
   const [x,z]=cartRoad[j-1], [u,v]=cartRoad[j];

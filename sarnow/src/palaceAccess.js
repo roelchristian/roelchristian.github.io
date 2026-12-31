@@ -1,4 +1,4 @@
-import {thresholds,openingAt,apronDepth} from './palaceThresholds.js';
+import {thresholds,openingAt,courtFoot} from './palaceThresholds.js';
 export {thresholds,palaceOnFoot} from './palaceThresholds.js';
 import {backStairRise,cellarRise,atticRise} from './backStairPlan.js';
 import {atticPlan} from './atticPlan.js';
@@ -60,7 +60,7 @@ export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
   for(const site of thresholds) {
     const a=x-(inPalace?site.ix:site.x), b=z-(inPalace?site.iz:site.z);
     const distance=(inPalace?-1:1)*(a*site.dx+b*site.dz);
-    if(distance>0 && distance<(inPalace?(site.terrace?3.5:2.75):site.court?5.5:site.terrace?5:3.85) &&
+    if(distance>0 && distance<(inPalace?(site.terrace?3.5:2.75):site.court?courtFoot+2.1:site.terrace?5:3.85) &&
       Math.abs(a*site.dz-b*site.dx)<site.width/2+(inPalace?.23:.7)) return site;
   }
   return null;
@@ -68,7 +68,7 @@ export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
 export function crossPalace(entering,site) {
   const {x,z,ix,iz,dx,dz,angle,court}=site;
   // Leave room to remount beyond the portico.
-  const d=court?apronDepth+1.8:2.2;
+  const d=court?courtFoot+1.8:2.2;
   const inset=court || ix===0?3.25:1.58;
   return {palaceRise:0,inPalace:entering,inChurch:false,parish:null,
     x:entering?ix-inset*dx:x+d*dx,z:entering?iz-inset*dz:z+d*dz,

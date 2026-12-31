@@ -1,5 +1,5 @@
 import {roseGrade} from './roseWalk.js';
-import {palaceFloor,palaceLift,westFoot} from './palaceThresholds.js';
+import {palaceFloor,palaceLift,westFoot,courtDrop} from './palaceThresholds.js';
 import {ranges} from './farmPlan.js';
 import {buildings} from './grounds.js';
 
@@ -157,7 +157,7 @@ export function rise(x,z,old) {
     const park=15.24+(h-15.24)*fade(31,56,hill);
     h=grade+(park-grade)*fade(25,31,upper+lower);
   }
-  // Keep the court level through the gates. The long approach takes
+  // The long approach takes
   // up the rise gradually, with a shorter bank towards the stables.
   // Stop at the fuel yard, stable yards and lower garden walks.
   if(x> -106 && x<133 && z> -138 && z<18) {
@@ -170,6 +170,10 @@ export function rise(x,z,old) {
     // Bring the turf flush with the paving at both open ends of the
     // terrace, then fall away behind the balustrade returns.
     const side=Math.abs(x);
+    // Lower only the carriage court. Recover the original benches along
+    // both wings and taper the cut out along the existing avenue.
+    if(side<28 && z< -18 && z> -72)
+      h-=courtDrop*fade(28,18,side)*fade(-72,-65,z)*fade(-18,-24.5,z);
     if(side>37 && side<50 && z>0 && z<13)
       h+=(palaceFloor-h)*fade(37,41,side)*fade(50,42,side)*fade(13,6.7,z);
   }

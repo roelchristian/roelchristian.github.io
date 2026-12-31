@@ -84,7 +84,7 @@ for(const speed of [5.5,11,16]) for(const dir of [1,-1]) for(const fps of [10,60
   for(let i=0;i<95;i++) {
     move({galloping:true});
     if(i<24) continue;
-    const radius=Math.hypot(camera.x/14.55,(camera.z+45.2)/16.6);
+    const radius=Math.hypot(camera.x/13.75,(camera.z+46.3)/15.5);
     assert.ok(Math.abs(radius-1)<.12,'Left the palace oval');
   }
 }

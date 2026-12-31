@@ -1,4 +1,4 @@
-import {palaceFloor} from '../src/palaceThresholds.js';
+import {palaceFloor,courtGrade,courtFoot,courtGoing,courtRiser} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {buildCourts} from '../src/buildings.js';
 import {canStand,ground} from '../src/estate.js';
@@ -37,7 +37,10 @@ for(const site of thresholds) {
         assert(f*(before-d)>.02 && f*(before-d)<.15,'Blocked or displaced at '+[c.x,c.z]);
         assert(Math.abs(c.y-y)<.07,'Height discontinuity at '+[c.x,c.z]);
         close((c.x-x)*dz-(c.z-z)*dx,offset);
-        if(site.court) close(c.y,palaceFloor+eyeHeight(false));
+        if(site.court) {
+          assert(c.y>=courtGrade+eyeHeight(false)-1e-7 && c.y<=palaceFloor+eyeHeight(false)+1e-7);
+          if(d<1.5) close(c.y,palaceFloor+eyeHeight(false));
+        }
         close(c.yaw,yaw);
         close(c.pitch,.125);
         assert.equal(c.inPalace,d<=0);
@@ -93,11 +96,20 @@ for(const sign of [-1,1]) {
   for(let i=0;i<=20;i++) {
     const x=sign*i/4;
     assert(canStand(x,-26.6),'Blocked flank of the apron at '+x);
-    close(ground(x,-26.6),palaceFloor);
+    close(ground(x,-26.6),Math.abs(x)<3.18?palaceFloor:courtGrade);
   }
   assert(!canStand(2.35*sign,-25.5));
   assert(!canStand(3.54*sign,-27.53));
   assert(!canStand(6.45*sign,11.2));
   assert(canStand(6.45*sign,15.95));
 }
-console.log('Six continuous palace entrances, level court, jambs, garden stair and resumed visits passed.');
+console.log('Six continuous palace entrances, two court steps, jambs, garden stair and resumed visits passed.');
+close(palaceFloor-courtGrade,.28);
+close(courtGoing,.43);
+const foot=court.z-courtFoot;
+for(const x of [-2.9,0,2.9]) {
+  close(ground(x,foot-.3),courtGrade);
+  close(ground(x,foot+courtGoing/2),courtGrade+courtRiser);
+  close(ground(x,foot+1.5*courtGoing),palaceFloor);
+  assert(!canStand(x,foot+.05,true));
+}

@@ -40,7 +40,7 @@ test('bridge apron follows the coach arc in both road masks without a duplicate 
       assert.ok(this.lineWidth>=4.4);
       this.found=true;
     }},
-    ellipse(){},fill(){},getImageData(){return {data:new Uint8Array(16)};}
+    ellipse(){},arc(x,z,r){assert.ok(Number.isFinite(x+z) && r>0);},fill(){},getImageData(){return {data:new Uint8Array(16)};}
   };
   globalThis.document={createElement:()=>({getContext:()=>ctx})};
   try {

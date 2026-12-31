@@ -147,9 +147,7 @@ for(const side of [-1,1]) for(const [x,z] of [[17.8,-33.2],[15.4,-58.5]]) {
 for(let i=0;i<360;i++) {
   const a=i*TAU/360;
   for(const d of [-2,0,2]) {
-    const x=(14.55+d)*Math.sin(a),z=-45.2+(16.6+d)*Math.cos(a);
-    // The outside strip meets the carriage posts and dismount area.
-    if(d===2 && Math.abs(x)<4.5 && z> -28) continue;
+    const x=(13.75+d)*Math.sin(a),z=-46.3+(15.5+d)*Math.cos(a);
     assert(canStand(x,z) && canStand(x,z,true),'Carriage sweep obstructed at '+[x,z]);
   }
 }

@@ -14,7 +14,7 @@ import {villageViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
-import {court,openingAt,apronDepth,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
+import {court,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {parkSeatBlocked} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
@@ -234,6 +234,10 @@ export function ground(x,z) {
     const tread=Math.min(2,Math.floor((z-funeral.z-4.5)/.395));
     return terrain(funeral.x,funeral.z)+funeral.floor-.135*tread;
   }
+  // Walk the two nosings continuously, as on the garden stair. The
+  // half-going at each end centres each change of height on its riser.
+  if(Math.abs(x)<3.18 && z<=court.z && z>=court.z-courtFoot-courtGoing/2)
+    return palaceFloor-courtRiser*clamp((court.z-z-apronDepth)/courtGoing-.5,0,2);
   if(onSteps(x,z)) return terrain(churchX,churchZ)+stepHeight(z);
   if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
   if(x< -98 && z>86) {
@@ -332,7 +336,7 @@ export function canStand(x,z,mounted=false) {
   if(z<-2244 && (!regionClear(x,z)||lowerBlocked(x,z)||monasteryBlocked(x,z,mounted))) return false;
   if(z<-3400) return insideBoundary(x,z) && !hitsTrunk(x,z,mounted);
   if(mounted && funeralSteps(x,z)) return false;
-  if(mounted && Math.abs(x)<3.18 && z<=court.z && z>court.z-apronDepth) return false;
+  if(mounted && Math.abs(x)<3.18 && z<=court.z && z>court.z-courtFoot) return false;
   if(!mounted) {
     const site=openingAt(x,z);
     if(site && (x-site.x)*site.dx+(z-site.z)*site.dz>0) return true;
@@ -367,7 +371,7 @@ export function canStand(x,z,mounted=false) {
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
-  if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z+45.2)*1.31)<7.3) return false;
+  if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z-courtOval.z)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:6.78)) return false;

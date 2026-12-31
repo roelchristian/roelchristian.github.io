@@ -13,7 +13,7 @@ import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './ma
 import {palaceLevel} from './palaceAccess.js';
 import {t} from './i18n.js';
 import {placeText} from './placeText.js';
-import {court,apronDepth,westTop,westFoot} from './palaceThresholds.js';
+import {court,courtFoot,courtOval,courtGoing,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER} from './hillPlan.js';
 import {parkSeats} from './parkSeats.js';
@@ -1053,7 +1053,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     line([[gateX,z],[gateX,gateZ+side*6.5]],fence,1);
     rect(gateX-pierWidth/2,z-pierWidth/2,pierWidth,pierWidth,stone,ink);
   }
-  ellipse(0,-45.2,7.2,5.4,lawn);
+  ellipse(0,courtOval.z,7.2,5.4,lawn);
   for(const outline of forecourt) line(outline,gravel,.6,gravel);
   line(turf,hedge,.65,lawn);
   rect(-42,0,84,10,gravel);
@@ -1085,6 +1085,13 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
         [10,-22],[28,-22],[28,-46],[42,-46],[42,2],
         [28,2],[28,0],[10,0],[10,2.5],[-10,2.5],[-10,0],[-28,0],[-28,2],[-42,2]],
         ink,.9,wall);
+  if(scale>1.1 && !camera.inPalace) {
+    rect(-3.18,court.z-courtFoot,6.36,courtFoot,gravel,stone);
+    if(scale>3) for(const d of [0,courtGoing]) {
+      const z=court.z-courtFoot+d;
+      line([[-3.18,z],[3.18,z]],stone,.8);
+    }
+  }
   if(scale>.58) for(const [x,z,a,b] of walls) line([[x,z],[a,b]],ink,detail?1.1:.72);
   if(detail) for(const {x,z,c,s} of parkSeats)
     line([[x-c,z-s],[x+c,z+s]],ink,Math.max(1,.5*scale));
@@ -1910,7 +1917,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       mini.setAttribute('aria-label',t('Open map')+' · '+title);
     }
     const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inCastle || camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':rangeName?rangeName:
-      Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-apronDepth?'Court entrance':
+      Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-courtFoot?'Court entrance':
       camera.x> -85 && camera.x< -60 && camera.z> -19 && camera.z<12?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':
       Math.abs(camera.x)<6.45 && camera.z>=westFoot && camera.z<=87.5?'Parterre':

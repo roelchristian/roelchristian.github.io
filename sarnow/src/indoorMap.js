@@ -4,7 +4,7 @@ const towerRooms=['Vaulted chamber','Count’s cabinet','Instrument room','Obser
 import {sanitaryFittings} from './waterPlan.js';
 import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
-import {openingAt,court,apronDepth} from './palaceThresholds.js';
+import {openingAt,court,apronDepth,courtGoing,courtFoot} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {glassRoom,gardenMap,houses as gardenHouses,palm} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
@@ -289,7 +289,10 @@ function palace(ctx,c,camera,scale,inset) {
     const plane=-11-court.z;
     ctx.fillStyle=c.halo;
     ctx.fillRect(plane-court.depth,-court.width/2,court.depth,court.width);
-    ctx.fillRect(plane,-3.18,apronDepth,6.36);
+    ctx.fillRect(plane,-3.18,courtFoot,6.36);
+    ctx.fillStyle=c.stone;
+    for(const d of [courtFoot-courtGoing,courtFoot]) ctx.fillRect(plane+d-.05,-3.18,.05,6.36);
+    for(const s of [-1,1]) ctx.fillRect(plane+apronDepth-.72,s*3.54-.36,.72,.72);
     ctx.fillStyle=c.stone;
     for(const s of [-1,1]) for(const x of [2.025,2.66])
       ctx.fillRect(plane+.69,s*x-.31,.62,.62);

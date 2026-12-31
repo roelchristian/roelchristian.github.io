@@ -63,7 +63,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
 });
 
 test('Clear road from the posting inn through the Rynek and around the station forecourt',()=>{
-  assert.deepEqual(stages.slice(4).map(Math.round),[13142,15600]);
+  assert.deepEqual(stages.slice(4).map(Math.round),[13144,15602]);
   assert.equal(journeyLength,stages[5]);
   for(let s=stages[3];s<journeyLength;s+=.8)for(const offset of [-2.16,0,2.16]){
     const {x,z}=cartPose(s,1,offset);

@@ -25,7 +25,7 @@ const pixels=new Uint8ClampedArray([
   finish.carriage,0,0,0, finish.foot,0,0,222
 ]);
 const ctx={
-  setTransform(){},fillRect(){},beginPath(){},lineTo(){},stroke(){},ellipse(){},fill(){},
+  setTransform(){},fillRect(){},beginPath(){},lineTo(){},stroke(){},ellipse(){},arc(x,z,r){assert.ok(Number.isFinite(x+z) && r>0);},fill(){},
   getImageData(){return {data:pixels};}
 };
 globalThis.document={createElement:()=>({getContext:()=>ctx})};

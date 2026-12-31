@@ -1,3 +1,4 @@
+import {courtOval} from './palaceThresholds.js';
 import {castleRoads,castleStand} from './castlePlan.js';
 import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
@@ -35,7 +36,7 @@ function oval(x,z,rx,rz,width) {
 // the two branches, the gate piers and the oval keep their positions.
 walk(6,[serviceTurn,...[[1351,596],[1330,685],[1286,760],
   [1235,809],[1174,840],[1068,840],[980,840]].map(fromPlate)],true);
-oval(0,-45.2,14.55,16.6,5.1);
+oval(0,courtOval.z,courtOval.rx,courtOval.rz,courtOval.width);
 road(3.6,[[870,840],[858,840]]);
 
 export const house={x:-130,z:111.3,angle:-.31,floor:16.05};

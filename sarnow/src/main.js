@@ -918,6 +918,10 @@ async function openTour(recovery,webgl,progress,recover) {
     const [x,z,yaw]=entry==='ford'?[-646,-143,Math.PI/2]:[-3,314,Math.PI];
     Object.assign(camera,{x,z,yaw,pitch:-.25,y:ground(x,z)+eyeHeight(camera.mounted)});
   }
+  if(entry==='court-steps') {
+    const x=-5.3,z=-35.8;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(false),yaw:Math.atan2(-x,z+26.7),pitch:-.035});
+  }
   if(entry==='court-door') {
     // Start just clear of the dismount zone with an unobstructed approach.
     const {x,z}=crossPalace(false,thresholds.find(site=>site.court));

@@ -9,7 +9,7 @@ import {turfGLSL} from './turf.js';
 import {roadFinish} from './roadSurface.js';
 import {wearGLSL} from './roadWear.js';
 import {strokes} from './current.js';
-import {court,apronDepth,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
+import {court,courtFoot,courtOval,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
 import {hillSheet} from './hillWalk.js';
 const hillTrack=`
@@ -1178,9 +1178,9 @@ void main(){
     // Oblique mower passes on the oval. Short, broken highlights follow
     // the lay of the grass and fade into the existing turf at a distance.
     if(abs(pos.x)<28. && pos.z< -22. && pos.z> -65. && d<56.) {
-      vec2 q=vec2(pos.x,pos.z+45.2);
+      vec2 q=vec2(pos.x,pos.z+${-courtOval.z});
       vec2 lay=mat2(.8,-.6,.6,.8)*q;
-      float oval=length(q/vec2(11.94,13.98));
+      float oval=length(q/vec2(${courtOval.rx-2.61},${courtOval.rz-2.62}));
       float cut=1.-smoothstep(.87,1.,oval);
       float mowing=sin(3.17*lay.x+.47*blade+.29*swath);
       float tips=noise(lay*vec2(102.,23.)+vec2(tex,.45*blade))-.5;
@@ -1354,8 +1354,8 @@ void main(){
     base+=.079*tex+.061*(noise(pos.xz*2.)-.5)+.094*stone+.86*flint(pos.xz,d);
     if(type==35. && abs(pos.x)<17.3 && pos.z> -65. && pos.z< -25.) {
       // The wheel lines follow the camber and converge on the apron.
-      vec2 q=vec2(pos.x,pos.z+45.2);
-      float offset=(length(q/vec2(14.55,16.6))-1.)*15.5;
+      vec2 q=vec2(pos.x,pos.z+${-courtOval.z});
+      float offset=(length(q/vec2(${courtOval.rx},${courtOval.rz}))-1.)*14.625;
       float line=abs(abs(offset+.16*tex+.073*sin(q.x+q.y))-.82);
       float tracks=1.-smoothstep(.045,.24,line);
       float gritEdge=smoothstep(1.8,2.56,abs(offset));
@@ -1651,7 +1651,7 @@ void main(){
       float wet=wetness*(1.-cycle.w);
       base*=1.-wet*(.042+.126*max(N.y,0.)+.038*bed);
       // A broad worn path crosses the flags. Only the terrace has nosings.
-      bool porch=pos.z<${court.z} && pos.z>${(court.z-apronDepth-.01).toFixed(3)} && abs(pos.x)<3.19 && local.y<22.06;
+      bool porch=pos.z<${court.z} && pos.z>${(court.z-courtFoot-.01).toFixed(3)} && abs(pos.x)<3.19 && local.y<22.06;
       bool west=pos.z>${westTop} && pos.z<${westFoot+.06} && abs(pos.x)<6.46 && local.y<22.;
       if(porch && N.y>.96) {
         float path=1.-smoothstep(.28,1.58,abs(pos.x)+.13*bed+.05*tooth);

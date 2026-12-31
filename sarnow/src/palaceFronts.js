@@ -1,5 +1,5 @@
 import {porchCarving} from './exteriorDetail.js';
-import {apronDepth} from './palaceThresholds.js';
+import {apronDepth,courtGoing,courtRiser,courtDrop} from './palaceThresholds.js';
 // Plate XIX. Local coordinates on each central projection are in metres,
 // with positive depth towards the court or the parterre respectively.
 import {box,quad,tri,ring,tint,surface,TAU} from './mesh.js';
@@ -253,6 +253,22 @@ function paving({p,block}) {
   // Broad limestone flags, staggered joints and a narrow border between
   // the two carriage posts. Bed the flags into the crown of the gravel.
   surface(16);
+  // The flags and carriage posts sit on a continuous limestone base.
+  // Recess the riser faces under the projecting, slightly worn nosings.
+  block(0,-courtDrop-.06,apronDepth/2,6.35,courtDrop-.018,apronDepth,C.plinth);
+  for(const s of [-1,1])
+    block(s*3.54,-courtDrop-.06,apronDepth-.36,.728,courtDrop+.009,.728,C.plinth);
+  for(let i=0;i<2;i++) {
+    const top=.044-i*courtRiser,front=apronDepth+(i+1)*courtGoing;
+    const n=4+i,w=6.36/n;
+    block(0,-courtDrop-.06,front-courtGoing/2-.014,6.34,top+courtDrop-.004,courtGoing-.028,C.plinth);
+    for(let j=0;j<n;j++) {
+      const x=(j-(n-1)/2)*w;
+      const col=tint(stone,[.982,.948,.97,.955,.991][(i+j)%5]);
+      block(x,top-.066,front-courtGoing/2,w-.004,.066,courtGoing-.003,col);
+      block(x,top-.047,front+.004,w-.005,.036,.014,tint(col,1.04));
+    }
+  }
   const edge=.24,span=6.36-2*edge,depth=(apronDepth-edge)/4;
   for(let i=0;i<4;i++) {
     const n=i%2?5:4;

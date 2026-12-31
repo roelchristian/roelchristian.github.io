@@ -1,4 +1,4 @@
-// The raised court, service wing and palace share a single level above
+// The service wing and palace share a single floor level above
 // the lake. Keep the garden landing fixed and extend the flight towards it.
 const extraSteps=6;
 export const riser=.16, palaceLift=extraSteps*riser, palaceFloor=22+palaceLift;
@@ -22,9 +22,12 @@ export const thresholds=outerDoors.map(([e,s,side,width])=>{
     depth:court?2.1:Math.abs(z-iz)+1.09};
 });
 
-// The gravel sweep and chequered hall share the same datum. The
-// limestone apron marks the extent of the carriage set-down.
+// Retain the gate tangent at -61.8 and the original portico landing.
+export const courtOval={z:-46.3,rx:13.75,rz:15.5,width:5.1};
 export const court=thresholds[0], apronDepth=3.39;
+export const courtRiser=.14, courtGoing=.43, courtDrop=2*courtRiser;
+export const courtFoot=apronDepth+2*courtGoing;
+export const courtGrade=palaceFloor-courtDrop;
 
 export function openingAt(x,z) {
   if(Math.abs(x)>42.4 || z>2.9 || z< -46.4) return null;
@@ -44,7 +47,7 @@ export function palaceOnFoot(x,z) {
   if(Math.abs(x)>45 || z>5 || z< -49) return false;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z,d=a*site.dx+b*site.dz;
-    if(d>=0 && d<(site.court?apronDepth+1.56:2.15) &&
+    if(d>=0 && d<(site.court?courtFoot+1.56:2.15) &&
        Math.abs(a*site.dz-b*site.dx)<(site.court?3.18:site.width/2+.7)) return true;
   }
   return false;

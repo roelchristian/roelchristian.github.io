@@ -191,6 +191,13 @@ export function buildPalace() {
       footing(face(sign*10,-11+front*12.25,-sign*Math.PI/2),2.5,[]);
     }
   }
+  // Exposed foundation beneath the older plinth on the lowered court.
+  surface(13);
+  east.block(0,-.39,.045,20,.32,.14,C.plinth);
+  for(const side of [-1,1]) {
+    face(side*10,-23.25,-side*Math.PI/2).block(0,-.39,.045,2.5,.32,.14,C.plinth);
+    face(side*19,-22,Math.PI).block(0,-.39,.045,18,.32,.14,C.plinth);
+  }
   elevation(east,20,5,'east');
   elevation(west,20,5,'west');
   buildRoofs(face);
