@@ -40,9 +40,9 @@ import {createThunder} from './thunder.js';
 import {bellsSilent,observances} from './feastCalendar.js';
 import {setSaloonTree} from './palacePlan.js';
 import {createAngelus} from './angelus.js';
-import {estateEvents} from './estateEvents.js';
+import {birthdayWindow,estateEvents} from './estateEvents.js';
 import {estateClock,daylight} from './daylight.js';
-import {sunPath,jozefBirthday} from './seasons.js';
+import {sunPath} from './seasons.js';
 import {timeControls,journeyReadings} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {walkSeed} from './birds.js';
@@ -999,7 +999,6 @@ async function openTour(recovery,webgl,progress,recover) {
     const [x,z]=toHill(-12.75,-53);
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
   }
-  const saved=readVisit();
   const software=!recovery.map && !webgl && canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   if(!webgl) progress(software?"Preparing the grounds…":"Opening the estate map…");
   const buildScene=()=>{buildPark();buildPalace();buildNests();};
@@ -1023,6 +1022,21 @@ async function openTour(recovery,webgl,progress,recover) {
     };
   }
   document.addEventListener('sarnowlanguage',refreshGraphics);
+  if(entry==='peonies') {
+    if(!params.has('date') && !params.has('season')) params.set('date','06-07');
+    if(!params.has('time')) params.set('time','08:30');
+  }
+  if(entry==='moonlight') {
+    if(!params.has('date') && !params.has('season')) params.set('date','10-03');
+    if(!params.has('time')) params.set('time','04:00');
+  }
+  clock=estateClock(params);
+  clock.configure(settings);
+  // A browser refresh replays the birthday link, even after switching
+  // graphics. The switch itself and Reload model preserve the current walk.
+  const birthdayLink=params.has('date') && params.has('time') && birthdayWindow(clock);
+  const refresh=performance.getEntriesByType?.('navigation')[0]?.type==='reload';
+  const saved=birthdayLink && refresh?undefined:readVisit();
   const restored=resumePosition(saved?.position);
   if(restored) {
     Object.assign(camera,restored);
@@ -1052,16 +1066,6 @@ async function openTour(recovery,webgl,progress,recover) {
     card.querySelector('small').textContent=found.count+' '+t('of')+' '+finds.length;
     card.querySelector('div').textContent=t(site.line);
   }
-  if(entry==='peonies') {
-    if(!params.has('date') && !params.has('season')) params.set('date','06-07');
-    if(!params.has('time')) params.set('time','08:30');
-  }
-  if(entry==='moonlight') {
-    if(!params.has('date') && !params.has('season')) params.set('date','10-03');
-    if(!params.has('time')) params.set('time','04:00');
-  }
-  clock=estateClock(params);
-  clock.configure(settings);
   resumeClock(clock,saved?.clock);
   let openingSky=!restored && (entry==='sunrise' || entry==='sunset' || entry==='moonlight');
   if(openingSky) {
@@ -1078,10 +1082,12 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   // Frame the lake and the highest crowns on direct birthday visits.
   // Hold the first cue while the terrain and sky are being prepared.
-  const birthdayView=!restored && entry==='terrace' && clock.day===jozefBirthday &&
-    clock.minutes>=1260 && clock.minutes<1290;
+  const birthdayView=!restored && (!entry || entry==='terrace') && birthdayWindow(clock);
   if(birthdayView) {
-    Object.assign(camera,{yaw:Math.PI-.016,pitch:.205});
+    // Without a named view the ordinary parterre arrival faces the palace.
+    if(!entry) go(views.findIndex(v=>v.label==='Terrace'));
+    const following=settings.thirdPerson && !software && !camera.mounted;
+    Object.assign(camera,{yaw:Math.PI-.016,pitch:following ? .55 : .205});
     openingSky=true;
     clock.setHidden(true);
   }
@@ -1224,7 +1230,7 @@ async function openTour(recovery,webgl,progress,recover) {
     previous=now;
     const view=scope.active?scope.look(dt,still?0:birdTime,minutes,clock.weather):motion.lean?{...camera,pitch:camera.pitch-.035*motion.lean}:camera;
     view.birdTime=still?0:birdTime;
-    view.fireworks=birthdayView && openingSky?undefined:events.update(now,view,rate);
+    view.fireworks=events.update(now,view,rate);
     view.lightning=thunder.update(now,view,angelus.audio,clock.seeks,clock.weather.storm,still);
     updateTime();
     updateReadings(now,clock.weather.temp,camera,motion.actualSpeed,indoors()||camera.gallery||camera.stair,clock.minutes);
@@ -1242,6 +1248,8 @@ async function openTour(recovery,webgl,progress,recover) {
       return;
     }
     if(ready && openingSky) {
+      // Draw the entry cue immediately, then exclude first-frame preparation from its age.
+      if(birthdayView) events.resetTimer();
       openingSky=false;
       requestAnimationFrame(()=>clock.setHidden(document.hidden));
     }

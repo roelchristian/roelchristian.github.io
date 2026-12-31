@@ -1235,7 +1235,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       if(fireworks!==null && landscape(fireworkBounds)) {
         drawFireworks??=fireworkRenderer(gl,program,commands);
-        drawFireworks(fireworks,set,reflect?w:width,reflect?h:height);
+        drawFireworks(fireworks,set,reflect?w:width,reflect?h:height,still);
       }
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.

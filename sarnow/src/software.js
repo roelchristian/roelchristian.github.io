@@ -213,7 +213,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     stars[i+4]=starSeed();
   }
   stars.set(guideStars.flat(),4608*5);
-  const breeze=new Float32Array(4),shift=new Float32Array(3);
+  const breeze=new Float32Array(4),windShift=new Float32Array(3);
   const treeResponse=[1,2,3,4,5,6,7,4,6,7,5,3];
   let wear,sections,materials;
   const section=new Float32Array(2),chips=new Uint8Array(256*256*4);
@@ -536,8 +536,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(profile) {
               const value=normals[k*4+15];
               const bend=tree?((-6-value)%10)/9:((value-1)%31)/30;
-              windOffset(shift,u,v,q,x,z,profile,bend,breeze);
-              project(j,u+shift[0],v+shift[1],q+shift[2]);
+              windOffset(windShift,u,v,q,x,z,profile,bend,breeze);
+              project(j,u+windShift[0],v+windShift[1],q+windShift[2]);
             } else if(sprayY) project(j,u+sprayX,v+sprayY,q+sprayZ);
             else if(kind===250) {
               project(j,u-age*(.56+1.41*bytes[a+17]/255),v+age*(launch-4.905*age),q+age*1.18*(bytes[a+18]/255-.5));
@@ -1256,7 +1256,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const fires=smoke.collect(x,z,enclosed?throughWindow:seen,sky.hour,weather);
     if(fires) softwareSmoke(smoke,fires,seconds,project,p,pixels,depth,w,h,focal,ambient[0]+.28*beam[0],breeze);
     if(fireworks!==null && (enclosed?throughWindow:seen)?.(fireworkBounds))
-      softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal);
+      softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal,still);
     if(!still && !enclosed && !parish && !camera.inSee && !camera.inCastle && !glassRoom(x,z) && rain+flakes>.035) {
       // Sparse world-space precipitation with the same depth test as the
       // scene. No second raster pass on machines without WebGL.

@@ -3,12 +3,14 @@ import {fireworkShells,fireworkFrame,showDuration,fireworkRenderer,softwareFirew
 
 for(const t of [undefined,null,-1,NaN,showDuration]) assert.equal(fireworkFrame(t,false),null);
 assert.equal(fireworkFrame(0,false),0);
-assert.equal(fireworkFrame(1,true),fireworkFrame(30,true));
+assert.notEqual(fireworkFrame(1,true),fireworkFrame(30,true));
+assert.equal(fireworkFrame(.1,true),0);
 assert.equal(fireworkFrame(.05,false,12),0);
 
 // Both the mirror and the primary pass must use the same physical sparks.
 // Walk the entire display, checking the fixed upload budget and culling box.
 const score=fireworkShells();
+assert(!score.some(q=>['orbit','serpent','ring'].includes(q.shape)));
 const closing=score.filter(q=>q.lift>=showDuration-17);
 assert(closing.length>=80);
 assert.equal(new Set(score.filter(q=>!q.parent).map(q=>q.launch)).size,9);
@@ -46,17 +48,30 @@ for(let i=0;i<showDuration*30;i++) {
   draw(i/30,set,1920,1080);
   assert.equal(uploads,before);
 }
+// A preference change must also invalidate the reflected particle buffer.
+draw(3,set,960,540,false);
+const before=uploads;
+draw(3,set,960,540,true);
+assert.equal(uploads,before+1);
+for(let i=0;i<16*8;i++) draw(i/8,set,960,540,true);
 console.log('Peak particles',peak);
 assert(peak>3000 && peak<8192);
 
 // A foreground wall must conceal the display in software as well.
 const w=320,h=180,pixels=new Uint32Array(w*h),depth=new Float32Array(w*h),p=new Float64Array(3);
 const project=(_,x,y,z)=>{p[0]=-x;p[1]=y-110;p[2]=z-7;};
-const render=()=>softwareFireworks(fireworkFrame(0,true),project,p,pixels,depth,w,h,160);
+const render=(t=0,still=true)=>softwareFireworks(fireworkFrame(t,still),project,p,pixels,depth,w,h,160,still);
 depth.fill(.1);
 render();
 assert(!pixels.some(Boolean));
 depth.fill(0);
 render();
+assert(pixels.filter(Boolean).length>100);
+const first=pixels.slice();
+pixels.fill(0);
+render(4);
+assert.notDeepEqual(pixels,first);
+pixels.fill(0);
+render(showDuration-4,false);
 assert(pixels.filter(Boolean).length>100);
 console.log('Fireworks, reflection reuse, reduced motion and software occlusion passed.');

@@ -5,20 +5,32 @@ import {showDuration,shortProgramme} from './fireworks.js';
 
 const showTime=21*60, showMinutes=30;
 
+// A manual time selection pauses the sky. Give that preview the same
+// one-minute programme and clock labels as the default 60× visit.
+function showRate(clock,travelRate) {
+  const rate=travelRate??clock.speed;
+  return clock.running && rate>0?Math.max(1,rate):60;
+}
+
+export function birthdayWindow(clock,travelRate) {
+  const elapsed=clock.minutes-showTime;
+  return clock.day===jozefBirthday && elapsed>=0 &&
+    elapsed<Math.max(showMinutes,shortProgramme*showRate(clock,travelRate)/60);
+}
+
 // Crossings use estate time. Once begun, the bells and rockets move in
 // real seconds, including when the visitor holds the sky at a fixed hour.
 export function estateEvents(clock,bell) {
   const reports=createFireworkSound();
-  let silent=false,previous,seek,stamp,show,age,finished=false;
+  let silent=false,previous,seek,stamp,show,age,programmeRate,duration;
   function update(now,listener,travelRate) {
     const {minutes,day,seeks,speed,running}=clock;
-    const jump=seek!==seeks;
+    const jump=previous==null || seek!==seeks;
     const dt=stamp==null?0:Math.max(0,(now-stamp)/1000);
     stamp=now;
     if(jump) {
       if(seek!=null) {bell.stop(); reports.stop();}
       show=undefined;
-      finished=false;
       seek=seeks;
     }
     // Seeking directly to an event previews it. Scrubbing past the hour
@@ -38,21 +50,30 @@ export function estateEvents(clock,bell) {
     // The clock starts the display. Once launched it can outlive the
     // half-hour (even midnight in fast lapse). A deliberate seek cancels it.
     const elapsed=minutes-showTime;
-    const eligible=day===jozefBirthday && elapsed>=0 && elapsed<showMinutes;
-    if(!eligible) finished=false;
+    const rate=showRate(clock,travelRate);
     const start=show==null;
     if(start) {
-      if(!eligible || finished) return;
-      // A direct visit previews the corresponding point of the programme.
-      age=jump?elapsed/showMinutes*shortProgramme:0;
-    } else age+=dt;
-    const rate=travelRate??speed;
-    const estateLeft=eligible && running && rate>0?(showMinutes-elapsed)*60/Math.max(1,rate):0;
-    const remaining=Math.max(shortProgramme-age,estateLeft);
-    if(remaining<=0) {
+      // Start only on entry, a deliberate seek, or crossing 21:00. A
+      // wider window after changing speed must not replay a finished show.
+      if(!(jump || from<showTime) || !birthdayWindow(clock,travelRate)) return;
+      age=elapsed*60/rate;
+      programmeRate=rate;
+      duration=Math.max(shortProgramme,showMinutes*60/rate);
+    } else {
+      age+=dt;
+      // Holding the sky or a carriage keeps the running score intact.
+      // Only a real change of pace calls for a new estimate of the end.
+      if(running && travelRate!==0 && rate!==programmeRate) {
+        programmeRate=rate;
+        const estateLeft=day===jozefBirthday && elapsed>=0?
+          (showMinutes-elapsed)*60/rate:0;
+        duration=Math.max(shortProgramme,age+estateLeft);
+      }
+    }
+    const remaining=duration-age;
+    if(remaining<=1e-8) {
       reports.stop();
       show=undefined;
-      finished=true;
       return;
     }
     const phase=showDuration-remaining;

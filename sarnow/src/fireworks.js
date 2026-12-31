@@ -4,8 +4,8 @@ import {randomStream,TAU} from './mesh.js';
 // Times are physical seconds. The long programme approaches it without a cut.
 export const showDuration=1800, shortProgramme=60;
 export const fireworkBounds={l:-240,r:254,b:-15,t:300,n:310,f:570};
-const gold=[1,.59,.19],silver=[.84,.93,1],rose=[1,.09,.12],green=[.12,1,.48],
-  violet=[.53,.22,1],amber=[1,.32,.06],blue=[.17,.48,1];
+const gold=[1,.65,.26],silver=[.88,.95,1],rose=[1,.16,.34],green=[.19,.88,.63],
+  violet=[.64,.35,1],amber=[1,.4,.09],blue=[.22,.51,1];
 const palettes=[[gold,amber,silver],[rose,silver,blue],[green,gold,rose],
   [violet,blue,silver],[amber,rose,gold],[blue,gold,green]];
 
@@ -34,7 +34,7 @@ function compose() {
   // Vary spacing, firing direction, scale and colours independently. Leave
   // air after the heavy shells, with quicker runs of low comets between.
   add(0,0,130,gold,'willow');
-  const forms=['peony','palm','ring','willow','diadem','fan','chrysanthemum'];
+  const forms=['peony','palm','brocade','willow','diadem','fan','chrysanthemum'];
   const end=showDuration-shortProgramme;
   for(let t=3.5;t<end-8;) {
     const section=Math.floor(t/47), colours=palettes[(section*5+Math.floor(t/163))%palettes.length];
@@ -49,7 +49,7 @@ function compose() {
       continue;
     }
     if(count>=3 && section%3===1) {
-      add(t+.3,0,168,colours[2],section%2?'orbit':'serpent',gold);
+      add(t+.3,0,168,colours[2],section%2?'willow':'brocade',gold);
     }
     for(let j=0;j<count;j++) {
       const u=count===1?random()-.5:2*j/(count-1)-1;
@@ -63,13 +63,13 @@ function compose() {
   cue(0,0,145,gold,'palm');
   for(const side of [-1,1]) {
     cue(2.6,side*53,102,rose,'peony',gold);
-    cue(5.1,side*79,124,silver,'ring',blue);
+    cue(5.1,side*79,124,silver,'diadem',blue);
     cue(8.4,side*35,92,green,'fan',gold);
   }
   cue(6,0,158,blue,'diadem',silver);
   for(let j=0;j<7;j++) cue(11+j*.49,-84+j*28,75+9*j, j%2?amber:rose,'fan',gold);
   cue(15,0,156,violet,'chrysanthemum',silver);
-  for(let j=0;j<5;j++) cue(18+j*.81,80-j*40,108+34*(j%2),blue,'ring',gold);
+  for(let j=0;j<5;j++) cue(18+j*.81,80-j*40,108+34*(j%2),blue,'brocade',gold);
   cue(23,0,158,gold,'willow');
   for(let j=0;j<3;j++) for(const side of [-1,1])
     cue(26+j*1.7,side*(80-28*j),90+24*j,[green,rose,violet][j],'diadem',silver);
@@ -87,24 +87,24 @@ function compose() {
   for(let j=-3;j<=3;j++) cue(53.25-Math.abs(j)*.22,j*31,168-Math.abs(j)*24,
     j%2?amber:gold,j%2?'palm':'willow',silver);
   // Counterpoint above the lower runs. The paired bouquets open into
-  // separate coloured flowers, followed by a canopy of crossing rings.
+  // separate flowers above the low banks of gold and silver.
   const bouquetAt=(at,...args)=>bouquet(end+at,...args);
   bouquetAt(.78,0,184,rose,silver,7);
   bouquetAt(10.6,0,166,violet,gold);
   bouquetAt(21.8,0,180,blue,silver,8);
   for(const side of [-1,1]) {
-    cue(6.9,side*103,93,gold,'serpent',rose);
-    cue(15.9,side*88,135,green,'orbit',silver);
+    cue(6.9,side*103,93,gold,'palm',rose);
+    cue(15.9,side*88,135,blue,'brocade',silver);
     bouquetAt(28.3,side*72,154,rose,gold,5);
-    cue(33,side*113,118,amber,'serpent',silver);
-    cue(39.4,side*92,128,blue,'orbit',gold);
+    cue(33,side*113,118,amber,'palm',silver);
+    cue(39.4,side*92,128,blue,'diadem',gold);
     bouquetAt(44.7,side*94,161,violet,silver);
-    cue(48.4,side*117,128,rose,'serpent',gold);
+    cue(48.4,side*117,128,rose,'chrysanthemum',gold);
     cue(52.1,side*128,98,gold,'chrysanthemum',silver);
   }
-  cue(19,0,181,rose,'orbit',silver);
+  cue(19,0,181,rose,'willow',silver);
   bouquetAt(36.5,0,184,green,silver,8);
-  cue(46.5,0,187,silver,'orbit',gold);
+  cue(46.5,0,187,silver,'brocade',gold);
   bouquetAt(49.25,0,182,rose,gold,9);
   bouquetAt(52.65,0,202,gold,silver,10);
   // The last silver ribbon opens under the falling gold.
@@ -118,36 +118,35 @@ const cache=new Map();
 function particles(shell) {
   if(cache.has(shell)) return cache.get(shell);
   const {seed,shape,colour,accent,h,willow}=shell, random=randomStream(seed), stars=[];
-  const spin=random()*TAU, tilt=.2+random()*.63;
-  const count=shape==='rosette'?32:shape==='orbit'?132:shape==='fan'?44:shape==='palm'?54:shape==='willow'?108:78;
+  const spin=random()*TAU;
+  const count=shape==='rosette'?32:shape==='fan'?44:shape==='palm'?54:shape==='willow'?108:78;
   for(let i=0;i<count;i++) {
-    const core=shape==='diadem' && i%3===0;
+    // The inner petals of a brocade stay alight beneath the falling crown.
+    const brocade=shape==='brocade';
+    const core=(shape==='diadem'||brocade) && i%3===0;
     let angle=i*2.4+random()*.12, vertical=2*(i+random())/count-1;
     const speed=(.25*h+11)*(core?.46:shape==='chrysanthemum'?.69+random()*.44:.92+random()*.15);
-    let r=Math.sqrt(1-vertical*vertical),dx=r*Math.cos(angle),dz=r*Math.sin(angle);
-    if(shape==='orbit') {
-      const plane=i%3-1;
-      angle=TAU*Math.floor(i/3)/44+spin;
-      const c=Math.cos(angle),v=Math.sin(angle)*.39;
-      dx=c*Math.cos(plane*1.04)-v*Math.sin(plane*1.04);
-      vertical=c*Math.sin(plane*1.04)+v*Math.cos(plane*1.04);
-      dz=Math.sin(angle)*.92;
-    } else if(shape==='ring') {
-      angle=spin+TAU*i/count;
-      dx=Math.cos(angle)*Math.cos(tilt);dz=Math.cos(angle)*Math.sin(tilt);vertical=Math.sin(angle);
+    const r=Math.sqrt(1-vertical*vertical);
+    let dx=r*Math.cos(angle),dz=r*Math.sin(angle);
+    if(brocade && !core) {
+      angle=spin+TAU*(i%13)/13+random()*.085;
+      vertical=.83*vertical+.22;
+      dx=r*Math.cos(angle);dz=r*Math.sin(angle);
     } else if(shape==='fan') {
-      angle=(i%11-5)*.245+random()*.05;
-      dx=Math.sin(angle);vertical=Math.cos(angle);dz=random()*.24-.12;
+      // Split the fan into eleven narrow sheaves of different lengths.
+      angle=(i%11-5)*.214+random()*.035;
+      const spread=.53+.16*Math.floor(i/11);
+      dx=spread*Math.sin(angle);vertical=spread*Math.cos(angle);dz=random()*.24-.12;
     } else if(shape==='palm') {
       angle=spin+TAU*(i%9)/9+random()*.09;
       dx=Math.cos(angle);dz=Math.sin(angle);vertical=.13+random()*.54;
     }
     const velocity=shape==='rosette'?speed*.36:speed;
     stars.push({dx:velocity*dx,dy:velocity*vertical,dz:velocity*dz,
-      life:(shape==='rosette'?1.42:willow?3.52:shape==='fan'?1.44:2.16)*(.78+.31*random()),
-      phase:TAU*random(),tint:shape==='orbit'?(i%3===0?accent:i%3===1?colour:gold):core || (shape!=='diadem' && i%9===0)?accent:colour});
+      life:(shape==='rosette'?1.42:willow?3.52:brocade?2.65:shape==='fan'?1.44:2.16)*(.78+.31*random()),
+      phase:TAU*random(),tint:core || (shape!=='diadem' && i%9===0)?accent:colour});
   }
-  if(cache.size>=32) cache.delete(cache.keys().next().value);
+  if(cache.size>=64) cache.delete(cache.keys().next().value);
   cache.set(shell,stars);
   return stars;
 }
@@ -202,7 +201,8 @@ export function flashStrength(f,x,y,z,nx,ny,nz) {
 
 export function fireworkFrame(time,still,rate=30) {
   if(!Number.isFinite(time) || time<0 || time>=showDuration) return null;
-  return still?showDuration-4.1:Math.floor(time*rate)/rate;
+  const fps=still?Math.min(rate,8):rate;
+  return Math.floor(time*fps)/fps;
 }
 
 // Nine floating positions on open water. Sample ballistic sprays directly
@@ -237,7 +237,30 @@ function fountains(time,emit) {
   }
 }
 
-function sparks(time,emit) {
+// Reduced motion. Seven slow, overlapping crowns open and fade without a
+// launch, a flash or a glitter pulse. A fresh visit always has stars in view.
+function quietCrowns(time,emit) {
+  for(let k=-3;k<=3;k++) {
+    const shell=quietShells[k+3];
+    const phase=(time/16+(k+3)*.38)%1;
+    const glow=Math.sin(Math.PI*phase)**2;
+    const a=.48+phase*1.65;
+    for(let j=0;j<4;j++) {
+      const age=a-j*.065, d=(1-Math.exp(-.79*age))/.79;
+      const y=shell.h+4*d-9.81*(age-d)/.79;
+      for(const s of particles(shell)) {
+        emit(7+k*43+s.dx*d,y+s.dy*d,440+s.dz*d,j?1.4:2,
+          j?gold:s.tint,glow*(j?.45*(1-j/4):1.12));
+      }
+    }
+  }
+}
+const quietShells=[rose,gold,blue,silver,violet,gold,rose].map((colour,i)=>({
+  seed:1800+i,shape:'brocade',colour,accent:gold,h:179-29*Math.abs(i-3)
+}));
+
+function sparks(time,emit,still) {
+  if(still) return quietCrowns(time,emit);
   fountains(time,emit);
   const list=fireworkShells();
   for(let i=firstBurst(time-4.5);i<list.length && list[i].burst<=time+3;i++) {
@@ -260,9 +283,9 @@ function sparks(time,emit) {
     if(t<.38) emit(x,h,z,(parent?4:9)+46*t,accent,.62*(1-t/.38)**2);
     // Drag exhausts the outward impulse. Gravity and a light crosswind
     // continue to carry the cooling embers after the coloured stars fade.
-    const count=willow?8:shape==='serpent'||shape==='chrysanthemum'?6:3;
+    const count=willow?8:shape==='chrysanthemum'?6:shape==='brocade'?5:3;
     for(let j=0;j<count;j++) {
-      const a=t-j*(willow ? .058 : .032);
+      const a=t-j*(willow ? .058 : shape==='brocade' ? .049 : .032);
       if(a<0) break;
       const d=(1-Math.exp(-.79*a))/.79,fall=9.81*(a-d)/.79;
       const y=h+4*d-fall,drift=2.3*(a-d);
@@ -270,12 +293,10 @@ function sparks(time,emit) {
         if(a>=s.life) continue;
         const fade=Math.sqrt(1-a/s.life);
         const glow=(j===0?1.53:.62*(1-j/count))*fade*(.86+.14*Math.sin(a*14+s.phase));
-        const curl=shape==='serpent'?Math.min(5,6*a):0;
-        const twist=s.phase+8*a;
         const glitter=willow && fade<.67 ? .32+1.15*Math.max(0,Math.sin(19*a+s.phase))**4 : 1;
-        emit(x+s.dx*d+drift+(curl?curl*Math.cos(twist):0),y+s.dy*d+(curl?curl*Math.sin(twist):0),
+        emit(x+s.dx*d+drift,y+s.dy*d,
           z+s.dz*d,j===0?1.88:1.32,
-          j && willow?gold:shape==='chrysanthemum' && fade<.48?accent:s.tint,
+          j && (willow || shape==='brocade')?gold:shape==='chrysanthemum' && fade<.48?accent:s.tint,
           glow*glitter*(shape==='diadem' && fade<.68?.6+.4*Math.sin(32*a+s.phase):1));
       }
     }
@@ -323,16 +344,17 @@ export function fireworkRenderer(gl,program,commands) {
     gl.vertexAttribPointer(i,4-i,gl.FLOAT,false,28,16*i);
     gl.vertexAttribDivisor(i,1);
   }
-  let previous,n;
+  let previous,previousStill,n;
   function emit(x,y,z,size,c,k) {
     data[n++]=x;data[n++]=y;data[n++]=z;data[n++]=size;
     data[n++]=c[0]*k;data[n++]=c[1]*k;data[n++]=c[2]*k;
   }
-  return (time,set,width,height)=>{
+  return (time,set,width,height,still=false)=>{
     gl.bindVertexArray(vao);
-    if(previous!==time) {
+    if(previous!==time || previousStill!==still) {
       n=0;
-      sparks(time,emit);
+      sparks(time,emit,still);
+      previousStill=still;
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       if(n) gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n);
       previous=time;
@@ -349,7 +371,7 @@ export function fireworkRenderer(gl,program,commands) {
   };
 }
 
-export function softwareFireworks(time,project,p,pixels,depth,w,h,focal) {
+export function softwareFireworks(time,project,p,pixels,depth,w,h,focal,still=false) {
   sparks(time,(x,y,z,size,c,k)=>{
     project(0,x,y,z);
     const d=p[2];
@@ -369,5 +391,5 @@ export function softwareFireworks(time,project,p,pixels,depth,w,h,focal) {
           Math.min(255,((b>>8)&255)+c[1]*f)<<8|Math.min(255,((b>>16)&255)+c[2]*f)<<16;
       }
     }
-  });
+  },still);
 }
