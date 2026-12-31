@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {ponds,pondOutline} from '../src/ponds.js';
-import {pondMesh,pondPass} from '../src/pondRender.js';
+import {longProfile,longIndex,spill,section} from '../src/longPond.js';
+import {pondMesh,pondPass,longSurface} from '../src/pondRender.js';
 
 // Area equality catches an ear that cuts across the concave shoreline.
 for(const [i,p] of ponds.entries()) {
@@ -37,3 +38,34 @@ for(let j=0;j<100;j++) pass(()=>true,()=>{draws++;});
 assert.equal(uploads,ponds.length);
 assert.equal(draws,100*ponds.length);
 console.log('Pond meshes, 101 stages per pond, coverage and caching passed.');
+
+// The near water pass replaces exactly one sheet. Reuse the cached
+// distant mesh on departure and leave all seven other ponds intact.
+assert.equal(longSurface(1860,56,-371,()=>true),spill);
+assert.equal(longSurface(1860,56,-371,()=>false),0);
+assert.equal(longSurface(1860,spill,-371,()=>true),0);
+assert.equal(longSurface(0,56,430,()=>true),0);
+const near=[];
+const water=pondPass(mesh=>mesh);
+water(()=>true,m=>near.push(m),spill);
+assert.equal(near.length,ponds.length-1);
+const all=[];
+water(()=>true,m=>all.push(m));
+assert.equal(all.length,ponds.length);
+assert(!near.includes(all[longIndex]));
+
+// Reconstruct the shader samples between texels, including the neck
+// and the contracting ends. Both banks should agree to within 4 mm.
+const profile=longProfile();
+for(let x=1760;x<=2060;x+=.25) {
+  const i=Math.min(299,Math.floor(x-1760)),f=x-1760-i;
+  const sample=k=>profile[k]+profile[k+1]/256;
+  const read=k=>sample(i*4+k)*(1-f)+sample(i*4+k+4)*f;
+  const u=(x-1940)/150,s=2*u/(1+Math.sqrt(1-.8*u));
+  for(const drop of [0,.42,.96,1.48]) {
+    const level=1-drop/ponds[longIndex].depth,[z,width]=section(x,level);
+    const half=read(2)*Math.sqrt(Math.max(0,level-s*s));
+    assert(Math.abs(read(0)-480-z)+Math.abs(half-width)<.004);
+  }
+}
+console.log('Long Pond mirror selection and seasonal shoreline passed.');

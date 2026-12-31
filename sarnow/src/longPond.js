@@ -20,6 +20,17 @@ const profiles=Array.from({length:301},(_,i)=>{
   return [-371+32*t+15*Math.sin(4.7*t)+(left+right)/2,
     28+4*Math.sin(8*t+2.4)+1.3*Math.cos(17*t)-21.4*Math.exp(-(((t-.05)/.113)**2))+(right-left)/2];
 });
+// One texel per surveyed metre. Store centre and half-width in fixed
+// point so the shader can interpolate the same two profiles
+// as the terrain, including on devices without float texture filtering.
+export function longProfile() {
+  const bytes=new Uint8Array(4*profiles.length);
+  profiles.forEach(([z,w],i)=>{
+    const c=Math.round((z+480)*256),r=Math.round(w*256);
+    bytes.set([c>>8,c&255,r>>8,r&255],4*i);
+  });
+  return bytes;
+}
 function profile(x,k) {
   const t=Math.max(0,Math.min(300,x-1760)),i=Math.min(299,Math.floor(t));
   return profiles[i][k]+(t-i)*(profiles[i+1][k]-profiles[i][k]);

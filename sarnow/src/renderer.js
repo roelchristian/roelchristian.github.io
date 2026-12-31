@@ -2,7 +2,8 @@ import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
 import {surveyHeight} from './airVisibility.js';
-import {pondPass} from './pondRender.js';
+import {pondPass,longSurface,pondDepth} from './pondRender.js';
+import {longProfile,spill} from './longPond.js';
 import {pondRevision} from './pondClimate.js';
 import {Z as ZStation} from './stationPlan.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
@@ -131,7 +132,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','pondProfile'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -362,6 +363,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.texParameteri(T,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  const profile=longProfile();
+  texture(21,profile.length/4,1,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,profile);
+  gl.texParameteri(T,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   const grain=new Uint8Array(4*256*256);
   aggregate(grain);
   for(let i=0;i<65536;i++) {
@@ -923,7 +927,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       outdoors(camera.inPalace?lakeBounds:{l:-560,r:560,t:0,b:0,n:128,f:900}));
     const distantWater=lakeVisible && y>55 ? smoothStep(55,100,y)*smoothStep(300,505,Math.hypot(
       Math.max(0,x-lakeBounds.r,lakeBounds.l-x),Math.max(0,z-lakeBounds.f,lakeBounds.n-z))) : 0;
-    const mirrorLake=lakeVisible && distantWater<1;
+    // The two waters share a single reflection target. At Staw Długi
+    // any glimpse of the Great Lake is well beyond its reflection range.
+    const pondY=longSurface(x,outsideY,z,outdoors);
+    const waterVisible=lakeVisible || pondY>0;
+    const mirrorLake=pondY>0 || (lakeVisible && distantWater<1);
     if(mirrorLake && targetSizes(level,scale,classic,lightweight,maxTexture).width!==w) targets(level,scale,true);
     const display=fireworkFrame(camera.fireworks,still);
     // A shell behind the viewer can still light the shore in front.
@@ -942,7 +950,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     function pass(reflect) {
       if(meter?.enabled) meter.pass?.(reflect?'lake':'view');
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
-      const eye=flip([x,outsideY,z]), f=flip(forward),u=flip(up);
+      const eye=[x,reflect?2*pondY-outsideY:outsideY,z], f=flip(forward),u=flip(up);
       const seen=reflect?viewTest(eye,f,right,u,fx,fy):interiorView(camera,inView);
       gl.bindFramebuffer(FB,reflect?mirror:null);
       gl.viewport(0,0,reflect?w:width,reflect?h:height);
@@ -1091,6 +1099,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
+      gl.uniform1f(land.u.mirrorLevel,pondY);
       if(roomId==='mill') {
         gl.uniform4f(land.u.interior,mill[0],millBase,mill[1],10);
         drawRoom(localRoom(mill,buildMillRooms),seen);
@@ -1164,7 +1173,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens)):landscape;
         for(const b of blocks) drawVisible(b,visibleLand,eye,pixel);
       }
-      if(!reflect) drawPonds(landscape,draw);
+      if(!reflect) drawPonds(landscape,draw,pondY);
       function visible(p,radius) {
         if(camera.inPalace) return landscape({
           l:p.x-radius,r:p.x+radius,n:p.z-radius,f:p.z+radius,b:p.y-radius,t:p.y+radius});
@@ -1224,12 +1233,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         flock??=birdRenderer(gl,program,commands,birds);
         flock.draw(set,reflect,seconds);
       }
-      const sky=reflect || !lakeVisible?drySky:waterSky;
+      const sky=reflect || !waterVisible?drySky:waterSky;
       set(sky);
       if(!reflect) {
         const b=camera.boat,trail=trackSkiff(b,seconds,still);
-        if(lakeVisible) {
-          gl.uniform1i(sky.u.washActive,trail.active);
+        if(waterVisible) {
+          gl.uniform2f(sky.u.pondPlane,pondY,pondY?(spill-pondY)/pondDepth:0);
+          gl.uniform1i(sky.u.washActive,!pondY && trail.active);
           if(trail.active) {
             gl.uniform4f(sky.u.rowing,b.x,b.z,Math.sin(b.yaw)*b.speed,-Math.cos(b.yaw)*b.speed);
             gl.uniform4fv(sky.u['stern[0]'],trail.points);
@@ -1239,7 +1249,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       gl.uniform1f(sky.u.clock,seconds);
       gl.uniform1f(sky.u.ice,report.ice);
-      if(!reflect && lakeVisible) gl.uniform1f(sky.u.distantWater,distantWater);
+      if(!reflect && waterVisible) gl.uniform1f(sky.u.distantWater,pondY?0:distantWater);
       if(!reflect && mirrorLake) {
         gl.uniform3fv(sky.u.mirrorRight,reflectedView.right);
         gl.uniform3fv(sky.u.mirrorUp,reflectedView.up);
@@ -1248,7 +1258,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.bindVertexArray(null);
       // The depth-tested lake plane admits the submerged ground and the
       // actual feet of stones and reeds. Keep the sky and winter ice opaque.
-      const shallows=!reflect && lakeVisible && y<54;
+      const shallows=!reflect && waterVisible && outsideY-pondY<54;
       if(shallows) {
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -1257,7 +1267,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(shallows) gl.disable(gl.BLEND);
       if(outdoors && Math.abs(f[1])<1/Math.hypot(1,fy)+.16)
         drawRidges(set,ridgeVisibility(y,report),mountainWeather(report),travel);
-      if(!reflect && mirrorLake && birds.swimmers) flock.wake(set,reflectedView,seconds);
+      if(!reflect && mirrorLake && !pondY && birds.swimmers) flock.wake(set,reflectedView,seconds);
       if(!reflect && fires) {
         set(plume);
         gl.uniform4fv(plume.u['fires[0]'],smoke.data);
@@ -1338,10 +1348,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       mirrorDue=false;
     } else if(relight || key!==last || mirrorDue ||
               (!reflectedView || birdDue && birds.swimmers && now-reflectedView.time>=167)) {
-      const force=relight && !running || reflectedView?.day!==day || !last;
+      const force=reflectedView?.plane!==pondY || relight && !running || reflectedView?.day!==day || !last;
       if(refreshMirror(reflectedView,now,position,forward,fx,fy,force)) {
         pass(true);
-        reflectedView={time:now,eye:position,forward,right,up,fx,fy,day};
+        reflectedView={plane:pondY,time:now,eye:position,forward,right,up,fx,fy,day};
         mirrored=true;
         mirrorDue=false;
       } else mirrorDue=true;

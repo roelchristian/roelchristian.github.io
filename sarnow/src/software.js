@@ -3,7 +3,8 @@ import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
 import {surveyHeight,softwareHorizon} from './airVisibility.js';
-import {pondPass} from './pondRender.js';
+import {pondPass,longSurface,pondDepth} from './pondRender.js';
+import {longRadius,spill} from './longPond.js';
 import {pondRevision} from './pondClimate.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
 import {feastScenes} from './feastScenes.js';
@@ -427,6 +428,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const halfX=w/(2*focal),halfY=h/(2*focal);
     const side=Math.min(w,h);
     const seen=viewTest([x,worldY,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
+    const pondY=longSurface(x,y,z,!enclosed && seen);
+    const waterFraction=1-(spill-pondY)/pondDepth;
     const approach=!agl && !enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace?palaceWindows(camera,seen):threshold?seen:null;
@@ -840,7 +843,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       // Service thresholds share the exterior calendar with the palace windows.
       const outsideDoor=!!enclosed && !!threshold;
       drawLand(camera.inSee,outsideDoor);
-      drawPonds(seen,draw);
+      drawPonds(seen,draw,pondY);
       drawRoses(x,z,box=>seen(box) && !hidden(box),outsideDoor?
         (mesh,matrix)=>draw(mesh,matrix,false,true):draw);
       if(camera.inSee) for(const level of [upperHouse,northCellar]) draw(room(level,level.build));
@@ -939,23 +942,32 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
       for(let col=0;col<w;col++,i++) {
         const inv=depth[i],u=(col-(w-1)*.5)/focal;
-        if((!enclosed || throughWindow) && dy<0 && y>0 && -dy>y*inv) {
-          const wx=x-(sy*d+cy*u)*y/dy,wz=z-(-cy*d+sy*u)*y/dy;
-          if(Math.abs(wx)<=560 && wz>=128 && wz<=900 &&
-             !(wx< -381 && wz<190 || wx< -495 && wz<215)) {
+        if((!enclosed || throughWindow) && dy<0 && y>0 && -dy>(y-pondY)*inv) {
+          // Test the raised sheet first. On a miss the same ray can still
+          // meet the Great Lake in the distance. Keep the underlying pixel
+          // for shingle, reeds and the submerged feet of the landing.
+          const dx=sy*d+cy*u,dz=-cy*d+sy*u;
+          let riseY=y-pondY,wx=x-dx*riseY/dy,wz=z-dz*riseY/dy;
+          const local=pondY>0 && wx>=1760 && wx<=2060 && wz>=-430 && wz<=-308 &&
+            longRadius(wx,wz)**2<waterFraction;
+          if(pondY && !local) {
+            riseY=y; wx=x-dx*y/dy; wz=z-dz*y/dy;
+          }
+          if(local || (-dy>y*inv && Math.abs(wx)<=560 && wz>=128 && wz<=900 &&
+             !(wx< -381 && wz<190 || wx< -495 && wz<215))) {
             const bottom=pixels[i];
             pixels[i]=water;
-            if(ice>=.99 && -dy*95>y) {
+            if(ice>=.99 && -dy*95>riseY) {
               // Fixed in world space so the surface stays still under wind.
               const grain=Math.sin(wx*.37+wz*.21)+.54*Math.sin(wz*.69-wx*.23);
               const vein=Math.max(0,1-25*Math.abs(grain-.13));
-              const light=(grain*13+vein*28)*(1+y/(dy*95));
+              const light=(grain*13+vein*28)*(1+riseY/(dy*95));
               pixels[i]=rgb((185+light)*ambient[0],(197+light)*ambient[1],(205+light)*ambient[2]);
             }
-            if(ice<.99 && -dy*90>y) {
+            if(ice<.99 && -dy*90>riseY) {
               visibleWater=true;
-              const drops=rain>.015 && -dy*18>y ? dropLight(wx,wz,seconds,rain)*smooth(1.5+y/(dy*12)):0;
-              const light=(pondLight(wx,wz,seconds,breeze,travel,rain)+drops)*(1-ice)*(1+y/(dy*90));
+              const drops=rain>.015 && -dy*18>riseY ? dropLight(wx,wz,seconds,rain)*smooth(1.5+riseY/(dy*12)):0;
+              const light=(pondLight(wx,wz,seconds,breeze,travel,rain)*(local?.76:1)+drops)*(1-ice)*(1+riseY/(dy*90));
               pixels[i]=rgb((75+ice*110+light)*ambient[0],(122+ice*75+light)*ambient[1],(141+ice*64+light)*ambient[2]);
             }
             if(exposure>.01 && ice<.95) {
@@ -981,7 +993,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               }
             }
             if(inv>1/32 && ice<.97) {
-              const bed=-y-dy/inv;
+              const bed=-riseY-dy/inv;
               const f=(1-ice)*smooth(1-bed/1.38)*smooth(-dy*2.1)*.69;
               if(f>.001) {
                 const c=pixels[i],earth=!(bottom>>>24);
@@ -992,7 +1004,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
                 pixels[i]=rgb((c&255)*(1-f)+red*f,((c>>8)&255)*(1-f)+green*f,((c>>16)&255)*(1-f)+blue*f);
               }
             }
-            if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,0,wz,0,1,0));
+            if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,local?pondY:0,wz,0,1,0));
             continue;
           }
         }

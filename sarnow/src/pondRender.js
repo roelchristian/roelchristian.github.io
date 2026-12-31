@@ -2,6 +2,7 @@
 // find the bank even on a coarser patch of surrounding ground.
 import {localMesh,surface,tri} from './mesh.js';
 import {ponds,pondOutline} from './ponds.js';
+import {longIndex,spill} from './longPond.js';
 import {pondDrop} from './pondClimate.js';
 
 const colours=[0x305752,0x506955,0x506953,0x68684a,0x254644,0x636c50,0x4d5740,0x284c48];
@@ -37,6 +38,14 @@ export function pondMesh(i,drop) {
 
 // Both renderers retain only the latest visible stage of each pond. The
 // broad-phase test is independent of the changing shoreline and water level.
+export const pondDepth=ponds[longIndex].depth;
+const longBounds={l:1760,r:2060,n:-430,f:-308,b:spill-pondDepth,t:spill};
+// Only replace the distant mesh when the water plane can actually be seen.
+export function longSurface(x,y,z,seen) {
+  const level=spill-pondDrop(longIndex);
+  return seen && y>level && y<level+175 && x>1530 && x<2290 &&
+    z> -660 && z< -78 && seen(longBounds) ? level : 0;
+}
 export function pondPass(prepare,release) {
   const cache=ponds.map(({x,z,level,depth},i)=>{
     const box={l:x,r:x,n:z,f:z,b:level-depth,t:level};
@@ -46,8 +55,9 @@ export function pondPass(prepare,release) {
     }
     return {box};
   });
-  return (seen,draw)=>{
+  return (seen,draw,localWater=0)=>{
     for(let i=0;i<cache.length;i++) {
+      if(localWater && i===longIndex) continue;
       const item=cache[i];
       if(!seen(item.box)) continue;
       const drop=pondDrop(i);

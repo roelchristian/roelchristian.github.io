@@ -1131,6 +1131,7 @@ out vec4 color;
 uniform vec4 interior;
 ${roomSunGLSL}
 ${cellarGLSL}
+uniform float mirrorLevel;
 uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy,weather;
@@ -1141,7 +1142,7 @@ ${surfaceWeather}
 ${closeFinish}
 uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
-  if(mirrored && pos.y<0.) discard;
+  if(mirrored && pos.y<mirrorLevel) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   if(pigment.a==254.) {color=vec4(1.,.77+.09*sin(clock*11.+pos.y*34.),.29,1.);return;}
@@ -1288,6 +1289,7 @@ uniform mat4 model;
 in float room;
 out vec4 color;
 uniform highp sampler2DShadow shade;
+uniform float mirrorLevel;
 uniform bool mirrored;
 uniform sampler2D woodFloor,lanes,canopy,weather,walks,parcels,tracks;
 ${wearGLSL}
@@ -1295,7 +1297,7 @@ ${roadFinish}
 ${surfaceWeather}
 ${closeFinish}
 void main(){
-  if(mirrored && pos.y<0.) discard;
+  if(mirrored && pos.y<mirrorLevel) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<43.1 && pos.z> -47. && pos.z<3.6) discard;
   if(pigment.a==254.) {color=vec4(1.,.77+.09*sin(clock*11.+pos.y*34.),.29,1.);return;}
@@ -2390,6 +2392,22 @@ export const screenFragment=frame+lakeMistGLSL+rainGLSL+`
 in vec2 screen;
 out vec4 color;
 uniform sampler2D reflected;
+uniform highp sampler2D pondProfile;
+uniform vec2 pondPlane;
+// Invert the same warped longitudinal coordinate used by longRadius.
+// Return metres of water to the margin, or a negative value on dry land.
+float pondBank(vec2 q) {
+  if(q.x<1760. || q.x>2060. || q.y< -430. || q.y> -308.) return -1.;
+  float along=q.x-1760.;
+  int i=min(299,int(along));
+  vec4 encoded=mix(texelFetch(pondProfile,ivec2(i,0),0),
+                   texelFetch(pondProfile,ivec2(i+1,0),0),along-float(i));
+  vec2 unit=vec2(255.,255./256.);
+  float centre=dot(encoded.rg,unit)-480.,width=dot(encoded.ba,unit);
+  float u=(q.x-1940.)/150.,s=2.*u/(1.+sqrt(1.-.8*u));
+  float v=(q.y-centre)/width;
+  return (1.-pondPlane.y-s*s-v*v)*14.;
+}
 uniform vec3 mirrorRight,mirrorUp,mirrorForward;
 
 uniform int craftLevel;
@@ -2408,9 +2426,17 @@ void main(){
     gl_FragDepth=1.;
     return;
   }
-  float d=-eye.y/ray.y;
+  float d=(pondPlane.x-eye.y)/ray.y;
   vec3 p=eye+d*ray;
-  if(p.z<128. || p.z>900. || abs(p.x)>560. || (p.x< -381. && p.z<190. || p.x< -495. && p.z<215.)){
+  float margin=pondPlane.x>0.?pondBank(p.xz):-1.;
+  bool localPond=margin>=0.;
+  float fade=distantWater;
+  if(pondPlane.x>0. && !localPond) {
+    d=-eye.y/ray.y;
+    p=eye+d*ray;
+    fade=1.;
+  }
+  if(!localPond && (p.z<128. || p.z>900. || abs(p.x)>560. || (p.x< -381. && p.z<190. || p.x< -495. && p.z<215.))){
     color=vec4(lakeMist(atmosphere(ray),ray*6000.),1.);
     gl_FragDepth=1.;
     return;
@@ -2419,9 +2445,9 @@ void main(){
   // The same field that governs the ice also measures the distance
   // to dry land. Clamp the sheet at the mill end to avoid wrapping it.
   vec2 shoreUV=clamp((q-vec2(-400.,200.))/vec2(800.,600.),vec2(.002),vec2(.998));
-  float bank=127.5*textureLod(grain,shoreUV,0.).g;
+  float bank=localPond?margin:127.5*textureLod(grain,shoreUV,0.).g;
   float fetch=smoothstep(.4,26.,bank);
-  float wind=2.21*breeze.z;
+  float wind=(localPond?1.67:2.21)*breeze.z;
   // Advect both wave trains in world space. A change of bearing
   // changes the slope and travel, without rotating the entire lake.
   vec2 down=breeze.xy,across=vec2(-down.y,down.x);
@@ -2451,7 +2477,7 @@ void main(){
   // than a pixel. Preserve the colours of dusk, cloud cover and lake ice.
   vec3 reflection=mix(horizonColour(ray),vec3(.65,.76,.86)*ambientTint,.62+.33*front.x);
   vec3 mirror=reflection;
-  if(distantWater<1.) {
+  if(fade<1.) {
     vec2 uv=.5+.5*lens*vec2(dot(ray,mirrorRight),dot(ray,mirrorUp))/max(.001,dot(ray,mirrorForward));
     vec2 glancing=uv+ripple*vec2(.014,.041);
     vec3 ridge=texture(reflected,glancing).rgb;
@@ -2467,10 +2493,10 @@ void main(){
         ridge=mix(ridge,.5*outer,.32*smoothstep(.28,1.07,wind));
       }
     }
-    reflection=mix(ridge,reflection,distantWater);
-    mirror=mix(texture(reflected,uv).rgb,mirror,distantWater);
+    reflection=mix(ridge,reflection,fade);
+    mirror=mix(texture(reflected,uv).rgb,mirror,fade);
   }
-  ripple*=1.-distantWater;
+  ripple*=1.-fade;
   float shallow=1.-smoothstep(.15,6.2,bank+.74*(gust-.5));
   float sediment=noise(q*.065+.19*gust);
   vec3 depth=mix(vec3(.092,.226,.224),vec3(.175,.344,.304),sediment);
@@ -2515,7 +2541,7 @@ void main(){
   float grazing=sunBand.z*smoothstep(-.011,.012,solar.y);
   float glint=1.31*pow(gleam,218.)+.16*pow(gleam,31.);
   water+=.051*ripple.y*ambientTint+beam*glint*(1.-grazing);
-  if(grazing>.001 && distantWater<1. && dot(ray.xz,solar.xz)>.75) {
+  if(grazing>.001 && fade<1. && dot(ray.xz,solar.xz)>.75) {
     vec3 source=vec3(solar.x,-solar.y-sunBand.x,solar.z);
     vec2 uv=.5+.5*lens*vec2(dot(source,mirrorRight),dot(source,mirrorUp))
                     /max(.001,dot(source,mirrorForward));
@@ -2531,13 +2557,13 @@ void main(){
     float facet=smoothstep(.28,.63,chop-.7*capillary+.68*ripple.y);
     float spark=lane*tail*(.16+1.65*facet);
     vec3 tint=mix(vec3(1.,.73,.39),vec3(1.,.51,.186),sunBand.y);
-    float power=grazing*sunBand.w*(.035+.965*sight)*(1.-distantWater);
+    float power=grazing*sunBand.w*(.035+.965*sight)*(1.-fade);
     water+=power*(beam*.64*glint+tint*spark);
   }
   // Only facets whose normal bisects the directions to the Moon and
   // the observer return its light. A grazing view stretches their image
   // along the lake. At rest the path closes down to the reflected disc.
-  if(moonGlitter>.0001 && distantWater<1.) {
+  if(moonGlitter>.0001 && fade<1.) {
     vec3 halfRay=moonDisc.xyz-ray;
     vec2 slope=halfRay.xz/max(.01,halfRay.y);
     float waves=min(1.,wind*(.39+.31*fetch)+.24*front.y);
@@ -2563,7 +2589,7 @@ void main(){
         }
       }
       vec3 tint=mix(vec3(1.,.73,.52),vec3(.70,.845,1.),smoothstep(.025,.205,moonDisc.y));
-      water+=tint*(trail*moonGlitter*openWater*(1.-distantWater));
+      water+=tint*(trail*moonGlitter*openWater*(1.-fade));
     }
   }
   // Restrict transparency to short downward views. Keep distant banks
