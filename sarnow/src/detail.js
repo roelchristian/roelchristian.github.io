@@ -45,6 +45,15 @@ export function prepareDetail({xyz,bytes,count},indexed=true) {
         order[id]=id;
         weights[id]=importance(xyz,5*j,kind);
         if(weights[id]<Infinity) fine++;
+        // Opposite halves of a panel or a leaf must disappear together.
+        if(id && bytes[j*20-1]===kind) {
+          const a=j*5,b=a-15;
+          if(xyz[a]===xyz[b] && xyz[a+1]===xyz[b+1] && xyz[a+2]===xyz[b+2] &&
+             xyz[a+5]===xyz[b+10] && xyz[a+6]===xyz[b+11] && xyz[a+7]===xyz[b+12]) {
+            if((weights[id]===Infinity)!==(weights[id-1]===Infinity)) fine--;
+            weights[id-1]=weights[id]=Math.max(weights[id-1],weights[id]);
+          }
+        }
       }
     }
     const run={start,end,l,b,n,r,t,f,offset:used,limits:null};
@@ -83,4 +92,64 @@ export function trimCount(run,eye,scale) {
     else hi=mid;
   }
   return 3*lo;
+}
+
+// Exact vertex reuse. Compare all 20 bytes, including normal, room, colour,
+// plant and UV flags. A hash collision can only cost an opportunity to weld.
+// Keep the original draw order as well as the per-run far index stream.
+export function compactGeometry(data,detail) {
+  const {bytes,count}=data;
+  const {indices}=detail;
+  if(count<96) return null;
+  const words=new Uint32Array(bytes.buffer,bytes.byteOffset,count*5);
+  const slots=new Uint32Array(1<<Math.min(15,Math.ceil(Math.log2(count))));
+  const map=new Uint32Array(count);
+  let unique=0;
+  for(let i=0,j=0;i<count;i++,j+=5) {
+    const h=(Math.imul(words[j],47)^Math.imul(words[j+1],73)^Math.imul(words[j+2],101)^words[j+4])>>>0;
+    const k=(h^(h>>>13)^(h>>>21))&(slots.length-1);
+    const id=slots[k]-1,p=id*5;
+    if(id>=0 && words[p]===words[j] && words[p+1]===words[j+1] &&
+      words[p+2]===words[j+2] && words[p+3]===words[j+3] && words[p+4]===words[j+4]) {
+      map[i]=map[id];
+    } else {
+      map[i]=unique++;
+      slots[k]=i+1;
+    }
+  }
+  // WebGL reserves the largest representable index for primitive restart.
+  const Index=unique<=65535?Uint16Array:Uint32Array;
+  const total=count+(indices?.length??0);
+  if(unique*20+total*Index.BYTES_PER_ELEMENT>=count*20+(indices?.byteLength??0)) return null;
+  const output=new Index(total);
+  output.set(map);
+  if(indices) for(let i=0;i<indices.length;i++) output[count+i]=map[indices[i]];
+  // All comparisons have finished. Packing towards the front needs no second buffer.
+  let next=0;
+  for(let i=0;i<count;i++) {
+    if(map[i]!==next) continue;
+    if(i!==next) {
+      const p=5*i,q=5*next;
+      for(let j=0;j<5;j++) words[q+j]=words[p+j];
+    }
+    next++;
+  }
+  return {data:{count:unique,bytes:bytes.subarray(0,unique*20)},indices:output,base:count};
+}
+
+// Contiguous runs retain authored order even when the browser cannot
+// combine submissions. Test whole cells and groups before individual runs.
+export function boundsOf(boxes,start=0,end=boxes.length) {
+  let l=Infinity,b=Infinity,n=Infinity,r=-Infinity,t=-Infinity,f=-Infinity;
+  for(let i=start;i<end;i++) {
+    const s=boxes[i];
+    l=Math.min(l,s.l);b=Math.min(b,s.b);n=Math.min(n,s.n);
+    r=Math.max(r,s.r);t=Math.max(t,s.t);f=Math.max(f,s.f);
+  }
+  return {l,b,n,r,t,f,start,end};
+}
+export function buildHierarchy(runs) {
+  const groups=[];
+  for(let i=0;i<runs.length;i+=8) groups.push(boundsOf(runs,i,Math.min(runs.length,i+8)));
+  return {groups,bounds:boundsOf(groups)};
 }

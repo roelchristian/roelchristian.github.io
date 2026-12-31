@@ -1,0 +1,180 @@
+// Fit small hardware to the same survey and hinges as the base joinery.
+// Locations remain in world metres until the palace shader applies its lift.
+import {quad,tri,ring,surface,TAU,localMesh} from './mesh.js';
+import {sash,projection,innerSetback} from './palaceSash.js';
+import {palaceFloor} from './palaceThresholds.js';
+import {storey} from './palaceStairs.js';
+import {firstPlan} from './palaceFirst.js';
+import {groundPlan} from './palacePlan.js';
+import {indoorRanges} from './indoorMesh.js';
+import {readingTables} from './library.js';
+
+const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]}, signs=[-1,1];
+const umber=0x755734, brass=0xb38d54, light=0xe3c992;
+function screw(p,u,y,t,r,slope) {
+  const at=(a,k,h)=>p(u+r*k*Math.cos(a),y+r*k*Math.sin(a),t+h);
+  for(let i=0;i<8;i++) {
+    const a=i*TAU/8,b=a+TAU/8;
+    quad(at(a,1,0),at(b,1,0),at(b,.73,.002),at(a,.73,.002),i<4?light:umber);
+    tri(at(a,.73,.002),at(b,.73,.002),p(u,y,t+.002),brass);
+  }
+  const slot=(x,z)=>p(u+r*(x*Math.cos(slope)-z*Math.sin(slope)),
+    y+r*(x*Math.sin(slope)+z*Math.cos(slope)),t+.0027);
+  quad(slot(-.72,-.1),slot(.72,-.1),slot(.72,.1),slot(-.72,.1),0x4d371e);
+}
+function casement(site,upper,max) {
+  const [e,s,side,w]=site, [a,b]=inward[side],{sill,jamb,rows,rise}=sash(site,upper);
+  const setback=innerSetback-projection(e,s,side)-.09;
+  const p=(u,y,t)=>[s+a*u+b*(setback+t),palaceFloor+(upper?storey:0)+y,-11-e+b*u-a*(setback+t)];
+  const latch=sill+Math.min(1.04,(jamb-sill)*.47);
+  surface(69,3);
+  for(const sign of signs) {
+    screw(p,.009,latch+sign*.068,.168,.008,sign*1.33);
+    for(const y of [sill+.19,jamb-.29]) {
+      const x=sign*(w/2-.047);
+      const turn=(h,r,k,q,c)=>ring(...p(x,y+h,.151),r,k,q,c,max?12:7);
+      turn(-.006,.009,.112,.009,brass);
+      for(const h of [0,.046,.096]) turn(h,.012,.006,.012,umber);
+      turn(.106,.012,.011,.004,light);
+      if(max) {
+        turn(.117,.004,.009,.008,brass);
+        turn(.126,.008,.007,.001,light);
+      }
+    }
+    // Ovolo strips return along the meeting stile.
+    surface(113,3);
+    for(const u of [.043,w/2-.065]) {
+      const x=u*sign,dx=(u===.043?1:-1)*sign;
+      quad(p(x,sill+.067,.133),p(x,jamb-.067,.133),p(x+.012*dx,jamb-.067,.106),p(x+.012*dx,sill+.067,.106),0xd7c59f);
+    }
+    for(let i=1;i<rows;i++) {
+      const y=sill+(jamb-sill)*i/rows;
+      for(const k of signs) {
+        const h=y+(k>0?(i===3&&!rise?.091:.031):0);
+        quad(p(.045*sign,h,.114),p((w/2-.066)*sign,h,.114),
+          p((w/2-.066)*sign,h+.009*k,.098),p(.045*sign,h+.009*k,.098),k>0?0xf1e6c7:0xbaaa8d);
+      }
+    }
+    surface(69,3);
+  }
+  if(max) {
+    for(const h of [sill+.033,jamb-.034]) for(const x of signs)
+      screw(p,x*(w/2-.094),h,.129,.007,h*x*3.);
+    for(const x of [-.097,.021])
+      ring(...p(x,latch-.019,.221),.016,.037,.013,brass,12);
+  }
+}
+
+function table([e,s,w,d],max) {
+  const p=(x,z,y)=>[s+z,palaceFloor+y-(s> -20?.074:0),-11-e-x];
+  surface(69,3);
+  for(const side of signs) {
+    const x=side*(w/2-.145);
+    for(let k=-1;k<=1;k++) {
+      const z=k*(d-.48)/3;
+      const front=(u,y,t)=>p(x+side*(.073+t),z+u,.678+y);
+      // Escutcheons behind the two ends of each swing handle.
+      for(const j of signs) {
+        const at=(a,r,h)=>front(.069*j+.024*r*Math.cos(a),.009+.033*r*Math.sin(a),h);
+        const n=max?18:10;
+        for(let i=0;i<n;i++) {
+          const a=i*TAU/n,b=(i+1)*TAU/n;
+          quad(at(a,1,.001),at(b,1,.001),at(b,.78,.005),at(a,.78,.005),i<n/2?light:umber);
+          tri(at(a,.78,.005),at(b,.78,.005),at(0,0,.005),brass);
+        }
+        if(max) for(const sign of signs)
+          screw(front,.069*j,.009+sign*.019,.005,.004,2*j+k+.5*sign);
+      }
+      // Boxwood line let into each drawer front.
+      surface(61,3);
+      const half=(d-.48)/6-.024;
+      for(const j of signs) {
+        const y=j*.041;
+        quad(front(-half,y,.001),front(half,y,.001),front(half,y+.003,.001),front(-half,y+.003,.001),0xb58a54);
+        quad(front(half*j,-.041,.001),front(half*j,.044,.001),
+          front((half-.003)*j,.044,.001),front((half-.003)*j,-.041,.001),0xb58a54);
+      }
+      surface(69,3);
+    }
+    for(const j of signs) {
+      const z=j*(d/2-.145);
+      for(const y of [.508,.546]) ring(...p(x,z,y),.098,.007,.098,brass,16);
+    }
+  }
+}
+
+function lustre(x,max) {
+  const z=-4.77;
+  surface(69,3);
+  // Cut beads join the outer candle cups to the lower sprays of glass.
+  for(const [n,r,h] of [[12,1.04,3.64],[8,.61,4.22]]) {
+    const drop=(i,t)=>[x+r*Math.sin(TAU*(i+t)/n),palaceFloor+storey+h-.07-.22*Math.sin(Math.PI*t),z-r*Math.cos(TAU*(i+t)/n)];
+    for(let i=0;i<n;i++) for(let j=0;j<6;j++) {
+      const a=drop(i,j/6),b=drop(i,(j+1)/6);
+      const m=a.map((v,k)=>(v+b[k])*.5);
+      const [dx,,dz]=b.map((v,k)=>v-a[k]);
+      const L=Math.hypot(dx,dz),R=.021;
+      const edge=t=>[m[0]+R*dz/L*Math.sin(t),m[1]+R*Math.cos(t),m[2]-R*dx/L*Math.sin(t)];
+      const cuts=max?8:4;
+      for(let k=0;k<cuts;k++) {
+        const u=edge(k*TAU/cuts),v=edge((k+1)*TAU/cuts);
+        tri(a,u,v,k%2?0xacbcbc:0xfcf8e5);
+        tri(b,v,u,k%2?0xe5f4ef:0xafc6cf);
+      }
+      if(max && j%2) ring(...a,.012,.025,.015,light,8);
+    }
+  }
+}
+
+export function craftSites() {
+  const list=[];
+  for(const {windows,upper} of [groundPlan,firstPlan]) for(const site of windows) {
+    const [e,s,side,w]=site,[a,b]=inward[side],offset=innerSetback-projection(e,s,side)+.08;
+    const {sill,jamb}=sash(site,upper),y=palaceFloor+(upper?storey:0);
+    list.push({x:s+b*offset,y:y+(sill+jamb)/2,z:-11-e-a*offset,
+      r:Math.hypot(w/2,(jamb-sill)/2)+.18,build:max=>casement(site,upper,max)});
+  }
+  for(const t of readingTables)
+    list.push({x:t[1],y:palaceFloor+.6,z:-11-t[0],r:2,build:max=>table(t,max)});
+  for(const x of [-5.43,5.43])
+    list.push({x,y:palaceFloor+storey+3.7,z:-4.77,r:1.3,build:max=>lustre(x,max)});
+  return list;
+}
+
+export function roomCraft(gl,upload,draw) {
+  const sites=craftSites(),resident=new Map(),active=[];
+  return (camera,visible)=>{
+    if(!camera.detailed || !camera.inPalace) return;
+    const max=!!camera.max;
+    active.length=0;
+    for(const site of sites) {
+      const {x,y,z,r}=site;
+      const d2=(camera.x-x)**2+(camera.y-y)**2+(camera.z-z)**2;
+      if(d2>(r+(max?15:10))**2 || !visible({l:x-r,r:x+r,n:z-r,f:z+r,b:y-r,t:y+r})) continue;
+      site.d2=d2;
+      active.push(site);
+    }
+    active.sort((a,b)=>a.d2-b.d2);
+    function release(site) {
+      const part=resident.get(site);
+      gl.deleteVertexArray(part.vao);
+      upload.release?.(part.buffer);
+      gl.deleteBuffer(part.buffer);
+      resident.delete(site);
+    }
+    for(let i=0;i<Math.min(max?18:12,active.length);i++) {
+      const site=active[i];
+      let part=resident.get(site);
+      if(!part || part.max!==max) {
+        if(part) release(site);
+        part=localMesh(()=>site.build(max));
+        Object.assign(part,indoorRanges(part.data),{max});
+        upload(part);
+      }
+      resident.delete(site);
+      resident.set(site,part);
+      draw(part,visible);
+    }
+    while(resident.size>32) release(resident.keys().next().value);
+  };
+}

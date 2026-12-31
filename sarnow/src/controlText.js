@@ -1,6 +1,23 @@
 // Interface copy, keyed by the English text after whitespace normalisation.
 // Each pair contains the Polish and German translations, in that order.
 export const controlText={
+  "Rendering path":["Tryb renderowania", "Renderverfahren"],
+  "Auto":["Auto", "Auto"],
+  "Classic":["Klasyczny", "Klassisch"],
+  "Adaptive":["Adaptacyjny", "Adaptiv"],
+  "Changing the renderer reloads the walk. Auto resets the saved choice.":["Zmiana trybu ponownie wczyta spacer. Auto usuwa zapisany wybór.", "Ein Wechsel lädt den Rundgang neu. Auto löscht die gespeicherte Auswahl."],
+  "Max increases resolution, planting and interior detail when performance permits.":["Tryb Maks. zwiększa rozdzielczość i szczegółowość roślin oraz wnętrz w miarę dostępnej mocy.", "Max. erhöht je nach Leistung die Auflösung und die Details von Pflanzen und Innenräumen."],
+  "Rendering benchmark":["Test wydajności", "Leistungstest"],
+  "Nine views in sunshine, snow and heavy rain. Results stay on this device.":["Dziewięć widoków w słońcu, śniegu i ulewie. Wyniki pozostają na urządzeniu.", "Neun Ansichten bei Sonne, Schnee und Starkregen. Die Ergebnisse bleiben auf diesem Gerät."],
+  "Stop":["Zatrzymaj", "Anhalten"],
+  "Geometry":["Geometria", "Geometrie"],
+  "Textures":["Tekstury", "Texturen"],
+  "Shadow":["Cień", "Schatten"],
+  "View":["Widok", "Ansicht"],
+  "Planting":["Rośliny", "Pflanzen"],
+  "Ornament":["Zdobienia", "Verzierung"],
+  "Context losses":["Utraty kontekstu", "Kontextverluste"],
+  "Culled":["Pominięto", "Ausgeblendet"],
   'Sarnów · The village, palace and Great Lake, 1895':['Sarnów · Wieś, pałac i Wielkie Jezioro, 1895','Sarnów · Dorf, Schloss und Großer See, 1895'],
   'Sarnów estate in 1895. Drag to look around and move with W, A, S, D. Use the square brackets to change pace on foot. Press R to mount or dismount, comma for settings and H for controls.':[
     'Majątek Sarnów w 1895 r. Przeciągnij, aby się rozejrzeć. Poruszaj się klawiszami W, A, S, D. Nawiasami kwadratowymi zmienisz tempo marszu. Klawisz R pozwala wsiąść na konia lub z niego zsiąść. Przecinek otwiera ustawienia, a H pokazuje sterowanie.',

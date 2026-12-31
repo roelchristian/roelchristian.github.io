@@ -1,4 +1,5 @@
-import {branchFan,grassFan,rootFlare} from './botany.js';
+import {woodlandCompute,sightPlanes,stemVisible} from './woodCompute.js';
+import {branchFan,grassFan,rootFlare,branch,foldedLeaf} from './botany.js';
 import {treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
@@ -169,8 +170,41 @@ function tree(name,close) {
 
 // A second, small instance stream follows the rider. Use the same
 // rotation and scale as the parent stand, including its trunk lean.
-export function woodlandDetail(name) {
+export function woodlandDetail(name,fine=false) {
   const {base,h,w,r,bark}=trees[name],fir=name==='fir';
+  if(fine) {
+    // The extra boughs occupy the spaces between the coarser crown fans.
+    // Both layers use the same lean, wind response and leaf-fall date.
+    treeWind(name,0,h,()=>{
+      for(let i=0;i<5;i++) {
+        const y=base+.57+i*1.32,a=i*2.4-.15;
+        const root=[fir?0:.38*(y-base)/(h-1-base),y,0];
+        const elbow=step(root,a,r*.24,fir?-.13:.45);
+        const knee=step(elbow,a+.4*cos(i),r*.26,fir?-.17:.13);
+        const tip=step(knee,a-.31,r*.17,fir?.14:name==='hornbeam'?1.21:.48);
+        surface(39);
+        branch([root,elbow,knee,tip],[w*.19,w*.14,w*.09,w*.038],a,bark);
+        for(const side of [-1,1]) {
+          const b=a+side*1.16,p=step(knee,b,.51,.19*side);
+          branch([knee,p],[w*.053,0],b,bark);
+          spray(...p,.93,fir?.43:.88,tint(trees[name].leaf,1+.096*side),b,fir?1.28:.8*side,fir?1:0);
+        }
+        branchFan(name,tip,a,.71);
+      }
+    });
+    // A ring of wood chips and fallen leaves hugs the root collar. Ground
+    // litter uses a permanent material, independent of the active canopy.
+    surface(39);
+    for(let i=0;i<19;i++) {
+      const a=i*2.4+.48*sin(i),d=w+.13+.46*(1+cos(i*1.7));
+      const p=[d*cos(a),.012+.017*sin(i),d*sin(a)];
+      if(i%4===0) {
+        const elbow=step(p,a+1.46,.16,.027);
+        branch([p,elbow,step(elbow,a+1.8,.19,-.049)],[.018,.012,0],a+1.46,bark);
+      } else foldedLeaf(p,a+cos(i*2),.11+.046*sin(i*3.3),fir?.09:.33,-.12,tint(0x886138,.89+.19*cos(i)));
+    }
+    return;
+  }
   treeWind(name,0,h,()=>{
     rootFlare(w,bark);
     surface(39);
@@ -248,6 +282,10 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
   const models=species.map(name=>[true,false].map(close=>model(()=>treeWind(name,0,trees[name].h,()=>tree(name,close)))));
   const far=[false,true].map(fir=>model(()=>distant(fir)));
   const woods=indexWoods(),resident=new Set();
+  let revision=0;
+  const compute=woodlandCompute(invalidate);
+  gl.canvas?.addEventListener?.('webglcontextlost',compute.close,{once:true});
+  const streams=[...models.flat(),...far];
   function plant(p) {
     const stems={beech:[],oak:[],hornbeam:[],fir:[]};
     for(let a=0;a<cells;a++) for(let b=0;b<cells;b++) {
@@ -269,6 +307,8 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
       data.set(stems[name],offset);
       offset+=16*Math.ceil(stems[name].length/16);
     }
+    p.stems=data;
+    revision++;
     p.buffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
     gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
@@ -309,11 +349,11 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
   function refresh(x,z) {
     const a=cell(x),b=cell(z);
     if(a===lastI && b===lastJ) return;
-    lastI=a; lastJ=b;
+    lastI=a; lastJ=b; revision++;
     dirty=false;
     for(const p of resident) if(Math.abs(p.i-a)>17 || Math.abs(p.j-b)>17) {
       gl.deleteBuffer(p.buffer);
-      p.counts=p.buffer=null;
+      p.counts=p.buffer=p.stems=null;
       resident.delete(p);
     }
     patches=[];
@@ -359,7 +399,62 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
     }
   }
 
-  return (x,z,visible)=>{
+  // Compact all patches into ten reusable instance streams. The stem order,
+  // tilt and staggered silhouette changes are identical to the static path.
+  // A whole forest can now be issued in at most ten calls per eye.
+  function emit(model,data,start,n,stride,planes,mask,offset) {
+    if(!n) return;
+    const required=(model.used+n)*4;
+    if(!model.list || model.list.length<required) {
+      const next=new Float32Array(2**Math.ceil(Math.log2(Math.max(4096,required))));
+      if(model.list) next.set(model.list);
+      model.list=next;
+    }
+    const list=model.list;
+    let k=model.used*4;
+    for(let i=start;i<start+n*stride;i+=stride) {
+      const j=i*4;
+      if(planes && (offset!==undefined ? !mask[offset+i] : !stemVisible(planes,data,j))) continue;
+      list[k++]=data[j]; list[k++]=data[j+1]; list[k++]=data[j+2]; list[k++]=data[j+3];
+    }
+    model.used=k/4;
+  }
+  function collect(p,d,planes,cache) {
+    const close=fraction(d,180,280),full=fraction(d,520,720);
+    const data=p.stems,base=cache?.offsets.get(p);
+    if(!full) {
+      const f=fraction(d,1340,1520);
+      emit(far[0],data,0,Math.round(p.broad*f),4);
+      emit(far[1],data,p.broad*4,Math.round(Math.ceil(p.counts[3]/4)*f),4);
+      return;
+    }
+    let offset=0;
+    for(let k=0;k<4;k++) {
+      const n=p.counts[k],near=Math.round(n*close),medium=Math.round(n*full);
+      const first=Math.ceil(medium/4),end=Math.ceil(n/4);
+      emit(models[k][0],data,offset,near,1,planes,cache?.mask,base);
+      emit(models[k][1],data,offset+near,medium-near,1,planes,cache?.mask,base);
+      emit(far[+(k===3)],data,offset+4*first,end-first,4);
+      offset+=4*end;
+    }
+  }
+  let previous,previousRevision=-1;
+  function flush(update) {
+    for(const m of streams) {
+      if(!m.used) continue;
+      m.stream??=gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,m.stream);
+      if(update) {
+        if(m.allocated!==m.list.byteLength) {
+          m.allocated=m.list.byteLength;
+          gl.bufferData(gl.ARRAY_BUFFER,m.allocated,gl.DYNAMIC_DRAW);
+        }
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,m.list,0,4*m.used);
+      }
+      instances(m,0,m.used);
+    }
+  }
+  function render(x,z,visible,view) {
     if(!visible) {
       // A shadow map is cached. Complete its small local ring immediately,
       // without recentering or evicting the rider's wider working set.
@@ -375,6 +470,15 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
       return;
     }
     refresh(x,z);
+    const planes=view && sightPlanes(view);
+    if(planes) {
+      if(previousRevision===revision && previous && planes.every((v,i)=>v===previous[i])) {
+        flush(false);
+        return;
+      }
+      for(const m of streams) m.used=0;
+    }
+    const cache=planes && compute.classify(planes,patches,revision);
     let changed=false;
     for(const p of patches) {
       const d=Math.hypot(p.x-x,p.z-z);
@@ -382,12 +486,21 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
       if(!p.counts && d<200) plant(p);
       if(!p.counts) {
         if(!p.wanted) { p.wanted=true; changed=true; }
-      } else if(p.buffer) draw(p,d,false);
+      } else if(p.buffer) {
+        if(planes) collect(p,d,planes,cache);
+        else draw(p,d,false);
+      }
     }
     if(changed) {
       queue=queue.slice(cursor).sort((p,q)=>Number(q.wanted)-Number(p.wanted));
       cursor=0;
     }
+    if(planes) {
+      flush(true);
+      previous=planes;
+      previousRevision=revision;
+    }
     schedule();
-  };
+  }
+  return Object.defineProperty(render,'compute',{get:()=>compute.status});
 }

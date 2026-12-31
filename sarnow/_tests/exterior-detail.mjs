@@ -3,7 +3,7 @@ import {buildPalace} from '../src/palace.js';
 import {buildPark} from '../src/park.js';
 import {views,terrain} from '../src/estate.js';
 import {localMesh,batches} from '../src/mesh.js';
-import {collectExteriors,exteriorPass,leafDetail} from '../src/exteriorDetail.js';
+import {collectExteriors,exteriorPass,leafDetail,ornamentBudget} from '../src/exteriorDetail.js';
 import {thresholds} from '../src/palaceThresholds.js';
 import {palacePortals} from '../src/palacePortals.js';
 import {viewTest} from '../src/visibility.js';
@@ -49,15 +49,18 @@ const draw=exteriorPass(cells,gl,b=>{
   b.buffer=b.count*20;
   bytes+=b.buffer;
 },b=>{calls++;tris+=b.count/3;});
-function render(eye,seen) {
+function render(eye,seen,max=false) {
+  const policy=ornamentBudget(max);
   let pending,frames=0;
   do {
     uploads=calls=tris=0;
-    pending=draw(eye,seen);
-    assert.ok(uploads<=2 && calls<=32 && ++frames<20);
+    pending=draw(eye,seen,0,max);
+    assert.equal(draw.bytes,bytes);
+    assert.ok(bytes<=policy.bytes && draw.cells<=policy.resident);
+    assert.ok(uploads<=2 && calls<=policy.visible && ++frames<=1+policy.visible/2);
   } while(pending);
-  assert.equal(draw(eye,seen),false);
-  assert.ok(calls<=64);
+  assert.equal(draw(eye,seen,0,max),false);
+  assert.ok(calls<=2*policy.visible);
   return tris/2;
 }
 for(const {label,x,z,yaw} of views) {
@@ -87,5 +90,12 @@ for(const {label,x,z,yaw} of views) {
 assert.equal(render([0,0,0],()=>false),0);
 for(const c of cells) {
   render([c.l,c.b,c.n],()=>true);
-  assert.ok(bytes<=12*1024*1024);
+  assert.ok(bytes<=24*1024*1024);
 }
+
+assert.equal(ornamentBudget().visible,48);
+assert.equal(ornamentBudget(true).visible,72);
+for(const c of cells.slice(0,80)) render([c.l,c.b,c.n],()=>true,true);
+draw.clear();
+assert.equal(bytes,0);
+assert.equal(draw.cells,0);

@@ -9,7 +9,7 @@ export function parsePreferences(text) {
   try { saved=JSON.parse(text); } catch { return {}; }
   if(!saved || typeof saved!=='object') return {};
   const result={};
-  if(['basic','detailed'].includes(saved.detail)) result.detail=saved.detail;
+  if(['basic','detailed','max'].includes(saved.detail)) result.detail=saved.detail;
   if(['en','pl','de'].includes(saved.language)) result.language=saved.language;
   for(const [name,choices] of Object.entries(climateChoices))
     if(choices.includes(saved[name])) result[name]=saved[name];

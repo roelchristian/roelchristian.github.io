@@ -615,6 +615,7 @@ vec3 poolLight(vec3 p,vec3 view,float shade) {
 // Surface detail is sampled in metres. Keep the masonry in its local
 // courses, with a light-facing lip and a recessed, darker mortar bed.
 const closeFinish=`
+uniform int craftLevel;
 uniform bool detailed;
 vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float light) {
   if(!detailed || d>72.) return c;
@@ -695,6 +696,15 @@ vec3 closeSurface(vec3 c, float id, vec3 p, vec3 N, float d, float road, float l
     float beds=noise(face*vec2(2.1,14.)+.7*wash)-.5;
     patina+=vec3(.058,.074,.098)*beds-vec3(.107,.084,.059)*breakage;
     if(id==16.) patina*=.68;
+  }
+  if(craftLevel>1 && d<18.) {
+    // Limestone contains pale broken inclusions. Sun grazes their
+    // raised lip and the tiny void just beneath it.
+    vec2 chisel=face*vec2(71.,88.)+.6*wash;
+    float hollow=noise(chisel);
+    float raised=noise(chisel+.83*lightDir);
+    float ridge=smoothstep(.61,.93,raised)-smoothstep(.61,.93,hollow);
+    patina+=(1.-smoothstep(4.,18.,d))*(.156*ridge*light-.055*smoothstep(.76,.94,hollow));
   }
   return c+fade*patina;
 }
@@ -934,6 +944,27 @@ void main(){
       vec2 canopyShift=sun.xz*(4./(1600.*max(.42,sun.y)));
       float cover=texture(canopy,atlas).r*edge;
       direct*=1.-texture(canopy,atlas+canopyShift).r*edge*(1.-weight)*(.14+.86*cycle.x);
+      // Continuous ground colour at the base of trees. The shadow
+      // follows the trunk even when the sun falls behind cloud.
+      float rootShade=cover*(.46+.54*cycle.x)*(1.-parcel.a);
+      base*=1.-rootShade*vec3(.172,.125,.089);
+      if(craftLevel>0 && d<23. && max(forest,cover)>.08) {
+        // The outline, stem and central rib share one stable seed.
+        vec2 tile=mat2(.8,.6,-.6,.8)*pos.xz*5.6;
+        float seed=noise(floor(tile)+.5);
+        vec2 v=fract(tile)-.5;
+        vec2 axis=vec2(cos(seed*26.),sin(seed*26.));
+        float along=dot(v,axis),across=dot(v,vec2(-axis.y,axis.x));
+        float rib=across+.041*sin(9.*along);
+        float span=.132+.06*seed-.017*cos(46.*along);
+        float leaf=length(vec2(along/.348,rib/span));
+        float soften=.055+.021*d;
+        float shape=1.-smoothstep(1.-soften,1.+soften,leaf);
+        float twig=(1.-smoothstep(.004,.018+.002*d,abs(rib)))*(1.-smoothstep(.31,.39,abs(along)));
+        float mass=smoothstep(.49,.72,seed+.18*blade)*max(forest,cover)*(1.-smoothstep(6.,23.,d));
+        vec3 stain=mix(vec3(.31,.218,.116),vec3(.63,.355,.104),cycle.z)+.13*tex+.06*twig;
+        base=mix(base,stain,mass*(shape*.81+.16*twig));
+      }
       // Fallen leaves gather below the canopy before the first lasting snow.
       float fallen=max(cover,.67*forest)*cycle.z*smoothstep(.25,.72,grass+.51+.4*blade);
       base=mix(base,vec3(.65,.34,.105)+.16*tex,fallen);
@@ -1008,6 +1039,12 @@ void main(){
       gravel=roadFinishAt(pos.xz,d,forest,max(sweepWear,abs(wear)),pathCover,gravel,kind,edge);
       float turf=(1.-forest)*(1.-parcel.a+.85*meadow)*(1.-pathCover);
       base=turfDetail(base,pos.xz,d,turf);
+      // The gravel and turf share a thin worn margin, darkest where
+      // the wheel track drains. Retain both crowns and path widths.
+      float seam=4.*pathCover*(1.-pathCover)*(1.-smoothstep(18.,76.,d));
+      float disturbed=seam*clamp(.53+.57*blade+.6*tex+.33*wetness,0.,1.);
+      base=mix(base,vec3(.391,.311,.189)+.118*swath-.088*wetness,.54*disturbed);
+      gravel-=disturbed*vec3(.091,.11,.12);
       base=mix(base,gravel+.112*tex+.068*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);
     }
     if(type==38.) base=turfDetail(base,pos.xz,d,1.);
@@ -1114,6 +1151,12 @@ void main(){
       float rim=pow(max(0.,dot(-normalize(view),sun)),3.)*strength*shadow;
       base*=foliage*(vec3(.926,.97,1.)+vec3(.15,.064,-.045)*(foliage-.55));
       base+=vec3(.093,.107,.024)*rim*smoothstep(.82,1.34,foliage);
+      if(craftLevel>0 && d<26.) {
+        float backlight=smoothstep(.05,.87,-dot(sun,N));
+        float veins=noise(pictureUV*vec2(39.,8.))-.5;
+        float transmittance=backlight*shadow*strength*(1.-smoothstep(9.,26.,d));
+        base+=vec3(.145,.182,.038)*transmittance*(.55+.47*foliage+.28*veins)*cycle.x;
+      }
       // Light scattered through thin leaves softens the plane of a spray.
       direct=.16*strength+.42*direct+.42*shadow*strength;
     }
@@ -1272,6 +1315,14 @@ void main(){
       base+=(1.-smoothstep(47.,103.,d))*(relief*joint+.085*scuff+
         vec3(.083,.125,.127)*patina+flash*(.13+.09*tarnish)-.092*wetness);
     }
+    // Runoff leaves a darker crease on the downhill side of the fold.
+    base-=wetness*(.09*fold+.04*seam+.025*(1.-tarnish));
+    if(craftLevel>1 && d<65.) {
+      float drain=noise(uv*vec2(19.,.75)+vec2(patina,.15*rain));
+      vec3 reflectedSky=mix(vec3(.097,.139,.166),vec3(.158,.165,.175),front.x);
+      float steep=smoothstep(.12,.65,reflect(-normalize(view),N).y);
+      base+=(1.-smoothstep(24.,65.,d))*(reflectedSky*steep*wetness*(.27+.5*drain)-.053*drain*seam);
+    }
     base+=vec3(.042,.052,.056)*pow(1.-clamp(dot(normalize(view),N),0.,1.),3.);
   }else if(type==12.){ // Limewash, struck courses and weather beneath the cornices
     float y=local.y-22., u=abs(N.z)>abs(N.x)?pos.x:pos.z;
@@ -1301,6 +1352,15 @@ void main(){
       vec2 lookup=vec2(.5+(side?pos.z+22.:pos.x)/96.,(row+y/14.)/6.);
       sheltered=texture(weather,lookup).r;
       base*=1.-sheltered*(1.-.32*direct+.31*run);
+    }
+    // Sill runoff deposits dirt in long narrow streaks. The broad
+    // weather mask keeps it below the actual projecting stonework.
+    float deposit=sheltered*smoothstep(-.16,.43,run+.3*chalk);
+    base-=deposit*vec3(.079,.086,.089)*(.67+.65*wetness);
+    if(craftLevel>1 && d<35.) {
+      float trail=noise(uv*vec2(43.,.82)+vec2(.41*run,.26*skim));
+      float drips=smoothstep(.52,.9,trail+.2*run)*(1.-smoothstep(12.,35.,d));
+      base-=vec3(.099,.102,.08)*drips*(sheltered+.36*(1.-smoothstep(.82,1.74,y)));
     }
     float reveal=min(abs(y-5.34),abs(y-11.07));
     // The deep soffit shades the portal even when the sun is behind the house.
@@ -1774,6 +1834,7 @@ out vec4 color;
 uniform sampler2D reflected;
 uniform vec3 mirrorRight,mirrorUp,mirrorForward;
 
+uniform int craftLevel;
 uniform float ice,distantWater,moonGlitter;
 ${skiffGLSL}
 void main(){
@@ -1834,7 +1895,21 @@ void main(){
   vec3 mirror=reflection;
   if(distantWater<1.) {
     vec2 uv=.5+.5*lens*vec2(dot(ray,mirrorRight),dot(ray,mirrorUp))/max(.001,dot(ray,mirrorForward));
-    reflection=mix(texture(reflected,uv+ripple*vec2(.014,.041)).rgb,reflection,distantWater);
+    vec2 glancing=uv+ripple*vec2(.014,.041);
+    vec3 ridge=texture(reflected,glancing).rgb;
+    // Convolve across narrow wave crests only when the surface is rough.
+    // Ice uses the undisturbed view below.
+    if(craftLevel>0 && wind>.14 && ice<.94) {
+      vec2 spread=vec2(.0014,.0042)*min(wind,1.6)*(.54+.56*chop);
+      vec3 pair=texture(reflected,glancing+spread).rgb+texture(reflected,glancing-spread).rgb;
+      ridge=mix(ridge,.5*pair,.48*smoothstep(.14,.68,wind));
+      if(craftLevel>1) {
+        vec2 fan=vec2(-spread.y*.58,spread.x)*1.55;
+        vec3 outer=texture(reflected,glancing+fan).rgb+texture(reflected,glancing-fan).rgb;
+        ridge=mix(ridge,.5*outer,.32*smoothstep(.28,1.07,wind));
+      }
+    }
+    reflection=mix(ridge,reflection,distantWater);
     mirror=mix(texture(reflected,uv).rgb,mirror,distantWater);
   }
   ripple*=1.-distantWater;
@@ -1847,6 +1922,32 @@ void main(){
   float facing=clamp(dot(-ray,normal),0.,1.);
   float fresnel=.15+.775*pow(1.-facing,4.2);
   float gleam=clamp(dot(reflect(ray,normal),sun),0.,1.);
+  // The distance to the bank approximates the depth of the shelf.
+  // A low eye looks through a longer column of water than a high one.
+  float column=min(6.,bank*.27/max(.23,facing));
+  vec3 clarity=exp(-column*vec3(.47,.23,.29));
+  depth=mix(vec3(.079,.191,.197),depth,.48+.52*clarity);
+  if(craftLevel>0 && shallow>.001 && d<27. && ice<.98) {
+    // A refracted shingle bed underneath the surface. In a shower the
+    // dispersed light and broken wave fronts obscure the smallest stones.
+    vec2 bottom=q+.039*ripple+.047*ray.xz*column;
+    vec2 gravel=mat2(.91,.41,-.41,.91)*bottom*vec2(7.5,10.);
+    float seed=noise(floor(gravel)+.5);
+    vec2 delta=fract(gravel)-.5+.19*vec2(seed-.5,fract(seed*19.)-.5);
+    float radius=.11+.29*seed;
+    float shape=length(delta);
+    float edge=.03+.008*d;
+    float stone=1.-smoothstep(radius-edge,radius+edge,shape);
+    float shine=clamp(.37+dot(delta,sun.xz)/radius,0.,1.);
+    vec3 pebbles=mix(vec3(.19,.219,.133),vec3(.481,.403,.274),seed)+.092*shine;
+    float bed=shallow*stone*(1.-smoothstep(8.,27.,d))*(1.-.7*front.y);
+    depth=mix(depth,pebbles,bed*.74*clarity);
+    if(craftLevel>1) {
+      float focus=noise(bottom*vec2(2.1,3.7)+ripple*.091+.08*swell);
+      float net=1.-smoothstep(.008,.087,abs(focus-.51));
+      depth+=vec3(.088,.097,.061)*net*max(0.,sun.y)*shallow*(1.-front.x)*(1.-smoothstep(8.,27.,d));
+    }
+  }
   vec3 water=mix(depth*ambientTint,reflection,min(.99,fresnel+.07*front.x));
   water+=vec3(.111,.141,.148)*(chop+.73*capillary-.865)*ambientTint*wind;
   water+=ambientTint*(.235*drops.z+.064*drops.x);
@@ -1910,7 +2011,7 @@ void main(){
   // Restrict transparency to short downward views. Keep distant banks
   // readable and allow the submerged shingle to show below the ripples.
   float transmission=.77*shallow*(1.-fresnel)*smoothstep(.07,.49,-ray.y)
-    *(1.-smoothstep(11.,33.,d))*(1.-.47*front.y);
+    *(1.-smoothstep(11.,33.,d))*(1.-.47*front.y)*(.48+.52*clarity.g);
   if(flashTint.r>0.) {
     vec3 wave=normalize(vec3(ripple*.28,1.).xzy);
     float glint=max(dot(reflect(ray,wave),normalize(flashOrigin-p)),0.);

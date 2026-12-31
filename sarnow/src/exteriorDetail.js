@@ -29,18 +29,33 @@ function register([x,y,z],radius,build,finish) {
 // frequently used fronts on the GPU, even when turning away briefly.
 export function exteriorPass(cells,gl,upload,draw) {
   const resident=new Map(),visible=[];
-  return (eye,seen,bonus=0)=>{
+  let bytes=0;
+  function remove(cell,block) {
+    gl.deleteVertexArray(block.vao);
+    gl.deleteBuffer(block.buffer);
+    upload.release?.(block.buffer);
+    resident.delete(cell);
+    bytes-=block.bytes;
+  }
+  function ornaments(eye,seen,bonus=0,max=false) {
+    const policy=ornamentBudget(max);
+    const radius=policy.range;
+    // Charge the whole upload, including optional courses that are not
+    // drawn in this frame. Walk in proximity order, so a busy street
+    // always keeps the details immediately under the observer's eye.
+    let visibleBytes=0;
     visible.length=0;
     for(const c of cells) {
       const dx=Math.max(0,c.l-eye[0],eye[0]-c.r),dz=Math.max(0,c.n-eye[2],eye[2]-c.f);
       const dy=Math.max(0,c.b-eye[1],eye[1]-c.t);
       c.distance=dx*dx+dz*dz+dy*dy;
-      if(c.distance<82*82 && seen(c)) visible.push(c);
+      if(c.distance<radius*radius && seen(c)) visible.push(c);
     }
     visible.sort((a,b)=>a.distance-b.distance);
     let built=0,pending=false,credit=0;
-    for(let i=0;i<Math.min(visible.length,32);i++) {
+    for(let i=0;i<Math.min(visible.length,policy.visible);i++) {
       const c=visible[i];
+      if(visibleBytes+(c.bytes||0)>policy.bytes) continue;
       let b=resident.get(c);
       if(!b) {
         if(built>=2) {pending=true;continue;}
@@ -54,10 +69,16 @@ export function exteriorPass(cells,gl,upload,draw) {
             ends.push(data.count);
           }
         });
+        built++;
+        c.bytes=b.bytes=b.data.count*20;
+        if(visibleBytes+c.bytes>policy.bytes) continue;
+        while(resident.size>=policy.resident || bytes+b.bytes>policy.bytes)
+          remove(...resident.entries().next().value);
         b.ends=ends;
         upload(b);
-        built++;
+        bytes+=b.bytes;
       }
+      visibleBytes+=b.bytes;
       resident.delete(c);
       resident.set(c,b);
       const base=b.ends[0];
@@ -72,15 +93,20 @@ export function exteriorPass(cells,gl,upload,draw) {
       }
       draw(b);
     }
-    while(resident.size>48) {
-      const [cell,block]=resident.entries().next().value;
-      gl.deleteVertexArray(block.vao);
-      gl.deleteBuffer(block.buffer);
-      resident.delete(cell);
+    while(resident.size>policy.resident || bytes>policy.bytes) {
+      remove(...resident.entries().next().value);
     }
     return pending;
-  };
+  }
+  return Object.defineProperties(ornaments,{
+    bytes:{get:()=>bytes}, cells:{get:()=>resident.size},
+    clear:{value:()=>{for(const [c,b] of resident) remove(c,b);}}
+  });
 }
+
+const normalCache=Object.freeze({range:90,visible:48,resident:72,bytes:24*1024*1024});
+const largeCache=Object.freeze({range:103,visible:72,resident:112,bytes:40*1024*1024});
+export function ornamentBudget(max=false) {return max?largeCache:normalCache;}
 
 // Leave the back of each bead embedded in the surrounding frame.
 // Close the returns on projecting ledges, corbels and rafter ends.

@@ -260,9 +260,38 @@ Open **Settings** (`,`) → **Advanced** and enable **Show FPS and rendering sta
 
 The outdoor model retains its full geometry within 30 metres. Farther out, the renderer measures the projected size of fine details and staggers their removal over distance. The same approach on foot and on horseback shows the same details. The woods load ahead of the rider in every direction and change one group of stems at a time. A direct jump into an unfamiliar wood can briefly leave distant stands filling in.
 
-A worker prepares the four palace floors while the visitor is outdoors. The kitchen, annexe and family chapel load on approach. Direct visits, lighter graphics and browsers without workers can build the same interiors locally on entry. The renderer groups nearby surfaces and skips groups hidden by solid walls or floors. Doorways, arches, stairwells and views through windows remain open. Browsers with WebGL multi-draw can submit several visible groups in a single call. The chapel uses its own lighting without updating the estate shadow map. The minimap reuses a larger background while the arrow and nearby discoveries move over it.
+A worker prepares the four palace floors within 165 metres of the house. The kitchen, annexe and family chapel load on approach. Direct visits, lighter graphics and browsers without workers can build the same interiors locally on entry. The renderer groups nearby surfaces and skips groups hidden by solid walls or floors. Doorways, arches, stairwells and views through windows remain open. Browsers with WebGL multi-draw can submit several visible groups in a single call. The chapel uses its own lighting without updating the estate shadow map. The minimap reuses a larger background while the arrow and nearby discoveries move over it.
 
-Safari defaults to the [classic WebGL renderer](./?graphics=classic), with the original fixed 2.55-megapixel ceiling, direct exterior draws, full materials and antialiasing when available. This mode ignores the saved resolution switch. Other browsers can reduce resolution while moving under sustained load and restore it after 0.6 seconds at rest, even during time-lapse. The interface and maps keep their own resolution. When time-lapse is running, sunlight and sky continue to change between shadow updates. The lake reuses its previous reflection for short intervals, with immediate refreshes for large camera changes.
+### Rendering quality
+
+Open [Advanced](./?settings=advanced) to switch between Basic, Detailed and Max. The choice is saved locally. A link with `?detail=basic`, `?detail=detailed` or `?detail=max` previews a tier without changing the saved setting. The controls work independently of the graphics backend.
+
+| Adaptive ceiling | Basic | Detailed | Max |
+| --- | ---: | ---: | ---: |
+| Pixel ratio | 2 | 2.5 | 3 |
+| Texture filtering | 2× | 4× | 8× |
+| Local shadow map | 2048² | 3072² | 4096² |
+| Lake reflection | 512 × 320 | 896 × 560 | 1280 × 800 |
+| Additional planting | — | 84,000–250,000 | 126,000–500,000 |
+| Ornament cache | — | 24 MiB | 40 MiB |
+
+The actual limits depend on the display, the WebGL context and sustained frame delivery. Lower moving resolution recovers after 600 ms at rest. The planting bonus recedes on repeated slow frames. Static shadows are reused, with small updates for moving gates. Distant geometry is selected by projected size, terrain and masonry visibility. The framework retains the canopy worker and its OffscreenCanvas fallback.
+
+Auto tests mobile WebKit capabilities and keeps desktop Safari on [Classic](./?graphics=classic) by default. [Adaptive](./?graphics=adaptive) enables indexed geometry, conditional multi-draw and moving resolution. Classic keeps the 2.55-megapixel ceiling and original exterior submission path. If Adaptive fails on Apple devices, the walk remembers Classic. Select Auto to clear that choice. The Settings selector reloads the walk.
+
+### Measurements
+
+Enable rendering statistics and inspect Advanced for a breakdown. The small display counts completed frames. Percentiles use up to 240 recent submissions. CPU time covers frame preparation and command submission. GPU query results arrive asynchronously when supported. Each pass shows its most recent observed calls and submitted triangles. Memory figures estimate tracked geometry and textures, excluding driver overhead, browser resources, multisampling and independent instance streams. Culling counts cover tested exterior runs. Context losses are counted in the current tab.
+
+Start the short or 15-minute benchmark in Advanced. A separate camera pans across nine stops in clear summer weather, January snow and heavy rain. The test omits a warm-up interval at each stop and pauses when hidden. The results table includes mean completed frames per second, p50/p95/p99 frame intervals, mean triangles, calls, CPU time and sample count. The latest report stays on this device. Stop returns to the visitor's original location. Compare the same device, viewport, field of view and selected detail. Software rendering or intercepted submissions cannot establish hardware frame rates.
+
+### Optional experiments
+
+* [WebGPU woodland visibility](./?view=wood&ride&webgpu=1) calculates a conservative stem mask while WebGL 2 continues to draw the walk. A stale or missing result uses the CPU path.
+* [Meshoptimizer room packs](./?view=court&packs=1) use the matching WebAssembly decoder in background workers. Direct indoor visits may fall back immediately to local construction.
+* [ASTC artwork](./?view=library&ktx=1) uses precompressed KTX2 mip chains when supported. The globe retains its full WebP source.
+
+See [asset build instructions](tools/ROOM-PACKS.md) and [project rules](AGENTS.md). The production default uses procedural interiors and WebP. Optional packages add transfer costs and are loaded only on request.
 
 ## Geometry and scope
 

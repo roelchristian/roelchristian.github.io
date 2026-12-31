@@ -1,3 +1,5 @@
+import {benchmark} from './benchmark.js';
+import {levelOf,rememberPath,savedPath} from './quality.js';
 import {bindInterface,setLanguage,t} from './i18n.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
@@ -78,6 +80,12 @@ const settingsButton=$('#settings-toggle');
 settingsButton.addEventListener('click',resetInput);
 const syncSettings=createSettings(changeSetting,()=>{
   clearLanguageLink();
+  if(linkedDetail){
+    linkedDetail=null;
+    const url=new URL(location.href);
+    url.searchParams.delete('detail');
+    history.replaceState(history.state,'',url);
+  }
   preferencesStore.reset();
   landscape=false;
   void setLandscape(false);
@@ -85,6 +93,8 @@ const syncSettings=createSettings(changeSetting,()=>{
 });
 const settingsDialog=$('#settings');
 bindInterface();
+let linkedDetail=new URLSearchParams(location.search).get('detail');
+if(!['basic','detailed','max'].includes(linkedDetail)) linkedDetail=null;
 let linkedLanguage=new URLSearchParams(location.search).get('lang');
 if(!['en','pl','de'].includes(linkedLanguage)) linkedLanguage=null;
 function clearLanguageLink() {
@@ -97,10 +107,12 @@ function clearLanguageLink() {
 function applySettings() {
   settings=preferencesStore.current();
   if(linkedLanguage) settings.language=linkedLanguage;
+  if(linkedDetail) settings.detail=linkedDetail;
   setLanguage(settings.language);
   clock?.configure(settings);
   meter.toggle(settings.renderStats);
-  camera.detailed=settings.detail==='detailed';
+  camera.max=settings.detail==='max';
+  camera.detailed=camera.max || settings.detail==='detailed';
   camera.lockResolution=settings.lockResolution;
   camera.coat=settings.coat;
   camera.birdCalls=settings.birdCalls;
@@ -119,6 +131,12 @@ function applySettings() {
   syncSettings({...settings,landscape,theme:document.documentElement.dataset.appearance});
 }
 function changeSetting(key,value) {
+  if(key==='detail' && linkedDetail){
+    linkedDetail=null;
+    const url=new URL(location.href);
+    url.searchParams.delete('detail');
+    history.replaceState(history.state,'',url);
+  }
   if(key==='theme') return window.setTheme(value);
   if(key==='language') clearLanguageLink();
   // Fullscreen and orientation require a fresh gesture on each visit.
@@ -629,8 +647,10 @@ export async function start() {
       gl=await openContext(canvas,recovery,progress);
       if(!gl) recordGraphicsError('The browser could not create a WebGL 2 context.');
     }
+    if(gl) recovery.calibrate(gl,navigator,devicePixelRatio);
     if(gl) canvas.addEventListener('webglcontextlost',event=>{
       event.preventDefault();
+      try{sessionStorage.setItem('sarnow-losses',1+Number(sessionStorage.getItem('sarnow-losses')||0));}catch{}
       mapFade?.hidePopover?.();
       viewReady?.();
       viewReady=null;
@@ -840,6 +860,18 @@ async function openTour(recovery,webgl,progress,recover) {
     recovery.classic?'WebGL 2 · full · classic':'WebGL 2 · full';
   const refreshGraphics=()=>graphicsStatus(mode,webgl && recovery.full,webgl && recovery.classic);
   refreshGraphics();
+  for(const button of document.querySelectorAll?.('#render-path button')??[]) {
+    const path=button.dataset.path;
+    button.setAttribute('aria-pressed',String(path===(params.get('graphics') || savedPath() || 'auto')));
+    button.onclick=()=>{
+      rememberPath(path);
+      const url=new URL(location.href);
+      for(const name of ['graphics','surface','fallback']) url.searchParams.delete(name);
+      if(path!=='auto') url.searchParams.set('graphics',path);
+      url.searchParams.set('resume','1');
+      location.replace(url.href);
+    };
+  }
   document.addEventListener('sarnowlanguage',refreshGraphics);
   const restored=resumePosition(saved?.position);
   if(restored) {
@@ -943,7 +975,26 @@ async function openTour(recovery,webgl,progress,recover) {
   const updateTime=timeControls(clock,changeSetting);
   const angelus=createAngelus(camera),events=estateEvents(clock,angelus);
   const thunder=createThunder(walkSeed);
+  function pose(label){
+    const indoor={'State staircase':[-10.82,-16.595,-Math.PI/2,.27,0],
+      Library:[-11.44,-5.01,-1.19,.44,0]};
+    const [e,z,heading,angle]=northViews['jozef-bedroom'];
+    indoor['Józef']=[z,-11-e,heading,angle,storey];
+    const room=indoor[label],mounted=label==='Forest ride';
+    const [x,b,yaw,pitch,rise]=room||[];
+    const point=room?{x,z:b,yaw,pitch,y:palaceFloor+rise+eyeHeight(false)}:views.find(v=>v.label===label);
+    return {...camera,...point,label,y:point.y??ground(point.x,point.z)+eyeHeight(mounted),
+      mounted,boat:null,service:null,parish:null,inChurch:false,inPalace:!!room,inSee:false,
+      palaceRise:rise||0,scope:false,stair:null,fireworks:null,lightning:null,wake:0};
+  }
+  const stop=$('#stop-test');
+  const tour=webgl ? benchmark(meter,pose,stop,stop,$('#tour-report')):null;
+  for(const button of document.querySelectorAll?.('#test-tour button')??[]){
+    button.disabled=!tour;
+    button.onclick=()=>tour.start(Number(button.dataset.seconds),settings.detail+' · '+mode);
+  }
   const visibility=()=>{
+    tour?.pause();
     clock.setHidden(openingSky || document.hidden);
     events.resetTimer();
     thunder.resetTimer();
@@ -953,7 +1004,7 @@ async function openTour(recovery,webgl,progress,recover) {
   document.addEventListener('visibilitychange',visibility);
   function resize(scale=renderScale) {
     renderScale=scale;
-    const ratio=pixelRatio(innerWidth,innerHeight,devicePixelRatio,scale,!!software,recovery.light,!!webgl && recovery.classic);
+    const ratio=pixelRatio(innerWidth,innerHeight,devicePixelRatio,scale,!!software,recovery.light,!!webgl && recovery.classic,levelOf(camera));
     const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if(canvas.width!==w) canvas.width=w;
     if(canvas.height!==h) canvas.height=h;
@@ -964,6 +1015,19 @@ async function openTour(recovery,webgl,progress,recover) {
   let previous=0,red=0,birdTime=0;
   function frame(now) {
     if(recovery.pending || (webgl && webgl.isContextLost())) return;
+    const run=tour?.tick(now);
+    if(run){
+      previous=now;
+      try {
+        render(run.view,now*.001,false,run.clock.minutes,false,run.clock.weather);
+      } catch(error) {
+        if(!(error instanceof GraphicsError) && !webgl?.isContextLost()) throw error;
+        recover(error);
+        return;
+      }
+      requestAnimationFrame(frame);
+      return;
+    }
     const minutes=clock.tick();
     camera.lakeFrozen=clock.weather.frozen;
     if(camera.boat && camera.lakeFrozen) useBoat(true);

@@ -229,6 +229,7 @@ in vec4 pigment;
 out vec4 color;
 uniform vec3 eye,ambientTint,solar;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
+uniform int craftLevel;
 uniform sampler2D grain,wash,surveys,collections,stieler;
 in vec2 pictureUV;
 in float room;
@@ -299,6 +300,20 @@ void shadePalace(vec3 pos, vec3 view) {
     vec3 glass=mix(vec3(.54,.68,.72),vec3(.98,.69,.41),dusk*(1.-fromGarden));
     glass=glass*(.32+.61*ambientTint)+vec3(.72,.56,.37)*dusk*(.45+streak)*.47;
     glass+=(vec3(.4,.54,.61)*(frost+.4*breath)+vec3(.62)*drops)*(.38+.62*ambientTint)+glint;
+    // Uneven cylinder glass catches the sky in vertical streaks. Keep
+    // the western prospect clear when looking straight out.
+    if(craftLevel>0 && length(view)<14.) {
+      float streaks=noise(xy*vec2(16.,1.4)+ripple*.25)-.5;
+      float sky=smoothstep(-.18,.36,ray.y+.06*streaks);
+      vec3 skyHue=mix(vec3(.23,.29,.21),vec3(.57,.72,.88),sky);
+      float weight=(1.-smoothstep(5.,14.,length(view)))*(.11+.48*graze)*(1.-frost);
+      glass=mix(glass,skyHue*ambientTint+.145*streaks,weight);
+      if(craftLevel>1) {
+        float seed=noise(floor(xy*vec2(43.,67.))+.5);
+        float bubble=length(fract(xy*vec2(43.,67.))-.5);
+        glass+=weight*step(.96,seed)*(1.-smoothstep(.015,.063,abs(bubble-.14)));
+      }
+    }
     float alpha=.072+.055*ripple+.39*graze+.23*glint+.10*streak*dusk+.28*fromGarden;
     // From outdoors, cool reflections mask the unlit rooms. Hold back
     // the tint close to the glass so the joinery and drapery show through.
@@ -496,6 +511,58 @@ void shadePalace(vec3 pos, vec3 view) {
     lit+=base*vec3(1.,.66,.3)*(.28+.88*dusk)/(1.+lamp*lamp*2.5);
   }
   ${stairLighting}
+  // Furniture footprints are already baked in channel A. Carry a little
+  // occlusion from the floor up the feet and into the skirting.
+  if(!landing && h>=.025 && h<.32)
+    lit*=1.-.24*irradiance.a*(1.-smoothstep(.025,.32,h))*(1.-.76*abs(N.y));
+  float distanceToEye=length(view);
+  if(craftLevel>0 && distanceToEye<16. && fromGarden<.5) {
+    float nearMaterial=1.-smoothstep(4.,16.,distanceToEye);
+    vec3 V=normalize(view);
+    vec3 ray=reflect(-V,N);
+    float sheen=max(0.,dot(skyDir,ray));
+    float windowArea=light.b*(1.-.9*dusk);
+    vec2 plane=abs(N.y)>.7?pos.xz:vec2(dot(pos.xz,vec2(N.z,-N.x)),pos.y);
+    if(type==61. || type==65. || type==64. || type==14. || type==17.) {
+      // Open pores absorb wax along the grain. Marble shows broader veins.
+      bool stone=type==64. || type==14.;
+      if(type==17.) plane=pictureUV;
+      if(type==65.) {
+        vec2 boards=vec2(-11.-pos.z,pos.x)/.72;
+        plane=mod(floor(boards.x)+floor(boards.y),2.)>0.?boards:boards.yx;
+      }
+      float burl=noise(plane*vec2(4.,1.82))-.5;
+      float line=noise(plane*vec2(132.,4.)+vec2(2.6*burl,.12*tex))-.5;
+      float seam=1.-smoothstep(.004,.057,abs(noise(plane*2.6+burl)-.43));
+      float openGrain=stone?.051*tex-.13*seam:.13*line+.05*burl;
+      lit*=1.+nearMaterial*openGrain;
+      float polish=pow(sheen,stone?11.:18.);
+      lit+=nearMaterial*ambientTint*windowArea*polish*(.105+.12*openGrain)*occlusion;
+      if(craftLevel>1 && distanceToEye<5.) {
+        float pore=noise(plane*vec2(318.,38.)+burl);
+        lit*=1.-.09*(1.-smoothstep(1.,5.,distanceToEye))*smoothstep(.64,.92,pore);
+      }
+    } else if(type==18. || type==69. || type==67. || type==107.) {
+      bool metal=type==18. || type==69.;
+      float gleam=pow(sheen,metal?39.:12.);
+      float grazing=pow(1.-clamp(dot(N,V),0.,1.),3.);
+      if(type==67.) gleam*=.35+1.1*base.r;
+      vec3 shine=metal?mix(base,vec3(1.,.92,.78),.46):vec3(.32,.275,.21);
+      lit+=nearMaterial*shine*(ambientTint*windowArea*(.37*gleam+.11*grazing)
+        +vec3(1.,.71,.39)*dusk*.085*grazing);
+    } else if(type==122. || type==123. || type==127. || type==128. || type==109. || type==130.) {
+      vec2 thread=plane*vec2(251.,197.);
+      float atHand=1.-smoothstep(.21,.66,max(fwidth(thread.x),fwidth(thread.y)));
+      float nap=cos(3.14159*thread.x)*cos(3.14159*thread.y);
+      float loose=noise(plane*vec2(94.,9.))-.5;
+      lit*=1.+nearMaterial*(.11*loose+.13*atHand*nap);
+      lit+=nearMaterial*base*ambientTint*windowArea*.12*pow(1.-clamp(dot(N,V),0.,1.),2.);
+    } else if(type==103. || type==105. || type==108. || type==68. || type==102.) {
+      // Slightly warmer rag paper with a fine laid texture under raking light.
+      float tooth=noise(plane*vec2(87.,276.))-.5;
+      lit*=1.+nearMaterial*(vec3(.012,-.005,-.035)+.089*tooth);
+    }
+  }
   // Deep jambs fill most of an oblique view. Give them the spill from
   // their own window instead of the ambient light of the occupied rooms.
   if(fromGarden>0. && dusk>0.) {

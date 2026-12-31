@@ -35,6 +35,7 @@ export function prepareRooms(gl,upload,preload) {
         const mesh=meshes.get(old[0]);
         gl.deleteVertexArray(mesh.vao);
         gl.deleteBuffer(mesh.buffer);
+        upload.release?.(mesh.buffer);
         meshes.delete(old[0]);
         tried.delete(old[0]);
       }
@@ -55,6 +56,7 @@ export function prepareRooms(gl,upload,preload) {
       try {
         const url=new URL('./roomWorker.js',import.meta.url);
         url.search=new URL(import.meta.url).search;
+        if(new URL(location.href).searchParams.get('packs')==='1') url.searchParams.set('packs','1');
         const job=worker=new Worker(url,{type:'module'});
         job.onerror=event=>{event.preventDefault();if(job===worker) stop();};
         job.onmessage=({data})=>{

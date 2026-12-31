@@ -1,0 +1,11 @@
+# Sarnów rendering changes
+
+Keep the navigable estate, all floor plans and collisions consistent across tiers. Preserve the English, Polish and German interface. Atlas sources are separate from the walk.
+
+1. Give every change a Basic representation. Add nearby refinements through Detailed and Max using the existing camera flags and the tier ceilings in src/quality.js. Keep silhouettes, doors, views through glazing, stairwells and navigation intact at every distance.
+2. Group new static geometry spatially. Measure projected size through the telescope and use conservative bounds for anything animated. Never remove a load-bearing surface or a complete landmark to satisfy a time budget. Check both directions of a gallop.
+3. Bound new caches by bytes and entry count. Dispose of buffers and arrays on eviction, calling upload.release for accounted meshes. Limit construction and uploads per frame. Prefer workers for large preparation jobs, with a local fallback. Register draw calls with drawCommands and include additional passes in the meter.
+4. Test browser features at runtime. Keep Classic, light, software and map recovery independent. Optional assets must work offline from the same origin, reject stale layouts and fall back on error. A missing experimental API must never prevent entry.
+5. Add every source module to the release map. Change the shared stylesheet release key for source, plan or material changes. Rebuild matching packs as described in tools/ROOM-PACKS.md. Never reuse a changed layout under a previous release. Keep unversioned worker imports in mind.
+6. From the repository root, run node --test --test-concurrency=2 sarnow/_tests/*.mjs. Add focused regression tests for new limits, cache behaviour, visibility or controls. Check console errors and actual images in WebGL 2 after shader changes.
+7. Compare the same camera, weather, field of view and resolution. Measure the Advanced benchmark before and after significant changes. Record device, browser, p50, p95, p99, draw calls, triangles, memory estimates and any context loss. Test a sustained run on the intended hardware before claiming an iPhone performance improvement. Separate simulated workloads from physical results.

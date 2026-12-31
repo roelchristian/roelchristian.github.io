@@ -1,0 +1,43 @@
+name: Sarnów rendering checks and assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'sarnow/src/**'
+      - 'sarnow/index.html'
+      - 'sarnow/tools/build-room-packs.mjs'
+      - 'sarnow/_tests/**'
+      - 'sarnow/tools/**'
+      - 'sarnow/*.webp'
+      - '.github/workflows/sarnow-packs.yml'
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: sarnow
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check geometry, visibility and version handling
+        run: node --test --test-concurrency=2 sarnow/_tests/*.mjs
+      - name: Install the optional encoder locally
+        run: npm install --prefix sarnow/tools --ignore-scripts --no-save --package-lock=false --no-audit --no-fund meshoptimizer@1.3.0 sharp@0.34.5 @gpu-tex-enc/astc@4.7.1 ktx-parse@2.0.0
+      - name: Encode and verify each building
+        run: node sarnow/tools/build-room-packs.mjs
+      - name: Build and check ASTC atlases
+        run: node sarnow/tools/build-textures.mjs
+      - name: Save packs and decoder for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarnow-room-packs-${{ github.sha }}
+          path: sarnow/packs/
+          if-no-files-found: error
+          retention-days: 14

@@ -78,13 +78,31 @@ export function createSettings(onChange,onReset) {
           <div class="choices">
             <label><input type="radio" name="detail" value="basic" checked><span>Basic</span></label>
             <label><input type="radio" name="detail" value="detailed"><span>Detailed</span></label>
-            <label><input type="radio" name="detail" value="max" disabled><span>Max</span></label>
+            <label><input type="radio" name="detail" value="max"><span>Max</span></label>
           </div>
           <small id="detail-hint">Detailed adds architectural ornament, roof and masonry textures, foliage and wildflowers in WebGL.</small>
+          <small>Max increases resolution, planting and interior detail when performance permits.</small>
         </fieldset>
         ${toggle('lockResolution','Keep full resolution','Keep the picture sharp while moving. This can lower the frame rate.')}
         ${toggle('renderStats','Show FPS and rendering statistics','Frame rate, peak frame time, draw calls, triangles and resolution.')}
+        <fieldset><legend>Rendering path</legend>
+          <div class="choices" id="render-path">
+            <button type="button" data-path="auto">Auto</button>
+            <button type="button" data-path="adaptive">Adaptive</button>
+            <button type="button" data-path="classic">Classic</button>
+          </div>
+          <small>Changing the renderer reloads the walk. Auto resets the saved choice.</small>
+        </fieldset>
         <small id="graphics-status"></small>
+        <pre id="render-report"></pre>
+        <fieldset><legend>Rendering benchmark</legend>
+          <div class="choices" id="test-tour">
+            <button type="button" data-seconds="135">2 min 15 s</button>
+            <button type="button" data-seconds="900">15 min</button>
+          </div>
+          <small>Nine views in sunshine, snow and heavy rain. Results stay on this device.</small>
+          <pre hidden id="tour-report"></pre>
+        </fieldset>
         <a id="retry-graphics" hidden>Retry full WebGL graphics</a>
         <fieldset>
           <legend>Horse coat <output></output></legend>

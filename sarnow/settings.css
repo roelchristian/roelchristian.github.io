@@ -189,3 +189,9 @@
 @media (forced-colors:active) {
   #weather-mode button[aria-pressed=true],.weather-control button[aria-pressed=true] { outline:2px solid Highlight }
 }
+#render-path button { flex:1; padding:.55em .35em; font:inherit; border:0; background:transparent; color:inherit; border-radius:9px; cursor:pointer }
+#render-path button[aria-pressed=true] { background:#275a50; color:white }
+#test-tour button,#stop-test { padding:9px 12px; font:inherit; background:#23554c; color:white; border:0; border-radius:12px; cursor:pointer }
+#stop-test { position:fixed; z-index:100; top:calc(env(safe-area-inset-top) + 6px); left:50%; transform:translateX(-50%); font-size:12px }
+#render-report,#tour-report { white-space:pre; overflow:auto; max-height:32vh; font:11px/1.6 ui-monospace,monospace; user-select:text; -webkit-user-select:text }
+#render-report:empty { display:none }

@@ -1,3 +1,4 @@
+import {quantiles} from './instruments.js';
 import {t} from './i18n.js';
 // Count work submitted to WebGL, including instances and all offscreen
 // passes. One multi-draw is one API call, with several index ranges.
@@ -44,9 +45,12 @@ export function renderStats(panel) {
   const [rate,peak,geometry,size]=panel.children;
   let enabled=false,waiting=false,calls=0,vertices=0;
   let start,last,painted,dimensions;
-  const samples=[];
+  const samples=[],rolling=[];
+  let info,listener,groups={},pass='view',tested=0,rejected=0;
+  const extra=panel.children[4];
+  function clear(){groups={};tested=rejected=0;pass='view';}
   function reset() {
-    waiting=false;
+    clear();rolling.length=0;waiting=false;
     start=last=undefined;
     painted=-Infinity;
     samples.length=calls=vertices=0;
@@ -75,6 +79,28 @@ export function renderStats(panel) {
     peak.textContent=t(idle?'Peak — ms':'Peak '+ms(longest)+' ms');
     if(n) geometry.textContent=t(compact(draws/n)+' calls · '+compact(tris/n)+' triangles');
     size.textContent=dimensions;
+    const details=globalThis.document?.getElementById("render-report");
+    if(details && info && rolling.length){
+      const pct=quantiles(rolling.map(f=>f.ms)).map(ms).join('/');
+      if(extra) extra.textContent='p95 '+pct.split('/')[1]+' ms · '+info.path;
+      const lastPass=k=>rolling.findLast(f=>f.groups[k])?.groups[k];
+      let losses=0;
+      try{losses=Number(sessionStorage.getItem('sarnow-losses')||0);}catch{}
+      details.textContent=[
+        info.path+' · '+info.level+' · AF '+info.af+'× · multi-draw '+(info.multi?'✓':'–'),
+        'WebGPU · '+(info.woods||'–')+' · '+t('Context losses')+' '+losses,
+        'p50/95/99 · '+pct+' ms',
+        'CPU · '+ms(info.cpu)+' ms  GPU · '+(info.gpu==null?'—':ms(info.gpu)+' ms'),
+        ...['view','shadow','lake'].map((k,i)=>{
+          const a=lastPass(k);
+          return t(['View','Shadow','Lake'][i])+' · '+(a?a.calls+' / '+compact(a.triangles)+' △':'—');
+        }),
+        t('Culled')+' · '+info.rejected+' / '+info.tested,
+        t('Geometry')+' ≈ '+Math.round(info.geometryMB)+' MiB · '+t('Textures')+' ≈ '+Math.round(info.textureMB)+' MiB',
+        t('Planting')+' · '+compact(info.plants)+' △ · '+t('Ornament')+' '+info.ornaments.toFixed(1)+' MiB',
+        '☀ '+info.shadow+'² · '+t('Lake')+' '+info.mirror+' px'
+      ].join('\n');
+    }
   }
   reset();
   return {
@@ -87,8 +113,16 @@ export function renderStats(panel) {
       reset();
     },
     reset,
-    count(count) {calls++;vertices+=count;},
-    submitted(now,width,height,scale) {
+    listen(fn){listener=fn;},
+    pass(name){pass=name;},
+    visibility(n,r){if(enabled){tested+=n;rejected+=r;}},
+    count(count) {
+      calls++;vertices+=count;
+      const a=groups[pass]??={calls:0,triangles:0};
+      a.calls++;a.triangles+=count/3;
+    },
+    submitted(now,width,height,scale,stats) {
+      info=stats && {...stats,tested,rejected};
       // A deliberate pause between draws is not a hitch on resuming.
       if(last===undefined || now-last>250) {
         samples.length=0;
@@ -100,6 +134,11 @@ export function renderStats(panel) {
     poll(now,busy) {
       if(waiting && !busy) {
         samples.push({start,end:now,calls,triangles:vertices/3});
+        const frame={...info,groups,ms:now-start,calls,triangles:vertices/3};
+        rolling.push(frame);
+        if(rolling.length>240) rolling.shift();
+        listener?.(frame);
+        clear();
         last=now;
         waiting=false;
         calls=vertices=0;

@@ -1,3 +1,6 @@
+import {compressedArt} from './texturePacks.js';
+import {profiles,levelOf,targetSizes} from './quality.js';
+import {gpuClock,accounting,setFiltering} from './instruments.js';
 import {collectExteriors,exteriorPass} from './exteriorDetail.js';
 import {clearPlants,botanicalRender} from './botany.js';
 import {roomWindows} from './roomSun.js';
@@ -18,10 +21,11 @@ import {fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fir
 import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
 import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
-import {prepareDetail,trimCount} from './detail.js';
+import {prepareDetail,trimCount,compactGeometry,buildHierarchy} from './detail.js';
 import {holdLight,refreshMirror,vegetationBudget,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
 import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
-import {viewTest,sunTest} from './visibility.js';
+import {wickets as wicketSites} from './grounds.js';
+import {viewTest,sunTest,horizonGrid,masonryScreens,shadowPatch} from './visibility.js';
 import {markDrive} from './avenue.js';
 import {poseBuffer,poseStud} from './studMotion.js';
 import {inn,innFloor} from './innPlan.js';
@@ -80,8 +84,8 @@ const lakeBounds={
 export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress,classic=false) {
   // Decode the printed sheets alongside shader preparation on direct entry.
   // Reuse the same images below and keep the ordinary approach lazy.
-  const prints=new Map();
-  if(/^(library|map-)/.test(new URLSearchParams(globalThis.location?.search).get('view') || '')) {
+  const prints=new Map(),compressed=compressedArt(gl,import.meta.url);
+  if(!compressed && /^(library|map-)/.test(new URLSearchParams(globalThis.location?.search).get('view') || '')) {
     for(const file of ['collections.webp','surveys.webp']) {
       const art=new Image();
       art.decoding='async';
@@ -89,6 +93,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       prints.set(file,art);
     }
   }
+  const timer=gpuClock(gl),memory=accounting(gl),filtering=setFiltering(gl);
+  const maxTexture=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+  let current=-1,af=1;
   const vegetation=vegetationBudget(),budget=resolutionBudget(),renderDensity=viewDensity();
   const {FRAMEBUFFER:FB,TEXTURE_2D:T,DEPTH_ATTACHMENT:DEPTH}=gl;
   function program(vertex,fragment) {
@@ -139,17 +146,29 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // Yield between batches so the graphics process can consume uploads
   // before the next set of large typed arrays crosses the process boundary.
   const total=blocks.reduce((sum,b)=>sum+b.data.count*20,0);
+  const terrainGrid=!classic && !lightweight && horizonGrid(),screens=[];
   let submitted=0,batch=0;
   for(const block of blocks) {
     const bytes=block.data.count*20;
     // The original Safari path keeps the authored triangle order, with
     // one vertex buffer per exterior block and no extra index buffer.
-    const {runs,indices}=prepareDetail(block.data,!classic && !lightweight);
-    block.runs=runs;
+    const detail=prepareDetail(block.data,!classic && !lightweight);
+    if(terrainGrid) {
+      terrainGrid.include(block.data);
+      masonryScreens(block.data,screens);
+    }
+    const packed=terrainGrid && compactGeometry(block.data,detail);
+    block.runs=detail.runs;
+    Object.assign(block,buildHierarchy(detail.runs));
+    block.base=packed?.base??0;
+    if(packed) block.data=packed.data;
+    const indices=packed?.indices??detail.indices;
     block.y=15; // Centre of the bounding sphere in mesh.js.
     upload(block);
     if(indices) {
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+      const indexBuffer=gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);
+      memory.buffer(indexBuffer,indices.byteLength);
       transfer(gl.ELEMENT_ARRAY_BUFFER,indices);
       block.step=indices.BYTES_PER_ELEMENT;
       block.indexType=block.step===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
@@ -179,28 +198,44 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     else for(let i=0;i<n;i++) commands.drawElements(gl.TRIANGLES,counts[i],block.indexType,offsets[i]);
   }
   function drawVisible(block,test,eye,scale) {
-    let queued=0;
-    let first=-1,last=-1,bound=false;
-    for (const run of block.runs) {
-      if(!test(run)) continue;
-      const trim=trimCount(run,eye,scale);
-      const count=run.end-run.start-trim;
-      if(!count) continue;
-      if(!bound) {gl.bindVertexArray(block.vao);bound=true;}
-      if(trim) {
-        if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
-        first=last=-1;
-        counts[queued]=count;
-        offsets[queued++]=run.offset*block.step;
-        continue;
-      }
-      if(queued) {indexed(block,queued);queued=0;}
-      if(last!==run.start) {
-        if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
-        first=run.start;
-      }
-      last=run.end;
+    const {runs,groups,base,step}=block;
+    if(!test(block.bounds)) {
+      meter?.visibility?.(runs.length,runs.length);
+      return;
     }
+    let queued=0,active=0;
+    let first=-1,last=-1,bound=false;
+    for(const group of groups) {
+      if(groups.length>1 && !test(group)) continue;
+      for(let i=group.start;i<group.end;i++) {
+        const run=runs[i];
+        if(!test(run)) continue;
+        const trim=trimCount(run,eye,scale);
+        const count=run.end-run.start-trim;
+        if(!count) continue;
+        active++;
+        if(!bound) {gl.bindVertexArray(block.vao);bound=true;}
+        if(trim || base) {
+          if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
+          first=last=-1;
+          const offset=(trim?base+run.offset:run.start)*step;
+          if(queued && offsets[queued-1]+counts[queued-1]*step===offset) {
+            counts[queued-1]+=count;
+          } else {
+            counts[queued]=count;
+            offsets[queued++]=offset;
+          }
+          continue;
+        }
+        if(queued) {indexed(block,queued);queued=0;}
+        if(last!==run.start) {
+          if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
+          first=run.start;
+        }
+        last=run.end;
+      }
+    }
+    meter?.visibility?.(runs.length,runs.length-active);
     if(queued) indexed(block,queued);
     if(first>=0) commands.drawArrays(gl.TRIANGLES,first,last-first);
   }
@@ -221,6 +256,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     block.buffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,block.buffer);
     transfer(gl.ARRAY_BUFFER,block.data.bytes.subarray(0,block.data.count*20));
+    memory.buffer(block.buffer,block.data.count*20);
     block.count=block.data.count;
     block.radius=Math.sqrt(block.radius);
     block.data=null;
@@ -229,6 +265,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.vertexAttribPointer(1,4,gl.BYTE,true,20,12);
     gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   }
+  upload.release=buffer=>memory.buffer(buffer,0);
   batches.clear();
   const clapper=makeClapper(),towerBase=terrain(latin.x,latin.z);
   upload(clapper);
@@ -267,6 +304,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.activeTexture(gl.TEXTURE0+unit);
     gl.bindTexture(T,tex);
     gl.texImage2D(T,0,internal,w,h,0,format,type,pixels);
+    filtering.add(unit,tex);
+    memory.image(tex,w*h*(format===gl.RED?1:format===gl.RG?2:4)*(pixels?4/3:1));
     gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     if(!pixels) for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(T,axis,gl.CLAMP_TO_EDGE);
@@ -346,9 +385,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   function paintings(unit,file) {
     const panels=texture(unit,1,1,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([103,61,32,255]));
     let requested=false;
-    return ()=>{
+    return async ()=>{
       if(requested) return;
       requested=true;
+      if(compressed && file!=='stieler.webp'){
+        const size=await compressed(file,unit,panels);
+        if(size){memory.image(panels,size);last='';return;}
+      }
       const art=prints.get(file) ?? new Image();
       prints.delete(file);
       const uploadArt=()=>{
@@ -356,6 +399,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.activeTexture(gl.TEXTURE0+unit);
         gl.bindTexture(T,panels);
         gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);
+        memory.image(panels,art.naturalWidth*art.naturalHeight*16/3);
         gl.generateMipmap(T);
         gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
         last='';
@@ -385,7 +429,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
 
   // Keep the shadows at walking scale. Reuse the same texture as the
   // visitor moves between the court, mill, village and gate.
-  const size=Math.min(lightweight?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  let size=targetSizes(0,1,classic,lightweight,maxTexture).shadow;
   const shadow=texture(1,size,size,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
   gl.texParameteri(T,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
   const shadowBuffer=gl.createFramebuffer();
@@ -413,21 +457,33 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // Keep the exact projection used to write the depth map until the
     // light moves by about a tenth of a degree. A fresh matrix with an
     // old map would drag shadows across the façade.
-    if(origin && shadowFrost===(season.temp<=0) && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
-       Math.hypot(origin[0]-x,origin[2]-z)<91 &&
+    const reusable=origin && shadowFrost===(season.temp<=0) && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
+       Math.hypot(origin[0]-x,origin[2]-z)<91;
+    if(reusable &&
        wickets.every((a,i)=>a===shadowWickets[i] || (a>0 && a<Math.PI/2 && Math.abs(a-shadowWickets[i])<.23)) &&
        (angle===shadowAngle || (angle>0 && angle<Math.PI/2 && Math.abs(angle-shadowAngle)<.16))) return;
-    lastShadow=now;
+    let patch;
+    if(reusable && !classic && !lightweight){
+      const sites=[];
+      if(angle!==shadowAngle) sites.push([gateX,terrain(gateX,gateZ)+3,gateZ,10]);
+      wickets.forEach((a,i)=>{
+        const w=wicketSites[i];
+        if(a!==shadowWickets[i]) sites.push([w.x,21.8,w.z,5]);
+      });
+      patch=shadowPatch(origin,shadowDir,size,sites);
+    }
+    if(!patch) lastShadow=now;
     shadowDate=season.day;
     shadowFrost=season.temp<=0;
     shadowLaundry=laundryOut(season,light.hour);
     shadowAngle=angle;
     shadowWickets=wickets;
-    shadowDir=sun;
-    origin=Math.hypot(x,z-35)<91?[0,17,35]:
+    if(!patch) shadowDir=sun;
+    if(!patch) origin=Math.hypot(x,z-35)<91?[0,17,35]:
       [Math.round(x/80)*80,terrain(x,z)+6,Math.round(z/80)*80];
     gl.bindFramebuffer(FB,shadowBuffer);
     gl.viewport(0,0,size,size);
+    if(patch){gl.enable(gl.SCISSOR_TEST);gl.scissor(...patch.rect);}
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(depth.p);
     calendar(depth.u);
@@ -436,18 +492,22 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.uniform4f(depth.u.gate,gateX,gateZ,hinge,angle);
     gl.uniform3fv(depth.u.shadowOrigin,origin);
     gl.uniform3fv(depth.u.shadowDir,shadowDir);
-    const lit=sunTest(origin,shadowDir);
+    const lit=patch?.test??sunTest(origin,shadowDir),observer=[x,terrain(x,z)+2,z];
     for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) {
       if(classic) draw(b);
-      else drawVisible(b,lit);
+      // Use a stable shadow texel footprint, with full near geometry and
+      // progressively simpler distant casters. This pass never uses camera occlusion.
+      else drawVisible(b,lit,observer,2.2/size);
     }
     drawRoses(depth,x,z,lit,true);
     drawPeonies(...origin,season.day,true);
     drawForest(origin[0],origin[2]);
+    if(patch) gl.disable(gl.SCISSOR_TEST);
     return true;
   }
 
-  const mirror=gl.createFramebuffer(), w=640,h=400;
+  const mirror=gl.createFramebuffer();
+  let {width:w,height:h}=targetSizes(0,1,classic,lightweight,maxTexture);
   gl.bindFramebuffer(FB,mirror);
   const reflection=texture(2,w,h,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE);
   gl.framebufferTexture2D(FB,gl.COLOR_ATTACHMENT0,T,reflection,0);
@@ -457,6 +517,33 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   gl.framebufferRenderbuffer(FB,DEPTH,gl.RENDERBUFFER,depthBuffer);
   gl.bindFramebuffer(FB,null);
 
+  memory.image(depthBuffer,w*h*4);
+  function targets(level,scale,water){
+    const sizes=targetSizes(level,scale,classic,lightweight,maxTexture);
+    if(sizes.shadow!==size){
+      size=sizes.shadow;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(T,shadow);
+      gl.texImage2D(T,0,gl.DEPTH_COMPONENT24,size,size,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+      gl.bindFramebuffer(FB,shadowBuffer);
+      memory.image(shadow,size*size*4);
+      origin=kitchenSun=null;
+    }
+    if(water && sizes.width!==w){
+      w=sizes.width;h=sizes.height;
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(T,reflection);
+      gl.texImage2D(T,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer);
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+      gl.bindFramebuffer(FB,mirror);
+      memory.image(reflection,w*h*4);
+      memory.image(depthBuffer,w*h*4);
+      reflectedView=null;
+    }
+    if(gl.checkFramebufferStatus(FB)!==gl.FRAMEBUFFER_COMPLETE) throw new GraphicsError('Render target allocation failed');
+    gl.bindFramebuffer(FB,null);
+  }
   await nextFrame();
   checkContext(gl,'texture upload');
   const getPalace=preparePalace(gl,upload,commands,!lightweight);
@@ -568,12 +655,23 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       vegetation.ready(now);
     }
     const {x,y,z,yaw,pitch,parish}=camera;
+    const level=levelOf(camera);
     const scale=classic?1:renderDensity(camera,budget.scale,now);
+    if(current!==level){
+      current=level;
+      vegetation.configure(classic||lightweight?0:level);
+      af=filtering.set(lightweight||classic?1:profiles[level].af);
+      targets(level,scale,false);
+      if(!level) drawExteriors.clear?.();
+      renderScale=-1;
+      last='';
+    }
     if(resize && renderScale!==scale) {
       renderScale=scale;
       resize(scale);
     }
     const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || parish===vault || !!camera.service;
+    if(!rooms && !enclosed && Math.hypot(x,z+20)<165) getPalace.warm();
     const showBotany=camera.detailed && !enclosed && !camera.inSee && !parish;
     // Fetch the two sheets at different points on the approach. A direct
     // arrival still requests both straight away in the indoor pass.
@@ -657,6 +755,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       for(let i=0;i<3;i++) beam[i]*=moon.direct;
     }
     const fires=smoke.collect(x,z,outdoors,light.hour,report);
+    if(meter?.enabled){timer.begin();meter.pass?.('shadow');}
     const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
     // From the crest, a level gaze takes in both millponds. The near-bank
     // pitch shortcut would leave their bed dry. At this distance fade to
@@ -668,13 +767,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const distantWater=lakeVisible && y>55 ? smoothStep(55,100,y)*smoothStep(300,505,Math.hypot(
       Math.max(0,x-lakeBounds.r,lakeBounds.l-x),Math.max(0,z-lakeBounds.f,lakeBounds.n-z))) : 0;
     const mirrorLake=lakeVisible && distantWater<1;
+    if(mirrorLake && targetSizes(level,scale,classic,lightweight,maxTexture).width!==w) targets(level,scale,true);
     const display=fireworkFrame(camera.fireworks,still);
     // A shell behind the viewer can still light the shore in front.
     flash=outdoors && display!==null?fireworkFlash(display,still):null;
     const fireworks=display!==null && outdoors && (outdoors(fireworkBounds) || mirrorLake) ? display : null;
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.
-    const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight,classic);
+    const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight,classic,level);
     const detailScale=1/Math.max(720,maxHeight*fy*.48);
     const boats=camera.boats??homes;
     const showRooms=camera.inPalace || (!enclosed && !parish && !camera.inSee &&
@@ -682,6 +782,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       inView({l:-43,r:43,n:-47,f:3,b:palaceFloor-.2,t:palaceFloor+14}));
 
     function pass(reflect) {
+      if(meter?.enabled) meter.pass?.(reflect?'lake':'view');
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,y,z]), f=flip(forward),u=flip(up);
       const seen=reflect?viewTest(eye,f,right,u,fx,fy):interiorView(camera,inView);
@@ -693,6 +794,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       function set(prog) {
         gl.useProgram(prog.p);
         const loc=prog.u;
+        if(loc.craftLevel) gl.uniform1i(loc.craftLevel,reflect?0:level);
         lighting(loc);
         gl.uniform3fv(loc.eye,eye);
         gl.uniform3fv(loc.rightDir,right);
@@ -835,7 +937,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         // Draw the original whole blocks outdoors. From the palace keep
         // the smaller, unindexed runs that fit through its windows.
         for(const b of blocks) if(visible(b,b.radius)) draw(b);
-      } else for(const b of blocks) drawVisible(b,landscape,eye,pixel);
+      } else {
+        const ground=terrainGrid && !reflect && !enclosed && !camera.inSee && !parish;
+        const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens)):landscape;
+        for(const b of blocks) drawVisible(b,visibleLand,eye,pixel);
+      }
       function visible(p,radius) {
         if(camera.inPalace) return landscape({
           l:p.x-radius,r:p.x+radius,n:p.z-radius,f:p.z+radius,b:p.y-radius,t:p.y+radius});
@@ -848,7 +954,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       // when the interior itself has dropped out of the distant view.
       portalModel=land.u.model;
       const ornamental=camera.detailed && !reflect && !enclosed && !camera.inSee && !parish;
-      if(ornamental) moreExteriors=drawExteriors(eye,landscape,vegetation.bonus);
+      if(ornamental) moreExteriors=drawExteriors(eye,landscape,vegetation.bonus,camera.max && !lightweight && !classic);
       portals(x,z,still,camera.palaceRise,landscape,ornamental);
       gl.uniformMatrix4fv(portalModel,false,resetModel);
       if(Math.hypot(x-latin.x,z-latin.z)<130) {
@@ -860,8 +966,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(!reflect && !camera.inPalace && !parish && !camera.scope && !camera.inSee)
         drawCrops(x,z,day,visible);
       drawPeonies(...eye,day,reflect,visible);
-      if(!reflect && !parish) drawForest(x,z,p=>visible(p,105));
-      if(showBotany && !reflect) drawBotany(x,z,landscape,yaw,pitch,fx,vegetation.limit);
+      if(!reflect && !parish) drawForest(x,z,p=>visible(p,105),{eye:position,forward,right,up,fx:camera.scope?lens:fx,fy:camera.scope?lens:fy});
+      if(showBotany && !reflect) drawBotany(x,z,landscape,yaw,pitch,fx,vegetation.limit,camera.max && !lightweight && !classic);
       // Test the skiffs at their current positions. The moving hulls receive
       // the cached shadows but never leave silhouettes at their old moorings.
       for(const boat of boats) {
@@ -1022,13 +1128,19 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         drawHorse(camera,fx,fy,origin,still,flick,lighting);
       }
       // Do not queue a backlog of water frames ahead of a date change.
-      if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight));
+      if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight),{
+        cpu:performance.now()-now,gpu:timer.end(),level:profiles[level].name,
+        path:classic?'Classic':lightweight?'Light':'Adaptive',af,shadow:size,mirror:mirrorLake?w:0,
+        multi:!!multi,plants:showBotany?vegetation.limit:0,woods:drawForest.compute,
+        ornaments:(drawExteriors.bytes||0)/1048576,...memory.read()
+      });
       if(!classic) budget.submit(now);
       vegetation.submit(now,showBotany && !lightweight && scale===1);
       pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       lastHorse=pose;
       lastWater=seconds;
     }
+    if(meter?.enabled) timer.end();
     last=key;
     return true;
   };

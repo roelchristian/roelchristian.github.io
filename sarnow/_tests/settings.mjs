@@ -47,7 +47,7 @@ assert.deepEqual(restored.current(),{detail:'basic',minimap:true,pads:false,swip
   coat:'grey',fov:57,sensitivity:140});
 restored.set('detail','detailed');
 assert.equal(preferences(true,system).current().detail,'detailed');
-assert.deepEqual(parsePreferences('{"detail":"max"}'),{});
+assert.deepEqual(parsePreferences('{"detail":"max"}'),{detail:'max'});
 restored.reset();
 assert.equal(restored.current().detail,'basic');
 assert.equal(store.size,0);

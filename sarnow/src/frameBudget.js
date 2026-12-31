@@ -1,9 +1,10 @@
+import {profiles} from "./quality.js";
 // Bound drawing buffer memory on large displays. Cover a 1440 × 900
 // Retina viewport at 2× and retain at least CSS resolution where possible.
-export function pixelRatio(width,height,dpr,scale,software,light,classic=false) {
+export function pixelRatio(width,height,dpr,scale,software,light,classic=false,level=0) {
   if(classic) return Math.min(2,dpr,Math.sqrt(2550000/(width*height)));
-  const limit=software?2550000:light?2100000:5250000;
-  const peak=Math.min(2,dpr,Math.sqrt(limit/(width*height)));
+  const limit=software?2550000:light?2100000:profiles[level].pixels;
+  const peak=Math.min(software||light?2:profiles[level].dpr,dpr,Math.sqrt(limit/(width*height)));
   return Math.min(peak,Math.max(1,peak*scale));
 }
 
@@ -69,14 +70,20 @@ export function refreshMirror(old,now,eye,forward,fx,fy,force) {
 // on more instances before allowing any reduction in moving resolution.
 export const baseVegetation=84000;
 export function vegetationBudget() {
-  let limit=baseVegetation,start,fast=0,slow=0,until=0;
+  let tier=profiles[0],limit=baseVegetation,start,fast=0,slow=0,until=0;
   function reset() {
-    limit=baseVegetation;
+    limit=tier.plants;
     fast=slow=0;
   }
   return {
     get limit(){return limit;},
-    get bonus(){return limit/baseVegetation-1;},
+    get bonus(){return Math.min(tier===profiles[2]?1:.5,limit/tier.plants-1);},
+    configure(level) {
+      if(tier===profiles[level]) return;
+      tier=profiles[level];
+      start=undefined;
+      reset();
+    },
     submit(now,active) {
       if(!active || now-start>500) reset();
       start=active?now:undefined;
@@ -91,10 +98,10 @@ export function vegetationBudget() {
       if(slow>=10 && ms>21) {
         if(limit>baseVegetation) until=now+3000;
         reset();
-      } else if(now>=until && limit<126000) {
+      } else if(now>=until && limit<tier.peak) {
         fast=ms<19?fast+1:Math.max(0,fast-12);
         if(fast>=120) {
-          limit+=21000;
+          limit=Math.min(tier.peak,limit+(tier===profiles[2]?42000:21000));
           fast=0;
         }
       }

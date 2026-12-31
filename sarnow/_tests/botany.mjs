@@ -73,3 +73,16 @@ for(const path of [limeDrive,lakeCircuit]) for(let i=1;i<path.length;i++) {
 }
 console.log('Additional geometry in',raised,'of',total,'rider views, peak',high);
 assert.ok(raised>0 && high>84000);
+
+// The nearest woodland tier should gain connected shoots, litter and
+// terminal branches at higher budgets without leaking across downgrades.
+const stand=[];
+for(const limit of [84000,126000,250000,500000,84000]) {
+  calls=triangles=0;
+  draw(woodView.x,woodView.z,()=>true,0,0,.92,limit,limit===500000);
+  assert.ok(triangles<=limit && calls<=24);
+  stand.push(triangles);
+}
+assert.equal(stand[0],stand.at(-1));
+assert.ok(stand[0]<stand[1] && stand[1]<=stand[2] && stand[2]<stand[3]);
+console.log('Detailed and Max forest budgets then reset',stand);

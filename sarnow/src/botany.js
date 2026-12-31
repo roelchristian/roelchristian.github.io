@@ -204,6 +204,21 @@ function terminal(name,p,a,r,green,threshold) {
     const mid=step(base,t,len*.54,lift*.37+.105*len);
     const tip=step(base,t,len,lift);
     const width=len*(droop?.093:palm?.19:.35);
+    // Oaks retain a visibly scalloped edge when looking up through the
+    // lower tiers. The two half blades meet on one raised midrib.
+    if(name==='oak' && j===0) {
+      for(const side of [-1,1]) {
+        const point=(u,w)=>step(step(base,t,u*len,lift*u+.08*len*sin(Math.PI*u)),
+          t+side*1.57,width*w,-.08*w*len);
+        let prev=base;
+        for(const [u,w] of [[.26,.77],[.34,.48],[.54,1],[.61,.61],[.79,.74],[1,0]]) {
+          const edge=point(u,w);
+          tri(mid,prev,edge,tint(green,1.07),tint(green,.75+.31*u),tint(green,.87+.28*u+.09*side));
+          prev=edge;
+        }
+      }
+      continue;
+    }
     for(const s of [-1,1]) {
       const edge=step(mid,t+s*1.57,width,-.109*len);
       const tone=tint(green,1+.18*s);
@@ -302,10 +317,10 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
   layer('box',33,380);
   layer('bush',42,82);
   for(const name of blooms) layer(name,38,44);
-  let lastX=Infinity,lastZ=Infinity,lastYaw=0,lastPitch=0,lastFov,lastLimit;
+  let lastX=Infinity,lastZ=Infinity,lastYaw=0,lastPitch=0,lastFov,lastLimit,lastMax;
   const bounds={};
   function model(name) {
-    const layer=layers.get(name),limit=layer?.limit??49;
+    const layer=layers.get(name),limit=layer?layer.limit*4:169;
     const stride=layer?.branch?8:4;
     const b=localMesh(()=>{
       if(name==='roots') treeWind('oak',0,16,()=>rootFlare());
@@ -314,6 +329,7 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
       else if(name==='lawn') grassFan(0,0,0,2871,true);
       else if(name==='grass') grassFan();
       else if(name.startsWith('wood:')) woodlandDetail(name.slice(5));
+      else if(name.startsWith('fine:')) woodlandDetail(name.slice(5),true);
       else treeWind(name==='copper'?'beech':name,-8,15,()=>branchFan(name));
     });
     upload(b);
@@ -335,30 +351,51 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
     return b;
   }
   let woodI,woodJ;
-  function woods(x,z) {
+  const nearby=[];
+  function woods(x,z,limit,max) {
     const a=Math.floor(x/spacing),b=Math.floor(z/spacing);
-    if(a===woodI && b===woodJ) return;
-    woodI=a;woodJ=b;
-    for(const [name,m] of models) if(name.startsWith('wood:')) m.used=0;
-    for(let i=a-3;i<=a+3;i++) for(let j=b-3;j<=b+3;j++) {
-      const t=sapling(i,j);
-      if(!t) continue;
-      const name='wood:'+t.species,m=models.get(name)??model(name);
-      m.points[m.used++]=t.x;
-      m.points[m.used++]=terrain(t.x,t.z);
-      m.points[m.used++]=t.z;
-      m.points[m.used++]=-t.scale;
+    // Keep surveyed stems independent of the field of view. Enter and
+    // leave the detail ring individually, never by a whole row of trees.
+    if(a!==woodI || b!==woodJ) {
+      woodI=a;woodJ=b;
+      nearby.length=0;
+      for(let i=a-6;i<=a+6;i++) for(let j=b-6;j<=b+6;j++) {
+        const t=sapling(i,j);
+        if(!t) continue;
+        t.y=terrain(t.x,t.z);
+        nearby.push(t);
+      }
+    }
+    const radius=Math.min(max?41:34,25+Math.max(0,limit-baseVegetation)/15000);
+    for(const t of nearby) t.d=(x-t.x)**2+(z-t.z)**2;
+    nearby.sort((p,q)=>p.d-q.d);
+    let spent=0;
+    for(const t of nearby) {
+      if(t.d>radius*radius) break;
+      // Fine branches share the parent tree's origin. Scaling a whole
+      // secondary crown towards the ground during a fade would detach it.
+      for(let layer=0;layer<2;layer++) {
+        if(layer && (limit<105000 || t.d>(max?26:18)**2)) continue;
+        const name=(layer?'fine:':'wood:')+t.species;
+        const m=models.get(name)??model(name);
+        if(spent+m.count/3>limit) continue;
+        m.points[m.used++]=t.x;
+        m.points[m.used++]=t.y;
+        m.points[m.used++]=t.z;
+        m.points[m.used++]=-t.scale;
+        spent+=m.count/3;
+      }
     }
   }
-  return (x,z,seen,yaw=0,pitch=0,fov=0,limit=baseVegetation)=>{
+  return (x,z,seen,yaw=0,pitch=0,fov=0,limit=baseVegetation,max=false)=>{
     // Leave room beyond the field of view for motion between updates,
     // especially for the lower boughs directly over a rider's head.
     if((x-lastX)**2+(z-lastZ)**2>.09 || Math.abs(yaw-lastYaw)>.12 ||
-       Math.abs(pitch-lastPitch)>.12 || lastFov!==fov || lastLimit!==limit) {
-      lastLimit=limit;
+       Math.abs(pitch-lastPitch)>.12 || lastFov!==fov || lastLimit!==limit || lastMax!==max) {
+      lastLimit=limit;lastMax=max;
       lastX=x;lastZ=z;lastYaw=yaw;lastPitch=pitch;lastFov=fov;
-      for(const [name,b] of models) if(!name.startsWith('wood:')) b.used=0;
-      woods(x,z);
+      for(const b of models.values()) b.used=0;
+      woods(x,z,limit,max);
       for(const {bins} of layers.values()) for(const bin of bins) bin.length=0;
       // Keep a single upper bound even where several colonies overlap.
       // Reserve the larger branch buffers once, but expose the extra
@@ -396,7 +433,9 @@ export function botanicalRender(gl,upload,commands,terrain,woodlandDetail) {
         if(!bin.length) continue;
         if(branch && shoots>=shootLimit) continue;
         const b=models.get(name)??model(name);
-        const n=Math.min(bin.length,b.points.length-b.used,
+        const capacity=max?4:Math.min(3,Math.max(1,limit/126000));
+        const available=Math.floor(layers.get(name).limit*capacity)*b.stride-b.used;
+        const n=Math.min(bin.length,available,
           branch?Math.min(shootLimit-shoots,perSpecies-b.used/b.stride)*b.stride:Infinity,
           b.stride*Math.floor(Math.max(0,remaining)*3/b.count));
         remaining-=n/b.stride*b.count/3;

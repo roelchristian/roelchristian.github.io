@@ -1,3 +1,4 @@
+import {roomCraft} from './roomCraft.js';
 import {jozefFine} from './northJozef.js';
 import {localMesh} from './mesh.js';
 import {thresholds,palaceFloor} from './palaceThresholds.js';
@@ -114,6 +115,7 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
   function start() {
     const url=new URL('./palaceWorker.js',import.meta.url);
     url.search=new URL(import.meta.url).search;
+    if(new URL(location.href).searchParams.get('packs')==='1') url.searchParams.set('packs','1');
     worker=new Worker(url,{type:'module'});
     worker.onerror=event=>{event.preventDefault();worker?.terminate();worker=null;};
     worker.onmessage=event=>{
@@ -125,14 +127,18 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
     };
     worker.postMessage(palaceLayout());
   }
-  // Direct indoor links enter during the initial frame. Defer worker creation
-  // to avoid starting a second build for these visits.
-  let entered=false;
-  if(preload && typeof Worker!=='undefined') requestAnimationFrame(()=>{
-    if(entered) return;
-    try { start(); } catch { worker?.terminate();worker=null; }
-  });
-  return (approaching=false)=>{
+  // A forest or village visit need never allocate palace furniture.
+  // Direct entries build synchronously, as do failed or stale worker jobs.
+  let entered=false,started=false;
+  function warm() {
+    if(entered || started || !preload || typeof Worker==='undefined') return;
+    started=true;
+    requestAnimationFrame(()=>{
+      if(entered || gl.isContextLost()) return;
+      try { start(); } catch { worker?.terminate();worker=null; }
+    });
+  }
+  function enter(approaching=false) {
     // Finish the leaves and lighting on approach only after all the
     // background uploads have finished. Never wait at an outdoor frame.
     if(approaching && (!scene || next<scene.parts.length)) return;
@@ -150,6 +156,7 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
       gl.bindVertexArray(leaf.vao);
       commands.drawArrays(gl.TRIANGLES,0,leaf.count);
     });
+    const drawCraft=roomCraft(gl,upload,drawPart);
     function draw(camera,still,seen,uniform) {
       const visible=palaceVisibility(camera,seen);
       for(const part of parts) drawPart(part,visible);
@@ -161,9 +168,12 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
         }
         drawPart(fine,visible);
       }
+      drawCraft(camera,visible);
       model=uniform;
       doors(camera.x,camera.z,still,camera.inPalace?camera.palaceRise:-1,visible,!!camera.inPalace);
     }
     return {lights,draw};
-  };
+  }
+  enter.warm=warm;
+  return enter;
 }

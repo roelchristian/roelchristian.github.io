@@ -2,7 +2,8 @@
 // status query on that object returns null too, even with valid shader source.
 export class GraphicsError extends Error {}
 
-// Safari uses the original fixed-size, unindexed full WebGL path. An
+import {savedPath,rememberPath,mobileTrial} from "./quality.js";
+// Retain the classic path for recovery and desktop Safari. An
 // explicit classic link also makes this path reproducible in other engines.
 export function graphicsRecovery(href,replace,vendor=globalThis.navigator?.vendor) {
   const url=new URL(href);
@@ -21,11 +22,16 @@ export function graphicsRecovery(href,replace,vendor=globalThis.navigator?.vendo
     refreshURL=clean.href;
   }
   const full=!['light','software','map'].includes(mode);
-  const classic=full && (mode==='classic' || vendor==='Apple Computer, Inc.');
+  const apple=vendor==='Apple Computer, Inc.';
+  const choice=mode || savedPath();
+  let classic=full && (choice==='classic' || (apple && !['full','adaptive'].includes(choice)));
   const native=full && url.searchParams.get('surface')==='native';
   let pending=false;
   return {
-    full,native,classic,refreshURL,
+    full,native,get classic(){return classic;},refreshURL,
+    calibrate(gl,nav,ratio) {
+      if(full && apple && !choice && !native && mobileTrial(gl,nav,ratio)) classic=false;
+    },
     light:mode==='light',
     software:mode==='software',
     map:mode==='map',
@@ -33,7 +39,11 @@ export function graphicsRecovery(href,replace,vendor=globalThis.navigator?.vendo
     recover() {
       if(pending || mode==='map') return;
       pending=true;
-      if(full && !native) {
+      if(full && !classic && (apple || choice==='adaptive')) {
+        rememberPath('classic');
+        url.searchParams.set('graphics','classic');
+        url.searchParams.delete('surface');
+      } else if(full && !native) {
         // Retain all the shaders and textures, changing only the canvas format.
         url.searchParams.set('graphics',classic?'classic':'full');
         url.searchParams.set('surface','native');
