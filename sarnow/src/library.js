@@ -1,6 +1,7 @@
 import {seat,readersTools,instrumentTray,scroll,prismLamp,dispatch,lathe} from './libraryCraft.js';
 import {glaze as ceramic,glass} from './jozefLight.js';
 import {palaceFloor} from './palaceThresholds.js';
+import {musicShelf} from './musicalia.js';
 import {buildGallery,galleryHeight} from './libraryGallery.js';
 // Plate XXXI, rooms 8 and 9. Metres east and south, as in palacePlan.
 // Each case faces away from the wall. The atlas gives the cross-wall
@@ -15,7 +16,7 @@ const point=(e,s,h)=>[s,palaceFloor+h,-11-e];
 const sides=[-1,1];
 const cases=[
   // centre, width, number of bays, direction of front, contents
-  [-7.625,-10.49,.83,1,'N'],[-3.59,-10.49,3.32,3,'N'],
+  [-7.625,-10.49,.83,1,'N'],[-3.59,-10.49,3.32,3,'N','music'],
   [-7.625,-20.31,.83,1,'S'],[-3.59,-20.31,3.32,3,'S'],
   [-1.74,-17.6,4.94,5,'W'],
   [-7.625,-21.29,.83,1,'N','folios'],[-3.59,-21.29,3.32,3,'N','folios'],
@@ -85,6 +86,11 @@ export function books(p,left,w,y,space,random,folio,layout) {
     const top=y+Math.sqrt(height*height-lean*lean);
     const z=.143+.056*random(),c=tint(colour,.86+.25*random());
     const l=x+.0015,r=end-.0015;
+    const marker=layout && layout()<.025 && space-height>.039;
+    // A replaced shelf advances both streams without redrawing its books.
+    // The remaining presses and the loose volumes keep their arrangements.
+    x=end+lean+(withdrawn?.015:0);
+    if(!p) continue;
     const a=p(l,z,y),b=p(r,z,y),u=p(l+lean,z,top),v=p(r+lean,z,top);
     const L=p(l+lean,-.112,top),R=p(r+lean,-.112,top);
     quad(L,u,v,R,tint(paper,.77));
@@ -97,7 +103,7 @@ export function books(p,left,w,y,space,random,folio,layout) {
     const spine=(t,k)=>(((t?255-number:number)<<16)|(k<<8)|(stamp*16+bindings.indexOf(colour)));
     tri(u,v,b,spine(0,0),spine(1,0),spine(1,255));
     tri(a,u,b,spine(0,255),spine(0,0),spine(1,255));
-    if(layout && layout()<.025 && space-height>.039) {
+    if(marker) {
       material(0);
       const m=(l+r)/2+lean;
       quad(p(m-.008,z-.038,top),p(m+.008,z-.038,top),
@@ -105,7 +111,6 @@ export function books(p,left,w,y,space,random,folio,layout) {
     }
     if(number) number++;
     material(61);
-    x=end+lean+(withdrawn?.015:0);
   }
 }
 
@@ -214,9 +219,13 @@ function cabinet([e,s,w,n,face,kind],random) {
       for(const [a,b,end,h,c] of [[.012,.023,.019,.017,edge],[.019,.017,.019,.009,oak],[.019,.009,.012,0,dark]]) {
         quad(p(leftEdge,f+a,y+b),p(rightEdge,f+a,y+b),p(rightEdge,f+end,y+h),p(leftEdge,f+end,y+h),c);
       }
+      // The bay beside the entrance retains its original doors and upper
+      // shelves of reference books. Only its three lowest shelves change.
+      const music=kind==='music' && j===n-1 && k<3;
       const flat=layout()<.10;
       const left=x-width/2+.006;
-      if(flat) {
+      if(music) musicShelf(p,B,x,y+.034,k);
+      else if(flat) {
         // Small quartos are sometimes laid on their sides in a short bay.
         for(let a=0;a<3;a++) {
           const m=left+.148+.007*Math.cos(k+a),t=y+.035+a*.057;
@@ -230,7 +239,7 @@ function cabinet([e,s,w,n,face,kind],random) {
         }
       }
       const skip=flat?.293:0;
-      books(p,left+skip,width-.012-skip,y+.034,step-.034,random,folio,layout);
+      books(music?null:p,left+skip,width-.012-skip,y+.034,step-.034,random,folio,layout);
     }
   }
 }

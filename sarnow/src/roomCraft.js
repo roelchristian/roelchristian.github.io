@@ -138,6 +138,33 @@ export function craftSites() {
     list.push({x:t[1],y:palaceFloor+.6,z:-11-t[0],r:2,build:max=>table(t,max)});
   for(const x of [-5.43,5.43])
     list.push({x,y:palaceFloor+storey+3.7,z:-4.77,r:1.3,build:max=>lustre(x,max)});
+  // Blue Room. Keep the nameboard screws, key blocks and wrest pins in
+  // one culled draw. The entire instrument remains in the base mesh.
+  list.push({x:15.30,y:palaceFloor+.83,z:-6.98,r:1.42,build(max){
+    const p=(u,y,t)=>[15.30-u,palaceFloor+y,-6.98-t];
+    surface(69,3);
+    for(const side of signs) {
+      for(const y of [.819,.857]) screw(p,.125*side,y,.951,.0036,y*side*9);
+      screw(p,.594*side,.74,1.115,.007,side*.84);
+      const x=.594*side;
+      for(const k of signs) {
+        const edge=(u,z)=>p(x+u*side,.778,1.026+z*k);
+        quad(edge(-.034,0),edge(0,.055),edge(.034,0),edge(0,.048),light);
+      }
+    }
+    if(max) {
+      // Raised collars on the staggered wrest pins, behind the music desk.
+      for(let i=0;i<78;i++) {
+        const n=i<9?1:i<27?2:3;
+        for(let k=0;k<n;k++) {
+          const x=(i-38.5)*.0153+(k-(n-1)/2)*.0042;
+          const t=.709+k*.023+(i%2)*.011;
+          const at=(u,v)=>p(x+u,.826,t+v);
+          quad(at(-.002,-.002),at(.002,-.002),at(.002,.002),at(-.002,.002),light);
+        }
+      }
+    }
+  }});
   return list;
 }
 

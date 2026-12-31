@@ -2,6 +2,8 @@ import {palaceFloor} from './palaceThresholds.js';
 // Plate XXXI, rooms 4–7. The paired stoves, twelve covers, bench and
 // two ranges of linen presses follow the drawing. Loose pieces are inferred.
 import {box,quad,tri,ring,surface,TAU,tint,randomStream} from './mesh.js';
+import {fortepiano} from './fortepiano.js';
+import {musicCabinet,pianoStool,musicStand} from './musicFurniture.js';
 import {upholstered} from './palaceTextiles.js';
 
 const walnut=0x70422d, dark=0x44291f, gilt=0xb18e56, ivory=0xf7ecd5;
@@ -261,11 +263,16 @@ function carpet(e,s,w,d) {
   tri(a,c,f,0,0xffff00,0x00ff00);
 }
 
-// Leave the enfilade to the west of the tea table.
-place(-3.644,10.789,'S',2.269,.88,seat,velvet,true);
-place(-3.854,12.337,'S',1.07,1.07,tea);
-for(const i of sides) place(-3.854+i*.714,13.499,'N',.747,.718,seat,blue,true);
-place(-1.88,15.091,'W',1.323,.611,buffet);
+// The lake enfilade stays open past the tail. Keep the passage door's
+// inward swing clear between the cabinet and the keyboard.
+place(-3.94,10.789,'S',2.269,.88,seat,velvet,true);
+place(-4.75,12.272,'S',1.07,1.07,tea);
+place(-3.71,12.315,'W',.747,.718,seat,blue,true);
+place(-7.35,11.95,'E',.747,.718,seat,blue,true);
+place(-1.81,11.09,'W',1.07,.58,musicCabinet);
+place(-4.02,15.30,'E',1.36,2.24,fortepiano);
+place(-2.45,15.30,'W',.45,.45,pianoStool);
+place(-3.63,14.18,'E',.56,.5,musicStand);
 place(-2.027,16.371,'W',.942,.883,stove);
 place(-2.027,18.042,'W',.942,.883,stove);
 place(-5.19,22.6,'S',1.76,4.696,dining);
@@ -283,7 +290,7 @@ place(16.185,31.308,'W',3.986,.68,press);
 place(14.647,31.298,'W',2.239,.917,workTable);
 
 export function buildSalons() {
-  carpet(-3.851,12.967,2.963,4.597);
+  carpet(-4.12,11.978,2.963,3.202);
   carpet(-5.19,22.6,4.284,7.466);
   for(const build of fixtures) build();
   for(const s of [11.95,15.42]) curtains(-8.16,s,'E',blue);
@@ -296,7 +303,6 @@ export function buildSalons() {
   pendant(-4.757,13.591,6);
   pendant(-5.19,22.6,8);
   pendant(7.47,24.646,3);
-  posy(frame(-1.88,15.091),1.017);
   // Porcelain stacked on the sideboard, papers between the court windows.
   for(const e of [-6.309,-4.071]) {
     const {R}=frame(e,27.19);

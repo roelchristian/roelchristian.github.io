@@ -7,7 +7,7 @@ import {craftSites,roomCraft} from '../src/roomCraft.js';
 
 test('two levels of fitted brasswork stay within their culling bounds',()=>{
   const sites=craftSites();
-  assert.equal(sites.length,groundPlan.windows.length+firstPlan.windows.length+4);
+  assert.equal(sites.length,groundPlan.windows.length+firstPlan.windows.length+5);
   for(const site of sites) {
     let previous=0;
     for(const max of [false,true]) {
