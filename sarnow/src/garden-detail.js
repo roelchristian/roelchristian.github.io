@@ -396,32 +396,124 @@ export function citrus(x,y,z,face,rng,winter=false) {
   citrusCrown(x,h,z,1,false,winter?107:93);
 }
 
-// The fountain and palm-house doors are 1.5 m out of register. A very
-// shallow reverse curve meets each at right angles. The last four courses
-// flare into the marble-framed, 18 by 7 metre forecourt.
-const approach=Array.from({length:21},(_,i)=>{
-  // A transverse joint falls at the edge of the gravel platform.
-  const run=i<=8?7.5*i/8:7.5+10.5*(i-8)/12;
-  const t=run/18;
-  return [-29-run,51-1.5*t*t*(3-2*t),2.75+1.45*Math.max(0,(i-16)/4)**2];
+// Keep the landing square to the fountain and both mitred bed corners.
+// The reverse curve begins beyond the gravel, taking up the 1.5 m offset
+// of the glasshouse entrance on the gradual rise to the upper court.
+const ease=t=>t*t*(3-2*t);
+const shoulder=t=>3.23+2.16*(1-Math.cos(t*Math.PI/2));
+export const esplanadeRails=[-1,1].map(s=>Array.from({length:17},(_,i)=>
+  [-30-.35*i,51+s*shoulder(i/16)]));
+export const esplanadeRoundel=[-33,51];
+const landing=[[-26.5,51,2.35],[-27.25,51,2.39],[-28.1,51,2.58],[-29,51,2.9],
+  ...esplanadeRails[1].filter((_,i)=>i%2===0).map(([x,z])=>[x,51,z-51-.09]),[-36.5,51,5.42]];
+const ramp=Array.from({length:16},(_,i)=>{
+  const t=(i+1)/16;
+  const width=2.75+2.67*(1-ease(Math.min(1,t*3)))+1.45*Math.max(0,4*t-3)**2;
+  return [-36.5-13*t,51-1.5*ease(t),width];
 });
-const verge=s=>approach.map(([x,z,w])=>[x,z+s*w]);
-export const esplanadeOutline=[...verge(-1),[-47,40.5],[-54,40.5],[-54,58.5],[-47,58.5],
-  ...verge(1).reverse(),verge(-1)[0]];
-export const esplanadeUrns=[[-48.25,44.1],[-48.25,54.9]];
-export const esplanadeSeats=[[-50.5,41.45],[-50.5,57.55]];
+export const esplanadeWalk=[...landing,...ramp];
+const verge=s=>esplanadeWalk.map(([x,z,w])=>[x,z+s*w]);
+const nose=(a,r)=>[-26.5+r*Math.cos(a),51+r*Math.sin(a)];
+const arc=Array.from({length:25},(_,i)=>nose(Math.PI*(.5-i/24),2.35));
+export const esplanadeOutline=[...verge(-1),[-49.5,40.5],[-56.5,40.5],[-56.5,58.5],[-49.5,58.5],
+  ...verge(1).reverse(),...arc.slice(1)];
+export const esplanadeUrns=[[-50.75,44.1],[-50.75,54.9]];
+export const esplanadeSeats=[[-53,41.45],[-53,57.55]];
 export const esplanadeYews=esplanadeSeats.flatMap(([x,z])=>
   [-1,1].map(s=>[x+.73*s,z+Math.sign(z-49.5)*1.42]));
 export function esplanadeBlocked(x,z) {
-  if(x< -53 || x> -47 || z<38 || z>61) return false;
+  if(x< -55 || x> -29 || z<38 || z>61) return false;
+  if(x> -37) {
+    const v=Math.abs(z-51);
+    // End piers overhang the rail. Allow for the turn of the outer plinth.
+    if(Math.abs(x+30)<.56 && Math.abs(v-shoulder(0))<.56) return true;
+    if((x+35.6)**2+(v-shoulder(1))**2<.69**2) return true;
+    return x<=-30 && x>=-35.6 && Math.abs(v-shoulder((-30-x)/5.6))<.46;
+  }
   return esplanadeSeats.some(([a,b])=>Math.abs(x-a)<1.4 && Math.abs(z-b)<.57)
     || esplanadeYews.some(([a,b])=>(x-a)**2+(z-b)**2<1.08)
     || esplanadeUrns.some(([a,b])=>(x-a)**2+(z-b)**2<1.17);
 }
 
+// The circular promenade at the fountain is echoed in a half-round of
+// radial flags and a small eight-leaf marble rosette on the landing.
+function inset(y) {
+  surface(67);
+  for(let i=0;i<24;i++) {
+    const a=Math.PI*(.5-i/24),b=a-Math.PI/24;
+    const r=(t,d)=>at(nose(t,d),y);
+    tri(r(a,0),r(a,.83),r(b,.83),0xd4c8b6);
+    for(const [u,v,c] of [[.83,.86,0xafa593],[.86,2.08,i%2?0xd1c6b2:0xd9cdbb],
+      [2.08,2.142,0x8c897d],[2.142,2.35,0xe6e1d4]])
+      quad(r(a,u),r(a,v),r(b,v),r(b,u),c);
+  }
+  const [x,z]=esplanadeRoundel;
+  const point=(a,r)=>[x+r*Math.cos(a),y+.008,z+r*Math.sin(a)];
+  for(let i=0;i<32;i++) {
+    const a=TAU*i/32,b=TAU*(i+1)/32;
+    const r=k=>[1.16,.62,.84,.62][k%4];
+    tri(point(a,0),point(a,r(i)),point(b,r(i+1)),i%2?0x92968b:0x747e76);
+    quad(point(a,r(i)),point(a,1.25),point(b,1.25),point(b,r(i+1)),0xe5dccb);
+    quad(point(a,1.25),point(a,1.32),point(b,1.32),point(b,1.25),0x777b72);
+    quad(point(a,1.32),point(a,1.46),point(b,1.46),point(b,1.32),0xeae4d9);
+  }
+  ring(x,y+.009,z,.205,.003,.205,0xece0cc,16);
+}
+
+// Short, open returns keep the cross walk free and the view over the
+// balusters clear. Follow the same tangents for the base and the coping.
+function balustrade(rail,y,rng) {
+  const ivory=0xe5ddcc,shade=0xb9b09f;
+  const side=Math.sign(rail[0][1]-51);
+  const sections=rail.map(([x,z],i)=>{
+    const [a,b]=rail[Math.max(0,i-1)],[u,v]=rail[Math.min(i+1,16)];
+    const angle=Math.atan2(b-v,a-u);
+    return [(w,h)=>[x-w*Math.sin(angle),y+h,z+w*Math.cos(angle)],angle];
+  });
+  surface(67);
+  for(const profile of [[[-.21,-.035],[-.21,.105],[-.164,.105],[-.164,.165],[.164,.165],[.164,.105],[.21,.105],[.21,-.035]],
+    [[-.143,.716],[-.143,.761],[-.18,.779],[-.18,.847],[0,.871],[.18,.847],[.18,.779],[.143,.761],[.143,.716],[-.143,.716]]]) {
+    for(let i=1;i<rail.length;i++) {
+      const p=sections[i-1][0],q=sections[i][0];
+      for(let j=1;j<profile.length;j++) {
+        const a=profile[j-1],b=profile[j];
+        quad(p(...a),p(...b),q(...b),q(...a),j===1 || j===9?shade:ivory);
+      }
+    }
+  }
+  for(const i of [0,16]) {
+    const [x,z]=rail[i];
+    for(const [w,h,b,col] of [[.676,-.038,.152,shade],[.615,.114,.077,ivory],[.515,.191,.549,0xd7cebe],
+      [.58,.74,.065,shade],[.658,.805,.098,ivory],[.556,.903,.048,0xded5c3]])
+      box(x,y+h,z,w,b,w,col,sections[i][1]);
+  }
+  // Six facets per turned stone spindle. Keep the shared rings open.
+  for(let i=1;i<16;i++) {
+    const [x,z]=rail[i];
+    let last;
+    for(const [h,r] of [[.16,.125],[.222,.125],[.252,.085],[.353,.119],[.486,.071],
+      [.605,.052],[.65,.105],[.688,.092],[.719,.118]]) {
+      const row=Array.from({length:6},(_,j)=>[x+r*Math.cos(j*TAU/6),y+h,z+r*Math.sin(j*TAU/6)]);
+      if(last) for(let j=0;j<6;j++) quad(last[j],last[(j+1)%6],row[(j+1)%6],row[j],h===.252?shade:ivory);
+      last=row;
+    }
+  }
+  // A narrow strip of planting on the outer side follows the stonework.
+  for(let i=1;i<16;i++) {
+    const p=sections[i-1][0],q=sections[i][0];
+    surface(36);
+    quad(p(side*.17,-.009),p(side*.79,-.009),q(side*.79,-.009),q(side*.17,-.009),0x554933);
+    const [x,,z]=q(side*(.474+.08*rng()),0);
+    ribbon(x,z,y-.177,i%5?0xeae5d2:0xc9bfd0,rng);
+  }
+}
+
 function esplanade(terrain,lift) {
-  const y=terrain(-50.5,49.5)+lift;
+  const y=terrain(-53,49.5)+lift;
   const rng=randomStream(49173);
+  const lower=terrain(-33,51)+lift;
+  inset(lower);
+  for(const rail of esplanadeRails) balustrade(rail,lower,rng);
   // Mortar on a low stone footing closes the joints even at grazing angles.
   // Map u along the course and v across it, both in metres.
   function course([x,z,w],[X,Z,W],court,i) {
@@ -457,22 +549,21 @@ function esplanade(terrain,lift) {
       a=b;
     }
   }
-  for(let i=1;i<approach.length;i++) course(approach[i-1],approach[i],false,i);
-  const row=i=>[-47-i*7/8,49.5,9];
+  for(let i=1;i<esplanadeWalk.length;i++) course(esplanadeWalk[i-1],esplanadeWalk[i],false,i);
+  const row=i=>[-49.5-i*7/8,49.5,9];
   for(let i=0;i<8;i++) course(row(i),row(i+1),true,i);
   for(const s of [-1,1]) {
     const z=49.5+s*6.6;
     surface(16);
-    box(-47,y-.087,z,.021,.085,4.8,0xb5a992);
-    box(-54,y-.087,z,.021,.085,4.8,0xb5a992);
+    box(-49.5,y-.087,z,.021,.085,4.8,0xb5a992);
+    box(-56.5,y-.087,z,.021,.085,4.8,0xb5a992);
   }
-  // A low edging of alyssum outside the flagstones, interrupted at
-  // the tub stands. The two grassy verges remain open towards the lake.
-  for(const s of [-1,1]) for(let i=11;i<=16;i++) {
-    const [x,z,w]=approach[i], [a,b,c]=approach[i+1];
+  // Alyssum resumes beyond the cross walk, stopping at the tub stands.
+  for(const s of [-1,1]) for(let i=3;i<=12;i++) {
+    const [x,z,w]=ramp[i], [a,b,c]=ramp[i+1];
     for(let j=0;j<3;j++) {
       const u=(j+rng())/3, X=x+(a-x)*u, Z=z+(b-z)*u+s*(w+(c-w)*u+.34+.11*rng());
-      if(Math.abs(X-approach[11][0])<.77 || Math.abs(X-approach[16][0])<.77) continue;
+      if(Math.abs(X-ramp[5][0])<.77 || Math.abs(X-ramp[11][0])<.77) continue;
       ribbon(X,Z,terrain(X,Z)-.21,0xeee8d5,rng);
     }
   }
@@ -508,7 +599,7 @@ export function buildParterre(y,trees,terrain,finish=.051) {
       // Keep the corresponding winter places in the galleries unchanged.
       let x=sx*33.36,z=16.55+i*5.97;
       if(sx<0 && i>=4 && i<=7) {
-        const [a,b]=approach[i===4 || i===7?11:16];
+        const [a,b]=ramp[i===4 || i===7?5:11];
         x=a;
         z=b+(i<6?-3.79:3.79);
       }

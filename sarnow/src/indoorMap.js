@@ -3,7 +3,7 @@ import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
 import {openingAt,court,apronDepth} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
-import {glassRoom,gardenMap} from './glassPlan.js';
+import {glassRoom,gardenMap,houses as gardenHouses,palm} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
 import {innBounds} from './innPlan.js';
 import {yardPlans} from './yardPlan.js';
@@ -562,10 +562,14 @@ function shed(ctx,c,camera,inset) {
 
 // North-up bounds in world metres, including the two wings even when
 // the visitor is at the far end of one of them.
+// Frame the working yard and the palm-house landing together.
+const gardenRear=Math.min(...gardenHouses.map(site=>site.x-site.w/2));
+const gardenFront=palm.x+palm.w/2+7;
 export function indoorBounds(camera,survey) {
   const title=indoorTitle(camera,survey);
   if(!title) return null;
-  if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,x:-75,z:39,width:90,height:48};
+  if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
+    x:(gardenRear+gardenFront)/2,z:39,width:90,height:gardenFront-gardenRear+4};
   if(camera.service) {
     if(camera.service==='mill') return {title,...millBounds};
     if(villageRooms.has(camera.service)) return {title,...villageRooms.get(camera.service).bounds};

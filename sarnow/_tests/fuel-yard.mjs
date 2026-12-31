@@ -5,7 +5,7 @@ import {collectExteriors} from '../src/exteriorDetail.js';
 import {fittings,gardenBlocked} from '../src/glassPlan.js';
 
 // Keep the through route clear on the surveyed centre lines.
-for(const [x,z,w] of [[-95,32.2,4],[-83.6,27.5,12]]) {
+for(const [x,z,w] of [[-97.5,32.2,4],[-86.1,27.5,12]]) {
   for(let i=-10;i<=10;i++) assert(!gardenBlocked(x+i*w/20,z,false));
 }
 const fuel=fittings.filter(b=>b.kind==='coal'||b.kind==='boiler');

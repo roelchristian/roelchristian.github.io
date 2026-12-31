@@ -23,7 +23,7 @@ function wall(site,axis,side,opening=0,offset=0,inside=false) {
   section(offset+opening/2,span/2);
   doors.push({site,axis,side,opening,inside,...at(offset,opening,.2)});
 }
-export const palm=house('palm','Palm house',-62,49.5,16,16,8.66,.36);
+export const palm=house('palm','Palm house',-64.5,49.5,16,16,8.66,.36);
 for(const s of [-1,1]) {
   wall(palm,'x',s,3.48);
   wall(palm,'z',s,3.4,-.5,true);
@@ -80,7 +80,7 @@ for(const [kind,x,z,w,d,h] of buildings) {
     fit(site,'shelf',0,2.27,3.31,.6);
   }
 }
-const nearby=(x,z)=>x< -51 && x> -100 && z> -6 && z<84;
+const nearby=(x,z)=>x< -53.5 && x> -102.5 && z> -6 && z<84;
 const within=(x,z,b,r)=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.d/2+r;
 export const glassRoom=(x,z)=>nearby(x,z)?houses.find(b=>within(x,z,b,.001)):undefined;
 export function gardenBlocked(x,z,mounted) {
@@ -109,13 +109,14 @@ export function gardenRise(x,z) {
   }
   return 0;
 }
+const locationOf=key=>houses.find(s=>s.key===key);
 export const gardenViews=[
   ['palm-house','Palm house',palm.x+6.64,palm.z,-Math.PI/2,.23],
   ['winter-gallery','Winter galleries',palm.x-.5,40.35,0,.01,'winter gallery orange trees'],
-  ['peach-house','Peach house',-78.3,65,Math.PI,-.12,'peaches forcing houses'],
-  ['gardener','Gardener’s house',-68.55,4.5,-2.86,-.19],
-  ['stokehouse','Stokehouse',-83.6,28.8,0,-.06,'furnace boiler'],
-  ['coal-store','Coal store',-93.74,32.2,-.89,-.36]
+  ['peach-house','Peach house',houses.findLast(s=>s.key==='peach').x,65,Math.PI,-.12,'peaches forcing houses'],
+  ['gardener','Gardener’s house',locationOf('gardener').x-2.55,4.5,-2.86,-.19],
+  ['stokehouse','Stokehouse',locationOf('stove').x,28.8,0,-.06,'furnace boiler'],
+  ['coal-store','Coal store',locationOf('store').x+1.26,32.2,-.89,-.36]
 ].map(([slug,label,x,z,yaw,pitch,aliases])=>({slug,label,x,z,yaw,pitch,aliases}));
 
 export function gardenMap(ctx,c,camera,scale,inset,translate=name=>name) {

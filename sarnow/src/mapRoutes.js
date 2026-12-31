@@ -10,6 +10,8 @@ import {islandDeck,islandPier} from './island.js';
 import {boathouseHome} from './landing.js';
 import {boatClear} from './rowing.js';
 import {roads} from './grounds.js';
+import {esplanadeWalk} from './garden-detail.js';
+import {palm,glassRoom} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
@@ -240,6 +242,7 @@ function local(a,b,free,unit=.65,limit=950) {
 
 // Keep the surveyed curves, joining intersecting paths and their abutments.
 // Build the graph on the first outdoor route only. The island has no land link.
+const palmLanding=[palm.x+palm.w/2+2,palm.z];
 let network;
 function buildRoads() {
   const nodes=[],cells=new Map();
@@ -250,11 +253,14 @@ function buildRoads() {
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
   const garden=[[[[0,7.2],[0,44]],3],[[[0,59],...avenue,[-9,342]],1.6]];
+  const front=palm.x+palm.w/2,landing=palmLanding;
   for(const sign of [-1,1]) {
     const x=sign*5.4;
     // Keep the northern arm centred between the citrus tubs, then turn
     // gently onto the palm-house forecourt, stopping short of its steps.
-    const arm=sign<0?[[x,51],[-29,51],[-47,49.5],[-52,49.5]]:[[x,51],[37,50]];
+    const arm=sign<0?[[x,51],...esplanadeWalk.map(([u,v])=>[u,v]),landing]:[[x,51],[37,50]];
+    // The gallery walks come around the backs of the benches.
+    garden.push([[landing,[front+1.2,palm.z+4*sign],[front+1.2,palm.z+9*sign]],1.6]);
     garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[arm,2]);
   }
   for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...sideRoads,...townRoads,...stationRoads]) {
@@ -326,6 +332,16 @@ function byRoad(a,b,ride) {
   if(distance(a,b)<30 && visible(a,b,free,.4)) return [a,b];
   const nodes=network??=buildRoads();
   function approach(p) {
+    // A visitor in the gallery aisle reaches the esplanade through the
+    // central arch. The closest side path lies beyond a glazed wall.
+    const room=!ride && glassRoom(...p);
+    if(room?.key==='wing') {
+      const turn=[room.x,palm.z];
+      if(visible(p,turn,free,.1) && visible(turn,palmLanding,free,.1)) {
+        const node=nodes.find(n=>n.p===palmLanding);
+        if(node) return {node,path:[p,turn,palmLanding]};
+      }
+    }
     const near=[];
     let max=Infinity;
     for(const node of nodes) {

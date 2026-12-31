@@ -77,21 +77,21 @@ walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4
 // Coal carts reach the stokehouse from the east, away from the garden path.
 // The stable lane and the coal lane share a single junction on the drive.
 const coalLane=walk(3.5,[serviceTurn,[-92,-149],
-  ...[[1120,473],[983,465],[819,444]].map(fromPlate),[-103,11],[-92,17],[-91.3,27.5]],true);
+  ...[[1120,473],[983,465],[819,444]].map(fromPlate),[-105.5,11],[-94.5,17],[-93.8,27.5]],true);
 const gardenTurn=coalLane.find(([,z])=>z>=-144);
 // Shift the nursery lanes with the ranges. Keep the outer park junctions fixed.
-const nursery=point=>{const [x,z]=fromPlate(point);return [x-8,z];};
+const nursery=point=>{const [x,z]=fromPlate(point);return [x-10.5,z];};
 walk(2,[gardenTurn,[-75,-138],...[[1124,687],[950,682]].map(fromPlate),
   ...[[782,551],[719,535]].map(nursery)],true);
 walk(1.75,[...[[719,535],[714,508],[457,508]].map(nursery),...[[457,970],[712,970],[721,965],[721,946]].map(fromPlate)]);
 walk(1.8,[nursery([719,535]),fromPlate([718,706]),fromPlate([457,706])]);
-walk(1.6,[[-66,12],[-66,10.25]]);
-walk(1.6,[[-85.1,85.39],[-85.1,38],[-91.3,36],[-91.3,27.5]]);
+walk(1.6,[[-68.5,12],[-68.5,10.25]]);
+walk(1.6,[[-87.6,85.39],[-87.6,38],[-93.8,36],[-93.8,27.5]]);
 for(const s of [-1,1]) {
   const edge=49.5+s*9;
-  walk(1.6,[[-50,s<0?12:85.39],[-50,edge+6*s],[-52.8,edge+3*s],[-52.8,edge]],true);
+  walk(1.6,[[-52.5,s<0?12:85.39],[-52.5,edge+6*s],[-55.3,edge+3*s],[-55.3,edge]],true);
 }
-walk(1.6,[[-72.3,12],[-72.3,85.39]]);
+walk(1.6,[[-74.8,12],[-74.8,85.39]]);
 // The transverse walk skirts the longer garden flight, then returns to
 // the line on XVIII alongside the peony borders.
 walk(1.6,[fromPlate([719,706]),fromPlate([711,717]),[-18,14.05],[-9,17.2],
@@ -166,9 +166,9 @@ export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,vill
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
-  ['gardener',-66,3.25,11,14,5.2,4],
-  ['stove',-83.6,26,12,15,4.4,4],
-  ['store',-95,32.2,4,5.6,3.3,2],
+  ['gardener',-68.5,3.25,11,14,5.2,4],
+  ['stove',-86.1,26,12,15,4.4,4],
+  ['store',-97.5,32.2,4,5.6,3.3,2],
   ['kitchen',58.5,-33,13,28,5.05,7],
   ['annexe',70,-59,22,10,6.85,5],
   ['office',36.7,-93.3,7,19,4.55,5],
@@ -180,7 +180,7 @@ export const buildings=[
   ['coach',119,-135,19,44,4.9,3]
 ];
 export const housesUnderGlass=[];
-for(const x of [-92.25,-78.3]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
+for(const x of [-94.75,-80.8]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
 
 // Walls are split at doors and wickets. Omit tiny decorative piers from the plan.
 export const walls=[...farmWalls,...latinWalls];

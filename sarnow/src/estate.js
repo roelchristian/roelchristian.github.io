@@ -40,7 +40,7 @@ import {inParterreBed,esplanadeBlocked} from './garden-detail.js';
 import {fountainRadius} from './fountain.js';
 import {bridgeView} from './parkBridge.js';
 import {bank,channelAt,deck,streamLevel,atSluice} from './waterways.js';
-import {rise} from './relief.js';
+import {rise,nurseryGrade} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
@@ -140,8 +140,8 @@ function parkHeight(x,z) {
   }
   park=rise(x,z,park);
   // Rise 42 cm from the gravel apron to the palm-house forecourt.
-  if(x< -36.5 && x> -50 && z>34 && z<65) {
-    const grade=20.3+.42*clamp((-x-36.5)/10.5,0,1);
+  if(x< -36.5 && x> -52 && z>34 && z<65) {
+    const grade=20.3+.42*clamp((-x-36.5)/13,0,1);
     park+=(grade-park)*(1-fall(9,15,Math.abs(z-49.5)));
   }
   // Plate XXX. Keep the sill and the swing of both leaves on the
@@ -154,8 +154,9 @@ function parkHeight(x,z) {
   if(x> -205 && x< -67 && z>12 && z<122) {
     const [u,v]=fromHill(x,z);
     const r=Math.hypot(Math.max(0,Math.abs(u)-7),v+29.6);
-    park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-97,-108,x);
+    park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-99.5,-108,x);
   }
+  park=nurseryGrade(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=signedDistance(x,z,lake),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
@@ -390,7 +391,7 @@ export const views=[
   {label:'Landing',x:-8.43,z:339.88,yaw:3.29,pitch:-.37},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
-  {label:'Orangery',x:-30,z:51,yaw:Math.atan2(-24,1.5),pitch:.055},
+  {label:'Orangery',x:-17.5,z:51,yaw:Math.atan2(-39,1.5),pitch:.028},
   {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
   {label:'Kitchen court',x:43.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},

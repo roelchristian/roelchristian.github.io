@@ -543,7 +543,7 @@ function chaplainsHouse() {
 
 function hillside(crown) {
   for(const points of [
-    [[-104.5,81],[-106,72],[-108,57],[-108,42]],
+    [[-107,81],[-108.5,72],[-110.5,57],[-110.5,42]],
     [[-98,106],[-96,100],[-98,92],[-94,89]]
   ]) {
     for(let i=1;i<points.length;i++) {

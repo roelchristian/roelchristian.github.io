@@ -39,7 +39,7 @@ import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {roseCorners,roseSeats} from './roseWalk.js';
-import {parterreOutline,parterreScroll,urnCentres,esplanadeOutline,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
+import {parterreOutline,parterreScroll,urnCentres,esplanadeOutline,esplanadeRails,esplanadeRoundel,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {bridges} from './waterways.js';
 import {drawWater,drawBridges} from './mapWater.js';
@@ -1048,7 +1048,12 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if(detail && scale>1.25) for(const side of [-1,1])
       line(parterreScroll(sx,sz,side),hedge,.35,hedge);
   }
-  if(scale>.2) line(esplanadeOutline,stone,.72,colours().deck);
+  if(scale>.2) line(esplanadeOutline,stone,.72,dark?"#aa9f90":"#eee6d6");
+  if(scale>1.25) {
+    // The balustrades turn back to leave the transverse walk open.
+    for(const rail of esplanadeRails) line(rail,ink,Math.max(.78,.32*scale));
+    ellipse(...esplanadeRoundel,1.46,1.46,gravel,stone,.85);
+  }
   if(scale>2.5) {
     for(const [x,z] of esplanadeYews) ellipse(x,z,.82,.82,hedge,ink,.4);
     for(const [x,z] of esplanadeSeats) line([[x-1.15,z],[x+1.15,z]],ink,.52*scale);
