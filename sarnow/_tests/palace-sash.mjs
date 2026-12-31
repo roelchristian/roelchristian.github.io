@@ -33,7 +33,7 @@ for(const plan of [groundPlan,firstPlan]) {
     assert.ok(close(inner.xyz[offset*5+1],y+sill) && close(inner.xyz[offset*5+11],y+head));
     const [x,z]=matches[0];
     const separation=nx*(x-inner.xyz[offset*5])+nz*(z-inner.xyz[offset*5+2]);
-    assert.ok(close(separation,.135),'glass offset at '+q);
+    assert.ok(close(separation,.195),'glass offset at '+q);
     const code=inner.bytes[20*offset+18];
     assert.equal(code>110?4:3,rows);
     assert.ok(Math.abs(code%110/100-(jamb-sill)/(head-sill))<.0051);

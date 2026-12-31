@@ -1,5 +1,6 @@
 import {loomGLSL} from './looms.js';
 import {upholsteryGLSL} from './upholstery.js';
+import {palaceTemperature} from './palaceHeat.js';
 import {sash,projection,innerSetback} from './palaceSash.js';
 import {palaceSun} from './windowSun.js';
 import {stairLighting} from './stairLight.js';
@@ -42,6 +43,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
   const light=attic||door?null:sash([e,s,side,w],upper);
   const reveal=thickness+projection(e,s,side);
   const offset=light?innerSetback-reveal-.09:0;
+  const roomLight=palaceLight(s,-11-e,upper);
   const leaf=(u,y,t,b,h,d,c)=>block(u,y,offset+t,b,h,d,c);
   const sill=attic?1.04:door?0:light.sill;
   const head=attic?2.39:door?(hall?4.32:3.44):light.head;
@@ -63,8 +65,13 @@ function lining([e,s,side,w],door,plan,panes=false) {
     // Leave red and green for UVs. Blue describes the glazed rectangle
     // below a fanlight and the number of rows for condensation at the bars.
     const code=light?Math.round(100*(light.jamb-sill)/(head-sill))+(light.rows===4?110:0):0;
-    tri(a,b,r,code,0xff0000+code,0xffff00+code);
-    tri(a,r,l,code,0xffff00+code,0x00ff00+code);
+    // Encode the room's winter heating provision along with the horizontal UV bit.
+    const heat=attic?0:palaceTemperature({inPalace:true,x:s+ds*(thickness+.5),
+      z:-11-e-de*(thickness+.5),palaceRise:upper?storey:0},-12,900);
+    const left=light?((Math.max(0,Math.min(63,Math.round(2*(heat+8))))+(light.removable?64:0))<<16)+code:0;
+    const right=light?left+0x800000:0xff0000;
+    tri(a,b,r,left,right,right+0xff00);
+    tri(a,r,l,left,right+0xff00,left+0xff00);
     return;
   }
   surface(113,palaceLight(s,-11-e,upper));
@@ -75,17 +82,47 @@ function lining([e,s,side,w],door,plan,panes=false) {
   const arch=!!light?.rise;
   const jamb=light?.jamb??head;
   const transom=light?jamb:head-.63;
+  // A timber box joins the two stops. Line the long reveal separately
+  // so that the narrow dark rebate still reads from an oblique angle.
+  const P=(u,y,t)=>[s+de*u+ds*(thickness+t),palaceFloor+(upper?storey:0)+y,
+    -11-e+ds*u-de*(thickness+t)];
+  const insert=light?.removable;
+  if(light) {
+    const far=-reveal-.07, near=offset+.133;
+    for(const sign of [-1,1]) {
+      const stile=(u,t,h)=>P(sign*(half-u),h,t);
+      const bead=(a,t,b,v,c)=>quad(stile(a,t,sill),stile(b,v,sill),stile(b,v,jamb),stile(a,t,jamb),c);
+      bead(.047,far,.031,near,0xbda886);
+      bead(.031,near,.017,near+.024,0x927956);
+      bead(.017,near+.024,.017,.068,0xe2d1ac);
+      bead(.017,.068,.035,.086,frame);
+      bead(.035,.086,0,.101,0xcab891);
+    }
+    if(!arch) quad(P(-half,head-.034,far),P(half,head-.034,far),
+      P(half,head-.034,near),P(-half,head-.034,near),shade);
+    quad(P(-half,sill+.032,far),P(half,sill+.032,far),P(half,sill+.032,near),
+      P(-half,sill+.032,near),0xd2bc98);
+    // Chamfered stool and shadow line above the apron.
+    quad(P(-half,sill+.012,near),P(half,sill+.012,near),
+      P(half,sill+.012,.255),P(-half,sill+.012,.255),0xfff3db);
+    for(const [a,b,d,k,c] of [[.012,-.004,.255,.277,frame],[-.004,-.03,.277,.277,0xd8c59f],
+      [-.03,-.053,.277,.255,0x997756]]) {
+      const r=half+.185;
+      quad(P(-r,sill+a,d),P(r,sill+a,d),P(r,sill+b,k),P(-r,sill+b,k),c);
+    }
+  }
   for(const sign of [-1,1]) {
+    surface(113,roomLight);
     block(sign*(half+.077),sill,.082,.155,jamb-sill,.174,shade);
     block(sign*(half+.055),sill,.107,.11,jamb-sill,.159,frame);
+    if(insert) surface(245,roomLight);
     leaf(sign*(half-.031),sill,.084,.065,jamb-sill,.069,frame);
     if(!terrace && glazed<transom) {
       leaf(sign*w*.25,glazed,.089,.031,transom-glazed,.035,frame);
     }
   }
   if(arch) {
-    const P=(u,y,t)=>[s+de*u+ds*(thickness+t),palaceFloor+(upper?storey:0)+y,
-      -11-e+ds*u-de*(thickness+t)];
+    surface(113,roomLight);
     const arc=(a,r,t)=>P((half+r)*Math.cos(a),transom+(.375*w+r)*Math.sin(a),t);
     const plaster=upper?0xc2cfc0:0xe1d7b9;
     for(let i=0;i<14;i++) {
@@ -103,6 +140,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
       }
     }
   } else {
+    surface(113,roomLight);
     block(0,head,.071,w+.37,.13,.155,frame);
     block(0,head+.13,.119,w+.47,.058,.244,shade);
     block(0,head+.188,.126,w+.51,.056,.258,frame);
@@ -127,6 +165,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
   // Two opening leaves, with a rebated meeting stile and a fixed head.
   // The exterior pair follows the same grid on the far face of the reveal.
   block(0,sill-.105,.119,w+.37,.105,.27,frame);
+  if(insert) surface(245,roomLight);
   leaf(0,sill,.09,w,.067,.075,frame);
   leaf(0,jamb-.067,.09,w,.067,.075,frame);
   leaf(0,sill,.095,.088,jamb-sill,.078,frame);
@@ -136,12 +175,22 @@ function lining([e,s,side,w],door,plan,panes=false) {
     leaf(0,level,.09,w,i===3&&!arch?.091:.031,.047,frame);
   }
   const latch=sill+Math.min(1.04,(jamb-sill)*.47);
-  surface(18,3);
+  surface(insert?245:18,insert?roomLight:3);
+  // Espagnolette rod and the upper and lower keeps on the meeting stile.
+  leaf(.009,sill+.052,.159,.012,jamb-sill-.104,.014,0xb68d51);
+  for(const y of [sill+.06,jamb-.096])
+    leaf(.009,y,.167,.042,.036,.024,0x84623a);
   leaf(.009,latch-.092,.158,.044,.184,.018,0x76542d);
   leaf(.009,latch-.013,.19,.027,.026,.056,0xb38a45);
   leaf(-.038,latch-.015,.221,.123,.03,.024,0xcca85e);
   for(const sign of [-1,1]) for(const h of [sill+.19,jamb-.29])
     leaf(sign*(half-.047),h,.134,.026,.1,.028,0x927045);
+  // The outer catch remains in place when the winter pair is in store.
+  if(insert) {
+    surface(18,3);
+    block(0,latch-.048,-reveal-.041,.038,.096,.062,0x876538);
+    block(.038,latch-.01,-reveal,.097,.022,.022,0xc69954);
+  }
 }
 
 function glazing(panes) {
@@ -281,7 +330,12 @@ void shadePalace(vec3 pos, vec3 view) {
     float fleck=noise(xy*89.)*.55+noise(xy*22.)*.3+noise(xy*6.)*.15;
     float breath=(1.-smoothstep(0.,11.,outsideTemp))*(1.-smoothstep(.0,.19,cold));
     float freeze=(1.-smoothstep(-14.,-.8,outsideTemp));
-    float crystals=freeze*(1.-smoothstep(.012,.13,cold-.12*(fleck-.47)));
+    // The warmer inner leaf stays clearer. Cold, idle rooms lose more of the view.
+    float warmth=attic?0.:code>0.?smoothstep(3.,19.,pigment.r*32.-8.):.48;
+    float spread=mix(.24,.108,warmth)+.065*(1.-smoothstep(-27.,-12.,outsideTemp));
+    float lace=abs(sin(41.*xy.y+9.*fleck+sin(74.*xy.x)));
+    float crystals=freeze*(1.-smoothstep(.012,spread,cold-.12*(fleck-.47)-.018*lace));
+    breath*=mix(1.,.64,warmth);
     float frost=crystals*(.28+.72*smoothstep(.29,.76,fleck));
     float wet=wetGlass*smoothstep(-2.,3.,outsideTemp);
     // Millimetre beads cling to uneven glass. A few heavier beads
@@ -301,6 +355,12 @@ void shadePalace(vec3 pos, vec3 view) {
     float graze=pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
     float glint=pow(max(dot(ray,sun),0.),64.)*sunBand.w*min(1.,beam.r*1.6);
     float streak=smoothstep(.86,.99,cos(8.*ray.x+6.*ray.z+.45*ripple));
+    // Offset the weaker second reflection at oblique angles without a second blend pass.
+    if(code>0. && pigment.g<.5 && !attic && dusk>.01) {
+      float shift=.53*dot(ray,vec3(N.z,0.,-N.x));
+      float echo=smoothstep(.945,.997,cos(8.*ray.x+6.*ray.z+shift-.23*ripple));
+      streak=.84*streak+.45*echo;
+    }
     vec3 glass=mix(vec3(.54,.68,.72),vec3(.98,.69,.41),dusk*(1.-fromGarden));
     glass=glass*(.32+.61*ambientTint)+vec3(.72,.56,.37)*dusk*(.45+streak)*.47;
     glass+=(vec3(.4,.54,.61)*(frost+.4*breath)+vec3(.62)*drops)*(.38+.62*ambientTint)+glint;

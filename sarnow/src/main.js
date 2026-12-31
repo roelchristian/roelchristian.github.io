@@ -1199,7 +1199,7 @@ async function openTour(recovery,webgl,progress,recover) {
     view.fireworks=events.update(now,view);
     view.lightning=thunder.update(now,view,angelus.audio,clock.seeks,clock.weather.storm,still);
     updateTime();
-    updateReadings(now,clock.weather.temp,camera,motion.actualSpeed,indoors()||camera.gallery||camera.stair);
+    updateReadings(now,clock.weather.temp,camera,motion.actualSpeed,indoors()||camera.gallery||camera.stair,clock.minutes);
     let ready;
     try {
       if(software) {

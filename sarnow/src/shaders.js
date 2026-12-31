@@ -202,6 +202,18 @@ void main(){
   // Clip whole plants consistently in the shadow, lake and camera passes.
   // Each crown has one material ID, shared by all its lobes and sprays.
   float kind=paint.a;
+  // Removable casements from 15 October through 14 April, including shadows.
+  bool fitted=ordinal>=288. || ordinal<105.;
+  if(kind==245.) {
+    if(!fitted) { gl_Position=vec4(2.,2.,2.,1.); return; }
+    kind=61.;
+  }
+#ifdef PALACE_INTERIOR
+  if(kind==246.) {
+    if(fitted) { gl_Position=vec4(2.,2.,2.,1.); return; }
+    kind=61.;
+  }
+#endif
   // Palace upholstery and books share material indices with outdoor plants.
 #ifndef PALACE_INTERIOR
   bool attached=bough.z>0.;
@@ -232,6 +244,11 @@ void main(){
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,kind);
 #ifdef PALACE_INTERIOR
 #ifndef SERVICE_INTERIOR
+  if(kind==66. && paint.b>0.) {
+    pictureUV.x=step(128.,paint.r);
+    pigment.r=mod(paint.r,64.)/64.;
+    pigment.g=(!fitted && mod(paint.r,128.)>=64.)?1.:0.;
+  }
   // The red byte contains the volume number and the edge of the spine.
   if(kind==67.) {
     pictureUV.x=step(128.,paint.r);
@@ -1715,6 +1732,12 @@ void main(){
       base=mix(base,vec3(.42,.423,.293)+.14*tooth,.39*stain);
       base*=1.-wetness*(.092+.103*stain);
       base=mix(base,vec3(.873,.9,.922)+.041*tex,snow*smoothstep(.61,.95,N.y)*.73);
+    }
+    // Wind-scoured ledges above the court and garden. The interior stool
+    // belongs to a different material and remains dry.
+    if(snow>0. && abs(pos.x)<42.6 && abs(pos.z+16.)<31. && local.y>23. && N.y>.74) {
+      float cap=smoothstep(.08,.82,snow+.24*bed+.12*tooth)*smoothstep(.74,.97,N.y);
+      base=mix(base,vec3(.87,.906,.94)+.045*tooth,.89*cap);
     }
     if(local.y<23.54) base*=.96+.04*smoothstep(22.,23.54,local.y);
     if(abs(pos.x)<42.6 && abs(pos.z+16.)<31. && limestone>.5 && abs(base.g-base.r)<.13) {

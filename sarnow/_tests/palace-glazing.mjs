@@ -14,15 +14,25 @@ import {shore,terrain} from '../src/estate.js';
 const {data:{xyz,bytes,count}}=localMesh(buildPanes);
 const lights=[groundPlan,firstPlan,atticPlan].flatMap(p=>[...p.windows,...p.outerDoors]);
 assert.equal(count,lights.length*6);
+let inserts=0;
+const warmth=new Set();
 for(let start=0;start<count;start+=6) {
   const uv=new Set();
   for(let j=start;j<start+6;j++) {
     assert.equal(bytes[j*20+19],66);
-    uv.add(bytes[j*20+16]+','+bytes[j*20+17]);
+    const r=bytes[j*20+16], encoded=bytes[j*20+18]!==0;
+    if(encoded) {
+      assert.equal(r&127,bytes[start*20+16]&127);
+      if(j===start && (r&64)) inserts++;
+      warmth.add(r&63);
+    }
+    uv.add((encoded?(r>=128?255:0):r)+','+bytes[j*20+17]);
     assert(Number.isFinite(xyz[j*5+1]));
   }
   assert.deepEqual(uv,new Set(['0,0','255,0','255,255','0,255']));
 }
+assert.equal(inserts,32);
+assert.ok(warmth.size>=6);
 // Both floors remain visible across the library well.
 for(const [eye,target] of [[1.69,7],[7,1.69]]) {
   const visible=palaceVisibility({x:-16,y:palaceFloor+eye,z:-5.4},()=>true);

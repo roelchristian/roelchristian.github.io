@@ -29,7 +29,14 @@ export function sash([e,s,side,w],upper) {
   const head=upper?(raised||service?4.24:4.76):4.49;
   const rise=arch?w*.375:0,jamb=head-rise;
   const rows=jamb-sill<2.6?3:4;
-  return {sill,head,rise,jamb,rows};
+  // Winter inserts in the servants' range, linen rooms and the smaller
+  // guest apartments. The family suites and state rooms keep both pairs.
+  const removable=upper ?
+    (Math.abs(s)===28 && (e<18 || e>27 || s>0)) ||
+    (s===42 && e>14 && e<22) || (s< -21 && s> -28) ||
+    (e===34 && Math.abs(s)<34) :
+    (s===-42 && e>13) || (s===-28 && e>10) || (e===34 && s<0);
+  return {sill,head,rise,jamb,rows,removable};
 }
 
 // Project the same centres onto the projecting masonry of each elevation.
@@ -50,8 +57,8 @@ export function faceLights(p,width,upper) {
 }
 
 // Offset from the plane of the façade towards the room. The outer bars
-// stand about 10 cm proud of that plane, giving a 20 cm separation.
-export const innerSetback=.10;
+// stand about 10 cm proud of that plane. Glass beds are 19.5 cm apart.
+export const innerSetback=.16;
 export function projection(e,s,side) {
   if(side==='W') return e===-9?2:Math.abs(s)<10?1.5:1;
   if(side==='E') return e===13?.5:1;

@@ -1,3 +1,4 @@
+import {palaceTemperature} from './palaceHeat.js';
 import {weatherPicker} from './weatherIcons.js';
 import {t} from './i18n.js';
 import {climateChoices,weatherModes,windLimits,windValue,temperatureLimits,fixedTemperature} from './weather.js';
@@ -241,7 +242,7 @@ export function journeyReadings(ground) {
   const speed=document.getElementById('road-speed');
   let last=-Infinity,lastMode,lastLanguage;
   const put=(node,value)=>{if(node.textContent!==value) node.textContent=value;};
-  return (now,temperature,camera,ridden=0,inside=false)=>{
+  return (now,temperature,camera,ridden=0,inside=false,minutes=900)=>{
     const c=camera.carriage,mode=c?(c.rate?'coach':'paused'):camera.mounted?'ride':'foot';
     const lang=document.documentElement.lang;
     if(now-last<200 && mode===lastMode && lang===lastLanguage) return;
@@ -250,7 +251,10 @@ export function journeyReadings(ground) {
     lastLanguage=lang;
     const decimal=n=>n.toFixed(1).replace('.',lang==='en'?'.':',').replace('-','−');
     const level=camera.boat?0:inside?camera.y-1.69:ground(camera.x,camera.z);
-    put(temp,decimal(temperature)+' °C');
+    const indoor=camera.inPalace && inside;
+    const label=lang==='pl'?'Wewnątrz':lang==='de'?'Innen':'Indoors';
+    put(temp,indoor?label+' '+decimal(palaceTemperature(camera,temperature,minutes))+' °C':decimal(temperature)+' °C');
+    temp.title=indoor?(lang==='pl'?'Na zewnątrz':lang==='de'?'Außen':'Outside')+' '+decimal(temperature)+' °C':'';
     put(height,Math.round(348+level)+' m');
     const show=mode!=='foot';
     if(speed.parentElement.hidden===show) speed.parentElement.hidden=!show;

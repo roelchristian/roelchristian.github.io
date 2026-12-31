@@ -137,6 +137,21 @@ function opening(f,x,y,w,h,rnd,kind='sash') {
   surface(15,room);
   const glass=tint(0x34494a,.75+.42*rnd());
   if(!clear) panel(x,foot,.054,w,h+y-foot,glass);
+  // Match the existing four tiers, behind the outer light but ahead of
+  // the linen blind. No extra tinted sheet across the lake prospect.
+  if(clear && window) {
+    surface(245,room);
+    for(const side of signs) {
+      panel(x+side*(r-.058),y,-.152,.061,h,ivory);
+      panel(x+side*(r-.072),y+h*.54,-.167,.069,.063,brass);
+    }
+    trim(x,y,-.129,.062,h,.046,ivory);
+    for(const t of [0,.28,.54,.78,1]) {
+      const height=t===0||t===1?.061:t>.7?.054:.026;
+      panel(x,y+Math.min(h-height,h*t),-.154,w-.065,height,ivory);
+    }
+    panel(x+.016,y+h*.46,-.169,.031,.108,brass);
+  }
   // Recessed linen shades are drawn to different drops. Leave the
   // lower panes clear for looking out from the principal rooms.
   if(window && clear && Math.sin(13*x+w*31)>.04) {

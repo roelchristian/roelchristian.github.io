@@ -919,6 +919,11 @@ export function stove(f,w,d,c) {
   B(0,0,2.78,w-.026,d-.023,.066,c);
   B(0,0,2.846,w-.083,d-.079,.023,tint(c,.79));
   use(69);
+  // Across the right cheek to the substantial bedroom/saloon partition
+  // at s=-34.04. The narrow dressing-room partition is behind the stove.
+  B(.49,0,2.371,.32,.189,.189,iron);
+  B(.368,0,2.34,.044,.251,.251,0x766348);
+  B(.584,0,2.322,.031,.286,.286,iron);
   const front=d*.471;
   B(0,front+.019,.297,.479,.066,.663,iron);
   B(0,front+.058,.477,.419,.031,.449,0x565248);

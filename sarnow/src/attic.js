@@ -122,12 +122,20 @@ function dormer([e,s,side,w]) {
   use(61);
   block(0,.936,face+.129,w+.12,.105,.29,pine);
   block(0,2.39,face+.075,w,.114,.17,wood);
-  // The narrow loft lights keep their two-by-three pattern on both faces.
-  for(const t of [face+.08,face-.115]) {
-    for(const k of [-1,0,1]) block(k*(w/2-.041),1.04,t,k?.087:.056,1.35,.103,plaster);
-    for(let i=0;i<4;i++) block(0,1.04+i*.44,t,w,.036,.082,plaster);
+  // Fit the extra light only in the occupied sleeping chambers. The
+  // wardrobe rooms, stair landings and open loft retain one casement.
+  const sleeping=de ? (e!==10 || s>0) : (e===-4.5 || e===26.5);
+  const light=(t,thickness)=>{
+    for(const k of [-1,0,1]) block(k*(w/2-.041),1.04,t,k?.087:.056,1.35,thickness,plaster);
+    for(let i=0;i<4;i++) block(0,1.04+i*.44,t,w,.036,thickness*.8,plaster);
+    block(.024,1.62,t+thickness*.5+.014,.044,.152,.04,iron);
+  };
+  light(face-.115,.089);
+  if(sleeping) {
+    use(245);
+    light(face+.08,.064);
+    use(61);
   }
-  block(.024,1.62,face+.15,.044,.152,.04,iron);
   const depth=de?(Math.abs(s)>28?(de>0?2.67:2.62):(de>0?2.46:2.56)):e===11?.58:2.48;
   block(0,2.48,depth,w+.15,.26,.139,wood);
   for(const k of [-1,1]) block(k*(w/2+.026),0,depth,.086,2.48,.105,oak);
@@ -357,9 +365,29 @@ function furnish([kind,e,s,w,d,k],index) {
       }
     }
   } else if(kind==='frames') {
-    for(let i=0;i<3;i++){
-      const a=w/2-.044-.143*i,y=1.76-.29*i,z=k*(i-1)*.167;
-      block(0,z,.054,2*a,.059,y,i===2?0x807568:0x76604b);
+    // Racks remain in place year round, keeping the same walking
+    // clearance. The seventeen inserts are grouped by dormer width.
+    const wide=w>1.6, end=e>20;
+    const width=wide?1.11:end?1.48:1.38, count=wide?2:end?4:3;
+    for(const side of [-1,1]) {
+      block(0,side*(d/2-.043),0,w,.083,.175,oak);
+      block(side*(w/2-.063),0,0,.121,d,.084,pine);
+      block(side*(w/2-.063),-k*(d/2-.043),.175,.098,.083,1.227,wood);
+    }
+    block(0,-k*(d/2-.043),1.292,w,.082,.092,wood);
+    use(246);
+    for(let i=0;i<count;i++){
+      const z=k*(i-(count-1)/2)*.121;
+      for(const side of [-1,0,1]) block(side*(width/2-.041),z,.084,side?.082:.056,.064,1.35,plaster);
+      for(let j=0;j<4;j++) block(0,z,.084+j*.438,width,.052,.036,plaster);
+      // Register marks incised in the top rail for refitting in autumn.
+      for(let j=0;j<=i;j++) block(-.105+j*.016,z,1.434,.007,.039,.003,oak);
+      block(.024,z+k*.044,.664,.044,.032,.152,iron);
+    }
+    use(61);
+    if(wide) {
+      const a=w/2-.044,y=1.76,z=-k*.162;
+      block(0,z,.054,2*a,.059,y,0x76604b);
       for(const side of [-1,1]){
         block(side*a,z,0,.077,.104,y+.106,oak);
         block(0,z,side<0?.02:y,2*a,.104,.085,wood);

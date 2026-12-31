@@ -78,6 +78,9 @@ function stove({B},w,d) {
       B(0,i*d*breadth/6,y,w*breadth+.008,.01,height,trim);
     }
   }
+  // Separate throats into the masonry spine beside the passage.
+  B(0,-.46,2.46,.186,.265,.186,0x373330);
+  B(0,-.364,2.429,.248,.044,.248,0x78634e);
   B(0,.472*d,.316,.429,.061,.523,gilt);
   B(0,.506*d,.349,.37,.026,.46,0x35312c);
   for(let i=-2;i<=2;i++) B(i*.058,.53*d,.42,.017,.024,.172,0xa38249);

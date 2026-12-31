@@ -504,6 +504,22 @@ function chaplainsHouse() {
   block(0,3.66,0,w+.35,.24,d+.35,trim);
   roof(0,4.03,0,w+.8,d+.8,3.24,.14,6.3,slate);
   roofTrim(x,y,z,w,d,4.03,.4);
+  // The chaplain's larger windows take a second removable sash on
+  // the outer sill. Leave the little service lights single.
+  const light=(face,u,sill,width,height,shutters)=>{
+    casement(face,u,sill,width,height,shutters);
+    if(width<1) return;
+    surface(245);
+    const rail=(x,h,w,t)=>face.block(u+x,sill+h,.164,w,t,.048,0xebe2cc);
+    for(const k of [-1,1]) {
+      face.block(u+k*(width/2-.039),sill,.119,.072,height,.144,0xded3b6);
+      if(width>1.19) rail(k*width/4,.057,.026,height-.114);
+    }
+    rail(0,.057,.052,height-.114);
+    for(const t of [0,height-.057]) rail(0,t,width-.143,.057);
+    for(const t of [1,2]) rail(0,height*t/3,width-.143,.031);
+    surface(0);
+  };
   for(const side of [-1,1]) {
     const front=side>0;
     const end=elevation(x,y,z+side*d/2,'z',side);
@@ -512,15 +528,15 @@ function chaplainsHouse() {
     block(0,-.25,side*(d/2+.28),1.68,.32,.56,plinth);
     block(0,.07,side*(d/2+.14),1.68,.15,.28,trim);
     for(const u of [-1,1]) {
-      casement(end,u*(front?3.03:1.8),front?.95:1.52,front?1.27:.71,front?1.84:1.11,front);
+      light(end,u*(front?3.03:1.8),front?.95:1.52,front?1.27:.71,front?1.84:1.11,front);
       block(u*(w/2-.2),.51,side*(d/2-.2),.57,3.15,.57,trim);
     }
-    if(!front) casement(end,3.94,1.09,1.11,1.62);
+    if(!front) light(end,3.94,1.09,1.11,1.62);
     const flank=elevation(x+side*w/2,y,z,'x',side);
     const openings=front?[[4.4,1.26],[-.2,1.27],[-4.6,1.26]]:
       [[4.6,1.4],[-.2,1.35],[-3.27,.9],[-5.66,.82]];
     for(const [u,width] of openings)
-      casement(flank,u,width<1?1.52:.95,width,width<1?1.11:1.84,width>=1);
+      light(flank,u,width<1?1.52:.95,width,width<1?1.11:1.84,width>=1);
     surface(17);
     for(const u of [-1,1]) for(const [h,l] of [[.521,.639],[1.431,.791]]) {
       end.panel(u*.237,h,.201,.401,l,0x452e23);

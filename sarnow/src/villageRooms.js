@@ -121,10 +121,22 @@ function shell(plan,y,floor,index) {
     surface(61);
     for(const k of [-1,0,1])b(w*k/2,.728,.078,.068,h+.061,.098,oak);
     for(let j=0;j<4;j++)b(0,.731+h*j/3,.076,w+.068,.048,.082,oak);
+    // Extra stop and winter light in the doctor's house, school and
+    // chemist's lodging. Keep the sill books in front of the lower rail.
+    const winter=doctor || school || (plan.id==='apothecary' && index);
+    if(winter) {
+      b(0,.646,.369,w+.14,.092,.259,pine);
+      for(const side of both) b(side*(w/2+.025),.735,.177,.059,h+.061,.219,trim);
+      surface(245);
+      for(const side of [-1,0,1]) b(side*(w/2-.03),.738,.253,side?.06:.043,h+.04,.054,paint);
+      for(let i=0;i<4;i++) b(0,.738+h*i/3,.256,w,i===1||i===2?.03:.04,.044,paint);
+      b(.016,1.169,.294,.034,.102,.032,doctor?brass:iron);
+      surface(61);
+    }
     if(rear) {
       for(const k of both) b(k*.728,.717,.04,.116,1.699,.398,oak);
-      for(let j=0;j<2;j++) b(-.423,.741+j*.032,.147,.354,.03,.184,j?blue:brown,.09-j*.13);
-      b(.41,.744,.148,.278,.017,.164,linen,-.06);
+      for(let j=0;j<2;j++) b(-.423,.741+j*.032,.386,.354,.03,.184,j?blue:brown,.09-j*.13);
+      b(.41,.744,.393,.278,.017,.164,linen,-.06);
     }
   }
   if(doctor) garden(f);

@@ -459,6 +459,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         for(let i=run.start;i<run.end;i+=3) {
           if(sizes[i/3]<limit) continue;
           const a=i*20,kind=bytes[a+19];
+          const fitted=weather.day>=288 || weather.day<105;
+          if((kind===245 && !fitted) || (inside && kind===246 && fitted)) continue;
           if(throughGlass) {
             const k=i*5, h=xyz[k+1];
             if(Math.abs(xyz[k])<43.1 && xyz[k+2]>-47 && xyz[k+2]<3.6 &&

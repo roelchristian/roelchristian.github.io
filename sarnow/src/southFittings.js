@@ -211,6 +211,14 @@ function stove({B},w,d,c=0xd1d5be) {
   }
   for(const y of [.21,1.33,2.72]) B(0,0,y,w,d,.092,tint(c,1.08));
   B(0,0,2.812,w*.89,d*.89,.07,tint(c,.78));
+  // The upper smoke passage returns through the wall behind the stove.
+  // The nearest rear masonry starts at .42 m, the furthest at .77 m.
+  // Stop within even the shallowest pier, clear of the adjoining room.
+  use(69);
+  const neck=.39*d;
+  B(0,-(.8+neck)/2,2.37,.19,.8-neck,.19,0x39352e);
+  B(0,-.416*d,2.336,.26,.046,.26,0x635742);
+  use(0);
   B(0,d*.48,.376,w*.52,.065,.471,0x373130);
   B(0,d*.52,.417,w*.42,.028,.385,0x564435);
   B(w*.15,d*.55,.64,.076,.046,.044,brass);
