@@ -296,3 +296,36 @@ body:not(.hide) #carriage.choosing { display:grid }
   #travel-menu #travel-paces { grid-column:1/-1; flex-wrap:nowrap }
   #travel-menu #travel-paces button { flex:1 1 0; font-size:12px; padding:3px }
 }
+
+/* Keep the crest aligned with the title when the speed appears. */
+#short-date { display:none }
+#journey-readings {
+  position:absolute; top:calc(100% + 5px); left:0;
+  display:flex; gap:10px; align-items:center; white-space:nowrap;
+  font-size:12px; font-weight:500; line-height:16px;
+  font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #000,0 0 7px #0009;
+}
+#journey-readings > span { display:flex; gap:3px; align-items:center }
+#journey-readings svg {
+  width:14px; height:14px; stroke:currentColor; stroke-width:1.9;
+  fill:none; stroke-linejoin:round; stroke-linecap:round; filter:drop-shadow(0 1px 2px #0009)
+}
+#journey-readings[hidden],#journey-readings > [hidden] { display:none }
+#graphics-notice,#render-stats { translate:0 18px }
+@media (max-width:560px) {
+  #journey-readings { top:51px; font-size:11px; gap:7px; line-height:15px }
+  #journey-readings svg { width:13px; height:13px }
+  body .orientation #ride-help { padding-top:20px }
+  #graphics-notice,#render-stats { translate:0 24px }
+  .mobile-nav header { display:flex }
+  .mobile-nav header > div { display:block }
+  .mobile-nav .province,.mobile-nav #visit-date { display:none }
+  .mobile-nav #short-date { display:inline }
+  .mobile-nav header .date { display:block; font-size:10px; letter-spacing:0 }
+}
+@media (max-width:365px) {
+  #journey-readings { gap:6px }
+  #journey-readings > span { gap:2px }
+  #journey-readings > span:first-child svg { display:none }
+  .mobile-nav #travel-toggle { max-width:calc(100vw - 207px); padding-inline:9px }
+}

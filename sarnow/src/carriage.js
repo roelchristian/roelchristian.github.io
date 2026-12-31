@@ -290,7 +290,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const d=left>=1000?(left/1000).toFixed(2)+' km':Math.ceil(left)+' m';
     const grade=Math.round(c.load.grade*100);
     const lang=language(),separator=lang==='de'||lang==='pl'?',':'.';
-    const readout=(d+'  ·  '+(c.velocity*3.6).toFixed(1)+' km/h  ·  '+(grade>0?'+':'')+grade+'%').replaceAll('.',separator);
+    const readout=(d+'  ·  '+(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h  ·  '+(grade>0?'+':'')+grade+'%').replaceAll('.',separator);
     if(readout!==lastDist) distance.textContent=lastDist=readout;
     labels();
     if(c.target===c.s) {

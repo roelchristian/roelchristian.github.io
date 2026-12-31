@@ -114,6 +114,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,quick,gall
   // Use actual travel so that pushing against a closed wall stills the horse.
   const distance=Math.hypot(camera.x-x0,camera.z-z0);
   const actual=riding && dt>0 && distance>1e-8?distance/dt:0;
+  motion.actualSpeed=actual;
   // Interpolate the animation between trot (1), canter (2) and gallop (3).
   const extension=clamp((actual-canter)/(gallop-canter),0,1);
   motion.pace=Math.min(2,actual/trot)+extension;

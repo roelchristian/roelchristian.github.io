@@ -36,7 +36,7 @@ import {createAngelus} from './angelus.js';
 import {estateEvents} from './estateEvents.js';
 import {estateClock,daylight} from './daylight.js';
 import {sunPath} from './seasons.js';
-import {timeControls} from './timeControls.js';
+import {timeControls,journeyReadings} from './timeControls.js';
 import {buildPalace} from './palace.js';
 import {walkSeed} from './birds.js';
 import {buildNests,createWaterfowl} from './waterfowl.js';
@@ -518,6 +518,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden) resetInput
 matchMedia('(orientation: landscape)').addEventListener('change',resetInput);
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 function step(dt,still) {
+  motion.actualSpeed=0;
   if(journal.open || modes.open()) return;
   if(camera.stair) {
     if(!dialog.open && !plan.open && !settingsDialog.open) {
@@ -1036,6 +1037,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   updateMap.restore(saved?.map,survey);
   const updateTime=timeControls(clock,changeSetting);
+  const updateReadings=journeyReadings(ground);
   const angelus=createAngelus(camera),events=estateEvents(clock,angelus);
   const thunder=createThunder(walkSeed);
   function pose(label){
@@ -1115,6 +1117,7 @@ async function openTour(recovery,webgl,progress,recover) {
     view.fireworks=events.update(now,view);
     view.lightning=thunder.update(now,view,angelus.audio,clock.seeks,clock.weather.storm,still);
     updateTime();
+    updateReadings(now,clock.weather.temp,camera,motion.actualSpeed,indoors()||camera.gallery||camera.stair);
     let ready;
     try {
       if(software) {

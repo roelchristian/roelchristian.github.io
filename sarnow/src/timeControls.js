@@ -146,6 +146,8 @@ export function timeControls(clock,changeSetting) {
       const {season}=report,{rise,set}=sunPath(day);
       date.textContent=t(dateLabel(day));
       document.getElementById('visit-date').textContent=date.textContent+' ';
+      const civil=new Date(Date.UTC(1895,0,day));
+      document.getElementById('short-date').textContent=pad(civil.getUTCDate())+'.'+pad(civil.getUTCMonth()+1)+'.';
       year.value=day;
       year.setAttribute('aria-valuetext',date.textContent);
       seasons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.season===season));
@@ -228,4 +230,30 @@ export function timeControls(clock,changeSetting) {
   });
   update();
   return update;
+}
+
+// The lake is the estate's zero contour. Use the supporting surface so
+// neither the rider's eye height nor the carriage springs affect elevation.
+export function journeyReadings(ground) {
+  const panel=document.getElementById('journey-readings');
+  const temp=document.getElementById('air-temp'),height=document.getElementById('altitude');
+  const speed=document.getElementById('road-speed');
+  let last=-Infinity,lastMode,lastLanguage;
+  const put=(node,value)=>{if(node.textContent!==value) node.textContent=value;};
+  return (now,temperature,camera,ridden=0,inside=false)=>{
+    const c=camera.carriage,mode=c?(c.rate?'coach':'paused'):camera.mounted?'ride':'foot';
+    const lang=document.documentElement.lang;
+    if(now-last<200 && mode===lastMode && lang===lastLanguage) return;
+    last=now;
+    lastMode=mode;
+    lastLanguage=lang;
+    const decimal=n=>n.toFixed(1).replace('.',lang==='en'?'.':',').replace('-','−');
+    const level=camera.boat?0:inside?camera.y-1.69:ground(camera.x,camera.z);
+    put(temp,decimal(temperature)+' °C');
+    put(height,Math.round(348+level)+' m');
+    const show=mode!=='foot';
+    if(speed.parentElement.hidden===show) speed.parentElement.hidden=!show;
+    if(show) put(speed,decimal(3.6*(c?(c.rate?c.velocity:0):ridden))+' km/h');
+    if(panel.hidden) panel.hidden=false;
+  };
 }
