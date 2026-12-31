@@ -126,9 +126,27 @@ for(const [line,stations] of [[hillFootpath,[84,119,139,167,184,202,231,261,342,
     ledge(a-s*k,b+c*k,Math.atan2(s,c),1.4+n%5*.2,.78+n%4*.09,.81+n%6*.16);
   }
 }
+// One small broad-phase box per site. Retain the footprints even when
+// nearby stone facings and foliage are outside the detail budget.
+export const ascentSites=[];
+export function indexAscent(blocks,point,names) {
+  if(!blocks.length)return;
+  const rects=blocks.map(([x,z,w,d,a])=>({x,z,w:w/2,d:d/2,c:Math.cos(a),s:Math.sin(a)}));
+  const xs=rects.map(r=>r.x),zs=rects.map(r=>r.z);
+  const pad=1+Math.max(...rects.map(r=>Math.hypot(r.w,r.d)));
+  ascentSites.push({rects,point,names,x0:Math.min(...xs)-pad,x1:Math.max(...xs)+pad,
+    z0:Math.min(...zs)-pad,z1:Math.max(...zs)+pad});
+}
 export function blockedByRock(x,z,mounted) {
   if(x<400 || x>985 || z< -370 || z>110) return false;
   const margin=mounted?.44:.19;
+  for(const site of ascentSites) {
+    if(x<site.x0||x>site.x1||z<site.z0||z>site.z1)continue;
+    for(const r of site.rects) {
+      const u=x-r.x,v=z-r.z;
+      if(Math.abs(u*r.c+v*r.s)<r.w+margin && Math.abs(v*r.c-u*r.s)<r.d+margin)return true;
+    }
+  }
   for(const r of ledges) {
     const a=x-r.x,b=z-r.z;
     if(Math.abs(a)>4 || Math.abs(b)>4) continue;

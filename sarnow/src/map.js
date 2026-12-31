@@ -48,7 +48,7 @@ import {lowerView} from './lowerPark.js';
 import {throughWalks,pleasureRoads} from './parkroads.js';
 import {parkSurface,parkVehicle} from './parkSurface.js';
 import {retreatSites} from './hillRetreats.js';
-import {hillViews,hillRoads,summitTurn} from './hillWalk.js';
+import {ascentSites,hillViews,hillRoads,summitTurn} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
 import {seeRoom} from './seeAccess.js';
@@ -1368,6 +1368,23 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     line([[x,z-2.2],[x,z+2.2]],ink,1.3);
     line([[x-2.2,z],[x,z]],ink,1.3);
     ellipse(x,z,.55,.55,paper,ink,.8);
+  }
+  if(hillInFrame && scale>.85 && !centre.plate) for(const {rects,point:anchor,names} of ascentSites) {
+    if(!anchor || !here(...anchor,18))continue;
+    for(const {x,z,w,d,c,s} of rects) {
+      const at=(i,j)=>[x+c*i-s*j,z+s*i+c*j];
+      line([at(-w,-d),at(w,-d),at(w,d),at(-w,d)],wall,.75,stone);
+    }
+    if(full && scale>2 && !centre.hideNames) {
+      const [u,v]=point(...anchor),lang=document.documentElement.lang;
+      const name=names[lang==='pl'?1:lang==='de'?2:0],top=v-12-3*scale;
+      ctx.save();
+      ctx.font='11px "IBM Plex Sans", sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.strokeStyle=colours().halo;ctx.lineWidth=3;ctx.fillStyle=colours().dot;
+      ctx.strokeText(name,u,top);ctx.fillText(name,u,top);
+      ctx.restore();
+    }
   }
   if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
     const {x,z}=CASTLE;
