@@ -155,9 +155,95 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   await nextFrame();
   checkContext(gl,'landscape preparation');
   clearPlants();
+  const terrainGrid=!classic && !lightweight && horizonGrid(),screens=[];
+  const debug=gl.getExtension('WEBGL_debug_renderer_info');
+  const shared=terrainGrid && (/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+    debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)) ||
+    globalThis.navigator?.deviceMemory<=4);
+  // On shared-memory drivers keep sealed source pages. Only visible
+  // cells need GPU buffers. Protect the last complete frame from churn.
+  const resident=new Map();
+  let occupied=0,frameId=0;
+  function ensureCell(block){
+    block.used=frameId;
+    if(block.vao){
+      resident.delete(block);
+      resident.set(block,block.size);
+      return;
+    }
+    block.data=stageBlock(block.source);
+    const detail=prepareDetail(block.data,true);
+    block.runs=detail.runs;
+    block.radius=block.radius**2;
+    block.size=sendCell(block,detail);
+    occupied+=block.size;
+    resident.set(block,block.size);
+  }
+  function trimCells(){
+    for(const [block,size] of resident){
+      if(occupied<=96*1024*1024 || block.used===frameId)break;
+      for(const buffer of [block.buffer,block.indexBuffer])if(buffer){
+        gl.deleteBuffer(buffer);
+        upload.release(buffer);
+      }
+      gl.deleteVertexArray(block.vao);
+      block.vao=block.buffer=block.indexBuffer=null;
+      block.runs=block.boundsOnly;
+      resident.delete(block);
+      occupied-=size;
+    }
+  }
+  let batch=0;
+  const stageBlock=uploadStaging();
+  function submit(block) {
+    if(shared)block.source=block.data;
+    block.data=stageBlock(block.data);
+    const bytes=block.data.count*20;
+    // The original Safari path keeps the authored triangle order, with
+    // one vertex buffer per exterior block and no extra index buffer.
+    const detail=prepareDetail(block.data,!classic && !lightweight && !shared);
+    if(terrainGrid) {
+      terrainGrid.include(block.data);
+      masonryScreens(block.data,screens);
+    }
+    block.runs=detail.runs;
+    Object.assign(block,buildHierarchy(detail.runs));
+    if(shared){
+      block.boundsOnly=block.runs;
+      block.data=null;
+      block.radius=Math.sqrt(block.radius);
+      block.y=15;
+      batch+=bytes;
+    }else batch+=sendCell(block,detail);
+    if(batch<8*1024*1024)return false;
+    gl.flush();
+    checkContext(gl,'geometry upload');
+    batch=0;
+    return true;
+  }
+  function sendCell(block,detail){
+    const packed=terrainGrid && compactGeometry(block.data,detail);
+    block.base=packed?.base??0;
+    if(packed) block.data=packed.data;
+    const indices=packed?.indices??detail.indices;
+    block.y=15; // Centre of the bounding sphere in mesh.js.
+    upload(block);
+    if(indices) {
+      const indexBuffer=block.indexBuffer=gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);
+      memory.buffer(indexBuffer,indices.byteLength);
+      transfer(gl.ELEMENT_ARRAY_BUFFER,indices);
+      block.step=indices.BYTES_PER_ELEMENT;
+      block.indexType=block.step===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
+    }
+    const size=block.count*20+(indices?.byteLength??0);
+    indices?.buffer.transfer?.(0);
+    if(packed)detail.indices?.buffer.transfer?.(0);
+    return size;
+  }
   let blocks;
   const exteriors=await loadSteps(exteriorSteps(function*(){
-    blocks=yield* sceneSteps(buildScene,sealUploadPage);
+    blocks=yield* sceneSteps(buildScene,sealUploadPage,submit);
   }),progress);
   checkContext(gl,'scene construction');
   if(!blocks?.length) throw new GraphicsError('The exterior scene is empty.');
@@ -166,49 +252,20 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const homes=[skiffHome,boathouseHome];
   const craft=homes.map(skiffParts),trackSkiff=skiffTrail();
   const resetModel=new Float32Array(16);
-  // Yield between batches so the graphics process can consume uploads
-  // before the next set of large typed arrays crosses the process boundary.
-  const total=blocks.reduce((sum,b)=>sum+b.data.count*20,0);
-  const terrainGrid=!classic && !lightweight && horizonGrid(),screens=[];
-  let submitted=0,batch=0;
-  const stageBlock=uploadStaging();
+  // Only each cell's final incomplete part and panorama strips remain.
+  const total=blocks.reduce((sum,b)=>sum+(b.data?.count??0),0);
+  let submitted=0;
   for(const block of blocks) {
-    block.data=stageBlock(block.data);
-    const bytes=block.data.count*20;
-    // The original Safari path keeps the authored triangle order, with
-    // one vertex buffer per exterior block and no extra index buffer.
-    const detail=prepareDetail(block.data,!classic && !lightweight);
-    if(terrainGrid) {
-      terrainGrid.include(block.data);
-      masonryScreens(block.data,screens);
-    }
-    const packed=terrainGrid && compactGeometry(block.data,detail);
-    block.runs=detail.runs;
-    Object.assign(block,buildHierarchy(detail.runs));
-    block.base=packed?.base??0;
-    if(packed) block.data=packed.data;
-    const indices=packed?.indices??detail.indices;
-    block.y=15; // Centre of the bounding sphere in mesh.js.
-    upload(block);
-    if(indices) {
-      const indexBuffer=gl.createBuffer();
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuffer);
-      memory.buffer(indexBuffer,indices.byteLength);
-      transfer(gl.ELEMENT_ARRAY_BUFFER,indices);
-      block.step=indices.BYTES_PER_ELEMENT;
-      block.indexType=block.step===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
-    }
-    submitted+=bytes;
-    batch+=bytes+(indices?.byteLength??0);
-    if(batch>=8*1024*1024) {
+    if(!block.data)continue;
+    submitted+=block.data.count;
+    if(submit(block)){
       progress('Loading the estate · '+Math.floor(70+30*submitted/total)+'%');
-      gl.flush();
       await nextFrame();
       checkContext(gl,'geometry upload');
-      batch=0;
     }
   }
   progress('Preparing the gardens and water…');
+  await nextFrame();
   for(const parts of craft) for(const block of Object.values(parts)) upload(block);
   // Keep adjoining indexed spans in order. Submit them together where
   // supported, particularly along the avenue with the palace in the distance.
@@ -223,11 +280,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     else for(let i=0;i<n;i++) commands.drawElements(gl.TRIANGLES,counts[i],block.indexType,offsets[i]);
   }
   function drawVisible(block,test,eye,scale) {
-    const {runs,groups,base,step}=block;
+    const {groups}=block;
     if(!test(block.bounds)) {
-      meter?.visibility?.(runs.length,runs.length);
+      meter?.visibility?.(block.runs.length,block.runs.length);
       return;
     }
+    if(shared)ensureCell(block);
+    const {runs,base,step}=block;
     let queued=0,active=0;
     let first=-1,last=-1,bound=false;
     for(const group of groups) {
@@ -381,6 +440,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   texture(0,256,256,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,grain);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  await nextFrame();
   const laneSize=Math.min(lightweight?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   // Two channels at 1/sqrt(2) the linear size keep the local sheet
   // within the original texture budget. Preserve the fine garden mask.
@@ -396,6 +456,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   texture(15,1024,1024,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,roadSheet(hillMask(1024,forestMask(1024))));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  await nextFrame();
   texture(13,laneSize,laneSize,gl.R8,gl.RED,gl.UNSIGNED_BYTE,roadMask(laneSize,2*valleyLimit,0,0));
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -804,6 +865,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const busy=!!pending && gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED;
     if(meter?.enabled) meter.poll(now,busy);
     if(busy) return false;
+    if(shared){trimCells();frameId++;}
     probe.poll(now);
     if(pending) {
       gl.deleteSync(pending);

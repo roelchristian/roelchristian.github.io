@@ -533,7 +533,7 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   for(let i=0;i<channel.length;i++) channel[i]=data[4*i+3];
   return channel;
 }
-export const lodges=[[-467,-23,10,12],[-467,-48,10,12],[-312,331,18,8]];
+export {lodges} from './lodgePlan.js';
 
 // Keep the same clear yards in the aerial texture, the software
 // renderer and the close-up crop tiles. Use local 32 m buckets.

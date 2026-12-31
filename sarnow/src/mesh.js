@@ -154,7 +154,9 @@ export function leafTile(tag) {
 // Limit temporary packing and indexing buffers for dense outdoor cells.
 // 24 detail runs, 288 software runs and 18 full pages end together.
 // Keep each cell in insertion order, including after a failed WebGL start.
-let building=false,sealExterior;
+// WebGL can release each four-run group as soon as it is uploaded.
+// Software and synchronous consumers retain the original 24-run grouping.
+let building=false,sealExterior,completed;
 // Both renderers use the same ordered stream. Synchronous callers (including
 // later room exits) drain it immediately. Only startup yields to the browser.
 export function finishSteps(steps) {
@@ -187,12 +189,24 @@ export async function loadSteps(steps,progress) {
 export function sceneBlocks(build) {
   return finishSteps(sceneSteps(build));
 }
-export function* sceneSteps(build,sealPage) {
+export function* sceneSteps(build,sealPage,consume) {
   building=true;
   sealExterior=sealPage;
   try {
+    if(consume)completed=[];
     const steps=build();
-    if(steps?.next) yield* steps;
+    if(consume){
+      // Upload only closed parts between construction stages. Leave their
+      // descriptors in place so spatial and coplanar draw order is unchanged.
+      const ready=completed;
+      if(steps?.next) for(const stage of steps){
+        for(const part of ready)if(consume(part))yield stage;
+        ready.length=0;
+        yield stage;
+      }
+      for(const part of ready)if(consume(part))yield 70;
+      ready.length=0;
+    } else if(steps?.next) yield* steps;
     const blocks=[];
     for(const block of batches.values()) {
       if(block.parts) {
@@ -205,7 +219,7 @@ export function* sceneSteps(build,sealPage) {
     return blocks;
   } finally {
     building=false;
-    sealExterior=undefined;
+    sealExterior=completed=undefined;
     batches.clear();
   }
 }
@@ -234,10 +248,12 @@ export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
   if (!block) {
     block = {x:size*(i+.5),z:size*(j+.5), data:new Vertices(sealExterior), radius:0};
     batches.set(id,block);
-  } else if(building && !target && block.data.count>=55296) {
+  } else if(building && !target && block.data.count>=(completed?9216:55296)) {
     const {x,z,radius,data}=block;
     if(sealExterior)data.finish(sealExterior);
-    (block.parts??=[]).push({x,z,radius,data});
+    const part={x,z,radius,data};
+    (block.parts??=[]).push(part);
+    completed?.push(part);
     block.radius=0;
     block.data=new Vertices(sealExterior);
   }
