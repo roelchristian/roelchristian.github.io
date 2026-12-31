@@ -1,3 +1,4 @@
+import {pondPath,keeperWalk} from './valleyPlan.js';
 import {districtRoutes} from './districtPlan.js';
 import {roadAt} from './roadFollow.js';
 import {CASTLE} from './castlePlan.js';
@@ -257,7 +258,7 @@ const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
 const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
-const onFoot=new Set([palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const onFoot=new Set([pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 let network;
 function buildRoads() {
   const nodes=[],cells=new Map();

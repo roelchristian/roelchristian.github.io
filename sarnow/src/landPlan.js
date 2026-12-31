@@ -114,7 +114,8 @@ export const landViews=[
   {label:'Beech wood',x:1727,z:735,yaw:-1.94,pitch:.03},
   {label:'Water meadows',x:-611,z:-754,yaw:-2.37,pitch:-.08},
   {label:'Long fields overlook',x:873,z:-620,yaw:.96,pitch:-.05},
-  shelterView
+  shelterView,
+  {label:'Long Pond',slug:'staw-dlugi',aliases:'Staw Długi staw dlugi Langer Teich fishery',x:1810,z:-365,yaw:.95,pitch:-.052}
 ];
 
 // The map texture and the harvest geometry share the exact same holdings,

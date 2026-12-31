@@ -3,6 +3,7 @@ import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
+import {keeper,skiff} from './longPond.js';
 import {valleyRoads} from './valleyPlan.js';
 import {edgeLots,edgeFences,edgeRoads,yards} from './villageEdgesPlan.js';
 import {landLots,landFences,landRoads} from './landPlan.js';
@@ -236,7 +237,7 @@ import {millPaths,millFences} from './mill.js';
 import {highRoad,highBridge,villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
 import {houseLots,houseFences,housePaths} from './houses.js';
 import {civicLots,civicFences,civicPaths} from './civic.js';
-export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...outLots,...landLots];
+export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...outLots,...landLots,keeper,skiff];
 export const fences=[...rails,...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
   valleyRoads,outRoads,edgeRoads,landRoads,[[crossing,.92],[spur,2.36]]);

@@ -967,7 +967,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
           continue;
         }
-        // The seven basins have their own levels. Read the ray intersection
+        // The basins have their own levels. Read the ray intersection
         // from the depth buffer instead of assuming the lake's elevation.
         if((pixels[i]>>>24)===243) {
           const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;

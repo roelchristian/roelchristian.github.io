@@ -1,3 +1,4 @@
+import {groundworks,onStage,stageY} from './longPond.js';
 import {northVergeBlocked} from './northVerge.js';
 import {addProspects} from "./prospects.js";
 import {pondWater,pondBed} from './ponds.js';
@@ -101,7 +102,7 @@ export function lakeMargin(x,z) {
   return Math.min(bank,4+Math.hypot(x-clamp(x,-16,-2),z-342),
     4+Math.hypot(x+31,z-319),4+Math.hypot(x-islandPier.x,z-islandPier.z));
 }
-const survey=(x,z)=>valleyHeight(x,z,parkHeight);
+const survey=(x,z)=>groundworks(x,z,valleyHeight(x,z,parkHeight));
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 export function terrain(x,z) {
   if(z<=-2660) return districtHeight(x,z,regionHeight(x,z,0));
@@ -250,6 +251,7 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
+  if(onStage(x,z)) return stageY;
   if(z<-10409&&z>-10454&&x>4270&&x<4305){
     const rise=faraRise(x,z);
     if(rise>0)return terrain(4291,-10422.5)+rise;
@@ -352,6 +354,7 @@ const nearBoundaries=spatialIndex(boundaries,(x,z,a,b)=>
 // null denotes a dry route. Zero includes the soft bank off the walking path.
 export const wadeLimit=1.05;
 export function wadeDepth(x,z) {
+  if(onStage(x,z)) return null;
   const pool=pondWater(x,z);
   if(pool!==null) return Math.max(0,pool-terrain(x,z));
   if(crossingAt(x,z))return null;
@@ -363,6 +366,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(onStage(x,z)) return !mounted;
   if(crossingAt(x,z))return true;
   if(northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
   if(!mounted && (churchOutside(x,z)||serviceExteriorStep(x,z))) return true;

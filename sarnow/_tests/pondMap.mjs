@@ -21,7 +21,7 @@ for(const day of [93,233,93]){
   const measure=(ice)=>{
    c.rings=[];
    drawWater(c,frame,palette,ice,200,200);
-   const ring=c.rings.find(({points})=>points.every(([u,v])=>Math.abs(u+z)<100&&Math.abs(v-x)<100));
+   const ring=c.rings.find(({points})=>points.every(([u,v])=>Math.abs(u+z)<100&&Math.abs(v-x)<(i===7?190:100)));
    if(!ring)return 0;
    const {points}=ring;
    return Math.round(Math.abs(points.reduce((s,[a,b],i)=>s+a*points.at(i-1)[1]-b*points.at(i-1)[0],0))/2);
@@ -32,4 +32,4 @@ for(const day of [93,233,93]){
 }
 console.log(samples);
 assert.deepEqual(samples[0],samples[2]);assert(samples[0].every((v,i)=>v>samples[1][i]));
-assert.deepEqual(samples[1].slice(5),[0,0]);
+assert.deepEqual(samples[1].slice(5,7),[0,0]);

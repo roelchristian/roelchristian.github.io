@@ -1,3 +1,4 @@
+import {skiff} from './longPond.js';
 import {CASTLE,lanternRadii,summitWalks,ruinWalls,postern} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
@@ -672,9 +673,10 @@ function driveGuide(c,full) {
   // otherwise the map would draw a shortcut straight across the lake.
   if(c.lake){
     const end=carriagePoint(c.target,c.dir);
-    if(!lakeGuide){
+    if(!lakeGuide || lakeGuide.end!==c.target){
       lakeGuide=[];
-      const [start]=lakeSpan();
+      lakeGuide.end=c.target;
+      const [start]=lakeSpan(c.lake);
       for(let s=c.target;s>=start;s-=3){
         const {x,z}=carriagePoint(s,c.dir);
         lakeGuide.push([x,z]);
@@ -1139,6 +1141,10 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       ellipse(111+i*6.05,-173-j*6.05,1.9,1.9,hedge,hedge,.35);
   }
   drawWater(ctx,centre,colours(),camera.lakeFrozen,w,h);
+  if(scale>.65 && here(1860,-374,18)) rect(1860,-374.5,1.94,13,bridge);
+  if(scale>1.2 && here(2063,-354,12)) {
+    for(const s of [-1,1]) line([[2060,-354+s*1.8],[2066,-354+s*.85]],stone,1.25);
+  }
   if(centre.z-w/(2*scale)<-2240) rect(50.9,-3813,8.2,26,bridge);
   if(scale>=.45) {
     ctx.save();
@@ -1263,7 +1269,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if((Math.abs(x-centre.x)-a-b)*scale>h/2 || (Math.abs(z-centre.z)-a-b)*scale>w/2) continue;
     const c=Math.cos(angle),s=Math.sin(angle),symbol=croftSymbols.get(lot);
     line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
-      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,symbol?.shed?stone:house);
+      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,lot===skiff?ink:symbol?.shed?stone:house);
     if(symbol && scale>1.2) {
       const u=symbol.doorU||0;
       const edge=t=>[x+c*(u+t)-s*b/2,z+s*(u+t)+c*b/2];
@@ -1800,7 +1806,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     // Unmarked terrain need not be walkable. Offer only the flight action.
     card.classList.toggle('air-point',!!v.airPoint);
     surveyHere.hidden=!!v.y || !districtInside(...(positions[i]??[v.x,v.z]));
-    const first=v.airPoint?surveyHere:prepare(v,preferred,lastSurvey,i===destinations.length,i===3);
+    const first=v.airPoint?surveyHere:prepare(v,preferred,lastSurvey,i===destinations.length,v.slug==='staw-dlugi'?'pond':i===3);
     preview=null;
     if(v.inPalace && (!camera.inPalace || palaceLevel(camera.palaceRise)!==v.level)) {
       const view={...v,isFloorPreview:true};

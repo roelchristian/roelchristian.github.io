@@ -127,6 +127,7 @@ export const placeText={
   'Oak wood farm':['Folwark pod dąbrową','Vorwerk am Eichenwald'],
   'Wólka Sarnowska':['Wólka Sarnowska','Wólka Sarnowska'],
   'Upper wood farm':['Folwark pod górnym lasem','Vorwerk am oberen Wald'],
+  'Long Pond':['Staw Długi','Langer Teich'],
   'Long fields farm':['Folwark przy długich polach','Vorwerk an den langen Feldern'],
   'Deer park':['Zwierzyniec','Wildpark'],
   'Woodcutters’ shelter':['Wiata drwali','Holzfällerhütte'],

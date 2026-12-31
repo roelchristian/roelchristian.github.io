@@ -163,7 +163,7 @@ export function stableLane(start) {
 }
 export const orchardRoad=path(4.4,[[1125.7,661.8],[1130.1,660.7],stable],false);
 path(3.2,[[1129.43,613.51],[1136,616],[1136,657]],false);
-path(3.9,[[1069.18,704.04],[1109,723],[1124,742],[1124,757],[1175,770],farm,[1262,781]]);
+export const farmLane=path(3.9,[[1069.18,704.04],[1109,723],[1124,742],[1124,757],[1175,770],farm,[1262,781]]);
 // Keep the bridleway and stair path junctions on the original survey.
 export const southLane=path(4.2,[farm,[1199.4,803],[1166,838],[1131,879],
   [1126,900],[1145,920],[1229.78947,999.21052],[1262,1030]]);

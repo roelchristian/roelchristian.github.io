@@ -4,7 +4,7 @@ import {localMesh,surface,tri} from './mesh.js';
 import {ponds,pondOutline} from './ponds.js';
 import {pondDrop} from './pondClimate.js';
 
-const colours=[0x305752,0x506955,0x506953,0x68684a,0x254644,0x636c50,0x4d5740];
+const colours=[0x305752,0x506955,0x506953,0x68684a,0x254644,0x636c50,0x4d5740,0x284c48];
 const turn=([x,z],[u,v],[a,b])=>(u-x)*(b-z)-(v-z)*(a-x);
 
 export function pondMesh(i,drop) {

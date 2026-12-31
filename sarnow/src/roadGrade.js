@@ -4,7 +4,7 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 // the position of the gravel, planting clearances, map and riding guide.
 import {grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
   inlandArc,northDrive,southDrive,millLink,landingJunction,millJunction} from './parkroads.js';
-import {southRoad,timberRoad,fieldLane} from './valleyPlan.js';
+import {southRoad,timberRoad,fieldLane,pondDrive} from './valleyPlan.js';
 import {outRoads,outCentres} from './outfarmPlan.js';
 
 const arcBed=new Map(),spurBed=new Map();
@@ -229,6 +229,7 @@ export function setGrades(survey,margin) {
   // Beyond the brook the forest road climbs the valley shoulder.
   grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1550)),2.2,.098,survey,margin);
   grade(fieldLane,2,.083,survey,margin);
+  grade(pondDrive,2.05,.083,survey,margin);
   for(const i of [1,2,5]) grade(outRoads[i][0],2.1,.09,survey,margin,outCentres[i]);
   gateGrade();
   gradeWalk(southWalk,0,southWalk.length-1,survey,1.2);

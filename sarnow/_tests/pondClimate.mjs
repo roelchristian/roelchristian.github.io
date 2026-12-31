@@ -4,12 +4,12 @@ import {pondDrop,pondRevision,pondSnapshot,updatePonds} from '../src/pondClimate
 
 const clock=estateClock(new URLSearchParams('date=04-01&time=00:00&weather=clear&temp=10'),()=>0);
 clock.configure({seasonDays:0,variability:'Off'});
-const read=()=>Array.from({length:7},(_,i)=>pondDrop(i));
+const read=()=>Array.from({length:8},(_,i)=>pondDrop(i));
 const at=minute=>{clock.setMinutes(minute);updatePonds(clock);return read();};
 const spring=at(0);
 clock.setDay(232);
 const dry=at(0);
-assert.deepEqual(dry.slice(5),[.9,.7]);
+assert.deepEqual(dry.slice(5,7),[.9,.7]);
 assert(spring.every((v,i)=>v<dry[i]));
 const mark=pondRevision();
 clock.setWeather('heavy');

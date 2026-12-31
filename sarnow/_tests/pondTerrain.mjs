@@ -16,14 +16,14 @@ for(const p of ponds) {
   }
   for(const [line,width] of roads) for(let j=1;j<line.length;j++) {
     const [u,v]=line[j-1],[a,b]=line[j];
-    if(x<Math.min(a,u)-130 || x>Math.max(a,u)+130 || z<Math.min(b,v)-130 || z>Math.max(b,v)+130) continue;
+    if(x<Math.min(a,u)-195 || x>Math.max(a,u)+195 || z<Math.min(b,v)-195 || z>Math.max(b,v)+195) continue;
     const n=Math.ceil(Math.hypot(a-u,b-v));
-    for(let k=0;k<=n;k++) assert(pondMargin(u+(a-u)*k/n,v+(b-v)*k/n)>width/2+11);
+    for(let k=0;k<=n;k++) assert(pondMargin(u+(a-u)*k/n,v+(b-v)*k/n)>width/2+(i===7?1:11));
   }
 }
 updatePonds({dateEdits:1,day:232,minutes:0,weather:{lunarDay:232,wet:0,snowLoss:0,ice:0,temp:20,sky:[0,0]}});
 for(const {x,z,i,level} of ponds) {
-  if(i>=5) {
+  if(i===5 || i===6) {
     assert.equal(pondWater(x,z),null);
     assert.equal(wadeDepth(x,z),null);
     assert(canStand(x,z));

@@ -1,7 +1,7 @@
 import {districtCoach,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
 import {seeBranch,cartRoad} from './grounds.js';
-import {northDrive,southDrive,pleasureCircuit} from './parkroads.js';
+import {northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {districtSites} from './districtPlan.js';
 import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
@@ -9,7 +9,8 @@ import {crossingAt,villageNear} from './districtLand.js';
 import {coachTurn} from './approach.js';
 import {roadRoutes} from './roadRoutes.js';
 import {highRoad} from './villagePlan.js';
-import {lowerRoad} from './valleyPlan.js';
+import {farmRoads} from './farmPlan.js';
+import {lowerRoad,southRoad,pondDrive} from './valleyPlan.js';
 import {regionalRoad} from './regionPlan.js';
 
 const drive=roadRoutes[1].points;
@@ -83,14 +84,31 @@ export const coachSpan=district.span;
 // Keep the excursion in its own chainage, so a parked coach, the map and
 // the post-road estimator can all sample different journeys concurrently.
 // Only measure the loop once, when it is first selected.
-let excursion;
-export function lakeSpan(){
+const pondBase=2**27;
+let excursion,pondTrip;
+function junction(line,p) {
+  const i=line.findIndex(([x,z])=>Math.hypot(x-p[0],z-p[1])<.01);
+  if(i<0) throw Error('Disconnected carriage road at '+p);
+  return i;
+}
+function longSpan(){
+  if(!pondTrip){
+    const yard=farmRoads[5][0],barn=farmRoads[9][0];
+    const approach=[drive.at(-1),...cartRoad,...yard.slice(junction(yard,cartRoad.at(-1))+1),
+      ...barn.slice(1,3),...farmLane.slice(junction(farmLane,southLane[0]),-1).reverse(),
+      ...southLane.slice(1),...southRoad.slice(1,junction(southRoad,pondDrive[0]))];
+    const road=[...approach,...pondDrive,
+      ...southRoad.slice(junction(southRoad,pondDrive[0]),junction(southRoad,pondDrive.at(-1))).reverse(),
+      ...approach.reverse()];
+    const turns=[cartRoad[0],orchardRoad.at(-1),cartRoad.at(-1),barn[2],southLane[0],pondDrive[0],pondDrive.at(-1)];
+    pondTrip=measureCoach(road,pondBase,[drive.at(-1)],turns);
+  }
+  return [pondBase,pondTrip.end];
+}
+export function lakeSpan(kind=true){
+  if(kind==='pond') return longSpan();
   if(!excursion){
-    function at(line,p) {
-      const i=line.findIndex(([x,z])=>Math.hypot(x-p[0],z-p[1])<.01);
-      if(i<0) throw Error('Disconnected lake carriage road at '+p);
-      return i;
-    }
+    const at=junction;
     const south=southDrive.at(-1),north=northDrive.at(-1);
     const ring=pleasureCircuit.slice(0,-1),first=at(ring,south);
     const lap=[...ring.slice(first),...ring.slice(0,first)];
@@ -107,9 +125,9 @@ export function lakeSpan(){
   }
   return [lakeBase,excursion.end];
 }
-const tripAt=s=>s>lakeBase-128?excursion:district.trip(s);
+const tripAt=s=>s>pondBase-128?pondTrip:s>lakeBase-128?excursion:district.trip(s);
 function centre(s,round) {
-  if(s>lakeBase-128)return excursion.sample(s);
+  if(s>lakeBase-128)return tripAt(s).sample(s);
   if(s>32000)return district.sample(s);
   if(s<=0) return route[0];
   if(s>=journeyLength) return route.at(-1);
@@ -376,7 +394,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   const rejoin=button('carriage-destination');
   const lake=button('carriage-destination');
   lake.onclick=()=>departTo(0,automatic,true,true);
-  const lakeName=()=>({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
+  const pond=button('carriage-destination');
+  pond.onclick=()=>departTo(0,automatic,true,'pond');
+  const lakeName=kind=>kind==='pond'?({pl:'Wokół Stawu Długiego',de:'Rundfahrt zum Langen Teich',en:'Long Pond circuit'})[language()]||'Long Pond circuit': ({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
   const places=boardingPoints.map((_,i)=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(i,automatic,true);
@@ -429,19 +449,20 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   const copy=()=>prompts[language()]??prompts.en;
   function labels(){
     const c=camera.carriage;
-    const key=[language(),stop,choice,pace,!!c,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
+    const key=[language(),stop,choice,pace,!!c,c?.lake,parking?.lake,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
     if(last===key) return;
     last=key;
     const w=local(),p=copy();
     panel.className='context-action '+(c?'driving':'choosing');
-    lake.hidden=!!c || stop!==0;
+    pond.hidden=lake.hidden=!!c || stop!==0;
     lake.textContent=lakeName();
-    panel.setAttribute('aria-label',c?w.coach+' · '+(c.lake?lakeName():w.to[c.index]):w.coach);
+    pond.textContent=lakeName('pond');
+    panel.setAttribute('aria-label',c?w.coach+' · '+(c.lake?lakeName(c.lake):w.to[c.index]):w.coach);
     close.hidden=!!c;
     close.title=w.close;
     close.setAttribute('aria-label',w.close);
     rejoin.hidden=!!c||!canResume();
-    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake?lakeName():w.stops[parking.index]);
+    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake?lakeName(parking.lake):w.stops[parking.index]);
     // Keep the two nearest connections first, with through destinations below.
     const [previous,following]=stop>=7
       ?[[0,1],[2,9],[8,10],[9,8],[1,4]][stop-7]
@@ -499,7 +520,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     if(!Number.isInteger(index)||target===undefined||(!lake&&s===target)) return false;
     if(!resumed){
       if(lake && (s!==0 || index!==0)) return false;
-      [s,target]=lake?lakeSpan():coachSpan(boardingPoints.indexOf(s),index);
+      [s,target]=lake?lakeSpan(lake):coachSpan(boardingPoints.indexOf(s),index);
     } else if(tripAt(s))target=parking.terminus;
     const dir=Math.sign(target-s);
     automatic=auto;
@@ -591,7 +612,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const prompt=!held&&!choosing()&&!camera.mapRoute&&(i>=0||resumeHere)&&!(i===0&&summon);
     if(board.hidden===prompt) board.hidden=!prompt;
     if(prompt) {
-      const text=resumeHere?copy()[6]+' · '+(parking.lake?lakeName():local().stops[parking.index]):copy()[2];
+      const text=resumeHere?copy()[6]+' · '+(parking.lake?lakeName(parking.lake):local().stops[parking.index]):copy()[2];
       if(board.textContent!==text) board.textContent=text;
     }
     if(locked()) {camera.waitingCoach=null;return;}
@@ -676,7 +697,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       let seconds=0;
       for(let i=first;i<profile.length;i++)seconds+=1/roadSpeed(profile[i],c.pace,weather);
       const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
-      const name=c.lake?lakeName():local().stops[tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index??boardingPoints.indexOf(c.target)];
+      const name=c.lake?lakeName(c.lake):local().stops[tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index??boardingPoints.indexOf(c.target)];
       const detail=expanded||!optIn?[(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h',(grade>0?'+':'')+grade+'%']:
         !c.auto&&!c.paused&&!c.velocity?[copy()[3]]:[minutes+' min'];
       const readout=name+' · '+[d,...detail].join(' · ').replaceAll('.',separator);

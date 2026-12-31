@@ -107,10 +107,10 @@ function channelPath([points,width,widths]) {
   return {line,banks,width:0};
 }
 
-// Include the margin of the rotating minimap's backing image. No basin
-// reaches 100 m from its centre, even during the spring thaw.
+// Include the margin of the rotating minimap's backing image. Each basin
+// is culled against its full spring extent.
 function inFrame(p,{x,z,scale},w,h) {
-  return Math.abs(p.x-x)<100+h/(2*scale) && Math.abs(p.z-z)<100+w/(2*scale);
+  return Math.abs(p.x-x)<Math.max(100,p.a+5)+h/(2*scale) && Math.abs(p.z-z)<100+w/(2*scale);
 }
 export function pondsInFrame(frame) {
   return frame?.scale && ponds.some(p=>inFrame(p,frame,frame.w,frame.h));

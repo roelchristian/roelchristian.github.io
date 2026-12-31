@@ -66,9 +66,9 @@ export function itinerary(camera,target,mode,lakeRide=false) {
   }
   const first=access(camera),from=first.i;
   if(lakeRide && from===0){
-    const [start,end]=lakeSpan(),drive=end-start,approach=first.metres;
+    const [start,end]=lakeSpan(lakeRide),drive=end-start,approach=first.metres;
     const seconds=approach/travelSpeed(camera,camera.mounted?'horse':'foot')+driveSeconds(camera,start,end);
-    return {from,to:0,lake:true,approach,drive,onward:0,metres:drive+approach,
+    return {from,to:0,lake:lakeRide,approach,drive,onward:0,metres:drive+approach,
       minutes:seconds/60,bearing:!!first.bearing};
   }
   const last=access(target,true),to=last.i;
@@ -116,7 +116,7 @@ export function planner(card,camera,close) {
     begin.disabled=localTrip;
     const mins=Math.max(1,Math.ceil(leg.minutes));
     const estimate=metres(leg.metres)+' · ≈ '+mins+' min';
-    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',leg.lake?[t('Court'),t('Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
+    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',leg.lake?[t('Court'),t(leg.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
       leg.onward>4?t('On foot')+' '+metres(leg.onward):'']:[];
     summary.textContent=localTrip?local('Same stop. Choose another mode.','Ten sam przystanek. Zmień środek podróży.','Gleiche Haltestelle. Andere Reiseart wählen.'):
       [estimate,...parts,leg.bearing?t('Bearing only'):''].filter(Boolean).join(' · ');

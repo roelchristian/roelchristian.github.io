@@ -1,3 +1,5 @@
+import {pondDrive,pondPath,keeperWalk} from './valleyPlan.js';
+import {keeper,skiff,section} from './longPond.js';
 import {pondMargin} from './ponds.js';
 import {buildFarmCountry} from './farmCountry.js';
 import {inscription} from './lettering.js';
@@ -35,7 +37,8 @@ function inside(p,x,z) {
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
 const newRides=new Set([...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks].map(([p])=>p));
-const workLots=new Set([...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
+for(const line of [pondDrive,pondPath,keeperWalk]) newRides.add(line);
+const workLots=new Set([keeper,skiff,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
   const openings=new Map(),cells=new Map(), key=(i,j)=>128*i+j;
   function reserve(x,z,r,index=cells) {
@@ -61,7 +64,7 @@ function clearance() {
     else reserve(x,z,Math.hypot(w,d)/2+9);
   }
   for(const {x,z} of views) {
-    if(x===shelterView.x && z===shelterView.z) reserve(x,z,8,openings);
+    if((x===shelterView.x && z===shelterView.z) || (x===1810 && z===-365)) reserve(x,z,8,openings);
     else reserve(x,z,8);
   }
   for(const [x,z] of trees) reserve(x,z,5);
@@ -285,7 +288,7 @@ export function buildValleyLand() {
     const [x,z]=poly[i],[a,b]=poly[(i+1)%poly.length],d=Math.hypot(x-a,z-b);
     for(let t=24;t<d;t+=40+90*rng()) plant(x+(a-x)*t/d,z+(b-z)*t/d,8+rng()*10,3);
   }
-  harvest((x,z)=>clear(x,z) && pondMargin(x,z)>4,reserve,inside);
+  harvest((x,z)=>clear(x,z) && !cut(x,z) && pondMargin(x,z)>4,reserve,inside);
   // Thicken the two woodland edges seen from the rack and timber road.
   // An open apron is left on the near side of both working clearings.
   for(const [x,z,wood] of [[345,1476,1],[365,1493,1],[404,1465,1],
@@ -331,6 +334,40 @@ export function buildValleyLand() {
     for(let j=0;j<4;j++) {
       const a=growth()*TAU,r=3+growth()*11;
       plant(x+r*Math.cos(a),z+r*Math.sin(a),8+growth()*13,1);
+    }
+  }
+  // A narrow screen of alder at the neck breaks the view down the water.
+  // Keep the approach and the stretch in front of the landing open.
+  for(const [x,side,gap] of [[1782,-1,4],[1806,-1,3],[1828,1,4],[1840,1,6],
+      [1866,-1,3],[1894,-1,4],[1907,1,4],[1913,1,6],[1919,-1,3],
+      [1922,1,4],[1937,-1,4],[1978,-1,4],[1982,1,5],[2035,1,5],[2045,-1,4]]) {
+    const [c,b]=section(x),z=c+side*(b+gap);
+    if(clear(x,z) && !cut(x,z)) plant(x,z,7+growth()*5,6,true);
+  }
+  // Coppice on the far bank and behind the hut. Place the taller firs
+  // uphill and leave two openings across the water from the drive.
+  const fishery=randomStream(18850608);
+  for(let i=0;i<33;i++) {
+    const x=1759+9.6*i,[mid,r]=section(x);
+    for(let k=0;k<4;k++) {
+      const a=x+(fishery()-.5)*8;
+      if(k===0 && (i%10<2 || i===32)) continue;
+      const b=k===3?mid+r+48+fishery()*33:mid-r-[4,29,55][k]-fishery()*(k?16:2);
+      if(!clear(a,b) || cut(a,b) || pondMargin(a,b)<2) continue;
+      plant(a,b,k===0?7+fishery()*7:14+fishery()*12,k===2?6:8,k===0);
+    }
+  }
+  for(const [x,z] of [[1790,-351],[1913,-339],[2004,-307],[2028,-306],[2054,-320],[2074,-430],[1863,-323],[1845,-295]]) {
+    for(let j=0;j<7;j++){
+      const a=x+fishery()*20-10,b=z+fishery()*20-10;
+      if(clear(a,b) && !cut(a,b) && pondMargin(a,b)>2) plant(a,b,8+fishery()*11,j%3?6:8);
+    }
+  }
+  for(let j=3;j<pondDrive.length-3;j+=3) {
+    const [x,z]=pondDrive[j];
+    for(const side of [-1,1]) {
+      const a=x+(growth()-.5)*14,b=z+side*(9+growth()*15);
+      if(clear(a,b) && !cut(a,b)) plant(a,b,10+growth()*9,8);
     }
   }
 }

@@ -197,7 +197,7 @@ function meadow() {
     // Keep the narrow graded approach on the lower spur flush with the gravel.
     if(u>1350 && u<1515 && v> -150 && v<325 && nearBed(u,v,r)) return 4;
     // Subdivide only the coarse cells crossed by the southern forest road.
-    if(u>1500 && v>340 && nearBed(u,v,r)) return 6;
+    if(((u>1500 && v>340) || (u>1340 && u<2200 && v> -520 && v< -110)) && nearBed(u,v,r)) return 6;
     if(v>292 && v<681 && u> -337 && u<367 && Math.abs(rows[j][i][1])<3.1 &&
        (Math.abs(shore(u,v))<r+4 ||
         (u> -157 && u< -36 && v>385 && v<515 && Math.abs(terrain(u,v))<1.7))) return 5;
@@ -232,7 +232,7 @@ function meadow() {
       (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
     const water=fine[j][i]===5;
     const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-    const step=fine[j][i]===10 ? 2.8 : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const step=fine[j][i]===10 ? (x>1880 && x<1970 && z<0 ? 1.5 : 2.8) : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
     const bed=water||river||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
     if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});

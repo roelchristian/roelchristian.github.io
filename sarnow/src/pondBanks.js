@@ -1,4 +1,5 @@
-import {box,quad,tri,surface,randomStream,tint} from './mesh.js';
+import {keeper,skiff,stageY,spill} from './longPond.js';
+import {box,quad,tri,hip,ring,surface,randomStream,tint} from './mesh.js';
 import {reedWind,sedgeWind} from './herbs.js';
 import {ponds,pondOutline} from './ponds.js';
 
@@ -76,6 +77,7 @@ const workingBanks=[
   [609,700,sluice],[910,767,dryingRack],null,[-1352,-765,trough]
 ];
 export function buildPondBanks(terrain) {
+  fishery(terrain);
   ponds.forEach(({level},i)=>{
     const rng=randomStream(18851213+137*i);
     const edge=pondOutline(i,0,1.01);
@@ -91,9 +93,10 @@ export function buildPondBanks(terrain) {
       access=bank[index];
       build(fitting(bank,index,terrain));
     }
-    const groups=[12,9,14,8,8,10,7][i];
+    const groups=[12,9,14,8,8,10,7,37][i];
     for(let j=0;j<groups;j++) {
       const [a,b]=edge[Math.floor((j+rng())*edge.length/groups)];
+      if(i===7 && a>1840 && a<1866 && b> -400) continue;
       if(access && Math.hypot(a-access[0],b-access[1])<5) continue;
       const reeds=i!==6 && rng()<(i===2?.8:.46);
       for(let k=0;k<6;k++) {
@@ -104,5 +107,65 @@ export function buildPondBanks(terrain) {
       }
     }
   });
+  surface(0);
+}
+
+// An abandoned landing with two missing boards near the outer edge.
+// The boat rests above the spring waterline on two rough sleepers.
+function fishery(terrain) {
+  const rand=randomStream(41885),pine=0x79624a,oak=0x584533,roof=0x544d44;
+  surface(61);
+  for(const x of [1859.22,1860.78]) {
+    box(x,stageY-.24,-374.5,.16,.16,13,oak);
+    for(let i=0;i<6;i++) {
+      const z=-368.5-2.42*i,y=terrain(x,z)-.36;
+      ring(x,y,z,.109,stageY-y+.13+rand()*.24,.092,oak,6);
+    }
+  }
+  for(let i=0;i<52;i++) {
+    const broken=i===34 || i===46;
+    box(1860+(broken?.38:0),stageY-.08,-368.125-.25*i,
+      broken?1.16:1.94,.08,.234,tint(pine,.74+.42*rand()),(rand()-.5)*.018);
+  }
+  const [a,b]=skiff,y=terrain(a,b)+.03;
+  for(const s of [-1,1]) box(a+s*1.1,y-.31,b,.19,.36,1.64,oak);
+  const hull=(i,s,k)=>{
+    const u=i/5-1;
+    return [a+2.15*u,y+.05+.14*k+.18*u*u,b+s*(.46+k*.079)*(1-.91*u*u)];
+  };
+  for(let i=0;i<10;i++) {
+    quad(hull(i,-1,0),hull(i+1,-1,0),hull(i+1,1,0),hull(i,1,0),oak);
+    for(const s of [-1,1]) for(let k=0;k<3;k++)
+      quad(hull(i,s,k),hull(i+1,s,k),hull(i+1,s,k+1),hull(i,s,k+1),[0x493c32,0x566258,0x6a7161][k]);
+  }
+  for(const u of [-1,0,.98]) box(a+u,y+.39,b,.22,.053,1.29-.3*Math.abs(u),pine);
+  box(a,y+.5,b-.14,3.3,.055,.06,oak,.14);
+  box(a-1.52,y+.5,b-.35,.62,.046,.16,pine,.14);
+  // Low log hut, fieldstone footing, split shingle roof and a single light.
+  const [x,z,w,d]=keeper,h=terrain(x,z);
+  box(x,h-.68,z,w,1,d,0x79736a);
+  for(let i=0;i<13;i++) box(x,h+.29+.177*i,z,w+(i%2)*.21,.169,d+((i+1)%2)*.21,tint(pine,.74+.23*rand()));
+  box(x,h+.25,z-1.91,1.13,2.04,.08,oak);
+  for(let j=-2;j<=2;j++) box(x+.206*j,h+.29,z-1.96,.197,1.91,.052,tint(pine,.8+.19*rand()));
+  for(const v of [.53,1.94]) box(x,h+v,z-2,.99,.092,.06,oak);
+  box(x+.36,h+1.17,z-2.05,.16,.06,.05,0x332e25);
+  box(x,h-.15,z-2.21,1.4,.33,.49,0x928a78);
+  box(x+1.52,h+1.14,z-1.94,.87,.94,.07,0x2c3434);
+  for(const s of [-1,0,1]) {
+    box(x+1.52+.44*s,h+1.11,z-2,.055,1,.08,pine);
+    box(x+1.52,h+1.58+s*.47,z-2,.99,.058,.08,pine);
+  }
+  for(let i=0;i<8;i++) hip(x,h+2.53+i*.17,z,6.38-i*.35,4.76-i*.58,.205,5.98-i*.35,4.15-i*.58,tint(roof,.86+.21*rand()));
+  box(x,h+3.9,z,3.83,.12,.19,oak);
+  box(x-1.72,h+2.76,z+.47,.43,1.78,.43,0x886151);
+  box(x-1.72,h+4.53,z+.47,.55,.085,.55,0x725142);
+  // Recessed masonry wing walls and a lintel upstream of the road.
+  surface(52);
+  for(const s of [-1,1]) for(let j=0;j<7;j++) {
+    const u=2060.6+j*.97,v=-354+s*(1.8-.15*j);
+    box(u,spill-.48,v,.99,.74+.065*j,.44,tint(0x888177,.85+rand()*.25),-s*.15);
+  }
+  box(2065.8,spill-.14,-354,.21,.65,1.8,0x36342d);
+  box(2065.8,spill+.51,-354,.85,.24,2.65,0x9e9788);
   surface(0);
 }
