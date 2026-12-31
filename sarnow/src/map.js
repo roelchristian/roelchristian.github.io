@@ -1,4 +1,4 @@
-import {railwayLines,railwayViews,railwayStops,dniester} from './lembergLine.js';
+import {stryjPlaces,stryjWoods,railwayLines,railwayViews,railwayStops,dniester} from './lembergLine.js';
 import {stationFootprint} from './lembergStations.js';
 import {skiff} from './longPond.js';
 import {growthViews} from './villageGrowthPlan.js';
@@ -1289,6 +1289,31 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if(here(dniester.x,dniester.z,400)){
       const {x,z,dx,dz}=dniester;
       line([[x+355*dz,z-355*dx],[x-355*dz,z+355*dx]],dark?'#486578':'#9dbbc3',Math.max(1,124*scale));
+    }
+    if(scale>.006){
+      for(const [x,z,a,b] of stryjWoods)if(here(x,z,a+b))ellipse(x,z,a,b,wood,wood);
+      for(const {x,z,length:r,width:b,angle,name} of stryjPlaces){
+        if(!here(x,z,r+80))continue;
+        ctx.save();
+        ctx.translate(...point(x,z));
+        ctx.rotate(angle);
+        ctx.fillStyle=house;
+        ctx.strokeStyle=roof;
+        ctx.beginPath();
+        ctx.ellipse(0,0,r*scale,b*scale,0,0,2*Math.PI);
+        ctx.fill();ctx.stroke();
+        ctx.restore();
+        if(full && scale>.035 && name!=='Stryj'){
+          ctx.save();
+          ctx.font='italic 11px Georgia, serif';
+          ctx.textAlign='center';
+          ctx.lineWidth=3;
+          ctx.strokeStyle=paper;ctx.fillStyle=ink;
+          const [u,v]=point(x,z),y=v+(name==='Rajłów'||name==='Bolechowce'?16:-8);
+          ctx.strokeText(name,u,y);ctx.fillText(name,u,y);
+          ctx.restore();
+        }
+      }
     }
     drawRailway(ctx,centre,scale);
     for(const s of railwayStops)if(here(s.x,s.z,65)){
