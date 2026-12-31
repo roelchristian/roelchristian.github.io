@@ -80,9 +80,21 @@ test('Permanent town and station geometry, streamed detail in both directions',(
 test('Drohobycz parish church, subsidiary roofs and planted walks',()=>{
   for(const [line] of churchWalks)clear(line,false);
   clear([[4318,-10465],[4318,-10429]],true);
-  for(const [x,z] of [[4275,-10423],[4283,-10441],[4291,-10452],[4303.5,-10418.7]])
+  for(const [x,z] of [[4273,-10422.5],[4281,-10441],[4291,-10450],[4303.5,-10418.7]])
     assert.ok(townBlocked(x,z,false));
   // The south recess alongside the choir and the north chapel return.
   for(const [x,z] of [[4300,-10444],[4276,-10431],[4291,-10409]])
     assert.ok(!townBlocked(x,z,false));
+});
+
+test('Walk through the parish portals, between the pews and into the chapel and sacristy',()=>{
+  const local=([u,t])=>[4291+u,-10411-t];
+  for(const route of [
+    [[0,-2],[0,36]],[[14,11.5],[-16,11.5]],[[0,25.9],[-8,25.9],[-8,32]],
+    [[0,29],[2.3,29],[2.3,34]],[[0,11.5],[-14,11.5],[-14,10.3]]
+  ])clear(route.map(local),false);
+  for(const p of [[0,.5],[10.9,11.5]])assert.ok(townBlocked(...local(p),true));
+  for(const p of [[-14.1,9.3],[2.83,5.7],[4.5,15.3],[5.35,21.2],[3.57,30.7]])
+    assert.ok(townBlocked(...local(p),false));
+  assert.ok(Math.abs(ground(...local([0,12]))-ground(...local([0,-2]))-.47)<.03);
 });
