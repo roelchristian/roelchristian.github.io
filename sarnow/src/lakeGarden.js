@@ -136,7 +136,7 @@ export function lakeGarden(terrain,trees) {
   grassEdge();
   shrubbery(terrain,trees);
   for(const s of [-1,1]) lamp(...toHill(s*10.45,15.065),house.floor+.894,trees);
-  for(const [x,z] of [[-40,13],[-40,78],[-69,106],[-102,113]])
+  for(const [x,z] of [[-38.55,14],[-38.55,83.85],[-69,106],[-102,113]])
     lamp(x,z,terrain(x,z),trees);
 }
 

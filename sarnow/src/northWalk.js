@@ -1,0 +1,110 @@
+// The court wicket falls between the first and second clipped limes.
+// A short private stair takes up the bank behind the north wing.
+import {quad,box,ring,tint,randomStream,surface} from './mesh.js';
+import {palaceFloor,courtOval} from './palaceThresholds.js';
+
+export const northStair={x:-43.7,top:6.32,foot:11,width:1.8,steps:14};
+export const northWicket={x:-32,z:-50.55,gap:3.2};
+const {x,top,foot,width,steps}=northStair;
+const gate=northWicket.z, half=width/2;
+const courtX=-courtOval.rx*Math.sqrt(1-((gate-courtOval.z)/courtOval.rz)**2);
+const going=(foot-top)/(steps-1),lower=20.72+.055,drop=(palaceFloor-lower)/steps;
+export const northPaths=[
+  [[[courtX,gate],[northWicket.x,gate],[x,gate],[x,-22.3],[x,4.8],[x,top],[x,foot],[x,12]],width],
+  [[[x,-22.3],[-42.45,-22.3]],1.6],
+  [[[x,4.8],[-42,4.8]],width],
+  [[[-40.4,12],[-35,12]],1.6]
+];
+
+export function northWalkHeight(u,v) {
+  if(Math.abs(u-x)>half || v<3 || v>12) return;
+  if(v<top) return palaceFloor;
+  if(v>=foot) return lower-.055*(v-foot);
+  return palaceFloor-drop*(1+Math.floor((v-top)/going));
+}
+
+// Set the bank just beneath the nosings, with level landings where the
+// flags turn into the open terrace and at the foot of the stair.
+export function northWalkTerrain(u,v,base) {
+  if(v< -1 || v>=foot || u<x-3.6 || u>=-42) return base;
+  const blend=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  const fade=blend((u-x+3.6)/2.25)*blend((-42-u)/.5)*blend((v+1)/4);
+  const cut=v<top?palaceFloor-.035-.185*blend(v-top+1):
+    palaceFloor-.22-(palaceFloor-.22-20.72)*(v-top)/(foot-top);
+  return base+fade*(cut-base);
+}
+
+export function buildNorthWalk(terrain) {
+  surface(16);
+  const rand=randomStream(34152);
+  // Two courses of warm-grey flags with fine staggered joints. The lawn
+  // and carriage gravel remain visible right up to the edge of each walk.
+  function band(a,b,c,d,along,height) {
+    const n=Math.round((along?b-a:d-c)/.96);
+    const pt=(s,t)=>{
+      const u=a+(b-a)*(along?s:t),v=c+(d-c)*(along?t:s);
+      return [u,height(u,v),v];
+    };
+    for(let j=0;j<2;j++) {
+      const t=j/2+.0025,k=(j+1)/2-.0025;
+      for(let i=0;i<n+j;i++) {
+        const l=(Math.max(0,i-j*.5)+.004)/n,r=(Math.min(n,i+1-j*.5)-.004)/n;
+        const A=pt(l,t),B=pt(r,t),C=pt(r,k),D=pt(l,k);
+        quad(A,B,C,D,tint(0xd4c7af,.963+.062*rand()));
+        const p=j?D:A,q=j?C:B;
+        quad(p,q,[q[0],q[1]-.246,q[2]],[p[0],p[1]-.246,p[2]],0xaa9b84);
+      }
+    }
+  }
+  const level=(u,v)=>terrain(u,v)+.055;
+  const upper=(u,v)=>v>=3?palaceFloor:level(u,v)+(palaceFloor-level(u,v))*(v+1)/4;
+  band(x-half,courtX-2.37,gate-half,gate+half,true,level);
+  band(x-half,x+half,gate+half,-1,false,level);
+  band(x-half,x+half,-1,top,false,upper);
+  band(x+half,-42,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-42-u)/.7));
+  band(x+half,-42,4.8-half,4.8+half,true,()=>palaceFloor);
+  band(-39.4,-35,11.2,12.8,true,level);
+
+  // Return the drip edge around both cheeks. The top flag itself
+  // provides the first nosing, the lower promenade the final landing.
+  for(let i=0;i<steps;i++) {
+    const z=top+i*going,h=palaceFloor-i*drop;
+    box(x,h-drop-.13,z-.053,width,.13+drop-.007,.108,0xb6a88e);
+    box(x,h-.045,z,width+.014,.048,.052,0xe4d7c0);
+    if(i<steps-1) {
+      box(x,h-drop-.234,z+going/2,width,.222,going,0xaf9e83);
+      for(const sign of [-1,1]) box(x+sign*width/4,h-drop-.062,z+going/2,half-.006,.062,going-.006,tint(0xd4c7af,.965+.06*rand()));
+      for(const sign of [-1,1]) {
+        const u=x+sign*(half+.09);
+        box(u,h-.49,z+going/2,.18,.565,going,0xb7aa91);
+        box(u,h+.063,z+going/2,.205,.052,going-.005,0xdcd0b9);
+      }
+    }
+  }
+  box(x,palaceFloor-.27,(3+top)/2,width-.01,.258,top-3,0xbcae96);
+  // Slender ironwork set into the coping, clear of the full tread.
+  surface(18);
+  const iron=0x39453f;
+  for(const side of [-1,1]) {
+    const u=x+side*(half+.09);
+    const post=i=>[top+going*(i+.5),palaceFloor-i*drop];
+    for(let i=0;i<steps-1;i++) {
+      const [v,h]=post(i),main=i%4===0;
+      const r=main?.029:.014;
+      ring(u,h+.102,v,r,.772,r,iron,6);
+      if(main) {
+        ring(u,h+.115,v,.059,.09,.039,iron,8);
+        ring(u,h+.805,v,.039,.052,.049,iron,8);
+        ring(u,h+.902,v,.046,.066,.008,0x526052,8);
+      }
+    }
+    for(const [lift,w] of [[.876,.029],[.34,.013]]) {
+      const point=(i,j)=>{
+        const [v,h]=post(i),a=j*Math.PI/3;
+        return [u+w*Math.cos(a),h+lift+w*Math.sin(a),v];
+      };
+      for(let j=0;j<6;j++) quad(point(-.12,j),point(12.12,j),point(12.12,j+1),point(-.12,j+1),j===1?0x59645b:iron);
+    }
+  }
+  surface(0);
+}

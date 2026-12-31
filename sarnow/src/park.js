@@ -1,3 +1,5 @@
+import {buildNorthWalk} from './northWalk.js';
+import {buildGalleryWalks} from './galleryWalks.js';
 import {castleHill} from './castleHill.js';
 import {buildCastleTower} from './castleTower.js';
 import {CASTLE,castleClearing} from './castlePlan.js';
@@ -144,6 +146,9 @@ function meadow() {
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
     // Preserve the fine terrace grid across the entrance and the vaulted ramp.
     if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
+    if((u> -51 && u< -36 && v> -5 && v<18) ||
+       (u> -49 && u< -10 && v> -55 && v< -46) ||
+       (u> -90 && u< -49 && v>7 && v<16)) return 3;
     // Resolve the service yard and the path to the gardener’s house.
     if(u> -94 && u< -58 && v> -17 && v<24) return true;
     // Follow the rise beneath the esplanade and the new lip of the
@@ -550,6 +555,8 @@ function garden() {
   }
   surface(0);
   buildPalaceLandscape();
+  buildNorthWalk(terrain);
+  buildGalleryWalks(terrain);
   // Continue the existing gravel at its exact height and texture. The
   // 42 cm rise is distributed across the whole width of the garden.
   surface(5);

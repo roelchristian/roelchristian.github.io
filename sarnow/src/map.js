@@ -49,7 +49,8 @@ import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
-import {roadMaterial,finish,gardenLink,gardenFlags,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {northPaths,northStair} from './northWalk.js';
+import {roadMaterial,finish,gardenLink,galleryPaving,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -202,11 +203,13 @@ let roadPaths;
 function drawRoads(ctx,centre,scale) {
   if(!roadPaths) {
     roadPaths=new Map();
-    for(const route of [[walk,5],[gardenFlags,1.4],...roads,...hillRoads,...regionRoutes]) {
+    const paving=new Set([...galleryPaving,...northPaths].map(([line])=>line));
+    for(const route of [[walk,5],...roads,...hillRoads,...regionRoutes]) {
       const [points,width]=route,material=points===walk?finish.foot:roadMaterial(route);
-      const through=points===castlePath || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
-      const key=(through?-width:width)+'/'+material;
-      if(!roadPaths.has(key)) roadPaths.set(key,{width,through,material,path:new Path2D()});
+      const paved=paving.has(points);
+      const through=paved || points===castlePath || throughWalks.has(points) || points===gardenLink || points===hillRoads[1][0];
+      const key=(through?-width:width)+'/'+material+(paved?'/stone':'');
+      if(!roadPaths.has(key)) roadPaths.set(key,{width,through,material,paved,path:new Path2D()});
       const {path}=roadPaths.get(key);
       path.moveTo(-points[0][1],points[0][0]);
       for(let i=1;i<points.length;i++) path.lineTo(-points[i][1],points[i][0]);
@@ -226,7 +229,7 @@ function drawRoads(ctx,centre,scale) {
   // Let paths recede before the carriage roads. Lay the verges first
   // so there is no line across the mouth of a side turning.
   for(const outline of [true,false]) {
-    for(const {width,path,through,material} of roadPaths) {
+    for(const {width,path,through,material,paved} of roadPaths) {
       const foot=width<2.5;
       if(scale<.15 && width<2.45) continue;
       if(scale<.45 && width<2.1 && !through) continue;
@@ -235,9 +238,9 @@ function drawRoads(ctx,centre,scale) {
       const fine=foot && pixels<1.8;
       if(outline && fine) continue;
       ctx.lineWidth=(pixels+(outline?pen*(foot?.94:1.52):0))/scale;
-      const fill=material===finish.drive?drive:material===finish.village?highway:
+      const fill=paved?colours().deck:material===finish.drive?drive:material===finish.village?highway:
         material===finish.foot?footway:width>8?gravel:track;
-      ctx.strokeStyle=outline?verge:fine?trail:fill;
+      ctx.strokeStyle=outline?verge:fine && !paved?trail:fill;
       if(material===finish.foot && !through && scale>.58) {
         ctx.setLineDash([3/scale,2/scale]);
         ctx.stroke(path);
@@ -1103,6 +1106,17 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if(scale>3) for(const d of [0,courtGoing]) {
       const z=court.z-stepFoot+d;
       line([[-3.18,z],[3.18,z]],stone,.8);
+    }
+  }
+  // Give the north stair a solid landing at estate scale. Resolve
+  // individual nosings when the zoom leaves enough air between them.
+  if(scale>.58 && here(northStair.x,northStair.top,7)) {
+    const {x,top,foot,width,steps}=northStair;
+    rect(x-width/2,top,width,foot-top,colours().deck,stone);
+    const going=(foot-top)/(steps-1);
+    if(scale*going>1.35) for(let i=0;i<steps;i++) {
+      const z=top+i*going;
+      line([[x-width/2,z],[x+width/2,z]],ink,.65);
     }
   }
   if(scale>.58) for(const [x,z,a,b] of walls) line([[x,z],[a,b]],ink,detail?1.1:.72);

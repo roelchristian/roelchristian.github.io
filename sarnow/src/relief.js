@@ -59,7 +59,7 @@ function fade(a,b,x) {
 // Spread the descent along both approaches, leaving the glasshouse
 // thresholds and the carriage sweep level. The park path turns west.
 export function nurseryGrade(x,z,h) {
-  if(x<=-118 || x>=-81 || z<=40 || z>=94) return h;
+  if(x<=-118 || x>=-77 || z<=40 || z>=94) return h;
   const lane=-332/3.56-10.5, elbow=304/3.56;
   const along=elbow+.49*Math.max(0,lane-x);
   const walk=15.24+4.84*fade(-114.5,-84,x);
@@ -70,6 +70,18 @@ export function nurseryGrade(x,z,h) {
   if(z<elbow && x> -91 && x< -84) {
     const spur=20.72+(walk-20.72)*fade(78,elbow,z);
     h+=(spur-h)*(1-fade(1,3.4,Math.abs(x+87.6)));
+  }
+  // Carry the northern peach-house sill out to a narrow barrow walk.
+  // Let it fall along the wall to the aisle, keeping the lower park
+  // path on its surveyed line and the glasshouse foundations level.
+  if(z>80 && z<elbow && x> -99 && x< -86) {
+    const shelf=20.72-.65*fade(-94,-87.6,x)*fade(79,83.2,z);
+    const weight=fade(80,81.75,z)*fade(-99,-96,x)*(1-fade(-87.6,-86,x))*(1-fade(83.9,elbow,z));
+    h+=Math.max(0,shelf-h)*weight;
+  }
+  if(z>81.75 && z<elbow && x> -84 && x< -77) {
+    const shelf=20.72+(h-20.72)*Math.max(0,(z-82.82)/(elbow-82.82));
+    h+=(shelf-h)*(1-fade(1,3,Math.abs(x+80.8)));
   }
   return h;
 }
@@ -138,6 +150,8 @@ export function rise(x,z,old) {
     // Keep the fuel yard on the nursery level. Feather the northern
     // edge down to the surveyed spot by the privy, outside the store.
     h=bench(h,20.72,x,z,-83.5,-61,-18,16,6.5);
+    // Carry the north door of the coal store level to the barrow turn.
+    h=bench(h,20.72,x,z,-87.1,-82,2.5,12,9.1);
     // Retain the landing under the extended stair and grade the gravel to the parterre.
     if(z>13.5) {
       const garden=z>=20.5?20.3:20.72-.42*Math.max(0,z-westFoot)/(20.5-westFoot);

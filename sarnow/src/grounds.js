@@ -82,49 +82,65 @@ const coalLane=walk(3.5,[serviceTurn,[-92,-149],
 // Leave room for the cart to turn east of the boiler room. The barrow
 // lane narrows between the facing doors of the store and stokehouse.
 walk(2.24,[[-76.25,-12],[-76.25,3.5],[-76.25,12]]);
-walk(1.58,[[-79,3.5],[-74.5,3.5]]);
-walk(1.58,[[-83,3.5],[-85,3.5],[-85,12]],true);
+walk(1.58,[[-79,3.5],[-76.25,3.5],[-74.5,3.5]]);
+walk(1.58,[[-83,3.5],[-86.1,3.5],[-86.1,12]]);
 const gardenTurn=coalLane.find(([,z])=>z>=-144);
 // Shift the nursery lanes with the ranges. Keep the outer park junctions fixed.
-const nursery=point=>{const [x,z]=fromPlate(point);return [x-10.5,z];};
+const nursery=point=>{
+  const [x,z]=fromPlate(point);
+  return [x-10.5,point[0]===719?12:z];
+};
 walk(2,[gardenTurn,[-75,-138],...[[1124,687],[950,682]].map(fromPlate),
   ...[[782,551],[719,535]].map(nursery)],true);
 walk(1.75,[...[[719,535],[714,508],[457,508]].map(nursery),...[[457,970],[712,970],[721,965],[721,946]].map(fromPlate)]);
-// The central gravel walk is built with the beds. Join the end paths
-// to its centre without painting a second lane across the embroidery.
-walk(1.8,[nursery([719,535]),[-40.4,12],[-40.4,20.5]]);
-walk(1.8,[[-40.4,81.5],[-40.4,85.39]]);
-// The gardener's back door serves the forcing aisles. The front flags
-// curve round the end of the glass, south of the fuel yard.
-walk(1.6,[[-87.6,85.39],[-87.6,38],[-86.1,36],[-86.1,33.35]],true);
-walk(1.6,[[-80.6,27.5],[-74.8,27.5]]);
-walk(1.6,[[-91.6,27.5],[-103.76,27.5]]);
-walk(1.08,[[-95.7,27.5],[-95.7,32.95]]);
-walk(1.6,[[-83,12],[-83,14.5]]);
+// One common line between the north stair and the gardener’s house.
+// The flags give way to compacted gravel at the first parterre beds.
 export const palmAxis=51;
-const bend=palmAxis-32-1.04-14.5;
-export const gardenFlags=Array.from({length:46},(_,i)=>{
-  if(i<=10) {
-    const t=i/10;
-    return [-86.1+4.16*t*t,14.5+4.16*(1-t)**2];
-  }
-  if(i<=35) return [-81.94+(i-10)*(16.94-bend)/25,14.5];
-  const t=(i-35)/10;
-  return [-65-bend*(1-t)**2,14.5+bend*t*t];
-});
+export const gardenFlags=[[-86.1,18.66],[-86.1,12],[-65,12],[-65,17.96]];
+export const galleryPaving=[];
+function paved(width,line) {
+  walk(width,line);
+  galleryPaving.push(paths.at(-1));
+}
+walk(1.8,[nursery([719,535]),gardenFlags[1]]);
+paved(2,[gardenFlags[1],[-76.25,12],[-74.8,12],gardenFlags[2],[-60,12],[-55.4,12],[-43.7,12],[-40.4,12]]);
+paved(1.68,gardenFlags.slice(0,2));
+paved(2.2,gardenFlags.slice(2));
+paved(1.6,[[-62.5,3.5],[-60,3.5],[-60,12]]);
+paved(2,[[-40.4,12],[-40.4,20.5]]);
+walk(1.8,[[-40.4,81.5],[-40.4,85.39]]);
+// Keep barrow runs straight through the doors. Change the gardener's
+// axis at the head of the forcing aisle, clear of the espalier beds.
+walk(1.6,[[-86.1,33.35],[-86.1,39.75]]);
+walk(1.6,[[-87.6,39.75],[-87.6,61.75],[-87.6,83.2],[-87.6,85.39]]);
+walk(1.6,[[-80.6,27.5],[-74.8,27.5]]);
+walk(1.6,[[-91.6,27.5],[-95.7,27.5],[-103.76,27.5]]);
+walk(1.08,[[-95.7,27.5],[-95.7,32.95]]);
+// The end passages and the narrow space between the glasshouses serve
+// both rows. Keep the north-west exit above the bank down to the park.
+walk(1.5,[[-94.75,39.75],[-87.6,39.75],[-86.1,39.75],[-80.8,39.75],[-74.8,39.75]]);
+walk(1.5,[[-94.75,61.75],[-87.6,61.75],[-80.8,61.75],[-74.8,61.75]]);
+for(const x of [-94.75,-80.8]) {
+  walk(1.4,[[x,39.75],[x,41.75]]);
+  walk(1.4,[[x,59.75],[x,61.75],[x,63.75]]);
+}
+walk(1.4,[[-94.75,81.75],[-94.75,83.2],[-87.6,83.2]]);
+walk(1.4,[[-80.8,81.75],[-80.8,85.39]]);
 // Both through walks stay on level ground. Splay the front walk
 // locally so its full width clears the projecting entrance steps.
 const galleryApproach=[[-55.4,33.2],[-55.4,38.4],[-55.15,39.35],[-52.95,41.1],
   [-52.75,41.6],[-52.75,43.6],[-51.75,45.5]];
-walk(2.1,[[-55.4,12],...galleryApproach,[-51.75,palmAxis],
+paved(2.1,[[-55.4,12],[-55.4,19]]);
+walk(2.1,[[-55.4,19],...galleryApproach,[-51.75,palmAxis],
   ...galleryApproach.slice().reverse().map(([x,z])=>[x,2*palmAxis-z]),[-55.4,85.39]]);
-walk(1.6,[[-74.8,12],[-74.8,palmAxis],[-74.8,85.39]]);
+walk(1.6,[[-74.8,12],[-74.8,27.5],[-74.8,39.75],[-74.8,palmAxis],[-74.8,61.75],[-74.8,85.39]]);
 // A short apron joins the three west risers to the lake-side walk.
-walk(2.2,[[-65,palmAxis+32+1.04],[-65,85.39]]);
-// The transverse walk skirts the longer garden flight, then returns to
-// the line on XVIII alongside the peony borders.
-walk(1.6,[[-40.4,12],fromPlate([711,717]),[-18,14.05],[-9,17.2],
-  [9,17.2],[18,14.05],fromPlate([711,963])],true);
+paved(2.2,[[-65,palmAxis+32+1.04],[-65,85.39]]);
+// The transverse walk returns to the parterre at both ends.
+import {northPaths,northWicket} from './northWalk.js';
+paths.push(...northPaths);
+walk(1.6,[[-35,12],[-32,12],[-29,14.05],[-18,14.05],[-9,17.2],
+  [9,17.2],[18,14.05],[32.6,14.05],[35.55,14.05],[35.55,20.5]],true);
 // The terrace walk past the west end of the glass and the older park walk.
 walk(2.25,[[457,699],[426,627],[369,579],[376,537]].map(fromPlate)
   .concat([toHill(31,12.8),toHill(25.5,12.8),toHill(8,14.08),toHill(0,13.82),toHill(-13.3,13.82)]),true);
@@ -231,7 +247,11 @@ export const wicketLeaves=wickets.flatMap(({x,z,u,v,turn,hinge},i)=>
     swing:-side*turn,span:hinge,index:i})));
 for(const sign of [-1,1]) {
   wall(sign*4.1,-65,sign*32,-65,1.55,'iron');
-  wall(sign*32,-65,sign*32,-46,1.55,'iron');
+  if(sign<0) {
+    const {x,z,gap}=northWicket;
+    wall(x,-65,x,z-gap/2,1.55,'iron');
+    wall(x,z+gap/2,x,-46,1.55,'iron');
+  } else wall(sign*32,-65,sign*32,-46,1.55,'iron');
 }
 wall(22,-81.5,22,-107.9,1.85);
 wall(22,-107.9,30,-107.9,1.85);

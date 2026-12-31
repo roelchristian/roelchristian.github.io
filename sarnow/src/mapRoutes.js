@@ -11,7 +11,8 @@ import {canStand,onIsland,fall} from './estate.js';
 import {islandDeck,islandPier} from './island.js';
 import {boathouseHome} from './landing.js';
 import {boatClear} from './rowing.js';
-import {roads,gardenFlags} from './grounds.js';
+import {roads} from './grounds.js';
+import {northPaths} from './northWalk.js';
 import {esplanadeWalk} from './garden-detail.js';
 import {palm,glassRoom} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
@@ -247,7 +248,12 @@ function local(a,b,free,unit=.65,limit=950) {
 // Only pedestrians can cross the two sets of glass doors. The landings
 // meet the two walks immediately in front of and behind the palm house.
 const palmLanding=[palm.x+palm.w/2+4.75,palm.z];
-const palmPassage=[palmLanding,[palm.x-palm.w/2-2.3,palm.z]];
+const palmCross=[palm.x-.5,palm.z];
+const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
+// Gallery aisles connect both end flights to the doors under the dome.
+// Give them their own nodes so a visitor can leave by the nearer end.
+const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
+const onFoot=new Set([palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 let network;
 function buildRoads() {
   const nodes=[],cells=new Map();
@@ -257,8 +263,8 @@ function buildRoads() {
   });
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
-  const garden=[[gardenFlags,1.4],[[[0,7.2],[0,44]],3],[[[0,59],[0,73],...avenue,[-9,342]],1.6]];
-  garden.push([palmPassage,2],[[20.5,33.2,51,68.8,81.5].map(z=>[-40.4,z]),2]);
+  const garden=[[[[0,7.2],[0,44]],3],[[[0,59],[0,73],...avenue,[-9,342]],1.6]];
+  garden.push([palmPassage,2],[galleryAisle,1.8],[[20.5,33.2,51,68.8,81.5].map(z=>[-40.4,z]),2]);
   for(const sign of [-1,1]) {
     const x=sign*5.4,z=palm.z+sign*17.8;
     // One straight axis through the centre of the matching broderies.
@@ -335,40 +341,25 @@ function byRoad(a,b,ride) {
   // Preserve a straight bearing over the full length of the northern arm,
   // even when both endpoints fall between network survey stations.
   if(!ride && a[1]===palm.z && b[1]===palm.z && Math.max(a[0],b[0])<=-5.4 &&
-    Math.min(a[0],b[0])>=palmPassage[1][0] && visible(a,b,free,.1)) return [a,b];
+    Math.min(a[0],b[0])>=palmPassage.at(-1)[0] && visible(a,b,free,.1)) return [a,b];
   if(distance(a,b)<30 && visible(a,b,free,.4)) return [a,b];
   const nodes=network??=buildRoads();
   function approach(p,other) {
     const room=!ride && glassRoom(...p);
-    // Leave the sitting room by the central passage when the destination
-    // lies towards the gallery. The nearer yard door leads around the house.
-    if(room?.key==='gardener' && other[0]>room.x && (other[1]<room.z || glassRoom(...other)?.key==='wing')) {
-      const turn=[room.x,room.z+1.5],step=gardenFlags[0];
-      if(visible(p,turn,free,.1) && visible(turn,step,free,.1)) {
-        const node=nodes.find(n=>n.p===step);
-        if(node) return {node,path:[p,turn,step]};
-      }
-    }
-    // A visitor in the gallery aisle reaches the esplanade through the
-    // central arch. The closest side path lies beyond a glazed wall.
-    if(room?.key==='wing') {
-      // The other end of the east gallery opens onto the flagstones
-      // to the gardener's house. Do not double back via the palm house.
-      const step=gardenFlags.at(-1);
-      if(room.z<palm.z && other[1]<room.z && visible(p,step,free,.1)) {
-        const node=nodes.find(n=>n.p===step);
-        if(node) return {node,path:[p,step]};
-      }
-      const turn=[room.x,palm.z];
-      if(visible(p,turn,free,.1) && visible(turn,palmLanding,free,.1)) {
-        const node=nodes.find(n=>n.p===palmLanding);
-        if(node) return {node,path:[p,turn,palmLanding]};
+    // Use the central passage in each service building, then the
+    // door facing the destination. The nearest node can lie across a wall.
+    if(room?.key==='gardener' || room?.key==='stove' || room?.key==='store') {
+      const turn=[room.x,room.z+(room.key==='store'?0:1.5)];
+      if(visible(p,turn,free,.1)) {
+        const targets=nodes.filter(n=>distance(n.p,turn)<10 && distance(n.p,turn)>1.9)
+          .sort((a,b)=>distance(a.p,other)-distance(b.p,other));
+        for(const node of targets) if(visible(turn,node.p,free,.1)) return {node,path:[p,turn,node.p]};
       }
     }
     const near=[];
     let max=Infinity;
     for(const node of nodes) {
-      if(ride && node.points===palmPassage) continue;
+      if(ride && onFoot.has(node.points)) continue;
       const d=(node.p[0]-p[0])**2+(node.p[1]-p[1])**2;
       if(d>=max) continue;
       near.push({node,d});
@@ -404,10 +395,20 @@ function byRoad(a,b,ride) {
         path.push(p);
       }
       const result=[...start.path.slice(0,-1),...path.reverse(),...end.path.reverse().slice(1)];
+      // Joining an aisle between survey stations can insert a short
+      // out-and-back at either end. Drop only the collinear overlap.
+      if(!ride && (glassRoom(...a) || glassRoom(...b))) {
+        for(const start of [true,false]) {
+          if(result.length<3) break;
+          const [p,q,r]=start?result:result.slice(-3);
+          if(Math.abs((p[0]-q[0])*(q[1]-r[1])-(p[1]-q[1])*(q[0]-r[0]))<1e-7)
+            result.splice(start?1:-2,1);
+        }
+      }
       return ride?ridingLine(result,free):result;
     }
     for(const [other,d] of node.edges) {
-      if(ride && other.points===palmPassage) continue;
+      if(ride && onFoot.has(other.points)) continue;
       const width=Math.min(node.width,other.width);
       const g=best[node.id]+d*(ride && width<2.4?width<1.7?4:1.8:1);
       if(g>=best[other.id])continue;

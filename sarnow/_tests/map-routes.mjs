@@ -64,3 +64,26 @@ for(const z of [33.2,68.8]) {
   const path=planRoute({x:-40.4,z},{x:-55.4,z});
   check(path.points,(x,z)=>canStand(x,z));
 }
+
+// Stay in the court wicket and on the private garden stair instead of
+// circling the stable lane. The garden-side stokehouse door faces the flags.
+import {northStair,northWicket} from '../src/northWalk.js';
+const courtView=views.find(v=>v.label==='Court');
+const gallery=views.find(v=>v.slug==='winter-gallery');
+const stove=views.find(v=>v.slug==='stokehouse');
+const passes=(path,x,z)=>path.some(([a,b],i)=>{
+  if(!i)return false;
+  const [u,v]=path[i-1];
+  return Math.abs(Math.hypot(a-x,b-z)+Math.hypot(u-x,v-z)-Math.hypot(a-u,b-v))<1e-6;
+});
+for(const [a,b] of [[courtView,palmHouse],[palmHouse,courtView]]) {
+  const {points}=planRoute(a,b);
+  check(points,canStand);
+  assert(passes(points,northWicket.x,northWicket.z));
+  for(const z of [northStair.top,northStair.foot]) assert(passes(points,northStair.x,z));
+}
+for(const [a,b] of [[gallery,stove],[stove,gallery]]) {
+  const {points}=planRoute(a,b);
+  check(points,canStand);
+  assert(passes(points,-60,12) && passes(points,-65,19));
+}

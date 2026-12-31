@@ -7,7 +7,7 @@ import {villageRooms,upper as upstairs,stair as apothecaryStair} from './village
 import {openingAt,court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {orangeTubs,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
-import {glassRoom,gardenMap,perron,landingDepth,tubsOutside,houses as gardenHouses} from './glassPlan.js';
+import {glassRoom,gardenMap,doors as glassDoors,perron,landingDepth,tubsOutside,houses as gardenHouses} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
 import {innBounds} from './innPlan.js';
 import {yardPlans} from './yardPlan.js';
@@ -628,6 +628,27 @@ export function gardenFrontage(ctx,c,camera,scale) {
     for(let i=0;i<=2;i++) {
       ctx.fillRect(-z-flight/2,x+depth-i*tread-pen/2,flight,pen);
       for(const side of [-1,1]) ctx.fillRect(-z+side*(half-i*tread)-pen/2,x,pen,run);
+    }
+  }
+  // Keep the side and service flights legible from either side of the
+  // threshold. The broad rear paving ends at the nursery walk.
+  if(scale>1.1) for(const door of glassDoors) {
+    const {site,side,x:a,z:b,opening}=door;
+    if(door.inside) continue;
+    if(site.key==='palm' && side<0) {
+      ctx.fillStyle=c.stone;
+      ctx.fillRect(-b-2.54,a-2.3,5.08,2.3);
+      if(scale>4) {
+        ctx.fillStyle=c.ink;
+        for(const t of [.88,1.26,1.64]) ctx.fillRect(-b-2.54,a-t,5.08,.65/scale);
+      }
+    } else if(site.key==='wing') {
+      ctx.fillStyle=c.stone;
+      ctx.fillRect(-b-Math.max(0,side*1.04),a-opening/2,1.04,opening);
+      if(scale>4) {
+        ctx.fillStyle=c.ink;
+        for(const t of [.35,.70,1.04]) ctx.fillRect(-b-side*t,a-opening/2,.65/scale,opening);
+      }
     }
   }
   if(scale<=2.5) return;

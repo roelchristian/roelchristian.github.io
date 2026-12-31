@@ -1,5 +1,5 @@
-import {gardenFlags} from './grounds.js';
 import {register} from './exteriorDetail.js';
+import {doors as gardenDoors} from './glassPlan.js';
 // Garden yard and service court. In each elevation, u follows the wall,
 // h is measured up from the site bench, v points out into the garden.
 import {box,quad,ring,tri,surface,randomStream,tint} from './mesh.js';
@@ -408,29 +408,9 @@ export function gardenRoof(kind,x,y,z,w,d,h,roof) {
   surface(0);
 }
 
-// Orient each flag course across the curve. Fan the last courses
-// towards the wider winter gallery steps, keeping both thresholds level.
+// The flags linking both houses are laid with the surrounding walks.
 export function gardenWalk(home,terrain) {
-  const rng=randomStream(2611),n=gardenFlags.length-1;
-  const rows=gardenFlags.map(([x,z],i)=>{
-    const [a,b]=gardenFlags[Math.max(0,i-1)],[c,d]=gardenFlags[Math.min(n,i+1)];
-    const k=(.84+.36*Math.max(0,(i-n+6)/6))/Math.hypot(c-a,d-b);
-    return [x,z,(d-b)*k,(a-c)*k];
-  });
-  const edge=(i,u,dy=0)=>{
-    const [a,b,du,dv]=rows[i],x=a+du*u,z=b+dv*u;
-    return [x,terrain(x,z)+.035+dy,z];
-  };
-  surface(16);
-  for(let i=0;i<n;i++) {
-    const a=i,b=i+1;
-    const cuts=i%2?[-1,-.51,.51,1]:[-1,0,1];
-    for(let k=1;k<cuts.length;k++) {
-      const l=cuts[k-1],r=cuts[k]-.014;
-      quad(edge(a,l),edge(a,r),edge(b,r),edge(b,l),tint(0xc3b49a,.95+.088*rng()));
-    }
-    for(const k of pair) quad(edge(a,k),edge(b,k),edge(b,k,-.114),edge(a,k,-.114),ledge);
-  }
+  const rng=randomStream(2611);
   const y=terrain(home.x,home.z),z=home.z+home.d/2;
   // A narrow bed below each espalier. Irises grow from fans of leaves.
   for(const k of pair) {
@@ -454,5 +434,36 @@ export function gardenWalk(home,terrain) {
       }
     }
   }
+  workThresholds(terrain);
   surface(0);
+}
+
+// A short bed of worn brick at the forcing doors keeps barrow wheels
+// off the soil. The service doors have coarser stone flags. Set the
+// whole field on one backing rather than drawing six faces per paver.
+function workThresholds(terrain) {
+  const rng=randomStream(7183);
+  for(const {x,z,site,axis,opening,side,inside} of gardenDoors) {
+    const key=site.key,back=key==='palm';
+    if(inside || key==='wing' || back && side>0 ||
+      key==='stove' && side>0 || key==='gardener' && axis==='z' && side<0) continue;
+    const forcing=key==='peach' || key==='vine';
+    const width=back?5.08:opening+.17,depth=back?.66:forcing?.72:.86;
+    const start=back?1.64:.365;
+    const {p,block}=elevation(x,terrain(x,z),z,axis,side);
+    surface(16);
+    block(0,-.068,start+depth/2,width,.081,depth,0x706455);
+    const rows=forcing?5:2,cols=forcing?6:back?8:3;
+    const colour=forcing?0xaa7155:key==='store'||key==='stove'?0x918574:0xb7a88f;
+    const gap=forcing?.004:.006;
+    for(let j=0;j<rows;j++) {
+      const v=start+j*depth/rows+gap,w=start+(j+1)*depth/rows-gap;
+      for(let i=0;i<cols+j%2;i++) {
+        const t=i-(j%2)*.5;
+        const u=(Math.max(0,t)/cols-.5)*width+gap,r=(Math.min(cols,t+1)/cols-.5)*width-gap;
+        const h=.017+.003*rng();
+        quad(p(u,h,v),p(r,h,v),p(r,h,w),p(u,h,w),tint(colour,.85+.21*rng()));
+      }
+    }
+  }
 }

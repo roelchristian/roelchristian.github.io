@@ -1,3 +1,4 @@
+import {northWalkHeight,northWalkTerrain} from './northWalk.js';
 import {castleStep} from './castleTower.js';
 import {CASTLE,blockedRuin} from './castlePlan.js';
 import {railViews,railSurface} from './railFloors.js';
@@ -162,6 +163,14 @@ function parkHeight(x,z) {
     park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-99.5,-108,x);
   }
   park=nurseryGrade(x,z,park);
+  // Cut the foot of the palace bank back to the common level of the
+  // east gallery and stokehouse. Feather it into the nursery lawn.
+  if(x< -36.5 && x> -92 && z> -2 && z<21) {
+    const edge=Math.max(-87.35-x,x+39.25,10.85-z,z-13.15);
+    const yard=Math.max(-87.35-x,x+58.9,2.4-z,z-18.8);
+    park+=(20.72-park)*(1-fall(0,2.7,Math.min(edge,yard)));
+  }
+  if(x<0 && x> -55 && z> -58 && z<18) park=northWalkTerrain(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=signedDistance(x,z,lake),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
@@ -227,6 +236,10 @@ export function onIsland(x,z) {
 }
 export function ground(x,z) {
   if(z<-12952&&z>-12961)return trainFloor(x,z)??regionGround(x,z)??terrain(x,z);
+  if(x<0 && x> -55 && z> -58 && z<18) {
+    const stair=northWalkHeight(x,z);
+    if(stair!==undefined) return stair;
+  }
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
   const platform=privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
