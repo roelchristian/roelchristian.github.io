@@ -1,3 +1,4 @@
+import {register} from './exteriorDetail.js';
 import {inscription} from './lettering.js';
 // The hill prospect has no connection with the stair on the island.
 // In the terrace frame u points right and v back towards the bridleway.
@@ -106,6 +107,74 @@ function terrace() {
     box(...point(u,-.06,0),.52,.84,.4,stone,yaw);
     box(...point(u,.78,0),.61,.13,.5,cap,yaw);
   }
+}
+
+// Inlaid compass laid out in survey coordinates, independent of the
+// terrace axis. True north here is -X. A dark fillet encloses the points.
+function compass() {
+  const at=(a,r,h=.004)=>[X-r*Math.cos(a),level+h,Z+r*Math.sin(a)];
+  surface(16);
+  for(let j=0;j<48;j++) {
+    const a=j*TAU/48,b=(j+1)*TAU/48;
+    tri(at(a,.58),at(b,.58),[X,level+.004,Z],0xb6a98e);
+    quad(at(a,.57,.006),at(b,.57,.006),at(b,.603,.006),at(a,.603,.006),0x535951);
+    quad(at(a,.603,.006),at(b,.603,.006),at(b,.626,.006),at(a,.626,.006),cap);
+  }
+  for(let j=0;j<16;j++){
+    const a=j*TAU/16,r=j%2?.29:j%4?.411:.54;
+    const tip=at(a,r,.009),centre=at(a,0,.009);
+    tri(centre,at(a-.196,.126,.009),tip,j?0x51544c:0x873f2a);
+    tri(centre,tip,at(a+.196,.126,.009),j?0xe2d2aa:0xb6724a);
+  }
+  surface(18);
+  ring(X,level+.009,Z,.054,.004,.051,0xa78447,16);
+  surface(16);
+  for(let j=1;j<36;j++) {
+    const a=j*Math.PI/36-Math.PI/2;
+    quad(arc(a-.001,4.035,.827),arc(a+.001,4.035,.827),
+      arc(a+.001,4.54,.827),arc(a-.001,4.54,.827),mortar);
+  }
+}
+
+function fineStonework() {
+  surface(16);
+  for(let i=0;i<36;i++){
+    const a=i*Math.PI/36-Math.PI/2,b=a+Math.PI/36;
+    for(const [r,h,R,H,col] of [[4.04,.568,4.072,.545,0x998b73],[4.04,.568,4.04,.602,stone],
+      [4.04,.602,4.08,.624,cap],[4.566,.592,4.519,.563,mortar],[4.566,.592,4.566,.63,stone],
+      [4.566,.63,4.526,.646,cap]])
+      quad(arc(a,r,h),arc(b,r,h),arc(b,R,H),arc(a,R,H),col);
+    if(i%6===3) {
+      const A=a+.006,B=b-.006;
+      quad(arc(A,4.068,.192),arc(B,4.068,.192),arc(B,4.068,.51),arc(A,4.068,.51),0xb1a185);
+      const petal=(t,r,h)=>arc((a+b)/2+Math.cos(t)*r/4.068,4.064-h,.35+Math.sin(t)*r);
+      for(let j=0;j<16;j++){
+        const v=j*TAU/16,w=(j+1)*TAU/16;
+        tri(petal(v,j%2?.073:.133,0),petal(w,j%2?.133:.073,0),petal(0,0,.034),j%2?0xd1c3a7:0x998970);
+      }
+    }
+  }
+  surface(18);
+  for(const site of seats) {
+    const {p}=frame(site);
+    for(const side of [-1,1]) for(let i=-2;i<=2;i++)
+      ring(...p(.8*side,.46,i*.1),.012,.004,.009,0x927244,8);
+  }
+  surface(0);
+}
+
+function rimTooling() {
+  surface(16);
+  const rand=randomStream(184801);
+  for(let i=0;i<36;i++) {
+    const a=i*Math.PI/36-Math.PI/2;
+    for(let j=0;j<20;j++){
+      const t=a+(j+.5)*Math.PI/720,r=4.12+.11*rand();
+      tri(arc(t-.00066,r,.827),arc(t+.00066,r,.827),
+        arc(t+.0014,r+.13*rand()+.036,.827),tint(stone,.86+.27*rand()));
+    }
+  }
+  surface(0);
 }
 
 function bench(site) {
@@ -279,6 +348,26 @@ function buildTelescope() {
     turn(1,.146*side,.157*side,.023,.019,bright,8);
   }
   box(x,y-.24,z,.24,.046,.11,bright,yaw);
+  register([x,y-.67,z],1.14,()=>{
+    surface(18);
+    for(const a of [-1,1]) {
+      for(let j=0;j<24;j++) {
+        const t=j*TAU/24,h=.147*a;
+        const tick=(r,w)=>p(r*Math.cos(t+w),h,r*Math.sin(t+w));
+        const r=j%3?.035:.029;
+        quad(tick(r,-.021),tick(.04,-.021),tick(.04,.021),tick(r,.021),bright);
+      }
+      turn(1,.158*a,.182*a,.017,.015,gold,12);
+    }
+    for(let j=0;j<12;j++){
+      const t=j*TAU/12;
+      const rib=(r,k,h)=>[x+r*Math.cos(t+k),foot+h,z+r*Math.sin(t+k)];
+      for(const side of [-1,1])
+        quad(rib(.097,side*.089,.191),rib(.104,0,.191),rib(.07,0,1.092),rib(.063,side*.089,1.092),0x465447);
+    }
+    for(let j=0;j<9;j++) turn(0,-.385+j*.012,-.382+j*.012,.058,.058,0x94703b,16);
+    surface(0);
+  });
   surface(18);
   for(const section of [
     [-.62,-.579,.034,.033,black],[-.579,-.532,.031,.031,bright],
@@ -300,6 +389,8 @@ function buildTelescope() {
 export function buildBelweder() {
   surface(16);
   terrace();
+  compass();
+  register([X,level,Z],5.32,fineStonework,rimTooling);
   seats.forEach(bench);
   brass();
   obelisk();

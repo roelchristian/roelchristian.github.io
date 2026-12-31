@@ -97,7 +97,11 @@ vec3 woodlandAir(vec3 air,vec3 point,float d,float forest) {
 // from 1.5 km away. Keep the weather and merge the outer hills into sky.
 float aerialMist(float d,float lowland,float damp) {
   float high=smoothstep(50.,109.,abs(eye.y));
-  float thin=1.-exp(-d*(.00018*(1.+damp)+.000000095*d+.00072*front.w));
+  // In clear weather separate the middle valley from its wooded backdrop.
+  // Bring back the full veil in mist, rain and falling snow.
+  float clear=1.-smoothstep(.035,.63,front.w+front.y+front.z+fogDensity*6.+front.x*.44);
+  float relief=clear*(1.-smoothstep(1250.,2460.,d))*(scopeView?.38:.27);
+  float thin=1.-exp(-d*(.00018*(1.+damp)+.000000095*d+.00072*front.w)*(1.-relief));
   // The nearer woods keep their silhouettes as successive belts
   // disappear into rain. Clear air restores the distant tree line.
   float veil=mix(lowland,thin,high);
@@ -1011,6 +1015,15 @@ void main(){
       vec3 kind=roadTypes(surface,edge,walk);
       vec3 gravel=roadColour(kind,forest,walk)+swath*(.082+.085*kind.y+.064*forest);
       gravel=mix(gravel,vec3(.563,.449,.304)+.14*swath+.055*grass,hill);
+      if(hill>.04 && d<62.) {
+        float grit=noise(pos.xz*32.);
+        float bed=noise(pos.xz*vec2(3.4,6.8));
+        float worn=smoothstep(.31,.93,hill)*smoothstep(.22,.86,bed);
+        vec3 shale=vec3(.53,.479,.388)+.16*swath+.082*grass+.057*tex;
+        shale+=.1*worn+.135*(grit-.5)*(1.-smoothstep(10.,40.,d));
+        shale-=wetness*(.106-.066*worn);
+        gravel=mix(gravel,shale,hill*(1.-smoothstep(30.,62.,d)));
+      }
       float sweepWear=0.;
       // Seehaus gravel. Follow the two semicircles and their common
       // tangents. Let each wheel mark break up before the outer drives.
@@ -1107,7 +1120,24 @@ void main(){
     base=mix(meadow,base,pathCover);
     if(type==1.) base=bankEarth(base,pos,pathCover,d);
   }else if(type==248.){
-    base=bankStone(base,pos,N);
+    if(pos.y>22. && pos.x>270.) {
+      // Oblique beds continue round broken faces. Suppress fine grain at distance.
+      vec2 q=pos.xz+pos.y*vec2(.59,-.73);
+      float bed=pos.y+.108*pos.x-.069*pos.z;
+      float wash=noise(q*2.73);
+      float split=noise(vec2(dot(q,vec2(.81,.58))*1.74,bed*19.+.67*wash));
+      float seam=smoothstep(.67,.91,split);
+      float moss=smoothstep(.52,.85,wash+.23*tex+.09*N.y);
+      base*=.88+.21*split-.21*seam;
+      base=mix(base,vec3(.315,.349,.194)+.084*tex,.61*moss);
+      if(craftLevel>0 && d<32.) {
+        float grains=noise(q*88.);
+        float vein=smoothstep(.78,.94,noise(vec2(q.y*7.,bed*56.+wash)));
+        base+=(.14*(grains-.5)+.12*vein-.13*smoothstep(.76,.97,grains))*(1.-smoothstep(8.,32.,d));
+      }
+      base*=1.-wetness*(.142+.14*seam);
+      base=mix(base,vec3(.846,.877,.905)+.052*tex,snow*smoothstep(.23,.87,N.y+.3*(wash-.5)));
+    } else base=bankStone(base,pos,N);
     float sheen=pow(max(0.,dot(reflect(-sun,N),normalize(view))),23.);
     base+=.32*sheen*shadow*(1.-smoothstep(.015,.21,pos.y));
   }else if(type==247.){
@@ -1528,6 +1558,13 @@ void main(){
     float tooth=noise(stone*27.)-.5;
     float limestone=smoothstep(.37,.68,base.r);
     base+=mix(.024*tooth,.051*bed+.072*tooth+.065*(fleck-.5)-.092*smoothstep(.72,.96,fleck),limestone);
+    if(pos.x>480. && pos.z< -230. && pos.y>47. && d<50.) {
+      float patina=noise(stone*3.6+.47*bed);
+      float stain=smoothstep(.59,.92,patina+.21*tex);
+      base=mix(base,vec3(.42,.423,.293)+.14*tooth,.39*stain);
+      base*=1.-wetness*(.092+.103*stain);
+      base=mix(base,vec3(.873,.9,.922)+.041*tex,snow*smoothstep(.61,.95,N.y)*.73);
+    }
     if(local.y<23.54) base*=.96+.04*smoothstep(22.,23.54,local.y);
     if(abs(pos.x)<42.6 && abs(pos.z+16.)<31. && limestone>.5 && abs(base.g-base.r)<.13) {
       // Shell fragments interrupt the bedding of the cut faces. Keep
@@ -1567,6 +1604,12 @@ void main(){
     }
     vec2 wood=rail?vec2(v,u):vec2(u,v);
     if(abs(pos.x-54.5)<.6 && pos.z>23. && pos.z<56.) wood=vec2(abs(N.y)>.7?pos.x:pos.y,pos.z);
+    if(length(pos.xz-vec2(770.,-287.))<5.) {
+      vec2 offset=pos.xz-vec2(770.,-287.);
+      float angle=dot(offset,vec2(-.349,-.937))<0.?-2.167:-1.737;
+      wood=vec2(abs(N.y)>.6?dot(offset,vec2(-sin(angle),cos(angle))):pos.y,
+        dot(offset,vec2(cos(angle),sin(angle))));
+    }
     float quarter=noise(wood*vec2(6.,1.2));
     float waviness=quarter*.016+.0035*sin(wood.y*7.+wood.x*15.);
     float band=noise(vec2((wood.x+waviness)*72.,wood.y*2.4));

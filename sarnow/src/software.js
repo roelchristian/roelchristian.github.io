@@ -365,7 +365,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const frost=snow>.35?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const high=smooth((y-50)/59),horizon=Math.max(800+high*1420,y*4);
     // Match the hilltop WebGL haze in the eyepiece, including wet days.
-    const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?3910/(1+haze*3):(740+high*2180)/(1+haze*2.2+.35*cloud*cloud));
+    const hazeRange=Math.min(152/(weather.fog||.001),camera.scope?4490/(1+haze*3):(740+high*2540)/(1+haze*2.2+.35*cloud*cloud));
     const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
     const clip=camera.scope?2.4:.12;
     buffer.begin(focal,clip);

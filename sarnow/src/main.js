@@ -1,3 +1,4 @@
+import {hillStops} from './hillWalk.js';
 import {benchmark} from './benchmark.js';
 import {levelOf,rememberPath,savedPath} from './quality.js';
 import {bindInterface,setLanguage,t} from './i18n.js';
@@ -684,6 +685,7 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations.grotto='Grotto';
   destinations['ice-house']='Ice-house';
   destinations.obelisk=destinations.carpathians=destinations.sunrise='Belweder';
+  for(const name of Object.keys(hillStops)) destinations[name]='Belweder';
   destinations.moonlight=destinations.sunset='Landing';
   destinations['apple-trees']='Orchard fork';
   destinations['seehaus-oval']='Lake house';
@@ -749,6 +751,10 @@ async function openTour(recovery,webgl,progress,recover) {
     if(entry==='kitchen') Object.assign(camera,{x:54.15,z:-36.2,yaw:2.61,pitch:-.14});
   }
   if(entry==='carpathians') Object.assign(camera,bearing(4));
+  if(Object.hasOwn(hillStops,entry)) {
+    const stop=hillStops[entry];
+    Object.assign(camera,stop,{y:ground(stop.x,stop.z)+eyeHeight(camera.mounted)});
+  }
   if(entry==='apple-trees') {
     const x=120.1,z=-187.87;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.49,pitch:.311});

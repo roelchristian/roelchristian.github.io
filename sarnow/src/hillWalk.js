@@ -1,4 +1,4 @@
-import {BELWEDER,bridleway,hillFootpath} from './hillPlan.js';
+import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
 
 const {x,z,yaw}=BELWEDER;
 const [a,b]=bridleway[0],[u,v]=bridleway[2];
@@ -7,7 +7,7 @@ const [fx,fz,dx,dz]=along(hillFootpath,5);
 // Stand clear of the cart road so that road-following takes the uphill fork.
 export const hillViews=[
   {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory viewpoint obelisk telescope brass 480',
-    x:x+.58*Math.sin(yaw),z:z-.58*Math.cos(yaw),yaw,pitch:-.128},
+    x:x+1.48*Math.sin(yaw)-.32*Math.cos(yaw),z:z-1.48*Math.cos(yaw)-.32*Math.sin(yaw),yaw,pitch:-.154},
   {label:'Bridleway',slug:'bridleway',aliases:'hill ascent ride climb trail',
     x:a+6*(u-a)/d,z:b+6*(v-b)/d,yaw:Math.atan2(u-a,b-v),pitch:.045},
   {label:'Hill footpath',slug:'footpath',aliases:'walk climb steps',
@@ -82,3 +82,49 @@ for(const {treads,side} of flights) {
     end=p;
   }
 }
+
+// Exposed beds run along the cutting. Share each footprint with movement,
+// including when the optional stone chips and herbs are out of range.
+export const ledges=[];
+function ledge(x,z,a,w,d,h) {
+  if(hillDistance(x,z)<w+2.45) return;
+  ledges.push({x,z,c:Math.cos(a),s:Math.sin(a),w,d,h});
+}
+for(const [u,v,a,w,h] of [[-6,-5,-.57,1.83,.97],[6.6,-4,.84,1.64,1.06],
+  [-3,-10,-.23,2.15,.79],[2.5,-14,.22,2.5,1.1],[-9,-11,-.48,2.1,1.28],
+  [12,-8,.78,2.4,1.14],[9,-18,.4,2.36,1.4],[-13,-20,-.69,2.8,1.7]]) {
+  ledge(x+u*Math.cos(yaw)-v*Math.sin(yaw),z+u*Math.sin(yaw)+v*Math.cos(yaw),yaw+a,w,.49*w,h);
+}
+for(const [line,stations] of [[hillFootpath,[84,119,139,167,184,202,231,261,342,422]],
+  [bridleway,[326,541,683,837,985,1128,1220,1315,1422]]]) {
+  for(const n of stations){
+    const [a,b,c,s]=along(line,n),k=(n%3===0?-1:1)*(line===bridleway?6.1:4.9);
+    ledge(a-s*k,b+c*k,Math.atan2(s,c),1.4+n%5*.2,.78+n%4*.09,.81+n%6*.16);
+  }
+}
+export function blockedByRock(x,z,mounted) {
+  if(x<400 || x>985 || z< -370 || z>110) return false;
+  const margin=mounted?.44:.19;
+  for(const r of ledges) {
+    const a=x-r.x,b=z-r.z;
+    if(Math.abs(a)>4 || Math.abs(b)>4) continue;
+    const u=(a*r.c+b*r.s)/(r.w+margin),v=(b*r.c-a*r.s)/(r.d+margin);
+    if(u*u+v*v<1) return true;
+  }
+  return false;
+}
+
+// Quiet overlooks on either side of the sighting table.
+function lookout(u,v,targetX,targetZ,height) {
+  const a=x+u*Math.cos(yaw)-v*Math.sin(yaw),b=z+u*Math.sin(yaw)+v*Math.cos(yaw);
+  return {x:a,z:b,yaw:Math.atan2(targetX-a,b-targetZ),
+    pitch:Math.atan2(height-BELWEDER.y-1.73,Math.hypot(targetX-a,targetZ-b))};
+}
+const [stepX,stepZ,stepU,stepV]=along(hillFootpath,114);
+export const hillStops={
+  'hill-steps':{x:stepX,z:stepZ,yaw:Math.atan2(stepU,-stepV)+.43,pitch:.115},
+  'lake-prospect':lookout(-1.82,-2.63,-91,436,4),
+  'village-prospect':lookout(2.97,-1.49,-698,-96,6),
+  'palace-prospect':lookout(-.83,-3.26,0,-10,28),
+  'belweder-approach':lookout(0,6.1,x,z,131.82)
+};

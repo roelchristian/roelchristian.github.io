@@ -7,7 +7,7 @@ import {court,openingAt,apronDepth,palaceFloor,riser,westTop,westFoot,westGoing}
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {parkSeatBlocked} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
-import {hillViews,railLines,stairSurface} from './hillWalk.js';
+import {blockedByRock,hillViews,railLines,stairSurface} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {valleyHeight} from './valleyRelief.js';
 import {watercourse} from './valleyWater.js';
@@ -299,7 +299,7 @@ export function canStand(x,z,mounted=false) {
   if(shedFloor(x,z)!==null) return !mounted;
   const isle=islandAccess(x,z);
   if(isle!==null) return isle && !mounted;
-  if(belwederBlocked(x,z,mounted) || blockedFolly(x,z)) return false;
+  if(belwederBlocked(x,z,mounted) || blockedByRock(x,z,mounted) || blockedFolly(x,z)) return false;
   const crossing=deck(x,z);
   if(crossing!==null) return crossing!==false;
   const depth=wadeDepth(x,z);

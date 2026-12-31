@@ -2,7 +2,8 @@ import {prospect} from './carpathians.js';
 import {sedgeWind} from './herbs.js';
 import {estateTree} from './estateTrees.js';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
-import {along,flights,railLines} from './hillWalk.js';
+import {register} from './exteriorDetail.js';
+import {ledges,along,flights,railLines} from './hillWalk.js';
 import {terrain,trees,canStand} from './estate.js';
 import {box,ring,quad,tri,randomStream,tint,surface,TAU} from './mesh.js';
 
@@ -38,6 +39,7 @@ function handrail([x,z,u,v],i) {
   const y=terrain(x,z),h=terrain(u,v),n=Math.hypot(u-x,v-z);
   const dx=(z-v)*.055/n,dz=(u-x)*.055/n;
   const P=(a,b,k)=>[a+(k?dx:-dx),(a===x?y:h)+.94,b+(k?dz:-dz)];
+  surface(17);
   const top=[P(x,z,0),P(u,v,0),P(u,v,1),P(x,z,1)];
   quad(...top,0x99734b);
   for(let i=0;i<4;i++) {
@@ -66,14 +68,58 @@ function verge(x,z,rng) {
   }
   surface(0);
 }
-function stone(x,z,r,h,rng) {
-  const y=terrain(x,z),phase=rng()*TAU;
-  const p=(i,k)=>[x+Math.cos(phase+i*TAU/5)*r*(1-k*.41),y+(k?h*(.73+.22*Math.sin(i)):-r*.69),
-    z+Math.sin(phase+i*TAU/5)*.73*r*(1-k*.33)];
-  for(let i=0;i<5;i++) {
-    quad(p(i,0),p(i+1,0),p(i+1,1),p(i,1),tint(0x968876,.79+rng()*.29));
-    tri(p(i,1),p(i+1,1),[x,y+h,z],tint(0xa19477,.9+rng()*.18));
+// Vertices on adjoining courses share a bedding angle. A recessed seam
+// separates the weathered lip from the darker rock below it.
+function rock(x,y,z,c,s,w,d,h,rng,large) {
+  const n=large?10:6, colour=tint(large?0x998d79:0x9e9582,.81+.28*rng());
+  const edge=Array.from({length:n},(_,i)=>{
+    const a=(i+rng()*.42)*TAU/n,r=.81+.19*rng();
+    return [w*r*Math.cos(a),d*r*Math.sin(a),rng()-.5];
+  });
+  const p=(u,v,l)=>[x+c*u-s*v,y+l+.096*u-.058*v,z+s*u+c*v];
+  const beds=large?[[-1.7,1],[.33,.98],[.4,.87],[.43,.99],[.73,.92],[.78,.84],[.83,.88],[.98,.63]]
+    :[[-1.2,1],[.52,.94],[.94,.56]];
+  let last;
+  for(const [t,k] of beds) {
+    const row=edge.map(([a,b,f])=>p(a*k+.07*w*t,b*k+.055*d*t,
+      t<0?-Math.max(.19,w*.81):h*(t+.13*f)));
+    if(last) for(let i=0;i<n;i++) {
+      const j=(i+1)%n;
+      const shade=t===.43||t===.83?.59:t>.85?1.13:.87;
+      quad(last[i],last[j],row[j],row[i],tint(colour,shade+.11*rng()));
+    }
+    last=row;
   }
+  const peak=p(-.08*w,.17*d,h);
+  for(let i=0;i<n;i++) tri(last[i],last[(i+1)%n],peak,tint(colour,1.04+.15*rng()));
+}
+function stone(x,z,r,h,rng) {
+  // Preserve the original woodland stream. Facet count cannot move trees.
+  const a=rng()*TAU;
+  for(let i=0;i<10;i++) rng();
+  surface(248);
+  rock(x,terrain(x,z),z,Math.cos(a),Math.sin(a),r,r*.68,h,randomStream(Math.floor(a*1e8)),false);
+  surface(0);
+}
+function outcrop({x,z,c,s,w,d,h},i) {
+  const y=terrain(x,z),seed=78341+i*103;
+  surface(248);
+  rock(x,y,z,c,s,w,d,h,randomStream(seed),true);
+  const apron=(count,scale,offset)=>{
+    const r=randomStream(seed+offset);
+    surface(248);
+    for(let j=0;j<count;j++){
+      const t=r()*TAU,u=w*Math.cos(t)*(.77+r()*.48),v=d*Math.sin(t)*(.9+r()*.75);
+      const a=x+c*u-s*v,b=z+s*u+c*v,size=scale*(.39+r()*.61);
+      if(hillDistance(a,b)<2.2) continue;
+      rock(a,terrain(a,b),b,c,s,size,size*(.46+r()*.34),size*(.31+.34*r()),r,false);
+    }
+    surface(0);
+  };
+  apron(6,.51,1);
+  register([x,y,z],w+3,()=>apron(13,.22,2),()=>apron(12,.123,3));
+  const g=randomStream(seed+4);
+  for(const sign of [-1,1]) verge(x+sign*s*d-.24,z-sign*c*d-.3,g);
 }
 function fir(x,z,h) {
   estateTree(x,terrain(x,z),z,h,h*.019,'fir',hillDistance(x,z)<12);
@@ -112,11 +158,17 @@ export function buildHill(tree) {
       }
     }
   }
+  surface(16);
   for(const {treads} of flights) for(const [x,z,u,v] of treads) {
     const top=terrain(x+.245*u,z+.245*v)+.017;
-    box(x,top-.33,z,.56,.33,1.55+rng()*.12,tint(0xb2a38c,.86+.21*rng()),Math.atan2(v,u));
+    const width=1.55+rng()*.12,col=tint(0xb2a38c,.86+.21*rng()),a=Math.atan2(v,u);
+    box(x,top-.33,z,.56,.33,width,col,a);
+    // A rubbed nosing just below the walking plane.
+    const lip=(t,k)=>[x-.284*u-v*t+.004*u*k,top-.027+.028*k,z-.284*v+u*t+.004*v*k];
+    quad(lip(-width*.49,0),lip(width*.49,0),lip(width*.49,1),lip(-width*.49,1),tint(col,1.11));
   }
   railLines.forEach(handrail);
+  surface(0);
   const growth=randomStream(1848);
   for(const [path,offset] of [[hillFootpath,1.25],[bridleway,2.15]]) {
     for(let i=7;i<path.length-5;i++) {
@@ -131,6 +183,7 @@ export function buildHill(tree) {
     const a=yaw+(growth()-.5)*4.8,r=5+7*growth();
     verge(X+r*Math.sin(a),Z-r*Math.cos(a),growth);
   }
+  ledges.forEach(outcrop);
   // A few broken outcrops on the face below the terrace.
   for(let i=0;i<32;i++) {
     const a=yaw+(rng()-.5)*2.4,r=6.8+10*rng();

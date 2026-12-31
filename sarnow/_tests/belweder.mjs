@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from '../src/hillPlan.js';
-import {hillViews,flights,railLines} from '../src/hillWalk.js';
+import {hillViews,flights,railLines,hillStops,ledges,blockedByRock} from '../src/hillWalk.js';
 import {buildPark} from '../src/park.js';
 import {terrain,ground,canStand,views} from '../src/estate.js';
 import {latin,greek} from '../src/churchPlan.js';
@@ -82,3 +82,21 @@ for(const back of [0,3]) {
   }
 }
 console.log('Belweder approaches, riding guide, stair treads, terrace and terrain sightlines passed.');
+
+for(const [name,p] of Object.entries(hillStops)) {
+  assert(canStand(p.x,p.z),name);
+  assert(Number.isFinite(p.pitch+p.yaw));
+}
+assert(ledges.length>=20);
+for(const {x,z,w} of ledges) {
+  assert(hillDistance(x,z)>=w+2.45);
+  assert(blockedByRock(x,z,false) && !canStand(x,z,true));
+}
+for(const line of [bridleway,hillFootpath]) {
+  const ride=line===bridleway;
+  for(let i=line.length-1;i>0;i--){
+    const [x,z]=line[i],[a,b]=line[i-1],d=Math.hypot(a-x,b-z);
+    for(let j=0;j<d;j+=.4)
+      assert(!blockedByRock(x+(a-x)*j/d,z+(b-z)*j/d,ride));
+  }
+}
