@@ -38,6 +38,8 @@ import {court,courtFoot,stepFoot,courtOval,courtGoing,westTop,westFoot} from './
 import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER} from './hillPlan.js';
 import {veteranTrees} from './parkSpecimens.js';
+import {specimens,trialBed,woodLots} from './parkCollection.js';
+import {breakfast,carpet,breakfastLane} from './houseGardens.js';
 import {groveGroups} from './parkGroves.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
@@ -138,8 +140,9 @@ export const areas={
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
+const parkWoods=groveGroups.concat(woodLots.map(l=>({angle:0,...l})));
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
-const sites={'Garden pump':[-99.74,19.11],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':[-130,119],
+const sites={'Breakfast garden':breakfast.slice(0,2),'Carpet bed':carpet.slice(0,2),'Garden pump':[-99.74,19.11],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':[-130,119],
   [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[81,40],Granary:[16,-278]};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -1157,7 +1160,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     ctx.save();
     ctx.globalAlpha=.73;
     ctx.fillStyle=wood;
-    for(const {x,z,rx,rz,angle} of groveGroups){
+    for(const {x,z,rx,rz,angle} of parkWoods){
       if(Math.abs(x-centre.x)*scale>h*.5+rx*scale ||
          Math.abs(z-centre.z)*scale>w*.5+rx*scale)continue;
       const c=Math.cos(angle),s=Math.sin(angle);
@@ -1496,6 +1499,23 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     }
   }
   if(scale>.58) for(const [x,z,a,b] of walls) line([[x,z],[a,b]],ink,detail?1.1:.72);
+  if(detail && !building) {
+    for(const {x,z,r,kind} of specimens) if(here(x,z,r)){
+      ellipse(x,z,r,r,null,kind==='copper'?rose:hedge,1);
+      ellipse(x,z,.32,.32,ink);
+    }
+    const [x,z,a,b]=trialBed;
+    if(here(x,z,a+b))rect(x-a/2,z-b/2,a,b,gravel,hedge);
+    if(here(breakfast[0],breakfast[1],19)){
+      line(breakfastLane,gravel,Math.max(1,1.6*scale));
+      ellipse(...breakfast,null,gravel,Math.max(1,1.5*scale));
+    }
+    if(here(carpet[0],carpet[1],8)){
+      const [u,v,r,s]=carpet;
+      ellipse(u,v,r,s,rose,hedge,.8);
+      if(scale>2.5)ellipse(u,v,r*.52,s*.52,hedge,gravel,.7);
+    }
+  }
   // Open crowns distinguish the eight old park trees at local scales.
   if(detail) for(const {x,z,kind} of veteranTrees) {
     const r=kind==='pear'||kind==='pollard'?2.18:3.58;
@@ -1511,6 +1531,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       if(scale>3)for(let i=1;i<=3;i++)line([[x-.8,34.59+.945*i],[x+.8,34.59+.945*i]],stone,.55);
     }
   }
+  if(detail && here(-7,642.68,2)) line([[-8.05,642.68],[-5.95,642.68]],ink,Math.max(1,.5*scale));
   if(detail) for(const {x,z,c,s} of parkSeats)
     line([[x-c,z-s],[x+c,z+s]],ink,Math.max(1,.5*scale));
   if(detail) for(const arc of roseCorners) line(arc,gravel,.65,gravel);

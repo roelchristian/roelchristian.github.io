@@ -19,6 +19,10 @@ import {buildDistrictVillages} from './districtVillages.js';
 import {districtClearance} from './districtLand.js';
 import {buildWorkGardens} from './workGardens.js';
 import {buildLodgeGardens} from './lodgeGardens.js';
+import {buildHouseGardens} from './houseGardens.js';
+import {buildParkCollection,deerColour} from './parkCollection.js';
+import {buildLakeWalks} from './lakeWalks.js';
+import {clearVista} from './parkroads.js';
 import {buildParkMargins} from './parkMargins.js';
 import {buildShoreGardens} from './shoreGardens.js';
 import {buildFormalGardens} from './formalGardens.js';
@@ -137,7 +141,7 @@ function meadowTint(rows,i,j,grain) {
   const colour=hayColour(x,z,Math.round(r)<<16 | Math.round(g)<<8 | Math.round(b));
   // A shared corner takes the same dye on both sides of the lower
   // walk, even where the neighbouring cell is subdivided for drainage.
-  return x< -107 && x> -459 && z> -313 && z<200 ? lowerTurf(x,z,colour) : colour;
+  return x< -107 && x> -459 && z> -313 && z<200 ? lowerTurf(x,z,colour) : deerColour(x,z,colour);
 }
 function blendTurf(a,b,t) {
   const k=1-t;
@@ -325,6 +329,7 @@ function meadow() {
   // The distant terrain now has its own mesh. Preserve the old 3 × 260
   // crest samples in the planting sequence so no trees or paths move.
   for(let i=0;i<780;i++) rng();
+  return renderedGround;
 }
 
 // Clipped citrus, formal hedging and flowering shrubs.
@@ -349,6 +354,7 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
+  if(clearVista(x,z)) return;
   const y=terrain(x,z),w=h*.023;
   if(!kind) {
     const n=randomStream(Math.round(x*271+z*1423))();
@@ -648,7 +654,7 @@ function garden() {
 }
 
 export function buildPark() {
-  meadow(); garden(); woodland(); chapelGrounds(); buildFollies();
+  const renderedGround=meadow(); garden(); woodland(); chapelGrounds(); buildFollies();
   buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   buildStableDetails(tree,terrain,frame);
   buildApproach((x,z,h,d,c)=>tree(x,z,h,d,c,z< -250?'pollard':'lime'),terrain);
@@ -673,5 +679,7 @@ export function buildPark() {
   addInnYard(); addDomesticLife(); buildPrivies(terrain);
   buildFormalGardens(); buildPrivateGarden();
   buildLodgeGardens(); buildWorkGardens();
+  buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);
   buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
+  buildParkCollection();
 }

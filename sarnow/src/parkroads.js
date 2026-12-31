@@ -175,3 +175,30 @@ const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],
 
 // Keep links across water and between walks at intermediate map scales.
 export const throughWalks=new Set([lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
+
+// Smaller walks on the lake side of the drive. Anchor both ends to
+// the surveyed circuit so that walkers can rejoin it at each fork.
+function bankWalk(start,points,end,width) {
+  const nearest=([x,z])=>lakeCircuit.reduce((a,b)=>
+    Math.hypot(x-b[0],z-b[1])<Math.hypot(x-a[0],z-a[1])?b:a);
+  const a=nearest(start),b=nearest(end);
+  const walk=path(width,[a,...points,b].map(plot));
+  walk[0]=a;
+  walk[walk.length-1]=b;
+  return walk;
+}
+export const woodlandPromenades=[
+  bankWalk([-265,501],[[-252,507],[-238,506],[-219,512],[-209,521],
+    [-192,538],[-181,556],[-172,573]],[-162,581],1.45),
+  bankWalk([-49,702],[[-43,683],[-40,659],[-31,644],[-19,640],
+    [-7,641],[6,640],[19,636],[33,630],[47,629],[59,634]], [76,643],1.6),
+  bankWalk([167,579],[[186,583],[199,580],[218,582],[234,589],
+    [248,587],[269,571],[283,568],[297,569]],[306,570],1.45)
+];
+
+// A seated eye on the west bank looks down the existing lawn opening.
+// Protect the centre and keep the two old files of limes on its edges.
+export function clearVista(x,z) {
+  if(z<95 || z>645) return false;
+  return Math.abs(x+7*z/641)<(z>600?8:6);
+}

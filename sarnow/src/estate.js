@@ -473,6 +473,7 @@ export function canStand(x,z,mounted=false) {
   for(const [a,b,r,tub] of nearTrees(x,z)) if((tub!==true || gardenSummer!==false) && Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
   return true;
 }
+import {gardenPlaces} from './gardenPlaces.js';
 export const views=[
   {label:'Parterre',x:0,z:73,yaw:0,pitch:.065},
   {label:'Court',x:0,z:-62,yaw:Math.PI,pitch:.188},
@@ -531,3 +532,5 @@ for(const v of [...growthViews,...worksViews,...pastureViews]){
 }
 views.push(...medPins,...medViews,...forestViews,...luzekViews);
 views.push(...railwayViews);
+
+views.push(...gardenPlaces);

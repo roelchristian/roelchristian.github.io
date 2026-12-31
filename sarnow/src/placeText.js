@@ -1,7 +1,29 @@
 import {worksNames} from './economyWorksPlan.js';
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
+import {gardenNames} from './gardenPlaces.js';
 export const placeText={
+  ...gardenNames,
+  // Keep local station names in the multilingual destination directory.
+  'Bolechowce–Nowa Wieś':['Bolechowce–Nowa Wieś','Bolechowce–Nowa Wieś'],
+  'Gaje Wyżne':['Gaje Wyżne','Gaje Wyżne'],
+  'Zawadów':['Zawadów','Zawadów'],
+  'Stryj':['Stryj','Stryj'],
+  'Uhersko–Dobrzany':['Uhersko–Dobrzany','Uhersko–Dobrzany'],
+  'Wolica':['Wolica','Wolica'],
+  'Bilcze–Wolica':['Bilcze–Wolica','Bilcze–Wolica'],
+  'Piaseczna':['Piaseczna','Piaseczna'],
+  'Mikołajów':['Mikołajów','Mikołajów'],
+  'Drohowyże':['Drohowyże','Drohowyże'],
+  'Czerkasy':['Czerkasy','Czerkasy'],
+  'Dmytrze':['Dmytrze','Dmytrze'],
+  'Miasto Szczerzec':['Miasto Szczerzec','Miasto Szczerzec'],
+  'Szczerzec':['Szczerzec','Szczerzec'],
+  'Pustomyty':['Pustomyty','Pustomyty'],
+  'Glinna–Nawarya':['Glinna–Nawarya','Glinna–Nawarya'],
+  'Basiówka':['Basiówka','Basiówka'],
+  'Lwów':['Lwów','Lemberg'],
+
   ...worksNames,
   'Sarnów':['Sarnów','Sarnau'],
   'Estate dispensary':['Apteka dworska','Gutsapotheke'],

@@ -2,7 +2,7 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 // Set out a longitudinal section once, before building the ground mesh.
 // Only the road bed and its banks are graded. The centreline still decides
 // the position of the gravel, planting clearances, map and riding guide.
-import {grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
+import {woodlandPromenades,grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
   inlandArc,northDrive,southDrive,millLink,landingJunction,millJunction} from './parkroads.js';
 import {southRoad,timberRoad,fieldLane,pondLink,pondDrive} from './valleyPlan.js';
 import {outRoads,outCentres} from './outfarmPlan.js';
@@ -160,6 +160,28 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
   indexBed(grid,stations,radius,yard);
 }
 
+// Fit the three shore walks to the existing slopes. Split local rises
+// between cut and fill and stop the shoulders short of the water.
+function gradeBankWalk(line,survey,margin){
+  const stations=line.map(([x,z])=>({
+    x,z,y:bed(cells.get(key(x,z)),x,z,survey(x,z)),
+    bank:Math.max(.65,Math.min(5,margin(x,z)-2.2)),weight:1,crown:.016
+  }));
+  for(let pass=0;pass<4;pass++){
+    const heights=stations.map(p=>p.y);
+    for(let i=1;i<stations.length-1;i++)
+      stations[i].y=(heights[i-1]+2*heights[i]+heights[i+1])/4;
+  }
+  for(let pass=0;pass<2;pass++){
+    for(let i=1;i<stations.length;i++){
+      const a=stations[i-1],b=stations[i],rise=.095*Math.hypot(b.x-a.x,b.z-a.z);
+      b.y=Math.max(a.y-rise,Math.min(a.y+rise,b.y));
+    }
+    stations.reverse();
+  }
+  indexBed(walks,stations,.93);
+}
+
 function indexBed(grid,stations,radius,yard) {
   for(let i=1;i<stations.length;i++) {
     const a=stations[i-1],b=stations[i],dx=b.x-a.x,dz=b.z-a.z;
@@ -233,6 +255,7 @@ export function setGrades(survey,margin) {
   grade(pondLink,2.05,.065,survey,margin);
   for(const i of [1,2,5]) grade(outRoads[i][0],2.1,.09,survey,margin,outCentres[i]);
   gateGrade();
+  for(const line of woodlandPromenades) gradeBankWalk(line,survey,margin);
   gradeWalk(southWalk,0,southWalk.length-1,survey,1.2);
   const turn=grottoWalk.findIndex(([x,z])=>x===millLink[0][0] && z===millLink[0][1]);
   for(const section of [grottoWalk.slice(0,turn+1),grottoWalk.slice(turn)])
