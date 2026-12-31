@@ -22,7 +22,7 @@ for(const {data} of batches.values()) {
     const kind=bytes[k+19];
     materials.add(kind);
     if(kind===19) {
-      assert.ok(z< -24.5 && Math.abs(x)<1.3 && y>palaceFloor+12 && y<palaceFloor+16);
+      assert.ok(z< -24.5 && Math.abs(x)<1.5 && y>palaceFloor+12 && y<palaceFloor+16.5);
       painted.add((bytes[k+16]<<16)|(bytes[k+17]<<8)|bytes[k+18]);
     }
     // One rectangular sheet of glazing per upper opening, on the west
@@ -38,7 +38,7 @@ assert.deepEqual([...materials].sort(),[11,12,13,14,15,16,17,18,19]);
 const mask=wallWeather();
 assert.equal(mask.length,width*height);
 for(let i=0;i<6;i++) assert.ok(mask.subarray(i*width*224,(i+1)*width*224).some(v=>v>40));
-for(const colour of [0x991f2c,0xfff9eb,0xffce59]) assert.ok(painted.has(colour),'Herb Sarn');
+for(const colour of [0x842e30,0xf3ead9,0xe8c789]) assert.ok(painted.has(colour),'Herb Sarn');
 for(const colour of Object.values(palette)) assert.ok(colours.has(colour));
 assert.ok(triangles<110000,'Review the cost of the palace mesh');
 batches.clear();

@@ -512,7 +512,7 @@ function rambler(x,z,angle,colour,rng,far) {
   surface(93);
   for(let i=-10;i<=10;i++) {
     const q=p(i*.088,.025,.317+rng()*.089);
-    for(let j=0;j<7;j++)
+    for(let j=0;j<4;j++)
       leaf(q,angle+1.6*sin(j*2.4+i),.09+.17*rng(),.041+.21*rng(),tint(0x58723a,.68+.53*rng()));
   }
 }

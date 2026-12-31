@@ -249,7 +249,7 @@ function terrace() {
       }else{
         for(const [h,r,r2,d] of [[.21,.165,.14,.09],[.3,.14,.077,.1],
             [.4,.077,.148,.28],[.68,.148,.104,.11],[.79,.104,.094,.09],[.88,.094,.15,.06]])
-          ring(x,Y+h,z,r,d,r2,ivory,7);
+          ring(x,Y+h,z,r,d,r2,ivory,7,1,false); // Ends buried in the next turning or rail.
       }
     }
   }

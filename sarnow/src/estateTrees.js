@@ -125,6 +125,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
   const bark=tint(profile.bark,.87+.23*rng()),hue=tint(profile.leaf,shade*(.86+.26*rng()));
   const stool=kind==='hazel'||profile.stool,pollard=kind==='pollard',trail=kind==='willow';
   const fruit=kind==='apple' || kind==='pear';
+  const stand=!detail && !fruit && !pollard && !stool && !trail;
   if(stool) bush(x,y,z,h*.75);
   const fork=pollard?Math.min(2.45,h*.37):h*(profile.fork+.038*rng());
   const count=detail?10:5,base=[x,stool?y-.13:y+fork,z],top=[x,y+h*.93,z];
@@ -164,7 +165,7 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
       (end[1]-start[1])*profile.bend);
     if(!stool) shoot(kind,end,h,a,y,leaf);
     const thick=trunk*(pollard?.23:.52-.28*f);
-    if(!stool) {
+    if(!stool && !stand) {
       const span=h*(.081+.039*sin(a*3.7)+.035*(1-f));
       twigSpray(kind,end,a,span,thick*.31,bark,detail);
     }
@@ -209,6 +210,10 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
           }
         }
       }
+    } else if(stand) {
+      // Two crossed ribbons per bough, with the three leader forks above.
+      twig(start,end,a,thick,bark);
+      twig(start,end,a+1.57,thick,bark);
     } else {
       const knee=stool?mix(start,end,.57):bend;
       if(!stool) limb(start,knee,thick,thick*.57,bark,3);

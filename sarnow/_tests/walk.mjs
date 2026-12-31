@@ -149,9 +149,10 @@ assert.equal(views[9].label,'Chapel');
 console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 
 // XXIX and XXX. Spot heights are in metres above sea level.
+// The coal-store barrow turn now raises the former spot at (-89, 6).
 import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
-for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,367.7],[-111,-112,366],
+for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,368.65],[-111,-112,366],
     [-115,-254,364],[-60,-157,367.1],[0,-72,370.53],[87,-72,370.96],[87,-165,369.5],
     [58,-224,369.2],[88,-276,371.2],[88,55,369.8],[150,-172,370.2],
     [208,-44,372.3],[178,-312,372.9]]) {
@@ -160,7 +161,8 @@ for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,367.7],[-111,-112,366],
 for(const [x,z] of stableLots) assert.ok(!canStand(x,z));
 for(const x of [-36,0,36]) {
   assert.equal(ground(x,westFoot),20.72);
-  assert.equal(ground(x,20.5),20.3);
+  // The north end picks up the 2.1% grade towards the palm house.
+  assert.equal(ground(x,20.5),x===-36?20.4155:20.3);
 }
 // The last stretch of the avenue climbs steadily into the level court.
 for(let z=-138;z< -63;z+=.25) {

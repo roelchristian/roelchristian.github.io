@@ -65,7 +65,7 @@ import {buildFamilyVault,vaultDepth} from './familyVault.js';
 import {buildFuneraryInterior} from './funeraryChapel.js';
 import {greek,latin,family,crypt,funeral,vault,funeralSite} from './churchPlan.js';
 
-import {lamps,windowLights} from './illumination.js';
+import {landscapeLights,windowLights} from './illumination.js';
 import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
 import {wicketAngles} from './roseWall.js';
@@ -145,11 +145,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   clearPlants();
   const exteriors=collectExteriors(buildScene);
   checkContext(gl,'scene construction');
-  if(land.u.lampCount) {
-    gl.useProgram(land.p);
-    gl.uniform1i(land.u.lampCount,lamps.size);
-    if(lamps.size) gl.uniform4fv(land.u['lamps[0]'],[...lamps.values()].flat());
-  }
+  const lightsAt=landscapeLights();
   const blocks=Array.from(batches.values());
   const homes=[skiffHome,boathouseHome];
   const craft=homes.map(skiffParts),trackSkiff=skiffTrail();
@@ -993,6 +989,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       const inRoof=camera.inPalace && y>palaceFloor+11.12 && !reflect;
       set(land);
+      const localLamps=land.u.lampCount && lightsAt(x,z);
+      if(localLamps) {
+        gl.uniform1i(land.u.lampCount,localLamps.length/4);
+        if(localLamps.length) gl.uniform4fv(land.u['lamps[0]'],localLamps);
+      }
       if(footing.update(x,z)){
         gl.activeTexture(gl.TEXTURE0+20);
         gl.bindTexture(T,footMap);

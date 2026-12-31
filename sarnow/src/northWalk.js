@@ -17,6 +17,8 @@ export const northPaths=[
 ];
 
 export function northWalkHeight(u,v) {
+  // The upper cross-path is paved level with the landing above the cut.
+  if(u>=x+half && u<=-42 && Math.abs(v-4.8)<=half) return palaceFloor;
   if(Math.abs(u-x)>half || v<3 || v>12) return;
   if(v<top) return palaceFloor;
   if(v>=foot) return lower-.055*(v-foot);

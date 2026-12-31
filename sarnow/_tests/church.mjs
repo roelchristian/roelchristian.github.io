@@ -9,7 +9,7 @@ import {buildPalace} from '../src/palace.js';
 import {frame} from '../src/buildings.js';
 import {localMesh} from '../src/mesh.js';
 import {marianNiche} from '../src/parishExterior.js';
-import {lamps} from '../src/illumination.js';
+import {lamps,landscapeLights} from '../src/illumination.js';
 
 // Keep the whole niche above the IHS, outside the west stair and below
 // the string course. Check the gilded details separately from the stone.
@@ -26,7 +26,17 @@ for(let i=0;i<niche.count;i++) {
 assert.ok(stars && crescent);
 buildPark();
 buildPalace();
-assert.ok(lamps.size<=24);
+const lightsAt=landscapeLights();
+for(const [x,y,z,r] of lamps.values()) {
+  const lights=landscapeLights()(x,z);
+  assert.ok(lights.length<=24*4);
+  assert.ok(lights.some((v,i)=>i%4===0 && v===Math.fround(x) &&
+    lights[i+1]===Math.fround(y) && lights[i+2]===Math.fround(z) && lights[i+3]===Math.fround(r)));
+}
+const palaceLights=lightsAt(0,-25);
+assert.equal(lightsAt(1,-25),null);
+assert.notDeepEqual(lightsAt(4364,-10521),palaceLights);
+assert.deepEqual(lightsAt(0,-25),palaceLights);
 // The Latin wall follows the same plan in the walk and on the map.
 // Sample both side passages as well as the main iron gate.
 assert.equal(latinWalls.length,10);

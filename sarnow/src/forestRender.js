@@ -46,7 +46,7 @@ function limb(p,q,w,bark,tip=0) {
 
 function hazel() {
   const stool=[.86,-.34,-.36];
-  for(let j=0;j<6;j++) {
+  for(let j=0;j<3;j++) {
     const a=j*2.4,tip=step(stool,a,.38+.095*j,2.2+.43*sin(a));
     limb(stool,tip,.052,0x675237);
     const fork=stool.map((v,k)=>v+.62*(tip[k]-v));
@@ -65,6 +65,7 @@ function deciduous(name,close) {
   if(close) limb([0,base,0],[.38,h-1,0],w*.8,bark);
   if(close)crownForks(name,[0,base,0],[.38,h-1,0],r,h,w,birch?0x624e41:bark,true);
   for(let j=0;j<9;j+=close?1:2) {
+    if(close && (j===3 || j===7)) continue;
     const a=j*2.4+.19*cos(4*j),f=j/9;
     const spread=r*(.71+.08*sin(j*3.8))*Math.sqrt(1-.95*f*f);
     const rise=(h-base)*((upright?.36:oak?.19:.24)+.055*sin(a));
@@ -77,6 +78,7 @@ function deciduous(name,close) {
     if(!close) {
       // Crossed triangular limbs retain a legible bare crown at 300 m.
       for(const t of [a,a+1.57]) tri(step(start,t,-.16,0),step(start,t,.16,0),end,bark);
+      if(j===8) continue; // The leader needs no secondary fork.
       const joint=start.map((v,k)=>v+.55*(end[k]-v));
       tri(step(joint,a,.069,0),step(joint,a,-.069,0),
         step(end,a+1.2,r*.39,birch?-1.4:1.8),bark);
@@ -89,7 +91,7 @@ function deciduous(name,close) {
     limb(start,bend,radius,bark,radius*.58);
     limb(bend,end,radius*.64,bark);
     const wood=birch?0x624e41:bark;
-    twigSpray(name,end,a,r*(.37+.09*sin(a)),radius*.36,wood,true);
+    twigSpray(name,end,a,r*(.37+.09*sin(a)),radius*.36,wood);
     if(!oak && j<3) {
       const joint=bend.map((v,k)=>v+.61*(end[k]-v));
       const tip=step(end,a+.41,spread*.32,rise*.24);
@@ -100,16 +102,15 @@ function deciduous(name,close) {
     for(const side of [-1,1]) {
       const angle=a+side*1.04;
       const fork=step(end,angle,width*.26,height*(birch?-.34:side>0?.26:-.14));
-      const joint=j<4 && side===(j%2?1:-1)
+      const joint=j<2 && side===(j%2?1:-1)
         ?sideLimb(name,bend,fork,.32*radius,wood,angle)
         :null;
       if(!joint)limb(bend,fork,.29*radius,bark);
-      twigSpray(name,fork,angle,r*.29,radius*.23,wood);
+      if(j<4) twigSpray(name,fork,angle,r*.29,radius*.23,wood);
       if(birch) twigSpray(name,bend.map((v,i)=>v+.78*(fork[i]-v)),angle+.61,r*.46,radius*.18,wood);
       const lateral=joint || bend.map((v,k)=>v+.71*(fork[k]-v));
       const sprayTip=step(fork,angle-.53*side,.7,.79);
       limb(lateral,sprayTip,.13*radius,bark);
-      if(j<5)twigSpray(name,sprayTip,angle-.53*side,r*.21,radius*.1,wood);
       spray(...fork,width*.85,height*.78,tint(tone,1+.09*side),angle,side*.96);
     }
   }
@@ -129,7 +130,7 @@ function whorls(name,close) {
       spray(0,y+1.28,0,span*1.85,7.25,tone,a+1.56,-.21,1);
       continue;
     }
-    const arms=4-i%2;
+    const arms=i===count-1?2:3-i%2;
     for(let j=0;j<arms;j++) {
       const angle=a+j*TAU/arms+.14*sin(i+j);
       const start=[0,y+.29*cos(angle),0];
@@ -267,7 +268,7 @@ export function woodlandDetail(name,fine=false) {
       const p=[0,y,0];
       tri(step(p,a-.56,radius,.06),step(p,a,radius+.012,-.03),step(p,a+.39,radius,.04),0x4f4a3e);
     }
-    for(let i=0;i<4;i++) {
+    for(let i=0;i<(fir?4:3);i++) {
       const a=1.17+i*2.4,y=base+.78*i;
       const root=[fir?0:.38*(y-base)/(h-1-base),y,0];
       const elbow=step(root,a,.32*r,fir?-.24:name==='oak'?.13:.54);
@@ -302,7 +303,7 @@ function distant(fir) {
         tri(step(q,a+1.57,.29,0),step(q,a+1.57,-.29,0),step(q,a,j*4,5.7),0x504739);
       }
     }
-    for(let i=0;i<3;i++) spray(0,11,0,20,18,tint(0x587039,.86+.12*i),i*2.1,.2*sin(i));
+    for(let i=0;i<2;i++) spray(0,11,0,20,18,tint(0x587039,.86+.18*i),i*TAU/4,.2*sin(i));
   }
 }
 

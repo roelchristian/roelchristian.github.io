@@ -156,13 +156,13 @@ export function box(x,y,z,w,h,d,col,angle=0) {
     quad(base[i],base[j],top[j],top[i],col);
   }
 }
-export function ring(x,y,z,r,h,rt,col,n=12,rz=1) {
+export function ring(x,y,z,r,h,rt,col,n=12,rz=1,cap=true) {
   const point=(a,r,t)=>[x+r*Math.cos(a),y+t,z+r*rz*Math.sin(a)];
   for(let i=0;i<n;i++) {
     const a=i*TAU/n,b=(i+1)*TAU/n;
     const u=point(a,rt,h),v=point(b,rt,h);
     quad(point(a,r,0),point(b,r,0),v,u,col);
-    if(rt) tri(u,v,[x,y+h,z],col);
+    if(rt && cap) tri(u,v,[x,y+h,z],col);
   }
 }
 export function hip(x,y,z,w,d,h,topW,topD,col) {

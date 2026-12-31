@@ -8,6 +8,20 @@ export function lantern(position,radius) {
   lamps.set(position.join(','),[...position,radius]);
   return 121;
 }
+// Keep all surveyed lights available to the walker. Refresh the landscape
+// uniforms only on entering another 64 m cell, including after a teleport.
+export function landscapeLights() {
+  let cx,cz,size;
+  return (x,z)=>{
+    const i=Math.floor(x/64),j=Math.floor(z/64);
+    if(cx===i && cz===j && size===lamps.size) return null;
+    cx=i; cz=j; size=lamps.size;
+    const distance=([u,,v])=>(u-i*64-32)**2+(v-j*64-32)**2;
+    const local=[...lamps.values()];
+    if(size>capacity) local.sort((a,b)=>distance(a)-distance(b));
+    return new Float32Array(local.slice(0,capacity).flat());
+  };
+}
 export function roomAt([x,y,z],occupancy=.43) {
   const n=Math.sin(37.51*x+91.39*y+64.17*z)*19853.93;
   const r=(n-Math.floor(n))/occupancy;

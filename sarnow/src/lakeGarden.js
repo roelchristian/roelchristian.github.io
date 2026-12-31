@@ -396,7 +396,7 @@ function shrubbery(terrain,trees) {
     const [x,z]=toHill(u,v),y=terrain(x,z);
     estateTree(x,y,z,h,h*.019,kind,v<50);
     trees.push([x,z,.23+h*.019]);
-    for(let i=0;i<27;i++) {
+    for(let i=0;i<18;i++) {
       const t=i*2.4+u,d=.45+2.8*rnd();
       roughGrass(u+d*Math.cos(t),v+d*Math.sin(t),.15+.13*rnd(),terrain,rnd);
     }

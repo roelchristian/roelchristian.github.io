@@ -13,7 +13,7 @@ const {sin,cos,PI}=Math;
 
 // Sweep a turned profile, including concave returns such as the inside of
 // a basin. Closing every ring with a disc would fill the bowl.
-function turn({p},x,z,y,profile,n=12) {
+function turn({p},x,z,y,profile,n=10) {
   let prev;
   for(const [h,r,col] of profile) {
     const row=Array.from({length:n},(_,j)=>p(x+r*cos(TAU*j/n),z+r*sin(TAU*j/n),y+h));
@@ -296,7 +296,7 @@ export function bed(f) {
       return [k*(w/2-.013*sin(a)),z+b*cos(a)*(.85+.15*t),
         y+h*sin(a)*t-.048*cos(a)+wrinkle*(.32+.68*k*k)-.022*t*t*sin(a)-.046*k*k];
     };
-    fabric(p,24,16,casing,(i,j)=>i===1||i===22?0xd6ceb7:j===9||j===16?0xcdbca1:j<9?linen:0xc9baa1);
+    fabric(p,20,16,casing,(i,j)=>i===1||i===18?0xd6ceb7:j===9||j===16?0xcdbca1:j<9?linen:0xc9baa1);
     for(const side of pair) for(let j=0;j<16;j++) {
       const rim=i=>p(...casing(side<0?0:1,i/16));
       tri(rim(j),rim(j+1),p(side*(w/2-.007),z,y-.046),0xded0b3);
@@ -540,7 +540,7 @@ export function fauteuil(f,w,d,c,covering=f.covering??'velvet') {
       turn(f,x,z,0,[[0,.021],[.035,.031,0x84603b],[.052,.025,gold]],7);
       use(61);
       turn(f,x,z,.052,[[0,.025],[.023,.032,dark],[.184,.022,oak],[.213,.041,edge],
-        [.24,.033,dark],[.268,.046,oak],[.292,.043,edge]],8);
+        [.24,.033,dark],[.268,.046,oak],[.292,.043,edge]],6);
     }
     B(x,.064-b,.39,.066,.089,.494,oak);
     // A curved arm drawn through transverse sections. The end grain
@@ -797,7 +797,7 @@ export function table(f,w,d,desk=false) {
     const x=a*i,z=b*j;
     turn(f,x,z,0,[[0,.023],[.026,.026,dark],[.037,.028,edge],[.066,.024,oak],
       [.342,.035,oak],[.385,.044,edge],[.399,.045,dark],[.423,.032,oak],
-      [.483,.032,oak],[.531,.048,edge],[.587,.036,oak],[.619,.041,dark]],9);
+      [.483,.032,oak],[.531,.048,edge],[.587,.036,oak],[.619,.041,dark]],6);
     B(x,z,.619,.083,.083,.11,oak);
   }
   for(const side of pair) {
@@ -841,22 +841,22 @@ export function oilLamp(f,w,d,colour=pine) {
   use(69);
   turn(f,0,0,.8,[[0,.092],[.012,.113,dark],[.026,.112,brass],[.037,.087,edge],
     [.049,.082,brass],[.09,.038,brass],[.107,.044,brass],[.121,.033,dark],[.175,.022,brass],
-    [.192,.061,brass],[.197,.062,gold]],14);
+    [.192,.061,brass],[.197,.062,gold]],10);
   use(cutGlass);
   turn(f,0,0,.997,[[0,.062],[.019,.089,colour],[.058,.1,colour],[.098,.086,colour],
-    [.114,.062,colour],[.124,.042,colour]],18);
+    [.114,.062,colour],[.124,.042,colour]],14);
   use(69);
   turn(f,0,0,1.12,[[0,.043],[.012,.049,brass],[.02,.041,dark],[.047,.045,brass],
-    [.063,.062,brass],[.068,.067,edge]],14);
+    [.063,.062,brass],[.068,.067,edge]],10);
   B(.061,0,1.144,.042,.008,.008,brass);
   B(.081,0,1.135,.006,.026,.026,brass);
   use(100);
   turn(f,0,0,1.187,[[0,.065],[.019,.099,porcelain],[.051,.133,0xf3e6ce],
     [.094,.146,porcelain],[.134,.14,porcelain],[.174,.112,porcelain],
-    [.205,.073,0xf4e5cb],[.221,.07,porcelain],[.221,.035,0xe8d6b8]],18);
+    [.205,.073,0xf4e5cb],[.221,.07,porcelain],[.221,.035,0xe8d6b8]],14);
   use(cutGlass);
   turn(f,0,0,1.408,[[0,.034],[.086,.03,0xb9b9aa],[.095,.032,0xdbd6c3],
-    [.098,.028,0xded8bc],[.078,.026,0x746953]],14);
+    [.098,.028,0xded8bc],[.078,.026,0x746953]],10);
 }
 
 // A cotton lining, deeper wool folds drawn into a cord, and a narrow
@@ -1284,8 +1284,10 @@ export function couchRoll({p,use}) {
     [.343,.144],[.349,.149],[.364,.145],[.366,.12],[.35,.013],[.354,0]];
   for(let j=1;j<rows.length;j++) for(let i=0;i<20;i++){
     const v=(k,n)=>at(k,...rows[n]);
-    quad(v(i,j-1),v(i+1,j-1),v(i+1,j),v(i,j),j===4||j===8?0xc8ae77:
-      j===11||j===1?pine:tint(0x6d8070,j===6?1:.95+.064*sin(i*2.4)));
+    if(j===1) tri(v(i,0),v(i+1,1),v(i,1),pine);
+    else if(j===rows.length-1) tri(v(i,j-1),v(i+1,j-1),v(i,j),pine);
+    else quad(v(i,j-1),v(i+1,j-1),v(i+1,j),v(i,j),j===4||j===8?0xc8ae77:
+      tint(0x6d8070,j===6?1:.95+.064*sin(i*2.4)));
   }
 }
 

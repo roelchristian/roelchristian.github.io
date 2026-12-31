@@ -34,7 +34,7 @@ const events=[],decks=[];
 const ctx={
   save(){},restore(){},scale(){},translate(x,z){decks.push([x,z]);},rotate(){},
   stroke(){events.push(this.strokeStyle);},fill(){events.push(this.fillStyle);},
-  clip(){},beginPath(){},moveTo(){},lineTo(){},fillRect(){}
+  clip(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},fillRect(){}
 };
 const ink={water:'water',ice:'ice',lakeInk:'edge',shallows:'shallows',lawn:'lawn'};
 for(const scale of [.1,.48,4]) {

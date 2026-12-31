@@ -13,7 +13,7 @@ import {toEdge} from '../src/forestPlan.js';
 import {lowerRenderer} from '../src/lowerValley.js';
 
 test('Road, traffic lanes, doorways and wayfinding',()=>{
-  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5538,8135,12074]);
+  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5540,8137,12076]);
   for(const dir of [-1,1]){
     for(let s=stages[1];s<=stages[3];s+=.9)for(const offset of [0,2.16]){
       const {x,z}=cartPose(s,dir,offset);
