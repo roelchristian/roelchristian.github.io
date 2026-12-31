@@ -1185,7 +1185,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       if(camera.carriage || camera.waitingCoach) {
         drawCoach ??= carriageView(gl,program,commands);
-        drawCoach(camera,fx,fy,lighting);
+        drawCoach(camera,fx,fy,lighting,null,origin);
       }
       cart.draw(camera,fx,fy,lighting);
       // Do not queue a backlog of water frames ahead of a date change.

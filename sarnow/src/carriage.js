@@ -116,40 +116,90 @@ export function roadSpeed(load,pace,weather) {
   return Math.min(paces[pace]*effort,descent,corner,bridge?1.62:town?2.67:5.1)*grip;
 }
 
+// With a pivoted forecarriage the pole leads the body into a bend.
+// Measure both tangents across the wheelbase, including the approach of
+// the pair. The headings are unwrapped before interpolation at due south.
+function alignment(s,dir) {
+  const pos=carriagePoint(s,dir);
+  const bend=wrap(carriagePoint(s+dir*2,dir).heading-carriagePoint(s-dir*2,dir).heading);
+  pos.steer=Math.atan(.545*bend); // 2.18 m between axles / 4 m baseline
+  pos.steer=Math.max(-.48,Math.min(.48,pos.steer));
+  pos.heading-=.52*pos.steer;
+  return pos;
+}
+
+// The same irregularity reaches the hind wheel a wheelbase later. Keep
+// this in road metres so a return journey retraces the same uneven spots.
+function rut(s) {
+  return .013*Math.sin(1.91*s+.64*Math.sin(.49*s))+
+    .008*Math.sin(3.55*s)+.005*Math.sin(6.17*s+Math.sin(.23*s));
+}
+function suspension(c,dt) {
+  const amplitude=Math.min(1,c.velocity*.35)*(c.load.bridge?.42:c.load.town?.72:1);
+  const fore=rut(c.s+c.dir*.47)*amplitude,rear=rut(c.s-c.dir*1.71)*amplitude;
+  // Damped heave and pitch. A check on the reins dips the box. The
+  // outside spring takes more load as the carriage enters the turn.
+  const heave=.78*fore+.22*rear+.004*amplitude*Math.sin(c.phase*2);
+  const pitch=(fore-rear)/2.18+.009*c.accel;
+  const roll=.032*c.velocity*c.velocity*Math.tan(c.steer)/2.18;
+  c.heaveV+=(100*(heave-c.heave)-12*c.heaveV)*dt;
+  c.pitchV+=(81*(pitch-c.nose)-11*c.pitchV)*dt;
+  c.rollV+=(64*(roll-c.bank)-10*c.rollV)*dt;
+  c.heave+=c.heaveV*dt;
+  c.nose+=c.pitchV*dt;
+  c.bank+=c.rollV*dt;
+}
 function advance(c,seconds,ground,weather,throttle=1) {
-  // Check the next sixteen metres in one-metre steps. An approaching
-  // bend can fall entirely between two widely spaced speed samples.
-  // Reuse the longitudinal section as the team advances a metre.
+  // Cache a metre-by-metre braking horizon including the rear axle.
+  // On wet descents leave more room for the pair to check the load.
+  const horizon=26;
   const survey=()=>{
     const cell=Math.floor(c.s);
     if(cell!==c.cell) {
       const start=cell+.5;
       if(!c.section || cell-c.cell!==c.dir) {
-        c.section=Array.from({length:17},(_,i)=>roadLoad(start+i*c.dir,c.dir,ground));
+        c.section=Array.from({length:horizon+1},(_,i)=>roadLoad(start+i*c.dir,c.dir,ground));
       } else {
         c.section.shift();
-        c.section.push(roadLoad(start+16*c.dir,c.dir,ground));
+        c.section.push(roadLoad(start+horizon*c.dir,c.dir,ground));
       }
       c.cell=cell;
       c.load=c.section[0];
     }
   };
+  if(c.accel===undefined) Object.assign(c,{accel:0,stride:1.7,pull:0,
+    heave:0,nose:0,bank:0,heaveV:0,pitchV:0,rollV:0,steer:0});
   survey();
+  const grip=Math.max(.55,1-.15*(weather?.wet??0)-.32*(weather?.cycle?.[3]??0));
   while(seconds>0 && c.s!==c.target) {
-    const dt=Math.min(seconds,.1);
+    const dt=Math.min(seconds,.05);
     const left=Math.abs(c.target-c.s);
-    // Reserve room for a gentle check on the reins before the turn.
-    let goal=Math.min(roadSpeed(c.load,c.pace,weather),Math.sqrt(1.42*left));
-    for(let i=1;i<=16 && i<left;i++) {
+    const grade=Math.min(.12,Math.max(-.12,c.load.grade));
+    const brake=Math.max(.38,.72*grip+2.2*Math.min(0,grade));
+    // Allow for the half-second response of the team before the halt.
+    const lag=brake*.55;
+    const halt=Math.max(.035,Math.sqrt(2*brake*left+lag*lag)-lag);
+    let goal=Math.min(roadSpeed(c.load,c.pace,weather),halt);
+    for(let i=1;i<=horizon && i<left;i++) {
       const limit=roadSpeed(c.section[i],c.pace,weather);
-      goal=Math.min(goal,Math.sqrt(limit*limit+1.35*(i-1)));
+      goal=Math.min(goal,Math.sqrt(limit*limit+2*brake*Math.max(0,i-1.5)));
     }
     goal*=Math.max(0,throttle);
-    const v=Math.max(c.velocity-(throttle<0?2.3:1.05)*dt,Math.min(c.velocity+.55*dt,goal));
+    const urgent=throttle<0;
+    const effort=grip*Math.max(.22,.65-2.8*grade)/(1+.07*c.velocity);
+    const demand=Math.max(urgent?-2.3:-1.45*brake,Math.min(effort,(goal-c.velocity)*3));
+    // Take up the traces progressively. Keep an immediate manual check.
+    c.accel+=(demand-c.accel)*(1-Math.exp(-dt*(urgent?16:6)));
+    const v=Math.max(0,c.velocity+c.accel*dt);
+    c.pull=Math.min(1,Math.max(0,-c.accel*.82-3*grade)*Math.min(1,v*2));
     const ds=Math.min(left,(v+c.velocity)*.5*dt);
     c.s=ds>=left?c.target:c.s+ds*c.dir;
-    c.velocity=c.s===c.target?0:v;
-    c.phase=(c.phase+ds*2*Math.PI/(1.62+.38*v))%(2*Math.PI);
+    c.velocity=c.s===c.target||(!goal&&v<.01)?0:v;
+    if(!c.velocity) c.accel=0;
+    const trot=Math.max(0,Math.min(1,(v-1.7)/1.4));
+    c.stride=(1.25+.29*v+.38*trot)*(1-.65*Math.abs(grade)-.14*(1-grip));
+    c.phase=(c.phase+ds*2*Math.PI/c.stride)%(2*Math.PI);
+    suspension(c,dt);
     seconds-=dt;
     survey();
   }
@@ -406,11 +456,11 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const moving=summon&&s===summon.s;
     const key=s+':'+dir;
     if(camera.waitingCoach?.key!==key){
-      const pos=carriagePoint(s,dir);
+      const pos=alignment(s,dir);
       pos.x+=Math.cos(pos.heading)*1.6;
       pos.z+=Math.sin(pos.heading)*1.6;
       camera.waitingCoach={...pos,key,y:ground(pos.x,pos.z),slope:roadLoad(s,dir,ground).grade,
-        velocity:moving?summon.velocity:0,phase:moving?summon.phase:0,wheel:moving?65-s:0,motion:moving?Math.min(1,summon.velocity/1.5):0,bob:0};
+        stride:moving?summon.stride:1.7,pull:moving?summon.pull:0,velocity:moving?summon.velocity:0,phase:moving?summon.phase:0,wheel:moving?65-s:0,motion:moving?Math.min(1,summon.velocity/1.5):0,bob:0};
     }
   }
   function step(dt,still,unavailable,held,weather,forward=0) {
@@ -426,18 +476,25 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     c.rate=c.paused||held?0:Math.min(limit,rates[choice]);
     advance(c,dt*c.rate,ground,weather,c.auto?1:Math.abs(forward)<.09?0:Math.min(1,forward));
     if(!c.auto&&!c.velocity&&forward<=.09&&!c.paused&&!held) c.rate=1;
-    const {x,z,heading}=carriagePoint(c.s,c.dir);
+    const {x,z,heading,steer}=alignment(c.s,c.dir);
+    c.steer=steer;
     camera.yaw+=wrap(heading-c.heading);
     c.heading=heading;
     camera.x=x;
     camera.z=z;
     const base=ground(x,z);
-    const oldSlope=c.slope;
+    // Filter road vibration at accelerated time to avoid aliasing.
+    const scale=still?0:1/Math.sqrt(Math.max(1,c.rate||c.lastRate||1));
+    if(c.rate) c.lastRate=c.rate;
     c.slope=(ground(...along(c.s+c.dir*3))-ground(...along(c.s-c.dir)))/4;
-    if(!still) camera.pitch+=.68*(Math.atan(c.slope)-Math.atan(oldSlope));
     c.wheel=Math.abs(c.s-c.origin);
     c.motion=still?0:Math.min(1,c.velocity/1.5);
-    c.bob=c.motion*(.011*Math.sin(c.phase*2)+.006*Math.sin(c.wheel*3.7));
+    c.bob=scale*c.heave;
+    c.rock=scale*c.nose;
+    c.roll=scale*c.bank;
+    const tilt=still?0:.68*Math.atan(c.slope)+.42*c.rock;
+    camera.pitch+=tilt-(c.lastTilt??0);
+    c.lastTilt=tilt;
     camera.y=base+2.34+c.bob;
     labels();
     drawnAt-=dt;
