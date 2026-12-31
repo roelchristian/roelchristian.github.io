@@ -162,27 +162,37 @@ function ridingAim(camera,route) {
   // The planner has already rounded the turn. A second long chord
   // across that arc would put the horse on the inside verge.
   const reach=1.85;
-  if(ahead>reach) {
-    x-=(ahead-reach)*u;
-    z-=(ahead-reach)*v;
+  // Intersect a fixed circle about the rider with the chosen road.
+  // Changing from one survey chord to the next then leaves the aim
+  // continuous even when the rider is slightly inside the curve.
+  const cross=(x-camera.x)*v-(z-camera.z)*u;
+  const run=Math.sqrt(Math.max(.25,reach*reach-cross*cross));
+  let aiming=ahead<=run;
+  if(!aiming) {
+    x-=(ahead-run)*u;
+    z-=(ahead-run)*v;
   }
-  for(let i=2;i<points.length && ahead<21 && i<64;i++) {
+  for(let i=2;i<points.length && ahead<31 && i<64;i++) {
     const dx=points[i][0]-points[i-1][0],dz=points[i][1]-points[i-1][1];
     const length=Math.hypot(dx,dz);
     if(!length) continue;
     const cosine=(u*dx+v*dz)/length;
     if(cosine<.999) {
-      // Allow 7 m/s² to shorten the stride. Closely spaced chords of a
+      // Allow 4.8 m/s² to shorten the stride. Closely spaced chords of a
       // tight curve call for the same caution as a single sharp corner.
       const radius=Math.min(length,3)/Math.sqrt(2-2*cosine);
       const speed=Math.max(2.5,Math.sqrt(4.8*radius));
-      pace=Math.min(pace,Math.sqrt(speed*speed+14*Math.max(0,ahead-2.7)));
+      pace=Math.min(pace,Math.sqrt(speed*speed+9.6*Math.max(0,ahead-2.7)));
     }
     if(cosine<-.5) break; // turn back at an actual reversal
-    if(ahead<reach) {
-      const f=Math.min(1,(reach-ahead)/length);
+    if(aiming) {
+      const rx=x-camera.x,rz=z-camera.z;
+      const dot=(rx*dx+rz*dz)/length;
+      const step=Math.sqrt(Math.max(0,dot*dot+reach*reach-rx*rx-rz*rz))-dot;
+      const f=Math.min(1,Math.max(0,step/length));
       x+=dx*f;
       z+=dz*f;
+      aiming=f===1;
     }
     ahead+=length;
     u=dx/length;
@@ -228,7 +238,9 @@ export function routeStep(camera,dt,manual,paused,assisted=false) {
     const delta=Math.atan2(aimX,-aimZ)-camera.yaw;
     const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
     const turn=Math.min(Math.abs(angle),dt*(camera.mounted?2.35:2.8));
-    camera.yaw+=Math.sign(angle)*turn;
+    // Ease towards the next bearing without lagging on a coarse frame.
+    const response=camera.mounted && Math.abs(angle)<.45 ? 1-Math.exp(-dt*12) : 1;
+    camera.yaw+=Math.sign(angle)*Math.min(turn,Math.abs(angle)*response);
     if(Math.abs(angle)>turn+(camera.mounted?.45:0)) return 0;
     if(distance<(route.best??Infinity)-.01) {
       route.best=distance;

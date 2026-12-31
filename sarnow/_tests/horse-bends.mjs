@@ -88,3 +88,35 @@ test('At 8×, automatic and forward-held rides take the same line through the ar
     assert.deepEqual(ride(true,dir,rates),ride(false,dir,rates));
   }
 });
+
+// Bound the change in turn rate as the rider crosses successive survey
+// marks. A cap on heading change alone misses a snap between two frames.
+test('The horse gathers before a right angle and takes several strides to regain speed',t=>{
+  let now=100;
+  t.mock.method(performance,'now',()=>now);
+  for(const guided of [true,false]) for(const hz of [10,60,120]) {
+    const camera={x:4505,z:-10640-11*19/66,mounted:true,y:0,yaw:Math.atan2(66,19)};
+    const motion={speed:16},nav=navigation(camera,{},{});
+    if(guided) nav.start({x:4578,z:-10659+18*74/21,label:'Court'},true);
+    let previous=0,slowest=16;
+    for(let i=0;i<hz*15 && camera.z< -10618;i++) {
+      const {yaw}=camera,{speed}=motion,dt=1/hz;
+      const maxStep=guided?routeStep(camera,dt,false,false,true):Infinity;
+      assert.ok(maxStep>0);
+      travel(camera,dt,{mounted:true,f:1,galloping:true,followRoads:!guided,maxStep,
+        cornerSpeed:camera.mapRoute?.cornerSpeed},motion);
+      if(guided) camera.mapRoute.heading=camera.yaw;
+      else assert.ok(motion.road);
+      now+=1000*dt;
+      nav.refresh();
+      const omega=(camera.yaw-yaw)*hz;
+      assert.ok(Math.abs(omega-previous)*hz<16,'Abrupt change of turn rate');
+      assert.ok(Math.abs(omega*motion.speed)<6.5,'Excessive lateral acceleration');
+      assert.ok((motion.speed-speed)*hz<3.3,'Surge leaving bend');
+      assert.ok((speed-motion.speed)*hz<6.5,'Late braking');
+      previous=omega;
+      slowest=Math.min(slowest,motion.speed);
+    }
+    assert.ok(camera.z>=-10618 && slowest<4 && motion.speed>14);
+  }
+});

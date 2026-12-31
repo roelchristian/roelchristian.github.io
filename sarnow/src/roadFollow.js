@@ -56,7 +56,7 @@ function bendSpeed({route,segment,position,dir}) {
   const line=route.segments;
   let distance=dir>0?segment.start+segment.span-position:position-segment.start;
   let limit=Infinity;
-  for(let n=0;n<line.length && distance<23;n++) {
+  for(let n=0;n<line.length && distance<31;n++) {
     let i=segment.index+dir;
     if(i<0 || i===line.length) {
       if(!route.loop) break;
@@ -66,7 +66,7 @@ function bendSpeed({route,segment,position,dir}) {
     if(cosine<.88) {
       const radius=Math.min(3.6,route.radius*1.5)*Math.sqrt((1+cosine)/(1-cosine));
       const pace=Math.max(2.4,Math.sqrt(4.4*Math.max(0,radius)));
-      limit=Math.min(limit,Math.sqrt(pace*pace+14*Math.max(0,distance-3.5)));
+      limit=Math.min(limit,Math.sqrt(pace*pace+9.6*Math.max(0,distance-3.5)));
     }
     segment=next;
     distance+=next.span;
@@ -148,7 +148,7 @@ export function followRoad(camera,motion,dt,speed,steering) {
   const preview=ahead+Math.min(route.radius*1.45,speed*.24);
   const remaining=dir===1?route.length-position:position;
   let target;
-  if(!route.loop && remaining<24) {
+  if(!route.loop && remaining<31) {
     const end=dir===1?route.length:0;
     const [a,b]=pointAt(route,end);
     const last=dir===1?route.segments.at(-1):route.segments[0];
@@ -164,12 +164,12 @@ export function followRoad(camera,motion,dt,speed,steering) {
       const [c,d]=pointAt(next.route,next.position+next.dir*4);
       const cosine=(last.u*(c-e)+last.v*(d-f))*dir/4;
       // Bring the horse back to a trot before a right-angle turn.
-      // At 7 m/s² a gallop takes 16 m to shed speed. Allow a stride
+      // At 4.8 m/s² a gallop takes 24 m to shed speed. Allow a stride
       // before the corner and carry the shorter gait into the exit.
       if(cosine<.5) {
         // A broad turning circle allows a rolling approach at a canter.
         const pace=next.route.loop && next.route.radius>=2.5 ? 11 : 5.5;
-        motion.cornerSpeed=Math.min(motion.cornerSpeed,Math.sqrt(pace**2+14*Math.max(0,remaining-2.4)));
+        motion.cornerSpeed=Math.min(motion.cornerSpeed,Math.sqrt(pace**2+9.6*Math.max(0,remaining-2.4)));
       }
       const extra=Math.min(preview-ahead,next.route.radius*1.45)*Math.min(1,Math.max(0,(.93-cosine)*1.4));
       const reach=ahead+extra;
@@ -185,6 +185,20 @@ export function followRoad(camera,motion,dt,speed,steering) {
       }
     }
   }
+  // Fade from the distance left on the incoming leg to the projection
+  // on the exit. By the time the nearest leg changes both aims agree.
+  const leg=hit.segment,exit=route.segments[leg.index+dir];
+  if(!target && exit && leg.u*exit.u+leg.v*exit.v<.88) {
+    const t=dir===1?leg.span:0;
+    const left=(leg.start+t-position)*dir;
+    if(left<ahead) {
+      const dx=x-leg.x-leg.u*t,dz=z-leg.z-leg.v*t;
+      const out=(dx*exit.u+dz*exit.v)*dir;
+      const f=Math.min(1,(ahead-left)/(.85*ahead));
+      const reach=ahead-left+(out+left)*f*f*(3-2*f);
+      target=pointAt(route,leg.start+t+dir*Math.max(0,reach));
+    }
+  }
   target??=pointAt(route,position+dir*ahead);
   const angle=Math.atan2(target[0]-x,z-target[1])-yaw;
   const delta=Math.atan2(Math.sin(angle),Math.cos(angle));
@@ -192,7 +206,7 @@ export function followRoad(camera,motion,dt,speed,steering) {
   // Keep the shorter stride through the apex. The nearest segment
   // changes before the shoulders have aligned with the outgoing road.
   if(Math.abs(delta)>.14 && speed<7) motion.cornerSpeed=Math.min(motion.cornerSpeed,Math.max(3.2,speed));
-  const limit=dt*2.35;
+  const limit=dt*1.65;
   const turn=delta*(1-Math.exp(-dt*(6+speed*.55)));
   camera.yaw+=Math.max(-limit,Math.min(limit,turn));
 }

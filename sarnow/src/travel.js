@@ -39,8 +39,14 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     const gait=depth!==null?wadeSpeed:walking?shortStep:galloping?gallop:quick?canter:trot;
     const target=guide && !steering ? Math.min(gait,motion.cornerSpeed??Infinity) : Math.min(gait,cornerSpeed);
     const start=motion.speed??0;
-    const acceleration=galloping?10:22;
+    // A collected horse takes several strides to regain its former gait.
+    // Carry this recovery through the exit, never through a manual override.
+    const guided=(guide && !steering) || Number.isFinite(maxStep);
+    if(!guided || !start || depth!==null) motion.collecting=false;
+    else if(target<gait && target<start) motion.collecting=true;
+    const acceleration=motion.collecting?3.2:galloping?10:22;
     motion.speed=start+clamp(target-start,-22*dt,acceleration*dt);
+    if(motion.speed>=gait) motion.collecting=false;
     speed=(start+motion.speed)/2;
   } else motion.speed=0;
   const forward=Math.min(f*scale*(riding && f<0?shortStep:speed),maxStep/(dt||1));
