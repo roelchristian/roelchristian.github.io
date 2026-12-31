@@ -6,11 +6,11 @@ export const keeper=[1858,-313,5.4,3.8];
 // sheltered bays, the near point projects obliquely across the narrows.
 // Sample once at metre intervals for the terrain and collision queries.
 const offsets=[
-  [1760,0,0],[1773,-2,1],[1784,2,-2],[1797,-6,0],[1811,-2,-2],
+  [1760,0,0],[1773,-2,2],[1784,2,-1],[1797,-6,-1],[1811,-2,-2],
   [1822,1,2],[1837,-5,0],[1844,-3,-1],[1860,1,0],[1875,-5,3],
   [1886,-1,1],[1899,3,5],[1910,-3,3],[1917,-1,-1],[1926,-5,-4],
-  [1939,2,-5],[1956,-6,1],[1968,-2,0],[1983,4,-6],[1998,1,1],
-  [2011,-4,5],[2023,2,1],[2034,4,-3],[2046,-4,3],[2060,0,0]
+  [1939,2,-6],[1956,-7,-2],[1971,-3,1],[1986,6,-7],[1992,4,-6],
+  [2011,-4,5],[2020,-3,4],[2034,4,-2],[2046,-4,2],[2060,0,0]
 ];
 const profiles=Array.from({length:301},(_,i)=>{
   const x=1760+i,t=(x-1910)/150;
@@ -26,11 +26,11 @@ function profile(x,k) {
 }
 export const spine=x=>profile(x,0);
 const half=x=>profile(x,1);
-export function section(x) {
+export function section(x,levelFraction=1) {
   const u=(x-1940)/150;
   // Invert the longitudinal warp without cancellation at the deepest point.
   const s=2*u/(1+Math.sqrt(Math.max(0,1-.8*u)));
-  return [spine(x),half(x)*Math.sqrt(Math.max(0,1-s*s))];
+  return [spine(x),half(x)*Math.sqrt(Math.max(0,levelFraction-s*s))];
 }
 export function longRadius(x,z) {
   const u=(x-1940)/150;
@@ -55,7 +55,13 @@ export const stageY=spill+.54;
 // The head ditch and the dry tail of the spillway are local cuts in
 // the banks. The dam carries the drive, with the culvert below it.
 export function groundworks(x,z,h) {
-  if(x>2050 && x<2104) return dam(x,z,h);
+  if(x>2050 && x<2104) h=dam(x,z,h);
+  // A level gravel apron keeps both wheel tracks at the same height
+  // where the circuit turns off the through road below the dam.
+  if(x>2065 && x<2141 && z> -438 && z< -362) {
+    const t=Math.max(0,Math.min(1,(38-Math.hypot(x-2103,z+400))/23));
+    return h+(55.36-h)*t*t*(3-2*t);
+  }
   if(x<1737 || x>1762 || z< -398 || z> -377) return h;
   const d=Math.abs(z+388+2.3*Math.sin((x-1746)*.22));
   return h-.24*Math.max(0,1-d/1.55)*Math.min(1,(x-1737)/5,(1762-x)/4);

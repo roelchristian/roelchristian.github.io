@@ -83,20 +83,22 @@ export const woodView={label:'Forest ride',x,z,yaw:Math.atan2(u-x,z-v),pitch:.03
 
 // Staw Długi. Two separate junctions on the south road keep the return
 // lane clear of the outward drive. The path shares only its end points.
-const reedHead=[1728,-394],spillEnd=[2083,-381],barTurn=[2112,-391];
+const reedHead=[1728,-394],spillEnd=[2083,-381],barTurn=[2103,-400];
 export const pondDrive=track(3.85,[1380,-471],[1430,-466],[1515,-435],
   [1590,-454],[1660,-450],[1701,-421],reedHead,[1749,-368],[1770,-359],
   [1792,-360],[1810,-365],[1830,-361],[1860,-341],[1890,-337],
-  [1910,-326],[1940,-312],[1970,-291],[2010,-297],[2045,-299],
-  [2068,-311],[2077,-330],[2077,-356],spillEnd,barTurn,
-  [2134,-363],[2141,-327],[2138,-283],[2106,-239],[2067,-212],
+  [1910,-326],[1939,-311],[1974,-299],[2013,-292],[2046,-298],
+  [2068,-311],[2077,-330],[2077,-356],spillEnd,
+  // One short chord on each arm holds a true side turning at the dam.
+  [2090,-394],barTurn,[2109,-387],
+  [2127,-354],[2139,-312],[2131,-266],[2106,-239],[2067,-212],
   [2011,-183],[1930,-156],[1860,-165],[1775,-193],[1710,-179],
   [1630,-198],[1545,-252],[1470,-276],[1410,-296]);
-export const pondPath=track(1.35,reedHead,[1750,-410],[1795,-425],
-  [1820,-423],[1855,-439],[1890,-429],[1914,-409],[1948,-389],
+export const pondPath=track(1.35,reedHead,[1755,-411],[1793,-426],
+  [1820,-430],[1856,-440],[1886,-435],[1915,-410],[1948,-392],
   [1985,-382],[2022,-394],[2051,-398],spillEnd);
 export const keeperWalk=track(1.24,[1858,-315.5],[1852,-324],[1860,-341],[1865,-351],[1860,-361],[1860,-367.45]);
 
 // Leave the return bend beyond the dam and square up to the Bar road.
-export const pondLink=track(3.85,barTurn,[2154,-405],[2208,-401],[2260,-391],
+export const pondLink=track(3.85,barTurn,[2148,-420],[2206,-417],[2260,-393],
   [2335,-410],[2420,-486],[2495,-537],[2560,-562],[2610,-568],[2670,-560]);
