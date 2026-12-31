@@ -38,6 +38,7 @@ import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
 import {court,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
+import {gardenSeatBlocked} from './crossingGardens.js';
 import {parkSeatBlocked} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
 import {blockedByRock,hillViews,railLines,stairSurface} from './hillWalk.js';
@@ -451,7 +452,7 @@ export function canStand(x,z,mounted=false) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z)) return false;
+  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
@@ -556,3 +557,10 @@ views.push(...medPins,...medViews,...forestViews,...luzekViews);
 views.push(...railwayViews);
 
 views.push(...gardenPlaces);
+
+// Preserve saved view indices. Each arrival stands on the gravel, clear of the seat.
+views.push(
+  {label:'Mill cascade',slug:'mill-cascade',aliases:'weir falls water garden',x:-336,z:342,yaw:3.14,pitch:-.14},
+  {label:'Woodland bridge',slug:'woodland-bridge',aliases:'upper mill weir oak cascade',x:389,z:535,yaw:1.54,pitch:-.085},
+  {label:'Alder bridge',slug:'alder-bridge',aliases:'northern feeder brook rustic crossing',x:-102,z:719,yaw:-2.2,pitch:-.105}
+);

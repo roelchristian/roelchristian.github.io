@@ -1,3 +1,5 @@
+import {westWeir,westGrade} from './westWeir.js';
+import {woodCrossing,woodGrade} from './woodCrossings.js';
 import {medBridges} from './medWater.js';
 import {ribbon} from './current.js';
 import {riverX,halfChannel,riverRadius} from './regionPlan.js';
@@ -80,7 +82,11 @@ export function deck(x,z) {
       continue;
     }
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
-    if(rampedBridges.has(bridge) && along<=10 && across<w/2) return level+apron(along);
+    if(rampedBridges.has(bridge) && along<=10 && across<w/2) {
+      if(bridge===bridges[0]) return westGrade(along);
+      if(bridge===bridges[1] || bridge===bridges[2]) return woodGrade(along,bridge===bridges[2]);
+      return level+apron(along);
+    }
     if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
   }
   return null;
@@ -88,9 +94,14 @@ export function deck(x,z) {
 // The two spill crests sit beside the decks, outside the bridge railings.
 // Leave room for the stop logs and their spindles when approaching by water.
 export function atSluice(x,z) {
-  for(const i of [0,3]) {
+  for(const i of [0,2,3]) {
     const [a,b,u,v]=bridges[i];
     const along=(x-a)*u+(z-b)*v, across=(z-b)*u-(x-a)*v;
+    if(i===2) {
+      if(Math.abs(along-1)<4 && across>2.3 && across<8) return true;
+      continue;
+    }
+    if(i===0 && Math.abs(along)<4.35 && across>2.15 && across<7) return true;
     if(Math.abs(along)<5.85 && Math.abs(across-3.15)<1) return true;
   }
   return false;
@@ -169,6 +180,14 @@ export function buildBridges() {
       for(let j=0;j<60;j++) roll();
       continue;
     }
+    if(i<3) {
+      const point=(s,t,y)=>[a+s*u-t*v,y,b+s*v+t*u];
+      if(i===0) westWeir(beam,point);
+      else woodCrossing(beam,point,i===2);
+      // Preserve the sequence for unrelated bridges downstream.
+      for(let j=0;j<(i===0?234:60);j++) roll();
+      continue;
+    }
     const ramped=rampedBridges.has(bridges[i]);
     for(let j=0;j<60;j++) {
       const col=tint(0x926d48,.84+.33*roll());
@@ -199,7 +218,7 @@ export function buildBridges() {
       } else beam(side*9.2,0,.49,.48,w,.235,0xb5a683);
       beam(side*7.86,0,-1,1.18,w+.48,1.59,0xb5a683);
     }
-    if(i===0 || i===3) {
+    if(i===3) {
       // Spill crest, stop logs and the two iron spindles of the sluice.
       beam(0,3.15,-1,11,1.3,1.12,0x94856c);
       for(const s of [-3.9,3.9]) {

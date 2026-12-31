@@ -30,6 +30,7 @@ import {buildParkMargins} from './parkMargins.js';
 import {buildShoreGardens} from './shoreGardens.js';
 import {buildFormalGardens} from './formalGardens.js';
 import {buildPrivateGarden} from './privateGarden.js';
+import {crossingGardens} from './crossingGardens.js';
 import {buildGroves} from './parkGroves.js';
 import {buildPleasureGround,hayColour} from './pleasureGround.js';
 import {castleGarden} from './castleGarden.js';
@@ -717,7 +718,7 @@ export function* parkSteps() {
   buildFormalGardens(); buildPrivateGarden();
   buildLodgeGardens(); buildWorkGardens();
   buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);
-  buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
+  crossingGardens(); buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
   yield 67;
 }

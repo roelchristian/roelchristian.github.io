@@ -221,7 +221,14 @@ export function roadLoad(s,dir,ground) {
   const bend=wrap(after.heading-before.heading);
   // Walk the pair across the three lake decks. Include the approach
   // before the leading horses reach the boards and the rear axle clears.
-  const lakeDeck=s>=lakeBase-16 && bridges.some(([a,b],i)=>i<3 && (x-a)**2+(z-b)**2<16**2);
+  let approach=Infinity;
+  if(s>=lakeBase-16 && s<pondBase) for(let i=0;i<3;i++) {
+    const [a,b]=bridges[i];
+    approach=Math.min(approach,(x-a)**2+(z-b)**2);
+  }
+  const lakeDeck=approach<=18**2;
+  // A collected trot through the bays, then a walk across the arch.
+  const scenicLimit=approach<49**2 ? 1.62+Math.max(0,Math.sqrt(approach)-18)*.102 : Infinity;
   // The ridge road and Sambor highway pass the same eastings as the
   // post-road bridge and Lisznia, several kilometres to their north.
   const bridge=lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
@@ -229,7 +236,7 @@ export function roadLoad(s,dir,ground) {
     (x< -510 && z> -350) || s<65 || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
   const woodland=!!lane&&s>=lane[0]&&s<=lane[1];
-  return {grade,bend,bridge,town,woodland};
+  return {grade,bend,bridge,town,woodland,scenicLimit};
 }
 
 const paces=[1.62,3.92,4.85];
@@ -246,7 +253,7 @@ export function roadSpeed(load,pace,weather) {
   // Settled wetness already includes rain and snowmelt runoff. Soft ruts
   // on the unmade ridge lane demand an easier pace, especially on grades.
   const drag=load.woodland?wet*(.28+Math.min(.19,Math.abs(grade)*3)):0;
-  return Math.min(paces[pace]*effort,descent,corner,limit)*grip*(1-drag);
+  return Math.min(paces[pace]*effort,descent,corner,limit,load.scenicLimit??Infinity)*grip*(1-drag);
 }
 
 // With a pivoted forecarriage the pole leads the body into a bend.
