@@ -58,7 +58,7 @@ import {terrain,ground,views,clamp,onIsland} from './estate.js';
 import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
 import {routeStep} from './mapNav.js';
-import {travel,eyeHeight} from './travel.js';
+import {travel,eyeHeight,ridingRate} from './travel.js';
 import {setLandscape} from './orientation.js';
 import {walkingPads} from './pads.js';
 import {createSettings} from './settings.js';
@@ -540,9 +540,10 @@ matchMedia('(orientation: landscape)').addEventListener('change',resetInput);
 const pressed=(...list)=>Number(list.some(k=>keys.has(k)));
 // Limit acceleration at thresholds, tight bends and final approaches.
 // Each accelerated step still uses the normal collision and steering solver.
-function groundRate() {
+function groundRate(dt) {
   const route=camera.mapRoute;
   if(!route || indoors() || camera.stair || camera.water || !(route.rate>1)) return 1;
+  if(camera.mounted) return ridingRate(camera,route,dt);
   const [,b,c]=route.points;
   if(!b) return 1;
   const dx=b[0]-camera.x,dz=b[1]-camera.z,d=Math.hypot(dx,dz);
@@ -601,16 +602,18 @@ function step(dt,still) {
   if(route && manual && !guided && !held) route.heading=undefined;
   const offset=guided?camera.yaw-(route.heading??camera.yaw):0;
   if(guided) camera.yaw-=offset;
-  const count=guided?groundRate():1;
-  if(route) route.effectiveRate=count;
+  const rate=guided?groundRate(dt):1;
+  if(route) route.effectiveRate=rate;
+  const count=Math.ceil(rate),stepTime=dt*rate/count;
   const options={footPace:pad.footPace,walking:pad.walking,quick:pad.quick,galloping:pad.galloping,
     touch,survey,mounted:camera.mounted,still,followRoads:!guided && settings.followRoads,turn:turn || turned};
   for(let i=0;i<count;i++) {
-    const remaining=guided?routeStep(camera,dt,false,false,true):0;
+    const remaining=guided?routeStep(camera,stepTime,false,false,true):0;
     options.f=guided?(remaining?(route.auto?1:f):0):held || (route && !manual)?0:f;
     options.r=guided || held || (route && !manual)?0:r;
     options.maxStep=remaining || Infinity;
-    travel(camera,dt,options,motion);
+    if(guided && camera.mounted) options.cornerSpeed=route.cornerSpeed;
+    travel(camera,stepTime,options,motion);
     if(camera.stair || !!camera.inPalace!==!!wasInPalace || camera.inSee!==wasInSee || route?.points.length<2) break;
   }
   if(guided) {

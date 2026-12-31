@@ -54,6 +54,13 @@ export function navigation(camera,status,stop,events=globalThis.document) {
   function start(target,auto=false) {
     const previous=camera.mapRoute;
     const route=camera.mapRoute=planRoute(camera,target);
+    if(camera.mounted) {
+      // At the court a survey mark lies 10 cm behind the rider. Ignore
+      // approach stubs inside the arrival tolerance, keeping both ends.
+      const p=route.points;
+      if(p.length>2 && Math.hypot(p[1][0]-camera.x,p[1][1]-camera.z)<.16) p.splice(1,1);
+      if(p.length>2 && Math.hypot(p.at(-2)[0]-p.at(-1)[0],p.at(-2)[1]-p.at(-1)[1])<.16) p.splice(-2,1);
+    }
     if(previous?.target===target) {
       route.paused=previous.paused;
       route.rate=previous.rate;
@@ -95,7 +102,16 @@ export function navigation(camera,status,stop,events=globalThis.document) {
     }
     if(lastMode!==mode(camera)) return start(target,route.auto);
     const dx=camera.x-origin[0],dz=camera.z-origin[1];
-    if(!(route.auto && route.railway) && dx*dx+dz*dz>(indoor?.09:1)) {
+    if(route.auto && camera.mounted && points.length>1) {
+      // Keep the map and distance current without moving the reference
+      // line under the horse or jumping to a nearby branch at a fork.
+      if(!route.paused && (points[0][0]!==camera.x || points[0][1]!==camera.z)) {
+        route.legStart??=points[0];
+        points[0]=[camera.x,camera.z];
+        touch();
+      }
+    } else if(!(route.auto && route.railway) && dx*dx+dz*dz>(indoor?.09:1)) {
+      route.legStart=undefined;
       origin=[camera.x,camera.z];
       travelled+=Math.hypot(dx,dz);
       let best=Infinity,next=0;
@@ -131,7 +147,46 @@ export function navigation(camera,status,stop,events=globalThis.document) {
   return {start,end,refresh};
 }
 
-// Supply only a heading and a stride limit. Normal movement still handles
+// A rounded junction is a run of short chords. Pursue a point along the
+// chosen route, carrying the stride over the survey marks between chords.
+// Preview enough road to brake from a gallop, even before a very tight fork.
+function ridingAim(camera,route) {
+  const {points}=route;
+  let [x,z]=points[1];
+  const [a,b]=route.legStart??points[0],span=Math.hypot(x-a,z-b)||1;
+  let u=(x-a)/span,v=(z-b)/span;
+  let ahead=Math.max(0,(x-camera.x)*u+(z-camera.z)*v),pace=Infinity;
+  if(ahead>2.7) {
+    x-=(ahead-2.7)*u;
+    z-=(ahead-2.7)*v;
+  }
+  for(let i=2;i<points.length && ahead<21 && i<64;i++) {
+    const dx=points[i][0]-points[i-1][0],dz=points[i][1]-points[i-1][1];
+    const length=Math.hypot(dx,dz);
+    if(!length) continue;
+    const cosine=(u*dx+v*dz)/length;
+    if(cosine<.999) {
+      // Allow 7 m/s² to shorten the stride. Closely spaced chords of a
+      // tight curve call for the same caution as a single sharp corner.
+      const radius=Math.min(length,3)/Math.sqrt(2-2*cosine);
+      const speed=Math.max(2.5,Math.sqrt(8*radius));
+      pace=Math.min(pace,Math.sqrt(speed*speed+14*Math.max(0,ahead-2.7)));
+    }
+    if(cosine<-.5) break; // turn back at an actual reversal
+    if(ahead<2.7) {
+      const f=Math.min(1,(2.7-ahead)/length);
+      x+=dx*f;
+      z+=dz*f;
+    }
+    ahead+=length;
+    u=dx/length;
+    v=dz/length;
+  }
+  route.cornerSpeed=pace;
+  return [x-camera.x,z-camera.z];
+}
+
+// Supply only a heading and stride limits. Normal movement still handles
 // gait, horse acceleration, doorways, gradients and every collision.
 export function routeStep(camera,dt,manual,paused,assisted=false) {
   const route=camera.mapRoute;
@@ -145,18 +200,30 @@ export function routeStep(camera,dt,manual,paused,assisted=false) {
   while(points.length>1) {
     const dx=points[1][0]-camera.x,dz=points[1][1]-camera.z;
     const distance=Math.hypot(dx,dz);
-    if(distance<.06) {
+    const riding=camera.mounted && points.length>2;
+    // Hand off at the angle bisector, including strides that crossed a
+    // mark between frames. Keep precise stops at the final destination.
+    let passed=false;
+    if(riding && distance<2.7) {
+      const [a,b]=route.legStart??points[0],[x,z]=points[1],[c,d]=points[2];
+      const l=Math.hypot(x-a,z-b)||1,r=Math.hypot(c-x,d-z)||1;
+      passed=dx*((x-a)/l+(c-x)/r)+dz*((z-b)/l+(d-z)/r)<0;
+    }
+    if(distance<.06 || passed) {
       points.shift();
+      route.legStart=undefined;
       camera.mapRevision=(camera.mapRevision||0)+1;
       route.best=Infinity;
       route.stalled=0;
       continue;
     }
-    const delta=Math.atan2(dx,-dz)-camera.yaw;
+    route.cornerSpeed=Infinity;
+    const [aimX,aimZ]=riding?ridingAim(camera,route):[dx,dz];
+    const delta=Math.atan2(aimX,-aimZ)-camera.yaw;
     const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
     const turn=Math.min(Math.abs(angle),dt*2.8);
     camera.yaw+=Math.sign(angle)*turn;
-    if(Math.abs(angle)>turn) return 0;
+    if(Math.abs(angle)>turn+(camera.mounted?.45:0)) return 0;
     if(distance<(route.best??Infinity)-.01) {
       route.best=distance;
       route.stalled=0;
@@ -165,7 +232,7 @@ export function routeStep(camera,dt,manual,paused,assisted=false) {
       route.stalled=0;
       return 0;
     }
-    return distance;
+    return riding?Math.hypot(aimX,aimZ):distance;
   }
   // Wait for the map to replan after a threshold or a change of floor.
   if(mode(camera)===route.context && route.via!=='dismount') route.auto=false;

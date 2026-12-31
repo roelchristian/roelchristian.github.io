@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {canStand,ground,views,wadeDepth,wadeLimit} from '../src/estate.js';
-import {eyeHeight,travel} from '../src/travel.js';
+import {eyeHeight,travel,ridingRate} from '../src/travel.js';
 import {walkingPads} from '../src/pads.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} differs from ${b}`);
@@ -265,3 +265,48 @@ for(const [i,[x,z,u,v,w]] of bridges.entries()) {
 assert.ok(!canStand(-450,230.33,true));
 for(const [x,z] of [[-9,335],[5,321],[-442.73,232.58]]) assert.equal(wadeDepth(x,z),null);
 console.log('Horse fords, pedestrian banks, lake depth, retreats, crossings and mill works passed.');
+
+// Just above and below the former 10 cm threshold the saddle should move
+// proportionately, with the same response over a slow frame or three fast ones.
+{
+  function response(gap,frames) {
+    const {camera,move}=trip();
+    const target=ground(camera.x,camera.z)+eyeHeight(true);
+    camera.y=target-gap;
+    move({mounted:true},frames,.05/frames);
+    return (target-camera.y)/gap;
+  }
+  for(const direction of [1,-1]) {
+    const below=response(direction*.099,1);
+    assert.ok(below>0 && below<1);
+    near(below,response(direction*.101,1));
+    near(below,response(direction*.101,3));
+  }
+}
+{
+  const {camera,move}=trip();
+  move({mounted:true},1,1/60);
+  const y=ground(0,94)+eyeHeight(true);
+  Object.assign(camera,{z:94,y});
+  move({mounted:true},1,1/60);
+  near(camera.y,y);
+}
+
+// Time compression eases across short straight survey marks before a bend.
+{
+  for(const hz of [10,30,60,120]) {
+    const camera={x:0,z:0};
+    const route={rate:8,effectiveRate:8,points:[[0,0],[40,0],[60,0],[60,100]]};
+    while(camera.x<60) {
+      const rate=ridingRate(camera,route,1/hz);
+      assert.ok(rate<=route.effectiveRate && rate>=1);
+      assert.ok(route.effectiveRate-rate<=16/hz);
+      if(camera.x>=50) assert.equal(rate,1);
+      route.effectiveRate=rate;
+      camera.x+=16*rate/hz;
+      if(camera.x>=40 && route.points.length===4) route.points.shift();
+    }
+    route.points.shift();
+    assert.ok(Math.abs(ridingRate(camera,route,1/hz)-1-8/hz)<1e-8);
+  }
+}

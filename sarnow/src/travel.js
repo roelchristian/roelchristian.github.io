@@ -23,7 +23,7 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
-export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
+export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,footPace=1,walking,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
   if(camera.stair) return;
   const riding=mounted && !camera.inCastle && !survey && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
@@ -37,7 +37,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
   if(riding && f>0) {
     // Give the horse time to lengthen its stride. Releasing movement still stops at once.
     const gait=depth!==null?wadeSpeed:walking?shortStep:galloping?gallop:quick?canter:trot;
-    const target=guide && !steering ? Math.min(gait,motion.cornerSpeed??Infinity) : gait;
+    const target=guide && !steering ? Math.min(gait,motion.cornerSpeed??Infinity) : Math.min(gait,cornerSpeed);
     const start=motion.speed??0;
     const acceleration=galloping?10:22;
     motion.speed=start+clamp(target-start,-22*dt,acceleration*dt);
@@ -169,7 +169,58 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,footPace=1,walking,qu
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
   const height=(camera.gallery?upper:railHeight(camera)??ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
   const gap=height-camera.y;
-  if(Math.abs(gap)<.001 || (still && motion.mounted!==mounted)) camera.y=height;
-  else camera.y+=gap*(1-Math.exp(-dt*(Math.abs(gap)>.1?10:24)));
+  if(riding) {
+    // Critically damp the saddle against a linearly changing road height.
+    // Integrating the grade over the frame keeps the same lag at 20 and 60 Hz
+    // and avoids changing the response abruptly when the gap crosses 10 cm.
+    // A viewpoint jump may replace the eye position between movement ticks.
+    if(motion.saddleEye!==camera.y) {
+      motion.saddleHeight=undefined;
+      motion.saddleVelocity=0;
+    }
+    if(still && motion.mounted!==mounted) {
+      camera.y=height;
+      motion.saddleVelocity=0;
+    } else if(dt>0) {
+      const omega=32, decay=Math.exp(-omega*dt);
+      const start=motion.saddleHeight??height;
+      const rise=(height-start)/dt;
+      const offset=camera.y-start+2*rise/omega;
+      const relative=(motion.saddleVelocity??0)-rise;
+      const drift=(relative+omega*offset)*dt;
+      camera.y=height-2*rise/omega+(offset+drift)*decay;
+      motion.saddleVelocity=rise+(relative-omega*drift)*decay;
+    }
+    motion.saddleHeight=height;
+    motion.saddleEye=camera.y;
+  } else {
+    motion.saddleHeight=undefined;
+    motion.saddleVelocity=0;
+    if(Math.abs(gap)<.001 || (still && motion.mounted!==mounted)) camera.y=height;
+    else camera.y+=gap*(1-Math.exp(-dt*(Math.abs(gap)>.1?10:24)));
+  }
   motion.mounted=mounted;
+}
+
+// Ease accelerated time back to real time before sharp turns and arrival.
+// Look through short survey segments so a bend cannot appear in a single frame.
+export function ridingRate(camera,route,dt) {
+  const {points,rate,effectiveRate=1}=route;
+  let limit=Math.min(8,rate,effectiveRate+8*dt);
+  let x=camera.x,z=camera.z,distance=0;
+  for(let i=1;i<points.length && distance<56;i++) {
+    const [u,v]=points[i],dx=u-x,dz=v-z;
+    const length=Math.hypot(dx,dz);
+    distance+=length;
+    const next=points[i+1];
+    // Measure the surveyed bend, even when already banking into the turn.
+    const start=i===1 ? route.legStart??points[0] : points[i-1];
+    const ax=u-start[0],az=v-start[1];
+    if(!next || ax*(next[0]-u)+az*(next[1]-v)<.92*Math.hypot(ax,az)*Math.hypot(next[0]-u,next[1]-v)) {
+      limit=Math.min(limit,Math.sqrt(1+1.4*Math.max(0,distance-10)));
+      break;
+    }
+    x=u;z=v;
+  }
+  return limit;
 }
