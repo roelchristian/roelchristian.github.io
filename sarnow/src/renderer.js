@@ -159,40 +159,18 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const debug=gl.getExtension('WEBGL_debug_renderer_info');
   const shared=terrainGrid && (/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
     debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)) ||
-    globalThis.navigator?.deviceMemory<=4);
+    globalThis.navigator?.deviceMemory<=4 || globalThis.navigator?.maxTouchPoints>0);
   // On shared-memory drivers keep sealed source pages. Only visible
-  // cells need GPU buffers. Protect the last complete frame from churn.
-  const resident=new Map();
-  let occupied=0,frameId=0;
-  function ensureCell(block){
-    block.used=frameId;
-    if(block.vao){
-      resident.delete(block);
-      resident.set(block,block.size);
-      return;
-    }
+  // cells need GPU buffers. Keep recently used cells across frames.
+  const cells=exteriorCache(gl,upload,block=>{
     block.data=stageBlock(block.source);
     const detail=prepareDetail(block.data,true);
     block.runs=detail.runs;
-    block.radius=block.radius**2;
-    block.size=sendCell(block,detail);
-    occupied+=block.size;
-    resident.set(block,block.size);
-  }
-  function trimCells(){
-    for(const [block,size] of resident){
-      if(occupied<=96*1024*1024 || block.used===frameId)break;
-      for(const buffer of [block.buffer,block.indexBuffer])if(buffer){
-        gl.deleteBuffer(buffer);
-        upload.release(buffer);
-      }
-      gl.deleteVertexArray(block.vao);
-      block.vao=block.buffer=block.indexBuffer=null;
-      block.runs=block.boundsOnly;
-      resident.delete(block);
-      occupied-=size;
-    }
-  }
+    const radius=block.radius;
+    const size=sendCell(block,detail);
+    block.radius=radius;
+    return size;
+  });
   let batch=0;
   const stageBlock=uploadStaging();
   function submit(block) {
@@ -285,7 +263,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       meter?.visibility?.(block.runs.length,block.runs.length);
       return;
     }
-    if(shared)ensureCell(block);
+    if(shared) {
+      if(!block.vao && !block.runs.some(run=>test(run))) return;
+      cells.use(block);
+    }
     const {runs,base,step}=block;
     let queued=0,active=0;
     let first=-1,last=-1,bound=false;
@@ -865,7 +846,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const busy=!!pending && gl.clientWaitSync(pending,0,0)===gl.TIMEOUT_EXPIRED;
     if(meter?.enabled) meter.poll(now,busy);
     if(busy) return false;
-    if(shared){trimCells();frameId++;}
     probe.poll(now);
     if(pending) {
       gl.deleteSync(pending);
@@ -1478,4 +1458,31 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     last=key;
     return true;
   };
+}
+// A single cell is at most 55,296 vertices. Evict only between draws,
+// never while a multi-draw command is being assembled.
+export function exteriorCache(gl,upload,send,limit=128*1024*1024,maxEntries=1024) {
+  const active=new Map();
+  let used=0;
+  return {use(block){
+    let size=active.get(block);
+    if(size!==undefined) active.delete(block);
+    else {
+      size=send(block);
+      used+=size;
+    }
+    active.set(block,size);
+    while(active.size>1 && (used>limit || active.size>maxEntries)) {
+      const first=active.keys().next().value;
+      used-=active.get(first);
+      active.delete(first);
+      gl.deleteVertexArray(first.vao);
+      for(const buffer of [first.buffer,first.indexBuffer]) if(buffer) {
+        gl.deleteBuffer(buffer);
+        upload.release(buffer);
+      }
+      first.vao=first.buffer=first.indexBuffer=null;
+      first.runs=first.boundsOnly;
+    }
+  }};
 }
