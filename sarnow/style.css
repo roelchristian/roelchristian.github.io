@@ -214,6 +214,17 @@ dd { margin:0; font-weight:600; text-align:right }
 .north svg { width:12px }
 #scale { bottom:17px; border-bottom:2px solid }
 .map-tools { display:grid; position:absolute; right:14px; bottom:14px; background:var(--surface); padding:2px; border-radius:13px; box-shadow:0 2px 7px #203c3329 }
+#plan #sheet-relief { display:flex; align-items:center; gap:6px; top:10px; bottom:auto; right:10px;
+  min-width:44px; min-height:44px; padding:0 12px; color:var(--teal); font-size:14px; font-weight:500; justify-content:center }
+#sheet-relief svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round }
+#plan #sheet-relief[aria-pressed=true] { background:var(--teal); color:var(--surface) }
+#sheet-relief strong { font-variant-numeric:tabular-nums; font-weight:600 }
+#sheet-relief[aria-pressed=true] span { display:none }
+#height-target:not([hidden]) { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); pointer-events:none;
+  width:12px; height:12px; border-radius:50%; border:2px solid var(--teal); box-shadow:0 0 0 1px var(--surface),inset 0 0 0 1px var(--surface) }
+@media(max-width:620px) {
+  #plan .sheet:has(#route-pace:not([hidden])) #sheet-relief { top:58px }
+}
 .map-tools button { font-size:23px; border-radius:10px }
 .map-tools button:disabled { opacity:.32; cursor:default }
 #locate { color:var(--accent) }

@@ -46,7 +46,7 @@ import {drawWater,drawBridges} from './mapWater.js';
 import {millBuildings} from './mill.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
-import {trees,views,fall,terrain,ground,onIsland} from './estate.js';
+import {trees,views,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {roadMaterial,finish,gardenLink,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,housesUnderGlass,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
@@ -674,7 +674,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     const a=(centre.z-z)*scale,b=(x-centre.x)*scale;
     return [cos*a-sin*b,sin*a+cos*b];
   };
-  if(full) paperMap(ctx,w,h,centre,camera,true,building);
+  if(full) paperMap(ctx,w,h,centre,camera,true,building,viewport.elevation);
   else {
     ctx.save();ctx.rotate(turn);
     miniPaper(ctx,canvas,w,h,cache,centre,camera,building);
@@ -752,8 +752,9 @@ function draw(canvas,camera,viewport,span,cache,building) {
 // One small north-up raster per paper rebuild. A one-cell border supplies
 // central differences for north-west lighting. Turns reuse the cached paper.
 let tintCanvas,tintPixels;
-const side=40,stride=side+2;
-export function sampleRelief(centre,w,h,pixels,dark,sample=terrain) {
+const side=40;
+export function sampleRelief(centre,w,h,pixels,dark,sample=terrain,side=40) {
+  const stride=side+2;
   const dx=h/(side*centre.scale),dz=w/(side*centre.scale);
   const grid=new Float32Array(stride*stride);
   for(let i=0;i<stride;i++) for(let j=0;j<stride;j++)
@@ -771,6 +772,25 @@ export function sampleRelief(centre,w,h,pixels,dark,sample=terrain) {
     pixels[k++]=140-77*t+light;
     pixels[k++]=dark?88:131;
   }
+}
+// Retain a single larger raster while the expanded sheet moves. A drag
+// within the margin is a crop, with no new terrain samples.
+let sheetTint;
+function sheetRelief(ctx,w,h,centre,dark) {
+  if(!sheetTint) {
+    const image=document.createElement('canvas');
+    image.width=image.height=80;
+    sheetTint={image,pixels:image.getContext('2d').createImageData(80,80)};
+  }
+  const c=sheetTint;
+  let crop=c.dark===dark && miniPlacement(c,centre,w,h);
+  if(!crop) {
+    Object.assign(c,centre,{w:w*1.36,h:h*1.36,dark});
+    sampleRelief(centre,c.w,c.h,c.pixels.data,dark,terrain,80);
+    c.image.getContext('2d').putImageData(c.pixels,0,0);
+    crop=[-c.w/2,-c.h/2,c.w,c.h];
+  }
+  ctx.drawImage(c.image,...crop);
 }
 function paintRelief(ctx,w,h,centre,dark) {
   if(!tintCanvas) {
@@ -885,7 +905,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if(radius*scale<.8) continue;
     ellipse(x,z,radius,radius,wood,wood,.4);
   }
-  if(elevation) paintRelief(ctx,w,h,centre,dark);
+  if(elevation) (full?sheetRelief:paintRelief)(ctx,w,h,centre,dark);
   const hillInFrame=scale>.15 && Math.abs(centre.x-1050)<800+h/(2*scale) &&
     Math.abs(centre.z+100)<800+w/(2*scale);
   if(hillInFrame && !centre.plate) {
@@ -1180,9 +1200,11 @@ export function labelBox(x,y,w,h,width,height,occupied,gap=10) {
   }
 }
 
-export function estateMap(camera,go,resetInput,depart) {
+export function estateMap(camera,go,resetInput,depart,changeSetting) {
   const $=s=>document.querySelector(s);
   const mini=$('#minimap'), plan=$('#plan');
+  const relief=$('#sheet-relief'),reading=relief.querySelector('strong'),targetRing=$('#height-target');
+  relief.onclick=()=>changeSetting('mapElevation',!cache.elevation);
   const panel=mini.querySelector('canvas'), sheet=$('.sheet canvas');
   const search=$('#search'), list=$('#places'), labels=$('#labels');
   const heading=$('#map-area'),miniArea=$('#mini-area');
@@ -1569,6 +1591,15 @@ export function estateMap(camera,go,resetInput,depart) {
     const scale=viewport.scale;
     directory(w,h,building);
     const shown=preview && !localPlan(building,w,h)?indoorBounds(camera,lastSurvey):building;
+    viewport.elevation=cache.elevation && !localPlan(building,w,h);
+    reading.hidden=!viewport.elevation;
+    const {x:cx,z:cz}=viewport;
+    targetRing.hidden=!viewport.elevation || Math.hypot(cx-camera.x,cz-camera.z)*scale<16;
+    if(viewport.elevation) {
+      const level=lakeMargin(cx,cz)>0?0:ground(cx,cz);
+      const metres=Math.round(348+level)+' m';
+      if(reading.textContent!==metres) reading.textContent=metres;
+    }
     draw(sheet,camera,viewport,null,null,shown);
     const ctx=sheet.getContext('2d');
     const bar=[1,2,5,10,20,50,100,200,500,1000].filter(m=>m*scale<Math.min(w*.31,105)).at(-1)||1;
@@ -1579,6 +1610,8 @@ export function estateMap(camera,go,resetInput,depart) {
     const [u,v]=project(camera.x,camera.z,viewport,scale);
     const taken=[[0,0,43,57],[w-63,h-145,w,h],[0,h-44,bar*scale+29,h],
       [w/2+u-10,h/2+v-10,w/2+u+10,h/2+v+10]];
+    taken.push([w-130,0,w,110]);
+    if(viewport.elevation) taken.push([w/2-9,h/2-9,w/2+9,h/2+9]);
     // Leave the turn off the high road and the bend at the gate visible
     // even when a label would otherwise fall to the west of the tower.
     if(scale>.59) {
@@ -1770,6 +1803,8 @@ export function estateMap(camera,go,resetInput,depart) {
   update.setMinimap=(visible,elevation=false)=>{
     if(cache.elevation!==elevation) {
       cache.elevation=elevation;
+      relief.setAttribute('aria-pressed',String(elevation));
+      if(plan.open) paint();
       cache.scale=null;
       previous='';
     }

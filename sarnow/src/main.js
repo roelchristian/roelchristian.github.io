@@ -68,7 +68,7 @@ const boatAction=$('#boat-action');
 const pads=walkingPads(camera);
 const mapFade=$('#map-fade');
 let crossingMap=false,viewReady;
-const updateMap=estateMap(camera,go,resetInput,depart);
+const updateMap=estateMap(camera,go,resetInput,depart,changeSetting);
 const bellButton=$('#toll');
 bellButton.onclick=()=>{if(camera.belfry && !camera.stair) toll();};
 const ride=$('#ride-toggle'), door=$('#church-door');
@@ -1233,4 +1233,3 @@ if(!$('#progress')) {
     }
   });
 }
-

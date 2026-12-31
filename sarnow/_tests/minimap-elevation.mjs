@@ -19,3 +19,10 @@ const alpha=pixels[3];
 sampleRelief({x:770,z:-287,scale:1},160,160,pixels,true);
 assert.ok(pixels[3]>0 && pixels[3]<alpha);
 assert.ok(pixels[4*820]>pixels[4*820+2]);
+// The expanded sheet uses the same terrain projection at twice the resolution.
+const large=new Uint8ClampedArray(80*80*4);
+n=0;
+sampleRelief({x:770,z:-287,scale:1},200,320,large,false,(x,z)=>{n++;return 50+.2*(x-770)-.25*(z+287)},80);
+assert.equal(n,82**2);
+assert.ok(large[0]<large[4*79] && large[0]<large[4*80*79]);
+assert.equal(large.at(-1),alpha);

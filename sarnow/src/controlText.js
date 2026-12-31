@@ -1,6 +1,7 @@
 // Interface copy, keyed by the English text after whitespace normalisation.
 // Each pair contains the Polish and German translations, in that order.
 export const controlText={
+  'Elevation':['Wysokość','Höhe'],
   'Elevation overlay':['Wysokość terenu','Höhenrelief'],
   'Green marks lower ground, ochre higher ground. Heights are in metres above sea level.':['Zieleń oznacza niższe tereny, ochra wyższe. Wysokości podano w metrach nad poziomem morza.','Grün kennzeichnet tiefere Lagen, Ocker höhere. Höhen in Metern über dem Meeresspiegel.'],
   'Plan via':['Zaplanuj przez','Planen über'],
