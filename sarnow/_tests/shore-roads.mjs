@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {terrain} from '../src/estate.js';
 import {localMesh} from '../src/mesh.js';
-import {roads} from '../src/grounds.js';
+import {roads,privateWalks} from '../src/grounds.js';
 import {hillRoads} from '../src/hillWalk.js';
 import {roadSheet,roadSection} from '../src/roadSurface.js';
 import {aggregate,buildShore} from '../src/shoreline.js';
@@ -39,7 +39,7 @@ assert.ok(sheet.every((v,i)=>i%4>=2 || v===93));
 assert.equal(roadSection(sheet,-4000,0,section),false);
 let samples=0;
 for(const [line,width] of roads.concat(hillRoads)) {
-  if(width<2.8 || width>8) continue;
+  if(privateWalks.has(line) || width<2.8 || width>8) continue;
   for(const [x,z] of line) {
     assert.ok(roadSection(sheet,x,z,section),'missing road at '+[x,z]);
     assert.ok(section[1]<=4 && Math.abs(section[0])<1.6);

@@ -111,7 +111,7 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
     const start=stations[0];
     const tie=bed(cells.get(key(start.x,start.z)),start.x,start.z,start.h);
     const profile=[[0,tie],[80,16.1],[97,16.5],[111,16.32],
-      [129,15.12],[178,10.7],[190,10.8],[220,11.8],[260,12],
+      [129,15.12],[178,10.78],[185,10.17],[191,10.25],[220,11.8],[260,12],
       [279,11.45],[351,5.48],[372,4.96],[400,4.64]];
     let i=1;
     for(const p of stations) {
@@ -280,7 +280,9 @@ export function roadGrade(x,z,h) {
     level+=(walk-level)*influence;
   }
   const gap=arc || spur?Math.min(clearance,roadGap(arc,x,z),roadGap(spur,x,z)):roadGap(road,x,z);
-  return level+(walk-level)*ease(gap/5);
+  // Shorten the verge transition where the descending south walk crosses the drive.
+  const verge=arc?5-2.5*ease((20-Math.abs(x-36))/6):5;
+  return level+(walk-level)*ease(gap/verge);
 }
 
 // The outer meadow normally samples at 24 m. Split only tiles close
