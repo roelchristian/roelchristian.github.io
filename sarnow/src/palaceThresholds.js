@@ -22,10 +22,13 @@ export const thresholds=outerDoors.map(([e,s,side,width])=>{
     depth:court?2.1:Math.abs(z-iz)+1.09};
 });
 
-// Retain the gate tangent at -61.8 and the original portico landing.
+// Retain the gate tangent at -61.8 and the positions of the carriage posts.
 export const courtOval={z:-46.3,rx:13.75,rz:15.5,width:5.1};
 export const court=thresholds[0], apronDepth=3.39;
 export const courtRiser=.14, courtGoing=.43, courtDrop=2*courtRiser;
+// The upper edge is 12 cm in front of the column bases. The remaining
+// flags are at carriage level so the ascent belongs to the doorway.
+export const courtLanding=1.45, stepFoot=courtLanding+courtGoing;
 export const courtFoot=apronDepth+2*courtGoing;
 export const courtGrade=palaceFloor-courtDrop;
 

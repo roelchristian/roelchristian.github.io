@@ -14,7 +14,7 @@ import {villageViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
-import {court,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
+import {court,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {parkSeatBlocked} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
@@ -236,8 +236,8 @@ export function ground(x,z) {
   }
   // Walk the two nosings continuously, as on the garden stair. The
   // half-going at each end centres each change of height on its riser.
-  if(Math.abs(x)<3.18 && z<=court.z && z>=court.z-courtFoot-courtGoing/2)
-    return palaceFloor-courtRiser*clamp((court.z-z-apronDepth)/courtGoing-.5,0,2);
+  if(Math.abs(x)<3.18 && z<=court.z && z>=court.z-stepFoot-courtGoing/2)
+    return palaceFloor-courtRiser*clamp((court.z-z-courtLanding)/courtGoing+.5,0,2);
   if(onSteps(x,z)) return terrain(churchX,churchZ)+stepHeight(z);
   if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
   if(x< -98 && z>86) {

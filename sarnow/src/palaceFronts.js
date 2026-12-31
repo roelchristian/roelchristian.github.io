@@ -1,5 +1,5 @@
 import {porchCarving} from './exteriorDetail.js';
-import {apronDepth,courtGoing,courtRiser,courtDrop} from './palaceThresholds.js';
+import {apronDepth,courtGoing,courtRiser,courtDrop,courtFoot,courtLanding,stepFoot} from './palaceThresholds.js';
 // Plate XIX. Local coordinates on each central projection are in metres,
 // with positive depth towards the court or the parterre respectively.
 import {box,quad,tri,ring,tint,surface,TAU} from './mesh.js';
@@ -253,31 +253,38 @@ function paving({p,block}) {
   // Broad limestone flags, staggered joints and a narrow border between
   // the two carriage posts. Bed the flags into the crown of the gravel.
   surface(16);
-  // The flags and carriage posts sit on a continuous limestone base.
-  // Recess the riser faces under the projecting, slightly worn nosings.
-  block(0,-courtDrop-.06,apronDepth/2,6.35,courtDrop-.018,apronDepth,C.plinth);
-  for(const s of [-1,1])
-    block(s*3.54,-courtDrop-.06,apronDepth-.36,.728,courtDrop+.009,.728,C.plinth);
+  // The lower flags are flush with the set-down. Keep the landing
+  // level with the hall, including the paired column plinths.
+  function flags(start,end,top,rows) {
+    const edge=.24,span=6.36-2*edge,depth=(end-start)/rows;
+    block(0,-courtDrop-.14,(start+end)/2,6.34,top+courtDrop+.06,end-start,C.plinth);
+    for(let i=0;i<rows;i++) {
+      const n=i%2?5:4;
+      for(let j=0;j<n;j++)
+        block((j-(n-1)*.5)*span/n,top-.084,start+(i+.5)*depth,span/n-.007,.084,depth-.007,
+          tint(stone,[.933,.971,.95,1][(j+i)%4]));
+    }
+    for(const side of [-1,1])
+      block(side*(3.18-edge/2),top-.084,(start+end)/2,edge-.008,.084,end-start,C.plinth);
+  }
+  const sill=.044;
+  flags(0,courtLanding-courtGoing,sill,2);
+  flags(stepFoot,courtFoot,sill-courtDrop,4);
+  for(const side of [-1,1])
+    block(side*3.54,-courtDrop-.06,apronDepth-.36,.728,courtDrop+.011,.728,C.plinth);
+  // Dress the two risers in shadowed limestone with a projecting lip.
   for(let i=0;i<2;i++) {
-    const top=.044-i*courtRiser,front=apronDepth+(i+1)*courtGoing;
+    const top=sill-i*courtRiser,front=courtLanding+i*courtGoing;
     const n=4+i,w=6.36/n;
-    block(0,-courtDrop-.06,front-courtGoing/2-.014,6.34,top+courtDrop-.004,courtGoing-.028,C.plinth);
+    block(0,-courtDrop-.075,front-courtGoing/2-.014,6.34,top+courtDrop+.013,courtGoing-.028,C.plinth);
     for(let j=0;j<n;j++) {
       const x=(j-(n-1)/2)*w;
       const col=tint(stone,[.982,.948,.97,.955,.991][(i+j)%5]);
+      block(x,top-courtRiser-.006,front-.024,w-.005,courtRiser-.052,.024,tint(col,.71));
       block(x,top-.066,front-courtGoing/2,w-.004,.066,courtGoing-.003,col);
       block(x,top-.047,front+.004,w-.005,.036,.014,tint(col,1.04));
     }
   }
-  const edge=.24,span=6.36-2*edge,depth=(apronDepth-edge)/4;
-  for(let i=0;i<4;i++) {
-    const n=i%2?5:4;
-    for(let j=0;j<n;j++)
-      block((j-(n-1)*.5)*span/n,-.04,(i+.5)*depth,span/n-.007,.084,depth-.007,
-        tint(stone,[.933,.971,.95,1][(j+i)%4]));
-  }
-  for(const s of [-1,1]) block(s*(3.18-edge/2),-.04,apronDepth/2,edge-.008,.084,apronDepth,C.plinth);
-  block(0,-.04,apronDepth-edge/2,span,.084,edge-.006,C.plinth);
   for(const s of [-1,1]) {
     const u=s*3.54;
     for(const [y,h,w,col] of [[-.05,.27,.73,C.plinth],[.22,.825,.612,stone],

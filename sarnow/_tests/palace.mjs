@@ -53,9 +53,14 @@ for(const {data} of batches.values()) for(let i=0;i<data.count;i++) {
 batches.clear();
 const court=views.find(v=>v.label==='Court');
 assert.ok(canStand(court.x,court.z));
+let approachHeight=palaceFloor-.28;
 for(let z=-27.4;z<=-24.91;z+=.04) {
   assert.ok(canStand(0,z));
-  assert.ok(ground(0,z)>=palaceFloor && ground(0,z)<palaceFloor+1);
+  const h=ground(0,z);
+  assert.ok(h>=approachHeight && h-approachHeight<.015 && h<=palaceFloor);
+  if(z< -26.61) assert.equal(h,palaceFloor-.28);
+  if(z> -25.73) assert.equal(h,palaceFloor);
+  approachHeight=h;
 }
 for(const side of [-1,1]) {
   assert.ok(!canStand(side*3.54,-26.96),'stone newel');

@@ -13,7 +13,7 @@ import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './ma
 import {palaceLevel} from './palaceAccess.js';
 import {t} from './i18n.js';
 import {placeText} from './placeText.js';
-import {court,courtFoot,courtOval,courtGoing,westTop,westFoot} from './palaceThresholds.js';
+import {court,courtFoot,stepFoot,courtOval,courtGoing,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER} from './hillPlan.js';
 import {parkSeats} from './parkSeats.js';
@@ -1102,7 +1102,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   if(scale>1.1 && !camera.inPalace) {
     rect(-3.18,court.z-courtFoot,6.36,courtFoot,gravel,stone);
     if(scale>3) for(const d of [0,courtGoing]) {
-      const z=court.z-courtFoot+d;
+      const z=court.z-stepFoot+d;
       line([[-3.18,z],[3.18,z]],stone,.8);
     }
   }

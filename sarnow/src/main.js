@@ -923,13 +923,13 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,yaw,pitch:-.25,y:ground(x,z)+eyeHeight(camera.mounted)});
   }
   if(entry==='court-steps') {
-    const x=-5.3,z=-35.8;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(false),yaw:Math.atan2(-x,z+26.7),pitch:-.035});
+    const x=-3.85,z=-32.4;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(false),yaw:Math.atan2(-x,z+25.7),pitch:-.108});
   }
   if(entry==='court-door') {
     // Start just clear of the dismount zone with an unobstructed approach.
     const {x,z}=crossPalace(false,thresholds.find(site=>site.court));
-    Object.assign(camera,{x,z,pitch:.07,y:ground(x,z)+eyeHeight(camera.mounted)});
+    Object.assign(camera,{x,z,yaw:Math.PI,pitch:camera.mounted?-.29:-.19,y:ground(x,z)+eyeHeight(camera.mounted)});
     updateDoor();
   }
   if(entry==='rose-walk') {
