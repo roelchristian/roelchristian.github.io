@@ -248,9 +248,24 @@ export function twigSpray(name,p,a,length,w,bark,fine=false) {
   }
   const turn=a+phase*(crooked?.76:.35);
   const knee=shoot(p,turn,run*.57,rise*.51+.11*phase,w,.37*phase);
-  shoot(knee,a-.43*side,run*.45,rise*.53,w*.57,1.16);
+  const lead=shoot(knee,a-.43*side,run*.45,rise*.53,w*.57,1.16);
   const fork=shoot(knee,turn+1.04*side,run*.38,rise*.31+.12,w*.49,-.46);
   if(!fine)return;
+  // Side shoots break at unequal intervals. Older fruit wood has short
+  // upright spurs, while a willow continues down in long loose switches.
+  const fruit=name==='apple'||name==='pear'||name==='cherry';
+  const spacing=.39+.14*phase;
+  const scale=fruit?.59:hanging?1.39:1;
+  for(let j=0;j<3;j++){
+    const sign=j%2?-side:side;
+    const root=j===2?lead:knee.map((v,i)=>v+spacing*((j?fork:lead)[i]-v));
+    const t=a+sign*(j===2?.33:1.04+.38*phase);
+    const d=run*scale*(.25+.09*Math.sin(a+j*4));
+    const h=hanging?-.35:fruit?.16:rise*.21+.12;
+    const end=shoot(root,t,d,h,w*.31,j*1.27+.5);
+    shoot(end,t-sign*.68,d*.53,h*.63,w*.16,-.94);
+    if(j!==2)shoot(end,t+sign*.86,d*.39,h*.45,w*.14,.66);
+  }
   const joint=p.map((v,i)=>v+.48*(knee[i]-v));
   const spur=shoot(joint,a-1.17*side,run*.46,rise*.45,w*.56,1.38);
   shoot(spur,a-.71*side,run*.23,rise*.23+.065,w*.28,-.65);
@@ -271,4 +286,34 @@ export function crownForks(name,base,top,a,h,w,col,rich) {
     tri([p[0]-u,p[1],p[2]-v],[p[0]+u,p[1],p[2]+v],q,col);
     if(rich)twigSpray(name,q,t,h*.078,w*.059,col);
   }
+}
+
+// An offshoot with a flared collar and a continuous triangular section
+// through the crook. Keep the fork on the same centreline as its wood.
+export function sideLimb(name,p,q,r,bark,a) {
+  const oak=name==='oak'||name==='apple',weeping=name==='willow'||name==='birch';
+  const delta=q.map((v,i)=>v-p[i]),len=Math.hypot(...delta);
+  const axis=unit(delta),side=unit(cross(axis,Math.abs(axis[1])>.96?[1,0,0]:[0,1,0]));
+  const up=cross(side,axis),phase=Math.sin(a*4.31+p[0]*.81+p[2]*.41);
+  const bend=p.map((v,i)=>v+delta[i]*(.44+.09*phase)+len*(
+    side[i]*phase*(oak?.19:.092)+up[i]*(weeping?.15:oak?-.12:-.06)));
+  const collar=p.map((v,i)=>v+(bend[i]-v)*Math.min(.31,3*r/len));
+  const ring=(o,w)=>[0,1,2].map(j=>{
+    const t=a+j*TAU/3;
+    return o.map((v,i)=>v+w*(side[i]*Math.cos(t)+up[i]*Math.sin(t)));
+  });
+  const foot=ring(p,r*1.54),neck=ring(collar,r),joint=ring(bend,r*.63);
+  for(let i=0;i<3;i++){
+    const j=(i+1)%3;
+    quad(foot[i],foot[j],neck[j],neck[i],tint(bark,i===1?.74:1.12));
+    quad(neck[i],neck[j],joint[j],joint[i],bark);
+    tri(joint[i],joint[j],q,bark);
+  }
+  const turn=a+(phase<0?-1:1)*(oak?1.26:.86);
+  const reach=len*(weeping?.18:.42);
+  const tip=[bend[0]+reach*Math.cos(turn),bend[1]+len*(weeping?-.51:.32+.13*phase),bend[2]+reach*Math.sin(turn)];
+  tri(joint[0],joint[1],tip,bark);
+  tri(joint[1],joint[2],tip,bark);
+  twigSpray(name,tip,turn,len*.36,r*.28,bark);
+  return bend;
 }

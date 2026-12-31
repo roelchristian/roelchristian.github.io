@@ -229,6 +229,24 @@ function terminal(name,p,a,r,green,threshold) {
   surface(39);
 }
 
+// Small pointed buds and the short hanging clusters are confined to
+// the existing near-camera branch instances. Foliage covers them in leaf.
+function shootTip(name,p,a,scale) {
+  const catkin=name==='alder'||name==='birch';
+  const chestnut=name==='chestnut',slender=name==='beech'||name==='copper';
+  const length=scale*(catkin?.068:slender?.032:chestnut?.027:.016);
+  const width=scale*(catkin?.005:chestnut?.009:slender?.003:.004);
+  const col=catkin?0x68482b:chestnut?0x713924:slender?0x91583b:0x66402c;
+  const shoulder=step(p,a,length*.21,length*(catkin?-.38:.28));
+  const tip=step(shoulder,a,length*(catkin?.09:.45),length*(catkin?-.62:.47));
+  const rim=i=>step(shoulder,a+i*TAU/3,width,0);
+  for(let i=0;i<3;i++){
+    const u=rim(i),v=rim(i+1);
+    tri(p,u,v,tint(col,.78));
+    tri(u,tip,v,tint(col,1+.17*sin(a+i*2)));
+  }
+}
+
 export function branchFan(name,root=[0,0,0],angle=0,scale=1,threshold=94) {
   const spruce=name==='spruce',fir=name==='fir'||spruce||name==='yew';
   const pendant=name==='willow'||name==='pollard',birch=name==='birch';
@@ -273,6 +291,7 @@ export function branchFan(name,root=[0,0,0],angle=0,scale=1,threshold=94) {
       } else {
         twigSpray(name,tip,t,scale*.38,scale*.009,bark,true);
         twigSpray(name,spur,t-s*1.24,scale*.23,scale*.006,bark);
+        if(!pendant && (s<0 || name==='chestnut'))shootTip(name,spur,t-s*1.24,scale);
         terminal(name,spur,t-s*1.24,scale,green,threshold);
         if(pendant) {
           const tail=step(tip,t,.068*r,-.49*scale);

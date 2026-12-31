@@ -1,6 +1,6 @@
 import {woodlandCompute,sightPlanes,stemVisible} from './woodCompute.js';
 import {branchFan,grassFan,rootFlare,branch,foldedLeaf} from './botany.js';
-import {twigSpray,crownForks,treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
+import {sideLimb,twigSpray,crownForks,treeWind,localMesh,quad,tri,ring,tint,surface,TAU} from './mesh.js';
 import {spray} from './canopy.js';
 import {spacing,sapling} from './woodland.js';
 import {regionEdges} from './regionPlan.js';
@@ -100,11 +100,16 @@ function deciduous(name,close) {
     for(const side of [-1,1]) {
       const angle=a+side*1.04;
       const fork=step(end,angle,width*.26,height*(birch?-.34:side>0?.26:-.14));
-      limb(bend,fork,.29*radius,bark);
+      const joint=j<4 && side===(j%2?1:-1)
+        ?sideLimb(name,bend,fork,.32*radius,wood,angle)
+        :null;
+      if(!joint)limb(bend,fork,.29*radius,bark);
       twigSpray(name,fork,angle,r*.29,radius*.23,wood);
       if(birch) twigSpray(name,bend.map((v,i)=>v+.78*(fork[i]-v)),angle+.61,r*.46,radius*.18,wood);
-      const joint=bend.map((v,k)=>v+.71*(fork[k]-v));
-      limb(joint,step(fork,angle-.53*side,.7,.79),.13*radius,bark);
+      const lateral=joint || bend.map((v,k)=>v+.71*(fork[k]-v));
+      const sprayTip=step(fork,angle-.53*side,.7,.79);
+      limb(lateral,sprayTip,.13*radius,bark);
+      if(j<5)twigSpray(name,sprayTip,angle-.53*side,r*.21,radius*.1,wood);
       spray(...fork,width*.85,height*.78,tint(tone,1+.09*side),angle,side*.96);
     }
   }

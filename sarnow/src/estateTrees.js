@@ -1,7 +1,7 @@
 import {roots,shoot,bush} from './botany.js';
 // Each profile describes the mature half-spread, the first fork and the
 // turn of the lower scaffold branches. Heights come from the estate plans.
-import {twigSpray,crownForks,treeWind,tri,quad,ring,tint,randomStream,surface,TAU,unit,cross} from './mesh.js';
+import {sideLimb,twigSpray,crownForks,treeWind,tri,quad,ring,tint,randomStream,surface,TAU,unit,cross} from './mesh.js';
 import {spray} from './canopy.js';
 
 const profiles={
@@ -175,12 +175,16 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
       for(const side of [-1,1]) {
         const tip=step(end,a+side*1.36,r*.28,h*(trail?-.14:.1));
         const joint=mix(bend,end,.52+side*.13);
-        twig(joint,tip,a,thick*.29,bark);
+        const rounded=detail && !stool && (i<5 || side*sin(a)>0);
+        const split=rounded
+          ?sideLimb(kind,joint,tip,thick*.32,bark,a+side*1.36)
+          :mix(joint,tip,.52);
+        if(!rounded)twig(joint,tip,a,thick*.29,bark);
         if(detail && !stool) twigSpray(kind,tip,a+side*1.36,h*.074,thick*.19,bark);
         if(detail || fruit) {
-          const split=mix(joint,tip,.52);
           const shoot=step(split,a+side*.66,r*.22,h*(trail?-.089:.063));
           twig(split,shoot,a+1.41,thick*.16,bark);
+          if(detail && !stool)twigSpray(kind,shoot,a+side*.66,h*.053,thick*.11,bark);
           if(fruit && f<.71) {
             // Thin pendulous fruiting wood below the lateral, with
             // smaller sprays that break up the underside of the crown.
@@ -188,6 +192,14 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
             const spur=step(whip,a+side*1.33,.16*r,-.036*h);
             twig(joint,whip,a+1.49,thick*.29,bark);
             twig(whip,spur,a,thick*.14,bark);
+            // Short fruiting spurs along the older, bowed wood.
+            for(let k=0;k<3;k++){
+              const foot=mix(joint,whip,.32+.24*k);
+              const t=a+side*(k%2?1.74:-.73);
+              const knuckle=step(foot,t,.038*r,h*(.026+.009*sin(a+2*k)));
+              twig(foot,knuckle,t+1.57,thick*.17,bark);
+              twig(knuckle,step(knuckle,t+.67,.027*r,.019*h),t,thick*.09,bark);
+            }
             spray(...spur,.52*r,.13*h,tint(hue,.88+.09*side),a+side*1.07,.31*side,kindId,leaf);
           }
           if(!trail) {
@@ -203,7 +215,16 @@ function growTree(x,y,z,h,w,kind,detail,colour) {
       else {twig(start,knee,a+1.57,thick,bark);twig(start,knee,a,thick,bark);}
       if(!stool) twig(knee,end,a,thick*.56,bark);
       twig(knee,end,a+1.57,thick*.62,bark);
-      if(i<3 || !stool) twig(knee,step(end,a+1.38,r*.36,h*.09),a,thick*.46,bark);
+      if(i<3 || !stool){
+        const side=step(end,a+1.38,r*.36,h*.09);
+        twig(knee,side,a,thick*.46,bark);
+        if(!stool){
+          twigSpray(kind,side,a+1.38,h*.093,thick*.21,bark);
+          const fork=step(mix(knee,end,.64),a-1.16,r*.42,h*(trail?-.09:.08));
+          twig(knee,fork,a+1.42,thick*.42,bark);
+          twigSpray(kind,fork,a-1.16,h*.105,thick*.2,bark);
+        }
+      }
     }
     const col=tint(hue,.74+.32*f+.21*rng());
     const width=r*(detail?1.32:1.79)*(.88+.28*rng());

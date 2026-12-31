@@ -8,7 +8,7 @@ import {limeDrive} from './parkroads.js';
 import {roads} from './grounds.js';
 import {gateX} from './parkGate.js';
 import {terrain,trees} from './estate.js';
-import {twigSpray,crownForks,treeWind,randomStream,ring,tri,quad,tint,surface,TAU} from './mesh.js';
+import {sideLimb,twigSpray,crownForks,treeWind,randomStream,ring,tri,quad,tint,surface,TAU} from './mesh.js';
 
 function alignment() {
   const line=[...limeDrive,...roads[0][0].slice(1)];
@@ -106,7 +106,7 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
     limb(start,elbow,w*(.48-.25*f),w*.22,4);
     shoot(chestnut?'chestnut':'lime',tip,h,t,y,leaves);
     limb(elbow,tip,w*.22,.026,4);
-    twigSpray(chestnut?'chestnut':'lime',tip,t,h*(.105+.033*sin(3*t)),.026,bark,true);
+    twigSpray(chestnut?'chestnut':'lime',tip,t,h*(.105+.033*sin(3*t)),.026,bark,i<11);
     const width=r*(.84+.29*rand())*(1-.23*f);
     const height=h*((chestnut?.28:.32)+.088*rand())*(1-.19*f);
     plume(tip,t+1.57,width,height,col,leaves);
@@ -127,13 +127,19 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
     // The fine twigs follow the same silhouette in summer and winter.
     for(const s of [-1,1]) {
       const p=[tip[0]+width*.24*cos(t+s*.98),tip[1]+height*.24,tip[2]+width*.24*sin(t+s*.98)];
-      tri(elbow,[elbow[0]+w*.09,elbow[1]+w*.13,elbow[2]+w*.12],p,bark);
+      const joint=elbow.map((v,k)=>v+(.37+s*.12)*(tip[k]-v));
+      if(i<6 || (i<10 && s<0))sideLimb(chestnut?'chestnut':'lime',joint,p,w*.103,bark,t+s*.98);
+      else {
+        const dx=w*.09*sin(t+s*.98),dz=-w*.09*cos(t+s*.98);
+        tri([joint[0]-dx,joint[1],joint[2]-dz],[joint[0]+dx,joint[1],joint[2]+dz],p,bark);
+      }
       twigSpray(chestnut?'chestnut':'lime',p,t+s*.98,h*.073,w*.045,bark);
     }
     if(i<9) for(const s of [-1,1]) {
       const a=t+s*1.18;
       const p=[tip[0]+width*.39*cos(a),tip[1]-height*(chestnut?.19:.28),tip[2]+width*.39*sin(a)];
       tri(elbow,[elbow[0]+w*.09,elbow[1]+w*.21,elbow[2]+w*.12],p,bark);
+      twigSpray(chestnut?'chestnut':'lime',p,a,h*.103,w*.055,bark);
       plume(p,a,width*.54,height*.59,tint(col,.92),leaves);
     }
   }

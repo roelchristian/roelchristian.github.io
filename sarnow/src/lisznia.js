@@ -292,7 +292,11 @@ export function buildLisznia(){
         tri([elbow[0]-du,elbow[1],elbow[2]-dv],[elbow[0]+du,elbow[1],elbow[2]+dv],tip,oak);
         const side=[u+.43*dz,tip[1]-h*(willow?.16:.063),v-.43*dx];
         tri(elbow,[elbow[0]+dv,elbow[1],elbow[2]-du],side,oak);
-        twigSpray(kind,tip,a,h*(willow?.32:.135),h*.0036,oak);
+        const outer=[u+.38*dx-.31*dz,tip[1]-h*(willow?.12:.034),v+.38*dz+.31*dx];
+        const joint=elbow.map((n,j)=>n+.46*(tip[j]-n));
+        tri([joint[0]+dv,joint[1],joint[2]-du],[joint[0]-dv,joint[1],joint[2]+du],outer,oak);
+        twigSpray(kind,outer,a+.72,h*(willow?.34:.123),h*.0035,oak);
+        twigSpray(kind,tip,a,h*(willow?.32:.135),h*.0036,oak,i%3===0);
         twigSpray(kind,side,a-1.29,h*(willow?.28:.105),h*.003,oak);
         leafQuad([u-dz,low,v+dx],[u+dz,low,v-dx],[u+dz,top,v-dx],[u-dz,top,v+dx],
           tint(willow?0x83925a:0x627c39,.79+.41*rng()),willow?2:0,72,i%2);
