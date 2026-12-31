@@ -18,9 +18,53 @@ function lot(kind,x,e,w,d,extra={},group=townLots){
     rows.get(j).push(b);
   }
 }
+// Local metres from the middle of the west front, u south, t east.
+// One schedule drives masonry, fittings and pedestrian clearances.
+export const faraParts=[];
+function fit(kind,u,t,w,d){faraParts.push({kind,u,t,w,d});}
+for(const s of [-1,1]){
+  fit('wall',10.95,11.5+s*1.85,1.1,1.1);
+  fit('wall',s*6.4,.55,10.2,1.1);
+  fit('wall',s*8.45,22.5,6.1,1);
+  for(const end of [-1,1])fit('wall',s*10.95,11.5+end*6.95,1.1,9.1);
+  for(const t of [7.7,15.3])fit('pier',s*4.5,t,1.18,1.18);
+  for(const t of [5.7,17.25])for(let i=-2;i<=2;i++)fit('pew',s*2.83,t+i*1.06,3.15,.81);
+  for(const t of [7.7,15.3])fit('side',s*8,t,3.2,1.26);
+  fit('stall',s*3.57,30.7,1.36,6.8);
+  fit('rail',s*2.63,24,3.22,.22);
+  fit('chapelWall',-15.7,11.5+s*3.65,8.4,.7);
+  fit('vestryWall',-8.45,29+s*5.65,5.9,.7);
+}
+fit('chapelWall',-19.55,11.5,.7,8);
+fit('vestryWall',-11.05,29,.7,12);
+fit('choirWall',5,30.9,1,15.8);
+fit('choirWall',-5,24,1,2);
+fit('choirWall',-5,32.8,1,12);
+fit('high',0,38.75,6.6,3.25);
+fit('rosary',-18,11.5,2.2,5.1);
+fit('font',-14.1,9.3,1.1,1.1);
+fit('chest',-9.95,29.1,1.28,7.6);
+fit('press',-7.5,34,3.7,.9);
+fit('tomb',-5.41,21.24,2.95,1.35);
+fit('pulpit',5.35,21.2,1.76,1.76);
+fit('confessional',3.65,25.8,1.45,2.9);
+
+function faraBlocked(u,t){
+  if(t>38.52 && t<42.29 && Math.abs(u)<5.8 && Math.abs(u)+t>43.55 && Math.abs(u)+t<44.88)return true;
+  return faraParts.some(b=>Math.abs(u-b.u)<b.w/2+.28&&Math.abs(t-b.t)<b.d/2+.28);
+}
+export function faraRise(x,z){
+  const u=x-4291,t=-10411-z;
+  if(Math.abs(u)<1.3&&t<0)return Math.max(0,Math.min(.47,.47+t*.34));
+  if(Math.abs(t-11.5)<1.3&&u>11.5)return Math.max(0,.47-(u-11.5)*.34);
+  return (Math.abs(u)<=11.5&&t>=0&&t<=23 || Math.abs(u)<=5.5&&t>23&&t<42&&Math.abs(u)+t<44.3 ||
+    u<=-11.5&&u>=-19.9&&Math.abs(t-11.5)<4 || u<=-5.5&&u>=-11.4&&Math.abs(t-29)<6)?.47:0;
+}
 export function townBlocked(x,z,mounted){
   const list=rows.get(Math.floor(-z/24)),pad=mounted?.56:.29;
-  if(list)for(const b of list)if(!(b.kind==='belfry'&&Math.abs(x-b.x)<2.1-pad)&&Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad)return true;
+  const walk=!mounted&&x>4270&&x<4305&&z<-10409&&z>-10454;
+  if(walk&&faraBlocked(x-4291,-10411-z))return true;
+  if(list)for(const b of list)if(!(walk&&b.fara)&&!(b.kind==='belfry'&&Math.abs(x-b.x)<2.1-pad)&&Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad)return true;
   return false;
 }
 function crossStreet(e,x,a,width){
@@ -34,12 +78,12 @@ townRoads.push([[[roadX(-10566),-10566],[4418,-10566],[4438,-10550],[4494,-10550
 for(const x of [4329,4438]) townRoads.push([[[x,-10465],[x,-10550],[x,-10640]],6]);
 lot('hall',4402,10536,24,39,{levels:2});
 // Mańkowski fig. 16. Separate lots leave the recesses beside the choir open.
-lot('church',4291,10422.5,23,23);
-lot('outline',4291,10441.9,11,15.8);
-lot('outline',4291,10450.6,9.4,1.6);
-lot('outline',4291,10452.2,6.2,1.6);
-lot('outline',4275.3,10422.5,8.4,8);
-lot('outline',4282.55,10440,5.9,12);
+lot('church',4291,10422.5,23,23,{fara:true});
+lot('outline',4291,10441.9,11,15.8,{fara:true});
+lot('outline',4291,10450.6,9.4,1.6,{fara:true});
+lot('outline',4291,10452.2,6.2,1.6,{fara:true});
+lot('outline',4275.3,10422.5,8.4,8,{fara:true});
+lot('outline',4282.55,10440,5.9,12,{fara:true});
 for(const s of [-1,1]){
   lot('outline',4291+s*12.14,10410.36,1.85,1.85);
   lot('outline',4291+s*12.4,10433.5,2,1.12);
