@@ -1,3 +1,4 @@
+import {surveyHeight} from './airVisibility.js';
 import {Z as ZStation} from './stationPlan.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
 import {footShade} from './footShade.js';
@@ -784,6 +785,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       vegetation.ready(now);
     }
     const {x,y,z,yaw,pitch,parish}=camera;
+    const agl=surveyHeight(camera);
     const level=levelOf(camera);
     const scale=classic?1:renderDensity(camera,budget.scale,now);
     if(current!==level){
@@ -803,18 +805,18 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const shift=threshold?.service?threshold.y-threshold.insideY:0;
     const outsideY=y+(camera.service?shift:0);
     const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || parish===vault || !!camera.service;
-    if(!rooms && !enclosed && Math.hypot(x,z+20)<165) getPalace.warm();
-    const showBotany=camera.detailed && !enclosed && !camera.inSee && !parish;
+    if(!agl && !rooms && !enclosed && Math.hypot(x,z+20)<165) getPalace.warm();
+    const showBotany=!agl && camera.detailed && !enclosed && !camera.inSee && !parish;
     // Fetch the two sheets at different points on the approach. A direct
     // arrival still requests both straight away in the indoor pass.
-    if(!enclosed && Math.abs(x)<54 && z> -66 && z<20) {
+    if(!agl && !enclosed && Math.abs(x)<54 && z> -66 && z<20) {
       loadCollections();
       if(z> -56 && z<14) {
         loadSurveys();
         if(!rooms && !lightweight) furnishPalace(true);
       }
     }
-    if(!enclosed && !lightweight) {
+    if(!agl && !enclosed && !lightweight) {
       if(Math.abs(x-family.x)<23 && Math.abs(z-family.z)<23) {
         indoor.approach('chapel');
         loadStatuary();
@@ -939,6 +941,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform3fv(loc.forwardDir,f);
         gl.uniform3fv(loc.upDir,u);
         gl.uniform2f(loc.lens,fx,fy);
+        if(loc.surveyHeight) gl.uniform1f(loc.surveyHeight,agl);
         if(loc.scopeView) gl.uniform1i(loc.scopeView,camera.scope?1:0);
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
       }
@@ -1154,9 +1157,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       // Draw a single set of entrance leaves from either side, also
       // when the interior itself has dropped out of the distant view.
       portalModel=land.u.model;
-      const ornamental=camera.detailed && !reflect && !enclosed && !camera.inSee && !parish;
+      const ornamental=!agl && camera.detailed && !reflect && !enclosed && !camera.inSee && !parish;
       if(ornamental) moreExteriors=drawExteriors(eye,landscape,vegetation.bonus,camera.max && !lightweight && !classic);
-      if(!reflect) moreExteriors=drawLowerValley(camera,landscape)||moreExteriors;
+      // The base meshes include all buildings. Do not stream street-level
+      // joinery and verge detail underneath a passing survey camera.
+      if(!reflect && agl<140) moreExteriors=drawLowerValley(camera,landscape)||moreExteriors;
       if(!camera.inPalace) entranceLeaves(camera,landscape,still);
       portals(camera.walker?.x??x,camera.walker?.z??z,still,camera.palaceRise,landscape,ornamental);
       gl.uniformMatrix4fv(portalModel,false,resetModel);
@@ -1166,7 +1171,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniformMatrix4fv(land.u.model,false,resetModel);
       }
       drawRoses(land,x,z,landscape,reflect);
-      if(!reflect && !camera.inPalace && !parish && !camera.scope && !camera.inSee)
+      if(!agl && !reflect && !camera.inPalace && !parish && !camera.scope && !camera.inSee)
         drawCrops(x,z,day,visible);
       drawPeonies(...eye,day,reflect,visible);
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105),{eye:position,forward,right,up,fx:camera.scope?lens:fx,fy:camera.scope?lens:fy});
@@ -1300,7 +1305,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (-x*forward[0]+(51-z)*forward[2]+5)>Math.abs(x*right[0]+(z-51)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
-    const key=[camera.snowMarks?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[agl,camera.snowMarks?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;
@@ -1343,7 +1348,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         drawCoach(camera,fx,fy,lighting,null,origin);
       }
       cart.draw(camera,fx,fy,lighting);
-      if(level>0 && !lightweight && !camera.scope) contacts(width,height,fy);
+      // Contact reconstruction uses the walking near plane.
+      if(level>0 && !lightweight && !camera.scope && !agl) contacts(width,height,fy);
       // Do not queue a backlog of water frames ahead of a date change.
       if(meter?.enabled) meter.submitted(now,width,height,height/Math.round(maxHeight),{
         cpu:performance.now()-now,gpu:timer.end(),level:profiles[level].name,

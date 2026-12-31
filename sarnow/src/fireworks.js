@@ -1,3 +1,4 @@
+import {surveyDepthGLSL} from './airVisibility.js';
 import {randomStream,TAU} from './mesh.js';
 
 // The final minute is also a complete programme for accelerated visits.
@@ -305,7 +306,7 @@ function sparks(time,emit,still) {
 
 // One instanced draw, shared by both views. The regular depth buffer masks
 // buildings, trees and window bars. No allocation until the first display.
-const vertex=`
+const vertex=surveyDepthGLSL+`
 layout(location=0) in vec4 spark;
 layout(location=1) in vec3 light;
 uniform vec3 eye,rightDir,upDir,forwardDir;
@@ -320,7 +321,7 @@ void main(){
   float z=dot(p,forwardDir);
   tint=light*(1.-smoothstep(650.,2400.,z));
   vec2 size=clamp(spark.w*lens,pixel*3.42*abs(z),pixel*52.*abs(z));
-  gl_Position=vec4(vec2(dot(p,rightDir),dot(p,upDir))*lens+uv*size,z*1.00004-.24,z);
+  gl_Position=vec4(vec2(dot(p,rightDir),dot(p,upDir))*lens+uv*size,cameraDepth(z,false),z);
 }`;
 const fragment=`
 in vec2 uv;

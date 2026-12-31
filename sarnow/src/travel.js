@@ -1,14 +1,14 @@
 import {CASTLE,towerFloors} from './castlePlan.js';
 import {castleStep,enterCastleStair} from './castleTower.js';
 import {railHeight,railStep} from './railFloors.js';
-import {eastLimit,southLimit,toEdge} from './forestPlan.js';
+import {toEdge} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
 import {servicePassage,serviceStep,serviceBase} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeStep,seePassage} from './seeAccess.js';
 import {clearFloor,upper,enterStair} from './belvedere.js';
-import {valleyLimit} from './valleyPlan.js';
+import {fly} from './flight.js';
 import {palaceStep,palacePassage} from './palaceAccess.js';
 import {followRoad} from './roadFollow.js';
 import {loftHeight,onLoft,enterLoftStair} from './familyChapel.js';
@@ -25,13 +25,19 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 // Keep a single position and heading when changing between foot and saddle.
 export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,footPace=1,walking,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
   if(camera.stair) return;
+  if(survey) {
+    fly(camera,dt,f,r,terrain);
+    motion.speed=motion.actualSpeed=motion.pace=motion.phase=motion.lean=motion.depth=0;
+    motion.wading=motion.tooDeep=false;
+    return;
+  }
   const fromService=camera.service;
-  const riding=mounted && !camera.inCastle && !survey && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace;
+  const riding=mounted && !camera.inCastle && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace;
   let depth=riding?wadeDepth(camera.x,camera.z):null;
   const scale=1/Math.max(1,Math.hypot(f,r));
   // Retain the original, faster default walk on touch screens.
   const pace=quick?footSpeeds.length-1:footPace;
-  let speed=survey?55:touch && pace===1?4.4:footSpeeds[pace];
+  let speed=touch && pace===1?4.4:footSpeeds[pace];
   const guide=followRoads && riding && f>0 && depth===null;
   // Slight thumb drift still reaches the movement calculation.
   const steering=turn || (touch && guide && Math.abs(r)<.10*f ? 0 : r);
@@ -61,7 +67,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     let dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
     // Only brake an outward stride. Turning, backing away and following
     // the contour remain possible even at the final survey line.
-    if(!survey && Math.max(Math.abs(x0),Math.abs(z0))>2180) {
+    if(Math.max(Math.abs(x0),Math.abs(z0))>2180) {
       const room=toEdge(x0,z0);
       if(room<54 && toEdge(x0+dx*n,z0+dz*n)<room) {
         const ease=.19+.81*clamp(room/54,0,1);
@@ -109,27 +115,22 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
       // as soon as the horse reaches the bank, even halfway through a frame.
       const step=depth===null?1:slow;
       const x=camera.x+dx*step,z=camera.z+dz*step;
-      if(survey) {
-        camera.x=clamp(x,-6000,southLimit);
-        camera.z=clamp(z,-eastLimit,valleyLimit);
-      } else {
-        if(camera.inCastle && enterCastleStair(camera,dx,dz)) return;
-        if(camera.parish===latin && enterTower(camera,dx,dz)) return;
-        if(camera.inPalace && windLibrary(camera,dx,dz,dt/n)) {
-          // The next substep follows the new tangent even at running pace.
-          const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
-          dx=(c*right+s*forward)*dt/n;
-          dz=(s*right-c*forward)*dt/n;
-          continue;
-        }
-        if(camera.parish===family && enterLoftStair(camera,dx,dz)) return;
-        if(!riding && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace && enterStair(camera,dx,dz)) return;
-        if(dx && clear(x,camera.z)) camera.x=x;
-        if(dz && clear(camera.x,z)) camera.z=z;
-        if(riding) {
-          depth=wadeDepth(camera.x,camera.z);
-          if(depth!==null) motion.speed=Math.min(motion.speed,wadeSpeed);
-        }
+      if(camera.inCastle && enterCastleStair(camera,dx,dz)) return;
+      if(camera.parish===latin && enterTower(camera,dx,dz)) return;
+      if(camera.inPalace && windLibrary(camera,dx,dz,dt/n)) {
+        // The next substep follows the new tangent even at running pace.
+        const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
+        dx=(c*right+s*forward)*dt/n;
+        dz=(s*right-c*forward)*dt/n;
+        continue;
+      }
+      if(camera.parish===family && enterLoftStair(camera,dx,dz)) return;
+      if(!riding && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace && enterStair(camera,dx,dz)) return;
+      if(dx && clear(x,camera.z)) camera.x=x;
+      if(dz && clear(camera.x,z)) camera.z=z;
+      if(riding) {
+        depth=wadeDepth(camera.x,camera.z);
+        if(depth!==null) motion.speed=Math.min(motion.speed,wadeSpeed);
       }
     }
   }
@@ -179,7 +180,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
   if(camera.parish===family) camera.y=(camera.loft?22+loftHeight:chapelHeight(camera.x,camera.z))+eyeHeight(false);
   else if(camera.inChurch && camera.parish && !camera.belfry)
     camera.y=churchFloor(camera.parish,camera.x,camera.z,terrain)+eyeHeight(false);
-  if(survey || camera.inChurch) return;
+  if(camera.inChurch) return;
   if(fromService && !camera.service) camera.y=ground(camera.x,camera.z)+eyeHeight(false);
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
   const height=(camera.gallery?upper:railHeight(camera)??ground(camera.x,camera.z))+eyeHeight(mounted)+lift;

@@ -1,3 +1,4 @@
+import {surveyDepthGLSL} from './airVisibility.js';
 import {animalSurface} from './animalTextures.js';
 import {lakeMistGLSL} from './lakeMist.js';
 
@@ -11,13 +12,13 @@ ${lakeMistGLSL}`;
 
 // All visible birds share a single streaming vertex buffer. Only the small
 // patches of water directly behind swimmers pay for the extra ripples.
-const projection=`
+const projection=surveyDepthGLSL+`
 uniform vec3 eye,rightDir,upDir,forwardDir;
 uniform vec2 lens;
 uniform bool scopeView;
 vec4 project(vec3 d) {
   float z=dot(d,forwardDir);
-  return vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,scopeView?z*1.0008-4.8:z*1.00004-.24,z);
+  return vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,cameraDepth(z,scopeView),z);
 }`;
 const vertex=projection+`
 layout(location=0) in vec3 point;

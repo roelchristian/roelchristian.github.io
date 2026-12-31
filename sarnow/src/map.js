@@ -8,7 +8,7 @@ import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCr
 import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails,villagePlots,villageWell} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
-import {districtBoundary} from './districtLand.js';
+import {districtBoundary,districtInside} from './districtLand.js';
 import {districtViews,villages} from './districtVillages.js';
 import {districtYards} from './districtYards.js';
 import {districtFieldTint,districtPlots,districtFruit} from './districtFields.js';
@@ -66,6 +66,12 @@ import {surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,cartRoad,lime
 export function project(x,z,centre,scale) {
   return [(centre.z-z)*scale,(x-centre.x)*scale];
 }
+// Invert the north-up sheet projection. The dotted perimeter is irregular.
+export function surveyPoint({x,z,scale},dx,dy) {
+  x+=dy/scale;
+  z-=dx/scale;
+  return districtInside(x,z)?{x,z}:null;
+}
 export function heading(yaw) {
   return [Math.cos(yaw),Math.sin(yaw)];
 }
@@ -97,10 +103,11 @@ const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowe
 // A little margin at the edges leaves room for the broken survey line.
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
 const north=Math.min(...xs),south=Math.max(...xs),east=Math.min(...zs),west=Math.max(...zs);
+const airIds=views.flatMap((v,i)=>v.aerial?[i]:[]);
 const districtPins=[0,...districtViews.map(v=>views.indexOf(v)),views.indexOf(eastViews[0]),
   views.indexOf(townViews[0]),views.indexOf(stationViews[0]),views.indexOf(lowerViews[1])];
 export const areas={
-  valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer]},
+  valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer,...airIds]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
@@ -191,9 +198,13 @@ export function nearest(point) {
   }
   return best;
 }
-const region=i=>districtViews.includes(views[i])?'regional':views[i]?.z<-10000?'Drohobycz':outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
+const airNames=['Aerial','Z lotu ptaka','Luftansicht'];
+const localAir=labels=>labels[({pl:1,de:2})[document.documentElement.lang]??0];
+const aerialQuery=q=>airNames.some(name=>normalise(name)===normalise(q));
+const region=i=>views[i]?.aerial?'aerial':districtViews.includes(views[i])?'regional':views[i]?.z<-10000?'Drohobycz':eastViews.includes(views[i])?'regional':lowerViews.includes(views[i])?'lower valley':outer.includes(i)?(edgeViews.includes(views[i])?'village':'upper valley'):i===4?'estate':areas.village.ids.includes(i)?'village':areas.palace.ids.includes(i)?'palace':'park';
 const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|29|cart road|droga kolowa|fahrweg|b–b′)$/.test(normalise(q));
 export function matches(query) {
+  if(aerialQuery(query)) return airIds.slice();
   if(onPlate(query)) return areas.xxix.ids;
   const q=normalise(query),exact=[],partial=[];
   views.forEach((view,i)=>{
@@ -619,7 +630,8 @@ export function travelSpan(camera,survey,building,room='') {
     if(/passage|corridor|hall|stair|gallery/i.test(room)) return 24;
     return 16;
   }
-  if(survey) return 1150;
+  // Stay centred below wideSpan, even at the highest survey altitude.
+  if(survey) return Number.isFinite(camera.agl)?Math.round(3.7*Math.max(75,Math.min(1000,camera.agl))):1150;
   if(camera.boat) return 360+115*fall(0,4,Math.abs(camera.boat.speed||0));
   const {x,z}=camera;
   if(!camera.mounted && !camera.inPalace && !camera.service) {
@@ -1532,6 +1544,14 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   const panel=mini.querySelector('canvas'), sheet=$('.sheet canvas');
   const search=$('#search'), list=$('#places'), labels=$('#labels');
   const levels=$('#map-levels');
+  const airFilter=document.createElement('button');
+  airFilter.id='air-filter';
+  airFilter.setAttribute('aria-controls','places');
+  search.parentElement.append(airFilter);
+  airFilter.onclick=()=>{
+    search.value=aerialQuery(search.value)?'':localAir(airNames);
+    searchPlaces();
+  };
   const heading=$('#map-area'),miniArea=$('#mini-area');
   const cache={image:document.createElement('canvas')};
   let viewport,ids=[],previous='',focus=-1,mapOnly=false,lastSurvey=false;
@@ -1705,6 +1725,23 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   status.onclick=()=>open('here');
   const prepare=planner(card,camera,()=>plan.close());
   let selected=-1,prior,preferred,customTarget;
+  const surveyHere=document.createElement('button');
+  surveyHere.id='survey-here';
+  $('#travel-to').after(surveyHere);
+  function airText() {
+    airFilter.textContent=localAir(airNames);
+    surveyHere.textContent=localAir(['Survey here','Zobacz z góry','Von oben ansehen']);
+  }
+  airText();
+  surveyHere.onclick=()=>{
+    if(selected<0 || surveyHere.hidden || mapOnly) return;
+    const target=destinations[selected]??customTarget;
+    const [x,z]=positions[selected]??[target.x,target.z];
+    notify('endjourney');
+    end();
+    plan.close();
+    document.dispatchEvent(new CustomEvent('surveyhere',{detail:{x,z}}));
+  };
   const notify=name=>document.dispatchEvent(new Event(name));
   document.addEventListener('routestart',({detail})=>start(detail.target,detail.auto));
   document.addEventListener('routeclear',end);
@@ -1757,8 +1794,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     plan.classList.add('chosen');
     card.hidden=false;
     card.querySelector('strong').textContent=nameOf(v);
-    card.querySelector('small').textContent=v.floor?t(v.floor):i===destinations.length?'':t(region(i).replace(/^./,c=>c.toUpperCase()));
-    const first=prepare(v,preferred,lastSurvey,i===destinations.length,i===3);
+    card.querySelector('small').textContent=v.aerial?localAir(airNames):v.floor?t(v.floor):i===destinations.length?'':t(region(i).replace(/^./,c=>c.toUpperCase()));
+    // Unmarked terrain need not be walkable. Offer only the flight action.
+    card.classList.toggle('air-point',!!v.airPoint);
+    surveyHere.hidden=!!v.y || !districtInside(...(positions[i]??[v.x,v.z]));
+    const first=v.airPoint?surveyHere:prepare(v,preferred,lastSurvey,i===destinations.length,i===3);
     preview=null;
     if(v.inPalace && (!camera.inPalace || palaceLevel(camera.palaceRise)!==v.level)) {
       const view={...v,isFloorPreview:true};
@@ -1825,6 +1865,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
         t('Select a place to preview it.');
     }
     const q=search.value.trim();
+    airFilter.setAttribute('aria-pressed',String(aerialQuery(q)));
     const floorView=building?.preview||camera;
     const roomLevel=localFloor && floorView.inPalace?palaceLevel(floorView.palaceRise):null;
     if(!q && selected<0 && roomLevel!=null && directoryKey==='rooms'+roomLevel) return;
@@ -1889,7 +1930,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       fit({...building,width:building.width+24,height:building.height+24});
     } else {
       // The expanded local map is independent of riding speed and inset zoom.
-      fit({x:camera.x,z:camera.z,width:220,height:220},'here');
+      const span=lastSurvey?travelSpan(camera,true):220;
+      fit({x:camera.x,z:camera.z,width:span,height:span},'here');
     }
     directoryKey='';
     paint();
@@ -2143,6 +2185,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
         return key===v.number+' · '+v.label && distance(v,{x,z})<12;
       });
       if(i!=null) choose(i);
+    } else if(!mapOnly && !localPlan(building,sheet.clientWidth,sheet.clientHeight)) {
+      const point=surveyPoint(viewport,e.offsetX-sheet.clientWidth/2,e.offsetY-sheet.clientHeight/2);
+      if(!point) return;
+      customTarget={...point,label:areaTitle(point,480),airPoint:true};
+      choose(destinations.length);
     }
   };
   surface.onlostpointercapture=surface.onpointercancel=e=>pointers.delete(e.pointerId);
@@ -2160,6 +2207,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       savedView??={...viewport,plate:false};
       results=matches(q);
       if(onPlate(q)) fit(areas.xxix);
+      else if(aerialQuery(q)) {
+        // Leave the station and town pins clear of the mobile zoom controls.
+        const gutter=Math.min(70,sheet.clientWidth*.24);
+        fit({...areas.valley,z:areas.valley.z-gutter*areas.valley.width/(2*sheet.clientWidth)});
+      }
       else if(results.length) {
         const xs=results.map(i=>positions[i]?.[0]??destinations[i].x),zs=results.map(i=>positions[i]?.[1]??destinations[i].z);
         const top=Math.min(...xs),bottom=Math.max(...xs),left=Math.max(...zs),right=Math.min(...zs);
@@ -2219,6 +2271,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   document.fonts.ready.then(()=>{previous='';cache.scale=null;paint();});
   const mapOnlyNote='Map only. The 3D walk requires WebGL 2.';
   document.addEventListener('sarnowlanguage',()=>{
+    airText();
     directoryKey=previous='';
     if(plan.open) {
       floors?.levels.forEach(({label},i)=>labelFloor(options.children[i],label));
@@ -2245,10 +2298,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       cache.scale=null;
       paint();
     }
-    if(plan.open || document.body.classList.contains('hide')) return;
+    if(lastSurvey!==survey) {previous='';cache.span=undefined;}
     lastSurvey=survey;
+    if(plan.open || document.body.classList.contains('hide')) return;
     const {mapSize,mapOrientation='auto'}=document.body.dataset;
-    const key=[marketMask,mapSize,mapOrientation,camera.mapRevision,camera.inCastle,camera.castleLevel,camera.railRise,camera.carriage?.target,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
+    const key=[marketMask,mapSize,mapOrientation,camera.mapRevision,camera.inCastle,camera.castleLevel,camera.railRise,camera.carriage?.target,camera.mounted,camera.pace,camera.boat?.speed,camera.x,camera.z,camera.yaw,survey,survey?camera.agl:null,camera.service,camera.serviceRise,camera.inSee,camera.seeLevel,camera.inPalace,camera.inChurch,camera.palaceRise,camera.gallery,camera.belfry,camera.loft,!!camera.stair,camera.wayside?.id,mooring(camera.boats?.[0]),mooring(camera.boats?.[1])].join(',');
     if(key===previous) return;
     previous=key;
     const i=current();
@@ -2258,15 +2312,16 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       wasInPalace=camera.inPalace;
       lastInterior=building;
     }
-    const find=camera.wayside,range=find?distance(camera,find):Infinity;
+    const find=survey?null:camera.wayside,range=find?distance(camera,find):Infinity;
     const span=miniSpan();
     const rangeName=!survey && !building && !camera.mounted && serviceRange(camera)?.label;
-    const title=find && span<wideSpan?(range<=readAt?t(find.title):'✦ '+Math.ceil(range)+' m'):placeName(building||rangeName||areaTitle(camera,span,i));
+    const location=survey?areaTitle(camera,480,i):null;
+    const title=location?placeName(location):find && span<wideSpan?(range<=readAt?t(find.title):'✦ '+Math.ceil(range)+' m'):placeName(building||rangeName||areaTitle(camera,span,i));
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label',t('Open map')+' · '+title);
     }
-    const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inCastle || camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?camera.label:camera.boat?'Great Lake':rangeName?rangeName:
+    const name=placeName(range<=readAt?find.title:camera.service?serviceRoom(camera):camera.inSee?seeRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inCastle || camera.inChurch || (!survey && glassRoom(camera.x,camera.z))?building:survey?location:camera.boat?'Great Lake':rangeName?rangeName:
       Math.abs(camera.x)<3.18 && camera.z<=court.z && camera.z>court.z-courtFoot?'Court entrance':
       camera.x> -85 && camera.x< -60 && camera.z> -19 && camera.z<12?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':

@@ -1,0 +1,29 @@
+#flight-controls {
+  display:flex; gap:2px; align-items:center; padding:3px; margin-bottom:8px;
+  font-weight:600; font-size:14px; font-variant-numeric:tabular-nums;
+  background:var(--glass); color:var(--ink); border:1px solid var(--rim); border-radius:28px;
+  box-shadow:0 3px 14px #13241f26; pointer-events:auto;
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+}
+#flight-controls button { min-width:44px; height:44px; padding:0 10px; border-radius:22px }
+#flight-controls button:nth-child(-n+3) { touch-action:none; font-size:21px }
+#flight-controls span { min-width:52px; text-align:center }
+#flight-controls button:nth-child(4) { min-width:78px; color:var(--teal); background:var(--mint) }
+#flight-controls button:hover { background:var(--over) }
+#flight-controls button:active { background:var(--accent); color:var(--on-accent) }
+#flight-controls:not([hidden]) ~ #hint,.hide #flight-controls,.browse #flight-controls { display:none }
+@media (orientation:portrait), (max-width:479px) {
+  body:has(#pads:not([hidden])) #flight-controls {
+    position:fixed; bottom:calc(var(--dock, var(--bottom) + 108px) + var(--cross,120px) + 32px);
+  }
+}
+@media (max-width:600px), (max-height:420px) {
+  #flight-controls { font-size:13px; gap:0 }
+  #flight-controls button { padding:0 7px }
+  #flight-controls button:nth-child(4) { min-width:68px }
+}
+#flight-controls { position:relative }
+#flight-controls [role=status] {
+  position:absolute; bottom:calc(100% + 8px); left:0; right:0; border-radius:14px;
+  background:var(--surface); color:var(--ink); padding:8px; font-weight:500;
+}

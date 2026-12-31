@@ -1,3 +1,4 @@
+import {addProspects} from "./prospects.js";
 import {demesne,boundaryBlocked} from './demesne.js';
 import {bankDepth} from './demesneBank.js';
 import {yardBlocked} from './districtYards.js';
@@ -493,3 +494,4 @@ export const views=[
 ];
 
 surveyDistrict(terrain,districtBuildings);
+addProspects(views,terrain);

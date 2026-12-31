@@ -1,0 +1,14 @@
+#plan #air-filter {
+  flex:none;
+  min-height:34px;
+  padding:0 7px;
+  border-radius:8px;
+  color:var(--teal);
+  font-size:12px;
+  font-weight:600;
+}
+#plan #air-filter[aria-pressed=true] { background:var(--teal); color:var(--on-accent) }
+#plan #air-filter:focus-visible { outline:2px solid var(--teal) }
+#plan #destination-card #survey-here { --symbol:var(--trip-centre); grid-column:1/-1; color:var(--teal) }
+#plan #destination-card.air-point :is(.plan-modes,.plan-nav,output,#travel-to,#begin-journey) { display:none }
+#plan #destination-card.air-point #survey-here { background:var(--teal); color:var(--on-accent) }
