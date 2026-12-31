@@ -2,6 +2,7 @@
 // and the district of Drohobycz. The reported land uses guide the balance
 // of crops, hay and pasture. Lots, orchard rows and wayside objects are
 // interpretations, not individual parcels taken from a cadastral survey.
+import {register as nearby} from './exteriorDetail.js';
 import {districtRoutes,districtSites} from './districtPlan.js';
 import {districtClearance,districtInside,villageNear} from './districtLand.js';
 import {roadX,riverX} from './regionPlan.js';
@@ -176,6 +177,69 @@ strips(5,4,282,291,.14);
 strips(5,290,515,203,.25);
 strips(6,39,160,132,.32);
 
+// The Sarnów lane lies inside the upper-valley parcel mask. Keep its
+// surveyed strips and their furrow directions. A small orchard occupies
+// the grass wedge after the first bend, with a missing tree in the row.
+const laneFruit=[[-760,-369],[-766,-375],[-778,-387],[-784,-393],
+  [-767,-364],[-773,-370],[-779,-376],[-785,-382],[-791,-388]];
+for(const [x,z] of laneFruit){
+  districtFruit.push([x,z]);
+  obstacle(x,z,.16);
+}
+
+// Mown ground above the bridge, then the open rise at the Upper Wood
+// turn. Only the permanent stacks and drying frames impede passage.
+const stacks=[[-845,-449,1.72],[-851,-454,1.39],[-1220,-1051,1.92]];
+const racks=[[-920,-609,.38],[-927,-617,.59],[-934,-629,.18],
+  [-1040,-775,.95],[-1046,-780,1.23]];
+for(const [x,z,r] of stacks)obstacle(x,z,r);
+for(const [x,z] of racks)obstacle(x,z,.84);
+// Reuse the local grain and hay windows. The cereal strip's long axis
+// runs at right angles to its .12 cross-slope.
+work.push([[-970,-780],[-957,-888],'grain'],[[-961,-773],[-950,-865],'grain'],
+  [[-1082,-835],[-1126,-870],'meadow']);
+
+function laneHarvest(terrain){
+  for(const [x,z,r] of stacks){
+    const y=terrain(x,z),h=2.1*r;
+    surface(69);
+    ring(x,y-.58,z,.89*r,.58+.45*h,r,0x89703f,8,.93,false);
+    ring(x,y+.45*h,z,r,.31*h,.78*r,0xa8894c,8,.93,false);
+    ring(x,y+.76*h,z,.78*r,.24*h,.09,0xbf9f5d,8,.93);
+    surface(25);
+    box(x,y+h-.24,z,.12,.66,.11,0x66432c);
+    nearby([x,y+h*.55,z],3,()=>{
+      surface(69);
+      const rng=randomStream(-x);
+      for(let j=0;j<42;j++){
+        const a=j*2.4,t=.45+.26*rng(),d=r*(1-.71*(t-.45));
+        const p=(b,v,s)=>[x+(d+s)*Math.cos(b),y+t*h+v,z+.93*(d+s)*Math.sin(b)];
+        quad(p(a,0,.02),p(a+.088,0,.025),p(a+.071,-.39,.21),p(a,-.26,.16),
+          tint(0xaf9153,.78+.44*rng()));
+      }
+    });
+  }
+  for(const [x,z,a] of racks){
+    const y=terrain(x,z);
+    surface(25);
+    // Three splayed poles, lashed together above the top rail. Each
+    // foot follows the slope independently.
+    for(let j=0;j<3;j++){
+      const b=a+j*Math.PI*2/3,u=Math.cos(b),v=Math.sin(b);
+      const foot=terrain(x+u*.88,z+v*.88)-.34;
+      for(const [m,n] of [[.057,0],[0,.057]]){
+        const p=(r,h,s)=>[x+u*r+s*m,h,z+v*r+s*n];
+        quad(p(.99,foot,-1),p(.99,foot,1),p(-.13,y+2.54,1),p(-.13,y+2.54,-1),0x735336);
+      }
+      box(x+.31*u,y+.64,z+.31*v,1.29,.081,.076,0x927552,b+Math.PI/2);
+    }
+    ring(x,y+2.16,z,.12,.095,.12,0x927650,5);
+    surface(drying);
+    ring(x,y+.46,z,1.21,1.29,.63,0x978848,7,1,false);
+    ring(x,y+1.75,z,.63,.5,.16,0xbaa85d,7);
+  }
+}
+
 // Roadside witness stones, occasional plank crosses and stiles at the
 // ends of the strips. Their bases follow the local slope individually.
 function post(x,z,angle,f,terrain){
@@ -251,9 +315,11 @@ function headlands(terrain){
 }
 
 export function buildDistrictFields(terrain){
+  laneHarvest(terrain);
   headlands(terrain);
-  const rng=randomStream(18850821);
-  for(const [x,z] of districtFruit){
+  const harvestRng=randomStream(18850821),fruitRng=randomStream(18850929);
+  for(const [i,[x,z]] of districtFruit.entries()){
+    const rng=i<districtFruit.length-laneFruit.length?harvestRng:fruitRng;
     const y=terrain(x,z),h=4.1+2.4*rng(),r=h*(.32+.12*rng()),phase=rng()*3;
     treeWind(rng()<.68?'apple':'pear',y,h,()=>{
       surface(39);
@@ -269,6 +335,7 @@ export function buildDistrictFields(terrain){
   for(const [x,z,angle,f] of markers)post(x,z,angle,f,terrain);
   // Use the established harvest windows, including the second hay cut.
   // A bound sheaf has a narrow waist, the haycocks spread at the foot.
+  const rng=harvestRng;
   for(const [a,b,kind] of work){
     const hay=kind==='meadow';
     surface(hay?drying:sheaves);

@@ -1,3 +1,5 @@
+import {northVerge} from './northVerge.js';
+import {northLane} from './northLane.js';
 import {buildPondBanks} from './pondBanks.js';
 import {pondMargin} from './ponds.js';
 import {demesne} from './demesne.js';
@@ -271,6 +273,8 @@ function meadow() {
   buildDistrictFields(terrain);
   buildDistrictVillages(null,terrain);
   buildDistrictYards(terrain);
+  northLane(terrain);
+  northVerge(terrain);
   // Seat low plants on the rendered triangles. A separate terrain()
   // sample can miss the coarse, sloping shore by several decimetres.
   function upper(v) {

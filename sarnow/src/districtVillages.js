@@ -119,6 +119,35 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
     }
   }
   if(church)precinct(...church,style);
+  if(slug==='niedzwiedza'&&church){
+    // Keep the street and the church green intact. Give a few holdings
+    // a return wing at the back, with its door facing the house. Record
+    // the same footprint for the foundations, map and walking mesh.
+    let count=0;
+    for(const [a,b,w,d,type,f] of lots){
+      if(type!=='house'||count===6)continue;
+      let nearest=Infinity,front;
+      for(const [u,v,dx,dz,len] of roads){
+        const t=Math.max(0,Math.min(1,((a-u)*dx+(b-v)*dz)/len));
+        const X=u+t*dx-a,Z=v+t*dz-b,r=X*X+Z*Z;
+        if(r<nearest){nearest=r;front=[X,Z];}
+      }
+      const grain=count%2===0;
+      const rearX=Math.abs(front[0])>Math.abs(front[1]);
+      for(const alongX of [rearX,!rearX]){
+        const depth=grain?3.65:4.3,length=grain?5.1:7.2;
+        const side=front[alongX?0:1]>0?1:-1;
+        const offset=side*((alongX?w:d)/2+6.2+depth/2);
+        const p=a-(alongX?offset:(f-.5)*w),q=b-(alongX?(f-.5)*d:offset);
+        const W=alongX?depth:length,D=alongX?length:depth;
+        if(Math.hypot(p-x,q-z)>169||Math.hypot(p-church[0],q-church[1])<24||
+          !free(p,q,W+2,D+2))continue;
+        append(p,q,W,D,grain?'granary':'byre',side);
+        count++;
+        break;
+      }
+    }
+  }
   const extra={nahujowice:[-120,-130,5],jasienica:[163,-40,6],bronica:[-135,63,7]}[slug];
   if(extra){
     const [dx,dz,form]=extra,w=form===5?6.8:7.4,d=form===5?13:15;
@@ -235,6 +264,30 @@ function church(x,y,z,w,d,form,foot){
   for(const s of signs){
     box(x+s*1.1,y+.25,west+.11,.15,2.29,.23,wood);
     for(const t of [.63,2])box(x+s*.71,y+t,west+.15,.67,.082,.06,iron);
+  }
+  if(form===0){
+    // A little projecting, bracketed lintel under the shingle skirt
+    // and a framed devotional panel high on the west wall.
+    box(x,y+2.45,west+.24,2.64,.16,.54,oak);
+    for(const s of signs){
+      box(x+s*1.09,y+2.25,west+.28,.21,.21,.45,wood);
+      box(x+s*1.09,y+2.14,west+.18,.19,.12,.32,oak);
+    }
+    box(x,y+3.19,west+.05,1.06,1.29,.13,oak);
+    box(x,y+3.28,west+.13,.9,1.12,.06,0x42505b);
+    box(x,y+3.36,west+.17,.77,.96,.042,0x873e2c);
+    for(const [u,v,w,h] of [[0,3.46,.053,.75],[0,3.94,.47,.056],[0,4.08,.25,.042]])
+      box(x+u,y+v,west+.2,w,h,.039,0xd9b361);
+    hip(x,y+4.48,west+.14,1.43,.64,.24,.12,.52,shingles);
+    for(const s of signs){
+      const X=x+s*w/2;
+      // Ventilation gaps beneath the eaves of the high nave.
+      for(let i=-3;i<=3;i++){
+        const t=Z=>[X+s*.023,y+5.11,Z],b=Z=>[X+s*.023,y+5.46,Z];
+        const a=z+i*.92;
+        quad(t(a-.08),t(a+.08),b(a+.08),b(a-.08),0x392e23);
+      }
+    }
   }
   // Narrow planking behind the iron straps. The lower St Nicholas at
   // Nahujowice gets fuller forged fittings, without identifying a maker.
@@ -359,6 +412,28 @@ function dwelling(x,y,z,w,d,barn,f,roof,foot,style,forge){
         quad(p(u,.43,r),p(v,b-.1,r),p(v,b+.09,r),p(u,.62,r),oak);
       }
     }
+    if(style===0){
+      // Vary the street elevations. Notched ends of the tie beams
+      // stand proud of the limewash, just below the projecting thatch.
+      for(const q of signs){
+        const u=q*(L/2-.21);
+        panel(u,h-.37,.27,.19,.123,wood);
+        panel(u,h-.25,.34,.12,.17,oak);
+      }
+      if(!barn){
+        panel(0,.31,.07,b,.093,oak);
+        panel(.38,1.22,.14,.23,.1,iron);
+        panel(.32,1.31,.19,.041,.112,0xb49b6c);
+        if(f>.54){
+          const t=B/2+.03;
+          quad(p(-.95,2.55,t),p(.95,2.55,t),p(1,2.4,t+.47),p(-1,2.4,t+.47),shingles);
+          for(const q of signs){
+            const u=q*.75;
+            quad(p(u,2.17,t),p(u,2.26,t),p(u,2.47,t+.39),p(u,2.39,t+.39),oak);
+          }
+        }
+      }
+    }
     if(barn){
       // Through ventilation over hay bays. The smithy has a hooded
       // smoke vent on the hearth side in place of the narrow slots.
@@ -407,6 +482,42 @@ function dwelling(x,y,z,w,d,barn,f,roof,foot,style,forge){
   }
 }
 
+// At Niedźwiedza the granaries rest on short stone piers. The lower,
+// longer cattle houses have a limewashed base and paired air slots.
+function farmWing(x,y,z,w,d,grain,side,foot){
+  const across=d>w,L=Math.max(w,d),B=Math.min(w,d);
+  const h=grain?2.9:2.42,base=grain?.58:.21;
+  const point=(u,k,r)=>across?[x+side*r,y+k,z+u]:[x+u,y+k,z+side*r];
+  const panel=(u,k,l,H,r,c)=>{
+    const a=u-l/2,b=u+l/2,t=B/2+r;
+    quad(point(a,k,t),point(b,k,t),point(b,k+H,t),point(a,k+H,t),c);
+  };
+  surface(16);
+  if(grain){
+    for(const i of signs)for(const j of signs)
+      box(x+i*(w/2-.38),foot,z+j*(d/2-.38),.56,y+base-foot,.57,stone);
+  }else box(x,foot,z,w,y+base-foot,d,0xb0a583);
+  surface(25);
+  box(x,y+base,z,w,h-base,d,grain?0x886343:0x67503a);
+  box(x,y+base-.06,z,w+.18,.19,d+.18,oak);
+  const cap=grain?shingles:0x8c724e;
+  hip(x,y+h,z,w+1.37,d+1.37,grain?1.62:2.03,across?.17:L-1.6,across?L-1.6:.17,cap);
+  const door=grain?0:-1.42,width=grain?1.16:1.7;
+  for(let i=1;i<9;i++)panel(0,base+.23*i,L,.028,.012,oak);
+  panel(door,base,width+.23,1.93,.036,0x372a21);
+  panel(door,base,width,1.8,.057,grain?0xa07b50:0x846343);
+  for(let i=-2;i<=2;i++)panel(door+i*width/6,base,.023,1.8,.073,oak);
+  for(const k of [.27,1.55])panel(door-width*.29,base+k,width*.39,.064,.09,iron);
+  for(const t of signs){
+    panel(grain?t*1.51:1.32+t*.74,grain?2.06:1.53,.92,grain?.16:.36,.031,0x342c23);
+    if(grain)panel(t*1.51,2.23,1.03,.095,.059,oak);
+  }
+  if(grain)for(let i=0;i<2;i++){
+    const [a,b,c]=point(0,-.29,B/2+.1+i*.195);
+    box(a,b,c,across?.21:1.41,.69-i*.2,across?1.41:.21,0x765239);
+  }
+}
+
 export function buildDistrictVillages(_m,height){
   for(const {lots,trees,stooks,style,roof,yard} of villages){
     // The Franko homestead account records a working forge. Interpret
@@ -424,6 +535,7 @@ export function buildDistrictVillages(_m,height){
         foot=Math.min(foot,h-.95);
       }
       if(kind==='church'||kind==='chapel')church(x,y,z,w,d,kind==='chapel'?f:style,foot);
+      else if(kind==='granary'||kind==='byre')farmWing(x,y,z,w,d,kind==='granary',f,foot);
       else if(kind==='belfry')belfry(x,y,z,w,f,foot);
       else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot,style,lot===smithy);
     }

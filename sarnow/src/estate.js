@@ -1,3 +1,4 @@
+import {northVergeBlocked} from './northVerge.js';
 import {addProspects} from "./prospects.js";
 import {pondWater,pondBed} from './ponds.js';
 import {demesne,boundaryBlocked} from './demesne.js';
@@ -363,7 +364,7 @@ export function wadeDepth(x,z) {
 
 export function canStand(x,z,mounted=false) {
   if(crossingAt(x,z))return true;
-  if(districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
+  if(northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
   if(!mounted && (churchOutside(x,z)||serviceExteriorStep(x,z))) return true;
   if(Math.abs(x-CASTLE.x)<35 && Math.abs(z-CASTLE.z)<35) {
     if(blockedRuin(x,z,mounted)) return false;
