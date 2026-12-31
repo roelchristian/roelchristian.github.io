@@ -775,7 +775,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const params=new URLSearchParams(location.search);
   const entry=params.get('view');
   riding=params.has('ride');
-  const destinations={observatory:'Castle Hill',zamczysko:'Castle Hill',telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre','west-front':'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
+  const destinations={castle:'Belweder',observatory:'Belweder',zamczysko:'Belweder',telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre','west-front':'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
   destinations.gazebo=destinations['summer-house']='Summer-house';
   destinations.grotto='Marian grotto';
   destinations['ice-house']='Ice-house';
@@ -880,6 +880,10 @@ async function openTour(recovery,webgl,progress,recover) {
     passDoor(hatch);
   }
   if(entry==='chapel-interior' || entry==='sacristy') passDoor(chapelDoors[Number(entry==='sacristy')]);
+  if(entry==='castle' || entry==='zamczysko') {
+    const x=CASTLE.x+13,z=CASTLE.z-9;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-13,-9),pitch:.34});
+  }
   if(entry==='observatory') {
     Object.assign(camera,{x:CASTLE.x-1.38,z:CASTLE.z-.36,y:CASTLE.y+12+eyeHeight(false),
       inCastle:true,castleLevel:3,yaw:1.82,pitch:-.12});

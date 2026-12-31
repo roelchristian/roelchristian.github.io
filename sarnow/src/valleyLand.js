@@ -1,3 +1,4 @@
+import {castleClearing} from './castlePlan.js';
 import {standGrowth} from './woodland.js';
 import {register} from './exteriorDetail.js';
 import {grassWind} from './herbs.js';
@@ -201,6 +202,7 @@ export function buildValleyLand() {
   function plant(x,z,h,wood,waterside=false) {
     if(!clear(x,z)) return;
     if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
+    if(castleClearing(x,z)) return;
     const fir=(wood===0 || wood===5 || wood===6) && rng()<.61;
     const choice=rng(),shape=rng();
     // Preserve the old spacing, even when replacing a fir by the brook.

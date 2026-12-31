@@ -34,13 +34,13 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=court-limestone-01">
-  <link rel="stylesheet" href="./settings.css?v=court-limestone-01">
-  <link rel="stylesheet" href="./mobile.css?v=court-limestone-01">
-  <link rel="stylesheet" href="./journey.css?v=court-limestone-01">
-  <link rel="stylesheet" href="./planner.css?v=court-limestone-01">
-  <link rel="stylesheet" href="./coach.css?v=court-limestone-01">
-  <link rel="stylesheet" href="./travel-controls.css?v=court-limestone-01">
+  <link rel="stylesheet" href="./style.css?v=belweder-1805">
+  <link rel="stylesheet" href="./settings.css?v=belweder-1805">
+  <link rel="stylesheet" href="./mobile.css?v=belweder-1805">
+  <link rel="stylesheet" href="./journey.css?v=belweder-1805">
+  <link rel="stylesheet" href="./planner.css?v=belweder-1805">
+  <link rel="stylesheet" href="./coach.css?v=belweder-1805">
+  <link rel="stylesheet" href="./travel-controls.css?v=belweder-1805">
   <style>
     #status {
       --gules:#ae1932; --silver:#b4b0a8; --level:100%;
@@ -359,7 +359,7 @@
       <dt>Enter a building</dt><dd>E when prompted</dd>
       <dt>Leave a building</dt><dd>X when prompted</dd>
       <dt>Look around</dt><dd>Drag or ← →</dd>
-      <dt>Castle Hill</dt><dd>The Count converted the surviving tower of the old Ruthenian stronghold into an observatory in 1805. Face the stairs and take the left flight up or the right flight down. At the telescope, tap Use telescope or press E. Choose the Moon or a star to track it.</dd>
+      <dt>Belweder</dt><dd>The Count converted the surviving tower of the old Ruthenian stronghold into an observatory in 1805. Face the stairs and take the left flight up or the right flight down. At the telescope, tap Use telescope or press E. Choose the Moon or a star to track it.</dd>
       <dt>Belweder telescope</dt><dd>E to use · 4 to follow birds or change flock · 5 for the Carpathians · Drag or arrows to pan · + / − to zoom · X to leave</dd>
       <dt>Discoveries journal</dt><dd>J</dd>
       <dt>Map</dt><dd>M</dd>
@@ -456,7 +456,7 @@
 
     async function openEstate() {
       const style=new URL(document.querySelector('link[rel=stylesheet]').href);
-      const release=style.searchParams.get('v')+'-bridge-verge2';
+      const release=style.searchParams.get('v');
       const stamp=Number(address.searchParams.get('retry'));
       const version='?v='+encodeURIComponent(stamp ? release+'-'+stamp : release);
       try {

@@ -1,4 +1,4 @@
-import {CASTLE,castlePath,castleStand,ruinWalls} from './castlePlan.js';
+import {CASTLE,castlePath,ruinWalls} from './castlePlan.js';
 import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
 import {carriagePoint} from './carriage.js';
@@ -19,7 +19,7 @@ import {BELWEDER} from './hillPlan.js';
 import {parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
 import {throughWalks} from './parkroads.js';
-import {hillViews,hillRoads} from './hillWalk.js';
+import {hillViews,hillRoads,summitTurn} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
 import {seeRoom} from './seeAccess.js';
@@ -79,7 +79,7 @@ const colours=()=>nightMap?palettes.dark:palettes[document.documentElement.datas
 
 // Legacy links are starting extents on one map. The IDs also supply search aliases.
 const belvedere=views.findIndex(v=>v.label==='Island Belvedere');
-const outer=[views.find(v=>v.slug==='castle'),...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews].map(v=>views.indexOf(v));
+const outer=[...edgeViews,...outViews,...landViews,woodView,...hillViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews].map(v=>views.indexOf(v));
 export const areas={
   valley:{x:(southLimit-valleyLimit)/2,z:(valleyLimit-eastLimit)/2,width:valleyLimit+eastLimit+200,height:southLimit+valleyLimit+200,ids:[0,3,21,...outer]},
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
@@ -946,11 +946,19 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     }
     ctx.restore();
   }
+  if(scale>.34 && here(BELWEDER.x,BELWEDER.z,18)) {
+    const [x,z,a,b,angle]=summitTurn;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(...point(x,z),a*scale,b*scale,angle+Math.PI/2,0,Math.PI*2);
+    ctx.fillStyle=gravel;
+    ctx.fill();
+    ctx.restore();
+  }
   drawRoads(ctx,centre,scale);
   if(scale>.085 && here(CASTLE.x,CASTLE.z,50)) {
     const {x,z}=CASTLE;
     if(scale>.34) {
-      ellipse(...castleStand,7.9,6.7,gravel,gravel);
       for(const [a,b,u,v,d] of ruinWalls) line([[x+a,z+b],[x+u,z+v]],stone,Math.max(.9,d*scale));
       ellipse(x+1.2,z+11.5,1.25,1.25,water,wall);
       rect(x-18.7,z+5,7,4,stone);

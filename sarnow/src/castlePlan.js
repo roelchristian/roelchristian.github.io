@@ -1,6 +1,9 @@
-// Local origin is the mediaeval keep. The enceinte runs diagonally along
-// the ridge, clear of the old southern road on its eastern flank.
-export const CASTLE={x:1820,z:980,y:88};
+import {BELWEDER,bridleway} from './hillPlan.js';
+
+// The keep stands behind the western end of the Belweder terrace.
+// Both telescopes share one summit and the same turning place.
+export const CASTLE={x:BELWEDER.x+14,z:BELWEDER.z+14,y:BELWEDER.y};
+const {x:X,z:Z}=CASTLE;
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 function bends(line) {
   for(let k=0;k<2;k++) {
@@ -14,43 +17,38 @@ function bends(line) {
   }
   return line;
 }
-export const castleStand=[1845,1008];
-export const castleRide=bends([[1910,1040],[1911,1053],[1905,1064],[1891,1063],
-  [1880,1051],[1873,1036],
-  [1861,1020],[1855,1012],castleStand]);
-export const castlePath=bends([castleRide.at(-1),[1839,1002],[1835,997],
-  [1833,991],[1830,986],[1829,980],[1826,980]]);
-export const castleRoads=[[castleRide,3.5],[castlePath,1.6]];
+export const castlePath=bends([bridleway.at(-1),[X-5,Z-13],[X+2,Z-10],
+  [X+8,Z-8],[X+10,Z-3],[X+8,Z],[X+5,Z]]);
 export function castleClearing(x,z) {
-  const a=x-CASTLE.x,b=z-CASTLE.z;
-  if(a>44 || b>55 || a< -186 || b< -134) return false;
-  // Two narrow prospects, towards the palace and towards the Belweder.
-  return ((a+6)/40)**2+((b-6)/40)**2<1 ||
-    (a<0 && (Math.abs(b-.54*a)<8-.07*a || Math.abs(b-1.21*a)<9-.07*a)) ||
-    (a-25)**2+(b-28)**2<115;
+  const a=x-X,b=z-Z;
+  return a> -29 && a<23 && b> -15 && b<29 &&
+    (a>-10 || b>1) && (a<13 || b> -6);
 }
 export function castleRelief(x,z,h) {
-  const a=x-CASTLE.x,b=z-CASTLE.z;
-  if(Math.abs(a)>60 || Math.abs(b)>60) return h;
-  const u=(a+b)*Math.SQRT1_2,v=(b-a)*Math.SQRT1_2;
-  const r=Math.hypot(u/32,(v-9)/22);
-  const shelf=ease((1.51-r)/.73)*ease((v+13)/5);
-  const crown=CASTLE.y-ease((r-.48)/.58)*(.46+.09*Math.sin(v*.62)+.08*Math.cos(u*.48));
-  h+=(crown-h)*shelf;
-  // Slightly raised parapet, steeper north scarp and silted cross-ditch.
-  h+=.42*ease((v+10)/7)*ease((Math.abs(v-2)+Math.max(0,20-u)-2)/4)*ease(1-Math.abs(r-.97)/.16);
-  h-=1.42*ease((v+13)/8)*ease((-u-8)/14)*ease(1-Math.abs(r-1.18)/.33);
-  const g=u-30+.015*(v-5)**2;
-  h-=1.22*ease(1-Math.abs(g)/5)*ease((v+9)/8)*ease((28-v)/10)*ease((Math.abs(v-2)-2.5)/4);
-  // Short earthen ramp into the exposed barrel vault, open to the south.
-  h-=1.55*ease((a+20)/2)*ease((-a-5)/9)*ease((3.3-Math.abs(b-7))/1.7);
-  const apron=ease((Math.hypot(a,b)-8.25)/5.5);
-  return CASTLE.y+(h-CASTLE.y)*apron;
+  const a=x-X,b=z-Z;
+  if(Math.abs(a)>46 || b< -15 || b>48) return h;
+  // Protect the original bridleway, the downhill parapet and its sightlines.
+  const back=ease((b+15)/7)*ease((a+18)/10)*ease((Math.hypot(x-BELWEDER.x,z-BELWEDER.z)-7)/4);
+  const shelf=Math.max(back,ease((b+5)/12)*ease((a+36)/14));
+  const r=Math.hypot((a+4)/27,(b-6)/23);
+  const crown=CASTLE.y-ease((r-.46)/.62)*(.61+.12*Math.cos(a*.42));
+  h+=(crown-h)*ease((1.68-r)/.83)*shelf;
+  h+=.33*shelf*ease(1-Math.abs(r-.94)/.15);
+  h-=1.22*shelf*ease(1-Math.abs(r-1.16)/.21);
+  // The short branch crosses a level saddle before turning into the doorway.
+  const apron=Math.max(ease((13-Math.hypot(a,b))/5),
+    ease((a+12)/5)*ease((17-a)/5)*ease((-b+5)/6)*ease((b+15)/5));
+  h+=(CASTLE.y-h)*apron;
+  // The vault is cut into the western bank, below the first range.
+  const court=ease((a+25)/5)*ease((-a-6)/3)*ease((b+1)/5)*ease((19-b)/5);
+  h+=(CASTLE.y-.32-h)*court;
+  h-=1.48*ease((a+20)/2)*ease((-a-5)/8)*ease((3.3-Math.abs(b-7))/1.7);
+  return h;
 }
 
 // x, z, x', z', thickness, surviving height above the turf, in local metres.
 export const ruinWalls=[
-  [-26,-3,-27,4,1.24,1.58],[-27,4,-24,14,1.31,2.62],[-24,14,-14,22,1.25,1.8],
+  [-23,3,-25,8,1.24,.88],[-25,8,-24,14,1.31,1.9],[-24,14,-14,22,1.25,1.8],
   [1,24,9,24,1.15,2.38],[9,24,13,21,1.18,1.32],
   [-19,4,-7,4,.66,.54],[-19,4,-19,14,.75,.87],[-19,14,-7,14,.68,.63],
   [-7,14,-7,10,.63,.48],[-18,10,-13,10,.58,.46],

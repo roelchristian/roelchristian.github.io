@@ -14,7 +14,7 @@ for(const line of [highRoad,upperRoad,lowerRoad]) assert.equal(material(line),fi
 for(const line of [timberRoad,orchardRoad,millRoad,approachRoads[4][0]])
   assert.equal(material(line),finish.carriage);
 for(const line of [lakeCircuit,gardenLink]) assert.equal(material(line),finish.foot);
-assert.deepEqual(hillRoads.map(roadMaterial),[finish.carriage,finish.foot]);
+assert.deepEqual(hillRoads.map(roadMaterial),[finish.carriage,finish.foot,finish.foot]);
 for(const route of villageRoads) assert.equal(roadMaterial(route),route[1]<2.5?finish.foot:finish.village);
 assert.ok(finish.foot<finish.carriage && finish.carriage<finish.village && finish.village<finish.drive);
 

@@ -1,3 +1,4 @@
+import {castlePath} from './castlePlan.js';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
 
 const {x,z,yaw}=BELWEDER;
@@ -6,17 +7,18 @@ const d=Math.hypot(u-a,v-b);
 const [fx,fz,dx,dz]=along(hillFootpath,5);
 // Stand clear of the cart road so that road-following takes the uphill fork.
 export const hillViews=[
-  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama viewpoint obelisk telescope brass 480',
+  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory Castle Hill Zamczysko Stara Baszta Góra Zamkowa Schlossberg Sternwarte Obserwatorium watchtower ruins astronomical refractor 1805 viewpoint obelisk telescope brass 480',
     x:x+1.48*Math.sin(yaw)-.32*Math.cos(yaw),z:z-1.48*Math.cos(yaw)-.32*Math.sin(yaw),yaw,pitch:-.154},
   {label:'Bridleway',slug:'bridleway',aliases:'hill ascent ride climb trail',
     x:a+6*(u-a)/d,z:b+6*(v-b)/d,yaw:Math.atan2(u-a,b-v),pitch:.045},
   {label:'Hill footpath',slug:'footpath',aliases:'walk climb steps',
     x:fx,z:fz,yaw:Math.atan2(dx,-dz),pitch:.035}
 ];
-export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45]];
+export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45],[castlePath,2.25]];
 
 // The valley-wide road sheet is too coarse for a narrow woodland path.
 // Use the spare channel of the forest mask with an independent local scale.
+export const summitTurn=[x-7.5*Math.sin(yaw),z+7.5*Math.cos(yaw),6.6,4.7,yaw+Math.PI/2];
 export const hillSheet={x:670,z:-126,span:800};
 export function hillMask(size,forest) {
   const canvas=document.createElement('canvas');
@@ -32,7 +34,7 @@ export function hillMask(size,forest) {
   }
   // The two tracks open onto one gravel turning place behind the stonework.
   g.beginPath();
-  g.ellipse(x-7.5*Math.sin(yaw),z+7.5*Math.cos(yaw),6.6,4.7,yaw+Math.PI/2,0,2*Math.PI);
+  g.ellipse(...summitTurn,0,2*Math.PI);
   g.fill();
   const pixels=g.getImageData(0,0,size,size).data;
   canvas.width=0;

@@ -77,6 +77,12 @@ export function position(camera,riding,survey) {
 // the spot against today's walls, trees and banks before putting the visitor there.
 export function resumePosition(saved) {
   if(!saved) return;
+  // Migrate bookmarks made before the tower joined the summit.
+  if(saved.label==='Castle Hill' || saved.inCastle && saved.x>1800) {
+    const x=saved.x-1820,z=saved.z-980;
+    const old=Math.abs(x)<40 && Math.abs(z)<40;
+    saved={...saved,label:'Belweder',x:old?CASTLE.x+x:saved.x,z:old?CASTLE.z+z:saved.z};
+  }
   const inSee=saved.inSee===true, seeLevel=inSee?saved.seeLevel:0;
   if(![-1,0,1].includes(seeLevel)) return;
   const {x,z,yaw,pitch,label,riding,survey,inPalace,skiff}=saved;

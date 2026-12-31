@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {CASTLE} from '../src/castlePlan.js';
+import {CASTLE,castlePath} from '../src/castlePlan.js';
 import {walkCastleStair} from '../src/castleTower.js';
 import {atRefractor} from '../src/castleScope.js';
 import {views,canStand} from '../src/estate.js';
@@ -7,7 +7,7 @@ import {travel} from '../src/travel.js';
 import {mapFloors,indoorTitle} from '../src/indoorMap.js';
 import {position,resumePosition} from '../src/tourState.js';
 import {planRoute} from '../src/mapRoutes.js';
-const view=views.find(v=>v.slug==='castle'),c={...view,y:90,boats:[]};
+const view=views.find(v=>v.slug==='belweder'),c={...view,y:CASTLE.y+1.69,boats:[]};
 const {x:X,z:Z,y:Y}=CASTLE;
 assert(canStand(c.x,c.z) && canStand(c.x,c.z,true));
 assert(!canStand(X+4,Z,true));
@@ -25,7 +25,7 @@ function walk(a,b){
   }
   assert.fail('Blocked on '+indoorTitle(c,false)+' heading to '+[a,b]);
 }
-walk(7,0);
+for(const [x,z] of castlePath) walk(x-X,z-Z);
 walk(.79,0);
 for(let level=0;level<4;level++){
   assert.equal(c.castleLevel,level);

@@ -1,3 +1,4 @@
+import {castleClearing} from './castlePlan.js';
 import {prospect} from './carpathians.js';
 import {sedgeWind} from './herbs.js';
 import {estateTree} from './estateTrees.js';
@@ -132,7 +133,7 @@ export function buildHill(tree) {
   tree(X-5.6*c-3.1*s,Z-5.6*s+3.1*c,19,true,0x526e34);
   // Reserve the cart tracks and the turning place for the returning rider.
   function plant(x,z) {
-    if(x<360 || z< -376 || z>133 || hillDistance(x,z)<3.2 || Math.hypot(x-X,z-Z)<14) return;
+    if(castleClearing(x,z) || x<360 || z< -376 || z>133 || hillDistance(x,z)<3.2 || Math.hypot(x-X,z-Z)<14) return;
     if(z< -331 && (x>810 || x<590)) return;
     if(x>837 && z< -337+.92*(x-920)) return;
     const height=Math.min(10+rng()*14,headroom(x,z));

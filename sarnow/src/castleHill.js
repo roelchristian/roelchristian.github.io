@@ -1,6 +1,6 @@
 // The surviving curtain and ranges follow the earthworks. No animated
 // objects or private buffers: foliage and stone use the estate batches.
-import {CASTLE,castleStand,ruinWalls,castlePath} from './castlePlan.js';
+import {CASTLE,ruinWalls,castlePath} from './castlePlan.js';
 import {estateTree} from './estateTrees.js';
 import {terrain,trees} from './estate.js';
 import {box,quad,tri,ring,randomStream,tint,surface,TAU} from './mesh.js';
@@ -77,31 +77,16 @@ function cistern() {
     box(x,y+.825,z+offset,length,.034,.031,iron);
   }
 }
-function standing() {
-  const [x,z]=castleStand;
-  surface(42);
-  const y=terrain(x-5,z+5);
-  for(const dx of [-1.6,0,1.6]) {
-    box(x-5+dx,y-.35,z+5,.17,1.65,.17,0x654632);
-    surface(17);
-    ring(x-5+dx,y+1.22,z+5,.125,.1,.126,iron,8);
-    surface(42);
-  }
-  box(x-5,y+.97,z+4.88,3.77,.15,.13,0x876746);
-  trees.push([x-6.1,z+5,.98],[x-5,z+5,.98],[x-3.9,z+5,.98]);
-}
-
 export function castleHill() {
   const random=randomStream(18051354);
   for(const wall of ruinWalls) curtain(wall,random);
   vault();
   cistern();
-  standing();
   // Sandstone breaks through the scarp on the north side.
   surface(16);
   for(let i=0;i<16;i++) {
     const t=i*.064+.28;
-    rubble(-25-11*Math.cos(t)-random()*2,-16+22*Math.sin(t),1.1+random()*1.76,.57+random()*1.3,random);
+    rubble(-20-6*Math.cos(t)-random()*2,13+12*Math.sin(t),1.1+random()*1.76,.57+random()*1.3,random);
   }
   // Half-buried pavers survive just inside the breach.
   for(let i=5;i<castlePath.length-1;i+=2) {
@@ -110,7 +95,7 @@ export function castleHill() {
       tint(stone,.83+.25*random()),Math.atan2(b-z,a-x)+random()*.16);
   }
   for(const [a,b,h,kind] of [
-    [-23,-3,5.4,'apple'],[-15,-5,6.2,'pear'],[-11,19,5.1,'apple'],
+    [-18,18,5.4,'apple'],[-5,21,6.2,'pear'],[-11,19,5.1,'apple'],
     [-25,13,3.5,'hazel'],[-28,6,3.3,'elder'],[-18,16,2.1,'hawthorn'],
     [6,22,2.6,'elder'],[14,22,2.1,'hazel'],[-6,15,1.8,'dogwood']
   ]) {

@@ -1,6 +1,6 @@
 import {castleHill} from './castleHill.js';
 import {buildCastleTower} from './castleTower.js';
-import {CASTLE} from './castlePlan.js';
+import {CASTLE,castleClearing} from './castlePlan.js';
 import {northernField} from './landUse.js';
 import {buildTown} from './drohobycz.js';
 import {buildStation} from './station.js';
@@ -142,9 +142,8 @@ function meadow() {
     if(!i || !j) return false;
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
-    // Resolve the ramp, ditch and ruined curtain locally. Coarse boundary
-    // samples are shared with the existing southern forest road mesh.
-    if(Math.abs(u-CASTLE.x)<44+r && Math.abs(v-CASTLE.z)<44+r) return 7;
+    // Preserve the fine terrace grid across the entrance and the vaulted ramp.
+    if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
     // Resolve the service yard and the path to the gardener’s house.
     if(u> -94 && u< -58 && v> -17 && v<24) return true;
     // Follow the rise beneath the esplanade and the new lip of the
@@ -200,7 +199,7 @@ function meadow() {
     const summit=Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60;
     const water=fine[j][i]===5;
     const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-    const step=fine[j][i]===7 ? 1.5 : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const step=fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
     const bed=water||river?new Float32Array((nz+1)*(nx+1)):null;
     if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
@@ -373,6 +372,7 @@ function woodland() {
        Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
        (x>145 && x<164 && Math.abs(z-110)<6)) return;
     if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
+    if(castleClearing(x,z)) return;
     tree(x,z,h,detail,color);
   }
   // Group the beeches along the western slopes, leaving long stretches

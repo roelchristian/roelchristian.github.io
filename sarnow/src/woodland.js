@@ -1,4 +1,3 @@
-import {castleRoads} from './castlePlan.js';
 import {roadX,riverX,halfChannel} from './regionPlan.js';
 import {habitat} from './landUse.js';
 // One stand per jittered grid cell. The walk and the renderer ask for
@@ -44,7 +43,7 @@ export function standGrowth(x,z) {
 
 // Each streamed stand only needs the road segments in its own strip.
 const rides=new Map(),empty=[];
-for(const [line,width] of [...valleyRoads,...castleRoads,...outRoads,...landRoads]) for(let i=1;i<line.length;i++) {
+for(const [line,width] of [...valleyRoads,...outRoads,...landRoads]) for(let i=1;i<line.length;i++) {
   const [x,z]=line[i-1],[a,b]=line[i],r=width/2+2.3;
   const s={x,z,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2,r,
     l:Math.min(x,a)-r,h:Math.max(x,a)+r,m:Math.min(z,b)-r,n:Math.max(z,b)+r};

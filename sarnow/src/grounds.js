@@ -1,5 +1,4 @@
 import {courtOval} from './palaceThresholds.js';
-import {castleRoads,castleStand} from './castlePlan.js';
 import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
 import {parkSeats} from './parkSeats.js';
@@ -183,7 +182,7 @@ import {civicLots,civicFences,civicPaths} from './civic.js';
 export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...outLots,...landLots];
 export const fences=[...rails,...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
-  valleyRoads,outRoads,edgeRoads,landRoads,castleRoads,[[crossing,.92],[spur,2.36]]);
+  valleyRoads,outRoads,edgeRoads,landRoads,[[crossing,.92],[spur,2.36]]);
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
@@ -320,11 +319,6 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   ctx.setTransform(k,0,0,k,size/2-cx*k,size/2-cz*k);
   ctx.lineCap=ctx.lineJoin='round';
   ctx.fillStyle='rgb('+finish.carriage+',0,0)';
-  if(span>3500) {
-    ctx.beginPath();
-    ctx.ellipse(...castleStand,7.9,6.7,.65,0,Math.PI*2);
-    ctx.fill();
-  }
   for(const [x,z,w,d] of gravelCourts) ctx.fillRect(x-w/2,z-d/2,w,d);
   // Paint trodden earth directly on sloping courts. Stagger the worn
   // patches towards the cart turn so grass persists in quiet corners.
