@@ -1,4 +1,5 @@
-import {townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
+import {lantern,roomAt} from './illumination.js';
+import {worksPlan,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
 import {box,hip,quad,ring,tri,surface,randomStream,tint} from './mesh.js';
@@ -28,6 +29,12 @@ function yard(){
   for(let i=0;i<14;i++)for(let j=0;j<12;j++){
     const x=4309+i*10,z=-10490-j*10;
     quad([x,y,z],[x+10,y,z],[x+10,y,z-10],[x,y,z-10],tint(0xa49781,.96+.04*Math.cos(i*j)));
+  }
+  // Forecourt and cloister walk at Holy Trinity.
+  surface(16);
+  for(const [x,z,w,d] of [[4507,-10511,19,29],[4531,-10487,24,12]]){
+    const t=terrain(x,z)+.058;
+    quad([x-w/2,t,z-d/2],[x-w/2,t,z+d/2],[x+w/2,t,z+d/2],[x+w/2,t,z-d/2],0xb0a18b);
   }
   // Trampled earth at the second market and the salt pans.
   for(const [cx,cz,w,d] of [[4385,-10692,56,56],[4480,-10030,90,72]]){
@@ -100,9 +107,16 @@ function frontage(b,detail){
     }
     // Rear lanes and gaps between detached houses expose the return walls.
     for(const s of signs){
-      if(!back)panel(-depth-.04,.88,s*span*.23,1.26,low?1.35:1.86,glass);
-      if(low||!back)for(const a of [.28,.69]){
-        const v=s*(span/2+.035),u=-depth*a,t=low?.92:1.06;
+      for(let floor=0;floor<levels;floor++){
+        const t=.88+3.46*floor,v=s*span*.23,H=low?1.35:1.86;
+        surface(56,back?0:roomAt(p(-depth,t,v),.26));
+        panel(-depth-.04,t,v,1.26,H,glass);
+        surface(25);
+        panel(-depth-.063,t-.11,v,1.54,.14,board?oak:trim);
+        panel(-depth-.068,t+.66*H,v,1.26,.083,board?timber:trim);
+      }
+      for(let j=0;j<levels;j++)for(const a of [.28,.69]){
+        const v=s*(span/2+.035),u=-depth*a,t=(low?.92:1.06)+j*3.46;
         quad(p(u-.63,t,v),p(u+.63,t,v),p(u+.63,t+1.46,v),p(u-.63,t+1.46,v),glass);
       }
     }
@@ -118,7 +132,11 @@ function frontage(b,detail){
       const frame=display||door?paint:trim;
       if(!detail){
         panel(.046,a-.09,v,r+.24,t+.19,frame);
+        // Pairs of panes share a room schedule. Fewer shops stay lit
+        // and the small storage sheds beyond the garden remain dark.
+        if(!door)surface(56,back?0:roomAt(p(0,a,Math.floor(i/2)*bay),display?.23:.48));
         panel(.072,a,v,r,t,door?oak:glass);
+        surface(25);
         if(!back)panel(.089,a+t*.69,v,r,.087,frame);
       }else{
         panel(.105,a,v,.072,t,frame);
@@ -553,6 +571,359 @@ function saltworks({x,z},y){
   surface(0);
 }
 
+// Holy Trinity, former Carmelite church, and the Basilian school.
+// The 1853 cadastre places the complex at the SW corner of the market.
+// Interpret the three-part front conservatively: the UGCC records later
+// renewals in 1894 and 1905. Cloister dimensions and gate are conjectural.
+function trinity({x,z},y){
+  const plaster=0xd9c49f,trim=0xede0c6,lead=0x575657,shadows=0x665546;
+  const b=(u,t,v,w,h,d,c)=>box(x+u,y+t,z+v,w,h,d,c);
+  const cap=(u,t,v,w,d,h,a,e,c)=>hip(x+u,y+t,z+v,w,d,h,a,e,c);
+  // Long axis south. The lower return of each aisle is visible below
+  // the clerestory, unlike the steep roof of the Latin parish church.
+  surface(30);
+  b(0,-1,-12,38,12,22,plaster);
+  b(0,11,-12,38,5,12,plaster);
+  b(-15.5,11,-12,7,5,22,plaster);
+  surface(16);
+  b(0,-.65,-12,38.34,1.35,22.4,stone);
+  b(-15.5,15.46,-12,7.52,.54,22.55,trim);
+  b(0,15.6,-12,38.51,.4,12.46,trim);
+  b(0,10.54,-12,38.36,.46,22.43,trim);
+  for(const s of signs){
+    const f=s<0?3:1;
+    for(const u of [-8,-1,6,13]){
+      arch(x+u,y+5.1,z-12+s*11,f,1.03,3.31,trim,glass);
+      arch(x+u,y+12.37,z-12+s*6,f,.87,1.52,trim,glass);
+      b(u-3.15,0,-12+s*11,.73,10.56,.44,trim);
+      b(u-3.15,10.06,-12+s*11,.96,.32,.68,stone);
+    }
+    arch(x-15.5,y+.2,z-12+s*11,f,1,3.37,trim,oak);
+    arch(x-15.5,y+11.54,z-12+s*11,f,.91,2.1,trim,glass);
+    arch(x+19,y+5.12,z-12+s*3,0,1.25,6.84,trim,glass);
+    b(18.35,0,-12+s*11,1.29,10.54,.49,trim);
+  }
+  surface(42);
+  cap(0,16,-12,38.62,12.62,4.26,36.9,.13,lead);
+  for(const s of signs){
+    cap(3.4,11,-12+s*8.45,31.96,5.9,1.44,30.85,.16,lead);
+    cap(-15.5,16,-12+s*8,7.7,6.35,1.98,6.71,.11,lead);
+  }
+  // Three shallow gables on the market elevation, each with a cross.
+  for(const [v,r,t] of [[-12,5.99,4.81],[-20,3.02,2.19],[-4,3.02,2.19]]){
+    surface(30);
+    const p=(a,h,k)=>[x-19+a,y+h,z+v+k];
+    for(const a of [-.22,.2])tri(p(a,16,-r),p(a,16,r),p(a,16+t,0),plaster);
+    for(const s of signs){
+      quad(p(-.22,16,s*r),p(.2,16,s*r),p(.2,16+t,0),p(-.22,16+t,0),lead);
+      quad(p(-.25,16,s*r),p(-.25,16.38,s*r),p(-.25,16.38+t,0),p(-.25,16+t,0),trim);
+    }
+    b(-19,16+t,v,.58,.54,.69,stone);
+    finial(x-19,y+16+t+.47,z+v);
+  }
+  surface(30);
+  for(const s of signs){
+    for(const a of [2.96,5.86,10.34]){
+      const v=-12+s*a;
+      b(-19,.58,v,.43,14.91,.62,trim);
+      for(const t of [.65,8.01,9.66,14.98])b(-19,t,v,.64,.41,.91,t<1?stone:lime);
+    }
+    arch(x-19,y+10.78,z-12+s*8.13,2,.9,2.76,trim,glass);
+    arch(x-19,y+3.08,z-12+s*8.13,2,.55,1.78,trim,glass);
+    for(const t of [5.21,11.47]){
+      const v=-12+s*4.42;
+      arch(x-19,y+t,z+v,2,.57,1.41,trim,shadows);
+      b(-19.2,t-.09,v,.57,.22,1.33,stone);
+      ring(x-19.21,y+t+.13,z+v,.34,1.04,.21,trim,6);
+      ring(x-19.21,y+t+1.17,z+v,.17,.29,.1,trim,6);
+    }
+    for(const t of [8.32,9.59])b(-19,t,-12+6.88*s,.55,.28,8.32,trim);
+  }
+  arch(x-19.23,y+16.47,z-12,2,.81,1.21,trim,glass);
+  // Recessed wheel window with a stone surround and radial leadwork.
+  const point=(r,a,d)=>[x-19-d,y+10.08+r*Math.sin(a),z-12+r*Math.cos(a)];
+  for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,c=a+Math.PI/12;
+    quad(point(1.63,a,.22),point(2.03,a,.31),point(2.03,c,.31),point(1.63,c,.22),trim);
+    tri(point(0,0,.18),point(1.64,a,.22),point(1.64,c,.22),i%3?glass:0x47565b);
+    if(!(i%2))quad(point(.26,a,.25),point(1.67,a,.25),point(1.67,a+.048,.25),point(.26,a+.11,.25),stone);
+  }
+  arch(x-19,y+.18,z-12,2,1.56,3.12,trim,oak);
+  b(-19.1,.27,-12,.09,4.47,.12,timber);
+  for(const s of signs)for(const t of [.62,2.04])
+    b(-19.1,t,-12+s*.76,.09,1.15,1.09,timber);
+  b(-19.17,5.06,-12,.75,.23,3.86,trim);
+  tri([x-19.33,y+5.27,z-13.9],[x-19.33,y+5.27,z-10.1],[x-19.33,y+6.34,z-12],lime);
+  // School and two ranges surround a small court. The through passage
+  // lies between z+10 and z+14. Leave the ground at its existing grade.
+  surface(30);
+  for(const [u,v,w,d] of [[13,10,12,22],[-10,4.5,10,11],[-10,22.5,10,17],[4,26,18,10]]){
+    b(u,-1,v,w,9.35,d,0xd3b282);
+    b(u,-.51,v,w+.27,1.16,d+.27,stone);
+  }
+  b(-10,4.66,12,10,3.69,4,0xd3b282);
+  for(let i=0;i<12;i++){
+    const p=(k,s,top)=>[x-10+s*5.01,y+(top?4.69:2.7+2*Math.sin(k*Math.PI/12)),z+12+2*Math.cos(k*Math.PI/12)];
+    for(const s of signs)quad(p(i,s,0),p(i+1,s,0),p(i+1,s,1),p(i,s,1),lime);
+    quad(p(i,1,0),p(i,-1,0),p(i+1,-1,0),p(i+1,1,0),stone);
+  }
+  for(const [u,v,w,d] of [[-10,15,10,32],[13,15,12,32],[1,26,13,10]]){
+    surface(16);
+    b(u,8.01,v,w+.6,.38,d+.54,trim);
+    surface(42);
+    cap(u,8.39,v,w+.9,d+.93,3.64,w===13?18:.23,w===13?.14:d-6,oxide);
+  }
+  surface(16);
+  for(const s of signs)b(s*11,10.45,23,.74,2.68,.99,oxide);
+  function sash(u,v,t,across){
+    const plane=(a,h,w,d,col)=>{
+      const offset=(across?v===31:u===-5||u>10)?a:-a;
+      const p=(k,q)=>[x+u+(across?k:offset),y+t+q,z+v+(across?offset:k)];
+      quad(p(-w/2,h),p(w/2,h),p(w/2,h+d),p(-w/2,h+d),col);
+    };
+    plane(.024,-.16,1.46,2.21,trim);
+    plane(.046,0,1.16,1.87,glass);
+    plane(.064,0,.077,1.87,timber);
+    plane(.066,1.19,1.16,.079,timber);
+  }
+  for(const t of [1.34,5.34]){
+    for(let j=0;j<8;j++)sash(-13+j*4.16,31,t,true);
+    for(const v of [1,4.6,8,12,16,20,24,28]){
+      if(t>2||v!==12)sash(-15,v,t,false);
+      sash(19,v,t,false);
+    }
+    for(const v of [2,6,17,20]){
+      sash(-5,v,t,false);
+      if(t>2||v!==6)sash(7,v,t,false);
+    }
+    for(const u of [-2,1,4])sash(u,21,t,true);
+  }
+  arch(x+7,y,z+6,2,.92,2.24,trim,oak);
+  surface(0);
+}
+
+// Stagger the press house, still house and candle rooms on opposite
+// sides of the dray yard. Their dimensions and elevations are inferred.
+function refinery({x,z},y){
+  surface(5);
+  const rand=randomStream(187411);
+  for(let i=0;i<12;i++)for(let j=0;j<8;j++){
+    const a=x-90+i*15,b=z-64+j*16;
+    quad([a,y+.035,b],[a,y+.035,b+16],[a+15,y+.035,b+16],[a+15,y+.035,b],tint(0x81715c,.91+rand()*.1));
+  }
+  for(const [kind,u,v,w,d] of worksPlan){
+    const a=x+u,b=z+v;
+    const block=(i,t,j,l,h,r,c)=>box(a+i,y+t,b+j,l,h,r,c);
+    if(kind==='palisade'){
+      surface(25);
+      block(0,-.3,0,.16,2.53,d,0x71563f);
+      for(let j=-27;j<=27;j+=3){
+        block(0,0,j,.32,2.48,.28,tint(oak,.78+rand()*.6));
+        block(0,2.23,j,.26,.11,3,timber);
+      }
+      for(const t of [.41,1.9])block(.09,t,0,.11,.19,d,oak);
+      continue;
+    }
+    if(kind==='gate'){
+      surface(16);
+      block(0,-.2,0,1,4.4,1,oxide);
+      block(0,4.2,0,1.3,.24,1.3,stone);
+      surface(18);
+      ring(a,y+4.44,b,.28,.49,.2,iron,6);
+      continue;
+    }
+    if(kind==='chimney'){
+      const h=w>4.8?35:26;
+      surface(16);
+      block(0,-.3,0,w,5.4,d,0x844833);
+      block(0,4.86,0,w+.35,.4,d+.35,0x70412e);
+      ring(a,y+5.26,b,2.27,h-5.26,1.14,0x91533d,10);
+      for(const k of [.34,.59,.8,.95]){
+        const r=2.3-1.13*k;
+        ring(a,y+5.26+(h-5.26)*k,b,r,.14,r,0x44352c,10);
+      }
+      ring(a,y+h,b,1.24,1.15,1.48,0x593e31,10);
+      ring(a,y+h+1.15,b,1.15,.035,1.15,0x241f1b,10);
+      continue;
+    }
+    if(kind==='tank'){
+      const r=w*.48,h=w*.48;
+      surface(16);
+      ring(a,y-.4,b,r+.21,.91,r+.21,stone,18);
+      surface(18);
+      for(let i=0;i<5;i++){
+        const t=y+.51+i*h/5;
+        ring(a,t,b,r,h/5,r,tint(0x51483d,.88+.17*rand()),18);
+        ring(a,t,b,r+.05,.098,r+.05,iron,18);
+      }
+      ring(a,y+.51+h,b,r+.14,1.14,.6,0x423e36,18);
+      ring(a,y+1.65+h,b,.62,.47,.62,iron,10);
+      continue;
+    }
+    if(kind==='casks'){
+      for(let i=-3;i<=3;i++)for(const j of signs){
+        const k=a+i*1.03,q=b+j*.57+rand()*.13;
+        surface(25);
+        const c=tint(timber,.64+.46*rand());
+        ring(k,y+.04,q,.39,.58,.46,c,8);
+        ring(k,y+.62,q,.46,.58,.39,c,8);
+        surface(18);
+        for(const t of [.26,.93])ring(k,y+t,q,.442,.065,.442,iron,8);
+      }
+      continue;
+    }
+    const board=kind==='cooper'||kind==='stores',office=kind==='office',high=kind==='still'||kind==='press';
+    const h=board?4.35:office?8.4:high?9.3:6.6;
+    const wall=board?0x79583c:office?0xceb898:kind==='candles'?0xb89176:0xa05e42;
+    surface(board?25:30);
+    block(0,-.32,0,w,h+.32,d,wall);
+    surface(16);
+    block(0,-.18,0,w+.31,1.03,d+.31,0x756755);
+    block(0,h-.31,0,w+.53,.33,d+.53,board?oak:0xe0be92);
+    surface(42);
+    hip(a,y+h,b,w+1,d+1,board?2.3:3.25,w>d?w-2:.16,w>d?.16:d-2,board?0x554a41:slate);
+    if(office){
+      surface(25);
+      block(0,4.13,-d/2-.18,14.6,.82,.23,oak);
+      inscription('KANTOR',(m,n)=>[a-m*.103,y+4.24+.052*n,b-d/2-.31],lime);
+    }
+    if(high){
+      surface(25);
+      block(0,h+2.4,0,w*.71,2.4,4.5,oak);
+      for(let j=0;j<4;j++)block(0,h+3.37+j*.29,0,w*.72,.12,4.71,0x917659);
+      surface(42);
+      hip(a,y+h+4.8,b,w*.74,5.36,.92,w*.7,.16,slate);
+    }
+    for(const s of signs){
+      const n=Math.floor(w/8);
+      for(let i=-n;i<=n;i++){
+        const k=i*w/(2*n+1),q=s*d/2;
+        if(i===0){
+          surface(25);
+          block(k,0,q,3.34,4.1,.23,oak);
+          for(const m of signs)block(k+m*.78,.07,q+s*.15,1.45,3.85,.14,timber);
+          block(k,4.1,q,3.9,.3,.55,board?timber:stone);
+        }else{
+          const t=high?3.1:1.36,H=high?3.7:2.08;
+          surface(56,office?roomAt([a+k,y+t,b+q]):0);
+          block(k,t,q,1.92,H,.11,glass);
+          surface(18);
+          block(k,t,q+s*.09,.09,H,.11,iron);
+          for(const j of [.37,.72])block(k,t+j*H,q+s*.09,1.92,.084,.11,iron);
+          if(!board){
+            surface(16);
+            block(k,t-.16,q,2.17,.16,.43,stone);
+            block(k,t+H,q,2.36,.29,.38,0xc9956d);
+          }
+        }
+        if(!board){
+          surface(16);
+          block(k-1.72,.83,q,.43,h-1.15,.54,0x8d5039);
+        }
+      }
+      surface(25);
+      if(office)for(let i=-2;i<=2;i++)block(i*3.8,5.1,s*d/2,1.52,2.34,.15,glass);
+      for(let j=-1;j<=1;j++)block(s*w/2,1.4,j*d*.28, .15,board?1.25:2.83,1.8,board?oak:glass);
+    }
+  }
+  surface(0);
+}
+
+
+// Local u runs along the boundary, v into the yard. Keep the palings
+// plumb over the falling ground and alternate mended bays with older boards.
+function yardFurniture({x,z,kind,style,turned,side,w,d}){
+  const y=terrain(x,z),r=(turned?d:w)*.5,rand=randomStream(style);
+  const wood=tint(0x866545,.76+.32*rand()),old=tint(0x716054,.81+.28*rand());
+  const p=(u,h,v)=>turned?[x+side*v,y+h,z+u]:[x+u,y+h,z+side*v];
+  const ground=(u,v=0)=>{
+    const [a,,b]=p(u,0,v);
+    return terrain(a,b)-y;
+  };
+  const block=(u,h,v,a,b,c,col)=>box(...p(u,h,v),turned?c:a,b,turned?a:c,col);
+  surface(25);
+  if(kind==='yard-fence'){
+    const n=Math.ceil(r/1.3),h=1.04+.48*rand(),close=style%3!==1;
+    for(let i=0;i<=n;i++){
+      const u=(r-.065)*(2*i/n-1),a=ground(u),b=a+h+.08*rand();
+      for(const s of signs)quad(p(u-.062,a-.1,s*.056),p(u+.062,a-.1,s*.056),p(u+.062,b,s*.056),p(u-.062,b,s*.056),oak);
+      if(i===0||i===n){
+        const end=u+(i?.062:-.062);
+        quad(p(end,a-.1,-.056),p(end,a-.1,.056),p(end,b,.056),p(end,b,-.056),old);
+      }
+      quad(p(u-.062,b,-.056),p(u-.062,b,.056),p(u+.062,b,.056),p(u+.062,b,-.056),wood);
+      if(!i)continue;
+      const l=u-(r-.065)*2/n,t=ground(l),c=rand()>.84?wood:old;
+      if(close){
+        const v=a+h-.05-.15*rand(),k=t+h-.07;
+        quad(p(l,t+.05,0),p(u,a+.05,0),p(u,v,0),p(l,k,0),c);
+        const j=l+(u-l)*.63;
+        quad(p(j,a+.025,.01),p(j+.24,a+.025,.01),p(j+.24,v+.027,.01),p(j,v+.042,.01),tint(c,1.17));
+      }
+      for(const m of close?[.76]:[.32,.76])
+        quad(p(l,t+m*h,.04),p(u,a+m*h,.04),p(u,a+m*h+.11,.04),p(l,t+m*h+.11,.04),timber);
+    }
+    return;
+  }
+  if(kind==='yard-bed'){
+    surface(5);
+    for(let j=0;j<5;j++){
+      const a=j*.32-.8,b=a+.29,h=.064+.04*rand();
+      const bed=(u,v)=>p(u,ground(u,v)+h,v);
+      quad(bed(-r,a),bed(r,a),bed(r,b),bed(-r,b),tint(0x62422f,.87+rand()*.24));
+    }
+    // Pea sticks remain standing when the rows are bare.
+    surface(25);
+    for(const u of [-1.65,0,1.65])for(const s of signs){
+      const g=ground(u),v=s*.67;
+      quad(p(u-.035,g,v),p(u+.035,g,v),p(u+.035,g+1.74,-v*.12),p(u-.035,g+1.74,-v*.12),wood);
+    }
+    block(0,1.54,0,4.3,.066,.063,oak);
+    return;
+  }
+  if(kind==='yard-store'){
+    const h=.74+.45*rand();
+    block(-.47,-.17,0,1.66,h+.17,.81,oak);
+    // Staggered cut ends and keeper stakes.
+    for(let j=0;j<6;j++){
+      const q=(rand()-.5)*.12,a=h*j/6,b=a+h/6-.018;
+      quad(p(-1.26+q,a,.416),p(.32+q,a,.416),p(.32+q,b,.416),p(-1.26+q,b,.416),tint(0xad8150,.77+.39*rand()));
+    }
+    for(const u of [-1.17,.25])block(u,-.1,.458,.085,h+.27,.085,wood);
+    const [a,t,b]=p(.87,ground(.87)-.06,0);
+    ring(a,t,b,.35,.85,.405,wood,8);
+    surface(18);
+    for(const g of [.16,.69]){
+      const radius=.36+.065*g;
+      const hoop=(k,l)=>[a+radius*Math.cos(k*Math.PI/4),t+g+l,b+radius*Math.sin(k*Math.PI/4)];
+      for(let k=0;k<8;k++)quad(hoop(k,0),hoop(k+1,0),hoop(k+1,.056),hoop(k,.056),iron);
+    }
+    return;
+  }
+  // Shallow lean-to, with a low eave towards the yard and a repaired
+  // boarded door. A gap either end leads into the kitchen garden.
+  const h=1.96+.25*rand();
+  block(0,-.38,0,4.24,h+.38,1.94,old);
+  for(const s of signs)tri(p(s*2.12,h,-.97),p(s*2.12,h,.97),p(s*2.12,h+.68,-.97),wood);
+  block(0,h+.001,-.94,4.24,.68,.07,wood);
+  const a=style%2?-.64:.64;
+  block(a,-.09,.995,1.51,h,.09,oak);
+  for(let j=0;j<6;j++){
+    const u=a-.72+.24*j;
+    quad(p(u,.04,1.05),p(u+.224,.04,1.05),p(u+.224,h-.15,1.05),p(u,h-.15,1.05),tint(wood,.82+rand()*.38));
+  }
+  for(const g of [.28,h-.44])block(a,g,1.073,1.49,.102,.048,timber);
+  quad(p(a-.67,.37,1.082),p(a-.55,.37,1.082),p(a+.67,h-.45,1.082),p(a+.55,h-.45,1.082),timber);
+  surface(42);
+  for(let j=0;j<5;j++){
+    const k=j*.46-1.15,b=k+.46;
+    const roof=(u,v)=>p(u,h+.35-v*.36,v);
+    quad(roof(-r,k),roof(r,k),roof(r,b),roof(-r,b),tint(0x5a4a3e,.85+.24*rand()));
+  }
+  surface(25);
+  block(0,h-.144,1.12,4.7,.1,.09,old);
+}
+
 function furniture({x,z,kind},rng){
   const y=terrain(x,z);
   if(kind==='garden-wall'){
@@ -572,31 +943,132 @@ function furniture({x,z,kind},rng){
   }
   if(kind==='lime'){estateTree(x,y,z,8+4*rng(),.24,'lime');return;}
   if(kind==='lamp'){
+    // Oil lantern, with a ladder rest, reservoir, vent and four framed panes.
     surface(18);
-    ring(x,y,z,.2,1,.12,iron,7);ring(x,y+1,z,.092,3.75,.075,iron,7);
-    ring(x,y+4.75,z,.22,.65,.39,lime,4);
-    ring(x,y+5.4,z,.48,.39,.035,iron,4);
+    ring(x,y,z,.2,.24,.2,iron,8);
+    ring(x,y+.24,z,.16,.76,.12,iron,8);
+    ring(x,y+1,z,.096,2.66,.064,iron,7);
+    for(const t of [.26,.95,3.56])ring(x,y+t,z,t<1?.175:.11,.082,t<1?.175:.11,iron,8);
+    box(x,y+3.28,z,.82,.043,.052,iron);
+    ring(x,y+3.64,z,.09,.16,.22,iron,8);
+    box(x,y+3.8,z,.42,.055,.42,iron);
+    surface(2,lantern([x,y+4.11,z],.238));
+    hip(x,y+3.855,z,.36,.36,.53,.49,.49,0xe6d19a);
+    surface(18);
+    for(const s of signs)for(const t of signs){
+      const a=x+s*.18,b=z+t*.18;
+      quad([a-.024,y+3.85,b],[a+.024,y+3.85,b],[a+.067*s+.024,y+4.39,b+.067*t],[a+.067*s-.024,y+4.39,b+.067*t],iron);
+      quad([a,y+3.85,b-.024],[a,y+3.85,b+.024],[a+.067*s,y+4.39,b+.067*t+.024],[a+.067*s,y+4.39,b+.067*t-.024],iron);
+    }
+    hip(x,y+4.38,z,.63,.63,.19,.17,.17,iron);
+    ring(x,y+4.57,z,.08,.135,.09,iron,6);
+    ring(x,y+4.705,z,.135,.088,.024,iron,6);
   }else if(kind==='well'){
+    // Radial coping, recessed shaft and a timber windlass with an iron crank.
     surface(16);
-    ring(x,y,z,1.58,.86,1.56,stone,16);
-    ring(x,y+.86,z,1.29,.011,1.29,glass,16);
-    for(const s of signs)box(x,y,z+s*1.42,.19,3.31,.21,oak);
-    hip(x,y+3.24,z,3.13,4.17,1.1,.1,3.4,oak);
-  }else{
+    ring(x,y-.1,z,1.48,.88,1.43,stone,16);
+    ring(x,y+.78,z,1.17,.012,1.17,0x273032,16);
+    const pt=(i,r,h)=>[x+r*Math.cos(i*Math.PI/8),y+h,z+r*Math.sin(i*Math.PI/8)];
+    for(let i=0;i<16;i++){
+      const c=tint(0xa29784,.88+.055*(i%4));
+      quad(pt(i,1.54,.76),pt(i+1,1.54,.76),pt(i+1,1.54,.98),pt(i,1.54,.98),c);
+      quad(pt(i,1.54,.98),pt(i+1,1.54,.98),pt(i+1,1.13,.98),pt(i,1.13,.98),c);
+      quad(pt(i,1.13,.98),pt(i+1,1.13,.98),pt(i+1,1.13,.77),pt(i,1.13,.77),oak);
+      quad(pt(i,1.49,.1),pt(i+1,1.49,.1),pt(i+1,2.22,.076),pt(i,2.22,.076),tint(0x7c725e,.96+.024*(i%3)));
+    }
     surface(25);
-    box(x,y,z,2.91,.94,4.21,timber);
-    for(const s of signs)for(const t of signs)box(x+s*1.52,y,z+t*2.29,.1,2.44,.1,oak);
-    const c=[0x804136,0x3d5b57,0xb19058,0xb3a67d][Math.floor(rng()*4)];
-    for(const s of signs)for(let j=0;j<8;j++){
-      const v=z-2.52+j*.63;
-      quad([x,y+3.17,v],[x,y+3.17,v+.63],[x+s*1.74,y+2.44,v+.63],[x+s*1.74,y+2.44,v],j%2?lime:c);
+    for(const s of signs){
+      box(x,y+.91,z+s*1.35,.19,2.31,.21,oak);
+      box(x,y+3.07,z+s*1.35,3.33,.19,.2,timber);
+    }
+    box(x,y+1.79,z,.21,.21,3.18,timber);
+    for(let k=-3;k<=3;k++)box(x,y+1.761,z+.067*k,.27,.268,.055,0xaf905f);
+    box(x+.119,y+.8,z,.028,1.04,.028,0x998452);
+    surface(18);
+    box(x,y+1.87,z+1.585,.05,.39,.05,iron);
+    box(x,y+2.21,z+1.72,.058,.055,.32,oak);
+    ring(x+1.33,y+.98,z+.08,.135,.34,.184,timber,9);
+    ring(x+1.33,y+1.32,z+.08,.19,.023,.19,iron,9);
+    ring(x+1.33,y+1.343,z+.08,.155,.004,.155,glass,9);
+    surface(42);
+    hip(x,y+3.24,z,3.71,3.95,1.28,.11,3.32,0x615044);
+    box(x,y+4.48,z,.16,.1,3.41,oak);
+  }else if(kind==='stall'){
+    // The eastern square serves more country produce. The mix of
+    // crafts and goods is inferred, with no claim for individual pitches.
+    const east=z< -10640,rand=randomStream(Math.imul(x,17431)^Math.imul(z,1091));
+    const trade=Math.floor(rand()*(east?3:5)),shade=rand(),h=2.25+.27*rand();
+    const cloth=[0x984d3a,0x465d5b,0xb99c74,0x6d6260,0xddd1b7][Math.floor(rand()*5)];
+    // Shallow worn patches, hoof marks and splinters alongside the counters.
+    surface(east?5:16);
+    const base=y+(east?.065:.076);
+    for(const s of signs){
+      for(let i=0;i<5;i++){
+        const a=x+s*(1.64+rand()*.55),v=z-2.1+i*.89;
+        quad([a-.27,base,v],[a+.16,base,v-.26],[a+.31,base,v+.4],[a-.12,base,v+.57],tint(east?0x87705a:0x91836c,.94+.11*rand()));
+        const u=a+s*(.38+.69*rand());
+        tri([u,base+.004,v],[u+.13,base+.004,v+.07],[u+.04,base+.004,v+.21],i%3?0x79664f:0xb9a17a);
+      }
+    }
+    surface(25);
+    box(x,y+.05,z,2.86,.72,4.17,oak);
+    box(x,y+.77,z,3.18,.125,4.43,timber);
+    for(const s of signs){
+      for(let k=-2;k<=2;k++){
+        const u=x+s*1.44,v=z+k*.82;
+        quad([u,y+.13,v-.4],[u,y+.75,v-.4],[u,y+.75,v+.4],[u,y+.13,v+.4],tint(timber,.84+.18*rand()));
+      }
+      if(shade>.16){
+        for(const t of signs)box(x+s*1.52,y,z+t*2.29,.101,h,.101,oak);
+        box(x+s*1.52,y+h-.095,z,.11,.098,4.78,timber);
+      }
+    }
+    if(shade>.16){
+      const ridge=h+.49+rand()*.34;
+      box(x,y+ridge-.08,z,.087,.09,4.98,oak);
+      for(const s of signs){
+        tri([x,y+ridge,z+2.34*s],[x-1.53,y+h,z+2.34*s],[x+1.53,y+h,z+2.34*s],tint(cloth,.88));
+        const p=(i,u,d=0)=>[x+s*1.68*u,y+ridge+(h-ridge)*u-.065*u*Math.sin(i*Math.PI/8)-d,z-2.48+i*.62];
+        for(let i=0;i<8;i++){
+          const c=shade>.63&&i%2?lime:tint(cloth,1-.03*(i%2));
+          quad(p(i,0),p(i+1,0),p(i+1,1),p(i,1),c);
+          quad(p(i,1),p(i+1,1),p(i+1,1,.16),p(i,1,.16),tint(c,.89));
+        }
+      }
     }
     for(let k=-1;k<=1;k++)for(const s of signs){
-      box(x+s*.72,y+.94,z+k*1.31,1.25,.22,1.23,ochre);
-      ring(x+s*.72,y+1.16,z+k*1.31,.54,.36,.12,[0x9a432e,0x849049,0xbe873c][Math.floor(rng()*3)],7);
+      const u=x+s*(.78+.09*rand()),v=z+k*1.32+.11*rand(),t=y+.895;
+      if(trade===4){
+        // Bolts of cloth with contrasting selvages.
+        for(let j=0;j<3+k;j++){
+          const a=u+s*.025*j,b=t+j*.122;
+          box(a,b,v,1.14,.12,.91,[0xb3ab92,0x6d3233,0x33475a,0x85704c][(j+k+1)%4]);
+          quad([a+s*.573,b,v-.38],[a+s*.573,b+.12,v-.38],[a+s*.573,b+.12,v-.34],[a+s*.573,b,v-.34],lime);
+        }
+      }else if(trade===3){
+        // Hammered copper pots and shallow basins, dark within the lip.
+        const r=.31+rand()*.14,H=k===0?.46:.25;
+        surface(18);
+        ring(u,t,v,r*.7,H,r,0xa15b39,8);
+        ring(u,t+H,v,r*.89,.005,r*.89,0x593e31,8);
+        box(u,t+H-.095,v,.115,.062,2*r+.19,0x75412a);
+        surface(25);
+      }else if(trade===2){
+        ring(u,t,v,.39,.48,.34,0xb39669,7);
+        ring(u,t+.48,v,.36,.073,.39,0x907855,7);
+        ring(u,t+.553,v,.33,.12,.045,k<0?0xccad69:0xba8e50,7);
+      }else{
+        box(u,t,v,1.14,.12,1.04,0xa58055);
+        const col=trade?[0x71804c,0x6b8249,0x8c974e]:[0x9d512e,0xb98243,0xa17338];
+        for(const i of signs)for(const j of signs){
+          const a=u+i*.25,b=v+j*.235;
+          ring(a,t+.12,b,.196,.13+.11*rand(),.065,tint(col[k+1],.89+.22*rand()),5);
+        }
+      }
     }
   }
 }
+
 export function buildTown(){
   yard();
   for(const b of townLots){
@@ -604,11 +1076,16 @@ export function buildTown(){
     else if(b.kind==='outline')continue;
     else if(b.kind==='saltworks')saltworks(b,terrain(b.x,b.z));
     else if(b.kind==='george')george(b,terrain(b.x,b.z));
+    else if(b.kind==='trinity')trinity(b,terrain(b.x,b.z));
+    else if(b.kind==='refinery')refinery(b,terrain(b.x,b.z));
     else if(b.kind==='hall')hall(b,terrain(b.x,b.z));
     else temple(b,terrain(b.x,b.z));
   }
   const rng=randomStream(73925);
-  for(const b of streetFurniture)furniture(b,rng);
+  for(const b of streetFurniture){
+    if(b.kind.startsWith('yard-'))yardFurniture(b);
+    else furniture(b,rng);
+  }
   surface(0);
 }
 // Only occupied cells request a buffer from the detailed renderer.

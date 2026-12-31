@@ -99,7 +99,7 @@ for(const [e,side,count] of [[10081,-1,4],[10258,1,3],[10930,-1,4],
 townViews.push(
   {slug:'drohobycz-salt',label:'Drohobycz saltworks',x:4483,z:-10020,yaw:-.72,pitch:.14,aliases:'Żupa salina Salzwerk Zawizna солеварня'},
   {slug:'drohobycz-george',label:'St George’s wooden church',x:4563,z:-10112,yaw:.65,pitch:.21,aliases:'Cerkiew św. Jura Georgskirche Юра'},
-  {slug:'drohobycz-east',label:'Eastern market',x:4404,z:-10722,yaw:-1.96,pitch:.12,aliases:'Targ Ostmarkt Drohobycz'}
+  {slug:'drohobycz-east',label:'Eastern market',x:4404,z:-10722,yaw:-2.57,pitch:.08,aliases:'Targ Ostmarkt Drohobycz'}
 );
 // A compound has several solid footprints. Keep the passages open
 // and use the same individual outlines on the map.
@@ -120,15 +120,15 @@ lane(6,[4494,10465],[4502,10396],[4480,10310],[4461,10219],[4474,10150],[4483,10
 lane(4.8,[roadX(-10310)+112,10310],[4480,10310],[4543,10295],[4600,10249],[4610,10150],[4612,10097],[4522,10078],[4483,10075]);
 lane(4,[roadX(-10150)+112,10150],[4474,10150],[4527,10117],[4563,10112],[4612,10097]);
 lane(3.2,[4580,10107],[4580,10122]);
-lane(5,[4494,10465],[4568,10422],[4631,10368],[4600,10249]);
+lane(5,[4494,10465],[4577,10438],[4631,10368],[4600,10249]);
 // Outer streets enclose the short, tightly divided burgage plots.
 lane(5,[4250,10465],[4234,10531],[4242,10601],[4250,10640],[4246,10709],[4229,10720],[4201,10772],[roadX(-10840)-112,10840]);
 lane(4.5,[4250,10465],[4213,10414],[4175,10361],[roadX(-10310)-112,10310]);
 lane(4,[4234,10531],[4162,10564],[4109,10624],[4085,10724],[roadX(-10840)-112,10840]);
 lane(4,[4250,10640],[4183,10622],[4109,10624]);
 lane(5,[4494,10465],[4494,10550],[4494,10640],[4482,10715],[4448,10794],[4423,10840],[roadX(-10840)+112,10840]);
-lane(4.5,[4494,10550],[4561,10523],[4611,10441],[4631,10368]);
-lane(4,[4494,10640],[4560,10659],[4581,10585],[4561,10523]);
+lane(4.5,[4494,10550],[4589,10554],[4611,10441],[4631,10368]);
+lane(4,[4494,10640],[4560,10659],[4581,10585],[4589,10554]);
 // Open eastern trading space, with a lane back behind the synagogue.
 lane(6,[4438,10640],[4415,10681],[4404,10722],[4409,10784],[4423,10840]);
 lane(4,[4246,10709],[4302,10711],[roadX(-10710),10710]);
@@ -140,6 +140,45 @@ for(const e of [10677,10689,10701]){
 }
 item('well',4391,10670,3.1,3.1);
 for(const [x,e] of [[4562,10134],[4599,10126],[4599,10148],[4565,10151],[4445,10680],[4419,10709]])item('lime',x,e,.74,.74);
+
+// South-west of the Rynek, the former Carmelite precinct was already
+// in Basilian hands. Keep the covered way from the lane to the school.
+compound('trinity',4535,10499,74,84,[[0,-12,38,22],[13,10,12,22],
+  [-10,4.5,10,11],[-10,22.5,10,17],[4,26,18,10]]);
+lane(3.4,[4494,10487],[4510,10487],[4535,10487]);
+lane(4,[4494,10511],[4514,10511]);
+for(const [x,e] of [[4506,10472],[4506,10530],[4513,10530],[4563,10470]])item('lime',x,e,.65,.65);
+// Minor courts north of the market. Leave the cultivated interiors of
+// the blocks open, as on the 1853 cadastral sheet.
+lane(4.6,[4213,10414],[4131,10449],[4089,10522],[4109,10624]);
+lane(3.6,[4131,10449],[4162,10564]);
+lane(4.2,[4560,10659],[4551,10737],[4497,10843],[4423,10840]);
+lane(4,[4482,10715],[4551,10737]);
+
+// Interpret the oil and mineral-wax factories described by Franko
+// (Jewish industrial elites in Drohobych and Boryslav, pp. 79–80).
+// A representative group on the river side of the station approach.
+// Offsets use the mesh axes; footprints also drive collisions and the map.
+export const worksPlan=[
+  ['still',-49,-46,55,21],['press',24,-49,61,18],
+  ['candles',-10,45,62,19],['cooper',53,40,33,15],
+  ['office',-74,22,21,19],['forge',74,-36,18,28],
+  ['stores',-52,-20,35,10],['stores',17,21,26,9],
+  ['chimney',-18,-60,5,5],['chimney',60,-53,4.6,4.6],
+  ['tank',11,-21,13,13],['tank',30,-21,12,12],['tank',47,-21,11,11],
+  ['casks',-49,19,9,5],['casks',51,23,10,4],['casks',71,-15,9,4],
+  ['palisade',-89,-35,0.4,57],['palisade',-89,35,0.4,57],
+  ['gate',-89,-6,1,1],['gate',-89,6,1,1]
+];
+compound('refinery',4300,12416,186,134,worksPlan.map(([,u,v,w,d])=>[u,v,w,d]));
+lane(6,[roadX(-12352)+112,12352],[4156,12386],[4182,12416],[4211,12416],[4300,12416],[4380,12416]);
+lane(5,[4182,12416],[4164,12479],[roadX(-12520)+112,12520]);
+lane(4.8,[4156,12386],[4193,12337],[4299,12337],[4399,12355],[4404,12416],[4380,12416]);
+lane(4.4,[4404,12416],[4391,12493],[4298,12502],[4164,12479]);
+townViews.push(
+  {slug:'drohobycz-trinity',label:'Holy Trinity and the Basilian school',x:4489,z:-10515,yaw:1.72,pitch:.36,aliases:'Bazylianie cerkiew Trójcy szkoła Dreifaltigkeitskirche Трійці'},
+  {slug:'drohobycz-refinery',label:'Oil and wax works',x:4194,z:-12416,yaw:1.23,pitch:.14,aliases:'Rafineria nafty parafina wosk świec Stearin Paraffin Erdöl ozokerite ропа'}
+);
 
 // Test each proposed plot against all the streets, including oblique
 // corners and the existing station approach. This runs only at start-up.
@@ -184,3 +223,55 @@ for(const [a,b,u,v,r] of segments){
     }
   }
 }
+
+
+// Lower workers’ houses and workshops on the approach to the gate.
+for(const [x,e,face,turned] of [[4120,12346,1,true],[4140,12357,1,true],
+  [4150,12429,1,false],[4144,12459,1,false],[4188,12454,-1,false],
+  [4212,12317,-1,true],[4236,12317,-1,true],[4270,12317,-1,true],
+  [4198,12504,1,true],[4221,12510,1,true],[4253,12516,1,true],
+  [4314,12518,1,true],[4335,12518,1,true]]){
+  if(free(x,e,15,12))frontage(x,e,15,12,face,turned,1);
+}
+
+// Long narrow gardens with scattered service buildings appear behind the
+// frontages in the 1853 cadastral sketch. Keep their entrances open. The
+// fittings of individual yards are conjectural, including the railway lots.
+function layOutYards(){
+  function place(kind,x,e,turned,length,depth,side,style){
+    const w=turned?depth:length,d=turned?length:depth;
+    if(e-d/2<9990||e+d/2>12640||!free(x,e,w,d))return false;
+    if(townViews.some(v=>Math.abs(x-v.x)<w/2+4&&Math.abs(e+v.z)<d/2+4))return false;
+    lot('yard-'+kind,x,e,w,d,{turned,side,style},streetFurniture);
+    return true;
+  }
+  // Put the kitchen plots in the spaces between trees, never over the
+  // roots. A rail or rack occupies one end of some of the short rows.
+  for(const tree of streetFurniture.filter(b=>b.kind==='walnut'||b.kind==='apple'||b.kind==='pear')){
+    const style=Math.round(tree.x*61-tree.z*43);
+    if(style%3!==0)continue;
+    for(const s of [-1,1]){
+      if(place('bed',tree.x,-tree.z+5*s,false,5.1,1.7,s,style))break;
+    }
+  }
+  for(const b of townLots){
+    if(b.kind!=='house'||b.back||b.style%7<4)continue;
+    const {x,z,face,turned,w,d,style}=b;
+    if(Math.abs(x-4380)<82&&Math.abs(z+10550)<83)continue;
+    const out=turned?d:w,span=turned?w:d;
+    // Work down one side of each holding. Leave a path to the rear door
+    // even where another house backs directly on to this one.
+    const s=(style>>4)%2?1:-1;
+    function part(kind,l,t,edge,offset){
+      const a=out/2+l/2+offset,v=(span/2-edge)*s;
+      return place(kind,x+(turned?v:-face*a),-z+(turned?face*a:-v),turned,l,t,-s,style);
+    }
+    const fence=part('fence',8.4+style%6,.26,.25,1.7)||part('fence',5,.26,.25,1.6);
+    if(fence&&style%4===1)continue;
+    const offset=fence?4.6:2;
+    if(style%3===1&&part('shed',4.7,2.45,offset,1.6))continue;
+    if(style%3===2&&part('store',2.7,1.15,offset,1.7))continue;
+    if(!fence)part('store',2.7,1.15,2.6,1.6);
+  }
+}
+layOutYards();

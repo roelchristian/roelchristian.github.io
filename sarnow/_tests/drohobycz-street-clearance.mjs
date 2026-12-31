@@ -25,3 +25,13 @@ test('Drohobycz building footprints and street furniture do not overlap',()=>{
       assert.fail(a.kind+' overlaps '+b.kind+' near '+a.x+', '+a.z);
   }
 });
+
+test('The school arch and refinery gate open into their yards',()=>{
+  for(const [start,end,z] of [[4494,4535,-10487],[4182,4380,-12416]]){
+    for(let x=start;x<=end;x+=.25)for(const offset of [-1,0,1]){
+      assert.ok(!townBlocked(x,z+offset,true),'Passage blocked near '+x);
+    }
+  }
+  for(const [x,z] of [[4525,-10483],[4525,-10492],[4211,-12422],[4211,-12410]])
+    assert.ok(townBlocked(x,z,false));
+});

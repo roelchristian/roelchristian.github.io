@@ -22,6 +22,8 @@ export const placeText={
   'Drohobycz':['Drohobycz','Drohobycz'],
   'Drohobycz saltworks':['Żupa drohobycka','Saline Drohobycz'],
   'St George’s wooden church':['Cerkiew św. Jura','Holzkirche St. Georg'],
+  'Holy Trinity and the Basilian school':['Cerkiew Świętej Trójcy i szkoła bazylianów','Dreifaltigkeitskirche und Basilianerschule'],
+  'Oil and wax works':['Rafineria nafty i wosku ziemnego','Erdöl- und Erdwachsraffinerie'],
   'Eastern market':['Targ wschodni','Östlicher Markt'],
   'St Bartholomew':['Kościół św. Bartłomieja','St. Bartholomäus'],
   'Great Synagogue':['Wielka Synagoga','Große Synagoge'],

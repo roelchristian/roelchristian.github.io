@@ -150,6 +150,7 @@ export function regionClear(x,z) {
 const grain=[0xaaa2be,0x8498d3,0xb49ab1,0x9b90cd];
 export function fieldTint(x,z,a=roadX(z),distance=Math.abs(x-riverX(z))){
   const e=-z,band=Math.abs(x-a);
+  if(e>12270&&e<12590&&x>4090&&x<4440)return 0;
   if(e>9940&&e<11070&&x>4030&&x<4680)return 0;
   if(e<=5140 || e>15400 || distance<82 ||
     band<(e<5780?108:e<6830?225:e<8550?98:e<9940?192:242) ||
@@ -256,6 +257,12 @@ export function regionHeight(x,z,existingHeight) {
     const yard=blend(bench,-55,1-Math.max(Math.abs(x-4480)-64,Math.abs(e-10030)-56)/90);
     const knoll=blend(yard,-52.9,1-Math.max(Math.abs(x-4580)-32,Math.abs(e-10135)-30)/85);
     h=blend(h,knoll,Math.min(1-edge/170,(d-55)/80));
+  }
+  // The industrial yard has a nearly level working surface between
+  // the two feeder roads. Blend before the station bench takes over.
+  if(e>12140&&e<12690&&x>3990&&x<4570){
+    const rim=Math.max(4092-x,x-4425,12291-e,e-12540);
+    h=blend(h,-61,Math.min(1-rim/145,(x-a-35)/70));
   }
   if(e>12530){
     const edge=Math.max(Math.abs(x-4020)-420,Math.abs(e-12930)-160);
