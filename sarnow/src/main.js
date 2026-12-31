@@ -712,9 +712,10 @@ function graphicsStatus(mode,full,classic) {
   if(status) status.textContent=t('Renderer · '+mode)+(message?'\n'+t('Last graphics error')+' · '+message:'');
 }
 
-export async function start() {
+export async function start(reportStage) {
   const overlay=$('#status');
   function progress(text) {
+    if(reportStage?.(text)) return;
     const line=overlay?.querySelector('#progress');
     if(line) line.textContent=text.startsWith('Loading the estate · ')?text.replace('Loading the estate',t('Loading the estate')):t(text);
   }
@@ -969,6 +970,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   const saved=readVisit();
   const software=!recovery.map && !webgl && canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+  if(!webgl) progress(software?"Preparing the grounds…":"Opening the estate map…");
   const buildScene=()=>{buildPark();buildPalace();buildNests();};
   let renderScale=1;
   const render=webgl?await renderer(canvas,resize,webgl,recovery.light,buildScene,meter,progress,recovery.classic):
