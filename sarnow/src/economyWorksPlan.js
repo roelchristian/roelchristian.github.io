@@ -33,6 +33,7 @@ lane(3.25,[-51,-334],[-64,-334],[-67,-331],[-67,-319]);
 lane(3.1,[-51,-334],[-40,-334],[-33,-337],[-26,-344],[-19.4,-371.4]);
 lane(2.2,[-40,-334],[-37,-324],[-33,-317]);
 stop('Estate administration','Zarząd dóbr','Gutsverwaltung',-51,-343,-51,-316,'cashier surveyor accounts kancelaria');
+stop('Counting room','Kancelarya dóbr','Rentamt',-51,-319.6,-51,-314,'kancelarya ledgers');
 
 // Four-family ranges built in pairs around a shared well. Two older
 // whitewashed houses face the new brick ranges across the common.
@@ -128,3 +129,56 @@ keep('fishbox',-180,548,2.65,1.24,.65);
 lane(1.65,[-194.9,557.4],[-199,561],[-197.3,567.3]);
 lane(1.55,[-178.6,569],[-176,564],[-170,560],[-167,558]);
 stop('Lake fishery','Rybakówka','Fischerei',-176,564,-167,558,'ice harvest fishing nets');
+
+// Kancelarya. Local +v faces the weighing court. The furniture schedule
+// supplies both the cabinetmaker and the pedestrian clearance test.
+export const officeFit=[
+  ['bench',-3.98,3.2,.56,2.65],['bench',3.98,3.2,.56,2.65],
+  ['counter',1.15,-1.42,6.9,.76],['chair',1.35,-2.46,.52,.5],
+  ['desk',-1.45,-3.81,2.36,.91],['chair',-1.45,-4.62,.54,.48],
+  ['files',3.42,-4.62,2.14,.76],
+  ['stove',-10.32,-.32,.93,1.04],['stove',10.32,-.32,.93,1.04],
+  ['safe',10.27,-4.36,1.19,1.16],['files',6.75,-4.62,2.52,.76],
+  ['desk',8.98,2.35,2.43,.94],['chair',8.96,1.42,.53,.51],
+  ['till',6.66,4.56,2.15,.84],
+  ['chart',-8.15,2.87,3.25,1.68],['plans',-8.55,-4.5,3.9,1],
+  ['desk',-6.83,-2.45,2.44,.9],['chair',-6.83,-3.34,.54,.5],
+  ['post',2.18,7.44,.58,.58],['post',-2.18,7.44,.58,.58]
+];
+let cached;
+export function officeLevels(terrain){
+  if(cached?.terrain===terrain)return cached;
+  const levels=[terrain(-51,-316)];
+  for(const x of [-62.5,-39.5])for(const z of [-321.5,-310.5])levels.push(terrain(x,z));
+  const floor=Math.max(...levels)+.26,grade=terrain(-51,-323.5);
+  return cached={terrain,floor,grade,low:Math.min(...levels)-.5};
+}
+export function inOffice(x,z){
+  return Math.abs(x+51)<11.5 && Math.abs(z+316)<5.5 ||
+    Math.abs(x+51)<1.54 && z>=-323.5 && z<=-321.5;
+}
+export function officeFloor(x,z,terrain){
+  const {floor,grade}=officeLevels(terrain);
+  return floor+(grade-floor)*Math.max(0,-321.85-z)/1.65;
+}
+export function officeAccess(x,z,mounted){
+  const u=-51-x,v=-316-z;
+  if(Math.abs(u)>11.88 || v< -5.88 || v>8.1)return null;
+  if(v>=5.88){
+    if(Math.abs(Math.abs(u)-2.18)<.6 && Math.abs(v-7.44)<.6)return false;
+    if(v<=7.5 && Math.abs(u)<1.55)return !mounted;
+    return null;
+  }
+  if(mounted)return false;
+  if(v>4.75)return Math.abs(u)<.64;
+  if(Math.abs(u)>10.75 || v< -4.75)return false;
+  if(Math.abs(Math.abs(u)-4.85)<.43 && Math.abs(v)>.63)return false;
+  return !officeFit.some(([,a,b,w,d])=>Math.abs(a-u)<w/2+.27 && Math.abs(b-v)<d/2+.27);
+}
+
+// The portico roof extends beyond the steps. Keep precipitation active
+// for the aerial survey even when the observer passes over the office.
+export function officeShelter({x,z,aerial}){
+  return !aerial && (inOffice(x,z) ||
+    (Math.abs(x+51)<2.65 && z>=-323.81 && z<=-321.5));
+}

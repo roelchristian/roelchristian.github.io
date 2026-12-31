@@ -1,3 +1,4 @@
+import {officeLevels} from './economyWorksPlan.js';
 // Opaque joinery and the transparent pass share one hinge pose. Repeated
 // door sizes share a mesh, created only when the doorway comes into view.
 import {box,quad,localMesh,surface} from './mesh.js';
@@ -15,6 +16,7 @@ import {X,Y,Z,depthScale,workRooms} from './stationPlan.js';
 
 export function estateEntrances(){
   const sites=serviceLeaves(terrain);
+  sites.push({x:-51,z:-321.29,dx:0,dz:-1,y:officeLevels(terrain).floor,width:1.82,height:2.62,style:"oak"});
   for(const [i,leaf] of churchLeaves().entries()) sites.push({...leaf,parish:churchPortals[i].parish});
   for(const d of seeDoors){
     const [x,z]=toHill(d.south,d.v),french=d.side<0;

@@ -1,7 +1,7 @@
 import {railNear,railWalk,railwayViews} from './lembergLine.js';
 import {groundworks,onStage,stageY} from './longPond.js';
 import {growthViews} from './villageGrowthPlan.js';
-import {worksViews} from './economyWorksPlan.js';
+import {worksViews,officeAccess,officeFloor,inOffice} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {forestViews,forestLots,medForestBlocked} from './medForest.js';
 import {medBed} from './medWater.js';
@@ -268,6 +268,7 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
+  if(inOffice(x,z))return officeFloor(x,z,terrain);
   if(onStage(x,z)) return stageY;
   if(z<-10409&&z>-10454&&x>4270&&x<4305){
     const rise=faraRise(x,z);
@@ -383,6 +384,8 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  const office=officeAccess(x,z,mounted);
+  if(office!==null)return office;
   if(z< -13050){const ok=railWalk(x,z);if(ok!==undefined)return ok;}
   if(onStage(x,z)) return !mounted;
   if(crossingAt(x,z))return true;
