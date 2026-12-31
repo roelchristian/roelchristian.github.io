@@ -13,7 +13,7 @@ import {medPins} from './medPlan.js';
 import {northVergeBlocked} from './northVerge.js';
 import {addProspects} from "./prospects.js";
 import {pondWater,pondBed} from './ponds.js';
-import {demesne,boundaryBlocked} from './demesne.js';
+import {demesne,boundaryBlocked,lowWall} from './demesne.js';
 import {bankDepth} from './demesneBank.js';
 import {northStationViews,northStationBlocked} from './northStations.js';
 import {yardBlocked} from './districtYards.js';
@@ -44,7 +44,7 @@ import {loggiaBlocked,loggiaFloor,loggiaView} from './erlenLoggia.js';
 import {haltBlocked} from './erlenGrove.js';
 import {footBridge} from './erlenBrookPlan.js';
 import {gardenSeatBlocked} from './crossingGardens.js';
-import {parkSeatBlocked} from './parkSeats.js';
+import {parkSeatBlocked,allParkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
 import {blockedByRock,hillViews,railLines,stairSurface} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
@@ -416,7 +416,31 @@ export function wadeDepth(x,z) {
   return Math.max(0,(section?.level??0)-terrain(x,z));
 }
 
-export function canStand(x,z,mounted=false) {
+// Built flights can span several risers per stride. The movement solver
+// still checks each individual riser and the edges of the landing.
+export function builtSteps(x,z) {
+  if((Math.abs(x+98)<8 && Math.abs(z-450)<9) ||
+     (Math.abs(x-111)<6 && Math.abs(z-189)<6))return follyHeight(x,z)!==null;
+  if(Math.abs(x)<6.45 && z>=westTop && z<westFoot)return true;
+  if(Math.abs(x)<3.18 && z<=court.z && z>=court.z-stepFoot-courtGoing/2)return true;
+  if(x<0 && x> -55 && z> -58 && z<18 && northWalkHeight(x,z)!==undefined)return true;
+  return onSteps(x,z) || funeralSteps(x,z) || stairSurface(x,z,terrain)!=null ||
+    churchApproachHeight(x,z,terrain)!=null || serviceLanding(x,z,terrain)!=null;
+}
+
+export function lowObstacle(x,z,u,v,running) {
+  if(Math.abs(x-limeSeat[0])<.56 && z>50.75 && z<53.25 && Math.abs(u)>.88)
+    return {seat:limeSeat,step:true};
+  if(!running)return;
+  for(const b of allParkSeats) {
+    const a=x-b.x,d=z-b.z;
+    if(Math.abs(a*b.c+d*b.s)<1.05 && Math.abs(d*b.c-a*b.s)<.68 &&
+       Math.abs(v*b.c-u*b.s)>.9)return b;
+  }
+  return lowWall(x,z,u,v);
+}
+
+export function canStand(x,z,mounted=false,skip) {
   if(z>705 && z<740 && x> -99 && x< -77){
     if(loggiaBlocked(x,z,mounted)||haltBlocked(x,z))return false;
     if(loggiaFloor(x,z)!==null)return true;
@@ -474,7 +498,7 @@ export function canStand(x,z,mounted=false) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
+  if(boundaryBlocked(x,z,mounted,skip) || marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z,skip) || gardenSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
@@ -504,7 +528,9 @@ export function canStand(x,z,mounted=false) {
     const along=(v*leaf.dx-u*leaf.dz)*leaf.swing;
     if(along>=0 && along<leaf.span+.17 && Math.abs(u*leaf.dx+v*leaf.dz)<.29) return false;
   }
-  for(const [a,b,c,d] of nearBoundaries(x,z)) {
+  for(const edge of nearBoundaries(x,z)) {
+    if(edge===skip?.seat)continue;
+    const [a,b,c,d]=edge;
     const t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1);
     if((x-a-t*(c-a))**2+(z-b-t*(d-b))**2<.31) return false;
   }

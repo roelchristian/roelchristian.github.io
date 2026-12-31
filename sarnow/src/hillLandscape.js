@@ -1,3 +1,4 @@
+import {registerStone} from './footing.js';
 import {fern,flower} from './parkFlora.js';
 import {bush,sward} from './botany.js';
 import {spray} from './canopy.js';
@@ -105,6 +106,7 @@ function stone(x,z,r,h,rng) {
   const a=rng()*TAU;
   for(let i=0;i<10;i++) rng();
   surface(248);
+  registerStone(x,z,r,r*.68,Math.cos(a),Math.sin(a),h);
   rock(x,terrain(x,z),z,Math.cos(a),Math.sin(a),r,r*.68,h,randomStream(Math.floor(a*1e8)),false);
   surface(0);
 }

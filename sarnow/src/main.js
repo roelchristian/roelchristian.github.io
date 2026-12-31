@@ -238,7 +238,7 @@ document.addEventListener('sarnowlanguage',()=>{
   delete note.dataset.state;
 });
 if(ride) ride.onclick=()=>{
-  if(camera.carriage) return;
+  if(camera.carriage || motion.crossing) return;
   coach.cancel();
   modes.close();
   riding=!riding;

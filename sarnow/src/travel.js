@@ -5,17 +5,18 @@ import {railHeight,railStep} from './railFloors.js';
 import {toEdge} from './forestPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
-import {servicePassage,serviceStep,serviceBase} from './servicePlan.js';
+import {serviceOnFoot,servicePassage,serviceStep,serviceBase} from './servicePlan.js';
 import {house} from './grounds.js';
-import {seeStep,seePassage} from './seeAccess.js';
+import {seeOnFoot,seeStep,seePassage} from './seeAccess.js';
 import {clearFloor,upper,enterStair} from './belvedere.js';
 import {fly} from './flight.js';
-import {palaceStep,palacePassage} from './palaceAccess.js';
+import {palaceOnFoot,palaceStep,palacePassage} from './palaceAccess.js';
 import {followRoad} from './roadFollow.js';
 import {loftHeight,onLoft,enterLoftStair} from './familyChapel.js';
 import {onDeck,enterTower} from './belfry.js';
-import {churchPassage,churchFloor,inNave,latin,family,chapelHeight} from './churchPlan.js';
-import {canStand,clamp,terrain,ground,wadeDepth,wadeLimit} from './estate.js';
+import {churchOnFoot,churchPassage,churchFloor,inNave,latin,family,chapelHeight} from './churchPlan.js';
+import {footing,stoneRise,crossing} from "./footing.js";
+import {builtSteps,lowObstacle,canStand,clamp,terrain,ground,wadeDepth,wadeLimit} from './estate.js';
 
 export const eyeHeight=mounted=>mounted?2.52:1.69;
 // Stroll, walk, brisk walk, jog and run in metres per second.
@@ -25,6 +26,15 @@ const trot=5.5, canter=11, gallop=16, shortStep=1.8, wadeSpeed=1.9;
 // f and r are the forward and right components from both input devices.
 // Keep a single position and heading when changing between foot and saddle.
 export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,footPace=1,walking,quick,galloping,touch,survey,mounted,still,followRoads,turn},motion) {
+  const outside=()=>!(mounted||survey||camera.stair||camera.inCastle||camera.service||camera.inSee||
+    camera.inChurch||camera.inPalace||camera.gallery||camera.loft||camera.belfry||camera.railRise);
+  camera.footLift=camera.tuck=0;
+  if(!outside() || motion.lastX!==camera.x || motion.lastZ!==camera.z) {
+    motion.grade=null;
+    camera.passed=null;
+    motion.crossing=null;
+    motion.approach=0;
+  }
   if(camera.stair) return;
   if(survey) {
     fly(camera,dt,f,r,terrain);
@@ -61,7 +71,9 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
   const right=r*scale*(riding?shortStep:speed);
   followRoad(camera,motion,dt,guide?forward:0,steering);
   const x0=camera.x,z0=camera.z;
-  if(forward || right) {
+  const stride=Math.hypot(forward,right);
+  if(!stride || forward<2)motion.approach=0;
+  if(!motion.crossing && stride) {
     // Even a gallop at low frame rates must respect narrow walls and banks.
     const n=Math.ceil(dt*Math.hypot(forward,right)/.18)||1;
     const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
@@ -115,10 +127,31 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
       return canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
     };
     const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));
+    const length=Math.hypot(dx,dz)||1,u=dx/length,v=dz/length;
+    if(u*motion.dirX+v*motion.dirZ<.92)motion.approach=0;
+    motion.dirX=u; motion.dirZ=v;
     for(let i=0;i<n;i++) {
       // A gallop can cover more than a metre per frame. Limit the stride
       // as soon as the horse reaches the bank, even halfway through a frame.
-      const step=depth===null?1:slow;
+      // Doorways have their own sill and floor transitions. The underlying
+      // terrain may be well below the actual surface inside a doorway.
+      const walkingOutside=outside() && pondWater(camera.x,camera.z)===null &&
+        !churchOnFoot(camera.x,camera.z) && !serviceOnFoot(camera.x,camera.z) &&
+        !seeOnFoot(camera.x,camera.z) && !palaceOnFoot(camera.x,camera.z);
+      let step=depth===null?1:slow;
+      if(walkingOutside) {
+        // Reuse a survey over a few centimetres of the same heading.
+        let g=motion.grade;
+        if(!g || (camera.x-g.x)**2+(camera.z-g.z)**2>.0144 || g.u*u+g.v*v<.998) {
+          const {x,z}=camera;
+          const stairs=builtSteps(x,z) || builtSteps(x+.52*u,z+.52*v);
+          g=motion.grade={x,z,u,v,rate:stairs?1:footing(ground,x,z,u,v)};
+        }
+        step=g.rate;
+        const rock=stoneRise(camera.x,camera.z);
+        if(rock)step/=1+3*rock;
+        if(!step)break;
+      }
       const x=camera.x+dx*step,z=camera.z+dz*step;
       if(camera.inCastle && enterCastleStair(camera,dx,dz)) return;
       if(camera.parish===latin && enterTower(camera,dx,dz)) return;
@@ -131,8 +164,27 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
       }
       if(camera.parish===family && enterLoftStair(camera,dx,dz)) return;
       if(!riding && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace && enterStair(camera,dx,dz)) return;
-      if(dx && clear(x,camera.z)) camera.x=x;
-      if(dz && clear(camera.x,z)) camera.z=z;
+      const a=camera.x,b=camera.z;
+      let base;
+      const safe=(X,Z)=>!walkingOutside ||
+        (Math.abs(ground(X,Z)-(base??=ground(a,b)))<=.29 &&
+         stoneRise(X,Z)<=Math.max(.56,stoneRise(a,b)));
+      if(walkingOutside && forward>0 && Math.abs(right)<.4*forward) {
+        const item=lowObstacle(x,z,u,v,motion.approach>=1.15 && forward*step>=2.2);
+        if(item) {
+          const move=crossing(a,b,u,v,item,canStand,ground);
+          if(move && move.d<=maxStep-Math.hypot(a-x0,b-z0)) {
+            motion.crossing=move;
+            motion.approach=0;
+            break;
+          }
+        }
+      }
+      if(dx && safe(x,b) && clear(x,b)) camera.x=x;
+      if(dz && safe(camera.x,z) && clear(camera.x,z)) camera.z=z;
+      const moved=Math.hypot(camera.x-a,camera.z-b);
+      motion.approach=walkingOutside && forward*step>=2 && moved>.85*length*step?
+        (motion.approach||0)+moved:0;
       if(riding) {
         depth=wadeDepth(camera.x,camera.z);
         if(depth!==null) motion.speed=Math.min(motion.speed,wadeSpeed);
@@ -140,6 +192,25 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     }
   }
 
+  // Finish a committed step or jump even when the key or thumb is released.
+  const jump=motion.crossing;
+  if(jump) {
+    camera.passed=jump;
+    const t=Math.min(1,(jump.time+=dt)/jump.duration),arc=4*t*(1-t);
+    camera.x=jump.x+jump.u*jump.d*t;
+    camera.z=jump.z+jump.v*jump.d*t;
+    camera.footLift=jump.step?.52*Math.min(1,arc*1.48):.565*arc;
+    camera.tuck=jump.step?.14*Math.sin(2*Math.PI*t)**2:.61*Math.min(1,arc*1.45);
+    if(t===1)motion.crossing=null;
+  } else if(outside()) {
+    camera.footLift=stoneRise(camera.x,camera.z);
+    if(camera.passed && Math.hypot(camera.x-camera.passed.x,camera.z-camera.passed.z)>6)
+      camera.passed=null;
+  } else {
+    motion.grade=null;
+    camera.passed=null;
+  }
+  motion.lastX=camera.x; motion.lastZ=camera.z;
   motion.wading=depth!==null;
   motion.tooDeep=motion.wading &&
     wadeDepth(camera.x+1.55*Math.sin(camera.yaw),camera.z-1.55*Math.cos(camera.yaw))>wadeLimit;
@@ -189,7 +260,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
   if(fromService && !camera.service) camera.y=ground(camera.x,camera.z)+eyeHeight(false);
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
   const height=(camera.gallery?upper:railHeight(camera)??ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
-  const gap=height-camera.y;
+  const gap=height+camera.footLift-camera.y;
   if(riding) {
     // Critically damp the saddle against a linearly changing road height.
     // Integrating the grade over the frame keeps the same lag at 20 and 60 Hz
@@ -217,7 +288,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
   } else {
     motion.saddleHeight=undefined;
     motion.saddleVelocity=0;
-    if(Math.abs(gap)<.001 || (still && motion.mounted!==mounted)) camera.y=height;
+    if(jump || Math.abs(gap)<.001 || (still && motion.mounted!==mounted)) camera.y=height+camera.footLift;
     else camera.y+=gap*(1-Math.exp(-dt*(Math.abs(gap)>.1?10:24)));
   }
   motion.mounted=mounted;

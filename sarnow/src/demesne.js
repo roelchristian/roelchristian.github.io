@@ -30,7 +30,7 @@ run('wood',[-197,318],[-183,333]);
 const grid=new Map();
 for(const {a:[x,z],b:[X,Z],kind} of demesne) {
   const dx=X-x,dz=Z-z,inv=1/(dx*dx+dz*dz);
-  const s={x,z,dx,dz,inv,r:kind==='wood'?.11:kind==='farm'?.46:kind==='haha'?.44:.34};
+  const s={kind,x,z,dx,dz,inv,r:kind==='wood'?.11:kind==='farm'?.46:kind==='haha'?.44:.34};
   for(let i=Math.floor((Math.min(x,X)-2)/32);i<=Math.floor((Math.max(x,X)+2)/32);i++)
     for(let j=Math.floor((Math.min(z,Z)-2)/32);j<=Math.floor((Math.max(z,Z)+2)/32);j++) {
       const k=i*65536+j;
@@ -38,7 +38,7 @@ for(const {a:[x,z],b:[X,Z],kind} of demesne) {
       grid.get(k).push(s);
     }
 }
-export function boundaryBlocked(x,z,mounted=false) {
+export function boundaryBlocked(x,z,mounted=false,skip) {
   if(x< -470||x>368||z< -306||z>461) return false;
   // Keep the wall and trench continuous under the span. The parapet
   // defines the usable width and the crossing is for pedestrians only.
@@ -53,8 +53,21 @@ export function boundaryBlocked(x,z,mounted=false) {
   const list=grid.get(Math.floor(x/32)*65536+Math.floor(z/32));
   if(!list) return false;
   for(const s of list) {
+    if(s===skip)continue;
     const a=x-s.x,b=z-s.z,t=Math.max(0,Math.min(1,(a*s.dx+b*s.dz)*s.inv));
     if((a-t*s.dx)**2+(b-t*s.dz)**2<(s.r+(mounted?.68:.23))**2) return true;
   }
   return false;
+}
+
+// Only the low farm coping. Leave end piers, gates and returns solid.
+export function lowWall(x,z,u,v) {
+  const list=grid.get(Math.floor(x/32)*65536+Math.floor(z/32));
+  if(list)for(const s of list) {
+    if(s.kind!=='farm')continue;
+    const len=1/Math.sqrt(s.inv),a=x-s.x,b=z-s.z;
+    const t=(a*s.dx+b*s.dz)/len;
+    if(t>3 && t<len-3 && Math.abs(a*s.dz-b*s.dx)<.69*len &&
+       Math.abs(u*s.dz-v*s.dx)>.89*len)return s;
+  }
 }

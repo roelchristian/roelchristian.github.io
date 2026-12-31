@@ -13,10 +13,10 @@ function trip(x=0,z=38,yaw=0) {
 }
 
 for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
-  // Use open ground beyond the parterre for diagonal speed checks.
-  const {camera,move}=trip(0,94);
+  // Check nominal paces on the level palace terrace. The parterre slopes.
+  const {camera,move}=trip(-3,9.3);
   move({f:1,r:1,...input});
-  near(Math.hypot(camera.x,camera.z-94),speed);
+  near(Math.hypot(camera.x+3,camera.z-9.3),speed);
 }
 {
   // Exercise the same pace state on the left pad and the keyboard.
@@ -34,9 +34,9 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
     assert.equal(state.galloping,false);
     assert.equal(nodes['#move span'].textContent,['Stroll','Walk','Brisk','Jog','Run'][index]);
     for(const touch of [false,true]) {
-      const {camera,move}=trip(0,94);
+      const {camera,move}=trip(-3,9.3);
       move({f:1,r:1,touch,...state});
-      near(Math.hypot(camera.x,camera.z-94),[1.35,touch?4.4:2.65,5.1,6.6,8.5][index]);
+      near(Math.hypot(camera.x+3,camera.z-9.3),[1.35,touch?4.4:2.65,5.1,6.6,8.5][index]);
     }
   }
   check(1);
