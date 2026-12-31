@@ -69,8 +69,11 @@ function signedDistance(x,z,shape) {
   }
   return (inside?-1:1)*Math.sqrt(best);
 }
+function scallop(distance,x,z) {
+  return distance+1.43*Math.sin(x*.24+z*.11)+1.84*Math.sin(z*.19-x*.15);
+}
 export function shore(x,z) {
-  return signedDistance(x,z,lake)+1.43*Math.sin(x*.24+z*.11)+1.84*Math.sin(z*.19-x*.15);
+  return scallop(signedDistance(x,z,lake),x,z);
 }
 // The shore and island ice up first, then the sheltered water among
 // the piles. Leave clearance at each launch while the crossing is open.
@@ -145,10 +148,21 @@ function parkHeight(x,z) {
     park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-88,-108,x);
   }
   if(z<95 || (x< -460 && z<255)) return park;
-  const d=shore(x,z);
-  if(d<0) return Math.max(-3,d*.25,Math.min(4.6,-signedDistance(x,z,island)*.24));
-  const slope=.14*d+fall(0,160,d)*(2.8+rough*1.65);
-  let height=park+fall(95,127,z)*Math.min(0,slope-park);
+  const distance=signedDistance(x,z,lake),d=scallop(distance,x,z);
+  // Keep both landings, the shed and the Seehaus sightline on their
+  // surveyed section. Elsewhere a shallow shelf runs through water level.
+  const wild=fall(0,36,Math.max(-170-x,x-41,z-355));
+  const shelf=Math.abs(d)<25?wild*(.045-.023*Math.sin(.031*x+.052*z)):0;
+  if(d<0) {
+    const bed=d*(.25-(.11*wild+shelf)*(1-fall(0,4,-d)));
+    return Math.max(-3,bed,Math.min(4.6,-signedDistance(x,z,island)*.24));
+  }
+  // The small scallops in the waterline die out before the upper bank.
+  // Round the shoulder where the rising bank meets the higher meadow.
+  const run=d-wild*(d-distance)*fall(2,42,d);
+  const slope=run*(.14-shelf*(1-fall(0,25,d)))+fall(0,160,run)*(2.8+rough*1.65);
+  const shoulder=wild*fall(35,80,d)*Math.max(0,2-Math.abs(slope-park))**2/8;
+  let height=park+fall(95,127,z)*(Math.min(0,slope-park)-shoulder);
   // Keep the long view from the north-west chamber across the grass.
   // Soften the brow beside the avenue, leaving both the parterre and
   // the spring intact. Paths and tree roots use the same ground surface.

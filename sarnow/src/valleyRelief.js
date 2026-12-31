@@ -4,13 +4,28 @@ import {heights} from './valleyGrid.js';
 import {outCentres} from './outfarmPlan.js';
 import {watercourse} from './valleyWater.js';
 
-function rise(x,z) {
-  const u=Math.max(0,Math.min(63.9999,x/70+32)),v=Math.max(0,Math.min(63.9999,z/70+32));
-  const i=Math.floor(u),j=Math.floor(v);
-  const row=k=>heights[k][j]+(v-j)*(heights[k][j+1]-heights[k][j]);
-  return .1*(row(i)+(u-i)*(row(i+1)-row(i)));
+// A shared tangent on either side of each 70 m survey line removes
+// the grid creases. Limit the grade at ridges and stream hollows so
+// the curve stays between the four measured heights of each cell.
+function tangent(a,b) {
+  return a*b>0?2*a*b/(a+b):0;
 }
-const benches=outCentres.map(([x,z])=>[x,z,rise(x,z)]);
+function section(a,b,c,d,t) {
+  const delta=c-b;
+  if(delta===0) return b;
+  const left=tangent(b-a,delta),right=tangent(delta,d-c);
+  return b+t*(left+t*(3*delta-2*left-right+t*(left+right-2*delta)));
+}
+function row(r,j,t) {
+  return section(r[j===0?0:j-1],r[j],r[j+1],r[j===63?64:j+2],t);
+}
+export function surveyHeight(x,z) {
+  const u=Math.max(0,Math.min(64,x/70+32)),v=Math.max(0,Math.min(64,z/70+32));
+  const i=Math.min(63,Math.floor(u)),j=Math.min(63,Math.floor(v)),t=v-j;
+  return .1*section(row(heights[i===0?0:i-1],j,t),row(heights[i],j,t),
+    row(heights[i+1],j,t),row(heights[i===63?64:i+2],j,t),u-i);
+}
+const benches=outCentres.map(([x,z])=>[x,z,surveyHeight(x,z)]);
 function fade(d) {
   const t=Math.max(0,Math.min(1,d));
   return t*t*(3-2*t);
@@ -21,7 +36,7 @@ function fade(d) {
 export function valleyHeight(x,z,inner) {
   const t=fade(Math.max((-x-800)/180,(x-419)/195,(-z-354)/240,(z-763)/150,
     Math.min((-x-565)/110,(z-128)/123)));
-  let h=t===1?rise(x,z):inner(x,z)*(1-t)+rise(x,z)*t;
+  let h=t===0?inner(x,z):t===1?surveyHeight(x,z):inner(x,z)*(1-t)+surveyHeight(x,z)*t;
   // Continue the hills gently where the last row of survey heights runs out.
   const depth=Math.hypot(Math.max(0,Math.abs(x)-2180),Math.max(0,Math.abs(z)-2180));
   if(depth>0) h+=fade(depth/290)*(depth*.022+5*Math.sin(x/94+z/126)+3*Math.cos(z/70-x/112));
@@ -44,7 +59,9 @@ export function valleyHeight(x,z,inner) {
   }
   h=hillHeight(x,z,h);
   for(const [a,b,y] of benches) {
-    const d=Math.max(Math.abs(x-a)-56,Math.abs(z-b)-77);
+    const dx=Math.max(0,Math.abs(x-a)-56),dz=Math.max(0,Math.abs(z-b)-77);
+    if(dx>=64 || dz>=64) continue;
+    const d=Math.sqrt(dx*dx+dz*dz);
     const margin=a===-1352?29:64;
     if(d<margin) return y+(h-y)*fade(d/margin);
   }

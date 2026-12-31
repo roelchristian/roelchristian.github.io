@@ -59,14 +59,27 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
   if(length<40) return;
   for(let i=0;i<=count;i++) {
     const p=stations[i];
+    // Integrate the triangular filter over metres of road. Survey
+    // stations bunch up at bends and bridge ends, so weighting each
+    // point equally created false humps. Wrap spans, never the shared
+    // endpoint twice. Both height and kernel are linear on each span.
     let sum=0,total=0;
     for(const dir of [-1,1]) {
-      for(let j=dir<0?i:i+1;;j+=dir) {
-        if(!closed && (j<0 || j>count)) break;
-        const sample=stations[j]??stations[(j+count)%count];
-        const d=Math.abs(sample.s-p.s),w=20-(closed?Math.min(d,length-d):d);
-        if(w<=0) break;
-        sum+=(sample.low+sample.high)*.5*w;total+=w;
+      let j=i,w=20;
+      while(w>0) {
+        if(j+dir<0 || j+dir>count) {
+          if(!closed) break;
+          j=dir>0?0:count;
+        }
+        const a=stations[j],b=stations[j+=dir];
+        const span=Math.abs(a.s-b.s);
+        if(!span) continue;
+        const run=Math.min(w,span),end=w-run;
+        const h=(a.low+a.high)*.5;
+        const k=h+((b.low+b.high)*.5-h)*run/span;
+        sum+=run*((2*w+end)*h+(w+2*end)*k)/6;
+        total+=run*(w+end)/2;
+        w=end;
       }
     }
     // Retain the original abutments, stream beds and junctions.
@@ -76,9 +89,11 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
     p.y=landing?Math.min(sum/total,p.ceiling):sum/total;
     // Carry the shelf to the forest boundary. A slight crown sheds rain
     // to the verges. Leave the undisturbed stretches of level wood alone.
-    if(timber && p.z>950) {
+    if(timber) {
       const slope=(survey(p.x+3,p.z)-survey(p.x-3,p.z))/6;
       p.cut=slope;
+      p.drain=ease((p.z-950)/24);
+      if(p.z<=950) continue;
       const rise=Math.abs(p.y-p.h);
       p.weight=ease((water-7)/16)*Math.max(ease((Math.abs(slope)-.025)/.075),
         ease(rise/.16),1-ease((p.z-950)/40));
@@ -133,6 +148,8 @@ export function setGrades(survey,margin) {
   grade(millRoad,2.3,.085,survey,margin);
   grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);
   grade([...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>550))],2.2,.093,survey,margin);
+  // Beyond the brook the forest road climbs the valley shoulder.
+  grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1550)),2.2,.098,survey,margin);
   grade(fieldLane,2,.083,survey,margin);
   for(const i of [1,2,5]) grade(outRoads[i][0],2.1,.09,survey,margin,outCentres[i]);
   gradeWalk(southWalk,0,southWalk.length-1,survey,9);
@@ -166,7 +183,7 @@ export function roadGrade(x,z,h) {
 // The outer meadow normally samples at 24 m. Split only tiles close
 // enough to contain the graded bed or its drainage channel.
 export function nearBed(x,z,r) {
-  const grid=z>930?cells:walks;
+  const grid=z>930 || x>1500?cells:walks;
   const cell=grid.get(key(x,z));
   if(!cell) return false;
   for(const {a,dx,dz,k} of cell) {
@@ -186,9 +203,12 @@ function bed(cell,x,z,h) {
     level=a.y+(b.y-a.y)*t;
     if(a.cut!==undefined) {
       const across=Math.sqrt(d),slope=a.cut+(b.cut-a.cut)*t;
-      const ditch=Math.max(0,1-Math.abs(across-4.4)/1.35);
-      level-=.022*Math.min(across,radius);
-      if((u-t*dx)*slope>0) level-=.22*ditch;
+      // Ease the change of camber and taper the uphill drain through
+      // reversals of crossfall so it cannot jump from bank to bank.
+      const drain=a.drain+(b.drain-a.drain)*t;
+      const ditch=ease(1-Math.abs(across-4.4)/1.35);
+      const uphill=ease((u-t*dx)*slope/.12);
+      level-=drain*(.022*Math.min(across,radius)+.22*ditch*uphill);
     }
     weight=(a.weight+(b.weight-a.weight)*t)*(1-ease((Math.sqrt(d)-radius)/(a.bank+(b.bank-a.bank)*t)));
   }

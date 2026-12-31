@@ -72,6 +72,33 @@ function besidePalace(a,b,c,d,grass) {
   }
 }
 
+// Soil follows the fall of the land. Compare opposing grades, not raw
+// height differences, since the sample spacing changes across the park.
+// +X points south. South-facing turf dries faster, hollows stay green
+// and steep banks show the ochre of thin soil through the grass.
+function meadowTint(rows,i,j,grain) {
+  const row=rows[j], [x,y,z]=row[i];
+  const n=row[i-1],s=row[i+1],e=rows[j-1]?.[i],w=rows[j+1]?.[i];
+  const north=n?(n[1]-y)/(x-n[0]):0,south=s?(s[1]-y)/(s[0]-x):0;
+  const east=e?(e[1]-y)/(z-e[2]):0,west=w?(w[1]-y)/(w[2]-z):0;
+  const exposure=Math.max(-1,Math.min(1,(north-south)*2.1));
+  const hollow=Math.max(-1,Math.min(1,(north+south+east+west)*3));
+  const bank=Math.max(0,Math.min(1,(Math.max(Math.abs(north-south),Math.abs(west-east))-.36)*1.35));
+  const lawn=Math.max(0,Math.min(1,(96-Math.max(Math.abs(x),z-17,-z-10))/12));
+  const dry=(exposure-.72*hollow)*(1-.7*lawn);
+  const fleck=grain*6-3;
+  const r=133+6*lawn+16*dry-9*bank+fleck;
+  const g=144+8*lawn+3*dry-28*bank+fleck;
+  const b=75+4*lawn-4*dry-7*bank+fleck;
+  return Math.round(r)<<16 | Math.round(g)<<8 | Math.round(b);
+}
+function blendTurf(a,b,t) {
+  const k=1-t;
+  return Math.round((a>>16)*k+(b>>16)*t)<<16 |
+         Math.round((a>>8&255)*k+(b>>8&255)*t)<<8 |
+         Math.round((a&255)*k+(b&255)*t);
+}
+
 function meadow() {
   surface(1);
   const coords=[];
@@ -102,15 +129,25 @@ function meadow() {
     if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
         (u> -431 && u< -272 || u> -24 && u<80)) && nearBed(u,v,r)) return 4;
     if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
+    // Subdivide only the coarse cells crossed by the southern forest road.
+    if(u>1500 && v>340 && nearBed(u,v,r)) return 6;
     if(v>292 && v<681 && u> -337 && u<367 && Math.abs(rows[j][i][1])<3.1 &&
        (Math.abs(shore(u,v))<r+4 ||
         (u> -157 && u< -36 && v>385 && v<515 && Math.abs(terrain(u,v))<1.7))) return 5;
     return nearDrain(u,v,r)?2:bank(u,v)<6+r || hillDistance(u,v)<3+r ||
       (Math.abs(u-BELWEDER.x)<15 && Math.abs(v-BELWEDER.z)<15);
   }));
+  // Keep just two colour rows. Retain one random draw per original
+  // cell so that the planting sequence stays fixed.
+  const colours=[new Uint32Array(coords.length),new Uint32Array(coords.length)];
+  for(let i=0;i<coords.length;i++) colours[0][i]=meadowTint(rows,i,0,.5);
   for(let j=1;j<rows.length;j++) for(let i=1;i<coords.length;i++) {
     const a=rows[j-1],b=rows[j],x=coords[i],z=coords[j];
-    const grass=tint(Math.abs(x)<90 && z<107 && z> -100?0x8b984f:0x85904b,.98+.04*(x<=lo||z<=lo||x>hi||z>hi?forestRng():rng()));
+    const upperColour=colours[(j-1)&1],lowerColour=colours[j&1];
+    if(i===1) lowerColour[0]=meadowTint(rows,0,j,.5);
+    const grain=x<=lo||z<=lo||x>hi||z>hi?forestRng():rng();
+    const grass=lowerColour[i]=meadowTint(rows,i,j,grain);
+    const colA=upperColour[i-1],colB=upperColour[i],colD=lowerColour[i-1];
     if(z<=-2244) continue;
     if(x> -42 && coords[i-1]<42 && z> -45 && coords[j-1]<1) {
       besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
@@ -120,19 +157,23 @@ function meadow() {
       lowerLawn(a[i-1],a[i],b[i],b[i-1],grass);
       continue;
     }
-    if(!fine[j][i]) { quad(a[i-1],a[i],b[i],b[i-1],grass); continue; }
+    if(!fine[j][i]) {
+      tri(a[i-1],a[i],b[i],colA,colB,grass);
+      tri(a[i-1],b[i],b[i-1],colA,grass,colD);
+      continue;
+    }
     const dx=x-coords[i-1],dz=z-coords[j-1];
     const ditch=fine[j][i]===2;
     const garden=fine[j][i]===3;
     const summit=Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60;
     const water=fine[j][i]===5;
-    const step=water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+    const step=fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
     const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
     const bed=water?new Float32Array((nz+1)*(nx+1)):null;
     if(water) bankMesh.set(j*coords.length+i,{bed,nx,nz});
     let prev;
     for(let v=0;v<=nz;v++) {
-      const row=[];
+      const row=[],left=blendTurf(colA,colD,v/nz),right=blendTurf(colB,grass,v/nz);
       for(let u=0;u<=nx;u++) {
         const X=x-(1-u/nx)*dx,Z=z-(1-v/nz)*dz;
         const border=(!u && fine[j][i]!==fine[j][i-1]) || (u===nx && fine[j][i]!==fine[j][i+1]) ||
@@ -142,12 +183,16 @@ function meadow() {
         // Keep the turf just beneath the terrace flags at the flush exit.
         const under=garden && X<42.1 && Z<6.9;
         if(water) bed[v*(nx+1)+u]=y;
-        row.push([X,under?y-.024:y,Z]);
+        row.push([X,under?y-.024:y,Z,blendTurf(left,right,u/nx)]);
       }
       if(prev) for(let u=1;u<=nx;u++) {
         const top=prev[u-1],bottom=row[u];
         const depth=ditch && cut((top[0]+bottom[0])/2,(top[2]+bottom[2])/2);
-        quad(top,prev[u],bottom,row[u-1],depth>.055?tint(0x786342,1.17-depth*1.4):grass);
+        if(depth>.055) quad(top,prev[u],bottom,row[u-1],tint(0x786342,1.17-depth*1.4));
+        else {
+          tri(top,prev[u],bottom,top[3],prev[u][3],bottom[3]);
+          tri(top,bottom,row[u-1],top[3],bottom[3],row[u-1][3]);
+        }
       }
       prev=row;
     }

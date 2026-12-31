@@ -23,6 +23,7 @@ export function nearDrain(x,z,r=0) {
     drains.some(d=>x>=d.l-r && x<=d.r+r && z>=d.n-r && z<=d.f+r &&
       Math.abs((x-d.x)*d.v-(z-d.z)*d.u)<r+1);
 }
+const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 export function cut(x,z) {
   if(x> -485 || x< -765 || z>150 || z< -405) return 0;
   for(const d of drains) {
@@ -30,7 +31,7 @@ export function cut(x,z) {
     const a=x-d.x,b=z-d.z,t=a*d.u+b*d.v;
     if(t<=0 || t>=d.length) continue;
     const bank=Math.abs(a*d.v-b*d.u+.09*Math.sin(t*.81)+.08*Math.sin(t*.37));
-    const depth=Math.max(0,Math.min(1,(.8-bank)*1.66,t*.38,(d.length-t)*.38));
+    const depth=ease((.8-bank)*1.66)*ease(t*.38)*ease((d.length-t)*.38);
     return depth*(.31+.032*Math.cos(t*1.28));
   }
   return 0;
