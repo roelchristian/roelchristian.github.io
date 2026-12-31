@@ -70,6 +70,43 @@ uniform float heat, fogDensity, rime;
 uniform vec4 breeze; // downwind XZ, bending force and gust phase
 uniform vec2 advection; // integrated drift, shared by all views
 uniform bool frostShutdown;
+// The sky, visible ground and backdrop must meet in the same air. Project
+// two moving sheets onto a shallow arc in world space, shared by the
+// telescope, reflections and normal views. No screen-space grain.
+vec3 weatherAir(vec3 base,vec3 ray,float distanceToEye) {
+  float rain=front.y, snow=front.z, wet=rain+snow;
+  float deck=smoothstep(.49,.96,front.x);
+  float veil=smoothstep(.08,.58,front.w+wet+.21*deck+fogDensity);
+  if(veil<.001 || distanceToEye<65. || ray.y>.38) return base;
+  float storm=weatherFx.w;
+  float height=ray.y+.00024*eye.y;
+  vec2 bearing=ray.xz/max(.01,length(ray.xz));
+  vec2 field=eye.xz+2600.*bearing-advection;
+  float roll=noise(field*.0017)-.5;
+  float gust=noise((field+advection*.41)*.0053+bearing*(height*5.+roll))-.5;
+  float shelf=.044+.038*roll+.022*gust+.036*snow;
+  float low=1.-smoothstep(shelf-.045,shelf+.15+.06*fogDensity,height);
+  float bank=.68*roll+.32*gust;
+  float sheet=smoothstep(-.27,.30,bank+.14*wet);
+  float weight=veil*low*smoothstep(65.,mix(570.-265.*wet,165.,fogDensity),distanceToEye);
+  vec3 tone=mix(vec3(.81,.823,.815),vec3(.635,.676,.715),deck);
+  tone=mix(tone,vec3(.60,.646,.69),rain);
+  tone=mix(tone,vec3(.827,.853,.875),snow);
+  tone=mix(tone,vec3(.70,.73,.76),storm);
+  tone=mix(tone,vec3(.715,.745,.758),fogDensity);
+  // A wet shaft darkens the fields beneath it. Spindrift scatters light.
+  tone+=bank*(.068+.075*deck)*(1.-.84*fogDensity)
+       +(.5-sheet)*(.23*rain+.055*storm-.095*snow);
+  float facing=max(0.,dot(ray,solar));
+  tone+=vec3(.12,.082,.045)*facing*facing*(1.-deck);
+  // Diffuse light through rain brightens the base of a dark thunderhead.
+  // Ambient illumination already contains the shadow of the storm.
+  tone+=vec3(.094,.084,.066)*rain*(1.-smoothstep(-.035,.085,height));
+  tone*=ambientTint;
+  if(lightning.w>0.) tone+=vec3(.62,.73,1.)*lightning.w*
+    (.15+.66*pow(max(0.,dot(ray,lightning.xyz)),6.))*(.88+.22*sheet);
+  return mix(base,tone,weight);
+}
 // Match the cool wooded floor of distant valleys to the foot of the
 // mountain panorama, preserving warmer air in the middle distance.
 vec3 valleyAir(vec3 air,float d) {
@@ -118,7 +155,9 @@ float aerialMist(float d,float lowland,float damp) {
   float openAir=1.-smoothstep(.055,.55,front.w+front.y+front.z+fogDensity*8.+.17*front.x);
   float valley=mix(lowland,min(lowland,thin),.72*openAir);
   float veil=mix(valley,thin,high);
-  float extinction=.012*fogDensity+.0007*front.x*front.x+.0017*front.y+.0023*front.z;
+  // A broken deck alone should not hide the lower slopes. The heavier
+  // precipitation modes still close the view well before the outer grid.
+  float extinction=.012*fogDensity+.00038*front.x*front.x+.00165*front.y+.00245*front.z;
   return 1.-(1.-veil)*exp(-extinction*max(d-26.,0.));
 }
 `;
@@ -899,7 +938,7 @@ void main(){
   else if(lamp>0.) lit+=windowLight(lamp);
   if(t==62.) lit+=vec3(1.,.72,.22);
   float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
-  vec3 air=valleyAir(vec3(.72,.8,.85)*ambientTint,length(view));
+  vec3 air=valleyAir(weatherAir(vec3(.72,.8,.85)*ambientTint,-view/max(.001,length(view)),length(view)),length(view));
   color=vec4(lakeMist(mix(lit,woodlandAir(air,pos,length(view),woods),mist),-view),t==22.?.24:1.);
 }`;
 
@@ -1961,6 +2000,7 @@ void main(){
   vec3 haze=mix(vec3(.705,.797,.836),vec3(.855,.867,.842),smoothstep(420.,1530.,d));
   haze=mix(horizonColour(-view/max(d,.001)),haze,smoothstep(.02,.35,solar.y));
   haze=mix(haze,vec3(.56,.61,.66)*ambientTint,front.x*.65);
+  haze=weatherAir(haze,-view/max(d,.001),d);
   if(type==106. && (ordinal<125. || ordinal>274.)) lit+=vec3(.95,.28,.042);
   float opacity=1.;
   if(type==22.) {
@@ -2214,7 +2254,7 @@ void main(){
   }
   vec3 air=mix(horizonColour(ray),vec3(.76,.82,.84),smoothstep(.02,.35,solar.y));
   air=mix(air,vec3(.56,.61,.66)*ambientTint,front.x*.65);
-  color=vec4(lakeMist(mix(water,air,aerialMist(d,0.,front.w*7.)),p-eye),1.-transmission);
+  color=vec4(lakeMist(mix(water,weatherAir(air,ray,d),aerialMist(d,0.,front.w*7.)),p-eye),1.-transmission);
   float depthZ=dot(p-eye,forwardDir);
   gl_FragDepth=.5+.5*projectedDepth(depthZ)/depthZ;
 #endif

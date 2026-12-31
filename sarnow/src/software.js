@@ -380,7 +380,21 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     // Reuse the existing visibility budget and keep wet weather opaque.
     const clarity=1-smooth((haze+rain+flakes+6*(weather.fog||0)+.44*cloud-.04)/.61);
     const hazeScale=1/(hazeRange*(1+.74*clarity*(1-high)));
-    const hazeR=198*ambient[0],hazeG=211*ambient[1],hazeB=217*ambient[2];
+    // Use a common colour at the skyline and at the visibility limit.
+    // The ambient light already incorporates storm darkening and flashes.
+    const deck=smooth((cloud-.49)/.47),wetAir=rain+flakes;
+    const fogBank=weather.fog||0;
+    const frontStrength=smooth((haze+wetAir+.21*deck+fogBank-.08)/.50);
+    function airChannel(clear,grey,shower,white,fog,index) {
+      let tone=clear+(grey-clear)*deck;
+      tone+=(shower-tone)*rain;
+      tone+=(white-tone)*flakes;
+      tone+=(fog-tone)*fogBank;
+      return (clear+(tone-clear)*frontStrength)*ambient[index];
+    }
+    const hazeR=airChannel(198,194,178,247,221,0);
+    const hazeG=airChannel(211,202,187,249,224,1);
+    const hazeB=airChannel(217,209,194,252,227,2);
     const clip=camera.scope?2.4:.12;
     buffer.begin(focal,clip);
     const transforms=[];
@@ -1004,6 +1018,37 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const a=1-cover;
         pixels[i]=rgb((turf&255)*a+(road&255)*q,((turf>>8)&255)*a+((road>>8)&255)*q,
           ((turf>>16)&255)*a+((road>>16)&255)*q);
+      }
+    }
+    // Wind-driven shafts cross the silhouette without a seam. Sample the
+    // two wind fields once per column, only in the horizon band. Depth
+    // excludes nearby geometry, particularly when looking out of a room.
+    if(frontStrength>.001 && (!enclosed || throughWindow)) {
+      const bottom=Math.min(h-1,Math.ceil(midY+focal*(sp+.16)/Math.max(.01,cp)));
+      const top=Math.max(0,Math.floor(midY+focal*(sp-.38)/Math.max(.01,cp)));
+      for(let col=0;col<w && bottom>=top;col++) {
+        const u=(col-(w-1)*.5)/focal,scale=2600/Math.hypot(cp,u);
+        const a=x+(sy*cp+cy*u)*scale,b=z+(-cy*cp+sy*u)*scale;
+        const roll=skyTexture((a-travel[0])*.0017,(b-travel[1])*.0017);
+        const gust=skyTexture((a-.59*travel[0])*.0053,(b-.59*travel[1])*.0053);
+        const bank=.68*roll+.32*gust,sheet=smooth((bank+.14*wetAir+.27)/.57);
+        const shade=bank*(.07+.08*deck)*(1-.84*fogBank)+(.5-sheet)*(.22*rain+.12*storm-.10*flakes);
+        const shelf=.044+.038*roll+.022*gust+.036*flakes;
+        const invRange=1/Math.max(100,505-265*wetAir-405*fogBank);
+        for(let row=top,i=row*w+col;row<=bottom;row++,i+=w) {
+          const inv=depth[i];
+          if(inv>1/65) continue;
+          const v=(midY-row)/focal,level=(sp+cp*v)/Math.sqrt(1+u*u+v*v);
+          const band=1-smooth((level+.00024*y-shelf+.045)/(.195+.06*fogBank));
+          const amount=frontStrength*band*smooth((level+.16)/.12)*(inv?smooth((1/inv-65)*invRange):1);
+          if(amount<=0) continue;
+          // Resolve long triangles by pixel depth in thick fog. Near trees
+          // and distant fields can otherwise have the same mean depth.
+          const old=pixels[i],fade=amount*Math.max(fogBank,.62*wetAir);
+          const lift=shade*amount+fade;
+          pixels[i]=rgb((old&255)*(1-fade)+hazeR*lift,((old>>8)&255)*(1-fade)+hazeG*lift,
+            ((old>>16)&255)*(1-fade)+hazeB*lift);
+        }
       }
     }
     if(dark>0 && cloud<.94 && (!enclosed || throughWindow)) {

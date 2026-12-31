@@ -97,10 +97,14 @@ export function mountainDrift() {
 // Clear ridges remain visible above a valley inversion. Rain and heat
 // haze reach much higher. A telescope magnifies the same air column.
 export function ridgeVisibility(y,{sky:[cloud,rain,snow,mist],heat=0,fog=0}) {
-  const high=clamp((y-18)/114),wet=rain+snow;
-  const veil=clamp(fog+mist*(1-.61*high)+.74*wet+.16*heat+.28*Math.max(0,cloud-.36));
+  const high=clamp((y-18)/114);
+  // Mist settles below the Belweder. Precipitation also obscures the
+  // higher outlook, particularly wet snow. Reserve total loss for dense
+  // fog and the strongest fronts, keeping nearer folds in light showers.
+  const veil=clamp(fog+mist*(.70-.39*high)+1.65*Math.max(0,mist-.65)+.44*rain+.57*snow+
+    .16*heat+.18*Math.max(0,cloud-.36));
   return [.61,.49,.36,.235].map((alpha,i)=>{
-    const v=clamp(1-veil*(1.1+i*.54));
+    const v=clamp(1-veil*(1.02+i*.49));
     return alpha*(.58+.42*high)*v*v*(3-2*v);
   });
 }
@@ -225,7 +229,8 @@ void main(){
   // Atmospheric perspective lightens a slope without letting the next
   // crest show through it. Blend into the live sky only as it vanishes.
   float cover=smoothstep(.0,.22,face.w);
-  vec3 mist=mix(air,horizonColour(ray),.15);
+  air=weatherAir(air,ray,6000.);
+  vec3 mist=mix(air,horizonColour(ray),.15*(1.-smoothstep(.04,.48,front.w+front.y+front.z)));
   float contrast=min(1.,face.w*(wooded?.94:1.06))*(1.-haze*.68);
   float distanceToHill=length(site-eye);
   contrast*=mix(1.14-.84*smoothstep(3500.,32000.,distanceToHill),1.,mountainShare);
@@ -265,7 +270,7 @@ void main(){
     air=mix(air,mist,.64*veil);
     mist+=ambientTint*(.19*(billow-.5)+.058*wisp);
   }
-  float opacity=fall<0.?mountainShare*veil*(1.-smoothstep(50.,380.,-fall)):cover;
+  float opacity=fall<0.?cover*mountainShare*veil*(1.-smoothstep(50.,380.,-fall)):cover;
   vec3 faceColour=mix(mix(ridge,air,low),mist,veil);
   color=vec4(fall<0.?mist:faceColour,opacity);
 }`;

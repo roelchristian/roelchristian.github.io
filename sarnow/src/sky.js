@@ -157,6 +157,7 @@ vec3 atmosphere(vec3 dir) {
   }
   sky=mix(sky,vec3(.58,.624,.67)*ambientTint,.64*front.w*(1.-smoothstep(.0,.63,y)));
 
+  sky=weatherAir(sky,dir,6000.);
   float clearAir=(1.-.94*cloud)*(1.-overcast);
   float above=smoothstep(-.002,.003,dir.y);
   if(h>-.056) {

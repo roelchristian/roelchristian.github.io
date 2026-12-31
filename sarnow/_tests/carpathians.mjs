@@ -148,3 +148,27 @@ for(const [name,y] of [['monastery',-18],['lisznia',-35],['drohobycz',-55],['sta
   assert.ok(north.centre>52 && east.centre>52,name+' must be open to the north and east');
   assert.ok(south.centre<45,name+' should retain its Beskid prospect');
 }
+
+// Exercise the actual fronts, including the combined rain/snow case.
+// Each successive range loses contrast sooner than the one before it.
+import {estateClock} from '../src/daylight.js';
+import {weatherModes} from '../src/weather.js';
+const clock=estateClock(new URLSearchParams('time=10:30&date=04-18&wind=0&lapse=0'),()=>0);
+const views={};
+for(const mode of Object.keys(weatherModes)) {
+  clock.setWeather(mode);
+  const report=clock.weather;
+  const road=ridgeVisibility(-45,report),hill=ridgeVisibility(mount.y,report);
+  for(const values of [road,hill]) {
+    assert.ok(values.every((v,i)=>v>=0 && v<=1 && (!i || v<=values[i-1])),mode);
+  }
+  assert.ok(road.every((v,i)=>v<=hill[i]),mode);
+  views[mode]=hill;
+}
+for(const mode of ['light','drizzle','flurries','overcast','mist']) {
+  assert.ok(views[mode][0]>.2 && views[mode][3]<views.clear[3],mode);
+}
+for(const mode of ['snow','heavy','sleet']) {
+  assert.ok(views[mode][0]>0 && views[mode][0]<views.light[0] && views[mode][3]===0,mode);
+}
+for(const mode of ['blizzard','fog']) assert.deepEqual(views[mode],[0,0,0,0]);
