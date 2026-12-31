@@ -1260,7 +1260,7 @@ async function openTour(recovery,webgl,progress,recover) {
   if(saved?.hidden===true) document.body.classList.add('hide');
   const panel=saved?saved.panel:params.has('map')?'map':params.has('settings')?'settings':null;
   if(showJournal) book.click();
-  else if(panel==='map' && !plan.open) updateMap.open(params.get('map')||'estate');
+  else if(panel==='map' && !plan.open) updateMap.open(params.get('map')||'here');
   else if(panel==='settings') {
     settingsButton.click();
     if(saved?.advanced || (!saved && params.get('settings')==='advanced')) settingsDialog.querySelector('[data-page=advanced]').click();

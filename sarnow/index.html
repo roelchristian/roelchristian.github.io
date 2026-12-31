@@ -34,13 +34,13 @@
     applyTheme();
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
-  <link rel="stylesheet" href="./style.css?v=belweder-360-01">
-  <link rel="stylesheet" href="./settings.css?v=belweder-360-01">
-  <link rel="stylesheet" href="./mobile.css?v=belweder-360-01">
-  <link rel="stylesheet" href="./journey.css?v=belweder-360-01">
-  <link rel="stylesheet" href="./planner.css?v=belweder-360-01">
-  <link rel="stylesheet" href="./coach.css?v=belweder-360-01">
-  <link rel="stylesheet" href="./travel-controls.css?v=belweder-360-01">
+  <link rel="stylesheet" href="./style.css?v=map-levels-01">
+  <link rel="stylesheet" href="./settings.css?v=map-levels-01">
+  <link rel="stylesheet" href="./mobile.css?v=map-levels-01">
+  <link rel="stylesheet" href="./journey.css?v=map-levels-01">
+  <link rel="stylesheet" href="./planner.css?v=map-levels-01">
+  <link rel="stylesheet" href="./coach.css?v=map-levels-01">
+  <link rel="stylesheet" href="./travel-controls.css?v=map-levels-01">
   <style>
     #status {
       --gules:#ae1932; --silver:#b4b0a8; --level:100%;
@@ -289,8 +289,13 @@
   <dialog id="plan" aria-labelledby="map-area">
     <div class="map-head">
       <h2 id="map-area">Sarnów estate</h2>
+      <div id="map-levels" role="group" aria-label="Map extent" hidden>
+        <button type="button" data-level="local" aria-pressed="true">Local</button>
+        <button type="button" data-level="estate" aria-pressed="false">Estate</button>
+        <button type="button" data-level="regional" aria-pressed="false">Regional</button>
+      </div>
       <button id="end-route" hidden>End route</button>
-      <button id="overview" title="Show the whole estate" aria-label="Show the whole estate">
+      <button id="overview" title="Show the whole region" aria-label="Show the whole region">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
       </button>
       <form method="dialog"><button aria-label="Close map" class="close">×</button></form>

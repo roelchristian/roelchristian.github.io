@@ -199,6 +199,19 @@ dd { margin:0; font-weight:600; text-align:right }
 #plan[open] { display:grid; grid-template-columns:minmax(0,1fr) clamp(240px,25vw,286px); grid-template-rows:auto minmax(0,1fr) }
 .map-head { grid-column:1/-1; display:flex; align-items:center; gap:16px; padding:16px 19px 16px 24px; border-bottom:1px solid var(--line) }
 .map-head h2 { flex:1; min-width:0; line-height:1.15; text-wrap:balance }
+#map-levels:not([hidden]) { display:grid; grid-template-columns:repeat(3,1fr); flex:none;
+  padding:3px; gap:2px; background:var(--subtle); border-radius:12px }
+#map-levels:not([hidden]) ~ #overview { display:none }
+#map-levels button { padding:0 13px; min-height:36px; border-radius:9px; font-size:13px; color:var(--text2) }
+#map-levels button:hover { color:var(--ink); background:var(--over) }
+#map-levels button[aria-pressed=true] { background:var(--teal); color:var(--on-accent); font-weight:600 }
+@media (pointer:coarse), (max-width:680px) {
+  #map-levels button { min-height:44px; padding-inline:6px }
+}
+@media (max-width:680px) {
+  #plan .map-head:has(#map-levels:not([hidden])) { flex-wrap:wrap; row-gap:3px }
+  #map-levels:not([hidden]) { order:1; flex-basis:100%; grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
 #overview,.browse #map-settings { flex:none; display:grid; place-items:center; width:36px; height:36px; color:var(--teal); border-radius:10px }
 #overview:hover,#map-settings:hover { background:var(--subtle) }
 .search input::placeholder { color:var(--text2); opacity:1 }

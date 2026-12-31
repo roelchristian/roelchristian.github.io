@@ -1,6 +1,11 @@
 // Interface copy, keyed by the English text after whitespace normalisation.
 // Each pair contains the Polish and German translations, in that order.
 export const controlText={
+  'Local':['Okolica','Umgebung'],
+  'Estate':['Majątek','Gut'],
+  'Regional':['Region','Region'],
+  'Map extent':['Zasięg mapy','Kartenausschnitt'],
+  'Show the whole region':['Pokaż cały region','Gesamte Region anzeigen'],
   'Elevation':['Wysokość','Höhe'],
   'Elevation overlay':['Wysokość terenu','Höhenrelief'],
   'Green marks lower ground, ochre higher ground. Heights are in metres above sea level.':['Zieleń oznacza niższe tereny, ochra wyższe. Wysokości podano w metrach nad poziomem morza.','Grün kennzeichnet tiefere Lagen, Ocker höhere. Höhen in Metern über dem Meeresspiegel.'],
