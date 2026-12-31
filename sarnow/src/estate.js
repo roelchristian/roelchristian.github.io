@@ -215,7 +215,7 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
 }
 export function ground(x,z) {
-  if(z<-12952&&z>-12956)return trainFloor(x,z)??regionGround(x,z)??terrain(x,z);
+  if(z<-12952&&z>-12961)return trainFloor(x,z)??regionGround(x,z)??terrain(x,z);
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
   const platform=privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;

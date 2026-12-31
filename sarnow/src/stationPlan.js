@@ -2,7 +2,29 @@ import {roadX} from './regionPlan.js';
 // Local origin in the booking hall. The rails run north–south along x.
 // The atlas fixes the carriage stop. The station precinct is interpretive.
 export const X=4020,Z=-12935,Y=-62;
+// Set out the passenger house on a 48 by 12 m grid. Depth is an
+// estimate for the narrower building preceding the 1911 proposal.
+export const depthScale=12/15;
 export const rail=-19.5;
+// Interpretive station throats. Keep the through road clear, with both
+// the platform road and the goods siding accessible at either end.
+const through=-27.5;
+function stationLoop(z,end,join=through){
+  const lead=side=>Array.from({length:21},(_,i)=>{
+    const t=i/20;
+    return [X+side*(end+4*i),Z+z+(join-z)*t*t*(3-2*t)];
+  });
+  return [...lead(-1).reverse(),...lead(1)];
+}
+export const stationRails=[
+  [[X-398,Z+through],[X+398,Z+through]],
+  stationLoop(rail,204),stationLoop(-32.5,292),
+  stationLoop(-37.5,204,-32.5),stationLoop(-42.5,116,-37.5)
+];
+export const signals=[[-175,-15], [175,-15],[-388,-23],[388,-32]];
+export const islandCrossing=[[X+36,Z-13.4],[X+36,Z-23.5]];
+export const oilCars=[89.08,97.22];
+
 // The coupler planes meet at the quoted lengths over buffers. The short
 // two-axle Ci has different end platforms, floor plan and door centres.
 let buffer=-9.435;
@@ -21,23 +43,34 @@ export const stationViews=[
   {slug:'station',label:'Drohobycz station',x:X,z:Z+35,yaw:0,pitch:.135,aliases:'dworzec kolejowy Bahnhof railway stacja Drohobycz'},
   {slug:'ticket-hall',label:'Ticket hall',x:X,z:Z,yaw:-1.57,pitch:.02,aliases:'kasa bilety Fahrkarten waiting room poczekalnia'},
   {slug:'platform',label:'Railway platform',x:X+10,z:Z-15.9,yaw:-1.18,pitch:.07,aliases:'peron Bahnsteig train parowóz Lokomotive'},
+  {slug:'station-salon',label:'First and second class waiting room',x:X+20.3,z:Z,yaw:0,pitch:-.18,stationRoom:true,aliases:'salon poczekalnia Wartesaal'},
+  {slug:'station-buffet',label:'Third class waiting room',x:X+12.35,z:Z+1.48,yaw:.65,pitch:-.19,stationRoom:true,aliases:'bufet buffet poczekalnia Wartesaal'},
+  {slug:'station-telegraph',label:'Station telegraph office',x:X-16.5,z:Z-2.4,yaw:-1.08,pitch:-.23,stationRoom:true,aliases:'telegram telegraf Telegraphenamt'},
+  {slug:'island-platform',label:'Island platform',x:X+10,z:Z-23.5,yaw:-1.92,pitch:-.09,stationRoom:true,aliases:'peron wyspowy Mittelbahnsteig'},
   ...vehicles.map(v=>({slug:v.slug,label:v.label,x:X+v.x+(v.rank===3?2.96:v.rank?v.openings.at(-1):-.49),
     z:Z+rail+(v.rank===3?v.aisle:v.rank?.39:0),
     yaw:v.rank===3?-1.57:v.rank?-.62:1.52,pitch:v.rank===3?-.34:v.rank?-.45:-.438,train:true,
     aliases:'Drohobycz train pociąg Zug '+(v.rank?'wagon Wagen klasa Klasse '+v.rank:'parowóz Führerstand')}))
 ];
 export const stationRoads=[
-  [[[X,Z+35],[X,Z+22],[X,Z+7.5]],5],
+  [[[X,Z+35],[X,Z+22],[X,Z+6]],5],
   [[[X-87,Z+22],[X-33,Z+22],[X,Z+22],[X+33,Z+22],[X+86,Z+22]],6],
   ...[-33,33].map(a=>[[[X+a,Z+22],[X+a,Z-11]],4])
 ];
 export const stationLots=[],walls=[],benches=[],lamps=[],sheds=[],columns=[];
 const blocks=[];
-function solid(x,z,w,d){blocks.push([x,z,w/2,d/2])}
+export const roomPlan=[];
+function solid(x,z,w,d){
+  if(Math.abs(z)<=7.51&&Math.abs(x)<=24){
+    z*=depthScale;d*=depthScale;
+    roomPlan.push([x,z,w,d]);
+  }
+  blocks.push([x,z,w/2,d/2]);
+}
 function lot(x,z,w,d){stationLots.push({x:X+x,z:Z+z,w,d})}
 function wall(x,z,w,d){walls.push([x,z,w,d]);solid(x,z,w,d)}
 function bench(x,z,f){benches.push([x,z,f]);solid(x,z,3.25,.65)}
-lot(0,0,48,15);
+lot(0,0,48,15*depthScale);
 for(const {x,length} of consist)lot(x,rail,length-.82,2.9);
 lot(-.605,rail,7.97,2.72);
 lot(-7,rail,4.8,2.55);
@@ -48,7 +81,9 @@ for(const s of [-1,1]){
   wall(6.45,s*7.5,9.7,.4);
   wall(18.7,s*7.5,10.6,.4);
   wall(8,s*4.4,.32,6.2);
-  for(const x of [10.1,18.7])bench(x,4.95*s,s);
+  bench(10.05,4.95*s,s);
+  bench(10.05,2.57*s,s);
+  if(s>0)bench(15.03,4.95,1);
   bench(s<0?-19:15,-8.45,1);
   for(const x of [6,18,32,52]){
     lamps.push(x*s);solid(x*s,14.5,.46,.46);
@@ -62,42 +97,72 @@ for(const s of [-1,1]){
 solid(-8,-.85,.45,13.3);
 solid(-10.98,0,1.03,8.4);
 export const fittings=[
-  [-19,1,5.2,1.42],[-21,-6.51,4,1.4],[-14,-6.51,4,1.4],
-  [-23.28,2,1,6],[15.1,0,2.42,1.17],[5.7,-6.41,2.44,1.16],
-  [23.15,4.6,1.05,3],[23.15,-4.6,1.05,3],
-  [20,-16.18,.88,.88],[-53,-36,25,4.9],[87,-35.9,30,4.1]
+  [-19,1,5.2,1.42],[-20.8,5.47,4,1.25],[-13.14,3.27,1.03,4.73],
+  [-23.28,2,1,6],[15.1,-3.85,3.1,1.17],[5.7,-6.41,2.44,1.16],
+  [20.46,5.46,3.35,.91],[20.46,-5.46,3.35,.91],
+  [20,-16.18,.88,.88],[-53,-47.17,25,5.66],[87,-46.92,30,5.16]
 ];
 for(const item of fittings)solid(...item);
+// The waiting-room doors align with the through passage. Keep the
+// sorting bench on the forecourt side of the telegraph office.
+for(const s of [-1,1]){
+  solid(17.25,4.25*s,.23,6.1);
+  solid(20.46,3.84*s,1.27,1.27);
+  for(const t of [-1,1])solid(20.46+t*1.05,3.84*s,.54,.58);
+}
+solid(-20.30,-1.65,7.0,.22);
+solid(-13.05,-1.65,3.1,.22);
+solid(-19.73,-4.54,3.58,1.37);
+solid(-19.73,-3.38,.64,.58);
+solid(-13.43,-6.86,2.9,.78);
+solid(15.16,-6.8,3.06,.79);
+solid(2.89,-5.71,.64,.64);
+solid(15.33,6.62,.88,.88);
 solid(-7.7,0,1.24,10);
 solid(22.5,0,1.3,1.3);
 solid(4.6,5.9,2.4,1.2);
 solid(-11,-11.2,3.9,1.58);
-for(const [x,z,w,d,h] of [[-70,1,35,15,5.4],[68,1,31,16,6],[-108,-4,12,12,4],[116,-2,26,14,5],[-53,-45,32,13,6],[87,-45,38,14,6]]){
+for(const [x,z,w,d,h] of [[68,1,31,16,6],[-108,-4,12,12,4],[116,-2,26,14,5],[-53,-56.5,32,13,6],[87,-56.5,38,14,6]]){
   sheds.push([x,z,w,d,h]);solid(x,z,w,d);lot(x,z,w,d);
 }
-for(const x of [-128,133]){
-  solid(x,-15,1.5,1.5);
-  solid(x,-35,1.5,1.5);
-}
-solid(-36,-43,8,8);
-lot(-36,-43,8,8);
+// A service building at the platform and staff quarters set back to
+// the west. The site drawing is later, the dimensions are estimates.
+export const staffHouses=[[-58,.2,21,12,2],[-58,38,24,11,3]];
+for(const [x,z,w,d] of staffHouses){solid(x,z,w,d);lot(x,z,w,d)}
+for(const [x,z] of signals)solid(x,z,.88,.88);
+for(let x=-180;x<=180;x+=30)solid(x,-66.5,.32,.32);
+solid(-26,-54.5,8,8);
+lot(-26,-54.5,8,8);
+for(const [x,z,w,d] of fittings.slice(-2))lot(x,z,w,d);
+for(const x of oilCars)lot(x,-42.5,7.16,2.46);
+for(let k=0;k<6;k++)lot(31+9.82*k,-42.5,9.28,2.68);
+stationLots.push({x:X,z:Z-23.5,w:170,d:3.6,kind:'island'});
 // Lime avenue from the last workshops, opening out into the cab stand.
 export const stationTrees=[];
 for(const s of [-1,1]){
   for(let e=12674;e<12876;e+=17)stationTrees.push([roadX(-e)+s*11.7,-e,10+1.3*Math.sin(e*s)]);
-  for(const a of [24,43,64,78])stationTrees.push([X+s*a,Z+32,11+Math.cos(a)]);
+  for(const a of (s<0?[24,43,74]:[24,43,64,78]))stationTrees.push([X+s*a,Z+32,11+Math.cos(a)]);
 }
 for(const [x,z,h] of stationTrees)solid(x-X,z-Z,h*.047,h*.047);
 export function stationBlocked(x,z,mounted){
   x-=X;z-=Z;
-  if(Math.abs(x)>400||z>270||z< -60)return false;
-  if(z< -17.1&&z> -34)return mounted||!trainSpace(x,z-rail);
+  if(Math.abs(x)>400||z>270||z< -70)return false;
+  if(z< -17.1&&z> -45){
+    if(mounted)return true;
+    if(islandAccess(x,z))return false;
+    return !trainSpace(x,z-rail);
+  }
   if(mounted&&Math.abs(x)<29&&z<12)return true;
   const r=mounted?.55:.28;
   for(const [a,b,w,d] of blocks)if(Math.abs(x-a)<w+r&&Math.abs(z-b)<d+r)return true;
   return false;
 }
 
+// Low island, reached at grade over the one track clear of rolling stock.
+function islandAccess(x,z){
+  return (Math.abs(x)<84.65&&Math.abs(z+23.5)<1.5)||
+    (Math.abs(x-36)<.96&&z>=-23.5&&z<=-17.1);
+}
 // Local u runs along the rails and v towards the platform. The only gaps
 // in the running-line exclusion are the five sets of boarding steps.
 export function trainSpace(x,v){
@@ -128,12 +193,17 @@ export function trainSpace(x,v){
   return null;
 }
 export function trainFloor(x,z){
+  if(islandAccess(x-X,z-Z))return Y+(z-Z>-21.7?.191:.245);
   const v=z-Z-rail,car=trainSpace(x-X,v);
   if(!car)return null;
   return Y+car.level-(car.level-.13)*Math.max(0,Math.min(1,(v-1.32)/1.08));
 }
 // Always turn onto a footboard squarely, including on a return journey.
 export function platformExit(x,z){
+  if(islandAccess(x-X,z-Z)){
+    const path=z-Z>-22?[]:[[x,Z-23.5],islandCrossing[1]];
+    return [...path,islandCrossing[0],[X,Z-13.4]];
+  }
   const v=z-Z-rail,car=trainSpace(x-X,v);
   if(!car)return null;
   const out=[],door=X+car.door,lane=Z+rail+(car.aisle??0);

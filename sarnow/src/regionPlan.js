@@ -62,7 +62,7 @@ export function regionEdges(z){return [north(-z),south(-z)];}
 // on the north side and a low embankment beside the water meadows.
 export function throughRail(x){
   const d=Math.max(0,Math.abs(x-4020)-398);
-  return -12954.5-d*d*(x<4020?.000154:.000245);
+  return -12962.5-d*d*(x<4020?.000154:.000245);
 }
 export function railLevel(x){
   const d=Math.max(0,Math.abs(x-4020)-420);

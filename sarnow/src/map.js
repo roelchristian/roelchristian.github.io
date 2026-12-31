@@ -1,6 +1,6 @@
 import {northernField} from './landUse.js';
 import {townViews,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
-import {stationViews,stationLots,stationRoads,stationTrees} from './stationPlan.js';
+import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCrossing,roomPlan,X as stationX,Z as stationZ} from './stationPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
 import {regionRoutes,regionStream,regionEdges,fieldTint,throughRail} from './regionPlan.js';
@@ -752,7 +752,12 @@ function paperMap(ctx,w,h,centre,camera,full,building) {
           const rails=[];
           for(let x=2620;x<=5260;x+=16) rails.push([x,throughRail(x)]);
           line(rails,wall,Math.max(.85,scale));
-          for(const e of [12960,12966])line([[3622,-e],[4418,-e]],wall,Math.max(.75,scale));
+          for(const path of stationRails.slice(1))line(path,wall,Math.max(.75,scale));
+          if(scale>.6)line(islandCrossing,gravel,Math.max(1,1.7*scale));
+          if(scale>2.6){
+            rect(stationX-24,stationZ-6,48,12,paper);
+            for(const [x,z,a,b] of roomPlan)rect(stationX+x-a/2,stationZ+z-b/2,a,b,wall,wall);
+          }
           if(scale>.18)for(const [x,z] of stationTrees)ellipse(x,z,3,3,wood,wood,.4);
         }
       }

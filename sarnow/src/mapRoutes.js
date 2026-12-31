@@ -1,5 +1,5 @@
 import {townRoads} from './drohobyczPlan.js';
-import {stationRoads,platformExit} from './stationPlan.js';
+import {stationRoads,platformExit,X as sx,Z as sz} from './stationPlan.js';
 import {sideRoads} from './liszniaPlan.js';
 import {regionRoutes} from './regionPlan.js';
 // Plan only the leg on the visitor's current floor or means of travel.
@@ -374,6 +374,27 @@ function byRoad(a,b,ride) {
 function island(p) {
   return islandDeck(...p)!==null || onIsland(...p);
 }
+// The public passage is also the shortest route from the train.
+// Use the actual door centres where a coarse road grid clips a jamb.
+function stationPassage([x,z]){
+  const u=x-sx,v=z-sz;
+  if(Math.abs(u)>23.5||Math.abs(v)>5.65)return null;
+  const at=(a,b)=>[sx+a,sz+b];
+  if(u< -8.2){
+    const office=[at(-15.7,-2.25),at(-15.7,-.57)];
+    const path=[at(-11.99,0),at(-11.99,5.2),at(0,5.2),at(0,0)];
+    if(v< -1.32)path.unshift(...office);
+    const start=local([x,z],path[0],canStand,.24,2300);
+    if(!start.length)return null;
+    return [...start.slice(1),...path.slice(1)];
+  }
+  if(u>8.1){
+    const start=local([x,z],at(u,0),canStand,.22,1300);
+    if(start.length)return [...start.slice(1),at(0,0)];
+  }
+  if(visible([x,z],at(0,0),canStand,.08))return [at(0,0)];
+  return null;
+}
 function leg(camera,target) {
   const a=point(camera),b=point(target);
   const door=target.inPalace && !target.palaceRise && cellarEntry(b)?sideDoor:
@@ -386,13 +407,33 @@ function leg(camera,target) {
   }
   if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
   const ride=!!camera.mounted;
-  if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.train))
+  if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))
     return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
   if(island(b)) return {via:'board',points:byRoad(a,[-9,342],ride)};
   if(target.inPalace) {
     const path=byRoad(a,door===front?[0,-29.8]:door===sideDoor?[45,-13.79]:[0,7.2],ride);
     if(path.length)path.push(door);
     return {via:'entrance',points:path};
+  }
+  const leave=stationPassage(a),enter=stationPassage(b);
+  if(leave&&enter&&visible(a,b,canStand,.08))return {points:[a,b]};
+  if(leave||enter){
+    const front=leave?[a,...leave]:[],back=enter?[...enter].reverse().concat([b]):[];
+    const out=platformExit(...a),into=platformExit(...b);
+    const bridge=leave&&enter?[]:out?[a,...out]:into?[...into].reverse().concat([b]):
+      byRoad(front.at(-1)??a,back[0]??b,false);
+    if(!bridge.length&&!(leave&&enter))return {points:[]};
+    // Remove retraced stretches where the parcels passage joins the front entrance.
+    const points=[];
+    for(const p of [...front,...bridge,...back]){
+      while(points.length>=2){
+        const q=points.at(-2),r=points.at(-1);
+        if(Math.abs((r[0]-q[0])*(p[1]-r[1])-(r[1]-q[1])*(p[0]-r[0]))>.00001)break;
+        points.pop();
+      }
+      if(!points.length||distance(points.at(-1),p)>.001)points.push(p);
+    }
+    return {points};
   }
   const from=platformExit(...a),to=platformExit(...b);
   if(from||to){
