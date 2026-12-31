@@ -5,6 +5,7 @@ import {carriagePoint} from './carriage.js';
 import {northernField} from './landUse.js';
 import {townViews,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCrossing,roomPlan,X as stationX,Z as stationZ} from './stationPlan.js';
+import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees} from './liszniaPlan.js';
 import {privies} from './privyPlan.js';
 import {regionRoutes,regionEdges,fieldTint,throughRail} from './regionPlan.js';
@@ -122,6 +123,7 @@ export function areaTitle({x,z},span,index) {
   }
   if(z<-12650 && span<3800) return 'Drohobycz station';
   if(z<-10000 && span<3800) return 'Drohobycz';
+  if(span<540 && Math.abs(z+8970)<55 && Math.abs(x-eastViews[2].x-45)<70)return 'Timber yard';
   if(z<-9150 && span<3800) return 'Drohobycz outskirts';
   if(z<-5780 && z>-6950 && span<3800) return 'Lisznia';
   if(z<-4800 && span<3800) return 'Drohobycz road';
@@ -863,7 +865,14 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if(centre.z-w/(2*scale)<-4800) {
       for(const {x,z,w:a,d,kind} of premises) {
         if(Math.abs(x-centre.x)*scale>h/2+25||Math.abs(z-centre.z)*scale>w/2+25)continue;
-        rect(x-a/2,z-d/2,a,d,kind==='church'?roof:house);
+        if(kind==='sawmill' && scale>.48){
+          for(const [u,v,b,c] of stacks)rect(x-27+u-b/2,z+v-c/2,b,c,house);
+          for(const [u,v,b,c] of gateObstacles)if(Math.max(b,c)>3)rect(x-27+u-b/2,z+v-c/2,b,c,ink);
+          rect(x-a/2,z-d/2,a,d,paper,house);
+          for(const [u,v,b,c] of millWalls)rect(x+u-b/2,z+v-c/2,b,c,ink);
+          if(scale>2)for(const [u,v,b,c] of millObstacles)rect(x+u-b/2,z+v-c/2,b,c,house);
+          ellipse(x+4,z+13,1.5,1.5,ink);
+        }else rect(x-a/2,z-d/2,a,d,kind==='church'?roof:house);
       }
       for(const [path,width] of sideRoads) line(path,gravel,Math.max(.8,width*scale));
       if(centre.z-w/(2*scale)<-9900){

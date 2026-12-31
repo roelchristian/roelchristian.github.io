@@ -228,6 +228,12 @@ export function regionHeight(x,z,existingHeight) {
     const edge=Math.max(Math.abs(x-1800)-108,Math.abs(e-6280)-95);
     h=blend(h,-37,1-edge/125);
   }
+  // A tamped terrace beneath the timber skids and mill. Leave the post road alone.
+  if(Math.abs(e-8970)<47){
+    const u=x-roadX(-8970)-60;
+    const rim=Math.max(-15-u,u-39,Math.abs(e-8970)-24);
+    h=blend(h,-49.35,Math.min(1-rim/21,(x-a-12)/14));
+  }
   if(e>9300 && e<9900){
     const edge=Math.max(Math.abs(x-3910)-86,Math.abs(e-9600)-60);
     h=blend(h,grade(9600),1-edge/105);

@@ -1,3 +1,4 @@
+import {gateObstacles,millObstacles,millWalls,stacks} from './timberPlan.js';
 // The village occupies both sides of the road. Southings increase with x,
 // eastings with -z. The yard and village green share their graded benches.
 import {roadX,riverX} from './regionPlan.js';
@@ -5,7 +6,7 @@ import {randomStream} from './mesh.js';
 export const eastViews=[
   {label:'Lisznia',slug:'lisznia',x:1810,z:-6320,yaw:-1.67,pitch:.08,aliases:'Lishnia Лішня village karczma'},
   {label:'Lisznia parish',slug:'lisznia-parish',x:1764,z:-6291,yaw:0,pitch:.265,aliases:'cerkiew belfry cemetery cmentarz Friedhof'},
-  {label:'Timber yard',slug:'timber-yard',x:roadX(-8970),z:-8970,yaw:1.57,pitch:.02,aliases:'sawmill drewno'},
+  {label:'Timber yard',slug:'timber-yard',x:roadX(-8970),z:-8970,yaw:1.57,pitch:.02,aliases:'sawmill tartak drewno skład holzplatz sägewerk'},
   {label:'Drohobycz outskirts',slug:'posting-inn',x:roadX(-9600),z:-9600,yaw:-1.57,pitch:.085,aliases:'post house Drohobycz rogatka coach'}
 ];
 // Kopania sits on a small terrace above the road to Lisznia.
@@ -18,7 +19,7 @@ export const sideRoads=[
   [[[1810,-6320],[1837.5,-6320]],5],
   [[[roadX(-6220),-6220],[1764,-6220]],4],
   [[[roadX(-9600),-9600],[3886.5,-9600]],5],
-  [[[roadX(-8970),-8970],[roadX(-8970)+62,-8970]],5]
+  [[[roadX(-8970),-8970],[roadX(-8970)+77,-8970]],5]
 ];
 export const premises=[],gravesEast=[],telegraph=[],avenue=[],solids=[];
 const cells=new Map(), key=(x,z)=>Math.floor(x/32)*1024+Math.floor(-z/32);
@@ -95,8 +96,14 @@ for(let e=5220;e<9970;e+=e>5780&&e<6900?24+random()*13:e>8500?26+random()*33:110
 export const yards=[];
 for(const e of [8790,8970,9380]){
   const x=roadX(-e)+60;
-  yards.push([x,-e]);site('mill',x+27,-e,17,38,6.25);
-  for(let k=0;k<6;k++) solid(x-9+(k%3)*8,-e+(k<3?13:-13),5.2,16);
+  yards.push([x,-e]);
+  if(e===8970){
+    premises.push({kind:'sawmill',x:x+27,z:-e,w:17,d:38,h:6.25});
+    solid(x+27,-e,17,38,true);
+    for(const [u,v,w,d] of gateObstacles)solid(x+u,v-e,w,d);
+    for(const [u,v,w,d] of [...millWalls,...millObstacles,[4,13,3,3]])solid(x+27+u,v-e,w,d);
+  }else site('mill',x+27,-e,17,38,6.25);
+  for(const [u,v,w,d] of stacks)solid(x+u,v-e,w,d);
 }
 for(let e=5200;e<10000;e+=42){
   const z=-e,x=roadX(z)-13*Math.hypot(1,(roadX(z-1)-roadX(z+1))/2);

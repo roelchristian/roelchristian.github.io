@@ -1,3 +1,7 @@
+import {timberGate} from './timberGate.js';
+import {timberStacks} from './timberStacks.js';
+import {millShell} from './timberMill.js';
+import {millWorks} from './millWorks.js';
 import {twigSpray,tri,box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQuad} from './mesh.js';
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
@@ -150,6 +154,7 @@ function room(site,y){
 }
 function house(b,rng){
   const {kind,x,z,w,d,h,face}=b,y=terrain(x,z);
+  if(kind==='sawmill'){rng();rng();return;} // retain the seeded colours of the next holding
   if(face)return room(b,y);
   const shop=kind==='shop',home=kind==='cottage',wood=!shop&&!home;
   surface(16);
@@ -184,8 +189,40 @@ function house(b,rng){
     for(let i=-4;i<=4;i++)box(a,y+3.51,z+i*3.8,.13,2,2,0x3f4948);
   }
 }
+function timberYard(detail=false){
+  const [x,z]=yards[1],y=terrain(x+27,z);
+  const rng=randomStream(18858970);
+  if(!detail){
+    surface(5);
+    // The central road continues between skids laid on compacted chips and earth.
+    for(const s of signs)for(let i=-15;i<18;i+=3){
+      const edge=21+rng();
+      quad([x+i,y+.029,z+2.47*s],[x+i+3,y+.029,z+2.47*s],
+        [x+i+3,y+.029,z+s*edge],[x+i,y+.029,z+s*edge],tint(0x988060,.96+rng()*.08));
+    }
+  }
+  surface(5);
+  const p=(a,b,h)=>[x+a,terrain(x+a,z+b)+h,z+b];
+  for(const s of signs){
+    if(!detail)for(let i=-37;i<17;i+=2){
+      const t=u=>s*.79+.09*Math.sin(u*.25);
+      quad(p(i,t(i),.064),p(i+2,t(i+2),.064),p(i+2,t(i+2)+.14,.064),p(i,t(i)+.14,.064),0x907654);
+    }
+    if(detail)for(let i=0;i<450;i++){
+      const a=-14+rng()*31,b=s*(2.28+rng()**2*17);
+      tri(p(a,b,.058),p(a+rng()*.26,b+rng()*.13,.061),p(a-.03,b+.066,.06),tint(0xbc905d,.62+rng()*.79));
+    }
+  }
+  timberGate(x,z,detail);
+  timberStacks(x,z,detail);
+  millShell(x+27,y,z,detail);
+  millWorks(x+27,y,z,detail);
+  surface(0);
+}
 function industry(rng){
+  timberYard();
   for(const [x,z] of yards){
+    if(z===-8970){for(let j=0;j<84;j++)rng();continue;}
     surface(61);
     for(let k=0;k<6;k++){
       const a=x-9+k%3*8,b=z+(k<3?13:-13),y=terrain(a,b);
@@ -196,6 +233,7 @@ function industry(rng){
   // unsawn trunks from the ranks of square-sawn material below.
   surface(25);
   for(const [x,z] of yards){
+    if(z===-8970)continue;
     for(const side of signs){
       const u=x-9,v=z+side*13,h=terrain(u,v)+2.9;
       for(let j=-3;j<=3;j++){
@@ -315,6 +353,7 @@ export function buildLisznia(){
 
 // Near details share the grass cache. Nothing here changes a footprint.
 export function liszniaDetail(i){
+  if(i===Math.floor(8970/96))timberYard(true);
   if(i===Math.floor(5500/96)){
     // Timber door braces, iron straps and loft vents, all within
     // existing footprints. Basic already contains every farm building.
