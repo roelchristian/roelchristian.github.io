@@ -1,3 +1,5 @@
+import {spray} from './canopy.js';
+import {treeWind} from './mesh.js';
 import {castleClearing} from './castlePlan.js';
 import {prospect} from './carpathians.js';
 import {sedgeWind} from './herbs.js';
@@ -185,6 +187,32 @@ export function buildHill(tree) {
     verge(X+r*Math.sin(a),Z-r*Math.cos(a),growth);
   }
   ledges.forEach(outcrop);
+  // Low thorn and hazel on the brows of the meadow. Preserve the open
+  // hayfield down the middle, the cart clearances and both optical axes.
+  const seed=randomStream(180509);
+  for(const [a,b,yaw,span] of [
+    [-51,4,.94,18],[-74,-16,.48,13],[-94,74,-.83,26],[-62,58,1.15,16],
+    [-27,-45,-.24,14],[23,-56,.54,24],[56,-43,-.87,13],[77,11,.82,21],
+    [42,84,-.53,19],[9,112,.28,29],[-125,-55,-.96,23]
+  ]){
+    const cs=Math.cos(yaw),sn=Math.sin(yaw);
+    for(let j=0;j<18;j++){
+      const u=(seed()-.5)*span,v=(seed()-.5)*5+1.8*Math.sin(.4*u);
+      const x=X+a+cs*u-sn*v,z=Z+b+sn*u+cs*v;
+      if(castleClearing(x,z)||hillDistance(x,z)<4.2||!canStand(x,z)) continue;
+      const h=Math.min(headroom(x,z),(.78+1.72*seed())*(1-.91*Math.abs(u)/span));
+      if(h<.72) continue;
+      const y=terrain(x,z);
+      treeWind(j%3?'hawthorn':'hazel',y,h,()=>{
+        for(let n=0;n<5;n++){
+          const t=n*2.4+seed()*.6,r=.31*h;
+          spray(x-r*Math.sin(t),y+.31*h,z+r*Math.cos(t),h*1.03,h*1.26,
+            tint(j%3?0x616e35:0x45592c,.78+seed()*.45),t,.34+seed()*.73,0,74+n);
+        }
+      });
+    }
+  }
+  surface(0);
   // A few broken outcrops on the face below the terrace.
   for(let i=0;i<32;i++) {
     const a=yaw+(rng()-.5)*2.4,r=6.8+10*rng();

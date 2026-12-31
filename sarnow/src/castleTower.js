@@ -490,10 +490,19 @@ function upperFrame(level) {
     part(0,.89,0,2*half,.085,.28,oak);
     for(let j=-3;j<=3;j++) part(j*half/4,.26,.073,.028,.63,.046,walnut);
     for(const side of [-1,1]){
-      const u=side*(half-.26);
+      const u=side*(half-(top?.18:.26));
       part(u,.95,0,.083,h-1.16,.144,oak);
-      part(side*(half-.149),.98,.105,.24,h-1.28,.069,0x40554b);
+      part(side*(half-.149),.98,.105,top?.17:.24,h-1.28,.069,0x40554b);
       for(const v of [1.14,h-.51]) part(side*(half-.149),v,.15,.23,.041,.036,iron);
+    }
+    if(top){
+      // Engraved direction plates read from inside the octagon.
+      surface(18);
+      part(0,.844,-.149,.385,.113,.021,brass);
+      const at=(u,h)=>p((r-.162)*cos(a)-u*sin(a),y+h,(r-.162)*sin(a)+u*cos(a));
+      inscription(['S','SW','W','NW','N','NE','E','SE'][i],(u,v)=>at(u*.009,.804+v*.009),walnut,21,true);
+      for(const sign of [-1,1]) part(sign*.165,.889,-.163,.016,.016,.009,iron);
+      surface(17);
     }
     // Keep the sighting bays open. The chart room has paired casements.
     if(!top){

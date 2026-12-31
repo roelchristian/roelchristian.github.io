@@ -1,3 +1,4 @@
+import {atLantern,compass,windowView,towerSight,panoramaPanel} from './towerView.js';
 import {atRefractor,observingPanel,observe} from './castleScope.js';
 import {t} from './i18n.js';
 import {prospect} from './carpathians.js';
@@ -34,16 +35,25 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
   const targets=[...panel.querySelectorAll('[data-sight]')];
   const power=panel.querySelector('output'),keys=new Set(),fingers=new Map();
   const label=panel.querySelector('.scope-species'),target={};
+  const openView=document.getElementById('panorama'),dial=panel.querySelector('.azimuth'),sweep=panel.querySelector('.sweep');
+  let wide=false,rotating=false,lastAngle;
+  function rotate(on){
+    rotating=on;sweep.setAttribute('aria-pressed',on);
+  }
   let restore,view,zoom=8,selected=0,flock=-1;
   function setZoom(value) {
+    if(wide && rotating) rotate(false);
     zoom=bound(value,+range.min,+range.max);
     const display=Math.round(zoom*10)/10;
     if(+range.value!==display) range.value=display;
     if(power.textContent!==display+'×') power.textContent=display+'×';
-    view.fov=lensAngle(restore?57:camera.fov??57,zoom);
+    view.fov=lensAngle(wide?63:restore?57:camera.fov??57,zoom);
   }
   function select(i) {
-    if(!restore && i===3) {
+    if(wide && i>=0) {
+      const {yaw,pitch,zoom}=towerSight(i);
+      Object.assign(view,{yaw,pitch});setZoom(zoom);rotate(false);
+    } else if(!restore && i===3) {
       flock=(flock+1)%groups.length;
       if(selected!==3) setZoom(Math.max(zoom,16));
     } else if(!restore && i>=0) {
@@ -52,14 +62,14 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
     }
     selected=i;
     view.followBirds=null;
-    label.hidden=!restore && i!==3;
+    label.hidden=wide || !restore && i!==3;
     targets.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
   }
   function pan(dx,dy) {
     if(!dx && !dy) return;
     if(selected!==-1) select(-1);
     view.yaw+=dx;
-    view.pitch=restore?bound(view.pitch+dy,.065,1.566):bound(view.pitch+dy,-.55,.48);
+    view.pitch=wide?bound(view.pitch+dy,-1.48,1.48):restore?bound(view.pitch+dy,.065,1.566):bound(view.pitch+dy,-.55,.48);
   }
   function reset() { keys.clear(); fingers.clear(); }
   function enter(birds,mountains=false) {
@@ -78,8 +88,28 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
     panel.showModal();
     field.focus({preventScroll:true});
   }
+  function panorama(sight){
+    if(panel.open || !atLantern(camera)) return;
+    clear();reset();wide=true;rotate(false);lastAngle=null;
+    view={...camera,scope:false,inCastle:false,mounted:false,wake:0,stride:0,pace:0};
+    restore=panoramaPanel(panel,targets,range,t);
+    const index=['palace','lake','village','ruins','beskids'].indexOf(sight);
+    Object.assign(view,towerSight(0));
+    setZoom(1);select(index);
+    panel.showModal();field.focus({preventScroll:true});
+  }
+  openView.onclick=()=>panorama();
+  sweep.onclick=()=>{
+    if(!rotating){select(-1);setZoom(1);view.pitch=-.095;}
+    rotate(!rotating);
+  };
+  for(const button of panel.querySelectorAll('[data-turn]')) button.onclick=()=>{
+    rotate(false);select(-1);setZoom(1);view.pitch=-.095;
+    view.yaw=(Math.round(view.yaw*4/Math.PI)+Number(button.dataset.turn))*Math.PI/4;
+  };
   prompt.onclick=enter;
   panel.onclose=()=>{
+    wide=false;rotate(false);
     if(restore) {restore();restore=null;panel.style.backgroundColor='';}
     clear();reset();document.getElementById('world').focus({preventScroll:true});
   };
@@ -100,6 +130,7 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
   };
   field.onpointerdown=e=>{
     if(fingers.size>=2 || e.button!==0) return;
+    if(wide) rotate(false);
     field.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   };
@@ -132,18 +163,30 @@ export function telescope(camera,clear,sensitivity,seed=1895) {
   const held=(a,b)=>Number(keys.has(a)||keys.has(b));
   return {
     get active(){return panel.open;},
-    enter,
+    enter,panorama,
     update(available) {
+      const hideView=!available || !atLantern(camera);
+      if(openView.hidden!==hideView) openView.hidden=hideView;
       const hidden=!available || !inReach(camera);
       if(prompt.hidden!==hidden) prompt.hidden=hidden;
     },
     look(dt,seconds,minutes,weather) {
       if(keys.size) {
+        if(wide && rotating) rotate(false);
         const rate=dt*view.fov*Math.PI/180*.74*sensitivity();
         pan((held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'))*rate,
             (held('ArrowUp','KeyW')-held('ArrowDown','KeyS'))*rate);
       }
-      if(restore) observe(view,selected,minutes,weather,label);
+      if(wide) {
+        if(rotating) view.yaw+=dt*Math.PI/30;
+        windowView(view);
+        const angle=compass(view.yaw);
+        if(angle!==lastAngle){
+          const points=document.documentElement.lang==='de'?['N','NO','O','SO','S','SW','W','NW']:['N','NE','E','SE','S','SW','W','NW'];
+          dial.textContent=points[Math.round(angle/45)%8]+'  '+String(angle).padStart(3,'0')+'°';
+          lastAngle=angle;
+        }
+      } else if(restore) observe(view,selected,minutes,weather,label);
       else if(selected===3) {
         if(!inSeason(groups[flock],weather.day)) flock=(flock+1)%groups.length;
         const group=groups[flock],awake=daylight(weather.day,minutes);

@@ -159,7 +159,8 @@ float aerialMist(float d,float lowland,float damp) {
   // In clear weather separate the middle valley from its wooded backdrop.
   // Bring back the full veil in mist, rain and falling snow.
   float clear=1.-smoothstep(.035,.63,front.w+front.y+front.z+fogDensity*6.+front.x*.44);
-  float relief=clear*(1.-smoothstep(1250.,2460.,d))*(scopeView?.38:.27);
+  float above=smoothstep(148.,152.,eye.y)*(1.-smoothstep(6.,22.,length(eye.xz-vec2(${CASTLE.x}.,${CASTLE.z}.))));
+  float relief=clear*(1.-smoothstep(1250.,2460.,d))*(scopeView?.38:.27+.16*above);
   float thin=1.-exp(-d*(.00018*(1.+damp)+.000000095*d+.00072*front.w)*(1.-relief));
   // The nearer woods keep their silhouettes as successive belts
   // disappear into rain. Clear air restores the distant tree line.
@@ -724,6 +725,34 @@ vec3 poolLight(vec3 p,vec3 view,float shade) {
 const keepOrigin=CASTLE.x.toFixed(2)+','+CASTLE.y.toFixed(2)+','+CASTLE.z.toFixed(2);
 const keepFinish=`
 const vec3 keepOrigin=vec3(${keepOrigin});
+// The long view from the upper windows. Use the ground position so
+// that shadows, hay and damp hollows stay fixed when the bearing changes.
+vec3 towerCountry(vec3 base,vec3 p,float forest,float field,float d){
+  vec2 offset=p.xz-keepOrigin.xz;
+  if(dot(offset,offset)<145000. && d<500.) {
+    float bank=1.-smoothstep(180.,376.,length(offset));
+    float hollow=noise(p.xz*.037+.022*p.y)-.5;
+    vec2 lie=mat2(.8,-.6,.6,.8)*p.xz;
+    float seams=noise(lie*vec2(.083,.25)+hollow*1.38)-.5;
+    float run=noise(p.xz*.17+seams*.8)-.5;
+    float rough=smoothstep(.02,.51,hollow+.57*seams+.31*run);
+    float hay=smoothstep(129.,195.,ordinal)*(1.-smoothstep(233.,281.,ordinal));
+    float swale=.14*hollow+.109*seams+.072*run;
+    vec3 grass=vec3(swale)+vec3(-.077,-.042,.009)*rough;
+    grass+=hay*vec3(.097,.043,-.017)*smoothstep(.06,.49,seams-.84*hollow);
+    base+=grass*bank*(1.-forest)*(1.-field)*(1.-cycle.w);
+  }
+  // Project the moving cloud bank across the open valley. Keep diffuse
+  // light under overcast skies and leave moonlit snow alone.
+  if(d>55. && solar.y>.015 && front.x<.9){
+    vec2 uv=(p.xz-keepOrigin.xz)*.0028+2.6*solar.xz/(solar.y+.08)+vec2(27.5,36.)-.0028*advection;
+    float cloud=.63*noise(uv)+.25*noise(uv*2.4)+.12*noise(uv*5.);
+    float veil=smoothstep(.46,.76,cloud+.055*cycle.w+.025*cycle.y+.3*(front.x-.27));
+    float cover=veil*smoothstep(55.,210.,d)*(1.-smoothstep(.59,.9,front.x))*smoothstep(.015,.14,solar.y);
+    base*=1.-vec3(.23,.19,.125)*cover;
+  }
+  return base;
+}
 vec3 keepStone(vec3 c,float id,vec3 q,vec3 N,float d,float light) {
   float radius=length(q.xz);
   bool upper=abs(N.y)>.67;
@@ -987,6 +1016,8 @@ void main(){
     if(courtEdge<30. && hill>.01)
       gravel=mix(gravel,vec3(.61,.537,.419)+.12*grit+.065*(noise(pos.xz*23.)-.5),.76*hill);
     base=turfDetail(base,pos.xz,length(view),(1.-forest)*(1.-field.a)*(1.-path));
+    if(abs(eye.x-keepOrigin.x)<6. && abs(eye.z-keepOrigin.z)<6. && eye.y>keepOrigin.y+11.)
+      base=towerCountry(base,pos,forest,field.a,length(view));
     base=mix(base,gravel,path);
     base*=1.-.26*central*texture(canopy,atlas/1600.+.5).r;
     base=bankEarth(base,pos,path,length(view));
@@ -1273,6 +1304,8 @@ void main(){
       gravel=roadFinishAt(pos.xz,d,forest,max(sweepWear,abs(wear)),pathCover,gravel,kind,edge);
       float turf=(1.-forest)*(1.-parcel.a+.85*meadow)*(1.-pathCover);
       base=turfDetail(base,pos.xz,d,turf);
+      if(abs(eye.x-keepOrigin.x)<6. && abs(eye.z-keepOrigin.z)<6. && eye.y>keepOrigin.y+11.)
+        base=towerCountry(base,pos,forest,parcel.a,d);
       // The gravel and turf share a thin worn margin, darkest where
       // the wheel track drains. Retain both crowns and path widths.
       float seam=4.*pathCover*(1.-pathCover)*(1.-smoothstep(18.,76.,d));

@@ -644,3 +644,19 @@ body:has(#eyepiece[open]) :is(header,.actions,.shading,footer,.orientation,#pads
 #travel-paces button:hover { background:var(--over) }
 #travel-paces button[aria-pressed=true] { background:var(--surface); color:var(--teal); box-shadow:0 1px 4px #12282426 }
 #travel-paces:is(:lang(pl),:lang(de)):has(button:nth-child(5):not([hidden])) button { flex-basis:29% }
+/* Keep the same touch controls as the eyepiece, with an open field. */
+#panorama { margin-bottom:56px }
+.wind-rose,.panorama .scope-lens { display:none }
+.panorama .wind-rose {
+  display:flex; align-items:center; position:absolute; top:var(--top); left:var(--edge);
+  background:#171c19e8; border:1px solid #a7926359; border-radius:26px; color:#f1dcae;
+  padding:2px; box-shadow:0 2px 12px #0003
+}
+#eyepiece.panorama p { display:none }
+#eyepiece .wind-rose button { padding:0; font-size:24px; width:42px; min-height:42px }
+#eyepiece .wind-rose .sweep { font-size:21px }
+.azimuth { min-width:75px; font-size:14px; text-align:center; font-variant-numeric:tabular-nums; white-space:pre }
+@media(max-width:365px) {
+  #eyepiece .wind-rose button { width:34px; min-width:34px }
+  #eyepiece.panorama .scope-close { padding:0 7px }
+}
