@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {landRoads,landViews,woodSeats,woodStacks,crossSite,postSite} from '../src/landPlan.js';
-import {terrain,canStand} from '../src/estate.js';
+import {terrain,canStand,views} from '../src/estate.js';
 import {roads} from '../src/grounds.js';
 import {buildValleyLand} from '../src/valleyLand.js';
 import {localMesh} from '../src/mesh.js';
@@ -9,7 +9,7 @@ import {matches} from '../src/map.js';
 const cells=collectExteriors(()=>localMesh(buildValleyLand));
 assert(cells.some(c=>c.l< -225 && c.r> -225 && c.n<1098 && c.f>1098));
 assert.equal(matches('drwali').length,1);
-assert.equal(matches('wolka').length,1);
+assert.deepEqual(matches('wolka').map(i=>views[i].label),['Wólka Sarnowska','Wólka butter room','Wólka dairy pasture']);
 for(const p of [...woodSeats,...woodStacks,crossSite,postSite]) assert(!canStand(...p));
 for(let v=1089;v<1097.7;v+=.15) assert(canStand(-225,v));
 const {x,z}=landViews.find(v=>v.label==='Woodcutters’ shelter');

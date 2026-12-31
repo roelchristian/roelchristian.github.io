@@ -58,22 +58,22 @@ stop('Farm labourers’ houses','Czworaki','Landarbeiterhäuser',300,-290,285,-3
 
 // The low terrace beside the river is reached from the Drohobycz road.
 // Keep the pond margin and the meadow between the works and river open.
-range('spirit',-368,-1496,32,12,-pi/2);
-range('boiler',-370,-1471,13,9,-pi/2);
-range('feed',-340,-1465,23,9,pi);
-range('cask',-342,-1519,16,8);
-range('engineer',-303,-1511,13,7);
-range('clerk',-285,-1506,10.6,6.8);
-lane(2,[-307,-1495],[-303,-1504],[-296,-1501],[-285,-1501]);
-keep('stack',-380,-1471,4,4);
-keep('wash',-350,-1480,8,3.5);
-keep('cooler',-382,-1496,4,6);
-keep('barrels',-343,-1512,5,2);
-keep('clamp',-329,-1482,5,12);
-lane(4.4,[-13.5,-1480],[-36,-1488],[-78,-1493],[-142,-1479],[-194,-1474],[-256,-1484],[-307,-1495],[-334,-1496],[-356,-1496]);
-lane(3.6,[-356,-1496],[-357,-1483],[-357,-1475],[-350,-1473],[-340,-1473],[-337,-1477],[-338,-1496],[-339,-1510]);
-lane(2.5,[-356,-1496],[-356,-1513],[-361,-1517],[-379,-1517],[-384,-1511],[-385,-1496]);
-stop('Estate distillery','Gorzelnia dworska','Gutsbrennerei',-338,-1496,-368,-1496,'potato spirit steam boiler cattle feed gorzelnia');
+range('spirit',-368,-1468,32,12,-pi/2);
+range('boiler',-370,-1443,13,9,-pi/2);
+range('feed',-340,-1437,23,9,pi);
+range('cask',-342,-1491,16,8);
+range('engineer',-303,-1483,13,7);
+range('clerk',-285,-1478,10.6,6.8);
+lane(2,[-307,-1467],[-303,-1476],[-296,-1473],[-285,-1473]);
+keep('stack',-380,-1443,4,4);
+keep('wash',-350,-1452,8,3.5);
+keep('cooler',-382,-1468,4,6);
+keep('barrels',-343,-1484,5,2);
+keep('clamp',-329,-1454,5,12);
+lane(4.4,[-13.5,-1480],[-36,-1479],[-78,-1477],[-142,-1451],[-194,-1446],[-256,-1456],[-307,-1467],[-334,-1468],[-356,-1468]);
+lane(3.6,[-356,-1468],[-357,-1455],[-357,-1447],[-350,-1445],[-340,-1445],[-337,-1449],[-338,-1468],[-339,-1482]);
+lane(2.5,[-356,-1468],[-356,-1485],[-361,-1489],[-379,-1489],[-384,-1483],[-385,-1468]);
+stop('Estate distillery','Gorzelnia dworska','Gutsbrennerei',-338,-1468,-368,-1468,'potato spirit steam boiler cattle feed gorzelnia');
 
 // Clamp kiln, drying shed and moulders' bench on the eastern cart road.
 range('moulding',141,-528,17,6);

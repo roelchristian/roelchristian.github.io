@@ -15,7 +15,8 @@ for(const v of [...edgeViews,...outViews,...landViews]) {
   assert.ok(canStand(v.x,v.z) && canStand(v.x,v.z,true),v.label);
   assert.ok(views.includes(v));
 }
-assert.deepEqual(matches('wolka'),[views.indexOf(outViews[4])]);
+assert.deepEqual(matches('wolka'),[views.indexOf(outViews[4]),
+  views.findIndex(v=>v.label==='Wólka butter room'),views.findIndex(v=>v.label==='Wólka dairy pasture')]);
 assert.deepEqual(matches('bereznica'),[views.indexOf(outViews[2])]);
 for(const [x,z] of outLots) assert.ok(!canStand(x,z,true));
 for(const [x,z] of loads) assert.ok(!canStand(x,z));
