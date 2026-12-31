@@ -102,7 +102,7 @@ function blossom(p,u,y,v,r,c) {
   }
 }
 
-function flowers({p},u,y,v,size,vase,seed,abundant=false) {
+export function flowers({p},u,y,v,size,vase,seed,abundant=false) {
   const rand=randomStream(seed), at=(x,t,z)=>p(u+size*x,y+size*t,v+size*z);
   for(const [t,r,h,rt,c] of [[0,.1,.035,.085,gold],[.035,.06,.134,.116,vase],
     [.169,.116,.12,.076,vase],[.289,.076,.059,.095,vase],[.348,.095,.015,.098,gold]]) {
@@ -219,7 +219,7 @@ export function highAltarWing(f,s) {
 
 // West portal. The carving faces the churchyard (+z). Dimensions are
 // metres above the cloud, with the supporting foot to the viewer's right.
-export function immaculata({p}) {
+export function immaculata({p},scale=1,mantle=0xe1d3bb) {
   const stone=0xfff1d6,shade=0xc1ae94,fold=0xe1d3bb,gilt=0xca9233;
   const {sin,cos}=Math;
   const at=(x,y,z)=>p(x,6.32+y,18.024+z);
@@ -241,7 +241,7 @@ export function immaculata({p}) {
   }
   surface(16);
   for(const [y,w,h,r,c] of [[6.02,.504,.065,.504,shade],[6.085,.479,.083,.411,fold],
-    [6.168,.433,.043,.433,stone]]) ring(...p(0,y,18.024),w,h,r,c,24,.78);
+    [6.168,.433,.043,.433,stone]]) ring(...p(0,y,18.024),w*scale,h*scale,r*scale,c,24,.78);
   for(const [x,y,z,r] of [[0,-.072,0,.239],[-.189,-.064,.047,.153],[.193,-.062,.042,.15],
     [-.099,-.059,.142,.118],[.092,-.088,.151,.114]]) {
     form([[-.61,.1],[-.4,.79],[0,1],[.46,.77],[.69,.08]].map(([h,k])=>[y+h*r,x,z,r*k,r*k*.81]),fold);
@@ -256,7 +256,7 @@ export function immaculata({p}) {
   form([[.031,.068,-.051,.319,.23],[.196,.051,-.084,.377,.226],
     [.657,.029,-.095,.358,.228],[1.103,.025,-.098,.324,.212],
     [1.438,.001,-.084,.326,.209],[1.722,-.013,-.058,.316,.191],
-    [1.813,-.019,-.03,.187,.151],[1.88,-.038,0,.112,.106]],fold,30,at,.153);
+    [1.813,-.019,-.03,.187,.151],[1.88,-.038,0,.112,.106]],mantle,30,at,.153);
   const swag=(u,t)=>{
     const a=2.55*u-1.22;
     const y=1.314-.46*t+(.18+.172*t)*sin(a)-(.105+.17*t)*cos(a);
@@ -265,7 +265,7 @@ export function immaculata({p}) {
   };
   for(let i=0;i<18;i++) for(let j=0;j<14;j++) {
     const a=i/18,b=(i+1)/18,t=j/14,k=(j+1)/14;
-    quad(swag(a,t),swag(b,t),swag(b,k),swag(a,k),j===13?stone:fold);
+    quad(swag(a,t),swag(b,t),swag(b,k),swag(a,k),j===13?stone:mantle);
   }
   // The hanging edge of the mantle turns back on itself at the hip.
   form([[.08,.318,-.042,.026,.032],[.275,.307,.006,.078,.117],
@@ -320,7 +320,7 @@ export function immaculata({p}) {
     const edge=(t,k)=>{
       const start=hood(s*Math.PI/2,k);
       const end=at(-.02+s*(.256+.076*sin(4*k)),1.462+.19*sin(k*3.14),.19-.428*k);
-      return start.map((v,i)=>v+(end[i]-v)*t+(i===0?s*.024*sin(13*k)*t:0));
+      return start.map((v,i)=>v+(end[i]-v)*t+(i===0?s*scale*.024*sin(13*k)*t:0));
     };
     for(let j=0;j<14;j++) for(let i=0;i<4;i++) {
       const k=j/14,l=(j+1)/14;

@@ -356,7 +356,7 @@ export const views=[
   {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
   {label:'Kitchen court',x:43.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},
-  {label:'Grotto',x:-27,z:271,yaw:0,pitch:.16},
+  {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:261.25,yaw:0,pitch:.205},
   {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
   {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},

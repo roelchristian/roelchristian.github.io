@@ -1,3 +1,5 @@
+import {immaculata,flowers} from './statuary.js';
+import {inscription} from './lettering.js';
 import {reedWind} from './herbs.js';
 import {buildGallery,clearFloor,centre,lower,upper} from './belvedere.js';
 // Pleasure-ground buildings. Locations follow XVI and XXV, elevations
@@ -34,7 +36,7 @@ export function blockedFolly(x,z) {
     if(z>=450 || Math.abs(x+98)>.92) return true;
   }
   if(dist(x-172,z-111)<9.6 && !(x<163.55 && Math.abs(z-111)<1.31)) return true;
-  if(dist(x+27,z-255)<5.5 && !(Math.abs(x+27)<1.56 && z>257)) return true;
+  if(dist(x+27,z-255)<5.5 && !(Math.abs(x+27)<1.56 && z>257.91)) return true;
   const u=Math.abs(x-111),v=Math.abs(z-189);
   if(u<.95 || v<.95) return false;
   // Timber side benches are set into the four diagonal bays.
@@ -168,7 +170,70 @@ function crag(x,y,z,w,h,d) {
   }
 }
 
-function grotto() {
+// The family shrine repeats the Immaculata above the parish portal.
+// Scale down the church carving to fit the rock vault above the spring.
+function shrine(x,y,z) {
+  const p=(u,h,v)=>[x+u,y+h,z+v], gilt=0xdabc78;
+  const slab=(h,w,t,v,d,c)=>box(...p(0,h,v),w,t,d,c);
+  surface(16);
+  slab(.84,1.24,.44,1.51,.47,0x8d826e);
+  slab(1.265,1.51,.245,1.58,.57,0x535858);
+  slab(1.51,1.64,.06,1.595,.645,stone);
+  slab(1.57,1.53,.035,1.59,.607,lime);
+  surface(18);
+  inscription('AVE MARIA',(u,h)=>p(.018*u,1.304+.018*h,1.87),gilt,72);
+  const scale=.645;
+  immaculata({p:(u,h,v)=>p(u*scale,1.605+(h-6.02)*scale,1.62+(v-18.024)*scale)},scale,0x7895ad);
+
+  // Five decades hang from the folded hands. The five beads and cross
+  // below the medal are separate from the loop.
+  surface(18);
+  const bead=(a,r,c)=>{
+    const [u,h,v]=a;
+    ring(u,h-r,v,r*.34,r,r,c,5);
+    ring(u,h,v,r,r,r*.34,c,5);
+  };
+  const thread=(a,b)=>{
+    const edge=([u,h,v],k)=>[u+k*.0025,h,v];
+    quad(edge(a,1),edge(b,1),edge(b,-1),edge(a,-1),gilt);
+  };
+  const loop=i=>{
+    const a=TAU*i/55;
+    return p(.073+.081*Math.sin(a)+.046*Math.cos(a),2.537-.313*Math.cos(a),1.858+.008*Math.sin(a));
+  };
+  for(let i=0;i<55;i++){
+    thread(loop(i),loop(i+1));
+    bead(loop(i),i===0?.02:i%11?.009:.013,i%11?0x543c2c:gilt);
+  }
+  const tail=h=>p(.119,h,1.858);
+  thread(loop(0),tail(1.991));
+  for(let j=0;j<5;j++) bead(tail(2.181-j*.038),j===0||j===4?.013:.009,j===0||j===4?gilt:dark);
+  box(...tail(1.866),.019,.138,.011,gilt);
+  box(...tail(1.949),.085,.017,.011,gilt);
+  // Side shelves stand clear of the water and its outlet.
+  for(const sign of [-1,1]){
+    surface(16);
+    box(...p(sign*1.115,1.205,1.531),.73,.123,.585,stone);
+    box(...p(sign*1.115,.93,1.42),.44,.275,.354,0x887c64);
+    flowers({p},sign*1.236,1.328,1.483,.64,0xe8dfcc,sign+1865);
+    for(let j=0;j<(sign>0?2:3);j++){
+      const u=sign*(.843+.116*j),v=1.724-.041*(j%2);
+      const turn=(h,r,t,b,c)=>ring(...p(u,1.328+h,v),r,t,b,c,10);
+      surface(18);
+      turn(0,.054,.017,.051,brass);
+      surface(43);
+      turn(.017,.044,.098,.049,0x9f2422);
+      surface(18);
+      turn(.115,.051,.009,.051,brass);
+      surface(43);
+      turn(.124,.039,.005,.038,0xffcb73);
+      turn(.129,.011,.038,.001,0xffdf9f);
+    }
+  }
+  surface(0);
+}
+
+export function grotto() {
   const x=-27,z=255,y=terrain(x,z+3);
   // A rock-lined recess above the path from the landing. The natural
   // slope rises towards its back, beneath the vaulted niche.
@@ -184,7 +249,7 @@ function grotto() {
   }
   for(let i=0;i<12;i++) {
     const [u,v]=radial(x,z+.4,2.04,i*TAU/12);
-    crag(u,y+4.24,v,1.83,1.41,1.7);
+    crag(u,y+4.24+(v>z+1?.62:0),v,1.83,1.41,1.7);
   }
   crag(x,y+4.84,z,2.42,1.31,2.62);
   // Deep inner wall, spring and stone basin.
@@ -204,16 +269,18 @@ function grotto() {
   }
   surface(0);
   ring(x,y+.934,z+1.48,1.57,.026,1.57,0x426961,28,.65);
-  // Cast backplate and a turned outlet with a narrow falling stream.
-  const nozzle=(r,d)=>[x+r*Math.cos(d),y+2.27+r*Math.sin(d),z+1.305];
-  for(let i=0;i<16;i++) {
+  shrine(x,y,z);
+  // Water comes from the bronze pipe below the inscription.
+  surface(18);
+  const nozzle=(r,a,d)=>[x+r*Math.cos(a),y+1.153+r*Math.sin(a),z+d];
+  for(let i=0;i<16;i++){
     const a=i*TAU/16,b=(i+1)*TAU/16;
-    tri(nozzle(.29,a),nozzle(.29,b),[x,y+2.27,z+1.47],i%2?bronze:0x36534b);
-    quad(nozzle(.136,a),nozzle(.136,b),[x+.078*Math.cos(b),y+2.27+.078*Math.sin(b),z+2.02],
-      [x+.078*Math.cos(a),y+2.27+.078*Math.sin(a),z+2.02],0x446058);
+    for(const [r,t,d,e] of [[.102,.065,1.746,1.81],[.065,.048,1.81,2.01]])
+      quad(nozzle(r,a,d),nozzle(r,b,d),nozzle(t,b,e),nozzle(t,a,e),bronze);
   }
-  ring(x,y+2.12,z+2.01,.088,.2,.083,bronze,10);
-  ring(x,y+.96,z+2.01,.014,1.17,.029,0xaecdc4,7);
+  ring(x,y+1.077,z+2.01,.055,.119,.05,bronze,10);
+  surface(0);
+  ring(x,y+.96,z+2.01,.014,.119,.023,0xaecdc4,7);
   for(const r of [.072,.16,.29,.43]) for(let i=0;i<18;i++) {
     const p=(j,d)=>[x+d*Math.cos(j*TAU/18),y+.965,z+2.01+d*Math.sin(j*TAU/18)];
     quad(p(i,r),p(i+1,r),p(i+1,r+.012),p(i,r+.012),i%5?0x689087:0x9cbab0);

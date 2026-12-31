@@ -23,7 +23,7 @@ export const placeText={
   'Rose garden':['Ogród różany','Rosengarten'],
   'Kitchen court':['Dziedziniec kuchenny','Küchenhof'],
   'Chapel':['Kaplica','Kapelle'],
-  'Grotto':['Grota','Grotte'],
+  'Marian grotto':['Grota Matki Bożej','Mariengrotte'],
   'Summer-house':['Altana','Gartenlaube'],
   'Ice-house':['Lodownia','Eiskeller'],
   'First weir':['Pierwszy jaz','Erstes Wehr'],
