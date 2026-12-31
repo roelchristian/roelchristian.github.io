@@ -1,5 +1,5 @@
 import {lantern,roomAt} from './illumination.js';
-import {worksPlan,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
+import {worksPlan,churchWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
 import {box,hip,quad,ring,tri,surface,randomStream,tint} from './mesh.js';
@@ -30,11 +30,14 @@ function yard(){
     const x=4309+i*10,z=-10490-j*10;
     quad([x,y,z],[x+10,y,z],[x+10,y,z-10],[x,y,z-10],tint(0xa49781,.96+.04*Math.cos(i*j)));
   }
-  // Worn forecourt of the parish church, extending below the belfry.
-  surface(5);
-  for(const [a,b,c,d] of [[4267,4327,-10461,-10405],[4316,4320,-10466,-10461]]){
-    const t=y-.012;
-    quad([a,t,c],[a,t,d],[b,t,d],[b,t,c],0xaba08a);
+  // Plantacje Kościelne. The course of the walks is conjectural.
+  for(const walk of churchWalks)street(...walk);
+  surface(16);
+  for(const [x,z,side] of [[4291,-10411,false],[4302.5,-10422.5,true],[4318,-10445,false]]){
+    for(let i=0;i<5;i++)for(let j=-2;j<=2;j++){
+      const u=x+(side?i+.5:j*.78),v=z+(side?j*.78:i+.5);
+      box(u,terrain(u,v)-.025,v,side?.985:.765,.104,side?.765:.985,tint(0xb3a693,.97+.06*Math.cos(i*4+j)));
+    }
   }
   // Forecourt and cloister walk at Holy Trinity.
   surface(16);
@@ -566,62 +569,150 @@ function gateTower({x,z,w,d},y){
     for(const s of signs)quad(p(i,s),p(i+1,s),p(i+1,s,1),p(i,s,1),0x935943);
     quad(p(i,1),p(i,-1),p(i+1,-1),p(i+1,1),oak);
   }
-  for(let f=0;f<4;f++){
-    const c=Math.cos(f*Math.PI/2),s=Math.sin(f*Math.PI/2);
-    const pier=(v,h)=>[x+c*a-s*v,y+h,z+s*b+c*v];
-    for(const v of [-1.83,0,1.83])arch(...pier(v,13.8),f,.68,2.89,oxide,0x211f1b);
-    for(const i of signs){
-      arch(...pier(i*2.48,7.02),f,.46,1.12,oxide,iron);
-      box(...pier(i*4.33,14.31),.16,1.87,1.79,0xdcc4a4,f*Math.PI/2);
+  for(const s of signs){
+    const p=(k,r)=>[x+r*Math.cos(k*Math.PI/16),y+3.9+r*Math.sin(k*Math.PI/16),z+s*(b+.045)];
+    for(let k=0;k<16;k++)quad(p(k,2.1),p(k,2.54),p(k+1,2.54),p(k+1,2.1),k%2?oxide:0xa9644b);
+    for(const t of signs){
+      box(x+t*2.34,y,z+s*b,.44,3.9,.19,oxide);
+      box(x+t*2.41,y+3.73,z+s*b,.61,.17,.35,stone);
     }
-    for(let j=-5;j<=5;j++)box(...pier(j*1.07,18.98),.39,.61,.45,oxide);
+  }
+  // Reinstated in 1883. Triple openings below a blind arcade.
+  for(let f=0;f<4;f++){
+    const angle=f*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle);
+    const pier=(v,h,r=0)=>[x+c*(a+r)-s*v,y+h,z+s*(a+r)+c*v];
+    const band=(v,h,w,t,col)=>box(...pier(v,h,.09),.21,t,w,col,angle);
+    for(const v of [-1.88,0,1.88]){
+      arch(...pier(v,13.72),f,.71,2.94,oxide,0x241e19);
+      band(v,13.55,1.77,.17,stone);
+    }
+    for(const i of signs){
+      arch(...pier(i*2.48,7.02),f,.46,1.12,oxide,0x84513f);
+      band(i*2.48,7.16,.14,.94,iron);
+      arch(...pier(i*4.42,13.72),f,.77,2.94,oxide,0xcba587);
+      for(const j of [.94,2.82])band(i*j,16.5,.59,.16,stone);
+      band(i*6.09,12.24,.71,7.28,0xa66147);
+    }
+    for(let j=-5;j<=5;j++){
+      const v=j*1.04;
+      arch(...pier(v,18.42),f,.32,.28,oxide,0x8b503b);
+      band(v-.52,18.26,.18,.52,oxide);
+    }
   }
   surface(42);
   hip(x,y+20,z,w+1,d+1,1.47,w-3,d-3,slate);
   hip(x,y+21.47,z,w-3,d-3,10.8,.13,.13,slate);
-  ring(x,y+32.17,z,.58,.85,.38,0xd6ae57,8);
+  ring(x,y+32.17,z,.16,.23,.43,0xc99542,10);
+  ring(x,y+32.4,z,.43,.36,.43,0xd6ae57,10);
+  ring(x,y+32.76,z,.43,.23,.14,0xe7bf66,10);
   finial(x,y+32.95,z);
 }
 // The 1903 description (pp. 7–9) distinguishes the two roof heights,
 // square ridge turret, asymmetric fenestration and barred south door.
-function parishChurch({x,z,w,d},y){
-  const brick=0x9a5740;
-  for(const [mid,len,span,rise,n] of [[7,d-14,w-2,9,5],[7-d/2,14,11,5,2]]){
-    const v=z+mid;
-    surface(16);
-    box(x,y-1,v,span,15,len,brick);
-    box(x,y-.53,v,span+.41,1.44,len+.25,stone);
-    box(x,y+13.46,v,span+.43,.53,len+.32,oxide);
-    for(const s of signs){
-      const u=x+s*span/2;
-      for(let j=0;j<=n;j++){
-        const l=v+len*(j/n-.5);
-        for(let k=0;k<3;k++)box(u,y+k*4.4,l,2-.44*k,4.4,1.09-.15*k,k?brick:oxide);
-        if(j<n&&(s>0||n===5&&(j===0||j===4)))arch(u,y+5.52,l+len/(2*n),s>0?0:2,1.02,5.45,oxide,glass,true);
-      }
-      const g=v+s*len/2;
-      tri([x-span/2,y+14,g],[x+span/2,y+14,g],[x,y+14+rise,g],brick);
-      for(let i=-3;i<=3;i++){
-        const a=x+i*span/7,h=rise*(1-Math.abs(i)*2/7)+.87;
-        box(a,y+13.97,g,.71,h,.75,brick);
-        box(a,y+13.97+h,g,.84,.18,.88,stone);
-      }
-      if(n===5||s<0)finial(x,y+rise+15,g);
-      surface(16);
+// Mańkowski, Dawny Lwów, fig. 16 (Lwów municipal archive).
+// Scale to the 42 × 23 m exterior and 11 m choir recorded in the
+// Drohobycz school report of 1903, pp. 5–9. Local +x south, -z east.
+function parishChurch({x,z},y){
+  const brick=0x99553f,clinker=0x533e36,blue=0x354e60,west=z+11.5;
+  const Z=t=>west-t;
+  surface(16);
+  box(x,y-1,z,23,16,23,brick);
+  box(x,y-.5,z,23.4,1.48,23.4,stone);
+  // Same eaves on both roofs before the twentieth-century restoration.
+  const rim=[[-5.5,23],[-5.5,38.8],[-2.3,42],[2.3,42],[5.5,38.8],[5.5,23]];
+  for(let i=0;i<5;i++){
+    const [u,t]=rim[i],[v,h]=rim[i+1];
+    const p=(a,b,k,r=1)=>[x+a*r,y+k,Z(b+(b-32)*(r-1)*.52)];
+    for(const [lo,hi,r,col] of [[-.5,15,1,brick],[-.51,.98,1.03,stone],[13.92,14.18,1.012,blue],[14.64,15,1.035,oxide]]){
+      quad(p(u,t,lo,r),p(v,h,lo,r),p(v,h,hi,r),p(u,t,hi,r),col);
     }
     surface(42);
-    hip(x,y+14,v,span+.91,len,rise,.04,len,slate);
+    const peak=[x,y+21,Z(36.5)],a=p(u,t,15,1.06),b=p(v,h,15,1.06);
+    if(i===0||i===4)quad(i?a:b,i?b:a,[x,y+21,Z(23)],peak,slate);
+    else tri(a,b,peak,slate);
+    surface(16);
   }
-  arch(x,y+6,z+d/2,1,1.42,5.19,oxide,glass,true);
-  arch(x,y+5.52,z-d/2,3,1.02,5.45,oxide,glass,true);
-  arch(x,y,z+d/2,1,1.23,3.2,stone,oak,true);
-  arch(x+w/2-1,y+.42,z+7,0,1.29,3.03,stone,oak,true);
-  box(x+w/2-.83,y+1.97,z+7,.14,.14,2.56,iron);
-  for(let i=0;i<3;i++)box(x+w/2-.6,y+i*.16,z+7,1.13-.27*i,.16,3.81-.28*i,stone);
-  box(x,y+22.83,z+3,2.12,3.03,2.12,oak);
-  for(const s of signs)box(x+s*1.06,y+23.57,z+3,.12,1.87,.94,iron);
-  hip(x,y+25.85,z+3,2.69,2.69,3.47,.08,.08,slate);
-  finial(x,y+29.3,z+3);
+  box(x,y+13.94,z,23.16,.27,23.16,blue);
+  box(x,y+14.66,z,23.54,.34,23.54,oxide);
+  surface(42);
+  hip(x,y+15,z,23.94,23,11,.05,23,slate);
+  surface(16);
+  for(const t of [0,23]){
+    const g=Z(t),col=t?brick:0xcdbca0;
+    tri([x-11.5,y+15,g],[x+11.5,y+15,g],[x,y+26,g],col);
+    for(let i=-3;i<=3;i++){
+      const u=x+i*3.35,h=12-Math.abs(i)*3.15;
+      box(u,y+14.94,g,.77,h,.87,col);
+      box(u,y+14.94+h,g,.93,.22,1.02,stone);
+      hip(u,y+15.16+h,g,.94,1.03,.58,.09,.09,oxide);
+    }
+    finial(x,y+27.68,g);
+  }
+  box(x,y+16,west+.47,1.45,2.1,.15,iron);
+  // Three diminishing stages with weathered shoulders.
+  function spur(u,t,a){
+    for(let j=0;j<3;j++){
+      const l=2.1-j*.42,H=y+j*4.43;
+      const place=(r,k,w,h,d,c)=>box(x+u+r*Math.cos(a),H+k,Z(t)+r*Math.sin(a),w,h,d,c,a);
+      place(l/2-.08,0,l,4.43,1.06-j*.09,brick);
+      if(!j)place(l/2-.08,-.2,l+.14,1.25,1.18,stone);
+      place(l/2-.08,4.37,l+.12,.18,1.15-j*.09,oxide);
+    }
+  }
+  for(const s of signs){
+    spur(11.4*s,.1,s>0?Math.PI/4:3*Math.PI/4);
+    spur(11.45*s,22.5,s>0?0:Math.PI);
+    spur(5.42*s,38.5,s>0?-.34:Math.PI+.34);
+    spur(2.23*s,41.91,-Math.PI/2+s*.33);
+    for(const t of [3.7,19.2])arch(x+s*11.5,y+5.6,Z(t),s>0?0:2,1.02,5.65,oxide,glass,true);
+  }
+  for(const t of [7.7,15.3])spur(11.45,t,0);
+  for(const t of [28,33.4])spur(5.46,t,0);
+  for(const t of [25.6,30.7,36])arch(x+5.5,y+5.6,Z(t),0,.96,5.65,oxide,glass,true);
+  arch(x-5.5,y+5.6,Z(36),2,.94,5.65,oxide,0x874936,true);
+  arch(x,y+5.6,Z(42),3,1,5.65,oxide,glass,true);
+  arch(x+3.9,y+5.6,Z(40.4),3.5,.95,5.65,oxide,glass,true);
+  arch(x+11.5,y+6,Z(11.5),0,1,5.25,oxide,glass,true);
+  arch(x,y+6,west,1,1.31,5.1,oxide,glass,true);
+  // Diamond diaper of overfired headers on the exposed wall panels.
+  for(const [u,t,f,n] of [[11.5,3.7,0,3],[0,0,1,3],[5.5,25.6,0,3]]){
+    const P=(b,h)=>f?[x+b,y+h,west+.025]:[x+u+.025,y+h,Z(t+b)];
+    for(let i=0;i<n;i++)for(let j=0;j<5;j++){
+      const b=f?(i-1)*6:i*(u>10?7.7:5.2),h=1.44+j*.67;
+      if((f||u>10)&&i===1)continue;
+      for(const s of signs)for(const r of signs){
+        const a=b+s*.68,k=h+.57*r;
+        quad(P(b,h),P(a,k),P(a,k+.12),P(b,h+.12),clinker);
+      }
+    }
+  }
+  // Rosary chapel and the sacristy against the north wall.
+  for(const [u,t,w,d,H,col] of [[-15.7,11.5,8.4,8,8.6,0xd3c4aa],[-8.45,29,5.9,12,6.3,0xbe9980]]){
+    const a=x+u,b=Z(t);
+    box(a,y-.5,b,w,H+.5,d,col);
+    box(a,y-.2,b,w+.24,1.08,d+.22,stone);
+    box(a,y+H-.34,b,w+.37,.35,d+.36,lime);
+    surface(42);
+    hip(a,y+H,b,w+.72,d+.72,3.5,w>7?4:.1,w>7?.1:7,slate);
+    surface(16);
+    for(const s of signs){
+      if(w>7)arch(a,y+2.6,b+s*d/2,s>0?1:3,.73,3.12,lime,glass);
+      else arch(a-w/2,y+1.95,b+s*2.27,2,.62,2.3,lime,glass);
+    }
+  }
+  for(const f of [0,1]){
+    const a=f?x:x+11.5,b=f?west:z;
+    arch(a,y+.42,b,f,1.22,2.55,stone,oak,true);
+    for(let j=0;j<3;j++){
+      box(a+(f?0:.34),y+.08+j*.13,b+(f?.34:0),1.5-j*.35,.13,3.8-j*.29,stone,f*Math.PI/2);
+      box(a+(f?0:.11),y+1+j*.78,b+(f?.11:0),.08,.08,2.36,iron,f*Math.PI/2);
+    }
+  }
+  box(x,y+24.6,Z(17),2.4,4.9,2.4,oak);
+  for(let f=0;f<4;f++)arch(x+1.2*Math.cos(f*Math.PI/2),y+27,Z(17)+1.2*Math.sin(f*Math.PI/2),f,.49,1.45,timber,iron);
+  surface(42);
+  hip(x,y+29.5,Z(17),2.97,2.97,3.6,.09,.09,slate);
+  finial(x,y+33.1,Z(17));
 }
 // Three storeys, paired pilasters and a second pediment beneath the
 // tablets, after the early Great Synagogue photograph and CJA catalogue.
@@ -1175,7 +1266,7 @@ function yardFurniture({x,z,kind,style,turned,side,w,d}){
   block(0,h-.144,1.12,4.7,.1,.09,old);
 }
 
-function furniture({x,z,kind,trade:assigned},rng){
+function furniture({x,z,w,d,kind,trade:assigned},rng){
   const y=terrain(x,z);
   if(kind==='garden-wall'){
     surface(16);
@@ -1190,6 +1281,22 @@ function furniture({x,z,kind,trade:assigned},rng){
   }
   if(kind==='apple'||kind==='pear'||kind==='walnut'){
     estateTree(x,y,z,kind==='walnut'?11:5+2*rng(),.21,kind);
+    return;
+  }
+  if(kind==='church-fence'){
+    surface(0);
+    const length=Math.max(w,d),n=Math.ceil(length/.25);
+    for(const h of [.29,.83])box(x,y+h,z,w>d?w:.09,.1,d>w?d:.09,timber);
+    // Thin two-sided pales, with solid posts at intervals.
+    for(let j=0;j<=n;j++){
+      const r=length*(j/n-.5),a=x+(w>d?r:0),b=z+(d>w?r:0);
+      if(j%10===0||j===n)box(a,y,b,.17,1.17,.17,oak);
+      else{
+        const p=(u,h)=>[a+(w>d?u:.063),y+h,b+(d>w?u:.063)];
+        quad(p(-.069,.09),p(.069,.09),p(.069,1.01),p(-.069,1.01),timber);
+        tri(p(-.069,1.01),p(.069,1.01),p(0,1.12),timber);
+      }
+    }
     return;
   }
   if(kind==='lime'){estateTree(x,y,z,8+4*rng(),.24,'lime');return;}
