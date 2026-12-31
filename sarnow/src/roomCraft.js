@@ -1,3 +1,4 @@
+import {office,study} from './countFine.js';
 // Fit small hardware to the same survey and hinges as the base joinery.
 // Locations remain in world metres until the palace shader applies its lift.
 import {quad,tri,ring,surface,TAU,localMesh} from './mesh.js';
@@ -191,6 +192,9 @@ export function craftSites() {
 
 export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
+  // Separate batches for the court offices and the lake-side study and cabinet.
+  sites.push({x:15,y:palaceFloor+1.4,z:-16,r:6.2,build:office.build},
+    {x:29.2,y:palaceFloor+1.4,z:-3.4,r:3.7,build:study.build});
   return (camera,visible)=>{
     if(!camera.detailed || !camera.inPalace) return;
     const max=!!camera.max;
