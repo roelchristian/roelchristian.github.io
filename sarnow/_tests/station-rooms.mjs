@@ -52,3 +52,19 @@ test('Walk between the forecourt, rooms, island and train in both directions',t=
       start.slug+' to '+target.slug+' stopped at '+[camera.x-X,camera.z-Z]);
   }
 });
+
+import {workRooms,stationLots,cabStand,columns} from '../src/stationPlan.js';
+import {canStand} from '../src/estate.js';
+test('Station outbuildings agree with the map, doorways and working benches',()=>{
+  for(const [x,z,w,d] of workRooms){
+    assert.ok(stationLots.some(l=>l.x===X+x&&l.z===Z+z&&l.w===w&&l.d===d));
+    for(let v=z;v<22;v+=.15)assert.ok(canStand(X+x,Z+v));
+    for(const u of [-1.5,1.5])assert.ok(!canStand(X+x+u,Z+z+d/2));
+    assert.ok(!canStand(X+x,Z+z-d/2+.65));
+  }
+  for(const [x,z] of [cabStand.pump,cabStand.trough,cabStand.hitch,...cabStand.beds])
+    assert.ok(stationBlocked(X+x,Z+z,false));
+  for(let x=-44;x<=44;x+=.25)assert.ok(canStand(X+x,Z+22,true));
+  for(const [x,z] of columns)if(z<0)assert.ok(Math.abs(x)<14);
+  for(const x of [-28,-21,21,28])assert.ok(canStand(X+x,Z-14.8));
+});

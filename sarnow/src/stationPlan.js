@@ -91,11 +91,17 @@ for(const s of [-1,1]){
   for(const x of [6,18,32,52]){
     lamps.push(x*s);solid(x*s,14.5,.46,.46);
   }
-  for(const x of [7,14,21,28]){
+  for(const x of [4.7,13.15]){
     columns.push([x*s,-14.8]);solid(x*s,-14.8,.34,.34);
   }
   columns.push([4.7*s,11.5]);solid(4.7*s,11.5,.34,.34);
 }
+// Keep the horses off the carriage turn and the footway to the hall.
+export const cabStand={
+  trough:[-16,28,3.3,.94],pump:[-18,28,.6,.6],hitch:[16,28,5,.2],
+  beds:[-24,24].map(x=>[x,32,7.8,3.6])
+};
+for(const item of [cabStand.trough,cabStand.pump,cabStand.hitch,...cabStand.beds])solid(...item);
 // Clear passage beside the ticket desk into the parcels office.
 solid(-8,-.85,.45,13.3);
 solid(-10.98,0,1.03,8.4);
@@ -127,6 +133,18 @@ solid(4.6,5.9,2.4,1.2);
 solid(-11,-11.2,3.9,1.58);
 for(const [x,z,w,d,h] of [[68,1,31,16,6],[-108,-4,12,12,4],[116,-2,26,14,5],[-53,-56.5,32,13,6],[87,-56.5,38,14,6]]){
   sheds.push([x,z,w,d,h]);solid(x,z,w,d);lot(x,z,w,d);
+}
+// Detached work rooms on the service side. The site drawing records
+// small separate structures, but does not identify these trades in 1885.
+export const workRooms=[[-41,0,7,5,'lamp'],[-79,-2,10,6,'way'],[-93,-1,9,5,'fuel']];
+for(const [x,z,w,d] of workRooms){
+  lot(x,z,w,d);
+  solid(x,z-d/2,w,.22);
+  for(const s of [-1,1]){
+    solid(x+s*w/2,z,.22,d);
+    solid(x+s*(w+2)/4,z+d/2,(w-2)/2,.22);
+  }
+  solid(x,z-d/2+.66,w-.28,1.1);
 }
 // A service building at the platform and staff quarters set back to
 // the west. The site drawing is later, the dimensions are estimates.

@@ -33,3 +33,9 @@ Visitors may walk into private quarters for inspection. The two detached buildin
 ## Telegraph lines
 
 The [Słownik geograficzny entry for Drohobycz](https://wikisource.org/wiki/Słownik_geograficzny_Królestwa_Polskiego/Drohobycz) records a government post and telegraph office. The Lisznia alignment and the number of circuits are conjectural. The white porcelain fittings follow [an Austrian double-bell insulator of 1862](https://onlinesammlung.museumsstiftung.de/detail/collection/a935e741-4cd6-4c99-8eb4-861bc0c97d3c). [Meyers](https://de.wikisource.org/wiki/MKL1888:Telegraph) gives 12–15 cm crown diameters and 2.5–5 mm iron wire. The model uses 13.6 cm crowns and renders the wire at 8 mm for visibility.
+
+## Passenger canopy and working yards
+
+Rotchniak, p. 31, fig. 1b, shows the earlier building with the end pavilions exposed on the platform side. The reconstruction confines the canopy to the lower range between them. Its span, post spacing, bell and the colours of the joinery remain estimates. The booking-office notice takes its route and classes from the [May 1881 Dniester timetable](https://jbc.bj.uj.edu.pl/Content/70711/PDF/DIGCZAS002027_1881_111.pdf#page=6). It gives no departure time, since the timetable predates the walk by four years.
+
+Figure 2 records several small structures north of the old station before the proposed rebuilding. It cannot establish the purpose or construction date of each. The lamp room, permanent-way tool room and fuel store represent plausible railway work in three detached buildings. From the entrance, turn left along the forecourt, passing the lamp room before the service building and the other two beyond it. The hand pump, watering trough, hitching rail and planted margins are conjectural. The goods-stage heights, sliding doors, loads and details of the water tower likewise illustrate railway practice without claiming an 1885 survey.
