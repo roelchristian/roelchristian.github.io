@@ -26,16 +26,21 @@ export function citrusCrown(x,h,z,size,small=false,material=93) {
   // The winter tubs are pruned as standards, with differences in age,
   // height and spread. Do not advance the outdoor planting stream.
   const tub=material===107,habit=randomStream(Math.round(x*677+z*17789));
-  const height=tub?.78+.32*habit():.94,load=tub?.42+.39*habit():.67;
-  const spreadScale=tub?.83+.19*habit():1;
+  const standard=!tub && !small;
+  // A pruned crown still grows unevenly towards the light. Carry each
+  // tree's bias through the scaffold, leaves and pendant fruit.
+  const height=tub?.78+.32*habit():standard?.81+.26*habit():.94;
+  const load=tub?.42+.39*habit():standard?.38+.42*habit():.67;
+  const spreadScale=tub?.83+.19*habit():standard?.91+.14*habit():1;
+  const lean=standard?.09*habit():0,ripe=standard?.13+.43*habit():.28;
   const trunk=[x,h-.65*size,z],heart=[x,h+.09*size,z];
   branch([trunk,heart],[.052*size,.024*size],turn,0x6d5032);
   for(let i=0;i<count;i++) {
     const a=turn+i*2.4+.21*rand(),k=(i+.5)*2/count-1;
     const spread=Math.sqrt(1-k*k)*spreadScale;
-    const reach=size*(.93+.14*rand())*(tub?1+.085*cos(2*a+turn)+.043*sin(a):1);
-    const p=(t,side=0,lift=0)=>[x+reach*(t*spread*cos(a)-side*sin(a)),
-      h+reach*(k*t*height+lift),z+reach*(t*spread*sin(a)+side*cos(a))];
+    const reach=size*(.93+.14*rand())*(tub||standard?1+.085*cos(2*a+turn)+.043*sin(a):1);
+    const p=(t,side=0,lift=0)=>[x+reach*(t*spread*cos(a)-side*sin(a)+lean*t*(1+k)*cos(turn)),
+      h+reach*(k*t*height+lift),z+reach*(t*spread*sin(a)+side*cos(a)+lean*t*(1+k)*sin(turn))];
     const start=[x,h+size*(.29*k-.22),z];
     const elbow=p(.38,.08,-.13),tip=p(1.02),bark=tint(0x725137,.83+.24*rand());
     branch([start,elbow,tip],[.029*size,.017*size,0],a,bark);
@@ -70,7 +75,7 @@ export function citrusCrown(x,h,z,size,small=false,material=93) {
           fruit([second[0],second[1]-.77*r,second[2]],r*.84,a+.36,0xe6a326);
         }
       }
-      fruit([stem[0],stem[1]-.9*r,stem[2]],r,a,rand()<.28?0xe69d25:0xf28417);
+      fruit([stem[0],stem[1]-.9*r,stem[2]],r,a,rand()<ripe?0xe69d25:0xf28417);
     }
   }
 }

@@ -114,9 +114,10 @@ export const gardenFlags=Array.from({length:46},(_,i)=>{
 });
 // Both through walks stay on level ground. Splay the front walk
 // locally so its full width clears the projecting entrance steps.
-walk(2.1,[[-55.4,12],[-55.4,33.2],[-55.4,40.1],[-55,42.5],[-55,44.8],[-53.75,47.5],
-  [-53.5,48.4],[-53.5,palmAxis],[-53.5,53.6],[-53.75,54.5],[-55,57.2],[-55,59.5],
-  [-55.4,61.9],[-55.4,68.8],[-55.4,85.39]]);
+const galleryApproach=[[-55.4,33.2],[-55.4,38.4],[-55.15,39.35],[-52.95,41.1],
+  [-52.75,41.6],[-52.75,43.6],[-51.75,45.5]];
+walk(2.1,[[-55.4,12],...galleryApproach,[-51.75,palmAxis],
+  ...galleryApproach.slice().reverse().map(([x,z])=>[x,2*palmAxis-z]),[-55.4,85.39]]);
 walk(1.6,[[-74.8,12],[-74.8,palmAxis],[-74.8,85.39]]);
 // A short apron joins the three west risers to the lake-side walk.
 walk(2.2,[[-65,palmAxis+32+1.04],[-65,85.39]]);

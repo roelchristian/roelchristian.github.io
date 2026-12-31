@@ -1,7 +1,7 @@
 // The south elevation on XXIII. The wings have eight arched lights apiece.
 // Dimensions are in metres above the garden walk, +x towards the parterre.
 import {box,quad,tri,ring,TAU,surface,tint,randomStream} from './mesh.js';
-import {houses,walls,doors,palm} from './glassPlan.js';
+import {houses,walls,doors,palm,perron,landingDepth,landingHalf,perronLevel} from './glassPlan.js';
 import {buildGardenRooms,gardenCloseWork} from './glassRooms.js';
 import {terrain} from './estate.js';
 
@@ -186,7 +186,15 @@ function gallery(y,side,rand) {
       const u=-10.5+3*i;
       fan(u,4.56,1.37,1.02,.082,8);
       for(let j=-2;j<=2;j++) bar([u+j*.5,.84],[u+j*.5,4.54],.041,.01,iron);
-      for(const k of [-1,1]) block(u+.75*k,.01,.075,1.465,.7,.07,tint(stone,.94+.1*rand()));
+      // Two dressed blocks per light, an older splash-stained lower
+      // course and a projecting coping under the cast-iron shoes.
+      surface(16);
+      for(const k of [-1,1]) {
+        const shade=tint(stone,.94+.1*rand());
+        block(u+.75*k,.252,.093,1.485,.452,.124,shade);
+        block(u+.75*k,.006,.111,1.489,.172,.155,tint(shade,.77));
+      }
+      surface(0);
     }
     for(let j=1;j<8;j++) {
       const u=j*3-12;
@@ -253,10 +261,62 @@ function gallery(y,side,rand) {
   }
 }
 
-function entrance(face) {
+// Large limestone flags with broken joints. Only the centre advances
+// beyond the urns. The short side flights meet the gallery promenade.
+function gardenLanding(y) {
+  const {x,z,flight,tread}=perron;
+  const rand=randomStream(14736),half=flight/2;
+  const p=(u,v,l,offset=0)=>[x+v,y+perronLevel(v,l)+offset,z+u];
+  surface(16);
+  // Bedding remains visible through the fine joints between flags.
+  for(let row=0;row<4;row++) {
+    const v=row*landingDepth/4,w=(row+1)*landingDepth/4;
+    const h=landingHalf;
+    quad(p(-h,v,3,-.009),p(-h,w,3,-.009),p(h,w,3,-.009),p(h,v,3,-.009),base);
+    for(let a=-h;a<h-.01;) {
+      const b=Math.min(h,a+(a===-h && row%2?.575:1.15));
+      const stain=Math.abs((a+b)/2)>3.4 && row>1;
+      const shade=tint(stain?0xc8bfab:0xd7d0c0,.96+.069*rand());
+      quad(p(a+.004,v+.004,3),p(a+.004,w-.004,3),p(b-.004,w-.004,3),p(b-.004,v+.004,3),shade);
+      a=b;
+    }
+  }
+  // Front faces of the two low cheeks below the vase plinths.
+  for(const sign of [-1,1]) {
+    const edge=(u,h)=>p(sign*u,landingDepth,3,-h);
+    quad(edge(half,0),edge(landingHalf,0),edge(landingHalf,.39),edge(half,.39),0xb9ae97);
+    box(x+landingDepth,y+.339,z+sign*(half+landingHalf)/2,.07,.071,landingHalf-half,0xd3c9b7);
+  }
+  function flightStones(sign,start,end,count) {
+    const point=(a,d,l,h=0)=>sign?p(sign*(landingHalf+d),a,l,h):p(a,landingDepth+d,l,h);
+    for(let i=0;i<3;i++) {
+      const level=3-i,outer=i*tread,inner=outer-tread;
+      const at=(a,d,h=0)=>point(a,d,level,h);
+      if(i) quad(at(start,inner,-.009),at(start,outer,-.009),at(end,outer,-.009),at(end,inner,-.009),base);
+      for(let j=0;j<count;j++) {
+        const a=start+(end-start)*j/count,b=start+(end-start)*(j+1)/count;
+        const shade=tint(0xd9d1bf,.975+.05*rand());
+        if(i) quad(at(a+.004,inner),at(a+.004,outer),at(b-.004,outer),at(b-.004,inner),shade);
+        // Small chamfer and a recessed shadow beneath the worn nosing.
+        const wear=!sign && Math.abs((a+b)/2)<1.4?.016:.009;
+        const strip=(d,h,e,k,c)=>quad(at(a,d,h),at(b,d,h),at(b,e,k),at(a,e,k),c);
+        strip(outer,0,outer+.016,-wear,0xe6ddca);
+        strip(outer+.016,-wear,outer+.016,-.045,shade);
+        strip(outer+.016,-.045,outer,-.05,0x968b78);
+        strip(outer,-.05,outer,-.13,tint(shade,.84));
+      }
+      if(i) for(const a of [start,end])
+        quad(at(a,inner),at(a,outer),point(a,outer,0,-.01),point(a,inner,0,-.01),base);
+    }
+  }
+  flightStones(0,-half,half,6);
+  for(const sign of [-1,1]) flightStones(sign,0,landingDepth,4);
+}
+
+function entrance(face,front) {
   const {p,block,bar,fan}=face;
   surface(16);
-  for(let i=0;i<3;i++) block(0,.12*i,.93-.19*i,5.08-.2*i,.12,1.42-.38*i,i%2?stone:light);
+  if(!front) for(let i=0;i<3;i++) block(0,.12*i,.93-.19*i,5.08-.2*i,.12,1.42-.38*i,i%2?stone:light);
   for(const side of [-1,1]) {
     // Stack the turned sections from the landing to the springing.
     let b=.36;
@@ -344,7 +404,7 @@ function palmHouse(y) {
       for(let i=0;i<6;i++) tri(corner,edge(k*i),edge(k*(i+1)),sage);
       if(j%2===0) pier(face,k*7.78,9.02,false);
     }
-    if(j%2===0) entrance(face);
+    if(j%2===0) entrance(face,j===0);
   }
   const p=(...args)=>dome(y,...args);
   for(let i=0;i<48;i++) for(let j=0;j<10;j++) {
@@ -446,6 +506,8 @@ export function buildOrangery() {
   const rand=randomStream(189523), y=terrain(cx,cz);
   for(const side of [-1,1]) gallery(y,side,rand);
   palmHouse(y);
+  gardenLanding(y);
+  surface(0);
   for(const s of houses) if(s.key==='vine'||s.key==='peach') forcingHouse(s,y);
   buildGardenRooms(terrain);
   gardenCloseWork(terrain);

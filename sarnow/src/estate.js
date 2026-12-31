@@ -36,7 +36,7 @@ import {gateBlocked,gateX,gateZ} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {hall,hallAccess} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
-import {gardenViews,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
+import {gardenViews,gardenSummer,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed,esplanadeBlocked} from './garden-detail.js';
 import {gardenBedBlocked} from './esplanadeGarden.js';
@@ -395,7 +395,7 @@ export function canStand(x,z,mounted=false) {
   }
   for(const [x0,x1,z0,z1] of walls)
     if(x>x0-.38&&x<x1+.38&&z>z0-.38&&z<z1+.38) return false;
-  for(const [a,b,r] of nearTrees(x,z)) if(Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
+  for(const [a,b,r,tub] of nearTrees(x,z)) if((tub!==true || gardenSummer!==false) && Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
   return true;
 }
 export const views=[

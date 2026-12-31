@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import {canStand,ground,terrain,views} from '../src/estate.js';
+import {canStand,ground,terrain,views,trees} from '../src/estate.js';
 import {buildOrangery,buildGlass} from '../src/orangery-detail.js';
-import {doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
+import {perron,setGardenDay,doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
 import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
 import {matches} from '../src/map.js';
-import {gardenFlags} from '../src/grounds.js';
+import {gardenFlags,roads} from '../src/grounds.js';
 import {frontageBeds,esplanadeWalk,esplanadeSeats,esplanadeUrns,esplanadeYews,orangeTubs} from '../src/garden-detail.js';
 import {localMesh} from '../src/mesh.js';
 import {resumePosition} from '../src/tourState.js';
@@ -124,3 +124,30 @@ for(let j=0;j<=200;j++) {
 }
 for(const x of [-30,-40.4]) for(let i=0;i<=610;i++) assert(canStand(x,20.5+i/10));
 console.log('Orangery axis, paired gardens, service yard and both glasshouse doors passed.');
+
+// Walk the full flight and the short returns beside the urns.
+assert.equal(perron.z,palm.z);
+assert.equal(perron.width,10.8);
+for(const offset of [-3,0,3]) {
+  const h=[-52.9+1e-6,-53.1,-53.5,-53.9].map(x=>ground(x,51+offset));
+  for(let i=1;i<h.length;i++) assert(Math.abs(h[i]-h[i-1]-.12)<1e-5);
+}
+for(const side of [-1,1]) for(let j=0;j<60;j++) {
+  const z=51+side*(5.8-j*.025);
+  assert(canStand(-55.5,z));
+  assert(Math.abs(ground(-55.5,z)-ground(-55.5,z-side*.025))<=.121);
+}
+const [promenade,width]=roads.find(([path])=>path.some(([x,z])=>x===-51.75 && z===51));
+for(let i=1;i<promenade.length;i++){
+  const [x,z]=promenade[i-1],[u,v]=promenade[i],length=Math.hypot(x-u,z-v);
+  for(let j=0;j<=100;j++) for(const k of [-width/2,0,width/2])
+    assert(canStand(x+(u-x)*j/100+k*(v-z)/length,z+(v-z)*j/100-k*(u-x)/length));
+}
+const [tx,tz]=orangeTubs[0],inside=fittings.find(f=>f.kind==='tub');
+trees.push([tx,tz,.77,true]);
+for(const day of [134,135,278,279]) {
+  setGardenDay(day);
+  const summer=day===135 || day===278;
+  assert.equal(canStand(tx,tz),!summer);
+  assert.equal(canStand(inside.x,inside.z),summer);
+}

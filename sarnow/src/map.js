@@ -31,16 +31,16 @@ import {woods,meadows,fields,landViews} from './landPlan.js';
 import {marketCarts,marketMask} from './market.js';
 import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
 import {edgeViews,crofts,yards,fruitTrees,edgeFences} from './villageEdgesPlan.js';
-import {placeName,indoorMap,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
+import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
-import {gardenViews,glassRoom,yardKinds,palm as palmHouse,houses as gardenHouses} from './glassPlan.js';
+import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as gardenHouses} from './glassPlan.js';
 import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
 import {roseCorners,roseSeats} from './roseWalk.js';
-import {parterreOutline,parterreScroll,urnCentres,frontageBeds,orangeTubs,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
+import {parterreOutline,parterreScroll,urnCentres,frontageBeds} from './garden-detail.js';
 import {gardenBeds} from './esplanadeGarden.js';
 import {fountainRadius,apronRadius} from './fountain.js';
 import {bridges} from './waterways.js';
@@ -519,7 +519,7 @@ export function miniPlacement(cache,centre,w,h) {
 
 // Switch fine roads, walls, beds, steps and boats at the same scales as
 // the full sheet, even during the slow automatic zoom beside the lake.
-const detailBand=s=>s>4?6:s>1.2?5:s>1.1?4:s>.65?3:s>.58?2:s>=.45?1:s>=.15?0:-1;
+const detailBand=s=>s>4?7:s>2.5?6:s>1.2?5:s>1.1?4:s>.65?3:s>.58?2:s>=.45?1:s>=.15?0:-1;
 const mooring=boat=>boat?.aboard?'rowing':boat?.home?'home':'island';
 function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
   const {image}=cache;
@@ -1080,12 +1080,11 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
         if(detail && scale>1.25) for(const scroll of scrolls) line(scroll,hedge,.35,hedge);
       }
       for(const outline of frontageBeds) line(outline,hedge,.7,lawn);
-    }
-    if(scale>2.5) {
-      for(const [x,z] of orangeTubs) ellipse(x,z,.58,.58,hedge,stone,.55);
-      for(const [x,z] of esplanadeYews) ellipse(x,z,.82,.82,hedge,ink,.4);
-      for(const [x,z] of esplanadeSeats) line([[x-1.15,z],[x+1.15,z]],ink,.52*scale);
-      for(const [x,z] of esplanadeUrns) ellipse(x,z,.62,.62,gravel,stone,.75);
+      ctx.save();
+      ctx.scale(scale,scale);
+      ctx.translate(centre.z,-centre.x);
+      gardenFrontage(ctx,colours(),camera,scale);
+      ctx.restore();
     }
   }
   if(scale>.65) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);
@@ -1893,7 +1892,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       paint();
     } else if(Number.isFinite(camera.x) && Number.isFinite(camera.z)) update(lastSurvey);
   });
-  let lakeFrozen=false;
+  let lakeFrozen=false,citrusOut=tubsOutside(camera);
   function update(survey) {
     refreshRoute();
     if(plan.open) updatePace();
@@ -1903,7 +1902,9 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       cache.scale=null;
       paint();
     }
-    if(lakeFrozen!==camera.lakeFrozen) {
+    const outdoors=tubsOutside(camera);
+    if(lakeFrozen!==camera.lakeFrozen || citrusOut!==outdoors) {
+      citrusOut=outdoors;
       lakeFrozen=camera.lakeFrozen;
       previous='';
       cache.scale=null;

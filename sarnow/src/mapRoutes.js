@@ -246,7 +246,7 @@ function local(a,b,free,unit=.65,limit=950) {
 // Build the graph on the first outdoor route only. The island has no land link.
 // Only pedestrians can cross the two sets of glass doors. The landings
 // meet the two walks immediately in front of and behind the palm house.
-const palmLanding=[palm.x+palm.w/2+3,palm.z];
+const palmLanding=[palm.x+palm.w/2+4.75,palm.z];
 const palmPassage=[palmLanding,[palm.x-palm.w/2-2.3,palm.z]];
 let network;
 function buildRoads() {

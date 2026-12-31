@@ -50,7 +50,7 @@ import {renderer} from './renderer.js';
 import {pixelRatio,viewDensity} from './frameBudget.js';
 import {renderStats} from './renderStats.js';
 import {graphicsRecovery,GraphicsError,openContext,waitForRestore} from './graphics.js';
-import {gardenViews,glassRoom,atGardenDoor} from './glassPlan.js';
+import {gardenViews,glassRoom,atGardenDoor,setGardenDay} from './glassPlan.js';
 import {peonyView} from './peonies.js';
 import {terrain,ground,views,clamp,onIsland} from './estate.js';
 import {house,toHill} from './grounds.js';
@@ -1175,6 +1175,7 @@ async function openTour(recovery,webgl,progress,recover) {
     if(sunDay!==clock.day) {
       daylightHours=sunPath(sunDay=clock.day);
       setMarketDay(clock.day,camera);
+      setGardenDay(clock.day);
     }
     camera.mapNight=minutes<daylightHours.rise || minutes>daylightHours.set;
     camera.lakeFrozen=clock.weather.frozen;

@@ -24,6 +24,15 @@ function wall(site,axis,side,opening=0,offset=0,inside=false) {
   doors.push({site,axis,side,opening,inside,...at(offset,opening,.2)});
 }
 export const palm=house('palm','Palm house',-64.5,palmAxis,16,16,8.66,.36);
+// Plan dimensions include the two exposed treads below the upper landing.
+export const perron={x:palm.x+palm.w/2,z:palm.z,width:10.8,depth:3.6,flight:6.4,rise:palm.lift,tread:.4};
+export const perronFinish=.051; // gravel finish over terrain, as in park.js
+export const landingDepth=perron.depth-2*perron.tread;
+export const landingHalf=perron.width/2-2*perron.tread;
+// Ease the flags down to the existing sill by the wall. The outer flags
+// and urn plinths are on one level, three full risers above the gravel.
+export const landingFinish=v=>perronFinish*Math.min(1,Math.max(0,v/1.4));
+export const perronLevel=(v,level)=>perronFinish+level*(perron.rise+landingFinish(v)-perronFinish)/3;
 for(const s of [-1,1]) {
   wall(palm,'x',s,3.48);
   wall(palm,'z',s,3.4,-.5,true);
@@ -83,10 +92,14 @@ for(const [kind,x,z,w,d,h] of buildings) {
 const nearby=(x,z)=>x< -53.5 && x> -102.5 && z> -8 && z<palm.z+34;
 const within=(x,z,b,r)=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.d/2+r;
 export const glassRoom=(x,z)=>nearby(x,z)?houses.find(b=>within(x,z,b,.001)):undefined;
+// Before the calendar is initialised, allow the static model checks to
+// inspect both sets of tubs. During a visit only the visible set is solid.
+export let gardenSummer=null;
+export function setGardenDay(day) { gardenSummer=citrusOutside(day); }
 export function gardenBlocked(x,z,mounted) {
   if(!nearby(x,z)) return false;
   return (mounted && !!glassRoom(x,z)) || walls.some(b=>within(x,z,b,.27)) ||
-    fittings.some(b=>within(x,z,b,.27));
+    fittings.some(b=>(!gardenSummer || b.kind!=='tub') && within(x,z,b,.27));
 }
 export function atGardenDoor(x,z) {
   return nearby(x,z) && doors.some(b=>!b.inside &&
@@ -96,12 +109,26 @@ export function atGardenDoor(x,z) {
 export function gardenRise(x,z) {
   const room=glassRoom(x,z);
   if(room) return room.lift;
+  if(x>=perron.x && x<perron.x+perron.depth+1) {
+    const v=x-perron.x,u=Math.abs(z-perron.z);
+    if(u<perron.width/2+1) {
+      // Each return turns through a right angle alongside an urn.
+      const run=u<=perron.flight/2?v-landingDepth:v<=landingDepth?u-landingHalf:Infinity;
+      if(run<2*perron.tread) {
+        const level=run<=0?3:run<=perron.tread?2:1;
+        return perronLevel(v,level);
+      }
+      // Blend the small walking-surface correction into the gravel.
+      const edge=Math.max(v-perron.depth,u-perron.width/2,0);
+      return perronFinish*(1-edge);
+    }
+  }
   if(nearby(x,z)) for(const door of doors) {
     if(door.inside) continue;
     const dx=Math.abs(x-door.x),dz=Math.abs(z-door.z);
     const [along,across]=door.axis==='x'?[dx,dz]:[dz,dx];
     const large=door.site===palm;
-    if(large && across<2.54 && along<1.64) return along<.88?.36:along<1.26?.24:.12;
+    if(large && door.side<0 && across<2.54 && along<1.64) return along<.88?.36:along<1.26?.24:.12;
     if(!large && across<door.opening/2+.12) {
       if(door.site.key==='wing' && along<1.04) return .09*(3-Math.floor(along/.35));
       if(along<.37) return door.site.lift*.5;
@@ -119,13 +146,22 @@ export const gardenViews=[
   ['coal-store','Coal store',locationOf('store').x+1.26,locationOf('store').z,-.89,-.36]
 ].map(([slug,label,x,z,yaw,pitch,aliases])=>({slug,label,x,z,yaw,pitch,aliases}));
 
+// Match the outdoor and overwintering materials in both renderers.
+export const citrusOutside=day=>day>=135 && day<=278;
+export function tubsOutside(camera) {
+  const day=camera.travelWeather?.()?.day;
+  return day==null || citrusOutside(day);
+}
+
 export function gardenMap(ctx,c,camera,scale,inset,translate=name=>name) {
   ctx.translate(camera.z,-camera.x);
   const rect=(b,ink)=>{ctx.fillStyle=ink;ctx.fillRect(-b.z-b.d/2,b.x-b.w/2,b.d,b.w);};
   for(const site of houses) rect(site,c.halo);
   for(const b of walls) rect(b,c.wall);
   for(const b of doors) rect(b,c.gravel);
+  const outdoors=tubsOutside(camera);
   for(const b of fittings) {
+    if(b.kind==='tub' && outdoors) continue;
     const green=['palm','vine','peach','stage','tub'].includes(b.kind);
     rect(b,green?c.hedge:c.roof);
     if(b.kind==='palm'||b.kind==='tub') {

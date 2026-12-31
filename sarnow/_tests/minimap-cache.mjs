@@ -86,3 +86,24 @@ for(const [x,z,name] of [[680,-5500,'Kopania'],[590,-6300,'Dubiena'],
   assert.equal(areaTitle({x,z},215),name);
 }
 console.log('Regional land-use tiles, bounded eviction, survey outline and wood names passed.');
+
+// A single perron on the palm-house axis, shared by the outdoor sheet
+// and indoor inset. On both changeover days all 24 tubs change sides.
+import {gardenFrontage,indoorMap} from '../src/indoorMap.js';
+import {perron,landingDepth,fittings} from '../src/glassPlan.js';
+import {orangeTubs,esplanadeSeats} from '../src/garden-detail.js';
+for(const [day,out] of [[134,false],[135,true],[278,true],[279,false]]) {
+  const visitor={x:-64.5,z:51,travelWeather:()=>({day})};
+  const slabs=[],circles=[];
+  const ctx={save(){},restore(){},scale(){},translate(){},beginPath(){},fill(){},stroke(){},
+    fillRect(...p){slabs.push(p);},arc(x,z){circles.push([-x,z]);}};
+  gardenFrontage(ctx,{},visitor,.7);
+  assert.deepEqual(slabs,[[-56.4,-56.5,10.8,landingDepth],[-54.2,perron.x+landingDepth,6.4,.8]]);
+  slabs.length=0;
+  indoorMap(ctx,visitor,{},8,true);
+  const drawn=(x,z)=>circles.some(([a,b])=>a===z && b===x);
+  for(const [x,z] of orangeTubs) assert.equal(drawn(x,z),out);
+  for(const {x,z,kind} of fittings) if(kind==='tub') assert.equal(drawn(x,z),!out);
+  for(const [x,z] of esplanadeSeats)
+    assert(slabs.some(([u,v,a,b])=>u===-z-1.15 && v===x-.29 && a===2.3 && b===.58));
+}

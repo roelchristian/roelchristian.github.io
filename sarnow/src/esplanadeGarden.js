@@ -50,19 +50,23 @@ export function gardenBedBlocked(x,z) {
 const mix=([a,b],[u,v],t)=>[a+(u-a)*t,b+(v-b)*t];
 // Overlapping cushions of foliage carry the colour in summer. Use the
 // parterre's seasonal petal material so winter exposes the clipped box.
+const pelargonium=0xfff5da,heliotrope=0xa48cbc,verbena=0xe8a59c;
 function cushion(x,y,z,r,colour,rand) {
   const point=(a,d,h)=>[x+r*Math.cos(a)*d,y+h,z+r*Math.sin(a)*d];
-  const top=[x,y+.29+rand()*.088,z],phase=rand()*TAU;
-  for(let i=0;i<6;i++) {
-    const a=phase+i*TAU/6,b=a+TAU/6;
-    surface(3);
+  const white=colour===pelargonium,n=white?4:3;
+  const high=colour===verbena?.305:.345,wide=white?.151:colour===heliotrope?.136:.119;
+  const top=[x,y+high-.055+rand()*.04,z],phase=rand()*TAU;
+  // Lift the tender foliage with the flowers. The edging and scroll
+  // remain evergreen on the turf when the bedding is taken up.
+  surface(92);
+  for(let i=0;i<5;i++) {
+    const a=phase+i*TAU/5,b=a+TAU/5;
     const A=point(a,.87,.172),B=point(b,.87,.172);
     quad(point(a,1,0),point(b,1,0),B,A,tint(0x425d37,.78+.28*rand()));
     tri(A,B,top,tint(0x56733d,.85+.26*rand()));
-    surface(92);
-    const head=point(a,.54,.284+rand()*.064);
-    const p=j=>[head[0]+.115*Math.cos(a+j*TAU/4),head[1]-.052,head[2]+.115*Math.sin(a+j*TAU/4)];
-    for(let j=0;j<4;j++) tri(head,p(j),p(j+1),tint(colour,.84+.22*rand()));
+    const head=point(a,.48,high+rand()*.042);
+    const p=j=>[head[0]+wide*Math.cos(a+j*TAU/n),head[1]-(white?.088:.065),head[2]+wide*Math.sin(a+j*TAU/n)];
+    for(let j=0;j<n;j++) tri(head,p(j),p(j+1),tint(colour,.86+.22*rand()));
   }
 }
 
@@ -84,34 +88,34 @@ export function buildGardenBeds(terrain) {
     strip(outline,outline,.024,.124,0xa3977c);
     strip(outline,rim,.124,.126,0xd8c5a1);
     surface(34);
-    const crown=polygon(.204).map(project),root=polygon(.525).map(project);
-    strip(rim,rim,.105,.317,0x324c31);
-    strip(rim,crown,.317,.366,0x516a42);
-    strip(crown,root,.366,.352,0x567342);
-    strip(root,root,.352,.099,0x384e30);
+    const crown=polygon(.204).map(project),root=polygon(.566).map(project);
+    strip(rim,rim,.105,.344,0x2b422d);
+    strip(rim,crown,.344,.411,0x516a42);
+    strip(crown,root,.411,.397,0x567342);
+    strip(root,root,.397,.099,0x384e30);
     for(let i=1;i<crown.length;i++) {
       const a=crown[i-1],b=crown[i],n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.08);
-      for(let j=0;j<n;j++) boxSprig(...onGrade(mix(a,b,(j+.5)/n),.355),.82);
+      for(let j=0;j<n;j++) boxSprig(...onGrade(mix(a,b,(j+.5)/n),.399),.94);
     }
     const left=sections.map(r=>project(r[0])),right=sections.map(r=>project(r[1]));
-    strip(left,left,.098,.345,0x314e33);
-    strip(left,right,.345,.338,0x607c46);
-    strip(right,right,.338,.097,0x385934);
+    strip(left,left,.098,.372,0x314e33);
+    strip(left,right,.372,.366,0x607c46);
+    strip(right,right,.366,.097,0x385934);
     for(const j of [0,left.length-1])
-      quad(onGrade(left[j],.098),onGrade(left[j],.345),onGrade(right[j],.338),onGrade(right[j],.098),0x385934);
+      quad(onGrade(left[j],.098),onGrade(left[j],.372),onGrade(right[j],.366),onGrade(right[j],.098),0x385934);
 
     // A narrow white drift follows the outer turn. The blush and mauve
     // mass at its foot repeats in each reflection about the crossing.
     for(let j=2;j<=24;j++) {
       const [a,b]=sections[j],p=project(mix(a,b,-.45/Math.hypot(a[0]-b[0],a[1]-b[1])));
-      cushion(...onGrade(p,.096),.38+.046*rand(),0xf3ebd3,rand);
+      cushion(...onGrade(p,.096),.402+.048*rand(),pelargonium,rand);
       if(j%2===0) flowers(...onGrade(p,.11),.64,0);
     }
-    for(let j=0;j<18;j++) {
-      const t=2.4*j,r=Math.sqrt(j/18);
-      const p=project([4.1+r*1.31*Math.cos(t),5.12+r*1.18*Math.sin(t)]);
-      cushion(...onGrade(p,.095),.45+.055*rand(),j<6?0xe1b7b2:0xb5a6c5,rand);
-      if(j%3===0) flowers(...onGrade(p,.11),.65,1);
+    for(let j=0;j<28;j++) {
+      const t=2.4*j,r=Math.sqrt(j/28);
+      const p=project([4.21+r*1.54*Math.cos(t),5.12+r*1.23*Math.sin(t)]);
+      cushion(...onGrade(p,.095),.437+.06*rand(),j<9?verbena:heliotrope,rand);
+      if(j%5===0) flowers(...onGrade(p,.11),.65,1);
     }
   }
   surface(0);

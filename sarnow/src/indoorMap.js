@@ -6,7 +6,8 @@ import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
 import {openingAt,court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
-import {glassRoom,gardenMap,houses as gardenHouses} from './glassPlan.js';
+import {orangeTubs,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
+import {glassRoom,gardenMap,perron,landingDepth,tubsOutside,houses as gardenHouses} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
 import {innBounds} from './innPlan.js';
 import {yardPlans} from './yardPlan.js';
@@ -613,13 +614,48 @@ export function indoorBounds(camera,survey) {
   return {title,shed:true,x:-31,z:309.5,width:20,height:10};
 }
 
+// Both plans use metres from the same wall. At walking scale the
+// landing and its three flights read as one compact stone silhouette.
+export function gardenFrontage(ctx,c,camera,scale) {
+  const {x,z,width,depth,flight,tread}=perron;
+  const run=landingDepth,half=width/2;
+  ctx.fillStyle=c.stone;
+  ctx.fillRect(-z-half,x,width,run);
+  ctx.fillRect(-z-flight/2,x+run,flight,2*tread);
+  if(scale>4) {
+    ctx.fillStyle=c.ink;
+    const pen=.7/scale;
+    for(let i=0;i<=2;i++) {
+      ctx.fillRect(-z-flight/2,x+depth-i*tread-pen/2,flight,pen);
+      for(const side of [-1,1]) ctx.fillRect(-z+side*(half-i*tread)-pen/2,x,pen,run);
+    }
+  }
+  if(scale<=2.5) return;
+  const symbols=(points,r,fill,stroke,weight)=>{
+    ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=weight/scale;
+    for(const [a,b] of points) {
+      ctx.beginPath();ctx.arc(-b,a,r,0,2*Math.PI);ctx.fill();ctx.stroke();
+    }
+  };
+  if(tubsOutside(camera)) symbols(orangeTubs,.58,c.hedge,c.stone,.55);
+  symbols(esplanadeYews,.82,c.hedge,c.ink,.4);
+  symbols(esplanadeUrns,.53,c.gravel,c.ink,.7);
+  ctx.fillStyle=c.ink;
+  for(const [a,b] of esplanadeSeats) ctx.fillRect(-b-1.15,a-.29,2.3,.58);
+}
+
 // The caller places the origin at the visitor on either canvas. The
 // floor and its contents then use the same metres as the surrounding map.
 export function indoorMap(ctx,camera,c,scale,inset=false) {
   const site=camera.parish;
   ctx.save();
   ctx.scale(scale,scale);
-  if(glassRoom(camera.x,camera.z)) { gardenMap(ctx,c,camera,scale,inset,placeName); ctx.restore(); return; }
+  if(glassRoom(camera.x,camera.z)) {
+    gardenMap(ctx,c,camera,scale,inset,placeName);
+    // The expanded plan already carries the outdoor garden beneath it.
+    if(inset) gardenFrontage(ctx,c,camera,scale);
+    ctx.restore(); return;
+  }
   if(camera.service) { serviceMap(ctx,c,camera); ctx.restore(); return; }
   if(camera.inCastle) { castleMap(ctx,c,camera); ctx.restore(); return; }
   if(camera.inSee) { seeMap(ctx,c,camera); ctx.restore(); return; }

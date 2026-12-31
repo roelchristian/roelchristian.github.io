@@ -155,12 +155,18 @@ function bed(rows,y,col,rng) {
 // A flower vase on each of the four mitres. The long face and the
 // armorial panel look in towards the stag across the circular walk.
 export const urnCentres=[-1,1].flatMap(sx=>[-1,1].map(sz=>[6.68*sx,51+6.82*sz]));
-function gardenVase(x,y,z,rng) {
+function gardenVase(x,y,z,rng,landing=false) {
+  // The smaller limestone dies on the perron carry the same marble
+  // bowls as the fountain. Their shields face directly down the allée.
+  const scale=landing?.72:1;
+  if(landing) y-=1.23*(1-scale);
   const cream=0xeee7d5,shade=0xc6bdab,patina=0x44564d;
-  const angle=Math.atan2(x,51-z),c=Math.cos(angle),s=Math.sin(angle);
+  const angle=landing?-Math.PI/2:Math.atan2(x,51-z),c=Math.cos(angle),s=Math.sin(angle);
   const p=(u,h,d)=>[x+u*c-d*s,y+h,z+u*s+d*c];
   function slab(h,width,height,colour,mat=67) {
-    surface(mat);box(x,y+h,z,width,height,width,colour,angle);
+    surface(landing?16:mat);
+    const base=landing?1.23+(h-1.23)*scale:h;
+    box(x,y+base,z,width*scale,height*scale,width*scale,colour,angle);
   }
   slab(.09,1.24,.16,shade);
   slab(.25,1.16,.09,cream);
@@ -170,8 +176,8 @@ function gardenVase(x,y,z,rng) {
   slab(1.08,1.146,.105,cream);
   slab(1.185,1.034,.046,shade);
   // Continue the plinth's marble veining over the shallow carving.
-  surface(67);
-  carveBasRelief((u,v,d)=>p(u*.000394,.717+v*.000394,.471+d*.001),cream);
+  surface(landing?16:67);
+  carveBasRelief((u,v,d)=>p(u*.000394*scale,1.23+(.717-1.23+v*.000394)*scale,(.471+d*.001)*scale),cream);
   // A turned foot, a lobed bowl and a deep rolled lip.
   const sections=[[1.23,.411],[1.29,.411],[1.35,.305],[1.412,.206],[1.49,.217],
     [1.557,.401],[1.716,.595],[1.818,.631],[1.934,.602],[1.986,.616],[2.02,.682],[2.09,.682],[2.124,.629]];
@@ -392,7 +398,18 @@ export function citrus(x,y,z,face,rng,winter=false,size=1) {
   },0x93a294);
   const h=y+2.5+rng()*.18+(size-1)*.65;
   surface(winter?107:93);
-  ring(x,y+.885,z,.07,1.23,.046,0x6b4a2e,7);
+  // Slightly bowed standards, still trained back to the centre of each tub.
+  const bend=Math.sin(7*x+z*3),turn=x*3-z;
+  const bole=(i,r,d,v)=>[x+d*Math.cos(turn)+r*Math.cos(i*TAU/7),v,
+    z+d*Math.sin(turn)+r*Math.sin(i*TAU/7)];
+  for(let i=0;i<7;i++) {
+    const stem=j=>bole(j,.071*size,0,y+.885);
+    const graft=j=>bole(j,.058*size,.059*bend,y+1.42);
+    const fork=j=>bole(j,.044*size,0,h-.56*size);
+    const bark=tint(0x6b4a2e,.92+.1*Math.cos(i*3+turn));
+    quad(stem(i),stem(i+1),graft(i+1),graft(i),bark);
+    quad(graft(i),graft(i+1),fork(i+1),fork(i),bark);
+  }
   citrusCrown(x,h,z,size,false,winter?107:93);
 }
 
@@ -402,23 +419,23 @@ export const esplanadeWalk=[-26.5,-30.2,-40.4,-50.3].map(x=>[x,51,3.15]);
 const mirror=(x,d)=>[[x,51-d],[x,51+d]];
 export const orangeTubs=[
   ...[-31.85,-37.55,-43.25,-48.95].flatMap(x=>mirror(x,3.95)),
-  ...mirror(-52.5,11.3),...mirror(-52.5,29.1),
+  ...mirror(-52.5,13.6),...mirror(-52.5,29.1),
   ...Array.from({length:12},(_,i)=>[33.36,16.55+i*5.97])
 ];
-export const esplanadeUrns=mirror(-52,5.4);
-export const esplanadeSeats=mirror(-52,7.8);
-export const esplanadeYews=[-52.73,-51.27].flatMap(x=>mirror(x,9.1));
-const ranges=[[10.25,16.5],[19.1,30.5]];
+export const esplanadeUrns=mirror(-54.35,4.05);
+export const esplanadeSeats=mirror(-54.95,8.15);
+export const esplanadeYews=[7.4,8.9].flatMap(d=>mirror(-56.05,d));
+const ranges=[[12.45,16.5],[19.1,30.5]];
 export const frontageBeds=[-1,1].flatMap(s=>ranges.map(([a,b])=>
   [[-53.7,a+.42],[-53.28,a],[-51.72,a],[-51.3,a+.42],[-51.3,b-.42],
    [-51.72,b],[-53.28,b],[-53.7,b-.42],[-53.7,a+.42]].map(([x,z])=>[x,51+s*z])));
 export function esplanadeBlocked(x,z) {
-  if(x< -54.1 || x> -50 || z<20 || z>82) return false;
+  if(x< -57.2 || x> -50 || z<20 || z>82) return false;
   const d=Math.abs(z-51);
   if(Math.abs(x+52.5)<1.44 && ranges.some(([a,b])=>d>a-.24 && d<b+.24)) return true;
-  return esplanadeSeats.some(([a,b])=>Math.abs(x-a)<1.4 && Math.abs(z-b)<.57)
+  return esplanadeSeats.some(([a,b])=>Math.abs(x-a)<.57 && Math.abs(z-b)<1.4)
     || esplanadeYews.some(([a,b])=>(x-a)**2+(z-b)**2<1.08)
-    || esplanadeUrns.some(([a,b])=>(x-a)**2+(z-b)**2<1.17);
+    || esplanadeUrns.some(([a,b])=>(x-a)**2+(z-b)**2<.69);
 }
 
 // Low borders set between the paired crossing walks. Leave a bare socket
@@ -451,22 +468,17 @@ function esplanade(terrain,lift) {
   const y=terrain(-53,51)+lift;
   const rng=randomStream(49173);
   for(const outline of frontageBeds) galleryBorder(outline,y,rng);
-  // The only dressed stone underfoot belongs to the entrance steps.
-  // Keep the longitudinal walk across the front of the wings unobstructed.
-  surface(16);
-  for(let i=0;i<3;i++) for(let j=-3;j<=3;j++)
-    box(-53.88-i*.325,y-.052,51+j*.742,.319,.063,.735,0xc9bc9f);
+  // Broad stone seats, with their backs to the sheltered gallery wall.
   for(const [x,z] of esplanadeSeats) {
     surface(16);
     for(const s of [-1,1]) {
-      const a=x+s*.78;
-      box(a,y,z,.36,.07,.51,0xbeb19a);
-      box(a,y+.07,z,.24,.24,.37,0xd0c6af);
-      box(a,y+.31,z,.31,.064,.48,0xccc2ae);
+      const a=z+s*.78;
+      box(x,y,a,.51,.07,.36,0xbeb19a);
+      box(x,y+.07,a,.37,.24,.24,0xd0c6af);
+      box(x,y+.31,a,.48,.064,.31,0xccc2ae);
     }
-    surface(67);
-    box(x,y+.374,z,2.3,.094,.58,0xdcd7c9);
-    box(x,y+.468,z,2.26,.02,.54,0xe4dfd3);
+    box(x,y+.374,z,.58,.094,2.3,0xdcd7c9);
+    box(x,y+.468,z,.54,.02,2.26,0xe4dfd3);
   }
   for(const [x,z] of esplanadeYews) {
     surface(36);
@@ -475,7 +487,7 @@ function esplanade(terrain,lift) {
     ring(x,y,z,.107,.48,.08,0x51462f,7);
     yew(x,y,z);
   }
-  for(const [x,z] of esplanadeUrns) gardenVase(x,y-.09,z,rng);
+  for(const [x,z] of esplanadeUrns) gardenVase(x,y+.36-.09*.72,z,rng,true);
 }
 
 export function buildParterre(y,trees,terrain,finish=.051) {
@@ -486,7 +498,7 @@ export function buildParterre(y,trees,terrain,finish=.051) {
     for(let i=0;i<12;i++) {
       const [x,z]=orangeTubs[(sx<0?0:12)+i];
       const size=sx<0 && i<8?.86+.09*Math.floor(i/2):1;
-      trees.push([x,z,.77]);
+      trees.push([x,z,.77,true]);
       surface(16);
       ring(x,terrain(x,z)-.018,z,.59,finish+.065,.57,0xc3ae8d,12);
       citrus(x,terrain(x,z)+finish+.047,z,-sx,rng,false,size);
