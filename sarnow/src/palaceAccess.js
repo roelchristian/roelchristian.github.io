@@ -8,6 +8,7 @@ import {clearDoorLeaves} from './palaceDoors.js';
 import {canWalkPalace} from './palacePlan.js';
 import {storey,stairRise,stairBlocked} from './palaceStairs.js';
 
+import {bookStairRise} from './libraryGallery.js';
 import {levels,floorClear} from './schemePlan.js';
 export const insidePalace=(x,z)=>Math.abs(x)>66 ? e2Height(x,z,false)===0 :
   floorClear(x,z,levels[0]) && clearDoorLeaves(x,z) && !stairBlocked(-z-39.8,x-16.35);
@@ -51,6 +52,12 @@ export function palaceStep(camera,x,z) {
     const next=e2Height(x,z,upstairs(previous));
     if(next===null || Math.abs(next-previous)>.24) return false;
     camera.palaceRise=next;
+    return true;
+  }
+  const stair=bookStairRise(x,z,previous);
+  if(stair!==undefined) {
+    if(stair===null || Math.abs(stair-previous)>.24)return false;
+    camera.palaceRise=stair;
     return true;
   }
   const a=Math.abs(x);

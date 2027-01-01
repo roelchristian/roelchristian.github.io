@@ -351,6 +351,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     };
     load('collections',[[101,3,1027,506,1018,.5],[131,1,2,2046,1019,.375],
       [104,516,1028,760,760,.625],[105,1284,1412,760,376,.625],[108,1284,1028,760,376,.5]]);
+    load('ancestors',[185,186,187].map((id,i)=>[id,i*384+2,2,380,476,.625]));
     load('berghaus',[[103,0,0,2048,1024,.5]]);
     load('surveys',[[68,5,4,1014,989,.75],[102,1029,4,1014,926,.625]]);
   }
@@ -710,8 +711,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // In the WebGL mesh some colours encode atlas coordinates or a binding index.
           if(roomView && kind===67) {
             const col=bindings[b&15]??0x744331;
-            r=col>>16;g=(col>>8)&255;b=col&255;
-          } else if(roomView && (kind===68 || kind===131 || kind>=101 && kind<=108 && kind!==107)) {
+            // Alternate the light on adjacent numbered spines in matching sets.
+            const wear=(Math.min(r,255-r)&1)?.83:1;
+            r=(col>>16)*wear;g=((col>>8)&255)*wear;b=(col&255)*wear;
+          } else if(roomView && ((kind>=185 && kind<=187) || kind===68 || kind===131 || kind>=101 && kind<=108 && kind!==107)) {
             r=213;g=191;b=151;
           } else if(roomView && kind===66) {r=238;g=242;b=244;}
           else if(!roomView && !service && (kind===60 || kind>=63 && kind<=65)) {

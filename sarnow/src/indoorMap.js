@@ -39,6 +39,7 @@ export function placeName(label) {
 }
 
 // Ground-floor schedule, Plate XXXI. Keys can occur more than once.
+import {bookStair,bookStairRise} from './libraryGallery.js';
 import {levels,roomAt,mainWell,sideWells,stairKeys} from './schemePlan.js';
 export const rooms=[...levels[0].labels];
 
@@ -77,6 +78,7 @@ function roomLabels({walls,openings},rooms) {
   return grid;
 }
 export function palaceRoom(x,z,rise=0) {
+  if(rise>storey && rise<atticRise && bookStairRise(x,z,rise)!=null)return 'F · Library stair';
   if(palaceLevel(rise)===1 && z>=1.99 && upperLoggia(x,z)) {
     const r=deckLabel(x,z);
     return r[2]+' · '+r[3];
@@ -250,6 +252,14 @@ function palace(ctx,c,camera,scale,inset,caption) {
   ctx.fillStyle=c.route;
   for(const [a,b,u,v] of wells) {
     for(let i=0;i<12;i++)ctx.fillRect(a+.4+(u-a-.5)*i/12,b,.13,v-b);
+  }
+  if(level===1||level===2) {
+    const [a,b,u,v]=bookStair;
+    ctx.fillStyle=c.stone;
+    ctx.fillRect(a,b,u-a,v-b);
+    ctx.fillStyle=c.route;
+    for(let i=0;i<17;i++)ctx.fillRect(u-(i+1)*4.5/17,b,.09,v-b);
+    ctx.fillRect(a+1.2,(b+v)/2-.05,4.5,.1);
   }
   if(level===0||upper) {
     indoorWings(ctx,c,upper,scale);

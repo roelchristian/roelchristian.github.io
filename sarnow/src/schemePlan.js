@@ -1,3 +1,4 @@
+import {bookStair} from './libraryGallery.js';
 import {survey} from './residenceSurvey.js';
 import {furnish} from './schemeFixtures.js';
 
@@ -58,7 +59,11 @@ function compile({rooms,doors},level) {
       if(!active.length)continue;
       if(!v&&k===21.6)continue;
       if(level===2 && ((!v&&k===8.5) || (v&&[-23,-45.8].includes(k)&&b<=8.5))) {
-        rails.push(rect(a,b));continue;
+        if(!v && k===8.5) {
+          const [,n,,s]=bookStair;
+          rails.push(rect(a,(n+s)/2),rect(s,b));
+        } else rails.push(rect(a,b));
+        continue;
       }
       const gaps=cuts.slice();
       if(active.length===1 && b-a>=3 && (v?Math.abs(k)>=52||Math.abs(k)===13:k<=0||[15,31,42,44.5,77].includes(k))) {
@@ -83,7 +88,7 @@ function compile({rooms,doors},level) {
   }
   const fixtures=furnish(rooms,level);
   const furniture=fixtures.furniture;
-  const solids=[...walls,...furniture,...rails,...windows.map(([e,s,side,w])=>{
+  const solids=[...(level===1?[bookStair]:[]),...walls,...furniture,...rails,...windows.map(([e,s,side,w])=>{
     const a='NS'.includes(side)?w/2:.09,b=a===.09?w/2:.09;
     return [e-a,s-b,e+a,s+b];
   })];

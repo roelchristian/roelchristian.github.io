@@ -7,7 +7,7 @@ import {peonies,bath} from './southCountess.js';
 import {suite,nightPot,waterCloset} from './southFittings.js';
 import * as J from './jozefEffects.js';
 import {display} from './stateApartments.js';
-import {longFurniture,buildLongRoom} from './library.js';
+import {longFurniture,buildLongRoom,libraryPress} from './library.js';
 import {buildGreatSaloon,greatSaloonFurniture} from './greatSaloon.js';
 import {quad,filterTriangles} from './mesh.js';
 import {storey} from './palaceStairs.js';
@@ -120,13 +120,13 @@ function readingRooms({place,detail,rug,lamp},name) {
       detail(-5.25,-24.21,'S',catalogue);
       for(const i of [-1,1])place(-5.25,-24.21+i*1.08,i>0?'N':'S',.62,.61,'chair',wine);
       lampTable(-8.42,-31.18,'N');
-      place(-8.72,-42.17,'W',1.52,.73,writingDesk,green);
-      detail(-8.72,-42.17,'W',ledger);
-      place(-9.62,-42.17,'E',.58,.58,'chair',green);
+      place(-8.72,-41.47,'W',1.52,.73,writingDesk,green);
+      detail(-8.72,-41.47,'W',ledger);
+      place(-9.62,-41.47,'E',.58,.58,'chair',green);
       // Paired presses with a common back leave a passage to the hearth.
-      for(const x of [-44.06,-40.96]) {
-        place(-4.88,x,'S',4.38,.56,bookcase,0x71442b);
-        place(-4.88,x-.63,'N',4.38,.56,bookcase,0x71442b);
+      for(const x of [-40.96]) {
+        place(-4.88,x,'S',4.38,.56,libraryPress,6);
+        place(-4.88,x-.63,'N',4.38,.56,libraryPress,6);
         // Panel the exposed ends and tie both halves to a common base.
         detail(-4.88,x-.315,'S',({B,use})=>{
           B(0,0,0,4.42,1.20,.076,0x43291e);
@@ -144,7 +144,7 @@ function readingRooms({place,detail,rug,lamp},name) {
       }
       // Stop short of the entrance and the tall run with its ladder.
       for(const x of [-45.62,-42.72,-31.46,-28.56,-25.66,-22.76])
-        place(.14,x,'W',2.76,.54,bookcase,0x71442b);
+        place(.14,x,'W',2.76,.54,libraryPress,12);
       return true;
     default:return false;
   }
@@ -170,7 +170,7 @@ function upperReadingRooms({place,detail,rug},name) {
   }
   if(name==='Library gallery') {
     const centres=[-44,-40.9,-37.8,-31,-27.9,-24.8];
-    for(const s of centres)press(.185,s,'W',3);
+    for(const s of centres)place(.185,s,'W',3,.45,libraryPress,8);
     for(const s of [-40.9,-27.9]) {
       place(-2.035,s,'E',1.16,.62,J.table);
       detail(-2.035,s,'E',J.reading);

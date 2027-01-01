@@ -148,7 +148,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','estateGrade'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','estateGrade','ancestors'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     if(u.riverImage) gl.uniform1i(u.riverImage,2);
@@ -475,7 +475,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     return async ()=>{
       if(requested) return;
       requested=true;
-      if(compressed && file!=='berghaus.webp'){
+      if(compressed && file!=='berghaus.webp' && file!=='ancestors.webp'){
         const size=await compressed(file,unit,panels);
         if(size){memory.image(panels,size);last='';return;}
       }
@@ -503,8 +503,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     };
   }
   // WebGL 2 guarantees at least 32 combined units. The palace pass
-  // samples only five, independently of the exterior's sixteen.
+  // binds its own artwork independently of the exterior materials.
   const loadCollections=paintings(16,'collections.webp');
+  const loadAncestors=paintings(22,'ancestors.webp');
   const loadGlobe=paintings(18,'berghaus.webp');
   const loadSurveys=paintings(14,'surveys.webp');
   const loadPaintings=paintings(7,'paintings.webp');
@@ -1204,6 +1205,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         if(!overlap) return;
       }
       if(showRooms && !reflect) {
+        if(camera.inPalace && camera.palaceRise>=3 && x< -17 && x> -66 && z> -14 && z<1) {
+          loadAncestors();
+          loadGlobe();
+        }
         if(camera.inPalace && camera.palaceRise<3 && Math.abs(x+23.73)<11 && Math.abs(z+3.74)<9) loadGlobe();
         if(!palace) {
           loadSurveys();

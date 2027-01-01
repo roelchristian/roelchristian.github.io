@@ -44,6 +44,7 @@ import {openingAt,court,courtOval,gardenAxis} from './palaceThresholds.js';
 import {stairWells,runs,flights,storey} from './palaceStairs.js';
 
 const point=p=>[p.x,p.z],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+import {bookStair,stairLine} from './libraryGallery.js';
 import {levels,mainWell,sideWells} from './schemePlan.js';
 const flats=[cellarPlan,...levels];
 const sheets=new Map();
@@ -82,6 +83,7 @@ function floorSheet(level) {
     if(level<2)for(const [a,b,c,d] of e2Plan(level===1).floors)fill(b,a+11,d,c+11);
     for(const rect of plan.rails)block(...rect);
   }
+  if(level===1)block(...bookStair);
   for(const r of plan.walls) block(...r.slice(0,4));
   for(const r of plan.furniture??(level===1?firstFurniture:groundFurniture)) block(...r.slice(0,4));
   for(const [a,b] of plan.columns) block(a,b,a,b,.70);
@@ -212,6 +214,7 @@ function indoors(a,b,level,goal) {
     const up=goal>level,choices=[1,2],transfer=level===0 && up || level===1 && !up;
     if(transfer) choices.push(0);
     const stairs=choices.map(i=>staircase(i,up));
+    if(level===2 || (level===1 && goal===2))stairs.push(up?stairLine:[...stairLine].reverse());
     if(level>=0&&goal>=0)for(const i of [1,2])stairs.push(staircase(i,up).map(([x,z])=>[x+Math.sign(x)*4.4,z-9.5]));
     if(transfer && (Math.abs(a[0])>=66 || Math.abs(b[0])>=66)) for(const side of [-1,1]) {
       const x=side*(flight.inner+flight.outer)/2;

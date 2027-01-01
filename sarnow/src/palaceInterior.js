@@ -1,3 +1,4 @@
+import {buildBookStair} from './libraryGallery.js';
 import {levels} from './schemePlan.js';
 import {relocate} from './schemeFixtures.js';
 import {buildE2Interior,buildE2Panes} from './e2Wings.js';
@@ -224,6 +225,7 @@ export function buildInterior() {
   buildBackStairs();
   relocate(([x,y,z])=>[x+Math.sign(x)*4.4,y,z-9.5],()=>buildBackStairs(true));
   buildCellars();
+  buildBookStair();
   // Open book gallery. A solid oak curb and a low balustrade on three sides.
   surface(61,3);
   for(const [a,b,c,d] of levels[2].rails) {
@@ -294,7 +296,7 @@ uniform sampler2D iceLace;
 uniform vec2 glassWind;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
 uniform int craftLevel;
-uniform sampler2D grain,wash,surveys,collections,berghaus;
+uniform sampler2D grain,wash,surveys,collections,berghaus,ancestors;
 in vec2 pictureUV;
 in float room;
 ${windowGlow}
