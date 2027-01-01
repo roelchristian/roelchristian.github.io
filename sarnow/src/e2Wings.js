@@ -85,6 +85,13 @@ export function buildE2Exterior() {
   }
   for(const side of sides) {
     const x=82*side,z=-8;
+    if(side===1) {
+      // Stone surround and oak head above the paired service leaves.
+      surface(16);
+      for(const j of sides)box(x+j*.99,Y,-17.04,.18,2.85,.22,C.ivory);
+      box(x,Y+2.83,-16.73,2.18,.73,.78,C.stone);
+      box(x,Y+2.84,-17.12,1.8,.12,.09,C.frame);
+    }
     surface(16);
     for(const [a,b,w,d] of [[x,z,12,18],[69*side,-13.79,14,5]]) {
       box(a,Y-3,b,w+.13,3,d+.13,C.plinth);

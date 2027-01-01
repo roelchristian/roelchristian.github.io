@@ -45,7 +45,7 @@ for(const [e,s,axis,width,depth] of openings) {
     assert.equal(grid[cell(e+(axis==='S'?offset:0),s+(axis==='E'?offset:0))],1);
   }
 }
-assert.equal(thresholds.length,5);
+assert.equal(thresholds.length,6);
 for(const door of thresholds) {
   const outside=crossPalace(false,door), inside=crossPalace(true,door);
   assert(canStand(outside.x,outside.z));

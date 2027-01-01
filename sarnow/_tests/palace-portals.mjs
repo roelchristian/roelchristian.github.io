@@ -67,4 +67,4 @@ for(const {x,z,dx,dz,terrace} of thresholds) for(const sign of [-1,1]) {
   for(const d of [-.45,.6,.25,1.52,.65,0]) assert.deepEqual(leaves(sign*d),[1,1]);
   for(const d of [8,4,3,1,.4,0,-.8,-1,-3,-1,2]) assert.deepEqual(leaves(sign*d,true),[1,1]);
 }
-console.log('Seven palace portals clear in both directions, paired leaves and terrace glazing aligned.');
+console.log('Eight palace portals clear in both directions, paired leaves and terrace glazing aligned.');

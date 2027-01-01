@@ -166,6 +166,9 @@ export function rise(x,z,old) {
     if(x>37 && x<70 && z>0 && z<13)
       h+=(palaceFloor-h)*fade(37,41,side)*fade(70,62,side)*fade(13,6.7,z);
   }
+  // Carry the annexe floor datum beyond the southern privy screen.
+  if(x>101 && x<141 && z> -73 && z< -9)
+    h=bench(h,palaceFloor,x,z,108,134,-66,-16,7);
   // Retain the surveyed saddle at the turn off the stable lane.
   if(x>145 && x<161 && z> -81 && z< -69)
     h+=(23.08-h)*fade(8,1,Math.abs(x-153))*fade(6,1,Math.abs(z+75));

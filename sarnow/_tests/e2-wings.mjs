@@ -72,7 +72,35 @@ test('The southern screens, walks and covered kitchen way clear the pavilion',as
   }
   for(const [line,width] of roads)for(let i=1;i<line.length;i++)clear(line[i-1],line[i],width/2);
   for(const [x,z,u,v] of walls)clear([x,z],[u,v],.34);
-  const [x,z,w,d]=crossings[0];
-  for(const [a,b] of [[x,z],[x-w/2+.5,z+d/3],[x+w/2-.55,z],[75.4,-26.7],[79,-26.7],[87.26,-18],[88.35,-18],[96.1,-18]])
+  for(const [a,b] of [[89.4,-26.7],[93,-26.7],[101.26,-18],[110.1,-18],[122.7,-59]])
     assert.ok(canStand(a,b),'blocked kitchen route at '+[a,b]);
+  assert.equal(crossings[0][1]+crossings[0][3]/2,-17);
+  assert.equal(crossings[1][0]+crossings[1][2]/2,96);
+});
+
+test('Walk under cover from the pavilion stair hall to the kitchen and back',async()=>{
+  const {buildCourts}=await import('../src/buildings.js');
+  const {travel,eyeHeight}=await import('../src/travel.js');
+  const {palaceFloor}=await import('../src/palaceThresholds.js');
+  const {position,resumePosition}=await import('../src/tourState.js');
+  buildCourts(()=>{});
+  const c={x:82,z:-15,y:palaceFloor+eyeHeight(false),inPalace:true,palaceRise:0,
+    boats:[],pitch:0,service:null,label:'Kitchen'};
+  function walk(x,z){
+    c.yaw=Math.atan2(x-c.x,c.z-z);
+    const d=Math.hypot(x-c.x,z-c.z),n=Math.ceil(d*15);
+    for(let j=0;j<n;j++)travel(c,d/(2.65*n),{f:1},{});
+    assert.ok(Math.hypot(x-c.x,z-c.z)<.001,'stopped at '+[c.x,c.z]);
+  }
+  walk(82,-37.5);
+  assert.equal(c.inPalace,false);
+  walk(97.3,-37.5);
+  assert.equal(c.service,'kitchen');
+  const old=position(c,false,false);
+  delete old.serviceNorth;
+  old.x-=14;
+  assert.equal(resumePosition(old).x,c.x);
+  walk(82,-37.5);
+  walk(82,-15);
+  assert.equal(c.inPalace,true);
 });

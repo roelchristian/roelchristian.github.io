@@ -387,7 +387,7 @@ function enclosures() {
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
     const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;
     const screen=rail && h===1.55;
-    const kitchenWall=!rail && Math.min(a,c)>=65 && Math.max(a,c)<=120 && Math.min(b,d)>=-69 && Math.max(b,d)<=-16;
+    const kitchenWall=!rail && Math.min(a,c)>=65 && Math.max(a,c)<=134 && Math.min(b,d)>=-69 && Math.max(b,d)<=-16;
     const point=t=>[a+(c-a)*t/bays,b+(d-b)*t/bays];
     const levels=Array.from({length:bays},(_,i)=>terrain(...point(i+.5)));
     for(let j=0;j<bays;j++) {
@@ -460,9 +460,11 @@ function enclosures() {
       block(long?0:k*w/2,2.875,long?k*d/2:0,long?w+.08:.093,.084,long?.093:d+.08,0xc1b094);
     }
     roof(0,3.2,0,w+.31,d+.39,.93,long?w-1:.1,long?.1:d-1,slate);
-    // Five equal bays on the pantry walk. Keep the cross paths open.
-    const posts=long && w>16?[-1,-.6,-.2,.2,.6,1]:[-1,1];
-    for(const i of posts) for(const j of [-1,1]) {
+    // Space posts along each run, keeping the transverse paths open.
+    const posts=w>10?[-1,-1/3,1/3,1]:d>10?[-1,-.5,0,.5,1]:[-1,1];
+    for(const i of (long?posts:[-1,1])) for(const j of (long?[-1,1]:posts)) {
+      // Leave the inside of the pavilion elbow open for the turn.
+      if(!long && d>10 && j===-1 && i===1) continue;
       const u=i*(long?w/2-(d>3?1.5:.35):w/2-.15),v=j*(long?d/2-.21:d/2-.5);
       surface(17);
       block(u,-.12,v,.23,3.24,.23,0x65513e);

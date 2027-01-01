@@ -14,9 +14,9 @@ export const outerDoors=[
   [25.5,62,'S',1.7], [2.79,62,'S',1.64], [49,55.14,'E',1.46], [2.79,-62,'N',1.64]
 ];
 const normals={E:[0,-1,0],S:[1,0,Math.PI/2],W:[0,1,Math.PI],N:[-1,0,-Math.PI/2]};
-export const portals=outerDoors.map(([e,s,side,width])=>{
+export const portals=[...outerDoors,[6,82,'E',1.8]].map(([e,s,side,width])=>{
   const [dx,dz,angle]=normals[side], court=s===0 && side==='E', terrace=side==='W';
-  const iz=-11-e, z=court?-24.5:terrace?2.5:side==='E'?-61:iz;
+  const iz=-11-e, z=court?-24.5:terrace?2.5:e===49?-61:iz;
   return {palace:true,court,terrace,x:s,z,ix:s,iz,angle,width,dx,dz,wing:Math.abs(s)===62 && e===2.79,
     // Include the lining, skirting and the visitor's clearance inside.
     depth:court?2.1:Math.abs(z-iz)+1.09};
@@ -36,7 +36,7 @@ export const courtFoot=apronDepth+2*courtGoing;
 export const courtGrade=palaceFloor-courtDrop;
 
 export function openingAt(x,z) {
-  if(Math.abs(x)>62.4 || z>2.9 || z< -61.4) return null;
+  if(Math.abs(x)>83.4 || z>2.9 || z< -61.4) return null;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z;
     // Leave room for the folded leaves, including on oblique approaches.
@@ -50,7 +50,7 @@ export function openingAt(x,z) {
 // Let the rider alight before the horse's head reaches the columns or the
 // masonry. Turning under the portico must never put the visitor in the saddle.
 export function palaceOnFoot(x,z) {
-  if(Math.abs(x)>65 || z>5 || z< -64) return false;
+  if(Math.abs(x)>84 || z>5 || z< -64) return false;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z,d=a*site.dx+b*site.dz;
     if(d>=0 && d<(site.court?courtFoot+1.56:2.15) &&

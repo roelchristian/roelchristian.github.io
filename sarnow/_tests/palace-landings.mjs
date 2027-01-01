@@ -103,7 +103,7 @@ for(const sign of [-1,1]) {
   assert(!canStand(6.45*sign,11.2));
   assert(canStand(6.45*sign,15.95));
 }
-console.log('Five continuous palace entrances, two court steps, jambs, garden stair and resumed visits passed.');
+console.log('Six continuous palace entrances, two court steps, jambs, garden stair and resumed visits passed.');
 close(palaceFloor-courtGrade,.28);
 close(courtGoing,.43);
 const foot=court.z-stepFoot;

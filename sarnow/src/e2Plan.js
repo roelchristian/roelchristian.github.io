@@ -1,6 +1,6 @@
 // The E2 garden apartments share the main house datum and the survey
-// convention [east, south]. The kitchen front is at e=8, clear of both
-// the eaves and the service walk behind the southern pavilion.
+// convention [east, south]. The east door of the south stair hall opens
+// directly onto the covered kitchen walk.
 import {storey} from './palaceStairs.js';
 
 export const flight={foot:3.7,head:-5.9,inner:85,outer:87.1,n:32};
@@ -37,7 +37,11 @@ function schedule(upper) {
     }
     floors.push(rect(-12,76,6,88));
     steps.push(rect(head,inner,foot,outer));
-    wall(-12,76,-11.45,88);wall(5.45,76,6,88);
+    wall(-12,76,-11.45,88);if(north||upper) wall(5.45,76,6,88);
+    else {
+      wall(5.45,76,6,81.1);wall(5.45,82.9,6,88);
+      lintels.push(rect(5.45,81.1,6,82.9));
+    }
     wall(-11.45,87.45,5.45,88);
     if(upper) wall(-11.45,76,5.45,76.55);
     else {
@@ -45,7 +49,7 @@ function schedule(upper) {
       lintels.push(rect(1.69,76,3.89,76.55));
     }
     for(const s of [78.55,82,85.45]) {
-      window(-12,s,'W',1.76);window(6,s,'E',1.58);
+      window(-12,s,'W',1.76);if(north||upper||s!==82)window(6,s,'E',1.58);
     }
     // No low openings against the stair string.
     for(const e of [-9.54,-6.18,-2.82,.54,3.9]) {

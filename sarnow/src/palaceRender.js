@@ -58,7 +58,7 @@ export function palaceVisibility(camera,seen) {
 // The survey planes lie inside deep reveals. Blend the night lighting
 // across each doorway and keep both views available between its jambs.
 export function doorDistance({x,y,z}) {
-  if(y<palaceFloor || y>palaceFloor+3.5 || Math.abs(x)>72 || z< -71 || z>13) return Infinity;
+  if(y<palaceFloor || y>palaceFloor+3.5 || Math.abs(x)>92 || z< -71 || z>13) return Infinity;
   let distance=Infinity;
   for(const site of thresholds) distance=Math.min(distance,Math.hypot(x-site.x,z-site.z));
   return distance;

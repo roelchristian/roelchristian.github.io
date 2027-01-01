@@ -846,7 +846,7 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations['seehaus-oval']='Lake house';
   if(Object.hasOwn(seeViews,entry)) destinations[entry]='Lake house';
   const serviceViews={
-    'annexe-yard':[103,-76,-2.30,.177],
+    'annexe-yard':[117,-76,-2.30,.177],
     'estate-office':[111,-76,.04,.094],
     'cart-shed':[114.9,-111,-.19,.08]
   };
@@ -903,7 +903,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='kitchen'||entry==='annexe'||entry==='annex') {
     passDoor(serviceDoors.find(d=>d.service===(entry==='kitchen'?'kitchen':'annexe')));
-    if(entry==='kitchen') Object.assign(camera,{x:84.15,z:-36.2,yaw:2.61,pitch:-.14});
+    if(entry==='kitchen') Object.assign(camera,{x:98.15,z:-36.2,yaw:2.61,pitch:-.14});
   }
   if(entry==='carpathians') Object.assign(camera,bearing(4));
   if(Object.hasOwn(hillStops,entry)) {
