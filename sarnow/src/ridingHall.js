@@ -1,4 +1,4 @@
-import {furnishSchool} from './ridingFittings.js';
+import {furnishSchool,hoofTrack} from './ridingFittings.js';
 // Long axis east–west, with the central north door opening into the manège.
 // Window openings, stair, lining and the full truss profile survive Basic.
 import {box,ring,hip,quad,tri,surface} from './mesh.js';
@@ -124,8 +124,37 @@ export function buildRidingHall() {
     hip(...p(0,14.51,z),2.49,3.09,.88,.09,.09,slate);
     ring(...p(0,15.37,z),.1,.78,.01,brass,6);
   }
+  // Wall plates, purlins and longitudinal lining under the slate.
+  for(const side of sides){
+    for(const x of [3,7,11])b(side*x,12.97-x*.416,0,.23,.24,45.5,oak);
+    for(let i=-5;i<=5;i++){
+      const z=i*4.08;
+      register(p(side*6,10,z),7,()=>{
+        for(const offset of [-1.36,1.36])slope(p,side*11.76,8.41,0,13.27,z+offset,.122,pine);
+        slope(p,side*11.5,6.48,side*10.26,7.53,z,.19,oak);
+        b(side*11.37,6.32,z,.39,1.13,.37,oak);
+        b(side*11.32,7.18,z,.53,.24,.51,pine);
+      },()=>{
+        for(let j=1;j<=15;j++){
+          const x=j*.76;
+          b(side*x,13.34-x*.413,z,.047,.057,4.08,oak);
+        }
+      });
+    }
+  }
   for(let i=-5;i<=5;i++){
     const z=i*4.08;
+    register(p(0,8,z),6,()=>{
+      b(0,7.32,z,.53,.52,.34,iron);
+      for(const side of sides){
+        b(side*4.3,7.39,z,.105,3.85,.12,iron);
+        b(side*4.3,7.31,z,.36,.13,.35,brass);
+        b(side*4.3,11.18,z,.33,.25,.29,oak);
+      }
+    },()=>{
+      for(const s of sides)for(const t of sides)
+        b(s*.16,7.51,z+t*.18,.068,.068,.044,brass);
+    });
     b(0,7.41,z,23.32,.33,.27,oak);
     b(0,7.75,z,.25,5.44,.23,oak);
     for(const side of sides){
@@ -133,24 +162,23 @@ export function buildRidingHall() {
       slope(p,0,7.69,side*5.89,10.65,z,.17,pine);
     }
     if(i%2===0){
+      ring(...p(0,5.47,z),.12,.14,.26,brass,8);
+      register(p(0,5.9,z),1,()=>{
+        for(let j=0;j<8;j++){
+          const a=j*Math.PI/4;
+          const radial=(u,y,d)=>p(u*Math.cos(a)-d*Math.sin(a),y,z+u*Math.sin(a)+d*Math.cos(a));
+          slope(radial,.22,5.59,.29,6.1,0,.027,iron);
+        }
+        ring(...p(0,5.59,z),.254,.047,.254,iron,8);
+        ring(...p(0,6.06,z),.31,.052,.31,brass,8);
+        ring(...p(0,5.39,z),.025,.08,.095,iron,8);
+      });
       ring(...p(0,6.13,z),.03,1.28,.03,iron,5);
       ring(...p(0,5.6,z),.22,.53,.29,0xe5c77f,8);
       ring(...p(0,6.09,z),.35,.24,.04,iron,8);
     }
   }
-  // The tan is darker where horses turn. Keep the fine hoof marks local.
-  for(const side of sides){
-    surface(13);
-    b(side*8.6,sand-.005,-3,1.7,.011,31,0xb59469);
-    b(0,sand-.005,-3+side*15.5,16,.011,1.7,0xb59469);
-    surface(0);
-    for(const z of [-13,-3,7])register(p(side*8.6,sand,z),6,()=>{
-      for(let i=0;i<18;i++){
-        const a=side*8.6+.36*Math.cos(i*4.8+z),u=z+i*.52-4.5;
-        b(a,sand+.006,u,.125,.006,.14,0x987954);
-      }
-    });
-  }
+  hoofTrack(141,Y+sand+.008,-357,8.6,15.5,4.1,0xb59469);
   // Boarded stair and a heated viewing box, clear of the stable door.
   const board=(x,y,z,w,h,d,c)=>b(x,y,z-3,w,h,d,c);
   const H=sand+rise;
@@ -160,12 +188,16 @@ export function buildRidingHall() {
   for(let i=0;i<steps;i++)board(10.31,sand,10+(i+.5)*8/steps,2.62,(i+1)*rise/steps,8/steps,pine);
   for(let i=0;i<3;i++)board(5.84-i*.33,sand,23.6,.33,.24*(3-i),1.4,pine);
   surface(0);
-  slope((z,y,x)=>p(x,y,z-3),10,1,18,H+1,9,.1,oak);
+  slope((z,y,x)=>p(x,y,z-3),10,sand+1,18,H+1,9,.1,oak);
   for(let i=0;i<=8;i++)board(9,sand+i*rise/8,10+i,.1,1.01,.1,oak);
   for(let i=0;i<=10;i++)board(6,H,18+i*.74,.105,1,.105,oak);
   board(6,H+.96,21.76,.15,.1,7.62,pine);
   board(7.5,H,18,3,1,.13,green);
-  board(9.85,H+.41,24.8,.24,3.05,.24,iron);
+  // Rear flue runs through the roof to a capped stack.
+  board(10.52,H+2.17,24.8,.22,2.42,.22,iron);
+  board(10.52,8.46,24.8,.57,1.62,.56,stone);
+  board(10.52,10.08,24.8,.71,.14,.71,ashlar);
+  ring(...p(10.52,10.22,21.8),.2,.38,.16,iron,8);
   board(10.52,H,24.8,1.04,2.05,1.07,green);
   board(10.52,H+2.05,24.8,1.16,.12,1.16,ashlar);
   board(10,H+.23,24.8,.06,.48,.55,iron);
@@ -175,6 +207,16 @@ export function buildRidingHall() {
   register(p(8,H,18),6,()=>{
     for(let j=0;j<6;j++)board(10.52,H+.31*j,24.8,1.07,.04,1.1,brass);
     for(let j=0;j<=10;j++)board(6,H+.17,18+j*.74,.16,.09,.16,brass);
-    for(let j=0;j<6;j++)board(7.75,H+.24+j*.58,17.93,2.96,.09,.08,pine);
+    for(let j=0;j<3;j++)board(7.53,H+.14+j*.36,17.92,2.96,.07,.08,pine);
+    for(let j=0;j<=10;j++){
+      const z=18+j*.74;
+      board(6,H+.77,z,.164,.073,.164,pine);
+      if(j===10)continue;
+      for(const f of [.25,.5,.75]){
+        const at=(h,r,t,r2,c)=>ring(...p(6,H+h,z-3+f*.74),r,t,r2,c,6);
+        at(0,.04,.23,.04,oak);at(.23,.056,.18,.028,pine);
+        at(.41,.028,.36,.052,oak);at(.77,.042,.19,.042,oak);
+      }
+    }
   });
 }

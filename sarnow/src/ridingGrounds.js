@@ -1,7 +1,8 @@
+import {hoofTrack} from './ridingFittings.js';
 import {paddockRound} from "./ridingRoutes.js";
 // The east end of the stable passage faces the school's west doors.
 // Everything structural is static. Ironwork and small joinery are local details.
-import {box,hip,quad,surface,tint,randomStream} from './mesh.js';
+import {box,ring,hip,quad,surface,tint,randomStream} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {terrain} from './estate.js';
 import {horse} from './studRooms.js';
@@ -110,6 +111,15 @@ function turnout(){
     }
     surface(0);
     box(x,y+.58,z,.84,.068,2.88,0x698380);
+    register([x,y+.5,z],2,()=>{
+      for(const s of [-1,1]){
+        for(const v of [-1,1])box(x+s*.563,y+.04,z+v,.024,.53,.065,iron);
+        box(x+s*.56,y+.49,z,.037,.064,3.14,iron);
+      }
+      for(let i=0;i<12;i++)
+        box(x+.26*Math.sin(i*7),y+.648,z+i*.22-1.23,.011,.003,.16,i%3?0x839993:0xacb8a2,.15);
+    });
+    roughGrass(x,z,1.12,2.2);
   }
   // Reuse the estate's horse model without allocating joint uniforms.
   for(const [x,z,a,coat] of schoolHorses){
@@ -132,12 +142,8 @@ export function buildRidingGrounds(){
   const [a,b,c,d]=arena,y=terrain(93,-355);
   surface(5);
   box(93,y-.22,-355,c-a,.28,d-b,0xc4a57b);
-  // A darker worn circuit just inside the rails, with room to turn.
-  for(const side of [-1,1]){
-    box(93+side*15.5,y+.06,-355,1.73,.011,62.7,0xb3936e);
-    box(93,y+.06,-355+side*30.5,29.27,.011,1.73,0xb3936e);
-  }
-  surface(0);
+  hoofTrack(93,y+.072,-355,15.5,30.5,5.8,0xb3936e);
+  openGates();
   fences();
   exerciseTrack();
   for(const item of fieldFurniture)fieldStation(...item);
@@ -168,19 +174,47 @@ function fieldStation(kind,x,z,w,d){
       B(s*1.52,2.91,0,.23,.17,d,lime);
       B(.96,.29,s*1.65,.52,.47,.14,oak);
     }
+    B(0,4.12,0,.11,.083,2.6,iron);
+    for(const s of sides){
+      ring(x,y+4.13,z+s*1.21,.09,.38,.014,brass,8);
+      B(0,2.91,s*2.6,3.04,.17,.21,pine);
+    }
     B(1.52,.29,0,.1,2.62,5.2,pine);
     B(.96,.76,0,.61,.09,4.45,oak);
     B(.03,1.01,0,.69,.09,1.68,oak);
     for(const s of sides)B(.03,.29,s*.64,.54,.72,.1,oak);
     surface(42);hip(x,y+3.08,z,w+.46,d+.45,1.05,.08,2.5,0x535f5b);surface(0);
     register([x,y+1.5,z],3.6,()=>{
+      // Boarded soffit, painted fretwork and a leather writing slope.
+      for(let i=-6;i<=6;i++)B(i*.24,3.03,0,.235,.05,5.6,oak);
+      for(const s of sides){
+        B(s*1.52,2.84,0,.25,.07,5.61,pine);
+        for(let j=-4;j<=4;j++)B(j*.292,.37,s*2.66,.048,.74,.046,lime);
+        for(const t of sides){
+          B(t*1.52,.29,s*2.6,.26,.18,.26,iron);
+          B(t*1.52,2.61,s*2.6,.23,.09,.23,brass);
+          for(const f of [-.055,.055]){
+            const p=(u,h)=>[x+t*1.52+f,y+h,z+s*(2.6-u)];
+            quad(p(0,2.07),p(0,2.3),p(.61,2.91),p(.84,2.91),pine);
+          }
+        }
+      }
+      B(0,1.1,0,.61,.017,1.43,0x64352a);
       for(let i=-8;i<=8;i++)B(1.45,.29,i*.29,.068,2.62,.045,oak);
       for(const s of sides){
         B(.95,.85,s*1.42,.54,.085,1.14,0x803f33);
-        B(-.04,1.105,s*.13,.34,.018,.25,lime);
+        B(-.04,1.117,s*.13,.34,.018,.25,lime);
       }
-      B(.14,1.11,.54,.12,.12,.12,iron);
-      B(.14,1.23,.54,.076,.04,.076,brass);
+      B(.14,1.117,.54,.12,.12,.12,iron);
+      B(.14,1.237,.54,.076,.04,.076,brass);
+    },()=>{
+      for(const side of sides){
+        for(let i=0;i<7;i++)B(.073-i*.038,1.135,side*.13,.003,.002,.16+.025*Math.sin(i),0x76614b);
+        B(-.04,1.135,side*.21,.31,.002,.004,0x874737);
+      }
+      box(x, y+1.117,z-.43,.32,.013,.014,iron,.26);
+      for(let i=0;i<6;i++)B(1.386,1.43,i*.15-.375,.06,.42,.024,oak);
+      B(1.416,1.8,0,.124,.05,1,oak);
     });
   }else if(kind==='poles'){
     for(const s of sides){
@@ -200,13 +234,55 @@ function fieldStation(kind,x,z,w,d){
       B(0,.51,.57*s,3.65,.35,.12,oak);
       B(0,1.39,.57*s,3.65,.1,.12,oak);
     }
+    roughGrass(x,z,2.42,1.52);
+    B(0,.43,0,3.57,.11,1.21,oak);
+    B(0,2.13,0,3.75,.1,.14,oak);
     B(0,.54,0,3.4,.81,1.04,0xb59654);
     hip(x,y+1.35,z,3.4,1.04,.37,2.7,.39,0xd4b877);
     hip(x,y+2.23,z,w,d,.55,3.6,.07,0x625446);
     register([x,y+1,z],2.7,()=>{
       for(const s of sides)for(let i=-6;i<=6;i++)B(i*.25,.82,s*.57,.065,.6,.09,oak);
+    },()=>{
+      const rnd=randomStream(455+x);
+      for(let i=0;i<85;i++){
+        const u=x+3.2*rnd()-1.6,v=z+(i%2?1:-1)*.521,h=y+1.02+rnd()*.32;
+        quad([u,h,v],[u+.014,h,v],[u+.14,h-.21,v+(v-z)*.35],[u+.126,h-.21,v+(v-z)*.35],i%3?0xe0bd71:0x907035);
+      }
     });
   }
+}
+
+// Paired leaves hooked back against the outside of the schooling fence.
+function openGates(){
+  for(const across of [true,false])for(const s of [-1,1])for(const t of [-1,1]){
+    const x=93+(across?t*3:s*17.5),z=-355+(across?s*32.5:t*3),y=terrain(x,z);
+    const p=(u,h,d)=>across?[x+t*u,y+h,z+s*d]:[x+s*d,y+h,z+t*u];
+    const b=(u,h,d,w,H,D,c)=>box(...p(u,h,d),across?w:D,H,across?D:w,c);
+    for(const u of [0,2.8])b(u,.23,.173,.112,1.14,.091,pine);
+    for(const h of [.29,.76,1.23])b(1.4,h,.173,2.8,.097,.078,pine);
+    register(p(1.4,.77,.17),1.8,()=>{
+      for(const d of [.13,.216])quad(p(0,.29,d),p(0,.4,d),p(2.8,1.32,d),p(2.8,1.21,d),oak);
+      for(const h of [.31,1.23]){
+        b(.23,h,.227,.61,.067,.028,iron);
+        b(0,h-.04,.144,.073,.14,.21,iron);
+      }
+      b(2.73,.78,.22,.29,.062,.052,0xb6995d);
+    });
+  }
+}
+
+function roughGrass(x,z,w,d){
+  register([x,terrain(x,z),z],Math.hypot(w,d)+.6,()=>{
+    const rnd=randomStream(x*15);
+    for(let i=0;i<52;i++){
+      const a=i*2.4,u=x+w*Math.cos(a)*(.88+.22*rnd()),v=z+d*Math.sin(a)*(.88+.22*rnd());
+      const h=terrain(u,v)-.025;
+      for(const s of [-1,1]){
+        const k=h+.13+.24*rnd();
+        quad([u-.04,h,v],[u+.04,h,v],[u+.08*s,k,v+.085*s],[u+.08*s-.014,k,v+.085*s],i%3?0x818047:0xa69c59);
+      }
+    }
+  });
 }
 
 // Mown strip with continuous joins. Sample each edge independently on
@@ -225,7 +301,7 @@ function exerciseTrack(){
     last=row;
   }
   surface(5);
-  const y=terrain(93,-355)+.076;
+  const y=terrain(93,-355)+.069;
   for(const side of [-1,1]){
     const P=(i,r)=>[93+r*Math.sin(i*Math.PI/24),y,-355+side*12+r*Math.cos(i*Math.PI/24)];
     for(let i=0;i<48;i++)quad(P(i,11.55),P(i+1,11.55),P(i+1,12.45),P(i,12.45),0xb99a72);

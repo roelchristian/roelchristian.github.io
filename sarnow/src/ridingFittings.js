@@ -1,3 +1,4 @@
+import {carveShield,paintedArms} from './sarnRelief.js';
 import {localMesh,box,ring,quad,tri,surface,TAU} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {sand,rise} from './ridingHallPlan.js';
@@ -55,16 +56,62 @@ export function furnishSchool(Y){
     B(147.045,.43,z,.048,2.93,1.14,oak);
     B(147.01,.54,z,.036,2.72,.938,0x623723);
   }
+  // Return the wainscot on the exposed end beside the stair.
+  B(148.51,.06,-339.01,3.02,3.74,.064,dark);
+  for(const s of sides)B(148.5+s*.72,.43,-339.062,1.24,2.93,.052,oak);
+  register([147,floor+2,-335.3],4.8,()=>{
+    for(let j=0;j<5;j++){
+      const z=-338.15+j*1.46;
+      for(const t of sides){
+        B(146.981,.52,z+t*.47,.049,2.78,.043,leather);
+        B(146.981,1.91+t*1.37,z,.049,.044,.96,leather);
+      }
+    }
+    for(const s of sides)B(148.5+s*.72,.54,-339.1,1.06,2.72,.036,0x623723);
+    B(146.976,.12,-335.25,.18,.19,7.51,oak);
+    B(148.5,.12,-339.09,3,.19,.18,oak);
+    B(148.5,3.62,-339.09,3,.13,.18,oak);
+  });
   B(147.02,3.59,-335.25,.29,.23,7.55,dark);
   B(146.97,3.79,-335.25,.33,.07,7.55,gilt);
+  B(146.97,4.74,-335.3,.27,.072,3.5,wine);
   B(146.9,3.23,-335.3,.09,1.55,3.5,wine);
   B(146.84,3.31,-335.3,.052,.069,3.51,gilt);
   register([149,H,-340],10,()=>{
+    carveShield((u,v,d)=>[146.815-d*.00065,floor+4.04+v*.00088,-335.3+u*.00088],paintedArms);
     for(let j=-8;j<=8;j++){
       B(146.835,3.41,-335.3+.2*j,.05,1.34,.062,0x68242a);
       B(146.89,3.11,-335.3+.2*j,.046,.14,.063,gilt);
     }
     for(let j=0;j<24;j++)B(151.31,.16*(j+1)-.02,-347+j/3,2.6,.021,.033,gilt);
+  });
+  // A tiled stove with a fire door.
+  register([151,H+1,-332.2],2,()=>{
+    G(150.979,.29,-332.2,.075,.63,.57,black);
+    G(150.933,.35,-332.2,.025,.51,.46,dark);
+    for(const s of sides){
+      G(150.913,.56,-332.2+.18*s,.029,.075,.061,gilt);
+      G(151.52,1.94,-332.2+.52*s,1.1,.09,.08,oak);
+    }
+    for(let j=0;j<4;j++)G(150.914,.43+j*.07,-332.2,.022,.025,.23,black);
+    for(let j=0;j<3;j++)G(151.52,1.011+j*.31,-332.754,.19,.19,.02,0x557764);
+  },()=>{
+    for(let j=0;j<4;j++)for(let k=-2;k<=2;k++)
+      box(150.988,H+1.008+j*.31,-332.2+k*.19,.027,.135,.126,0x44745d);
+  });
+  register([149,H,-335.6],4,()=>{
+    for(const side of sides){
+      const z=-335.62+side*1.21;
+      for(const t of sides){
+        ring(149.085,H+1.113,z+.313*t,.052,.069,.023,gilt,8);
+        G(148.72,.716,z+.316*t,.56,.036,.085,wine);
+      }
+    }
+  },()=>{
+    for(let i=-21;i<=21;i++)for(const s of sides){
+      G(149.4+i*.094,.006,-335.55+s*2.985,.041,.009,.13,flax);
+      G(149.4+i*.094,.024,-335.55+s*2.78,.048,.007,.08,leather);
+    }
   });
   // A dial on the east gable. The hands are drawn separately.
   const dial=(r,a,d)=>[141+r*Math.sin(a),Y+9.72+r*Math.cos(a),-376.84+d];
@@ -79,6 +126,13 @@ export function furnishSchool(Y){
     quad(edge(r,1),edge(R,1),edge(R,-1),edge(r,-1),c);
   }
   for(let i=0;i<12;i++)hand(i*TAU/12,.85,1.03,.034,black);
+  register([141,Y+9.72,-376.84],1.4,()=>{
+    for(let j=0;j<60;j++)if(j%5)hand(j*TAU/60,.973,1.034,.011,dark);
+    for(let j=0;j<48;j++){
+      const a=j*TAU/48,b=(j+1)*TAU/48;
+      quad(dial(1.116,a,.015),dial(1.142,a,.015),dial(1.142,b,.015),dial(1.116,b,.015),gilt);
+    }
+  });
   // Painted poles stored lengthwise, clear of the riding line.
   for(const s of sides){
     B(129.97,0,-372.1+s*2,.19,1.98,.22,dark);
@@ -103,13 +157,30 @@ export function furnishSchool(Y){
   for(let i=-1;i<=1;i++){
     const z=-338.18+i*.62;
     B(129.95,1.88,z,.38,.042,.043,gilt);
-    const loop=(a,r)=>[130.08,Y+1.51+.48*r*Math.cos(a),z+.196*r*Math.sin(a)];
+    const loop=(a,r)=>[130.08,floor+1.49+.48*r*Math.cos(a),z+.196*r*Math.sin(a)];
     for(let j=0;j<16;j++){
       const a=j*TAU/16,b=(j+1)*TAU/16;
       quad(loop(a,1),loop(a,.86),loop(b,.86),loop(b,1),leather);
     }
     B(130.09,.94,z,.046,.094,.089,gilt);
   }
+  register([130.3,floor+1,-336.7],3.6,()=>{
+    for(const side of sides){
+      const z=-335.52+side*.61;
+      for(const t of sides){
+        B(130.715,1.05+t*.67,z,.042,.066,.91,dark);
+        B(130.715,.38,z+t*.425,.042,1.38,.058,dark);
+        B(130.724,1.02+t*.78,z+side*.49,.049,.167,.058,gilt);
+      }
+      B(130.27,.546,-338.18+side*.57,.69,.06,.79,wine);
+    }
+    for(let j=-1;j<=1;j++){
+      const z=-338.18+j*.62;
+      B(130.119,.99,z,.024,.91,.034,dark);
+      B(130.119,1.3,z,.029,.091,.048,gilt);
+      B(130.119,1.323,z,.031,.046,.032,leather);
+    }
+  });
   for(let i=-2;i<=2;i++){
     const z=-373.2+i*.87;
     B(151.78,0,z,.092,2.26,.092,oak);
@@ -159,4 +230,41 @@ export function schoolClock(prepare){
     rotate(hour,720,office?-525.78:-376.78);
     rotate(minute,60,office?-525.80:-376.76);
   };
+}
+
+// Sweep a continuous band round four quarter circles. The long edges
+// and turns share vertices. Each patch owns its own close detail.
+export function hoofTrack(cx,y,cz,w,d,r,colour){
+  const point=(a,x,z,t)=>[x+t*Math.cos(a),y,z+t*Math.sin(a)];
+  const corners=sides.flatMap(s=>[[cx+s*(w-r),cz+s*(d-r)],[cx-s*(w-r),cz+s*(d-r)]]);
+  const rows=[];
+  for(let k=0;k<4;k++){
+    const [x,z]=corners[(k+2)%4];
+    for(let j=0;j<=9;j++){
+      const a=(k+j/9)*TAU/4;
+      rows.push([point(a,x,z,r-.85),point(a,x,z,r+.85)]);
+    }
+  }
+  surface(13);
+  rows.forEach(([a,b],i)=>{
+    const [c,e]=rows[(i+1)%rows.length];
+    quad(a,b,e,c,colour);
+    const dx=c[0]-a[0],dz=c[2]-a[2],len=Math.hypot(dx,dz);
+    if(len<2)return;
+    const n=Math.ceil(len/8);
+    for(let j=0;j<n;j++){
+      const centre=t=>[a[0]+dx*t+(b[0]-a[0])/2,y,a[2]+dz*t+(b[2]-a[2])/2];
+      const prints=(offset,num)=>{
+        for(let m=0;m<num;m++){
+          const [x,,z]=centre((j+(m+.5)/num)/n);
+          const drift=offset+.12*Math.sin(x+z)+.105*(m%2?1:-1);
+          const p=(u,v)=>[x+((u+drift)*dz+v*dx)/len,y+.004,z+(-(u+drift)*dx+v*dz)/len];
+          const toe=(i,t)=>p(t*Math.sin(i*.68),1.24*t*Math.cos(i*.68));
+          for(let i=-3;i<3;i++)quad(toe(i,.068),toe(i+1,.068),toe(i+1,.042),toe(i,.042),0x91714f);
+        }
+      };
+      register(centre((j+.5)/n),4.4,()=>prints(.21,Math.ceil(len/n/.7)),()=>prints(-.31,Math.ceil(len/n/.84)));
+    }
+  });
+  surface(0);
 }
