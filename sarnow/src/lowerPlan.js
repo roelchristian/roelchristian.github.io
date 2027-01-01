@@ -99,3 +99,37 @@ for(const [a,b,l,r] of [[4830,4880,328,371],[4940,5020,456,505],
 // Dimensions are shared by the walk and the rendering.
 export const cordwood=[[2350,-1],[2650,1],[2950,-1],[3240,1],[4870,-1],[5060,1],
   [5310,1],[5630,-1],[5880,1]].map(([e,s])=>[roadX(-e)+s*(e<3300?10:19),-e]);
+
+// Lisznia to the town. The 1875 survey (Zone 8, XXIX) shows a gap in
+// settlement before the Lisznia suburb. Reconstruct its smaller holdings
+// in groups with common headlands. The Bar crossing stays in grass.
+// Each row gives the first easting, successive strip widths and the dry
+// shelves on either side. Keep one set of divisions for terrain and map.
+export const postFields=[];
+for(const [start,widths,shelves] of [
+  [6670,[32,41,29],[[1804,1890]]],
+  [6820,[42,31,36],[[1910,2000]]],
+  [7350,[48,34,49],[[2306,2400]]],
+  [7510,[32,51,44,29],[[2390,2476],[2620,2728]]],
+  [7730,[35,38,29],[[2436,2514],[2690,2772]]],
+  [7880,[49,36,54],[[2478,2585],[2750,2882]]],
+  [8130,[49,42,33],[[2660,2740],[2944,3048]]],
+  [8310,[36,42,39],[[2784,2900],[3130,3248]]],
+  [8460,[28,32,24],[[2930,3010],[3244,3348]]],
+  [8630,[34,29,27],[[3110,3158]]],
+  [9060,[26,24,25],[[3412,3476]]],
+  [9650,[22,27,21],[[4080,4148]]],
+  [9780,[22,23,19],[[3906,3954]]]
+]){
+  let a=start;
+  for(const width of widths){
+    for(const [l,r] of shelves){
+      const k=(a+l)%5;
+      const colour=[0xafa2b3,0x7799b3,0xb097cc,0x8596bf,0xa99ac7][k];
+      const plot=[a,a+width,l+(a%11),r-(a%7),colour];
+      postFields.push(plot);
+      lowerFields.push(plot);
+    }
+    a+=width;
+  }
+}

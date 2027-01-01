@@ -203,6 +203,20 @@ for(const [x,z,turn,bend,byre,pair] of [
   }
 }
 
+// Open the existing road-front houses onto the highway. The narrow
+// approaches finish outside the door swing. Retain the telegraph poles.
+export const postDrives=[];
+for(const {x,z,w,kind} of premises){
+  if((kind!=='shop'&&kind!=='cottage')||z>-6620||z<-9930||
+    Math.abs(x-roadX(z))>52||Math.abs(x-riverX(z))<40)continue;
+  const side=Math.sign(x-roadX(z)),door=x-side*(w/2+1.85);
+  const turn=([6871,7694,9747].includes(Math.round(-z))&&side>0||
+    Math.round(-z)===8605)?-6:5;
+  const line=[[roadX(z+turn),z+turn],[door-side*9,z+turn*.28],[door,z]];
+  postDrives.push([line,kind==='shop'?2.78:2.12]);
+}
+sideRoads.push(...postDrives);
+
 // Reconstructed lanes on the dry shelf, with the school beside the parish
 // and orchard rows climbing the opposite slope. Preserve the earlier draws.
 export const firstLaneLot=premises.length,firstLane=sideRoads.length;
@@ -336,5 +350,42 @@ for(const [x,z,front,end,use] of [
     solid(u,z-3,2.4,.88);
     villagePlots.push({kind:'rick',x:u,z:z+1.5,w:3.4,d:3.4});
     solid(u,z+1.5,3.4,3.4);
+  }
+}
+
+// Back plots on the Lisznia road, with orchard trees and stacked fuel
+// giving way to smaller enclosed beds in the suburb. Reuse the village
+// plot register so that rails, stores and tree trunks also block travel.
+export const postPlotStart=villagePlots.length;
+const gardenSeed=randomStream(188510);
+for(const {kind,x,z,w} of premises){
+  if(z>-6630||z<-9930||Math.abs(x-roadX(z))>52||
+     (kind!=='cottage'&&kind!=='shop')||Math.abs(z+7150)<120)continue;
+  const side=Math.sign(x-roadX(z)),a=x+side*(w/2+6.7);
+  if(Math.abs(a-riverX(z))<34||districtClearance(a,z,9)||
+    solids.some(b=>Math.abs(b.x-a)<b.w+5.6&&Math.abs(b.z-z)<b.d+7.2))continue;
+  const choice=gardenSeed();
+  if(kind==='shop'&&choice<.58){
+    for(const dz of [-1.8,.5]){
+      villagePlots.push({kind:'logs',x:a,z:z+dz,w:2.4,d:.88});
+      solid(a,z+dz,2.4,.88);
+    }
+  }else if(kind==='cottage'&&choice<.37){
+    for(const s of [-1,1]){
+      const h=4.45+gardenSeed()*1.7;
+      avenue.push([a,z+s*3.6,h,s<0?'apple':'pear']);
+      solid(a,z+s*3.6,h*.046,h*.046);
+    }
+    if(z< -7300&&z> -8500){
+      villagePlots.push({kind:'rick',x:a+side*4,z,w:3.4,d:3.4});
+      solid(a+side*4,z,3.4,3.4);
+    }
+  }else{
+    villagePlots.push({kind:'bed',x:a,z,w:5.3,d:8.6});
+    for(const s of [-1,1]){
+      const u=a+side*3.45,v=z+s*3.12;
+      villagePlots.push({kind:'rail',x:u,z:v,w:.14,d:3.85});
+      solid(u,v,.14,3.85);
+    }
   }
 }

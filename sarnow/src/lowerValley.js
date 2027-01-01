@@ -6,7 +6,7 @@ import {inscription} from './lettering.js';
 import {sheaves,drying} from './harvestSeason.js';
 import {terrain} from './estate.js';
 import {estateTree} from './estateTrees.js';
-import {farms,markers,groves,cordwood} from './lowerPlan.js';
+import {farms,markers,groves,cordwood,postFields} from './lowerPlan.js';
 import {roadX,riverX,halfChannel,monasteryLevel} from './regionPlan.js';
 import {buildMonastery} from './monastery.js';
 
@@ -35,11 +35,21 @@ function timberPiles(){
 
 // Follow the undulations of the aftermath in broken swaths. The lighter
 // cocks belong to the two hay cuts, the tied sheaves to the cereal harvest.
-function harvestRows(i,dense){
-  for(const [e,x,n,kind] of [[3684,21,6,drying],[3904,143,8,drying],[4085,159,6,drying],
+const cuts=[[3684,21,6,drying],[3904,143,8,drying],[4085,159,6,drying],
     [4320,139,7,drying],[4712,214,9,drying],[4850,334,5,sheaves],[4961,464,7,sheaves],
     [5138,618,8,drying],[5221,677,8,sheaves],[5370,826,9,sheaves],[5512,1026,7,sheaves],
-    [5722,1356,8,sheaves],[5843,1521,9,sheaves],[5954,1668,7,sheaves]]){
+    [5722,1356,8,sheaves],[5843,1521,9,sheaves],[5954,1668,7,sheaves],
+    [6972,2293,6,drying],[7040,2190,8,drying],[7103,2258,6,drying],
+    [7206,2440,8,drying],[7256,2327,6,drying],[7380,2535,8,drying]];
+// Leave some holdings standing. Use the same cereal flag as cropColour
+// and keep the outermost stook well inside the parcel.
+for(const [a,b,l,r,colour] of postFields){
+  if((colour>>16)<=(colour>>8&255)||a%3===0)continue;
+  const count=Math.min(10,Math.floor((r-l-12)/4.8));
+  cuts.push([Math.floor((a+b)/2),l+6+(r-l-12-count*4.8)*.4,count,sheaves]);
+}
+function harvestRows(i,dense){
+  for(const [e,x,n,kind] of cuts){
     if(Math.floor(e/96)!==i)continue;
     const rng=randomStream(e),hay=kind===drying;
     surface(kind);
@@ -114,7 +124,7 @@ export function buildLowerValley(){
 // A moving window of seed heads, stones, rushes and grasses. The permanent
 // terrain and every solid object remain available on the first frame.
 function verge(i,dense){
-  if(i>=38&&i<=62)harvestRows(i,dense);
+  if(i>=38&&i<=102)harvestRows(i,dense);
   if(dense){
     if(i>=51&&i<=104)liszniaDetail(i);
     if(i>=131&&i<=137)stationDetail(i);

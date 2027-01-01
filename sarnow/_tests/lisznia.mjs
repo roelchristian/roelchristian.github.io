@@ -13,8 +13,8 @@ import {toEdge} from '../src/forestPlan.js';
 import {lowerRenderer} from '../src/lowerValley.js';
 
 test('Road, traffic lanes, doorways and wayfinding',()=>{
-  // Distances from the relocated carriage porch, in metres.
-  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5879,8476,12414]);
+  // Independent of the palace boarding point. Check the two actual legs.
+  assert.deepEqual([stages[2]-stages[1],stages[3]-stages[2]].map(Math.round),[2597,3939]);
   for(const dir of [-1,1]){
     for(let s=stages[1];s<=stages[3];s+=.9)for(const offset of [0,2.16]){
       const {x,z}=cartPose(s,dir,offset);
@@ -131,5 +131,26 @@ test('Bar farm drives admit a rider and the timber stacks leave the ride clear',
   for(const [x,z] of cordwood){
     assert.ok(!canStand(x,z,true));
     for(const d of [-2,0,2])assert.ok(canStand(roadX(z)+d,z,true));
+  }
+});
+
+import {postFields} from '../src/lowerPlan.js';
+import {postDrives,postPlotStart} from '../src/liszniaPlan.js';
+import {riverX} from '../src/regionPlan.js';
+test('Lisznia suburb approaches clear both wheel tracks and the field ends',()=>{
+  assert.ok(postDrives.length>40 && postFields.length>40);
+  for(const [line,width] of postDrives)for(let j=1;j<line.length;j++){
+    const [x,z]=line[j-1],dx=line[j][0]-x,dz=line[j][1]-z,len=Math.hypot(dx,dz);
+    const steps=Math.ceil(len*2);
+    for(let k=0;k<=steps;k++)for(const d of [-width/2,0,width/2]){
+      const u=x+dx*k/steps+dz*d/len,v=z+dz*k/steps-dx*d/len;
+      assert.ok(canStand(u,v,true),JSON.stringify([u,v]));
+    }
+  }
+  for(const [a,b,l,r] of postFields){
+    for(let e=a;e<=b;e++)for(const x of [roadX(-e),riverX(-e)])
+      assert.ok(x<l-20||x>r+20);
+    for(const {x,z,w,d} of [...premises,...villagePlots.slice(postPlotStart)])
+      assert.ok(x+w/2<l||x-w/2>r||-z+d/2<a||-z-d/2>b,JSON.stringify([a,b,x,z]));
   }
 });
