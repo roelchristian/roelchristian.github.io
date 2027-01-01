@@ -1,37 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {terrain} from '../src/estate.js';
+import {terrain,ground,canStand} from '../src/estate.js';
 import {lift} from '../src/gradeField.js';
-import {southWalk,grottoWalk,lakeCrossing} from '../src/parkroads.js';
-import {allParkSeats} from '../src/parkSeats.js';
+import {southWalk,grottoWalk,inlandArc,hallSweep,lakeCrossing} from '../src/parkroads.js';
 
 const height=(x,z)=>terrain(x,z)+lift(x,z);
-test('The third terrace is level and the southern seat overlooks the carriage crossing',()=>{
+test('The third terrace meets the brow and the drive crosses below it',()=>{
   for(const x of [-50,-30,0,30,50])
-    for(const z of [179,185,195,201,204])assert(Math.abs(height(x,z)-15.5)<.01);
-  const seat=allParkSeats.find(s=>s.x===48 && s.hasBay);
-  const eye=height(seat.x,seat.z)+1.2,visitor=height(...lakeCrossing)+1.55;
-  for(let i=0;i<=100;i++){
-    const t=i/100,x=seat.x*(1-t),z=seat.z+(lakeCrossing[1]-seat.z)*t;
-    assert(height(x,z)<eye+(visitor-eye)*t-.3,'Blocked at '+[x,z]);
+    for(const z of [162,169.5,177,179])assert(Math.abs(height(x,z)-15.5)<.01);
+  assert(Math.hypot(lakeCrossing[0],lakeCrossing[1]-222)<.001);
+  for(const [z,y] of [[202,15.1],[222,13.65],[240,11.15],[255,8.35],[270,5.45],[286,3.61],[290,3.61]])
+    assert(Math.abs(height(0,z)-y)<.04,'Incorrect lawn section at '+z);
+  for(let z=179;z<290;z+=.25){
+    const fall=height(0,z)-height(0,z+.25);
+    assert(fall>=-.001&&fall<.055,'Abrupt or reversed fall at '+z);
   }
 });
 
-test('Downhill runs retain the crossing and meet the level gravel at the water',()=>{
-  const axis=[[0,204],[0,286]];
-  for(const [line,limit] of [[axis,.16],[grottoWalk,.10],[southWalk,.133]]){
+test('Walking and driving gradients include the rendered displacement',()=>{
+  for(const [line,limit] of [[grottoWalk,.076],[southWalk,.053],[inlandArc,.085],[hallSweep,.075]]){
     const y=[];
     let s=0;
     for(let i=1;i<line.length;i++){
       const [x,z]=line[i-1],u=line[i][0]-x,v=line[i][1]-z,d=Math.hypot(u,v);
       for(;s<d;s+=.5){
-        const h=height(x+u*s/d,z+v*s/d);
-        if(y.length>=20)assert(Math.abs(h-y.at(-20))<10*limit);
-        if(line===axis&&y.length)assert(h<=y.at(-1)+.001);
+        const a=x+u*s/d,b=z+v*s/d,h=ground(a,b)+lift(a,b);
+        assert(canStand(a,b),'Obstruction at '+[a,b]);
+        if(y.length>=20)assert(Math.abs(h-y.at(-20))<10*limit,'Gradient at '+[a,b]);
         y.push(h);
       }
       s-=d;
     }
   }
-  for(let z=286;z<=290;z++)assert(Math.abs(height(0,z)-3.61)<.04);
+});
+
+test('The shortened upper lip clears the 36 m eye ray to the near water',()=>{
+  let nearest=0;
+  for(let z=20;z<318;z+=.25)nearest=Math.max(nearest,36*z/(36-height(0,z)));
+  assert(Math.abs(nearest-371.134)<.1);
+  assert(height(0,372)<0);
+  // Check the island bearing from the lawn and the southern lookout.
+  for(const [x,z] of [[0,177],[140,236]]){
+    const eye=height(x,z)+1.65;
+    for(let v=z;v<320;v+=.5){
+      const t=(v-z)/(490-z);
+      assert(height(x*(1-t),v)<eye*(1-t)+t*14,'Blocked relief at '+[x,v]);
+    }
+  }
 });

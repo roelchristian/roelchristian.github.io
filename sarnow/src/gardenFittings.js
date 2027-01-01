@@ -313,7 +313,7 @@ export function buildGardenFittings(g=terrain) {
 
   for(const [i,[x,z]] of seats.entries()){
     // Ground and map share a flared gravel bay at each seat.
-    bench(g,x,z,[-.09,-Math.PI/2,-.22,-.55][i],i>1);
+    bench(g,x,z,[-Math.PI/2,Math.PI/2,-.12,.09][i],i>1);
   }
   gravel(g,...forecourt,4.4,3.5,true);
   for(const [u,v] of lamps){

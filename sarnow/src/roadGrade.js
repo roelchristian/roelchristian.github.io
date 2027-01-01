@@ -3,7 +3,7 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 // Set out a longitudinal section once, before building the ground mesh.
 // Only the road bed and its banks are graded. The centreline still decides
 // the position of the gravel, planting clearances, map and riding guide.
-import {woodlandPromenades,grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
+import {woodlandPromenades,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,leatWalk,millWalk,
   inlandArc,northDrive,southDrive,millLink,landingJunction,millJunction} from './parkroads.js';
 import {southRoad,timberRoad,fieldLane,pondLink,pondDrive,brookRide} from './valleyPlan.js';
 import {highRide} from './landPlan.js';
@@ -368,10 +368,6 @@ export function setGrades(survey,margin) {
   for(const line of lakeFootBanks)gradeBankWalk(line,survey,margin);
   // Ease the short descent from Bereźnica to the wooded brook.
   gradeBankWalk(bereznicaTracks[4][0],survey,margin);
-  gradeWalk(southWalk,0,southWalk.length-1,survey,1.255);
-  const turn=grottoWalk.findIndex(([x,z])=>x===millLink[0][0] && z===millLink[0][1]);
-  for(const section of [grottoWalk.slice(0,turn+1),grottoWalk.slice(turn)])
-    gradeWalk(section,0,section.length-1,survey,0);
   const lane=leatWalk.findIndex(([x,z])=>x===millJunction[0] && z===millJunction[1]);
   gradeWalk(leatWalk,0,lane,survey);
   gradeWalk(leatWalk,lane,leatWalk.findIndex(([,z])=>z<162),survey);

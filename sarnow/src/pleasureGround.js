@@ -1,5 +1,5 @@
-// Three connected lawns between the glass range and the spring. Short
-// groups mask the junctions while keeping the long windows on water open.
+// Mown lake lawn, northern spring bank and southern oak spur.
+import {lawnOpening,lawnEdge} from './parkPlanting.js';
 import {sweptGarden,cutEdge} from './groundcover.js';
 import {terrain,trees,fall} from './estate.js';
 import {register} from './exteriorDetail.js';
@@ -14,31 +14,28 @@ import {bush,flowers,sward} from './botany.js';
 import {randomStream,surface,treeWind,TAU,tri,tint,ring} from './mesh.js';
 
 const drifts=[
-  // Northern garden, beech lawn, shaded approach to the spring
-  [-73,100,16,7,-.32,8,'maple'],[-25,105,9,6,.66,4,'cherry'],
-  [-83,133,15,9,.57,8,'beech'],[-61,159,13,7,1.2,6,'hornbeam'],
-  [-24,164,16,7,1.45,6,'beech'],[-83,182,20,9,.94,9,'lime'],
-  [-68,209,10,7,-.23,4,'beech'],[-37,234,13,9,-.68,6,'hornbeam'],
-  // Flanks of the eastern lawn. Leave the main arch open.
-  [-161,231,14,7,.27,5,'beech'],[-90,214,7,10,.82,4,'maple'],
-  [-87,243,9,14,.37,5,'cherry'],[-162,260,22,11,-.8,9,'oak'],
-  // Southern lawns. Two bays of open meadow below the chapel.
-  [57,115,11,7,-.19,8,'oak'],[48,116,13,8,.54,6,'hornbeam'],
-  [135,170,10,7,-.92,7,'beech'],[36,161,22,10,.96,10,'beech'],
-  [105,175,12,7,-.31,7,'maple'],[73,215,21,11,.51,9,'lime'],
-  [137,198,21,8,1.16,9,'oak'],[104,252,24,9,-.38,10,'oak'],
-  [46,279,15,11,-.9,7,'alder']
+  // Beech and lime high on the north side, hornbeam close to the spring.
+  [-169,231,13,8,.36,6,'beech'],[-161,268,17,9,-.67,6,'oak'],
+  [-87,198,14,8,.43,6,'lime'],[-79,237,11,5,-.26,4,'beech'],
+  [-85,259,13,6,-.53,5,'hornbeam'],[-95,272,7,5,.42,3,'maple'],
+  [-68,302,10,5,.28,4,'alder'],
+  // Two sunny groups frame the return view of the palace. Isolated
+  // standards mark the crest, with lower trees on the leeward side.
+  [87,194,10,8,-.27,4,'beech'],[70,210,7,5,.62,3,'cherry'],
+  [163,211,12,8,.43,5,'oak'],[161,236,8,7,.51,3,'fir'],
+  [75,258,8,5,-.38,3,'oak'],[139,281,18,7,.34,6,'beech'],
+  [97,301,14,7,.57,5,'oak'],[52,313,10,6,.33,4,'alder']
 ];
 
 // Distances perpendicular to the prospect, including room for a full crown.
 export function openProspect(x,z) {
-  if(Math.abs(x)<17) return true;
+  if(Math.abs(x)<17 || lawnOpening(x,z))return true;
   if(Math.abs(x+39+.052*z)<12.5) return true;
   const [u,v]=fromHill(x,z);
   if(v>10 && v<355 && Math.abs(u)<19) return true;
   if(z>176 && z<400 && Math.abs(x+139-(z-176)*41/254.5)<19)return true;
   if(x>0 && z<200 && Math.abs(x-111*z/189)<14) return true;
-  if(z>242 && z<312 && x>40 && x<120){
+  if(z>242 && z<370 && x>40 && x<132){
     // The southern seat looks obliquely through the edge of the oak
     // group. Reserve room for a mature crown along the forward ray.
     const {x:a,z:b,s,c}=southernSeat,u=x-a,w=z-b;
@@ -55,27 +52,26 @@ const borders=[
   [-177,102,-183,105,5,'rhododendron',1.32,0x38543e,0xb26084],
   [-175,109,-170,106,4,'rhododendron',1.08,0x435f49,0xefcdc2],
   [-164,101,-158,104,5,'hazel',1.56,0x774340],
-  [-84,109,-81,113,4,'hazel',1.23,0x78534a],
-  [-74,112,-76,118,5,'rhododendron',1.38,0x395c46,0xc57c95],
-  [-64,140,-70,144,5,'rhododendron',1.21,0x395849,0xf1d7cf],
-  [-86,140,-92,138,4,'hazel',1.48,0x69403c],
-  [57,139,60,147,6,'lilac',1.9,0x527442,0xa481c2],
-  [60,152,56,155,4,'mockOrange',1.64,0x5d783d,0xfff6df],
-  [68,161,73,164,5,'peony',.75,0x406142,0xc95570],
-  [76,164,79,161,4,'lilac',1.66,0x61783d,0xceabd1],
-  [83,175,78,180,5,'peony',.68,0x476436,0xf3cec5],
-  [68,176,64,180,5,'mockOrange',1.54,0x52743b,0xfff8e9],
-  [55,170,58,176,5,'lilac',1.85,0x4d7140,0xaa8bbf]
+  [-86,234,-81,235,4,'hazel',1.23,0x78534a],
+  [-78,241,-74,238,5,'rhododendron',1.38,0x395c46,0xc57c95],
+  [-87,255,-81,253,5,'rhododendron',1.21,0x395849,0xf1d7cf],
+  [-89,256,-95,258,4,'hazel',1.48,0x69403c],
+  [65,208,69,213,6,'lilac',1.9,0x527442,0xa481c2],
+  [77,256,81,258,4,'mockOrange',1.64,0x5d783d,0xfff6df],
+  [83,259,87,260,5,'peony',.75,0x406142,0xc95570],
+  [157,214,161,217,4,'lilac',1.66,0x61783d,0xceabd1],
+  [145,279,149,282,5,'peony',.68,0x476436,0xf3cec5],
+  [160,228,165,232,5,'mockOrange',1.54,0x52743b,0xfff8e9]
 ];
 
-function shrubBorder(g,put) {
+function shrubBorder(g,put,clear) {
   for(const [a,b,u,v,n,kind,height,leaf,col] of borders){
     const rng=randomStream(186007+937*a+71*b);
     const lilac=kind==='lilac',evergreen=kind==='rhododendron',peony=kind==='peony';
     for(let i=0;i<n;i++){
       const t=(i+.5)/n,x=a+(u-a)*t+.8*(rng()-.5),z=b+(v-b)*t+.8*(rng()-.5);
       const h=height*(.63+.32*Math.sin(Math.PI*t)+.2*rng());
-      if(openProspect(x,z))continue;
+      if(openProspect(x,z)||!clear(x,z))continue;
       const y=g(x,z),green=tint(leaf,.84+.27*rng());
       put(x,z,x,z,h*.71+.9);
       if(!evergreen)bush(x,y,z,h*.9);
@@ -108,14 +104,16 @@ function shrubBorder(g,put) {
 
 // These plants vanish with the first flush of leaves. Keep the broad
 // views clear and the drifts on the lawn side of the gravel throughout.
-function springBanks(g){
-  for(const [x,z,a,b] of [[-165,107,3,1.25],[-121,122,5,2],[-79,115,4,2],
-    [-62,126,3,6],[-80,138,5,2],[-68,160,6,2]]){
+function springBanks(g,clear){
+  for(const [x,z,a,b] of [[-166,227,3,1.25],[-77,237,5,2],[-87,261,4,2],
+    [-91,267,3,4],[-74,254,5,2],[-92,202,6,2]]){
     const rng=randomStream(188512+x*79+z);
     surface(246);
     for(let i=0;i<30;i++){
       const t=TAU*rng(),r=Math.sqrt(rng());
-      const u=x+a*r*Math.cos(t),v=z+b*r*Math.sin(t),y=g(u,v);
+      const u=x+a*r*Math.cos(t),v=z+b*r*Math.sin(t);
+      if(!clear(u,v))continue;
+      const y=g(u,v);
       const h=.16+.12*rng(),p=[u+.04,y+h,v],c=i%5===0?0xf4edd7:0x949dd5;
       tri([u-.03,y-.055,v-.01],[u+.03,y-.055,v+.01],p,0x496136);
       tri([u,y+.01,v],[u+.048,y+.05,v],[u+.11,y+h*.92,v+.04],0x688340);
@@ -126,7 +124,8 @@ function springBanks(g){
     const feet=[-1,1].map(s=>{
       const u=x+s*a*.52,v=z+b*.25;
       return [u,g(u,v),v];
-    });
+    }).filter(([u,,v])=>clear(u,v));
+    if(!feet.length)continue;
     register([x,g(x,z),z],Math.max(a,b)+1,()=>{
       const rand=randomStream(188218+z);
       for(const foot of feet)fern(...foot,rand);
@@ -161,16 +160,13 @@ function laburnum(x,y,z,h){
 
 export function buildPleasureGround(g=terrain) {
   const {put,clear}=reserve();
-  // Keep the clipped courts, the lateral seats and the existing
-  // collection free of self-sown trees and long grass.
-  for(const x of [-36,-24,-12,0,12,24,36])put(x,107,x,143,8);
-  for(const x of [-45,45])put(x,144.5,x,144.5,5.9);
-  put(-75,116,-75,116,8);
-  put(-88,155,-88,155,5);
-  shrubBorder(g,put);
-  springBanks(g);
-  for(const [x,z,kind,h] of [[-66,124,'lime',14],[-86,121,'maple',9],
-    [62,131,'cherry',7],[65,146,'laburnum',5.6],[57,163,'cherry',6.4]]){
+  // The route and fixture index already includes all three terrace
+  // flights. Reserve clear ground around the limestone spring as well.
+  put(-27,255,-27,267,7);
+  springBanks(g,clear);
+  shrubBorder(g,put,clear);
+  for(const [x,z,kind,h] of [[-87,205,'lime',16],[-89,241,'maple',11],
+    [77,209,'cherry',7],[83,265,'laburnum',5.6],[157,212,'oak',19]]){
     if(openProspect(x,z)||!clear(x,z))continue;
     const y=g(x,z);
     if(kind==='laburnum')laburnum(x,y,z,h);
@@ -191,22 +187,22 @@ export function buildPleasureGround(g=terrain) {
     for(let i=0,n=0;i<count*10 && n<count;i++) {
       const t=TAU*rand(),r=Math.sqrt(rand()),u=r*rx*Math.cos(t),v=r*rz*Math.sin(t);
       const x=cx+c*u-s*v,z=cz+s*u+c*v;
-      if(openProspect(x,z)||!clear(x,z)||z<90)continue;
+      if(openProspect(x,z)||!clear(x,z))continue;
       const old=n===0 && kind!=='cherry',height=old?20+4*rand():(kind==='cherry'?8:11)+rand()*6-3*r;
       const tree=n%4===3?'hornbeam':n%5===2?'maple':kind;
       const width=height*(old?.031:.019);
-      estateTree(x,terrain(x,z),z,height,width,tree,old);
+      estateTree(x,g(x,z),z,height,width,tree,old);
       trees.push([x,z,width+.37]); put(x,z,x,z,old?6:4.3);
       n++;
     }
     // Offset the skirts from the stems. Intermittent flowers and fine
     // leaves use existing nearby instances on the higher tiers.
     const edge=turn+(cx<0?0:Math.PI);
-    for(let i=0;i<24;i++) {
+    for(let i=0;i<13;i++) {
       const a=edge+.089*i+.2*rand(),b=.76+.38*rand(),u=rx*b*Math.cos(a),v=rz*b*Math.sin(a);
       const x=cx+c*u-s*v,z=cz+s*u+c*v;
-      if(!clear(x,z)||openProspect(x,z)||z<89 || (x>59 && x<95 && z>120 && z<146))continue;
-      const y=terrain(x,z),h=.8+rand()*1.54;
+      if(!clear(x,z)||openProspect(x,z))continue;
+      const y=g(x,z),h=.8+rand()*1.54;
       bush(x,y,z,h);
       treeWind('hazel',y,h,()=>{
         surface(39);
@@ -216,8 +212,8 @@ export function buildPleasureGround(g=terrain) {
         }
         plume([x,y+h*.61,z],a,h*1.75,h*1.18,tint(0x56713c,.8+.3*rand()),71+i%7,3);
       });
-      for(let j=0;j<5;j++){
-        const p=x+Math.sin(a+j)*1.3,q=z+Math.cos(a+j)*1.3,Y=terrain(p,q);
+      for(let j=0;j<3;j++){
+        const p=x+Math.sin(a+j)*1.3,q=z+Math.cos(a+j)*1.3,Y=g(p,q);
         sward(p,Y,q,.16+rand()*.21);
         if(i%3===0)flowers(p,Y,q,.4+rand()*.45,j%3);
       }
@@ -233,9 +229,8 @@ const shadeMasks=drifts.map(([x,z,a,b,t])=>({x,z,a,b,c:Math.cos(t),s:Math.sin(t)
 // Linked hay bays. The hand-cut grass beside the axial promenade extends
 // beyond the trees before it merges with the long grass of the park.
 export function hayColour(x,z,col) {
-  if(x< -182 || x>233 || z<86 || z>320)return col;
-  const margin=Math.min(x+182,233-x,z-86,320-z,Math.abs(x)-6,
-    Math.max(Math.abs(x)-42,z-146));
+  if(x< -182 || x>233 || z<179 || z>320)return col;
+  const margin=Math.min(x+182,233-x,z-179,320-z,Math.abs(x)-lawnEdge(z));
   if(margin<=0)return col;
   const h=fall(0,16,margin);
   const shadow=Math.sin(x*.075+z*.029+1.21*Math.cos(.066*z));
@@ -260,15 +255,15 @@ export function hayColour(x,z,col) {
 // Centres, half lengths and widths are in metres, angles in radians.
 const hayBanks=[
   // First cut on the sunny shoulder below the south return.
-  [22,228,10,4,1.4],[74,233,11,4,.39],[132,226,11,4,1.17],
-  [145,230,13,4,1.14],[154,228,12,4,1.6],[121,229,10,3,.4],
+  [63,232,10,4,1.4],[74,233,11,4,.39],[113,232,7,4,.23],
+  [80,236,9,4,.21],[67,234,7,4,1.6],[111,232,6,3,.4],
   // The wider bay and the tongue of turf above the landing.
-  [37,261,11,4,1.12],[25,269,13,4,1.79],[76,256,12,4,1.36],
-  [89,268,12,4,.42],[112,248,10,3,1.18],[139,260,16,5,1.4],[154,265,13,4,1.19],
+  [37,261,11,4,1.12],[52,279,8,4,.24],[76,256,12,4,1.36],
+  [89,268,12,4,.42],[112,248,10,3,1.18],[101,275,9,4,1.4],[157,275,8,4,.42],
   // Last cut beyond the spring, clear of the Seehaus prospect.
-  [-24,228,10,3,.55],[-25,245,12,4,.28],[-69,236,12,4,1.13],
+  [-60,230,8,3,.55],[-80,235,9,4,.28],[-69,236,12,4,1.13],
   [-41,258,14,4,1.64],[-93,258,13,4,-.34],[-80,270,14,4,.31],
-  [-153,250,12,3.6,1.14],[-25,277,8,3,.4]
+  [-104,254,10,4,1.25],[-38,278,8,3,.4]
 ].map(([x,z,a,b,angle])=>({x,z,a,b,c:Math.cos(angle),s:Math.sin(angle)}));
 
 export function hayDepth(x,z) {

@@ -240,12 +240,12 @@ function* meadow() {
       if(!i || !j) return false;
       const dx=x-coords[i-1],dz=z-coords[j-1];
       const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
-      if(Math.abs(u)<145+r&&((v>109-r&&v<127+r)||(v>153-r&&v<175+r))&&
+      if(Math.abs(u)<145+r&&((v>99-r&&v<117+r)||(v>139-r&&v<161+r))&&
         (Math.abs(u)<18+r||Math.abs(Math.abs(u)-58)<5+r||Math.abs(Math.abs(u)-140)<5+r))return 3;
-      if(Math.abs(u)<145+r && ((v>=107-r&&v<=128+r)||(v>=151-r&&v<=177+r)||(v>201-r&&v<214+r)))return true;
+      if(Math.abs(u)<145+r && ((v>=97-r&&v<=118+r)||(v>=137-r&&v<=163+r)||(v>176-r&&v<186+r)))return true;
       // Closely sample the landing nosings without refining the whole lawn.
       if(Math.abs(Math.abs(u)-140)<4+r && v>86-r && v<232+r){
-        if(v<96+r||v>126-r&&v<133+r||v>171-r&&v<178+r||v>209-r&&v<216+r)return 3;
+        if(v<96+r||v>116-r&&v<123+r||v>157-r&&v<164+r||v>181-r&&v<206+r)return 3;
         return true;
       }
       if(Math.abs(Math.abs(u)-148)<13+r&&v>230-r&&v<259+r)return true;
@@ -287,7 +287,7 @@ function* meadow() {
       if((u>49 && u<87 && v>1 && v<35) || (u> -59 && u< -49 && v>18 && v<28) ||
          (v>53 && v<61 && (u>65 && u<74 || u>91 && u<104))) return 3;
       if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
-          (u> -431 && u< -272 || u> -98 && u<80)) && nearBed(u,v,r)) return 4;
+          (u> -431 && u< -272 || u> -114 && u<104)) && nearBed(u,v,r)) return 4;
       if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
       // Keep the narrow graded approach on the lower spur flush with the gravel.
       if(u>1350 && u<1950 && v> -310 && v<1060 && nearBed(u,v,r)) return 6;
@@ -457,7 +457,7 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
-  if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
+  if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<179 && Math.abs(x)<(z<122?73:68)+h*.23))return;
   if((x>0 && x<161 && z< -274 && z> -412 &&
       (x<61 || (z< -312 && z> -394))) || nearRide(x,z,2.6))return;
   // The inlet has hand-set trees. Reserve both doors and the veranda.
@@ -465,7 +465,7 @@ function tree(x,z,h,detail=false,colour,kind) {
   const clearance=Math.max(.5,h*.57);
   if(x>77-clearance && x<120+clearance && z< -17+clearance && z> -66-clearance)return;
   if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;
-  if(Math.abs(x)<145&&z>73&&z<=204)return;
+  if(Math.abs(x)<145&&z>73&&z<=179)return;
   // Overlapping woodland ellipses can put two full-grown trunks on
   // the same root plate. Thin only after the usual colour and crown
   // draws, leaving the next stand, named specimens and the drive intact.
@@ -487,7 +487,7 @@ function tree(x,z,h,detail=false,colour,kind) {
   const close=detail && ((x> -90 && x<110 && z> -81 && z<90) || (Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<12));
   if(detail) {
     const fork=y+Math.max(2.02,h*.307-.72),r=h*.32;
-    if((z===269 || z===304 || (z===297 && x<0)) && Math.abs(x)<21)
+    if((z===269 || z===304 || (z===297 && x<0)) && Math.abs(x)<54)
       perch('lake'+(z===297?304:z),x,x,fork,z,h,r,-Math.sign(x),0);
     if(x===-485) perch('gate',z+37.4,x,fork,z,h,r,0,-Math.sign(z+37.4));
     if(x===-814.7 || (x===-815 && z===-60))
@@ -627,9 +627,14 @@ function woodland() {
   // established clumps, independent of the avenue's number of trees.
   rng=randomStream(482322461);
   for(const sign of [-1,1]) {
-    for(let i=0;i<9;i++) plant(sign*(12+rng()*2),105+i*12,14+rng()*4,true);
+    // Preserve the stream advance of the retired axial lime rows.
+    for(let i=0;i<18;i++)rng();
     rng=randomStream(sign<0?217729905:3427738990);
-    for(let i=0;i<8;i++) plant(sign*(14+rng()*16),255+i*7,11+rng()*8,true);
+    // Keep trees outside the grass and all new carriage and foot routes.
+    for(let i=0;i<8;i++){
+      const x=sign*(37+rng()*15),z=255+i*7,h=11+rng()*8;
+      if(!occupied.has(key(x,z)) && !treeWithin(x,z,4))plant(x,z,h,true);
+    }
   }
   // Leave the principal sightlines, buildings and both open lawns clear.
   for(const [x,z,a,b,count] of [[-77,-42,16,31,26],[-136,-103,23,32,22],
@@ -649,12 +654,12 @@ function woodland() {
   // and the approach from the landing unobstructed.
   for(const [x,z] of [[-27,243],[-33,245],[-39,253],[-17,248],[-15,259],
       [-19,267],[-40,266],[124,185],[125,192],[99,197],[96,181]])
-    plant(x,z,10+rng()*7,true);
+    if(!occupied.has(key(x,z)))plant(x,z,10+rng()*7,true);
   surface(3);
-  for(let j=0;j<118;j++) {
+  for(let j=0;j<42;j++) {
     const a=rng()*4.9+2.3,r=4.5+rng()*5.4;
     const x=-27+r*Math.cos(a),z=255+r*Math.sin(a);
-    if(Math.abs(x+27)<2.5 && z>255) continue;
+    if(x> -28 || occupied.has(key(x,z)) || (Math.abs(x+27)<2.5 && z>255))continue;
     estateTree(x,terrain(x,z),z,1.14+rng()*1.06,.043,'hazel');
   }
   surface(0);

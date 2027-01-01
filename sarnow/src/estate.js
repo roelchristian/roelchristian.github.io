@@ -422,7 +422,7 @@ function estateLand(x,z) {
     const d=Math.min(arena,hall,link,Math.max(110-x,x-129,Math.abs(z+355)-4));
     h+=(22.96-h)*(1-fall(4,14,d));
   }
-  let finished=formalGrade(x,z,foothillBed(x,z,h));
+  let finished=formalGrade(x,z,gardenGrade(x,z,foothillBed(x,z,h)));
   // Keep the graded carriage camber across the new terrace shoulders.
   if(x< -110 && x> -358 && z> -200 && z<140)finished=parkGrade(x,z,finished,true);
   return x< -110 && x> -159 && z> -2 && z<30 ? glassWalkTerrain(x,z,finished) : finished;
@@ -486,7 +486,7 @@ function baseTerrain(x,z) {
     const ramp=Math.min(flight,depth*.087);
     const target=20.3-flight+(flight-ramp)*fall(11,32,side);
     const blend=1-fall(0,1,Math.max((side-49)/2,(z-147)/25));
-    return gardenGrade(x,z,land+(target-land)*blend);
+    return land+(target-land)*blend;
   }
   if(z>707 && z<733 && Math.abs(x+7)<13)
     return 3.5+(land-3.5)*fall(8.5,12,Math.max(Math.hypot(x+7,z-720),z-713));
@@ -497,7 +497,7 @@ function baseTerrain(x,z) {
     const w=(1-fall(3,11,Math.abs(d)))*(1-fall(2.5,7,Math.abs(z-734)));
     return land+w*(2.13+.025*d-.012*Math.abs(z-734)-land);
   }
-  return gardenGrade(x,z,land);
+  return land;
 }
 function seeBank(x,z,h) {
   const [u,v]=fromHill(x,z),a=Math.abs(u),grade=house.floor-.81;
@@ -975,7 +975,7 @@ export function canStand(x,z,mounted=false,previousFloor) {
   for(const [a,b,r,tub] of nearTrees(x,z)) if((tub!==true || gardenSummer!==false) && Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
   return true;
 }
-import {gardenPlaces,gardenAdditions,flowerView,westernViews} from './gardenPlaces.js';
+import {lakeLawnViews,gardenPlaces,gardenAdditions,flowerView,westernViews} from './gardenPlaces.js';
 export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
   const d=i===1?1.6:1.25;
   return {label:['Oak seat','Swiss shelter','Rock seat'][i],slug:['oak-seat','swiss-shelter','rock-seat'][i],
@@ -1124,7 +1124,7 @@ views.push(seePier,{label:'Covered walk',slug:'seehaus-walk',x:walkX,z:walkZ,
   yaw:Math.atan2(porchX-walkX,walkZ-porchZ),pitch:-.065,aliases:'Seehaus Erlenloggia arcade kryte przejście Laubengang'});
 
 // Append the new walks without renumbering earlier saved viewpoints.
-views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:152,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:98,z:-115,
+views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:138,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:98,z:-115,
   yaw:Math.PI,pitch:.06,aliases:'stores service yard kitchen courtyard officyna Wirtschaftshof'});
 
 views.push(
@@ -1179,3 +1179,4 @@ views.push(...westVisits,iceLandingView,
     aliases:'cold larder kitchen receiving room ice delivery spiżarnia Kühlkammer',promenade:iceCart});
 
 views.push(villageViews.find(v=>v.slug==='post-office'));
+views.push(...lakeLawnViews);

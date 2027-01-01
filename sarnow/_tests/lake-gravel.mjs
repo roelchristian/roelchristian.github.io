@@ -4,11 +4,11 @@ import {lakeAxis,lakeCrossing} from '../src/parkroads.js';
 
 // The gravel begins at the foot of the lower lawn, clear of the
 // reflecting pool and the cascade on the two terraces above it.
-assert.deepEqual(lakeAxis[0],[0,204]);
-assert(lakeAxis.includes(lakeCrossing));
+assert.deepEqual(lakeAxis[0],[0,318/1.1]);
+assert(!lakeAxis.includes(lakeCrossing));
 for(const [x,z] of lakeAxis){
   assert.equal(x,0);
-  assert(z>=204);
+  assert(z>=289);
   assert.equal(lakeHalfWidth(z),2.4);
 }
 for(let i=0;i<4;i++){

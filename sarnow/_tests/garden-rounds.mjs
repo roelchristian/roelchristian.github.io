@@ -23,7 +23,7 @@ test('Garden arrivals, shelter and walking stations',()=>{
   }
   for(const line of gardenRounds)for(const [x,z] of line)
     assert.ok(canStand(x,z),[x,z].join(','));
-  const level=x=>ground(x,99.5)+lift(x,99.5);
+  const level=x=>ground(x,96.75)+lift(x,96.75);
   assert.ok(Math.abs(level(-143)-level(-182)-6.318)<.02);
 });
 test('Carriage transfers retain the garden and landing connections',()=>{

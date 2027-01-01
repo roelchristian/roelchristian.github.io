@@ -1,4 +1,4 @@
-import {towerWalks,limeWalkZ as walk} from './towerWalkPlan.js';
+import {towerWalks,limeWalkZ as walk,lowerEndZ} from './towerWalkPlan.js';
 // The great lime walk runs south (+x) along the head of the terraces.
 // All dimensions refer to finished ground. This module has no dependency
 // on the estate or on a renderer: the plan is also used before first paint.
@@ -133,9 +133,9 @@ labyrinth();
 theatre();
 view('Great lime walk','Wielka aleja lipowa','Große Lindenallee',-150,walk,half,-.03,'lime avenue garden promenade');
 view('North fountain garden','Północny ogród fontann','Nördlicher Brunnengarten',-197,60.8,0,-.13,'bosquet fountain garden');
-view('North stair','Schody północne','Nordtreppe',-140,108,PI,-.24,'garden terrace');
+view('North stair','Schody północne','Nordtreppe',-140,98,PI,-.24,'garden terrace');
 view('Hornbeam labyrinth','Labirynt grabowy','Hainbuchenlabyrinth',labyrinthX,72.3,0,-.11,'maze bosquet');
-view('South stair','Schody południowe','Südtreppe',140,108,PI,-.24,'garden terrace');
+view('South stair','Schody południowe','Südtreppe',140,98,PI,-.24,'garden terrace');
 view('South fountain garden','Południowy ogród fontann','Südlicher Brunnengarten',197,60.8,0,-.13,'bosquet fountain garden');
 view('Green theatre','Zielony teatr','Heckentheater',theatreX,63.75,0,-.035,'hedge theatre theater bosquet');
 
@@ -170,7 +170,7 @@ for(const {x,z,angle} of bosquetBenches){
 }
 export function bosquetClear(x,z,r=0){
   const a=abs(x);
-  return !(a>=131-r&&a<=(z<222?154:166)+r&&z>=72-r&&z<=261+r || a<=145+r && z>=73-r && z<=204+r || a>=84-r && a<=332+r && z>=75-r && z<=110+r ||
+  return !(a>=131-r&&a<=(z<222?154:166)+r&&z>=72-r&&z<=261+r || a<=145+r && z>=73-r && z<=lowerEndZ+r || a>=84-r && a<=332+r && z>=75-r && z<=110+r ||
     a>=150-r && a<=333+r && z>=18-r && z<=78+r ||
     a>=87-r && a<=150+r && z>=110-r && z<=131+r);
 }

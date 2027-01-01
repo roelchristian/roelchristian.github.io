@@ -1,6 +1,8 @@
 import {westPier} from './westVisits.js';
 import {westWalks,westRide} from './westRoutes.js';
-import {terraceStep,terraceBlocked,flights as gardenFlights} from './terracePlan.js';
+import {limeWalkZ} from './towerWalkPlan.js';
+import {northLawnWalk,southLawnWalk} from './lakeLawn.js';
+import {terraceStep,terraceBlocked} from './terracePlan.js';
 import {courtGround,courtWell,courtStairPath,lakeWalk} from './courtPlan.js';
 import {esplanadeFloor,promenade,innerEdge} from './esplanadePlan.js';
 import {e2Plan,flight,galleryEnd} from './e2Plan.js';
@@ -326,7 +328,7 @@ const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
 const galleryAisle=[[palmCross[0],palm.z-39],palmCross,[palmCross[0],palm.z+39]];
-const onFoot=new Set([iceCart,...westWalks,...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const onFoot=new Set([northLawnWalk,southLawnWalk,iceCart,...westWalks,...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
 function buildRoads() {
@@ -351,7 +353,7 @@ function buildRoads() {
   walk([[-23,320],[-23,321],[-23,333.6],[-16.5,333.6],[-16.5,325]]);
   walk(promenade);
   for(const sign of [-1,1]) {
-    const cross=gardenFlights[0].top-5;
+    const cross=limeWalkZ;
     walk([[0,20],[sign*19.5,20],[sign*19.5,cross],[0,cross]]);
     // Approach each court along its vaulted gate, keeping the turn to
     // the roof stair clear of the wall at the far end of the passage.

@@ -22,7 +22,7 @@ test('The four gardens and two alleys share unobstructed through paths',()=>{
       }
     }
   }
-  assert.deepEqual(ends,[[-330,99.5],[330,99.5]]);
+  assert.deepEqual(ends,[[-330,96.75],[330,96.75]]);
   for(const {x,z,label} of bosquetViews){
     assert(!bosquetBlocked(x,z));
     assert.equal(bosquetNames[label].length,2);

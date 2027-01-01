@@ -1,3 +1,4 @@
+import {northLawnWalk,southLawnWalk} from './lakeLawn.js';
 import {westWalks,westRide} from './westRoutes.js';
 import {beechRise} from './parkWalks.js';
 // Use the same stops, coach and road solver as trips picked on the map.
@@ -31,6 +32,7 @@ export const outings=[
   ['arrival',['Arrival by carriage','Przyjazd powozem','Ankunft im Wagen'],['Inn','Main park gate','Court']],
   ['residence',['At the residence','W pałacu','Am Schloss'],['Terrace']],
   ['walk',['A walk in the park','Spacer po parku','Spaziergang im Park'],['Lime lawn','Marian grotto','Landing']],
+  ['lake-lawn-walk',['Around the Great Lake Lawn','Wokół Wielkiej Polany nad Jeziorem','Rund um die Große Seewiese'],['Great Lake Lawn','South lawn walk','Shore walk','Northern hollow','Great Lake Lawn']],
   ['morning-walk',['The Countess’s morning walk','Poranny spacer hrabiny','Morgenspaziergang der Gräfin'],['South terrace prospect','Countess’s peonies','Flower promenade','Rose garden','Reading arbour','Breakfast garden','Croquet lawn']],
   ['glasshouses',['The formal gardens','Ogrody ozdobne','Die Ziergärten'],['Parterre','Orange garden','Orangery','Garden saloon','Winter galleries','Palm house','Orchid house']],
   ['forcing-garden',['Under glass','Pod szkłem','Unter Glas'],['Orange garden','Tree nursery trials','Vinery · North','Pineapple house','Cut flowers','Warm house']],
@@ -153,6 +155,13 @@ export function journeyFor(id){
   }
   const row=outings.find(o=>o[0]===id);
   if(!row)return;
+  if(id==='lake-lawn-walk'){
+    // Follow the two planted margins, including their bends and the common
+    // gravel junction. Cut across only on the lower parterre's cross walk.
+    const head=[0,southLawnWalk[0][1]];
+    const path=[head,...southLawnWalk,...northLawnWalk.slice(0,-1).reverse(),head];
+    return guidedCircuit(path,row[2],false);
+  }
   if(id==='west-ride')return guidedCircuit(westRide,row[2],true);
   if(id==='west-ravine'){
     const [out,,spring,meadow,,,,steps]=westWalks;
@@ -194,7 +203,7 @@ export function journeyFor(id){
 const groups=[
   [['Near you','W pobliżu','In der Nähe']],
   [['Palace and gardens','Pałac i ogrody','Schloss und Gärten'],['residence','morning-walk','south-lawn','glasshouses','devotions','evening-gardens']],
-  [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','lake-return','inlet-walk','west-ravine','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
+  [['Lake and park','Jezioro i park','See und Park'],['walk','lake-lawn-walk','promenade','lake-return','inlet-walk','west-ravine','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
   [['Northern parks','Park północny','Nordpark'],northernWalks.map(([id])=>id)],
   [['On horseback','Konno','Zu Pferd'],[...rides.map(([id])=>id),'west-ride']],
   [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','north-drive','west-drive','grand-drive','guest-drive']],

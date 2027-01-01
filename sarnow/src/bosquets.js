@@ -271,7 +271,7 @@ function outerTerrace({s,terrace:h,bend}){
 export function buildTowerWalks(g){
   const rng=randomStream(1784);
   for(const walk of towerWalks){
-    for(const f of walk.flights)towerStair(f);
+    for(const f of walk.stone)towerStair(f);
     outerTerrace(walk);
     for(const [x,z] of walk.outerTrees)lime(g,{x,z,h:8.4,r:2.45},rng);
   }

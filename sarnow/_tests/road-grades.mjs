@@ -1,3 +1,4 @@
+import {entryZ,lowerZ} from '../src/towerWalkPlan.js';
 import assert from 'node:assert/strict';
 import {buildPark} from '../src/park.js';
 import {ground,terrain,canStand} from '../src/estate.js';
@@ -13,10 +14,10 @@ buildPark();
 // Tree and fixture collisions are registered only when the park is built.
 // Sample three lines across the gravel between the stair cheeks and both arbours.
 for(const side of [-1,1]){
-  for(let z=73.5;z<232;z+=.25)for(const d of [-1.8,0,1.8])
+  for(let z=entryZ;z<232;z+=.25)for(const d of [-1.8,0,1.8])
     assert(canStand(140*side+d,z),'Tower walk blocked at '+[140*side+d,z]);
   for(let x=84;x<=140;x+=.25)
-    assert(canStand(side*x,189),'Arbour link blocked at '+[side*x,189]);
+    assert(canStand(side*x,lowerZ),'Arbour link blocked at '+[side*x,lowerZ]);
 }
 const cart=approachRoads[4][0];
 assert.deepEqual(cart[0],highRoad.at(-2));

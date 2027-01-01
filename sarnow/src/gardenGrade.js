@@ -19,7 +19,7 @@ export function gradePromenade(line,from,to,reach=12){
     return {x,z,s:run};
   });
   // Ease the head and foot, maintaining a gentle middle gradient.
-  const end=Math.min(5,run*.1);
+  const end=Math.min(2,run*.04);
   for(const p of points){
     const a=Math.min(p.s,run-p.s);
     const t=(a<end?a*a/(2*end):a-end/2)/(run-end);
@@ -58,93 +58,62 @@ function walks(x,z,h){
   return mix(h,target,weight);
 }
 
-function north(x,z,h){
-  // Merge the gallery apron and the narrow cross path into one bank.
-  const verge=96+(x+88.5)*.203;
-  const t=clamp((x+88.5)/39.5);
-  const link=bank(Math.abs(z-verge),1.1,7)*bank(Math.abs(x+68.75),19.75,24);
-  h=mix(h,25.96+.16*t,link);
-  return mix(h,20.58,bank(Math.hypot(x+78,z-130),2.45,8));
+// Finished spot levels. The road and the two promenades share the
+// crossing levels, so grading one bank never breaks the other.
+import {northLawnWalk,southLawnWalk,northernCross,southernCross} from './lakeLawn.js';
+import {inlandArc,hallSweep,southDrive,millLink,lakeCircuit,lakePromenade} from './parkroads.js';
+function fit(line,stations,radius){
+  let prev;
+  for(const [x,z,h] of stations){
+    const i=line.findIndex(([u,v])=>Math.abs(x-u)<.001&&Math.abs(z-v)<.001);
+    if(i<0)throw Error('Missing lake lawn station '+x+','+z);
+    if(prev&&i<=prev.i)throw Error("Reversed survey section");
+    if(prev)gradePromenade(line.slice(prev.i+(line[prev.i][1]===177?2:0),i+1),prev.h,h,radius);
+    prev={i,h};
+  }
 }
+fit(northLawnWalk,[[-58,177,15.5],[...northernCross,11.95], [0,318/1.1,3.61]],12);
+fit(southLawnWalk,[[58,177,15.5],[...southernCross,13.35],[0,318/1.1,3.61]],14);
+fit(inlandArc,[[117,315,11.25],[110,278,13.65],[...southernCross,13.35],[0,222,13.65],
+  [...northernCross,11.95],[-91,225,11.38],[-124,264,7.56],[-147,275,6.12]],11);
+gradePromenade(millLink,11.86,11.38,8);
+fit(lakeCircuit.slice(lakeCircuit.findLastIndex(([x,z])=>Math.hypot(x-110,z-251)<.001)),[[110,251,13.534],[94,237,12.54]],7);
+fit(lakePromenade,[[0,318/1.1,3.61],[-58.1818181818,290,5.50],[-108.18181818,273.636363636,7.6],[-158.18181818,295.45454545,3.45]],6);
+fit(hallSweep,[[-91,225,11.38],[-85,275,7.83],[-124,264,7.56]],8);
+fit(southDrive,[[181,236,20.58],[155,265,17.67],[110,278,13.65]],9);
 
-// Keep the camber at the carriage crossing and
-// the level standing ground above the landing. Two gently eased slopes
-// replace the breaks in the old bank at 160 and 225 metres.
+// Continuous Hermite profile. The steeper pitch belongs to the grass.
+// Flatten the worn strip across the road and the shore junction.
+const profile=[[179,15.5,0],[202,15.1,-.037],[218,13.85,-.08],
+ [222,13.65,-.025],[226,13.42,-.095],[240,11.15,-.18],
+ [255,8.35,-.19],[270,5.45,-.176],[286,3.61,0],[290,3.61,0],
+ [312,1.53,-.095]];
 function axis(z){
-  // Join the two profiles across the drive as well as at its centre.
-  // The turf beyond the oblique wheel tracks shares this tangent.
-  if(z>=212.5 && z<=217.5)return 13.81-.052*(z-212.5);
-  const upper=z<215;
-  const a=upper?.067:.044,b=upper?.045:0;
-  const length=upper?67.5:68.5,start=upper?22.96:13.55;
-  const d=upper?z-145:z-217.5,end=6;
-  const g=((upper?9.15:9.94)-end*(a+b)/2)/(length-end);
-  // Integrate a constant grade with rounded changes over the first and
-  // last six metres. This keeps the middle of each lawn below 16%.
-  const t=Math.min(end,d),r=Math.max(0,d+end-length);
-  return start-g*d+(g-a)*t*(1-t/(2*end))+(g-b)*r*r/(2*end);
+  for(let i=1;i<profile.length;i++){
+    const [b,y,v]=profile[i];
+    if(z>b)continue;
+    const [a,x,u]=profile[i-1],d=b-a,t=(z-a)/d;
+    return mix(x,y,ease(t))+d*t*(1-t)*(u*(1-t)-v*t);
+  }
+  return 1.53-.095*(z-312);
 }
-
 export function gardenGrade(x,z,base){
   const a=Math.abs(x);
-  if(z<89 || z>312.5 || a>123 || (z>230 && a>39) || (z<129 && x> -43))return base;
+  if(z<=179||z>=330||a>=193)return base;
   const rise=lift(x,z);
   let h=base+rise;
-  if(x< -43 && z<174){
-    // Keep the glasshouse foundation and the graded esplanade level
-    // through their last cross walk, then ease into the gallery apron.
-    const apron=ease((z-93)/3);
-    if(apron)h=mix(h,north(x,z,h),apron);
+  const side=ease((a-30)/106), low=ease((z-255)/40);
+  const reach=158-65*low-82*ease((z-290)/21);
+  const w=bank(a,Math.max(4,reach-38),reach)*ease((313-z)/2);
+  if(w){
+    const y=axis(z);
+    const ledge=x<0?7.7:19.6;
+    const crown=mix(y,ledge,side*ease((z-179)/(x<0?29:20))*(1-low));
+    h=mix(h,crown,w);
   }
-  if(a>25 && a<123 && z>96 && z<230){
-    const apron=x<0 ? ease((z-96)/4)*ease((a-42)/7) : 0;
-    const edge=x>0?ease((110-x)/7)*ease((z-149)/4+Math.max(0,58-x)*.1):1;
-    const start=x<0?Math.max(apron,ease((z-140)/5)):ease((z-142)/5);
-    // Blend into the original graded drive before the pair of side
-    // walks meet it. Keep the drive elevation through the junctions.
-    const road=x<0 ? 202.5-.10*(x+39) : 217.9-.013*(x-34);
-    const shoulder=ease((road-z-2.1)/6);
-    const w=start*edge*ease((a-25)/7)*ease((123-a)/6)*shoulder;
-    if(w>0)h=mix(h,walks(x,z,h),w);
-  }
-  if(z>135 && z<154 && a>35){
-    // Draw the transition farther up the parterre approach, keeping the
-    // level seat and the short lower lip of each bay in their old places.
-    const d=z-144.5,u=Math.abs(a-45);
-    const chord=Math.sqrt(Math.max(0,3.82*3.82-u*u));
-    const w=d<0 ? bank(u,3.82,5.15)*ease((z-135)/(9.5-chord))
-                : bank(Math.hypot(u,d),3.82,5.15);
-    h=mix(h,22.99,w);
-  }
-  if(z>145 && z<288 && a<39){
-    // The wheel tracks lie obliquely across the allée. Spare their
-    // transverse fall and feather the lawn into their existing verges.
-    const road=214.53+x*(x<0?.312:.145);
-    // Narrow the axial grading above the lake, leaving the southern
-    // walk and the return bend on their own surveyed road beds.
-    const width=33-26*ease((z-216)/45);
-    const w=bank(a,4,width)*ease((z-145)/5)*ease((288-z)/2)*
-      ease((Math.abs(z-road)-2.3)/2.7);
-    h=mix(h,axis(Math.min(286,z)),w);
-  }
-  // Carry the existing lawn into the hollow inside the long southern
-  // turn. The old survey crest left between the graded walks stood
-  // seven metres above the avenue, hiding the drive from the seat.
-  // Feather the low grassy shoulder into the uphill turn and its return.
-  if(x>5 && x<49 && z>176 && z<216){
-    const uphill=174+.19*x+.0015*x*x;
-    const downhill=218-.93*Math.max(0,x-36);
-    const weight=ease((x-5)/10)*ease((49-x)/7)*
-      ease((z-uphill-2)/7)*ease((downhill-z-2)/6);
-    const crown=Math.max(0,1-((x-26)/21)**2-((z-198)/17)**2);
-    // The drive dips at its southern crossing. Draw that fall up
-    // through the grass to avoid a shelf immediately above the wheels.
-    const dip=.99*ease((x-4)/19)*ease((41-x)/12)*ease((z-203)/13);
-    h=mix(h,axis(z)+1.05*crown*crown-dip,weight);
-  }
-  if(z>290 && z<312.5 && a<13){
-    const w=bank(a,4.6,11)*ease((z-290)/1.5);
-    h=mix(h,3.61-.098*(z-290)+.076*ease((z-310)/2),w*ease((312.5-z)/.5));
-  }
+  if(a<14&&z>289)h=mix(h,axis(z),bank(a,4,13)*ease((z-289)/2)*ease(313-z));
+  h=walks(x,z,h);
+  // Keep the centre of the mowing line true to the section outside the wheel tracks.
+  if(a<24&&z<300)h=mix(h,axis(z),bank(a,0,24-22*ease((z-255)/30))*ease((300-z)/10)*ease((Math.abs(z-222)-1.9)/3));
   return h-rise;
 }

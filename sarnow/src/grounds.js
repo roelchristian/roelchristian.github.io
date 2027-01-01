@@ -166,7 +166,7 @@ const gardenWalkEnd=paths.length;
 paths.push(...northPaths);
 // Restore the footpath across the north lawn to the old mill walk.
 export const limeWalk=walk(3,[[-140,flowerApronZ],[-149,flowerApronZ],seeJoin]);
-export const beechWalk=walk(3,[[-140,189],[-155,186],lowerWalk[0]]);
+export const beechWalk=walk(3,[[-140,169.5],[-155,175],lowerWalk[0]]);
 walk(2.25,[northGardenHalt,[-289,110],[-300,107],[-301,103],[-301,limeWalkZ]],true);
 
 // The wing steps and garden seats are reached from the lake terrace.
@@ -174,7 +174,8 @@ walk(2.25,[[0,13.86],[0,18.4],[0,20.55]].map(p=>toHill(...p)));
 walk(2.1,[[0,13.86],[17,13.86],[25.5,12.8],[28,12.6]].map(p=>toHill(...p)));
 export const privateWalks=new Set([...galleryPaving,...northPaths].map(([line])=>line));
 for(const [line] of paths.slice(gardenWalkStart,gardenWalkEnd))privateWalks.add(line);
-export const gardenLink=walk(3,[[-58,202],[-58,208],grottoWalk[0]]);
+export const gardenLink=grottoWalk;
+paths.push([gardenLink,2.4]);
 import {lodgingLot,farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 // The staff lane follows the outside of the south wing. The gallery service door remains at x=92.
 const staffLane=70;
@@ -183,7 +184,7 @@ export const gravelCourts=[
   [146,-255,48,68],[97,-255,14,84],[118,-355,13,54],...farmCourts,...outCourts
 ];
 import {breakfastLoop} from './playLawn.js';
-import {southDrive,southFork} from './parkroads.js';
+import {southDrive,southWalk} from './parkroads.js';
 // Use actual carriage nodes so the last few metres can be walked from the step.
 function haltAt(x,z) {
   const gap=([a,b])=>(a-x)**2+(b-z)**2;
@@ -209,7 +210,7 @@ walk(1.8,[[115,23],[120,23],[124,23],[126.7,26],[123,26]]);
 walk(1.85,[[149,limeWalkZ],[154,69],[154,36],[152,26],[146,12],[125,8],[125,-8]],true);
 walk(1.65,[[149,26],[152,26],[155,26]]);
 walk(3,[[140,flowerApronZ],[149,flowerApronZ],[165,124]]);
-walk(3,[[140,189],[151,183],chapelHalt]);
+walk(3,[[140,169.5],[151,171],chapelHalt]);
 walk(1.55,breakfastLoop);
 import {bosquetPaths} from './bosquetsPlan.js';
 import {terracePaths} from './terracePlan.js';
@@ -293,7 +294,8 @@ export const courtFootways=[...courtPromenades,...courtWalks.map((line,i)=>
   walk(1.85,[courtPromenades[1][0],[18.5,-305],[27,-309],returnSweep[0]],true)];
 for(const line of courtFootways) privateWalks.add(line);
 
-export const lowerCrossWalk=walk(2.35,[[58,202],[58,208],southFork],true);
+export const lowerCrossWalk=southWalk;
+paths.push([lowerCrossWalk,2.35]);
 for(const line of [lowerCrossWalk,limeWalk,beechWalk,gardenLink]){
   privateWalks.add(line);
   throughWalks.add(line);

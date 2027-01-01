@@ -38,14 +38,15 @@ function crossing(u,v,dx,dz,run=10) {
 
 // C–D–E–C on Plate XXVII, from the fork above the landing.
 const plot=([x,z])=>[953-z*1.1,565+x*1.1];
-const fork=[670,579], landing=[635,565], beach=[635,532], north=[652,446];
+import {northLawnWalk,southLawnWalk,northernCross,southernCross} from './lakeLawn.js';
+const fork=plot([94,237]), landing=[635,565], beach=[635,532], north=[652,446];
 export const landingJunction=site(landing);
 // Centre stations shared by the circuit, pull-ins and footpaths.
 const dam=plot([-435,303]),inletBridge=plot([531,595]);
 const outlet=crossing(...dam,-1,0,17);
 const deer=[489,872], ice=[592,708], west=[613,355];
 export const lakeCircuit=path(2.45,[
-  fork,[643,572],landing,beach,[634,501],north,[649,425],[628,391],west,
+  fork,landing,beach,[634,501],north,[649,425],[628,391],west,
   // Cross the new embankment straight, then round its northern shoulder.
   ...[[-261,307],[-299,301],[-341,307],[-376,312],[-396,306],[-406,303]].map(plot),
   ...outlet,...[[-465,303],[-476,312],[-480,332],[-469,357],
@@ -65,10 +66,14 @@ export const lakeCircuit=path(2.45,[
   ...[[552,572],[559,550],[554,524],[540,500],[523,476],[502,462],
     [474,456],[445,450],[410,429],[378,431],[347,449],[319,435],
     [302,423],[288,422]].map(plot),
-  deer,[514,841],[530,801],[541,763],[561,731],ice,[665,686],
-  [682,665],[688,634],[682,602],fork
+  deer,[514,841],[530,801],[541,763],[561,731],ice,plot([117,315]),plot([110,292]),plot([110,278]),
+  plot([110,251]),fork
 ],true,false);
 
+// The last bend above the jetty is common to the circuit and south walk.
+lakeCircuit.splice(0,lakeCircuit.findIndex(([,z],i)=>i>0&&Math.abs(z-landingJunction[1])<.001)+1,
+  ...southLawnWalk.slice(southLawnWalk.findIndex(([x])=>x===94)));
+lakeCircuit[lakeCircuit.length-1]=lakeCircuit[0];
 // Keep the enclosed shore below the lime lawn and the landings for walkers.
 // Elsewhere the promenade and drive share a single formation, including
 // the three surveyed crossings. Register each strip only once for the map,
@@ -85,8 +90,8 @@ parkRoads.push([lakePromenade,2.45]);
 // end stations retain the incoming tangent on the common gravel.
 const northJoin=plot([-162,281]),southJoin=plot([110,278]);
 export const inlandArc=path(3.8,[
-  ice,plot([117,315]),plot([110,292]),southJoin,...[[110,251],[97,223],[70,219],[36,218],[2,217],
-    [-42,216],[-68,217],[-91,225],[-107,245],[-124,264],[-147,275]].map(plot),
+  ice,plot([117,315]),plot([110,292]),southJoin,...[[110,251],[98,228],southernCross,[60,222],[30,222],[2,222],
+    [-42,222],[-68,222],northernCross,[-91,225],[-107,245],[-124,264],[-147,275]].map(plot),
   northJoin,plot([-173,295]),plot([-183,305]),west
 ],true,false);
 // Keep the exact chord of the drive while sharing a survey station with
@@ -96,7 +101,11 @@ const [sx,sz]=inlandArc[crossingIndex-1],[nx,nz]=inlandArc[crossingIndex];
 export const lakeCrossing=[0,sz+(nz-sz)*sx/(sx-nx)];
 inlandArc.splice(crossingIndex,0,lakeCrossing);
 export const lakeHalt=inlandArc.find(([x])=>x< -13);
-export const southCrossing=inlandArc.find(([x])=>Math.abs(x-36)<.01);
+export const southCrossing=southernCross;
+for(const crossing of [northernCross,southernCross]){
+  const i=inlandArc.findIndex(([x])=>Math.abs(x-crossing[0])<.001);
+  inlandArc[i]=crossing;
+}
 export const pleasureCircuit=[...lakeCircuit.slice(a,b),...inlandArc];
 parkRoads.push([pleasureCircuit,3.8]);
 
@@ -195,16 +204,12 @@ for(const centre of [dam,[153,441],inletBridge]) {
 
 // From the existing Plate XVIII paths to the landing, grotto and lake house.
 const turn=[705,473], grove=plot([-185,192]), bend=[683,312];
-// Meet both stair branches at the foot of the last terrace. The
-// southern return takes the longer diagonal between drive and shore.
-export const southFork=[84,204];
-export const southWalk=path(2.1,[plot(southFork),plot([68,208]),plot([49,210]),
-  plot(southCrossing),plot([32,226]),plot([39,234]),plot([34,241]),plot([18,248]),fork]);
-export const lakeAxis=[[0,204],lakeCrossing,landingJunction,[0,303],[0,312]];
-export const grottoWalk=path(2,[plot([-42,216]),plot([-57,219]),plot([-68,222]),turn,
-  [688,477],[671,485],[647,504],[634,501]]);
-path(2.15,[north,[677,444],[691,453],turn]);
-path(1.65,[[647,504],[650,529],[657,535.3],[668.1,535.3]],false);
+// Gravel returns only on the approach to the landing.
+export const southFork=southLawnWalk[0],southWalk=southLawnWalk;
+export const lakeAxis=[landingJunction,[0,303],[0,312]];
+export const grottoWalk=northLawnWalk;
+path(2.15,[north,[677,444],[691,453],turn,plot(northernCross)]);
+path(1.65,[plot([-45,257]),plot([-31,260]),plot([-27,264.15]),plot([-30,289.1])]);
 const groveWalk=path(1.95,[[604,364],west,[656,320],bend,[719,317],[756,336]]);
 path(1.8,[landing,[633,565],[609.8,565]],false);
 path(1.85,[beach,[631,541]],false);
@@ -237,7 +242,7 @@ export function cartBed(x,z,h){
   const fade=Math.max(0,(delta-2)/6,(z-110)/5,(-10-z)/8);
   return h+(target-h)*(1-fade*fade*(3-2*fade));
 }
-const iceWalk=path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
+const iceWalk=path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,plot([117.1,138])]);
 const deerLink=path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
 
 // Lower park and mill walks.
@@ -315,7 +320,7 @@ export const southLane=path(4.2,[farm,...[[203,-174],[222,-171],[239,-178],[253,
 
 
 // Short gravel spurs at both open ends of the summer-house.
-const summerWalk=path(1.65,[[789.24,693.85],plot([140,152]),plot([155,181]),plot([155,211]),[706,678],[682,665]]);
+const summerWalk=path(1.65,[plot([117.1,138]),plot([140,138]),plot([155,167]),plot([155,211]),[706,678],plot([110,251])]);
 
 // Keep links across water and between walks at intermediate map scales.
 export const throughWalks=new Set([southWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,landingWalk,seeBankWalk,exedraWalk,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceCart,iceWalk,deerLink,summerWalk]);
@@ -443,11 +448,11 @@ promenade(1.5,[-21,703],[-11,695],[5,690],[18,694],closest(woodlandPromenades[1]
 promenade(1.65,closest(woodReturn,127,765),[107,778],[87,797],[94,806],[121,804],[151,808],closest(highWalk,161,830));
 // Follow the north bank to an alighting point below the grotto. The
 // wheel tracks return to the through road short of the tower steps.
-export const hallSweep=path(3.9,[[-91,225],[-91,241],[-78,256],[-63,270],[-62,278],
-  [-71,282],[-93,274],[-113,269],[-124,264]].map(plot));
+export const hallSweep=path(3.9,[[-91,225],[-94,241],[-85,255],[-81,268],[-85,275],
+  [-96,276],[-113,269],[-124,264]].map(plot));
 pleasureRoads.add(hallSweep);
-export const hallHalt=closest(hallSweep,-62,278);
-promenade(1.95,hallHalt,closest(grottoWalk,-55,278),closest(lakePromenade,-58,290));
+export const hallHalt=closest(hallSweep,-85,275);
+promenade(1.95,hallHalt,closest(grottoWalk,-75,273),closest(lakePromenade,-74,285));
 
 import {makeNorthTrails} from './northTrails.js';
 export const {northernTrails,northRounds}=makeNorthTrails({lowerWalk,leatWalk,millRoad});

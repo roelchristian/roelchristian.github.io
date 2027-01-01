@@ -93,7 +93,26 @@ export const brookGaps=[[-155,-102,682.12,-.04,6],[-155,-110,709+16/43,-8/43,6]]
 // view from the wooded shoulder. Allow for mature lateral branches, not
 // only the centre of a trunk. Keep the first few metres behind each seat
 // clear of stools too. The view to the island belongs to the Seehaus.
+// On the brow, mown grass fills the whole distance between the two
+// returning walks. Keep the spring at the north edge of the lower lawn.
+export function lawnEdge(z){
+  if(z<222)return 54-(z-179)*.11;
+  if(z<256)return 49.27-(z-222)*.53;
+  if(z<290)return 31.25-(z-256)*.26;
+  return Math.max(12,22.41-(z-290)*.37);
+}
+export function lawnOpening(x,z){
+  if(z<179 || z>340 || x< -184 || x>184)return false;
+  if(Math.abs(x)<lawnEdge(z)+4)return true;
+  // North-east back to the stag, north-west towards the boat inlet
+  // and out to Heracles, from the two seats on the high southern spur.
+  if(z<=240 && Math.abs(x-140*(z-54)/182)<15)return true;
+  if(z>=230 && (Math.abs(x-140+(z-236)*175/84)<20 ||
+    Math.abs(x-140+(z-236)*140/254)<12))return true;
+  return false;
+}
 export function parkOpening(x,z){
+  if(lawnOpening(x,z))return true;
   if(z>630 && z<2010 && x> -515 && x<555 &&
      (westTrack(x,z,2.4)||westLandClear(x,z,2.4)||westYard(x,z,3)))return true;
   if(z>310 && z<455 && x>130 &&

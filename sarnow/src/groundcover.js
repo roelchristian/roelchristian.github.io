@@ -3,7 +3,7 @@ import {benchBays} from './parkSeats.js';
 import {pondMargin} from './ponds.js';
 import {parkAmenityBlocked} from './parkAmenities.js';
 import {grassPaths} from './parkWalks.js';
-import {parkOpening} from './parkPlanting.js';
+import {lawnEdge,parkOpening} from './parkPlanting.js';
 import {parkRoads} from './parkroads.js';
 import {sward,flowers,bush} from './botany.js';
 // Hay meadows on plate II and the ragged waterline of XVII. Everything
@@ -36,8 +36,10 @@ const pockets=benchBays.map(p=>{
 });
 export function sweptGarden(x,z){
   // Keep the two flares and the gravel approaches free of hay and stubble.
-  if(z>=185 && z<=259 && Math.abs(x)>=135 && Math.abs(x)<=(z<229?145:162))return true;
-  if(z<100 || z>316 || x< -90 || x>80)return false;
+  if(z>90 && z<180 && Math.abs(x)<144)return true;
+  if(z>=179 && z<=317 && Math.abs(x)<lawnEdge(z))return true;
+  if(z>=180 && z<=259 && Math.abs(x)>=135 && Math.abs(x)<=(z<229?145:162))return true;
+  if(z<100 || z>316 || x< -130 || x>110)return false;
   if(z>301 && (x/5.26)**2+((z-308)/4.35)**2<1)return true;
   if(z>311 && Math.abs(x)<3.6)return true;
   for(const [l,r,t,b] of pockets)
@@ -294,12 +296,12 @@ export function buildGroundcover(ground) {
   }
   // A few low drifts beyond each cut verge. Break them across the
   // carriage crossing and keep the standing ground by the jetty bare.
-  for(const side of [-1,1]) for(let z=149;z<286;z+=3.4+rand()*5.1) {
+  for(const side of [-1,1]) for(let z=185;z<286;z+=3.4+rand()*5.1) {
     const kind=Math.floor(rand()*3),drift=rand(),edge=.38+rand()*2.35;
     for(let i=0;i<7;i++) {
       const v=z+rand()*4.2;
-      const x=side*(cutEdge(v)+edge+rand()**2*1.42);
-      if(onPath(x,v) || Math.abs(v-214.53-x*.24)<4 || v>284)continue;
+      const x=side*(lawnEdge(v)+edge+rand()**2*1.42);
+      if(onPath(x,v) || Math.abs(v-222)<4 || v>284)continue;
       const y=ground(x,v);
       sward(x,y,v,.13+.16*rand());
       if(drift<.34 && i%3===0) flowers(x,y,v,.6+.24*rand(),kind);

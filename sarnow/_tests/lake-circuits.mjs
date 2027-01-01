@@ -23,7 +23,8 @@ for(const [id,min] of [['promenade',2900],['lake-ride',4800],['lake-return',1800
   assert(!result.bearing&&result.metres>min,id);
   if(trip.mode==='coach')continue;
   if(id==='lake-return')assert.equal(result.parts[0].via,'board');
-  assert.deepEqual(result.paths.at(-1).at(-1),[start.x,start.z]);
+  const [endX,endZ]=result.paths.at(-1).at(-1);
+  assert(Math.hypot(endX-start.x,endZ-start.z)<1e-8,id+" closes at its starting point");
   for(const part of result.parts){
     if(part.via==='board')continue;
     assert.equal(part.via,null);

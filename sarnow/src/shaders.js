@@ -1300,7 +1300,7 @@ void main(){
     path=max(path,hill);
     path=mix(path,texture(walks,local/216.+.5).r,1.-smoothstep(96.,107.,max(abs(local.x),abs(local.y))));
     float walk=(1.-smoothstep(2.2,2.6,abs(pos.x)+.18*grit))
-               *step(204.,pos.z)*step(pos.z,314.);
+               *step(289.09,pos.z)*step(pos.z,314.);
     path=max(path,walk);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
     float wear=wearAt(pos.xz+vec2(grit,-grit)*.093);
@@ -1473,9 +1473,9 @@ void main(){
         float sand=(1.-smoothstep(.08,1.7,pos.y-waterline))*smoothstep(80.,132.,pos.z);
         base=mix(base,vec3(.60,.53,.355),sand);
       }
-      // Continuous gravel route from the parterre, straight to the pier.
+      // Only the shore apron continues as gravel to the pier.
       float path=abs(pos.x)-2.4-.115*blade;
-      float walk=(1.-smoothstep(-.18,.27,path))*step(104.,pos.z)*step(pos.z,314.);
+      float walk=(1.-smoothstep(-.18,.27,path))*step(289.09,pos.z)*step(pos.z,314.);
       vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
       vec2 valley=pos.xz/4800.+.5;
@@ -1830,8 +1830,8 @@ void main(){
     base=mix(vec3(.36,.42,.419),vec3(.79,.859,.87),snow)+.07*tex;
   }else if(type==20. && abs(pos.x)>150.){
     base+=.045*(noise(pos.xz*7.+clock*.7)-.5);
-  }else if(type==20. && abs(abs(pos.x)-${sideX}.)<3. && min(abs(pos.z-${stagZ}.),min(abs(pos.z-${flowerZ}.),abs(pos.z-${lowerZ}.)))<3.){
-    float centreZ=pos.z<96.?${stagZ}.:(pos.z<154.?${flowerZ}.:${lowerZ}.);
+  }else if(type==20. && abs(abs(pos.x)-${sideX}.)<3. && min(abs(pos.z-${stagZ}.),min(abs(pos.z-${flowerZ}.),abs(pos.z-${lowerZ.toFixed(1)})))<3.){
+    float centreZ=pos.z<96.?${stagZ}.:(pos.z<149.?${flowerZ}.:${lowerZ.toFixed(1)});
     float r=length(vec2(abs(pos.x)-${sideX}.,pos.z-centreZ));
     base+=.035*noise(pos.xz*9.+clock*.7)+.055*sin(r*21.-clock*6.)/(1.+r);
   }else if(type==20.){ // Parterre basin and tazza

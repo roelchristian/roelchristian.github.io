@@ -1,3 +1,4 @@
+import {lawnOpening} from './parkPlanting.js';
 import {bosquetClear} from './bosquetsPlan.js';
 import {gardenSurface} from './gardenYear.js';
 // Small plantations and exposed stone around the lake walks. Leave the
@@ -21,7 +22,7 @@ const groups=[
   [166,97,10,5,6,'hornbeam'],[185,104,7,12,8,'beech'],[179,124,9,6,5,'oak'],
   [157,123,6,5,4,'hornbeam'],[98,193,7,6,4,'lime'],[124,179,7,9,6,'beech'],
   [131,203,11,8,6,'cherry'],[96,208,6,9,4,'hornbeam'],
-  [-32,243,8,5,5,'hornbeam'],[-17,252,4,10,4,'fir'],[-37,261,5,9,4,'hornbeam'],
+  [-79,237,8,5,4,'hornbeam'],[-86,249,4,10,3,'fir'],[-41,261,5,9,4,'hornbeam'],
   [-43,299,7,8,5,'alder'],[-21,293,4,9,3,'willow'],[17,305,8,8,5,'lime'],
   [22,317,7,6,3,'alder'],[-83,465,10,9,8,'hornbeam'],[-77,446,5,8,5,'lime'],
   [-119,421,9,7,6,'alder'],[-71,480,6,6,4,'beech']
@@ -204,7 +205,7 @@ export function buildShoreGardens(){
   for(const [x,z,rx,rz,count,kind] of groups){
     for(let i=0,n=0;i<9*count && n<count;i++){
       const t=rand()*TAU,r=Math.sqrt(rand()),a=x+cos(t)*rx*r,b=z+sin(t)*rz*r;
-      if(!free(a,b,2.4)||!canStand(a,b,true)||nearby.some(([u,v])=>(u-a)**2+(v-b)**2<17))continue;
+      if(lawnOpening(a,b)||!free(a,b,2.4)||!canStand(a,b,true)||nearby.some(([u,v])=>(u-a)**2+(v-b)**2<17))continue;
       if(b<390 && Math.abs(a+39+.052*b)<9)continue;
       if(a>65 && b>158 && (Math.abs(a-111)<8 || b<189 && Math.abs(a-b*111/189)<8))continue;
       const h=(kind==='willow'?9:13)+rand()*6-r*3,w=h*.023;
@@ -221,7 +222,7 @@ export function buildShoreGardens(){
     [-83,457,5,9,2.1],[-118,422,8,3,2.2],[-79,474,7,4,1.6]]){
     for(let i=0;i<20;i++){
       const t=rand()*TAU,r=Math.sqrt(rand()),a=x+cos(t)*rx*r,b=z+sin(t)*rz*r;
-      if(!free(a,b,1.1))continue;
+      if(!free(a,b,1.1) || (lawnOpening(a,b) && hypot(a+27,b-255)>11))continue;
       const y=terrain(a,b),height=h*(1.18-.36*r)*(.54+.6*rand());
       bush(a,y,b,height);
       treeWind(i%3?'hazel':'elder',y,height,()=>{
