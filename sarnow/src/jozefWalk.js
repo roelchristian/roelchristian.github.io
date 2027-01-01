@@ -32,7 +32,7 @@ function clear(p,x,z) {
 
 export function walkingCamera() {
   let last,phase=0,amount=0,heading,reach,pace=0,turn=0,clock=0,carry=0;
-  return (c,dt,enabled,still)=>{
+  return (c,dt,enabled,still,winterCoat=false)=>{
     if(!enabled || c.mounted || c.boat || c.carriage || c.stair || c.scope) {
       last=null;
       return c;
@@ -97,7 +97,7 @@ export function walkingCamera() {
     const aboard=z<-12952&&trainFloor(x,z)!==null;
     const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(aboard?1.94:indoor||c.courtRise?2.06:5.8));
     return {...c,x:x-s*reach,z:z+b*reach,y:height,pitch:Math.atan2(focus-height,reach),
-      walker:{x,z,floor,onGround,heading,phase,amount,carry,pace,turn,still,time:still?0:moving||carry?clock:Math.floor(clock*18)/18}};
+      walker:{winterCoat,x,z,floor,onGround,heading,phase,amount,carry,pace,turn,still,time:still?0:moving||carry?clock:Math.floor(clock*18)/18}};
   };
 }
 
@@ -302,7 +302,40 @@ function coat(detail) {
     sweep(edge,p(.009,1.029,.125),p(.072,1.03,.118),p(.138,1.03,.071),.0035,.002,rear,9);
   }
 }
-function skirt(sign,detail) {
+const broadcloth=0x303439;
+// A double-breasted paletot. The half-belt curves round the small
+// of the back, above the two independently moving vent panels.
+function greatcoat(detail) {
+  const n=detail?36:16;
+  tailored(broadcloth,[[.982,.187,.141],[1.029,.18,.138],[1.08,.17,.131],
+    [1.14,.171,.132],[1.24,.19,.144],[1.33,.218,.151],[1.395,.236,.144],
+    [1.432,.228,.125],[1.46,.192,.11],[1.498,.113,.089]],n,bodyCut);
+  cut(0x742e32,[[1.45,.096,.106,-.022],[1.508,.094,.101,-.023],[1.54,.081,.091,-.018]],n);
+  cut(0x392d28,[[1.433,.155,.14],[1.45,.174,.146],[1.477,.16,.14],
+    [1.523,.123,.118],[1.533,.11,.106]],n);
+  sweep(0x191c20,[0,1.44,.13],[0,1.32,.179],[0,1.075,.135],.004,.003,rear);
+  for(const s of [-1,1]){
+    const P=(x,y,z)=>[s*x,y,z];
+    tri(P(.016,1.32,-.157),P(.152,1.443,-.106),P(.083,1.508,-.114),0x493931);
+    sweep(0x665044,P(.083,1.508,-.115),P(.052,1.42,-.151),P(.016,1.32,-.158),.007,.004,front);
+    for(const [y,z] of [[1.055,.13],[1.147,.128],[1.238,.14],[1.33,.148]]){
+      stud(0x171515,s*.052,y,-z,.012);
+      if(detail) stud(0x897661,s*.052,y+.003,-z-.006,.004);
+    }
+    let prev;
+    for(let i=0;i<=8;i++){
+      const a=i*.133,x=.178*Math.sin(a),z=.142*Math.cos(a);
+      const row=[P(x,1.053,z),P(x,1.101,z)];
+      if(prev) quad(prev[0],row[0],row[1],prev[1],0x42454a);
+      prev=row;
+    }
+    stud(0x191818,s*.102,1.077,.119,.013);
+    stud(0x897661,s*.102,1.081,.125,.004);
+  }
+}
+
+function skirt(sign,detail,winter) {
+  const cloth=winter?broadcloth:wool;
   // Half of a flared skirt. The front is cut back over the thighs.
   let prev;
   const panels=detail?36:16;
@@ -312,12 +345,12 @@ function skirt(sign,detail) {
       const a=Math.PI*i/panels;
       const pleat=(.006*Math.cos(8*a+.3)+.004*Math.sin(13*a+1.9*t))*t
         +.013*bell(a-.39-.07*t,.095)-.007*bell(a-.25-.07*t,.073);
-      const x=sign*((.176+t*.032+pleat)*Math.sin(a)+.004*t*t);
-      const y=1.029-t*(.212+.116*Math.cos(a)+.004*Math.sin(6*a+.4)-.008*bell(a,.12));
-      const z=(.135+.037*t+pleat)*Math.cos(a)+.027*t*t-.044*t*t*Math.max(0,-Math.cos(a));
+      const x=sign*(((winter?.184+t*.063:.176+t*.032)+pleat)*Math.sin(a)+.004*t*t);
+      const y=1.029-t*((winter?.481:.212)+(winter?.041:.116)*Math.cos(a)+.004*Math.sin(6*a+.4)-.008*bell(a,.12));
+      const z=((winter?.142+.085*t:.135+.037*t)+pleat)*Math.cos(a)+.027*t*t-.044*t*t*Math.max(0,-Math.cos(a));
       row.push([x,y,z]);
       if(prev && i) {
-        const shade=t>=.985||i===1?fold:tint(wool,1+pleat*5-.08*bell(t-.08,.08));
+        const shade=t>=.985||i===1?(winter?0x1f2125:fold):tint(cloth,1+pleat*5-.08*bell(t-.08,.08));
         const q=[prev[i-1],row[i-1],row[i],prev[i]];
         if(sign<0) q.reverse();
         quad(...q,shade);
@@ -593,10 +626,15 @@ function coiffure(detail) {
       .011+.003*Math.sin(i*2),.005,[t,-.18,1]);
   }
 }
-function shapes(detail) {
+function shapes(detail,winter=false) {
+  const cloth=winter?broadcloth:wool;
+  const fit=winter?(...args)=>{
+    const [depth,light]=sleeve(...args);
+    return [depth+.006,light];
+  }:sleeve;
   const n=detail?20:12;
   return [
-    ()=>coat(detail),()=>head(detail),
+    ()=>winter?greatcoat(detail):coat(detail),()=>head(detail),
     // Rounded ends overlap inside the trouser folds even at full flexion.
     ()=>tailored(trousers,[[-.437,.065,.073],[-.405,.066,.074],[-.385,.067,.076,-.002],
       [-.363,.066,.074],[-.31,.072,.079],[-.23,.079,.088,-.009],[-.105,.085,.099],[-.043,.083,.093],[0,.075,.076],[.036,.052,.054],[.054,.022,.024]],n,
@@ -606,14 +644,19 @@ function shapes(detail) {
       [-.259,.062,.073,.008],[-.156,.072,.082,.013],[-.102,.066,.074,.005],[-.087,.066,.073],
       [-.069,.064,.074],[-.055,.064,.073],[-.039,.065,.073],[-.023,.066,.074],[0,.065,.073]],n,trouser),
     ()=>boot(detail),
-    ()=>tailored(wool,[[-.3,.052,.06],[-.284,.053,.061],[-.27,.054,.063],[-.255,.052,.061],
+    ()=>tailored(cloth,[[-.3,.052,.06],[-.284,.053,.061],[-.27,.054,.063],[-.255,.052,.061],
       [-.241,.052,.06],[-.223,.053,.061],[-.195,.055,.064],[-.143,.061,.072],
       [-.102,.067,.077],[-.061,.071,.079],[-.016,.073,.081],[.014,.069,.076],
-      [.034,.061,.068],[.049,.048,.053],[.056,.027,.031]],n,sleeve),
+      [.034,.061,.068],[.049,.048,.053],[.056,.027,.031]],n,fit),
     ()=>{
-      tailored(wool,[[-.255,.043,.047],[-.201,.046,.052],[-.145,.05,.058],[-.095,.054,.061],
+      tailored(cloth,[[-.255,.043,.047],[-.201,.046,.052],[-.145,.05,.058],[-.095,.054,.061],
         [-.071,.055,.062],[-.056,.056,.063],[-.043,.055,.062],[-.027,.053,.06],
-        [-.016,.054,.061],[0,.052,.06]],n,(y,a,x,b)=>sleeve(y-.3,a,x,b));
+        [-.016,.054,.061],[0,.052,.06]],n,(y,a,x,b)=>fit(y-.3,a,x,b));
+      if(winter){
+        cut(0x24262a,[[-.271,.05,.055],[-.261,.053,.057],[-.205,.056,.061],[-.201,.053,.059]],n);
+        stud(0x181719,0,-.225,.059,.009);
+        return;
+      }
       for(let j=0;j<3;j++) stud(0x1b232b,0,-.23+.018*j,.051+j*.001,.006);
       cut(edge,[[-.255,.044,.048],[-.251,.045,.049],[-.247,.045,.05]]);
       if(detail) {
@@ -649,7 +692,7 @@ function shapes(detail) {
         for(let i=0;i<16;i++) tri([0,0,0],pt((i+1)*Math.PI/8),pt(i*Math.PI/8),0x090705);
       }
     },
-    ()=>skirt(-1,detail),()=>skirt(1,detail),hand
+    ()=>skirt(-1,detail,winter),()=>skirt(1,detail,winter),hand
   ];
 }
 
@@ -780,15 +823,18 @@ export function walkingPose({phase,amount,carry=amount,pace=1.35,turn=0,still,ti
 export function jozefModel(upload,draw) {
   // Separate lazy buffers keep Basic inexpensive. A change of quality
   // reuses the contact discs and hands, and never rebuilds an existing mesh.
-  const tiers=[false,true].map(fine=>({builders:shapes(fine),parts:[]}));
+  const tiers=[false,true].map(fine=>({builders:shapes(fine),parts:[],winter:shapes(fine,true),coatParts:[]}));
   const m=new Float32Array(16);
   return (person,detail,set,shadow)=>{
-    const {builders,parts}=tiers[detail?1:0];
+    const tier=tiers[detail?1:0],{builders,parts}=tier;
     const {x,z,floor,heading,phase,turn=0,still}=person;
     const c=Math.cos(heading),s=Math.sin(heading);
     // Rotate in the joint's own frame, then bank and turn. Pivots are
     // measured from the same joint centres as the limb sections.
     function put(index,u,v,w,a=0,yaw=0,pivot=0,bank=0) {
+      const dressed=person.winterCoat && (index===0 || index===5 || index===6 || index===9 || index===10);
+      const parts=dressed?tier.coatParts:tier.parts;
+      const builders=dressed?tier.winter:tier.builders;
       if(!parts[index]) {
         parts[index]=localMesh(builders[index],index!==7?soften:null);
         upload(parts[index]);
@@ -849,7 +895,7 @@ export function jozefModel(upload,draw) {
     put(1,sway+neck*bx,rise+neck*(by-1),neck*bz,
       .24*lean+.013*motion*Math.sin(phase*2-.8)+breath*3-.065*Math.abs(glance),
       turn*.57+.10*twist+glance,waist+neck,roll*.22+.014*rest*Math.sin(.96*time));
-    if(detail) put(7,sway,rise,0,lean,twist,waist,roll);
+    if(detail && !person.winterCoat) put(7,sway,rise,0,lean,twist,waist,roll);
     for(const {side,hipX,hipZ,drop,deltaX,thigh,shin,bank,f} of legs) {
       const swingPhase=phase-.34+.043*side+.057*Math.sin(time*1.93);
       const beat=side*(.94*Math.cos(swingPhase)+.06*Math.cos(3*swingPhase-.42));

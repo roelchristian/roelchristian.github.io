@@ -1341,7 +1341,7 @@ async function openTour(recovery,webgl,progress,recover) {
         if(scale!==renderScale) resize(scale);
       }
       const lookAhead=anticipate(camera,dt,still || survey || scope.active || !!drag || settings.thirdPerson || !!held);
-      const frame=followJozef(lookAhead?{...view,yaw:view.yaw+lookAhead}:view,dt*(rate||1),settings.thirdPerson && !software && !survey && !scope.active,still);
+      const frame=followJozef(lookAhead?{...view,yaw:view.yaw+lookAhead}:view,dt*(rate||1),settings.thirdPerson && !software && !survey && !scope.active,still,settings.winterCoat);
       ready=render(frame,still?0:now*.001,still,minutes,clock.running,clock.weather);
     } catch(error) {
       if(!(error instanceof GraphicsError) && !webgl?.isContextLost()) throw error;

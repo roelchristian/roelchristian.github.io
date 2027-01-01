@@ -87,6 +87,7 @@ export function createSettings(onChange,onReset) {
           </div>
         </div>
         ${toggle('thirdPerson','Follow Józef on foot','Third-person view · P')}
+        ${toggle('winterCoat','Józef’s winter coat','Visible in third-person view')}
         ${toggle('hints','Walking and riding hints')}
         ${toggle('followRoads','Follow roads on horseback','Hold forward to follow the road. Steer to leave it.')}
         ${toggle('birdCalls','Bird calls','Hear nearby birds in the park and on the lake.')}
