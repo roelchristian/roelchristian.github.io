@@ -46,91 +46,120 @@ export function buildLanding() {
     quad([s*1.70,1.463,312],[s*1.98,1.78,308],[s*2.45,1.03,308],[s*2.35,.59,312],0xb8a788);
   }
   surface(0);
-  // Coursed stone abutment buried into the bank, then longitudinal stringers.
-  for(let i=0;i<7;i++) box(-1.5+i*.5,.41,312.06,.495,.982,.49,tint(0xb6a48c,.85+.22*rnd()));
-  surface(24);
-  for(const x of [-1.35,-.45,.45,1.35]) {
-    rod([x,1.31,312],[x,.72,318],.15,pitch,.15,4);
-    box(x,.537,329,.206,.302,22,pitch);
-  }
-  surface(23);
-  for(const z of [340.25,341.55,342.85]) box(0,.54,z,13.76,.30,.20,pitch);
-  // The planks of the crosshead turn through a right angle. Draw narrow
-  // end-grain and paired iron fasteners by the stringers.
-  function board(x,z,length,width,crosshead) {
-    const p=(a,b,h=0)=>{
-      const u=crosshead?x+b:x+a,v=crosshead?z+a:z+b;
-      return [u,landingHeight(Math.min(v,343.099))+h,v];
-    };
-    const w=width/2-.0045,l=length/2+.009*(rnd()-.5);
-    const bottom=[p(-l,-w,-.103),p(l,-w,-.103),p(l,w,-.103),p(-l,w,-.103)];
-    const top=[p(-l,-w),p(l,-w),p(l,w),p(-l,w)];
-    const wood=tint(0xad8966,.855+.23*rnd());
-    surface(crosshead?24:23);
-    quad(...top,wood);quad(...bottom,oak);
-    for(let i=0;i<4;i++) quad(bottom[i],bottom[(i+1)%4],top[(i+1)%4],top[i],tint(wood,i%2?.72:.52));
-    surface(0);
-    for(const s of sides) {
-      const a=s*(length/2-.31),b=.027*(rnd()-.5);
-      quad(p(a-.014,b,.002),p(a,b+.014,.002),p(a+.014,b,.002),p(a,b-.014,.002),iron);
-      if(rnd()<.42) tri(p(s*l,b-.007,.001),p(s*l,b+.005,.001),p(a-s*rnd()*.38,b+.009,.001),oak);
+  // A filled masonry causeway, carried down into the lake bed. The head
+  // overlaps the stem beneath its coping. The last 72 cm are the water stair.
+  const stone=(c=0xc9bda5)=>tint(c,.94+.105*rnd());
+  const level=z=>landingHeight(Math.min(z,343));
+  const slab=(a,b,l,r,top,depth,colour)=>{
+    const face=h=>[[l,top(a)-h,a],[r,top(a)-h,a],[r,top(b)-h,b],[l,top(b)-h,b]];
+    const upper=face(0),lower=face(depth);
+    quad(...upper,colour);
+    for(let i=0;i<4;i++) {
+      const j=(i+1)%4;
+      quad(lower[i],lower[j],upper[j],upper[i],tint(colour,.87));
     }
-  }
-  for(let i=0;i<112;i++) board(0,312+(i+.5)*.25,3.46,.25,false);
-  for(let i=0;i<56;i++) board(-6.9+(i+.5)*13.8/56,341.55,3.1,13.8/56,true);
-  function pile(x,z,h) {
-    surface(25);
-    ring(x,-3.25,z,.163,3.42,.154,tar,9);
-    ring(x,.17,z,.153,h-.17,.139,tint(pitch,.9+.21*rnd()),9);
-    surface(0);
-    ring(x,h-.115,z,.148,.056,.148,iron,9);
-    ring(x,h,z,.155,.035,.157,0x77776a,9);
-    ring(x,h+.035,z,.157,.055,.026,0x969687,9);
-  }
-  for(const side of sides) {
-    const x=side*1.59;
-    surface(24);
-    rod([x,1.57,312],[x,.98,318],.075,oak,.075,4);
-    box(x,.94,329,.115,.092,22,oak);
-    const bays=[312.55,317.05,321.55,326.05,330.55,335.05,339.55];
-    for(const [j,z] of bays.entries()) {
-      const h=landingHeight(z)+.79;
-      pile(x,z,h);
-      surface(23);
-      box(0,landingHeight(z)-.59,z,3.46,.2,.19,pitch);
-      surface(0);
-      if(j) {
-        const start=bays[j-1];
-        line([x,landingHeight(start)+.62,start],[x,h-.17,z],.195,.021);
+  };
+  surface(16);
+  const mortar=0x867e70;
+  box(0,-3.35,326.1,3.26,4.03,28.2,mortar);
+  box(0,-3.35,341.55,13.6,4.03,2.9,mortar);
+  slab(312,318,-1.63,1.63,z=>level(z)-.18,.84,mortar);
+  // Three exposed courses with broken joints and a darker water line.
+  // Use just the exposed faces over the backing, including in Software 3D.
+  function wall(x,z,dx,dz,count) {
+    const p=(t,y)=>[x+dx*t,y,z+dz*t];
+    for(let row=0;row<3;row++) {
+      const y=.68-.29*row;
+      for(let i=0;i<count+row%2;i++) {
+        const t=(i-.5*(row%2))/count;
+        const a=Math.max(0,t)+.006/count,b=Math.min(1,t+1/count)-.006/count;
+        quad(p(a,y-.283),p(b,y-.283),p(b,y),p(a,y),stone([0xbfb298,0xb3a990,0x827f70][row]));
       }
-      for(let k=0;k<2;k++) ring(x,h-.19-.042*k,z,.151,.035,.151,hemp,9);
-    }
-    for(const f of [3.68,6.56]) for(const z of [340.26,342.84]) {
-      const u=side*f;
-      pile(u,z,1.54);
-      if(z>342) for(let k=0;k<3;k++) ring(u,1.18+.04*k,z,.155,.035,.155,hemp,9);
-      surface(24);
-      box(u,.37,341.55,.21,.18,3.1,pitch);
-      surface(0);
-    }
-    // Braces at the waterline and fenders below the planked head.
-    for(const z of [326.05,330.55,335.05,339.55])
-      rod([x,.035,z],[x,.65,z-1.3],.089,oak,.089,4);
-    for(const x of [side*1.31,side*2.52])
-      box(x,.035,343.12,.14,.87,.127,pitch);
-    for(const z of [343.28,343.64]) {
-      const y=landingHeight(z);
-      if(side===1) box(0,y-.112,z,2,.112,.352,0x987551);
-      box(side*.91,.085,z,.113,y-.19,.35,pitch);
     }
   }
+  for(const s of sides) {
+    wall(s*1.638,318,0,22.1,22);
+    wall(s*1.63,340.092,s*5.17,0,5);
+    wall(s*6.808,340.1,0,2.9,3);
+  }
+  wall(-6.8,343.008,13.6,0,13);
+  // Projecting coping. Bed the flags in mortar so that even at low
+  // resolution there is no glimpse of water through a paving joint.
+  for(const [a,b,w] of [[312,318,1.73],[318,340,1.73],[340,343.1,6.9]]) {
+    slab(a,b,-w,w,z=>level(z)-.014,.25,0x968c78);
+    const rows=w>2?4:Math.round((b-a)/.75),width=w>2?1.15:.92;
+    const edge=w>2?w:1.38;
+    for(let i=0;i<rows;i++) {
+      const lo=a+(b-a)*i/rows,hi=a+(b-a)*(i+1)/rows;
+      for(let x=-edge-(i%2)*width/2;x<edge-.01;x+=width) {
+        const l=Math.max(-edge,x),r=Math.min(edge,x+width);
+        slab(lo+.006,hi-.006,l+.006,r-.006,level,.036,stone(0xd4c9b2));
+      }
+    }
+    if(w<2) for(const s of sides) {
+      const x=s*1.555;
+      slab(a,b,x-.175,x+.175,z=>level(z)+.085,.105,0xbeb195);
+      for(let z=a;z<b;z++)
+        slab(z+.005,z+.995,x-.175,x+.175,t=>level(t)+.11,.04,stone(0xdfd1b5));
+    }
+  }
+  // Paired limestone piers and slim wrought-iron rails leave the view
+  // through to the water. The rail changes pitch at the foot of the ramp.
+  for(const s of sides) {
+    const x=s*1.55;
+    const bays=[312.25,318,323.4,328.8,334.2,339.6];
+    for(const [i,z] of bays.entries()) {
+      const y=level(z);
+      surface(16);
+      box(x,y+.05,z,.39,.19,.43,stone());
+      box(x,y+.24,z,.31,.56,.35,stone(0xd7c9ad));
+      box(x,y+.8,z,.35,.055,.39,0xab9c82);
+      box(x,y+.855,z,.42,.085,.46,stone(0xe2d5ba));
+      if(!i) continue;
+      const start=bays[i-1];
+      surface(0);
+      for(const h of [.32,.76])
+        rod([x,level(start)+h,start],[x,y+h,z],h>.5?.031:.018,iron);
+      for(let k=1;k<6;k++) {
+        const v=start+(z-start)*k/6;
+        box(x,level(v)+.1,v,.035,.66,.035,iron);
+      }
+    }
+    // The front pair take the skiff's existing bow and stern lines.
+    for(const u of [s*3.68,s*6.56]) for(const z of [340.26,342.84]) {
+      surface(16);
+      box(u,.94,z,.44,.1,.44,stone());
+      surface(0);
+      ring(u,1.04,z,.18,.065,.17,iron,10);
+      ring(u,1.105,z,.125,.27,.115,iron,10);
+      ring(u,1.375,z,.17,.075,.155,iron,10);
+      if(z>342 && Math.abs(u)<4) for(let k=0;k<3;k++)
+        ring(u,1.17+k*.042,z,.139,.039,.139,hemp,10);
+    }
+    // Sacrificial oak rubbing pieces protect the hull against the stone.
+    for(const u of [s*1.31,s*2.52,s*4.68,s*6.56]) {
+      surface(25);
+      box(u,-.42,343.095,.17,1.27,.17,oak);
+      surface(0);
+      for(const h of [.22,.71]) box(u,h,343.18,.055,.055,.018,iron);
+    }
+  }
+  surface(16);
+  for(const z of [343.1,343.46]) {
+    const y=landingHeight(z);
+    box(0,-3.35,z+.14,1.94,y+3.19,.39,0x9a907a);
+    box(0,y-.16,z+.18,2,.16,.36,stone(0xdbcdb1));
+  }
+  surface(0);
   // Iron ladder on the southern end, projecting outboard of the walk.
   for(const x of [5.28,5.81]) {
     rod([x,-.56,343.35],[x,1.34,343.35],.031,iron);
     rod([x,1.34,343.35],[x,1.34,342.99],.031,iron);
     rod([x,1.34,342.99],[x,.9,342.99],.031,iron);
   }
+  surface(23);
   for(let i=-2;i<=3;i++) box(5.545,.23*i,343.35,.56,.048,.14,oak);
+  surface(0);
 }
 
 // Each boat is lofted from the keel to the sheer. The narrow flat stern takes
