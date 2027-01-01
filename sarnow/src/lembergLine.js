@@ -108,3 +108,26 @@ export function railWalk(x,z){
   if(Math.abs((x-dniester.x)*dniester.dx+(z-dniester.z)*dniester.dz)<78 && p.d>1.82)return false;
   return !railwayStops.some(s=>Math.abs(s.x-x)<40&&Math.abs(s.z-z)<40&&stationBlocked(s,x,z));
 }
+
+// Schematic village extents in metres. Modern locality fixes locate the
+// nuclei only. SGKP, Bolechowce and Gaje, informs the relative spread.
+// The 1885 Zawadów halt belongs on the line at Rajłów, not in Zawadów.
+export const stryjPlaces=[
+  ['Nowa Wieś',49.34472,23.59639,340,65,.12],
+  ['Bolechowce',49.33074,23.59949,650,120,1.31],
+  ['Gaje Niżne',49.34732,23.67657,930,145,.58],
+  ['Gaje Wyżne',49.3118,23.654,660,110,1.88],
+  ['Rajłów',49.29033,23.75773,480,120,1.05],
+  ['Zawadów',49.25342,23.76497,710,140,-.36],
+  ['Nieżuchów',49.27111,23.78917,590,105,.33],
+  ['Stryj',49.257,23.854,730,440,.13]
+].map(([name,a,b,length,width,angle])=>({
+  name,x:4020+(lat-a)*111225,z:-12962.5-(b-lon)*111536*Math.cos((a+lat)*rad/2),
+  length,width,angle
+}));
+// Indicative wood lots on the divide. No cadastral boundaries implied.
+export const stryjWoods=[
+  [8450,-17100,610,440],[7170,-20100,480,850],[10800,-20700,690,1050],
+  [8900,-23500,440,720],[11800,-24500,940,590],[8200,-26500,540,820],
+  [13400,-27500,640,540],[9400,-31200,370,620]
+];
