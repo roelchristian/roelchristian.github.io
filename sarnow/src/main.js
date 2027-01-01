@@ -353,7 +353,7 @@ function go(i) {
   camera.water='';
   if(room) {
     const {x,z,yaw,pitch,palaceRise,label}=v;
-    Object.assign(camera,{x,z,yaw,pitch,palaceRise,label,inPalace:true,gallery:label==='Library gallery'});
+    Object.assign(camera,{x,z,yaw,pitch,palaceRise,label,inPalace:true,gallery:false});
   } else Object.assign(camera,v);
   updateDoor(true);
   camera.y=v.courtRise?palaceFloor+.055+v.courtRise+eyeHeight(false):room?palaceFloor+v.palaceRise+eyeHeight(false):v.y ?? (railHeight(camera)??ground(v.x,v.z))+eyeHeight(camera.mounted);

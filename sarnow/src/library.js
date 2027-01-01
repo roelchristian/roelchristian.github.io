@@ -1039,7 +1039,8 @@ export function buildLongRoom(relocate) {
   ladder(ladderSite);
   tiledStove(stoveSite);
   founders();
-  elevationPrint(-5.6,-47.87);
+  // Hang the elevation above the new oak door head.
+  relocate(([x,y,z])=>[x,y+.19,z],()=>elevationPrint(-5.25,-47.87));
   chandelier(.044,-5.25,-34.4);
   const group=([de,ds],draw)=>relocate(([x,y,z])=>[x+ds,y,z-de],draw);
   group(readingOffset,()=>{

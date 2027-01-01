@@ -1,3 +1,4 @@
+import {palaceDestinations} from './mapRooms.js';
 import {westHeight,westStep,chalet} from './westHousePlan.js';
 import {westPier} from './westVisits.js';
 import {seePier} from './seeWalk.js';
@@ -215,7 +216,7 @@ export function resumePosition(saved) {
   const {label,riding,survey,inPalace,skiff}=saved;
   if(![x,z,yaw,pitch].every(Number.isFinite) || !insideBoundary(x,z) ||
      pitch<(survey?-Math.PI/2:-1.48) || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
-  const view=views.find(v=>v.label===label);
+  const view=views.find(v=>v.label===label) || (inPalace && palaceDestinations.find(v=>v.label===label));
   const parish=[latin,greek,funeral,vault].find(p=>p.label===saved.parish) || null;
   if(!view || (saved.parish && !parish) || (survey && !view.y)) return;
   const service=saved.service??null;
@@ -237,7 +238,8 @@ export function resumePosition(saved) {
     Object.assign(b,{home:false,aboard:skiff.aboard,x:skiff.x,z:skiff.z,yaw:skiff.yaw,stroke:skiff.stroke});
   }
   if([survey,inSee,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inSee||inPalace||parish))) return;
-  const gallery=saved.gallery===true, loft=saved.loft===true;
+  // Earlier map arrivals in the library incorrectly saved the observatory flag.
+  const gallery=saved.gallery===true && !inPalace, loft=saved.loft===true;
   const belfry=saved.belfry===true;
   if(belfry && parish!==latin) return;
   if(loft && parish!==family) return;

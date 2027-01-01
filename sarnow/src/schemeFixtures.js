@@ -85,8 +85,8 @@ function readingRooms({place,detail,rug,lamp},name) {
       readingChair(-8.52,-55.5,'E',wine);
       place(-6.42,-55.09,'W',.6,.61,'chair',green);
       place(-10.16,-58.635,'S',3.76,.55,bookcase,0x63402a);
-      for(const e of [-6.75,-3.82])place(e,-58.635,'S',2.83,.55,bookcase,0x63402a);
-      place(-1.31,-58.61,'S',1.68,.57,J.commode);
+      for(const [e,w] of [[-6.75,2.83],[-4.69,1.16]])place(e,-58.635,'S',w,.55,bookcase,0x63402a);
+      place(-1.18,-58.61,'S',1.58,.57,J.commode);
       lampTable(-11.18,-52.62,'N');
       readingChair(-11.18,-53.71,'S',green);
       place(-5.68,-52.37,'N',3.48,.56,bookcase,0x63402a);
@@ -177,6 +177,14 @@ function upperReadingRooms({place,detail,rug},name) {
       detail(-2.035,s-.34,'E',f=>J.bound(f,0,0,.8,.224,.319,.052,wine));
     }
     rug(-.91,-34.4,1.17,21.72,wine);
+    // The shallow returns overlook the well. Keep the cross-aisles and
+    // the turn to Theology clear of tables and cupboard doors.
+    for(const s of [-46.9,-21.9]) {
+      rug(-4.42,s,6.15,1.19,wine);
+      place(-9.23,s,'S',1.32,.62,J.table);
+      detail(-9.23,s,'S',s< -30?ledger:J.reading);
+      place(-10.36,s,'E',.6,.61,'chair',green);
+    }
     return true;
   }
   if(name==='Theology') {
@@ -191,8 +199,11 @@ function upperReadingRooms({place,detail,rug},name) {
   // In Law the two north lights leave a pier between the windows.
   if(law)press(-8.5,-65.685,'S',2.53);
   else for(const e of [-10.18,-6.27])press(e,-58.685,'S',3.78);
-  press(-2.06,s-3.185,'S',3.66);
-  for(const e of [-10.18,-6.27,-2.36])press(e,s+3.185,'N',3.78);
+  // Leave a common line of sight through History and Law.
+  if(law)press(-2.06,s-3.185,'S',3.66);
+  else press(-1.11,s-3.185,'S',1.75);
+  for(const e of [-10.18,-6.27])press(e,s+3.185,'N',3.78);
+  press(-1.11,s+3.185,'N',1.75);
   rug(-7.5,s,4.86,3.7,law?wine:green);
   place(-7.05,s,'E',1.86,.84,writingDesk,green);
   detail(-7.05,s,'E',law?ledger:correspondence);
@@ -528,6 +539,13 @@ export function furnish(rooms,level) {
     }
   }
   if(level===0)furniture.push(...residenceHallFurniture);
+  if(level===1 || level===2) {
+    // North vestibule between the reading rooms and the loggia.
+    rug(-3.95,-50,1.48,3.62,0x754035);
+    place(-8.8,-50,'E',2.12,.78,'sofa',0x385147);
+    place(-8.8,-48.56,'E',.62,.62,J.table);
+    kit.detail(-8.8,-48.56,'E',J.oilLamp);
+  }
   if(level===1) {
     for(const [a,b,c,d] of dining.furniture)furniture.push([a+21.69,b+18.325,c+21.69,d+18.325]);
     for(const [a,b,c,d] of upperHallFurniture)furniture.push([a+18.55,b,c+18.55,d]);

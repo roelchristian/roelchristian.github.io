@@ -42,7 +42,7 @@ const headings={
   'Porcelain cabinet':2.82,'Breakfast room':0,'Family dining room':0,'Reading room':0,'Tapestry room':0,
   'Józef’s reading room':2.16,'Józef’s anteroom':0,
   'Józef’s bedroom':-.32,'Józef’s private saloon':Math.PI,'Józef’s study and books':-1.4,
-  'Map room':-2.96,'Family archive':Math.PI,'Library':-1.5,'Library gallery':1.29,
+  'Map room':-2.96,'Family archive':Math.PI,'Library':-1.5,'Library gallery':-Math.PI/2,
   'House chapel':0,'Sacristy':0,'State staircase':Math.PI,'North back stair':Math.PI,'South back stair':Math.PI,'Private stair':Math.PI
 };
 export const palaceDestinations=[];
@@ -56,7 +56,7 @@ for(const [index,entries] of [cellarPlan.rooms,ground,[...levels[1].labels,...e2
     const palaceRise=[cellarHeight(x),0,storey,atticRise][index];
     const aliases=[words(label),words(floor),index===3?'mansard attic poddasze mansarda Dachgeschoss Mansarde':'',terms[label],number,'room '+number,'pokój '+number,'Zimmer '+number].join(' ');
     palaceDestinations.push({x,z:-11-e,label,aliases,number,section,floor,level:index-1,inPalace:true,palaceRise,
-      yaw:headings[label]??(index===3?(e<0?Math.PI:0):(e>0?Math.PI:0)),pitch:label==='Library gallery'?-.71:-.15});
+      yaw:headings[label]??(index===3?(e<0?Math.PI:0):(e>0?Math.PI:0)),pitch:label==='Library gallery'?-.08:-.15});
   }
 }
 
@@ -112,5 +112,5 @@ Object.assign(residenceViews,{
   'main-passage':[2.93,0,1.57,0,storey],'library':[-6.1,-24.38,-1.46,.03,storey],
   'jozef':[-6.02,55.63,-2.78,-.13,storey],'jozef-bedroom':[-10.68,63.48,-.34,-.15,storey],
   'jozef-lake':[-10.88,64.25,Math.PI,-.055,storey],'jozef-lake-south':[-10.89,57.25,Math.PI,-.055,storey],
-  'library-gallery':[-1.25,-34.5,Math.PI,-.54,atticRise]
+  'library-gallery':[-1,-34.4,-Math.PI/2,-.08,atticRise]
 });
