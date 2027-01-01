@@ -1,4 +1,5 @@
 import {gardenCap,gardenWalk} from './terracePlan.js';
+import {register} from './exteriorDetail.js';
 import {box,quad,tri,ring,surface,tint} from './mesh.js';
 import {palaceFloor as Y,westTop,thresholds} from './palaceThresholds.js';
 import {palette as C} from './palacePalette.js';
@@ -41,7 +42,7 @@ function bayTree(x){
 
 // The joints follow the surveyed edges, including the two splayed walks.
 // Keep material 14 for snow. The shader recognises the deck by elevation.
-function flag(points,col){
+function flag(points,col,inlay){
   const edge=tint(col,.72);
   const inset=points.map(([x,y,z],i)=>{
     const toward=j=>{
@@ -51,7 +52,15 @@ function flag(points,col){
     const [a,b]=toward(1),[c,d]=toward(3);
     return [x+a+c,y,z+b+d];
   });
-  quad(...inset,col);
+  if(inlay){
+    // Split the border slab itself around a lozenge of contrasting stone.
+    const mid=inset.map(([x,y,z],i)=>{
+      const [u,,v]=inset[(i+1)%4];
+      return [(x+u)/2,y,(z+v)/2];
+    });
+    for(let i=0;i<4;i++)tri(mid[(i+3)%4],inset[i],mid[i],col);
+    quad(...mid,inlay);
+  }else quad(...inset,col);
   const rim=points.map(([x,y,z])=>[x,y-.003,z]);
   for(let i=0;i<4;i++){
     const j=(i+1)%4;
@@ -105,11 +114,28 @@ const turning=[
 function baluster(x,z,tone){
   for(let i=1;i<turning.length;i++){
     const [y,r]=turning[i-1],[top,radius]=turning[i];
-    const col=i===2||i===5?C.stone:C.ivory;
+    const col=i===2?C.plinth:i===5||i===1?C.stone:C.ivory;
     ring(x,Y+y,z,r,top-y,radius,tint(col,tone),6,1,false);
   }
 }
 
+// Small reliefs share the pier cell. The arrises catch light on both faces.
+function rose(a,b,angle,side){
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const p=(i,r,d)=>{
+    const x=r*Math.cos(i*Math.PI/4);
+    return [a+x*c-side*d*s,Y+.695+r*Math.sin(i*Math.PI/4),b+x*s+side*d*c];
+  };
+  surface(16,gardenCap);
+  for(let i=0;i<8;i++){
+    const root=p(i,.083,.365),next=p(i+1,.083,.365);
+    const tip=p(i+.5,.176,.365),ridge=p(i+.5,.095,.425);
+    tri(root,tip,ridge,C.stone);
+    tri(ridge,tip,next,C.ivory);
+    tri(root,ridge,p(0,0,.432),C.ivory);
+    tri(ridge,next,p(0,0,.432),C.stone);
+  }
+}
 function rail(sign,[x,z],[u,v],bays,urns) {
   surface(16,gardenCap);
   const angle=Math.atan2(v-z,(u-x)*sign),span=Math.hypot(v-z,u-x);
@@ -172,6 +198,15 @@ function rail(sign,[x,z],[u,v],bays,urns) {
         quad(lip[k],lip[m],field[m],field[k],k===2?C.plinth:C.stone);
       }
       quad(...field,tint(C.stone,.955));
+      register([a,Y+.695,b],.55,()=>rose(a,b,angle,side),()=>{
+        surface(16,gardenCap);
+        const line=frame(.258,.372),bead=frame(.25,.407),foot=frame(.24,.394);
+        for(let k=0;k<4;k++){
+          const m=(k+1)%4;
+          quad(line[k],line[m],bead[m],bead[k],C.ivory);
+          quad(bead[k],bead[m],foot[m],foot[k],C.stone);
+        }
+      });
     }
     if(urns && j%2===0 && j>0 && j<bays)
       for(const [h,k,r,s] of [[0,.17,.23,.14],[.17,.22,.14,.36],[.39,.33,.36,.23],[.72,.1,.22,.31],[.82,.11,.31,.05]])
@@ -193,7 +228,7 @@ export function buildEsplanade(){
         const col=k===1||k===8?0xb59e81:tint(C.stone,.98+.009*((j*7+k*3)%5));
         const q=[at(s,l),at(s,r),at(t,r),at(t,l)];
         if(sign<0)q.reverse();
-        flag(q,col);
+        flag(q,col,k===1||k===8?((j+k)%2?0x946c57:0x686b68):0);
       }
     }
     // A continuous deck from the house to the stair, with an open top

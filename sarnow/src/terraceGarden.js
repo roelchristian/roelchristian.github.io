@@ -37,10 +37,22 @@ function ledge(l,r,z,h){
     }
     for(let j=0;j<4;j++){
       const x=a+(b-a)*(j+.5)/4;
-      const y=h+.16-lift(x,z);
-      for(const [u,v] of [[.115,0],[0,.115]])
-        quad([x-u,y,z-v],[x+u,y,z+v],[x+.8*u,y+.68,z+.8*v],[x-.8*u,y+.68,z-.8*v],stone);
+      // Skip positions occupied by the urn plinths. The square-cut
+      // balusters meet the underside of the coping at .80 m.
+      if((i%6===0&&x-a<.38)||(((i+1)%6===0||i===n-1)&&b-x<.38))continue;
+      const y=h-lift(x,z);
+      ring(x,y+.185,z,.135,.18,.166,stone,4,1,false);
+      ring(x,y+.365,z,.166,.315,.071,cream,4,1,false);
+      ring(x,y+.68,z,.071,.125,.14,stone,4,1,false);
     }
+    register([(a+b)/2,h+.53-lift((a+b)/2,z),z],1.3,()=>{
+      surface(16,gardenCap);
+      for(const d of [-.32,.38]){
+        const edge=d+Math.sign(d)*.034;
+        quad(p(a,d,.88),p(a,edge,.91),p(b,edge,.91),p(b,d,.88),stone);
+        quad(p(a,edge,.91),p(a,d,.93),p(b,d,.93),p(b,edge,.91),cream);
+      }
+    });
     if(i%6===0)urn(a,z,h);
   }
   urn(r,z,h);
@@ -52,8 +64,15 @@ function stair(f,l,r){
     for(let i=0;i<n;i++){
       const x=l+(r-l)*i/n,u=l+(r-l)*(i+1)/n;
       const p=(x,z,d=0)=>point(x,z,h+.072+d);
-      quad(p(x,a),p(u,a),p(u,b),p(x,b),i%2?cream:0xdecfb2);
-      if(step)quad(p(x,b),p(u,b),p(u,b,-.17),p(x,b,-.17),shade);
+      // Dressed nosings and narrow mortar joints replace the plain tread.
+      const edge=step?b-.047:b;
+      const col=tint(i%2?cream:0xdecfb2,.984+.024*sin(17*i+31*a));
+      quad(p(x,a),p(x+.016,a),p(x+.016,edge),p(x,edge),shade);
+      quad(p(x+.016,a),p(u,a),p(u,edge),p(x+.016,edge),col);
+      if(step){
+        quad(p(x,edge),p(u,edge),p(u,b,-.013),p(x,b,-.013),cream);
+        quad(p(x,b,-.013),p(u,b,-.013),p(u,b,-.17),p(x,b,-.17),shade);
+      }
     }
   }
   // The cheek walls and coping follow each uninterrupted pitch. Sample
@@ -140,17 +159,19 @@ function sideBasin({x,z,level}){
 function jet(x,z,y){
   const n=36,r=sideRadius;
   const at=(i,d,h)=>[x+d*cos(i*TAU/n),y+h,z+d*sin(i*TAU/n)];
-  const profile=[[sideApron,.009],[r-.04,.024,stone],[r-.04,.09,shade],
+  const profile=[[sideApron,.009],[3.69,.012,shade],[3.62,.013,cream],
+    [3.49,.015,0x966e58],[3.43,.016,cream],[r-.04,.024,stone],[r-.04,.09,shade],
     [r-.13,.13,stone],[r-.13,.32,stone],[r,.36,shade],[r,.43,stone],
     [r-.035,.46,cream],[r-.39,.46,cream],[r-.43,.42,stone],[r-.43,.24,shade]];
   surface(16,gardenCap);
   for(let i=0;i<n;i++){
     for(let j=1;j<profile.length;j++){
       const [a,h]=profile[j-1],[b,k,c]=profile[j];
-      const joint=i%2===0&&(j===1||j===8)?.024:0;
+      const joint=i%2===0&&(j<=5||j===12)?.024:0;
       const tone=.97+.035*sin(Math.floor(i/2)*17);
+      const face=j===3&&i%4<2?0x686b68:c;
       if(joint)quad(at(i,a,h),at(i+joint,a,h),at(i+joint,b,k),at(i,b,k),0x948775);
-      quad(at(i+joint,a,h),at(i+1,a,h),at(i+1,b,k),at(i+joint,b,k),tint(c,tone));
+      quad(at(i+joint,a,h),at(i+1,a,h),at(i+1,b,k),at(i+joint,b,k),tint(face,tone));
     }
   }
   surface(20,gardenWalk);
