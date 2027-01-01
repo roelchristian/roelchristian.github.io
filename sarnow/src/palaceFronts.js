@@ -1,5 +1,5 @@
 import {carveShield} from './sarnRelief.js';
-import {centralLift} from './palaceRoofs.js';
+import {centralLift,centralSetback} from './palaceRoofs.js';
 import {register,porchCarving} from './exteriorDetail.js';
 import {apronDepth,courtGoing,courtRiser,courtDrop,courtFoot,courtLanding,stepFoot} from './palaceThresholds.js';
 // Plate XIX. Local coordinates on each central projection are in metres,
@@ -15,7 +15,7 @@ const shade=tint(stone,.75), bronze=0x93622e, brass=0xd9ae65;
 // Sweep a stone moulding, or the glazing bars, around a round or oval light.
 // A profile is a sequence of [radial offset, projection, finish].
 function light(p,x,y,w,h,profile,half=false,fill=null) {
-  const n=w<.07?10:w<.19?18:half?24:40;
+  const n=w<.07?10:w<.19?18:half?24:w<.5?16:32;
   const at=(i,r,d)=>{
     const a=i*(half?Math.PI:TAU)/n;
     return p(x+(w+r)*Math.cos(a),y+(h+r)*Math.sin(a),d);
@@ -54,7 +54,7 @@ function urn({p,block},u,v,k=1) {
     [1.12,.38],[1.26,.14],[1.31,.08],[1.4,.14],[1.53,.012]];
   for(let i=1;i<profile.length;i++) {
     const [y,r]=profile[i-1],[top,end]=profile[i];
-    ring(...p(u,v+k*y,-.04),r*k,(top-y)*k,end*k,i%3?ivory:stone,10);
+    ring(...p(u,v+k*y,-.04),r*k,(top-y)*k,end*k,i%3?ivory:stone,10,1,i===profile.length-1);
   }
 }
 
@@ -90,15 +90,23 @@ function lakeCarving(p) {
 
 function pediment(f,court) {
   const {p,block}=f;
-  // Five bays, with the outer two attic lights clear of the gable.
-  // Both raking cornices rise 5.55 m from the raised eaves.
-  const half=9.9, foot=11.8, top=16.82, toe=11.86;
-  const points=court?[[0,top],[half,toe]]:[
-    [0,top],[.7,16.78],[1.45,16.64],[2.18,16.39],[2.9,16.02],
-    [3.6,15.90],[4.15,15.71],[4.59,15.37],[4.92,14.94],
-    [5.23,14.39],[5.61,13.92],[6.09,13.58],[6.72,13.31],
-    [7.47,13.09],[8.24,12.82],[8.88,12.48],[9.37,12.14],[half,toe]
+  // A broader segmental crown on the court, a lower ogee over the Saloon.
+  // The shoulder pads sit on the five-bay break, clear of the dormers.
+  const half=9.54, foot=11.8, toe=11.86;
+  const points=court?[
+    [0,17.15],[.78,17.12],[1.54,17.01],[2.29,16.84],[3.02,16.64],
+    [3.51,16.56],[3.74,16.39],[3.88,16.05],[4.09,15.29],[4.42,14.64],
+    [4.9,14.18],[5.48,13.87],[6.26,13.65],[6.96,13.54],[7.55,13.33],
+    [8.06,12.99],[8.46,12.56],[8.78,12.05],[9.02,toe],[half,toe]
+  ]:[
+    [0,17.06],[.7,17.01],[1.45,16.86],[2.18,16.61],[2.9,16.23],
+    [3.6,16.08],[4.15,15.83],[4.59,15.45],[4.92,15.02],
+    [5.23,14.47],[5.61,14.01],[6.09,13.68],[6.72,13.41],
+    [7.47,13.19],[8.13,12.92],[8.64,12.56],[9.04,toe],[half,toe]
   ];
+  // A folded cover runs just under the stepped roof. Its underside is
+  // kept outside the front wall of the enclosed walk below the lintel.
+  const flashing=y=>.44-.35-centralSetback(y+.53-foot,court)-.24;
   // Project the bed moulding beneath the relief, above the attic frieze.
   block(0,foot-.16,.14,2*half+.34,.16,.49,ivory);
   const trim=[[foot,.14],[0,.14,plaster],[0,.29,shade],[.085,.32,ivory],
@@ -110,37 +118,40 @@ function pediment(f,court) {
       const at=(x,y,j)=>p(s*x,(j?y:0)+trim[j][0],trim[j][1]);
       for(let j=1;j<trim.length;j++)
         quad(at(a,ya,j-1),at(b,yb,j-1),at(b,yb,j),at(a,ya,j),trim[j][2]);
-      // The garden flashing dies into the slate just before the covered
-      // roof walk. Its deeper east counterpart has no passage beneath it.
-      const depth=court?-10.3:-4.42;
       surface(11);
       quad(p(s*a,ya+.53,.53),p(s*b,yb+.53,.53),
-           p(s*b,yb+.53,depth),p(s*a,ya+.53,depth),slate);
+           p(s*b,yb+.53,flashing(yb)),p(s*a,ya+.53,flashing(ya)),slate);
       surface(16);
     }
     const e=toe,x=s*half;
-    quad(p(x,foot,.14),p(x,e,.14),p(x,e,-4),p(x,foot,-4),plaster);
+    quad(p(x,foot,.14),p(x,e,.14),p(x,e,flashing(e)),p(x,foot,flashing(e)),plaster);
     for(let j=3;j<trim.length;j++) {
       const [a,d]=trim[j-1],[b,t,c]=trim[j];
-      quad(p(x,e+a,d),p(x,e+b,t),p(x,e+b,-4),p(x,e+a,-4),c);
+      quad(p(x,e+a,d),p(x,e+b,t),p(x,e+b,flashing(e)),p(x,e+a,flashing(e)),c);
     }
     // A level stone pad seats the urn on the falling cornice.
-    const seat=half-.46;
-    block(s*seat,foot+.46,-.04,.84,.7,.82,stone);
-    urn(f,s*seat,foot+1.16,.86);
+    const seat=9.22;
+    block(s*seat,foot+.47,-.04,.92,.57,.94,stone);
+    block(s*seat,foot+1.04,-.04,1.04,.12,1.04,ivory);
+    urn(f,s*seat,foot+1.16,court?1.18:1.06);
     if(court) {
-      // The near tier adds the dentils on the two straight rakes.
+      // Dentils follow the arc and cove, with an inset in the shadow band.
       register(p(s*5,14.34,.24),6,()=>{
         surface(16);
-        const slope=(top-toe)/half;
-        for(let i=0;i<23;i++) {
-          const x=.24+.4*i;
-          const q=(u,v,d)=>p(s*(x+u),top-(x+u)*slope+v,d);
-          quad(q(-.1,-.156,.25),q(.1,-.156,.25),q(.1,-.02,.25),q(-.1,-.02,.25),ivory);
-          quad(q(-.1,-.156,.145),q(.1,-.156,.145),q(.1,-.156,.25),q(-.1,-.156,.25),shade);
+        let next=.23;
+        for(let j=1;j<points.length;j++) {
+          const [x,y]=points[j-1],[u,v]=points[j],len=Math.hypot(u-x,v-y);
+          const q=(t,h,d)=>p(s*(x+(u-x)*t/len),y+(v-y)*t/len+h,d);
+          for(;next<len;next+=.365) {
+            if(y+(v-y)*next/len<foot+.19) continue;
+            const l=next-.083,r=next+.083;
+            quad(q(l,-.15,.25),q(r,-.15,.25),q(r,-.018,.25),q(l,-.018,.25),ivory);
+            quad(q(l,-.15,.145),q(r,-.15,.145),q(r,-.15,.25),q(l,-.15,.25),shade);
+          }
+          next-=len;
         }
       });
-      light(p,s*2.84,13.64,.73,.398,[[0,.15],[0,.27,shade],
+      light(p,s*2.84*1.105,14.65+(13.64-14.32)*1.105,.80,.44,[[0,.15],[0,.27,shade],
         [.086,.31,ivory],[.133,.22,stone],[.158,.14,shade]]);
     } else {
       // Paired volutes below the shoulders of the garden gable.
@@ -160,12 +171,12 @@ function pediment(f,court) {
       });
     }
   }
-  urn(f,0,top+.50,1.08);
-  if(court) courtArms(p,light);
+  // Keep the skyline between the two vases clear for the central lantern.
+  if(court) courtArms((x,y,z)=>p(1.105*x,14.65+1.105*(y-14.32),z),light);
   else {
     // The lake carries the same family device in unpainted limestone.
-    carveShield((x,y,z)=>p(.00212*x,14.12+.00212*y,.14+.00152*z));
-    lakeCarving((x,y,z)=>p(.9*x,y,z));
+    carveShield((x,y,z)=>p(.00248*x,14.30+.00248*y,.14+.00174*z));
+    lakeCarving((x,y,z)=>p(.98*x,y+.08,z));
   }
 }
 
@@ -242,7 +253,10 @@ function door({p,block}) {
 }
 
 function porch({p,block}) {
-  porchCarving(p);
+  // Cantilever the balcony over the original supports. The carved bead
+  // course follows its new fascia, the column collars stay on their axes.
+  const extension=.66,front=1.996+extension;
+  porchCarving((x,y,d)=>p(x,y,d>1.5?d+extension:d));
   // Keep the paired columns within the two piers used by the walk model.
   for(const s of [-1,1]) for(const x of [2.025,2.66]) {
     const u=x*s;
@@ -260,14 +274,21 @@ function porch({p,block}) {
   for(const [y,h,w,d,col] of [[5.42,.107,6.12,1.85,stone],[5.527,.064,6.21,1.89,ivory],
       [5.591,.172,6.27,1.94,stone],[5.763,.05,6.36,2,shade],
       [5.813,.081,6.48,2.083,ivory],[5.894,.076,6.54,2.113,stone]])
-    block(0,y,d*.5-.017,w,h,d+.034,col);
+    block(0,y,(d+extension)*.5-.017,w,h,d+extension+.034,col);
+  for(const side of [-1,1]) {
+    const a=(r,y,t)=>p(side*2.66+r,y,t);
+    for(const r of [-.16,.16])
+      quad(a(r,5.09,1.23),a(r,5.36,2.28),a(r,5.42,2.28),a(r,5.42,1.23),stone);
+    quad(a(-.16,5.09,1.23),a(.16,5.09,1.23),a(.16,5.36,2.28),a(-.16,5.36,2.28),shade);
+    block(side*2.66,5.36,2.28,.36,.06,.13,ivory);
+  }
 
   // The nine oval panels return to the wall on either side of the balcony.
   function railing(back,n) {
-    const span=back?1.83:6.18;
-    const at=(x,y,t)=>back?p(back*(3.09+t),y,1.996-x):p(x-3.09,y,1.996+t);
-    const bar=(x,y,w,h,d,c)=>back?block(back*3.09,y,1.996-x,d,h,w,c):
-      block(x-3.09,y,1.996,w,h,d,c);
+    const span=back?1.83+extension:6.18;
+    const at=(x,y,t)=>back?p(back*(3.09+t),y,front-x):p(x-3.09,y,front+t);
+    const bar=(x,y,w,h,d,c)=>back?block(back*3.09,y,front-x,d,h,w,c):
+      block(x-3.09,y,front,w,h,d,c);
     for(const [y,h,d] of [[6.081,.04,.045],[6.939,.039,.054],[7.073,.066,.099]])
       bar(span/2,y,span,h,d,iron);
     for(let i=0;i<=n;i++) {
@@ -289,8 +310,20 @@ function porch({p,block}) {
       }
     }
   }
+  register(p(0,6.52,front),3.4,()=>{
+    surface(18);
+    // Mirrored S-scrolls with gilded tips on the court side only.
+    for(let i=-4;i<=4;i++) for(const s of [-1,1]) {
+      const point=(j,t)=>{
+        const a=j*.54,r=.113-j*.006+t;
+        return p(i*6.18/9+s*(.108+r*Math.cos(a)),6.52+s*(.133+r*Math.sin(a)),front+.036);
+      };
+      for(let j=0;j<14;j++)
+        quad(point(j,-.013),point(j,.013),point(j+1,.013),point(j+1,-.013),j<12?iron:brass);
+    }
+  });
   railing(0,9);
-  for(const s of [-1,1]) railing(s,3);
+  for(const s of [-1,1]) railing(s,4);
 }
 
 function paving({p,block}) {

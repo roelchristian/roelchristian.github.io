@@ -188,6 +188,53 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     ]) block(u,v,d/2,w,h,d,c);
   }
 
+  // Paired shafts bracket the three axial bays. Keep the shared pedestal
+  // on the original lamp axis and split the order above the string course.
+  function pairedOrder(u) {
+    recordProjection(p,u,.39,1.4,10.66);
+    block(u,1.36,.16,1.08,4.12,.36,C.stone);
+    for(let i=0;i<7;i++){
+      const y=1.47+i*.553,w=i%2?1.12:1.21;
+      panel(u,y,.364,w,.525,C.ivory);
+      for(const s of [-1,1]) {
+        const a=u+s*w/2;
+        quad(p(a,y,.364),p(a,y+.525,.364),p(a,y+.525,0),p(a,y,0),C.stone);
+      }
+    }
+    for(const [y,w,h,d,col] of [[5.38,1.31,.18,.47,C.stone],[5.56,1.35,.125,.51,C.ivory],
+      [10.9,1.34,.16,.55,C.ivory],[11.06,1.41,.12,.6,C.stone]])
+      block(u,y,d/2,w,h,d,col);
+    for(const s of [-1,1]) {
+      const a=u+s*.319;
+      block(a,5.685,.20,.485,4.89,.42,C.ivory);
+      block(a,5.685,.22,.604,.17,.48,C.stone);
+      block(a,10.555,.224,.56,.18,.47,C.stone);
+      block(a,10.735,.24,.616,.165,.52,C.ivory);
+      panel(a,6,.419,.345,4.43,shadow);
+      panel(a,6.045,.426,.302,4.34,C.stone);
+      register(p(a,8.3,.45),2.68,()=>{
+        surface(16);
+        for(let j=-1;j<=1;j++){
+          const x=a+j*.095;
+          panel(x,6.13,.433,.056,4.17,tint(C.stone,.85));
+          panel(x-.028,6.13,.438,.012,4.17,C.ivory);
+        }
+      });
+    }
+  }
+
+  // Returned hoods cast a second shadow over the three saloon fanlights.
+  function saloonHood(u,head) {
+    const at=(i,h,d)=>p(u+i*.154,head+.22-.54*(i/10)**2+h,d);
+    for(let i=-10;i<10;i++){
+      quad(at(i,0,.39),at(i+1,0,.39),at(i+1,.13,.39),at(i,.13,.39),C.ivory);
+      for(const h of [0,.13])
+        quad(at(i,h,.39),at(i+1,h,.39),at(i+1,h,.02),at(i,h,.02),h?lead:C.stone);
+    }
+    for(const s of [-1,1])block(u+s*1.46,head-.46,.18,.24,.19,.43,C.stone);
+    block(u,head+.16,.3,.257,.26,.24,C.ivory);
+  }
+
   function guard(u) {
     // Brass collars at the wrought-iron uprights. The scrolls are only
     // assembled in the close view, in the same cell as the window.
@@ -317,7 +364,10 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
         block(a-sign*.044,6.37,.68,.068,.17,.044,0xb78842);
       }
     }
-    if(west && !light.loggia) guard(u);
+    if(west && !light.loggia) {
+      guard(u);
+      if(Math.abs(u)<=4) saloonHood(u,5.38+head);
+    }
     if(i>0 && (centre||end)) {
       const axis=(u+upper[i-1].u)/2;
       // The inner pair sits above the porch. Leave the carriage entrance clear.
@@ -325,7 +375,8 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
         block(axis,5.97,.18,.54,4.58,.37,C.ivory);
         block(axis,10.55,.22,.82,.48,.46,C.stone);
         block(axis,11.03,.24,.96,.14,.49,C.ivory);
-      } else pilaster(axis);
+      } else if(centre && Math.abs(Math.abs(axis)-6)<.01) pairedOrder(axis);
+      else pilaster(axis);
       if(centre) {
         // Carry the six axes through the attic to the five-bay pediment.
         block(axis,11.81,.12,.58,3.14,.27,C.ivory);

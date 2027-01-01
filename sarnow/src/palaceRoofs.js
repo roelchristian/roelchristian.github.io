@@ -10,32 +10,43 @@ export const centralLift=3.8;
 const dark=tint(C.slate,.63), zinc=tint(C.slate,1.19);
 const point=(x,z,h)=>[x,base+h,z];
 
-// The steep slate skirt and the shallow metal cap share a continuous break.
+// The original lake apron keeps the walking deck clear behind the dormers.
 const run=1.85, lower=4.55, pitch=lower/run;
+// A low riser between two equal pitches, with a projecting drip on
+// the upper roof. Keep the dormer apex (3 m) below the mouldings.
+function rangeSection(depth,ridge) {
+  const rise=3.19, step=.54, lap=.19;
+  const slope=(ridge-eave-step)/(depth+lap);
+  const foot=rise/slope, top=foot-lap;
+  return {slope,top,head:eave+rise+step,rows:[
+    [0,eave],[foot,eave+rise,C.slate],[foot,eave+rise+.31,dark],
+    [foot-.075,eave+rise+.38,C.stone],[top,eave+rise+.42,C.ivory],
+    [top,eave+rise+step,zinc],[depth,ridge,C.slate]
+  ]};
+}
+
+// All pitches share the same end section. Close the cut ends as well:
+// one of these returns is seen at eye level from each roof bridge.
+function rangeSkin(edge,rows,toe) {
+  for(let i=1;i<rows.length;i++) {
+    const a=rows[i-1],b=rows[i];
+    surface(b[2]===C.slate?11:16);
+    quad(edge(-1,...a),edge(1,...a),edge(1,...b),edge(-1,...b),b[2]);
+    if(toe) for(const k of [-1,1])
+      tri(edge(k,...a),edge(k,...b),toe(k),dark);
+  }
+}
+
 function range(f,length,depth,ridge,centre=0) {
   const {p,block}=f;
   const half=length/2;
   const line=(a,h,v)=>p(a,eave+h,.56-v);
-  // Extend the heads of the pitches under the raking sides of the
-  // neighbouring pavilion roofs. At the inside corner of the court,
-  // the two ranges instead meet in a valley.
-  const a=k=>line(k*half,0,0);
-  const b=k=>line(k*(half+(centre===k?.73:1.83)),lower,run);
-  const c=k=>line(k*(half+(centre===k?2.05:3.15)),ridge-eave,depth);
-  surface(11);
-  const patina=C.slate;
-  tri(a(-1),a(1),b(1),patina,patina,C.slate);
-  tri(a(-1),b(1),b(-1),patina,C.slate,C.slate);
-  quad(b(-1),b(1),c(1),c(-1),C.slate);
-  for(const k of [-1,1]) {
-    const toe=line(k*half,0,depth);
-    tri(a(k),b(k),toe,dark);
-    tri(b(k),c(k),toe,dark);
-  }
-  // The standing seams start on the shallow zinc cap above the slates.
-  seams((u,h,v)=>line(u,h+lower,v+run),-half,half,depth-run,ridge-eave-lower,half-.001);
+  const {slope,top,head,rows}=rangeSection(depth,ridge);
+  // Carry the slate under the swept hips of the central pavilion.
+  const edge=(k,v,h)=>p(k*(half+(centre===k?4.2:3.15)*v/depth),h,.56-v);
+  rangeSkin(edge,rows,k=>line(k*half,0,depth));
+  seams((u,h,v)=>line(u,h+head-eave,v+top),-half,half,depth-top,ridge-head,half-.001);
   surface(16);
-  block(0,eave+lower-.054,.56-run,length,.108,.14,zinc);
   block(0,eave-.075,.54,length,.105,.145,dark);
   block(0,eave+.025,.555,length,.04,.18,zinc);
   // Irregular oxidised bands where the folded lengths overlap.
@@ -45,7 +56,34 @@ function range(f,length,depth,ridge,centre=0) {
     quad(p(u-.037,11.728,.621),p(u+.037,11.728,.621),
       p(u+.03,11.824,.621),p(u-.03,11.824,.621),i%3?dark:zinc);
   }
+  return slope;
 }
+
+// The open walk fixes the steep lake apron. Turn its lap outwards
+// above the dormers, keeping the inner edge against the existing deck.
+function promenadeRange(sign,west) {
+  const {p}=west;
+  const a=3.19/pitch;
+  rangeSkin((k,v,h)=>p(k*17.5,h,.56-v),[
+    [0,eave],[a,eave+3.19,C.slate],[a,eave+3.5,dark],
+    [a-.19,eave+3.61,C.ivory],[a-.19,eave+3.73,zinc],[run,eave+lower,C.slate]
+  ]);
+  surface(16);
+  box(sign*34.5,base+16.22,-1.57,35,.13,.6,zinc);
+  // Terminate at the inner parapet. The open south and north bridges
+  // both need the whole 47–50 m strip from the top landing to the walk.
+  const x=k=>sign*(k<0?17:46.98);
+  const toe=k=>point(x(k),-8,eave);
+  const side=(k,v,h)=>point(x(k),-15+v,h);
+  rangeSkin(side,rangeSection(7,18.57).rows,toe);
+  rangeSkin((k,v,h)=>point(x(k),-4.06-v,h),[
+    [0,16.36],[3.94,18.57,C.slate]
+  ],toe);
+  surface(16);
+  box(sign*31.99,base+18.49,-8,29.98,.15,.2,zinc);
+  seams((u,h,v)=>point(sign*u,-4.06-v,h+16.36),17.5,46.8,3.94,2.21,14.64);
+}
+
 
 // Painted bars and sill strips are flat in the distant mesh. The
 // architrave beads and patera are supplied by the nearby exterior pass.
@@ -182,50 +220,78 @@ function storey({p,panel},length,lift,lights) {
   }
 }
 
-// A short lead-covered ridge, rather than a skirt around a broad
-// flat cap. The crown and two gilded end spikes belong to the silhouette.
-// The folded bead and punched scrolls are close-range work only.
+// Water gilding on the roof ornaments.
 const gilt=0xd2a04e;
 function crown(x,z,y,width) {
-  const h=base+y,half=width/2;
-  box(x,h-.06,z,width+.24,.19,.36,zinc);
-  box(x,h+.32,z,width,.065,.076,C.iron);
-  const n=11;
-  for(let i=0;i<n;i++) {
-    const a=x+width*((i+.5)/n-.5);
-    quad([a-.05,h+.1,z],[a+.05,h+.1,z],[a+.05,h+.51,z],[a-.05,h+.51,z],C.iron);
-    tri([a-.12,h+.46,z],[a+.12,h+.46,z],[a,h+.78,z],gilt);
+  const h=base+y, copper=0x456965, roll=0x77928a;
+  // Face the paired arched lights towards the court and lake. Radii in
+  // the profile are measured to the flats of the octagon.
+  const r=Math.min(1.57,width/2), k=Math.tan(Math.PI/8);
+  const shell=[
+    [-1.98,r+.12,dark],[.04,r+.12,dark],[.16,r+.32,zinc],
+    [.27,r+.32,C.stone],[.36,r,C.ivory],[2.23,r,C.ivory],
+    [2.33,r+.14,C.stone],[2.44,r+.39,C.ivory],[2.56,r+.5,dark],
+    [2.79,1.56,copper],[3.07,1.31,copper],[3.52,1.16,copper],
+    [3.96,.93,copper],[4.26,.55,copper],[4.51,.21,copper],[4.64,.13,roll]
+  ];
+  function face(i) {
+    const a=i*Math.PI/4, c=Math.cos(a),s=Math.sin(a);
+    return (u,v,d)=>[x+c*d-s*u,h+v,z+s*d+c*u];
   }
-  for(const side of [-1,1]) {
-    const a=x+side*half;
-    ring(a,h+.1,z,.17,.49,.073,C.iron,6,1,false);
-    ring(a,h+.59,z,.12,.23,.24,gilt,6,1,false);
-    ring(a,h+.82,z,.24,.21,.09,gilt,6,1,false);
-    ring(a,h+1.03,z,.09,.86,.009,gilt,6,1,false);
-    // Small swallowtail, facing the same way on the paired roofs.
-    const u=[a,h+1.74,z],v=[a,h+1.38,z],t=[a+.51,h+1.56,z];
-    tri(u,[a+.83,h+1.67,z],t,gilt);
-    tri(u,t,v,gilt);
-    tri(v,t,[a+.83,h+1.32,z],gilt);
-  }
-  register([x,h+.7,z],half+1.25,()=>{
+  for(let i=0;i<8;i++) {
+    const p=face(i);
     surface(16);
-    box(x,h+.056,z,width,.036,.41,dark);
-    for(let i=0;i<n;i++) {
-      const a=x+width*((i+.5)/n-.5);
-      for(const side of [-1,1]) {
-        const r=(t,d)=>[a+side*(.047+.21*t),h+.12+.21*t*t,z+d];
-        for(let j=0;j<3;j++) {
-          const l=j/3,rgt=l+1/3;
-          quad(r(l,-.02),r(l,.02),r(rgt,.02),r(rgt,-.02),C.iron);
-        }
+    for(let j=1;j<shell.length;j++){
+      const [a,b]=shell[j-1],[v,d,col]=shell[j];
+      quad(p(-b*k,a,b),p(b*k,a,b),p(d*k,v,d),p(-d*k,v,d),col);
+    }
+    // A standing lead skirt crosses the roof pitch. Split it where it
+    // straddles the ridge so its centre cannot float above the ridge roll.
+    function apron(t,d,up) {
+      const a=p(d*k*t,0,d);
+      a[1]=h+up-.85*Math.abs(a[0]-x);
+      return a;
+    }
+    for(const t of [-1,1]) quad(apron(0,r+.12,.21),apron(t,r+.12,.21),
+      apron(t,r+.38,-.14),apron(0,r+.38,-.14),zinc);
+    const arch=j=>p(.433*Math.cos(j*Math.PI/6),1.55+.44*Math.sin(j*Math.PI/6),r+.019);
+    quad(p(-.433,.5,r+.019),p(.433,.5,r+.019),arch(0),arch(6),C.iron);
+    for(let j=0;j<6;j++)tri(arch(j),arch(j+1),p(0,1.55,r+.019),C.iron);
+    // The small transoms use the estate's dusk material. No extra
+    // per-frame lights, even when reflected across the lake.
+    surface(0,121);
+    for(const t of [-1,1]) quad(p(t*.034,1.37,r+.032),p(t*.37,1.37,r+.032),
+      p(t*.37,1.54,r+.032),p(t*.034,1.54,r+.032),0x524c3e);
+  }
+  surface(16);
+  ring(x,h+4.64,z,.135,.22,.29,gilt,8,1,false);
+  ring(x,h+4.86,z,.29,.21,.26,gilt,8,1,false);
+  ring(x,h+5.07,z,.26,.17,.053,gilt,8,1,false);
+  // The moving, pierced vane is in the existing household standard mesh.
+  ring(x,h+5.24,z,.053,.86,.021,gilt,6);
+  register([x,h+1.9,z],4.75,()=>{
+    surface(16);
+    for(let i=0;i<8;i++){
+      const p=face(i);
+      for(let j=0;j<5;j++){
+        const a=.55+.16*j;
+        quad(p(-.41,a,r+.108),p(.41,a,r+.108),p(.41,a+.098,r+.034),p(-.41,a+.098,r+.034),roll);
+      }
+      for(const t of [-1,1]) {
+        const u=t*.535;
+        quad(p(u-.062,.36,r+.054),p(u+.062,.36,r+.054),
+          p(u+.062,2.23,r+.054),p(u-.062,2.23,r+.054),C.stone);
+      }
+      // Narrow copper rolls follow the folded ribs of the ogee cap.
+      for(let j=9;j<shell.length;j++){
+        const [a,b]=shell[j-1],[v,d]=shell[j];
+        quad(p(b*k-.05,a+.018,b+.014),p(b*k,a+.018,b+.014),
+          p(d*k,v+.018,d+.014),p(d*k-.05,v+.018,d+.014),roll);
       }
     }
   });
 }
 
-// Flues emerge through the two side pitches of the lake pavilions.
-// The foot lies below the slate even at the downhill edge of the stack.
 function pavilionStack(x,z,foot,top) {
   box(x,base+foot,z,1.04,top-foot,1.28,C.stone);
   box(x,base+top-.19,z,1.24,.19,1.46,C.ivory);
@@ -320,8 +386,7 @@ function copperCrown(face,x,z,w,d,foot) {
 
 function pavilion(face,x,z,w,d,main=false) {
   const lift=main?centralLift:3.19, foot=eave+lift;
-  const rise=6.1, inset=4.74, cap=3.9, ridge=7.4;
-  const crest=foot+rise, cw=w+.88-2*inset,cd=d+.88-2*inset;
+
   for(const s of [-1,1]) {
     const front=face(x,z+s*d/2,s>0?0:Math.PI);
     const side=face(x+s*w/2,z,-s*Math.PI/2);
@@ -338,8 +403,8 @@ function pavilion(face,x,z,w,d,main=false) {
       storey(face(s*15,-31,Math.PI),4,lift,[]);
       storey(face(s*17,-14.25,-s*Math.PI/2),33.5,lift,[]);
     } else storey(side,d,lift,sideLights);
-    if(main) for(const u of [-8.6,8.6])
-      dormer(front,u,foot+1.85,rise/inset,.44-1.85*inset/rise);
+    if(main) for(const k of [-1,1])
+      eyebrow(front,k*(s<0?10.85:11.8),foot,s<0);
   }
   surface(16);
   for(const [h,k,t,c] of [[-.46,.19,.19,C.stone],[-.27,.11,.26,C.plinth],[-.16,.16,.42,C.ivory]])
@@ -348,48 +413,132 @@ function pavilion(face,x,z,w,d,main=false) {
       box(x,base+foot+h,-14.25,w+8+2*t,k,33.5+2*t,c);
     } else box(x,base+foot+h,z,w+2*t,k,d+2*t,c);
   if(!main) return copperCrown(face,x,z,w,d,foot);
-  surface(11);
-  // Two cuts in the flanks leave the sheltered lake walk open.
-  const corners=(u,v,y)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>point(x+i*(u/2+(j===1?4:0)),z+j*v/2,y));
-  const bottom=corners(w+.88,d+.88,foot),top=corners(cw,cd,crest);
-  for(const i of [0,2])quad(bottom[i],bottom[i+1],top[i+1],top[i],C.slate);
-  for(const i of [-1,1]) {
-    const a=(h,front)=>point(i*((w+.88)/2-(h-foot)*inset/rise+(front>=-31?4:0)),front,h);
-    const edge=(h,j)=>a(h,z+j*((d+.88)/2-(h-foot)*inset/rise));
-    const lintel=19.25;
-    // Turn the side pitches around the shoulder above each court.
-    const shoulder=h=>point(i*((w+.88)/2-(h-foot)*inset/rise),-31,h);
-    quad(edge(foot,-1),shoulder(foot),shoulder(crest),edge(crest,-1),C.slate);
-    quad(shoulder(foot),a(foot,-31),a(crest,-31),shoulder(crest),C.slate);
-    quad(a(foot,-31),a(foot,-4.25),a(lintel,-4.25),a(lintel,-31),C.slate);
-    quad(a(foot,-1.47),edge(foot,1),edge(lintel,1),a(lintel,-1.47),C.slate);
-    quad(a(lintel,-31),edge(lintel,1),edge(crest,1),a(crest,-31),C.slate);
+  centralRoof(foot);
+}
+
+// The short court front and broad saloon retain separate hip lines. The
+// garden skirt stays steep until it clears the roof passage ceiling.
+const edgeSlate=tint(C.slate,.88);
+const tiers=[
+  // rise, inward run, finish
+  [0,0,zinc],[.5,1.2,edgeSlate],[1.55,2.6,C.slate],
+  [3.65,4.338,C.slate],[5.9,6.2,C.slate],[5.98,6.2,zinc],
+  [6.06,6.29,C.stone],[6.5,6.29,C.plinth],[6.6,6.16,C.ivory],
+  [6.7,5.79,dark],[6.82,5.79,zinc],[13,13.3,C.slate]
+];
+
+export function centralSetback(rise,court) {
+  const h=Math.max(0,Math.min(13,rise));
+  if(!court && h<=3.65) return .78*h;
+  if(!court && h<=5.9) return .78*3.65+(h-3.65)*(6.2-.78*3.65)/2.25;
+  for(let i=1;i<tiers.length;i++){
+    const [a,b]=tiers[i-1],[v,d]=tiers[i];
+    if(h<=v)return b+(d-b)*(h-a)/(v-a);
   }
-  const crestPoint=(s,d)=>point(x+s*ridge/2,z+d*.16,crest+cap);
-  for(const j of [-1,1]) {
-    const width=cw/2+(j===1?4:0);
-    const shoulder=s=>point(x+s*width,-31,crest);
-    const edge=s=>point(x+s*width,z+j*cd/2,crest);
-    quad(edge(-1),edge(1),crestPoint(1,j),crestPoint(-1,j),C.slate);
-    for(const s of [-1,1]){
-      tri(edge(s),shoulder(s),crestPoint(s,j),C.slate);
-      if(j===1) {
-        const narrow=point(x+s*cw/2,-31,crest);
-        tri(narrow,shoulder(s),crestPoint(s,1),C.slate);
-        tri(narrow,crestPoint(s,1),crestPoint(s,-1),C.slate);
+  return 13.3;
+}
+
+// Low swept cheeks keep the gable shoulders and the court hips clear.
+function eyebrow({p},u,foot,court){
+  const offset=.44-centralSetback(.58,court);
+  const P=(x,y,d)=>p(u+x,foot+y,d);
+  const edge=(i,dy,back)=>{
+    const t=i/5,h=.58+.68*(1-t*t)**2+dy;
+    return P(t*1.05,h,back?.39-centralSetback(h,court):offset+.13);
+  };
+  surface(16);
+  for(let j=-5;j<5;j++){
+    quad(edge(j,0,false),edge(j+1,0,false),edge(j+1,.09,false),edge(j,.09,false),zinc);
+    quad(edge(j,.09,false),edge(j+1,.09,false),edge(j+1,.09,true),edge(j,.09,true),edgeSlate);
+    tri(edge(j,0,false),edge(j+1,0,false),P(0,.58,offset+.13),C.recess);
+  }
+  quad(P(-1.05,.58,offset+.13),P(1.05,.58,offset+.13),
+    P(1.05,.49,offset+.31),P(-1.05,.49,offset+.31),zinc);
+  register(P(0,.9,offset),1.6,()=>{
+    surface(16);
+    for(let j=-2;j<=2;j++){
+      const x=j*.25,top=.58+.64*(1-(x/1.05)**2)**2;
+      quad(P(x-.02,.58,offset+.14),P(x+.02,.58,offset+.14),
+        P(x+.02,top,offset+.14),P(x-.02,top,offset+.14),C.stone);
+    }
+  });
+}
+
+// Dress the exposed ends of the covered lake passage without narrowing
+// either opening. The upper sheet falls away from the central hip.
+function passageHoods(){
+  for(const sign of [-1,1]){
+    const p=(x,y,z)=>point(sign*x,z,y);
+    const sheet=(x,z)=>p(x,19.42+(17.58-x)*.17,z);
+    surface(11);
+    quad(sheet(12,-4.37),sheet(17.58,-4.37),sheet(17.58,-1.35),sheet(12,-1.35),C.slate);
+    for(const b of [-4.35,-1.36]){
+      surface(11);
+      quad(p(12,16.41,b),p(17.4,16.41,b),p(17.4,19.22,b),p(12,19.22,b),edgeSlate);
+      surface(16);
+      quad(p(12,19.22,b),p(17.58,19.22,b),sheet(17.58,b),sheet(12,b),zinc);
+      for(const x of [14.1,15.13,16.16,17.19])
+        box(sign*x,base+16.49,b,.051,2.74,.085,zinc);
+    }
+    surface(16);
+    box(sign*17.48,base+19.22,-2.86,.21,.21,3.04,zinc);
+    register(p(15,19.6,-2.86),3.9,()=>{
+      surface(16);
+      for(let i=0;i<5;i++){
+        const z=-4.15+i*.63;
+        const seam=(x,t)=>p(x,19.46+(17.58-x)*.17,z+t);
+        quad(seam(12,0),seam(17.58,0),seam(17.58,.045),seam(12,.045),zinc);
       }
+    });
+  }
+}
+
+function centralRoof(foot) {
+  passageHoods();
+  const row=([h,d])=>{
+    const t=Math.max(0,(h-6.82)/6.18);
+    const a=13.44-d,b=a+4*(1-t),y=foot+h;
+    const court=-44.94+d, lake=2.94-centralSetback(h,false)-2.14*t;
+    return [[-a,court],[a,court],[a,-31],[b,-31],
+      [b,lake],[-b,lake],[-b,-31],[-a,-31]].map(([x,z])=>point(x,z,y));
+  };
+  const rows=tiers.map(row);
+  const along=(a,b,t,dy=0)=>a.map((v,i)=>v+t*(b[i]-v)+(i===1?dy:0));
+  for(let i=1;i<rows.length;i++){
+    const lo=rows[i-1],hi=rows[i],c=tiers[i][2],pitch=i<=4||i===rows.length-1;
+    surface(pitch?11:16);
+    for(let j=0;j<8;j++){
+      const n=(j+1)%8;
+      // Trim both side slopes to the outside of the plaster tunnel.
+      if(i<=3 && (j===3||j===5)){
+        for(const [a,b] of [[-31,-4.25],[-1.47,null]]){
+          const edge=(r,z)=>[r[4][0]*(j===3?1:-1),r[4][1],z??r[4][2]];
+          quad(edge(lo,a),edge(lo,b),edge(hi,b),edge(hi,a),c);
+        }
+      }else if(i===rows.length-1 && (j===2||j===6)){
+        tri(lo[j],lo[n],hi[n],c);
+      }else quad(lo[j],lo[n],hi[n],hi[j],c);
+    }
+    if(!pitch)continue;
+    surface(16);
+    for(const j of [0,1,4,5]){
+      const k=j<2?1-j:9-j;
+      const bead=(r,s)=>[r[j][0]+s,r[j][1]+.034,r[j][2]];
+      quad(bead(lo,-.083),bead(lo,.083),bead(hi,.083),bead(hi,-.083),zinc);
+      if(j!==0&&j!==4)continue;
+      register(along(lo[j],hi[k],.5),Math.abs(lo[j][0])+1,()=>{
+        surface(16);
+        for(let m=1;m<24;m++){
+          const seam=(r,b)=>along(r[j],r[k],(m+b)/24,.019);
+          quad(seam(lo,0),seam(lo,.036),seam(hi,.036),seam(hi,0),zinc);
+        }
+      });
     }
   }
-  quad(crestPoint(-1,-1),crestPoint(1,-1),crestPoint(1,1),crestPoint(-1,1),C.slate);
-  surface(16);
-  crown(x,z,crest+cap,ridge);
-  for(const i of [-1,1]) for(const j of [-1,1]) {
-    const a=x+i*(cw/2+(j===1?4:0)),b=z+j*cd/2;
-    const q=(k,h)=>point(a+i*k*inset,b+j*k*inset,crest-rise*k+h);
-    quad(q(0,-.05),q(1,-.05),q(1,.13),q(0,.13),zinc);
-    const top=point(x+i*ridge/2,z+j*.16,crest+cap);
-    tri(q(0,-.05),q(0,.13),top,zinc);
-  }
+  // Cap the full ridge, including the ends under the mast and lantern.
+  const top=rows.at(-1),length=top[4][2]-top[0][2];
+  box(0,base+foot+12.94,(top[4][2]+top[0][2])/2,.38,.15,length+.14,zinc);
+  crown(0,-22,foot+13,3.14);
 }
 
 export function buildRoofs(face) {
@@ -399,34 +548,28 @@ export function buildRoofs(face) {
     pavilion(face,x,-6.5,14,17);
     pavilion(face,x,-70,14,14);
     const east=face(sign*32.5,-42,Math.PI),west=face(sign*34.5,0,0);
-    range(east,39,6.06,18.57,sign);
-    // Stop the slate skirt at the promenade and turn the upper pitch
-    // back towards the new wall of the inner court.
-    const {p}=west;
-    surface(11);
-    quad(p(-17.5,eave,.56),p(17.5,eave,.56),p(17.5,16.35,-1.29),p(-17.5,16.35,-1.29),C.slate);
-    box(sign*34.5,base+16.22,-1.57,35,.13,.6,zinc);
-    const u=46.98*sign;
-    tri(point(u,-4.06,16.36),point(u,-8,18.57),point(u,-15,11.8),C.slate);
-    quad(point(sign*17,-4.06,16.36),point(u,-4.06,16.36),
-      point(u,-8,18.57),point(sign*17,-8,18.57),C.slate);
-    quad(point(sign*17,-8,18.57),point(u,-8,18.57),
-      point(u,-15,11.8),point(sign*17,-15,11.8),C.slate);
+    const slope=range(east,39,6.06,18.57,sign);
+    promenadeRange(sign,west);
     for(const s of [19,25,30,35,42,49]) dormer(west,sign*(s-34.5));
-    for(const s of [15,21,27,34,41,49]) dormer(east,-sign*(s-32.5));
-    surface(11);
-    quad(point(sign*13,-36.5,18.57),point(sign*52,-36.5,18.57),
-      point(sign*52,-31,11.8),point(sign*13,-31,11.8),C.slate);
-    box(sign*32.5,base+18.45,-36.5,39,.12,.24,zinc);
-    for(const u of [24,42]) stack(face(sign*u,-36.5,0),18.57);
+    for(const s of [15,21,27,34,41,49]) dormer(east,-sign*(s-32.5),eave,slope);
+    // Turn the pitch back into the two inner courts. The new hip
+    // retreats over 3 m from the wall at ridge height on the short side.
+    rangeSkin((k,v,h)=>point(sign*(k<0?13-4.2*v/5.5:52+3.15*v/5.5),-31-v,h),
+      rangeSection(5.5,18.57).rows,k=>point(sign*(k<0?13:52),-36.5,eave));
+    surface(16);
+    box(sign*31.975,base+18.49,-36.5,46.35,.15,.24,zinc);
+    for(const u of [24,42]) {
+      box(sign*u,base+17.6,-36.5,1.55,.29,1.45,dark);
+      stack(face(sign*u,-36.5,0),18.57);
+    }
     const outer=face(sign*66,-39,-sign*Math.PI/2);
     const inner=face(sign*52,-39,sign*Math.PI/2);
-    range(outer,48,7.56,wingRidge);
+    const wingPitch=range(outer,48,7.56,wingRidge);
     range(inner,48,7.56,wingRidge);
-    for(const e of [11,19.2,26.5,34,42,49]) dormer(outer,sign*(e-28));
-    for(const e of [15,22,29,34,42,49]) dormer(inner,sign*(28-e));
+    for(const e of [11,19.2,26.5,34,42,49]) dormer(outer,sign*(e-28),eave,wingPitch);
+    for(const e of [15,22,29,34,42,49]) dormer(inner,sign*(28-e),eave,wingPitch);
     box(x,base+wingRidge-.075,-39,.22,.16,48,zinc);
     stack(face(x,-39,Math.PI/2),wingRidge,true);
-    vents(sign,(wingRidge-eave-lower)/(7.56-run));
+    vents(sign,wingPitch);
   }
 }
