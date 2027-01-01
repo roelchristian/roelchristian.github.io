@@ -78,10 +78,10 @@
 @media(max-width:680px) {
   #plan #map-area { font-size:16px }
   #plan #map-explore { padding:0 10px }
-  #plan .map-head:has(#end-route:not([hidden])) #map-explore span { display:none }
+  #plan .map-head:has(#end-route:not([hidden])) #map-explore svg { display:none }
 }
 @media(max-width:385px) {
-  #plan #map-explore span { display:none }
+  #plan #map-explore svg { display:none }
   #plan #destination-card .plan-modes button::before { display:none }
   #plan #layer-options #map-levels { grid-template-columns:repeat(2,minmax(0,1fr)) !important; border-radius:17px }
 }
@@ -97,3 +97,5 @@
 @container (max-height:170px) {
   #plan .sheet .map-tools:has(#locate) { display:flex; bottom:5px; right:5px }
 }
+
+#plan #places mark { color:inherit; background:transparent; font-weight:650; text-decoration:underline; text-decoration-color:var(--teal); text-underline-offset:3px }

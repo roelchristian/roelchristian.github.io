@@ -109,3 +109,7 @@ for(const [day,out] of [[134,false],[135,true],[278,true],[279,false]]) {
   for(const [x,z] of esplanadeSeats)
     assert(slabs.some(([u,v,a,b])=>u===-z-1.15 && v===x-.29 && a===2.3 && b===.58));
 }
+
+// Modest changes in magnification can reuse the padded paper. The caller
+// independently checks that no detail boundary has been crossed.
+assert.ok(miniPlacement({x:0,z:0,scale:1,w:240,h:240},{x:0,z:0,scale:1.08},156,148));

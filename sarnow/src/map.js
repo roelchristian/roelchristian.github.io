@@ -404,11 +404,28 @@ const onPlate=q=>normalise(q)!=='29' && /^(?:(?:plate|tablica|tafel) )?(?:xxix|2
 // Build the multilingual catalogue on first use. There is one record per
 // fixed destination and no retained user queries or language-specific copies.
 const placeKey=s=>normalise(s).replace(/^stacya\b/,'stacja').replace(/[\s‐‑–—-]+/g,' ').trim();
+// First two characters of each word narrow the candidates without
+// retaining typed queries. Posting lists stay in directory order.
 let placeIndex;
+const prefixes=new Map();
+function indexed(labels,names,keys,i){
+  const words=labels.flatMap(s=>s.split(' '));
+  const tokens=new Set([...words,...names.flatMap(s=>s.split(' ')),...keys]);
+  const parts=new Set();
+  for(const token of tokens) if(token){
+    parts.add(token[0]);
+    parts.add(token.slice(0,2));
+  }
+  for(const part of parts){
+    if(!prefixes.has(part)) prefixes.set(part,[]);
+    prefixes.get(part).push(i);
+  }
+  return {labels,names,keys,words};
+}
 function searchIndex() {
   return placeIndex??=destinations.map((view,i)=>{
     const labels=[view.label,...(placeText[view.label]??[])].map(placeKey);
-    if(i>=views.length) return {labels,names:[placeKey(view.aliases)],keys:[]};
+    if(i>=views.length) return indexed(labels,[placeKey(view.aliases)],[],i);
     const area=region(i);
     const names=[...(placeText[landmarks[i]]??[]),
       ...(retreatViews.includes(view)?placeText['Woodland walk']:[]),
@@ -421,7 +438,7 @@ function searchIndex() {
     // reaches the same destination as its local caption.
     const keys=[view.slug,landmarks[i],...(placeText[landmarks[i]]??[])];
     if(i===0) keys.push('Sarnów','Sarnau');
-    return {labels,names:names.filter(Boolean).map(placeKey),keys:keys.filter(Boolean).map(placeKey)};
+    return indexed(labels,names.filter(Boolean).map(placeKey),keys.filter(Boolean).map(placeKey),i);
   });
 }
 
@@ -452,17 +469,19 @@ function nearWord(a,b) {
     a[i]===b[i+1] && b[i]===a[i+1] && a.slice(i+2)===b.slice(i+2);
 }
 
+const suggestionKey=query=>placeKey(query).replace(/^(room|pokoj|zimmer)\s*#?\s*(\d+[a-z]?)$/,'$1 $2').replace(/^#(?=\d)/,'room ');
+
 // A name in any supported language outranks a category or an alias.
 // Preserve the surveyed order within a rank, including duplicate room names.
 export function suggestPlaces(query) {
-  const q=placeKey(query);
+  const q=suggestionKey(query);
   if(!q) return [];
   if(aerialQuery(query) || onPlate(query)) return matches(query);
   const terms=q.split(' '),index=searchIndex(),ranked=[],partial=[];
   const number=terms.find(s=>/^\d+[a-z]?$/.test(s));
   const lang=({pl:1,de:2})[globalThis.document?.documentElement?.lang]??0;
   const prefix=(fields,word)=>fields.some(s=>s.startsWith(word)||s.includes(' '+word));
-  for(let i=0;i<index.length;i++) {
+  for(const i of prefixes.get(q.slice(0,2).trimEnd())??[]) {
     const {labels,names,keys}=index[i];
     // Entering room 1 must never offer 11, 12 or 1a.
     if(number && i>=views.length && destinations[i].number.toLowerCase()!==number) continue;
@@ -473,22 +492,23 @@ export function suggestPlaces(query) {
     else if(labels.some(s=>s.startsWith(q))) rank=3;
     else if(terms.every(word=>prefix(labels,word))) rank=4;
     else if(terms.every(word=>prefix(names,word)||prefix(labels,word))) rank=5;
-    else {
-      if(q.length>=3 && (labels.some(s=>s.includes(q)) || names.some(s=>s.includes(q)))) partial.push(i);
-      continue;
-    }
+    else continue;
     (ranked[rank]??=[]).push(i);
   }
   if(ranked.length) return ranked.flat();
-  if(number || !terms.some(word=>word.length>=5)) return partial;
+  const fuzzy=!number && terms.some(word=>word.length>=5);
+  if(q.length<3) return [];
   const whole=[],alternatives=[];
   for(let i=0;i<index.length;i++) {
-    const {labels,keys}=index[i];
+    const {labels,keys,names,words}=index[i];
+    if(number && i>=views.length && destinations[i].number.toLowerCase()!==number) continue;
+    if(labels.some(s=>s.includes(q)) || names.some(s=>s.includes(q))) partial.push(i);
+    if(!fuzzy) continue;
     if(labels.some(s=>nearWord(q,s)) || keys.some(s=>nearWord(q,s))) whole.push(i);
     else {
       const missing=terms.filter(word=>!prefix(labels,word));
       if(missing.length===1 && missing[0].length>=5 &&
-         labels.some(s=>s.split(' ').some(w=>nearWord(missing[0],w)))) alternatives.push(i);
+         words.some(w=>nearWord(missing[0],w))) alternatives.push(i);
     }
   }
   return whole.length?whole:partial.length?partial:alternatives;
@@ -1016,7 +1036,7 @@ export function miniPlacement(cache,centre,w,h) {
   const zoom=centre.scale/cache.scale;
   // Automatic zoom along the shore and at the forest edge changes every
   // step. Reproject continuously, refreshing before lines lose definition.
-  if(Math.abs(zoom-1)>.05) return null;
+  if(Math.abs(zoom-1)>.09) return null;
   const [dx,dy]=project(cache.x,cache.z,centre,centre.scale);
   const width=cache.w*zoom,height=cache.h*zoom;
   if(width<w+2*Math.abs(dx)+2 || height<h+2*Math.abs(dy)+2) return null;
@@ -2963,17 +2983,27 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(v.aerial) return localAir(airNames);
     return t(region(i).replace(/^./,c=>c.toUpperCase()));
   }
-  function resultRow(i,recent,here){
+  let rangeFormat;
+  function resultRow(i,recent,here,terms){
     const v=destinations[i],row=document.createElement('button');
     row.dataset.index=String(i);
     row.className=recent?'recent':v.inPalace?'room':'place';
     const name=document.createElement('span'),detail=document.createElement('small');
-    name.textContent=nameOf(v);
+    const title=nameOf(v);
+    if(!terms.length) name.textContent=title;
+    else for(const word of title.split(/([\p{L}\p{N}’']+)/u)){
+      const token=placeKey(word);
+      if(token && terms.some(term=>token.startsWith(term))){
+        const match=document.createElement('mark');
+        match.textContent=word;
+        name.append(match);
+      } else if(word) name.append(word);
+    }
     const metres=distance(camera,v);
     const current=v.inPalace?i===here:!camera.inPalace && metres<4 &&
       Math.abs((camera.railRise||0)-(v.railRise||0))<.35;
     const range=metres<1000?Math.round(metres)+' m':
-      (metres/1000).toLocaleString(document.documentElement.lang,{maximumFractionDigits:1})+' km';
+      (rangeFormat??=new Intl.NumberFormat(document.documentElement.lang,{maximumFractionDigits:1})).format(metres/1000)+' km';
     detail.textContent=[description(i),current?t('You are here'):v.inPalace?'':range].filter(Boolean).join(' · ');
     row.setAttribute('aria-current',String(current));
     name.append(detail);
@@ -2989,28 +3019,28 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     clearSearch.hidden=!search.value;
     airFilter.hidden=!!q && !aerialQuery(q);
     airFilter.setAttribute('aria-pressed',String(aerialQuery(q)));
-    if(selected>=0 || !plan.open || !list.offsetWidth) return;
+    if(selected>=0 || !plan.open) return;
     const key=q?'q:'+q:'map:'+directoryKey;
-    if(!reset && rowKey===key) return;
+    if((!reset && rowKey===key) || !list.offsetWidth) return;
     if(rowKey!==key) rowLimit=12;
     rowKey=key;
     const recent=!q && document.activeElement===search && !directoryKey.startsWith('rooms')?recents:[];
     rowIds=q?results:[...new Set([...recent,...ids])];
     const occupied=camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):null;
-    const here=occupied && roomIds(palaceLevel(camera.palaceRise),camera).find(i=>{
-      const r=destinations[i];
-      return occupied===r.number+' · '+r.label;
+    const here=occupied && destinations.findIndex(r=>{
+      return r.inPalace && r.level===palaceLevel(camera.palaceRise) && occupied===r.number+' · '+r.label;
     });
     const fragment=document.createDocumentFragment();
     const title=q?t('Search results'):recent.length?t('Recent places'):t('On this map');
     resultTitle.textContent=title+' · '+(recent.length||rowIds.length);
+    const terms=suggestionKey(q).split(' ').filter(Boolean);
     for(const [j,i] of rowIds.slice(0,rowLimit).entries()){
       if(recent.length && j===recent.length){
         const divider=document.createElement('h4');
         divider.textContent=t('On this map');
         fragment.append(divider);
       }
-      fragment.append(resultRow(i,j<recent.length,here));
+      fragment.append(resultRow(i,j<recent.length,here,terms));
     }
     if(rowIds.length>rowLimit){
       const more=document.createElement('button');
@@ -3398,6 +3428,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   function animate(duration,advance){
     halt();
     frames.clear();
+    buttonZoom.clear();
     clearTimeout(settle);
     const start=performance.now();
     function step(now){
@@ -3418,9 +3449,10 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(reduced()) return zoom(goal/start,dx,dy);
     animate(235,t=>zoomAt(viewport,start*(goal/start)**(1-(1-t/235)**3),dx,dy));
   }
-  const frames=mapFrames(moveSheet);
+  const frames=mapFrames(moveSheet),buttonZoom=mapFrames(()=>paint());
   function resetMotion(){
     frames.clear();
+    buttonZoom.clear();
     clearTimeout(settle);
     if(moving){
       sheet.style.transform=labels.style.transform='';
@@ -3432,9 +3464,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const {w,h,pad}=raster;
     viewport.x=Math.max(topRail,Math.min(bottomRail,viewport.x));
     viewport.z=Math.max(rightRail,Math.min(west,viewport.z));
-    // Cross a visibility threshold at most once per animation frame.
-    // Panning within the margin still needs no new drawing.
-    if(!sameMapScale(raster.scale,viewport.scale,false,raster.elevation)) return paint(true);
+    // The sheet and its hit boxes move together. Resolve new detail bands
+    // on release or when the padded image runs out, even during double zoom.
     const shift=gestureTransform(raster,viewport,w,h,pad,animation===null?1.38:2.01);
     if(!shift) return paint(true);
     const {x,y,k}=shift;
@@ -3751,8 +3782,12 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     zoomAt(viewport,Math.max(minimum(),Math.min(maximum(),old*factor)),dx,dy);
     render();
   }
-  $('#zoom-in').onclick=()=>zoom(1.55);
-  $('#zoom-out').onclick=()=>zoom(1/1.55);
+  function stepZoom(factor){
+    halt();cancelTap();resetMotion();
+    zoom(factor,0,0,buttonZoom.schedule);
+  }
+  $('#zoom-in').onclick=()=>stepZoom(1.55);
+  $('#zoom-out').onclick=()=>stepZoom(1/1.55);
   $('#locate').onclick=()=>centreHere();
   const levelNames={local:'here',estate:'estate',regional:'valley',rail:'rail'};
   for(const button of levels.children) button.onclick=()=>{
@@ -3941,6 +3976,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(e.key==='Escape' && search.value) {e.preventDefault();clearSearch.click();}
   };
   list.onkeydown=e=>{
+    if(e.key==='Escape' && search.value){e.preventDefault();clearSearch.click();return;}
     if(e.key!=='ArrowDown' && e.key!=='ArrowUp') return;
     const rows=Array.from(list.querySelectorAll('button'));
     const i=rows.indexOf(e.target);
@@ -4005,6 +4041,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     airText();ui.localise();
     invalidateSizes();
     rowKey=directoryKey=previous='';
+    rangeFormat=null;
     if(search.value) results=suggestPlaces(search.value);
     if(plan.open) {
       floors?.levels.forEach(({label},i)=>labelFloor(options.children[i],label));

@@ -35,7 +35,7 @@
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
-  <link rel="stylesheet" href="./style.css?v=library-gallery-1885-02&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
+  <link rel="stylesheet" href="./style.css?v=estate-map-1885-02&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./settings.css?v=estate-start-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./mobile.css?compact=2&amp;v=estate-start-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2">
   <link rel="stylesheet" href="./journey.css?v=estate-start-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="./travel-controls.css?v=estate-start-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2">
   <link rel="stylesheet" href="./flight.css?v=estate-start-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./airmap.css?v=estate-start-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
-  <link rel="stylesheet" href="./mobileMap.css?v=estate-start-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
+  <link rel="stylesheet" href="./mobileMap.css?v=estate-map-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <style>
     #status {
       --gules:#ae1932; --silver:#b4b0a8; --level:100%;
@@ -121,7 +121,7 @@
         <button class="travel-option" id="travel-foot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="m4 13 2-4 5-2 4 5 4 1M11 7l-2 7 5 3 2 5M9 14l-1 4-4 4"/></svg><span><strong>On foot</strong><small></small></span></button>
         <button class="travel-option" id="travel-horse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21c0-10-3-16-10-16.5L8 2v4l-5 7.5q-1 1.5.5 2.5l1.5 1q1 .7 2.4-.5L10 14q3 0 4-3M13 13c0 4-4 4.5-4 8M8.5 9h.2M5 11l4 4"/></svg><span><strong>Horseback</strong><small></small></span></button>
         <button class="travel-option" id="travel-coach"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="4"/><circle cx="18" cy="18" r="3"/><path d="M10 18h5M5 14 3 5h12l-1 8h5l2-4M2 5l2-2h10l2 2M9 5v7m-4-1h9"/></svg><span><strong>Carriage</strong><small></small></span></button>
-        <button id="excursion-open" aria-haspopup="dialog">Walks and arrivals</button>
+        <button id="excursion-open" aria-haspopup="dialog">Guided tours</button>
         <button id="choose-route">Choose a destination</button>
         <div id="travel-paces" role="group" aria-label="Pace" hidden></div>
       </div>
@@ -380,7 +380,7 @@
       </div>
       <div class="search">
         <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-        <input id="search" type="search" placeholder="Search places and rooms" aria-controls="places" spellcheck="false" aria-label="Search all destinations" autocomplete="off" enterkeyhint="go">
+        <input id="search" type="search" placeholder="Search places and rooms" aria-controls="places" spellcheck="false" aria-label="Search all destinations" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="search">
         <button id="clear-search" aria-label="Clear search" hidden>×</button>
       </div>
       <div id="result-title" role="status" aria-live="polite"></div>

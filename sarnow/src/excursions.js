@@ -264,7 +264,7 @@ export function excursions(camera,modes,reset,depart,place,clock){
   close.onclick=()=>sheet.close();
   sheet.addEventListener('close',stop);
   sheet.addEventListener('cancel',e=>{if(!back.hidden){e.preventDefault();back.click();}});
-  const refresh=()=>trigger.textContent=copy('Explore','Odkrywaj','Erkunden');
+  const refresh=()=>trigger.textContent=copy('Guided tours','Trasy z przewodnikiem','Geführte Touren');
   refresh();
   document.addEventListener('sarnowlanguage',()=>{refresh();if(sheet.open)directory();});
   function launch(id,selection=journeyFor(id),here=false){

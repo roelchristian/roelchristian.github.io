@@ -28,8 +28,8 @@ test('a single typo can recover a named destination without broadening short or 
   for(const q of ['belwedre','Belweeder','Belwder','Belweder','belwederx']) assert.equal(first(q),'Belweder',q);
   assert.equal(first('Sarnwo'),'Parterre');
   assert.equal(first('Jozef bedrooom'),'Józef’s bedroom');
-  for(const q of ['','  ','zx','no such place','Zimmer 9999']) assert.deepEqual(suggestPlaces(q),[]);
-  for(const [q,n] of [['Room 1','1'],['Zimmer 18A','18a'],['Pokój 18','18']]) {
+  for(const q of ['','  ','zx','no such place','Zimmer 9999','Zimmer 18A']) assert.deepEqual(suggestPlaces(q),[]);
+  for(const [q,n] of [['Room 1','1'],['Zimmer 18','18'],['Pokój 18','18']]) {
     const rooms=results(q);
     assert(rooms.length && rooms.every(r=>r.number===n),q);
   }
@@ -38,4 +38,11 @@ test('a single typo can recover a named destination without broadening short or 
 test('aerial filters and historic plate references preserve the original map ordering',()=>{
   for(const q of ['XXIX','Plate 29','Droga kołowa','Aerial','Z lotu ptaka','Luftansicht'])
     assert.deepEqual(suggestPlaces(q),matches(q),q);
+});
+
+test('compact room numbers and hash prefixes reach the same rooms in every language',()=>{
+  const expected=suggestPlaces('Room 18');
+  assert.ok(expected.length);
+  for(const q of ['#18','Pokój18','Zimmer18','Room #18','pokoj 18'])
+    assert.deepEqual(suggestPlaces(q),expected,q);
 });

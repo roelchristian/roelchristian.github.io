@@ -54,7 +54,9 @@ export function mapSurface(plan,{levels,names,relief,card,locate,fit}){
   layers.setAttribute('aria-expanded','false');
   const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
   layers.innerHTML=icon('M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5');
-  explore.innerHTML=icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16 8l-2.4 5.6L8 16l2.4-5.6z')+'<span></span>';
+  explore.innerHTML=icon('M7 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0H16a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 0 0 7H17m4 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0')+'<span></span>';
+  explore.setAttribute('aria-haspopup','dialog');
+  explore.setAttribute('aria-controls','excursions');
   area.after(explore,layers,menu);
   menu.append(levels,plan.querySelector('#overview'),names,relief);
   const nameLabel=document.createElement('span');
@@ -133,7 +135,8 @@ export function mapSurface(plan,{levels,names,relief,card,locate,fit}){
   inspect.onclick=locate;
   function localise(){
     layers.title=layers.ariaLabel=menu.ariaLabel=copy('Map extent and layers','Zasięg i warstwy mapy','Kartenausschnitt und Ebenen');
-    explore.title=explore.ariaLabel=explore.lastChild.textContent=copy('Explore','Odkrywaj','Erkunden');
+    explore.lastChild.textContent=copy('Tours','Trasy','Touren');
+    explore.title=explore.ariaLabel=copy('Tours · walks, rides and carriage drives','Trasy · spacery, jazda konna i przejażdżki powozem','Touren · Spaziergänge, Ausritte und Kutschfahrten');
     nameLabel.textContent=copy('Names','Nazwy','Namen');
     inspect.textContent=copy('Show place','Pokaż miejsce','Ort zeigen');
     overview.textContent=copy('Whole route','Cała trasa','Ganze Route');
