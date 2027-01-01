@@ -7,7 +7,7 @@ import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
 import {surveyHeight} from './airVisibility.js';
-import {burnAt,flowing} from './foothillWater.js';
+import {burnAt,flowing,burns} from './foothillWater.js';
 import {pondPass} from './pondRender.js';
 import {pondRevision} from './pondClimate.js';
 import {Z as ZStation} from './stationPlan.js';
@@ -38,7 +38,10 @@ import {createBirds} from './birds.js';
 import {birdRenderer} from './birdRender.js';
 import {wearMask} from './roadWear.js';
 import {laundryOut} from './laundry.js';
-import {bank} from './waterways.js';
+import {bank,channels} from './waterways.js';
+import {millProfile,wasteProfile} from './mill.js';
+import {riverX,riverLevel,halfChannel} from './regionPlan.js';
+import {riverSurvey,riverView,refreshRiver} from './riverMirror.js';
 import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
@@ -147,6 +150,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','estateGrade'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
+    if(u.riverImage) gl.uniform1i(u.riverImage,2);
     return {p,u};
   }
   // Use one full landscape program for the estate, mirror and Seehaus.
@@ -403,7 +407,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     grain[i*4]=rng()*256;
     grain[i*4+1]=Math.min(255,Math.round(2*lakeMargin(x,z)));
   }
-  texture(0,256,256,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,grain);
+  const grainTexture=texture(0,256,256,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,grain);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const laneSize=Math.min(lightweight?1536:3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -672,6 +676,39 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     return true;
   }
 
+  const findReach=riverSurvey(channels,burns,[millProfile,wasteProfile],
+    e=>[riverX(-e),-e,riverLevel(e),halfChannel(-e)],flowing);
+  let riverTarget,reach,riverPending=false;
+  const clearRiver=new Float32Array(4);
+  // One lazy, fixed-size colour/depth pair. Reuse sampler slot 2 and
+  // leave the lake target intact when both waters appear on screen.
+  function allocateRiver(small) {
+    const width=Math.min(maxTexture,small?320:512),height=Math.floor(width*5/8);
+    const fb=gl.createFramebuffer(),image=gl.createTexture(),depth=gl.createRenderbuffer();
+    if(fb && image && depth) {
+      gl.bindFramebuffer(FB,fb);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(T,image);
+      gl.texImage2D(T,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(T,axis,gl.CLAMP_TO_EDGE);
+      gl.framebufferTexture2D(FB,gl.COLOR_ATTACHMENT0,T,image,0);
+      gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,width,height);
+      gl.framebufferRenderbuffer(FB,DEPTH,gl.RENDERBUFFER,depth);
+      const ok=gl.checkFramebufferStatus(FB)===gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(FB,null);
+      gl.bindTexture(T,reflection);
+      if(ok) {
+        memory.image(image,width*height*4);
+        memory.image(depth,width*height*2);
+        return {fb,image,width,height};
+      }
+    }
+    gl.deleteFramebuffer(fb);gl.deleteTexture(image);gl.deleteRenderbuffer(depth);
+    return false;
+  }
+
   const mirror=gl.createFramebuffer();
   let {width:w,height:h}=targetSizes(0,1,classic,lightweight,maxTexture);
   gl.bindFramebuffer(FB,mirror);
@@ -723,7 +760,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let travel;
   let moreExteriors=false;
   let last='', lastWater=-1, drawHorse, drawCoach, lastHorse;
-  let streamX,streamZ,nearStream=false;
+  let streamX,streamZ,streamSeason,nearStream=false;
   const bones=poseBuffer();
   let movingStud=false,lastStud=0;
   let palace,rooms,panes,fall,serviceShader,serviceWash,yardShader,yardWash,lastYard;
@@ -1038,31 +1075,57 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       inView({l:-89,r:89,n:-62,f:3,b:palaceFloor-.2,t:palaceFloor+14}));
 
     let drawWalker;
-    function pass(reflect) {
+    function pass(reflect,capture=null) {
       if(meter?.enabled) meter.pass?.(reflect?'lake':'view');
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
-      const eye=flip([x,outsideY,z]), f=flip(forward),u=flip(up);
-      const seen=reflect?viewTest(eye,f,right,u,fx,fy,-eyeRise):interiorView(camera,inView);
-      gl.bindFramebuffer(FB,reflect?mirror:null);
-      gl.viewport(0,0,reflect?w:width,reflect?h:height);
+      const eye=capture?.eye??flip([x,outsideY,z]), f=capture?.forward??flip(forward);
+      const u=capture?.up??flip(up),r=capture?.right??right;
+      const seen=reflect?viewTest(eye,f,r,u,fx,fy,capture?0:-eyeRise):interiorView(camera,inView);
+      gl.bindFramebuffer(FB,capture?riverTarget.fb:reflect?mirror:null);
+      gl.viewport(0,0,capture?riverTarget.width:reflect?w:width,capture?riverTarget.height:reflect?h:height);
+      if(capture) gl.clearBufferfv(gl.COLOR,0,clearRiver);
       gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(T,reflect?null:reflection);
+      gl.bindTexture(T,reflect?grainTexture:reflection);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       function set(prog) {
         gl.useProgram(prog.p);
         const loc=prog.u;
         if(loc.craftLevel) gl.uniform1i(loc.craftLevel,reflect?0:level);
         lighting(loc);
-        if(loc.eyeLift) gl.uniform1f(loc.eyeLift,reflect?-eyeRise:eyeRise);
+        if(loc.eyeLift) gl.uniform1f(loc.eyeLift,capture?0:reflect?-eyeRise:eyeRise);
         if(prog===waterSky) gl.uniform3f(loc.eye,x,outsideY+eyeRise,z);
         else gl.uniform3fv(loc.eye,eye);
-        gl.uniform3fv(loc.rightDir,right);
+        gl.uniform3fv(loc.rightDir,r);
         gl.uniform3fv(loc.forwardDir,f);
         gl.uniform3fv(loc.upDir,u);
         gl.uniform2f(loc.lens,fx,fy);
         if(loc.surveyHeight) gl.uniform1f(loc.surveyHeight,agl);
         if(loc.scopeView) gl.uniform1i(loc.scopeView,camera.scope?1:0);
         gl.uniform1f(loc.wake,reflect?0:camera.wake);
+      }
+      if(capture) {
+        set(land);
+        const loc=land.u;
+        gl.uniform1i(loc.mirrored,true);
+        gl.uniform1i(loc.reachCapture,true);
+        gl.uniform1i(loc.reachActive,false);
+        gl.uniform4fv(loc.reachPlane,capture.plane);
+        gl.uniform1i(loc.inRoof,false);
+        gl.uniform1i(loc.openPalace,false);
+        gl.uniform1i(loc.detailed,false);
+        gl.uniform4f(loc.interior,0,0,0,0);
+        gl.uniformMatrix4fv(loc.model,false,resetModel);
+        gl.uniform4fv(loc.wickets,wickets);
+        gl.uniform4f(loc.gate,gateX,gateZ,hinge,angle);
+        gl.uniform1f(loc.clock,seconds);
+        gl.uniform3fv(loc.shadowOrigin,origin??position);
+        const radius=riverTarget.width===320?88:118;
+        const nearby=b=>b.r>=x-radius && b.l<=x+radius && b.f>=z-radius && b.n<=z+radius && seen(b);
+        for(const b of blocks) if(b.vao && nearby(b.bounds))
+          drawVisible(b,nearby,eye,1/Math.max(155,riverTarget.height*fy*.45));
+        drawForest.reflect(x,z,nearby);
+        gl.uniform1i(loc.reachCapture,false);
+        return;
       }
       if(!reflect && camera.walker) drawWalker=()=>{
         walker??=skinnedWalker(gl,program,upload,draw);
@@ -1156,6 +1219,16 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       const inRoof=camera.inPalace && y>palaceFloor+11.12 && !reflect;
       set(land);
+      gl.uniform1i(land.u.reachActive,!reflect && !!reach);
+      if(!reflect && reach) {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(T,riverTarget.image);
+        gl.uniform4fv(land.u.reachPlane,reach.plane);
+        gl.uniform3fv(land.u.reachEye,reach.eye);
+        gl.uniform3fv(land.u.reachForward,reach.forward);
+        gl.uniform3fv(land.u.reachRight,reach.right.map(v=>v*reach.fx));
+        gl.uniform3fv(land.u.reachUp,reach.up.map(v=>v*reach.fy));
+      }
       const localLamps=land.u.lampCount && lightsAt(x,z);
       if(localLamps) {
         gl.uniform1i(land.u.lampCount,localLamps.length/4);
@@ -1355,6 +1428,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         flock??=birdRenderer(gl,program,commands,birds);
         flock.draw(set,reflect,seconds);
       }
+      if(!reflect && lakeVisible) {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(T,reflection);
+      }
       const sky=reflect || !lakeVisible?drySky:waterSky;
       set(sky);
       if(!reflect) {
@@ -1481,10 +1558,27 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // movement at the normal display rate, even while a horse turns.
     const studDue=movingStud && yardPlans.has(camera.service) && !still && seconds-lastStud>=1/24;
     const smokeDue=fires && !still && seconds-lastWater>1/18;
-    if(!enclosed && (streamX!==x || streamZ!==z)) {
-      streamX=x; streamZ=z;
+    if(!enclosed && (streamX!==x || streamZ!==z || streamSeason!==pondRevision())) {
+      streamX=x; streamZ=z;streamSeason=pondRevision();
       const burn=burnAt(x,z);
       nearStream=bank(x,z)<68 || !!(burn && flowing(burn.index));
+    }
+    const byLeat=x> -590 && x< -360 && z>64 && z<323;
+    if(enclosed || parish || camera.inSee || agl>38 || !(nearStream || byLeat) || riverTarget===false) {
+      reach=null;riverPending=false;
+    } else {
+      const small=camera.mobile || classic || lightweight || level===0 || scale<.82;
+      riverPending=riverPending || key!==last || relight;
+      if((riverPending || !still && reach && now-reach.time>=300) &&
+          refreshRiver(reach,now,position,forward,fx,fy,rapid,small)) {
+        const plane=findReach(position,inView);
+        if(plane) riverTarget??=allocateRiver(small);
+        const previous=reach;
+        reach=plane && riverTarget?riverView(plane,position,forward,right,up,fx,fy,now):null;
+        if(reach) pass(true,reach);
+        if(reach || previous) mirrored=true;
+        riverPending=false;
+      }
     }
     const millDue=!still && seconds-lastWater>1/24 && (camera.service==='mill'
       ? inView(driveBounds) : !enclosed && Math.abs(x+495.27)<65 && Math.abs(z-130.43)<65 &&
@@ -1493,7 +1587,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
     const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
-    if(hearthView.due(still,seconds-lastWater) || estateCheck.retry || staffDue || cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    if(hearthView.due(still,seconds-lastWater) || estateCheck.retry || staffDue || cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream || reach) && seconds-lastWater>1/30)) {
       moreExteriors=false;
       pass(false);
       drawWalker?.();

@@ -644,6 +644,12 @@ const waterGlint=`
 // narrow bank eddies cannot wind up the surface after a long visit.
 const currentGLSL=rainGLSL+`
 uniform float pondIce;
+// Unit 2 belongs to the local capture during the landscape draw and to
+// the lake during the sky draw. The two mirrors never sample themselves.
+uniform sampler2D riverImage;
+uniform vec4 reachPlane;
+uniform vec3 reachEye,reachRight,reachUp,reachForward;
+uniform bool reachActive,reachCapture;
 vec3 stillWater(vec3 tint,vec3 p,vec3 view) {
   vec2 q=p.xz;
   float closeWater=1.-smoothstep(30.,115.,length(view));
@@ -662,8 +668,11 @@ vec3 stillWater(vec3 tint,vec3 p,vec3 view) {
   vec3 frozen=mix(vec3(.63,.73,.74),vec3(.91,.92,.9),cycle.w)+.13*(grainy-.5);
   return mix(water,frozen,smoothstep(.0,1.,pondIce+.45*(grainy-.5)*pondIce*(1.-pondIce)));
 }
-vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race,float shadow,int craftLevel) {
+vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race,float shadow,int craftLevel,vec3 bedNormal) {
   float side=abs(uv.y);
+  // The longitudinal UV already measures travel time. Let the actual
+  // fall of the bed break up the image without changing that clock.
+  float riffle=smoothstep(.008,.085,length(bedNormal.xz));
   float speed=race?1.78:.83;
   float s=uv.x-clock*speed;
   float t=uv.y*(race?2.:4.);
@@ -697,23 +706,38 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race,float shadow,int craftLevel
   const float ice=0.;
   ${waterWaves}
   float detail=1.-smoothstep(30.,125.,d);
-  ripple+=.66*drops.xy+vec2(rough,ribbon)*detail*(.38+.26*wake);
+  ripple+=.66*drops.xy+vec2(rough,ribbon)*detail*(.23+.39*riffle+.26*wake);
   ripple*=1.-smoothstep(90.,320.,d);
-  // The lake mirror is projected at y=0. Reflect the sky on sloping reaches.
-  vec3 reflected=reflect(ray,normalize(vec3(ripple*.254,1.).xzy));
+  // Open sky also fills pixels beyond the captured bend.
+  vec3 skyRay=reflect(ray,normalize(vec3(ripple*.254,1.).xzy));
 #ifdef RIVER_LIGHT
   vec3 sky=vec3(.65,.76,.86)*ambientTint;
 #else
-  vec3 sky=mix(horizonColour(reflected),vec3(.65,.76,.86)*ambientTint,.62+.33*front.x);
+  vec3 sky=mix(horizonColour(skyRay),vec3(.65,.76,.86)*ambientTint,.62+.33*front.x);
 #endif
   vec3 reflection=mix(vec3(.14,.22,.18)*ambientTint,sky,
-    smoothstep(-.06,.13+.23*eddy,reflected.y));
+    smoothstep(-.06,.13+.23*eddy,skyRay.y));
+  if(reachActive && d<63.) {
+    vec3 delta=p-reachEye;
+    float ahead=dot(delta,reachForward);
+    vec2 st=.5+.5*vec2(dot(delta,reachRight),dot(delta,reachUp))/max(.02,ahead);
+    st+=ripple*vec2(.013,.034);
+    vec2 rim=min(st,1.-st);
+    float coverage=smoothstep(.002,.055,min(rim.x,rim.y))*step(.02,ahead);
+    float error=abs(dot(reachPlane,vec4(p,1.)));
+    coverage*=(1.-smoothstep(.10,.53,error))*(1.-smoothstep(39.,63.,d));
+    if(coverage>0.) {
+      vec4 bankImage=textureLod(riverImage,st,0.);
+      // Linear filtering at a silhouette premultiplies it against clear black.
+      reflection=mix(reflection,bankImage.rgb+reflection*(1.-bankImage.a),coverage);
+    }
+  }
   ${waterOptics}
   water*=.76+.24*shadow;
   float grazing=1.-shadow;
   ${waterGlint}
   float lace=.42*ribbon+.23*broken+.23*bend+.15*crest;
-  float foam=smoothstep(.18,.54,lace+.39*min(1.28,wake)+.055*eddy);
+  float foam=smoothstep(.18,.54,lace+.39*min(1.28,wake)+.055*eddy+.13*riffle);
   water+=ambientTint*(detail*(.077*rough+.055*ribbon)+.24*hoofRipples(q,a));
   return mix(water,(vec3(.82,.891,.825)+.19*broken+.12*crest)*ambientTint,
     foam*.92*max(detail,min(1.,wake)));
@@ -1234,7 +1258,11 @@ ${surfaceWeather}
 ${closeFinish}
 uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
-  if(mirrored && pos.y<0.) discard;
+  if(mirrored) {
+    if(reachCapture) {
+      if(pigment.a==7. || pigment.a==251. || dot(reachPlane,vec4(pos,1.))<-.012) discard;
+    } else if(pos.y<0.) discard;
+  }
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<67.1 && pos.z> -78. && pos.z<3.6) discard;
   if(pigment.a==254.) {color=vec4(1.,.77+.09*sin(clock*11.+pos.y*34.),.29,1.);return;}
@@ -1344,7 +1372,7 @@ void main(){
   if(t==1. && interior.w==0.) base*=groundContact(pos.xz);
   vec3 finish=surfaceReflection(t,N,view,length(view),grit,direct);
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct)+finish;
-  if(t==7. || t==251.) lit=runningWater(pictureUV,pos,view,t==251.,shadow,0);
+  if(t==7. || t==251.) lit=runningWater(pictureUV,pos,view,t==251.,shadow,0,N);
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(pools>0.) lit=mix(lit,poolLight(pos,view,shadow),pools*.76);
@@ -1389,7 +1417,11 @@ ${roadFinish}
 ${surfaceWeather}
 ${closeFinish}
 void main(){
-  if(mirrored && pos.y<0.) discard;
+  if(mirrored) {
+    if(reachCapture) {
+      if(pigment.a==7. || pigment.a==251. || dot(reachPlane,vec4(pos,1.))<-.012) discard;
+    } else if(pos.y<0.) discard;
+  }
   // The inhabited roof has its own rafters, plaster and dormer reveals.
   if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<67.1 && pos.z> -78. && pos.z<3.6) discard;
   if(pigment.a==254.) {color=vec4(1.,.77+.09*sin(clock*11.+pos.y*34.),.29,1.);return;}
@@ -2284,7 +2316,7 @@ void main(){
   if(type==1. && interior.w==0.) base*=groundContact(pos.xz);
   vec3 finish=surfaceReflection(type,N,view,d,tex,direct);
   vec3 lit=base*(ambient*ambientTint+beam*direct)+finish;
-  if(type==7. || type==251.) lit=runningWater(pictureUV,pos,view,type==251.,shadow,craftLevel);
+  if(type==7. || type==251.) lit=runningWater(pictureUV,pos,view,type==251.,shadow,craftLevel,N);
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(pools>0.) {
     float grazing=1.-clamp(normalize(view).y,0.,1.);

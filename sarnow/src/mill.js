@@ -85,15 +85,19 @@ function buildRace(terrain) {
       return (side,h,extra=0)=>[x-side*(r+extra)*s,h,z+side*(r+extra)*c];
     });
     // The fine vertex grid is only needed beside the moving paddles.
-    let flow=ribbon();
+    // The masonry channel is cut .92 m below the surveyed waterline.
+    // Preserve the paddle clock over the wheel. Elsewhere use the actual
+    // widths of the leat, forebay, waste sluice and tailrace.
+    const normal=main?4:1.4;
+    let flow=ribbon(false,normal);
     for(let i=0;i<rows.length;i++) {
       const b=banks[i],[,,y]=rows[i];
       if(main && (i===21 || i===30)){
-        flow=ribbon(i===21);
+        flow=ribbon(i===21,normal);
         const a=banks[i-1],h=rows[i-1][2];
-        flow(a(-1,h),a(1,h));
+        flow(a(-1,h),a(1,h),.92,2*rows[i-1][3]);
       }
-      flow(b(-1,y),b(1,y));
+      flow(b(-1,y),b(1,y),.92,2*rows[i][3]);
     }
     surface(0);
     for(let i=1;i<rows.length;i++) {

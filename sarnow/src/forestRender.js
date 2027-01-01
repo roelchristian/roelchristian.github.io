@@ -599,5 +599,14 @@ export function forestRender(gl,upload,terrain,invalidate=()=>{},commands=gl) {
     }
     schedule();
   }
+  // Reuse resident stem buffers only. Medium crowns keep the full stand
+  // at its surveyed positions without touching the main view's instance lists.
+  render.reflect=(x,z,seen)=>{
+    for(const p of patches) {
+      if(Math.abs(p.x-x)>158 || Math.abs(p.z-z)>158 || !p.buffer) continue;
+      if(seen({l:p.x-67,r:p.x+67,n:p.z-67,f:p.z+67,b:p.y-96,t:p.y+96}))
+        draw(p,300,false);
+    }
+  };
   return Object.defineProperty(render,'compute',{get:()=>compute.status});
 }

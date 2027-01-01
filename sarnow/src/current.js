@@ -15,7 +15,7 @@ export function currentSpeed(grade,depth,width,normalWidth) {
 // travel time at build time, keeping the existing 16-bit vertex layout.
 // The mill retains its own 1.78 m/s coordinates and wheel synchronisation.
 export function ribbon(race=false,normalWidth=7) {
-  let last,distance=0;
+  let last,distance=0,prevX=0,prevZ=0;
   return (left,right,depth,width)=>{
     const x=(left[0]+right[0])/2,z=(left[2]+right[2])/2,y=(left[1]+right[1])/2;
     if(last) {
@@ -25,7 +25,14 @@ export function ribbon(race=false,normalWidth=7) {
       else {
         const speed=currentSpeed((last.y-y)/len,(last.depth+depth)/2,
           (last.width+width)/2,normalWidth);
-        distance+=len*.83/speed;
+        // Bend losses depend on the turn per channel width. Use the
+        // centreline, since regional cross-sections stay parallel even
+        // where the river meanders. Store the delay in the shared UV.
+        const ux=(x-last.x)/len,uz=(z-last.z)/len;
+        const turn=Math.abs(ux*prevZ-uz*prevX);
+        const bend=Math.min(1,turn*(width+last.width)*.5/len);
+        distance+=len*.83/speed*(1+.22*bend);
+        prevX=ux;prevZ=uz;
       }
       // Rebase BOTH ends of the next face before the packed value wraps.
       // 2048 is a shared period of the CPU and GPU noise samples.
