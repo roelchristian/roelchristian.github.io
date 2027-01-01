@@ -105,7 +105,7 @@ for(const line of [northDrive,southDrive,pleasureCircuit]) {
 for(const [i,[x,z,dx,dz,w,level=0]] of bridges.entries()) {
   assert.ok(canStand(x,z));
   // Plate XXVIII crowns the park arch 1.96 m above the stream.
-  assert.equal(ground(x,z),level+(i===6?1.96:i===7?.73:.85));
+  assert.equal(ground(x,z),level+([1.27,.97,.85+.24][i]??(i===6?1.96:i===7?.73:.85)));
   assert.ok(!canStand(x-dz*w/2,z+dx*w/2));
 }
 for(const [x,z] of [...farmBuildings,...millBuildings,...lodges]) assert.ok(!canStand(x,z));

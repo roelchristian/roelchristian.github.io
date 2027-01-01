@@ -71,6 +71,7 @@ import {roseCorners,roseSeats} from './roseWalk.js';
 import {parterreOutline,parterreScroll,urnCentres,frontageBeds} from './garden-detail.js';
 import {gardenBeds} from './esplanadeGarden.js';
 import {fountainRadius,apronRadius} from './fountain.js';
+import {gardenWalks} from './crossingGardens.js';
 import {bridges} from './waterways.js';
 import {drawWater,drawBridges,pondsInFrame} from './mapWater.js';
 import {pondRevision} from './pondClimate.js';
@@ -136,7 +137,7 @@ export const areas={
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,...['breakfast-garden','carpet-bed','tree-nursery'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('palace-prospect'),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('palace-prospect'),...['mill-cascade','woodland-bridge','alder-bridge'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -1428,6 +1429,15 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       ctx.beginPath();ctx.moveTo(a-v*k,b+u*k);ctx.lineTo(a+v*k,b-u*k);ctx.stroke();
     }
     ctx.restore();
+  }
+  if(scale>1.1) {
+    for(const path of gardenWalks) if(here(...path[0],40)) line(path,gravel,1.32*scale);
+    for(const id of [0,2]) {
+      const [x,z,u,v]=bridges[id];
+      if(!here(x,z,12)) continue;
+      const at=(s,t)=>[x+s*u-t*v,z+s*v+t*u];
+      for(const t of (id===0?[3,4.6,6.2]:[4.5,5.3])) line([at(-3,t),at(3,t)],colours().halo,.52*scale);
+    }
   }
   drawBridges(ctx,centre,colours(),w,h);
   if(scale>.58) for(const [x,z] of fruitSymbols)

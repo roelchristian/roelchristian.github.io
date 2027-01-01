@@ -102,6 +102,20 @@ for(const point of [[487,196],[253,415],[282,700],[418,916]]) {
   parkRoads.push([bay,5.6]);
 }
 
+// Overlapping strips widen the rolled stone gently before each bridge.
+// Keep the graph on the through line, even where the pair can draw aside.
+for(const centre of [[563,200],[153,441],[364,1012]]) {
+  const i=indexAt(centre);
+  for(const side of [-1,1]) {
+    const arm=Array.from({length:16},(_,k)=>lakeCircuit[i+side*k]);
+    for(const [start,end,width] of [[4,14,4.22],[5,12,4.68],[6,11,5.14],[7,10,5.65]]) {
+      const bay=arm.slice(start,end);
+      passingBays.add(bay);
+      parkRoads.push([bay,width]);
+    }
+  }
+}
+
 // From the existing Plate XVIII paths to the landing, grotto and lake house.
 const turn=[705,473], grove=[766.7,408], bend=[683,312];
 // Leave the formal walk below the Seehaus junction. Gain distance on
