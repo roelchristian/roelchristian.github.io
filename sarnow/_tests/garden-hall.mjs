@@ -4,6 +4,9 @@ import {palaceFloor,thresholds} from '../src/palaceThresholds.js';
 import {insidePalace} from '../src/palaceAccess.js';
 import {residenceHallFurniture} from '../src/halls.js';
 import {travel} from '../src/travel.js';
+import {buildEsplanade} from '../src/esplanade.js';
+import {localMesh} from '../src/mesh.js';
+import {survey} from '../src/residenceSurvey.js';
 
 const terrace=thresholds.find(p=>p.terrace);
 const seen=b=>b.l<0&&b.r>0&&b.n<terrace.z&&b.f>terrace.z;
@@ -43,4 +46,21 @@ for(const [i,[a,b,c,d]] of fittings.entries()) {
   assert(!insidePalace((b+d)/2,-11-(a+c)/2));
   for(const [l,t,r,f] of fittings.slice(i+1))assert(c<=l||r<=a||d<=t||f<=b);
 }
+
+// Check all three paving runs against the surveyed garden front. Include
+// the bevels when measuring coverage right up to the door and both returns.
+const [north,front,south]=survey[0].rooms.find(r=>r[5]==='Garden hall');
+assert.equal(-front,terrace.z);
+const deck=localMesh(buildEsplanade).data;
+let area=0;
+for(let i=0;i<deck.count;i+=3){
+  if(deck.bytes[20*i+19]!==14)continue;
+  const [[x,z],[u,v],[a,b]]=[0,1,2].map(j=>[deck.xyz[5*(i+j)],deck.xyz[5*(i+j)+2]]);
+  const end=Math.max(Math.abs(x),Math.abs(u),Math.abs(a))<6.451?6.9:6;
+  if(Math.max(x,u,a)<=north||Math.min(x,u,a)>=south||Math.min(z,v,b)>=end-1e-5)continue;
+  assert.ok(Math.min(z,v,b)>=terrace.z,'terrace flags overlap the garden hall floor');
+  assert.ok(Math.min(x,u,a)>=north&&Math.max(x,u,a)<=south&&Math.max(z,v,b)<=end+1e-5);
+  area+=Math.abs((u-x)*(b-z)-(a-x)*(v-z))/2;
+}
+assert.ok(Math.abs(area-(south-north)*(6-terrace.z)-12.9*.9)<.001,'incomplete paving at the garden front');
 console.log('Garden Hall circulation, furniture and terrace crossings passed.');

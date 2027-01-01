@@ -1,6 +1,6 @@
 import {gardenCap,gardenWalk} from './terracePlan.js';
 import {box,quad,tri,ring,surface,tint} from './mesh.js';
-import {palaceFloor as Y,westTop} from './palaceThresholds.js';
+import {palaceFloor as Y,westTop,thresholds} from './palaceThresholds.js';
 import {palette as C} from './palacePalette.js';
 import {seatBays,seatZ,tubOffset,coping,inner,turn,elbow,high,low,end} from './esplanadePlan.js';
 
@@ -71,6 +71,10 @@ function courtFlags(x0,x1,z0,z1,n,m){
   }
 }
 
+// The garden hall projects beyond the wings. Start every adjoining run
+// at the door plane so the indoor paving alone covers the recess.
+const hallFront=thresholds.find(p=>p.terrace).z;
+
 // Two colours of stone in a roundel at the head of the stair.
 function landing(){
   surface(14,gardenWalk);
@@ -78,7 +82,7 @@ function landing(){
   // Cut the roundel into the flags, with no second surface underneath.
   const corner=i=>point(i,2.7/Math.max(Math.abs(Math.sin(i*Math.PI/8)),Math.abs(Math.cos(i*Math.PI/8))));
   const centre=point(0,0);
-  courtFlags(-6.45,6.45,0,6.9,9,7);
+  courtFlags(-6.45,6.45,hallFront,6.9,9,5);
   for(const x of [-6.45,2.7])courtFlags(x,x+3.75,6.9,12.3,3,5);
   courtFlags(-6.45,6.45,12.3,westTop,8,2);
   for(let i=0;i<16;i++){
@@ -195,8 +199,8 @@ export function buildEsplanade(){
     // A continuous deck from the house to the stair, with an open top
     // under the inlay. Close the exposed riser above the first tread.
     surface(14,gardenWalk);
-    const left=sign<0?-66:6.45;
-    courtFlags(left,left+59.55,0,6,41,6);
+    courtFlags(...(sign<0?[-66,-17]:[17,66]),0,6,34,6);
+    courtFlags(...(sign<0?[-17,-6.45]:[6.45,17]),hallFront,6,7,4);
     surface(13);
     quad([sign*66,20.49,0],[sign*66,Y,0],[sign*66,Y,6],[sign*66,20.49,6],C.plinth);
     quad([sign*6.45,20.49,0],[sign*6.45,Y,0],[sign*66,Y,0],[sign*66,20.49,0],C.plinth);
