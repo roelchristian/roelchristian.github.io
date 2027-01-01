@@ -2,7 +2,7 @@
 // passage. The two galleries and both sets of apartments share its datum.
 import {loggiaPlantingClear} from './loggiaPlan.js';
 import {storey} from './palaceStairs.js';
-import {galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionWidth,
+import {outerGalleryStart,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionWidth,
   pavilionWest,pavilionEast,serviceAxis,galleryWest,galleryEast,gardenAxis} from './palaceThresholds.js';
 export {galleryEnd,pavilionAxis,pavilionEnd};
 export const returnEnd=galleryStart+4,returnEast=13.05,upperEntry=11.65;
@@ -75,16 +75,27 @@ function schedule(upper) {
     label(2.79,(galleryStart+galleryEnd)/2,upper?(north?'Print gallery':'Promenade gallery'):
       (north?'Sculpture gallery':'Flower gallery'));
     const fabric=north?0x41645f:0x934e46;
-    for(let i=1;i<galleryBays;i++) {
+    // Leave the first pier free at the old house. Seat the two
+    // recesses against their blind returns, facing across the bay.
+    for(let i=2;i<galleryBays;i++) {
       const s=galleryStart+i*bay;
-      // Retain freestanding pieces and those on the original court wall.
-      // There is no furniture or new fitting in the added floor area.
-      if(upper && i%2===0)add(eastWall-.5,s,'W',1.33,.08,'picture');
-      if(!upper && i%2) add(.32,s,'E',.67,.69,north?'bust':'flowers');
-      if(i%2) {
-        add(eastWall-.93,s,'W',1.16,.56,'bench',fabric);
+      if(i%2===0) {
+        if(upper)add(eastWall-.50,s,'W',1.33,.08,'picture',
+          north?['palace','estate','world'][i/2-1]:undefined);
+        else add(.32,s,'E',.69,.69,north?'bust':'flowers');
         add(2.79,s,'S',0,0,'lamp');
-      }
+      } else add(eastWall-.93,s,'W',1.16,.56,'bench',fabric);
+    }
+    for(const left of [true,false]) {
+      const edge=left?salonLeft:salonRight,dir=left?1:-1,face=left?'S':'N';
+      const centre=(salon+westWall)/2;
+      add(centre,edge+dir*.50,face,1.86,.08,upper&&!north?'mirror':'picture',
+        upper?(left?'estate':'palace'):north?(left?0x50675e:0x536178):(left?0x965745:0x706344));
+      add(centre,edge+dir*.88,face,1.76,.62,'bench',fabric);
+      if(upper) {
+        add(centre,edge+dir*1.98,face,2.84,2.62,'rug',fabric);
+        add(centre,edge+dir*2.47,face,north?1.84:1.22,.88,north?'study':'tea');
+      } else add(westWall+.10,edge+dir*1.12,face,.69,.69,north?'bust':'flowers');
     }
     const p=pavilionAxis,d=suiteDepth,west=pavilionWest,east=pavilionEast;
     floors.push(rect(west,galleryEnd,east,pavilionEnd));
@@ -258,12 +269,12 @@ function schedule(upper) {
   // Scheme I carries both main passages to the exterior wall at 66 m.
   for(const list of [walls,floors,lintels])for(let i=list.length-1;i>=0;i--){
     const r=list[i];
-    if(r[1]>=0)r[1]=Math.max(66,r[1]);
-    else r[3]=Math.min(-66,r[3]);
+    if(r[1]>=0)r[1]=Math.max(outerGalleryStart,r[1]);
+    else r[3]=Math.min(-outerGalleryStart,r[3]);
     if(r[1]>=r[3])list.splice(i,1);
   }
   for(const list of [windows,items,furniture,lights])for(let i=list.length-1;i>=0;i--)
-    if(Math.abs(list[i][1])<66)list.splice(i,1);
+    if(Math.abs(list[i][1])<outerGalleryStart)list.splice(i,1);
   return {walls,labels,steps,floors,furniture,items,windows,lintels,lights};
 }
 const plans=[schedule(false),schedule(true)];

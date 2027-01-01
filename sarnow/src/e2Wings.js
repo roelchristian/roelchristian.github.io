@@ -1,7 +1,7 @@
 import {buildHouseChapel} from './houseChapel.js';
 import {cover} from './upholstery.js';
 import {e2Plan,flight,galleryBays,returnEnd,returnEast,suiteDepth,upperEast,upperWest,setback,salonLeft,salonRight,salonWest} from './e2Plan.js';
-import {palaceFloor as Y,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionEast,pavilionWest,serviceAxis,pavilionWidth,galleryWest,galleryEast,gardenAxis} from './palaceThresholds.js';
+import {palaceFloor as Y,outerGalleryStart,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionEast,pavilionWest,serviceAxis,pavilionWidth,galleryWest,galleryEast,gardenAxis} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
 import {suite,pieces} from './southFittings.js';
 import {palette as C} from './palacePalette.js';
@@ -459,7 +459,8 @@ function display(f,w,d,colour,kind) {
       quad(p(r-a,r-b,h),p(a-r,r-b,h),p(a-r,b-r,h),p(r-a,b-r,h),c);
     }
     // Paired leaf motifs occupy the border, out from under the table.
-    for(const m of sides)for(const n of sides)for(let j=-6;j<=6;j++){
+    const repeats=Math.min(6,Math.floor((a-.34)/.54));
+    for(const m of sides)for(const n of sides)for(let j=-repeats;j<=repeats;j++){
       const pt=(u,v)=>p(.54*j+u,m*(b-.19+v),.019);
       tri(pt(0,0),pt(.17*n,.062*n),pt(.072*n,-.031*n),gilt);
     }
@@ -524,7 +525,7 @@ function display(f,w,d,colour,kind) {
   }
   if(kind==='bench') {
     B(0,0,.342,w,d,.085,oak);
-    for(const i of sides)for(const j of sides)B(i*.47,j*.193,0,.07,.07,.35,oak);
+    for(const i of sides)for(const j of sides)B(i*(w/2-.11),j*(d/2-.087),0,.07,.07,.35,oak);
     use(160);B(0,0,.427,w,d,.09,colour);
     use(69);B(0,d/2+.002,.46,w,.009,.013,gilt);
     return;
@@ -614,12 +615,12 @@ function joinery(upper) {
       const X=sign*x,a=X-w/2,b=X+w/2,l=z-d/2,r=z+d/2;
       quad([a,y+v,l],[a,y+v,r],[b,y+v,r],[b,y+v,l],c);
     };
-    function wall(x,z,l,along,top=h) {
+    function wall(x,z,l,along,top=h,inward) {
       for(const [v,k,t,c] of [[0,.16,.12,oak],[.16,.70,.061,colour],[.86,.075,.128,porcelain],
         [top-.23,.12,.17,C.stone],[top-.11,.11,.32,porcelain]]) {
         surface(v===0?61:0,3);
         // Back faces of the mouldings are buried in the masonry.
-        const direction=along?(z===endZ+.555||z<-11?1:-1):(x>pavilionAxis||x<galleryEnd?-1:1);
+        const direction=inward??(along?(z===endZ+.555||z<-11?1:-1):(x>pavilionAxis||x<galleryEnd?-1:1));
         const p=(a,b,d)=>[sign*(x+(along?a:d*direction)),y+b,z+(along?d*direction:a)];
         const a=-l/2,b=l/2,d=t/2;
         quad(p(a,v,d),p(b,v,d),p(b,v+k,d),p(a,v+k,d),c);
@@ -634,29 +635,47 @@ function joinery(upper) {
     else for(const [a,b] of [[galleryEnd+.55,serviceAxis-.9],[serviceAxis+.9,pavilionEnd-.55]])wall((a+b)/2,endZ+.555,b-a,true);
     wall(pavilionEnd-.555,1,34.9,false);
     for(const [a,b] of [[-29.45,1.69],[3.89,pavilionEast-.55]])wall(galleryEnd+.555,-11-(a+b)/2,b-a,false);
-    const mid=gardenAxis;
     const west=upper?upperWest:galleryWest,east=upper?upperEast:galleryEast;
-    if(upper) {
-      for(const [l,r] of [[galleryStart,salonLeft],[salonRight,galleryEnd]])wall((l+r)/2,-11-west-.445,r-l,true,gh);
-      wall((returnEnd+galleryEnd)/2,-11-east+.445,galleryEnd-returnEnd,true,gh);
-      wall(returnEnd-.445,bridgeZ,bridgeDepth,false,gh);
-      wall((galleryStart+returnEnd)/2,-11-returnEast+.445,4,true,gh);
-    } else {
-      for(const [a,b] of [[galleryStart,salonLeft],[salonRight,galleryEnd]])wall((a+b)/2,-11-west-.445,b-a,true,gh);
-      wall(mid,-11-east+.445,galleryLength,true,gh);
-    }
-    surface(0,3);
-    const passageZ=-13.79;
+    const lake=salonWest+(upper?setback:0),passageZ=-13.79;
     const dye=sign<0?0x39594f:0x92493e;
-    for(const a of sides)face(mid,passageZ+a*1.98,galleryLength,.076,.009,dye);
-    for(let j=0;j<galleryBays;j++){
-      const u=galleryStart+(j+.5)*galleryLength/galleryBays;
+    for(const [a,b] of [[outerGalleryStart,salonLeft],[salonRight,galleryEnd]])
+      wall((a+b)/2,-11-west-.445,b-a,true,gh);
+    const run=galleryEnd-outerGalleryStart,mid=outerGalleryStart+run/2;
+    wall(mid,-11-east+.445,run,true,gh);
+    // A continuous dado upstairs, two short runs either side of the
+    // garden door below. The side panels stop at the inner corners.
+    const inner=salonLeft+.445,outer=salonRight-.445;
+    for(const [a,b] of upper?[[inner,outer]]:[[inner,gardenAxis-1],[gardenAxis+1,outer]])
+      wall((a+b)/2,-11-lake-.445,b-a,true,gh);
+    wall(inner,-11-(lake+west)/2,salonDepth,false,gh,1);
+    wall(outer,-11-(lake+west)/2,salonDepth,false,gh,-1);
+    surface(0,3);
+    for(const a of sides)face(mid,passageZ+a*1.98,run,.076,.009,dye);
+    const bay=galleryLength/galleryBays;
+    for(let u=outerGalleryStart+bay/2;u<galleryEnd;u+=bay){
       if(!upper)for(const [r,c] of [[.81,dye],[.64,porcelain],[.28,dye]]){
         const point=(a,b)=>[sign*(u+a),y+.014-r*.006,passageZ+b];
         quad(point(-r,0),point(0,r),point(r,0),point(0,-r),c);
       }
-      face(u,passageZ,3.76,4.96,gh-.065,C.stone);
-      face(u,passageZ,3.57,4.76,gh-.092,porcelain);
+      // Recessed fields over the walk, the window seats and the
+      // projecting salon. Keep the transverse path free of fittings.
+      const field=(z,d)=>{
+        face(u,z,bay-.24,d,gh-.065,C.stone);
+        face(u,z,bay-.43,d-.18,gh-.092,porcelain);
+      };
+      field(passageZ,4.96);
+      field(-11-(west+.44+.31)/2,.31-west-.64);
+      if(u>salonLeft&&u<salonRight)field(-11-(lake+west)/2,salonDepth-.62);
+    }
+    // Inlaid border and square corner keys on the lake axis.
+    for(const a of sides){
+      const z=-11-(lake+west)/2;
+      face(gardenAxis+a*1.29,z,.085,salonDepth,.009,dye);
+      for(const b of sides){
+        const x=gardenAxis+a*1.29,t=z+b*1.85;
+        face(x,t,.36,.36,.012,dye);
+        face(x,t,.21,.21,.015,upper?gilt:porcelain);
+      }
     }
     for(const a of sides)block(galleryEnd-.04,passageZ+a*1.18,.15,.16,0,3.55,porcelain);
     block(galleryEnd-.04,passageZ,.19,2.68,3.55,.19,porcelain);
