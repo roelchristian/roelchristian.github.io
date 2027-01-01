@@ -1,3 +1,4 @@
+import {curtainId,hangCurtains} from './curtains.js';
 import {bookHall} from './bookHall.js';
 import {buildBookStair} from './libraryGallery.js';
 import {levels} from './schemePlan.js';
@@ -32,7 +33,8 @@ import {storey,buildPalaceStairs} from './palaceStairs.js';
 
 // Inward normals in the coordinates of Plate XXXI.
 const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]};
-function lining([e,s,side,w],door,plan,panes=false) {
+function lining(opening,door,plan,panes=false) {
+  const [e,s,side,w]=opening;
   const {upper,thickness}=plan, attic=plan.level===2;
   const [de,ds]=inward[side], half=w/2;
   const frame=0xf5e7cb, shade=0xb49f7d, oak=0x73422b;
@@ -193,6 +195,9 @@ function lining([e,s,side,w],door,plan,panes=false) {
   leaf(-.038,latch-.015,.221,.123,.03,.024,0xcca85e);
   for(const sign of [-1,1]) for(const h of [sill+.19,jamb-.29])
     leaf(sign*(half-.047),h,.134,.026,.1,.028,0x927045);
+  if(!attic && !light.loggia) {
+    hangCurtains(curtainId(opening),(u,y,d)=>P(u,y,.213+.035*d),half+.028,sill+.025,jamb,roomLight,false);
+  }
   // The outer catch remains in place when the winter pair is in store.
   if(insert) {
     surface(18,3);

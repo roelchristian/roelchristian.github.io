@@ -1,3 +1,4 @@
+import {curtainRound,curtainState} from './curtains.js';
 import {schoolClock} from './ridingFittings.js';
 import {stagScale} from './terracePlan.js';
 import {districtLoad} from './districtLoad.js';
@@ -268,6 +269,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     return .32*(chips[k+2]-128)+.23*(chips[k+3]-128);
   }
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,entryLeaves,drawLeaf,horse,last='';
+  const curtains=curtainRound();
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
   const drawClock=schoolClock(prepare);
@@ -495,6 +497,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const fruit=smooth((weather.day-186)/26)*smooth((282-weather.day)/23);
     const ripeness=smooth((weather.day-203)/44);
     const {sun,ambient,beam,dusk}=sky;
+    const curtainMask=curtains(sky,weather);
     if(dusk) windowLights(sky,lights,Number.isFinite(camera.fireworks),weather.day);
     const {sky:[cloud,rain,flakes,haze],wet,roof,storm,mist}=weather,snow=weather.cycle[3];
     const pulse=camera.lightning?.power??0;
@@ -608,7 +611,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(!matrix && (hidden(run) || ((roomView || inPalace) && !test(run)))) continue;
         for(let i=run.start;i<run.end;i+=3) {
           if(sizes[i/3]<limit) continue;
-          const a=i*20,kind=bytes[a+19];
+          const a=i*20,cloth=bytes[a+19]===244;
+          if(cloth && curtainState(curtainMask,bytes[a+18])!==bytes[a+16]) continue;
+          const kind=cloth?(roomView?158:15):bytes[a+19];
           const fitted=weather.day>=288 || weather.day<105;
           if((kind===245 && !fitted) || (inside && kind===246 && fitted)) continue;
           if(throughGlass && inPalace) {
@@ -700,6 +705,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const shade=.56+.17*Math.abs(ny);
           const fog=Math.min(.99,Math.max(0,(p[2]+p[5]+p[8])/3-60)*hazeScale);
           let r=bytes[a+16],g=bytes[a+17],b=bytes[a+18];
+          if(cloth) {
+            const blind=r===1,value=g*(roomView?1:255/360);
+            r=value*(blind?.79:1);g=value*(blind?.90:.927);b=value*(blind?.72:.78);
+          }
           if(kind===5 && tag===119) b=g-38;
           // Regional fields encode furrow direction in blue, not a pigment.
           if(kind===38 && xyz[i*5+2]<-3400 && b>153) b=.55*g;

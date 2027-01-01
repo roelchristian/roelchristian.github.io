@@ -1,3 +1,4 @@
+import {curtainGLSL,curtainId} from './curtains.js';
 import {sash,projection,innerSetback} from './palaceSash.js';
 // Compile the survey into one balanced nearest-bay lookup per facade.
 // A ray tests planes, never a loop over all the windows in the palace.
@@ -17,8 +18,11 @@ export function palaceSun(plans) {
     if(!planes.has(key)) planes.set(key,{side,lateral,depth,rows:[[],[]]});
     const head=s===0?4.32:3.44;
     const light=plan.outerDoors.includes(w)?{head,sill:side==='W'?3.26:head-.59}:sash(w,plan.upper);
+    // Sills are below 8 m. Pack the curtain index above the sill
+    // so the ray and the visible cloth use the same surveyed opening.
+    const packed=light.sill+8*curtainId(w);
     // A negative head encodes an elliptical fanlight without another uniform.
-    planes.get(key).rows[+!!plan.upper].push([lateral?e:s,width/2,light.sill,light.rise?-light.head:light.head]);
+    planes.get(key).rows[+!!plan.upper].push([lateral?e:s,width/2,packed,light.rise?-light.head:light.head]);
   }
   let tests='';
   for(const {side,lateral,depth,rows} of planes.values()) {
@@ -44,6 +48,7 @@ export function palaceSun(plans) {
     }`;
   }
   return `
+${curtainGLSL}
 uniform vec3 sun;
 uniform vec4 sunBand;
 float sashBar(vec2 p,float radius,float sill,float rail) {
@@ -53,6 +58,8 @@ float sashBar(vec2 p,float radius,float sill,float rail) {
   return min(bar,abs(mod(p.y-sill+.5*pitch,pitch)-.5*pitch)-.017);
 }
 float casement(vec4 b,vec2 outerPt,vec2 shift,vec2 gap,float reach) {
+  int id=int(b.z*.125);
+  b.z-=8.*float(id);
   outerPt.x-=b.x;
   vec2 innerPt=outerPt-shift;
   float rail=abs(b.w)-(b.w<0.?.75*b.y:0.);
@@ -63,7 +70,13 @@ float casement(vec4 b,vec2 outerPt,vec2 shift,vec2 gap,float reach) {
   }
   float bar=min(sashBar(outerPt,b.y,b.z,rail),sashBar(outerPt-gap,b.y,b.z,rail));
   float blur=.009+.005*reach;
-  return (1.-smoothstep(-blur,blur,edge))*
+  float transmission=1.;
+  if(id>0 && outerPt.y<rail) {
+    int state=curtainState(id);
+    if(state==2) transmission=.04;
+    if(state==1) transmission=1.-.84*smoothstep(-blur,blur,outerPt.y-mix(b.z,rail,.4));
+  }
+  return transmission*(1.-smoothstep(-blur,blur,edge))*
     mix(.18,1.,smoothstep(-blur,blur,bar))*(1.-smoothstep(10.,16.,reach));
 }
 float windowRay(vec3 pos,float h,bool upper,vec3 N) {

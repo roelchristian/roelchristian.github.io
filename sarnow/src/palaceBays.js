@@ -1,3 +1,4 @@
+import {facadeCurtain,hangCurtains} from './curtains.js';
 import {upperGalleryDoors} from './palaceThresholds.js';
 import {faceLights,sash} from './palaceSash.js';
 import {palaceWindow,capital,register} from './exteriorDetail.js';
@@ -106,6 +107,12 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
         quad(fold(0,a*.52),fold(0,b*.52),fold(tie,b*.38),fold(tie,a*.38),c);
         quad(fold(tie,a*.38),fold(tie,b*.38),fold(1,b),fold(1,a),c);
       }
+    }
+    if(!door && !loggia) {
+      const [px,,pz]=p(u,v,1);
+      const side=Math.abs(px-sx)>.5?(px>sx?'S':'N'):(pz>sz?'W':'E');
+      const id=facadeCurtain(sx,sz,upper,side);
+      hangCurtains(id,(a,h,d)=>p(u+a,h,.091+.005*d),light.w/2-.02,foot,y,room,true);
     }
     surface(16);
     if(arch) fanlight(u,y,r,rise,glass,room);

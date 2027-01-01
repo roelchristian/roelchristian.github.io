@@ -1,3 +1,4 @@
+import {curtainGLSL} from './curtains.js';
 import {wheel} from './millPlan.js';
 import {stagScale,stagZ,sideX,flowerZ,lowerZ} from './terracePlan.js';
 import {surveyDepthGLSL} from './airVisibility.js';
@@ -208,6 +209,7 @@ vec3 movePart(int i,vec4 p) {
   return vec3(dot(bones[i],p),dot(bones[i+1],p),dot(bones[i+2],p));
 }
 #endif
+${curtainGLSL}
 uniform bool depthOnly, laundryOut;
 uniform highp int marketMask, gardenMask;
 uniform mat4 model; // zero for static world coordinates
@@ -219,6 +221,16 @@ void main(){
   float kind=paint.a;
   // Removable casements from 15 October through 14 April, including shadows.
   bool fitted=ordinal>=288. || ordinal<105.;
+  if(kind==244.) {
+    if(curtainState(int(paint.b))!=int(paint.r)) {
+      gl_Position=vec4(2.,2.,2.,1.); return;
+    }
+#ifdef PALACE_INTERIOR
+    kind=158.+step(.5,abs(normal.x));
+#else
+    kind=15.;
+#endif
+  }
   if(kind==245.) {
     if(!fitted) { gl_Position=vec4(2.,2.,2.,1.); return; }
     kind=61.;
@@ -256,6 +268,14 @@ void main(){
   // Twelve bits per coordinate preserve the contours of the painted carvings.
   if(paint.a==65.) pictureUV=vec2(16.*paint.r+floor(paint.g/16.),256.*mod(paint.g,16.)+paint.b)/4095.;
   pos=vertex; n=normal.xyz; room=round(normal.w*127.); pigment=vec4(paint.rgb/255.,kind);
+  if(paint.a==244.) {
+    vec3 dye=paint.r==1.?vec3(.79,.90,.72):vec3(1.,.927,.78);
+#ifdef PALACE_INTERIOR
+    pigment.rgb=dye*(paint.g/255.);
+#else
+    pigment.rgb=dye*(paint.g/360.);
+#endif
+  }
 #ifdef PALACE_INTERIOR
 #ifndef SERVICE_INTERIOR
   if(kind==66. && paint.b>0.) {

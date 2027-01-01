@@ -1,3 +1,4 @@
+import {curtainRound} from './curtains.js';
 import {schoolClock} from './ridingFittings.js';
 import {stagZ} from './terracePlan.js';
 import {parkSheltered} from './parkAmenities.js';
@@ -612,6 +613,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.bindTexture(T,reflection);
   }
   let lastShadow=-Infinity,lastKitchen=-Infinity;
+  const curtains=curtainRound();
   let gardens=0,shadowGardens;
   let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry,shadowFrost;
   function calendar(u) {
@@ -629,6 +631,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(u.ordinal) gl.uniform1f(u.ordinal,season.day);
     if(u.gardenMask) gl.uniform1i(u.gardenMask,gardens);
     if(u.marketMask) gl.uniform1i(u.marketMask,marketMask);
+    if(u['curtainMask[0]'] && u.lastCurtains!==light) {
+      gl.uniform4uiv(u['curtainMask[0]'],curtains(light,season));
+      u.lastCurtains=light;
+    }
   }
   function cast(x,z,angle,sun,wickets,now,running,rapid) {
     // Refresh at intervals during the swing, and exactly at both stops.
