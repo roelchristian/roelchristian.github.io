@@ -123,7 +123,10 @@ test('Rynek and station carriage stops, languages and return to the inn',t=>{
 test('the same hill reverses, the bridge checks the team and slippery roads slow it',()=>{
   const up=roadLoad(1160-shift,1,ground),down=roadLoad(1160-shift,-1,ground);
   assert.ok(up.grade>.03 && down.grade<-.03);
-  assert.ok(roadSpeed(up,1)<roadSpeed(down,1));
+  // At a trot both directions already reach the town speed limit.
+  assert.ok(roadSpeed(up,0)<roadSpeed(down,0));
+  assert.equal(roadSpeed(up,1),2.67);
+  assert.equal(roadSpeed(down,1),2.67);
   const flat={grade:0,bend:0};
   assert.ok(roadSpeed({...flat,grade:-.09},2)<roadSpeed(flat,2));
   assert.ok(roadSpeed({...flat,bend:1},2)<roadSpeed(flat,2));

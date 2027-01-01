@@ -312,6 +312,7 @@ export const controlText={
   'Cloudy':['Pochmurno','Bewölkt'],
   'Fair':['Pogodnie','Heiter'],
   'Clear':['Bezchmurnie','Klar'],
+  'Icy ground':['Gołoledź','Bodenglätte'],
   'Lake frozen · Rowing closed':['Jezioro zamarzło · Łodzie niedostępne','See zugefroren · Rudern gesperrt'],
   'Lake ice · Rowing closed':['Lód na jeziorze · Łodzie niedostępne','Eis auf dem See · Rudern gesperrt'],
   'Ice at the banks · Rowing open':['Lód przy brzegach · Można pływać łodzią','Eis am Ufer · Rudern möglich'],

@@ -146,8 +146,9 @@ export function timeControls(clock,changeSetting) {
         forecast.textContent=value;
         document.getElementById('clock-conditions').textContent=value;
       }
-      const status=t(report.frozen?(report.ice===1?'Lake frozen':'Lake ice')+' · Rowing closed':
+      const rowing=t(report.frozen?(report.ice===1?'Lake frozen':'Lake ice')+' · Rowing closed':
         report.ice>0?'Ice at the banks · Rowing open':auto?'':'Lake open · Rowing available');
+      const status=[report.glaze>=.15 && report.cover<.8?t('Icy ground'):'',rowing].filter(Boolean).join(' · ');
       if(lake.textContent!==status) {
         lake.hidden=!status;
         lake.textContent=status;

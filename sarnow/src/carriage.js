@@ -1,5 +1,5 @@
 import {roadWeather,obstruction} from './roadHazards.js';
-import {snowResistance} from './lakeIce.js';
+import {snowResistance,slipperyGround} from './lakeIce.js';
 import {westCoach,chaletHalt} from './westRoutes.js';
 import {hallSweep,hallHalt} from './parkroads.js';
 import {settlementViews} from './villageGrowthPlan.js';
@@ -512,7 +512,7 @@ const paces=[1.62,3.92,4.85];
 export function roadSpeed(load,pace,weather,hazard=roadWeather(weather)) {
   const {grade,bend,bridge,town}=load;
   const wet=weather?.wet??0, snow=snowResistance(weather);
-  const grip=(1-.14*wet-(weather?.temp<0 ? .19*wet : 0))*(1-snow*(load.woodland ? .70 : .56));
+  const grip=(1-(.22+.085*pace)*slipperyGround(weather))*(1-.14*wet-(weather?.temp<0 ? .19*wet : 0))*(1-snow*(load.woodland ? .70 : .56));
   // Gravity assists on slight falls. On steeper ones the pair must
   // hold the carriage back in the breeching.
   const effort=grade>=0?1/(1+6*grade):1+Math.min(.055,-grade*2)/(1+Math.max(0,-grade-.03)*10);
@@ -614,7 +614,7 @@ function advance(c,seconds,ground,weather,throttle=1) {
   if(c.accel===undefined) Object.assign(c,{accel:0,stride:1.7,pull:0,
     heave:0,nose:0,bank:0,heaveV:0,pitchV:0,rollV:0,steer:0});
   survey();
-  const grip=Math.max(.55,1-.15*(weather?.wet??0)-.40*snowResistance(weather));
+  const grip=Math.max(.55,1-.32*slipperyGround(weather)-.15*(weather?.wet??0)-.40*snowResistance(weather));
   while(seconds>0 && c.s!==c.target) {
     const dt=Math.min(seconds,.05);
     const left=Math.abs(c.target-c.s);

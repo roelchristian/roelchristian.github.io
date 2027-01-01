@@ -26,10 +26,15 @@ export function snowResistance(weather) {
   const d=Math.max(0,Math.min(maxSnow,depth));
   return .32*Math.min(1,d/fullCover)+.68*Math.max(0,d-fullCover)/(maxSnow-fullCover);
 }
+// Frozen surface water is distinct from lake ice and deep drifts.
+// Loose snow masks the glaze as it covers the ground.
+export function slipperyGround(w) {
+  return (w?.glaze??0)*(1-.85*(w?.cover??0));
+}
 export function iceDay(day,phase,serial,seed,options,snowBase=null) {
   const length=options.seasonDays || 94;
   const hours=[];
-  let state={at:0,cold:0,frozen:false,wet:0,roof:0,cover:0,snowDepth:0,groundTemp:0};
+  let state={at:0,glaze:0,cold:0,frozen:false,wet:0,roof:0,cover:0,snowDepth:0,groundTemp:0};
   // Replay the same sequence as the clock, including across New Year.
   // Start in the preceding warm season so date jumps, saves and large
   // time steps need neither a frame history nor a second random stream.
@@ -61,6 +66,7 @@ export function iceDay(day,phase,serial,seed,options,snowBase=null) {
       snowLoss:a.snowLoss+(b.snowLoss-a.snowLoss)*(minute/60-h),
       cover:bound(snowDepth/fullCover),
       groundTemp:a.groundTemp+(b.groundTemp-a.groundTemp)*(minute/60-h),
+      glaze:a.glaze+(b.glaze-a.glaze)*(minute/60-h),
       wet:a.wet+(b.wet-a.wet)*(minute/60-h),
       roof:a.roof+(b.roof-a.roof)*(minute/60-h),
       cold:load,ice:iceCover(load),
@@ -79,7 +85,8 @@ export function conditionSurface(state,temp) {
   const frozen=state.frozen?cold>reopenAt:cold>=closeAt;
   // Changing the thermometer cannot remove a snowpack while paused.
   const wet=Math.min(state.wet,bound((temp+3)/3));
-  return {...state,cold,frozen,groundTemp:temp,wet};
+  const glaze=bound((state.glaze??0)+(state.wet-wet));
+  return {...state,cold,frozen,groundTemp:temp,wet,glaze};
 }
 
 // Carry the actual state forward as time passes. Rain wets the
@@ -104,10 +111,16 @@ export function advanceSurface(state,air,minutes,seasonDays) {
   const snowFall=(state.snowFall??0)+fresh,snowLoss=(state.snowLoss??0)+loss;
   const snowDepth=Math.min(maxSnow,fullCover*(reserve-loss+fresh));
   const cover=bound(snowDepth/fullCover);
-  const runoff=loss+.29*flakes*h*(1-catchRate);
-  const wet=bound(state.wet*Math.exp(-h*(.16+.39*(1-cloud)+.013*warmth))+
+  const runoff=Math.max(0,loss-h*.0015)+.29*flakes*h*(1-catchRate);
+  // Freeze only available moisture. Thaw returns it to the road,
+  // allowing a second frost after sunset. Rates use estate hours.
+  const previous=state.glaze??0;
+  const thawed=previous*(1-Math.exp(-h*soil*.32));
+  const water=bound(thawed+state.wet*Math.exp(-h*(.16+.39*(1-cloud)+.013*warmth))+
     1.38*rain*h+.59*melt+.85*runoff);
-  return {at:state.at+minutes,cold,frozen,groundTemp,roof,wet,cover,snowDepth,snowFall,snowLoss};
+  const frozenWater=Math.min(1-previous+thawed,water*(1-Math.exp(h*Math.min(0,groundTemp)*.48)));
+  const glaze=bound(previous-thawed+frozenWater),wet=bound(water-frozenWater);
+  return {at:state.at+minutes,glaze,cold,frozen,groundTemp,roof,wet,cover,snowDepth,snowFall,snowLoss};
 }
 
 export function readSurface(state,report) {
@@ -115,5 +128,5 @@ export function readSurface(state,report) {
   report.cycle[3]=cover;
   const ice=iceCover(cold);
   const mist=report.mist*(1-.87*ice);
-  return {...report,cold,frozen,groundTemp,roof,wet,cover,snowDepth,snowFall,snowLoss,ice,mist,fx:[mist,wet,roof,report.storm]};
+  return {...report,glaze:state.glaze??0,cold,frozen,groundTemp,roof,wet,cover,snowDepth,snowFall,snowLoss,ice,mist,fx:[mist,wet,roof,report.storm]};
 }
