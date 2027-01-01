@@ -19,7 +19,7 @@ const cases=[
   // centre, width, number of bays, direction of front, contents
   [-7.625,-10.49,.83,1,'N'],[-3.59,-10.49,3.32,3,'N','music'],
   [-7.625,-20.31,.83,1,'S'],[-3.59,-20.31,3.32,3,'S'],
-  [-1.74,-17.6,4.94,5,'W'],
+  [-1.57,-17.6,4.94,5,'W'],
   [-7.625,-21.29,.83,1,'N','folios'],[-3.59,-21.29,3.32,3,'N','folios'],
   [-1.76,-24.95,2.86,3,'W','plans'],[-3.39,-27.29,2.46,2,'S','plans']
 ];
@@ -771,14 +771,14 @@ function portfolios() {
   dispatch(frame(-2.46,-27.285));
 }
 
-function pendant(e,s,h) {
+function pendant(e,s,h,rise=0) {
   const {turn:T,block:B}=frame(e,s);
   material(0);
-  T(0,0,4.864,.332,.083,.46,0xd2bfa1,32);
-  T(0,0,4.926,.531,.022,.544,0xe4d5b9,32);
+  T(0,0,4.864+rise,.332,.083,.46,0xd2bfa1,32);
+  T(0,0,4.926+rise,.531,.022,.544,0xe4d5b9,32);
   material(69);
-  T(0,0,4.77,.052,.102,.185,brass,20);
-  T(0,0,h,.019,4.78-h,.019,brass);
+  T(0,0,4.77+rise,.052,.102,.185,brass,20);
+  T(0,0,h,.019,4.78-h+rise,.019,brass);
   for(const y of [h-.07,h+.28,h+.58]) {
     T(0,0,y,.039,.061,.092,brass);
     T(0,0,y+.061,.092,.058,.039,brass);
@@ -798,17 +798,17 @@ function pendant(e,s,h) {
   material(61);
 }
 
-function chandelier() {
+function chandelier(lift=2.14) {
   // Central oil font and opaline shade, with six small candle branches.
   const e=-5.28,s=-15.64, bronze=0x97662f, gilt=0xe1ba71;
-  const turn=(x,z,h,r,d,t,col,n=12)=>ring(...point(x,z,h+2.14),r,d,t,col,n);
+  const turn=(x,z,h,r,d,t,col,n=12)=>ring(...point(x,z,h+lift),r,d,t,col,n);
   function rod(a,b,r,col,n=6) {
     const [x,y,h]=b.map((v,i)=>v-a[i]);
     const theta=Math.atan2(y,x), elevation=Math.atan2(h,Math.hypot(x,y));
     const u=Math.cos(theta),v=Math.sin(theta),m=Math.sin(elevation),l=Math.cos(elevation);
     function edge(p,i) {
       const c=r*Math.cos(i*TAU/n),s=r*Math.sin(i*TAU/n);
-      return point(p[0]-v*c-u*m*s,p[1]+u*c-v*m*s,p[2]+l*s+2.14);
+      return point(p[0]-v*c-u*m*s,p[1]+u*c-v*m*s,p[2]+l*s+lift);
     }
     for(let j=0;j<n;j++) quad(edge(a,j),edge(b,j),edge(b,j+1),edge(a,j+1),col);
   }
@@ -883,11 +883,14 @@ export function buildLibrary(longRoom=false) {
   const random=randomStream(1895);
   rug(-4.21,-15.61,3.67,6.97);
   for(const item of cases) cabinet(item,random);
-  cabinet([-5.10,-20.34,5.96,6,'S','upper'],random);
-  cabinet([-1.71,-18.21,3.79,4,'W','upper'],random);
-  cabinet([-1.71,-14.2,1.12,1,'W','upper'],random);
+  // The surveyed gallery has its own bookcases and collision plan.
+  if(!longRoom) {
+    cabinet([-5.10,-20.34,5.96,6,'S','upper'],random);
+    cabinet([-1.71,-18.21,3.79,4,'W','upper'],random);
+    cabinet([-1.71,-14.2,1.12,1,'W','upper'],random);
+  }
   tables.forEach(table);
-  if(longRoom) { ladder(); tiledStove(); writingSet(); portfolios(); chandelier(); pendant(-3.52,-24.62,2.84); } else fittings();
+  if(longRoom) { ladder(); tiledStove(); writingSet(); portfolios(); chandelier(.05); pendant(-3.52,-24.62,2.84,.65); } else fittings();
   chairs.forEach(chair);
   const {p}=frame(...stand);
   material(61);

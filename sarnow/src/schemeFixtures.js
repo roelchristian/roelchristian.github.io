@@ -9,7 +9,7 @@ import * as J from './jozefEffects.js';
 import {display} from './stateApartments.js';
 import {furniture as stacks,buildLibrary} from './library.js';
 import {buildGreatSaloon,greatSaloonFurniture} from './greatSaloon.js';
-import {filterTriangles} from './mesh.js';
+import {quad,filterTriangles} from './mesh.js';
 import {storey} from './palaceStairs.js';
 import {atticRise} from './backStairPlan.js';
 
@@ -49,6 +49,159 @@ function privateSuite({place,detail,lamp}) {
   place(-2.88,52.46,'S',.732,.309,J.coatStand);
   for(const [e,s] of [[-9,54.5],[-9,62.5],[-2,57.5],[-2,64]])lamp(e,s);
 }
+// Furniture on the principal floor. Keep the cross-passage from the
+// Little room to the central table and both ends of the stacks clear.
+function readingRooms({place,detail,rug,lamp},name) {
+  const green=0x36584c, wine=0x763e39, blue=0x465d70;
+  function window(e,s,colour) {
+    detail(e,s,'E',f=>J.curtains(f,1.52,0,colour));
+  }
+  function readingChair(e,s,face,colour) {
+    place(e,s,face,.83,.84,J.fauteuil,colour,'wool');
+  }
+  function lampTable(e,s,face) {
+    place(e,s,face,1.08,.623,J.table);
+    detail(e,s,face,J.reading);
+    detail(e+(face==='S'?.32:-.32),s,face,J.oilLamp);
+  }
+  switch(name) {
+    case 'Little room':
+      window(-10.85,-18.9,blue);
+      rug(-8.27,-18.9,3.96,2.95,blue);
+      place(-8.34,-18.9,'S',1.58,.89,J.table);
+      detail(-8.34,-18.9,'S',periodicals);
+      readingChair(-8.54,-17.79,'N',blue);
+      readingChair(-8.16,-20.01,'S',blue);
+      place(-6.82,-17.53,'N',1.43,.56,'books');
+      place(-2.14,-20.27,'S',3.62,.54,'books');
+      place(-2.11,-17.61,'N',2.12,.84,'sofa',blue);
+      return true;
+    case 'Old study':
+      for(const s of [-57.25,-53.75])window(-12.85,s,wine);
+      rug(-8.45,-55.5,6.9,4.71,wine,true);
+      place(-7.42,-55.5,'W',1.96,.91,J.table,true);
+      detail(-7.42,-55.5,'W',correspondence);
+      detail(-7.23,-56.19,'W',J.oilLamp);
+      readingChair(-8.52,-55.5,'E',wine);
+      place(-6.42,-55.09,'W',.6,.61,'chair',green);
+      place(-10.5,-58.48,'S',3.15,.55,'books');
+      place(-5.33,-58.48,'S',5.92,.55,'books');
+      place(-1.31,-58.45,'S',1.68,.57,J.commode);
+      place(-11.18,-52.62,'N',1.08,.62,J.table);
+      detail(-11.18,-52.62,'N',J.reading);
+      readingChair(-11.18,-53.71,'S',green);
+      place(-4.25,-52.55,'N',2.8,.56,'books');
+      place(-1.33,-52.64,'N',1.55,.67,display,'archive');
+      return true;
+    case 'Map room':
+      for(const s of [-64.25,-60.75])window(-12.85,s,blue);
+      rug(-10.31,-62.43,3.54,4.46,blue);
+      place(-10.29,-62.42,'E',2.24,1.17,writingDesk,green);
+      detail(-10.29,-62.42,'E',collation);
+      place(-9.24,-62.42,'W',.6,.61,'chair',green);
+      place(-10.34,-59.53,'N',3.52,.54,'chest');
+      return true;
+    case 'Library':
+      for(let i=0;i<7;i++)window(-10.85,-48+(i+.5)*27.2/7,green);
+      // The north end is for work in the stacks, the south for reading.
+      lamp(-5.2,-46.66);
+      lamp(-5.25,-24.03,true);
+      rug(-6.37,-24.1,6.32,4.24,green,true);
+      lampTable(-8.44,-24.24,'S');
+      readingChair(-8.44,-23.17,'N',green);
+      place(-4.86,-24.21,'S',2.14,1.02,writingDesk,green);
+      detail(-4.86,-24.21,'S',catalogue);
+      for(const i of [-1,1])place(-4.86,-24.21+i*1.08,i>0?'N':'S',.62,.61,'chair',wine);
+      place(-8.72,-42.17,'W',1.52,.73,writingDesk,green);
+      detail(-8.72,-42.17,'W',ledger);
+      place(-9.62,-42.17,'E',.58,.58,'chair',green);
+      return false;
+    default:return false;
+  }
+}
+
+// A folded broadsheet in a wooden newspaper holder. Use flat ink marks
+// for the columns, reserving solid geometry for the fold and the clamp.
+function periodicals(f) {
+  const {B,p,use}=f;
+  use(0);
+  B(-.18,.02,.8,.801,.55,.012,0xdbc599);
+  B(-.18,.02,.812,.794,.547,.002,0xefe2c4);
+  B(-.18,.02,.814,.008,.545,.001,0xc2ab82);
+  for(const x of [-.38,.02]) {
+    B(x,-.161,.814,.348,.003,.001,0x604c37);
+    for(let i=0;i<3;i++) {
+      const u=x+(i-1)*.115;
+      B(u,-.134,.814,.081,.012,.001,0x5c4834);
+      for(let j=0;j<23;j++) {
+        const z=-.11+j*.016,w=j%7===6?.071:.102;
+        quad(p(u-.051,z,.815),p(u-.051+w,z,.815),p(u-.051+w,z+.004,.815),p(u-.051,z+.004,.815),0x827460);
+      }
+    }
+  }
+  for(let i=0;i<11;i++)B(-.38+i*.04,-.204,.814,.021,.037,.001,0x4b4030);
+  B(-.578,.02,.814,.022,.668,.017,0x74462a);
+  use(69);
+  for(const z of [-.2,.24])B(-.578,z,.831,.027,.025,.006,0xc19953);
+  J.bound(f,.493,-.08,.8,.298,.408,.032,0x714737);
+  J.bound(f,.511,-.044,.832,.27,.382,.021,0x435b69);
+}
+
+function correspondence(f) {
+  const {B,R,use}=f;
+  use(107);
+  B(.04,.028,.8,.65,.47,.009,0x743c2e);
+  use(0);
+  B(.03,.02,.809,.603,.428,.004,0xe8d6b0);
+  for(const x of [-.231,.059])J.penwork(f,x,-.132,.814,.226,.31,13);
+  B(.56,-.17,.8,.321,.136,.023,0x4c3124);
+  for(const x of [.48,.64]) {
+    R(x,-.17,.823,.046,.067,.037,0x243638);
+    use(69);
+    R(x,-.17,.89,.041,.016,.039,0xba9554);
+    use(0);
+  }
+  B(.52,.061,.8,.009,.265,.009,0x673921);
+  B(.52,.206,.8,.006,.025,.006,0xb29a61);
+  J.bound(f,-.612,.18,.8,.33,.236,.051,0x75382c);
+}
+
+function catalogue(f) {
+  const {B,use}=f;
+  J.reading({...f,B:(x,z,...a)=>B(x,z+.198,...a),p:(x,z,h)=>f.p(x,z+.198,h)});
+  for(let j=0;j<3;j++)J.bound(f,-.716+.012*j,-.065,.8+.053*j,.347,.432,.053,[0x713627,0x34493f,0x593829][j]);
+  // A removable slip tray, with staggered index tabs.
+  use(61);
+  B(.609,-.061,.8,.34,.521,.024,0x553021);
+  for(const i of [-1,1]){
+    B(.609+i*.161,-.061,.824,.018,.52,.102,0x804b2c);
+    B(.609,-.061+i*.25,.824,.308,.02,.102,0x804b2c);
+  }
+  use(0);
+  for(let i=0;i<14;i++) {
+    const z=-.279+i*.032;
+    B(.609,z,.824,.282,.031,.142,i%2?0xdbc69c:0xf1e1bd);
+    if(i%4===0)B(.51+i*.016,z,.966,.065,.008,.027,0xb89c64);
+  }
+  B(.372,.252,.8,.244,.134,.006,0xf2e3c3);
+  J.penwork(f,.279,.212,.807,.19,.077,4);
+}
+
+function collation(f) {
+  const {B,use}=f;
+  use(107);
+  B(-.21,0,.8,1.38,.894,.024,0x743f33);
+  use(0);
+  for(let j=0;j<3;j++)B(-.2+j*.016,.02-j*.014,.824+j*.006,1.285,.814,.006,0xe1c99e+j*0x050505);
+  // Register folds and ruled survey lines on the uppermost proof.
+  for(let i=0;i<7;i++)B(-.168+(i-3)*.19,-.008,.842,.002,.734,.001,0x9d8967);
+  for(let i=0;i<5;i++)B(-.168,-.008+(i-2)*.18,.842,1.16,.002,.001,0xa79474);
+  J.penwork(f,.094,.209,.844,.259,.103,5);
+  use(69);
+  for(const i of [-1,1])f.R(-.168+i*.552,-.316,.842,.044,.035,.039,0xb18b49);
+  B(.727,0,.8,.048,.802,.009,0xc99b55);
+  for(let j=0;j<32;j++)B(.712,j*.024-.372,.809,j%4?.017:.031,.002,.001,0x5a4129);
+}
 export function furnish(rooms,level) {
   const kit=suite(level===1,s=>s);
   const {place,lamp,rug,furniture}=kit;
@@ -61,7 +214,8 @@ export function furnish(rooms,level) {
       rug(e,s,d*.55,w*.39,0x774539,true);
       continue;
     }
-    if(level<2)lamp(e,s,k==='S');
+    if(level<2&&name!=='Library'&&name!=='Map room')lamp(e,s,k==='S');
+    if(level===1&&readingRooms(kit,name))continue;
     if(name==='Family archive') {
       place(-3.9,-44.8,'S',1.92,.89,sortingTop);
       for(const i of [-1,1])kit.detail(-3.9,-44.8+i*.215,i>0?'S':'N',f=>recordCase(f,1.87,.43,i>0?26:27,3));
@@ -72,7 +226,7 @@ export function furnish(rooms,level) {
       place(-7.55,-41,'W',.6,.61,'chair',colour);
       continue;
     }
-    if(name==='Map room')continue;
+
     if(name==='Library') {
       for(const x of [-43.8,-40.6]) {
         place(-4.8,x,'S',4.5,.62,'books');
