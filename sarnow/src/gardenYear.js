@@ -11,7 +11,7 @@ export function gardenSurface(material,name) {
   if(n<0 || ![0,3,16,22,24,36,61].includes(material)) throw Error('Garden finish '+material+' / '+name);
   surface(material,-64-n);
 }
-export function gardenMask({day,temp,sky},hour) {
+export function gardenMask({day,temp,sky,frozen,ice},hour) {
   let bits=0;
   for(let i=0;i<3;i++) {
     const cut=166+13*i;
@@ -33,7 +33,7 @@ export function gardenMask({day,temp,sky},hour) {
   if(day<79 || day>312) bits|=1<<22;
   if((day>=121 && day<=151)||(day>=225 && day<=232)) bits|=1<<23;
   if(day>=283 && day<=316) bits|=1<<24;
-  if(day<52 && temp< -3 && hour>=7 && hour<17) bits|=1<<25;
+  if((frozen==null ? day<52 && temp< -3 : frozen && ice>.65) && hour>=7 && hour<17) bits|=1<<25;
   if(!dry) bits|=1<<26;
   if(day>=135 && day<=278) bits|=1<<27;
   if(day>258 && day<324) bits|=1<<28;

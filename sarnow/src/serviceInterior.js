@@ -136,7 +136,89 @@ function workshop(p,quarterTurn=false) {
       block(e,h-.16,s,w-.09,.16,d-.09,oak);
       board(e,h-.035,s,w+.035,d+.035,pine);
     };
-    if(kind==='warmer') {
+    if(kind==='iceCabinet') {
+      // A zinc-lined top well, independently latched lower doors and a
+      // removable drip pan. The waste discharges above the trapped gully.
+      const front=s+d/2-.06;
+      legs(e,s,w,d,.22,dark,.1);
+      block(e,.22,s,w-.06,1.53,d-.12,oak);
+      for(const a of signs){
+        const u=e+a*.49;
+        block(u,.29,front,.94,1.01,.046,dark);
+        block(u,.34,front+.024,.83,.91,.034,0xac7647);
+        for(const h of [.43,1.12])block(u+a*.38,h,front+.045,.19,.042,.026,brass,63);
+        block(u-a*.39,.84,front+.05,.18,.055,.049,brass,63);
+        block(e+a*(w/2-.075),1.75,s,.11,.43,d-.11,oak);
+        block(e+a*.46,1.77,s,.87,.33,.62,0xaad0d5,0);
+      }
+      block(e,1.75,s,w-.24,.02,d-.11,0x849795,63);
+      block(e,1.75,front-.04,w-.16,.43,.08,oak);
+      block(e,1.75,s-d/2+.1,w-.16,.43,.08,oak);
+      // One half-lid lifted against the wall for the morning delivery.
+      block(e-.53,2.18,s,w/2,.076,d,pine);
+      block(e+.53,2.18,s-d/2+.048,w/2,d,.076,pine);
+      block(e+.53,2.25,s-d/2+.097,w/2-.11,d-.14,.024,0xa6b1ae,63);
+      block(e,1.39,front,w-.18,.27,.046,dark);
+      block(e,1.49,front+.03,.29,.052,.06,brass,63);
+      block(e,.067,s+.12,.55,.064,.58,0x889a99,63);
+      block(e,.131,s+.12,.49,.003,.53,0x505b58,63);
+      round(e,.149,s+.24,.028,.071,.028,brass,63,6);
+      block(e,.002,s+.64,.35,.009,.25,0x1d2524,0);
+      for(let i=-2;i<=2;i++)block(e+i*.063,.011,s+.64,.03,.007,.25,iron,63);
+    } else if(kind==='meatSlab') {
+      // White marble on masonry piers, with a suspended butcher's rail.
+      for(const a of signs) {
+        block(e+a*.74,0,s,.18,.81,d-.14,0xc3c5af,68);
+        round(e+a*.74,2.16,s,.018,p.height-2.16,.018,iron,63,6);
+      }
+      block(e,.81,s,w,.081,d,0xe0ded2,0);
+      block(e,2.12,s,w-.1,.046,.049,iron,63);
+      for(const u of [-.62,-.3,.14,.54]){
+        block(e+u,1.91,s,.022,.22,.024,iron,63);
+        block(e+u,1.9,s-.055,.022,.023,.13,iron,63);
+        block(e+u,1.921,s-.108,.022,.082,.022,iron,63);
+      }
+      cover(e-.39,.891,s);
+      linen(e+.39,.891,s,2);
+    } else if(kind==='flySafe') {
+      // Perforated metal fronts in painted frames, on a raised plinth.
+      const f=e-w/2;
+      block(e,0,s,w-.13,.19,d-.11,dark);
+      block(e,.19,s,w-.1,1.91,d-.04,sage);
+      block(e,2.1,s,w,.061,d,oak);
+      for(let i=-1;i<=1;i++) {
+        const t=s+i*d/3;
+        block(f+.045,.29,t,.026,1.66,d/3-.12,0x435452,63);
+        for(let j=0;j<8;j++)block(f+.026,.39+j*.197,t,.027,.046,d/3-.12,0x718480,63);
+        block(f+.025,.285,t,.033,1.68,.045,sage);
+        block(f+.031,1.04,t+.59,.059,.11,.044,brass,63);
+      }
+    } else if(kind==='iceCrib') {
+      // Lift the ice clear of the meltwater. A few blocks have been
+      // drawn from the near end, exposing the bed of packing straw.
+      for(const a of signs) {
+        block(e,0,s+a*.31,w-.05,.19,.12,dark);
+        block(e+a*(w/2-.05),.19,s,.09,.71,d,oak);
+      }
+      for(let i=-6;i<=6;i++)block(e+i*.266,.19,s,.24,.073,d,pine);
+      block(e,.263,s,w-.22,.067,d-.07,0xc6a665,0);
+      for(let i=0;i<5;i++)for(let j=0;j<(i<2?1:2);j++) {
+        const u=e+(i-2)*.645,h=.33+j*.352;
+        block(u,h,s,.628,.339,.72,0x8cb7c4,0);
+        block(u,h+.339,s,.621,.013,.716,0xcce5e8,0);
+      }
+      for(const a of signs)block(e,.37,s+a*.44,w-.09,.17,.055,oak);
+      block(e,.001,s-.72,w,.008,.2,0x343734,0);
+      for(const a of [-1,0,1])block(e,.009,s-.72+a*.055,w,.009,.028,iron,63);
+      // Insulated sliding shutter parked clear of the delivery opening.
+      block(28.075,.034,11.905,1.35,2.127,.112,oak);
+      block(28.83,2.325,11.914,3.17,.07,.09,iron,63);
+      for(const i of signs){
+        block(28.075+i*.47,2.158,11.91,.076,.186,.048,iron,63);
+        block(28.075,1.063+i*.746,11.973,1.32,.089,.041,dark);
+      }
+      block(28.57,.912,11.983,.059,.25,.084,brass,63);
+    } else if(kind==='warmer') {
       // The old serving recess now receives covered dishes from the handcart.
       block(e,.04,s,w,.81,d,iron,63);
       block(e,.85,s,w+.035,.05,d+.03,0xdfd5bb,0);
@@ -829,6 +911,14 @@ function furnishing(p) {
         trim(b,0,.461,3.57,.82,.036,.24,iron,0);
         for(let i=0;i<4;i++) trim(b,0,.493,3.585+i*.06,.79,.049,.035,sage);
       }
+      if(b.shuttered) {
+        // Retain the guarded exterior light behind insulated inner shutters.
+        trim(b,0,.344,y,w,.145,a,dark);
+        for(const i of signs)trim(b,i*w/4,.423,y+.04,w/2-.05,.053,a-.08,sage);
+        for(const v of [.24,a-.34])trim(b,0,.46,y+v,w,.035,.076,oak);
+        trim(b,0,.477,y+a/2,.26,.042,.048,iron,63);
+        continue;
+      }
       trim(b,0,.142,y,w,.021,a,china,66);
       for(const i of signs) {
         trim(b,i*(w/2-.035),.2,y,.07,.138,a,sage);
@@ -1066,6 +1156,7 @@ export function serviceLight() {
     for(const b of p.walls) paint(b,0,1.5,(x,y)=>Math.exp(-3*Math.hypot(x,y)));
     for(const b of p.items) paint(b,3,.9,(x,y)=>Math.exp(-4*Math.hypot(x,y)));
     for(const b of p.windows) {
+      if(b.shuttered)continue;
       const {e,s,dx,dz}=b;
       paint({e:e+dz*1.4,s:s-dx*1.4},1,6,(x,y)=>Math.exp(-.43*(x*dx+y*dz)**2-.096*(x*dz+y*dx)**2));
     }

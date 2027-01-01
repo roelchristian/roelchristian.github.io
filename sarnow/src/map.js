@@ -2595,6 +2595,8 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
 
     ellipse(172,111,9.6,9.6,lawn);
     rect(162.6,109,4,4,wall);
+    rect(164.2,399.25,3.6,2.5,wall);
+    if(scale>1.5)rect(162.1,397.5,1.4,3,roof);
   }
   if(street) ellipse(-98,450,7,7,gravel,ink,1.4);
   if(country) surveyOnMap(ctx,centre,dark);

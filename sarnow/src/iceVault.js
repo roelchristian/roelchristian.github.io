@@ -18,7 +18,7 @@ export function iceBlocked(x,z,mounted) {
   if(u<throat+.25) return v>.89;
   if(u< -3.22 && v>.89 && v<1.45) return true;
   return Math.hypot(u,v)>R-.28 ||
-    (u>-.98 && u<2.88 && v<1.87) ||
+    (u>-.98 && u<2.88 && v<1.96) ||
     (u> -2.88 && u<-.31 && v>2.24 && v<3.48);
 }
 
@@ -40,11 +40,16 @@ export function buildIceVault(y) {
     slab(x-X,2.18,0,.27,.15,2.7,0xb09b7a);
     slab(x-X,-.04,0,.31,.056,2.66,0xb19f81);
   }
-  // Brick drum, damp plinth and corbelled crown with a dark vent.
+  // The stone walk runs up to a square well within the brick drum.
+  // Its four corners fall on the 45-degree joints in the paving.
+  const rim=i=>{
+    const a=i*TAU/40;
+    return polar(i,2.7/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))),0);
+  };
   for(let i=0;i<40;i++){
     const band=(r,h,t,k,c)=>quad(polar(i,r,h),polar(i+1,r,h),polar(i+1,t,k),polar(i,t,k),c);
     surface(16);
-    tri([X,y,Z],polar(i,R+.02,0),polar(i+1,R+.02,0),tint(0x81796b,.93+.09*rng()));
+    quad(rim(i),polar(i,R+.02,0),polar(i+1,R+.02,0),rim(i+1),tint(0x81796b,.93+.09*rng()));
     if(i<18||i>=22){
       band(R-.03,-.04,R-.03,.34,0x554f48);
       band(R-.03,.34,R,.34,0x746957);
@@ -63,32 +68,87 @@ export function buildIceVault(y) {
   }
   // Close the spandrel above the squared inner portal.
   slab(-4.31,2.27,0,.22,.29,2.86,0x693f30);
-  // Slatted stand over a grated meltwater channel.
-  slab(.92,.004,0,3.54,.01,3.24,0x42372c);
-  slab(-1.14,.005,0,.39,.01,2.97,0x272929);
-  for(let i=-10;i<=10;i++) slab(-1.14,.015,i*.14,.39,.015,.05,iron);
+  // Below the removable working deck, a brick-lined well holds a single
+  // packed mass (5 × 5 × 2.50 m) on sleepers over a drained stone invert.
+  // Only the top course shows through the open lifting hatch. Keep the
+  // buried stock solid to avoid drawing several hundred hidden blocks.
+  surface(37);
+  for(const s of [-1,1]){
+    slab(s*2.8,-2.89,0,.2,2.88,5.8,0x734033);
+    slab(0,-2.89,s*2.8,5.4,2.88,.2,0x734033);
+  }
+  surface(16);
+  for(const s of [-1,1]) slab(0,-3,s*1.42,5.4,.11,2.56,0x605957);
+  slab(0,-3.09,0,5.4,.09,.28,0x313639);
+  surface(25);
+  for(let i=-3;i<=3;i++) slab(i*.76,-2.89,0,.16,.19,5.18,0x4b3526);
+  slab(0,-2.7,0,5.2,.1,5.2,oak);
+  surface(0);
+  slab(0,-2.6,0,5,2.5,5,0x69969f);
+  for(const s of [-1,1]){
+    slab(s*2.6,-2.7,0,.2,2.61,5.4,straw);
+    slab(0,-2.7,s*2.6,5,2.61,.2,straw);
+  }
+  // Lift four short boards between the trimmers. The remaining deck is
+  // level with the walk. Keep the opening within the guarded stand.
+  surface(25);
+  for(let i=0;i<24;i++){
+    const x=(i-11.5)*.225,c=tint(oak,.85+.19*Math.cos(i*4));
+    if(i>=9&&i<13) for(const s of [-1,1]) slab(x,-.085,1.7*s,.222,.085,2,c);
+    else slab(x,-.085,0,.222,.085,5.4,c);
+  }
+  for(const s of [-1,1]) slab(-.225,-.1,.71*s,1.35,.09,.1,0x4b3321);
+  surface(0);
+  for(let i=0;i<2;i++)for(let k=0;k<3;k++)
+    slab(-.45+i*.45,-.1,(k-1)*.437,.445,.045,.43,i===k?0xa2c4c9:0x87b1bb);
+  // Catch surface drips at the edge of the stone walk by the door.
+  slab(-2.95,.002,0,.36,.009,2.97,0x272929);
+  for(let i=-10;i<=10;i++) slab(-2.95,.011,i*.14,.36,.015,.05,iron);
   surface(25);
   for(const s of [-1,1]){
-    slab(.95,.01,s*1.24,3.2,.16,.16,oak);
-    for(const x of [-.58,.94,2.48]) slab(x,.1,s*1.46,.12,1.06,.12,0x533e2e);
+    slab(1.39,0,s*1.24,2.32,.17,.16,oak);
+    for(const x of [-.58,.94,2.48]) slab(x,0,s*1.46,.12,x<0?2.51:1.16,.12,0x533e2e);
     for(const h of [.29,.69]) slab(.95,h,s*1.53,3.2,.21,.062,oak);
   }
-  for(let i=0;i<16;i++) slab(-.55+i*.2,.17,0,.177,.09,3,oak);
+  for(let i=0;i<12;i++) slab(.32+i*.194,.17,0,.18,.09,2.76,oak);
+  // Stack the four loose hatch boards on the adjacent side rail.
+  for(let i=0;i<4;i++) slab(.2,.9+i*.085,1.59,.222,.085,1.4,0x926340,Math.PI/2);
+  slab(-.58,2.51,0,.18,.2,3.25,oak);
   surface(0);
-  slab(.95,.26,0,3.1,.13,2.87,straw);
-  // Stagger the working face where blocks have already been lifted.
+  for(const s of [-1,1]){
+    slab(-.58,2.49,s*1.46,.19,.24,.07,iron);
+    slab(-.58,2.27,s*.058,.17,.24,.025,iron);
+  }
+  slab(-.58,2.29,0,.09,.16,.1,0xb48146);
+  for(const z of [-.035,.035]) drum(-.58,1.12,z,.017,1.18,.017,0xbd9d68,6);
+  drum(-.58,1.04,0,.064,.1,.054,iron,8);
+  for(const s of [-1,1]){
+    slab(-.58,.83,s*.158,.045,.24,.036,iron);
+    slab(-.58,1.04,s*.08,.045,.035,.16,iron);
+    slab(-.58,.83,s*.118,.045,.028,.084,iron);
+  }
+  slab(1.39,.26,0,2.3,.13,2.76,straw);
+  // Flush courses need only their exposed faces and frosted top skins.
+  // Work back from the hatch, leaving a step in the last two courses.
+  const start=(j,k)=>j===3?1+(k<0?1:0):j===2&&k<=0?1:0;
   for(let j=0;j<4;j++) for(let k=-2;k<=2;k++){
-    for(let i=j===3?2+(k<0?1:0):j===2&&k<=0?1:0;i<4;i++){
-      const x=-.16+i*.74,z=k*.54,h=.39+j*.38;
+    for(let i=start(j,k);i<3;i++){
+      const x=X+.65+i*.74,z=Z+k*.54,h=y+.39+j*.38;
       const c=tint([0x83adba,0xa4c6c9,0x96bcca,0xb7d5d7][j],.88+.14*rng());
-      slab(x,h,z,.728,.374,.532,c);
-      slab(x,h+.36,z,.734,.019,.536,0xd4e5df);
-      tri([X+x-.366,y+h+.33,Z+z-.16],[X+x-.366,y+h+.12,Z+z+.11],
-          [X+x-.366,y+h+.31,Z+z-.09],0xc6dcdb);
+      const a=[x-.37,h,z-.27],b=[x+.37,h,z-.27],d=[x-.37,h,z+.27],e=[x+.37,h,z+.27];
+      const top=([u,v,w])=>[u,v+.38,w];
+      if(i===start(j,k)){
+        quad(a,d,top(d),top(a),c);
+        tri([x-.371,h+.33,z-.16],[x-.371,h+.12,z+.11],[x-.371,h+.31,z-.09],0xc6dcdb);
+      }
+      if(i===2) quad(b,e,top(e),top(b),c);
+      if(k===-2||i<start(j,k-1)) quad(a,b,top(b),top(a),c);
+      if(k===2||i<start(j,k+1)) quad(d,e,top(e),top(d),c);
+      if(j===3||i<start(j+1,k)) quad(top(a),top(b),top(e),top(d),tint(c,1.14));
     }
   }
   for(let i=0;i<74;i++){
-    const x=X-.61+3.08*rng(),z=Z+(i%2?1:-1)*1.37;
+    const x=X+.26+2.22*rng(),z=Z+(i%2?1:-1)*1.37;
     tri([x,y+.39,z],[x+.022,y+.39,z],[x+.14*rng(),y+.42+.17*rng(),z+.09*(rng()-.5)],straw);
   }
   // Cutting bench, iron-bound pail, wooden mallet and ice pick.

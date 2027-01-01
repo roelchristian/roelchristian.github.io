@@ -363,6 +363,8 @@ export const placeText={
   'Chapel':['Kaplica','Kapelle'],
   'Marian grotto':['Grota Matki Bożej','Mariengrotte'],
   'Summer-house':['Altana','Gartenlaube'],
+  'Ice harvest landing':['Pomost do zbioru lodu','Eisernteplatz'],
+  'Daily ice store':['Podręczna lodownia','Tages-Eiskammer'],
   'Ice-house':['Lodownia','Eiskeller'],
   'First weir':['Pierwszy jaz','Erstes Wehr'],
   'Mill cascade':['Kaskada młyńska','Mühlenkaskade'],

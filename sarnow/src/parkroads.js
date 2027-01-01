@@ -213,6 +213,30 @@ path(1.85,[beach,[631,541]],false);
 const deerFork=[758,875], south=[731,779];
 path(2.3,[deer,[558,905],[617,921],[683,911],deerFork,...[
   [305,151],[325,129],[330,limeWalkZ]].map(plot)]);
+// A handcart passes round the end of the yard wall and turns under the gallery.
+export const iceCart=path(1.8,[[162.5,111],[156,110],[152,102],[151,84],[152,62],
+  [149,46],[142,30],[137,9],[132,-9],[127,-22],[124,-26],[119,-26],[116.4,-29.5],
+  [116.4,-35],[116.4,-49],[116.4,-59.5],[115,-62.5],[111,-65],[107,-65],[105.125,-64.7],[105.125,-62.4]].map(plot));
+// The garden bank drops abruptly across the walk. Interpolate the bed
+// between surveyed levels, fading into the old bank beyond the shoulders.
+// Index the monotone part by metre so terrain queries need no path scan.
+const section=new Float64Array(130);
+for(let z=0,i=0;z<=129;z++){
+  const at=111-z;
+  while(i+1<iceCart.length && iceCart[i+1][1]>at)i++;
+  const [x0,z0]=iceCart[i],[x1,z1]=iceCart[i+1];
+  section[z]=x0+(x1-x0)*(at-z0)/(z1-z0);
+}
+export function cartBed(x,z,h){
+  if(x<119||x>168||z<=-18||z>=115)return h;
+  const i=Math.floor(Math.min(z,110)),j=111-i;
+  const delta=Math.abs(x-(section[j]+(section[j-1]-section[j])*(Math.min(z,111)-i)));
+  if(delta>=8)return h;
+  const target=z>70?20.96-.004*(z-70):z>53?20.96:
+    z>4?20.96+.044*(53-z):23.116+.017*(4-z);
+  const fade=Math.max(0,(delta-2)/6,(z-110)/5,(-10-z)/8);
+  return h+(target-h)*(1-fade*fade*(3-2*fade));
+}
 const iceWalk=path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
 const deerLink=path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
 
@@ -294,7 +318,7 @@ export const southLane=path(4.2,[farm,...[[203,-174],[222,-171],[239,-178],[253,
 const summerWalk=path(1.65,[[789.24,693.85],plot([140,152]),plot([155,181]),plot([155,211]),[706,678],[682,665]]);
 
 // Keep links across water and between walks at intermediate map scales.
-export const throughWalks=new Set([southWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,landingWalk,seeBankWalk,exedraWalk,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
+export const throughWalks=new Set([southWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,landingWalk,seeBankWalk,exedraWalk,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceCart,iceWalk,deerLink,summerWalk]);
 for(const [line,width] of outerWalks){
   parkRoads.push([line,width]);
   throughWalks.add(line);

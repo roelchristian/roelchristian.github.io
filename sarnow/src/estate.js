@@ -9,6 +9,8 @@ import {lawnAxes} from './parkPlanting.js';
 import {setParkGrades,parkGrade} from './parkGrade.js';
 import {formalGrade,terraceStep,terraceBlocked,terraceViews,stagView} from './terracePlan.js';
 import {bosquetBlocked,bosquetViews} from './bosquetsPlan.js';
+import {cartBed,iceCart} from './parkroads.js';
+import {iceLandingView,iceLandingFloor,iceLandingBlocked} from './iceLanding.js';
 import {gardenGrade} from './gardenGrade.js';
 import {esplanadeFloor,esplanadeRail} from './esplanadePlan.js';
 import {loggiaBounds,loggiaStair,loggiaHeight,loggiaWalls,arcadeBlocked} from './loggiaPlan.js';
@@ -291,6 +293,7 @@ export function terrain(x,z) {
   // section. The garden, mill, park and foothill adjustments end earlier.
   if(z<=-2660)return baseTerrain(x,z);
   const h=gardenBench(x,z,estateLand(x,z),estateLand);
+  if(x>119&&x<168&&z> -18&&z<115)return cartBed(x,z,h);
   return z>640 && z<1600 ? westGrade(x,z,westLandGrade(x,z,h)) : h;
 }
 function estateLand(x,z) {
@@ -678,6 +681,10 @@ export function onIsland(x,z) {
 import {northDeck,northShelterBlocked,northShelterView} from './northShelter.js';
 import {inletDeck,inletView} from './inletWalk.js';
 export function ground(x,z,previousFloor) {
+  if(x>164&&x<168&&z>399&&z<402){
+    const deck=iceLandingFloor(x,z);
+    if(deck!==null)return deck;
+  }
   if(z>640 && z<1600){
     const y=westFloor(x,z)??westDeck(x,z)??westLandFloor(x,z);
     if(y!=null)return y;
@@ -847,6 +854,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false,previousFloor) {
+  if(x>161&&x<169&&z>396&&z<403&&iceLandingBlocked(x,z,mounted))return false;
   if(z>640 && z<1885){
     if(westBridgeBlocked(x,z,mounted)||westLandBlocked(x,z,mounted))return false;
     if(westDeck(x,z)!=null || westLandFloor(x,z)!=null)return !mounted;
@@ -1161,4 +1169,6 @@ views.push(
   {label:'Orchard shrine',slug:'orchard-shrine',x:-1330,z:1219.75,yaw:-.55,pitch:.09,aliases:'kapliczka sad Bildstock'},
   {label:'Forest crofts',slug:'forest-crofts',x:-1651,z:1451,yaw:-1.1,pitch:.02,aliases:'zagrody leśne Waldhöfe'}
 );
-views.push(...westVisits);
+views.push(...westVisits,iceLandingView,
+  {label:'Daily ice store',slug:'kitchen-ice',x:105.125,z:-62.4,yaw:Math.PI,pitch:.05,
+    aliases:'cold larder kitchen receiving room ice delivery spiżarnia Kühlkammer',promenade:iceCart});

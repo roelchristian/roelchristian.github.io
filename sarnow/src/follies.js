@@ -1,3 +1,5 @@
+import {bush} from './botany.js';
+import {buildIceLanding} from './iceLanding.js';
 import {iceBlocked,iceShelter,iceFloor,buildIceVault} from './iceVault.js';
 import {gardenSurface} from './gardenYear.js';
 import {votives,rock,flame,kneeler,atKneeler} from './grottoCraft.js';
@@ -500,6 +502,14 @@ export function buildFollies() {
 
   grotto();
   iceHouse();
+  buildIceLanding(spar);
+  // Broken groups on the chapel side leave openings at the transverse walks.
+  for(const [x,z] of [[149,66],[148.6,58],[147,50],[145,43],[139,30],[137,22],[133,5]]){
+    for(const d of [-1.3,0,1.3]){
+      const a=x+.23*d-.4*Math.cos(z+d);
+      bush(a,terrain(a,z+d),z+d,d===0?1.75:1.28);
+    }
+  }
   rushes();
   buildLanding();
   buildBoathouse();
