@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import {localMesh} from '../src/mesh.js';
 import {canStand,views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
-import {indoorBounds} from '../src/indoorMap.js';
+import {kitchenWalks} from '../src/grounds.js';
+import {indoorBounds,mapFloors} from '../src/indoorMap.js';
 import {resumePosition,position} from '../src/tourState.js';
 import {buildService,serviceLight} from '../src/serviceInterior.js';
-import {kitchen,lower,upper,attic,flight,serviceStep,serviceDoor,serviceDoors,crossService,servicePlan,serviceRoom,serviceFloor} from '../src/servicePlan.js';
+import {kitchen,kitchenUpper,kitchenAttic,lower,upper,attic,flight,serviceStep,serviceDoor,serviceDoors,crossService,servicePlan,serviceRoom,serviceFloor} from '../src/servicePlan.js';
 
-for(const [p,beds] of [[lower,12],[upper,22],[attic,4]]) {
+for(const [p,beds] of [[kitchenUpper,12],[lower,12],[upper,22],[attic,4]]) {
   assert.equal(p.items.filter(b=>b.kind==='bed').length,beds);
   if(p===lower) {
     const dining=p.rooms.find(r=>r.name==='Common dining room');
@@ -42,7 +43,7 @@ for(const p of [kitchen,lower]) {
       if(!visited.has(key)) {queue.push(step); visited.add(key);}
     }
   }
-  for(const room of p===kitchen?p.rooms:[...lower.rooms,...upper.rooms,...attic.rooms])
+  for(const room of p===kitchen?[...kitchen.rooms,...kitchenUpper.rooms,...kitchenAttic.rooms]:[...lower.rooms,...upper.rooms,...attic.rooms])
     assert.ok(rooms.has(room),JSON.stringify(room));
   for(const site of serviceDoors.filter(site=>site.service===p.id)) assert.ok(doors.has(site),site.side);
   const {data}=localMesh(()=>buildService(p.id));
@@ -113,3 +114,25 @@ for(const b of kitchen.windows) {
   }
 }
 console.log('Kitchen thresholds, window reveals and bakehouse clearances passed.');
+
+// Sample the complete handcart approach and gallery, including the folded
+// gate leaves. A clear threshold alone does not guarantee a usable approach.
+for(const path of kitchenWalks) {
+  for(let i=1;i<path.length;i++) {
+    const [a,b]=path[i-1],[u,v]=path[i],n=Math.ceil(Math.hypot(a-u,b-v)*4);
+    for(let j=0;j<=n;j++) {
+      const x=a+(u-a)*j/n,z=b+(v-b)*j/n;
+      assert.ok(canStand(x,z),'Kitchen path blocked at '+x+', '+z);
+    }
+  }
+}
+for(const [i,p] of [kitchen,kitchenUpper,kitchenAttic].entries()){
+  const camera={service:'kitchen',serviceRise:p.base,x:103.5,z:-45};
+  const floors=mapFloors(camera,false);
+  assert.equal(floors.current,i);
+  assert.equal(floors.levels[i].state.serviceRise,p.base);
+  assert.equal(indoorBounds(camera,false).height,i===0?31:15);
+}
+assert.ok(lower.rooms.some(r=>r.name==='Guest valet’s room'));
+assert.ok(lower.items.some(b=>b.kind==='warmer'));
+console.log('Kitchen court approaches, three map levels and annexe service fittings passed.');

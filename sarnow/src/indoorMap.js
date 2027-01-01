@@ -498,6 +498,11 @@ export function mapFloors(camera,survey) {
     current:levelOf(camera),
     levels:millLevels.map((label,i)=>({label,state:{serviceRise:i*millRise}}))
   };
+  if(camera.service==='kitchen') return {
+    current:servicePlan(camera).attic?2:Number(servicePlan(camera).upper),
+    levels:[{label:'Ground',state:{serviceRise:0}},{label:'First',state:{serviceRise:4.48}},
+      {label:'Attic',state:{serviceRise:8.4}}]
+  };
   if(camera.service==='annexe') return {
     current:servicePlan(camera).attic?2:Number(servicePlan(camera).upper),
     levels:[{label:'Ground',state:{serviceRise:0}},{label:'Women’s floor',state:{serviceRise:flight}},
@@ -536,7 +541,7 @@ export function indoorTitle(camera,survey) {
   if(villageRooms.has(camera.service))return villageRooms.get(camera.service).label;
   if(camera.service==='inn') return 'Village inn';
   if(yardPlans.has(camera.service)) return yardPlans.get(camera.service).label;
-  if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).attic?'Annexe · Attic':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
+  if(camera.service) return camera.service==='kitchen'?(servicePlan(camera).attic?'Kitchen · Attic':servicePlan(camera).upper?'Kitchen · First floor':'Kitchen · Ground floor'):servicePlan(camera).attic?'Annexe · Attic':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
   if(camera.inPalace) return libraryLevel(camera.x,camera.z,camera.palaceRise) || palaceFloors[palaceLevel(camera.palaceRise)+1];
   if(camera.parish===family) {
@@ -612,6 +617,8 @@ export function indoorBounds(camera,survey) {
     if(camera.service==='inn') return {title,...innBounds};
     const yard=yardPlans.get(camera.service);
     if(yard) return {title,x:yard.x,z:yard.z,width:yard.d,height:yard.w};
+    if(camera.service==='kitchen' && !servicePlan(camera).upper && !servicePlan(camera).attic)
+      return {title,x:95.5,z:-45,width:32,height:31};
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
   }

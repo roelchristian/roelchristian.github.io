@@ -141,8 +141,8 @@ export function rise(x,z,old) {
   }
   // Retain the kitchen thresholds and allow the former service platform
   // to run out into the turf over twenty metres.
-  if(x>89 && x<146 && z> -85 && z< -9)
-    h=bench(h,palaceFloor,x,z,96,112,-51,-16,7+14*fade(112,133,x));
+  if(x>71 && x<146 && z> -88 && z< 6)
+    h=bench(h,palaceFloor,x,z,78,112,-64,-16,7+14*fade(112,133,x));
   // Blend the avenue into the gate apron without a dip at the
   // intersection with the stable lane.
   if(z>-100 && z< -70 && Math.abs(x)<19) {

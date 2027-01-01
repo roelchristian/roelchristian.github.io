@@ -5,10 +5,10 @@ import {localMesh} from './mesh.js';
 import {indoorRanges} from './indoorMesh.js';
 import {buildFamilyChapel,chapelWalls,chapelFurniture} from './familyChapel.js';
 import {buildService,serviceLight} from './serviceInterior.js';
-import {kitchen,lower,upper,attic} from './servicePlan.js';
+import {kitchen,kitchenUpper,kitchenAttic,kitchenStairs,lower,upper,attic} from './servicePlan.js';
 
 // Keep old packs with fixed leaves out of walk-through doorways.
-export const roomLayout=name=>JSON.stringify(yardPlans.has(name)?[3,yardPlans.get(name)]:(name==='chapel'?[3,chapelWalls,chapelFurniture]:[3,kitchen,lower,upper,attic]));
+export const roomLayout=name=>JSON.stringify(yardPlans.has(name)?[3,yardPlans.get(name)]:(name==='chapel'?[3,chapelWalls,chapelFurniture]:[4,kitchen,kitchenUpper,kitchenAttic,kitchenStairs,lower,upper,attic]));
 
 export function roomGeometry(name,lighting) {
   const yard=yardPlans.get(name),rigs=[];

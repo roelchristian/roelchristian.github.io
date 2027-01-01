@@ -181,7 +181,7 @@ import {lodgingLot,farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js'
 // The staff lane follows the outside of the south wing. The gallery service door remains at x=92.
 const staffLane=70;
 export const gravelCourts=[
-  [serviceAxis,-26.6,4.35,14],[staffLane,-55,5.8,19],[104,-52,8,9],[-219.25,-86,12,11],
+  [88,-45,16,22],[staffLane,-55,5.8,19],[105.125,-64,6.25,6],[-219.25,-86,12,11],
   [248,-288,20,96],[273,-285.5,30,12],[221.5,-291,4,64],...farmCourts,...outCourts
 ];
 import {breakfastLoop} from './playLawn.js';
@@ -229,23 +229,29 @@ export const farmRoute=[...cartRoad,...farmLane.slice(junction(farmLane,cartRoad
   ...farmBend.slice(1)];
 // Light handcarts only. Join the walks at the gate of the orchard and
 // cross the gravel drive at one station shared by both graph edges.
-const delivery=walk(2.1,[[105.125,-47.52],[105.125,-52],[104,-74],[104,-114],
-  [114,-138],[132,-153],[142,-155],[180,-155],[199,-155],[207,-155],[214,-150],[220.125,-146]]);
+const delivery=walk(2.4,[[105.125,-61.52],[105.125,-63],[105.125,-67],[104,-74],[104,-86],[104,-114],
+  [114,-138],[132,-153],[142,-155],[180,-155],[199,-155],[207,-155],[214,-150],[220.125,-146],[220.125,-151.42]]);
 walk(1.65,[lawnHalt,[199,-105],[191,-101],[185,-94],[180,-71]],true);
 walk(1.85,[[142,-155],[142,-197],[142,-224],[142,-232]]);
-walk(1.85,[[114,-50.5],[110.1,-50.5],[105.125,-52]]);
+walk(1.85,[[114,-45],[114,-65],[111,-67],[105.125,-67]]);
 walk(1.85,[[staffLane,-86],[87,-86],[104,-86]]);
 // The former garden-side exit now opens into the flower gallery.
 // Turn off at the pantry gate instead of paving under the gallery floor.
 const wicketZ=northWicket.z;
-walk(2,[[55.14,-77.5],[55.14,wicketZ],[staffLane,wicketZ],[staffLane,-50.5],[staffLane,-37.5]]);
+walk(2,[[55.14,-77.5],[55.14,wicketZ],[staffLane,wicketZ],[staffLane,-58.5],[staffLane,-45],[staffLane,-37.5]]);
 walk(2,[[staffLane,-86],[staffLane,wicketZ]]);
-walk(2,[[66.48,-36.5],[staffLane,-37.5],[serviceAxis,-37.5]]);
-walk(1.95,[[serviceAxis,-26.7],[95.48,-26.7]]);
-walk(2,[[serviceAxis,-17.55],[serviceAxis,-26.7],[serviceAxis,-37.5],[95.48,-37.5]]);
-walk(1.4,[[101.26,-18.48],[101.26,-18],[110.1,-18],[110.1,-33],[109.52,-33]]);
-walk(1.7,[[110.1,-33],[110.1,-50.5],[105.125,-50.5]]);
-walk(1.95,[[staffLane,-50.5],[101.125,-50.5],[105.125,-50.5],[105.125,-47.52]]);
+walk(2,[[66.48,-36.5],[staffLane,-37.5],[staffLane,-31.5],[79.46,-31.5]]);
+walk(1.8,[[staffLane,-58.5],[77,-58.5],[79.46,-58.5]]);
+// Local service approaches. The palace and kitchen thresholds face one another
+// across the glazed link. Keep handcarts and pedestrians off the bridle network.
+export const kitchenWalks=[delivery,
+  walk(2.4,[[staffLane,-45],[80,-45],[86,-45],[93.5,-45],[95.47,-45]]),
+  walk(1.8,[[93.5,-34.56],[93.5,-45],[93.5,-55.44]]),
+  walk(1.8,[[77,-58.5],[77,-65.5],[87.5,-65.5],[87.5,-61.55]]),
+  walk(1.8,[[87.5,-65.5],[100,-67],[105.125,-67]]),
+  walk(2,[[serviceAxis,-17.48],[serviceAxis,-28.48]]),
+  walk(1.75,[[111.55,-45],[114,-45],[119.5,-45]])];
+export const kitchenPears=[114.6,118.2].flatMap(x=>[-31.6,-36.8,-42,-48,-53.2,-58.4].map(z=>[x,z]));
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[0,303],[5,304],[9.5,306],[13,310],[14,313],[14,315]],true);
 import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,rearGate,householdLane,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
@@ -310,7 +316,9 @@ export const buildings=[
   ['gardener',-224.1,-48,11,14,5.2,4],
   ['stove',-211.5,-72,12,15,4.4,4],
   ['store',-224,-70.5,4,5.6,3.3,2],
-  ['kitchen',102.5,-33,13,28,5.05,7],
+  ['kitchen',103.5,-45,15,32,8.4,7],
+  ['kitchenRange',88,-31.5,16,5,3.35,5],
+  ['kitchenRange',88,-58.5,16,5,3.35,5],
   ['annexe',...lodgingLot,7.95,6.89],
   ['office',216.7,-272.3,7,19,4.55,5],
   ['shed',217.3,-302.8,5.4,20.5,3.6,4],
@@ -356,16 +364,13 @@ for(const sign of [-1,1]) {
 // Return the two low screen walls to the open gate of the stables.
 wall(244,-257,238,-257,1.6);wall(238,-257,238,-262.2,1.6);
 wall(252,-257,252,-254.15,1.6);
-// The long kitchen wall screens deliveries. Two pedestrian openings
-// line up with the serving doors and leave the dry passage uninterrupted.
-wall(94.5,-17,94.5,-25,1.65);wall(94.5,-28.5,94.5,-34.25,1.65);
-wall(94.5,-39.75,94.5,-47.7,1.65);
-wall(pavilionEnd,-17,pavilionEnd,-48,1.65);
-wall(94.5,-48,103,-48,1.65);wall(107.2,-48,109,-48,1.65);
-// The covered gallery terminates at the kitchen. Leave the cart entrance
-// open through the short east return.
-const elbow=serviceAxis+1.5, kitchenFront=96;
-export const crossings=[[serviceAxis,-28,3,22],[(elbow+kitchenFront)/2,-37.5,kitchenFront-elbow,3]];
+// The forecourt receives the staff lane. The east gate serves the receiving room.
+for(const z of [-53,-37])wall(120.4,z-7,120.4,z+7,1.12,'hornbeam');
+wall(80,-34,80,-42.9,2.3);wall(80,-47.1,80,-56,2.3);
+wall(96,-61,96,-63,2.3);wall(96,-63,103,-63,2.3);
+wall(107.2,-63,111,-63,2.3);wall(111,-63,111,-61,2.3);
+for(const offset of [-1.55,1.55])wall(serviceAxis+offset,-17,serviceAxis+offset,-29,3,'gallery');
+export const crossings=[[serviceAxis,-23,3.4,12]];
 export const roses=[];
 for(const x of [roseCentre-6.5,roseCentre+6.5]) for(const z of [113,123.5,136.5,147]) roses.push([x,z]);
 

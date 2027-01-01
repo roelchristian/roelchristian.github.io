@@ -42,47 +42,171 @@ function floor(id,north,west,w,d,upper=false) {
   };
   return p;
 }
+// Ordinates start at the north-west angle of the main block. Negative
+// southings belong to the two low service ranges, never to the open court.
+export const kitchenStairs=[0,4.48].flatMap(base=>[1.75,27.85].map(e=>({
+  e,s:5.25,base,rise:base?3.92:4.48
+})));
+function kitchenFloor(base,height) {
+  const p=floor('kitchen',96,-29,32,15,base>0);
+  p.base=base;p.height=height;
+  // An interior return or dormer can be offset from its principal face.
+  p.bay=(side,e,s,width,door=false)=>{
+    p.face(side,side==='W'||side==='E'?s:e,width,door);
+    Object.assign((door?p.doors:p.windows).at(-1),{e,s,x:p.north+s,z:p.west-e});
+  };
+  if(base!==8.4)for(const side of ['W','E']) for(const s of [2,5,12.5])p.face(side,s,1.32);
+  return p;
+}
 function cookhouse() {
-  const p=floor('kitchen',96,-19,28,13);
-  const {room,wall,item,face}=p;
-  // Keep the serving passage to the palace and the eastern delivery door.
-  face('N',18.5,1.65,true); face('E',9.125,1.46,true);
-  face('N',7.7,1.48,true); face('S',14,1.52,true); face('W',5.26,1.36,true);
-  for(const e of [2.95,10.95,14.6,22.95,25.65]) face('N',e,1.46);
-  for(const e of [4.15,7.35,10.5,17.5,20.74,25]) face('S',e,1.48);
-  for(const s of [2.8,8.35]) face('W',s,1.38);
-  for(const s of [2.35,5.08,11.18]) face('E',s,1.32);
-  wall(true,6.15,.45,12.55,[[2.1,1.35],[10.65,1.36]],.24);
-  wall(false,6.5,.45,6.03,[[3.7,1.25]],.2);
-  wall(true,21.75,.45,12.55,[[3.2,1.42],[9.125,1.62]],.24);
-  wall(false,6.4,21.87,27.55,[[25.1,1.24]],.2);
-  room('Cold larder',0,0,6.15,6.5); room('Bakehouse',0,6.5,6.15,13);
-  room('Scullery',21.75,0,28,6.4); room('Serving pantry',21.75,6.4,28,13);
-  room('Great kitchen',6.15,0,21.75,13);
-  for(const b of p.windows) {
-    b.guarded=b.e<6.15 && b.s<6.5;
-    b.vent=b.guarded || (b.side==='E' && b.s<3);
+  const p=kitchenFloor(0,4.18);
+  const {room,wall,item,face,bay}=p;
+  // Open the main north wall internally where the ranges join it.
+  p.walls.splice(2,1);
+  wall(false,.225,.45,31.55,[[2.5,1.65],[29.5,1.65]],.45);
+  face('N',16,1.75,true);face('E',9.125,1.55,true);face('S',16,1.55,true);
+  for(const e of [6.86,11.95,20.05,25])face('N',e,1.46);
+  for(const e of [2.28,6.86,11.95,20.05,25,29.72])face('S',e,1.46);
+  for(const a of [0,27]) {
+    const west=a===0,inner=west?'E':'W',outer=west?'W':'E';
+    const out=west?0:32,inside=west?5:27;
+    for(const e of [a+.225,a+4.775])wall(true,e,-16,0,[],.45);
+    wall(false,-15.775,a+.45,a+4.55,[],.45);
+    bay('N',a+2.5,-16,2.45,true);
+    bay(outer,out,west?-4:-8.5,west?1.75:1.45,true);
+    bay(inner,inside,-2.5,1.6,true);
+    for(const s of [-13.4,-8.55,-6.95])bay(inner,inside,s,1.22);
+    for(const s of west?[-13.4,-8,-1.6]:[-13.4,-5,-2])bay(outer,out,s,1.23);
+    for(const s of west?[-10,-5]:[-11,-6])wall(false,s,a+.45,a+4.55,[[a+2.5,1.34]],.2);
+    for(const s of [-13,-7.8,-2.25])p.lamps.push([a+2.5,s]);
   }
-  item('range',7.12,6.25,1.65,5.76);
-  item('work',13.3,6.3,2.28,4.85);
-  item('dresser',12,.9,5.7,.78);
-  item('pass',18.65,4.7,1.34,4.4);
-  item('rack',21.31,6.08,.59,3.25,-1);
-  item('chop',10,11.45,3.2,1.3);
-  item('dresser',18.4,12.12,4.65,.77,-1);
-  item('rack',.83,2.51,.68,3.78);
-  item('shelf',5.62,4.61,.66,2.94,-1);
-  item('chop',3.25,3.62,1.6,1);
-  item('oven',1.66,11.35,2.28,2.25);
-  item('dough',3.37,8.55,2.88,.99);
-  item('shelf',5.66,8.18,.62,2.7,-1);
-  item('sink',25,1.01,4.1,1.03);
-  item('drain',23.49,4.77,2.46,1.04);
-  item('shelf',27.14,4.66,.7,2.81,-1);
-  item('dresser',24.89,12.13,4.78,.74,-1);
-  item('pass',23.25,10.98,1.8,.98);
-  item('dresser',23.18,6.96,2.34,.76);
-  p.lamps.push([3,3],[3,9.3],[10.55,5.5],[16.6,5.5],[14,10.5],[25,3.65],[25,9.5]);
+  room('Gallery lobby',0,-5,5,0);room('China wash',0,-10,5,-5);room('Pastry room',0,-16,5,-10);
+  room('Scullery',27,-6,32,0);room('Copper room',27,-11,32,-6);room('Fuel store',27,-16,32,-11);
+  for(const e of [5,11,21,27]) {
+    wall(true,e,.45,5.9,[[(e===5||e===27)?1.06:3,1.18]],.2);
+    wall(true,e,8.1,14.55,e===5?[]:[[e===27?9.125:11.6,1.36]],.2);
+  }
+  for(const s of [6,8]) wall(false,s,.45,31.55,[2.5,8,16,24,29.5].map(e=>[e,1.38]),.2);
+  const bays=[0,5,11,21,27,32];
+  for(const [n,s,names] of [[0,6,['West stair','Serving pantry','Great kitchen','Cold larder','East stair']],
+      [8,15,['Coffee room','Cold kitchen','Roasting room','Bakehouse','Receiving room']]]) {
+    names.forEach((name,i)=>{
+      room(name,bays[i],n,bays[i+1],s);
+      p.lamps.push([(bays[i]+bays[i+1])/2,(n+s)/2]);
+    });
+  }
+  room('Kitchen passage',0,6,32,8);
+  for(const e of [5,16,27])p.lamps.push([e,7]);
+  for(const b of p.windows) {
+    b.guarded=b.e>21&&b.e<27&&b.side==='N';
+    b.vent=b.guarded||(b.e===32&&b.s<0);
+  }
+  // Keep both cross passages, the landing strips and the cart threshold clear.
+  item('pegs',1.17,-.37,1.21,.34);
+  item('shelf',.86,-7.45,.66,3.61);
+  item('drain',3.76,-7.51,1.04,2.46);
+  item('dough',2.05,-12.94,2.88,.99);
+  item('rack',.86,-11.27,.64,1.94);
+  item('sink',30.91,-3.11,1.03,4.1);
+  item('copper',28.27,-9.84,1.3,1.3);
+  item('copper',28.27,-7.07,1.3,1.3);
+  item('wood',30.42,-13.10,2,.7);
+  item('wood',30.42,-11.58,2,.7);
+  item('pass',7.7,3.61,1.34,2.45);
+  item('dresser',9.63,5.39,2.03,.78,-1);
+  item('range',18.32,3.19,1.65,5.30);
+  item('work',13.65,3.16,2.28,3.52);
+  item('rack',20.44,4.79,.59,1.86,-1);
+  item('shelf',26.49,3.58,.66,3.84,-1);
+  item('chop',23.8,2.15,3.2,1.3);
+  item('coffee',2.5,13.96,2.4,.9);
+  item('dresser',.99,8.58,1.03,.78);
+  item('chop',7.7,11,3.2,1.3);
+  item('dresser',7.95,14.09,4.72,.78,-1);
+  item('roast',13.64,13.77,3,1.3);
+  item('rack',20.48,9.36,.59,2.13,-1);
+  item('chop',18.25,12.75,2.63,1.19);
+  item('oven',22.49,13.28,2.28,2.25);
+  item('dough',25.08,11.5,2.88,.99);
+  item('crate',28.18,13.45,1.4,1);
+  item('ledger',30.51,13.63,1.6,.8);
+  return p;
+}
+function kitchenLodging() {
+  const p=kitchenFloor(4.48,3.62),{wall,room,item,face}=p;
+  const w=32/7,centre=i=>(i+.5)*w;
+  const north=['West stair','Cook’s room','Cook’s sitting room','Accounts office','Confectioner’s room','Assistant cook’s room','East stair'];
+  const south=['Kitchen maids’ room','Kitchen maids’ room','Women’s washroom','Kitchen mess','Men’s washroom','Kitchen boys’ room','Kitchen boys’ room'];
+  for(const s of [6.5,8.5])wall(false,s,.45,31.55,north.map((_,i)=>[centre(i),1.22]),.2);
+  room('Kitchen passage',0,6.5,32,8.5);
+  for(let i=0;i<7;i++) {
+    const x=centre(i),a=i*w,b=a+w;
+    face('N',x,1.42);face('S',x,1.42);
+    if(i) {
+      wall(true,a,.45,6.4,i===2?[[3.2,1.15]]:[]);
+      wall(true,a,8.6,14.55);
+    }
+    room(north[i],a,0,b,6.5);
+    p.lamps.push([x,3.6],[x,11.5]);
+    if(i===1||i===4||i===5) {
+      item('bed',a+1.25,1.35,1.94,.82);
+      item('chest',b-.97,5.74,1.45,.68);
+      item('desk',x+.81,3.2,1.32,.76);
+    }else if(i===2) {
+      item('settee',a+.63,4.59,.83,2.4);
+      item('tea',a+1.94,4.38,.88,1.25);
+      item('linen',x,1,2.1,.56);
+    }else if(i===3){
+      item('ledger',x,2.7,1.6,.8);
+      item('chair',x,3.45,.43,.43);
+      item('chest',a+1.08,5.53,1.56,.71);
+    }
+    if(i===2||i===4) {
+      wall(true,x,12.25,14.55);
+      wall(false,12.25,a+.075,x,[[a+1.24,.91]]);
+      room('Closet',a,12.25,x,15);
+      item('closet',a+.77,13.91,.79,.68);
+      item('double',x+1.16,13.9,1.9,.66);
+    } else if(i===3){
+      item('table',x,11.74,1.12,4.31);
+      for(const sign of [-1,1])for(let j=0;j<6;j++)
+        item('chair',x+sign*.88,11.74+(j-2.5)*.696,.43,.43,sign);
+    } else {
+      const left=i<2;
+      for(const s of i===5?[10.04,11.79,13.84]:[10.42,13.84])
+        item('bed',left?a+1.52:b-1.52,s,1.94,.82,left?1:-1);
+      item('chest',left?b-1.14:a+1.14,12.95,1.23,.7);
+    }
+    room(south[i],a,8.5,b,15);
+  }
+  for(const e of [5,16,27])p.lamps.push([e,7.5]);
+  return p;
+}
+function kitchenRoof() {
+  const p=kitchenFloor(8.4,2.7),{wall,room,item,bay}=p;
+  p.attic=true;p.walls.length=0;
+  for(const e of [1.45,30.55])wall(true,e,1,13.4);
+  for(const s of [1,13.4]) {
+    wall(false,s,1.45,30.55);
+    for(const e of [8,16,24])bay(s===1?'N':'S',e,s,1.1);
+  }
+  const edges=[1.45,6.6,11.6,20.4,25.4,30.55];
+  const doors=[];
+  ['West stair','Crockery store','Lantern inspection','Basket store','East stair'].forEach((name,i)=>{
+    const a=edges[i],b=edges[i+1],x=(a+b)/2;
+    if(i)wall(true,a,1,6.5);
+    room(name,a,1,b,6.5);
+    doors.push([x,1.25]);p.lamps.push([x,3.7]);
+    if(i===1||i===3) for(const s of [2,4.95])item('crate',x-1.27,s,1.4,1);
+  });
+  wall(false,6.5,1.45,30.55,doors);
+  wall(false,8.5,1.45,30.55,[[16,1.55]]);
+  room('Kitchen passage',1.45,6.5,30.55,8.5);
+  room('Drying room',1.45,8.5,30.55,13.4);
+  for(const e of [4,9,16,23,28]) {
+    p.lamps.push([e,11]);item('chest',e,12.66,1.6,.71);
+  }
+  p.lamps.push([8,7.5],[24,7.5]);
   return p;
 }
 // Offsets from the original paired flights, in local east/south metres.
@@ -96,7 +220,7 @@ function lodging(upper) {
   const axis=i=>15+(i-5)*2.71875;
   const west=upper?[[2,'wash'],[1,'linen'],[1,'Laundress’s room'],[1,2],[1,2],[1,2],[1,2],[1,2],[1,2],[1,2]]:
     [[2,'entry'],[4,'table'],[1,'Houseman’s room'],[1,2],[1,2],[1,2],[1,2]];
-  const east=[[2,'stair'],[2,'wash'],[1,upper?'Senior maid’s room':'Cook’s room'],
+  const east=[[2,'stair'],[2,'wash'],[1,upper?'Senior maid’s room':'Guest valet’s room'],
     [1,upper?'mending':'hall'],[1,2],[2,'south'],...(upper?[[1,2],[1,2]]:[[2,'sitting']])];
   // Both elevations follow the same eleven axes. The west entrance
   // occupies the second bay, opposite the foot of the principal stair.
@@ -116,7 +240,7 @@ function lodging(upper) {
       openings.push([at,['entry','hall','table','south','stair'].includes(use)?1.4:1.02]);
       if(use==='entry') {
         wall(false,2.32,l,r,[[3.74,1.4]]);
-        item('dresser',1.78,.92,2.32,.74);
+        item('warmer',1.78,.92,2.32,.74);
         room('Serving recess',l,n,r,2.32);
         room('Vestibule',l,2.32,r,end);
         item('pegs',1.95,2.68,2.28,.34);
@@ -213,7 +337,8 @@ function roofRooms() {
   for(const s of [5.5,10.5,16,20.33,25.7])p.lamps.push([6,s]);
   return p;
 }
-export const kitchen=cookhouse(), lower=lodging(false), upper=lodging(true), attic=roofRooms();
+export const kitchen=cookhouse(), kitchenUpper=kitchenLodging(), kitchenAttic=kitchenRoof();
+export const lower=lodging(false), upper=lodging(true), attic=roofRooms();
 export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side).concat(yardDoors,innDoors,millDoors,villageDoors);
 
 // Use the same exterior level as buildings.js (stud) and the highest
@@ -248,7 +373,7 @@ for(const d of serviceDoors) {
       byCell.get(k).push(d);
     }
 }
-// The west kitchen door faces the narrow screened bakehouse lane.
+// Keep scripted exits within the glazed gallery and narrow service lanes.
 const rearLane=d=>(d.dx===-1 && (d.service==='stable'||d.service==='carriage')) ||
   (d.service==='kitchen' && d.side==='W');
 const distance=(d,x,z)=>(x-d.x)*d.dx+(z-d.z)*d.dz;
@@ -287,7 +412,8 @@ export function servicePassage(c,x,z) {
   c.serviceRise=0;
   return true;
 }
-export const servicePlan=c=>c.service==='kitchen'?kitchen:c.serviceRise>=1.5*flight?attic:c.serviceRise>=flight/2?upper:lower;
+export const servicePlan=c=>c.service==='kitchen'?
+  c.serviceRise>=6.44?kitchenAttic:c.serviceRise>=2.24?kitchenUpper:kitchen:c.serviceRise>=1.5*flight?attic:c.serviceRise>=flight/2?upper:lower;
 export function serviceRoom(c) {
   if(villageRooms.has(c.service)) return roomName(c);
   if(c.service==='mill') return millRoom(c);
@@ -324,6 +450,30 @@ export function crossService(c,site) {
 }
 // A continuous walking surface runs over the two ten-tread flights.
 // The height check closes the drop at the upper landing and the underside.
+// Both stairs stack over the same opening. Only the run connected to the
+// walker's current height is accessible, including on the return landing.
+function kitchenStep(c,p,e,s) {
+  const previous=c.serviceRise||0;
+  if(p.attic&&(e<1.69||e>30.31||s<1.26||s>13.15))return false;
+  if(s>=1.2&&s<=5.25) {
+    for(const stair of kitchenStairs) {
+      const u=e-stair.e;
+      if(u<0||u>2.4)continue;
+      if(s>2.15&&Math.abs(u-1.2)<.12)return false;
+      const fraction=Math.min(1,(stair.s-s)/3.1);
+      for(const run of kitchenStairs) {
+        if(run.e!==stair.e)continue;
+        const next=run.base+run.rise*(u<1.2?fraction:2-fraction)/2;
+        if(Math.abs(previous-next)>.19)continue;
+        c.serviceRise=next;return true;
+      }
+      return false;
+    }
+  }
+  if(Math.abs(previous-p.base)>.19)return false;
+  c.serviceRise=p.base;
+  return true;
+}
 export function serviceStep(c,x,z) {
   // A saved visit may be part-way through the wall reveal.
   if(c.serviceRise===0 && opening(x,z,-.66,0)?.service===c.service) return true;
@@ -332,13 +482,15 @@ export function serviceStep(c,x,z) {
   if(c.service==='inn') return c.serviceRise===0 && walkInn(x,z);
   if(yardPlans.has(c.service)) return c.serviceRise===0 && yardStep(yardPlans.get(c.service),x,z);
   const p=servicePlan(c),e=p.west-z,s=x-p.north;
-  if(e<.65||e>p.w-.65||s<.65||s>p.d-.65) return false;
+  if(e<.65||e>p.w-.65||s>p.d-.65)return false;
+  if(s<.65&&(p!==kitchen||s< -15.35||(e>4.35&&e<27.65)))return false;
   const hit=b=>Math.abs(e-b.e)<b.w/2+.2&&Math.abs(s-b.s)<b.d/2+.2;
   if(p.walls.some(hit)||p.items.some(hit)) return false;
+  if(p.id==='kitchen')return kitchenStep(c,p,e,s);
   if(p===attic&&(e<2.275||e>10.225||s<3.275||s>26.725))return false;
   const level=p===attic?2*flight:p.upper?flight:0;
   let rise=level;
-  if(p!==kitchen)for(const stair of annexeStairs) {
+  for(const stair of annexeStairs) {
     const u=e-stair.e,v=s-stair.s;
     if(e<=6.95||v<.45||v>5.65||level<stair.base||level>stair.base+flight)continue;
     const prev=c.serviceRise??0;
@@ -367,7 +519,11 @@ export function serviceMap(ctx,c,camera) {
   const p=servicePlan(camera);
   ctx.translate(camera.z-p.west,p.north-camera.x);
   ctx.fillStyle=c.halo;
-  if(p.attic)ctx.fillRect(2,3,8.5,24);
+  if(p===kitchen){
+    ctx.fillRect(0,0,32,15);
+    for(const e of [0,27])ctx.fillRect(e,-16,5,16);
+  }else if(p===kitchenAttic)ctx.fillRect(1.45,1,29.1,12.4);
+  else if(p.attic)ctx.fillRect(2,3,8.5,24);
   else ctx.fillRect(0,0,p.w,p.d);
   for(const [list,col] of [[p.items,c.stone],[p.walls,c.wall]]) {
     ctx.fillStyle=col;
@@ -378,7 +534,15 @@ export function serviceMap(ctx,c,camera) {
     const w=b.vertical?.36:b.width,d=b.vertical?b.width:.36;
     ctx.fillRect(b.e+b.dz*.225-w/2,b.s-b.dx*.225-d/2,w,d);
   }
-  if(p!==kitchen) for(const stair of annexeStairs) {
+  if(p.id==='kitchen') {
+    for(const {e,s,base} of kitchenStairs) if(!base) {
+      for(const a of [e,e+1.24])for(let j=1;j<=13;j++)
+        ctx.fillRect(a,s-j*3.1/13,1.16,.09);
+      ctx.fillRect(e,s-4.05,2.4,.95);
+    }
+    return;
+  }
+  for(const stair of annexeStairs) {
     const level=p===attic?2*flight:p.upper?flight:0;
     if(level<stair.base||level>stair.base+flight)continue;
     for(const a of [6.2,7.75]) for(let j=0;j<10;j++)

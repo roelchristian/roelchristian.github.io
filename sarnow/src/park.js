@@ -118,7 +118,7 @@ import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerTurf} from './lowerPark.js';
 import {buildPaddock} from './stableGrove.js';
 import {buildAvenue,stableGrove} from './avenue.js';
-import {toHill,roads,lodges} from './grounds.js';
+import {toHill,roads,lodges,kitchenPears} from './grounds.js';
 
 let rng=randomStream(1895);
 const pick=values=>values[Math.floor(rng()*values.length)];
@@ -433,6 +433,7 @@ function tree(x,z,h,detail=false,colour,kind) {
   for(let i=0;i<(detail?744:37);i++) rng();
   if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
   const clearance=Math.max(.5,h*.57);
+  if(x>77-clearance && x<120+clearance && z< -17+clearance && z> -66-clearance)return;
   if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;
   if(Math.abs(x)<145&&z>73&&z<=204)return;
   // Overlapping woodland ellipses can put two full-grown trunks on
@@ -690,6 +691,19 @@ function garden() {
   // of the number of flowers and leaves in the formal beds.
   rng=randomStream(2680339218);
   buildCourts(crown);
+  // Keep the existing estate planting sequence unchanged. A gap in each
+  // fruit row leaves the south kitchen door open to the lawn.
+  for(const [x,z] of kitchenPears) {
+    const y=terrain(x,z);
+    trees.push([x,z,.45]);
+    estateTree(x,y,z,3.75+.16*Math.cos(z),.098,'pear',false,0x829547);
+  }
+  surface(5);
+  for(const z of [-53,-37])for(let j=-3;j<=3;j++){
+    const a=z+j*2;
+    box(120.4,terrain(120.4,a)-.23,a,.88,1.35,2.02,tint(hedge,1+.04*Math.sin(a)));
+  }
+  surface(0);
   inspectionCovers(terrain);
 }
 

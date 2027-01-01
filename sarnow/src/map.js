@@ -68,7 +68,8 @@ import {parkSurface,parkVehicle} from './parkSurface.js';
 import {retreatSites} from './hillRetreats.js';
 import {ascentSites,hillViews,hillRoads,summitTurn,flights as hillFlights} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
-import {serviceRoom} from './servicePlan.js';
+import {serviceRoom,serviceDoors} from './servicePlan.js';
+const householdDoors=serviceDoors.filter(d=>d.service==='kitchen'||d.service==='annexe');
 import {seeRoom} from './seeAccess.js';
 import {readAt} from './forestFinds.js';
 import {sapling,spacing} from './woodland.js';
@@ -107,7 +108,7 @@ import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmP
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,palaceWalks,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
-import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
+import {kitchenPears,glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -2297,7 +2298,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(detail) for(const {x,z} of roseSeats) line([[x,z-2.6],[x,z+2.6]],ink,Math.max(1,.5*scale));
   if(detail) for(const [x,z] of roses) ellipse(x,z,3.7,3.7,rose,stone,.6);
   if(street) for(const [name,x,z,a,b] of buildings) {
-    if(!here(x,z,a+b) || (!houses && Math.max(a,b)<20))continue;
+    if(!here(x,z,a+b) || (!houses && Math.max(a,b)<20 && name!=='kitchenRange'))continue;
     if(building?.garden && yardKinds.includes(name)) continue;
     rect(x-a/2,z-b/2,a,b,['shed','coach','stable','carriage'].includes(name)?wall:roof);
   }
@@ -2328,6 +2329,13 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
         caption?.({x,z,label:name},u,top,ctx.measureText(name).width/2);
         ctx.restore();
       }
+    }
+  }
+  if(street && (here(103,-45,48)||here(231,-158,24))) {
+    for(const [x,z] of kitchenPears) ellipse(x,z,1.12,1.12,hedge,stone,.5);
+    if(close) for(const {x,z,dx,dz,width} of householdDoors){
+      const u=dz*width/2,v=dx*width/2;
+      line([[x-u,z-v],[x+u,z+v]],gravel,Math.max(1.6,scale*.4));
     }
   }
   if(yardsVisible) for(const [x,z,a,b] of crossings) rect(x-a/2,z-b/2,a,b,stone);

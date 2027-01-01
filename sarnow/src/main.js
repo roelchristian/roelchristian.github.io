@@ -934,7 +934,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='kitchen'||entry==='annexe'||entry==='annex') {
     passDoor(serviceDoors.find(d=>d.service===(entry==='kitchen'?'kitchen':'annexe')));
-    if(entry==='kitchen') Object.assign(camera,{x:98.15,z:-36.2,yaw:2.61,pitch:-.14});
+    if(entry==='kitchen') Object.assign(camera,{x:97.37,z:-45,yaw:Math.PI/2,pitch:-.14});
   }
   if(entry==='carpathians') Object.assign(camera,bearing(4));
   if(Object.hasOwn(hillStops,entry)) {
