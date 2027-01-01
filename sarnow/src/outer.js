@@ -57,15 +57,23 @@ export function buildLodges() {
           block(-3+dir*.78,2.72,s*(d/2+.09),.24,.17,.24,0xd3bd99);
         }
       } else {
-        bay(0,.1,s*d/2,1.45,2.7,s,'door');
+        // Only the detached weir lodge has a second entrance.
+        if(!gate) bay(0,.1,s*d/2,1.45,2.7,s,'door');
         for(const u of [-2.95,2.95]) bay(u,1,s*d/2,1.1,1.8,s,'shutter');
       }
       if(gate) {
         block(0,h-.48,s*(d/2+.045),w+.13,.11,.19,0xb7a480);
-        const door=inside?-3:0;
-        for(const sign of [-1,1]) {
-          const len=w/2-door*sign-.83;
-          block(door+sign*(.83+len/2),.45,s*(d/2+.024),len,.11,.13,0xc8b596);
+        if(inside) {
+          for(const sign of [-1,1]) {
+            const len=w/2+3*sign-.83;
+            block(-3+sign*(.83+len/2),.45,s*(d/2+.024),len,.11,.13,0xc8b596);
+          }
+        } else {
+          // The boundary pier is bonded into a solid pier between the windows.
+          // Keep the water table continuous beneath the shallow pilaster.
+          block(0,.45,s*(d/2+.024),w,.11,.13,0xc8b596);
+          block(0,.56,s*(d/2+.042),.83,h-1.04,.095,0xefe0c1);
+          block(0,h-.62,s*(d/2+.06),.96,.14,.135,0xe5d6bc);
         }
         for(const dir of [-1,1]) {
           for(let j=0;j<8;j++) {
