@@ -32,8 +32,8 @@ for(const i of [-1,1]){
 }
 // The library door and both doors beyond the vestibule share these
 // cross-walls. Use the solid piers, clear of the moving leaves.
-fixture(first,-48,2.58,S,2.05,'open','library',serpentine,ridge(-47));
-fixture(first,-32.457,.57,E,.94,'insert','library',celadon,ridge(-28));
+fixture(first,-48,2.58,S,2.05,'open','library',0x624331,ridge(-47));
+fixture(first,-32.457,.57,E,.94,'insert','library',0x865332,ridge(-28));
 fixture(ground,-17,8.75,N,2.22,'open','study',slate,ridge(-18));
 fixture(ground,-24.95,11.5,W,1.04,'tile','study',celadon,ridge(-28));
 fixture(ground,-27,8.25,N,.86,'tile','service',green,ridge(-28));

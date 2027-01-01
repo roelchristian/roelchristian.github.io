@@ -687,6 +687,20 @@ function northJoinery(upper) {
     quad(p(x-.084,.108,y),p(x,.108,y+.039),p(x+.084,.108,y),p(x,.108,y-.039),dark);
   }
   if(!upper) {
+    // Same fielding, mouldings and bronze line as the north doorway.
+    // The marble shelf tops out at 1.40 m. The two presses leave 2.76 m.
+    const centre=2.58-5.75;
+    for(const i of sides){
+      field(centre+i*.506,2.661,.917,1.974);
+      B(centre+i*1.068,.091,1.486,.104,.126,2.315,oak);
+      B(centre+i*1.068,.159,1.559,.017,.014,2.17,edge);
+    }
+    B(centre,.24,1.4,2.238,.48,.079,dark);
+    B(centre,.24,1.479,2.274,.493,.038,oak);
+    B(centre,.251,1.517,2.296,.506,.027,edge);
+    B(centre,.081,3.79,2.287,.156,.062,dark);
+    B(centre,.105,3.852,2.322,.211,.065,oak);
+    B(centre,.172,3.821,2.27,.027,.015,bronze);
     // The old presses stop below a band of carved panels. The central
     // panel carries the Sarnowski arms above the engraved elevation.
     for(const sign of sides) {
@@ -871,9 +885,9 @@ function ladder([e,s]=steps,tall=false) {
 }
 
 // A flued tiled stove on the masonry pier between the library windows.
-function tiledStove([e,s]=stove) {
+function tiledStove([e,s]=stove,amber=false) {
   const {block:B,turn:T}=frame(e,s,'E');
-  const glaze=0x6f9380, lip=0xa4b39a, deep=0x375547;
+  const glaze=amber?0x865332:0x6f9380, lip=amber?0xad7648:0xa4b39a, deep=amber?0x543020:0x375547;
   material(ceramic);
   B(0,0,0,.932,.92,.097,0x65574c);
   B(0,0,.097,.867,.86,.094,0xcabfa6);
@@ -1120,8 +1134,7 @@ function mapObjects(random,surveyed=false) {
 // The long room uses the residence survey directly. Only the loose groups
 // retain their plate coordinates, each with one rigid translation.
 const presses=[
-  // Two end bays leave the serpentine grate and its stone returns
-  // beneath the western portrait. The overdoor stays on the room axis.
+  // Two narrow presses flank the hearth beneath the oak overmantel.
   [-10.24,-47.61,.72,1,'S'],[-6.64,-47.61,.72,1,'S'],
   [-2.06,-47.68,3.36,3,'S'],
   [-8.42,-21.12,3.36,3,'N','music'],[-2.06,-21.12,3.36,3,'N'],
@@ -1156,7 +1169,7 @@ export function buildLongRoom(relocate) {
   const random=randomStream(1895);
   for(const item of presses) cabinet(item,random);
   tallLadder(ladderSite);
-  tiledStove(stoveSite);
+  tiledStove(stoveSite,true);
   northJoinery(false);
   northJoinery(true);
   // Hang the elevation above the new oak door head.
