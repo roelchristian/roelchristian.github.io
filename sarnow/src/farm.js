@@ -1,3 +1,5 @@
+import {folwarkPlans} from './folwarkPlan.js';
+import {barnRoof,shedBay,smithHood,storeFront,loadingGear,parkedCart,cooperStock} from './farmCraft.js';
 import {gardenSurface} from './gardenYear.js';
 import {yardShell} from './serviceLeaves.js';
 import {flowers} from './botany.js';
@@ -9,7 +11,7 @@ import {terrain,trees} from './estate.js';
 import {frame} from './buildings.js';
 import {hipCovers,yardLamp,gateIron,wheelwright,woodpile} from './yardDetails.js';
 import {register} from './exteriorDetail.js';
-import {cottageLine,cottages,ranges,farmBeds,orchardRails,fruitRows,workLots} from './farmPlan.js';
+import {cottageLine,cottages,ranges,stage,farmBeds,orchardRails,fruitRows,workLots} from './farmPlan.js';
 
 const cream=0xe9d4ad,brick=0xb57355,wood=0x855e40,stone=0xae9d82;
 const rnd=randomStream(1896);
@@ -29,7 +31,7 @@ function floor(x,z,w,d) {
   return high;
 }
 
-function range([x,z,w,d,kind]) {
+function range([x,z,w,d,kind],id) {
   const W=Math.max(w,d),D=Math.min(w,d), angle=w>d?0:Math.PI/2;
   const y=floor(x,z,w,d),local=frame(x,y,z,angle),{block,roof,bay,p}=local;
   if(kind==='glass') {
@@ -109,13 +111,18 @@ function range([x,z,w,d,kind]) {
     if(i===1) hearth(p(i*W*.25,top+.235,0),forge?'forge':laundry?'wash':'house');
   }
   if(grain) {
-    granary(local,y,W,D,h,rise);
-    for(const s of [-1,1]) yardLamp(local,3.43*s,3.42,-D/2,-1);
+    // Reverse the loft frame so its projecting hoist is over the north gate.
+    granary(frame(x,y,z,angle+Math.PI),y,W,D,h,rise);
+    for(const s of [-1,1]) yardLamp(local,3.43*s,3.42,D/2,1);
   }
   if(forge) {
+    smithHood(local,D/2,h);
     wheelwright(local,D/2);
     for(const s of [-1,1]) yardLamp(local,3.29*s,3.27,D/2,1);
   }
+  if(shed) shedBay(local,id,D);
+  if(barn) barnRoof(local,W,D,h,rise);
+  if(kind==='store' && id!=='store1') storeFront(local,W,D,h);
   if(home) woodpile(local,-D/2,3+Math.abs(z)%3,z);
   if(laundry) yardLamp(local,1.34,2.34,-D/2,-1);
   const n=home||laundry?5:2*Math.floor(W/12)+1;
@@ -195,19 +202,26 @@ function granary({p,block,bay,roof},y,W,D,h,rise) {
       const q=(b,c)=>p(1.34*t+a,h+b,c);
       quad(q(-.96,-8.18),q(-.84,-8.18),q(-.26,-9.83),q(-.36,-9.83),wood);
     }
-    block(5*t,.83,-9.55,5.5,.17,3.1,wood);
+    block(stage.offset*t,.83,-(D+stage.depth)/2,stage.length,.17,stage.depth,wood);
     for(const j of [-1,1]) for(const v of [-8.36,-10.72]) {
-      const u=5*t+j*2.42,[x,,z]=p(u,0,v),base=terrain(x,z)-y-.19;
+      const u=stage.offset*t+j*2.42,[x,,z]=p(u,0,v),base=terrain(x,z)-y-.19;
       block(u,base,v,.25,.83-base,.25,dark);
     }
     for(let i=0;i<6;i++) {
-      const [x,b,z]=p(5*t+(i-2.5)*.79,1,-9.7-rnd()*.6);
-      const c=tint(0xc6ac77,.8+rnd()*.32);
-      ring(x,b,z,.23,.42,.35,c,7);
-      ring(x,b+.42,z,.35,.37,.09,c,7);
-      ring(x,b+.79,z,.09,.1,.15,dark,7);
+      // Leave a clear end for the porter. Some of the sacks have
+      // settled into a second row, with slack canvas above the grain.
+      const rear=i===2||(t>0&&i===4);
+      const u=stage.offset*t+(i-2.5)*.78+(rear?.32:0);
+      const [x,b,z]=p(u,1,(rear?-8.63:-9.69)-rnd()*.54);
+      const f=rnd(),c=tint(0xc6ac77,.82+f*.34),k=.71+f*.3,r=.366-f*.073;
+      ring(x,b,z,.26,.18*k,r,c,8,.91,false);
+      ring(x,b+.18*k,z,r,.39*k,r*.95,c,8,.91,false);
+      ring(x,b+.57*k,z,r*.95,.19*k,.103,c,8,.91,false);
+      ring(x,b+.76*k,z,.104,.038,.082,dark,8);
+      ring(x,b+.76*k+.037,z,.082,.084,.145,tint(c,1.1),8);
     }
   }
+  loadingGear({p,block},D,h,stage);
   roof(0,h-.15,-9,3.52,3.67,1.23,.1,3.67,slate);
   block(0,h-.36,-9.53,.21,.24,3.5,dark);
   block(0,h-.52,-10.66,.19,.22,.45,wood);
@@ -453,7 +467,7 @@ function cottageGarden() {
 }
 
 export function buildFarm(tree,pear=tree) {
-  ranges.forEach(lot=>yardShell(lot[0],lot[1],terrain,()=>range(lot)));
+  ranges.forEach((lot,i)=>yardShell(lot[0],lot[1],terrain,()=>range(lot,folwarkPlans[i].id)));
   laundryLines();
   farmBeds.forEach(cropBed);
   cottageGarden();
@@ -531,6 +545,8 @@ function farmWork() {
     const y=terrain(x,z),rand=randomStream(Math.round(x*521-z*37));
     surface(61);
     if(kind==='tub') continue;
+    if(kind==='cart') { parkedCart(x,y,z); continue; }
+    if(kind==='staves') { cooperStock(x,y,z); continue; }
     if(kind==='sort'||kind==='bench') {
       const table=kind==='sort',h=table?.82:.44,w=table?2.54:2.15;
       for(const s of [-1,1]) {
@@ -600,7 +616,7 @@ function farmWork() {
           tint(0xb79552,.7+.56*rand()));
       }
       register([x,y+1,z],4,()=>{
-        const rng=randomStream(Math.round(x*29));
+        const rng=randomStream(Math.round(x*29+z*17));
         for(let i=0;i<380;i++) {
           const u=x+4.18*(rng()-.5),s=i%2?1:-1,a=rng(),v=z+s*(1.525-1.43*a),b=y+h+1.18*a;
           if(Math.abs(u-x)>2.11-.69*a) continue;

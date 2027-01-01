@@ -1,6 +1,13 @@
 // Interface copy, keyed by the English text after whitespace normalisation.
 // Each pair contains the Polish and German translations, in that order.
 export const controlText={
+  'Search places and rooms':['Szukaj miejsc i pokoi','Orte und Räume suchen'],
+  'Clear search':['Wyczyść wyszukiwanie','Suche löschen'],
+  'On this map':['Na mapie','Auf der Karte'],
+  'Recent places':['Ostatnie miejsca','Zuletzt angesehen'],
+  'Search results':['Wyniki wyszukiwania','Suchergebnisse'],
+  'Show more places':['Pokaż więcej miejsc','Mehr Orte anzeigen'],
+  'Try a shorter name or a room number.':['Wpisz krótszą nazwę lub numer pokoju.','Versuchen Sie einen kürzeren Namen oder eine Zimmernummer.'],
   'Weather settings':['Ustawienia pogody','Wettereinstellungen'],
   'Pause time-lapse':['Wstrzymaj upływ czasu','Zeitraffer anhalten'],
   'Resume time-lapse':['Wznów upływ czasu','Zeitraffer fortsetzen'],

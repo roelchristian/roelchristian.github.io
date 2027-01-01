@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import {ground,canStand} from '../src/estate.js';
+import {ground,canStand,trees} from '../src/estate.js';
 import {palaceStep} from '../src/palaceAccess.js';
 import {palaceFloor,pavilionEnd} from '../src/palaceThresholds.js';
 import {storey} from '../src/palaceStairs.js';
-import {loggiaStair,upperLoggia,ionicBays} from '../src/loggiaPlan.js';
+import {loggiaStair,upperLoggia,ionicBays,loggiaBenches,loggiaPlantingClear} from '../src/loggiaPlan.js';
+import {wingPlantingClear} from '../src/e2Plan.js';
+import {buildFormalGardens} from '../src/formalGardens.js';
 import {buildLoggias} from '../src/palaceLoggias.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 import {localMesh} from '../src/mesh.js';
@@ -56,6 +58,25 @@ for(const [line] of northPaths)for(let i=1;i<line.length;i++){
 }
 let count;
 const cells=collectExteriors(()=>{count=localMesh(buildLoggias).data.count/3;});
-assert(count<19000);
+assert(count<20000);
 for(const cell of cells)assert(localMesh(()=>cell.parts.forEach(f=>f())).data.count/3<4000);
 console.log(count,'base triangles,',cells.length,'detail cells, both flights, terrace doors and north walk clear.');
+
+// The old yews were placed on what is now the floor of the north
+// loggia. Check their relocation and the mature-crown exclusion.
+const before=trees.length;
+localMesh(buildFormalGardens);
+const placed=trees.slice(before);
+for(const [x,z,r] of placed)assert(loggiaPlantingClear(x,z,Math.min(r,1)));
+assert.equal(placed.filter(([x,z])=>x===-67.8&&[12.5,16.8,21.3].includes(z)).length,3);
+for(const side of [-1,1]){
+  assert(!wingPlantingClear(side*46.34,2.74,.8));
+  assert(!wingPlantingClear(side*65,12,5)); // overhanging mature crown
+  assert(!wingPlantingClear(side*53,23,.5)); // stair
+  assert(!wingPlantingClear(side*84,-19,3)); // pavilion windows
+  assert(wingPlantingClear(side*100,25,3));
+  for(const [x,z] of loggiaBenches){
+    assert.equal(upperLoggia(side*x,z),false);
+    assert.equal(canStand(side*x,z),false);
+  }
+}

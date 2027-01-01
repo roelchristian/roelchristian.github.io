@@ -1,7 +1,7 @@
 // Use the architectural survey on both maps. The map of a room uses
 // east/south coordinates, the garden map uses world x/z.
 import {e2Plan} from './e2Plan.js';
-import {loggiaStair as stair,loggiaDoors,loggiaWalls,loggiaTables,loggiaTubs} from './loggiaPlan.js';
+import {loggiaStair as stair,loggiaDoors,loggiaWalls,loggiaFurniture} from './loggiaPlan.js';
 
 export const terraceLabels=[[-21,-52,'T1','North loggia'],[-21,52,'T2','South loggia']];
 function footprint(sign,upper,draw) {
@@ -39,7 +39,7 @@ export function indoorWings(ctx,c,upper,scale) {
     ctx.fillStyle=c.halo;
     footprint(sign,upper,(x,z,w,d)=>ctx.fillRect(-11-z,x,-d,w));
     ctx.fillStyle=c.stone;
-    for(const [x,z] of [...loggiaTables,...loggiaTubs])ctx.fillRect(-11-z-.6,sign*x-.6,1.2,1.2);
+    for(const [x,z,w,d] of loggiaFurniture)ctx.fillRect(-11-z-d/2,sign*x-w/2,d,w);
     if(upper) {
       for(const a of [44,61.7])ctx.fillRect(-31,sign*a,18,sign*.3);
       for(const a of [44,56.2])ctx.fillRect(-31,sign*a,.3,sign*5.8);

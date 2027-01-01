@@ -408,7 +408,7 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
-  if(clearVista(x,z) || !wingPlantingClear(x,z)) return;
+  if(clearVista(x,z) || !wingPlantingClear(x,z,Math.max(.5,h*.57))) return;
   // Overlapping woodland ellipses can put two full-grown trunks on
   // the same root plate. Thin only after the usual colour and crown
   // draws, leaving the next stand, named specimens and the drive intact.

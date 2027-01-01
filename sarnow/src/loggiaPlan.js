@@ -13,6 +13,19 @@ export const loggiaPiers=[
 export const ionicBays=[2.68,6.125,9.57,13.015,16.46];
 export const loggiaTables=[[48,6.6],[58,8.2]];
 export const loggiaTubs=[[47,15.2],[59,15.2]];
+// Quiet seats against the side orders; the axial walk remains open.
+// [x, z, width across the walk, length along the colonnade]
+export const loggiaBenches=[[46.15,10.75,.68,1.94],[59.83,11.75,.68,1.94]];
+export const loggiaFurniture=[
+  ...loggiaTables.flatMap(([x,z])=>[[x,z,1.78,1.78],...[-1.35,1.35].map(dx=>[x+dx,z,.64,.66])]),
+  ...loggiaTubs.map(([x,z])=>[x,z,1,1]),...loggiaBenches
+];
+// Mature crowns, as well as trunks, must clear the colonnades and stairs.
+export function loggiaPlantingClear(x,z,r=0) {
+  const a=Math.abs(x);
+  const clear=(l,n,h,f)=>Math.hypot(Math.max(l-a,0,a-h),Math.max(n-z,0,z-f))>r+.45;
+  return clear(44,2,62,20) && clear(axis-half,top,axis+half,foot);
+}
 const deckBlocks=[];
 export const loggiaWalls=[];
 for(const sign of [-1,1]) {
@@ -27,14 +40,9 @@ for(const sign of [-1,1]) {
   for(const [a,b] of [[44,49.8],[56.2,62]]) block(a,b,19.68,20);
   for(const a of [49.8,56.2])block(a-.14,a+.14,17,20);
   for(const x of [axis-half,axis+half])block(x-.14,x+.14,top-.36,foot-.2);
-  for(const [x,z] of loggiaTables) {
-    block(x-.89,x+.89,z-.89,z+.89);
-    for(const dx of [-1.35,1.35])block(x+dx-.32,x+dx+.32,z-.35,z+.35);
-  }
-  for(const [x,z] of loggiaTubs)block(x-.5,x+.5,z-.5,z+.5);
+  for(const [x,z,w,d] of loggiaFurniture)block(x-w/2,x+w/2,z-d/2,z+d/2);
 }
-for(const [x,z] of loggiaTables)deckBlocks.push([x,z,1.9,.98]);
-for(const [x,z] of loggiaTubs)deckBlocks.push([x,z,.82,.82]);
+for(const [x,z,w,d] of loggiaFurniture)deckBlocks.push([x,z,w/2+.23,d/2+.23]);
 
 export function loggiaHeight(x,z) {
   const a=Math.abs(x);

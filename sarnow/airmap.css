@@ -12,3 +12,78 @@
 #plan #destination-card #survey-here { --symbol:var(--trip-centre); grid-column:1/-1; color:var(--teal) }
 #plan #destination-card.air-point :is(.plan-modes,.plan-nav,output,#travel-to,#begin-journey) { display:none }
 #plan #destination-card.air-point #survey-here { background:var(--teal); color:var(--on-accent) }
+
+/* The sheet, the result list and the destination card share one search field. */
+#plan .search { padding:0 4px 0 13px; gap:7px; height:46px; margin:12px 10px 7px }
+#plan .search svg { flex:none; width:17px }
+#plan #search { width:100%; min-width:0; font-size:14px }
+#plan #search::-webkit-search-cancel-button { display:none }
+#plan #clear-search { flex:none; width:40px; height:42px; font-size:22px; border-radius:24px }
+#plan #clear-search:hover { background:var(--over) }
+#plan #air-filter { border-radius:22px; min-height:38px; padding-inline:10px; background:var(--surface) }
+#plan #air-filter[aria-pressed=true] { background:var(--teal) }
+#plan #result-title,#plan #places h4 {
+  margin:0; padding:9px 16px 6px; font-size:12px; font-weight:600; letter-spacing:.025em; color:var(--text2)
+}
+#plan #places h4 { padding-left:8px }
+#plan.chosen #result-title,#plan #result-title:empty { display:none }
+#plan #places { display:block; padding:0 8px 8px; min-height:0; overflow-x:hidden; overflow-anchor:none }
+#plan #places button { gap:10px; justify-content:flex-start; padding:9px 10px; font-size:14px; font-weight:500; line-height:1.3; min-height:50px }
+#plan #places button span { flex:1; min-width:0; overflow-wrap:anywhere }
+#plan #places small { display:block; font-weight:400; color:var(--text2); font-size:12px; margin-top:2px; font-variant-numeric:tabular-nums }
+#plan #places button::after { flex:none }
+#plan #places button:not(.more-places)::before {
+  content:''; flex:none; width:18px; height:18px; background:var(--teal);
+  -webkit-mask:var(--place-icon) center/contain no-repeat; mask:var(--place-icon) center/contain no-repeat;
+  --place-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Cpath d='M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E")
+}
+#plan #places button.room::before {
+  --place-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Cpath d='M2 21h20M5 21V3h14v18m-6-9h3'/%3E%3C/svg%3E")
+}
+#plan #places button.recent::before {
+  --place-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E")
+}
+#plan #places button.more-places { color:var(--teal); justify-content:center }
+#plan #places button.more-places::after { display:none }
+#plan #destination-card #travel-to {
+  float:right; min-height:42px; border-radius:14px; color:var(--on-accent); background:var(--teal);
+  font-size:14px; font-weight:600; padding:7px 13px; margin:0 0 8px 6px
+}
+#plan #destination-card.air-point #travel-to { display:none }
+#plan #destination-card .plan-actions:has(#begin-journey:not([hidden])) #survey-here:not([hidden]),
+#plan #destination-card .plan-actions:has(#survey-here:not([hidden])) #begin-journey:not([hidden]) { grid-column:auto }
+#plan #destination-card #dismiss-place { border-radius:50% }
+#plan #destination-card #dismiss-place:hover { background:var(--over) }
+#plan #destination-card strong { font-size:16px; font-weight:600 }
+#plan #destination-card small { min-height:18px }
+@media(max-width:750px), (max-height:530px) and (max-width:1050px), (pointer:coarse) {
+  #plan #search { font-size:16px }
+  #plan:not(.directory-open) :is(#places,#result-title) { display:none }
+  #plan .search { margin:4px 8px; height:44px }
+}
+@media(max-width:750px) and (orientation:portrait){
+  #plan #result-title { grid-column:1/-1; grid-row:3 }
+  #plan #places { grid-row:4; height:min(33dvh,320px) }
+  #plan #browse-journal { grid-row:5 }
+  #plan #destinations { grid-template-columns:auto minmax(0,1fr) }
+  #plan #drawer-toggle { padding-inline:12px 3px; gap:7px }
+  #plan #destination-card { padding:8px 12px }
+}
+
+/* Keep the tapped row in place between input blur and click. */
+@media (max-width:750px) and (orientation:portrait) {
+  #plan.directory-open:not(.chosen) #places { height:min(38dvh,330px) }
+  #plan.typing[open]:not(.chosen) {
+    inset:var(--keyboard-top) 0 auto; margin:0; height:var(--keyboard-height);
+    grid-template-rows:auto 0 minmax(0,1fr)
+  }
+  #plan.typing #destinations { grid-template-rows:auto auto auto minmax(0,1fr) auto }
+  #plan.typing.directory-open:not(.chosen) #places { height:auto; align-self:stretch }
+  #plan.typing #map-floors { display:none }
+}
+@container (max-height:215px) {
+  #plan .sheet:not(.rail-sheet) #sheet-relief { right:66px }
+  #plan .sheet:not(.rail-sheet) #map-names { right:194px }
+  #plan:not(.chosen) .sheet:not(.rail-sheet):has(#route-pace:not([hidden])) #sheet-relief { right:66px }
+  #plan:not(.chosen) .sheet:not(.rail-sheet):has(#route-pace:not([hidden])) #map-names { right:194px }
+}

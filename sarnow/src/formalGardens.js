@@ -2,6 +2,7 @@ import {box,ring,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
 import {terrain,trees} from './estate.js';
 import {palaceFloor as floor} from './palaceThresholds.js';
 import {estateTree} from './estateTrees.js';
+import {loggiaPlantingClear} from './loggiaPlan.js';
 import {boxSprig,foldedLeaf} from './botany.js';
 const {sin,cos}=Math;
 const iron=0x324d45,paint=0x648070,edge=0xae9158;
@@ -41,6 +42,7 @@ function teaTable(x,z){
 // Deep green cones retired from the garden walk, clipped with a slight
 // shoulder at the base. The dense evergreen stays in place over winter.
 export function cone(x,z,h,r) {
+  if(!loggiaPlantingClear(x,z,r*1.15))return;
   const y=terrain(x,z),rnd=randomStream(Math.round(x*296+z*78));
   surface(36);
   ring(x,y-.19,z,r,.23,r,0x4d3d2c,12);
@@ -119,8 +121,9 @@ export function buildFormalGardens() {
       [24.1,-28.6,.95],[27.2,-32.3,.89],[23,-29.1,.67]])
       estateTree(side*u,terrain(side*u,z),z,h,.031,h>1.6?'elder':'spindle');
   }
-  cone(-46.34,2.74,2.27,.8);
-  cone(-46.9,7.13,1.76,.71);
-  cone(-46.23,9.68,1.29,.61);
+  // These former terrace positions now lie beneath the new arcades.
+  cone(-67.8,12.5,2.27,.8);
+  cone(-67.8,16.8,1.76,.71);
+  cone(-67.8,21.3,1.29,.61);
   surface(0);
 }

@@ -1259,7 +1259,7 @@ async function openTour(recovery,webgl,progress,recover) {
   resize(); window.addEventListener('resize',()=>resize());
   const veil=$('#wood-veil');
   const softwareDensity=viewDensity();
-  let previous=0,red=0,birdTime=0;
+  let previous=0,red=0,birdTime=0,lastScene=0;
   let sunDay,daylightHours;
   function frame(now) {
     if(recovery.pending || (webgl && webgl.isContextLost())) return;
@@ -1316,6 +1316,15 @@ async function openTour(recovery,webgl,progress,recover) {
     view.lightning=thunder.update(now,view,angelus.audio,clock.seeks,clock.weather.storm,still);
     updateTime();
     updateReadings(now,clock.weather.temp,camera,motion.actualSpeed,indoors()||camera.gallery||camera.stair,clock.minutes);
+    // A full-screen map covers the scene. Leave the clock and route
+    // running, and resume drawing immediately for a destination transition.
+    if(plan.open && !openingSky && !crossingMap && !viewReady &&
+       (now-lastScene<120 || (plan.offsetWidth>=innerWidth && plan.offsetHeight>=innerHeight))){
+      updateMap(survey);
+      requestAnimationFrame(frame);
+      return;
+    }
+    lastScene=now;
     let ready;
     try {
       if(software) {

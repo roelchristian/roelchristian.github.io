@@ -16,7 +16,7 @@ function slab([e,s,u,v],y,h,c) {
 // Split the shell at every clear light. Only interior glass is transparent.
 // Match the opaque garden view to the indoor glazing survey.
 function schedule(upper) {
-  const {walls,windows}=e2Plan(upper),exterior=[],partitions=[];
+  const {walls,windows}=e2Plan(upper),exterior=[],partitions=[],arches=[];
   for(const rect of walls) {
     const [l,t,r,b]=rect;
     if(Math.min(r-l,b-t)<.4) {
@@ -25,21 +25,41 @@ function schedule(upper) {
     }
     const vertical=r-l<b-t;
     const bays=windows.filter(([e,s,side])=>vertical===(side==='W'||side==='E') &&
-      e>=l && e<=r && s>=t && s<=b).map(([e,s,,w])=>[vertical?s:e,w]).sort((a,b)=>a[0]-b[0]);
+      e>=l && e<=r && s>=t && s<=b).map(([e,s,face,w])=>[vertical?s:e,w,face]).sort((a,b)=>a[0]-b[0]);
     let start=vertical?t:l;
     const add=(end,h=0,top=upper?5.6:storey)=>{
       if(end>start)exterior.push([vertical?[l,start,r,end]:[start,t,end,b],h,top-h]);
     };
-    for(const [at,w] of bays) {
+    for(const [at,w,face] of bays) {
       add(at-w/2);start=at-w/2;
-      add(at+w/2,0,1.05);add(at+w/2,upper?4.68:4.32);
+      add(at+w/2,0,1.05);add(at+w/2,upper?4.68:4.78);
+      if(!upper)arches.push({rect,at,w,face,vertical});
       start=at+w/2;
     }
     add(vertical?b:r);
   }
-  return {exterior,partitions};
+  return {exterior,partitions,arches};
 }
 const sections=levels.map(schedule);
+// The fanlight is a real opening in the masonry, not coloured glass
+// pasted across a solid lintel. Draw the curved soffit and its returns.
+function archFill({rect,at,w,face,vertical},inside){
+  const [l,t,r,b]=rect,edges=vertical?[l,r]:[t,b],inner=face==='W'||face==='N'?edges[1]:edges[0];
+  const outer=inner===edges[1]?edges[0]:edges[1];
+  const p=(u,v,h)=>vertical?[at+u,Y+h,-11-v]:[v,Y+h,-11-at-u];
+  const cut=(a,v)=>p(w/2*Math.cos(a),v,4.32+.46*Math.sin(a));
+  const top=(a,v)=>p(w/2*Math.cos(a),v,4.78);
+  const colour=inside?((t+b)/2<0?0xadc1b8:0xe6c7a8):C.ground;
+  surface(inside?0:12,inside?3:0);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/8,c=(i+1)*Math.PI/8;
+    const v=inside?inner+(inner===edges[1]?.012:-.012):outer;
+    if(i===3)tri(cut(a,v),cut(c,v),top(a,v),colour);
+    else if(i===4)tri(cut(a,v),cut(c,v),top(c,v),colour);
+    else quad(cut(a,v),cut(c,v),top(c,v),top(a,v),colour);
+    if(!inside)quad(cut(a,edges[0]),cut(c,edges[0]),cut(c,edges[1]),cut(a,edges[1]),C.stone);
+  }
+}
 function sash([e,s,face,w],upper,mode,panes) {
   const across=face==='N'||face==='S',sign=face==='W'||face==='S'?1:-1;
   const y=Y+(upper?storey:0),top=upper?4.68:4.32,r=w/2;
@@ -47,9 +67,11 @@ function sash([e,s,face,w],upper,mode,panes) {
   const B=(u,h,v,a,d,t,col)=>box(...p(u,h,v),across?t:a,d,across?a:t,col);
   const panel=(u,h,a,d,v,col)=>quad(p(u-a/2,h,v),p(u+a/2,h,v),p(u+a/2,h+d,v),p(u-a/2,h+d,v),col);
   if(mode==='panes') {
-    const a=p(-r,1.05,-.18),b=p(r,1.05,-.18),c=p(r,top,-.18),d=p(-r,top,-.18);
+    const high=top+(upper?0:.46);
+    const a=p(-r,1.05,-.18),b=p(r,1.05,-.18),c=p(r,high,-.18),d=p(-r,high,-.18);
     if(panes!==true) {
-      panes.push({across,sign,l:a[0],r:c[0],n:a[2],f:c[2],b:a[1],t:c[1]});
+      panes.push({across,sign,l:Math.min(a[0],c[0]),r:Math.max(a[0],c[0]),
+        n:Math.min(a[2],c[2]),f:Math.max(a[2],c[2]),b:a[1],t:c[1]});
       return;
     }
     surface(66,3);
@@ -75,8 +97,8 @@ function sash([e,s,face,w],upper,mode,panes) {
       const edge=(a,d,t)=>p((r+d)*Math.cos(a),top+(.46+d)*Math.sin(a),t);
       for(let i=0;i<8;i++){
         const a=i*Math.PI/8,b=(i+1)*Math.PI/8;
-        surface(15,121);
-        tri(p(0,top,.065),edge(a,0,.065),edge(b,0,.065),C.glass);
+        surface(15,3);
+        tri(p(0,top,-.18),edge(a,0,-.18),edge(b,0,-.18),C.glass);
         surface(16);
         quad(edge(a,0,.15),edge(b,0,.15),edge(b,.16,.15),edge(a,.16,.15),i%2?C.ivory:C.stone);
         if(i%2)tri(p(0,top,.096),edge(a-.029,0,.096),edge(a+.029,0,.096),C.frame);
@@ -124,6 +146,15 @@ function sash([e,s,face,w],upper,mode,panes) {
       ],fabric,'damask',gilt,6);
     }
     surface(113,3);
+    if(!upper){
+      const edge=(a,d)=>p((r+d)*Math.cos(a),top+(.46+d)*Math.sin(a),-.255);
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/10,b=(i+1)*Math.PI/10;
+        quad(edge(a,-.032),edge(b,-.032),edge(b,.043),edge(a,.043),C.frame);
+        if(i===2||i===5||i===7)tri(p(0,top,-.255),edge(a-.022,0),edge(a+.022,0),C.frame);
+      }
+      B(0,top-.034,-.255,w,.067,.072,C.frame);
+    }
   }
   const depth=mode==='outside'?-.12:-.25;
   for(const a of sides)panel(a*(r-.034),1.05,.068,top-1.05,depth,C.frame);
@@ -183,6 +214,7 @@ export function buildE2Exterior() {
   for(const upper of levels) {
     surface(12);
     for(const [r,y,h] of sections[+upper].exterior)slab(r,(upper?storey:0)+y,h,upper?C.plaster:C.ground);
+    for(const arch of sections[+upper].arches)archFill(arch,false);
     for(const window of e2Plan(upper).windows)sash(window,upper,'outside');
   }
   for(const side of sides) {
@@ -269,6 +301,34 @@ function display(f,w,d,colour,kind) {
     B(0,-.49,2.37,.18,.56,.18,ebony);
     panel(0,d*.47,.34,.49,.53,ebony);panel(.13,d*.48,.54,.07,.16,gilt);
     for(let i=0;i<8;i++)panel(0,d*.467,.2+i*.31,w*.93,.013,0x93a699);
+    return;
+  }
+  if(kind==='console'||kind==='study'||kind==='musicstand'){
+    if(kind==='musicstand'){
+      use(61);R(0,0,0,.23,.065,.075,oak,7);
+      R(0,0,.065,.034,1.01,.029,oak,6);
+      B(0,0,.99,w,.28,.041,ebony);
+      B(0,-.13,1.01,w,.045,.34,oak);
+      B(0,-.103,1.04,w-.13,.025,.26,porcelain);
+      for(let i=0;i<5;i++)B(0,-.088,1.07+i*.039,w-.23,.008,.009,ebony);
+      return;
+    }
+    pieces.table(f,w,d,kind==='study'?oak:colour);use(0);
+    if(kind==='study'){
+      B(-.3,0,.794,.84,.62,.012,0x49685b);
+      B(-.18,0,.809,.42,.34,.016,porcelain);
+      for(let i=0;i<5;i++)B(-.18,.104-i*.043,.827,.30,.012,.005,0x998e73);
+      B(.55,.08,.795,.27,.23,.025,ebony);
+      R(.5,.08,.82,.047,.08,.045,blue,7);
+      R(.61,.08,.82,.047,.08,.045,blue,7);
+      B(-.76,-.13,.794,.3,.22,.075,0x824d3c);
+    }else{
+      // A restrained bronze or porcelain bowl below the window sill.
+      R(0,0,.792,.087,.06,.116,gilt,8);
+      R(0,0,.852,.105,.11,.18,colour,10);
+      R(0,0,.962,.183,.031,.171,gilt,10);
+      for(const a of sides)R(a*.25,0,.79,.055,.043,.075,porcelain,7);
+    }
     return;
   }
   if(kind==='tea'||kind==='case') {
@@ -474,6 +534,7 @@ export function buildE2Interior() {
       if(v===pavilionEnd||v===-galleryEnd)b-=.022;
       slab([a,b,c,d],floor+y-.003,height+.006,colour);
     }
+    for(const arch of sections[+upper].arches)archFill(arch,true);
     for(const r of sections[+upper].partitions)slab(r,floor,h,C.stone);
     for(const r of plan.lintels)slab(r,floor+3.55,h-3.55,C.stone);
     for(const [a,b,c,d] of plan.floors) {

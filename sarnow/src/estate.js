@@ -703,7 +703,7 @@ export const views=[
   {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},
   {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
-  {label:'Home farm',x:-190,z:-590,yaw:Math.PI/2,pitch:.08},
+  {label:'Home farm',x:-190,z:-590,yaw:1.29,pitch:.095},
   {label:'Main park gate',x:-495,z:-38.25,yaw:1.669,pitch:.084},
   {label:'Upper mill site',x:414,z:533,yaw:1.27,pitch:-.09},
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
@@ -717,7 +717,7 @@ export const views=[
   {label:'Forge',aliases:'village smith blacksmith kuźnia',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
   {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10},
   {label:'Stable yard',x:153.48,z:-115.3,yaw:-.82,pitch:.105},
-  {label:'Granary',x:-97,z:-628,yaw:Math.PI/2,pitch:.10},
+  {label:'Granary',x:-101,z:-632,yaw:1.83,pitch:.28},
   {label:'Orchard fork',x:123,z:-225,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
   {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
@@ -797,7 +797,7 @@ views.push(
 views.push(...westernViews,
   {label:'Eastern park',slug:'eastern-park',x:eastHalt[0],z:eastHalt[1],yaw:Math.PI,pitch:.045,aliases:'Eastern meadow East lawn Park wschodni Ostpark'},
   {label:'Threshing barn',slug:'threshing-barn',x:-132,z:-606,yaw:-Math.PI/2,pitch:.04},
-  {label:'Farm smithy',slug:'farm-smithy',x:-172,z:-532,yaw:Math.PI/2,pitch:.045}
+  {label:'Farm smithy',slug:'farm-smithy',x:-172,z:-532,yaw:Math.PI/2,pitch:.155}
 );
 
 // Preserve bookmarks in all earlier releases.
