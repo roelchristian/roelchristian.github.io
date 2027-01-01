@@ -73,7 +73,7 @@ export function buildNahujRoom(lot,y,foot){
   const forge=id==='forge',home=id==='smithHome',office=id==='forestry',school=id==='school';
   const H=home?2.75:forge?3.18:3.94,A=w/2,B=d/2,wall=forge?0x825f45:home?0xd0bc97:cream;
   const base=y+.14;
-  const block=(u,k,v,W,h,D,c)=>box(x+u,base+k,z+v,W,h,D,c);
+  const block=(u,k,v,W,h,D,c,angle=0)=>box(x+u,base+k,z+v,W,h,D,c,angle);
   const round=(u,k,v,r,h,t,c)=>ring(x+u,base+k,z+v,r,h,t,c,8);
   const panel=(u,k,v,D,h,c)=>quad([x+u,base+k,z+v-D/2],[x+u,base+k,z+v+D/2],
     [x+u,base+k+h,z+v+D/2],[x+u,base+k+h,z+v-D/2],c);
@@ -186,47 +186,86 @@ export function buildNahujRoom(lot,y,foot){
   register([x,y+2,z],Math.hypot(A,B)+1,()=>{
     surface(25);
     for(let j=-Math.floor(B/.27)+1;j<B/.27;j++)block(0,.004,j*.27,w-.4,.006,.012,oak);
-    for(let i=-2;i<=2;i++)block(A*i*.36,H-.19,0,.17,.19,d-.18,oak);
+
     if(office)for(const s of sides)for(const u of [-5.4,-1.78,4.53])for(const t of sides){
       block(u+t*.99,.98,s*(B+.06),.57,1.92,.1,green);
       for(const k of [1.22,2.56])block(u+t*.99,k,s*(B+.12),.53,.065,.04,ink);
     }
-    if(school){
-      for(let j=0;j<4;j++)for(let i=0;i<=j;i++)panel(A-.357,2.17-j*.26,-1.57+i*.15,.035,.14,linen);
-      for(let i=0;i<6;i++)panel(A-.357,1.48+i*.13,.9,.42+.16*(i%3),.022,linen);
-    }
-    for(const {u,v,W,D,type} of fittings){
-      if(type==='form'){
-        for(const t of sides){
-          block(u+.16,.815,v+t*.61,.38,.025,.51,oak);
-          block(u+.16,.84,v+t*.61,.33,.01,.45,slate);
-          block(u+.38,.82,v+t*.61,.022,.024,.29,linen);
-        }
-      }else if(type==='files'){
-        for(let i=0;i<4;i++)for(let j=-5;j<=5;j++)
-          panel(u-W/2-.016,.73+i*.42,v+j*.26,.21,.27,(i+j)%3?0xba9b6e:green);
-      }else if(type==='survey'||type==='desk'){
-        for(let j=0;j<6;j++)block(u,.923,v+j*.09-.3,W*.48,.006,.012,type==='survey'?green:ink,type==='survey'?.2:0);
-        round(u+.32,.92,v+.47,.064,.12,.051,ink);
-        if(type==='survey')block(u+.29,.93,v,.08,.025,1.41,pine);
-      }else if(type==='dresser'){
-        for(const s of sides)for(let j=0;j<3;j++)round(u+s*.49,.72+j*.42,v-.25,.078,.19,.14,j===1?green:brick);
-      }else if(type==='tools'){
-        for(let j=-2;j<=2;j++){
-          block(u+j*.66,.91,v,.07,.07,.59,pine);
-          block(u+j*.66,.91,v-.22,.29,.15,.14,ironColour(j));
-        }
-      }else if(type==='hearth'){
-        for(let j=0;j<5;j++)block(u-.5,1.1+j*.082,v-.74,.58+j*.04,.06,.58,oak);
-        block(u-.54,1.52,v-.74,.1,.09,1.42,pine);
-      }else if(type==='bed'){
-        block(u,.74,v+.79,1.2,.15,.45,linen);
-        for(const s of sides)block(u,.768,v+s*.68,W*.78,.014,.052,linen);
-      }else if(type==='table'){
-        round(u,.925,v,.11,.09,.19,0xc4804c);
-      }
-    }
   });
+  // Also visible in Software 3D. Keep equipment on the shared furniture
+  // and use flat faces for the sides of the logwork and the desk slates.
+  surface(25);
+  for(let i=-2;i<=2;i++)block(A*i*.36,H-.19,0,.17,.19,d-.18,oak);
+  if(home||forge){
+    for(const s of sides)for(let j=1;j<12;j++){
+      const k=j*H/12,e=s*(B-.225);
+      quad([x-A,base+k,z+e],[x+A,base+k,z+e],
+        [x+A,base+k+.022,z+e],[x-A,base+k+.022,z+e],oak);
+    }
+    if(home){
+      // A rushnyk over a small wall cross above the family table.
+      const e=-B+.245;
+      block(1.17,1.33,e,.57,.82,.065,oak);
+      block(1.17,1.41,e+.04,.46,.65,.026,green);
+      block(1.17,1.46,e+.073,.045,.52,.03,brass);
+      block(1.17,1.79,e+.071,.29,.043,.03,brass);
+      block(1.17,2.15,e+.03,1.06,.1,.11,linen);
+      for(const s of sides){
+        block(1.17+s*.42,1.37,e+.04,.17,.86,.09,linen);
+        for(const k of [1.44,1.51])block(1.17+s*.42,k,e+.09,.17,.033,.02,red);
+      }
+      block(-1.99,1.02,-2.72,1.89,.13,2.24,linen);
+      panel(-1.113,.34,-2.77,.67,.49,ink);
+      block(-1.99,1.97,-2.72,1.58,.17,1.89,linen);
+    }else{
+      block(-1.6,1.58,B-.26,2.23,.17,.12,oak);
+      for(let j=-2;j<=2;j++){
+        const u=-1.6+j*.39;
+        block(u,1.08,B-.37,.048,.6,.05,ink);
+        block(u,1.12,B-.37,.23,.09,.11,j%2?ink:slate);
+      }
+      for(let i=0;i<9;i++)block(1.28+(i%3)*.36,1,2.75+Math.floor(i/3)*.32,.29,.08,.27,i%2?ink:slate);
+    }
+  }
+  if(school){
+    for(let j=0;j<4;j++)for(let i=0;i<=j;i++)panel(A-.357,2.17-j*.26,-1.57+i*.15,.035,.14,linen);
+    for(let i=0;i<6;i++)panel(A-.357,1.48+i*.13,.9,.42+.16*(i%3),.022,linen);
+  }
+  for(const {u,v,W,D,type} of fittings){
+    if(type==='form'){
+      for(const t of sides){
+        block(u+.16,.815,v+t*.61,.38,.025,.51,oak);
+        block(u+.16,.84,v+t*.61,.33,.01,.45,slate);
+        block(u+.38,.82,v+t*.61,.022,.024,.29,linen);
+      }
+    }else if(type==='files'){
+      for(let i=0;i<4;i++)for(let j=-5;j<=5;j++)
+        panel(u-W/2-.016,.73+i*.42,v+j*.26,.21,.27,(i+j)%3?0xba9b6e:green);
+    }else if(type==='survey'||type==='desk'){
+      for(let j=0;j<6;j++)block(u,.923,v+j*.09-.3,W*.48,.006,.012,type==='survey'?green:ink,type==='survey'?.2:0);
+      round(u+.32,.92,v+.47,.064,.12,.051,ink);
+      if(type==='survey')block(u+.29,.93,v,.08,.025,1.41,pine);
+    }else if(type==='dresser'){
+      for(const s of sides)for(let j=0;j<3;j++)round(u+s*.49,.72+j*.42,v-.25,.078,.19,.14,j===1?green:brick);
+    }else if(type==='tools'){
+      for(let j=-2;j<=2;j++){
+        block(u+j*.66,.91,v,.07,.07,.59,pine);
+        block(u+j*.66,.91,v-.22,.29,.15,.14,ironColour(j));
+      }
+    }else if(type==='hearth'){
+      for(let j=0;j<5;j++)block(u-.5,1.1+j*.082,v-.74,.58+j*.04,.06,.58,oak);
+      block(u-.54,1.52,v-.74,.1,.09,1.42,pine);
+    }else if(type==='bed'){
+      block(u,.74,v+.79,1.2,.15,.45,linen);
+      for(const s of sides)block(u,.768,v+s*.68,W*.78,.014,.052,linen);
+    }else if(type==='table'){
+      round(u,.925,v,.11,.09,.19,0xc4804c);
+      round(u+.34,.925,v-.24,.085,.23,.13,green);
+      round(u+.34,1.155,v-.24,.13,.12,.061,green);
+      for(const t of sides)block(u,.925,v+t*.28,1.07,.013,.037,red);
+    }
+  }
+
   return true;
 }
 function ironColour(i){return i%2?ink:slate;}

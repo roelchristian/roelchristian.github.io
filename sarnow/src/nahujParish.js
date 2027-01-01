@@ -16,6 +16,13 @@ export function setParishes(lots){
   churches=lots.filter(p=>p[4]==='church'||p[4]==='chapel');
 }
 
+// First visits from the regional directory may never have passed a
+// church which requested the shared paintings and feasts.
+export function nearNahujChurch(x,z){
+  if(x<2900||z<2100)return false;
+  return churches.some(([a,b])=>Math.abs(a-x)<90&&Math.abs(b-z)<90);
+}
+
 // The approach stays open from the road on the north or the west gate.
 // Within a precinct only the church supersedes its old solid footprint.
 export function parishBlocked(x,z,mounted=false){

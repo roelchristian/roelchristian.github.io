@@ -5,10 +5,19 @@ import {canStand,terrain} from '../src/estate.js';
 import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 import {lowerChurchRoof} from '../src/nahujowice.js';
-import {parishChurch} from '../src/nahujParish.js';
+import {nearNahujChurch,parishChurch} from '../src/nahujParish.js';
 
 const {lots}=villages.find(p=>p.slug==='nahujowice');
 const sites=lots.filter(p=>p[4]==='church'||p[4]==='chapel');
+
+test('Direct arrivals at either church request the icon sheets without a visit to Sarnów',()=>{
+  for(const [x,z] of sites){
+    assert.ok(nearNahujChurch(x,z));
+    assert.ok(nearNahujChurch(x-40,z-8));
+    assert.ok(!nearNahujChurch(x+120,z));
+  }
+  assert.ok(!nearNahujChurch(0,0));
+});
 
 test('Both timber churches admit pedestrians through the churchyard and west doors',()=>{
   assert.equal(sites.length,2);

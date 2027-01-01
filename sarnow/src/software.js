@@ -1,4 +1,5 @@
 import {lift as gradeLift} from './gradeField.js';
+import {nearNahujChurch} from './nahujParish.js';
 import {nahujShelter} from './districtVillages.js';
 import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
@@ -250,6 +251,25 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const birds=createBirds(undefined,true);
   let movingStud=false,lastStud=0;
   const chapel=funeralSite(terrain);
+  // One reduced copy of the shared icon sheet (1 MiB), fetched only
+  // beside the timber churches. Flat colour remains the offline fallback.
+  let icons,iconRequested=false;
+  function loadIcons(){
+    iconRequested=true;
+    const art=new Image();
+    art.decoding='async';
+    art.onload=()=>{
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=512;
+      const paint=tile.getContext('2d');
+      if(!paint)return;
+      paint.drawImage(art,0,0,512,512);
+      icons=paint.getImageData(0,0,512,512);
+      tile.width=tile.height=1;
+      last='';
+    };
+    art.src=new URL('../paintings.webp',import.meta.url).href;
+  }
   let panel,requested=false;
   // Only the final tile is needed for the funerary chapel. Sample it
   // after the depth test, so the altar cross and candles stay in front.
@@ -368,6 +388,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const render=(camera,seconds,still,minutes,running,weather)=>{
     const {width:w,height:h}=canvas;
     const {x,y,z,yaw,pitch,inPalace,service,parish,mounted,coat}=camera;
+    const nahujNearby=nearNahujChurch(x,z);
+    if(nahujNearby && !iconRequested && typeof Image!=='undefined')loadIcons();
     if(parish===funeral && !requested) loadPanel();
     if(inPalace && !plates && x< -6 && x> -32 && z> -14 && z<1) libraryPrints();
     const threshold=doorwayView(camera);
@@ -752,7 +774,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // Keep short-range water coordinates through the depth test.
           if(kind===7 && !inside && Math.min(p[2],p[5],p[8])<110)
             colour=0xfe000000 | (bytes[a+16]<<8) | bytes[a+17];
-          if(roomView && plates?.[kind]) {
+          if(kind===60 && nahujNearby && icons){
+            buffer.print(p,bytes,a,icons,.95-.28*dusk);
+          } else if(roomView && plates?.[kind]) {
             const illumination=(.83+.12*Math.abs(ny))*(1-.34*dusk);
             buffer.print(p,bytes,a,plates[kind],illumination);
           } else if(!inside && tile>=0 && tile<=4) {
