@@ -288,19 +288,30 @@ function boundaryNotice(distance,now,found) {
     if(metres.textContent!==label) metres.textContent=label;
   }
 }
-// Move immediately. The cover only paints if the destination misses a frame,
-// and disappears on the first ready render, even mid-animation.
+// Let the compositor cover the old view before changing the camera. The
+// renderer can spend several frames draining a district or waiting on a fence.
 async function depart(move) {
   if(crossingMap) return;
-  if(settings.reducedMotion || reducedMotion.matches || !mapFade?.showPopover) return move();
+  if(settings.reducedMotion || reducedMotion.matches || !mapFade?.showPopover || !mapFade.animate) return move();
   crossingMap=true;
+  let fade;
   try {
     mapFade.hidden=false;
-    try { mapFade.showPopover(); } catch { return move(); }
+    try {
+      mapFade.showPopover();
+      fade=mapFade.animate([{opacity:0},{opacity:1}],{duration:95,easing:'ease-in-out'});
+      await fade.finished;
+    } catch { return move(); }
     move();
     if(!mapFade.matches(':popover-open')) return;
-    await new Promise(resolve=>{viewReady=resolve;});
+    const drawn=await new Promise(resolve=>{viewReady=resolve;});
+    if(!drawn || settings.reducedMotion || reducedMotion.matches) return;
+    // Submission precedes presentation. Give the canvas a paint under cover.
+    await new Promise(requestAnimationFrame);
+    fade=mapFade.animate([{opacity:1},{opacity:0}],{duration:155,easing:'ease-out',fill:'forwards'});
+    await fade.finished.catch(()=>{});
   } finally {
+    fade?.cancel();
     if(mapFade.matches(':popover-open')) mapFade.hidePopover();
     mapFade.hidden=true;
     crossingMap=false;
@@ -1255,11 +1266,13 @@ async function openTour(recovery,webgl,progress,recover) {
     const covered=plan.open && !openingSky && !crossingMap && !viewReady &&
       (camera.mobile || (plan.offsetWidth>=innerWidth && plan.offsetHeight>=innerHeight));
     if(touch) {
-      const limited=pressure(now,covered || document.hidden);
+      const limited=pressure(now,covered || crossingMap || document.hidden);
       if(limited!==efficient) document.body.classList.toggle('economy-glass',efficient=limited);
       camera.economy=efficient;
     }
-    if(covered && now-coveredAt<160) {
+    // Reuse the last canvas while covering and revealing it. Keep drawing
+    // throughout preparation, including retries on a busy GPU.
+    if((crossingMap && !viewReady) || (covered && now-coveredAt<160)) {
       previous=now;
       requestAnimationFrame(frame);
       return;
@@ -1341,7 +1354,7 @@ async function openTour(recovery,webgl,progress,recover) {
       openingSky=false;
       requestAnimationFrame(()=>clock.setHidden(document.hidden));
     }
-    if(ready && viewReady) {viewReady();viewReady=null;}
+    if(ready && viewReady) {viewReady(true);viewReady=null;}
     // On a busy GPU the previous forest frame can still be on screen.
     if(!scope.active) {
       checkVerge(now);

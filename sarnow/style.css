@@ -191,12 +191,10 @@ dl { display:grid; grid-template-columns:1fr auto; gap:8px; padding:16px 0; bord
 dd { margin:0; font-weight:600; text-align:right }
 /* A manual popover can cover both the modal map and the scene beneath it. */
 #map-fade { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
-  margin:0; padding:0; border:0; background:radial-gradient(ellipse,#273333,#171c20);
-  animation:travel-cover .12s ease-in both }
-@keyframes travel-cover { from { opacity:0 } to { opacity:1 } }
+  margin:0; padding:0; border:0; background:radial-gradient(ellipse,#273333,#171c20) }
 #map-fade img { position:absolute; inset:0; margin:auto; width:clamp(52px,14vmin,76px); height:auto;
   filter:invert(92%) sepia(12%); opacity:0;
-  animation:travel-arms .14s .06s ease-out forwards }
+  animation:travel-arms .14s .36s ease-out forwards }
 @keyframes travel-arms { to { opacity:.62 } }
 #plan { padding:0; width:min(1050px,94vw); height:min(685px,89vh); height:min(685px,89dvh); max-height:100%; max-width:100%; overflow:hidden }
 #plan[open] { display:grid; grid-template-columns:minmax(0,1fr) clamp(240px,25vw,286px); grid-template-rows:auto minmax(0,1fr) }
