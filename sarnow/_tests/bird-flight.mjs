@@ -20,6 +20,7 @@ const sample=(t,camera=court,day=219,minutes=720,still=false,run=fly)=>{
 buildPark();
 const pairs=[...perches.values()].filter(([a,c])=>a && c);
 assert.ok(pairs.length>=12);
+assert.ok(perches.get('chapel')?.[0] && perches.get('chapel')?.[1], 'Both chapel approach trees have perches');
 for(const [a,c] of pairs) {
   for(const p of [a,c]) assert.ok(p.y>terrain(p.x,p.z)+2.5);
   const frame=sample(0,a);

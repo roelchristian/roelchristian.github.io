@@ -398,8 +398,9 @@ function tree(x,z,h,detail=false,colour,kind) {
     if((z===105 || z===165 || z===269 || z===304) && Math.abs(x)<21)
       perch('lake'+z,x,x,fork,z,h,r,-Math.sign(x),0);
     if(x===-485) perch('gate',z+37.4,x,fork,z,h,r,0,-Math.sign(z+37.4));
-    if((x===53.5 && z===121) || (x===71 && z===69))
-      perch('chapel',z-60,x,fork,z,h,r,0,-Math.sign(z-60));
+    // The two trees flanking the new chapel approach face one another across the grass.
+    if(x===74 && (z===70 || z===86))
+      perch('chapel',z-78,x,fork,z,h,r,0,-Math.sign(z-78));
     if(x===-814.7 || (x===-815 && z===-60))
       perch('churchyard',z+70,x,fork,z,h,r,0,-Math.sign(z+70));
   }
