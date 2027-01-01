@@ -202,8 +202,70 @@ function collation(f) {
   B(.727,0,.8,.048,.802,.009,0xc99b55);
   for(let j=0;j<32;j++)B(.712,j*.024-.372,.809,j%4?.017:.031,.002,.001,0x5a4129);
 }
+// The side doors divide each long wall of the stair hall into two bays.
+// Keep the foot of the stair and the cross passage free on both storeys.
+function stairHall({place,detail},upper) {
+  const brass=0xb59758, cream=0xf1dfb8, dark=0x422921;
+  function consoleTable({B,R,use},w,d) {
+    for(const side of [-1,1]) {
+      for(const k of [-1,1]) {
+        const x=side*(w/2-.12),z=k*(d/2-.1);
+        R(x,z,0,.049,.09,.067,brass,8);
+        R(x,z,.09,.043,.57,.073,dark,8);
+        R(x,z,.66,.08,.09,.062,brass,8);
+      }
+      B(side*(w/2-.12),0,.14,.07,d-.14,.06,dark);
+    }
+    B(0,0,.14,w-.23,.062,.06,dark);
+    B(0,0,.75,w-.08,d-.06,.135,dark);
+    B(0,d/2-.024,.777,w-.16,.02,.08,brass);
+    B(0,d/2-.01,.79,w-.21,.016,.054,0x784831);
+    use(131);
+    B(0,0,.885,w,d,.068,cream);
+    B(0,0,.953,w-.044,d-.044,.024,0xe2d3b9);
+    // Paired covered porcelain vases with gilt mounts and ring handles.
+    const glaze=upper?0x33595c:0x34435b;
+    for(const x of [-.66,.66]) {
+      use(69);
+      let y=.977;
+      for(const [r,h,t,c] of [[.16,.046,.16,brass],[.126,.11,.063,glaze],
+        [.07,.052,.15,brass],[.15,.28,.21,glaze],[.21,.029,.21,brass],
+        [.21,.117,.116,glaze],[.116,.035,.135,brass],[.135,.083,.034,glaze],
+        [.034,.065,.049,brass],[.049,.044,.006,brass]]) {
+        R(x,0,y,r,h,t,c,12);y+=h;
+      }
+      for(const i of [-1,1]) {
+        B(x+i*.22,0,1.451,.105,.042,.032,brass);
+        B(x+i*.26,0,1.309,.028,.042,.155,brass);
+        B(x+i*.21,0,1.306,.125,.042,.028,brass);
+      }
+    }
+  }
+  for(const i of [-1,1]) {
+    const face=i<0?'S':'N',bay=upper?7.52:16.48,seat=24-bay;
+    place(bay,i*8.47,face,2.36,.65,consoleTable);
+    place(bay,i*8.82,face,2.12,.065,'mirror');
+    place(seat,i*8.42,face,2.54,.71,'sofa',upper?0x46625d:0x793d38,'damask');
+    place(seat,i*8.82,face,2.65,.065,'picture',i<0?0x546451:0x4d6067);
+    // The benches on either side of the axial portal face the stair.
+    place(upper?4.61:19.39,i*5.71,upper?'E':'W',2.12,.62,'sofa',
+      upper?0x46625d:0x793d38,'damask');
+    detail(bay,i*8.81,face,({B,R,use})=>{
+      use(69);
+      for(const j of [-1,1]) {
+        B(j*1.22,0,1.11,.102,.11,2.14,cream);
+        B(j*1.22,.065,1.19,.036,.026,1.98,brass);
+      }
+      B(0,0,3.25,2.69,.196,.082,cream);
+      B(0,.008,3.332,2.78,.212,.039,brass);
+      R(0,0,3.371,.11,.16,.016,brass);
+    });
+  }
+}
+
 export function furnish(rooms,level) {
   const kit=suite(level===1,s=>s);
+  if(level<2)stairHall(kit,level===1);
   const {place,lamp,rug,furniture}=kit;
   for(const [l,t,r,b,k,name] of rooms) {
     const e=(t+b)/2-11,s=(l+r)/2,w=r-l,d=b-t,a=t-11;
@@ -316,3 +378,4 @@ export function furnish(rooms,level) {
     }
   }};
 }
+

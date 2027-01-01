@@ -17,12 +17,6 @@ const draws=[];
 // x across, z forward, y above the parquet. Only standing pieces
 // contribute a footprint to the walking plan.
 function piece(e,s,face,draw,w=0,d=0) {
-  // Move the groups as complete pieces. Keep the original joinery and carving.
-  if(Math.abs(s)>9)s+=Math.sign(s)*7;
-  if(e< -8)e-=2.04;
-  else if(e> -2.5)e+=3.24;
-  else if(Math.abs(s)>16)e-=1;
-  else e+=.6;
   const [a,b]=({S:[1,0],N:[-1,0],E:[0,1],W:[0,-1]})[face];
   if(w) {
     const u=(a?w:d)/2,v=(a?d:w)/2;
@@ -302,45 +296,110 @@ function table({B,R}) {
   R(-.211,-.03,.892,.058,.002,.058,walnut,12);
 }
 
-// The saloon cornice follows the small two-step returns at either end.
-piece(-6.355,0,'S',({B,p})=>{
+// A closed rosewood grand. The treble cheek falls away towards the tail.
+// Keep the keyboard and the lyre on the centre line of the stool.
+function grand({B,R,p}) {
+  const black=0x281f20,wood=0x522e25;
+  const rim=[[-.75,1.09],[.75,1.09],[.75,.37],[.71,.21],[.59,.04],
+    [.31,-.18],[.18,-.39],[.09,-.81],[.01,-.98],[-.17,-1.08],
+    [-.51,-1.08],[-.67,-1.02],[-.75,-.87]];
+  use(61);
+  for(const [x,z] of [[-.63,.83],[.63,.83],[-.34,-.88]]) {
+    R(x,z,0,.046,.075,.054,gilt);
+    R(x,z,.075,.045,.43,.073,wood);
+    R(x,z,.505,.084,.105,.065,black);
+    R(x,z,.61,.096,.07,.096,wood);
+  }
+  for(let j=0;j<rim.length;j++) {
+    const [x,z]=rim[j],[u,v]=rim[(j+1)%rim.length];
+    for(const [y,h,c] of [[.68,.71,black],[.71,.878,wood],[.878,.886,gilt],[.886,.92,black]]) {
+      if(!j&&y>.7)continue;
+      quad(p(x,z,y),p(u,v,y),p(u,v,h),p(x,z,h),c);
+    }
+    const top=(a,b)=>p(a,Math.min(b,.824),.92);
+    if(j!==0)tri(top(x,z),top(u,v),top(-.45,.824),wood);
+    tri(p(x,z,.68),p(u,v,.68),p(-.45,.8,.68),black);
+  }
+  B(0,.826,.71,1.5,.041,.21,wood);
+  B(0,.855,.814,.232,.02,.021,gilt);
+  for(const i of both) B(i*.707,.966,.71,.086,.248,.173,wood);
+  use(0);
+  B(0,.967,.71,1.32,.235,.046,black);
+  for(let k=0;k<49;k++) {
+    const x=(k-24)*.0268;
+    quad(p(x-.013,.85,.758),p(x+.013,.85,.758),p(x+.013,1.085,.758),p(x-.013,1.085,.758),plaster);
+    if(k%7!==2&&k%7!==6) B(x+.0134,.922,.758,.015,.139,.023,black);
+  }
+  B(0,.688,.11,.29,.09,.056,wood);
+  for(const i of both) {
+    R(i*.117,.688,.166,.024,.514,.033,wood);
+    B(i*.056,.778,.118,.038,.19,.017,gilt);
+    B(i*.23,.51,.924,.42,.57,.028,i<0?velvet:0x36514d);
+    B(i*.23,.51,.953,.405,.555,.009,plaster);
+    B(i*.23,.51,.963,.42,.57,.005,i<0?velvet:0x36514d);
+    B(i*.23,.51,.969,.16,.103,.003,gilt);
+  }
+}
+function cards({B,R}) {
+  use(61);
+  for(const a of both)for(const b of both) {
+    R(a*.408,b*.408,0,.023,.695,.044,walnut);
+    R(a*.408,b*.408,.035,.029,.052,.031,gilt);
+  }
+  B(0,0,.695,.98,.98,.073,walnut);
+  use(0);
+  B(0,0,.768,.918,.918,.006,gilt);
+  B(0,0,.774,.897,.897,.005,0x315b4b);
+  for(const a of both)for(const b of both) {
+    R(a*.395,b*.395,.779,.048,.005,.048,shade,12);
+    R(a*.395,b*.395,.784,.04,.002,.04,walnut,12);
+  }
+  for(const i of both) {
+    B(.086*i,0,.779,.069,.097,.018,plaster);
+    B(.086*i,0,.797,.06,.088,.002,i<0?velvet:0x374656);
+    for(let j=0;j<3;j++)R(.056*(j-1),i*.254,.779,.019,.009*(j+1),.019,j?plaster:rose);
+  }
+}
+
+// Survey coordinates. Nine garden bays, with the two end bays at
+// either extremity given over to music and a four-handed card table.
+piece(-5.75,0,'S',({B,p})=>{
   for(const i of both) {
     for(const [inset,t,h,c] of [[.31,.079,.047,gilt],[.42,.12,.086,plaster],[.535,.032,.047,gilt]]) {
-      B(0,i*(9.28-inset),5.6-h,9.87-2*inset+t,t,h,c);
-      B(i*(4.935-inset),0,5.6-h,t,18.56-2*inset-t,h,c);
+      B(0,i*(16.88-inset),5.6-h,15.21-2*inset+t,t,h,c);
+      B(i*(7.605-inset),0,5.6-h,t,33.76-2*inset-t,h,c);
     }
-    // Leaves on the gilded ceiling rail.
-    for(let j=-14;j<=14;j++) {
-      const x=4.515*i,z=.58*j;
+    for(let j=-27;j<=27;j++) {
+      const x=7.185*i,z=.58*j;
       quad(p(x-.052,z,5.509),p(x,z-.153,5.507),p(x+.052,z,5.509),p(x,z+.153,5.507),gilt);
     }
   }
 });
-piece(-1.42,0,'W',({p,B})=>{
+piece(1.82,0,'W',({p,B})=>{
   B(0,.024,4.51,2.87,.058,.39,plaster);
   for(const y of [4.537,4.838]) B(0,.056,y,2.79,.024,.031,gilt);
   carveShield((u,v,d)=>p(u*.00054,.072+d*.00048,4.71+v*.00054),
     {rim:gilt,fillet:shade,field:0x617e74,antler:light,cross:plaster});
 });
-for(const s of [-6,-2,2,6]) piece(-11.29,s,'E',({B,oval})=>{
+for(const s of [-7,-5,-3,-1,1,3,5,7]) piece(-13.33,s*17/9,'E',({B,oval})=>{
   B(0,.041,.124,.52,.123,4.87,plaster);
   for(const i of [-2,-1,0,1,2]) B(i*.092,.111,1.16,.037,.033,3.29,0xd6c3a0);
   for(const y of [.21,.93,4.51,4.91]) B(0,.078,y,.65,.17,.079,gilt);
   oval(0,.133,4.747,.172,.144,gilt);
 });
-for(const s of [-8,-4,0,4,8]) piece(-11.29,s,'E',hanging);
+for(let j=-4;j<=4;j++) piece(-13.33,j*34/9,'E',hanging);
 for(const i of both) {
   const face=i>0?'N':'S';
-  piece(-6.23,i*5.43,'S',f=>{
+  piece(-5.63,i*5.43,'S',f=>{
     lustre(f);
     crystalChains(f.p);
   });
-  piece(-1.77,i*5.43,'W',pier,2.21,.62);
-  for(const s of [2.97,7.92]) piece(-1.42,i*s,'W',panel);
-  piece(-3.62,i*9.25,face,stove,1.12,1.01);
-  piece(-9.65,i*9.29,face,panel);
-  piece(-3.62,i*9.83,face,panel);
-  piece(i>0?-6.22:-6.18,i*9.83,face,({B,oval})=>{
+  piece(1.47,i*5.43,'W',pier,2.21,.62);
+  for(const s of [2.97,7.92,10.45,12.98,15.51]) piece(1.82,i*s,'W',panel);
+  piece(-4.62,i*16.25,face,stove,1.12,1.01);
+  piece(-11.69,i*16.82,face,panel);
+  piece(-4.62,i*16.82,face,panel);
+  piece(-7,i*16.82,face,({B,oval})=>{
     if(i<0) for(const sign of both) {
       // Paired panels under the retained overdoor on the library wall.
       B(sign*.49,.04,.26,.978,.076,3.72,plaster);
@@ -356,10 +415,23 @@ for(const i of both) {
     }
     for(const [z,r,c] of [[.09,.53,gilt],[.10,.47,celadon],[.112,.26,light]]) oval(0,z,4.41,r,r*.62,c,22);
   });
-  piece(-10.34,i*5.39,'E',fauteuil,2.04,.74);
-  piece(-9.19,i*5.39,'S',table,.96,.96);
-  for(const j of both) piece(-9.05,i*5.39+1.27*j,j>0?'N':'S',fauteuil,.72,.69);
-  for(const s of [2.83,7.83]) piece(-2.12,i*s,'W',fauteuil,.72,.69);
+  piece(-12.32,i*5.39,'E',fauteuil,2.04,.74);
+  piece(-11.17,i*5.39,'S',table,.96,.96);
+  for(const j of both) piece(-11.03,i*5.39+1.27*j,j>0?'N':'S',fauteuil,.72,.69);
+  for(const s of [2.83,7.83]) piece(1.12,i*s,'W',fauteuil,.72,.69);
+}
+piece(-10.65,-13.95,'S',grand,1.5,2.18);
+piece(-10.65,-12.38,'S',({R})=>{
+  R(0,0,0,.229,.065,.17,walnut,12);
+  R(0,0,.065,.112,.365,.05,walnut);
+  R(0,0,.43,.226,.06,.24,gilt,16);
+  R(0,0,.49,.24,.064,.218,velvet,16);
+},.48,.48);
+piece(-10.39,12.56,'S',cards,.98,.98);
+for(const i of both) {
+  piece(-10.39,12.56+i*.94,i>0?'N':'S',fauteuil,.68,.62);
+  piece(-10.39+i*.94,12.56,i>0?'W':'E',fauteuil,.68,.62);
+  piece(1.16,i*12.98,'W',fauteuil,2.12,.72);
 }
 export function buildGreatSaloon() {
   for(const draw of draws) draw();
