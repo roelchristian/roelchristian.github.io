@@ -339,6 +339,9 @@ function buildRoads() {
   // The porch apron and pier are surfaced separately from the gravel walks.
   walk([guestHalt,alderLink.at(-1),exedraWalk[0]]);
   walk([landingWalk.at(-1),point(seePier)]);
+  walk([[-39.7,314.2],[-39.7,326.6]]);
+  walk([[-35,309.4],[-35,313.8],point(shed)]);
+  walk([[-23,320],[-23,321],[-23,333.6],[-16.5,333.6],[-16.5,325]]);
   walk(promenade);
   for(const sign of [-1,1]) {
     const cross=gardenFlights[0].top-5;
@@ -657,6 +660,14 @@ function leg(camera,target) {
     // of its tip before spending the local search budget on the shore.
     if(Math.min(boat.z,dock[1])<380 && Math.max(boat.z,dock[1])>640) {
       const turn=[14,500];
+      // The returning veranda masks a straight course to the house.
+      // Leave the inlet first, then round the obelisk in open water.
+      if(boat.inside){
+        const fairway=[boathouseHome.x,354];
+        const [near,far]=boat.z<380?[fairway,turn]:[turn,fairway];
+        if(visible(from,near,free,.35) && visible(near,far,free,.35) && visible(far,dock,free,.35))
+          return {via:'land',points:[from,near,far,dock]};
+      }
       if(visible(from,turn,free,.35) && visible(turn,dock,free,.35))
         return {via:'land',points:[from,turn,dock]};
     }
@@ -705,9 +716,14 @@ function leg(camera,target) {
   if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))
     return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
   const pavilion=p=>hallAccess(...p)===true || shedFloor(...p)!==null;
-  if(ride && pavilion(b)) return {via:'dismount',points:byRoad(a,[-18.5,310],true)};
+  if(ride && pavilion(b)) return {via:'dismount',points:byRoad(a,hallAccess(...b)?[-23,317]:[-35,307],true)};
   if(!ride && pavilion(a) && pavilion(b)) {
-    const link=[[-31,309.9],[-26.74,309.9],[-26.74,315],[-18.5,315]];
+    const link=[[-35,313.8],[-31.6,313.8],[-31.6,319],[-28,319],
+      [-28,320],[-27,320],[-27,321],[-23,321]];
+    // A visitor already on the narrow south finger need not walk
+    // back to the workshop to reach the gallery.
+    const work=hallAccess(...a)===true?b:a;
+    if(work[0]>-32 && work[1]>314.2)link.splice(0,2);
     if(hallAccess(...a)===true)link.reverse();
     if((hallAccess(...a)===true)!==(hallAccess(...b)===true)){
       const pts=[a];
@@ -720,8 +736,8 @@ function leg(camera,target) {
     }
   }
   if(island(b)) {
-    const ready=pavilion(a) && camera.boats?.some(q=>q.inside && q.home);
-    return {via:'board',points:ready?leg(camera,{x:-31,z:315}).points:byRoad(a,[0,342],ride)};
+    const ready=pavilion(a) && (camera.shedReady??camera.boats?.some(q=>q.inside && q.home));
+    return {via:'board',points:ready?leg(camera,shed).points:byRoad(a,[0,342],ride)};
   }
   if(target.inPalace || endGate) {
     const path=byRoad(a,door===front?[0,courtOval.z+courtOval.rz]:[0,7.2],ride);

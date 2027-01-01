@@ -444,8 +444,8 @@ export function indoorTitle(camera,survey) {
   if(camera.stair?.tower) return 'Belfry stair';
   if(camera.belfry) return 'Latin church · Belfry';
   if(camera.inChurch) return camera.parish.label;
-  if(camera.z>=313 && hallAccess(camera.x,camera.z)===true) return camera.x<-23?'Boathouse · Seehalle':'Seehalle';
-  if(camera.z>=299.5 && shedFloor(camera.x,camera.z)!==null) return 'Boathouse';
+  if(camera.z>=313 && hallAccess(camera.x,camera.z)===true) return camera.x<-28.5?'Boathouse':'Seehalle';
+  if(camera.z>=309.2 && shedFloor(camera.x,camera.z)!==null) return 'Boathouse';
   return null;
 }
 function belvedere(ctx,c,upper) {
@@ -487,37 +487,38 @@ function shed(ctx,c,camera,inset) {
     ctx.fillStyle=c.stone;
     ctx.beginPath();ctx.arc(299.5-z,x+31,r,0,2*Math.PI);ctx.fill();
   };
-  rect(-36,299.5,10,19,c.halo);
-  rect(-32.1,298.6,2.2,.9,c.route);
-  for(const x of [-34.8,-30.42]) rect(x,310.5,3.2,inset?20:8,c.water);
-  rect(-36,299.5,.3,19,c.wall);
-  rect(-26.3,299.5,.3,14.5,c.wall);
-  rect(-26.3,316,.3,2.5,c.wall);
-  for(const x of [-36,-29.87])rect(x,299.5,3.87,.3,c.wall);
-  rect(-35.34,300,2.1,.86,c.stone);
-  disc(-34.29,301.38,.27);
-  rect(-35.72,306.7,1.06,3,c.stone);
-  rect(-26.74,300.75,.49,4,c.stone);
-  rect(-27.25,305.46,.99,2,c.stone);
-  for(const z of [307.99,308.94])disc(-26.7,z,.41);
-  if(camera.boats?.some(boat=>boat.inside && boat.home)) {
+  rect(-39,310,8,13,c.halo);
+  rect(-36,309.2,2,.8,c.route);
+  for(const x of [-38.45,-34.45])rect(x,314.5,2.9,inset?17:8.5,c.water);
+  rect(-39,310,.22,13,c.wall);
+  rect(-31.22,310,.22,8.1,c.wall);
+  rect(-31.22,319.9,.22,3.1,c.wall);
+  for(const x of [-39,-34])rect(x,310,3,.22,c.wall);
+  rect(-38.86,310.48,.81,3.64,c.stone);
+  rect(-31.65,310.4,.52,2.5,c.stone);
+  if(camera.boats?.some(boat=>boat.inside && boat.home)){
     ctx.fillStyle=c.roof;
-    ctx.beginPath();ctx.ellipse(-16.5,2.2,2.96,.94,0,0,2*Math.PI);ctx.fill();
+    ctx.beginPath();ctx.ellipse(-19.75,-2,2.86,.9,0,0,2*Math.PI);ctx.fill();
   }
-  rect(-26,313,3,5,c.route);
-  for(let k=0;k<4;k++)rect(-25.4+.38*k,313,.06,5,c.stone);
-  for(const z of [313,317.84])rect(-26,z,3,.16,c.wall);
+  rect(-31,314,4,8,c.route);
+  for(let k=0;k<3;k++)rect(-30+.4*k,314,.06,8,c.stone);
+  for(const u of [-30.92,-27.7])rect(u,314,.62,2.85,c.stone);
+  rect(-31,314,4,.16,c.wall);
+  rect(-31,321.84,2.6,.16,c.wall);
+  rect(-27.16,314,.16,5.4,c.wall);
   const {x,z,width:w,depth:d}=hall,a=x-w/2;
   rect(a,z,w,d,c.halo);
-  rect(a,z+12,w,2,c.route);
+  rect(a,z+12,w+2,3,c.route);
+  rect(a+w,z+4.36,2,7.64,c.route);
   rect(a,z+2,.2,d-2,c.wall);
-  rect(a+w-.2,z,.2,d,c.wall);
-  rect(a,z+d-.2,w,.2,c.wall);
+  rect(a+w-.2,z,.2,4.36,c.wall);
+  rect(a+w+1.8,z+4.36,.2,d-4.36,c.wall);
+  rect(a,z+d-.2,w+2,.2,c.wall);
   for(const b of [a,x+1.39]) {
-    rect(b,z,3.11,.2,c.wall);
-    rect(b,z+4.27,3.11,.17,c.wall);
+    rect(b,z,4.11,.2,c.wall);
+    rect(b,z+4.27,4.11,.17,c.wall);
   }
-  rect(a,z+1.86,3.11,.15,c.wall);
+  rect(a,z+1.86,4.11,.15,c.wall);
   rect(x-1.48,z+1.86,.16,.92,c.wall);
   rect(x-1.48,z+4,.16,.32,c.wall);
   rect(x+1.32,z,.16,1.22,c.wall);
@@ -572,7 +573,7 @@ export function indoorBounds(camera,survey) {
     return {title,x,z:z-(door+end)/2,width:end-door,height:12};
   }
   if(atBelvedere(camera.x,camera.z)) return {title,...centre,width:14,height:14};
-  return {title,shed:true,x:-25,z:313.5,width:31,height:24};
+  return {title,shed:true,x:-27.9,z:322.25,width:29,height:27};
 }
 
 // Both plans use metres from the same wall. At walking scale the

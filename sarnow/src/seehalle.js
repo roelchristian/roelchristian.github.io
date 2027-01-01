@@ -2,43 +2,49 @@
 // The north opening connects to the working range on its lower deck.
 import {box,ring,quad,tri,randomStream,tint,surface} from './mesh.js';
 
-export const hall={x:-18.5,z:314,width:9,covered:12,depth:14,floor:1.24};
+import {register} from './exteriorDetail.js';
+import {carveShield,paintedArms} from './sarnRelief.js';
+
+export const hall={x:-23,z:320,width:11,covered:12,depth:15,floor:1.24};
 const {x:X,z:Z,floor:Y}=hall;
 const ivory=0xf4e8c9, green=0x325749, fir=0x263e37, oak=0x906344;
 const stone=0xcab997, iron=0x453932, cane=0xbc8a52, cream=0xfff0cd;
 const block=(x,y,z,w,h,d,c,a=0)=>box(X+x,Y+y,Z+z,w,h,d,c,a);
 const turn=(x,y,z,r,h,t,c,n=10)=>ring(X+x,Y+y,Z+z,r,h,t,c,n);
-const bays=[-4.36,-1.46,1.46,4.36], sides=[-1,1];
+const bays=[-5.36,-1.79,1.79,5.36], sides=[-1,1];
 const tables=[[-2.38,7],[2.38,7]];
 const chairs=[[0,-1.02],[.98,0],[0,1.02],[-.98,0]];
 
 export function deckEdge() {return hall.depth;}
 
-// Four equal treads connect the shed threshold to the raised gallery.
-const lift=u=>.145*Math.max(0,Math.min(4,Math.floor((u+6.9)/.38)+1));
+// The screened return meets the old shed at water level.
 export function hallFloor(x,z) {
-  return x<X-4.5 ? .66+lift(x-X) : Y;
+  return .76+.16*Math.max(0,Math.min(3,Math.floor((x+30)/.4)+1));
 }
 
 export function hallAccess(x,z) {
   const a=x-X,u=Math.abs(a),v=z-Z;
-  if(a>=-7.5 && a<-4.03 && v>=-1.21 && v<=4.21) {
-    if(a<-7.1 || a>-4.84) return v>.42 && v<1.61;
-    return v>-.51 && v<3.52;
+  if(a>=-8 && a<=-4.0 && v>=-6.2 && v<=1.64) {
+    if(a<-7.6) return Math.abs(v+1)<.69;
+    if(v< -5.56 || (v< -2.8 && (a< -7 || a> -5))) return false;
+    if(a> -4.43 && v<-.32) return false;
+    return true;
   }
-  if(u>4.72 || v<-.22 || v>14.22) return null;
+  if(a< -5.72 || a>7.72 || v<-.22 || v>15.22) return null;
+  if(a>5.72 && v<4.14) return null;
   if(v<.37) return u<1.12;
-  if(u>4.03 || v>13.56) return false;
+  if(a< -5.03 || a>7.05 || v>14.56 || (a>5.03 && v<4.76)) return false;
+  if(Math.abs(a-5.36)<.35 && (Math.abs(v-8.12)<.34 || Math.abs(v-11.87)<.34)) return false;
   if(v<4.64) {
     // Pantry servery with a side entrance. The changing room opens
     // from the centre aisle, behind a return in the curtain.
     if(a>1.03 && (v<1.15 || (a<1.7 && v<1.48) ||
         (v>2.72 && (a<1.7 || v>3.49)))) return false;
     if(a<-1.03 && v>1.65 && (v<2.99 || v>4.02)) return false;
-    if(a<-3.76 && v>1.65) return false;
+    if(a<-4.76 && v>1.65) return false;
   }
-  if(v>11.52 && v<12.18 && Math.abs(u-1.46)<.35) return false;
-  if(a>2.68 && v>9.36 && v<11.37) return false;
+  if(v>11.52 && v<12.18 && Math.abs(u-1.79)<.35) return false;
+  if(a>2.68 && a<3.95 && v>9.36 && v<11.37) return false;
   if(v>5.39 && v<8.61) {
     const dx=u-tables[1][0],dz=v-tables[1][1];
     if(Math.hypot(dx,dz)<.79) return false;
@@ -48,50 +54,65 @@ export function hallAccess(x,z) {
 }
 
 function gallery(brace) {
-  // A broad return landing overlooks the boat wells.
-  for(let i=0;i<5;i++){
-    const a=i?-6.9+(i-1)*.38:-7.5,b=i===4?-4.5:-6.9+i*.38;
-    block((a+b)/2,-.92,1.5,b-a,.34+i*.145,5,oak);
-    block(a+.026,-.61+i*.145,1.5,.052,.03,5,cane);
+  // Work cupboards at the blind end leave a cross passage to the hall.
+  for(let j=0;j<=3;j++){
+    const a=j?-7+(j-1)*.4:-8,b=j===3?-4:-7+j*.4;
+    block((a+b)/2,-.95,-2,b-a,.47+j*.16-(j===3?.008:0),8,oak);
+    block(a+.02,-.505+j*.16,-2,.04,.025,8,cane);
   }
-  for(const z of [-.89,3.89]) {
-    for(const a of [-7.4,-4.6]){
-      block(a,-2.7,z,.19,5.31,.19,fir);
-      brace([X+a,Y+2,Z+z],[X+a+(a<-6?.55:-.55),Y+2.58,Z+z],.09,ivory);
+  for(const x of [-7.91,-4.09]) {
+    const start=x<-6?-1.93:-.59;
+    block(x,-.48,(-6+start)/2,.16,2.95,6+start,green);
+    if(x<-6)block(x,-.48,.96,.16,2.95,1.92,green);
+    block(x,2.02,-2,.18,.45,8,ivory);
+    for(let j=0;j<9;j++) {
+      const v=-5.83+j*.43;
+      block(x,1.03,v,.185,1.17,.37,0x79948f);
+      block(x,1.57,v,.2,.06,.39,ivory);
     }
-    for(const y of [.14,.92]) brace([X-7.4,Y+y-.58,Z+z],[X-4.6,Y+y,Z+z],.09,green);
-    for(let j=0;j<11;j++)block(-7.25+.25*j,-.58+.055*j,z,.042,.92,.042,ivory);
-    block(-6,2.56,z,3,.16,.15,ivory);
   }
-  for(const a of [-7.43,-4.57]) {
-    block(a,0,2.93,.1,.91,1.96,green);
-    block(a,-.58,-.4,.1,1.49,.8,green);
-    if(a<-6)block(a,-.58,2.93,.1,.59,1.96,green);
+  block(-6,-.48,-5.93,4,3,.14,green);
+  block(-6.7,-.48,1.92,2.6,2.95,.16,green);
+  for(let i=0;i<8;i++)block(-7.78+i*.3,.68,1.92,.25,1.43,.18,ivory);
+  for(const x of [-7.6,-4.4]){
+    block(x,-.48,-4.45,.62,1.49,2.77,oak);
+    for(let j=0;j<4;j++){
+      const v=-5.49+j*.7;
+      block(x,.09,v,.65,.83,.64,green);
+      turn(x,1.01,v,.16,.32,.22,cane,7);
+    }
   }
-  for(const side of sides) {
-    const edge=1.5+side*2.65;
-    quad([X-7.5,Y+2.72,Z+edge],[X-4.5,Y+2.72,Z+edge],
-      [X-4.5,Y+3.34,Z+1.5],[X-7.5,Y+3.34,Z+1.5],0x4f635c);
+  for(const v of [-5.79,-2.27,1.72]) {
+    block(-6,2.25,v,4,.18,.18,oak);
+    for(const s of sides)brace([X-6+1.89*s,Y+1.62,Z+v],[X-6+1.29*s,Y+2.27,Z+v],.09,ivory);
   }
+  block(-6,2.41,-2,4.15,.09,8.35,green);
+  for(const s of sides)quad([X-6+s*2.13,Y+2.5,Z-6.25],[X-6+s*2.13,Y+2.5,Z+1.98],
+    [X-6,Y+3.12,Z+1.98],[X-6,Y+3.12,Z-6.25],0x556860);
 }
 
 function structure(brace) {
   const rnd=randomStream(1878);
   for(const x of bays) {
-    for(const z of [.32,4,8,11.68,13.7]) {
+    for(const z of [.32,4,8,11.68,14.7]) {
       block(x,-3,z,.39,2.59,.39,stone);
       block(x,-.49,z,.48,.11,.48,0x998873);
     }
-    block(x,-.38,7,.24,.24,14,iron);
+    block(x,-.38,7.5,.24,.24,15,iron);
   }
-  block(0,-.17,7,9,.11,14,oak);
+  block(0,-.17,7.5,11,.11,15,oak);
+  block(6.5,-.17,9.68,2,.11,10.64,oak);
+  for(const z of [4.55,8.12,11.87,14.72])block(7.29,-3,z,.32,2.88,.32,stone);
   surface(23);
-  for(let i=0;i<70;i++) block(0,-.073,.1+i*.2,9,.073,.194,tint(0xb48c65,.88+.19*rnd()));
-  surface(0);
-  for(const s of sides) {
-    block(4.44*s,-.29,7,.12,.23,14,green);
-    block(0,-.29,7+s*6.94,8.77,.23,.12,green);
+  for(let i=0;i<75;i++) {
+    const wide=i>=22;
+    block(wide?1:0,-.073,.1+i*.2,wide?13:11,.073,.194,tint(0xb48c65,.88+.19*rnd()));
   }
+  surface(0);
+  block(-5.44,-.29,7.5,.12,.23,15,green);
+  block(7.44,-.29,9.7,.12,.23,10.6,green);
+  block(1,-.29,14.94,13,.23,.12,green);
+  block(0,-.29,.06,11,.23,.12,green);
   for(const x of bays) for(const z of [.13,11.87]) {
     block(x,0,z,.155,3.05,.155,ivory);
     for(const [y,r,h,c] of [[0,.24,.14,green],[.14,.2,.69,ivory],[.83,.23,.07,green],
@@ -99,42 +120,50 @@ function structure(brace) {
       block(x,y,z,r,h,r,c);
     const dir=z<1?1:-1;
     brace([x+X,Y+2.35,Z+z],[x+X,Y+3,Z+z+dir*.71],.097,green);
-    for(const s of sides) if(Math.abs(x+s)<4.5) {
+    for(const s of sides) if(Math.abs(x+s)<5.5) {
       brace([x+X,Y+2.35,Z+z],[x+X+s*.65,Y+3,Z+z],.104,green);
       brace([x+X,Y+2.62,Z+z],[x+X+s*.41,Y+3,Z+z],.045,ivory);
     }
     block(x,2.99,z,.25,.09,.25,green);
   }
-  for(const z of [.13,11.87]) block(0,3.05,z,9,.19,.19,green);
+  for(const z of [.13,11.87]) block(0,3.05,z,11,.19,.19,green);
   // Pegged fascia and a fine painted bead above the brackets.
   for(const z of [.13,11.87]) {
-    block(0,3.066,z,9.06,.028,.211,ivory);
+    block(0,3.066,z,11.06,.028,.211,ivory);
     for(const x of bays) for(const side of sides)
       block(x,3.125,z+side*.102,.054,.054,.02,0x988355);
   }
   for(const x of bays) block(x,3.05,6,.16,.19,11.74,green);
-  for(let j=-11;j<=11;j++) block(0,3.19,6+j*.54,9.88,.13,.08,oak);
-  block(0,3.32,6,9.9,.075,13,0xa57a52);
-  // Continuous roof faces with overlapping horizontal seams rather
-  // than individual shingles, to keep the mobile mesh small.
+  for(let j=-11;j<=11;j++) block(0,3.19,6+j*.54,11.88,.13,.08,oak);
+  block(0,3.32,6,11.9,.075,13,0xa57a52);
+  // Two broad shingled planes. The carved bargeboards sit forward
+  // of the boarding so that the relief reads against the sky.
   for(const s of sides) {
-    block(0,3.24,6+s*6.46,9.9,.16,.095,ivory);
-    block(s*4.91,3.24,6,.095,.16,13,ivory);
-    for(const end of [false,true]) {
-      const at=(k,t)=>{
-        const w=5*(1-t),d=6.56-5*t;
-        return [X+(end?s:k)*w,Y+3.39+1.84*t,Z+6+(end?k:s)*d];
-      };
-      for(let i=0;i<18;i++) {
-        const a=i/18,b=(i+1)/18;
-        const tone=tint(0x556860,.93+.09*rnd());
-        if(!end && b===1) tri(at(-1,a),at(1,a),at(1,b),tone);
-        else quad(at(-1,a),at(1,a),at(1,b),at(-1,b),tone);
+    const z=6+s*6.44;
+    block(0,3.24,z,11.9,.16,.095,ivory);
+    block(s*5.91,3.24,6,.095,.16,13,ivory);
+    tri([X-6,Y+3.39,Z+z],[X+6,Y+3.39,Z+z],[X,Y+6.3,Z+z],fir);
+    for(let j=0;j<16;j++){
+      const a=j/16,b=(j+1)/16;
+      const at=(u,t)=>[X+s*6*(1-t),Y+3.39+t*2.91,Z+6+u*6.61];
+      quad(at(-1,a),at(1,a),at(1,b),at(-1,b),tint(0x556860,.93+.09*rnd()));
+    }
+    for(const k of sides){
+      for(const h of [0,.22])
+        brace([X+k*5.96,Y+3.41-h,Z+z+s*.13],[X,Y+6.3-h,Z+z+s*.13],h?.076:.16,h?green:ivory);
+      for(let j=0;j<11;j++){
+        const u=k*(.89+j*.43),h=2.62-Math.abs(u)*.485;
+        block(u,3.4,z+s*.04,.078,h,.08,ivory);
+        turn(u,3.12,z+s*.12,.034,.184,.091,oak,6);
       }
     }
-    for(const t of sides)brace([X+s*5,Y+3.4,Z+6+t*6.56],[X,Y+5.24,Z+6+t*1.56],.107,fir);
+    block(0,3.34,z+s*.11,11.9,.13,.136,green);
+    turn(0,6.3,z,.11,.33,.045,oak,8);
+    turn(0,6.63,z,.071,.14,.011,0xc39953,8);
+    register([X,Y+4.6,Z+z],2,()=>carveShield((u,v,d)=>
+      [X+s*u*.00126,Y+4.54+v*.00126,Z+z+s*(.14+d*.001)],paintedArms));
   }
-  block(0,5.21,6,.17,.117,3.27,fir);
+  block(0,6.26,6,.17,.10,13.28,fir);
 }
 
 function rails() {
@@ -146,27 +175,33 @@ function rails() {
   }
   for(const s of sides) {
     for(const z of [4.36,8.12]) {
-      block(s*4.36,0,z,.16,3.06,.16,ivory);
-      for(const y of [.12,.87,2.88])block(s*4.36,y,z,.21,.11,.21,green);
+      block(s*5.36,0,z,.16,3.06,.16,ivory);
+      for(const y of [.12,.87,2.88])block(s*5.36,y,z,.21,.11,.21,green);
     }
-    for(const z of [4.36,8.12,11.87]) run(s*4.36,z,0,z<8?3.76:z<11?3.75:1.99);
-    block(2.91*s,0,.13,2.9,3.05,.09,green);
-    for(let j=-6;j<=6;j++)block(2.91*s+j*.208,.13,.13,.19,2.72,.12,ivory);
+    if(s<0)run(-5.36,4.36,0,10.5);
+    else {
+      run(5.36,4.44,2,0);
+      run(7.36,4.44,0,10.42);
+    }
+    if(s>0)block(3.41,0,.13,3.9,3.05,.09,green);
+    else block(-2.27,0,.13,1.62,3.05,.09,green);
+    for(let j=0;j<(s>0?18:7);j++)block((1.6+j*.208)*s,.13,.13,.19,2.72,.12,ivory);
   }
-  for(const x of [-4.36,-1.46,1.46,4.36]) {
-    block(x,0,13.86,.14,.99,.14,green);
-    block(x,.99,13.86,.185,.06,.185,ivory);
-    if(x<4)run(x,13.86,2.91,0);
+  run(-5.36,14.86,12.72,0);
+  for(const x of [...bays,7.36]) {
+    block(x,0,14.86,.14,.99,.14,green);
+    block(x,.99,14.86,.185,.06,.185,ivory);
+
   }
   for(let i=0;i<3;i++) {
     const x=bays[i];
     // Striped canvas drawn up just below the western beam.
-    for(let j=0;j<15;j++) {
+    for(let j=0;j<19;j++) {
       const a=x+.097+(j+.5)*.181;
       block(a,2.78,11.956,.181,.256,.041,j%2?0x627d67:cream);
       block(a,2.755,11.956,.181,.10,.095,j%2?0x536d59:ivory);
     }
-    block(x+1.45,2.73,11.956,2.71,.026,.044,oak);
+    block(x+1.79,2.73,11.956,3.37,.026,.044,oak);
   }
 }
 
@@ -186,6 +221,7 @@ function furniture(brace) {
   block(2.67,.902,.51,.77,.035,.41,0xaa8752);
   turn(2.78,.937,.51,.116,.20,.071,cream);
   turn(2.78,1.137,.51,.083,.047,.023,ivory);
+  register([X+2.7,Y+1,Z+.5],1,()=>{
   // A small porcelain service. The cups sit in their saucers, with
   // the handles turned outwards so that either can be lifted clear.
   const loop=(x,y,z,w,h)=>{
@@ -204,6 +240,7 @@ function furniture(brace) {
     loop(x+(x<2.5?-.038:.038),.989,.59,x<2.5?-.03:.03,.026);
   }
 
+  });
   for(const [x,z] of tables) {
     turn(x,0,z,.32,.083,.23,green);
     turn(x,.083,z,.147,.56,.063,oak);
@@ -218,11 +255,13 @@ function furniture(brace) {
       turn(u,.419,v,.284,.073,.297,cane,14);
       turn(u,.492,v,.263,.038,.263,0x839871,14);
       const arc=(i,h)=>point(.291*Math.cos(i*.26),.291*Math.sin(i*.26),.49+h*(.46-.17*(i/6)**2));
+      register([X+u,Y+.5,Z+v],1,()=>{
       for(let i=-6;i<=6;i++) {
         const [px,py,pz]=arc(i,0);
         ring(px,py,pz,.013,arc(i,1)[1]-py,.013,cane,5);
         if(i<6) for(const t of [.66,1]) brace(arc(i,t),arc(i+1,t),.034,oak);
       }
+      });
     }
   }
   // A canvas reclining chair set apart on the open deck.
@@ -253,13 +292,13 @@ export function buildSeehalle(brace) {
 function rooms() {
   for(const side of sides) {
     const start=side===1?.13:1.93;
-    block(side*4.36,0,(4.36+start)/2,.11,3.05,4.36-start,green);
-    block(side*2.87,0,4.36,3,1.01,.13,green);
-    block(side*2.87,1.01,4.36,3.11,.08,.41,oak);
-    for(let j=-4;j<=4;j++)block(side*2.87+j*.313,.11,4.36,.274,.78,.16,ivory);
+    block(side*5.36,0,(4.36+start)/2,.11,3.05,4.36-start,green);
+    block(side*3.37,0,4.36,4,1.01,.13,green);
+    block(side*3.37,1.01,4.36,4.11,.08,.41,oak);
+    for(let j=-5;j<=5;j++)block(side*3.37+j*.313,.11,4.36,.274,.78,.16,ivory);
   }
-  block(-2.87,0,1.93,3,3.05,.112,ivory);
-  block(-2.87,1.09,4.36,3,1.96,.11,ivory);
+  block(-3.37,0,1.93,4,3.05,.112,ivory);
+  block(-3.37,1.09,4.36,4,1.96,.11,ivory);
   block(-1.4,0,2.33,.11,3.05,.81,green);
   block(-1.4,2.14,3.55,.1,.91,1.6,green);
   for(let j=0;j<5;j++)block(-1.39+j%2*.06,.09,4.31-j*.055,.08,2.06,.06,j%2?0x60797b:0x859a93);
@@ -267,12 +306,12 @@ function rooms() {
   for(let i=-2;i<=2;i++)turn(-2.8+i*.55,1.67,2.11,.044,.105,.032,0xaf8946,6);
   block(-3.34,1.09,2.124,.38,.64,.05,cream);
   block(-3.34,1.16,2.155,.38,.025,.013,green);
-  block(-4.26,.73,3.26,.11,1.63,.85,oak);
-  block(-4.19,.79,3.26,.045,1.51,.74,0xabc2c0);
+  block(-5.26,.73,3.26,.11,1.63,.85,oak);
+  block(-5.19,.79,3.26,.045,1.51,.74,0xabc2c0);
   block(1.4,0,.67,.11,3.05,1.1,ivory);
   block(1.4,0,3.68,.11,3.05,1.36,ivory);
   block(1.4,2.14,2.11,.11,.91,1.82,green);
-  block(2.87,2.07,4.36,3,.98,.11,ivory);
+  block(3.37,2.07,4.36,4,.98,.11,ivory);
   block(2.87,0,4.01,2.9,.96,.59,oak);
   block(2.87,.96,4.01,2.96,.062,.61,stone);
   for(const y of [1.41,1.96]) {

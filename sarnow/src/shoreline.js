@@ -29,8 +29,8 @@ function reach(x,z){
 function sheltered(x,z) {
   if(z>604 && z<636 && Math.abs(x-190)<4)return true;
   if(z>651 && z<680 && Math.abs(x+46)<4)return true;
-  return (z<352 && (Math.abs(x+31)<7 || Math.abs(x)<2.4 ||
-    Math.abs(x+3)<1.7 || (x> -26 && x< -12))) ||
+  return (z<352 && (Math.abs(x+36)<9 || Math.abs(x)<2.4 ||
+    Math.abs(x+3)<1.7 || (x> -30 && x< -12))) ||
     (Math.abs(x+99)<5 && z<410 && z>384) || (x< -409 && z<326) || (x>500 && z>564);
 }
 

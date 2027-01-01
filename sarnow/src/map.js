@@ -88,7 +88,7 @@ import {cartPlaces,marketMask} from './market.js';
 import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
 import {edgeViews,crofts,yards,fruitTrees,edgeFences,edgeRoads} from './villageEdgesPlan.js';
 import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
-import {woodlandPier,woodlandDeck} from './landing.js';
+import {woodlandPier,woodlandDeck,mooredCraft,boathouseHome} from './landing.js';
 import {seePier,seeDeck,seeArcadePlan,seeArcadeRoof} from './seeWalk.js';
 import {islandWalk,islandPier} from './island.js';
 import {porters,doorWidth as lodgeWidth,rear as lodgeRear} from './lodgePlan.js';
@@ -198,7 +198,7 @@ const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // the buildings, while the blue arrow stays at the observer's feet.
 const parkWoods=groveGroups.concat(woodLots.map(l=>({angle:0,...l})));
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
-const sites={'Covered riding school':[141,-354],'Open manège':[93,-355],'North paddock':[30,-355],'Stag fountain':[0,stagZ],'North fountain garden':[-197,49.5],'South fountain garden':[197,49.5],'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],'Island obelisk':[0,491],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
+const sites={'Covered riding school':[141,-354],'Open manège':[93,-355],'North paddock':[30,-355],'Stag fountain':[0,stagZ],'North fountain garden':[-197,49.5],'South fountain garden':[197,49.5],'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],'Island obelisk':[0,491],Boathouse:[-35,313.8],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
   [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[95,29],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[120,23],'Rose garden':[roseCentre,roseCross],Granary:ranges.find(r=>r[4]==='granary').slice(0,2)};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -2468,13 +2468,22 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       hillRect(south-clear,v-.21,south+clear,v+.21,paper);
   }
   if((street || camera.boat) && !building?.shed) {
-    rect(-36,299.5,10,19,wall);
-    rect(-26,313,3,5,bridge);
+    rect(-39,310,8,13,wall);
+    rect(-31,314,4,8,bridge);
     rect(hall.x-hall.width/2,hall.z,hall.width,hall.covered,roof);
-    rect(-23,326,9,2,bridge);
+    rect(-28.5,332,13,3,bridge);
+    rect(-17.5,324.36,2,7.64,bridge);
     if(close || camera.boat) {
-      for(const x of [-35.05,-30.55]) rect(x,310.4,3.25,8.3,water);
-      line([[-21.6,326],[-20.5,329.7],[-18,331.2],[-15.4,330.9],[-13,328.6],[-11.6,324]],stone,1.4);
+      for(const x of [-38.45,-34.45]) rect(x,314.5,2.9,8.5,water);
+      line([[-26.2,332.8],[-25.2,336.1],[-23.1,338.2],[-20,339],[-16.8,338.2],[-14.2,336.4],[-12,333.1]],stone,1.4);
+    }
+  }
+  if(close || camera.boat || building?.shed){
+    rect(-40.4,314,1.4,13,bridge);
+    for(const [x,z,len,beam,a] of mooredCraft){
+      const u=Math.cos(a)*len/2,v=Math.sin(a)*len/2,p=-Math.sin(a)*beam/2,q=Math.cos(a)*beam/2;
+      line([[-1,-.65],[-1,.65],[.38,1],[1,0],[.38,-1],[-1,-.65]].map(([k,j])=>
+        [x+u*k+p*j,z+v*k+q*j]),ink,.75,len===6?roof:bridge);
     }
   }
   const {x:wx,z:wz}=woodlandPier;
@@ -2497,7 +2506,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(scale>1.2) {
     rect(-1,343,2,.82,wall);
     for(const {x,z,yaw,aboard,inside} of camera.boats||[]) {
-      if(aboard || inside && z<320) continue;
+      if(aboard || inside && z<323.5) continue;
       const c=Math.cos(yaw),s=Math.sin(yaw),k=inside?.9:1;
       line([[-3,-.52],[-1,-.9],[1,-.77],[3,0],[1,.77],[-1,.9],[-3,.52]]
         .map(([a,b])=>[x+k*(s*a+c*b),z+k*(s*b-c*a)]),ink,.72,gravel);
@@ -2506,7 +2515,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   // Small rings identify usable berths without adding more map pins.
   if(camera.boat) {
     const r=(full?5:7)/scale;
-    const home=camera.boat.inside?[-28.8,320]:[0,344];
+    const home=camera.boat.inside?[boathouseHome.x,323.35]:[0,344];
     for(const [x,z] of [home,[ix,iz],[wx,wz],[seePier.x,seePier.z]]) ellipse(x,z,r,r,colours().dot,colours().halo,2);
   }
 

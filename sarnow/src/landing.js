@@ -2,6 +2,7 @@
 // Heights are metres above ordinary lake level. The lower treads face west.
 import {box,ring,quad,tri,unit,cross,tint,TAU,randomStream,surface,localMesh} from './mesh.js';
 import {seePier} from './seeWalk.js';
+import {register} from './exteriorDetail.js';
 
 const oak=0x8c6039, pitch=0x49362c, tar=0x332e26, iron=0x383733;
 const brass=0xbd8a41, hemp=0xc49f6e, ash=0xc79760, cream=0xf3e6c3;
@@ -35,6 +36,7 @@ function line(a,b,sag,r=.016) {
 }
 
 export function buildLanding() {
+  outerMoorings();
   timberLanding(woodlandPier);
   timberLanding(seePier);
   const rnd=randomStream(1895);
@@ -166,7 +168,7 @@ export function buildLanding() {
 // a transom, the bow closes round a raked stem. Interior boards lie above the
 // water plane so that the open boats remain dry in the reflection pass.
 export const skiffHome={x:0,z:344.93,yaw:Math.PI/2+.032,inside:false};
-export const boathouseHome={x:-28.8,z:316,yaw:Math.PI,inside:true};
+export const boathouseHome={x:-33,z:319.25,yaw:Math.PI,inside:true};
 const dimensions=inside=>inside?[5.48,1.67]:[6.18,1.82];
 const shape=(beam,t)=>beam*.5*(1-t)*(.59+2.68*t-.49*t*t);
 const sheer=t=>.436+.105*(1-t)**4+.214*t**4;
@@ -274,7 +276,7 @@ export function skiffParts({x,z,yaw,inside}) {
     const c=Math.cos(yaw),s=Math.sin(yaw);
     for(const t of [0,1]) {
       const a=(t-.5)*length,b=-.012-shape(beam,t);
-      const tie=inside?[-26.6,1.05,t?318.9:311.8]:[(t?1:-1)*3.68,1.23,342.84];
+      const tie=inside?[-32.05,1.05,t?321.85:316.3]:[(t?1:-1)*3.68,1.23,342.84];
       line([x+s*a+c*b,sheer(t),z-c*a+s*b],tie,.126);
     }
   });
@@ -345,4 +347,126 @@ function timberLanding({x,z}) {
   surface(16);
   box(x,.09,z+15.55,2.04,.45,.42,0xad997f);
   surface(0);
+}
+
+// Static reserve fleet. The minimap and the rowing clearance checks use
+// the same centre, length, beam and angle from +x as the hull lofts.
+const tangent=Math.atan(-.45);
+export const mooredCraft=[
+  [-41.9,323,6,2,Math.PI/2],[-53,329,4.5,1.4,tangent],[-58,333,4.8,1.6,tangent]
+];
+export function outerStage(x,z) {
+  return x>=-40.4 && x<=-39 && z>=314 && z<=327 ? .76 : null;
+}
+function outerMoorings() {
+  const rnd=randomStream(187711);
+  surface(24);
+  for(const x of [-40.24,-39.16]) box(x,.46,320.5,.14,.22,13,pitch);
+  surface(23);
+  box(-39.7,.68,320.5,1.4,.067,13,oak);
+  for(let i=0;i<52;i++) {
+    const z=314+i*.25;
+    quad([-40.4,.76,z],[-39,.76,z],[-39,.76,z+.243],[-40.4,.76,z+.243],tint(ash,.83+.15*rnd()));
+  }
+  for(const z of [314.25,317.1,319.65,323,326.6]) for(const x of [-40.35,-39.05]) {
+    surface(25);
+    const h=x< -40 && (z===319.65||z===326.6)?1.16:.86;
+    ring(x,-3.1,z,.116,h+3.1,.093,tar,6);
+    surface(0);
+    ring(x,h-.07,z,.106,.046,.106,iron,6);
+    if(h>1)ring(x,h-.2,z,.116,.078,.116,hemp,7);
+  }
+  mooredCraft.forEach(reserveBoat);
+  surface(0);
+}
+function reserveBoat([x,z,length,beam,angle],kind) {
+  const c=Math.cos(angle),s=Math.sin(angle),punt=kind===1,launch=kind===0;
+  const point=(a,y,b)=>[x+a*c-b*s,y,z+a*s+b*c];
+  const block=(a,y,b,l,h,w,col)=>box(...point(a,y,b),l,h,w,col,angle);
+  const paint=[0x164740,0x79744a,0x684532][kind],stripe=launch?cream:oak;
+  // Broad-ended punt, round-bilged workboat and a raked pleasure boat.
+  const radius=t=>beam*.5*(punt?1-.18*(2*t-1)**4:(1-t)*(.59+2.68*t-.49*t*t));
+  const rail=t=>(punt?.31:launch?.55:.415)+.09*(1-t)**4+.15*t**4;
+  const edge=(t,v,k)=>point((t-.5)*length,k<0?-.14:k===0?.07:rail(t)-(k===1?.065:0),
+    v*radius(t)*(k<0?.65:k===0?.82:1));
+  surface(0);
+  const n=punt?4:10;
+  for(let j=0;j<n;j++) {
+    const a=j/n,b=(j+1)/n;
+    for(const v of sides) {
+      for(let k=-1;k<2;k++)
+        quad(edge(a,v,k),edge(b,v,k),edge(b,v,k+1),edge(a,v,k+1),k===1?stripe:k===0?paint:tar);
+      if(!j && (v<0 || punt)) {
+        const t=v<0?0:1;
+        quad(edge(t,-1,-1),edge(t,1,-1),edge(t,1,2),edge(t,-1,2),paint);
+      }
+    }
+    quad(edge(a,-1,0),edge(b,-1,0),edge(b,1,0),edge(a,1,0),j%2?oak:0x976841);
+  }
+  for(const t of (launch?[.22,.61,.77]:[.18,.73])) {
+    const a=(t-.5)*length,w=radius(t)*1.7,h=launch?.35:.21;
+    block(a,.07,0,.14,h-.07,w*.72,pitch);
+    block(a,h,0,launch?.43:.3,.057,w,ash);
+    if(launch && t<.7) {
+      block(a,h+.06,0,.41,.09,w*.94,0x8f3f35);
+      block(a+(t<.5?-.22:.22),h+.04,0,.075,.44,w*.93,oak);
+      block(a+(t<.5?-.18:.18),h+.17,0,.07,.27,w*.86,0x8f3f35);
+    }
+  }
+  if(launch) {
+    // Striped canvas stretched over arched brass bows. The valance is
+    // cut in separate scallops so the stripes read from the promenade.
+    for(const a of [-1.86,1.02])for(const v of sides)
+      rod(point(a,.42,v*.73),point(a,1.98,v*.93),.026,brass,.021,5);
+    for(let i=0;i<15;i++) {
+      const a=-2.07+i*.22,b=a+.22,col=i%2?cream:0x286056;
+      for(const v of sides) {
+        const p=(t,k)=>point(t,[2.175,2.13,1.97,1.84][k],v*[0,.57,1,1][k]);
+        for(let k=0;k<3;k++)quad(p(a,k),p(b,k),p(b,k+1),p(a,k+1),col);
+        tri(p(a,3),p(b,3),point(a+.11,1.785,v),col);
+      }
+    }
+    for(const t of [0,1])line(edge(t,-1,2),[-40.35,1,t?326.6:319.65],.17);
+  } else {
+    // Separate mooring piles leave the working bank clear.
+    for(const t of [.12,.88]) {
+      const [u,,v]=point((t-.5)*length,.65,-beam*.5-.53);
+      ring(u,-2,v,.086,2.73,.066,tar,6);
+      line(edge(t,-1,2),[u,.61,v],.107);
+    }
+  }
+  register([x,1,z],length*.65,()=>{
+    surface(0);
+    for(const v of sides) {
+      for(let j=0;j<n;j++)rod(edge(j/n,v,2),edge((j+1)/n,v,2),.033,oak,.033,4);
+      if(launch) {
+        const [u,,w]=point(.05,.58,v*.98);
+        ring(u,.25,w,.098,.28,.072,hemp,6);
+        rod([u,.53,w],[u,.63,w],.019,brass);
+        for(const a of [-1.86,1.02]) {
+          rod(point(a,1.96,v*.94),point(a,2.13,v*.56),.018,brass);
+          rod(point(a,2.13,v*.56),point(a,2.16,0),.018,brass);
+        }
+      } else {
+        const b=.27*v;
+        rod(point(-1.58,.33,b),point(1.25,.33,b),.03,ash,.022,5);
+        block(-1.32,.32,b,.56,.027,.13,oak);
+      }
+    }
+    if(launch) {
+      // Tea tray and a pair of cups between the facing sofas.
+      block(-.36,.07,0,.13,.43,.13,pitch);
+      block(-.36,.5,0,.56,.055,.74,oak);
+      block(-.36,.555,0,.36,.022,.52,brass);
+      for(const v of sides) {
+        const [u,,w]=point(-.36,.58,v*.13);
+        ring(u,.58,w,.079,.011,.079,cream,8);
+        ring(u,.591,w,.035,.076,.052,cream,8);
+        ring(u,.667,w,.044,.003,.044,0x784326,8);
+      }
+    } else {
+      block(0,.07,0,.78,.24,.34,pitch);
+      for(let j=0;j<5;j++)block(-.31+.155*j,.31,0,.148,.03,.36,oak);
+    }
+  });
 }

@@ -48,7 +48,7 @@ function margins(){
       if(z<444 && Math.abs(x+98+(450-z)*.097)<6)return false;
     }else{
       if(z>266 && shore(x,z)<1.85)return false;
-      if(z>282 && z<340 && (x> -39 && x< -23 && z>296 || x> -25 && x< -8 && z>304 || x>8 && x<21 && z>308))return false;
+      if(z>282 && z<340 && (x> -49 && x< -8 && z>301 || x>8 && x<21 && z>308))return false;
       if(hypot(x-111,z-189)<5.5+r || hypot(x-172,z-111)<9.6+r)return false;
       if(hypot(x+27,z-255)<5.5 || (Math.abs(x+27)<3+r && z>257 && z<271))return false;
     }
@@ -161,7 +161,7 @@ function flags(free){
 // Twining stems climb from the bank round the two landward corner posts.
 function creepers(){
   for(const side of [-1,1]){
-    const x=hall.x+side*4.36,z=hall.z+.13,y=hall.floor;
+    const x=hall.x+side*5.36,z=hall.z+.13,y=hall.floor;
     const p=(i,w)=>[x+.16*sin(i*.62)+w,y-.28+i*.101,z+.16*cos(i*.62)];
     for(let i=0;i<33;i++){
       surface(0);
@@ -247,7 +247,7 @@ export function buildShoreGardens(){
 // Dress only the exposed toe. The veranda itself stands on stone piers.
 function pointGarden(){
   surface(0);
-  const edge=[[-21.6,326],[-20.5,329.7],[-18,331.2],[-15.4,330.9],[-13,328.6],[-11.6,324]];
+  const edge=[[-26.2,332.8],[-25.2,336.1],[-23.1,338.2],[-20,339],[-16.8,338.2],[-14.2,336.4],[-12,333.1]];
   for(let i=1;i<edge.length;i++){
     const [x,z]=edge[i-1],[u,v]=edge[i],dx=u-x,dz=v-z;
     const length=hypot(dx,dz),angle=Math.atan2(dz,dx);
@@ -257,6 +257,24 @@ function pointGarden(){
     }
     box(x+dx*.5,.36,z+dz*.5,length+.09,.12,.55,0xd5c6a9,angle);
   }
+  // A high back screen thins to low stools at the moorings.
+  for(const [x,z,h,kind] of [[-46,310,13,'alder'],[-43.8,313.2,9,'willow'],
+    [-49.5,318,11,'alder'],[-53,321,8,'willow'],[-47.7,315,7,'alder'],
+    [-42.9,307.6,10,'hornbeam'],[-38.8,300.8,12,'hornbeam'],[-29.9,305,9,'alder']]){
+    if(trees.some(([u,v])=>(x-u)**2+(z-v)**2<6.25))continue;
+    estateTree(x,terrain(x,z),z,h,.023*h,kind);
+    trees.push([x,z,.37+.023*h]);
+  }
+  const rand=randomStream(895);
+  for(const [x,z] of [[-46,315],[-49,321],[-43.3,312],[-29,310],[-16,315],[-12.8,325]]){
+    for(let j=0;j<5;j++){
+      const a=x+2.2*rand()-1.1,b=z+2.8*rand()-1.4,y=terrain(a,b);
+      if(y<.26 || (a> -14.4 && a< -12 && b>318))continue;
+      bush(a,y,b,.45+rand()*.72);
+      if(j%2===0)register([a,y,b],1.6,()=>flowers(a,y,b,.76,j===2));
+    }
+  }
+  surface(0);
   estateTree(18,terrain(18,314),314,12,.29,'willow');
   trees.push([18,314,.63]);
   for(const [x,z] of [[-10.2,312],[12.8,314]]){

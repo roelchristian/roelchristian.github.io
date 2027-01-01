@@ -4,11 +4,11 @@ import {clamp,shore,terrain} from './estate.js';
 import {onLanding} from './follies.js';
 import {shedFloor} from './boathouse.js';
 import {islandDeck,islandPier} from './island.js';
-import {skiffHome,boathouseHome,woodlandDeck,woodlandPier} from './landing.js';
+import {mooredCraft,skiffHome,boathouseHome,woodlandDeck,woodlandPier} from './landing.js';
 import {seeDeck,seePier} from './seeWalk.js';
 
 const landing={label:'Landing',x:0,z:342.7,launchZ:347.5};
-export const shed={label:'Boathouse',x:-31,z:315,launchZ:324};
+export const shed={label:'Boathouse',x:-35,z:319.25,launchZ:328};
 const pier={label:'Island',...islandPier,launchZ:islandPier.z-4.6};
 const cove={...woodlandPier,launchZ:woodlandPier.z-4.8};
 // A moored skiff is stored by position in existing tour saves.
@@ -31,7 +31,7 @@ export function boardingDock(boat,x,z) {
     return deck(x,z)!==null && z<dock.z+2 ? dock : null;
   }
   if(!boat.inside) return z>=339.5 && onLanding(x,z) ? landing : null;
-  const alongside=z>=308 && Math.abs(x-boathouseHome.x)<=2.6;
+  const alongside=z>=315 && Math.abs(x-boathouseHome.x)<=2.45;
   return alongside && shedFloor(x,z)!==null ? shed : null;
 }
 
@@ -58,7 +58,7 @@ export function boardBoat(boat,frozen=false) {
 // from the face of the berth and allow the final few metres for tying up.
 export function nearDock(boat) {
   if(!boat.aboard) return null;
-  const face=boat.inside?320:343.8;
+  const face=boat.inside?323.35:343.8;
   const home=mainland(boat);
   if(boat.z>face-1 && Math.hypot(boat.x-launchX(home),boat.z-face)<7) return home;
   for(const {dock} of guests)
@@ -84,12 +84,13 @@ export function leaveBoat(boat) {
 // Reserve a turning circle for the full 6.18 m skiff, including at rest.
 // This lets the player back out or pivot after any collision.
 const structures=[
-  [-36.3,-25.7,299,319.6],        // boat wells
+  [-39.2,-30.8,309.8,323.4],        // boat wells
   [-1.8,1.8,312,340],          // landing walk
   [-7,7,340,343.85],           // crosshead and steps
-  [-26,-23,313,318],             // stepped gallery
-  [-23.3,-13.7,313.8,328.3],   // Seehalle veranda
-  [-21.8,-13,326,331.5],       // stone toe
+  [-40.5,-39,314,327.1],       // mooring stage
+  [-31,-27,314,322],           // service gallery
+  [-28.6,-15.4,320,335.15],    // returning veranda
+  [-26.25,-14,333,339.2],      // stone nose
   [house.x-3,house.x+3,house.z-1,house.z+1],
   [house.x-1,house.x+1,house.z+1,house.z+house.length],
   [cove.x-3,cove.x+3,cove.z-1,cove.z+1],
@@ -97,12 +98,20 @@ const structures=[
   [pier.x-3,pier.x+3,pier.z-1,pier.z+1],
   [pier.x-1,pier.x+1,pier.z+1,pier.z+11.5]
 ];
+// Capsule along each keel, including hull beam and clearance to pivot.
+const moorings=mooredCraft.map(([x,z,len,beam,angle])=>({
+  x,z,c:Math.cos(angle),s:Math.sin(angle),half:(len-beam)/2,limit:(3.3+beam/2)**2
+}));
 export function boatClear(boat,x,z) {
   // The wavy shoreline can change faster than a metre per metre. Keep
   // extra clearance there, and use bed elevation for the interior island.
   if(shore(x,z)>-5.8 || terrain(x,z)>-.85) return false;
   for(const [a,b,c,d] of structures)
     if((x-clamp(x,a,b))**2+(z-clamp(z,c,d))**2<3.3**2) return false;
+  if(x< -36 && x> -65 && z>315 && z<341) for(const m of moorings) {
+    const u=x-m.x,v=z-m.z,t=clamp(u*m.c+v*m.s,-m.half,m.half);
+    if((u-t*m.c)**2+(v-t*m.s)**2<m.limit)return false;
+  }
   // When the shed boat is out the green skiff is still tied alongside.
   return !boat.inside || Math.hypot(x-clamp(x,skiffHome.x-3.1,skiffHome.x+3.1),z-skiffHome.z)>4.4;
 }

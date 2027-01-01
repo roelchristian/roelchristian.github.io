@@ -447,6 +447,8 @@ function tree(x,z,h,detail=false,colour,kind) {
   if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
   if((x>0 && x<161 && z< -274 && z> -412 &&
       (x<61 || (z< -312 && z> -394))) || nearRide(x,z,2.6))return;
+  // The inlet has hand-set trees. Reserve both doors and the veranda.
+  if(x> -49 && x< -10 && z>302 && z<342)return;
   const clearance=Math.max(.5,h*.57);
   if(x>77-clearance && x<120+clearance && z< -17+clearance && z> -66-clearance)return;
   if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;

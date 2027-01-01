@@ -72,7 +72,7 @@ import {hitsTrunk} from './woodland.js';
 import {edgeViews} from './villageEdgesPlan.js';
 import {landViews} from './landPlan.js';
 import {outViews,farmAccess} from './outfarmPlan.js';
-import {woodlandDeck,woodlandPier} from './landing.js';
+import {woodlandDeck,woodlandPier,outerStage} from './landing.js';
 import {islandDeck,islandAccess,islandPier} from './island.js';
 import {shedFloor} from './boathouse.js';
 import {funeralView,highBridge} from './villagePlan.js';
@@ -114,11 +114,14 @@ const surveyLake=trace([[487,152],[503,178],[497,249],[505,284],[526,301],
 // The Upper and Wood brooks enter the drowned valley below their fork.
 // The other end bends east through the embankment to the Lower Mill.
 export const lake=[...surveyLake.slice(0,7),
-  // Keep a drowned cut below both wells. The southern shoulder carries
-  // the guest walk, with a low stone nose beyond the veranda.
-  [-48,318],[-43,317],[-39,314],[-36.3,309],[-35,306],[-27,306],
-  [-25.4,310],[-24.4,314],[-22.1,319],[-21.6,326],[-20.5,329.7],
-  [-18,331.2],[-15.4,330.9],[-13,328.6],[-11.6,324],[-10,322.6],
+  // The alder spur shelters the working inlet. The cut continues
+  // under both arches, with an open fairway to the island.
+  [-66,333.8],[-61,330.3],[-57,327],[-53,325.4],[-49,325.1],
+  [-46,322.2],[-44.3,318.2],[-42,315.8],[-40,315.4],[-38.9,314],
+  [-37.7,312.8],[-32,312.8],[-30.4,314.8],[-29.7,322],
+  [-27.6,325],[-26.4,328.8],[-26.2,332.8],[-25.2,336.1],
+  [-23.1,338.2],[-20,339],[-16.8,338.2],[-14.2,336.4],
+  [-12,333.1],[-11.2,328.5],[-9.6,325.1],
   ...surveyLake.slice(8,16),
   [302,464],[346,469],[371,455],[401,456],[426,474],[471,489],
   [489,516],[498,548],[519,571],[523,585],[515,590],[501,579],
@@ -219,8 +222,8 @@ function signedDistance(x,z,shape) {
 function scallop(distance,x,z) {
   const ripple=1.43*Math.sin(x*.24+z*.11)+1.84*Math.sin(z*.19-x*.15);
   // Fade the irregular waterline against the masonry and slip.
-  if(x> -47 && x< -5 && z>287 && z<344)
-    return distance+ripple*fall(0,6,Math.max(-40-x,x+11,296-z,z-337));
+  if(x> -70 && x< -5 && z>287 && z<350)
+    return distance+ripple*fall(0,6,Math.max(-64-x,x+11,296-z,z-344));
   return distance+ripple;
 }
 export function shore(x,z) {
@@ -233,7 +236,7 @@ export function lakeMargin(x,z) {
   if(bank<=0) return 0;
   return Math.min(bank,4+Math.hypot(x-clamp(x,-7,7),z-342),
     4+Math.hypot(x-woodlandPier.x,z-woodlandPier.z),
-    4+Math.hypot(x+31,z-319),4+Math.hypot(x-islandPier.x,z-islandPier.z));
+    4+Math.hypot(x+35,z-323),4+Math.hypot(x-islandPier.x,z-islandPier.z));
 }
 import {eastFarmGrade} from './eastFarm.js';
 import {eastVillageGrade} from './eastVillage.js';
@@ -615,12 +618,16 @@ function parkHeight(x,z) {
     const blend=(1-fall(1.6,4,Math.abs(x)))*fall(307,311.9,z)*(1-fall(312,316,z));
     height+=(1.45-.112*(z-312)-height)*blend;
   }
-  if(x> -44 && x< -6 && z>284 && z<333) {
-    const work=1-fall(0,7,Math.max(Math.abs(x+31)-5,296-z,z-307));
-    height+=(Math.min(d*.18,.62+.116*Math.max(0,298.6-z))-height)*work;
-    const guest=1-fall(0,5,Math.max(Math.abs(x+18.5)-5.3,298-z,z-328));
-    const terrace=1.18+.096*Math.max(0,314-z)-.058*Math.max(0,z-315);
+  if(x> -49 && x< -8 && z>288 && z<341) {
+    // Two separate gravel grades meet the service and family thresholds.
+    const work=1-fall(0,6,Math.max(Math.abs(x+35.5)-5.5,295-z,z-321));
+    height+=(Math.min(d*.28,.69+.127*Math.max(0,309.2-z))-height)*work;
+    const guest=1-fall(0,5,Math.max(Math.abs(x+22)-6.8,299-z,z-335));
+    const terrace=1.18+.101*Math.max(0,320-z)-.055*Math.max(0,z-321);
     height+=(Math.min(d*.24,terrace)-height)*guest;
+    // The low end of the stepped gallery must remain clear of the bank.
+    const link=1-fall(0,2,Math.max(Math.abs(x+29)-2,314-z,z-322));
+    height+=(Math.min(height,.61+.16*clamp(x+30,0,3))-height)*link;
   }
   // Level the gravel behind the curved parapet, leaving a grass slope
   // to the shore and a gentle rise to the carriage recess.
@@ -678,7 +685,7 @@ export function ground(x,z) {
     if(stair!==undefined) return stair;
   }
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
-  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??coveSteps(x,z,terrain)??woodlandDeck(x,z)??seeDeck(x,z)??islandDeck(x,z)??shedFloor(x,z);
+  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??coveSteps(x,z,terrain)??woodlandDeck(x,z)??seeDeck(x,z)??islandDeck(x,z)??outerStage(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
   const landing=churchApproachHeight(x,z,terrain)??serviceLanding(x,z,terrain);
   if(landing!=null) return landing;
@@ -739,7 +746,7 @@ const walls=[
   ...e2Plan(false).floors.map(([e,s,u,v])=>[s,v,-11-u,-11-e]),
   // Allow a lateral step only where the lowest tread meets the gravel.
   [-6.45,-6.45,westTop,westFoot-2*westGoing],[6.45,6.45,westTop,westFoot-2*westGoing],
-  [-37,-25,299,320],
+  [-39,-31,310,323],
   [-11.4,-9,311.58,312.42],[11.6,14,313.58,314.42],
   ...buildings.filter(([kind])=>!yardKinds.includes(kind)).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   ...roseSeats.map(({x,z})=>[x-.5,x+.5,z-2.6,z+2.6])
@@ -796,7 +803,7 @@ export function wadeDepth(x,z) {
   const q=burnAt(x,z),section=channelAt(x,z);
   if(q && q.edge<.35 && (section?.edge??Infinity)>=0 && flowing(q.index))
     return Math.max(0,q.level-terrain(x,z));
-  if(seeDeck(x,z)!==null || woodlandDeck(x,z)!==null || onIsland(x,z) || shedFloor(x,z)!==null) return null;
+  if(seeDeck(x,z)!==null || woodlandDeck(x,z)!==null || onIsland(x,z) || outerStage(x,z)!==null || shedFloor(x,z)!==null) return null;
   if((section?.edge??Infinity)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
   if(hallAccess(x,z)===true || onLanding(x,z) || raceDeck(x,z) || typeof deck(x,z)==='number') return null;
   return Math.max(0,(section?.level??0)-terrain(x,z));
@@ -860,7 +867,7 @@ export function canStand(x,z,mounted=false) {
   const access=hallAccess(x,z);
   if(access!==null) return access && !mounted;
   if(onLanding(x,z)) return true;
-  if(shedFloor(x,z)!==null) return !mounted;
+  if(outerStage(x,z)!==null || shedFloor(x,z)!==null) return !mounted;
   const isle=islandAccess(x,z);
   if(isle!==null) return isle && !mounted;
   if(retreatsBlocked(x,z,mounted) || belwederBlocked(x,z,mounted) || blockedByRock(x,z,mounted) || blockedFolly(x,z,mounted)) return false;
@@ -953,7 +960,7 @@ export const views=[
   {label:'Granary',x:-101,z:-632,yaw:1.83,pitch:.28},
   {label:'Orchard fork',x:196,z:-184,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
-  {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
+  {label:'Boathouse',x:-35,z:313.8,yaw:Math.PI-.29,pitch:-.265},
   ...edgeViews,...outViews,...landViews,woodView,
   {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329},
   peonyView,

@@ -12,7 +12,7 @@ export function routePoint(p){
   const {x,z,label,slug,palaceRise,railRise,castleLevel,courtRise,inCastle,inPalace,
     inChurch,inSee,mounted,boat,stationRoom,train,footOnly,water,promenade}=p;
   return {x,z,label,slug,palaceRise,railRise,castleLevel,courtRise,inCastle,inPalace,
-    inChurch,inSee,mounted:!!mounted,boat:boat?{x:boat.x,z:boat.z,inside:boat.inside}:null,
+    inChurch,inSee,mounted:!!mounted,shedReady:p.shedReady??!!p.boats?.some(b=>b.inside && b.home),boat:boat?{x:boat.x,z:boat.z,inside:boat.inside}:null,
     stationRoom:!!stationRoom,train:!!train,footOnly:!!footOnly,water:!!water,
     service:!!p.service,crossing:!!p.crossing,promenade};
 }
@@ -42,7 +42,7 @@ export function routeLayout(){
   }
   for(const group of levels.map(p=>p.solids))
     for(const [a,b,c,d] of group){add(a);add(b);add(c);add(d);}
-  return layout='navigation-1/'+views.length+'/'+roads.length+'/'+stamp;
+  return layout='navigation-2/'+views.length+'/'+roads.length+'/'+stamp;
 }
 
 export const routeRevision=()=>[trees.length,gardenSummer,marketMask,pondRevision()].join('/');

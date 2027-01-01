@@ -7,7 +7,7 @@ import {buildFinials} from './palaceFinials.js';
 import {buildLoggias} from './palaceLoggias.js';
 import {buildE2Exterior} from './e2Wings.js';
 import {e2Plan} from './e2Plan.js';
-import {woodlandDeck} from './landing.js';
+import {woodlandDeck,outerStage} from './landing.js';
 import {seeDeck,seePier,seeArcadeRoof} from './seeWalk.js';
 import {workingRoom} from './workingRooms.js';
 import {inOffice} from './economyWorksPlan.js';
@@ -355,7 +355,7 @@ function updateDoor(refresh=false, arrival=null) {
   const railway=z<-12650 && (!!camera.railRise||stationBlocked(x,z,true));
   const promenade=!!camera.courtRise || esplanadeFloor(x,z)!==undefined || loggiaHeight(x,z)!==undefined ||
     (Math.abs(x)<6.45 && z>=westTop && z<westFoot);
-  const footOnly=(x>=147 && x<=153 && z>=-347 && z<=-331 && (x>=150 || z>=-339))||promenade||nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||seeDeck(x,z)!==null||seeArcadeRoof(x,z)||hallAccess(x,z)===true||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const footOnly=(x>=147 && x<=153 && z>=-347 && z<=-331 && (x>=150 || z>=-339))||promenade||nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||seeDeck(x,z)!==null||seeArcadeRoof(x,z)||hallAccess(x,z)===true||outerStage(x,z)!==null||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -1007,7 +1007,7 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='seehalle' || entry==='pavilion') {
-    const x=camera.x,z=306;
+    const x=camera.x,z=311;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI,pitch:-.155});
   }
   // The directory retains the lake view. The arrival link faces the loggia.
