@@ -108,6 +108,39 @@ function stalls({block,p},b){
     const feed=(s,r)=>p(x+s*width/2,top*.39+.009,front+face*r);
     quad(feed(-1,.06),feed(1,.06),feed(1,.44),feed(-1,.44),0xc6ae74);
     block(x,top-.1,front,width,.12,.11,deal);
+    // Harness and folded horse cloths occupy the end panel, clear of
+    // the mucking-out aisle. Shorter pens have a hinged feeding gate.
+    const end=u-side*.073;
+    register(p(end,1,v),depth/2+1.35,()=>{
+      surface(25);
+      if(pen){
+        for(const y of [.21,.66]){
+          block(end,y,v,.086,.075,depth,deal);
+          block(end-side*.04,y,back+face*.19,.063,.072,.36,iron);
+        }
+        const hook=back+face*.23;
+        block(end,.74,hook,.1,.15,.085,iron);
+        return;
+      }
+      if(k==='byre'){
+        // A milking stool on the straw, at the rear corner of the first stall.
+        const a=u+side*.24,b=back+face*.42;
+        for(let j=0;j<3;j++)block(a+.132*Math.sin(j*TAU/3),.04,b+.132*Math.cos(j*TAU/3),.06,.36,.06,oak);
+        ring(...p(a,.4,b),.217,.065,.217,deal,9);
+        return;
+      }
+      const leather=k==='ox'?0x85532e:0x4c3427;
+      block(end,1.01,v,.1,.14,depth,oak);
+      const hook=v+face*.48;
+      block(end-side*.115,1.065,hook,.26,.052,.053,iron);
+      for(let j=0;j<12;j++){
+        const at=(i,r)=>p(end-side*.18,.7+r*.39*Math.cos(i*TAU/12),hook+r*.25*Math.sin(i*TAU/12));
+        quad(at(j,1),at(j+1,1),at(j+1,.77),at(j,.77),leather);
+      }
+      block(end-side*.18,.33,hook,.055,.08,.145,iron);
+      block(end-side*.048,.59,v-face*.43,.145,.57,.63,b.farm%2?0x645040:0x566168);
+      block(end-side*.125,.66,v-face*.43,.012,.058,.63,0xd4c097);
+    });
     if(pen)for(const y of [.23,top-.19])block(x,y,back,width,.14,.09,deal);
     // Shallow stone gutter along the bedding at the mucking-out aisle.
     surface(13);
@@ -148,13 +181,19 @@ function stores({block,p},b,h){
     block(0,3.84,0,b.w-.56,.2,b.d-.56,deal);
     block(0,3.8,D-2,2.3,.04,2.15,oak);
     for(const s of signs)block(s*.86,3.76,D-2,.11,.04,2.12,iron);
-    block(0,4.06,D+.05,2.28,2.16,.13,oak);
+    block(0,4.04,D+.05,2.28,2.18,.13,oak);
     block(0,6.34,D+.77,.23,.24,2.18,deal);
     block(0,4.16,D+1.73,.031,2.2,.031,iron);
   }
   for(const s of signs)for(const t of signs){
     const v=t*(1.4+depth/2),u=s*(2.55+L/2);
     if(loft){
+      register(p(s*2.55,1,v),1.4,()=>{
+        // Chalk tally on the first upright, facing the cross passage.
+        block(s*2.47,.82,v,.069,.46,.68,oak);
+        block(s*2.43,.87,v,.018,.36,.58,0x41443c);
+        for(let j=0;j<3+b.farm%3;j++)block(s*2.416,.94,v-.2+j*.076,.014,.18,.013,0xeee5cf);
+      });
       surface(25);
       for(const q of signs)block(u,0,v+q*depth/2,L,1.21,.12,deal);
       for(let i=0;i<=n;i++)block(s*(2.55+i*pitch),0,v,.11,1.42,depth,oak);
@@ -202,7 +241,8 @@ function workshop({block,p},b){
         for(const q of signs){
           block(x,.78,v+q*.75,3.32,.43,.09,deal);
           block(x-s*1.96,.67,v+q*.53,1.42,.08,.11,oak);
-          block(x+q*1.14,.49,v,.12,.14,2,iron);
+          // Seat the bed on both axles, with their centres at hub height.
+          block(x+q*1.14,.49,v,.12,.15,2,iron);
           for(const r of signs){
             const at=(j,radius)=>p(x+q*1.14+radius*Math.sin(j*TAU/8),.56+radius*Math.cos(j*TAU/8),v+r*.97);
             for(let i=0;i<8;i++){
@@ -215,10 +255,37 @@ function workshop({block,p},b){
       continue;
     }
     // Stout trestles carry sorting tables, churns or the implement bench.
-    for(const q of signs)for(const r of signs)block(u+q*(L/2-.39),0,v+r*.66,.16,.86,.18,oak);
+    // Span the long worktops with intermediate trestles and a lower rail.
+    const spans=Math.ceil((L-.78)/2.4);
+    for(let j=0;j<=spans;j++){
+      const a=u+(L-.78)*(j/spans-.5);
+      for(const r of signs)block(a,0,v+r*.66,.16,.86,.18,oak);
+      register(p(a,.45,v),1.12,()=>block(a,.32,v,.146,.12,1.32,deal));
+    }
     block(u,.86,v,L,.14,1.68,deal);
     for(let i=0;i<Math.floor(L/1.5);i++){
       const x=s*(3.31+i*1.5);
+      if(i===0){
+        register(p(x,1,v),1.4,()=>{
+          if(k==='dairy'){
+            const bowl=0x946145;
+            ring(...p(x,1,v),.25,.22,.39,bowl,10);
+            ring(...p(x,1.22,v),.35,.01,.35,0xeac880,10);
+            block(x+.42,1.23,v,.74,.04,.105,deal);
+          }else if(k==='wool'){
+            for(const q of signs){
+              block(x+.22*q,1,v,.34,.06,.58,oak);
+              block(x+.22*q,1,v+.41,.1,.06,.28,deal);
+              for(let j=-2;j<=2;j++)block(x+.22*q+j*.059,1.06,v,.012,.052,.51,iron);
+            }
+          }else{
+            block(x,1,v,.81,.18,.58,oak);
+            for(const q of signs)block(x+.26*q,1.18,v,.14,.2,.48,iron);
+            block(x,1.27,v,.72,.04,.05,iron);
+          }
+        });
+        continue;
+      }
       if(k==='wool'){
         block(x,1,v,1.29,.62,1.15,tint(0xe2d6be,.9+.09*Math.sin(i)));
         for(const q of signs)block(x+q*.4,1,v,.065,.64,1.18,oak);

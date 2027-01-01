@@ -5,20 +5,34 @@ import {estateEntrances,swing} from '../src/estateDoors.js';
 import {buildEconomyWorks} from '../src/economyWorks.js';
 import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
+import {workerRoads} from '../src/villageWorkersPlan.js';
 const doors=roomDoors(terrain),all=estateEntrances();
-assert.equal(rooms.length,43);
+assert.equal(rooms.length,60);
+assert.equal(rooms.filter(r=>r.orchard).length,16);
 assert.equal(rooms.filter(r=>r.kind==='rent').length,1,'Separate public estate office');
 let worst=0;
 for(const [i,r] of rooms.entries()){
   const {point,lot,kind,door,D,W,fit}=r,d=doors[i];
   assert(all.some(e=>e.x===d.x&&e.z===d.z));
+  if(r.orchard){
+    const [x,z]=point(door,D+.45);
+    assert(workerRoads.some(([path])=>Math.hypot(path.at(-1)[0]-x,path.at(-1)[1]-z)<.01),'orchard doorstep');
+  }
+  if(['quarters','tenement','bunkhouse'].includes(kind)){
+    for(const type of ['wash','stove','seat','supper'])assert(fit.some(f=>f.type===type));
+    if(kind!=='bunkhouse')assert.equal(fit.filter(f=>['bed','cradle'].includes(f.type)).length,2);
+    for(let v=0;v>=-D+.55;v-=.1)assert(canStand(...point(Math.sign(door)*.58,v)),kind+' back aisle');
+  }
   assert(swing(d,d.x,d.z)>.98);
   assert(worksShelter(d));assert(!worksShelter({...d,aerial:true}));
   assert(!canStand(d.x,d.z,true));
   const floor=floorOf(lot,terrain);
   let prev=ground(...point(door,D+r.run+.2));
   for(let j=0;j<=Math.round((D+r.run+.2)*10);j++){
-    const v=D+r.run+.2-j/10,pos=point(door,v);
+    const v=D+r.run+.2-j/10;
+    // Turn alongside the engine once inside the double doors.
+    const u=kind==='fireDepot'?-1.75*Math.max(0,Math.min(1,(3.5-v)/1.6)):door;
+    const pos=point(u,v);
     assert(canStand(...pos),kind+' blocked at '+pos);
     const y=ground(...pos);
     if(v<D-.01)assert(Math.abs(y-floor)<1e-5);
@@ -28,7 +42,7 @@ for(const [i,r] of rooms.entries()){
   assert(!canStand(...point(W,0)),kind);
   for(const a of fit){
     assert(!canStand(...point(a.u,a.v)),kind+' '+a.type);
-    for(const b of fit)if(a!==b)assert(Math.abs(a.u-b.u)>=(a.b+b.b)/2||Math.abs(a.v-b.v)>=(a.t+b.t)/2,kind+' '+a.type+' '+b.type);
+    for(const b of fit)if(a!==b)assert(Math.abs(a.u-b.u)+1e-8>=(a.b+b.b)/2||Math.abs(a.v-b.v)+1e-8>=(a.t+b.t)/2,kind+' '+a.type+' '+b.type);
   }
 }
 assert(worst<.11,'abrupt step '+worst);

@@ -3,15 +3,19 @@ import {lodgeAccess,porters} from './lodgePlan.js';
 // furniture collision and the moving leaves all read the same schedule.
 import {worksBuildings} from './economyWorksPlan.js';
 
+import {farmFloorAt} from './outfarmPlan.js';
+import {workerRanges} from './villageWorkersPlan.js';
+
 export const rooms=[];
-for(const {lot,kind} of worksBuildings){
+for(const {lot,kind,orchard} of [...worksBuildings,...workerRanges]){
   if(kind==='office')continue;
   const [x,z,w,d,a]=lot,c=Math.cos(a),s=Math.sin(a);
   const family=['quarters','tenement','clerks'].includes(kind);
   const broad=['spirit','boiler','feed','coach','cask','moulding','fireDepot'].includes(kind);
   for(const centre of kind==='clerks'?[-9,-3,3,9]:family?[-9.3,-3.1,3.1,9.3]:[0]){
     const W=kind==='clerks'?3:family?3.1:w/2,D=d/2;
-    const door=family?Math.sign(Math.sin(centre*.5))*1.24:0;
+    // Preserve the older orchard lane doors at ±2 and ±10.5 m.
+    const door=orchard?Math.sign(centre)*(Math.abs(centre)>6?10.5:2)-centre:family?Math.sign(Math.sin(centre*.5))*1.24:0;
     const width=broad?2.7:1.32,height=broad?2.83:2.18;
     const point=(u,v)=>[x+c*(centre+u)-s*v,z+s*(centre+u)+c*v];
     const fit=[];
@@ -125,7 +129,7 @@ for(const {lot,kind} of worksBuildings){
       // Boarded inspection room beyond the last still, opening onto
       // the centre aisle beside the casks. No separate customs barracks.
       add('partition',12.07,-2.54,.14,6.36);
-      add('partition',12.42,.64,.84,.14);
+      add('partition',12.49,.64,.70,.14);
       add('partition',15.02,.64,1.4,.14);
       add('ledger',13.62,-2.5,2.04,.91);
       add('seat',13.62,-3.42,1.14,.46);
@@ -161,8 +165,26 @@ for(const {lot,kind} of worksBuildings){
     case 'bunkhouse':
       for(const side of [-1,1])for(let u=W-1.12;u>1.6;u-=1.62)add('bunk',side*u,-1.92,1,2.14);
       add('stove',W-1.16,2.28,1,1);
-      for(const side of [-1,1])add('supper',side*3.8,1.89,3,.95);
+      add('wash',1.25-W,2.28,1.54,.86);
+      for(const side of [-1,1]){
+        add('supper',side*3.8,1.89,3,.95);
+        for(const v of [1.07,2.72])add('seat',side*3.8,v,2.86,.36);
+      }
       break;
+    case 'quarters':case 'tenement':{
+      // A double bed and a child's truckle or cradle on one side of
+      // the izba. Keep the door swing and the route to the stove clear.
+      const s=-Math.sign(door);
+      add('bed',s*1.94,-2.44,1.46,2.14);
+      if(seed%3===1)add('cradle',s*.57,-2.86,.67,1.27);
+      else add('bed',s*.57,-2.44,.83,2.14);
+      add('stove',-s*2.11,-2.99,1.09,1.16);
+      add('wash',-s*1.92,-.74,1.55,.78);
+      add('supper',s*1.66,1,1.83,.8);
+      for(const v of [.31,1.69])add('seat',s*1.66,v,1.64,.37);
+      add('chest',s*1.83,3.22,1.59,.73);
+      break;
+    }
     default:{
       const side=door>0?-1:1;
       add('bed',side*(W-.98),back+.62,1.08,2.14);
@@ -177,7 +199,7 @@ for(const {lot,kind} of worksBuildings){
         if(W>6.3)add('bed',W-2.65,back+.62,1,2.14);
       }
     }}
-    const run=kind==='fisher'?4.6:kind==='feed'||kind==='fireDepot'?2.5:1.45;
+    const run=kind==='fisher'?4.6:kind==='fireDepot'?3:kind==='feed'?2.5:1.45;
     const upper=[];
     if(kind==='rent'){
       for(const f of fit)if(f.type==='wall'||f.type==='stove')upper.push(f);
@@ -208,7 +230,7 @@ for(const {lot,kind} of worksBuildings){
         {type:'wall',u:s*1.56,v:-.3,b:.13,t:3.88},
         {type:'wall',u:s*2.13,v:1.73,b:1.17,t:.12});
     }
-    rooms.push({upper,run,lot,kind,W,D,c,s,point,centre,door,width,height,fit,seed,family});
+    rooms.push({upper,run,lot,kind,W,D,c,s,point,centre,door,width,height,fit,seed,family,orchard});
   }
 }
 const levels=new WeakMap();
@@ -280,6 +302,7 @@ export function workingRoom(x,z,mounted=false,terrain=null,previousFloor,grade=t
 // Shelter extends to the eaves, independently of the furniture and steps.
 export function worksShelter({x,z,aerial}){
   if(aerial)return false;
+  if(farmFloorAt(x,z))return true;
   if(Math.abs(x-porters[0].x)<porters[0].W+.54 && porters.some(r=>Math.abs(z-r.z)<r.D+.54))return true;
   const list=bins.get(key(x,z));
   return !!list?.some(r=>Math.abs(r.c*(x-r.x)+r.s*(z-r.z))<=r.W+.56 &&

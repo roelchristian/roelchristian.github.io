@@ -38,7 +38,7 @@ export function furnishStore({block,p,W,D,h,i,use,solid}) {
   function manger(x,z,length,s){
     // One continuous feed trough. Sloping bars separate the paired stands.
     solid(x,z-s*.95,length+.12,2.8);
-    block(x,.01,z-s*1.22,length,.055,2.1,tint(straw,.83));
+    block(x,0,z-s*1.22,length,.065,2.1,tint(straw,.83));
     block(x,0,z,length,.53,.68,oak);
     block(x,.53,z,length,.035,.61,straw);
     register(p(x,.47,z),length/2+.45,()=>{
@@ -58,7 +58,7 @@ export function furnishStore({block,p,W,D,h,i,use,solid}) {
     manger(flip*(span+4)/2,1.12-back,span-5,-1);
     // A copper milk pail and a low three-legged stool.
     const x=-flip*4,z=2-back;
-    solid(x,z,1.6,.65);
+    solid(x-flip*.4,z,1.43,.65);
     ring(...p(x,0,z),.19,.42,.25,0x956248,9);
     register(p(x,.42,z),.31,()=>ring(...p(x,.42,z),.22,.01,.22,0x40362c,9));
     ring(...p(x-flip*.8,.38,z),.23,.06,.23,deal,8);
@@ -132,9 +132,9 @@ export function furnishStore({block,p,W,D,h,i,use,solid}) {
         }
         quad(corner(-1,-1,1),corner(1,-1,1),corner(1,1,1),corner(-1,1,1),tint(c,1.13));
         for(let k=0;k<24;k++){
-          const a=u+(rand()-.5)*w*1.48,b=rand()*.85;
-          const tip=p(a,b*H,z+1.36-.54*b);
-          tri(tip,p(a+.09,b*H,z+1.36-.54*b),p(a+.27,b*H+.31,z+1.36-.54*b),tint(c,.73+rand()*.62));
+          const a=u+(rand()-.5)*w*1.32,b=rand()*.85;
+          const tip=p(a,b*H,z+1.344-.54*b);
+          tri(tip,p(a+.09,b*H,z+1.344-.54*b),p(a+.27,b*H+.31,z+1.344-.54*b),tint(c,.73+rand()*.62));
         }
       }
     }

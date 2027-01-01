@@ -34,3 +34,21 @@ test('Both housing types fit a 2,700 triangle base budget per building',()=>{
     for(const c of cells)for(const draw of c.parts)assert(localMesh(draw).data.count);
   }
 });
+
+test('Freestanding furnishings and open door leaves clear the walls, aisles and each other',()=>{
+  const fixed=({kind})=>kind==='wall'||kind==='partition';
+  for(const {parts,centres} of Object.values(homePlans)){
+    assert.equal(parts.filter(p=>p.kind==='leaf').length,centres.length);
+    for(const [i,p] of parts.entries())for(const q of parts.slice(i+1)){
+      if(fixed(p)&&fixed(q))continue;
+      const dx=Math.abs(p.x-q.x)-(p.a+q.a)/2;
+      const dz=Math.abs(p.z-q.z)-(p.b+q.b)/2;
+      assert(Math.max(dx,dz)>=-1e-6,p.kind+' collides with '+q.kind);
+    }
+  }
+  for(const b of courtPlots.filter(b=>b.home)){
+    for(const u of homePlans[b.kind].centres)for(const offset of [-.35,.35])
+      for(let v=b.d/2+1;v>=-2.15;v-=.12)
+        assert(!homeBlocked(b,u+offset,v),'Blocked passage at '+[b.x,b.z,u,v]);
+  }
+});

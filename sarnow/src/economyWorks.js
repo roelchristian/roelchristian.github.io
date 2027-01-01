@@ -17,7 +17,7 @@ function datum([x,z,w,d,a]){
     levels.push(terrain(x+u*c-v*s,z+u*s+v*c));
   return [Math.min(...levels)-.5,Math.max(...levels)+.12];
 }
-function building({kind,lot}){
+export function building({kind,lot}){
   if(kind==='office')return countingHouse(lot);
   const [x,z,w,d,a]=lot,[low,y]=datum(lot);
   const {p,block,roof,bay}=frame(x,y,z,a);
@@ -149,11 +149,11 @@ function building({kind,lot}){
     });
   }
   if(quarters){
-    for(const {centre:u} of units){
-      const s=Math.sign(Math.sin(u*.5));
+    for(const {centre:u,door} of units){
+      const s=Math.sign(door);
       window(u-s*1.22,1);window(u,-1);
       if(kind==='clerks')for(const side of [-1,1])window(u,side,3.68,1.09,1.12);
-      block(u+s*1.24,2.54,D+.26,1.75,.12,.68,oak);
+      block(u+door,2.54,D+.26,1.75,.12,.68,oak);
     }
   }else{
 

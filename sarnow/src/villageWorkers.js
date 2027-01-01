@@ -1,51 +1,26 @@
 import {workerHomes,workerRanges,workerFittings} from './villageWorkersPlan.js';
+import {building} from './economyWorks.js';
 import {house} from './villageGrowth.js';
 import {frame} from './buildings.js';
 import {terrain} from './estate.js';
 import {register} from './exteriorDetail.js';
 import {ring,quad,surface} from './mesh.js';
 
-const oak=0x65442f,pine=0x966843,stone=0x938472,iron=0x39373a,brick=0x994d35;
+const oak=0x65442f,pine=0x966843,stone=0x938472,iron=0x39373a;
 
 // Four separate doors and two common stacks on each range. The trained
 // fruit trees behind them are planted by buildFarm along the garden ends.
-function quarters({lot:[x,z,w,d,a]},index){
-  const y=terrain(x,z)+.21,{block,p,roof}=frame(x,y,z,a);
-  surface(51);
-  block(0,-1.2,0,w+.23,1.21,d+.23,stone);
-  surface(50,Math.round((y+12)*2));
-  block(0,0,0,w,3.05,d,index%2?0xcfc19f:0xe0d1ad);
-  roof(0,3,0,w+1.1,d+1.3,3,20,.12,index%2?0x775444:0x5d4c3e,false,42);
-  for(const s of [-1,1]){
-    block(s*6.25,5.32,0,.64,1.61,.72,brick);
-    block(s*6.25,6.93,0,.8,.16,.89,stone);
-  }
-  const flat=(u,h,v,b,t,col)=>quad(p(u-b/2,h,v),p(u+b/2,h,v),p(u+b/2,h+t,v),p(u-b/2,h+t,v),col);
+function quarters(range,index){
+  building(range);
+  const {lot:[x,z]}=range;
   for(const u of [-10.5,-2,2,10.5]){
-    const pane=u+(Math.abs(u)>6?-1:1)*Math.sign(u)*2.95;
-    surface(52);
-    flat(u,0,4.03,1.25,2.18,oak);
-    flat(u,0,4.05,1.05,2.06,index%2?0x645041:0x486051);
-    block(u,-.86,4.22,1.55,.81,.49,stone);
-    block(u,2.25,4.19,1.78,.12,.61,pine);
-    for(const sign of [-1,1]){
-      flat(pane,.8,sign*4.03,1.34,1.41,0xeee3cc);
-      flat(pane,.89,sign*4.06,1.14,1.22,0x39474b);
-      flat(pane,.89,sign*4.08,.06,1.22,oak);
-      flat(pane,1.61,sign*4.08,1.14,.05,oak);
-    }
     // A plot for each household, each separately reached from the end passage.
     const center=x+10.5, row=z+Math.sign(u)*(Math.abs(u)>6?9.2:3.1);
     const soil=(i,j,h=0)=>[center+i,terrain(center+i,row+j)+.042+h,row+j];
     surface(0);
     for(const j of [-1.55,0,1.55])
       quad(soil(-4,j-.61),soil(4,j-.61),soil(4,j+.61),soil(-4,j+.61),0x68513b);
-    register(p(u,1,0),13,()=>{
-      surface(52);
-      for(let k=-2;k<=2;k++)flat(u+k*.19,.04,4.07,.02,1.99,oak);
-      for(const h of [.27,1.79])flat(u,h,4.08,1,.056,iron);
-      block(pane,.73,4.1,1.45,.11,.28,stone);
-      for(const s of [-1,1])flat(pane+s*.9,.82,4.09,.45,1.35,0x6a6c51);
+    register(soil(0,0),5,()=>{
       surface(0);
       for(const j of [-1.55,0,1.55])for(let i=-3.6;i<4;i+=.84)
         quad(soil(i-.25,j),soil(i+.25,j),soil(i+.34,j+.29,.23),soil(i-.31,j+.24,.19),

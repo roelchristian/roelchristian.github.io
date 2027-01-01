@@ -7,7 +7,7 @@ import {worksLots,worksRoads,worksViews,worksNames,worksBuildings,worksEquipment
 import {buildEconomyWorks} from '../src/economyWorks.js';
 
 assert.equal(worksBuildings.filter(b=>['quarters','tenement'].includes(b.kind)).length,4);
-assert.equal(worksViews.length,15);
+assert.equal(worksViews.length,18);
 for(const v of worksViews){
   assert(views.includes(v)&&worksNames[v.label].length===2);
   assert(canStand(v.x,v.z,v.label!=='Counting room'),v.label);

@@ -94,7 +94,7 @@ function plan([x,z,w,d,kind]) {
         room(i===1?(s<0?'Sheaf bay':'Straw bay'):'Hay mow',s*W*.29,0,W*.39,D-1);
         for(const t of signs) {
           item('hay',s*W*.434,t*D*.323,W*.106,D*.286);
-          item(i===1&&s<0?'sheaves':'hay',s*W*.166,t*D*.38,W*.223,D*.16);
+          item(i===1&&s<0?'sheaves':'hay',s*W*.163,t*D*.38,W*.219,D*.16);
           item(i===1&&t>0?'flail':'sheaves',s*W*.165,t*D*.18,W*.081,D*.103);
         }
       }
@@ -203,6 +203,7 @@ function plan([x,z,w,d,kind]) {
       room('Estate office',-3,0,10,D);
       room('Living room',5.5,0,6.1,D);
       item('ledger',-4,1.4,3.82,1.2);
+      item('pegs',2.66,2.62,.46,2.24);
       item('bench',-4,.35,2.2,.41);
       item('shelf',-7.93,-1.96,.68,2.68);
       item('chest',-7.82,1.96,.85,1.75);
@@ -236,9 +237,13 @@ function plan([x,z,w,d,kind]) {
         item(s>0?'bed':'table',s*5.25,s>0?-2.65:1.39,s>0?1.36:2.28,s>0?2.16:1.02);
       }
       room('Passage',0,0,3.7,8.4);
+      // Wash before entering the izba. Keep the opposite pegs clear of
+      // the linen press, the passage crucifix and the hanging herbs.
+      item('washstand',1.38,2.62,.78,1.34);
+      item('pegs',-1.61,-2.62,.46,2.24);
       item('stove',4.5,0,1.51,1.28);
       if(i===1) {
-        item('barrow',-3.17,.93,1.45,.63);
+        item('barrow',-3.24,1.26,1.45,.63);
         item('sewing',-7.08,-2.69,1.98,.83);
         item('bench',-7.08,-1.82,1.97,.41);
         item('boots',3.1,1.03,.66,.54);

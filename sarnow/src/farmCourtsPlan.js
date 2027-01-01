@@ -154,7 +154,7 @@ for(const [line] of courtLanes)for(let i=1;i<line.length;i++){
   const [x,z]=line[i-1],[a,b]=line[i],u=a-x,v=b-z;
   // Match the existing camber at the home and upper threshing forks.
   const taper=i===1&&(line===courtLanes[0][0]||line===courtLanes[1][0]||line===courtLanes[4][0]);
-  const segment={x,z,u,v,len:u*u+v*v,taper,last:i===line.length-1};
+  const segment={x,z,u,v,len:u*u+v*v,taper,zalesie:i===1&&line===courtLanes[5][0],last:i===line.length-1};
   for(let j=Math.min(x,a)-8;j<Math.max(x,a)+40;j+=32)
     for(let k=Math.min(z,b)-8;k<Math.max(z,b)+40;k+=32){
       const id=key(j,k);
@@ -191,6 +191,9 @@ export function courtGrade(x,z,h,raw){
     const rise=end-start,limit=.095*Math.sqrt(q.len);
     bed=start+t*(q.last?Math.max(-limit,Math.min(limit,rise)):rise);
     if(q.taper)bed=h+(bed-h)*blend(t*Math.sqrt(q.len)/12);
+    // The sheep lane doubles back beside the Zalesie cart road. Keep
+    // its bank off the existing wheel tracks until the two diverge.
+    if(q.zalesie)bed=h+(bed-h)*blend(t*12)*blend((14*b/64-a)/2.4);
   }
   return y+(bed-y)*blend((6-near)/4);
 }

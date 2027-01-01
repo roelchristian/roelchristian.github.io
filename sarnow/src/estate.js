@@ -77,7 +77,7 @@ import {insideBoundary} from './forestPlan.js';
 import {hitsTrunk} from './woodland.js';
 import {edgeViews} from './villageEdgesPlan.js';
 import {landViews} from './landPlan.js';
-import {outViews,farmAccess} from './outfarmPlan.js';
+import {outViews,farmAccess,farmFloorAt} from './outfarmPlan.js';
 import {woodlandDeck,woodlandPier,outerStage} from './landing.js';
 import {islandDeck,islandAccess,islandPier} from './island.js';
 import {shedFloor} from './boathouse.js';
@@ -299,6 +299,13 @@ function ungraded(x,z) {
   // section. The garden, mill, park and foothill adjustments end earlier.
   if(z<=-2660)return baseTerrain(x,z);
   const h=gardenBench(x,z,estateLand(x,z),estateLand);
+  // Cut a level bench for the fire engine and bring the gravel up from
+  // the smithy lane. The last three metres are the stone ramp.
+  if(z>=-584 && z< -550 && Math.abs(x+105)<19){
+    const edge=Math.max(Math.abs(x+105)-9,z+560);
+    const level=18.4+.07*Math.min(11.5,z+584);
+    return h+(level-h)*fall(-584,-581,z)*(1-fall(0,10,edge));
+  }
   if(x>119&&x<168&&z> -18&&z<115)return cartBed(x,z,h);
   return z>640 && z<1600 ? westGrade(x,z,westLandGrade(x,z,h)) : h;
 }
@@ -720,6 +727,8 @@ export function ground(x,z,previousFloor) {
     const step=loggiaFloor(x,z);
     if(step!==null)return step;
   }
+  const pad=farmFloorAt(x,z);
+  if(pad)return terrain(pad.x,pad.z)+pad.rise;
   const level=workingRoom(x,z,false,terrain,previousFloor);
   if(level!==null)return level;
   if(inOffice(x,z))return officeFloor(x,z,terrain);

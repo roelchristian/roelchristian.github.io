@@ -18,21 +18,21 @@ for(const p of [...studPlans,...folwarkPlans]) {
 export function yardStep(p,x,z,c) {
   x-=p.x; z-=p.z;
   if(Math.abs(x)>p.w/2-.56 || Math.abs(z)>p.d/2-.56) return false;
-  let items=p.items;
+  let items=p.items,next;
   if(p.loft){
     const {start,end,width,rise}=p.loft;
     const previous=c?.serviceRise||0;
-    let next=previous>rise/2?rise:0;
+    next=previous>rise/2?rise:0;
     if(z>start-.2&&z<end+.2&&Math.abs(x)<width/2+.23){
       if(Math.abs(x)>width/2-.23)return false;
       next=rise*Math.max(0,Math.min(1,(z-start)/(end-start)));
     }
     if(Math.abs(previous-next)>.28)return false;
     if(next===rise)items=p.loft.items;
-    if(c&&next!==previous)c.serviceRise=next;
   }
   for(const [,a,b,w,d] of items)
     if(Math.abs(a-x)<w/2+.21 && Math.abs(b-z)<d/2+.21) return false;
+  if(c&&p.loft&&next!==(c.serviceRise||0))c.serviceRise=next;
   return true;
 }
 export function yardRoom(p,c) {
@@ -51,7 +51,7 @@ export function yardMap(p,ctx,c,camera) {
   if(p.loft){
     const {width,start,end}=p.loft;
     ctx.fillStyle=c.route;
-    for(let j=0;j<16;j++)rect(0,start+(end-start)*(j+.5)/16,width,.33);
+    for(let j=0;j<24;j++)rect(0,start+(end-start)*(j+.5)/24,width,.25);
     if(upper)return;
   }
   for(const [bays,tint] of [[p.windows,c.halo],[p.doors,c.route]]) {

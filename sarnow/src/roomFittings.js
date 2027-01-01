@@ -20,7 +20,12 @@ function contents(room,p,block,H,close){
     const spacing=industrial?.64:.28;
     if(!room.upperDeck)for(let i=-D+.49;i<D-.31;i+=spacing)B(0,.01,i,2*W-.49,.003,.012,industrial?0x776b60:oak);
     if(kind!=='rent'&&kind!=='clerks')for(let i=-W+1.17;i<W-.6;i+=2.22)B(i,H-.57,0,.17,.21,2*D-.46,oak);
-    for(const side of [-1,1])B(side*(W-(room.family?.29:.31)),.01,0,.075,.18,2*D-.54,oak);
+    for(const side of [-1,1]){
+      // Dividing walls are 16 cm thick. The end walls sit on the lot line.
+      const outside=room.family?room.lot[2]/2-side*centre:W;
+      const face=outside<=W+.11?outside-.28:W-.08;
+      B(side*(face-.035),0,0,.075,.19,2*D-.54,oak);
+    }
   });
   for(const {type,u,v,b,t} of fit){
     const facing=type==='deeds'&&kind==='rent'?-1:1;
@@ -202,14 +207,35 @@ function contents(room,p,block,H,close){
       box(-.37,.82,t/2+.04,.12,.34,.08,brass);
       for(const y of [.34,1.47])box(.55,y,t/2,.22,.13,.11,iron);
       break;
+    case 'cradle':
+      for(const s of [-1,1]){
+        box(0,0,s*.43,b,.078,.094,oak);
+        box(0,.078,s*.43,.39,.16,.074,deal);
+        box(0,.238,s*(t/2-.03),b,.48,.06,oak);
+        box(s*(b/2-.027),.238,0,.054,.34,t-.1,deal);
+      }
+      box(0,.238,0,b,.07,t,oak);
+      box(0,.308,0,b-.11,.1,t-.12,linen);
+      box(0,.408,.11,b-.13,.072,t-.36,cloth);
+      break;
     case 'bed':case 'bunk':
       for(const h of type==='bed'?[.43]:[.38,1.52]){
         box(0,h-.18,0,b,.18,t,oak);box(0,h,0,b-.04,.14,t-.06,linen);
         box(0,h+.14,.29,b-.03,.075,t-.65,cloth);
-        box(0,h+.14,-.77,b*.76,.14,.39,0xf3e8cd);
-        detail(()=>{for(const z of [.63,.74,.78])box(0,h+.216,z,b-.02,.007,.028,linen)});
+        const pillows=b>1.4?[-.235,.235]:[0];
+        for(const shift of pillows)box(shift*b,h+.14,-.77,b*(shift?.4:.76),.14,.39,0xf3e8cd);
+        detail(()=>{for(const z of [.63,.74,.78])box(0,h+.215,z,b-.02,.007,.028,linen)});
       }
-      for(const s of [-1,1])box(0,0,s*(t/2-.036),b,type==='bed'?(s<0?1.06:.69):1.98,.078,oak);
+      for(const s of [-1,1])if(type==='bed'||s<0)box(0,0,s*(t/2-.036),b,type==='bed'?(s<0?1.06:.69):1.98,.078,oak);
+      if(type==='bunk'){
+        // Foot ladder and a low retaining rail on the upper tier.
+        for(const s of [-1,1]){
+          box(s*(b/2-.034),0,t/2-.036,.068,1.98,.072,oak);
+          box(s*.21,0,t/2-.036,.055,1.94,.072,deal);
+        }
+        for(const y of [.48,.76,1.04,1.32])box(0,y,t/2-.035,.45,.055,.07,deal);
+        for(const s of [-1,1])box(s*(b/2-.034),1.81,0,.068,.12,t-.1,oak);
+      }
       break;
     case 'stove':
       box(0,0,0,b,.19,t,0x756554);
@@ -222,19 +248,30 @@ function contents(room,p,block,H,close){
         for(const s of [-1,1])box(.14,.56,s*.48,.12,.036,.065,brass);
       });break;
     case 'chest':
-      box(0,.04,0,b,.49,t,cloth);box(0,.53,0,b+.04,.067,t+.04,oak);
+      box(0,0,0,b-.14,.04,t-.11,oak);box(0,.04,0,b,.49,t,cloth);box(0,.53,0,b+.04,.067,t+.04,oak);
+      if(kind==='quarters'||kind==='tenement'){
+        const side=seed%2?1:-1;
+        box(side*.34,.597,0,.65,.11,.49,linen);
+        box(side*.34,.707,0,.6,.077,.44,cloth);
+        detail(()=>{
+          drum(-side*.34,.597,0,.122,.034,.122,deal);
+          drum(-side*.34,.631,0,.083,.105,.083,linen);
+          drum(-side*.34,.736,0,.122,.025,.122,deal);
+        });
+      }
       detail(()=>{for(const s of [-1,1])box(s*b*.34,.05,0,.048,.56,t+.03,iron);
         box(0,.36,0,.12,.23,t+.06,brass)});break;
     case 'seat':table(.45);break;
     case 'supper':case 'ledger':case 'survey':case 'tools':case 'nets':
       table();
       if(type==='supper'){
-        drum(-.37,.77,0,.089,.24,.134,fired);
-        drum(-.37,1.01,0,.134,.11,.063,fired);
+        const jug=.18-b/2;
+        drum(jug,.77,0,.089,.24,.134,fired);
+        drum(jug,1.01,0,.134,.11,.063,fired);
         detail(()=>{for(let i=0;i<(b>2?5:2);i++){
-          const x=i*.39+(b>2?-1:0);
+          const x=jug+.35+i*(b-.76)/(b>2?4:1);
           drum(x,.77,.14,.095,.086,.16,linen);
-          drum(x,.857,.14,.124,.004,.124,0xab7847);
+          drum(x,.856,.14,.124,.004,.124,0xab7847);
         }});
       }else if(type==='ledger'||type==='survey'){
         box(0,.77,0,1.08,.046,.61,type==='ledger'?cloth:linen);
@@ -290,9 +327,10 @@ function contents(room,p,block,H,close){
       drum(.41,.98,0,.15,.13,.075,china,10);
       drum(.41,1.11,0,.075,.07,.094,blue,10);
       detail(()=>{
-        box(-.55,.82,0,.21,.018,.69,linen);
-        box(-.55,.49,-.36,.21,.35,.025,linen);
-        box(-.55,.53,-.375,.21,.018,.012,blue);
+        const edge=(v>0?-1:1)*(t/2+.012);
+        box(-.55,.82,edge/2,.21,.018,Math.abs(edge)+.02,linen);
+        box(-.55,.49,edge,.21,.35,.025,linen);
+        box(-.55,.53,edge+Math.sign(edge)*.018,.21,.018,.012,blue);
         box(.56,.974,0,.045,.17,.04,china);
         for(const h of [.974,1.12])box(.49,h,0,.155,.024,.04,china);
       });

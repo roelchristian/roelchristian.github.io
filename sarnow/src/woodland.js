@@ -1,3 +1,5 @@
+import {worksRoads} from './economyWorksPlan.js';
+import {workerRoads} from './villageWorkersPlan.js';
 import {westClear as westTrack} from './westRoutes.js';
 import {westLandClear} from './westLandPlan.js';
 import {westClear as westYard} from './westHousePlan.js';
@@ -54,7 +56,7 @@ export function standGrowth(x,z) {
 
 // Each streamed stand only needs the road segments in its own strip.
 const rides=new Map(),empty=[];
-for(const [line,width] of [...valleyRoads,...medRoads,...outRoads,...landRoads,
+for(const [line,width] of [...valleyRoads,...medRoads,...outRoads,...landRoads,...worksRoads,...workerRoads,
   ...countryLots.map(([x,z,w,d])=>[[[x-w/2,z],[x+w/2,z]],d])]) for(let i=1;i<line.length;i++) {
   const [x,z]=line[i-1],[a,b]=line[i],r=line===pondLink?9.5:width/2+2.3;
   const s={x,z,dx:a-x,dz:b-z,len:(a-x)**2+(b-z)**2,r,

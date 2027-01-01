@@ -227,3 +227,24 @@ for(const b of courtPlots){
     }
   });
 }
+
+// The same sill datum supports footsteps and indoor fittings. Keep the
+// porches, open folds and rear gardens outside the weather enclosure.
+const floorCells=new Map();
+function floorPad(x,z,w,d,rise){
+  const pad={x,z,w:w/2,d:d/2,rise};
+  for(let i=Math.floor((x-pad.w)/32);i<=Math.floor((x+pad.w)/32);i++)
+    for(let j=Math.floor((z-pad.d)/32);j<=Math.floor((z+pad.d)/32);j++){
+      const key=i*2048+j;
+      if(!floorCells.has(key))floorCells.set(key,[]);
+      floorCells.get(key).push(pad);
+    }
+}
+for(const [x,z,w,d] of ranges)floorPad(x,z,w,d,.085);
+for(const b of courtPlots)if(!b.open)
+  floorPad(b.x,b.z,b.s?b.d:b.w,b.s?b.w:b.d,b.home?.08:.085);
+export function farmFloorAt(x,z){
+  const pads=floorCells.get(Math.floor(x/32)*2048+Math.floor(z/32));
+  if(pads)for(const pad of pads)
+    if(Math.abs(x-pad.x)<=pad.w && Math.abs(z-pad.z)<=pad.d)return pad;
+}

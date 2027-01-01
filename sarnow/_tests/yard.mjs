@@ -31,6 +31,24 @@ assert.equal(yardPlans.size,studPlans.length+folwarkPlans.length);
   for(let n=50;n>=0;n--)assert(serviceStep(c,x,z+10+.2*n));
   assert.equal(c.serviceRise,0);
 }
+// Keep both shoulders clear on entry, including off-centre barn doors.
+for(const p of folwarkPlans){
+  for(const door of yardDoors.filter(d=>d.service===p.id)){
+    const {x,z,dx,dz,width}=door;
+    for(const depth of [.75,1.2,1.8])for(const offset of [-.38,0,.38]){
+      const t=width*offset;
+      assert(serviceStep({service:p.id,serviceRise:0},x-dx*depth+dz*t,z-dz*depth-dx*t),
+        p.id+' entrance '+[x,z,depth,t]);
+    }
+  }
+  for(const items of [p.items,p.loft?.items||[]]) {
+    items.forEach(([type,x,z,w,d],i)=>{
+      for(const [other,a,b,c,e] of items.slice(i+1))
+        assert(Math.abs(x-a)>=(w+c)/2-1e-6||Math.abs(z-b)>=(d+e)/2-1e-6,
+          p.id+' overlap '+[type,x,z,other,a,b]);
+    });
+  }
+}
 let largest=0;
 for(const p of yardPlans.values()) {
   const doors=yardDoors.filter(d=>d.service===p.id);

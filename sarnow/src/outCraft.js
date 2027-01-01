@@ -39,7 +39,7 @@ export function farmCraft({block,p,W,D,h,i,use,solid}) {
   function boards(u,rows) {
     solid(u,v+.71,3.5,.97);
     for(let j=0;j<rows;j++) {
-      const y=j*.213;
+      const y=j*.206;
       for(const s of [-1,1])
         block(u+s*1.17,j?y:-.12,v+.71,.14,j?.09:.21,.97,wood);
       surface(25);

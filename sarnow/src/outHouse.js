@@ -49,6 +49,13 @@ export function furnishHouse({block,p,W,D,h,i,solid}) {
     register(p(stove,1,.4),1.7,()=>{
       block(stove,.24,.801,.57,.43,.07,iron);
       block(stove,.53,.85,.29,.04,.05,pine);
+      // A poker and ash shovel hang against the masonry, beside the fire.
+      block(stove-.7,.81,.8,.46,.066,.09,oak);
+      for(const d of [-.82,-.59]){
+        block(stove+d,.24,.856,.032,.59,.034,iron);
+        block(stove+d,.79,.87,.058,.14,.058,pine);
+      }
+      block(stove-.82,.13,.856,.16,.18,.036,iron);
       block(stove,1.02,.48,1.66,.035,.54,iron);
       ring(...p(stove+.39*s,1.055,.49),.14,.26,.2,0x544738,8);
       ring(...p(stove+.39*s,1.315,.49),.21,.07,.08,iron,8);
@@ -60,8 +67,15 @@ export function furnishHouse({block,p,W,D,h,i,solid}) {
     for(const t of [-1,1]) trestle(x,z+t*.96,2.93,.38,.46);
     register(p(x,.9,z),1.9,()=>{
       patch(x,.813,z,.88,1.09,linen);
+      // Plate, rye loaf, cut slices and eating spoons sit on the actual top.
+      for(const t of [-1,1]){
+        block(x+t*.62,.81,z+t*.12,.048,.024,.29,oak);
+        ring(...p(x+t*.62,.81,z+t*.28),.052,.032,.061,pine,7);
+      }
       for(const t of [-1,1]) patch(x,.816,z+.45*t,.88,.048,dye);
-      ring(...p(x,.818,z),.22,.09,.18,0xb87d41,9);
+      ring(...p(x,.825,z),.22,.09,.18,0xb87d41,9);
+      ring(...p(x,.915,z),.18,.05,.092,0x965729,9);
+      block(x,.816,z,.49,.009,.5,pine);
       for(const t of [-1,1]) {
         ring(...p(x+t*.89,.81,z+t*.15),.088,.112,.17,t===1?dye:0xb68a63,8);
         ring(...p(x+t*.89,.923,z+t*.15),.148,.004,.148,0x735035,8);
@@ -111,6 +125,21 @@ export function furnishHouse({block,p,W,D,h,i,solid}) {
         piece(-20.4,1.11,1.95,.98,.86,oak);
         for(const k of [-1,1])block(-20.4+k*.7,.86,1.11,.09,.025,.98,iron);
         block(-20.4,.68,1.62,.18,.26,.053,iron);
+        register(p(-17.85,.94,4.84),2,()=>{
+          const cover=dyes[i];
+          // Daily wage book, ink, ruling edge and folded pay packets.
+          block(-17.85,.865,4.8,.022,.004,.66,oak);
+          for(const k of [-1,1])for(let row=0;row<8;row++)
+            patch(-17.85+.24*k,.866,4.56+row*.068,.36,.008,cover);
+          block(-18.67,.81,4.73,.44,.13,.54,cover);
+          block(-18.67,.94,4.73,.32,.022,.21,linen);
+          block(-17.82,.81,5.27,1.24,.024,.07,pine);
+          ring(...p(-17.14,.95,4.59),.032,.22,.012,oak,5);
+          for(const k of [-1,1]){
+            block(-20.4+k*.29,.86,1.1,.42,.06,.32,linen);
+            block(-20.4+k*.29,.92,1.1,.028,.008,.32,oak);
+          }
+        });
         if(large){
           piece(-20,7.53,3.42,.68,1.58,oak);
           register(p(-20,.89,7.14),2.2,()=>{
@@ -135,7 +164,7 @@ export function furnishHouse({block,p,W,D,h,i,solid}) {
               for(const r of [-1,1])block(u+r*.93,.19+j*.43,6.6,.08,.44,1.58,oak);
             }
           }else if(i===2||i===5){
-            for(let j=0;j<8;j++)block(u,.19+j*.131,6.6,2.95-j*.042,.119,1.52,j%2?pine:oak);
+            for(let j=0;j<8;j++)block(u,.19+j*.131,6.6,2.95-j*.042,.131,1.52,j%2?pine:oak);
           }else for(let j=-1;j<=1;j++){
             const v=u+j*.93;
             if(i===4){
@@ -166,11 +195,37 @@ export function furnishHouse({block,p,W,D,h,i,solid}) {
       }
       const c=s*(t===1?16.2:20.7);
       piece(c,t*.64,1.59,.87,.64,cover);
+      register(p(c,1,t*.64),1.6,()=>{
+        // A basin, ewer and folded washing linen share the box lid.
+        const u=c+s*.34,v=t*.64;
+        ring(...p(u,.735,v),.185,.155,.295,0xb68a63,9);
+        ring(...p(u,.89,v),.25,.004,.25,0x8da098,9);
+        ring(...p(c-s*.15,.735,v),.11,.225,.158,cover,8);
+        ring(...p(c-s*.15,.96,v),.158,.13,.079,cover,8);
+        for(let j=0;j<3;j++)block(c-s*.53,.735+.057*j,v,.35,.057,.58,linen);
+      });
       block(c,.64,t*.64,1.66,.095,.92,oak);
       block(c,.5,t*1.09,.13,.22,.04,iron);
       patch(s*17.85,.013,t*3.2,3.9,1.5,cover);
       for(const k of [-1,1]) patch(s*17.85+k*1.66,.016,t*3.2,.095,1.5,0xc4a67d);
     }
     trestle(1.39*s,5.94,.58,2.3,.46);
+    // Peg rail above the entry bench, fixed into the partition. Keep
+    // hanging clothes within the bench footprint and off the door jamb.
+    register(p(1.6*s,1.42,5.94),1.76,()=>{
+      block(1.8*s,1.69,5.94,.1,.16,2.3,oak);
+      for(let j=-2;j<=2;j++){
+        const v=5.94+.46*j;
+        block(1.67*s,1.75,v,.24,.05,.048,pine);
+        if((variant+j)%2)continue;
+        const l=.76+.13*((variant+j+2)%3);
+        block(1.63*s,1.76-l,v,.085,l,.35,j===0?linen:dye);
+        block(1.57*s,1.76-l+.06,v,.04,.04,.35,oak);
+      }
+      for(const j of [-1,1]){
+        block(1.39*s,.46,5.39+.115*j,.34,.11,.102,oak);
+        block(1.48*s,.57,5.39+.115*j,.14,.26,.102,0x503928);
+      }
+    });
   }
 }

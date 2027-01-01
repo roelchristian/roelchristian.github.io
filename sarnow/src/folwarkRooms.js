@@ -58,7 +58,10 @@ export function buildFolwark(p,y) {
     for(const i of signs) for(const j of signs)
       block(u+i*(a/2-.1),0,v+j*(c/2-.1),.084,b,.084,beam);
     for(const s of signs) block(u,b-.08,v+s*c*.25,a,.08,c*.5-.008,vary(deal));
-    block(u,.21,v,a-.13,.08,.08,oak);
+    // Tenon the central stretcher into the two short rails.
+    const foot=Math.min(.21,b-.16);
+    for(const s of signs)block(u+s*(a/2-.1),foot,v,.076,.073,c-.19,oak);
+    block(u,foot,v,a-.2,.073,.072,oak);
   }
   function cloth(u,b,v,n) {
     for(let i=0;i<n;i++) {
@@ -88,7 +91,7 @@ export function buildFolwark(p,y) {
   function tools(u,b,v) {
     block(u,b,v,.54,.057,.055,deal,61,.17);
     block(u-.22,b,v-.04,.14,.128,.3,steel,0,.17);
-    for(const s of signs) block(u+.36*s,b+.01,v+.23,.67,.031,.03,iron,0,.16*s);
+    for(const s of signs) block(u+.36*s,b,v+.23,.67,.031,.03,iron,0,.16*s);
   }
 
   if(p.loft){
@@ -128,6 +131,10 @@ export function buildFolwark(p,y) {
         block(u,r+1.16,v,2,.29,.27,iron,0);
         for(let i=-4;i<=4;i++)block(i*.115,r+1.06,v,.089,.51,.51,deal);
         block(u,r+1.51,v,.048,1.28,.048,oak);
+        // Iron crank and wooden grip on the end of the spindle.
+        block(1.04,r+1.12,v,.14,.34,.34,steel,0);
+        block(1.14,r+.81,v,.088,.53,.102,iron,0);
+        block(1.29,r+.82,v,.28,.092,.092,deal);
         block(u,6.81,-7.13,.16,.21,1.63,beam);
         for(const s of signs)block(s*.73,r, -7.6,1.43,2.57,.1,oak);
         continue;
@@ -137,8 +144,20 @@ export function buildFolwark(p,y) {
         block(u,r,v+t*dx/2,dz,1.14,.09,oak);
         block(u,r+1.11,v+t*dx/2,dz,.09,.14,deal);
       }
-      block(u,r+.12,v,dz-.09,.48+wear()*.47,dx-.09,u<0?0xb09860:0xc8a763,117);
-      block(u,r+.73,v-Math.sign(v)*(dx/2+.05),.54,.23,.027,cream,0);
+      block(u,r,v,dz-.09,.6+wear()*.47,dx-.09,u<0?0xb09860:0xc8a763,117);
+      const side=Math.sign(v),label=v-side*(dx/2+.05);
+      block(u,r+.73,label,.54,.23,.027,cream,0);
+      for(let j=0;j<3;j++)
+        block(u-.08*(j%2),r+.781+j*.05,label-side*.014,j%2?.21:.38,.011,.005,beam,0);
+      // The scoop hangs from a peg on the unsealed bin.
+      if(type==='corn'&&Math.abs(u)<6){
+        const at=u+.71;
+        block(at,r+.96,label-side*.05,.058,.054,.26,beam);
+        block(at,r+.48,label-side*.09,.075,.52,.052,deal);
+        block(at,r+.27,label-side*.09,.32,.27,.054,oak);
+        for(const t of signs)block(at+t*.143,r+.27,label-side*.15,.037,.27,.13,deal);
+        block(at,r+.51,label-side*.15,.31,.04,.13,deal);
+      }
       if(type==='seed'){
         block(u,r+1.2,v,dz,.11,dx+.21,beam);
         block(u,r+1.02,v-Math.sign(v)*(dx/2+.08),.18,.34,.11,iron,0);
@@ -168,13 +187,13 @@ export function buildFolwark(p,y) {
     for(const s of signs) block(0,h-.35,s*D*.245,W-.65,.189,.23,beam);
     if(kind==='cottage') {
       // A small cross and cut herbs on the passage side of the partition.
-      block(-1.84,1.49,2.56,.044,.53,.07,beam);
-      block(-1.84,1.82,2.56,.047,.064,.344,beam);
+      block(-1.852,1.49,2.56,.044,.53,.07,beam);
+      block(-1.852,1.82,2.56,.047,.064,.344,beam);
       block(1.82,1.91,-3.1,.125,.084,2.15,oak);
       for(let i=0;i<6;i++) {
         const z=-3.93+i*.33;
         block(1.72,1.89,z,.15,.04,.04,beam);
-        round(1.66,1.64,z,.045,.29,.022,deal,5);
+        round(1.66,1.59,z,.045,.34,.022,deal,5);
         round(1.66,1.32+rnd()*.07,z,.142,.33,.039,vary(0x7b713b,.55),7);
       }
       for(const t of signs) {
@@ -326,6 +345,13 @@ export function buildFolwark(p,y) {
               nick(face,.21*(wear()-.5),.46+wear()*.65,.03+.085*wear(),.009,1.46+wear()*.21,
                 i%4?0x966840:0x382a1f);
           }
+          if(kind==='barn'&&u<0&&v<0){
+            // Three-tined fork resting on the plinth, clipped to the post.
+            block(u+.17,1.41,v,.079,.062,.158,iron,0);
+            block(u+.17,.68,v,.051,1.52,.051,deal);
+            block(u+.17,.638,v,.04,.05,.306,iron,0);
+            for(const j of [-1,0,1])block(u+.17,.35,v+j*.14,.022,.294,.024,steel,0);
+          }
           for(const t of signs) tie(u,h-1.34,v,u+t*1.02,h-.38,v,.07,oak);
         }
         break;
@@ -338,7 +364,7 @@ export function buildFolwark(p,y) {
           for(const j of [-1,0,1]) block(u+j*(a/2-.14),0,v+t*(c/2-.086),.138,1.47,.163,beam);
         }
         const b=.42+rnd()*.74,col=vary(0xd9ad56);
-        block(u,.1,v,a-.17,b-.1,c-.17,col,0);
+        block(u,0,v,a-.17,b,c-.17,col,0);
         const pt=(i,j)=>point(u+i*(a/2-.09),b,v+j*(c/2-.09));
         for(const t of signs) {
           tri(pt(-1,t),pt(1,t),point(u,b+.46,v),vary(col));
@@ -389,8 +415,10 @@ export function buildFolwark(p,y) {
         for(const t of signs) block(u+t*a*.33,0,v,.168,.17,c,beam);
         if(type==='crates') {
           const n=Math.floor(a/1.05);
+          // Each stack bears on continuous runners across both sleepers.
+          for(const k of signs)block(u,.17,v+k*c*.28,a,.066,.14,oak);
           for(let i=0;i<n;i++) for(let j=0;j<(i%3)+1;j++) {
-            const x=u+a*((i+.5)/n-.5),b=.17+j*.78;
+            const x=u+a*((i+.5)/n-.5),b=.236+j*.76;
             block(x,b,v,a/n-.08,.76,c-.16,vary(deal));
             for(const t of signs) for(const k of signs)
               block(x+k*(a/n*.5-.13),b,v+t*(c*.5-.05),.095,.779,.079,oak);
@@ -398,7 +426,7 @@ export function buildFolwark(p,y) {
         } else {
           const bars=type==='iron';
           for(let j=0;j<7;j++) for(let i=0;i<5;i++)
-            block(u,.17+j*.107,v+c*((i+.5)/5-.5),a*(.88+.12*rnd()),.104,
+            block(u,.17+j*.104,v+c*((i+.5)/5-.5),a*(.88+.12*rnd()),.104,
               bars?.127:c/5-.016,bars?vary(steel):vary(deal),bars?0:61);
         }
         break;
@@ -424,7 +452,7 @@ export function buildFolwark(p,y) {
           const b=hay?(h-floor)*(.51+.24*rnd()):.63+.53*rnd();
           const dx=a/n*.5,dz=c/m*.5;
           const corners=([-1,1].flatMap(t=>[-1,1].map(k=>[t,k])));
-          const start=corners.map(([t,k])=>point(x+t*dx,floor+.01,z+k*dz));
+          const start=corners.map(([t,k])=>point(x+t*dx,floor,z+k*dz));
           const shoulder=corners.map(([t,k])=>point(x+t*dx,floor+b*.84,z+k*dz));
           const peak=point(x+dx*(rnd()-.5),floor+b,z+dz*(rnd()-.5));
           surface(0);
@@ -474,6 +502,7 @@ export function buildFolwark(p,y) {
         bench(u,v,a,c,.5);
         block(u,.5,v,1.7,.047,.05,deal);
         block(u+.49,.5,v-.11,.79,.075,.076,oak,61,.26);
+        for(const x of [.763,.81])block(u+x,.5,v-.022,.022,.084,.133,beam);
         break;
       case 'screen':
         block(u,0,v,a,1.18,c,brick,37);
@@ -513,7 +542,7 @@ export function buildFolwark(p,y) {
           const a=u+(j-5)*.241;
           block(a,.69,v-c/2-.014,.232,.102,.029,tint(0x814631,.76+.46*wear()),37);
         }
-        tools(u,.93,v-.879);
+        tools(u,.921,v-.879);
         break;
       case 'bellows':
         for(const t of signs) block(u+t*.55,0,v,.124,1.3,.15);
@@ -540,7 +569,19 @@ export function buildFolwark(p,y) {
       case 'linen':
         bench(u,v,a,c);
         if(type==='work') {
-          tools(u,.827,v);
+          tools(u,.82,v);
+          if(kind==='saddler') {
+            for(const t of signs)for(let j=-1;j<=1;j++){
+              const x=u+t*1.7,z=v+j*.23;
+              block(x,.82,z,1.59,.026,.084,j?beam:0x85462f,0);
+              for(const k of signs){
+                block(x+.78,.846,z+k*.06,.147,.017,.017,steel,0);
+                block(x+.78+k*.065,.846,z,.017,.017,.123,steel,0);
+              }
+            }
+          } else if(a>=3) {
+            for(let j=0;j<3;j++)block(u+.97,.82+j*.046,v,.33,.046,.77-j*.075,j%2?oak:deal);
+          }
           for(const t of signs) {
             block(u+t*(a/2-.19),.82,v,.177,.16,.31,iron,0);
             block(u+t*(a/2-.19),.98,v,.21,.044,.34,steel,0);
@@ -611,10 +652,37 @@ export function buildFolwark(p,y) {
           block(u,2.05,0,a+.068,.129,2.46,oak);
         }
         break;
+      case 'pegs':
+        block(u-.22,1.65,v,.098,.17,c,oak);
+        for(let j=-2;j<=2;j++){
+          const z=v+j*.43;
+          block(u-.063,1.72,z,.26,.043,.043,deal);
+          if(j%2===0) {
+            const colour=j===0?cream:stripe;
+            block(u,1.57,z,.055,.2,.067,colour,0);
+            block(u,1.36,z,.126,.23,.34,colour,0);
+            block(u,.62,z,.114,.75,.32,colour,0);
+            for(const t of signs)block(u+.053,.62,z+t*.097,.032,.83,.044,tint(colour,.81),0);
+          }
+        }
+        break;
+      case 'washstand':
+        bench(u,v,a,c);
+        round(u,.82,v-.29,.17,.166,.307,clay,12);
+        round(u,.986,v-.29,.274,.005,.274,0x899a93,12);
+        round(u,.82,v+.36,.11,.19,.156,clay);
+        round(u,1.01,v+.36,.156,.092,.073,clay);
+        round(u,1.102,v+.36,.073,.067,.087,clay);
+        round(u,1.169,v+.36,.068,.004,.068,soot);
+        for(const b of [.957,1.103])block(u-.164,b,v+.36,.174,.025,.031,clay,0);
+        block(u-.24,.957,v+.36,.025,.17,.031,clay,0);
+        block(u,.283,v,.64,.057,.64,deal);
+        cloth(u,.34,v,2);
+        break;
       case 'cradle':
         for(const t of signs) {
           const x=u+t*.54;
-          block(x,.135,v,.067,.47,.61,deal);
+          block(x,.079,v,.067,.526,.61,deal);
           const pt=(k,q)=>point(x,.035*k*k+.093*q,v+k*.19);
           for(let j=-2;j<2;j++) quad(pt(j,0),pt(j+1,0),pt(j+1,1),pt(j,1),beam);
           block(u,.2,v+t*.28,1.08,.28,.05,oak);
@@ -624,9 +692,9 @@ export function buildFolwark(p,y) {
         break;
       // Details recalled in Chapter I, in the first cottage at the farm.
       case 'barrow':
-        wheel(u-.487,.204,v,.199);
+        wheel(u-.487,.199,v,.199);
         for(const k of signs) {
-          block(u,.203,v+k*.156,1.37,.062,.059,deal);
+          block(u,.197,v+k*.156,1.37,.062,.059,deal);
           block(u+.204,0,v+k*.156,.062,.211,.063,oak);
           block(u-.079,.293,v+k*.209,.776,.223,.044,0x53746a);
           block(u-.074+k*.367,.295,v,.056,.215,.412,oak);
@@ -635,20 +703,20 @@ export function buildFolwark(p,y) {
         break;
       case 'sewing':
         bench(u,v,a,c);
-        cloth(u-.56,.822,v,3);
+        cloth(u-.56,.82,v,3);
         for(let j=0;j<4;j++) {
-          const x=u+.247+.206*(j%2),z=v+.18*Math.floor(j/2)-.13;
+          const x=u+.184+.251*(j%2),z=v+.25*Math.floor(j/2)-.13;
           const blue=j%3?0x3c6082:0x516f91;
           round(x,.82,z,.116,.154,.091,blue,12);
-          round(x,.975,z,.092,.042,.047,blue,12);
+          round(x,.974,z,.092,.042,.047,blue,12);
           for(let i=0;i<4;i++)round(x,.857+i*.024,z,.112,.007,.113,0x6e8496,9);
         }
-        block(u+.71,.829,v,.062,.019,.531,deal);
+        block(u+.71,.82,v,.062,.019,.531,deal);
         break;
       case 'boots':
         for(const k of signs) {
           const x=u+.128*k;
-          block(x,.015,v,.174,.046,.324,soot,0);
+          block(x,0,v,.174,.06,.324,soot,0);
           block(x,.06,v,.164,.081,.32,0x533825,0);
           round(x,.097,v+.076,.092,.226,.099,0x493522);
           round(x,.323,v+.076,.076,.006,.076,soot);
@@ -678,8 +746,13 @@ export function buildFolwark(p,y) {
         for(const t of signs) {
           round(u+t*.6,.82,v,.113,.053,.182,clay);
           round(u+t*.6,.873,v,.156,.007,.155,cream);
-          round(u+t*.12,.84,v,.076,.18,.088,0x97734d);
+          round(u+t*.12,.837,v+.156,.076,.18,.088,0x97734d);
+          // Two carved spoons flank the loaf.
+          block(u+t*.657,.82,v+.264,.298,.018,.038,deal,61,.16*t);
+          round(u+t*.49,.82,v+.237,.059,.026,.051,deal,7);
         }
+        block(u+.375,.82,v-.193,.047,.024,.213,beam);
+        block(u+.375,.82,v-.366,.076,.012,.144,steel,0);
         break;
       case 'stove':
       case 'range': {
@@ -689,10 +762,17 @@ export function buildFolwark(p,y) {
         block(u,b,v,a+.067,.088,c+.064,tall?cream:iron,0);
         block(u,.22,v+c/2,.54,.36,.068,iron,0);
         block(u,.365,v+c/2+.052,.26,.045,.063,steel,0);
-        block(u,b+.09,v-.31,.55,h-b-.09,.57,cream,30);
+        block(u,b+.088,v-.31,.55,h-b-.088,.57,cream,30);
+        // Oven damper, brass knob and ceramic joints.
+        if(tall){
+          for(const t of signs)for(let j=0;j<4;j++)
+            block(u+t*a/2,0,v+(j-1.5)*c/4,.006,b,.012,0x526957,0);
+          block(u,.873,v+c/2,.45,.316,.052,iron,0);
+          block(u+.152,1.011,v+c/2+.063,.043,.046,.111,0xc4a35c,0);
+        }
         if(!tall) for(const t of signs) {
-          round(u+t*.57,.95,v,.21,.28,.25,iron);
-          round(u+t*.57,1.23,v,.25,.062,.06,steel);
+          round(u+t*.57,.948,v,.21,.28,.25,iron);
+          round(u+t*.57,1.228,v,.25,.062,.06,steel);
         }
         break;
       }
@@ -711,7 +791,10 @@ export function buildFolwark(p,y) {
         block(u,0,v,a,.667,c,stripe);
         block(u,.667,v,a+.044,.071,c+.045,oak);
         for(const t of signs) block(u,0,v+t*.53,a+.029,.746,.057,iron,0);
-        cloth(u,.74,v,2);
+        cloth(u,.738,v,2);
+        const face=u-Math.sign(u)*(a/2+.014);
+        block(face,.546,v,.047,.167,.105,iron,0);
+        round(face,.478,v,.048,.084,.048,0xb28a4b,7);
         break;
       case 'shelf':
         for(const t of signs) block(u,0,v+t*(c/2-.052),a,1.82,.071,oak);

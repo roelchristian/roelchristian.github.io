@@ -39,7 +39,7 @@ fit('sty',-547,175,6.4,3.7,-.09);
 // existing poultry pen, midden and two rows of orchard trees at the backs.
 for(const z of [-480,-522,-555,-590]){
   const lot=[-330,z,25,8,Math.PI/2];
-  workerRanges.push({lot});workerLots.push(lot);
+  workerRanges.push({lot,kind:"quarters",orchard:true});workerLots.push(lot);
   const gate=[z>=-558?-344:-344+(-558-z)*3/46,z];
   lane(2.12,gate,[-337,z]);
   lane(1.36,[-337,z-11],[-337,z],[-337,z+11]);
