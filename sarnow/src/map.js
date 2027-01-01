@@ -1,3 +1,5 @@
+import {levels as palaceSurvey} from './schemePlan.js';
+import {e2Inside} from './e2Plan.js';
 import {westVisits} from './westVisits.js';
 import {westFootprints} from './westHousePlan.js';
 import {westMeadow,kitchenPlot} from './westLandPlan.js';
@@ -2525,7 +2527,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(close) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);
   if(walking && !camera.inPalace && (here(-79,-3,14)||here(79,-3,14)))
     drawCabinetGardens({ellipse,line,rect,hedge,stone,rose,gravel});
-  if(estate && (!building || !camera.inPalace) && here(0,0,172))
+  if(estate && (!building || !(building.preview??camera).inPalace) && here(0,0,172))
     gardenWings(rect,line,season,scale,!!camera.courtRise);
   if(scale>1.1 && !camera.inPalace) {
     rect(-3.18,court.z-courtFoot,6.36,courtFoot,gravel,stone);
@@ -2896,6 +2898,17 @@ export function roomAtTap(x,z,rise){
   return best;
 }
 
+// Span is measured across the shorter edge in metres. Keep a little
+// latitude for pinching over a wall or reversing direction mid-gesture.
+export function palaceZoom({x,z,scale},w,h,active=false) {
+  const span=Math.min(w,h)/scale;
+  if(span>(active?200:165))return false;
+  const margin=Math.min(active?24:14,span*(active ? .4 : .25));
+  return palaceSurvey[0].rooms.some(([l,t,r,b])=>
+    x>=l-margin && x<=r+margin && -z>=t-margin && -z<=b+margin) ||
+    [0,-margin,margin].some(dx=>[0,-margin,margin].some(dz=>e2Inside(x+dx,z+dz)));
+}
+
 export function zoomAt(view,scale,dx,dy){
   const delta=1/scale-1/view.scale;
   view.z+=dx*delta;
@@ -3076,7 +3089,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     picker.render(floors);
   }
   const interior=()=>preview??indoorBounds(camera,lastSurvey);
-  const localPlan=(building,w,h)=>floorInView(building,viewport,w,h);
+  function localPlan(building,w,h){
+    if(selected<0 && (!building || floors?.current===-1))
+      return palaceZoom(viewport,w,h,!!raster?.local);
+    return floorInView(building,viewport,w,h,!!raster?.local);
+  }
   function selectFloor(i,restoring=false) {
     cancelTap();
     const fromCard=selected>=0;
@@ -3522,7 +3539,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(!mapOnly) {
       const room=building?.garden?glassRoom(camera.x,camera.z).name:camera.service?serviceRoom(camera):camera.inPalace?palaceRoom(camera.x,camera.z,camera.palaceRise):camera.inSee?seeRoom(camera):'';
       $('#map-note').textContent=viewport.plate?t('Plate XXIX · Cart road')+' B–B′':
-        localFloor && building.preview?t('Select the target to return to your floor.'):
+        localFloor && building.preview && floors?.current!==-1?t('Select the target to return to your floor.'):
         localFloor?(room?placeName(room)+' · ':'')+t('Zoom out to see more of the estate.'):
         viewport.preset==='rail'?t('Drohobycz – Stryj – Lwów')+' · 1885 · 100.4 km':t('Select a place to preview it.');
     }
@@ -3659,12 +3676,14 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const {w,h,pad}=raster;
     viewport.x=Math.max(topRail,Math.min(bottomRail,viewport.x));
     viewport.z=Math.max(rightRail,Math.min(west,viewport.z));
+    if(localPlan(interior(),w,h)!==raster.local)return paint(true);
     // The sheet and its hit boxes move together. Resolve new detail bands
     // on release or when the padded image runs out, even during double zoom.
     const shift=gestureTransform(raster,viewport,w,h,pad,animation===null?1.38:2.01);
     if(!shift) return paint(true);
     const {x,y,k}=shift;
     moving=true;
+    if(fading)fading.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')';
     sheet.style.transform=labels.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')';
     clearTimeout(settle);
     if(raster.elevation){
@@ -3673,12 +3692,39 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     }
     if(!pointers.size && animation===null) settle=setTimeout(paint,125);
   }
+  // Composite just one short-lived, CSS-resolution copy. Both drawings
+  // follow the same world point even if the pinch continues through the fade.
+  let fading;
+  function blendPlan(local,w,h,pad){
+    fading?.remove();
+    fading=null;
+    if(!raster || raster.local===local || raster.w!==w || raster.h!==h ||
+       reduced() || !sheet.animate || !sheet.width)return;
+    const k=viewport.scale/raster.scale;
+    if(k<.6 || k>2.01)return;
+    const layer=document.createElement('canvas');
+    layer.width=w+2*pad;
+    layer.height=h+2*pad;
+    layer.style.cssText=sheet.style.cssText;
+    layer.style.pointerEvents='none';
+    layer.setAttribute('aria-hidden','true');
+    const ctx=layer.getContext('2d');
+    if(!ctx)return;
+    ctx.drawImage(sheet,(viewport.z-raster.z)*viewport.scale+layer.width*(1-k)/2,
+      (raster.x-viewport.x)*viewport.scale+layer.height*(1-k)/2,layer.width*k,layer.height*k);
+    sheet.after(layer);
+    fading=layer;
+    const fade=layer.animate([{opacity:1},{opacity:0}],{duration:155,easing:'ease-out'});
+    fade.onfinish=fade.oncancel=()=>{
+      layer.remove();
+      if(fading===layer)fading=null;
+    };
+  }
   function paint(rebase=false) {
     if(rebase!==true) halt();
     resetMotion();
     if(!plan.open||!viewport||!surface.clientWidth) return;
-    const building=interior();
-    levels.hidden=!!building && localPlan(building,surface.clientWidth,surface.clientHeight);
+    let building=interior();
     const w=surface.clientWidth,h=surface.clientHeight;
     // Refit rectangular extents after rotation or changes to the directory height.
     const preset=viewport.preset;
@@ -3700,10 +3746,17 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     viewport.z=Math.max(rightRail,Math.min(west,viewport.z));
     viewport.scale=Math.max(minimum(),viewport.scale);
     const scale=viewport.scale;
-    directory(w,h,building);
     const local=localPlan(building,w,h);
-    picker.visible(selected<0?local:!!destinations[selected]?.inPalace);
-    const shown=preview && !local?indoorBounds(camera,lastSurvey):building;
+    if(local && !building){
+      browsePalace();
+      picker.render(floors,1);
+      const view={...palacePlanCamera,isFloorPreview:true};
+      building=preview={...indoorBounds(view,false),preview:view};
+    }
+    levels.hidden=local;
+    directory(w,h,building);
+    picker.visible(local);
+    if(!local)building=null;
     viewport.elevation=cache.elevation && !local;
     relief.hidden=local;
     reading.hidden=!viewport.elevation;
@@ -3724,7 +3777,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       sheet.style.inset=-pad+'px';
       sheet.style.width=sheet.style.height='calc(100% + '+2*pad+'px)';
     }
-    raster={w,h,pad,x:viewport.x,z:viewport.z,scale,elevation:viewport.elevation};
+    blendPlan(local,w,h,pad);
+    raster={w,h,pad,local,x:viewport.x,z:viewport.z,scale,elevation:viewport.elevation};
     if(rebase===true){
       // A wheel can stop exactly on a detail threshold.
       if(!pointers.size && animation===null)settle=setTimeout(paint,125);
@@ -3742,7 +3796,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
         if(i>=0) dots.push({x,y,box,i});
       } else dots.push({x,y,box,target});
     };
-    draw(sheet,camera,viewport,null,null,shown,caption,selected>=0?routePreview??{bearing:true}:null,rebase===true);
+    draw(sheet,camera,viewport,null,null,building,caption,selected>=0?routePreview??{bearing:true}:null,rebase===true);
     const ctx=sheet.getContext('2d');
     const bar=[1,2,5,10,20,50,100,200,500,1000,2000,5000].filter(m=>m*scale<Math.min(w*.31,105)).at(-1)||1;
     const scaleText=bar>=1000?bar/1000+' km':bar+' m';

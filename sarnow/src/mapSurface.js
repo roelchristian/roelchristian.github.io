@@ -49,10 +49,13 @@ function button(id){
 // A centred plan includes a margin of 12 m on each side. The enlarged
 // palace can exceed the usual 180 m threshold on either screen orientation.
 export const planMargin=12;
-export function floorInView(building,{x,z,scale},w,h){
+export function floorInView(building,{x,z,scale},w,h,active=false){
   if(!building)return false;
-  const limit=Math.max(180,Math.max(building.width,building.height)+2*planMargin);
-  return Math.min(w,h)<=limit*scale+.5 &&
+  // A fitted storey must remain legible in either orientation. Use the
+  // actual fit instead of applying the long facade to both screen axes.
+  const fit=Math.min(w/(building.width+2*planMargin),h/(building.height+2*planMargin));
+  const entry=Math.min(fit,Math.min(w,h)/180);
+  return scale*(active?1.12:1)>=entry &&
     Math.abs(building.x-x)<(h/scale+building.height)/2 &&
     Math.abs(building.z-z)<(w/scale+building.width)/2;
 }

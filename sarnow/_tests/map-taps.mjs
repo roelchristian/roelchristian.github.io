@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mapHit} from '../src/map.js';
+import {mapHit,palaceZoom} from '../src/map.js';
 
 test('the entire name selects its place even when another dot is closer',()=>{
   const place={x:40,y:80,i:0,box:[50,67,188,93]};
@@ -64,4 +64,17 @@ test('the whole surveyed room selects its own landing on the displayed floor',as
   assert.equal(destinations[roomAtTap(-47,-1,library.palaceRise)],library);
   assert.equal(destinations[roomAtTap(-47,-1,0)].label,'Family archive');
   assert.equal(roomAtTap(-47,60,0),undefined);
+});
+
+test('palace plans follow zoom around rooms and stay closed over the grounds',()=>{
+  for(const [w,h] of [[393,780],[780,393],[1240,900]]){
+    const view=span=>({x:0,z:-11,scale:Math.min(w,h)/span});
+    assert.equal(palaceZoom(view(220),w,h),false);
+    assert.equal(palaceZoom(view(160),w,h),true);
+    assert.equal(palaceZoom(view(180),w,h),false);
+    assert.equal(palaceZoom(view(180),w,h,true),true);
+    assert.equal(palaceZoom(view(201),w,h,true),false);
+    assert.equal(palaceZoom({...view(45),z:75},w,h,true),false);
+    for(const x of [-55,55])assert.ok(palaceZoom({...view(45),x,z:-13},w,h));
+  }
 });
