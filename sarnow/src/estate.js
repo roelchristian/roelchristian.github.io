@@ -50,7 +50,7 @@ import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
 import {courtGround,courtWell as courtSurvey,courtStairPath as roofSteps} from './courtPlan.js';
-import {court,gardenAxis,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
+import {courtScreenBlocked,court,gardenAxis,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {loggiaBlocked,loggiaFloor,loggiaView} from './erlenLoggia.js';
 import {haltBlocked} from './erlenGrove.js';
@@ -662,6 +662,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(courtScreenBlocked(x,z))return false;
   if(terraceBlocked(x,z,mounted)||bosquetBlocked(x,z,mounted))return false;
   if(esplanadeRail(x,z) || (mounted && (esplanadeFloor(x,z)!==undefined || Math.abs(x)<6.45 && z>=westTop && z<westFoot)))return false;
   if(Math.abs(x)>47 && Math.abs(x)<150 && z>1 && z<87) {

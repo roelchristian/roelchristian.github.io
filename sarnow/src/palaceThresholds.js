@@ -41,6 +41,9 @@ export const portals=[...outerDoors,[pavilionEast,serviceAxis,'E',1.8],
 // The entrance sweep is measured to the centre of the wheel tracks.
 export const courtOval={z:-71,rx:38,rz:19,width:5.8};
 export const courtGateZ=-99.5;
+// Share the planting survey with both map scales. Leave the last 48 m open.
+export const courtYewCentres=[23,32,41], courtLimeRows=[12,20];
+export const courtLimeDistances=Array.from({length:11},(_,i)=>48+8*i);
 export const courtFountains=[-19,19];
 // The gallery doors still require hinged leaves and linings, but no
 // longer cross the indoor/outdoor boundary.
@@ -76,4 +79,18 @@ export function palaceOnFoot(x,z) {
        Math.abs(a*site.dz-b*site.dx)<(site.court?3.18:site.width/2+.7)) return true;
   }
   return false;
+}
+
+// Permanent obstacles on the east front, also present before the first mesh
+// is built. Keep the evergreen panels out of the seasonal tub/trunk index.
+export function courtScreenBlocked(x,z) {
+  const d=z-courtGateZ;
+  if(d< -2.36 || d>4.42) return false;
+  const u=Math.abs(x);
+  if(d< -.69) for(const centre of courtYewCentres)
+    if(Math.abs(u-centre)<2.25) return true;
+  if(Math.abs(d)<1.08 && Math.abs(u-5.15)<1.08) return true;
+  const wicket=Math.abs(u-16);
+  if(Math.abs(d)<.59 && Math.abs(wicket-1.7)<.59) return true;
+  return d>-.3 && (Math.abs(u-4.15)<.3 || (d<1.62 && Math.abs(wicket-1.34)<.3));
 }

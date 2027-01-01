@@ -49,7 +49,7 @@ import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './ma
 import {palaceLevel} from './palaceAccess.js';
 import {t} from './i18n.js';
 import {placeText} from './placeText.js';
-import {court,courtFoot,stepFoot,courtOval,courtFountains,courtGoing,westTop,westFoot} from './palaceThresholds.js';
+import {court,courtFoot,stepFoot,courtOval,courtGateZ,courtYewCentres,courtLimeRows,courtLimeDistances,courtFountains,courtGoing,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
 import {BELWEDER,bridgePoint,southernPromenade,woodlandWalk,hillPathKind} from './hillPlan.js';
 import {veteranTrees} from './parkSpecimens.js';
@@ -1884,6 +1884,8 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   }
   if(!building && street && scale>.12 && Math.abs(centre.x-82)*scale<h/2+150*scale && Math.abs(centre.z+300)*scale<w/2+110*scale)
     line(ponyTurf,hedge,.6,colours()===palettes.dark?'#80a46b38':'#99b36352');
+  // Put the gravel below the road ink so the wicket bends and oval stay visible.
+  if(street && here(0,courtOval.z,46)) rect(-44,courtGateZ,88,court.z+2.5-courtGateZ,gravel,stone);
   if(!building && street) drawParkLimits(ctx,centre,scale,full,here);
   drawRoads(ctx,centre,scale,!full,w,h);
   if(close && here(...pondPost,4)){
@@ -2084,16 +2086,23 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     rect(gateX-.58,gateZ+side*6.8-1.2,1.16,2.4,stone,ink);
     rect(gateX-pierWidth/2,z-pierWidth/2,pierWidth,pierWidth,stone,ink);
   }
-  if(street) rect(-44,-99.5,88,99.5+court.z+2.5,gravel,stone);
   if(houses) for(const x of courtFountains){
     ellipse(x,courtOval.z,6.5,6.5,stone,ink);
     ellipse(x,courtOval.z,5.75,5.75,water,lakeInk);
     if(detail)ellipse(x,courtOval.z,1.55,1.1,stone,ink);
   }
-  if(walking)for(const sign of [-1,1]){
-    for(const x of [5.15,14.3,17.7,44])rect(sign*x-.71,-100.21,1.42,1.42,stone,ink);
-    for(const x of [12,20])for(let z=-115.5;z>=-227.5;z-=8)
-      ellipse(sign*x,z,3.55,3.55,wood,hedge,.45);
+  if(walking && here(0,courtGateZ-38,96))for(const sign of [-1,1]){
+    const pier=(x,w)=>rect(sign*x-w/2,courtGateZ-w/2,w,w,stone,ink);
+    pier(5.15,1.62);
+    pier(44,1.42);
+    for(const x of [14.3,17.7]) pier(x,.65);
+    if(close) {
+      for(const [x,d] of [[4.15,4.12],[14.66,1.32],[17.34,1.32]])
+        line([[sign*x,courtGateZ],[sign*x,courtGateZ+d]],fence,1);
+    }
+    for(const x of courtYewCentres) rect(sign*x-2,courtGateZ-2.1,4,1.15,hedge,hedge);
+    for(const x of courtLimeRows)for(const distance of courtLimeDistances)
+      ellipse(sign*x,courtGateZ-distance,3.55,3.55,wood,hedge,.45);
     if(detail)for(const [z,d] of [[-86,19],[-62,15.5]])rect(sign*46-1,z,2,d,rose,hedge);
     for(const z of [-50,-55,-60,-65,-70,-75,-85])
       ellipse(sign*49,z,3,3,wood,hedge,.5);

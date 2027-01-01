@@ -1,3 +1,4 @@
+import {courtWalks} from './grounds.js';
 import {gardenSurface} from './gardenYear.js';
 import {roots,shoot,sward} from './botany.js';
 import {courtGrade,courtOval,courtGateZ,court} from './palaceThresholds.js';
@@ -48,6 +49,31 @@ function carriageSweep(rand) {
   for(const x of [-3,0]) {
     const edge=(u,v,y)=>[u,terrain(u,v)+y,v];
     quad(edge(x,courtGateZ,.022),edge(x+3,courtGateZ,.022),edge(x+3,courtGateZ-1,-.01),edge(x,courtGateZ-1,-.01),gravel);
+  }
+}
+
+// The gravel mesh covers the terrain path mask. Dress the swept walks
+// with finer gravel here, blending the edges into the court. Only the
+// stretch between the wicket and the side cross-walk needs a new surface.
+function wicketWalk(path) {
+  surface(35);
+  let previous;
+  for(let i=1;i<path.length-1;i++) {
+    const [x,z]=path[i],[a,b]=path[i-1],[u,v]=path[i+1];
+    const incoming=Math.hypot(x-a,z-b),outgoing=Math.hypot(u-x,v-z);
+    const dx=(x-a)/incoming+(u-x)/outgoing,dz=(z-b)/incoming+(v-z)/outgoing;
+    const scale=1/Math.hypot(dx,dz);
+    const row=[-.9,-.68,.68,.9].map(d=>[x+dz*d*scale,courtGrade+.044,z-dx*d*scale]);
+    if(previous) {
+      const fine=0xead8b9;
+      for(let k=0;k<3;k++) {
+        const left=k===0?gravel:fine,right=k===2?gravel:fine;
+        tri(previous[k],row[k],row[k+1],left,left,right);
+        tri(previous[k],row[k+1],previous[k+1],left,right,right);
+      }
+    }
+    previous=row;
+    if(i>1 && a===x && x===u)break; // straight again at the cross-walk
   }
 }
 
@@ -296,6 +322,7 @@ function growLime(rand,x,y,z,h,open) {
 export function buildPalaceLandscape() {
   const rand=randomStream(1879);
   carriageSweep(rand);
+  for(const path of courtWalks) wicketWalk(path);
   buildRiverFountains();
   for(const side of [-1,1]) {
     runnels(side,rand);

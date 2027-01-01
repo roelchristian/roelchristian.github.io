@@ -5,7 +5,7 @@ import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {estateTree,plume} from './estateTrees.js';
 import {limeDrive} from './parkroads.js';
-import {courtGateZ} from './palaceThresholds.js';
+import {courtGateZ,courtYewCentres,courtLimeRows,courtLimeDistances} from './palaceThresholds.js';
 import {roads} from './grounds.js';
 import {gateX} from './parkGate.js';
 import {terrain,trees} from './estate.js';
@@ -217,14 +217,72 @@ function verge(point,run,occupied) {
   surface(0);
 }
 
+// Six low yew panels leave clear intervals along the grille. Follow
+// the sloping lawn with a battered face and a narrow bevel at the cut.
+function courtYew(x) {
+  const z=courtGateZ-1.525;
+  surface(34);
+  const profile=u=>[[-.575,-.11],[-.51,.48],[-.43,.56],[.43,.56],[.51,.48],[.575,-.11]]
+    .map(([v,h])=>[x+u,terrain(x+u,z+v)+h,z+v]);
+  let a=profile(-2);
+  const end=p=>{
+    quad(p[0],p[1],p[4],p[5],0x314225);
+    quad(p[1],p[2],p[3],p[4],0x42542b);
+  };
+  end(a.slice().reverse());
+  for(let i=1;i<=4;i++) {
+    const b=profile(i-2);
+    for(let j=0;j<5;j++)
+      quad(a[j],a[j+1],b[j+1],b[j],j===2?0x475d31:j===1||j===3?0x40552a:0x304225);
+    a=b;
+  }
+  end(a);
+  surface(0);
+}
+
+// Reuse the early woodland flower calendar in both renderers. Snowdrops
+// nod from a bent stem, while the occasional crocus opens upwards.
+function bulbs(x,y,z,rand) {
+  surface(246);
+  const drop=rand()<.78,h=drop?.19+.05*rand():.115;
+  const tip=[x+.038,y+h,z],head=[x+.078,y+h-.025,z];
+  tri([x-.012,y-.05,z-.01],[x+.012,y-.05,z+.01],tip,0x597344);
+  if(drop) tri(tip,[x+.03,y+h-.022,z],head,0x678454);
+  const [u,b,v]=drop?head:tip;
+  for(let i=0;i<3;i++) {
+    const a=TAU*i/3,r=drop?.034:.049,t=b+(drop?-.063:.06);
+    tri([u,b,v],[u+r*cos(a),t,v+r*sin(a)],
+      [u+r*cos(a+1.85),t,v+r*sin(a+1.85)],drop?0xf4f4df:0xbda7cf);
+  }
+}
+
+// Leave the drive and the final 48 m closely shorn. Only the outer
+// stools carry longer grass. Keep the walking surface clear on both sides.
+function limeGrass(side,z,i) {
+  const rand=randomStream(23441+111*i+side);
+  for(const outer of [false,true]) for(let j=0;j<(outer?8:4);j++) {
+    const x=side*(outer?courtLimeRows[1]-1.55+rand()*1.05:courtLimeRows[0]-2.4+rand()*1.7);
+    const v=z+(rand()-.5)*5.8,y=terrain(x,v),h=outer?.16+rand()*.15:.055+rand()*.035;
+    sward(x,y,v,h);
+    grassWind(3,y);
+    for(let k=0;k<3;k++) {
+      const a=TAU*rand(),u=cos(a),w=sin(a);
+      tri([x-.044*u,y-.07,v-.044*w],[x+.044*u,y-.07,v+.044*w],
+        [x-.1*w,y+h*(.63+.37*rand()),v+.1*u],outer?0x7a883e:0x70813e);
+    }
+    if(outer && i%3!==0 && j%3===0) bulbs(x,y,v,rand);
+  }
+  surface(0);
+}
+
 // Each double row encloses a 1.8 m walk. The last 48 m are open to
 // the grille. A separate seed at each stool preserves the outer park.
 function frameCourt() {
-  for(const side of [-1,1]) for(const offset of [12,20]) for(let i=4;i<15;i++) {
-    const x=side*offset,z=courtGateZ-16-8*i,y=terrain(x,z);
+  for(const side of [-1,1]) for(const offset of courtLimeRows) for(const distance of courtLimeDistances) {
+    const x=side*offset,z=courtGateZ-distance,y=terrain(x,z),i=(distance-16)/8;
     const rand=randomStream(187504+1171*x+7919*i),h=16.8+2.6*rand();
     const fork=treeWind('lime',y,h,()=>growAvenueTree(x,y,z,h,rand,false,true));
-    if(offset===12 && i===14)perch('driveBend',side,...fork,h,h*.266,-side,0);
+    if(offset===courtLimeRows[0] && distance===courtLimeDistances.at(-1))perch('driveBend',side,...fork,h,h*.266,-side,0);
   }
 }
 
@@ -300,5 +358,9 @@ export function buildAvenue(occupied) {
     }
   }
   frameCourt();
+  for(const side of [-1,1]) {
+    for(const u of courtYewCentres) courtYew(side*u);
+    for(const distance of courtLimeDistances) limeGrass(side,courtGateZ-distance,distance);
+  }
   roofGlimpse(occupied);
 }

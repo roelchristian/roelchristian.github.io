@@ -257,12 +257,23 @@ import {houseLots,houseFences,housePaths} from './houses.js';
 import {civicLots,civicFences,civicPaths} from './civic.js';
 export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...growthLots,...worksLots,...outLots,...landLots,keeper,skiff];
 export const fences=[...rails,...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
-// Paths are narrower than the carriage threshold and join the old
-// grotto and lakeside walking circuits at their surveyed forks.
-for(const side of [-1,1]) {
-  walk(1.8,[[16*side,head[1]],[16*side,gate[1]],[16*side,gate[1]+3],[41*side,-96.5],
-    [43*side,-87],[43*side,wicketZ],[43*side,-46],[31*side,-46],[31*side,-42],[31*side,-30]]);
-}
+// Scheme B. Both walks pass straight through the wickets. The 4 m and
+// 6 m quadrants lead onto the side walk without crossing the coach sweep.
+// Keep the cross-walk and inner-court junctions at their surveyed stations.
+export const courtWalks=[-1,1].map(side=>{
+  const at=(x,d)=>[side*x,courtGateZ+d];
+  const path=[[16*side,head[1]],at(16,0)];
+  for(let i=0;i<=6;i++){
+    const a=i*Math.PI/12;
+    path.push(at(20-4*Math.cos(a),1+4*Math.sin(a)));
+  }
+  for(let i=0;i<=6;i++){
+    const a=i*Math.PI/12;
+    path.push(at(37+6*Math.sin(a),11-6*Math.cos(a)));
+  }
+  return walk(1.8,[...path,[43*side,wicketZ],[43*side,-46],
+    [31*side,-46],[31*side,-42],[31*side,-30]]);
+});
 
 export const lowerCrossWalk=walk(2.35,[[58,202],[58,208],southFork],true);
 for(const line of [lowerCrossWalk,limeWalk,beechWalk,gardenLink]){

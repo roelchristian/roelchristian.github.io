@@ -1,7 +1,7 @@
 import {openShell,yardShell} from './serviceLeaves.js';
 import {casement as casementTrim,thresholdTrim,villageRoof} from './exteriorDetail.js';
 import {elevation,casement,doorHood,roofTrim,gardenRoof,stack} from './estateJoinery.js';
-import {palaceFloor} from './palaceThresholds.js';
+import {palaceFloor,courtGateZ} from './palaceThresholds.js';
 import {hearth} from './hearths.js';
 import {kitchen,lower,upper,flight} from './servicePlan.js';
 import {roomAt,lantern} from './illumination.js';
@@ -343,21 +343,94 @@ function shell([kind,x,z,w,d,h]) {
 
 // The inner court is an open screen. The two high piers carry stone
 // urns, while the stocks at the rose wickets finish in smaller balls.
-export function finial(x,y,z,urn) {
+export function finial(x,y,z,urn,scale=1) {
   const profile=urn?[[.34,0],[.34,.08],[.22,.13],[.18,.25],[.26,.32],
     [.39,.39],[.51,.53],[.535,.68],[.495,.71],[.407,.9],[.355,.99],
     [.46,1.03],[.47,1.1],[.34,1.15],[.225,1.25],[.084,1.29],[.097,1.38],[.024,1.46]]:
     [[.18,0],[.18,.05],[.105,.09],[.142,.14],[.19,.24],[.168,.34],[.092,.41],[.012,.43]];
   for(let i=1;i<profile.length;i++) {
     const [r,h]=profile[i-1],[rt,top]=profile[i];
-    ring(x,y+h,z,r,top-h,rt,i===3||i===11?0xb6a589:0xdccaab,urn?16:10);
+    ring(x,y+h*scale,z,r*scale,(top-h)*scale,rt*scale,i===3||i===11?0xb6a589:0xdccaab,urn?16:10);
   }
 }
+// Narrow crossed faces keep the bars visible from the side walks without
+// building a solid shaft and three turned castings for every picket.
+const wrought=0x263832, gilt=0xc3a055;
+function grille(p,width,sill,top,leaf=false) {
+  const spans=8;
+  surface(0);
+  for(let i=0;i<spans;i++) {
+    const a=width*(i/spans-.5),b=width*((i+1)/spans-.5);
+    for(const [h,k] of [[sill+.1,sill+.1],[top(a)-.34,top(b)-.34],[top(a)-.17,top(b)-.17]]) {
+      quad(p(a,h,0),p(b,k,0),p(b,k+.047,0),p(a,h+.047,0),wrought);
+      quad(p(a,h+.034,-.035),p(b,k+.034,-.035),p(b,k+.034,.035),p(a,h+.034,.035),iron);
+    }
+  }
+  const n=Math.ceil(width/(leaf?.16:.203));
+  for(let i=1;i<n;i++) {
+    const u=width*(i/n-.5),h=top(u)-.121;
+    if(!leaf && width/2-Math.abs(u)<.28) continue;
+    const a=i%5===0?.024:.016;
+    quad(p(u-a,sill,0),p(u+a,sill,0),p(u+a,h,0),p(u-a,h,0),wrought);
+    quad(p(u,sill,-a),p(u,sill,a),p(u,h,a),p(u,h,-a),iron);
+    const colour=i%5===0?gilt:iron;
+    for(const [x,z] of [[.058,0],[0,.045]])
+      quad(p(u,h-.05,0),p(u+x,h,z),p(u,h+.121,0),p(u-x,h,-z),colour);
+  }
+}
+
+// Fixed open for arrivals. Each half of the S is laid out in the closed
+// position, then folded into the court with its leaf.
+function openLeaf(x,y,span,side,main) {
+  const {p,block}=frame(x,y,courtGateZ+span/2,Math.PI/2);
+  const top=u=>(main?2.55:1.96)+(main?.94:.24)*(.5+.5*Math.sin(Math.PI*u/span));
+  grille(p,span,.137,top,true);
+  for(const u of [-span/2,span/2]) block(u,.106,0,.082,top(u)-.11,.092,wrought);
+  block(0,.128,0,span,.066,.082,wrought);
+  for(const h of [.4,1.72]) block(-span/2,h,-side*(main?.21:.067),.092,.09,main?.46:.17,iron);
+  if(!main) return;
+  const stroke=(a,b,w,c)=>{
+    const [u,v]=a,[U,V]=b, r=w/Math.hypot(U-u,V-v),du=(V-v)*r,dv=(u-U)*r;
+    for(const d of [-.061,.061])
+      quad(p(u-du,v-dv,d),p(U-du,V-dv,d),p(U+du,V+dv,d),p(u+du,v+dv,d),c);
+  };
+  const curve=(count,at,w,c)=>{
+    let prev=at(0);
+    for(let i=1;i<=count;i++) {
+      const next=at(i/count);
+      stroke(prev,next,w,c);
+      prev=next;
+    }
+  };
+  const end=span/2;
+  curve(24,t=>[end-.73*Math.sin(Math.PI*t),1.74+.91*Math.cos(Math.PI*t)],.032,iron);
+  curve(16,t=>[end-.44*Math.sin(t*2.67),1.74-side*.59*(1-Math.cos(t*Math.PI))*.5],.043,gilt);
+  for(let i=0;i<6;i++) curve(12,t=>[end-.94-i*.543+.225*Math.sin(t*2*Math.PI),
+    .61+.337*Math.cos(t*2*Math.PI)],.019,iron);
+}
+
+function wicketLamp(x,y,z) {
+  surface(0);
+  ring(x,y,z,.143,.168,.065,wrought,6);
+  ring(x,y+.168,z,.065,.093,.218,wrought,6);
+  surface(0,lantern([x,y+.468,z],.24));
+  ring(x,y+.261,z,.171,.4,.226,0xe7d8ac,6);
+  surface(0);
+  for(let i=0;i<6;i++) {
+    const a=i*Math.PI/3;
+    box(x+.194*Math.cos(a),y+.261,z+.194*Math.sin(a),.037,.4,.037,wrought);
+  }
+  ring(x,y+.661,z,.283,.164,.061,wrought,6);
+  ring(x,y+.825,z,.07,.099,.008,gilt,6);
+}
+
 function courtPiers() {
   surface(16);
   for(const side of [-1,1]) {
-    const x=side*5.15,y=terrain(x,-99.5);
-    const {block}=frame(x,y,-99.5);
+    const x=side*5.15,y=terrain(x,courtGateZ);
+    surface(16);
+    const {block:course}=frame(x,y,courtGateZ);
+    const block=(u,h,v,w,H,d,c)=>course(u*.905,h*.882,v*.905,w*.905,H*.882,d*.905,c);
     block(0,-.2,0,1.36,4.06,1.36,0xab987e);
     for(const [base,h,w] of [[-.22,.35,1.79],[.13,.29,1.64],[.42,.093,1.73],
       [.513,.081,1.56],[3.18,.087,1.57],[3.267,.24,1.47],[3.507,.085,1.58],
@@ -371,8 +444,12 @@ function courtPiers() {
       for(const a of [-1,1]) block(a*.49,.982,s*.784,.062,1.877,.089,0xeee0c6);
       for(const h of [.96,2.824]) block(0,h,s*.79,1.07,.069,.101,0xecdbbd);
     }
-    finial(x,y+4.014,-99.5,true);
-    trees.push([x,-99.5,1.24]);
+    finial(x,y+4.014*.882,courtGateZ,true,.83);
+    openLeaf(side*4.15,y,4.12,side,true);
+    for(const edge of [-1,1]) {
+      const hinge=side*(16+edge*1.34);
+      openLeaf(hinge,terrain(hinge,courtGateZ),1.32,side*edge,false);
+    }
   }
   surface(0);
 }
@@ -397,15 +474,12 @@ function enclosures() {
       if(screen) {
         block(0,.36,0,width,.093,.435,0xdaccaf);
         surface(0);
-        for(const k of [.52,h-.27,h-.104]) block(0,k,0,width,.05,.066,0x303a36);
-        const n=Math.ceil(width/.204);
-        for(let i=2;i<=n-2;i++) {
-          const u=width*(i/n-.5);
-          block(u,.44,0,.033,h-.432,.033,0x263833);
-          ring(...p(u,h-.063,0),.047,.039,.038,iron,4);
-          ring(...p(u,h-.024,0),.042,.066,.065,iron,4);
-          ring(...p(u,h+.042,0),.065,.139,.004,0x384844,4);
-        }
+        const inner=Math.abs(a)<6 && b===courtGateZ;
+        grille(p,width,.44,u=>{
+          if(!inner) return 1.75;
+          const t=Math.max(0,Math.min(1,(Math.abs(p(u,0,0)[0])-5.8)/8.2));
+          return 1.75+.48*(1-t*t*(3-2*t));
+        });
       }else if(rail) {
         for(const y of [.42,h-.17]) block(0,y,0,width,.075,.09,iron);
         for(let i=-width/2+.25;i<width/2-.2;i+=.265) {
@@ -424,6 +498,15 @@ function enclosures() {
       const [x,z]=point(j), y=Math.max(levels[j-1]??-Infinity,levels[j]??-Infinity);
       const {block}=frame(x,y,z,angle);
       if(screen && Math.abs(x)<5.2) continue;
+      if(screen && z===courtGateZ && Math.abs(Math.abs(x)-16)<1.71) {
+        surface(16);
+        block(0,-.35,0,.65,.75,.65,plinth);
+        block(0,.4,0,.51,1.72,.51,0xdacaad);
+        block(0,2.12,0,.563,.08,.563,0xbba88c);
+        block(0,2.2,0,.668,.15,.668,0xe3d3b6);
+        wicketLamp(x,y+2.35,z);
+        continue;
+      }
       surface(screen?16:kitchenWall?30:0);
       block(0,-.81,0,.55,h+.95,.55,rail?cream:kitchenWall?0xdfd2b6:0xa06647);
       if(screen) {

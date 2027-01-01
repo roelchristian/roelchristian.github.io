@@ -23,19 +23,20 @@ import {farmExit} from './farmPlan.js';
 import {lowerRoad,southRoad,pondDrive,pondLink} from './valleyPlan.js';
 import {regionalRoad} from './regionPlan.js';
 
-// A coach boards at the portico. Leave the horse circuit at the outer
-// tangent and ease the coach into the 8.5 m opening between the piers.
+// Leave the oval on a circular tangent and finish dead straight between
+// the open gate leaves. The shared arc (R 8.23 m) meets the avenue axis
+// 1.68 m before the sill. The next station is the gate itself on every trip.
 const {rx,rz,z:cz}=courtOval;
-const sweep=Array.from({length:41},(_,i)=>{
+const sweep=Array.from({length:46},(_,i)=>{
   const a=i*Math.PI/48;
   return [rx*Math.sin(a),cz+rz*Math.cos(a)];
 });
 const [sx,sz]=sweep.at(-1);
-const [,gz]=cartRoad[0];
-for(let i=1;i<16;i++){
-  const t=i/16,r=1-t;
-  sweep.push([sx*r**3+3*(sx-rx*Math.sqrt(3)/6)*r*r*t,
-    sz*r**3+3*(sz-rz/6)*r*r*t+3*(gz+10)*r*t*t+gz*t**3]);
+const slope=Math.atan2(rz*rz*sx,rx*rx*(cz-sz));
+const radius=sx/(1-Math.sin(slope)),centreZ=sz-radius*Math.cos(slope);
+for(let i=1;i<=14;i++){
+  const a=(Math.PI/2-slope)*(1-i/14);
+  sweep.push([radius*(1-Math.cos(a)),centreZ+radius*Math.sin(a)]);
 }
 const drive=[...roadRoutes[1].points.slice(0,-1),...sweep.slice().reverse()];
 
@@ -172,7 +173,7 @@ function gardenSpan(kind){
     const road=[...sweep,...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
       ...southDrive.slice(0,-1),...inlandArc.slice(junction(inlandArc,join),inlandArc.indexOf(northTerraceHalt)+1)];
     gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt,southTerraceHalt,lakeHalt,northTerraceHalt,lawnHalt],
-      [cartRoad[0],southDrive[0],road[junction(road,join)]]);
+      [southDrive[0],road[junction(road,join)]]);
   }
   const index=['south-garden','south-chapel','south-terrace','lake-halt','north-terrace','lawn-halt'].indexOf(kind)+1;
   return [gardenBase,gardenTrip.halts.find(h=>h.index===index).s];
