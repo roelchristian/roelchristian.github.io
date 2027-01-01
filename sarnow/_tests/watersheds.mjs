@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import {terrain,ground,canStand} from '../src/estate.js';
 import {burns,burnBridges,reedBridge,deckLevel,flowing} from '../src/foothillWater.js';
 import {channels} from '../src/waterways.js';
-import {millRace} from '../src/mill.js';
-import {raceLevel} from '../src/millPlan.js';
+import {millProfile,wasteProfile} from '../src/mill.js';
 import {districtRivers} from '../src/districtPlan.js';
 import {streamLevel} from '../src/districtLand.js';
 import {regionStream,riverLevel,riverX} from '../src/regionPlan.js';
@@ -33,7 +32,8 @@ function check(line,step,level,project){
 }
 for(const [line] of burns)check(line,.5);
 for(const [line] of channels)check(line,2);
-check(millRace.map(([x,z])=>[x,z,raceLevel(x)]),.5);
+check(millProfile,.5);
+check(wasteProfile,.5);
 for(const [i,[line]] of districtRivers.entries()){
   const level=(x,z)=>streamLevel(i,x,z);
   check(line.map(([x,z])=>[x,z,level(x,z)]),2,level);

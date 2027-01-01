@@ -25,7 +25,7 @@ export const gardenTransfers={
   'glasshouse-halt':'Glasshouse halt','north-garden':'North garden halt','south-garden':'South garden halt','south-chapel':'South lawn halt','lake-halt':'Lake walk halt',
   'stable-halt':'Stable yard','household-halt':'Household court','lawn-halt':'South lawn',
   'east-halt':'Eastern park','farm-halt':'Home farm','office-halt':'Estate administration',
-  'workers-halt':'Farm labourers’ houses'
+  'workers-halt':'Farm labourers’ houses','mill-halt':'Lower mill'
 };
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
@@ -46,6 +46,7 @@ export function gardenTransfer(target){
     case 'Tree nursery trials': case 'Gardener’s house': case 'Stokehouse': case 'Coal store': return 'glasshouse-halt';
     case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': case 'Marian grotto': return 'lake-halt';
     case 'Fruit walk': case 'Pony meadow': case 'Eastern park': case 'Counting room': return 'east-halt';
+    case 'Lower mill': case 'Mill yard': case 'Linseed press': return 'mill-halt';
     case 'Stable yard': case 'Paddock': return 'stable-halt';
     case 'Household court': case 'Servants’ annexe': return 'household-halt';
     case 'Family orchard': case 'South lawn': return 'lawn-halt';

@@ -63,7 +63,7 @@ import {brookGaps} from './parkPlanting.js';
 import {inside} from './groundcover.js';
 import {allParkSeats as parkSeats,benchBays} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
-import {northTerraceHalt,southTerraceHalt,lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,stableHalt} from './parkroads.js';
+import {northTerraceHalt,southTerraceHalt,lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,millCourt,timberApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,stableHalt} from './parkroads.js';
 import {parkSurface,parkVehicle} from './parkSurface.js';
 import {retreatSites} from './hillRetreats.js';
 import {ascentSites,hillViews,hillRoads,summitTurn,flights as hillFlights} from './hillWalk.js';
@@ -325,6 +325,7 @@ export function areaTitle({x,z},span,index) {
     return x> -99 && z> -566?'Estate administration':'Home farm';
   }
   if(Math.abs(x)>1100 || x>530 || z>850 || z< -520) return 'Upper valley';
+  if(x> -527 && x< -425 && z>34 && z<224)return 'Lower mill';
   if(x< -510 && z<130) return 'Village';
   if(span>900 && z<285) return 'Sarnów park';
   if(x< -365 && z>95 && z<330) return 'Lower mill';
@@ -556,7 +557,7 @@ function makeRoadPaths() {
   assign(parkRoads,secondary);
   assign(hillRoads,i=>i===0?street:secondary);
   for(const p of [outerCart,farmBend,farmExit]) classes.set(p,country);
-  for(const p of [millRoad,timberApproach,seeBranch,stableApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,...pleasureRoads])
+  for(const p of [millRoad,millCourt,timberApproach,seeBranch,stableApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,...pleasureRoads])
     classes.set(p,street);
   for(const p of [walk,gardenLink,southernPromenade,woodlandWalk,...throughWalks]) classes.set(p,secondary);
   for(const p of passingBays) classes.set(p,drive);
@@ -2067,6 +2068,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     for(const [x,z,kind] of fruitRows) ellipse(x,z,kind==='pear'?1.25:1.8,1.55,hedge,ink,.4);
   if(yardsVisible) line(paddock,hedge,Math.max(.85,.25*scale));
   if(close) for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
+  if(close && here(-466,106,30))rect(-486,90,38,31,gravel);
   if(street) for(const lots of [millBuildings,farmBuildings,lodges])for(const [x,z,a,b] of lots) {
     if(!here(x,z,a+b) || (!houses && Math.max(a,b)<=16))continue;
     // At walking scale distinguish loading platforms and equipment from roofs.

@@ -1,6 +1,6 @@
 import {openShell} from './serviceLeaves.js';
 import {box,ring,quad,tri,tint,randomStream,surface,TAU} from './mesh.js';
-import {mx,mz,width,length,base,rise,bay,flights,cells,gearZ,spindle,runs,wheel} from './millPlan.js';
+import {mx,mz,width,length,base,rise,bay,flights,cells,gearZ,spindle,runs,wheel,countershaft} from './millPlan.js';
 
 const oak=0x92603c,elm=0xb28653,dark=0x553522,walnut=0x70432a,iron=0x373934,brass=0xc19454,
   lime=0xe4d6b6,stone=0xaea18b,pine=0xceaa79,linen=0xd3bd95,green=0x48594c,black=0x282520;
@@ -39,8 +39,11 @@ function cog(cx,y,cz,vertical,teeth,radius,thick,phase=0) {
   }
   surface(0);
 }
-export function axlePose(t) {
-  const [x,y]=wheel,a=-.31*t,c=Math.cos(a),s=Math.sin(a);
+// The outside wheel is animated independently of the room. Equal pulleys
+// preserve both sense and angular velocity on the raised countershaft.
+export const axlePose=t=>shaftPose(t,wheel[1]);
+function shaftPose(t,y) {
+  const x=wheel[0],a=-.31*t,c=Math.cos(a),s=Math.sin(a);
   return [c,s,0,0,-s,c,0,0,0,0,1,0,x-c*x+s*y,y-s*x-c*y,0,1];
 }
 function spin(u,speed) {
@@ -51,9 +54,9 @@ function spin(u,speed) {
   };
 }
 export const rotors=[
-  {pose:axlePose,build(){
-    cog(spindle,wheel[1],gearZ+.39,true,24,.78,.19);
-    const {p}=frame(spindle,wheel[1],gearZ);
+  {pose:t=>shaftPose(t,countershaft),build(){
+    cog(spindle,countershaft,gearZ+.39,true,24,.78,.19);
+    const {p}=frame(spindle,countershaft,gearZ);
     for(let i=0;i<16;i++) {
       const at=(j,z)=>p(.215*Math.cos(j*TAU/16),.215*Math.sin(j*TAU/16),z);
       quad(at(i,.385),at(i,3.71),at(i+1,3.71),at(i+1,.385),i%2?iron:black);

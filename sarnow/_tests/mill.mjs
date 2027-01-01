@@ -80,3 +80,28 @@ assert.equal(serviceDoor(c),doors[1]);
 for(const [i,list] of cells.entries()) for(const r of list)
   assert(!millStep({serviceRise:i*rise},mx+r.u,mz+r.v),r.kind);
 console.log('Mill doors, stairs, landings, floor plans, machinery and restoration passed.',count,'triangles');
+
+// The long forebay crossing admits people only. Neither the lower leat
+// nor the waste channel should admit a horse beside it.
+import {lakeSpan,carriagePoint} from '../src/carriage.js';
+import {gardenTransfer} from '../src/gardenPlaces.js';
+import {millCourt} from '../src/parkroads.js';
+import {ground} from '../src/estate.js';
+for(let z=124.5;z<138.5;z+=.25){
+  assert(canStand(-475.5,z));
+  assert(!canStand(-475.5,z,true));
+  assert.equal(ground(-475.5,z),.85);
+}
+for(const z of [130.43,137])assert(!canStand(-479,z,true));
+for(const [x,z] of millCourt)assert(canStand(x,z,true));
+const branch=gardenTransfer({label:'Lower mill'});
+assert.equal(branch,'mill-halt');
+const [start,end]=lakeSpan(branch);
+for(let s=start;s<=end;s+=.5){
+  const {x,z,heading}=carriagePoint(s,1);
+  if(x> -405)continue;
+  for(const d of [-1.1,0,1.1])
+    assert(canStand(x+d*Math.cos(heading),z+d*Math.sin(heading),true),'Mill coach blocked at '+[x,z]);
+}
+const halt=carriagePoint(end,1);
+assert(Math.hypot(halt.x-mx,halt.z-mz)<32);

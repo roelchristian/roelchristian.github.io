@@ -92,7 +92,7 @@ import {rise,nurseryGrade} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {burnAt,burnDeck,foothillBed,flowing} from './foothillWater.js';
-import {millBuildings,millRace,raceBed} from './mill.js';
+import {millBuildings,raceBlocked,raceBed} from './mill.js';
 import {roseSeats,roseAxis,roseCentre,roseLeft,roseRight,roseGate,roseEnd} from './roseWalk.js';
 import {guestHalt,wicketLeaves,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
 
@@ -255,6 +255,10 @@ function lakeBed(x,z,bank){
 }
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 setParkGrades(baseTerrain);
+const millBenches=[
+  [-496,41,11,5,-4.15],[-463,54,7,4,-2.35],[-501,60,6.5,4,-1.55],
+  [-512,71,2.75,7.4,-.46],[-496,81,10.7,5.25,.6]
+];
 export function terrain(x,z) {
   let h=roadSurface(x,z);
   // Cut the upper shoulder behind the bay. Keep the gravel outside
@@ -311,6 +315,19 @@ export function terrain(x,z) {
   if(x< -400){
     if(x> -456 && x< -440 && z>283 && z<299)
       h+=(.62-h)*(1-fall(3.6,7.8,Math.hypot(x+448,z-291)));
+    // The loading court is level with the cart bridge. Three lower
+    // benches seat the granary, workshops and barn above the village.
+    if(x> -529 && x< -424 && z>27 && z<231) {
+      const shoulder=fall(-529,-516,x)*(1-fall(-446,-424,x))*fall(27,37,z)*(1-fall(198,231,z));
+      const bench=.6-5.75*(1-clamp((z-33)/43,0,1));
+      let plain=bench;
+      for(const [u,v,w,d,level] of millBenches){
+        const edge=Math.max(Math.abs(x-u)-w,Math.abs(z-v)-d);
+        if(edge<6)plain+=(level-plain)*(1-fall(0,6,edge));
+      }
+      const bank=1-fall(5,15,channelAt(x,z)?.edge??Infinity);
+      h+=(plain-h)*shoulder*(1-bank);
+    }
     return raceBed(x,z,h);
   }
   if(x>502 && x<514 && z>589 && z<601)
@@ -565,6 +582,9 @@ function parkHeight(x,z) {
   }
   return height;
 }
+function footLeat(x,z) {
+  return Math.abs(x+475.5)<.88 && z>=124.4 && z<=138.5;
+}
 function raceDeck(x,z) {
   return x< -440.82 && x> -444.64 && Math.abs(z-232.58)<=4.85;
 }
@@ -615,6 +635,7 @@ export function ground(x,z) {
   if(Math.abs(x)<3.18 && z<=court.z && z>=court.z-stepFoot-courtGoing/2)
     return palaceFloor-courtRiser*clamp((court.z-z-courtLanding)/courtGoing+.5,0,2);
   if(onSteps(x,z)) return terrain(churchX,churchZ)+stepHeight(z);
+  if(footLeat(x,z)) return .85;
   if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
   if(Math.abs(x-house.x)<35 && Math.abs(z-house.z)<34) {
     const [u,v]=fromHill(x,z);
@@ -782,14 +803,10 @@ export function canStand(x,z,mounted=false) {
   const depth=wadeDepth(x,z);
   if(depth!==null && (!mounted || depth>wadeLimit)) return false;
   if(mounted && atSluice(x,z)) return false;
-  if(x< -420 && z>=192 && z<256) {
+  if(x< -420 && x> -529 && z>=124 && z<260) {
     if(raceDeck(x,z)) return true;
-    if(Math.hypot(x+468.61,z-202.98)<1.9 || Math.hypot(x+454.98,z-233.17)<.9) return false;
-    for(let i=1;i<millRace.length;i++) {
-      const [a,b]=millRace[i-1],[u,v]=millRace[i],dx=u-a,dz=v-b;
-      const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1);
-      if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
-    }
+    if(footLeat(x,z)) return !mounted;
+    if(Math.hypot(x+468.61,z-202.98)<1.9 || raceBlocked(x,z)) return false;
   }
   if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || (x> -633 && x< -450 && z> -164 && z< -8 && approachBlocked(x,z,mounted)) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
@@ -851,12 +868,12 @@ export const views=[
   {label:'South lawn',x:180,z:-71,yaw:-1.05,pitch:.02,aliases:'south lawn chapel south wing south garden'},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
   {label:'First weir',aliases:'dam grobla jaz spillway',x:-443.5,z:303,yaw:1.52,pitch:-.055},
-  {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
+  {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-470,z:105,yaw:-1.86,pitch:.19},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
   {label:'Home farm',x:-190,z:-590,yaw:1.29,pitch:.095},
   {label:'Main park gate',x:-495,z:-38.25,yaw:1.669,pitch:.084},
   {label:'Upper mill site',x:539.07,z:586.12,yaw:-2.404,pitch:-.09},
-  {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
+  {label:'Mill yard',x:-452,z:115,yaw:-1.23,pitch:.08},
   bridgeView,
   {label:'Well',x:-676.62,z:-114.11,yaw:-2.08,pitch:.12},
   churchView,

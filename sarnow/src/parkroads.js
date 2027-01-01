@@ -247,7 +247,13 @@ export const timberApproach=path(5.4,[[76,225],[154,205],[239,193],
   ...[[-364,602],[-405,563],[-457,537],[-488,500],[-495,450],
     [-482,405],[-496,369],[-499,339],[-490,317],[-476,312],
     [-465,300],[-455,283]].map(plot),mill,[645,22]]);
-path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819,99]],false);
+path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,76],[777,77],[799,88],[819,99]],false);
+// Leave the public lane above the bend. Teams return by a separate
+// sweep clear of the sack hoist and the pedestrian bridge.
+export const millCourt=path(4.6,[[819,99],...[
+  [-430,112],[-442,107],[-453,105],[-461,99],[-474,97],[-481,101],
+  [-482,112],[-478,117],[-466,118],[-458,114],[-453,105]
+].map(plot)]);
 
 // Avenue through the gate lodges and the eastern service yards.
 const split=plot([-96,-185]), stable=plot([123,-225]), farm=plot(yardHead);

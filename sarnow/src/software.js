@@ -436,7 +436,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
-    const nearMill=service==='mill'||(!enclosed&&Math.abs(x+455)<55&&Math.abs(z-230)<55);
+    const nearMill=service==='mill'||(!enclosed&&Math.abs(x+495.27)<55&&Math.abs(z-130.43)<55);
     const millDue=nearMill && !still && seconds-lastMill>=1/12;
     const waterDue=visibleWater && !still && seconds-lastWater>=1/10;
     if(!image || image.width!==w || image.height!==h) {

@@ -903,8 +903,8 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,pose,{y:ground(pose.x,pose.z)+eyeHeight(camera.mounted)});
   }
   if(entry==='millrace') {
-    const x=-459.52,z=234.82;
-    Object.assign(camera,{x,z,yaw:.466,pitch:-.293,y:ground(x,z)+eyeHeight(camera.mounted)});
+    const x=-495,z=140.8;
+    Object.assign(camera,{x,z,yaw:-.026,pitch:-.23,y:ground(x,z)+eyeHeight(camera.mounted)});
   }
   if(Object.hasOwn(millViews,entry)) {
     passDoor(millDoors[0]);

@@ -1450,8 +1450,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       nearStream=bank(x,z)<68 || !!(burn && flowing(burn.index));
     }
     const millDue=!still && seconds-lastWater>1/24 && (camera.service==='mill'
-      ? inView(driveBounds) : !enclosed && Math.abs(x+455)<65 && Math.abs(z-230)<65 &&
-        inView({l:-460,r:-450,b:.24,t:9.49,n:227,f:233}));
+      ? inView(driveBounds) : !enclosed && Math.abs(x+495.27)<65 && Math.abs(z-130.43)<65 &&
+        inView({l:-500,r:-490,b:-3.8,t:5.7,n:127,f:134}));
     // No additional pass on a ride. Only wake an otherwise idle outdoor
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);

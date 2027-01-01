@@ -232,7 +232,9 @@ function* meadow() {
         return true;
       }
       if(Math.abs(Math.abs(u)-148)<13+r&&v>230-r&&v<259+r)return true;
-      if(u> -485-r && u< -419+r && v>225-r && v<261+r) return 3;
+      if(u> -462-r && u< -419+r && v>225-r && v<261+r) return 3;
+      if((Math.abs(u+452)<4+r && v>135-r && v<229+r) ||
+          (u> -526-r && u< -450+r && v>123-r && v<140+r))return 9;
       if(burnAt(u,v)?.edge<r+3.5)return 11;
       if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
       if(u< -480 && u> -640 && v< -20 && v> -175 && driveSection(u,v,r+8))return 12;
@@ -534,7 +536,7 @@ function woodland() {
        edgeLots.some(([a,b,w,d])=>Math.abs(x-a)<13 && Math.abs(z-b)<13 && Math.hypot(x-a,z-b)<Math.hypot(w,d)/2+3) ||
        occupied.has(key(x,z)) || bank(x,z)<4 || shore(x,z)<5 ||
        lodges.some(([a,b,w,d])=>Math.abs(x-a)<w/2+4&&Math.abs(z-b)<d/2+4) ||
-       (x< -420 && z>126 && z<293) || Math.hypot(x+27,z-255)<10 ||
+       (x< -420 && z>32 && z<293) || Math.hypot(x+27,z-255)<10 ||
        Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
        (x>145 && x<164 && Math.abs(z-110)<6)) return;
     if(x>260 && x<1470 && z<380 && z> -850) [x,z,h]=hillTree(x,z,h);

@@ -1,3 +1,4 @@
+import {wheel} from './millPlan.js';
 import {stagScale,stagZ,sideX,flowerZ,lowerZ} from './terracePlan.js';
 import {surveyDepthGLSL} from './airVisibility.js';
 import {CASTLE} from './castlePlan.js';
@@ -462,10 +463,10 @@ void main(){
     pigment.rgb=vec3(.235,.404,.385);
     if(race) {
       pigment.a=251.;
-      float x=-454.98-pos.x;
+      float x=${wheel[0]}-pos.x;
       float t=pictureUV.y;
       float side=1.-smoothstep(.68,1.,abs(t));
-      float boil=exp(-2.1*pow(abs(abs(x)-1.65),2.));
+      float boil=exp(-2.1*pow(abs(x<0.?x+3.:x-1.2),2.));
       float tail=smoothstep(1.,2.,x)*(1.-smoothstep(2.,10.,x));
       float wave=cos(6.2831853*(clock*${strokes}-(x-1.68)/1.52-.49)+1.7*t);
       float chop=sin(pictureUV.x*5.8-8.4*clock+4.2*t);
@@ -496,7 +497,7 @@ void main(){
   if(paint.a==6.){
     float a=-clock*.31;
     mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
-    vec2 hub=vec2(-454.98,4.86);
+    vec2 hub=vec2(${wheel[0]},${wheel[1]});
     pos.xy=hub+rot*(vertex.xy-hub);
     n.xy=rot*n.xy;
   }
@@ -606,14 +607,14 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
   float wake=0.;
   float pulse=0.;
   if(race) {
-    float x=-454.98-p.x;
-    float paddle=abs(x)-1.65;
+    float x=${wheel[0]}-p.x;
+    float paddle=x<0.?x+3.:x-1.2;
     float cut=exp(-3.6*paddle*paddle);
     float runout=smoothstep(.6,2.3,x)*(1.-smoothstep(2.,12.,x));
     float gate=length(p.xz-vec2(-434.88,238.27));
     float spill=step(p.x,-434.88)*(1.-smoothstep(1.5,7.,gate));
     pulse=.5+.5*cos(6.2831853*(clock*${strokes}-(x-1.68)/1.52-.49)+1.3*bend);
-    float overfall=smoothstep(.03,.54,.62-p.y);
+    float overfall=smoothstep(.03,.54,-.38-p.y)*(1.-smoothstep(0.,2.,x));
     wake=(1.-smoothstep(.73,.99,side))*(cut*(.69+.5*pulse)+runout*(.48+.38*pulse)+.71*spill)+overfall;
   }
   float rough=mix(crest,back,eddy*.67)+.43*bend+.17*broken;

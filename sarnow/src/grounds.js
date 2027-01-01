@@ -496,6 +496,11 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   ctx.globalAlpha=1;
   // Feather the swept verge first, then carry the through surface over it.
   ctx.globalAlpha=.83;
+  // Hard-packed mill court. The route graph follows only the cart sweep.
+  if(Math.abs(cx+466)<span/2+23 && Math.abs(cz-106)<span/2+20){
+    ctx.fillStyle='rgb('+finish.village+',0,0)';
+    fill([[-487,95],[-480,90],[-450,89],[-445,99],[-447,116],[-459,122],[-486,121]]);
+  }
   for(const [outline,code] of aprons) {
     const [[x,z]]=outline;
     if(Math.max(Math.abs(x-cx),Math.abs(z-cz))>span/2+18) continue;

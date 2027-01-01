@@ -22,7 +22,7 @@ function inspect(build,race) {
     }
     if(id!==7) continue;
     const m=currentMap(xyz,bytes,i);
-    assert.equal(m.race,race);
+    if(!race) assert.equal(m.race,false);
     for(const n of Object.values(m)) if(typeof n==='number') assert(Number.isFinite(n));
     for(let j=i;j<i+3;j++) {
       const u=xyz[5*j]-m.x,v=xyz[5*j+2]-m.z;
@@ -30,7 +30,8 @@ function inspect(build,race) {
       near(m.T+u*m.tx+v*m.tz,bytes[j*20+18]&127);
       if(race && xyz[5*j+1]<0) fall++;
     }
-    if(race && m.x< -451 && m.x> -459) near(Math.sign(m.sx),-1);
+    if(race && m.x< -491 && m.x> -499 && Math.abs(m.z-130.43)<1.15) assert(m.race);
+    if(m.race) near(Math.sign(m.sx),-1);
     if(build===streamStrips) {
       // The first and third vertices are on successive cross-sections.
       assert(xyz[5*i+1]>=xyz[5*i+11]);
@@ -46,7 +47,7 @@ function inspect(build,race) {
 inspect(()=>buildMill(()=>{},terrain),true);
 inspect(streamStrips,false);
 inspect(buildBridges,false);
-assert(canStand(-459.52,234.82,false));
+assert(canStand(-495,140.8,false));
 near(strokes*2*Math.PI/.31,24);
 assert.notEqual(pondLight(-47,350,0),pondLight(-47,350,.7));
 console.log('Current coordinates, downhill reaches, overfall, paddle cadence and surface motion passed.');
