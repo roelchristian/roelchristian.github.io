@@ -209,7 +209,9 @@ export function e2Height(x,z,upper=false) {
 }
 export function e2Room(x,z,upper=false) {
   if(!e2Inside(x,z,upper)) return null;
-  const s=Math.abs(x),e=-11-z;
+  // The survey ends at the inner face of the lake wall. Continue the
+  // adjoining room name through its reveal to the outside door plane.
+  const s=Math.abs(x),e=Math.max(pavilionWest+.55,-11-z);
   const {labels,zones}=e2Plan(upper);
   for(const {bounds:[l,t,r,b],label} of zones)
     if(e>=l && e<=r && x>=t && x<=b)return label;

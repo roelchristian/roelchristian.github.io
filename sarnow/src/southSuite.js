@@ -29,7 +29,7 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
   }
   function bedroom(w,s,c,wide){
     put(w,s,'W',wide?1.9:1.32,2.23,'bed',c);
-    for(const dy of [-1,1])put(w-.73,s+dy*(wide?1.47:1.15),'W',.68,.61,'table');
+    for(const dy of [-1,1])put(w-.73,s+dy*(wide?1.47:1.15),'W',.68,.61,'Snight',dy<0?ink:c);
     put(w+1.77,s,'E',1.23,.58,'bench',c);
   }
   for(const w of [0,10,20]){
@@ -74,7 +74,7 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
   stove(20.75,99,'W');
   put(1,99.05,'W',1.28,.59,'bench',straw);
   side(5.6,98.34,'S',upper?'china':'chest');
-  put(5.6,98,'S',1.52,.08,'mirror');
+  if(!upper)put(5.6,98,'S',1.52,.08,'mirror');
   sofa(4.5,104.44,'N',upper?ink:sage);
   put(8.88,99,'E',.8,.8,'flowers');
   for(const w of [9.8,19.8,26.8])put(w,103.8,'E',1.44,.08,'picture');
@@ -197,8 +197,11 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
 
 // All fittings use the pavilion's bounded radial detail and existing materials.
 // The frame's positive z points towards the occupant.
-export function southDetail(f,w,d,c,kind,pieces){
-  const {B,R,use}=f, pair=[-1,1],gilt=()=>use(69);
+export function southDetail(f,w,d,c,kind,pieces,quad){
+  const {B,R,use,p}=f, pair=[-1,1],gilt=()=>use(69);
+  const leaf=(x,z,y,a,b,dye)=>quad(p(x-a/2,z-b/2,y),p(x+a/2,z-b/2,y),
+    p(x+a/2,z+b/2,y),p(x-a/2,z+b/2,y),dye);
+  const strip=(x,z,y,a,h,dye)=>quad(p(x-a/2,z,y),p(x+a/2,z,y),p(x+a/2,z,y+h),p(x-a/2,z,y+h),dye);
   function cross(x,z,y,h){
     gilt();B(x,z,y,.055,.05,h,brass);B(x,z,y+h*.64,h*.57,.05,.057,brass);
   }
@@ -209,11 +212,34 @@ export function southDetail(f,w,d,c,kind,pieces){
     gilt();R(x,z,y+.9*h,h*.12,.1*h,h*.17,brass);
   }
   switch(kind){
+    case 'Snight': {
+      pieces.table(f,w,d,walnut);
+      // A folded linen square, a ribbon in a leather-bound prayer book
+      // and a low brass chamberstick, all seated on the same table top.
+      use(0);
+      leaf(0,0,.791,.58,.53,porcelain);
+      for(const i of pair)leaf(0,i*.235,.792,.58,.006,c);
+      B(-.12,.045,.792,.19,.244,.041,c);
+      strip(-.116,.168,.797,.168,.03,0xe0ca93);
+      leaf(-.086,.205,.819,.014,.079,rose);
+      gilt();
+      leaf(-.12,.04,.834,.011,.128,brass);
+      leaf(-.12,.017,.835,.068,.01,brass);
+      R(.13,-.066,.792,.099,.019,.117,brass);
+      R(.13,-.066,.811,.041,.056,.033,brass);
+      use(0);R(.13,-.066,.867,.021,.159,.022,porcelain);
+      strip(.13,-.066,1.026,.004,.012,black);
+      return;
+    }
     case 'Scarpet':
       use(164);
       for(const [i,colour] of [black,brass,c,porcelain,c].entries()){
         const border=[0,.08,.14,.46,.51][i];
-        B(0,0,.004+i*.002,w-border,d-border,.002,colour);
+        leaf(0,0,.006+i*.002,w-border,d-border,colour);
+      }
+      for(const j of pair)for(let i=-4;i<=4;i++){
+        const x=i*(w-.94)/9,z=j*(d/2-.151);
+        quad(p(x-.127,z,.016),p(x,z+.06,.016),p(x+.127,z,.016),p(x,z-.06,.016),i%2?c:rose);
       }
       R(0,0,.014,1.09,.003,1.09,brass);
       R(0,0,.017,.99,.002,.99,c);
@@ -228,7 +254,12 @@ export function southDetail(f,w,d,c,kind,pieces){
       gilt();B(0,.309,.63,.026,.024,1.12,brass);
       B(0,.315,.51,.21,.028,.21,brass);
       B(0,.35,1.96,.62,.025,.62,porcelain);
-      for(let i=0;i<12;i++)B(.266*Math.sin(i*Math.PI/6),.37,2.25+.266*Math.cos(i*Math.PI/6),.033,.011,.033,black);
+      use(0);
+      for(let i=0;i<60;i++){
+        const a=i*Math.PI/30,point=(r,v)=>p(r*Math.sin(a)+v*Math.cos(a),.367,2.27+r*Math.cos(a)-v*Math.sin(a));
+        const r=i%5?.276:.236,b=i%5?.003:.011;
+        quad(point(r,-b),point(r,b),point(.291,b),point(.291,-b),black);
+      }
       B(0,.38,2.27,.021,.012,.19,black);B(.07,.38,2.27,.16,.012,.026,black);
       return;
     case 'Sservice':
@@ -237,9 +268,13 @@ export function southDetail(f,w,d,c,kind,pieces){
       jar(0,0,.807,.32,ink);
       for(const i of pair)for(const j of pair){
         const x=i*w*.26,z=j*d*.27;
-        R(x,z,.808,.133,.024,.161,porcelain);
-        R(x,z,.832,.046,.077,.071,ink);
-        B(x+.211,z,.808,.022,.28,.015,brass);
+        R(x,z,.807,.133,.024,.161,porcelain);
+        R(x,z,.831,.046,.077,.071,ink);
+        B(x+.211,z,.807,.022,.28,.015,brass);
+        leaf(x-.2,z,.808,.069,.243,0xdfd2af);
+        for(const k of pair)leaf(x-.2,z+k*.09,.809,.069,.008,ink);
+        // A narrow band of glaze shows around the tea.
+        R(x,z,.908,.055,.002,.055,walnut);
       }
       return;
     case 'Sflorist':
@@ -288,7 +323,19 @@ export function southDetail(f,w,d,c,kind,pieces){
         B(0,i*(d/2-.04),1.47,w,.05,.053,brass);
         B(i*(w/2-.04),0,1.47,.05,d,.053,brass);
       }
-      for(let i=-3;i<=3;i++)jar(i*.39,0,.869,.51-Math.abs(i)*.07,i%2?porcelain:ink);
+      for(let i=-3;i<=3;i++){
+        const x=i*.39,h=.51-Math.abs(i)*.07,dye=i%2?porcelain:(c===sage?sage:ink);
+        jar(x,0,.869,h,dye);
+        // Enamelled shoulder bands follow both slopes of the vessel.
+        for(let j=0;j<5;j++){
+          const at=(k,r,y)=>p(x+h*r*Math.cos(k*Math.PI*.4),h*r*Math.sin(k*Math.PI*.4),.869+h*y);
+          quad(at(j,.333,.423),at(j+1,.333,.423),at(j+1,.354,.47),at(j,.354,.47),i%2?ink:brass);
+          quad(at(j,.354,.47),at(j+1,.354,.47),at(j+1,.322,.53),at(j,.322,.53),i%2?rose:porcelain);
+        }
+        use(0);
+        leaf(x,.314,.871,.18,.087,porcelain);
+        for(const a of pair)leaf(x,.314+a*.014,.872,a>0?.12:.077,.006,black);
+      }
       return;
     case 'Schest':
       for(let i=0;i<2;i++){
@@ -312,7 +359,7 @@ export function southDetail(f,w,d,c,kind,pieces){
       use(0);
       R(0,0,0,.33,.18,.24,porcelain);R(0,0,.18,.18,.62,.12,porcelain);
       R(0,0,.8,.12,.19,.34,porcelain);R(0,0,.99,.29,.019,.29,ink);
-      cross(0,-.29,1,.43);
+      cross(0,-.28,.984,.43);
       return;
     case 'Skneeler':
       for(const i of pair)B(i*.49,-.25,0,.067,.17,.91,walnut);

@@ -139,7 +139,7 @@ function roomWash(ctx,c,plan,camera) {
 
 const apartmentNames={'Upper lake drawing room':'Lake salon','Józef’s bedroom':'Józef','Władysław’s bedroom':'Władysław'};
 const principal=new Set(['Concert salon','Lake tea salon','House chapel','Oratory','Cabinet of antiquities','Porcelain cabinet',
-  'North lake bedroom','South lake bedroom','Sculpture gallery','Flower gallery','Print gallery','Promenade gallery',
+  'North lake bedroom','South lake bedroom','Lake drawing room','Lake salon','Summer drawing room','Small music salon','Sculpture gallery','Flower gallery','Print gallery','Promenade gallery',
   'Upper lake drawing room','Old schoolroom','Children’s playroom','School library',
   'Family parlour','Count’s bedroom','Schoolroom','Library gallery','Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
   'Józef’s bedroom','Władysław’s bedroom','Countess’s bedroom','Great dining room','Reserve wines',
@@ -179,23 +179,26 @@ function annotations(ctx,c,keys,camera,scale,inset,caption) {
     for(const [storey,e,s,label] of sanitaryFittings)
       if(storey===level) write(e*scale,s*scale,t(label),c.route);
   }
+  // On a phone the two lake salons are far enough apart that only one
+  // can be on screen. Deduplicate within a wing, not across the palace.
   for(const rank of [0,1,2]) for(const [e,s,key,name] of keys) {
     // N100 and S100 identify rooms, while A, B, etc. mark circulation.
     const stair=(key>='A' && !/^[NS]\d/.test(key)) || /stair/i.test(name),major=principal.has(name);
     if(rank!==(stair?0:major?1:2)) continue;
     const x=e*scale,y=s*scale,room=caption && {x:s,z:-11-e,name,level:palaceLevel(camera.palaceRise)};
-    if(!inset && (major || scale>=12) && (!written.has(name) || scale>=12)) {
+    const subject=Math.abs(s)>66?(s<0?'N:':'S:')+name:name;
+    if(!inset && (major || scale>=12) && (!written.has(subject) || scale>=12)) {
       // At wing scale show the occupants instead of long room names.
       const title=t(scale<12 && apartmentNames[name] || name);
       if(ctx.measureText(title).width<=Math.max(78,scale*8.5) &&
          (write(x,y,title,c.dot,room) || (major && scale>=3 && !camera.isFloorPreview &&
            Math.hypot(x+(11+camera.z)*scale,y-camera.x*scale)<18 &&
            write(x,y+(y<camera.x*scale?-1:1)*(size+7),title,c.dot,room)))) {
-        written.add(name);
+        written.add(subject);
         continue;
       }
     }
-    if(stair || scale>=7 || major && scale>=5.5 && !written.has(name)) write(x,y,key,stair?c.route:c.dot,room);
+    if(stair || scale>=7 || major && scale>=5.5 && !written.has(subject)) write(x,y,key,stair?c.route:c.dot,room);
   }
   ctx.restore();
 }

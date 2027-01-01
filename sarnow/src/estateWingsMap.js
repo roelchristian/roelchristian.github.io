@@ -127,8 +127,9 @@ export function indoorWings(ctx,c,upper,scale,focus) {
   ctx.restore();
   ctx.fillStyle=c.glass;
   for(const [e,x,side,w] of plan.windows) {
-    if(side==='E'||side==='W')ctx.fillRect(e-(side==='E'?.55:0),x-w/2,.55,w);
-    else ctx.fillRect(e-w/2,x-(side==='S'?.55:0),w,.55);
+    const thickness=Math.abs(x)<inner?.44:.55;
+    if(side==='E'||side==='W')ctx.fillRect(e-(side==='E'?thickness:0),x-w/2,thickness,w);
+    else ctx.fillRect(e-w/2,x-(side==='S'?thickness:0),w,thickness);
   }
   ctx.fillStyle=c.route;
   for(const [e,x,u,v] of plan.steps)for(let j=0;j<16;j++)ctx.fillRect(e+j*(u-e)/16,x,.16,v-x);

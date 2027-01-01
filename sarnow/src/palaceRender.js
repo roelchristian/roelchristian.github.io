@@ -1,5 +1,5 @@
 import {localMesh} from './mesh.js';
-import {e2Plan} from './e2Plan.js';
+import {e2Plan,flight} from './e2Plan.js';
 import {furnishWing} from './e2Wings.js';
 import {roomCraft} from './roomCraft.js';
 import {arcadeEnd,upperLoggia} from './loggiaPlan.js';
@@ -52,11 +52,18 @@ export function pavilionDrawer(gl,upload,draw){
     residentBytes-=bay.bytes;
     bay.part=null;
   };
+  const byDistance=(a,b)=>a.distance-b.distance;
+  let lastX=Infinity,lastY=Infinity,lastZ=Infinity;
   return (camera,visible)=>{
-    const distance=bay=>Math.abs(camera.x-(bay.l+bay.r)*.5)+
-      Math.abs((camera.z??0)-(bay.n+bay.f)*.5)+4*Math.abs((camera.y??palaceFloor)-bay.b-1.6);
-    for(const bay of bays)bay.distance=distance(bay);
-    bays.sort((a,b)=>a.distance-b.distance);
+    const {x,y=palaceFloor,z=0}=camera;
+    // Only build priority depends on position. Visibility is still
+    // evaluated every frame, including when the visitor turns in place.
+    if(Math.abs(x-lastX)+Math.abs(y-lastY)+Math.abs(z-lastZ)>.5){
+      for(const bay of bays)bay.distance=Math.abs(x-(bay.l+bay.r)*.5)+
+        Math.abs(z-(bay.n+bay.f)*.5)+4*Math.abs(y-bay.b-1.6);
+      bays.sort(byDistance);
+      lastX=x;lastY=y;lastZ=z;
+    }
     let builds=0;
     for(const bay of bays){
       if(!visible(bay)){
@@ -106,6 +113,13 @@ function behindFloor({x,y,z},box,floor,wells) {
   const r=x+Math.max(a*(box.r-x),b*(box.r-x))+.04;
   const n=z+Math.min(a*(box.n-z),b*(box.n-z))-.04;
   const f=z+Math.max(a*(box.f-z),b*(box.f-z))+.04;
+  // Project onto the actual pavilion slab. The back stair is open
+  // through both storeys, and the galleries end at a different plane.
+  if(floor===palaceFloor+storey && (l>=90 || r<=-90)){
+    const inner=Math.min(Math.abs(l),Math.abs(r)),outer=Math.max(Math.abs(l),Math.abs(r));
+    if(outer>112 || n< -17 || f>39)return false;
+    return outer<flight.inner || inner>flight.outer || f< -11-flight.foot || n> -11-flight.head;
+  }
   if(l< -62 || r>62 || n< -60 || f>1) return false;
   if((n< -21 || f> -2) && !(l>=-13 && r<=13 && n>=-24 || r<=-48 || l>=48)) return false;
   for(const [e,s,u,v] of wells) if(l<v && r>s && n< -11-e && f> -11-u) return false;

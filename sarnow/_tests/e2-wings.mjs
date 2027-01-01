@@ -209,3 +209,38 @@ test('A walking route reaches each marked destination without stepping through f
     }
   }
 });
+
+test('The loggia thresholds retain their adjoining room on both floors',()=>{
+  for(const side of [-1,1])for(const upper of [false,true]){
+    const label=e2Room(side*101,38.3,upper);
+    assert.notEqual(label[3],'Pavilion stair hall');
+    for(const z of [38.46,38.75,39])assert.equal(e2Room(side*101,z,upper),label);
+  }
+});
+
+test('Solid pavilion floors hide the other storey but leave stair views open',async()=>{
+  const {palaceVisibility}=await import('../src/palaceRender.js');
+  const {palaceFloor}=await import('../src/palaceThresholds.js');
+  for(const side of [-1,1])for(const upper of [false,true]){
+    const eye=palaceFloor+1.65+(upper?storey:0),target=eye+(upper?-storey:storey);
+    for(const [x,z,expected] of [[101,13,false],[109.05,-10,true]]){
+      const s=side*x,see=palaceVisibility({x:s,z,y:eye},()=>true);
+      assert.equal(see({l:s-.08,r:s+.08,n:z-.08,f:z+.08,b:target-.08,t:target+.08}),expected);
+    }
+  }
+});
+
+test('Furnishings leave the full surveyed door openings and partition walls clear',()=>{
+  for(const upper of [false,true]){
+    const p=e2Plan(upper);
+    for(const [i,f] of p.furniture.entries()){
+      const [a,b,c,d]=f;
+      for(const g of [...p.walls,...p.lintels,...p.furniture.slice(i+1)]){
+        const [l,t,r,u]=g;
+        if(c<=l+.001||r<=a+.001||d<=t+.001||u<=b+.001)continue;
+        // The reredos and the adjoining altar plinth meet in one rebate.
+        assert(!upper && a===-35 && b===92.845 && l===-36.005 && t===93.085,JSON.stringify([f,g]));
+      }
+    }
+  }
+});

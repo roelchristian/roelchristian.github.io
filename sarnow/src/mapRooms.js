@@ -23,6 +23,14 @@ const terms={
   'Porcelain cabinet':'china Meissen Vienna',
   'Chaplain’s sitting room':'chaplain’s rooms',
   'Oratory':'private chapel old store above the chapel',
+  'North lake bedroom':'guest apartment suite Gästezimmer apartament gościnny',
+  'South lake bedroom':'guest apartment suite Gästezimmer apartament gościnny',
+  'Lake drawing room':'guest apartment suite salon apartament gościnny Gästeappartement',
+  'Bathing room':'guest bathroom bath łazienka Gästebad',
+  'Portfolio room':'print collection engravings ryciny Kupferstiche',
+  'Pavilion stair hall':'stairs staircase schody Treppe',
+  'Garden breakfast room':'summer breakfast śniadanie letnie Sommerfrühstück',
+  'Flower room':'cut flowers flowers roses róże Blumen Rosen',
   'Water closet':'WC toilet lavatory toaleta Abort',
   'Apartment closet':'WC toilet lavatory toaleta Abort',
   'Garden closet':'WC toilet lavatory toaleta Abort',
@@ -61,7 +69,7 @@ const headings={
   'Little room':.51,
   'Upper lake drawing room':Math.PI,
   'Picture gallery':-1.46,'Muniment gallery':-1.43,'Music room':-2.25,'Billiard room':Math.PI,
-  'Porcelain cabinet':2.82,'Breakfast room':0,'Family dining room':0,'Reading room':0,'Tapestry room':0,
+  'Porcelain cabinet':1.48,'Breakfast room':0,'Family dining room':0,'Reading room':0,'Tapestry room':0,
   'Józef’s reading room':2.16,'Józef’s anteroom':0,
   'Józef’s bedroom':-.32,'Józef’s private saloon':Math.PI,'Józef’s study and books':-1.4,
   'Map room':-2.96,'Family archive':Math.PI,'Library':-1.5,'Library gallery':-Math.PI/2,
@@ -104,10 +112,18 @@ for(const {x,z,level,number,label,yaw,pitch,palaceRise} of palaceDestinations) {
 
 // Preserve bookmarks by subject when an apartment changes its address.
 export const residenceViews={};
-for(const {x,z,level,label,yaw,pitch,palaceRise} of palaceDestinations) {
+for(const {x,z,level,number,label,yaw,pitch,palaceRise} of palaceDestinations) {
   if(level<0)continue;
   const slug=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('ł','l').replaceAll('’','').replaceAll(' ','-');
-  residenceViews[slug]??=[-11-z,x,yaw,pitch,palaceRise];
+  const view=[-11-z,x,yaw,pitch,palaceRise];
+  residenceViews[slug]??=view;
+  // Guest rooms share names across the two wings, and the landings
+  // share numbers across storeys. Give each an unambiguous address.
+  if(Math.abs(x)>66 && level<2) {
+    const wing=x<0?'north':'south',floor=level?'first':'ground';
+    residenceViews['pavilion-'+wing+'-'+slug+'-'+floor]=view;
+    residenceViews['pavilion-'+floor+'-'+String(number).toLowerCase()]=view;
+  }
 }
 for(const [name,keys] of Object.entries({
   'jozefs-private-saloon':'jozef jozef-coffee lake-saloon jozef-lake-south',

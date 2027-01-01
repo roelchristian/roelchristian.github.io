@@ -168,7 +168,7 @@ export function northSuite({upper,wall,door,add,room}) {
   put('sofa',47.49,98.13,'S',2.62,.88,sea);
   put('rug',34,107,'S',6.84,6.92,sea);
   put('bed',31.53,108.83,'W',1.68,2.29,slate);
-  put('table',30.87,110.38,'E',.68,.64,walnut);
+  put('table',30.87,110.38,'W',.68,.64,walnut);
   put('press',37.38,109.65,'E',2.41,.76);
   put('wash',37.38,106.72,'E',1.32,.71);
   put('stove',37.18,103.89,'E',.89,.86,celadon);
@@ -209,6 +209,8 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
       top(x,z,y+.048,.002,.226,ebony);
       if(i%7!==1&&i%7!==5)top(x,z-.038,y+.05,.015,.145,ebony);
     }
+    // Raised music desk hinged immediately behind the keyboard.
+    B(0,z-.163,y+.046,.61,.044,.13,walnut);
     B(0,z-.163,y+.16,.58,.044,.31,linen);
     for(let i=0;i<5;i++)panel(0,z-.139,y+.2+.052*i,.48,.009,ebony);
     panel(0,z-.138,y+.16,.014,.31,walnut);
@@ -216,7 +218,12 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
   function fiddle(x,y,z,k){
     for(const [h,a] of [[0,.161],[.17,.094],[.245,.128]])R(x,z,y+h*k,a*k,.115*k,a*k,0xa05126,7);
     B(x,z,y+.31*k,.066*k,.063*k,.41*k,ebony);
-    panel(x,z+.163*k,y+.043*k,.032*k,.61*k,brass);
+    B(x,z+.084*k,y+.174*k,.082*k,.128*k,.029*k,ebony);
+    for(const a of sides){
+      const x1=x+a*.011*k;
+      quad(p(x1,z+.141*k,y+.043*k),p(x1+.004*k,z+.141*k,y+.043*k),
+        p(x1+.004*k,z+.031*k,y+.706*k),p(x1,z+.031*k,y+.706*k),brass);
+    }
     B(x,z,y+.698*k,.127*k,.076*k,.058*k,walnut);
   }
   switch(kind){
@@ -246,12 +253,20 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
       B(-.32,-1.146,.975,1.03,.857,.348,ebony);
       B(0,-.127,1.323,1.69,1.2,.048,walnut);
       B(-.32,-1.146,1.323,1.049,.854,.048,walnut);
+      // Brass pedal lyre and fallboard mouldings.
+      B(0,.32,.405,.055,.072,.57,walnut);
+      B(0,.32,.385,.32,.08,.055,ebony);
+      for(const k of sides)B(.085*k,.411,.397,.047,.23,.024,brass);
+      panel(0,.469,1.295,1.6,.014,brass);
+      panel(0,.469,1.258,.224,.031,brass);
       keys(.58,1.058);
       for(const k of sides){
         B(k*.34,1.225,.28,.073,.403,.421,ebony);
         for(let j=0;j<2;j++){
           const x=k*(2.55+j*1.59);
           B(x,-.83,.28,.51,.51,.435,sea);
+          B(x,-1.05,.715,.48,.056,.425,walnut);
+          panel(x,-1.018,.84,.411,.252,sea);
           R(x,.16,.28,.236,.079,.093,ebony);
           B(x,.16,.359,.042,.042,.96,walnut);
           B(x,.16,1.319,.69,.35,.047,walnut);
@@ -265,6 +280,11 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
       B(0,-.16,1.37,w,.52,.058,ebony);
       B(0,.12,.695,w,.58,.101,ebony);
       for(const k of sides)B(.815*k,.31,0,.074,.074,.7,walnut);
+      for(const k of sides){
+        B(.071*k,.187,.043,.054,.226,.026,brass);
+        panel(.462*k,.087,.91,.543,.364,ebony);
+        panel(.462*k,.09,.931,.501,.322,walnut);
+      }
       keys(.277,.796); return;
     case 'Nharp':
       B(0,0,0,1.21,.57,.108,walnut);
@@ -296,6 +316,10 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
       B(0,.238,.554,.19,.046,.159,brass);
       B(0,0,1.73,w,d,.821,walnut);
       panel(0,.325,1.867,.57,.57,linen);
+      for(let i=0;i<12;i++){
+        const a=Math.PI*i/6;
+        panel(.232*Math.sin(a),.327,2.14+.232*Math.cos(a),.016,.026,ebony);
+      }
       panel(0,.328,2.142,.022,.224,ebony);panel(.061,.329,2.142,.142,.024,ebony);
       B(0,0,2.551,w,d,.054,brass);return;
     case 'Nfire':
@@ -304,6 +328,19 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
       panel(0,-.126,0,w*.64,1.068,ebony);
       for(const k of sides)B(k*w*.414,0,0,w*.134,.55,1.25,0xdbd0bf);
       B(0,0,1.24,w,d,.12,linen);
+      // A stone hearth beneath the iron grate and a framed pier glass.
+      B(0,0,0,w,d,.06,0x857262);
+      for(const k of sides){
+        panel(k*w*.414,.279,.158,w*.095,.965,0xc2b090);
+        panel(k*w*.414,.282,.213,w*.07,.859,linen);
+      }
+      B(0,-.309,1.36,w*.69,.085,1.713,walnut);
+      panel(0,-.263,1.403,w*.66,1.621,brass);
+      panel(0,-.26,1.451,w*.63,1.525,0x899e9d);
+      quad(p(-.28*w,-.257,2.1),p(.28*w,-.257,2.78),p(.28*w,-.257,2.862),p(-.28*w,-.257,2.182),0x9caeac);
+      panel(0,.183,.096,1.31,.033,ebony);
+      panel(0,.183,.258,1.31,.028,ebony);
+      for(let i=-4;i<=4;i++)panel(.151*i,.185,.06,.03,.271,ebony);
       for(let j=-2;j<=2;j++){
         B(.23*j,.035,.06,.188,.236,.14,0x472e24);
         R(.23*j,.035,.2,.086,.207+.068*(j%2),.016,0xe39745);
@@ -315,6 +352,7 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
       for(let j=0;j<7;j++){
         panel(0,d/2+.004,.11+j*.15,w-.13,.133,0x805538);
         panel(0,d/2+.008,.135+j*.15,.221,.069,linen);
+        panel(0,d/2+.011,.167+j*.15,.137+(j%3)*.019,.009,ebony);
         for(const k of sides)panel(k*w*.33,d/2+.008,.144+j*.15,.104,.045,brass);
       }
       B(0,0,1.24,w,d,.066,ebony);
@@ -332,6 +370,7 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
         R(x,0,y+.22,.187,.17,.082,0x95aa9e,6);
         R(x,0,y+.39,.095,.052,.095,walnut,6);
         panel(x,.187,y+.113,.16,.074,linen);
+        panel(x,.19,y+.146,.082+(i+3)*.006,.009,ebony);
       }
       return;
     case 'Nbath':
@@ -345,7 +384,7 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
       R(0,.084,.445,.21,.016,.205,ebony);
       B(0,-.38,1.71,.81,.27,.47,sea);
       B(0,-.46,1.01,.069,.071,.7,brass);
-      B(.36,-.18,1.04,.019,.019,.77,brass);return;
+      B(.36,-.219,1.04,.019,.019,.77,brass);return;
     case 'Nsheet': case 'Nmedals': case 'Nantique': case 'Nminerals':
       pieces.table(f,w,d,walnut);
       if(kind==='Nsheet'){score(0,0,.793);return;}
@@ -353,8 +392,10 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
       top(0,0,.865,w-.105,d-.105,kind==='Nantique'?slate:velvet);
       use(0);
       if(kind==='Nmedals'){
-        for(let i=-5;i<=5;i++)for(let j=-1;j<=1;j++)
+        for(let i=-5;i<=5;i++)for(let j=-1;j<=1;j++){
+          top(i*.273,j*.321+.116,.868,.147,.044,linen);
           R(i*.273,j*.321,.865,.082,.018,.082,[brass,0xc5bfac,0x916039][(i+j+6)%3],7);
+        }
       }else for(let i=-2;i<=2;i++){
         const x=i*.787;
         if(kind==='Nminerals'){
@@ -364,6 +405,10 @@ export function northDetail(f,w,d,c,kind,pieces,quad=f.quad) {
           R(x,0,.865,.127,.37,.246,i%2?0x904f2e:brass);
           R(x,0,1.235,.246,.22,.097,i%2?ebony:sea);
           R(x,0,1.455,.097,.113,.149,brass);
+          for(const k of sides){
+            quad(p(x+.114*k,0,1.484),p(x+.125*k,0,1.499),p(x+.288*k,0,1.42),p(x+.27*k,0,1.404),brass);
+            quad(p(x+.27*k,0,1.404),p(x+.288*k,0,1.42),p(x+.245*k,0,1.226),p(x+.225*k,0,1.232),brass);
+          }
         }
         top(x,d/2-.146,.867,.248,.096,linen);
       }

@@ -785,6 +785,21 @@ function joinery(upper) {
     for(const a of sides)block(galleryEnd-.04,passageZ+a*1.18,.15,.16,0,3.55,porcelain);
     block(galleryEnd-.04,passageZ,.19,2.68,3.55,.19,porcelain);
   }
+  // Plaster ceiling frames follow each room, including the long
+  // concert salon. Paint the soffits only, leaving the stair void open.
+  for(const {bounds:[l,t,r,b],label} of e2Plan(upper).zones){
+    if(Math.min(Math.abs(t),Math.abs(b))<90 || Math.min(r-l,b-t)<4.6 ||
+      ['79','84','88','89'].includes(label[2]))continue;
+    const x=(t+b)*.5,z=-11-(l+r)*.5;
+    const field=(w,d,drop,c)=>{
+      const k=y+h-drop;
+      quad([x-w,k,z-d],[x+w,k,z-d],[x+w,k,z+d],[x-w,k,z+d],c);
+    };
+    const w=(b-t)*.5,d=(r-l)*.5;
+    for(const [edge,drop,c] of [[.44,.024,0xd0bd9b],[.52,.033,0xf7edda],
+      [.65,.04,0xc6a562],[.68,.048,t<0?0xe9e8d8:0xf5e6d6]])
+      field(w-edge,d-edge,drop,c);
+  }
   // The lining follows the actual openings, including the offset service
   // doors. The two jambs sit outside the surveyed clear width.
   surface(0,3);
@@ -848,6 +863,18 @@ export function buildE2Interior() {
         };
         stripe(0,.16,.028,oak);
         stripe(.16,.79,.01,north?0x64847b:0xb78b66);
+        // Recessed fields between the stiles. Draw two flush faces
+        // per field instead of boxes with hidden backs and returns.
+        const length=Math.hypot(u-x,v-z),count=Math.round(length/1.36);
+        if(count && Math.abs(x)<108){
+          const at=(a,k,depth)=>[x+(u-x)*a+dx*depth,y+k,z+(v-z)*a+dz*depth];
+          const panel=(a,b,k,h,d,col)=>quad(at(a,k,d),at(b,k,d),at(b,h,d),at(a,h,d),col);
+          for(let j=0;j<count;j++){
+            const left=j/count+.077/length,right=(j+1)/count-.077/length;
+            panel(left,right,.235,.869,.014,north?0x415f56:0x906846);
+            panel(left+.026/length,right-.026/length,.266,.84,.018,north?0x749187:0xc29671);
+          }
+        }
         stripe(.95,.076,.033,porcelain);
         stripe(1.026,.019,.035,gilt);
         stripe(h-.26,.071,.021,C.stone);
