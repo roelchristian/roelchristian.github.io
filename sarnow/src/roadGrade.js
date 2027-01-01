@@ -166,6 +166,15 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
       q.weight=1;
     }
   }
+  if(line===fieldLane) {
+    // Fit the last bend into the old crossroad at its surveyed level,
+    // spreading the descent across the last two field lengths.
+    const start=stations.find(p=>p.s>=length-185),end=stations.at(-1);
+    for(const p of stations) if(p.s>=start.s) {
+      p.y=start.y+(end.h-start.y)*(p.s-start.s)/(length-start.s);
+      p.weight=1;
+    }
+  }
   if(line===pondLink || line===fieldLane) {
     const first=stations[0],last=stations.find(q=>q.s>=24);
     const level=bed(cells.get(key(first.x,first.z)),first.x,first.z,first.h);

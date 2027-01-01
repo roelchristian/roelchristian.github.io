@@ -36,7 +36,7 @@ for(const line of [bridleway,hillFootpath]) {
       y=h;
     }
   }
-  assert.ok(riding ? d>1400 && d<1700 : d>760 && d<780);
+  assert.ok(riding ? d>2550 && d<2650 : d>970 && d<995);
   assert.equal(y,BELWEDER.y);
 }
 assert.ok(flights.length && railLines.length);
@@ -50,7 +50,7 @@ const end=bridleway.at(-1);
 for(const fps of [10,30]) {
   const camera={...start,y:ground(start.x,start.z)+eyeHeight(true)},motion={};
   let arrived=false;
-  for(let i=0;i<105*fps;i++) {
+  for(let i=0;i<205*fps;i++) {
     travel(camera,1/fps,{f:1,mounted:true,galloping:true,followRoads:true},motion);
     if(Math.hypot(camera.x-end[0],camera.z-end[1])<1.6) { arrived=true; break; }
     assert.ok(motion.road && !motion.wading && hillDistance(camera.x,camera.z)<1.7);

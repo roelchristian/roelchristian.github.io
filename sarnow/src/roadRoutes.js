@@ -15,7 +15,7 @@ import {civicPaths} from './civic.js';
 // Follow it past the farm fork to the court, omitting duplicate join points.
 const [approach,width]=approachRoads[0], [court]=roads[0];
 export const roadRoutes=[
-  {points:hillRoads[0][0],width:hillRoads[0][1]},
+  {points:hillRoads[0][0],width:hillRoads[0][1],hairpins:true},
   {points:[...approach,...limeDrive.slice(1),...court.slice(1)],width},
   ...[...regionRoutes,...sideRoads,...townRoads,...stationRoads,...districtRoutes].map(([points,width])=>({points,width}))
 ];

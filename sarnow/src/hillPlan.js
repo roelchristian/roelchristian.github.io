@@ -169,7 +169,10 @@ function landform(x,z) {
   // Two shallow wooded combes, offset rather than concentric.
   const fold=(3.3*Math.sin(.027*b+.011*a)+2.1*Math.sin(.042*b-.017*a))
     *ease((d-55)/120)*ease((r-d)/112)*ease((-a+35)/188);
-  return 232-202*t+fold;
+  // Lower the neck before the wooded crown. Leave the ride on its own
+  // side of the saddle and let the contours open up beyond the last turn.
+  const neck=Math.max(0,1-((a-260)/169)**2-((b-146)/146)**2);
+  return 232-202*t+fold-18*neck*neck;
 }
 // Let the ridge turn towards the wood brook. A low col separates its
 // second crown from the keep. The two eastern ribs run out across the
@@ -211,7 +214,17 @@ function untracked(x,z,base) {
   const raise=delta>8?delta:delta< -8?0:(delta+8)*(delta+8)/32;
   // Carry a low shoulder into the pasture below the last traverse.
   const pasture=ease((x-348)/85)*ease((565-x)/98)*ease((z+270)/90)*ease((45-z)/96);
-  return field+raise*ease((hill-30)/9)+5*pasture*ease((48-hill)/15);
+  let h=field+raise*ease((hill-30)/9)+5*pasture*ease((48-hill)/15);
+  if(z>16 && x>490 && x<1485) {
+    // Continue the west-facing pasture out to the brook. The lower
+    // shoulder sweeps back south, well below the first mounted traverse.
+    const apron=84-.18*(z-85)+.081*(x-770)+2*Math.sin((x-770)*.019);
+    const rim=ease((x-490)/265)*ease((1485-x)/174)*ease((z-16)/65)
+      *ease((398-(Math.max(0,x-1360)*4/11)-z)/88);
+    const rise=apron-h;
+    h+=rim*(rise>8?rise:rise< -8?0:(rise+8)*(rise+8)/32);
+  }
+  return h;
 }
 const retreatLevels=[27.11,...retreatCentres.slice(1).map(([x,z])=>nearest(nearby(x,z),x,z,2).y)];
 const forwardX=Math.sin(BELWEDER.yaw),forwardZ=-Math.cos(BELWEDER.yaw);
@@ -265,6 +278,12 @@ export function hillHeight(x,z,base) {
   if(radius<21) {
     const apron=BELWEDER.y-1.2*ease((radius-3)/1.6)*ease((front-.2)/2.8);
     h=apron+(h-apron)*ease((radius-7)/14);
+  }
+  // Dish the turf beyond the parapet so the palace and water remain
+  // visible from three metres behind the centre of the terrace.
+  if(front>5 && radius<30) {
+    const side=forwardZ*dx-forwardX*dz;
+    h-=1.55*ease((front-5)/9)*ease((30-radius)/13)*ease((12-Math.abs(side))/7);
   }
   return h;
 }

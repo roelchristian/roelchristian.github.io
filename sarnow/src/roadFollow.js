@@ -2,7 +2,7 @@ import {roadRoutes} from './roadRoutes.js';
 
 // Measure distance along each centreline once. Segment lengths vary from
 // centimetres at the gate to over 70 metres in the stable yard.
-const routes=roadRoutes.map(({points,width})=>{
+const routes=roadRoutes.map(({points,width,hairpins})=>{
   let length=0;
   const segments=[];
   for(let i=1;i<points.length;i++) {
@@ -11,6 +11,13 @@ const routes=roadRoutes.map(({points,width})=>{
     if(!span) continue;
     segments.push({index:segments.length,x,z,u:dx/span,v:dz/span,start:length,span});
     length+=span;
+  }
+  // The bridleway hairpins consist of short, individually gentle chords.
+  // Estimate the radius at each join once, for both directions of travel.
+  if(hairpins) for(let i=1;i<segments.length;i++) {
+    const a=segments[i-1],b=segments[i];
+    const turn=Math.hypot(b.u-a.u,b.v-a.v);
+    if(turn>.01) b.pace=Math.max(3,Math.sqrt(4.4*(a.span+b.span)/(2*turn)));
   }
   const loop=Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<.01;
   // Reject remote roads before projecting onto individual bends.
@@ -63,6 +70,8 @@ function bendSpeed({route,segment,position,dir}) {
       i=dir>0?0:line.length-1;
     }
     const next=line[i],cosine=segment.u*next.u+segment.v*next.v;
+    const paceAtJoin=(dir>0?next:segment).pace;
+    if(paceAtJoin) limit=Math.min(limit,Math.sqrt(paceAtJoin**2+9.6*Math.max(0,distance-3.5)));
     if(cosine<.88) {
       const radius=Math.min(3.6,route.radius*1.5)*Math.sqrt((1+cosine)/(1-cosine));
       const pace=Math.max(2.4,Math.sqrt(4.4*Math.max(0,radius)));

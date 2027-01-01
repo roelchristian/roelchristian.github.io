@@ -21,18 +21,21 @@ export function roadSheet(forest) {
     if(i<0 || i>=across || j<0 || j>=across) return;
     const key=4*(i+j*across)+2;
     let col=data[key],row=data[key+1];
-    if(!row) {
-      col=count%columns;row=1+Math.floor(count/columns);
-      if(rows+row*pitch>side) return;
-      data[key]=col;data[key+1]=row;count++;
-    }
-    const start=4*(col*pitch+(rows+(row-1)*pitch)*side)+2;
+    let start=row?4*(col*pitch+(rows+(row-1)*pitch)*side)+2:0;
     const a=i*cell-offset-.5*step-x,b=j*cell-offset-.5*step-z;
     for(let v=0;v<pitch;v++) for(let u=0;u<pitch;u++) {
       const X=a+u*step,Z=b+v*step;
       const t=Math.max(0,Math.min(1,(X*dx+Z*dz)/len2));
       const d2=(X-t*dx)**2+(Z-t*dz)**2;
       if(d2>(half+3)**2) continue;
+      // The coarse bounds also touch empty corners. Reserve a tile
+      // only when the first sample actually reaches the road verge.
+      if(!start) {
+        col=count%columns;row=1+Math.floor(count/columns);
+        if(rows+row*pitch>side) return;
+        data[key]=col;data[key+1]=row;count++;
+        start=4*(col*pitch+(rows+(row-1)*pitch)*side)+2;
+      }
       const k=start+4*(v*side+u),q=Math.min(127,Math.round(16*Math.sqrt(d2)));
       if(data[k+1] && Math.abs(data[k]-128)<=q) continue;
       data[k]=128+(Z*dx-X*dz<0?-q:q);
