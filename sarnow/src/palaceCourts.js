@@ -110,16 +110,25 @@ function boarding(l,r,b,f,along,covered=false){
   }
 }
 
-const lead=0x737876,bronze=0x987345;
+const lead=0x747c7d,bronze=0x977242,gunmetal=0x373d3c;
+
 function railing(s,z,length){
   const mid=s*(17+length/2);
   surface(16);
   box(mid,deck,z,length,.085,.164,C.plinth);
   box(mid,deck+.085,z,length,.035,.18,lead);
   for(const h of [.16,.88,1.024])box(mid,deck+h,z,length,.04,.048,C.iron);
-  box(mid,deck+1.064,z,length,.05,.082,C.oak);
+  box(mid,deck+1.064,z,length,.037,.082,C.oak);
+  // Planed oak crown with a lighter arris where hands polish the wood.
+  const edge=(y,d,u)=>[mid+u*length/2,deck+y,z+d];
+  for(const a of [-1,1])
+    quad(edge(1.101,a*.041,-1),edge(1.101,a*.041,1),
+      edge(1.119,a*.027,1),edge(1.119,a*.027,-1),0x98704b);
+  quad(edge(1.119,-.027,-1),edge(1.119,-.027,1),
+    edge(1.119,.027,1),edge(1.119,.027,-1),0x865a38);
+  const inward=z===lakeWalk.front?-1:1;
   // Folded lining and a narrow open drain inside the kerb.
-  const drain=z+(z===lakeWalk.front?-.16:.16);
+  const drain=z+inward*.16;
   box(mid,deck,drain,length,.012,.145,lead);
   box(mid,deck+.012,drain,length,.005,.075,0x464847);
   const bays=Math.ceil(length/2.5),span=length/bays;
@@ -127,31 +136,75 @@ function railing(s,z,length){
     const x=s*(17+i*span);
     box(x,deck+.12,z,.081,1.03,.081,C.iron);
     box(x,deck+1.15,z,.112,.038,.112,bronze);
+    // Low hipped caps leave the lake horizon uninterrupted.
+    const cap=(a,b)=>[x+a*.056,deck+1.188,z+b*.056];
+    for(const a of [-1,1]){
+      tri(cap(a,-1),cap(a,1),[x,deck+1.24,z],0xa5814c);
+      tri(cap(-1,a),cap(1,a),[x,deck+1.24,z],0x84603a);
+    }
     if(i===bays)break;
     const centre=x+s*span/2;
-    const band=(u,y,v,h,w,col)=>{
+    const band=(u,y,v,h,w,col,offset=0)=>{
       const k=w*.5/Math.hypot(v-u,h-y),dx=(h-y)*k,dy=(u-v)*k;
-      const p=(a,b,d)=>[centre+a+dx*d,deck+b+dy*d,z];
+      const p=(a,b,d)=>[centre+a+dx*d,deck+b+dy*d,z+inward*offset];
       quad(p(u,y,-1),p(u,y,1),p(v,h,1),p(v,h,-1),col);
     };
     for(let k=-5;k<=5;k++){
       const u=k*span/12;
-      if(Math.abs(k)>1)band(u,.18,u,1.024,.024,C.iron);
+      if(Math.abs(k)<2)continue;
+      band(u,.18,u,1.024,.024,C.iron);
+      // A second face keeps the square bar legible along the promenade.
+      const side=(h,d)=>[centre+u,deck+h,z+d];
+      quad(side(.18,-.012),side(.18,.012),side(1.024,.012),side(1.024,-.012),gunmetal);
     }
     for(const a of [-1,1])for(const b of [-1,1])
       band(0,.53+a*.35,b*span/6,.53,.032,C.iron);
+    // Tie the lozenge into the centre boss even in the software mesh.
+    band(-span/6,.53,span/6,.53,.024,gunmetal,.004);
+    const flower=(a,r,d)=>[centre+r*Math.cos(a),deck+.53+r*Math.sin(a),z+inward*d];
+    for(let j=0;j<8;j++)
+      tri(flower(j*Math.PI/4,.081,.015),flower((j+1)*Math.PI/4,.081,.015),
+        flower(0,0,.045),j%2?bronze:0xb5945d);
     register([centre,deck+.54,z],1.6,()=>{
       surface(16);
       for(const h of [.15,.84,1.005])box(x,deck+h,z,.112,.043,.112,bronze);
-      box(centre,deck+.47,z,.12,.12,.055,bronze);
-      for(const a of [-1,1])band(a*span/6,.53,a*.05,.53,.024,C.iron);
+      // Paired scrolls spring from a common bronze strap on each bar
+      // flanking the diamond. Their tips taper into the return.
+      for(const a of [-1,1]){
+        const point=t=>{
+          const angle=t*1.65*Math.PI-Math.PI/2,r=.155-.117*t;
+          return [a*(span/3+r*Math.cos(angle)),.685+r*Math.sin(angle)];
+        };
+        for(const b of [-1,1]){
+          for(let j=0;j<10;j++){
+            const [u,y]=point(j/10),[v,h]=point((j+1)/10);
+            band(u,.53+b*(y-.53),v,.53+b*(h-.53),.021-.007*j/10,gunmetal,.016);
+          }
+        }
+        band(a*span/3,.48,a*span/3,.58,.046,bronze,.02);
+      }
+      // Lead laps, an iron shoe and a brass ferrule at each rail joint.
+      box(x,deck+.12,z,.145,.035,.145,gunmetal);
+      box(x,deck+1.059,z,.045,.064,.088,0x795b36);
+      box(x,deck+.017,drain,.032,.006,.147,0x858e8e);
       if(i%3===1)for(let k=-4;k<=4;k++)
         box(centre+k*.034,deck+.018,drain,.017,.009,.134,C.iron);
     },()=>{
       surface(16);
+      for(let k=-5;k<=5;k++){
+        if(Math.abs(k)<2)continue;
+        const u=k*span/12;
+        band(u,.205,u,.246,.042,0x62675e,.014);
+        band(u,.787,u,.83,.042,0x62675e,.014);
+      }
+      for(let j=0;j<8;j++){
+        const a=j*Math.PI/4;
+        quad(flower(a,.053,.037),flower(a-.24,.12,.023),
+          flower(a,.2,.018),flower(a+.24,.12,.023),j%2?0x756449:bronze);
+      }
       for(let j=0;j<12;j++){
         const a=j*Math.PI/6,b=a+Math.PI/6;
-        band(.21*Math.cos(a),.53+.21*Math.sin(a),.21*Math.cos(b),.53+.21*Math.sin(b),.019,C.iron);
+        band(.21*Math.cos(a),.53+.21*Math.sin(a),.21*Math.cos(b),.53+.21*Math.sin(b),.019,gunmetal,.019);
       }
     });
   }
