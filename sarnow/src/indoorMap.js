@@ -138,7 +138,9 @@ function roomWash(ctx,c,plan,camera) {
 }
 
 const apartmentNames={'Upper lake drawing room':'Lake salon','Józef’s bedroom':'Józef','Władysław’s bedroom':'Władysław'};
-const principal=new Set(['Upper lake drawing room','Old schoolroom','Children’s playroom','School library',
+const principal=new Set(['Concert salon','Lake tea salon','House chapel','Oratory','Cabinet of antiquities','Porcelain cabinet',
+  'North lake bedroom','South lake bedroom','Sculpture gallery','Flower gallery','Print gallery','Promenade gallery',
+  'Upper lake drawing room','Old schoolroom','Children’s playroom','School library',
   'Family parlour','Count’s bedroom','Schoolroom','Library gallery','Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
   'Józef’s bedroom','Władysław’s bedroom','Countess’s bedroom','Great dining room','Reserve wines',
   'Picture gallery','Music room','Billiard room','Muniment gallery','Bottling room','Lamp store','Airing linen','Boxroom','Luggage','Chambermaids']);
@@ -178,7 +180,8 @@ function annotations(ctx,c,keys,camera,scale,inset,caption) {
       if(storey===level) write(e*scale,s*scale,t(label),c.route);
   }
   for(const rank of [0,1,2]) for(const [e,s,key,name] of keys) {
-    const stair=key>='A'||/stair/i.test(name),major=principal.has(name);
+    // N100 and S100 identify rooms, while A, B, etc. mark circulation.
+    const stair=(key>='A' && !/^[NS]\d/.test(key)) || /stair/i.test(name),major=principal.has(name);
     if(rank!==(stair?0:major?1:2)) continue;
     const x=e*scale,y=s*scale,room=caption && {x:s,z:-11-e,name,level:palaceLevel(camera.palaceRise)};
     if(!inset && (major || scale>=12) && (!written.has(name) || scale>=12)) {
@@ -269,7 +272,8 @@ function palace(ctx,c,camera,scale,inset,caption) {
     ctx.fillRect(u-bookGoings*bookGoing,(b+v)/2-.05,bookGoings*bookGoing,.1);
   }
   if(level===0||upper) {
-    indoorWings(ctx,c,upper,scale);
+    const focus=!camera.isFloorPreview && Math.abs(camera.x)>66 && e2Room(camera.x,camera.z,upper);
+    indoorWings(ctx,c,upper,scale,focus);
     annotations(ctx,c,[...keys,...e2Plan(upper).labels,...(upper?deckLabels:[])],camera,scale,inset,caption);
   } else annotations(ctx,c,keys,camera,scale,inset,caption);
 }

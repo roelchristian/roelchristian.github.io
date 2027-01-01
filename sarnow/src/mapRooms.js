@@ -11,6 +11,21 @@ import {atticRise} from './backStairPlan.js';
 import {placeText} from './placeText.js';
 
 const terms={
+  'Concert salon':'concert hall lake recital room chamber music piano fortepian koncert',
+  'Small music salon':'garden music room harp harfa Harfe',
+  'Music library':'scores sheet music nuty Noten',
+  'Musical instrument room':'violin cello skrzypce Instrumente',
+  'Cabinet of antiquities':'antiquarian connoisseur’s cabinet antiquities collection',
+  'Cabinet of natural history':'fossils minerals minerały skamieniałości Mineralien Fossilien',
+  'Medal cabinet':'coins numismatics numizmaty monety Münzen',
+  'Lake tea salon':'lake tea room garden tea',
+  'Porcelain anteroom':'china anteroom',
+  'Porcelain cabinet':'china Meissen Vienna',
+  'Chaplain’s sitting room':'chaplain’s rooms',
+  'Oratory':'private chapel old store above the chapel',
+  'Water closet':'WC toilet lavatory toaleta Abort',
+  'Apartment closet':'WC toilet lavatory toaleta Abort',
+  'Garden closet':'WC toilet lavatory toaleta Abort',
   'Great dining room':'state dining banquet hall jadalnia wielka Festtafel',
   'Servery':'great kredens wielki carving buffet Anrichte',
   'Food lift':'dumbwaiter serving pantry winda kuchenna Speisenaufzug',
@@ -41,6 +56,8 @@ const terms={
 };
 const words=s=>[s,...(placeText[s]??[])].join(' ');
 const headings={
+  'Concert salon':Math.PI/2,'Oratory':0,'Music library':Math.PI/2,
+  'Small music salon':1.48,'Lake tea salon':-1.42,
   'Little room':.51,
   'Upper lake drawing room':Math.PI,
   'Picture gallery':-1.46,'Muniment gallery':-1.43,'Music room':-2.25,'Billiard room':Math.PI,
@@ -60,7 +77,9 @@ for(const [index,entries] of [cellarPlan.rooms,ground,[...levels[1].labels,...e2
     occurrences.set(label,n);
     const section=entries.some(r=>r[3]===label && (r[0]!==e || r[1]!==x))?['I','II','III','IV','V'][n-1]:'';
     const palaceRise=[cellarHeight(x),0,storey,atticRise][index];
-    const aliases=[words(label),words(floor),index===3?'mansard attic poddasze mansarda Dachgeschoss Mansarde':'',terms[label],number,'room '+number,'pokój '+number,'Zimmer '+number].join(' ');
+    const wing=Math.abs(x)<=66?'':x<0?'north wing pavilion skrzydło północne pawilon północny Nordflügel Nordpavillon':
+      'south wing pavilion skrzydło południowe pawilon południowy Südflügel Südpavillon';
+    const aliases=[words(label),words(floor),wing,index===3?'mansard attic poddasze mansarda Dachgeschoss Mansarde':'',terms[label],number,'room '+number,'pokój '+number,'Zimmer '+number].join(' ');
     palaceDestinations.push({x,z:-11-e,label,aliases,number,section,floor,level:index-1,inPalace:true,palaceRise,
       yaw:headings[label]??(index===3?(e<0?Math.PI:0):(e>0?Math.PI:0)),pitch:label==='Library gallery'?-.08:-.15});
   }
@@ -109,7 +128,10 @@ for(const [name,keys] of Object.entries({
   'wladyslaws-study':'wladyslaw-glasses former-room','schoolroom':'attic second-floor',
   'guest-i':'guest-bedroom','catalogue':'library-catalogue letter-books',
   'boxes':'attic-boxroom','wardrobe':'attic-wardrobes','coats':'cloakroom',
-  'great-saloon':'saloon-lake','old-store-above-the-chapel':'old-store'
+  'great-saloon':'saloon-lake','oratory':'old-store old-store-above-the-chapel',
+  'concert-salon':'lake-recital-room','small-music-salon':'garden-music-room',
+  'cabinet-of-antiquities':'connoisseurs-cabinet','porcelain-anteroom':'china-anteroom',
+  'chaplains-sitting-room':'chaplains-rooms'
 }))for(const key of keys.split(' '))if(residenceViews[name])residenceViews[key]=residenceViews[name];
 for(const r of palaceDestinations.filter(r=>r.label==='Dressing room' && r.level===1))
   residenceViews[r.x>38?'count-dressing':'countess-dressing']=[-11-r.z,r.x,Math.PI,-.12,storey];

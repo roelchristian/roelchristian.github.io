@@ -1,10 +1,13 @@
+import {localMesh} from './mesh.js';
+import {e2Plan} from './e2Plan.js';
+import {furnishWing} from './e2Wings.js';
 import {roomCraft} from './roomCraft.js';
 import {arcadeEnd,upperLoggia} from './loggiaPlan.js';
 import {thresholds,palaceFloor,pavilionAxis} from './palaceThresholds.js';
 import {paneBounds} from './palaceInterior.js';
 import {cellarPlan} from './cellarPlan.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
-import {indoorDrawer,wallVisibility} from './indoorMesh.js';
+import {indoorDrawer,wallVisibility,indoorRanges} from './indoorMesh.js';
 import {palaceGeometry,palaceLayout} from './palaceGeometry.js';
 import {palaceDoors} from './palaceDoors.js';
 import {stairWells,storey} from './palaceStairs.js';
@@ -15,6 +18,71 @@ import {stairWells,storey} from './palaceStairs.js';
 import {levels,mainWell,sideWells} from './schemePlan.js';
 const wells=[mainWell,...sideWells,[-11,-45.8,-2.5,-23]];
 const partitions=[];
+for(const upper of [false,true]){
+  const y=palaceFloor+(upper?storey:0);
+  for(const [e,s,u,v] of e2Plan(upper).walls){
+    const thick=Math.min(u-e,v-s);
+    if(thick<.21 || thick>.35 || Math.max(u-e,v-s)<.5)continue;
+    const across=v-s<u-e;
+    partitions.push({across,plane:across?(s+v)/2:-11-(e+u)/2,
+      low:(across?-11-u:s)+.05,high:(across?-11-e:v)-.05,b:y+.04,t:y+(upper?5.56:4.91)});
+  }
+}
+
+// Keep the shell in the palace worker. Build each furnished bay only when
+// visible, on every WebGL quality setting, including classic. A full sightline
+// through the open doors still draws every bay it intersects.
+export function pavilionDrawer(gl,upload,draw){
+  const bays=[];
+  for(const upper of [false,true])for(const side of [-1,1])for(let i=0;i<5;i++){
+    const start=i*10,end=start+10;
+    const items=e2Plan(upper).items.filter(([e,s])=>side*s>=90 && (i===0||-e>=start) && -e<end);
+    if(!items.length)continue;
+    const b=palaceFloor+(upper?storey:0);
+    bays.push({upper,items,l:side<0?-112:90,r:side<0?-90:112,b:b-.04,t:b+(upper?5.6:4.95),
+      n:i===0?-17:-11+start-6,f:-11+end+6});
+  }
+  // The regression fixture caps the 20 surveyed batches at 5 MiB in
+  // total. Prioritise the occupied floor and its immediate neighbours.
+  let residentBytes=0;
+  const release=bay=>{
+    gl.deleteVertexArray(bay.part.vao);
+    upload.release?.(bay.part.buffer);
+    gl.deleteBuffer(bay.part.buffer);
+    residentBytes-=bay.bytes;
+    bay.part=null;
+  };
+  return (camera,visible)=>{
+    const distance=bay=>Math.abs(camera.x-(bay.l+bay.r)*.5)+
+      Math.abs((camera.z??0)-(bay.n+bay.f)*.5)+4*Math.abs((camera.y??palaceFloor)-bay.b-1.6);
+    for(const bay of bays)bay.distance=distance(bay);
+    bays.sort((a,b)=>a.distance-b.distance);
+    let builds=0;
+    for(const bay of bays){
+      if(!visible(bay)){
+        if(bay.part && Math.abs(camera.x-(bay.l+bay.r)*.5)>130){
+          release(bay);
+        }
+        continue;
+      }
+      if(!bay.part){
+        if(builds>=2)continue;
+        builds++;
+        const part=localMesh(()=>furnishWing(bay.upper,bay.items));
+        Object.assign(part,indoorRanges(part.data));
+        bay.bytes=part.data.count*20;
+        if(residentBytes+bay.bytes>5*1024*1024) {
+          for(let i=bays.length-1;i>=0 && residentBytes+bay.bytes>5*1024*1024;i--)
+            if(bays[i].part)release(bays[i]);
+        }
+        upload(part);
+        residentBytes+=bay.bytes;
+        bay.part=part;
+      }
+      draw(bay.part,visible);
+    }
+  };
+}
 for(const [plan,b,t] of [[levels[0],palaceFloor,palaceFloor+4.95],[levels[1],palaceFloor+storey,palaceFloor+storey+5.6],
   [cellarPlan,palaceFloor+cellarRise-.36,palaceFloor-.42],[levels[2],palaceFloor+atticRise,palaceFloor+atticRise+2.74]]) {
   for(const [e,s,u,v] of plan.walls.slice(plan.outerWallCount)) {
@@ -147,6 +215,7 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
     while(next<parts.length) upload(parts[next++]);
     const drawPart=indoorDrawer(gl,commands);
     let model;
+    const drawPavilions=pavilionDrawer(gl,upload,drawPart);
     const drawCraft=roomCraft(gl,upload,drawPart);
     const doors=palaceDoors(upload,(leaf,matrix)=>{
       gl.uniformMatrix4fv(model,false,matrix);
@@ -157,6 +226,7 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
     function draw(camera,still,seen,uniform) {
       const visible=palaceVisibility(camera,seen);
       for(const part of parts) drawPart(part,visible);
+      drawPavilions(camera,visible);
       drawCraft(camera,visible);
       model=uniform;
       doors(camera.walker?.x??camera.x,camera.walker?.z??camera.z,still,camera.inPalace?camera.palaceRise:-1,visible,!!camera.inPalace);

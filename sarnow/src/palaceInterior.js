@@ -3,7 +3,8 @@ import {bookHall} from './bookHall.js';
 import {buildBookStair} from './libraryGallery.js';
 import {levels} from './schemePlan.js';
 import {relocate} from './schemeFixtures.js';
-import {buildE2Interior,buildE2Panes} from './e2Wings.js';
+import {e2Plan} from './e2Plan.js';
+import {buildE2Interior,buildE2Panes,furnishWing} from './e2Wings.js';
 import {loomGLSL} from './looms.js';
 import {upholsteryGLSL} from './upholstery.js';
 import {palaceTemperature} from './palaceHeat.js';
@@ -220,7 +221,7 @@ export function buildPanes() {
   glazing(true);
   surface(0);
 }
-export function buildInterior() {
+export function buildInterior(deferPavilions=false) {
   for(const plan of levels) {
     buildPalaceRooms(plan);
     for(const window of plan.windows) lining(window,false,plan);
@@ -234,6 +235,9 @@ export function buildInterior() {
   buildBookStair();
   bookHall(levels[2].rails);
   buildE2Interior();
+  // Software rendering has no per-room GPU cache.
+  if(deferPavilions!==true)for(const upper of [false,true])
+    furnishWing(upper,e2Plan(upper).items.filter(([,s])=>Math.abs(s)>=90));
   surface(0);
 }
 
@@ -279,6 +283,18 @@ export function floorLights() {
       ((i%2*896+j)*2+(i>>1))*row);
   }
   return pixels;
+}
+
+// Restrict each fragment to its own row of pendants. The model and
+// light centres share the survey, with no new sampler on mobile.
+function pavilionLamps(upper,sign) {
+  const lamps=e2Plan(upper).lights.filter(([,s])=>s*sign>66-1);
+  const bands=[66,90,96,105,112];
+  return bands.slice(1).map((edge,i)=>{
+    const line=lamps.filter(([,s])=>s*sign>=bands[i] && s*sign<edge);
+    return (i?'else ':'')+'if(abs(pos.x)<'+edge+'.){'+line.map(([e,s])=>
+      'distanceLamp=min(distanceLamp,distance(pos.xz,vec2('+s.toFixed(3)+','+(-11-e).toFixed(3)+')));').join('')+'}';
+  }).join('\n');
 }
 
 // Opaque joinery first. Draw thin glass after the landscape and sky.
@@ -634,6 +650,9 @@ void shadePalace(vec3 pos, vec3 view) {
     base=coverFinish(base,type,pos,N,normalize(view),skyDir,light.b*(1.-dusk),length(view));
   if((type>=152. && type<=166.) || type==101. || type==130.)
     base=wovenFinish(base,type,pos,N,normalize(view),skyDir,light.b*(1.-dusk),length(view));
+  // Pale winter covers on summer seating, clear of the chapel and clergy rooms.
+  if(!upper && pos.x>97.8 && pos.x<105.5 && pos.z> -11. && pos.z<16. && type>=140. && type<152.)
+    base=mix(base,vec3(.81,.775,.67)*(.92+.13*tex),1.-smoothstep(0.,6.,outsideTemp));
   float face=max(0.,dot(N,skyDir));
   float direct=light.g*(.15+.12*high)*(.57+.72*face);
   float diffuseSky=light.b*(.12+.14*face);
@@ -762,6 +781,16 @@ void shadePalace(vec3 pos, vec3 view) {
     vec3 toLamp=vec3(vec2(ds,de)-centre,h-3.1);
     lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(toLamp,toLamp));
   } else if(!familyRooms && !lakeTea && !byCourt) { ${southLighting} }
+  if(abs(pos.x)>66.) {
+    float distanceLamp=20.;
+    if(pos.x<0.) {
+      if(upper){ ${pavilionLamps(true,-1)} }else{ ${pavilionLamps(false,-1)} }
+    } else {
+      if(upper){ ${pavilionLamps(true,1)} }else{ ${pavilionLamps(false,1)} }
+    }
+    float dy=h-3.35;
+    lit+=base*vec3(1.,.74,.46)*(.16+1.22*dusk)/(1.+.26*(distanceLamp*distanceLamp+dy*dy));
+  }
   // The wing lamps switch at the storey line, halfway up the sconces.
   if(!landing && !longLibrary) { ${northLighting} }
   // Regular spacing lets the two rows of pendants share one lookup.

@@ -729,6 +729,12 @@ const palaceViews={
   ...Object.fromEntries(Object.entries(northViews).filter(([key])=>/^(library-|map-|musicalia)/.test(key)).map(([key,[e,x,yaw,pitch]])=>[key,[e,x-(key.startsWith('map-')?38.12:17),yaw,pitch,storey]])),
   ...residenceViews
 };
+// Open on the performers, altar and display cases rather than the exit.
+for(const [slug,yaw] of [['concert-salon',Math.PI/2],['oratory',0],['porcelain-cabinet',1.48],
+  ['small-music-salon',1.48],['music-library',Math.PI/2],['lake-tea-salon',-1.42]]){
+  const view=palaceViews['pavilion-'+slug];
+  if(view)view[2]=yaw;
+}
 // Face the reredos and the vesting press from the indoor map's clear points.
 for(const [name,slug,pitch] of [['House chapel','chapel-interior',.035],['Sacristy','sacristy',-.13]]){
   const key='pavilion-'+name.toLowerCase().replaceAll(' ','-');

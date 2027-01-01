@@ -8,14 +8,14 @@ import {stairWells,storey} from './palaceStairs.js';
 import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
 
 export function palaceLayout() {
-  return JSON.stringify([7,e2Plan(false),e2Plan(true),cellarPlan,levels,stairWells,storey,palaceFragment]);
+  return JSON.stringify([8,e2Plan(false),e2Plan(true),cellarPlan,levels,stairWells,storey,palaceFragment]);
 }
 
 // Keep triangle order (including coplanar details) and bound consecutive
 // runs of joinery, plaster and furniture in the survey's world coordinates.
 // Each buffer is at most 1.5 MiB so uploads can be spread over idle frames.
 export function palaceGeometry() {
-  const {data}=localMesh(buildInterior);
+  const {data}=localMesh(()=>buildInterior(true));
   const {bytes,count}=data;
   const parts=[],size=128*192*3;
   for(let base=0;base<count;base+=size) {

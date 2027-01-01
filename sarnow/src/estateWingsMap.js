@@ -84,13 +84,25 @@ export function gardenWings(rect,line,c,scale,above=false) {
     }
   }
 }
-export function indoorWings(ctx,c,upper,scale) {
+export function indoorWings(ctx,c,upper,scale,focus) {
   const plan=e2Plan(upper);
   function fill(colour,rects) {
     ctx.fillStyle=colour;
     for(const [e,x,u,v] of rects)ctx.fillRect(e,x,u-e,v-x);
   }
   fill(c.halo,plan.floors);
+  // Use the same signed bounds as the directory and the location readout.
+  // Colour every part of a passage, without flooding through open doors.
+  if(focus) {
+    ctx.save();
+    ctx.globalAlpha=.21;
+    ctx.fillStyle=c.arrow;
+    for(const {bounds,label} of plan.zones) if(label===focus) {
+      const [e,x,u,v]=bounds;
+      ctx.fillRect(e,x,u-e,v-x);
+    }
+    ctx.restore();
+  }
   if(!upper){
     // Show both marble treads below the altar without closing the aisle.
     ctx.fillStyle=c.glass;
@@ -100,7 +112,19 @@ export function indoorWings(ctx,c,upper,scale) {
     }
   }
   fill(c.wall,plan.walls);
-  fill(c.stone,plan.furniture);
+  // A recital chair can be smaller than a pixel on the inset. Suppress
+  // tiny outlines at that scale so that the aisles remain legible.
+  ctx.fillStyle=c.stone;
+  for(const [e,x,u,v] of plan.furniture)
+    if(scale>=4 || Math.max(u-e,v-x)*scale>=1.6)ctx.fillRect(e,x,u-e,v-x);
+  ctx.save();
+  ctx.globalAlpha=.68;
+  ctx.fillStyle=c.route;
+  for(const [e,x,u,v] of plan.lintels) {
+    const w=Math.max(u-e,1.25/scale),d=Math.max(v-x,1.25/scale);
+    ctx.fillRect((e+u-w)/2,(x+v-d)/2,w,d);
+  }
+  ctx.restore();
   ctx.fillStyle=c.glass;
   for(const [e,x,side,w] of plan.windows) {
     if(side==='E'||side==='W')ctx.fillRect(e-(side==='E'?.55:0),x-w/2,.55,w);

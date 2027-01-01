@@ -4,6 +4,7 @@ import {e2Height,e2Plan,e2Room} from '../src/e2Plan.js';
 import {buildE2Exterior,buildE2Interior,buildE2Panes} from '../src/e2Wings.js';
 import {palaceStep} from '../src/palaceAccess.js';
 import {storey} from '../src/palaceStairs.js';
+import {pavilionDrawer} from '../src/palaceRender.js';
 import {localMesh} from '../src/mesh.js';
 
 test('The gallery returns meet the projecting salons and furnished pavilions',()=>{
@@ -16,8 +17,8 @@ test('The gallery returns meet the projecting salons and furnished pavilions',()
     assert.deepEqual(centres(windows.filter(w=>w[2]==='W')),[68,72,80,84,88]);
     assert.deepEqual(centres(upper.windows.filter(w=>w[2]==='W')),[68,72,76,80,84,88]);
     for(const kind of ['bench',side<0?'bust':'flowers'])
-      assert.deepEqual(centres(items.filter(item=>item[5]===kind)),[66,74,82]);
-    assert.deepEqual(centres(lights),[66,74,82]);
+      assert.deepEqual(centres(items.filter(item=>item[5]===kind && item[0]>0)),kind==='bench'?[74,82]:[70,78,86]);
+    assert.deepEqual(centres(lights),[70,78,86]);
     assert.equal(e2Room(side*76,-13.79)[3],side<0?'Sculpture gallery':'Flower gallery');
     assert.equal(e2Room(side*76,-13.79,true)[3],side<0?'Print gallery':'Promenade gallery');
     assert.equal(e2Height(side*64,-22.65),null);
@@ -25,11 +26,11 @@ test('The gallery returns meet the projecting salons and furnished pavilions',()
     assert.equal(e2Height(side*76,-2),0);
     assert.equal(e2Height(side*76,-2,true),null);
     for(const plan of [e2Plan(false),upper]) {
-      assert(!plan.items.some(([e,x])=>e< -50 || Math.abs(x)<90 && e<-.71));
+      assert(!plan.items.some(([e,x])=>e< -50 || Math.abs(x)<90 && e< -8.56));
       assert(!plan.walls.some(([l,,r])=>l< -50||r>13.05));
     }
     assert.equal(e2Height(side*112.2,-15.6),null);
-    assert.equal(upper.items.filter(([e,x,,,,k])=>x*side>90 && k==='bed' && e< -20).length,1);
+    assert.equal(upper.items.filter(([e,x,,,,k])=>x*side>90 && k==='bed' && e< -20).length,2);
   }
 });
 
@@ -37,7 +38,8 @@ test('Both gallery doors, enfilades, private stairs and upper returns are contin
   for(const side of [-1,1]){
     const camera={inPalace:true,palaceRise:0};
     const route=[[2.79,55],[2.79,101],[-39,101],[-50,101],[2.79,101],[2.79,106],[4.55,106],
-      [4.55,109.05],[-22.5,109.05],[-22.5,101],[-39,101],[-50,101],[2.79,101],[2.79,64],[11.65,64],[11.65,61.05]];
+      [4.55,109.05],[-6.95,109.05],[-6.95,106.55],
+      ...(side<0?[[-17,106.55],[-17,101]]:[[-28.5,106.55],[-28.5,101]]),[-39,101],[-50,101],[2.79,101],[2.79,64],[11.65,64],[11.65,61.05]];
     for(const end of [storey,0]){
       for(let i=1;i<route.length;i++){
         const [e,s]=route[i-1], [u,v]=route[i];
@@ -166,5 +168,44 @@ test('The garden glass matches each indoor light and the plinth clears the finis
   for(const [i,p] of panes.slice(lower).entries()){
     const gallery=Math.abs(e2Plan(true).windows[i][1])<90;
     assert(Math.abs(p.t-(palaceFloor+storey+(gallery?3.62:4.68)))<.00001);
+  }
+});
+
+test('Bay buffers are bounded, reused and independent of drawing quality',()=>{
+  let count=0,bytes=0,calls=0;
+  const draw=pavilionDrawer({},part=>{
+    const {xyz,count:n}=part.data;
+    assert(n*20<1.5*1024**2);
+    for(let i=0;i<n;i++)assert(Number.isFinite(xyz[i*5]+xyz[i*5+1]+xyz[i*5+2]));
+    count++;bytes+=n*20;
+  },()=>calls++);
+  draw({x:0},()=>false);assert.equal(count,0);
+  for(let frame=1;frame<=10;frame++){
+    draw({x:0},()=>true);assert.equal(count,2*frame);
+  }
+  const before=calls;
+  draw({x:0},()=>true);
+  assert.equal(count,20);assert.equal(calls-before,20);
+  assert(bytes<5*1024**2);
+});
+
+test('A walking route reaches each marked destination without stepping through furniture',async()=>{
+  const {planRoute}=await import('../src/mapRoutes.js');
+  const {palaceDestinations}=await import('../src/mapRooms.js');
+  for(const upper of [false,true]){
+    const find=([e,s])=>palaceDestinations.find(d=>d.x===s && d.z===-11-e && d.palaceRise===(upper?storey:0));
+    for(const q of e2Plan(upper).labels){
+      const start=find(e2Plan(upper).labels[q[1]<0?0:5]),end=find(q);
+      assert.ok(start&&end,q[3]);
+      if(start===end)continue;
+      const {points}=planRoute(start,end);
+      assert.ok(points.length>1,q[3]);
+      const camera={inPalace:true,palaceRise:upper?storey:0};
+      for(let i=1;i<points.length;i++){
+        const [x,z]=points[i-1],dx=points[i][0]-x,dz=points[i][1]-z;
+        const steps=Math.ceil(Math.hypot(dx,dz)*20);
+        for(let j=1;j<=steps;j++)assert.ok(palaceStep(camera,x+dx*j/steps,z+dz*j/steps),q[3]);
+      }
+    }
   }
 });

@@ -51,10 +51,11 @@ for(const p of levels){
 for(const upper of [false,true]){
   const p=e2Plan(upper);
   for(const [e,s,face,w,d] of p.items.filter(q=>q[5]==='stove')){
-    assert.equal(face,'W');
+    assert.ok(face==='W'||face==='E');
+    const back=e+(face==='W'?.76:-.76);
     const foot=rect(e,s,d,w);
     assert.equal(p.furniture.filter(q=>gap(foot,q)<0).length,1);
-    assert.ok(p.walls.some(q=>inside(q,e+.76,s-w/2)&&inside(q,e+.76,s+w/2)));
+    assert.ok(p.walls.some(q=>inside(q,back,s-w/2)&&inside(q,back,s+w/2)));
     assert.ok([...p.walls,...p.lintels].every(q=>gap(foot,q)>=0));
   }
 }

@@ -3,7 +3,9 @@ import {cover} from './upholstery.js';
 import {e2Plan,flight,galleryBays,returnEnd,returnEast,suiteDepth,upperEast,upperWest,setback,salonLeft,salonRight,salonWest} from './e2Plan.js';
 import {palaceFloor as Y,outerGalleryStart,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionEast,pavilionWest,serviceAxis,pavilionWidth,galleryWest,galleryEast,gardenAxis} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
-import {suite,pieces} from './southFittings.js';
+import {northDetail} from './northSuite.js';
+import {southDetail} from './southSuite.js';
+import {suite,pieces,waterCloset} from './southFittings.js';
 import {palette as C} from './palacePalette.js';
 import {box,quad,tri,ring,hip,surface,tint} from './mesh.js';
 import {register} from './exteriorDetail.js';
@@ -140,6 +142,25 @@ function sash([e,s,face,w],upper,mode,panes) {
   } else {
     surface(61,3);
     const inside=Math.abs(s)<galleryEnd?-.44:-.55;
+    // Tiebacks are drawn in the reveal. Leave the sacrarium and the
+    // sunlit access galleries bare. Pleats share vertices along the folds.
+    if(!gallery && e<0 && !(s>0 && s<99 && e< -30) && (e< -29 || Math.abs(s)<108)){
+      const dye=s<0?(upper?0x3c5368:0x43685c):(upper?0x88434a:0xb7834c);
+      const head=upper?4.91:4.80;
+      surface(69,3);panel(0,head,w+.57,.062,inside-.158,gilt);
+      surface(0,3);
+      for(const a of sides){
+        const point=(i,h,spread)=>p(a*(r+.18-spread*i/8),h,inside-.098-.058*(i%2));
+        for(let i=0;i<8;i++){
+          const col=tint(dye,[.74,.98,1.16,.9][i%4]);
+          for(const [y,u,k,v] of [[.97,.39,1.83,.27],[1.83,.27,head,.53]])
+            quad(point(i,y,u),point(i+1,y,u),point(i+1,k,v),point(i,k,v),col);
+        }
+        panel(a*(r+.05),1.81,.32,.065,inside-.167,gilt);
+        panel(a*(r-.08),1.54,.023,.27,inside-.17,gilt);
+        panel(a*(r-.08),1.49,.075,.085,inside-.171,gilt);
+      }
+    }
     const sill=(u,h,t)=>p(u,h,inside+t);
     quad(sill(-r,1.058,-.08),sill(r,1.058,-.08),sill(r,1.058,.31),sill(-r,1.058,.31),oak);
     panel(0,.993,w+.16,.065,inside-.08,oak);
@@ -393,12 +414,71 @@ export function buildE2Exterior() {
 function display(f,w,d,colour,kind) {
   const {B,R,use,p}=f;
   const panel=(x,z,y,w,h,c)=>quad(p(x-w/2,z,y),p(x+w/2,z,y),p(x+w/2,z,y+h),p(x-w/2,z,y+h),c);
+  if(kind[0]==='N'||kind[0]==='S'){
+    (kind[0]==='N'?northDetail:southDetail)(f,w,d,colour,kind,pieces,quad);
+    return;
+  }
+  if(kind==='basin'){
+    use(0);
+    R(0,0,0,.69,.12,.67,C.stone,12);
+    R(0,0,.12,.36,.48,.19,porcelain,10);
+    R(0,0,.6,.24,.23,.7,C.stone,12);
+    R(0,0,.83,.7,.08,.71,porcelain,12);
+    R(0,0,.91,.63,.009,.63,0x578686,12);
+    R(0,0,.916,.075,.18,.034,gilt);
+    for(const a of sides){
+      let v=p(0,0,1.095);
+      for(let j=1;j<=6;j++){
+        const t=j/6,q=p(a*t*.48,0,1.095+t*(.82-t));
+        tri(v,q,[q[0],q[1]+.021,q[2]+.012],0xc1dcdc);
+        v=q;
+      }
+    }
+    return;
+  }
+  if(kind==='citrus'||kind==='roses'){
+    const tree=kind==='citrus',h=tree?1.32:.62;
+    use(0);R(0,0,0,.234,.45,.318,0x9b5841,8);
+    R(0,0,.45,.337,.072,.337,0xb16a4a,8);
+    R(0,0,.522,.29,.009,.29,oak);
+    R(0,0,.53,.052,h-.53,.028,oak);
+    for(let i=0;i<9;i++){
+      const a=i*2.4,x=.225*Math.sin(a),z=.225*Math.cos(a),y=h+.09*(i%4);
+      R(x,z,y,.06,.21,.19,0x385840);
+      R(x,z,y+.21,.19,.18,.06,0x56744a);
+      R(x*1.7,z*1.7,y+.135,.056,.087,.049,tree?0xe9a13a:i%2?0xa8424c:porcelain);
+      if(!tree)tri(p(0,0,.51),p(x,z,y+.14),p(x+.043,z,y+.14),0x456438);
+    }
+    return;
+  }
+  if(kind==='stand'){
+    R(0,0,0,.31,.07,.3,oak);
+    R(0,0,.07,.065,1.64,.039,oak);
+    R(0,0,1.71,.067,.09,.022,gilt);
+    for(const i of sides){
+      B(i*.135,0,1.52,.27,.04,.04,gilt);
+      B(i*.26,0,1.52,.03,.03,.1,gilt);
+      R(i*.185,0,.07,.035,1.05,.024,ebony);
+      R(i*.185,0,1.12,.052,.08,.05,gilt);
+    }
+    return;
+  }
+  if(kind==='herm')kind='bust';
+  if(kind==='urn'){
+    use(0);
+    B(0,0,0,.64,.64,.13,C.stone); B(0,0,.13,.49,.49,.85,porcelain);
+    B(0,0,.98,.62,.62,.08,C.stone);
+    for(const [y,r,h,t,c] of [[1.06,.24,.15,.13,oak],[1.21,.13,.23,.38,0x51696a],
+      [1.44,.38,.28,.27,0x405351],[1.72,.27,.06,.28,gilt],[1.78,.28,.13,.12,0x51696a],
+      [1.91,.12,.12,.22,gilt]])R(0,0,y,r,h,t,c,9);
+    return;
+  }
   if(kind==='stove'){
     use(0);
     B(0,0,0,w,d,.2,C.stone);
     B(0,0,.2,w*.93,d*.93,2.49,colour);
     for(const y of [1.16,2.69])B(0,0,y,w,d,.097,C.stone);
-    B(0,-.49,2.37,.18,.56,.18,ebony);
+    B(0,-.51,2.37,.18,.56,.18,ebony);
     panel(0,d*.47,.34,.49,.53,ebony);panel(.13,d*.48,.54,.07,.16,gilt);
     for(let i=0;i<8;i++)panel(0,d*.467,.2+i*.31,w*.93,.013,0x93a699);
     return;
@@ -506,7 +586,7 @@ function display(f,w,d,colour,kind) {
         }
       }else for(const i of [-1,0,1]){
         R(i*w*.289,0,y,.081,.174,.145,porcelain,5);
-        R(i*w*.289,0,y+.174,.146,.146,.058,blue,5);
+        R(i*w*.289,0,y+.174,.146,.146,.058,[blue,0x547563,0x874433,blue][j],5);
 
       }
     }
@@ -552,13 +632,36 @@ function display(f,w,d,colour,kind) {
     }
   }
 }
-function furnish(upper) {
+export function furnishWing(upper,items) {
   const room=suite(upper,s=>s,5);
-  for(const [e,s,face,w,d,kind,c] of e2Plan(upper).items) {
-    if(kind==='lamp')room.detail(e,s,face,({R,B,use})=>{
+  // Keep nearby pieces consecutive so the indoor range culler rejects
+  // whole groups in the opposite apartment before testing individual runs.
+  const cell=([e,s])=>Math.floor(s/6)*32+Math.floor(e/6);
+  const sorted=items.slice().sort((a,b)=>cell(a)-cell(b));
+  for(const [e,s,face,w,d,kind,c] of sorted) {
+    if(kind==='lamp')room.detail(e,s,face,({R,B,use,p})=>{
       const gallery=Math.abs(s)<galleryEnd;
       use(69);R(0,0,3.51,.022,upper?(gallery?.76:2.09):1.44,.022,gilt,5);
-      if(!gallery)for(const side of sides){
+      const main=!gallery && Math.abs(s)<105 && Math.abs(s)>96 &&
+        (Math.abs(s-101)<1 || s<0);
+      if(main){
+        // Cut drops, gilt arms and ceiling rose on the principal axes.
+        const top=upper?5.6:4.95;
+        R(0,0,top-.087,.44,.085,.66,porcelain,8);
+        R(0,0,3.65,.14,.28,.043,gilt);
+        for(let i=0;i<6;i++){
+          const a=i*Math.PI/3,x=Math.sin(a),z=Math.cos(a);
+          const at=(r,h,k=0)=>p(x*r+z*k,z*r-x*k,h);
+          use(69);
+          for(const [r,h,t,k] of [[.05,3.67,.38,3.32],[.38,3.32,.67,3.41]])
+            quad(at(r,h),at(t,k),at(t,k+.047),at(r,h+.047),gilt);
+          R(x*.67,z*.67,3.41,.059,.07,.12,gilt);
+          use(100);R(x*.67,z*.67,3.48,.057,.19,.088,porcelain);
+          use(0);
+          quad(at(.38,3.34),at(.38,3.21,.052),at(.38,3.10),at(.38,3.21,-.052),0xb9d2d5);
+        }
+        use(69);
+      } else if(!gallery)for(const side of sides){
         const u=side*.34;
         B(u/2,0,3.47,.34,.035,.035,gilt);
         R(u,0,3.49,.067,.18,.107,porcelain,5);
@@ -567,6 +670,7 @@ function furnish(upper) {
       R(0,0,3.46,.24,.12,.08,gilt,8);use(100);
       R(0,0,3.24,.07,.22,.24,porcelain,8);
     });
+    else if(kind==='waterCloset')room.place(e,s,face,w,d,waterCloset,c);
     else if(pieces[kind] && !['books','chair','sofa','stove'].includes(kind))
       room.place(e,s,face,w,d,kind,c);
     else room.detail(e,s,face,f=>display(f,w,d,c??0x74524a,kind));
@@ -633,8 +737,9 @@ function joinery(upper) {
 
     if(upper || sign<0)wall(x,endZ+.555,width-1.1,true);
     else for(const [a,b] of [[galleryEnd+.55,serviceAxis-.9],[serviceAxis+.9,pavilionEnd-.55]])wall((a+b)/2,endZ+.555,b-a,true);
-    wall(pavilionEnd-.555,1,34.9,false);
-    for(const [a,b] of [[-29.45,1.69],[3.89,pavilionEast-.55]])wall(galleryEnd+.555,-11-(a+b)/2,b-a,false);
+    wall(pavilionEnd-.555,11,54.9,false);
+    for(const [a,b] of [[-49.45,1.69],[3.89,pavilionEast-.55]])wall(galleryEnd+.555,-11-(a+b)/2,b-a,false);
+    for(const side of sides)wall(x+side*5.83,lakeZ-.555,9.26,true);
     const west=upper?upperWest:galleryWest,east=upper?upperEast:galleryEast;
     const lake=salonWest+(upper?setback:0),passageZ=-13.79;
     const dye=sign<0?0x39594f:0x92493e;
@@ -679,9 +784,29 @@ function joinery(upper) {
     }
     for(const a of sides)block(galleryEnd-.04,passageZ+a*1.18,.15,.16,0,3.55,porcelain);
     block(galleryEnd-.04,passageZ,.19,2.68,3.55,.19,porcelain);
-    for(const e of [0,-suiteDepth,-2*suiteDepth]) {
-      for(const a of sides)block(x+a*1.29,-11-e,.18,.47,0,3.55,C.ivory);
-      block(x,-11-e,2.92,.52,3.55,.15,C.ivory);
+  }
+  // The lining follows the actual openings, including the offset service
+  // doors. The two jambs sit outside the surveyed clear width.
+  surface(0,3);
+  for(const [l,t,r,b] of e2Plan(upper).lintels){
+    if(Math.abs(t)<90 || Math.min(r-l,b-t)>.36)continue;
+    const across=r-l<b-t,span=Math.max(r-l,b-t),x=(t+b)/2,z=-11-(l+r)/2;
+    const trim=(v,k,len,height,depth,c)=>box(x+(across?v:0),y+k,z+(across?0:v),
+      across?len:depth,height,across?depth:len,c);
+    for(const a of sides)trim(a*(span/2+.065),0,.13,3.55,.39,C.ivory);
+    trim(0,3.55,span+.32,.16,.41,C.ivory);
+    trim(0,3.71,span+.43,.045,.46,gilt);
+    if(span>2){
+      trim(0,3.755,span+.55,.089,.5,porcelain);
+      // Bell pulls on the private side of paired doors.
+      if(across) {
+        const a=x+Math.sign(x)*(span/2+.29);
+        surface(69,3);
+        box(a,y+1.19,z+.19,.023,2.43,.027,gilt);
+        ring(a,y+1.09,z+.19,.075,.12,.033,gilt,6);
+        ring(a,y+1.21,z+.19,.04,.055,.042,oak,6);
+        surface(0,3);
+      }
     }
   }
 }
@@ -713,7 +838,20 @@ export function buildE2Interior() {
       const y=Y+floor;
       for(let i=0;i<4;i++){
         const [x,z]=corners[i],[u,v]=corners[(i+1)%4];
-        quad([x,y,z],[u,y,v],[u,y+h,v],[x,y+h,z],C.stone);
+        const north=x<0,paint=north?(upper?0x9ba9ab:0xb4c7b6):(upper?0xd2c5af:0xe8d6b6);
+        quad([x,y,z],[u,y,v],[u,y+h,v],[x,y+h,z],paint);
+        if(Math.max(Math.abs(x-u),Math.abs(z-v))<.4)continue;
+        const dx=Math.sign(z-v),dz=Math.sign(u-x);
+        const stripe=(base,height,d,c)=>{
+          const l=x+dx*d,r=u+dx*d,t=z+dz*d,b=v+dz*d,k=y+base;
+          quad([l,k,t],[r,k,b],[r,k+height,b],[l,k+height,t],c);
+        };
+        stripe(0,.16,.028,oak);
+        stripe(.16,.79,.01,north?0x64847b:0xb78b66);
+        stripe(.95,.076,.033,porcelain);
+        stripe(1.026,.019,.035,gilt);
+        stripe(h-.26,.071,.021,C.stone);
+        stripe(h-.189,.189,.05,porcelain);
       }
     }
     for(const r of plan.lintels){
@@ -738,7 +876,7 @@ export function buildE2Interior() {
     }
     for(const window of plan.windows)sash(window,upper,'inside');
     joinery(upper);
-    furnish(upper);
+    furnishWing(upper,plan.items.filter(([,s])=>Math.abs(s)<90));
     if(!upper)buildHouseChapel();
   }
   for(const sign of sides) {

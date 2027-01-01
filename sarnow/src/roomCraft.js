@@ -1,3 +1,5 @@
+import {e2Plan} from './e2Plan.js';
+import {suite} from './southFittings.js';
 import {buildHouseChapel} from './houseChapel.js';
 import {levels} from './schemePlan.js';
 // Fit small hardware to the same survey and hinges as the base joinery.
@@ -244,9 +246,63 @@ function courtConsole(side,max) {
   surface(0);
 }
 
+// The fine gilding and inventory slips share the cabinet's rotation,
+// shelf pitch and finished floor. Keep the complete case in Basic.
+export function displayHardware(){
+  const sites=[];
+  for(const upper of [false,true])for(const [e,s,face,w,d,kind] of e2Plan(upper).items){
+    if(!['china','books','press','Svitrine'].includes(kind))continue;
+    const x=s,y=palaceFloor+(upper?storey:0)+1,z=-11-e;
+    sites.push({x,y,z,r:Math.hypot(w/2,1.28),reach:4,build(max){
+      const shop=suite(upper,t=>t,6);
+      shop.detail(e,s,face,({p,R,B,use})=>{
+        const strip=(x,z,y,w,h,c)=>quad(p(x-w/2,z,y),p(x+w/2,z,y),p(x+w/2,z,y+h),p(x-w/2,z,y+h),c);
+        const f=d/2+.01;
+        if(kind==='press'){
+          use(69);
+          for(const side of signs){
+            strip(side*.074,f,1,.062,.17,brass);
+            B(side*.074,f+.027,1.08,.044,.065,.042,light);
+          }
+          return;
+        }
+        const vitrine=kind==='Svitrine';
+        for(let row=0;row<(vitrine?1:4);row++){
+          const y=vitrine?.869:.20+.44*row;
+          use(69);strip(0,f,y-.039,w-.14,.009,light);
+          for(const side of signs){
+            const u=side*w*.29;
+            use(0);strip(u,f+.003,y-.039,.18,.034,0xf2e6cd);
+            if(max)for(let i=0;i<5;i++)strip(u-.048+i*.024,f+.005,y-.029,.012,.011,0x564036);
+          }
+          if(kind==='books'){
+            use(69);
+            for(let i=-4;i<=4;i++){
+              strip(i*w*.099,d*.465,y+.035,w*.085,.006,brass);
+              if(max)strip(i*w*.099,d*.465,y+.128,w*.054,.02,light);
+            }
+          }else if(!vitrine){
+            for(const i of [-1,0,1]){
+              const u=i*w*.289;
+              use(69);R(u,0,y+.313,.066,.018,.072,brass,5);
+              R(u,0,y+.17,.149,.013,.149,light,5);
+              if(max)for(let j=0;j<5;j++){
+                const a=TAU*j/5;
+                R(u+.106*Math.sin(a),.106*Math.cos(a),y+.088,.013,.043,.023,0x3e628d,4);
+              }
+            }
+          }
+        }
+      });
+      shop.build();
+    }});
+  }
+  return sites;
+}
+
 export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
-  sites.push(...familyHardware());
+  sites.push(...familyHardware(),...displayHardware());
   // One small, lazy detail buffer shared by chapel and sacristy.
   sites.push({x:94.705,y:palaceFloor+2.45,z:28.8,r:10.9,reach:5,
     build:max=>buildHouseChapel(true,max)});

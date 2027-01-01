@@ -1,4 +1,6 @@
+import {wingNames} from './wingNames.js';
 export const grandText={
+  ...wingNames,
   'Equerry’s office':['Kancelarja koniuszego','Stallmeisterzimmer'],
   'Coachman’s rooms':['Mieszkanie stangreta','Kutscherwohnung'],
   'Orders and accounts':['Dyspozycje i rachunki','Aufträge und Rechnungen'],

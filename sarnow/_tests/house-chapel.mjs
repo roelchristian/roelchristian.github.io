@@ -33,7 +33,7 @@ walk([[101,18],[101,38.55]]);
 assert.equal(e2Height(94.705,23.5),null);
 assert.equal(e2Height(94.705,19),null);
 assert.equal(e2Room(101,28)[3],'Loggia passage');
-for(const {x,z,label} of [sacristy,nave,dest('Chaplain’s rooms')]){
+for(const {x,z,label} of [sacristy,nave,dest('Chaplain’s sitting room'),dest('Chaplain’s bedroom')]){
   assert.equal(e2Height(x,z),0);
   assert.equal(e2Room(x,z)[3],label);
 }

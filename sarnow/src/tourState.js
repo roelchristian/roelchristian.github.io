@@ -165,13 +165,19 @@ export function resumePosition(saved) {
       const next=bay?galleryStart+(s-galleryStart)*galleryLength/oldLength:
         stairs?flight.inner+off-3:pavilionAxis+off;
       saved={...saved,x:side*next,z:-11-east,galleryLength};
-      if(e2Height(saved.x,saved.z,upper)===null) {
-        const [u,x]=e2Plan(upper).labels.find(([u,x])=>x*side>0 &&
-          (bay?Math.abs(x)<galleryEnd:u===east && Math.abs(x)>=galleryEnd));
-        saved={...saved,x,z:-11-u};
-      }
     } else if(oldLength===14 && (saved.parish===family.label || saved.parish===crypt.label)) {
       saved={...saved,x:saved.x+2,galleryLength};
+    }
+  }
+  // An earlier, undivided pavilion may have saved a position in
+  // what is now a partition, dressing table or concert chair.
+  if(saved.inPalace && Math.abs(saved.x)>66 && Math.abs(saved.x)<=112 &&
+    saved.z>=-17 && saved.z<=39 && (saved.palaceRise??0)<=5.38) {
+    const upper=(saved.palaceRise??0)>=2.69;
+    if(e2Height(saved.x,saved.z,upper)===null){
+      const distance=([e,x])=>Math.hypot(x-saved.x,-11-e-saved.z);
+      const [e,x]=e2Plan(upper).labels.reduce((a,b)=>distance(a)<distance(b)?a:b);
+      saved={...saved,x,z:-11-e,palaceRise:upper?5.38:0};
     }
   }
   // Migrate bookmarks made before the tower joined the summit.
