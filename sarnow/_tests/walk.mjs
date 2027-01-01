@@ -70,6 +70,7 @@ for(const side of [-1,1]) {
   assert.ok(!canStand(...toHill(15*side,0)));
 }
 assert.ok(canStand(67,-37.5));
+for(let x=101;x<129.5;x+=.1)assert.ok(canStand(x,-69.25),'Annexe walk at '+x);
 assert.ok(canStand(81.125,-48.6));
 console.log(roads.length+' road traces, covered ways, house walls and loggias passed.');
 

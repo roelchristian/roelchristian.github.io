@@ -72,7 +72,7 @@ test('The southern screens, walks and covered kitchen way clear the pavilion',as
   }
   for(const [line,width] of roads)for(let i=1;i<line.length;i++)clear(line[i-1],line[i],width/2);
   for(const [x,z,u,v] of walls)clear([x,z],[u,v],.34);
-  for(const [a,b] of [[89.4,-26.7],[93,-26.7],[101.26,-18],[110.1,-18],[122.7,-59]])
+  for(const [a,b] of [[89.4,-26.7],[93,-26.7],[101.26,-18],[110.1,-18],[129.5,-60]])
     assert.ok(canStand(a,b),'blocked kitchen route at '+[a,b]);
   assert.equal(crossings[0][1]+crossings[0][3]/2,-17);
   assert.equal(crossings[1][0]+crossings[1][2]/2,96);

@@ -5,11 +5,14 @@ import {travel,eyeHeight} from '../src/travel.js';
 import {indoorBounds} from '../src/indoorMap.js';
 import {resumePosition,position} from '../src/tourState.js';
 import {buildService,serviceLight} from '../src/serviceInterior.js';
-import {kitchen,lower,upper,flight,serviceStep,serviceDoor,serviceDoors,crossService,servicePlan,serviceRoom,serviceFloor} from '../src/servicePlan.js';
+import {kitchen,lower,upper,attic,flight,serviceStep,serviceDoor,serviceDoors,crossService,servicePlan,serviceRoom,serviceFloor} from '../src/servicePlan.js';
 
-for(const [p,beds] of [[lower,10],[upper,14]]) {
+for(const [p,beds] of [[lower,12],[upper,22],[attic,4]]) {
   assert.equal(p.items.filter(b=>b.kind==='bed').length,beds);
-  assert.equal(p.items.filter(b=>b.kind==='chair').length,p.upper?0:16);
+  if(p===lower) {
+    const dining=p.rooms.find(r=>r.name==='Common dining room');
+    assert.equal(p.items.filter(b=>b.kind==='chair'&&b.e<dining.r&&b.s>dining.n&&b.s<dining.s).length,24);
+  }
 }
 for(const site of serviceDoors) {
   const inside=crossService({},site),outside=crossService(inside,site);
@@ -39,7 +42,7 @@ for(const p of [kitchen,lower]) {
       if(!visited.has(key)) {queue.push(step); visited.add(key);}
     }
   }
-  for(const room of p===kitchen?p.rooms:[...lower.rooms,...upper.rooms])
+  for(const room of p===kitchen?p.rooms:[...lower.rooms,...upper.rooms,...attic.rooms])
     assert.ok(rooms.has(room),JSON.stringify(room));
   for(const site of serviceDoors.filter(site=>site.service===p.id)) assert.ok(doors.has(site),site.side);
   const {data}=localMesh(()=>buildService(p.id));
@@ -61,16 +64,29 @@ function walk(e,s) {
   near(restored.y,c.y);
   assert.ok(!resumePosition({...saved,riding:true}));
 }
-walk(6.92,2.125);walk(6.92,3.5);walk(6.92,5.06);near(c.serviceRise,flight/2);
-walk(8.47,5.06);walk(8.47,3.48);walk(8.47,1.65);near(c.serviceRise,flight);
+walk(6,4.125);
+function stair(e,s,up){
+  const nearRun=up?e:e+1.55,farRun=up?e+1.55:e;
+  const start=c.serviceRise,dist=up?flight:-flight;
+  walk(6,s); walk(nearRun,s); walk(nearRun,s+3.51); near(c.serviceRise,start+dist/2);
+  walk(farRun,s+3.51); walk(farRun,s); near(c.serviceRise,start+dist); walk(6,s);
+}
+stair(8.42,1.55,true);
 assert.ok(indoorBounds(c).title.includes('Women'));
-walk(8.47,1.55);walk(6.48,1.55);
-walk(5,1.55);walk(5,10.92);walk(7,10.92);
+walk(6,12.28125);walk(8,12.28125);
 assert.equal(serviceRoom(c),'Senior maid’s room');
-walk(5,10.92);walk(5,1.55);walk(8.47,1.55);
-walk(8.47,5.06);walk(6.92,5.06);walk(6.92,2.125);
-walk(5,2.125);near(c.serviceRise,0);
-walk(5,20.84);assert.equal(serviceDoor(c).side,'S');
+walk(6,12.28125);
+stair(7.82,20.33,true);
+assert.equal(servicePlan(c),attic);
+assert.ok(indoorBounds(c).title.includes('Attic'));
+walk(6,5.5);walk(4,5.5);
+assert.equal(serviceRoom(c),'Visiting servants');
+walk(6,5.5);
+stair(7.82,20.33,false);
+stair(7.82,20.33,false);
+stair(7.82,20.33,true);
+stair(8.42,1.55,false);
+walk(6,28.84);assert.equal(serviceDoor(c).side,'S');
 console.log('Annexe stair, upper passage, room labels, save and return passed.');
 
 // Check the whole width of each outside entrance, including both jambs.

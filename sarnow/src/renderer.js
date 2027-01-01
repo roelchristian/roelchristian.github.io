@@ -55,7 +55,7 @@ import {yardPlans} from './yardPlan.js';
 import {washSize,yardFragment} from './yardRooms.js';
 import {indoorRanges,indoorDrawer,servicePartitions,wallVisibility} from './indoorMesh.js';
 import {prepareRooms} from './roomGeometry.js';
-import {kitchen,lower,upper,flight,serviceFloor,serviceDoors} from './servicePlan.js';
+import {kitchen,lower,upper,attic,flight,serviceFloor,serviceDoors} from './servicePlan.js';
 import {serviceFragment,kitchenDepth} from './serviceInterior.js';
 import {interiorView} from './interiorView.js';
 import {house} from './grounds.js';
@@ -713,7 +713,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const studDetail=drawStudDetail(upload,draw);
   const drawRoom=indoorDrawer(gl,commands);
   const kitchenWalls=servicePartitions(kitchen,serviceFloor);
-  const annexeWalls=[...servicePartitions(lower,serviceFloor),...servicePartitions(upper,serviceFloor+flight)];
+  const annexeWalls=[...servicePartitions(lower,serviceFloor),...servicePartitions(upper,serviceFloor+flight),...servicePartitions(attic,serviceFloor+2*flight)];
   const kitchenSize=Math.min(size,1536);
   let kitchenCaster,kitchenSun;
   function castKitchen(mesh,now,running) {

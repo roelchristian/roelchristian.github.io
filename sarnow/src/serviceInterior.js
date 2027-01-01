@@ -1,17 +1,19 @@
 import {openShell} from './serviceLeaves.js';
 import {roomSunGLSL} from './roomSun.js';
 import {box,ring,quad,tri,surface} from './mesh.js';
-import {kitchen,lower,upper,flight,serviceFloor} from './servicePlan.js';
+import {kitchen,lower,upper,attic,annexeStairs,flight,serviceFloor} from './servicePlan.js';
 
 const oak=0x895635, pine=0xc4915a, dark=0x573620, sage=0x658073, cream=0xfff1d6;
 const brass=0xd7a356, iron=0x393b3b, copper=0xd17842, china=0xfaf2df, blue=0x365b75;
 const signs=[-1,1];
+const diningClock=lower.items.find(item=>item.kind==='table');
+const floorIndex=p=>p.attic?2:p.upper?1:0;
 function workshop(p) {
-  const point=(e,y,s)=>[p.north+s,serviceFloor+(p.upper?flight:0)+y,p.west-e];
+  const point=(e,y,s)=>[p.north+s,serviceFloor+flight*floorIndex(p)+y,p.west-e];
   function block(e,y,s,w,h,d,col,type=61) {
     surface(type); box(...point(e,y,s),d,h,w,col);
   }
-  function round(e,y,s,r,h,rt,col,type=0,n=12) {
+  function round(e,y,s,r,h,rt,col,type=0,n=p===kitchen?12:7) {
     surface(type); ring(...point(e,y,s),r,h,rt,col,n);
   }
   function board(e,y,s,w,d,col) {block(e,y,s,w,.055,d,col);}
@@ -19,7 +21,7 @@ function workshop(p) {
     for(const i of signs) for(const j of signs) {
       const a=e+i*(w/2-t),b=s+j*(d/2-t);
       block(a,0,b,t,h,t,col);
-      block(a,.075,b,t+.018,.04,t+.018,dark);
+      if(p===kitchen) block(a,.075,b,t+.018,.04,t+.018,dark);
     }
   }
   function plate(e,y,s,count=1) {
@@ -121,7 +123,8 @@ function workshop(p) {
       }
     }
   }
-  function fit({kind,e,s,w,d,side:k}) {
+  function fit(item) {
+    const {kind,e,s,w,d,side:k}=item;
     const bench=(h=.84)=>{
       legs(e,s,w,d,h,oak,.09);
       block(e,h-.16,s,w-.09,.16,d-.09,oak);
@@ -136,7 +139,7 @@ function workshop(p) {
         board(x,h,s,.081,.84,pine);
         for(const b of signs) {
           block(x,.25,s+b*.37,.069,h-.16,.07,dark);
-          round(x,h+.09,s+b*.37,.052,.06,.032,oak);
+          block(x,h+.09,s+b*.37,.076,.052,.076,pine);
         }
       }
       block(e,.42,s,1.79,.135,.76,cream,0);
@@ -146,7 +149,18 @@ function workshop(p) {
       block(e+k*.37,.572,s,.22,.056,.79,cream,67);
       for(const a of [0,.055,.15]) block(e-k*(.54+a),.604,s,.024,.005,.787,cream,0);
     } else if(kind==='chest'||kind==='linen'||kind==='desk') {
-      if(kind==='desk') {
+      if(kind==='desk' && w>2) {
+        // Mending bench with thread reels and a length of unfolded linen.
+        bench(.745);
+        block(e-.31,.749,s,.86,.024,.54,cream,67);
+        for(const i of signs)block(e-.31,.774,s+i*.217,.86,.004,.012,blue,67);
+        for(let i=0;i<3;i++){
+          const x=e+.42+i*.185;
+          round(x,.749,s,.058,.015,.058,pine);
+          round(x,.764,s,.044,.108,.044,[blue,cream,sage][i],67);
+          round(x,.872,s,.058,.015,.058,pine);
+        }
+      } else if(kind==='desk') {
         bench(.74); jug(e+.3,.76,s,.074);
         block(e-.12,.762,s,.28,.018,.21,cream,0);
         block(e-.12,.78,s,.28,.006,.21,0x62392a);
@@ -157,7 +171,35 @@ function workshop(p) {
           block(e+a*w*.34,.11,s,.031,h-.04,d+.03,iron,0);
           block(e,.34,s+a*d*.51,.068,.067,.023,brass,63);
         }
-        if(kind==='linen') for(let i=0;i<5;i++) block(e-.35,h+.055+i*.066,s,.68,.063,.35,cream,67);
+        if(kind==='linen') for(const j of [-1,0,1]) for(let i=0;i<5+j;i++)
+          block(e+j*w*.297,h+.055+i*.066,s,w*.272,.063,.35,i===2?sage:cream,67);
+      }
+    } else if(kind==='settee') {
+      legs(e,s,w,d,.36,dark);
+      block(e,.29,s,w,.126,d,oak);
+      block(e-w/2+.064,.384,s,.128,.521,d,sage,67);
+      block(e-w/2+.064,.904,s,.135,.052,d,oak);
+      for(const i of signs) {
+        block(e+.052,.414,s+i*(d-.21)/4,w-.16,.084,(d-.24)/2,0x7b8878,67);
+        block(e,.4,s+i*(d/2-.054),w,.25,.096,oak);
+        block(e,.65,s+i*(d/2-.054),w+.025,.047,.11,pine);
+      }
+    } else if(kind==='tea') {
+      bench(.59);
+      jug(e,.598,s-.24,.09,china);
+      for(const i of signs) {
+        round(e+i*.175,.598,s+.161,.079,.015,.08,blue);
+        round(e+i*.175,.613,s+.161,.04,.067,.058,china);
+        round(e+i*.175,.68,s+.161,.049,.002,.049,0x744328);
+      }
+    } else if(kind==='dresser' && p!==kitchen) {
+      block(e,.05,s,w,.77,d,0x475f55);
+      board(e,.82,s,w+.025,d+.024,pine);
+      for(let j=-1;j<=1;j++) {
+        const x=e+j*w/3;
+        block(x,.111,s+k*d/2,w/3-.034,.636,.036,sage);
+        block(x,.537,s+k*(d/2+.025),.057,.043,.026,brass,63);
+        if(j===0) jug(x,.875,s,.11);else plate(x,.875,s,3);
       }
     } else if(kind==='chair') {
       legs(e,s,w,d,.42,oak,.042); board(e,.42,s,w,d,pine);
@@ -165,16 +207,20 @@ function workshop(p) {
       block(e+k*.18,.76,s,.052,.132,.4,oak);
     } else if(kind==='table') {
       bench(.755);
-      for(const a of signs) for(let i=0;i<8;i++) {
-        const b=5.315+i*.74;
+      // Use the chairs in this bay for the places, including the two
+      // short settings either side of the refectory aisle.
+      for(const chair of p.items) {
+        if(chair.kind!=='chair'||Math.abs(chair.s-s)>d/2||Math.abs(chair.e-e)>w/2+.48) continue;
+        const a=Math.sign(chair.e-e),b=chair.s;
         plate(e+a*.343,.775,b);
         block(e+a*.345,.776,b+.184,.185,.012,.022,iron,63);
         round(e+a*.157,.775,b-.156,.047,.11,.05,cream);
         round(e+a*.157,.885,b-.156,.043,.002,.043,0x604a31);
       }
-      for(const a of [-1.56,.58,2]) jug(e,.775,s+a);
+      for(const a of signs) jug(e,.775,s+a*d*.274);
+      if(item!==diningClock)return;
       // An eight-day clock above the end of the table.
-      const back=12.015;
+      const back=p.rooms.find(r=>e>r.l && e<r.r && s>r.n && s<r.s).s-.08;
       block(e,1.43,back,.43,.93,.14,oak);
       board(e,1.4,back,.54,.23,dark);
       board(e,2.36,back,.55,.25,pine);
@@ -245,7 +291,7 @@ function workshop(p) {
       bench(.44);
       block(e,1.62,s-.18,w,.115,.06,oak);
       for(let i=-3;i<=3;i++) {
-        const a=e+i*.37;
+        const a=e+i*w/7;
         block(a,1.61,s-.1,.033,.043,.16,brass,63);
         if(i%2) block(a,.66,s-.06,.295,.96,.07,i===1?0xb1a184:0x475660,67);
       }
@@ -655,7 +701,7 @@ function furnishing(p) {
     trim(b,0,mid,2.267,w+.27,t+.055,.057,pine);
   }
   for(const b of p.windows) {
-    const w=b.width,y=cook?.86:.79,a=cook?2.42:1.76;
+    const w=b.width,y=cook?.86:.79,a=cook?2.42:p.attic?1.5:1.76;
     if(cook) {
       // Recessed paired leaves. The lower catch, espagnolette and hinge
       // straps sit on the room side of the glazing.
@@ -684,6 +730,14 @@ function furnishing(p) {
       trim(b,0,.559,y-.105,w+.17,.048,.043,0xbba98d,0);
       continue;
     }
+    // Dormer linings are lighter than the masonry two floors below.
+    if(p.attic) {
+      trim(b,0,.103,y,w,.036,a,china,66);
+      for(const u of [-.5,0,.5]) trim(b,u*w,.14,y,.046,.064,a,cream);
+      for(const v of [0,.5,1]) trim(b,0,.14,y+v*a,w,.064,.05,cream);
+      trim(b,0,.167,y-.061,w+.18,.213,.066,pine);
+      continue;
+    }
     trim(b,0,.47,y,w,.036,a,china,66);
     for(const u of [-.5,0,.5]) trim(b,u*w,.506,y,.057,.07,a,cream);
     for(const v of [0,1/3,2/3,1]) trim(b,0,.51,y+v*a,w,.078,.047,cream);
@@ -693,11 +747,27 @@ function furnishing(p) {
   }
   // Leave the entire return stair open through the 29 cm floor.
   if(!p.upper) block(p.w/2,-.14,p.d/2,p.w,.14,p.d,0xc1916a,cook?14:60);
-  if(p===lower) {
-    for(const [e,s,w,d] of [[3.03,11,6.06,22],[8.03,.995,3.94,1.99],[8.03,13.825,3.94,16.35],[9.8,3.82,.4,3.66]]) {
-      block(e,h,s,w,.28,d,cream,0);
-      block(e,h+.28,s,w,.01,d,0xbb8960,60);
+  if(!cook && !p.attic) {
+    // Cut both openings out of the deck. Only the southern stair
+    // continues through the ceiling of the women's floor.
+    const slab=(l,t,r,b)=>{
+      if(r<=l||b<=t)return;
+      block((l+r)/2,h,(t+b)/2,r-l,.28,b-t,cream,0);
+      block((l+r)/2,h+.28,(t+b)/2,r-l,.01,b-t,0xbb8960,60);
+    };
+    let edge=0;
+    for(const {base,e,s} of annexeStairs) {
+      if(base!==floorIndex(p)*flight)continue;
+      slab(0,edge,p.w,s+1.99);
+      slab(0,s+1.99,e+6.06,s+5.65);
+      slab(e+9.6,s+1.99,p.w,s+5.65);
+      edge=s+5.65;
     }
+    slab(0,edge,p.w,p.d);
+  } else if(p.attic) {
+    block(6.25,h,15,8.65,.12,24.15,cream,0);
+    for(const s of [5.9,11.3,16.7,22.1,26.6])
+      block(6.25,h-.134,s,8.5,.134,.144,oak);
   } else block(p.w/2,h,p.d/2,p.w,.15,p.d,cream,0);
   if(cook) {
     // The joists bear on the long walls. Iron dogs bind the timber ends.
@@ -773,13 +843,18 @@ function furnishing(p) {
   }
   for(const item of p.items) fit(item);
 }
-function stairs() {
-  const {block,point}=workshop(lower);
-  block(7.72,0,5.12,3.67,flight/2,1.08,oak);
+function stairs({e:offset,s:origin,base}) {
+  const deck=workshop(base?upper:lower);
+  const block=(e,y,s,...args)=>deck.block(e+offset,y,s+origin,...args);
+  const point=(e,y,s)=>deck.point(e+offset,y,s+origin);
+  // Leave the lower run clear beneath the second attic flight.
+  const bottom=base?flight/2-.17:0;
+  block(7.77,bottom,5.12,3.59,flight/2-bottom,1.08,oak);
   for(let j=0;j<10;j++) {
     const s=2.01+(j+.5)*.257;
     for(const [e,rise] of [[6.92,(j+1)*.166],[8.47,flight-j*.166]]) {
-      block(e,0,s,1.44,rise-.039,.257,oak);
+      const soffit=base?rise-.213:0;
+      block(e,soffit,s,1.44,rise-.039-soffit,.257,oak);
       block(e,rise-.039,s,1.46,.039,.277,pine);
     }
     const a=(j+1)*.166;
@@ -794,28 +869,32 @@ function stairs() {
   }
   block(7.695,0,2.01,.125,flight+.97,.13,dark);
   block(7.695,0,4.58,.11,2.65,.11,dark);
+  if(annexeStairs.some(t=>t.s===origin && t.base===base+flight))return;
   block(6.9,flight+.85,2.01,1.61,.085,.089,oak);
   for(let j=0;j<9;j++) block(6.16+.17*j,flight,2.01,.046,.85,.045,dark);
 }
 export function buildService(id) {
   openShell(id,null,()=>furnishing(id==='kitchen'?kitchen:lower),true);
-  if(id!=='kitchen') {furnishing(upper); stairs();}
+  if(id!=='kitchen') {furnishing(upper); furnishing(attic); annexeStairs.forEach(stairs);}
   surface(0);
 }
 
 // A single small texture holds the wall shade, window wash, lamp pools
-// and furniture footprints for the kitchen and both lodging floors.
+// and furniture footprints for the kitchen and all three lodging floors.
+// Rotate the kitchen in its slot. At 9 by 12 samples per metre, all
+// four plans fit the existing texture, with a gap between storeys.
 export function serviceLight() {
   const data=new Uint8Array(480*384*4);
-  for(const p of [kitchen,lower,upper]) {
-    const ox=p===upper?12:0,oy=p===kitchen?0:15;
+  for(const p of [kitchen,lower,upper,attic]) {
+    const cook=p===kitchen,ox=cook?0:14+13*floorIndex(p);
     function paint({e,s,w=0,d=0},channel,radius,intensity) {
-      const a=e+ox,b=s+oy;
-      for(let j=Math.max(0,Math.floor((b-d/2-radius)*16));j<Math.min(384,(b+d/2+radius)*16);j++)
-        for(let i=Math.max(0,Math.floor((a-w/2-radius)*16));i<Math.min(480,(a+w/2+radius)*16);i++) {
-          const x=Math.max(0,Math.abs((i+.5)/16-a)-w/2),y=Math.max(0,Math.abs((j+.5)/16-b)-d/2);
+      const a=(cook?s:e)+ox,b=cook?e:s;
+      if(cook)[w,d]=[d,w];
+      for(let j=Math.max(0,Math.floor((b-d/2-radius)*12));j<Math.min(384,(b+d/2+radius)*12);j++)
+        for(let i=Math.max(ox*9,Math.floor((a-w/2-radius)*9));i<Math.min((ox+(cook?13:12))*9,(a+w/2+radius)*9);i++) {
+          const x=Math.max(0,Math.abs((i+.5)/9-a)-w/2),y=Math.max(0,Math.abs((j+.5)/12-b)-d/2);
           const k=(j*480+i)*4+channel;
-          data[k]=Math.max(data[k],255*intensity(x,y));
+          data[k]=Math.max(data[k],255*(cook?intensity(y,x):intensity(x,y)));
         }
     }
     for(const b of p.walls) paint(b,0,1.5,(x,y)=>Math.exp(-3*Math.hypot(x,y)));
@@ -864,15 +943,15 @@ void main() {
   vec3 N=dot(n,view)>0.?n:-n;
   bool cook=pos.z> -51.;
   float type=round(pigment.a),h=pos.y-${serviceFloor};
-  bool top=!cook && h>3.319;
-  vec2 uv=cook?vec2(-19.-pos.z,pos.x-${kitchen.north}.):vec2(-54.-pos.z+(top?12.:0.),pos.x-${lower.north-15}.);
-  if(top) h-=3.32;
+  float floorNo=cook?0.:clamp(floor((h+.001)/3.32),0.,2.);
+  vec2 uv=cook?vec2(-19.-pos.z,pos.x-${kitchen.north}.):vec2(-54.-pos.z,pos.x-${lower.north}.);
+  h-=floorNo*3.32;
   vec2 q=abs(N.y)>.5?pos.xz:vec2(abs(N.x)>.5?pos.z:pos.x,pos.y);
   vec3 base=pigment.rgb;
   float tex=noise(q*30.)-.5;
   if(type==69.) {
     // Read estate time on the clock above the common table.
-    vec2 dial=vec2(pos.z+56.22,h-2.15);
+    vec2 dial=vec2(pos.z+${(diningClock.e-lower.west).toFixed(4)},h-2.15);
     for(int i=0;i<2;i++) {
       float angle=hour*(i==0?.5235987756:6.283185307);
       vec2 hand=vec2(sin(angle),cos(angle));
@@ -926,8 +1005,10 @@ void main() {
     } else base+=.07*tex+.085*(noise(floor(tile)+.5)-.5)-.16*smoothstep(.46,.5,max(edge.x,edge.y));
   } else if(type==67.) base+=.06*tex;
   else base+=.029*tex;
-  vec4 m=texture(reflected,(uv+vec2(-N.z,N.x)*.14)/vec2(30.,24.));
-  float edge=min(abs(h),abs((cook?3.94:3.03)-h));
+  vec2 shadeUV=uv+vec2(-N.z,N.x)*.14;
+  shadeUV=cook?shadeUV.yx:shadeUV+vec2(14.+floorNo*13.,0.);
+  vec4 m=texture(reflected,shadeUV*vec2(9./480.,12./384.));
+  float edge=min(abs(h),abs((cook?3.94:floorNo>1.?2.7:3.03)-h));
   float relief=dot(N,vec3(.118,.092,-.081));
   float occlusion=(1.-.22*m.r-.13*exp(-edge*4.))*(1.-.49*m.a*exp(-abs(h)*9.));
   float skyWash=.17+.29*smoothstep(.03,.65,solar.y);

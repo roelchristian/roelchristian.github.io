@@ -8,7 +8,8 @@ import {roomAt,lantern} from './illumination.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {buildings,walls,crossings} from './grounds.js';
 import {buildSeehaus} from './seehaus.js';
-import {dripCourse,serviceRange,annexeDetails} from './serviceExterior.js';
+import {palette as C} from './palacePalette.js';
+import {dripCourse,serviceRange,annexeDetails,annexeCasement} from './serviceExterior.js';
 import {lakeGarden} from './lakeGarden.js';
 import {yardKinds} from './glassPlan.js';
 import {buildOrangery} from './orangery-detail.js';
@@ -244,7 +245,7 @@ function kitchenFront(x,y,z,w,d,h) {
   surface(0);
 }
 
-// Both floors of the annexe follow the indoor plan.
+// Both principal floors follow the same eleven axes as the room plans.
 function serviceFront(p) {
   const y=.29+(p.upper?flight:0);
   for(const b of [...p.windows,...p.doors]) {
@@ -252,9 +253,7 @@ function serviceFront(p) {
     const door=p.doors.includes(b);
     const face=elevation(b.x,palaceFloor,b.z,b.vertical?'z':'x',b.dx||b.dz);
     if(!door) {
-      // Leave the closely spaced dining and washroom windows unshuttered.
-      const shutters=!b.vertical || b.width>=1.2;
-      casement(face,0,y+.79,b.width,1.76,shutters);
+      annexeCasement(face,y+.79,b.width);
       if(p.upper || b.width<1) {
         // Holland shades sit between the panes and the outer glazing bars.
         const drop=b.width<1?1.68:.29+.075*(Math.floor(b.x*3)%7);
@@ -277,13 +276,13 @@ function serviceFront(p) {
     block(0,y,.109,.058,2.21,.046,wood);
     surface(18);
     block(.104,y+1.042,.145,.163,.038,.095,0x977343);
-    doorHood(face,b.width,y+(b.side==='S'?2.85:2.21),b.side==='S',true);
+    doorHood(face,b.width,y+(b.side==='W'?2.21:2.85),b.side!=='W',true);
     surface(15,roomAt([b.x,y,b.z]));
     block(0,y+2.464,.024,b.width,.313,.04,glass);
     surface(17);
     for(const k of [-2,-1,0,1,2]) block(k*b.width*.244,y+2.45,.077,.042,.346,.071,trim);
     block(0,y+2.78,.072,b.width+.092,.064,.08,trim);
-    if(b.side==='S') block(0,y+2.21,.097,b.width+.078,.243,.128,wood);
+    if(b.side!=='W') block(0,y+2.21,.097,b.width+.078,.243,.128,wood);
     surface(16);
     for(let i=0;i<2;i++) {
       const a=.52-i*.26;
@@ -306,7 +305,7 @@ function shell([kind,x,z,w,d,h]) {
   dripCourse(x,base,z,w,d);
   if(kind==='kitchen') return kitchenFront(x,base,z,w,d,h);
   surface(30);
-  block(0,-.52,0,W,h+.52,D,yard?0xd2b188:two?0xdecfb2:0xe5c9a6);
+  block(0,-.52,0,W,h+.52,D,yard?0xd2b188:two?C.plaster:0xe5c9a6);
   surface(13);
   const foot=yard?.108:.15;
   block(0,-1.24,0,W+foot,1.65,D+foot,plinth);
@@ -318,8 +317,9 @@ function shell([kind,x,z,w,d,h]) {
     surface(16);
     block(0,h-.43,0,W+.46,.33,D+.46,trim);
   }
-  const rise=Math.min(3.9,D*.34);
-  roof(0,h,0,W+1,D+1,rise,Math.max(.5,W-D*.79),.12,yard?0x625a50:slate);
+  const rise=two?(D/2+.5)*1.06:Math.min(3.9,D*.34);
+  const ridge=two?W-D:Math.max(.5,W-D*.79);
+  roof(0,h,0,W+1,D+1,rise,ridge,.12,two?C.slate:yard?0x625a50:slate,false,two?11:4);
   if(!two) {
     block(0,h+rise-.065,0,W-D*.79+.35,.135,.23,yard?0x453e33:0x434f50);
     serviceRange(kind,x,base,z,w,d,h,rise,frame,trees);
@@ -327,9 +327,9 @@ function shell([kind,x,z,w,d,h]) {
     return;
   }
   roofTrim(x,base,z,w,d,h);
-  block(0,h+rise-.05,0,W-D*.79+.2,.123,.23,0x434f50);
+  block(0,h+rise-.05,0,ridge+.2,.123,.23,tint(C.slate,.78));
   for(const k of [-1,1]) {
-    stack(x+k*5.87,base+h,z+.37,rise+.91,true,true);
+    stack(x+k*W*.24,base+h+rise-1.08,z+.37,1.99,true,true);
     for(const j of [-1,1]) {
       surface(16);
       block(k*(W/2-.216),.45,j*(D/2-.184),.51,h-.89,.487,0xeae0c9);
@@ -337,7 +337,7 @@ function shell([kind,x,z,w,d,h]) {
   }
   serviceFront(lower);
   serviceFront(upper);
-  annexeDetails(x,base,z,w,d,h,rise);
+  annexeDetails(x,base,z,w,d,h,rise,frame);
   surface(0);
 }
 
@@ -387,7 +387,7 @@ function enclosures() {
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
     const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;
     const screen=rail && h===1.55;
-    const kitchenWall=!rail && Math.min(a,c)>=65 && Math.max(a,c)<=134 && Math.min(b,d)>=-69 && Math.max(b,d)<=-16;
+    const kitchenWall=!rail && Math.min(a,c)>=65 && Math.max(a,c)<=142 && Math.min(b,d)>=-69.5 && Math.max(b,d)<=-16;
     const point=t=>[a+(c-a)*t/bays,b+(d-b)*t/bays];
     const levels=Array.from({length:bays},(_,i)=>terrain(...point(i+.5)));
     for(let j=0;j<bays;j++) {

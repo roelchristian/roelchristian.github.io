@@ -498,8 +498,9 @@ export function mapFloors(camera,survey) {
     levels:millLevels.map((label,i)=>({label,state:{serviceRise:i*millRise}}))
   };
   if(camera.service==='annexe') return {
-    current:Number(servicePlan(camera).upper),
-    levels:[{label:'Ground',state:{serviceRise:0}},{label:'Women’s floor',state:{serviceRise:flight}}]
+    current:servicePlan(camera).attic?2:Number(servicePlan(camera).upper),
+    levels:[{label:'Ground',state:{serviceRise:0}},{label:'Women’s floor',state:{serviceRise:flight}},
+      {label:'Attic',state:{serviceRise:2*flight}}]
   };
   if(camera.parish===funeral || camera.parish===vault) return {
     current:camera.parish===vault?0:1,
@@ -534,7 +535,7 @@ export function indoorTitle(camera,survey) {
   if(villageRooms.has(camera.service))return villageRooms.get(camera.service).label;
   if(camera.service==='inn') return 'Village inn';
   if(yardPlans.has(camera.service)) return yardPlans.get(camera.service).label;
-  if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
+  if(camera.service) return camera.service==='kitchen'?'Kitchen':servicePlan(camera).attic?'Annexe · Attic':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
   if(camera.inPalace) return libraryLevel(camera.x,camera.z,camera.palaceRise) || palaceFloors[palaceLevel(camera.palaceRise)+1];
   if(camera.parish===family) {

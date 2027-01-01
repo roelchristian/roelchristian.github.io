@@ -58,7 +58,7 @@ assert.deepEqual(visibleViews(areas.valley,areas.valley.width,areas.valley.heigh
 assert.ok(around(areas.valley,areas.valley.width).includes(views.findIndex(v=>v.slug==='rail-2')));
 assert.equal(areaTitle(areas.estate,1510),'Sarnów estate');
 for(const [i,v] of views.entries()) assert.ok(around(v,215).includes(i),v.label);
-const crossing={x:0,z:180};
+const crossing={x:0,z:165};
 for(const id of [0,1,3,32,33]) assert.ok(around(crossing,520).includes(id));
 assert.ok(!around(crossing,750).includes(33));
 assert.ok(!around(areas.palace,280).includes(3));
@@ -105,7 +105,8 @@ console.log('Indoor map bounds, floor selection and outdoor exclusions passed.')
 for(const [camera,current,count] of [
   [{inPalace:true,x:6,z:-15,palaceRise:storey/2},2,4],
   [{inSee:true,x:-130,z:111,seeLevel:-1},0,3],
-  [{service:'annexe',serviceRise:2,x:74,z:-58},1,2],
+  [{service:'annexe',serviceRise:2,x:99,z:-60},1,3],
+  [{service:'annexe',serviceRise:6.64,x:118,z:-60},2,3],
   [{inChurch:true,parish:family,x:81,z:36,loft:true},2,3],
   [{inChurch:true,parish:latin,x:latin.x,z:latin.z+14,stair:{tower:true}},1,2],
   [{x:-98,z:450,gallery:false},0,2]

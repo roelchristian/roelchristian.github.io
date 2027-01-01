@@ -1,6 +1,6 @@
 import {seeRooms} from './seePlan.js';
 import {house} from './grounds.js';
-import {lower,upper,flight} from './servicePlan.js';
+import {lower,upper,attic,flight} from './servicePlan.js';
 import {windows as innWindows,inn,back,left,right} from './innPlan.js';
 import {bay,rise} from './millPlan.js';
 import {villageRooms,stair} from './villageRoomsPlan.js';
@@ -39,11 +39,11 @@ export function roomWindows() {
   const tavern=room('inn',inn[4],[[left,back,right,-5.25],[-13.5,-5.25,4.45,5.25],
     [4.45,-5.25,8.85,-.96],[8.85,-5.25,13.5,-.96],[4.45,.96,8.85,5.25],[8.85,.96,13.5,5.25]]);
   const annexe=room('annexe');
-  for(const p of [lower,upper]) {
+  for(const p of [lower,upper,attic]) {
     const bounds=p.rooms.map(({l,n,r,s})=>[n,-r,s,-l]);
-    bounds.push([0,-5.875,22,-4.125]);
-    const h=p.upper?flight:0;
-    for(const {e,s,dx,dz,width} of p.windows) annexe(s,-e,dx,dz,width,h+.79,h+2.55,0,bounds);
+    bounds.push([0,-6.875,p.d,-5.125]);
+    const h=p.attic?2*flight:p.upper?flight:0;
+    for(const {e,s,dx,dz,width} of p.windows) annexe(s,-e,dx,dz,width,h+.79,h+(p.attic?2.29:2.55),0,bounds);
   }
   for(const w of innWindows) tavern(...w,1.24,.74,2.31);
   const mill=room('mill'),latin=room('latin'),greek=room('greek'),chapel=room('chapel');
@@ -103,7 +103,7 @@ float transmitted(vec3 q,vec3 N,float building) {
     float t=depth/incidence, y=q.y+t*sun.y;
     if(y<pane.z || y>pane.w+.1) continue;
     if(building==10. && floor((q.y+.01)/3.1)!=floor(pane.z/3.1)) continue;
-    if(building==12. && (q.y>3.319)!=(pane.z>3.319)) continue;
+    if(building==12. && floor((q.y+.001)/3.32)!=floor(pane.z/3.32)) continue;
     float x=dot(sun.xz*t-delta,tangent);
     float cut=(building<=2.?.45:.26)/incidence;
     float dx=abs(x-cut*dot(sun.xz,tangent));

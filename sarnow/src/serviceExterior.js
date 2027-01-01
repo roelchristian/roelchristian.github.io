@@ -1,5 +1,7 @@
 // Domestic ranges between the palace and the stud. On each face u runs
 // along the wall, positive v towards the viewer. All levels start at grade.
+import {palette as C} from './palacePalette.js';
+import {roomAt} from './illumination.js';
 import {register} from './exteriorDetail.js';
 import {quad,tri,surface,tint,randomStream} from './mesh.js';
 import {casement,doorHood,elevation,espalier,rainPipe,roofTrim,stack} from './estateJoinery.js';
@@ -83,9 +85,84 @@ function threshold({p,block},u,width,depth) {
   }
 }
 
+// Repeated joinery is drawn as a shallow relief. Only the hood, sill and
+// main shadow lines need volume from a distance.
+export function annexeCasement({block,panel,p},sill,w) {
+  const h=1.76;
+  surface(16);
+  panel(0,sill-.03,.013,w+.25,h+.21,C.ivory);
+  block(0,sill-.12,.085,w+.38,.12,.31,C.stone);
+  block(0,sill+h+.14,.073,w+.43,.079,.2,C.stone);
+  surface(15,roomAt(p(0,sill,0),.55));
+  panel(0,sill,.027,w,h,0x414e51);
+  surface(17);
+  for(const i of [-2,-1,0,1,2])panel(i*w/4,sill,.06,i===0?.065:.032,h,C.frame);
+  for(let i=0;i<=3;i++)panel(0,sill+i*h/3-.017,.064,w,.034,C.frame);
+  for(const sign of pair){
+    const u=sign*(w/2+.4);
+    panel(u,sill,.074,.49,h,green);
+    panel(u,sill+.074,.094,.382,h-.148,0x35463c);
+    panel(u,sill+.112,.101,.344,.47,0x566b59);
+    register(p(u,sill+h/2,0),1.16,()=>{
+      surface(17);
+      for(let i=0;i<10;i++){
+        const y=sill+.64+i*.103;
+        quad(p(u-.175,y,.133),p(u+.175,y,.133),p(u+.175,y+.067,.099),p(u-.175,y+.067,.099),0x637762);
+      }
+      for(const a of [.16,1.54]) panel(u-sign*.207,sill+a,.121,.073,.093,iron);
+      surface(0);
+    });
+  }
+  surface(0);
+}
+
+// The three occupied bays on each side have splayed lights. The two
+// southern openings are louvred over the boxroom and back stair.
+function loftLight({p,panel,block},u,h,slope,glazed){
+  const q=(du,dy,depth=0)=>p(u+du,h+dy,.44-depth);
+  surface(30);
+  panel(u,h,.44,1.42,1.82,C.ivory);
+  tri(q(-.71,1.82),q(.71,1.82),q(0,2.35),C.plaster);
+  for(const k of pair){
+    surface(11);
+    tri(q(k*.71,.04),q(k*.71,1.82),q(k*.71,1.82,1.82/slope),tint(C.slate,.88));
+    quad(q(k*.84,1.8,-.13),q(0,2.41,-.13),q(0,2.41,2.47/slope),q(k*.84,1.8,1.86/slope),C.slate);
+    surface(16);
+    quad(q(k*.84,1.74,-.13),q(0,2.35,-.13),q(0,2.41,-.13),q(k*.84,1.8,-.13),C.stone);
+  }
+  surface(16);
+  block(u,h+.064,.478,1.36,.098,.18,C.stone);
+  if(glazed){
+    surface(15,roomAt(p(u,h+.8,.46),.26));
+    panel(u,h+.16,.46,1,1.5,C.glass);
+    surface(17);
+    panel(u,h+.16,.48,.063,1.5,C.frame);
+    for(const offset of [.66,1.16])panel(u,h+offset,.485,1,.038,C.frame);
+  }else{
+    panel(u,h+.16,.46,1,1.5,iron);
+    for(let i=0;i<12;i++)panel(u,h+.19+i*.12,.49,1,.072,green);
+  }
+  surface(0);
+}
+
 // The short returns of the annexe are deliberately plain. Trained pear
 // cordons occupy the blind masonry on either side of the passage.
-export function annexeDetails(x,y,z,w,d,h,rise) {
+export function annexeDetails(x,y,z,w,d,h,rise,frame) {
+  hipCovers(frame(x,y,z),w+1,d+1,h,rise,w-d,.06,tint(C.slate,1.21));
+  // Project the entrance piers and their entablature, leaving the door
+  // and upper sash recessed on the same planes as the interior reveals.
+  const front=elevation(x,y,z-d/2,'z',-1);
+  surface(16);
+  for(const sign of pair){
+    const u=sign*1.375;
+    front.block(u,.415,.131,.299,h-.87,.37,C.ivory);
+    for(const a of [.415,3.32,h-.68])front.block(u,a,.187,.42,.197,.434,C.stone);
+  }
+  front.block(0,h-1.072,.155,2.65,.61,.29,C.ivory);
+  front.block(0,h-1.16,.159,3.27,.1,.365,C.stone);
+  front.block(0,h-.491,.191,3.34,.121,.52,C.stone);
+  front.panel(0,h-.955,.309,2.15,.34,C.ground);
+  surface(0);
   const rnd=randomStream(18952);
   for(const k of pair) {
     const end=elevation(x+k*w/2,y,z,'x',k);
@@ -98,8 +175,8 @@ export function annexeDetails(x,y,z,w,d,h,rise) {
       end.block(s*2.81,.102,.214,2.14,.015,.303,0x564531);
     }
     if(k===1) threshold(end,0,1.22,1.42);
-    for(const a of [-3.86,0,3.86]) dormer(long,a,h,rise/(d/2+.44));
-    for(const a of [-5.4,-2.05,2.44,6.95]) vent(long,a,.14,.68,.18,3);
+    for(let j=-2;j<=2;j++)loftLight(long,j*5.4375,h,rise/(d/2+.44),j<=0);
+    for(const a of [-8.15625,-2.71875,2.71875,8.15625]) vent(long,a,.14,.68,.18,3);
   }
 }
 
