@@ -89,7 +89,7 @@ import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as 
 import {churchLots,churchRoads,funeralView,funeralLot,villageRoads} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
-import {flights as gardenFlights,beds as terraceBeds,pools,terraceViews,stagView,stagZ,stagRadius,stagApron,firstKnots,firstYews} from './terracePlan.js';
+import {flights as gardenFlights,beds as terraceBeds,pools,terraceViews,stagView,stagZ,stagRadius,stagApron,sideBasins,sideRadius,sideApron,grassSteps,crossHalf,seats,seatArc,seatRadius,firstKnots,firstYews} from './terracePlan.js';
 import {bosquetViews,drawBosquets} from './bosquetsPlan.js';
 import {roseAxis,roseCentre,roseLeft,roseRight,roseGate,roseEnd,roseCross,roseCorners,roseSeats} from './roseWalk.js';
 import {parterreScroll,frontageBeds} from './garden-detail.js';
@@ -2119,6 +2119,27 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     rect(-67,upper.foot,134,lower.top-upper.foot,gravel,stone);
     rect(-84,174,168,30,gravel,stone);
     for(const {p,kind} of terraceBeds)line(p,hedge,.7,kind==='rose'&&detail?rose:lawn);
+    rect(-16,stagZ-crossHalf,32,2*crossHalf,gravel);
+    if(detail && scale>1.25)for(const {p,kind} of terraceBeds){
+      if(kind==='oval'){
+        const x=(p[0][0]+p[3][0])/2;
+        ellipse(x,95.5,8.65,4.18,rose,hedge,.7);
+        ellipse(x,95.5,5.35,2.59,lawn,hedge,.45);
+        ellipse(x,95.5,1.65,1.65,hedge);
+      }
+      if(kind==='rose'){
+        const x=(p[0][0]+p[1][0])/2;
+        for(const s of [-1,1])ellipse(x+5.05*s,140,.88,2.21,stone,hedge,.35);
+        ellipse(x,140,3.1,3.1,rose,hedge,.65);
+      }
+      if(kind!=='ribbon')continue;
+      const x=(p[0][0]+p[1][0])/2,z=p[0][1]+1.5;
+      for(const d of [-14,0,14])ellipse(x+d,z,5.5,.74,d?rose:stone,hedge,.45);
+    }
+    for(const {x,z} of sideBasins){
+      ellipse(x,z,sideApron,sideApron,stone,gravel,.55);
+      ellipse(x,z,sideRadius,sideRadius,water,ink,.65);
+    }
     ellipse(0,stagZ,stagApron,stagApron,stone,gravel,.7);
     ellipse(0,stagZ,stagRadius,stagRadius,water,ink,.8);
     if(scale>1)ellipse(0,stagZ,1.56,1.56,stone,ink,.6);
@@ -2126,6 +2147,13 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     for(const x of [-69,69]) {
       ellipse(x,189,9,9,gravel,hedge,Math.max(1,1.9*scale));
       line([[x-11,189],[x+11,189]],gravel,Math.max(1,scale*4));
+    }
+    if(detail)for(const {x,z,s} of seats){
+      const arc=Array.from({length:13},(_,i)=>{
+        const a=seatArc*(i/6-1);
+        return [x+seatRadius*Math.sin(a),z+s*seatRadius*Math.cos(a)];
+      });
+      line(arc,stone,Math.max(1,.7*scale));
     }
     for(const {top,foot,runs,intervals} of gardenFlights){
       rect(-137,top,274,foot-top,lawn,hedge);
@@ -2138,8 +2166,11 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
           }
       }
     }
-    rect(-5,154,10,20,water,stone);
-    if(detail)for(let z=155;z<174;z+=2)line([[-5,z],[5,z]],stone,.7);
+    for(const {z} of grassSteps){
+      rect(-6.53,z,13.06,4,stone,stone);
+      rect(-6,z,12,3.65,lawn,hedge);
+      if(detail)for(const s of [-1,1])line([[s*5.5,z+.3],[s*5.5,z+3.35]],hedge,.65);
+    }
     for(const sx of [-1,1]) for(const sz of [-1,1]) {
 
       if(detail && scale>1.25) for(const side of [-1,1])
@@ -2147,7 +2178,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
     if(detail && scale>1.25){
       for(const {outline,x,z,d} of firstKnots){
-        line(outline,hedge,.65,d<3?rose:stone);
+        line(outline,hedge,.65,z===189?rose:stone);
         ellipse(x,z,d*.26,d*.26,hedge,hedge,.3);
       }
       for(const [x,z] of firstYews)ellipse(x,z,.91,.91,hedge,hedge,.35);

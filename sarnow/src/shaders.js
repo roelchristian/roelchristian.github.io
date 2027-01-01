@@ -1,4 +1,4 @@
-import {stagScale,stagZ} from './terracePlan.js';
+import {stagScale,stagZ,sideX,flowerZ,lowerZ} from './terracePlan.js';
 import {surveyDepthGLSL} from './airVisibility.js';
 import {CASTLE} from './castlePlan.js';
 import {votiveLight,cragFinish} from './grottoCraft.js';
@@ -1720,6 +1720,10 @@ void main(){
     base=mix(vec3(.36,.42,.419),vec3(.79,.859,.87),snow)+.07*tex;
   }else if(type==20. && abs(pos.x)>150.){
     base+=.045*(noise(pos.xz*7.+clock*.7)-.5);
+  }else if(type==20. && abs(abs(pos.x)-${sideX}.)<3. && min(abs(pos.z-${stagZ}.),min(abs(pos.z-${flowerZ}.),abs(pos.z-${lowerZ}.)))<3.){
+    float centreZ=pos.z<96.?${stagZ}.:(pos.z<154.?${flowerZ}.:${lowerZ}.);
+    float r=length(vec2(abs(pos.x)-${sideX}.,pos.z-centreZ));
+    base+=.035*noise(pos.xz*9.+clock*.7)+.055*sin(r*21.-clock*6.)/(1.+r);
   }else if(type==20.){ // Parterre basin and tazza
     vec2 p=(pos.xz-vec2(0.,${stagZ}.))/${stagScale};
     float r=length(p);

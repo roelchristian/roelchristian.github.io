@@ -87,21 +87,28 @@ function gardenPlanes(x,z,h){
 }
 // Centre of the 32 by 64 metre tapis vert, between the two embroidered beds.
 export const stagZ=54, stagScale=1.26, stagRadius=4.35*stagScale, stagApron=6.65*stagScale;
+export const sideX=34,sideRadius=2.85,sideApron=3.85,halfWalk=5.5;
+export const flowerZ=140,lowerZ=189;
+export const sideBasins=[stagZ,flowerZ,lowerZ].flatMap((z,i)=>
+  [-sideX,sideX].map(x=>({x,z,level:[26.3,21.5,15.5][i]})));
+export const crossHalf=2.6;
+export const seats=[-69,69].flatMap(x=>[-1,1].map(s=>({x,s,z:lowerZ})));
+export const seatArc=.52,seatRadius=6.5;
+export const grassSteps=Array.from({length:5},(_,i)=>({z:154+4*i,h:21.5-1.2*i}));
 export const stagView={label:'Stag fountain',slug:'stag-fountain',aliases:'deer fountain bronze stag jeleń jelenia Hirschbrunnen',x:0,z:stagZ+15,yaw:0,pitch:.12};
 export const beds=[],pools=[],terracePaths=[];
 
-// The small knots sit between the two rose bosses. The larger ones
-// occupy the broad ends of the triangular lawns beside the galleries.
+// Retain the gallery knots and repeat their outlines below the stairs.
 export const firstKnots=[],firstYews=[];
 for(const s of [-1,1]){
-  for(const [u,z,w,d,lobes] of [[34,54,7.7,2.95,4],[65,65,10.6,8.7,8],[57,45,3.6,4.3,4]]){
+  for(const [u,z,w,d,lobes] of [[17.5,lowerZ,7.8,7.6,8],[47,lowerZ,5.3,6.2,4],[65,65,10.6,8.7,8],[57,45,3.6,4.3,4]]){
     const x=s*u;
     const outline=Array.from({length:lobes*6},(_,i)=>{
       const a=i*2*PI/(lobes*6),r=.84+.16*cos(lobes*a);
       return [x+s*w*r*cos(a),z+d*r*sin(a)];
     });
     outline.push(outline[0]);
-    firstKnots.push({x,z,w,d,outline});
+    firstKnots.push({x,z,w,d,outline,h:z===lowerZ?15.5:26.3});
   }
   for(const [u,z] of [[54,36],[75,56],[54,75],[76,75]])firstYews.push([s*u,z]);
 }
@@ -112,14 +119,20 @@ for(const sign of [-1,1]){
   const p=(x,z)=>[sign*x,z];
   const bed=(coords,k)=>panel(coords.map(([x,z])=>p(x,z)),k);
   bed([[50,26],[80,56],[80,80],[50,80]],'turf');
-  bed([[23,22],[45,22],[45,86],[23,86]],'scroll');
-  for(const z of [131,146])bed([[12,z],[60,z],[60,z+3],[12,z+3]],'turf');
-  for(const x of [19,36,53]){
-    const cut=x===36?2.5:1.5;
+  for(const end of [-1,1]){
+    const near=stagZ+end*halfWalk,far=stagZ+end*32;
+    bed([[23,near],[45,near],[45,far],[23,far]],'scroll');
+  }
+  // The extra depth behind the broderie ends at the transverse promenade.
+  bed([[23,94],[27,90],[41,90],[45,94],[45,97],[41,101],[27,101],[23,97]],'oval');
+  for(const z of [131,146])bed([[10,z],[58,z],[58,z+3],[10,z+3]],'ribbon');
+  for(const x of [17,51]){
+    const cut=1.5;
     bed([[x-7+cut,135.5],[x+7-cut,135.5],[x+7,135.5+cut],[x+7,144.5-cut],
          [x+7-cut,144.5],[x-7+cut,144.5],[x-7,144.5-cut],[x-7,135.5+cut]],'rose');
   }
-  bed([[7,183],[11,179],[47,179],[52,182],[54,186],[54,192],[52,196],[47,199],[11,199],[7,195]],'lawn');
+  bed([[7,183],[11,179],[26,179],[30,182],[28,186],[28,192],[30,196],[26,199],[11,199],[7,195]],'lawn');
+  bed([[38,182],[42,179],[47,179],[52,182],[54,186],[54,192],[52,196],[47,199],[42,199],[38,196],[40,192],[40,186]],'lawn');
   for(const x of [19.5,47.5])walk(x===19.5?7:4,p(x,20),p(x,105));
   walk(4,p(0,20),p(19.5,20),p(47.5,20));
   walk(6,p(0,105),p(19.5,105),p(47.5,105),p(58,105),p(84,105),p(84,limeWalkZ));
@@ -147,11 +160,13 @@ export function terraceBlocked(x,z,mounted=false){
   if(abs(x)>136&&towerBlocked(x,z,mounted))return true;
   const a=abs(x);
   if(z<19||z>205||a>143.3)return false;
+  if(abs(a-sideX)<5 && hypot(a-sideX,min(abs(z-stagZ),abs(z-flowerZ),abs(z-lowerZ)))<sideRadius+(mounted?1.15:.48))return true;
   if(a<8 && hypot(a,z-stagZ)<stagRadius+(mounted?1.15:.48))return true;
   for(const f of flights)if(z>f.top-.36&&z<f.foot+.36)
     return mounted||!f.runs.some(([l,r])=>x>l+.46&&x<r-.46);
   if(z>175&&a>58){
     const d=hypot(a-69,z-189);
+    if(abs(d-seatRadius)<(mounted?1.35:.78) && abs(a-69)<3.75)return true;
     return d>7.5&&d<10.4&&abs(z-189)>2.3;
   }
   return a<82&&beds.some(({p,kind})=>kind!=='green'&&inside(p,x,z));
@@ -159,13 +174,13 @@ export function terraceBlocked(x,z,mounted=false){
 export const terraceViews=[
   {label:'Grand staircase of the gardens',slug:'grand-stair',x:0,z:108,yaw:PI,pitch:-.25},
   {label:'Flower parterre',slug:'water-parterre',x:0,z:131,yaw:PI,pitch:-.2},
-  {label:'Garden cascade',slug:'garden-cascade',x:0,z:182,yaw:0,pitch:.24}
+  {label:'Grass terraces',slug:'garden-cascade',x:0,z:182,yaw:0,pitch:.24}
 ];
 export const terraceNames={
   'Stag fountain':['Fontanna z jeleniem','Hirschbrunnen'],
   'Grand staircase of the gardens':['Wielkie schody ogrodowe','Große Gartentreppe'],
   'Flower parterre':['Parter kwiatowy','Blumenparterre'],
-  'Garden cascade':['Kaskada ogrodowa','Gartenkaskade']
+  'Grass terraces':['Tarasy trawiaste','Rasenterrassen']
 };
 
 for(const sign of [-1,1]){

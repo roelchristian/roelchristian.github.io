@@ -1,3 +1,4 @@
+import {sideX,stagZ,halfWalk} from './terracePlan.js';
 import {citrusCrown} from './citrus.js';
 import {sward,boxSprig,foldedLeaf} from './botany.js';
 // Mirrored scrolls on the long sides of the central green.
@@ -6,9 +7,9 @@ import {buildBorders} from './peonies.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 
 const world=(sx,sz,[u,v])=>[sx*(34+(u-16)*.96),54+sz*v];
-export const parterreOutline=(sx,sz)=>[[23,0],[45,0],[45,32],[23,32],[23,0]].map(([u,v])=>[sx*u,54+sz*v]);
+export const parterreOutline=(sx,sz)=>[[23,halfWalk],[45,halfWalk],[45,32],[23,32],[23,halfWalk]].map(([u,v])=>[sx*u,54+sz*v]);
 export function inParterreBed(x,z){
-  return Math.abs(Math.abs(x)-34)<11.28&&Math.abs(z-54)<32.28;
+  return Math.abs(Math.abs(x)-sideX)<11.28 && Math.abs(z-stagZ)>halfWalk-.28 && Math.abs(z-stagZ)<32.28;
 }
 
 const lerp=(a,b,t)=>a.map((v,i)=>v+t*(b[i]-v));
@@ -317,8 +318,8 @@ function quarter(sx,sz,y,trees,rng) {
     bed(reflect(sx,sz,side,rose),y,sz<0?0xd4a6a1:0xbc525e,rng);
     bed(reflect(sx,sz,side,inner),y,0xeee7d2,rng);
   }
-  // One low rose boss at the head of each pair of volutes.
-  const cx=34*sx,cz=54+sz*5;
+  // One low rose boss beyond the eyes of each pair of volutes.
+  const cx=sideX*sx,cz=stagZ+sz*29.65;
   surface(36);
   ring(cx,y+.1,cz,1.05,.035,1.05,0x594b36,24);
   for(let i=0;i<8;i++) {

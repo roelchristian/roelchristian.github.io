@@ -1,9 +1,9 @@
 // The terrace planes, the stairs and the masked paths share one survey.
 // Long masonry edges need intermediate samples of the displacement field.
-import {box,ring,quad,tri,surface,tint,TAU} from './mesh.js';
+import {filterTriangles,box,ring,quad,tri,surface,tint,TAU} from './mesh.js';
 import {lift} from './gradeField.js';
 import {towerWalks} from './towerWalkPlan.js';
-import {beds,flights,firstKnots,firstYews} from './terracePlan.js';
+import {beds,flights,firstKnots,firstYews,grassSteps,sideBasins,sideRadius,sideApron,sideX,lowerZ,stagZ,stagApron,crossHalf,seats,seatRadius,seatArc} from './terracePlan.js';
 import {register} from './exteriorDetail.js';
 const cream=0xe6d7b9,shade=0xbaaa90,stone=0xd7c5a2,bronze=0x394e47,boxwood=0x45612e;
 const {cos,sin,abs}=Math;
@@ -65,26 +65,115 @@ function stair(f,l,r){
   }
   for(const x of [l,r])urn(x,f.foot,f.level-.15*f.steps);
 }
-function cascade(){
-  // A descent in twenty stone lips between the two returning flights.
-  for(let i=0;i<20;i++){
-    const z=154+i,h=21.5-.3*i;
-    for(const s of [-1,1]){
-      const x=s*5.35;
+// Five level grass benches between the existing stair flights.
+// A projecting drip course caps each bonded limestone retaining wall.
+function grassDescent(){
+  for(const {z,h} of grassSteps){
+    const p=(x,t,y)=>point(x,z+t,h+y);
+    for(let i=-6;i<6;i++){
+      surface(38);
+      quad(p(i,0,.105),p(i+1,0,.105),p(i+1,3.67,.105),p(i,3.67,.105),i%2?0x829957:0x899f5d);
       surface(16);
-      box(x,h-lift(x,z+.5)-.48,z+.5,.82,.96,1.01,stone);
-      box(x,h-lift(x,z+.5)+.48,z+.5,.99,.1,1.01,cream);
-      for(let j=0;j<4;j++){
-        const a=s*j*1.25,b=s*(j+1)*1.25;
-        const p=(u,t,y)=>point(u,z+t,h+y);
-        surface(16);
-        quad(p(a,0,.18),p(b,0,.18),p(b,1,.18),p(a,1,.18),i%2?0x61979b:0x689da1);
-        quad(p(a,1,.18),p(b,1,.18),p(b,1.05,-.13),p(a,1.05,-.13),0xc4deda);
-        quad(p(a,.94,.19),p(b,.95,.19),p(b,1,.19),p(a,1,.19),0xe0efea);
+      quad(p(i,3.65,.14),p(i+1,3.65,.14),p(i+1,4,.14),p(i,4,.14),cream);
+      quad(p(i,4,.14),p(i+1,4,.14),p(i+1,4,-.03),p(i,4,-.03),stone);
+      for(let j=0;j<3;j++){
+        const a=i+(j%2?.5:0),b=Math.min(a+1,6),y=-.03-.39*j;
+        const block=(l,r)=>quad(p(l,3.96,y),p(r,3.96,y),p(r,3.96,y-.39),p(l,3.96,y-.39),
+          tint(shade,1+.047*cos(5*l+z+j)));
+        block(a,b);
+        if(i===-6 && j%2)block(-6,a);
+      }
+    }
+    for(const s of [-1,1]){
+      surface(16);
+      for(const u of [6,6.53]){
+        const x=s*u;
+        quad(p(x,0,.27),p(x,4,.27),p(x,4,-1.2),p(x,0,-1.2),shade);
+      }
+      quad(p(s*6,0,.27),p(s*6.53,0,.27),p(s*6.53,4,.27),p(s*6,4,.27),cream);
+      quad(p(s*6,4,.27),p(s*6.53,4,.27),p(s*6.53,4,-1.2),p(s*6,4,-1.2),stone);
+      // Low clipped returns leave the prospect down the axis open.
+      surface(34);
+      for(const [u,v] of [[5.28,5.72]]){
+        quad(p(s*u,.3,.1),p(s*u,3.35,.1),p(s*u,3.35,.43),p(s*u,.3,.43),boxwood);
+        quad(p(s*u,.3,.43),p(s*u,3.35,.43),p(s*v,3.35,.43),p(s*v,.3,.43),0x647e43);
+        quad(p(s*v,.3,.43),p(s*v,3.35,.43),p(s*v,3.35,.1),p(s*v,.3,.1),boxwood);
+        for(const t of [.3,3.35])quad(p(s*u,t,.1),p(s*v,t,.1),p(s*v,t,.43),p(s*u,t,.43),boxwood);
       }
     }
   }
-  for(const s of [-1,1])for(const j of [0,5,10,15,20])urn(s*5.35,154+j,21.5-.3*j);
+}
+// Plain jets d’eau on the cross-walk. A single water table under a
+// projecting limestone coping, with radial flags flush with the gravel.
+function sideBasin({x,z,level}){
+  // The survey beneath the second terrace falls across each pool.
+  // Compensate at every vertex, including the water and paving.
+  const onGrade=([u,h,v])=>point(u,v,h);
+  filterTriangles(write=>(a,b,c,...args)=>write(onGrade(a),onGrade(b),onGrade(c),...args),
+    ()=>jet(x,z,level+.064));
+}
+function jet(x,z,y){
+  const n=48,r=sideRadius;
+  const at=(i,d,h)=>[x+d*cos(i*TAU/n),y+h,z+d*sin(i*TAU/n)];
+  const profile=[[sideApron,.009],[r-.04,.024,stone],[r-.04,.09,shade],
+    [r-.13,.13,stone],[r-.13,.32,stone],[r,.36,shade],[r,.43,stone],
+    [r-.035,.46,cream],[r-.39,.46,cream],[r-.43,.42,stone],[r-.43,.24,shade]];
+  surface(16);
+  for(let i=0;i<n;i++){
+    for(let j=1;j<profile.length;j++){
+      const [a,h]=profile[j-1],[b,k,c]=profile[j];
+      const joint=i%2===0?.032:0;
+      const tone=.97+.035*sin(Math.floor(i/2)*17);
+      if(joint)quad(at(i,a,h),at(i+joint,a,h),at(i+joint,b,k),at(i,b,k),0x948775);
+      quad(at(i+joint,a,h),at(i+1,a,h),at(i+1,b,k),at(i+joint,b,k),tint(c,tone));
+    }
+  }
+  surface(20);
+  ring(x,y+.28,z,r-.42,.02,r-.42,0x597f7b,n);
+  surface(32);
+  ring(x,y+.29,z,.105,.065,.067,bronze,12);
+  surface(21);
+  ring(x,y+.35,z,.052,1.37,.034,0xb3d5d8,10,1,false);
+  ring(x,y+1.72,z,.034,.18,.079,0xd4ece6,10);
+  // Break up the crown into thin falling strands and a ring of foam.
+  for(let i=0;i<12;i++){
+    const a=i*4,reach=.38+.16*sin(i*13),width=.14+.045*cos(i*7);
+    const edge=(t,s)=>at(a+s*width, .055+reach*t,1.897-1.60*t*t);
+    for(let j=0;j<6;j++){
+      const t=j/6,u=(j+1)/6;
+      quad(edge(t,-1),edge(t,1),edge(u,1),edge(u,-1),i%2?0x9bc6cc:0xd3e7df);
+    }
+    const [u,h,v]=at(a,reach+.055,.307);
+    ring(u,h,v,.09,.025,.045,0xc2dbd8,6);
+    surface(21,1+i*10);
+    tri([u-.025,h,v],[u+.025,h,v],[u,h+.056,v],0xe7f6ef);
+    surface(21);
+  }
+  surface(0);
+}
+// Narrow spindle beds in the two long strips of turf. The pale gravel
+// and dark earth remain visible when the summer bedding is lifted.
+function ribbon(x,z,h){
+  for(const offset of [-14,0,14]){
+    const u=x+offset,colour=offset===0?0xede3bb:0x9a839f;
+    const section=(i,k,y)=>{
+      const t=i/16;
+      return point(u+11*(t-.5),z+.68*k*Math.sin(t*Math.PI),h+y);
+    };
+    for(let i=0;i<16;i++){
+      const band=(a,b,y,v,c)=>quad(section(i,a,y),section(i+1,a,y),
+        section(i+1,b,v),section(i,b,v),c);
+      surface(5);
+      band(-1.09,1.09,.145,.145,0xdfcdaa);
+      surface(36);
+      band(-.91,.91,.16,.16,0x614733);
+      surface(92);
+      for(const s of [-1,1]){
+        band(.82*s,.49*s,.165,.27,boxwood);
+        band(.49*s,0,.27,.31,i%3?colour:tint(colour,.91));
+      }
+    }
+  }
 }
 // A clipped ribbon surrounding an inset band of flowers.
 function rosette(x,z,h,r,lobes,colour,phase=0){
@@ -97,13 +186,15 @@ function rosette(x,z,h,r,lobes,colour,phase=0){
   for(let i=0;i<n;i++){
     for(const [a,b,c,d,col] of [[1,.13,1,.36,boxwood],[1,.36,.90,.36,0x718843],
       [.90,.36,.90,.13,boxwood],[.84,.14,.72,.32,colour],[.72,.32,.58,.14,colour]]){
+      surface(a<.9?92:34);
       quad(at(i,a,b),at(i+1,a,b),at(i+1,c,d),at(i,c,d),col);
     }
   }
+  surface(34);
   ring(x,h+.12-lift(x,z),z,r*.22,.58,r*.16,boxwood,10);
   ring(x,h+.7-lift(x,z),z,r*.16,.23,.04,0x718843,10);
   register([x,h+.35-lift(x,z),z],r+1,()=>{
-    surface(34);
+    surface(92);
     for(let i=0;i<n;i++){
       const [u,y,v]=at(i,.72,.30);
       ring(u,y,v,.15,.13,.095,i%3?colour:0xf4dfb7,5);
@@ -113,8 +204,8 @@ function rosette(x,z,h,r,lobes,colour,phase=0){
 
 // Stone dust outlines the permanent box. Only the bedding inside
 // the knot is lifted in winter, leaving its dark earth visible.
-function firstKnot({x,z,w,d,outline}){
-  const h=26.3, small=d<3, colour=small?0xa64456:d<5?0xe5c08b:0xe9d6bc;
+function firstKnot({x,z,w,d,outline,h}){
+  const colour=z===lowerZ?(w>6?0xb56b73:0xdfc375):d<5?0xe5c08b:0xe9d6bc;
   const at=([u,v],r,k)=>point(x+(u-x)*r,z+(v-z)*r,h+k);
   const stripes=[
     [16,1,.148,.947,.148,0xe0ceaa],
@@ -164,26 +255,99 @@ function firstParterre(){
     ring(x,y+2.35,z,.13,.16,.03,0x61804b,10);
   }
 }
+// A gravel crossing tangent to the circular flags. The opening widens
+// towards the basin so that the two paths meet without a sharp cusp.
+function crossing(){
+  surface(5);
+  for(const s of [-1,1])for(const end of [-1,1]){
+    const at=(x,z,h)=>point(x*s,stagZ+end*z,h);
+    const edge=(x,z)=>at(x,z,26.422);
+    const mouth=Math.sqrt(stagApron**2-4.4**2);
+    quad(edge(6,0),edge(16,0),edge(16,crossHalf),edge(11,crossHalf),0xd9c5a2);
+    quad(edge(6,0),edge(11,crossHalf),edge(mouth,4.4),edge(6,4.4),0xd9c5a2);
+    for(const [x,z,u,v] of [[16,crossHalf,11,crossHalf],[11,crossHalf,mouth,4.4]]){
+      quad(edge(x,z),edge(u,v),edge(u,v+.13),edge(x,z+.13),0xb99f78);
+    }
+  }
+}
+
+// Pendant oval beds complete the view from the head of the stairs.
+function oval(x,z,h){
+  const at=(i,r,y)=>point(x+8.65*r*cos(i*TAU/48),z+4.18*r*sin(i*TAU/48),h+y);
+  for(const [mat,a,b,y,v,col] of [[5,1,.93,.15,.15,0xe7d5b3],
+    [34,.92,.92,.13,.32,boxwood],[34,.92,.85,.32,.32,0x617c43],
+    [34,.85,.85,.32,.13,boxwood],[36,.81,.62,.15,.15,0x674838],
+    [92,.8,.72,.16,.31,0xe5d5b8],[92,.72,.63,.31,.16,0xc99a96]]){
+    surface(mat);
+    for(let i=0;i<48;i++)quad(at(i,a,y),at(i+1,a,y),at(i+1,b,v),at(i,b,v),col);
+  }
+  rosette(x,z,h,2.23,4,0x9a5160,Math.PI);
+}
+
+// Curved limestone seats occupy the sheltered sides of each hornbeam room.
+function seat({x,z,s}){
+  const at=(a,r,y)=>point(x+sin(a)*r,z+s*cos(a)*r,15.5+y);
+  surface(16);
+  for(let i=0;i<12;i++){
+    const a=seatArc*(i/6-1),b=a+seatArc/6;
+    const profile=[[6.19,.39],[6.14,.45],[6.14,.51],[6.19,.54],[6.87,.54],[6.87,.39],[6.19,.39]];
+    for(let j=1;j<profile.length;j++){
+      const [r,h]=profile[j-1],[u,v]=profile[j];
+      quad(at(a,r,h),at(b,r,h),at(b,u,v),at(a,u,v),j===4?(i%3?cream:stone):shade);
+    }
+    if(i===0||i===11){
+      const t=i===0?a:b;
+      quad(at(t,6.16,.39),at(t,6.16,.54),at(t,6.87,.54),at(t,6.87,.39),stone);
+    }
+  }
+  for(const a of [-.45,-.15,.15,.45]){
+    const [u,y,v]=at(a,seatRadius,.04);
+    ring(u,y,v,.28,.09,.28,stone,8);
+    ring(u,y+.09,v,.22,.21,.19,shade,8);
+    ring(u,y+.3,v,.22,.07,.29,cream,8);
+  }
+}
 function panel({p,kind}){
   if(kind==='green'){
     surface(38);
     for(let i=-16;i<16;i+=2)quad(point(i,22,26.41),point(i+2,22,26.41),
       point(i+2,86,26.41),point(i,86,26.41),i%4?0x849a57:0x869e5b);
+    crossing();
     return;
   }
   const m=p.length-1;
   let x=0,z=0;
   for(let i=0;i<m;i++){x+=p[i][0]/m;z+=p[i][1]/m}
   const h=z<flights[0].top?26.3:z<154?21.5:15.5;
-  if(kind==='rose')rosette(x,z,h,3.85,abs(x)===36?8:4,abs(x)===36?0xe5bd85:0xc26c71);
-  if(kind==='lawn')for(const a of [16,44])rosette(Math.sign(x)*a,189,h,5,4,0xe5d4ab);
-  const v=(i,t,d)=>point(x+(p[i][0]-x)*t,z+(p[i][1]-z)*t,h+d);
+  if(kind==='ribbon')ribbon(x,z,h);
+  if(kind==='oval')oval(x,z,h);
+  if(kind==='rose'){
+    rosette(x,z,h,3.85,4,abs(x)<sideX?0xc26c71:0xe5bd85);
+    for(const s of [-1,1]){
+      const u=x+s*5.05;
+      const petal=(i,r,y)=>point(u+.88*r*cos(i*TAU/16),z+2.21*r*sin(i*TAU/16),h+y);
+      for(let i=0;i<16;i++){
+        surface(36);
+        tri(petal(i,1,.15),petal(i+1,1,.15),petal(i,0,.15),0x694633);
+        surface(92);
+        quad(petal(i,.87,.16),petal(i+1,.87,.16),petal(i+1,.56,.31),petal(i,.56,.31),0x647741);
+        tri(petal(i,.56,.31),petal(i+1,.56,.31),petal(i,0,.35),0xeee0b9);
+      }
+    }
+  }
+  // On a long narrow strip, scaling both axes alike made the end
+  // hedges a metre thick and the sides barely a hand's breadth.
+  const v=(i,t,d)=>{
+    const inset=kind==='ribbon'?(1-t)*4.8:0;
+    const tx=kind==='ribbon'?1-inset/24:t,tz=kind==='ribbon'?1-inset/1.5:t;
+    return point(x+(p[i][0]-x)*tx,z+(p[i][1]-z)*tz,h+d);
+  };
   for(let i=0;i<m;i++){
     surface(38);
     tri(point(x,z,h+.125),v(i,1,.125),v(i+1,1,.125),kind==='lawn'?0x81954f:0x849a57);
     surface(34);
     const top=kind==='scroll'?.32:.22;
-    for(const [r,y,t,u,c] of [[1,.025,1,top,boxwood],[1,top,.956,top,0x678141],[.956,top,.956,.125,boxwood],[.915,.137,.898,.137,kind==='rose'?0xa86554:0xd3bf93]])
+    for(const [r,y,t,u,c] of [[1,.025,1,top,boxwood],[1,top,.956,top,0x678141],[.956,top,.956,.125,boxwood],[.915,.137,.898,.137,kind==='rose'||kind==='scroll'?0xa86554:0xd3bf93]])
       quad(v(i,r,y),v(i+1,r,y),v(i+1,t,u),v(i,t,u),c);
   }
 }
@@ -226,16 +390,24 @@ export function buildTerraces(){
         const y=f.level-.3*(z-f.top);
         for(let x=l;x<r;x+=3){
           const u=Math.min(x+3,r);
-          quad(point(x,z-.5,y+.4),point(x,z+.5,y+.1),point(u,z+.5,y+.1),point(u,z-.5,y+.4),boxwood);
+          const face=(a,b,c)=>point(a,z+b,y-.3*b+c);
+          const near=(a,h)=>face(a,-.5,h),far=(a,h)=>face(a,.5,h);
+          quad(near(x,.25),far(x,.25),far(u,.25),near(u,.25),0x617841);
+          quad(near(x,-.08),near(u,-.08),near(u,.25),near(x,.25),boxwood);
+          quad(far(x,-.08),far(u,-.08),far(u,.25),far(x,.25),0x374f31);
+          for(const end of [x,u])if(end===l||end===r)
+            quad(near(end,-.08),far(end,-.08),far(end,.25),near(end,.25),boxwood);
         }
       }
     }
   }
   for(const bed of beds)panel(bed);
   firstParterre();
+  for(const item of seats)seat(item);
   for(const {s,flights:[entry]} of towerWalks)for(const [z,b,h] of [[entry.foot,flights[0].top,26.3],[flights[0].foot,154,21.5],[174,204,15.5]]){
     apron(s<0?-143:137,s<0?-137:143,z,b,h);
     if(z===flights[0].foot)for(const v of [z+2,152])apron(s<0?-137:67,s<0?-67:137,v-2,v+2,h);
   }
-  cascade();surface(0);
+  for(const basin of sideBasins)sideBasin(basin);
+  grassDescent();surface(0);
 }
