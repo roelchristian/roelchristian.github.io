@@ -1023,7 +1023,7 @@ export const views=[
   {label:'Servants’ annexe',x:105.125,z:-90.8,yaw:0,pitch:.01},
   {label:'Orange garden',slug:'orange-garden',x:-212,z:-24,yaw:-Math.PI/2,pitch:.02,aliases:'orange trees citrus reflecting basin'},
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
-  ...villageViews.filter(v=>v.slug!=='smith'),
+  ...villageViews.filter(v=>v.slug!=='smith' && v.slug!=='post-office'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:241,z:-322,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:239,z:-218,yaw:1.76,pitch:.035},
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
@@ -1177,3 +1177,5 @@ views.push(
 views.push(...westVisits,iceLandingView,
   {label:'Daily ice store',slug:'kitchen-ice',x:105.125,z:-62.4,yaw:Math.PI,pitch:.05,
     aliases:'cold larder kitchen receiving room ice delivery spiżarnia Kühlkammer',promenade:iceCart});
+
+views.push(villageViews.find(v=>v.slug==='post-office'));

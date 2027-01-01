@@ -204,7 +204,46 @@ function fit(plan,y,item) {
     b(x,h,z,.045,.044,.535,pine);b(x,h+.012,z-.24,.23,.097,.085,iron);
   };
   surface(61);
-  if(kind==='schooldesk') {
+  if(kind==='postal-counter') {
+    const h=table(1.01,walnut);
+    b(0,0,.34,w-.12,.94,.086,beam);
+    for(let i=-3;i<=3;i++){
+      b(i*.83,.1,.39,.771,.72,.043,oak);
+      b(i*.83,.17,.415,.641,.58,.027,walnut);
+    }
+    // A double-pan letter balance, its weights, ledger and handstamp.
+    surface(0);
+    b(-1.48,h,0,.87,.065,.39,green);
+    r(-1.48,h+.065,0,.058,.33,.036,brass);
+    b(-1.48,h+.395,0,.63,.033,.047,brass);
+    for(const s of both){
+      r(-1.48+s*.31,h+.428,0,.022,.047,.022,brass);
+      r(-1.48+s*.31,h+.475,0,.082,.044,.149,brass,14);
+    }
+    for(let j=0;j<4;j++)r(-.86+j*.11,h,.11,.044,.12-j*.019,.04,brass);
+    book(f,.32,h,0,1.27);
+    b(.96,h,.04,.21,.034,.15,ink);
+    r(.96,h+.034,.04,.062,.091,.027,walnut);
+    r(.96,h+.125,.04,.047,.046,.04,walnut);
+    for(let i=0;i<3;i++){
+      const x=1.81+i*.09,z=.025*i;
+      b(x,h+i*.124,z,.68,.116,.43,i===2?pine:cream);
+      b(x,h+i*.124,z,.017,.124,.439,brown);
+      b(x,h+i*.124,z,.69,.124,.016,brown);
+    }
+  } else if(kind==='pigeonholes'){
+    b(0,0,-d/2+.03,w,2.36,.06,beam);
+    b(0,0,0,w,.73,d,walnut);
+    for(let j=0;j<=5;j++)b(0,.73+j*.32,0,w,.04,d,oak);
+    for(let i=0;i<=7;i++)b(w*(i/7-.5),.73,0,.035,1.63,d,oak);
+    surface(0);
+    for(let j=0;j<5;j++)for(let i=0;i<7;i++){
+      const x=w*((i+.5)/7-.5),h=.77+j*.32;
+      b(x,h-.04,d/2,.143,.035,.009,brass);
+      const n=Math.floor(rand()*5);
+      for(let k=0;k<n;k++)b(x,h+k*.033,.083+rand()*.037,.32,.032,.32,k%2?linen:cream);
+    }
+  } else if(kind==='schooldesk') {
     for(const s of both) {
       b(s*.818,0,0,.083,.082,d,walnut);
       b(s*.818,0,-.22,.088,.698,.233,oak);

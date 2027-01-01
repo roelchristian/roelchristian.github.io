@@ -9,6 +9,9 @@ for(const [i,v] of views.entries()) {
   assert.equal(nearest(v),i);
   assert.ok(matches(v.label).includes(i));
 }
+const postal=views.findIndex(v=>v.slug==="post-office");
+for(const term of ["poczta","postamt","postmaster"])assert.ok(matches(term).includes(postal));
+assert.ok(areas.village.ids.includes(postal));
 const outside=q=>matches(q).filter(i=>i<views.length).map(i=>views[i].label);
 assert.deepEqual(outside('  cHaPeL '),['Chapel','South lawn','Sarnowski chapel','South loggia steps','South promenade']);
 assert.deepEqual(outside('mill'),['Lower mill','Upper mill site','Mill yard','Timber yard','Mill road workshops','Linseed press','Mill cascade','Mill lane','Mill hamlet']);
@@ -57,7 +60,8 @@ assert.deepEqual(visibleViews(areas.valley,areas.valley.width,areas.valley.heigh
 assert.ok(around(areas.valley,areas.valley.width).includes(views.findIndex(v=>v.slug==='rail-2')));
 assert.equal(areaTitle(areas.estate,1510),'Sarnów estate');
 for(const [i,v] of views.entries()) assert.ok(around(v,215).includes(i),v.label);
-const crossing={x:0,z:165};
+// Keep both the relocated court at z=-112.5 and the landing in this 520 m sheet.
+const crossing={x:0,z:140};
 for(const id of [0,1,3,32,33]) assert.ok(around(crossing,520).includes(id));
 assert.ok(!around(crossing,750).includes(33));
 assert.ok(!around(areas.palace,280).includes(3));

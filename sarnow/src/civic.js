@@ -1,7 +1,7 @@
 import {openShell} from './serviceLeaves.js';
 import {register} from './exteriorDetail.js';
 import {cartPlaces} from './market.js';
-import {school,schoolBays,office,doctor,forge,shop,site} from './villageRoomsPlan.js';
+import {school,schoolBays,office,doctor,forge,shop,site,post} from './villageRoomsPlan.js';
 import {inscription} from './lettering.js';
 import {hearth} from './hearths.js';
 // Village street, Plates IV, V and VII–VIII. Local u runs along the
@@ -22,7 +22,7 @@ const yard=[
 const well=site(445.5,496,3.3,3.3), pump=site(599,480,1.9,1.9);
 const yardCart=site(626,510,1.8,3.8,-.98);
 const offset=([x,z,,,a],u,v,w,d)=>[x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a),w,d,a];
-export const civicLots=[inn,school,forge,office,cottage,shop,doctor,well,pump,...yard,yardCart];
+export const civicLots=[inn,school,forge,office,cottage,shop,doctor,well,pump,...yard,yardCart,post];
 for(const side of [-1,1]) {
   civicLots.push(offset(gate,side*3.69,0,2.15,7.5));
   civicLots.push(offset(inn,side*8.6,6.4,4,.6));
@@ -57,12 +57,23 @@ for(const [w,...points] of [
   [1.8,[17.78,-8.34],[12,-7.95],[5.84,-8.48],[1.29,-9.74]],
   [1.46,[3,-6.32],[3,-9.09]]
 ]) civicPaths.push([points.map(pair=>world(...pair)),w]);
+// Recess for a mail cart and the postmaster's back path.
+civicPaths.push([[world(-25,26),world(-20,29.7),world(-12,29.7),world(-8,25)],3.6],
+  [[world(-15.5,29.7),world(-15.5,34.45)],2],
+  [[world(-15.5,43.65),world(-15.5,45.6),world(-23.8,45.6)],1.36]);
 const lines=[
   [[529,373],[497,370],[465,312]],[[469,294],[507,254],[577,252],[598,313],[564,362],[554,365]],
   [[551,509],[595,440],[679,492],[637,559],[634,556]],
   [[736,585],[736,546],[822,546],[822,606],[786,606]],[[770,606],[736,606],[736,585]]
 ];
 export const civicFences=lines.flatMap(points=>points.slice(1).map((q,i)=>[...village(...points[i]),...village(...q)]));
+
+const postalRail=civicFences.length;
+const postalYard=[[-23,42],[-24.6,42],[-24.6,44.7],null,[-24.6,46.5],[-24.6,48],[-14,48],[-10,45.4],[-10,43.25]];
+for(let i=1;i<postalYard.length;i++){
+  const a=postalYard[i-1],b=postalYard[i];
+  if(a&&b)civicFences.push([...world(...a),...world(...b)]);
+}
 
 export function buildCivic(tree,terrain,frame) {
   function local([x,z,,,a],terrain) {
@@ -77,11 +88,11 @@ export function buildCivic(tree,terrain,frame) {
     block(u,h,v+.171,width,.382,.09,timber);
     surface(0);
     block(u,h+.026,v+.224,width-.055,.329,.025,0x345044);
-    inscription(text,(i,y)=>p(u+i*Math.min(.029,(width-.21)/(text.length*9)),h+.088+y*.022,v+.244),0xf2e2b8);
+    inscription(text,(i,y)=>p(u+i*Math.min(.029,(width-.21)/(text.length*9)),h+.088+y*.022,v+.244),0xf2e2b8,undefined,text.length>12);
   }
   function house(lot,...args) {
     const id=lot===school?'school':lot===doctor?'halpern':lot===forge?'smith':
-      lot===office?'office':lot===shop?'shop':null;
+      lot===post?'post-office':lot===office?'office':lot===shop?'shop':null;
     return id?openShell(id,terrain,()=>front(lot,...args)):front(lot,...args);
   }
   function front(lot,terrain,plaster,cover,h,n,style='window') {
@@ -104,6 +115,7 @@ export function buildCivic(tree,terrain,frame) {
     }
     for(const s of [-1,1]) {
       for(let j=0;j<(lot===school?schoolBays.length:n);j++) {
+        if(lot===post && s<0 && j===1)continue; // sorting case against the blank rear bay
         if(lot===school && s<0 && (j===1 || j===2))continue;
         const u=lot===school?schoolBays[j]:((j+.5)/n-.5)*w,door=lot===school?j===4:j===Math.floor(n/2);
         const wide=style==='barn' || lot===forge;
@@ -285,7 +297,7 @@ export function buildCivic(tree,terrain,frame) {
   function grounds(tree,terrain) {
     const rng=randomStream(563);
     for(const [i,[x,z,u,v]] of civicFences.entries()) {
-      const wall=i>=11, length=Math.hypot(u-x,v-z), n=Math.ceil(length/2.45);
+      const wall=i>=11&&i<postalRail, length=Math.hypot(u-x,v-z), n=Math.ceil(length/2.45);
       const a=Math.atan2(v-z,u-x);
       for(let j=0;j<n;j++) {
         const t=(j+.5)/n,X=x+(u-x)*t,Z=z+(v-z)*t,y=terrain(X,Z);
@@ -357,6 +369,35 @@ export function buildCivic(tree,terrain,frame) {
   board(entry,0,8.5,2.88,'DR HALPERN',2.47);
   board(house(shop,terrain,0xe9c68f,shingle,3.62,3,'shutter'),0,4,2.743,'SKLEP',1.84);
   house(cottage,terrain,0xded2aa,shingle,3.22,5);
+  {
+    const counter=house(post,terrain,0xeee2c7,shingle,3.61,5);
+    const {block,p}=counter;
+    board(counter,0,4.25,2.79,'C. K. URZĄD POCZTOWY',4.35);
+    // Brass-edged letter slot and locked collection door.
+    surface(0);
+    block(1.63,1,4.45,.61,.88,.38,0xb57b24);
+    block(1.63,1.88,4.45,.68,.07,.44,0x43392c);
+    const paint=(x,y,z,w,h,col)=>quad(p(x-w/2,y,z),p(x+w/2,y,z),p(x+w/2,y+h,z),p(x-w/2,y+h,z),col);
+    paint(1.63,1.66,4.65,.48,.096,0x272422);
+    block(1.63,1.76,4.68,.53,.035,.108,0xd8b05b);
+    paint(1.63,1.14,4.65,.48,.4,0x87511f);
+    paint(1.63,1.47,4.67,.068,.068,0xedcc79);
+    block(-1.62,1.18,4.32,1.07,1.25,.14,timber);
+    paint(-1.62,1.26,4.4,.94,1.09,0xe9d7ab);
+    register(p(0,1.8,4.43),2.5,()=>{
+      surface(0);
+      // Two-headed eagle stencilled on the collection door.
+      paint(1.63,1.22,4.662,.057,.15,0x29221c);
+      for(const sign of [-1,1]){
+        const point=(x,y)=>p(1.63+sign*x,1.26+y,4.663);
+        tri(point(.018,.04),point(.17,.13),point(.11,-.048),0x29221c);
+        tri(point(0,.067),point(.041,.17),point(.066,.17),0x29221c);
+        tri(point(.035,.14),point(.046,.184),point(.108,.146),0x29221c);
+      }
+      inscription('SARNÓW',(x,y)=>p(-1.62+x*.016,2.08+y*.017,4.43),0x352921);
+      for(let j=0;j<8;j++)block(-1.62,1.4+j*.076,4.425,j%3?.68:.49,.012,.009,0x634c38);
+    });
+  }
   const officeFrame=house(office,terrain,0xe9d6b1,shingle,3.47,5);
   board(officeFrame,0,3.8,2.733,'GMINA',1.74);
   // Pinned sheets beside the council door, clear of the first window.

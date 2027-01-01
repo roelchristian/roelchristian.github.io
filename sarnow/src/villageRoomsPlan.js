@@ -1,3 +1,6 @@
+import {inn,world as fromInn} from './innPlan.js';
+// Across the road from the inn, short of the bank at the fork.
+export const post=[...fromInn(-15.5,39),15,8.5,inn[4]+Math.PI];
 import {homes,fitHome} from './villageHomes.js';
 import {trades,fitTrade} from './villageTrades.js';
 import {growthHomes} from './villageGrowthPlan.js';
@@ -60,6 +63,7 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
       door(id==='school'?2.31:0,k*V,0,k,id==='smith'?3.35:1.56);
       const bays=id==='school'?schoolBays.filter((u,j)=>j!==4 && (k>0 || (j!==1 && j!==2))):
         (id==='smith'||id==='shop'?[-w/3,w/3]:[-.4*w,-.2*w,.2*w,.4*w]);
+      if(id==='post-office' && k<0)bays.splice(1,1);
       for(const u of bays) windows.push([u,k*V,0,k,id==='shop'?2.4:1.35]);
       for(const v of [-.23*d,.23*d]) windows.push([k*U,v,k,0,1.21]);
     }
@@ -132,6 +136,34 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     item('range',7.36,-.13,1.23,1.28);
     item('work',6.85,4.09,2.51,.92);
     lamps.push([-4.57,1.38],[-5.07,-2.84],[3.25,-3.02],[6.5,-3.02],[6.77,1.92]);
+  } else if(id==='post-office') {
+    // The central passage gives the family a yard entrance of its own.
+    for(const s of [-1,1])wall(true,s*1.06,-V+.26,V-.26,[[-2.31,1.28],[2.36,1.34]]);
+    wall(false,0,1.14,U-.26,[[2.31,1.25]]);
+    room('Postal hall',-U,-1.06,.22,V);
+    room('Sorting room',-U,-1.06,-V,.22);
+    room('Postmaster’s kitchen',1.06,U,0,V);
+    room('Postmaster’s bedroom',1.06,U,-V,0);
+    item('postal-counter',-4.19,.22,6.05,.88);
+    item('pigeonholes',-2.68,-3.65,2.88,.58);
+    item('writing',-5.46,-3.36,2.42,.96,1);
+    item('stool',-5.46,-2.38,.45,.45);
+    item('sacks',-6.56,-1.64,1.08,1.2);
+    item('chest',-2.46,-1.02,1.32,.72);
+    item('settle',-6.81,2.35,2.17,.64,0,-1);
+    item('writing',-3.77,3.46,2.31,.81);
+    item('stool',-3.77,2.65,.43,.43);
+    item('range',4.2,.78,1.28,1.29);
+    item('dresser',6.78,2.13,2.78,.72,0,1);
+    item('table',4.38,2.66,1.82,.95,1);
+    item('bench',4.38,3.64,1.91,.41);
+    item('stool',5.79,2.66,.44,.44);
+    lamps.push([4.38,2.66]);
+    item('bed',5.95,-2.73,1.66,2.21,-1);
+    item('bed',3.94,-2.79,1.09,2.07,-1);
+    item('wash',2.23,-3.49,1.61,.77,0,2);
+    item('chest',5.5,-.57,1.98,.71);
+    lamps.push([-4,.32],[-5.46,-3.36],[2.5,-1.54]);
   } else if(id==='office') {
     for(const k of [-1,1]) wall(true,1.29*k,-3.54,3.54,[[0,1.44]]);
     room('Village clerk',-U,-1.29,-V,V);room('Council room',1.29,U,-V,V);
@@ -197,6 +229,8 @@ premises('office','Village office',office,2.94,'clerk gmina council',0,[-2.33,1.
 premises('shop','Village shop',shop,3.03,'shop general store sklep',0,[-2.3,2.68,0,-.115]);
 premises('smith','Village forge',forge,3.03,'smith blacksmith kuźnia',0,[.2,1.91,-1.08,-.17]);
 premises('apothecary','Estate dispensary',site(688,528,14,7,.47),2.94,'apteka pharmacy apothecary dispensary Halpern',0,[-2.32,2.63,-.07,-.129]);
+
+premises('post-office','Village post office',post,3.08,'poczta urząd pocztowy poczmistrz Postamt Postmeister Briefe mail letters stamps postmaster',0,[-2.35,2.27,-.57,-.17]);
 
 // The old street survey remains in its original order. Only these
 // selected properties have rooms, created by the renderer on entry.

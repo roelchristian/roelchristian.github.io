@@ -78,7 +78,7 @@ export function estateFires(terrain) {
   // The master cooks in his lodging even when the classroom is cold.
   for(const [id,u,v,h,use] of [['school',-.09,-4.8,4.24,'service'],
     ['school',4.43,1.86,4.24,'house'],['halpern',7.36,-.13,3.9,'house'],
-    ['office',-8.39,.09,3.47,'service'],['apothecary',-.43,-2.48,5.84,'house']]) {
+    ['post-office',4.2,.78,3.61,'house'],['office',-8.39,.09,3.47,'service'],['apothecary',-.43,-2.48,5.84,'house']]) {
     const {world,x,z,w,d,base}=villageRooms.get(id),y=terrain(x,z)+h;
     const chem=id==='apothecary';
     const flue=chem?at(world,(w/2+.67-(d/2+.65)*.88)*.61,y+d*.377+.685,-.43):
