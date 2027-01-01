@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import {canStand,ground,terrain,retreatViews,trees} from '../src/estate.js';
 import {southernPromenade,woodlandWalk,bridgePoint,bridleway} from '../src/hillPlan.js';
 import {hillRoads} from '../src/hillWalk.js';
-import {surveyProspects,towerProspects} from '../src/belwederProspects.js';
+import {surveyProspects,towerProspects,sightTargets} from '../src/belwederProspects.js';
 import {buildPark} from '../src/park.js';
 surveyProspects(terrain);
 if(process.argv.includes('--scene'))buildPark();
 console.log('Trees',trees.length);
 for(const [name,p] of Object.entries(towerProspects)){
- const {x,z}=p;
+ const {x,z}=p,[a,b,h]=sightTargets[name],eye=ground(x,z)+1.68;
  let clearance=Infinity;
  for(let i=1;i<980;i++) {
    const t=i/1000;
-   clearance=Math.min(clearance,ground(x,z)+1.68+(152-ground(x,z)-1.68)*t-terrain(x+(784-x)*t,z+(-273-z)*t));
+   clearance=Math.min(clearance,eye+(h-eye)*t-terrain(x+(a-x)*t,z+(b-z)*t));
  }
  console.log(name,x,z,canStand(x,z),clearance);
  assert(clearance>0 && canStand(x,z),name);

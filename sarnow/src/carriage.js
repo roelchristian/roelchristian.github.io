@@ -4,7 +4,7 @@ import {medNames} from './medPlan.js';
 import {districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
 import {seeBranch,cartRoad} from './grounds.js';
-import {northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
+import {erlenHalt,erlenSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -124,6 +124,8 @@ export function lakeSpan(kind=true){
     const south=southDrive.at(-1),north=northDrive.at(-1);
     const ring=pleasureCircuit.slice(0,-1),first=at(ring,south);
     const lap=[...ring.slice(first),...ring.slice(0,first)];
+    const entry=at(lap,erlenSweep[0]),exit=at(lap,erlenSweep.at(-1));
+    lap.splice(entry,exit-entry+1,...erlenSweep);
     // Enter from the south, make a complete circuit, then continue
     // along the short eastern reach to the Seehaus branch and court.
     // Only fillet the entrance and exit, leaving the through lap on axis.
@@ -133,7 +135,7 @@ export function lakeSpan(kind=true){
       ...northDrive.slice(0,-1).reverse(),...seeBranch.slice(0,at(seeBranch,northDrive[0])).reverse(),
       ...drive.slice(at(drive,seeBranch[0])+1)];
     const forks=[cartRoad[0],southDrive[0],enter,leave,northDrive[0],seeBranch[0]];
-    excursion=measureCoach(road,lakeBase,[drive.at(-1)],forks);
+    excursion=measureCoach(road,lakeBase,[drive.at(-1),erlenHalt],forks);
   }
   return [lakeBase,excursion.end];
 }
@@ -221,7 +223,16 @@ export function roadLoad(s,dir,ground) {
   const bend=wrap(after.heading-before.heading);
   // Walk the pair across the three lake decks. Include the approach
   // before the leading horses reach the boards and the rear axle clears.
-  const lakeDeck=s>=lakeBase-16 && bridges.some(([a,b],i)=>i<3 && (x-a)**2+(z-b)**2<16**2);
+  let approach=Infinity;
+  if(s>=lakeBase-16 && s<pondBase) for(let i=0;i<3;i++) {
+    const [a,b]=bridges[i];
+    approach=Math.min(approach,(x-a)**2+(z-b)**2);
+  }
+  // Keep the pair at a walk past the mounting block.
+  const lakeDeck=approach<=18**2 || (s>=lakeBase && s<pondBase &&
+    (x-erlenHalt[0])**2+(z-erlenHalt[1])**2<13**2);
+  // A collected trot through the bays, then a walk across the arch.
+  const scenicLimit=approach<49**2 ? 1.62+Math.max(0,Math.sqrt(approach)-18)*.102 : Infinity;
   // The ridge road and Sambor highway pass the same eastings as the
   // post-road bridge and Lisznia, several kilometres to their north.
   const bridge=lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
@@ -229,7 +240,7 @@ export function roadLoad(s,dir,ground) {
     (x< -510 && z> -350) || s<65 || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
   const woodland=!!lane&&s>=lane[0]&&s<=lane[1];
-  return {grade,bend,bridge,town,woodland};
+  return {grade,bend,bridge,town,woodland,scenicLimit};
 }
 
 const paces=[1.62,3.92,4.85];
@@ -246,7 +257,7 @@ export function roadSpeed(load,pace,weather) {
   // Settled wetness already includes rain and snowmelt runoff. Soft ruts
   // on the unmade ridge lane demand an easier pace, especially on grades.
   const drag=load.woodland?wet*(.28+Math.min(.19,Math.abs(grade)*3)):0;
-  return Math.min(paces[pace]*effort,descent,corner,limit)*grip*(1-drag);
+  return Math.min(paces[pace]*effort,descent,corner,limit,load.scenicLimit??Infinity)*grip*(1-drag);
 }
 
 // With a pivoted forecarriage the pole leads the body into a bend.
@@ -473,7 +484,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   const copy=()=>prompts[language()]??prompts.en;
   function labels(){
     const c=camera.carriage;
-    const key=[language(),stop,choice,pace,!!c,c?.lake,parking?.lake,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
+    const halt=c?.lake===true && excursion?.halts.find(h=>h.index===1)?.s;
+    const canHalt=halt && c.s<halt-5 && c.target>halt;
+    const key=[!!canHalt,language(),stop,choice,pace,!!c,c?.lake,parking?.lake,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
     if(last===key) return;
     last=key;
     const w=local(),p=copy();
@@ -511,7 +524,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     });
     distance.hidden=pauseButton.hidden=more.hidden=gait.hidden=!c;
     speed.hidden=leave.hidden=!c||(optIn&&!expanded);
-    next.hidden=!c||!expanded||c.lake;
+    next.hidden=!c||!expanded||(!!c.lake&&!canHalt);
     if(!optIn) gait.hidden=more.hidden=true;
     pauseButton.setAttribute('data-paused',String(!!c?.paused));
     pauseButton.title=c?.paused?w.resume:w.pause;
@@ -526,7 +539,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     speed.textContent=rates[choice]+'×';
     speed.setAttribute('aria-label',w.speed+' '+rates[choice]+'×');
     leave.textContent=w.alight;
-    next.textContent=p[5];
+    next.textContent=canHalt?({en:'Stop at Alder bridge',pl:'Postój przy moście olszowym',de:'Halt an der Erlenbrücke'}[language()]||'Erlenbrücke'):p[5];
     drawnAt=0;
   }
   function exit(retain=true,arrived=false){
@@ -724,7 +737,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       let seconds=0;
       for(let i=first;i<profile.length;i++)seconds+=1/roadSpeed(profile[i],c.pace,weather);
       const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
-      const name=c.lake?lakeName(c.lake):local().stops[tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index??boardingPoints.indexOf(c.target)];
+      const name=c.lake===true&&c.target!==c.terminus?({en:'Alder bridge',pl:'Most olszowy',de:'Erlenbrücke'}[language()]||'Erlenbrücke'):c.lake?lakeName(c.lake):local().stops[tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index??boardingPoints.indexOf(c.target)];
       const detail=expanded||!optIn?[(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h',(grade>0?'+':'')+grade+'%']:
         !c.auto&&!c.paused&&!c.velocity?[copy()[3]]:[minutes+' min'];
       const readout=name+' · '+[d,...detail].join(' · ').replaceAll('.',separator);

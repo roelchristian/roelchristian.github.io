@@ -1,7 +1,7 @@
 // Plates XXIV and XXIX. The stable doors open south into the yard.
 // Opposite, the coach house has three bays. The joinery, tack and cart
 // are interpretations of the uses given on the plan.
-import {ring,quad,tri,TAU,tint,randomStream,surface} from './mesh.js';
+import {box,ring,quad,tri,TAU,tint,randomStream,surface} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {yardLamp} from './yardDetails.js';
 
@@ -27,54 +27,24 @@ function loop(f,x,y,v,w,h,thickness,col) {
   for(let j=0;j<20;j++) quad(pt(j,0),pt(j+1,0),pt(j+1,thickness),pt(j,thickness),col);
 }
 
-function doubleDoor(f,u,height,coach,rnd) {
+function doubleDoor(f,u,height,coach) {
   const {p,block}=f,w=coach?2.38:1.48,h=height-(coach?1.24:1.06),rise=coach?.52:.37;
-  const colour=coach?pine:0x70503a;
+
   block(u,-.21,.14,2*w+.17,.25,.37,stone);
-  block(u,.04,.085,2*w+.29,h+.03,.16,0x39291d);
+  // The tall carriage stable has a fixed ventilator between the
+  // moving leaves and the springing of the fanlight.
+  if(!coach && h>3.3) {
+    block(u,3.22,.074,2*w,h-3.22,.128,0x322c25);
+    for(let i=0;i<4;i++) block(u,3.24+i*.126,.144,2*w,.058,.065,oak);
+  }
   for(const s of [-1,1]) {
     const a=u+s*(w+.11);
+    surface(37);
     block(a,.03,.09,.26,h+.02,.21,brick);
+    surface(16);
     block(a,-.39,.1,.39,.84,.35,stone);
     block(a,h-.17,.09,.36,.2,.28,chalk);
-    const x=u+s*w/2;
-    // Vertical boards, separate top and bottom leaves in the stables.
-    // One solid leaf backs the bevelled boards. The concealed sides
-    // and backs of individual boards need no geometry.
-    surface(25);
-    for(let j=0;j<9;j++) {
-      const l=u+s*(j*w/9+.006),r=u+s*((j+1)*w/9-.006);
-      const col=tint(colour,.89+.19*rnd());
-      quad(p(l,.04,.191),p(l,h-.04,.191),p(r,h-.04,.191),p(r,.04,.191),col);
-      quad(p(l,.04,.191),p(l,h-.04,.191),p(l-s*.01,h-.04,.164),p(l-s*.01,.04,.164),tint(col,.79));
-    }
     surface(0);
-    block(x,.09,.2,w-.04,.11,.046,colour);
-    block(x,h-.18,.2,w-.04,.11,.046,colour);
-    block(u+s*.061,.04,.2,.087,h-.08,.05,colour);
-    const middle=coach?h/2:1.34;
-    if(!coach) {
-      block(x,middle-.13,.2,w-.023,.19,.042,oak);
-      block(x,middle,.222,w-.025,.025,.022,iron);
-      block(x,middle+.37,.203,w*.72,h-middle-.86,.061,0x281f1b);
-      for(let k=-4;k<=4;k++)
-        block(x+k*w*.073,middle+.33,.243,.028,h-middle-.78,.038,iron);
-      block(x,middle+.31,.24,w*.77,.08,.091,ash);
-    }else{
-      for(const a of [-1,1]) {
-        block(x+a*.52,h-.91,.2,.86,.59,.033,glass);
-        for(let k=-1;k<=1;k++)block(x+a*.52+.425*k,h-.92,.22,.042,.61,.04,ash);
-        for(const k of [-1,1])block(x+a*.52,h-.64+.297*k,.22,.9,.042,.04,ash);
-      }
-    }
-    strap(f,u+s*(w-.1),.23,u+s*.1,coach?h-1.06:middle-.17,.23,.102,tint(colour,1.35));
-    for(const dy of coach?[.32,h-1.09,h-.23]:[.27,middle-.19,middle+.17,h-.27]) {
-      block(a-s*w*.17,dy,.247,w*.48,.07,.042,iron);
-      for(const k of [.08,.29]) block(a-s*w*k,dy+.009,.27,.039,.05,.022,0x918571);
-      block(a-s*.045,dy-.064,.226,.071,.203,.069,iron);
-    }
-    block(u+s*.17,1.09,.247,.12,.17,.06,iron);
-    loop(f,u+s*.17,1.09,.292,.048,.072,.021,brass);
   }
   // Shallow segmental head with radial glazing bars and inset keystone.
   const arch=(i,r)=>p(u+Math.cos(i*Math.PI/18)*(w+r),h+(rise+r)*Math.sin(i*Math.PI/18),.153);
@@ -101,14 +71,14 @@ function vent(f,u,h) {
   ring(...p(u,h+2.57,0),.119,.17,.089,brass,7);
 }
 
-function range(x,z,length,depth,h,n,coach,terrain,frame,rnd) {
+function range(x,z,length,depth,h,n,coach,terrain,frame) {
   const angle=coach?Math.PI/2:-Math.PI/2;
   const y=terrain(x,z), f=frame(x+(coach?-1:1)*depth/2,y,z,angle);
   const {block,p,bay}=f, pitch=length/n;
   for(const s of [-1,1]) yardLamp(f,s*(pitch/2-(coach?0:1.55)),coach?2.79:2.6,0,1);
   for(let i=0;i<n;i++) {
     const u=(i+.5-n/2)*pitch;
-    doubleDoor(f,u,h,coach,rnd);
+    doubleDoor(f,u,h,coach);
     // Flagged aprons fall away from the timber leaves. The slot of
     // the drain and its crossbars sit at the low end of each apron.
     const width=coach?4.85:3.15;
@@ -150,7 +120,9 @@ function range(x,z,length,depth,h,n,coach,terrain,frame,rnd) {
   }
   for(const s of [-1,1]) {
     const a=s*(length/2-.23);
+    surface(16);
     for(let i=0;i<6;i++) block(a,.42+i*.49,.069,i%2?.59:.42,.42,.113,stone);
+    surface(0);
     const b=a-s*.55;
     // A damp fan below the downpipe, with a few washed-out joints.
     for(let j=-5;j<=5;j++) {
@@ -212,9 +184,9 @@ function wagon(terrain,frame) {
 
 export function buildStableDetails(tree,terrain,frame) {
   const rnd=randomStream(1889);
-  range(61,-94.2,22,14,4.25,3,false,terrain,frame,rnd);
-  range(61,-131.5,44,14,4.85,5,false,terrain,frame,rnd);
-  range(119,-135,44,19,4.9,3,true,terrain,frame,rnd);
+  range(61,-94.2,22,14,4.25,3,false,terrain,frame);
+  range(61,-131.5,44,14,4.85,5,false,terrain,frame);
+  range(119,-135,44,19,4.9,3,true,terrain,frame);
   wagon(terrain,frame);
   for(const [x,z,w,d] of stableLots.slice(2,4)) {
     const y=terrain(x,z), {block,p}=frame(x,y,z,-Math.PI/2);
@@ -303,11 +275,6 @@ function wornEntry(p,u,w,coach,top,edge) {
       const b=.11+j*.042,delta=.024+.067*rng();
       tri(p(u+a,b,.279),p(u+a+s*delta,b+.024,.279),p(u+a-s*.05,b+.074,.279),0x948369);
     }
-    const glaze=coach?0x856044:0xa3774c;
-    for(let i=0;i<13;i++) {
-      const t=s*(.14+rng()*(half-.38));
-      tri(p(u+t,.205,.196),p(u+t+.042,.205,.196),p(u+t+.013,.247+rng()*.163,.196),glaze);
-    }
     if(coach) {
       const a=.895*s;
       for(let j=0;j<7;j++) {
@@ -324,15 +291,6 @@ function wornEntry(p,u,w,coach,top,edge) {
   register(p(u,1,.3),w*.68+1,()=>{
     const r=randomStream(seed+497);
     for(const s of [-1,1]) {
-      const x=u+s*.17;
-      for(let j=0;j<22;j++) {
-        const a=x+s*(r()-.22)*.131,b=1.055+.111*r();
-        tri(p(a,b,.199),p(a+.012,b+.054,.199),p(a+.021,b-.081,.199),j%3?0x92683f:0x4c392a);
-      }
-      for(let i=0;i<9;i++) {
-        const a=u+s*(half-.23-.32*r());
-        tri(p(a,.268,.2),p(a+.015,.268,.2),p(a+.022,.175,.2),0x7c4b30);
-      }
       for(let i=0;i<27;i++) {
         const t=s*(half-.09)*r(),b=.954-.14*r();
         tri(flag(t,b,.011),flag(t+.016,b,.011),flag(t+.111,b+.037,.017),i%4?0x9f854f:0x655741);
@@ -351,5 +309,52 @@ function railWear({p,block},length) {
         j%3?0xb48a58:0x674226);
     }
     block(s*(length/2-.11),.036,0,.194,.129,.194,iron);
+  }
+}
+
+// Hinge-local coordinates. Both hands use the same mesh. The renderer
+// mirrors the horizontal axis and swings the complete leaf as one piece.
+export function stableLeaf(w,h,coach,plain) {
+  const colour=coach?pine:0x70503a,mid=1.34;
+  const f={p:(x,y,z)=>[x,y,z]};
+  const rand=randomStream(coach?1861:1889);
+  surface(25);
+  box(w/2,.018,0,w-.008,h-.018,.068,plain?colour:0x483323);
+  if(!plain) for(let j=0;j<9;j++) {
+    const l=w*j/9+.006,r=w*(j+1)/9-.006;
+    quad([l,.026,.04],[r,.026,.04],[r,h-.02,.04],[l,h-.02,.04],tint(colour,.88+.22*rand()));
+  }
+  surface(0);
+  if(coach) {
+    for(const t of [.27,.73]) {
+      box(w*t,h-.91,.053,.86,.59,.032,glass);
+      if(!plain) {
+        for(const i of [-1,0,1]) box(w*t+i*.425,h-.92,.077,.04,.61,.035,ash);
+        for(const i of [-1,1]) box(w*t,h-.626+i*.297,.077,.89,.04,.036,ash);
+      }
+    }
+  } else {
+    box(w/2,mid-.13,.052,w-.023,.19,.042,oak);
+    box(w/2,mid+.37,.053,w*.72,h-mid-.86,.061,0x281f1b);
+    if(!plain) {
+      for(let k=-4;k<=4;k++) box(w*(.5+k*.073),mid+.33,.091,.028,h-mid-.78,.038,iron);
+      box(w/2,mid+.31,.094,w*.77,.08,.085,ash);
+    }
+  }
+  if(plain) return;
+  for(const y of [.065,h-.16]) box(w/2,y,.055,w-.025,.105,.046,colour);
+  box(w-.052,.04,.059,.084,h-.07,.042,colour);
+  strap(f,.08,.23,w-.09,coach?h-1.06:mid-.17,.069,.095,tint(colour,1.35));
+  for(const y of coach?[.32,h-1.09,h-.23]:[.27,mid-.19,mid+.17,h-.27]) {
+    box(w*.24,y,.087,w*.47,.07,.042,iron);
+    for(const t of [.08,.29]) box(w*t,y+.009,.113,.039,.05,.022,0x918571);
+  }
+  for(const side of [-1,1]) {
+    box(w-.17,1.09,side*.09,.12,.17,.06,iron);
+    loop(f,w-.17,1.09,side*.124,.048,.072,.021,brass);
+  }
+  for(let i=0;i<13;i++) {
+    const x=.14+rand()*(w-.38);
+    tri([x,.205,.046],[x+.042,.205,.046],[x+.013,.247+rand()*.163,.046],coach?0x856044:0xa3774c);
   }
 }

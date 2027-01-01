@@ -1,6 +1,7 @@
 // The surviving curtain and ranges follow the earthworks. No animated
 // objects or private buffers: foliage and stone use the estate batches.
 import {register} from './exteriorDetail.js';
+import {gardenSurface} from './gardenYear.js';
 import {CASTLE,ruinWalls,summitClearance,postern,bay,hitchAngle,gableSeat} from './castlePlan.js';
 import {estateTree} from './estateTrees.js';
 import {terrain,trees} from './estate.js';
@@ -75,6 +76,33 @@ function ivy(p,height,seed) {
   }
   surface(0);
 }
+// Stonecrop takes root in pockets of mortar between the broken caps.
+// Use the local crown frame so the leaves stay bedded in the stone on
+// sloping sections as well as on the level wall behind the settle.
+function stonecrop(P,height,seed) {
+  const g=randomStream(seed);
+  for(let j=0;j<3;j++) {
+    const a=(j-1)*.118,b=.094*(g()-.5),base=height+.125-.06*a;
+    surface(0);
+    const foot=P(a,base-.035,b);
+    for(let i=0;i<7;i++) {
+      const t=i*2.4+j,l=.04+.084*g(),h=.05+.073*g();
+      const p=(r,w,y)=>P(a+l*r*Math.cos(t)-w*Math.sin(t),base+h*y,b+l*r*Math.sin(t)+w*Math.cos(t));
+      const left=p(.67,-.031,.76),right=p(.67,.031,.76);
+      tri(foot,left,right,0x5f5331,0x8e9948,0x75833a);
+      tri(left,right,p(1,0,1),0x8e9948,0x75833a,i%3?0xa2ac59:0x985535);
+    }
+    if(j!==1)continue;
+    gardenSurface(0,'summer');
+    const tip=P(a+.045,base+.19,b);
+    tri(foot,P(a+.014,base-.025,b),tip,0x76923d);
+    for(let i=0;i<5;i++) {
+      const ray=t=>P(a+.045+.044*Math.cos(t),base+.202,b+.044*Math.sin(t));
+      tri(tip,ray(i*TAU/5-.46),ray(i*TAU/5+.46),0xd6a23d,0xffe06f,0xefca42);
+    }
+  }
+  surface(0);
+}
 function curtain([a,b,c,d,w,h,custom],random) {
   if(custom) return;
   const dx=c-a,dz=d-b,len=Math.hypot(dx,dz),n=Math.ceil(len/.96),yaw=Math.atan2(dz,dx);
@@ -108,6 +136,7 @@ function curtain([a,b,c,d,w,h,custom],random) {
         box(...q,.21+.21*random(),.14+.14*random(),width*.35,tint(ashlar,.7+random()*.37),yaw+random()*.4);
       }
     }
+    if(height<2.2 && seed%5===1)stonecrop(P,height,seed);
     register([X+u,y+height*.5,Z+v],height*.5+1.6,
       ()=>facing(p,span-.055,height,seed),seed%4===0?()=>ivy(p,height,seed):undefined);
     if(random()<.095) ivy(p,height,seed+9);

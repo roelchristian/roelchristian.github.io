@@ -1,4 +1,4 @@
-import {keeper,skiff,stageY,spill} from './longPond.js';
+import {section,longIndex,keeper,skiff,stageY,spill} from './longPond.js';
 import {box,quad,tri,hip,ring,surface,randomStream,tint} from './mesh.js';
 import {reedWind,sedgeWind} from './herbs.js';
 import {ponds,pondOutline} from './ponds.js';
@@ -78,6 +78,7 @@ const workingBanks=[
 ];
 export function buildPondBanks(terrain) {
   fishery(terrain);
+  longShore(terrain);
   ponds.forEach(({level},i)=>{
     const rng=randomStream(18851213+137*i);
     const edge=pondOutline(i,0,1.01);
@@ -96,7 +97,7 @@ export function buildPondBanks(terrain) {
     const groups=[12,9,14,8,8,10,7,37][i];
     for(let j=0;j<groups;j++) {
       const [a,b]=edge[Math.floor((j+rng())*edge.length/groups)];
-      if(i===7 && a>1840 && a<1866 && b> -400) continue;
+      if(i===longIndex && a>1840 && a<1866 && b> -400) continue;
       if(access && Math.hypot(a-access[0],b-access[1])<5) continue;
       const reeds=i!==6 && rng()<(i===2?.8:.46);
       for(let k=0;k<6;k++) {
@@ -167,5 +168,44 @@ function fishery(terrain) {
   }
   box(2065.8,spill-.14,-354,.21,.65,1.8,0x36342d);
   box(2065.8,spill+.51,-354,.85,.24,2.65,0x9e9788);
+  surface(0);
+}
+
+// Small fans of washed stone on exposed points. Rushes grow in the
+// hollows between them, tracking the bank even around the narrow reach.
+function longShore(terrain) {
+  const rng=randomStream(18640419);
+  surface(16);
+  for(const [centre,side] of [[1784,-1],[1822,-1],[1898,-1],[1983,1],[2034,-1]]) {
+    for(let i=0;i<9;i++) {
+      const x=centre+(rng()-rng())*6,[mid,width]=section(x);
+      const z=mid+side*(width+2.2*rng()-.8),y=terrain(x,z);
+      const r=.09+.42*rng()**2;
+      if(y<spill-.34 || y>spill+.53) continue;
+      ring(x,y-.52*r,z,r,.98*r,.39*r,tint(i%3?0x877f70:0x756c59,.78+.33*rng()),5,.51+.38*rng());
+    }
+  }
+  // Follow individual soundings below the spring line. Buried groups
+  // appear gradually as the water recedes, down to the late summer mark.
+  const gravel=randomStream(18850824);
+  for(const [centre,side] of [[1822,-1],[1898,-1],[1986,1],[2034,-1]]) {
+    for(let i=0;i<10;i++) {
+      const x=centre+8*(gravel()-gravel()),drop=.24+1.18*gravel();
+      const [mid,width]=section(x,1-drop/ponds[longIndex].depth);
+      if(width<2) continue;
+      const z=mid+side*width,y=terrain(x,z),r=.12+.31*gravel();
+      if(Math.abs(y-spill+drop)>.08) continue;
+      ring(x,y-.59*r,z,r,r,.31*r,tint(0x746959,.74+.38*gravel()),5,.47+.56*gravel());
+    }
+  }
+  for(const [centre,side,span] of [[1774,1,9],[1797,-1,7],[1836,-1,8],
+      [1875,1,6],[1926,-1,5],[1956,-1,8],[2010,1,10],[2046,-1,5]]) {
+    for(let i=0;i<19;i++) {
+      const t=2*rng()-1,x=centre+span*t,[mid,width]=section(x);
+      const d=(rng()-.42)*(1-t*t)*3.8,z=mid+side*(width+d),y=terrain(x,z);
+      if(y>spill+.48 || y<spill-.52) continue;
+      clump(x,y,z,d<.35 && rng()>.13,rng);
+    }
+  }
   surface(0);
 }

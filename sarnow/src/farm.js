@@ -7,7 +7,7 @@ import {hearth} from './hearths.js';
 import {box,quad,tri,ring,hip,tint,surface,randomStream} from './mesh.js';
 import {terrain,trees} from './estate.js';
 import {frame} from './buildings.js';
-import {yardLamp,gateIron,wheelwright,woodpile} from './yardDetails.js';
+import {hipCovers,yardLamp,gateIron,wheelwright,woodpile} from './yardDetails.js';
 import {register} from './exteriorDetail.js';
 import {ranges,farmBeds,orchardRails,fruitRows,workLots} from './farmPlan.js';
 
@@ -23,7 +23,7 @@ function floor(x,z,w,d) {
     low=Math.min(low,y);
     high=Math.max(high,y);
   }
-  surface(16);
+  surface(13);
   box(x,low-.42,z,w+.108,high-low+.8,d+.108,stone);
   surface(0);
   return high;
@@ -79,13 +79,16 @@ function range([x,z,w,d,kind]) {
   const grain=kind==='granary', barn=kind==='barn', shed=kind==='shed';
   const h=home?3.35:grain?7.4:forge||barn?5.2:4.05;
   const rise=Math.min(5.2,D*.36);
-  const wall=home||laundry?cream:forge?brick:barn||shed?wood:0xd4b18a;
+  const wall=home||laundry?cream:forge?brick:barn?wood:shed?0x816649:grain?0xdec69e:0xd4b18a;
   surface(barn||shed?25:forge?37:30);
   block(0,-.35,0,W,h+.35,D,tint(wall,.96+.055*Math.abs(Math.sin(z))));
   surface(0);
 
-  block(0,h-.36,0,W+.28,.23,D+.28,barn||shed?0x564331:cream);
+  surface(barn||shed?61:forge?37:16);
+  block(0,h-.36,0,W+.28,.23,D+.28,barn||shed?0x564331:forge?0x93543c:cream);
+  surface(0);
   roof(0,h,0,W+1,D+1,rise,W-D*.72,.13,home?0x8a644c:forge?0x585954:0x675c4e,false,forge?4:42);
+  hipCovers(local,W+1,D+1,h,rise,W-D*.72,.065,forge?0x686b67:home?0x765039:0x55483b);
   block(0,h+rise-.09,0,W-D*.72+.29,.16,.27,forge?0x474846:0x574332);
   if(home||laundry||forge) for(const i of (home?[1]:[-1,1])) {
     const t=forge?1.45:.8, top=h+rise+(forge?3.1:1.05);
@@ -156,6 +159,7 @@ function range([x,z,w,d,kind]) {
       }
     }
     const end=frame(x,y,z,angle+Math.PI/2);
+    farmEnd(end,side*W/2,side,D,h,barn||shed,grain,home||laundry,forge);
     if(barn||shed) end.bay(0,.03,side*W/2,3.52,h-.74,side,'barn');
     else for(const i of [-1,1]) end.bay(i*D*.22,1.18,side*W/2,1.11,1.38,side,home?'shutter':'window');
   }
@@ -744,4 +748,53 @@ function weatherBay({p,block},u,v,w,side,kind) {
       }
     }
   });
+}
+
+// Keep the workaday faces legible across the court. The darker boards
+// on the returns end at the jambs of the transverse cart passage.
+function farmEnd({p,block},v,side,D,h,timber,grain,home,forge) {
+  const at=(x,y,d)=>p(x,y,v+side*d);
+  for(const s of [-1,1]) {
+    if(timber) {
+      const start=1.98,span=D/2-start,n=Math.ceil(span/.32);
+      register(at(s*(start+span/2),h/2,0),Math.hypot(span,h)/2+.1,()=>{
+        const random=randomStream(wearSeed(at(s,0,0)));
+        surface(25);
+        for(let j=0;j<n;j++) {
+          const a=s*(start+span*j/n),b=s*(start+span*(j+1)/n-.014);
+          const col=tint(0x896343,.84+.29*random());
+          quad(at(a,.39,.019),at(b,.39,.019),at(b,h-.36,.019),at(a,h-.36,.019),col);
+          tri(at(a,.39,.028),at(b,.39,.028),at(a,.52+.29*random(),.028),tint(col,.76));
+        }
+        surface(0);
+      });
+      surface(25);
+      block(s*1.872,.38,v+side*.072,.18,h-.74,.183,0x583d29);
+      block(s*(D/2-.08),.38,v+side*.064,.16,h-.74,.16,0x614632);
+      surface(61);
+      block(s*(start+span/2),.38,v+side*.09,span,.14,.16,0x664b35);
+      const u=s*(D/2-.15);
+      quad(at(u,h-1.69,.085),at(u,h-1.46,.085),at(u-s*1.08,h-.36,.085),at(u-s*1.31,h-.36,.085),0x61452f);
+      continue;
+    }
+    // Protected corners to the stores, a lighter wash on the cottages.
+    if(!grain) {
+      surface(forge?37:home?30:16);
+      block(s*(D/2-.19),.38,v+side*.028,.38,h-.74,.124,forge?0x95563e:home?0xf0e2c4:0xcab99c);
+    }
+    if(grain) {
+      const x=s*D*.22;
+      surface(0);
+      block(x,5.02,v+side*.051,1.36,1.48,.11,0x302c26);
+      surface(61);
+      for(let i=0;i<7;i++) {
+        const y=5.04+i*.2;
+        quad(at(x-.67,y,.201),at(x+.67,y,.201),at(x+.67,y+.165,.113),at(x-.67,y+.165,.113),i%2?0x886440:0x795637);
+      }
+      surface(16);
+      for(const k of [-1,1]) block(x+k*.745,5,v+side*.082,.13,1.5,.18,cream);
+      for(const y of [4.88,6.5]) block(x,y,v+side*.11,1.78,.13,.26,stone);
+    }
+  }
+  surface(0);
 }
