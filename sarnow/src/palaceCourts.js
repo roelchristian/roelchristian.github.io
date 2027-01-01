@@ -3,7 +3,7 @@ import {principalFloors} from './residenceOpenings.js';
 import {sash} from './palaceSash.js';
 import {watchLamp} from './palaceOrnament.js';
 import {lantern} from './illumination.js';
-import {register} from './exteriorDetail.js';
+import {register,cornice} from './exteriorDetail.js';
 // Scheme B. Both courts are reached independently from the carriage court.
 // No furniture or room loading is needed for the two exterior staircases.
 import {ring,box,quad,surface,tri,sceneLayer} from './mesh.js';
@@ -809,11 +809,27 @@ function innerCourt(face,x,s,courses){
   tower.block(axis+s*1.68,1.8,.34,.08,.07,.30,bronze);
   watchLamp(tower.p(axis+s*1.68,2.07,.46));
   tower.block(axis,3.36,.34,.29,.5,.24,C.ivory);
+  // Retain the blind attic panels behind the stair landing.
+  const {surround}=bayCraft(tower,false,true);
   for(const u of [-6.4,-3.2,0,3.2,6.4]){
+    surround(u,12.43,.77,14.68,0);
+    tower.block(u,12.29,.15,2.18,.14,.34,C.stone);
+    tower.block(u,14.91,.16,2.21,.11,.36,C.ivory);
+    register(tower.p(u,13.62,.2),2,()=>{
+      surface(16);
+      for(const side of [-1,1]){
+        tower.block(u+side*.67,12.1,.1,.19,.19,.24,C.stone);
+        tower.panel(u+side*.59,12.73,.087,.032,1.72,C.ivory);
+      }
+      tower.panel(u,12.73,.088,1.2,.032,C.ivory);
+      tower.panel(u,14.42,.088,1.2,.032,C.ivory);
+    });
     tower.panel(u,12.36,.02,1.86,2.48,C.ivory);
     tower.panel(u,12.52,.05,1.54,2.16,C.plinth);
     tower.panel(u,12.61,.08,1.36,1.98,C.ground);
   }
+  cornice((u,y,t)=>tower.p(u,y+4.51,t),16,34);
+  tower.block(0,15.69,.09,16,.095,.2,C.stone);
   tower.block(0,16.05,.19,16,.25,.39,C.ivory);
   stair(s);
 }

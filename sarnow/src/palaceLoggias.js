@@ -3,7 +3,8 @@ import {lantern} from './illumination.js';
 // Garden additions share the two existing floor datums. Use the same
 // column centres for the colonnade, its openings and the walk.
 import {box,quad,tri,ring,surface} from './mesh.js';
-import {register} from './exteriorDetail.js';
+import {bayCraft,limewash} from './palaceBays.js';
+import {register,palaceWindow,cornice} from './exteriorDetail.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
@@ -365,62 +366,59 @@ function arcade(sign){
 const {x:tx,z:tz,apothem,eaves,crown}=summerTower;
 const copper=0x50766e;
 const capProfile=[[8.32,eaves],[7.22,eaves+.46],[6.86,eaves+.72],[4.19,crown-1.89],[3.55,crown-1.4],[.24,crown]];
-function towerLight(p,foot,head,rise,rows,door) {
-  const r=1.24;
-  const panel=(a,y,b,h,d,c)=>quad(p(a,y,d),p(b,y,d),p(b,h,d),p(a,h,d),c);
-  const arch=(i,w,d)=>{
-    const a=i*Math.PI/6;
-    return p((r+w)*Math.cos(a),head+(rise+w)*Math.sin(a),d);
-  };
-  // The glazing and its stone surround share a springing line.
-  for(const [w,d,c] of [[.22,.10,ivory],[0,.123,C.glass]]){
-    // A dim watch light behind the upper pairs, ordinary glazing below.
-    if(w)surface(16);else surface(15,foot>15?58:0);
-    panel(-r-w,foot,r+w,head+(rise?0:w),d,c);
-    if(rise)for(let j=1;j<6;j++)tri(arch(0,w,d),arch(j,w,d),arch(j+1,w,d),c);
+// Local masonry frame works on diagonal as well as axial faces. A
+// shallow return ends inside the plaster, even on the mirrored octagon.
+function towerFace(p) {
+  const panel=(u,y,t,w,h,c)=>quad(p(u-w/2,y,t),p(u+w/2,y,t),
+    p(u+w/2,y+h,t),p(u-w/2,y+h,t),c);
+  function block(u,y,t,w,h,d,c) {
+    const a=u-w/2,b=u+w/2,top=y+h,back=Math.max(0,t-d/2),front=t+d/2;
+    panel(u,y,front,w,h,c);
+    for(const x of [a,b])quad(p(x,y,back),p(x,y,front),p(x,top,front),p(x,top,back),stone);
+    for(const v of [y,top])quad(p(a,v,back),p(b,v,back),p(b,v,front),p(a,v,front),stone);
   }
+  return {p,panel,block};
+}
+
+function towerLight(p,foot,head,rise,rows,door) {
+  const r=1.24,top=head+rise,face=towerFace(p),{panel,block}=face;
+  const arc=(i,d)=>p(r*Math.cos(i*Math.PI/14),head+rise*Math.sin(i*Math.PI/14),d);
+  // Keep the tower's own illumination and door furniture. The matching
+  // fourteen-part arch follows the same ellipse as the hall archivolt.
+  surface(15,foot>15?58:0);
+  panel(0,foot,.123,2*r,head-foot,C.glass);
+  if(rise)for(let i=0;i<14;i++)tri(p(0,head,.123),arc(i,.123),arc(i+1,.123),C.glass);
   surface(16);
-  if(rise>=1)panel(-.04,foot,.04,head,.15,C.frame);
-  register(p(0,(foot+head+rise)/2,0),3.2,()=>{
+  // Back the close-range mouldings with a plain continuous stone band.
+  panel(0,foot,.095,2*r+.49,head-foot+(rise?0:.24),ivory);
+  if(rise){
+    const rim=i=>p((r+.245)*Math.cos(i*Math.PI/14),head+(rise+.245)*Math.sin(i*Math.PI/14),.095);
+    for(let i=0;i<14;i++)tri(p(0,head,.095),rim(i),rim(i+1),ivory);
+  }
+  panel(0,foot,.148,.08,head-foot,C.frame);
+  for(let i=1;i<=rows;i++)panel(0,foot+(head-foot)*i/rows-.035,.159,2*r,.07,C.frame);
+  if(!door)block(0,foot-.14,.145,3.22,.14,.32,stone);
+  if(rise) {
+    for(const i of [3,7,11])tri(p(-.036,head,.16),p(.036,head,.16),arc(i,.16),C.frame);
+    block(0,top-.025,.18,.34,.325,.36,ivory);
+  } else {
+    block(0,head+.21,.18,3.22,.105,.37,ivory);
+    tri(p(-1.59,head+.315,.23),p(1.59,head+.315,.23),p(0,head+.87,.23),stone);
+    for(const a of [-1,1])quad(p(a*1.62,head+.305,.29),p(0,head+.86,.29),
+      p(0,head+.97,.29),p(a*1.62,head+.415,.29),ivory);
+  }
+  palaceWindow(p,0,foot,foot,2*r,head,rise,rows,door,!rise,foot>5,2*r,.047);
+  register(p(0,(foot+top)/2,0),3.2,()=>{
     surface(16);
-    if(rise<1)panel(-.04,foot,.04,head,.15,C.frame);
-    const bars=rise?rows:rows-1;
-    for(let j=1;j<=bars;j++) {
-      const h=foot+(head-foot)*j/rows;
-      panel(-r,h-.035,r,h+.035,.159,C.frame);
-    }
-    if(rise)for(const i of [1.5,3,4.5]){
-      const [a,b]=[i-.065,i+.065];
-      quad(p(-.032,head,.155),p(.032,head,.155),arch(a,0,.155),arch(b,0,.155),C.frame);
-    }
-    function ledge(h) {
-      panel(-1.64,h,1.64,h+.14,.29,ivory);
-      for(const y of [h,h+.14])quad(p(-1.64,y,0),p(1.64,y,0),p(1.64,y,.29),p(-1.64,y,.29),stone);
-      for(const x of [-1.64,1.64])quad(p(x,h,0),p(x,h,.29),p(x,h+.14,.29),p(x,h+.14,0),stone);
-    }
-    if(!door)ledge(foot-.14);
-    if(!rise) {
-      ledge(head+.18);
-      panel(-r,head-.035,r,head+.035,.159,C.frame);
-    }
+    bayCraft(face,false,true).surround(0,foot,r,head,rise);
     for(const side of [-1,1]){
-      const x=side*(r+.22);
-      quad(p(x,foot,0),p(x,head,0),p(x,head,.10),p(x,foot,.10),stone);
-      panel(side*r,foot,side*(r+.07),head,.17,plinth);
-      panel(x,foot,x-side*.05,head,.157,stone);
-      if(door)panel(side*.09,foot+.99,side*.126,foot+1.23,.182,brass);
+      panel(side*(r-.035),foot,.17,.07,head-foot,C.frame);
+      if(door)panel(side*.108,foot+.99,.182,.036,.24,brass);
+      else panel(side*r/2,foot,.15,.026,head-foot,C.frame);
     }
-    if(rise)for(let j=0;j<6;j++){
-      quad(arch(j,.22,0),arch(j+1,.22,0),arch(j+1,.22,.1),arch(j,.22,.1),stone);
-      quad(arch(j,.17,.165),arch(j+1,.17,.165),arch(j+1,.22,.107),arch(j,.22,.107),stone);
-    }
-  },()=>{
-    surface(16);
-    if(rise)quad(p(-.105,head+rise-.025,.178),p(.105,head+rise-.025,.178),
-      p(.16,head+rise+.27,.209),p(-.16,head+rise+.27,.209),stone);
-    for(const s of [-1,1])for(const h of [.2,.8]){
-      const y=foot+(head-foot)*h;
-      panel(s*(r-.032),y-.075,s*(r+.018),y+.075,.185,bronze);
+    if(rise)for(let j=0;j<14;j++){
+      const inner=i=>p(.94*r*Math.cos(i*Math.PI/14),head+.94*rise*Math.sin(i*Math.PI/14),.17);
+      quad(arc(j,.17),arc(j+1,.17),inner(j+1),inner(j),C.frame);
     }
   });
 }
@@ -435,6 +433,8 @@ function belvedere(p,band) {
   band(8.32,19.16,8.43,19.26,stone);
   band(8.43,19.26,8.43,eaves,ivory);
   band(8.43,eaves,8.32,eaves,stone);
+  // Follow the flare of the eaves without crossing the octagon mitres.
+  cornice((u,h,d)=>p(u,19.01+(h-11.245)*.72,d+.055),6.83,14);
   // Front and returns of the dressed stonework, backed by the wall.
   function block(x,y,w,h,d,c) {
     const a=x-w/2,b=x+w/2,t=y+h;
@@ -458,7 +458,6 @@ function belvedere(p,band) {
     }
   },()=>{
     surface(16);
-    for(let j=-6;j<=6;j++)block(j*.51,19.01,.22,.16,.395,ivory);
     for(const side of [-1,1])for(const u of [-.12,0,.12])
       block(side*2.69+u,15.78,.035,2.38,.115,stone);
   });
@@ -471,7 +470,25 @@ function summerHouse(sign) {
     const edge=(s,r,h)=>p(s*r*(Math.SQRT2-1),h,r-apothem);
     const band=(a,y,b,h,c)=>quad(edge(sign,a,y),edge(-sign,a,y),edge(-sign,b,h),edge(sign,b,h),c);
     surface(13);band(8,-4,8,.04,plinth);
-    surface(12);band(8,.04,8,18.72,C.plaster);
+    surface(12);
+    const half=apothem*(Math.SQRT2-1);
+    const wall=(u,h,d)=>p(-sign*u,h,d);
+    for(const [a,b] of [[.04,storey],[storey,10.68],[10.68,15.2],[15.2,18.72]])
+      limewash(wall,-half,half,a,b-a,a<storey?ground:C.plaster,2*half);
+    surface(16);
+    const order=towerFace((u,h,d)=>p(u,h*10.44/11.06,d));
+    const {pilaster}=bayCraft(order,false,true);
+    for(const side of [-1,1])pilaster(side*2.58);
+    const {block,panel}=towerFace(p);
+    for(const side of [-1,1]){
+      const u=side*2.58;
+      block(u,10.68,.09,.52,4.2,.2,ivory);
+      block(u,10.68,.14,.72,.21,.29,stone);
+      panel(u,11.04,.198,.34,3.36,stone);
+      panel(u,11.09,.205,.28,3.26,ivory);
+      block(u,14.56,.12,.64,.12,.26,stone);
+      block(u,14.68,.16,.78,.2,.33,ivory);
+    }
     surface(16);
     for(const s of [-1,1]){
       const q=(d,h)=>edge(s*d,8.065,h);
