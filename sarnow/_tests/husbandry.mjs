@@ -34,7 +34,7 @@ for(const software of [false,true]){
   for(const time of [385,1098])assert.ok(at(u,v,219,time).some(a=>a.kind==='cow'&&a.walk));
   assert.ok(at(-164,560,15,800,{ice:.85,frozen:true}).some(a=>a.tool==='ice'));
   assert.ok(!at(-164,560,15,800,{ice:.1,frozen:false}).some(a=>a.tool==='ice'));
-  assert.ok(at(-541,-821).some(a=>a.tool==='sickle'));
+  assert.ok(at(-220,-888).some(a=>a.tool==='sickle'));
 }
 
 // Wheel rims and runners should be the only parts grazing the ground.

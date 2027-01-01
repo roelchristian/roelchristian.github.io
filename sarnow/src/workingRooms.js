@@ -24,7 +24,7 @@ for(const {lot,kind} of worksBuildings){
       // to the pay desk. Survey rolls stay on the clerk's side of the room.
       for(const u of [-8,-5.25,-2.5,.25,3,5.75])add('files',u,back,2.4,.68);
       add('stove',8.8,back,1,1);
-      for(const u of [-6.4,-3.2,0])add('ledger',u,-.45,3.16,.98);
+      for(const u of [-6.4,-3.2,0])add('ledger',u,-1.3,3.16,.98);
       add('survey',6.3,-1.3,3.1,1.2);
       for(const u of [-6.1,6.1])add('seat',u,3.56,5.2,.44);
       add('chest',8.9,1.28,1.5,.7);

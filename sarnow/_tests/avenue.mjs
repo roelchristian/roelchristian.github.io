@@ -48,12 +48,12 @@ function approach(metres) {
   assert.fail('Beyond the drive');
 }
 
-// The four regular files end 16 m before the grille. No extra trunk or
+// The four regular files end 48 m before the grille. No extra trunk or
 // off-axis planting should cut into the drive or its two sheltered walks.
 const formal=trees.filter(([x,z])=>Math.abs(x)<24 && z>=-227.5 && z< -99.5);
-assert.equal(formal.length,60,'Unexpected planting in the lime walks');
+assert.equal(formal.length,44,'Unexpected planting in the lime walks');
 for(const side of [-1,1]) {
-  for(const offset of [12,20]) for(let i=0;i<15;i++) {
+  for(const offset of [12,20]) for(let i=4;i<15;i++) {
     const z=-115.5-i*8,x=side*offset;
     assert(formal.some(([u,v])=>x===u && z===v),'Missing avenue lime at '+[x,z]);
     assert(!canStand(x,z),'Walking through a lime');
@@ -73,8 +73,8 @@ for(const metres of [138.5,104,76,40,26.5]) {
 // Once clear of the last lime the two wing ends are simultaneously
 // visible. Leave at least five metres about both oblique sightlines.
 for(const side of [-1,1])for(const [x,z] of trees) {
-  if(z<=-115.5 || z>=-99.5) continue;
-  const sight=62*side*(z+115.5)/54.5;
+  if(z<=-147.5 || z>=-99.5) continue;
+  const sight=62*side*(z+147.5)/86.5;
   assert(Math.abs(x-sight)>5,'Tree obscures a wing as the court opens');
 }
 // Check planted trunks against the as-built plan, including the

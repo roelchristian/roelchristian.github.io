@@ -6,7 +6,8 @@ import {buildEconomyWorks} from '../src/economyWorks.js';
 import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 const doors=roomDoors(terrain),all=estateEntrances();
-assert.equal(rooms.length,36);
+assert.equal(rooms.length,37);
+assert.equal(rooms.filter(r=>r.kind==='rent').length,1,'Separate public estate office');
 let worst=0;
 for(const [i,r] of rooms.entries()){
   const {point,lot,kind,door,D,W,fit}=r,d=doors[i];

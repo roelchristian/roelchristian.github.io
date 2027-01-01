@@ -32,14 +32,15 @@ for(let i=0;i<walk.length;i++) {
   if(mask[i*2+1]<60) feet++;
 }
 assert(wheels>2000 && feet>500);
-// Cart approaches to the two drives and foot traffic to the trough.
+// The eastern half of the mask covers the three farmyards and cottage walks.
 function yardMark(x,z) {
-  const i=Math.floor(1024*(.64+.36*x/315)),j=Math.floor(1024*(z+388)/371);
+  const i=Math.floor(1024*(.5+.5*(x+370)/659)),j=Math.floor(1024*(z+784)/767);
   return mask[2*(j*1024+i)+1];
 }
-for(const [x,z] of [[127.5,-269],[126.5,-290],[107,-292],[146,-285],[108,-270]])
-  assert.ok(yardMark(x+40,z)>190);
-assert.ok(yardMark(173,-275)<75);
+for(const [x,z] of [[-91,-615],[-84,-622],[-175,-571],[-161,-590],[-229,-636],[-218,-626]])
+  assert.ok(yardMark(x,z)>190);
+for(const [x,z] of [[-330,-490],[-333,-524],[-330,-592]]) assert.ok(yardMark(x,z)<75);
+assert.equal(yardMark(173,-275),128,'No farmyard tracks in the eastern meadow');
 // Tyres at all three coach gates and the softer tracks to the horse boxes.
 for(const [x,z] of [[100,-135],[99,-149],[97,-119]]) assert.ok(yardMark(x+65,z)>190);
 for(const [x,z] of [[77,-94],[78,-121],[76,-131],[77,-150]]) assert.ok(yardMark(x+65,z)<75);

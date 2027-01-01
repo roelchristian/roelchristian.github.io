@@ -8,7 +8,7 @@ import {terrain} from '../src/estate.js';
 const ranges=rooms.filter(r=>r.family).map(r=>({...r,y:floorOf(r.lot,terrain)}));
 let trees=0;
 filterTriangles(()=>()=>{},()=>buildFarm((x,z,h)=>{
-  if(x<269)return;
+  if(x> -300)return; // The thirteen trained apples along the relocated cottage row.
   trees++;
   const inspect=([u,y,v])=>{
     for(const r of ranges){
