@@ -38,6 +38,38 @@ function bayTree(x){
     ring(x,Y+h,z,r,k,t,c,9,1,h===1.81);
 }
 
+// The joints follow the surveyed edges, including the two splayed walks.
+// Keep material 14 for snow. The shader recognises the deck by elevation.
+function flag(points,col){
+  const edge=tint(col,.72);
+  const inset=points.map(([x,y,z],i)=>{
+    const toward=j=>{
+      const [u,,v]=points[(i+j)%4],scale=.009/Math.hypot(u-x,v-z);
+      return [(u-x)*scale,(v-z)*scale];
+    };
+    const [a,b]=toward(1),[c,d]=toward(3);
+    return [x+a+c,y,z+b+d];
+  });
+  quad(...inset,col);
+  const rim=points.map(([x,y,z])=>[x,y-.003,z]);
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    tri(rim[i],rim[j],inset[j],edge,edge,col);
+    tri(rim[i],inset[j],inset[i],edge,col,col);
+  }
+}
+
+function courtFlags(x0,x1,z0,z1,n,m){
+  for(let row=0;row<m;row++){
+    const z=z0+(z1-z0)*row/m,v=z0+(z1-z0)*(row+1)/m;
+    for(let j=0;j<n+row%2;j++){
+      const at=i=>x0+(x1-x0)*Math.max(0,Math.min(1,(i-.5*(row%2))/n));
+      const x=at(j),u=at(j+1);
+      flag([[x,Y,z],[x,Y,v],[u,Y,v],[u,Y,z]],tint(C.stone,.965+.012*((j*5+row*3)%7)));
+    }
+  }
+}
+
 // Two colours of stone in a roundel at the head of the stair.
 function landing(){
   surface(14);
@@ -45,15 +77,12 @@ function landing(){
   // Cut the roundel into the flags, with no second surface underneath.
   const corner=i=>point(i,2.7/Math.max(Math.abs(Math.sin(i*Math.PI/8)),Math.abs(Math.cos(i*Math.PI/8))));
   const centre=point(0,0);
-  const xs=[-6.45,-4.575,-2.7,0,2.7,4.575,6.45],zs=[0,1.5,3,4.5,6,6.9,8.25,9.6,10.95,12.3,westTop];
-  for(let j=0;j<xs.length-1;j++)for(let k=0;k<zs.length-1;k++){
-    if(xs[j]>=-2.7 && xs[j+1]<=2.7 && zs[k]>=6.9 && zs[k+1]<=12.3)continue;
-    const p=(u,v)=>[xs[j+u],Y,zs[k+v]];
-    quad(p(0,0),p(0,1),p(1,1),p(1,0),tint(C.stone,.975+.012*((j+3*k)%5)));
-  }
+  courtFlags(-6.45,6.45,0,6.9,9,7);
+  for(const x of [-6.45,2.7])courtFlags(x,x+3.75,6.9,12.3,3,5);
+  courtFlags(-6.45,6.45,12.3,westTop,8,2);
   for(let i=0;i<16;i++){
     quad(point(i,2.55),corner(i),corner(i+1),point(i+1,2.55),C.stone);
-    for(const [r,t,col] of [[2.46,2.55,C.recess],[2.25,2.46,C.ivory],[2.19,2.25,C.plinth]])
+    for(const [r,t,col] of [[2.5,2.55,C.recess],[2.46,2.5,C.ivory],[2.25,2.46,i%2?0x936754:0x555d60],[2.21,2.25,C.ivory],[2.19,2.21,C.plinth]])
       quad(point(i,r),point(i,t),point(i+1,t),point(i+1,r),col);
     const tip=j=>point(j,j%2?.67:j%4?1.54:2.13);
     tri(centre,tip(i),tip(i+1),i%2?0x936754:0x555d60);
@@ -158,13 +187,18 @@ export function buildEsplanade(){
         const col=k===1||k===8?0xb59e81:tint(C.stone,.98+.009*((j*7+k*3)%5));
         const q=[at(s,l),at(s,r),at(t,r),at(t,l)];
         if(sign<0)q.reverse();
-        quad(...q,col);
+        flag(q,col);
       }
     }
     // A continuous deck from the house to the stair, with an open top
     // under the inlay. Close the exposed riser above the first tread.
     surface(14);
-    box(sign*36.225,20.49,3,59.55,Y-20.49,6,C.stone);
+    const left=sign<0?-66:6.45;
+    courtFlags(left,left+59.55,0,6,41,6);
+    surface(13);
+    quad([sign*66,20.49,0],[sign*66,Y,0],[sign*66,Y,6],[sign*66,20.49,6],C.plinth);
+    quad([sign*6.45,20.49,0],[sign*6.45,Y,0],[sign*66,Y,0],[sign*66,20.49,0],C.plinth);
+    surface(16);
     quad([0,Y,westTop],[sign*6.45,Y,westTop],[sign*6.45,20.49,westTop],[0,20.49,westTop],C.stone);
     const cheek=(z,y)=>[sign*6.45,y,z];
     quad(cheek(westTop,Y),cheek(18,Y),cheek(18,20.49),cheek(westTop,20.49),C.plinth);
@@ -175,9 +209,18 @@ export function buildEsplanade(){
     flags([turn,6],inner[0],[elbow,18],split,9,false);
     flags(inner[0],[end,low],split,[end,high],18,true);
     // Fill the triangular return under the balcony up to the first rail post.
-    const a=[sign*turn,Y,6],b=[sign*66,Y,6],c=[sign*66,Y,inner[0][1]];
+    const b=[sign*66,Y,6],c=[sign*66,Y,inner[0][1]];
     surface(14);
-    tri(a,sign>0?c:b,sign>0?b:c,C.stone);
+    // Cut the last flags on the diagonal against the balcony.
+    const p=(i,j)=>[sign*(turn+(66-turn)*i/8),Y,6+(inner[0][1]-6)*j/8];
+    for(let i=0;i<8;i++){
+      for(let j=0;j<i;j++){
+        const q=[p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j)];
+        flag(sign<0?q.reverse():q,tint(C.stone,.97+.012*((i+3*j)%6)));
+      }
+      const tip=p(i,i),foot=p(i+1,i),head=p(i+1,i+1);
+      tri(tip,sign>0?head:foot,sign>0?foot:head,C.stone);
+    }
     surface(13);
     quad(b,c,[c[0],Y-5,c[2]],[b[0],Y-5,6],C.plinth);
     for(let i=0;i<3;i++)rail(sign,coping[i],coping[i+1],[1,6,8][i],i!==0);

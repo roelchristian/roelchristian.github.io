@@ -2093,6 +2093,7 @@ void main(){
       base*=1.+cut.y*mix(.104,-.32,smoothstep(-px.y,px.y,joint.y))-.13*cut.x;
     }
   }else if(type==13. || type==14.){ // Ashlar plinth and terrace flags
+    bool cutFlag=type==14. && abs(pos.y-${palaceFloor})<.005 && abs(pos.x)<=90.01 && pos.z>=0. && pos.z<=45.01;
     vec2 uv=type==13.?vec2(abs(normal.z)>abs(normal.x)?local.x:local.z,local.y-22.):local.xz;
     uv/=type==13.?vec2(1.24,.58):round(pigment.a)==28.?vec2(1.20,.60):vec2(1.34,.88);
     vec2 px=clamp(fwidth(uv),.001,.15);
@@ -2104,8 +2105,20 @@ void main(){
     float spots=noise(face*21.+.09*tex)-.5;
     base+=.085*(grit-.5)+.079*spots-.09*smoothstep(.7,.95,grit);
     float seam=max(line.x,line.y)*(1.-smoothstep(.045,.15,max(px.x,px.y)));
-    base+=.065*tex+.095*stone-.114*seam;
-    if(detailed && d<42.) {
+    if(cutFlag) {
+      // The esplanade has modelled joints. Keep the mineral grain continuous
+      // across each flag and let the dressed edges catch rain.
+      seam=0.;
+      float bed=noise(face*vec2(.86,4.7)+.28*tex)-.5;
+      base+=.055*tex+vec3(.052,.063,.078)*bed-.055*smoothstep(.38,.62,spots+.35*bed);
+      if(detailed && d<24.) {
+        float tool=noise(face*vec2(8.,78.)+spots*.34)-.5;
+        float wear=1.-smoothstep(.6,3.8,abs(pos.x)+.29*bed);
+        base+=(.065*tool*(1.-.76*wear)+.036*wear)*(1.-smoothstep(8.,24.,d));
+      }
+      base*=1.-wetness*(.09+.055*bed);
+    }else base+=.065*tex+.095*stone-.114*seam;
+    if(!cutFlag && detailed && d<42.) {
       vec2 lip=fract(uv+.5)-.5;
       vec2 bevel=(1.-smoothstep(vec2(.003),.019+px,abs(lip)))*sign(lip);
       vec2 ray=type==13.?vec2(abs(normal.z)>abs(normal.x)?sun.x:sun.z,sun.y):sun.xz;
@@ -2175,7 +2188,8 @@ void main(){
       base=mix(base,vec3(.87,.906,.94)+.045*tooth,.89*cap);
     }
     if(local.y<23.54) base*=.96+.04*smoothstep(22.,23.54,local.y);
-    if(abs(pos.x)<66.6 && abs(pos.z+31.5)<46.5 && limestone>.5 && abs(base.g-base.r)<.13) {
+    bool west=pos.z>${westTop.toFixed(3)} && pos.z<${westFoot+.06} && abs(pos.x)<6.46 && local.y<${palaceFloor+.01};
+    if((west || (abs(pos.x)<66.6 && abs(pos.z+31.5)<46.5)) && limestone>.5 && abs(base.g-base.r)<.13) {
       // Shell fragments interrupt the bedding of the cut faces. Keep
       // the pale lime dressings distinct from the warmer field plaster.
       float strata=noise(stone*vec2(1.7,4.5)+.33*bed)-.5;
@@ -2184,13 +2198,12 @@ void main(){
       base*=1.-wet*(.042+.126*max(N.y,0.)+.038*bed);
       // A broad worn path crosses the flags. Only the terrace has nosings.
       bool porch=pos.z<${court.z} && pos.z>${(court.z-courtFoot-.01).toFixed(3)} && abs(pos.x)<3.19 && local.y<22.06;
-      bool west=pos.z>${westTop.toFixed(3)} && pos.z<${westFoot+.06} && abs(pos.x)<6.46 && local.y<22.;
       if(porch && N.y>.96) {
         float path=1.-smoothstep(.28,1.58,abs(pos.x)+.13*bed+.05*tooth);
         base+=.038*path-.024*(1.-path);
       }
       if(west && N.y>.96) {
-        float level=round(abs(local.y-22.)/${riser});
+        float level=round((${palaceFloor}-local.y)/${riser});
         float nose=${westTop+.0415}+level*${westGoing}-pos.z;
         float depth=${westGoing};
         float tread=1.-smoothstep(.25,3.5,abs(pos.x)+.23*bed+.07*tooth);

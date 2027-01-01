@@ -8,7 +8,7 @@ import {buildCourtyards} from './palaceCourts.js';
 import {buildRoofs} from './palaceRoofs.js';
 import {buildFronts} from './palaceFronts.js';
 import {portals as thresholds,palaceFloor as Y,westSteps,westTop,westGoing,riser} from './palaceThresholds.js';
-import {box,ring,quad,tri,surface} from './mesh.js';
+import {box,ring,quad,tri,surface,tint} from './mesh.js';
 
 // Retain the garden chapel’s joinery and palette.
 const ivory=0xffedc9, stone=0xcaba9e;
@@ -259,14 +259,31 @@ export function buildPalace() {
 }
 
 function terrace() {
-  const {ivory,stone}=C;
   buildEsplanade();
   surface(16);
-  // Broad west stair on XXIX. The remaining fall is in the gravel apron.
-  for(let i=0;i<westSteps;i++) {
-    const y=Y-(i+1)*riser,z=westTop+(i+.5)*westGoing;
-    box(0,20.46,z,12.9,y-20.51,westGoing+.001,stone);
-    for(let j=0;j<8;j++)
-      box((j-3.5)*1.6125,y-.055,z+.022,1.607,.055,westGoing+.039,(i+j)%3?ivory:0xeae1cc);
+  // Plate XXIX. Bond alternate courses with half stones at the cheeks.
+  // The continuous core shows through the narrow joints as bedding mortar.
+  const width=12.9,unit=width/8;
+  for(let i=0;i<westSteps;i++){
+    const y=Y-(i+1)*riser,back=westTop+i*westGoing,front=back+westGoing;
+    box(0,20.46,back+westGoing/2,width,y-20.466,westGoing,C.plinth);
+    for(let j=0;j<8+i%2;j++){
+      const cut=k=>unit*Math.max(-4,Math.min(4,k-4-.5*(i%2)));
+      const x=cut(j)+.003,u=cut(j+1)-.003;
+      const col=tint(C.ivory,.934+.009*((i*5+j*3)%8));
+      // A rubbed arris, rounded lip and shadowed undercut over the riser.
+      const profile=[[back,0],[front+.024,0],[front+.036,-.005],
+        [front+.0415,-.016],[front+.0415,-.042],[front+.033,-.055],
+        [front+.006,-.055],[front+.006,-riser]];
+      const at=(a,k)=>[a,y+profile[k][1],profile[k][0]];
+      const colours=[col,tint(col,1.025),col,tint(col,.96),C.stone,C.plinth,tint(C.stone,.96)];
+      for(let k=0;k<colours.length;k++)
+        quad(at(x,k),at(x,k+1),at(u,k+1),at(u,k),colours[k]);
+      for(const a of [x,u]){
+        const base=[a,y-.04,front];
+        for(let k=0;k<6;k++)tri(base,at(a,k),at(a,k+1),C.stone);
+        tri(base,[a,y-.04,back],at(a,0),C.stone);
+      }
+    }
   }
 }
