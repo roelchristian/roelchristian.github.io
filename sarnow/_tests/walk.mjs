@@ -23,7 +23,7 @@ for(const [x,z,r] of trees) {
   const s=Math.abs(x);
   if(s>pavilionEnd)continue;
   const {inner,outer,back,front}=loggiaBounds;
-  const inside=e2Inside(x,z) || s>48 && s<62 && z> -10 && z<2 || s>inner && s<outer && z>back && z<front;
+  const inside=e2Inside(x,z) || s>52 && s<66 && z> -77 && z<2 || s>inner && s<outer && z>back && z<front;
   assert.ok(!inside || r<.3,'Planting inside gallery, pavilion or loggia at '+[x,z]);
 }
 buildPalace();
@@ -181,7 +181,7 @@ console.log('Village lots, churchyards, street, bridges, inn passage, mill path 
 // Plates XLV–XLVII. The old return is open. Keep the new east end
 // polygonal so that the walk can pass close to the sanctuary.
 assert.ok(!canStand(25,-31));
-assert.ok(canStand(29,-31));
+assert.ok(canStand(31,-31));
 for(const [x,z] of [[84,147],[84,141],[84,132.25],[78.2,137],[122,136],[79,151],[117,126]])
   assert.ok(!canStand(x,z),'Missing chapel grounds obstacle at '+x+', '+z);
 for(const [x,z] of [[80,133],[84,148.6],[78.2,134.5],[122,126],[122,146],[84,112]])
@@ -234,10 +234,10 @@ for(let i=0;i<=14;i++) {
   assert(canStand(0,z));
   assert(Math.abs(ground(0,z)-(22.96-i*.16))<1e-8);
 }
-for(const [x,z] of [[-48,-45],[48,-45],[67,-37.5],[78.5,-33],[80,-59]]) {
+for(const [x,z] of [[-52,-49],[52,-49],[67,-37.5],[78.5,-33],[80,-59]]) {
   assert.equal(ground(x,z),palaceFloor);
 }
-assert.equal(ground(0,-45),palaceFloor-.28);
+assert.equal(ground(0,-49),palaceFloor-.28);
 let distance=0;
 for(let j=1;j<cartRoad.length;j++) {
   const [x,z]=cartRoad[j-1], [u,v]=cartRoad[j];

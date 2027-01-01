@@ -186,8 +186,8 @@ export function setParkGrades(base){
   form(inlandArc,3.8,17,.078,at,0,414,12);
   form(southDrive,3.8,12,.076,at);
   // Ease the footpath below the new carriage halt as it leaves the bank.
-  const cove=lakeCircuit.filter(([x,z])=>x>=103 && x<=132 && z>=260 && z<=332);
-  form(cove,2.45,3,.098,at,0,Infinity,7,.009);
+  const cove=lakeCircuit.filter(([x,z])=>x>=103 && x<=132 && z>=279 && z<=332);
+  form(cove,2.45,2,.095,at,0,Infinity,4,.009);
   form(northDrive,3.8,12,.076,at);
   for(const link of terraceLinks) form(link,2.35,5,.09,at,0,Infinity,3,.008);
   form(millRoad,4.4,10,.077,at,0,208,10);

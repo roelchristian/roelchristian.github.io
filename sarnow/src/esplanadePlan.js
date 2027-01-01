@@ -4,7 +4,7 @@ import {palaceFloor,westTop} from './palaceThresholds.js';
 const bevel=6*Math.SQRT2;
 export const promenade=[[-89,49],[-52,12],[52,12],[89,49]];
 export const turn=46+bevel, elbow=58-bevel, high=49+bevel, low=49-bevel;
-const half=[[0,6],[turn,6],[89,low],[89,high],[elbow,18],[6.45,18],[6.45,westTop],[0,westTop]];
+const half=[[0,6],[66,6],[66,72-turn],[89,low],[89,high],[elbow,18],[6.45,18],[6.45,westTop],[0,westTop]];
 export const terraceOutline=[...half,...half.slice(1,-1).reverse().map(([x,z])=>[-x,z]),half[0]];
 export const coping=[[6.45,westTop],[6.45,18],[elbow,18],[89,high]];
 export const inner=[[66,72-turn],[89,low]];

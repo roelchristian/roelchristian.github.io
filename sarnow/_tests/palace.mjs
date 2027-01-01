@@ -30,9 +30,9 @@ for(const {data} of batches.values()) {
       // the pavilions at both ends of each connecting range.
       const start=(i-i%3)*5;
       const centre=Math.abs((data.xyz[start]+data.xyz[start+5]+data.xyz[start+10])/3);
-      const range=centre<13?0:centre<48?1:2;
+      const range=centre<17?0:centre<52?1:2;
       ridges[range]=Math.max(ridges[range],y-palaceFloor);
-      if(y>palaceFloor+17) assert.ok(Math.abs(x)<61.9,'No projecting roof edges beyond high pavilion hips');
+      if(y>palaceFloor+17) assert.ok(Math.abs(x)<65.9,'No projecting roof edges beyond high pavilion hips');
     }
     if(kind===15 && y>palaceFloor+12.4 && y<palaceFloor+12.5 &&
        z>1.95 && bytes[k+14]===127 && i%3===0) {
@@ -40,7 +40,7 @@ for(const {data} of batches.values()) {
       if(right-x>1.39) upperBays.add(Math.round((x+right)*50));
     }
     if(kind===19) {
-      assert.ok(z< -40.5 && Math.abs(x)<1.5 && y>palaceFloor+12+centralLift && y<palaceFloor+16.5+centralLift);
+      assert.ok(z< -44.5 && Math.abs(x)<1.5 && y>palaceFloor+12+centralLift && y<palaceFloor+16.5+centralLift);
       painted.add((bytes[k+16]<<16)|(bytes[k+17]<<8)|bytes[k+18]);
     }
     // One rectangular sheet of glazing per upper opening, on the west
@@ -51,10 +51,10 @@ for(const {data} of batches.values()) {
     }
   }
 }
-assert.equal(axes.size,29,'Two former window axes are now open French doors');
+assert.equal(axes.size,31,'Two former window axes are now open French doors');
 for(const [,x] of loggiaDoors) axes.add(Math.round(x*100));
-assert.equal(axes.size,31);
-assert.equal(upperBays.size,13,'seven raised central bays and two groups of three');
+assert.equal(axes.size,33);
+assert.equal(upperBays.size,15,'nine raised central bays and two groups of three');
 for(const [i,h] of [25.60,18.57,24.55].entries())
   assert.ok(Math.abs(ridges[i]-h)<.01,'VI central, gallery and lantern heights '+ridges);
 assert.deepEqual([...materials].sort(),[11,12,13,14,15,16,17,18,19,238,239]);
@@ -65,7 +65,8 @@ for(const colour of [0x842e30,0xf3ead9,0xe8c789]) assert.ok(painted.has(colour),
 for(const colour of Object.values(palette)) assert.ok(colours.has(colour));
 const terrace=localMesh(buildEsplanade).data.count/3;
 assert.ok(terrace<20000,'Review the cost of the esplanade '+terrace);
-assert.ok(triangles-terrace<110000,'Review the cost of the palace mesh '+(triangles-terrace));
+// Two 16 m extensions and two extra raised bays add 4,306 triangles above the former ceiling.
+assert.ok(triangles-terrace<115000,'Review the cost of the palace mesh '+(triangles-terrace));
 batches.clear();
 tri([0,0,0],[1,0,0],[0,1,0],0);
 assert.equal(batches.values().next().value.data.bytes[19],0,'restore default surface');
@@ -79,16 +80,16 @@ batches.clear();
 const court=views.find(v=>v.label==='Court');
 assert.ok(canStand(court.x,court.z));
 let approachHeight=palaceFloor-.28;
-for(let z=-43.4;z<=-40.91;z+=.04) {
+for(let z=-47.4;z<=-44.91;z+=.04) {
   assert.ok(canStand(0,z));
   const h=ground(0,z);
   assert.ok(h>=approachHeight && h-approachHeight<.015 && h<=palaceFloor);
-  if(z< -42.61) assert.equal(h,palaceFloor-.28);
-  if(z> -41.73) assert.equal(h,palaceFloor);
+  if(z< -46.61) assert.equal(h,palaceFloor-.28);
+  if(z> -45.73) assert.equal(h,palaceFloor);
   approachHeight=h;
 }
 for(const side of [-1,1]) {
-  assert.ok(!canStand(side*3.54,-42.96),'stone newel');
-  assert.ok(!canStand(side*2.03,-41.5),'paired columns');
+  assert.ok(!canStand(side*3.54,-46.96),'stone newel');
+  assert.ok(!canStand(side*2.03,-45.5),'paired columns');
 }
-console.log('Palace passed:', triangles, 'triangles, 31 garden axes, raised pavilions and mansards, stairs and portal.');
+console.log('Palace passed:', triangles, 'triangles, 33 garden axes, raised pavilions and mansards, stairs and portal.');

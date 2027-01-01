@@ -36,7 +36,7 @@ for(const destination of palaceWalks) {
   assert(canStand(...mounted.points.at(-1),true));
 }
 for(const sign of [-1,1]) {
-  assert(rects.some(([x,z,w,d])=>x+w/2===sign*29 && z+d/2===-19));
+  assert(rects.some(([x,z,w,d])=>x+w/2===sign*31 && z+d/2===-23));
   const target=palaceWalks.find(v=>v.x===sign*loggiaStair.axis);
   check(planRoute(esplanade,target).points,canStand);
   const [x,z]=arcadePoint(.85);
