@@ -1,5 +1,5 @@
 // Main park gate, modified A. Local heights are above the carriage sill.
-import {box,quad,ring,tri,TAU,surface,tint} from './mesh.js';
+import {box,hip,quad,ring,tri,TAU,surface,tint} from './mesh.js';
 import {carveShield} from './sarnRelief.js';
 import {lantern} from './illumination.js';
 import {huntFigure} from './gateSculpture.js';
@@ -59,7 +59,7 @@ export function gateBlocked(x,z,mounted=false) {
 }
 
 function screen(points,y) {
-  const courses=[[-.32,.95,.44,stone],[.63,.12,.54,light],[.86,.06,.06,iron],
+  const courses=[[-.32,.91,.44,stone],[.59,.04,.47,shade],[.63,.12,.54,light],[.86,.06,.06,iron],
     [2.06,.05,.06,iron],[2.23,.06,.07,iron]];
   // Shared normals keep the courses mitred around the bend.
   const edges=points.map(([x,z],i)=>{
@@ -70,6 +70,7 @@ function screen(points,y) {
   for(let i=1;i<points.length;i++){
     const [a,b]=points[i-1],[c,d]=points[i];
     for(const [h,t,w,colour] of courses){
+      surface(h<.59?13:h<.75?16:0);
       const row=p=>[p(h,-w),p(h,w),p(h+t,w),p(h+t,-w)];
       const first=row(edges[i-1]),last=row(edges[i]);
       for(let j=0;j<4;j++)quad(first[j],last[j],last[(j+1)%4],first[(j+1)%4],colour);
@@ -81,12 +82,14 @@ function screen(points,y) {
       const w=post?.075:.032;
       if(post && i>1){
         // Intermediate dies break up the long curve of the railings.
+        surface(16);
         box(x,y-.28,z,.78,1.12,.78,shade);
         box(x,y+.84,z,.65,1.89,.65,stone);
         box(x,y+2.73,z,.76,.12,.76,shade);
         box(x,y+2.85,z,.87,.13,.87,light);
         ring(x,y+2.98,z,.125,.24,.27,stone,8);
         ring(x,y+3.22,z,.27,.22,.068,light,8);
+        surface(0);
       }else if(post){
         box(x,y+.75,z,w,1.6,w,iron);
         box(x,y+2.25,z,.11,.085,.11,bronze);
@@ -105,9 +108,11 @@ function screen(points,y) {
 }
 
 function standard(x,y,z) {
+  surface(16);
   for(const [h,w,t,c] of [[-.3,1.08,.61,shade],[.31,1,.13,light],[.44,.86,1.09,stone],
     [1.53,.97,.12,shade],[1.65,1.07,.14,light],[1.79,.6,.1,iron]])
     box(x,y+h,z,w,t,w,c);
+  surface(18);
   ring(x,y+1.89,z,.26,.35,.092,iron,8);
   ring(x,y+2.24,z,.092,.12,.34,bronze,8);
   surface(0,lantern([x,y+2.72,z],.3));
@@ -117,6 +122,11 @@ function standard(x,y,z) {
     const a=i*TAU/8,p=(h,r,k)=>[x+r*Math.cos(a+k),y+h,z+r*Math.sin(a+k)];
     quad(p(2.35,.29,-.07),p(2.35,.29,.07),p(3.07,.36,.07),p(3.07,.36,-.07),iron);
   }
+  // Brass glazing beads meet each upright below the vented hood.
+  surface(18);
+  ring(x,y+2.385,z,.298,.036,.302,bronze,8);
+  ring(x,y+3.003,z,.363,.036,.367,bronze,8);
+  surface(0);
   for(const [h,r,t,R,c] of [[3.06,.421,.07,.421,iron],[3.13,.41,.23,.12,edge],
     [3.36,.124,.105,.095,iron],[3.465,.082,.148,.012,bronze]])ring(x,y+h,z,r,t,R,c,8);
 }
@@ -144,19 +154,42 @@ function garland(point) {
   }
 }
 
+// Return the chamfer around each corner. The recessed core closes
+// the beds, so the stones need no concealed top or bottom faces.
+function ashlar(y,z,colour) {
+  const profile=[[0,1.174],[.036,pierWidth/2],[.33,pierWidth/2],[.359,1.174]];
+  for(const sign of [-1,1]) {
+    for(const along of [false,true]) {
+      const corner=([h,r],end)=>along
+        ? [gateX+end*r,y+h,z+sign*r] : [gateX+sign*r,y+h,z+end*r];
+      for(let i=1;i<profile.length;i++){
+        const a=profile[i-1],b=profile[i];
+        quad(corner(a,-1),corner(a,1),corner(b,1),corner(b,-1),
+          i===1?tint(colour,.81):i===2?colour:tint(colour,1.045));
+      }
+    }
+  }
+}
+
 function pier(y,z) {
+  surface(16);
   const course=(base,h,w,col)=>box(gateX,y+base,z,w,h,w,col);
-  course(-.6,1.26,2.59,shade);
+  course(-.6,.79,2.59,0x908675);
+  course(.19,.41,2.56,shade);
+  hip(gateX,y+.6,z,2.56,2.56,.06,2.47,2.47,stone);
   course(.66,.16,2.56,light);
   course(.82,.21,2.49,stone);
   // Shadow in the narrow, recessed beds between the rusticated blocks.
   course(1.03,4.87,2.35,0x978975);
   for(let i=0;i<13;i++)
-    course(1.04+i*.375,.359,pierWidth,tint(stone,[.985,.95,1,.975][i%4]));
+    ashlar(y+1.04+i*.375,z,tint(stone,[.985,.95,1,.975][i%4]));
   for(const [h,d,w,col] of [[5.34,.11,2.33,shade],[5.45,.22,2.4,stone],
     [5.67,.12,2.53,shade],[5.79,.15,2.72,light],[5.94,.09,2.84,stone],
     [6.03,.12,2.14,shade],[6.15,.17,1.62,light],[6.32,.08,1.73,stone]])
     course(h+.55,d,w+.17,col);
+  // Drip beneath the projecting cornice and a sunlit bevel above it.
+  course(6.294,.046,2.82,0x978975);
+  hip(gateX,y+6.58,z,3.01,3.01,.076,2.47,2.47,light);
   for(const face of [-1,1]) {
     const x=gateX+face*pierWidth/2;
     box(x+face*.024,y+1.14,z,.09,4.65,1.65,shade);
@@ -182,12 +215,21 @@ function pier(y,z) {
 // Stone wicket posts with ball finials. The fixed-open leaves are
 // built once with the screen rather than animated on every approach.
 function wicket(y,side) {
+  surface(16);
   const z=gateZ+side*wicketPier;
   for(const [h,t,w,c] of [[-.4,.87,1.25,shade],[.47,.16,1.24,light],
     [.63,2.8,1.1,stone],[3.43,.14,1.18,shade],[3.57,.19,1.32,light],
     [3.76,.22,.7,stone]])box(gateX,y+h,z,w,t,w,c);
+  for(const face of [-1,1]){
+    // Raised margins and a weathered sill on the wicket dies.
+    box(gateX+face*.558,y+.78,z,.028,2.48,.86,light);
+    box(gateX+face*.575,y+.84,z,.012,2.36,.74,shade);
+    box(gateX+face*.584,y+.87,z,.012,2.30,.68,stone);
+    box(gateX+face*.571,y+.72,z,.09,.065,.92,shade);
+  }
   ring(gateX,y+3.98,z,.16,.3,.36,stone,8);
   ring(gateX,y+4.28,z,.36,.29,.085,light,8);
+  surface(0);
   const leafZ=gateZ+side*7.64;
   for(const h of [.22,.47,1.32,2.58,2.78]){
     box(gateX+.94,y+h,leafZ,1.88,.06,.075,iron);
@@ -196,7 +238,10 @@ function wicket(y,side) {
   for(let j=0;j<=8;j++){
     const x=gateX+.235*j,w=j===0||j===8?.075:.036;
     box(x,y+.18,leafZ,w,2.7,w,iron);
+    surface(18);
     spear(x,y+2.88,leafZ,.064,.19,bronze);
+    box(x,y+1.31,leafZ,.064,.076,.093,bronze);
+    surface(0);
   }
 }
 
@@ -280,10 +325,25 @@ function leaf(y,side) {
   bar(span-.076,1.42,.201,.39,.123,iron);
   for(const sign of [-1,1]) {
     box(...p(span-.076,1.45,sign*.068),.021,.32,.113,bronze);
+    // A keyway below the lever and a tapered strap riveted to the stile.
+    box(...p(span-.076,1.505,sign*.081),.01,.07,.016,iron);
+    box(...p(span-.076,1.558,sign*.081),.011,.03,.031,iron);
+    for(const h of [1.47,1.73]){
+      box(...p(span-.25,h,sign*.035),.022,.044,.34,edge);
+      for(const u of [.22,.385])
+        box(...p(span-u,h+.005,sign*.049),.016,.034,.034,bronze);
+    }
     box(...p(span-.113,1.615,sign*.103),.058,.043,.185,brass);
   }
   surface(0);
   for(const h of [.35,2.24,5.35]) {
+    // Fixed wall plate behind the pintle, clear of the rotating stile.
+    const wall=gateZ+side*(halfSpan-(h<.66?.07:0));
+    box(x,y+h-.155,wall-side*.016,.32,.31,.05,iron);
+    surface(18);
+    for(const dx of [-.108,.108]) for(const dy of [-.104,.104])
+      box(x+dx,y+h+dy-.022,wall-side*.05,.044,.044,.027,bronze);
+    surface(0);
     box(x-.072,y+h-.07,pivot+side*.16,.144,.145,.32,iron);
     ring(x,y+h-.103,pivot,.078,.206,.078,edge,10);
     ring(x,y+h+.103,pivot,.061,.039,.05,bronze,10);
@@ -294,6 +354,7 @@ export function buildGate(terrain) {
   const y=terrain(gateX,gateZ);
   surface(0);
   for(const points of gateScreens)screen(points,y);
+  surface(16);
   const [x,z]=gateScreens[0].at(-1);
   box(x,y-.32,z,.48,2.94,.45,stone);
   box(x,y+.62,z,.54,.13,.5,light);
@@ -303,6 +364,7 @@ export function buildGate(terrain) {
     const bed=terrain(x,z);
     if(r>.4)standard(x,bed,z);
     else {
+      surface(16);
       ring(x,bed-.26,z,r,.86,.215,shade,10);
       ring(x,bed+.6,z,.215,.115,.105,stone,10);
     }

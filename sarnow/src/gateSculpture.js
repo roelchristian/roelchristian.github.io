@@ -9,7 +9,7 @@ const {sin,cos}=Math;
 export function huntFigure(x,y,z,side) {
   const archer=side<0;
   const at=(u,h,d)=>[x+.222*u-.975*d,y+h,z-side*(.975*u+.222*d)];
-  surface(0);
+  surface(16);
   // Sections of the carving, in metres [height, u, d, width and depth radii].
   // The last two optional entries give the angle of a hem and the amount
   // of undercut in each pleat. Keep both profiles solid in the low pass.
