@@ -107,34 +107,23 @@ const surveyLake=trace([[487,152],[503,178],[497,249],[505,284],[526,301],
   [456,540],[443,580],[403,639],[378,649],[342,728],[332,646],[306,621],
   [318,565],[369,517],[328,524],[292,499],[313,475],[296,440],[266,424],
   [271,378],[222,340],[271,344],[287,316],[346,262],[386,208],[410,213],[469,148]]);
-// Retain the palace frontage and both outfalls. Western survey in metres,
-// south and west of the palace. Keep the narrow throat at the alder brook.
-export const lake=[...surveyLake.slice(0,17),
-  [260,550],
-  [230,601],
-  [209,613],
-  [190,625],
-  [164,622],
-  [133,587],
-  [107,550],
-  [115,610],
-  [101,652],
-  [80,674],
-  [59,670],
-  [35,676.5],
-  [17,689],
-  [-2,698],
-  [-30,694],
-  [-57,654],
-  [-83,633],
-  [-101.48,668.92],
-  [-96.76,611.1],
-  [-130,609],
-  [-164,591],
-  [-194,558],
-  [-226,512],
-  [-257,490],
-  ...surveyLake.slice(32)];
+// 980 × 375 m between survey extremes. The old hydraulic works remain
+// in side bays. Gravel spurs split the bends from short, blind backwaters.
+export const lake=[...surveyLake.slice(0,16),
+  [287,487],[303,495],[325,493],[340,478],[362,471],[371,457],
+  [394,449],[412,431],[430,428],[437,419],[461,422],[486,410],
+  [513,415],[526,411],[542,424],[537,435],[514,438],[505,450],
+  [484,455],[458,446],[445,454],[426,457],[411,478],[398,483],
+  [380,506],[362,513],[350,527],[332,539],[299,536],[279,547],
+  [260,550],[230,601],[209,613],[190,625],[164,622],[133,587],[107,550],
+  [115,610],[101,652],[80,668],[58,660],[37,662],[24,674],[7,671],
+  [-13,678.12],[-38,676],[-46,671],[-57,654],[-83,633],[-101.48,668.92],
+  [-96.76,611.1],[-130,609],[-164,591],[-194,558],[-226,512],
+  [-257,490],surveyLake[32],
+  [-272,429],[-290,431],[-309,417],[-337,422],[-355,437],
+  [-379,440],[-401,462],[-417,456],[-431,465],[-438,451],
+  [-426,440],[-422,427],[-403,423],[-387,404],[-365,400],
+  [-350,388],[-335,386],surveyLake[33]];
 export const island=[
   // The wooded ridge runs down to a broad toe. Two small inlets
   // interrupt the exposed flank, leaving a shoulder under the pavilion.
@@ -173,16 +162,39 @@ function surveyedEdges(shape) {
   });
 }
 const lakeEdges=surveyedEdges(lake),islandEdges=surveyedEdges(island);
-function bankDistance(x,z,edges) {
-  let inside=false,best=Infinity;
-  for(let i=0;i<edges.length;i++) {
-    const {a,b,d,dx,dz,len2}=edges[i];
-    const u=x-a,v=z-b;
-    if((b>z)!==(d>z) && x<a+dx*v/dz) inside=!inside;
-    const dot=u*dx+v*dz;
-    const t=dot<=0?0:dot>=len2?1:dot/len2;
-    best=Math.min(best,(u-t*dx)**2+(v-t*dz)**2);
+// Exact shortlist per 48 m cell. The distance to any segment changes by
+// at most the distance travelled, so a centre gap greater than the cell
+// diagonal can never close. Keep a separate row list for crossing parity.
+// Fixed 32 × 20 grid, no allocations or cache growth during navigation.
+function edgeDistance2(x,z,e) {
+  const u=x-e.a,v=z-e.b,dot=u*e.dx+v*e.dz;
+  const t=dot<=0?0:dot>=e.len2?1:dot/e.len2;
+  return (u-t*e.dx)**2+(v-t*e.dz)**2;
+}
+const lakeRows=[],lakeCells=[];
+for(let row=0;row<20;row++) {
+  const z=row*48+24;
+  lakeRows.push(lakeEdges.filter(e=>Math.min(e.b,e.d)<=z+24 && Math.max(e.b,e.d)>=z-24));
+  for(let col=0;col<32;col++) {
+    const x=col*48-744;
+    let best=Infinity;
+    for(const e of lakeEdges) best=Math.min(best,edgeDistance2(x,z,e));
+    const limit=(Math.sqrt(best)+68)**2;
+    lakeCells.push(lakeEdges.filter(e=>edgeDistance2(x,z,e)<=limit));
   }
+}
+function bankDistance(x,z,edges) {
+  let inside=false,best=Infinity,crossings=edges;
+  if(edges===lakeEdges && x>=-768 && x<768 && z>=0 && z<960) {
+    const row=Math.floor(z/48);
+    crossings=lakeRows[row];
+    edges=lakeCells[row*32+Math.floor((x+768)/48)];
+  }
+  for(let i=0;i<crossings.length;i++) {
+    const {a,b,d,dx,dz}=crossings[i];
+    if((b>z)!==(d>z) && x<a+dx*(z-b)/dz) inside=!inside;
+  }
+  for(let i=0;i<edges.length;i++) best=Math.min(best,edgeDistance2(x,z,edges[i]));
   return (inside?-1:1)*Math.sqrt(best);
 }
 function signedDistance(x,z,shape) {

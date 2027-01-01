@@ -25,7 +25,7 @@ import {harvest} from './harvest.js';
 import {hillTree} from './hillLandscape.js';
 // Plate II. Native stands give way to pollards by the water and to
 // individual trees along the old field divisions.
-import {terrain,trees,views} from './estate.js';
+import {terrain,trees,views,shore} from './estate.js';
 import {countryLots,countryTracks,beeStands,outRoads,outCentres,hillTracks,hillLots,bereznicaTracks,bereznicaLots} from './outfarmPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {channels,bank} from './waterways.js';
@@ -266,6 +266,7 @@ export function buildValleyLand() {
       const crown=kind==='hornbeam'?.72:kind==='oak'?.93:1.04;
       h*=crown*(1+(growth-1)*(h<14?.4:1));
     }
+    if(x>360 && x<550 && z>400 && z<525 && shore(x,z)<3){reserve(x,z,5.5);return;}
     if(fieldTint(x,z) || cut(x,z) || medClearing(x,z,4) || forestOpening(x,z) || pondMargin(x,z)<1.7) {reserve(x,z,5.5);return;}
     estateTree(x,y,z,h,h*.022,kind);
     if(kind==='beech' && shape<.18)

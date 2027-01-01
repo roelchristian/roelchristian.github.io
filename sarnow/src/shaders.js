@@ -2405,7 +2405,7 @@ void main(){
   vec2 q=p.xz;
   // The same field that governs the ice also measures the distance
   // to dry land. Clamp the sheet at the mill end to avoid wrapping it.
-  vec2 shoreUV=clamp((q-vec2(-400.,200.))/vec2(800.,600.),vec2(.002),vec2(.998));
+  vec2 shoreUV=lakeUV(q);
   float bank=127.5*textureLod(grain,shoreUV,0.).g;
   float fetch=smoothstep(.4,26.,bank);
   float wind=2.21*breeze.z;

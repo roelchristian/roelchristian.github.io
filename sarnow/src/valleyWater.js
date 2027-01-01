@@ -207,7 +207,9 @@ export function streamStrips(inlets) {
     const inlet=inlets?.[index===1?2:index===4?1:-1];
     if(inlet) {
       const [points,,w,d]=inlet;
-      const lip=points.findIndex(([x,z])=>index===1?x>=358:z>=672);
+      // Carry the ribbon just inside each bank so its submerged end
+      // disappears into the lake rather than stopping on the gravel.
+      const lip=points.findIndex(([x,z])=>index===1?x>=344:z>=654);
       line=points.slice(lip,-1).concat(line);
       widths=w.slice(lip,-1).concat(widths);
       depths=d.slice(lip,-1).concat(depths);

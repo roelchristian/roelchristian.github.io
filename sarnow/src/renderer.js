@@ -95,6 +95,7 @@ import {roadSheet} from './roadSurface.js';
 import {turfAtlas,turfWidth,turfHeight} from './turf.js';
 import {skiffTrail} from './wake.js';
 import {aggregate} from './shoreline.js';
+import {lakeField} from './lakeMist.js';
 import {farmyards,roadMask} from './grounds.js';
 import {houseStandard} from './houseStandard.js';
 import {feastScenes} from './feastScenes.js';
@@ -391,7 +392,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const grain=new Uint8Array(4*256*256);
   aggregate(grain);
   for(let i=0;i<65536;i++) {
-    const x=(i%256+.5)*800/256-400,z=((i>>8)+.5)*600/256+200;
+    const x=lakeField.x+(i%256+.5)*lakeField.width/256,z=lakeField.z+((i>>8)+.5)*lakeField.height/256;
     grain[i*4]=rng()*256;
     grain[i*4+1]=Math.min(255,Math.round(2*lakeMargin(x,z)));
   }

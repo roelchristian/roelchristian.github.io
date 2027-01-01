@@ -443,9 +443,10 @@ function tree(x,z,h,detail=false,colour,kind) {
   // Consume their neighbours’ random draws above so later stands stay put.
   if(!kind && x<0 && northTrees.some(([u,v])=>(x-u)**2+(z-v)**2<5.5**2))return;
   const y=terrain(x,z),w=h*.023;
+  if(z>380 && z<555 && (x>260 || x< -255) && y<.18 && shore(x,z)<1.25)return;
   if(!kind) {
     const n=randomStream(Math.round(x*271+z*1423))();
-    if(z>260 && z<735 && x> -350 && x<380 && shore(x,z)<21)
+    if(z>260 && z<735 && x> -465 && x<570 && shore(x,z)<21)
       kind=n<.37?'willow':'alder';
     else if(Math.abs(x)<35 && z>102 && z<312) kind=z<216?'lime':'chestnut';
     else kind=n<.42?'beech':n<.68?'hornbeam':n<.91?'oak':'fir';

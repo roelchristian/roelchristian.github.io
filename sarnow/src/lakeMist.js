@@ -2,7 +2,13 @@
 // low bank of vapour. Integrate a parabolic density along the visible
 // chord of each bank, then break it up with the existing noise texture.
 // No marching steps, additional passes or new samplers.
+// One padded 256² field serves wave fetch, ice and mist. Texels are
+// 4 m along the valley and 1.75 m across it, including both new arms.
+export const lakeField={x:-460,z:264,width:1024,height:448};
 export const lakeMistGLSL=`
+vec2 lakeUV(vec2 p) {
+  return clamp((p-vec2(${lakeField.x}.,${lakeField.z}.))/vec2(${lakeField.width}.,${lakeField.height}.),vec2(.002),vec2(.998));
+}
 float vapourBank(vec3 ray,float nearD,float farD,vec3 centre,vec3 radii,float phase) {
   vec3 delta=(eye-centre)/radii, axis=ray/radii;
   float inv=1./max(1.e-12,dot(axis,axis));
@@ -18,7 +24,7 @@ float vapourBank(vec3 ray,float nearD,float farD,vec3 centre,vec3 radii,float ph
   vec3 point=eye+mid*ray;
   // The green channel holds distance to the irregular shore or island.
   // Filter over a wider footprint along a long, grazing line of sight.
-  vec2 shoreUV=(point.xz-vec2(-400.,200.))/vec2(800.,600.);
+  vec2 shoreUV=lakeUV(point.xz);
   float water=textureLod(grain,shoreUV,clamp(span*.016,0.,4.)).g;
   vec2 flow=point.xz-.077*advection;
   float loft=point.y-.052*clock;
@@ -31,8 +37,8 @@ float vapourBank(vec3 ray,float nearD,float farD,vec3 centre,vec3 radii,float ph
 vec3 lakeMist(vec3 background,vec3 offset) {
   if(weatherFx.x<=.001) return background;
   vec3 target=eye+offset;
-  if(any(greaterThan(min(eye,target),vec3(316.,14.,616.))) ||
-     any(lessThan(max(eye,target),vec3(-329.,0.,302.)))) return background;
+  if(any(greaterThan(min(eye,target),vec3(550.,14.,678.))) ||
+     any(lessThan(max(eye,target),vec3(-448.,0.,302.)))) return background;
   float d=max(.001,length(offset));
   vec3 ray=offset/d;
   // Reflected rays start on the surface. The leg from the eye to the
@@ -41,8 +47,8 @@ vec3 lakeMist(vec3 background,vec3 offset) {
   if(nearD>=d) return background;
   float lift=smoothstep(.0,.45,solar.y);
   float vapour=vapourBank(ray,nearD,d,vec3(-10.,.9+1.5*lift,392.),vec3(122.,3.8,86.),11.);
-  vapour+=vapourBank(ray,nearD,d,vec3(-132.,2.+3.*lift,459.),vec3(196.,8.8,156.),43.);
-  vapour+=vapourBank(ray,nearD,d,vec3(117.,1.6+2.3*lift,535.),vec3(198.,6.5,162.),67.);
+  vapour+=vapourBank(ray,nearD,d,vec3(-210.,2.+3.*lift,451.),vec3(238.,8.8,149.),43.);
+  vapour+=vapourBank(ray,nearD,d,vec3(243.,1.6+2.3*lift,481.),vec3(307.,6.5,180.),67.);
   if(vapour<=0.) return background;
   float glow=max(0.,dot(ray,solar));
   vec3 tint=vec3(.79,.846,.90)*ambientTint+beam*(.13+.33*glow*glow);

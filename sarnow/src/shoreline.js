@@ -28,6 +28,7 @@ function reach(x,z){
 }
 function sheltered(x,z) {
   if(z>604 && z<636 && Math.abs(x-190)<4)return true;
+  if(z>651 && z<680 && Math.abs(x+46)<4)return true;
   return (z<352 && (Math.abs(x+31)<7 || Math.abs(x)<2.4 ||
     Math.abs(x+3)<1.7 || (x>9 && x<19))) ||
     (Math.abs(x+99)<5 && z<410 && z>384) || (x< -315 && z<364);
@@ -94,7 +95,10 @@ export function buildShore(ground) {
   for(const outline of [lake,island]) for(let i=0;i<outline.length;i++) {
     const [x,z]=outline[i],[a,b]=outline[(i+1)%outline.length];
     const length=Math.hypot(a-x,b-z),u=(a-x)/length,v=(b-z)/length;
-    for(let l=rng()*13;l<length;l+=8+24*rng()) {
+    // Broken spits carry sparse shingle. Avoid multiplying the number of
+    // cobble groups with the short survey segments on either arm.
+    const spacing=x< -328 || x>350 ? 1.8 : 1;
+    for(let l=rng()*13*spacing;l<length;l+=(8+24*rng())*spacing) {
       // Search across the survey line, which sometimes lies several
       // metres inland of the irregular edge of the water.
       let best=1,X,Z;
@@ -143,7 +147,7 @@ export function aggregate(grain) {
 
 export const waterEdgeGLSL=`
 vec3 bankEarth(vec3 turf,vec3 p,float path,float d) {
-  if(p.y>1.15 || p.y< -1.7 || p.z<292. || p.z>715. || p.x< -335. || p.x>365.) return turf;
+  if(p.y>1.15 || p.y< -1.7 || p.z<292. || p.z>690. || p.x< -450. || p.x>554.) return turf;
   float shoal=noise(p.xz*.41);
   float fleck=noise(p.xz*5.7);
   float band=p.y+.32*(shoal-.5)+.117*(fleck-.5);

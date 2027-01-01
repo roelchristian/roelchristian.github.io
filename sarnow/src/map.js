@@ -298,6 +298,8 @@ export function areaTitle({x,z},span,index) {
       return ascentNames[path];
     }
   }
+  // Both terminal reaches extend into the park and mill label regions.
+  if(span<=1900 && (x>320 || x< -320) && z>=295 && z<=688 && lakeMargin(x,z)>0) return 'Great Lake';
   if(span<=900 && (z>810 || (x>355 && z>0)) && inside(park,x,z)) {
     for(const site of outerVisits)if((x-site.x)**2+(z-site.z)**2<65**2)return site.label;
     return 'Sarnów park';

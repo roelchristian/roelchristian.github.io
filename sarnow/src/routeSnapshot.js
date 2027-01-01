@@ -1,6 +1,6 @@
 // Only transfer things that affect a route. A live camera also owns DOM
 // callbacks, animated props, a weather clock and sometimes a previous route.
-import {trees,views} from './estate.js';
+import {trees,views,lake} from './estate.js';
 import {roads} from './grounds.js';
 import {gardenSummer,setGardenDay} from './glassPlan.js';
 import {marketMask,setRouteMarket} from './market.js';
@@ -35,6 +35,7 @@ export function routeLayout(){
   let stamp=0;
   const add=v=>{stamp=(Math.imul(stamp,31)+Math.round(1000*v))|0;};
   for(const {x,z} of views){add(x);add(z);}
+  for(const [x,z] of lake){add(x);add(z);}
   for(const [line,width] of roads){
     add(width);add(line.length);
     for(const [x,z] of line){add(x);add(z);}

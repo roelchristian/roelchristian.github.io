@@ -33,7 +33,10 @@ function fade(d) {
 // Retain the detailed park surface around the house, shore and village.
 // The north-west shoulder starts earlier to avoid a sudden step beside the mill.
 export function valleyHeight(x,z,inner) {
-  const t=fade(Math.max((-x-800)/180,(x-419)/195,(-z-354)/240,(z-763)/150,
+  // Carry the park survey round the long southern arm and out past its
+  // head. Return to the valley heights across the two flanking ridges.
+  const arm=x>419 && z>260 && z<590 ? fade((z-260)/118)*fade((590-z)/112) : 0;
+  const t=fade(Math.max((-x-800)/180,(x-419-145*arm)/195,(-z-354)/240,(z-763)/150,
     Math.min((-x-565)/110,(z-128)/123)));
   let h=t===0?inner(x,z):t===1?surveyHeight(x,z):inner(x,z)*(1-t)+surveyHeight(x,z)*t;
   // Continue the hills gently where the last row of survey heights runs out.
@@ -88,7 +91,10 @@ export function valleyHeight(x,z,inner) {
     const d=Math.max(run,Math.abs(across)-w/2-.5);
     h+=(water+.62-h)*(1-fade(d/4));
   }
-  h=hillHeight(x,z,h);
+  // The interpolated toe of Belweder otherwise fills the last cove
+  // by half a metre. Blend the ridge out before the new waterline.
+  const ridge=hillHeight(x,z,h);
+  h=arm ? ridge+(h-ridge)*arm*fade((x-419)/58)*fade((665-x)/111) : ridge;
   for(const [a,b,y] of benches) {
     // Round the field edge below the south-eastern spur, keeping the
     // whole 112 by 154 m working yard on the survey datum.

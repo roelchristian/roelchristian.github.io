@@ -19,9 +19,8 @@ const circuitSeats=[
   [-53,94,.23],upperSeat,southSeat,
   [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
   [119.3,666.4,2.32],grottoSeat,
-  // Cross the walk below the old mill inlet, then return above the bay.
-  // Measured from the landing fork, at 1,659 m and 1,981 m.
-  [311,475.1,1.112],[107.2,252.7,.701]
+  // Look across the carriage road towards the southern gravel spit.
+  [319.3,454.2,-.03],[107.2,252.7,.701]
 ].map((seat,i)=>{
   const [x,z,angle]=seat;
   return {x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0,hasBay:recessed.includes(seat)};

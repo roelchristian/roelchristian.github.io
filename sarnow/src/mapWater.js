@@ -64,6 +64,15 @@ function path(points,reach,closed) {
 // at riding scale. Use the full trace when inspecting a landing on foot.
 let bank,streams,river,tributaries;
 const sheets=[];
+// The arms have unequal lengths. Bound the cached sheets once in estate
+// coordinates, allowing for the ripples on the surveyed bank and its stroke.
+const lakeX=lake.map(p=>p[0]), lakeZ=lake.map(p=>p[1]);
+const xMin=Math.min(...lakeX)-6,xMax=Math.max(...lakeX)+6;
+const zMin=Math.min(...lakeZ)-6,zMax=Math.max(...lakeZ)+6;
+function lakeInFrame(x,z,scale,w,h) {
+  const dx=(h/2+2)/scale,dz=(w/2+2)/scale;
+  return x+dx>=xMin && x-dx<=xMax && z+dz>=zMin && z-dz<=zMax;
+}
 function sheet(detail) {
   const points=detail?(bank??=shoreline()):lake;
   const coast=detail===1?points.filter((_,i)=>i%3===0).map((_,i)=>{
@@ -74,7 +83,7 @@ function sheet(detail) {
       return sum/25;
     });
   }):points;
-  const rim=path(coast,detail===2?2:detail?5:13,true);
+  const rim=path(coast,detail===2?2:detail?4:6,true);
   const isle=path(island,detail===2?2:7,true);
   const surface=new Path2D(rim);
   surface.addPath(isle);
@@ -150,7 +159,7 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
   if(scale>.048)for(let i=0;i<burns.length;i++){
     if(i<3 || (scale>.13&&flowing(i)))visible.push(tributaries[i]);
   }
-  const nearLake=Math.abs(x)<385+h/(2*scale) && Math.abs(z-500)<220+w/(2*scale);
+  const nearLake=lakeInFrame(x,z,scale,w,h);
   ctx.save();
   ctx.scale(scale,scale);
   ctx.translate(z,-x);

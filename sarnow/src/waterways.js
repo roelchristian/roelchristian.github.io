@@ -31,15 +31,44 @@ export function streamLevel(z,x=-493) {
   return -.81-10.51*ramp((223-z)/290)-.33*ramp((30-z)/166);
 }
 const local=[
-  [[[-308,362],[-322,359],[-331.81818,354.54545],[-348,349],[-361,342],
+  // The mill draws from the side of the north arm. A gravel tongue
+  // separates the backwater from the headrace above the masonry arch.
+  [[[-308,366],[-317,362],[-324,358],[-331.81818,354.54545],[-339.15,351.34545],[-348,349],[-361,342],
     [-378.18182,326.36364],[-385,310],[-392,279],[-397,266],[-403.63636,258.18182],
     [-414,255],[-419,254.9],[-439.58,254.54545],[-440.35,254.54545],[-441.15,254.54545],
     [-441.90,254.54545],[-442.72727,254.54545],[-475,254.54545],[-484,247],...reach],7],
   [[[-95,638],[-100,672],[-108,704],[-112.72727,727.27273],[-123,756],[-131,786],[-137,845]],4],
-  [[[327,524],[350,527],[366,524],[394,527],[406.36364,535.45455],
+  // The upper brooks enter the shoulder of the new arm. Keep the
+  // diagonal under the bridge normal to the deck at the rock sill.
+  [[[340,522],[350,527],[361,529],[376,524],[390,525],[400,530],
+    [406.36364,535.45455],[410.82,538.13],
     [424,546],[455,547],[479,561],[520,585]],6]
 ].map(([line,w],i)=>sections(line,w,i));
 for(const p of local[0][0])p[2]=streamLevel(p[1],p[0]);
+// Fan out into the lake, pinching back to the working widths at the
+// gates. These sections also drive terrain, wading, currents and the map.
+for(const [id,span,flare] of [[0,19,5.8],[2,39,7.4]]) {
+  const [line,,widths,depths,shifts]=local[id];
+  for(let i=0;i<line.length;i++){
+    const d=Math.abs(line[i][0]-line[0][0]);
+    if(d>=span)break;
+    const f=ramp(1-d/span);
+    widths[i]+=flare*f;
+    depths[i]+=.64*f;
+    shifts[i]*=1-f;
+  }
+}
+// Surveyed sections through the stop boards and the split rock sill.
+// Pin the wetted edge to the cheeks rather than allowing a seeded bar
+// to divert water round either end. Leave the shallows beyond them.
+for(const [id,centre,throat,apron] of [[0,-331.81818,7,6.8],[2,406.36364,6,6.4]]){
+  const [line,,widths,depths,shifts]=local[id];
+  const j=line.findIndex(([x])=>x===centre);
+  widths[j]=throat;
+  widths[j+1]=apron;
+  shifts[j]=shifts[j+1]=0;
+  depths[j+1]=id===0?.79:.58;
+}
 widenBrook(local[1]);
 export const channels=[...local,...valleyChannels];
 const localCourse=channelIndex(local);

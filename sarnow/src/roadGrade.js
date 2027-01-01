@@ -230,7 +230,7 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
   // so the nearest segment cannot change the height under an axle.
   if(line===outRoads[2][0]){
     for(const p of stations){
-      const gap=Math.hypot(p.x-421,p.z-514.55);
+      const gap=p.s;
       if(gap>=12)continue;
       const weight=ease((12-gap)/8);
       const level=bed(cells.get(key(p.x,p.z)),p.x,p.z,p.h);

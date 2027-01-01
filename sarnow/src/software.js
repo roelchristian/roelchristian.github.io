@@ -1248,7 +1248,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           turf=rgb((turf&255)+tip*ambient[0],((turf>>8)&255)+tip*ambient[1],
             ((turf>>16)&255)+tip*.65*ambient[2]);
         }
-        if(!frost && inv>1/95 && wz>292 && wz<687 && wx> -335 && wx<365) {
+        if(!frost && inv>1/95 && wz>292 && wz<690 && wx> -450 && wx<554) {
           const level=waterEye+dy/inv;
           if(level<.92) {
             const f=smooth((.88-level)/.79),chip=shingle(wx,wz)*smooth((inv-.06)*12);
@@ -1414,7 +1414,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
       }
     }
-    if(mist>.001 && (!enclosed || throughWindow) && seen({l:-315,r:310,b:0,t:12,n:305,f:620})) {
+    if(mist>.001 && (!enclosed || throughWindow) && seen({l:-448,r:550,b:0,t:12,n:302,f:660})) {
       // A single shallow layer in the software walk. Clip each sightline
       // against the water and nearest solid object before tinting it.
       const lift=1+3*smooth(sky.solar[1]/.45);
@@ -1426,11 +1426,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(stop<=start+2) continue;
         for(let col=0,i=row*w;col<w;col++,i++) {
           const u=(col-(w-1)*.5)/focal,dx=sy*d+cy*u,dz=-cy*d+sy*u;
-          const closest=((455-z)*dz-x*dx)/(dx*dx+dz*dz+.00001);
+          const closest=((460-z)*dz+(51-x)*dx)/(dx*dx+dz*dz+.00001);
           const a=Math.max(start,closest-150),b=Math.min(stop,closest+150,1/depth[i]);
           if(b<=a) continue;
           const mid=.5*(a+b),wx=x+dx*mid,wz=z+dz*mid,wy=waterEye+dy*mid;
-          const edge=1-(wx/308)**2-((wz-455)/155)**2-((wy-lift)/9)**2;
+          const edge=1-((wx-51)/499)**2-((wz-460)/158)**2-((wy-lift)/9)**2;
           if(edge<=0) continue;
           const tx=wx-.077*travel[0],tz=wz-.077*travel[1];
           const folds=.85+.23*Math.sin(.093*tx+.043*tz)+.18*Math.cos(.14*tz-.04*tx);
