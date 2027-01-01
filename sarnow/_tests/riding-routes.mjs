@@ -4,7 +4,7 @@ import {solveJourney} from '../src/planner.js';
 import {canStand} from '../src/estate.js';
 import {nearRide} from '../src/ridingRoutes.js';
 import {eastDrive} from '../src/eastPark.js';
-for(const id of ['school-ride','north-ride','south-ride']){
+for(const id of ['school-ride','north-ride','south-ride','school-figures','paddock-round']){
   const plan=journeyFor(id),{start,trip}=plan;
   assert.equal(trip.mode,'horse');
   assert.equal(fromHere(plan,{x:0,z:0}).legs[1],trip.target);
@@ -18,7 +18,7 @@ for(const id of ['school-ride','north-ride','south-ride']){
       assert(nearRide(a,b)&&canStand(a,b,true),id+' at '+[a,b]);
     }
   }
-  if(id!=='school-ride')assert.deepEqual(preview.paths.at(-1).at(-1),[start.x,start.z]);
+  if(id!=='school-ride' && id!=='school-figures')assert.deepEqual(preview.paths.at(-1).at(-1),[start.x,start.z]);
   console.log(id,Math.round(preview.metres)+' m');
 }
 for(const [x,z] of eastDrive)assert(canStand(x,z,true),'Carriage drive at '+[x,z]);

@@ -78,7 +78,9 @@ function pleasureWalk(id,labels){
 const rides=[
   ['school-ride',['From the stables to the manège','Ze stajni na maneż','Vom Stall zum Reitplatz'],['Stable yard','Covered riding school','Open manège']],
   ['north-ride',['Morning ride to the north wood','Poranna przejażdżka do północnego lasu','Morgenritt zum Nordholz'],['Open manège','North paddock','North meadow','Main park gate','North wood','Open manège']],
-  ['south-ride',['Southern gallop','Galop na południowych łąkach','Galopp über die Südwiesen'],['Stable yard','Upper hay walk','South lawn','Stable yard']]
+  ['south-ride',['Southern gallop','Galop na południowych łąkach','Galopp über die Südwiesen'],['Stable yard','Upper hay walk','South lawn','Stable yard']],
+  ['school-figures',['Figure of eight in the manège','Ósemka na maneżu','Acht auf dem Reitplatz'],['Open manège','North paddock']],
+  ['paddock-round',['Exercise track around the paddocks','Wokół padoków','Runde um die Koppeln'],['North paddock','North paddock']]
 ];
 // Use short reaches, so resuming the return never picks an outward chord
 // on the shared approach. Keep the original place names for the travel bar.

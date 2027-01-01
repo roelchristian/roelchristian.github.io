@@ -1,3 +1,4 @@
+import {schoolClock} from './ridingFittings.js';
 import {stagZ} from './terracePlan.js';
 import {parkSheltered} from './parkAmenities.js';
 import {nearNahujChurch} from './nahujParish.js';
@@ -706,6 +707,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   await nextFrame();
   checkContext(gl,'texture upload');
   const getPalace=preparePalace(gl,upload,commands,!lightweight);
+  const drawClock=schoolClock(mesh=>{upload(mesh);return mesh;});
   const staff=household(mesh=>{upload(mesh);return mesh;});
   const birds=createBirds();
   let flock;
@@ -1290,10 +1292,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(!reflect && !parish) drawForest(x,z,p=>visible(p,105),{eye:position,forward,right,up,fx:camera.scope?lens:fx,fy:camera.scope?lens:fy});
       if(showBotany && !reflect) drawBotany(x,z,landscape,yaw,pitch,fx,vegetation.limit,camera.max && !lightweight && !classic);
       if(!reflect && outdoors) {
-        staff.draw(seconds,still,(mesh,model)=>{
+        const drawMoving=(mesh,model)=>{
           gl.uniformMatrix4fv(land.u.model,false,model);
           draw(mesh);
-        });
+        };
+        staff.draw(seconds,still,drawMoving);
+        drawClock(camera,minutes,terrain,drawMoving);
         gl.uniformMatrix4fv(land.u.model,false,resetModel);
       }
       // Test the skiffs at their current positions. The moving hulls receive

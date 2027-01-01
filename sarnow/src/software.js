@@ -1,3 +1,4 @@
+import {schoolClock} from './ridingFittings.js';
 import {stagScale} from './terracePlan.js';
 import {districtLoad} from './districtLoad.js';
 import {approachPoint} from './mobileTravel.js';
@@ -267,6 +268,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,entryLeaves,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
+  const drawClock=schoolClock(prepare);
   const staff=household(mesh=>({...prepare(mesh),staff:true}));
   const birds=createBirds(undefined,true);
   let movingStud=false,lastStud=0;
@@ -911,7 +913,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(boat.home) draw(parts.ropes);
       }
     }
-    if(!enclosed || throughWindow) staff.draw(seconds,still,(mesh,matrix)=>draw(mesh,matrix,false,!!enclosed));
+    if(!enclosed || throughWindow){
+      const drawMoving=(mesh,matrix)=>draw(mesh,matrix,false,!!enclosed);
+      staff.draw(seconds,still,drawMoving);
+      drawClock(camera,minutes,terrain,drawMoving);
+    }
     const trail=trackSkiff(camera.boat,seconds,still);
     if(birds.count || trail.active) {
       function feather(a,b,c,d,e,f,g,i,j,tint) {

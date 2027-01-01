@@ -30,3 +30,20 @@ for(const p of studPlans){
   }
   console.log(p.id,mesh.data.count/3);
 }
+
+import {schoolClock} from '../src/ridingFittings.js';
+import {fieldFurniture,ridingGroundsBlocked} from '../src/ridingGroundsPlan.js';
+for(const [,x,z] of fieldFurniture)assert(ridingGroundsBlocked(x,z,true));
+let built=0;
+const clock=schoolClock(mesh=>{built++;return mesh;});
+clock({x:0,z:0},0,()=>0,()=>assert.fail());
+assert.equal(built,0);
+for(const [minutes,h,m] of [[0,0,0],[195,97.5,90],[405,202.5,270],[720,0,0],[1439.5,359.75,357],[195,97.5,90]]){
+  const angles=[];
+  clock({x:141,z:-350},minutes,()=>22.96,(_,model)=>{
+    angles.push((Math.atan2(model[4],model[5])*180/Math.PI+360)%360);
+  });
+  assert.equal(angles.length,2);
+  assert(Math.abs(angles[0]-h)<.0001 && Math.abs(angles[1]-m)<.0001);
+}
+assert.equal(built,2);

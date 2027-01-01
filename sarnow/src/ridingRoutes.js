@@ -45,7 +45,19 @@ const south=join(southernGate,
   [[298,-150],[301,-141],[318,-131],[340,-106],[351,-78],[358,-24]],pastureWalk,
   [[302,270],[287,208],[285,156]],section(southDrive,[275,141],southDrive[0]),
   [...southernGate].reverse());
-export const ridingPaths=[school,north,south];
+// Two tangent circles with opposite flexion and a straight entry and exit.
+const figures=[[120,-355],[93,-355]];
+for(const side of [-1,1])for(let i=1;i<=32;i++){
+  const a=i*Math.PI/16;
+  figures.push([93-12*Math.sin(a),-355+side*12*(1-Math.cos(a))]);
+}
+figures.push([60,-355]);
+// The outer grass exercise track leaves both turnout gates clear.
+export const paddockRound=join([[60,-355],[63,-358],[64,-365],[64,-398],[62,-406],
+  [58,-410],[51,-413],[11,-413],[4,-411],[-1,-406],[-3,-399],[-3,-287],
+  [-1,-279],[4,-274],[11,-272],[51,-272],[58,-274],[62,-278],[64,-286],
+  [64,-345],[63,-351],[60,-355]]);
+export const ridingPaths=[school,north,south,join(figures),paddockRound];
 
 // Only test short segments in the relevant 32 m cell when planting trees.
 const cells=new Map();

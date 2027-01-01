@@ -1,7 +1,7 @@
 import {workerRoads,workerViews} from './villageWorkersPlan.js';
 import {fieldGardens,fieldRoads} from './villageFieldsPlan.js';
 import {schoolFittings} from './ridingHallPlan.js';
-import {ridingRails,arena,northPaddock,coveredRide} from './ridingGroundsPlan.js';
+import {fieldFurniture,schoolTroughs,ridingRails,arena,northPaddock,coveredRide} from './ridingGroundsPlan.js';
 import {rideSections} from './ridingRoutes.js';
 import {mapSurface,previewLine,routeFrame} from './mapSurface.js';
 import {routeControls} from './routeControls.js';
@@ -2117,6 +2117,8 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       rect(147,-339,5.5,7.5,wood);
       rect(150,-347,2.5,8,stone);
       for(const [x,z,w,d] of schoolFittings)rect(x-w/2,z-d/2,w,d,wood);
+      for(const [kind,x,z,w,d] of fieldFurniture)rect(x-w/2,z-d/2,w,d,kind==="block"?stone:wood);
+      for(const [x,z] of schoolTroughs)rect(x-.56,z-1.58,1.12,3.16,lakeInk);
       if(close)for(let j=1;j<12;j++)line([[150,-347+j*2/3],[152.5,-347+j*2/3]],ink,.5);
       for(const z of [-377,-331])line([[139,z],[143,z]],gravel,Math.max(2,scale));
       line([[129,-357],[129,-353]],gravel,Math.max(2,scale));
@@ -2125,7 +2127,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   // Dotted bridleways are separate from the solid selected itinerary.
   if(estate && !elevation && here(-210,150,960)){
     ctx.save();ctx.setLineDash([3,5]);ctx.globalAlpha=.78;
-    const coloursByRide=[ink,lakeInk,dark?'#e8ac83':'#984827'];
+    const coloursByRide=[ink,lakeInk,dark?'#e8ac83':'#984827',ink,hedge];
     for(const {points,x,z,r,index} of rideSections)if(here(x,z,r))
       line(points,coloursByRide[index],full?1.55:1.1);
     ctx.restore();

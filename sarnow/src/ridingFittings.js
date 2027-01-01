@@ -1,4 +1,4 @@
-import {box,ring,quad,tri,surface,TAU} from './mesh.js';
+import {localMesh,box,ring,quad,tri,surface,TAU} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {sand,rise} from './ridingHallPlan.js';
 const oak=0x75472b, dark=0x422a21, gilt=0xc39a51, wine=0x852e2b, flax=0xe6d6af,
@@ -66,7 +66,7 @@ export function furnishSchool(Y){
     }
     for(let j=0;j<24;j++)B(151.31,.16*(j+1)-.02,-347+j/3,2.6,.021,.033,gilt);
   });
-  // A dial on the east gable. The hands mark a quarter past ten.
+  // A dial on the east gable. The hands are drawn separately.
   const dial=(r,a,d)=>[141+r*Math.sin(a),Y+9.72+r*Math.cos(a),-376.84+d];
   for(let i=0;i<32;i++){
     const a=i*TAU/32,b=(i+1)*TAU/32;
@@ -79,7 +79,6 @@ export function furnishSchool(Y){
     quad(edge(r,1),edge(R,1),edge(R,-1),edge(r,-1),c);
   }
   for(let i=0;i<12;i++)hand(i*TAU/12,.85,1.03,.034,black);
-  hand(10.25*TAU/12,-.13,.62,.055,black);hand(TAU/4,-.13,.83,.031,black);
   // Painted poles stored lengthwise, clear of the riding line.
   for(const s of sides){
     B(129.97,0,-372.1+s*2,.19,1.98,.22,dark);
@@ -120,4 +119,35 @@ export function furnishSchool(Y){
       for(let j=0;j<7;j++)B(151.72,.57+j*.2,z,.033,.05,.05,black);
     });
   }
+}
+
+// Looking towards decreasing z, twelve is +y and three is +x.
+// Keep a single pair of local meshes per renderer, even across time edits.
+export function schoolClock(prepare){
+  const model=new Float32Array(16);
+  model[10]=model[15]=1;
+  model[12]=141;
+  function pointer(w,length){
+    return prepare(localMesh(()=>{
+      quad([-w,-.14,0],[w,-.14,0],[w,length-.09,0],[-w,length-.09,0],black);
+      tri([-w*1.6,length-.09,0],[w*1.6,length-.09,0],[0,length,0],black);
+    }));
+  }
+  let hour,minute;
+  return (camera,minutes,terrain,draw)=>{
+    if(camera.z< -376.84 || (camera.x-141)**2+(camera.z+376.84)**2>90**2)return;
+    hour??=pointer(.054,.64);
+    minute??=pointer(.032,.84);
+    model[13]=terrain(141,-354)+9.72;
+    function rotate(mesh,period,z){
+      const angle=TAU*(minutes%period)/period;
+      model[0]=model[5]=Math.cos(angle);
+      model[4]=Math.sin(angle);
+      model[1]=-model[4];
+      model[14]=z;
+      draw(mesh,model);
+    }
+    rotate(hour,720,-376.78);
+    rotate(minute,60,-376.76);
+  };
 }
