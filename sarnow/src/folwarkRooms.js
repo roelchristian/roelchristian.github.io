@@ -119,7 +119,7 @@ export function buildFolwark(p,y) {
         round(1.66,1.32+rnd()*.07,z,.142,.33,.039,vary(0x7b713b,.55),7);
       }
       for(const t of signs) {
-        const x=t*6.22,z=t>0?3.56:-1.31;
+        const x=t*5.45,z=t>0?3.48:-1.31;
         block(x,.004,z,3.49,.013,1.12,stripe,0);
         for(let j=-8;j<=8;j++)
           block(x+j*.19,.017,z,Math.abs(j)>6?.061:.018,.003,1.11,vary(cream),0);
@@ -178,6 +178,82 @@ export function buildFolwark(p,y) {
           wear()*2.4,i%3?0x835e39:0xd4ae73);
     }
     switch(type) {
+      case 'milk':
+      case 'cheese': {
+        // Milk stands in shallow setting pans on the coolest stone slab.
+        // On the other side of the partition the curds drain on slats.
+        const pans=type==='milk';
+        for(const j of [-1,0,1]) block(u+j*(a/2-.27),0,v,.28,.76,c-.19,brick,37);
+        block(u,.76,v,a,.12,c,pans?stone:deal,pans?16:61);
+        if(!pans)for(let j=0;j<35;j++)block(u+a*((j+.5)/35-.5),.88,v,.14,.04,c,oak);
+        for(let j=0;j<8;j++) {
+          const x=u+a*((j+.5)/8-.5),z=v+(j%2?.12:-.13);
+          if(pans){
+            round(x,.88,z,.29,.16,.42,clay,12);
+            round(x,1.041,z,.388,.006,.388,cream,12);
+            round(x,.9,z,.315,.027,.341,0xd4aa74,12);
+          } else {
+            round(x,.92,z,.297,.19,.302,vary(0xe7c277),12);
+            round(x,1.11,z,.302,.03,.281,0xf2d999,12);
+          }
+        }
+        break;
+      }
+      case 'churn':
+        round(u,0,v,.35,.94,.236,deal,12,61);
+        for(const b of [.11,.67,.88])round(u,b,v,.36-.12*b,.045,.356-.12*b,iron,12);
+        round(u,.94,v,.265,.047,.269,oak,12,61);
+        round(u,.987,v,.031,.79,.032,beam);
+        block(u,1.74,v,.38,.061,.067,deal);
+        break;
+      case 'mangle':
+        bench(u,v,a,c);
+        for(const t of signs){
+          block(u+t*.89,.82,v,.12,.81,.18,iron,0);
+          round(u+t*.89,1.63,v,.05,.18,.05,steel);
+          block(u+t*.89,1.81,v,.28,.044,.047,beam);
+        }
+        // Pair of horizontal rollers and the leading edge of a sheet.
+        for(const b of [1.01,1.345]) for(let j=0;j<12;j++){
+          const pt=(i,t)=>point(u+t*.845,b+.165*Math.sin(i*TAU/12),v+.165*Math.cos(i*TAU/12));
+          quad(pt(j,1),pt(j+1,1),pt(j+1,-1),pt(j,-1),deal);
+        }
+        quad(point(u-.61,1.175,v),point(u+.61,1.175,v),point(u+.61,.83,v+.72),point(u-.61,.83,v+.72),cream);
+        block(u,.36,v+.72,1.22,.47,.02,cream,0);
+        for(const t of signs) block(u+t*.51,.36,v+.733,.026,.47,.01,stripe,0);
+        block(u+1.059,1.342,v,.32,.057,.058,steel,0);
+        block(u+1.177,1.343,v,.063,.33,.056,iron,0);
+        block(u+1.177,1.66,v,.067,.062,.29,oak);
+        break;
+      case 'manger':
+        block(u,.004,v,a,.09,c,0xb38d50,117);
+        for(const t of signs)block(u,.09,v+s*(.98+.29*t),a,.46,.062,deal);
+        block(u,.09,v+.98*s,a,.37,.51,0xb79c58,117);
+        for(let i=-4;i<=4;i++){
+          const x=u+(a-.14)*i/8;
+          block(x,.09,v+s*.55,.11,1.63,.11,beam);
+          block(x,.58,v,.069,.089,2.7,oak);
+          tie(x,1.22,v+s*.55,x,.58,v-s*1.31,.048,deal);
+        }
+        block(u,1.54,v+s*.55,a,.13,.13,deal);
+        break;
+      case 'tack':
+        // Draft collars on wooden pegs with paired hanging traces.
+        for(const t of signs)block(u+t*(a/2-.13),0,v,.125,2.41,.12,beam);
+        block(u,2.18,v,a,.17,.14,deal);
+        for(let j=0;j<6;j++){
+          const x=u+(j-2.5)*1.21;
+          block(x,2.18,v-.136,.086,.094,.34,oak);
+          for(let i=0;i<14;i++){
+            const arc=(q,r)=>point(x+.34*r*Math.cos(q*TAU/14),1.68+.55*r*Math.sin(q*TAU/14),v-.17);
+            quad(arc(i,1),arc(i+1,1),arc(i+1,.72),arc(i,.72),j%2?0x503224:0x33251f);
+          }
+          for(const t of signs){
+            block(x+t*.264,.38,v-.203,.052,1.23,.067,beam);
+            block(x+t*.264,.54,v-.209,.089,.09,.076,0xb28a4b,0);
+          }
+        }
+        break;
       case 'post':
         if(kind==='glass') block(u,0,v,.1,2.57,.1,cream);
         else {

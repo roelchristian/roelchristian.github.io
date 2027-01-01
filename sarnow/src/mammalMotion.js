@@ -6,6 +6,8 @@ const {sin,cos,atan2,hypot,min,max,abs}=Math;
 // Flight distance, walk and run (m/s), stride at either gait (m), pause (s).
 // Hares sit tight until quite close. Yard animals merely give way.
 const habits={
+  squirrel:[4,.73,4.1,.26,.72,4],
+  rabbit:[7,.63,5.7,.38,1.24,8],
   roe: [16,.75,9.2,.81,3.15,7],
   boar:[10,.68,4.8,.95,2.1,5],
   hare:[6,.82,6,.45,1.5,9],
@@ -28,7 +30,7 @@ function wander(a) {
   // After a fright, work back towards cover in short stages.
   a.heading=hypot(x,z)>.56*home.radius ?
     atan2(x,z)+.95*(random()-.5) : a.yaw+3.8*(random()-.5);
-  a.walk=1.3+random()*(a.kind==='hare'?1.6:5.5);
+  a.walk=1.3+random()*(['hare','rabbit','squirrel'].includes(a.kind)?1.6:5.5);
 }
 
 function move(a,dt,stride,limit) {

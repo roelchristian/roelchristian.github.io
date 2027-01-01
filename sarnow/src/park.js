@@ -116,7 +116,10 @@ import {buildParkSeats,buildCircuitSeats} from './parkSeats.js';
 import {buildParkSpecimens} from './parkSpecimens.js';
 import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerTurf} from './lowerPark.js';
-import {buildPaddock} from './stableGrove.js';
+import {buildRidingHall} from './ridingHall.js';
+import {buildRidingGrounds} from './ridingGrounds.js';
+import {nearRide} from './ridingRoutes.js';
+
 import {buildAvenue,stableGrove} from './avenue.js';
 import {toHill,roads,lodges,villageLots,kitchenPears} from './grounds.js';
 
@@ -232,7 +235,9 @@ function* meadow() {
         return true;
       }
       if(Math.abs(Math.abs(u)-148)<13+r&&v>230-r&&v<259+r)return true;
-      if(u> -485-r && u< -419+r && v>225-r && v<261+r) return 3;
+      if(u> -462-r && u< -419+r && v>225-r && v<261+r) return 3;
+      if((Math.abs(u+452)<4+r && v>135-r && v<229+r) ||
+          (u> -526-r && u< -450+r && v>123-r && v<140+r))return 9;
       if(burnAt(u,v)?.edge<r+3.5)return 11;
       if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
       if(u< -480 && u> -640 && v< -20 && v> -175 && driveSection(u,v,r+8))return 12;
@@ -434,6 +439,8 @@ function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
   if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
+  if((x>0 && x<161 && z< -274 && z> -412 &&
+      (x<61 || (z< -312 && z> -394))) || nearRide(x,z,2.6))return;
   const clearance=Math.max(.5,h*.57);
   if(x>77-clearance && x<120+clearance && z< -17+clearance && z> -66-clearance)return;
   if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;
@@ -459,12 +466,9 @@ function tree(x,z,h,detail=false,colour,kind) {
   const close=detail && ((x> -90 && x<110 && z> -81 && z<90) || (Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<12));
   if(detail) {
     const fork=y+Math.max(2.02,h*.307-.72),r=h*.32;
-    if((z===105 || z===165 || z===269 || z===304) && Math.abs(x)<21)
-      perch('lake'+z,x,x,fork,z,h,r,-Math.sign(x),0);
+    if((z===269 || z===304 || (z===297 && x<0)) && Math.abs(x)<21)
+      perch('lake'+(z===297?304:z),x,x,fork,z,h,r,-Math.sign(x),0);
     if(x===-485) perch('gate',z+37.4,x,fork,z,h,r,0,-Math.sign(z+37.4));
-    // The two trees flanking the new chapel approach face one another across the grass.
-    if((x===94 && z===155) || (x===98 && z===139))
-      perch('chapel',z-147,x,fork,z,h,r,0,-Math.sign(z-147));
     if(x===-814.7 || (x===-815 && z===-60))
       perch('churchyard',z+70,x,fork,z,h,r,0,-Math.sign(z+70));
   }
@@ -534,7 +538,7 @@ function woodland() {
        edgeLots.some(([a,b,w,d])=>Math.abs(x-a)<13 && Math.abs(z-b)<13 && Math.hypot(x-a,z-b)<Math.hypot(w,d)/2+3) ||
        occupied.has(key(x,z)) || bank(x,z)<4 || shore(x,z)<5 ||
        lodges.some(([a,b,w,d])=>Math.abs(x-a)<w/2+4&&Math.abs(z-b)<d/2+4) ||
-       (x< -420 && z>126 && z<293) || Math.hypot(x+27,z-255)<10 ||
+       (x< -420 && z>32 && z<293) || Math.hypot(x+27,z-255)<10 ||
        Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
        (x>145 && x<164 && Math.abs(z-110)<6)) return;
     if(x>260 && x<1470 && z<380 && z> -850) [x,z,h]=hillTree(x,z,h);
@@ -726,11 +730,22 @@ export function* parkSteps() {
 
   buildGardenFittings(renderedGround);
   yield 53;
-  woodland(); yield 54;
+  woodland();
+  // Two small limes by the chapel walk. The former trees at z=147
+  // have given way to the gardens. Keep this planting off the park RNG.
+  for(const side of [-1,1]) {
+    const x=98+side*6,z=55,y=terrain(x,z);
+    trees.push([x,z,.56]);
+    estateTree(x,y,z,8.4,.19,'lime',true,0x758c4d);
+    perch('chapel',side,x,y+2.25,z,8.4,2.6,-side,0);
+  }
+  yield 54;
   buildFollies();
   buildBridges(); buildFootbridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   yield 55;
-  buildPaddock();
+
+  buildRidingGrounds();
+  buildRidingHall();
   buildStableDetails(tree,terrain,frame);
   // Isolate the changed planting from subsequent village scenery.
   const savedPlanting=rng;

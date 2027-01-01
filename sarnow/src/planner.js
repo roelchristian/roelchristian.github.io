@@ -193,7 +193,7 @@ export function previewOuting(start,trip,done){
       const part=result.parts[i];
       count+=part.points.length;
       if(count>16384)break;
-      const item=offer(from,legs[i],part,rev,false);
+      const item=offer(from,legs[i],part,rev,mode==='horse');
       if(item)outingPlans.set(legs[i],item);
       from=legs[i];
     }

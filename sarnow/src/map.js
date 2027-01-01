@@ -1,3 +1,5 @@
+import {ridingRails,arena,northPaddock,coveredRide} from './ridingGroundsPlan.js';
+import {rideSections} from './ridingRoutes.js';
 import {mapSurface,previewLine,routeFrame} from './mapSurface.js';
 import {routeControls} from './routeControls.js';
 import {outerVisits,parkVisits,ponyTurf} from './parkWalks.js';
@@ -63,7 +65,7 @@ import {brookGaps} from './parkPlanting.js';
 import {inside} from './groundcover.js';
 import {allParkSeats as parkSeats,benchBays} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
-import {northTerraceHalt,southTerraceHalt,lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,stableHalt} from './parkroads.js';
+import {northTerraceHalt,southTerraceHalt,lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,millCourt,timberApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,stableHalt} from './parkroads.js';
 import {parkSurface,parkVehicle} from './parkSurface.js';
 import {retreatSites} from './hillRetreats.js';
 import {ascentSites,hillViews,hillRoads,summitTurn,flights as hillFlights} from './hillWalk.js';
@@ -103,7 +105,7 @@ import {drawWater,drawBridges,pondsInFrame} from './mapWater.js';
 import {pondRevision} from './pondClimate.js';
 import {pondWater} from './ponds.js';
 import {millBuildings} from './mill.js';
-import {paddock,paddockView} from './paddockPlan.js';
+import {paddockView} from './paddockPlan.js';
 import {yardDoors} from './yardPlan.js';
 import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
@@ -169,14 +171,15 @@ const districtPins=[0,...railIds.slice(1),...northStationViews.map(v=>views.inde
   views.indexOf(townViews[0]),views.indexOf(stationViews[0]),views.indexOf(lowerViews[1])];
 const rx=railwayLines.flat().map(p=>p.x),rz=railwayLines.flat().map(p=>p.z);
 const topRail=Math.min(...rx)-3300,bottomRail=Math.max(...rx)+3300,leftRail=Math.max(...rz)+3800,rightRail=Math.min(...rz)-3800;
+const courtPins=['stable-avenue','riding-school','open-manege','north-paddock','home-farm-court','laundry-yard','hryniuk'].map(gardenPin);
 const arrivalPins=['lime-avenue','dniester','stryj','carriage-porch'].map(gardenPin);
 export const areas={
   rail:{x:(topRail+bottomRail)/2,z:(leftRail+rightRail)/2,width:leftRail-rightRail,height:bottomRail-topRail,ids:railIds},
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
-  xxix:{x:-8,z:-350,width:950,height:820,ids:[11,gardenPin('household-court'),gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
+  xxix:{x:-8,z:-350,width:950,height:820,ids:[11,...courtPins,gardenPin('household-court'),gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:0,z:-40,width:810,height:790,ids:[11,gardenPin('household-court'),views.indexOf(stagView),...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-95,z:410,width:2140,height:1540,ids:[...['north-meadow','north-wood','mill-lane'].map(gardenPin),...outerVisits.map(v=>views.indexOf(v)),29,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  palace:{x:0,z:-40,width:810,height:790,ids:[11,...courtPins,gardenPin('household-court'),views.indexOf(stagView),...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  park:{x:-95,z:410,width:2140,height:1540,ids:[...['north-meadow','north-wood','mill-lane'].map(gardenPin),...outerVisits.map(v=>views.indexOf(v)),29,...courtPins,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -184,7 +187,7 @@ const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // the buildings, while the blue arrow stays at the observer's feet.
 const parkWoods=groveGroups.concat(woodLots.map(l=>({angle:0,...l})));
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
-const sites={'Stag fountain':[0,stagZ],'North fountain garden':[-197,49.5],'South fountain garden':[197,49.5],'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
+const sites={'Covered riding school':[141,-354],'Open manège':[93,-355],'North paddock':[30,-355],'Stag fountain':[0,stagZ],'North fountain garden':[-197,49.5],'South fountain garden':[197,49.5],'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
   [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[95,29],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[120,23],'Rose garden':[roseCentre,roseCross],Granary:ranges.find(r=>r[4]==='granary').slice(0,2)};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -325,6 +328,7 @@ export function areaTitle({x,z},span,index) {
     return x> -99 && z> -566?'Estate administration':'Home farm';
   }
   if(Math.abs(x)>1100 || x>530 || z>850 || z< -520) return 'Upper valley';
+  if(x> -527 && x< -425 && z>34 && z<224)return 'Lower mill';
   if(x< -510 && z<130) return 'Village';
   if(span>900 && z<285) return 'Sarnów park';
   if(x< -365 && z>95 && z<330) return 'Lower mill';
@@ -337,11 +341,18 @@ export function areaTitle({x,z},span,index) {
     const [a,b]=sites['Lake house'];
     if(Math.hypot(x-a,z-b)<33) return 'Lake house';
   }
+  if(span<=480 && z< -275 && z> -410){
+    if(x>=126 && x<=156 && z< -313 && z> -381)return 'Covered riding school';
+    if(x>=72 && x<=123 && z< -319 && z> -391)return 'Open manège';
+    if(x>=2 && x<=62)return 'North paddock';
+  }
   if(z>285 || (z>216 && Math.abs(x)<90)) return 'Great Lake';
-  if(span<=360 && x>=210 && x<=270 && z>=-396 && z<=-344) return 'Paddock';
-  if(span<=360 && x>=141 && x<=204 && z>=-224 && z<=-170) return 'Family orchard';
-  if(span<=540 && x>=209 && x<=290 && z>=-342 && z<=-235) return 'Stable yard';
-  if(span<=360 && x>=210 && x<=254 && z>=-204 && z<=-145) return 'Household court';
+  if(span<=360 && x>=236 && x<=301 && z>=-246 && z<=-190) return 'Family orchard';
+  if(span<=360 && x>=70 && x<=162 && z>=-394 && z<=-320) return 'Covered riding school';
+  if(span<=540 && x>=95 && x<=194 && z>=-315 && z<=-198) return 'Stable yard';
+  if(span<=360 && x>=201 && x<=233 && z>=-296 && z<=-200) return 'Wash-house';
+  if(span<=540 && x>=168 && x<=278 && z>=-416 && z<=-316) return 'Home farm court';
+  if(span<=360 && x>=71 && x<=126 && z>=-155 && z<=-64) return 'Household court';
   if(span<=360 && x>112 && x<207 && z<0 && z>-155)return 'South lawn';
   if(z< -231 && z> -462 && x> -270 && x<300) return 'Eastern park';
   if(span<=360) {
@@ -556,7 +567,7 @@ function makeRoadPaths() {
   assign(parkRoads,secondary);
   assign(hillRoads,i=>i===0?street:secondary);
   for(const p of [outerCart,farmBend,farmExit]) classes.set(p,country);
-  for(const p of [millRoad,timberApproach,seeBranch,stableApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,...pleasureRoads])
+  for(const p of [millRoad,millCourt,timberApproach,seeBranch,stableApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,...pleasureRoads])
     classes.set(p,street);
   for(const p of [walk,gardenLink,southernPromenade,woodlandWalk,...throughWalks]) classes.set(p,secondary);
   for(const p of passingBays) classes.set(p,drive);
@@ -2063,14 +2074,43 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
     line([[x-1.22,west],[x+1.22,west]],colours().route,Math.max(2,.68*scale));
   }
-  if(walking && Math.abs(centre.x-175)<h/(2*scale)+30 && Math.abs(centre.z+197)<w/(2*scale)+30)
+  if(walking && Math.abs(centre.x-271)<h/(2*scale)+30 && Math.abs(centre.z+218)<w/(2*scale)+30)
     for(const [x,z,kind] of fruitRows) ellipse(x,z,kind==='pear'?1.25:1.8,1.55,hedge,ink,.4);
-  if(yardsVisible) line(paddock,hedge,Math.max(.85,.25*scale));
+  if(yardsVisible) {
+    if(here(105,-77,19))rect(103.43,-93,3.4,31.5,stone);
+    if(here(60,-255,49)) for(let x=11;x<=92;x+=9)for(const z of [-247,-263])
+      if(x!==56 || z!==-247)ellipse(x,z,3.4,3.4,hedge,ink,.4);
+  }
+  if(street && here(90,-350,107)){
+    for(const [bounds,fill] of [[arena,gravel],[northPaddock,lawn],[coveredRide,stone]]){
+      const [a,b,c,d]=bounds;
+      rect(a,b,c-a,d-b,fill,fill);
+    }
+    if(houses)for(const [a,b,c,d] of ridingRails)line([[a,b],[c,d]],fence,1);
+    rect(129,-377,24,46,house);
+    if(walking){
+      rect(129.6,-376.4,22.8,44.8,gravel,gravel);
+      rect(147,-339,5.5,7.5,wood);
+      rect(150,-347,2.5,8,stone);
+      if(close)for(let j=1;j<12;j++)line([[150,-347+j*2/3],[152.5,-347+j*2/3]],ink,.5);
+      for(const z of [-377,-331])line([[139,z],[143,z]],gravel,Math.max(2,scale));
+      line([[129,-357],[129,-353]],gravel,Math.max(2,scale));
+    }
+  }
+  // Dotted bridleways are separate from the solid selected itinerary.
+  if(estate && !elevation && here(-210,150,960)){
+    ctx.save();ctx.setLineDash([3,5]);ctx.globalAlpha=.78;
+    const coloursByRide=[ink,lakeInk,dark?'#e8ac83':'#984827'];
+    for(const {points,x,z,r,index} of rideSections)if(here(x,z,r))
+      line(points,coloursByRide[index],full?1.55:1.1);
+    ctx.restore();
+  }
   if(close) for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
+  if(close && here(-466,106,30))rect(-486,90,38,31,gravel);
   if(street) for(const lots of [millBuildings,farmBuildings,lodges])for(const [x,z,a,b] of lots) {
     if(!here(x,z,a+b) || (!houses && Math.max(a,b)<=16))continue;
     // At walking scale distinguish loading platforms and equipment from roofs.
-    const fitting=lots===farmBuildings && z< -450 && Math.max(a,b)<8;
+    const fitting=lots===farmBuildings && (Math.max(a,b)<8 || Math.min(a,b)<.3);
     if(!fitting || walking)rect(x-a/2,z-b/2,a,b,fitting?stone:house);
   }
   if(walking && here(-452.5,-35.5,55))for(const {x,z,sign,fit} of porters){
@@ -2265,7 +2305,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
     const [x,z,a,b]=trialBed;
     if(here(x,z,a+b))rect(x-a/2,z-b/2,a,b,gravel,hedge);
-    for(const [u,v] of [glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,householdLane.at(-1),stableHalt,lakeHalt,northTerraceHalt,southTerraceHalt]) if(here(u,v,3))
+    for(const [u,v] of [glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,householdLane.at(-1),[215,-365],stableHalt,lakeHalt,northTerraceHalt,southTerraceHalt]) if(here(u,v,3))
       ellipse(u,v,1.6,1.6,paper,ink,1.1);
     if(here(croquet[0],croquet[1],20)){
       const [u,v,w,d]=croquet;
@@ -2320,7 +2360,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     if(building?.garden && yardKinds.includes(name)) continue;
     rect(x-a/2,z-b/2,a,b,['shed','coach','stable','carriage'].includes(name)?wall:roof);
   }
-  if(close && here(246,-264,140))for(const {x,z,dx,dz,width} of yardDoors) {
+  if(close && here(175,-293,128))for(const {x,z,dx,dz,width} of yardDoors) {
     if(z< -450 || !here(x,z,width))continue;
     const u=dz*width/2,v=dx*width/2;
     line([[x-u,z-v],[x+u,z+v]],gravel,Math.max(1.6,scale*.4));
@@ -2349,7 +2389,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       }
     }
   }
-  if(street && (here(103,-45,48)||here(231,-158,24))) {
+  if(street && (here(103,-45,48)||here(101,-111,50))) {
     for(const [x,z] of kitchenPears) ellipse(x,z,1.12,1.12,hedge,stone,.5);
     if(close) for(const {x,z,dx,dz,width} of householdDoors){
       const u=dz*width/2,v=dx*width/2;

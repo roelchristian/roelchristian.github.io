@@ -16,10 +16,10 @@ for(const {id,x,z,w,d} of studPlans) {
     x===a && z===b && w===u && d===v),id+' exterior matches room plan');
 }
 for(const [x,z] of stableLots) assert(!canStand(x,z),'Yard fitting '+[x,z]);
-for(let z=-253;z>=-264;z-=.25) for(let x=246;x<=250;x+=.5)
+for(let z=-253;z>=-257;z-=.5) for(let x=99;x<=128;x+=.25)
   assert(canStand(x,z,true),'Clear mounted passage through open gates '+[x,z]);
 
-assert.equal(yardPlans.size,23);
+assert.equal(yardPlans.size,33);
 let largest=0;
 for(const p of yardPlans.values()) {
   const doors=yardDoors.filter(d=>d.service===p.id);

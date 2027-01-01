@@ -354,7 +354,7 @@ function updateDoor(refresh=false, arrival=null) {
   const railway=z<-12650 && (!!camera.railRise||stationBlocked(x,z,true));
   const promenade=!!camera.courtRise || esplanadeFloor(x,z)!==undefined || loggiaHeight(x,z)!==undefined ||
     (Math.abs(x)<6.45 && z>=westTop && z<westFoot);
-  const footOnly=promenade||nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||seeDeck(x,z)!==null||seeArcadeRoof(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const footOnly=(x>=147 && x<=153 && z>=-347 && z<=-331 && (x>=150 || z>=-339))||promenade||nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||seeDeck(x,z)!==null||seeArcadeRoof(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -826,9 +826,9 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations['seehaus-oval']='Lake house';
   if(Object.hasOwn(seeViews,entry)) destinations[entry]='Lake house';
   const serviceViews={
-    'annexe-yard':[231,-176,Math.PI,.31],
+    'annexe-yard':[100,-113,Math.PI,.08],
     'estate-office':[-45,-540,Math.PI,.045],
-    'cart-shed':[221.5,-302.8,-Math.PI/2,.08]
+    'cart-shed':[152,-280,0,.08]
   };
   if(Object.hasOwn(serviceViews,entry)) destinations[entry]=entry==='estate-office'?'Estate administration':entry==='annexe-yard'?'Servants’ annexe':'Stable yard';
   destinations['rose-walk']='Terrace';
@@ -864,7 +864,7 @@ async function openTour(recovery,webgl,progress,recover) {
       updateDoor();
     }
   } else if(yard && entry!=='granary') {
-    go(views.findIndex(v=>v.label===(yard.kind?'Home farm':'Stable yard')));
+    go(views.findIndex(v=>v.label===(yard.kind?(yard.x<0?'Home farm':yard.id==='laundry'?'Wash-house':'Home farm court'):'Stable yard')));
     passDoor(serviceDoors.find(site=>site.service===yard.id));
     if(yardViews.has(yard.id)) {
       const [a,b,yaw,pitch]=yardViews.get(yard.id);
@@ -903,8 +903,8 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,pose,{y:ground(pose.x,pose.z)+eyeHeight(camera.mounted)});
   }
   if(entry==='millrace') {
-    const x=-459.52,z=234.82;
-    Object.assign(camera,{x,z,yaw:.466,pitch:-.293,y:ground(x,z)+eyeHeight(camera.mounted)});
+    const x=-495,z=140.8;
+    Object.assign(camera,{x,z,yaw:-.026,pitch:-.23,y:ground(x,z)+eyeHeight(camera.mounted)});
   }
   if(Object.hasOwn(millViews,entry)) {
     passDoor(millDoors[0]);
@@ -1143,7 +1143,7 @@ async function openTour(recovery,webgl,progress,recover) {
   if(!restored && entry==='swans' && !clock.weather.frozen && !clock.weather.ice) {
     const boat=camera.boats[0];
     createWaterfowl(walkSeed)(0,camera,clock.minutes,clock.weather,settings.reducedMotion,b=>{
-      if(b.kind!=='swan' || b.index!==0) return;
+      if(b.kind!=='swan' || b.group!==5 || b.index!==0) return;
       const x=b.x-8,z=b.z-2;
       if(!boatClear(boat,x,z) || !boardBoat(boat)) return;
       Object.assign(boat,{x,z,yaw:0});

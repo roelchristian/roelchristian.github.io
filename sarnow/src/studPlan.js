@@ -1,91 +1,121 @@
-// The gate centres follow stableDetails and buildings. Work along the ridge
-// (u), with v positive towards the double doors, then record world offsets.
-function range(id,label,x,z,w,d,h,bays) {
-  const coach=id==='coach', long=d>w, L=long?d:w, D=long?w:d;
-  const doors=[],windows=[],items=[],rooms=[],lamps=[];
-  const front=long?coach?'x-':'x+':'z+',rear=long?coach?'x+':'x-':'z-';
-  const end=long?'z':'x', pitch=L/bays;
-  for(let i=0;i<bays;i++){
-    const u=(i+.5-bays/2)*pitch;
-    doors.push([front,u,long?coach?4.76:2.96:4.5]);
-    if(i===Math.floor(bays/2)) doors.push([rear,0,1.54]);
-    else windows.push([rear,u,1.22]);
-    if(long && i+1<bays)
-      for(const a of coach?[-1.68,1.68]:[0]) windows.push([front,u+pitch/2+a,1.27]);
-  }
-  const count=Math.floor(D/3.15);
-  for(const side of ['+','-']) for(let i=0;i<count;i++)
-    windows.push([end+side,D*((i+.5)/count-.5),1.22]);
-  const point=(u,v)=>long?[coach?-v:v,u]:[u,v];
-  const rect=(u,v,a,b)=>[...point(u,v),long?b:a,long?a:b];
-  const item=(kind,u,v,a,b,...args)=>items.push([kind,...rect(u,v,a,b),...args]);
+// Eastern court. Local u follows the building's ridge, v points towards
+// increasing x or z. The rear working passages are clear at E237 and E275.
+export const studPlans=[];
+function range(id,label,x,z,w,d,h,doors) {
+  const windows=[],items=[],rooms=[],lamps=[],long=d>w;
+  studPlans.push({id,exterior:id==='workhorses'?'stable':id,label,x,z,w,d,h,doors,windows,items,rooms,lamps});
+  const rect=(u,v,a,b)=>long?[v,u,b,a]:[u,v,a,b];
+  const item=(name,u,v,a,b,...args)=>items.push([name,...rect(u,v,a,b),...args]);
   const room=(name,u,v,a,b)=>rooms.push([name,...rect(u,v,a,b)]);
-  const lamp=(u,v)=>lamps.push(point(u,v));
-  if(coach) {
-    // Park the vehicles behind the transverse gangway. Keep the small rear
-    // entrance and the wide apron in front of each pair of gates clear.
-    for(const [u,body] of [[-17,0],[-10,1],[-5,2],[6,0],[15,1]]) {
-      item('vehicle',u,-3.5,2.14,6.3,body);
-      lamp(u,0);
-    }
-    for(const side of [-1,1]) {
-      item('bench',side*20.94,3,1.14,5.2);
-      item('wheels',side*10,8.56,5.7,.88);
-      item('locker',side*12,-8.6,5.5,.86);
-      for(const v of [-.05,5.3]) item('pillar',side*7.35,v,.28,.28);
-      lamp(side*7,5);
-    }
-    room('Coach house',0,0,L,D);
-  } else if(id==='harness') {
-    for(const side of [-1,1]) {
-      item('bench',side*5,-3.65,1.25,4.2);
-      item('collars',side*3.31,-7.17,3.64,.9);
-      item('locker',side*5.05,5.32,1.15,3.2);
-      for(const v of [-3.75,3.75]) {
-        item('saddles',side*7.83,v,1.24,6);
-        lamp(side*3.08,v);
-      }
-      item('stand',side*3.24,1.95,1.3,1);
-    }
-    room('Saddlery',0,-4,L,8);
-    room('Harness room',0,4,L,8);
-  } else {
-    const workers=!long, riding=id==='stable';
-    // A pair of runs with the first box on either side open for inspection.
-    // Closed boxes have one footprint, open ones just the partitions and manger.
-    const n=riding?2:workers?4:5, step=(L/2-1.88)/n;
-    const v=-D/2+2.45;
-    for(const side of [-1,1]){
-      for(let j=0;j<n;j++){
-        const u=side*(1.45+(j+.5)*step);
-        const coat=(j+2+(side>0?2:0)+(workers?2:0))%5;
-        if(!j) {
-          item('partition',u-side*(step/2-.07),v,.14,4.2);
-          item('partition',u+side*(step/2-.07),v,.14,4.2);
-          item('manger',u,v-1.75,step-.29,.67);
-        } else item('stall',u,v,step,4.2,j===3 && side===1?-1:coat,side);
-      }
-      const gap=pitch-(long?3.7:5.25);
-      for(let j=0;j<Math.floor(bays/2);j++) {
-        const u=side*(j+.5)*pitch;
-        if(workers&&j===1&&side>0) {
-          item('farrier',u,D/2-1.04,gap,1.3);
-          room('Shoeing floor',u,3.94,pitch,6.04);
-        } else if(workers) item('locker',u,D/2-.88,gap,.93);
-        else item('stall',u,-v,gap,4.2,j===1?-1:side===1?1:3,side);
-      }
-      item('bench',side*(L/2-1),0,1.05,3.6);
-    }
-    for(let i=0;i<bays;i++) lamp((i+.5-bays/2)*pitch,0);
-    room(riding?'Riding horses':workers?'Draught horses':'Carriage horses',0,0,L,D);
+  const light=(u,v=0)=>lamps.push(long?[v,u]:[u,v]);
+  function bays(face,list,width=1.5){
+    for(const u of list)windows.push([face,u,width]);
   }
-  return {id,label,x,z,w,d,h,doors,windows,items,rooms,lamps};
+  function divide(u,gap=0){
+    const D=long?w:d;
+    for(const s of [-1,1]){
+      const outer=s*(D/2-.33),inner=gap+s*1.05;
+      item('wall',u,(inner+outer)/2,.18,Math.abs(inner-outer));
+    }
+  }
+  return {item,room,light,bays,divide};
 }
-
-export const studPlans=[
-  range('stable','Riding stable',231,-273.2,14,22,3.75,3),
-  range('carriage','Carriage stables',231,-310.5,14,44,4.35,5),
-  range('coach','Coach house',270,-314,19,44,4.4,3),
-  range('workhorses','Working stable',268,-246.9,35,14.5,4.05,5),
-  range('harness','Harness room',273,-271,17.6,16,3.6,3)
-];
+const both=[-1,1];
+{
+  // West range, directly opposite the coach house. The main aisle reaches
+  // the wicket on the cottage path. Sixteen loose boxes, four horses in.
+  const {item,bays,light,room}=range('stable','Riding stable',146,-210.5,48,21,5.16,
+    [['z-',-16,2.96],['z-',6,3.8],['z-',19,2.96],['z+',6,2.96]]);
+  bays('z+',[-21,-16,-11,-6,-1,12,17,21]);
+  bays('z-',[-21,-11,-6,-1,12,15]);
+  for(const [i,u] of [-21,-17,-13,-9,-5,-1,12,16].entries()){
+    item('stall',u,8,4,4.2,[1,-1,-1,4,-1,2,3,-1][i],1);
+  }
+  for(const u of [-21,-11,-7,-3,1,11,15,22])item('stall',u,-8,u===22?2.8:3.6,4.2,-1,-1);
+  for(const u of [-18,-9,0,9,18])light(u);
+  room('Riding horses',0,0,48,21);
+}
+{
+  const {item,bays,light,room}=range('coach','Coach house',146,-299.5,48,21,5.16,
+    [['z+',-16,4.76],['z+',-6,4.76],['z+',6,4.76],['z+',16,4.76],['z-',6,2.96]]);
+  bays('z+',[-21,-11,0,11,21]);
+  bays('z-',[-21,-16,-11,-6,-1,12,17,21]);
+  for(const s of both){
+    for(const [i,u] of [3.1,8.8,12.4,16.1,19.7].entries()) item('vehicle',s*u,-4.38,2.14,6.3,i%3);
+    item('bench',s*22.8,3,1.14,5.2);
+    item('wheels',s*11,9.45,4.95,.88);
+    item('locker',s*13,-9.45,5.5,.86);
+    for(const v of [.1,5.3])item('pillar',s*10.5,v,.28,.28);
+    for(const u of [6,16])light(s*u,3.9);
+  }
+  room('Coach house',0,0,48,21);
+}
+for(const work of [false,true]){
+  const {item,bays,light,room}=work?
+    range('workhorses','Working stable',179.5,-293.6,19,32.8,5.16,[['x-',9.6,3.4],['x+',0,3.4]]):
+    range('carriage','Carriage stables',179.5,-256,19,33.6,5.16,[['x-',-11.2,2.96],['x-',0,3.8],['x-',11.2,2.96],['x+',0,2.96]]);
+  bays('x+',[-13,-9,-5,5,9,13]);
+  bays('x-',work?[6,14]:[-15,-7,-4,4,7,15]);
+  for(const s of both) {
+    for(let j=0;j<4;j++){
+      const u=s*(3.7+j*3.53);
+      item('stall',u,7,3.53,4.2,work&&((s>0&&j===2)||(s<0&&j%2===0))?-1:(j+(s>0?1:0))%5,s);
+    }
+    if(work){
+      item('locker',s*4,-8.57,5.2,.93);
+      item(s>0?'farrier':'bench',s*14,-7,s>0?2.8:1.15,s>0?1.3:3.8);
+    } else {
+      for(const [j,u] of [3.9,7.5,14.55].entries())
+        item('stall',s*u,-7,3.36,4.2,s===1&&j===0?1:-1,s);
+    }
+    light(s*10);
+  }
+  light(0);
+  if(work)room('Shoeing floor',13,-5.55,6,7.9);
+  room(work?'Draught horses':'Carriage horses',0,0,34,19);
+}
+for(const tack of [true,false]){
+  const e=tack?226:284,s=tack?1:-1;
+  const {item,bays,light,room,divide}=range(tack?'harness':'orders',tack?'Harness room':'Equerry’s office',
+    113,-e,18,52,5.16,[['x+',-s*15,2.12],['x+',s*1,1.54]]);
+  bays('x-',Array.from({length:8},(_,i)=>s*(13.6-i*4.1)),2.05);
+  bays('x-',[s*21],3.3);
+  bays('x+',[-s*21,-s*9,-s*5,s*3.4]);
+  bays(tack?'z+':'z-',[-5,0,5]);
+  divide(s*13);divide(-s*6);
+  for(const u of [-20,-12,0,8,20])light(u);
+  if(tack){
+    for(const k of both){
+      item('bench',k*4.8,-3.65,1.25,4.2);
+      item('collars',k*3.31,-8.15,3.64,.9);
+      item('locker',k*4.86,5.32,1.15,3.2);
+      item('stand',k*3.24,1.95,1.3,1);
+      for(const v of [-4,4])item('saddles',-15+k*7.3,v,1.24,6);
+      item('locker',19,k*7.8,9,.86);
+    }
+    for(const u of [-18,-12,9])item('stand',u,3.8,1.3,1);
+    room('Saddlery',-16,0,20,18);room('Harness store',19.5,0,13,18);
+    room('Harness room',3.5,0,19,18);
+  } else {
+    item('desk',15,-2,3.4,1.6);
+    item('desk',-3,-2,3.4,1.6);
+    for(const u of [-21,-16,-7,0,11,17,22])item('files',u,-8.12,3.8,.85);
+    for(const u of [-22,-17])item('bed',u,5.5,1.45,2.3);
+    for(const u of [-18,-9,6,21])item('locker',u,7.9,4,.9);
+    item('desk',-19,-3,3.4,1.6);
+    room('Coachman’s rooms',-19.5,0,13,18);room('Equerry’s office',16,0,20,18);
+    room('Orders and accounts',-3.5,0,19,18);
+  }
+}
+{
+  const {item,bays,light,room,divide}=range('groom','Night groom’s room',179.5,-217.4,19,34.8,5.16,
+    [['x-',-10,1.45],['x+',0,2.96]]);
+  bays('x+',[-13,-8,-4,4,8,13]);bays('x-',[-15,-6]);bays('z+',[-5,0,5]);
+  divide(-5);divide(7);
+  for(const u of [-11,0,12])light(u);
+  item('desk',-11,-3,3.4,1.6);
+  for(const u of [-15,-10])item('bed',u,6,1.45,2.3);
+  for(const u of [1,12])item('locker',u,-8.44,9,.86);
+  for(const u of [3.35,9.3,14])item('oats',u,5,3.1,3.4);
+  room('Night groom’s room',-11,0,12,19);room('Feed store',6.2,0,22.4,19);
+}

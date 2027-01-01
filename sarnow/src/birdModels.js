@@ -5,6 +5,15 @@ import {featherMap} from './animalTextures.js';
 //                   trunk, span, half breadth, half depth, head radius, leg
 const mallard=[.45,.93,.205,.176,.143,.13], goose=[.662,1.68,.218,.198,.118,.185];
 const proportions={
+  pigeon:[.238,.68,.21,.195,.152,.153],
+  sparrow:[.098,.23,.196,.185,.187,.198],
+  wagtail:[.108,.29,.155,.151,.157,.236],
+  thrush:[.155,.364,.184,.186,.161,.23],
+  pheasant:[.35,.81,.193,.196,.122,.251],
+  coot:[.347,.73,.226,.204,.15,.156],
+  heron:[.55,1.83,.156,.158,.105,.56],
+  kingfisher:[.12,.258,.184,.171,.215,.113],
+
   drake:mallard,hen:mallard,duckling:[.12,.23,.243,.205,.2,.12],
   goose,grey:goose,wild:goose,swan:[1.045,2.34,.235,.208,.089,.164],
   blackbird:[.144,.37,.174,.178,.162,.226],crow:[.288,.94,.17,.17,.148,.205],
@@ -14,6 +23,15 @@ const proportions={
 };
 // Breast, back, head, wing coverts, primaries, inner wing, bill, feet.
 const plumage={
+  pigeon:[0xa79194,0x788692,0x485d62,0x949fab,0x353944,0xe8e9df,0x453e3a,0xd76050],
+  sparrow:[0xd5c8ad,0x875f3d,0x775235,0x97623a,0x442e24,0xe8d5ae,0x39312a,0x906547],
+  wagtail:[0xf3f0df,0x8a9097,0x262732,0x383a40,0x1c1c21,0xfffff0,0x1e2024,0x332c28],
+  thrush:[0xdaba87,0x805737,0x876044,0x785737,0x4a392a,0xd8b778,0xb98748,0xa87250],
+  pheasant:[0xaf5123,0x885329,0x155549,0xa98a67,0x735138,0xe7c07d,0xd3b578,0xa58761],
+  coot:[0x414349,0x34353a,0x1b1d22,0x393a40,0x25262a,0x48474a,0xfffef3,0x748263],
+  heron:[0xd2d6dc,0x828e98,0xe7e6e0,0x8c99a7,0x2c3540,0xb9c4ca,0xe3ac49,0x90784f],
+  kingfisher:[0xe68123,0x15b1cf,0x147796,0x146690,0x154862,0x66d8e9,0x2d2727,0xc9401d],
+
   drake:[0x814432,0xa89e90,0x135744,0x99978f,0x413e3d,0x293f87,0xe7b640,0xe07628],
   hen:[0xaf8355,0x725038,0x936945,0x89623e,0x503c33,0x304688,0xb97133,0xd47529],
   duckling:[0xf2cc77,0x735030,0xe7b957,0x77532f,0x594136,0xb08144,0x5d412b,0x8c6036],
@@ -38,9 +56,9 @@ function model(kind,lod) {
   const [length,span,w,h,r,leg]=proportions[kind];
   const [breast,back,head,wing,tips,bar,bill,foot]=plumage[kind];
   const near=lod===0,far=lod===2,swan=kind==='swan',drake=kind==='drake';
-  const stork=kind==='stork',soarer=stork || kind==='buzzard';
+  const stork=kind==='stork'||kind==='heron',soarer=stork || kind==='buzzard';
   const long=stork||swan||proportions[kind]===goose;
-  const small=kind==='rook'||kind==='jackdaw'||kind==='buzzard'||kind==='blackbird'||kind==='crow'||kind==='swallow';
+  const small=['wagtail','thrush','sparrow','pigeon','kingfisher','pheasant'].includes(kind)||kind==='rook'||kind==='jackdaw'||kind==='buzzard'||kind==='blackbird'||kind==='crow'||kind==='swallow';
   const fork=kind==='swallow', chick=kind==='duckling';
   const points=[],faces=[];
   const vertex=(x,y,z,X=0,Y=0,Z=0)=>{points.push(x,y,z,X,Y,Z);return points.length/6-1;};
@@ -75,7 +93,7 @@ function model(kind,lod) {
       [.423,.045,.53*w,.68*h],[.473,.078,0,0]]:
     [[-.54,tailLift,0,0],[-.08,.012,w,h],[.25,.02,.95*w,h],[.48,.07,0,0]],
     near?9:far?4:6,(j,top)=>top>.27?back:drake&&j<(near?5:far?2:3)?rump:breast);
-  const tailEnd=small?(fork?-.96:-.91):-.575;
+  const tailEnd=kind==='pheasant'?-1.74:kind==='wagtail'?-1.18:kind==='kingfisher'?-.55:small?(fork?-.96:-.91):-.575;
   const root=vertex(0,.025,-.24),notch=vertex(0,tailLift,fork?-.56:tailEnd-.023);
   for(const side of [-1,1]) {
     const edge=vertex(side*(soarer?.214:fork?.123:.089),tailLift,tailEnd);
@@ -172,7 +190,7 @@ function model(kind,lod) {
   spindle(near?[[-r,0,0,0],[-.67*r,.08*r,.719*r,.726*r],[0,.06*r,.887*r,.923*r],
     [.58*r,-.018*r,.75*r,.76*r],[.9*r,-.174*r,.42*r,.516*r],[r,-.185*r,0,0]]:
     [[-1.3*r,-.27*r,0,0],[0,0,r,r],[1.12*r,-.14*r,0,0]],near?8:far?3:5,()=>head);
-  const reach=stork?4.36:small?(kind==='crow'?1.98:1.74):swan?2.31:long?1.98:chick?1.42:1.84;
+  const reach=kind==='kingfisher'?2.58:stork?4.36:small?(kind==='crow'?1.98:1.74):swan?2.31:long?1.98:chick?1.42:1.84;
   const width=stork?.193:small?.24:long?.368:.402,thick=small?.21:long?.324:.162;
   if(far) tri(vertex(0,-.41*r,reach*r),vertex(-.24*r,-.49*r,.46*r),vertex(.24*r,.14*r,.48*r),bill);
   else spindle(near?[[.47*r,-.213*r,.42*r,.348*r],[.95*r,-.225*r,width*r,thick*r],

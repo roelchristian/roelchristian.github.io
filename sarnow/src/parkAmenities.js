@@ -45,6 +45,8 @@ export function parkAmenityBlocked(x,z,mounted=false){
   return false;
 }
 export function parkSheltered({x,z,aerial}){
+  if(!aerial && ((x>129 && x<153 && z> -377 && z< -331) ||
+     (x>138 && x<144 && z>=-331 && z< -318)))return true;
   if(aerial)return false;
   for(const f of [hut,oakHut]){
     const a=x-f.x,b=z-f.z;

@@ -1,7 +1,7 @@
 // The pose buffer is rebuilt on every step. Cache two signed fixed-point
 // coordinates per rest vertex, indexed by the same offsets as the pose.
 // A unit is one trunk length. The fourth colour byte selects the pattern.
-const coats={roe:1,boar:2,hare:3,fox:4,cat:5,dog:6};
+const coats={rabbit:3,squirrel:4,roe:1,boar:2,hare:3,fox:4,cat:5,dog:6};
 function pack(u,v) {
   const fixed=x=>Math.max(-32767,Math.min(32767,Math.round(x*4096)))&65535;
   return fixed(u)|(fixed(v)<<16);

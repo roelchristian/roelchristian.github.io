@@ -1,0 +1,81 @@
+// Routes share the carriage survey at bridges and road crossings. Elsewhere
+// a grass ride stays out of the coach graph, including across the manège.
+import {eastDrive,eastHalt,northEastDrive,northWoodDrive,eastService} from './eastPark.js';
+import {lakeCircuit,millRoad,limeDrive,southDrive,rearGate,millWalk,parkRoads,southLane} from './parkroads.js';
+import {pastureWalk} from './parkWalks.js';
+
+const distance=([x,z],[u,v])=>Math.hypot(x-u,z-v);
+function section(path,a=path[0],b=path.at(-1)){
+  const nearest=p=>path.reduce((i,q,j)=>distance(p,q)<distance(p,path[i])?j:i,0);
+  const i=nearest(a),j=nearest(b);
+  return i<=j?path.slice(i,j+1):path.slice(j,i+1).reverse();
+}
+function join(...parts){
+  const line=[];
+  for(const part of parts)for(const q of part){
+    const p=line.at(-1);
+    if(p){
+      const d=distance(p,q);
+      if(d<.01)continue;
+      const n=Math.ceil(d/5);
+      for(let i=1;i<n;i++)line.push(p.map((x,k)=>x+(q[k]-x)*i/n));
+    }
+    line.push(q);
+  }
+  return line;
+}
+const yard=[138,-249];
+const forecourt=[yard,[128,-255],[95,-255],[86,-264],[86,-306],[94,-315],[135,-315],[141,-315]];
+const school=join(forecourt,
+  [[141,-355],[141,-365],[138,-368],[134,-366],[134,-358],[132,-355],[120,-355]]);
+// From the northern gates follow the meadow loop to the village fork.
+// Cross the mill leat by its cart bridge, then take the entire wood ride.
+const millLink=parkRoads.find(([line,width])=>width>3&&distance(line[0],millWalk.at(-1))<.01)?.[0]??[millWalk.at(-1),[-423.63636,121.81818]];
+const north=join([[120,-355],[-17,-355],[-34,-361],eastHalt],
+  section(eastDrive,eastHalt,northEastDrive.at(-1)),[...northEastDrive].reverse(),
+  section(eastDrive,northEastDrive[0],eastDrive[0]),[...limeDrive].reverse().filter(([x])=>x<=-280),
+  [[-515,-46]],section(millRoad,millRoad.at(-1),millLink.at(-1)),[...millLink].reverse(),
+  [[-451,296],[-465,303]],section(lakeCircuit,[-476,312],northWoodDrive[0]),northWoodDrive,
+  section(lakeCircuit,northWoodDrive.at(-1),[-476,312]),[[-465,303],[-451,296]],millLink,
+  section(millRoad,millLink.at(-1),millRoad.at(-1)),section(limeDrive,limeDrive[0],eastDrive[0]),
+  section(eastDrive,eastDrive[0],eastHalt),[[-34,-361],[-17,-355],[120,-355]]);
+const southernGate=join([yard],rearGate,section(eastService,rearGate.at(-1),eastService[0]));
+const south=join(southernGate,
+  section(southLane,southLane[0],[293,-158]),
+  [[298,-150],[301,-141],[318,-131],[340,-106],[351,-78],[358,-24]],pastureWalk,
+  [[302,270],[287,208],[285,156]],section(southDrive,[275,141],southDrive[0]),
+  [...southernGate].reverse());
+export const ridingPaths=[school,north,south];
+
+// Only test short segments in the relevant 32 m cell when planting trees.
+const cells=new Map();
+for(const path of ridingPaths)for(let i=1;i<path.length;i++){
+  const [x,z]=path[i-1],[u,v]=path[i],a=u-x,b=v-z;
+  const segment={x,z,a,b,inv:1/(a*a+b*b)};
+  for(let j=Math.floor((Math.min(x,u)-5)/32);j<=Math.floor((Math.max(x,u)+5)/32);j++)
+    for(let k=Math.floor((Math.min(z,v)-5)/32);k<=Math.floor((Math.max(z,v)+5)/32);k++){
+      const key=j*4096+k;
+      if(!cells.has(key))cells.set(key,[]);
+      cells.get(key).push(segment);
+    }
+}
+export function nearRide(x,z,r=3){
+  const bucket=cells.get(Math.floor(x/32)*4096+Math.floor(z/32));
+  if(!bucket)return false;
+  for(const s of bucket){
+    const a=x-s.x,b=z-s.z,t=Math.max(0,Math.min(1,(a*s.a+b*s.b)*s.inv));
+    if((a-s.a*t)**2+(b-s.b*t)**2<r*r)return true;
+  }
+  return false;
+}
+
+// Skip distant road sections without projecting their vertices on each pan.
+export const rideSections=[];
+ridingPaths.forEach((line,index)=>{
+  for(let i=0;i<line.length-1;i+=24){
+    const points=line.slice(i,i+25),[x,z]=points[points.length>>1];
+    let r=0;
+    for(const [u,v] of points)r=Math.max(r,Math.abs(x-u),Math.abs(z-v));
+    rideSections.push({points,x,z,r:r+6,index});
+  }
+});

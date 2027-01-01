@@ -13,7 +13,7 @@ run('iron',[-452.5,3.5],[-452.5,11],[-467,18]);
 // The two old wall lengths at the bend are now one outer return.
 run('stone',[-467,-92],[-476,-126],[-499,-176],[-516,-231],
   ...northernLimit.slice(16,20),east[4],east[5]);
-run('stone',[-472,39],[-450,49],[-442,69],[-444,94],[-455,115]);
+run('stone',[-472,39],[-447,44],[-440,68],[-441,98]);
 // The ditch beyond the meadow faces outwards, towards the cart road.
 // Its western lip is flush with the grass as on the southern pasture.
 run('haha',east[6],east[5]);
@@ -24,7 +24,11 @@ function jamb(i,side) {
   const t=5/Math.hypot(u-x,v-z);
   return [x+t*(u-x),z+t*(v-z)];
 }
-run('farm',...east.slice(6,11),jamb(11,-1));
+// Cut a wicket and a separate cart gate on the surveyed boundary.
+const edgeAt=x=>[x,-437+(x-160)*25/92];
+run('farm',...east.slice(6,10),edgeAt(225));
+run('farm',edgeAt(229),edgeAt(248));
+run('farm',[257,-412+5*47/61],jamb(11,-1));
 run('farm',jamb(11,1),east[12],east[13],jamb(14,-1));
 run('farm',jamb(14,1),east[15],[275,-89],[280,-63]);
 // From south to north the pasture is to the east (-z); the return

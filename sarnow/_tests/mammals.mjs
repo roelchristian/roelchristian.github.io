@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mammalHomes,safeGround} from '../src/mammalHabitat.js';
+import {mammalHomes,safeGround,estateResidents} from '../src/mammalHabitat.js';
 import {createAnimal,stepAnimal} from '../src/mammalMotion.js';
 import {drawMammal} from '../src/mammalModels.js';
 import {createMammals} from '../src/mammals.js';
@@ -8,8 +8,8 @@ import {terrain} from '../src/estate.js';
 import {woodView} from '../src/valleyPlan.js';
 
 const homes=mammalHomes();
-assert(homes.filter(h=>inWoods(h.x,h.z)).length>homes.length*.8);
-assert.deepEqual(new Set(homes.map(h=>h.kind)),new Set(['dog','cat','roe','fox','hare','boar']));
+assert(homes.filter(h=>inWoods(h.x,h.z)).length>(homes.length-estateResidents.length)*.8);
+assert.deepEqual(new Set(homes.map(h=>h.kind)),new Set(['dog','cat','roe','fox','hare','boar','rabbit','squirrel']));
 for(const [i,h] of homes.entries()) {
   assert(safeGround(h.x,h.z));
   const a=createAnimal(h,100+i);

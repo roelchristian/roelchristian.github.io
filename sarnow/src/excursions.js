@@ -1,4 +1,5 @@
 // Use the same stops, coach and road solver as trips picked on the map.
+import {ridingPaths} from './ridingRoutes.js';
 import {views} from './estate.js';
 import {highWalk,woodReturn,descent,fruitWalk,meadowWalk} from './parkWalks.js';
 import {eastWalk} from './eastPark.js';
@@ -29,10 +30,10 @@ export const outings=[
   ['deer-walk',['Deer and woodland','Zwierzyniec i las','Wildpark und Wald'],['South lawn','Deer walk','Deer park']],
   ['western-sunset',['The western bank at sunset','Zachód słońca nad jeziorem','Abend am Westufer'],['Alder bridge','Alder loggia','Lake house','Palace prospect']],
   ['evening-gardens',['Evening promenade','Spacer wieczorny','Abendpromenade'],['Terrace','Rose garden','Chapel','Lower lawns','Landing','Marian grotto','Lime lawn','Palm house','Parterre','Terrace']],
-  ['south-lawn',['The south lawn and orchard','Trawnik południowy i sad','Südrasen und Obstgarten'],['Kitchen court','South lawn','Family orchard','Household court','Stable yard','Paddock']],
+  ['south-lawn',['The south lawn and orchard','Trawnik południowy i sad','Südrasen und Obstgarten'],['Kitchen court','Household court','South lawn','Family orchard','Wash-house','Home farm court']],
   ['outer-beeches',['Beyond the beech wood','Za buczyną','Jenseits des Buchenwalds'],['High walk','Beech glade','Oak shelter','Woodland prospect']],
   ['upper-pasture',['Across the southern pasture','Przez południowe pastwisko','Über die Südweide'],['Green theatre','Upper hay walk','Deer wicket','Deer walk']],
-  ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable yard','Family orchard','Orchard fork','Estate administration','Granary','Home farm','Farm labourers’ houses']]
+  ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable avenue','Stable yard','Covered riding school','Paddock','Estate administration','Granary','Home farm','Farm labourers’ houses']]
 ];
 
 // Split a closed circuit into open reaches. A route straight back to
@@ -74,6 +75,37 @@ function pleasureWalk(id,labels){
   }
   return {start,trip:{target:legs[0],legs,auto:true,mode:'foot'}};
 }
+const rides=[
+  ['school-ride',['From the stables to the manège','Ze stajni na maneż','Vom Stall zum Reitplatz'],['Stable yard','Covered riding school','Open manège']],
+  ['north-ride',['Morning ride to the north wood','Poranna przejażdżka do północnego lasu','Morgenritt zum Nordholz'],['Open manège','North paddock','North meadow','Main park gate','North wood','Open manège']],
+  ['south-ride',['Southern gallop','Galop na południowych łąkach','Galopp über die Südwiesen'],['Stable yard','Upper hay walk','South lawn','Stable yard']]
+];
+// Use short reaches, so resuming the return never picks an outward chord
+// on the shared approach. Keep the original place names for the travel bar.
+function horseRide(index){
+  const points=ridingPaths[index],labels=rides[index][2];
+  const [[x,z],[u,v]]=points;
+  const start={x,z,yaw:Math.atan2(u-x,z-v),pitch:-.075,label:labels[0],mounted:true};
+  const legs=[];
+  let previous=0;
+  for(const label of labels.slice(1)){
+    const view=views.find(v=>v.label===label);
+    let end=points.length-1;
+    if(label!==labels.at(-1)){
+      let best=Infinity;
+      for(let k=previous+1;k<points.length;k++){
+        const gap=Math.hypot(points[k][0]-view.x,points[k][1]-view.z);
+        if(gap<best){best=gap;end=k;}
+      }
+    }
+    while(previous<end){
+      const next=Math.min(end,previous+56),[x,z]=points[next];
+      legs.push({x,z,label,mounted:true,promenade:points.slice(previous,next+1)});
+      previous=next;
+    }
+  }
+  return {start,trip:{target:legs[0],legs,auto:true,mode:'horse'}};
+}
 const expeditions=[
   ['belweder-walk',['The ascent of Belweder','Wejście na Belweder','Aufstieg zum Belweder'],['Court','Belweder']],
   ['nahuj-drive',['To Nahujowice','Do Nahujowic','Nach Nahujowice'],['Court','Nahujowice']],
@@ -81,6 +113,8 @@ const expeditions=[
 ];
 
 export function journeyFor(id){
+  const ride=rides.findIndex(row=>row[0]===id);
+  if(ride>=0)return horseRide(ride);
   const longer=expeditions.find(row=>row[0]===id);
   if(longer){
     const [origin,name]=longer[2];
@@ -107,11 +141,12 @@ const groups=[
   [['Near you','W pobliżu','In der Nähe']],
   [['Palace and gardens','Pałac i ogrody','Schloss und Gärten'],['residence','morning-walk','south-lawn','glasshouses','devotions','evening-gardens']],
   [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
+  [['On horseback','Konno','Zu Pferd'],rides.map(([id])=>id)],
   [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','grand-drive','guest-drive']],
   [['Estate life','Życie w majątku','Gutsleben'],['establishments','old-fruit-trees']],
   [['Longer journeys','Dalsze wyprawy','Weitere Ausflüge'],expeditions.map(([id])=>id)]
 ];
-const catalogue=[...outings,...expeditions];
+const catalogue=[...outings,...rides,...expeditions];
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const distanceText=d=>d>=1000?(d/1000).toLocaleString(document.documentElement.lang,{maximumFractionDigits:2})+' km':Math.ceil(d)+' m';
 const nearItems=camera=>views.filter(v=>!v.y && !v.aerial && !v.inPalace && !v.railRise && gap(camera,v)>5)
@@ -214,7 +249,7 @@ export function excursions(camera,modes,reset,depart,place,clock){
     canvas.setAttribute('aria-label',labels.map(t).join(' → '));
     const summary=node('p',null,list);
     summary.className='outing-summary';summary.setAttribute('role','status');
-    const type=coach?t('Carriage'):t('On foot');
+    const type=coach?t('Carriage'):trip?.mode==='horse'?t('Horseback'):t('On foot');
     const preview=trip||canStart&&approach>1&&fromHere(selection,camera);
     const origin=trip?start:{...camera,mounted:false};
     summary.textContent=preview?copy('Finding route…','Wyznaczanie trasy…','Route wird berechnet…'):distanceText(approach)+' · '+copy('as the crow flies','w linii prostej','Luftlinie');

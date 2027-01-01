@@ -5,7 +5,7 @@ import {shore,lake,island} from './estate.js';
 import {footBridge} from './erlenBrookPlan.js';
 import {erlenWidth} from './erlenBridge.js';
 import {channels,bridges} from './waterways.js';
-import {millRace} from './mill.js';
+import {millRace,raceWidth,millBypass} from './mill.js';
 import {regionStream,halfChannel} from './regionPlan.js';
 import {ponds,pondOutline} from './ponds.js';
 import {pondDrop} from './pondClimate.js';
@@ -155,7 +155,7 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
   const {water,lakeInk,shallows,ice,lawn}=palette;
   const {x,z,scale}=centre;
   const detail=scale>1.2?2:scale>=.15?1:0;
-  streams??=[...channels,...districtRivers,[millRace,4]].map(channelPath);
+  streams??=[...channels,...districtRivers,[millRace,4,millRace.map((_,i)=>raceWidth(i))],[millBypass,1.4]].map(channelPath);
   const visible=streams.slice();
   if(z-w/(2*scale)<-2240)visible.push(river??=channelPath([regionStream]));
   tributaries??=burns.map(channelPath);
@@ -255,7 +255,7 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
 }
 
 // Two rails along a light deck keep the road continuous over the water.
-const crossings=[...bridges,...burnBridges.map(b=>[...b.slice(0,6),b[6]??10]),footBridge,[-442.73,232.58,0,1,4.4],
+const crossings=[...bridges,...burnBridges.map(b=>[...b.slice(0,6),b[6]??10]),footBridge,[-442.73,232.58,0,1,4.4],[-475.5,131.45,0,1,2.3,0,7.05],
   ...districtBridges.filter(b=>!b.rail).map(({x,z,dx,dz,width,length})=>[x,z,dx,dz,width,0,length/2])];
 export function drawBridges(ctx,centre,palette,w,h) {
   const {scale}=centre;

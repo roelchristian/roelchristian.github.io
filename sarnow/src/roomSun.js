@@ -42,7 +42,7 @@ export function roomWindows() {
   const annexe=room('annexe');
   for(const p of [lower,upper,attic]) {
     const bounds=p.rooms.map(({l,n,r,s})=>[n,-r,s,-l]);
-    bounds.push([0,-6.875,p.d,-5.125]);
+    bounds.push([0,-8.575,p.d,-6.425]);
     const h=p.attic?2*flight:p.upper?flight:0;
     for(const {e,s,dx,dz,width} of p.windows) annexe(s,-e,dx,dz,width,h+.79,h+(p.attic?2.29:2.55),0,bounds);
   }

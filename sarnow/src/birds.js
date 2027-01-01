@@ -1,3 +1,4 @@
+import {gardenBirds} from './gardenBirds.js';
 import {createHusbandry,drawHusbandry} from './husbandry.js';
 import {drawMammal} from './mammalModels.js';
 import {createMammals} from './mammals.js';
@@ -12,7 +13,7 @@ export const walkSeed=Math.floor(Math.random()*4294967296);
 export function createBirds(seed=walkSeed,software=false) {
   const mammals=createMammals(seed,software);
   const stock=createHusbandry(software);
-  const lake=createWaterfowl(seed),sky=createFlights(seed),sound=birdCalls();
+  const garden=gardenBirds(seed),lake=createWaterfowl(seed),sky=createFlights(seed),sound=birdCalls();
   const visible=[],detail=[],box={},batch={count:0,version:0,swimmers:0,update,paint};
   function add(a,lod) {
     const i=batch.count++;
@@ -56,6 +57,7 @@ export function createBirds(seed=walkSeed,software=false) {
     sound.begin(camera,minutes);
     lake(seconds,camera,minutes,weather,still,collect);
     sky(seconds,camera,minutes,weather,still,collect);
+    garden(seconds,camera,minutes,weather,still,collect);
     sound.end(minutes);
     birdCount=batch.count;
     delay=Math.min(delay,mammals(camera,seconds,minutes,still,test,zoom,add,day));

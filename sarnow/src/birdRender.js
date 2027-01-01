@@ -103,7 +103,7 @@ void main() {
 
 export function birdRenderer(gl,program,commands,birds) {
   const body=program(vertex,fragment),trail=program(wakeVertex,wakeFragment);
-  const data=new Float32Array(18000*15),words=new Uint32Array(data.buffer),bytes=new Uint8Array(data.buffer),wakes=new Float32Array(48*8);
+  const data=new Float32Array(18000*15),words=new Uint32Array(data.buffer),bytes=new Uint8Array(data.buffer),wakes=new Float32Array(72*8);
   const meshVA=gl.createVertexArray();
   function setup(vao,array,instanced) {
     gl.bindVertexArray(vao);
@@ -157,7 +157,7 @@ export function birdRenderer(gl,program,commands,birds) {
   };
   function swimmer(b) {
     wakes[w++]=b.x;wakes[w++]=b.z;wakes[w++]=Math.sin(b.yaw);wakes[w++]=-Math.cos(b.yaw);
-    wakes[w++]=b.scale*(b.kind==='swan'?1.54:b.kind==='duckling'?.24:b.group>=6?1:.68);
+    wakes[w++]=b.scale*(b.kind==='swan'?1.54:b.kind==='duckling'?.24:b.kind==='goose'||b.kind==='grey'?1:.68);
     wakes[w++]=Math.min(1,b.speed*(b.kind==='swan'?1.44:2.48));
     wakes[w++]=b.phase;wakes[w++]=b.dip;
   }

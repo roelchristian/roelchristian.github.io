@@ -1,12 +1,9 @@
-// The long dimension follows z. The wheel shaft enters at the west end.
-// The work floors are inferred from the existing elevations and shaft.
-export const mill=[-453.71,211.90,12.75,31.57];
+// Mill B on the lower bank. The belt raises the drive from the breastshot
+// wheel into the original gear floor, preserving both runs and the hoist.
+export const mill=[-494,112,12.75,31.57];
 export const [mx,mz,width,length]=mill;
-export const wheel=[-454.98,4.86,230.33];
-// The axle is shared with the pit gear and both renderers. Size the
-// floats to enter the working race 1.65 m either side of the axle.
-export const raceLevel=x=>-.202+.0022*(x+424);
-export const floatRadius=Math.hypot(wheel[1]-raceLevel(wheel[0]),1.65);
+export const wheel=[mx-1.27,-.35,mz+18.43];
+export const floatRadius=3, countershaft=4.86;
 export const spindle=wheel[0]-mx, gearZ=12.15, runs=[spindle-2,spindle+2];
 export const base=.93,rise=3.1,bay=length/9;
 export const doors=[1,-1].map(dx=>({service:'mill',label:'Lower mill',

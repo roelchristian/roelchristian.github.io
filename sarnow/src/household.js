@@ -11,8 +11,8 @@ const linen=0xe9e1cb,skin=0xc38f6c,boot=0x34271f,oak=0x996437,iron=0x393a35,gold
 export const duties=[
   ['porter',-462.9,-30.5,-2.36,6,22,0x293834,'cap','keys'],
   ['footman',4.7,court.z-2.5,-2.63,9,21,0x303e3b,'bare','cards'],
-  ['groom',240,-271,-1.3,6,17,0x685744,'cap','bridle'],
-  ['coachman',255,-306,-.78,10,19,0x292f34,'hat','whip'],
+  ['groom',135,-223,-1.3,6,17,0x685744,'cap','bridle'],
+  ['coachman',155,-286,-.78,10,19,0x292f34,'hat','whip'],
   ['gardener',-32,90.6,-.48,7,17,0x747451,'straw','rake'],
   ['kitchen',88.4,-52.2,1.08,6,20,0x56504a,'linen','basket'],
   ['keeper',371,1454,-2.35,6,18,0x3e5136,'felt','staff'],

@@ -10,7 +10,7 @@ import {flight,e2Height,e2Plan} from './e2Plan.js';
 import {palaceFloor,galleryLength,galleryStart,pavilionAxis,galleryEnd} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {yardPlans} from './yardPlan.js';
-import {serviceStep,serviceBase,lower as lodgingPlan} from './servicePlan.js';
+import {serviceStep,serviceBase,lower as lodgingPlan,flight as annexFlight,annexeStairs,serviceDoors,crossService} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeStep} from './seeAccess.js';
 import {clearFloor,startStair,walkStair,upper} from './belvedere.js';
@@ -87,13 +87,51 @@ export function position(camera,riding,survey) {
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
-// Old room saves are in estate coordinates. Translate only visitors still
-// inside a former footprint, retaining the room, bearing and stair position.
+// Only migrate a visitor inside a known earlier footprint. Several of the
+// old courts are now gardens. An outdoor visitor stays on the same ground.
 const formerRanges=new Map([
-  ['annexe',[112,-60]],['laundry',[130,-182]],['store1',[87,-165]],
-  ['stable',[126,-94.2]],['carriage',[126,-131.5]],['coach',[184,-135]],
-  ['harness',[187,-92]],['workhorses',[198,-64.4]]
+  ['annexe',[30,12,[231,-158],[112,-60]]],
+  ['laundry',[11.6,20,[217,-181],[130,-182]]],
+  ['store1',[18,27,[244.5,-180.5],[87,-165]]],
+  ['stable',[14,22,[231,-273.2],[126,-94.2]]],
+  ['carriage',[14,44,[231,-310.5],[126,-131.5]]],
+  ['coach',[19,44,[270,-314],[184,-135]]],
+  ['harness',[17.6,16,[273,-271],[187,-92]]],
+  ['workhorses',[35,14.5,[268,-246.9],[198,-64.4]]],
+  ...[-490,-524,-558,-592].map((z,i)=>['cottage'+(i+1),[10.5,22,[-322,z]]])
 ]);
+function moveHousehold(saved) {
+  const {service,serviceRise:rise,x,z}=saved;
+  const lot=formerRanges.get(service);
+  if(!lot||![x,z,rise].every(Number.isFinite))return saved;
+  const [w,d,...centres]=lot;
+  const old=centres.find(([a,b])=>Math.abs(x-a)<=w/2&&Math.abs(z-b)<=d/2);
+  if(!old)return saved;
+  const u=x-old[0],v=z-old[1];
+  if(service==='annexe') {
+    if(rise<0||rise>2*annexFlight)return saved;
+    // Both staircases keep the same paired runs. Move a walker part-way
+    // up with the actual flight. Return the others to the same floor.
+    const level=Math.round(rise/annexFlight)*annexFlight;
+    if(Math.abs(level-rise)>.001) {
+      const rear=u>0,stair=annexeStairs[rear?1:0];
+      return {...saved,x:lodgingPlan.north+u+w/2+stair.s-(rear?18.78:0),
+        z:lodgingPlan.west+v-d/2-stair.e+(rear?.9:1.5)};
+    }
+    return {...saved,x:lodgingPlan.north+lodgingPlan.d/2,
+      z:lodgingPlan.west-lodgingPlan.w/2,serviceRise:level};
+  }
+  const plan=yardPlans.get(service);
+  if(!plan||rise!==0)return saved;
+  const moved={...saved,x:plan.x+u,z:plan.z+v};
+  if(serviceStep(moved,moved.x,moved.z))return moved;
+  // A narrower range, a coach or a new partition may occupy the old spot.
+  // Re-enter through the first working door, retaining the saved bearing.
+  const door=serviceDoors.find(d=>d.service===service);
+  if(!door)return saved;
+  const entry=crossService({},door);
+  return {...saved,x:entry.x,z:entry.z};
+}
 // Reconstruct references to the current floor plan and boat models. Recheck
 // the spot against today's walls, trees and banks before putting the visitor there.
 export function resumePosition(saved) {
@@ -111,14 +149,7 @@ export function resumePosition(saved) {
   // Earlier cookhouse saves can now be inside the wall or an oven.
   if(saved.service==='kitchen' && saved.kitchenWest==null && Number.isFinite(saved.x) && Number.isFinite(saved.z))
     saved={...saved,x:97.37,z:-45,serviceRise:0,kitchenWest:-29};
-  const former=formerRanges.get(saved.service);
-  if(former && Number.isFinite(saved.x) && Number.isFinite(saved.z)) {
-    const {x,z,w,d}=saved.service==='annexe'?
-      {x:lodgingPlan.north+lodgingPlan.d/2,z:lodgingPlan.west-lodgingPlan.w/2,w:lodgingPlan.d,d:lodgingPlan.w}:
-      yardPlans.get(saved.service);
-    const u=saved.x-former[0],v=saved.z-former[1];
-    if(Math.abs(u)<=w/2 && Math.abs(v)<=d/2)saved={...saved,x:x+u,z:z+v};
-  }
+  saved=moveHousehold(saved);
   // Follow the occupied bay, room or stair from both earlier gallery
   // lengths. Do not translate the chapel with the new pavilions.
   const oldLength=saved.galleryLength??14;

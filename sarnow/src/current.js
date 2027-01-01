@@ -1,5 +1,5 @@
 import {tri,surface,randomStream,TAU} from './mesh.js';
-import {wheel,floatRadius,raceLevel} from './millPlan.js';
+import {wheel,floatRadius} from './millPlan.js';
 
 // Ordinary flow, m/s. Grade sets the reach speed. Locally, continuity
 // accelerates the water across a shallow gravel bar and slows it in a
@@ -65,17 +65,17 @@ export function ribbon(race=false,normalWidth=7) {
 // negative x at the bottom of the wheel. Each fan leaves on a ballistic arc.
 export const strokes=.31*24/TAU;
 export function spray() {
-  const [x,y,z]=wheel,r=floatRadius,water=raceLevel(x);
-  const dx=Math.sqrt(r*r-(y-water)**2);
+  const [x,y,z]=wheel,r=floatRadius;
   const rand=randomStream(1931);
   surface(250);
   for(const side of [-1,1]) {
+    const water=side>0?y:-3.1,dx=Math.sqrt(r*r-(y-water)**2);
     const contact=Math.atan2(water-y,side*dx)*24/TAU;
-    for(let i=0;i<108;i++) {
+    for(let i=0;i<64;i++) {
       const phase=contact-rand()*.29;
       const seed=(Math.floor((phase-Math.floor(phase))*256)<<16) |
         (Math.floor(rand()*255)<<8) | Math.floor(rand()*255);
-      const u=x+side*(dx-.4*rand()),v=z+(rand()-.5)*3.17,s=.009+.021*rand();
+      const u=x+side*(dx-.4*rand()),v=z+(rand()-.5)*2.04,s=.009+.021*rand();
       tri([u-s,water,v],[u+s,water,v],[u,water+2.1*s,v+s],seed);
       tri([u,water,v-s],[u,water,v+s],[u-s,water+2.1*s,v],seed);
     }
@@ -113,7 +113,7 @@ export function currentLight(map,x,z,seconds) {
   const ripple=sample(s*4.5,q*2.8),strand=sample(s*(map.race?1.38:1.375),q*11);
   const light=24*wave+43*ripple+21*strand;
   if(!map.race) return light;
-  const d=wheel[0]-x,contact=Math.abs(Math.abs(d)-1.65);
+  const d=wheel[0]-x,contact=Math.abs(d<0?d+3:d-1.2);
   const splash=Math.max(0,1-contact*1.54);
   const tail=d<.7?0:Math.max(0,1-(d-.7)/10)*(.54+.17*Math.cos(TAU*(seconds*strokes-d/1.52)));
   const gate=Math.max(0,1-Math.abs(x+436.1)*.25);

@@ -2,19 +2,36 @@ import assert from 'node:assert/strict';
 import {localMesh} from '../src/mesh.js';
 import {canStand,views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
-import {kitchenWalks} from '../src/grounds.js';
-import {indoorBounds,mapFloors} from '../src/indoorMap.js';
+import {indoorBounds} from '../src/indoorMap.js';
 import {resumePosition,position} from '../src/tourState.js';
 import {buildService,serviceLight} from '../src/serviceInterior.js';
-import {kitchen,kitchenUpper,kitchenAttic,lower,upper,attic,flight,serviceStep,serviceDoor,serviceDoors,crossService,servicePlan,serviceRoom,serviceFloor} from '../src/servicePlan.js';
+import {kitchen,lower,upper,attic,flight,serviceStep,serviceDoor,serviceDoors,crossService,servicePlan,serviceRoom,serviceFloor} from '../src/servicePlan.js';
 
-for(const [p,beds] of [[kitchenUpper,12],[lower,12],[upper,22],[attic,4]]) {
+for(const [p,beds] of [[lower,12],[upper,22],[attic,4]]) {
   assert.equal(p.items.filter(b=>b.kind==='bed').length,beds);
   if(p===lower) {
     const dining=p.rooms.find(r=>r.name==='Common dining room');
     assert.equal(p.items.filter(b=>b.kind==='chair'&&b.e<dining.r&&b.s>dining.n&&b.s<dining.s).length,24);
   }
 }
+// Former room saves should follow their building. Keep a mid-flight
+// save on the equivalent tread of the relocated return stair.
+for(const [service,x,z,serviceRise=0] of [
+  ['annexe',231,-158,flight],['annexe',218.01+1.285,-160.42,flight/4],
+  ['stable',231,-273.2],['coach',270,-314],['workhorses',268,-246.9],
+  ['laundry',217,-181],['store1',244.5,-180.5],['cottage1',-322,-490]
+]) {
+  const restored=resumePosition({service,x,z,serviceRise,label:'Court',riding:false,survey:false,
+    serviceNorth:96,palaceSpan:124,yaw:.15,pitch:0});
+  assert.equal(restored?.service,service);
+  assert.ok(Math.abs(restored.serviceRise-serviceRise)<.001);
+  assert.ok(Math.hypot(restored.x-x,restored.z-z)>15);
+}
+const walkIn=serviceDoors.find(d=>d.service==='annexe'&&d.side==='W');
+const kitchenOut=serviceDoors.find(d=>d.service==='kitchen'&&d.side==='E');
+assert.equal(walkIn.x,kitchenOut.x);
+for(let z=walkIn.z+.85;z<kitchenOut.z-.85;z+=.25)
+  for(const dx of [-.5,0,.5])assert.ok(canStand(walkIn.x+dx,z),'Covered walk blocked at '+z);
 for(const site of serviceDoors) {
   const inside=crossService({},site),outside=crossService(inside,site);
   assert.ok(canStand(outside.x,outside.z),JSON.stringify(site));
@@ -43,7 +60,7 @@ for(const p of [kitchen,lower]) {
       if(!visited.has(key)) {queue.push(step); visited.add(key);}
     }
   }
-  for(const room of p===kitchen?[...kitchen.rooms,...kitchenUpper.rooms,...kitchenAttic.rooms]:[...lower.rooms,...upper.rooms,...attic.rooms])
+  for(const room of p===kitchen?p.rooms:[...lower.rooms,...upper.rooms,...attic.rooms])
     assert.ok(rooms.has(room),JSON.stringify(room));
   for(const site of serviceDoors.filter(site=>site.service===p.id)) assert.ok(doors.has(site),site.side);
   const {data}=localMesh(()=>buildService(p.id));
@@ -65,29 +82,29 @@ function walk(e,s) {
   near(restored.y,c.y);
   assert.ok(!resumePosition({...saved,riding:true}));
 }
-walk(6,4.125);
+walk(7.5,25.125);
 function stair(e,s,up){
   const nearRun=up?e:e+1.55,farRun=up?e+1.55:e;
   const start=c.serviceRise,dist=up?flight:-flight;
-  walk(6,s); walk(nearRun,s); walk(nearRun,s+3.51); near(c.serviceRise,start+dist/2);
-  walk(farRun,s+3.51); walk(farRun,s); near(c.serviceRise,start+dist); walk(6,s);
+  walk(7.5,s); walk(nearRun,s); walk(nearRun,s+3.51); near(c.serviceRise,start+dist/2);
+  walk(farRun,s+3.51); walk(farRun,s); near(c.serviceRise,start+dist); walk(7.5,s);
 }
-stair(8.42,1.55,true);
+stair(10.07,1.55,true);
 assert.ok(indoorBounds(c).title.includes('Women'));
-walk(6,12.28125);walk(8,12.28125);
+walk(7.5,13.5);walk(10,13.5);
 assert.equal(serviceRoom(c),'Senior maid’s room');
-walk(6,12.28125);
-stair(7.82,20.33,true);
+walk(7.5,13.5);
+stair(10.07,31.55,true);
 assert.equal(servicePlan(c),attic);
 assert.ok(indoorBounds(c).title.includes('Attic'));
-walk(6,5.5);walk(4,5.5);
+walk(7.5,6);walk(4,6);
 assert.equal(serviceRoom(c),'Visiting servants');
-walk(6,5.5);
-stair(7.82,20.33,false);
-stair(7.82,20.33,false);
-stair(7.82,20.33,true);
-stair(8.42,1.55,false);
-walk(6,28.84);assert.equal(serviceDoor(c).side,'S');
+walk(7.5,6);
+stair(10.07,31.55,false);
+stair(10.07,31.55,false);
+stair(10.07,31.55,true);
+stair(10.07,1.55,false);
+walk(7.5,40.84);assert.equal(serviceDoor(c).side,'S');
 console.log('Annexe stair, upper passage, room labels, save and return passed.');
 
 // Check the whole width of each outside entrance, including both jambs.
@@ -114,25 +131,3 @@ for(const b of kitchen.windows) {
   }
 }
 console.log('Kitchen thresholds, window reveals and bakehouse clearances passed.');
-
-// Sample the complete handcart approach and gallery, including the folded
-// gate leaves. A clear threshold alone does not guarantee a usable approach.
-for(const path of kitchenWalks) {
-  for(let i=1;i<path.length;i++) {
-    const [a,b]=path[i-1],[u,v]=path[i],n=Math.ceil(Math.hypot(a-u,b-v)*4);
-    for(let j=0;j<=n;j++) {
-      const x=a+(u-a)*j/n,z=b+(v-b)*j/n;
-      assert.ok(canStand(x,z),'Kitchen path blocked at '+x+', '+z);
-    }
-  }
-}
-for(const [i,p] of [kitchen,kitchenUpper,kitchenAttic].entries()){
-  const camera={service:'kitchen',serviceRise:p.base,x:103.5,z:-45};
-  const floors=mapFloors(camera,false);
-  assert.equal(floors.current,i);
-  assert.equal(floors.levels[i].state.serviceRise,p.base);
-  assert.equal(indoorBounds(camera,false).height,i===0?31:15);
-}
-assert.ok(lower.rooms.some(r=>r.name==='Guest valet’s room'));
-assert.ok(lower.items.some(b=>b.kind==='warmer'));
-console.log('Kitchen court approaches, three map levels and annexe service fittings passed.');

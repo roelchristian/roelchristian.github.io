@@ -86,21 +86,17 @@ const yardTracks=[
   [[-231,-602],[-230.7,-594],[-229,-589],[-227.55,-587]],
   [[-231,-644],[-229,-636],[-227,-632],[-223,-628],[-218,-626],[-213,-626]]
 ];
-// Follow the gate mouths used by the joinery. The narrow, canted hoof
-// trails lead south to the open yard. Coach wheels turn the other way.
+// Follow the open mouths of the two opposing ranges. Leave the axis
+// of the clock clear: wheels fan out here, hoof tracks lead to the stalls.
 const hoofTracks=[];
 for(const {doors,x,z,w,d,id} of studPlans) {
-  if(w>d)continue;
-  const coach=id==='coach',front=x+(coach?-w:w)/2;
+  if(id!=='stable' && id!=='coach')continue;
+  const coach=id==='coach', side=coach?1:-1, front=z+side*d/2;
   for(const [face,u] of doors) {
     if(face!==doors[0][0])continue;
-    const t=z+u;
-    if(coach) {
-      yardTracks.push([[248,t+12],[248.3,t+8],[250,t+4.1],[253,t+1.3],[256,t],[front-.45,t]]);
-    } else {
-      const skew=2.1*Math.sin(u*.37+.54);
-      hoofTracks.push([[front,t],[front+3,t+skew*.22],[245,t+skew],[248,t+skew*1.8]]);
-    }
+    const t=x+u;
+    if(coach) yardTracks.push([[t-9,front+19],[t-4,front+15],[t-1,front+11],[t,front+6],[t,front+.4]]);
+    else hoofTracks.push([[t,front],[t,front-3],[t+1.5,front-8],[t+4,front-14]]);
   }
 }
 export function wearMask(walks,size) {

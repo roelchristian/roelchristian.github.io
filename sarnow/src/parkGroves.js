@@ -1,3 +1,4 @@
+import {nearRide} from './ridingRoutes.js';
 import {bosquetClear} from './bosquetsPlan.js';
 import {palmPlantingClear} from './glassPlan.js';
 import {wingPlantingClear} from './e2Plan.js';
@@ -97,6 +98,8 @@ export function reserve(eastern=false) {
   for(const {x,z} of parkFixtures)put(x,z,x,z,4.5);
   for(const [x,z] of trees)put(x,z,x,z,3.7);
   function clear(x,z){
+    if(nearRide(x,z,2.6))return false;
+    if(x>0 && x<268 && z< -160 && z> -418)return false;
     if(!bosquetClear(x,z,4))return false;
     if(x> -293 && x< -199 && z> -96 && z<17)return false; // protect the forcing yard
     if(z< -225 && z> -375 && x> -30 && x<195 && inside(ponyTurf,x,z))return false;

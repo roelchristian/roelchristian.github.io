@@ -1,5 +1,6 @@
 // Domestic ranges between the palace and the stud. On each face u runs
 // along the wall, positive v towards the viewer. All levels start at grade.
+import {domesticLots,domesticPosts,walkX,dormers} from './annexPlan.js';
 import {palette as C} from './palacePalette.js';
 import {roomAt} from './illumination.js';
 import {register} from './exteriorDetail.js';
@@ -116,7 +117,7 @@ export function annexeCasement({block,panel,p},sill,w) {
   surface(0);
 }
 
-// The three occupied bays on each side have splayed lights. The two
+// The four occupied bays on each side have splayed lights. The two
 // southern openings are louvred over the boxroom and back stair.
 function loftLight({p,panel,block},u,h,slope,glazed){
   const q=(du,dy,depth=0)=>p(u+du,h+dy,.44-depth);
@@ -145,13 +146,97 @@ function loftLight({p,panel,block},u,h,slope,glazed){
   surface(0);
 }
 
+// Low, limewashed store ranges face the service yards. Keep the painted
+// joinery and the wind braces local to their bays at higher detail.
+function householdCourt(y,frame) {
+  const walk=frame(walkX,y,-77,Math.PI/2);
+  surface(14);
+  walk.block(0,-.18,0,31.22,.212,3.46,0xb4a590);
+  walk.roof(0,3.24,0,31.99,3.89,.81,31.99,.095,C.slate,false,11);
+  surface(17);
+  for(const k of pair) walk.block(0,2.89,1.52*k,31.9,.22,.175,green);
+  for(const [x,z,w,d] of domesticPosts) {
+    const f=frame(x,y,z);
+    surface(16);
+    f.block(0,-.13,0,w,.53,d,C.stone);
+    surface(17);
+    f.block(0,.4,0,.164,2.54,.164,green);
+    f.block(0,2.73,0,.229,.167,.229,green);
+    register(f.p(0,2.46,0),1.4,()=>{
+      for(const k of pair) {
+        const {p}=f;
+        surface(17);
+        for(const j of pair)
+          quad(p(.064*j,2.04,0),p(.064*j,2.23,0),p(.064*j,2.91,.92*k),p(.064*j,2.91,.69*k),green);
+        quad(p(-.064,2.04,0),p(.064,2.04,0),p(.064,2.91,.69*k),p(-.064,2.91,.69*k),green);
+      }
+      surface(0);
+    });
+  }
+  for(const a of [-12,-4,4,12]) {
+    surface(17);
+    walk.block(a,2.67,0,.05,.47,.05,iron);
+    walk.block(a,2.62,0,.22,.064,.22,iron);
+    surface(15,roomAt(walk.p(a,2.5,0),.54));
+    walk.block(a,2.35,0,.17,.27,.17,0xe5cea2);
+    surface(17);
+    walk.block(a,2.29,0,.21,.06,.21,iron);
+  }
+  for(const [x,z,w,d] of domesticLots) {
+    const f=frame(x,y,z,Math.PI/2),h=d<18?3.16:3.73;
+    surface(30);
+    f.block(0,-.63,0,d,h+.63,w,C.plaster);
+    surface(13);
+    f.block(0,-.7,0,d+.16,1.06,w+.16,stone);
+    surface(16);
+    f.block(0,h-.32,0,d+.26,.23,w+.26,C.ivory);
+    f.roof(0,h,0,d+.95,w+.95,w*.28,d-w,.18,C.slate,false,11);
+    const count=d<18?3:7;
+    for(const k of pair) {
+      const face=elevation(x+k*w/2,y,z,'x',k),delivery=k===(x>100?-1:1);
+      for(let j=0;j<count;j++) {
+        const u=(j+.5-count/2)*d/count;
+        const gate=delivery&&(count===3?j===1:j%2===1);
+        if(gate) {
+          surface(16);
+          face.panel(u,0,.095,2.99,2.96,C.ivory);
+          surface(17);
+          face.panel(u,.06,.115,2.66,2.69,green);
+          face.panel(u,.06,.13,.055,2.69,iron);
+          for(const a of [.53,2.33])face.panel(u,a,.131,2.66,.08,iron);
+          register(face.p(u,1.43,.1),2.1,()=>{
+            surface(17);
+            for(const s of pair)for(let i=1;i<7;i++)
+              face.panel(u+s*.19*i,.1,.126,.016,2.62,0x2e4237);
+            for(const s of pair)face.block(u+s*.144,1.16,.171,.062,.181,.059,iron);
+            surface(0);
+          });
+        } else {
+          surface(16);
+          face.panel(u,1.23,.046,1.49,1.65,C.ivory);
+          face.block(u,1.15,.065,1.67,.111,.29,stone);
+          surface(15,roomAt(face.p(u,1.97,0),.13));
+          face.panel(u,1.36,.057,1.21,1.38,C.glass);
+          surface(17);
+          face.panel(u,1.36,.073,.06,1.38,C.frame);
+          for(const a of [1.82,2.28])face.panel(u,a,.075,1.21,.046,C.frame);
+        }
+      }
+      const end=elevation(x,y,z+k*d/2,'z',k);
+      for(const a of [-.22,.22])vent(end,a*w,1.9,1.1,.62,4);
+    }
+  }
+  surface(0);
+}
+
 // The short returns of the annexe are deliberately plain. Trained pear
 // cordons occupy the blind masonry on either side of the passage.
 export function annexeDetails(x,y,z,w,d,h,rise,frame) {
+  householdCourt(y,frame);
   hipCovers(frame(x,y,z),w+1,d+1,h,rise,w-d,.06,tint(C.slate,1.21));
   // Project the entrance piers and their entablature, leaving the door
   // and upper sash recessed on the same planes as the interior reveals.
-  const front=elevation(x,y,z-d/2,'z',-1);
+  const front=elevation(walkX,y,z-d/2,'z',-1);
   surface(16);
   for(const sign of pair){
     const u=sign*1.375;
@@ -175,8 +260,8 @@ export function annexeDetails(x,y,z,w,d,h,rise,frame) {
       end.block(s*2.81,.102,.214,2.14,.015,.303,0x564531);
     }
     if(k===1) threshold(end,0,1.22,1.42);
-    for(let j=-2;j<=2;j++)loftLight(long,j*5.4375,h,rise/(d/2+.44),j<=0);
-    for(const a of [-8.15625,-2.71875,2.71875,8.15625]) vent(long,a,.14,.68,.18,3);
+    for(const s of dormers)loftLight(long,s-w/2,h,rise/(d/2+.44),s<=24);
+    for(const a of [-16.5,-10.5,-4.5,10.5,16.5]) vent(long,a,.14,.68,.18,3);
   }
 }
 

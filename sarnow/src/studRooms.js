@@ -1,4 +1,4 @@
-// Loose boxes, collar racks and vehicles inside the five ranges of the yard.
+// Loose boxes, collar racks and vehicles inside the ranges of the yard.
 // The coordinate frames here put the frontage of a range or box at +v.
 import {box,quad,tri,ring,TAU,tint,randomStream,surface} from './mesh.js';
 import {firstJoint,joints} from './studMotion.js';
@@ -253,7 +253,7 @@ function stall(f,w,coat,number,direction) {
       block(1.04,.84,2.073,.43,.156,.054,brass);
       block(1.04,.862,2.103,.38,.109,.017,walnut);
       // Letter the brass plates in the direction seen from the aisle.
-      const digits=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][number-1];
+      const digits=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI'][number-1];
       for(let i=0;i<digits.length;i++) {
         const x=1.04+direction*(i+.5-digits.length/2)*.069;
         const c=digits[i];
@@ -528,7 +528,7 @@ function locker({block,loop},w,rnd) {
 
 function structure(p,f,L,D) {
   const {block,P}=f;
-  const boxes=!['harness','coach'].includes(p.id),h=p.h;
+  const boxes=['stable','carriage','workhorses'].includes(p.id),h=p.h;
   const n=Math.round(L/3.75);
   const face=s=>(p.d>p.w?'x':'z')+((p.id==='coach'?-s:s)>0?'+':'-');
   surface(112);
@@ -554,7 +554,7 @@ function structure(p,f,L,D) {
       start=u+w/2+.06;
     }
     plinth(L/2-.33);
-    block(s*(L/2-.393),.018,0,.14,.274,D-.682,walnut);
+    if(!p.doors.some(([side])=>side===(p.d>p.w?'z':'x')+(s>0?'+':'-')))block(s*(L/2-.393),.018,0,.14,.274,D-.682,walnut);
     block(0,h-.433,s*D*.213,L-.65,.194,.172,walnut);
     if(p.id==='coach') block(s*7.35,h-.451,0,.286,.215,D-.64,oak);
     if(boxes){
@@ -586,9 +586,9 @@ export function buildStud(p,y,rigs=[]) {
   const point=(u,b,v)=>long?[p.x+(coach?-v:v),y+b,p.z+u]:[p.x+u,y+b,p.z+v];
   structure(p,frame(point,long),L,D);
   const debris=randomStream(39247+p.x*57-p.z*11);
-  const occupied=p.id!=='coach' && p.id!=='harness';
+  const occupied=['stable','carriage','workhorses'].includes(p.id);
   if(occupied) tracks(frame(point,long),L,debris);
-  else passageWear(frame(point,long),p,D);
+  else if(coach||p.id==='harness') passageWear(frame(point,long),p,D);
   let number=0;
   for(const [kind,x,z,w,d,coat,side] of p.items) {
     const u=long?z:x, v=long?(coach?-x:x):z;
@@ -597,6 +597,60 @@ export function buildStud(p,y,rigs=[]) {
     const across=frame((i,h,j)=>point(u-Math.sign(u)*j,h,v+i),!long);
     const f=local();
     switch(kind){
+      case 'wall':
+        f.block(0,0,0,a,p.h,b,0xdac5a6);
+        f.block(0,0,0,a+.05,.23,b,walnut);
+        f.block(0,2.46,0,a+.11,.19,b,honey);
+        break;
+      case 'files':
+        f.block(0,0,0,a,2.57,b,walnut);
+        for(let j=0;j<5;j++){
+          const h=.26+j*.445;
+          f.block(0,h,.4,a,.066,.19,honey);
+          for(let i=-5;i<=5;i++) {
+            const u=.31*i;
+            f.block(u,h+.07,.455,.275,.337,.083,[pine,leather,oak,walnut][(i+5+j)%4]);
+            f.block(u,h+.24,.503,.179,.084,.014,linen);
+          }
+        }
+        break;
+      case 'desk':
+        for(const s of signs)for(const t of signs)f.block(s*1.38,0,t*.43,.115,.79,.11,walnut);
+        f.block(0,.68,0,3.16,.124,1.17,oak);
+        f.block(0,.807,0,1.64,.016,.9,pine);
+        for(const s of signs)f.block(s*.29,.827,.02,.56,.014,.67,linen);
+        for(let j=0;j<10;j++)f.block(-.29,.842,-.21+.041*j,.39,.003,.006,leather);
+        f.round(.97,.806,-.1,.13,.12,.088,iron);
+        f.strip([.97,.903,-.1],[1.14,1.24,-.1],.028,linen);
+        for(let j=0;j<4;j++)f.block(-1.14,.81+.079*j,.06,.55,.075,.67,j%2?pine:leather);
+        break;
+      case 'bed':
+        for(const s of signs){
+          f.block(0,.24,s*1.04,1.3,.57,.09,oak);
+          for(const t of signs)f.block(t*.61,0,s*1.05,.1,.99,.1,walnut);
+        }
+        f.block(0,.37,0,1.31,.24,2,linen);
+        f.block(0,.615,-.22,1.32,.08,1.49,pine);
+        f.block(0,.614,.76,.96,.13,.45,linen);
+        for(const s of signs)f.block(0,.696,.29+s*.053,1.32,.009,.037,honey);
+        break;
+      case 'oats':
+        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+          const h=.72+rnd()*.32;
+          f.round(.86*i,0,.94*j,.36,h,.39,0xb59562,8);
+          f.round(.86*i,h,.94*j,.39,.14,.09,0xd2b884,8);
+          f.round(.86*i,h+.14,.94*j,.09,.054,.074,leather,6);
+        }
+        break;
+      case 'gallery':
+        for(let j=0;j<4;j++){
+          f.block(.98-j*.67,0,0,.67,.24+j*.22,19.65,oak);
+          f.block(.98-j*.67,.24+j*.22,0,.66,.055,19.65,honey);
+        }
+        for(let j=-9;j<=9;j++)f.block(1.36,.2,j,.064,1.04,.064,pine);
+        f.block(1.36,1.24,0,.099,.08,18.2,walnut);
+        break;
+
       case 'stall': {
         bed(f,a,rnd);
         sweepings(f,a,debris,false);
@@ -679,7 +733,7 @@ export function buildStud(p,y,rigs=[]) {
         break;
     }
   }
-  for(const [x,z] of p.lamps) lamp([p.x+x,y,p.z+z],p.h);
+  for(const [x,z] of p.lamps)lamp([p.x+x,y,p.z+z],p.h);
 }
 
 // Local marks are tied to the fitting, independently of the horse pose
