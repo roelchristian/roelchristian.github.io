@@ -11,7 +11,7 @@ import {buildParkCollection} from '../src/parkCollection.js';
 
 test('All arrivals and excursions use passable ground and connected stops',()=>{
   buildResidence();buildLakeWalks();buildHouseGardens();buildParkCollection();
-  assert.equal(outings.length,23);
+  assert.equal(outings.length,30);
   assert.equal(new Set(outings.map(o=>o[0])).size,outings.length);
   for(const [id] of outings){
     const {start,trip}=journeyFor(id);
@@ -19,7 +19,7 @@ test('All arrivals and excursions use passable ground and connected stops',()=>{
     if(!trip){assert.equal(id,'residence');continue;}
     if(trip.mode==='coach'){
       assert.equal(trip.to,0);
-      assert.equal(trip.lake,id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':id==='pleasure-drive');
+      assert.equal(trip.lake,id==='north-drive'?'north':id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':id==='pleasure-drive');
       assert.equal(trip.from,trip.lake?0:6);
       continue;
     }

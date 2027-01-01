@@ -552,7 +552,7 @@ function display(f,w,d,colour,kind) {
   }
 }
 function furnish(upper) {
-  const room=suite(upper,s=>s);
+  const room=suite(upper,s=>s,5);
   for(const [e,s,face,w,d,kind,c] of e2Plan(upper).items) {
     if(kind==='lamp')room.detail(e,s,face,({R,B,use})=>{
       const gallery=Math.abs(s)<galleryEnd;
@@ -618,7 +618,14 @@ function joinery(upper) {
       for(const [v,k,t,c] of [[0,.16,.12,oak],[.16,.70,.061,colour],[.86,.075,.128,porcelain],
         [top-.23,.12,.17,C.stone],[top-.11,.11,.32,porcelain]]) {
         surface(v===0?61:0,3);
-        block(x,z,along?l:t,along?t:l,v,k,c);
+        // Back faces of the mouldings are buried in the masonry.
+        const direction=along?(z===endZ+.555||z<-11?1:-1):(x>pavilionAxis||x<galleryEnd?-1:1);
+        const p=(a,b,d)=>[sign*(x+(along?a:d*direction)),y+b,z+(along?d*direction:a)];
+        const a=-l/2,b=l/2,d=t/2;
+        quad(p(a,v,d),p(b,v,d),p(b,v+k,d),p(a,v+k,d),c);
+        if(v===0||v===.86||v===top-.23)
+          quad(p(a,v+k,0),p(a,v+k,d),p(b,v+k,d),p(b,v+k,0),c);
+        if(v>.16)quad(p(a,v,0),p(a,v,d),p(b,v,d),p(b,v,0),c);
       }
     }
     const x=pavilionAxis;
@@ -681,7 +688,15 @@ export function buildE2Interior() {
       }
     }
     for(const arch of sections[+upper].arches)archFill(arch,true);
-    for(const r of sections[+upper].partitions)slab(r,floor,h,C.stone);
+    // Partition ends meet the floor and soffit.
+    for(const [a,b,c,d] of sections[+upper].partitions){
+      const corners=[[b,-11-a],[d,-11-a],[d,-11-c],[b,-11-c]];
+      const y=Y+floor;
+      for(let i=0;i<4;i++){
+        const [x,z]=corners[i],[u,v]=corners[(i+1)%4];
+        quad([x,y,z],[u,y,v],[u,y+h,v],[x,y+h,z],C.stone);
+      }
+    }
     for(const r of plan.lintels){
       const start=r[0]===galleryWest?3.26:3.55;
       if(start===3.26 || r[2]===pavilionEast || r[0]===salonWest || r[0]===pavilionWest)continue;

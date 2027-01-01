@@ -24,7 +24,7 @@ function sheet(a,b,c,d,id) {
 export function wingPosition(s) {
   return Math.abs(s)>=28 && Math.abs(s)<=42 ? s+20*Math.sign(s) : s;
 }
-export function suite(upper,project=wingPosition) {
+export function suite(upper,project=wingPosition,maxSides=Infinity) {
   const furniture=[], fixtures=[], lights=[], presses=[];
   function registerPress(e,s,face,w,d) {
     s=project(s);
@@ -38,7 +38,7 @@ export function suite(upper,project=wingPosition) {
     fixtures.push(()=>{
       const p=(x,z,y)=>[s+a*z-b*x,palaceFloor+(upper?storey:0)+y,-11-e-a*x-b*z];
       const B=(x,z,y,w,d,h,c)=>box(...p(x,z,y),a?d:w,h,a?w:d,c);
-      const R=(x,z,y,r,h,t,c,n=10)=>ring(...p(x,z,y),r,h,t,c,n);
+      const R=(x,z,y,r,h,t,c,n=10)=>ring(...p(x,z,y),r,h,t,c,Math.min(n,maxSides));
       use(61);
       draw({B,R,p,use});
     });

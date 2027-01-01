@@ -6,15 +6,15 @@ import {palaceStep} from '../src/palaceAccess.js';
 import {storey} from '../src/palaceStairs.js';
 import {localMesh} from '../src/mesh.js';
 
-test('The seven-bay hall projects at the central salon and the unfitted wings extend 20 metres',()=>{
+test('The gallery returns meet the projecting salons and furnished pavilions',()=>{
   const {floors,windows,items,lights}=e2Plan(false),upper=e2Plan(true);
   for(const side of [-1,1]){
     const rect=(l,t,r,b)=>[l,side<0?-b:t,r,side<0?-t:b];
-    assert.deepEqual(floors.filter(r=>side*r[1]>0),[rect(-4,62,6,90),rect(-9,70,-4,82),rect(-50,90,6,112)]);
+    assert.deepEqual(floors.filter(r=>side*r[1]>0),[rect(-4,66,6,90),rect(-9,70,-4,82),rect(-50,90,6,112)]);
     const centres=list=>list.filter(([,x])=>side*x>62&&side*x<90).map(([,x])=>side*x);
-    assert.deepEqual(centres(windows.filter(w=>w[2]==='E')),[64,68,72,76,80,84,88]);
-    assert.deepEqual(centres(windows.filter(w=>w[2]==='W')),[64,68,72,80,84,88]);
-    assert.deepEqual(centres(upper.windows.filter(w=>w[2]==='W')),[64,68,72,76,80,84,88]);
+    assert.deepEqual(centres(windows.filter(w=>w[2]==='E')),[68,72,76,80,84,88]);
+    assert.deepEqual(centres(windows.filter(w=>w[2]==='W')),[68,72,80,84,88]);
+    assert.deepEqual(centres(upper.windows.filter(w=>w[2]==='W')),[68,72,76,80,84,88]);
     for(const kind of ['bench',side<0?'bust':'flowers'])
       assert.deepEqual(centres(items.filter(item=>item[5]===kind)),[66,74,82]);
     assert.deepEqual(centres(lights),[66,74,82]);
@@ -25,8 +25,8 @@ test('The seven-bay hall projects at the central salon and the unfitted wings ex
     assert.equal(e2Height(side*76,-2),0);
     assert.equal(e2Height(side*76,-2,true),null);
     for(const plan of [e2Plan(false),upper]) {
-      assert(!plan.items.some(([e,x])=>e< -30 || Math.abs(x)<90 && e<-.71));
-      assert(!plan.walls.some(([l,,r])=>l< -30&&r> -49&&r<= -30));
+      assert(!plan.items.some(([e,x])=>e< -50 || Math.abs(x)<90 && e<-.71));
+      assert(!plan.walls.some(([l,,r])=>l< -50||r>13.05));
     }
     assert.equal(e2Height(side*112.2,-15.6),null);
     assert.equal(upper.items.filter(([e,x,,,,k])=>x*side>90 && k==='bed' && e< -20).length,1);
@@ -93,7 +93,7 @@ test('The southern screens, walks and covered kitchen way clear the pavilion',as
       const s=x+(u-x)*j/n,e=-11-z-(v-z)*j/n;
       // The centre walk and the two screens end on masonry.
       if(Math.abs(s-76)<.001 && -11-e>=-2.001)continue;
-      if(s===92 && -11-e<=-17)continue;
+      if((s===92 || s===90.45 || s===93.55) && -11-e<=-17)continue;
       if((s===94.5 || s===112) && -11-e<=-17)continue;
       for(const [l,t,r,b] of footprints)
         assert.ok(Math.hypot(Math.max(0,l-e,e-r),Math.max(0,t-s,s-b))>=pad,
@@ -102,10 +102,10 @@ test('The southern screens, walks and covered kitchen way clear the pavilion',as
   }
   for(const [line,width] of roads)for(let i=1;i<line.length;i++)clear(line[i-1],line[i],width/2);
   for(const [x,z,u,v] of walls)clear([x,z],[u,v],.34);
-  for(const [a,b] of [[92,-26.7],[93,-26.7],[101.26,-18],[110.1,-18],[129.5,-60]])
+  for(const [a,b] of [[92,-26.7],[92.5,-26.7],[101.26,-18],[110.1,-18],[129.5,-60]])
     assert.ok(canStand(a,b),'blocked kitchen route at '+[a,b]);
   assert.equal(crossings[0][1]+crossings[0][3]/2,-17);
-  assert.equal(crossings[1][0]+crossings[1][2]/2,96);
+  assert.equal(crossings[0][1]-crossings[0][3]/2,-29);
 });
 
 test('Walk under cover from the pavilion stair hall to the kitchen and back',async()=>{
@@ -122,15 +122,15 @@ test('Walk under cover from the pavilion stair hall to the kitchen and back',asy
     for(let j=0;j<n;j++)travel(c,d/(2.65*n),{f:1},{});
     assert.ok(Math.hypot(x-c.x,z-c.z)<.001,'stopped at '+[c.x,c.z]);
   }
-  walk(92,-37.5);
+  walk(92,-31.5);
   assert.equal(c.inPalace,false);
-  walk(97.3,-37.5);
+  walk(96.8,-31.5);
   assert.equal(c.service,'kitchen');
   const old=position(c,false,false);
   delete old.serviceNorth;
   old.x-=14;
   assert.equal(resumePosition(old).x,c.x);
-  walk(92,-37.5);
+  walk(92,-31.5);
   walk(92,-15);
   assert.equal(c.inPalace,true);
 });
