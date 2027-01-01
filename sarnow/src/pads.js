@@ -122,8 +122,21 @@ export function walkingPads(camera) {
   const run=foot.length-1;
   let footPace=1, horsePace=0;
   let rowing=false, water='', shift=false, mounted=false, survey=false, lastTap=-Infinity;
+  const footLimit=()=>camera.mapNight?2:run;
+  const horseLimit=()=>camera.mapNight?1:saddleOrder.length-1;
+  function nextPace() {
+    if(!mounted) return (footPace+1)%(footLimit()+1);
+    return saddleOrder[(saddleOrder.indexOf(horsePace)+1)%(horseLimit()+1)];
+  }
+  function refreshPace() {
+    lastTap=-Infinity;
+    footPace=Math.min(footPace,footLimit());
+    horsePace=saddleOrder[Math.min(saddleOrder.indexOf(horsePace),horseLimit())];
+    updatePace();
+  }
   function current() {
     if(survey) return 0;
+    if(camera.mapNight) return mounted?(shift?0:horsePace):(shift?footLimit():footPace);
     if(mounted) return shift && horsePace!==2?1:horsePace;
     return shift?run:footPace;
   }
@@ -171,15 +184,16 @@ export function walkingPads(camera) {
       if(hint) hint.textContent='';
       return;
     }
-    const next=names[(selected+1)%names.length];
+    const next=names[nextPace()];
     pace.disabled=false;
-    pace.title=mounted && (selected===2 || selected===3)?t(name)+' · '+t('Change pace'):t(name+' · Change to '+next);
+    pace.title=camera.mapNight || mounted && (selected===2 || selected===3)?t(name)+' · '+t('Change pace'):t(name+' · Change to '+next);
     pace.setAttribute('aria-label',pace.title);
     pace.dataset.speed=mounted && i===3?'walk':i;
     label.textContent=t(name);
     if(gait) gait.textContent=t(name);
     if(hint) {
-      if(mounted && (selected===2 || selected===3) && !pads.hidden) hint.textContent=t('Change pace')+' · '+t(next);
+      if(camera.mapNight) hint.textContent=pads.hidden?t('[ or ] to change pace'):t('Change pace')+' · '+t(next);
+      else if(mounted && (selected===2 || selected===3) && !pads.hidden) hint.textContent=t('Change pace')+' · '+t(next);
       else if(mounted && selected===3) hint.textContent=t('[ or ] to change pace');
       else if(!pads.hidden && !shift) {
         hint.textContent=t('Tap the left pad’s centre\n'+(mounted?'to '+next.toLowerCase():'for '+next));
@@ -218,7 +232,7 @@ export function walkingPads(camera) {
   function setShift(held, time) {
     if(held===shift) return;
     shift=held;
-    if(held && mounted && !water) {
+    if(held && mounted && !water && !camera.mapNight) {
       if(horsePace===2) {
         horsePace=0;
         lastTap=-Infinity;
@@ -243,19 +257,19 @@ export function walkingPads(camera) {
     if(survey) return changeFlightSpeed(camera,delta);
     if(rowing || water) return;
     if(mounted) {
-      horsePace=saddleOrder[Math.max(0,Math.min(3,saddleOrder.indexOf(horsePace)+delta))];
+      horsePace=saddleOrder[Math.max(0,Math.min(horseLimit(),saddleOrder.indexOf(horsePace)+delta))];
       updatePace();
       return;
     }
-    footPace=Math.max(0,Math.min(run,footPace+delta));
+    footPace=Math.max(0,Math.min(footLimit(),footPace+delta));
     updatePace();
   }
   pace.onclick=()=>{
     if(camera.carriage) return camera.carriage.cyclePace?.();
     if(survey) return changeFlightSpeed(camera,1,true);
     if(water) return;
-    if(mounted) horsePace=(horsePace+1)%saddle.length;
-    else footPace=(footPace+1)%foot.length;
+    if(mounted) horsePace=nextPace();
+    else footPace=nextPace();
     lastTap=-Infinity;
     updatePace();
   };
@@ -271,9 +285,9 @@ export function walkingPads(camera) {
   function restorePaces(saved) {
     if(validFoot(saved?.footPace)) footPace=saved.footPace;
     if(validHorse(saved?.horsePace)) horsePace=saved.horsePace;
-    updatePace();
+    refreshPace();
   }
-  return {clear,recentre,setVisible,setMounted,setShift,setWater,changeFootPace,
+  return {refreshPace,canSelect:(horse,i)=>i<=(horse?horseLimit():footLimit()),clear,recentre,setVisible,setMounted,setShift,setWater,changeFootPace,
     paces:()=>({footPace,horsePace}),validPaces,restorePaces,read(dt) {
     if(camera.carriage?.paceLabel && label.textContent!==camera.carriage.paceLabel) updatePace();
     const [x,y]=move.read(dt),[turn,tilt]=look.read(dt);

@@ -55,6 +55,7 @@ export function travelModes(camera,coach,pads,ride,context,reset) {
       const label=paces[mode][i];
       button.hidden=!label;
       if(!label) return;
+      button.disabled=!pads.canSelect(mode,i);
       button.textContent=t(label);
       button.setAttribute('aria-pressed',String(index===selected));
       button.onclick=()=>{

@@ -769,7 +769,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const c=camera.carriage;
     const halt=(c?.lake===true || c?.lake==='grand' || c?.lake==='north') && tripAt(c.s)?.halts.find(h=>h.index && h.s>c.s);
     const canHalt=halt && c.s<halt.s-5 && c.target>halt.s;
-    const key=[canHalt?halt.index:0,language(),stop,choice,pace,!!c,c?.lake,parking?.lake,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
+    const key=[canHalt?halt.index:0,language(),stop,choice,pace,camera.mapNight,!!c,c?.lake,parking?.lake,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
     if(last===key) return;
     last=key;
     const w=local(),p=copy();
@@ -803,6 +803,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     }
     gaits.forEach((b,i)=>{
       b.hidden=!c;
+      b.disabled=i>=paceCount();
       b.textContent=w.paces[i];
       b.setAttribute('aria-pressed',String(i===pace));
     });
@@ -939,11 +940,17 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     if(canResume()) return resume();
     return choose();
   }
-  function changePace(delta) {
-    pace=(pace+delta+paces.length)%paces.length;
+  const paceCount=()=>camera.mapNight?2:paces.length;
+  function refreshPace() {
+    pace=Math.min(pace,paceCount()-1);
     if(camera.carriage) camera.carriage.pace=pace;
-    remember();
     labels();
+  }
+  function changePace(delta) {
+    const count=paceCount();
+    pace=(pace+delta+count)%count;
+    refreshPace();
+    remember();
   }
   function pause(){
     const c=camera.carriage;
@@ -1107,5 +1114,5 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     }
     return true;
   }
-  return {step,exit,choose,available,choosing,cancel,snapshot,restore,departTo,interact,changePace,setAuto,pause,request,resume,parked:()=>parking};
+  return {refreshPace,step,exit,choose,available,choosing,cancel,snapshot,restore,departTo,interact,changePace,setAuto,pause,request,resume,parked:()=>parking};
 }

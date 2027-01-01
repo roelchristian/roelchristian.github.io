@@ -1300,7 +1300,13 @@ async function openTour(recovery,webgl,progress,recover) {
       setMarketDay(clock.day,camera);
       setGardenDay(clock.day);
     }
-    camera.mapNight=minutes<daylightHours.rise || minutes>daylightHours.set;
+    const night=minutes<daylightHours.rise || minutes>daylightHours.set;
+    if(camera.mapNight!==night) {
+      camera.mapNight=night;
+      coach.refreshPace();
+      pads.refreshPace();
+      if(modes.open()) modes.refresh();
+    }
     camera.lakeFrozen=clock.weather.frozen;
     if(camera.boat && camera.lakeFrozen) useBoat(true);
     const still=settings.reducedMotion;
