@@ -206,13 +206,16 @@ for(const line of [limeWalk,guestWalk,limeOval])throughWalks.add(line);
 // flanking walks across the frontage, between the borders and the roses.
 // Both the loggia and island gallery now overlook continuous grass.
 const end=toHill(29,19.1),northEnd=toHill(-29,19.1);
-walk(2.25,[[0,13.86],[0,18.4],[0,20.55],[0,22.3]].map(p=>toHill(...p)));
+// The stair ends at 20.55 m. Recess the uphill edge of the gravel under
+// the lowest tread, keeping the centreline inside the 21 m lawn reserve.
+const footWalk=20.95;
+walk(2.25,[[0,13.86],[0,18.4],[0,20.55],[0,footWalk]].map(p=>toHill(...p)));
 walk(2.1,[toHill(29,12.8),end]);
 const northLeg=walk(2.1,[lowerWalk[0],toHill(-38,28),toHill(-35,20),northEnd],true);
 // Ease the lawn walk below the lowest tread, retaining both old junctions.
 const promenade=walk(2.8,[northEnd,...Array.from({length:21},(_,i)=>{
   const u=(i-10)*2;
-  return toHill(u,19.1+1.6*(1+Math.cos(Math.PI*Math.max(0,Math.abs(u)-6)/14)));
+  return toHill(u,19.1+(footWalk-19.1)*.5*(1+Math.cos(Math.PI*Math.max(0,Math.abs(u)-6)/14)));
 }),end]);
 // Width alone would invite a coach through the glasshouse or across the lake lawn.
 export const privateWalks=new Set([promenade,...[...galleryPaving,...northPaths].map(([line])=>line)]);
