@@ -115,11 +115,6 @@ function ledge(x,z,a,w,d,h) {
   if(hillDistance(x,z)<w+2.45) return;
   ledges.push({x,z,c:Math.cos(a),s:Math.sin(a),w,d,h});
 }
-for(const [u,v,a,w,h] of [[-6,-5,-.57,1.83,.97],[6.6,-4,.84,1.64,1.06],
-  [-3,-10,-.23,2.15,.79],[2.5,-14,.22,2.5,1.1],[-9,-11,-.48,2.1,1.28],
-  [12,-8,.78,2.4,1.14],[9,-18,.4,2.36,1.4],[-13,-20,-.69,2.8,1.7]]) {
-  ledge(x+u*Math.cos(yaw)-v*Math.sin(yaw),z+u*Math.sin(yaw)+v*Math.cos(yaw),yaw+a,w,.49*w,h);
-}
 for(const [line,stations] of [[hillFootpath,[84,139,167,231,340,408,515,612,696,801]],
   [bridleway,[326,541,683,837,985,1128,1422,1743,2090]]]) {
   for(const n of stations){
@@ -127,6 +122,39 @@ for(const [line,stations] of [[hillFootpath,[84,139,167,231,340,408,515,612,696,
     ledge(a-s*k,b+c*k,Math.atan2(s,c),1.4+n%5*.2,.78+n%4*.09,.81+n%6*.16);
   }
 }
+// Set the named stones just beyond the forks on the ascending branch.
+// Distances follow the surveyed centreline to the lip of the terrace,
+// including the last shared stretch from the footpath to the turning place.
+export const milestones=[];
+const arrival=bridleway.at(-1);
+function length(line) {
+  let d=0;
+  for(let i=1;i<line.length;i++)
+    d+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);
+  return d;
+}
+const terraceRun=Math.hypot(arrival[0]-x,arrival[1]-z)-2.34;
+const join=bridleway.findIndex(([a,b])=>a===hillFootpath.at(-1)[0] && b===hillFootpath.at(-1)[1]);
+function mark(line,stations,offset,tail) {
+  const run=length(line)+tail;
+  for(const [at,side,style] of stations) {
+    const [a,b,c,s]=along(line,at);
+    milestones.push({x:a-s*side*offset,z:b+c*side*offset,c,s,at,style,
+      metres:10*Math.round((run-at)/10),ride:line===bridleway});
+  }
+}
+mark(hillFootpath,[
+  [10,1,'fork'],[69,1,'old'],[199,-1],[307,1,'old'],[407,1],
+  [490,-1,'old'],[564,1,'fork'],[670,-1],[774,1,'old'],[883,-1],[968,1,'old']
+],1.38,terraceRun+length(bridleway.slice(join)));
+mark(bridleway,[
+  [13,1,'fork'],[190,-1,'fork'],[323,1,'old'],[453,-1],[587,1,'fork'],
+  [707,1,'old'],[773,-1,'fork'],[906,1],[1047,-1,'fork'],[1214,1,'old'],
+  [1388,-1,'fork'],[1544,1,'fork'],[1660,-1,'old'],[1763,1,'fork'],
+  [1906,1,'old'],[2050,1,'fork'],[2215,1,'fork'],[2335,-1,'old'],
+  [2431,1,'fork'],[2563,-1]
+],2.54,terraceRun);
+
 // One small broad-phase box per site. Retain the footprints even when
 // nearby stone facings and foliage are outside the detail budget.
 export const ascentSites=[];
@@ -139,8 +167,12 @@ export function indexAscent(blocks,point,names) {
     z0:Math.min(...zs)-pad,z1:Math.max(...zs)+pad});
 }
 export function blockedByRock(x,z,mounted) {
-  if(x<385 || x>1190 || z< -406 || z>190) return false;
+  if(x<300 || x>1190 || z< -406 || z>190) return false;
   const margin=mounted?.44:.19;
+  for(const m of milestones) {
+    if(Math.abs(x-m.x)>.8 || Math.abs(z-m.z)>.8) continue;
+    if((x-m.x)**2+(z-m.z)**2<(.34+margin)**2)return true;
+  }
   for(const site of ascentSites) {
     if(x<site.x0||x>site.x1||z<site.z0||z>site.z1)continue;
     for(const r of site.rects) {
