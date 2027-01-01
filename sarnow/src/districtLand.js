@@ -137,11 +137,15 @@ function contourHeight(x,z,h){
   // The village occupies streamside benches between 364 and 376 m.
   // Above the western bend the valley climbs towards Kruhelnica.
   // Retain the original water divide at the southern woodland ride.
-  if(x>2310&&z> -455&&x<5750){
+  if(x>2155&&z> -455&&x<5750){
     const lip=3120+Math.max(0,z-2510)*.78;
     const rise=Math.abs(x-lip);
     const fold=.037*rise+Math.min(1,rise/520)*ripple;
-    const blend=fade((x-2310)/510)*fade((z+1160)/1580)*fade((z+455)/285)*fade((4290-x+1410*fade((z-2000)/1200))/1000);
+    // Above the cart road, begin the descent earlier on the wooded
+    // shoulder. Retain the same river bench and the heights at the fork.
+    const shoulder=155*fade((z-950)/500)*fade((2400-z)/500);
+    const blend=fade((x-2310+shoulder)/(510+shoulder))*fade((z+1160)/1580)*
+      fade((z+455)/285)*fade((4290-x+1410*fade((z-2000)/1200))/1000);
     h+=(streamLevel(0,x,z)+2+fold-h)*blend;
   }
   const north=fade((-x-1700)/1780)*Math.max(fade((-z-850)/2250),fade((-x-4700)/1650));

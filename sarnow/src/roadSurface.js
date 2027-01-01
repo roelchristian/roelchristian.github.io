@@ -1,11 +1,13 @@
 // The regional survey covers seven kilometres, too coarse to resolve
-// separate wheel marks. Store only occupied 20 m squares in B/A of
-// woodFloor. The first 122 rows are a directory. Each tile has one
+// separate wheel marks. Store only occupied 21 m squares in B/A of
+// woodFloor. The first 111 rows are a directory. Each tile has one
 // sample beyond every edge, so bilinear filtering crosses joins cleanly.
 import {roads,privateWalks} from './grounds.js';
 import {hillRoads} from './hillWalk.js';
-const side=1024,rows=122,across=352,pitch=15,columns=Math.floor(side/pitch);
-const cell=20,step=cell/(pitch-2),offset=across*cell/2;
+const side=1024,rows=111,across=336,pitch=15,columns=Math.floor(side/pitch);
+// Fit the additional farm tracks in the same 1024² texture. Keep the
+// original sample count and a full texel of overlap around every tile.
+const cell=21,step=cell/(pitch-2),offset=across*cell/2;
 // Keep a full diagonal of bilinear samples past each verge without
 // spending scarce tiles on the unused outer bank.
 const verge=2.2;
@@ -58,7 +60,7 @@ export function roadSheet(forest) {
       for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++) {
         const a=(i+.5)*cell-offset-x,b=(j+.5)*cell-offset-z;
         const t=Math.max(0,Math.min(1,(a*dx+b*dz)/len2));
-        if((a-t*dx)**2+(b-t*dz)**2>(r+14.15)**2) continue;
+        if((a-t*dx)**2+(b-t*dz)**2>(r+cell*Math.SQRT1_2)**2) continue;
         mark(i,j,x,z,dx,dz,len2,width*.5);
       }
     }
