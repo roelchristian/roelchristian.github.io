@@ -1,6 +1,6 @@
 // Outdoor maps use south/west coordinates; floor plans use east/south.
 import {thresholds,court,westTop,westFoot,westSteps} from './palaceThresholds.js';
-import {e2Plan} from './e2Plan.js';
+import {e2Plan,chapelSteps} from './e2Plan.js';
 import {loggiaBounds,loggiaStair as stair,loggiaDoors,balconyDoors,loggiaWalls,balconyBounds,
   arcadeOutline,summerOctagon,arcadePoint,arcadeEnd} from './loggiaPlan.js';
 import {terraceOutline} from './esplanadePlan.js';
@@ -85,6 +85,14 @@ export function indoorWings(ctx,c,upper,scale) {
     for(const [e,x,u,v] of rects)ctx.fillRect(e,x,u-e,v-x);
   }
   fill(c.halo,plan.floors);
+  if(!upper){
+    // Show both marble treads below the altar without closing the aisle.
+    ctx.fillStyle=c.glass;
+    for(const [e,x,u,v] of chapelSteps){
+      ctx.fillRect(e,x,u-e,v-x);
+      ctx.fillStyle=c.halo;
+    }
+  }
   fill(c.wall,plan.walls);
   fill(c.stone,plan.furniture);
   ctx.fillStyle=c.glass;

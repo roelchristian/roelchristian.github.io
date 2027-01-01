@@ -1,3 +1,4 @@
+import {buildHouseChapel} from './houseChapel.js';
 import {levels} from './schemePlan.js';
 // Fit small hardware to the same survey and hinges as the base joinery.
 // Locations remain in world metres until the palace shader applies its lift.
@@ -244,6 +245,9 @@ function courtConsole(side,max) {
 export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
   sites.push(...familyHardware());
+  // One small, lazy detail buffer shared by chapel and sacristy.
+  sites.push({x:94.705,y:palaceFloor+2.45,z:28.8,r:10.9,reach:5,
+    build:max=>buildHouseChapel(true,max)});
   sites.push({x:-44.8,y:palaceFloor+1.034,z:-7.1,r:1.08,build:pressHardware});
   return (camera,visible)=>{
     if(!camera.detailed || !camera.inPalace) return;

@@ -1,3 +1,4 @@
+import {buildHouseChapel} from './houseChapel.js';
 import {cover} from './upholstery.js';
 import {e2Plan,flight,galleryBays,returnEnd,returnEast,suiteDepth,upperEast,upperWest,setback,salonLeft,salonRight,salonWest} from './e2Plan.js';
 import {palaceFloor as Y,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionEast,pavilionWest,serviceAxis,pavilionWidth,galleryWest,galleryEast,gardenAxis} from './palaceThresholds.js';
@@ -392,21 +393,6 @@ export function buildE2Exterior() {
 function display(f,w,d,colour,kind) {
   const {B,R,use,p}=f;
   const panel=(x,z,y,w,h,c)=>quad(p(x-w/2,z,y),p(x+w/2,z,y),p(x+w/2,z,y+h),p(x-w/2,z,y+h),c);
-  if(kind==='altar'){
-    use(16);
-    B(0,0,0,w,d,.15,C.stone);
-    B(0,0,.15,3.85,1.54,.13,C.ivory);
-    B(0,.12,.28,2.95,.9,.87,0x385443);
-    B(0,.12,1.15,3.24,1.05,.11,porcelain);
-    panel(0,.58,.37,2.7,.71,gilt);panel(0,.59,.41,2.6,.63,0x70312d);
-    B(0,-.22,1.26,.66,.5,.64,gilt);
-    B(0,-.22,1.9,.07,.07,1.39,gilt);B(0,-.22,2.91,.79,.07,.071,gilt);
-    for(const sign of sides)for(const u of [.62,1,1.38]){
-      R(sign*u,-.18,1.26,.11,.32,.044,gilt,8);
-      R(sign*u,-.18,1.58,.037,.46,.037,porcelain,8);
-    }
-    return;
-  }
   if(kind==='stove'){
     use(0);
     B(0,0,0,w,d,.2,C.stone);
@@ -719,6 +705,7 @@ export function buildE2Interior() {
     for(const window of plan.windows)sash(window,upper,'inside');
     joinery(upper);
     furnish(upper);
+    if(!upper)buildHouseChapel();
   }
   for(const sign of sides) {
     const {foot,head,inner,outer}=flight;

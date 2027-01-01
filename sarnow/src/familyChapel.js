@@ -1,3 +1,4 @@
+import {palaceFloor} from './palaceThresholds.js';
 import {chapelOffset,chapelPoint,chapelRect,chapelWriter} from './chapelPlan.js';
 import {filterTriangles} from './mesh.js';
 // Plate XLVI. Survey coordinates [south, west], height from the west sill.
@@ -248,13 +249,11 @@ function altar() {
   b(81,.534,26.121,2.38,.696,.038,wine);
   b(81,1.35,25.56,2.81,.11,1.17,0xfffaea);
   b(81,1.46,25.21,2.57,.19,.397,green);
-  rosette(f,-1.145,.89,0,.316,30);
+  altarOrnaments(f,-1.145,.89,-.247,1.65);
   for(const k of signs) {
-    for(const v of [.536,.959]) rosette(f,-1.145,.89,k*v,.119,10);
     shaft(f,-1.102,.44,k*1.275,.058,.91,ivory);
     shaft(f,.126,1.55,k*.787,.092,2.972,green);
     for(const h of [1.464,4.49]) b(81+k*.787,h,24.853,.315,.16,.37,bronze);
-    for(let j=0;j<3;j++) candle(f,-.247,1.65,k*(.47+j*.335),.87-.065*j,true);
     // The same polychrome carvings as in the parish church, set on
     // separate marble corbels against the two oblique sanctuary walls.
     const a=k*Math.atan(1.5),base=frame(81+k*2.593,25.945,a);
@@ -283,6 +282,140 @@ function altar() {
   turn(82.6,2.29,27.4,.021,.104,.089,gold);
   turn(82.6,2.58,27.4,.145,.031,.145,bronze);
   turn(82.6,2.611,27.4,.009,3.97,.009,bronze,6);
+  surface(0);
+}
+
+// The two chapels share the embroidered frontal, its gilt rays and the
+// gradine's six brass sticks. Only the inner pair burns at the house Mass.
+function altarOrnaments(f,face,height,step,top,house=false) {
+  rosette(f,face,height,0,.316,30);
+  for(const k of signs) {
+    for(const v of [.536,.959]) rosette(f,face,height,k*v,.119,10);
+    for(let j=0;j<3;j++) candle(f,step,top,k*(.47+j*.335),.87-.065*j,!house || !j);
+  }
+}
+
+// A polychrome Madonna and Child in low relief. The separate palace pass
+// does not bind the parish icon atlas. Keep the silhouettes at every tier.
+function madonna(at,fine) {
+  const lapis=0x264466, veil=0x416787, shadow=0x52271e, robe=0x982e29, flesh=0xe0ad79;
+  const leaf=(t,c,...pts)=>{
+    const a=at(pts[0],pts[1],t);
+    for(let i=4;i<pts.length;i+=2)
+      tri(a,at(pts[i-2],pts[i-1],t),at(pts[i],pts[i+1],t),c);
+  };
+  const oval=(t,x,y,w,h,c,n=14)=>{
+    const edge=i=>at(x+w*Math.cos(i*TAU/n),y+h*Math.sin(i*TAU/n),t);
+    for(let i=0;i<n;i++) tri(at(x,y,t+.008),edge(i),edge(i+1),c);
+  };
+  if(!fine) {
+    surface(69,3);
+    oval(.158,-.19,3.55,.412,.412,gold,24);
+    oval(.169,.264,3.19,.283,.283,bronze,20);
+    surface(0,3);
+    leaf(.18,lapis,-.19,3.9,-.47,3.74,-.56,3.23,-.75,3.04,-.75,2.11,.32,2.11,.12,3.69);
+    leaf(.19,robe,-.16,3.31,-.5,2.11,.7,2.11,.62,2.85);
+    oval(.20,-.17,3.55,.218,.283,shadow);
+    oval(.211,-.112,3.52,.172,.222,flesh);
+    leaf(.225,veil,-.73,2.97,-.45,3.18,-.24,2.63,.47,2.11,-.73,2.11);
+    leaf(.232,ivory,.22,3.07,.46,2.96,.58,2.51,-.21,2.42,.01,2.69);
+    oval(.239,.26,3.18,.154,.17,shadow);
+    oval(.25,.227,3.156,.129,.136,flesh);
+    leaf(.262,flesh,-.59,2.82,-.03,2.58,.17,2.64,-.035,2.45,-.61,2.63);
+    leaf(.266,flesh,.47,2.79,.6,2.65,.32,2.45,.18,2.49);
+    leaf(.267,flesh,.17,2.96,-.01,3.06,-.1,3.2,-.12,3.03,.12,2.85);
+  } else {
+    surface(0,3);
+    leaf(.278,lapis,-.74,3.01,-.42,2.84,-.34,2.45,-.74,2.21);
+    leaf(.279,0xb3a580,.38,2.94,.19,2.7,-.06,2.55,.37,2.69);
+    leaf(.28,0xb38452,-.15,3.61,-.11,3.48,-.058,3.48);
+    leaf(.28,shadow,-.21,3.57,-.126,3.55,-.18,3.54);
+    leaf(.28,shadow,-.07,3.53,.018,3.51,-.04,3.50);
+    leaf(.28,robe,-.116,3.43,-.042,3.42,-.09,3.403);
+    for(const k of signs)oval(.27,.201+k*.051,3.17,.018,.012,shadow,6);
+    surface(69,3);
+    leaf(.285,gold,-.52,2.88,-.38,2.53,-.41,2.51);
+    leaf(.285,gold,-.45,3.2,-.72,3.04,-.47,3.16,-.25,2.67);
+    for(let j=0;j<12;j++) {
+      const a=TAU*j/12;
+      oval(.183,-.19+.465*Math.cos(a),3.55+.465*Math.sin(a),.026,.026,ivory,5);
+    }
+  }
+}
+
+// East wall of the south pavilion. t measures projection into the sanctuary.
+// The rim of the upper step is 1.095 m in front of the mensa.
+export function buildHouseAltar(fine=false) {
+  const at=(v,y,t)=>[94.705+v,palaceFloor+y,23.64+t];
+  const B=(v,y,t,w,h,d,c)=>box(...at(v,y,t),w,h,d,c);
+  const f={p:(u,y,v)=>at(v,y,-u),block:(u,y,v,d,h,w,c)=>B(v,y,-u,w,h,d,c)};
+  const face=(x,y,t,w,h,c)=>quad(at(x-w/2,y,t),at(x+w/2,y,t),at(x+w/2,y+h,t),at(x-w/2,y+h,t),c);
+  if(!fine) {
+    surface(67,3);
+    B(0,0,1.405,4.21,.14,2.75,ash);
+    B(0,.14,1.255,3.89,.14,2.41,ivory);
+    B(0,.28,.84,3.04,.89,.87,green);
+    B(0,.35,1.281,2.89,.768,.043,gold);
+    face(0,.394,1.306,2.8,.68,wine);
+    B(0,1.17,.84,3.24,.1,1.05,0xfffaea);
+    B(0,1.27,.505,2.87,.17,.37,green);
+    surface(61,3);
+    B(0,.28,.077,3.72,3.96,.147,ebony);
+    surface(69,3);
+    B(0,2.05,.115,1.63,2.09,.056,gold);
+    face(0,2.11,.149,1.5,1.96,0x48251e);
+    for(const k of signs) {
+      shaft(f,-.201,1.445,k*1.078,.096,2.69,green);
+      surface(67,3);
+      B(k*1.078,4.135,.185,.363,.113,.34,bronze);
+      B(k*1.564,1.44,.183,.18,2.67,.094,green);
+    }
+    B(0,4.24,.193,3.81,.11,.373,green);
+    B(0,4.35,.202,3.875,.043,.39,gold);
+    tri(at(-1.58,4.393,.17),at(1.58,4.393,.17),at(0,4.85,.17),green);
+    rosette(f,-.179,4.576,0,.168,16);
+    altarOrnaments(f,-1.31,.734,-.503,1.44,true);
+    surface(69,3);
+    B(0,1.44,.50,.32,.086,.25,gold);
+    cross(f,-.5,1.526,0,.855,ebony);
+    // Ivory corpus, with a bowed head and tapering, outstretched arms.
+    ring(...at(0,1.69,.55),.022,.167,.039,ivory,6);
+    ring(...at(0,1.857,.55),.055,.205,.071,ivory,6);
+    ring(...at(-.022,2.062,.56),.044,.096,.049,ivory,7);
+    for(const k of signs)
+      quad(at(0,2.061,.566),at(k*.245,2.114,.566),at(k*.245,2.09,.566),at(0,2.012,.566),ivory);
+  } else {
+    surface(69,3);
+    for(const k of signs) {
+      shaft(f,-1.285,.313,k*1.465,.044,.856,ivory);
+      surface(69,3);
+      B(k*1.555,1.47,.238,.028,2.61,.015,gold);
+      for(const y of [1.49,4.02])rosette(f,-.247,y,k*1.56,.102,12);
+      tri(at(0,4.85,.179),at(1.58*k,4.393,.179),at(0,4.792,.179),gold);
+    }
+    // Linen, scalloped edge and the three framed altar cards.
+    surface(0,3);
+    for(let j=-21;j<=21;j++)tri(at(j*.074-.037,1.17,1.364),at(j*.074+.037,1.17,1.364),at(j*.074,1.12,1.364),ivory);
+    for(const v of [-1.22,0,1.22]) {
+      const w=v?.231:.434,h=v?.235:.288;
+      B(v,1.27,.737,w,h,.033,bronze);
+      face(v,1.29,.757,w-.038,h-.04,ivory);
+      for(let j=0;j<7;j++)face(v,1.314+j*.021,.759,w-.067,.005,j%4?ebony:wine);
+    }
+    // Open missal at the Epistle end, propped on a sloping bookstand.
+    surface(61,3);
+    const page=(u,v,d)=>at(.85+u,1.301+.43*v+d,1.27-v);
+    B(.85,1.27,.95,.36,.15,.057,walnut);
+    for(const k of signs) {
+      quad(page(0,0,0),page(k*.245,0,0),page(k*.245,.36,0),page(0,.36,0),wine);
+      quad(page(0,.016,.008),page(k*.225,.016,.033),page(k*.225,.35,.033),page(0,.35,.008),ivory);
+      for(let j=0;j<12;j++) {
+        const y=.052+j*.022;
+        quad(page(k*.035,y,.015),page(k*.193,y,.033),page(k*.193,y+.005,.033),page(k*.035,y+.005,.015),j%4?ebony:wine);
+      }
+    }
+  }
+  madonna(at,fine);
   surface(0);
 }
 

@@ -12,8 +12,17 @@ const bay=galleryLength/galleryBays;
 export const flight={foot:3.7,head:-5.9,inner:pavilionEnd-4,outer:pavilionEnd-1.9,n:32};
 const {foot,head,inner,outer}=flight;
 const bypass=inner-.25;
-// Existing suites remain on their original survey. The outer 20 metres
-// are an unfitted shell with a passage to the loggia on each level.
+// House chapel, south pavilion. The joiner measures west (b) from the
+// cross passage. Convert to the east-positive plan only at its boundary.
+export const chapelFittings={
+  pewX:[92.59,96.82],pewB:[41.63,43.15,46.94],
+  desks:[92.21,93.25,96.16,97.2],rails:[[91.35,93.94],[95.47,98.06]]
+};
+// Walkable altar treads, distinct from the inter-storey flights that
+// routing must exclude from each level's flat walking mask.
+export const chapelSteps=[[-37.42,92.6,-34.67,96.81],[-37.10,92.76,-34.75,96.65]];
+const sanctuaryWall=-34.5;
+const loggiaPassage=[-38,101,'88a','Loggia passage'];
 export const suiteDepth=10;
 export const salonWest=-9,salonLeft=gardenAxis-6,salonRight=gardenAxis+6;
 function schedule(upper) {
@@ -141,19 +150,34 @@ function schedule(upper) {
           lintels.push(rect(door-.9,side-.14,door+.9,side+.14));
           start=door+.9;
         }
-        wall(start,side-.14,-30,side+.14);
+        wall(start,side-.14,-30.14,side+.14);
       }
-      for(const [a,b] of [[90.55,94],[96,99]])wall(-36.14,a,-35.86,b);
-      lintels.push(rect(-36.14,94,-35.86,96));
-      add(-37.4,94.8,'W',4.2,1.8,'altar');
-      for(const e of [-40.8,-43.4,-46])for(const s of [92.65,97.05])
-        add(e,s,'E',2.25,.58,'bench',0x604634);
-      add(-32,91.2,'S',3.1,.8,'chest');
-      add(-34.9,97.4,'E',1.8,.72,'press');
+      // Close both rooms towards the tea room, preserving the gallery.
+      wall(-30.14,90.55,-29.86,99.14);
+      wall(-30.14,102.86,-29.86,pavilionEnd-.55);
+      // A full bay of light at the altar. The sacristy door clears the
+      // right end of the reredos and the credence table.
+      const a=sanctuaryWall-.14,b=sanctuaryWall+.14;
+      wall(a,90.55,b,97.2);
+      lintels.push(rect(a,97.2,b,98.5));
+      wall(a,98.5,b,98.86);
+
+      // Dedicated chapel joinery is drawn separately from suite items.
+      const fit=(l,t,r,u)=>furniture.push(rect(-u,l,-t,r));
+      fit(92.845,34.64,96.565,35);
+      fit(93.085,34.955,96.325,36.005);
+      fit(98.19,37.01,98.73,38.13);
+      const {rails,desks,pewX,pewB}=chapelFittings;
+      for(const [l,r] of rails)fit(l-.085,38.26,r+.085,38.44);
+      for(const x of desks)fit(x-.395,39.605,x+.395,40.29);
+      for(const x of pewX)for(const v of pewB)fit(x-1.125,v-.63,x+1.125,v+.29);
+      fit(91.55,30.22,94.65,31.02);
+      fit(94.90,30.29,97.70,30.95);
+      fit(90.88,33.75,91.42,34.29);
+      lights.push([-39,94.705],[-44,94.705]);
       add(-47,108,'E',1.8,2.2,'bed',0x616a51);
       add(-33,110.65,'N',2.4,.93,'desk',fabric);
       add(-38,110.9,'N',2.6,.83,'books');
-      for(const x of [-39,-44])add(x,94.8,'E',0,0,'lamp');
     }
     if(upper&&!north){
       wall(-49.45,98.86,-43.9,99.14);
@@ -229,7 +253,7 @@ function schedule(upper) {
     for(const s of [p+4.1,p+7.3])add(lake-1.72,s,'W',.78,.82,'chair',north?0x425551:0xb68459);
     add(lake-1.72,p+5.7,'E',.91,.8,'tea');
   }
-  if(!upper)labels.push([-44,95,'88','House chapel'],[-33,95,'89','Sacristy'],[-41,106,'90','Chaplain’s rooms']);
+  if(!upper)labels.push([-45,94.705,'88','House chapel'],[-33.4,94.705,'89','Sacristy'],[-41,106,'90','Chaplain’s rooms']);
   if(upper)labels.push([-43,95,'91','Old store above the chapel']);
   // Scheme I carries both main passages to the exterior wall at 66 m.
   for(const list of [walls,floors,lintels])for(let i=list.length-1;i>=0;i--){
@@ -266,6 +290,11 @@ export function e2Height(x,z,upper=false) {
     if(stair!==null && (a===foot||c===head)) continue;
     if(Math.hypot(Math.max(a-e,0,e-c),Math.max(b-x,0,x-d))<.23)return null;
   }
+  if(!upper && x>92 && x<97 && e< -34 && e> -38) {
+    let rise=0;
+    for(const [l,t,r,b] of chapelSteps)if(e>=l && e<=r && x>=t && x<=b)rise+=.14;
+    return rise;
+  }
   return stair??(upper?storey:0);
 }
 export function e2Room(x,z,upper=false) {
@@ -274,8 +303,9 @@ export function e2Room(x,z,upper=false) {
   const labels=e2Plan(upper).labels,base=x<0?0:5;
   if(upper&&x>90&&x<99&&e<-36)return labels.at(-1);
   if(!upper&&x>0&&e< -30){
-    if(s<99)return labels[e< -36?10:11];
+    if(s<99)return labels[e<sanctuaryWall?10:11];
     if(s>103)return labels[12];
+    return loggiaPassage;
   }
   const room=s<galleryEnd?0:e>=0 || (s>=bypass && e>=-2*suiteDepth)?1:
     e>=-suiteDepth?2:e>=-2*suiteDepth?3:4;

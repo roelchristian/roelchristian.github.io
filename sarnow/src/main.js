@@ -706,8 +706,6 @@ function step(dt,still) {
 // Survey metres east and south, then the direction of the view.
 // Use the same surveyed landing as the indoor directory for deep links.
 const palaceViews={
-  'chapel-interior':[-44,95,0,-.06,false],
-  'sacristy':[-33,95,Math.PI,-.1,false],
   'chaplains-rooms':[-41,106,0,-.1,false],
   ...Object.fromEntries([false,true].flatMap(upper=>e2Plan(upper).labels
     .filter(r=>r[3]!=='Pavilion stair hall')
@@ -719,6 +717,12 @@ const palaceViews={
   ...Object.fromEntries(Object.entries(northViews).filter(([key])=>/^(library-|map-|musicalia)/.test(key)).map(([key,[e,x,yaw,pitch]])=>[key,[e,x-(key.startsWith('map-')?38.12:17),yaw,pitch,storey]])),
   ...residenceViews
 };
+// Face the reredos and the vesting press from the indoor map's clear points.
+for(const [name,slug,pitch] of [['House chapel','chapel-interior',.035],['Sacristy','sacristy',-.13]]){
+  const key='pavilion-'+name.toLowerCase().replaceAll(' ','-');
+  const [e,x]=palaceViews[key];
+  palaceViews[key]=palaceViews[slug]=[e,x,0,pitch,false];
+}
 
 const diagnosticKey='sarnow-last-graphics-error';
 function recordGraphicsError(message) {
