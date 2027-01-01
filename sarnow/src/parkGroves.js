@@ -154,8 +154,9 @@ function fallen(x,z,a,clear,put){
   return true;
 }
 
-export function buildGroves(){
+export function buildGroves(plantFirst){
   const {put,clear}=reserve(true);
+  plantFirst?.({put,clear});
   plantGroups(groveGroups.slice(0,-parkBelts.length),put,clear,false);
   plantBelts({put,clear});
   return {put,clear};

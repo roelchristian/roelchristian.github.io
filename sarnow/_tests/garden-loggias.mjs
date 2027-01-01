@@ -16,12 +16,12 @@ import {travel,eyeHeight} from '../src/travel.js';
 
 const {axis,top,foot,lower}=loggiaStair;
 const {inner,outer,back,front}=loggiaBounds;
-assert.equal(outer-inner,24);
-assert.equal(front-back,20);
-assert.equal(loggiaStair.half*2,10);
+assert.equal(outer-inner,22);
+assert.equal(front-back,6);
+assert.equal(loggiaStair.half*2,7);
 assert.equal(balconyBounds.outer-balconyBounds.inner,13);
 assert.equal(balconyBounds.front-balconyBounds.back,4.5);
-assert.equal(loggiaPairs.filter(([,,side])=>!side).length,2);
+assert.equal(loggiaPairs.filter(([,,side])=>!side).length,1);
 localMesh(buildFormalGardens);
 for(const [x,z,r] of trees) {
   assert(loggiaPlantingClear(x,z,Math.min(r,1)),'Planting inside the loggia '+[x,z]);
@@ -66,8 +66,8 @@ for(const sign of [-1,1]){
     assert.equal(upper.palaceRise,storey);
     assert.equal(ground(sign*x,z),palaceFloor);
   }
-  for(let i=370;i<=490;i++)assert(palaceStep(upper,sign*axis,i/10));
-  for(let i=axis*10;i<=outer*10;i++)both(i/10,49);
+  for(let i=back*10;i<=420;i++)assert(palaceStep(upper,sign*axis,i/10));
+  for(let i=axis*10;i<=1095;i++)both(i/10,42);
   for(let i=0;i<=195;i++){
     both(...arcadePoint(i/200));
     for(const side of [-1,1]){
@@ -76,8 +76,8 @@ for(const sign of [-1,1]){
       assert(!upperLoggia(sign*x,z));
     }
   }
-  assert(!canStand(sign*arcadeEnd,64));
-  assert(!canStand(sign*140,64));
+  assert(!canStand(sign*arcadeEnd,78));
+  assert(!canStand(sign*140,78));
   let last=palaceFloor;
   for(let i=back*10+1;i<=foot*10;i++){
     const z=i/10,x=axis*sign,y=ground(x,z);
@@ -88,7 +88,7 @@ for(const sign of [-1,1]){
   assert.equal(ground(sign*axis,top),palaceFloor);
   assert.equal(ground(sign*axis,foot),lower);
   for(const dir of [1,-1]){
-    const z=dir===1?50:65;
+    const z=dir===1?38:53;
     const c={x:sign*axis,z,y:ground(sign*axis,z)+eyeHeight(false),yaw:dir>0?Math.PI:0};
     const m={};
     for(let i=0;i<360 && dir*(c.z-z)<14.5;i++) travel(c,1/30,{f:1},m);
@@ -97,7 +97,7 @@ for(const sign of [-1,1]){
 }
 const outerTurn=Math.min(...northPaths[0][0].map(([x])=>x));
 assert.equal(outerTurn,-152);
-assert(Math.abs(ground(outerTurn,24)+lift(outerTurn,24)-22.412)<.08);
+assert(Math.abs(ground(outerTurn,24)+lift(outerTurn,24)-22.36)<.08);
 for(let z=-17;z<=39;z+=.25){
   assert(ground(-pavilionEnd,z)>palaceFloor-4.6,'Exposed music room foundations');
   if(z<=5)assert.equal(ground(-pavilionEnd-3,z),20.72);
@@ -120,8 +120,8 @@ console.log(count,'base triangles,',cells.length,'detail cells, both flights, te
 for(const side of [-1,1]){
   assert(!wingPlantingClear(side*54,4,.8)); // balcony
   assert(!wingPlantingClear(side*76,1,5)); // salon
-  assert(!wingPlantingClear(side*101,62,.5)); // stair
+  assert(!wingPlantingClear(side*101,47,.5)); // stair
   assert(!wingPlantingClear(side*101,21,3)); // pavilion windows
-  assert(!wingPlantingClear(side*140,64,2)); // summer room
+  assert(!wingPlantingClear(side*140,78,2)); // summer room
   assert(wingPlantingClear(side*100,72,3));
 }

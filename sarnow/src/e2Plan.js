@@ -313,7 +313,7 @@ export function e2Room(x,z,upper=false) {
 }
 export function wingPlantingClear(x,z,r=0) {
   const s=Math.abs(x);
-  if(s<35-r || s>150+r || z< -64-r || z>74+r)return true;
+  if(s<35-r || s>150+r || z< -64-r || z>86+r)return true;
   const clear=(l,n,h,f)=>Math.hypot(Math.max(l-s,0,s-h),Math.max(n-z,0,z-f))>r+1.2;
   return loggiaPlantingClear(x,z,r) &&
     clear(galleryStart,-11-galleryEast,galleryEnd,-11-galleryWest) &&

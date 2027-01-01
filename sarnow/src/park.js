@@ -830,9 +830,9 @@ export function* parkSteps() {
   buildFootBridge((s,t,y,l,d,h,col)=>erlenBox(ex+s,y,ez+t,l,h,d,col),(s,t,y)=>[ex+s,y,ez+t]);
   buildBrookGarden();
   buildErlenGrove();
-  const plantingIndex=buildGroves();
+  buildGroves(buildNorthPlanting);
   buildPleasureGround(renderedGround); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
-  buildNorthPlanting(plantingIndex);
+
   yield 67;
 }

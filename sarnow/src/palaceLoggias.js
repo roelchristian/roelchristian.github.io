@@ -277,7 +277,7 @@ function arcade(sign){
     const [x,z]=arcadePoint(u,r);
     return [sign*x,Y+h,z];
   };
-  const count=arcadeBays*3;
+  const count=arcadeBays*2;
   for(let j=0;j<count;j++) {
     const a=j/count,b=(j+1)/count;
     surface(14);
@@ -294,8 +294,8 @@ function arcade(sign){
           for(const s of [l,r])quad(P(a,y+h,s),P(b,y+h,s),P(b,y+h+t,s),P(a,y+h+t,s),c);
           quad(P(a,y+h+t,l),P(a,y+h+t,r),P(b,y+h+t,r),P(b,y+h+t,l),c);
         }
-        for(let k=0;k<3;k++){
-          const u=a+(b-a)*(k+.5)/3,s=.936*side;
+        for(let k=0;k<4;k++){
+          const u=a+(b-a)*(k+.5)/4,s=.936*side;
           quad(P(u-.0035,y+.19,s),P(u+.0035,y+.19,s),P(u+.002,y+.98,s),P(u-.002,y+.98,s),stone);
         }
       }

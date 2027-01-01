@@ -7,7 +7,7 @@ import {approachRoads} from '../src/approach.js';
 
 const avenue=approachRoads[0][0];
 const rides=[
-  ['stable junction',[185,-105],[153,-135]],
+  ['stable junction',[92,-255],[61,-206]],
   ['station junction',[3987,-12944],[4018,-12913]],
   ['park bridge and ascent',avenue[0],avenue.at(-1)]
 ];

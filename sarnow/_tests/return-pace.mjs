@@ -84,7 +84,7 @@ for(const site of sites) for(const mounted of [false,true]) {
 app.go(court);
 if(!app.camera.mounted) ride.click();
 app.pads.restorePaces({footPace:3,horsePace:2});
-for(const d of [...doors.filter(d=>!d.inside),{x:-31,z:298.59,axis:'z',side:-1}]) {
+for(const d of [...doors.filter(d=>!d.inside),{x:-35,z:309.2,axis:'z',side:-1}]) {
   const approach=offset=>{
     Object.assign(app.camera,{x:d.x,z:d.z,[d.axis]:d[d.axis]+d.side*offset});
     app.updateDoor();
@@ -113,13 +113,17 @@ app.go(court);
 Object.assign(app.camera,{x:0,z:-48,yaw:Math.PI,pitch:-.12});
 app.keys.add('KeyW');
 let dismounted=false,entered=false,terrace=false;
+const crossing=[[0,-29],[5,-29],[5,-17],[0,-17],[0,21]];
 for(let i=0;i<1900 && app.camera.z<20;i++) {
+  const c=app.camera;
+  if(Math.hypot(c.x-crossing[0][0],c.z-crossing[0][1])<.12) crossing.shift();
+  c.yaw=Math.atan2(crossing[0][0]-c.x,c.z-crossing[0][1]);
   app.step(1/60,false);
   const {z,inPalace,mounted,pitch}=app.camera;
   assert.equal(pitch,-.12);
   assert.ok(node('#church-door').hidden);
   if(z> -44 && z<19.25) assert(!mounted && ride.disabled);
-  if(z> -42 && z< -40.5) dismounted=!mounted && !inPalace;
+  if(z> -47 && z< -45) dismounted=!mounted && !inPalace;
   if(z> -24 && z<2) entered=inPalace;
   if(z>2.5 && z<4) terrace=!inPalace && !mounted;
 }

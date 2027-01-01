@@ -1,3 +1,4 @@
+import {stableBypass} from './eastPark.js';
 import {districtRoutes} from './districtPlan.js';
 import {townRoads} from './drohobyczPlan.js';
 import {stationRoads} from './stationPlan.js';
@@ -30,5 +31,6 @@ for(const route of roads) {
   // Ignore short door aprons, such as the three metres to the palace steps.
   const [x,z]=points[0];
   if(points.every(([u,v])=>Math.hypot(u-x,v-z)<width)) continue;
-  roadRoutes.push({points,width});
+  // Shorten stride through the tight stable bend shared with yard traffic.
+  roadRoutes.push({points,width,hairpins:points===stableBypass,lateralLimit:3.6});
 }

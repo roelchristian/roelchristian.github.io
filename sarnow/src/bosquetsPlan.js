@@ -118,7 +118,7 @@ for(const s of [-1,1]){
   path(3.6,[p(101,50),p(101,walk)]);
   path(5.5,towerWalks[s<0?0:1].line);
   for(const z of [walk-5.5,walk+5.5])row(s*92,z,s*323,z,34,7.6,2.17,
-    x=>abs(x-140)<4.9||(s>0&&z>walk&&abs(x-192)<14)||[88,101,140,149,152,156,197,240.5,284,326].some(u=>abs(u-x)<2.25));
+    x=>(s<0&&z>walk&&x>310)||abs(x-140)<4.9||(s>0&&z>walk&&abs(x-192)<14)||[88,101,140,149,152,156,197,240.5,284,326].some(u=>abs(u-x)<2.25));
   compartment(s*197,76,'fountain');
   compartment(s*284,76,s<0?'labyrinth':'theatre');
 }

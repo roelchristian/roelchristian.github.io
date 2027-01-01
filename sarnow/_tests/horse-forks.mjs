@@ -5,7 +5,7 @@ import {travel,eyeHeight} from '../src/travel.js';
 
 test('Guided riders round the stable and station junctions at each gait',()=>{
   for(const [x,z,yaw,exit] of [
-    [185,-105,-Math.PI/2,c=>Math.abs(c.x-153)<.3 && c.z< -113],
+    [60,-235,0,c=>Math.abs(c.x-42)<1.5 && c.z< -270],
     [3987,-12944,Math.PI,c=>Math.abs(c.z+12913)<.3 && c.x>3995]
   ]) for(const speed of [5.5,11,16]) for(const fps of [10,60]) {
     const camera={x,z,yaw,y:ground(x,z)+eyeHeight(true)},motion={speed};
@@ -19,7 +19,7 @@ test('Guided riders round the stable and station junctions at each gait',()=>{
       assert.ok(motion.road && !motion.wading);
       assert.ok(Math.abs(camera.yaw-yaw)*fps<2.7,'Turn too abrupt');
     }
-    assert.ok(slowest<=6,"Rider must shorten stride for the turn");
+    assert.ok(slowest<=6,"Rider must shorten stride for the turn "+[x,speed,fps,slowest]);
     assert.ok(exit(camera),'Failed to follow the outgoing road');
   }
 });

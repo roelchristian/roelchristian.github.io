@@ -966,7 +966,7 @@ export const views=[
   {label:'Granary',x:-101,z:-632,yaw:1.83,pitch:.28},
   {label:'Orchard fork',x:196,z:-184,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
-  {label:'Boathouse',x:-35,z:313.8,yaw:Math.PI-.29,pitch:-.265},
+  {label:'Boathouse',x:-35,z:318.4,yaw:Math.PI-.29,pitch:-.265},
   ...edgeViews,...outViews,...landViews,woodView,
   {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329},
   peonyView,

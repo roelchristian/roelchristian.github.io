@@ -2,7 +2,7 @@ import {roadRoutes} from './roadRoutes.js';
 
 // Measure distance along each centreline once. Segment lengths vary from
 // centimetres at the gate to over 70 metres in the stable yard.
-const routes=roadRoutes.map(({points,width,hairpins,widenAt=Infinity,courtWidth=width})=>{
+const routes=roadRoutes.map(({points,width,hairpins,lateralLimit=4.4,widenAt=Infinity,courtWidth=width})=>{
   let length=0;
   const segments=[];
   for(let i=1;i<points.length;i++) {
@@ -17,7 +17,7 @@ const routes=roadRoutes.map(({points,width,hairpins,widenAt=Infinity,courtWidth=
   if(hairpins) for(let i=1;i<segments.length;i++) {
     const a=segments[i-1],b=segments[i];
     const turn=Math.hypot(b.u-a.u,b.v-a.v);
-    if(turn>.01) b.pace=Math.max(3,Math.sqrt(4.4*(a.span+b.span)/(2*turn)));
+    if(turn>.01) b.pace=Math.max(3,Math.sqrt(lateralLimit*(a.span+b.span)/(2*turn)));
   }
   const loop=Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<.01;
   // Reject remote roads before projecting onto individual bends.
@@ -74,7 +74,7 @@ function bendSpeed({route,segment,position,dir}) {
     if(paceAtJoin) limit=Math.min(limit,Math.sqrt(paceAtJoin**2+9.6*Math.max(0,distance-3.5)));
     if(cosine<.88) {
       const radius=Math.min(3.6,route.radius*1.5)*Math.sqrt((1+cosine)/(1-cosine));
-      const pace=Math.max(2.4,Math.sqrt(4.4*Math.max(0,radius)));
+      const pace=Math.max(2.4,Math.sqrt(lateralLimit*Math.max(0,radius)));
       limit=Math.min(limit,Math.sqrt(pace*pace+9.6*Math.max(0,distance-3.5)));
     }
     segment=next;
