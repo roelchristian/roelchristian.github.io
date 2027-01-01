@@ -1,5 +1,5 @@
 import {centralLift} from './palaceRoofs.js';
-import {porchCarving} from './exteriorDetail.js';
+import {register,porchCarving} from './exteriorDetail.js';
 import {apronDepth,courtGoing,courtRiser,courtDrop,courtFoot,courtLanding,stepFoot} from './palaceThresholds.js';
 // Plate XIX. Local coordinates on each central projection are in metres,
 // with positive depth towards the court or the parterre respectively.
@@ -57,6 +57,46 @@ function urn({p,block},u,v,k=1) {
   }
 }
 
+// Low relief follows the fall of the lake pediment. The garlands hang
+// from two ribbon knots, leaving the central iron glazing unobstructed.
+function lakeCarving(p) {
+  const leaf=(x,y,dx,dy,w,z)=>{
+    const m=w/Math.hypot(dx,dy),a=p(x,y,z),b=p(x+dx,y+dy,z+.021);
+    const ridge=p(x+.52*dx,y+.52*dy,z+.102);
+    for(const s of [-1,1]) {
+      const edge=p(x+.45*dx+s*m*dy,y+.45*dy-s*m*dx,z+.027);
+      tri(a,edge,ridge,s>0?stone:ivory);
+      tri(edge,b,ridge,s>0?shade:stone);
+    }
+  };
+  for(const s of [-1,1]) {
+    const path=(t,k,z)=>p(s*(1.22+5.7*t),13.83-.79*t-.72*Math.sin(t*Math.PI)+k,z);
+    for(let j=0;j<20;j++) {
+      const a=j/20,b=(j+1)/20;
+      quad(path(a,-.123,.152),path(b,-.123,.152),path(b,.026,.228),path(a,.026,.228),shade);
+      quad(path(a,.026,.228),path(b,.026,.228),path(b,.135,.158),path(a,.135,.158),ivory);
+      const t=(a+b)*.5,dh=-.79-2.26*Math.cos(t*Math.PI);
+      for(const r of [-1,1])
+        leaf(s*(1.22+5.7*t),13.83-.79*t-.72*Math.sin(t*Math.PI),
+          s*(.366-.043*r*dh),.064*dh+r*.215,.103,.196);
+    }
+    for(const k of [-1,1]) {
+      leaf(6.92*s,13.04,k*.36,.205,.117,.183);
+      leaf(6.92*s,13.04,k*.19,-.54,.094,.18);
+    }
+    // A return of small dentils casts a fine shadow just under the rake.
+    register(p(s*6.5,14.45,.24),7.25,()=>{
+      surface(16);
+      for(let i=0;i<32;i++) {
+        const x=.24+.4*i,y=16.9284-x*.34757;
+        const q=(u,v,d)=>p(s*(x+u),y+v-.34757*u,d);
+        quad(q(-.1,-.156,.25),q(.1,-.156,.25),q(.1,-.02,.25),q(-.1,-.02,.25),ivory);
+        quad(q(-.1,-.156,.145),q(.1,-.156,.145),q(.1,-.156,.25),q(-.1,-.156,.25),shade);
+      }
+    });
+  }
+}
+
 function pediment(f,court) {
   const {p,block}=f;
   // Upper silhouette of the curved attic on the court side. The lake
@@ -99,6 +139,7 @@ function pediment(f,court) {
   }
   urn(f,0,points[0][1]+.50,1.08);
   if(!court) {
+    lakeCarving(p);
     const y=13.52;
     spokes(p,y,.86,.86,.19,8,false);
     light(p,0,y,.86,.86,[[0,.18],[0,.29,C.recess],[.055,.31,C.frame],

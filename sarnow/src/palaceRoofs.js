@@ -1,4 +1,5 @@
 import {vents} from './waterworks.js';
+import {recordOpening} from './palaceWeather.js';
 import {seams,dormerTrim,register} from './exteriorDetail.js';
 import {palaceFloor as base} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface,tint,hip} from './mesh.js';
@@ -9,8 +10,7 @@ export const centralLift=3.8;
 const dark=tint(C.slate,.63), zinc=tint(C.slate,1.19);
 const point=(x,z,h)=>[x,base+h,z];
 
-// The two ranges use the same steep lower pitch. Stop the creases at
-// the dormer cheeks, and continue the shallow upper plane to the ridge.
+// The steep slate skirt and the shallow metal cap share a continuous break.
 const run=1.85, lower=4.55, pitch=lower/run;
 function range(f,length,depth,ridge,centre=0) {
   const {p,block}=f;
@@ -32,7 +32,8 @@ function range(f,length,depth,ridge,centre=0) {
     tri(a(k),b(k),toe,dark);
     tri(b(k),c(k),toe,dark);
   }
-  seams(line,-half,half,run,lower,half-.001);
+  // The standing seams start on the shallow zinc cap above the slates.
+  seams((u,h,v)=>line(u,h+lower,v+run),-half,half,depth-run,ridge-eave-lower,half-.001);
   surface(16);
   block(0,eave+lower-.054,.56-run,length,.108,.14,zinc);
   block(0,eave-.075,.54,length,.105,.145,dark);
@@ -70,6 +71,13 @@ function dormer({p,panel},u,foot=eave,slope=pitch,offset=.56) {
   quad(pt(-.96,.028,.2),pt(.96,.028,.2),
     pt(.96,-.35,.38/slope),pt(-.96,-.35,.38/slope),dark);
   strip(0,.14,0,1.31,1.45,C.recess);
+  strip(0,1.523,.074,1.46,.064,C.plinth);
+  // Folded lead cheeks kick out at the foot to shed rain over the slates.
+  for(const s of [-1,1]) {
+    const a=s*.871,b=s*1.029;
+    quad(pt(a,.32),pt(a,.32,-.32/slope),pt(b,.13,-.13/slope),pt(b,.13,.062),zinc);
+    tri(pt(a,.32),pt(b,.13,.062),pt(a,.04,.104),dark);
+  }
   surface(15);
   strip(0,.205,.034,1.12,1.31,C.glass);
   surface(16);
@@ -86,6 +94,16 @@ function stack({p,block},ridge,wing=false) {
     [0,1.49,1.39,.09,C.ivory],[.09,1.59,1.49,.13,C.stone],
     [.22,1.69,1.59,.09,C.ivory],[.31,1.74,1.64,.15,dark]
   ]) block(0,cap+h*k,0,w*k,b*k,d*k,c);
+  // Smoke darkens the upper courses. Flashing follows the ridge, with
+  // a narrow turned edge under the stone cap.
+  for(const s of [-1,1]) {
+    const q=(i,h,t)=>p(i*k,ridge+h,s*t*k);
+    quad(q(-.694,.18,.648),q(.694,.18,.648),q(.694,cap-ridge,.648),q(-.694,cap-ridge,.648),
+      C.stone,C.stone,tint(C.stone,.68),tint(C.stone,.77));
+    quad(q(-.759,.173,.712),q(.759,.173,.712),q(.759,.225,.712),q(-.759,.225,.712),zinc);
+    for(const h of [.34,.62,.9]) quad(q(-.694,h,.65),q(.694,h,.65),
+      q(.694,h+.018,.65),q(-.694,h+.018,.65),C.plinth);
+  }
   for(const i of [-.48,0,.48]) {
     ring(...p(i*k,cap+.46*k,0),.16*k,.45*k,.14*k,dark,6,1,false);
     ring(...p(i*k,cap+.91*k,0),.19*k,.12*k,.19*k,C.iron,6);
@@ -95,30 +113,64 @@ function stack({p,block},ridge,wing=false) {
 // The outermost lights of the central and terminal groups are blind
 // where the cross-walls and linen presses meet the front.
 function storey({p,panel},length,lift,lights) {
+  surface(12);
+  const l=length/2, high=eave+lift;
+  const paint=tint(C.plaster,.97),shade=tint(C.plaster,.85);
+  quad(p(-l,eave,0),p(l,eave,0),p(l,high,0),p(-l,high,0),paint,paint,shade,shade);
   surface(16);
-  panel(0,eave,0,length,lift,C.plaster);
+  // A continuous frieze above the new lights ties the pavilions to
+  // the moulded principal cornice, with a shadow line under its drip.
+  panel(0,high-.606,.096,length,.146,tint(C.stone,.77));
+  panel(0,high-.558,.122,length,.065,C.ivory);
   for(const s of [-1,1]) {
     const edge=s*(length/2-.41);
     panel(edge,eave,.03,.81,lift,C.stone);
     for(let j=0;j<5;j++) panel(edge,eave+j*.55,.075,j%2?.58:.8,.50,C.ivory);
   }
   for(const u of lights) {
+    recordOpening(p,u,12.44,.71,13.84,0);
+    // A returning sill and projecting hood cast a real shadow even in Basic.
+    panel(u,12.12,.019,2.04,.19,tint(C.plaster,.76));
     panel(u,12.25,.045,1.94,1.91,C.ivory);
+    quad(p(u-1.085,12.22,.01),p(u+1.085,12.22,.01),
+         p(u+1.085,12.22,.244),p(u-1.085,12.22,.244),C.plinth);
+    panel(u,12.22,.244,2.17,.093,C.stone);
+    panel(u,12.308,.258,2.22,.048,C.ivory);
+    quad(p(u-1.11,12.356,.258),p(u+1.11,12.356,.258),
+         p(u+1.11,12.385,0),p(u-1.11,12.385,0),zinc);
+    panel(u,14.045,.093,1.93,.076,C.plinth);
+    quad(p(u-1.09,14.12,0),p(u+1.09,14.12,0),
+         p(u+1.09,14.12,.232),p(u-1.09,14.12,.232),C.plinth);
     panel(u,12.35,.064,1.61,1.66,C.recess);
     surface(15);
     panel(u,12.44,.083,1.42,1.4,C.glass);
     surface(16);
     panel(u,12.44,.10,.067,1.4,C.frame);
     for(const h of [12.91,13.37]) panel(u,h,.105,1.42,.045,C.frame);
-    panel(u,12.22,.125,2.17,.13,C.stone);
-    panel(u,14.12,.135,2.18,.14,C.ivory);
+    panel(u,14.12,.232,2.18,.14,C.ivory);
+    quad(p(u-1.09,14.26,.232),p(u+1.09,14.26,.232),
+         p(u+1.09,14.31,0),p(u-1.09,14.31,0),zinc);
+    for(const s of [-1,1]) {
+      const a=u+s*1.085;
+      quad(p(a,14.12,0),p(a,14.12,.232),p(a,14.26,.232),p(a,14.31,0),C.stone);
+      quad(p(a,12.22,0),p(a,12.22,.244),p(a,12.35,.244),p(a,12.35,0),C.stone);
+    }
     register(p(u,13.2,0),1.95,()=>{
       surface(16);
       for(const s of [-1,1]) {
         panel(u+s*.83,12.35,.12,.075,1.73,C.stone);
         panel(u+s*.73,12.42,.14,.042,1.44,C.frame);
       }
-      panel(u,14.26,.19,2.25,.061,C.plinth);
+      panel(u,14.26,.246,2.25,.061,C.plinth);
+      panel(u,14.32,.263,2.29,.036,C.ivory);
+      for(const s of [-1,1]) {
+        panel(u+s*.93,12.38,.072,.031,1.69,C.stone);
+        panel(u+s*.686,12.44,.142,.042,1.4,C.frame);
+        for(const h of [12.59,13.55]) panel(u+s*.676,h,.151,.035,.107,C.iron);
+      }
+      // Slightly flared key with a chamfer catching the low evening light.
+      for(const s of [-1,1]) quad(p(u,13.91,.192),p(u+s*.118,13.91,.157),
+        p(u+s*.164,14.115,.214),p(u,14.115,.246),s<0?C.ivory:C.stone);
     });
   }
 }

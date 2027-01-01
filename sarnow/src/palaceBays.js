@@ -1,5 +1,5 @@
 import {faceLights} from './palaceSash.js';
-import {palaceWindow,capital} from './exteriorDetail.js';
+import {palaceWindow,capital,register} from './exteriorDetail.js';
 import {terraceDoor} from './terraceDoor.js';
 import {palaceLight} from './illumination.js';
 import {gardenShield} from './palaceOrnament.js';
@@ -167,6 +167,13 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     capital(p,u);
     recordProjection(p,u,.31,1.4,10.66);
     block(u,1.4,.16,.62,9.26,.36,C.ivory);
+    // Recessed fields on the main breaks, with a cut line at the bed
+    // of each drum. Use the same warm stone on both long fronts.
+    for(const [v,h] of [[1.72,3.5],[5.89,4.54]]) {
+      panel(u,v,.346,.451,h,tint(C.stone,.89));
+      panel(u,v+.052,.351,.396,h-.104,tint(C.ivory,.97));
+      panel(u-.195,v+.052,.352,.021,h-.104,C.ivory);
+    }
     for(const [v,w,h,d,c] of [
       [west?0:1.1,.84,west?1.44:.34,.41,C.stone],[1.44,.9,.1,.45,C.ivory],
       [1.54,.72,.09,.39,C.stone],[10.54,.77,.1,.4,C.stone],[10.64,.7,.17,.37,C.ivory],
@@ -175,6 +182,24 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   }
 
   function guard(u) {
+    // Brass collars at the wrought-iron uprights. The scrolls are only
+    // assembled in the close view, in the same cell as the window.
+    register(p(u,7,.72),1.56,()=>{
+      surface(18);
+      for(let i=-2;i<=2;i++) {
+        const a=u+i*.55;
+        for(const h of [6.63,7.29]) panel(a,h,.76,.082,.06,0xa28851);
+        panel(a,6.99,.758,.061,.06,0xb69a5b);
+      }
+      for(let i=0;i<4;i++) for(const s of [-1,1]) {
+        const a=u+(i-1.5)*.55;
+        const curl=j=>{
+          const angle=j*Math.PI/6, r=.111-.0063*j;
+          return [a+s*r*Math.cos(angle),7+s*(.108+r*Math.sin(angle))];
+        };
+        for(let j=0;j<14;j++) strip(curl(j),curl(j+1),.744,.021,C.iron);
+      }
+    });
     block(u,6.31,.36,2.45,.17,.82,C.stone);
     for(const s of [-1,1]) {
       block(u+s*.88,6.05,.22,.18,.26,.54,C.ivory);

@@ -287,6 +287,12 @@ export function dormerTrim(pt) {
       bead(pt,s*.565,.16,.047,1.4,.04,.102,C.frame);
     }
     bead(pt,0,.005,1.93,.04,.181,.239,C.plinth);
+    // Narrow fillet below the rake and a shadow at the mitre.
+    for(const s of [-1,1]) {
+      const edge=(x,h,d)=>pt(s*x,2.3-.5688*x+h,d);
+      quad(edge(0,-.057,.071),edge(.902,-.057,.071),edge(.902,-.026,.092),edge(0,-.026,.092),C.stone);
+      quad(edge(0,-.026,.092),edge(.902,-.026,.092),edge(.902,0,.106),edge(0,0,.106),C.ivory);
+    }
   });
 }
 

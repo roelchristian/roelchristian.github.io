@@ -1812,6 +1812,30 @@ void main(){
     base+=.061*(noise(uv*2.1)-.5)+.047*(noise(uv*103.)-.5);
     base*=1.-.16*apron-.107*wash*drip-.085*line*step(.2,y)*step(y,3.81);
     base*=1.-(.16+.11*rain)*exp(-5.*soffit)-wetness*(.09*apron+.11*wash*drip);
+  }else if(type==11. && abs(pos.x)<63. && pos.z> -62. && pos.z<3.5 &&
+           local.y>33.7 && abs(normal.y)<.49 && abs(normal.y)>.26){
+    // Split slate on the steep skirts. The break and shallow caps retain zinc.
+    // Project the bed along the pitch so the courses return level at the hips.
+    float u=abs(normal.z)>abs(normal.x)?local.x:local.z;
+    float h=local.y-22.;
+    float start=h<16.4?11.8:(abs(pos.x)<13.6?15.6:14.99);
+    // Low terminal and central hips overlap the connecting eaves in height.
+    if(abs(pos.x)<13.42 && h>15.59) start=15.6;
+    if(abs(pos.x)>47.58 && (pos.z> -15.44 || pos.z< -46.56) && h>14.98) start=14.99;
+    vec2 tile=vec2(u/.285,(h-start)/.208);
+    vec2 pixel=max(fwidth(tile),vec2(.001));
+    float fade=1.-smoothstep(.24,.86,max(pixel.x,pixel.y));
+    tile.x+=.5*mod(floor(tile.y),2.);
+    vec2 lip=fract(tile);
+    float cleft=noise(floor(tile)+.5)-.5;
+    vec2 edge=(1.-smoothstep(vec2(.008,.019),vec2(.028,.063)+pixel,min(lip,1.-lip)))*fade;
+    float catchLight=(1.-smoothstep(.028,.11+pixel.y,abs(lip.y-.099)))*fade;
+    base*=vec3(.88,.905,.992)*(1.+fade*(.18*cleft+.07*(lip.y-.5))+.052*tex
+      -.21*edge.x-.41*edge.y+.13*catchLight-.135*wetness);
+    if(detailed && d<72.) {
+      float split=noise(vec2(u*24.,h*8.)+cleft*.14)-.5;
+      base+=vec3(.028,.034,.044)*split*(1.-smoothstep(30.,72.,d))*fade;
+    }
   }else if(type==11.){ // Folded zinc, with a light and a dark arris on each seam
     float u=abs(normal.z)>abs(normal.x)?local.x:local.z;
     float v=local.y+dot(local.xz,abs(normal.xz))*.27;
@@ -1858,7 +1882,8 @@ void main(){
     base+=.068*sand+.066*skim+.046*chalk+.043*run;
     if(detailed && d<60.) {
       float rub=noise(uv*vec2(2.1,7.5)+.14*skim)-.5;
-      float under=exp(-4.*max(0.,11.71-y))+.71*exp(-5.*abs(y-5.32));
+      float corniceY=y<11.8?11.71:(abs(pos.x)<13.1?15.14:14.53);
+      float under=exp(-4.*max(0.,corniceY-y))+.71*exp(-5.*abs(y-5.32));
       float chalking=smoothstep(.26,.53,rub+.43*bloom+.27*run);
       base+=(1.-smoothstep(22.,60.,d))*(vec3(.073,.091,.118)*rub-
         vec3(.05,.069,.077)*chalking-.155*under*(1.+.48*run));
@@ -1869,7 +1894,7 @@ void main(){
     bool side=abs(N.x)>.8;
     if(!side || abs(pos.x)>47.) {
       float row=side?(abs(pos.x)>55.?2.:4.)+step(0.,pos.x):step(0.,N.z);
-      vec2 lookup=vec2(.5+(side?pos.z+22.:pos.x)/128.,(row+y/14.)/6.);
+      vec2 lookup=vec2(.5+(side?pos.z+22.:pos.x)/128.,(row+clamp(y/16.,.0023,.9977))/6.);
       sheltered=texture(weather,lookup).r;
       base*=1.-sheltered*(1.-.32*direct+.31*run);
     }
