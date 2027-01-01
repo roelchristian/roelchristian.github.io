@@ -1,3 +1,4 @@
+import {gradePromenade,limeHead,limeFoot} from './gardenGrade.js';
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
@@ -166,10 +167,15 @@ walk(1.6,[[-35,12],[-32,12],[-29,14.05],[-18,14.05],[-9,17.2],
   [9,17.2],[18,14.05],[32.6,14.05],[35.55,14.05],[35.55,18.8]],true);
 // The former Seehaus terrace is now a lime lawn. Two gently curving
 // walks connect the west end of the glasshouses and the guest loggia.
-const glassExit=[-88.5,96], limeFork=[-111,111], guestFork=[-104,162];
-const limeWalk=walk(2.25,[glassExit,[-103,97],[-108,102],limeFork],true);
+const glassExit=[-88.5,96], limeFork=limeFoot, guestFork=[-104,162];
+export const limeWalk=walk(3.2,[limeHead,limeFork]);
 const guestWalk=walk(2.25,[limeFork,[-113,130],[-108,144],guestFork],true);
 walk(2.25,[guestFork,toHill(32,12.8),toHill(25.5,12.8),toHill(8,14.08),toHill(0,13.82),toHill(-13.3,13.82)]);
+// Return on the contour through the beech lawn. The last point sits on
+// an actual station of the Seehaus path, immediately above its long turn.
+export const beechWalk=walk(2.7,[glassExit,[-79,102],[-59,110],[-52,126],[-55,147],
+  [-70,155],[-91,146],guestWalk[18]],true);
+gradePromenade(beechWalk,25.96,18.24);
 const limeOval=walk(1.8,Array.from({length:49},(_,i)=>[-130+19*Math.cos(i*Math.PI/24),111+15*Math.sin(i*Math.PI/24)]));
 for(const line of [limeWalk,guestWalk,limeOval])throughWalks.add(line);
 // The lake lawn reaches the foot of the centre steps. Join the two
@@ -219,7 +225,12 @@ walk(2,[[roseAxis,roseEnd],[roseAxis,83],[roseAxis,125]]);
 walk(2.6,[[53,25],[59,34],[60,57],[58,76],[59,91],[49,104]],true);
 walk(1.8,[[49,83],[58,83],[roseAxis,83],[105,83],[128,82],[132,74],[132,65],[118,60]],true);
 walk(2,[[0,125],[-5,127],[-10,131],[-11,141],[-10,150],[-8,155],[-5,157],[0,156],[6,157],[8,154],[8,148],[8,138],[6,130],[0,125]].map(([d,z])=>[roseAxis+d,z]),true);
-walk(2,[[roseAxis,148.6],[roseAxis,156],[76,162],[66,166],[53,172],[48,189]],true);
+walk(2,[[roseAxis,148.6],[roseAxis,156]]);
+// Turn just inside the lime and the veteran oak. Leave the opening in
+// the chapel parapet clear, then sweep below the summer-house.
+export const chapelWalk=walk(2.35,[[roseAxis,156],[79,157],[71,154.4],[65,154.3],[61,162],
+  [68,169],[91,171],[103,176],[99,184],[84,189],[62,183],[48,189]],true);
+gradePromenade(chapelWalk,26.74,16.78,10);
 walk(1.6,[[roseAxis-5.75,134.5],[roseAxis-5.75,131],[roseAxis-10,131]]);
 walk(1.8,[rosePoint(15),[90,10],[108,12],[118,16],[118,23],[118,32]],true);
 walk(1.6,[[roseAxis,30],[88,26],[97,23],[103,23],[118,23],[125,23]]);
@@ -288,7 +299,7 @@ for(const side of [-1,1]) {
     [46.9*side,-87],[46.9*side,-26],[40*side,-26]]);
   walk(2.25,[25,42.2,57,60,77.8,83,95,101,104].map(z=>[49*side,z]));
   walk(2,[[0,101],[43*side,101],[49*side,101]]);
-  walk(2,[[49*side,104],[41*side,106.5],[41*side,145],[0,145]]);
+  walk(2,[[49*side,104],[41*side,106.5],[39.5*side,144.5]]);
   walk(2,[[0,106.5],[41*side,106.5]]);
   // Between the clipped mitres and the loggia bases, follow the diagonal
   // rather than running the old straight walk beneath the masonry.
@@ -298,9 +309,14 @@ for(const side of [-1,1]) {
   if(side===1) walk(1.8,[[49,25],[53,25],[62,28],[roseAxis,30]]);
 }
 
-walk(2.1,[[41,145],[44,166],[48,189]],true);
-walk(2.1,[[48,189],[44,203],[35,216],[32.73,216.36]],true);
-walk(2.05,[[-41,145],[-46,166],[-47,190],grottoWalk[0]],true);
+export const lowerCrossWalk=walk(4,[[-45,144.5],[-39.5,144.5],[0,144.5],[39.5,144.5],[45,144.5]]);
+for(const line of [lowerCrossWalk,limeWalk,beechWalk,chapelWalk]){
+  privateWalks.add(line);
+  throughWalks.add(line);
+}
+gradePromenade(walk(2.1,[[39.5,144.5],[44,166],[48,189]],true),22.99,16.78,10);
+gradePromenade(walk(2.1,[[48,189],[44,203],[35,216],[32.73,216.36]],true),16.78,12.64,10);
+gradePromenade(walk(2.05,[[-39.5,144.5],[-46,166],[-47,190],grottoWalk[0]],true),22.99,14.69,9);
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
   valleyRoads,outRoads,edgeRoads,growthRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]],medRoads);
 
@@ -415,7 +431,7 @@ export const finish={foot:0,carriage:110,village:174,drive:255};
 export function roadMaterial(route) {
   const [line,width]=route;
   if(principal.has(route) || line===limeDrive) return finish.drive;
-  if(width<2.5 || summitGravel.has(line)) return finish.foot;
+  if(width<2.5 || privateWalks.has(line) || summitGravel.has(line)) return finish.foot;
   return villageLanes.has(route)?finish.village:finish.carriage;
 }
 // A loaded cart cuts inside the centreline as it turns. Round the inner

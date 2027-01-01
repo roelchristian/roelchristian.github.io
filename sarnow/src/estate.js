@@ -1,3 +1,4 @@
+import {gardenGrade,stairBlocked,stairFloor} from './gardenGrade.js';
 import {loggiaHeight,loggiaWalls} from './loggiaPlan.js';
 import {e2Plan} from './e2Plan.js';
 import {retreatsBlocked,retreatFloor,retreatSites} from './hillRetreats.js';
@@ -225,8 +226,7 @@ export function terrain(x,z) {
     const weight=fall(16,20.5,z)*(1-fall(25.25,27,z))*(1-fall(56,59,Math.abs(x)));
     return land+(20.30-land)*weight;
   }
-  // Keep the upper gravel dead level. Six shallow risers give way to
-  // a lawn falling 1 in 40, then blend back to the lake approach.
+  // The upper gravel is level. Six risers lead to the sloping lawns.
   if(z>=20.5 && z<172 && Math.abs(x)<51 && (z>96 || Math.abs(x)<=49)) {
     const side=Math.abs(x);
     if(z<=102 && side<=49)return 20.3;
@@ -235,7 +235,7 @@ export function terrain(x,z) {
     const ramp=Math.min(flight,depth*.087);
     const target=20.3-flight+(flight-ramp)*fall(11,32,side);
     const blend=1-fall(0,1,Math.max((side-49)/2,(z-147)/25));
-    return land+(target-land)*blend;
+    return gardenGrade(x,z,land+(target-land)*blend);
   }
   if(z>707 && z<733 && Math.abs(x+7)<13)
     return 3.5+(land-3.5)*fall(8.5,12,Math.max(Math.hypot(x+7,z-720),z-713));
@@ -246,7 +246,7 @@ export function terrain(x,z) {
     const w=(1-fall(3,11,Math.abs(d)))*(1-fall(2.5,7,Math.abs(z-734)));
     return land+w*(2.13+.025*d-.012*Math.abs(z-734)-land);
   }
-  return land;
+  return gardenGrade(x,z,land);
 }
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
@@ -394,6 +394,10 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 export function ground(x,z) {
+  if(x< -95 && x> -114 && z>93 && z<114){
+    const step=stairFloor(x,z);
+    if(step!==undefined)return step;
+  }
   if(z>=102 && z<105 && Math.abs(x)<=10)
     return 20.3-.15*Math.floor((z-102)*2);
   if(z>705 && z<717 && x> -99 && x< -87){
@@ -532,6 +536,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(x< -95 && x> -114 && z>93 && z<114 && stairBlocked(x,z,mounted))return false;
   if(Math.abs(x)>43 && Math.abs(x)<63 && z>1 && z<25) {
     if(mounted && loggiaHeight(x,z)!==undefined && !(Math.abs(x)>=60.5 && Math.abs(z-4.8)<1.05)) return false;
     for(const [l,r,n,f] of loggiaWalls)
@@ -634,7 +639,7 @@ export function canStand(x,z,mounted=false) {
   for(const [a,b,r,tub] of nearTrees(x,z)) if((tub!==true || gardenSummer!==false) && Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
   return true;
 }
-import {gardenPlaces,gardenAdditions,flowerView} from './gardenPlaces.js';
+import {gardenPlaces,gardenAdditions,flowerView,westernViews} from './gardenPlaces.js';
 export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
   const d=i===1?1.6:1.25;
   return {label:['Oak seat','Swiss shelter','Rock seat'][i],slug:['oak-seat','swiss-shelter','rock-seat'][i],
@@ -748,3 +753,4 @@ views.push(
   {label:'Dniester fountain',slug:'dniester',x:-13,z:-71,yaw:-2.642,pitch:.058,aliases:'Dniestr Dnjestr'},
   {label:'Stryj fountain',slug:'stryj',x:13,z:-71,yaw:2.642,pitch:.058,aliases:'Stryj Stryi'}
 );
+views.push(...westernViews);

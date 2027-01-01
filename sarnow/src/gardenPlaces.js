@@ -23,7 +23,7 @@ export const gardenTransfers={
 };
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
-  return target.label==='Chapel'||target.label==='Rectory'?'south-chapel':
+  return target.label==='Chapel'||target.label==='Rectory'||target.label==='Chapel promenade'?'south-chapel':
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
@@ -42,3 +42,17 @@ export const gardenNames={
   'North terrace prospect':['Widok z północnej części tarasu','Nördlicher Terrassenausblick'],
   'South terrace prospect':['Widok z południowej części tarasu','Südlicher Terrassenausblick']
 };
+
+// New walks are appended after all previously saved destinations.
+export const westernViews=[
+  {label:'Lime stair',slug:'lime-stair',x:-98.3,z:96,yaw:-2.439,pitch:-.33,aliases:'winter gallery steps'},
+  {label:'Beech walk',slug:'beech-walk',x:-65.4,z:152.23,yaw:-.515,pitch:-.145,aliases:'circular seat shade'},
+  {label:'Chapel promenade',slug:'chapel-promenade',x:80,z:170,yaw:2.18,pitch:-.14,aliases:'trellis roses'},
+  {label:'Lake promenade',slug:'lake-promenade',x:0,z:299.65,yaw:Math.PI,pitch:-.14,aliases:'landing lanterns shore'}
+];
+Object.assign(gardenNames,{
+  'Lime stair':['Schody lipowe','Lindentreppe'],
+  'Beech walk':['Aleja bukowa','Buchenweg'],
+  'Chapel promenade':['Promenada przy kaplicy','Kapellenpromenade'],
+  'Lake promenade':['Promenada nad jeziorem','Seepromenade']
+});

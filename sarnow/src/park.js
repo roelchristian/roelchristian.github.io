@@ -1,3 +1,5 @@
+import {buildGardenStair} from './gardenStair.js';
+import {buildGardenFittings} from './gardenFittings.js';
 import {wingPlantingClear} from './e2Plan.js';
 import {surveyProspects} from './belwederProspects.js';
 import {buildHahaBridge} from './hahaBridge.js';
@@ -221,6 +223,11 @@ function* meadow() {
       if((u> -55 && u< -32 && v>17 && v<85) ||
          (u> -107 && u< -94 && v>12 && v<88) ||
          (u> -99 && u< -74 && v>76 && v<88)) return true;
+      // Refine the stair cheeks and the two new banks locally. Keep the
+      // established grid and planting seed everywhere else.
+      if(u> -117 && u< -92 && v>89 && v<117) return 3;
+      if((u> -113 && u< -42 && v>94 && v<160) ||
+         (u>40 && u<106 && v>136 && v<195))return true;
       if(Math.abs(u-118)<16 && Math.abs(v-46)<17)return true;
       // Resolve the short changes of grade beside the rose gates and
       // the arc off the terrace without refining the wider estate.
@@ -692,11 +699,13 @@ function garden() {
     }
   }
   surface(5);
-  walk(-43,43,143,146);
-  walk(-4,4,108,143);
+  // Small courses at the ends follow the level recesses. Carrying a
+  // single quad across both raised banks would lift its centre off the lawn.
+  for(let x=-45;x<45;x+=2)walk(x,x+2,142.5,146.5);
+  walk(-4,4,108,142.5);
   for(const side of [-1,1]) {
     for(let x=0;x<43;x++)walk(side<0?-x-1:x,side<0?-x:x+1,105,108);
-    for(const z of [108,114,120])walk(side<0?-43:39,side<0?-39:43,z,z===120?143:z+6);
+    for(const z of [108,114,120])walk(side<0?-43:39,side<0?-39:43,z,z===120?142.5:z+6);
   }
   surface(0);
   buildParterre(y,trees,terrain,finish);
@@ -722,7 +731,10 @@ export function* parkSteps() {
   surveyProspects(terrain);
   const renderedGround=yield* meadow();
   yield 52;
-  garden(); yield 53;
+  garden();
+  buildGardenStair();
+  buildGardenFittings(renderedGround);
+  yield 53;
   woodland(); yield 54;
   chapelGrounds(); buildFollies();
   buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
@@ -769,7 +781,7 @@ export function* parkSteps() {
   buildFootBridge((s,t,y,l,d,h,col)=>erlenBox(ex+s,y,ez+t,l,h,d,col),(s,t,y)=>[ex+s,y,ez+t]);
   buildBrookGarden();
   buildErlenGrove();
-  buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
+  buildGroves(); buildPleasureGround(renderedGround); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
   yield 67;
 }

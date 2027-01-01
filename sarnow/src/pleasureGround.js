@@ -1,6 +1,8 @@
 // Three connected lawns between the glass range and the spring. Short
 // groups mask the junctions while keeping the long windows on water open.
 import {terrain,trees,fall} from './estate.js';
+import {register} from './exteriorDetail.js';
+import {fern} from './parkFlora.js';
 import {gardenSurface} from './gardenYear.js';
 import {grassWind} from './herbs.js';
 import {fromHill} from './grounds.js';
@@ -8,7 +10,7 @@ import {allParkSeats} from './parkSeats.js';
 import {reserve} from './parkGroves.js';
 import {estateTree,plume} from './estateTrees.js';
 import {bush,flowers,sward} from './botany.js';
-import {randomStream,surface,treeWind,TAU,tri,tint} from './mesh.js';
+import {randomStream,surface,treeWind,TAU,tri,tint,ring} from './mesh.js';
 
 const drifts=[
   // Northern garden, beech lawn, shaded approach to the spring
@@ -43,8 +45,145 @@ export function openProspect(x,z) {
   return x>0 && z>172 && Math.abs(x-111)<14;
 }
 
-export function buildPleasureGround() {
+// Short curved runs, set out by hand behind the mown verges. The
+// north stair is flanked by evergreen foliage even after leaf fall.
+// The copper beech and the old limes already stand on the upper lawn.
+const borders=[
+  // First and last plant, count, habit, height, summer leaves, blossom.
+  [-106,97,-110,102,5,'rhododendron',1.32,0x38543e,0xb26084],
+  [-103,109,-98,105,4,'rhododendron',1.08,0x435f49,0xefcdc2],
+  [-119,112,-124,119,5,'hazel',1.56,0x774340],
+  [-84,109,-81,113,4,'hazel',1.23,0x78534a],
+  [-71,110,-65,114,5,'rhododendron',1.38,0x395c46,0xc57c95],
+  [-64,140,-70,144,5,'rhododendron',1.21,0x395849,0xf1d7cf],
+  [-86,140,-92,138,4,'hazel',1.48,0x69403c],
+  [57,139,60,147,6,'lilac',1.9,0x527442,0xa481c2],
+  [60,152,56,155,4,'mockOrange',1.64,0x5d783d,0xfff6df],
+  [68,161,73,164,5,'peony',.75,0x406142,0xc95570],
+  [76,164,79,161,4,'lilac',1.66,0x61783d,0xceabd1],
+  [83,175,78,180,5,'peony',.68,0x476436,0xf3cec5],
+  [68,176,64,180,5,'mockOrange',1.54,0x52743b,0xfff8e9],
+  [55,170,58,176,5,'lilac',1.85,0x4d7140,0xaa8bbf]
+];
+
+function shrubBorder(g,put) {
+  for(const [a,b,u,v,n,kind,height,leaf,col] of borders){
+    const rng=randomStream(186007+937*a+71*b);
+    const lilac=kind==='lilac',evergreen=kind==='rhododendron',peony=kind==='peony';
+    for(let i=0;i<n;i++){
+      const t=(i+.5)/n,x=a+(u-a)*t+.8*(rng()-.5),z=b+(v-b)*t+.8*(rng()-.5);
+      const h=height*(.63+.32*Math.sin(Math.PI*t)+.2*rng());
+      if(openProspect(x,z))continue;
+      const y=g(x,z),green=tint(leaf,.84+.27*rng());
+      put(x,z,x,z,h*.71+.9);
+      if(!evergreen)bush(x,y,z,h*.9);
+      treeWind('hazel',y,h,()=>{
+        surface(peony?71:39);
+        for(let j=0;j<3;j++){
+          const k=x+2.4*j;
+          tri([x-.04,y-.14,z],[x+.04,y-.14,z+.03],
+            [x+.27*h*Math.cos(k),y+.81*h,z+.27*h*Math.sin(k)],peony?0x415632:0x634d3a);
+        }
+        plume([x,y+.52*h,z],x,1.62*h,1.11*h,green,evergreen?69:71,3);
+        if(!col)return;
+        // Short racemes in May. The broad peony heads follow in June.
+        surface(peony?33:249,peony?1+i:0);
+        for(let j=0;j<8;j++){
+          const p=j*2.4+z,r=(.12+.39*rng())*h;
+          const X=x+r*Math.cos(p),Z=z+r*Math.sin(p),Y=y+.98*h-.48*r;
+          const radius=kind==='mockOrange'?.063:.104,tip=lilac?.27:.12;
+          const hue=tint(col,.9+.18*rng());
+          for(let k=0;k<2;k++){
+            const q=p+k*1.57,dx=radius*Math.cos(q),dz=radius*Math.sin(q);
+            tri([X-dx,Y,Z-dz],[X+dx,Y,Z+dz],[X+dx*.31,Y+tip,Z+dz*.31],
+              tint(hue,.7),hue,tint(hue,1.18));
+          }
+        }
+      });
+    }
+  }
+}
+
+// These plants vanish with the first flush of leaves. Keep the broad
+// views clear and the drifts on the lawn side of the gravel throughout.
+function springBanks(g){
+  for(const [x,z,a,b] of [[-110,96,3,1.25],[-102,119,5,2],[-79,115,4,2],
+    [-62,126,3,6],[-80,138,5,2],[-68,160,6,2]]){
+    const rng=randomStream(188512+x*79+z);
+    surface(246);
+    for(let i=0;i<30;i++){
+      const t=TAU*rng(),r=Math.sqrt(rng());
+      const u=x+a*r*Math.cos(t),v=z+b*r*Math.sin(t),y=g(u,v);
+      const h=.16+.12*rng(),p=[u+.04,y+h,v],c=i%5===0?0xf4edd7:0x949dd5;
+      tri([u-.03,y-.055,v-.01],[u+.03,y-.055,v+.01],p,0x496136);
+      tri([u,y+.01,v],[u+.048,y+.05,v],[u+.11,y+h*.92,v+.04],0x688340);
+      tri([u-.032,y+h+.07,v],[u+.109,y+h+.06,v],p,c,c,0x735d94);
+      tri([p[0],y+h+.052,v-.06],[p[0],y+h+.062,v+.06],p,c);
+    }
+    // Fronds only resolve at walking distance on the detailed renderer.
+    const feet=[-1,1].map(s=>{
+      const u=x+s*a*.52,v=z+b*.25;
+      return [u,g(u,v),v];
+    });
+    register([x,g(x,z),z],Math.max(a,b)+1,()=>{
+      const rand=randomStream(188218+z);
+      for(const foot of feet)fern(...foot,rand);
+      surface(0);
+    });
+  }
+}
+
+// Drops of yellow appear beneath the arching sprays of the laburnum.
+function laburnum(x,y,z,h){
+  const rng=randomStream(1871+x);
+  trees.push([x,z,.54]);
+  treeWind('maple',y,h,()=>{
+    surface(39);
+    ring(x,y-.3,z,.15,h*.77,.049,0x625034,5);
+    for(let i=0;i<9;i++){
+      const a=2.4*i,c=Math.cos(a),s=Math.sin(a),r=2.05-i*.125;
+      const b=y+1.38+i*.29,p=[x+c*r,b+1.18,z+s*r];
+      surface(39);
+      tri([x-.08*s,b,z+.08*c],[x+.08*s,b,z-.08*c],p,0x715940);
+      plume(p,a,2.45,2.1,tint(0x799041,.84+.23*rng()),73);
+      surface(249);
+      for(let j=0;j<6;j++){
+        const q=a+j*2.4,u=p[0]+.8*Math.cos(q),v=p[2]+.8*Math.sin(q),Y=p[1]-.39-.19*rng();
+        const tip=[u+.024,Y-.24-.17*rng(),v+.04];
+        tri([u-.07,Y,v],[u+.07,Y,v],tip,0xffe777,0xecc139,0xd49c23);
+        tri([u,Y,v-.065],[u,Y,v+.065],tip,0xffe67b,0xeac633,0xd8aa22);
+      }
+    }
+  });
+}
+
+export function buildPleasureGround(g=terrain) {
   const {put,clear}=reserve();
+  // Keep the clipped courts, the lateral seats and the existing
+  // collection free of self-sown trees and long grass.
+  for(const x of [-36,-24,-12,0,12,24,36])put(x,107,x,143,8);
+  for(const x of [-45,45])put(x,144.5,x,144.5,5.9);
+  put(-75,116,-75,116,8);
+  put(-88,155,-88,155,5);
+  shrubBorder(g,put);
+  springBanks(g);
+  for(const [x,z,kind,h] of [[-66,124,'lime',14],[-86,121,'maple',9],
+    [62,131,'cherry',7],[65,146,'laburnum',5.6],[57,163,'cherry',6.4]]){
+    if(openProspect(x,z)||!clear(x,z))continue;
+    const y=g(x,z);
+    if(kind==='laburnum')laburnum(x,y,z,h);
+    else {
+      estateTree(x,y,z,h,h*.024,kind);
+      trees.push([x,z,h*.024+.37]);
+      if(kind==='lime')treeWind('lime',y,h,()=>{
+        for(let i=0;i<5;i++){
+          const t=i*2.4;
+          plume([x+2.6*Math.cos(t),y+h*(.48+i*.08),z+2.6*Math.sin(t)],t,5,3.3,0x95a572,74);
+        }
+      });
+    }
+    put(x,z,x,z,6);
+  }
   for(const [cx,cz,rx,rz,turn,count,kind] of drifts) {
     const rand=randomStream(186613+cx*117+cz),c=Math.cos(turn),s=Math.sin(turn);
     for(let i=0,n=0;i<count*10 && n<count;i++) {
@@ -86,11 +225,16 @@ export function buildPleasureGround() {
   surface(0);
 }
 
+// Precompute the rotated masks once for all terrain samples.
+const shadeMasks=drifts.map(([x,z,a,b,t])=>({x,z,a,b,c:Math.cos(t),s:Math.sin(t)}));
+
 // Linked hay bays. The hand-cut grass beside the axial promenade extends
 // beyond the trees before it merges with the long grass of the park.
 export function hayColour(x,z,col) {
   if(x< -182 || x>233 || z<86 || z>320)return col;
-  const margin=Math.min(x+182,233-x,z-86,320-z,Math.abs(x)-6);
+  const margin=Math.min(x+182,233-x,z-86,320-z,Math.abs(x)-6,
+    Math.max(Math.abs(x)-42,z-146));
+  if(margin<=0)return col;
   const h=fall(0,16,margin);
   const shadow=Math.sin(x*.075+z*.029+1.21*Math.cos(.066*z));
   const blade=Math.cos(.089*z-.077*x)+.34*Math.sin(x*.21+.134*z);
@@ -99,11 +243,10 @@ export function hayColour(x,z,col) {
   // Cool, uneven turf beneath the deciduous groups. Blend each margin
   // independently of the camera so the shadow does not follow the eye.
   let skirt=0;
-  for(const [a,b,rx,rz,turn] of drifts) {
-    const dx=x-a,dz=z-b;
-    if(Math.abs(dx)>rx*1.4 || Math.abs(dz)>rx*1.4)continue;
-    const c=Math.cos(turn),s=Math.sin(turn);
-    const u=(dx*c+dz*s)/rx,v=(dz*c-dx*s)/rz;
+  for(const p of shadeMasks) {
+    const dx=x-p.x,dz=z-p.z;
+    if(Math.abs(dx)>p.a*1.4 || Math.abs(dz)>p.a*1.4)continue;
+    const u=(dx*p.c+dz*p.s)/p.a,v=(dz*p.c-dx*p.s)/p.b;
     skirt=Math.max(skirt,1-.63*(u*u+v*v));
   }
   const shade=h*(Math.max(0,.74*shadow-.56*blade)+.84*skirt);
@@ -114,17 +257,17 @@ export function hayColour(x,z,col) {
 // the ground beneath the trees, leaving a generous verge on the walks.
 // Centres, half lengths and widths are in metres, angles in radians.
 const hayBanks=[
-  [-19,128,12,3.5,1.14],[-32,151,10,3,.34],[-58,147,11,4,1.26],
+  [-26,158,12,4,.43],[-62,173,13,4,1.2],[-72,192,12,4,.27],
   [-12,176,18,3.4,1.73],[-45,183,9,3,.55],[-56,218,12,4,.97],
   [-25,211,10,3,.28],[-101,196,16,4,1.91],[-144,193,13,3.6,1.36],
-  [17,115,12,3.5,.95],[31,134,14,5,.5],[22,155,17,6,1.18],
+  [21,159,13,4,.67],[30,177,14,4,1.2],[21,201,9,3,.23],
   [12,192,14,3.7,1.86],[28,207,10,4,.35],[52,225,21,5,1.21],
   [6,243,14,3,1.69],[29,263,13,5,.44],[39,166,12,3.5,1.16],
-  [84,149,17,4,.14],[90,191,19,6,1.47],[119,225,18,5,2.12]
+  [65,196,12,4,.36],[90,199,11,4,.66],[119,225,18,5,2.12]
 ].map(([x,z,a,b,angle])=>({x,z,a,b,c:Math.cos(angle),s:Math.sin(angle)}));
 
 export function hayDepth(x,z) {
-  if(z<95 || z>286 || x< -162 || x>142)return 0;
+  if(z<146 || z>286 || x< -162 || x>142)return 0;
   let depth=0;
   for(const p of hayBanks) {
     const dx=x-p.x,dz=z-p.z;

@@ -1,3 +1,5 @@
+import {stairPoint,stairRun,flights as limeFlights,stairGoing} from './gardenGrade.js';
+import {gardenFittings} from './gardenFittings.js';
 import {lift} from './gradeField.js';
 const mappedTerrain=(x,z)=>terrain(x,z)+lift(x,z);
 import {gardenWings} from './estateWingsMap.js';
@@ -145,8 +147,8 @@ export const areas={
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
   xxix:{x:84,z:-119,width:540,height:445,ids:[2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-32,z:4,width:500,height:486,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  palace:{x:-32,z:4,width:500,height:486,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -1636,8 +1638,8 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   if(Math.abs(centre.x+10)<h/(2*scale)+75 && Math.abs(centre.z-80)<w/(2*scale)+70) {
     line([[-49,12.5],[49,12.5],[49,102],[-49,102],[-49,93],
       [-80,93],[-80,27],[-49,27],[-49,12.5]],gravel,.5,gravel);
-    rect(-43,105,86,41,gravel,stone);
-    for(const x of [-39,4])rect(x,108,35,35,lawn,hedge);
+    rect(-43,105,86,41.5,gravel,stone);
+    for(const x of [-39,4])rect(x,108,35,34.5,lawn,hedge);
     for(let i=0;i<6;i++)rect(-10,102+i*.5,20,.5,stone,gravel);
     if(detail)for(const side of [-1,1]){
       for(const x of [14,35])for(const z of [112,139])ellipse(side*x,z,.78,.78,hedge);
@@ -1678,6 +1680,45 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     if(scale>3) for(const d of [0,courtGoing]) {
       const z=court.z-stepFoot+d;
       line([[-3.18,z],[3.18,z]],stone,.8);
+    }
+  }
+  // Western walks share their ground-plan centres with the three-dimensional
+  // furniture. Keep the steps and principal pauses visible on the inset.
+  if(scale>.34 && here(0,200,131)){
+    const {exedrae,forecourt,beech,trellis,cross,lamps,seats}=gardenFittings;
+    if(here(-105,104,14)){
+      line([stairPoint(0,-1.8),stairPoint(stairRun,-1.8),stairPoint(stairRun,1.8),
+        stairPoint(0,1.8),stairPoint(0,-1.8)],stone,.78,colours().deck);
+      for(const start of limeFlights){
+        const step=scale*stairGoing>1.3?1:6;
+        for(let i=0;i<=12;i+=step){
+          const d=start+i*stairGoing;
+          line([stairPoint(d,-1.65),stairPoint(d,1.65)],ink,.65);
+        }
+      }
+    }
+    for(const [x,z] of exedrae)if(here(x,z,5)){
+      ellipse(x,z,3.38,3.38,gravel,stone);
+      if(detail)line(Array.from({length:15},(_,i)=>{
+        const a=(i-7)*.2;
+        return [x+Math.sign(x)*3.18*Math.cos(a),z+3.18*Math.sin(a)];
+      }),hedge,Math.max(1,scale*.89));
+    }
+    if(here(...forecourt,6))ellipse(...forecourt,4.4,3.5,gravel,stone);
+    if(detail){
+      ellipse(...beech,1.83,1.83,wood,ink);
+      ellipse(...beech,.71,.71,hedge);
+      rect(trellis[0]-2,trellis[1]-1.2,4,2.4,hedge,ink);
+      for(const [x,z] of seats)if(here(x,z,3)){
+        ellipse(x,z,2.13,1.94,gravel,stone);
+        if(scale>1.2)ellipse(x,z,.48,.48,ink);
+      }
+      if(scale>1.2){
+        for(const [x,z] of lamps)ellipse(x,z,.36,.36,ink);
+        const [x,z]=cross;
+        line([[x-1,z],[x+1,z]],ink,1.15);
+        line([[x,z-1.35],[x,z+1.35]],ink,1.15);
+      }
     }
   }
   // Give the north stair a solid landing at estate scale. Resolve
