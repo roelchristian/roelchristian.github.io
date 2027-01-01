@@ -37,8 +37,15 @@ function yardMark(x,z) {
   const i=Math.floor(1024*(.5+.5*(x+370)/659)),j=Math.floor(1024*(z+784)/767);
   return mask[2*(j*1024+i)+1];
 }
-for(const [x,z] of [[-91,-615],[-84,-622],[-175,-571],[-161,-590],[-229,-636],[-218,-626]])
-  assert.ok(yardMark(x,z)>190);
+// The loading run now passes both roadside stages. The threshing lane
+// turns clear of the ricks, and the cooperage has its own short approach.
+for(const [x,z] of [
+  [-91,-615],[-90.6,-623],[-90.6,-633],
+  [-178,-587],[-169,-588],[-161,-587.7],[-175,-539],
+  [-229,-589],[-229,-636],[-218,-626]
+]) assert.ok(yardMark(x,z)>190,'Missing wheel marks at '+[x,z]);
+for(const [x,z] of [[-84,-622],[-175,-571],[-161,-590]])
+  assert.equal(yardMark(x,z),128,'Superseded cart track at '+[x,z]);
 for(const [x,z] of [[-330,-490],[-333,-524],[-330,-592]]) assert.ok(yardMark(x,z)<75);
 assert.equal(yardMark(173,-275),128,'No farmyard tracks in the eastern meadow');
 // Tyres at all three coach gates and the softer tracks to the horse boxes.
