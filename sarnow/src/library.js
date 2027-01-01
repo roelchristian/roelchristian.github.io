@@ -931,6 +931,11 @@ const surveyCases=[northFile,southFile,...[-64.62,-60.38].map(s=>[.18,s,2.28,2,'
 const surveyRack=[-8.5,-65.65,1.09,.5], surveyGlobe=[-7.55,-61.1];
 const planTable=[-5.12,-62.5,...tables[1].slice(2)];
 const bounds=([e,s,w,d],[de,ds]=[0,0])=>[e+de-w/2,s+ds-d/2,e+de+w/2,s+ds+d/2];
+// Close-up drawer hardware must move with the two surveyed tabletops.
+export const surveyReadingTables=[
+  [tables[0][0]+readingOffset[0],tables[0][1]+readingOffset[1],...tables[0].slice(2),readingDrop],
+  [...planTable,0]
+];
 export const longFurniture=[
   ...presses.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.58])])),
   bounds(ladderSite),bounds(stoveSite),

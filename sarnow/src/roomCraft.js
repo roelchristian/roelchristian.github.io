@@ -7,8 +7,8 @@ import {sash} from './palaceSash.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
 import {indoorRanges} from './indoorMesh.js';
-import {archivePress} from './northGround.js';
-import {readingTables} from './library.js';
+import {sortingStation,recordDetails} from './northGround.js';
+import {surveyReadingTables} from './library.js';
 
 const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]}, signs=[-1,1];
 const umber=0x755734, brass=0xb38d54, light=0xe3c992;
@@ -66,8 +66,8 @@ function casement(site,upper,max) {
   }
 }
 
-function table([e,s,w,d],max) {
-  const p=(x,z,y)=>[s-(s< -20.8?38.12:17)+z,palaceFloor+storey+y-(s> -20?.074:0),-11-e-x];
+function table([e,s,w,d,drop],max) {
+  const p=(x,z,y)=>[s+z,palaceFloor+storey+y-drop,-11-e-x];
   surface(69,3);
   for(const side of signs) {
     const x=side*(w/2-.145);
@@ -129,10 +129,10 @@ function lustre(x,max) {
 
 // Recessed brass label holders on the end panels of the double press.
 function pressHardware(max) {
-  const {w}=archivePress,e=-3.90,s=-44.8;
+  const {e,s,w,drop}=sortingStation;
   // Dovetails in the two sorting trays, with flush brass pulls.
   for(const x of [-.66,-.19]) for(const side of signs) {
-    const point=(u,y,t)=>[s+side*(.254+t),palaceFloor+y,-11-e-x-u];
+    const point=(u,y,t)=>[s+side*(.254+t),palaceFloor+y-drop,-11-e-x-u];
     surface(61,3);
     for(const sign of signs) for(const h of [1.452,1.469]) {
       const q=(u,k)=>point(sign*(.19+u),h+k,.001);
@@ -146,7 +146,7 @@ function pressHardware(max) {
   }
   surface(69,3);
   for(const side of signs) for(const z of signs) {
-    const p=(u,y,t)=>[s+z*.185+u,palaceFloor+1.034+y,-11-e-side*(w/2+.002+t)];
+    const p=(u,y,t)=>[s+z*.185+u,palaceFloor+1.034-drop+y,-11-e-side*(w/2+.002+t)];
     const face=(x,y,a,b,t,col)=>quad(p(x,y,t),p(a,y,t),p(a,b,t),p(x,b,t),col);
     face(-.103,-.047,.103,.047,0,umber);
     face(-.1,-.044,.1,.044,.001,brass);
@@ -168,10 +168,12 @@ export function craftSites() {
     list.push({x:s+b*offset,y:y+(sill+jamb)/2,z:-11-e-a*offset,
       r:Math.hypot(w/2,(jamb-sill)/2)+.18,build:max=>casement(site,upper,max)});
   }
-  for(const t of readingTables)
-    list.push({x:t[1]-(t[1]< -20.8?38.12:17),y:palaceFloor+storey+.6,z:-11-t[0],r:2,build:max=>table(t,max)});
+  for(const t of surveyReadingTables)
+    list.push({x:t[1],y:palaceFloor+storey+.6,z:-11-t[0],r:2,build:max=>table(t,max)});
   for(const x of [-5.43,5.43])
     list.push({x,y:palaceFloor+storey+3.7,z:-5.37,r:1.3,build:max=>lustre(x,max)});
+  const {e,s,drop}=sortingStation;
+  list.push(...recordDetails(),{x:s,y:palaceFloor+1.034-drop,z:-11-e,r:1.16,build:pressHardware});
   return list;
 }
 
@@ -248,7 +250,7 @@ export function roomCraft(gl,upload,draw) {
   // One small, lazy detail buffer shared by chapel and sacristy.
   sites.push({x:94.705,y:palaceFloor+2.45,z:28.8,r:10.9,reach:5,
     build:max=>buildHouseChapel(true,max)});
-  sites.push({x:-44.8,y:palaceFloor+1.034,z:-7.1,r:1.08,build:pressHardware});
+
   return (camera,visible)=>{
     if(!camera.detailed || !camera.inPalace) return;
     const max=!!camera.max;

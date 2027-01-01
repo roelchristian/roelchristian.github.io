@@ -105,7 +105,7 @@ export function recordCase({B,p},w,d,seed,rows=6) {
   use(133);
   const cap=.177+rows*.39;
   B(0,-f+.028,.04,w,.055,cap-.04,dark);
-  B(0,0,.015,w,d,.146,dark);
+  B(0,0,0,w,d,.161,dark);
   B(0,f,.114,w,.022,.036,oak);
   if(rows===6) {
     B(0,0,cap,w,d,.071,oak);
@@ -165,7 +165,7 @@ export function recordCase({B,p},w,d,seed,rows=6) {
   }
 }
 
-function register({B,p,R},w,d,col) {
+export function register({B,p,R},w,d,col) {
   use(107);
   B(0,0,.8,.624,.424,.023,col);
   use(134);
@@ -189,9 +189,9 @@ function register({B,p,R},w,d,col) {
   R(.46,-.13,.898,.038,.013,.041,brass);
   B(.46,.044,.8,.017,.242,.017,0x39211c);
   B(.46,.177,.8,.013,.024,.009,brass);
-  for(let j=0;j<3;j++) B(-.588,-.059,.8+.046*j,.34,.244,.045,j===1?green:paper);
+  for(let j=0;j<3;j++) B(-.588,-.059,.8+.046*j,.34,.244,.046,j===1?green:paper);
   B(-.588,-.059,.938,.026,.248,.005,red);
-  R(-.588,.008,.944,.032,.009,.029,red);
+  R(-.588,.008,.943,.032,.009,.029,red);
 }
 
 // 10. Free-standing stacks in the outer range.
@@ -200,17 +200,21 @@ for(const [i,e] of [-10.46,-7.78,-5.16].entries())
 
 // A low double press beside the map-room axis. Both halves share a
 // single working top and a single footprint on the plan.
-export function sortingTop({B,p,R},w,d) {
+export function sortingTop({B:box,p:point,R:turn},w,d,drop=0) {
+  // The two-tier sorting press and the older three-tier press share a top.
+  const B=(x,z,h,...rest)=>box(x,z,h-drop,...rest);
+  const p=(x,z,h)=>point(x,z,h-drop);
+  const R=(x,z,h,...rest)=>turn(x,z,h-drop,...rest);
   use(133);
   B(0,0,1.347,w-.026,d-.026,.032,dark);
   B(0,0,1.379,w,d,.048,oak);
   for(const sign of [-1,1]) {
     use(132);
     const side=sign*(w/2-.017);
-    B(side,0,.158,.012,d-.12,1.186,0x70432d);
+    box(side,0,.158,.012,d-.12,1.186-drop,0x70432d);
     for(const z of [-.185,.185]) {
-      B(side+sign*.008,z,.246,.012,.318,1.007,dark);
-      B(side+sign*.014,z,.27,.009,.273,.96,oak);
+      box(side+sign*.008,z,.246,.012,.318,1.007-drop,dark);
+      box(side+sign*.014,z,.27,.009,.273,.96-drop,oak);
     }
   }
   // Two shallow trays, one awaiting the next return.
@@ -234,6 +238,24 @@ export function sortingTop({B,p,R},w,d) {
   B(.449,.032,1.498,.007,.376,.002,0xaa875e);
   B(.449,.253,1.473,.016,.069,.003,red);
 }
+// Residence survey coordinates, independent of the old wing displacement.
+export const sortingStation={e:-5.25,s:-44.84,w:1.92,d:.89,rows:2,drop:.39};
+const station=sortingStation;
+export const recordRuns=[
+  ...[-47.665,-37.335].flatMap((s,i)=>[-8.55,-5.25,-1.95].map((e,j)=>
+    [e,s,i?'N':'S',3.16,.49,41+3*i+j,6])),
+  ...[-1,1].map(i=>[station.e,station.s+i*.215,i>0?'S':'N',station.w-.05,.43,i>0?26:27,station.rows])
+];
+export function recordDetails() {
+  return recordRuns.map(([e,s,face,w,d,seed,rows])=>{
+    const site=suite(false,x=>x);
+    let fine=false;
+    site.detail(e,s,face,f=>faceCraft(f,w,d,seed,rows,fine));
+    return {x:s,z:-11-e,y:palaceFloor+.15+rows*.195,r:Math.hypot(w/2,d/2+.05,rows*.195)+.07,
+      reach:3.25,build(max){fine=max;site.build();}};
+  });
+}
+
 export const archivePress={e:-3.90,s:-51.86,w:1.92,d:.89};
 {
   const {e,s,w,d}=archivePress;

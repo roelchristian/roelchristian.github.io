@@ -1,4 +1,4 @@
-import {recordCase,sortingTop} from './northGround.js';
+import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
 import {dining} from './southDining.js';
 import {hallGroups,hallFurniture} from './halls.js';
 import {buildUpperHall,upperHallFurniture} from './upperHall.js';
@@ -343,6 +343,126 @@ function stairHall({place,detail},upper) {
   }
 }
 
+// One side of the strongbox opens towards the working aisle. The lock
+// plate, strap ends and carrying handles follow the same front as the lid.
+function deedChest({B,R,use},w,d) {
+  const iron=0x393933, oak=0x734528;
+  for(const side of [-1,1])B(side*(w/2-.145),0,0,.14,d-.034,.102,0x483023);
+  B(0,0,.102,w,d,.514,oak);
+  B(0,0,.616,w+.022,d+.02,.089,0x573422);
+  use(69);
+  for(const side of [-1,1]){
+    for(const x of [side*(w/2-.056),side*w*.23]){
+      B(x,0,.705,.066,d+.038,.012,iron);
+      B(x,d/2+.012,.098,.066,.018,.613,iron);
+      for(const h of [.162,.559,.666])B(x,d/2+.024,h,.016,.008,.016,0xad8955);
+    }
+    const x=side*(w/2+.012);
+    for(const z of [-.122,.122])B(x,z,.322,.052,.039,.142,iron);
+    B(x+side*.029,0,.304,.026,.277,.029,iron);
+  }
+  B(0,d/2+.016,.403,.179,.019,.239,iron);
+  B(0,d/2+.032,.536,.062,.021,.142,0x987442);
+  B(0,d/2+.029,.45,.018,.009,.042,0x171615);
+  use(61);
+}
+
+// Shallow slip drawers with one open file. The front travels with the box.
+function slipCabinet({B,use},w,d) {
+  const dark=0x492d20,brass=0xb69051;
+  B(0,0,0,w-.056,d-.043,.128,dark);
+  B(0,0,.128,w,d,1.07,0x734329);
+  B(0,0,1.198,w+.06,d+.034,.048,dark);
+  const dx=(w-.104)/4;
+  for(let i=0;i<4;i++)for(let j=0;j<5;j++) {
+    const x=(i-1.5)*dx,y=.169+.2*j,open=i===1&&j===3;
+    const z=d/2+(open?.224:0);
+    use(61);
+    if(open){
+      B(x,z-.113,y,dx-.038,.23,.022,0x492d20);
+      for(const side of [-1,1])B(x+side*(dx/2-.024),z-.111,y,.018,.226,.115,0x804831);
+      use(0);
+      for(let k=0;k<14;k++)B(x,z-.204+.013*k,y+.022,dx-.087,.013,k%4?.132:.161,k%4?0xe8d7ae:0xb99a67);
+    }
+    use(61);
+    B(x,z,y,dx-.014,.039,.188,(i+j)%3?0x855036:0x76412b);
+    use(69);
+    B(x,z+.026,y+.092,.154,.017,.067,brass);
+    B(x,z+.036,y+.102,.132,.004,.047,0xead9b4);
+    for(let k=0;k<3;k++)B(x-.017+k*.018,z+.039,y+.112,.008,.003,.025,dark);
+    B(x,z+.039,y+.044,.092,.044,.019,brass);
+  }
+  use(61);
+  for(let i=0;i<3;i++)J.bound({B,use},.37-i*.014,0,1.246+i*.056,.43,.315,.056,[0x38463e,0x74382b,dark][i]);
+}
+
+// Include the protruding file and pull in the walk and the indoor plan.
+function indexCabinet({furniture,detail},e,s,face,w,d) {
+  const extra=.283;
+  furniture.push(face==='W'?[e-d/2-extra,s-w/2,e+d/2,s+w/2]:[e-w/2,s-d/2,e+w/2,s+d/2+extra]);
+  detail(e,s,face,f=>slipCabinet(f,w,d));
+}
+
+function archiveRoom({place,detail,lamp,furniture}) {
+  // Short linen blinds shade the papers without obscuring the window catches.
+  for(const s of [-46.1666667,-42.5,-38.8333333])detail(-10.91,s,'E',({B,use})=>{
+    const hem=s===-42.5?3.73:2.94;
+    for(const i of [-1,1])B(i*.826,.104,4.57,.059,.214,.118,0x593e29);
+    B(0,.194,4.585,1.78,.079,.087,0x6b4829);
+    use(122);
+    B(0,.193,hem,1.551,.013,4.585-hem,0xd3c49f);
+    B(0,.193,hem-.024,1.59,.026,.035,0x71553b);
+    B(.823,.192,2.14,.009,.009,2.45,0xb79b6c);
+    B(.823,.192,2.066,.028,.028,.074,0x744f29);
+  });
+  const {e,s,w,d,drop}=sortingStation;
+  place(e,s,'S',w,d,(f,w,d)=>sortingTop(f,w,d,drop));
+  for(const [a,b,face,width,depth,seed,rows] of recordRuns){
+    const draw=f=>recordCase(f,width,depth,seed,rows);
+    if(rows===6)place(a,b,face,width,depth,draw);
+    else detail(a,b,face,draw);
+  }
+  // Sealed originals, the instruments of title and a plan above the chest.
+  place(.055,-45.28,'W',2.12,.71,deedChest);
+  place(.382,-45.28,'W',1.68,.06,'picture','estate');
+  indexCabinet({furniture,detail},.117,-39.68,'W',1.84,.55);
+  place(-8.86,-42.5,'E',2.28,.94,writingDesk,0x31534c);
+  detail(-8.86,-42.5,'E',f=>register(f,0,0,0x733525));
+  place(-7.83,-42.5,'W',.65,.62,'chair',0x436055);
+  place(-5.25,-40.27,'N',2.55,1.22,J.table);
+  detail(-5.25,-40.27,'N',collation);
+  detail(-5.25,-40.27,'N',f=>{
+    for(let j=0;j<3;j++)J.bound(f,.83,-.08,.8+.068*j,.481,.42,.068,[0x65302a,0x365347,0x593d2c][j]);
+  });
+  for(const i of [-1,1])place(-5.25,-40.27+i*1.13,i>0?'N':'S',.58,.58,'chair',0x704532);
+  lamp(e,s);
+  lamp(-5.25,-40.27);
+}
+
+function librarianRoom({place,detail,rug,lamp,furniture}) {
+  const green=0x395947,wine=0x774138;
+  for(const e of [33.25,37.75])detail(e,-52.09,'N',f=>J.curtains(f,1.52,0,green));
+  // The return shelf and index flank the entrance. Keep the central passage
+  // clear between the visitor's chair and the chair by the second window.
+  place(32.98,-57.145,'S',3.17,.53,bookcase,0x6b3d27);
+  indexCabinet({furniture,detail},37.86,-57.125,'S',1.94,.54);
+  place(37.86,-57.38,'S',1.65,.06,'picture','palace');
+  place(39.665,-55.59,'W',1.04,.46,J.letterPress);
+  rug(33.37,-54.65,3.84,3.28,green,true);
+  place(33.25,-54.65,'E',2.12,.99,writingDesk,green);
+  detail(33.25,-54.65,'E',f=>register(f,0,0,green));
+  detail(32.998,-53.8,'E',J.oilLamp);
+  place(34.35,-54.65,'W',.77,.76,J.fauteuil,green,'wool');
+  place(32.28,-54.93,'E',.58,.57,'chair',wine);
+  place(31.12,-54.65,'E',1.56,.06,'picture','world');
+  rug(37.42,-54.23,2.46,2.77,wine);
+  place(37.56,-53.65,'N',1.19,.623,J.table);
+  detail(37.56,-53.65,'N',J.reading);
+  detail(37.19,-53.65,'N',J.oilLamp);
+  place(37.56,-54.62,'S',.84,.83,J.fauteuil,wine,'wool');
+  lamp(35.5,-54.75);
+}
+
 export function furnish(rooms,level) {
   const kit=suite(level===1,s=>s);
   if(level<2)stairHall(kit,level===1);
@@ -356,19 +476,10 @@ export function furnish(rooms,level) {
       rug(e,s,d*.55,w*.39,0x774539,true);
       continue;
     }
+    if(name==='Family archive'){archiveRoom(kit);continue;}
+    if(name==='Librarian’s room'){librarianRoom(kit);continue;}
     if(level<2&&name!=='Library'&&name!=='Map room')lamp(e,s,k==='S');
     if(level===1&&readingRooms(kit,name))continue;
-    if(name==='Family archive') {
-      place(-3.9,-44.8,'S',1.92,.89,sortingTop);
-      for(const i of [-1,1])kit.detail(-3.9,-44.8+i*.215,i>0?'S':'N',f=>recordCase(f,1.87,.43,i>0?26:27,3));
-      for(const x of [-47.55,-37.45])for(const y of [-8.8,-5.4,-2])
-        place(y,x,x<-42?'S':'N',3.07,.49,(f,w,d)=>recordCase(f,w,d,Math.round(-x-y)));
-      place(-8.43,-41,'E',2.1,.83,writingDesk,0x31534c);
-      kit.detail(-8.43,-41,'E',ledger);
-      place(-7.55,-41,'W',.6,.61,'chair',colour);
-      continue;
-    }
-
     if(level===2&&upperReadingRooms(kit,name))continue;
     if(Math.min(w,d)>4&&k!=='W'&&k!=='R')rug(e,s,d*.55,w*.65,colour,w>7);
     if(/bedroom|Cousin |Guest |Visitors|^Cousins$|Companion|Valet|maid|Footmen|Maids|Attendant|Spare beds|Tutor/.test(name)) {
