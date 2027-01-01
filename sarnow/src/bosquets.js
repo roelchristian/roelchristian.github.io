@@ -1,3 +1,4 @@
+import {towerWalks,arbourLevel,arbourRuns} from './towerWalkPlan.js';
 // Both renderers receive the clipped silhouettes, paths, jets, theatre
 // and winter branchwork. Smaller fittings use the estate ornament budget.
 import {box,quad,tri,ring,tint,surface,TAU,treeWind,winterBoughs,randomStream} from './mesh.js';
@@ -201,4 +202,97 @@ export function buildBosquets(g){
   theatre(g);
   for(const s of [-1,1])flowerBorder(g,s);
   surface(0);
+}
+
+// A short masonry plinth ties the first landing to the closed octagon door.
+// Set the upper surfaces from finished levels rather than the relief mesh.
+function towerStair({x,level,top,n,going,rise,w}){
+  surface(16);
+  const section=(a,b,h,landing=false)=>{
+    const foot=landing?level-2.72:h-(top===73.3?2.8:.53);
+    const p=(u,z,y)=>[x+u,y-lift(x+u,z),z];
+    const l=-w/2,r=w/2;
+    for(let j=0;j<3;j++){
+      const u=l+j*w/3,v=u+w/3;
+      quad(p(u,a,h),p(v,a,h),p(v,b,h),p(u,b,h),j===1?0xe5d7bc:limestone);
+      quad(p(u,b,h),p(v,b,h),p(v,b,h-(landing?.08:rise+.14)),p(u,b,h-(landing?.08:rise+.14)),shade);
+    }
+    for(const t of [-1,1]){
+      const u=t*r,v=u-t*.24;
+      quad(p(u,a,foot),p(u,a,h+.49),p(u,b,h+.49),p(u,b,foot),shade);
+      quad(p(v,a,h),p(v,a,h+.49),p(v,b,h+.49),p(v,b,h),limestone);
+      quad(p(u,a,h+.49),p(v,a,h+.49),p(v,b,h+.49),p(u,b,h+.49),0xeee1c9);
+      quad(p(u,b,foot),p(v,b,foot),p(v,b,h+.49),p(u,b,h+.49),shade);
+    }
+  };
+  if(top===73.3)section(71.97,73.3,level+.035,true);
+  for(let i=0;i<n;i++)section(top+i*going,top+(i+1)*going,level-i*rise+.053);
+}
+// At the bend the two edges have different radii. Lay the paving, coping,
+// balusters and their collision lines on the same short chords.
+function outerTerrace({s,terrace:h,bend}){
+  surface(16);
+  for(let i=1;i<bend.length;i++){
+    const a=bend[i-1],b=bend[i];
+    const at=([x,z],d)=>[x,h+d-lift(x,z),z];
+    const lerp=(p,q,f)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
+    for(let j=0;j<4;j++){
+      const p=(edge,k)=>at(lerp(edge[0],edge[1],k/4),.075);
+      quad(p(a,j),p(b,j),p(b,j+1),p(a,j+1),j%2?0xdbc59f:0xdac6a5);
+    }
+    for(const k of [0,1]){
+      const p=(edge,f,d)=>at(lerp(edge[k],edge[1-k],f*.069),d);
+      quad(p(a,0,-1.5),p(a,0,.23),p(b,0,.23),p(b,0,-1.5),shade);
+      quad(p(a,1,.07),p(a,1,.23),p(b,1,.23),p(b,1,.07),limestone);
+      for(const y of [.23,.94]){
+        quad(p(a,0,y),p(a,1,y),p(b,1,y),p(b,0,y),0xe9dcc1);
+        if(y>.24)for(const f of [0,1])quad(p(a,f,y-.13),p(a,f,y),p(b,f,y),p(b,f,y-.13),limestone);
+      }
+      const count=Math.ceil(hypot(a[k][0]-b[k][0],a[k][1]-b[k][1])/.82);
+      for(let j=0;j<count;j++){
+        const [x,z]=lerp(lerp(a[k],a[1-k],.034),lerp(b[k],b[1-k],.034),j/count);
+        ring(x,h+.218-lift(x,z),z,.108,.62,.087,limestone,6,1,false);
+      }
+    }
+  }
+  for(const j of [0,9,bend.length-1])for(const [x,z] of bend[j]){
+    const y=h-lift(x,z);
+    box(x,y-.49,z,.59,1.54,.59,limestone);
+    box(x,y+1.05,z,.72,.11,.72,0xe8d8b4);
+    if(j===9){
+      ring(x,y+1.16,z,.19,.2,.11,bronze,8);
+      ring(x,y+1.36,z,.14,.36,.43,limestone,10);
+      ring(x,y+1.72,z,.45,.07,.44,shade,10);
+    }
+  }
+  for(const z of [248.8,251.4])
+    stoneSeat((x,z)=>h+.075-lift(x,z),{x:158.75*s,z,angle:Math.PI/2});
+}
+export function buildTowerWalks(g){
+  arbourSteps();
+  const rng=randomStream(1784);
+  for(const walk of towerWalks){
+    for(const f of walk.flights)towerStair(f);
+    outerTerrace(walk);
+    for(const [x,z] of walk.outerTrees)lime(g,{x,z,h:8.4,r:2.45},rng);
+  }
+  surface(0);
+}
+
+function arbourSteps(){
+  surface(16);
+  for(const start of arbourRuns){
+    const level=arbourLevel(start);
+    for(let i=0;i<15;i++){
+      const x=start+i*.32,v=level+.16*(i+1)+.046;
+      const p=(u,z,h)=>[x+u,h-lift(x+u,189+z),189+z];
+      quad(p(0,-1.35,v),p(0,1.35,v),p(.32,1.35,v),p(.32,-1.35,v),limestone);
+      quad(p(0,-1.35,v),p(0,1.35,v),p(0,1.35,v-.2),p(0,-1.35,v-.2),shade);
+      for(const s of [-1,1]){
+        const z=189+s*1.35;
+        box(x+.16,v-lift(x+.16,z)-.46,z,.32,.95,.32,shade);
+        box(x+.16,v-lift(x+.16,z)+.49,z,.32,.08,.38,limestone);
+      }
+    }
+  }
 }

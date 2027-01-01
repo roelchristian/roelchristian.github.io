@@ -10,6 +10,14 @@ import {outRoads} from '../src/outfarmPlan.js';
 import {travel,eyeHeight} from '../src/travel.js';
 
 buildPark();
+// Tree and fixture collisions are registered only when the park is built.
+// Sample three lines across the gravel between the stair cheeks and both arbours.
+for(const side of [-1,1]){
+  for(let z=73.5;z<232;z+=.25)for(const d of [-1.8,0,1.8])
+    assert(canStand(140*side+d,z),'Tower walk blocked at '+[140*side+d,z]);
+  for(let x=84;x<=140;x+=.25)
+    assert(canStand(side*x,189),'Arbour link blocked at '+[side*x,189]);
+}
 const cart=approachRoads[4][0];
 assert.deepEqual(cart[0],highRoad.at(-2));
 assert.deepEqual(southLane.at(-1),southRoad[0]);

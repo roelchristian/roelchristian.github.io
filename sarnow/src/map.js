@@ -63,7 +63,7 @@ import {brookGaps} from './parkPlanting.js';
 import {inside} from './groundcover.js';
 import {allParkSeats as parkSeats,benchBays} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
-import {lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane} from './parkroads.js';
+import {northTerraceHalt,southTerraceHalt,lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane} from './parkroads.js';
 import {parkSurface,parkVehicle} from './parkSurface.js';
 import {retreatSites} from './hillRetreats.js';
 import {ascentSites,hillViews,hillRoads,summitTurn,flights as hillFlights} from './hillWalk.js';
@@ -2076,22 +2076,22 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     rect(gateX-.58,gateZ+side*6.8-1.2,1.16,2.4,stone,ink);
     rect(gateX-pierWidth/2,z-pierWidth/2,pierWidth,pierWidth,stone,ink);
   }
-  if(street) rect(-40,-99.5,80,99.5+court.z+2.5,gravel,stone);
+  if(street) rect(-44,-99.5,88,99.5+court.z+2.5,gravel,stone);
   if(houses) for(const x of courtFountains){
     ellipse(x,courtOval.z,6.5,6.5,stone,ink);
     ellipse(x,courtOval.z,5.75,5.75,water,lakeInk);
     if(detail)ellipse(x,courtOval.z,1.55,1.1,stone,ink);
   }
   if(walking)for(const sign of [-1,1]){
-    for(const x of [5.15,14.3,17.7,40])rect(sign*x-.71,-100.21,1.42,1.42,stone,ink);
+    for(const x of [5.15,14.3,17.7,44])rect(sign*x-.71,-100.21,1.42,1.42,stone,ink);
     for(const x of [12,20])for(let z=-115.5;z>=-227.5;z-=8)
       ellipse(sign*x,z,3.55,3.55,wood,hedge,.45);
-    if(detail)for(const [z,d] of [[-86,19],[-62,18.5]])rect(sign*42-1,z,2,d,rose,hedge);
-    for(const z of [-45,-50,-55,-60,-69,-77,-85])
-      ellipse(sign*45,z,3,3,wood,hedge,.5);
+    if(detail)for(const [z,d] of [[-86,19],[-62,15.5]])rect(sign*46-1,z,2,d,rose,hedge);
+    for(const z of [-50,-55,-60,-65,-70,-75,-85])
+      ellipse(sign*49,z,3,3,wood,hedge,.5);
   }
   if(street) for(const outline of forecourt) line(outline,gravel,.6,gravel);
-  if(street) rect(-62,0,124,10,gravel);
+  if(street) rect(-66,0,132,6,gravel);
   // The winter range has its own visibility bounds, beyond the parterre.
   if(street && here(palmHouse.x,palmHouse.z,40)) {
     rect(palmHouse.x+7,palmHouse.z-33,7,66,gravel,gravel);
@@ -2202,7 +2202,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
     const [x,z,a,b]=trialBed;
     if(here(x,z,a+b))rect(x-a/2,z-b/2,a,b,gravel,hedge);
-    for(const [u,v] of [glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lakeHalt]) if(here(u,v,3))
+    for(const [u,v] of [glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lakeHalt,northTerraceHalt,southTerraceHalt]) if(here(u,v,3))
       ellipse(u,v,1.6,1.6,paper,ink,1.1);
     if(here(croquet[0],croquet[1],20)){
       const [u,v,w,d]=croquet;

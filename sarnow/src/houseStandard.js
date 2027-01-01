@@ -13,7 +13,7 @@ export function fliesStandard(day,minutes) {
 
 // Allow the whole sweep, even when the staff itself is off screen.
 const vane={l:137,r:143,n:61,f:67,b:palaceFloor+20,t:palaceFloor+23};
-const cloth={l:-4.6,r:4.6,n:-23.6,f:-14.4,b:palaceFloor+25,t:palaceFloor+33};
+const cloth={l:-4.6,r:4.6,n:-25.6,f:-16.4,b:palaceFloor+25,t:palaceFloor+33};
 export function houseStandard(prepare) {
   // A single replaceable mesh shared by the main view and the lake reflection.
   // On ordinary days the vane needs rebuilding only when the bearing changes.

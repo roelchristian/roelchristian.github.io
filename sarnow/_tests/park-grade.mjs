@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ground,terrain} from '../src/estate.js';
 import {lift} from '../src/gradeField.js';
-import {limeDrive,millLink,inlandArc,northDrive,southDrive} from '../src/parkroads.js';
+import {limeDrive,millLink,millRoad,terraceLinks,inlandArc,northDrive,southDrive} from '../src/parkroads.js';
 import {highWalk,woodReturn,highSeat,woodSeat,alderLink,returnSweep,ponyRide} from '../src/parkWalks.js';
 import {roads,seeBranch} from '../src/grounds.js';
 import {eastDrive} from '../src/eastPark.js';
@@ -28,6 +28,8 @@ test('Finished road and walking grades include the terrain lift over a 12 m run'
     ['arrival',arrival,.075],['return',returnSweep,.06],['east',eastDrive,.08],
     ['guest',seeBranch,.08],['ice rise',inlandArc.slice(0,20),.085],
     ['south',southDrive,.095],['north',northDrive,.11],['mill',millLink,.09],
+    ['mill turn',millRoad.slice(0,16),.09],['north terrace',terraceLinks[0],.09],
+    ['south terrace',terraceLinks[1],.09],
     ['high walk',highWalk,.08],['wood return',woodReturn,.095],
     ['alder link',alderLink,.075],['pony',ponyRide,.05]]){
     const grade=steepest(line);
@@ -43,7 +45,7 @@ test('Bench heights, dry shelf and the carriage view at the limes',()=>{
     const eye=world(0,z)+2.34;
     let gap=Infinity;
     for(let j=z;j<=-99.5;j++)
-      gap=Math.min(gap,eye+(28.96-eye)*(j-z)/(-40.5-z)-world(0,j));
+      gap=Math.min(gap,eye+(28.96-eye)*(j-z)/(-44.5-z)-world(0,j));
     return gap;
   }
   assert(clearance(-227.5)<-.35);

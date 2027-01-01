@@ -79,7 +79,7 @@ export const specimens=[
   [-199,128,'redOak',18],[-191,154,'pine',16],[-111,132,'magnolia',5],
   [-142,36,'goldenAsh',11],[-119,38,'ginkgo',5],[-124,40,'magnolia',4],
   [-265,174,'larch',16],[-235,109,'nordmann',11],[-255,165,'nordmann',8],
-  [-215,135,'pine',19],[140,169,'goldenAsh',12],[145,185,'redOak',14],
+  [-215,135,'pine',19],[161,181,'goldenAsh',12],[157,208,'redOak',14],
   [168,188,'larch',20],[187,206,'pine',16],[172,219,'nordmann',10]
 ].map(([x,z,kind,h])=>({x,z,kind,h,r:h*profiles[kind][2]}));
 

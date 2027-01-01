@@ -82,6 +82,8 @@ From the stag fountain, cross the upper parterre to the [grand stair](./?view=gr
 
 The [great lime walk](./?view=great-lime-walk) runs 660 metres across the garden. Its three northern bosquets contain a fountain, a lime grove and the [hornbeam labyrinth](./?view=hornbeam-labyrinth). On the south side a grove and a fountain garden precede the [green theatre](./?view=green-theatre). The [rose walk](./?view=rose-walk&date=06-21) runs from the southern stretch of the lime walk to the walled enclosure beside the croquet lawn. The family chapel keeps its own approach from the water parterre. Leave the carriage at the nearest halt and follow the marked walk.
 
+From the two finial towers the [north walk](./?view=north-tower-walk) and [south walk](./?view=south-tower-walk) run straight for 160 metres towards the lake. Each turns outwards to a stone seat and a short flight of steps. For a shorter visit by carriage, choose the [north terrace](./?view=north-tower-terrace) or [south terrace](./?view=south-tower-terrace) and walk in from the outer drive.
+
 ## Trees and wildflowers
 
 From the [park gate](./?view=gate&ride&date=05-21) the inner files of limes follow the drive. Near the fork, the roof of the south wing appears above the firs and hazel before the house comes into view across the lawn. Horse chestnuts in the outer rows bear upright cream flowers in May. The [lower park](./?view=lower-park) opens out between spreading oaks, copper beeches and small groups of spruce. Look for apple and pear blossom in the [village](./?view=village&date=05-04), and for pollarded willows by the watercourses.
@@ -425,7 +427,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | park.js | Terrain mesh, woodland, reed beds and formal planting |
 | orangery-detail.js, glassPlan.js, glassRooms.js, estateJoinery.js | Orangery, forcing houses, garden yard, planting, floors and walkable openings |
 | peonies.js | Terrace borders, instanced peonies and close view |
-| terracePlan.js, terraceGarden.js, bosquetsPlan.js, bosquets.js | Terrace levels, garden stairs, cascade, six bosquets and map outlines |
+| terracePlan.js, terraceGarden.js, bosquetsPlan.js, bosquets.js, towerWalkPlan.js | Terrace levels, garden stairs, cascade, six bosquets and map outlines |
 | garden-detail.js | Parterre planting, bed outlines, citrus tubs and clipped hedges |
 | fountain.js | Stone paving, raised basin, bronze stag, bowl and jets |
 | parkroads.js | Plate XVI routes, including the lake circuit and lime drive |

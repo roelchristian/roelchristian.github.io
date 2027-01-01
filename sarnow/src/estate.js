@@ -405,7 +405,7 @@ function parkHeight(x,z) {
     const yard=Math.max(-93.35-x,x+66,2.4-z,z-18.8);
     park+=(20.72-park)*(1-fall(0,2.7,Math.min(edge,yard)));
   }
-  if(x<0 && x> -159 && z> -68 && z<30) park=northWalkTerrain(x,z,park);
+  if(x<0 && x> -159 && z> -84 && z<30) park=northWalkTerrain(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=bankDistance(x,z,lakeEdges),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
@@ -488,7 +488,7 @@ export function ground(x,z) {
   if(typeof spanY==='number')return spanY;
   const roomFloor=nahujFloor(x,z,terrain);
   if(roomFloor!==null)return roomFloor;
-  if(z>=96 && z<=174){
+  if(z>=72 && z<=258){
     const step=terraceStep(x,z);
     if(step!==undefined)return step;
   }
@@ -520,7 +520,7 @@ export function ground(x,z) {
     const tread=Math.min(2,Math.floor((z-funeral.z-4.5)/.395));
     return terrain(funeral.x,funeral.z)+funeral.floor-.135*tread;
   }
-  if(courtGround(x,z)) return palaceFloor+.055-.295*clamp((-z-27)/11,0,1);
+  if(courtGround(x,z)) return palaceFloor+.055-.295*clamp((courtSurvey.back-z)/11,0,1);
   // Walk the two nosings continuously, as on the garden stair. The
   // half-going at each end centres each change of height on its riser.
   if(Math.abs(x)<3.18 && z<=court.z && z>=court.z-stepFoot-courtGoing/2)
@@ -565,7 +565,8 @@ for(const {x,z,width,length} of graves)
 properties.push([...calvary,1.04,1.04,1,0]);
 const walls=[
   ...[...stableLots,...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
-  [-48,48,-38,0],[-13,13,court.z,2.5],[48,62,-61,2],[-62,-48,-61,2],
+  [-52,52,court.z+2.5,0],[-13,13,court.z,0],[-17,17,0,2.5],
+  [52,66,-77,2],[-66,-52,-77,2],
   [-3.90,-3.18,court.z-apronDepth,court.z-apronDepth+.72],[3.18,3.90,court.z-apronDepth,court.z-apronDepth+.72],
   [-2.99,-1.7,court.z-1.39,court.z],[1.7,2.99,court.z-1.39,court.z],
   ...e2Plan(false).floors.map(([e,s,u,v])=>[s,v,-11-u,-11-e]),

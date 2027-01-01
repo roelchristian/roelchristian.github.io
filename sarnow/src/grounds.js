@@ -3,7 +3,7 @@ import {grassPaths} from './parkWalks.js';
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
-import {courtGateZ,courtOval,serviceAxis,gardenAxis,pavilionEnd} from './palaceThresholds.js';
+import {courtGateZ,courtOval,court,serviceAxis,gardenAxis,pavilionEnd} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
 import {loggiaStair} from './loggiaPlan.js';
 import {sideFork,roseCentre,roseAxis,roseWidth,roseGate,roseEnd,roseLeft,roseRight,roseCross} from './roseWalk.js';
@@ -54,7 +54,7 @@ walk(6,[
 ]);
 export const stableApproach=stableLane(fork);
 oval(0,courtOval.z,courtOval.rx,courtOval.rz,courtOval.width);
-walk(3.6,[[0,courtOval.z+courtOval.rz],[0,-43.25]]);
+walk(3.6,[[0,courtOval.z+courtOval.rz],[0,court.z-2.75]]);
 
 import {seeSite as house,seePoint as toHill,northDrive,guestHalt} from './parkroads.js';
 export {house,toHill,guestHalt};
@@ -182,8 +182,10 @@ export const privateWalks=new Set([...galleryPaving,...northPaths].map(([line])=
 export const gardenLink=walk(2.05,[guestFork,[-92,167],[-88,181],[-84,189]],true);
 walk(2.05,[[-84,189],[-85,203],[-75,209],[-51,208],grottoWalk[0]],true);
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
+// The staff lane follows the outside of the south wing. The gallery service door remains at x=92.
+const staffLane=70;
 export const gravelCourts=[
-  [serviceAxis,-26.6,4.35,14],[serviceAxis,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-86,12,11],[roseAxis,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [serviceAxis,-26.6,4.35,14],[staffLane,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-86,12,11],[roseAxis,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 export const limeSeat=[roseAxis-5,149.5,roseAxis-5,152.5];
 export const rectoryHedges=[
@@ -198,7 +200,7 @@ function haltAt(x,z) {
   const gap=([a,b])=>(a-x)**2+(b-z)**2;
   return southDrive.reduce((a,b)=>gap(a)<gap(b)?a:b);
 }
-export const gardenHalt=haltAt(239,147),chapelHalt=haltAt(159,171);
+export const gardenHalt=haltAt(239,147),chapelHalt=haltAt(176,176);
 const gardenStart=paths.length;
 // A direct walk from each gallery door joins the existing garden walks.
 // Include the short level landing in the same survey used for routing.
@@ -228,7 +230,8 @@ walk(1.6,[[122,128.5],[122,126],[122,122],[135,116]],true);
 walk(1.85,[[149,85.5],[154,69],[154,36],[152,26],[146,12],[125,8],[114,-10],[114,-50.5]],true);
 walk(1.65,[[149,26],[152,26],[155,26]]);
 const sacristyWalk=walk(1.65,[[122,143.5],[122,146],[116,152],[99,152],[roseAxis+8,148]]);
-walk(1.75,[[116,152],[125,156],[138,155],chapelHalt],true);
+export const sacristyLink=walk(1.75,[[116,152],[125,156],[140,156]],true);
+export const chapelLink=walk(1.75,[[140,156],[157,156],[168,162],chapelHalt],true);
 walk(1.6,[[102,116],[106,124],[109,139],[113,149],[116,152]],true);
 walk(2.05,[[67,133],[65,133],[65,125],[67,125],[80.6,125],[84,125]],true);
 walk(2.2,[[149,116],[145,129],[151,153],chapelHalt],true);
@@ -245,9 +248,10 @@ for(const [line] of paths.slice(gardenStart))privateWalks.add(line);
 // Peel off past the gateposts, between the grille and the first lime.
 const yardRoad=[
   ...bend(gate,[0,-104],[3.5,-107.5],[8,-107.5],8),
-  ...bend([8,-107.5],[18,-107.5],[32,-108],[39,-106],9),
-  ...bend([39,-106],[55,-102],[59,-75],[75.4,-75],16),
-  [75.4,-75],[127,-75]
+  ...bend([8,-107.5],[21,-107.5],[35,-109],[46,-106],10),
+  ...bend([46,-106],[56,-103.27],[62,-90],[staffLane,-86],13),
+  ...bend([staffLane,-86],[78,-82],[84,-75],[93,-75],12),
+  [93,-75],[127,-75]
 ];
 for(let j=0;j<=8;j++) {
   const a=j*Math.PI/16;
@@ -269,13 +273,15 @@ walk(3.5,[[101,-75],[101,-100],[102,-104],[106.8,-106],[106.8,-134]],true);
 walk(2,[[94,-75],[94,-98],[94,-103],[89,-103]],true);
 // The former garden-side exit now opens into the flower gallery.
 // Turn off at the pantry gate instead of paving under the gallery floor.
-walk(2,[[55.14,-61.5],[55.14,-66.6],[serviceAxis,-66.6],[serviceAxis,-50.5],[serviceAxis,-37.5]]);
-walk(2,[[serviceAxis,-75],[serviceAxis,-66.6]]);
+const wicketZ=northWicket.z;
+walk(2,[[55.14,-77.5],[55.14,wicketZ],[staffLane,wicketZ],[staffLane,-50.5],[staffLane,-37.5]]);
+walk(2,[[staffLane,-86],[staffLane,wicketZ]]);
+walk(2,[[66.48,-36.5],[staffLane,-37.5],[serviceAxis,-37.5]]);
 walk(1.95,[[serviceAxis,-26.7],[95.48,-26.7]]);
 walk(2,[[serviceAxis,-17.55],[serviceAxis,-26.7],[serviceAxis,-37.5],[95.48,-37.5]]);
 walk(1.4,[[101.26,-18.48],[101.26,-18],[110.1,-18],[110.1,-33],[109.52,-33]]);
 walk(1.7,[[110.1,-33],[110.1,-50.5],[105.125,-50.5]]);
-walk(1.95,[[serviceAxis,-50.5],[101.125,-50.5],[105.125,-50.5],[105.125,-47.52]]);
+walk(1.95,[[staffLane,-50.5],[101.125,-50.5],[105.125,-50.5],[105.125,-47.52]]);
 walk(1.95,[[101.125,-50.5],[101.125,-53.48]]);
 walk(1.75,[[127.52,-60],[129.5,-60],[129.5,-50.5],[129.5,-44.5],[138.3,-44.5],[138.3,-52.9]]);
 walk(1.7,[[110.1,-50.5],[129.5,-50.5]]);
@@ -297,8 +303,8 @@ export const fences=[...rails,...millFences,...churchFences,...houseFences,...ci
 // Paths are narrower than the carriage threshold and join the old
 // grotto and lakeside walking circuits at their surveyed forks.
 for(const side of [-1,1]) {
-  walk(1.8,[[16*side,head[1]],[16*side,gate[1]],[16*side,gate[1]+3],[37*side,-96.5],
-    [46.9*side,-87],[46.9*side,-42],[40*side,-42],[29*side,-42],[29*side,-38],[29*side,-26]]);
+  walk(1.8,[[16*side,head[1]],[16*side,gate[1]],[16*side,gate[1]+3],[41*side,-96.5],
+    [43*side,-87],[43*side,wicketZ],[43*side,-46],[31*side,-46],[31*side,-42],[31*side,-30]]);
   walk(1.8,[[side*loggiaStair.axis,loggiaStair.foot],[side*101,77.8],[side*101,85.5]]);
 }
 
@@ -370,17 +376,13 @@ for(const sign of [-1,1]) {
   // A recessed pedestrian wicket on each lime walk. The angled panels
   // return to the original wing line, preserving the private north path.
   wall(sign*5.15,courtGateZ,sign*14.3,courtGateZ,1.55,'iron');
-  wall(sign*17.7,courtGateZ,sign*40,courtGateZ,1.55,'iron');
-  wall(sign*40,courtGateZ,sign*56,-84,1.55,'iron');
-  if(sign<0) {
-    const {x,z,gap}=northWicket;
-    wall(x,-84,x,z-gap/2,1.55,'iron');
-    wall(x,z+gap/2,x,-61,1.55,'iron');
-  } else {
-    // Set the wicket back clear of the full pantry doorway and walk.
-    wall(56,-84,56.5,-68.3,1.55,'iron');
-    wall(56.5,-64.9,56.5,-61,1.55,'iron');
-  }
+  wall(sign*17.7,courtGateZ,sign*44,courtGateZ,1.55,'iron');
+  const {z,gap}=northWicket;
+  // The pantry leaves need clearance on the south side of the end bay.
+  const x=sign<0?northWicket.x:60.5;
+  wall(sign*44,courtGateZ,x,-84,1.55,'iron');
+  wall(x,-84,x,z-gap/2,1.55,'iron');
+  wall(x,z+gap/2,x,-77,1.55,'iron');
 }
 // The office and cart shed sit in a walled recess beside the new gate.
 // Leave the lane clear from the entrance to the woodpile behind the shed.

@@ -379,7 +379,7 @@ function courtPiers() {
 
 function enclosures() {
   for(const side of [-1,1]) for(let i=0;i<5;i++)
-    box(side*(62.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
+    box(side*(66.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
   buildRoseWall(frame,finial);
   for(const [a,b,c,d,h,kind] of walls) {
     if(kind==='rose' || kind==='churchyard') continue;
@@ -578,7 +578,7 @@ function chaplainsHouse() {
 function hillside(crown) {
   for(const points of [
     // The flowering screen shelters the tea table below the lime walk.
-    [[-125,124],[-130,125],[-138,127],[-146,130]],
+    [[-125,124],[-130,125],[-136,126],[-136,129]],
     [[-125,131],[-123,129],[-122,125],[-125,124]]
   ]) {
     for(let i=1;i<points.length;i++) {

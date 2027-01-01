@@ -67,17 +67,17 @@ for(const site of thresholds) {
 // sideways, then walk backwards through the entrance without a snap.
 const court=thresholds.find(d=>d.court);
 const c=visitor(court);
-travel(c,(-41.3-c.z)/2.65,{f:1},{});
-close(c.z,-41.3);
+travel(c,(-45.3-c.z)/2.65,{f:1},{});
+close(c.z,-45.3);
 assert(!c.inPalace && palaceOnFoot(c.x,c.z) && !canStand(c.x,c.z,true));
 c.yaw=0;
 for(let i=0;i<90;i++) travel(c,1/60,{},{});
 close(c.y,palaceFloor+eyeHeight(false));
 travel(c,.25,{r:1},{});
 close(c.x,.6625);
-close(c.z,-41.3);
+close(c.z,-45.3);
 close(c.y,palaceFloor+eyeHeight(false));
-travel(c,7.5,{f:-1},{});
+travel(c,9.1,{f:-1},{});
 assert(c.inPalace);
 close(c.y,palaceFloor+eyeHeight(false));
 close(c.x,.6625);
@@ -98,11 +98,11 @@ close(restored.z,-23.8);
 for(const sign of [-1,1]) {
   for(let i=0;i<=20;i++) {
     const x=sign*i/4;
-    assert(canStand(x,-42.6),'Blocked flank of the apron at '+x);
-    close(ground(x,-42.6),courtGrade);
+    assert(canStand(x,-46.6),'Blocked flank of the apron at '+x);
+    close(ground(x,-46.6),courtGrade);
   }
-  assert(!canStand(2.35*sign,-41.5));
-  assert(!canStand(3.54*sign,-43.53));
+  assert(!canStand(2.35*sign,-45.5));
+  assert(!canStand(3.54*sign,-47.53));
   assert(!canStand(6.45*sign,westTop+1));
   assert(canStand(6.45*sign,westTop-1));
 }
@@ -110,9 +110,9 @@ console.log('Continuous palace entrances, two court steps, jambs, garden stair a
 close(palaceFloor-courtGrade,.28);
 close(courtGoing,.43);
 const foot=court.z-stepFoot;
-close(foot,-42.38);
-close(ground(0,-43.5),courtGrade);
-close(ground(0,-41.4),palaceFloor);
+close(foot,-46.38);
+close(ground(0,-47.5),courtGrade);
+close(ground(0,-45.4),palaceFloor);
 for(const x of [-2.9,0,2.9]) {
   close(ground(x,foot-.3),courtGrade);
   close(ground(x,foot+courtGoing/2),courtGrade+courtRiser);

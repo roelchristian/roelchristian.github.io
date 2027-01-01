@@ -6,7 +6,7 @@ import {palaceFloor as floor} from './palaceThresholds.js';
 import {palette} from './palacePalette.js';
 
 const gold=0xeac064, silver=0xfff3da, crimson=0xad2334, iron=palette.iron;
-const foot=floor+20.6, ridge=floor+25.6, mastZ=-19;
+const foot=floor+20.6, ridge=floor+25.6, mastZ=-21;
 
 // The right half of Herb Sarn in centimetres. The cross pattée, roebuck
 // and field share edges so the same design reads on both sides of a

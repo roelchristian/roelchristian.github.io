@@ -2,9 +2,10 @@
 // already in the renderer and carriage camera, so take it out exactly once.
 import {seeSite} from './seeWalk.js';
 import {lift} from './gradeField.js';
-import {limeDrive,inlandArc,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
+import {towerWalks} from './towerWalkPlan.js';
+import {lakeCircuit,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
 import {eastDrive} from './eastPark.js';
-import {roads,seeBranch,stableApproach,chapelWalk} from './grounds.js';
+import {roads,seeBranch,stableApproach,chapelWalk,sacristyLink,chapelLink} from './grounds.js';
 import {highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
@@ -65,10 +66,9 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
   for(const p of points){
     p.y=at(p.x,p.z);
     // Fit the mill lane through the same saddle as the north drive.
-    if(line===millRoad)p.y=Math.min(p.y,9.75+.077*Math.abs(100-p.s));
+    if(line===millRoad)p.y=Math.min(p.y,9.75+.077*Math.abs(13-p.s));
     p.lo=p.hi=p.y;
     p.weight=ease(Math.min(p.s-a.s,b.s-p.s)/fade);
-    if(line===millRoad)p.weight*=ease((Math.abs(p.s-89)-2)/10);
     // Carry the descending high path unchanged through the grass fork.
     if(line===woodReturn)p.weight*=ease((b.s-p.s-4)/46);
   }
@@ -127,6 +127,16 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
       }
     }
   }
+  // Join each last tread to the carriage halt at an even gradient.
+  // Relieve the bank clear of the wheel tracks.
+  const terrace=terraceLinks.indexOf(line);
+  if(terrace>=0){
+    const level=towerWalks[terrace].flights.at(-1).lower;
+    for(const p of points){
+      p.h=level+(b.y-level)*p.s/b.s;
+      p.weight=ease((b.s-p.s)/3);
+    }
+  }
   if(line===chapelWalk){
     for(const p of points){
       p.h=a.y+(15.5-a.y)*p.s/b.s;
@@ -181,13 +191,26 @@ export function setParkGrades(base){
   form(returnSweep,4.7,9,.07,at);
   form(inlandArc,3.8,17,.078,at,0,414,12);
   form(southDrive,3.8,12,.076,at);
+  // Ease the footpath below the new carriage halt as it leaves the bank.
+  const cove=lakeCircuit.filter(([x,z])=>x>=103 && x<=132 && z>=260 && z<=332);
+  form(cove,2.45,3,.098,at,0,Infinity,7,.009);
   form(northDrive,3.8,12,.076,at);
-  form(millRoad,4.4,10,.077,at,0,294,10);
+  for(const link of terraceLinks) form(link,2.35,5,.09,at,0,Infinity,3,.008);
+  form(millRoad,4.4,10,.077,at,0,208,10);
   // Take the steepest pitches out of the long return, grading in
   // finished metres before tying the mill path to the common bend.
   form(grottoWalk,2,6,.088,at,0,Infinity,6,.014);
   form(chapelWalk,2.35,9,.165,at,0,Infinity,3,.014);
+  // Hold the chapel crossing level over the tower walk, with the
+  // fall on either side continuing to the sacristy and the drive.
+  const chapelLevel=(x,z)=>x>=123&&x<=158?
+    23.8+.116*(Math.max(0,137-x)-Math.max(0,x-143)):at(x,z);
+  form([...sacristyLink,...chapelLink.slice(1)],1.75,7,.116,chapelLevel,0,Infinity,4,.01);
   form(southWalk,2.1,6,.108,at,0,Infinity,4,.014);
+  // Where the two footpaths skirt the drive below the grotto, retain
+  // a gentle continuous grade for the full width of the carriage.
+  const shoulder=inlandArc.filter(([x,z])=>x< -47&&x> -109&&z<250);
+  form(shoulder,3.8,5,.075,at,0,Infinity,7);
   form(millLink,1.8,4,.075,at,0,Infinity,.5);
   form(highWalk,1.85,21,.077,at,0,Infinity,.5);
   form(woodReturn,1.6,13,.087,at,0,Infinity,3,.009);

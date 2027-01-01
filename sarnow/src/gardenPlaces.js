@@ -19,6 +19,7 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z
 // The garden transfers are on the outer drives. These are request
 // stops on a palace outing, independent of the numbered post-road stages.
 export const gardenTransfers={
+  'north-terrace':'North terrace halt','south-terrace':'South terrace halt',
   'glasshouse-halt':'Glasshouse halt','north-garden':'North garden halt','south-garden':'South garden halt','south-chapel':'Chapel halt','lake-halt':'Lake walk halt',
   'east-halt':'Eastern park','farm-halt':'Home farm','office-halt':'Estate administration',
   'workers-halt':'Farm labourers’ houses'
@@ -26,6 +27,9 @@ export const gardenTransfers={
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
   switch(target.slug) {
+    case 'north-tower-terrace': return 'north-terrace';
+    case 'south-tower-terrace': return 'south-terrace';
+    case 'north-tower-walk': case 'south-tower-walk': return null;
     case 'north-fountain-garden': case 'north-lime-grove': case 'hornbeam-labyrinth':
     case 'great-lime-walk': return 'north-garden';
     case 'south-fountain-garden': case 'south-lime-grove': case 'green-theatre': return 'south-garden';
@@ -44,6 +48,8 @@ export function gardenTransfer(target){
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
+  'North terrace halt':['Przystanek przy tarasie północnym','Halt an der Nordterrasse'],
+  'South terrace halt':['Przystanek przy tarasie południowym','Halt an der Südterrasse'],
   'Lake walk halt':['Przystanek przy promenadzie nad jeziorem','Halt an der Seepromenade'],
   'High walk':['Górna promenada','Höhenweg'],
   'Woodland prospect':['Widok z buczyny','Buchenblick'],

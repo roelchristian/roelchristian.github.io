@@ -260,7 +260,7 @@ const gardenDoors=thresholds.filter(t=>Math.abs(t.x)===gardenAxis).map(point);
 // only public exits are the garden doors in the subsidiary galleries.
 function gardenDoor([x,z]) {
   const a=Math.abs(x);
-  if(a<62 || a>galleryEnd || z< -6.99 || z>=a+6-turn) return;
+  if(a<66 || a>galleryEnd || z< -6.99 || z>=a+6-turn) return;
   return gardenDoors.find(([u])=>x*u>0);
 }
 function gardenPath(a,b) {

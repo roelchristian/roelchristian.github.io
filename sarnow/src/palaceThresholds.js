@@ -16,6 +16,9 @@ export const outerDoors=[
 ];
 // The short upper returns open off the stair landings, clear of both suites.
 export const upperGalleryDoors=[[11.65,-62,'N',1.42],[11.65,62,'S',1.42]];
+// Keep the 4 m connection inside the old rooms. The outer gallery
+// is exposed for only 24 m between the new return and the pavilion.
+export const outerGalleryStart=66;
 export const galleryStart=62, galleryLength=28, galleryEnd=galleryStart+galleryLength;
 export const pavilionWidth=22, pavilionWest=-50, pavilionEast=6;
 export const pavilionAxis=galleryEnd+pavilionWidth/2, pavilionEnd=galleryEnd+pavilionWidth;
@@ -28,14 +31,15 @@ export const portals=[...outerDoors,[pavilionEast,serviceAxis,'E',1.8],
   [-9,-gardenAxis,'W',2],[-9,gardenAxis,'W',2],
   [pavilionWest,-pavilionAxis,'W',2.4],[pavilionWest,pavilionAxis,'W',2.4]].map(([e,s,side,width])=>{
   const [dx,dz,angle]=normals[side], court=s===0 && side==='E', terrace=s===0 && side==='W',garden=side==='W' && !terrace;
-  const iz=-11-e, z=court?-40.5:terrace?2.5:e===49?-61:iz;
-  return {palace:true,court,terrace,garden,x:s,z,ix:s,iz,angle,width,dx,dz,wing:Math.abs(s)===62 && e===2.79,
+  const iz=-11-e, z=court?-44.5:terrace?2.5:e===49?-77:iz;
+  const x=Math.abs(s)===62?Math.sign(s)*outerGalleryStart:s;
+  return {palace:true,court,terrace,garden,x,z,ix:s,iz,angle,width,dx,dz,wing:Math.abs(s)===62 && e===2.79,
     // Include the lining, skirting and the visitor's clearance inside.
-    depth:court?18.1:Math.abs(z-iz)+1.09};
+    depth:Math.abs((x-s)*dx+(z-iz)*dz)+(court?1.6:1.09)};
 });
 
 // The entrance sweep is measured to the centre of the wheel tracks.
-export const courtOval={z:-69,rx:34,rz:21,width:5.8};
+export const courtOval={z:-71,rx:38,rz:19,width:5.8};
 export const courtGateZ=-99.5;
 export const courtFountains=[-19,19];
 // The gallery doors still require hinged leaves and linings, but no
@@ -50,7 +54,7 @@ export const courtFoot=apronDepth+2*courtGoing;
 export const courtGrade=palaceFloor-courtDrop;
 
 export function openingAt(x,z) {
-  if(Math.abs(x)>pavilionAxis+1.4 || z>40 || z< -61.4) return null;
+  if(Math.abs(x)>pavilionAxis+1.4 || z>40 || z< -77.4) return null;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z;
     // Leave room for the folded leaves, including on oblique approaches.
@@ -64,8 +68,8 @@ export function openingAt(x,z) {
 // Let the rider alight before the horse's head reaches the columns or the
 // masonry. Turning under the portico must never put the visitor in the saddle.
 export function palaceOnFoot(x,z) {
-  if(courtGround(x,z) || Math.abs(Math.abs(x)-courtWell.gate)<2.3 && z< -38 && z> -41) return true;
-  if(Math.abs(x)>pavilionAxis+2 || z>42 || z< -64) return false;
+  if(courtGround(x,z) || Math.abs(Math.abs(x)-courtWell.gate)<2.3 && z< -42 && z> -45) return true;
+  if(Math.abs(x)>pavilionAxis+2 || z>42 || z< -80) return false;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z,d=a*site.dx+b*site.dz;
     if(d>=0 && d<(site.court?courtFoot+1.56:2.15) &&

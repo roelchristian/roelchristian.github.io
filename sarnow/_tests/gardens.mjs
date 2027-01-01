@@ -1,3 +1,4 @@
+import {courtOval} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {clump,peonyView,borders,buildBorders} from '../src/peonies.js';
 import {matches} from '../src/map.js';
@@ -29,7 +30,7 @@ function check(build,expected) {
       const kind=data.bytes[k+19];
       if(build===buildPalaceLandscape && (kind===39 || kind>=70 && kind<80)) {
         const x=Math.abs(data.xyz[i*5]),z=data.xyz[i*5+2];
-        assert(x>40 && x<49.5 && z> -90 && z< -28,'Court lime crosses a wing, gate or central sightline');
+        assert(x>44 && x<53.5 && z> -90 && z< -32,'Court lime crosses a wing, gate or central sightline');
       }
       materials.add(kind);
     }
@@ -141,15 +142,15 @@ for(const {x,z} of roseSeats) {
   assert.ok(!canStand(x,z));
   assert.ok(canStand(roseAxis,z) && canStand(roseAxis,z,true));
 }
-for(const s of [-1,1]) for(const z of [-45,-50,-55,-60,-69,-77,-85]) assert.ok(!canStand(s*45,z));
+for(const s of [-1,1]) for(const z of [-50,-55,-60,-65,-70,-75,-85]) assert.ok(!canStand(s*49,z));
 assert(canStand(0,-60) && canStand(0,-60,true));
-for(const side of [-1,1]) for(const [x,z] of [[19,-69],[25.4,-69],[19,-75.4]]) {
+for(const side of [-1,1]) for(const [x,z] of [[19,courtOval.z],[25.4,courtOval.z],[19,courtOval.z-6.4]]) {
   assert(!canStand(side*x,z) && !canStand(side*x,z,true));
 }
 for(let i=0;i<360;i++) {
   const a=i*TAU/360;
   for(const d of [-2,0,2]) {
-    const x=(34+d)*Math.sin(a),z=-69+(21+d)*Math.cos(a);
+    const x=(courtOval.rx+d)*Math.sin(a),z=courtOval.z+(courtOval.rz+d)*Math.cos(a);
     assert(canStand(x,z) && canStand(x,z,true),'Carriage sweep obstructed at '+[x,z]);
   }
 }

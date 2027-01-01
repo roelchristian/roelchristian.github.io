@@ -37,16 +37,32 @@ for(const plan of [groundPlan,firstPlan]) {
       offset+=6;
       continue;
     }
-    const advance=side==='E' && Math.abs(s)<48?16:0;
+    // The exterior is measured independently while the original rooms
+    // remain in use. Project each survey window onto its new wall.
+    const u=Math.abs(s),sign=Math.sign(s);
+    let advance=0,outward=0;
+    if(side==='E'){
+      advance=u<48?20:16;
+      if(u>=48)outward=(!plan.upper && s===50.48?59:s+4*sign)-s;
+      else if(u>13)outward=sign*(14.95+3.9*Math.round((u-14.95)/3.9)-u);
+    }else if(side==='W'){
+      outward=u>13?4*sign:0;
+      if(plan.upper && u===46) { advance=-2; outward=8.48*sign; }
+      if(plan.upper && u===50.48)outward=0;
+    }
+    else {
+      outward=4*sign;
+      if(u===48) advance=32.75+3.5*Math.round((e-28.24)/3.72)-e;
+    }
     const matches=sheets.filter(([x,z,b,t])=>{
-      const dx=x-s,dz=z+11+e+advance;
+      const dx=x-s-outward,dz=z+11+e+advance;
       return close(nx*dz,nz*dx) && nx*dx+nz*dz>0 && nx*dx+nz*dz<2.1 &&
         close(b,y+sill) && close(t,y+jamb);
     });
     assert.equal(matches.length,1,'unpaired exterior at '+q+' height '+y);
     assert.ok(close(inner.xyz[offset*5+1],y+sill) && close(inner.xyz[offset*5+11],y+head));
     const [x,z]=matches[0];
-    const separation=nx*(x-inner.xyz[offset*5])+nz*(z+advance-inner.xyz[offset*5+2]);
+    const separation=nx*(x-outward-inner.xyz[offset*5])+nz*(z+advance-inner.xyz[offset*5+2]);
     assert.ok(close(separation,.195),'glass offset at '+q);
     const code=inner.bytes[20*offset+18];
     assert.equal(code>110?4:3,rows);

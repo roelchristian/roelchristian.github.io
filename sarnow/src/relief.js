@@ -120,14 +120,14 @@ export function rise(x,z,old) {
   // The relocated orchard lane follows the natural saddle between
   // the laundry and the trees. Keep the building benches level.
   // Retaining terraces at the palace, covered passages and kitchens.
-  if(x>-123 && x<126 && z>-80 && z<120) {
+  if(x>-123 && x<126 && z>-96 && z<120) {
     h=bench(h,22,x,z,39,120,-66,1,6);                // service wing
     const bank=11+15*fade(18,63,z);
     h=bench(h,20.72,x,z,-99.5,-42,17.5,82,bank);     // glasshouses
     h=bench(h,roseLevel,x,z,roseLeft,roseRight,roseGate,roseEnd,4);             // rose garden
-    h=bench(h,22,x,z,-65,65,-70,0,7);               // open entrance court
+    h=bench(h,22,x,z,-69,69,-82,0,12);               // open entrance court
     const platform=22-1.28*fade(0,13,z);
-    h=bench(h,platform,x,z,-64,64,-62,11,5);
+    h=bench(h,platform,x,z,-66,66,-77,11,5);
     h=bench(h,20.72,x,z,-44,44,13,87.5,5);
     // Retain the landing under the extended stair and grade the gravel to the parterre.
     if(z>13.5) {
@@ -159,8 +159,8 @@ export function rise(x,z,old) {
     const side=Math.abs(x);
     // Lower only the carriage court. Recover the original benches along
     // both wings and taper the cut out along the existing avenue.
-    if(side<48 && z< -18 && z> -87)
-      h-=courtDrop*fade(48,36,side)*fade(-87,-70,z)*fade(-18,-24.5,z);
+    if(side<52 && z< -18 && z> -87)
+      h-=courtDrop*fade(52,40,side)*fade(-87,-70,z)*fade(-18,-24.5,z);
     if(x>37 && x<70 && z>0 && z<13)
       h+=(palaceFloor-h)*fade(37,41,side)*fade(70,62,side)*fade(13,6.7,z);
   }
@@ -182,12 +182,20 @@ export function rise(x,z,old) {
   }
   // Keep the gravel and basin copings on the same datum. Make up
   // the extra metre at the gate gradually along the lime avenue.
-  if(z< -24.5 && z> -175 && Math.abs(x)<72) {
+  if(z< -24.5 && z> -175 && Math.abs(x)<77) {
     const side=Math.abs(x);
-    const width=40.5+15.5*fade(-58,-84,z)-31*fade(-106,-155,z);
+    const width=44.5+15.5*fade(-58,-84,z)-35*fade(-106,-155,z);
     const flank=fade(width+(z> -58?7.5:7.5+8*fade(-58,-84,z)),width,side);
-    const level=courtGrade-2.62*fade(-100,-165,z);
+    // Crown the approach just outside the gates, keeping the flags
+    // below a seated visitor’s sightline until the last row of limes.
+    const crown=.05*fade(-123,-105,z)*fade(-99.5,-105,z)*fade(15,6,side);
+    const level=courtGrade-2.62*fade(-100,-165,z)+crown;
     h+=(level-h)*flank*fade(-175,-135,z);
+    // Run the pantry sill out to the first flag and fall to the wicket.
+    if(x>48 && x<77 && z> -86 && z< -68){
+      h=bench(h,courtGrade,x,z,58,71,-81,-73,5);
+      h=bench(h,palaceFloor,x,z,52,66,-78,-75,4);
+    }
   }
   return h;
 }

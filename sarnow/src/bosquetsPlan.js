@@ -1,3 +1,4 @@
+import {towerWalks,arbourRuns} from './towerWalkPlan.js';
 // The great lime walk runs south (+x) along the head of the terraces.
 // All dimensions refer to finished ground. This module has no dependency
 // on the estate or on a renderer: the plan is also used before first paint.
@@ -115,12 +116,15 @@ for(const s of [-1,1]){
   path(3.4,stations.slice(1).map(x=>p(x,77.5)));
   for(const x of [156,208.5,266.5,327.5])path(3.35,[22,axis,77.5,walk].map(z=>p(x,z)));
   path(3.6,[p(101,64),p(101,walk)]);
-  path(2.6,[p(140,73.3),p(140,walk)]);
-  path(2.7,[p(88,walk),p(88,116),p(149,116),p(149,walk)]);
-  path(2.6,[p(88,96.65),p(149,96.65)]);
+  const {line}=towerWalks[s<0?0:1];
+  path(5.5,line);
+  // The southern line passes through the open bays of the summer-house.
+  path(2.7,[p(84,189),p(111,189),p(140,189)]);
+  path(2.7,[p(88,walk),p(88,116),p(140,116),p(149,116),p(149,walk)]);
+  path(2.6,[p(88,96.65),p(140,96.65),p(149,96.65)]);
   for(const z of [80,91])row(s*92,z,s*323,z,34,7.6,2.17,
-    x=>[88,101,140,149,152,155,182.5,208.5,237.5,266.5,296.5,327.5].some(u=>abs(u-x)<2.25));
-  for(const u of [101,108,115,122,129,136])plant(...p(u,106),2.35,1.1);
+    x=>abs(x-140)<4.9||[88,101,149,152,155,182.5,208.5,237.5,266.5,296.5,327.5].some(u=>abs(u-x)<2.25));
+  for(const u of [100,107,114,121,128])plant(...p(u,106),2.35,1.1);
   compartment(s*182.5,47,s<0?'fountain':'grove');
   compartment(s*237.5,53,s<0?'grove':'fountain');
   compartment(s*296.5,55,s<0?'labyrinth':'theatre');
@@ -137,7 +141,7 @@ view('Green theatre','Zielony teatr','Heckentheater',theatreX,63.75,0,-.035,'hed
 
 // Index each short obstacle into a few four-metre cells. The same clearance
 // is available to route planning before and after 3D planting is assembled.
-const cells=new Map(),key=(i,j)=>i*64+j;
+const cells=new Map(),key=(i,j)=>i*128+j;
 function capsule([x,z],[a,b],r) {
   const dx=a-x,dz=b-z;
   const q={x,z,dx,dz,m:1/(dx*dx+dz*dz||1),r:r+.29};
@@ -150,6 +154,12 @@ function capsule([x,z],[a,b],r) {
     }
   }
 }
+for(const {s,outerTrees,bend} of towerWalks){
+  for(const p of outerTrees)capsule(p,p,.24);
+  for(let i=1;i<bend.length;i++)for(const j of [0,1])
+    capsule(bend[i-1][j],bend[i][j],.28);
+  capsule([158.75*s,248],[158.75*s,252],.43);
+}
 for(const {line,w} of bosquetHedges)capsule(...line,w/2);
 for(const {line} of theatreRows)for(let i=1;i<line.length;i++)capsule(line[i-1],line[i],.45);
 for(const {x,z,kind} of bosquetRooms)if(kind==='fountain')capsule([x,z],[x,z],7);
@@ -160,14 +170,15 @@ for(const {x,z,angle} of bosquetBenches){
 }
 export function bosquetClear(x,z,r=0){
   const a=abs(x);
-  return !(a>=84-r && a<=332+r && z>=75-r && z<=96+r ||
+  return !(a>=131-r&&a<=(z<222?154:166)+r&&z>=72-r&&z<=261+r ||
+    a>=84-r && a<=332+r && z>=75-r && z<=96+r ||
     a>=150-r && a<=333+r && z>=18-r && z<=78+r ||
     a>=87-r && a<=150+r && z>=96-r && z<=117+r);
 }
 export function bosquetBlocked(x,z,mounted=false){
   const a=abs(x);
-  if(a<86||a>332||z<20||z>116)return false;
-  if(a<147 && z>98 && hypot(Math.max(0,abs(a-118.5)-19.5),z-106)<7.28)return true;
+  if(a<86||a>332||z<20||z>255)return false;
+  if(a<147 && z>98 && hypot(Math.max(0,abs(a-113.5)-14.5),z-106)<7.28)return true;
   if(x>theatreX-10.4 && x<theatreX+10.4 && z>37.6 && z<42.92)return true;
   const list=cells.get(key(Math.floor(x/4),Math.floor(z/4)));
   if(!list)return false;
@@ -181,8 +192,8 @@ export function bosquetBlocked(x,z,mounted=false){
 // borders and their survey on the map. Long edges follow the grade.
 export const borderStations=[];
 for(let j=0;j<2;j++){
-  for(let k=0;k<=16;k++)borderStations.push([j?99:138,(j-.5+k/16)*PI]);
-  for(let k=1;k<20;k++)borderStations.push([j?99+k*1.95:138-k*1.95,(j+.5)*PI]);
+  for(let k=0;k<=16;k++)borderStations.push([j?99:128,(j-.5+k/16)*PI]);
+  for(let k=1;k<20;k++)borderStations.push([j?99+k*1.45:128-k*1.45,(j+.5)*PI]);
 }
 const ovalPlans=[-1,1].map(s=>[7,3.98].map(r=>
   borderStations.map(([u,a])=>[s*(u+r*cos(a)),106+r*sin(a)])));
@@ -201,8 +212,22 @@ export function drawBosquets({ellipse,rect,line,hedge,stone,gravel,water,lawn,ro
     line(inner,hedge,.52,lawn);
     if(scale<.6)line([[s*84,walk],[s*330,walk]],gravel,Math.max(.8,scale*6));
   }
+  if(scale>=.6)for(const [points,width] of bosquetPaths)line(points,gravel,Math.max(.8,width*scale));
+  for(const {s,line:axis,bend,flights,outerTrees} of towerWalks){
+    if(!here(140*s,164,101))continue;
+    if(scale<.6)line(axis,gravel,Math.max(.85,5.5*scale));
+    const outline=[...bend.map(p=>p[0]),...bend.map(p=>p[1]).reverse()];
+    line(outline,stone,.6,gravel);
+    if(scale<.6)continue;
+    for(const {x,w,top,foot,n,going} of flights){
+      rect(x-w/2,top,w,foot-top,gravel,stone);
+      if(scale>2)for(let j=1;j<n;j+=scale>6?1:3)
+        line([[x-w/2,top+j*going],[x+w/2,top+j*going]],stone,.62);
+    }
+    if(scale>1.25)for(const [x,z] of outerTrees)ellipse(x,z,1.8,1.8,hedge,hedge,.3);
+  }
   if(scale<.6)return;
-  for(const [points,width] of bosquetPaths)line(points,gravel,Math.max(.8,width*scale));
+  for(const x of arbourRuns)rect(x,187.65,4.8,2.7,gravel,stone);
   for(const {line:p,w} of bosquetHedges)line(p,hedge,Math.max(.63,w*scale));
   for(const {line:p} of theatreRows)line(p,hedge,Math.max(.63,.9*scale));
   if(scale>1.25)for(const {x,z,r} of bosquetTrees)ellipse(x,z,r*.72,r*.72,hedge,hedge,.3);

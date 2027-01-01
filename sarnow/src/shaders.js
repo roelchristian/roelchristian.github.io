@@ -560,10 +560,10 @@ void main(){
 // Keep it on the court side only, so the view out remains unobstructed.
 const palaceGlass=`
   if(openPalace && round(pigment.a)==15. && round(room)!=121. &&
-     ((abs(pos.x)<62.5 && pos.z> -61.5 && pos.z<3.) ||
+     ((abs(pos.x)<66.5 && pos.z> -77.5 && pos.z<3.) ||
       (abs(pos.x)>=62. && abs(pos.x)<${pavilionEnd+.1} && pos.z> -24.2 && pos.z<${-11-pavilionWest+.1})) &&
      pos.y>${palaceFloor+.65} && pos.y<${palaceFloor+10.2}) {
-    bool fanlight=eye.z< -40.5 && pos.z< -40.5 && abs(pos.x)<1.54 && pos.y<27.;
+    bool fanlight=eye.z< ${court.z} && pos.z< ${court.z} && abs(pos.x)<1.54 && pos.y<27.;
     if(!fanlight) discard;
   }`;
 
@@ -1154,7 +1154,7 @@ uniform sampler2D paintings,feasts,stations,statuary;
 void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
-  if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<63.1 && pos.z> -62. && pos.z<3.6) discard;
+  if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<67.1 && pos.z> -78. && pos.z<3.6) discard;
   if(pigment.a==254.) {color=vec4(1.,.77+.09*sin(clock*11.+pos.y*34.),.29,1.);return;}
   ${palaceGlass}
   vec3 sprayInk=vec3(1.,0.,0.);
@@ -1309,7 +1309,7 @@ ${closeFinish}
 void main(){
   if(mirrored && pos.y<0.) discard;
   // The inhabited roof has its own rafters, plaster and dormer reveals.
-  if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<63.1 && pos.z> -62. && pos.z<3.6) discard;
+  if(inRoof && pos.y>${(palaceFloor+11.04).toFixed(2)} && abs(pos.x)<67.1 && pos.z> -78. && pos.z<3.6) discard;
   if(pigment.a==254.) {color=vec4(1.,.77+.09*sin(clock*11.+pos.y*34.),.29,1.);return;}
   ${palaceGlass}
   vec3 sprayInk=vec3(1.,0.,0.);
@@ -1334,7 +1334,7 @@ void main(){
   // Work in the Seehaus axes for the joint courses, paving and folded
   // roof sheets, and leave the actual world-space light direction intact.
   vec3 local=pos, normal=N;
-  if(abs(pos.x)<63.1 && pos.z> -62. && pos.z<17.) local.y-=${palaceLift};
+  if(abs(pos.x)<67.1 && pos.z> -78. && pos.z<17.) local.y-=${palaceLift};
   const mat2 toLocal=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},${Math.sin(house.angle)},${Math.cos(house.angle)});
   const vec2 hillOrigin=vec2(${house.x.toFixed(3)},${house.z.toFixed(3)});
   if(type>=26. && type<=29.) {
@@ -1649,7 +1649,7 @@ void main(){
       vec2 uvLeaf=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
       float leaves=noise(uvLeaf*(pos.y>25.?13.:42.))-.5;
       base+=vec3(.194,.22,.112)*leaves+.096*(noise(uvLeaf*3.)-.5);
-      if(type>=70. && abs(pos.x)<48. && pos.z> -99.5 && pos.z< -23. && d<55.) {
+      if(type>=70. && abs(pos.x)<52. && pos.z> -99.5 && pos.z< -23. && d<55.) {
         // Mottled light through clusters of leaves on the court limes.
         float spray=noise(uvLeaf*5.8+vec2(.68*leaves,.64*tex));
         float fleck=smoothstep(.51,.83,spray+.46*leaves)-.33;
@@ -1669,7 +1669,7 @@ void main(){
     float stone=smoothstep(.64,.92,grit)-smoothstep(.64,.92,1.-grit);
     base+=.079*tex+.061*(noise(pos.xz*2.)-.5)+.094*stone+.86*flint(pos.xz,d);
     if(type==5. && room>118.5) base=regionalGravel(base,pictureUV.x,d,tex);
-    if(type==35. && abs(pos.x)<40. && pos.z> -99.5 && pos.z< -25.) {
+    if(type==35. && abs(pos.x)<44. && pos.z> -99.5 && pos.z< -25.) {
       // The wheel lines follow the camber and converge on the apron.
       vec2 q=vec2(pos.x,pos.z+${(-courtOval.z).toFixed(2)});
       float offset=(length(q/vec2(${courtOval.rx.toFixed(2)},${courtOval.rz.toFixed(2)}))-1.)*31.5;
@@ -1912,7 +1912,7 @@ void main(){
       base-=(.105*seam+.143*dot(bevel,ray)*shadow*strength)*(1.-smoothstep(14.,42.,d));
     }
     if(type==13.) base*=.79+.21*smoothstep(-.13,.48,local.y-22.);
-    if(abs(pos.x)<62.5 && abs(pos.z+25.5)<36.5) {
+    if(abs(pos.x)<66.5 && abs(pos.z+33.5)<44.5) {
       // Open bedding and iron flecks in the plinth. The damp line rises
       // higher at the joints, where the mortar draws water up.
       float bed=noise(face*vec2(.89,6.1)+stone+.34*tex)-.5;
@@ -1964,12 +1964,12 @@ void main(){
     }
     // Wind-scoured ledges above the court and garden. The interior stool
     // belongs to a different material and remains dry.
-    if(snow>0. && abs(pos.x)<62.6 && abs(pos.z+23.5)<38.5 && local.y>23. && N.y>.74) {
+    if(snow>0. && abs(pos.x)<66.6 && abs(pos.z+31.5)<46.5 && local.y>23. && N.y>.74) {
       float cap=smoothstep(.08,.82,snow+.24*bed+.12*tooth)*smoothstep(.74,.97,N.y);
       base=mix(base,vec3(.87,.906,.94)+.045*tooth,.89*cap);
     }
     if(local.y<23.54) base*=.96+.04*smoothstep(22.,23.54,local.y);
-    if(abs(pos.x)<62.6 && abs(pos.z+23.5)<38.5 && limestone>.5 && abs(base.g-base.r)<.13) {
+    if(abs(pos.x)<66.6 && abs(pos.z+31.5)<46.5 && limestone>.5 && abs(base.g-base.r)<.13) {
       // Shell fragments interrupt the bedding of the cut faces. Keep
       // the pale lime dressings distinct from the warmer field plaster.
       float strata=noise(stone*vec2(1.7,4.5)+.33*bed)-.5;

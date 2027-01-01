@@ -7,12 +7,12 @@ import {courtStairPath,courtHeight,lakeWalk,courtLayer,visibleFromPalace} from '
 import {canStand,ground} from '../src/estate.js';
 import {courtOval,palaceFloor} from '../src/palaceThresholds.js';
 for(const sign of [-1,1]) {
-  const c={x:sign*29,z:-42,label:'Court',boats:[],pitch:0,y:ground(sign*29,-42)+eyeHeight(false)};
-  assert(!canStand(sign*29,-32,true));
+  const c={x:sign*31,z:-46,label:'Court',boats:[],pitch:0,y:ground(sign*31,-46)+eyeHeight(false)};
+  assert(!canStand(sign*31,-32,true));
   assert(!canStand(sign*25,-32,false));
-  const path=[[29,-25.5,0],...courtStairPath,[0,-2.86,16.5]];
+  const path=[[31,-29.5,0],...courtStairPath,[0,-2.86,16.5]];
   const reverse=path.slice(0,-1).reverse().map(([x,z,h])=>[-x,z,h]);
-  for(const [u,z,h] of [...path,...reverse,[-29,-42,0]]){
+  for(const [u,z,h] of [...path,...reverse,[-31,-46,0]]){
     const x=u*sign;
     const d=Math.hypot(x-c.x,z-c.z);
     const n=Math.ceil(d/.1);
@@ -43,14 +43,14 @@ for(let i=0;i<count*5;i+=15) {
   const range=k=>[Math.min(xyz[i+k],xyz[i+k+5],xyz[i+k+10]),Math.max(xyz[i+k],xyz[i+k+5],xyz[i+k+10])];
   const [l,r]=range(0),[b,t]=range(1),[back,front]=range(2);
   if(b>palaceFloor+lakeWalk.height+2.23 || t<palaceFloor+lakeWalk.height+.12)continue;
-  assert(l>=47.45 || r<=-47.45 || front<=lakeWalk.back+.34 || back>=lakeWalk.front-.34,
+  assert(l>=51.45 || r<=-51.45 || front<=lakeWalk.back+.34 || back>=lakeWalk.front-.34,
     'Blocked roof walk at '+[l,r,b,t,back,front]);
 }
 // Both exterior staircases must survive spatial batching, without
 // carrying lighting tags or obscuring the retained room survey indoors.
 const blocks=sceneBlocks(buildPalace);
 const courts=blocks.filter(b=>b.layer===courtLayer);
-assert.deepEqual(courts.map(b=>b.x),[-32,32]);
+assert.deepEqual(courts.map(b=>b.x),[-34,34]);
 assert.equal(blocks.reduce((n,b)=>n+b.data.count,0),count);
 assert.equal(blocks.filter(visibleFromPalace).length,blocks.length-2);
 for(const block of courts){

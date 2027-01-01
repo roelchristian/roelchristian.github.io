@@ -50,14 +50,14 @@ for(const a of [0,Math.PI/2,Math.PI,3.9,-.65]) {
     assert(flag.some(p=>p.colour===0xeac064));
     assert(flag.some(p=>p.colour===0xad2334));
     for(const {x,y,z} of flag) {
-      assert(Math.hypot(x,z+19)<4 && y>26.9 && y<31.61);
-      assert(x*Math.cos(a)+(z+19)*Math.sin(a)>0);
+      assert(Math.hypot(x,z+21)<4 && y>26.9 && y<31.61);
+      assert(x*Math.cos(a)+(z+21)*Math.sin(a)>0);
     }
     return flag;
   };
   const flat=cloth(40,0),wave=cloth(40,1),calm=cloth(0,0);
   assert.notDeepEqual(flat,wave);
-  const reach=flag=>Math.max(...flag.map(p=>Math.hypot(p.x,p.z+19)));
+  const reach=flag=>Math.max(...flag.map(p=>Math.hypot(p.x,p.z+21)));
   assert(reach(calm)<1 && reach(flat)>3.6);
 }
 console.log('Paired finials, vane alignment, standard animation, roof walk clearances and mesh bounds passed.');

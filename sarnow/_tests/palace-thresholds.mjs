@@ -69,15 +69,16 @@ for(const {data:{bytes,xyz,count}} of batches.values()) {
     if(bytes[i*20+19]!==1) continue;
     const p=i*5;
     const l=Math.min(xyz[p],xyz[p+5],xyz[p+10]),r=Math.max(xyz[p],xyz[p+5],xyz[p+10]);
-    if(l>62 || r< -62) continue;
+    if(l>66 || r< -66) continue;
     const n=Math.min(xyz[p+2],xyz[p+7],xyz[p+12]),f=Math.max(xyz[p+2],xyz[p+7],xyz[p+12]);
-    if(n>1 || f< -60) continue;
+    if(n>1 || f< -77) continue;
     if(l<=16 && r>=16 && n<=-43 && f>=-43) court=true;
     const intersects=(a,b,c,d)=>r>a && l<b && f>c && n<d;
-    assert(!intersects(-12.7,12.7,-40.2,.7));
-    assert(!intersects(-61.7,61.7,-37.7,-2.3));
-    assert(!intersects(-61.7,-48.3,-59.7,.7));
-    assert(!intersects(48.3,61.7,-59.7,.7));
+    assert(!intersects(-16.7,16.7,-41.7,.7));
+    assert(!intersects(-12.7,12.7,-44.2,.7));
+    assert(!intersects(-65.7,65.7,-41.7,-2.3));
+    assert(!intersects(-65.7,-52.3,-76.7,.7));
+    assert(!intersects(52.3,65.7,-76.7,.7));
   }
 }
 assert(court);

@@ -48,12 +48,13 @@ for(const [x,z] of ornaments){
 }
 for(const sign of [-1,1]){
   const upper={inPalace:true,palaceRise:storey};
-  for(let i=-2;i<=58;i++) {
-    const x=sign*50.48,z=i/10;
+  const route=[[50.48,-.2],[50.48,3.4],[54.48,3.4],[54.48,5.8]];
+  for(let i=1;i<route.length;i++)for(let j=0;j<=50;j++){
+    const [a,b]=route[i-1],[u,v]=route[i],x=sign*(a+(u-a)*j/50),z=b+(v-b)*j/50;
     assert(palaceStep(upper,x,z),'Blocked French window or balcony '+[x,z]);
     assert.equal(upper.palaceRise,storey);
   }
-  assert.equal(upperLoggia(sign*50.48,6.3),false);
+  assert.equal(upperLoggia(sign*54.48,6.3),false);
   assert.equal(upperLoggia(sign*axis,front-.3),false);
   for(const [x,z] of [...loggiaPiers,...loggiaPairs])
     assert(!canStand(sign*x,z),'Missing lower collision '+[x,z]);

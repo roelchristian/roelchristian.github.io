@@ -35,6 +35,8 @@ const pockets=benchBays.map(p=>{
   return [Math.min(...x)-.46,Math.max(...x)+.46,Math.min(...z)-.46,Math.max(...z)+.46];
 });
 export function sweptGarden(x,z){
+  // Keep the two flares and the gravel approaches free of hay and stubble.
+  if(z>=185 && z<=259 && Math.abs(x)>=135 && Math.abs(x)<=(z<229?145:162))return true;
   if(z<100 || z>316 || x< -90 || x>80)return false;
   if(z>301 && (x/5.26)**2+((z-308)/4.35)**2<1)return true;
   if(z>311 && Math.abs(x)<3.6)return true;

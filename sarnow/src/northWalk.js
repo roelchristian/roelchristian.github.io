@@ -4,20 +4,20 @@ import {quad,box,ring,tint,randomStream,surface} from './mesh.js';
 import {palaceFloor,courtOval,pavilionEnd,galleryEnd,gardenAxis} from './palaceThresholds.js';
 
 export const northStair={x:-69.7,top:6.32,foot:11,width:1.8,steps:14};
-export const northWicket={x:-56,z:-64.8,gap:3.2};
+export const northWicket={x:-60,z:-80.5,gap:3.2};
 const {x,top,foot,width,steps}=northStair;
 const gate=northWicket.z, half=width/2;
 const courtX=-courtOval.rx*Math.sqrt(1-((gate-courtOval.z)/courtOval.rz)**2);
 const going=(foot-top)/(steps-1),lower=20.72+.055,drop=(palaceFloor-lower)/steps;
 // Pass the pavilion on the court side, then turn towards the lime
 // walk. A spur from its cross-path returns to the new garden stair.
-const outside=-pavilionEnd-3, returnZ=-22.3, landing=4.8,court=-63.7;
+const outside=-pavilionEnd-3, returnZ=-22.3, landing=4.8,court=-67.7;
 const garden=21.5,inner=-galleryEnd+4,glass=-152,turn=24;
 export const northPaths=[
   [[[courtX,gate],[northWicket.x,gate],[court,gate],[court,returnZ],[outside,returnZ],
     [outside,turn],[glass,turn]],width],
   [[[-gardenAxis,landing],[x,landing],[x,top],[x,foot],[x,12]],width],
-  [[[court,returnZ],[-62.45,returnZ]],1.6],
+  [[[court,returnZ],[-66.45,returnZ]],1.6],
   [[[x,landing],[-68,landing]],width],
   [[[-101,77.8],[-101,68]],width]
 ];
@@ -106,7 +106,7 @@ export function buildNorthWalk(terrain) {
   band(-101-half,-101+half,68,76.9,false,level);
   band(-gardenAxis,x-half,landing-half,landing+half,true,level);
   band(x-half,x+half,landing-half,top,false,upper);
-  band(court+half,-62,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-62-u)/.7));
+  band(court+half,-66,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-66-u)/.7));
   band(x+half,-68,4.8-half,4.8+half,true,()=>palaceFloor);
 
 

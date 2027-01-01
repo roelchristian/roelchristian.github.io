@@ -1,6 +1,6 @@
 import {gardenSurface} from './gardenYear.js';
 import {roots,shoot,sward} from './botany.js';
-import {courtGrade,courtOval,courtGateZ} from './palaceThresholds.js';
+import {courtGrade,courtOval,courtGateZ,court} from './palaceThresholds.js';
 import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {plume} from './estateTrees.js';
@@ -17,16 +17,16 @@ const {sin,cos}=Math;
 // the software renderer. The portico flags finish 44 mm above grade.
 function carriageSweep(rand) {
   const {rx,rz,z,width}=courtOval;
-  const edges=[courtGateZ,-40.5],half=width/2;
+  const edges=[courtGateZ,court.z],half=width/2,verge=44;
   const angles=Array.from({length:128},(_,i)=>i*TAU/128);
-  for(const x of [-40,40]) for(const v of edges)
+  for(const x of [-verge,verge]) for(const v of edges)
     angles.push((Math.atan2(x/rx,(v-z)/rz)+TAU)%TAU);
   angles.sort((a,b)=>a-b);
   const profile=[[-half,.025,1],[-1.15,.032,.99],[-.82,.026,.935],[-.48,.034,.99],
     [0,.037,1],[.49,.034,.99],[.82,.026,.935],[1.17,.032,.99],[half,.025,1]];
   const rows=angles.map(a=>{
     const dx=rx*sin(a),dz=rz*cos(a);
-    const k=Math.min(40/Math.abs(dx),((dz>0?edges[1]:edges[0])-z)/dz);
+    const k=Math.min(verge/Math.abs(dx),((dz>0?edges[1]:edges[0])-z)/dz);
     const drift=.08*sin(a*5)+.04*sin(a*7)+.04*(rand()-.5);
     const row=profile.map(([off,y,t])=>{
       const r=off+(Math.abs(off)>2?0:drift);
@@ -55,8 +55,8 @@ function carriageSweep(rand) {
 // eaves. Mitre the turns at the two angles of the court.
 function runnels(side,rand) {
   surface(16);
-  const route=[[8.48,-40.5,0,-1],[13,-40.5,1,-1],[13,-38,1,-1],
-               [48,-38,-1,-1],[48,-61,-1,0]];
+  const route=[[8.48,court.z,0,-1],[13,court.z,1,-1],[13,-42,1,-1],
+               [52,-42,-1,-1],[52,-77,-1,0]];
   for(let i=1;i<route.length;i++) {
     const a=route[i-1],b=route[i],n=Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/.71);
     const point=(t,d,h)=>{
@@ -153,11 +153,11 @@ function edging(side,lo,hi,rand) {
     }
   };
   surface(38);
-  band(40,3.2,.012,0x849747);
+  band(44,3.2,.012,0x849747);
   surface(36);
-  band(41,2.08,.043,0x654c35);
+  band(45,2.08,.043,0x654c35);
   surface(34);
-  for(const u of [41,42.82]) {
+  for(const u of [45,46.82]) {
     let prev;
     const n=Math.ceil(hi-lo);
     for(let i=0;i<=n;i++) {
@@ -171,7 +171,7 @@ function edging(side,lo,hi,rand) {
   }
   const n=Math.floor((hi-lo)/.85);
   for(let j=0;j<n;j++) {
-    const x=side*(42.04+.12*sin(j)),z=lo+(hi-lo)*(j+.5)/n,y=terrain(x,z)+.052;
+    const x=side*(46.04+.12*sin(j)),z=lo+(hi-lo)*(j+.5)/n,y=terrain(x,z)+.052;
     const col=[0x952a46,0xffead0,0xbc5b62,0xfff2d4][Math.floor(j/4)%4];
     gardenSurface(3,'boughs');
     tuft(rand,x,y+.2,z,.46,.19,0x576d35,6);
@@ -225,7 +225,7 @@ function growLime(rand,x,y,z,h,open) {
   const detail=randomStream(Math.round(x*913+z*1217));
   const hue=tint(open?0x587535:0x607b36,.91+.14*detail());
   trees.push([x,z,.55]);
-  if(open) perch(z< -45?'courtGate':'court',x,x,y+2.02,z,h,r,-Math.sign(x),0);
+  if(open) perch(z<courtOval.z?'courtGate':'court',x,x,y+2.02,z,h,r,-Math.sign(x),0);
   surface(36);
   // The turf fades into bare earth beneath each stool.
   for(let i=0;i<20;i++) {
@@ -299,10 +299,10 @@ export function buildPalaceLandscape() {
   buildRiverFountains();
   for(const side of [-1,1]) {
     runnels(side,rand);
-    edging(side,-86,-67,rand);
-    edging(side,-62,-43.5,rand);
-    for(const z of [-45,-50,-55,-60,-69,-77,-85])
-      lime(rand,side*45,z,7.25+rand()*.65,z===-45 || z===-77);
+    edging(side,-87,-83,rand);
+    edging(side,-78,-47.5,rand);
+    for(const z of [-50,-55,-60,-65,-70,-75,-85])
+      lime(rand,side*49,z,7.25+rand()*.65,z===-50 || z===-75);
   }
   surface(0);
 }

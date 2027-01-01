@@ -82,15 +82,12 @@ function range(x,z,w,d) {
     // seal the stair wells and run through the upper gallery.
     for(const i of [-1,1]) {
       const edge=z+i*(d+t)/2;
-      if(w===96) {
-        for(const j of [-1,1]) box(30.5*j,Y+v,edge,35,h,t,col);
+      if(w===104) {
+        const inner=i===1?17:13,outer=i===1?48:52;
+        for(const j of [-1,1]) box((outer+inner)/2*j,Y+v,edge,outer-inner,h,t,col);
       } else {
-        if(w===14 && i===1 && v<6) {
-          // The two French doors are flush with the loggia paving.
-          const u=Math.sign(x)*50.48;
-          for(const [l,r] of [[x-7-t,u-.82],[u+.82,x+7+t]])
-            box((l+r)/2,Y+v,edge,r-l,h,t,col);
-        } else box(x,Y+v,edge,w+2*t,h,t,col);
+        const span=w===26 && i===1?34:w;
+        box(x,Y+v,edge,span+2*t,h,t,col);
         const end=x+i*(w+t)/2;
         if(w===14 && x*i>0) {
           // Stop the string course where the new landing bridges the wall.
@@ -102,8 +99,8 @@ function range(x,z,w,d) {
         }
         else {
           const back=z-d/2,front=z+d/2;
-          box(end,Y+v,(back-38)/2,t,h,-38-back,col);
-          box(end,Y+v,front/2,t,h,front,col);
+          box(end,Y+v,(back-42)/2,t,h,-42-back,col);
+          box(w===26?i*(17+t/2):Math.sign(x)*(48-t/2),Y+v,front/2,t,h,front,col);
         }
       }
     }
@@ -184,40 +181,61 @@ function elevation(f,width,count,part='',pipes=[]) {
 
 export function buildPalace() {
   clearOpenings();
-  range(0,-19,96,38);
-  range(0,-19,26,43);
-  const east=face(0,-40.5,Math.PI),west=face(0,2.5,0);
+  range(0,-21,104,42);
+  range(0,-21,26,47);
+  const east=face(0,-44.5,Math.PI),west=face(0,2.5,0);
   for(const sign of [-1,1]) {
-    const x=sign*55, south=sign>0;
-    range(x,-29.5,14,63);
-    elevation(face(sign*62,-29.5,-sign*Math.PI/2),63,15,south?'south':'north',
-      [-26,-13.655,-1.345,15.08,26.4].map(u=>sign*u));
-    elevation(face(sign*48,-49.5,sign*Math.PI/2),23,6,south?'southReturn':'northReturn',[-10.5,10.5]);
+    const x=sign*59, south=sign>0;
+    range(x,-37.5,14,79);
+    elevation(face(sign*66,-37.5,-sign*Math.PI/2),79,19,south?'south':'north',
+      [-34,-21.655,-9.345,7.08,18.4,31.5].map(u=>sign*u));
+    elevation(face(sign*52,-59.5,sign*Math.PI/2),35,10,south?'southReturn':'northReturn',[-16.65,16.65]);
     surface(12);
-    for(const [y,h,c] of [[0,5.38,C.ground],[5.38,6.34,C.plaster]])
-      face(sign*48,1,sign*Math.PI/2).panel(0,y,0,2,h,c);
+    // Carry the French doors forward on a short oriel. The return
+    // beneath it stays on the wing line, clear of the retained French door.
+    face(sign*52,1,sign*Math.PI/2).panel(0,0,0,2,5.38,C.ground);
+    face(sign*48,1,sign*Math.PI/2).panel(0,5.38,0,2,6.34,C.plaster);
+    const corner=face(sign*50,2,0);
+    decorateBays(corner,4,1,'oriel');
+    surface(16);
+    box(sign*50,Y+5.08,1,4,.30,2,C.stone);
+    box(sign*50,Y+5.23,2.07,4,.15,.25,C.ivory);
+    box(sign*50,Y+11.64,1,4,.16,2,C.stone);
+    box(sign*50,Y+11.48,2.14,4,.26,.32,C.ivory);
     for(const front of [-1,1]) {
       const a=front===1?0:Math.PI;
-      elevation(face(x,-29.5+front*31.5,a),14,3,south&&front===-1?'southEnd':'end');
-      elevation(face(sign*30.5,-19+front*19,a),35,9,'gallery',[-16.94,16.94]);
+      elevation(face(x,-37.5+front*39.5,a),14,3,south&&front===-1?'southEnd':'end');
+      const inner=front>0?17:13,span=52-inner;
+      elevation(face(sign*(52+inner)/2,front>0?0:-42,a),span,front>0?9:10,'gallery',
+        [.56-span/2,span/2-.56].map(u=>front>0 && u*sign>0?u-sign*4:u));
       // Short returns of the two central projections.
       surface(12);
       for(const [y,h,c] of [[0,5.38,C.ground],[5.38,6.34,C.plaster]])
-        face(sign*13,-19+front*20.25,-sign*Math.PI/2).panel(0,y,0,2.5,h,c);
-      footing(face(sign*13,-19+front*20.25,-sign*Math.PI/2),2.5,[]);
+        face(sign*inner,-21+front*22.25,-sign*Math.PI/2).panel(0,y,0,2.5,h,c);
+      footing(face(sign*inner,-21+front*22.25,-sign*Math.PI/2),2.5,[]);
     }
   }
   // Exposed foundation beneath the older plinth on the lowered court.
   surface(13);
   east.block(0,-.39,.045,26,.32,.14,C.plinth);
   for(const side of [-1,1]) {
-    face(side*13,-39.25,-side*Math.PI/2).block(0,-.39,.045,2.5,.32,.14,C.plinth);
+    face(side*13,-43.25,-side*Math.PI/2).block(0,-.39,.045,2.5,.32,.14,C.plinth);
     // Return the foundation at both jambs of the sloping court passage.
-    for(const [a,b] of [[13,27.25],[30.75,48]])
-      face(side*(a+b)/2,-38,Math.PI).block(0,-.39,.045,b-a,.32,.14,C.plinth);
+    for(const [a,b] of [[13,29.25],[32.75,52]])
+      face(side*(a+b)/2,-42,Math.PI).block(0,-.39,.045,b-a,.32,.14,C.plinth);
   }
   elevation(east,26,7,'east');
-  elevation(west,26,7,'west');
+  elevation(west,34,9,'west');
+  // Line the deeper reveals, keeping the pantry axis straight through
+  // the first bay at the south end. No rooms are fitted in the extensions.
+  for(const [x,z,length,w] of [[-64,-22.3,4,1.42],[64,-36.5,4,1.7]]) {
+    box(x,Y-.13,z,length,.13,w,C.stone);
+    box(x,Y+3.44,z,length,.14,w,C.plaster);
+    for(const side of [-1,1])box(x,Y,z+side*(w/2+.065),length,3.44,.13,C.ground);
+  }
+  box(55.14,Y-.13,-68.5,1.46,.13,17,C.stone);
+  box(55.14,Y+3.44,-68.5,1.46,.14,17,C.plaster);
+  for(const side of [-1,1])box(55.14+side*.795,Y,-68.5,.13,3.44,17,C.ground);
   buildRoofs(face);
   buildCourtyards(face);
   surface(16);

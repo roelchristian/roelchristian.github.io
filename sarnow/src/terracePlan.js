@@ -1,3 +1,4 @@
+import {towerStep,towerGrade,towerBlocked,arbourRuns,arbourLevel,arbourBank} from './towerWalkPlan.js';
 // Heights above the water. Subtract the displacement field once, even
 // where a horizontal tread crosses from one survey cell to another.
 import {lift} from './gradeField.js';
@@ -17,6 +18,8 @@ export function tread(f,z){
 export const chapelFlight={x:67,z:125,n:34,run:13.6,rise:5.26};
 function chapelGrade(x){return 21.5+5.26*clip((x-67)/13.6);}
 export function terraceStep(x,z){
+  if(x>=95&&x<=105.4&&abs(z-189)<1.35)return arbourLevel(x)-lift(x,z);
+  if(abs(x)>136)return towerStep(x,z);
   if(x>=67&&x<=80.6&&abs(z-125)<1.46)return chapelGrade(x)+.065-lift(x,z);
   if(z<96||z>174||abs(x)>62)return;
   for(const f of flights)if(z>=f.top&&z<=f.foot)
@@ -36,6 +39,11 @@ function padWeight(x,z){
   return 1-ease(max((dx-12.8)/4.3,(106.2-z)/4.3,(z-153.8)/run));
 }
 export function formalGrade(x,z,h){
+  let y=gardenPlanes(x,z,h);
+  if(z>182&&z<196)y=arbourBank(x,z,y);
+  return z>73&&abs(x)>121&&abs(x)<169?towerGrade(x,z,y):y;
+}
+function gardenPlanes(x,z,h){
   // Carry the axial walk down to the carriage crossing, with the
   // surveyed camber giving way to the original profile below the drive.
   if(z>204 && z<225 && abs(x)<12){
@@ -171,6 +179,8 @@ function inside(p,x,z){
   return hit;
 }
 export function terraceBlocked(x,z,mounted=false){
+  if(x>94.8&&x<105.6&&abs(z-189)<1.77&&arbourRuns.some(a=>x>a-.2&&x<a+5))return mounted||abs(z-189)>.9;
+  if(abs(x)>136)return towerBlocked(x,z,mounted);
   const a=abs(x);
   if(z<19||z>205||a>85)return false;
   if(x>=67&&x<=80.6&&abs(z-125)<1.75)return mounted||abs(z-125)>1.17;
@@ -196,3 +206,13 @@ export const terraceNames={
   'Water parterre':['Parter wodny','Wasserparterre'],
   'Garden cascade':['Kaskada ogrodowa','Gartenkaskade']
 };
+
+for(const sign of [-1,1]){
+  const north=sign<0,side=north?'North':'South',slug=side.toLowerCase()+'-tower-';
+  const walk=side+' tower walk',end=side+' tower terrace';
+  terraceViews.push(
+    {label:walk,slug:slug+'walk',x:140*sign,z:90,yaw:PI,pitch:-.1,aliases:'avenue promenade octagon'},
+    {label:end,slug:slug+'terrace',x:156.5*sign,z:251,yaw:PI+sign*.5,pitch:-.115,aliases:'lake outlook stone seats'});
+  terraceNames[walk]=north?['Aleja północnej wieży','Nördliche Turmallee']:['Aleja południowej wieży','Südliche Turmallee'];
+  terraceNames[end]=north?['Taras północnej wieży','Nördliche Turmterrasse']:['Taras południowej wieży','Südliche Turmterrasse'];
+}

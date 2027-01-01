@@ -1,6 +1,6 @@
 import {breakfast} from './playLawn.js';
 import {buildTerraces} from './terraceGarden.js';
-import {buildBosquets} from './bosquets.js';
+import {buildBosquets,buildTowerWalks} from './bosquets.js';
 import {bosquetClear} from './bosquetsPlan.js';
 import {buildParkAmenities} from './parkAmenities.js';
 
@@ -132,18 +132,19 @@ const gardenFront=-11-pavilionWest,serviceFront=-11-pavilionEast;
 const innerEdge=galleryEnd+.2,outerEdge=pavilionEnd-.2;
 const galleryFront=-11-galleryEast+.2,galleryGarden=-11-galleryWest-.2;
 function besidePalace(a,b,c,d,grass) {
-  const xs=[a[0],...[-outerEdge,-innerEdge,-61.8,-48.2,-12.8,12.8,48.2,61.8,innerEdge,outerEdge].filter(x=>x>a[0] && x<c[0]),c[0]];
-  const zs=[a[2],...new Set([-59.8,-40.3,-37.8,galleryFront,serviceFront+.2,galleryGarden,-2.2,.8,gardenFront-.2].filter(z=>z>a[2] && z<c[2])),c[2]];
+  const xs=[a[0],...[-outerEdge,-innerEdge,-65.8,-52.2,-16.8,-12.8,12.8,16.8,52.2,65.8,innerEdge,outerEdge].filter(x=>x>a[0] && x<c[0]),c[0]];
+  const zs=[a[2],...new Set([-76.8,-44.3,-41.8,galleryFront,serviceFront+.2,galleryGarden,-2.2,.8,gardenFront-.2].filter(z=>z>a[2] && z<c[2])),c[2]];
   function point(x,z) {
     const u=(x-a[0])/(c[0]-a[0]),v=(z-a[2])/(c[2]-a[2]);
     return [x,(a[1]*(1-u)+b[1]*u)*(1-v)+(d[1]*(1-u)+c[1]*u)*v,z];
   }
   for(let i=1;i<xs.length;i++) for(let j=1;j<zs.length;j++) {
     const l=xs[i-1],r=xs[i],n=zs[j-1],f=zs[j],x=Math.abs((l+r)/2),z=(n+f)/2;
-    if(x<61.8 && (x<12.8?z> -40.3 && z<.8:x>48.2?z> -59.8 && z<.8:z> -37.8 && z< -2.2)) continue;
+    if(x<65.8 && (x>52.2?z> -76.8 && z<.8:
+       z>(x<12.8?-44.3:-41.8) && z<(x<16.8?.8:-2.2))) continue;
     // Take the lawn out of the enclosed galleries and their end rooms.
     // Keep a 20 cm overlap under the wall. No seam crosses a doorway.
-    if(x>=61.8 && x<outerEdge && (x<innerEdge?z>galleryFront && z<galleryGarden:
+    if(x>=65.8 && x<outerEdge && (x<innerEdge?z>galleryFront && z<galleryGarden:
         z>serviceFront+.2 && z<gardenFront-.2))continue;
     quad(point(l,n),point(r,n),point(r,f),point(l,f),grass);
   }
@@ -224,7 +225,14 @@ function* meadow() {
       const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
       // Keep the turf below the treads, especially where the lateral
       // stair cuts across the steep bank below the family chapel.
+      if(u>93-r&&u<107+r&&Math.abs(v-189)<2+r)return 3;
       if(u>63-r&&u<85+r&&v>121-r&&v<129+r)return 3;
+      // Closely sample the landing nosings without refining the whole lawn.
+      if(Math.abs(Math.abs(u)-140)<4+r && v>72-r && v<232+r){
+        if(v<82+r||v>118-r&&v<125+r||v>171-r&&v<178+r||v>209-r&&v<216+r)return 3;
+        return true;
+      }
+      if(Math.abs(Math.abs(u)-148)<13+r&&v>230-r&&v<259+r)return true;
       if(Math.abs(u)<65+r&&((v>95-r&&v<113+r)||(v>153-r&&v<175+r))&&
         (Math.abs(u)<18+r||Math.abs(Math.abs(u)-58)<5+r))return 3;
       if(Math.abs(u)<92+r && ((v>=93-r&&v<=114+r)||(v>=151-r&&v<=177+r)||(v>201-r&&v<214+r)))return true;
@@ -237,7 +245,7 @@ function* meadow() {
       if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
       if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
       if((u> -86 && u< -66 && v> -5 && v<20) ||
-         (u> -69 && u< -10 && v> -67 && v< -61) ||
+         (u> -73 && u< -10 && v> -84 && v< -77) ||
          (u> -90 && u< -49 && v>7 && v<16)) return 3;
       // Resolve the terrace bank, covered walk and foot of the jetty.
       if(u> -95 && u< -18 && v>668 && v<739)return 4;
@@ -291,7 +299,7 @@ function* meadow() {
       const grass=lowerColour[i]=meadowTint(rows,i,j,grain);
       const colA=upperColour[i-1],colB=upperColour[i],colD=lowerColour[i-1];
       if(z<=-2244) continue;
-      if((coords[j-1]<1 && x> -62 && coords[i-1]<62 && z> -60) ||
+      if((coords[j-1]<1 && x> -66 && coords[i-1]<66 && z> -77) ||
          (coords[j-1]<galleryGarden && x> -galleryEnd && coords[i-1]<galleryEnd && z>galleryFront) ||
          (coords[j-1]<gardenFront && z>serviceFront && ((x> -pavilionEnd && coords[i-1]< -galleryEnd) ||
              (x>galleryEnd && coords[i-1]<pavilionEnd)))) {
@@ -427,7 +435,7 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
-  if(!bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
+  if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
   const clearance=Math.max(.5,h*.57);
   if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;
   // Overlapping woodland ellipses can put two full-grown trunks on
@@ -668,7 +676,7 @@ function chapelGrounds() {
   for(const [x,z] of [[94,155],[98,139],[79,-33],[73,-23],[70,-30],[71,-44],[73,-59]])
     tree(x,z,10+rng()*4,true);
   for(const [x,z] of [[78,-43],[77,-56],
-      [69,-52],[80,-25],[82,-38]]) tree(x,z,6.5,true,0x637b39);
+      [75,-54],[80,-25],[82,-41]]) tree(x,z,6.5,true,0x637b39);
 
   // Clipped hedge with a gap on each side for the chaplain's walk.
   surface(34);
@@ -716,6 +724,7 @@ function garden() {
   buildParterre(y,trees,terrain,finish);
   buildTerraces();
   buildBosquets(terrain);
+  buildTowerWalks(terrain);
   buildFountain(y+finish);
   // Preserve the original seed for the outlying woodlands independently
   // of the number of flowers and leaves in the formal beds.

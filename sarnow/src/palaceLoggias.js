@@ -123,19 +123,25 @@ function urn(x,z){
   });
 }
 
-function rail(x,z,u,v,y){
+function rail(x,z,u,v,y,near=false){
   const dx=u-x,dz=v-z,len=Math.abs(dx+dz),n=Math.ceil(len/.495);
   for(const [h,w,d,c] of [[0,.32,.19,stone],[.98,.39,.14,ivory]])
     box((x+u)/2,y+h,(z+v)/2,dx?len:w,d,dz?len:w,c);
-  for(let i=0;i<n;i++){
-    const t=(i+.5)/n,a=x+t*dx,b=z+t*dz;
-    // The slim turnings are read in silhouette from both directions.
-    for(const side of [-1,1]){
-      const at=(w,h)=>[a+w,y+h,b+w*side];
-      quad(at(-.115,.19),at(.115,.19),at(.051,.46),at(-.051,.46),stone);
-      quad(at(-.051,.46),at(.051,.46),at(.115,.98),at(-.115,.98),ivory);
+  function turnings(){
+    surface(16);
+    for(let i=0;i<n;i++){
+      const t=(i+.5)/n,a=x+t*dx,b=z+t*dz;
+      // The slim turnings are read in silhouette from both directions.
+      for(const side of [-1,1]){
+        const at=(w,h)=>[a+w,y+h,b+w*side];
+        quad(at(-.115,.19),at(.115,.19),at(.051,.46),at(-.051,.46),stone);
+        quad(at(-.051,.46),at(.051,.46),at(.115,.98),at(-.115,.98),ivory);
+      }
     }
   }
+  // The short inner returns are read only at close range.
+  if(near)register([(x+u)/2,y+.55,(z+v)/2],len/2+.64,turnings);
+  else turnings();
 }
 function stair(sign){
   const {axis,half,steps,top,foot,lower}=loggiaStair;
@@ -239,7 +245,7 @@ function coping(x,z,w,d) {
 // lake promenade open beneath them.
 function balcony(sign) {
   surface(16);
-  const x=55*sign;
+  const x=59*sign;
   for(const u of balconyColumns) {
     const a=u*sign,z=6.17;
     box(a,Y,z,.59,.33,.59,stone);
@@ -250,8 +256,15 @@ function balcony(sign) {
   }
   box(x,deck-.38,4.25,13,.38,4.5,stone);
   box(x,deck-.29,4.25,13.12,.085,4.69,ivory);
-  rail(sign*48.7,6.25,sign*61.3,6.25,deck);
-  for(const u of [48.7,61.3])rail(sign*u,2.14,sign*u,6.25,deck);
+  rail(sign*52.7,6.25,sign*65.3,6.25,deck);
+  // A short return from the original French doors joins the longer
+  // columned balcony without cutting through the old jambs.
+  box(sign*50.75,deck-.38,3.25,3.5,.38,2.5,stone);
+  box(sign*50.75,deck-.29,3.25,3.62,.085,2.69,ivory);
+  rail(sign*49.2,2.14,sign*49.2,4.3,deck,true);
+  rail(sign*49.2,4.3,sign*52.7,4.3,deck,true);
+  rail(sign*52.7,4.3,sign*52.7,6.25,deck,true);
+  rail(sign*65.3,2.14,sign*65.3,6.25,deck);
 }
 
 // Seven arches follow a quadratic centreline, flattened towards the
@@ -376,14 +389,14 @@ function summerHouse(sign) {
       const q=(d,h)=>edge(s*d,8.065,h);
       quad(q(.86,.32),q(1,.32),q(1,15),q(.86,15),ivory);
     }
-    const approach=i===3;
+    const approach=i===3,walkDoor=approach || i===1;
     for(const [h,t,r] of [[0,.36,8.17],[storey-.28,storey,8.2],[10.44,10.68,8.2],[14.88,eaves,8.32]]){
-      if(approach && !h)continue;
+      if(walkDoor && !h)continue;
       band(8,h,r,h+.085,plinth);
       band(r,h+.085,r,t,ivory);
       if(t!==eaves)band(r,t,8,t,stone);
     }
-    towerLight(p,approach?.025:.73,3.53,1.18,4,approach);
+    towerLight(p,walkDoor?.025:.73,3.53,1.18,4,walkDoor);
     towerLight(p,approach?storey:6.09,8.97,0,3,approach);
     towerLight(p,11.35,13.41,1.12,3,false);
     register(p(0,7.6),8.6,()=>{

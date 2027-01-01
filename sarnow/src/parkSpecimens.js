@@ -127,7 +127,7 @@ function growSpecimen(kind,x,z,h) {
 // The beech pair and the copper beech now stand below the north garden.
 // Their map marks share the positions of the root ridges and trunks.
 export const veteranTrees=[
-  ['lime',-319,-135],['oak',123,190],['copper',...copperAtTurn],
+  ['lime',-319,-135],['oak',123,195],['copper',...copperAtTurn],
   ['willow',-288,417],['beech',-324,139],['pollard',-480,240],
   ['pear',-178,148],['split',173,628]
 ].map(([kind,x,z])=>({kind,x,z}));
@@ -209,7 +209,7 @@ export function buildParkSpecimens() {
     estateTree(x,terrain(x,z),z,h,h*.026,'lime',true);
     trees.push([x,z,.82]);
   }
-  specimen(copper,-139,127,16);
+  specimen(copper,-132,127,16);
   for(const tree of planting) specimen(...tree);
   // XLI garden margins. A copper beech marks the turn into the
   // carriage sweep. The paired groups on the lawn frame the island.

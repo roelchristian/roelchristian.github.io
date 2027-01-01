@@ -76,16 +76,16 @@ test('Generated walk banks stop at the covered passage and roof caps accept snow
     assert.equal(core(side*20.1,lakeWalk.back+.13),238);
     assert.equal(core(side*20.1,lakeWalk.front-.13),238);
     assert.equal(core(side*20.1,-2.78),239);
-    assert.equal(core(side*44.51,-7.28),239);
-    assert.equal(core(side*43.4,-7.28),238);
-    assert.equal(core(side*41.68,-7.28),11);
+    assert.equal(core(side*48.51,-7.28),239);
+    assert.equal(core(side*47.4,-7.28),238);
+    assert.equal(core(side*45.68,-7.28),11);
     assert.equal(wings(side*(pavilionAxis+.37),11.13),11);
   }
   const {data:{xyz,bytes,count}}=localMesh(buildPalace);
   for(let i=0;i<count;i+=3){
     const kind=bytes[20*i+19];
     if(kind!==238 && kind!==239) continue;
-    assert.ok(Math.abs(xyz[i*5])>13.42);
+    assert.ok(Math.abs(xyz[i*5])>17.42);
     assert.ok(Math.abs(xyz[i*5+1]-palaceFloor-lakeWalk.height-.055)<.01);
     assert.equal(bytes[20*i+15],0);
   }

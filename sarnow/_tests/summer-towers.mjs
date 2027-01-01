@@ -39,7 +39,7 @@ for(const sign of [-1,1]){
   for(const [i,levels] of panes.entries())for(const [j,window] of levels.entries()){
     const xs=window.map(p=>p[0]),ys=window.map(p=>p[1]);
     assert(close(Math.min(...xs),-1.24) && close(Math.max(...xs),1.24),'Off-axis window');
-    assert(close(Math.min(...ys),i===3?[.025,storey,11.35][j]:[.73,6.09,11.35][j]));
+    assert(close(Math.min(...ys),i===3?[.025,storey,11.35][j]:[(i===1?.025:.73),6.09,11.35][j]));
     assert(close(Math.max(...ys),[4.71,8.97,14.53][j]));
   }
   assert(upperLoggia(sign*(arcadeEnd-.5),64));

@@ -3,15 +3,15 @@ import {palaceFloor} from "./palaceThresholds.js";
 // are metres. The soil, walking clearance and plan share the same ovals.
 import {localMesh,randomStream,tri,quad,surface,tint,TAU} from './mesh.js';
 const {cos,sin,sqrt}=Math;
-const peonies=[-16,16].map(x=>({x,z:4,a:8.3,b:.79}));
+const peonies=[-16,16].map(x=>({x,z:4.45,a:8.3,b:.79}));
 // Paired ribbons of silver foliage, set forward to preserve the transverse
 // walk and the turn from the terrace towards the chapel.
-const scrollEnds=[-28,28].map(x=>({x,z:4,a:6.5,b:.79}));
+const scrollEnds=[-28,28].map(x=>({x,z:4.45,a:6.5,b:.79}));
 export const borders=[...peonies,...scrollEnds];
-export const peonyView={label:'Countess’s peonies',x:15.1,z:5.4,yaw:.81,pitch:-.65};
+export const peonyView={label:'Countess’s peonies',x:15.1,z:5.85,yaw:.81,pitch:-.65};
 
 export function inBorder(x,z) {
-  return z>2.8 && z<5.2 && borders.some(b=>
+  return z>3.25 && z<5.65 && borders.some(b=>
     ((x-b.x)/(b.a+.24))**2+((z-b.z)/(b.b+.24))**2<1);
 }
 

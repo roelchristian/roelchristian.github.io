@@ -19,9 +19,12 @@ for(const build of [buildPalace,buildInterior,buildPanes,buildLoggias]) {
     const n=Math.min(xyz[i+2],xyz[i+7],xyz[i+12]),f=Math.max(xyz[i+2],xyz[i+7],xyz[i+12]);
     // The folded French windows must leave both reveals clear of
     // glass, panelling, cornice bands and furniture down to the sill.
-    if(bottom<palaceFloor+storey+2.6 && top>palaceFloor+storey+.06 && n<2.72 && f>-.15) {
-      for(const [,x] of loggiaDoors)
+    if(bottom<palaceFloor+storey+2.6 && top>palaceFloor+storey+.06 && n<3.77 && f>-.15) {
+      for(const [,x] of loggiaDoors) {
         assert(l>=x+.45 || r<=x-.45,build.name+' crosses terrace doorway at '+x);
+        if(f>3.06)assert(l>=Math.max(x,54.48*Math.sign(x))+.45 || r<=Math.min(x,54.48*Math.sign(x))-.45,
+          build.name+' crosses terrace return at '+[l,r,n,f]);
+      }
     }
     if(bottom>palaceFloor+2.8 || top<palaceFloor+.06) continue;
     for(const {width,x,z,dx,dz,depth,court} of thresholds) {

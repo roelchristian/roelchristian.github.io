@@ -321,36 +321,65 @@ function pavilion(face,x,z,w,d,main=false) {
     const front=face(x,z+s*d/2,s>0?0:Math.PI);
     const side=face(x+s*w/2,z,-s*Math.PI/2);
     const end=s===Math.sign(z+29.5);
-    storey(front,w,lift,main?[-11.14,-7.43,-3.71,0,3.71,7.43,11.14]:end?[-14/3,0,14/3]:[]);
+    const lights=[-11.14,-7.43,-3.71,0,3.71,7.43,11.14];
+    if(main && s>0) storey(front,w+8,lift,[-15.08,...lights,15.08]);
+    else storey(front,w,lift,main?lights:end?[-14/3,0,14/3]:[]);
     const sideLights=main?[]:s===Math.sign(x)?
       (z< -30?[-4.6*s,-s,4*s]:[-5.8*s,0,7.3*s]):[-4,0,4];
-    storey(side,d,lift,sideLights);
+    if(main) {
+      // The wider Saloon breaks forward on the lake side. The court
+      // entrance keeps its narrower pavilion and seven-window attic.
+      storey(face(s*13,-37.75,-s*Math.PI/2),13.5,lift,[]);
+      storey(face(s*15,-31,Math.PI),4,lift,[]);
+      storey(face(s*17,-14.25,-s*Math.PI/2),33.5,lift,[]);
+    } else storey(side,d,lift,sideLights);
     if(main) for(const u of [-8.6,8.6])
       dormer(front,u,foot+1.85,rise/inset,.44-1.85*inset/rise);
   }
   surface(16);
   for(const [h,k,t,c] of [[-.46,.19,.19,C.stone],[-.27,.11,.26,C.plinth],[-.16,.16,.42,C.ivory]])
-    box(x,base+foot+h,z,w+2*t,k,d+2*t,c);
+    if(main) {
+      box(x,base+foot+h,-37.75,w+2*t,k,13.5+2*t,c);
+      box(x,base+foot+h,-14.25,w+8+2*t,k,33.5+2*t,c);
+    } else box(x,base+foot+h,z,w+2*t,k,d+2*t,c);
   if(!main) return copperCrown(face,x,z,w,d,foot);
   surface(11);
   // Two cuts in the flanks leave the sheltered lake walk open.
-  const corners=(u,v,y)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>point(x+i*u/2,z+j*v/2,y));
+  const corners=(u,v,y)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>point(x+i*(u/2+(j===1?4:0)),z+j*v/2,y));
   const bottom=corners(w+.88,d+.88,foot),top=corners(cw,cd,crest);
   for(const i of [0,2])quad(bottom[i],bottom[i+1],top[i+1],top[i],C.slate);
   for(const i of [-1,1]) {
-    const a=(h,front)=>point(i*((w+.88)/2-(h-foot)*inset/rise),front,h);
+    const a=(h,front)=>point(i*((w+.88)/2-(h-foot)*inset/rise+(front>=-31?4:0)),front,h);
     const edge=(h,j)=>a(h,z+j*((d+.88)/2-(h-foot)*inset/rise));
     const lintel=19.25;
-    quad(edge(foot,-1),a(foot,-4.25),a(lintel,-4.25),edge(lintel,-1),C.slate);
+    // Turn the side pitches around the shoulder above each court.
+    const shoulder=h=>point(i*((w+.88)/2-(h-foot)*inset/rise),-31,h);
+    quad(edge(foot,-1),shoulder(foot),shoulder(crest),edge(crest,-1),C.slate);
+    quad(shoulder(foot),a(foot,-31),a(crest,-31),shoulder(crest),C.slate);
+    quad(a(foot,-31),a(foot,-4.25),a(lintel,-4.25),a(lintel,-31),C.slate);
     quad(a(foot,-1.47),edge(foot,1),edge(lintel,1),a(lintel,-1.47),C.slate);
-    quad(edge(lintel,-1),edge(lintel,1),edge(crest,1),edge(crest,-1),C.slate);
+    quad(a(lintel,-31),edge(lintel,1),edge(crest,1),a(crest,-31),C.slate);
   }
-  quad(...top,C.slate);
-  hip(x,base+crest,z,cw,cd,cap,ridge,.32,C.slate);
+  const crestPoint=(s,d)=>point(x+s*ridge/2,z+d*.16,crest+cap);
+  for(const j of [-1,1]) {
+    const width=cw/2+(j===1?4:0);
+    const shoulder=s=>point(x+s*width,-31,crest);
+    const edge=s=>point(x+s*width,z+j*cd/2,crest);
+    quad(edge(-1),edge(1),crestPoint(1,j),crestPoint(-1,j),C.slate);
+    for(const s of [-1,1]){
+      tri(edge(s),shoulder(s),crestPoint(s,j),C.slate);
+      if(j===1) {
+        const narrow=point(x+s*cw/2,-31,crest);
+        tri(narrow,shoulder(s),crestPoint(s,1),C.slate);
+        tri(narrow,crestPoint(s,1),crestPoint(s,-1),C.slate);
+      }
+    }
+  }
+  quad(crestPoint(-1,-1),crestPoint(1,-1),crestPoint(1,1),crestPoint(-1,1),C.slate);
   surface(16);
   crown(x,z,crest+cap,ridge);
   for(const i of [-1,1]) for(const j of [-1,1]) {
-    const a=x+i*cw/2,b=z+j*cd/2;
+    const a=x+i*(cw/2+(j===1?4:0)),b=z+j*cd/2;
     const q=(k,h)=>point(a+i*k*inset,b+j*k*inset,crest-rise*k+h);
     quad(q(0,-.05),q(1,-.05),q(1,.13),q(0,.13),zinc);
     const top=point(x+i*ridge/2,z+j*.16,crest+cap);
@@ -359,43 +388,40 @@ function pavilion(face,x,z,w,d,main=false) {
 }
 
 export function buildRoofs(face) {
-  pavilion(face,0,-19,26,43,true);
+  pavilion(face,0,-21,26,47,true);
   for(const sign of [-1,1]) {
-    const x=sign*55;
+    const x=sign*59;
     pavilion(face,x,-6.5,14,17);
-    pavilion(face,x,-54,14,14);
-    for(const front of [-1,1]) {
-      const f=face(sign*30.5,-19+front*19,front>0?0:Math.PI);
-      if(front<0) range(f,35,6.06,18.57,-sign*front);
-      else {
-        // Stop the slate skirt at the promenade. Keep dormers below
-        // the iron rail and turn the upper pitch behind the boards.
-        const {p}=f;
-        surface(11);
-        quad(p(-17.5,eave,.56),p(17.5,eave,.56),p(17.5,16.35,-1.29),p(-17.5,16.35,-1.29),C.slate);
-        box(sign*30.5,base+16.22,-1.57,35,.13,.6,zinc);
-        const u=42.98*sign;
-        tri(point(u,-4.06,16.36),point(u,-6,18.57),point(u,-11,11.8),C.slate);
-        quad(point(sign*13,-4.06,16.36),point(u,-4.06,16.36),
-          point(u,-6,18.57),point(sign*13,-6,18.57),C.slate);
-        quad(point(sign*13,-6,18.57),point(u,-6,18.57),
-          point(u,-11,11.8),point(sign*13,-11,11.8),C.slate);
-      }
-      for(const s of [15,21,26,31,38,45]) dormer(f,sign*front*(s-30.5));
-    }
+    pavilion(face,x,-70,14,14);
+    const east=face(sign*32.5,-42,Math.PI),west=face(sign*34.5,0,0);
+    range(east,39,6.06,18.57,sign);
+    // Stop the slate skirt at the promenade and turn the upper pitch
+    // back towards the new wall of the inner court.
+    const {p}=west;
     surface(11);
-    quad(point(sign*13,-32.5,18.57),point(sign*48,-32.5,18.57),
-      point(sign*48,-27,11.8),point(sign*13,-27,11.8),C.slate);
-    box(sign*30.5,base+18.45,-32.5,35,.12,.24,zinc);
-    for(const u of [24,40]) stack(face(sign*u,-32.5,0),18.57);
-    const outer=face(sign*62,-31,-sign*Math.PI/2);
-    const inner=face(sign*48,-31,sign*Math.PI/2);
-    range(outer,32,7.56,wingRidge);
-    range(inner,32,7.56,wingRidge);
-    for(const e of [11,19.2,26.5,34]) dormer(outer,sign*(e-20));
-    for(const e of [15,22,29,34]) dormer(inner,sign*(20-e));
-    box(x,base+wingRidge-.075,-31,.22,.16,32,zinc);
-    stack(face(x,-31,Math.PI/2),wingRidge,true);
+    quad(p(-17.5,eave,.56),p(17.5,eave,.56),p(17.5,16.35,-1.29),p(-17.5,16.35,-1.29),C.slate);
+    box(sign*34.5,base+16.22,-1.57,35,.13,.6,zinc);
+    const u=46.98*sign;
+    tri(point(u,-4.06,16.36),point(u,-8,18.57),point(u,-15,11.8),C.slate);
+    quad(point(sign*17,-4.06,16.36),point(u,-4.06,16.36),
+      point(u,-8,18.57),point(sign*17,-8,18.57),C.slate);
+    quad(point(sign*17,-8,18.57),point(u,-8,18.57),
+      point(u,-15,11.8),point(sign*17,-15,11.8),C.slate);
+    for(const s of [19,25,30,35,42,49]) dormer(west,sign*(s-34.5));
+    for(const s of [15,21,27,34,41,49]) dormer(east,-sign*(s-32.5));
+    surface(11);
+    quad(point(sign*13,-36.5,18.57),point(sign*52,-36.5,18.57),
+      point(sign*52,-31,11.8),point(sign*13,-31,11.8),C.slate);
+    box(sign*32.5,base+18.45,-36.5,39,.12,.24,zinc);
+    for(const u of [24,42]) stack(face(sign*u,-36.5,0),18.57);
+    const outer=face(sign*66,-39,-sign*Math.PI/2);
+    const inner=face(sign*52,-39,sign*Math.PI/2);
+    range(outer,48,7.56,wingRidge);
+    range(inner,48,7.56,wingRidge);
+    for(const e of [11,19.2,26.5,34,42,49]) dormer(outer,sign*(e-28));
+    for(const e of [15,22,29,34,42,49]) dormer(inner,sign*(28-e));
+    box(x,base+wingRidge-.075,-39,.22,.16,48,zinc);
+    stack(face(x,-39,Math.PI/2),wingRidge,true);
     vents(sign,(wingRidge-eave-lower)/(7.56-run));
   }
 }

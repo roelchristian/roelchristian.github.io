@@ -2,8 +2,10 @@
 // axis. The same section and edges serve the north wing, map and both tiers.
 import {palaceFloor} from './palaceThresholds.js';
 export const loggiaDoors=[[-12,-50.48,'W',1.48],[-12,50.48,'W',1.48]];
-export const balconyBounds={inner:48.5,outer:61.5,back:2,front:6.5};
-export const balconyColumns=[49,49.78,53.2,56.8,60.22,61];
+// The stone return now takes the room-side doors straight out to the deck.
+export const balconyDoors=loggiaDoors.map(([,x,...rest])=>[-13,x,...rest]);
+export const balconyBounds={inner:52.5,outer:65.5,back:2,front:6.5,returnEdge:49,returnFront:4.5};
+export const balconyColumns=[53,53.78,57.2,60.8,64.22,65];
 export const loggiaBounds={inner:89,outer:113,back:39,front:59,opening:10};
 const {inner,outer,back,front,opening}=loggiaBounds;
 export const loggiaStair={top:front,foot:64,steps:14,lower:20.72,axis:(inner+outer)/2,half:opening/2};
@@ -40,7 +42,7 @@ for(const x of [left-.52,right+.52])for(const z of [44.3,53.7])loggiaPiers.push(
 export function loggiaPlantingClear(x,z,r=0) {
   const a=Math.abs(x);
   const clear=(l,n,h,f)=>Math.hypot(Math.max(l-a,0,a-h),Math.max(n-z,0,z-f))>r+.45;
-  return clear(48.5,2,61.5,6.5) && clear(inner,back,outer,front) &&
+  return clear(52.5,2,65.5,6.5) && clear(49,2,52.5,4.5) && clear(inner,back,outer,front) &&
     clear(axis-half,top,axis+half,foot) && clear(outer,42,arcadeEnd,69) && clear(132,56,148,72);
 }
 export const loggiaWalls=[];
@@ -91,10 +93,10 @@ export function loggiaHeight(x,z) {
 export function upperLoggia(x,z) {
   const a=Math.abs(x);
   if(z<-.09)return;
-  if(a>=47.5 && a<=62 && z<=7.5){
-    if(z<2.69 && Math.abs(a-50.48)<.48)return true;
-    if(z<2)return;
-    return a>49 && a<61 && z>2.59 && z<5.97;
+  if(z<3.42 && Math.abs(a-50.48)<.48) return true;
+  if(a>=49 && a<=66 && z>=2 && z<=7.5){
+    if(a>49.61 && a<53.5 && z>3.06 && z<3.91)return true;
+    return a>53 && a<65 && z>2.59 && z<5.97;
   }
   if(a<inner-1 || a>arcadeEnd+1 || z<back-.7 || z>69)return;
   if(z<back+.68 && Math.abs(a-axis)<.91)return true;

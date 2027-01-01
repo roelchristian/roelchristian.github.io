@@ -42,7 +42,7 @@ export function buildEsplanade(){
       for(const r of [.065,.935])quad(at(0,r-.009,.008),at(0,r+.009,.008),at(1,r+.009,.008),at(1,r-.009,.008),0xb59e81);
     }
     // The central stair is recessed so the existing parterre remains intact.
-    box(sign*31,20.49,3,62,Y-20.49,6,C.stone);
+    box(sign*33,20.49,3,66,Y-20.49,6,C.stone);
     box(sign*3.225,20.49,(6+westTop)/2,6.45,Y-20.49,westTop-6,C.stone);
     flags([6.45,6],[turn,6],[6.45,18],[elbow,18],23);
     flags([turn,6],[89,low],[elbow,18],[89,high],27);

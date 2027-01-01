@@ -13,10 +13,10 @@ export const chapelGrove=[
   [139,45,14,'lime'],[144,46,9,'hornbeam'],
   // The orchard loosens into the chaplain’s garden. Keep the middle
   // lane clear for baskets and barrows through the east hedge.
-  [113,121,6,'pear'],[119,121,7,'apple'],[134,121,6,'apple'],[141,121,8,'pear'],
-  [112,127,7,'apple'],[134,128,6,'pear'],[141,128,7,'apple'],
-  [112,134,7,'pear'],[134,135,6,'apple'],[141,135,7,'pear'],
-  [134,142,6,'apple'],[141,142,6,'apple'],
+  [113,121,6,'pear'],[119,121,7,'apple'],[134,121,6,'apple'],[144.8,121,8,'pear'],
+  [112,127,7,'apple'],[134,128,6,'pear'],[144.8,128,7,'apple'],
+  [112,134,7,'pear'],[134,135,6,'apple'],[144.8,135,7,'pear'],
+  [134,142,6,'apple'],[144.8,142,6,'apple'],
   [99,131,10,'hornbeam'],[98,144,9,'hornbeam'],[95,140,9,'hornbeam'],
   [74,159,11,'lime']
 ];

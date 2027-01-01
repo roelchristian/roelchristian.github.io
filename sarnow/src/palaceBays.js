@@ -1,5 +1,5 @@
 import {upperGalleryDoors} from './palaceThresholds.js';
-import {faceLights} from './palaceSash.js';
+import {faceLights,sash} from './palaceSash.js';
 import {palaceWindow,capital,register} from './exteriorDetail.js';
 import {terraceDoor} from './terraceDoor.js';
 import {palaceLight} from './illumination.js';
@@ -13,7 +13,7 @@ import {palette as C} from './palacePalette.js';
 export function decorateBays({p,block,panel},width,count,special='',entries=[]) {
   const east=special==='east', west=special==='west', end=special==='end'||special==='southEnd';
   const south=special==='south', outer=south||special==='north';
-  const gallery=special==='gallery';
+  const gallery=special==='gallery',oriel=special==='oriel';
   const inner=special==='southReturn'||special==='northReturn';
   const centre=east||west, pitch=width/count;
   const [x,,z]=p(0,0,0);
@@ -255,9 +255,44 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     }
   }
 
-  // Translate only the exterior survey on the extended east elevation.
-  const survey=(east||gallery) && z< -30 ? (...a)=>{const q=p(...a);q[2]+=16;return q;}:p;
-  const lower=faceLights(survey,width,false),upper=faceLights(survey,width,true);
+  // The rooms retain their window schedule. Translate the older joinery
+  // onto the new wall planes, adding four bays on the extended wings and
+  // a pair of windows to the Saloon. Keep clear of the service doorways.
+  function projected(upper) {
+    const direction=Math.sign(x);
+    if(oriel)return upper?[{u:.48*direction,w:1.48,...sash([-12,50.48*direction,'W',1.48],true)}]:[];
+    const survey=(...a)=>{
+      const q=p(...a);
+      if(east) q[2]+=20;
+      if(outer || end) q[0]-=direction*4;
+      if(end && z< -30) q[2]+=16;
+      if(gallery && z>=0) q[0]-=direction*4;
+      return q;
+    };
+    const lights=(inner || gallery && z<0)?[]:faceLights(survey,west?26:width,upper);
+    function add(u,e,s,side,w) {
+      if(!upper && entries.some(d=>Math.abs(d.u-u)<d.width/2+1.09))return;
+      lights.push({u,w,...sash([e,s,side,w],upper)});
+    }
+    if(special==='southEnd' && !upper) {
+      lights.length=0;
+      for(const u of [0,-4.52]) add(u,49,55-u,'E',1.48);
+    }
+    if(west)for(const s of [-1,1]) add(s*15.08,-12,s*11.3,'W',1.66);
+    if(outer)for(let j=0;j<4;j++) add(direction*(25.5+4*j),50+4*j,direction*62,south?'S':'N',1.47);
+    if(inner || gallery && z<0)for(let j=0;j<count;j++){
+      const u=(j+.5)*pitch-width/2;
+      if(inner)add(u,-15.5-z-direction*u,48*direction,direction<0?'S':'N',1.43);
+      else add(u,10,x-u,'E',1.48);
+    }
+    // Keep the French door on the retained room axis. Transpose the
+    // adjacent gallery light into the first bay of the widened return.
+    if(upper && end && z>0)for(const q of lights)
+      if(q.loggia)Object.assign(q,sash([-9,46*direction,'W',1.48],true));
+    if(upper && gallery && z>=0) return lights.filter(({u})=>Math.abs(x+u)<48);
+    return lights.sort((a,b)=>a.u-b.u);
+  }
+  const lower=projected(false),upper=projected(true);
   if(west) window(0,.1,2.54,false,true,true,false);
   for(const light of lower) {
     const {u,sill,rise,head}=light;
@@ -269,7 +304,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     const light=upper[i],{u,sill,head,rise}=light;
     const balcony=east && u===0,sideEnd=outer && (i===0||i===upper.length-1);
     window(u,balcony?5.97:5.38+sill,balcony?2.3:centre?2.02:1.67,true,!!rise,balcony,
-      centre||end||sideEnd||(gallery && i===4),5.38+head,light);
+      centre||end||oriel||sideEnd||(gallery && i===4),5.38+head,light);
     if(light.loggia) {
       // Open doors folded against the reveals below a fixed transom.
       for(const sign of [-1,1]){
@@ -303,8 +338,10 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   // must pass through the whole wall, even at a splayed jamb.
   surface(12);
   for(const level of [0,1]) {
+    if(oriel && !level)continue;
     const bottom=level?5.38:0, top=level?11.72:5.38, paint=level?C.plaster:C.ground;
-    let start=-width/2;
+    const inset=level && gallery && z>=0?4:0;
+    let start=-width/2+(x<0?inset:0);
     function fill(a,b,y,h) {
       if(b-a<=.0001||h<=.0001)return;
       // Vary each lift of plaster slightly, especially sheltered
@@ -329,7 +366,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
       }
       start=b;
     }
-    fill(start,width/2,bottom,top-bottom);
+    fill(start,width/2-(x>0?inset:0),bottom,top-bottom);
   }
   surface(16);
   if(east) balconyHood();
@@ -337,7 +374,8 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   // Shallow three-bay breaks articulate the long gallery ranges. Return
   // each course to the plaster, leaving every sash on its survey plane.
   if(gallery) {
-    const a=(upper[2].u+upper[3].u)/2,b=(upper[5].u+upper[6].u)/2;
+    const bays=z<0?upper:lower;
+    const a=(bays[2].u+bays[3].u)/2,b=(bays[5].u+bays[6].u)/2;
     for(const i of [a,b]) pilaster(i);
     for(const [v,h,d,c] of [[1.25,.15,.43,C.ivory],[5.41,.12,.4,C.stone],
       [5.53,.17,.5,C.ivory],[11.08,.16,.55,C.stone],

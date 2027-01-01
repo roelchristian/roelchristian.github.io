@@ -606,7 +606,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             // The E2 exterior pane gives way to a clear view from the rooms.
             if(kind===15 && bytes[a+15]===3 && Math.abs(xyz[k])>=62 && Math.abs(xyz[k])<pavilionEnd+.1 &&
                xyz[k+2]>-24.2 && xyz[k+2]<-11-pavilionWest+.1 && h>palaceFloor+.65 && h<palaceFloor+10.2)continue;
-            if(Math.abs(xyz[k])<63.1 && xyz[k+2]>-62 && xyz[k+2]<3.6 &&
+            if(Math.abs(xyz[k])<67.1 && xyz[k+2]>-78 && xyz[k+2]<3.6 &&
               ((kind===15 && bytes[a+15]!==121 && h>palaceFloor+.65 && h<palaceFloor+10.2) || (y>palaceFloor+11.12 && h>palaceFloor+11.04))) continue;
           }
           if(!inside && ((kind===247 && (weather.day<134 || weather.day>275)) ||

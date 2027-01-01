@@ -72,10 +72,10 @@ parkRoads.push([lakePromenade,2.45]);
 
 // The inland arc follows the shoulder, above the bathing place. Extra
 // end stations retain the incoming tangent on the common gravel.
-const northJoin=plot([-162,281]),southJoin=plot([97,223]);
+const northJoin=plot([-162,281]),southJoin=plot([110,278]);
 export const inlandArc=path(3.8,[
-  ice,plot([124,315]),plot([124,288]),plot([120,250]),southJoin,...[[70,219],[36,218],[2,217],
-    [-42,216],[-68,217],[-91,225],[-121,255]].map(plot),
+  ice,plot([117,315]),plot([110,292]),southJoin,...[[110,251],[97,223],[70,219],[36,218],[2,217],
+    [-42,216],[-68,217],[-91,225],[-107,245],[-124,264],[-147,275]].map(plot),
   northJoin,plot([-173,295]),plot([-183,305]),west
 ],true,false);
 // Keep the exact chord of the drive while sharing a survey station with
@@ -95,18 +95,26 @@ const seeHead=[-159.4,129.55];
 const yardHead=[142+11*Math.sin(Math.PI/4),-86+11*Math.cos(Math.PI/4)];
 export const northDrive=path(3.8,[
   ...[seeHead,[-164,134],[-174,135],[-197,139],[-219,157],[-224,178],
-    [-214,203],[-191,234],[-166,252],[-158,267]].map(plot),northJoin
+    [-214,203],[-191,234],[-173,252],[-169,267]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
   // Keep the rolled gravel beyond the ends of the lime promenade.
-  // Return below the roses, turning behind the summer-house.
+  // Bow out past the chapel. The coach passes below the outer terrace steps.
   ...[yardHead,[162,-76],[197,-76],[215,-76],[223,-70],[226,-58],
     [239,-39],[266,-26],[298,-15],[327,2],[343,24],[347,53],[345,88],
     [332,114],[305,133],[275,141],[239,147],[217,157],[186,165],
-    [159,171],[151,183],[141,198],[116,206],[101,211]].map(plot),southJoin
+    [176,176],[179,191],[184,210],[181,236],[171,258],[155,270],[133,278]].map(plot),southJoin
 ]);
 northDrive[0]=seeHead;
 southDrive[0]=yardHead;
+// Bring the passengers to the foot of each stair without crossing the promenades.
+// The halt and footpath share one drive station, including the route graph.
+export const northTerraceHalt=inlandArc.find(([x])=>Math.abs(x+147)<.01);
+export const southTerraceHalt=southDrive.find(([x])=>Math.abs(x-155)<.01);
+export const terraceLinks=[
+  path(2.35,[[-156.5,257.4],[-152,265],northTerraceHalt].map(plot)),
+  path(2.35,[[156.5,257.4],[156.5,264],southTerraceHalt].map(plot))
+];
 export const pleasureRoads=new Set([pleasureCircuit,northDrive,southDrive]);
 
 // Stop clear of the through drive, with room for a second equipage.
@@ -209,11 +217,12 @@ export const leatWalk=path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8
   [632,159],[655,160],[676,167],lane,[742,197],bank]);
 export const millWalk=path(2,[[632,92],...crossing(669,121,.54,-.84),
   [696,135],[712,141],[724,155]]);
-// Set the mill carts back from the crossing of the two pleasure walks.
-// The last 32 m towards the grotto are reserved for a little gravel path.
-export const millLink=path(1.8,[turn,...[[-84,218],[-88,215],[-94,216],[-101,219]].map(plot),[710,447]],false);
-// Bring the mill road behind the relocated lodge and ease it into the original fork.
-export const millRoad=path(4.4,[[710,447],[705,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
+// Mill carts join the north drive before the tower walk. Passengers
+// use the inland arc and the footpath above the grotto instead.
+const millTurn=northDrive.find(([x])=>Math.abs(x+191)<.01);
+const millFoot=inlandArc.find(([x])=>Math.abs(x+91)<.01);
+export const millLink=path(1.8,[turn,...[[-84,218],[-88,215],[-95,215],[-97,220],millFoot].map(plot)],false);
+export const millRoad=path(4.4,[plot(millTurn),plot([-203.8,236.3]),bend,[672,266],[676,219],lane,[724,155],
   [788,127],[819,99],[867,107],[912,91],[943,81],[967,81],[981,76],[992,65]]);
 // Climb obliquely along the wooded shoulder beyond the mill. The first
 // station is common to the timber road on II.

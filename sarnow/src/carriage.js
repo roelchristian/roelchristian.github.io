@@ -9,7 +9,7 @@ import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
-import {guestHalt,guestSweep,inlandArc,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
+import {guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -169,12 +169,13 @@ let gardenTrip;
 function gardenSpan(kind){
   if(!gardenTrip){
     const join=southDrive.at(-1);
-    const road=[drive.at(-1),...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
-      ...southDrive.slice(0,-1),...inlandArc.slice(junction(inlandArc,join),inlandArc.indexOf(lakeHalt)+1)];
-    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt,lakeHalt],
+    const road=[...sweep,...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
+      ...southDrive.slice(0,-1),...inlandArc.slice(junction(inlandArc,join),inlandArc.indexOf(northTerraceHalt)+1)];
+    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt,southTerraceHalt,lakeHalt,northTerraceHalt],
       [cartRoad[0],southDrive[0],road[junction(road,join)]]);
   }
-  return [gardenBase,gardenTrip.halts[kind==='south-garden'?1:kind==='south-chapel'?2:3].s];
+  const index=['south-garden','south-chapel','south-terrace','lake-halt','north-terrace'].indexOf(kind)+1;
+  return [gardenBase,gardenTrip.halts.find(h=>h.index===index).s];
 }
 // Reserve separate intervals for the eastern circuit and the three
 // agricultural transfers. Map previews never displace a parked coach.
@@ -242,7 +243,9 @@ export function lakeSpan(kind=true){
     const western=[...sweep,...cartRoad.slice(0,at(cartRoad,southDrive[0])),
       ...southDrive.slice(0,-1),...lap.reverse(),...northDrive.slice(0,-1).reverse(),
       ...seeBranch.slice(1,at(seeBranch,northDrive[0])).reverse(),branch];
-    const forks=[southDrive[0],south,north,northDrive[0],branch];
+    // Round the actual points retained from the circuit. The drive ends
+    // share their coordinates, but were removed when splicing the lap.
+    const forks=[southDrive[0],lap[0],lap.at(-1),northDrive[0],branch];
     const halts=[drive.at(-1),erlenHalt,prospectHalt];
     if(grand){
       const join=at(drive,eastDrive[0]);

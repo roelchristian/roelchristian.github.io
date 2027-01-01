@@ -126,13 +126,13 @@ export function windowLights({hour,dusk},rgb=new Float32Array(61*3),celebration=
 }
 
 export function palacePane(x,z) {
-  return Math.abs(x)<63.1 && z> -62 && z<3.6;
+  return Math.abs(x)<67.1 && z> -78 && z<3.6;
 }
 
 export const windowGlow=`
 uniform vec3 windowLights[61];
 bool palacePane(vec3 p) {
-  return abs(p.x)<63.1 && p.z> -62. && p.z<3.6;
+  return abs(p.x)<67.1 && p.z> -78. && p.z<3.6;
 }
 vec3 festalLight(float room) {
   return windowLights[0]*(room>60.?.31:1.)*(.88+.12*fract(.618034*room));

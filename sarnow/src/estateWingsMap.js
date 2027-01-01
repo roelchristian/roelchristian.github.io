@@ -1,7 +1,7 @@
 // Outdoor maps use south/west coordinates; floor plans use east/south.
 import {thresholds,court,westTop,westFoot,westSteps} from './palaceThresholds.js';
 import {e2Plan} from './e2Plan.js';
-import {loggiaBounds,loggiaStair as stair,loggiaDoors,loggiaWalls,balconyBounds,
+import {loggiaBounds,loggiaStair as stair,loggiaDoors,balconyDoors,loggiaWalls,balconyBounds,
   arcadeOutline,summerOctagon,arcadePoint,arcadeEnd} from './loggiaPlan.js';
 import {terraceOutline} from './esplanadePlan.js';
 import {courtWell,lakeWalk} from './courtPlan.js';
@@ -9,7 +9,7 @@ import {courtWell,lakeWalk} from './courtPlan.js';
 const {inner,outer,back,front}=loggiaBounds;
 const entry=(back+front)/2;
 export const terraceLabels=[[-11-entry,-stair.axis,'T1','North loggia'],[-11-entry,stair.axis,'T2','South loggia']];
-const balconyLabels=[[-15,-50.48,'B1','North balcony'],[-15,50.48,'B2','South balcony']];
+const balconyLabels=[[-15,-54.48,'B1','North balcony'],[-15,54.48,'B2','South balcony']];
 const [ax,az]=arcadePoint(.62);
 const arcadeLabels=[[-11-az,-ax,'A1','North arcade terrace'],[-11-az,ax,'A2','South arcade terrace']];
 export const deckLabels=[...terraceLabels,...balconyLabels,...arcadeLabels];
@@ -19,12 +19,15 @@ export function deckLabel(x,z) {
 }
 const wings=[-1,1].map(sign=>{
   const reflect=polygon=>polygon.map(([x,z])=>[sign*x,z]);
-  return {sign,arcade:reflect(arcadeOutline),octagon:reflect(summerOctagon)};
+  const b=balconyBounds;
+  const balcony=reflect([[b.returnEdge,b.back],[b.outer,b.back],[b.outer,b.front],
+    [b.inner,b.front],[b.inner,b.returnFront],[b.returnEdge,b.returnFront]]);
+  return {sign,balcony,arcade:reflect(arcadeOutline),octagon:reflect(summerOctagon)};
 });
 const frontWall=court.z+2.5;
-const house=[[-62,-61],[-48,-61],[-48,frontWall],[-13,frontWall],[-13,court.z],[13,court.z],
-  [13,frontWall],[48,frontWall],[48,-61],[62,-61],[62,2],
-  [48,2],[48,0],[13,0],[13,2.5],[-13,2.5],[-13,0],[-48,0],[-48,2],[-62,2]];
+const house=[[-66,-77],[-52,-77],[-52,frontWall],[-13,frontWall],[-13,court.z],[13,court.z],
+  [13,frontWall],[52,frontWall],[52,-77],[66,-77],[66,2],
+  [52,2],[52,0],[17,0],[17,2.5],[-17,2.5],[-17,0],[-52,0],[-52,2],[-66,2]];
 const floors=[...e2Plan(false).floors,...e2Plan(true).floors.filter(r=>r[2]>7)];
 export function gardenWings(rect,line,c,scale,above=false) {
   const {wall,ink,stone,gravel,deck}=c,steps=scale>3;
@@ -43,7 +46,7 @@ export function gardenWings(rect,line,c,scale,above=false) {
   }
   for(const [e,x,u,v] of floors) rect(x,-11-u,v-x,u-e,wall,ink);
   line(house,ink,.9,wall);
-  for(const {sign,arcade,octagon} of wings) {
+  for(const {sign,balcony,arcade,octagon} of wings) {
     function span(l,r,z,d,fill,border) {
       rect(sign>0?l:-r,z,r-l,d,fill,border);
     }
@@ -52,17 +55,16 @@ export function gardenWings(rect,line,c,scale,above=false) {
     span(well.inner,well.outer,well.back,well.front-well.back,gravel,stone);
     if(detail) {
       span(well.gate-well.half,well.gate+well.half,frontWall,well.back-frontWall,gravel,gravel);
-      const b=balconyBounds;
-      span(b.inner,b.outer,b.back,b.front-b.back,deck,ink);
+      line(balcony,ink,.7,deck);
     }
     span(inner,outer,back,front-back,stone,ink);
     line(arcade,ink,.64,stone);
     line(octagon,ink,.72,wall);
     flight(sign*stair.axis,stair.half,stair.top,stair.foot,stair.steps);
     if(detail || above) {
-      span(well.outer,48,well.back,well.front-well.back,deck,stone);
+      span(well.outer,walk.end,well.back,well.front-well.back,deck,stone);
       if(steps)for(let z=well.back+1;z<well.front;z+=1)
-        line([[sign*well.outer,z],[sign*48,z]],stone,.56);
+        line([[sign*well.outer,z],[sign*walk.end,z]],stone,.56);
       span(walk.stair-1.1,walk.stair+1.1,well.front,walk.back-well.front,deck,stone);
     }
   }
@@ -90,7 +92,7 @@ export function indoorWings(ctx,c,upper,scale) {
   }
   ctx.fillStyle=c.route;
   for(const [e,x,u,v] of plan.steps)for(let j=0;j<16;j++)ctx.fillRect(e+j*(u-e)/16,x,.16,v-x);
-  for(const {sign,arcade,octagon} of wings) {
+  for(const {sign,balcony,arcade,octagon} of wings) {
     const outline=(points,colour)=>{
       ctx.beginPath();
       for(const [x,z] of points)ctx.lineTo(-11-z,x);
@@ -103,9 +105,9 @@ export function indoorWings(ctx,c,upper,scale) {
     outline(octagon,c.stone);
     if(upper) {
       const b=balconyBounds;
-      ctx.fillStyle=c.halo;
-      ctx.fillRect(-11-b.front,sign*b.inner,b.front-b.back,sign*(b.outer-b.inner));
+      outline(balcony,c.halo);
       ctx.fillStyle=c.wall;
+      ctx.fillRect(-11-b.returnFront,sign*b.returnEdge,.25,sign*(b.inner-b.returnEdge));
       ctx.fillRect(-11-b.front,sign*b.inner,.25,sign*(b.outer-b.inner));
       ctx.fillRect(-11-front,sign*inner,.3,sign*(outer-inner));
       ctx.fillRect(-11-front,sign*inner,front-back,sign*.3);
@@ -120,11 +122,11 @@ export function indoorWings(ctx,c,upper,scale) {
     ctx.fillStyle=c.wall;
     for(const [x,r,z,f] of loggiaWalls)if(Math.abs(x)<arcadeEnd)ctx.fillRect(-11-f,x,f-z,r-x);
     ctx.fillStyle=c.route;
-    for(const door of thresholds) if(Math.abs(door.x)>62)
-      ctx.fillRect(-11-door.iz-(door.dz<0?.55:0),door.x-door.width/2,.55,door.width);
+    for(const door of thresholds) if(Math.abs(door.ix)>62)
+      ctx.fillRect(-11-door.iz-(door.dz<0?.55:0),door.ix-door.width/2,.55,door.width);
   } else {
     ctx.fillStyle=c.route;
     for(const sign of [-1,1])ctx.fillRect(-11-back-.2,sign*stair.axis-1.2,.85,2.4);
-    for(const [e,x,,w] of loggiaDoors)ctx.fillRect(e-1.1,x-w/2,1.9,w);
+    for(const [e,x,,w] of [...loggiaDoors,...balconyDoors])ctx.fillRect(e-1.1,x-w/2,1.9,w);
   }
 }

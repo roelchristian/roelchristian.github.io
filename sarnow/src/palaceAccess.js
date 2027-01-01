@@ -70,7 +70,7 @@ export function palaceStep(camera,x,z) {
 
 const approach=3.85;
 export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
-  if(survey || inChurch || (inPalace && palaceRise) || Math.abs(x)>pavilionAxis+3 || z>loggiaBounds.back+approach || z< -67) return null;
+  if(survey || inChurch || (inPalace && palaceRise) || Math.abs(x)>pavilionAxis+3 || z>loggiaBounds.back+approach || z< -82) return null;
   for(const site of thresholds) {
     const a=x-(inPalace?site.ix:site.x), b=z-(inPalace?site.iz:site.z);
     const distance=(inPalace?-1:1)*(a*site.dx+b*site.dz);
