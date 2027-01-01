@@ -1,3 +1,7 @@
+import {westGrade,westAccess,westFloor} from './westHousePlan.js';
+import {westLandGrade,westLandBlocked,westLandFloor} from './westLandPlan.js';
+import {westDeck,westBridgeBlocked} from './westBridge.js';
+import {westVisits} from './westVisits.js';
 import {workerViews} from './villageWorkersPlan.js';
 import {gardenBench,roundViews,sheltered as gardenRoof} from './gardenRounds.js';
 import {lift} from './gradeField.js';
@@ -283,7 +287,8 @@ const millBenches=[
 import {ridingHallAccess,ridingHallRise} from './ridingHallPlan.js';
 import {ridingGroundsBlocked} from './ridingGroundsPlan.js';
 export function terrain(x,z) {
-  return gardenBench(x,z,estateLand(x,z),estateLand);
+  const h=gardenBench(x,z,estateLand(x,z),estateLand);
+  return z>640 && z<1600 ? westGrade(x,z,westLandGrade(x,z,h)) : h;
 }
 function estateLand(x,z) {
   let h=roadSurface(x,z);
@@ -670,6 +675,10 @@ export function onIsland(x,z) {
 import {northDeck,northShelterBlocked,northShelterView} from './northShelter.js';
 import {inletDeck,inletView} from './inletWalk.js';
 export function ground(x,z) {
+  if(z>640 && z<1600){
+    const y=westFloor(x,z)??westDeck(x,z)??westLandFloor(x,z);
+    if(y!=null)return y;
+  }
   if(x< -578 && z>675 && z<681){
     const deck=northDeck(x,z,terrain);
     if(deck!==null)return deck;
@@ -818,6 +827,7 @@ const nearBoundaries=spatialIndex(boundaries,(x,z,a,b)=>
 // null denotes a dry route. Zero includes the soft bank off the walking path.
 export const wadeLimit=1.05;
 export function wadeDepth(x,z) {
+  if(z>640 && z<1200 && (westDeck(x,z)!=null || westLandFloor(x,z)!=null))return null;
   if(inletDeck(x,z)!==null)return null;
   if(onStage(x,z)) return null;
   const pool=pondWater(x,z);
@@ -834,6 +844,12 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(z>640 && z<1885){
+    if(westBridgeBlocked(x,z,mounted)||westLandBlocked(x,z,mounted))return false;
+    if(westDeck(x,z)!=null || westLandFloor(x,z)!=null)return !mounted;
+    const access=westAccess(x,z,mounted);
+    if(access!=null)return access;
+  }
   if(x< -114 && northShelterBlocked(x,z,mounted))return false;
   const inletAccess=inletDeck(x,z,mounted);
   if(inletAccess!==null)return inletAccess!==false;
@@ -1143,3 +1159,4 @@ views.push(
   {label:'Orchard shrine',slug:'orchard-shrine',x:-1330,z:1219.75,yaw:-.55,pitch:.09,aliases:'kapliczka sad Bildstock'},
   {label:'Forest crofts',slug:'forest-crofts',x:-1651,z:1451,yaw:-1.1,pitch:.02,aliases:'zagrody leśne Waldhöfe'}
 );
+views.push(...westVisits);

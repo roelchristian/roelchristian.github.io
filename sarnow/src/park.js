@@ -1,3 +1,8 @@
+import {westClear as nearWestRoute} from './westRoutes.js';
+import {buildWestHouses} from './westHouses.js';
+import {buildWestLandscape} from './westLandscape.js';
+import {inWestMeadow} from './westLandPlan.js';
+import {westClear as houseClearing} from './westHousePlan.js';
 import {yardRoofs} from './villageYardsPlan.js';
 import {buildVillageYards} from './villageYards.js';
 import {workerLots} from './villageWorkersPlan.js';
@@ -167,6 +172,7 @@ function besidePalace(a,b,c,d,grass) {
 // and steep banks show the ochre of thin soil through the grass.
 function meadowTint(rows,i,j,grain) {
   const row=rows[j], [x,y,z]=row[i];
+  if(z>1290 && z<1530 && inWestMeadow(x,z))return grain>.5?0x9ba355:0xa5a75a;
   const plot=districtFieldTint(x,z);
   if(plot)return plot;
   if(x< -2220) { const field=northernField(x,z); if(field)return field; }
@@ -246,7 +252,12 @@ function* meadow() {
       if(u> -462-r && u< -419+r && v>225-r && v<261+r) return 3;
       if((Math.abs(u+452)<4+r && v>135-r && v<229+r) ||
           (u> -526-r && u< -450+r && v>123-r && v<140+r))return 9;
+      // Subdivide only the two building pads and the landing apron.
+      if(v>1380 && v<1610 && houseClearing(u,v,r+5))return 4;
+      if(Math.abs(u-80)<7+r && Math.abs(v-681)<19+r)return true;
       if(burnAt(u,v)?.edge<r+3.5)return 11;
+      // Beyond the 7 m park grid, retain the camber on route cells alone.
+      if(v>940 && v<1950 && u> -430 && u<510 && nearWestRoute(u,v,r))return 6;
       if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
       if(u< -480 && u> -640 && v< -20 && v> -175 && driveSection(u,v,r+8))return 12;
       if(nearBank(u,v,r,demesne)) return 9;
@@ -836,6 +847,8 @@ export function* parkSteps() {
   buildPleasureGround(renderedGround); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
   buildNorthShelter(terrain);
+  buildWestHouses();
+  buildWestLandscape(terrain);
   yield 66.8;
   buildNorthCanopy(plantingIndex);
   yield 67;

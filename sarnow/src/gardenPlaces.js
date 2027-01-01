@@ -1,3 +1,4 @@
+import {westNames} from './westVisits.js';
 import {workerNames} from './villageWorkersPlan.js';
 import {loggiaStair} from './loggiaPlan.js';
 import {flowerApronZ} from './towerWalkPlan.js';
@@ -22,6 +23,7 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z
 // The garden transfers are on the outer drives. These are request
 // stops on a palace outing, independent of the numbered post-road stages.
 export const gardenTransfers={
+  'chalet-halt':'Swiss cottage',
   'wood-halt':'North wood','meadow-halt':'North meadow',
   'hall-halt':'Seehalle',
   'upper-halt':'Upper Sarnów','lower-halt':'Lower Sarnów','millers-halt':'Mill hamlet',
@@ -35,6 +37,7 @@ export const gardenTransfers={
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
   switch(target.slug) {
+    case 'swiss-cottage': case 'upper-meadow': return 'chalet-halt';
     case 'foresters-shelter': case 'north-wood': return 'wood-halt';
     case 'north-meadow': return 'meadow-halt';
     case 'games-pavilion': case 'tennis-lawn': case 'croquet': return 'south-garden';
@@ -75,6 +78,7 @@ export function gardenTransfer(target){
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
+  ...westNames,
   ...workerNames,
   'Upper Sarnów':['Sarnów Górny','Ober-Sarnów'],
   'Lower Sarnów':['Sarnów Dolny','Unter-Sarnów'],

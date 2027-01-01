@@ -1,3 +1,6 @@
+import {westClear as westTrack} from './westRoutes.js';
+import {westLandClear} from './westLandPlan.js';
+import {westClear as westYard} from './westHousePlan.js';
 import {gardenReserve} from './gardenRounds.js';
 import {highSeat,woodSeat} from './parkWalks.js';
 // Southings and westings. Each group has its own seed in parkGroves.
@@ -91,6 +94,8 @@ export const brookGaps=[[-155,-102,682.12,-.04,6],[-155,-110,709+16/43,-8/43,6]]
 // only the centre of a trunk. Keep the first few metres behind each seat
 // clear of stools too. The view to the island belongs to the Seehaus.
 export function parkOpening(x,z){
+  if(z>630 && z<2010 && x> -515 && x<555 &&
+     (westTrack(x,z,2.4)||westLandClear(x,z,2.4)||westYard(x,z,3)))return true;
   if(z>310 && z<455 && x>130 &&
      (Math.abs(x-z*414/439)<10 || Math.abs(x-z*230/423)<9))return true;
   if(z>625 && z<647 && x>169 && x<195)return true;

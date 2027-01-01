@@ -1,3 +1,6 @@
+import {westClear as westTrack} from './westRoutes.js';
+import {westLandClear} from './westLandPlan.js';
+import {westClear as westYard} from './westHousePlan.js';
 import {inLozy,bankDistance} from './lozy.js';
 import {inCzertyz} from './czertyz.js';
 import {medRoads} from './medPlan.js';
@@ -62,6 +65,8 @@ for(const [line,width] of [...valleyRoads,...medRoads,...outRoads,...landRoads,
   }
 }
 function clearing(x,z) {
+  if(z>630 && z<2010 && x> -515 && x<555 &&
+     (westTrack(x,z,2.4)||westLandClear(x,z,2.4)||westYard(x,z,3)))return true;
   if(z<-3400) return false; // regionalCover already reserves the route, railway and river.
   if(z<-2280) {
     const bank=Math.abs(x-riverX(z));

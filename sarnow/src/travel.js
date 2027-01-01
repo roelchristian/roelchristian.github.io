@@ -1,3 +1,4 @@
+import {westStep,westHeight} from './westHousePlan.js';
 import {fireBlocked} from './firePlan.js';
 import {lift as gradeLift} from './gradeField.js';
 import {pondWater} from './ponds.js';
@@ -96,7 +97,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     const clear=(x,z)=>{
       if((camera.service || camera.inPalace || camera.inSee || (Math.abs(x+21)<3 && Math.abs(z-318)<3)) && fireBlocked(camera,x,z,terrain)) return false;
       if(!riding && !camera.inPalace && !camera.inChurch && !camera.service) {
-        const step=courtStep(camera,x,z);
+        const step=westStep(camera,x,z)??courtStep(camera,x,z);
         if(step!==null) return step;
       }
       if(camera.inCastle || (!riding && Math.abs(x-CASTLE.x)<6 && Math.abs(z-CASTLE.z)<6)) {
@@ -206,7 +207,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
   if(camera.inChurch) return;
   if(fromService && !camera.service) camera.y=ground(camera.x,camera.z)+eyeHeight(false);
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
-  const height=(camera.gallery?upper:railHeight(camera)??ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
+  const height=(camera.gallery?upper:westHeight(camera)??railHeight(camera)??ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
   const gap=height-camera.y;
   if(riding) {
     // Critically damp the saddle against a linearly changing road height.

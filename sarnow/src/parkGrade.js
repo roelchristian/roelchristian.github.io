@@ -1,3 +1,5 @@
+import {westRoads,westCoach,westLane,westRide,westWalks,ravineApproach} from './westRoutes.js';
+import {ravineBridge} from './westBridge.js';
 import {outRoads,bereznicaTracks} from './outfarmPlan.js';
 import {timberApproach} from './parkroads.js';
 import {hillDistance} from './hillPlan.js';
@@ -20,6 +22,7 @@ import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,al
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const cell=(x,z)=>Math.floor(x/16)*256+Math.floor(z/16);
 const grid=new Map();
+const westernLines=new Set([ravineApproach,...westRoads.map(([line])=>line)]);
 const pathLines=new Set(northernTrails.map(([line])=>line));
 // Broad, irregular lobes fade to zero with a horizontal tangent. Keep
 // the fen, old fruit trees, farm entrances and the two long views clear.
@@ -115,11 +118,23 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017,farm
   }
   // On a short tie between fixed levels the mean grade is unavoidable.
   // Avoid any residual step at the lower end when the two envelopes meet.
-  if(lakeCoach.includes(line)||rideTurf.has(line)||width===2.45)
+  if(westernLines.has(line)||lakeCoach.includes(line)||rideTurf.has(line)||width===2.45)
     grade=Math.max(grade,Math.abs(b.y-a.y)/(b.s-a.s));
   for(const p of points){
     const da=(p.s-a.s)*grade,db=(b.s-p.s)*grade;
     p.h=Math.max(a.y-da,b.y-db,Math.min(a.y+da,b.y+db,(p.lo+p.hi)/2));
+  }
+  // Pin the intermediate crossings to the previously graded drive.
+  // The timber lane also meets the level apron outside the forester’s house.
+  if(line===westRide||line===westWalks[4]||line===westLane||line===westWalks[3]){
+    const [u,v,target]=line===westRide?[-92,1402]:line===westWalks[4]?[42,1463]:
+      line===westLane?[-274,1415,54]:[178,1545,62.4];
+    const tie=points.find(p=>Math.abs(p.x-u)<.01&&Math.abs(p.z-v)<.01);
+    const y=target??tie.y;
+    for(const p of points){
+      const limit=grade*Math.max(0,Math.abs(tie.s-p.s)-(target===undefined?5:0));
+      p.h=Math.max(y-limit,Math.min(y+limit,p.h));
+    }
   }
   // Let walkers reach level gravel before turning along the lake.
   if(line===grottoWalk)for(const p of points)
@@ -149,7 +164,7 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017,farm
   }
   // A shared endpoint already has the exact road level. A second fade
   // would reinstate the underlying bank at the ends of the new paths.
-  if(outerWalks.some(([walk])=>line===walk) || line===southDrive || gardenRounds.includes(line) || line===hallSweep)
+  if(westernLines.has(line)||outerWalks.some(([walk])=>line===walk) || line===southDrive || gardenRounds.includes(line) || line===hallSweep)
     for(const p of points)if(line!==southDrive || b.s-p.s<12)p.weight=1;
   // A single tangent joins the downhill edge of the carriageway to
   // the shore path. Keep the turn out of the formal avenue level.
@@ -305,6 +320,18 @@ export function setParkGrades(base){
   }
   // Ease the mown paths after the broad turf shoulders of the drives.
   for(const [line,width] of northernTrails)form(line,width,5,.075,at,0,Infinity,5,.006);
+  // Grade up to the abutments but never across the channel. The two
+  // footpaths share the north sill. Grade the drive first and retain
+  // its camber under subsequent crossings.
+  form(westCoach,4.4,20,.054,at,0,Infinity,3,.012);
+  const apron=(x,z)=>Math.abs(x+114)<10.1 && Math.abs(z-905)<3.7?ravineBridge.level:at(x,z);
+  for(const [i,line] of westWalks.entries()){
+    if(i===7||i===8)continue;
+    form(i===0?ravineApproach:line,westRoads[i+3][1],i<3?3:8,
+      i<3?.105:.072,i<3?apron:at,0,Infinity,2,.006);
+  }
+  form(westRide,2.9,14,.078,at,0,Infinity,4,.009);
+  form(westLane,3.8,12,.064,at,0,Infinity,3,.012);
   // Join the farm road above the inlet. The sheepfold and hay tracks
   // take their starting levels from the finished parent road.
   form(outRoads[2][0].slice(0,8),4,9,.086,at,0,Infinity,0,.006,true);
@@ -315,12 +342,12 @@ export function setParkGrades(base){
 }
 
 export function parkGrade(x,z,h){
-  if(x< -695 || x>700 || (x>635 && (z<460||z>550)) || z< -453 || z>1340)return h;
+  if(x< -695 || x>700 || (x>635 && (z<460||z>550)) || z< -453 || z>1960)return h;
   h=limeRise(x,z,meadow(x,z,h));
   const layers=grid.get(cell(x,z));
   if(!layers)return h;
   const liftY=lift(x,z);
-  let shoulder=1;
+  let shoulder=1,protect=1;
   for(const {line,radius,bank,segments,crown,farm} of layers){
     let nearest=(radius+bank)**2,weight=0,y=0;
     for(const {p,q,u,v,k} of segments){
@@ -343,6 +370,8 @@ export function parkGrade(x,z,h){
     if(line===seeBranch||line===northEastDrive)
       shoulder=Math.min(shoulder,.63+.37*ease((d-radius)/8));
     if(shoulder<1&&pathLines.has(line))weight*=shoulder;
+    if(protect<1)weight*=protect;
+    if(line===westCoach)protect=ease(d/2.5);
     // Across the fork, grade the cart track and both spurs on a shared
     // plane so changing the nearest centreline cannot introduce a step.
     if(farm && x>530 && x<660 && z>455 && z<530){

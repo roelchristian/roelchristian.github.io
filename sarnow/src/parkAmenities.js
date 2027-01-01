@@ -1,3 +1,5 @@
+import {westLandShelter} from './westLandPlan.js';
+import {westInside} from './westHousePlan.js';
 import {benchBoards} from './benchBoards.js';
 import {roundBlocked,sheltered} from './gardenRounds.js';
 // South and west of the palace, in metres. Fixed items reserve their
@@ -59,6 +61,7 @@ export function parkSheltered({x,z,aerial}){
   if(!aerial && ((x>129 && x<153 && z> -377 && z< -331) ||
      (x>138 && x<144 && z>=-331 && z< -318)))return true;
   if(aerial)return false;
+  if(z>640 && z<1570 && (westLandShelter(x,z)||westInside(x,z)))return true;
   if(underNorthShelter(x,z)||sheltered(x,z))return true;
   for(const f of [hut,oakHut,retreat]){
     const a=x-f.x,b=z-f.z;

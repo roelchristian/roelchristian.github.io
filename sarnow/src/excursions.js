@@ -1,3 +1,5 @@
+import {westWalks,westRide} from './westRoutes.js';
+import {beechRise} from './parkWalks.js';
 // Use the same stops, coach and road solver as trips picked on the map.
 import {inletPaths} from './inletWalk.js';
 import {ridingPaths} from './ridingRoutes.js';
@@ -23,6 +25,9 @@ const northernWalks=[
 ];
 export const outings=[
   ...northernWalks,
+  ['west-drive',['Western park circuit','Przejażdżka po parku zachodnim','Westparkrundfahrt'],['Court','Swiss cottage','Court']],
+  ['west-ravine',['Up the Alder ravine','W górę Wąwozu Olszowego','Durch die Erlenschlucht'],['Beech glade','Alder ravine','Swiss cottage']],
+  ['west-ride',['The high forest ride','Konno przez wysoki las','Höhenritt im Forst'],['North ride fork','Western ridge','South ride fork']],
   ['arrival',['Arrival by carriage','Przyjazd powozem','Ankunft im Wagen'],['Inn','Main park gate','Court']],
   ['residence',['At the residence','W pałacu','Am Schloss'],['Terrace']],
   ['walk',['A walk in the park','Spacer po parku','Spaziergang im Park'],['Lime lawn','Marian grotto','Landing']],
@@ -147,11 +152,20 @@ export function journeyFor(id){
   }
   const row=outings.find(o=>o[0]===id);
   if(!row)return;
+  if(id==='west-ride')return guidedCircuit(westRide,row[2],true);
+  if(id==='west-ravine'){
+    const [out,,spring,meadow,,,,steps]=westWalks;
+    const closest=(path,[a,b])=>path.reduce((i,[x,z],j)=>
+      Math.hypot(x-a,z-b)<Math.hypot(path[i][0]-a,path[i][1]-b)?j:i,0);
+    const path=[...out,...spring.slice(1),...beechRise.slice(closest(beechRise,spring.at(-1))+1),
+      ...meadow.slice(1,closest(meadow,steps[0])),...steps];
+    return guidedCircuit(path,row[2],false);
+  }
   if(Object.hasOwn(northRounds,id))return guidedCircuit(northRounds[id],row[2],false);
   if(['western-heights','wood-return','old-fruit-trees'].includes(id))return pleasureWalk(id,row[2]);
-  if(id==='north-drive'||id==='grand-drive'||id==='arrival'||id==='pleasure-drive'||id==='guest-drive'||id==='east-drive'){
+  if(id==='west-drive'||id==='north-drive'||id==='grand-drive'||id==='arrival'||id==='pleasure-drive'||id==='guest-drive'||id==='east-drive'){
     const from=id==='arrival'?6:0;
-    return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:id==='north-drive'?'north':id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':from===0,mode:'coach',target:stops[0],auto:true}};
+    return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:id==='west-drive'?'west':id==='north-drive'?'north':id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':from===0,mode:'coach',target:stops[0],auto:true}};
   }
   if(id==='inlet-walk'){
     const bank=inletPaths[0][0];
@@ -179,10 +193,10 @@ export function journeyFor(id){
 const groups=[
   [['Near you','W pobliżu','In der Nähe']],
   [['Palace and gardens','Pałac i ogrody','Schloss und Gärten'],['residence','morning-walk','south-lawn','glasshouses','devotions','evening-gardens']],
-  [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','lake-return','inlet-walk','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
+  [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','lake-return','inlet-walk','west-ravine','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
   [['Northern parks','Park północny','Nordpark'],northernWalks.map(([id])=>id)],
-  [['On horseback','Konno','Zu Pferd'],rides.map(([id])=>id)],
-  [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','north-drive','grand-drive','guest-drive']],
+  [['On horseback','Konno','Zu Pferd'],[...rides.map(([id])=>id),'west-ride']],
+  [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','north-drive','west-drive','grand-drive','guest-drive']],
   [['Estate life','Życie w majątku','Gutsleben'],['establishments','upper-village','old-fruit-trees']],
   [['Longer journeys','Dalsze wyprawy','Weitere Ausflüge'],expeditions.map(([id])=>id)]
 ];

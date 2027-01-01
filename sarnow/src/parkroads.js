@@ -315,7 +315,7 @@ export const woodlandPromenades=[
   bankWalk([-274,506],[[-253,517],[-230,530],[-213,548],[-196,572],
     [-183,590],[-165,608],[-153,624]],[-152,652],1.45),
   bankWalk([-31,739],[[-24,732],[-16,727],[-7,725],[2,725],[10,719],
-    [26,697],[43,688],[63,690],[85,691],[105,679],[121,660]], [139,653],1.6),
+    [26,697],[43,688],[63,690],[80,685],[92,687],[105,679],[121,660]], [139,653],1.6),
   bankWalk([155,641],[[167,634],[178,633],[190,633],[203,629],[219,619],
     [239,605],[256,576],[270,564],[291,559]],[311,572],1.45),
   bankWalk([-469,357],[[-444,368],[-423,382],[-400,400],[-379,412],
@@ -431,3 +431,12 @@ for(const [line,width] of northernTrails){
   parkRoads.push([line,width]);
   throughWalks.add(line);
 }
+
+import {westRoads,westCoach,westLane,westRide,westWalks} from './westRoutes.js';
+import {grassPaths} from './parkWalks.js';
+export {westCoach,westLane,westRide,westWalks};
+parkRoads.push(...westRoads);
+grassPaths.add(westRide);
+grassPaths.add(westWalks[4]);
+for(const line of [westCoach,westLane])pleasureRoads.add(line);
+for(const line of [westRide,...westWalks])throughWalks.add(line);

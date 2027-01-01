@@ -1,3 +1,5 @@
+import {westPier} from './westVisits.js';
+import {westWalks,westRide} from './westRoutes.js';
 import {terraceStep,terraceBlocked,flights as gardenFlights} from './terracePlan.js';
 import {courtGround,courtWell,courtStairPath,lakeWalk} from './courtPlan.js';
 import {esplanadeFloor,promenade,innerEdge} from './esplanadePlan.js';
@@ -324,7 +326,7 @@ const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
 const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
-const onFoot=new Set([...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const onFoot=new Set([...westWalks,...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
 function buildRoads() {
@@ -369,7 +371,7 @@ function buildRoads() {
   for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...districtRoutes,...sideRoads,...townRoads,...stationRoads,...forestTracks]) {
     if(passingBays.has(points)) continue;
     const ascent=ascents.has(points);
-    const walk=(ascent && points!==bridleway)||gardenLines.has(points)||parkVehicle(points,width)===false;
+    const walk=(ascent && points!==bridleway)||gardenLines.has(points)||(points!==westRide && parkVehicle(points,width)===false);
     let last;
     function append(p) {
       // Survey stations are at most four metres apart. Keep each stair
@@ -667,7 +669,8 @@ function leg(camera,target) {
   if(camera.boat) {
     const boat=camera.boat;
     const guest=seeDeck(...b)!==null || target.label==='Lake house' || target.slug==='seehaus-walk' || target.slug==='erlenloggia';
-    const dock=guest?[seePier.x,seePier.z-4.8]:woodlandDeck(...b)!==null ? [woodlandPier.x,woodlandPier.z-4.8]
+    const dock=target.slug===westPier.slug || target.label===westPier.label ? [westPier.x,westPier.launchZ]
+      :guest?[seePier.x,seePier.z-4.8]:woodlandDeck(...b)!==null ? [woodlandPier.x,woodlandPier.z-4.8]
       : island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,shed.launchZ]:[0,347.5];
     const from=point(boat),free=(x,z)=>boatClear(boat,x,z);
     if(boat.inside && (dock[1]===shed.launchZ || boat.z<339)) {
@@ -730,6 +733,8 @@ function leg(camera,target) {
   }
   if(ride && (seeDeck(...b)!==null || target.slug==='seehaus-walk' || target.slug==='erlenloggia'))
     return {via:'dismount',points:byRoad(a,target.slug==='erlenloggia'?erlenHalt:guestHalt,true)};
+  if(ride && target.slug===westPier.slug)
+    return {via:'dismount',points:byRoad(a,westWalks[5].at(-1),true)};
   if(ride && woodlandDeck(...b)!==null)
     return {via:'dismount',points:byRoad(a,[woodlandPier.x,633],true)};
   if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))

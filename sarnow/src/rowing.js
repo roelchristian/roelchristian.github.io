@@ -1,3 +1,5 @@
+import {westLandFloor} from './westLandPlan.js';
+import {westPier} from './westVisits.js';
 // The point of disembarkation is on the boards. Cast off just beyond the
 // piles, with room to swing the stern clear when turning on the spot.
 import {clamp,shore,terrain} from './estate.js';
@@ -13,8 +15,8 @@ const pier={label:'Island',...islandPier,launchZ:islandPier.z-4.6};
 const cove={...woodlandPier,launchZ:woodlandPier.z-4.8};
 // A moored skiff is stored by position in existing tour saves.
 const house={...seePier,launchZ:seePier.z-4.8};
-const guests=[{dock:pier,deck:islandDeck},{dock:cove,deck:woodlandDeck},{dock:house,deck:seeDeck}];
-const guestDock=boat=>guests.find(({dock})=>Math.abs(boat.z-dock.z)<4);
+const guests=[{dock:westPier,deck:westLandFloor},{dock:pier,deck:islandDeck},{dock:cove,deck:woodlandDeck},{dock:house,deck:seeDeck}];
+const guestDock=boat=>guests.find(({dock})=>Math.abs(boat.x-dock.x)<4 && Math.abs(boat.z-dock.z)<4);
 const mainland=boat=>boat.inside?shed:landing;
 const launchX=dock=>dock===shed?boathouseHome.x:dock.x;
 
@@ -69,6 +71,7 @@ export function nearDock(boat) {
 function moor(boat,dock) {
   Object.assign(boat,createBoat(boat.inside),{home:false,x:dock.x,z:dock.z-2.3,yaw:Math.PI/2});
 }
+export function moorAtWest(boat) { moor(boat,westPier); }
 export function moorAtIsland(boat) { moor(boat,pier); }
 export function moorAtWoodland(boat) { moor(boat,cove); }
 export function moorAtSeehaus(boat) { moor(boat,house); }
@@ -84,6 +87,7 @@ export function leaveBoat(boat) {
 // Reserve a turning circle for the full 6.18 m skiff, including at rest.
 // This lets the player back out or pivot after any collision.
 const structures=[
+  [78.4,81.6,660,671],
   [-39.2,-30.8,309.8,323.4],        // boat wells
   [-1.8,1.8,312,340],          // landing walk
   [-7,7,340,343.85],           // crosshead and steps

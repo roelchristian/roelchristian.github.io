@@ -12,7 +12,7 @@ import {buildParkCollection} from '../src/parkCollection.js';
 test('All arrivals and excursions use passable ground and connected stops',()=>{
   buildResidence();buildLakeWalks();buildHouseGardens();buildParkCollection();
   const ids=new Set(outings.map(o=>o[0]));
-  for(const id of 'lower-turn mill-meadow orchard-walk hay-walk glade-walk forester-walk arrival residence walk morning-walk glasshouses devotions promenade inlet-walk lake-return pleasure-drive east-drive north-drive grand-drive western-heights wood-return old-fruit-trees guest-drive deer-walk western-sunset evening-gardens south-lawn outer-beeches upper-pasture upper-village establishments'.split(' '))assert(ids.has(id),id);
+  for(const id of 'west-drive west-ride west-ravine lower-turn mill-meadow orchard-walk hay-walk glade-walk forester-walk arrival residence walk morning-walk glasshouses devotions promenade inlet-walk lake-return pleasure-drive east-drive north-drive grand-drive western-heights wood-return old-fruit-trees guest-drive deer-walk western-sunset evening-gardens south-lawn outer-beeches upper-pasture upper-village establishments'.split(' '))assert(ids.has(id),id);
   assert.equal(ids.size,outings.length);
   for(const [id] of outings){
     const {start,trip}=journeyFor(id);
@@ -20,7 +20,7 @@ test('All arrivals and excursions use passable ground and connected stops',()=>{
     if(!trip){assert.equal(id,'residence');continue;}
     if(trip.mode==='coach'){
       assert.equal(trip.to,0);
-      assert.equal(trip.lake,id==='north-drive'?'north':id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':id==='pleasure-drive');
+      assert.equal(trip.lake,id==='west-drive'?'west':id==='north-drive'?'north':id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':id==='pleasure-drive');
       assert.equal(trip.from,trip.lake?0:6);
       continue;
     }

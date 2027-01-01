@@ -1,3 +1,8 @@
+import {westVisits} from './westVisits.js';
+import {westFootprints} from './westHousePlan.js';
+import {westMeadow,kitchenPlot} from './westLandPlan.js';
+import {westCoach,westRide,westLane} from './parkroads.js';
+import {sill as westSill} from './westBridge.js';
 import {yardLots,yardRoads,yardRoofs} from './villageYardsPlan.js';
 import {hallHalt} from './parkroads.js';
 import {workerRoads,workerViews} from './villageWorkersPlan.js';
@@ -168,7 +173,7 @@ const villageExtents=villages.map(({x,z,lots})=>{
 });
 const southernVillages=nahujowiceViews.slice(0,2);
 const parishes=[...districtViews,...southernVillages];
-const outer=[...roadViews,...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...retreatViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews,...nahujowiceViews,...fieldViews].map(v=>views.indexOf(v));
+const outer=[...westVisits,...roadViews,...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...retreatViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews,...nahujowiceViews,...fieldViews].map(v=>views.indexOf(v));
 // The map and the walking limits use the same Plate I outline, in metres.
 // A little margin at the edges leaves room for the broken survey line.
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
@@ -187,7 +192,7 @@ export const areas={
   xxix:{x:-8,z:-350,width:950,height:820,ids:[11,...courtPins,gardenPin('household-court'),gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:0,z:-40,width:810,height:790,ids:[11,...courtPins,gardenPin('household-court'),gardenPin('summer-house'),views.indexOf(stagView),...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-95,z:410,width:2140,height:1540,ids:[...['foresters-shelter','north-meadow','north-wood','mill-lane','porter-lodge','waiting-lodge','island-obelisk'].map(gardenPin),...roundViews.map(v=>views.indexOf(v)),...outerVisits.map(v=>views.indexOf(v)),29,...courtPins,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','inlet-footbridges','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-95,z:650,width:2680,height:1540,ids:[...westVisits.map(v=>views.indexOf(v)),...['foresters-shelter','north-meadow','north-wood','mill-lane','porter-lodge','waiting-lodge','island-obelisk'].map(gardenPin),...roundViews.map(v=>views.indexOf(v)),...outerVisits.map(v=>views.indexOf(v)),29,...courtPins,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','inlet-footbridges','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-660,z:-92,width:3370,height:2110,ids:[...['stackyard','west-cottages','upper-well','orchard-shrine','forest-crofts'].map(gardenPin),...[...settlementViews,...workerViews,...holdingViews,...growthViews].map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 // Keep the open front of a byre visible on the map. Its walls and
@@ -319,6 +324,8 @@ export function areaTitle({x,z},span,index) {
   }
   // Both terminal reaches extend into the park and mill label regions.
   if(span<=1900 && (x>320 || x< -320) && z>=295 && z<=688 && lakeMargin(x,z)>0) return 'Great Lake';
+  if(z>600 && span<=900)for(const site of westVisits)
+    if((x-site.x)**2+(z-site.z)**2<55**2)return site.label;
   if(span<=900 && x< -355 && inside(park,x,z)){
     if(z>500 && x< -420)return 'North wood';
     if(z< -165)return 'North meadow';
@@ -582,6 +589,9 @@ function makeRoadPaths() {
   assign(forestTracks,lane);
   assign(churchRoads,i=>i===0?secondary:drive);
   assign(parkRoads,secondary);
+  classes.set(westCoach,street);
+  classes.set(westLane,lane);
+  classes.set(westRide,secondary);
   assign(hillRoads,i=>i===0?street:secondary);
   for(const p of [outerCart,farmBend,farmExit]) classes.set(p,country);
   for(const p of [millRoad,millCourt,timberApproach,seeBranch,stableApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,...pleasureRoads])
@@ -1601,6 +1611,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
   }
   if(here(-95,420,1020))line(park,dark?'#53674b':'#a3b58a',.75,lawn);
+  if(here(85,1410,225))line(westMeadow,boundary,.65,dark?'#646840':'#e6dfaf');
   // Retain the clearing when field boundaries have merged.
   if(estate && here(1695,925,675))for(const plot of bereznicaPlots){
     const fill=plot.kind==='grain'?arable:lawn;
@@ -1768,6 +1779,16 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(elevation) {
     (full?sheetRelief:paintRelief)(ctx,w,h,centre,dark);
     drawContours(ctx,centre,scale,w,h,full);
+  }
+  if(scale>.13 && here(0,1130,610)){
+    const [gx,gz,gw,gd]=kitchenPlot;
+    rect(gx-gw/2,gz-gd/2,gw,gd,lawn,boundary);
+    for(const [x,z,w,d] of [...westFootprints,[80,694,9,6],[80,665.5,3.2,11]]){
+      if(!here(x,z,12))continue;
+      rect(x-w/2,z-d/2,w,d,roof,ink);
+      if(scale>1.2)line([[x-w/2,z],[x+w/2,z]],ink,.65);
+    }
+    line([westSill(-10),westSill(10)],ink,Math.max(1,2*scale));
   }
   if(scale>.18 && here(northShelter.x,northShelter.z,9)){
     const {x,z,w,d}=northShelter;

@@ -1,3 +1,5 @@
+import {westHeight,westStep,chalet} from './westHousePlan.js';
+import {westPier} from './westVisits.js';
 import {seePier} from './seeWalk.js';
 import {house} from './grounds.js';
 import {woodlandPier} from './landing.js';
@@ -81,7 +83,7 @@ export function position(camera,riding,survey) {
   const label=camera.mapRoute || camera.carriage ?
     (views.find(v=>v.label===camera.label)?.label??views.find(v=>!!v.y===!!survey)?.label):camera.label;
   const b=camera.boats.find(boat=>!boat.home && (boat.aboard || !(riding || survey || inPalace || parish || camera.service || (camera.inSee && !mooredAt(boat,seePier)) || camera.inCastle)));
-  return {courtRise:camera.courtRise||0,serviceNorth:96,kitchenWest:-29,palaceSpan:124,galleryLength,summitX:BELWEDER.x,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
+  return {westUpper:!survey && westHeight(camera)>chalet.y+chalet.sill+1.5 || undefined,courtRise:camera.courtRise||0,serviceNorth:96,kitchenWest:-29,palaceSpan:124,galleryLength,summitX:BELWEDER.x,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
     agl:survey?camera.agl:undefined,flightSpeed:survey?camera.flightSpeed:undefined,
     castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
@@ -218,7 +220,7 @@ export function resumePosition(saved) {
     if(skiff.aboard) {
       if(!boatClear(b,skiff.x,skiff.z)) return;
       boat=b;
-    } else if(!onIsland(x,z) && !mooredAt(skiff,woodlandPier) && !mooredAt(skiff,seePier)) return;
+    } else if(!onIsland(x,z) && !mooredAt(skiff,westPier) && !mooredAt(skiff,woodlandPier) && !mooredAt(skiff,seePier)) return;
     Object.assign(b,{home:false,aboard:skiff.aboard,x:skiff.x,z:skiff.z,yaw:skiff.yaw,stroke:skiff.stroke});
   }
   if([survey,inSee,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inSee||inPalace||parish))) return;
@@ -279,8 +281,11 @@ export function resumePosition(saved) {
     }else if(saved.railRise){
       const h=railSurface(x,z,saved.railRise);
       if(riding||!Number.isFinite(saved.railRise)||typeof h!=='number'||Math.abs(h-saved.railRise)>.01)return;
+    }else if(saved.westUpper===true){
+      const upper={x,z,y:chalet.y+chalet.sill+3+eyeHeight(false)};
+      if(riding || westHeight(upper)==null || !westStep(upper,x,z))return;
     }else if(!canStand(x,z,riding)) return;
-    y=(saved.courtRise?palaceFloor+.055+saved.courtRise:railHeight(saved)??ground(x,z))+eyeHeight(riding);
+    y=(saved.courtRise?palaceFloor+.055+saved.courtRise:railHeight(saved)??westHeight({x,z,y:saved.westUpper===true?chalet.y+chalet.sill+4.69:0})??ground(x,z))+eyeHeight(riding);
   }
   const camera={inCastle,castleLevel,courtRise:saved.courtRise&&!inPalace&&!survey&&!boat&&!service&&!parish&&!inSee&&!inCastle?saved.courtRise:0,railRise:saved.railRise||0,service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
   if(survey) Object.assign(camera,{agl,flightSpeed:flightSpeed(saved.flightSpeed)});

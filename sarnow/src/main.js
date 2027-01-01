@@ -56,7 +56,7 @@ import {residenceViews,secondFloorViews} from './mapRooms.js';
 import {cellarViews} from './cellarPlan.js';
 import {storey,armsView} from './palaceStairs.js';
 import {palaceOnFoot,crossPalace,thresholds} from './palaceAccess.js';
-import {createBoat,boatClear,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland,moorAtWoodland,moorAtSeehaus} from './rowing.js';
+import {createBoat,boatClear,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtWest,moorAtIsland,moorAtWoodland,moorAtSeehaus} from './rowing.js';
 import {hallAccess} from './seehalle.js';
 import {shedFloor,atShedDoor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
@@ -331,6 +331,7 @@ function go(i) {
   const room=typeof i==='object' && i.inPalace;
   const v=typeof i==='object'?i:views[i];
   if(onIsland(v.x,v.z)) moorAtIsland(camera.boats[0]);
+  else if(v.slug==='western-landing') moorAtWest(camera.boats[0]);
   else if(v.slug==='woodland-landing') moorAtWoodland(camera.boats[0]);
   else if(v.slug===seePier.slug) moorAtSeehaus(camera.boats[0]);
   survey=!!v.y;
@@ -455,7 +456,7 @@ function useBoat(automatic=false) {
       $('#location span').textContent=t(dock.label);
     }
     const {x,z}=dock;
-    Object.assign(camera,{x,z,yaw:dock.label==='Island' || dock.slug==='woodland-landing' || dock.slug===seePier.slug?Math.PI:0,pitch:-.12});
+    Object.assign(camera,{x,z,yaw:dock.label==='Island' || dock.slug==='western-landing' || dock.slug==='woodland-landing' || dock.slug===seePier.slug?Math.PI:0,pitch:-.12});
   } else {
     if(!boardBoat(b,frozen)) return;
     // Visitors can walk back from the cove and take the other skiff.
