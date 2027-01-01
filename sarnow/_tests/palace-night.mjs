@@ -24,8 +24,15 @@ for(const {data:{bytes,xyz,count}} of batches.values()) {
 const {data:{bytes}}=localMesh(buildPanes);
 let index=0;
 for(const plan of [groundPlan,firstPlan]) {
-  for(const [e,s] of plan.windows) {
-    const sheet=sheets.find(q=>q.upper===!!plan.upper && Math.hypot(q.x-s,q.z+11+e)<2.1);
+  for(const [e,s,side] of plan.windows) {
+    // The new east front repeats the old lighting schedule except at
+    // the two ground-level court entries and the enclosed return bays.
+    if(Math.abs(s)===48 && e<27 || !plan.upper && side==='E' && Math.abs(s)===29.9) {
+      index++;
+      continue;
+    }
+    const advance=side==='E' && Math.abs(s)<48?16:0;
+    const sheet=sheets.find(q=>q.upper===!!plan.upper && Math.hypot(q.x-s,q.z+11+e+advance)<2.1);
     assert(sheet,'missing outside glass at '+[e,s]);
     for(let i=0;i<6;i++) assert.equal(bytes[20*(6*index+i)+15],sheet.id,'lighting at '+[e,s]);
     index++;

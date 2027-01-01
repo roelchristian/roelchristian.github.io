@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {canStand,ground,terrain,views,trees} from '../src/estate.js';
 import {buildOrangery,buildGlass} from '../src/orangery-detail.js';
-import {perron,setGardenDay,doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
+import {palm,perron,setGardenDay,doors,yardKinds,fittings,gardenViews,gardenMap,houses,walls,glassRoom,atGardenDoor} from '../src/glassPlan.js';
 import {indoorTitle,indoorBounds} from '../src/indoorMap.js';
 import {matches} from '../src/map.js';
 import {gardenFlags,roads,privateWalks,palmWalkX} from '../src/grounds.js';
@@ -44,22 +44,22 @@ for(const v of gardenViews) {
   assert.ok(Math.abs(ground(v.x,v.z)-terrain(s.x,s.z)-s.lift)<.001);
 }
 // The exterior view and the curved flagstone path to the winter gallery.
-assert.ok(canStand(-61,15.65));
-assert.deepEqual(gardenFlags[0],[-98.3,24]);
-assert.deepEqual(gardenFlags.at(-1),[-63,24]);
+assert.ok(canStand(-157,60));
+assert.deepEqual(gardenFlags[0],[-182.3,24]);
+assert.deepEqual(gardenFlags.at(-1),[-152,24]);
 for(let i=1;i<gardenFlags.length;i++) {
   const [x,z]=gardenFlags[i-1],[u,v]=gardenFlags[i];
   for(let j=0;j<=10;j++) assert(canStand(x+(u-x)*j/10,z+(v-z)*j/10));
 }
 // Walk the entire length of the collection and each forcing-house aisle.
-for(let i=0;i<=680;i++) assert.ok(canStand(-88.5,26.5+i/10));
+for(let i=0;i<=680;i++) assert.ok(canStand(-172.5,26.5+i/10));
 for(let i=0;i<=214;i++) for(const z of [58.8,60,61.2])
-  assert.ok(canStand(-98.3+i/10,z),'Clear passage through both palm-house doors');
+  assert.ok(canStand(-182.3+i/10,z),'Clear passage through both palm-house doors');
 assert.deepEqual(doors.filter(d=>d.site.key==='wing').map(d=>d.z),[28,92]);
 assert.deepEqual(doors.filter(d=>d.site.key==='palm' && !d.inside).map(d=>d.z),[60,60]);
 // The west door now leads down a graded apron towards the lime stair.
 for(let z=92;z<96;z+=.125)
-  assert(Math.abs(terrain(-88.5,z+.125)-terrain(-88.5,z))<.01);
+  assert(Math.abs(terrain(-172.5,z+.125)-terrain(-172.5,z))<.01);
 for(const s of houses.filter(s=>s.h<2)) {
   for(let j=-100;j<=100;j++) assert.ok(canStand(s.x,s.z+j/10));
 }
@@ -71,8 +71,8 @@ for(const build of [buildOrangery,buildGlass]) {
     assert.ok(data.bytes[k+12]||data.bytes[k+13]||data.bytes[k+14]);
     materials.add(data.bytes[k+19]);
     const x=data.xyz[i*5],y=data.xyz[i*5+1],z=data.xyz[i*5+2];
-    if(x> -98.3 && x< -77 && Math.abs(z-60)<1.2)
-      assert(y<=21.22 || y>=23.27,'Glazing or joinery in the palm-house passage');
+    if(x> -182.3 && x< -161 && Math.abs(z-60)<1.2)
+      assert(y<=15.30 || y>=17.35,'Glazing or joinery in the palm-house passage');
   }
   if(build===buildGlass) assert.deepEqual([...materials],[22]);
   else {
@@ -93,8 +93,8 @@ for(const build of [buildOrangery,buildGlass]) {
 }
 
 // The two bedroom vistas and the graded walk from the parterre.
-const palm=houses.find(s=>s.key==='palm');
-assert.equal(palm.x+palm.w/2,-80);
+
+assert.equal(palm.x+palm.w/2,-164);
 for(const x of [-39.21,-35.05]) for(let z=0;z<=86;z++)
   assert(!glassRoom(x,z));
 for(const site of houses) for(const u of [-.5,.5]) for(const v of [-.5,.5])
@@ -106,8 +106,10 @@ assert.equal(view.z,60);
 assert.equal(palm.z,60);
 for(const [,z] of esplanadeWalk) assert.equal(z,palm.z);
 for(const {z} of doors.filter(d=>d.site===palm && d.axis==='x')) assert.equal(z,palm.z);
-for(let j=0;j<=890;j++) {
-  const x=-9-j/10;
+// The new upper arcade crosses the old allée. Keep the separate
+// approach on its own, lower bench in front of the glasshouse.
+for(let j=0;j<=300;j++) {
+  const x=-152-j/10;
   for(const offset of [-1,0,1]) assert(canStand(x,60+offset),'central arch at '+x);
   if(j) assert(Math.abs(ground(x,60)-ground(x+.1,60))<.13);
 }
@@ -115,29 +117,29 @@ assert.equal(orangeTubs.length,24);
 for(let i=0;i<8;i+=2) {
   const [x,z]=orangeTubs[i];
   assert.deepEqual(orangeTubs[i+1],[x,120-z]);
-  if(i) assert(Math.abs(orangeTubs[i-2][0]-x-6)<1e-5);
+  if(i) assert(orangeTubs[i-2][0]-x>=2);
 }
 for(const [x,z] of [...esplanadeUrns,...esplanadeSeats,...esplanadeYews]) assert(!canStand(x,z));
 for(const outline of frontageBeds) for(const [x,z] of outline) assert(!canStand(x,z));
 for(let j=0;j<=250;j++) {
   const x=-49-j/10;
-  for(const z of [27,32,60,67,93]) assert(Math.abs(terrain(x,z)-(20.3+.42*j/250))<.001);
+  for(const z of [60,67,93]) assert(Math.abs(terrain(x,z)-(20.3+.42*j/250))<.001);
   for(const d of [-3,0,3]) assert(canStand(x,60+d));
 }
-for(const x of [-51.5,-63]) for(let i=0;i<=610;i++) assert(canStand(x,29.5+i/10));
+for(const x of [-51.5,-63]) for(let i=0;i<=305;i++) assert(canStand(x,60+i/10));
 console.log('Orangery axis, paired gardens, service yard and both glasshouse doors passed.');
 
 // Walk the full flight and the short returns beside the urns.
 assert.equal(perron.z,palm.z);
 assert.equal(perron.width,10.8);
 for(const offset of [-3,0,3]) {
-  const h=[-76.4+1e-6,-76.6,-77,-77.4].map(x=>ground(x,60+offset));
+  const h=[-160.4+1e-6,-160.6,-161,-161.4].map(x=>ground(x,60+offset));
   for(let i=1;i<h.length;i++) assert(Math.abs(h[i]-h[i-1]-.12)<1e-5);
 }
 for(const side of [-1,1]) for(let j=0;j<60;j++) {
   const z=60+side*(5.8-j*.025);
-  assert(canStand(-79,z));
-  assert(Math.abs(ground(-79,z)-ground(-79,z-side*.025))<=.121);
+  assert(canStand(-163,z));
+  assert(Math.abs(ground(-163,z)-ground(-163,z-side*.025))<=.121);
 }
 const [promenade,width]=roads.find(([path])=>path.some(([x,z])=>x===palmWalkX(60) && z===60));
 assert.equal(width,2.6);

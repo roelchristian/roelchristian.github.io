@@ -1,3 +1,4 @@
+import {palmPlantingClear} from './glassPlan.js';
 import {wingPlantingClear} from './e2Plan.js';
 // Park groups in metres south and west. The two long arcs on the further
 // bank leave the inlet and reed meadows open. The companion groups at
@@ -95,7 +96,7 @@ export function reserve(eastern=false) {
   function clear(x,z){
     if(x> -253 && x< -199 && z> -22 && z<91)return false; // protect the forcing yard
     if(z< -225 && z> -375 && x> -30 && x<195 && inside(ponyTurf,x,z))return false;
-    if(clearVista(x,z) || !wingPlantingClear(x,z))return false;
+    if(clearVista(x,z) || !wingPlantingClear(x,z) || !palmPlantingClear(x,z))return false;
     const near=buckets.get(id(cell(x),cell(z)));
     if(near)for(const seg of near){
       const a=x-seg.x,b=z-seg.z,t=Math.max(0,Math.min(1,(a*seg.dx+b*seg.dz)*seg.inv));

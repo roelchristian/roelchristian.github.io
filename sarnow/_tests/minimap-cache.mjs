@@ -92,15 +92,15 @@ console.log('Regional land-use tiles, bounded eviction, survey outline and wood 
 // A single perron on the palm-house axis, shared by the outdoor sheet
 // and indoor inset. On both changeover days all 24 tubs change sides.
 import {gardenFrontage,indoorMap} from '../src/indoorMap.js';
-import {perron,landingDepth,fittings} from '../src/glassPlan.js';
+import {perron,landingDepth,fittings,palm} from '../src/glassPlan.js';
 import {orangeTubs,esplanadeSeats} from '../src/garden-detail.js';
 for(const [day,out] of [[134,false],[135,true],[278,true],[279,false]]) {
-  const visitor={x:-88,z:60,travelWeather:()=>({day})};
+  const visitor={x:palm.x,z:palm.z,travelWeather:()=>({day})};
   const slabs=[],circles=[];
   const ctx={save(){},restore(){},scale(){},translate(){},beginPath(){},fill(){},stroke(){},
     fillRect(...p){slabs.push(p);},arc(x,z){circles.push([-x,z]);}};
   gardenFrontage(ctx,{},visitor,.7);
-  assert.deepEqual(slabs,[[-65.4,-80,10.8,landingDepth],[-63.2,perron.x+landingDepth,6.4,.8]]);
+  assert.deepEqual(slabs,[[-65.4,perron.x,10.8,landingDepth],[-63.2,perron.x+landingDepth,6.4,.8]]);
   slabs.length=0;
   indoorMap(ctx,visitor,{},8,true);
   const drawn=(x,z)=>circles.some(([a,b])=>a===z && b===x);

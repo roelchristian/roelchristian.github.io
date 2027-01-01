@@ -12,7 +12,7 @@ import {gardenSurface} from './gardenYear.js';
 const {cos,sin}=Math;
 export {breakfast};
 export const carpet=[-32,155,6.5,2.5];
-export const breakfastLane=[[131,46],[134,46],[138,46]];
+export const breakfastLane=[[149,26],[152,26],[156,26]];
 
 // Follow the actual triangulated sward even where it diverges from
 // survey height at the lip of the terrace. Use one mesh per season.
@@ -160,7 +160,7 @@ function breakfastGarden(g,rng){
   for(const [u,v,h] of [[132,37,2.1],[131,35,1.55],[128,33,2.1],[125,31,1.5],
      [112,30,1.8],[109,31,1.32],[104,36,2],[102,40,1.82],[104,53,1.8],
      [107,58,1.5],[111,61,1.26],[134,51,1.88],[132,54,2.23],[130,57,1.45]])
-    floweringStool(u,v,g(u,v),h,u<118?0xf5edd9:0xb099d3,rng);
+    floweringStool(u+18,v-20,g(u+18,v-20),h,u<118?0xf5edd9:0xb099d3,rng);
 }
 
 function carpetBed(g,rng){

@@ -44,6 +44,7 @@ import {drawCommands} from './renderStats.js';
 import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount,compactGeometry,buildHierarchy} from './detail.js';
 import {holdLight,refreshMirror,vegetationBudget,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
+import {courtViewer} from './courtPlan.js';
 import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
 import {wickets as wicketSites} from './grounds.js';
 import {lift as groundLift,gradePixels,gridWidth,gridHeight} from './gradeField.js';
@@ -67,7 +68,7 @@ import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
 import {buildSeeGlass} from './seehaus.js';
 import {buildGlass} from './orangery-detail.js';
-import {glassRoom} from './glassPlan.js';
+import {glassRoom,palm} from './glassPlan.js';
 import {rosePlantings} from './rose-detail.js';
 import {peonyRenderer} from './peonies.js';
 import {forestRender,woodlandDetail} from './forestRender.js';
@@ -943,7 +944,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const maxHeight=innerHeight*pixelRatio(innerWidth,innerHeight,devicePixelRatio,1,false,lightweight,classic,level);
     const detailScale=1/Math.max(720,maxHeight*fy*.48);
     const boats=camera.boats??homes;
-    const showRooms=camera.inPalace || (!enclosed && !parish && !camera.inSee &&
+    const showRooms=camera.inPalace || (!courtViewer(camera) && !enclosed && !parish && !camera.inSee &&
       Math.abs(x)<102 && z<36 && z> -81 && y<49 &&
       inView({l:-89,r:89,n:-62,f:3,b:palaceFloor-.2,t:palaceFloor+14}));
 
@@ -1094,6 +1095,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1i(land.u.detailed,!!camera.detailed && !reflect);
       gl.uniform1i(land.u.openPalace,showRooms && !reflect);
       gl.uniform1i(land.u.inRoof,inRoof);
+      gl.uniform1i(land.u.insidePalace,!!camera.inPalace && !reflect);
       if(camera.inSee) gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       else if(parish===latin || parish===greek) gl.uniform4f(land.u.interior,parish.x,terrain(parish.x,parish.z),parish.z,parish===greek?2:1);
       else gl.uniform4f(land.u.interior,0,0,0,0);
@@ -1291,7 +1293,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.
-      const glasshouses=visible({x:-88,y:27,z:60},37) || visible({x:-225,y:13,z:59},30);
+      const glasshouses=visible({x:palm.x,y:21,z:palm.z},37) || visible({x:-225,y:13,z:59},30);
       const lakeHouse=visible({x:house.x,y:house.floor+1.7,z:house.z},28);
       if(glasshouses || lakeHouse || overlap || Math.abs(z-ZStation)<50) {
         gl.useProgram(land.p);

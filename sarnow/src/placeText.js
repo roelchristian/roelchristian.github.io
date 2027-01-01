@@ -4,6 +4,18 @@ import {worksNames} from './economyWorksPlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
   ...gardenNames,
+  'Grand esplanade':['Wielka esplanada','Große Esplanade'],
+  'North inner court':['Dziedziniec północny','Nördlicher Innenhof'],
+  'South inner court':['Dziedziniec południowy','Südlicher Innenhof'],
+  'North roof stair':['Północne schody na dach','Nördliche Dachtreppe'],
+  'South roof stair':['Południowe schody na dach','Südliche Dachtreppe'],
+  'Roof walk':['Promenada dachowa','Dachpromenade'],
+  'North garden arcade':['Podcienia północne','Nördlicher Laubengang'],
+  'South garden arcade':['Podcienia południowe','Südlicher Laubengang'],
+  'North balcony':['Balkon północny','Nordbalkon'],
+  'South balcony':['Balkon południowy','Südbalkon'],
+  'North arcade terrace':['Taras północnych podcieni','Terrasse des nördlichen Laubengangs'],
+  'South arcade terrace':['Taras południowych podcieni','Terrasse des südlichen Laubengangs'],
   'Music anteroom':['Przedpokój sali muzycznej','Vorraum zum Musikzimmer'],
   'Lake recital room':['Sala koncertowa nad jeziorem','Konzertsaal am See'],
   'Summer anteroom':['Przedpokój letni','Sommervorzimmer'],

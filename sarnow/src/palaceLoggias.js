@@ -5,13 +5,13 @@ import {register} from './exteriorDetail.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
-import {loggiaBounds,loggiaStair,loggiaPiers,loggiaPairs,ionicBays,outerBays,returnBays,loggiaTables,loggiaTubs,loggiaBenches} from './loggiaPlan.js';
+import {loggiaBounds,loggiaStair,loggiaPiers,loggiaPairs,ionicBays,outerBays,returnBays,balconyColumns,arcadePoint,arcadeBays,summerOctagon} from './loggiaPlan.js';
 
 const {ivory,stone,plinth,ground}=C,deck=Y+storey,brass=0xb18843;
 
-const {inner,outer,back,front,recess,opening}=loggiaBounds;
-const {axis,top}=loggiaStair;
-const span=outer-inner,midway=ionicBays[2],left=axis-opening/2,right=axis+opening/2;
+const {inner,outer,back,front,opening}=loggiaBounds;
+const {axis}=loggiaStair;
+const span=outer-inner,midway=(back+front)/2,left=axis-opening/2,right=axis+opening/2;
 const bronze=0x645342,porphyry=0x874f41,verde=0x47645e;
 function pier(x,z,interior=false){
   box(x,Y,z,1.02,3.06,1.02,stone);
@@ -65,21 +65,23 @@ function column(x,z,along){
 }
 // Build through arches, including both spandrels and the soffit. The
 // larger centre arch spans the landing at the head of the garden stair.
-function arch(x,z,w,along){
+function arch(x,z,w,along,curve){
   const r=w/2-.42,h=Math.min(1.46,r*.84);
-  const pt=(u,v,t)=>[x+(along?t:u),Y+v,z+(along?u:t)];
+  const pt=curve??((u,v,t)=>[x+(along?t:u),Y+v,z+(along?u:t)]);
   const path=(a,t,d=0)=>pt((r+d)*Math.cos(a),3.06+(h+d)*Math.sin(a),t);
-  const segments=w>6?12:8;
+  const segments=w>6?12:w>4?8:6;
   for(let i=0;i<segments;i++){
     const a=i*Math.PI/segments,b=(i+1)*Math.PI/segments;
     quad(path(a,-.34),path(a,.34),path(b,.34),path(b,-.34),stone);
     for(const t of [-.34,.34]){
       quad(path(a,t),path(b,t),pt(r*Math.cos(b),4.94,t),pt(r*Math.cos(a),4.94,t),ground);
-      const edge=t*1.025;
-      quad(path(a,edge),path(b,edge),path(b,edge,.18),path(a,edge,.18),i%2?ivory:stone);
     }
   }
-  for(const s of [-1,1])box(...pt(s*(r+.21),3.06,0),along?.68:.42,1.88,along?.42:.68,ground);
+  for(const s of [-1,1]){
+    // Adjacent spandrels meet over the capital. Only their faces show.
+    const a=s*r,b=s*(r+.42);
+    for(const t of [-.34,.34])quad(pt(a,3.06,t),pt(b,3.06,t),pt(b,4.94,t),pt(a,4.94,t),ground);
+  }
   // Projecting wedge and a second, narrower order outside the arch ring.
   for(const t of [-.405,.405]){
     quad(pt(-.13,3+h,t),pt(.13,3+h,t),pt(.22,3.40+h,t),pt(-.22,3.40+h,t),ivory);
@@ -90,6 +92,8 @@ function arch(x,z,w,along){
     surface(16);
     for(const t of [-.37,.37])for(let i=0;i<segments;i++){
       const a=i*Math.PI/segments,b=(i+1)*Math.PI/segments;
+      const edge=t*.946;
+      quad(path(a,edge),path(b,edge),path(b,edge,.18),path(a,edge,.18),i%2?ivory:stone);
       quad(path(a,t,.18),path(b,t,.18),path(b,t,.215),path(a,t,.215),plinth);
       quad(path(a,t,.215),path(b,t,.215),path(b,t,.28),path(a,t,.28),ivory);
     }
@@ -99,8 +103,11 @@ function arch(x,z,w,along){
 function urn(x,z){
   box(x,deck,z,.55,1.27,.55,stone);
   box(x,deck+1.22,z,.65,.1,.65,ivory);
-  for(const [y,r,h,t] of [[1.32,.2,.22,.11],[1.54,.11,.22,.32],[1.76,.32,.19,.21],[1.95,.23,.18,.025]])
-    ring(x,deck+y,z,r,h,t,ivory,6,1,false);
+  register([x,deck+1.7,z],.58,()=>{
+    surface(16);
+    for(const [y,r,h,t] of [[1.32,.2,.22,.11],[1.54,.11,.22,.32],[1.76,.32,.19,.21],[1.95,.23,.18,.025]])
+      ring(x,deck+y,z,r,h,t,ivory,6,1,false);
+  });
 }
 
 function rail(x,z,u,v,y){
@@ -109,16 +116,11 @@ function rail(x,z,u,v,y){
     box((x+u)/2,y+h,(z+v)/2,dx?len:w,d,dz?len:w,c);
   for(let i=0;i<n;i++){
     const t=(i+.5)/n,a=x+t*dx,b=z+t*dz;
-    // A closed triangular turning uses twelve faces, with one arris
-    // turned towards the walk and its broad side towards the garden.
-    const corners=[[0,1],[-.96,-.65],[.96,-.65]];
-    const at=(j,w,h)=>{
-      const [u,v]=corners[j%3];
-      return [a+w*(dx?u:v),y+h,b+w*(dx?v:u)];
-    };
-    for(let j=0;j<3;j++){
-      quad(at(j,.15,.19),at(j+1,.15,.19),at(j+1,.066,.46),at(j,.066,.46),stone);
-      quad(at(j,.066,.46),at(j+1,.066,.46),at(j+1,.15,.98),at(j,.15,.98),ivory);
+    // The slim turnings are read in silhouette from both directions.
+    for(const side of [-1,1]){
+      const at=(w,h)=>[a+w,y+h,b+w*side];
+      quad(at(-.115,.19),at(.115,.19),at(.051,.46),at(-.051,.46),stone);
+      quad(at(-.051,.46),at(.051,.46),at(.115,.98),at(-.115,.98),ivory);
     }
   }
 }
@@ -150,95 +152,13 @@ function stair(sign){
   }
 }
 
-function table(x,y,z,c){
-  surface(0);
-  ring(x,y,z,.38,.13,.15,C.iron,6);
-  ring(x,y+.13,z,.09,.6,.065,C.iron,6,1,false);
-  surface(16);
-  ring(x,y+.73,z,.89,.076,.89,stone,10);
-  for(const s of [-1,1]){
-    const a=x+s*1.35;
-    surface(0);
-    box(a,y+.425,z,.57,.105,.62,c);
-    box(a+s*.27,y+.48,z,.058,.535,.585,c);
-    for(const t of [-1,1]){
-      surface(17);
-      box(a+s*.24,y,z+t*.24,.07,1.04,.07,C.oak);
-      box(a-s*.24,y,z+t*.24,.07,.46,.07,C.oak);
-    }
-  }
-  register([x,y+.7,z],2.2,()=>{
-    surface(16);
-    ring(x,y+.806,z,.14,.27,.185,ivory,9);
-    ring(x,y+1.076,z,.19,.09,.039,brass,8);
-    box(x,y+.807,z+.37,.36,.022,.25,0x6a4835);
-    box(x,y+.83,z+.37,.327,.014,.22,0xd7bd93);
-    box(x,y+.843,z+.37,.36,.016,.25,0x45645c);
-    for(const s of [-1,1]){
-      const a=x+s*.61;
-      ring(a,y+.806,z,.15,.024,.158,ivory,10);
-      ring(a,y+.83,z,.062,.09,.084,ivory,9);
-      ring(a,y+.92,z,.069,.006,.069,0x6f4737,9);
-      box(x+s*1.665,y+.96,z,.04,.047,.581,brass);
-    }
-  });
-}
-// Sheltered oak seats and a lighter painted terrace pattern. Long
-// axes parallel the arcade, clear of door and stair approaches.
-function bench(x,y,z,sign,upper){
-  const w=.68,d=1.94,wood=upper?0x58736c:C.oak,metal=upper?0x394941:0x74513c;
-  const rear=x-sign*.28;
-  surface(0);
-  for(const a of [-1,1]){
-    const v=z+a*(d/2-.16);
-    for(const b of [-1,1])box(x+b*.26,y,v,.067,.43,.07,metal);
-    box(rear,y+.42,v,.064,.58,.074,metal);
-
-  }
-  box(x,y+.43,z,.61,.058,d,wood);
-  box(rear,y+.64,z,.065,.348,d,wood);
-  if(!upper){
-    box(x+sign*.045,y+.49,z,.44,.072,d-.24,sign<0?0x526b65:0x936054);
-    box(x-sign*.192,y+.56,z,.09,.36,d-.24,sign<0?0x526b65:0x936054);
-  }
-  register([x,y+.5,z],1.25,()=>{
-    surface(0);
-    for(const a of [-1,1])box(x,y+.66,z+a*(d/2-.085),w,.058,.089,wood);
-    surface(18);
-    for(let i=0;i<4;i++)box(x+(i-1.5)*.125,y+.489,z,.009,.008,d,metal);
-    for(let i=0;i<2;i++)box(rear+sign*.04,y+.744+i*.128,z,.012,.014,d,metal);
-    for(const a of [-1,1])ring(x+sign*.22,y+.72,z+a*(d/2-.085),.035,.044,.035,brass,6);
-    if(!upper){
-      surface(0);
-      box(x+sign*.05,y+.568,z-.53,.33,.056,.37,0xe2c8a7);
-      for(let i=0;i<3;i++)box(x+sign*.05,y+.625,z-.64+i*.083,.34,.008,.02,0x8c5145);
-    }
-  });
-}
-function tub(x,y,z){
-  surface(0);
-  ring(x,y,z,.34,.74,.47,0xad6641,8,1,false);
-  ring(x,y+.66,z,.5,.115,.5,plinth,8);
-  ring(x,y+.73,z,.055,1.1,.043,C.oak,5,1,false);
-  ring(x,y+1.32,z,.26,.53,.68,0x597140,8,1,false);
-  ring(x,y+1.85,z,.68,.58,.19,0x67874a,8);
-  register([x,y+1.8,z],1,()=>{
-    surface(16);
-    for(let i=0;i<10;i++){
-      const a=i*2.39,r=.62-.11*Math.sin(i);
-      ring(x+r*Math.cos(a),y+1.78+.21*Math.sin(i),z+r*Math.sin(a),.071,.1,.052,0xdc9338,5);
-    }
-  });
-}
-// The same border returns along the stair recess on the upper terrace.
-// Keep the field flat. A single inlaid compass lies on the stair axis.
 function pavement(sign,y){
   surface(16);
   const p=(x,z)=>[sign*x,y+.014,z];
   const line=(a,b,c,d,col)=>quad(p(a,b),p(c,b),p(c,d),p(a,d),col);
   const dye=sign<0?verde:porphyry;
   for(const [inset,width,col] of [[0,.105,dye],[.18,.038,plinth]]) {
-    const l=inner+1.38+inset,r=outer-1.38-inset,n=3.48+inset,f=15.62-inset;
+    const l=inner+1.38+inset,r=outer-1.38-inset,n=back+1.48+inset,f=front-1.48-inset;
     for(const x of [l,r-width])line(x,n,x+width,f,col);
     for(const z of [n,f-width])line(l+width,z,r-width,z+width,col);
   }
@@ -253,7 +173,7 @@ function pavement(sign,y){
   register([axis*sign,y,midway],14,()=>{
     surface(16);
     for(let j=0;j<2;j++)for(let i=0;i<12;i++){
-      const x=j?outer-1.82:inner+1.82,z=4.07+i;
+      const x=j?outer-1.82:inner+1.82,z=back+2+i*1.42;
       quad(p(x-.132,z),p(x,z-.132),p(x+.132,z),p(x,z+.132),dye);
     }
   });
@@ -263,11 +183,11 @@ function ceiling(sign){
   const blue=0x657e87;
   // The beam runs on the axes of the two intermediate masonry piers.
   for(const u of [left-.52,right+.52])
-    box(sign*u,Y+4.56,midway,.54,.36,recess-back,stone);
-  box(sign*axis,Y+4.57,midway,span,.35,.49,ivory);
+    box(sign*u,Y+4.56,midway,.54,.36,front-back,stone);
+  for(const z of [44.3,53.7])box(sign*axis,Y+4.57,z,span,.35,.49,ivory);
   for(let i=0;i<5;i++)for(let j=0;j<4;j++){
-    const u=[46.44,49.62,axis,62.38,65.56][i],r=i===2?3.94:1.54;
-    const x=sign*u,z=(ionicBays[j]+ionicBays[j+1])/2;
+    const u=inner+(i+.5)*span/5,r=span/10;
+    const x=sign*u,z=back+(j+.5)*5;
     const panel=(w,d,h,c)=>quad([x-w,Y+h,z-d],[x+w,Y+h,z-d],[x+w,Y+h,z+d],[x-w,Y+h,z+d],c);
     panel(r-.06,1.395,4.909,stone);
     panel(r-.155,1.29,4.896,ivory);
@@ -302,64 +222,145 @@ function coping(x,z,w,d) {
   surface(16);
 }
 
+// Narrow columned balconies keep the original French doors and leave the
+// lake promenade open beneath them.
+function balcony(sign) {
+  surface(16);
+  const x=55*sign;
+  for(const u of balconyColumns) {
+    const a=u*sign,z=6.17;
+    box(a,Y,z,.59,.33,.59,stone);
+    ring(a,Y+.33,z,.274,.2,.21,ivory,8,1,false);
+    ring(a,Y+.53,z,.21,4.05,.169,ivory,8,1,false);
+    ring(a,Y+4.58,z,.17,.27,.33,stone,8,1,false);
+    box(a,Y+4.85,z,.66,.15,.66,ivory);
+  }
+  box(x,deck-.38,4.25,13,.38,4.5,stone);
+  box(x,deck-.29,4.25,13.12,.085,4.69,ivory);
+  rail(sign*48.7,6.25,sign*61.3,6.25,deck);
+  for(const u of [48.7,61.3])rail(sign*u,2.14,sign*u,6.25,deck);
+}
+
+// Seven arches follow a quadratic centreline, flattened towards the
+// octagon. Build the two decks and substructure from the survey edges.
+function arcade(sign){
+  const P=(u,h,r)=>{
+    const [x,z]=arcadePoint(u,r);
+    return [sign*x,Y+h,z];
+  };
+  const count=arcadeBays*3;
+  for(let j=0;j<count;j++) {
+    const a=j/count,b=(j+1)/count;
+    surface(14);
+    for(const h of [0,4.94,storey])quad(P(a,h,-1),P(a,h,1),P(b,h,1),P(b,h,-1),h===4.94?ivory:stone);
+    for(const side of [-1,1]){
+      surface(13);
+      quad(P(a,-3.8,side),P(b,-3.8,side),P(b,0,side),P(a,0,side),plinth);
+      surface(16);
+      quad(P(a,4.94,side),P(b,4.94,side),P(b,storey,side),P(a,storey,side),ivory);
+      // Continuous coping with a solid foot and open balusters.
+      for(const y of [0,storey]) {
+        for(const [h,t,c] of [[0,.18,stone],[.88,.15,ivory]]){
+          const l=side,r=.93*side;
+          for(const s of [l,r])quad(P(a,y+h,s),P(b,y+h,s),P(b,y+h+t,s),P(a,y+h+t,s),c);
+          quad(P(a,y+h+t,l),P(a,y+h+t,r),P(b,y+h+t,r),P(b,y+h+t,l),c);
+        }
+        for(let k=0;k<3;k++){
+          const u=a+(b-a)*(k+.5)/3,s=.966*side;
+          quad(P(u-.0035,y+.18,s),P(u+.0035,y+.18,s),P(u+.002,y+.88,s),P(u-.002,y+.88,s),stone);
+        }
+      }
+    }
+  }
+  for(const side of [-1,1])for(let j=0;j<arcadeBays;j++) {
+    const a=j/arcadeBays,b=(j+1)/arcadeBays;
+    const [x,z]=arcadePoint(a,side),[u,v]=arcadePoint(b,side),len=Math.hypot(u-x,v-z);
+    const pt=(d,h,t)=>{
+      const f=a+(b-a)*(.5+d/len),[s,r]=arcadePoint(f,side);
+      return [sign*(s-t*(v-z)/len),Y+h,r+t*(u-x)/len];
+    };
+    arch(0,0,len,false,pt);
+    box(u*sign,Y,v,.78,4.94,.78,stone);
+    box(u*sign,Y+2.84,v,.96,.22,.96,ivory);
+    box(u*sign,deck,v,.56,1.13,.56,stone);
+    box(u*sign,deck+1.13,v,.67,.095,.67,ivory);
+  }
+}
+// Octagonal salons remain closed. The glazed leaves and the high roof
+// belong to the exterior shell. Each flat is eight metres off the centre.
+function summerHouse(sign) {
+  for(let i=0;i<8;i++){
+    const [x,z]=summerOctagon[i],[u,v]=summerOctagon[(i+1)%8];
+    const P=(f,h,r=0)=>{
+      const k=1+r/8;
+      return [sign*(140+k*(x+(u-x)*f-140)),Y+h,64+k*(z+(v-z)*f-64)];
+    };
+    const panel=(l,t,b,h,r,c)=>quad(P(l,t,r),P(b,t,r),P(b,h,r),P(l,h,r),c);
+    surface(13);panel(0,-4,1,.05,0,plinth);
+    surface(12);panel(0,.05,1,8.3,0,C.plaster);
+    surface(16);
+    for(const [l,h,c] of [[.03,.41,stone],[7.7,8.02,stone],[8.02,8.39,ivory]]) {
+      panel(0,l,1,h,.18,c);
+      for(const y of [l,h])quad(P(0,y),P(1,y),P(1,y,.18),P(0,y,.18),c);
+    }
+    for(const l of [0,.91])panel(l,.43,l+.09,7.7,.055,ivory);
+    const atArcade=i===3;
+    for(const [base,top] of atArcade?[[.06,3.42],[storey,7.63]]:[[.64,6.72]]){
+      panel(.235,base,.765,top,.079,ivory);
+      surface(15,121);panel(.29,base+.06,.71,top-.26,.094,C.glass);
+      surface(16);
+      for(const l of [.39,.495,.6])panel(l,base+.07,l+.01,top-.25,.108,C.frame);
+      for(let h=base+.98;h<top-.28;h+=.98)panel(.29,h,.71,h+.058,.11,C.frame);
+      panel(.21,top,.79,top+.13,.145,stone);
+    }
+    surface(11);
+    quad(P(0,8.39,.18),P(1,8.39,.18),P(1,12.68,-4.37),P(0,12.68,-4.37),C.slate);
+    tri(P(0,12.68,-4.37),P(1,12.68,-4.37),[140*sign,Y+13.61,64],C.slate);
+    register(P(.5,3.4),5,()=>{
+      surface(16);
+      for(const l of [.017,.926])panel(l,.44,l+.055,7.54,.078,stone);
+      for(const t of [.48,7.44])panel(.005,t,.995,t+.108,.112,ivory);
+    });
+  }
+  surface(16);
+  ring(sign*140,Y+13.55,64,.22,1.23,.052,brass,8);
+  ring(sign*140,Y+14.54,64,.19,.29,.025,brass,8);
+}
+
 export function buildLoggias(){
   for(const sign of [-1,1]){
+    balcony(sign);
     const x=sign*axis;
-    // Existing flags stop at |x|=62 and z=10.09. Build solid returns
-    // either side of the stair without a second face over those flags.
-    const slab=(a,b,n,f,y,h,c)=>box(sign*(a+b)/2,y,(n+f)/2,b-a,h,f-n,c);
-    surface(13);
-    slab(62,outer,back,10.09,19.84,Y-19.84,plinth);
-    slab(inner,outer,10.09,recess,19.84,Y-19.84,plinth);
-    slab(left,right,recess,top,19.84,Y-19.84,plinth);
-    surface(14);
-    slab(inner,outer,back,recess,Y+.001,.007,stone);
-    slab(left,right,recess,top,Y+.001,.007,stone);
+    surface(13);box(x,19.4,midway,span,Y-19.4,front-back,plinth);
+    surface(14);box(x,Y,midway,span,.008,front-back,stone);
     surface(16);
-    for(const [a,z] of loggiaPiers)pier(a*sign,z,z===midway);
+    for(const [a,z] of loggiaPiers)pier(a*sign,z,z===44.3 || z===53.7);
     for(const [a,z,along] of loggiaPairs)for(const off of [-.37,.37])
       column((a+(along?0:off))*sign,z+(along?off:0),along);
-    const side=(u,list)=>{
-      for(let i=1;i<list.length;i++) arch(u*sign,(list[i]+list[i-1])/2,list[i]-list[i-1],true);
-    };
-    side(inner+.56,ionicBays);
-    side(outer-.56,outerBays);
-    arch(x,recess-.54,opening+1.04,false);
-    coping(x,(back+recess)/2,span,recess-back);
+    for(const [u,list] of [[inner+.56,ionicBays],[outer-.56,outerBays]]){
+      for(let i=1;i<list.length;i++)arch(u*sign,(list[i]+list[i-1])/2,list[i]-list[i-1],true);
+    }
+    arch(x,front-.56,opening+1.04,false);
+    coping(x,midway,span,front-back);
     for(const [a,b] of returnBays) {
-      const end=a<axis?left:right,centre=(a+b)/2;
-      const l=a<axis?inner:right,r=a<axis?left:outer;
-      surface(13);
-      slab(l,r,recess,front,19.84,Y-19.84,plinth);
-      surface(14);
-      slab(l,r,recess,front,Y+.001,.007,stone);
-      coping(sign*(l+r)/2,(recess+front)/2,r-l,front-recess);
-      for(const u of [a,b]) {
-        arch(sign*(u+centre)/2,front-.55,(b-a)/2,false);
-        side(u,[recess-.54,front-.55]);
+      const centre=(a+b)/2;
+      for(const u of [a,b]){
+        arch(sign*(u+centre)/2,front-.56,(b-a)/2,false);
         urn(u*sign,front-.30);
       }
-      for(const y of [Y,deck]) {
-        rail(a*sign,front-.30,b*sign,front-.30,y);
-        rail(end*sign,recess-.28,end*sign,front-.30,y);
-      }
+      rail(a*sign,front-.3,b*sign,front-.3,Y);
     }
-    for(const u of [inner+.3,outer-.3]){
-      rail(sign*u,back+.3,sign*u,front-.3,deck);
-      rail(sign*u,u<axis?9.8:6.6,sign*u,front-.3,Y);
-      urn(sign*u,midway);
+    rail(sign*(inner+.3),front-.3,sign*(outer-.3),front-.3,deck);
+    rail(sign*(inner+.3),back+.3,sign*(inner+.3),front-.3,deck);
+    for(const y of [Y,deck]){
+      for(const [l,r] of [[back+.3,42.6],[55.4,front-.3]])rail(sign*(outer-.3),l,sign*(outer-.3),r,y);
+      for(const [l,r] of [[inner+.3,90],[112,outer-.3]])rail(sign*l,back+.3,sign*r,back+.3,y);
+      pavement(sign,y);
     }
-    for(const y of [Y,deck])rail(62*sign,back+.3,(outer-.3)*sign,back+.3,y);
-    rail((inner+.3)*sign,back+.3,48*sign,back+.3,deck);
-    rail(left*sign,recess-.28,right*sign,recess-.28,deck);
     stair(sign);
     ceiling(sign);
-    for(const y of [Y,deck]){
-      pavement(sign,y);
-      for(const [u,z] of loggiaTables)table(u*sign,y+.008,z,sign>0?0x934e41:0x47625d);
-      for(const [u,z] of loggiaTubs)tub(u*sign,y+.008,z);
-      for(const [u,z] of loggiaBenches)bench(u*sign,y+.008,z,(u<loggiaStair.axis?1:-1)*sign,y===deck);
-    }
+    arcade(sign);
+    summerHouse(sign);
   }
   surface(0);
 }

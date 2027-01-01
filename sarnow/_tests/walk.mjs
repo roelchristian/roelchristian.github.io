@@ -37,7 +37,7 @@ assert.equal(ground(0,7),palaceFloor);
 assert.equal(ground(0,335),.94);
 assert.ok(!canStand(0,-10));       // centre range
 assert.ok(!canStand(54,-40));      // extended wing
-assert.ok(!canStand(12,9.8));      // balustrade
+assert.ok(!canStand(12,18));      // balustrade
 assert.ok(!canStand(0,60));        // fountain
 assert.ok(!canStand(0,355));      // beyond pier
 assert.ok(!canStand(-5,336));      // off pier
@@ -167,23 +167,24 @@ console.log('Village lots, churchyards, street, bridges, inn passage, mill path 
 
 // Plates XLV–XLVII. The old return is open. Keep the new east end
 // polygonal so that the walk can pass close to the sanctuary.
-assert.ok(canStand(25,-31));
+assert.ok(!canStand(25,-31));
+assert.ok(canStand(29,-31));
 for(const [x,z] of [[84,147],[84,141],[84,132.25],[78.2,137],[122,136],[79,151],[117,126]])
   assert.ok(!canStand(x,z),'Missing chapel grounds obstacle at '+x+', '+z);
 for(const [x,z] of [[80,133],[84,148.6],[78.2,134.5],[122,126],[122,146],[84,112]])
   assert.ok(canStand(x,z),'Blocked chapel approach at '+x+', '+z);
-for(let x=49;x<=99;x+=.125) assert.ok(canStand(x,57),'Blocked rose walk at '+x);
+for(let x=49;x<=99;x+=.125) assert.ok(canStand(x,93),'Blocked rose walk at '+x);
 assert.equal(views[9].label,'Chapel');
 console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 
 // XXIX and XXX. Spot heights are in metres above sea level.
 // The outer turn follows the new pavilion. The stair rises inside the court.
-// The widened rose enclosure now places (88, 55) on its level beds.
+// The widened rose enclosure now places (88, 91) on its level beds.
 import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
-for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-pavilionEnd-3,6,368.72],[-86,4.8,370.04],[-111,-112,366],
+for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-pavilionEnd-3,5,368.72],[-86,4.8,370.96],[-111,-112,366],
     [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[153,-75,371.08],[87,-165,369.5],
-    [58,-224,369.2],[88,-276,371.2],[88,55,368.72],[150,-172,370.2],
+    [58,-224,369.2],[88,-276,371.2],[88,91,368.72],[150,-172,370.2],
     [208,-44,372.3],[178,-312,373]]) {
   assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
 }
@@ -201,9 +202,9 @@ for(let z=-138;z< -63;z+=.25) {
 assert(canStand(-1.65,32)); // west front view
 // On both sides the open walk should meet the grass without a step.
 for(const sign of [-1,1]) {
-  assert(!canStand(sign*(loggiaBounds.outer-.4),8));
-  assert.equal(ground(sign*loggiaBounds.outer,5),palaceFloor);
-  for(let z=-11-galleryWest+.41;z<=4.8;z+=.1) {
+  assert(!canStand(sign*(loggiaBounds.outer-2),8));
+  assert.equal(ground(sign*loggiaBounds.outer,49),palaceFloor);
+  for(let z=-1.59;z<=4.8;z+=.1) {
     assert(canStand(sign*gardenAxis,z),'Blocked gallery landing at '+[sign*gardenAxis,z]);
     assert(Math.abs(ground(sign*gardenAxis,z)-ground(sign*gardenAxis,z-.1))<.015);
   }
@@ -213,9 +214,9 @@ for(const sign of [-1,1]) {
   }
 }
 // Six more risers, at the original going, take up the extra height.
-assert.equal(westFoot,16.05);
+assert.equal(westFoot,19.25);
 for(let i=0;i<=14;i++) {
-  const z=10.1+i*.425;
+  const z=14+i*.375;
   assert(canStand(0,z));
   assert(Math.abs(ground(0,z)-(22.96-i*.16))<1e-8);
 }

@@ -3,7 +3,7 @@
 import {box,ring,tri,quad,randomStream,tint,surface,TAU,unit,cross} from './mesh.js';
 import {buildRoseMargins} from './parkFlora.js';
 import {roses} from './grounds.js';
-import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseGate,roseEnd,roseCross,roseLeft,roseRight,roseCorners,cornerRadius,rosePoint,approachLength,readingFork,roseOrigin} from './roseWalk.js';
+import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseGate,roseEnd,roseCross,roseLeft,roseRight,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
 import {trees,terrain} from './estate.js';
 
 const iron=0x30453f;
@@ -389,7 +389,7 @@ function gardenPaving() {
       }
     }
   }
-  flags(rosePoint,-.81,approachLength,.99,68,3);
+  flags(rosePoint,0,approachLength,.99,7,3);
   flags(along,49,roseLeft,.99,38,3);
   flags(along,roseRight,100,.99,7,3);
   // Carry the two routes from the house into the chapel walk. Leave
@@ -423,7 +423,6 @@ function walks() {
   const half=roseWidth/2;
   surface(16);
   // Flush sill over the join between terrace flags and rolled gravel.
-  for(let i=-1;i<=1;i++) box(roseOrigin-2,terrain(roseOrigin-2,4.8)-.052,4.8+i*.738,.38,.06,.732,0xd8c9ae);
   for(const [origin,...arc] of roseCorners) {
     const top=([x,z])=>[x,ground+.03,z];
     for(let j=1;j<arc.length;j++) {
@@ -456,14 +455,7 @@ function walks() {
     margins((x,d)=>[x,roseCross+d],49,58.6,side);
     margins((x,d)=>[x,roseCross+d],61.4,roseLeft-.28,side);
     margins((x,d)=>[x,roseCross+d],roseRight+.28,100,side);
-    if(side===-1) {
-      margins(rosePoint,-1,approachLength-5.25,side);
-      margins(rosePoint,approachLength-2.75,approachLength-.28,side);
-    }
-    else {
-      margins(rosePoint,-1,readingFork-1.1,side);
-      margins(rosePoint,readingFork+1.1,approachLength-.28,side);
-    }
+    margins(rosePoint,0,approachLength-.28,side);
   }
   surface(0);
 }
@@ -618,11 +610,11 @@ export function rosePlantings(make) {
   }
   // Three trained bays on each half wall. The second bay carries the
   // overhanging ramblers instead. Keep the same number of instanced plants.
-  for(const side of [-1,1]) for(const [i,z] of [36.75,47.75,53.25,60.75,71.75,77.25].entries())
+  for(const side of [-1,1]) for(const [i,z] of [72.75,83.75,89.25,96.75,107.75,113.25].entries())
     add(side>0?roseLeft:roseRight,z,side>0?0:Math.PI,8+i%2,
       (rng,far)=>trainedRoses(0,0,1,i%2?ivory:alba,rng,far),2.36);
-  for(const [x,z,a,col] of [[roseAxis+8,roseEnd,-1,2],[roseRight,66.25,0,3],[roseRight,42.25,0,2],[roseRight,74,0,3],
-    [roseLeft,42.25,0,3],[roseLeft,50,2,2],[roseLeft,66.25,2,3],[roseAxis-4,roseGate,1,2],[roseAxis+4,roseGate,1,3],
+  for(const [x,z,a,col] of [[roseAxis+8,roseEnd,-1,2],[roseRight,102.25,0,3],[roseRight,78.25,0,2],[roseRight,110,0,3],
+    [roseLeft,78.25,0,3],[roseLeft,86,2,2],[roseLeft,102.25,2,3],[roseAxis-4,roseGate,1,2],[roseAxis+4,roseGate,1,3],
     [roseAxis-9,roseGate,-1,3],[roseAxis-9,roseEnd,-1,2],[roseAxis-4,roseEnd,1,2]])
     add(x,z,a*Math.PI/2,col+8,(rng,far)=>rambler(0,0,0,col===2?centifolia:ivory,rng,far),2.25);
 

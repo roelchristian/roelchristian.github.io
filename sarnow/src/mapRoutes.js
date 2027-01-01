@@ -1,5 +1,7 @@
-import {e2Plan,flight,pavilionEnd,galleryEnd} from './e2Plan.js';
-import {upperLoggia,loggiaBounds} from './loggiaPlan.js';
+import {courtGround,courtWell,courtStairPath,lakeWalk} from './courtPlan.js';
+import {esplanadeFloor,promenade,turn} from './esplanadePlan.js';
+import {e2Plan,flight,galleryEnd} from './e2Plan.js';
+import {loggiaHeight,upperLoggia,loggiaBounds,loggiaStair,arcadePoint,arcadeEnd} from './loggiaPlan.js';
 import {pondPath,keeperWalk} from './valleyPlan.js';
 import {forestTracks} from './medForest.js';
 import {districtRoutes} from './districtPlan.js';
@@ -20,8 +22,7 @@ import {boatClear} from './rowing.js';
 import {roads} from './grounds.js';
 import {parkVehicle} from './parkSurface.js';
 import {passingBays,lakeAxis} from './parkroads.js';
-import {northPaths} from './northWalk.js';
-import {esplanadeWalk} from './garden-detail.js';
+import {northPaths,northStair} from './northWalk.js';
 import {palm,glassRoom} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
 import {bridleway,hillFootpath,woodlandWalk,southernPromenade,spurWalks} from './hillPlan.js';
@@ -31,7 +32,7 @@ import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {doors,upperDoors} from './palaceDoors.js';
 import {palaceLevel,thresholds} from './palaceAccess.js';
-import {openingAt,galleryOpening} from './palaceThresholds.js';
+import {openingAt,galleryOpening,court,courtOval,gardenAxis} from './palaceThresholds.js';
 import {stairWells,runs,flights,storey} from './palaceStairs.js';
 import {inWell,galleryStep,clearLibraryFoot} from './libraryGallery.js';
 
@@ -40,7 +41,7 @@ const flats=[cellarPlan,groundPlan,firstPlan,atticPlan];
 const sheets=new Map();
 // Survey metres, with one metre of guard cells around the enlarged wings.
 // Build a floor only on the first route request, never when opening the map.
-const step=.125,halfWidth=pavilionEnd+1,east=50,west=-32,offset=11+east;
+const step=.125,halfWidth=arcadeEnd+1,east=50,west=-81,offset=11+east;
 const W=2*halfWidth/step,H=(east-west)/step;
 const pixel=(x,z)=>Math.round((x+halfWidth)/step)+W*Math.round((z+offset)/step);
 const world=i=>[(i%W)*step-halfWidth,Math.floor(i/W)*step-offset];
@@ -85,7 +86,11 @@ function floorSheet(level) {
     const z=i*step-offset,e=-11-z;
     for(let j=0;j<W;j++) {
       const x=j*step-halfWidth,s=Math.abs(x);
-      if(upper && e< -10.8 && s>=loggiaBounds.inner-1 && s<=loggiaBounds.outer+1) {
+      if(level===0 && z>=court.z && z< -22.5 && s<.95) {
+        mask[i*W+j]=0;
+        continue;
+      }
+      if(upper && z>=-.09 && s>=47.5) {
         const deck=upperLoggia(x,z);
         if(deck!==undefined) {
           mask[i*W+j]=deck?0:1;
@@ -109,7 +114,7 @@ function floorSheet(level) {
     }
   }
   // Keep at most the adjacent pair during a stair transfer (under
-  // 2.3 MiB for both masks, including the gallery and terrace extensions).
+  // 4.3 MiB for both masks, including the gallery and terrace extensions).
   if(sheets.size===2)sheets.delete(sheets.keys().next().value);
   sheets.set(level,mask);
   return mask;
@@ -214,6 +219,11 @@ function indoors(a,b,level,goal) {
     }
     return {points:[]};
   }
+  if(goal===0 && gardenDoors.includes(b)) {
+    const path=floorPath(mask,a,[b[0],b[1]-1.45]);
+    if(path.length) path.push([b[0],b[1]+.18]);
+    return {points:path,via:'exit'};
+  }
   if(goal===0 && (b===front || b===terrace)) {
     const path=floorPath(mask,a,[0,b===front?-22.5:-.5]);
     if(path.length) path.push(b);
@@ -242,6 +252,26 @@ function indoors(a,b,level,goal) {
   return {points:floorPath(mask,a,b)};
 }
 const front=point(thresholds[0]),terrace=point(thresholds[1]);
+const gardenDoors=thresholds.filter(t=>Math.abs(t.x)===gardenAxis).map(point);
+// The diagonal balustrades close off both small gallery gardens. Their
+// only public exits are the garden doors in the subsidiary galleries.
+function gardenDoor([x,z]) {
+  const a=Math.abs(x);
+  if(a<62 || a>galleryEnd || z< -6.99 || z>=a+6-turn) return;
+  return gardenDoors.find(([u])=>x*u>0);
+}
+function gardenPath(a,b) {
+  const below=([x,z])=>x<0 && z>northStair.top;
+  const approach=below(a)===below(b)?[]:northPaths[1][0].slice(1,4);
+  if(below(a)) approach.reverse();
+  const via=[a,...approach,b],points=[a];
+  for(let i=1;i<via.length;i++) {
+    const leg=local(via[i-1],via[i],canStand,.25);
+    if(!leg.length)return [];
+    points.push(...leg.slice(1));
+  }
+  return points;
+}
 
 
 // Small binary heap shared by the road network and local water/foot searches.
@@ -316,17 +346,35 @@ const onFoot=new Set([hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,
 const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
 function buildRoads() {
-  const nodes=[],cells=new Map();
+  const nodes=[],cells=new Map(),arcades=new Set();
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
   const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89],[0,101],...lakeAxis,[0,342]],1.6]];
+  function walk(line) {
+    garden.push([line,2]);
+    onFoot.add(line);
+  }
   garden.push([palmPassage,2],[galleryAisle,1.8]);
+  walk(promenade);
   for(const sign of [-1,1]) {
     const x=sign*6.4;
-    // One straight axis through the centre of the matching broderies.
-    const arm=sign<0?[[x,60],...esplanadeWalk.map(([u,v])=>[u,v]),palmLanding]:[[x,60],[48,60]];
-
-    garden.push([[[0,52],[x,56],[x,60],[x,64],[0,68]],2],[arm,2]);
+    garden.push([[[0,52],[x,56],[x,60],[x,64],[0,68]],2],[[[x,60],[sign*48,60]],2]);
+    // Approach each court along its vaulted gate, keeping the turn to
+    // the roof stair clear of the wall at the far end of the passage.
+    const gate=sign*courtWell.gate;
+    const [u,v]=courtStairPath[0];
+    walk([[gate,courtOval.z+courtOval.rz*Math.sqrt(1-(gate/courtOval.rx)**2)],
+      [gate,v],[gate,(courtWell.back+courtWell.front)/2]]);
+    walk([[gate,v],[sign*u,v]]);
+    const axis=sign*loggiaStair.axis,z=(loggiaBounds.back+loggiaBounds.front)/2;
+    const arcade=[[sign*loggiaBounds.inner,z],[axis,z]];
+    for(let i=0;i<12;i++) {
+      const [a,b]=arcadePoint(i/12);
+      arcade.push([sign*a,b]);
+    }
+    arcades.add(arcade);
+    walk(arcade);
+    walk([[axis,z],[axis,loggiaStair.foot]]);
   }
   // A rider can leave the bridleway for a garden destination. Through
   // traffic favours the carriage drive, even beside a broad promenade.
@@ -351,6 +399,10 @@ function buildRoads() {
         const near=cells.get(cell+i*65536+j);
         if(!near) continue;
         for(const other of near) if(other.points!==points) {
+          // The arcade runs into a closed pavilion. Nearby walks below
+          // the parapet have no connection except at the loggia steps.
+          if(arcades.has(points) && Math.abs(x)>loggiaStair.axis ||
+             arcades.has(other.points) && Math.abs(other.p[0])>loggiaStair.axis)continue;
           // The woodland path and ride share exact stones at forks.
           // Mere proximity on a hairpin can put them metres apart in height.
           const limit=ascent && ascents.has(other.points) ? .01 : Math.min(4.5,Math.max(2.35,(width+other.width)/2));
@@ -560,8 +612,27 @@ function staffPath(p){
   }
   return path;
 }
+// The first and third flights overlap in plan. Use the visitor's height
+// to choose the next landing, then follow the turns down to the court.
+function leaveRoof({x,z,courtRise}) {
+  const sign=x<0?-1:1;
+  let start=courtStairPath.length,best=Infinity;
+  if(z<lakeWalk.back) for(let i=1;i<courtStairPath.length;i++) {
+    const [a,b,h]=courtStairPath[i-1],[u,v,k]=courtStairPath[i];
+    const t=Math.max(0,Math.min(1,((sign*x-a)*(u-a)+(z-b)*(v-b))/((u-a)**2+(v-b)**2)));
+    const d=Math.hypot(a+(u-a)*t-sign*x,b+(v-b)*t-z,h+(k-h)*t-courtRise);
+    if(d<best) {best=d;start=i;}
+  }
+  const points=[[x,z]];
+  for(let i=start-1;i>=0;i--) {
+    const [u,v]=courtStairPath[i];
+    points.push([sign*u,v]);
+  }
+  return points;
+}
 function leg(camera,target) {
   const a=point(camera),b=point(target);
+  if(camera.courtRise) return {points:leaveRoof(camera),via:'stairs-down'};
   if(camera.inCastle) {
     const {x,z}=CASTLE,level=camera.castleLevel;
     const free=(u,v)=>castleStep({inCastle:true,castleLevel:level},u,v)===true;
@@ -569,7 +640,12 @@ function leg(camera,target) {
     if(points.length) points.push(level?[x-.79,z+1.04]:[x+5.45,z]);
     return {points,via:level?'stairs-down':'exit'};
   }
-  const door=(camera.inPalace?b:a)[1]>-10?terrace:front;
+  const startGate=!camera.inPalace && gardenDoor(a),endGate=!target.inPalace && gardenDoor(b);
+  if(startGate) {
+    if(startGate===endGate) return {points:gardenPath(a,b)};
+    return {points:gardenPath(a,startGate),via:'entrance'};
+  }
+  const door=camera.inPalace && endGate?endGate:(camera.inPalace?b:a)[1]>-10?terrace:front;
   if(camera.inPalace)
     return indoors(a,target.inPalace?b:door,palaceLevel(camera.palaceRise),target.inPalace?palaceLevel(target.palaceRise):0);
   if(camera.boat) {
@@ -580,6 +656,14 @@ function leg(camera,target) {
   }
   if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
   const ride=!!camera.mounted;
+  if(ride && !target.inPalace) {
+    // Leave the horse before entering a vaulted passage or climbing
+    // the raised promenade. Navigation resumes on foot at the halt.
+    const approach=courtGround(...b)?[0,courtOval.z+courtOval.rz]:
+      loggiaHeight(...b)!==undefined?[Math.sign(b[0])*loggiaStair.axis,loggiaStair.foot+4]:
+      esplanadeFloor(...b)!==undefined?[0,22]:null;
+    if(approach) return {via:'dismount',points:byRoad(a,approach,true)};
+  }
   if(ride && target.slug==='swiss-shelter') {
     // The viewpoint is inside the shelter. Leave the horse at the
     // nearest fork, where the same station starts the last walk.
@@ -594,8 +678,8 @@ function leg(camera,target) {
   if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))
     return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
   if(island(b)) return {via:'board',points:byRoad(a,[0,342],ride)};
-  if(target.inPalace) {
-    const path=byRoad(a,door===front?[0,-29.8]:[0,7.2],ride);
+  if(target.inPalace || endGate) {
+    const path=byRoad(a,door===front?[0,courtOval.z+courtOval.rz]:[0,7.2],ride);
     if(path.length)path.push(door);
     return {via:'entrance',points:path};
   }

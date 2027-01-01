@@ -1,4 +1,4 @@
-// Option V. Survey coordinates are metres east and south of the cross
+// Scheme II. Survey coordinates are metres east and south of the cross
 // passage. The two galleries and both sets of apartments share its datum.
 import {loggiaPlantingClear} from './loggiaPlan.js';
 import {storey} from './palaceStairs.js';
@@ -12,7 +12,10 @@ const bay=galleryLength/galleryBays;
 export const flight={foot:3.7,head:-5.9,inner:pavilionEnd-4,outer:pavilionEnd-1.9,n:32};
 const {foot,head,inner,outer}=flight;
 const bypass=inner-.25;
-export const suiteDepth=-pavilionWest/3;
+// Existing suites remain on their original survey. The outer 20 metres
+// are an unfitted shell with a passage to the loggia on each level.
+export const suiteDepth=10;
+export const salonWest=-9,salonLeft=gardenAxis-6,salonRight=gardenAxis+6;
 function schedule(upper) {
   const walls=[],labels=[],steps=[],floors=[],furniture=[],items=[],windows=[],lintels=[],lights=[];
   for(const sign of [-1,1]) {
@@ -33,11 +36,17 @@ function schedule(upper) {
 
     const westWall=upper?upperWest:galleryWest,eastWall=upper?upperEast:galleryEast;
     floors.push(rect(westWall,galleryStart,eastWall,galleryEnd));
-    if(upper)wall(westWall,galleryStart,westWall+.44,galleryEnd);
+    const salon=salonWest+(upper?setback:0);
+    floors.push(rect(salon,salonLeft,westWall,salonRight));
+    wall(westWall,galleryStart,westWall+.44,salonLeft);
+    wall(westWall,salonRight,westWall+.44,galleryEnd);
+    wall(salon+.44,salonLeft,westWall+.44,salonLeft+.44);
+    wall(salon+.44,salonRight-.44,westWall+.44,salonRight);
+    if(upper)wall(salon,salonLeft,salon+.44,salonRight);
     else {
-      wall(westWall,galleryStart,westWall+.44,gardenAxis-1);
-      wall(westWall,gardenAxis+1,westWall+.44,galleryEnd);
-      lintels.push(rect(westWall,gardenAxis-1,westWall+.44,gardenAxis+1));
+      wall(salon,salonLeft,salon+.44,gardenAxis-1);
+      wall(salon,gardenAxis+1,salon+.44,salonRight);
+      lintels.push(rect(salon,gardenAxis-1,salon+.44,gardenAxis+1));
     }
     wall(eastWall-.44,upper?returnEnd-.44:galleryStart,eastWall,galleryEnd);
     // The upper gallery turns around the private rooms to the back
@@ -51,7 +60,7 @@ function schedule(upper) {
     }
     for(let i=0;i<galleryBays;i++) {
       const s=galleryStart+(i+.5)*bay;
-      if(upper || s!==gardenAxis)window(westWall,s,'W',upper?1.85:2.42);
+      if(upper || s!==gardenAxis)window(s>salonLeft && s<salonRight?salon:westWall,s,'W',upper?1.85:2.42);
       if(!upper||i>0)window(eastWall,s,'E',upper?1.85:2.42);
     }
     label(2.79,(galleryStart+galleryEnd)/2,upper?(north?'Print gallery':'Promenade gallery'):
@@ -59,24 +68,21 @@ function schedule(upper) {
     const fabric=north?0x41645f:0x934e46;
     for(let i=1;i<galleryBays;i++) {
       const s=galleryStart+i*bay;
-      if(upper) {
-        if(i===2 || i===6)add(.66,s,'E',.89,.86,'stove',north?0xb6c6bc:0xd0c4ab);
-        else add(.17,s,'E',1.35,.08,north?'picture':'mirror');
-        if(i>1 && i%2===0)add(eastWall-.5,s,'W',1.33,.08,'picture');
-      } else if(i%2) add(.32,s,'E',.67,.69,north?'bust':'flowers');
-      else add(-.21,s,'E',1.32,.08,'mirror');
+      // Retain freestanding pieces and those on the original court wall.
+      // There is no furniture or new fitting in the added floor area.
+      if(upper && i%2===0)add(eastWall-.5,s,'W',1.33,.08,'picture');
+      if(!upper && i%2) add(.32,s,'E',.67,.69,north?'bust':'flowers');
       if(i%2) {
         add(eastWall-.93,s,'W',1.16,.56,'bench',fabric);
         add(2.79,s,'S',0,0,'lamp');
       }
     }
-    // Keep low tables in the first and last window bays, off the gallery axis.
-    if(!upper)for(const i of [0,galleryBays-1])
-      add(westWall+.78,galleryStart+(i+.5)*bay,'E',1.18,.48,'console',fabric);
     const p=pavilionAxis,d=suiteDepth,west=pavilionWest,east=pavilionEast;
     floors.push(rect(west,galleryEnd,east,pavilionEnd));
     steps.push(rect(head,inner,foot,outer));
-    wall(west,galleryEnd,west+.55,pavilionEnd);
+    wall(west,galleryEnd,west+.55,p-1.2);
+    wall(west,p+1.2,west+.55,pavilionEnd);
+    lintels.push(rect(west,p-1.2,west+.55,p+1.2));
     if(north||upper) wall(east-.55,galleryEnd,east,pavilionEnd);
     else {
       wall(east-.55,galleryEnd,east,serviceAxis-.9);wall(east-.55,serviceAxis+.9,east,pavilionEnd);
@@ -87,7 +93,7 @@ function schedule(upper) {
     lintels.push(rect(1.69,galleryEnd,3.89,galleryEnd+.55));
     for(let i=-2;i<=2;i++) {
       const s=p+i*pavilionWidth/5;
-      window(west,s,'W',1.76);
+      if(i!==0)window(west,s,'W',1.76);
       if(north||upper||Math.abs(s-serviceAxis)>1.88)window(east,s,'E',1.58);
     }
     // Keep the composition of the two long returns clear of party
@@ -95,9 +101,15 @@ function schedule(upper) {
     for(let j=0;j<3;j++)for(const fraction of [.22,.5,.78]) {
       const e=-d*(j+fraction);
       if(e<head-1)window(e,pavilionEnd,'S',1.55);
-      window(e,galleryEnd,'N',1.55);
+      if(e<galleryWest-1.1)window(e,galleryEnd,'N',1.55);
     }
     window(2.79,pavilionEnd,'S',1.55);
+    // The new wall continues the rhythm of the five bays on the lake front.
+    for(let i=0;i<5;i++){
+      const e=west+2+4*i;
+      window(e,pavilionEnd,'S',1.76);
+      window(e,galleryEnd,'N',1.76);
+    }
     // Three paired doorways give a view from the stair hall to the
     // water. A lateral passage beside the flight serves the last rooms
     // without crossing the musicians' space or the tea tables.
@@ -192,6 +204,7 @@ export function e2Inside(x,z,upper=false) {
   const s=Math.abs(x),e=-11-z;
   return upper && s>=galleryStart && s<=returnEnd && e>upperEast && e<=returnEast ||
     s>=galleryStart && s<=galleryEnd && e>=(upper?upperWest:galleryWest)-1e-9 && e<=(upper?upperEast:galleryEast) ||
+    s>=salonLeft && s<=salonRight && e>=salonWest+(upper?setback:0) && e<=(upper?upperWest:galleryWest) ||
     s>=galleryEnd && s<=pavilionEnd && e>=pavilionWest && e<=pavilionEast;
 }
 export function e2Stair(x,z) {
@@ -221,10 +234,11 @@ export function e2Room(x,z,upper=false) {
 }
 export function wingPlantingClear(x,z,r=0) {
   const s=Math.abs(x);
-  if(s<35-r || s>pavilionEnd+r+2 || z< -64-r || z>27+r)return true;
+  if(s<35-r || s>150+r || z< -64-r || z>74+r)return true;
   const clear=(l,n,h,f)=>Math.hypot(Math.max(l-s,0,s-h),Math.max(n-z,0,z-f))>r+1.2;
   return loggiaPlantingClear(x,z,r) &&
     clear(galleryStart,-11-galleryEast,galleryEnd,-11-galleryWest) &&
+    clear(salonLeft,-11-galleryWest,salonRight,-11-salonWest) &&
     clear(galleryStart,-11-returnEast,returnEnd,-11-galleryEast) &&
     clear(galleryEnd,-11-pavilionEast,pavilionEnd,-11-pavilionWest);
 }

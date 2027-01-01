@@ -1,4 +1,4 @@
-import {indoorWings,terraceLabels} from './estateWingsMap.js';
+import {indoorWings,deckLabels,deckLabel} from './estateWingsMap.js';
 import {e2Room,e2Plan} from './e2Plan.js';
 import {upperLoggia} from './loggiaPlan.js';
 import {CASTLE} from './castlePlan.js';
@@ -7,10 +7,10 @@ const towerRooms=['Vaulted chamber','Count’s cabinet','Instrument room','Viewi
 import {sanitaryFittings} from './waterPlan.js';
 import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
-import {pavilionEnd,openingAt,court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
+import {openingAt,court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {orangeTubs,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
-import {glassRoom,gardenMap,doors as glassDoors,perron,landingDepth,tubsOutside} from './glassPlan.js';
+import {glassRoom,palm,yardKinds,gardenMap,doors as glassDoors,perron,landingDepth,tubsOutside} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
 import {innBounds} from './innPlan.js';
 import {yardPlans} from './yardPlan.js';
@@ -127,7 +127,7 @@ function roomLabels({walls,openings},rooms) {
 }
 export function palaceRoom(x,z,rise=0) {
   if(palaceLevel(rise)===1 && upperLoggia(x,z)) {
-    const r=terraceLabels[Number(x>0)];
+    const r=deckLabel(x,z);
     return r[2]+' · '+r[3];
   }
   if(Math.abs(x)>=62 && (palaceLevel(rise)===0 || palaceLevel(rise)===1)) {
@@ -361,7 +361,7 @@ function palace(ctx,c,camera,scale,inset,caption) {
   }
   if(level===0||upper) {
     indoorWings(ctx,c,upper,scale);
-    annotations(ctx,c,[...keys,...e2Plan(upper).labels,...(upper?terraceLabels:[])],camera,scale,inset,caption);
+    annotations(ctx,c,[...keys,...e2Plan(upper).labels,...(upper?deckLabels:[])],camera,scale,inset,caption);
   } else annotations(ctx,c,keys,camera,scale,inset,caption);
 }
 
@@ -605,7 +605,7 @@ export function indoorBounds(camera,survey) {
     return {title,x:CASTLE.x,z:CASTLE.z,width:size,height:size};
   }
   if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
-    ...(camera.x< -160 ? {x:-225,z:38,width:99,height:48} : {x:-80,z:60,width:72,height:41})};
+    ...(yardKinds.includes(glassRoom(camera.x,camera.z).key) ? {x:-225,z:38,width:99,height:48} : {x:palm.x+8,z:palm.z,width:72,height:41})};
   if(camera.service) {
     if(camera.service==='mill') return {title,...millBounds};
     if(villageRooms.has(camera.service)) return {title,...villageRooms.get(camera.service).bounds};
@@ -615,7 +615,7 @@ export function indoorBounds(camera,survey) {
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
   }
-  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-18.25,width:85.5,height:2*pavilionEnd};
+  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:5,width:135,height:298};
   if(camera.inSee) {
     const c=Math.abs(Math.cos(house.angle)),s=Math.abs(Math.sin(house.angle));
     return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};

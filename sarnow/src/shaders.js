@@ -1,3 +1,4 @@
+import {courtLayer} from './courtPlan.js';
 import {surveyDepthGLSL} from './airVisibility.js';
 import {CASTLE} from './castlePlan.js';
 import {votiveLight,cragFinish} from './grottoCraft.js';
@@ -559,11 +560,12 @@ void main(){
 // The arched court fanlight sits above the interior door lining.
 // Keep it on the court side only, so the view out remains unobstructed.
 const palaceGlass=`
+  if(insidePalace && round(room)==${courtLayer}. && abs(pos.x)<48.2 && pos.z< -10. && pos.z> -28.) discard;
   if(openPalace && round(pigment.a)==15. && round(room)!=121. &&
      ((abs(pos.x)<62.5 && pos.z> -61.5 && pos.z<3.) ||
       (abs(pos.x)>=62. && abs(pos.x)<${pavilionEnd+.1} && pos.z> -24.2 && pos.z<${-11-pavilionWest+.1})) &&
      pos.y>${palaceFloor+.65} && pos.y<${palaceFloor+10.2}) {
-    bool fanlight=eye.z< -24.5 && pos.z< -24.5 && abs(pos.x)<1.54 && pos.y<27.;
+    bool fanlight=eye.z< -40.5 && pos.z< -40.5 && abs(pos.x)<1.54 && pos.y<27.;
     if(!fanlight) discard;
   }`;
 
@@ -1136,7 +1138,7 @@ out vec4 color;
 uniform vec4 interior;
 ${roomSunGLSL}
 ${cellarGLSL}
-uniform bool mirrored,openPalace,inRoof;
+uniform bool mirrored,openPalace,inRoof,insidePalace;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy,weather;
 ${wearGLSL}
@@ -1288,7 +1290,7 @@ uniform sampler2D paintings,feasts,stations,statuary;
 uniform vec4 interior;
 ${roomSunGLSL}
 ${cellarGLSL}
-uniform bool openPalace,inRoof;
+uniform bool openPalace,inRoof,insidePalace;
 uniform mat4 model;
 in float room;
 out vec4 color;
@@ -1990,7 +1992,7 @@ void main(){
       base*=1.-wet*(.042+.126*max(N.y,0.)+.038*bed);
       // A broad worn path crosses the flags. Only the terrace has nosings.
       bool porch=pos.z<${court.z} && pos.z>${(court.z-courtFoot-.01).toFixed(3)} && abs(pos.x)<3.19 && local.y<22.06;
-      bool west=pos.z>${westTop} && pos.z<${westFoot+.06} && abs(pos.x)<6.46 && local.y<22.;
+      bool west=pos.z>${westTop.toFixed(3)} && pos.z<${westFoot+.06} && abs(pos.x)<6.46 && local.y<22.;
       if(porch && N.y>.96) {
         float path=1.-smoothstep(.28,1.58,abs(pos.x)+.13*bed+.05*tooth);
         base+=.038*path-.024*(1.-path);

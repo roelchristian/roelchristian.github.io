@@ -76,9 +76,9 @@ function specimen(x,z,kind,h) {
 // The older introductions stand alone. Young evergreens share a shelter.
 export const specimens=[
   [-75,116,'copper',17],[-88,155,'pendula',9],[-162,149,'tulip',15],
-  [-199,128,'redOak',18],[-191,154,'pine',16],[-171,84,'magnolia',5],
-  [-174,69,'goldenAsh',11],[-105,68,'ginkgo',5],[-118,46,'magnolia',4],
-  [-187,53,'larch',16],[-235,109,'nordmann',11],[-242,121,'nordmann',8],
+  [-199,128,'redOak',18],[-191,154,'pine',16],[-141,87,'magnolia',5],
+  [-142,36,'goldenAsh',11],[-111,70,'ginkgo',5],[-124,40,'magnolia',4],
+  [-200,64,'larch',16],[-235,109,'nordmann',11],[-242,121,'nordmann',8],
   [-215,135,'pine',19],[140,169,'goldenAsh',12],[145,185,'redOak',14],
   [168,188,'larch',20],[187,206,'pine',16],[172,219,'nordmann',10]
 ].map(([x,z,kind,h])=>({x,z,kind,h,r:h*profiles[kind][2]}));

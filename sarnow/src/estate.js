@@ -1,6 +1,7 @@
 import {setParkGrades,parkGrade} from './parkGrade.js';
 import {gardenGrade,stairBlocked,stairFloor} from './gardenGrade.js';
-import {loggiaHeight,loggiaWalls,loggiaBounds,loggiaStair} from './loggiaPlan.js';
+import {esplanadeFloor,esplanadeRail} from './esplanadePlan.js';
+import {loggiaBounds,loggiaStair,loggiaHeight,loggiaWalls,arcadeBlocked} from './loggiaPlan.js';
 import {e2Plan} from './e2Plan.js';
 import {retreatsBlocked,retreatFloor,retreatSites} from './hillRetreats.js';
 import {railNear,railWalk,railwayViews} from './lembergLine.js';
@@ -26,7 +27,7 @@ import {surveyDistrict,districtHeight,districtWet,crossingAt,bridgeLevel} from '
 import {fieldViews} from './bereznicaPlan.js';
 import {nahujFloor} from './nahujRooms.js';
 import {nahujowiceViews,luzekViews,districtViews,districtBuildings,districtBlocked} from './districtVillages.js';
-import {northWalkHeight,northWalkTerrain} from './northWalk.js';
+import {northWalkHeight,northWalkTerrain,glassWalkTerrain} from './northWalk.js';
 import {castleStep} from './castleTower.js';
 import {CASTLE,blockedRuin} from './castlePlan.js';
 import {railViews,railSurface} from './railFloors.js';
@@ -44,6 +45,7 @@ import {villageViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
+import {courtGround,courtWell as courtSurvey,courtStairPath as roofSteps} from './courtPlan.js';
 import {court,gardenAxis,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {loggiaBlocked,loggiaFloor,loggiaView} from './erlenLoggia.js';
@@ -217,7 +219,25 @@ function survey(x,z){
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 setParkGrades(baseTerrain);
 export function terrain(x,z) {
-  const h=roadSurface(x,z);
+  let h=roadSurface(x,z);
+  // The octagons stand on two low, level banks. Taper each towards
+  // the natural contours, leaving the central garden untouched.
+  if(x< -203 && x> -222 && z>-10 && z<14) h+=(11.19-h)*(1-fall(0,2,Math.max(-218-x,x+205,-6-z,z-10)));
+  if(z>-10 && z<130 && x>-199 && x<165){
+    const a=Math.abs(x);
+    function bench(y,d,w){if(d<w)h+=(y-h)*(1-fall(0,w,d));}
+    // Ease the Seehaus drive up to the Orangery before its bend.
+    // Widen only the north bank, leaving the level door aprons intact.
+    const shoulder=3*fall(50,84,z)*(1-fall(87,100,z));
+    bench(14.8,Math.max(-183-shoulder-x,x+152,24-z,z-96),12);
+    bench(20.72,Math.max(89-a,a-148,39-z,z-73),x<0?3.5:7);
+    bench(20.72,Math.max(71-x,x-97,65-z,z-117),8);
+    if(x>=49 && x<71 && Math.abs(z-93)<4)bench(20.3+.42*fall(49,71,x),Math.abs(z-93)-1.1,2.9);
+    bench(21.08,Math.max(103-x,x-127,82-z,z-94),5);
+    bench(palaceFloor,Math.max(63-a,a-89,-3-z,z-5.8),6);
+    if(h>palaceFloor-.06)bench(palaceFloor-.06,Math.max(90-x,x-112,-4-z,z-39),4);
+    if(x< -110 && z<30)h=glassWalkTerrain(x,z,h);
+  }
   if(x< -400)return raceBed(x,z,h);
   return foothillBed(x,z,h);
 }
@@ -358,7 +378,7 @@ function parkHeight(x,z) {
     const yard=Math.max(-93.35-x,x+66,2.4-z,z-18.8);
     park+=(20.72-park)*(1-fall(0,2.7,Math.min(edge,yard)));
   }
-  if(x<0 && x> -125 && z> -68 && z<24) park=northWalkTerrain(x,z,park);
+  if(x<0 && x> -159 && z> -68 && z<30) park=northWalkTerrain(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=bankDistance(x,z,lakeEdges),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
@@ -475,6 +495,7 @@ export function ground(x,z) {
     const tread=Math.min(2,Math.floor((z-funeral.z-4.5)/.395));
     return terrain(funeral.x,funeral.z)+funeral.floor-.135*tread;
   }
+  if(courtGround(x,z)) return palaceFloor+.055-.295*clamp((-z-27)/11,0,1);
   // Walk the two nosings continuously, as on the garden stair. The
   // half-going at each end centres each change of height on its riser.
   if(Math.abs(x)<3.18 && z<=court.z && z>=court.z-stepFoot-courtGoing/2)
@@ -494,7 +515,8 @@ export function ground(x,z) {
   }
   const deckY=loggiaHeight(x,z);
   if(deckY!==undefined) return deckY;
-  if(Math.abs(x)<62 && z>=0 && z<westTop) return palaceFloor;
+  const terrace=esplanadeFloor(x,z);
+  if(terrace!==undefined)return terrace;
   if(Math.abs(x)<6.45 && z>=westTop && z<westFoot) return palaceFloor-(z-westTop)*riser/westGoing;
   if(hallAccess(x,z)===true) return hall.floor;
   const floor=follyHeight(x,z);
@@ -518,9 +540,9 @@ for(const {x,z,width,length} of graves)
 properties.push([...calvary,1.04,1.04,1,0]);
 const walls=[
   ...[...stableLots,...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
-  [-48,48,-22,0],[-13,13,-24.5,2.5],[48,62,-61,2],[-62,-48,-61,2],
+  [-48,48,-38,0],[-13,13,court.z,2.5],[48,62,-61,2],[-62,-48,-61,2],
   [-3.90,-3.18,court.z-apronDepth,court.z-apronDepth+.72],[3.18,3.90,court.z-apronDepth,court.z-apronDepth+.72],
-  [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-44,-6.53,9.56,westTop],[6.53,44,9.56,westTop],
+  [-2.99,-1.7,court.z-1.39,court.z],[1.7,2.99,court.z-1.39,court.z],
   ...e2Plan(false).floors.map(([e,s,u,v])=>[s,v,-11-u,-11-e]),
   // Allow a lateral step only where the lowest tread meets the gravel.
   [-6.45,-6.45,westTop,westFoot-2*westGoing],[6.45,6.45,westTop,westFoot-2*westGoing],
@@ -587,8 +609,10 @@ export function wadeDepth(x,z) {
 
 export function canStand(x,z,mounted=false) {
   if(x< -95 && x> -114 && z>93 && z<114 && stairBlocked(x,z,mounted))return false;
-  if(Math.abs(x)>loggiaBounds.inner-1 && Math.abs(x)<loggiaBounds.outer+1 && z>1 && z<loggiaStair.foot+1) {
-    if(mounted && loggiaHeight(x,z)!==undefined && !(Math.abs(x)>=loggiaBounds.outer-1.5 && Math.abs(z-4.8)<1.05)) return false;
+  if(esplanadeRail(x,z) || (mounted && (esplanadeFloor(x,z)!==undefined || Math.abs(x)<6.45 && z>=westTop && z<westFoot)))return false;
+  if(Math.abs(x)>47 && Math.abs(x)<150 && z>1 && z<74) {
+    if(arcadeBlocked(x,z))return false;
+    if(mounted && loggiaHeight(x,z)!==undefined) return false;
     for(const [l,r,n,f] of loggiaWalls)
       if(x>l-.27 && x<r+.27 && z>n-.27 && z<f+.27) return false;
   }
@@ -620,6 +644,7 @@ export function canStand(x,z,mounted=false) {
   if(z<-4800 && z>-10100 && eastBlocked(x,z,mounted))return false;
   if(z<-2244 && (!regionClear(x,z)||lowerBlocked(x,z)||monasteryBlocked(x,z,mounted))) return false;
   if(z<-3400) return insideBoundary(x,z) && !hitsTrunk(x,z,mounted);
+  if(courtGround(x,z)) return !mounted;
   if(mounted && funeralSteps(x,z)) return false;
   if(mounted && Math.abs(x)<3.18 && z<=court.z && z>court.z-courtFoot) return false;
   if(!mounted) {
@@ -705,8 +730,8 @@ export const views=[
   {label:'Landing',x:0,z:339.88,yaw:Math.PI,pitch:-.025},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-132.0,z:219.45,yaw:house.angle,pitch:.089},
-  {label:'Orangery',x:-50,z:60,yaw:-Math.PI/2,pitch:.028},
-  {label:'Rose garden',x:roseAxis,z:37,yaw:3.14,pitch:-.075},
+  {label:'Orangery',x:-157,z:60,yaw:-Math.PI/2,pitch:.028},
+  {label:'Rose garden',x:roseAxis,z:73,yaw:3.14,pitch:-.075},
   {label:'Kitchen court',x:87.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:roseAxis,z:156,yaw:0,pitch:.27},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
@@ -801,10 +826,10 @@ views.push(...roadViews,woodlandPier,...gardenAdditions,flowerView);
 
 // Preserve every existing saved view index.
 views.push(
-  {label:'Carriage porch',slug:'carriage-porch',x:0,z:-34,yaw:Math.PI,pitch:.28,aliases:'boarding carriage stop podjazd Vorfahrt'},
+  {label:'Carriage porch',slug:'carriage-porch',x:0,z:court.z-9.5,yaw:Math.PI,pitch:.28,aliases:'boarding carriage stop podjazd Vorfahrt'},
   {label:'Lime avenue',slug:'lime-avenue',x:0,z:-223,yaw:Math.PI,pitch:.026,aliases:'Aleja lipowa Lindenallee'},
-  {label:'Dniester fountain',slug:'dniester',x:-13,z:-71,yaw:-2.642,pitch:.058,aliases:'Dniestr Dnjestr'},
-  {label:'Stryj fountain',slug:'stryj',x:13,z:-71,yaw:2.642,pitch:.058,aliases:'Stryj Stryi'}
+  {label:'Dniester fountain',slug:'dniester',x:-13,z:courtOval.z-11,yaw:-2.642,pitch:.058,aliases:'Dniestr Dnjestr'},
+  {label:'Stryj fountain',slug:'stryj',x:13,z:courtOval.z-11,yaw:2.642,pitch:.058,aliases:'Stryj Stryi'}
 );
 views.push(...westernViews,
   {label:'Eastern park',slug:'eastern-park',x:eastHalt[0],z:eastHalt[1],yaw:Math.PI,pitch:.045,aliases:'Eastern meadow East lawn Park wschodni Ostpark'},
@@ -816,3 +841,18 @@ views.push(...westernViews,
 views.push(...fieldViews,...nahujowiceViews);
 import {parkVisits} from './parkWalks.js';
 views.push(...parkVisits);
+
+// Keep ground arrivals at the feet of the roof stairs. These bookmarks also
+// work when a visitor has just dismounted or restores a saved estate view.
+export const palaceWalks=[
+  {label:'Grand esplanade',slug:'esplanade',x:0,z:12,yaw:Math.PI,pitch:-.12,aliases:'terrace grand promenade esplanada'},
+  ...[-1,1].flatMap(sign=>{
+    const side=sign<0?'North':'South',slug=side.toLowerCase();
+    return [
+      {label:side+' inner court',slug:slug+'-inner-court',x:sign*courtSurvey.gate,z:(courtSurvey.back+courtSurvey.front)/2,yaw:sign*1.3,pitch:.16},
+      {label:side+' roof stair',slug:slug+'-roof-stair',x:sign*roofSteps[0][0],z:roofSteps[0][1],yaw:Math.PI,pitch:.35,aliases:'roof walk terrace promenada dachowa Dachpromenade'},
+      {label:side+' garden arcade',slug:slug+'-garden-arcade',x:sign*loggiaStair.axis,z:(loggiaBounds.back+loggiaBounds.front)/2,yaw:sign*1.95,pitch:.03}
+    ];
+  })
+];
+views.push(...palaceWalks);

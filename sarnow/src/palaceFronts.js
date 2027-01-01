@@ -110,10 +110,12 @@ function pediment(f,court) {
       const at=(x,y,j)=>p(s*x,(j?y:0)+trim[j][0],trim[j][1]);
       for(let j=1;j<trim.length;j++)
         quad(at(a,ya,j-1),at(b,yb,j-1),at(b,yb,j),at(a,ya,j),trim[j][2]);
-      // Continue the flashing until hidden by the main roof slope.
+      // The garden flashing dies into the slate just before the covered
+      // roof walk. Its deeper east counterpart has no passage beneath it.
+      const depth=court?-10.3:-4.42;
       surface(11);
       quad(p(s*a,ya+.53,.53),p(s*b,yb+.53,.53),
-           p(s*b,yb+.53,-10.3),p(s*a,ya+.53,-10.3),slate);
+           p(s*b,yb+.53,depth),p(s*a,ya+.53,depth),slate);
       surface(16);
     }
     const e=toe,x=s*half;

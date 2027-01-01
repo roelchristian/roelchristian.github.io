@@ -1,81 +1,111 @@
-// Survey in world coordinates, mirrored about the axis of the garden hall.
-// The gallery's three French lights retain their original masonry reveals.
-// The last six metres beyond each wing overlook the new side court.
+// Scheme II. All dimensions are in metres on the south side of the garden
+// axis. The same section and edges serve the north wing, map and both tiers.
 import {palaceFloor} from './palaceThresholds.js';
 export const loggiaDoors=[[-12,-50.48,'W',1.48],[-12,50.48,'W',1.48]];
-export const loggiaBounds={inner:44,outer:68,back:2,front:20,recess:17,opening:8.4};
-const {inner,outer,back,front,recess,opening}=loggiaBounds;
-export const loggiaStair={top:18.25,foot:24.45,steps:16,lower:20.30,axis:(inner+outer)/2,half:3.5};
+export const balconyBounds={inner:48.5,outer:61.5,back:2,front:6.5};
+export const balconyColumns=[49,49.78,53.2,56.8,60.22,61];
+export const loggiaBounds={inner:89,outer:113,back:39,front:59,opening:10};
+const {inner,outer,back,front,opening}=loggiaBounds;
+export const loggiaStair={top:front,foot:64,steps:14,lower:20.72,axis:(inner+outer)/2,half:opening/2};
 const {top,foot,lower,axis,half}=loggiaStair;
-const left=axis-opening/2,right=axis+opening/2;
-export const ionicBays=[2.68,6.125,9.57,13.015,16.46];
-export const outerBays=[2.68,6.64,9.94,13.2,16.46];
-// Four smaller openings on the two returns flank a recessed central arch.
+export const arcadeBays=7,arcadeEnd=132;
+// The first span matches the open side of the loggia. The last one meets
+// a flat of the octagon at a right angle. r is -1 and 1 at the two rails.
+export const arcadePoint=(u,r=0)=>[outer+(arcadeEnd-outer)*u,49+15*(2*u-u*u)+r*(6.4-2.4*u)];
+const edge=side=>Array.from({length:arcadeBays*3+1},(_,i)=>arcadePoint(i/(3*arcadeBays),side));
+export const arcadeOutline=[...edge(-1),...edge(1).reverse()];
+export const summerOctagon=Array.from({length:8},(_,i)=>{
+  const a=Math.PI*(.125+.25*i),r=8/Math.cos(Math.PI/8);
+  return [140+r*Math.cos(a),64+r*Math.sin(a)];
+});
+export const ionicBays=[39.56,44.3,46.8,51.2,53.7,58.44];
+export const outerBays=[39.56,42.6,46.6,51.4,55.4,58.44];
+const left=axis-half,right=axis+half;
 export const returnBays=[[inner+.56,left-.52],[right+.52,outer-.56]];
 export const loggiaPiers=[],loggiaPairs=[];
 for(const [a,b] of returnBays) {
-  for(const x of [a,b]) for(const z of [recess-.54,front-.55])loggiaPiers.push([x,z]);
-  loggiaPairs.push([(a+b)/2,front-.55,false]);
+  for(const x of [a,b]) loggiaPiers.push([x,front-.56]);
+  loggiaPairs.push([(a+b)/2,front-.56,false]);
 }
-for(const z of ionicBays.slice(1,-1))loggiaPairs.push([inner+.56,z,true]);
-loggiaPiers.push([inner+.56,back+.68]);
-for(const z of outerBays.slice(0,-1))loggiaPiers.push([outer-.56,z]);
-// Carry the centre span on the line of the stair cheeks, clear of the
-// lateral path from the house to the two garden walks.
-for(const x of [left-.52,right+.52])loggiaPiers.push([x,ionicBays[2]]);
-export const loggiaTables=[[48,7.2],[64,8.2]];
-export const loggiaTubs=[[46.9,14.7],[65.1,14.7]];
-// Quiet seats against the side orders; the axial walk remains open.
-// [x, z, width across the walk, length along the colonnade]
-export const loggiaBenches=[[46.15,10.75,.68,1.94],[65.85,11.75,.68,1.94]];
-export const loggiaFurniture=[
-  ...loggiaTables.flatMap(([x,z])=>[[x,z,1.78,1.78],...[-1.35,1.35].map(dx=>[x+dx,z,.64,.66])]),
-  ...loggiaTubs.map(([x,z])=>[x,z,1,1]),...loggiaBenches
-];
-// Mature crowns, as well as trunks, must clear the colonnades and stairs.
+for(const [x,bays] of [[inner+.56,ionicBays],[outer-.56,outerBays]]){
+  loggiaPiers.push([x,bays[0]]);
+  for(const z of bays.slice(1,-1))loggiaPairs.push([x,z,true]);
+}
+// Leave the through walk and the pavilion doorway clear on both levels.
+for(const x of [left-.52,right+.52])for(const z of [44.3,53.7])loggiaPiers.push([x,z]);
 export function loggiaPlantingClear(x,z,r=0) {
   const a=Math.abs(x);
   const clear=(l,n,h,f)=>Math.hypot(Math.max(l-a,0,a-h),Math.max(n-z,0,z-f))>r+.45;
-  return clear(inner,back,outer,front) && clear(axis-half,top,axis+half,foot);
+  return clear(48.5,2,61.5,6.5) && clear(inner,back,outer,front) &&
+    clear(axis-half,top,axis+half,foot) && clear(outer,42,arcadeEnd,69) && clear(132,56,148,72);
 }
-const deckBlocks=[];
 export const loggiaWalls=[];
 for(const sign of [-1,1]) {
   function block(a,b,c,d) {
     loggiaWalls.push(sign>0?[a,b,c,d]:[-b,-a,c,d]);
   }
-  for(const [x,z] of loggiaPiers) block(x-.56,x+.56,z-.56,z+.56);
-  for(const [x,z,along] of loggiaPairs) {
-    const w=along?.32:.69,d=along?.69:.32;
+  for(const x of balconyColumns) block(x-.27,x+.27,5.9,6.44);
+  for(const [x,z] of loggiaPiers)block(x-.56,x+.56,z-.56,z+.56);
+  for(const [x,z,along] of loggiaPairs){
+    const w=along?.33:.69,d=along?.69:.33;
     block(x-w,x+w,z-d,z+d);
   }
-  // Keep the end walks open on the historic axis at z=4.8.
-  block(outer-.36,outer,6.6,front);
-  block(inner,inner+.34,9.59,front);
-  block(62,outer,back,back+.48);
-  for(const [a,b] of [[inner,left],[right,outer]]) block(a,b,front-.32,front);
-  for(const a of [left,right])block(a-.14,a+.14,recess,front);
-  for(const x of [axis-half,axis+half])block(x-.14,x+.14,top-.36,foot-.2);
-  for(const [x,z,w,d] of loggiaFurniture)block(x-w/2,x+w/2,z-d/2,z+d/2);
+  for(const [a,b] of [[inner,left],[right,outer]])block(a,b,front-.34,front);
+  for(const x of [left,right])block(x-.19,x+.19,top,foot-.22);
+  block(inner,inner+.32,back,40.52);
+  block(inner,inner+.32,57.48,front);
+  block(inner,inner+1,back,back+.4);
+  block(outer-1,outer,back,back+.4);
+  block(outer-.3,outer,back,42.6);
+  block(outer-.3,outer,55.4,front);
+  // Shared radial piers. Keep these rects small enough for route sampling.
+  for(let j=1;j<=arcadeBays;j++)for(const side of [-1,1]){
+    const [x,z]=arcadePoint(j/arcadeBays,side);
+    block(x-.36,x+.36,z-.36,z+.36);
+  }
+  // The octagon is an exterior shell. Follow the clipped corners, rather
+  // than blocking the entire bounding square.
+  for(let j=0;j<16;j++){
+    const dz=Math.max(Math.abs(j-7.5)-8*(Math.SQRT2-1),0);
+    block(132+dz,148-dz,56+j,57+j);
+  }
 }
-for(const [x,z,w,d] of loggiaFurniture)deckBlocks.push([x,z,w/2+.23,d/2+.23]);
-
+function underArcade(a,z,margin=0) {
+  const u=(a-outer)/(arcadeEnd-outer);
+  return a>=outer && a<=arcadeEnd && Math.abs(z-49-15*(2*u-u*u))<=6.4-2.4*u-margin;
+}
 export function loggiaHeight(x,z) {
   const a=Math.abs(x);
-  if(a<inner || a>outer || z<back || z>foot)return;
-  if(z<=(a<=left || a>=right?front:top))return palaceFloor;
-  if(Math.abs(a-axis)<=half)return palaceFloor+(lower-palaceFloor)*(z-top)/(foot-top);
+  if(a<inner || a>arcadeEnd || z<back || z>69)return;
+  if(a>outer)return underArcade(a,z)?palaceFloor:undefined;
+  if(z<=top)return palaceFloor;
+  if(z<=foot && Math.abs(a-axis)<=half)return palaceFloor+(lower-palaceFloor)*(z-top)/(foot-top);
 }
 
-// Undefined delegates to the ordinary apartment survey. The doorway
-// continues through the deep reveal, with clearance for both casements.
+// Undefined delegates to the house. The two raised walks are reached at
+// first-floor level only. The octagons remain closed until fitted out.
 export function upperLoggia(x,z) {
   const a=Math.abs(x);
-  if(z<-.09 || a<inner-1 || a>outer+1 || z>front+1)return;
-  if(z<2.69 && Math.abs(a-50.48)<.48)return true;
+  if(z<-.09)return;
+  if(a>=47.5 && a<=62 && z<=7.5){
+    if(z<2.69 && Math.abs(a-50.48)<.48)return true;
+    if(z<2)return;
+    return a>49 && a<61 && z>2.59 && z<5.97;
+  }
+  if(a<inner-1 || a>arcadeEnd+1 || z<back-.7 || z>69)return;
+  if(z<back+.68 && Math.abs(a-axis)<.91)return true;
   if(z<back)return;
-  if(a<inner+.68 || a>outer-.68 || z<back+.68 || z>front-.68 ||
-      (z>recess-.68 && a>left-.69 && a<right+.69))return false;
-  if(z<2.97 && Math.abs(a-50.48)>.48 && Math.abs(a-50.48)<1.04)return false;
-  return !deckBlocks.some(([u,v,w,d])=>Math.abs(a-u)<w && Math.abs(z-v)<d);
+  if(a>=outer)return a<arcadeEnd-.34 && underArcade(a,z,.78);
+  if(a>outer-.61)return Math.abs(z-49)<5.56;
+  return a>inner+.61 && z>back+.62 && z<front-.62;
+}
+
+// Each stone rail closes the exposed edge of the raised substructure, from
+// the loggia to the summer house. The clearance follows the local gradient.
+export function arcadeBlocked(x,z){
+  const a=Math.abs(x);
+  if(a<outer || a>arcadeEnd || z<42 || z>70)return false;
+  const u=(a-outer)/(arcadeEnd-outer),d=z-49-15*(2*u-u*u),sign=Math.sign(d);
+  const slope=(30*(1-u)-2.4*sign)/(arcadeEnd-outer);
+  return Math.abs(Math.abs(d)-(6.4-2.4*u))<.46*Math.hypot(1,slope);
 }

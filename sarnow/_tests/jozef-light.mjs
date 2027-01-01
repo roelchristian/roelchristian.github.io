@@ -35,9 +35,11 @@ for(const [e,s,axis] of firstPlan.windows) {
   if(axis==='W' && e===-12 && s>-54.04 && s<-48) saloon.push(id);
 }
 assert.deepEqual(bedroom,[21,21,21,21,21]);
-assert.deepEqual(study,[52]);
+// The upper gallery now covers the former north-facing study window.
+assert.deepEqual(study,[]);
+assert.equal(palaceLight(-58.01,-11-2.47,true),52);
 assert.deepEqual(saloon,[53]);
 const dusk=windowLights({hour:21,dusk:1});
 for(const id of [21,52,53]) assert(dusk[3*id]>0);
 assert(windowLights({hour:13,dusk:0}).every(v=>v===0));
-console.log('Private suite lighting, room boundaries and all seven occupied casements agree with the floor plan.');
+console.log('Private suite lighting, room boundaries and the occupied casements agree with the floor plan.');

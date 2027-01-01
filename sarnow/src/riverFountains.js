@@ -1,7 +1,7 @@
 // The Dniester lies to the north and the Stryj to the south. Positive
 // sculpture x points inwards, so both heads turn towards arriving guests.
 import {TAU,unit,cross,tri,quad,tint,surface,randomStream} from './mesh.js';
-import {courtGrade} from './palaceThresholds.js';
+import {courtGrade,courtOval} from './palaceThresholds.js';
 import {inscription} from './lettering.js';
 
 const stone=0xd5c4a6, sun=0xe8d9bc, shadow=0xa7987f, robe=0xc3b59e;
@@ -10,7 +10,7 @@ const {sin,cos}=Math;
 
 function river(side) {
   const elder=side<0, cx=19*side, rand=randomStream(elder?1841:1842);
-  const at=(x,y,z)=>[cx-side*x,courtGrade+y,z-60];
+  const at=(x,y,z)=>[cx-side*x,courtGrade+y,z+courtOval.z];
   // Recessed drum, roll moulding, chamfered rim and wet return.
   function turn(profile,n,flatten=1) {
     const pt=([r,h],a)=>at(cos(a)*r,h,sin(a)*r*flatten);
@@ -40,7 +40,7 @@ function river(side) {
     [2.49,1.02,shadow],[2.48,deck,sun],[0,deck,stone]],24,.52);
   // Read from the avenue. Preserve the Polish names in cut Roman capitals.
   const label=elder?'DNIESTR':'STRYJ';
-  inscription(label,(u,v)=>[cx-u*.022,courtGrade+.259+v*.022,-66.345],0x655744,60,true);
+  inscription(label,(u,v)=>[cx-u*.022,courtGrade+.259+v*.022,courtOval.z-6.345],0x655744,60,true);
 
   // Loft successive cross-sections along the carving. The reference
   // direction keeps the flattened sections aligned across a bent limb.

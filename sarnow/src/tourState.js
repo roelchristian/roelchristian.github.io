@@ -16,6 +16,7 @@ import {clearFloor,startStair,walkStair,upper} from './belvedere.js';
 // and time they request, even when the link itself is later refreshed.
 import {flightHeight,flightSpeed} from './flight.js';
 import {canStand,ground,terrain,views,onIsland} from './estate.js';
+import {courtHeight} from './courtPlan.js';
 import {palaceStep} from './palaceAccess.js';
 import {loftHeight,onLoft,enterLoftStair,walkLoftStair} from './familyChapel.js';
 import {deck,onDeck,enterTower,walkTower} from './belfry.js';
@@ -72,7 +73,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home && (boat.aboard || !(riding || survey || inPalace || parish || camera.service || camera.inSee || camera.inCastle)));
-  return {serviceNorth:96,palaceSpan:124,galleryLength,summitX:BELWEDER.x,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
+  return {courtRise:camera.courtRise||0,serviceNorth:96,palaceSpan:124,galleryLength,summitX:BELWEDER.x,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
     agl:survey?camera.agl:undefined,flightSpeed:survey?camera.flightSpeed:undefined,
     castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
@@ -205,13 +206,16 @@ export function resumePosition(saved) {
     if(!inNave(x,z,parish)) return;
     y=churchFloor(parish,x,z,terrain)+eyeHeight(false);
   } else {
-    if(saved.railRise){
+    if(saved.courtRise){
+      const h=courtHeight(x,z,saved.courtRise);
+      if(riding || !Number.isFinite(saved.courtRise) || h===null || Math.abs(h-saved.courtRise)>.01)return;
+    }else if(saved.railRise){
       const h=railSurface(x,z,saved.railRise);
       if(riding||!Number.isFinite(saved.railRise)||typeof h!=='number'||Math.abs(h-saved.railRise)>.01)return;
     }else if(!canStand(x,z,riding)) return;
-    y=(railHeight(saved)??ground(x,z))+eyeHeight(riding);
+    y=(saved.courtRise?palaceFloor+.055+saved.courtRise:railHeight(saved)??ground(x,z))+eyeHeight(riding);
   }
-  const camera={inCastle,castleLevel,railRise:saved.railRise||0,service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
+  const camera={inCastle,castleLevel,courtRise:saved.courtRise&&!inPalace&&!survey&&!boat&&!service&&!parish&&!inSee&&!inCastle?saved.courtRise:0,railRise:saved.railRise||0,service,serviceRise,inSee,seeLevel,seeRise,x,y,z,yaw,pitch,label,palaceRise,inPalace:!!inPalace,inChurch:!!parish,parish,boats,boat,gallery,loft,belfry};
   if(survey) Object.assign(camera,{agl,flightSpeed:flightSpeed(saved.flightSpeed)});
   if(saved.castleFlight!=null) {
     // Recheck the original step across the threshold before replaying the turn.

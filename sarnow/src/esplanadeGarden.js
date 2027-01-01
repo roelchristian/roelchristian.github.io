@@ -1,5 +1,4 @@
-// Two pendants to the parterre. Draw one quarter from the crossing and
-// reflect it about both gravel walks, then across the palm-house axis.
+// Four beds beside the lake walk, reflected about the gravel crossing.
 import {surface,quad,tri,tint,TAU,randomStream} from './mesh.js';
 import {boxSprig,flowers} from './botany.js';
 
@@ -34,16 +33,16 @@ const sections=spine.map(([u,v],i)=>{
 });
 const volute=[...sections.map(r=>r[0]),...sections.map(r=>r[1]).reverse(),sections[0][0]];
 export const gardenBeds=[];
-for(const side of [-1,1]) for(const dx of [-1,1]) for(const dz of [-1,1]) {
-  const project=([u,v])=>[crossing+dx*u,60+side*(centre+dz*v)];
+for(const dx of [-1,1]) for(const dz of [-1,1]) {
+  const project=([u,v])=>[crossing+dx*u,60+centre+dz*v];
   const a=(reach-walk)/2,b=(span-walk)/2;
   const [x,z]=project([walk+a,walk+b]);
-  gardenBeds.push({x,z,a,b,side,outer:dz>0,project,outline:polygon().map(project),scrolls:[volute.map(project)]});
+  gardenBeds.push({x,z,a,b,side:1,outer:dz>0,project,outline:polygon().map(project),scrolls:[volute.map(project)]});
 }
 
 export function gardenBedBlocked(x,z) {
   // A shoulder clears the hedge by 24 cm, including on the mitres.
-  const u=Math.abs(x-crossing),v=Math.abs(Math.abs(z-60)-centre);
+  const u=Math.abs(x-crossing),v=Math.abs(z-60-centre);
   const a=Math.min(u-walk,reach-u),b=Math.min(v-walk,span-v);
   return a>-.24 && b>-.24 && a+b>mitre-.24*Math.SQRT2;
 }

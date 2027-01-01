@@ -10,7 +10,7 @@ export const chapelGrove=[
   // A staggered screen from the palace to the reading walk.
   [120,10,9,'apple'],[131,3,14,'lime'],[125,-8,12,'hornbeam'],[127,-2,15,'lime'],
   [118,16,11,'hornbeam'],[124,16,12,'lime'],[133,34,10,'hornbeam'],
-  [134,40,14,'lime'],[134,54,9,'hornbeam'],[54,32,7,'apple'],
+  [139,45,14,'lime'],[151,46,9,'hornbeam'],[54,32,7,'apple'],
   [54,86,8,'pear'],[64,89,10,'hornbeam'],
   // The orchard loosens into the chaplain’s garden. Keep the middle
   // lane clear for baskets and barrows through the east hedge.
@@ -65,7 +65,6 @@ function chapelMargins(){
 export function buildPrivateGarden(){
   chapelMargins();
   chapelTerrace();
-  outerRosary();
   readingWalk();
   flowerPromenade();
   const rand=randomStream(185211);
@@ -77,8 +76,8 @@ export function buildPrivateGarden(){
   }
   for(const [x,z,u,v,n] of [
     [115,9,115,14,3],[122,11,129,14,5],
-    [96,126,97,138,6],[98,31,98,43,5],
-    [98,61,99,76,6],[110,100,110,113,4],
+    [96,126,97,138,6],[116,30,116,39,5],
+    [111,69,112,76,4],[110,100,110,113,4],
     [94,142,94,146,3],[126,122,130,123,3]
   ]) {
     for(let i=0;i<n;i++) {
@@ -128,32 +127,6 @@ function chapelTerrace(){
 
 // Two crescents flank the central path. Keep the rose heads low so the
 // lancets of the apse remain visible from both wickets in the old wall.
-function outerRosary(){
-  const rand=randomStream(170688);
-  const point=(t,r,h)=>{
-    const x=roseAxis+8*r*Math.cos(t),z=104+15*r*Math.sin(t);
-    return [x,terrain(x,z)+h,z];
-  };
-  for(const s of [0,Math.PI])for(let j=0;j<26;j++){
-    const a=s-1.27+2.54*j/26,b=s-1.27+2.54*(j+1)/26;
-    surface(36);
-    quad(point(a,.84,.04),point(a,1,.04),point(b,1,.04),point(b,.84,.04),0x785331);
-    surface(34);
-    for(const r of [.84,1])quad(point(a,r-.03,.09),point(a,r+.03,.09),point(b,r+.03,.09),point(b,r-.03,.09),0x547036);
-    const [x,y,z]=point((a+b)/2,.92,.047);
-    trees.push([x,z,.62,'fixture']);
-    ring(x,y,z,.27,.51,.47,0x526135,5);
-    for(let i=0;i<5;i++){
-      const t=i*2.4,h=y+.54+.11*rand();
-      surface(33,6+(j%9));
-      const u=x+.3*Math.cos(t),v=z+.3*Math.sin(t);
-      tri([u-.108,h-.07,v],[u+.106,h-.074,v],[u,h+.08,v],j%4?0xcf6976:0xf0d2bc);
-      tri([u,h-.07,v-.09],[u,h-.07,v+.1],[u,h+.08,v],j%4?0xea9891:0xffeed1);
-    }
-  }
-  surface(0);
-}
-
 // Leave the cross walk to the east and west wickets open. Each border
 // has a low band of foliage with scattered taller heads and standards.
 function flowerPromenade(){
@@ -193,21 +166,21 @@ function flowerPromenade(){
 }
 
 function readingWalk(){
-  const oak=0x846749,olive=0x536347,y=terrain(114,23);
+  const oak=0x846749,olive=0x536347,y=terrain(120,23);
   // The two open bays at the transverse walk are wide enough for
   // the breakfast path to pass through without crossing a post.
   surface(0);
   for(const z of [21.2,24.8]){
-    for(const x of [103,106,109,112,115,120,122.5,125]){
+    for(const x of [115,117.5,120,122.5,125]){
       box(x,y-.19,z,.155,2.61,.155,oak);
       box(x,y-.10,z,.27,.36,.27,0xb7a58d);
       box(x,y+2.21,z,.32,.15,.26,oak);
       trees.push([x,z,.32,'fixture']);
     }
-    box(114,y+2.36,z,22.32,.157,.166,oak);
+    box(120,y+2.36,z,10.32,.157,.166,oak);
   }
-  for(let i=0;i<=33;i++){
-    const x=103+i*22/33;
+  for(let i=0;i<=15;i++){
+    const x=115+i*10/15;
     box(x,y+2.52,23,.113,.107,4.16,oak);
     surface(74);
     for(const z of [21.68,24.32]){
@@ -216,7 +189,7 @@ function readingWalk(){
     }
     surface(0);
   }
-  for(const x of [110.5,121.25]){
+  for(const x of [121.25]){
     for(const z of [24.15,24.32,24.49])box(x,y+.41,z,2.1,.085,.156,oak);
     for(const u of [x-.78,x+.78])box(u,y-.08,24.32,.14,.49,.35,oak);
     for(const u of [x-.75,x,x+.75])trees.push([u,24.32,.42,'fixture']);

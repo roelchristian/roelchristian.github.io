@@ -1,4 +1,4 @@
-import {roseGrade,roseLeft,roseRight,roseGate,roseEnd,roseLevel} from './roseWalk.js';
+import {roseLeft,roseRight,roseGate,roseEnd,roseLevel} from './roseWalk.js';
 import {courtGrade,palaceFloor,palaceLift,westFoot,courtDrop} from './palaceThresholds.js';
 import {ranges} from './farmPlan.js';
 import {buildings} from './grounds.js';
@@ -193,5 +193,5 @@ export function rise(x,z,old) {
     const level=courtGrade-2.62*fade(-100,-165,z);
     h+=(level-h)*flank*fade(-175,-135,z);
   }
-  return roseGrade(h,x,z);
+  return h;
 }

@@ -187,7 +187,7 @@ path(2.3,[deer,[558,905],[617,921],[683,911],deerFork,[786,892],[834,900],
 const iceWalk=path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
 const deerLink=path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
 path(1.9,[[858.5,675.2],[858.5,687.1]],false);
-path(1.85,[[890.28,706.52],[830.9,744.3]],false);
+path(1.85,[plot([154,78]),plot([152,111]),[830.9,744.3]],false);
 
 // Lower park and mill walks. The three short crossings follow the mill leat.
 const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];

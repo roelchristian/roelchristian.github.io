@@ -21,12 +21,12 @@ export const parkFixtures=[
   fixture('tea',[109.42,187.42],0,.79,.86),
   fixture('croquet',[126.5,70.6],-1.44,.54,.57),
   fixture('croquet',[126.39,71.61],-1.74,.54,.57),
-  fixture('gallery',[-80.93,78.3],1.37,.54,.57),
-  fixture('gallery',[-80.95,79.3],1.76,.54,.57)
+  fixture('gallery',[-164.93,78.3],1.37,.54,.57),
+  fixture('gallery',[-164.95,79.3],1.76,.54,.57)
 ];
 
 export function parkAmenityBlocked(x,z,mounted=false){
-  if(z< -320||z>840||x< -115||x>282)return false;
+  if(z< -320||z>840||x< -168||x>282)return false;
   const pad=mounted?.58:.25;
   for(const f of parkFixtures){
     const dx=x-f.x,dz=z-f.z;

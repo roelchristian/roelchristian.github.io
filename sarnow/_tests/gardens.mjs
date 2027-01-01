@@ -143,24 +143,24 @@ for(const {x,z} of roseSeats) {
 }
 for(const s of [-1,1]) for(const z of [-33,-41,-49,-57,-69,-77,-85]) assert.ok(!canStand(s*45,z));
 assert(canStand(0,-60) && canStand(0,-60,true));
-for(const side of [-1,1]) for(const [x,z] of [[19,-60],[25.4,-60],[19,-66.4]]) {
+for(const side of [-1,1]) for(const [x,z] of [[19,-69],[25.4,-69],[19,-75.4]]) {
   assert(!canStand(side*x,z) && !canStand(side*x,z,true));
 }
 for(let i=0;i<360;i++) {
   const a=i*TAU/360;
   for(const d of [-2,0,2]) {
-    const x=(34+d)*Math.sin(a),z=-60+(29+d)*Math.cos(a);
+    const x=(34+d)*Math.sin(a),z=-69+(21+d)*Math.cos(a);
     assert(canStand(x,z) && canStand(x,z,true),'Carriage sweep obstructed at '+[x,z]);
   }
 }
 // Ride and walk through both wickets, including the 1.28 m look-ahead
-// used by the horse. Follow the cross walk to the breakfast garden.
+// used by the horse. Follow the cross walk to the croquet lawn.
 for(const mounted of [false,true]) {
-  const camera={x:50,y:ground(50,57)+eyeHeight(mounted),z:57,yaw:Math.PI/2};
+  const camera={x:50,y:ground(50,93)+eyeHeight(mounted),z:93,yaw:Math.PI/2};
   const motion={};
   for(let i=0;i<1300 && camera.x<99;i++)
     travel(camera,1/30,{f:1,still:true,mounted},motion);
-  assert.ok(camera.x>=99 && Math.abs(camera.z-57)<.4,'Failed to reach the breakfast garden');
+  assert.ok(camera.x>=99 && Math.abs(camera.z-93)<.4,'Failed to reach the croquet lawn');
   assert.ok(Number.isFinite(camera.y));
 }
 console.log('Court, rose walk and chapel passed on foot and horseback.');

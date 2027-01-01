@@ -172,7 +172,7 @@ function chapel(){
 
 // Short scores and repaired arrises only along the steps one can reach.
 function perron(){
-  register([0,palaceFloor-1.1,12.8],7.8,()=>{
+  register([0,palaceFloor-1.1,16.5],7.8,()=>{
     const rand=randomStream(181006);
     surface(16);
     for(let j=0;j<westSteps;j++){

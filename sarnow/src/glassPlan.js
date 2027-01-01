@@ -23,7 +23,7 @@ function wall(site,axis,side,opening=0,offset=0,inside=false) {
   section(offset+opening/2,span/2);
   doors.push({site,axis,side,opening,inside,...at(offset,opening,.2)});
 }
-export const palm=house('palm','Palm house',-88,palmAxis,16,16,8.66,.36);
+export const palm=house('palm','Palm house',-172,palmAxis,16,16,8.66,.36);
 // Plan dimensions include the two exposed treads below the upper landing.
 export const perron={x:palm.x+palm.w/2,z:palm.z,width:10.8,depth:3.6,flight:6.4,rise:palm.lift,tread:.4};
 export const perronFinish=.051; // gravel finish over terrain, as in park.js
@@ -89,7 +89,10 @@ for(const [kind,x,z,w,d,h] of buildings) {
     fit(site,'shelf',0,2.27,3.31,.6);
   }
 }
-const nearby=(x,z)=>(x< -76 && x> -101 && z>25 && z<95) || (x< -203 && x> -252 && z> -10 && z<86);
+export function palmPlantingClear(x,z,r=0) {
+  return Math.abs(z-palm.z)>36+r || x<palm.x-11-r || x>palm.x+23+r;
+}
+const nearby=(x,z)=>(Math.abs(x-palm.x)<13 && Math.abs(z-palm.z)<35) || (x< -203 && x> -252 && z> -10 && z<86);
 const within=(x,z,b,r)=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.d/2+r;
 export const glassRoom=(x,z)=>nearby(x,z)?houses.find(b=>within(x,z,b,.001)):undefined;
 // Before the calendar is initialised, allow the static model checks to

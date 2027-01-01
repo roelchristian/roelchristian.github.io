@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import {buildPalace} from '../src/palace.js';
+import {localMesh} from '../src/mesh.js';
+import {travel,eyeHeight} from '../src/travel.js';
+import {position,resumePosition} from '../src/tourState.js';
+import {courtStairPath,courtHeight,lakeWalk} from '../src/courtPlan.js';
+import {canStand,ground} from '../src/estate.js';
+import {courtOval,palaceFloor} from '../src/palaceThresholds.js';
+for(const sign of [-1,1]) {
+  const c={x:sign*29,z:-42,label:'Court',boats:[],pitch:0,y:ground(sign*29,-42)+eyeHeight(false)};
+  assert(!canStand(sign*29,-32,true));
+  assert(!canStand(sign*25,-32,false));
+  const path=[[29,-25.5,0],...courtStairPath,[0,-2.86,16.5]];
+  const reverse=path.slice(0,-1).reverse().map(([x,z,h])=>[-x,z,h]);
+  for(const [u,z,h] of [...path,...reverse,[-29,-42,0]]){
+    const x=u*sign;
+    const d=Math.hypot(x-c.x,z-c.z);
+    const n=Math.ceil(d/.1);
+    c.yaw=Math.atan2(x-c.x,c.z-z);
+    for(let i=0;i<n;i++){
+      const before=c.y;
+      travel(c,d/n/2.65,{f:1,footPace:1},{});
+      assert(Math.abs(before-c.y)<.2,'jump at '+[c.x,c.z]);
+    }
+    assert(Math.hypot(c.x-x,c.z-z)<.025,'blocked approaching '+[x,z,h]+' at '+[c.x,c.z,c.courtRise]);
+    assert.equal(c.courtRise||0,h);
+    const saved=resumePosition(position(c,false,false));
+    assert(saved,'restore '+[x,z,h]);
+    assert.equal(saved.courtRise,h);
+    if(h>0)assert(Math.abs(saved.y-palaceFloor-.055-h-eyeHeight(false))<.01);
+  }
+  assert.equal(courtHeight(25,-1.6,lakeWalk.height),null);
+  assert.equal(courtHeight(25,-4.25,lakeWalk.height),null);
+}
+for(let i=0;i<120;i++){
+ const a=i*Math.PI/60;
+ assert(canStand(courtOval.rx*Math.sin(a),courtOval.z+courtOval.rz*Math.cos(a),true));
+}
+// The mesh and the collision layer have separate sources. A roof pitch
+// or the back of a pediment must never pass through the promenade.
+const {data:{xyz,count}}=localMesh(buildPalace);
+for(let i=0;i<count*5;i+=15) {
+  const range=k=>[Math.min(xyz[i+k],xyz[i+k+5],xyz[i+k+10]),Math.max(xyz[i+k],xyz[i+k+5],xyz[i+k+10])];
+  const [l,r]=range(0),[b,t]=range(1),[back,front]=range(2);
+  if(b>palaceFloor+lakeWalk.height+2.23 || t<palaceFloor+lakeWalk.height+.12)continue;
+  assert(l>=47.45 || r<=-47.45 || front<=lakeWalk.back+.34 || back>=lakeWalk.front-.34,
+    'Blocked roof walk at '+[l,r,b,t,back,front]);
+}
+console.log('Inner court entrances, three flights, roof crossing, opposite descent, visit restoration and carriage oval passed.');

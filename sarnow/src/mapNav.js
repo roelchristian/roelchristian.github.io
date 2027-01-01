@@ -34,7 +34,7 @@ export function roomIds(level,camera) {
 }
 export const nameOf=v=>[v.number,t(v.label),v.section].filter(Boolean).join(' · ');
 const via={dismount:'Dismount at the station','stairs-up':'Go upstairs','stairs-down':'Go downstairs',entrance:'Palace entrance',exit:'Exit',board:'Board a boat',land:'Landing',bearing:'Bearing only'};
-const mode=c=>[c.inPalace?palaceLevel(c.palaceRise):'out',c.inCastle?c.castleLevel:'-',c.service,c.inSee,c.inChurch,c.mounted,!!c.boat,c.lakeFrozen].join('/');
+const mode=c=>[c.inPalace?palaceLevel(c.palaceRise):c.courtRise?'roof':'out',c.inCastle?c.castleLevel:'-',c.service,c.inSee,c.inChurch,c.mounted,!!c.boat,c.lakeFrozen].join('/');
 const changedMount=(route,camera)=>(route.mode==='ride' && !camera.mounted) || (route.mode==='walk' && camera.mounted);
 export function navigation(camera,status,stop,events=globalThis.document) {
   let lastMode='',lastCheck=0,origin,travelled=0;
@@ -88,7 +88,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       events?.dispatchEvent(new Event('sarnowcarriagearrival'));
       return;
     }
-    if(!target.carriageStop && Math.abs((target.railRise||0)-(camera.railRise||0))<.35 && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
+    if(!target.carriageStop && !camera.courtRise && Math.abs((target.railRise||0)-(camera.railRise||0))<.35 && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
       (!indoor || target.level===palaceLevel(camera.palaceRise))) {
       end();
       events?.dispatchEvent(new CustomEvent('routearrival',{detail:{auto:route.auto,rate:route.rate}}));
@@ -107,7 +107,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
         points[0]=[camera.x,camera.z];
         touch();
       }
-    } else if(!(route.auto && route.railway) && dx*dx+dz*dz>(indoor?.09:1)) {
+    } else if(!(route.auto && (route.railway || camera.courtRise)) && dx*dx+dz*dz>(indoor?.09:1)) {
       route.legStart=undefined;
       origin=[camera.x,camera.z];
       travelled+=Math.hypot(dx,dz);
@@ -132,7 +132,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       for(let i=1;i<points.length;i++) metres+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
     }
     camera.journeyMetres=metres;
-    const instruction=route.via==='dismount' && target.slug==='swiss-shelter' ? 'Dismount' : via[route.via];
+    const instruction=route.via==='dismount' && !target.stationRoom && !target.train && !['ticket-hall','platform'].includes(target.slug) ? 'Dismount' : via[route.via];
     const guidance=route.paused?'Paused':instruction||(!camera.boat && points.length>1?
       route.auto?'Auto':route.following?'Follow':'Hold forward':'');
     const distanceLabel=metres<1000?Math.ceil(metres)+' m':

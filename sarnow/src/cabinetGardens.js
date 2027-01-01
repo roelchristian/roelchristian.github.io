@@ -5,8 +5,8 @@ import {box,ring,surface,quad,tri,tint,TAU} from './mesh.js';
 import {boxSprig,flowers} from './botany.js';
 import {gardenSurface} from './gardenYear.js';
 const {cos,sin}=Math,stone=0xd9cbaa,shade=0xad9e83,brass=0xb89955;
-const north=[-gardenAxis-6.4,-2.65],south=[gardenAxis+6.4,-2.65];
-const yews=[[-71.5,-7,2.27,.8],[-72.3,-2,1.76,.71],[-71,1.75,1.29,.61]];
+const north=[-gardenAxis-6.4,4.3],south=[gardenAxis+6.4,4.3];
+const yews=[[-67,-4.4,2.27,.8],[-72.3,1.5,1.76,.71],[-72.2,7.2,1.29,.61]];
 // The open sector faces the gallery path. The north seat stands inside
 // the curved screen. The southern borders leave two crossing grass walks.
 function arc([x,z],r,start,end,n) {

@@ -17,7 +17,7 @@ const {sin,cos}=Math;
 // the software renderer. The portico flags finish 44 mm above grade.
 function carriageSweep(rand) {
   const {rx,rz,z,width}=courtOval;
-  const edges=[courtGateZ,-24.5],half=width/2;
+  const edges=[courtGateZ,-40.5],half=width/2;
   const angles=Array.from({length:128},(_,i)=>i*TAU/128);
   for(const x of [-40,40]) for(const v of edges)
     angles.push((Math.atan2(x/rx,(v-z)/rz)+TAU)%TAU);
@@ -55,8 +55,8 @@ function carriageSweep(rand) {
 // eaves. Mitre the turns at the two angles of the court.
 function runnels(side,rand) {
   surface(16);
-  const route=[[8.48,-24.5,0,-1],[13,-24.5,1,-1],[13,-22,1,-1],
-               [48,-22,-1,-1],[48,-61,-1,0]];
+  const route=[[8.48,-40.5,0,-1],[13,-40.5,1,-1],[13,-38,1,-1],
+               [48,-38,-1,-1],[48,-61,-1,0]];
   for(let i=1;i<route.length;i++) {
     const a=route[i-1],b=route[i],n=Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/.71);
     const point=(t,d,h)=>{
@@ -300,9 +300,9 @@ export function buildPalaceLandscape() {
   for(const side of [-1,1]) {
     runnels(side,rand);
     edging(side,-86,-67,rand);
-    edging(side,-62,-30,rand);
-    for(const z of [-33,-41,-49,-57,-69,-77,-85])
-      lime(rand,side*45,z,7.25+rand()*.65,z===-33 || z===-77);
+    edging(side,-62,-43.5,rand);
+    for(const z of [-45,-50,-55,-60,-69,-77,-85])
+      lime(rand,side*45,z,7.25+rand()*.65,z===-45 || z===-77);
   }
   surface(0);
 }

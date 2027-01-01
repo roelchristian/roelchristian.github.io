@@ -69,11 +69,16 @@ for(const site of sites) for(const mounted of [false,true]) {
     hub.click();
     app.updateDoor();
     app.passDoor(site);
+    if(site.terrace || site.garden && site.z===39){
+      // Leave the pavilion on foot. Remount once clear of the last tread.
+      assert(!c.mounted && ride.disabled && canStand(c.x,c.z));
+      c.z=site.terrace?20:65;app.updateDoor();
+    }
     assert.equal(c.mounted,mounted);
     assert.ok(!ride.disabled && canStand(c.x,c.z,mounted),JSON.stringify(site));
     assert.deepEqual(app.pads.paces(),before);
     assert.equal(node('#gait').textContent,label);
-    assert.equal(c.y,ground(c.x,c.z)+eyeHeight(mounted));
+    if(!site.terrace && site.z!==39)assert.equal(c.y,ground(c.x,c.z)+eyeHeight(mounted));
   }
 }
 app.go(court);
@@ -105,21 +110,21 @@ assert.ok(app.camera.mounted && app.pads.read(0).galloping);
 // Ride to the steps and keep W held across both halls. No keypress,
 // pointer reset or mounting prompt should interrupt the crossing.
 app.go(court);
-Object.assign(app.camera,{x:0,z:-31,yaw:Math.PI,pitch:-.12});
+Object.assign(app.camera,{x:0,z:-48,yaw:Math.PI,pitch:-.12});
 app.keys.add('KeyW');
 let dismounted=false,entered=false,terrace=false;
-for(let i=0;i<600 && app.camera.z<5;i++) {
+for(let i=0;i<1900 && app.camera.z<20;i++) {
   app.step(1/60,false);
   const {z,inPalace,mounted,pitch}=app.camera;
   assert.equal(pitch,-.12);
   assert.ok(node('#church-door').hidden);
-  if(z> -28 && z<4.6) assert(!mounted && ride.disabled);
-  if(z> -26 && z< -24.5) dismounted=!mounted && !inPalace;
+  if(z> -44 && z<19.25) assert(!mounted && ride.disabled);
+  if(z> -42 && z< -40.5) dismounted=!mounted && !inPalace;
   if(z> -24 && z<2) entered=inPalace;
   if(z>2.5 && z<4) terrace=!inPalace && !mounted;
 }
 app.keys.clear();
-assert(dismounted && entered && terrace && app.camera.z>=5);
+assert(dismounted && entered && terrace && app.camera.z>=20);
 assert(app.camera.mounted && app.pads.read(0).galloping);
 assert.equal(app.pads.paces().footPace,3);
 // A reload inside must preserve both the indoor selection and the outdoor gallop.
@@ -131,6 +136,8 @@ const restored=await load();
 assert.ok(restored.camera.inPalace && !restored.camera.mounted);
 assert.equal(restored.pads.paces().footPace,4);
 restored.passDoor(thresholds.find(s=>s.terrace));
+assert(!restored.camera.mounted && ride.disabled);
+restored.camera.z=20;restored.updateDoor();
 assert.ok(restored.camera.mounted && restored.pads.read(0).galloping);
 assert.equal(restored.pads.paces().footPace,3);
 ride.click();

@@ -1,8 +1,9 @@
+import {courtGround,courtWell} from './courtPlan.js';
 // The service wing and palace share a single floor level above
 // the lake. Keep the garden landing fixed and extend the flight towards it.
 const extraSteps=6;
 export const riser=.16, palaceLift=extraSteps*riser, palaceFloor=22+palaceLift;
-export const westTop=10.1, westGoing=.425, westSteps=8+extraSteps;
+export const westTop=14, westGoing=.375, westSteps=8+extraSteps;
 export const westFoot=westTop+westSteps*westGoing;
 
 // Plate XXXI, metres east and south of the centre of the cross passage.
@@ -16,24 +17,25 @@ export const outerDoors=[
 // The short upper returns open off the stair landings, clear of both suites.
 export const upperGalleryDoors=[[11.65,-62,'N',1.42],[11.65,62,'S',1.42]];
 export const galleryStart=62, galleryLength=28, galleryEnd=galleryStart+galleryLength;
-export const pavilionWidth=22, pavilionWest=-30, pavilionEast=6;
+export const pavilionWidth=22, pavilionWest=-50, pavilionEast=6;
 export const pavilionAxis=galleryEnd+pavilionWidth/2, pavilionEnd=galleryEnd+pavilionWidth;
 export const serviceAxis=galleryEnd+2;
-export const galleryWest=-.71, galleryEast=6.29, gardenAxis=(galleryStart+galleryEnd)/2;
+export const galleryWest=-4, galleryEast=6, gardenAxis=(galleryStart+galleryEnd)/2;
 export const galleryOpening=(s,e,upper)=>s>=60.85 && s<=62 &&
   Math.abs(e-(upper?11.65:2.79))<(upper?.46:.53);
 const normals={E:[0,-1,0],S:[1,0,Math.PI/2],W:[0,1,Math.PI],N:[-1,0,-Math.PI/2]};
 export const portals=[...outerDoors,[pavilionEast,serviceAxis,'E',1.8],
-  [galleryWest,-gardenAxis,'W',2],[galleryWest,gardenAxis,'W',2]].map(([e,s,side,width])=>{
+  [-9,-gardenAxis,'W',2],[-9,gardenAxis,'W',2],
+  [pavilionWest,-pavilionAxis,'W',2.4],[pavilionWest,pavilionAxis,'W',2.4]].map(([e,s,side,width])=>{
   const [dx,dz,angle]=normals[side], court=s===0 && side==='E', terrace=s===0 && side==='W',garden=side==='W' && !terrace;
-  const iz=-11-e, z=court?-24.5:terrace?2.5:e===49?-61:iz;
+  const iz=-11-e, z=court?-40.5:terrace?2.5:e===49?-61:iz;
   return {palace:true,court,terrace,garden,x:s,z,ix:s,iz,angle,width,dx,dz,wing:Math.abs(s)===62 && e===2.79,
     // Include the lining, skirting and the visitor's clearance inside.
-    depth:court?2.1:Math.abs(z-iz)+1.09};
+    depth:court?18.1:Math.abs(z-iz)+1.09};
 });
 
 // The entrance sweep is measured to the centre of the wheel tracks.
-export const courtOval={z:-60,rx:34,rz:29,width:5.8};
+export const courtOval={z:-69,rx:34,rz:21,width:5.8};
 export const courtGateZ=-99.5;
 export const courtFountains=[-19,19];
 // The gallery doors still require hinged leaves and linings, but no
@@ -48,7 +50,7 @@ export const courtFoot=apronDepth+2*courtGoing;
 export const courtGrade=palaceFloor-courtDrop;
 
 export function openingAt(x,z) {
-  if(Math.abs(x)>serviceAxis+1.4 || z>2.9 || z< -61.4) return null;
+  if(Math.abs(x)>pavilionAxis+1.4 || z>40 || z< -61.4) return null;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z;
     // Leave room for the folded leaves, including on oblique approaches.
@@ -62,7 +64,8 @@ export function openingAt(x,z) {
 // Let the rider alight before the horse's head reaches the columns or the
 // masonry. Turning under the portico must never put the visitor in the saddle.
 export function palaceOnFoot(x,z) {
-  if(Math.abs(x)>serviceAxis+2 || z>5 || z< -64) return false;
+  if(courtGround(x,z) || Math.abs(Math.abs(x)-courtWell.gate)<2.3 && z< -38 && z> -41) return true;
+  if(Math.abs(x)>pavilionAxis+2 || z>42 || z< -64) return false;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z,d=a*site.dx+b*site.dz;
     if(d>=0 && d<(site.court?courtFoot+1.56:2.15) &&

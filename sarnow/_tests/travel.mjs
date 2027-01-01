@@ -82,13 +82,13 @@ const ride={mounted:true,f:1},fast={...ride,quick:true};
   near(start-camera.z,1.8);
 }
 {
-  const {camera,move,motion}=trip();
+  const {camera,move,motion}=trip(0,48);
   move({mounted:true},1);
-  const floor=ground(0,38);
+  const floor=ground(0,48);
   assert.ok(camera.y>floor+1.69 && camera.y<floor+2.52);
   move({mounted:true});
   near(camera.y,floor+2.52);
-  near(camera.z,38);
+  near(camera.z,48);
   move(ride,1);
   assert.ok(motion.pace>0 && motion.pace<1);
   move(ride,3);
@@ -138,15 +138,15 @@ for(const [f,r] of [[-1,0],[0,1],[0,-1]]) {
   const gate=trip(-482,-35.5,Math.PI/2);
   gate.move(fast,20);
   assert.ok(gate.camera.x> -464);
-  const {camera,move,motion}=trip(35.8,18); // Clear of the peony border.
+  const {camera,move,motion}=trip(46.6,29); // Clear of the peony border.
   move(fast,24);
-  assert.ok(camera.z>11.75 && camera.z<12 && canStand(camera.x,camera.z));
+  assert.ok(camera.z>19.90 && camera.z<20.1 && canStand(camera.x,camera.z));
   near(motion.pace,0);
-  const wall=trip(0,14);
+  const wall=trip(0,23);
   wall.move(fast,20);
-  assert.ok(wall.camera.z>4.1 && wall.camera.z<4.4);
+  assert.ok(wall.camera.z>20.51 && wall.camera.z<20.75);
   wall.move({...fast,f:-1});
-  assert.ok(wall.camera.z>5.9);
+  assert.ok(wall.camera.z>22.2);
 }
 console.log('Foot and riding speeds, mounting, reduced motion, survey, gate and rail passed.');
 
@@ -201,20 +201,20 @@ for(const fps of [10,30,60]) {
   move({...gallop,f:-1});
   near(start-camera.x,1.8);
 }
-// The two beds stop a gallop before the rider reaches the rail.
-for(const x of [-12,12]) {
-  const {camera,move,motion}=trip(x,18);
+// The two diagonal rails stop a gallop on the way to the loggias.
+for(const x of [-60,60]) {
+  const {camera,move,motion}=trip(x,39);
   motion.speed=16;
-  move(gallop,12);
-  assert.ok(camera.z>14.5 && camera.z<14.9 && canStand(x,camera.z-1.28,true));
+  move(gallop,20);
+  assert.ok(camera.z>30.63 && camera.z<30.9 && canStand(x,camera.z-1.28,true));
   near(motion.pace,0);
 }
 // Reach the terrace at full speed, even on a slow frame.
 {
-  const {camera,move,motion}=trip(35.8,18); // Clear of the peony border.
+  const {camera,move,motion}=trip(46.6,29); // Clear of the peony border.
   motion.speed=16;
-  move(gallop,6);
-  assert.ok(camera.z>11.75 && camera.z<12 && canStand(camera.x,camera.z));
+  move(gallop,9);
+  assert.ok(camera.z>19.90 && camera.z<20.1 && canStand(camera.x,camera.z));
   near(motion.speed,0);
 }
 console.log('Gallop, acceleration, reduced motion, pace changes and collision at speed passed.');

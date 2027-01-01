@@ -65,7 +65,7 @@ console.log('Doorways, stair turns, separate entrances, carriage drive and both 
 // service-side exit. A mounted route must still go round the glass.
 const orangery=views.find(v=>v.label==='Orangery');
 const palmHouse=views.find(v=>v.slug==='palm-house');
-const yardWalk={x:-98.3,z:60};
+const yardWalk={x:-182.3,z:60};
 for(const [a,b] of [[orangery,palmHouse],[yardWalk,palmHouse],[orangery,yardWalk],[yardWalk,orangery]]) {
   const path=planRoute(a,b);
   assert.deepEqual(path.points,[[a.x,60],[b.x,60]]);
@@ -74,7 +74,7 @@ for(const [a,b] of [[orangery,palmHouse],[yardWalk,palmHouse],[orangery,yardWalk
 const roundGlass=planRoute({...orangery,mounted:true},yardWalk);
 check(roundGlass.points,(x,z)=>canStand(x,z,true));
 for(const z of [42.2,77.8]) {
-  const path=planRoute({x:-63,z},{x:-78.9,z});
+  const path=planRoute({x:-152,z},{x:-162.9,z});
   check(path.points,(x,z)=>canStand(x,z));
 }
 
@@ -94,21 +94,27 @@ for(const [a,b] of [[courtView,palmHouse],[palmHouse,courtView]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
   assert(passes(points,northWicket.x,northWicket.z));
-  // The longer pavilion now reaches the winter gallery. Turn along
-  // its outside wall and proceed directly into the glasshouse aisle.
+  // Turn outwards between the tip of the pavilion and the new
+  // winter garden, then take the crossing to the palm-house doors.
   assert(passes(points,-pavilionEnd-3,0));
-  assert(passes(points,-88.5,28));
+  assert(passes(points,-152,24));
 }
-const northLanding={x:-gardenAxis,z:-7};
-for(const [a,b] of [[northLanding,palmHouse],[palmHouse,northLanding]]) {
+const northLanding={x:-gardenAxis,z:-1},foot={x:northStair.x,z:northStair.foot+1};
+for(const [a,b] of [[northLanding,foot],[foot,northLanding]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
   for(const z of [northStair.top,northStair.foot]) assert(passes(points,northStair.x,z));
 }
+// The return wing and esplanade now enclose the private garden.
+for(const [a,b] of [[foot,palmHouse],[palmHouse,foot]]) {
+  const {points,via}=planRoute(a,b);
+  assert.equal(via,'entrance');
+  assert(thresholds.some(t=>t.x===points.at(-1)[0] && t.z===points.at(-1)[1]));
+}
 for(const [a,b] of [[gallery,stove],[stove,gallery]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
-  assert(passes(points,-88.5,28) && passes(points,-88.5,24));
+  assert(passes(points,-172.5,28) && passes(points,-172.5,24));
 }
 
 // Ensure the routing grid includes the full depth of each return wing.
@@ -138,7 +144,7 @@ for(const [start,end] of [[windowView,lake],[lake,windowView]]) {
 }
 
 // The open upper terrace is reached via a French casement on the first floor.
-for(const label of ['North loggia','South loggia']) {
+for(const label of ['North loggia','South loggia','North arcade terrace','South arcade terrace','North balcony','South balcony']) {
   const start=room('Great saloon'),goal=room(label),walker={...start};
   const route=planRoute(start,goal);
   assert.equal(route.via,null);

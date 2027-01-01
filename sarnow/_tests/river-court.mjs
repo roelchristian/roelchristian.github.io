@@ -4,7 +4,7 @@ import {views,canStand,terrain} from '../src/estate.js';
 import {matches,areas} from '../src/map.js';
 import {localMesh} from '../src/mesh.js';
 import {buildRiverFountains} from '../src/riverFountains.js';
-assert.equal(court.z-courtGateZ,75);
+assert.equal(court.z-courtGateZ,59);
 const mesh=localMesh(buildRiverFountains).data;
 assert(mesh.count>0 && mesh.count<24000,'Keep the two fountains below 8,000 triangles');
 for(const x of courtFountains) {

@@ -1,3 +1,4 @@
+import {courtStep} from './courtPlan.js';
 import {castleStep} from './castleTower.js';
 import {trainFloor} from './stationPlan.js';
 import {localMesh,quad,tri,tint,surface,unit,cross} from './mesh.js';
@@ -16,6 +17,7 @@ import {clearFloor} from './belvedere.js';
 // A disposable probe may climb stairs, but must never change the player's
 // room, cross to another rendering pass or move the minimap marker.
 function clear(p,x,z) {
+  if(p.courtRise) return courtStep(p,x,z)===true;
   if(p.inCastle) return castleStep(p,x,z)===true && p.inCastle;
   if(p.service) return serviceStep(p,x,z);
   if(p.belfry) return onDeck(x,z);
@@ -58,7 +60,7 @@ export function walkingCamera() {
     if(Math.abs(carry-amount)<.001) carry=amount;
     if(moving) phase=(phase+distance*tau/strideLength(pace))%tau;
     const indoor=c.inCastle||c.inPalace||c.inChurch||c.inSee||c.service;
-    const onGround=!(indoor||c.gallery||c.belfry||c.loft);
+    const onGround=!(c.courtRise||indoor||c.gallery||c.belfry||c.loft);
     const floor=onGround?ground(x,z):y-eyeHeight(false);
     const s=Math.sin(yaw),b=Math.cos(yaw);
     const max=clamp(2.14/Math.tan((c.fov??57)*Math.PI/360),2.85,4.9);
@@ -93,7 +95,7 @@ export function walkingCamera() {
     if(reach<.68) return c;
     const focus=y-eyeHeight(false)+.85+.68*(1-reach/max);
     const aboard=z<-12952&&trainFloor(x,z)!==null;
-    const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(aboard?1.94:indoor?2.06:5.8));
+    const height=clamp(focus-reach*Math.tan(pitch),floor+.36,floor+(aboard?1.94:indoor||c.courtRise?2.06:5.8));
     return {...c,x:x-s*reach,z:z+b*reach,y:height,pitch:Math.atan2(focus-height,reach),
       walker:{x,z,floor,onGround,heading,phase,amount,carry,pace,turn,still,time:still?0:moving||carry?clock:Math.floor(clock*18)/18}};
   };

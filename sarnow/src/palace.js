@@ -1,7 +1,9 @@
+import {buildEsplanade} from './esplanade.js';
 import {cornice,register} from './exteriorDetail.js';
 import {clearOpenings,recordProjection} from './palaceWeather.js';
 import {palette as C} from './palacePalette.js';
 import {decorateBays} from './palaceBays.js';
+import {buildCourtyards} from './palaceCourts.js';
 import {buildRoofs} from './palaceRoofs.js';
 import {buildFronts} from './palaceFronts.js';
 import {portals as thresholds,palaceFloor as Y,westSteps,westTop,westGoing,riser} from './palaceThresholds.js';
@@ -100,7 +102,7 @@ function range(x,z,w,d) {
         }
         else {
           const back=z-d/2,front=z+d/2;
-          box(end,Y+v,(back-22)/2,t,h,-22-back,col);
+          box(end,Y+v,(back-38)/2,t,h,-38-back,col);
           box(end,Y+v,front/2,t,h,front,col);
         }
       }
@@ -165,6 +167,7 @@ function elevation(f,width,count,part='',pipes=[]) {
     const u=(door.x-x)*door.dz-(door.z-z)*door.dx;
     if(Math.abs(u)<width/2) entries.push({...door,u});
   }
+  if(part==='gallery' && z< -30) entries.push({u:Math.sign(x)*1.5,width:3.5,arch:true});
   entries.sort((a,b)=>a.u-b.u);
   footing(f,width,entries.map(({court,terrace,u,width})=>{
     const pad=court?1.94:width/2+(terrace?.26:.204);
@@ -175,45 +178,49 @@ function elevation(f,width,count,part='',pipes=[]) {
   cornice(f.p,width,n);
   // The dentils travel with their matching close-range mouldings.
   for(const u of pipes) downpipe(f,u);
-  for(const d of entries) if(!d.court && !d.terrace) serviceDoor(f,d.u,d.width);
+  for(const d of entries) if(!d.court && !d.terrace && !d.arch) serviceDoor(f,d.u,d.width);
   decorateBays(f,width,count,part,entries);
 }
 
 export function buildPalace() {
   clearOpenings();
-  range(0,-11,96,22);
-  range(0,-11,26,27);
-  const east=face(0,-24.5,Math.PI),west=face(0,2.5,0);
+  range(0,-19,96,38);
+  range(0,-19,26,43);
+  const east=face(0,-40.5,Math.PI),west=face(0,2.5,0);
   for(const sign of [-1,1]) {
     const x=sign*55, south=sign>0;
     range(x,-29.5,14,63);
     elevation(face(sign*62,-29.5,-sign*Math.PI/2),63,15,south?'south':'north',
       [-26,-13.655,-1.345,15.08,26.4].map(u=>sign*u));
-    elevation(face(sign*48,-41.5,sign*Math.PI/2),39,10,south?'southReturn':'northReturn',[-18.36,18.36]);
+    elevation(face(sign*48,-49.5,sign*Math.PI/2),23,6,south?'southReturn':'northReturn',[-10.5,10.5]);
     surface(12);
     for(const [y,h,c] of [[0,5.38,C.ground],[5.38,6.34,C.plaster]])
       face(sign*48,1,sign*Math.PI/2).panel(0,y,0,2,h,c);
     for(const front of [-1,1]) {
       const a=front===1?0:Math.PI;
       elevation(face(x,-29.5+front*31.5,a),14,3,south&&front===-1?'southEnd':'end');
-      elevation(face(sign*30.5,-11+front*11,a),35,9,'gallery',[-16.94,16.94]);
+      elevation(face(sign*30.5,-19+front*19,a),35,9,'gallery',[-16.94,16.94]);
       // Short returns of the two central projections.
       surface(12);
       for(const [y,h,c] of [[0,5.38,C.ground],[5.38,6.34,C.plaster]])
-        face(sign*13,-11+front*12.25,-sign*Math.PI/2).panel(0,y,0,2.5,h,c);
-      footing(face(sign*13,-11+front*12.25,-sign*Math.PI/2),2.5,[]);
+        face(sign*13,-19+front*20.25,-sign*Math.PI/2).panel(0,y,0,2.5,h,c);
+      footing(face(sign*13,-19+front*20.25,-sign*Math.PI/2),2.5,[]);
     }
   }
   // Exposed foundation beneath the older plinth on the lowered court.
   surface(13);
   east.block(0,-.39,.045,26,.32,.14,C.plinth);
   for(const side of [-1,1]) {
-    face(side*13,-23.25,-side*Math.PI/2).block(0,-.39,.045,2.5,.32,.14,C.plinth);
-    face(side*30.5,-22,Math.PI).block(0,-.39,.045,35,.32,.14,C.plinth);
+    face(side*13,-39.25,-side*Math.PI/2).block(0,-.39,.045,2.5,.32,.14,C.plinth);
+    // Return the foundation at both jambs of the sloping court passage.
+    for(const [a,b] of [[13,27.25],[30.75,48]])
+      face(side*(a+b)/2,-38,Math.PI).block(0,-.39,.045,b-a,.32,.14,C.plinth);
   }
   elevation(east,26,7,'east');
   elevation(west,26,7,'west');
   buildRoofs(face);
+  buildCourtyards(face);
+  surface(16);
   buildFronts(east,west);
   terrace();
   surface(0);
@@ -221,48 +228,13 @@ export function buildPalace() {
 
 function terrace() {
   const {ivory,stone}=C;
-  // Raised garden terrace and balustrade.
-  surface(13);
-  box(0,20.51,5.52,124,Y-20.55,9.14,C.plinth);
-  surface(14);
-  box(0,Y-.04,5.52,124,.04,9.14,stone);
+  buildEsplanade();
   surface(16);
-  for(const sign of [-1,1]) {
-    box(sign*25.25,Y-.21,10.05,37.5,.14,.26,stone);
-    box(sign*25.25,Y-.11,10.09,37.5,.105,.33,ivory);
-    for(let i=0;i<5;i++) {
-      const x=sign*(9.35+i*7);
-      box(x,Y-1,10.105,1.54,.62,.075,C.stone);
-      box(x,Y-.935,10.15,1.37,.49,.04,C.recess);
-      for(let j=-3;j<=3;j++) box(x+j*.187,Y-.935,10.185,.038,.49,.045,C.iron);
-    }
-  }
   // Broad west stair on XXIX. The remaining fall is in the gravel apron.
   for(let i=0;i<westSteps;i++) {
     const y=Y-(i+1)*riser,z=westTop+(i+.5)*westGoing;
     box(0,20.46,z,12.9,y-20.51,westGoing+.001,stone);
     for(let j=0;j<8;j++)
       box((j-3.5)*1.6125,y-.055,z+.022,1.607,.055,westGoing+.039,(i+j)%3?ivory:0xeae1cc);
-  }
-  for(const sign of [-1,1]) {
-    for(const [dy,h,w,col] of [[0,.14,.58,stone],[.14,.07,.51,ivory],
-        [.94,.08,.42,stone],[1.02,.11,.55,ivory],[1.13,.05,.57,stone]]) {
-      box(sign*25.28,Y+dy,9.8,37.43,h,w,col);
-    }
-    // The end pier is now the paired order of the loggia.
-    for(let i=0;i<73;i++) {
-      const x=sign*(6.91+i*(36.7/72)),z=9.8;
-      if(i%18===0) {
-        box(x,Y,z,.84,1.32,.8,stone);
-        for(const h of [.16,1.18,1.31]) box(x,Y+h,z,.94,.1,.92,ivory);
-        for(const [h,r,d,top] of [[0,.23,.09,.24],[.09,.19,.19,.115],[.28,.12,.12,.3],
-          [.4,.3,.22,.36],[.62,.39,.065,.4],[.685,.34,.155,.105],[.84,.095,.11,.012]])
-          ring(x,Y+1.41+h,z,r,d,top,stone,9,1,false);
-      }else{
-        for(const [h,r,r2,d] of [[.21,.165,.077,.19],[.4,.077,.148,.28],
-            [.68,.148,.094,.17],[.85,.094,.15,.09]])
-          ring(x,Y+h,z,r,d,r2,ivory,5,1,false); // Ends buried in the next turning or rail.
-      }
-    }
   }
 }

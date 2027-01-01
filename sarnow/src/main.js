@@ -1,3 +1,5 @@
+import {esplanadeFloor} from './esplanadePlan.js';
+import {loggiaHeight} from './loggiaPlan.js';
 import {roseAxis} from './roseWalk.js';
 import {buildLoggias} from './palaceLoggias.js';
 import {buildE2Exterior} from './e2Wings.js';
@@ -28,7 +30,8 @@ const hillStops={...summitStops,...towerProspects};
 import {benchmark} from './benchmark.js';
 import {levelOf,rememberPath,savedPath} from './quality.js';
 import {bindInterface,setLanguage,t} from './i18n.js';
-import {palaceFloor} from './palaceThresholds.js';
+import {palaceFloor,westTop,westFoot} from './palaceThresholds.js';
+import {lakeWalk} from './courtPlan.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {telescope,bearing} from './telescope.js';
 import {extensionLabels} from './stateApartments.js';
@@ -314,6 +317,7 @@ function go(i) {
   camera.inSee=false; camera.seeLevel=0; camera.seeRise=0;
   camera.inPalace=false;
   camera.palaceRise=0;
+  camera.courtRise=0;
   camera.inChurch=false;
   camera.parish=null;
   // A map jump ends an excursion and returns the borrowed skiff to its berth.
@@ -334,7 +338,7 @@ function go(i) {
     Object.assign(camera,{x,z,yaw,pitch,palaceRise,label,inPalace:true,gallery:label==='Library gallery'});
   } else Object.assign(camera,v);
   updateDoor(true);
-  camera.y=room?palaceFloor+v.palaceRise+eyeHeight(false):v.y ?? (railHeight(camera)??ground(v.x,v.z))+eyeHeight(camera.mounted);
+  camera.y=v.courtRise?palaceFloor+.055+v.courtRise+eyeHeight(false):room?palaceFloor+v.palaceRise+eyeHeight(false):v.y ?? (railHeight(camera)??ground(v.x,v.z))+eyeHeight(camera.mounted);
   $('#location span').textContent=t(v.label);
   updateBoatAction();
   canvas.focus({preventScroll:true});
@@ -343,7 +347,9 @@ function updateDoor(refresh=false, arrival=null) {
   const {x,z}=camera;
   const garden=!survey && glassRoom(x,z);
   const railway=z<-12650 && (!!camera.railRise||stationBlocked(x,z,true));
-  const footOnly=nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const promenade=!!camera.courtRise || esplanadeFloor(x,z)!==undefined || loggiaHeight(x,z)!==undefined ||
+    (Math.abs(x)<6.45 && z>=westTop && z<westFoot);
+  const footOnly=promenade||nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -698,8 +704,8 @@ const palaceViews={
   ...Object.fromEntries([false,true].flatMap(upper=>e2Plan(upper).labels
     .filter(r=>r[3]!=='Pavilion stair hall')
     .map(([e,x,,name])=>['pavilion-'+name.toLowerCase().replaceAll('’','').replaceAll(' ','-'),[e,x,Math.PI,-.12,upper]]))),
-  'north-loggia':[-21,-52,Math.PI,-.19,true],
-  'south-loggia':[-21,52,Math.PI,-.19,true],
+  'north-loggia':[-60,-101,Math.PI,-.19,true],
+  'south-loggia':[-60,101,Math.PI,-.19,true],
   ...addedViews,
   'picture-gallery':[-5.37,-29.5,-1.47,.025,true],
   'muniment-gallery':[-5.37,-29.5,-1.47,-.05],
@@ -899,6 +905,8 @@ async function openTour(recovery,webgl,progress,recover) {
       Object.assign(camera,{x:yard.x+a,z:yard.z+b,yaw,pitch});
       updateDoor();
     }
+  } else if(entry==='roof-walk'){
+    go({x:-30,z:(lakeWalk.back+lakeWalk.front)/2,yaw:2.85,pitch:-.23,courtRise:lakeWalk.height,label:'Roof walk'});
   } else if(garden) go(views.indexOf(garden));
   else go(Math.max(0,views.findIndex(v=>v.label===destinations[entry] || (entry && v.slug===entry))));
   if(Object.hasOwn(palaceViews,entry) || ['palace','first-floor','library','map-room','state-stair'].includes(entry)) {
@@ -1005,7 +1013,7 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,yaw,pitch:-.25,y:ground(x,z)+eyeHeight(camera.mounted)});
   }
   if(entry==='court-steps') {
-    const x=-3.85,z=-32.4;
+    const x=-3.85,z=-48.4;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(false),yaw:Math.atan2(-x,z+25.7),pitch:-.108});
   }
   if(entry==='court-door') {
@@ -1015,8 +1023,7 @@ async function openTour(recovery,webgl,progress,recover) {
     updateDoor();
   }
   if(entry==='rose-walk') {
-    const x=63.5,z=4.8;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:1.98,pitch:-.21});
+    go({x:roseAxis,z:65,yaw:Math.PI,pitch:-.12,label:'Rose garden'});
   }
   if(entry==='terrace-door') Object.assign(camera,{yaw:0,pitch:.14});
   if(entry==='garden-yard') {
@@ -1028,7 +1035,7 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.055,pitch:.193});
   }
   if(entry==='old-roses' || entry==='stag') {
-    const [x,z,yaw,pitch]=entry==='old-roses'?[roseAxis-.4,50.5,-1.59,-.303]:[-1.56,64.69,.324,.175];
+    const [x,z,yaw,pitch]=entry==='old-roses'?[roseAxis-.4,86.5,-1.59,-.303]:[-1.56,64.69,.324,.175];
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='fountain') {

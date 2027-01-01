@@ -1,3 +1,4 @@
+import {buildEsplanade} from '../src/esplanade.js';
 import {loggiaDoors} from '../src/loggiaPlan.js';
 import {centralLift} from '../src/palaceRoofs.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
@@ -5,7 +6,7 @@ import assert from 'node:assert/strict';
 import {wallWeather,width,height} from '../src/palaceWeather.js';
 import {carveShield} from '../src/sarnRelief.js';
 import {buildPalace} from '../src/palace.js';
-import {batches,tri} from '../src/mesh.js';
+import {batches,tri,localMesh} from '../src/mesh.js';
 import {palette} from '../src/palacePalette.js';
 import {canStand,ground,views} from '../src/estate.js';
 
@@ -39,7 +40,7 @@ for(const {data} of batches.values()) {
       if(right-x>1.39) upperBays.add(Math.round((x+right)*50));
     }
     if(kind===19) {
-      assert.ok(z< -24.5 && Math.abs(x)<1.5 && y>palaceFloor+12+centralLift && y<palaceFloor+16.5+centralLift);
+      assert.ok(z< -40.5 && Math.abs(x)<1.5 && y>palaceFloor+12+centralLift && y<palaceFloor+16.5+centralLift);
       painted.add((bytes[k+16]<<16)|(bytes[k+17]<<8)|bytes[k+18]);
     }
     // One rectangular sheet of glazing per upper opening, on the west
@@ -62,7 +63,9 @@ assert.equal(mask.length,width*height);
 for(let i=0;i<6;i++) assert.ok(mask.subarray(i*width*224,(i+1)*width*224).some(v=>v>40));
 for(const colour of [0x842e30,0xf3ead9,0xe8c789]) assert.ok(painted.has(colour),'Herb Sarn');
 for(const colour of Object.values(palette)) assert.ok(colours.has(colour));
-assert.ok(triangles<110000,'Review the cost of the palace mesh');
+const terrace=localMesh(buildEsplanade).data.count/3;
+assert.ok(terrace<20000,'Review the cost of the esplanade '+terrace);
+assert.ok(triangles-terrace<110000,'Review the cost of the palace mesh '+(triangles-terrace));
 batches.clear();
 tri([0,0,0],[1,0,0],[0,1,0],0);
 assert.equal(batches.values().next().value.data.bytes[19],0,'restore default surface');
@@ -76,16 +79,16 @@ batches.clear();
 const court=views.find(v=>v.label==='Court');
 assert.ok(canStand(court.x,court.z));
 let approachHeight=palaceFloor-.28;
-for(let z=-27.4;z<=-24.91;z+=.04) {
+for(let z=-43.4;z<=-40.91;z+=.04) {
   assert.ok(canStand(0,z));
   const h=ground(0,z);
   assert.ok(h>=approachHeight && h-approachHeight<.015 && h<=palaceFloor);
-  if(z< -26.61) assert.equal(h,palaceFloor-.28);
-  if(z> -25.73) assert.equal(h,palaceFloor);
+  if(z< -42.61) assert.equal(h,palaceFloor-.28);
+  if(z> -41.73) assert.equal(h,palaceFloor);
   approachHeight=h;
 }
 for(const side of [-1,1]) {
-  assert.ok(!canStand(side*3.54,-26.96),'stone newel');
-  assert.ok(!canStand(side*2.03,-25.5),'paired columns');
+  assert.ok(!canStand(side*3.54,-42.96),'stone newel');
+  assert.ok(!canStand(side*2.03,-41.5),'paired columns');
 }
 console.log('Palace passed:', triangles, 'triangles, 31 garden axes, raised pavilions and mansards, stairs and portal.');

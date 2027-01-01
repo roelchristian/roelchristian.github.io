@@ -255,10 +255,13 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     }
   }
 
-  const lower=faceLights(p,width,false),upper=faceLights(p,width,true);
+  // Translate only the exterior survey on the extended east elevation.
+  const survey=(east||gallery) && z< -30 ? (...a)=>{const q=p(...a);q[2]+=16;return q;}:p;
+  const lower=faceLights(survey,width,false),upper=faceLights(survey,width,true);
   if(west) window(0,.1,2.54,false,true,true,false);
   for(const light of lower) {
     const {u,sill,rise,head}=light;
+    if(entries.some(e=>e.arch && Math.abs(e.u-u)<2.55)) continue;
     window(u,sill,centre?1.98:1.61,false,!!rise,false,false,head,light);
     if(!inner && !(south && u> -5.5 && u<9.5)) basement(u);
   }
@@ -339,7 +342,13 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     for(const [v,h,d,c] of [[1.25,.15,.43,C.ivory],[5.41,.12,.4,C.stone],
       [5.53,.17,.5,C.ivory],[11.08,.16,.55,C.stone],
       [11.24,.22,.59,C.ivory],[11.46,.12,.72,C.stone],[11.58,.16,.78,C.ivory],
-      [11.74,.07,.82,lead]]) block((a+b)/2,v,d/2,b-a+1.12,h,d,c);
+      [11.74,.07,.82,lead]]) {
+      const gate=entries.find(e=>e.arch);
+      if(v<2 && gate) {
+        for(const [l,r] of [[a-.56,gate.u-1.75],[gate.u+1.75,b+.56]])
+          block((l+r)/2,v,d/2,r-l,h,d,c);
+      } else block((a+b)/2,v,d/2,b-a+1.12,h,d,c);
+    }
   }
   if(centre) for(const s of [-1,1]) pilaster(s*(width/2-.21));
   if(end||outer||inner) for(const s of [-1,1]) for(let i=0;i<19;i++) {

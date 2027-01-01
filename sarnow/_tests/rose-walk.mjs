@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {roads,roses,wickets} from '../src/grounds.js';
-import {rosePoint,approachLength,roseAxis,readingFork,roseGate,roseEnd,roseLeft,roseRight,roseCross,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
+import {rosePoint,approachLength,roseAxis,roseGate,roseEnd,roseLeft,roseRight,roseCross,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
 import {canStand,ground,terrain} from '../src/estate.js';
 import {buildRoseGarden,rosePlantings} from '../src/rose-detail.js';
 import {localMesh} from '../src/mesh.js';
@@ -41,16 +41,16 @@ for(const side of [-1,1]) {
     assert.ok(canStand(side*axis+dx,foot+.05));
   }
   const [walk]=roads.find(([p,w])=>
-    w===1.9 && p.at(-1)[0]===49*side && p.at(-1)[1]===25);
+    w===.85 && p.at(-1)[0]===49*side && p.at(-1)[1]===25);
   for(let i=1;i<walk.length;i++) for(let j=0;j<50;j++) {
     const [a,b]=walk[i-1],[c,d]=walk[i],x=a+(c-a)*j/50,z=b+(d-b)*j/50;
     assert(canStand(x,z),'Loggia approach '+[x,z]);
   }
 }
-const [line,width]=roads.find(([p])=>p[0][0]===loggiaBounds.outer && p[0][1]===4.8);
+const [line,width]=roads.find(([p])=>p[0][0]===roseAxis && p[0][1]===65);
 assert.equal(width,roseWidth);
-assert.deepEqual([roseAxis,roseCross,roseRight-roseLeft,roseEnd-roseGate],[84,57,24,46]);
-assert.deepEqual(wickets.map(w=>[w.x,w.z]),[[72,57],[96,57],[84,34],[84,80]]);
+assert.deepEqual([roseAxis,roseCross,roseRight-roseLeft,roseEnd-roseGate],[84,93,24,46]);
+assert.deepEqual(wickets.map(w=>[w.x,w.z]),[[72,93],[96,93],[84,70],[84,116]]);
 for(let i=0;i<4;i++){
   const [a,z]=roses[i],[b,v]=roses[i+4];
   assert.equal((a+b)/2,roseAxis);
@@ -58,11 +58,11 @@ for(let i=0;i<4;i++){
   assert.equal(b-a,13);
 }
 assert.deepEqual(line.slice(-2),[[roseAxis,roseGate],[roseAxis,roseEnd]]);
-assert.equal(ground(...line[0]),palaceFloor);
+assert.equal(ground(...line[0]),roseLevel);
 for(const sign of [-1,0,1]) {
-  let last=palaceFloor;
+  let last=roseLevel;
   for(let i=0;i<=640;i++) {
-    const s=-1+(approachLength+1)*i/640;
+    const s=approachLength*i/640;
     const [x,z]=rosePoint(s,.62*sign);
     const y=ground(x,z);
     assert.ok(y<=last+.0001 && last-y<.007,'Hump or step on approach '+s);
@@ -74,10 +74,10 @@ for(const sign of [-1,0,1]) {
 }
 // Check the reading walk at the fork, where the curved approach
 // meets the higher lawn at an oblique angle.
-const [forkX,forkZ]=rosePoint(readingFork);
+const [forkX,forkZ]=[115,23];
 const [branch]=roads.find(([[[x,z]]])=>x===forkX && z===forkZ);
 let steepest=0;
-for(let i=1;i<branch.length && branch[i][0]<=108;i++){
+for(let i=1;i<branch.length && branch[i][0]<=123;i++){
   const [x,z]=branch[i-1],[a,b]=branch[i],length=Math.hypot(a-x,b-z);
   let previous=terrain(x,z);
   for(let j=1;j<=160;j++){

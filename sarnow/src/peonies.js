@@ -1,16 +1,17 @@
-// The Countess's two borders immediately below the terrace. All dimensions
+import {palaceFloor} from "./palaceThresholds.js";
+// The Countess's two borders on the terrace. All dimensions
 // are metres. The soil, walking clearance and plan share the same ovals.
 import {localMesh,randomStream,tri,quad,surface,tint,TAU} from './mesh.js';
 const {cos,sin,sqrt}=Math;
-const peonies=[-16,16].map(x=>({x,z:12.2,a:8.3,b:1.08}));
+const peonies=[-16,16].map(x=>({x,z:4,a:8.3,b:.79}));
 // Paired ribbons of silver foliage, set forward to preserve the transverse
 // walk and the turn from the terrace towards the chapel.
-const scrollEnds=[-28,28].map(x=>({x,z:17.44,a:6.5,b:1.09}));
+const scrollEnds=[-28,28].map(x=>({x,z:4,a:6.5,b:.79}));
 export const borders=[...peonies,...scrollEnds];
-export const peonyView={label:'Countess’s peonies',x:15.1,z:13.57,yaw:.81,pitch:-.65};
+export const peonyView={label:'Countess’s peonies',x:15.1,z:5.4,yaw:.81,pitch:-.65};
 
 export function inBorder(x,z) {
-  return z>10.8 && z<18.82 && borders.some(b=>
+  return z>2.8 && z<5.2 && borders.some(b=>
     ((x-b.x)/(b.a+.24))**2+((z-b.z)/(b.b+.24))**2<1);
 }
 
@@ -20,7 +21,7 @@ export function buildBorders(terrain) {
   for(const {x,z,a,b} of scrollEnds) {
     const at=(t,r,h)=>{
       const u=x+a*r*cos(t),v=z+b*r*sin(t);
-      return [u,terrain(u,v)+h,v];
+      return [u,palaceFloor+h,v];
     };
     const rows=[[1,-.045],[.99,.21,0x34472c],[.93,.285,0x5a7739],
       [.86,.26,0x48652d],[.81,.14,0x304329],[.61,.192,0x9da987],
@@ -35,13 +36,13 @@ export function buildBorders(terrain) {
       tri(at(t,.37,.206),at(u,.37,.206),at(0,0,.26),0x674855);
     }
     for(let i=-5;i<=5;i++) {
-      const u=x+i*.38,y=terrain(u,z)+.164;
+      const u=x+i*.38,y=palaceFloor+.164;
       crown((t,r,h)=>[u+r*cos(t),y+h,z+r*sin(t)],.26,.35,0x536d32,7);
     }
   }
   const rand=randomStream(1869);
   for(const {x,z,a,b} of peonies) {
-    const y=terrain(x,z);
+    const y=palaceFloor;
     const at=(t,r,h)=>[x+a*r*cos(t),y+h,z+b*r*sin(t)];
     for(let i=0;i<96;i++) {
       const t=i*TAU/96,u=(i+1)*TAU/96;
@@ -250,7 +251,7 @@ export function peonyRenderer(gl,upload,terrain,commands=gl) {
   });
   const rand=randomStream(1895),plants=[],groups=[];
   for(const {x,z,a,b} of peonies) {
-    const y=terrain(x,z)+.113;
+    const y=palaceFloor+.113;
     for(let g=0;g<4;g++) {
       const first=plants.length;
       for(let j=0;j<5;j++) for(const s of [-1,1]) {

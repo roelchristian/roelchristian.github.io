@@ -4,6 +4,7 @@ import {CASTLE,towerFloors} from './castlePlan.js';
 import {castleStep,enterCastleStair} from './castleTower.js';
 import {railHeight,railStep} from './railFloors.js';
 import {toEdge} from './forestPlan.js';
+import {courtStep} from './courtPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {windLibrary} from './libraryGallery.js';
 import {servicePassage,serviceStep,serviceBase} from './servicePlan.js';
@@ -92,6 +93,10 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
     const clear=(x,z)=>{
+      if(!riding && !camera.inPalace && !camera.inChurch && !camera.service) {
+        const step=courtStep(camera,x,z);
+        if(step!==null) return step;
+      }
       if(camera.inCastle || (!riding && Math.abs(x-CASTLE.x)<6 && Math.abs(z-CASTLE.z)<6)) {
         const ok=castleStep(camera,x,z,riding);
         if(ok!==null) return ok;
@@ -180,6 +185,10 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
   const relax=Math.exp(-8*dt);
   motion.lean=(!riding || still)?0:(motion.lean??0)*relax+extension*(1-relax);
   if(motion.lean<.001) motion.lean=0;
+  if(camera.courtRise) {
+    camera.y=palaceFloor+.055+camera.courtRise+eyeHeight(false);
+    return;
+  }
   if(camera.inCastle) {
     camera.y=CASTLE.y+towerFloors[camera.castleLevel]+eyeHeight(false);
     return;

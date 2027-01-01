@@ -1,8 +1,8 @@
 import {roomCraft} from './roomCraft.js';
 import {jozefFine} from './northJozef.js';
 import {localMesh} from './mesh.js';
-import {loggiaBounds} from './loggiaPlan.js';
-import {thresholds,palaceFloor,serviceAxis} from './palaceThresholds.js';
+import {arcadeEnd,upperLoggia} from './loggiaPlan.js';
+import {thresholds,palaceFloor,pavilionAxis} from './palaceThresholds.js';
 import {paneBounds} from './palaceInterior.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
@@ -59,13 +59,13 @@ export function palaceVisibility(camera,seen) {
 // The survey planes lie inside deep reveals. Blend the night lighting
 // across each doorway and keep both views available between its jambs.
 export function doorDistance({x,y,z}) {
-  if(y<palaceFloor || y>palaceFloor+3.5 || Math.abs(x)>serviceAxis+5 || z< -71 || z>13) return Infinity;
+  if(y<palaceFloor || y>palaceFloor+3.5 || Math.abs(x)>pavilionAxis+5 || z< -71 || z>45) return Infinity;
   let distance=Infinity;
   for(const site of thresholds) distance=Math.min(distance,Math.hypot(x-site.x,z-site.z));
   return distance;
 }
 export function exteriorLight(camera) {
-  if(camera.inPalace) return camera.palaceRise===storey && camera.z>2 && Math.abs(camera.x)<=loggiaBounds.outer ? 1 : 0;
+  if(camera.inPalace) return camera.palaceRise===storey && camera.z>2 && upperLoggia(camera.x,camera.z) ? 1 : 0;
   const t=Math.max(0,Math.min(1,(doorDistance(camera)-1.4)/3.6));
   return t*t*(3-2*t);
 }
@@ -76,7 +76,7 @@ export function exteriorLight(camera) {
 export function palaceWindows(camera,seen) {
   const {x,y,z}=camera;
   if(y<palaceFloor-.1) return null;
-  if(doorDistance(camera)<3.1 || (camera.palaceRise===storey && z>-.5 && Math.abs(x)>=43 && Math.abs(x)<=loggiaBounds.outer)) return seen;
+  if((Math.abs(x)<1.4 && z< -22) || doorDistance(camera)<3.1 || (camera.palaceRise===storey && z>-.5 && Math.abs(x)>=43 && Math.abs(x)<=arcadeEnd)) return seen;
   const visible=palaceVisibility(camera,seen),windows=[];
   for(const pane of paneBounds) {
     const {across,sign}=pane;

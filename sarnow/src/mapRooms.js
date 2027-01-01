@@ -1,4 +1,4 @@
-import {terraceLabels} from './estateWingsMap.js';
+import {deckLabels} from './estateWingsMap.js';
 import {e2Plan} from './e2Plan.js';
 // Survey markers double as tested landing points. No floor mesh or
 // per-frame path search is required to open the directory.
@@ -46,7 +46,7 @@ const ground=[...rooms,...e2Plan(false).labels];
 // Offer the public end, beside the map room, before the inner repositories.
 const entrance=ground.findLastIndex(r=>r[3]==='Family archive');
 ground.splice(ground.findIndex(r=>r[3]==='Family archive'),0,...ground.splice(entrance,1));
-for(const [index,entries] of [cellarPlan.rooms,ground,[...firstRooms,...e2Plan(true).labels,...terraceLabels,[-5.64,-19.42,'8','Library gallery']],atticPlan.rooms].entries()) {
+for(const [index,entries] of [cellarPlan.rooms,ground,[...firstRooms,...e2Plan(true).labels,...deckLabels,[-5.64,-19.42,'8','Library gallery']],atticPlan.rooms].entries()) {
   const floor=palaceFloors[index],occurrences=new Map();
   for(const [e,x,number,label] of entries) {
     const n=(occurrences.get(label)??0)+1;

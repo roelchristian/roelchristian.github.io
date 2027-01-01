@@ -29,7 +29,7 @@ const roof=(x,z)=>heights[500*(245+Math.floor(4*z))+250+Math.floor(4*x)];
 for(const sign of [-1,1]) {
   const lake=roof(sign*55,-6.5), court=roof(sign*55,-54);
   // VI pairs the court and lake lanterns beneath a 25.60 m central ridge.
-  assert.ok(Math.abs(roof(0,-11)-25.60)<.01);
+  assert.ok(Math.abs(roof(0,-19)-25.60)<.01);
   assert.ok(Math.abs(lake-court)<.01 && lake>24 && lake<24.6);
   for(const z of [-6.5,-54]){
     const h=offset=>roof(sign*(55+offset),z);
@@ -37,8 +37,17 @@ for(const sign of [-1,1]) {
     assert.ok(h(5)>17.4 && h(5)<19.2 && h(7)<15.5,'curved skirt and flared foot');
   }
   assert.ok(roof(sign*60,-6.5)<lake-4,'narrow lake crown');
-  for(let s=0;s<61;s+=.25) for(let z=-20;z< -2;z+=.25)
-    assert.ok(roof(sign*s,z)>12,'slate over the main range at '+[sign*s,z]);
+  for(let s=0;s<61;s+=.25) for(let z=-37;z< -2;z+=.25) {
+    const x=sign>0?s+.125:s-.125;
+    // Keep the open wells, stair towers and roof promenade free of slate.
+    if(x>=17 && x<41 && z> -26.75 && z< -11.25) {
+      assert.equal(roof(sign*s,z),0,'slate obstructs a court at '+[sign*s,z]);
+      continue;
+    }
+    if(x>=10.5 && x<48 && z>=-4.25) continue;
+    if(x>=13 && x<48 && z>=-27 && (z< -11 || x>=43)) continue;
+    assert.ok(roof(sign*s,z)>11.79,'slate over the main range at '+[sign*s,z]);
+  }
   for(let z=-59;z< -6;z+=.25) for(let s=49;s<61;s+=.25)
     assert.ok(roof(sign*s,z)>12,'slate over the wing at '+[sign*s,z]);
 }

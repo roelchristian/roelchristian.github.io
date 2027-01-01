@@ -56,6 +56,7 @@ import {wicketAngles} from './roseWall.js';
 import {sapling,spacing} from './woodland.js';
 import {clearCentre,valleyLimit} from './forestPlan.js';
 import {buildInterior} from './palaceInterior.js';
+import {courtViewer,courtLayer} from './courtPlan.js';
 import {palaceVisibility,palaceWindows,doorDistance} from './palaceRender.js';
 import {palaceDoors} from './palaceDoors.js';
 import {buildCrypt} from './gardenCrypt.js';
@@ -432,7 +433,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       };
     }
     const seen=raisedView(worldY);
-    const approach=!agl && !enclosed && !camera.inSee && !parish && (doorDistance(camera)<(still?10:6) || (Math.abs(x)>60 && Math.abs(x)<96 && z> -21 && z<10));
+    const approach=!courtViewer(camera) && !agl && !enclosed && !camera.inSee && !parish && (doorDistance(camera)<(still?10:6) || (Math.abs(x)>60 && Math.abs(x)<96 && z> -21 && z<10));
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace?palaceWindows(camera,seen):threshold?seen:null;
     const staffDue=staff.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen);
@@ -569,6 +570,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if((kind===245 && !fitted) || (inside && kind===246 && fitted)) continue;
           if(throughGlass && inPalace) {
             const k=i*5, h=xyz[k+1];
+            if(bytes[a+15]===courtLayer && Math.abs(xyz[k])<48.2 && xyz[k+2]< -10 && xyz[k+2]> -28)continue;
             // The E2 exterior pane gives way to a clear view from the rooms.
             if(kind===15 && bytes[a+15]===3 && Math.abs(xyz[k])>=62 && Math.abs(xyz[k])<pavilionEnd+.1 &&
                xyz[k+2]>-24.2 && xyz[k+2]<-11-pavilionWest+.1 && h>palaceFloor+.65 && h<palaceFloor+10.2)continue;

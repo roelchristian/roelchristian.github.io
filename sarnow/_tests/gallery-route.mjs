@@ -4,7 +4,7 @@ import {planRoute} from '../src/mapRoutes.js';
 import {indoorBounds,palaceRoom} from '../src/indoorMap.js';
 import {position,resumePosition} from '../src/tourState.js';
 import {storey} from '../src/palaceStairs.js';
-import {pavilionEnd} from '../src/palaceThresholds.js';
+import {summerOctagon} from '../src/loggiaPlan.js';
 import {roseAxis} from '../src/roseWalk.js';
 
 const visitor=(x,z,palaceRise=0)=>({x,z,inPalace:true,palaceRise,boats:[],yaw:0,pitch:0,label:'Court'});
@@ -13,7 +13,11 @@ test('Both private stair routes fit on the expanded indoor sheet',()=>{
   assert.equal(roseAxis,84);
   for(const side of [-1,1]) {
     const gallery=visitor(side*76,-13.79),cabinet=visitor(side*101,1.6,storey);
-    assert.equal(indoorBounds(gallery,false).height,2*pavilionEnd);
+    const bounds=indoorBounds(gallery,false);
+    for(const [x,z] of summerOctagon) {
+      assert(Math.abs(side*x-bounds.x)<bounds.height/2);
+      assert(Math.abs(z-bounds.z)<bounds.width/2);
+    }
     const outward=planRoute(gallery,cabinet),back=planRoute(cabinet,gallery);
     assert.equal(outward.via,'stairs-up');
     assert.equal(back.via,'stairs-down');

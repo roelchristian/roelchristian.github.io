@@ -1,3 +1,4 @@
+import {courtOval} from '../src/palaceThresholds.js';
 import {medStops} from '../src/medPlan.js';
 import {nahujSites,districtSites,northSites,northForecourts,luzekSites} from '../src/districtPlan.js';
 import assert from 'node:assert/strict';
@@ -29,7 +30,7 @@ test('Outbound and return carriages share a tangent and every boarding point',()
     assert.equal(p.z,q.z);
     assert.ok(Math.abs(Math.cos(p.heading-q.heading)+1)<1e-10,'Misaligned return at '+s);
   }
-  const stops=[[0,-31],[25,-4500],[1810,-6320],[3911.698355,-9600],
+  const stops=[[0,courtOval.z+courtOval.rz],[25,-4500],[1810,-6320],[3911.698355,-9600],
     [4380,-10550],[4020,-12900],[-653.162143,-159.244028],...Object.values(districtSites),northSites.wola,northSites.dobrowlany,northSites.nowoszyce,northSites.prusy,northSites.dublany,northSites.kranzberg,...Object.values(northForecourts),...medStops,...Object.values(luzekSites),nahujSites.wyzne,nahujSites.sloboda,[1040,817],[2190,917],[910,767]];
   assert.equal(stops.length,boardingPoints.length);
   for(const [i,s] of boardingPoints.entries()) {
@@ -42,7 +43,7 @@ test('Palace boarding follows the portico, the river fountains and the straight 
   let gate,head;
   for(let s=0;s<=300;s+=.25) {
     const {x,z}=carriagePoint(s,1);
-    assert.ok(Math.hypot(Math.abs(x)-19,z+60)>9.5,'Insufficient coach clearance at '+[x,z]);
+    assert.ok(Math.hypot(Math.abs(x)-19,z-courtOval.z)>9.5,'Insufficient coach clearance at '+[x,z]);
     if(z<=-99.5 && gate===undefined)gate=s;
     if(z<=-227.5){head=s;break;}
     if(gate!==undefined)assert.ok(Math.abs(x)<.1,'Drive misses the lime avenue at '+[x,z]);

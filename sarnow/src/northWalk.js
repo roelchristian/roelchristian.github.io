@@ -1,7 +1,7 @@
 // The court wicket falls between the first and second clipped limes.
 // A short private stair takes up the bank behind the north wing.
 import {quad,box,ring,tint,randomStream,surface} from './mesh.js';
-import {palaceFloor,courtOval,pavilionEnd,pavilionWest,galleryEnd,gardenAxis} from './palaceThresholds.js';
+import {palaceFloor,courtOval,pavilionEnd,galleryEnd,gardenAxis} from './palaceThresholds.js';
 
 export const northStair={x:-69.7,top:6.32,foot:11,width:1.8,steps:14};
 export const northWicket={x:-56,z:-64.8,gap:3.2};
@@ -9,17 +9,17 @@ const {x,top,foot,width,steps}=northStair;
 const gate=northWicket.z, half=width/2;
 const courtX=-courtOval.rx*Math.sqrt(1-((gate-courtOval.z)/courtOval.rz)**2);
 const going=(foot-top)/(steps-1),lower=20.72+.055,drop=(palaceFloor-lower)/steps;
-// Follow the music pavilion around three sides before turning back
-// into the small court. The north door remains under the gallery bridge.
+// Pass the pavilion on the court side, then turn towards the glasshouse
+// walk. A spur from its cross-path returns to the new garden stair.
 const outside=-pavilionEnd-3, returnZ=-22.3, landing=4.8,court=-63.7;
-const garden=-11-pavilionWest+2.5,inner=-galleryEnd+4;
+const garden=21.5,inner=-galleryEnd+4,glass=-152,turn=24;
 export const northPaths=[
   [[[courtX,gate],[northWicket.x,gate],[court,gate],[court,returnZ],[outside,returnZ],
-    [outside,garden],[-98.3,garden],[inner,garden],[inner,landing],[-gardenAxis,landing],[x,landing],[x,top],[x,foot],[x,12]],width],
-  [[[-98.3,garden],[-98.3,24]],width],
+    [outside,turn],[glass,turn]],width],
+  [[[-gardenAxis,landing],[x,landing],[x,top],[x,foot],[x,12]],width],
   [[[court,returnZ],[-62.45,returnZ]],1.6],
   [[[x,landing],[-68,landing]],width],
-  [[[-40.4,12],[-35,12]],1.6]
+  [[[-101,77.8],[-101,68]],width]
 ];
 
 export function northWalkHeight(u,v) {
@@ -61,6 +61,19 @@ export function northWalkTerrain(u,v,base) {
   return grade+apron*(20.72-grade);
 }
 
+// Share the fall to the glasshouses across both arms of the walk. Keep
+// the mitre and the landing level and feather the cut into the two banks.
+export function glassWalkTerrain(u,v,base) {
+  const distance=Math.min(Math.max(Math.abs(u-outside),5-v,v-turn),
+    Math.max(Math.abs(v-turn),glass-u,u-outside));
+  if(distance>=6)return base;
+  const run=turn-6,cross=outside-glass-2;
+  const station=Math.max(0,Math.min(run,v-5))+Math.max(0,Math.min(cross,outside-u-1));
+  const ramp=20.72+(14.8-20.72)*station/(run+cross);
+  const t=Math.max(0,(distance-1)/5);
+  return ramp+(base-ramp)*t*t*(3-2*t);
+}
+
 export function buildNorthWalk(terrain) {
   surface(16);
   const rand=randomStream(34152);
@@ -88,15 +101,14 @@ export function buildNorthWalk(terrain) {
   band(court-half,courtX-2.37,gate-half,gate+half,true,level);
   band(court-half,court+half,gate+half,returnZ+half,false,level);
   band(outside-half,court-half,returnZ-half,returnZ+half,true,level);
-  band(outside-half,outside+half,returnZ+half,garden-half,false,level);
-  band(outside-half,inner+half,garden-half,garden+half,true,level);
-  band(inner-half,inner+half,landing+half,garden-half,false,level);
-  band(-98.3-half,-98.3+half,garden+half,23,false,level);
-  band(inner-half,x-half,landing-half,landing+half,true,level);
+  band(outside-half,outside+half,returnZ+half,turn-half,false,level);
+  band(glass+1,outside+half,turn-half,turn+half,true,level);
+  band(-101-half,-101+half,68,76.9,false,level);
+  band(-gardenAxis,x-half,landing-half,landing+half,true,level);
   band(x-half,x+half,landing-half,top,false,upper);
   band(court+half,-62,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-62-u)/.7));
   band(x+half,-68,4.8-half,4.8+half,true,()=>palaceFloor);
-  band(-39.4,-35,11.2,12.8,true,level);
+
 
   // Return the drip edge around both cheeks. The top flag itself
   // provides the first nosing, the lower promenade the final landing.

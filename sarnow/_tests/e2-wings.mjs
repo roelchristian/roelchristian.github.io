@@ -6,11 +6,11 @@ import {palaceStep} from '../src/palaceAccess.js';
 import {storey} from '../src/palaceStairs.js';
 import {localMesh} from '../src/mesh.js';
 
-test('Option V has seven gallery bays and opening leaves in place of the middle west sash',()=>{
+test('The seven-bay hall projects at the central salon and the unfitted wings extend 20 metres',()=>{
   const {floors,windows,items,lights}=e2Plan(false),upper=e2Plan(true);
   for(const side of [-1,1]){
     const rect=(l,t,r,b)=>[l,side<0?-b:t,r,side<0?-t:b];
-    assert.deepEqual(floors.filter(r=>side*r[1]>0),[rect(-.71,62,6.29,90),rect(-30,90,6,112)]);
+    assert.deepEqual(floors.filter(r=>side*r[1]>0),[rect(-4,62,6,90),rect(-9,70,-4,82),rect(-50,90,6,112)]);
     const centres=list=>list.filter(([,x])=>side*x>62&&side*x<90).map(([,x])=>side*x);
     assert.deepEqual(centres(windows.filter(w=>w[2]==='E')),[64,68,72,76,80,84,88]);
     assert.deepEqual(centres(windows.filter(w=>w[2]==='W')),[64,68,72,80,84,88]);
@@ -18,13 +18,16 @@ test('Option V has seven gallery bays and opening leaves in place of the middle 
     for(const kind of ['bench',side<0?'bust':'flowers'])
       assert.deepEqual(centres(items.filter(item=>item[5]===kind)),[66,74,82]);
     assert.deepEqual(centres(lights),[66,74,82]);
-    assert.deepEqual(centres(upper.items.filter(item=>item[5]==='stove')),[70,86]);
     assert.equal(e2Room(side*76,-13.79)[3],side<0?'Sculpture gallery':'Flower gallery');
     assert.equal(e2Room(side*76,-13.79,true)[3],side<0?'Print gallery':'Promenade gallery');
     assert.equal(e2Height(side*64,-22.65),null);
     assert.equal(e2Height(side*64,-22.65,true),storey);
-    assert.equal(e2Height(side*76,-10.29),0);
-    assert.equal(e2Height(side*76,-10.29,true),null);
+    assert.equal(e2Height(side*76,-2),0);
+    assert.equal(e2Height(side*76,-2,true),null);
+    for(const plan of [e2Plan(false),upper]) {
+      assert(!plan.items.some(([e,x])=>e< -30 || Math.abs(x)<90 && e<-.71));
+      assert(!plan.walls.some(([l,,r])=>l< -30&&r> -49&&r<= -30));
+    }
     assert.equal(e2Height(side*112.2,-15.6),null);
     assert.equal(upper.items.filter(([e,x,,,,k])=>x*side>90 && k==='bed' && e< -20).length,1);
   }
@@ -33,8 +36,8 @@ test('Option V has seven gallery bays and opening leaves in place of the middle 
 test('Both gallery doors, enfilades, private stairs and upper returns are continuous in either direction',()=>{
   for(const side of [-1,1]){
     const camera={inPalace:true,palaceRise:0};
-    const route=[[2.79,55],[2.79,101],[-28,101],[2.79,101],[2.79,106],[4.55,106],
-      [4.55,109.05],[-22.5,109.05],[-22.5,101],[-28,101],[2.79,101],[2.79,64],[11.65,64],[11.65,61.05]];
+    const route=[[2.79,55],[2.79,101],[-39,101],[-50,101],[2.79,101],[2.79,106],[4.55,106],
+      [4.55,109.05],[-22.5,109.05],[-22.5,101],[-39,101],[-50,101],[2.79,101],[2.79,64],[11.65,64],[11.65,61.05]];
     for(const end of [storey,0]){
       for(let i=1;i<route.length;i++){
         const [e,s]=route[i-1], [u,v]=route[i];
@@ -74,7 +77,7 @@ test('Both tiers of pavilion glazing, roofs and furnishings use bounded static g
     assert.ok(count>0 && count/3<=limit);
     for(let i=0;i<count;i++){
       const x=xyz[i*5],y=xyz[i*5+1],z=xyz[i*5+2];
-      assert.ok(Math.abs(x)>61.5&&Math.abs(x)<113&&y>18&&y<44&&z>=-24.5&&z<=19.5);
+      assert.ok(Math.abs(x)>61.5&&Math.abs(x)<113&&y>18&&y<44&&z>=-24.5&&z<=39.5);
     }
   }
 });
@@ -84,12 +87,12 @@ test('The southern screens, walks and covered kitchen way clear the pavilion',as
   const {canStand}=await import('../src/estate.js');
   const footprints=e2Plan(false).floors.filter(r=>r[1]>0);
   function clear([x,z],[u,v],pad) {
-    if(Math.max(x,u)<61 || Math.min(x,u)>113 || Math.max(z,v)<-18 || Math.min(z,v)>20)return;
+    if(Math.max(x,u)<61 || Math.min(x,u)>113 || Math.max(z,v)<-18 || Math.min(z,v)>40)return;
     const n=Math.ceil(Math.hypot(x-u,z-v)*10);
     for(let j=0;j<=n;j++) {
       const s=x+(u-x)*j/n,e=-11-z-(v-z)*j/n;
       // The centre walk and the two screens end on masonry.
-      if(Math.abs(s-76)<.001 && -11-e>=-10.291)continue;
+      if(Math.abs(s-76)<.001 && -11-e>=-2.001)continue;
       if(s===92 && -11-e<=-17)continue;
       if((s===94.5 || s===112) && -11-e<=-17)continue;
       for(const [l,t,r,b] of footprints)

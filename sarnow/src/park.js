@@ -2,6 +2,7 @@ import {gravelCourses} from './parkSurface.js';
 import {buildParkAmenities} from './parkAmenities.js';
 import {buildGardenStair} from './gardenStair.js';
 import {buildGardenFittings} from './gardenFittings.js';
+import {palmPlantingClear} from './glassPlan.js';
 import {wingPlantingClear} from './e2Plan.js';
 import {surveyProspects} from './belwederProspects.js';
 import {buildHahaBridge} from './hahaBridge.js';
@@ -128,14 +129,14 @@ const innerEdge=galleryEnd+.2,outerEdge=pavilionEnd-.2;
 const galleryFront=-11-galleryEast+.2,galleryGarden=-11-galleryWest-.2;
 function besidePalace(a,b,c,d,grass) {
   const xs=[a[0],...[-outerEdge,-innerEdge,-61.8,-48.2,-12.8,12.8,48.2,61.8,innerEdge,outerEdge].filter(x=>x>a[0] && x<c[0]),c[0]];
-  const zs=[a[2],...[-59.8,-23.8,-20.8,galleryFront,serviceFront+.2,galleryGarden,-2.2,.8,gardenFront-.2].filter(z=>z>a[2] && z<c[2]),c[2]];
+  const zs=[a[2],...new Set([-59.8,-40.3,-37.8,galleryFront,serviceFront+.2,galleryGarden,-2.2,.8,gardenFront-.2].filter(z=>z>a[2] && z<c[2])),c[2]];
   function point(x,z) {
     const u=(x-a[0])/(c[0]-a[0]),v=(z-a[2])/(c[2]-a[2]);
     return [x,(a[1]*(1-u)+b[1]*u)*(1-v)+(d[1]*(1-u)+c[1]*u)*v,z];
   }
   for(let i=1;i<xs.length;i++) for(let j=1;j<zs.length;j++) {
     const l=xs[i-1],r=xs[i],n=zs[j-1],f=zs[j],x=Math.abs((l+r)/2),z=(n+f)/2;
-    if(x<61.8 && (x<12.8?z> -23.8 && z<.8:x>48.2?z> -59.8 && z<.8:z> -20.8 && z< -2.2)) continue;
+    if(x<61.8 && (x<12.8?z> -40.3 && z<.8:x>48.2?z> -59.8 && z<.8:z> -37.8 && z< -2.2)) continue;
     // Take the lawn out of the enclosed galleries and their end rooms.
     // Keep a 20 cm overlap under the wall. No seam crosses a doorway.
     if(x>=61.8 && x<outerEdge && (x<innerEdge?z>galleryFront && z<galleryGarden:
@@ -415,7 +416,8 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
-  if(clearVista(x,z) || !wingPlantingClear(x,z,Math.max(.5,h*.57))) return;
+  const clearance=Math.max(.5,h*.57);
+  if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;
   // Overlapping woodland ellipses can put two full-grown trunks on
   // the same root plate. Thin only after the usual colour and crown
   // draws, leaving the next stand, named specimens and the drive intact.
@@ -693,7 +695,8 @@ function garden() {
     quad(edge(x,z),edge(X,z),edge(X,Z),edge(x,Z),gravel);
     for(const b of [z,Z]) quad(edge(x,b),edge(X,b),edge(X,b,-.09),edge(x,b,-.09),gravel);
   };
-  for(let x=-49;x> -80;x--)walk(x,x-1,27,93);
+  for(let x=-49;x> -75;x--)walk(x,x-1,27,93);
+  for(let x=-158;x> -165;x--)walk(x,x-1,27,93);
   // The middle flight remains clear of planting. Side walks slope down
   // beside it, so that the lower garden also has a step-free approach.
   surface(16);

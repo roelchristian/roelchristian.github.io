@@ -43,7 +43,7 @@ test('Bench heights, dry shelf and the carriage view at the limes',()=>{
     const eye=world(0,z)+2.34;
     let gap=Infinity;
     for(let j=z;j<=-99.5;j++)
-      gap=Math.min(gap,eye+(28.96-eye)*(j-z)/(-24.5-z)-world(0,j));
+      gap=Math.min(gap,eye+(28.96-eye)*(j-z)/(-40.5-z)-world(0,j));
     return gap;
   }
   assert(clearance(-227.5)<-.35);

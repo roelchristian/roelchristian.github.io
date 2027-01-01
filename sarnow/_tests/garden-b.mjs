@@ -17,7 +17,7 @@ for(const [axis,low,high] of [[0,-45,45],[1,20,100]]) {
 for(const [x,z] of corners)assert(inParterreBed(x,z));
 assert(!canStand(0,60) && canStand(0,51));
 for(const [x,z] of orangeTubs)assert(!inParterreBed(x,z));
-assert.deepEqual([palm.x,palm.z,house.x,house.z],[-88,60,-139,176]);
+assert.deepEqual([palm.x,palm.z,house.x,house.z],[-172,60,-139,176]);
 for(let i=0;i<=6;i++)
   assert(Math.abs(ground(0,102+i*.5)-(20.3-.15*i))<1e-6);
 for(const x of [-41,41])for(let z=102;z<146;z+=.5)

@@ -58,10 +58,17 @@ indoorMap(ctx,{...lake,isFloorPreview:true},colours,6);
 assert(labels.includes('Lake salon'));
 assert(labels.includes('↓') && !labels.includes('↑'));
 
-for(const v of palaceDestinations.filter(v=>Math.abs(v.x)>62 || v.label.endsWith('loggia'))) {
-  const rects=[];
-  const map=new Proxy({fillRect(...rect){rects.push(rect)}},{get:(a,k)=>a[k]??(()=>{})});
+import {inside} from '../src/groundcover.js';
+for(const v of palaceDestinations.filter(v=>Math.abs(v.x)>62 || /loggia|balcony/.test(v.label))) {
+  const rects=[],floors=[];
+  let path=[];
+  const map=new Proxy({
+    fillRect(...rect){rects.push(rect)},
+    beginPath(){path=[]},
+    lineTo(...point){path.push(point)},
+    fill(){if(path.length>2)floors.push(path)}
+  },{get:(a,k)=>a[k]??(()=>{})});
   indoorMap(map,v,colours,1);
   assert(rects.some(([e,s,w,h])=>Math.abs(-11-v.z-e-w/2)<=Math.abs(w/2) &&
-    Math.abs(v.x-s-h/2)<=Math.abs(h/2)),v.label+' missing floor');
+    Math.abs(v.x-s-h/2)<=Math.abs(h/2)) || floors.some(poly=>inside(poly,-11-v.z,v.x)),v.label+' missing floor');
 }

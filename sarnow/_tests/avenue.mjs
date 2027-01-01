@@ -1,3 +1,4 @@
+import {courtOval} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {driveSheet,markDrive} from '../src/avenue.js';
 import {batches} from '../src/mesh.js';
@@ -62,9 +63,9 @@ for(const side of [-1,1]) {
     assert.ok(canStand(side*16,z),'Blocked promenade at '+[side*16,z]);
   }
 }
-for(const metres of [138.5,104,76,40,26.5]) {
+for(const metres of [227.5+courtOval.z-courtOval.rz,104,76,40,26.5]) {
   const [x,z]=approach(metres);
-  assert(Math.abs(x)<.001 && Math.abs(z+89+metres)<.001,'Entrance axis lost');
+  assert(Math.abs(x)<.001 && Math.abs(z-courtOval.z+courtOval.rz+metres)<.001,'Entrance axis lost');
   for(const [u,v] of trees) {
     if(v<=z || v>=-99.5) continue;
     assert.ok(Math.abs(u)>5,'Tree intrudes on the portico view at '+metres+' m');

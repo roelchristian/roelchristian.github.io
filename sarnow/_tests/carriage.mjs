@@ -37,7 +37,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
   const previous=globalThis.document;
   globalThis.document={body,createElement:node};
   t.after(()=>globalThis.document=previous);
-  const cam={x:0,z:-31},c=carriageControls(cam,ground,()=>'pl',()=>{});
+  const cam={x:0,z:-48},c=carriageControls(cam,ground,()=>'pl',()=>{});
   c.step(.1,false,false,false);
   const [,start,pause,speed,leave]=body.children[0].children;
   assert.match(start.textContent,/klasztoru/);
@@ -56,7 +56,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
   assert.match(start.textContent,/pałacu/);
   start.onclick();
   for(let i=0;i<2000 && cam.carriage;i++) c.step(.1,false,false,false);
-  assert.ok(Math.abs(cam.z+31)<1);
+  assert.ok(Math.abs(cam.z+48)<1);
   c.step(.1,false,false,false);
   start.onclick();
   c.step(.1,false,false,false);
