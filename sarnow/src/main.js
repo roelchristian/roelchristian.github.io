@@ -287,22 +287,20 @@ function boundaryNotice(distance,now,found) {
     if(metres.textContent!==label) metres.textContent=label;
   }
 }
-// Cover the open map before moving the camera. The outgoing scene may
-// still be queued on the GPU, so the render loop starts the reveal.
+// Move immediately. The cover only paints if the destination misses a frame,
+// and disappears on the first ready render, even mid-animation.
 async function depart(move) {
   if(crossingMap) return;
   if(settings.reducedMotion || reducedMotion.matches || !mapFade?.showPopover) return move();
   crossingMap=true;
   try {
     mapFade.hidden=false;
-    mapFade.showPopover();
-    await mapFade.animate({opacity:[0,1]},{duration:170,easing:'ease-in-out'}).finished;
+    try { mapFade.showPopover(); } catch { return move(); }
     move();
     if(!mapFade.matches(':popover-open')) return;
     await new Promise(resolve=>{viewReady=resolve;});
-    await mapFade.animate({opacity:[1,0]},{duration:340,easing:'ease-out'}).finished;
   } finally {
-    mapFade.hidePopover();
+    if(mapFade.matches(':popover-open')) mapFade.hidePopover();
     mapFade.hidden=true;
     crossingMap=false;
   }
@@ -551,8 +549,7 @@ window.addEventListener('keydown',e=>{
   }
   keys.add(e.code);
   if(e.code==='ShiftLeft'||e.code==='ShiftRight') pads.setShift(true,e.timeStamp);
-  if(shortcut>=0) go(shortcut);
-  if(e.code==='KeyV') go(well);
+  if(shortcut>=0 || e.code==='KeyV') depart(()=>go(shortcut>=0?shortcut:well));
   if(e.code==='KeyF' && document.fullscreenEnabled) fullscreen();
   if(e.code==='KeyM') $('#navigate').click();
   if(e.code==='KeyE' || e.code==='KeyX') {
@@ -824,6 +821,8 @@ export async function start(reportStage) {
   let gl,restoring;
   function recover(error) {
     if(restoring) return restoring;
+    viewReady?.();
+    viewReady=null;
     recordGraphicsError(error.message);
     if(overlay) document.body.append(overlay);
     progress('Restoring the 3D view…');
@@ -846,9 +845,6 @@ export async function start(reportStage) {
     if(gl) canvas.addEventListener('webglcontextlost',event=>{
       event.preventDefault();
       try{sessionStorage.setItem('sarnow-losses',1+Number(sessionStorage.getItem('sarnow-losses')||0));}catch{}
-      mapFade?.hidePopover?.();
-      viewReady?.();
-      viewReady=null;
       recover(new GraphicsError(event.statusMessage || 'WebGL lost its graphics context.'));
     },{once:true});
     return await openTour(recovery,gl,progress,recover);
