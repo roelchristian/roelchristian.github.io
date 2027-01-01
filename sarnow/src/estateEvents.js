@@ -1,5 +1,5 @@
 import {bellsSilent} from './feastCalendar.js';
-import {jozefBirthday} from './seasons.js';
+import {fireworksDay} from './seasons.js';
 import {createFireworkSound} from './fireworkSound.js';
 import {showDuration,shortProgramme} from './fireworks.js';
 
@@ -14,7 +14,7 @@ function showRate(clock,travelRate) {
 
 export function birthdayWindow(clock,travelRate) {
   const elapsed=clock.minutes-showTime;
-  return clock.day===jozefBirthday && elapsed>=0 &&
+  return fireworksDay(clock.day) && elapsed>=0 &&
     elapsed<Math.max(showMinutes,shortProgramme*showRate(clock,travelRate)/60);
 }
 
@@ -94,7 +94,7 @@ export function estateEvents(clock,bell) {
       // Only a real change of pace calls for a new estimate of the end.
       if(running && travelRate!==0 && rate!==programmeRate) {
         programmeRate=rate;
-        const estateLeft=day===jozefBirthday && elapsed>=0?
+        const estateLeft=fireworksDay(day) && elapsed>=0?
           (showMinutes-elapsed)*60/rate:0;
         duration=Math.max(shortProgramme,age+estateLeft);
       }

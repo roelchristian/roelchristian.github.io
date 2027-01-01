@@ -86,12 +86,19 @@ export function dayAt(phase) {
 }
 
 // In a short year each step represents a whole interval of the season.
-// Give the interval containing 28 August its festival date. Keep the
+// Keep both celebrations in their respective intervals. Leave the
 // underlying phase unchanged so the other dates and year length hold.
+export const jozefNameDay=78; // 19 March, St Joseph
 export const jozefBirthday=240;
-const birthdayPhase=phaseOf(jozefBirthday);
+const celebrations=[jozefNameDay,jozefBirthday].map(day=>({day,phase:phaseOf(day)}));
+export const fireworksDay=day=>day===jozefNameDay || day===jozefBirthday;
 export function tourDay(phase,length) {
-  if(length && Math.floor(phase*length+1e-8)===Math.floor(birthdayPhase*length))
-    return jozefBirthday;
+  if(length) {
+    const slot=Math.floor(phase*length+1e-8);
+    for(const event of celebrations) if(slot===Math.floor(event.phase*length)) return event.day;
+    // A civil date can straddle two slots. Reserve it for the first.
+    const day=dayAt(phase);
+    return fireworksDay(day)?day+1:day;
+  }
   return dayAt(phase);
 }
