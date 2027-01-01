@@ -1,0 +1,99 @@
+/* Keep the plan and its controls in separate layers. Only the main sheet
+   moves under the fingers, including while the directory is open. */
+#minimap .mini-overlay { position:absolute; inset:0; pointer-events:none }
+#plan .map-head { position:relative; z-index:3; padding:5px 10px 5px 16px; gap:7px }
+#plan .map-head h2 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#plan :is(#map-explore,#map-layers,#sheet-handle,#place-details button) {
+  color:var(--teal); display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:600; min-width:44px; min-height:44px; border-radius:22px; gap:7px
+}
+#plan #map-explore { padding:0 12px; background:var(--mint) }
+#plan :is(#map-explore,#map-layers) svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round }
+#plan #map-layers { background:var(--subtle) }
+#plan #map-layers[aria-expanded=true] { background:var(--teal); color:var(--on-accent) }
+#plan #layer-options:not([hidden]) {
+  z-index:4; position:absolute; top:calc(100% + 5px); right:10px;
+  width:min(354px,calc(100% - 20px)); display:grid; grid-template-columns:1fr 1fr;
+  max-height:60dvh; overflow:auto; gap:6px; padding:10px; border-radius:20px;
+  background:var(--surface); border:1px solid var(--line); box-shadow:0 5px 18px #182e2830
+}
+#plan #layer-options #map-levels { grid-column:1/-1; order:0; min-width:0 }
+#plan #layer-options button { min-height:44px; padding:4px; overflow-wrap:anywhere }
+#plan #layer-options :is(#sheet-relief,#map-names,#overview):not([hidden]){
+  width:auto; height:auto; position:static; display:flex; align-items:center; justify-content:center;
+  border-radius:15px; gap:7px; box-shadow:none; background:var(--subtle); font-size:14px; color:var(--text2)
+}
+#plan #layer-options :is(#sheet-relief,#map-names)[aria-pressed=true] { background:var(--mint); color:var(--teal) }
+#plan #layer-options #map-names span { text-decoration:none; font-weight:500 }
+#plan #layer-options #map-names[aria-pressed=false] { text-decoration:none }
+#plan #layer-options #overview { grid-column:1/-1 }
+#plan #layer-options #map-levels:not([hidden]) ~ #overview { display:none }
+#plan #layer-options #sheet-relief span { display:block }
+#plan #layer-options #sheet-relief strong { display:none }
+#plan #live-height {
+  position:absolute; top:59px; left:8px; background:var(--surface); color:var(--teal); font-weight:600;
+  font-size:13px; line-height:1; padding:7px 10px; border-radius:15px; pointer-events:none
+}
+#map-tap {
+  position:absolute; left:-11px; top:-11px; width:22px; height:22px;
+  border-radius:50%; pointer-events:none; background:var(--teal); border:3px solid var(--surface);
+  box-shadow:0 0 0 8px #427f9550,0 2px 12px #253d3840
+}
+#plan #destination-card { min-width:0; padding:0 12px 8px; overscroll-behavior:contain; touch-action:pan-y }
+#plan #sheet-handle { position:sticky; top:0; z-index:1; width:100%; min-height:44px;
+  touch-action:none; font-size:13px; margin-bottom:2px; background:var(--surface); border-radius:0 }
+#plan #sheet-handle::before { content:''; width:6px; height:6px; border:solid currentColor; border-width:2px 2px 0 0; transform:rotate(-45deg) }
+#plan[data-sheet=details] #sheet-handle::before { transform:rotate(135deg) }
+#plan #destination-card #travel-to { min-height:44px }
+#plan #place-details { margin:10px 0 0; padding-top:8px; border-top:1px solid var(--line); font-size:13px }
+#plan #place-details p { margin:3px 4px 7px; color:var(--text2) }
+#plan #place-details h4 { margin:10px 4px 5px; color:var(--text2); font-size:13px }
+#plan #place-details button { display:inline-flex; background:var(--subtle); padding:5px 11px; margin:2px; font-size:13px }
+#plan #place-details section button { margin:1px 0; padding:7px 4px; display:flex; justify-content:start;
+  text-align:start; width:100%; background:none; border-radius:12px; color:var(--ink); font-weight:500 }
+#plan #place-details button:hover { background:var(--over) }
+#plan #place-details [hidden],#plan:not([data-sheet=details]) #place-details,
+#plan[data-sheet=compact] #destination-card :is(.plan-actions,.plan-modes,.plan-nav,#guidance-hint,#travel-to),
+#plan #destination-card.air-point #guidance-hint { display:none }
+#plan[data-sheet=compact] #destination-card :is(small,output) { margin:3px 0 }
+#plan[data-sheet=journey] #destination-card .plan-modes button { flex-direction:row; min-height:44px }
+#plan[data-sheet=journey] #destination-card .plan-modes button::before { width:17px;height:17px }
+#plan[data-sheet=journey] #destination-card :is(output,#guidance-hint) { margin:6px 2px }
+#plan[data-sheet=journey] #destination-card .plan-actions { margin-top:5px }
+#plan #destination-card .plan-actions #begin-journey { background:var(--teal); color:var(--on-accent) }
+#plan #destination-card #travel-to { background:var(--subtle); color:var(--teal) }
+#plan #destination-card #travel-to:hover { background:var(--over) }
+.browse #plan #map-explore { display:none }
+@media(max-width:750px) and (orientation:portrait) {
+  #plan .map-head { padding-top:max(5px,env(safe-area-inset-top)); gap:5px; padding-inline:12px 7px }
+  #plan #destinations { border:0; border-top:1px solid var(--line) }
+  #plan:not(.directory-open):not(.chosen) #destinations { background:var(--subtle); padding:5px 10px max(6px,env(safe-area-inset-bottom)); gap:6px }
+  #plan:not(.directory-open) #drawer-toggle { padding:0 8px }
+  #plan:not(.directory-open) .search { background:var(--surface); margin:2px 0; box-shadow:0 2px 9px #182e281b }
+  #plan.chosen #destinations { padding-top:0; border-radius:20px 20px 0 0; box-shadow:0 -4px 12px #182e2812 }
+  #plan #destination-card { max-height:min(56dvh,420px) }
+  #plan[data-sheet=details] #destination-card { max-height:min(69dvh,540px) }
+  #plan #air-filter { background:var(--mint); min-height:40px }
+}
+@media(max-width:680px) {
+  #plan #map-area { font-size:16px }
+  #plan #map-explore { padding:0 10px }
+  #plan .map-head:has(#end-route:not([hidden])) #map-explore span { display:none }
+}
+@media(max-width:385px) {
+  #plan #map-explore span { display:none }
+  #plan #destination-card .plan-modes button::before { display:none }
+  #plan #layer-options #map-levels { grid-template-columns:repeat(2,minmax(0,1fr)) !important; border-radius:17px }
+}
+@media (orientation:landscape) and (max-height:530px) and (max-width:1050px) {
+  #plan[open].chosen { grid-template-columns:minmax(0,1fr) clamp(230px,36vw,330px) }
+  #plan.chosen #destinations { overflow:hidden }
+  #plan.chosen #destination-card { overflow:auto; max-height:100%; padding:0 8px 8px }
+  #plan.chosen[data-sheet=journey] #guidance-hint { display:none }
+  #plan.chosen #destination-card .plan-modes button::before { display:none }
+  #plan:not(.directory-open):not(.chosen) #destinations { gap:6px }
+  #plan:not(.directory-open):not(.chosen) #destinations:has(#map-floors[hidden]) .search { display:flex; width:clamp(220px,38vw,330px) }
+}
+@container (max-height:170px) {
+  #plan .sheet .map-tools:has(#locate) { display:flex; bottom:5px; right:5px }
+}

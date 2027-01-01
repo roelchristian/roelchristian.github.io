@@ -60,6 +60,39 @@ function vault(x,z0,z1,w,base=Y+.055,drop=0){
     }
   }
 }
+// Only the top of a slab sees the sky. Material 238 marks the roof-walk
+// margins and 239 its swept middle. Keep the lighting byte clear.
+// Splitting the top lets Software 3D show both banks without a new pass.
+function roofSlab(x,y,z,w,h,d,colour,walk=false) {
+  const l=x-w/2,r=x+w/2,b=z-d/2,f=z+d/2;
+  const base=[[l,y,b],[r,y,b],[r,y,f],[l,y,f]];
+  const top=base.map(([a,t,c])=>[a,t+h,c]);
+  surface(16);
+  quad(...base,colour);
+  for(let i=0;i<4;i++) {
+    const j=(i+1)%4;
+    quad(base[i],base[j],top[j],top[i],colour);
+  }
+  const panel=(u,v,m,n,kind)=>{
+    surface(kind);
+    quad([u,y+h,v],[m,y+h,v],[m,y+h,n],[u,y+h,n],colour);
+  };
+  if(!walk) panel(l,b,r,f,11);
+  else if(w>d) {
+    // The central 26.86 m passes under the mansard.
+    panel(-13.43,b,13.43,f,17);
+    for(const [a,c] of [[l,-13.43],[13.43,r]]) {
+      panel(a,b,c,b+.4,238);
+      panel(a,b+.4,c,f-.4,239);
+      panel(a,f-.4,c,f,238);
+    }
+  } else {
+    panel(l,b,l+.54,f,238);
+    panel(l+.54,b,r-.54,f,239);
+    panel(r-.54,b,r,f,238);
+  }
+  surface(16);
+}
 function stair(s){
   surface(16);
   const slab=(x,b,z,w,h,d,c)=>box(x*s,Y+.055+b,z,w,h,d,c);
@@ -97,16 +130,23 @@ function stair(s){
   for(const x of [41.14,47.83])slab(x,16.5,-19,.18,1.05,16,C.stone);
   slab(46,16.5,-14,2.8,1.04,.16,C.stone);
   slab(44.51,16.5,-19,.17,1.03,10.2,C.stone);
-  slab(44.5,16.28,-7.51,3,.22,7.15,C.stone);
+  roofSlab(44.5*s,deck-.22,-7.53,3,.22,6.94,C.stone,true);
   for(const x of [43.14,45.86])slab(x,16.5,-7.59,.18,1.06,7.05,C.stone);
   for(const x of [42.03,46.97])slab(x,16.5,-11,2.02,1.04,.19,C.stone);
-  for(const x of [41.5,47])slab(x,16.29,-7.53,2,.18,7,C.slate);
+  for(const x of [41.5,47])roofSlab(x*s,deck-.21,-7.53,2,.18,7,C.slate);
   slab(46,16.5,-25.4,2.8,1.06,.18,C.stone);
 }
 function promenade(){
   surface(16);
-  box(0,deck-.24,-2.86,96,.24,2.4,0xb9a07c);
-  for(let i=1;i<12;i++)box(0,deck-.001,-4.06+i*.2,96,.004,.009,0x795c40);
+  roofSlab(0,deck-.24,-2.86,96,.24,2.4,0xb9a07c,true);
+  for(let i=1;i<12;i++){
+    const z=-4.06+i*.2;
+    surface(17);
+    box(0,deck-.001,z,26.86,.004,.009,0x795c40);
+    surface(i>2 && i<10?239:238);
+    for(const s of [-1,1])box(s*30.715,deck-.001,z,34.57,.004,.009,0x795c40);
+  }
+  surface(16);
   for(const s of [-1,1]){
     for(const z of [-1.66,-4.06]) {
       const length=z===-1.66?35:30;
@@ -181,7 +221,7 @@ export function buildCourtyards(face){
       east.block(t*1.89,3.48,.24,.47,.15,.52,C.stone);
     }
     east.block(0,3.51,.22,4.4,.36,.49,C.stone);
-    box(s*15,Y+11.6,-19,4,.19,16,C.slate);
+    roofSlab(s*15,Y+11.6,-19,4,.19,16,C.slate);
   }
   promenade();
   surface(0);

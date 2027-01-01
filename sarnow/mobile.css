@@ -371,3 +371,12 @@ body:not(.hide) #carriage.choosing { display:grid }
 @media (max-width:600px) {
   body:has(#travel-toggle[aria-expanded=true]) #journey-readings { visibility:hidden }
 }
+
+/* Continuous panning on a busy phone should not require sampling the
+   whole estate through several superposed sheets of glass. */
+body.economy-glass { --diffusion:none; --frost:var(--surface); --panel-frost:var(--surface) }
+body.economy-glass .actions::before,
+body.economy-glass :is(nav,#settings,#travel-menu,#journey,#j-tools,.map-tools,#map-layers,#route-status) {
+  -webkit-backdrop-filter:none; backdrop-filter:none; background-color:var(--surface);
+}
+body.economy-glass dialog::backdrop { -webkit-backdrop-filter:none; backdrop-filter:none }

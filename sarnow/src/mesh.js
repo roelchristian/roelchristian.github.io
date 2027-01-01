@@ -129,6 +129,7 @@ export function finishSteps(steps) {
   return step.value;
 }
 export async function loadSteps(steps,progress) {
+  const slice=globalThis.navigator?.maxTouchPoints>0?9:32;
   let start=performance.now(),last=-1;
   try {
     for(;;) {
@@ -139,7 +140,7 @@ export async function loadSteps(steps,progress) {
         progress('Loading the estate · '+value+'%');
         last=value;
       }
-      if(performance.now()-start<32) continue;
+      if(performance.now()-start<slice) continue;
       if(globalThis.scheduler?.yield) await globalThis.scheduler.yield();
       else await new Promise(resolve=>setTimeout(resolve,0));
       start=performance.now();

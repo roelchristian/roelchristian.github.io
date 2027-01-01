@@ -55,14 +55,15 @@ export function resolutionBudget() {
 
 // Refresh moving sunlight independently of the simulation clock. A new
 // projection, opened gate, date, or manual edit still takes effect at once.
-export function holdLight(running,elapsed,delta) {
-  return running ? elapsed<95 || delta<.002 : delta<1e-7;
+export function holdLight(running,elapsed,delta,rapid=false) {
+  return running ? elapsed<(rapid?155:95) || delta<.002 : delta<1e-7;
 }
 
-export function refreshMirror(old,now,eye,forward,fx,fy,force) {
-  if(force || !old || old.fx!==fx || old.fy!==fy || now-old.time>=32) return true;
+export function refreshMirror(old,now,eye,forward,fx,fy,force,rapid=false) {
+  if(force || !old || old.fx!==fx || old.fy!==fy || now-old.time>=(rapid?55:32)) return true;
   const [x,y,z]=eye;
-  return Math.abs(x-old.eye[0])>.55 || Math.abs(y-old.eye[1])>.18 || Math.abs(z-old.eye[2])>.55 ||
+  const travel=rapid?.96:.55;
+  return Math.abs(x-old.eye[0])>travel || Math.abs(y-old.eye[1])>.18 || Math.abs(z-old.eye[2])>travel ||
     forward[0]*old.forward[0]+forward[1]*old.forward[1]+forward[2]*old.forward[2]<.9992;
 }
 

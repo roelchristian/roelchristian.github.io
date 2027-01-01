@@ -1,4 +1,12 @@
-# Sarnów rendering changes
+# Sarnów
+
+## Deployment requires explicit approval
+
+- Group completed changes on `sarnow/staging`. Start new Sarnów work there or on a branch based on it. Coordinate parallel work on staging and preserve other pending changes. Keep fixes and documentation there too.
+- Do not push or merge to the production branch (`master` in this repository) or trigger a Pages deployment until the user explicitly asks to deploy to main. Implementation requests, status checks, successful tests and earlier release approvals do not authorise a new deployment. Report staged work separately from live work.
+- For each authorised release, reconcile staging with the latest production changes, verify the combined result and publish the approved batch in one update to production. Check the deployment and the live site. Hold subsequent changes for the next explicit instruction.
+
+## Rendering changes
 
 Keep the navigable estate, all floor plans and collisions consistent across tiers. Preserve the English, Polish and German interface. Atlas sources are separate from the walk.
 

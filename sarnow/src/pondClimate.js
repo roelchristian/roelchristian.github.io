@@ -59,3 +59,11 @@ export function updatePonds(clock,saved) {
   edits=clock.dateEdits;
   loss=w.snowLoss;
 }
+
+// Navigation workers have no clock. Mirror the exact stepped levels used
+// for collision checks without advancing the seasonal water balance.
+export function setRoutePonds(drops) {
+  if(drops.length!==levels.length || !drops.every((d,i)=>Number.isFinite(d) && d>=0 && d<=limits[i]))
+    throw new Error('Invalid route pond levels');
+  levels.set(drops);
+}

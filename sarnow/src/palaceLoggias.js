@@ -5,7 +5,7 @@ import {register} from './exteriorDetail.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
-import {loggiaBounds,loggiaStair,loggiaPiers,loggiaPairs,ionicBays,outerBays,returnBays,balconyColumns,arcadePoint,arcadeBays,summerOctagon} from './loggiaPlan.js';
+import {loggiaBounds,loggiaStair,loggiaPiers,loggiaPairs,ionicBays,outerBays,returnBays,balconyColumns,arcadePoint,arcadeBays,summerOctagon,summerTower} from './loggiaPlan.js';
 
 const {ivory,stone,plinth,ground}=C,deck=Y+storey,brass=0xb18843;
 
@@ -13,9 +13,20 @@ const {inner,outer,back,front,opening}=loggiaBounds;
 const {axis}=loggiaStair;
 const span=outer-inner,midway=(back+front)/2,left=axis-opening/2,right=axis+opening/2;
 const bronze=0x645342,porphyry=0x874f41,verde=0x47645e;
+// Omit buried faces where a square shaft meets the paving or its abacus.
+function shaft(x,y,z,w,h,d,c,cap){
+  const corners=t=>[[x-w/2,t,z-d/2],[x+w/2,t,z-d/2],[x+w/2,t,z+d/2],[x-w/2,t,z+d/2]];
+  const a=corners(y),b=corners(y+h);
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    quad(a[i],a[j],b[j],b[i],c);
+  }
+  if(cap==='top')quad(...b,c);
+  if(cap==='base')quad(...a,c);
+}
 function pier(x,z,interior=false){
-  box(x,Y,z,1.02,3.06,1.02,stone);
-  box(x,Y,z,1.15,.29,1.15,ivory);
+  shaft(x,Y,z,1.02,3.06,1.02,stone);
+  shaft(x,Y,z,1.15,.29,1.15,ivory,'top');
   box(x,Y+2.88,z,1.19,.18,1.19,ivory);
   if(interior)box(x,Y+3.06,z,.75,1.56,.75,stone);
   register([x,Y+1.5,z],2,()=>{
@@ -27,20 +38,20 @@ function pier(x,z,interior=false){
   });
 }
 function column(x,z,along){
-  box(x,Y,z,.64,.17,.64,stone);
+  shaft(x,Y,z,.64,.17,.64,stone,'top');
   ring(x,Y+.17,z,.32,.15,.24,ivory,8,1,false);
-  ring(x,Y+.32,z,.24,2.39,.193,ivory,10,1,false);
+  ring(x,Y+.32,z,.24,2.39,.193,ivory,8,1,false);
   ring(x,Y+2.71,z,.193,.19,.33,stone,8,1,false);
   box(x,Y+2.90,z,.73,.16,.72,ivory);
   register([x,Y+1.5,z],1.6,()=>{
     surface(16);
     // Narrow shadow cuts between the fillets of the tapered shaft.
-    for(let j=0;j<10;j++){
-      const a=j*Math.PI/5,b=a+Math.PI/5;
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4,b=a+Math.PI/4;
       const at=(t,y,r)=>[x+r*((1-t)*Math.cos(a)+t*Math.cos(b)),Y+y,z+r*((1-t)*Math.sin(a)+t*Math.sin(b))];
       for(const t of [.25,.75])quad(at(t-.08,.39,.243),at(t+.08,.39,.243),at(t+.08,2.65,.199),at(t-.08,2.65,.199),0xbfb39d);
     }
-    for(const [h,r] of [[.285,.275],[2.65,.216]])ring(x,Y+h,z,r,.042,r,stone,10,1,false);
+    for(const [h,r] of [[.285,.275],[2.65,.216]])ring(x,Y+h,z,r,.042,r,stone,8,1,false);
   });
   for(const side of [-1,1]){
     const v=.22*side;
@@ -54,7 +65,9 @@ function column(x,z,along){
       for(let j=0;j<6;j++){
         const a=j*Math.PI/3,b=a+Math.PI/3;
         quad(bead(-.32,a,.126),bead(.32,a,.126),bead(.32,b,.126),bead(-.32,b,.126),ivory);
-        for(const t of [-.32,.32])tri(bead(t,a,.126),bead(t,b,.126),bead(t,0,0),stone);
+        // Triangulate the hexagonal end from its rim, without a centre fan.
+        if(j>0 && j<5)for(const t of [-.32,.32])
+          tri(bead(t,a,.126),bead(t,b,.126),bead(t,0,.126),stone);
       }
       for(const t of [-.323,.323])for(let j=0;j<19;j++){
         const a=j*.49,b=a+.49,r=.12-j*.005;
@@ -82,14 +95,14 @@ function arch(x,z,w,along,curve){
     const a=s*r,b=s*(r+.42);
     for(const t of [-.34,.34])quad(pt(a,3.06,t),pt(b,3.06,t),pt(b,4.94,t),pt(a,4.94,t),ground);
   }
-  // Projecting wedge and a second, narrower order outside the arch ring.
-  for(const t of [-.405,.405]){
-    quad(pt(-.13,3+h,t),pt(.13,3+h,t),pt(.22,3.40+h,t),pt(-.22,3.40+h,t),ivory);
-  }
-  for(const side of [-1,1])
-    quad(pt(side*.13,3+h,-.405),pt(side*.13,3+h,.405),pt(side*.22,3.40+h,.405),pt(side*.22,3.40+h,-.405),stone);
   register(pt(0,3.9,0),w/2+.7,()=>{
     surface(16);
+    // Projecting wedge and a second, narrower order outside the arch ring.
+    for(const t of [-.405,.405]){
+      quad(pt(-.13,3+h,t),pt(.13,3+h,t),pt(.22,3.40+h,t),pt(-.22,3.40+h,t),ivory);
+    }
+    for(const side of [-1,1])
+      quad(pt(side*.13,3+h,-.405),pt(side*.13,3+h,.405),pt(side*.22,3.40+h,.405),pt(side*.22,3.40+h,-.405),stone);
     for(const t of [-.37,.37])for(let i=0;i<segments;i++){
       const a=i*Math.PI/segments,b=(i+1)*Math.PI/segments;
       const edge=t*.946;
@@ -101,7 +114,7 @@ function arch(x,z,w,along,curve){
 }
 
 function urn(x,z){
-  box(x,deck,z,.55,1.27,.55,stone);
+  shaft(x,deck,z,.55,1.27,.55,stone);
   box(x,deck+1.22,z,.65,.1,.65,ivory);
   register([x,deck+1.7,z],.58,()=>{
     surface(16);
@@ -282,49 +295,121 @@ function arcade(sign){
     arch(0,0,len,false,pt);
     box(u*sign,Y,v,.78,4.94,.78,stone);
     box(u*sign,Y+2.84,v,.96,.22,.96,ivory);
-    box(u*sign,deck,v,.56,1.13,.56,stone);
+    shaft(u*sign,deck,v,.56,1.13,.56,stone,'base');
     box(u*sign,deck+1.13,v,.67,.095,.67,ivory);
   }
 }
-// Octagonal salons remain closed. The glazed leaves and the high roof
-// belong to the exterior shell. Each flat is eight metres off the centre.
+// The two terminal rooms remain closed at the arcade. The ordinary windows
+// have a raised sill, the two glazed leaves on the approach start at deck level.
+const {x:tx,z:tz,apothem,eaves,crown}=summerTower;
+const copper=0x50766e;
+const capProfile=[[8.32,eaves],[7.22,15.66],[6.86,15.92],[4.19,18.71],[3.55,19.2],[.24,crown]];
+function towerLight(p,foot,head,rise,rows,door) {
+  const r=1.24;
+  const panel=(a,y,b,h,d,c)=>quad(p(a,y,d),p(b,y,d),p(b,h,d),p(a,h,d),c);
+  const arch=(i,w,d)=>{
+    const a=i*Math.PI/8;
+    return p((r+w)*Math.cos(a),head+(rise+w)*Math.sin(a),d);
+  };
+  // The glazing and its stone surround share a springing line.
+  for(const [w,d,c] of [[.22,.10,ivory],[0,.123,C.glass]]){
+    if(w)surface(16);else surface(15,121);
+    panel(-r-w,foot,r+w,head+(rise?0:w),d,c);
+    if(rise)for(let j=1;j<8;j++)tri(arch(0,w,d),arch(j,w,d),arch(j+1,w,d),c);
+  }
+  surface(16);
+  panel(-.04,foot,.04,head,.15,C.frame);
+  const bars=rise?rows:rows-1;
+  for(let j=1;j<=bars;j++) {
+    const h=foot+(head-foot)*j/rows;
+    panel(-r,h-.035,r,h+.035,.159,C.frame);
+  }
+  if(!door)panel(-1.64,foot-.14,1.64,foot,.194,stone);
+  if(rise)for(const i of [2,4,6]){
+    const [a,b]=[i-.065,i+.065];
+    quad(p(-.032,head,.155),p(.032,head,.155),arch(a,0,.155),arch(b,0,.155),C.frame);
+  }
+  register(p(0,(foot+head+rise)/2,0),3.2,()=>{
+    surface(16);
+    function ledge(h) {
+      panel(-1.64,h,1.64,h+.14,.29,ivory);
+      for(const y of [h,h+.14])quad(p(-1.64,y,0),p(1.64,y,0),p(1.64,y,.29),p(-1.64,y,.29),stone);
+      for(const x of [-1.64,1.64])quad(p(x,h,0),p(x,h,.29),p(x,h+.14,.29),p(x,h+.14,0),stone);
+    }
+    if(!door)ledge(foot-.14);
+    if(!rise) {
+      ledge(head+.18);
+      panel(-r,head-.035,r,head+.035,.159,C.frame);
+    }
+    for(const side of [-1,1]){
+      const x=side*(r+.22);
+      quad(p(x,foot,0),p(x,head,0),p(x,head,.10),p(x,foot,.10),stone);
+      panel(side*r,foot,side*(r+.07),head,.17,plinth);
+      panel(x,foot,x-side*.05,head,.157,stone);
+      if(door)panel(side*.09,foot+.99,side*.126,foot+1.23,.182,brass);
+    }
+    if(rise)for(let j=0;j<8;j++){
+      quad(arch(j,.22,0),arch(j+1,.22,0),arch(j+1,.22,.1),arch(j,.22,.1),stone);
+      quad(arch(j,.17,.165),arch(j+1,.17,.165),arch(j+1,.22,.107),arch(j,.22,.107),stone);
+    }
+  },()=>{
+    surface(16);
+    if(rise)quad(p(-.105,head+rise-.025,.178),p(.105,head+rise-.025,.178),
+      p(.16,head+rise+.27,.209),p(-.16,head+rise+.27,.209),stone);
+    for(const s of [-1,1])for(const h of [.2,.8]){
+      const y=foot+(head-foot)*h;
+      panel(s*(r-.032),y-.075,s*(r+.018),y+.075,.185,bronze);
+    }
+  });
+}
 function summerHouse(sign) {
   for(let i=0;i<8;i++){
     const [x,z]=summerOctagon[i],[u,v]=summerOctagon[(i+1)%8];
-    const P=(f,h,r=0)=>{
-      const k=1+r/8;
-      return [sign*(140+k*(x+(u-x)*f-140)),Y+h,64+k*(z+(v-z)*f-64)];
-    };
-    const panel=(l,t,b,h,r,c)=>quad(P(l,t,r),P(b,t,r),P(b,h,r),P(l,h,r),c);
-    surface(13);panel(0,-4,1,.05,0,plinth);
-    surface(12);panel(0,.05,1,8.3,0,C.plaster);
+    const nx=((x+u)/2-tx)/apothem,nz=((z+v)/2-tz)/apothem;
+    const p=(t,h,d=0)=>[sign*(tx+nx*(apothem+d)-nz*t),Y+h,tz+nz*(apothem+d)+nx*t];
+    const edge=(s,r,h)=>p(s*r*(Math.SQRT2-1),h,r-apothem);
+    const band=(a,y,b,h,c)=>quad(edge(sign,a,y),edge(-sign,a,y),edge(-sign,b,h),edge(sign,b,h),c);
+    surface(13);band(8,-4,8,.04,plinth);
+    surface(12);band(8,.04,8,15,C.plaster);
     surface(16);
-    for(const [l,h,c] of [[.03,.41,stone],[7.7,8.02,stone],[8.02,8.39,ivory]]) {
-      panel(0,l,1,h,.18,c);
-      for(const y of [l,h])quad(P(0,y),P(1,y),P(1,y,.18),P(0,y,.18),c);
+    for(const s of [-1,1]){
+      const q=(d,h)=>edge(s*d,8.065,h);
+      quad(q(.86,.32),q(1,.32),q(1,15),q(.86,15),ivory);
     }
-    for(const l of [0,.91])panel(l,.43,l+.09,7.7,.055,ivory);
-    const atArcade=i===3;
-    for(const [base,top] of atArcade?[[.06,3.42],[storey,7.63]]:[[.64,6.72]]){
-      panel(.235,base,.765,top,.079,ivory);
-      surface(15,121);panel(.29,base+.06,.71,top-.26,.094,C.glass);
+    const approach=i===3;
+    for(const [h,t,r] of [[0,.36,8.17],[storey-.28,storey,8.2],[10.44,10.68,8.2],[14.88,eaves,8.32]]){
+      if(approach && !h)continue;
+      band(8,h,r,h+.085,plinth);
+      band(r,h+.085,r,t,ivory);
+      if(t!==eaves)band(r,t,8,t,stone);
+    }
+    towerLight(p,approach?.025:.73,3.53,1.18,4,approach);
+    towerLight(p,approach?storey:6.09,8.97,0,3,approach);
+    towerLight(p,11.35,13.41,1.12,3,false);
+    register(p(0,7.6),8.6,()=>{
       surface(16);
-      for(const l of [.39,.495,.6])panel(l,base+.07,l+.01,top-.25,.108,C.frame);
-      for(let h=base+.98;h<top-.28;h+=.98)panel(.29,h,.71,h+.058,.11,C.frame);
-      panel(.21,top,.79,top+.13,.145,stone);
-    }
+      for(const s of [-1,1])for(let j=1;j<26;j++){
+        const y=.36+j*.56;
+        const q=(d,h)=>edge(s*d,8.086,h);
+        quad(q(.86,y),q(1,y),q(1,y+.025),q(.86,y+.025),plinth);
+      }
+    });
+    // A flared copper foot, steeper cheeks and a shallow crown. Carry the
+    // folds over each break, stopping below the octagonal finial seat.
     surface(11);
-    quad(P(0,8.39,.18),P(1,8.39,.18),P(1,12.68,-4.37),P(0,12.68,-4.37),C.slate);
-    tri(P(0,12.68,-4.37),P(1,12.68,-4.37),[140*sign,Y+13.61,64],C.slate);
-    register(P(.5,3.4),5,()=>{
-      surface(16);
-      for(const l of [.017,.926])panel(l,.44,l+.055,7.54,.078,stone);
-      for(const t of [.48,7.44])panel(.005,t,.995,t+.108,.112,ivory);
+    for(let j=1;j<capProfile.length;j++)band(...capProfile[j-1],...capProfile[j],copper);
+    tri(edge(sign,.24,crown),edge(-sign,.24,crown),[sign*tx,Y+crown,tz],copper);
+    register(p(0,18,-4),6.4,()=>{
+      surface(11);
+      for(let k=-4;k<=4;k++){
+        const fold=([r,h],s)=>edge(k/5+s*.024/r,r,h+(s?.004:.061)*Math.min(1,r-.24));
+        for(let j=1;j<capProfile.length;j++){
+          const a=capProfile[j-1],b=capProfile[j];
+          for(const s of [-1,1])quad(fold(a,s),fold(a,0),fold(b,0),fold(b,s),s<0?0x365d55:0x799286);
+        }
+      }
     });
   }
-  surface(16);
-  ring(sign*140,Y+13.55,64,.22,1.23,.052,brass,8);
-  ring(sign*140,Y+14.54,64,.19,.29,.025,brass,8);
 }
 
 export function buildLoggias(){

@@ -1,3 +1,5 @@
+import {districtLoad} from './districtLoad.js';
+import {approachPoint} from './mobileTravel.js';
 import {lift as gradeLift} from './gradeField.js';
 import {nearNahujChurch} from './nahujParish.js';
 import {nahujShelter} from './districtVillages.js';
@@ -8,6 +10,7 @@ import {surveyHeight,softwareHorizon} from './airVisibility.js';
 import {pondPass} from './pondRender.js';
 import {pondRevision} from './pondClimate.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
+import {houseStandard} from './houseStandard.js';
 import {feastScenes} from './feastScenes.js';
 import {CASTLE} from './castlePlan.js';
 import {gardenMask} from './gardenYear.js';
@@ -144,6 +147,16 @@ function pressedSnow(colour,depth) {
 }
 function smooth(t) {
   return t<=0?0:t>=1?1:t*t*(3-2*t);
+}
+// Mean deposition on each facet. The WebGL passes break this same
+// profile into smaller patches with a world-space texture.
+export function roofSnowAmount(amount,nx,ny,nz,breeze,flakes,swept,wet) {
+  const slope=Math.abs(ny);
+  if(!amount || slope<=.12)return 0;
+  const lee=(nx*breeze[0]+nz*breeze[1])*Math.sign(ny)*breeze[2]*flakes;
+  const load=amount-.42*(.81-slope)+.19*lee;
+  return smooth(amount/.14)*smooth((load-.06)/.5)*smooth((slope-.12)/.52)*
+    (swept?.19*(1-.67*wet):1);
 }
 function pathCover(x,z,walks,drive,roads,regional,hill) {
   const near=Math.max(Math.abs(x-12),Math.abs(z));
@@ -350,24 +363,37 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   }
   let drawRoses;
   let fields;
-  function* outside() {
+  const predict=approachPoint();
+  let districts,unsorted=false;
+  const range=({bounds:v})=>Math.max(0,-v.r,v.l,-v.f,v.n);
+  function prepareDistrict(block) {
+    const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
+    if(parts.length)land.push({parts,layer:block.layer,bounds:enclose(parts.map(part=>part.bounds)),order:block.order});
+    block.data=null;
+    unsorted=true;
+  }
+  function orderLand(){
+    if(!unsorted)return;
+    land.sort((a,b)=>range(a)-range(b)||a.order-b.order);
+    unsorted=false;
+  }
+  function* outside(initial) {
     if(land) return;
     const blocks=yield* sceneSteps(buildScene);
     let index=0;
     drawRoses=rosePlantings(build=>({...prepare(localMesh(build)),rose:true}));
     land=[];
+    districts=districtLoad(initial,prepareDistrict,true);
     for(const block of blocks) {
       // Keep one culling and sort key for the original spatial cell.
       // Reading its pages in order avoids coalescing the whole landscape.
-      const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
-      if(parts.length) land.push({parts,layer:block.layer,bounds:enclose(parts.map(part=>part.bounds))});
-      block.data=null;
+      block.order=index;
+      if(!districts.defer(block,1)) prepareDistrict(block);
       if(++index%32===0) yield 70+22*index/blocks.length;
     }
     // Draw the palace and garden before the distant woods. Sort only once
     // so coplanar details always have the same order as the camera turns.
-    const range=({bounds:v})=>Math.max(0,-v.r,v.l,-v.f,v.n);
-    land.sort((a,b)=>range(a)-range(b));
+    orderLand();
     yield 92;
     walks=roadMask(2048,216,12,0);
     drive=roadMask(1024,144,house.x,house.z);
@@ -386,6 +412,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const drift=mountainDrift(),drawCrops=softwareCrops(terrain);
   const drawPonds=pondPass(prepare);
   let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
+  const standard=houseStandard(mesh=>prepare(mesh));
   const feasts=feastScenes(prepare);
   function needsOutside({inPalace,service,parish,y},threshold) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
@@ -439,13 +466,17 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const staffDue=staff.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen);
     const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
     const windDue=!still && !parish && !camera.inSee && (!enclosed || throughWindow) && seconds-lastWater>=1/12;
+    if(districts?.count) {
+      if(!districts.advance(camera,w/h,predict(camera,now)))return false;
+      orderLand();
+    }
     if(last===key && !staffDue && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
     windFrame(weather,seconds,enclosed && !throughWindow,breeze);
     const travel=drift(seconds,breeze),[snowLine,cloudBase,scud,pool]=mountainWeather(weather);
     movingStud=false;
     visibleWater=false;
     lastWater=seconds;
-    if(!land && needsOutside(camera,threshold)) finishSteps(outside());
+    if(!land && needsOutside(camera,threshold)) finishSteps(outside(camera));
     if(!enclosed || throughWindow) shadeField.update(x,z);
     const flash=fireworkFlash(fireworks,still);
     const gardens=gardenMask(weather,minutes/60);
@@ -543,6 +574,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const roomSeen=shift?raisedView(worldY-shift):seen;
     const exteriorSeen=seen;
     function drawLand(cutCellar,throughGlass) {
+      const colours=standard(throughWindow||seen,weather,minutes,seconds,still);
+      if(colours) draw(colours,null,false,throughGlass);
       for(const cell of land) if((!inPalace || visibleFromPalace(cell)) && seen(cell.bounds))
         for(const mesh of cell.parts) draw(mesh,null,cutCellar,throughGlass);
     }
@@ -695,8 +728,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               const damp=1-.26*smooth((.15-xyz[i*5+1])/.16)-.11*wet;
               r*=damp;g*=damp;b*=damp;
             }
-            if(roof && (kind===4 || kind===11 || kind===29 || kind===42 || kind===53 || kind===54 || kind===68)) {
-              const load=smooth((Math.abs(ny)-.29)/.44)*smooth(roof*1.36);
+            if((roof || wet) && (kind===4 || kind===11 || kind===29 || kind===42 || kind===53 || kind===54 || kind===68 || kind===238 || kind===239)) {
+              const load=roofSnowAmount(roof,nx,ny,nz,breeze,flakes,kind===239,wet);
+              const soak=1-.21*wet*(1-load)*Math.abs(ny);
+              r*=soak;g*=soak;b*=soak;
               r+=(222-r)*load;g+=(231-g)*load;b+=(237-b)*load;
             } else if(wet && (kind===5 || kind===12 || kind===13 || kind===14 || kind===16 || kind===26 ||
                 kind===27 || kind===28 || kind===30 || kind===35 || kind===37 || kind===44 || kind===50 ||
@@ -1442,7 +1477,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     return true;
   };
   render.prepareOutside=async(camera,progress)=>{
-    if(needsOutside(camera,doorwayView(camera))) await loadSteps(outside(),progress);
+    if(needsOutside(camera,doorwayView(camera))) await loadSteps(outside(camera),progress);
   };
   return render;
 }

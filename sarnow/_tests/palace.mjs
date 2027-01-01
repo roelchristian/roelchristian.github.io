@@ -57,7 +57,7 @@ assert.equal(axes.size,31);
 assert.equal(upperBays.size,13,'seven raised central bays and two groups of three');
 for(const [i,h] of [25.60,18.57,24.55].entries())
   assert.ok(Math.abs(ridges[i]-h)<.01,'VI central, gallery and lantern heights '+ridges);
-assert.deepEqual([...materials].sort(),[11,12,13,14,15,16,17,18,19]);
+assert.deepEqual([...materials].sort(),[11,12,13,14,15,16,17,18,19,238,239]);
 const mask=wallWeather();
 assert.equal(mask.length,width*height);
 for(let i=0;i<6;i++) assert.ok(mask.subarray(i*width*224,(i+1)*width*224).some(v=>v>40));

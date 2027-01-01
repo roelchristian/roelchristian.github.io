@@ -718,6 +718,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const returnTrip=retain && arrived && dir>0 && gardenTransfers[c.lake];
     parking=returnTrip?{s,terminus:lakeSpan(c.lake)[0],lake:c.lake,index,auto,dir:-1,heading:heading+Math.PI,x:camera.x,z:camera.z}:
       arrived||!retain?null:{s,terminus:c.terminus,lake:c.lake,index,auto,dir,heading,x:camera.x,z:camera.z};
+    if(parking) parking.from=c.from;
     camera.carriage=null;
     panel.className='context-action';
     camera.y=ground(camera.x,camera.z)+1.69;
@@ -726,6 +727,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   }
   function boardAt(s,index,auto,resumed,lake=false){
     let target=boardingPoints[index];
+    const from=resumed?parking.from:boardingPoints.indexOf(s);
     if(!Number.isInteger(index)||target===undefined||(!lake&&s===target)) return false;
     if(!resumed){
       if(lake && (s!==0 || index!==0)) return false;
@@ -738,7 +740,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     summon=null;
     camera.waitingCoach=null;
     board.hidden=true;
-    camera.carriage={s,origin:s,index,auto,lake,pace,velocity:0,target,terminus:target,dir,heading:carriagePoint(s,dir).heading,
+    camera.carriage={s,origin:s,from,index,auto,lake,pace,velocity:0,target,terminus:target,dir,heading:carriagePoint(s,dir).heading,
       phase:0,slope:0,rate:auto?rates[choice]:1,paused:false,cyclePace:()=>changePace(1)};
     if(lake==='guest' && s<guestStation(1))camera.carriage.target=guestStation(1);
     camera.yaw=camera.carriage.heading;
@@ -760,6 +762,40 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   }
   function resume(){
     return canResume()&&boardAt(parking.s,parking.index,parking.auto,true,parking.lake);
+  }
+  // Keep only chainage and identifiers. Rebuild the road and its heading
+  // before resuming, and reject saves from a road that has been realigned.
+  function snapshot(){
+    const c=camera.carriage || parking;
+    if(!c)return;
+    const {from,s,index,auto,lake,dir,target,terminus}=c;
+    return {from,s,index,auto,lake,dir,target,terminus,choice,parked:!camera.carriage,
+      x:parking?.x??camera.x,z:parking?.z??camera.z};
+  }
+  function restore(saved){
+    if(!saved || camera.carriage)return false;
+    const {from,s,index,auto,lake,dir,target,terminus,x,z,parked}=saved;
+    if(![from,index].every(i=>Number.isInteger(i)&&i>=0&&i<boardingPoints.length) ||
+       ![x,z,s,terminus].every(Number.isFinite) || typeof auto!=='boolean' ||
+       ![-1,1].includes(dir) || typeof parked!=='boolean' ||
+       (lake && (index!==0 || from!==0 || ![true,'guest','grand','east','pond',...Object.keys(gardenTransfers)].includes(lake))))return false;
+    const [a,b]=lake?lakeSpan(lake):coachSpan(from,index);
+    if(s<Math.min(a,b) || s>Math.max(a,b) || (terminus-s)*dir<=0 ||
+       (terminus!==b && !(lake && dir<0 && terminus===a)))return false;
+    const point=carriagePoint(s,dir);
+    if(Math.hypot(x-point.x,z-point.z)>.5 || (!parked && Math.hypot(camera.x-x,camera.z-z)>.5))return false;
+    parking={from,s,terminus,lake,index,auto,dir,heading:point.heading,x,z};
+    if(parked)return true;
+    const {yaw,pitch}=camera;
+    if(Number.isInteger(saved.choice)&&rates[saved.choice])choice=saved.choice;
+    if(!boardAt(s,index,auto,true,lake)){parking=null;return false;}
+    const c=camera.carriage;
+    if(Number.isFinite(target) && (target-s)*dir>0 && (terminus-target)*dir>=0 &&
+       (target===terminus || (tripAt(s)?.halts.map(h=>h.s)??orderedStops).includes(target)))c.target=target;
+    camera.yaw=yaw;
+    camera.pitch=pitch;
+    pause();
+    return true;
   }
   function interact(){
     if(camera.carriage) {exit();return true;}
@@ -930,5 +966,5 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     }
     return true;
   }
-  return {step,exit,choose,available,choosing,cancel,departTo,interact,changePace,setAuto,pause,request,resume,parked:()=>parking};
+  return {step,exit,choose,available,choosing,cancel,snapshot,restore,departTo,interact,changePace,setAuto,pause,request,resume,parked:()=>parking};
 }

@@ -1,6 +1,8 @@
+import {walkingStick,bendView,mobileLoad} from './mobileTravel.js';
 import {esplanadeFloor} from './esplanadePlan.js';
 import {loggiaHeight} from './loggiaPlan.js';
 import {roseCentre} from './roseWalk.js';
+import {buildFinials} from './palaceFinials.js';
 import {buildLoggias} from './palaceLoggias.js';
 import {buildE2Exterior} from './e2Wings.js';
 import {e2Plan} from './e2Plan.js';
@@ -116,6 +118,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let outside=null;
 const followJozef=walkingCamera();
 let drag=null, turned=false, survey=false, riding=false, motion={};
+const stick=walkingStick(),anticipate=bendView(),pressure=mobileLoad();
 const touch=matchMedia('(any-pointer:coarse)').matches;
 if(touch) hint.textContent='Left pad to move · Swipe to look';
 const defaultHint=hint.textContent;
@@ -174,6 +177,7 @@ function applySettings() {
   document.body.dataset.mapOrientation=settings.mapOrientation;
   updateMap.setMinimap(settings.minimap,settings.mapElevation);
   const mobile=settings.pads && settings.swipeLook;
+  camera.mobile=touch;
   if(!mobile && landscape) {
     landscape=false;
     void setLandscape(false);
@@ -471,6 +475,7 @@ function useBoat(automatic=false) {
 }
 if(boatAction) boatAction.onclick=()=>useBoat();
 function resetInput() {
+  stick.reset();
   flight.reset(); keys.clear(); drag=null; turned=false; pads.clear(); pads.setShift(false);
 }
 function help() {
@@ -626,8 +631,8 @@ function step(dt,still) {
   camera.pitch=clamp(camera.pitch+pad.tilt*look*1.10,survey?-Math.PI/2:-1.48,1.4);
   if(turn || pad.tilt) hint.style.opacity=0;
   camera.yaw+=(camera.boat?pad.turn:turn)*look*1.49;
-  const f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
-  const r=pad.x+pressed('KeyD')-pressed('KeyA');
+  let f=pad.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
+  let r=pad.x+pressed('KeyD')-pressed('KeyA');
   if(f||r) hint.style.opacity=0;
   if(camera.mapRoute?.auto && (camera.boat || camera.carriage)) camera.mapRoute.auto=false;
   if(coach.step(dt,still,survey||indoors()||camera.boat,dialog.open||plan.open||settingsDialog.open,camera.carriage ? clock.weather : null,clamp(f,-1,1))) return;
@@ -650,6 +655,10 @@ function step(dt,still) {
   const manual=Math.hypot(f,r)>.14;
   const guided=route && !held && !survey && route.points.length>1 &&
     ((route.auto && !manual) || (f>.14 && Math.abs(r)<.30*f));
+  if(touch && settings.swipeLook && !still && !held && !survey && !camera.mounted &&
+     !route && f===pad.y && r===pad.x) {
+    [r,f]=stick.sample(r,f,dt,indoors(),!door.hidden || camera.gallery || camera.belfry || camera.loft);
+  } else stick.reset();
   if(route) route.following=!!guided;
   if(route && !held && (manual || survey)) route.auto=false;
   if(route && manual && !guided && !held) route.heading=undefined;
@@ -1081,12 +1090,13 @@ async function openTour(recovery,webgl,progress,recover) {
     buildPalace();
     yield 69;
     buildLoggias();
+    buildFinials();
     buildE2Exterior();
     buildNests();
     yield 70;
   }
   let renderScale=1;
-  const render=webgl?await renderer(canvas,resize,webgl,recovery.light,buildScene,meter,progress,recovery.classic):
+  const render=webgl?await renderer(canvas,resize,webgl,recovery.light,buildScene,meter,progress,recovery.classic,camera):
     software && softwareRenderer(canvas,software,buildScene,meter);
   if(software) await render.prepareOutside(camera,progress);
   const mode=software?'Software 3D':!webgl?'Map':recovery.light?'WebGL 2 · light':
@@ -1195,7 +1205,7 @@ async function openTour(recovery,webgl,progress,recover) {
     });
   }
   const snapshot=()=>({
-    position:position(camera,riding,survey),paces:pads.paces(),outside,
+    position:position(camera,riding,survey),paces:pads.paces(),outside,journey:journey.snapshot?.(),
     clock:{...clock.snapshot(),ponds:pondSnapshot()},finds:collection.snapshot(),
     map:updateMap.snapshot(),hidden:document.body.classList.contains('hide'),
     panel:journal.open?'journal':plan.open?'map':dialog.open?'guide':
@@ -1224,6 +1234,7 @@ async function openTour(recovery,webgl,progress,recover) {
     return;
   }
   updateMap.restore(saved?.map,survey);
+  if(restored && !survey) journey.restore?.(saved?.journey);
   if(!restored && !showJournal && !plan.open) outings.arrive(entry);
   const updateTime=timeControls(clock,changeSetting);
   const updateReadings=journeyReadings(ground);
@@ -1267,7 +1278,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const veil=$('#wood-veil');
   const softwareDensity=viewDensity();
   let previous=0,red=0,birdTime=0,lastScene=0;
-  let sunDay,daylightHours;
+  let sunDay,daylightHours,coveredAt=-Infinity,efficient=false;
   function frame(now) {
     if(recovery.pending || (webgl && webgl.isContextLost())) return;
     const run=tour?.tick(now);
@@ -1283,6 +1294,21 @@ async function openTour(recovery,webgl,progress,recover) {
       requestAnimationFrame(frame);
       return;
     }
+    // The sheet manages its own gestures and paints. Do not poll doors,
+    // particles, camera motion or terrain at display rate under an opaque map.
+    const covered=plan.open && !openingSky && !crossingMap && !viewReady &&
+      (camera.mobile || (plan.offsetWidth>=innerWidth && plan.offsetHeight>=innerHeight));
+    if(touch) {
+      const limited=pressure(now,covered || document.hidden);
+      if(limited!==efficient) document.body.classList.toggle('economy-glass',efficient=limited);
+      camera.economy=efficient;
+    }
+    if(covered && now-coveredAt<160) {
+      previous=now;
+      requestAnimationFrame(frame);
+      return;
+    }
+    coveredAt=covered?now:-Infinity;
     journey.tick();
     const travelling=camera.carriage || camera.mapRoute;
     const held=travelling && (outings.open() || travelling.paused || modes.open() || journal.open || plan.open ||
@@ -1306,6 +1332,13 @@ async function openTour(recovery,webgl,progress,recover) {
     if(camera.boat && camera.lakeFrozen) useBoat(true);
     const still=settings.reducedMotion;
     const dt=Math.min(.1,(now-previous)*.001);
+    if(covered) {
+      previous=now;
+      updateTime();
+      updateMap(survey);
+      requestAnimationFrame(frame);
+      return;
+    }
     if(!scope.active) {
       step(dt,still);
       scope.update(!survey && !crossingMap);
@@ -1338,7 +1371,8 @@ async function openTour(recovery,webgl,progress,recover) {
         const scale=softwareDensity(view,.68,now);
         if(scale!==renderScale) resize(scale);
       }
-      const frame=followJozef(view,dt*(rate||1),settings.thirdPerson && !software && !survey && !scope.active,still);
+      const lookAhead=anticipate(camera,dt,still || survey || scope.active || !!drag || settings.thirdPerson || !!held);
+      const frame=followJozef(lookAhead?{...view,yaw:view.yaw+lookAhead}:view,dt*(rate||1),settings.thirdPerson && !software && !survey && !scope.active,still);
       ready=render(frame,still?0:now*.001,still,minutes,clock.running,clock.weather);
     } catch(error) {
       if(!(error instanceof GraphicsError) && !webgl?.isContextLost()) throw error;

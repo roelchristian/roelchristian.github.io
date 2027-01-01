@@ -6,7 +6,7 @@ import {views} from './estate.js';
 import {planRoute} from './mapRoutes.js';
 import {t} from './i18n.js';
 import {boardingRadius} from './carriage.js';
-import {stops as carriageStops} from './planner.js';
+import {stops as carriageStops,takePreview,requestLeg} from './planner.js';
 
 export function nearestCarriageStop(camera) {
   const d=p=>(p.x-camera.x)**2+(p.z-camera.z)**2;
@@ -37,17 +37,59 @@ const via={dismount:'Dismount at the station','stairs-up':'Go upstairs','stairs-
 const mode=c=>[c.inPalace?palaceLevel(c.palaceRise):c.courtRise?'roof':'out',c.inCastle?c.castleLevel:'-',c.service,c.inSee,c.inChurch,c.mounted,!!c.boat,c.lakeFrozen].join('/');
 const changedMount=(route,camera)=>(route.mode==='ride' && !camera.mounted) || (route.mode==='walk' && camera.mounted);
 export function navigation(camera,status,stop,events=globalThis.document) {
-  let lastMode='',lastCheck=0,origin,travelled=0;
+  let lastMode='',lastCheck=0,origin,travelled=0,abandon;
   const touch=()=>camera.mapRevision=(camera.mapRevision||0)+1;
+  function cancel(){
+    abandon?.();
+    abandon=null;
+  }
   function end() {
+    cancel();
     camera.mapRoute=null;
     camera.journeyMetres=0;
     status.hidden=stop.hidden=true;
     touch();
   }
   function start(target,auto=false) {
+    cancel();
     const previous=camera.mapRoute;
-    const route=camera.mapRoute=planRoute(camera,target);
+    const prepared=takePreview(camera,target);
+    if(prepared || typeof Worker!=='function' || target.promenade){
+      install(prepared??planRoute(camera,target),auto);
+      return;
+    }
+    // Do not run a new road or indoor search in the frame that crosses
+    // a threshold. Until the reply arrives, accept free steering and pause
+    // but never guide the visitor along a superseded leg.
+    const pending={target,pending:true,points:[],context:mode(camera),
+      mode:camera.mounted?'ride':camera.boat?'boat':'walk',auto:auto&&!camera.boat&&!camera.carriage};
+    if(previous?.target===target){
+      pending.paused=previous.paused;
+      pending.rate=previous.rate;
+      pending.heading=previous.heading;
+    }
+    camera.mapRoute=pending;
+    camera.journeyMetres=Math.hypot(camera.x-target.x,camera.z-target.z);
+    status.hidden=stop.hidden=false;
+    status.textContent=t(target.label);
+    touch();
+    const {x,z}=camera;
+    abandon=requestLeg(camera,target,route=>{
+      abandon=null;
+      if(camera.mapRoute!==pending)return;
+      if(camera.carriage)return end();
+      if(pending.context!==mode(camera) || camera.x!==x || camera.z!==z){
+        // Manual travel continued during the solve. Wait for the next
+        // position sample and discard this answer even if the target agrees.
+        pending.retry=true;
+        return;
+      }
+      install(route??{target,mode:pending.mode,points:[],via:'bearing'},pending.auto);
+    });
+  }
+  function install(route,auto){
+    const {target}=route,previous=camera.mapRoute;
+    camera.mapRoute=route;
     if(camera.mounted) {
       // At the court a survey mark lies 10 cm behind the rider. Ignore
       // approach stubs inside the arrival tolerance, keeping both ends.
@@ -80,21 +122,25 @@ export function navigation(camera,status,stop,events=globalThis.document) {
     if(lastCheck && now-lastCheck<200) return;
     lastCheck=now;
     const {points,target}=route;
+    if(route.pending){
+      if(route.retry && !route.paused)start(target,route.auto);
+      return;
+    }
     const indoor=!!camera.inPalace;
     const distance=Math.hypot(target.x-camera.x,target.z-camera.z);
-    if(target.carriageStop && distance<boardingRadius && !indoor && !camera.inSee && !camera.inChurch &&
+    if(!route.paused && target.carriageStop && distance<boardingRadius && !indoor && !camera.inSee && !camera.inChurch &&
       !camera.service && !camera.boat && !camera.water && !camera.footOnly) {
       end();
       events?.dispatchEvent(new Event('sarnowcarriagearrival'));
       return;
     }
-    if(!target.carriageStop && !camera.courtRise && Math.abs((target.railRise||0)-(camera.railRise||0))<.35 && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
+    if(!route.paused && !target.carriageStop && !camera.courtRise && Math.abs((target.railRise||0)-(camera.railRise||0))<.35 && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
       (!indoor || target.level===palaceLevel(camera.palaceRise))) {
       end();
       events?.dispatchEvent(new CustomEvent('routearrival',{detail:{auto:route.auto,rate:route.rate}}));
       return;
     }
-    if(lastMode!==mode(camera)) return start(target,route.auto);
+    if(!route.paused && lastMode!==mode(camera)) return start(target,route.auto);
     const dx=camera.x-origin[0],dz=camera.z-origin[1];
     // Forward input controls pace on the same line. Deliberate lateral
     // steering clears heading in main.js and restores free-route trimming.
@@ -107,7 +153,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
         points[0]=[camera.x,camera.z];
         touch();
       }
-    } else if(!(route.auto && (route.railway || camera.courtRise)) && dx*dx+dz*dz>(indoor?.09:1)) {
+    } else if(!route.paused && !(route.auto && (route.railway || camera.courtRise)) && dx*dx+dz*dz>(indoor?.09:1)) {
       route.legStart=undefined;
       origin=[camera.x,camera.z];
       travelled+=Math.hypot(dx,dz);
@@ -207,7 +253,7 @@ function ridingAim(camera,route) {
 // gait, horse acceleration, doorways, gradients and every collision.
 export function routeStep(camera,dt,manual,paused,assisted=false) {
   const route=camera.mapRoute;
-  if(!route || (!route.auto && !assisted)) return 0;
+  if(!route || route.pending || (!route.auto && !assisted)) return 0;
   if(manual || camera.boat || camera.carriage) {
     route.auto=false;
     return 0;

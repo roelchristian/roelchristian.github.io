@@ -56,3 +56,7 @@ export function marketBlocked(x,z) {
   }
   return false;
 }
+
+// The visitor may have occupied a parking place at midnight. A route
+// worker must use the actual occupied spaces, not infer them from the date.
+export function setRouteMarket(mask) { marketMask=mask; }

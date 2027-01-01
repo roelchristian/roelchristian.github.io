@@ -202,13 +202,12 @@ for(const fps of [10,30,60]) {
   near(start-camera.x,1.8);
 }
 // The two diagonal rails stop a gallop on the way to the loggias.
-for(const x of [-60,60]) {
-  // The fan beds begin at z=33 here. Enter the strip of gravel
-  // between each bed and the rail already at full gallop.
-  const {camera,move,motion}=trip(x,32.5);
-  assert.ok(canStand(x,camera.z,true));
+// Start on the gravel between the fan beds and the diagonal rails.
+for(const x of [-60,60]) for(const fps of [10,30,60]) {
+  assert.ok(!canStand(x,39,true) && canStand(x,31.6,true));
+  const {camera,move,motion}=trip(x,31.6);
   motion.speed=16;
-  move(gallop,20);
+  move(gallop,fps*2,1/fps);
   assert.ok(camera.z>30.63 && camera.z<30.9 && canStand(x,camera.z-1.28,true));
   near(motion.pace,0);
 }
