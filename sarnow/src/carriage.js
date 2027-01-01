@@ -43,8 +43,11 @@ for(let i=1;i<=14;i++){
   sweep.push([radius*(1-Math.cos(a)),centreZ+radius*Math.sin(a)]);
 }
 // Use the other half of the oval for departures towards the stables.
-const departure=sweep.map(([x,z])=>[-x,z]);
-const drive=[...roadRoutes[1].points.slice(0,-1),...sweep.slice().reverse()];
+// Stop three chords along the oval, clear of the portico axis. Trips
+// taking the opposite half pass through the centre without doubling back.
+const haltIndex=3;
+const departure=[...sweep.slice(1,haltIndex+1).reverse(),...sweep.map(([x,z])=>[-x,z])];
+const drive=[...roadRoutes[1].points.slice(0,-1),...sweep.slice(haltIndex).reverse()];
 
 const line=[...drive.slice(17).reverse(),...coachTurn,
   ...highRoad.slice(10),...lowerRoad.slice(1)];

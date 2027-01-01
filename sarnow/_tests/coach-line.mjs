@@ -30,7 +30,7 @@ test('Outbound and return carriages share a tangent and every boarding point',()
     assert.equal(p.z,q.z);
     assert.ok(Math.abs(Math.cos(p.heading-q.heading)+1)<1e-10,'Misaligned return at '+s);
   }
-  const stops=[[0,courtOval.z+courtOval.rz],[25,-4500],[1810,-6320],[3911.698355,-9600],
+  const stops=[[courtOval.rx*Math.sin(Math.PI/16),courtOval.z+courtOval.rz*Math.cos(Math.PI/16)],[25,-4500],[1810,-6320],[3911.698355,-9600],
     [4380,-10550],[4020,-12900],[-653.162143,-159.244028],...Object.values(districtSites),northSites.wola,northSites.dobrowlany,northSites.nowoszyce,northSites.prusy,northSites.dublany,northSites.kranzberg,...Object.values(northForecourts),...medStops,...Object.values(luzekSites),nahujSites.wyzne,nahujSites.sloboda,[1040,817],[2190,917],[910,767]];
   assert.equal(stops.length,boardingPoints.length);
   for(const [i,s] of boardingPoints.entries()) {
