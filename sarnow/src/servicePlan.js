@@ -42,7 +42,7 @@ function floor(id,north,west,w,d,upper=false) {
   return p;
 }
 function cookhouse() {
-  const p=floor('kitchen',72,-19,28,13);
+  const p=floor('kitchen',82,-19,28,13);
   const {room,wall,item,face}=p;
   // The atlas fixes the two covered ways. The workrooms are inferred.
   face('N',18.5,1.65,true); face('E',9.125,1.46,true);
@@ -85,7 +85,7 @@ function cookhouse() {
   return p;
 }
 function lodging(upper) {
-  const p=floor('annexe',69,-54,10,22,upper);
+  const p=floor('annexe',85,-54,10,22,upper);
   const {room,wall,item,face}=p;
   const west=upper?[[3.6,'wash'],[4.1,2],[4.1,2],[4.1,2],[4.6,3]]:
     [[3.1,'entry'],[8.4,'table'],[4.3,2],[4.85,3]];

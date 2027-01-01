@@ -13,7 +13,7 @@ export const duties=[
   ['groom',69,-93,-1.3,6,17,0x685744,'cap','bridle'],
   ['coachman',91,-120,-.78,10,19,0x292f34,'hat','whip'],
   ['gardener',-35.7,88.6,-.48,7,17,0x747451,'straw','rake'],
-  ['kitchen',63.5,-23.3,2.25,6,20,0x56504a,'linen','basket'],
+  ['kitchen',73.5,-23.3,2.25,6,20,0x56504a,'linen','basket'],
   ['keeper',371,1454,-2.35,6,18,0x3e5136,'felt','staff'],
   ['boatman',-10,331,-1.55,10,18,0x404a54,'cap','rope'],
   ['chaplain',82.7,43.2,-2.6,6,19,0x282526,'bare','book']

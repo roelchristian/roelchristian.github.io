@@ -542,7 +542,7 @@ function woodland() {
   // Leave the principal sightlines, buildings and both open lawns clear.
   for(const [x,z,a,b,count] of [[-77,-42,16,31,26],[-136,-103,23,32,22],
       [-169,135,9,34,16],[16,-130,5,9,6],
-      [-107,151,24,17,6],[149,-21,11,51,11],[-186,-6,7,75,9]]) {
+      [-107,151,24,17,6],[138,-20,12,24,11],[-186,-6,7,75,9]]) {
     for(let i=0;i<count;i++) {
       const u=x+(rng()-.5)*a*2,v=z+(rng()-.5)*b*2;
       if(occupied.has(key(u,v))) continue;
@@ -614,10 +614,10 @@ function chapelGrounds() {
   }
   surface(0);
   for(const [x,z] of [[67,70],[70,73],[71,69],[74,72],[85,63],[102,21],
-      [101,16],[108,18],[106,23],[68.8,1],[93,-22],[93,-26],[96,-25],[97,-20]])
+      [101,16],[108,18],[106,23],[68.8,1],[70,-21],[70,-30],[71,-44],[73,-59]])
     tree(x,z,10+rng()*4,true);
   for(const [x,z] of [[80,60],[84,65],[91,62],[94,55],[71,0],[71,-5],
-      [71,-10],[94,-15],[97,-13]]) tree(x,z,6.5,true,0x637b39);
+      [71,-10],[103,-21],[106,-26]]) tree(x,z,6.5,true,0x637b39);
 
   // Clipped hedge with a gap on each side for the chaplain's walk.
   surface(34);

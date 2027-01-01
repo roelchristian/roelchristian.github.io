@@ -834,7 +834,7 @@ const kitchenSpace=`
 uniform vec3 kitchenSun;
 vec3 kitchenClip(vec3 p) {
   vec3 side=normalize(vec3(kitchenSun.z,0.,-kitchenSun.x));
-  vec3 d=p-vec3(78.5,${serviceFloor+1.97},-33.);
+  vec3 d=p-vec3(${kitchen.north+kitchen.d/2},${serviceFloor+1.97},-33.);
   return vec3(dot(d,side),dot(d,cross(kitchenSun,side)),-dot(d,kitchenSun))/16.;
 }
 `;
@@ -865,7 +865,7 @@ void main() {
   bool cook=pos.z> -51.;
   float type=round(pigment.a),h=pos.y-${serviceFloor};
   bool top=!cook && h>3.319;
-  vec2 uv=cook?vec2(-19.-pos.z,pos.x-72.):vec2(-54.-pos.z+(top?12.:0.),pos.x-54.);
+  vec2 uv=cook?vec2(-19.-pos.z,pos.x-${kitchen.north}.):vec2(-54.-pos.z+(top?12.:0.),pos.x-${lower.north-15}.);
   if(top) h-=3.32;
   vec2 q=abs(N.y)>.5?pos.xz:vec2(abs(N.x)>.5?pos.z:pos.x,pos.y);
   vec3 base=pigment.rgb;
@@ -947,7 +947,7 @@ void main() {
     float oven=exp(-1.07*abs(uv.x-1.65)-1.19*abs(uv.y-10.13)-.55*h);
     light+=vec3(.43,.18,.041)*(fire+oven);
   }
-  else light+=beam*transmitted(pos-vec3(69.,${serviceFloor},-54.),N,12.);
+  else light+=beam*transmitted(pos-vec3(${lower.north}.,${serviceFloor},-54.),N,12.);
   vec3 lit=base*light*occlusion;
   if(type==62.) lit+=vec3(1.,.61,.19)*(.41+dusk);
   if(type==63.) lit+=vec3(1.,.81,.59)*(.36-.2*dusk)*pow(max(0.,dot(reflect(-normalize(view),N),normalize(vec3(.3,.76,.4)))),12.);

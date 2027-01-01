@@ -137,8 +137,8 @@ export function rise(x,z,old) {
   }
 
   // Retaining terraces at the palace, covered passages and kitchens.
-  if(x>-123 && x<108 && z>-80 && z<120) {
-    h=bench(h,22,x,z,39,102,-66,1,6);                // service wing
+  if(x>-123 && x<126 && z>-80 && z<120) {
+    h=bench(h,22,x,z,39,120,-66,1,6);                // service wing
     h=bench(h,22,x,z,74,89,-14,4,12);               // rectory
     h=bench(h,21.8,x,z,74,86,23,54,11);             // chapel and lime
     const bank=11+15*fade(18,63,z);
@@ -183,7 +183,7 @@ export function rise(x,z,old) {
     const approach=fade(-138,-70,z), yard=fade(-82,-69,z);
     const front=approach+(yard-approach)*fade(6,32,x);
     const north=fade(-106,-65,x)*(1-fade(-32,-5,z)*fade(-64,-65.8,x));
-    const south=fade(133,103,x)*(1-fade(-53,-57,z)*fade(91,94.5,x));
+    const south=fade(133,120,x)*(1-fade(-53,-57,z)*fade(112,115.5,x));
     const flank=fade(44,74,x);
     h+=palaceLift*front*north*south*fade(13+5*flank,4*flank,z);
     // At the south end bring the turf flush with the paving of the
@@ -198,8 +198,8 @@ export function rise(x,z,old) {
   }
   // Keep the working-stable thresholds level along the full yard, with
   // the change in elevation taken up beyond the annexe’s south door.
-  if(x>91 && x<133 && z> -77 && z< -53)
-    h=bench(h,22.77,x,z,94.5,129.5,-71.65,-57.15,3.5);
+  if(x>112 && x<154 && z> -77 && z< -53)
+    h=bench(h,22.77,x,z,115.5,150.5,-71.65,-57.15,3.5);
   // Blend the avenue into the gate apron without a dip at the
   // intersection with the stable lane.
   if(z>-100 && z< -70 && Math.abs(x)<19) {

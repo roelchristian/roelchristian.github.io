@@ -193,7 +193,8 @@ export const gardenLink=walk(2.05,[...[[369,579],[242,645],[153,668]].map(fromPl
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [65.4,-26.6,5.8,14],[65.4,-55,5.8,19],[76.125,-50.5,13,4.3],[-81.25,-12,12,11],[81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [75.4,-26.6,5.8,14],[75.4,-55,5.8,19],[89.125,-50.5,7,4.3],
+[-81.25,-12,12,11],[81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 export const limeSeat=[77.2,50.5,77.2,53.5];
 export const rectoryHedges=[
@@ -213,7 +214,7 @@ walk(1.8,[rosePoint(6.4),[69.4,8.95],[71,10.1],[82,12.6],[88.5,17],
 // The chaplain crosses the bend to the sacristy. His eastern gate
 // leads past the kitchen wall to the wicket by the servants' annexe.
 const sacristyWalk=walk(1.5,[[75.2,26.5],[75.2,23.9],[73,19.1],[71,10.1],[81.25,7],[81.25,2.5]]);
-walk(1.5,[[81.25,-12.5],[81.25,-15.3],[90,-15.3],[90,-50.5]]);
+walk(1.5,[[81.25,-12.5],[81.25,-14.7],[100,-14.7],[100,-50.5]]);
 // Office, stable lane, annexe wicket and cask slide. Both crossings are open.
 // The cart turns in the yard at 86 m on section B–B′ (XXIX–XXX).
 // Keep the centreline common to the ground, the plate and the walk test.
@@ -228,17 +229,17 @@ export const cartRoad=[...yardRoad,...orchardRoad.slice(1),...farmBend.slice(1)]
 // Keep coaches on the east side of the railings. The service gate and
 // tradesmen’s walk lead past the pantry to the covered kitchen passage.
 walk(3.5,[[46,-75],[46,-139]]);
-walk(2,[[55.14,-61.5],[55.14,-66.6],[65.4,-66.6],[65.4,-13.79],[62.5,-13.79]]);
-walk(2,[[65.4,-75],[65.4,-66.6]]);
-walk(1.95,[[65.4,-26.7],[71.48,-26.7]]);
-walk(2,[[62.5,-36.55],[67,-37],[71.48,-37.45]]);
-walk(1.7,[[77.26,-18.48],[77.26,-17.6],[86.1,-17.6],[86.1,-33],[85.52,-33]]);
-walk(1.7,[[86.1,-33],[86.1,-50.5],[81.125,-50.5]]);
-walk(1.95,[[65.4,-50.5],[71.125,-50.5],[81.125,-50.5],[81.125,-47.52]]);
-walk(1.95,[[71.125,-50.5],[71.125,-53.48]]);
-walk(1.75,[[91.52,-59],[92.7,-59],[92.7,-50.5],[92.7,-44.5],[100.3,-44.5],[100.3,-52.9]]);
-walk(1.7,[[86.1,-50.5],[92.7,-50.5]]);
-walk(1.95,[[87,-75],[87,-66.7],[92.7,-66.7],[92.7,-59]]);
+walk(2,[[55.14,-61.5],[55.14,-66.6],[75.4,-66.6],[75.4,-13.79],[62.5,-13.79]]);
+walk(2,[[75.4,-75],[75.4,-66.6]]);
+walk(1.95,[[75.4,-26.7],[81.48,-26.7]]);
+walk(2,[[62.5,-36.55],[72,-37],[81.48,-37.45]]);
+walk(1.7,[[87.26,-18.48],[87.26,-17.6],[96.1,-17.6],[96.1,-33],[95.52,-33]]);
+walk(1.7,[[96.1,-33],[96.1,-50.5],[91.125,-50.5]]);
+walk(1.95,[[75.4,-50.5],[87.125,-50.5],[91.125,-50.5],[91.125,-47.52]]);
+walk(1.95,[[87.125,-50.5],[87.125,-53.48]]);
+walk(1.75,[[107.52,-59],[108.7,-59],[108.7,-50.5],[108.7,-44.5],[116.3,-44.5],[116.3,-52.9]]);
+walk(1.7,[[96.1,-50.5],[108.7,-50.5]]);
+walk(1.95,[[87,-75],[87,-66.7],[108.7,-66.7],[108.7,-59]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
@@ -276,13 +277,13 @@ export const buildings=[
   ['gardener',-86.1,26,11,14,5.2,4],
   ['stove',-73.5,2,12,15,4.4,4],
   ['store',-86,3.5,4,5.6,3.3,2],
-  ['kitchen',78.5,-33,13,28,5.05,7],
-  ['annexe',80,-59,22,10,6.85,5],
+  ['kitchen',88.5,-33,13,28,5.05,7],
+  ['annexe',96,-59,22,10,6.85,5],
   ['office',36.7,-93.3,7,19,4.55,5],
   ['shed',37.3,-123.8,5.4,20.5,3.6,4],
   ['stable',61,-94.2,14,22,4.25,3],
   ['carriage',61,-131.5,14,44,4.85,5],
-  ['stable',112,-64.4,35,14.5,4.55,5],
+  ['stable',133,-64.4,35,14.5,4.55,5],
   ['harness',122,-92,17.6,16,4.1,3],
   ['coach',119,-135,19,44,4.9,3]
 ];
@@ -323,20 +324,20 @@ for(const [a,b] of [[15,21],[31,38]]) wall(a,-80,b,-80,1.6,'iron');
 // The long kitchen wall screens deliveries. Two pedestrian openings
 // line up with the serving doors and leave the dry passage uninterrupted.
 wall(52,-79,52,-156,1.9);
-wall(69,-16,69,-25,1.65);wall(69,-28.5,69,-34.25,1.65);
-wall(69,-39.75,69,-47.7,1.65);wall(69,-16,88,-16,1.65);
-wall(88,-16,88,-48,1.65);
-wall(69,-48,79,-48,1.65);wall(83.2,-48,85,-48,1.65);
-wall(69,-65,85,-65,1.65);
-wall(94.55,-53.75,104,-53.75,1.65);wall(104,-53.75,104,-43,1.65);
-wall(104,-43,95,-43,1.65);
+wall(79,-16,79,-25,1.65);wall(79,-28.5,79,-34.25,1.65);
+wall(79,-39.75,79,-47.7,1.65);wall(79,-16,98,-16,1.65);
+wall(98,-16,98,-48,1.65);
+wall(79,-48,89,-48,1.65);wall(93.2,-48,95,-48,1.65);
+wall(85,-65,105,-65,1.65);
+wall(110.55,-53.75,120,-53.75,1.65);wall(120,-53.75,120,-43,1.65);
+wall(120,-43,111,-43,1.65);
 wall(92,-81,92,-99,1.65);wall(92,-81,133,-81,1.65);
 wall(92,-108,92,-157,1.65);wall(92,-157,130,-157,1.65);
 
-// The pantry and kitchen doors are a metre out of line. Extend the
-// roof to cover both jambs while retaining the original kitchen side.
-export const crossings=[[67,-37,10,4.2],[76.125,-50.5,12.4,2.4],
-  [81.125,-48.15,2.2,2.3],[71.125,-52.85,2.2,2.3]];
+// The pantry walk spans both offset doorways. The return links the
+// scullery side of the kitchen to the annexe entrance.
+export const crossings=[[72,-37,20,4.2],[89.125,-50.5,6.4,2.4],
+  [91.125,-48.15,2.2,2.3],[87.125,-52.85,2.2,2.3]];
 export const roses=[];
 for(const x of [47.8,61.3]) for(const z of [26,37,48,59]) roses.push([x,z]);
 

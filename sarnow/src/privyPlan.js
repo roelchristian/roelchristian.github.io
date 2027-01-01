@@ -19,7 +19,7 @@ function range(id,label,x,z,w,d,n) {
   return {id,label,x,z,w,d,rects,bays,pitch};
 }
 export const privies=[
-  range('domestic','Servants’ privy',98,-49,3,6,4),
+  range('domestic','Servants’ privy',114,-49,3,6,4),
   range('stable','Stable privy',96,-150,2.5,4,2),
   range('garden','Gardeners’ privy',-97.5,32.2,2,3,2)
 ];

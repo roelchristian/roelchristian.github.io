@@ -387,7 +387,7 @@ function enclosures() {
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
     const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;
     const screen=rail && h===1.55;
-    const kitchenWall=!rail && Math.min(a,c)>=65 && Math.max(a,c)<=104 && Math.min(b,d)>=-69 && Math.max(b,d)<=-16;
+    const kitchenWall=!rail && Math.min(a,c)>=65 && Math.max(a,c)<=120 && Math.min(b,d)>=-69 && Math.max(b,d)<=-16;
     const point=t=>[a+(c-a)*t/bays,b+(d-b)*t/bays];
     const levels=Array.from({length:bays},(_,i)=>terrain(...point(i+.5)));
     for(let j=0;j<bays;j++) {
@@ -447,7 +447,7 @@ function enclosures() {
     surface(14);
     // A dry walk through both passages, with a narrow dark border.
     block(0,-.065,0,w,.124,d,0x837a69);
-    const n=long?12:9,m=long?6:3;
+    const n=long?Math.ceil(w):9,m=long?6:3;
     for(let i=0;i<n;i++) for(let j=0;j<m;j++) {
       const a=(i+.5)/n-.5,b=(j+.5)/m-.5;
       block(long?w*a:w*b,.058,long?d*b:d*a,w/(long?n:m)-.016,.012,d/(long?m:n)-.016,
@@ -460,7 +460,9 @@ function enclosures() {
       block(long?0:k*w/2,2.875,long?k*d/2:0,long?w+.08:.093,.084,long?.093:d+.08,0xc1b094);
     }
     roof(0,3.2,0,w+.31,d+.39,.93,long?w-1:.1,long?.1:d-1,slate);
-    for(const i of [-1,1]) for(const j of [-1,1]) {
+    // Five equal bays on the pantry walk. Keep the cross paths open.
+    const posts=long && w>16?[-1,-.6,-.2,.2,.6,1]:[-1,1];
+    for(const i of posts) for(const j of [-1,1]) {
       const u=i*(long?w/2-(d>3?1.5:.35):w/2-.15),v=j*(long?d/2-.21:d/2-.5);
       surface(17);
       block(u,-.12,v,.23,3.24,.23,0x65513e);
@@ -470,7 +472,7 @@ function enclosures() {
       block(u,.39,v,.418,.079,.418,0xd2c1a3);
       surface(17);
       trees.push([x+u,z+v,.44]);
-      const pt=(r,h)=>[x+u-(long?i*r:0),palaceFloor+h,z+v-(long?0:j*r)];
+      const pt=(r,h)=>[x+u-(long?Math.sign(i)*r:0),palaceFloor+h,z+v-(long?0:j*r)];
       quad(pt(0,2.03),pt(0,2.31),pt(.71,3),pt(.94,3),wood);
     }
   }
