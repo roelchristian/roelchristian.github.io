@@ -1,3 +1,4 @@
+import {lustre} from './blueSalon.js';
 import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
 import {hallGroups,residenceHallFurniture} from './halls.js';
 import {fortepiano} from './fortepiano.js';
@@ -649,23 +650,155 @@ function cardRoom({place,detail,rug,lamp}) {
   place(-8.64,38.86,'N',1.94,.073,'picture','palace');
 }
 
+// Leave the door architraves and the two deep window reveals exposed.
+function diningJoinery({detail}) {
+  const oak=0x69402a,shadow=0x3e2419,edge=0x92603a;
+  for(const [e,s,face,width] of [
+    [-8.82,39.09,'S',4.1],[-2.43,39.09,'S',5.55],
+    [-7.04,47.91,'N',7.68],[-.59,47.91,'N',1.92],
+    [.41,40.85,'W',3.46],[.41,46.15,'W',3.46],
+    [-10.91,43.5,'E',2.51],[-10.91,39.7,'E',1.14],[-10.91,47.3,'E',1.14]
+  ]) detail(e,s,face,({B})=>{
+    B(0,.013,0,width,.032,1.23,shadow);
+    const n=Math.round(width/.87),bay=width/n;
+    for(let j=0;j<n;j++){
+      const x=(j+.5)*bay-width/2;
+      B(x,.029,.151,bay-.018,.026,1.008,oak);
+      B(x,.044,.229,bay-.154,.012,.849,edge);
+      B(x,.055,.247,bay-.191,.014,.813,j%2?0x71442c:0x77492e);
+    }
+    B(0,.034,0,width,.073,.154,oak);
+    B(0,.035,1.146,width,.077,.083,oak);
+    B(0,.045,1.229,width,.091,.028,edge);
+  });
+  // Continuous frieze above the openings, with a stepped plaster cornice.
+  for(const [e,s,face,w] of [[-5.25,39.09,'S',11.32],[-5.25,47.91,'N',11.32],
+    [-10.91,43.5,'E',8.82],[.41,43.5,'W',8.82]])
+    detail(e,s,face,({B,use})=>{
+      B(0,.024,4.157,w,.055,.092,oak);
+      use(0);
+      B(0,.03,4.249,w,.065,.386,0x476052);
+      B(0,.043,4.293,w,.035,.026,0xc19e62);
+      B(0,.047,4.635,w,.106,.112,0xd2bb95);
+      B(0,.088,4.747,w,.184,.12,0xead8b7);
+      B(0,.124,4.867,w,.258,.083,0xb9a07c);
+    });
+  // Two smaller family likenesses above the settee.
+  detail(-8.84,47.91,'N',({B,p,use})=>{
+    for(const i of [-1,1]){
+      const x=i*.602;
+      B(x,.056,1.51,1.092,.116,1.322,shadow);
+      B(x,.119,1.55,1.012,.036,1.242,0xba9251);
+      B(x,.14,1.579,.948,.016,1.184,shadow);
+      const a=p(x-.46,.15,2.746),b=p(x+.46,.15,2.746),c=p(x+.46,.15,1.596),d=p(x-.46,.15,1.596);
+      use(186+i);
+      tri(a,b,c,0,0xff0000,0xffff00);
+      tri(a,c,d,0,0xffff00,0x00ff00);
+      use(61);
+      B(x,.123,1.512,.202,.023,.036,0xb89a6a);
+    }
+  });
+}
+
+function familyChina({B,R,p,use},w,d) {
+  const wood=0x70412b,ebony=0x39251a,blue=0x304c73,gold=0xcba864,cream=0xf6ecd5;
+  B(0,0,0,w-.08,d-.05,.145,ebony);
+  B(0,0,.145,w,d,.78,wood);
+  B(0,0,.925,w+.075,d+.042,.083,ebony);
+  B(0,-.25,1.008,w,.07,1.913,0x312320);
+  for(let i=-1;i<=1;i++){
+    const x=i*.764;
+    B(x,.36,.202,.718,.044,.65,ebony);
+    B(x,.383,.241,.64,.023,.572,0x895434);
+    B(x+.244,.41,.583,.042,.05,.049,gold);
+  }
+  for(const i of [-3,-1,1,3]) B(i*.382,-.043,1.008,.076,.489,1.913,wood);
+  B(0,-.04,2.921,w,.55,.092,wood);
+  B(0,-.04,3.013,w+.093,.63,.056,ebony);
+  B(0,-.04,3.069,w+.14,.66,.067,wood);
+  for(let j=0;j<4;j++){
+    const y=1.008+j*.47;
+    use(61);
+    if(j) B(0,-.036,y-.043,w,.51,.043,wood);
+    use(0);
+    for(let i=-1;i<=1;i++){
+      const x=i*.764;
+      if(j===1 || j===3){
+        // Upright chargers on the rear ledge, with a cobalt border and gilt well.
+        const r=i===0?.208:.183;
+        const at=(a,k,z)=>p(x+r*k*Math.cos(a),z,y+r+r*k*Math.sin(a));
+        for(let n=0;n<16;n++){
+          const a=n*Math.PI/8,b=a+Math.PI/8;
+          const band=(u,v,z,t,c)=>quad(at(a,u,z),at(a,v,t),at(b,v,t),at(b,u,z),c);
+          band(.94,1,-.07,-.074,gold);
+          band(.73,.94,-.089,-.07,n%2?blue:0x537297);
+          band(.65,.73,-.12,-.089,cream);
+          tri(at(a,0,-.12),at(a,.65,-.12),at(b,.65,-.12),cream);
+        }
+        B(x,-.045,y,.42,.043,.031,wood);
+      } else if(j===2 || i===0){
+        R(x,0,y,.089,.04,.113,blue);
+        R(x,0,y+.04,.113,.134,.205,cream);
+        R(x,0,y+.174,.205,.03,.209,blue);
+        R(x,0,y+.204,.209,.081,.073,cream);
+        R(x,0,y+.285,.031,.048,.048,gold,8);
+        for(const k of [-1,1]) B(x+k*.214,0,y+.166,.083,.063,.028,gold);
+      } else for(const k of [-1,1])for(let n=0;n<(k===i?6:4);n++)
+        R(x+k*.164,.032,y+.032*n,.104,.032,.141,n%3===0?blue:cream,10);
+    }
+  }
+}
+
+// A carving board and covered dishes on the pantry side. The opposite
+// buffet carries the wine tray, spare glasses and two silver candlesticks.
+function buffet({B,R,use},w,wine) {
+  const silver=0xc8c5b7,brass=0xb8995e;
+  B(0,0,.95,w+.054,.823,.036,0xd4c5aa);
+  use(69);
+  for(const i of [-1,1]){
+    const x=i*w*.342;
+    if(wine){
+      R(x,0,.986,.12,.042,.064,silver);
+      R(x,0,1.028,.064,.207,.027,silver);
+      R(x,0,1.235,.027,.063,.086,brass);
+      R(x,0,1.298,.023,i<0?.174:.214,.021,0xffedcb,8);
+    } else {
+      use(61);
+      B(x,0,.986,.803,.562,.039,0x9c6338);
+      use(69);
+      R(x,0,1.025,.226,.035,.264,silver,16);
+      R(x,0,1.06,.24,.137,.19,0xa5aba6,16);
+      R(x,0,1.197,.19,.074,.054,silver,16);
+      R(x,0,1.271,.027,.048,.049,brass,8);
+    }
+  }
+  if(!wine){
+    use(0);
+    for(let j=0;j<4;j++)B(.525,.03,.986+j*.036,.302,.405,.036,j%2?0xe8ddc6:0xfff6df);
+    B(.53,.03,1.13,.025,.407,.003,0x9e4c42);
+    use(69);
+    for(let j=0;j<5;j++)R(-.537,.03,.986+j*.026,.128,.026,.169,0xf6eada,12);
+  }
+}
+
 function familyDining(kit) {
-  const {place,detail,rug,lamp}=kit;
+  const {place,detail,rug,lights}=kit;
   const oak=0x70422d,green=0x40665a;
   familyTable(kit,-5.25,43.5);
   rug(-5.25,43.5,7.36,4.52,0x536958,false,'wilton');
-  lamp(-5.25,43.5,true);
+  diningJoinery(kit);
+  lights.push([-5.25,43.5]);
+  detail(-5.25,43.5,'S',lustre);
   for(const s of [41.25,45.75])detail(-10.68,s,'E',f=>curtains(f,green));
   place(-10.87,43.5,'E',1.27,.07,'picture','palace');
   place(-.23,40.38,'W',1.04,.98,'stove',0xe3dcc0);
   place(-2.96,39.57,'S',2.85,.78,'chest',oak);
-  detail(-2.96,39.57,'S',f=>decanters(f,.95));
+  detail(-2.96,39.57,'S',f=>{buffet(f,2.85,true);decanters(f,.986);});
   place(-2.96,39.14,'S',2.04,.08,'mirror');
-  place(-8.74,39.56,'S',2.38,.71,display,'china');
-  detail(-8.74,39.56,'S',({B})=>B(0,0,0,2.3,.65,.04,oak));
+  place(-8.74,39.56,'S',2.38,.71,familyChina);
   place(-5.36,47.43,'N',3.29,.78,'chest',oak);
   place(-5.36,47.86,'N',2.62,.08,'picture',0x587260);
-  detail(-5.36,47.43,'N',f=>posy(f,.95));
+  detail(-5.36,47.43,'N',f=>{buffet(f,3.29,false);posy(f,.986);});
   place(-8.84,47.36,'N',1.91,.8,'sofa',green,'damask');
 }
 

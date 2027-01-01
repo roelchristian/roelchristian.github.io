@@ -316,12 +316,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     };
     art.src=new URL('../stations.webp',import.meta.url).href;
   }
-  // Decode only on approaching the library. Crop the existing atlas
+  // Decode only on approaching rooms that display the artwork. Crop the existing atlas
   // once at reading resolution, keeping the large source images off the
   // software renderer’s permanent heap and out of the outdoor path.
-  let plates;
-  function libraryPrints() {
-    plates=[];
+  let plates,libraryLoaded=false,sharedArtLoaded=false;
+  function libraryPrints(diningOnly=false) {
+    plates??=[];
     const load=(name,regions)=>{
       const art=new Image();
       art.decoding='async';
@@ -351,10 +351,15 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       };
       art.src=new URL('../'+name+'.webp',import.meta.url).href;
     };
-    load('collections',[[101,3,1027,506,1018,.5],[131,1,2,2046,1019,.375],
-      [104,516,1028,760,760,.625],[105,1284,1412,760,376,.625],[108,1284,1028,760,376,.5]]);
+    if(!sharedArtLoaded) {
+      sharedArtLoaded=true;
+      load('ancestors',[185,186,187].map((id,i)=>[id,i*384+2,2,380,476,.625]));
+      load('collections',[[101,3,1027,506,1018,.5],[131,1,2,2046,1019,.375],
+        [104,516,1028,760,760,.625],[105,1284,1412,760,376,.625],[108,1284,1028,760,376,.5]]);
+    }
+    if(diningOnly) return;
+    libraryLoaded=true;
     load('folios',[188,189,190,191].map((id,i)=>[id,(i%2)*512,Math.floor(i/2)*672,512,672,.75]));
-    load('ancestors',[185,186,187].map((id,i)=>[id,i*384+2,2,380,476,.625]));
     load('berghaus',[[103,0,0,2048,1024,.5]]);
     load('surveys',[[68,5,4,1014,989,.75],[102,1029,4,1014,926,.625]]);
   }
@@ -436,7 +441,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const nahujNearby=nearNahujChurch(x,z);
     if(nahujNearby && !iconRequested && typeof Image!=='undefined')loadIcons();
     if(parish===funeral && !requested) loadPanel();
-    if(inPalace && !plates && x< -17 && x> -66 && z> -14 && z<1) libraryPrints();
+    if(inPalace && !sharedArtLoaded && x>38 && x<49 && z> -13 && z<1) libraryPrints(true);
+    if(inPalace && !libraryLoaded && x< -17 && x> -66 && z> -14 && z<1) libraryPrints();
     const threshold=doorwayView(camera);
     const shift=threshold?.service?threshold.y-threshold.insideY:0;
     const worldY=y+(service?shift:0),eyeLift=gradeLift(x,z),waterEye=worldY+eyeLift;
