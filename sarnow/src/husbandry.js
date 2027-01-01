@@ -1,3 +1,5 @@
+import {courtPlots} from './farmCourtsPlan.js';
+import {courtRows} from './courtFixtures.js';
 import {nahujPlots} from './districtFields.js';
 import {villages} from './districtVillages.js';
 import {pastureViews} from './landPlan.js';
@@ -35,6 +37,45 @@ for(const kind of ['pasture','grain','meadow']){
 const {sin,cos}=Math;
 const clamp=x=>Math.min(1,Math.max(0,x));
 
+// Reuse the plot frame and individual standings. The visible animals are
+// a sample of the capacity, each in a fixed place as the observer turns.
+const turnout=['cow','horse','sheep','cow','pig','cow','ox','horse'];
+const occupants={stable:'horse',ox:'ox',byre:'cow',calves:'cow',sheep:'sheep',pigs:'pig'};
+function courtHerds(){
+  const groups=[];
+  for(const b of courtPlots){
+    const {x,z,w,d,farm,a=0,n}=b,fold=b.kind==='fold';
+    const kind=fold?turnout[farm]:occupants[b.kind];
+    if(!kind)continue;
+    const c=cos(a),s=sin(a),places=[];
+    function place(u,v,turn){
+      const id=100+farm*29+places.length;
+      const scale=b.kind==='calves'?.61+.04*(id%4):.914+.02*(id%4);
+      places.push({x:x+c*u-s*v,z:z+s*u+c*v,yaw:turn-a,id,scale});
+    }
+    if(fold){
+      const count=n||5,cols=Math.ceil(count/2);
+      for(let j=0;j<count;j++){
+        const t=(j%cols+.5)/cols;
+        place((t-.5)*(w-2.8),d*(j<cols?-.18:.21)+.42*cos(4*j),j*2.4+farm);
+      }
+    }else courtRows(b,(u,v,side,face,count,pitch)=>{
+      const turn=face<0?Math.PI:0;
+      for(let j=0;j<count;j++){
+        const x=u+side*(j+.5)*pitch;
+        const grouped=kind==='sheep'||kind==='pig'||b.kind==='calves';
+        if(!grouped&&j%3===2)continue;
+        if(grouped&&pitch>2.56){
+          for(const t of sides)place(x+t*pitch*.23,v+.14*t,turn+.12*t);
+        }else place(x,v,turn);
+      }
+    });
+    groups.push({x,z,kind,fold,r:Math.hypot(w,d)/2,places});
+  }
+  return groups;
+}
+const sides=[-1,1];
+
 // Road stations measured once. Wheels, yoke and driver take separate stations
 // on the same polyline. Offset the whole team to one side of the carriageway.
 function lane(points){
@@ -63,7 +104,7 @@ export function createHusbandry(software=false){
   // At most twelve candidates survive sorting. Their small pose objects are
   // reused until the next wildlife update (including the mirror and scope).
   const limit=software?6:12,near=Array.from({length:limit+1},()=>({husbandry:true}));
-  const box={};
+  const box={},herds=courtHerds();
   let camera,test,zoom,seconds,day,winter,count,checkedDay;
   // Grazing sites are fixed within a civil day. Test only on first approach,
   // including when a new day rotates the grazing pattern round a meadow.
@@ -72,11 +113,11 @@ export function createHusbandry(software=false){
     if(!clear[index])clear[index]=canStand(x,z,true)&&wadeDepth(x,z)===null?1:2;
     return clear[index]===1;
   }
-  function offer(kind,x,z,yaw,id,tool='',walk=0,phase=seconds,scale=1,sledge=false) {
+  function offer(kind,x,z,yaw,id,tool='',walk=0,phase=seconds,scale=1,sledge=false,level) {
     const d2=(x-camera.x)**2+(z-camera.z)**2;
     const range=kind==='hen'?42:kind==='goose'?67:kind==='pig'?86:175;
     if(d2>950**2||d2*zoom>range*range)return;
-    const y=terrain(x,z),distance=(d2+(y-camera.y)**2)*zoom;
+    const y=level??terrain(x,z),distance=(d2+(y-camera.y)**2)*zoom;
     if(distance>range*range||(count===limit&&distance>=near[count-1].distance))return;
     const r=kind==='cart'?3.4:kind==='worker'?2:1.85;
     box.l=x-r;box.r=x+r;box.n=z-r;box.f=z+r;box.b=y-.28;box.t=y+2.25;
@@ -122,7 +163,19 @@ export function createHusbandry(software=false){
     if(day!==checkedDay){checkedDay=day;clear.fill(0);}
     winter=day<=65||day>313;
     const severe=weather.storm>.45||weather.sky?.[2]>.78||weather.sky?.[1]>.84;
-    if(severe||minutes<(winter?462:313)||minutes>(winter?972:1170))return 160;
+    const outside=!severe&&minutes>=(winter?462:313)&&minutes<=(winter?972:1170);
+    for(const g of herds){
+      if(g.fold&&!outside||!close(g.x,g.z,g.r))continue;
+      // Exclude distant indoor stock hidden behind walls. Local floor
+      // heights include the straw mat, even where underlying soil slopes.
+      if(!g.fold&&(camera.x-g.x)**2+(camera.z-g.z)**2>(g.r+32)**2)continue;
+      const level=terrain(g.x,g.z)+(g.fold?0:.125);
+      for(const p of g.places){
+        const phase=g.fold?seconds*.83+p.id:8.91+.67*sin(seconds*.88+p.id*5.31);
+        offer(g.kind,p.x,p.z,p.yaw,p.id,'',0,phase,p.scale,false,level);
+      }
+    }
+    if(!outside)return emit(add);
     const work=(day+3)%7!==0,grazing=day>=98&&day<=300&&(weather.cycle?.[3]??0)<.25;
     const cargo=farmSeason(day);
     const pasture=grazing&&minutes>=420&&minutes<=1065;
@@ -212,6 +265,9 @@ export function createHusbandry(software=false){
         offer('worker',x,z,h,j,'bundle',1,d*5.2);
       }
     }
+    return emit(add);
+  };
+  function emit(add){
     for(let i=0;i<count;i++){
       const a=near[i];
       const lod=i<(software?1:3)&&a.distance<(software?64:324)?0:i<(software?3:7)&&a.distance<(software?750:2500)?1:2;
@@ -219,5 +275,5 @@ export function createHusbandry(software=false){
       add(a,lod);
     }
     return count?(near[0].distance<900?60:125):160;
-  };
+  }
 }

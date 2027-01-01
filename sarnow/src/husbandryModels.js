@@ -137,6 +137,34 @@ export function drawHusbandry(tri,a,lod) {
     if(near)for(const side of sides)head(side*h*.17,Y+.04*h,Z+.054*h,.012,ink);
     return;
   }
+  if(kind==='horse'){
+    // Compact, heavy farm team. The broad quarters stand steady while
+    // the neck, muzzle and tail move slowly at the manger.
+    const col=coats[id%6],mane=id%3?ink:0xc19e70,mask=id%4?col:linen;
+    const h=1.68+.095*wave,z=1.03-.044*wave;
+    limb(0,1.13,-.81,0,1.13,.71,.393,.375,col,n,1.13,true);
+    limb(0,1.23,.42,0,h,z-.13,.32,.199,col,n,1.17,true);
+    limb(0,h,z-.16,0,h-.35,z+.39,.189,.136,mask,n,1.03,true);
+    limb(0,1.39,-.79,.1*wave,.35,-1.05,.089,.13,mane,n);
+    for(const side of sides){
+      limb(.11*side,h+.07,z-.1,.135*side,h+.33,z-.046,.067,.006,col);
+      for(const t of sides){
+        const u=.222*side,v=.61*t+.048*side;
+        if(far)limb(u,1.19,v,u,0,v,.153,.067,col);
+        else {
+          limb(u,1.24,v,u,.588,v-.115,.193,.084,col,n);
+          limb(u,.61,v-.115,u,.074,v,.087,.059,side===t?col:mask);
+          limb(u,0,v+.018,u,.117,v,.096,.077,ink,4,1.2,true);
+        }
+      }
+      if(near)head(side*.17,h-.031,z+.019,.024,ink);
+    }
+    if(!far){
+      limb(0,1.54,.32,0,h+.181,z-.17,.074,.059,mane,n,1.27);
+      limb(0,h-.31,z+.33,0,h-.379,z+.43,.146,.124,shoe,n,1,true);
+    }
+    return;
+  }
   // Withers, half body length, breadth and neck dimensions in metres.
   const sheep=kind==='sheep',pig=kind==='pig',ox=kind==='ox',cow=!sheep&&!pig;
   const H=cow?.93:sheep?.54:.42,L=cow?.865:sheep?.53:.603,W=cow?.358:sheep?.242:.238;

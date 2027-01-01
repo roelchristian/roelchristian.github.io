@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHusbandry,drawHusbandry,farmSeason} from '../src/husbandry.js';
+import {courtPlots} from '../src/farmCourtsPlan.js';
 import {terrain} from '../src/estate.js';
 import {lowerRoad} from '../src/valleyPlan.js';
 import {stations} from '../src/domesticPlan.js';
@@ -24,6 +25,24 @@ for(const software of [false,true]){
   for(const [x,z,kind] of [[410,-686,'sheep'],[909,-1625,'pig'],[-385,1493,'cow'],[-789,653,'ox'],[-582,-611,'cow'],[-457,1542,'cow']]){
     const actors=at(x,z);
     assert.ok(actors.some(a=>a.kind===kind),[x,z,kind,actors.map(a=>a.kind)]);
+  }
+  // A representative team must remain visible in each stable even after
+  // outdoor stock is brought in. The raised straw floor is level throughout.
+  const stables=courtPlots.filter(p=>p.kind==='stable');
+  assert.equal(new Set(stables.map(p=>p.farm)).size,8);
+  for(const p of stables){
+    const horses=at(p.x,p.z,219,35).filter(a=>a.kind==='horse');
+    assert.ok(horses.length);
+    for(const a of horses){
+      assert.equal(a.y,terrain(p.x,p.z)+.125);
+      const u=(a.x-p.x)*p.c+(a.z-p.z)*p.s,v=(a.z-p.z)*p.c-(a.x-p.x)*p.s;
+      assert(Math.abs(u)>2.55&&Math.abs(u)<p.w/2&&Math.abs(v)<p.d/2);
+      assert(v*(Math.cos(a.yaw)*p.c-Math.sin(a.yaw)*p.s)>0);
+    }
+  }
+  for(const p of courtPlots.filter(p=>p.kind==='fold')){
+    const species=['cow','horse','sheep','cow','pig','cow','ox','horse'][p.farm];
+    assert(at(p.x,p.z).some(a=>a.kind===species));
   }
   const [,x,z]=stations.find(s=>s[0]==='run');
   assert.ok(at(x,z).some(a=>a.kind==='hen'));

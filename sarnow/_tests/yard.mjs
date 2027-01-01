@@ -6,6 +6,7 @@ import {position,resumePosition} from '../src/tourState.js';
 import {roomGeometry,prepareRooms} from '../src/roomGeometry.js';
 import {canStand} from '../src/estate.js';
 import {buildings} from '../src/grounds.js';
+import {folwarkPlans} from '../src/folwarkPlan.js';
 import {studPlans} from '../src/studPlan.js';
 import {stableLots} from '../src/stableDetails.js';
 
@@ -19,7 +20,17 @@ for(const [x,z] of stableLots) assert(!canStand(x,z),'Yard fitting '+[x,z]);
 for(let z=-253;z>=-257;z-=.5) for(let x=99;x<=128;x+=.25)
   assert(canStand(x,z,true),'Clear mounted passage through open gates '+[x,z]);
 
-assert.equal(yardPlans.size,33);
+assert.equal(yardPlans.size,studPlans.length+folwarkPlans.length);
+{
+  const {x,z,loft}=yardPlans.get('granary');
+  const c={service:'granary',serviceRise:0};
+  for(let n=0;n<=50;n++)assert(serviceStep(c,x,z+10+.2*n));
+  assert.equal(c.serviceRise,loft.rise);
+  assert(!serviceStep(c,x,z+15),'No step over the stair rail');
+  for(const [,u,v] of loft.items)assert(!serviceStep(c,x+u,z+v));
+  for(let n=50;n>=0;n--)assert(serviceStep(c,x,z+10+.2*n));
+  assert.equal(c.serviceRise,0);
+}
 let largest=0;
 for(const p of yardPlans.values()) {
   const doors=yardDoors.filter(d=>d.service===p.id);

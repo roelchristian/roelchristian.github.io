@@ -316,7 +316,8 @@ export const upperStart=growthHomes.length;
 // First scattered holdings on the rise. Leave the low side of the
 // hollow unbuilt. The two orchard families share the lane to the press.
 frontages(upper,[
-  [566,24,12.4,6.8,-5],[636,-34,10.3,6.1,8],[684,17,14.9,7.6,-6],
+  // Leave both cart entrances to the upper crofts free of the grain shed.
+  [547,18,12.4,6.8,-5],[636,-34,10.3,6.1,8],[684,17,14.9,7.6,-6],
   [733,-23,9.2,5.9,3],[1226,-16,11.8,6.6,-4,'dealer'],
   [1468,31,11,6.7,-8],[1602,-19,8.9,5.8,-11],[1680,32,12,6.2,7]
 ]);

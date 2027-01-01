@@ -91,6 +91,60 @@ export function buildFolwark(p,y) {
     for(const s of signs) block(u+.36*s,b+.01,v+.23,.67,.031,.03,iron,0,.16*s);
   }
 
+  if(p.loft){
+    // The upper deck follows the loading hood on the western elevation.
+    const {start,end,width,rise:r,items}=p.loft,top=7.02;
+    block((start-W/2)/2,h,0,start+W/2,.17,D,oak,110);
+    block((end+W/2)/2,h,0,W/2-end,.17,D,oak,110);
+    for(const s of signs){
+      block((start+end)/2,h,s*(D+width)/4,end-start,.17,(D-width)/2,oak,110);
+      block(s*(W/2-.16),r,0,.32,top-r,D,cream,114);
+      block(0,r,s*(D/2-.16),W,top-r,.32,cream,114);
+      for(let j=-4;j<=4;j++)if(j){
+        const u=j*W/9;
+        block(u,5.55,s*7.65,1.43,.82,.085,beam);
+        for(const k of [-1,0,1])block(u,5.91+k*.22,s*7.59,1.43,.13,.064,deal);
+      }
+      const v=s*width/2;
+      for(let j=0;j<=4;j++){
+        const u=start+j*(end-start)/4;
+        block(u,j*r/4,v,.116,1.04,.116,beam);
+        block(u,r,v,.116,1.04,.116,beam);
+      }
+      tie(start,1,v,end,r+1,v,.05,oak);
+      block((start+end)/2,r+1,v,end-start,.11,.11,beam);
+      block((start+end)/2,r+.49,v,end-start,.075,.075,oak);
+    }
+    for(let j=0;j<24;j++)
+      block(start+(j+.5)*(end-start)/24,0,0,(end-start)/24,(j+1)*r/24,width,oak);
+    for(const a of [.48,1])block(start,r+a,0,.12,.11,width,beam);
+    block(0,top,0,W,.17,D,beam);
+    for(let j=-4;j<=4;j++)block(j*W/9,top-.22,0,.19,.22,D,oak);
+    for(const [type,x,z,dx,dz] of items){
+      const [u,v]=local(x,z);
+      if(type==='winch'){
+        block(u,r,v,dz,.23,dx,beam);
+        for(const s of signs)block(s*.78,r,v,.17,1.49,.43,oak);
+        block(u,r+1.16,v,2,.29,.27,iron,0);
+        for(let i=-4;i<=4;i++)block(i*.115,r+1.06,v,.089,.51,.51,deal);
+        block(u,r+1.51,v,.048,1.28,.048,oak);
+        block(u,6.81,-7.13,.16,.21,1.63,beam);
+        for(const s of signs)block(s*.73,r, -7.6,1.43,2.57,.1,oak);
+        continue;
+      }
+      for(const t of signs){
+        block(u+t*dz/2,r,v,.09,1.14,dx,vary(deal));
+        block(u,r,v+t*dx/2,dz,1.14,.09,oak);
+        block(u,r+1.11,v+t*dx/2,dz,.09,.14,deal);
+      }
+      block(u,r+.12,v,dz-.09,.48+wear()*.47,dx-.09,u<0?0xb09860:0xc8a763,117);
+      block(u,r+.73,v-Math.sign(v)*(dx/2+.05),.54,.23,.027,cream,0);
+      if(type==='seed'){
+        block(u,r+1.2,v,dz,.11,dx+.21,beam);
+        block(u,r+1.02,v-Math.sign(v)*(dx/2+.08),.18,.34,.11,iron,0);
+      }
+    }
+  }
   if(kind==='glass') {
     for(const s of signs) {
       for(let i=-12;i<=12;i++) tie(i*1.27,3.055,0,i*1.27,1.93,3.92*s,.029,cream);
@@ -105,7 +159,12 @@ export function buildFolwark(p,y) {
     block(0,2.95,0,W-.67,.148,.16,cream);
   } else {
     const n=Math.ceil(W/3.2);
-    for(let j=0;j<n;j++) block(W*((j+.5)/n-.5),h-.19,0,.17,.19,D-.65,vary(beam));
+    for(let j=0;j<n;j++){
+      const u=W*((j+.5)/n-.5);
+      if(p.loft&&u>p.loft.start-.1&&u<p.loft.end+.1){
+        for(const s of signs)block(u,h-.19,s*(D+p.loft.width)/4,.17,.19,(D-p.loft.width)/2-.15,vary(beam));
+      }else block(u,h-.19,0,.17,.19,D-.65,vary(beam));
+    }
     for(const s of signs) block(0,h-.35,s*D*.245,W-.65,.189,.23,beam);
     if(kind==='cottage') {
       // A small cross and cut herbs on the passage side of the partition.
@@ -415,6 +474,12 @@ export function buildFolwark(p,y) {
         bench(u,v,a,c,.5);
         block(u,.5,v,1.7,.047,.05,deal);
         block(u+.49,.5,v-.11,.79,.075,.076,oak,61,.26);
+        break;
+      case 'screen':
+        block(u,0,v,a,1.18,c,brick,37);
+        for(const t of signs)block(u,1.18,v+t*(c/2-.12),a,h-1.18,.24,beam);
+        for(let j=0;j<5;j++)block(u,1.18+j*.31,v,a,.22,c-.44,vary(oak));
+        block(u,2.63,v,.25,.13,c,beam);
         break;
       case 'hearth':
         block(u,0,v,a,.8,c,brick,37);

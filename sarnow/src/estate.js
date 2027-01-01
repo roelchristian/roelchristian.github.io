@@ -290,7 +290,11 @@ const millBenches=[
 ];
 import {ridingHallAccess,ridingHallRise} from './ridingHallPlan.js';
 import {ridingGroundsBlocked} from './ridingGroundsPlan.js';
+import {courtGrade,courtStops} from './farmCourtsPlan.js';
 export function terrain(x,z) {
+  return courtGrade(x,z,ungraded(x,z),ungraded);
+}
+function ungraded(x,z) {
   // Beyond the join the district and railway surveys own the whole
   // section. The garden, mill, park and foothill adjustments end earlier.
   if(z<=-2660)return baseTerrain(x,z);
@@ -1179,4 +1183,4 @@ views.push(...westVisits,iceLandingView,
     aliases:'cold larder kitchen receiving room ice delivery spiżarnia Kühlkammer',promenade:iceCart});
 
 views.push(villageViews.find(v=>v.slug==='post-office'));
-views.push(...lakeLawnViews);
+views.push(...lakeLawnViews,...courtStops);

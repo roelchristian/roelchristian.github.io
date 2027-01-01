@@ -179,9 +179,10 @@ paths.push([gardenLink,2.4]);
 import {lodgingLot,farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 // The staff lane follows the outside of the south wing. The gallery service door remains at x=92.
 const staffLane=70;
+import {courtAprons} from './farmCourtsPlan.js';
 export const gravelCourts=[
   [88,-45,16,22],[staffLane,-55,5.8,19],[105.125,-64,6.25,6],[-219.25,-86,12,11],
-  [146,-255,48,68],[97,-255,14,84],[118,-355,13,54],...farmCourts,...outCourts
+  [146,-255,48,68],[97,-255,14,84],[118,-355,13,54],...farmCourts,...outCourts,...courtAprons
 ];
 import {breakfastLoop} from './playLawn.js';
 import {southDrive,southWalk} from './parkroads.js';

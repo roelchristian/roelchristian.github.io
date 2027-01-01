@@ -1,4 +1,5 @@
 // The cross passage serves the court doors. Keep it free even at harvest.
+import {register} from './exteriorDetail.js';
 import {quad,tri,ring,surface,tint,TAU,randomStream} from './mesh.js';
 
 export function furnishStore({block,p,W,D,h,i,use,solid}) {
@@ -32,7 +33,7 @@ export function furnishStore({block,p,W,D,h,i,use,solid}) {
     const c=tint(0xc7af86,.83+rand()*.25);
     ring(...p(x,0,z),.29,.56,.34,c,7);
     ring(...p(x,.56,z),.34,.26,.07,c,7);
-    ring(...p(x,.82,z),.06,.09,.13,0x98805f,6);
+    register(p(x,.82,z),.2,()=>ring(...p(x,.82,z),.06,.09,.13,0x98805f,6));
   }
   function manger(x,z,length,s){
     // One continuous feed trough. Sloping bars separate the paired stands.
@@ -40,7 +41,9 @@ export function furnishStore({block,p,W,D,h,i,use,solid}) {
     block(x,.01,z-s*1.22,length,.055,2.1,tint(straw,.83));
     block(x,0,z,length,.53,.68,oak);
     block(x,.53,z,length,.035,.61,straw);
-    for(const q of sides) block(x,.41,z+q*.33,length,.26,.075,deal);
+    register(p(x,.47,z),length/2+.45,()=>{
+      for(const q of sides)block(x,.41,z+q*.33,length,.26,.075,deal);
+    });
     const n=Math.round(length/2.7);
     block(x,1.71,z-s*.43,length,.14,.13,oak);
     for(let j=0;j<=n;j++){
@@ -57,7 +60,7 @@ export function furnishStore({block,p,W,D,h,i,use,solid}) {
     const x=-flip*4,z=2-back;
     solid(x,z,1.6,.65);
     ring(...p(x,0,z),.19,.42,.25,0x956248,9);
-    ring(...p(x,.42,z),.22,.01,.22,0x40362c,9);
+    register(p(x,.42,z),.31,()=>ring(...p(x,.42,z),.22,.01,.22,0x40362c,9));
     ring(...p(x-flip*.8,.38,z),.23,.06,.23,deal,8);
     for(let j=0;j<3;j++) block(x-flip*.8+.14*Math.cos(j*TAU/3),0,z+.14*Math.sin(j*TAU/3),.055,.38,.055,oak);
     return;
@@ -88,7 +91,10 @@ export function furnishStore({block,p,W,D,h,i,use,solid}) {
   block(cx,.55,cz,.16,.15,2.2,iron);
   for(const s of sides){
     block(cx+flip*2.43,.7,cz+s*.57,1.95,.1,.09,deal);
-    for(let j=0;j<3;j++) block(cx,.84+j*.17,cz+s*.71,3.25,.135,.085,deal);
+    block(cx,.84,cz+s*.71,3.25,.475,.085,deal);
+    register(p(cx,1,cz+s*.71),1.75,()=>{
+      for(let j=1;j<3;j++)block(cx,.815+j*.17,cz+s*.71,3.25,.018,.096,oak);
+    });
     for(const t of sides) block(cx+t*1.47,.72,cz+s*.77,.095,.7,.08,oak);
     const wheel=(a,r,d)=>p(cx+Math.cos(a)*r,.63+Math.sin(a)*r,cz+s*d);
     for(let j=0;j<12;j++){
@@ -103,10 +109,16 @@ export function furnishStore({block,p,W,D,h,i,use,solid}) {
     solid(x,z,L,2.75);
     if(use==='shed'){
       for(const t of [-1,0,1]) block(x+t*L*.4,0,z,.32,.22,2.74,oak);
-      for(let j=0;j<10;j++){
-        const length=L-.5*rand(),y=.22+j*.18;
-        block(x,y,z,length,.14,2.32,tint(deal,.8+.34*rand()));
-        for(const t of sides) block(x+t*L*.36,y+.14,z,.08,.04,2.4,oak);
+      // Stack the deal in lifts. The intervening stickers stay visible
+      // in Basic, with the saw cuts reserved for close inspection.
+      for(let j=0;j<4;j++){
+        const length=L-.5*rand(),y=.22+j*.45;
+        block(x,y,z,length,.41,2.32,tint(deal,.8+.34*rand()));
+        if(j<3)for(const t of sides)block(x+t*L*.36,y+.41,z,.08,.04,2.4,oak);
+        register(p(x,y,z),L/2+1,()=>{
+          for(const t of sides)for(const k of [1,2])
+            block(x,y+.133*k,z+t*1.16,length,.013,.018,oak);
+        });
       }
     } else {
       // Loose mow with ragged skirts and a varying cut face.

@@ -21,7 +21,7 @@ function outbuilding({roof:[x,z,w,d,a],kind,id,parts}){
   for(const {type,u,v,b,t} of parts){
     if(type==='bin'){
       block(u,-.57,v,b,1.36,t,oak);
-      block(u,.79,v,b-.09,.07,t-.07,hay||byre?straw:pine);
+      register(p(u,.79,v),Math.hypot(b,t)/2,()=>block(u,.79,v,b-.09,.07,t-.07,hay||byre?straw:pine));
     }else if(type==='load'){
       const top=t*.5;
       if(kind==='cart'){
@@ -49,7 +49,10 @@ function outbuilding({roof:[x,z,w,d,a],kind,id,parts}){
       if(half)block(u,.28,n-.12,.18,h-.28,.19,oak);
     }
   }
-  block(0,h-.38,n-.12,w,.24,.2,oak);
+  // Roof and posts conceal the top and end grain of the lintel.
+  const beam=(u,v,y)=>p(u*m,h-.38+y,n-.12+v*.1);
+  for(const v of [-1,1])quad(beam(-1,v,0),beam(1,v,0),beam(1,v,.24),beam(-1,v,.24),oak);
+  quad(beam(-1,-1,0),beam(1,-1,0),beam(1,1,0),beam(-1,1,0),oak);
   roof(0,h,0,w+1.1,d+1.24,d*(hay?.51:.35),w-(hay?2:.44),.15,
     hay?0x907441:id%3?0x625145:0x6b5f50,false,hay?54:42);
   register(p(0,h/2,0),m+2,()=>{

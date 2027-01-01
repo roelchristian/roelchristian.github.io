@@ -192,7 +192,8 @@ function farmAliases(view){
 }
 const southernVillages=nahujowiceViews.slice(0,2);
 const parishes=[...districtViews,...southernVillages];
-const outer=[...westVisits,...roadViews,...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...retreatViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews,...nahujowiceViews,...fieldViews].map(v=>views.indexOf(v));
+import {courtStops,courtSymbols} from './farmCourtsPlan.js';
+const outer=[...courtStops,...westVisits,...roadViews,...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...retreatViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews,...nahujowiceViews,...fieldViews].map(v=>views.indexOf(v));
 // The map and the walking limits use the same Plate I outline, in metres.
 // A little margin at the edges leaves room for the broken survey line.
 const xs=districtBoundary.map(p=>p[0]),zs=districtBoundary.map(p=>p[1]);
@@ -2195,7 +2196,14 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     const c=Math.cos(angle),s=Math.sin(angle),symbol=croftSymbols.get(lot);
     if(!yardsVisible && (symbol?.shed || Math.min(a,b)<4))continue;
     line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
-      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,lot===skiff?ink:symbol?.shed||openFronts.has(lot)?stone:house);
+      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,courtSymbols.get(lot)?.open?stone:lot===skiff?ink:symbol?.shed||openFronts.has(lot)?stone:house);
+    const range=courtSymbols.get(lot);
+    if(close&&range&&!range.open){
+      const edge=u=>[x+c*u-s*b/2,z+s*u+c*b/2];
+      const gap=range.home?.7:2;
+      for(const u of range.kind==='quarters'?[-9.375,-3.125,3.125,9.375]:[0])
+        line([edge(u-gap),edge(u+gap)],paper,1.65);
+    }
     if(close && openFronts.has(lot)){
       const edge=u=>[x+c*u-s*b/2,z+s*u+c*b/2];
       line([edge(-a*.18),edge(a*.18)],paper,1.55);

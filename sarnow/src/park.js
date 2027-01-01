@@ -256,6 +256,7 @@ function* meadow() {
       if(v>1380 && v<1610 && houseClearing(u,v,r+5))return 4;
       if(Math.abs(u-80)<7+r && Math.abs(v-681)<19+r)return true;
       if(burnAt(u,v)?.edge<r+3.5)return 11;
+      if(courtClear(u,v,r))return 13;
       // Beyond the 7 m park grid, retain the camber on route cells alone.
       if(v>940 && v<1950 && u> -430 && u<510 && nearWestRoute(u,v,r))return 6;
       if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
@@ -349,7 +350,7 @@ function* meadow() {
         (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
       const water=fine[j][i]===5;
       const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-      const step=fine[j][i]===12 ? .91 : fine[j][i]===10 ? (x>1880 && x<1970 && z<0 ? 1.5 : 2.8) : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+      const step=fine[j][i]===13 ? 2.25 : fine[j][i]===12 ? .91 : fine[j][i]===10 ? (x>1880 && x<1970 && z<0 ? 1.5 : 2.8) : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
       const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
       const trail=x>285 && x<1195 && z> -380 && z<180 && hillDistance(x-dx/2,z-dz/2)<7+Math.hypot(dx,dz)/2;
       const bed=trail||water||river||fine[j][i]===12||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
@@ -459,9 +460,12 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 // Preserve the surveyed planting stream, independently of the number
 // of forks or sprays. Formerly each tree consumed its own section of
 // this stream for its crown, plus a colour draw on unlabelled trees.
+import {courtClear} from './farmCourtsPlan.js';
+import {buildFarmCourts} from './farmCourts.js';
 function tree(x,z,h,detail=false,colour,kind,soil=terrain) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
+  if(courtClear(x,z))return;
   if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<179 && Math.abs(x)<(z<122?73:68)+h*.23))return;
   if((x>0 && x<161 && z< -274 && z> -412 &&
       (x<61 || (z< -312 && z> -394))) || nearRide(x,z,2.6))return;
@@ -820,6 +824,7 @@ export function* parkSteps() {
   buildVillageGrowth(); buildVillageWorkers(); buildVillageYards(); buildEconomyWorks();
   yield 58;
   buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); buildVillageFields(); yield 59;
+  yield* buildFarmCourts();
   buildLowerValley(); yield 60;
   buildLisznia(); yield 61;
   buildTown(); yield 63;

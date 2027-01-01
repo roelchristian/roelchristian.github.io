@@ -212,7 +212,9 @@ function localCover(x,z){
   depth=Math.min(depth,z+3230+29*Math.sin(x/105));
   return depth>=0?255:Math.floor(178*(1+depth/48)**2);
 }
+import {courtClear} from './farmCourtsPlan.js';
 export function fringeCover(x,z){
+  if(courtClear(x,z))return 0;
   return pondClearing(x,z)||fieldTint(x,z)||holdingAt(x,z)?0:stand(x,z);
 }
 

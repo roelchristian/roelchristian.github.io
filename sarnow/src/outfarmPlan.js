@@ -212,3 +212,18 @@ outRoads.push(...countryTracks,...fieldTracks,...holdingRoads);
 outLots.push(...fieldHay);
 outFences.push(...countryRails);
 for(const [a,b] of fieldGate)outFences.push([...a,...b]);
+
+import {courtPlots,courtLanes} from './farmCourtsPlan.js';
+import {courtBlocked} from './courtFixtures.js';
+import {homeBlocked} from './courtHomePlan.js';
+outRoads.push(...courtLanes);
+for(const b of courtPlots){
+  outLots.push(b.lot);
+  if(!b.open)farmAccess.set(b.lot,{
+    blocked(x,z,mounted){
+      const u=x*b.c+z*b.s,v=z*b.c-x*b.s;
+      if(mounted&&Math.abs(u)<b.w/2+.38&&Math.abs(v)<b.d/2+.38)return true;
+      return b.home?homeBlocked(b,u,v):courtBlocked(b,u,v);
+    }
+  });
+}

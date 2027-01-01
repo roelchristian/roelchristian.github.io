@@ -494,7 +494,10 @@ export function serviceStep(c,x,z) {
   if(villageRooms.has(c.service))return villageStep(c,x,z);
   if(c.service==='mill') return millStep(c,x,z);
   if(c.service==='inn') return c.serviceRise===0 && walkInn(x,z);
-  if(yardPlans.has(c.service)) return c.serviceRise===0 && yardStep(yardPlans.get(c.service),x,z);
+  if(yardPlans.has(c.service)){
+    const yard=yardPlans.get(c.service);
+    return (c.serviceRise===0||!!yard.loft)&&yardStep(yard,x,z,c);
+  }
   const p=servicePlan(c),e=p.west-z,s=x-p.north;
   if(e<.65||e>p.w-.65||s>p.d-.65)return false;
   if(s<.65&&(p!==kitchen||s< -15.35||(e>4.35&&e<27.65)))return false;

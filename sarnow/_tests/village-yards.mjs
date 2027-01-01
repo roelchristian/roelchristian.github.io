@@ -13,7 +13,7 @@ import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 
 test('each village business has its own exterior entrance, translation and household yard',()=>{
-  assert.equal(holdingViews.length,11);
+  assert.equal(holdingViews.length,12);
   for(const v of holdingViews){
     const plan=villageRooms.get(v.slug);
     assert.equal(holdings.get(v.lot),plan);
@@ -29,7 +29,7 @@ test('each village business has its own exterior entrance, translation and house
   }
 });
 test('open-fronted dependencies are reachable and defer small fittings',()=>{
-  assert.equal(yardRoads.length,46);
+  assert.equal(yardRoads.length,61);
   for(const road of yardRoads){
     assert(roads.includes(road));
     const [line]=road;

@@ -15,15 +15,29 @@ for(const p of [...studPlans,...folwarkPlans]) {
   yardPlans.set(p.id,p);
   for(const door of p.doors) yardDoors.push(opening(p,door));
 }
-export function yardStep(p,x,z) {
+export function yardStep(p,x,z,c) {
   x-=p.x; z-=p.z;
   if(Math.abs(x)>p.w/2-.56 || Math.abs(z)>p.d/2-.56) return false;
-  for(const [,a,b,w,d] of p.items)
+  let items=p.items;
+  if(p.loft){
+    const {start,end,width,rise}=p.loft;
+    const previous=c?.serviceRise||0;
+    let next=previous>rise/2?rise:0;
+    if(z>start-.2&&z<end+.2&&Math.abs(x)<width/2+.23){
+      if(Math.abs(x)>width/2-.23)return false;
+      next=rise*Math.max(0,Math.min(1,(z-start)/(end-start)));
+    }
+    if(Math.abs(previous-next)>.28)return false;
+    if(next===rise)items=p.loft.items;
+    if(c&&next!==previous)c.serviceRise=next;
+  }
+  for(const [,a,b,w,d] of items)
     if(Math.abs(a-x)<w/2+.21 && Math.abs(b-z)<d/2+.21) return false;
   return true;
 }
 export function yardRoom(p,c) {
   const x=c.x-p.x,z=c.z-p.z;
+  if(p.loft&&c.serviceRise>=p.loft.rise/2)return z< -20?'Seed and flour':'Grain bins';
   return p.rooms.find(([,a,b,w,d])=>Math.abs(a-x)<=w/2&&Math.abs(b-z)<=d/2)?.[0]??p.label;
 }
 export function yardMap(p,ctx,c,camera) {
@@ -32,7 +46,14 @@ export function yardMap(p,ctx,c,camera) {
   ctx.fillStyle=c.wall; rect(0,0,p.w,p.d);
   ctx.fillStyle=c.halo; rect(0,0,p.w-.64,p.d-.64);
   ctx.fillStyle=c.stone;
-  for(const [,x,z,w,d] of p.items) rect(x,z,w,d);
+  const upper=p.loft&&camera.serviceRise>=p.loft.rise/2;
+  for(const [,x,z,w,d] of upper?p.loft.items:p.items) rect(x,z,w,d);
+  if(p.loft){
+    const {width,start,end}=p.loft;
+    ctx.fillStyle=c.route;
+    for(let j=0;j<16;j++)rect(0,start+(end-start)*(j+.5)/16,width,.33);
+    if(upper)return;
+  }
   for(const [bays,tint] of [[p.windows,c.halo],[p.doors,c.route]]) {
     ctx.fillStyle=tint;
     for(const bay of bays) {

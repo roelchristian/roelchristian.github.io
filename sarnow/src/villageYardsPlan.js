@@ -52,15 +52,16 @@ const sites=[
   [70,1,7.95,-14,8.2,4.8,'hay']
 ];
 
-for(const [n,side,kind] of [[0,1,"grain"],[1,-1,"wood"],[2,1,"hay"],[3,-1,"byre"],[5,1,"cart"],[6,-1,"wood"],[7,1,"hay"],[8,1,"fruit"],[9,-1,"fruit"],[11,1,"cart"],[13,1,"wood"]]){
+for(const [n,side,kind] of [[0,1,"grain"],[1,1,"wood"],[2,-1,"hay"],[3,-1,"byre"],[5,1,"cart"],[6,-1,"wood"],[7,1,"hay"],[8,1,"fruit"],[9,-1,"fruit"],[11,1,"cart"],[13,1,"wood"]]){
   sites.push([upperStart+n,side,side*8.8,-19,kind==="grain"?11:8,4.7,kind]);
 }
+sites.push([labourStart+1,1,7.7,-13,5,3.2,"wood"]);
 for(const n of [0,4,6])sites.push([labourStart+n,1,6.7,-21,5,3.2,"wood"]);
 export const yardLots=[],yardRoofs=[],yardRoads=[],dependencies=[];
 for(const [id,side,U,V,w,d,kind] of sites){
   const {lot:[x,z,W,D,a]}=growthHomes[id],c=Math.cos(a),s=Math.sin(a);
   const at=(u,v)=>[x+u*c-v*s,z+u*s+v*c];
-  const m=w/2,n=d/2,f=side*(W/2+2.6);
+  const m=w/2,n=d/2,f=side*(W/2+(id===160||id===upperStart+13?4:id===upperStart+6?1.7:2.6));
   const roof=[...at(U,V),w,d,a],parts=[];
   yardRoofs.push(roof);
   // Keep the middle bay accessible, including in the narrow wheel shed.
@@ -75,7 +76,9 @@ for(const [id,side,U,V,w,d,kind] of sites){
   part('load',.32+width/2-m,0,width,d-.7);
   if(w>6)part('bin',m-.81,.97-n,1.08,1.32);
   dependencies.push({roof,parts,kind,id});
-  const line=[at(0,D/2+3),at(f,D/2+3),at(f,V+n+3)];
+  // Turn just outside the threshold where fruit trees stand on the verge.
+  const front=D/2+([157,160,upperStart+8,upperStart+13].includes(id)?1:3);
+  const line=[at(0,front),at(f,front),at(f,V+n+3)];
   if(Math.abs(f-U)>.08)line.push(at(U,V+n+3));
   line.push(at(U,V+n-.78));
   yardRoads.push([line,kind==='cart'||kind==='hay'?2.25:1.47]);

@@ -74,7 +74,7 @@ export function buildYard(p,rigs) {
       const a=k=>[x+s*w/2,floor+1.96,z+k*d/2],b=k=>[x,floor+h,z+k*d/2];
       quad(a(-1),a(1),b(1),b(-1),0xcbdde2);
     }
-  } else {
+  } else if(!p.loft) {
     surface(110);
     box(x,floor+h,z,w,.17,d,kind==='cottage'?0xdacbac:0x806247);
   }

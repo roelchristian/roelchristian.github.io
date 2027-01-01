@@ -56,6 +56,7 @@ function plan([x,z,w,d,kind]) {
       item('post',s*W*j/9,t*D*.245,.42,.42);
     for(const u of [-W/3,-W/6,0,W/6,W/3]) light(u);
   }
+  const loft=kind==='granary'?{rise:h+.17,start:11,end:19,width:2,items:[]}:null;
   switch(kind) {
     case 'granary':
       for(const s of signs) {
@@ -65,6 +66,10 @@ function plan([x,z,w,d,kind]) {
         item(s<0?'scale':'ledger',s*4.2,-2.4,2.25,1.15);
       }
       room('Weighing floor',0,0,5,15);
+      lamps[4]=point(22,0);
+      for(const s of signs) for(const t of signs) for(let j=0;j<4;j++)
+        rect(loft.items,j===3&&s<0?'seed':'corn',s*(5.6+j*6),t*5.35,5.4,3.76);
+      rect(loft.items,'winch',0,-6.65,2.1,1.63);
       break;
     case 'forge':
       for(const s of signs) {
@@ -81,6 +86,8 @@ function plan([x,z,w,d,kind]) {
         }
       }
       room('Shoeing floor',0,0,5,17);
+      for(const s of signs)for(const t of signs)
+        item('screen',s*4.27,t*6.12,.19,5.14);
       break;
     case 'barn':
       for(const s of signs) {
@@ -248,6 +255,6 @@ function plan([x,z,w,d,kind]) {
       break;
   }
   if(!rooms.length) room(label,0,0,W,D);
-  return {id,label,x,z,w,d,h,kind,doors,windows,items,rooms,lamps};
+  return {id,label,x,z,w,d,h,kind,doors,windows,items,rooms,lamps,...(loft?{loft}:{})};
 }
 export const folwarkPlans=ranges.map(plan);

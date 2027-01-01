@@ -392,6 +392,11 @@ export function mapFloors(camera,survey) {
       {label:'Upper',state:{seeLevel:1}}
     ]
   };
+  if(camera.service==='granary'){
+    const {rise}=yardPlans.get(camera.service).loft;
+    return {current:+(camera.serviceRise>=rise/2),
+      levels:[{label:'Ground',state:{serviceRise:0}},{label:'First',state:{serviceRise:rise}}]};
+  }
   if(camera.service==='apothecary') return {
     current:+upstairs(camera),levels:[{label:'Shop',state:{serviceRise:0}},
       {label:'Lodging',state:{serviceRise:apothecaryStair.rise}}]
