@@ -133,7 +133,13 @@ export function navigation(camera,status,stop,events=globalThis.document) {
     }
     camera.journeyMetres=metres;
     const instruction=route.via==='dismount' && target.slug==='swiss-shelter' ? 'Dismount' : via[route.via];
-    const text=[route.auto && t('Auto'),target.carriageStop && t('Carriage'),t(target.label),instruction && t(instruction),Math.ceil(metres)+' m'].filter(Boolean).join(' · ');
+    const guidance=route.paused?'Paused':instruction||(!camera.boat && points.length>1?
+      route.auto?'Auto':route.following?'Follow':'Hold forward':'');
+    const distanceLabel=metres<1000?Math.ceil(metres)+' m':
+      (metres/1000).toLocaleString(globalThis.document?.documentElement?.lang,{maximumFractionDigits:2})+' km';
+    const cue=[target.carriageStop && t('Carriage'),t(guidance)].filter(Boolean).join(' · ');
+    const text=cue?cue+'\n'+distanceLabel:distanceLabel;
+    status.title=[t('Open map'),t(target.label),instruction && t(instruction)].filter(Boolean).join(' · ');
     if(status.textContent!==text) status.textContent=text;
   }
   events?.addEventListener?.('sarnowcarriagestop',()=>{

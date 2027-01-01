@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import {BELWEDER,bridleway,hillFootpath,hillDistance} from '../src/hillPlan.js';
 import {summitWalks,CASTLE,castlePath} from "../src/castlePlan.js";
 import {hillViews,flights,railLines,hillStops,ledges,blockedByRock} from '../src/hillWalk.js';
-import {buildPark} from '../src/park.js';
+import {registerPark} from './park-register.js';
 import {terrain,ground,canStand,views} from '../src/estate.js';
 import {latin,greek} from '../src/churchPlan.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {matches} from '../src/map.js';
 
-buildPark();
+registerPark();
 const {x:X,z:Z,yaw}=BELWEDER,[summit,start]=hillViews;
 const s=Math.sin(yaw),c=Math.cos(yaw);
 const local=(u,v)=>[X+c*u-s*v,Z+s*u+c*v];

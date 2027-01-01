@@ -305,9 +305,9 @@ export function carriagePoint(s,dir) {
 }
 
 const prompts={
-  en:['Automatic','Own pace','Board carriage','Hold forward to proceed','More','Next stop','Continue to','Call carriage'],
-  pl:['Automatycznie','Własne tempo','Wsiądź do powozu','Przytrzymaj kierunek jazdy','Więcej','Następny postój','Jedź dalej do','Przywołaj powóz'],
-  de:['Automatisch','Eigenes Tempo','Einsteigen','Vorwärts gedrückt halten','Mehr','Nächster Halt','Weiter nach','Kutsche rufen']
+  en:['Auto','Follow','Board carriage','Hold forward to proceed','More','Next stop','Continue to','Call carriage'],
+  pl:['Auto','Prowadź','Wsiądź do powozu','Przytrzymaj kierunek jazdy','Więcej','Następny postój','Jedź dalej do','Przywołaj powóz'],
+  de:['Auto','Folgen','Einsteigen','Vorwärts gedrückt halten','Mehr','Nächster Halt','Weiter nach','Kutsche rufen']
 };
 const words={
   en:{coach:'Carriage',close:'Close carriage destinations',paces:['Walk','Trot','Brisk trot'],to:['Carriage to the palace','Carriage to the monastery','To Lisznia','To Drohobycz outskirts','To the Rynek','To the station','To the inn'],
@@ -534,11 +534,11 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   panel.id='carriage';
   panel.setAttribute('role','group');
   panel.hidden=true;
-  const button=(name='')=>{
+  const button=(name='',parent=panel)=>{
     const b=document.createElement('button');
     b.className=name;
     b.type='button';
-    panel.append(b);
+    parent.append(b);
     return b;
   };
   const distance=document.createElement('small');
@@ -549,7 +549,12 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     b.onclick=()=>changePace(i-pace);
     return b;
   });
-  const gait=button('coach-gait'),mode=button('coach-mode'),more=button('coach-more'),next=button('coach-next');
+  const gait=button('coach-gait'),mode=document.createElement('div');
+  mode.className='coach-mode route-modes';
+  mode.setAttribute('role','group');
+  panel.append(mode);
+  const follow=button('coach-follow',mode),auto=button('coach-auto',mode);
+  const more=button('coach-more'),next=button('coach-next');
   const rejoin=button('carriage-destination');
   const lake=button('carriage-destination');
   lake.onclick=()=>departTo(0,automatic,true,true);
@@ -670,8 +675,12 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     pauseButton.setAttribute('aria-label',pauseButton.title);
     gait.textContent=w.paces[pace];
     if(c) c.paceLabel=gait.textContent;
-    mode.textContent=p[automatic?0:1];
-    mode.setAttribute('aria-pressed',String(automatic));
+    mode.setAttribute('aria-label',w.coach+' · '+p[1]+' / '+p[0]);
+    follow.textContent=p[1];
+    follow.title=p[3];
+    auto.textContent=p[0];
+    follow.setAttribute('aria-pressed',String(!automatic));
+    auto.setAttribute('aria-pressed',String(automatic));
     more.textContent=expanded?'−':'…';
     more.setAttribute('aria-label',p[4]);
     more.setAttribute('aria-expanded',String(expanded));
@@ -767,7 +776,8 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   pauseButton.onclick=pause;
   gait.onclick=()=>changePace(1);
   more.onclick=()=>{expanded=!expanded;labels();};
-  mode.onclick=()=>setAuto(!automatic);
+  follow.onclick=()=>setAuto(false);
+  auto.onclick=()=>setAuto(true);
   speed.onclick=()=>{
     choice=(choice+1)%rates.length;
     labels();

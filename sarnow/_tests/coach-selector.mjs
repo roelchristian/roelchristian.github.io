@@ -95,3 +95,25 @@ test('Great Lake circuit leaves and regains the court, with a break en route',t=
   assert.equal(camera.carriage,null);
   assert.ok(coach.available());
 });
+
+test('explicit carriage mode controls retain the current leg and pause state',t=>{
+  const previous=globalThis.document;
+  const node=()=>({children:[],append(el){this.children.push(el)},setAttribute(k,v){this[k]=v}});
+  globalThis.document=Object.assign(new EventTarget(),{body:node(),createElement:node});
+  t.after(()=>globalThis.document=previous);
+  const camera=carriagePoint(stages[0],1);
+  const coach=carriageControls(camera,()=>0,()=>'en',()=>{},true);
+  assert.ok(coach.departTo(1,true));
+  coach.pause();
+  const leg=camera.carriage;
+  const [follow,auto]=document.body.children[0].children.find(el=>el.className==='coach-mode route-modes').children;
+  follow.onclick();
+  follow.onclick();
+  assert.equal(leg.auto,false);
+  assert.equal(follow['aria-pressed'],'true');
+  auto.onclick();
+  assert.equal(auto['aria-pressed'],'true');
+  assert.equal(leg.auto,true);
+  assert.equal(camera.carriage,leg);
+  assert.equal(leg.paused,true);
+});

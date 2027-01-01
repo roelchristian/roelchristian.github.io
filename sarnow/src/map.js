@@ -1,3 +1,4 @@
+import {routeControls} from './routeControls.js';
 import {parkVisits,ponyTurf} from './parkWalks.js';
 import {parkFixtures} from './parkAmenities.js';
 import {outerCart} from './approach.js';
@@ -998,6 +999,25 @@ function driveGuide(c,full) {
   return coachLine={key,points};
 }
 
+// On a winding road, point along the first bend that leaves the inset.
+// Work in screen coordinates so the same clipping applies in heading-up view.
+// Fall back to the bearing for a distant overview or a route without a line.
+export function insetExit(points,point,halfWidth,halfHeight) {
+  if(!points?.length)return;
+  let [x,y]=point(...points[0]);
+  if(Math.abs(x)>=halfWidth || Math.abs(y)>=halfHeight)return;
+  for(let i=1;i<points.length && i<=64;i++){
+    const [u,v]=point(...points[i]);
+    if(Math.abs(u)>=halfWidth || Math.abs(v)>=halfHeight){
+      const dx=u-x,dy=v-y;
+      const f=Math.min(dx?((dx>0?halfWidth:-halfWidth)-x)/dx:Infinity,
+        dy?((dy>0?halfHeight:-halfHeight)-y)/dy:Infinity);
+      return [x+dx*f,y+dy*f,Math.atan2(dy,dx)];
+    }
+    x=u;y=v;
+  }
+}
+
 // Use CSS pixels for signs independent of the paper scale or device ratio.
 function wayfinding(ctx,camera,point,w,h,full,building,elevation,centre) {
   if(building?.preview) return;
@@ -1044,14 +1064,15 @@ function wayfinding(ctx,camera,point,w,h,full,building,elevation,centre) {
       ctx.fillStyle=ink;ctx.fill();ctx.strokeStyle=halo;ctx.lineWidth=2;ctx.stroke();
     } else if(k>1 && !full) {
       const [u,v]=point(camera.x,camera.z);
-      const angle=Math.atan2(b-v,a-u);
+      const exit=insetExit(route?.points,point,w/2-10,h/2-10);
+      const angle=exit?.[2]??Math.atan2(b-v,a-u);
       // In heading-up mode the rider sits below the centre. Intersect
       // the bearing from the rider with the frame, including on bends.
       const dx=a-u,dy=b-v;
       const inside=Math.abs(u)<w/2-10 && Math.abs(v)<h/2-10;
       const t=inside?Math.min(dx?((dx>0?1:-1)*(w/2-10)-u)/dx:Infinity,
         dy?((dy>0?1:-1)*(h/2-10)-v)/dy:Infinity):0;
-      let x=inside?u+dx*t:a/k,y=inside?v+dy*t:b/k;
+      let x=exit?.[0]??(inside?u+dx*t:a/k),y=exit?.[1]??(inside?v+dy*t:b/k);
       // Keep bearings clear of the north indicator and desktop caption.
       if(x>w/2-29 && y<29-h/2) x=w/2-29;
       if(elevation && x<55-w/2 && y<30-h/2) y=30-h/2;
@@ -2566,20 +2587,17 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   };
   $('#travel-to').onclick=()=>visit(selected);
   const pace=$('#route-pace');
+  const syncPace=routeControls(pace.querySelector('.route-modes'),$('#map-pause'),automatic=>{
+    document.dispatchEvent(new CustomEvent('journeymode',{detail:automatic}));
+    updatePace();
+  },()=>{notify('pausejourney');updatePace();});
   function updatePace() {
     const route=camera.carriage||camera.mapRoute;
     if($('#end-route').hidden===!!route) $('#end-route').hidden=!route;
     const hidden=!route || !!camera.boat || !!lastSurvey || route.via==='bearing';
     if(pace.hidden!==hidden) pace.hidden=hidden;
-    if(!pace.hidden) {
-      const label=t(route.auto?'Own pace':'Automatic');
-      if(pace.textContent!==label) pace.textContent=label;
-    }
+    if(!hidden)syncPace(camera,route);
   }
-  pace.onclick=()=>{
-    notify('togglejourney');
-    plan.close();
-  };
   plan.addEventListener('close',()=>{clearChoice(false);drawer(false);preferred=customTarget=null;});
   function visit(i) {
     const target=i<views.length?i:destinations[i];
@@ -2709,6 +2727,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     updatePace();
     plan.showModal();
     show(name);
+    if(!pace.hidden) pace.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   }
   const surface=sheet.parentElement;
   let raster=null,settle=0,moving=false;

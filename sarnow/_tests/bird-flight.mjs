@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createFlights} from '../src/birdFlight.js';
 import {perches} from '../src/birdPerches.js';
 import {terrain,views} from '../src/estate.js';
-import {buildPark} from '../src/park.js';
+import {registerPark} from './park-register.js';
 
 const fly=createFlights(1895),court=views[1],landing=views[3];
 const sample=(t,camera=court,day=219,minutes=720,still=false,run=fly)=>{
@@ -17,7 +17,7 @@ const sample=(t,camera=court,day=219,minutes=720,still=false,run=fly)=>{
 };
 
 // Geometry can arrive after the renderer. Check the actual park plantings.
-buildPark();
+registerPark();
 const pairs=[...perches.values()].filter(([a,c])=>a && c);
 assert.ok(pairs.length>=12);
 assert.ok(perches.get('chapel')?.[0] && perches.get('chapel')?.[1], 'Both chapel approach trees have perches');

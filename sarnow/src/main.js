@@ -503,6 +503,10 @@ window.addEventListener('keydown',e=>{
   const shortcut=/^[0-9]$/.test(e.key) ? (Number(e.key)+9)%10 : -1;
   if(plan.open) {
     if(e.target.tagName==='INPUT') return;
+    if(!e.repeat && !$('#route-pace').hidden && !plan.classList.contains('chosen')) {
+      if(e.code==='KeyU') {journey.toggleAuto();return;}
+      if(e.code==='KeyK') {journey.pause();return;}
+    }
     if(e.code==='KeyM' && !document.body.classList.contains('browse')) plan.close();
     if(shortcut>=0 || e.code==='KeyV') updateMap.visit(shortcut>=0?shortcut:well);
     return;
@@ -640,6 +644,7 @@ function step(dt,still) {
   const manual=Math.hypot(f,r)>.14;
   const guided=route && !held && !survey && route.points.length>1 &&
     ((route.auto && !manual) || (f>.14 && Math.abs(r)<.30*f));
+  if(route) route.following=!!guided;
   if(route && !held && (manual || survey)) route.auto=false;
   if(route && manual && !guided && !held) route.heading=undefined;
   const offset=guided?camera.yaw-(route.heading??camera.yaw):0;

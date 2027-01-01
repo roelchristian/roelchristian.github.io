@@ -13,7 +13,7 @@
 #journey { position:fixed; bottom:var(--bottom); left:50%; transform:translateX(-50%); width:min(454px,100vw - 2 * var(--edge)); z-index:2 }
 #journey button { min-width:44px;min-height:44px; border-radius:18px; padding:4px 8px; font-size:14px;line-height:1.2 }
 #journey button:hover,#journey button[aria-expanded=true]{background:var(--over)}
-#journey #j-pause,#journey #j-auto[aria-pressed=true] {color:var(--teal); background:var(--mint);font-weight:600}
+#journey #j-pause {color:var(--teal); background:var(--mint);font-weight:600}
 #journey #j-place {flex:1;min-width:0;text-align:left}
 #j-place strong,#j-place small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #j-place small {font-size:12px;color:var(--text2);margin-top:2px;font-variant-numeric:tabular-nums}
@@ -29,12 +29,11 @@ body:has(.context-action:not(#journey-prompt):not([hidden])) #journey-prompt {di
 }
 @media(max-width:380px),(max-height:420px) {
  #journey button {padding:4px;font-size:13px}
- #journey #j-auto {max-width:90px;overflow-wrap:anywhere}
 }
 @media(prefers-reduced-transparency:reduce){#journey {background:var(--surface)}}
 #journey #j-pause {display:grid;place-items:center}
-#j-pause::before {content:'';width:6px;height:14px;border-inline:4px solid currentColor}
-#j-pause[data-paused=true]::before {width:0;height:0;border:8px solid transparent;border-left:13px solid currentColor;margin-left:9px}
+.route-pause::before {content:'';box-sizing:content-box;width:6px;height:14px;border-inline:4px solid currentColor}
+.route-pause[data-paused=true]::before {width:0;height:0;border:8px solid transparent;border-left:13px solid currentColor;margin-left:9px}
 
 #travel-menu #excursion-open {grid-column:1/-1;background:var(--subtle);color:var(--teal);display:flex;justify-content:space-between;align-items:center;padding-inline:14px;font-weight:600}
 #excursion-open::after,#excursions div button::after {content:'›';font-size:19px}

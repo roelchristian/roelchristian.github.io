@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {travelSpan,followHeading,miniFrame,miniPlacement,project} from '../src/map.js';
+import {insetExit,travelSpan,followHeading,miniFrame,miniPlacement,project} from '../src/map.js';
 
 const c={x:0,z:0};
 assert.equal(travelSpan(c,false),130);
@@ -39,3 +39,10 @@ for(const w of [76,108,160]) {
   assert(draws<5);
 }
 console.log('Adaptive map spans, compass seam and rotating crop passed.');
+
+// A bend can lead out of the frame in the opposite direction to the terminus.
+const bent=[[0,10],[18,10],[18,-80],[-140,80]];
+assert.deepEqual(insetExit(bent,(x,y)=>[x,y],40,36),[18,-36,-Math.PI/2]);
+assert.deepEqual(insetExit(bent,(x,y)=>[-y,x],40,36),[40,18,0]);
+assert.equal(insetExit([],()=>{},40,36),undefined);
+assert.equal(insetExit([[0,0],[1,2]],(x,y)=>[x,y],40,36),undefined);

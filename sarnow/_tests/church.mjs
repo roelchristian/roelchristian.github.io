@@ -4,7 +4,7 @@ import {highRoad,latinApproach,latinBoundary,latinWalls,churchFences} from '../s
 import {latin,churchX,churchZ,churchView,parishViews,parishPlace,churchDoor,greek,crossThreshold,inNave,naveFloor,pewRows,onSteps} from '../src/churchPlan.js';
 import {ground,canStand,terrain,views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
-import {buildPark} from '../src/park.js';
+import {registerPark} from './park-register.js';
 import {buildPalace} from '../src/palace.js';
 import {frame} from '../src/buildings.js';
 import {localMesh} from '../src/mesh.js';
@@ -24,7 +24,7 @@ for(let i=0;i<niche.count;i++) {
   }
 }
 assert.ok(stars && crescent);
-buildPark();
+registerPark();
 buildPalace();
 const lightsAt=landscapeLights();
 for(const [x,y,z,r] of lamps.values()) {
