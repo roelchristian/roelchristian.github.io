@@ -2883,6 +2883,21 @@ export function mapHit(dots,x,y,pointerType,k=1){
   return best;
 }
 
+// Resolve the surveyed room first. Long galleries and the ends of the
+// library can be well over 12 metres from their safe arrival point.
+export function roomAtTap(x,z,rise){
+  const key=palaceRoom(x,z,rise),level=palaceLevel(rise);
+  if(key==='Palace · Passage')return;
+  let best,limit=Infinity;
+  for(let i=views.length;i<destinations.length;i++){
+    const v=destinations[i];
+    if(v.level!==level || key!==v.number+' · '+v.label)continue;
+    const d=(x-v.x)**2+(z-v.z)**2;
+    if(d<limit){best=i;limit=d;}
+  }
+  return best;
+}
+
 export function zoomAt(view,scale,dx,dy){
   const delta=1/scale-1/view.scale;
   view.z+=dx*delta;
@@ -3051,6 +3066,12 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
 
   const picker=floorPicker(plan,selectFloor);
   let floors,preview;
+  // A room opened from search has a plan even when the visitor is outside.
+  // Never transplant the visitor's service, boat or survey flags into it.
+  const palacePlanCamera={x:0,z:-11,inPalace:true,palaceRise:0};
+  function browsePalace(){
+    floors={...mapFloors(palacePlanCamera,false),current:-1};
+  }
   function setupFloors() {
     floors=mapFloors(camera,lastSurvey);
     preview=null;
@@ -3059,13 +3080,16 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   const interior=()=>preview??indoorBounds(camera,lastSurvey);
   const localPlan=(building,w,h)=>floorInView(building,viewport,w,h);
   function selectFloor(i,restoring=false) {
-    clearChoice();
+    cancelTap();
+    const fromCard=selected>=0;
+    clearChoice(false);
     const old=interior();
     preview=null;
     if(i!==floors.current) {
       const level=floors.levels[i];
-      const view={...camera,isFloorPreview:true,stair:null,...level.state};
-      preview={...indoorBounds(view,lastSurvey),preview:view};
+      const base=floors.current<0?palacePlanCamera:camera;
+      const view={...base,isFloorPreview:true,stair:null,...level.state};
+      preview={...indoorBounds(view,false),preview:view};
       if(level.title) preview.title=level.title;
     }
     picker.mark(i);
@@ -3073,7 +3097,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const building=interior();
     // Keep matching rooms aligned when comparing two storeys. Refit a
     // different footprint, such as the bell tower or Seehaus cellar.
-    if(search.value || (camera.inSee && i===0) || old.width!==building.width || old.height!==building.height ||
+    if(fromCard || search.value || (camera.inSee && i===0) || old?.width!==building.width || old?.height!==building.height ||
        !localPlan(building,surface.clientWidth,surface.clientHeight)) return centreHere(true);
     paint();
   }
@@ -3357,7 +3381,12 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     fitPreview=false;
     routePreview=null;
     prepare.cancel();
-    if(restore) {viewport=prior.viewport;preview=prior.preview;}
+    if(restore) {
+      viewport=prior.viewport;
+      preview=prior.preview;
+      floors=prior.floors;
+      picker.render(floors,prior.floor);
+    }
     prior=null;
     selected=-1;
     card.hidden=true;
@@ -3393,7 +3422,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       recents.unshift(i);
       if(recents.length>3) recents.pop();
     }
-    if(selected<0) prior={viewport:{...viewport},preview,scroll:list.scrollTop,source:document.activeElement};
+    if(selected<0) prior={viewport:{...viewport},preview,floors,floor:picker.index(),scroll:list.scrollTop,source:document.activeElement};
     selected=i;
     fitPreview=true;routePreview=null;
     prepare.cancel();
@@ -3420,9 +3449,15 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     surveyHere.hidden=!!v.y || !districtInside(...(positions[i]??[v.x,v.z]));
     const first=v.airPoint?surveyHere:prepare(v,preferred,lastSurvey,i===destinations.length,v.label==='Lake house'?'guest':v.slug==='staw-dlugi'?'pond':i===3,railwayViews.includes(v) || (viewport.preset==='rail' && i===railIds[0]));
     preview=null;
-    if(v.inPalace && (!camera.inPalace || palaceLevel(camera.palaceRise)!==v.level)) {
-      const view={...v,isFloorPreview:true};
-      preview={...indoorBounds(view,false),preview:view};
+    if(v.inPalace){
+      if((!camera.inPalace || lastSurvey) && floors?.current!==-1){
+        browsePalace();
+        picker.render(floors,v.level+1);
+      } else picker.mark(v.level+1);
+      if(floors.current!==v.level+1){
+        const view={...v,isFloorPreview:true};
+        preview={...indoorBounds(view,false),preview:view};
+      }
     }
     const [x,z]=positions[i]||[v.x,v.z];
     const span=v.inPalace?38:Math.max(145,Math.min(520,Math.min(surface.clientWidth,surface.clientHeight)/viewport.scale));
@@ -3669,7 +3704,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const scale=viewport.scale;
     directory(w,h,building);
     const local=localPlan(building,w,h);
-    picker.visible(local);
+    picker.visible(selected<0?local:!!destinations[selected]?.inPalace);
     const shown=preview && !local?indoorBounds(camera,lastSurvey):building;
     viewport.elevation=cache.elevation && !local;
     relief.hidden=local;
@@ -4082,11 +4117,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(floor.inPalace && building && localPlan(building,surface.clientWidth,surface.clientHeight)) {
       const x=viewport.x+(e.offsetY-surface.clientHeight/2)/viewport.scale;
       const z=viewport.z-(e.offsetX-surface.clientWidth/2)/viewport.scale;
-      const key=palaceRoom(x,z,floor.palaceRise);
-      const i=roomIds(palaceLevel(floor.palaceRise),{x,z}).find(i=>{
-        const v=destinations[i];
-        return key===v.number+' · '+v.label && distance(v,{x,z})<12;
-      });
+      const i=roomAtTap(x,z,floor.palaceRise);
       if(i!=null) choose(i);
     } else if(!mapOnly && !localPlan(building,surface.clientWidth,surface.clientHeight)) {
       const point=surveyPoint(viewport,e.offsetX-surface.clientWidth/2,e.offsetY-surface.clientHeight/2);
@@ -4176,11 +4207,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   }
   plan.addEventListener('keydown',e=>{
     if(e.key!=='Escape' || e.defaultPrevented || e.isComposing) return;
-    if(picker.hideMenu() || ui.hideMenu()) e.preventDefault();
+    if(ui.hideMenu()) e.preventDefault();
     else foldPlaces(e);
   });
   plan.oncancel=e=>{
-    if(picker.hideMenu() || ui.hideMenu()){e.preventDefault();return;}
+    if(ui.hideMenu()){e.preventDefault();return;}
     if(selected>=0) {e.preventDefault();clearChoice();paint();}
     else if(!foldPlaces(e) && mapOnly) e.preventDefault();
   };
@@ -4333,7 +4364,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     return {view:spanOf(viewport),prior:spanOf(savedView),origin:spanOf(prior?.viewport),
       building:indoorTitle(camera,lastSurvey),survey:lastSurvey,query:search.value,
       index:selected,label:target?.label,x:target?.x,z:target?.z,fit:fitPreview,
-      level:picker.label(),
+      level:prior?prior.floors?.levels[prior.floor]?.label:picker.label(),
+      remotePalace:(prior?prior.floors:floors)?.current===-1,
       expanded:plan.classList.contains('directory-open'),scroll:prior?.scroll??list.scrollTop,
       sheet:plan.dataset.sheet,mode:routePreview?.mode};
   }
@@ -4342,6 +4374,10 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(!valid(state?.view))return false;
     if(state.survey!=null && (state.survey!==lastSurvey||state.building!==indoorTitle(camera,lastSurvey)))return false;
     setupFloors();
+    if(state.remotePalace && state.level){
+      browsePalace();
+      picker.render(floors);
+    }
     if(state.level && floors){
       // Older sessions saved the displayed name, including German abbreviations.
       const i=floors.levels.findIndex(({label})=>label===state.level || t(label)===state.level ||

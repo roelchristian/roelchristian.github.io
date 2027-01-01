@@ -69,78 +69,51 @@ export function floorRows({levels,current},lang) {
 }
 
 export function floorPicker(plan,select){
-  const panel=plan.querySelector('#map-floors'),toggle=panel.querySelector('#floor-toggle');
-  const menu=panel.querySelector('#floor-options'),badge=toggle.querySelector('span');
+  const panel=plan.querySelector('#map-floors'),rows=panel.querySelector('#floor-options');
   let model,view;
-  function close(refocus=false){
-    if(menu.hidden)return false;
-    menu.hidden=true;
-    toggle.setAttribute('aria-expanded','false');
-    if(refocus)toggle.focus({preventScroll:true});
-    return true;
-  }
-  function focusRow(row){
-    row.focus({preventScroll:true});
-    row.scrollIntoView({block:'nearest'});
-  }
-  toggle.onclick=()=>{
-    if(close(true))return;
-    menu.hidden=false;
-    toggle.setAttribute('aria-expanded','true');
-    focusRow(menu.querySelector('[aria-pressed=true]'));
-  };
-  menu.onkeydown=e=>{
-    const b=e.target;
-    const next={ArrowUp:b.previousElementSibling,ArrowDown:b.nextElementSibling,
-      Home:menu.firstElementChild,End:menu.lastElementChild}[e.key];
-    if(next){e.preventDefault();focusRow(next);}
-  };
-  const outside=e=>{if(!menu.hidden && !panel.contains(e.target))close();};
-  plan.addEventListener('pointerdown',outside,true);
-  plan.addEventListener('focusin',outside);
-  plan.addEventListener('close',()=>close());
   function mark(i){
     view=i;
-    for(const row of menu.children){
+    for(const row of rows.children){
       const active=Number(row.dataset.index)===i;
       row.setAttribute('aria-pressed',String(active));
-      if(active){
-        badge.textContent=row.dataset.code;
-        toggle.title=toggle.ariaLabel=t('View floor plan')+' · '+t(model.levels[i].label);
-      }
+      row.tabIndex=active?0:-1;
     }
   }
+  rows.onkeydown=e=>{
+    const b=e.target;
+    if(b.parentElement!==rows)return;
+    const next={ArrowUp:b.previousElementSibling,ArrowDown:b.nextElementSibling,
+      Home:rows.firstElementChild,End:rows.lastElementChild}[e.key];
+    if(!next)return;
+    e.preventDefault();
+    next.focus({preventScroll:true});
+    next.click();
+  };
   function render(floors,selected=floors?.current){
-    close();
     model=floors;
     panel.hidden=!floors;
-    menu.replaceChildren();
+    rows.replaceChildren();
     if(!floors)return;
+    panel.style.setProperty('--floors',floors.levels.length);
     for(const {i,label,code,here} of floorRows(floors,document.documentElement.lang)){
-      const row=document.createElement('button'),name=document.createElement('span');
+      const row=document.createElement('button');
       row.type='button';
       row.dataset.index=i;
-      row.dataset.code=code;
-      name.textContent=t(label);
-      if(here){
-        row.setAttribute('aria-current','true');
-        const location=document.createElement('small');
-        location.textContent=t('You are here');
-        name.append(location);
-      }
-      row.append(name);
-      row.onclick=()=>{close(true);select(i);};
-      menu.append(row);
+      row.textContent=code;
+      row.title=t(label)+(here?' · '+t('You are here'):'');
+      row.setAttribute('aria-label',code+' · '+row.title);
+      if(here)row.setAttribute('aria-current','true');
+      row.onclick=()=>select(i);
+      rows.append(row);
     }
     mark(selected);
   }
-  return {render,mark,localise:()=>render(model,view),hideMenu:()=>close(true),
+  return {render,mark,localise:()=>render(model,view),
     visible(local){
       const hidden=!model || !local;
-      if(hidden)close();
       if(panel.hidden!==hidden)panel.hidden=hidden;
     },
-    label:()=>model?.levels[view]?.label};
+    index:()=>view,label:()=>model?.levels[view]?.label};
 }
 
 export function mapSurface(plan,{levels,names,relief,card,locate,fit}){

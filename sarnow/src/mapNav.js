@@ -153,7 +153,12 @@ export function navigation(camera,status,stop,events=globalThis.document) {
         points[0]=[camera.x,camera.z];
         touch();
       }
-    } else if(!route.paused && !(route.auto && (route.railway || camera.courtRise)) && dx*dx+dz*dz>(indoor?.09:1)) {
+    // On a return stair, two landings overlap in plan. While following
+    // the line, let routeStep consume the turns in order. Nearest-segment
+    // trimming can jump to the next landing before the climb has begun.
+    } else if(!route.paused && !(indoor && (route.auto || route.following) &&
+        (route.via==='stairs-up' || route.via==='stairs-down')) &&
+        !(route.auto && (route.railway || camera.courtRise)) && dx*dx+dz*dz>(indoor?.09:1)) {
       route.legStart=undefined;
       origin=[camera.x,camera.z];
       travelled+=Math.hypot(dx,dz);

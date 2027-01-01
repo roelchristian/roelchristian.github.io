@@ -35,8 +35,7 @@ import {northPaths,northStair} from './northWalk.js';
 import {palm,glassRoom,houses as conservatories,yardKinds} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
 import {bridleway,hillFootpath,woodlandWalk,southernPromenade,spurWalks} from './hillPlan.js';
-import {groundFurniture,firstFurniture} from './palacePlan.js';
-import {atticPlan} from './atticPlan.js';
+import {groundFurniture} from './palacePlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {doorsByLevel} from './palaceDoors.js';
 import {palaceLevel,thresholds} from './palaceAccess.js';
@@ -60,7 +59,7 @@ const world=i=>[(i%W)*step-halfWidth,Math.floor(i/W)*step-offset];
 function floorSheet(level) {
   if(sheets.has(level)) return sheets.get(level);
   const plan=flats[level+1],mask=new Uint8Array(W*H);
-  function block(a,b,c,d,pad=.231) {
+  function block(a,b,c,d,pad=.231,square=false) {
     const first=Math.max(0,Math.ceil((b-pad+halfWidth)/step));
     const last=Math.min(W,Math.floor((d+pad+halfWidth)/step)+1);
     const top=Math.max(0,Math.ceil((east-c-pad)/step));
@@ -69,7 +68,7 @@ function floorSheet(level) {
       const e=east-i*step, de=Math.max(0,a-e,e-c);
       for(let j=first;j<last;j++) {
         const x=j*step-halfWidth, ds=Math.max(0,b-x,x-d);
-        if(de*de+ds*ds<pad*pad) mask[i*W+j]=1;
+        if(square || de*de+ds*ds<pad*pad) mask[i*W+j]=1;
       }
     }
   }
@@ -81,13 +80,21 @@ function floorSheet(level) {
     };
     for(const room of plan.rooms)fill(...room);
     if(level<2)for(const [a,b,c,d] of e2Plan(level===1).floors)fill(b,a+11,d,c+11);
-    for(const rect of plan.rails)block(...rect);
+    // The walk uses rectangular clearance at the hearths, glazing,
+    // furniture and walls. A rounded corner can strand a guided walker.
+    for(const [a,b,c,d] of plan.solids)block(a,b,c,d,.231,true);
+  } else {
+    for(const r of plan.walls)block(...r.slice(0,4));
+    for(const r of plan.furniture??groundFurniture)block(...r.slice(0,4));
+    for(const [a,b] of plan.columns)block(a,b,a,b,.70);
   }
-  if(level===1)block(...bookStair);
-  for(const r of plan.walls) block(...r.slice(0,4));
-  for(const r of plan.furniture??(level===1?firstFurniture:groundFurniture)) block(...r.slice(0,4));
-  for(const [a,b] of plan.columns) block(a,b,a,b,.70);
-  for(const r of (level<0?stairWells.slice(1,3):level===2?sideWells:[mainWell,...sideWells])) block(...r,.231);
+  if(level>=1)block(...bookStair,.231,true);
+  for(const well of level<0?stairWells.slice(1,3):sideWells)block(...well,.231,true);
+  if(level===0 || level===1){
+    // The state stair's front newels project 37 cm beyond the well.
+    const [a,b,c,d]=mainWell;
+    block(a,b,c+.14,d,.231,true);
+  }
   for(const door of doorsByLevel[level]??[]) {
     const {e,s,east,w,offset,span,swing}=door;
     const a=offset,b=a+swing*(span-.04),lo=Math.min(a,b),hi=Math.max(a,b);
@@ -235,7 +242,8 @@ function indoors(a,b,level,goal) {
   }
   if(goal===0 && (b===front || b===terrace)) {
     const path=floorPath(mask,a,[0,b===front?-41.5:1]);
-    if(path.length) path.push(b);
+    // Continue through the door plane beyond the waypoint tolerance.
+    if(path.length)path.push([b[0],b[1]+(b===front?-.18:.18)]);
     return {points:path,via:'exit'};
   }
   return {points:floorPath(mask,a,b)};

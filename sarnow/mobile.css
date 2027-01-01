@@ -143,7 +143,7 @@ body.mobile-nav.landscape-nav { --mini:82px; --cross:138px; --dock:calc(var(--bo
 
 /* The map remains usable with touch controls disabled. */
 #minimap { touch-action:none }
-#minimap span[hidden],#drawer-toggle,#plan.chosen :is(#places,.search,#map-note,#map-floors,#drawer-toggle) { display:none }
+#minimap span[hidden],#drawer-toggle,#plan.chosen :is(#places,.search,#map-note,#drawer-toggle) { display:none }
 body[data-map-size=compact] #minimap { width:86px }
 body[data-map-size=expanded] #minimap { width:clamp(155px,16vw,218px) }
 #route-status { position:absolute; top:calc(100% + 6px); right:0; background:var(--surface); color:var(--ink);

@@ -35,9 +35,9 @@
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
-  <link rel="stylesheet" href="./style.css?v=inner-courts-1885-01&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
+  <link rel="stylesheet" href="./style.css?v=inner-courts-1885-01-levels2&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./settings.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
-  <link rel="stylesheet" href="./mobile.css?compact=2&amp;v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2-floors1">
+  <link rel="stylesheet" href="./mobile.css?compact=2&amp;v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2-levels2">
   <link rel="stylesheet" href="./journey.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./planner.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./coach.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
@@ -363,11 +363,7 @@
       </button>
       <i id="height-target" hidden aria-hidden="true"></i>
       <div class="map-tools" id="map-floors" hidden>
-        <button type="button" id="floor-toggle" aria-controls="floor-options" aria-expanded="false" aria-label="View floor plan">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 17h5v-5h5V7h5V3"/></svg>
-          <span></span>
-        </button>
-        <div id="floor-options" role="group" aria-label="View floor plan" hidden></div>
+        <div id="floor-options" role="group" aria-label="View floor plan"></div>
       </div>
       <div class="map-tools" id="route-pace" hidden>
         <button id="map-pause" class="route-pause" aria-keyshortcuts="K"></button>

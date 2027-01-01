@@ -42,7 +42,7 @@ export function routeLayout(){
   }
   for(const group of levels.map(p=>p.solids))
     for(const [a,b,c,d] of group){add(a);add(b);add(c);add(d);}
-  return layout='navigation-2/'+views.length+'/'+roads.length+'/'+stamp;
+  return layout='navigation-3/'+views.length+'/'+roads.length+'/'+stamp;
 }
 
 export const routeRevision=()=>[trees.length,gardenSummer,marketMask,pondRevision()].join('/');

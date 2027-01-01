@@ -51,3 +51,17 @@ test('printed room names retain the surveyed landing when the type is moved off 
       v.z===room.z && v.level===room.level),room.name);
   }
 });
+
+test('the whole surveyed room selects its own landing on the displayed floor',async()=>{
+  const {roomAtTap}=await import('../src/map.js');
+  const {destinations}=await import('../src/mapNav.js');
+  const {palaceDestinations}=await import('../src/mapRooms.js');
+  for(const room of palaceDestinations){
+    assert.equal(destinations[roomAtTap(room.x,room.z,room.palaceRise)],room,room.label);
+  }
+  const library=palaceDestinations.find(v=>v.label==='Library');
+  assert.ok(Math.hypot(library.x+47,library.z+1)>12);
+  assert.equal(destinations[roomAtTap(-47,-1,library.palaceRise)],library);
+  assert.equal(destinations[roomAtTap(-47,-1,0)].label,'Family archive');
+  assert.equal(roomAtTap(-47,60,0),undefined);
+});

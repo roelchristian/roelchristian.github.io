@@ -90,10 +90,17 @@ export function palaceRoom(x,z,rise=0) {
   const level=palaceLevel(rise)+1;
   if(level>0) {
     const p=levels[level-1],r=roomAt(x,z,level-1);
+    if(level<=2 && r?.[5]==='Serving pantry'){
+      const lift=p.labels.find(q=>q[2]==='L');
+      if(lift && Math.hypot(x-lift[1],z+11+lift[0])<.75)return lift[2]+' · '+lift[3];
+    }
     if(Math.abs(x)>=56&&Math.abs(x)<=62&&z<=-21.6&&z>=-24.5)
       return x<0?'B · North back stair':'C · South back stair';
     return r?.[5]?(stairKeys[r[5]]??p.rooms.indexOf(r)+1)+' · '+r[5]:'Palace · Passage';
   }
+  // Outside the cellar grid, a large horizontal offset would otherwise
+  // wrap into a different row and pick an unrelated room.
+  if(x< -63 || x>=63 || z>2 || z<=-62)return 'Palace · Passage';
   const plan=plans[level],keys=plan.rooms;
   labels[level]??=roomLabels(plan,keys);
   const room=keys[labels[level][cell(-11-z,x)]-1];
