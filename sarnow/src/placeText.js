@@ -594,6 +594,7 @@ export const placeText={
   'Silver and glass':['Srebra i szkło','Silber und Glas'],
   'Coffee room':['Pokój kawowy','Kaffeezimmer'],
   'Warming pantry':['Pokój do podgrzewania potraw','Wärmküche'],
+  'Józef’s private gallery':['Prywatna galerja Józefa','Józefs Privatgalerie'],
   'Józef’s closet':['Ustęp Józefa','Józefs Abort'],
   'Count’s washroom and closet':['Umywalnia i ustęp hrabiego','Waschraum und Abort des Grafen'],
   'Servants’ privy':['Ustępy dla służby','Dienstboten-Aborte'],

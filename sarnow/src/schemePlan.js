@@ -13,7 +13,9 @@ export const sideWells=[-1,1].flatMap(sign=>[0,1].map(i=>{
 }));
 export const stairKeys={'State staircase':'A','North back stair':'B','South back stair':'C','Guest stair':'D','Serving stair':'E'};
 export function roomAt(x,z,level) {
-  return survey[level]?.rooms.find(([l,t,r,b])=>x>=l&&x<=r&&-z>=t&&-z<=b);
+  const rooms=survey[level]?.rooms;
+  const room=rooms?.find(([l,t,r,b])=>x>=l&&x<=r&&-z>=t&&-z<=b);
+  return level===1 && room?.[4]==='J' && !room[5] ? rooms.find(q=>q[5]==='Józef’s dressing room') : room;
 }
 const near=(x,e,[a,b,c,d],pad)=>x>b-pad&&x<d+pad&&e>a-pad&&e<c+pad;
 export function floorClear(x,z,plan) {
@@ -38,7 +40,8 @@ function compile(floor,level) {
   const finishes=rooms.map(([l,t,r,b,k,name])=>{
     const stone='PT'.includes(k)||/hall|lobby/i.test(name);
     const bookRoom=k==='B' && level>0 && b<=11.5 && l>=-66 && r<=-17;
-    const paint=bookRoom?0x593922:({S:0xdecba9,F:0xb4b9a2,J:0xabbab8,B:0x9da996,W:0xd6cebd,G:0xc8bda6})[k]??0xece0c9;
+    const privatePaint=k==='J'?(l===56?0xb5ae8e:l>=59?0xb2bca3:0xa4b5c1):null;
+    const paint=privatePaint??(bookRoom?0x593922:({S:0xdecba9,F:0xb4b9a2,J:0xabbab8,B:0x9da996,W:0xd6cebd,G:0xc8bda6})[k]??0xece0c9);
     return [t-11,l,b-11,r,paint,stone?0xe5d6ba:0xa3754d,stone?64:65,
       !stone&&'SJF'.includes(k)?0xe6d6b7:undefined,bookRoom];
   });
@@ -46,6 +49,7 @@ function compile(floor,level) {
     lights:fixtures.lights,presses:fixtures.presses,columns:[],thickness:.09,outerWallCount:0,upper:level===1,build:fixtures.build};
   plan.labels=rooms.flatMap(([l,t,r,b,k,name],i)=>{
     if(!name)return [];
+    if(name==='Józef’s closet')return [[-3.67,62.58,String(i+1),name]];
     let x=(l+r)/2,y=(t+b)/2;
     if(k==='T')y=name.includes('back stair')?22.62:b-.65;
     const clear=(x,y)=>floorClear(x,-y,plan)&&!solids.some(q=>near(x,y-11,q,.36))&&![mainWell,...sideWells].some(rect=>near(x,y-11,rect,.25));

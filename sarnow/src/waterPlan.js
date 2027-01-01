@@ -13,7 +13,7 @@ export const sanitaryFittings=[
 // off the pedestrian plan. Only their flush inspection fittings draw.
 export const branches=[
   [[-4.05,-54.28],[1.67,-49.09],[12.8,-58.83],[21.56,-60.44],[30.96,-49.29],[30.96,-50.17]],
-  [[-11.04,60.68],[-2.12,60.43],[9.9,8.65],[30.68,49.59]]
+  [[-11.04,60.68],[-4.76,62.58],[-2.12,60.43],[9.9,8.65],[30.68,49.59]]
 ];
 export const collector={x:68,z:-78,width:3.8,length:5,depth:3.2};
 export const spur=[[62.87,-79.14],[65.5,-78.6],[collector.x,collector.z]];

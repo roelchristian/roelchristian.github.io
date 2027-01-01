@@ -5,7 +5,7 @@ import {palaceLight,windowLights} from '../src/illumination.js';
 
 // The current survey places the apartment in the southern lake pavilion.
 for(const [e,s,id,name] of [
-  [-10,63,17,'bedroom'],[-4,63,18,'dressing room'],[-4,54,35,'anteroom'],
+  [-10,63,17,'bedroom'],[-4,64,18,'dressing room'],[-4,63,80,'closet'],[-4,54,35,'anteroom'],
   [-3,57,15,'study and books'],[-9,54,26,'private saloon']
 ]) {
   assert.equal(privateRoomAt(e,s),id);

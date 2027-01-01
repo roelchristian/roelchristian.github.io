@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {planRoute} from '../src/mapRoutes.js';
 import {palaceDestinations} from '../src/mapRooms.js';
 import {palaceStep} from '../src/palaceAccess.js';
-import {balconyFurniture} from '../src/loggiaPlan.js';
+import {balconyFurniture,readingGroup} from '../src/loggiaPlan.js';
 
 const room=label=>palaceDestinations.find(r=>r.label===label);
 function check(points,free,step=.10) {
@@ -69,3 +69,9 @@ for(const side of [-1,1]){
 const passage=[[54.2,-4],[52,-3.95],[50.48,-3.95],[50.48,3.45]];
 check(passage,(x,z)=>palaceStep(walker,x,z),.04);
 check(passage.reverse(),(x,z)=>palaceStep(walker,x,z),.04);
+for(const [x,z] of readingGroup){
+  assert(!palaceStep(walker,x,z),'South wicker group must block the walk');
+  assert(palaceStep(walker,-x,z),'North balcony remains clear');
+}
+for(const [x,z] of [[48.57,.87],[51.62,-8.7]])assert(!palaceStep(walker,x,z));
+check([[50,-11],[50,-4],[50.48,-3.95],[50.48,3.45]],(x,z)=>palaceStep(walker,x,z),.04);

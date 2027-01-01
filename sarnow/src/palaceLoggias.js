@@ -8,7 +8,7 @@ import {register,palaceWindow,cornice,patera} from './exteriorDetail.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
-import {loggiaBounds,loggiaStair,loggiaPiers,loggiaPairs,ionicBays,outerBays,returnBays,balconyFurniture,balconyColumns,arcadePoint,arcadeBays,summerOctagon,summerTower} from './loggiaPlan.js';
+import {loggiaBounds,loggiaStair,loggiaPiers,loggiaPairs,ionicBays,outerBays,returnBays,balconyFurniture,readingGroup,balconyColumns,arcadePoint,arcadeBays,summerOctagon,summerTower} from './loggiaPlan.js';
 
 const {ivory,stone,plinth,ground}=C,deck=Y+storey,brass=0xb18843;
 
@@ -305,6 +305,56 @@ function coping(x,z,w,d) {
 
 // Narrow columned balconies keep the original French doors and leave the
 // lake promenade open beneath them.
+function readingCorner(vase,b) {
+  const cane=0xa57b48,light=0xd9b475;
+  for(const [x,z,w,d] of [readingGroup[0],readingGroup[2]]){
+    const a=w/2-.046,r=d/2-.05;
+    for(const i of [-1,1]){
+      box(x+i*a,deck,z-r,.043,.946,.043,cane);
+      box(x+i*a,deck,z+r,.043,.645,.043,cane);
+      box(x+i*a,deck+.645,z,.054,.036,d-.034,light);
+    }
+    box(x,deck+.387,z,w,.055,d,cane);
+    box(x,deck+.442,z+.018,w-.113,.057,d-.119,verde);
+    box(x,deck+.92,z-r,w,.049,.056,light);
+    for(let j=-3;j<=3;j++)box(x+j*.069,deck+.445,z-r,.021,.475,.019,cane);
+  }
+  const [x,z,w]=readingGroup[1];
+  ring(x,deck,z,.235,.085,.116,bronze,8);
+  ring(x,deck+.085,z,.07,.591,.043,bronze,8,1,false);
+  ring(x,deck+.676,z,w/2,.046,w/2,0x88522c,12);
+  // Tender stock uses the garden's flowering season. The bowl stays put.
+  surface(92,-4);
+  for(let j=0;j<9;j++){
+    const t=j*Math.PI*2/9,u=Math.cos(t),v=Math.sin(t);
+    const tip=[vase+.37*u,deck+1.14+.063*(j%3),b+.37*v];
+    tri([vase-.105*v,deck+.994,b+.105*u],[vase+.105*v,deck+.994,b-.105*u],tip,
+      j%2?0x5f753c:0x435b33);
+    const h=deck+1.22+.04*(j%3),a=vase+.165*u,c=b+.165*v;
+    tri([vase,deck+.994,b],[a-.043*v,h,c+.043*u],[a+.043*v,h,c-.043*u],0x4e6233);
+    ring(a,h,c,.036,.076,.065,j%2?0xc14d48:0xd5685b,5);
+  }
+  surface(16);
+  register([x,deck+.6,z],1.78,()=>{
+    surface(16);
+    for(const [cx,cz,,d] of [readingGroup[0],readingGroup[2]]){
+      for(let j=0;j<10;j++){
+        const h=deck+.482+j*.042;
+        for(let i=-4;i<4;i++){
+          const point=(k,y)=>[cx+k*.069,h+y,cz-d/2+.05+((k+j)%2===0?.015:-.015)];
+          quad(point(i,0),point(i+1,0),point(i+1,.021),point(i,.021),light);
+        }
+      }
+      for(const i of [-1,1])for(const r of [-1,1])
+        box(cx+i*.284,deck+.315,cz+r*.27,.052,.046,.052,light);
+    }
+    ring(x,deck+.58,z,.047,.096,.175,brass,8,1,false);
+    box(x,deck+.722,z,.202,.031,.282,0x5e3531);
+    box(x,deck+.727,z+.004,.206,.021,.279,0xe4d2af);
+    box(x,deck+.753,z,.088,.001,.061,brass);
+  });
+}
+
 function balconyFittings(sign){
   const [[u,z,w,d],[t,v,size],[a,b,diameter]]=balconyFurniture;
   const x=sign*u,table=sign*t,vase=sign*a;
@@ -324,6 +374,7 @@ function balconyFittings(sign){
   box(vase,deck,b,.52,.39,.52,stone);
   ring(vase,deck+.39,b,.21,.24,.12,ivory,8,1,false);
   ring(vase,deck+.63,b,.12,.31,diameter/2,stone,10);
+  if(sign>0)readingCorner(vase,b);
   register([x,deck+.6,4.25],7,()=>{
     surface(16);
     for(const side of [-1,1]){

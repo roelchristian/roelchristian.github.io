@@ -49,6 +49,8 @@ export function openingsFor({rooms,doors},level,bookStair) {
       const active=spans.filter(s=>s.a<u&&s.b>u);
       if(!active.length)continue;
       if(!v&&k===21.6)continue;
+      // No partition across the open side of the L-shaped dressing room.
+      if(level===1&&!v&&k===7.8&&a===63.16&&b===66)continue;
       if(level===2 && ((!v&&k===8.5) || galleryReturn)) {
         if(!v && k===8.5) {
           const [,n,,s]=bookStair;

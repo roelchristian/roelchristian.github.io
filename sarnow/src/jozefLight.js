@@ -4,7 +4,7 @@ export const mirror=124,glaze=125,glass=126,linenWeave=127,quilted=128,wallSilk=
 
 // Principal floor, southern lake pavilion.
 const privateRooms=[
-  [17,[-13,59,-5,66]], [18,[-5,62,.5,66]], [35,[-5,52,.5,56]],
+  [17,[-13,59,-5,66]], [80,[-5,62,-3.2,63.16]], [18,[-5,62,.5,66]], [35,[-5,52,.5,56]],
   [15,[-5,56,.5,59]], [26,[-13,52,-5,59]]
 ];
 const within=([l,t,r,b],e,s)=>e>=l && s>=t && e<r && s<b;
@@ -30,9 +30,11 @@ vec2 nearerPrivate(vec2 p,vec2 a,vec2 b) {
   return dot(p-a,p-a)<dot(p-b,p-b)?a:b;
 }
 vec2 privateWindow(vec2 p,int chamber) {
-  if(chamber==17) return nearerPrivate(p,vec2(-12.9,60.75),vec2(-12.9,64.25));
+  if(chamber==17) return nearerPrivate(p,
+    nearerPrivate(p,vec2(-12.9,60.75),vec2(-12.9,64.25)),
+    nearerPrivate(p,vec2(-11.,65.9),vec2(-7.,65.9)));
   if(chamber==26) return nearerPrivate(p,vec2(-12.9,53.75),vec2(-12.9,57.25));
-  return vec2(-2.25,65.9);
+  return vec2(-9.,58.9);
 }
 float insetShade(vec2 p,vec2 halfSize,float blur) {
   return 1.-smoothstep(0.,blur,length(max(abs(p)-halfSize,vec2(0.))));
@@ -40,7 +42,7 @@ float insetShade(vec2 p,vec2 halfSize,float blur) {
 // Trace the first wall met by a ray from either dressing glass. A softened
 // elevation stands in for the reflected joinery, with no second render pass.
 vec3 dressingGlass(vec3 origin,vec3 ray,float grainValue) {
-  vec3 bounds=mix(vec3(-37.89,0.,-7.56),vec3(-34.2,5.6,-4.40),step(vec3(0.),ray));
+  vec3 bounds=mix(vec3(62.09,0.,-11.41),vec3(65.91,5.6,-6.09),step(vec3(0.),ray));
   vec3 t=abs(bounds-origin)/max(abs(ray),vec3(.001));
   vec3 hit=origin+ray*min(t.x,min(t.y,t.z));
   float u=t.x<t.z ? hit.z : hit.x;
@@ -52,17 +54,17 @@ vec3 dressingGlass(vec3 origin,vec3 ray,float grainValue) {
   vec3 wood=vec3(.39,.24,.16);
   if(t.z<t.x) {
     if(ray.z>0.) {
-      float door=abs(hit.x+36.59);
+      float door=abs(hit.x-64.);
       c=mix(c,wood,insetShade(vec2(door,h-1.61),vec2(.5,1.6),.038));
       c+=.08*insetShade(vec2(door-.36,h-1.6),vec2(.018,1.36),.04);
-      c=mix(c,vec3(.19,.2,.22),insetShade(vec2(hit.x+35.58,h-1.35),vec2(.29,.51),.07));
+      c=mix(c,vec3(.19,.2,.22),insetShade(vec2(hit.x-62.58,h-1.35),vec2(.29,.51),.07));
     } else {
-      // The former linen door is closed; the returned wall is continuous.
-      c=mix(c,wood*.76,insetShade(vec2(hit.x+35.15,h-1.1),vec2(.68,1.1),.053));
+      // Linen press against the passage wall.
+      c=mix(c,wood*.76,insetShade(vec2(hit.x-63.,h-1.1),vec2(.68,1.1),.053));
     }
   } else {
-    c=mix(c,wood,insetShade(vec2(hit.z+5.51,h-.4),vec2(.68,.4),.037));
-    c=mix(c,vec3(.52,.61,.60),insetShade(vec2(hit.z+5.49,h-1.64),vec2(.33,.4),.046));
+    c=mix(c,wood,insetShade(vec2(hit.z+8.75,h-.4),vec2(.68,.4),.037));
+    c=mix(c,vec3(.52,.61,.60),insetShade(vec2(hit.z+8.75,h-1.64),vec2(.33,.4),.046));
   }
   return mix(c,vec3(.50,.60,.59),.33)+.035*grainValue;
 }
@@ -71,7 +73,7 @@ vec3 dressingGlass(vec3 origin,vec3 ray,float grainValue) {
 // at the measured height of the writing leather, tray and washstand.
 float tableShade(vec2 es,float h) {
   if(h<.787 || h>.831) return 0.;
-  vec2 q=es-vec2(2.78,-40.31);
+  vec2 q=vec2(es.y-57.5,-.18-es.x);
   if(abs(q.x)<.966 && abs(q.y)<.45) {
     float shadow=insetShade(q-vec2(-.08,.08),vec2(.343,.255),.035);
     shadow=max(shadow,insetShade(q-vec2(.588,.152),vec2(.213,.153),.03));
@@ -79,12 +81,12 @@ float tableShade(vec2 es,float h) {
     shadow=max(shadow,insetShade(q-vec2(.03,-.262),vec2(.182,.077),.03));
     return shadow*(1.-smoothstep(.801,.807,h));
   }
-  q=es-vec2(-5.45,-37.47);
+  q=vec2(-3.86,65.49)-es;
   if(abs(q.x)<.64 && abs(q.y)<.31) {
     return max(1.-smoothstep(.106,.22,length(q-vec2(-.116,.028))),
                1.-smoothstep(.08,.141,length(q-vec2(.321,-.042))));
   }
-  q=vec2(-7.65,-30.48)-es;
+  q=es-vec2(-9.,54.05);
   if(abs(q.x)<.59 && abs(q.y)<.385) {
     if(h<.802) return insetShade(q+vec2(.116,0.),vec2(.282,.212),.032);
     float r=min(length(q-vec2(-.018,.094)),length(q-vec2(-.29,.061)));
@@ -101,22 +103,21 @@ export const privateShading=`
     if(chamber!=0) {
       vec3 at=vec3(es.y,h,pos.z), V=normalize(view), normal=normalize(N);
       bool bedroom=chamber==17, study=chamber==15,
-        dressing=chamber==18, saloon=chamber==26, lobby=chamber==35;
-      vec2 lamp=bedroom?vec2(-6.39,61.22):chamber==16?vec2(-9.71,-34.56):
-        study?nearerPrivate(es,vec2(-.18,57.5),vec2(-2.82,56.44)):vec2(-9.,54.05);
+        dressing=chamber==18, saloon=chamber==26;
+      vec2 lamp=bedroom?vec2(-6.39,61.006):vec2(.042,58.14);
       vec3 L=vec3(lamp.y-es.y,1.29-h,es.x-lamp.x);
       float d2=dot(L,L);
       vec3 lampDir=L*inversesqrt(max(d2,.0001));
-      float falloff=(dressing || lobby)?0.:1./(1.+3.15*d2);
+      float falloff=(bedroom || study)?1./(1.+3.15*d2):0.;
       vec3 ray=reflect(-V,normal);
       vec3 warm=vec3(1.,.677,.344);
       float cosView=clamp(abs(dot(normal,V)),0.,1.);
       float grazing=1.-cosView;
       // Keep the cool highlights directed towards the nearest actual
-      // casement. All three north windows now belong to the bedroom.
+      // casement. The rear rooms receive only borrowed light.
       vec2 bay=privateWindow(es,chamber);
       vec3 skyDir=normalize(vec3(bay.y-es.y,2.85-h,es.x-bay.x));
-      float window=(dressing || lobby ? .12 : 1.)*(1.-dusk);
+      float window=(bedroom || saloon ? 1. : .12)*(1.-dusk);
       float exposure=dot(normal,skyDir);
       lit*=.91+.14*exposure*window;
       lit+=base*warm*falloff*(.058*dayFill+1.118*oil)*(.53+.47*max(0.,dot(normal,lampDir)));
@@ -159,11 +160,11 @@ export const privateShading=`
         } else if(type==${carpetPile}.) {
           // The vine winds between the stepped flowers in the pile. Fit
           // the repeat to the knotted field, stopping at the guard stripes.
-          vec2 centre=chamber==16?vec2(-9.35,-36.03):study?vec2(2.47,-38.88):vec2(-7.55,-30.9);
-          vec2 field=chamber==16?vec2(1.52,1.405):study?vec2(1.65,1.525):vec2(2.95,2.3);
+          vec2 centre=bedroom?vec2(-8.3,62.43):vec2(-9.,54.8);
+          vec2 field=bedroom?vec2(1.65,1.9):vec2(2.25,2.2);
           field-=.23*min(field.x,field.y);
           vec2 p=abs(es-centre);
-          if((chamber==16 || study || saloon) && all(lessThan(p,field))) {
+          if((bedroom || saloon) && all(lessThan(p,field))) {
             vec2 cell=p*(round(field/.30)+.65)/field;
             vec2 leaf=abs(fract(cell+.5)-.5);
             float v=abs(leaf.x+leaf.y-.71-.05*sin(10.*leaf.x));
@@ -181,14 +182,14 @@ export const privateShading=`
       if(type==${linenWeave}. && bedroom && h<.72) {
         // The underside of the pillowcase and exposed ticking beneath it.
         // Resolve to the relocated bed's own W-facing coordinate system.
-        vec2 bed=vec2(es.y+39.85,-1.26-es.x);
+        vec2 bed=vec2(es.y-62.43,-6.44-es.x);
         if(abs(bed.x)<.70 && bed.y> -1.05 && bed.y< -.425) {
           float under=(1.-smoothstep(.619,.704,h))*smoothstep(.425,.545,-bed.y);
           lit*=1.-.23*under;
         }
       }
       lit*=1.-.36*tableShade(es,h);
-      if(!dressing && !lobby && h>.79 && h<.804) lit*=.62+.38*smoothstep(.107,.18,length(es-lamp));
+      if((bedroom || study) && h>.79 && h<.804) lit*=.62+.38*smoothstep(.107,.18,length(es-lamp));
       // A soft shoulder on sunlit linen and on walls close to a lamp.
       vec3 excess=max(lit-.72,vec3(0.));
       lit=min(lit,vec3(.72))+excess/(1.+3.45*excess);

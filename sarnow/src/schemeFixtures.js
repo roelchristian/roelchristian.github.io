@@ -1,3 +1,6 @@
+import {chambers} from './jozefChambers.js';
+import {saloon} from './jozefSaloon.js';
+import {gallery} from './jozefGallery.js';
 import {stateCeiling,privateCeiling} from './saloonCeilings.js';
 import {lustre} from './blueSalon.js';
 import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
@@ -38,7 +41,7 @@ function privateSuite({place,detail,lamp}) {
   place(-11.8,58.35,'N',.88,.86,(f,w,d)=>J.stove({...f,rearFlue:true},w,d,0xe1d8bc));
   effect(-6.39,61.22,'W',nightPot);
   place(-6.39,61.22,'W',.714,.652,J.table);
-  for(const fn of [J.bedside,J.waterSet,J.oilLamp])effect(-6.39,61.22,'W',fn);
+  for(const fn of [J.bedside,J.waterSet])effect(-6.39,61.22,'W',fn);
   place(-6.44,62.43,'W',1.393,2.19,J.bed);
   effect(-6.44,62.43,'W',J.slippers);
   effect(-8.3,62.43,'S',J.carpet,3.3,3.8,green);
@@ -49,7 +52,7 @@ function privateSuite({place,detail,lamp}) {
   for(const s of [53.75,57.25,60.75,64.25])effect(-12.83,s,'E',J.curtains,1.52,0,s<59?slate:green);
   place(-.18,57.5,'W',1.914,.889,J.table,true);
   place(-1.42,57.5,'E',.6,.58,'chair',green);
-  place(-2.68,58.55,'N',2.45,.48,'books');
+  place(-2.68,58.55,'N',2.45,.48,bookcase,0x60402a);
   place(-2.82,56.44,'S',1.046,.427,J.letterPress);
   place(-3.86,65.49,'N',1.27,.59,J.washstand);
   effect(-3.86,65.49,'N',J.shaving,1.27,.59);
@@ -806,6 +809,7 @@ function familyDining(kit) {
 
 export function furnish(rooms,level) {
   const kit=suite(level===1,s=>s);
+  const apartment=level===1?suite(true,s=>s,8):null;
   if(level<2)stairHall(kit,level===1);
   const {place,lamp,rug,furniture}=kit;
   for(const [l,t,r,b,k,name] of rooms) {
@@ -904,13 +908,26 @@ export function furnish(rooms,level) {
     stateDining(diningKit);
     stateApproach(kit);
     for(const [a,b,c,d] of upperHallFurniture)furniture.push([a+18.55,b,c+18.55,d]);
-    privateSuite(kit);
+    // Bound small turned fittings independently of the state rooms,
+    // retaining one static batch path for the whole apartment.
+    privateSuite(apartment);
+    saloon(apartment);
+    chambers(apartment);
+    gallery(apartment);
+    furniture.push(...apartment.furniture);
+    kit.lights.push(...apartment.lights);
+    kit.presses.push(...apartment.presses);
+    // High cistern on the blind partition. Carry the branch through the
+    // service side, leaving the bedroom threshold and its architrave clear.
+    place(-4.5,62.58,'E',.65,.75,waterCloset);
+    lamp(-3.73,62.58);
     kit.detail(-5.63,0,'S',stateCeiling);
     furniture.push(...greatSaloonFurniture,...longFurniture);
   }
   return {furniture,lights:kit.lights,presses:kit.presses,build(){
     if(level===2)relocate(([x,y,z])=>[x,y+atticRise,z],kit.build);
     else kit.build();
+    apartment?.build();
     if(level===0)hallGroups();
     if(level===1){
       relocate(([x,y,z])=>[x,y,z-18.55],buildUpperHall);

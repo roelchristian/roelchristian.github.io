@@ -28,7 +28,7 @@ import {terraceDoor} from './terraceDoor.js';
 import {libraryGLSL} from './library.js';
 import {box,quad,tri,surface} from './mesh.js';
 import {northLighting} from './northWing.js';
-import {southLighting} from './southWing.js';
+import {southLighting,wingLighting} from './southWing.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {buildPalaceRooms,palaceFloorGLSL} from './palaceRooms.js';
 import {storey,buildPalaceStairs} from './palaceStairs.js';
@@ -299,6 +299,8 @@ function pavilionLamps(upper,sign) {
 }
 
 // Opaque joinery first. Draw thin glass after the landscape and sky.
+const apartmentLights=levels[1].lights.filter(([e,s])=>s>=48&&s<=66&&e<.5);
+const apartmentLighting=wingLighting('true',[],[{lights:apartmentLights}]);
 export const palaceFragment=`
 in vec3 pos,n;
 in vec4 pigment;
@@ -790,6 +792,8 @@ void shadePalace(vec3 pos, vec3 view) {
     else centre=vec2(ds<52.?49.5:54.75,27.);
     vec3 toLamp=vec3(vec2(ds,de)-centre,h-3.1);
     lit+=base*vec3(1.,.74,.44)*(.18*dayFill+1.28*oil)/(1.+.23*dot(toLamp,toLamp));
+  } else if(upper && !attic && pos.x>=48. && pos.x<66. && pos.z> -11.5 && pos.z<2.) {
+    ${apartmentLighting}
   } else if(!familyRooms && !lakeTea && !byCourt) { ${southLighting} }
   if(abs(pos.x)>66.) {
     float distanceLamp=20.;

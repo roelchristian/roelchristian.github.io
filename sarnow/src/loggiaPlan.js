@@ -11,6 +11,10 @@ export const balconyFurniture=[
   [60.68,3,.68,.68], // guéridon
   [64.35,5.22,.68,.68] // stone vase
 ];
+// A reading group against the south façade. Preserve the full promenade.
+export const readingGroup=[[55.2,2.93,.66,.64],[56.05,2.93,.61,.61],[56.9,2.93,.66,.64]];
+const southFurniture=[...balconyFurniture,...readingGroup];
+export const balconyLayout=side=>side>0?southFurniture:balconyFurniture;
 export const balconyColumns=[53,53.78,57.2,60.8,64.22,65];
 export const loggiaBounds={inner:90,outer:112,back:39,front:45,opening:7};
 const {inner,outer,back,front,opening}=loggiaBounds;
@@ -104,7 +108,7 @@ export function upperLoggia(x,z) {
     if(a>49.61 && a<53.5 && z>2.59 && z<3.89)
       return z>3.02 || Math.abs(a-50.48)<.44 || a>51.74;
     return a>53.12 && a<64.88 && z>2.59 && z<5.82 &&
-      !balconyFurniture.some(([u,v,w,d])=>Math.abs(a-u)<w/2+.23 && Math.abs(z-v)<d/2+.23);
+      !balconyLayout(x).some(([u,v,w,d])=>Math.abs(a-u)<w/2+.23 && Math.abs(z-v)<d/2+.23);
   }
   if(a<inner-1 || a>arcadeEnd+1 || z<back-.7 || z>summerTower.z+halfWidth+1)return;
   if(z<back+.68 && Math.abs(a-axis)<.91)return true;

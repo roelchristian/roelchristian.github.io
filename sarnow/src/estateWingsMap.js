@@ -1,7 +1,7 @@
 // Outdoor maps use south/west coordinates; floor plans use east/south.
 import {thresholds,court,westTop,westFoot,westSteps} from './palaceThresholds.js';
 import {e2Plan,chapelSteps} from './e2Plan.js';
-import {loggiaBounds,loggiaStair as stair,loggiaDoors,balconyDoors,loggiaWalls,balconyBounds,balconyFurniture,
+import {loggiaBounds,loggiaStair as stair,loggiaDoors,balconyDoors,loggiaWalls,balconyBounds,balconyLayout,
   arcadeOutline,summerOctagon,arcadePoint,arcadeEnd} from './loggiaPlan.js';
 import {terraceOutline} from './esplanadePlan.js';
 import {courtWell,lakeWalk,courtStairPath} from './courtPlan.js';
@@ -159,7 +159,7 @@ export function indoorWings(ctx,c,upper,scale,focus) {
       const b=balconyBounds;
       outline(balcony,c.halo);
       ctx.fillStyle=c.stone;
-      for(const [u,z,w,d] of balconyFurniture)ctx.fillRect(-11-z-d/2,sign*u-w/2,d,w);
+      for(const [u,z,w,d] of balconyLayout(sign))ctx.fillRect(-11-z-d/2,sign*u-w/2,d,w);
       ctx.fillStyle=c.wall;
       ctx.fillRect(-11-b.returnFront,sign*b.returnEdge,.25,sign*(b.inner-b.returnEdge));
       ctx.fillRect(-11-b.front,sign*b.inner,.25,sign*(b.outer-b.inner));
