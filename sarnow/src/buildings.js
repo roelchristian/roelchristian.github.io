@@ -443,7 +443,7 @@ function enclosures() {
   courtPiers();
   for(const [x,z,w,d] of crossings) {
     const {block,roof}=frame(x,palaceFloor,z);
-    const long=w>d;
+    const long=w>d || z===-37.5;
     surface(14);
     // A dry walk through both passages, with a narrow dark border.
     block(0,-.065,0,w,.124,d,0x837a69);
@@ -460,13 +460,12 @@ function enclosures() {
       block(long?0:k*w/2,2.875,long?k*d/2:0,long?w+.08:.093,.084,long?.093:d+.08,0xc1b094);
     }
     roof(0,3.2,0,w+.31,d+.39,.93,long?w-1:.1,long?.1:d-1,slate);
-    // A half bay after the elbow leaves the pantry walk at x=89.4
-    // clear under the first full bay of the kitchen return.
+    // The pantry walk now continues straight through the elbow.
     const posts=w>10?[-1,-.6,.2,1]:d>10?[-1,-.5,0,.5,1]:[-1,1];
     for(const i of (long?posts:[-1,1])) for(const j of (long?[-1,1]:posts)) {
       // Leave the inside of the pavilion elbow open for the turn.
       if(!long && d>10 && j===-1 && i===1) continue;
-      const u=i*(long?w/2-(d>3?1.5:.35):w/2-.15),v=j*(long?d/2-.21:d/2-.5);
+      const u=i*(long?w/2-(d>3?1.5:.35):w/2-(d>10?.04:.15)),v=j*(long?d/2-.21:d/2-.5);
       surface(17);
       block(u,-.12,v,.23,3.24,.23,0x65513e);
       block(u,2.81,v,.336,.139,.336,0x715c40);

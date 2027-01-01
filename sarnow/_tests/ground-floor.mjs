@@ -11,8 +11,8 @@ import {travel} from '../src/travel.js';
 
 // Flood the plan on a 10 cm grid. The cellar entrance now opens
 // onto the flower gallery and communicates with the south passage.
-const stride=640, grid=new Uint8Array(stride*1800);
-const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+90)*10);
+const stride=840, grid=new Uint8Array(stride*2280);
+const cell=(e,s)=>Math.round((e+32)*10)+stride*Math.round((s+114)*10);
 function explore(e,s,id) {
   const start=cell(e,s);
   assert.equal(grid[start],0);
@@ -21,7 +21,7 @@ function explore(e,s,id) {
   for(const k of queue) {
     for(const i of [k-1,k+1,k-stride,k+stride]) {
       if(grid[i]) continue;
-      const east=(i%stride)/10-13,south=Math.floor(i/stride)/10-90;
+      const east=(i%stride)/10-32,south=Math.floor(i/stride)/10-114;
       if(insidePalace(south,-11-east)) {
         grid[i]=id;
         queue.push(i);
@@ -45,7 +45,7 @@ for(const [e,s,axis,width,depth] of openings) {
     assert.equal(grid[cell(e+(axis==='S'?offset:0),s+(axis==='E'?offset:0))],1);
   }
 }
-assert.equal(thresholds.length,6);
+assert.equal(thresholds.length,8);
 for(const door of thresholds) {
   const outside=crossPalace(false,door), inside=crossPalace(true,door);
   assert(canStand(outside.x,outside.z));

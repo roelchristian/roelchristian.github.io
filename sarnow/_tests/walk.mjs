@@ -1,4 +1,6 @@
-import {palaceFloor,westFoot} from '../src/palaceThresholds.js';
+import {e2Inside} from '../src/e2Plan.js';
+import {loggiaBounds} from '../src/loggiaPlan.js';
+import {palaceFloor,westFoot,pavilionEnd,gardenAxis,galleryWest} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {project,heading} from '../src/map.js';
 import {buildPark} from '../src/park.js';
@@ -19,9 +21,10 @@ assert.deepEqual(project(1,2,{x:0,z:0},3),[-6,3]);
 buildPark();
 for(const [x,z,r] of trees) {
   const s=Math.abs(x);
-  if(s<62 || s>90) continue;
-  const inside=s<78 ? z>=-16.29 && z<=-11.29 : z>=-17 && z<=1;
-  assert.ok(!inside || r<.3,'Planting inside gallery or pavilion at '+[x,z]);
+  if(s>pavilionEnd)continue;
+  const {inner,outer,back,front}=loggiaBounds;
+  const inside=e2Inside(x,z) || s>48 && s<62 && z> -10 && z<2 || s>inner && s<outer && z>back && z<front;
+  assert.ok(!inside || r<.3,'Planting inside gallery, pavilion or loggia at '+[x,z]);
 }
 buildPalace();
 assert.ok(batches.size>0);
@@ -174,11 +177,11 @@ assert.equal(views[9].label,'Chapel');
 console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 
 // XXIX and XXX. Spot heights are in metres above sea level.
-// The outer turn is level at -93 m, with a gradual rise back to the stair.
+// The outer turn follows the new pavilion. The stair rises inside the court.
 // The widened rose enclosure now places (88, 55) on its level beds.
 import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
-for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-93,6,368.72],[-89,6,368.77],[-111,-112,366],
+for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-pavilionEnd-3,6,368.72],[-86,4.8,370.04],[-111,-112,366],
     [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[153,-75,371.08],[87,-165,369.5],
     [58,-224,369.2],[88,-276,371.2],[88,55,368.72],[150,-172,370.2],
     [208,-44,372.3],[178,-312,373]]) {
@@ -198,9 +201,13 @@ for(let z=-138;z< -63;z+=.25) {
 assert(canStand(-1.65,32)); // west front view
 // On both sides the open walk should meet the grass without a step.
 for(const sign of [-1,1]) {
-  assert(!canStand(sign*61.6,8));
-  assert.equal(ground(sign*62,5),palaceFloor);
-  for(let x=61;x<=(sign<0?64.55:66);x+=.1) {
+  assert(!canStand(sign*(loggiaBounds.outer-.4),8));
+  assert.equal(ground(sign*loggiaBounds.outer,5),palaceFloor);
+  for(let z=-11-galleryWest+.41;z<=4.8;z+=.1) {
+    assert(canStand(sign*gardenAxis,z),'Blocked gallery landing at '+[sign*gardenAxis,z]);
+    assert(Math.abs(ground(sign*gardenAxis,z)-ground(sign*gardenAxis,z-.1))<.015);
+  }
+  for(let x=67;x<=(sign<0?70.55:72);x+=.1) {
     assert(canStand(sign*x,5));
     assert(Math.abs(ground(sign*x,5)-ground(sign*(x-.1),5))<.05);
   }

@@ -41,11 +41,14 @@ for(let i=-60;i<170;i++) for(let j=-310;j< -240;j++) {
   area[key]=(area[key]??0)+.04;
 }
 const privateArea=keys=>keys.reduce((sum,key)=>sum+area[key],0);
-assert(area['16']>12 && area['17']>33 && area['26']>50 && area['26a']>23);
+// The north through passage is now screened from room 26a. Keep the
+// furnished recess and the through route under separate checks.
+assert(area['16']>12 && area['17']>33 && area['26']>50 && area['26a']>9);
+assert.equal(palaceRoom(-51.65,-11,storey),'Palace · Passage');
 assert(privateArea(['15','16','17','18','26','26a','35'])>137);
 assert(privateArea(['15','16','17','18','26','26a','35'])>1.2*privateArea(['21','22','23','24']));
-assert.equal(firstPlan.openings.length,104);
-assert.equal(firstPlan.windows.length,112);
+assert.equal(firstPlan.openings.length,105);
+assert.equal(firstPlan.windows.length,106);
 for(const [e,s,axis,width,depth] of firstPlan.openings) {
   for(const delta of [-1,0,1]) {
     const offset=delta*(depth/2+.3);

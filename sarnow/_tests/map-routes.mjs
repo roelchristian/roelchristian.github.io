@@ -78,8 +78,9 @@ for(const z of [42.2,77.8]) {
   check(path.points,(x,z)=>canStand(x,z));
 }
 
-// Stay in the court wicket and on the private garden stair instead of
-// circling the stable lane. The garden-side stokehouse door faces the flags.
+// Use the court wicket from the carriage drive and the private stair
+// from the garden door. The stokehouse faces the gallery flags.
+import {pavilionEnd,gardenAxis} from '../src/palaceThresholds.js';
 import {northStair,northWicket} from '../src/northWalk.js';
 const courtView=views.find(v=>v.label==='Court');
 const gallery=views.find(v=>v.slug==='winter-gallery');
@@ -93,6 +94,15 @@ for(const [a,b] of [[courtView,palmHouse],[palmHouse,courtView]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
   assert(passes(points,northWicket.x,northWicket.z));
+  // The longer pavilion now reaches the winter gallery. Turn along
+  // its outside wall and proceed directly into the glasshouse aisle.
+  assert(passes(points,-pavilionEnd-3,0));
+  assert(passes(points,-88.5,28));
+}
+const northLanding={x:-gardenAxis,z:-7};
+for(const [a,b] of [[northLanding,palmHouse],[palmHouse,northLanding]]) {
+  const {points}=planRoute(a,b);
+  check(points,canStand);
   for(const z of [northStair.top,northStair.foot]) assert(passes(points,northStair.x,z));
 }
 for(const [a,b] of [[gallery,stove],[stove,gallery]]) {

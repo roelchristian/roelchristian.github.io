@@ -1,3 +1,4 @@
+import {upperGalleryDoors} from './palaceThresholds.js';
 import {faceLights} from './palaceSash.js';
 import {palaceWindow,capital,register} from './exteriorDetail.js';
 import {terraceDoor} from './terraceDoor.js';
@@ -61,6 +62,11 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   }
 
   const apertures=[[],[]];
+  if(outer) {
+    const [e,,,w]=upperGalleryDoors[0], u=(-11-e-z)*(south?-1:1);
+    apertures[1].push([u-w/2,u+w/2,5.38,8.82,0]);
+    surround(u,5.38,w/2,8.82,0);
+  }
   for(const {u,court,terrace,width} of entries) {
     if(terrace) continue; // the glazed garden door uses the arched window surround
     const r=court?1.525:width/2,foot=0,y=court?3.65:3.44,rise=court?1.20:0;

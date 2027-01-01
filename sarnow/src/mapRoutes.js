@@ -1,5 +1,5 @@
-import {e2Height,e2Stair,flight,pavilionEnd,galleryEnd} from './e2Plan.js';
-import {upperLoggia} from './loggiaPlan.js';
+import {e2Plan,flight,pavilionEnd,galleryEnd} from './e2Plan.js';
+import {upperLoggia,loggiaBounds} from './loggiaPlan.js';
 import {pondPath,keeperWalk} from './valleyPlan.js';
 import {forestTracks} from './medForest.js';
 import {districtRoutes} from './districtPlan.js';
@@ -31,7 +31,7 @@ import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {doors,upperDoors} from './palaceDoors.js';
 import {palaceLevel,thresholds} from './palaceAccess.js';
-import {openingAt} from './palaceThresholds.js';
+import {openingAt,galleryOpening} from './palaceThresholds.js';
 import {stairWells,runs,flights,storey} from './palaceStairs.js';
 import {inWell,galleryStep,clearLibraryFoot} from './libraryGallery.js';
 
@@ -76,29 +76,31 @@ function floorSheet(level) {
       else block(e+lo,s+k,e+hi,s+k,.201);
     }
   }
-  // The wings enclose two open courts. Do not cut across their voids.
+  // Rasterise the furnished wings once per sheet. Limit the per-cell
+  // checks to the floor edges, new openings and the two terrace outlines.
+  const upper=level===1, wings=upper || level===0 ? e2Plan(upper):null;
+  if(wings) for(const group of [wings.walls,wings.furniture,wings.steps])
+    for(const rect of group) block(...rect);
   for(let i=0;i<H;i++) {
     const z=i*step-offset,e=-11-z;
     for(let j=0;j<W;j++) {
       const x=j*step-halfWidth,s=Math.abs(x);
-      if((s>62 && (level<0 || level>1 || s>pavilionEnd || e< -12 || e>6)) ||
-          (e< -12 && !(level===1 && s>=43 && s<=63))) {
-        mask[i*W+j]=1;
-        continue;
-      }
-      if(level===0 && s>=60.85 && s<=62 && Math.abs(e-2.79)<.52) {
-        mask[i*W+j]=0;
-        continue;
-      }
-      if(level===1 && e< -10.8 && s>=43 && s<=63) {
+      if(upper && e< -10.8 && s>=loggiaBounds.inner-1 && s<=loggiaBounds.outer+1) {
         const deck=upperLoggia(x,z);
         if(deck!==undefined) {
           mask[i*W+j]=deck?0:1;
           continue;
         }
       }
-      if(s>62 && (level===0 || level===1)) {
-        mask[i*W+j]=e2Height(x,z,level===1)===null || e2Stair(x,z)!==null ? 1 : 0;
+      if(wings && galleryOpening(s,e,upper)) {
+        mask[i*W+j]=0;
+        continue;
+      }
+      if(s>=62) {
+        if(!wings || s<62.24 || !wings.floors.some(([l,t,r,b])=>x>=t && x<=b && e>=l && e<=r)) {
+          // The main wall lies inside the first quarter metre of the link.
+          mask[i*W+j]=wings && s<62.24 && galleryOpening(62,e,upper)?0:1;
+        }
         continue;
       }
       if(s>62 || (s<=13?e< -12 || e>13:s<48?e< -9 || e>10:e< -12 || e>(plan.eastLimit??49)) ||
@@ -107,7 +109,7 @@ function floorSheet(level) {
     }
   }
   // Keep at most the adjacent pair during a stair transfer (under
-  // 1.9 MiB for both masks, including the gallery and terrace extensions).
+  // 2.3 MiB for both masks, including the gallery and terrace extensions).
   if(sheets.size===2)sheets.delete(sheets.keys().next().value);
   sheets.set(level,mask);
   return mask;
@@ -194,23 +196,18 @@ function indoors(a,b,level,goal) {
       return next;
     }
   }
-  // Each upper pavilion has a private stair. There is no connection
-  // across the roof of a single-storey gallery.
-  const pavilion=p=>Math.abs(p[0])>=galleryEnd?Math.sign(p[0]):0;
-  const from=level===1?pavilion(a):0, to=goal===1?pavilion(b):0;
-  if(from!==to && (from || (to && level===0))) {
-    const x=(from||to)*(flight.inner+flight.outer)/2;
-    const foot=[x,-11-flight.foot-.52],head=[x,-11-flight.head+.52];
-    const path=floorPath(mask,a,from?head:foot);
-    if(path.length) path.push(from?foot:head);
-    return {points:path,via:from?'stairs-down':'stairs-up'};
-  }
-  if(to && !from && level===1) goal=0;
+  // Both galleries are continuous upstairs. Include the pavilion
+  // flights as alternatives only when a change of storey is needed.
   if(goal!==level) {
-    const up=goal>level,choices=[1,2];
-    if(level===0 && up || level===1 && !up) choices.push(0);
+    const up=goal>level,choices=[1,2],transfer=level===0 && up || level===1 && !up;
+    if(transfer) choices.push(0);
     const stairs=choices.map(i=>staircase(i,up));
-    const score=line=>distance(a,line[0])+distance(line[3],b);
+    if(transfer && (Math.abs(a[0])>=62 || Math.abs(b[0])>=62)) for(const side of [-1,1]) {
+      const x=side*(flight.inner+flight.outer)/2;
+      const line=[[x,-11-flight.foot-.52],[x,-11-flight.head+.52]];
+      stairs.push(up?line:line.reverse());
+    }
+    const score=line=>distance(a,line[0])+distance(line.at(-1),b);
     for(const line of stairs.sort((l,r)=>score(l)-score(r))) {
       const path=floorPath(mask,a,line[0]);
       if(path.length) return {points:path.concat(line.slice(1)),via:up?'stairs-up':'stairs-down'};
@@ -221,6 +218,26 @@ function indoors(a,b,level,goal) {
     const path=floorPath(mask,a,[0,b===front?-22.5:-.5]);
     if(path.length) path.push(b);
     return {points:path,via:'exit'};
+  }
+  // The shortest raster path cuts through the guest dressing room or
+  // the family dining room. Bring visitors to the long public passage
+  // by the cross lobby and the connecting door of the dessert room.
+  if(level===1) {
+    const approach=([x,z])=>x<=-62 && z<2 || x<=-galleryEnd ?
+      [[-55,-11],[-47,-11]]:x>=62 && z<2 || x>=galleryEnd ?
+      [[55,-14.51],[44,-11]]:[];
+    const near=approach(a),far=approach(b);
+    if((near.length && (Math.abs(b[0])<=40 || far.length && a[0]*b[0]<0)) ||
+       (far.length && Math.abs(a[0])<=40)) {
+      const centre=Math.min(Math.abs(a[0]),Math.abs(b[0]))<10 || a[0]*b[0]<0;
+      const via=[a,...near,...(centre?[[0,-11]]:[]),...far.reverse(),b],points=[];
+      for(let i=1;i<via.length;i++) {
+        const part=floorPath(mask,via[i-1],via[i]);
+        if(!part.length) return {points:[]};
+        points.push(...part.slice(i===1?0:1));
+      }
+      return {points};
+    }
   }
   return {points:floorPath(mask,a,b)};
 }

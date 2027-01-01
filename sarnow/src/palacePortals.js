@@ -47,7 +47,7 @@ export function palacePortals(upload,draw) {
   matrix[5]=matrix[15]=1;
   matrix[13]=palaceFloor;
   const parts=thresholds.map(site=>{
-    const {x,z,width,court,terrace}=site, span=width/2-.042;
+    const {x,z,width,court}=site, terrace=site.terrace||site.garden, span=width/2-.042;
     const build=court?courtLeaf:terrace?terraceLeaf:serviceLeaf;
     const leaf=localMesh(()=>build(span));
     upload(leaf);
@@ -67,7 +67,7 @@ export function palacePortals(upload,draw) {
       part.amount=opening(site,x,z,rise,reset?0:part.amount,still);
       if(visible && !visible(bounds)) continue;
       if(detailed && !part.trim) {
-        part.trim=localMesh(()=>leafDetail(span,site.court,site.terrace));
+        part.trim=localMesh(()=>leafDetail(span,site.court,site.terrace||site.garden));
         upload(part.trim);
       }
       const theta=part.amount*Math.PI/2,c=Math.cos(theta),s=Math.sin(theta);

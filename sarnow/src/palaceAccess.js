@@ -45,15 +45,15 @@ export function palaceStep(camera,x,z) {
       return true;
     }
   }
+  if(previous===storey && z>=-.09) {
+    const deck=upperLoggia(x,z);
+    if(deck!==undefined) return deck;
+  }
   if(Math.abs(x)>=62 && Math.abs(x)<=pavilionEnd && previous>=0 && previous<=storey) {
     const next=e2Height(x,z,upstairs(previous));
     if(next===null || Math.abs(next-previous)>.24) return false;
     camera.palaceRise=next;
     return true;
-  }
-  if(previous===storey) {
-    const deck=upperLoggia(x,z);
-    if(deck!==undefined) return deck;
   }
   let rise=backStairRise(x,z,previous);
   if(rise===undefined) {

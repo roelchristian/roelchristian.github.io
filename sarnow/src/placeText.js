@@ -4,6 +4,16 @@ import {worksNames} from './economyWorksPlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
   ...gardenNames,
+  'Music anteroom':['Przedpokój sali muzycznej','Vorraum zum Musikzimmer'],
+  'Lake recital room':['Sala koncertowa nad jeziorem','Konzertsaal am See'],
+  'Summer anteroom':['Przedpokój letni','Sommervorzimmer'],
+  'Lake tea room':['Herbaciarnia nad jeziorem','Teezimmer am See'],
+  'Print gallery':['Galeria rycin','Kupferstichgalerie'],
+  'Collector’s anteroom':['Przedpokój kolekcjonera','Vorzimmer des Sammlers'],
+  'North lake bedroom':['Północna sypialnia nad jeziorem','Nördliches Seezimmer'],
+  'Promenade gallery':['Galeria spacerowa','Wandelgalerie'],
+  'China anteroom':['Przedpokój porcelanowy','Porzellanvorzimmer'],
+  'South lake bedroom':['Południowa sypialnia nad jeziorem','Südliches Seezimmer'],
   'Sculpture gallery':['Galeria rzeźby','Skulpturengalerie'],
   'Flower gallery':['Galeria kwiatowa','Blumengalerie'],
   'Garden music room':['Ogrodowy salon muzyczny','Gartenmusikzimmer'],

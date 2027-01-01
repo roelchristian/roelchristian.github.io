@@ -1,6 +1,6 @@
 import {extendPlan,extensionFurniture} from './stateApartments.js';
 import {palaceLights} from './palaceSash.js';
-import {outerDoors} from './palaceThresholds.js';
+import {outerDoors,upperGalleryDoors,galleryOpening} from './palaceThresholds.js';
 import {inWell,galleryStep,galleryHeight,clearLibraryFoot} from './libraryGallery.js';
 import {northGround,northFirst} from './northWing.js';
 import {greatSaloonFurniture} from './greatSaloon.js';
@@ -78,7 +78,7 @@ export function floorPlan(upper) {
   const eastWest=(...args)=>partition('E',...args);
   const northSouth=(...args)=>partition('S',...args);
 
-  return {walls,openings,windows,columns,outerDoors:upper?[]:outerDoors,
+  return {walls,openings,windows,columns,outerDoors:upper?upperGalleryDoors:outerDoors,
     outerWallCount,eastWest,northSouth,thickness:t,upper};
 }
 
@@ -190,7 +190,7 @@ function nearby(plan,e,s) {
 export function canWalkPalace(x,z,plan=groundPlan) {
   if(saloonTree && plan.upper && Math.hypot(x-1.84,z+2.12)<1.04) return false;
   const e=-11-z, s=Math.abs(x);
-  if(plan===groundPlan && s>=60.85 && s<=62 && Math.abs(e-2.79)<.53) return true;
+  if((plan===groundPlan || plan.outerDoors===upperGalleryDoors) && galleryOpening(s,e,plan.upper)) return true;
   if(s>62 || (s<=13 ? e< -12 || e>13 : s<48 ? e< -9 || e>10 : e< -12 || e>(plan.eastLimit??49))) return false;
   if(plan===groundPlan && !clearLibraryFoot(x,z)) return false;
   if(plan.upper && inWell(e,x) && !galleryStep(x,z,galleryHeight)) return false;

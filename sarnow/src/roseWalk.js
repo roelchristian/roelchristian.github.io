@@ -1,7 +1,7 @@
 // The walk turns from the south loggia into the long axis of the enclosure.
-import {palaceFloor,pavilionAxis} from './palaceThresholds.js';
+import {palaceFloor,gardenAxis} from './palaceThresholds.js';
 
-export const roseLevel=20.72,roseAxis=pavilionAxis,roseWidth=2.1;
+export const roseLevel=20.72,roseAxis=84,roseWidth=2.1;
 export const roseGate=34,roseEnd=80,roseCross=57,roseLeft=roseAxis-12,roseRight=roseAxis+12;
 export const roseSeats=[45,69].map(z=>({x:roseAxis-2.05,z}));
 // A small splay at each corner gives room to turn towards the chapel
@@ -16,18 +16,20 @@ for(const sx of [-1,1]) for(const sz of [-1,1]) {
   });
   roseCorners.push([[x,z],...arc]);
 }
-// A single broad sweep crosses the loggia lawn. The private walk branches
-// at 15 m and the promenade joins the tangent 4 m before the first wicket.
-export const roseRadius=roseAxis-64,roseTangent=4.8+roseRadius;
-const cx=64,r=roseRadius,cz=roseTangent,arc=r*Math.PI/2;
+// The family chapel keeps its existing centre line. Tighten the sweep
+// from the new loggia and turn towards the arbour beyond the pavilion.
+export const roseOrigin=70,roseRadius=roseAxis-roseOrigin,roseTangent=4.8+roseRadius;
+const cx=roseOrigin,r=roseRadius,cz=roseTangent,arc=r*Math.PI/2;
+export const readingFork=arc+23-cz;
 export const approachLength=arc+roseGate-cz;
 export function rosePoint(s,offset=0) {
   if(s<=0) return [cx+s,4.8-offset];
   if(s<arc) return [cx+(r+offset)*Math.sin(s/r),cz-(r+offset)*Math.cos(s/r)];
   return [roseAxis+offset,cz+s-arc];
 }
+export const sideFork=rosePoint(r*Math.asin((gardenAxis-cx)/r));
 export const roseApproach=[rosePoint(-2),
-  ...Array.from({length:16},(_,i)=>rosePoint(i)),...Array.from({length:14},(_,i)=>rosePoint(15+(i+1)*(arc-15)/14)),
+  ...Array.from({length:25},(_,i)=>rosePoint(i*arc/24)).concat([sideFork]).sort(([a],[b])=>a-b),rosePoint(readingFork),
   [roseAxis,30],[roseAxis,roseGate]];
 
 // Constant intermediate gradient with a short easing into each landing.
@@ -44,7 +46,7 @@ export function roseGrade(h,x,z) {
   if(z<=0 || z>=roseGate || x<=52 || x>=roseAxis+14) return h;
   // At the fork, let the outside bank regain the lawn over the
   // length of the reading walk, keeping the flags level across.
-  const outer=4.1+9.9*fade(3,9,z)*fade(18,12,z);
+  const outer=4.1+9.9*fade(15,21,z)*fade(31,25,z);
   if(x>=roseAxis+outer)return h;
   let s,d;
   if(x<=cx) {

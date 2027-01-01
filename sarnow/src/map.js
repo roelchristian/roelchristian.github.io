@@ -6,6 +6,7 @@ import {stairPoint,stairRun,flights as limeFlights,stairGoing} from './gardenGra
 import {gardenFittings} from './gardenFittings.js';
 import {lift} from './gradeField.js';
 const mappedTerrain=(x,z)=>terrain(x,z)+lift(x,z);
+import {drawCabinetGardens} from './cabinetGardens.js';
 import {gardenWings} from './estateWingsMap.js';
 import {stryjPlaces,stryjWoods,railwayLines,railwayViews,railwayStops,dniester} from './lembergLine.js';
 import {stationFootprint} from './lembergStations.js';
@@ -1977,6 +1978,8 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     for(const [x,z] of urnCentres) ellipse(x,z,.8,.8,gravel,stone,.75);
     ellipse(0,60,1.24,1.24,stone,gravel,.8);
   }
+  if(walking && !camera.inPalace && (here(-79,-3,14)||here(79,-3,14)))
+    drawCabinetGardens({ellipse,line,rect,hedge,stone,rose,gravel});
   if(estate && (!building || !camera.inPalace)) gardenWings(rect,wall,ink,stone,scale);
   if(estate && (!building || !camera.inPalace)) line([[-62,-61],[-48,-61],[-48,-22],[-13,-22],[-13,-24.5],[13,-24.5],
         [13,-22],[48,-22],[48,-61],[62,-61],[62,2],

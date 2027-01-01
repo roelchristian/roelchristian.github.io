@@ -8,8 +8,8 @@ import {quad,box,ring,surface,randomStream,tint,TAU,tri} from './mesh.js';
 
 export const chapelGrove=[
   // A staggered screen from the palace to the reading walk.
-  [74,18,9,'apple'],[86,8,14,'lime'],[93,16,12,'hornbeam'],[101,9,15,'lime'],
-  [110,16,11,'hornbeam'],[124,16,12,'lime'],[133,34,10,'hornbeam'],
+  [120,10,9,'apple'],[131,3,14,'lime'],[125,-8,12,'hornbeam'],[127,-2,15,'lime'],
+  [118,16,11,'hornbeam'],[124,16,12,'lime'],[133,34,10,'hornbeam'],
   [134,40,14,'lime'],[134,54,9,'hornbeam'],[54,32,7,'apple'],
   [54,86,8,'pear'],[64,89,10,'hornbeam'],
   // The orchard loosens into the chaplain’s garden. Keep the middle
@@ -76,7 +76,7 @@ export function buildPrivateGarden(){
     estateTree(x,terrain(x,z),z,h,w,kind);
   }
   for(const [x,z,u,v,n] of [
-    [88,17,90,19,3],[98,15,106,17,5],
+    [115,9,115,14,3],[122,11,129,14,5],
     [96,126,97,138,6],[98,31,98,43,5],
     [98,61,99,76,6],[110,100,110,113,4],
     [94,142,94,146,3],[126,122,130,123,3]

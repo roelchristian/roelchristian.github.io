@@ -1,12 +1,17 @@
-// The E2 garden apartments share the main house datum and the survey
-// convention [east, south]. The east door of the south stair hall opens
-// directly onto the covered kitchen walk.
+// Option V. Survey coordinates are metres east and south of the cross
+// passage. The two galleries and both sets of apartments share its datum.
 import {storey} from './palaceStairs.js';
-import {galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd} from './palaceThresholds.js';
+import {galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionWidth,
+  pavilionWest,pavilionEast,serviceAxis,galleryWest,galleryEast,gardenAxis} from './palaceThresholds.js';
 export {galleryEnd,pavilionAxis,pavilionEnd};
-const bay=galleryLength/4;
-export const flight={foot:3.7,head:-5.9,inner:pavilionAxis+3,outer:pavilionAxis+5.1,n:32};
+export const returnEnd=galleryStart+4,returnEast=13.05,upperEntry=11.65;
+export const setback=.38, upperWest=galleryWest+setback, upperEast=galleryEast-setback;
+export const galleryBays=Math.round(galleryLength/4);
+const bay=galleryLength/galleryBays;
+export const flight={foot:3.7,head:-5.9,inner:pavilionEnd-4,outer:pavilionEnd-1.9,n:32};
 const {foot,head,inner,outer}=flight;
+const bypass=inner-.25;
+export const suiteDepth=-pavilionWest/3;
 function schedule(upper) {
   const walls=[],labels=[],steps=[],floors=[],furniture=[],items=[],windows=[],lintels=[],lights=[];
   for(const sign of [-1,1]) {
@@ -24,87 +29,161 @@ function schedule(upper) {
     function window(e,s,face,w) {
       windows.push([e,s*sign,north&&face==='S'?'N':north&&face==='N'?'S':face,w]);
     }
-    if(!upper) {
-      floors.push(rect(.29,galleryStart,5.29,galleryEnd));
-      wall(.29,galleryStart,.73,galleryEnd); wall(4.85,galleryStart,5.29,galleryEnd);
-      for(let i=0;i<4;i++) {
-        const s=galleryStart+(i+.5)*bay;
-        window(.29,s,'W',1.85);window(5.29,s,'E',1.85);
-      }
-      label(2.79,galleryStart+2*bay,north?'Sculpture gallery':'Flower gallery');
-      for(let i=1;i<=3;i++) {
-        const s=galleryStart+i*bay;
-        add(1.21,s,'E',.67,.69,north?'bust':'flowers');
-        add(4.36,s,'W',1.16,.56,'bench',north?0x516965:0x8e4c45);
-        if(i!==2) add(2.79,s,'S',0,0,'lamp');
+
+    const westWall=upper?upperWest:galleryWest,eastWall=upper?upperEast:galleryEast;
+    floors.push(rect(westWall,galleryStart,eastWall,galleryEnd));
+    if(upper)wall(westWall,galleryStart,westWall+.44,galleryEnd);
+    else {
+      wall(westWall,galleryStart,westWall+.44,gardenAxis-1);
+      wall(westWall,gardenAxis+1,westWall+.44,galleryEnd);
+      lintels.push(rect(westWall,gardenAxis-1,westWall+.44,gardenAxis+1));
+    }
+    wall(eastWall-.44,upper?returnEnd-.44:galleryStart,eastWall,galleryEnd);
+    // The upper gallery turns around the private rooms to the back
+    // stair landing. A short bridge keeps the ground walk underneath.
+    if(upper) {
+      floors.push(rect(eastWall,galleryStart,returnEast,returnEnd));
+      wall(eastWall,returnEnd-.44,returnEast,returnEnd);
+      wall(returnEast-.44,galleryStart,returnEast,returnEnd-.44);
+      window(8.82,returnEnd,'S',1.71);
+      window(returnEast,galleryStart+2,'E',1.61);
+    }
+    for(let i=0;i<galleryBays;i++) {
+      const s=galleryStart+(i+.5)*bay;
+      if(upper || s!==gardenAxis)window(westWall,s,'W',upper?1.85:2.42);
+      if(!upper||i>0)window(eastWall,s,'E',upper?1.85:2.42);
+    }
+    label(2.79,(galleryStart+galleryEnd)/2,upper?(north?'Print gallery':'Promenade gallery'):
+      (north?'Sculpture gallery':'Flower gallery'));
+    const fabric=north?0x41645f:0x934e46;
+    for(let i=1;i<galleryBays;i++) {
+      const s=galleryStart+i*bay;
+      if(upper) {
+        if(i===2 || i===6)add(.66,s,'E',.89,.86,'stove',north?0xb6c6bc:0xd0c4ab);
+        else add(.17,s,'E',1.35,.08,north?'picture':'mirror');
+        if(i>1 && i%2===0)add(eastWall-.5,s,'W',1.33,.08,'picture');
+      } else if(i%2) add(.32,s,'E',.67,.69,north?'bust':'flowers');
+      else add(-.21,s,'E',1.32,.08,'mirror');
+      if(i%2) {
+        add(eastWall-.93,s,'W',1.16,.56,'bench',fabric);
+        add(2.79,s,'S',0,0,'lamp');
       }
     }
-    // Set the unaltered room fittings out from the pavilion centreline.
-    const p=pavilionAxis;
-    floors.push(rect(-12,galleryEnd,6,pavilionEnd));
+    const p=pavilionAxis,d=suiteDepth,west=pavilionWest,east=pavilionEast;
+    floors.push(rect(west,galleryEnd,east,pavilionEnd));
     steps.push(rect(head,inner,foot,outer));
-    wall(-12,galleryEnd,-11.45,pavilionEnd);
-    if(north||upper) wall(5.45,galleryEnd,6,pavilionEnd);
+    wall(west,galleryEnd,west+.55,pavilionEnd);
+    if(north||upper) wall(east-.55,galleryEnd,east,pavilionEnd);
     else {
-      wall(5.45,galleryEnd,6,p-.9);wall(5.45,p+.9,6,pavilionEnd);
-      lintels.push(rect(5.45,p-.9,6,p+.9));
+      wall(east-.55,galleryEnd,east,serviceAxis-.9);wall(east-.55,serviceAxis+.9,east,pavilionEnd);
+      lintels.push(rect(east-.55,serviceAxis-.9,east,serviceAxis+.9));
     }
-    wall(-11.45,pavilionEnd-.55,5.45,pavilionEnd);
-    if(upper) wall(-11.45,galleryEnd,5.45,galleryEnd+.55);
-    else {
-      wall(-11.45,galleryEnd,1.69,galleryEnd+.55);wall(3.89,galleryEnd,5.45,galleryEnd+.55);
-      lintels.push(rect(1.69,galleryEnd,3.89,galleryEnd+.55));
+    wall(west+.55,pavilionEnd-.55,east-.55,pavilionEnd);
+    wall(west+.55,galleryEnd,1.69,galleryEnd+.55);wall(3.89,galleryEnd,east-.55,galleryEnd+.55);
+    lintels.push(rect(1.69,galleryEnd,3.89,galleryEnd+.55));
+    for(let i=-2;i<=2;i++) {
+      const s=p+i*pavilionWidth/5;
+      window(west,s,'W',1.76);
+      if(north||upper||Math.abs(s-serviceAxis)>1.88)window(east,s,'E',1.58);
     }
-    for(const s of [p-3.45,p,p+3.45]) {
-      window(-12,s,'W',1.76);if(north||upper||s!==p)window(6,s,'E',1.58);
+    // Keep the composition of the two long returns clear of party
+    // walls and stair strings. The east door replaces the last bay.
+    for(let j=0;j<3;j++)for(const fraction of [.22,.5,.78]) {
+      const e=-d*(j+fraction);
+      if(e<head-1)window(e,pavilionEnd,'S',1.55);
+      window(e,galleryEnd,'N',1.55);
     }
-    // No low openings against the stair string.
-    for(const e of [-9.54,-6.18,-2.82,.54,3.9]) {
-      if(upper||e< -7||e>3.7)window(e,pavilionEnd,'S',1.55);
-      if(e<0||upper)window(e,galleryEnd,'N',1.55);
+    window(2.79,pavilionEnd,'S',1.55);
+    // Three paired doorways give a view from the stair hall to the
+    // water. A lateral passage beside the flight serves the last rooms
+    // without crossing the musicians' space or the tea tables.
+    for(const e of [0,-d,-2*d]) {
+      wall(e-.16,galleryEnd+.55,e+.16,p-1.2);
+      wall(e-.16,p+1.2,e+.16,bypass);
+      lintels.push(rect(e-.16,p-1.2,e+.16,p+1.2));
+      if(e===-2*d) {
+        wall(e-.16,bypass,e+.16,p+7.1);
+        wall(e-.16,p+9,e+.16,pavilionEnd-.55);
+        lintels.push(rect(e-.16,p+7.1,e+.16,p+9));
+      }
     }
-    wall(-.16,galleryEnd+.55,.16,p-2.75);wall(-.16,p-.25,.16,inner);
-    lintels.push(rect(-.16,p-2.75,.16,p-.25));
+    const sideDoor=(a,b)=>lintels.push(rect(a,bypass-.15,b,bypass+.15));
+    const passage=(a,b)=>wall(a,bypass-.15,b,bypass+.15);
+    passage(-2*d,-1.6*d-.9); sideDoor(-1.6*d-.9,-1.6*d+.9);
+    passage(-1.6*d+.9,-.8*d-.9); sideDoor(-.8*d-.9,-.8*d+.9);
+    passage(-.8*d+.9,0);
     for(const t of [inner,outer]) wall(head,t-.065,foot,t+.065);
     if(upper) wall(foot,inner,foot+.11,outer);
     else wall(head-.11,inner,head,outer);
-    label(-3.12,p-1.5,upper?(north?'Connoisseur’s cabinet':'Porcelain cabinet'):(north?'Garden music room':'Summer drawing room'));
-    label(2.78,p-1,'Pavilion stair hall');
-    add(3.27,p+1.18,'W',1.72,.69,'desk',north?0x365648:0x78362c);
-    add(2.34,p+1.18,'E',.54,.54,'chair');
-    add(2.76,p-1.9,'S',0,0,'lamp');
-    add(-5.9,p-.4,'S',0,0,'lamp');
-    add(-5.8,p-.3,'S',8.2,6.4,'rug',north?0x425b63:0x954e42);
-    add(-.74,p+1.3,'W',.89,.86,'stove',0xb6c6bc);
-    add(-.23,p-3.92,'W',1.75,.08,'picture');
-    if(upper) {
-      for(const e of [-7.89,-4.54,-1.44]) {
-        add(e,p-5.08,'S',1.36,.55,north?'books':'china');
-        add(e,p+5.04,'N',1.34,.56,north?'books':'china');
-      }
-      add(-5.9,p-.25,'S',2.9,1.24,north?'desk':'case');
-      for(const s of [p-1.54,p+1.04])add(-5.9,s,s<p?'S':'N',.61,.63,'chair');
-    } else if(north) {
-      add(-6.2,p-4.21,'S',2.02,1.73,'piano');
-      add(-6.2,p-2.82,'N',.82,.46,'stool',0x5d2825);
-      for(const e of [-7.6,-6.15,-4.7]) for(const s of [p+.1,p+1.6])add(e,s,'N',.57,.59,'chair',0x39534d);
-      add(-5.8,p+5.05,'N',2.4,.62,'chest');
-    } else {
-      for(const s of [p-2.88,p+2.04])add(-5.5,s,s<p?'S':'N',2.72,.92,'sofa',0x6e8471);
-      add(-5.5,p-.4,'S',1.67,.86,'tea');
-      add(-5.8,p+5,'N',2.55,.68,'china');
-      add(-3.62,p-4.88,'S',.79,.8,'flowers');
+
+    label(2.79,p-2,'Pavilion stair hall');
+    label(-.36*d,p,upper?(north?'Collector’s anteroom':'China anteroom'):(north?'Music anteroom':'Summer anteroom'));
+    label(-1.26*d,p,upper?(north?'Connoisseur’s cabinet':'Porcelain cabinet'):(north?'Garden music room':'Summer drawing room'));
+    label(-2.34*d,p,upper?(north?'North lake bedroom':'South lake bedroom'):(north?'Lake recital room':'Lake tea room'));
+    add(4.93,p+1.6,'W',1.72,.69,'desk',fabric);
+    add(4.04,p+1.6,'E',.54,.54,'chair',fabric);
+    add(2.79,p,'S',0,0,'lamp');
+    add(.7,p-4.8,'E',2.14,.7,'sofa',fabric);
+    for(let j=0;j<3;j++) {
+      const m=-(j+.5)*d;
+      add(m,p-1.7,'S',0,0,'lamp');
+      add(m,p-1.7,'S',8.2,9.1,'rug',j===1?0x986543:fabric);
+      add(-j*d-.76,p+4.56,'W',.89,.86,'stove',north?0xb6c6bc:0xd0c4ab);
+      add(-j*d-.23,p-4.8,'W',1.9,.08,j===1?'mirror':'picture');
     }
-    for(const s of [p-1.78,p+1.72])add(-9.65,s,'E',.78,.82,'chair',north?0x425551:0xb68459);
-    add(-9.65,p,'E',.91,.8,'tea');
+    add(-.5*d,p-7.3,'S',2.44,.96,'sofa',fabric);
+    add(-.5*d,p-5.45,'N',1.41,.75,'tea');
+    add(-.5*d,p+4.97,'N',2.3,.59,upper?(north?'books':'china'):'chest');
+    add(-d+.74,p-3.9,'E',1.92,.77,'bench',fabric);
+    if(upper) {
+      for(const e of [-d-.57,-2*d+.57]) for(const s of [p-6.9,p-3,p+3])
+        add(e,s,e>-1.5*d?'W':'E',1.92,.55,north?'books':'china');
+      add(-1.5*d,p-4.5,'S',2.9,1.24,north?'desk':'case');
+      for(const s of [p-5.8,p-3.2])add(-1.5*d,s,s<p-4.5?'S':'N',.61,.63,'chair',fabric);
+    } else if(north) {
+      add(-1.5*d,p-7.44,'S',2.02,1.73,'piano');
+      add(-1.5*d,p-6.05,'N',.82,.46,'stool',0x5d2825);
+      for(const e of [-1.36*d,-1.5*d,-1.64*d])for(const s of [p-4.7,p-3.2])add(e,s,'N',.57,.59,'chair',fabric);
+      add(-1.3*d,p+5.08,'N',2.4,.62,'chest');
+    } else {
+      for(const s of [p-6.4,p-2.4])add(-1.5*d,s,s<p-4?'S':'N',2.72,.92,'sofa',0x6e8471);
+      add(-1.5*d,p-4.4,'S',1.67,.86,'tea');
+      add(-1.3*d,p+5,'N',2.55,.68,'china');
+      add(-1.21*d,p-7.4,'S',.79,.8,'flowers');
+    }
+    const lake=-2.5*d;
+    if(upper) {
+      add(-2*d-1.32,p-6,'W',1.83,2.29,'bed',fabric);
+      add(-2*d-.65,p-4.27,'W',.83,.67,'table',0x795239);
+      add(-2*d-.65,p-7.73,'W',.83,.67,'table',0x795239);
+      add(-2*d-.6,p+2.4,'W',1.79,.72,'press');
+      add(-2*d-.63,p-2.36,'W',1.18,.64,'wash');
+      add(lake-1.3,p-5.7,'W',1.89,.83,'desk',fabric);
+      add(lake-2.2,p-5.7,'E',.7,.72,'chair',fabric);
+      add(lake,p+5.7,'W',2.69,.95,'sofa',north?0x41645f:0x415773);
+    } else if(north) {
+      add(lake,p-6.65,'S',2.02,1.73,'piano');
+      add(lake,p-5.28,'N',.82,.46,'stool',0x5d2825);
+      for(const e of [lake-1.6,lake,lake+1.6])for(const s of [p-3.9,p-2.4,p+2.4])add(e,s,'N',.63,.65,'chair',fabric);
+    } else {
+      add(-2*d-.57,p-5.7,'W',2.55,.68,'china');
+      add(lake,p-5.7,'S',2.68,.95,'sofa',fabric);
+      add(lake,p-3.74,'S',1.61,.86,'tea');
+      for(const e of [lake-1.5,lake+1.5])add(e,p-3.2,e<lake?'E':'W',.7,.71,'chair',fabric);
+    }
+    // A second conversation group looks obliquely along the shore.
+    for(const s of [p+4.1,p+7.3])add(lake-1.72,s,'W',.78,.82,'chair',north?0x425551:0xb68459);
+    add(lake-1.72,p+5.7,'E',.91,.8,'tea');
   }
   return {walls,labels,steps,floors,furniture,items,windows,lintels,lights};
 }
 const plans=[schedule(false),schedule(true)];
 export const e2Plan=upper=>plans[upper?1:0];
-export function e2Inside(x,z) {
+export function e2Inside(x,z,upper=false) {
   const s=Math.abs(x),e=-11-z;
-  return s>=galleryStart && s<=galleryEnd && e>=.29 && e<=5.29 || s>=galleryEnd && s<=pavilionEnd && e>=-12 && e<=6;
+  return upper && s>=galleryStart && s<=returnEnd && e>upperEast && e<=returnEast ||
+    s>=galleryStart && s<=galleryEnd && e>=(upper?upperWest:galleryWest)-1e-9 && e<=(upper?upperEast:galleryEast) ||
+    s>=galleryEnd && s<=pavilionEnd && e>=pavilionWest && e<=pavilionEast;
 }
 export function e2Stair(x,z) {
   const s=Math.abs(x),e=-11-z;
@@ -113,8 +192,8 @@ export function e2Stair(x,z) {
 }
 export function e2Height(x,z,upper=false) {
   const e=-11-z,s=Math.abs(x);
-  if(!e2Inside(x,z) || (upper&&s<galleryEnd)) return null;
-  if(s<galleryStart+.24 && Math.abs(e-2.79)>.57) return null;
+  if(!e2Inside(x,z,upper)) return null;
+  if(s<galleryStart+.24 && (upper?Math.abs(e-upperEntry)>.47:Math.abs(e-2.79)>.57)) return null;
   const plan=e2Plan(upper),stair=e2Stair(x,z);
   for(const rects of [plan.walls,plan.furniture]) for(const [a,b,c,d] of rects) {
     if(e<a-.23 || e>c+.23 || x<b-.23 || x>d+.23) continue;
@@ -124,17 +203,15 @@ export function e2Height(x,z,upper=false) {
   return stair??(upper?storey:0);
 }
 export function e2Room(x,z,upper=false) {
-  if(!e2Inside(x,z)) return null;
-  const s=Math.abs(x), e=-11-z;
-  if(upper && s<galleryEnd)return null;
-  const index=(x<0?0:upper?2:3)+(upper?0:1);
-  return e2Plan(upper).labels[index+(s<galleryEnd?-1:e>=0 || e2Stair(x,z)!==null?1:0)];
+  if(!e2Inside(x,z,upper)) return null;
+  const s=Math.abs(x),e=-11-z;
+  const labels=e2Plan(upper).labels,base=x<0?0:labels.length/2;
+  const room=s<galleryEnd?0:e>=0 || (s>=bypass && e>=-2*suiteDepth)?1:
+    e>=-suiteDepth?2:e>=-2*suiteDepth?3:4;
+  return labels[base+room];
 }
-
-// Keep planted crowns clear of the glazing as well as the masonry.
-// Called only when the estate planting is laid out.
 export function wingPlantingClear(x,z) {
   const s=Math.abs(x);
-  return s<galleryStart-3 || s>pavilionEnd+3 || z< -20 || z>4 ||
-    (s<galleryEnd-3 && z> -8.29);
+  return s<galleryStart-3 || s>pavilionEnd+3 || z< -11-pavilionEast-3 || z> -11-pavilionWest+3 ||
+    (s<galleryEnd-3 && z> -11-galleryWest+3);
 }

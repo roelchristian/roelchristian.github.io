@@ -16,7 +16,7 @@ export const northViews={
   'jozef-west':[-2.85,-59.85,3.11,-.05,true],
   'jozef-bedside':[-2.8,-60.15,0,-.27,true],
   'jozef-dressing':[-4.85,-56.72,1.94,-.32,true],
-  'jozef-anteroom':[.25,-51.24,-.31,-.18,true],
+  'jozef-anteroom':[2.06,-51.65,-.31,-.18,true],
   'jozef-reading':[-8.68,-57.27,2.46,-.190,true],
   'jozef-washstand':[-4.55,-56.46,-2.23,-.41,true],
   'jozef-papers':[2.25,-58.29,-1.31,-.433,true],

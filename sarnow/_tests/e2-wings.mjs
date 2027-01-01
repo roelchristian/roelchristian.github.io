@@ -6,30 +6,35 @@ import {palaceStep} from '../src/palaceAccess.js';
 import {storey} from '../src/palaceStairs.js';
 import {localMesh} from '../src/mesh.js';
 
-test('Two sixteen-metre galleries carry four equal bays and centred fittings',()=>{
-  const {floors,windows,items,lights}=e2Plan(false);
+test('Option V has seven gallery bays and opening leaves in place of the middle west sash',()=>{
+  const {floors,windows,items,lights}=e2Plan(false),upper=e2Plan(true);
   for(const side of [-1,1]){
     const rect=(l,t,r,b)=>[l,side<0?-b:t,r,side<0?-t:b];
-    assert.deepEqual(floors.filter(r=>side*r[1]>0),[rect(.29,62,5.29,78),rect(-12,78,6,90)]);
-    const centres=list=>list.filter(([,x])=>side*x>62&&side*x<78).map(([,x])=>side*x);
-    for(const face of ['W','E'])
-      assert.deepEqual(centres(windows.filter(w=>w[2]===face)),[64,68,72,76]);
+    assert.deepEqual(floors.filter(r=>side*r[1]>0),[rect(-.71,62,6.29,90),rect(-30,90,6,112)]);
+    const centres=list=>list.filter(([,x])=>side*x>62&&side*x<90).map(([,x])=>side*x);
+    assert.deepEqual(centres(windows.filter(w=>w[2]==='E')),[64,68,72,76,80,84,88]);
+    assert.deepEqual(centres(windows.filter(w=>w[2]==='W')),[64,68,72,80,84,88]);
+    assert.deepEqual(centres(upper.windows.filter(w=>w[2]==='W')),[64,68,72,76,80,84,88]);
     for(const kind of ['bench',side<0?'bust':'flowers'])
-      assert.deepEqual(centres(items.filter(item=>item[5]===kind)),[66,70,74]);
-    assert.deepEqual(centres(lights),[66,74]);
-    assert.equal(e2Room(side*77.5,-13.79)[3],side<0?'Sculpture gallery':'Flower gallery');
-    assert.equal(e2Room(side*77.5,-13.79,true),null);
-    assert.equal(e2Height(side*77.5,-10),null);
-    assert.equal(e2Height(side*89,-15.6),0);
-    assert.equal(e2Height(side*90.2,-15.6),null);
+      assert.deepEqual(centres(items.filter(item=>item[5]===kind)),[66,74,82]);
+    assert.deepEqual(centres(lights),[66,74,82]);
+    assert.deepEqual(centres(upper.items.filter(item=>item[5]==='stove')),[70,86]);
+    assert.equal(e2Room(side*76,-13.79)[3],side<0?'Sculpture gallery':'Flower gallery');
+    assert.equal(e2Room(side*76,-13.79,true)[3],side<0?'Print gallery':'Promenade gallery');
+    assert.equal(e2Height(side*64,-22.65),null);
+    assert.equal(e2Height(side*64,-22.65,true),storey);
+    assert.equal(e2Height(side*76,-10.29),0);
+    assert.equal(e2Height(side*76,-10.29,true),null);
+    assert.equal(e2Height(side*112.2,-15.6),null);
+    assert.equal(upper.items.filter(([e,x,,,,k])=>x*side>90 && k==='bed' && e< -20).length,1);
   }
 });
 
-test('Both gallery doors, garden rooms and private stairs are continuous in either direction',()=>{
+test('Both gallery doors, enfilades, private stairs and upper returns are continuous in either direction',()=>{
   for(const side of [-1,1]){
     const camera={inPalace:true,palaceRise:0};
-    const route=[[2.79,55],[2.79,70],[2.79,82.5],[-3.12,82.5],[2.79,82.5],[4.39,82.5],
-      [4.39,88],[-6.72,88],[-6.72,86.34],[-3.12,86.34],[-3.12,82.5],[2.79,82.5]];
+    const route=[[2.79,55],[2.79,101],[-28,101],[2.79,101],[2.79,106],[4.55,106],
+      [4.55,109.05],[-22.5,109.05],[-22.5,101],[-28,101],[2.79,101],[2.79,64],[11.65,64],[11.65,61.05]];
     for(const end of [storey,0]){
       for(let i=1;i<route.length;i++){
         const [e,s]=route[i-1], [u,v]=route[i];
@@ -43,9 +48,8 @@ test('Both gallery doors, garden rooms and private stairs are continuous in eith
       assert.equal(camera.palaceRise,end);
       route.reverse();
     }
-    assert.equal(e2Height(side*70,-13.79,true),null);
-    assert.equal(e2Height(side*87,-10,false),null);
-    assert.equal(e2Height(side*87,-10,true),null);
+    assert.equal(e2Height(side*62,-13.79,true),null);
+    assert.equal(e2Height(side*62,-22.65),null);
   }
 });
 
@@ -65,12 +69,12 @@ test('Both tiers of pavilion glazing, roofs and furnishings use bounded static g
   const panes=[];
   buildE2Panes(panes);
   assert.equal(panes.length,e2Plan(true).windows.length+e2Plan(false).windows.length);
-  for(const [build,limit] of [[buildE2Exterior,11500],[buildE2Interior,32000],[()=>buildE2Panes(true),2*panes.length]]){
+  for(const [build,limit] of [[buildE2Exterior,22500],[buildE2Interior,57000],[()=>buildE2Panes(true),2*panes.length]]){
     const {data:{count,xyz}}=localMesh(build);
     assert.ok(count>0 && count/3<=limit);
     for(let i=0;i<count;i++){
       const x=xyz[i*5],y=xyz[i*5+1],z=xyz[i*5+2];
-      assert.ok(Math.abs(x)>61.5&&Math.abs(x)<91&&y>18&&y<44&&z>=-18&&z<=2);
+      assert.ok(Math.abs(x)>61.5&&Math.abs(x)<113&&y>18&&y<44&&z>=-24.5&&z<=19.5);
     }
   }
 });
@@ -80,10 +84,14 @@ test('The southern screens, walks and covered kitchen way clear the pavilion',as
   const {canStand}=await import('../src/estate.js');
   const footprints=e2Plan(false).floors.filter(r=>r[1]>0);
   function clear([x,z],[u,v],pad) {
-    if(Math.max(x,u)<61 || Math.min(x,u)>91 || Math.max(z,v)<-18 || Math.min(z,v)>2)return;
+    if(Math.max(x,u)<61 || Math.min(x,u)>113 || Math.max(z,v)<-18 || Math.min(z,v)>20)return;
     const n=Math.ceil(Math.hypot(x-u,z-v)*10);
     for(let j=0;j<=n;j++) {
       const s=x+(u-x)*j/n,e=-11-z-(v-z)*j/n;
+      // The centre walk and the two screens end on masonry.
+      if(Math.abs(s-76)<.001 && -11-e>=-10.291)continue;
+      if(s===92 && -11-e<=-17)continue;
+      if((s===94.5 || s===112) && -11-e<=-17)continue;
       for(const [l,t,r,b] of footprints)
         assert.ok(Math.hypot(Math.max(0,l-e,e-r),Math.max(0,t-s,s-b))>=pad,
           'service route inside south range at '+[s,-11-e]);
@@ -91,7 +99,7 @@ test('The southern screens, walks and covered kitchen way clear the pavilion',as
   }
   for(const [line,width] of roads)for(let i=1;i<line.length;i++)clear(line[i-1],line[i],width/2);
   for(const [x,z,u,v] of walls)clear([x,z],[u,v],.34);
-  for(const [a,b] of [[89.4,-26.7],[93,-26.7],[101.26,-18],[110.1,-18],[129.5,-60]])
+  for(const [a,b] of [[92,-26.7],[93,-26.7],[101.26,-18],[110.1,-18],[129.5,-60]])
     assert.ok(canStand(a,b),'blocked kitchen route at '+[a,b]);
   assert.equal(crossings[0][1]+crossings[0][3]/2,-17);
   assert.equal(crossings[1][0]+crossings[1][2]/2,96);
@@ -103,7 +111,7 @@ test('Walk under cover from the pavilion stair hall to the kitchen and back',asy
   const {palaceFloor}=await import('../src/palaceThresholds.js');
   const {position,resumePosition}=await import('../src/tourState.js');
   buildCourts(()=>{});
-  const c={x:84,z:-15,y:palaceFloor+eyeHeight(false),inPalace:true,palaceRise:0,
+  const c={x:92,z:-15,y:palaceFloor+eyeHeight(false),inPalace:true,palaceRise:0,
     boats:[],pitch:0,service:null,label:'Kitchen'};
   function walk(x,z){
     c.yaw=Math.atan2(x-c.x,c.z-z);
@@ -111,7 +119,7 @@ test('Walk under cover from the pavilion stair hall to the kitchen and back',asy
     for(let j=0;j<n;j++)travel(c,d/(2.65*n),{f:1},{});
     assert.ok(Math.hypot(x-c.x,z-c.z)<.001,'stopped at '+[c.x,c.z]);
   }
-  walk(84,-37.5);
+  walk(92,-37.5);
   assert.equal(c.inPalace,false);
   walk(97.3,-37.5);
   assert.equal(c.service,'kitchen');
@@ -119,8 +127,8 @@ test('Walk under cover from the pavilion stair hall to the kitchen and back',asy
   delete old.serviceNorth;
   old.x-=14;
   assert.equal(resumePosition(old).x,c.x);
-  walk(84,-37.5);
-  walk(84,-15);
+  walk(92,-37.5);
+  walk(92,-15);
   assert.equal(c.inPalace,true);
 });
 

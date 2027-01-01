@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import {ground,canStand} from '../src/estate.js';
+import {ground,canStand,trees} from '../src/estate.js';
 import {palaceStep} from '../src/palaceAccess.js';
-import {palaceFloor,pavilionEnd} from '../src/palaceThresholds.js';
+import {palaceFloor,pavilionEnd,gardenAxis} from '../src/palaceThresholds.js';
 import {storey} from '../src/palaceStairs.js';
-import {loggiaStair,upperLoggia,ionicBays} from '../src/loggiaPlan.js';
+import {loggiaBounds,loggiaStair,upperLoggia,ionicBays,loggiaPairs,loggiaPiers,loggiaTables,loggiaTubs} from '../src/loggiaPlan.js';
+import {drawCabinetGardens} from '../src/cabinetGardens.js';
+import {buildFormalGardens} from '../src/formalGardens.js';
 import {buildLoggias} from '../src/palaceLoggias.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 import {localMesh} from '../src/mesh.js';
@@ -11,6 +13,34 @@ import {northPaths} from '../src/northWalk.js';
 import {travel,eyeHeight} from '../src/travel.js';
 
 const {axis,top,foot,lower}=loggiaStair;
+const {inner,outer}=loggiaBounds;
+assert.equal(outer-inner,24);
+assert.equal(loggiaStair.half*2,7);
+assert.equal(loggiaPairs.filter(([,,side])=>!side).length,2);
+localMesh(buildFormalGardens);
+for(const [x,z,r] of trees) {
+  const a=Math.abs(x);
+  assert(a+r<inner || a-r>outer || z+r<2 || z-r>20,'Planting inside the loggia '+[x,z]);
+}
+// The map and the walk use the same ornament centres. The grass walks
+// reach both subjects from the gallery, with room to pass round each.
+const ornaments=[];
+drawCabinetGardens({line:()=>{},rect:()=>{},ellipse:(x,z,r)=>{
+  if((r===.93 || r===.62))ornaments.push([x,z]);
+}});
+assert.equal(ornaments.length,2);
+for(const [x,z] of ornaments){
+  assert(!canStand(x,z),'Missing garden ornament '+[x,z]);
+  const sign=Math.sign(x);
+  for(let v=-9.75;v<=4.8;v+=.25)for(const dx of [-.75,0,.75])
+    assert(canStand(sign*gardenAxis+dx,v),'Blocked gallery walk '+[sign,v,dx]);
+  for(let u=gardenAxis;u<Math.abs(x)-1.5;u+=.1)
+    assert(canStand(sign*u,z),'Blocked approach to garden ornament '+[sign*u,z]);
+  for(let i=0;i<48;i++){
+    const a=i*Math.PI/24;
+    assert(canStand(x+1.8*Math.cos(a),z+1.8*Math.sin(a)),'Blocked circuit around '+[x,z]);
+  }
+}
 for(const sign of [-1,1]){
   const upper={inPalace:true,palaceRise:storey};
   for(let i=-2;i<=160;i++) {
@@ -18,10 +48,17 @@ for(const sign of [-1,1]){
     assert(palaceStep(upper,x,z),'Blocked French window or terrace '+[x,z]);
     assert.equal(upper.palaceRise,storey);
   }
-  assert.equal(upperLoggia(sign*53,17.1),false);
+  assert.equal(upperLoggia(sign*axis,17.1),false);
+  assert.equal(upperLoggia(sign*65,18),true);
+  assert(!upperLoggia(sign*65,2.3));
+  assert(!canStand(sign*65,2.3));
+  for(const [x,z] of [...loggiaPiers,...loggiaPairs,...loggiaTables,...loggiaTubs])
+    assert(!canStand(sign*x,z),'Missing lower collision '+[x,z]);
+  for(const [x,z] of [...loggiaTables,...loggiaTubs])
+    assert(!upperLoggia(sign*x,z),'Missing upper collision '+[x,z]);
   assert.equal(upperLoggia(sign*47,18),true);
   for(const z of ionicBays.slice(1,4))assert(!canStand(sign*44.56,z));
-  for(let i=400;i<=530;i++)assert(canStand(sign*i/10,4.8),'Blocked inner arch '+[sign*i/10,4.8]);
+  for(let i=400;i<=outer*10;i++)assert(canStand(sign*i/10,4.8),'Blocked inner arch '+[sign*i/10,4.8]);
   let last=palaceFloor;
   for(let i=48;i<=250;i++){
     const z=i/10,x=axis*sign,y=ground(x,z);
@@ -41,7 +78,7 @@ for(const sign of [-1,1]){
 }
 const outerTurn=Math.min(...northPaths[0][0].map(([x])=>x));
 assert.equal(outerTurn,-pavilionEnd-3);
-for(let z=-17;z<=1;z+=.25){
+for(let z=-17;z<=19;z+=.25){
   assert(ground(-pavilionEnd,z)>palaceFloor-3,'Exposed music room foundations');
   assert.equal(ground(outerTurn,z),20.72);
 }

@@ -1,4 +1,4 @@
-import {roseAxis,roseRight,roseTangent,roseRadius} from './roseWalk.js';
+import {roseAxis,roseRight,roseOrigin,roseTangent,roseRadius} from './roseWalk.js';
 // The four entrances stay on the cardinal points of the breakfast walk.
 // Ease the bays between them to follow the lilacs and the old limes.
 export const breakfast=[118,46,13,14],croquet=[113.5,72,23,10];
@@ -61,8 +61,8 @@ function terraces(x,z,h){
   }
   // The lawn meets the two edges of the curved flags at the same
   // station on the approach arc. A blend by z alone tilts the path.
-  if(z<28 && x>64 && x<roseAxis+5){
-    const offset=Math.abs(Math.hypot(x-64,Math.max(0,roseTangent-z))-roseRadius);
+  if(z<28 && x>roseOrigin && x<roseAxis+5){
+    const offset=Math.abs(Math.hypot(x-roseOrigin,Math.max(0,roseTangent-z))-roseRadius);
     entrance*=1-blend((offset-1.2)/3.5)*blend((z-roseTangent)/(28-roseTangent));
   }
   // Taper into the carriage road without altering its camber. Let

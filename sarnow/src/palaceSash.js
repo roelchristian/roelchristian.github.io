@@ -3,6 +3,9 @@ export function palaceLights(upper) {
   const windows=[];
   for(const r of [-1,1]) {
     for(const e of [-9.56,-5.45,-1.32,2.79,6.9,11,15.1,19.21,23.31,27.45,31.56,35.6,39.32,43.04,46.76]) {
+      // The upper gallery bends back over the side entrance. Keep the
+      // study and maid’s room private and omit the enclosed stair sash.
+      if(upper && (e===2.79 || e===6.9 || e===11)) continue;
       if(!upper && (r<0 ? e===11 || e===2.79 : e===2.79 || e===23.31 || e===27.45)) continue;
       windows.push([e,r*62,r<0?'N':'S',1.47]);
     }

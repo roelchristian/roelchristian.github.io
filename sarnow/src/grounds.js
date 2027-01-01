@@ -3,9 +3,10 @@ import {gradePromenade,limeHead,limeFoot} from './gardenGrade.js';
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
-import {courtGateZ,courtOval,pavilionAxis} from './palaceThresholds.js';
+import {courtGateZ,courtOval,serviceAxis,gardenAxis,galleryWest,pavilionEnd} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
-import {roseApproach,rosePoint,roseAxis,roseWidth,roseGate,roseEnd,roseLeft,roseRight,roseCross} from './roseWalk.js';
+import {loggiaStair} from './loggiaPlan.js';
+import {roseApproach,sideFork,roseAxis,rosePoint,readingFork,roseWidth,roseGate,roseEnd,roseLeft,roseRight,roseCross} from './roseWalk.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {keeper,skiff} from './longPond.js';
@@ -156,9 +157,9 @@ for(const x of [-232.75,-218.8]) {
 walk(1.6,[[-212.8,12],[-212.8,27.5],[-212.8,39.75],[-212.8,61.75],[-212.8,85.39]]);
 // The barrow route crosses the drive at grade. Keep the glazed doors
 // clear and follow the old north stair to the flower garden.
-walk(1.85,[[-204,12],[-188,16],[-173,19],[-148,13],[-120,16],[-98.3,24]],true);
+walk(1.85,[[-204,12],[-188,16],[-173,19],[-148,13],[-122,18],[-111,24],[-98.3,24]],true);
 export const palmAxis=60;
-export const gardenFlags=[[-98.3,24],[-88.5,24],[-78.9,24],[-63,24]];
+export const gardenFlags=[[-98.3,24],[-88.5,24],[-78.9,24],[-69.7,24],[-63,24]];
 export const galleryPaving=[];
 function paved(width,line) {
   walk(width,line);
@@ -166,7 +167,7 @@ function paved(width,line) {
 }
 paved(2,gardenFlags);
 paved(2.2,[[-88.5,24],[-88.5,26.96]]);
-paved(2,[[-63.7,12],[-63,24]]);
+paved(2,[[-69.7,12],[-69.7,24]]);
 walk(1.6,[[-98.3,24],[-98.3,60],[-98.3,96],[-88.5,96],[-78.9,96],[-63,96]]);
 paved(2.2,[[-88.5,93.04],[-88.5,96]]);
 export const palmWalkWidth=2.6;
@@ -178,7 +179,8 @@ const frontage=[24,28,42.2,...Array.from({length:9},(_,i)=>48.33+2.1*i/8),54.6];
 paved(palmWalkWidth,[...frontage,60,...frontage.slice().reverse().map(z=>120-z)]
   .map(z=>[palmWalkX(z),z]));
 for(const x of [-63,-51.5])walk(1.85,[24,25,42.2,60,77.8,95,96].map(z=>[x,z]));
-for(const z of [25,42.2,60,77.8,95])walk(z===60?2.35:1.8,[[-49,z],[-51.5,z],[-63,z],[palmWalkX(z),z]]);
+for(const z of [25,42.2,60,77.8,95])walk(z===60?2.35:1.8,
+  [[-49,z],[-51.5,z],...(z===25?[[-loggiaStair.axis,z]]:[]),[-63,z],[palmWalkX(z),z]]);
 // The transverse walk returns to the parterre at both ends.
 import {northPaths,northWicket} from './northWalk.js';
 paths.push(...northPaths);
@@ -232,7 +234,7 @@ walk(2.05,[[-74,180],[-61,185],[-49,192],grottoWalk[0]],true);
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [89.4,-26.6,5.8,14],[89.4,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-12,12,11],[roseAxis,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [serviceAxis,-26.6,4.35,14],[serviceAxis,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-12,12,11],[roseAxis,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 export const limeSeat=[roseAxis-5,149.5,roseAxis-5,152.5];
 export const rectoryHedges=[
@@ -249,6 +251,12 @@ function haltAt(x,z) {
 }
 export const gardenHalt=haltAt(165,55),chapelHalt=haltAt(150,154);
 const gardenStart=paths.length;
+// A direct walk from each gallery door joins the existing garden walks.
+// Include the short level landing in the same survey used for routing.
+for(const sign of [-1,1]){
+  const s=sign*gardenAxis;
+  walk(2,[[s,-11-galleryWest+.48],[s,-8],[s,0],sign<0?[s,4.8]:sideFork]);
+}
 walk(roseWidth,[49,60,roseLeft,roseAxis,roseRight,100].map(x=>[x,roseCross]));
 walk(1.9,[[100,57],[102,51],[105,46]],true);
 const roseSpine=walk(roseWidth,[...roseApproach,[roseAxis,roseEnd]]);
@@ -263,8 +271,10 @@ export const chapelWalk=walk(2.35,[[roseAxis,156],[79,157],[71,154.4],[65,154.3]
   [68,169],[91,171],[103,176],[99,184],[84,189],[62,183],[48,189]],true);
 gradePromenade(chapelWalk,26.74,16.59,10);
 walk(1.6,[[roseAxis-5.75,134.5],[roseAxis-5.75,131],[roseAxis-10,131]]);
-walk(1.8,[rosePoint(15),[90,10],[108,12],[118,16],[118,23],[118,32]],true);
-walk(1.6,[[roseAxis,30],[88,26],[97,23],[103,23],[118,23],[125,23]]);
+// The former diagonal crosses the summer rooms. Turn along their
+// garden elevation and pass between the posts of the reading arbour.
+walk(1.8,[rosePoint(readingFork),[97,23],[103,23],[118,23],[125,23]]);
+walk(1.8,[[118,23],[118,32]]);
 walk(1.6,[[122,128.5],[122,126],[122,122],[136,114],[139,85],[138,46],[132,22],[125,8],[114,-10],[114,-50.5]],true);
 walk(1.8,[[118,60],[132,65],[143,59],gardenHalt],true);
 walk(1.65,[[131,46],[134,46],[138,46]]);
@@ -305,13 +315,13 @@ walk(3.5,[[101,-75],[101,-100],[102,-104],[106.8,-106],[106.8,-134]],true);
 walk(2,[[94,-75],[94,-98],[94,-103],[89,-103]],true);
 // The former garden-side exit now opens into the flower gallery.
 // Turn off at the pantry gate instead of paving under the gallery floor.
-walk(2,[[55.14,-61.5],[55.14,-66.6],[89.4,-66.6],[89.4,-26.7]]);
-walk(2,[[89.4,-75],[89.4,-66.6]]);
-walk(1.95,[[89.4,-26.7],[95.48,-26.7]]);
-walk(2,[[pavilionAxis,-18.05],[pavilionAxis,-37.5],[95.48,-37.5]]);
-walk(1.7,[[101.26,-18.48],[101.26,-18],[110.1,-18],[110.1,-33],[109.52,-33]]);
+walk(2,[[55.14,-61.5],[55.14,-66.6],[serviceAxis,-66.6],[serviceAxis,-50.5],[serviceAxis,-37.5]]);
+walk(2,[[serviceAxis,-75],[serviceAxis,-66.6]]);
+walk(1.95,[[serviceAxis,-26.7],[95.48,-26.7]]);
+walk(2,[[serviceAxis,-17.55],[serviceAxis,-26.7],[serviceAxis,-37.5],[95.48,-37.5]]);
+walk(1.4,[[101.26,-18.48],[101.26,-18],[110.1,-18],[110.1,-33],[109.52,-33]]);
 walk(1.7,[[110.1,-33],[110.1,-50.5],[105.125,-50.5]]);
-walk(1.95,[[89.4,-50.5],[101.125,-50.5],[105.125,-50.5],[105.125,-47.52]]);
+walk(1.95,[[serviceAxis,-50.5],[101.125,-50.5],[105.125,-50.5],[105.125,-47.52]]);
 walk(1.95,[[101.125,-50.5],[101.125,-53.48]]);
 walk(1.75,[[127.52,-60],[129.5,-60],[129.5,-50.5],[129.5,-44.5],[138.3,-44.5],[138.3,-52.9]]);
 walk(1.7,[[110.1,-50.5],[129.5,-50.5]]);
@@ -343,8 +353,9 @@ for(const side of [-1,1]) {
   // rather than running the old straight walk beneath the masonry.
   walk(1.9,[[0,17.2],[18*side,14.05],[35*side,14.05],[41*side,18.3],
     [45.7*side,22.3],[49*side,25]]);
-  walk(1.8,[[53*side,24.45],[53*side,25]]);
-  if(side===1) walk(1.8,[[49,25],[53,25],[62,28],[roseAxis,30]]);
+  const {axis,foot}=loggiaStair;
+  walk(1.8,[[axis*side,foot],[axis*side,25]]);
+  if(side===1)walk(1.8,[[49,25],[53,25],[axis,25],[64,28],[roseAxis,30]]);
 }
 
 export const lowerCrossWalk=walk(4,[[-45,144.5],[-39.5,144.5],[0,144.5],[39.5,144.5],[45,144.5]]);
@@ -440,10 +451,10 @@ wall(105,-80,114,-80,1.6,'iron');
 wall(117,-79,117,-156,1.9);
 // The long kitchen wall screens deliveries. Two pedestrian openings
 // line up with the serving doors and leave the dry passage uninterrupted.
-wall(93,-16,93,-25,1.65);wall(93,-28.5,93,-34.25,1.65);
-wall(93,-39.75,93,-47.7,1.65);wall(93,-16,112,-16,1.65);
-wall(112,-16,112,-48,1.65);
-wall(93,-48,103,-48,1.65);wall(107.2,-48,109,-48,1.65);
+wall(94.5,-17,94.5,-25,1.65);wall(94.5,-28.5,94.5,-34.25,1.65);
+wall(94.5,-39.75,94.5,-47.7,1.65);
+wall(pavilionEnd,-17,pavilionEnd,-48,1.65);
+wall(94.5,-48,103,-48,1.65);wall(107.2,-48,109,-48,1.65);
 wall(97,-68.05,109,-68.05,1.65);wall(115,-68.05,127,-68.05,1.65);
 wall(132.55,-53.75,142,-53.75,1.65);wall(142,-53.75,142,-43,1.65);
 wall(142,-43,133,-43,1.65);
@@ -452,8 +463,8 @@ wall(157,-108,157,-157,1.65);wall(157,-157,195,-157,1.65);
 
 // Turn south beneath the last bay of the east walk. The second
 // covered way still joins the scullery to the servants’ annexe.
-const elbow=pavilionAxis+1.5, kitchenFront=96;
-export const crossings=[[pavilionAxis,-28,3,22],[(elbow+kitchenFront)/2,-37.5,kitchenFront-elbow,3],
+const elbow=serviceAxis+1.5, kitchenFront=96;
+export const crossings=[[serviceAxis,-28,3,22],[(elbow+kitchenFront)/2,-37.5,kitchenFront-elbow,3],
   [103.125,-50.5,6.4,2.4],[105.125,-48.15,2.2,2.3],[101.125,-52.85,2.2,2.3]];
 export const roses=[];
 for(const x of [roseAxis-6.5,roseAxis+6.5]) for(const z of [40,50.5,63.5,74]) roses.push([x,z]);

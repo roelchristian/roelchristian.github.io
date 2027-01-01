@@ -90,7 +90,14 @@ function range(x,z,w,d) {
             box((l+r)/2,Y+v,edge,r-l,h,t,col);
         } else box(x,Y+v,edge,w+2*t,h,t,col);
         const end=x+i*(w+t)/2;
-        if(w===14 && x*i>0) box(end,Y+v,z,t,h,d,col);
+        if(w===14 && x*i>0) {
+          // Stop the string course where the new landing bridges the wall.
+          if(v<6) {
+            const door=-11-11.65;
+            for(const [a,b] of [[z-d/2,door-.82],[door+.82,z+d/2]])
+              box(end,Y+v,(a+b)/2,t,h,b-a,col);
+          } else box(end,Y+v,z,t,h,d,col);
+        }
         else {
           const back=z-d/2,front=z+d/2;
           box(end,Y+v,(back-22)/2,t,h,-22-back,col);

@@ -11,7 +11,7 @@ import {turfGLSL} from './turf.js';
 import {roadFinish} from './roadSurface.js';
 import {wearGLSL} from './roadWear.js';
 import {strokes} from './current.js';
-import {court,courtFoot,courtOval,pavilionEnd,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
+import {court,courtFoot,courtOval,pavilionEnd,pavilionWest,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
 import {BELWEDER} from './hillPlan.js';
 import {hillSheet,inset} from './hillWalk.js';
@@ -561,7 +561,7 @@ void main(){
 const palaceGlass=`
   if(openPalace && round(pigment.a)==15. && round(room)!=121. &&
      ((abs(pos.x)<62.5 && pos.z> -61.5 && pos.z<3.) ||
-      (abs(pos.x)>=62. && abs(pos.x)<${pavilionEnd+.1} && pos.z> -17.1 && pos.z<1.1)) &&
+      (abs(pos.x)>=62. && abs(pos.x)<${pavilionEnd+.1} && pos.z> -24.2 && pos.z<${-11-pavilionWest+.1})) &&
      pos.y>${palaceFloor+.65} && pos.y<${palaceFloor+10.2}) {
     bool fanlight=eye.z< -24.5 && pos.z< -24.5 && abs(pos.x)<1.54 && pos.y<27.;
     if(!fanlight) discard;

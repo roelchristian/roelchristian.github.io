@@ -59,7 +59,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
     const a=pt(-half,glazed),b=pt(half,glazed),l=pt(-half,head),r=pt(half,head);
     if(panes!==true) {
       panes.push({across:!!ds,sign:ds?-ds:de,
-        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:light?.loggia?palaceFloor+storey:door?palaceFloor:a[1],t:r[1],
+        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:light?.loggia?palaceFloor+storey:door&&!upper?palaceFloor:a[1],t:r[1],
         n:Math.min(a[2],r[2]),f:Math.max(a[2],r[2])});
       return;
     }

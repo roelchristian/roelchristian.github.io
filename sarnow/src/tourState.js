@@ -4,7 +4,8 @@ import {BELWEDER} from './hillPlan.js';
 import {castleStep,enterCastleStair,walkCastleStair} from './castleTower.js';
 import {railSurface,railHeight} from './railFloors.js';
 import {insideBoundary} from './forestPlan.js';
-import {palaceFloor,galleryLength,galleryStart} from './palaceThresholds.js';
+import {flight,e2Height,e2Plan} from './e2Plan.js';
+import {palaceFloor,galleryLength,galleryStart,pavilionAxis,galleryEnd} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {yardPlans} from './yardPlan.js';
 import {serviceStep,serviceBase} from './servicePlan.js';
@@ -91,14 +92,25 @@ export function resumePosition(saved) {
   }
   if(saved.serviceNorth==null && (saved.service==='kitchen'||saved.service==='annexe') && Number.isFinite(saved.x))
     saved={...saved,x:saved.x+14};
-  // Preserve the bay or the room occupied before the two galleries grew.
-  if(saved.galleryLength==null && Number.isFinite(saved.x)) {
-    const s=Math.abs(saved.x),delta=galleryLength-14;
-    if(saved.inPalace && s>galleryStart && s<=88) {
-      const shift=delta*Math.min(1,(s-galleryStart)/14);
-      saved={...saved,x:saved.x+Math.sign(saved.x)*shift};
-    } else if(saved.parish===family.label || saved.parish===crypt.label) {
-      saved={...saved,x:saved.x+delta};
+  // Follow the occupied bay, room or stair from both earlier gallery
+  // lengths. Do not translate the chapel with the new pavilions.
+  const oldLength=saved.galleryLength??14;
+  if((oldLength===14 || oldLength===16) && Number.isFinite(saved.x)) {
+    const s=Math.abs(saved.x),side=Math.sign(saved.x),end=galleryStart+oldLength;
+    if(saved.inPalace && s>galleryStart && s<=end+12 && saved.z<=1) {
+      const upper=(saved.palaceRise??0)>=2.69, off=s-end-6,e=-11-saved.z;
+      const stairs=off>=3 && off<=5.1 && e>=flight.head && e<=flight.foot;
+      const bay=s<end, east=bay?2.79:stairs?e:e<0?-12.6:2.79;
+      const next=bay?galleryStart+(s-galleryStart)*galleryLength/oldLength:
+        stairs?flight.inner+off-3:pavilionAxis+off;
+      saved={...saved,x:side*next,z:-11-east,galleryLength};
+      if(e2Height(saved.x,saved.z,upper)===null) {
+        const [u,x]=e2Plan(upper).labels.find(([u,x])=>x*side>0 &&
+          (bay?Math.abs(x)<galleryEnd:u===east && Math.abs(x)>=galleryEnd));
+        saved={...saved,x,z:-11-u};
+      }
+    } else if(oldLength===14 && (saved.parish===family.label || saved.parish===crypt.label)) {
+      saved={...saved,x:saved.x+2,galleryLength};
     }
   }
   // Migrate bookmarks made before the tower joined the summit.

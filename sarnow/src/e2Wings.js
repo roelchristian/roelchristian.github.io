@@ -1,7 +1,7 @@
 import {cover} from './upholstery.js';
 import {drop} from './looms.js';
-import {e2Plan,flight} from './e2Plan.js';
-import {palaceFloor as Y,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd} from './palaceThresholds.js';
+import {e2Plan,flight,galleryBays,returnEnd,returnEast,suiteDepth,upperEast,upperWest,setback} from './e2Plan.js';
+import {palaceFloor as Y,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionEast,pavilionWest,serviceAxis,pavilionWidth,galleryWest,galleryEast,gardenAxis} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
 import {suite,pieces} from './southFittings.js';
 import {palette as C} from './palacePalette.js';
@@ -27,12 +27,13 @@ function schedule(upper) {
     const bays=windows.filter(([e,s,side])=>vertical===(side==='W'||side==='E') &&
       e>=l && e<=r && s>=t && s<=b).map(([e,s,,w])=>[vertical?s:e,w]).sort((a,b)=>a[0]-b[0]);
     let start=vertical?t:l;
-    const add=(end,h=0,top=upper?5.6:storey)=>{
+    const gallery=Math.abs((t+b)/2)<galleryEnd;
+    const add=(end,h=0,top=upper?(gallery?4.27:5.6):storey)=>{
       if(end>start)exterior.push([vertical?[l,start,r,end]:[start,t,end,b],h,top-h]);
     };
     for(const [at,w] of bays) {
       add(at-w/2);start=at-w/2;
-      add(at+w/2,0,1.05);add(at+w/2,upper?4.68:4.32);
+      add(at+w/2,0,1.05);add(at+w/2,upper?(gallery?3.62:4.68):(gallery?3.78:4.32));
       start=at+w/2;
     }
     add(vertical?b:r);
@@ -42,7 +43,8 @@ function schedule(upper) {
 const sections=levels.map(schedule);
 function sash([e,s,face,w],upper,mode,panes) {
   const across=face==='N'||face==='S',sign=face==='W'||face==='S'?1:-1;
-  const y=Y+(upper?storey:0),top=upper?4.68:4.32,r=w/2;
+  const gallery=Math.abs(s)<galleryEnd;
+  const y=Y+(upper?storey:0),top=upper?(gallery?3.62:4.68):(gallery?3.78:4.32),r=w/2;
   const p=(u,h,v)=>across?[s+v*sign,y+h,-11-e+u]:[s+u,y+h,-11-e+v*sign];
   const B=(u,h,v,a,d,t,col)=>box(...p(u,h,v),across?t:a,d,across?a:t,col);
   const panel=(u,h,a,d,v,col)=>quad(p(u-a/2,h,v),p(u+a/2,h,v),p(u+a/2,h+d,v),p(u-a/2,h+d,v),col);
@@ -72,7 +74,8 @@ function sash([e,s,face,w],upper,mode,panes) {
     if(!upper) {
       // A glazed fan above the operable rectangular light. Keep the
       // arch and its masonry entirely above the clear opening.
-      const edge=(a,d,t)=>p((r+d)*Math.cos(a),top+(.46+d)*Math.sin(a),t);
+      const rise=gallery?1:.46;
+      const edge=(a,d,t)=>p((r+d)*Math.cos(a),top+(rise+d)*Math.sin(a),t);
       for(let i=0;i<8;i++){
         const a=i*Math.PI/8,b=(i+1)*Math.PI/8;
         surface(15,121);
@@ -81,12 +84,12 @@ function sash([e,s,face,w],upper,mode,panes) {
         quad(edge(a,0,.15),edge(b,0,.15),edge(b,.16,.15),edge(a,.16,.15),i%2?C.ivory:C.stone);
         if(i%2)tri(p(0,top,.096),edge(a-.029,0,.096),edge(a+.029,0,.096),C.frame);
       }
-      B(0,top-.033,.049,w,.066,.19,C.frame);
-      B(0,top+.4,.105,.21,.31,.23,C.ivory);
+      panel(0,top-.033,w,.066,.147,C.frame);
+      panel(0,top+rise-.06,.21,.31,.216,C.ivory);
     } else {
-      B(0,top,.07,w+.46,.15,.26,C.ivory);
-      B(0,top+.15,.115,w+.58,.085,.35,C.stone);
-      // A low pediment marks just the centre of each three-light front.
+      panel(0,top,w+.46,.15,.198,C.ivory);
+      panel(0,top+.15,w+.58,.085,.287,C.stone);
+      // A low pediment marks just the centre of each five-light front.
       if(!across && Math.abs(s)===pavilionAxis) {
         const left=p(-r-.29,top+.235,.19),right=p(r+.29,top+.235,.19);
         tri(left,right,p(0,top+.59,.19),C.ground);
@@ -103,10 +106,14 @@ function sash([e,s,face,w],upper,mode,panes) {
       panel(0,.26,w-.15,.34,.015,C.plinth);
       panel(0,.295,w-.22,.27,.025,upper?C.plaster:C.ground);
       for(const a of sides)B(a*(r+.033),1.05,.14,.043,top-1.05,.04,C.plinth);
+      if(upper) {
+        B(0,top,.07,w+.46,.15,.25,C.ivory);
+        B(0,top+.15,.115,w+.58,.085,.337,C.stone);
+      }
     });
   } else {
     surface(61,3);
-    const inside=e===.29||e===5.29?-.44:-.55;
+    const inside=Math.abs(s)<galleryEnd?-.44:-.55;
     const sill=(u,h,t)=>p(u,h,inside+t);
     quad(sill(-r,1.058,-.08),sill(r,1.058,-.08),sill(r,1.058,.31),sill(-r,1.058,.31),oak);
     panel(0,.993,w+.16,.065,inside-.08,oak);
@@ -115,7 +122,7 @@ function sash([e,s,face,w],upper,mode,panes) {
     surface(18,3);
     panel(0,1.13,.018,top-1.21,-.263,gilt);
     panel(.039,2.02,.128,.033,-.283,gilt);
-    if(face==='W' && e===-12) {
+    if(face==='W' && e===pavilionWest) {
       const fabric=s<0?0x446761:0x934f43;
       const point=(u,v,h)=>p(u,h,-.64-v);
       B(0,top+.21,-.655,w+.6,.055,.07,gilt);
@@ -133,24 +140,24 @@ function sash([e,s,face,w],upper,mode,panes) {
 export function buildE2Panes(panes) {
   for(const upper of levels)for(const window of e2Plan(upper).windows)sash(window,upper,'panes',panes);
 }
-// Short returns repeat the house string courses without projecting
-// through the gallery passage or the door to the covered kitchen walk.
-function facade(x,z,sign) {
+const width=pavilionWidth,depth=pavilionEast-pavilionWest;
+const midZ=-11-(pavilionEast+pavilionWest)/2,galleryZ=-13.79;
+const endZ=-11-pavilionEast,lakeZ=-11-pavilionWest;
+const bridgeDepth=returnEast-upperEast,bridgeZ=-11-upperEast-bridgeDepth/2;
+function facade(x,sign) {
+  const centre=sign*(galleryStart+galleryEnd)/2;
   surface(16);
   for(const end of sides) {
-    const at=z+end*9;
-    const gap=sign>0 && end<0;
+    const z=midZ+end*depth/2;
     for(const [h,d,t,c] of [[.02,.21,.15,C.plinth],[.23,.085,.17,C.stone],[5.4,.1,.22,C.stone]]){
-      if(gap&&h<1)for(const j of sides)box(x+j*3.55,Y+h,at,4.9,d,t*2,c);
-      else box(x,Y+h,at,12.19,d,t*2,c);
-    }
-    for(const [h,d,t,c] of [[.02,.21,.16,C.plinth],[.23,.085,.17,C.stone],[5.4,.1,.22,C.stone]]){
-      const outer=end===sign;
-      const spans=outer||h>1?[[-17,1]]:[[-17,-16.29],[-11.29,1]];
-      for(const [a,b] of spans)box(x+end*6,Y+h,(a+b)/2,t*2,d,b-a,c);
+      const gap=sign>0 && end<0 && h<1;
+      const spans=gap?[[galleryEnd,serviceAxis-1.1],[serviceAxis+1.1,pavilionEnd]]:[[galleryEnd,pavilionEnd]];
+      for(const [a,b] of spans)box(sign*(a+b)/2,Y+h,z,b-a,d,t*2,c);
+      const returns=end===sign||h>1?[[endZ,lakeZ]]:[[-11-galleryWest,lakeZ]];
+      for(const [a,b] of returns)box(x+end*width/2,Y+h,(a+b)/2,t*2,d,b-a,c);
     }
     for(const j of sides){
-      const a=x+j*5.87,b=z+end*8.87;
+      const a=x+j*(width/2-.13),b=z-end*.13;
       box(a,Y,b,.39,10.99,.39,C.ivory);
       box(a,Y+10.75,b,.6,.23,.6,C.stone);
       register([a,Y+2.6,b],3,()=>{
@@ -158,27 +165,133 @@ function facade(x,z,sign) {
         for(let i=0;i<8;i++)box(a,Y+.32+i*.59,b,i%2?.51:.6,.55,i%2?.6:.51,C.stone);
       });
     }
-    // Keep the pavilion hierarchy visible at the far side of the lake.
-    const mid=sign*(galleryStart+galleryEnd)/2,edge=-13.79+2.5*end;
-    box(mid,Y+.035,edge,galleryLength,.25,.25,C.plinth);
-    box(mid,Y+.285,edge,galleryLength,.085,.315,C.ivory);
-    for(let j=1;j<4;j++){
-      const u=sign*(galleryStart+j*galleryLength/4);
-      box(u,Y+.37,edge,.42,4.74,.22,C.ivory);
-      box(u,Y+.37,edge,.62,.32,.35,C.stone);
-      box(u,Y+4.83,edge,.62,.28,.37,C.stone);
-      register([u,Y+2.6,edge],2.4,()=>{
-        surface(16);
-        box(u,Y+.78,edge,.255,3.96,.235,C.ground);
-        for(const h of [.68,4.78])box(u,Y+h,edge,.52,.082,.34,C.ivory);
-      });
+    const edge=galleryZ+3.5*end;
+    for(const [a,b] of end>0?[[galleryStart,gardenAxis-1],[gardenAxis+1,galleryEnd]]:[[galleryStart,galleryEnd]]) {
+      box(sign*(a+b)/2,Y+.035,edge,b-a,.25,.25,C.plinth);
+      box(sign*(a+b)/2,Y+.285,edge,b-a,.085,.315,C.ivory);
     }
-    // The gallery ceiling is below the parapet. Close the exterior
-    // fascia without extending a solid slab into the adjoining rooms.
-    box(mid,Y+5.35,edge,galleryLength,.095,.56,C.plinth);
+    for(let j=1;j<galleryBays;j++){
+      const u=sign*(galleryStart+j*galleryLength/galleryBays);
+      for(const v of [0,storey]){
+        // The first upper bay turns along the back stair wall.
+        if(v && j===1 && end<0)continue;
+        const face=edge-(v?end*setback:0),h=v?3.69:4.74;
+        box(u,Y+v+.37,face,.42,h,.22,C.ivory);
+        box(u,Y+v+.37,face,.62,.32,.35,C.stone);
+        box(u,Y+v+h+.09,face,.62,.28,.37,C.stone);
+        register([u,Y+v+2.6,face],2.6,()=>{
+          surface(16);
+          box(u,Y+v+.78,face,.255,h-.78,.235,C.ground);
+          for(const ht of [.68,h+.04])box(u,Y+v+ht,face,.52,.082,.34,C.ivory);
+        });
+      }
+    }
+    box(centre,Y+5.09,edge,galleryLength,.25,.43,C.ivory);
+    if(end>0) {
+      box(centre,Y+3.26,edge-.22,2,storey-3.26,.44,C.ground);
+      // Empty reveal for the paired moving garden doors.
+      for(const a of sides)box(centre+a*1.09,Y,edge+.04,.18,3.26,.32,C.ivory);
+      box(centre,Y+3.26,edge+.06,2.47,.19,.35,C.stone);
+      const arch=(t,r)=>[centre+r*Math.cos(t),Y+3.45+r*Math.sin(t),edge+.13];
+      for(let i=0;i<12;i++){
+        const a=Math.PI*i/12,b=Math.PI*(i+1)/12;
+        surface(15,121);tri([centre,Y+3.45,edge+.125],arch(a,1),arch(b,1),C.glass);
+        surface(16);quad(arch(a,1),arch(b,1),arch(b,1.17),arch(a,1.17),C.ivory);
+      }
+    }
   }
 }
-
+function galleryRoof(side) {
+  const x=side*(galleryStart+galleryEnd)/2,bridge=side*(galleryStart+returnEnd)/2;
+  surface(16);
+  box(bridge,Y+4.86,bridgeZ,4.28,.3,bridgeDepth+.22,C.stone);
+  box(bridge,Y+5.16,bridgeZ,4.42,.18,bridgeDepth+.39,C.ivory);
+  // The two ceramic stoves discharge through the adjacent piers.
+  for(const j of [2,6]) {
+    const u=side*(galleryStart+j*4),z=-11-upperWest-.34;
+    box(u,Y+9.8,z,.56,1.42,.52,C.stone);
+    box(u,Y+11.22,z,.68,.16,.64,C.ivory);
+    box(u,Y+11.38,z,.48,.08,.42,C.plinth);
+  }
+  // Transverse masonry arch, springing from the house and gallery
+  // returns. Keep both haunches above the pedestrians' heads.
+  for(const at of [galleryStart+.18,returnEnd-.18]){
+    const point=(t,h)=>[side*at,Y+h,-11-upperEast-bridgeDepth*t];
+    const edge=t=>3.36+1.39*Math.sqrt(Math.max(0,1-(2*t-1)**2));
+    for(let j=0;j<12;j++){
+      const a=j/12,b=(j+1)/12;
+      const u=point(a,edge(a)),v=point(b,edge(b));
+      quad(u,v,point(b,4.88),point(a,4.88),C.stone);
+      quad(u,v,[v[0]-.24*side,v[1],v[2]],[u[0]-.24*side,u[1],u[2]],C.ivory);
+    }
+  }
+  for(const [u,v,w,d] of [[x,galleryZ,galleryLength,upperEast-upperWest],[bridge,bridgeZ,4,bridgeDepth]]) {
+    box(u,Y+9.52,v,w+.32,.28,d+.32,C.ivory);
+    surface(11);
+    hip(u,Y+9.8,v,w+.18,d+.18,.72,w-3.4,d-3.4,C.slate);
+    surface(16);
+  }
+  for(const end of sides) {
+    const z=galleryZ+end*(3.5-setback);
+    const start=end===1?galleryStart:returnEnd;
+    box(side*(start+galleryEnd)/2,Y+10.59,z,galleryEnd-start,.145,.32,C.ivory);
+    for(let j=start;j<galleryEnd;j+=4) {
+      box(side*(j+.16),Y+9.8,z,.32,.79,.33,C.stone);
+      for(let i=1;i<=7;i++){
+        const u=side*(j+.5*i+.12);
+        const stripe=(a,b,w,h)=>quad([u-w,Y+a,z],[u+w,Y+a,z],[u+h,Y+b,z],[u-h,Y+b,z],C.ivory);
+        stripe(9.8,10.07,.07,.11);stripe(10.07,10.59,.11,.047);
+      }
+    }
+  }
+}
+function pavilionRoof(x) {
+  const z=midZ;
+  surface(16);
+  for(const [y,w,h,c] of [[10.98,.31,.21,C.stone],[11.19,.52,.28,C.ivory],[11.47,.78,.13,C.plinth]])
+    box(x,Y+y,z,width+w,h,depth+w,c);
+  const topW=width*.39,topD=depth-width+topW;
+  surface(11);
+  hip(x,Y+11.6,z,width+.86,depth+.86,5.81,topW,topD,C.slate);
+  hip(x,Y+17.41,z,topW,topD,.83,topW-2,topD-2,C.slate);
+  surface(0);
+  const roll=tint(C.slate,1.23);
+  box(x,Y+17.36,z,topW+.12,.103,topD+.12,roll);
+  box(x,Y+18.22,z,topW-1.9,.087,topD-1.9,C.slate);
+  for(const a of sides)for(const b of sides){
+    const run=(width+.86-topW)/2;
+    const edge=(t,u)=>[x+a*(width/2+.43-run*t+u),Y+11.63+5.81*t,z+b*(depth/2+.43-run*t-u)];
+    quad(edge(0,-.067),edge(0,.067),edge(1,.067),edge(1,-.067),roll);
+    surface(16);
+    const cx=x+a*width*.29,cz=z+b*suiteDepth;
+    box(cx,Y+12.4,cz,.78,4.2,1.17,C.stone);
+    box(cx,Y+16.6,cz,.93,.19,1.32,C.ivory);
+  }
+  for(const end of sides) {
+    surface(0);
+    ring(x,Y+18.24,z+end*(topD/2-1.6),.099,1.31,.009,gilt,6);
+    ring(x,Y+18.53,z+end*(topD/2-1.6),.165,.2,.095,gilt,7);
+  }
+  // Pedimented dormers under the two finials and along the long hips.
+  function dormer(a,b,dx,dz) {
+    const p=(u,h,v)=>[a+u*dz+v*dx,Y+h,b-u*dx+v*dz];
+    const B=(u,h,v,w,t,d,c)=>box(...p(u,h,v),dx?d:w,t,dx?w:d,c);
+    surface(16);
+    B(0,12,-1.8,1.88,1.77,3,C.stone);
+    surface(15,121);
+    B(0,12.14,-.28,1.26,1.43,.05,C.glass);
+    surface(16);
+    for(const i of [-1,0,1])B(i*.47,12.14,-.24,.048,1.43,.045,C.frame);
+    B(0,12.84,-.24,1.26,.047,.046,C.frame);
+    tri(p(-1.26,13.77,-.14),p(1.26,13.77,-.14),p(0,14.54,-.14),C.ivory);
+    surface(11);
+    for(const i of sides)quad(p(0,14.54,-.14),p(i*1.26,13.77,-.14),p(i*1.26,13.77,-3.5),p(0,14.54,-3.5),C.slate);
+  }
+  for(const end of sides){
+    dormer(x,z+end*depth/2,0,end);
+    for(const j of [-1,0,1])dormer(x+end*width/2,z+j*suiteDepth,end,0);
+  }
+}
 export function buildE2Exterior() {
   for(const upper of levels) {
     surface(12);
@@ -186,75 +299,20 @@ export function buildE2Exterior() {
     for(const window of e2Plan(upper).windows)sash(window,upper,'outside');
   }
   for(const side of sides) {
-    const x=pavilionAxis*side,z=-8,centre=side*(galleryStart+galleryEnd)/2;
+    const x=pavilionAxis*side,centre=side*(galleryStart+galleryEnd)/2;
     if(side===1) {
-      // Stone surround and oak head above the paired service leaves.
       surface(16);
-      for(const j of sides)box(x+j*.99,Y,-17.04,.18,2.85,.22,C.ivory);
-      box(x,Y+2.83,-16.73,2.18,.73,.78,C.stone);
-      box(x,Y+2.84,-17.12,1.8,.12,.09,C.frame);
+      for(const j of sides)box(serviceAxis+j*.99,Y,endZ-.04,.18,2.85,.22,C.ivory);
+      box(serviceAxis,Y+2.83,endZ+.27,2.18,.73,.78,C.stone);
+      box(serviceAxis,Y+3.56,endZ+.275,1.8,storey-3.56,.55,C.ground);
+      box(serviceAxis,Y+2.84,endZ-.12,1.8,.12,.09,C.frame);
     }
-    surface(16);
-    for(const [a,b,w,d] of [[x,z,12,18],[centre,-13.79,galleryLength,5]]) {
-      // Keep the buried top clear of the interior paving in both renderers.
-      surface(13);
+    surface(13);
+    for(const [a,b,w,d] of [[x,midZ,width,depth],[centre,galleryZ,galleryLength,7]])
       box(a,Y-3,b,w+.13,2.955,d+.13,C.plinth);
-      surface(16);
-      for(const s of sides) {
-        box(a,Y+5.11,b+s*d/2,w,.25,.43,C.ivory);
-        box(a+s*w/2,Y+5.11,b,.43,.25,d,C.ivory);
-      }
-    }
-    box(centre,Y+5.36,-13.79,galleryLength,.16,5.24,C.stone);
-    for(const end of sides) {
-      const edge=-13.79+end*2.45;
-      box(centre,Y+6.32,edge,galleryLength,.17,.38,C.ivory);
-      // Set the piers between the windows. Both ends of each upright
-      // are buried in stone, so only its four exposed faces need drawing.
-      for(let j=0;j<=32;j++) {
-        const at=side*(galleryStart+Math.max(.16,Math.min(galleryLength-.16,j*galleryLength/32)));
-        const r=j%8?.0575:.16;
-        const base=[[at-r,edge-.105],[at+r,edge-.105],[at+r,edge+.105],[at-r,edge+.105]];
-        const lower=base.map(([u,v])=>[u,Y+5.52,v]),upper=base.map(([u,v])=>[u,Y+6.32,v]);
-        for(let i=0;i<4;i++) {
-          const next=(i+1)%4;
-          quad(lower[i],lower[next],upper[next],upper[i],C.stone);
-        }
-      }
-    }
-    facade(x,z,side);
-    for(const [y,w,h,c] of [[10.98,12.31,.21,C.stone],[11.19,12.52,.28,C.ivory],[11.47,12.78,.13,C.plinth]])box(x,Y+y,z,w,h,w+6,c);
-    surface(11);
-    hip(x,Y+11.6,z,12.86,18.86,5.81,3.41,6.11,C.slate);
-    hip(x,Y+17.41,z,3.41,6.11,.83,2.4,3.44,C.slate);
-    // Blue folded caps and hip rolls match the main house.
-    surface(0);
-    const roll=tint(C.slate,1.23);
-    box(x,Y+17.36,z,3.6,.103,6.3,roll);
-    box(x,Y+18.22,z,2.53,.087,3.56,C.slate);
-    for(const a of sides)for(const b of sides){
-      const edge=(t,u)=>[x+a*(6.43-4.725*t+u),Y+11.63+5.81*t,z+b*(9.43-6.375*t-u)];
-      quad(edge(0,-.067),edge(0,.067),edge(1,.067),edge(1,-.067),roll);
-    }
-    surface(16);
-    for(const end of sides) {
-      surface(0);
-      ring(x+end*1.2,Y+18.24,z,.099,1.31,.009,gilt,6);
-      ring(x+end*1.2,Y+18.53,z,.165,.2,.095,gilt,7);
-      surface(16);
-      box(x+end*3.55,Y+12.4,z-2.9,.78,3.82,1.17,C.stone);
-      box(x+end*3.55,Y+16.22,z-2.9,.93,.19,1.32,C.ivory);
-    }
-    // Lake-facing dormer over the central bay.
-    box(x,Y+12,z+7.15,1.88,1.77,3,C.stone);
-    surface(15,121);
-    box(x,Y+12.14,z+8.66,1.26,1.43,.05,C.glass);
-    surface(16);
-    for(const a of [-1,0,1])box(x+a*.47,Y+12.14,z+8.69,.048,1.43,.045,C.frame);
-    box(x,Y+12.84,z+8.69,1.26,.047,.046,C.frame);
-    tri([x-1.26,Y+13.77,z+8.8],[x+1.26,Y+13.77,z+8.8],[x,Y+14.54,z+8.8],C.ivory);
-    surface(11);
-    for(const a of sides)quad([x,Y+14.54,z+8.8],[x+a*1.26,Y+13.77,z+8.8],[x+a*1.26,Y+13.77,z+5.44],[x,Y+14.54,z+5.44],C.slate);
+    facade(x,side);
+    galleryRoof(side);
+    pavilionRoof(x);
   }
   surface(0);
 }
@@ -271,18 +329,19 @@ function display(f,w,d,colour,kind) {
     for(let i=0;i<8;i++)panel(0,d*.467,.2+i*.31,w*.93,.013,0x93a699);
     return;
   }
-  if(kind==='tea'||kind==='case') {
+  if(kind==='case') {
     pieces.table(f,w,d,oak);use(0);
-    if(kind==='tea'){
-      R(0,0,.79,.304,.022,.324,gilt,8);
-      R(0,0,.812,.09,.16,.106,porcelain,7);
-      R(0,0,.972,.113,.055,.03,blue,7);
-      for(const a of sides)R(a*.194,0,.812,.04,.08,.071,porcelain,6);
-    } else {
-      B(0,0,.79,w,d,.03,ebony);
-      B(0,0,.82,w-.1,d-.1,.06,0x4b616a);
-      for(let i=-3;i<=3;i++)R(.369*i,0,.88,.094,.19,.13,i%2?porcelain:blue,7);
-    }
+    B(0,0,.79,w,d,.03,ebony);
+    B(0,0,.82,w-.1,d-.1,.06,0x4b616a);
+    for(let i=-3;i<=3;i++)R(.369*i,0,.88,.094,.19,.13,i%2?porcelain:blue,7);
+    return;
+  }
+  if(kind==='tea') {
+    pieces.table(f,w,d,oak);use(0);
+    R(0,0,.79,.304,.022,.324,gilt,8);
+    R(0,0,.812,.09,.16,.106,porcelain,7);
+    R(0,0,.972,.113,.055,.03,blue,7);
+    for(const a of sides)R(a*.194,0,.812,.04,.08,.071,porcelain,6);
     return;
   }
   if(kind==='rug'){
@@ -341,7 +400,10 @@ function display(f,w,d,colour,kind) {
     for(const i of sides)for(const j of sides)B(i*.87,j*.73,0,.11,.11,.76,ebony);
     B(0,-.08,.7,w,d-.16,.34,ebony);B(0,-.08,1.04,w+.02,d-.13,.041,oak);
     B(0,.77,.77,w-.16,.196,.046,porcelain);
-    for(let i=0;i<44;i++)if(i%7!==2&&i%7!==6)B((i-21.5)*.04,.756,.816,.025,.13,.027,ebony);
+    for(let i=0;i<44;i++)if(i%7!==2&&i%7!==6){
+      const u=(i-21.5)*.04;
+      quad(p(u-.012,.69,.825),p(u+.012,.69,.825),p(u+.012,.82,.825),p(u-.012,.82,.825),ebony);
+    }
     B(0,.571,1.075,.68,.047,.279,porcelain);B(0,.6,1.075,.017,.023,.279,oak);
     return;
   }
@@ -377,7 +439,12 @@ function display(f,w,d,colour,kind) {
 function furnish(upper) {
   const room=suite(upper,s=>s);
   for(const [e,s,face,w,d,kind,c] of e2Plan(upper).items) {
-    if(kind==='lamp')room.lamp(e,s);
+    if(kind==='lamp' && Math.abs(s)<galleryEnd)room.detail(e,s,face,({R,use})=>{
+      use(69);R(0,0,3.51,.022,upper?.76:1.44,.022,gilt,5);
+      R(0,0,3.46,.24,.12,.08,gilt,8);use(100);
+      R(0,0,3.24,.07,.22,.24,porcelain,8);
+    });
+    else if(kind==='lamp')room.lamp(e,s);
     else if(pieces[kind] && !['books','chair','sofa','stove'].includes(kind))
       room.place(e,s,face,w,d,kind,c);
     else room.detail(e,s,face,f=>display(f,w,d,c??0x74524a,kind));
@@ -405,58 +472,55 @@ function stairs(sign) {
   box(x,Y,z+foot-head+.064,w,storey,.13,C.stone);
   for(const s of [inner,outer])box(sign*s,Y,z+(foot-head)/2,.104,.76,foot-head,C.stone);
 }
-// Skirtings, chair rails and cornices follow the inner faces. Each
-// segment stops at its door reveal, including the covered service way.
+// Stop the joinery at every opening, including both garden thresholds.
+// The return above the outside path has its own continuous floor.
 function joinery(upper) {
-  const y=Y+(upper?storey:0),h=upper?5.6:4.95;
+  const y=Y+(upper?storey:0),h=upper?5.6:4.95,gh=upper?4.27:h;
   for(const sign of sides){
     const colour=sign<0?0x708e83:0xb4866e;
     const block=(x,z,w,d,v,height,c)=>box(sign*x,y+v,z,w,height,d,c);
-    function wall(x,z,l,along) {
+    function wall(x,z,l,along,top=h) {
       for(const [v,k,t,c] of [[0,.16,.12,oak],[.16,.70,.061,colour],[.86,.075,.128,porcelain],
-        [h-.23,.12,.17,C.stone],[h-.11,.11,.32,porcelain]]) {
+        [top-.23,.12,.17,C.stone],[top-.11,.11,.32,porcelain]]) {
         surface(v===0?61:0,3);
         block(x,z,along?l:t,along?t:l,v,k,c);
       }
     }
     const x=pavilionAxis;
-    wall(x,.445,10.9,true);
-    if(upper || sign<0)wall(x,-16.445,10.9,true);
-    else for(const a of sides)wall(x+a*3.175,-16.445,4.55,true);
-    wall(pavilionEnd-.555,-8,16.88,false);
-    if(upper)wall(galleryEnd+.555,-8,16.88,false);
-    else {
-      wall(galleryEnd+.555,-5.62,12.13,false);
-      wall(galleryEnd+.555,-15.67,1.54,false);
-      const mid=(galleryEnd+galleryStart)/2;
-      for(const z of [-11.735,-15.845])wall(mid,z,galleryLength,true);
-      // Verde antico in the sculpture gallery, red marble in the flower gallery.
-      surface(0,3);
-      const dye=sign<0?0x39594f:0x92493e;
-      for(const a of sides)block(mid,-13.79+a*1.27,galleryLength,.076,.006,.003,dye);
-      for(let j=0;j<4;j++){
-        const u=galleryStart+(j+.5)*galleryLength/4;
-        const p=(a,b)=>[sign*(u+a),y+.01,-13.79+b];
-        for(const [r,c] of [[.62,dye],[.46,porcelain],[.213,dye]]){
-          const v=(.62-r)*.012;
-          const at=(a,b)=>{const q=p(a,b);q[1]+=v;return q;};
-          quad(at(-r,0),at(0,r),at(r,0),at(0,-r),c);
-        }
-        block(u,-13.79,3.76,3.79,h-.065,.066,C.stone);
-        block(u,-13.79,3.57,3.58,h-.092,.03,porcelain);
-      }
-      // Set the gallery architrave on the room side of the masonry.
-      for(const a of sides)block(galleryEnd-.04,-13.79+a*1.18,.15,.16,0,3.55,porcelain);
-      block(galleryEnd-.04,-13.79,.19,2.68,3.55,.19,porcelain);
+    wall(x,lakeZ-.555,width-1.1,true);
+    if(upper || sign<0)wall(x,endZ+.555,width-1.1,true);
+    else for(const [a,b] of [[galleryEnd+.55,serviceAxis-.9],[serviceAxis+.9,pavilionEnd-.55]])wall((a+b)/2,endZ+.555,b-a,true);
+    wall(pavilionEnd-.555,midZ,depth-1.1,false);
+    for(const [a,b] of [[pavilionWest+.55,1.69],[3.89,pavilionEast-.55]])wall(galleryEnd+.555,-11-(a+b)/2,b-a,false);
+    const mid=gardenAxis;
+    const west=upper?upperWest:galleryWest,east=upper?upperEast:galleryEast;
+    if(upper) {
+      wall(mid,-11-west-.445,galleryLength,true,gh);
+      wall((returnEnd+galleryEnd)/2,-11-east+.445,galleryEnd-returnEnd,true,gh);
+      wall(returnEnd-.445,bridgeZ,bridgeDepth,false,gh);
+      wall((galleryStart+returnEnd)/2,-11-returnEast+.445,4,true,gh);
+    } else {
+      for(const [a,b] of [[galleryStart,mid-1],[mid+1,galleryEnd]])wall((a+b)/2,-11-west-.445,b-a,true,gh);
+      wall(mid,-11-east+.445,galleryLength,true,gh);
     }
-    // Shallow mouldings around the two pendant roses.
     surface(0,3);
-    for(const [u,z] of [[x-.4,-5.1],[x-1.9,-13.76]]) {
-      ring(sign*u,y+h-.06,z,.36,.06,.49,C.stone,12,1,false);
-      block(u,z,.44,.44,h-.067,.07,gilt);
+    const dye=sign<0?0x39594f:0x92493e;
+    for(const a of sides)block(mid,galleryZ+a*1.98,galleryLength,.076,.006,.003,dye);
+    for(let j=0;j<galleryBays;j++){
+      const u=galleryStart+(j+.5)*galleryLength/galleryBays;
+      if(!upper)for(const [r,c] of [[.81,dye],[.64,porcelain],[.28,dye]]){
+        const point=(a,b)=>[sign*(u+a),y+.014-r*.006,galleryZ+b];
+        quad(point(-r,0),point(0,r),point(r,0),point(0,-r),c);
+      }
+      block(u,galleryZ,3.76,4.96,gh-.065,.066,C.stone);
+      block(u,galleryZ,3.57,4.76,gh-.092,.03,porcelain);
     }
-    for(const a of sides)block(x-1.5+a*1.34,-11,.18,.47,0,3.55,C.ivory);
-    block(x-1.5,-11,3.02,.52,3.55,.15,C.ivory);
+    for(const a of sides)block(galleryEnd-.04,galleryZ+a*1.18,.15,.16,0,3.55,porcelain);
+    block(galleryEnd-.04,galleryZ,.19,2.68,3.55,.19,porcelain);
+    for(const e of [0,-suiteDepth,-2*suiteDepth]) {
+      for(const a of sides)block(x+a*1.29,-11-e,.18,.47,0,3.55,C.ivory);
+      block(x,-11-e,2.92,.52,3.55,.15,C.ivory);
+    }
   }
 }
 
@@ -465,24 +529,40 @@ export function buildE2Interior() {
     const plan=e2Plan(upper),floor=upper?storey:0,h=upper?5.6:4.95;
     surface(0,3);
     for(const [r,y,height] of sections[+upper].exterior) {
+      // Render the exposed face of the inner lining. Omit the five
+      // buried faces of each panel, including those above the sashes.
       const [e,s,u,v]=r,colour=s<0?0xadc1b8:0xe6c7a8;
-      // Thin lining stands on the room side of the masonry.
-      let a=e+.008,b=s+.008,c=u-.008,d=v-.008;
-      if(e===-12||e===.29)c+=.022;
-      if(u===6||u===5.29)a-=.022;
-      if(s===-pavilionEnd||s===galleryEnd)d+=.022;
-      if(v===pavilionEnd||v===-galleryEnd)b-=.022;
-      slab([a,b,c,d],floor+y-.003,height+.006,colour);
+      const a=Y+floor+y,b=a+height;
+      const mid=Math.abs((s+v)/2);
+      if(e===pavilionWest || e===(upper?upperWest:galleryWest) || u===pavilionEast ||
+         u===(upper?upperEast:galleryEast) || u===returnEast){
+        const z=-11-(e===pavilionWest || e===(upper?upperWest:galleryWest)?u+.014:e-.014);
+        quad([s,a,z],[v,a,z],[v,b,z],[s,b,z],colour);
+      } else {
+        const inwards=mid>pavilionAxis || mid<galleryEnd;
+        const x=(s+v)/2+(v-s+.028)/2*(s<0?-1:1)*(inwards?-1:1);
+        quad([x,a,-11-e],[x,a,-11-u],[x,b,-11-u],[x,b,-11-e],colour);
+      }
     }
     for(const r of sections[+upper].partitions)slab(r,floor,h,C.stone);
-    for(const r of plan.lintels)slab(r,floor+3.55,h-3.55,C.stone);
-    for(const [a,b,c,d] of plan.floors) {
-      if(upper)slab([a,b,c,d],floor+h-.012,.14,porcelain);
-      else {
-        const gallery=d-b===galleryLength;
-        surface(gallery?64:65,3);slab([a,b,c,d],-.16,.16,gallery?C.stone:0xa77750);
+    for(const r of plan.lintels){
+      const start=r[0]===galleryWest?3.26:3.55;
+      if(start===3.26 || r[2]===pavilionEast)continue;
+      slab(r,floor+start,h-start,C.stone);
+    }
+    for(const r of plan.floors) {
+      const gallery=Math.abs((r[1]+r[3])/2)<galleryEnd;
+      if(upper){
+        slab(r,floor+(gallery?4.27:h)-.012,.14,porcelain);
+        if(gallery) {
+          surface(65,3);slab(r,5.32,storey-5.32,0x9c704d);
+          surface(0,3);
+          if(r[2]===returnEast)slab(r,5.3,.025,porcelain);
+        }
+      } else {
+        surface(gallery?64:65,3);slab(r,-.16,.16,gallery?C.stone:0xa77750);
         surface(0,3);
-        if(gallery)slab([a,b,c,d],h,.34,porcelain);
+        if(gallery)slab(r,h,.37,porcelain);
       }
     }
     for(const window of plan.windows)sash(window,upper,'inside');
@@ -491,7 +571,8 @@ export function buildE2Interior() {
   }
   for(const sign of sides) {
     const {foot,head,inner,outer}=flight;
-    for(const [e,s,u,v] of [[-12,galleryEnd,6,inner],[head,outer,foot,pavilionEnd],[-12,inner,head,pavilionEnd],[foot,inner,6,pavilionEnd]]) {
+    for(const [e,s,u,v] of [[pavilionWest,galleryEnd,pavilionEast,inner],[head,outer,foot,pavilionEnd],
+      [pavilionWest,inner,head,pavilionEnd],[foot,inner,pavilionEast,pavilionEnd]]) {
       const rect=[e,sign<0?-v:s,u,sign<0?-s:v];
       surface(0,3);slab(rect,4.95,.37,porcelain);
       surface(65,3);slab(rect,5.32,storey-5.32,0x9c704d);
