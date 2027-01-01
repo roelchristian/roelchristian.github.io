@@ -200,8 +200,7 @@ for(const sign of [-1,1]){
   const s=sign*gardenAxis;
   walk(2,[[s,-1.52],[s,0],sign<0?[s,4.8]:sideFork]);
 }
-// The new rose enclosure is detached from the chapel axis. Enter
-// through any of its four gates, keeping the croquet lawn clear.
+// Keep the through walks across the open lawn.
 const roseSpine=walk(roseWidth,[limeWalkZ,roseGate,roseCross,roseEnd,163].map(z=>[roseCentre,z]));
 walk(roseWidth,[[165,124],[roseLeft,roseCross],[roseCentre,roseCross],[roseRight,roseCross],[222,125]]);
 walk(2.2,[[240.5,limeWalkZ],[237.5,107],[237,128],gardenHalt],true);
@@ -345,16 +344,12 @@ for(const x of [-241.5,-230.5,-219.5,-208.5]) for(const z of [-99,-128]) housesU
 // Walls are split at doors and wickets. Omit tiny decorative piers from the plan.
 export const walls=[...farmWalls,...latinWalls];
 function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);}
-// The four openings on XLV. The unit vector (u,v) runs along the wall.
-// A positive turn opens towards its left normal, into the garden.
+// Retain the four pivot slots for the fixed WebGL uniform layout.
+// There are no corresponding wall runs or rendered gates on the lawn.
 export const wickets=[
   [roseLeft,roseCross,0,1,-1,1],[roseRight,roseCross,0,1,1,1],
   [roseCentre,roseGate,1,0,1,1.4],[roseCentre,roseEnd,1,0,-1,1.4]
 ].map(([x,z,u,v,turn,gap])=>{
-  const half=u?12:23;
-  const post=s=>[x+s*u,z+s*v];
-  wall(...post(u?-half:roseGate-z),...post(-gap),1.88,'rose');
-  wall(...post(gap),...post(half),1.88,'rose');
   return {x,z,u,v,turn,gap,hinge:gap-.31};
 });
 export const wicketLeaves=wickets.flatMap(({x,z,u,v,turn,hinge},i)=>
@@ -379,8 +374,7 @@ wall(96,-61,96,-63,2.3);wall(96,-63,103,-63,2.3);
 wall(107.2,-63,111,-63,2.3);wall(111,-63,111,-61,2.3);
 for(const offset of [-1.55,1.55])wall(serviceAxis+offset,-17,serviceAxis+offset,-29,3,'gallery');
 export const crossings=[[serviceAxis,-23,3.4,12]];
-export const roses=[];
-for(const x of [roseCentre-6.5,roseCentre+6.5]) for(const z of [113,123.5,136.5,147]) roses.push([x,z]);
+export {roses} from './bosquetsPlan.js';
 
 // The local road sheet carries both coverage and surface. Paint through
 // routes last, so wheel tracks continue across the mouths of side paths.

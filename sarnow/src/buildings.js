@@ -18,7 +18,6 @@ import {buildProduction} from './production.js';
 import {orangeGarden} from './orangeGarden.js';
 import {buildOrangery} from './orangery-detail.js';
 
-import {buildRoseWall} from './roseWall.js';
 import {buildRoseGarden} from './rose-detail.js';
 
 import {terrain,trees} from './estate.js';
@@ -303,7 +302,6 @@ function courtPiers() {
 function enclosures() {
   for(const side of [-1,1]) for(let i=0;i<5;i++)
     box(side*(66.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
-  buildRoseWall(frame,finial);
   for(const [a,b,c,d,h,kind] of walls) {
     if(kind==='hornbeam' && b< -150){
       const n=Math.ceil(Math.hypot(c-a,d-b)/2.4);

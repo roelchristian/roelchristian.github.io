@@ -104,8 +104,7 @@ import {inStore} from './annexPlan.js';
 import {farmBuildings} from './farmPlan.js';
 import {burnAt,burnDeck,foothillBed,flowing} from './foothillWater.js';
 import {millBuildings,raceBlocked,raceBed} from './mill.js';
-import {roseSeats,roseAxis,roseCentre,roseLeft,roseRight,roseGate,roseEnd} from './roseWalk.js';
-import {guestHalt,wicketLeaves,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
+import {guestHalt,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -812,7 +811,6 @@ const walls=[
   [-39,-31,310,323],
   [-11.4,-9,311.58,312.42],[11.6,14,313.58,314.42],
   ...buildings.filter(([kind])=>!yardKinds.includes(kind)).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
-  ...roseSeats.map(({x,z})=>[x-.5,x+.5,z-2.6,z+2.6])
 ];
 
 export const trees=[];
@@ -977,12 +975,6 @@ export function canStand(x,z,mounted=false,previousFloor) {
     const u=x-a,v=z-b;
     if(farm?farm.blocked(u,v,mounted):Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
   }
-  // The gates are fully open within 3.5 m. Keep clear of the folded leaves.
-  if(x>roseLeft-2 && x<roseRight+2 && z>roseGate-2 && z<roseEnd+2) for(const leaf of wicketLeaves) {
-    const u=x-leaf.x,v=z-leaf.z;
-    const along=(v*leaf.dx-u*leaf.dz)*leaf.swing;
-    if(along>=0 && along<leaf.span+.17 && Math.abs(u*leaf.dx+v*leaf.dz)<.29) return false;
-  }
   for(const [a,b,c,d] of nearBoundaries(x,z)) {
     const t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1);
     if((x-a-t*(c-a))**2+(z-b-t*(d-b))**2<.31) return false;
@@ -1009,7 +1001,7 @@ export const views=[
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:guestHalt[0],z:guestHalt[1],yaw:house.angle-Math.PI,pitch:.14,aliases:'Seehaus west bank guest house'},
   {label:'Orangery',x:-265,z:-24,yaw:-Math.PI/2,pitch:.028},
-  {label:'Rose garden',x:roseCentre,z:110,yaw:3.14,pitch:-.075},
+  {label:'Rose garden',x:197,z:71,yaw:0,pitch:-.09,aliases:'south fountain garden południowy ogród fontann südlicher Brunnengarten rosarium'},
   {label:'Kitchen court',x:82.4,z:-45,yaw:Math.PI/2,pitch:.27},
   {label:'Chapel',x:101,z:43,yaw:0,pitch:.02,aliases:'house chapel south wing'},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},

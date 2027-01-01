@@ -22,6 +22,8 @@ function row(x,z,u,v,n,height,r,skip=()=>false){
 }
 // The clipped edge doubles back beside each avenue, leaving gates at
 // its midpoint and corners. Use the same lines as the collision capsules.
+export const roses=[];
+export const roseSite={x:197,z:axis};
 function compartment(x,w,kind){
   const a=w/2,b=24.5;
   const outer=[x-a,25,w,49],room={x,z:axis,kind,outer};
@@ -40,6 +42,18 @@ function compartment(x,w,kind){
     const u=Math.round(cos(i*PI/4)*1.1),v=Math.round(sin(i*PI/4)*1.1);
     const f=hypot(u*a,v*b),start=p(r*u*a/f,r*v*b/f),end=p(u*(a+2.5),v*(b+(v>0?4:3)));
     path(3.2,[start,end]);
+    if(x===roseSite.x && kind==='fountain'){
+      // Bisect the actual sightlines of the rectangular compartment.
+      // Leave the radial paths open to the beds and shade only the ends.
+      const diagonal=Math.atan2(b+3.5,a+2.5);
+      const end=i%4===0 || i%4===3;
+      const t=end?diagonal/2:(half+diagonal)/2;
+      const sx=i===0||i===1||i>=6?1:-1,sz=i<4?1:-1;
+      const d=end?21:18;
+      roses.push(p(sx*d*cos(t),sz*d*sin(t)));
+      if(end)plant(...p(sx*30,sz*8),8,2.55);
+      continue;
+    }
     for(const k of [-1,1]){
       const q=t=>p(t*u*a/f-k*v*b/f*2.35,t*v*b/f+k*u*a/f*2.35);
       hedge(q(r+2.5),q(f-(u*v?5:1)),1.85,.84);
@@ -136,7 +150,8 @@ view('North fountain garden','Północny ogród fontann','Nördlicher Brunnengar
 view('North stair','Schody północne','Nordtreppe',-140,98,PI,-.24,'garden terrace');
 view('Hornbeam labyrinth','Labirynt grabowy','Hainbuchenlabyrinth',labyrinthX,72.3,0,-.11,'maze bosquet');
 view('South stair','Schody południowe','Südtreppe',140,98,PI,-.24,'garden terrace');
-view('South fountain garden','Południowy ogród fontann','Südlicher Brunnengarten',197,60.8,0,-.13,'bosquet fountain garden');
+view('South fountain','Fontanna południowa','Südlicher Brunnen',197,60.8,0,-.13,'bosquet fountain garden');
+bosquetViews.at(-1).slug='south-fountain-garden';
 view('Green theatre','Zielony teatr','Heckentheater',theatreX,63.75,0,-.035,'hedge theatre theater bosquet');
 
 // Index each short obstacle into a few four-metre cells. The same clearance
@@ -163,6 +178,7 @@ for(const {s,outerTrees,bend} of towerWalks){
 for(const {line,w} of bosquetHedges)capsule(...line,w/2);
 for(const {line} of theatreRows)for(let i=1;i<line.length;i++)capsule(line[i-1],line[i],.45);
 for(const {x,z,kind} of bosquetRooms)if(kind==='fountain')capsule([x,z],[x,z],7);
+for(const p of roses)capsule(p,p,3.87);
 for(const {x,z,h} of bosquetTrees)capsule([x,z],[x,z],h<3?1.1:.24);
 for(const {x,z,angle} of bosquetBenches){
   const at=s=>[x+s*cos(angle)*1.2,z+s*sin(angle)*1.2];
