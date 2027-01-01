@@ -15,7 +15,7 @@ import {seeSite} from './seeWalk.js';
 import {lift} from './gradeField.js';
 import {courtGateZ,courtGrade} from './palaceThresholds.js';
 import {towerWalks} from './towerWalkPlan.js';
-import {orchardLink,lakeCircuit,lakeCoach,woodlandPromenades,lowerWalk,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
+import {pleasureCircuit,orchardLink,lakeCircuit,lakeCoach,woodlandPromenades,lowerWalk,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
 import {arrivalBend,eastDrive,northEastDrive,northWoodDrive} from './eastPark.js';
 import {roads,seeBranch,stableApproach} from './grounds.js';
 import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
@@ -320,8 +320,19 @@ export function setParkGrades(base){
     const average=Math.abs(at(...line[0])-at(...line.at(-1)))/length;
     form(line,1.9,i===12||line===contourRound?13:6,Math.max(.053,average+.004),at,0,Infinity,3,.006);
   }
+  form(grottoWalk,2,5,.088,at,0,Infinity,1,.009);
   // Ease the mown paths after the broad turf shoulders of the drives.
   for(const [line,width] of northernTrails)form(line,width,5,.075,at,0,Infinity,5,.006);
+  // Regrade the five stretches where the new walks cut across the coach road.
+  // Carry the Seehaus drive from the bridge sill through the pull-in.
+  const ring=pleasureCircuit;
+  for(const [u,v,radius] of [[-367,311,60],[-175,610,60],[101,713,23],[555,526,60],[327,441,39]]){
+    const part=ring.filter(([x,z])=>Math.hypot(x-u,z-v)<radius);
+    form(part,3.8,5,.079,at,0,Infinity,0,.01);
+  }
+  const entry=ring.indexOf(guestSweep[0]),exit=ring.indexOf(guestSweep.at(-1));
+  const bay=[...ring.slice(entry-3,entry),...guestSweep,...ring.slice(exit+1,exit+9)];
+  form(bay,4.5,4,.079,at,0,Infinity,4,.01);
   // Grade up to the abutments but never across the channel. The two
   // footpaths share the north sill. Grade the drive first and retain
   // its camber under subsequent crossings.
