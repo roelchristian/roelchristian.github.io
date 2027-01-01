@@ -31,7 +31,7 @@ function register(path,width,kind){
     if(!len)continue;
     const reach=kind===2?districtRivers.findIndex(([p])=>p===path):-1;
     const pondBank=path===districtRoutes[2][0] && Math.abs(z+560)<285;
-    const r=kind===2?(reach===3?84:reach===6?204:reach===4?195:385):kind===1?55:pondBank?164:76;
+    const r=kind===2?(reach===3?84:reach===6?204:reach===4?195:385):kind===1?55:pondBank?176:76;
     const s={x,z,u,v,len,width,kind,path,i,reach,localLane};
     for(let j=Math.floor((Math.min(x,a)-r)/96);j<=Math.floor((Math.max(x,a)+r)/96);j++)
       for(let k=Math.floor((Math.min(z,b)-r)/96);k<=Math.floor((Math.max(z,b)+r)/96);k++){
@@ -137,11 +137,11 @@ function contourHeight(x,z,h){
   // The village occupies streamside benches between 364 and 376 m.
   // Above the western bend the valley climbs towards Kruhelnica.
   // Retain the original water divide at the southern woodland ride.
-  if(x>2310&&z> -1160&&x<5750){
+  if(x>2310&&z> -455&&x<5750){
     const lip=3120+Math.max(0,z-2510)*.78;
     const rise=Math.abs(x-lip);
     const fold=.037*rise+Math.min(1,rise/520)*ripple;
-    const blend=fade((x-2310)/510)*fade((z+1160)/1580)*fade((4290-x+1410*fade((z-2000)/1200))/1000);
+    const blend=fade((x-2310)/510)*fade((z+1160)/1580)*fade((z+455)/285)*fade((4290-x+1410*fade((z-2000)/1200))/1000);
     h+=(streamLevel(0,x,z)+2+fold-h)*blend;
   }
   const north=fade((-x-1700)/1780)*Math.max(fade((-z-850)/2250),fade((-x-4700)/1650));
@@ -203,9 +203,10 @@ function contourHeight(x,z,h){
   const pad=Math.max(crossing,stationPad(x,z));
   if(pad)h+=(districtRailHeight(x,z)-h)*pad;
   if(!grading||pad===1)return h;
-  // Spread the descent from the pond lane over the north bank.
+  // Ease the descent over the north bank, starting 12 m farther back
+  // to meet the raised Zbór terrace without steepening the pond lane.
   const approach=x>2460 && x<2670 && Math.abs(z+560)<90 ? fade((90-Math.abs(z+560))/65) : 0;
-  let radius=76+88*approach,nearest=radius**2,best;
+  let radius=76+100*approach,nearest=radius**2,best;
   for(const s of cells.get(key(x,z))??empty){
     if(s.kind!==0)continue;
     const q=distance(x,z,s);

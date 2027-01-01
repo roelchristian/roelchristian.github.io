@@ -39,9 +39,9 @@ function network(spine,stops,connection){
     if(!nodes.has(id))nodes.set(id,{p,edges:[]});
     return nodes.get(id);
   }
-  function link(a,b){
+  function link(a,b,farm){
     const d=dist(a.p,b.p);
-    if(d>.001){a.edges.push([b,d]);b.edges.push([a,d]);}
+    if(d>.001){a.edges.push([b,d,farm]);b.edges.push([a,d,farm]);}
   }
   const main=spine.slice();
   // Split the post road exactly at each cross street or stopping place.
@@ -54,16 +54,21 @@ function network(spine,stops,connection){
     main.splice(at,0,p);
   }
   for(const path of [main,connection,valleyRoads[3][0],valleyRoads[4][0],townRoads[5][0].slice(0,2),...coachRoads.map(r=>r[0])]){
-    for(let i=1;i<path.length;i++) link(get(path[i-1]),get(path[i]));
+    for(let i=1;i<path.length;i++) link(get(path[i-1]),get(path[i]),path===cartRoad);
   }
+  // Only farm bookings take the estate cart road. Through carriages to
+  // the Zbór stay on the established public approach by Staw Długi.
+  const farmStops=new Set(stops.slice(-fieldViews.length-1));
   return function shortest(i,j){
+    const farmTrip=farmStops.has(stops[i])||farmStops.has(stops[j]);
     const start=get(stops[i]),end=get(stops[j]),pending=new Set([start]),cost=new Map([[start,0]]),prev=new Map();
     while(pending.size){
       let a;
       for(const n of pending)if(!a||cost.get(n)<cost.get(a))a=n;
       if(a===end)break;
       pending.delete(a);
-      for(const [b,length] of a.edges){
+      for(const [b,length,farm] of a.edges){
+        if(farm&&!farmTrip)continue;
         const d=cost.get(a)+length;
         if(d>=(cost.get(b)??Infinity))continue;
         prev.set(b,a);cost.set(b,d);pending.add(b);
