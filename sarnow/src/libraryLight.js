@@ -69,9 +69,18 @@ export const libraryLighting=`
     vec3 low=lamp-p;
     vec3 other=vec3(-17.83,1.204,-3.84)-p;
     if(!maps && dot(other,other)<dot(low,low)) low=other;
+    if(!maps) {
+      // Two window tables and the two pendants over the end passages.
+      vec3 sideLamp=(pos.x< -27.71?vec3(-31.18,1.29,-2.90):vec3(-24.24,1.29,-3.20))-vec3(pos.x,p.y,pos.z);
+      if(dot(sideLamp,sideLamp)<dot(low,low)) low=sideLamp;
+    }
     float d2=dot(low,low);
     vec3 lampDir=low*inversesqrt(max(.0001,d2));
-    vec3 pendant=(maps?vec3(-62.5,3.07,-5.88):vec3(-15.97,3.36,-6.93))-p;
+    vec3 pendant=(maps?vec3(-62.5,3.07,-5.88):vec3(-15.97,3.404,-6.93))-p;
+    if(!maps) {
+      vec3 endLamp=(pos.x< -34.4?vec3(-46.66,2.89,-5.75):vec3(-22.14,3.71,-5.75))-vec3(pos.x,p.y,pos.z);
+      if(dot(endLamp,endLamp)<dot(pendant,pendant)) pendant=endLamp;
+    }
     float pool=(.58+.42*max(0.,dot(N,normalize(pendant))))/(1.+.25*dot(pendant,pendant));
     float nearLamp=(.53+.47*max(0.,dot(N,lampDir)))/(1.+2.94*d2);
     float daylight=1.-dusk, grazing=1.-clamp(dot(V,N),0.,1.);
@@ -81,7 +90,8 @@ export const libraryLighting=`
     float screen=maps?1.:1.-.27*smoothstep(7.95,8.65,-pos.z)*smoothstep(.4,4.63,p.y);
     lit*=screen*(.887+.14*daylight*dot(N,lightDir));
     lit+=base*daylightBeam*daylightPatch*(.16+.62*max(0.,dot(N,solar)))*screen;
-    lit+=base*warm*((.085+1.28*dusk)*nearLamp+(.166+1.24*dusk)*pool);
+    if(maps) lit+=base*warm*((.085+1.28*dusk)*nearLamp+(.166+1.24*dusk)*pool);
+    else lit+=base*warm*dusk*(1.56*nearLamp+.78*pool);
     if(type==61. || type==65. || type==69. || type==107. || type==${glass}. || type==${glaze}.) {
       bool bright=type==69. || type==${glass}. || type==${glaze}.;
       float gloss=bright?.34:type==107.?.116:.073;
