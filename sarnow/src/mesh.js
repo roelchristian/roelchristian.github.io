@@ -55,7 +55,7 @@ class Vertices {
     }
     return this.#tail;
   }
-  put(x,y,z,n,col,kind) {
+  put(x,y,z,nx,ny,nz,col,kind) {
     if((this.count-this.#start)*20===this.#tail.bytes.length) {
       (this.#pages??=[]).push(this.#tail.bytes);
       this.#start=this.count;
@@ -64,7 +64,7 @@ class Vertices {
     const {xyz,bytes}=this.#tail;
     const v=(this.count++-this.#start)*5, k=v*4;
     xyz[v]=x; xyz[v+1]=y; xyz[v+2]=z;
-    for(let i=0;i<3;i++) bytes[k+12+i]=Math.round(n[i]*127);
+    bytes[k+12]=nx; bytes[k+13]=ny; bytes[k+14]=nz;
     bytes[k+15]=herb || species ? plantTag(kind,y) : room;
     bytes[k+16]=col>>16; bytes[k+17]=col>>8;
     bytes[k+18]=col; bytes[k+19]=kind;
@@ -199,12 +199,18 @@ export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
     block.radius=0;
     block.data=new Vertices();
   }
-  const normal = unit(cross([b[0]-a[0],b[1]-a[1],b[2]-a[2]],
-                            [c[0]-a[0],c[1]-a[1],c[2]-a[2]]));
-  for (const point of [a,b,c]) {
-    const [x,y,z]=point;
+  // Each face shares one normal. Keep the cross product and unit()'s
+  // operation order, but avoid allocating vectors for every triangle.
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+  const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  const k=1/(Math.hypot(nx,ny,nz)||1);
+  const dx=Math.round(nx*k*127),dy=Math.round(ny*k*127),dz=Math.round(nz*k*127);
+  for(let vertex=0;vertex<3;vertex++) {
+    const point=vertex===0?a:vertex===1?b:c;
+    const x=point[0],y=point[1],z=point[2];
     block.radius=Math.max(block.radius,(x-block.x)**2+(y-15)**2+(z-block.z)**2);
-    block.data.put(x,y,z,normal,point===a?color:point===b?colorB:colorC,material);
+    block.data.put(x,y,z,dx,dy,dz,point===a?color:point===b?colorB:colorC,material);
   }
 }
 export function quad(a,b,c,d,col) {
