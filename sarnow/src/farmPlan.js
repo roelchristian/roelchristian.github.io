@@ -90,6 +90,9 @@ export const farmRoads=[
   [[[105.125,-108.52],[105.125,-125],[101,-142],[105,-154],[114,-154]],2],
   [[[105.125,-125],[91,-125]],1.8],
   [farmBend,5],[farmExit,4.8],
+  // Across the outer road, follow the grassy headland between the
+  // village strips and the long field. Keep carts out of the common.
+  [[farmExit.at(-1),[-165,-770],[-155,-790],[-151,-829],[-156,-881],[-146,-978],[-116,-1090]],3.4],
   // Open north end of the smithy and two branches for the threshing floor.
   [[[-190,-520],[-181,-520],[-173,-524],[-169,-532],[-164,-532]],3.7],
   [[[-190,-565],[-169,-565],[-152,-565],[-137,-568],[-130,-579],[-130,-606],[-130,-636],[-134,-645],[-151,-645],[-177,-640],[-187,-631],[-190,-621]],4.3],
