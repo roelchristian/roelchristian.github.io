@@ -3,13 +3,13 @@
 import {seeSite} from './seeWalk.js';
 import {lift} from './gradeField.js';
 import {towerWalks} from './towerWalkPlan.js';
-import {lakeCircuit,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
+import {orchardLink,lakeCircuit,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
 import {eastDrive} from './eastPark.js';
 import {roads,seeBranch,stableApproach} from './grounds.js';
-import {highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
+import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-const cell=(x,z)=>Math.floor(x/16)*128+Math.floor(z/16);
+const cell=(x,z)=>Math.floor(x/16)*256+Math.floor(z/16);
 const grid=new Map();
 // Broad, irregular lobes fade to zero with a horizontal tangent. Keep
 // the fen, old fruit trees, farm entrances and the two long views clear.
@@ -110,6 +110,10 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
       prev=p.h;p.h=next;
     }
   }
+  // A shared endpoint already has the exact road level. A second fade
+  // would reinstate the underlying bank at the ends of the new paths.
+  if(outerWalks.some(([walk])=>line===walk) || line===southDrive)
+    for(const p of points)if(line!==southDrive || b.s-p.s<12)p.weight=1;
   // A single tangent joins the downhill edge of the carriageway to
   // the shore path. Keep the turn out of the formal avenue level.
   if(line===southWalk){
@@ -165,7 +169,7 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
     const r=radius+(line===seeBranch&&(p.z<60||p.x> -187)?14:bank);
     for(let x=Math.floor((Math.min(p.x,q.x)-r)/16);x<=Math.floor((Math.max(p.x,q.x)+r)/16);x++)
       for(let z=Math.floor((Math.min(p.z,q.z)-r)/16);z<=Math.floor((Math.max(p.z,q.z)+r)/16);z++){
-        const id=x*128+z;
+        const id=x*256+z;
         if(!grid.has(id))grid.set(id,[]);
         const layers=grid.get(id);
         if(layers.at(-1)?.line!==line)layers.push({line,radius,bank,crown,segments:[]});
@@ -181,6 +185,7 @@ export function setParkGrades(base){
   form([...limeDrive,...roads[0][0].slice(1)],6,22,.073,at,66,655,25);
   form(seeBranch,4.5,54,.068,at,0,Infinity,10);
   form(stableApproach,4.7,10,.073,at);
+  form(orchardLink,4.4,12,.059,at,0,Infinity,2);
   form(eastDrive,4,14,.073,at,0,Infinity,16);
   form(returnSweep,4.7,9,.07,at);
   form(inlandArc,3.8,17,.078,at,0,414,12);
@@ -210,10 +215,11 @@ export function setParkGrades(base){
   form(alderLink,2.3,2.5,.073,at,0,Infinity,3,.006);
   for(const line of [fruitWalk,meadowWalk,ponyRide])
     form(line,line===ponyRide?3:1.6,9,.078,at,0,Infinity,8,.008);
+  for(const [line,width] of outerWalks) form(line,width,15,.072,at,0,Infinity,1.5,.007);
 }
 
 export function parkGrade(x,z,h){
-  if(x< -465 || x>399 || z< -433 || z>990)return h;
+  if(x< -465 || x>470 || z< -433 || z>1340)return h;
   h=meadow(x,z,h);
   const layers=grid.get(cell(x,z));
   if(!layers)return h;

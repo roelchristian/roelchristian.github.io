@@ -1,7 +1,6 @@
 import {roseLeft,roseRight,roseGate,roseEnd,roseLevel} from './roseWalk.js';
 import {courtGrade,palaceFloor,palaceLift,westFoot,courtDrop} from './palaceThresholds.js';
 import {ranges} from './farmPlan.js';
-import {buildings} from './grounds.js';
 
 // XXIX, upper park. The 360–377 m contour lines and spot heights are
 // interpolated with a thin-plate spline. Grid values are centimetres
@@ -82,27 +81,10 @@ function bench(h,y,x,z,x0,x1,z0,z1,margin) {
   return d>=margin?h:d<=0?y:y+(h-y)*fade(0,margin,d);
 }
 
-// Small cut-and-fill benches follow the individual building footprints.
-// The road between them retains the fall to the orchard and subsequent
-// climb to the granary shown in the longitudinal section B–B′ on XXX.
-const plots=ranges.filter(([x,z])=>x>0 && z> -370).map(r=>r.slice(0,4));
-for(const [kind,x,z,w,d] of buildings) {
-  if(['stable','office','shed','carriage','harness','coach'].includes(kind))
-    plots.push([x,z,w,d]);
-}
-const pads=plots.map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2,ground(x,z),10]);
-// On adjoining ranges, share the cut between the two foundations and
-// finish the slope before it reaches the next building.
-for(const a of pads) for(const b of pads) {
-  if(a===b) continue;
-  const gap=Math.max(a[0]-b[1],b[0]-a[1],a[2]-b[3],b[2]-a[3]);
-  a[5]=Math.min(a[5],gap);
-  if(gap<7 && a[4]>b[4]+.06*gap) {
-    const cut=(a[4]-b[4]-.06*gap)/2;
-    a[4]-=cut;
-    b[4]+=cut;
-  }
-}
+// The detached ranges share two broad terraces. Keep the nursery
+// glasshouse in its independent surveyed position.
+const forcing=ranges.find(r=>r[4]==='glass');
+const forcingLevel=ground(forcing[0],forcing[1]);
 const iceLevel=ground(172,111);
 
 export function rise(x,z,old) {
@@ -110,15 +92,8 @@ export function rise(x,z,old) {
   const weight=fade(-380,-240,x)*fade(390,268,x)*fade(-560,-380,z)*fade(230,129,z);
   let h=ground(x,z);
 
-  if(x>-8 && x<315 && z< -45 && z> -370) {
-    for(const [l,r,t,b,y,margin] of pads) {
-      if(x<l-10 || x>r+10 || z<t-10 || z>b+10) continue;
-      h=bench(h,y,x,z,l,r,t,b,margin);
-    }
-  }
+  h=bench(h,forcingLevel,x,z,256.75,265.25,-180,-148,10);
 
-  // The relocated orchard lane follows the natural saddle between
-  // the laundry and the trees. Keep the building benches level.
   // Retaining terraces at the palace, covered passages and kitchens.
   if(x>-123 && x<126 && z>-96 && z<120) {
     h=bench(h,22,x,z,39,120,-66,1,6);                // service wing
@@ -164,16 +139,10 @@ export function rise(x,z,old) {
     if(x>37 && x<70 && z>0 && z<13)
       h+=(palaceFloor-h)*fade(37,41,side)*fade(70,62,side)*fade(13,6.7,z);
   }
-  // Carry the annexe floor datum beyond the southern privy screen.
-  if(x>89 && x<149 && z> -75 && z< -9)
-    h=bench(h,palaceFloor,x,z,96,142,-68,-16,7);
-  // Retain the surveyed saddle at the turn off the stable lane.
-  if(x>145 && x<161 && z> -81 && z< -69)
-    h+=(23.08-h)*fade(8,1,Math.abs(x-153))*fade(6,1,Math.abs(z+75));
-  // Keep the working-stable thresholds level along the full yard, with
-  // the change in elevation taken up beyond the working yard.
-  if(x>177 && x<219 && z> -77 && z< -53)
-    h=bench(h,22.77,x,z,180.5,215.5,-71.65,-57.15,3.5);
+  // Retain the kitchen thresholds and allow the former service platform
+  // to run out into the turf over twenty metres.
+  if(x>89 && x<146 && z> -85 && z< -9)
+    h=bench(h,palaceFloor,x,z,96,112,-51,-16,7+14*fade(112,133,x));
   // Blend the avenue into the gate apron without a dip at the
   // intersection with the stable lane.
   if(z>-100 && z< -70 && Math.abs(x)<19) {

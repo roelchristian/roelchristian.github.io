@@ -1,6 +1,6 @@
 import {mapSurface,previewLine,routeFrame} from './mapSurface.js';
 import {routeControls} from './routeControls.js';
-import {parkVisits,ponyTurf} from './parkWalks.js';
+import {outerVisits,parkVisits,ponyTurf} from './parkWalks.js';
 import {parkFixtures} from './parkAmenities.js';
 import {outerCart} from './approach.js';
 import {gardenFittings} from './gardenFittings.js';
@@ -63,7 +63,7 @@ import {brookGaps} from './parkPlanting.js';
 import {inside} from './groundcover.js';
 import {allParkSeats as parkSeats,benchBays} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
-import {northTerraceHalt,southTerraceHalt,lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane} from './parkroads.js';
+import {northTerraceHalt,southTerraceHalt,lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,stableHalt} from './parkroads.js';
 import {parkSurface,parkVehicle} from './parkSurface.js';
 import {retreatSites} from './hillRetreats.js';
 import {ascentSites,hillViews,hillRoads,summitTurn,flights as hillFlights} from './hillWalk.js';
@@ -107,7 +107,7 @@ import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmP
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,palaceWalks,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
-import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
+import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -171,10 +171,10 @@ const arrivalPins=['lime-avenue','dniester','stryj','carriage-porch'].map(garden
 export const areas={
   rail:{x:(topRail+bottomRail)/2,z:(leftRail+rightRail)/2,width:leftRail-rightRail,height:bottomRail-topRail,ids:railIds},
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
-  xxix:{x:-8,z:-350,width:950,height:820,ids:[gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
+  xxix:{x:-8,z:-350,width:950,height:820,ids:[11,gardenPin('household-court'),gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:0,z:29,width:580,height:740,ids:[...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:68,width:1830,height:1190,ids:[...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  palace:{x:0,z:-40,width:810,height:790,ids:[11,gardenPin('household-court'),...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  park:{x:30,z:410,width:2140,height:1290,ids:[...outerVisits.map(v=>views.indexOf(v)),29,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -298,6 +298,10 @@ export function areaTitle({x,z},span,index) {
       return ascentNames[path];
     }
   }
+  if(span<=900 && (z>810 || (x>355 && z>0)) && inside(park,x,z)) {
+    for(const site of outerVisits)if((x-site.x)**2+(z-site.z)**2<65**2)return site.label;
+    return 'Sarnów park';
+  }
   if(span<=1900 && inWoods(x,z)) return 'Outer woods';
   if(span>1900) return 'Upper valley';
   if(overview(span)) return 'Sarnów estate';
@@ -325,11 +329,13 @@ export function areaTitle({x,z},span,index) {
     if(Math.hypot(x-a,z-b)<33) return 'Lake house';
   }
   if(z>285 || (z>216 && Math.abs(x)<90)) return 'Great Lake';
-  if(span<=360 && x>=48 && x<=93 && z>=-142 && z<=-96) return 'Paddock';
+  if(span<=360 && x>=210 && x<=270 && z>=-396 && z<=-344) return 'Paddock';
   if(span<=360 && x>=141 && x<=204 && z>=-224 && z<=-170) return 'Family orchard';
+  if(span<=540 && x>=209 && x<=290 && z>=-342 && z<=-235) return 'Stable yard';
+  if(span<=360 && x>=210 && x<=254 && z>=-204 && z<=-145) return 'Household court';
+  if(span<=360 && x>112 && x<207 && z<0 && z>-155)return 'South lawn';
   if(z< -231 && z> -462 && x> -270 && x<300) return 'Eastern park';
   if(span<=360) {
-    if(Math.hypot(x-153,z+115)<60) return 'Stable yard';
     if(x>=roseLeft && x<=roseRight && z>=roseGate && z<=roseEnd) return 'Rose garden';
 
   }
@@ -367,7 +373,7 @@ function searchIndex() {
       ...(retreatViews.includes(view)?placeText['Woodland walk']:[]),
       ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden Sarnów Sarnau':'',i===23?'Greek Catholic church':'',i===9?'house chapel kaplica pałacowa':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
-      view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
+      view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
       i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat pleasure drive great lake circuit przejażdżka wokół jeziora seerundfahrt':'',i===5?'Seehaus':''];
     // A tap on an overview caption such as Schloss or Wielkie Jezioro
@@ -541,7 +547,7 @@ function makeRoadPaths() {
   assign(parkRoads,secondary);
   assign(hillRoads,i=>i===0?street:secondary);
   for(const p of [outerCart,farmBend,farmExit]) classes.set(p,country);
-  for(const p of [millRoad,timberApproach,seeBranch,stableApproach,orchardRoad,orchardLink,farmLane,...pleasureRoads])
+  for(const p of [millRoad,timberApproach,seeBranch,stableApproach,orchardRoad,orchardLink,farmLane,rearGate,householdLane,...pleasureRoads])
     classes.set(p,street);
   for(const p of [walk,gardenLink,southernPromenade,woodlandWalk,...throughWalks]) classes.set(p,secondary);
   for(const p of passingBays) classes.set(p,drive);
@@ -1557,6 +1563,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
         if(here(x,z,3))ellipse(x,z,1.9,1.9,hedge,ink,.45);
     }
   }
+  if(here(30,420,985))line(park,dark?'#53674b':'#a3b58a',.75,lawn);
   // Retain the clearing when field boundaries have merged.
   if(estate && here(1695,925,675))for(const plot of bereznicaPlots){
     const fill=plot.kind==='grain'?arable:lawn;
@@ -2186,7 +2193,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
     const [x,z,a,b]=trialBed;
     if(here(x,z,a+b))rect(x-a/2,z-b/2,a,b,gravel,hedge);
-    for(const [u,v] of [glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lakeHalt,northTerraceHalt,southTerraceHalt]) if(here(u,v,3))
+    for(const [u,v] of [glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,householdLane.at(-1),stableHalt,lakeHalt,northTerraceHalt,southTerraceHalt]) if(here(u,v,3))
       ellipse(u,v,1.6,1.6,paper,ink,1.1);
     if(here(croquet[0],croquet[1],20)){
       const [u,v,w,d]=croquet;
@@ -2240,6 +2247,11 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     if(!here(x,z,a+b) || (!houses && Math.max(a,b)<20))continue;
     if(building?.garden && yardKinds.includes(name)) continue;
     rect(x-a/2,z-b/2,a,b,['shed','coach','stable','carriage'].includes(name)?wall:roof);
+  }
+  if(close && here(246,-264,140))for(const {x,z,dx,dz,width} of yardDoors) {
+    if(z< -450 || !here(x,z,width))continue;
+    const u=dz*width/2,v=dx*width/2;
+    line([[x-u,z-v],[x+u,z+v]],gravel,Math.max(1.6,scale*.4));
   }
   if(close) for(const p of privies) {
     const {x,z,w:depth,d:width}=p;

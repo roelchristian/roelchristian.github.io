@@ -1,3 +1,4 @@
+import {lift} from './gradeField.js';
 import {lawnAxes} from './parkPlanting.js';
 import {setParkGrades,parkGrade} from './parkGrade.js';
 import {formalGrade,terraceStep,terraceBlocked,terraceViews} from './terracePlan.js';
@@ -251,6 +252,22 @@ export function terrain(x,z) {
     if(x< -110 && z<30)h=glassWalkTerrain(x,z,h);
   }
   if(x< -400)return raceBed(x,z,h);
+  // Work the natural crossfall into a broad ramp between the two stable
+  // ranges. Ease the shoulders beyond the thresholds, after road grading.
+  if(x>136 && x<321 && z< -126 && z> -370) {
+    const household=Math.max(210-x,x-254,145+z,-z-202);
+    const stables=Math.max(211-x,x-287,237+z,-z-338);
+    if(household<16) h+=(24.5-h)*(1-fall(0,16,household));
+    const stud=25.5+.54*fall(239,250,x);
+    if(stables<30) h+=(stud-h)*(1-fall(0,30,stables));
+    // The connecting lane crosses the hill road between the yards.
+    // Interpolate in finished heights so the two lift fields do not add a dip.
+    if(z< -202 && z> -237 && x>158 && x<275){
+      const y=28.8+(stud+3.85-28.8)*fall(202,237,-z);
+      const d=Math.max((210-x)*.42,x-250);
+      h+=(y-lift(x,z)-h)*(1-fall(0,21,d))*fall(0,4,Math.min(-z-202,z+237));
+    }
+  }
   return formalGrade(x,z,foothillBed(x,z,h));
 }
 function roadSurface(x,z) {
@@ -701,7 +718,6 @@ export function canStand(x,z,mounted=false) {
     }
   }
   if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
-  if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(Math.abs(x)-19,z-courtOval.z)<6.72) return false;
@@ -758,7 +774,7 @@ export const views=[
   {label:'Kitchen court',x:87.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:101,z:43,yaw:0,pitch:.02,aliases:'house chapel south wing'},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
-  {label:'South lawn',x:103,z:152,yaw:0,pitch:.08},
+  {label:'South lawn',x:180,z:-71,yaw:-1.05,pitch:.02,aliases:'south lawn chapel south wing south garden'},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
   {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},
   {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
@@ -776,7 +792,7 @@ export const views=[
   {label:'Village survey',x:-530,z:-167,y:153,yaw:-1.75,pitch:-.73},
   {label:'Forge',aliases:'village smith blacksmith kuźnia',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
   {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10},
-  {label:'Stable yard',x:153.48,z:-115.3,yaw:-.82,pitch:.105},
+  {label:'Stable yard',x:248,z:-299,yaw:-.82,pitch:.105},
   {label:'Granary',x:-101,z:-632,yaw:1.83,pitch:.28},
   {label:'Orchard fork',x:123,z:-225,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
@@ -785,7 +801,7 @@ export const views=[
   {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329},
   peonyView,
   {label:'Kitchen',x:94.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
-  {label:'Servants’ annexe',x:101.125,z:-52.28,yaw:0,pitch:.01},
+  {label:'Servants’ annexe',x:220.125,z:-150.28,yaw:0,pitch:.01},
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:-331.9,z:-490,yaw:Math.PI/2,pitch:.04},
@@ -863,7 +879,7 @@ views.push(...westernViews,
 // Preserve bookmarks in all earlier releases.
 views.push(...fieldViews,...nahujowiceViews);
 import {seeArcadeBlocked,seeDeck,seePier} from './seeWalk.js';
-import {alderLink,parkVisits,landingWalk} from './parkWalks.js';
+import {alderLink,outerVisits,parkVisits,landingWalk} from './parkWalks.js';
 views.push(...parkVisits);
 
 // Keep ground arrivals at the feet of the roof stairs. These bookmarks also
@@ -886,3 +902,7 @@ views.push(...palaceWalks,...terraceViews,...bosquetViews);
 const [walkX,walkZ]=alderLink.at(-3),[porchX,porchZ]=alderLink.at(-1);
 views.push(seePier,{label:'Covered walk',slug:'seehaus-walk',x:walkX,z:walkZ,
   yaw:Math.atan2(porchX-walkX,walkZ-porchZ),pitch:-.065,aliases:'Seehaus Erlenloggia arcade kryte przejście Laubengang'});
+
+// Append the new walks without renumbering earlier saved viewpoints.
+views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:152,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:230,z:-184,
+  yaw:Math.PI,pitch:.06,aliases:'wash-house laundry drying green store service yard pralnia Wäscherei'});

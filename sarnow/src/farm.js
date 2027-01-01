@@ -11,7 +11,7 @@ import {terrain,trees} from './estate.js';
 import {frame} from './buildings.js';
 import {hipCovers,yardLamp,gateIron,wheelwright,woodpile} from './yardDetails.js';
 import {register} from './exteriorDetail.js';
-import {cottageLine,cottages,ranges,stage,farmBeds,orchardRails,fruitRows,workLots} from './farmPlan.js';
+import {cottageLine,cottages,ranges,dryingLines,stage,farmBeds,orchardRails,fruitRows,workLots} from './farmPlan.js';
 
 const cream=0xe9d4ad,brick=0xb57355,wood=0x855e40,stone=0xae9d82;
 const rnd=randomStream(1896);
@@ -235,8 +235,8 @@ function granary({p,block,bay,roof},y,W,D,h,rise) {
 
 // Sagging lines hung between the individual posts of the drying ground.
 function laundryLines() {
-  for(let i=0;i<4;i++) {
-    const x=126+2.7*i,z=-196,a=terrain(x,z-3.3),b=terrain(x,z+3.3);
+  for(const [x,z] of dryingLines) {
+    const a=terrain(x,z-3.3),b=terrain(x,z+3.3);
     for(const k of [-1,1]) box(x,(k<0?a:b)-.15,z+3.3*k,.12,2.53,.12,wood);
     const cord=(t,h=0)=>[x,a+(b-a)*t+2.19-.62*t*(1-t)+h,z-3.3+6.6*t];
     for(let j=0;j<12;j++) {

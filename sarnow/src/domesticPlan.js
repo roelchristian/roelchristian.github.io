@@ -46,16 +46,16 @@ plots(dwellings.map(c=>c.lot),{
 });
 
 // Produce at the scullery wall, churns by the larder, wood below the
-// bakehouse. The covered ways and the passage to the annexe remain free.
+// bakehouse. Keep the kitchen doors and the handcart path free.
 put('produce',94.98,-42.6,Math.PI/2);
 put('milk',94.94,-23.7,Math.PI/2);
 put('wood',111.15,-22.5,-Math.PI/2);
 put('barrow',111.15,-29.4,1.49);
 // Leave clear the three riding-stable doors, mounting block and pump.
-put('tack',136.85,-114.81,-Math.PI/2);
-put('barrow',137.35,-105.72,1.43);
-put('sacks',134.1,-136.2,-Math.PI/2);
-put('midden',121.3,-156.65,.03);
+put('tack',240.2,-289.75,-Math.PI/2);
+put('barrow',241.35,-284.72,1.43);
+put('sacks',239.5,-315.2,-Math.PI/2);
+put('midden',228.3,-336.2,.03);
 // Deliveries alongside the granary ramp, threshing barn and wash-house.
 put('sacks',-87.25,-615,Math.PI/2);
 put('barrow',-87.55,-610.5,1.27);
@@ -64,5 +64,5 @@ put('barrow',-137,-619.77,1.41);
 put('midden',-215,-615,.28);
 put('run',-335,-502.4,.05);
 put('midden',-310,-573.8,0);
-put('wood',123.36,-176,-Math.PI/2);
-put('milk',136.83,-186,-Math.PI/2);
+put('wood',210.36,-175,-Math.PI/2);
+put('milk',223.83,-185,-Math.PI/2);

@@ -4,20 +4,21 @@
 import {box,ring,quad,tri,TAU,tint,randomStream,surface} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {yardLamp} from './yardDetails.js';
+import {studPlans} from './studPlan.js';
 
 const iron=0x343631, oak=0x875830, ash=0xc49560, stone=0xc5b39c;
 const chalk=0xf5e4c2, brass=0xc59a55, pine=0x415749, glass=0x384a4c;
 const brick=0xa46649, leather=0x573423, lead=0x505351;
 export const stableLots=[
-  [143,-144.3,2.17,6.15],    // waggon and shafts
-  [140.2,-98,1.25,1.12],      // stone mounting steps
-  [138,-117,.28,4.9],         // hitching rail
-  [137.9,-125,.28,3.75],
-  [172.6,-113.5,1.25,1.15],  // pail and water barrel
-  [135.2,-107.2,1.28,1.24],
-  [149,-94,1.66,7.8],        // stone trough
-  [117,-71,1.14,1.14], [117,-79,1.14,1.14],
-  [119.2,-71.34,3.55,.12], [119.2,-78.66,3.55,.12]
+  [242,-326.3,2.17,6.15],    // waggon and shafts
+  [242.2,-277,1.25,1.12],      // stone mounting steps
+  [242,-298,.28,4.9],         // hitching rail
+  [241.9,-306,.28,3.75],
+  [258.6,-294.5,1.25,1.15],  // pail and water barrel
+  [240.2,-287.2,1.28,1.24],
+  [257,-273,1.66,7.8],        // stone trough
+  [244,-257,1.14,1.14], [252,-257,1.14,1.14],
+  [244.34,-259.2,.12,3.55], [251.66,-259.2,.12,3.55]
 ];
 
 // A narrow strip in the vertical plane of the door or wheel.
@@ -142,7 +143,7 @@ function range(x,z,length,depth,h,n,coach,terrain,frame) {
 
 // Axles run across the yard, with the shafts pointing towards the fork.
 function wagon(terrain,frame) {
-  const x=143,z=-143.1;
+  const [x,centre]=stableLots[0],z=centre+1.2;
   // Bed the iron tyres into the gravel on the crossfall of the yard.
   const bed=Math.min(...[-1,1].flatMap(s=>[-1,1].map(t=>terrain(x+s*.875,z+t*1.06))));
   const {p,block}=frame(x,bed,z,-Math.PI/2);
@@ -215,8 +216,8 @@ function stableClock(frame,x,y,z) {
 // of the coach road. The outer pier replaces the ordinary wall cap.
 function stableGate(terrain,frame) {
   for(const s of [-1,1]) {
-    const x=117,z=-75+4*s,y=terrain(x,z);
-    const {block}=frame(x,y,z);
+    const x=248+4*s,z=-257,y=terrain(x,z);
+    const {block,p}=frame(x,y,z,-Math.PI/2);
     surface(16);
     block(0,-.42,0,1.14,.93,1.14,stone);
     block(0,.51,0,.95,2.46,.95,chalk);
@@ -230,17 +231,20 @@ function stableGate(terrain,frame) {
     for(let j=0;j<=18;j++) {
       const u=.46+3.49*j/18,h=1.91+.37*(j/18)**2;
       block(u,.25,-s*.34,.043,h-.25,.043,iron);
-      if(j%2===0) ring(x+u,y+h,z-s*.34,.073,.17,.003,iron,4);
+      if(j%2===0) ring(...p(u,h,-s*.34),.073,.17,.003,iron,4);
     }
   }
 }
 
 export function buildStableDetails(tree,terrain,frame) {
   const rnd=randomStream(1889);
-  range(126,-94.2,22,14,4.25,3,false,terrain,frame);
-  range(126,-131.5,44,14,4.85,5,false,terrain,frame);
-  range(184,-135,44,19,4.9,3,true,terrain,frame);
-  stableClock(frame,126,terrain(126,-131.5)+8.75,-131.5);
+  // The models and their open thresholds share a single survey.
+  for(const {id,x,z,w,d,h,doors} of studPlans) {
+    if(w>d)continue;
+    const n=doors.filter(([face])=>face===doors[0][0]).length;
+    range(x,z,d,w,h+.5,n,id==='coach',terrain,frame);
+    if(id==='carriage')stableClock(frame,x,terrain(x,z)+8.75,z);
+  }
   stableGate(terrain,frame);
   wagon(terrain,frame);
   for(const [x,z,w,d] of stableLots.slice(2,4)) {
@@ -252,7 +256,7 @@ export function buildStableDetails(tree,terrain,frame) {
       loop({p},u,.973,.129,.066,.066,.02,iron);
     }
     block(0,1.05,0,d,.153,.144,oak);
-    if(x===138) block(.57,1.211,0,1.18,.024,.28,pine);
+    if(x===stableLots[2][0]) block(.57,1.211,0,1.18,.024,.28,pine);
     railWear({p,block},d);
     // A lead shank hitched to the rail and the loose end coiled clear
     // of the path. The leather keeper sits over the horizontal bar.
@@ -265,7 +269,7 @@ export function buildStableDetails(tree,terrain,frame) {
     for(let i=0;i<3;i++) loop({p},tie+.043*i,.704+.026*i,.113+i*.008,.146+i*.027,.316,.021,i===1?0x967143:0xad8956);
     strap({p},tie+.106,.992,tie+.45,.264,.139,.031,0x9e7847);
     // Folded woollen saddlecloth.
-    if(x===138) for(const s of [-1,1]) {
+    if(x===stableLots[2][0]) for(const s of [-1,1]) {
       block(.57,.42,s*.106,1.18,.81,.045,pine);
 
       const fold=(i,b)=>p(.57+i*.049,b,s*(.147+.015*Math.cos(i*1.46)+.009*Math.sin(i*.52+b*4)));
@@ -278,7 +282,7 @@ export function buildStableDetails(tree,terrain,frame) {
       }
     }
   }
-  const step=frame(140.2,terrain(140.2,-98),-98);
+  const [sx,sz]=stableLots[1],step=frame(sx,terrain(sx,sz),sz);
   for(let i=0;i<3;i++)step.block(0,-.22,(1-i)*.36,1.23,.45+i*.22,.36,stone);
   for(let i=0;i<3;i++) {
     const y=.233+i*.22,z=(1-i)*.36;

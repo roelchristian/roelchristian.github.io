@@ -1,7 +1,7 @@
 // South and west of the palace, in metres. Fixed items reserve their
 // footprints at every quality. Small portable things follow the garden day.
 import {croquet} from './playLawn.js';
-import {highSeat,woodSeat} from './parkWalks.js';
+import {highSeat,woodSeat,southWicket} from './parkWalks.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {gardenSurface} from './gardenYear.js';
@@ -12,6 +12,7 @@ const oak=0x956d45,bark=0x60462f,green=0x385949,blue=0x325377,cream=0xf2e6cd,
 const fixture=(kind,[x,z],angle,w=1.96,d=.57)=>({kind,x,z,angle,w,d,c:Math.cos(angle),s:Math.sin(angle)});
 const lawnEdge=croquet[0]+croquet[2]/2;
 const hut=fixture('shelter',[135,830],pi+.03,3.38,2.16);
+const oakHut=fixture('shelter',[228.8,1253],-.75,3.38,2.16);
 export const parkFixtures=[
   fixture('prospect',highSeat,0,3.3,.9),
   fixture('wood',woodSeat,-.216),
@@ -24,17 +25,18 @@ export const parkFixtures=[
   fixture('croquet',[lawnEdge+1.5,croquet[1]-1.4],-1.44,.54,.57),
   fixture('croquet',[lawnEdge+1.39,croquet[1]-.39],-1.74,.54,.57),
   fixture('gallery',[-272.93,-5.7],1.37,.54,.57),
-  fixture('gallery',[-272.95,-4.7],1.76,.54,.57)
+  fixture('gallery',[-272.95,-4.7],1.76,.54,.57),
+  oakHut,fixture('wood',[183,-71],-pi/2),fixture('deer',[410,215],-1.98)
 ];
 
 export function parkAmenityBlocked(x,z,mounted=false){
-  if(z< -320||z>840||x< -275||x>282)return false;
+  if(z< -320||z>1257||x< -275||x>414)return false;
   const pad=mounted?.58:.25;
   for(const f of parkFixtures){
     const dx=x-f.x,dz=z-f.z;
     if(Math.abs(dx)>3||Math.abs(dz)>3)continue;
     const u=Math.abs(dx*f.c+dz*f.s),v=dz*f.c-dx*f.s;
-    if(f===hut){
+    if(f.kind==='shelter'){
       if(u<1.69+pad&&Math.abs(v)<1.08+pad&&(mounted||v>.38-pad||u>1.5-pad))return true;
     }else if(f.kind==='prospect'){
       if(u<1.65+pad&&Math.abs(v+.165*u*u)<.42+pad)return true;
@@ -43,7 +45,12 @@ export function parkAmenityBlocked(x,z,mounted=false){
   return false;
 }
 export function parkSheltered({x,z,aerial}){
-  return !aerial&&Math.abs(x-hut.x)<1.57&&Math.abs(z-hut.z)<1.04;
+  if(aerial)return false;
+  for(const f of [hut,oakHut]){
+    const a=x-f.x,b=z-f.z;
+    if(Math.abs(a*f.c+b*f.s)<1.57 && Math.abs(b*f.c-a*f.s)<1.04)return true;
+  }
+  return false;
 }
 
 // Six low risers from the last oak board to the bank promenade. The
@@ -279,8 +286,21 @@ export function buildParkAmenities(terrain){
         local.b((i-1)*.43,.17+.18*i,0,.43,.049,.68,stone);
       }
     }else if(f.kind==='prospect')prospect(local);
-    else if(f===hut)shelter(local);
+    else if(f.kind==='shelter')shelter(local);
     else bench(local,f.kind);
+  }
+  // The open wicket folds back on the existing split-oak rail.
+  const [x,z]=southWicket;
+  surface(24);
+  for(const side of signs){
+    const a=x-side*.13846,b=z+side*1.8,y=terrain(a,b);
+    box(a,y-.24,b,.19,1.6,.19,bark);
+    box(a,y+1.36,b,.245,.066,.245,oak);
+    for(const h of [.34,.94])box(a+.108,y+h,b,.044,.102,.245,green);
+  }
+  for(let i=0;i<10;i++){
+    const a=x+.13846+i*.026+.19,b=z-1.8-i*.342;
+    box(a,terrain(a,b)+.18,b,.07,.97,.13,oak);
   }
   cove(terrain);
   fernery(terrain);

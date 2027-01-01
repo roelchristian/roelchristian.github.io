@@ -1,3 +1,4 @@
+import {lodgingLot} from './farmPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {villageRooms,villageDoors,villageStep,roomName,villageMap} from './villageRoomsPlan.js';
 import {doors as millDoors,base as millFloor,millRoom,millMap,millStep} from './millPlan.js';
@@ -44,7 +45,7 @@ function floor(id,north,west,w,d,upper=false) {
 function cookhouse() {
   const p=floor('kitchen',96,-19,28,13);
   const {room,wall,item,face}=p;
-  // The atlas fixes the two covered ways. The workrooms are inferred.
+  // Keep the serving passage to the palace and the eastern delivery door.
   face('N',18.5,1.65,true); face('E',9.125,1.46,true);
   face('N',7.7,1.48,true); face('S',14,1.52,true); face('W',5.26,1.36,true);
   for(const e of [2.95,10.95,14.6,22.95,25.65]) face('N',e,1.46);
@@ -86,16 +87,18 @@ function cookhouse() {
 }
 // Offsets from the original paired flights, in local east/south metres.
 // The secondary stair continues through the women's floor to the roof.
+const [ax,az,aw,ad]=lodgingLot;
+const lodgingOrigin=[ax-aw/2,az+ad/2,ad,aw];
 export const annexeStairs=[{e:1.5,s:0,base:0},{e:.9,s:18.78,base:0},{e:.9,s:18.78,base:flight}];
 function lodging(upper) {
-  const p=floor('annexe',97,-54,12,30,upper);
+  const p=floor('annexe',...lodgingOrigin,upper);
   const {room,wall,item,face}=p;
   const axis=i=>15+(i-5)*2.71875;
   const west=upper?[[2,'wash'],[1,'linen'],[1,'Laundress’s room'],[1,2],[1,2],[1,2],[1,2],[1,2],[1,2],[1,2]]:
     [[2,'entry'],[4,'table'],[1,'Houseman’s room'],[1,2],[1,2],[1,2],[1,2]];
   const east=[[2,'stair'],[2,'wash'],[1,upper?'Senior maid’s room':'Cook’s room'],
     [1,upper?'mending':'hall'],[1,2],[2,'south'],...(upper?[[1,2],[1,2]]:[[2,'sitting']])];
-  // Both elevations follow the same eleven axes. The kitchen entrance
+  // Both elevations follow the same eleven axes. The west entrance
   // occupies the second bay, opposite the foot of the principal stair.
   for(let i=0;i<11;i++) for(const side of ['W','E']) {
     const door=!upper&&(side==='W'?i===1:i===5);
@@ -115,7 +118,7 @@ function lodging(upper) {
         wall(false,2.32,l,r,[[3.74,1.4]]);
         item('dresser',1.78,.92,2.32,.74);
         room('Serving recess',l,n,r,2.32);
-        room('Entrance from the kitchen',l,2.32,r,end);
+        room('Vestibule',l,2.32,r,end);
         item('pegs',1.95,2.68,2.28,.34);
       } else if(use==='table') {
         room('Common dining room',l,n,r,end);
@@ -172,7 +175,7 @@ function lodging(upper) {
 }
 
 function roofRooms() {
-  const p=floor('annexe',97,-54,12,30,true);
+  const p=floor('annexe',...lodgingOrigin,true);
   p.attic=true;p.height=2.7;
   p.walls.length=0;
   const {wall,item,room,face}=p;
@@ -217,6 +220,9 @@ export const serviceDoors=[...kitchen.doors,...lower.doors].filter(d=>d.side).co
 // surveyed footing in farm.js. Yard room meshes keep their local datum.
 const grades=new WeakMap();
 export function serviceGrade(id,terrain) {
+  // Detached interior meshes retain their original room datum. Seat the
+  // outside leaves and the two stone steps on the new household bench.
+  if(id==='annexe') return terrain(ax,az)+.29;
   const p=yardPlans.get(id);
   if(!p) return serviceBase(id,terrain);
   let byPlan=grades.get(terrain);

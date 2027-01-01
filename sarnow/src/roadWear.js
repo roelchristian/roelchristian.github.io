@@ -5,6 +5,7 @@ import {highRoad,villageRoads} from './villagePlan.js';
 import {housePaths} from './houses.js';
 import {edgeRoads} from './villageEdgesPlan.js';
 import {farmRoads} from './farmPlan.js';
+import {studPlans} from './studPlan.js';
 import {officeLane,quartersLane} from './economyWorksPlan.js';
 import {upperRoad,lowerRoad} from './valleyPlan.js';
 
@@ -77,10 +78,6 @@ const sheets=[[-960,-970,590,1441,0,.5],[-370,-784,659,767,.5,.5]];
 // Tyre sweeps on existing hardstanding only. These are marks left by
 // turning carts, never extra roads for the riding or map graph.
 const yardTracks=[
-  // The three coach doors face the open turning space across the yard.
-  [[88,-106],[89,-111],[92,-116],[97,-119],[102,-120.33],[109,-120.33]],
-  [[88,-119],[89,-125],[92,-130],[97,-133.5],[102,-135],[109,-135]],
-  [[88,-136],[90,-142],[94,-146],[99,-149],[104,-149.67],[109,-149.67]],
   // Loading stage, threshing floor and tyre-bending shed on the three benches.
   // Pull parallel to the dais, then swing back into the cart lane.
   [[-92,-610],[-91.8,-615],[-90.6,-620],[-90.55,-626],[-90.63,-635],[-91.8,-642],[-92,-649]],
@@ -88,7 +85,24 @@ const yardTracks=[
   [[-190,-544],[-183,-540],[-175,-539],[-168,-535],[-164,-532]],
   [[-231,-602],[-230.7,-594],[-229,-589],[-227.55,-587]],
   [[-231,-644],[-229,-636],[-227,-632],[-223,-628],[-218,-626],[-213,-626]]
-].map((path,i)=>i<3?path.map(([x,z])=>[x+65,z]):path);
+];
+// Follow the gate mouths used by the joinery. The narrow, canted hoof
+// trails lead south to the open yard. Coach wheels turn the other way.
+const hoofTracks=[];
+for(const {doors,x,z,w,d,id} of studPlans) {
+  if(w>d)continue;
+  const coach=id==='coach',front=x+(coach?-w:w)/2;
+  for(const [face,u] of doors) {
+    if(face!==doors[0][0])continue;
+    const t=z+u;
+    if(coach) {
+      yardTracks.push([[248,t+12],[248.3,t+8],[250,t+4.1],[253,t+1.3],[256,t],[front-.45,t]]);
+    } else {
+      const skew=2.1*Math.sin(u*.37+.54);
+      hoofTracks.push([[front,t],[front+3,t+skew*.22],[245,t+skew],[248,t+skew*1.8]]);
+    }
+  }
+}
 export function wearMask(walks,size) {
   const packed=new Uint8Array(2*walks.length);
   for(let i=0;i<walks.length;i++) {
@@ -132,17 +146,7 @@ export function wearMask(walks,size) {
   stroke([quartersLane,3.75],sheets[1]);
   for(const route of farmRoads) stroke(route,sheets[1]);
   for(const points of yardTracks) stroke([points,3.1],sheets[1]);
-  // The entrance by the hitching rails is approached at an angle.
-  for(const points of [
-    [[68,-86.87],[76,-87],[81,-86],[87,-83]],
-    [[68,-94.2],[77,-94],[82,-92],[88,-87]],
-    [[68,-101.53],[75,-101.5],[81,-103],[88,-106]],
-    [[68,-113.9],[75,-113],[83,-114],[88,-116]],
-    [[68,-122.7],[73,-121.4],[81,-121],[88,-123]],
-    [[68,-131.5],[76,-131],[83,-129],[88,-126]],
-    [[68,-140.3],[74,-140],[81,-138],[88,-134]],
-    [[68,-149.1],[77,-150],[83,-149],[88,-145]]
-  ]) stroke([points.map(([x,z])=>[x+65,z]),1.65],sheets[1]);
+  for(const points of hoofTracks) stroke([points,1.65],sheets[1]);
   return packed;
 }
 export const wearGLSL=`

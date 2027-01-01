@@ -83,7 +83,10 @@ export const meadows=[...hayParcels,...ridgeFields];
 export const park=[
   ...plot('-884,-268 -606,-354 -377,-355 -207,-414 -11,-488 85,-467 132,-461'),
   ...eastBoundary,
-  ...plot('89,275 63,280 51,294 21,314 -13,328 -105,367 -212,462 -480,532 -638,494 -803,391 -932,135 -962,-94')
+  // The lower pasture remains grazed. The old ha-ha and timber hurdle
+  // mark an internal boundary. The woodland stops short of the timber road.
+  ...plot('138,322 93,408 14,478 -160,512 -323,566 -544,587 -690,569 -824,503 -803,391'),
+  ...plot('-1030,401 -1250,378 -1380,248 -1340,86 -1260,-93 -1220,-259 -1050,-310')
 ];
 
 // The plate names the deer park and timber road. The roofed hay rack,

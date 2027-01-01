@@ -1,6 +1,6 @@
 import {parkOpening} from './parkPlanting.js';
 import {seeSite,seePoint} from './seeWalk.js';
-import {landingWalk,seeBankWalk,exedraWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
+import {outerWalks,landingWalk,seeBankWalk,exedraWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
 import {eastService,eastDrive,eastWalk} from './eastPark.js';
 // Plate XVI, 1 : 6,000. The 200 m bar spans 220 pixels. Coordinates
 // relative to the upper left of the plan, including 75 px of west margin.
@@ -92,15 +92,15 @@ parkRoads.push([pleasureCircuit,3.8]);
 // The north drive continues from the nursery at the edge of the lime lawn.
 export {seeSite,seePoint};
 const seeHead=[-159.4,129.55];
-const yardHead=[142+11*Math.sin(Math.PI/4),-86+11*Math.cos(Math.PI/4)];
+const yardHead=[207,-232];
 export const northDrive=path(3.8,[
   ...[seeHead,[-164,134],[-174,135],[-197,139],[-219,157],[-224,178],
     [-214,203],[-191,234],[-173,252],[-169,267]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
-  // Keep the rolled gravel beyond the ends of the lime promenade.
-  // Bow out past the chapel. The coach passes below the outer terrace steps.
-  ...[yardHead,[162,-76],[197,-76],[215,-76],[223,-70],[226,-58],
+  // Skirt the orchard and enter the park at the corner of the potager.
+  ...[yardHead,[207,-212],[207,-197],[207,-181],[207,-155],[207,-105],
+    [208,-88],[212,-76],[218,-68],[226,-58],
     [239,-39],[266,-26],[298,-15],[327,2],[343,24],[347,53],[345,88],
     [332,114],[305,133],[275,141],[239,147],[217,157],[186,165],
     [176,176],[179,191],[184,210],[181,236],[171,258],[155,270],[133,278]].map(plot),southJoin
@@ -233,7 +233,7 @@ path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819
 path(3.5,[[917,88],[913,36],[930.45,24.9]],false);
 
 // Avenue through the gate lodges and the eastern service yards.
-const split=plot([-96,-185]), stable=plot([123,-225]), farm=plot([213,-232]);
+const split=plot([-96,-185]), stable=plot([123,-225]), farm=plot(yardHead);
 const seeFork=[1161,432];
 export const seeTurn=site(seeFork),serviceTurn=site(split);
 export const limeDrive=path(6,[[995,22],[992,65],[1004,99],[1042,143],[1110,193],drive,[1215,300],
@@ -244,13 +244,18 @@ export function stableLane(start) {
   line[0]=start;
   return line;
 }
-// Between the laundry yard and the orchard keep a clear way to both barns.
-export const orchardRoad=path(4.4,[[153,-157],[152,-161],[143,-168],[142,-177],
-  [142,-198],[139,-207],[130,-218],[123,-225]].map(plot));
-path(3.2,[[96.6,-165],[110,-166],[146,-166]].map(plot),false);
-// Follow the headland outside the apple and pear rails. The pleasure
-// drive rejoins the stable lane north of this junction.
+// One central lane from the orchard fork. The carriages peel off into
+// the clean court before the lane continues to the outer farm gate.
 export const orchardLink=path(4.4,[stable,...[[134,-231],[157,-233],[188,-233]].map(plot),farm]);
+export const orchardRoad=path(4.5,[[248,-232],[248,-257],[248,-285.5],[248,-311]].map(plot));
+export const stableHalt=orchardRoad[orchardRoad.findIndex(([,z])=>Math.abs(z+285.5)<.01)-1];
+export const rearGate=path(4.3,[[248,-285.5],[265,-285.5],[286,-285.5],[300,-285.5]].map(plot));
+export const householdLane=path(4,[[230,-232],[230,-210],[230,-194]].map(plot));
+path(2.1,[[248,-311],[248,-350]].map(plot));
+path(1.8,[[221.5,-265],[221.5,-291],[221.5,-322]].map(plot));
+path(1.8,[[221.5,-291],[211,-291],[211,-256],[229,-251],[248,-251]].map(plot));
+path(1.7,[[268,-238],[248,-238]].map(plot));
+path(1.8,[[230,-232],[217,-232],[211,-238],[211,-256]].map(plot));
 // Finish the return on the stable approach and the head of the avenue.
 // Narrow strips are never added to the driving graph.
 pleasureRoads.add(returnSweep);
@@ -260,7 +265,7 @@ export const farmLane=eastService;
 pleasureRoads.add(eastDrive);
 parkRoads.push([eastDrive,4.1],[eastWalk,1.85],[farmLane,4.2]);
 // Round the north end of the cottages, preserving the bridleway and stair junctions.
-export const southLane=path(4.2,[farm,...[[227,-212],[246,-198],[266,-187]].map(plot),
+export const southLane=path(4.2,[farm,...[[217,-220],[230,-210],[246,-202],[266,-187]].map(plot),
   [1131,879],[1126,900],[1145,920],[1229.78947,999.21052],[1262,1030]]);
 
 
@@ -269,6 +274,10 @@ const summerWalk=path(1.65,[[789.24,693.85],plot([140,152]),plot([155,181]),plot
 
 // Keep links across water and between walks at intermediate map scales.
 export const throughWalks=new Set([southWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,landingWalk,seeBankWalk,exedraWalk,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
+for(const [line,width] of outerWalks){
+  parkRoads.push([line,width]);
+  throughWalks.add(line);
+}
 
 // Smaller walks on the lake side of the drive. Anchor both ends to
 // the surveyed circuit so that walkers can rejoin it at each fork.

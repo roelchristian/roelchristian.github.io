@@ -70,7 +70,11 @@ export function rawLift(x,z) {
     const cottages=4.3-.45*grade(d-182,15,3);
     const barns=b+(cottages-b)*row*fade((d-84)/58);
     const yard=barns*(1-grade(d-362,193,40));
-    return front+w*(yard-front);
+    let level=front+w*(yard-front);
+    // Keep the lift constant under each complete roof, including its eaves.
+    const edge=Math.max(210-x,x-256,143-d,d-203);
+    if(edge<16)level+=(4.3-level)*(1-fade(edge/16));
+    return level;
   }
   return h;
 }

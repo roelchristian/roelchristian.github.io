@@ -4,6 +4,8 @@ import {wingPlantingClear} from './e2Plan.js';
 // Park groups in metres south and west. The two long arcs on the further
 // bank leave the inlet and reed meadows open. The companion groups at
 // the deer walk and the distant feeding ground are separate plantations.
+import {hillDistance} from './hillPlan.js';
+import {demesne} from './demesne.js';
 import {parkBelts} from './parkPlanting.js';
 import {inside} from './groundcover.js';
 import {parkFixtures} from './parkAmenities.js';
@@ -41,8 +43,7 @@ export const groveGroups=[
   // Evergreen backing to the gate lodges and the domestic yards.
   [-449,-62,19,10,-.26,10,'screen'],[-452,-9,23,13,.31,13,'screen'],
   [-360,-97,19,9,-.76,9,'oak'],[-240,-283,43,15,-.21,17,'wood'],
-  [-105,-45,28,9,1.12,12,'screen'],[125,-35,36,9,-.03,15,'screen'],
-  [148,-12,26,11,.56,13,'screen'],[91,-20,14,7,-.1,6,'screen'],
+  [-105,-45,28,9,1.12,12,'screen'],[136,-136,12,5,-.4,3,'hornbeam'],
   // Broken groups above the gate. The open interval between the second
   // and third gives a long view over the ha-ha towards the north fields.
   [-356,-310,29,11,-.94,8,'wood'],[-300,-381,32,11,-.66,10,'oak'],
@@ -56,12 +57,12 @@ export const groveGroups=[
   // The meadow below is kept clear for hay, up to the service lane.
   [51,-435,31,10,.22,9,'wood'],[100,-430,34,9,.21,13,'screen'],
   [136,-411,32,10,.23,12,'wood'],[169,-419,34,8,.23,13,'screen'],
-  [216,-398,28,9,.28,9,'wood'],[283,-325,17,10,.71,6,'oak'],
-  [301,-252,29,12,1.7,9,'wood'],[240,-197,13,7,-.8,3,'oak'],
+  [199,-401,9,7,.28,3,'wood'],
   ...parkBelts
 ].map(([x,z,rx,rz,angle,count,kind])=>({x,z,rx,rz,angle,count,kind}));
 
 const palettes={
+  hornbeam:['hornbeam'],standard:['oak'],
   beech:['beech','beech','beech','hornbeam','oak'],
   alder:['alder','alder','alder','maple'],
   fruit:['apple','pear','apple'],
@@ -79,7 +80,7 @@ export function reserve(eastern=false) {
   const stations=[...views.map(v=>[v.x,v.z]),...parkRoe.map(p=>[p.x,p.z])];
   const buckets=new Map(),cell=v=>Math.floor(v/24),id=(i,j)=>i*1024+j;
   function put(x,z,u,v,r) {
-    if(Math.min(x,u)>480 || Math.max(x,u)<-520 || Math.min(z,v)>1550 || Math.max(z,v)<limit)return;
+    if(Math.min(x,u)>565 || Math.max(x,u)<-520 || Math.min(z,v)>1550 || Math.max(z,v)<limit)return;
     const dx=u-x,dz=v-z,seg={x,z,dx,dz,inv:1/(dx*dx+dz*dz||1),r:r*r};
     for(let i=cell(Math.min(x,u)-r);i<=cell(Math.max(x,u)+r);i++)
       for(let j=cell(Math.min(z,v)-r);j<=cell(Math.max(z,v)+r);j++){
@@ -91,6 +92,7 @@ export function reserve(eastern=false) {
   if(eastern) for(let i=1;i<eastBoundary.length;i++)put(...eastBoundary[i-1],...eastBoundary[i],5);
   for(const [path,width] of roads)
     for(let i=1;i<path.length;i++)put(...path[i-1],...path[i],width/2+2.4);
+  for(const {a,b} of demesne)if(a[0]>315)put(...a,...b,4.5);
   for(const [a,b,c,d] of [...walls,...landFences])put(a,b,c,d,2.4);
   for(const {x,z} of parkFixtures)put(x,z,x,z,4.5);
   for(const [x,z] of trees)put(x,z,x,z,3.7);
@@ -107,7 +109,8 @@ export function reserve(eastern=false) {
     if(square(x-366)+square(z-1450)<24*24)return false;
     if((x>144 && x<166 && Math.abs(z-111)<7) || square(x-172)+square(z-111)<225)return false;
     if(x< -420 && z>125 && z<295)return false;
-    if(x>87 && x<145 && z< -50 && z> -232)return false;
+    if(x>87 && x<112 && z< -50 && z> -232)return false;
+    if(x>275 && z<380 && hillDistance(x,z)<5)return false;
     if(Math.abs(x+51)<18 && Math.abs(z+316)<15)return false;
     if(lots.some(([a,b,w,d])=>Math.abs(x-a)<w/2+4 && Math.abs(z-b)<d/2+4))return false;
     if(stations.some(([a,b])=>square(x-a)+square(z-b)<25))return false;
@@ -170,7 +173,7 @@ function plantGroups(groups,put,clear,extension){
       if(!clear(X,Z))continue;
       if(wantBole&&fallen(X,Z,angle,clear,put)){wantBole=false;continue;}
       const species=beechWood?'beech':coppice?'hornbeam':choose(palettes[kind]);
-      const mature=beechWood?26:coppice?11:kind==='fruit'?7:kind==='wet'?16:kind==='screen'?14:
+      const mature=beechWood?26:coppice?11:kind==='fruit'?7:kind==='hornbeam'?13:kind==='wet'?16:kind==='screen'?14:
         kind==='beech'?25:kind==='alder'?22:23;
       const h=mature*(1.12-.37*r*r)*(.73+random()*.43);
       const w=h*(species==='oak'?.031:.021);

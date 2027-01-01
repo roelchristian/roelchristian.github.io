@@ -8,8 +8,8 @@ import {southernNames,districtCoach,districtStops,villageStops,measureCoach} fro
 import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
-import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
-import {guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
+import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
+import {guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardLink,orchardRoad,householdLane,stableHalt} from './parkroads.js';
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -140,7 +140,7 @@ function pondApproach(){
     ...southRoad.slice(1,junction(southRoad,pondDrive[0]))];
 }
 function pondTurns(){
-  return [orchardRoad.at(-1),cartRoad.at(-1),pondDrive[0]];
+  return [orchardLink[0],cartRoad.at(-1),pondDrive[0]];
 }
 function pondConnection(){
   return {path:[...pondApproach(),...pondDrive.slice(0,junction(pondDrive,pondLink[0])),...pondLink],
@@ -171,16 +171,16 @@ function gardenSpan(kind){
     const join=southDrive.at(-1);
     const road=[...sweep,...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
       ...southDrive.slice(0,-1),...inlandArc.slice(junction(inlandArc,join),inlandArc.indexOf(northTerraceHalt)+1)];
-    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt,southTerraceHalt,lakeHalt,northTerraceHalt],
+    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt,southTerraceHalt,lakeHalt,northTerraceHalt,lawnHalt],
       [cartRoad[0],southDrive[0],road[junction(road,join)]]);
   }
-  const index=['south-garden','south-chapel','south-terrace','lake-halt','north-terrace'].indexOf(kind)+1;
+  const index=['south-garden','south-chapel','south-terrace','lake-halt','north-terrace','lawn-halt'].indexOf(kind)+1;
   return [gardenBase,gardenTrip.halts.find(h=>h.index===index).s];
 }
 // Reserve separate intervals for the eastern circuit and the three
 // agricultural transfers. Map previews never displace a parked coach.
 const eastBase=2**30,spacing=65536,localTrips=[];
-const branches=['east','farm-halt','office-halt','workers-halt'];
+const branches=['east','farm-halt','office-halt','workers-halt','stable-halt','household-halt'];
 const grandBase=lakeBase+65536;
 let grandTrip;
 function meadowReturn(){
@@ -199,9 +199,16 @@ function easternSpan(kind){
       road=[...drive.slice(junction(drive,start)+1).reverse(),...meadowReturn()];
       forks=[start,eastDrive.at(-1)];
       halts=[eastHalt];
+    }else if(kind==='stable-halt' || kind==='household-halt'){
+      // Share the surveyed carriage approach. Stop before the harness
+      // crossings so a waiting vehicle leaves the work lanes clear.
+      const spur=kind==='stable-halt'?orchardRoad:householdLane;
+      const end=kind==='stable-halt'?spur.indexOf(stableHalt)+1:spur.length;
+      road=[...sweep,...cartRoad,...farmLane.slice(1,junction(farmLane,spur[0])),...spur.slice(0,end)];
+      forks=[orchardLink[0],cartRoad.at(-1),spur[0]];
     }else{
       const gate=farmLane.at(-1);
-      forks=[orchardRoad.at(-1),cartRoad.at(-1),gate];
+      forks=[orchardLink[0],cartRoad.at(-1),gate];
       if(id===2){
         road=[...sweep,...farmRoute.slice(0,junction(farmRoute,officeLane[0])),...officeLane.slice(0,4)];
         forks.push(officeLane[0]);
@@ -578,7 +585,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   pond.onclick=()=>departTo(0,automatic,true,'pond');
   const guest=button('carriage-destination');
   guest.onclick=()=>departTo(0,automatic,true,'guest');
-  const parkButtons=['lake-halt','east','grand','farm-halt','office-halt','workers-halt'].map(kind=>{
+  const parkButtons=['lake-halt','east','grand','stable-halt','farm-halt','office-halt','workers-halt'].map(kind=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(0,automatic,true,kind);
     return {b,kind};

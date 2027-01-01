@@ -61,3 +61,40 @@ export const parkVisits=[
   {label:'Fruit walk',slug:'fruit-walk',x:-180.4,z:-319.3,yaw:-.99,pitch:.04,aliases:'ha-ha pears apples'},
   {label:'Pony meadow',slug:'pony-meadow',x:70.1,z:-267.2,yaw:1.05,pitch:.06,aliases:'riding turf horses'}
 ];
+
+// The beech wood climbs round the head of the alder brook. Both junctions
+// lie on surveyed stones of the high ride. Below the spring the direct
+// northern shortcut would descend through the watercourse and its steep bank.
+import {southernPromenade} from './hillPlan.js';
+const beechFork=highWalk.reduce((a,b)=>Math.hypot(a[0]-96,a[1]-845)<Math.hypot(b[0]-96,b[1]-845)?a:b);
+export const beechRise=line(beechFork,
+  [[73,899],[37,939],[65,997]],
+  [[91,1052],[151,1045],[176,1115]],
+  [[201,1185],[148,1234],[93,1243]],
+  [[55,1249],[36,1245],[8,1240]]);
+export const oakReturn=line([27,1288],
+  [[99,1302],[172,1298],[226,1250]],
+  [[280,1202],[345,1191],[337,1090]],
+  [[330,1002],[272,1002],[231,961]],
+  [[190,920],[217,877],[179.2,820.7]]);
+// A wicket in the old split-oak boundary leads back to the Deer Walk.
+// Tie the eastern end to the far landing, clear of both bridge parapets.
+export const southWicket=[363.38461538461536,280];
+export const pastureWalk=line(southernPromenade[36],
+  [[373,46],[382,72],[386,105]],
+  [[390,138],[415,181],[406,214]],
+  [[397,247],[381,264],southWicket],
+  [[350,292],[335,301],[(921-565)/1.1,(953-617)/1.1]]);
+// Join the existing chapel walk and breakfast gate. The lawn is a single
+// sweep of turf, with the handcart way hidden beyond the eastern hornbeams.
+export const lawnWalk=line([114,-50.5],
+  [[119,-71],[116,-115],[142,-125]],
+  [[168,-135],[182,-107],[180,-71]],
+  [[178,-35],[173,-8],[139.203125,10.90625]]);
+export const outerWalks=[[beechRise,2.35],[oakReturn,2.3],[pastureWalk,1.95],[lawnWalk,2.25]];
+export const outerVisits=[
+  {label:'Beech glade',slug:'beech-glade',x:65,z:997,yaw:2.3,pitch:.02,aliases:'western woodland clearing west park'},
+  {label:'Oak shelter',slug:'oak-shelter',x:226,z:1250,yaw:-1.1,pitch:-.025,aliases:'west wood high ride shelter'},
+  {label:'Upper hay walk',slug:'upper-hay-walk',x:406,z:214,yaw:-2.76,pitch:-.052,aliases:'south park pasture Belweder'},
+  {label:'Deer wicket',slug:'deer-wicket',x:381,z:263.4,yaw:-2.29,pitch:-.065,aliases:'south park walk timber gate'}
+];

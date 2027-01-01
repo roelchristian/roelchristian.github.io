@@ -29,7 +29,10 @@ run('farm',jamb(14,1),east[15],[275,-89],[280,-63]);
 // down the meadow has pasture on the south (+x).
 run('haha',[358,214],[353,162],[358,111],[360,64],[351,13],[333,-24],[307,-53],[280,-63]);
 // Interrupted split oak at the wood and the mill. The water closes the park.
-run('wood',[358,214],[365,259],[362,298],[348,341],[325,382],[306,414]);
+// A 3.6 m opening through the old pasture fence. Leave room for the
+// folded split-oak wicket on the uphill side.
+run('wood',[358,214],[365,259],[363.523076923,278.2]);
+run('wood',[363.246153846,281.8],[362,298],[348,341],[325,382],[306,414]);
 run('wood',[286,450],[274,464]);
 run('wood',[-406,148],[-396,173],[-386,193]);
 run('wood',[-335,249],[-304,266],[-261,275],[-236,290]);

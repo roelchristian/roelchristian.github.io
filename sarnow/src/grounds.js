@@ -1,5 +1,5 @@
 import {seeArcadeRoof} from './seeWalk.js';
-import {grassPaths} from './parkWalks.js';
+import {grassPaths,returnSweep} from './parkWalks.js';
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
@@ -177,11 +177,12 @@ walk(2.25,[[0,13.86],[0,18.4],[0,20.55]].map(p=>toHill(...p)));
 walk(2.1,[[0,13.86],[17,13.86],[25.5,12.8],[28,12.6]].map(p=>toHill(...p)));
 export const privateWalks=new Set([...galleryPaving,...northPaths].map(([line])=>line));
 export const gardenLink=walk(3,[[-58,202],[-58,208],grottoWalk[0]]);
-import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
+import {lodgingLot,farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 // The staff lane follows the outside of the south wing. The gallery service door remains at x=92.
 const staffLane=70;
 export const gravelCourts=[
-  [serviceAxis,-26.6,4.35,14],[staffLane,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-86,12,11],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [serviceAxis,-26.6,4.35,14],[staffLane,-55,5.8,19],[104,-52,8,9],[-219.25,-86,12,11],
+  [248,-288,20,96],[273,-285.5,30,12],[221.5,-291,4,64],...farmCourts,...outCourts
 ];
 import {breakfastLoop} from './playLawn.js';
 import {southDrive,southFork} from './parkroads.js';
@@ -190,6 +191,7 @@ function haltAt(x,z) {
   const gap=([a,b])=>(a-x)**2+(b-z)**2;
   return southDrive.reduce((a,b)=>gap(a)<gap(b)?a:b);
 }
+export const lawnHalt=haltAt(207,-105);
 export const gardenHalt=haltAt(239,147),chapelHalt=haltAt(176,176);
 const gardenStart=paths.length;
 // A direct walk from each gallery door joins the existing garden walks.
@@ -215,37 +217,24 @@ import {bosquetPaths} from './bosquetsPlan.js';
 import {terracePaths} from './terracePlan.js';
 paths.push(...bosquetPaths,...terracePaths);
 for(const [line] of paths.slice(gardenStart))privateWalks.add(line);
-// Office side
-// Office, stable lane, annexe wicket and cask slide. Both crossings are open.
-// The yard turn follows the relocated riding and carriage ranges.
-// Keep the centreline common to the ground, the plate and the walk test.
-// Keep a tangent beyond the stable gate when the coach rounds the fork.
-// Peel off past the gateposts, between the grille and the first lime.
-const yardRoad=[
-  ...bend(gate,[0,-104],[3.5,-107.5],[8,-107.5],8),
-  ...bend([8,-107.5],[21,-107.5],[35,-109],[46,-106],10),
-  ...bend([46,-106],[56,-103.27],[62,-90],[staffLane,-86],13),
-  ...bend([staffLane,-86],[78,-82],[84,-75],[93,-75],12),
-  [93,-75],[127,-75]
-];
-for(let j=0;j<=8;j++) {
-  const a=j*Math.PI/16;
-  yardRoad.push([142+11*Math.sin(a),-86+11*Math.cos(a)]);
-}
-yardRoad.push([153,-157]);
-walk(4.5,yardRoad);
-export const cartRoad=[...yardRoad,...orchardRoad.slice(1),...orchardLink.slice(1)];
+// Shared centreline from the court to the fork south of the orchard.
+// Use the return sweep in reverse to leave the old yard entirely in grass.
+const turn=stableApproach.findIndex(([x,z])=>Math.hypot(x-returnSweep[0][0],z-returnSweep[0][1])<.01);
+export const cartRoad=[gate,...Array.from({length:31},(_,i)=>[0,gate[1]-4*(i+1)]),...returnSweep.slice().reverse(),...stableApproach.slice(turn+1),...orchardLink.slice(1)];
 // The agricultural route leaves the private grounds at the south-east
 // gate. The orchard remains accessible independently of the new farm.
 const junction=(line,p)=>line.findIndex(([x,z])=>Math.hypot(x-p[0],z-p[1])<.01);
 export const farmRoute=[...cartRoad,...farmLane.slice(junction(farmLane,cartRoad.at(-1))+1),
   ...outerCart.slice(junction(outerCart,farmBend[0]),junction(outerCart,farmLane.at(-1))).reverse(),
   ...farmBend.slice(1)];
-// Keep coaches on the east side of the railings. The service gate and
-// tradesmen’s walk lead past the pantry to the covered kitchen passage.
-walk(3.5,[[101,-75],[101,-100],[102,-104],[106.8,-106],[106.8,-134]],true);
-// Short lead from the stable lane, through the southern opening in the paddock rails.
-walk(2,[[94,-75],[94,-98],[94,-103],[89,-103]],true);
+// Light handcarts only. Join the walks at the gate of the orchard and
+// cross the gravel drive at one station shared by both graph edges.
+const delivery=walk(2.1,[[105.125,-47.52],[105.125,-52],[104,-74],[104,-114],
+  [114,-138],[132,-153],[142,-155],[180,-155],[199,-155],[207,-155],[214,-150],[220.125,-146]]);
+walk(1.65,[lawnHalt,[199,-105],[191,-101],[185,-94],[180,-71]],true);
+walk(1.85,[[142,-155],[142,-197],[142,-224],[142,-232]]);
+walk(1.85,[[114,-50.5],[110.1,-50.5],[105.125,-52]]);
+walk(1.85,[[staffLane,-86],[87,-86],[104,-86]]);
 // The former garden-side exit now opens into the flower gallery.
 // Turn off at the pantry gate instead of paving under the gallery floor.
 const wicketZ=northWicket.z;
@@ -257,16 +246,9 @@ walk(2,[[serviceAxis,-17.55],[serviceAxis,-26.7],[serviceAxis,-37.5],[95.48,-37.
 walk(1.4,[[101.26,-18.48],[101.26,-18],[110.1,-18],[110.1,-33],[109.52,-33]]);
 walk(1.7,[[110.1,-33],[110.1,-50.5],[105.125,-50.5]]);
 walk(1.95,[[staffLane,-50.5],[101.125,-50.5],[105.125,-50.5],[105.125,-47.52]]);
-walk(1.95,[[101.125,-50.5],[101.125,-53.48]]);
-walk(1.75,[[127.52,-60],[129.5,-60],[129.5,-50.5],[129.5,-44.5],[138.3,-44.5],[138.3,-52.9]]);
-walk(1.7,[[110.1,-50.5],[129.5,-50.5]]);
-// The central entrance faces the service drive through a break in the screen.
-walk(1.65,[[101,-75],[101,-69.25],[129.5,-69.25],[129.5,-60]]);
-walk(2.3,[[112,-75],[112,-66.52]]);
-walk(4.6,[[153,-105],[191.4,-105]]);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[0,303],[5,304],[9.5,306],[13,310],[14,313],[14,315]],true);
-import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
+import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,rearGate,householdLane,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {gateApron} from './parkGate.js';
 import {approachRoads,coachTurn,outerCart} from './approach.js';
 import {millPaths,millFences} from './mill.js';
@@ -298,16 +280,18 @@ for(const [line,w] of paths) {
   if(dressed.has(line) || w===roseWidth && x===roseCentre) designate(line,'flags');
 
   else if(privateWalks.has(line)) designate(line,'garden');
-  else if(line===coalLane || line===yardRoad) designate(line,'setts',true);
+  else if(line===coalLane) designate(line,'setts',true);
+  else if(line===delivery) designate(line,'brick');
   else if(w>=3) designate(line,w>=4.5?'estate':'stone',true);
   else if((x< -68 && x> -99 && z<84 && z>=-12) || (x>=44 && z<0)) designate(line,'brick');
   else designate(line,'garden');
 }
 for(const [line,w] of parkRoads) {
-  if(grassPaths.has(line)) designate(line,'grass');
+  if(line===rearGate || line===householdLane || line===orchardRoad) designate(line,'setts',true);
+  else if(grassPaths.has(line)) designate(line,'grass');
   else if(line===limeDrive) designate(line,'estate',true);
   else if(passingBays.has(line)) designate(line,'stone');
-  else if(pleasureRoads.has(line) || line===stableApproach || line===orchardRoad || line===orchardLink || line===farmLane) designate(line,'stone',true);
+  else if(pleasureRoads.has(line) || line===stableApproach || line===orchardLink || line===farmLane) designate(line,'stone',true);
   else if(w<2.5) designate(line,'garden');
 }
 
@@ -317,14 +301,14 @@ export const buildings=[
   ['stove',-211.5,-72,12,15,4.4,4],
   ['store',-224,-70.5,4,5.6,3.3,2],
   ['kitchen',102.5,-33,13,28,5.05,7],
-  ['annexe',112,-60,30,12,7.95,6.89],
-  ['office',111.7,-93.3,7,19,4.55,5],
-  ['shed',112.3,-123.8,5.4,20.5,3.6,4],
-  ['stable',126,-94.2,14,22,4.25,3],
-  ['carriage',126,-131.5,14,44,4.85,5],
-  ['stable',198,-64.4,35,14.5,4.55,5],
-  ['harness',187,-92,17.6,16,4.1,3],
-  ['coach',184,-135,19,44,4.9,3]
+  ['annexe',...lodgingLot,7.95,6.89],
+  ['office',216.7,-272.3,7,19,4.55,5],
+  ['shed',217.3,-302.8,5.4,20.5,3.6,4],
+  ['stable',231,-273.2,14,22,4.25,3],
+  ['carriage',231,-310.5,14,44,4.85,5],
+  ['stable',268,-246.9,35,14.5,4.55,5],
+  ['harness',273,-271,17.6,16,4.1,3],
+  ['coach',270,-314,19,44,4.9,3]
 ];
 export const housesUnderGlass=[];
 for(const x of [-232.75,-218.8]) for(const z of [-23.25,-1.25]) housesUnderGlass.push([x,z,7,18]);
@@ -359,31 +343,19 @@ for(const sign of [-1,1]) {
   wall(x,-84,x,z-gap/2,1.55,'iron');
   wall(x,z+gap/2,x,-77,1.55,'iron');
 }
-// The office and cart shed sit in a walled recess beside the new gate.
-// Leave the lane clear from the entrance to the woodpile behind the shed.
-wall(97,-81.5,97,-107.9,1.85);
-wall(97,-107.9,104,-107.9,1.85);
-wall(104,-107.9,104,-142,1.85);
-wall(104,-142,115,-142,1.85);
-wall(105,-80,114,-80,1.6,'iron');
-wall(117,-79,117,-156,1.9);
+// Return the two low screen walls to the open gate of the stables.
+wall(244,-257,238,-257,1.6);wall(238,-257,238,-262.2,1.6);
+wall(252,-257,252,-254.15,1.6);
 // The long kitchen wall screens deliveries. Two pedestrian openings
 // line up with the serving doors and leave the dry passage uninterrupted.
 wall(94.5,-17,94.5,-25,1.65);wall(94.5,-28.5,94.5,-34.25,1.65);
 wall(94.5,-39.75,94.5,-47.7,1.65);
 wall(pavilionEnd,-17,pavilionEnd,-48,1.65);
 wall(94.5,-48,103,-48,1.65);wall(107.2,-48,109,-48,1.65);
-wall(97,-68.05,109,-68.05,1.65);wall(115,-68.05,127,-68.05,1.65);
-wall(132.55,-53.75,142,-53.75,1.65);wall(142,-53.75,142,-43,1.65);
-wall(142,-43,133,-43,1.65);
-wall(157,-81,157,-99,1.65);wall(157,-81,198,-81,1.65);
-wall(157,-108,157,-157,1.65);wall(157,-157,195,-157,1.65);
-
-// Turn south beneath the last bay of the east walk. The second
-// covered way still joins the scullery to the servants’ annexe.
+// The covered gallery terminates at the kitchen. Leave the cart entrance
+// open through the short east return.
 const elbow=serviceAxis+1.5, kitchenFront=96;
-export const crossings=[[serviceAxis,-28,3,22],[(elbow+kitchenFront)/2,-37.5,kitchenFront-elbow,3],
-  [103.125,-50.5,6.4,2.4],[105.125,-48.15,2.2,2.3],[101.125,-52.85,2.2,2.3]];
+export const crossings=[[serviceAxis,-28,3,22],[(elbow+kitchenFront)/2,-37.5,kitchenFront-elbow,3]];
 export const roses=[];
 for(const x of [roseCentre-6.5,roseCentre+6.5]) for(const z of [113,123.5,136.5,147]) roses.push([x,z]);
 

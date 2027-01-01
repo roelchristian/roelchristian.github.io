@@ -16,7 +16,7 @@ for(const {id,x,z,w,d} of studPlans) {
     x===a && z===b && w===u && d===v),id+' exterior matches room plan');
 }
 for(const [x,z] of stableLots) assert(!canStand(x,z),'Yard fitting '+[x,z]);
-for(let x=113;x<=124;x+=.25) for(let z=-77;z<=-73;z+=.5)
+for(let z=-253;z>=-264;z-=.25) for(let x=246;x<=250;x+=.5)
   assert(canStand(x,z,true),'Clear mounted passage through open gates '+[x,z]);
 
 assert.equal(yardPlans.size,23);

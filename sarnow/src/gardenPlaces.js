@@ -21,6 +21,7 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z
 export const gardenTransfers={
   'north-terrace':'North terrace halt','south-terrace':'South terrace halt',
   'glasshouse-halt':'Glasshouse halt','north-garden':'North garden halt','south-garden':'South garden halt','south-chapel':'South lawn halt','lake-halt':'Lake walk halt',
+  'stable-halt':'Stable yard','household-halt':'Household court','lawn-halt':'South lawn',
   'east-halt':'Eastern park','farm-halt':'Home farm','office-halt':'Estate administration',
   'workers-halt':'Farm labourers’ houses'
 };
@@ -40,17 +41,24 @@ export function gardenTransfer(target){
     case 'Tree nursery trials': case 'Gardener’s house': case 'Stokehouse': case 'Coal store': return 'glasshouse-halt';
     case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': case 'Marian grotto': return 'lake-halt';
     case 'Fruit walk': case 'Pony meadow': case 'Eastern park': case 'Counting room': return 'east-halt';
+    case 'Stable yard': case 'Paddock': return 'stable-halt';
+    case 'Household court': case 'Servants’ annexe': return 'household-halt';
+    case 'Family orchard': case 'South lawn': return 'lawn-halt';
     case 'Estate administration': return 'office-halt';
     case 'Farm labourers’ houses': case 'Hryniuks’ former cottage': return 'workers-halt';
     case 'Home farm': case 'Farm smithy': case 'Granary': case 'Threshing barn': return 'farm-halt';
   }
-  return target.label==='South lawn'||target.label==='South promenade'?'south-chapel':
+  return target.label==='South summer house'||target.label==='South promenade'?'south-chapel':
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
   'North terrace halt':['Przystanek przy tarasie północnym','Halt an der Nordterrasse'],
   'South terrace halt':['Przystanek przy tarasie południowym','Halt an der Südterrasse'],
   'Lake walk halt':['Przystanek przy promenadzie nad jeziorem','Halt an der Seepromenade'],
+  'Beech glade':['Polana bukowa','Buchenlichtung'],
+  'Oak shelter':['Altana dębowa','Eichenlaube'],
+  'Upper hay walk':['Górna aleja łąkowa','Oberer Wiesenweg'],
+  'Deer wicket':['Furtka zwierzyńca','Wildparktürl'],
   'High walk':['Górna promenada','Höhenweg'],
   'Woodland prospect':['Widok z buczyny','Buchenblick'],
   'Beech shelter':['Altana bukowa','Buchenlaube'],

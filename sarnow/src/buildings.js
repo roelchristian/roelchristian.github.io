@@ -246,12 +246,12 @@ function kitchenFront(x,y,z,w,d,h) {
 }
 
 // Both principal floors follow the same eleven axes as the room plans.
-function serviceFront(p) {
+function serviceFront(p,base) {
   const y=.29+(p.upper?flight:0);
   for(const b of [...p.windows,...p.doors]) {
     if(!b.side) continue;
     const door=p.doors.includes(b);
-    const face=elevation(b.x,palaceFloor,b.z,b.vertical?'z':'x',b.dx||b.dz);
+    const face=elevation(b.x,base,b.z,b.vertical?'z':'x',b.dx||b.dz);
     if(!door) {
       annexeCasement(face,y+.79,b.width);
       if(p.upper || b.width<1) {
@@ -286,7 +286,7 @@ function serviceFront(p) {
     surface(16);
     for(let i=0;i<2;i++) {
       const a=.52-i*.26;
-      box(b.x+b.dx*a,palaceFloor,b.z+b.dz*a,b.vertical?b.width+.36:.32,
+      box(b.x+b.dx*a,base,b.z+b.dz*a,b.vertical?b.width+.36:.32,
         (i+1)*.142,b.vertical?.32:b.width+.36,plinth);
     }
   }
@@ -335,8 +335,8 @@ function shell([kind,x,z,w,d,h]) {
       block(k*(W/2-.216),.45,j*(D/2-.184),.51,h-.89,.487,0xeae0c9);
     }
   }
-  serviceFront(lower);
-  serviceFront(upper);
+  serviceFront(lower,base);
+  serviceFront(upper,base);
   annexeDetails(x,base,z,w,d,h,rise,frame);
   surface(0);
 }
@@ -480,31 +480,31 @@ function enclosures() {
   }
   surface(0);
   // Trough, cast-iron pump and the turned lip of the spout.
-  const basin=terrain(149,-94),pump=terrain(149,-89);
-  box(149,basin-.24,-94,1.63,.87,7.7,plinth);
+  const basin=terrain(257,-273),pump=terrain(257,-268);
+  box(257,basin-.24,-273,1.63,.87,7.7,plinth);
   for(const s of [-1,1]) {
-    box(149+s*.74,basin+.62,-94,.19,.18,7.77,trim);
-    box(149,basin+.62,-94+s*3.79,1.3,.18,.19,trim);
+    box(257+s*.74,basin+.62,-273,.19,.18,7.77,trim);
+    box(257,basin+.62,-273+s*3.79,1.3,.18,.19,trim);
   }
-  box(149,basin+.63,-94,1.3,.055,7.43,0x659499);
-  ring(149,pump-.15,-89,.26,2.42,.21,iron,10);
-  for(const h of [.14,.48,1.71,2.19]) ring(149,pump+h,-89,.29,.074,.29,iron,10);
-  ring(149,pump+2.26,-89,.3,.21,.045,iron,10);
-  box(149,pump+1.86,-89.76,.18,.17,1.5,iron);
-  ring(149,pump+1.69,-90.44,.13,.34,.096,iron,8);
-  box(149,pump+1.49,-88.49,.095,.66,.09,iron);
-  box(149,pump+2.12,-88.7,.098,.1,.55,iron);
-  box(149,pump+1.44,-88.35,.13,.115,.39,wood);
+  box(257,basin+.63,-273,1.3,.055,7.43,0x659499);
+  ring(257,pump-.15,-268,.26,2.42,.21,iron,10);
+  for(const h of [.14,.48,1.71,2.19]) ring(257,pump+h,-268,.29,.074,.29,iron,10);
+  ring(257,pump+2.26,-268,.3,.21,.045,iron,10);
+  box(257,pump+1.86,-268.76,.18,.17,1.5,iron);
+  ring(257,pump+1.69,-269.44,.13,.34,.096,iron,8);
+  box(257,pump+1.49,-267.49,.095,.66,.09,iron);
+  box(257,pump+2.12,-267.7,.098,.1,.55,iron);
+  box(257,pump+1.44,-267.35,.13,.115,.39,wood);
   // Two outlets share the cast-iron riser. The lower brass tap feeds
   // a small drinking bowl on the stable side, clear of passing wheels.
   const brass=0xc29d52;
-  box(148.64,pump+1.47,-89,.47,.074,.074,brass);
-  ring(148.42,pump+1.35,-89,.052,.19,.046,brass,8);
-  box(148.62,pump+.79,-89,.56,.097,.13,iron);
-  ring(148.42,pump+.87,-89,.13,.19,.35,iron,14);
-  ring(148.42,pump+1.06,-89,.36,.05,.36,brass,14);
-  ring(148.42,pump+1.11,-89,.305,.005,.305,0x659499,14);
-  trees.push([149,-89,.97]);
+  box(256.64,pump+1.47,-268,.47,.074,.074,brass);
+  ring(256.42,pump+1.35,-268,.052,.19,.046,brass,8);
+  box(256.62,pump+.79,-268,.56,.097,.13,iron);
+  ring(256.42,pump+.87,-268,.13,.19,.35,iron,14);
+  ring(256.42,pump+1.06,-268,.36,.05,.36,brass,14);
+  ring(256.42,pump+1.11,-268,.305,.005,.305,0x659499,14);
+  trees.push([257,-268,.97]);
 }
 
 export function buildCourts(crown) {

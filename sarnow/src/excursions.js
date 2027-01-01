@@ -29,6 +29,9 @@ export const outings=[
   ['deer-walk',['Deer and woodland','Zwierzyniec i las','Wildpark und Wald'],['South lawn','Deer walk','Deer park']],
   ['western-sunset',['The western bank at sunset','Zachód słońca nad jeziorem','Abend am Westufer'],['Alder bridge','Alder loggia','Lake house','Palace prospect']],
   ['evening-gardens',['Evening promenade','Spacer wieczorny','Abendpromenade'],['Terrace','Rose garden','Chapel','Lower lawns','Landing','Marian grotto','Lime lawn','Palm house','Parterre','Terrace']],
+  ['south-lawn',['The south lawn and orchard','Trawnik południowy i sad','Südrasen und Obstgarten'],['Kitchen court','South lawn','Family orchard','Household court','Stable yard','Paddock']],
+  ['outer-beeches',['Beyond the beech wood','Za buczyną','Jenseits des Buchenwalds'],['High walk','Beech glade','Oak shelter','Woodland prospect']],
+  ['upper-pasture',['Across the southern pasture','Przez południowe pastwisko','Über die Südweide'],['Green theatre','Upper hay walk','Deer wicket','Deer walk']],
   ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable yard','Family orchard','Orchard fork','Estate administration','Granary','Home farm','Farm labourers’ houses']]
 ];
 
@@ -102,8 +105,8 @@ export function journeyFor(id){
 
 const groups=[
   [['Near you','W pobliżu','In der Nähe']],
-  [['Palace and gardens','Pałac i ogrody','Schloss und Gärten'],['residence','morning-walk','glasshouses','devotions','evening-gardens']],
-  [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','western-heights','wood-return','deer-walk','western-sunset']],
+  [['Palace and gardens','Pałac i ogrody','Schloss und Gärten'],['residence','morning-walk','south-lawn','glasshouses','devotions','evening-gardens']],
+  [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
   [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','grand-drive','guest-drive']],
   [['Estate life','Życie w majątku','Gutsleben'],['establishments','old-fruit-trees']],
   [['Longer journeys','Dalsze wyprawy','Weitere Ausflüge'],expeditions.map(([id])=>id)]

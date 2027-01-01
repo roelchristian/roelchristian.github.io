@@ -33,8 +33,8 @@ export function roomAt([x,y,z],occupancy=.43) {
   // villa on the west bank, and occasional stable casements.
   if(Math.abs(x+456)<.7 && Math.abs(z+23)<.65)return 55;
   if(Math.abs(x-seeSite.x)<30 && Math.abs(z-seeSite.z)<22)return r<1?59:0;
-  if((Math.abs(x-126)<8 && Math.abs(z+94.2)<12 ||
-      Math.abs(x-198)<19 && Math.abs(z+64.4)<9) && r<1)return 60;
+  if((Math.abs(x-231)<8 && Math.abs(z+273.2)<12 ||
+      Math.abs(x-268)<19 && Math.abs(z+246.9)<9) && r<1)return 60;
   return r<1 ? ordinary[Math.floor(ordinary.length*r)] : 0;
 }
 

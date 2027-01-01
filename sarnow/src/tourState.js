@@ -10,7 +10,7 @@ import {flight,e2Height,e2Plan} from './e2Plan.js';
 import {palaceFloor,galleryLength,galleryStart,pavilionAxis,galleryEnd} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {yardPlans} from './yardPlan.js';
-import {serviceStep,serviceBase} from './servicePlan.js';
+import {serviceStep,serviceBase,lower as lodgingPlan} from './servicePlan.js';
 import {seeHeight} from './seeLevels.js';
 import {seeStep} from './seeAccess.js';
 import {clearFloor,startStair,walkStair,upper} from './belvedere.js';
@@ -87,6 +87,13 @@ export function position(camera,riding,survey) {
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
 }
 
+// Old room saves are in estate coordinates. Translate only visitors still
+// inside a former footprint, retaining the room, bearing and stair position.
+const formerRanges=new Map([
+  ['annexe',[112,-60]],['laundry',[130,-182]],['store1',[87,-165]],
+  ['stable',[126,-94.2]],['carriage',[126,-131.5]],['coach',[184,-135]],
+  ['harness',[187,-92]],['workhorses',[198,-64.4]]
+]);
 // Reconstruct references to the current floor plan and boat models. Recheck
 // the spot against today's walls, trees and banks before putting the visitor there.
 export function resumePosition(saved) {
@@ -101,6 +108,14 @@ export function resumePosition(saved) {
   }
   if(saved.serviceNorth==null && (saved.service==='kitchen'||saved.service==='annexe') && Number.isFinite(saved.x))
     saved={...saved,x:saved.x+14};
+  const former=formerRanges.get(saved.service);
+  if(former && Number.isFinite(saved.x) && Number.isFinite(saved.z)) {
+    const {x,z,w,d}=saved.service==='annexe'?
+      {x:lodgingPlan.north+lodgingPlan.d/2,z:lodgingPlan.west-lodgingPlan.w/2,w:lodgingPlan.d,d:lodgingPlan.w}:
+      yardPlans.get(saved.service);
+    const u=saved.x-former[0],v=saved.z-former[1];
+    if(Math.abs(u)<=w/2 && Math.abs(v)<=d/2)saved={...saved,x:x+u,z:z+v};
+  }
   // Follow the occupied bay, room or stair from both earlier gallery
   // lengths. Do not translate the chapel with the new pavilions.
   const oldLength=saved.galleryLength??14;

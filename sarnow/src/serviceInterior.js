@@ -944,7 +944,7 @@ void main() {
   bool cook=pos.z> -51.;
   float type=round(pigment.a),h=pos.y-${serviceFloor};
   float floorNo=cook?0.:clamp(floor((h+.001)/3.32),0.,2.);
-  vec2 uv=cook?vec2(-19.-pos.z,pos.x-${kitchen.north}.):vec2(-54.-pos.z,pos.x-${lower.north}.);
+  vec2 uv=cook?vec2(-19.-pos.z,pos.x-${kitchen.north}.):vec2(${lower.west}.-pos.z,pos.x-${lower.north}.);
   h-=floorNo*3.32;
   vec2 q=abs(N.y)>.5?pos.xz:vec2(abs(N.x)>.5?pos.z:pos.x,pos.y);
   vec3 base=pigment.rgb;
@@ -1028,7 +1028,7 @@ void main() {
     float oven=exp(-1.07*abs(uv.x-1.65)-1.19*abs(uv.y-10.13)-.55*h);
     light+=vec3(.43,.18,.041)*(fire+oven);
   }
-  else light+=beam*transmitted(pos-vec3(${lower.north}.,${serviceFloor},-54.),N,12.);
+  else light+=beam*transmitted(pos-vec3(${lower.north}.,${serviceFloor},${lower.west}.),N,12.);
   vec3 lit=base*light*occlusion;
   if(type==62.) lit+=vec3(1.,.61,.19)*(.41+dusk);
   if(type==63.) lit+=vec3(1.,.81,.59)*(.36-.2*dusk)*pow(max(0.,dot(reflect(-normalize(view),N),normalize(vec3(.3,.76,.4)))),12.);

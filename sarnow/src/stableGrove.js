@@ -10,7 +10,7 @@ import {treeWind,surface,tri,ring,randomStream,tint,TAU} from './mesh.js';
 
 const {cos,sin,hypot}=Math;
 // Preserve two clumps on the outer lawns. Keep the middle open all
-// the way to the gate and leave a view of the paddock through the gap.
+// the way to the gate. The former paddock is now part of that lawn.
 const fork={
   oak:[[-54,-184,22],[-36,-191,20]],
   hornbeam:[[-43,-178,13]],
@@ -150,7 +150,12 @@ function margin(x,z,rand) {
 export function stableGrove(occupied) {
   const rand=randomStream(187403);
   const litter=randomStream(189503);
-  for(const group of [fork,wood,{chestnut:[[66,-136,16],[76,-145,17]],lime:[[88,-89,17],[94,-115,18]],hornbeam:[[86,-95,12],[96,-127,13]],fir:[[96,-121,12],[88,-93,10],[95,-133,14]]}]) for(const [kind,sites] of Object.entries(group)) {
+  // The stable belt backs the paddock without closing the pony meadow.
+  const behindStud={
+    chestnut:[[202,-323,16],[204,-335,17]],lime:[[214,-401,17],[226,-402,18]],
+    hornbeam:[[206,-347,12],[248,-399,13]],fir:[[239,-401,12],[201,-340,10],[253,-398,14]]
+  };
+  for(const group of [fork,wood,behindStud]) for(const [kind,sites] of Object.entries(group)) {
     for(const [x,z,h] of sites) {
       const needles=kind==='yew'||kind==='spruce'||kind==='fir';
       const w=kind==='yew'?.16:kind==='oak'?h*.027:h*.02;
@@ -179,7 +184,7 @@ import {horse} from './studRooms.js';
 import {box,quad} from './mesh.js';
 
 // Posts land on the terrain individually. Each rail follows the slope
-// between its mortises, even across the bank below the palace court.
+// between its mortises, including the fall towards the western gate.
 export function buildPaddock() {
   const post=(x,z,gate=false)=>{
     const y=terrain(x,z),w=gate?.23:.145,h=gate?1.58:1.35;
@@ -192,7 +197,7 @@ export function buildPaddock() {
     const length=hypot(x-a,z-b),n=Math.ceil(length/3.12),angle=Math.atan2(z-b,x-a);
     for(let i=0;i<n;i++){
       const u=a+(x-a)*i/n,v=b+(z-b)*i/n,y=terrain(u,v);
-      post(u,v,u===91 && v===-105);
+      post(u,v,u===paddock[0][0] && v===paddock[0][1]);
       const end=terrain(u+(x-a)/n,v+(z-b)/n);
       for(const h of [.38,.78,1.18]) {
         const p=(t,k,d)=>[u+(x-a)*t/n-sin(angle)*k,y+(end-y)*t+h+d,v+(z-b)*t/n+cos(angle)*k];

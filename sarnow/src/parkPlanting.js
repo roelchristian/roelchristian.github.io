@@ -30,7 +30,33 @@ export const parkBelts=[
   [135,-369,11,7,.08,3,'oak'],[174,-277,11,6,-.3,2,'oak'],
   // Staggered groups at the sides of the southern deer walk.
   [277,277,51,18,.68,17,'oak'],[259,186,28,15,-.68,9,'beech'],
-  [352,211,36,14,1.03,6,'oak'],[294,97,29,12,.32,6,'oak']
+  [352,211,36,14,1.03,6,'oak'],[294,97,29,12,.32,6,'oak'],
+
+  // Beech stools on the broken slope above the headwater, then open
+  // grass beside the ride. The crowns at each end hide the timber road.
+  [-190,1010,56,30,-.35,16,'beech'],[-144,1172,65,36,.47,20,'beech'],
+  [-87,1107,38,21,.42,11,'beech'],[-34,983,50,20,.38,14,'alder'],
+  [21,963,42,22,.71,14,'beech'],[103,937,42,22,.26,14,'beech'],
+  [123,1018,53,24,.17,16,'wood'],[55,1091,34,20,.98,9,'alder'],
+  [4,1208,34,19,.68,8,'beech'],[137,1281,41,26,.29,14,'wood'],
+  [171,1189,38,27,-.47,10,'beech'],[189,1083,45,22,-.69,11,'beech'],
+  [249,1310,55,26,-.76,15,'wood'],[294,1201,55,24,-.71,10,'oak'],
+  [342,1133,43,27,.89,15,'beech'],[327,990,48,26,.95,11,'oak'],
+  [231,891,45,22,.82,10,'beech'],[315,840,32,20,.71,7,'oak'],
+  // Low pasture. Leave the hay at the centre and frame the old hurdle.
+  [444,241,26,32,.6,6,'oak'],[460,398,30,42,.38,8,'wood'],
+  [499,632,45,21,-.4,8,'beech'],[442,762,25,32,.51,6,'oak'],
+  [408,59,29,14,.97,6,'oak'],[370,147,15,24,.38,5,'beech'],
+  // Hornbeam screens over the garden wall and the eastern handcart
+  // way, with a single spreading oak off the chapel's line of sight.
+  [194,-52,6,24,.07,7,'hornbeam'],[197,-108,5,23,.03,7,'hornbeam'],
+  [149,-141,18,6,-.24,5,'hornbeam'],[119,-102,7,13,.42,3,'hornbeam'],
+  [174,-13,4,4,0,1,'standard'],
+  // Overlapping lobes along the northern approach and two clumps of
+  // oak beyond the eastern drive. Keep the hay and pony turf intact.
+  [-384,43,25,12,-.4,5,'beech'],[-354,-185,22,14,.33,5,'oak'],
+  [-228,-254,22,13,-.74,5,'oak'],[-86,-427,24,12,.76,5,'standard'],
+  [77,-398,26,14,-.3,6,'standard'],[182,-380,23,10,.21,4,'standard']
 ];
 
 // The final two bends before the carriage bridge overlook the pool.
@@ -43,9 +69,20 @@ export const brookGaps=[[-155,-102,682.12,-.04,6],[-155,-110,709+16/43,-8/43,6]]
 // clear of stools too. The view to the island belongs to the Seehaus.
 export function parkOpening(x,z){
   if(z<0){
+    // The chapel and South Lawn look straight to the garden wall.
+    // Keep both the former paddock and the new working yards clear.
+    if(x>111 && x<186 && z> -110 && z< -20)return true;
+    if(x>48 && x<100 && z> -146 && z< -94)return true;
+    if(x>205 && x<302 && z> -399 && z< -141)return true;
     if(z> -127 && z< -72 && Math.abs(x)<26)return true;
     if(z< -381 && z> -475 && x< -215 && x> -258)return true;
     return false;
+  }
+  // Leave a sunlit beech glade on the ascent and a longer tongue
+  // of rough grass facing the open side of the shelter on the return.
+  if(z>925 && z<1240){
+    if(((x-65)/32)**2+((z-997)/39)**2<1)return true;
+    if(((x-231)/39)**2+((z-1140)/69)**2<1)return true;
   }
   if(z<90 || z>849)return false;
   if(z>603){

@@ -307,6 +307,8 @@ export const placeText={
   'Stryj fountain':['Fontanna Stryja','Stryjbrunnen'],
   'Paddock':['Padok','Koppel'],
   'Stable yard':['Dziedziniec stajenny','Stallhof'],
+  'South summer house':['Altana południowa','Südliches Gartenhaus'],
+  'Household court':['Dziedziniec gospodarczy','Wirtschaftshof des Hauses'],
   'Granary':['Spichlerz','Kornspeicher'],
   'Family orchard':['Sad rodzinny','Familienobstgarten'],
   'Orchard fork':['Rozstaje przy sadzie','Weggabelung am Obstgarten'],

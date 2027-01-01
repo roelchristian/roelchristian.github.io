@@ -39,12 +39,13 @@ export const eastWalk=sweep(eastHalt,
   [[-48,-356],[-42,-351],[-46,-343]],
   [[-49,-337],[-51,-334],[-51,-327]]);
 
-// The stable yard and orchard share the first reach. Keep the farm
-// crossroad square to the gate, then meet the outer road at its bend.
-export const eastService=sweep([191.4,-105],
-  [[202,-105],[205,-107],[206,-138]],
-  [[206.5,-153],[213,-163],[213,-190]],
-  [[213,-203],[211,-217],[213,-232]],
-  [[218,-264],[251,-303],[277,-330]],
-  [[291,-345],[305,-359],eastBoundary[11]],
+// Freight stays outside the stable ranges. The cross lane at 230
+// feeds the household court, the southern branch the carriage sheds.
+export const eastService=sweep([207,-232],
+  [[215,-232],[222,-232],[230,-232]],
+  [[236,-232],[242,-232],[248,-232]],
+  [[266,-232],[276,-222],[289,-230]],
+  [[300,-237],[300,-247],[300,-261]],
+  [[300,-268],[300,-278],[300,-285.5]],
+  [[300,-319],[294,-347],eastBoundary[11]],
   [[322,-371.75],[336,-380],[344,-386]]);
