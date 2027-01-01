@@ -35,9 +35,9 @@
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
-  <link rel="stylesheet" href="./style.css?v=parterre-snow-1885-1&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
+  <link rel="stylesheet" href="./style.css?v=mobile-area-1885-1&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./settings.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
-  <link rel="stylesheet" href="./mobile.css?compact=2&amp;v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2-levels2">
+  <link rel="stylesheet" href="./mobile.css?compact=3&amp;v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2-levels2">
   <link rel="stylesheet" href="./journey.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./planner.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./coach.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
@@ -101,7 +101,8 @@
   </div>
   <header>
     <img src="./arms.svg" alt="">
-    <div><h1>Sarnów</h1><div class="date"><span class="province">Galicia &nbsp;·&nbsp; </span><span id="short-date"></span><span id="visit-date"></span>1885</div></div>
+    <div><h1>Sarnów</h1><div id="current-area" role="heading" aria-level="1"></div><div class="date"><span class="province">Galicia &nbsp;·&nbsp; </span><span id="short-date"></span><span id="visit-date"></span>1885</div></div>
+    <div id="compact-readings"></div>
     <section id="journey-readings" hidden>
       <span><span id="air-sky" role="img"></span><span id="air-temp"></span></span>
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l5 9 3-5 5 10ZM7 11l3 1 2-2"/></svg><span id="altitude"></span></span>
@@ -154,7 +155,11 @@
       more.innerHTML='<summary><span lang="en">More controls</span><span lang="pl">Więcej opcji</span><span lang="de">Weitere Optionen</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.5" stroke-linecap="round"/></svg></summary><div></div>';
       const trigger=more.querySelector('summary'), list=more.querySelector('div');
       const compact=matchMedia('(max-width:750px), (max-height:530px) and (max-width:1050px)');
+      const narrow=matchMedia('(max-width:359px)');
+      const weather=bar.querySelector('#quick-weather');
       function layout() {
+        if(narrow.matches) list.prepend(weather);
+        else bar.querySelector('#quick-lapse').before(weather);
         more.open=false;
         if(compact.matches) {
           bar.append(more);
@@ -167,6 +172,7 @@
       }
       layout();
       compact.addEventListener('change',layout);
+      narrow.addEventListener('change',layout);
       document.addEventListener('pointerdown',e=>{
         if(more.open && !more.contains(e.target)) more.open=false;
       },true);

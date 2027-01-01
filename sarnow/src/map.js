@@ -2964,7 +2964,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     search.value=aerialQuery(search.value)?'':localAir(airNames);
     searchPlaces();
   };
-  const heading=$('#map-area'),miniArea=$('#mini-area');
+  const heading=$('#map-area'),miniArea=$('#mini-area'),area=$('#current-area');
   const overlay=()=>{const canvas=document.createElement('canvas');
     canvas.className='mini-overlay';canvas.setAttribute('aria-hidden','true');return canvas;};
   const cache={image:document.createElement('canvas'),route:overlay(),needle:overlay()};
@@ -4312,6 +4312,13 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const rangeName=!survey && !building && !camera.mounted && serviceRange(camera)?.label;
     const location=survey?areaTitle(camera,480,i):null;
     const title=location?placeName(location):find && span<wideSpan?(range<=readAt?t(find.title):'✦ '+Math.ceil(range)+' m'):placeName(building||rangeName||areaTitle(camera,span,i));
+    // Keep the header independent of map zoom, individual rooms and finds.
+    if(area) {
+      const district=camera.inPalace?'Palace':camera.boat?'Great Lake':
+        building?.split(' · ')[0] || location || areaTitle(camera,900,i);
+      const label=placeName(district);
+      if(area.textContent!==label) area.textContent=label;
+    }
     if(miniArea.textContent!==title) {
       miniArea.textContent=title;
       mini.setAttribute('aria-label',t('Open map')+' · '+title);

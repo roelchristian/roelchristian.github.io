@@ -259,7 +259,7 @@ export function timeControls(clock,changeSetting) {
 export function journeyReadings(ground) {
   const panel=document.getElementById('journey-readings');
   const temp=document.getElementById('air-temp'),height=document.getElementById('altitude');
-  const speed=document.getElementById('road-speed');
+  const speed=document.getElementById('road-speed'),compact=document.getElementById('compact-readings');
   let last=-Infinity,lastMode,lastLanguage;
   const put=(node,value)=>{if(node.textContent!==value) node.textContent=value;};
   return (now,temperature,camera,ridden=0,inside=false,minutes=900)=>{
@@ -273,12 +273,15 @@ export function journeyReadings(ground) {
     const level=camera.boat?0:(inside?camera.y-1.69:ground(camera.x,camera.z))+lift(camera.x,camera.z);
     const indoor=camera.inPalace && inside && !upperLoggia(camera.x,camera.z);
     const label=lang==='pl'?'Wewnątrz':lang==='de'?'Innen':'Indoors';
-    put(temp,indoor?label+' '+decimal(palaceTemperature(camera,temperature,minutes))+' °C':decimal(temperature)+' °C');
+    const degrees=indoor?palaceTemperature(camera,temperature,minutes):temperature;
+    put(temp,(indoor?label+' ':'')+decimal(degrees)+' °C');
     temp.title=indoor?(lang==='pl'?'Na zewnątrz':lang==='de'?'Außen':'Outside')+' '+decimal(temperature)+' °C':'';
     put(height,Math.round(348+level)+' m');
     const show=mode!=='foot';
     if(speed.parentElement.hidden===show) speed.parentElement.hidden=!show;
-    if(show) put(speed,decimal(3.6*(c?(c.rate?c.velocity:0):ridden))+' km/h');
+    const kph=3.6*(c?(c.rate?c.velocity:0):ridden);
+    if(show) put(speed,decimal(kph)+' km/h');
+    if(compact) put(compact,Math.round(degrees)+'°C · '+Math.round(348+level)+'m'+(show?' · '+Math.round(kph)+'km/h':''));
     if(panel.hidden) panel.hidden=false;
   };
 }

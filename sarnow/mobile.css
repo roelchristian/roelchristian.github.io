@@ -297,7 +297,7 @@ header .date {
   margin-top:3px; font-weight:500; letter-spacing:.015em;
   line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap;
 }
-#short-date { display:none }
+#short-date,#current-area,#compact-readings { display:none }
 #journey-readings {
   position:absolute; top:calc(100% + 4px); left:calc(var(--crest) + var(--title-gap));
   display:flex; gap:10px; align-items:center; white-space:nowrap;
@@ -424,28 +424,37 @@ body.economy-glass dialog::backdrop { -webkit-backdrop-filter:none; backdrop-fil
   }
   #header-more button::after { content:attr(aria-label); font-size:14px; overflow-wrap:anywhere }
   #header-more button svg { width:19px; height:19px; justify-self:center; color:var(--teal) }
-  body header { --crest:24px; --title-gap:7px; min-height:48px }
-  body header h1 { font-size:19px; line-height:1.1 }
-  body header img { display:block; width:var(--crest) }
-  header #journey-readings { top:calc(100% + 2px); left:0; gap:7px }
-  #journey-readings > span + span { padding-inline-start:7px }
+  /* Five 44px controls plus the toolbar padding and border. */
+  body header {
+    --toolbar:224px;
+    width:calc(100vw - 2 * var(--edge) - var(--toolbar) - 6px);
+    height:48px; min-height:0; flex-direction:column; align-items:flex-start; gap:0;
+  }
+  body header > div { display:block; width:100% }
+  body header :is(img,h1,.province,#visit-date) { display:none }
+  body header #short-date { display:inline }
+  body header #current-area {
+    display:block; font-size:16px; font-weight:650; line-height:18px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.02em;
+  }
+  body header .date { display:block; margin:0; font-size:11px; line-height:15px; letter-spacing:0 }
+  header #journey-readings { position:static; gap:5px; font-size:11px; line-height:15px }
+  #journey-readings > span + span { padding-inline-start:5px }
+  #journey-readings svg, #journey-readings #air-sky svg { width:13px; height:13px }
 }
-@media (min-width:561px) and (max-width:800px) and (max-height:500px) {
-  header #visit-date { display:inline }
+@media (max-width:489px) {
+  header #journey-readings { display:none }
+  header #compact-readings {
+    display:block; white-space:nowrap; font-size:11px; font-weight:550; line-height:15px;
+    font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #000,0 0 7px #0009;
+  }
 }
-@media (max-width:374px) {
-  body header img { display:none }
-  body header h1 { font-size:17px }
-  body header .date { font-size:10px }
-  header #journey-readings { gap:4px; font-size:10px }
-  #journey-readings > span + span { padding-inline-start:4px }
+@media (max-width:359px) {
+  body header { --toolbar:180px }
+  #header-more #quick-weather.fixed-sky::after { position:static; width:auto; height:auto; background:none; box-shadow:none }
 }
-@media (max-width:314px) {
-  body header > div { display:none }
-  body header img { display:block }
-}
-@media (max-width:530px) {
-  body:has(#header-more[open]) #journey-readings { visibility:hidden }
+@media (max-width:389px) {
+  header #compact-readings { font-size:10px; letter-spacing:-.025em }
 }
 
 /* Phone navigation shares the header's 48px capsule and 44px tap areas. */
