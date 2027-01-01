@@ -20,6 +20,10 @@ for(const [i,q] of score.entries()) {
   if(q.parent) assert.equal(q.lift,q.parent.burst);
   assert(q.burst<showDuration);
 }
+// With the wings 224 m apart the crown should span the entire front,
+// and still fit the opening terrace view on a tall phone.
+const crown=score.find(s=>s.shape==='crown');
+let checkCrown=false,left=Infinity,right=-Infinity;
 let uploads=0,instances=0,peak=0;
 const gl={
   createVertexArray(){},createBuffer(){},bindVertexArray(){},bindBuffer(){},bufferData(){},
@@ -35,6 +39,16 @@ const gl={
       assert(data[i]>=l && data[i]<=r);
       assert(data[i+1]>=b && data[i+1]<=t);
       assert(data[i+2]>=near && data[i+2]<=f);
+      if(checkCrown) {
+        left=Math.min(left,data[i]);
+        right=Math.max(right,data[i]);
+        const x=data[i],y=data[i+1]-24.6,z=data[i+2]-7.2;
+        const forward=x*Math.sin(.016)+z*Math.cos(.016);
+        const depth=forward*Math.cos(.205)+y*Math.sin(.205);
+        const half=depth*Math.tan(57*Math.PI/360);
+        assert(Math.abs(x*Math.cos(.016)-z*Math.sin(.016))<half*Math.sqrt(9/19.5));
+        assert(Math.abs(y*Math.cos(.205)-forward*Math.sin(.205))<half);
+      }
     }
   },
   drawArraysInstanced(mode,start,size,count) {
@@ -43,11 +57,14 @@ const gl={
 };
 const draw=fireworkRenderer(gl,()=>({u:{}}),gl),set=()=>{};
 for(let i=0;i<showDuration*30;i++) {
+  checkCrown=i/30>=crown.burst;
   draw(i/30,set,960,540);
   const before=uploads;
   draw(i/30,set,1920,1080);
   assert.equal(uploads,before);
 }
+assert(left<=-112 && right>=112);
+checkCrown=false;
 // A preference change must also invalidate the reflected particle buffer.
 draw(3,set,960,540,false);
 const before=uploads;

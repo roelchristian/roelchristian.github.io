@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {showDuration,fireworkFlash,fireworkShells,flashStrength} from '../src/fireworks.js';
+import {showDuration,shortProgramme,fireworkFlash,fireworkShells,flashStrength} from '../src/fireworks.js';
 import {reportPath,createFireworkSound} from '../src/fireworkSound.js';
 import {estateEvents} from '../src/estateEvents.js';
 
@@ -30,6 +30,23 @@ for(let time=0;time<36;time+=.01) {
   if(light) assert.ok(Math.max(light.r,light.g,light.b)<=1.181);
 }
 
+// The final crown lights both ends of the 224 m front in a single flash.
+const crowns=shells.filter(s=>s.shape==='crown');
+assert.equal(crowns.length,1);
+const crown=crowns[0],peak=fireworkFlash(crown.burst);
+assert.ok(crown.burst>showDuration-5 && crown.burst<showDuration-4);
+assert.equal(fireworkFlash(crown.burst,true),null);
+assert.ok(peak.b>4 && peak.r>fireworkFlash(crown.burst+.25).r*2);
+for(const x of [-112,0,112]) assert.ok(peak.r*flashStrength(peak,x,33,6,0,0,1)>1);
+const echoes=shells.filter(s=>s.parent===crown);
+assert.equal(echoes.length,20);
+assert.ok(echoes.at(-1).burst-echoes[0].burst>1.4);
+for(const s of echoes) {
+  assert.ok(s.burst>crown.burst);
+  assert.ok(s.burst+reportPath(s,{x:0,y:24.6,z:7.2,yaw:Math.PI}).delay<showDuration);
+}
+assert.equal(fireworkFlash(showDuration),null);
+
 let starts=[],stops=0,buffers=0;
 const node=()=>({connect(next){return next;},disconnect(){},frequency:{},gain:{},Q:{},playbackRate:{},
   start(at){starts.push(at);},stop(){stops++;}});
@@ -57,17 +74,18 @@ assert.equal(starts.length,1);
 starts=[];
 const clock={minutes:1260,day:240,seeks:0,running:true,speed:60};
 const events=estateEvents(clock,{audio,update(){},stop(){},ring(){}});
+const cycle=(shortProgramme+10)*1000;
 for(let year=0;year<2;year++) {
   clock.minutes=1260;
-  for(let n=0;n<=600;n++) {
+  for(let n=0;n<=shortProgramme*10;n++) {
     clock.minutes=1260+n/10;
-    events.update(70000*year+100*n,far);
+    events.update(cycle*year+100*n,far);
   }
   clock.minutes=0;
   clock.day=1;
-  events.update(70000*year+68000,far);
+  events.update(cycle*year+cycle-2000,far);
   clock.day=240;
-  assert.equal(starts.length,(year+1)*shells.filter(s=>s.burst>=showDuration-60).length);
+  assert.equal(starts.length,(year+1)*shells.filter(s=>s.burst>=showDuration-shortProgramme).length);
 }
 assert.ok(buffers<=4);
 console.log('Burst synchrony, light falloff, distance delay, occlusion, seeking and annual replay passed.');

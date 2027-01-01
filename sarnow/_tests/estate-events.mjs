@@ -4,8 +4,9 @@ import {estateEvents,birthdayWindow} from '../src/estateEvents.js';
 import {dateLabel,jozefBirthday} from '../src/seasons.js';
 import {resumeClock} from '../src/tourState.js';
 import {climateChoices} from '../src/weather.js';
-import {showDuration} from '../src/fireworks.js';
+import {showDuration,shortProgramme} from '../src/fireworks.js';
 
+assert.equal(shortProgramme,75);
 let now=0;
 const make=q=>estateClock(new URLSearchParams(q),()=>now);
 const calls=[];
@@ -60,24 +61,24 @@ for(const rate of speeds) {
   assert.equal(calls.length,4);
   clock.setDay(jozefBirthday);
   clock.setMinutes(1260);
-  assert.equal(advance(0),showDuration-60);
+  assert.equal(advance(0),showDuration-shortProgramme);
   now+=1250;
-  assert.equal(advance(0),showDuration-58.75);
+  assert.equal(advance(0),showDuration-shortProgramme+1.25);
   events.resetTimer();
   now+=65000;
-  assert.equal(advance(0),showDuration-58.75);
-  now+=58750;
+  assert.equal(advance(0),showDuration-shortProgramme+1.25);
+  now+=(shortProgramme-1.25)*1000;
   assert.equal(advance(0),undefined);
   clock.setMinutes(1275);
   assert.ok(Number.isFinite(advance(0)));
-  clock.setMinutes(1290);
-  assert.equal(advance(0),showDuration-30);
   clock.setMinutes(1305);
+  assert.equal(advance(0),showDuration-30);
+  clock.setMinutes(1320);
   assert.equal(advance(0),showDuration-15);
   now+=15000;
   assert.equal(advance(0),undefined);
   assert.equal(advance(0),undefined);
-  clock.setMinutes(1320);
+  clock.setMinutes(1335);
   assert.equal(advance(0),undefined);
 }
 console.log('Angelus crossings, birthday, compressed dates, pause, seeks and recovery passed.');
@@ -85,7 +86,7 @@ console.log('Angelus crossings, birthday, compressed dates, pause, seeks and rec
 for(const rate of speeds) {
   const clock=make('date=08-28&time=21:00&lapse='+rate);
   const events=estateEvents(clock,bell);
-  const duration=Math.max(60,1800/rate);
+  const duration=Math.max(shortProgramme,showDuration/rate);
   assert.equal(events.update(now),showDuration-duration);
   now+=duration*1000-100;
   clock.tick();
@@ -100,11 +101,11 @@ for(const rate of speeds) {
 for(const rate of [0,...speeds]) {
   const at=time=>make('date=08-28&time='+time+'&lapse='+rate);
   const clock=at('21:00'), events=estateEvents(clock,bell);
-  const span=Math.max(30,rate || 60);
+  const span=Math.max(30,shortProgramme*(rate || 60)/60);
   assert.equal(birthdayWindow(at('20:59')),false);
   events.update(now);
   let previous=0;
-  for(const offset of [15,29,30,45,59,60,90,179]) {
+  for(const offset of [15,29,30,45,59,60,74,75,90,179]) {
     const direct=at((21+Math.floor(offset/60))+':'+String(offset%60).padStart(2,'0'));
     const expected=offset<span?showDuration-(span-offset)*60/(rate||60):undefined;
     assert.equal(birthdayWindow(direct),offset<span);
@@ -117,7 +118,7 @@ for(const rate of [0,...speeds]) {
     else assert.ok(Math.abs(phase-expected)<1e-6);
   }
 }
-const late=make('date=08-28&time=21:45&lapse=60');
+const late=make('date=08-28&time=22:00&lapse=60');
 const lateEvents=estateEvents(late,bell);
 assert.equal(lateEvents.update(now),showDuration-15);
 late.setRunning(false);
@@ -130,7 +131,7 @@ assert.equal(lateEvents.update(now),undefined);
 late.setSpeed(300);
 assert.equal(lateEvents.update(now),undefined);
 late.setMinutes(1260);
-assert.equal(lateEvents.update(now),showDuration-60);
+assert.equal(lateEvents.update(now),showDuration-shortProgramme);
 late.setDay(jozefBirthday+1);
 assert.equal(lateEvents.update(now),undefined);
 const full=make('date=08-28&time=21:10&lapse=1');
