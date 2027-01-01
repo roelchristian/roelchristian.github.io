@@ -1,4 +1,4 @@
-import {section,longIndex,keeper,skiff,stageY,spill} from './longPond.js';
+import {section,longIndex,keeper,skiff,stageY,spill,northOverflow} from './longPond.js';
 import {box,quad,tri,hip,ring,surface,randomStream,tint} from './mesh.js';
 import {reedWind,sedgeWind} from './herbs.js';
 import {ponds,pondOutline} from './ponds.js';
@@ -78,6 +78,7 @@ const workingBanks=[
 ];
 export function buildPondBanks(terrain) {
   fishery(terrain);
+  northernSluice();
   longShore(terrain);
   ponds.forEach(({level},i)=>{
     const rng=randomStream(18851213+137*i);
@@ -97,7 +98,7 @@ export function buildPondBanks(terrain) {
     const groups=[12,9,14,8,8,10,7,37][i];
     for(let j=0;j<groups;j++) {
       const [a,b]=edge[Math.floor((j+rng())*edge.length/groups)];
-      if(i===longIndex && a>1840 && a<1866 && b> -400) continue;
+      if(i===longIndex && (a>1840 && a<1866 && b> -400 || a<1766 && Math.abs(b+388)<5)) continue;
       if(access && Math.hypot(a-access[0],b-access[1])<5) continue;
       const reeds=i!==6 && rng()<(i===2?.8:.46);
       for(let k=0;k<6;k++) {
@@ -108,6 +109,28 @@ export function buildPondBanks(terrain) {
       }
     }
   });
+  surface(0);
+}
+
+// The sill is exposed in summer. A pair of stop logs and iron dogs
+// regulate the first flush into a short stone-lined throat.
+function northernSluice() {
+  const [x,z,y]=northOverflow[0],oak=0x6e5031,iron=0x343a35;
+  surface(52);
+  for(const side of [-1,1]) {
+    for(let i=0;i<10;i++) {
+      const d=i+.5,k=y-.64-.033*d;
+      box(x-d,k,z+side*(.89+.022*d),.989,.83,.34,tint(0x978977,.86+.06*(i%4)),side*-.022);
+      box(x-d,k+.83,z+side*(.89+.022*d),.995,.103,.39,0xb1a38c,side*-.022);
+    }
+    box(x-1.35,y-.63,z+side*.76,.29,1.39,.25,oak);
+    box(x-1.35,y+.72,z+side*.76,.30,.073,.26,iron);
+    box(x-1.53,y-.39,z+side*.61,.055,.68,.046,iron);
+  }
+  for(let i=0;i<3;i++) box(x-1.37,y-.52+.17*i,z,.2,.163,1.41,tint(oak,.81+.11*i));
+  box(x-1.35,y+.54,z,.26,.128,1.87,oak);
+  ring(x-1.35,y-.08,z,.038,1.05,.038,iron,6);
+  box(x-1.35,y+.94,z,.067,.067,.55,iron);
   surface(0);
 }
 

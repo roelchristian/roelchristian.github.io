@@ -14,6 +14,7 @@ import {pondLink,valleyRoads} from './valleyPlan.js';
 import {landRoads} from './landPlan.js';
 import {countryLots,outRoads} from './outfarmPlan.js';
 import {valleyLimit,eastLimit,northLimit,clearCentre,fringeCover} from './forestPlan.js';
+import {burnAt} from './foothillWater.js';
 import {watercourse} from './valleyWater.js';
 import {heights} from './valleyGrid.js';
 export const spacing=7;
@@ -75,7 +76,7 @@ function clearing(x,z) {
     const u=x-s.x,v=z-s.z,t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)/s.len));
     if((u-t*s.dx)**2+(v-t*s.dz)**2<s.r*s.r) return true;
   }
-  return (watercourse(x,z)?.edge??Infinity)<3;
+  return (watercourse(x,z)?.edge??Infinity)<3 || burnAt(x,z)?.edge<3;
 }
 export function sapling(i,j) {
   let seed=Math.imul(i,15823)^Math.imul(j,332873)^1895;
@@ -94,7 +95,7 @@ export function sapling(i,j) {
     scale*=.64+.36*cover/255;
   }
   if(clearing(x,z)||districtClearance(x,z,4)||villageNear(x,z,205)) return;
-  let site=habitat(x,z);
+  let site=burnAt(x,z)?.edge<14?'wet':habitat(x,z);
   const mix=Math.imul(bits,0x85ebca6b)>>>24;
   const cohort=.5+.3*Math.sin(x/119+z/76)+.2*Math.cos(x/48-z/91);
   if(x< -1700&&z<950&&x> -6700&&z> -6020){

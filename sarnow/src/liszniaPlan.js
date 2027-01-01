@@ -2,6 +2,7 @@ import {gateObstacles,millObstacles,millWalls,stacks} from './timberPlan.js';
 // The village occupies both sides of the road. Southings increase with x,
 // eastings with -z. The yard and village green share their graded benches.
 import {roadX,riverX} from './regionPlan.js';
+import {districtClearance} from './districtLand.js';
 import {randomStream} from './mesh.js';
 export const eastViews=[
   {label:'Lisznia',slug:'lisznia',x:1810,z:-6320,yaw:-1.67,pitch:.08,aliases:'Lishnia Лішня village karczma'},
@@ -123,8 +124,10 @@ for(let e=5070;e<10000;e+=6+random()*9){
     const x=byWater?riverX(z)+s*(13+random()*11):roadX(z)+s*(16+random()**2*160);
     if(Math.abs(x-riverX(z))<10 || (e>6160&&e<6400||e>9500&&e<9670||e>8900&&e<9030)&&Math.abs(x-roadX(z))<106) continue;
     if(premises.some(b=>Math.abs(x-b.x)<b.w/2+5 && Math.abs(z-b.z)<b.d/2+5))continue;
-    const h=5+random()*11;
-    avenue.push([x,z,h,byWater?'willow':random()<.3?'lime':'oak']);
+    const h=5+random()*11,species=byWater?'willow':random()<.3?'lime':'oak';
+    // Leave the bridge approaches clear without shifting later trees.
+    if(districtClearance(x,z,3)||Math.abs(x-roadX(z))<9)continue;
+    avenue.push([x,z,h,species]);
     solid(x,z,h*.043,h*.043);
   }
 }

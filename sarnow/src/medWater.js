@@ -27,7 +27,9 @@ export function medDeck(x,z){
   return false;
 }
 export function medBed(x,z,h){
-  if(x> -1670||z> -76||z< -2270||x< -2290)return h;
+  // From the final station the district channel continues to the Trudnica.
+  // Do not restore a rounded terminal bank across the outgoing bed.
+  if(x> -1670||z> -76||z< -2217||x< -2290)return h;
   const c=medCourse(x,z);
   // Retain an uneven, low inundation shelf before the rougher ground
   // rises. Restore the brook through both road embankments.

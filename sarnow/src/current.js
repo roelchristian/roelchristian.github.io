@@ -1,5 +1,5 @@
 import {tri,surface,randomStream,TAU} from './mesh.js';
-import {wheel} from './millPlan.js';
+import {wheel,floatRadius,raceLevel} from './millPlan.js';
 
 // Ordinary flow, m/s. Grade sets the reach speed. Locally, continuity
 // accelerates the water across a shallow gravel bar and slows it in a
@@ -65,7 +65,7 @@ export function ribbon(race=false,normalWidth=7) {
 // negative x at the bottom of the wheel. Each fan leaves on a ballistic arc.
 export const strokes=.31*24/TAU;
 export function spray() {
-  const [x,y,z]=wheel,r=4.579,water=.62;
+  const [x,y,z]=wheel,r=floatRadius,water=raceLevel(x);
   const dx=Math.sqrt(r*r-(y-water)**2);
   const rand=randomStream(1931);
   surface(250);

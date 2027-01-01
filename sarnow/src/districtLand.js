@@ -2,7 +2,7 @@ import {medRoads} from './medPlan.js';
 // Plate I. The outer sheet runs across the watersheds, independently of
 // the roads. Preserve a margin beyond every road and both railway ends.
 import {districtRoutes,nahujSites,nahujRoadStart,luzekRoadStart,districtRail,districtSites,northSites,luzekSites,districtRivers,districtBridges} from './districtPlan.js';
-import {riverLevel,railLevel,riverX,halfChannel} from './regionPlan.js';
+import {riverLevel,railLevel,riverX,halfChannel,riverDepth,riverOffset} from './regionPlan.js';
 export const districtBoundary=[[-12280,2970],[-12420,540],[-12340,-3640],[-12450,-7950],
   [-12320,-11600],[-12300,-14210],[-12040,-17190],[-8180,-17320],[-4230,-17200],
   [-630,-17340],[2130,-17300],[2800,-15700],[3400,-13600],[5400,-13580],
@@ -22,6 +22,9 @@ export function districtEdge(x,z){
 export const districtInside=(x,z)=>Math.abs(x)<5600&&z<3000&&z> -13250||districtEdge(x,z)>0;
 const sites=[...Object.values(districtSites),...Object.values(northSites),...Object.values(nahujSites),...Object.values(luzekSites),[-5100,-15100],[-10500,-2750]],cells=new Map(),empty=[];
 const key=(x,z)=>Math.floor(x/96)*512+Math.floor(z/96);
+// Near-bank tests run once per ground chord. Keep distant terrace
+// segments out of this inner loop and reuse the same station objects.
+const nearCells=new Map(),waterCells=new Map();
 const fade=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
 function register(path,width,kind){
   const localLane=medRoads.some(route=>route[0]===path)||
@@ -31,13 +34,21 @@ function register(path,width,kind){
     if(!len)continue;
     const reach=kind===2?districtRivers.findIndex(([p])=>p===path):-1;
     const pondBank=path===districtRoutes[2][0] && Math.abs(z+560)<285;
-    const r=kind===2?(reach===3?84:reach===6?204:reach===4?195:385):kind===1?55:pondBank?176:76;
+    const r=kind===2?(reach===3?84:reach===7?280:reach===6?204:reach===4?195:385):kind===1?55:pondBank?176:76;
     const s={x,z,u,v,len,width,kind,path,i,reach,localLane};
     for(let j=Math.floor((Math.min(x,a)-r)/96);j<=Math.floor((Math.max(x,a)+r)/96);j++)
       for(let k=Math.floor((Math.min(z,b)-r)/96);k<=Math.floor((Math.max(z,b)+r)/96);k++){
         const id=j*512+k;
         if(!cells.has(id))cells.set(id,[]);
         cells.get(id).push(s);
+        if(kind===2){
+          if(Math.max(j*96-Math.max(x,a),Math.min(x,a)-(j+1)*96,
+             k*96-Math.max(z,b),Math.min(z,b)-(k+1)*96)>74)continue;
+          if(!waterCells.has(id))waterCells.set(id,[]);
+          waterCells.get(id).push(s);
+        }
+        if(!nearCells.has(id))nearCells.set(id,[]);
+        nearCells.get(id).push(s);
       }
   }
 }
@@ -50,7 +61,7 @@ function distance(x,z,s){
   return (u-s.u*t)**2+(v-s.v*t)**2;
 }
 export function districtClearance(x,z,pad){
-  for(const s of cells.get(key(x,z))??empty)if(distance(x,z,s)<(s.width*.5+pad)**2)return true;
+  for(const s of (pad<=65?nearCells:cells).get(key(x,z))??empty)if(distance(x,z,s)<(s.width*.5+pad)**2)return true;
   return false;
 }
 // The coach keeps a collected trot along the inhabited frontages,
@@ -70,8 +81,8 @@ export function villageNear(x,z,r){
   for(const [a,b] of sites)if(Math.abs(x-a)<r&&Math.abs(z-b)<r)return true;
   return false;
 }
-export function districtWet(x,z){
-  for(const s of cells.get(key(x,z))??empty)if(s.kind===2&&distance(x,z,s)<(.5*s.width+.35)**2)return true;
+export function districtWet(x,z,pad=.35){
+  for(const s of waterCells.get(key(x,z))??empty)if(distance(x,z,s)<(.5*s.width+pad)**2)return true;
   return false;
 }
 export function crossingAt(x,z){
@@ -80,7 +91,7 @@ export function crossingAt(x,z){
     if(Math.abs(u*b.dx+v*b.dz)<=b.length*.5 && Math.abs(u*b.dz-v*b.dx)<=b.width*.5)return b;
   }
 }
-export const barLevel=z=>z< -7000?riverLevel(10600)+.004*(z+10600):-45+(z+6320)*.0048;
+export const barLevel=z=>z< -6320?riverLevel(-z):-45+(z+6320)*.0048;
 // Level station yards, with long vertical transitions between the two valleys.
 export function districtRailHeight(x,z){
   if(x>=2620)return x>5260?railLevel(5260)-.002*(x-5260):railLevel(x);
@@ -101,7 +112,14 @@ export function streamLevel(reach,x,z){
   if(reach===3)return barLevel(-2700)+.067*(3270-x)+22*fade((3220-x)/290);
   if(reach===4)return -30+.00485*(z+5740)+.00195*Math.max(0,-z-10700);
   if(reach===6)return streamLevel(4,x,-4410)+.008*(z+4410)+9*fade((z+3940)/1880);
-  if(reach===5)return -34+.0025*(z+4150);
+  // A westward meander of the Bystrzyca still falls northwards.
+  // Keep the end datums and spread that fall across the entire bend.
+  if(reach===5)return -15.55+(z-3230+.4*(x+6810))*43.375/19574;
+  if(reach===2)return -64+.004*(z+10600);
+  if(reach===7) {
+    const t=Math.min(1,Math.max(0,(-z-2217)/6063));
+    return 13.87+(streamLevel(4,0,-8280)-13.87)*t*(.36+.64*t);
+  }
   return barLevel(z);
 }
 export function bridgeLevel(b){
@@ -113,7 +131,20 @@ export function bridgeLevel(b){
 const benches=new Map();
 export function districtHeight(x,z,h){
   if(Math.abs(x)<1120&&Math.abs(z)<1320)return h;
-  const y=contourHeight(x,z,h),lots=benches.get(key(x,z));
+  let y=contourHeight(x,z,h);
+  // Restore the Bar after all district surfaces, including the toe of the
+  // Zbór terraces. Blend the final banks without raising either tributary.
+  if(z<=-5700&&x> -1320&&x<2600) {
+    const u=x-riverX(z),half=halfChannel(z),bank=Math.abs(u)-half;
+    if(bank<6) {
+      const k=riverOffset(z),t=u/half-k,f=t/(1-Math.sign(t)*k);
+      const floor=riverLevel(-z)+(bank<0?-riverDepth(z)*(1-f*f):
+        Math.min(.76,bank*(.32+.33*Math.sign(u)*k)));
+      const edge=fade((6-bank)/5);
+      y+=(Math.min(floor,y)-y)*edge;
+    }
+  }
+  const lots=benches.get(key(x,z));
   if(!lots)return y;
   let rise=0,weight=0;
   for(const [a,b,w,d,level] of lots){
@@ -176,8 +207,15 @@ function contourHeight(x,z,h){
   if(d<385**2){
     const bank=Math.sqrt(d)-w/2;
     const level=streamLevel(reach,x,z);
-    h+=(level+.38+Math.min(4,Math.max(0,bank)*.058)-h)*(reach===6?fade((198-bank)/155):reach===4?fade((190-bank)/160):fade((380-bank)/330));
-    h-=1.16*fade((3-bank)/4);
+    // At the Medweżanka seam fade the new flood meadow in downstream
+    // of the last woodland section. Preserve its original bed above it.
+    const merge=reach===7?fade((-z-2217)/73):1;
+    const spread=reach===7?fade((273-bank)/241):reach===6?fade((198-bank)/155):
+      reach===4?fade((190-bank)/160):fade((380-bank)/330);
+    const grass=.38+Math.min(4,Math.max(0,bank)*.058);
+    const bed=level+grass-1.16*fade((3-bank)/4);
+    const channel=reach===7&&z<=-2217?fade((5-bank)/4):0;
+    h+=(bed-h)*spread*Math.max(merge,channel);
   }
   if(creek<84**2){
     const bank=Math.sqrt(creek)-1.7,level=streamLevel(3,x,z);
@@ -188,17 +226,32 @@ function contourHeight(x,z,h){
     if(creek<d){d=creek;w=3.4;}
   }
   // Maintain a continuous track bed up to the bridge abutment.
-  if(reach>=4 && rail<55**2){
+  if((reach>=4 || reach===2) && rail<55**2){
     const ballast=fade((55-Math.sqrt(rail))/49)*fade((Math.sqrt(d)-w/2)/9);
     h+=(districtRailHeight(x,z)-h)*ballast;
   }
+  // Restore the wet thread under the rails. The regional and district
+  // grades were fitted independently and meet above water on the deck.
+  if(z< -6300&&rail<55**2){
+    const bank=Math.abs(x-riverX(z))-halfChannel(z);
+    if(bank<55)h+=(districtRailHeight(x,z)-h)*fade((55-Math.sqrt(rail))/49)*fade(bank/9);
+  }
   let gradeBlend=1;
   for(const b of districtBridges){
-    const u=x-b.x,v=z-b.z,along=Math.abs(u*b.dx+v*b.dz)-b.length/2;
-    if(along>100||Math.abs(u*b.dz-v*b.dx)>40)continue;
+    const u=x-b.x,v=z-b.z;
+    if(Math.abs(u)>200||Math.abs(v)>200)continue;
+    const along=Math.abs(u*b.dx+v*b.dz)-b.length/2,across=Math.abs(u*b.dz-v*b.dx);
+    if(along>100||across>40)continue;
     gradeBlend=Math.min(gradeBlend,fade((along-7)/27));
+    // The post-road grade continues straight through the floodplain.
+    // Cut it away under the timbers, then meet each sleeper at the sill.
+    if(b.regional&&!b.rail&&along<0){
+      const cap=bridgeLevel(b)-1.8*fade(-along/3);
+      h+=(Math.min(h,cap)-h)*fade((b.width+7-across)/7);
+    }
     if(along< -3||b.rail)continue;
-    h+=(bridgeLevel(b)-h)*fade((along+3)/3)*fade((100-along)/92)*fade((26-Math.abs(u*b.dz-v*b.dx))/20)*fade((Math.sqrt(d)-w/2)/2);
+    const bank=b.regional?Math.abs(x-riverX(z))-halfChannel(z):Math.sqrt(d)-w/2;
+    h+=(bridgeLevel(b)-h)*fade((along+3)/3)*fade((100-along)/92)*fade((26-across)/20)*fade(bank/2);
   }
   // The Sambor road and the railway share a level crossing west of
   // Kranzberg. Carry the embankment under both approach ramps.

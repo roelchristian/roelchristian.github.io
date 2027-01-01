@@ -1,5 +1,5 @@
 // Metres south and west of the house. The lower sounding sits 30 m
-// south of the midpoint. The upstream reach shelves into a reed bed.
+// south of the midpoint. The north end shelves into a reed bed.
 export const longIndex=7, spill=54.25;
 export const keeper=[1858,-313,5.4,3.8];
 // Independent bank offsets in metres. The far bank opens into two
@@ -52,8 +52,20 @@ export function dam(x,z,h) {
 export const skiff=[1844,-374.8,4.3,1.43];
 export const onStage=(x,z)=>Math.abs(x-1860)<.92 && z>=-381 && z<=-368;
 export const stageY=spill+.54;
-// The head ditch and the dry tail of the spillway are local cuts in
-// the banks. The dam carries the drive, with the culvert below it.
+// Ordinary high-water overflow. Descend from the northern stop boards
+// under the reed walk, then east of the carriage drive to Long Fields.
+// The southern embankment retains its old, disused masonry headwall.
+export const northOverflow=[
+  [1760,-388,spill],[1756,-388,54.16],[1750,-388,53.9],
+  [1746,-392,53.55],[1739,-402,53.04],[1732,-412,52.88],
+  [1712,-428,52.55],[1702,-440,52.37],[1681,-453,51.8],
+  [1668,-468,51.43],[1642,-479,50.54],[1629,-476,50.08],
+  [1604,-481,49.24],[1588,-487,48.67],[1561,-484,47.8],
+  [1547,-488,47.3],[1536,-485,47.02],[1511,-489,46.29],
+  [1490,-506,45.8],[1471,-518,45.51],[1465,-538,45.24],
+  [1451,-556,45.02],[1444,-583,44.74],[1423,-611,44.56],
+  [1418,-624,44.43],[1386,-638,44.23],[1360,-661,44.1],[1344,-670,44]
+];
 export function groundworks(x,z,h) {
   if(x>2050 && x<2104) h=dam(x,z,h);
   // A level gravel apron keeps both wheel tracks at the same height
@@ -62,7 +74,5 @@ export function groundworks(x,z,h) {
     const t=Math.max(0,Math.min(1,(38-Math.hypot(x-2103,z+400))/23));
     return h+(55.36-h)*t*t*(3-2*t);
   }
-  if(x<1737 || x>1762 || z< -398 || z> -377) return h;
-  const d=Math.abs(z+388+2.3*Math.sin((x-1746)*.22));
-  return h-.24*Math.max(0,1-d/1.55)*Math.min(1,(x-1737)/5,(1762-x)/4);
+  return h;
 }

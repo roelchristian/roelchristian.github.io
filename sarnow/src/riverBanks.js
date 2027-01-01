@@ -1,5 +1,6 @@
 // Wash bars, shingle and marginal fen. Each colony has its own seed so
 // changes upstream cannot move the beds of rushes beside another bridge.
+import {burns,burnBridges} from './foothillWater.js';
 import {terrain} from './estate.js';
 import {channels,bridges,channelAt} from './waterways.js';
 import {halfChannel,riverX,riverLevel,riverOffset,riverRadius,regionEdges,roadX,regionStream} from './regionPlan.js';
@@ -139,6 +140,17 @@ export function buildRiverBanks(ground=terrain,rows=regionStream.map(([,z])=>-z)
           ahead.level-here.level,side*shifts[j],z< -2240?terrain:ground,here.med);
       }
       next-=len;
+    }
+  }
+  // Gravel on the steeper inclines, broken rush beds in the flatter
+  // reaches. The existing near-camera budget owns the individual tufts.
+  for(const [id,[line,width]] of burns.entries()){
+    for(let j=1;j<line.length;j+=id<4?4:2){
+      const [x,z,y]=line[j],a=line[j-1],dx=x-a[0],dz=z-a[1],len=Math.hypot(dx,dz);
+      if(!len||burnBridges.some(([u,v])=>(x-u)**2+(z-v)**2<14**2))continue;
+      const side=Math.sin(j*9.2+id)>.1?1:-1,r=side*width*.5;
+      colony(42500+j+id*1000,x-dz*r/len,z+dx*r/len,dx/len,dz/len,side,y,
+        (y-a[2])/len,Math.sin(.67*j),terrain,true);
     }
   }
   // Interpolate between the actual mesh rows. A long oblique reach may

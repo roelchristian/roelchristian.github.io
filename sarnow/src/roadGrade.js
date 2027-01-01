@@ -177,6 +177,24 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
       p.weight=1;
     }
   }
+  // Tie the final timber sill to the Wood Brook ride on both banks.
+  // Follow the chainage through the upstream bend, not the projection
+  // of the plank line across the neighbouring slope.
+  if(line===brookRide){
+    const origin=stations.reduce((best,p)=>Math.hypot(p.x-1532.136,p.z-357.405)<Math.hypot(best.x-1532.136,best.z-357.405)?p:best);
+    const run=origin.s+Math.hypot(1532.136-origin.x,357.405-origin.z)*Math.sign(1532.136-origin.x);
+    const foot=survey(1532.136+6.202,357.405+7.845);
+    for(const dir of [-1,1]){
+      const end=stations.reduce((best,p)=>Math.abs(p.s-run-dir*92)<Math.abs(best.s-run-dir*92)?p:best);
+      const rise=end.h+(end.y-end.h)*end.weight-foot;
+      for(const p of stations){
+        const d=(p.s-run)*dir;
+        if(d<4||d>Math.abs(end.s-run))continue;
+        p.y=foot+rise*(d-10)/(Math.abs(end.s-run)-10);
+        p.weight=ease((d-4)/3);
+      }
+    }
+  }
   if(line===fieldLane) {
     // Fit the last bend into the old crossroad at its surveyed level,
     // spreading the descent across the last two field lengths.

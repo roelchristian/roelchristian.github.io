@@ -5,6 +5,7 @@ import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
 import {surveyHeight} from './airVisibility.js';
+import {burnAt,flowing} from './foothillWater.js';
 import {pondPass} from './pondRender.js';
 import {pondRevision} from './pondClimate.js';
 import {Z as ZStation} from './stationPlan.js';
@@ -1367,7 +1368,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const smokeDue=fires && !still && seconds-lastWater>1/18;
     if(!enclosed && (streamX!==x || streamZ!==z)) {
       streamX=x; streamZ=z;
-      nearStream=bank(x,z)<68;
+      const burn=burnAt(x,z);
+      nearStream=bank(x,z)<68 || !!(burn && flowing(burn.index));
     }
     const millDue=!still && seconds-lastWater>1/24 && (camera.service==='mill'
       ? inView(driveBounds) : !enclosed && Math.abs(x+455)<65 && Math.abs(z-230)<65 &&

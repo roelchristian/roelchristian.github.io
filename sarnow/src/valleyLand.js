@@ -1,4 +1,5 @@
 import {fieldTint,fieldHay,fieldTracks,fieldViews} from './bereznicaPlan.js';
+import {burns} from './foothillWater.js';
 import {pondPost} from './pondFieldPlan.js';
 import {buildPondFields} from './pondFields.js';
 import {buildPondVerges} from './pondVerges.js';
@@ -46,7 +47,7 @@ function inside(p,x,z) {
 // including crowns on the far side of a road or a long barn.
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
-const newRides=new Set([...fieldTracks,...growthRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels].map(([p])=>p));
+const newRides=new Set([...fieldTracks,...growthRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels,...channels.slice(11),...burns].map(([p])=>p));
 for(const line of [pondLink,pondDrive,pondPath,keeperWalk,brookRide]) newRides.add(line);
 const workLots=new Set([...fieldHay,keeper,skiff,...growthLots,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
@@ -60,7 +61,7 @@ function clearance() {
         index.get(k).push(item);
       }
   }
-  for(const [line,width] of [...roads,...channels]) for(let i=1;i<line.length;i++) {
+  for(const [line,width] of [...roads,...channels,...burns]) for(let i=1;i<line.length;i++) {
     const [x,z]=line[i-1],[a,b]=line[i],n=Math.ceil(Math.hypot(a-x,b-z)/7)||1;
     if(newRides.has(line)) {
       for(let j=0;j<=n;j++) reserve(x+(a-x)*j/n,z+(b-z)*j/n,width/2+5,openings);

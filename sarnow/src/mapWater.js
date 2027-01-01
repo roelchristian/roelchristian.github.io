@@ -1,3 +1,4 @@
+import {burns,burnBridges,flowing} from './foothillWater.js';
 import {districtRivers,districtBridges} from './districtPlan.js';
 import {highBridge} from './villagePlan.js';
 import {shore,lake,island} from './estate.js';
@@ -61,7 +62,7 @@ function path(points,reach,closed) {
 }
 // Smoothing over a few metres keeps the rippled margin from flickering
 // at riding scale. Use the full trace when inspecting a landing on foot.
-let bank,streams,river;
+let bank,streams,river,tributaries;
 const sheets=[];
 function sheet(detail) {
   const points=detail?(bank??=shoreline()):lake;
@@ -115,11 +116,17 @@ function inFrame(p,{x,z,scale},w,h) {
   return Math.abs(p.x-x)<Math.max(100,p.a+5)+h/(2*scale) && Math.abs(p.z-z)<100+w/(2*scale);
 }
 export function pondsInFrame(frame) {
-  return frame?.scale && ponds.some(p=>inFrame(p,frame,frame.w,frame.h));
+  return frame?.scale && (ponds.some(p=>inFrame(p,frame,frame.w,frame.h)) ||
+    seasonalBounds.some(([a,b,u,v])=>frame.x+frame.h/(2*frame.scale)>=a&&frame.x-frame.h/(2*frame.scale)<=b&&
+      frame.z+frame.w/(2*frame.scale)>=u&&frame.z-frame.w/(2*frame.scale)<=v));
 }
 
 // Share the two sheets' paths. Keep the high-water mark and at most one
 // current contour per pond, rebuilding only when that pond changes.
+const seasonalBounds=burns.slice(3).map(([line])=>{
+  const x=line.map(p=>p[0]),z=line.map(p=>p[1]);
+  return [Math.min(...x),Math.max(...x),Math.min(...z),Math.max(...z)];
+});
 const margins=[];
 function pondMargins(i) {
   const entry=margins[i]??={high:path(pondOutline(i,0),.6,true)};
@@ -137,8 +144,12 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
   const {x,z,scale}=centre;
   const detail=scale>1.2?2:scale>=.15?1:0;
   streams??=[...channels,...districtRivers,[millRace,4]].map(channelPath);
-  const visible=z-w/(2*scale)<-2240?
-    [...streams,river??=channelPath([regionStream])]:streams;
+  const visible=streams.slice();
+  if(z-w/(2*scale)<-2240)visible.push(river??=channelPath([regionStream]));
+  tributaries??=burns.map(channelPath);
+  if(scale>.048)for(let i=0;i<burns.length;i++){
+    if(i<3 || (scale>.13&&flowing(i)))visible.push(tributaries[i]);
+  }
   const nearLake=Math.abs(x)<385+h/(2*scale) && Math.abs(z-500)<220+w/(2*scale);
   ctx.save();
   ctx.scale(scale,scale);
@@ -163,6 +174,13 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
       stroke(high,palette.ink,.8);
       ctx.restore();
     }
+  }
+  if(scale>.26){
+    ctx.save();
+    ctx.globalAlpha=.62;
+    ctx.setLineDash([3/scale,3/scale]);
+    for(let i=3;i<burns.length;i++)if(!flowing(i))stroke(tributaries[i].line,palette.stone,.94);
+    ctx.restore();
   }
   // Paint all banks first, then the connected water. No seams across
   // tributaries or at the three mouths of the lake.
@@ -210,7 +228,7 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
 }
 
 // Two rails along a light deck keep the road continuous over the water.
-const crossings=[...bridges,footBridge,[-442.73,232.58,0,1,4.4],
+const crossings=[...bridges,...burnBridges.map(b=>[...b.slice(0,6),b[6]??10]),footBridge,[-442.73,232.58,0,1,4.4],
   ...districtBridges.filter(b=>!b.rail).map(({x,z,dx,dz,width,length})=>[x,z,dx,dz,width,0,length/2])];
 export function drawBridges(ctx,centre,palette,w,h) {
   const {scale}=centre;

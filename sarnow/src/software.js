@@ -945,7 +945,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if((!enclosed || throughWindow) && dy<0 && waterEye>0 && -dy>waterEye*inv) {
           const wx=x-(sy*d+cy*u)*waterEye/dy,wz=z-(-cy*d+sy*u)*waterEye/dy;
           if(Math.abs(wx)<=560 && wz>=128 && wz<=900 &&
-             !(wx< -381 && wz<190 || wx< -495 && wz<215)) {
+             !(wx< -381 && wz<190 || wx< -439.58 || wx< -423 && wz<253)) {
             const bottom=pixels[i];
             pixels[i]=water;
             if(ice>=.99 && -dy*95>waterEye) {

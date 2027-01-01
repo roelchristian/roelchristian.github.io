@@ -48,7 +48,19 @@ export function valleyHeight(x,z,inner) {
     const shelf=5+divide+19*fade((z-470)/1820);
     h+=(shelf-h)*north;
   }
-  const stream=channelAt(x,z);
+  // The western springs issue partway down shallow, branching combes.
+  // Let their dry heads climb into the surveyed woodland past the first
+  // visible water, keeping the crest and clearings between them intact.
+  if(z>2280 && z<3010 && x>1650 && x<2380) {
+    const upper=z-2358,weight=fade((upper+78)/135)*fade((652-upper)/235);
+    const west=2046-.33*upper+12*Math.sin(upper/52);
+    const east=2046+.43*upper+9*Math.sin(upper/76);
+    const floor=49.1+.063*upper;
+    const hollow=Math.min(floor+.00145*(x-west)**2,
+      floor+.029*upper+.0013*(x-east)**2);
+    h+=Math.min(0,hollow-h)*weight;
+  }
+  const stream=channelAt(x,z,true);
   if(stream) {
     const {edge,level}=stream;
     const bed=level+stream.bed;

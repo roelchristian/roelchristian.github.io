@@ -1,7 +1,7 @@
 // Plate I (1:100,000), north at the top. Positions read from the scale
 // bar, rounded to tens of metres. X is southing, Z westing. Preserve the
 // surveyed endpoints on Plate II and the existing town and station plans.
-import {roadX,riverX,throughRail} from './regionPlan.js';
+import {roadX,riverX,throughRail,regionalRoad} from './regionPlan.js';
 
 export const districtSites={
   niedzwiedza:[-1500,-1100],uniatycze:[2670,-3030],nahujowice:[3080,2360],
@@ -192,7 +192,7 @@ export const districtRail=[
   alignment(24,[[4500,throughRail(4500)],[4690,-12954],[4900,-12902],
     [5110,-12776],[5390,-12430],[5680,-11860],[6010,-11030],[6320,-10050],[6470,-9520]])
 ];
-const barMouth=[riverX(-6320),-6320],tributary=[3270,-3180];
+const liszniaFork=[riverX(-6320),-6320],tributary=[3270,-3180];
 export const districtRivers=[
   [alignment(17,[[4870,4700],[4780,4480],[4670,4320],[4560,4070],[4530,3940],
     [4400,3760],[4375,3670],[4290,3590],[4150,3420],[4030,3350],[3920,3230],
@@ -202,12 +202,17 @@ export const districtRivers=[
     [3105,290],[3120,-70],[3200,-450],
     [3180,-880],[3210,-1370],[3260,-1900],[3310,-2260],[3270,-2700],tributary,
     [3200,-3550],[3155,-3980],[3020,-4510],[2870,-5050],[2800,-5410],
-    [2710,-5750],[2570,-6050],barMouth]),6.8],
+    [2710,-5750],[2570,-6050],liszniaFork]),2.2],
   [alignment(17,[[5720,2910],[5630,2590],[5420,2050],[5310,1600],[5190,1150],
     [5080,780],[4970,340],[4940,80],[4880,-430],[4800,-960],[4620,-1400],
-    [4390,-1850],[4080,-2240],[3790,-2530],[3550,-2860],tributary]),4.2],
+    [4390,-1850],[4080,-2240],[3790,-2530],[3550,-2860],tributary]),2.15],
+  // The Tyśmienica passes south of the town. The old survey bent
+  // into the Bar here, several kilometres before their true meeting.
   [alignment(17,[[6400,-8060],[6320,-8200],[6170,-8680],[5800,-9340],
-    [5640,-9820],[5400,-10300],[riverX(-10600),-10600]]),8.2],
+    [5640,-9820],[5400,-10300],[5156,-10600],[5130,-10760],[5200,-10910],
+    [5170,-11160],[5260,-11380],[5210,-11510],[5270,-11700],[5190,-11900],
+    [5270,-12170],[5298,-12565],[5265,-12730],[5315,-12900],[5318,-13155],
+    [5260,-13320],[5050,-13580],[4990,-13710]]),8.2],
   // The gazetteer puts the Hryszne on the left bank of the Bar,
   // and Bronica near the sources of the Trudnica. These small reaches
   // interpolate between the roads and contours of the district sheet.
@@ -244,7 +249,17 @@ export const districtRivers=[
     [-4050,-1360],[-4010,-1570],[-4120,-1790],[-4070,-2000],
     [-4170,-2240],[-4200,-2500],[-4140,-2720],[-4250,-2860],
     [-4210,-3020],[-4300,-3240],[-4250,-3410],[-4360,-3650],
-    [-4410,-3890],[-4380,-4120],[-4560,-4410]]),3.1]
+    [-4410,-3890],[-4380,-4120],[-4560,-4410]]),3.1],
+  // Carry the last Medweżanka station into the Niedźwiedzińska valley,
+  // below Czertyż. Tie in at a shared station on the right of Trudnica.
+  [alignment(19,[[-1788,-2217],[-1828,-2295],[-1818,-2390],[-1890,-2530],
+    [-1880,-2690],[-1930,-2840],[-1915,-2960],[-2005,-3100],[-2030,-3320],
+    [-2120,-3470],[-2100,-3615],[-2165,-3760],[-2170,-3890],[-2270,-4080],
+    [-2260,-4220],[-2330,-4360],[-2335,-4580],[-2440,-4790],[-2410,-4980],
+    [-2520,-5150],[-2510,-5330],[-2640,-5510],[-2660,-5650],[-2760,-5820],
+    [-2730,-6010],[-2870,-6240],[-2830,-6460],[-2940,-6690],[-2980,-6910],
+    [-3080,-7050],[-3090,-7230],[-3210,-7360],[-3290,-7580],[-3460,-7680],
+    [-3510,-7890],[-3680,-7970],[-3760,-8100],[-3990,-8210],[-4060,-8280]]),3.25]
 ];
 
 // Resolve bridge positions from actual interpolated centre-lines, so that
@@ -299,6 +314,13 @@ for(const reach of [4,5,6]){
 }
 
 cross(districtRoutes[nahujRoadStart+1],false,0);
+cross(districtRoutes[5],false,7);
+cross(districtRoutes[5],false);
+cross(districtRoutes[11],false);
+for(const line of districtRail)cross([line,4.8],true,2);
+// The post road has its own existing bridge at the monastery bend.
+cross([regionalRoad.filter(([,z])=>z< -6320),7.6],false);
+export const postCrossing=districtBridges.find(b=>b.regional&&!b.rail&&b.width===7.6);
 
 // Append only. Saved carriage stops use the original district indices.
 export const coachSites=[...Object.values(districtSites),wola,dobrowlany,nowoszyce,prusy,

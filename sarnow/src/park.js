@@ -100,6 +100,8 @@ import {buildFarm} from './farm.js';
 import {buildApproach} from './approach.js';
 import {buildChurches} from './churches.js';
 import {buildMill} from './mill.js';
+import {burnAt} from './foothillWater.js';
+import {buildFootbridges,bankTile} from './foothillBanks.js';
 import {bank,buildBridges,channels,channelAt} from './waterways.js';
 import {buildLodges} from './outer.js';
 import {buildParkSeats,buildCircuitSeats} from './parkSeats.js';
@@ -208,6 +210,8 @@ function* meadow() {
       if(!i || !j) return false;
       const dx=x-coords[i-1],dz=z-coords[j-1];
       const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+      if(u> -485-r && u< -419+r && v>225-r && v<261+r) return 3;
+      if(burnAt(u,v)?.edge<r+3.5)return 11;
       if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
       if(nearBank(u,v,r,demesne)) return 9;
       if(u< -1600 && v<0 && bank(u,v)<6+r)return true;
@@ -278,6 +282,12 @@ function* meadow() {
         continue;
       }
       const dx=x-coords[i-1],dz=z-coords[j-1];
+      if(fine[j][i]===11){
+        const vertex=(p,col)=>[p[0],p[1],p[2],col];
+        bankTile([vertex(a[i-1],colA),vertex(a[i],colB),vertex(b[i],grass),vertex(b[i-1],colD)],terrain,
+          [fine[j][i-1]!==11,fine[j][i+1]!==11,fine[j-1][i]!==11,fine[j+1]?.[i]!==11]);
+        continue;
+      }
       const ditch=fine[j][i]===2;
       const garden=fine[j][i]===3;
       const summit=(Math.abs(x-dx/2-BELWEDER.x)<dx/2+7 && Math.abs(z-dz/2-BELWEDER.z)<dz/2+7) ||
@@ -738,7 +748,7 @@ export function* parkSteps() {
   yield 53;
   woodland(); yield 54;
   chapelGrounds(); buildFollies();
-  buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
+  buildBridges(); buildFootbridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   yield 55;
   buildPaddock();
   buildStableDetails(tree,terrain,frame);

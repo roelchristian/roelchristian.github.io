@@ -5,6 +5,7 @@ import {placeText} from './placeText.js';
 import {medBridges} from './medWater.js';
 import {medNames} from './medPlan.js';
 import {southernNames,districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
+import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {gardenHalt,chapelHalt,guestHalt,guestSweep,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
@@ -358,7 +359,11 @@ export function roadLoad(s,dir,ground) {
   const scenicLimit=approach<49**2 ? 1.62+Math.max(0,Math.sqrt(approach)-18)*.102 : Infinity;
   // The ridge road and Sambor highway pass the same eastings as the
   // post-road bridge and Lisznia, several kilometres to their north.
-  const bridge=(s>=guestBase && Math.hypot(x-guestHalt[0],z-guestHalt[1])<38)||lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
+  // The wooded pass and the post road share the same plank crossings
+  // as walkers. Slow the lead pair before the first axle meets a deck.
+  const brookDeck=x> -460 && x<3250 && z> -2350 && z<1460 &&
+    hillBridges.some(([a,b])=>(x-a)**2+(z-b)**2<19**2);
+  const bridge=brookDeck||(s>=guestBase && Math.hypot(x-guestHalt[0],z-guestHalt[1])<38)||lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
   const town=(x< -1350&&x> -1850&&z< -145&&z> -2130)||nahujStreet(x,z)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
     (x< -510 && z> -350) || (Math.abs(x)<41&&z>=-109&&z<0) || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;

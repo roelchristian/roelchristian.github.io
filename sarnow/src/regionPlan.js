@@ -94,34 +94,49 @@ const grade=curve([[2244,2.72],[2380,2.6],[2640,-3.6],[2810,-3.2],[3140,-12],
 const waterLine=[[1960,-447],[2340,-350],[2490,-335],[2700,-242],[2870,-263],
   [3080,-156],[3270,-105],[3380,-123],[3520,-75],[3700,-69],[3760,-5],[3840,115],
   [3900,193],[4090,252],[4190,228],[4500,342],[4680,307],[5010,620],[5380,1050],
-  [5720,1760],[6320,2450],[7120,2760],[8250,3600],[9130,3980],[10550,5150],[12900,5320]];
+  [5720,1760],[6320,2450],
+  // The Bar turns NE below Lisznia. SGKP, Lisznia and Rychcice, describes
+  // the wet valley via Wacowice towards Michałowice. The bends between
+  // roads are interpretive. The mouth lies beyond the eastern sheet.
+  [6460,2480],[6600,2410],[6720,2420],[6910,2490],[7000,2480],[7150,2370],[7340,2040],
+  [7500,1845],[7700,1670],[7850,1650],[8080,1380],[8270,1300],[8430,1110],
+  [8680,1050],[8790,900],[9090,820],[9310,490],[9440,460],[9700,280],
+  [9880,210],[10010,260],[10200,180],[10500,-20],[10850,-150],[11040,-250],
+  [11210,-220],[11470,-370],[11730,-330],[11920,-480],[12230,-510],
+  [12420,-670],[12600,-630],[12840,-800],[13100,-775],[13420,-980],
+  [13620,-960],[13890,-1170],[14170,-1140],[14320,-1250],[14560,-1230],
+  [14820,-1090],[15040,-1120],[15300,-1010],[15490,-1070],[15860,-920],
+  [16040,-970],[16290,-815],[16440,-835],[16780,-550],[17010,-530],
+  [17170,-420],[17400,-430],[18200,130],[19400,710],[21000,1520]];
+// Keep the road's dry terrace and the ground above Drohobycz independent
+// of the new downstream floodplain.
+const postValley=curve([...waterLine.slice(0,waterLine.findIndex(([e])=>e===6320)+1),
+  [7120,2760],[8250,3600],[9130,3980],[10550,5150],[12900,5320]]);
 const river=curve(waterLine);
 // Continue the last straight chord of the upper valley through the seam.
 export const riverX=z=>z>-2340&&z<=-1960?-350-(z+2340)*97/380:river(-z);
-export const regionStream=points(waterLine.slice(1),riverX,10);
+export const regionStream=points(waterLine.slice(1,-3),riverX,10);
 export const riverLevel=curve([[2340,-23],[2930,-26],[3800,-30.4],[4450,-35],[5520,-40],
-  [6320,-45],[8250,-53],[10550,-64],[12900,-70]]);
+  [6320,-45],[8250,-51],[10550,-56],[12900,-61],[15100,-66],[17400,-71],[21000,-80]]);
+const terraceLevel=curve([[5520,-40],[6320,-45],[8250,-53],[10550,-64],[12900,-70]]);
 // Modelled ordinary flow. Sample the cross-sections once, so terrain,
 // movement and the map can all interpolate the same pools and gravel bars.
 // A positive turn puts the outside of the bend on the +x bank.
 const radii=[],projected=[],depths=[],offsets=[];
-for(let e=2340;e<=13604;e+=8){
+for(let e=2340;e<=17404;e+=8){
   const x=river(e),slope=e===2340?97/380:(riverX(-e-2)-riverX(-e+2))*.25;
   const turn=Math.tanh((2*x-river(e-48)-river(e+48))/(9+8*slope*slope));
   const free=fade((e-2340)/60)*fade((Math.abs(e-3800)-22)/58);
-  const down=fade((e-2340)/6900);
   const bar=Math.sin(e/17+1.7*Math.sin(e/88))*.62+.38*Math.cos(e/32);
   const pool=fade(.42+.58*bar+.52*Math.abs(turn));
-  // Ordinary wetted width, using the Bystrytsia as a local analogue
-  // (Bairak 2024, p. 115). Widen on open reaches and pinch at the
-  // terraces. Neither the 1877 sheet nor this model gives gauge data.
-  const open=fade((e-3860)/3480)*(1-.55*fade((e-10400)/2200));
-  const floodplain=fade(.5+.39*Math.sin(e/384)+.22*Math.cos(e/181));
-  const radius=3.5+.15*fade((e-2340)/60)+free*(.1+open*(1.35+1.86*floodplain)
-    +.44*Math.sin(e/72)+.19*Math.sin(e/21)-.39*bar);
+  // Preserve the join at the estate and the post-road bridge. In the
+  // lowlands a small winding thread occupies a much wider flood meadow.
+  const brook=fade((e-2390)/450),after=fade((e-6200)/320);
+  const width=2.17+.24*after+.27*Math.sin(e/72)+.15*Math.sin(e/21)-.45*bar;
+  const radius=3.5+brook*(.5*width-3.5);
   radii.push(radius);
   projected.push(radius*Math.hypot(1,slope));
-  depths.push(.85+free*(.31+.12*down+1.08*pool-.85));
+  depths.push(.85+brook*(.27+.4*pool-.85));
   offsets.push(free*(.32*turn+.12*Math.sin(e/68)));
 }
 function sample(values,z){
@@ -182,15 +197,17 @@ export function hollow(x,e){
 export function regionHeight(x,z,existingHeight) {
   if(z>=-2244) return existingHeight;
   const e=-z,a=roadX(z),r=riverX(z),d=Math.abs(x-r),y=e<2340?-23+(2340-e)/190:riverLevel(e);
-  const far=fade((d-150)/1550);
+  const distance=e>5720?Math.abs(x-postValley(e)):d;
+  const terrace=e>6320?terraceLevel(e):y;
+  const far=fade((distance-150)/1550);
   const relief=(11*Math.sin(x/317+e/483)+7*Math.sin(e/237-x/271)+
     5*Math.cos(x/100+e/357)+2*Math.sin(e/92+x/126));
   // The dissected uplands give way to lower terraces near Drohobycz.
   // Limit the rise at great distance. Without this, the former linear
   // cross-section turned the far lowlands into a high, continuous wall.
-  const rise=Math.min(d,2450),apron=fade((e-8300)/2500);
-  let meadow=y+2+.017*rise+far*(28+relief*1.18)+.23*relief;
-  meadow=blend(meadow,y+2+.008*rise+far*(12+relief*.68)+.17*relief,apron);
+  const rise=Math.min(distance,2450),apron=fade((e-8300)/2500);
+  let meadow=terrace+2+.017*rise+far*(28+relief*1.18)+.23*relief;
+  meadow=blend(meadow,terrace+2+.008*rise+far*(12+relief*.68)+.17*relief,apron);
   // Dubiena is 348 m above sea level, zero on the walk's local datum.
   if(e>5260 && e<7340 && x<1680){
     const radius=Math.hypot((x-590)/1030,(e-6300)/1040);
@@ -199,6 +216,10 @@ export function regionHeight(x,z,existingHeight) {
   if(e>5200&&e<7600&&x>2680)
     meadow+=18*fade(1-Math.hypot((x-3360)/660,(e-6270)/870))*fade((d-120)/450);
   meadow-=hollow(x,e)*fade((d-90)/490)*(4+8*far);
+  if(e>6320&&d<1230){
+    const shelf=y+1.35+.007*d+.17*relief+Math.min(1,d/630)*8*Math.sin(x/436+e/230);
+    meadow=blend(meadow,shelf,Math.min((e-6320)/690,(1230-d)/1050));
+  }
   let h=blend(meadow,grade(e),1-(Math.abs(x-a)-7)/225);
   h=blend(h,monasteryLevel,1-Math.max(Math.abs(x+52.5)-87.5,Math.abs(e-4500)-120)/110);
   // Transition to the channel bed before blending into the survey. The

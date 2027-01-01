@@ -2,7 +2,7 @@ import {openShell} from './serviceLeaves.js';
 // Lower mill, Plate XXV B. Footprints registered on the western bridge.
 // The plan gives no elevations. The timber framing and machinery are conjectural.
 import {sedgeWind} from './herbs.js';
-import {mill as mainMill,wheel} from './millPlan.js';
+import {mill as mainMill,wheel,floatRadius,raceLevel} from './millPlan.js';
 import {ribbon,spray} from './current.js';
 import {roomAt} from './illumination.js';
 import {inscription} from './lettering.js';
@@ -14,7 +14,7 @@ const ranges=[
   [-466.55,222.88,8.04,13.92],
   [-473.51,172.29,8.24,16.67],
   [-435.96,197.09,9.02,12.75],
-  [wheel[0],wheel[2],9.41,4.90]   // wheel
+  [wheel[0],wheel[2],2*floatRadius+.25,4.90]   // wheel
 ];
 const timber=0x714832, oak=0x9e704b, walnut=0x785237, iron=0x393c39, dark=0x483326;
 const stone=0x998774, plaster=0xe7d4ae, tile=0x914f3c;
@@ -26,6 +26,27 @@ export const millRace=[
   [-464,232.2],[-468.5,235.7],[-472.5,240.1],[-476,244.4],[-479,249]
 ];
 
+// Recess the timber race into the yard, keeping the existing bridge
+// deck and the dry bearings on their original levels. A narrow berm
+// behind each cheek separates the race from the natural channel.
+const raceSegments=millRace.slice(1).map(([u,v],i)=>{
+  const [x,z]=millRace[i],dx=u-x,dz=v-z;
+  return {x,z,dx,dz,k:1/(dx*dx+dz*dz)};
+});
+export function raceBed(x,z,h) {
+  if(x< -482 || x> -421 || z<227.4 || z>255) return h;
+  let q=6.25;
+  for(const a of raceSegments) {
+    const m=x-a.x,n=z-a.z;
+    if(Math.abs(m)>13 || Math.abs(n)>8) continue;
+    const t=Math.max(0,Math.min(1,(m*a.dx+n*a.dz)*a.k));
+    q=Math.min(q,(m-t*a.dx)**2+(n-t*a.dz)**2);
+  }
+  if(q>=6.25)return h;
+  const t=Math.min(1,(2.5-Math.sqrt(q))/.54);
+  return h+Math.min(0,raceLevel(x)-.74-h)*t*t*(3-2*t);
+}
+
 function buildRace(terrain) {
   const rnd=randomStream(1895);
   const banks=millRace.map(([x,z],i)=>{
@@ -34,14 +55,17 @@ function buildRace(terrain) {
     return (s,h)=>[x-s*Math.sin(theta),h,z+s*Math.cos(theta)];
   });
   const flow=ribbon(true);
-  for(const at of banks) flow(at(-2,.62),at(2,.62));
-  // At the tail, carry the sheet off the lip at race speed and drop
-  // it 62 cm to the lower channel. Continue just under the pond plane.
-  const outlet=banks.at(-1);
+  for(const [i,at] of banks.entries()) {
+    const h=raceLevel(millRace[i][0]);
+    flow(at(-2,h),at(2,h));
+  }
+  // The headrace starts just below the pound and drops another 12 cm
+  // before its free overfall into the bypass below the stop logs.
+  const outlet=banks.at(-1),tail=raceLevel(millRace.at(-1)[0]);
   for(let i=1;i<=6;i++) {
     const t=i*.066;
     const jet=s=>{
-      const [x,y,z]=outlet(s,.62);
+      const [x,y,z]=outlet(s,tail);
       return [x-.971*t,y-4.905*t*t,z+1.49*t];
     };
     flow(jet(-2),jet(2));
@@ -51,9 +75,9 @@ function buildRace(terrain) {
     const a=banks[i-1],b=banks[i];
     for(const s of [-1,1]) {
       const y=(i===5 || i===6)?.68:.81;
-      quad(a(s*1.92,-.1),a(s*1.92,y),b(s*1.92,y),b(s*1.92,-.1),dark);
+      quad(a(s*1.92,-.96),a(s*1.92,y),b(s*1.92,y),b(s*1.92,-.96),dark);
       quad(a(s*1.92,y),a(s*2.14,y),b(s*2.14,y),b(s*1.92,y),oak);
-      quad(a(s*2.14,-.1),a(s*2.14,y),b(s*2.14,y),b(s*2.14,-.1),timber);
+      quad(a(s*2.14,-.96),a(s*2.14,y),b(s*2.14,y),b(s*2.14,-.96),timber);
       if(i!==5) box(...b(s*2.04,.35),.23,.62,.23,dark);
     }
   }
@@ -81,11 +105,11 @@ function buildRace(terrain) {
   }
   // Timber sill beneath the overfall and an iron trash rack at the
   // upper entrance. The headworks mask the joint with the pond plane.
-  quad(outlet(-2,.602),outlet(2,.602),outlet(2,-.1),outlet(-2,-.1),dark);
+  quad(outlet(-2,tail),outlet(2,tail),outlet(2,-.96),outlet(-2,-.96),dark);
   const head=banks[0],yaw=Math.atan2(-3,5);
-  box(...head(0,-.19),4.18,.826,.31,dark,yaw);
-  for(const side of [-1,1]) box(...head(2.04*side,-.22),.34,1.77,.41,oak,yaw);
-  for(let j=-8;j<=8;j++) box(...head(j*.217,.06),.052,1.03,.438,iron,yaw);
+  box(...head(0,-.93),4.18,.43,.31,dark,yaw);
+  for(const side of [-1,1]) box(...head(2.04*side,-.64),.34,2.19,.41,oak,yaw);
+  for(let j=-8;j<=8;j++) box(...head(j*.217,-.5),.052,1.59,.09,iron,yaw);
   for(const h of [.59,1.066]) box(...head(0,h),4.37,.151,.51,timber,yaw);
   // Sluice cheeks, sliding boards, lifting screw and handle.
   const [x,z]=millRace[3],theta=Math.atan2(-7.3,-8)+Math.PI/2;
@@ -111,7 +135,12 @@ function buildRace(terrain) {
 function waterwheel() {
   const [x,y,z]=wheel;
   const N=24;
-  const pt=(i,r,d)=>[x+r*Math.cos(i*TAU/N),y+r*Math.sin(i*TAU/N),z+d];
+  const pt=(i,r,d)=>{
+    // The inner hub still fits the pit shaft. Extend only the spokes,
+    // rim and paddles to meet the lower surface of the running water.
+    const R=r+Math.max(0,r-.98)*(floatRadius-4.579)/(4.579-.98);
+    return [x+R*Math.cos(i*TAU/N),y+R*Math.sin(i*TAU/N),z+d];
+  };
   function piece(a,b,r,R,u,v,col) {
     for(const t of [u,v]) quad(pt(a,r,t),pt(b,r,t),pt(b,R,t),pt(a,R,t),col);
     for(const t of [r,R]) quad(pt(a,t,u),pt(b,t,u),pt(b,t,v),pt(a,t,v),col);

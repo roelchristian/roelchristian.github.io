@@ -1,6 +1,7 @@
 import {railNear} from './lembergLine.js';
 import {districtFieldTint} from './districtFields.js';
-import {districtClearance} from './districtLand.js';
+import {districtClearance,districtWet} from './districtLand.js';
+import {postCrossing} from './districtPlan.js';
 import {valleyLimit,inWoods} from './forestPlan.js';
 // The same transverse sections carry the visible banks and carriageway.
 // Stitch rows of unequal density, retaining the exact edge of the old survey.
@@ -140,7 +141,8 @@ function strip(a,b) {
     const shade=plots.find(([, ,l,h])=>x>l && x<h)?.[4]??col;
     // Retain large terrain batches on the flanks, even where roots
     // require a finer surface. The crop atlas needs flat plot colours.
-    if(!trees && e<17400 && districtClearance(x,-e,18)){
+    // The first row shares the 72 m western edge of the northern wing.
+    if(e<17400 && (trees?districtWet(x,-e,17):districtClearance(x,-e,e<2260?54:18))){
       refine(p,r,q,shade);
       continue;
     }
@@ -208,14 +210,17 @@ function crossing() {
 
 // Above the bridge the established road atlas already contains the gravel.
 // Beyond its last chord use crowned mesh strips with two worn wheel tracks.
+const deckStart=-postCrossing.z-postCrossing.length*Math.abs(postCrossing.dz)/2;
+const deckEnd=-postCrossing.z+postCrossing.length*Math.abs(postCrossing.dz)/2;
 function lane(e,f) {
+  if(e>=deckStart&&f<=deckEnd)return;
   if(e>=12900 || e<3314 || e>=3787 && e<3813) return;
   const cuts=[-3.8,-1.04,-.81,.81,1.04,3.8];
   const row=k=>{
     const x=roadX(-k),scale=Math.hypot(1,(roadX(-k-1)-roadX(-k+1))*.5);
     return cuts.map(d=>{
       const u=x+d*scale;
-      return [u,regionHeight(u,-k,0)+.04+.024*(1-Math.abs(d)/3.8),-k];
+      return [u,(k>6600&&k<7400?terrain(u,-k):regionHeight(u,-k,0))+.04+.024*(1-Math.abs(d)/3.8),-k];
     });
   };
   const a=row(e),b=row(f);
@@ -291,7 +296,9 @@ export function* regionSteps(seam,bankRows) {
       if(prev)for(let i=1;i<row.length;i++){
         const x=coords[i],p=prev[i-1],q=prev[i],r=row[i],s=row[i-1];
         const ink=inWoods(x,z)?0x67733c:districtFieldTint(x-12,z-12)||0x899350;
-        if(districtClearance(x-12,z-12,26)){
+        // The northern survey wing spans 72 m per column. A stream
+        // beside the far edge can be missed by a 24 m field test.
+        if(districtClearance(x-12,z-12,26)||(!k&&districtWet(x-36,z-12,46))){
           refine(p,q,r,ink);refine(p,r,s,ink);
         }else{
           tri(p,q,r,ink,ink,ink,1024);tri(p,r,s,ink,ink,ink,1024);
@@ -306,9 +313,9 @@ export function* regionSteps(seam,bankRows) {
   for(let e=2244;e<17400;) {
     // Keep tight steps on the bridge approaches, village and yard.
     // The longer field runs carry fewer rows to offset extra contour samples.
-    const step=e>13600?30:Math.abs(e-8970)<43?5:e>9950&&e<10280?8:Math.abs(e-3800)<105?2:e<5350?11:e<5650?6:
+    const step=Math.abs(e+postCrossing.z)<135?3:e>13600?30:Math.abs(e-8970)<43?5:e>9950&&e<10280?8:Math.abs(e-3800)<105?2:e<5350?11:e<5650?6:
       e>6010&&e<6540 || e>9450&&e<9710 || e>12750&&e<13210?9:16;
-    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,8928,8946,8970,8994,9012,9540,9600,9660,10000,10400,10550,10700,12650,12770,12900,13090,13600,17400].filter(v=>v>e));
+    const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,deckStart,deckEnd,8928,8946,8970,8994,9012,9540,9600,9660,10000,10400,10550,10700,12650,12770,12900,13090,13600,17400].filter(v=>v>e));
     const b=section(f);
     surface(e<3314?1:38);
     strip(a,b);
@@ -359,15 +366,18 @@ export function* westernGround(seam,south){
 // Bisect long chords only under the district roadbeds and banks.
 function refine(a,b,c,colour){
   const ab=(a[0]-b[0])**2+(a[2]-b[2])**2,bc=(c[0]-b[0])**2+(c[2]-b[2])**2,ca=(a[0]-c[0])**2+(a[2]-c[2])**2;
-  if(Math.max(ab,bc,ca)<=36){tri(a,b,c,colour,colour,colour,512);return;}
+  const span=Math.max(ab,bc,ca);
+  if(span<=36 && (span<=14 || !districtWet((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3,1.2))){
+    tri(a,b,c,colour,colour,colour,512);return;
+  }
   if(bc>ab && bc>=ca)[a,b,c]=[b,c,a];
   else if(ca>ab && ca>bc)[a,b,c]=[c,a,b];
   const x=(a[0]+b[0])/2,z=(a[2]+b[2])/2;
   // Leave the outer shoulder coarse wherever all three sides would
   // interpolate linearly. Retain the original spacing at water and roads.
-  if(Math.max(ab,bc,ca)<=144 && !districtClearance(x,z,12)
-    && !districtClearance((a[0]+c[0])/2,(a[2]+c[2])/2,12)
-    && !districtClearance((b[0]+c[0])/2,(b[2]+c[2])/2,12)){
+  if(span<=256 && !districtClearance(x,z,8)
+    && !districtClearance((a[0]+c[0])/2,(a[2]+c[2])/2,8)
+    && !districtClearance((b[0]+c[0])/2,(b[2]+c[2])/2,8)){
     tri(a,b,c,colour,colour,colour,512);
     return;
   }

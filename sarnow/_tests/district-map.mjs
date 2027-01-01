@@ -73,7 +73,10 @@ test('All district coach connections are reversible, traversable and meet their 
   }
 });
 test('Bridge decks sit above the channels and district approaches retain their grades',()=>{
-  assert.equal(districtBridges.length,15); // Including the upper Zbór crossing.
+  assert.equal(districtBridges.length,19); // Fourteen roads and five rail crossings.
+  assert.equal(districtBridges.filter(b=>b.rail).length,5);
+  assert.equal(districtBridges.filter(b=>b.rail && b.streamIndex===2).length,2);
+  assert.ok(districtBridges.some(b=>!b.rail && b.streamIndex===7));
   for(const b of districtBridges){
     assert.equal(ground(b.x,b.z),bridgeLevel(b));
     assert.ok(terrain(b.x,b.z)<bridgeLevel(b)-1);

@@ -39,7 +39,7 @@ import {districtFieldTint,districtPlots,districtFruit} from './districtFields.js
 import {districtRoutes,districtRail,districtRivers,czertyzSites,luzekSites,northRoadStart,luzekRoadStart,nahujRoadStart} from './districtPlan.js';
 import {inLozy} from './lozy.js';
 import {inCzertyz,skidTrails,forester} from './czertyz.js';
-import {regionRoutes,fieldTint,throughRail} from './regionPlan.js';
+import {regionStream,regionRoutes,fieldTint,throughRail} from './regionPlan.js';
 import {lowerFields,lowerViews,farms,monasteryMap,groves} from './lowerPlan.js';
 import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './mapNav.js';
 import {palaceLevel} from './palaceAccess.js';
@@ -3008,14 +3008,19 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       // Zbór at Nahujowice. Keep the tributaries off the regional sheet.
       const streams=scale>.09?[['Zbór',0],['Bar',0],['Tyśmienica',2],['Hryszne',3],['Trudnica',4],['Bystrzyca',5]]:
         [['Bar',0],['Tyśmienica',2],['Bystrzyca',5]];
-      if(scale>.13&&(nearBrook||scale<.7))streams.push(['Medweżanka',-1]);
+      if(viewport.z< -6320) {
+        const bar=streams.find(([name])=>name==='Bar');
+        if(bar)bar[1]=-2;
+      }
+      if(scale>.13)streams.push(['Medweżanka',viewport.z< -2217?7:-1]);
       if(scale>.14&&viewport.x-h/(2*scale)<-3900&&viewport.z+w/(2*scale)>-5600)
         streams.push([t('Broniczary stream'),6]);
       for(const [name,i] of streams) {
-        const river=i<0?medChannels[0][0]:districtRivers[i]?.[0];
+        const river=i===-2?regionStream:i<0?medChannels[0][0]:districtRivers[i]?.[0];
         if(!river)continue;
         let best,nearest=Infinity;
         for(const [x,z] of river){
+          if(i===-2&&z> -6320)continue;
           if(i===0 && (name==='Zbór')!==(z>0))continue;
           const d=((viewport.x-x)/h)**2+((viewport.z-z)/w)**2;
           if(d<nearest){nearest=d;best=[x,z];}

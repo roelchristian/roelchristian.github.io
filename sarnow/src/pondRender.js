@@ -1,5 +1,6 @@
 // A single shallow sheet per basin. Its buried margin lets the depth test
 // find the bank even on a coarser patch of surrounding ground.
+import {seasonalPass} from './foothillBanks.js';
 import {localMesh,surface,tri} from './mesh.js';
 import {ponds,pondOutline} from './ponds.js';
 import {pondDrop} from './pondClimate.js';
@@ -38,6 +39,7 @@ export function pondMesh(i,drop) {
 // Both renderers retain only the latest visible stage of each pond. The
 // broad-phase test is independent of the changing shoreline and water level.
 export function pondPass(prepare,release) {
+  const seasonal=seasonalPass(prepare);
   const cache=ponds.map(({x,z,level,depth},i)=>{
     const box={l:x,r:x,n:z,f:z,b:level-depth,t:level};
     for(const [a,b] of pondOutline(i,0,1.09)) {
@@ -47,6 +49,7 @@ export function pondPass(prepare,release) {
     return {box};
   });
   return (seen,draw)=>{
+    seasonal(seen,draw);
     for(let i=0;i<cache.length;i++) {
       const item=cache[i];
       if(!seen(item.box)) continue;

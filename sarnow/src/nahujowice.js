@@ -5,6 +5,8 @@
 // The split between streets, individual dwellings and trades are inferred.
 import {districtSites,nahujSites,nahujStreets} from './districtPlan.js';
 import {districtClearance} from './districtLand.js';
+import {inWoods} from './forestPlan.js';
+import {hillChannel,hillBridges} from './belwederDrainage.js';
 import {randomStream,quad,hip,box,ring,tri,surface,tint} from './mesh.js';
 import {register} from './exteriorDetail.js';
 
@@ -44,7 +46,12 @@ export function buildNahujPlan(v,buildings){
   const lower=districtSites.nahujowice,{wyzne,sloboda}=nahujSites;
   function reserve(rect){reserved.add(rect,rect[2],rect[3],24);}
   function clear(x,z,w,d,gap=4){
-    if(districtClearance(x,z,.5*Math.hypot(w,d)+gap))return false;
+    const r=.5*Math.hypot(w,d)+gap;
+    // Keep the crofts clear of both the Zbór feeders and the sloping
+    // earth approaches to the new timber bridges.
+    if(inWoods(x,z)||districtClearance(x,z,r)||hillChannel(x,z)?.edge<r+12)return false;
+    if(hillBridges.some(([a,b,u,v,w])=>Math.abs((x-a)*u+(z-b)*v)<r+90 &&
+      Math.abs((x-a)*v-(z-b)*u)<r+w/2+14))return false;
     for(const [a,b,W,D] of reserved.near(x,z))
       if(Math.abs(x-a)<(W+w)/2+gap&&Math.abs(z-b)<(D+d)/2+gap)return false;
     return true;
@@ -158,12 +165,14 @@ export function buildNahujPlan(v,buildings){
   const holdings=[];
   function houses(part,limit){
     let made=0;
-    for(const {a,b,u,v} of fronts[part]){
+    // Fill dry gaps along the lane first. On the narrow lower terraces
+    // a second holding may stand back behind the roadside row.
+    for(const offset of [0,35,56])for(const {a,b,u,v} of fronts[part]){
       if(made>=limit)break;
       // The lower street has fewer houses towards the water. Behind the
       // north-bank row, the scattered crofts run out along the field road.
       if(part==='lower'&&u>0&&random()<.31)continue;
-      const k=17+random()*10,x=a+k*u,z=b+k*v;
+      const k=17+offset+random()*10,x=a+k*u,z=b+k*v;
       const across=(Math.abs(u)>.707)!==(random()<(part==='lower'?.54:.18));
       const wide=5.55+random()*1.72,long=10.4+random()*3.8;
       const w=across?wide:long,d=across?long:wide;
@@ -178,10 +187,10 @@ export function buildNahujPlan(v,buildings){
   houses('upper',152);houses('lower',137);houses('farms',80);houses('sloboda',8);
   let wings=0;
   for(const {home:[x,z,w,d,,,part],u,v,across} of holdings){
-    if(random()<.22)continue;
+    if(random()<.11)continue;
     const small=random()<.21,long=small?7:10+3*random(),short=small?4.5:6.4;
     const W=across?long:short,D=across?short:long;
-    for(const dist of [20+random()*4,26,17]){
+    for(const dist of [20+random()*4,26,17,31]){
       const a=x+u*dist,b=z+v*dist;
       if(!clear(a,b,W,D,4.4))continue;
       lot(a,b,W,D,small?(wings%2?'granary':'byre'):'barn',random(),part);

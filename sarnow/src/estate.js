@@ -83,7 +83,8 @@ import {bank,channelAt,deck,streamLevel,atSluice} from './waterways.js';
 import {rise,nurseryGrade} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
-import {millBuildings,millRace} from './mill.js';
+import {burnAt,burnDeck,foothillBed,flowing} from './foothillWater.js';
+import {millBuildings,millRace,raceBed} from './mill.js';
 import {roseSeats,roseAxis,roseLeft,roseRight,roseGate,roseEnd} from './roseWalk.js';
 import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
 
@@ -216,6 +217,11 @@ function survey(x,z){
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 setParkGrades(baseTerrain);
 export function terrain(x,z) {
+  const h=roadSurface(x,z);
+  if(x< -400)return raceBed(x,z,h);
+  return foothillBed(x,z,h);
+}
+function roadSurface(x,z) {
   return parkGrade(x,z,baseTerrain(x,z));
 }
 function baseTerrain(x,z) {
@@ -419,6 +425,8 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 export function ground(x,z) {
+  const spanY=burnDeck(x,z);
+  if(typeof spanY==='number')return spanY;
   const roomFloor=nahujFloor(x,z,terrain);
   if(roomFloor!==null)return roomFloor;
   if(x< -95 && x> -114 && z>93 && z<114){
@@ -554,7 +562,9 @@ export function wadeDepth(x,z) {
   if(onStage(x,z)) return null;
   const pool=pondWater(x,z);
   if(pool!==null) return Math.max(0,pool-terrain(x,z));
-  if(crossingAt(x,z))return null;
+  if(crossingAt(x,z)||burnDeck(x,z)!==null)return null;
+  const q=burnAt(x,z);
+  if(q && q.edge<.35 && flowing(q.index))return Math.max(0,q.level-terrain(x,z));
   if(woodlandDeck(x,z)!==null || onIsland(x,z) || shedFloor(x,z)!==null) return null;
   const section=channelAt(x,z);
   if((section?.edge??Infinity)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
@@ -581,6 +591,8 @@ export function canStand(x,z,mounted=false) {
   if(office!==null)return office;
   if(z< -13050){const ok=railWalk(x,z);if(ok!==undefined)return ok;}
   if(onStage(x,z)) return !mounted;
+  const smallBridge=burnDeck(x,z,mounted);
+  if(smallBridge!==null)return smallBridge!==false;
   if(crossingAt(x,z))return true;
   if(medForestBlocked(x,z)||medBlocked(x,z)||northStationBlocked(x,z)||northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z,mounted)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
   if(!mounted && (churchOutside(x,z)||serviceExteriorStep(x,z))) return true;
@@ -722,7 +734,7 @@ export const views=[
     x:-233.1,z:21,yaw:-1.29,pitch:-.19},paddockView
 ];
 
-surveyDistrict(terrain,[...districtBuildings,...medLots,...forestLots]);
+surveyDistrict(roadSurface,[...districtBuildings,...medLots,...forestLots]);
 addProspects(views,terrain);
 // Stable shortcuts, without changing existing camera or survey indices.
 for(const v of [...growthViews,...worksViews,...pastureViews]){

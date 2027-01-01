@@ -19,18 +19,27 @@ const reach=[[-493,223],[-508,199],[-517,159],[-526,119],[-541,57],
     [654,655],[663,660],[671,661],[679,660.6],[694,654],[709,647.4],
     [717,647],[726,650],[740,661],[754,669],[790,672],[846,660],[887,650],
     [925,652],[968,663],[1040,679],[1210,656],[1420,613]].map(p=>village(...p))];
-export function streamLevel(z) {
-  const t=Math.min(1,Math.max(0,(210-z)/224));
-  return -11.65*t*t*(3-2*t);
+// The bypass drops at the stop logs. From its tail pool the brook
+// gathers speed through the mill gardens, then opens gradually into
+// the village meadows. Keep the fixed bridge and downstream datums.
+function ramp(v){
+  const t=Math.max(0,Math.min(1,v));
+  return t*t*(3-2*t);
+}
+export function streamLevel(z,x=-493) {
+  if(z>223) return -.48*ramp((-439.58-x)/3.1)-.33*ramp((-442-x)/51);
+  return -.81-10.51*ramp((223-z)/290)-.33*ramp((30-z)/166);
 }
 const local=[
   [[[-308,362],[-322,359],[-331.81818,354.54545],[-348,349],[-361,342],
     [-378.18182,326.36364],[-385,310],[-392,279],[-397,266],[-403.63636,258.18182],
-    [-414,255],[-442.72727,254.54545],[-475,254.54545],[-484,247],...reach],7],
+    [-414,255],[-419,254.9],[-439.58,254.54545],[-440.35,254.54545],[-441.15,254.54545],
+    [-441.90,254.54545],[-442.72727,254.54545],[-475,254.54545],[-484,247],...reach],7],
   [[[-95,638],[-100,672],[-108,704],[-112.72727,727.27273],[-123,756],[-131,786],[-137,845]],4],
   [[[327,524],[350,527],[366,524],[394,527],[406.36364,535.45455],
     [424,546],[455,547],[479,561],[520,585]],6]
 ].map(([line,w],i)=>sections(line,w,i));
+for(const p of local[0][0])p[2]=streamLevel(p[1],p[0]);
 widenBrook(local[1]);
 export const channels=[...local,...valleyChannels];
 const localCourse=channelIndex(local);
@@ -50,12 +59,16 @@ export const bridges=[
 ];
 // Hold the road level through the last railing post. Both the riding
 // surface and the visible boards fall 23 cm to the stone abutment.
-const rampedBridges=new Set(bridges.filter(([x,z],i)=>i<3 || medBridges.includes(bridges[i]) || x===691 && z===552 || x===-1352 && z===-885));
+const rampedBridges=new Set(bridges.filter(([x,z],i)=>i<3 || medBridges.includes(bridges[i]) || x===1532.136 || x===691 && z===552 || x===-1352 && z===-885));
 const apron=d=>.85-.23*Math.max(0,(d-7.8)/2.2);
-export function channelAt(x,z) {
-  const a=localCourse(x,z),b=watercourse(x,z);
+export function channelAt(x,z,grade=false) {
+  const a=localCourse(x,z),b=watercourse(x,z,grade);
   if(!a || b && b.edge<a.edge) return b;
-  a.level=streamLevel(z);
+  a.level=streamLevel(z,x);
+  // Only the bed below the gates drops. The mill forecourt and bridge
+  // seats still stand at their previous height above the upper pound.
+  if(x< -439 && x> -498 && z>212 && a.edge>0)
+    a.bed-=a.level*ramp(a.edge/4)*ramp((x+498)/18)*ramp((z-212)/10);
   return a;
 }
 export function bank(x,z) {
@@ -159,7 +172,7 @@ export function buildBridges() {
   // Join short cross-sections, sampling the same level as the banks.
   const [line,width,widths,depths]=local[0];
   const flow=ribbon(false,width);
-  const start=line.findIndex(([x,z])=>x===reach[0][0] && z===reach[0][1]);
+  const start=line.findIndex(([x])=>x===-419);
   for(let j=start+1;j<line.length;j++) {
     const [a,b]=line[j-1],[c,d]=line[j],n=Math.ceil(Math.hypot(c-a,d-b)/3);
     const normal=k=>{
@@ -171,7 +184,8 @@ export function buildBridges() {
       const t=i/n,x=a+(c-a)*t,z=b+(d-b)*t,r=1.1+(widths[j-1]*(1-t)+widths[j]*t)/2;
       const row=[-r,r].map(s=>{
         const Z=z+s*(v+(V-v)*t);
-        return [x+s*(u+(U-u)*t),streamLevel(Z)+.015,Z];
+        const X=x+s*(u+(U-u)*t);
+        return [X,streamLevel(Z,X)+.015,Z];
       });
       flow(...row,depths[j-1]*(1-t)+depths[j]*t,2*(r-1.1));
     }
@@ -231,14 +245,14 @@ export function buildBridges() {
     }
     if(i===3) {
       // Spill crest, stop logs and the two iron spindles of the sluice.
-      beam(0,3.15,-1,11,1.3,1.12,0x94856c);
+      beam(0,3.15,-1.4,11,1.3,1.36,0x94856c);
       for(const s of [-3.9,3.9]) {
         beam(s,3.15,-1,.63,.63,2.72,0x4f4131);
         ring(a+s*u-3.15*v,1.72,b+s*v+3.15*u,.09,.62,.09,0x343b39,6);
         beam(s,3.15,2.34,.77,.11,.11,0x41413c);
       }
       beam(0,3.15,1.42,8.84,.37,.23,0x715435);
-      // The pond shader carries foam over the crest. Keep the seeded
+      // The current strip carries water over the crest. Keep the seeded
       // sequence for the later bridge planks unchanged.
       for(let j=0;j<58*3;j++) roll();
     }

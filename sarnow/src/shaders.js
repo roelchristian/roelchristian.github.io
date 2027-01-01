@@ -2399,7 +2399,7 @@ void main(){
   }
   float d=-eye.y/ray.y;
   vec3 p=eye+d*ray;
-  if(p.z<128. || p.z>900. || abs(p.x)>560. || (p.x< -381. && p.z<190. || p.x< -495. && p.z<215.)){
+  if(p.z<128. || p.z>900. || abs(p.x)>560. || (p.x< -381. && p.z<190. || p.x< -439.58 || p.x< -423. && p.z<253.)){
     color=vec4(lakeMist(atmosphere(ray),ray*6000.),1.);
     gl_FragDepth=1.;
     return;

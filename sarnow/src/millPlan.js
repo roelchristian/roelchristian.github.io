@@ -3,6 +3,10 @@
 export const mill=[-453.71,211.90,12.75,31.57];
 export const [mx,mz,width,length]=mill;
 export const wheel=[-454.98,4.86,230.33];
+// The axle is shared with the pit gear and both renderers. Size the
+// floats to enter the working race 1.65 m either side of the axle.
+export const raceLevel=x=>-.022+.0022*(x+424);
+export const floatRadius=Math.hypot(wheel[1]-raceLevel(wheel[0]),1.65);
 export const spindle=wheel[0]-mx, gearZ=12.15, runs=[spindle-2,spindle+2];
 export const base=.93,rise=3.1,bay=length/9;
 export const doors=[1,-1].map(dx=>({service:'mill',label:'Lower mill',

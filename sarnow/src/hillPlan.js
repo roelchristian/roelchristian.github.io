@@ -172,7 +172,7 @@ const retreatLevels=[34.5,...retreatCentres.slice(1).map(([x,z])=>nearest(nearby
 const forwardX=Math.sin(BELWEDER.yaw),forwardZ=-Math.cos(BELWEDER.yaw);
 export function hillHeight(x,z,base) {
   if(x<=260 || x>=2510 || z<=-1410 || z>=1690) return base;
-  let h=base+ridgeRise(x,z);
+  let h=hillFlanks(x,z,base+ridgeRise(x,z));
   if(x>1470 || z< -850 || z>240)return h;
   const dx=x-BELWEDER.x,dz=z-BELWEDER.z;
   const radius=Math.sqrt(dx*dx+dz*dz),front=forwardX*dx+forwardZ*dz;
@@ -228,6 +228,44 @@ export function hillHeight(x,z,base) {
   if(front>5 && radius<30) {
     const side=forwardZ*dx-forwardX*dz;
     h-=1.55*ease((front-5)/9)*ease((30-radius)/13)*ease((12-Math.abs(side))/7);
+  }
+  return h;
+}
+
+// Long Fields sits on a dry terrace at 395 m. Open the closed basin
+// below the yard across the low eastern spur. These knots are easting,
+// southing and altitude, in metres. The stream bed itself is cut after
+// the roads. Neither that cut nor the gently tilted meadow enters the yard.
+const eastValley=[
+  [480,1370,395.3],[670,1344,392],[750,1340,391.3],[860,1334,390.4],
+  [925,1318,389.4],[980,1270,387],[1050,1240,382.3],[1100,1220,378]
+];
+function hillFlanks(x,z,h){
+  const e=-z;
+  if(e>495&&e<1100&&x>1040&&x<1640){
+    let i=1;
+    while(e>eastValley[i][0])i++;
+    const [l,a,b]=eastValley[i-1],[r,c,d]=eastValley[i],t=(e-l)/(r-l);
+    const v=x-(a+t*(c-a)),y=b+t*(d-b)-348;
+    const margin=ease((x-1040)/115)*ease((1640-x)/100);
+    const floor=y+.156*(Math.sqrt(v*v+676)-26);
+    const meadow=Math.min(45.4,y+.007*Math.abs(v));
+    h+=margin*ease((e-495)/90)*ease((840-e)/95)*Math.max(0,meadow-h);
+    h-=margin*ease((e-510)/142)*ease((1100-e)/55)*Math.max(0,h-floor);
+  }
+  // Two overlapping ribs on the steep face, separated by an oblique
+  // combe. Die away before the crown, the observation walks and the yard.
+  if(x>960&&x<1450&&e>105&&e<550){
+    const offset=x-1040-.52*e;
+    const shape=(u,r)=>ease(1-Math.abs(offset-u)/r);
+    h+=ease((e-105)/160)*ease((550-e)/175)*ease((x-960)/95)*ease((1450-x)/100)*
+      (5.6*shape(-93,105)-3.5*shape(-2,72)+3.8*shape(92,109));
+  }
+  // Spread the west shoulder and hollow out its two lower folds above
+  // the bridleway. Preserve both the pass and the crest beyond it.
+  if(x>1090&&x<1870&&z>125&&z<400){
+    const shoulder=ease((x-1090)/210)*ease((1870-x)/230)*ease((z-125)/92)*ease((400-z)/135)*ease((Math.hypot(x-1532,z-357)-70)/80);
+    h+=shoulder*(3.1-4.8*ease(1-Math.abs(x-1254-.48*z)/92)-3.9*ease(1-Math.abs(x-1534-.32*z)/81));
   }
   return h;
 }
