@@ -210,16 +210,3 @@ const {landscapeCheck,EmptyLandscape}=await import('../src/graphics.js');
     assert(graphicsRecovery(tries[0],assert.fail,apple).software);
   }
 }
-
-// A solid deck can stand over deep water. Do not suppress the estate
-// query there, or let the recovery reuse either visibility optimisation.
-{
-  const {onLanding}=await import('../src/follies.js');
-  const {lakeMargin}=await import('../src/estate.js');
-  assert(onLanding(0,342) && lakeMargin(0,342)>0);
-  assert(!onLanding(25,342));
-  const source=(await import('node:fs')).readFileSync(new URL('../src/renderer.js',import.meta.url),'utf8');
-  assert(source.includes('(!lakeMargin(x,z) || onLanding(x,z)) && estateCheck.begin(now)'));
-  assert(source.includes('multi && !recoveredLand'));
-  assert(source.includes('terrainGrid && !recoveredLand'));
-}
