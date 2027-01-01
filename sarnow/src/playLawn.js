@@ -8,7 +8,7 @@ export function lawnGrade(x,z,h){
     const f=blend(Math.max(a-x,x-b,c-z,z-d)/margin);
     h+=f*(y-h);
   }
-  if(z>=19 && x>=52.5)bench(20.72,52.5,69.5,19,67,3.5);
+  if(z>=27 && x>=52.5)bench(20.72,52.5,69.5,27,67,3.5);
   bench(21.11,77,94,34,58,7);
   bench(21.45,76,82,22,31,5);
   bench(20.72+1.08*(1-blend((z-67)/35)),53,69,67,103,7);

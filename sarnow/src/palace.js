@@ -4,7 +4,7 @@ import {palette as C} from './palacePalette.js';
 import {decorateBays} from './palaceBays.js';
 import {buildRoofs} from './palaceRoofs.js';
 import {buildFronts} from './palaceFronts.js';
-import {thresholds,palaceFloor as Y,westSteps,westTop,westGoing,riser} from './palaceThresholds.js';
+import {portals as thresholds,palaceFloor as Y,westSteps,westTop,westGoing,riser} from './palaceThresholds.js';
 import {box,ring,quad,tri,surface} from './mesh.js';
 
 // Retain the garden chapel’s joinery and palette.
@@ -83,7 +83,12 @@ function range(x,z,w,d) {
       if(w===96) {
         for(const j of [-1,1]) box(30.5*j,Y+v,edge,35,h,t,col);
       } else {
-        box(x,Y+v,edge,w+2*t,h,t,col);
+        if(w===14 && i===1 && v<6) {
+          // The two French doors are flush with the loggia paving.
+          const u=Math.sign(x)*50.48;
+          for(const [l,r] of [[x-7-t,u-.82],[u+.82,x+7+t]])
+            box((l+r)/2,Y+v,edge,r-l,h,t,col);
+        } else box(x,Y+v,edge,w+2*t,h,t,col);
         const end=x+i*(w+t)/2;
         if(w===14 && x*i>0) box(end,Y+v,z,t,h,d,col);
         else {
@@ -216,9 +221,9 @@ function terrace() {
   box(0,Y-.04,5.52,124,.04,9.14,stone);
   surface(16);
   for(const sign of [-1,1]) {
-    box(sign*34.25,Y-.21,10.05,55.5,.14,.26,stone);
-    box(sign*34.25,Y-.11,10.09,55.5,.105,.33,ivory);
-    for(let i=0;i<8;i++) {
+    box(sign*25.25,Y-.21,10.05,37.5,.14,.26,stone);
+    box(sign*25.25,Y-.11,10.09,37.5,.105,.33,ivory);
+    for(let i=0;i<5;i++) {
       const x=sign*(9.35+i*7);
       box(x,Y-1,10.105,1.54,.62,.075,C.stone);
       box(x,Y-.935,10.15,1.37,.49,.04,C.recess);
@@ -235,13 +240,12 @@ function terrace() {
   for(const sign of [-1,1]) {
     for(const [dy,h,w,col] of [[0,.14,.58,stone],[.14,.07,.51,ivory],
         [.94,.08,.42,stone],[1.02,.11,.55,ivory],[1.13,.05,.57,stone]]) {
-      box(sign*34.3,Y+dy,9.8,55.46,h,w,col);
-      box(sign*61.59,Y+dy,8.27,w,h,3.06,col);
+      box(sign*25.28,Y+dy,9.8,37.43,h,w,col);
     }
-    // Turn the last six bays back along the two ends of the paving.
-    for(let i=0;i<=114;i++) {
-      const x=sign*(6.91+Math.min(i,108)*(54.68/108)),z=9.8-Math.max(0,i-108)*.51;
-      if(i%18===0 || i===114) {
+    // The end pier is now the paired order of the loggia.
+    for(let i=0;i<73;i++) {
+      const x=sign*(6.91+i*(36.7/72)),z=9.8;
+      if(i%18===0) {
         box(x,Y,z,.84,1.32,.8,stone);
         for(const h of [.16,1.18,1.31]) box(x,Y+h,z,.94,.1,.92,ivory);
         for(const [h,r,d,top] of [[0,.23,.09,.24],[.09,.19,.19,.115],[.28,.12,.12,.3],

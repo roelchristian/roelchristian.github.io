@@ -20,8 +20,8 @@ function range(f,length,depth,ridge,centre=0) {
   // neighbouring pavilion roofs. At the inside corner of the court,
   // the two ranges instead meet in a valley.
   const a=k=>line(k*half,0,0);
-  const b=k=>line(k*(half+(centre===k?.57:.23)),lower,run);
-  const c=k=>line(k*(half+(centre===k?1.46:1.52)),ridge-eave,depth);
+  const b=k=>line(k*(half+(centre===k?.73:.48)),lower,run);
+  const c=k=>line(k*(half+(centre===k?2.05:1.76)),ridge-eave,depth);
   surface(11);
   const patina=tint(C.slate,p(0,0,0)[2]>-1?.90:.94);
   tri(a(-1),a(1),b(1),patina,patina,C.slate);
@@ -175,9 +175,74 @@ function storey({p,panel},length,lift,lights) {
   }
 }
 
+// E2: a short lead-covered ridge, rather than a skirt around a broad
+// flat cap. The crown and two gilded end spikes belong to the silhouette.
+// The folded bead and punched scrolls are close-range work only.
+const gilt=0xd2a04e;
+function crown(x,z,y,width,main) {
+  const h=base+y,half=width/2;
+  box(x,h-.06,z,width+.24,.19,.36,zinc);
+  box(x,h+.32,z,width,.065,.076,C.iron);
+  const n=main?11:5;
+  for(let i=0;i<n;i++) {
+    const a=x+width*((i+.5)/n-.5);
+    quad([a-.05,h+.1,z],[a+.05,h+.1,z],[a+.05,h+.51,z],[a-.05,h+.51,z],C.iron);
+    tri([a-.12,h+.46,z],[a+.12,h+.46,z],[a,h+.78,z],gilt);
+  }
+  for(const side of [-1,1]) {
+    const a=x+side*half;
+    ring(a,h+.1,z,.17,.49,.073,C.iron,6,1,false);
+    ring(a,h+.59,z,.12,.23,.24,gilt,6,1,false);
+    ring(a,h+.82,z,.24,.21,.09,gilt,6,1,false);
+    ring(a,h+1.03,z,.09,.86,.009,gilt,6,1,false);
+    // Small swallowtail, facing the same way on the paired roofs.
+    const u=[a,h+1.74,z],v=[a,h+1.38,z],t=[a+.51,h+1.56,z];
+    tri(u,[a+.83,h+1.67,z],t,gilt);
+    tri(u,t,v,gilt);
+    tri(v,t,[a+.83,h+1.32,z],gilt);
+  }
+  register([x,h+.7,z],half+1.25,()=>{
+    surface(16);
+    box(x,h+.056,z,width,.036,.41,dark);
+    for(let i=0;i<n;i++) {
+      const a=x+width*((i+.5)/n-.5);
+      for(const side of [-1,1]) {
+        const r=(t,d)=>[a+side*(.047+.21*t),h+.12+.21*t*t,z+d];
+        for(let j=0;j<3;j++) {
+          const l=j/3,rgt=l+1/3;
+          quad(r(l,-.02),r(l,.02),r(rgt,.02),r(rgt,-.02),C.iron);
+        }
+      }
+    }
+  });
+}
+
+// Flues emerge through the two side pitches of the lake pavilions.
+// The foot lies below the slate even at the downhill edge of the stack.
+function pavilionStack(x,z,foot,top) {
+  box(x,base+foot,z,1.04,top-foot,1.28,C.stone);
+  box(x,base+top-.19,z,1.24,.19,1.46,C.ivory);
+  box(x,base+top,z,1.33,.17,1.54,dark);
+  for(const s of [-1,1]) ring(x,base+top+.17,z+s*.32,.205,.53,.17,C.iron,6);
+  register(point(x,z,top-1),3.9,()=>{
+    surface(16);
+    for(const s of [-1,1]) {
+      box(x+s*.53,base+top-1.46,z,.054,1.18,.89,C.plinth);
+      box(x+s*.565,base+top-1.39,z,.035,1.04,.77,C.stone);
+      ring(x,base+top+.61,z+s*.32,.21,.088,.225,dark,8);
+    }
+    box(x,base+top-.41,z,1.15,.09,1.37,C.plinth);
+  });
+}
+
 function pavilion(face,x,z,w,d,main=false) {
   const lift=main?centralLift:3.19, foot=eave+lift;
-  const rise=main?6.72:5.62, inset=main?2.88:2.12;
+  // Retain the original dwarf walls and every occupied third-storey light.
+  // The lower court pavilions allow the taller lake pair to show behind.
+  const lake=!main && z> -30;
+  const rise=main?11.52:lake?10.02:8.12;
+  const inset=main?8.74:lake?5.44:4.43;
+  const cap=main?1.18:.82,ridge=main?8.6:3.1;
   const crest=foot+rise, cw=w+.88-2*inset,cd=d+.88-2*inset;
   for(const s of [-1,1]) {
     const front=face(x,z+s*d/2,s>0?0:Math.PI);
@@ -187,7 +252,7 @@ function pavilion(face,x,z,w,d,main=false) {
     const sideLights=main?[]:s===Math.sign(x)?
       (z< -30?[-4.6*s,-s,4*s]:[-5.8*s,0,7.3*s]):[-4,0,4];
     storey(side,d,lift,sideLights);
-    if(main || end) for(const u of main?[-9.92,-6.88,6.88,9.92]:[-2.64,2.64])
+    if(main || end) for(const u of main?[-8.04,8.04]:[0])
       dormer(front,u,foot+(main?3.04:0),rise/inset,.44-(main?3.04*inset/rise:0));
   }
   surface(16);
@@ -195,15 +260,16 @@ function pavilion(face,x,z,w,d,main=false) {
     box(x,base+foot+h,z,w+2*t,k,d+2*t,c);
   surface(11);
   hip(x,base+foot,z,w+.88,d+.88,rise,cw,cd,C.slate);
-  hip(x,base+crest,z,cw,cd,main?1.56:.95,cw*.78,cd*.77,C.slate);
+  hip(x,base+crest,z,cw,cd,cap,ridge,.32,C.slate);
   surface(16);
-  box(x,base+crest-.07,z,cw+.25,.15,cd+.25,zinc);
+  crown(x,z,crest+cap,ridge,main);
+  if(lake) for(const i of [-1,1]) pavilionStack(x+i*4.74,z,foot+3.84,foot+8.04);
   for(const i of [-1,1]) for(const j of [-1,1]) {
     const a=x+i*cw/2,b=z+j*cd/2;
     const q=(k,h)=>point(a+i*k*inset,b+j*k*inset,crest-rise*k+h);
     quad(q(0,-.05),q(1,-.05),q(1,.13),q(0,.13),zinc);
-    ring(a,base+crest,b,.18,.56,.08,C.iron,5,1,false);
-    ring(a,base+crest+.56,b,.22,.75,.008,0xc9a05c,5,1,false);
+    const top=point(x+i*ridge/2,z+j*.16,crest+cap);
+    tri(q(0,-.05),q(0,.13),top,zinc);
   }
 }
 

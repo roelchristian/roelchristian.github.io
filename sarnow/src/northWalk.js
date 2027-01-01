@@ -9,8 +9,11 @@ const {x,top,foot,width,steps}=northStair;
 const gate=northWicket.z, half=width/2;
 const courtX=-courtOval.rx*Math.sqrt(1-((gate-courtOval.z)/courtOval.rz)**2);
 const going=(foot-top)/(steps-1),lower=20.72+.055,drop=(palaceFloor-lower)/steps;
+// Wrap the private path around the two-storey music pavilion. Keep
+// both the covered service door and the old garden stair on its axis.
+const outside=-91, returnZ=-22.3, landing=4.8;
 export const northPaths=[
-  [[[courtX,gate],[northWicket.x,gate],[x,gate],[x,-22.3],[x,4.8],[x,top],[x,foot],[x,12]],width],
+  [[[courtX,gate],[northWicket.x,gate],[x,gate],[x,returnZ],[outside,returnZ],[outside,landing],[x,landing],[x,top],[x,foot],[x,12]],width],
   [[[x,-22.3],[-62.45,-22.3]],1.6],
   [[[x,4.8],[-62,4.8]],width],
   [[[-40.4,12],[-35,12]],1.6]
@@ -28,6 +31,14 @@ export function northWalkHeight(u,v) {
 // Set the bank just beneath the nosings, with level landings where the
 // flags turn into the open terrace and at the foot of the stair.
 export function northWalkTerrain(u,v,base) {
+  // Ease the raised palace approach into the lower lawn over 15 m.
+  // The former bank climbed 2.2 m in under two metres here.
+  if(u< -64.8 && u> -93 && v> -6 && v<9) {
+    const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+    const ramp=20.72+(palaceFloor-.045-20.72)*ease((u+80)/15);
+    const weight=ease((u+93)/1.5)*ease((-64.8-u)/.25)*ease((v+6)/9.5)*ease((9-v)/3.2);
+    base+=(ramp-base)*weight;
+  }
   // Continue the same earthwork under the balustrade return. The former
   // half-metre blend back to terrace height left a ridge beside the stair.
   if(v< -1 || v>=13 || u<x-2.8 || u>=-55) return base;
@@ -67,8 +78,12 @@ export function buildNorthWalk(terrain) {
   const level=(u,v)=>terrain(u,v)+.055;
   const upper=(u,v)=>v>=3?palaceFloor:level(u,v)+(palaceFloor-level(u,v))*(v+1)/4;
   band(x-half,courtX-2.37,gate-half,gate+half,true,level);
-  band(x-half,x+half,gate+half,-1,false,level);
-  band(x-half,x+half,-1,top,false,upper);
+  band(x-half,x+half,gate+half,returnZ+half,false,level);
+  band(outside-half,x-half,returnZ-half,returnZ+half,true,level);
+  band(outside-half,outside+half,returnZ+half,landing-half,false,level);
+  band(outside-half,x-half,landing-half,landing+half,true,(u,v)=>
+    Math.min(palaceFloor,level(u,v)));
+  band(x-half,x+half,landing-half,top,false,upper);
   band(x+half,-62,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-62-u)/.7));
   band(x+half,-62,4.8-half,4.8+half,true,()=>palaceFloor);
   band(-39.4,-35,11.2,12.8,true,level);
@@ -89,7 +104,7 @@ export function buildNorthWalk(terrain) {
       }
     }
   }
-  box(x,palaceFloor-.27,(3+top)/2,width-.01,.258,top-3,0xbcae96);
+  box(x,palaceFloor-.27,(landing-half+top)/2,width-.01,.258,top-landing+half,0xbcae96);
   // Slender ironwork set into the coping, clear of the full tread.
   surface(18);
   const iron=0x39453f;

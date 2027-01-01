@@ -17,7 +17,7 @@ test('Rose axis, terrace openings, sacristy and private paths',()=>{
   assert.equal(family.x,roseAxis);
   for(const [x,z] of [...chapel,...porch,...sacristy])assert.equal(terrain(x,z),21.8);
   for(const [x,z] of rectory)assert.equal(terrain(x,z),20.62);
-  for(let z=20;z<104;z+=.2)assert(canStand(roseAxis,z),'Rose axis '+z);
+  for(let z=24;z<104;z+=.2)assert(canStand(roseAxis,z),'Rose axis '+z);
   for(const {x,z,sign} of chapelDoors)assert(canStand(x,z+sign*1.6));
   for(const [x,z] of [[61,113],[91,107],[56,124],[66,124],[79,23.65]])assert(!canStand(x,z));
   for(const [x,z] of [[61,98],[61,121.6],[55.25,107.5],[91,114.5],[91,99.5],[61,65],[49,68]]){

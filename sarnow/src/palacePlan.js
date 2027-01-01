@@ -146,7 +146,7 @@ northSouth(0.64, 54, 62, [[55.1, 1]]);
 eastWest(58.43, -8.52, 0.64, [[-3.09, 1.06], [-0.07, 0.95]], 0.26);
 northSouth(-8.52, 58.285, 62, [], 0.29);
 northSouth(-2.32, 58.43, 62, [], 0.26);
-eastWest(56.18, 0.64, 34, [[11.71, 1.32], [16.39, 1.22], [25.5, 1.55], [31.81, 1.04]]);
+eastWest(56.18, 0.64, 34, [[2.79, 1.42], [11.71, 1.32], [16.39, 1.22], [25.5, 1.55], [31.81, 1.04]]);
 eastWest(54.04, 1.11, 34, [[3.51, 1.41], [12.4, 1.27], [19.31, 1.01], [25.14, 1.12], [31.9, 1.06]]);
 northSouth(4.79, 56.18, 62);
 northSouth(13.05, 56.18, 62);
@@ -190,6 +190,7 @@ function nearby(plan,e,s) {
 export function canWalkPalace(x,z,plan=groundPlan) {
   if(saloonTree && plan.upper && Math.hypot(x-1.84,z+2.12)<1.04) return false;
   const e=-11-z, s=Math.abs(x);
+  if(plan===groundPlan && s>=60.85 && s<=62 && Math.abs(e-2.79)<.53) return true;
   if(s>62 || (s<=13 ? e< -12 || e>13 : s<48 ? e< -9 || e>10 : e< -12 || e>(plan.eastLimit??49))) return false;
   if(plan===groundPlan && !clearLibraryFoot(x,z)) return false;
   if(plan.upper && inWell(e,x) && !galleryStep(x,z,galleryHeight)) return false;

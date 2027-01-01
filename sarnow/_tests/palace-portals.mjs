@@ -1,19 +1,29 @@
 import assert from 'node:assert/strict';
 import {localMesh} from '../src/mesh.js';
-import {thresholds,palaceFloor} from '../src/palaceThresholds.js';
+import {portals as thresholds,palaceFloor} from '../src/palaceThresholds.js';
+import {buildLoggias} from '../src/palaceLoggias.js';
+import {storey} from '../src/palaceStairs.js';
+import {loggiaDoors} from '../src/loggiaPlan.js';
 import {buildPalace} from '../src/palace.js';
 import {buildInterior,buildPanes} from '../src/palaceInterior.js';
 import {palacePortals} from '../src/palacePortals.js';
 
 // The full walking width must be clear through the exterior plaster,
 // inner lining and fixed glazing, including the deep terrace reveal.
-for(const build of [buildPalace,buildInterior,buildPanes]) {
+for(const build of [buildPalace,buildInterior,buildPanes,buildLoggias]) {
   const {data:{xyz,count}}=localMesh(build);
   for(let i=0;i<count*5;i+=15) {
     const top=Math.max(xyz[i+1],xyz[i+6],xyz[i+11]);
-    if(Math.min(xyz[i+1],xyz[i+6],xyz[i+11])>palaceFloor+2.8 || top<palaceFloor+.06) continue;
+    const bottom=Math.min(xyz[i+1],xyz[i+6],xyz[i+11]);
     const l=Math.min(xyz[i],xyz[i+5],xyz[i+10]),r=Math.max(xyz[i],xyz[i+5],xyz[i+10]);
     const n=Math.min(xyz[i+2],xyz[i+7],xyz[i+12]),f=Math.max(xyz[i+2],xyz[i+7],xyz[i+12]);
+    // The folded French windows must leave both reveals clear of
+    // glass, panelling, cornice bands and furniture down to the sill.
+    if(bottom<palaceFloor+storey+2.6 && top>palaceFloor+storey+.06 && n<2.72 && f>-.15) {
+      for(const [,x] of loggiaDoors)
+        assert(l>=x+.45 || r<=x-.45,build.name+' crosses terrace doorway at '+x);
+    }
+    if(bottom>palaceFloor+2.8 || top<palaceFloor+.06) continue;
     for(const {width,x,z,dx,dz,depth,court} of thresholds) {
       // Include ankle-height clearance across the whole court threshold.
       if(!court && top<palaceFloor+1.08) continue;
@@ -57,4 +67,4 @@ for(const {x,z,dx,dz,terrace} of thresholds) for(const sign of [-1,1]) {
   for(const d of [-.45,.6,.25,1.52,.65,0]) assert.deepEqual(leaves(sign*d),[1,1]);
   for(const d of [8,4,3,1,.4,0,-.8,-1,-3,-1,2]) assert.deepEqual(leaves(sign*d,true),[1,1]);
 }
-console.log('Six palace portals clear in both directions, paired leaves and terrace glazing aligned.');
+console.log('Seven palace portals clear in both directions, paired leaves and terrace glazing aligned.');

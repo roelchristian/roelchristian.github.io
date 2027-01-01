@@ -1,3 +1,4 @@
+import {e2Plan} from '../src/e2Plan.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {groundPlan} from '../src/palacePlan.js';
@@ -13,6 +14,7 @@ import {shore,terrain} from '../src/estate.js';
 // face, since the second layer would double the tint at the window.
 const {data:{xyz,bytes,count}}=localMesh(buildPanes);
 const lights=[groundPlan,firstPlan,atticPlan].flatMap(p=>[...p.windows,...p.outerDoors]);
+lights.push(...e2Plan(false).windows,...e2Plan(true).windows);
 assert.equal(count,lights.length*6);
 let inserts=0;
 const warmth=new Set();

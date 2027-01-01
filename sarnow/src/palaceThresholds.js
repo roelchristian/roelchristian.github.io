@@ -11,19 +11,22 @@ export const westFoot=westTop+westSteps*westGoing;
 // same planes, including when a visit is resumed halfway through a door.
 export const outerDoors=[
   [13,0,'E',2.52], [-12,0,'W',2.54], [11.3,-62,'N',1.42],
-  [25.5,62,'S',1.7], [2.79,62,'S',1.64], [49,55.14,'E',1.46]
+  [25.5,62,'S',1.7], [2.79,62,'S',1.64], [49,55.14,'E',1.46], [2.79,-62,'N',1.64]
 ];
 const normals={E:[0,-1,0],S:[1,0,Math.PI/2],W:[0,1,Math.PI],N:[-1,0,-Math.PI/2]};
-export const thresholds=outerDoors.map(([e,s,side,width])=>{
+export const portals=outerDoors.map(([e,s,side,width])=>{
   const [dx,dz,angle]=normals[side], court=s===0 && side==='E', terrace=side==='W';
   const iz=-11-e, z=court?-24.5:terrace?2.5:side==='E'?-61:iz;
-  return {palace:true,court,terrace,x:s,z,ix:s,iz,angle,width,dx,dz,
+  return {palace:true,court,terrace,x:s,z,ix:s,iz,angle,width,dx,dz,wing:Math.abs(s)===62 && e===2.79,
     // Include the lining, skirting and the visitor's clearance inside.
     depth:court?2.1:Math.abs(z-iz)+1.09};
 });
 
 // Retain the gate tangent at -67 and the positions of the carriage posts.
 export const courtOval={z:-48.9,rx:21,rz:18.1,width:5.1};
+// The gallery doors still require hinged leaves and linings, but no
+// longer cross the indoor/outdoor boundary.
+export const thresholds=portals.filter(p=>!p.wing);
 export const court=thresholds[0], apronDepth=3.39;
 export const courtRiser=.14, courtGoing=.43, courtDrop=2*courtRiser;
 // The upper edge is 12 cm in front of the column bases. The remaining

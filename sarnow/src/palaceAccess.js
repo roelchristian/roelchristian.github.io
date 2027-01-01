@@ -1,3 +1,5 @@
+import {upperLoggia} from './loggiaPlan.js';
+import {e2Height} from './e2Plan.js';
 import {thresholds,openingAt,courtFoot} from './palaceThresholds.js';
 export {thresholds,palaceOnFoot} from './palaceThresholds.js';
 import {backStairRise,cellarRise,atticRise} from './backStairPlan.js';
@@ -9,7 +11,8 @@ import {groundPlan,canWalkPalace} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {storey,stairRise,stairBlocked} from './palaceStairs.js';
 
-export const insidePalace=(x,z)=>canWalkPalace(x,z) && clearDoorLeaves(x,z) && !stairBlocked(x,z);
+export const insidePalace=(x,z)=>Math.abs(x)>=62 ? e2Height(x,z,false)===0 :
+  canWalkPalace(x,z) && clearDoorLeaves(x,z) && !stairBlocked(x,z);
 
 export const upstairs=rise=>rise>=storey/2;
 // The map changes at the half-landing. On overlapping flights the
@@ -41,6 +44,16 @@ export function palaceStep(camera,x,z) {
       camera.palaceRise=0;
       return true;
     }
+  }
+  if(Math.abs(x)>=62 && Math.abs(x)<=88 && previous>=0 && previous<=storey) {
+    const next=e2Height(x,z,upstairs(previous));
+    if(next===null || Math.abs(next-previous)>.24) return false;
+    camera.palaceRise=next;
+    return true;
+  }
+  if(previous===storey) {
+    const deck=upperLoggia(x,z);
+    if(deck!==undefined) return deck;
   }
   let rise=backStairRise(x,z,previous);
   if(rise===undefined) {

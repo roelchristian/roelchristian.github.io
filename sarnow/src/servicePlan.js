@@ -178,7 +178,9 @@ for(const d of serviceDoors) {
       byCell.get(k).push(d);
     }
 }
-const rearLane=d=>d.dx===-1 && (d.service==='stable'||d.service==='carriage');
+// The west kitchen door faces the garden pavilion across a two-metre lane.
+const rearLane=d=>(d.dx===-1 && (d.service==='stable'||d.service==='carriage')) ||
+  (d.service==='kitchen' && d.side==='W');
 const distance=(d,x,z)=>(x-d.x)*d.dx+(z-d.z)*d.dz;
 function opening(x,z,from,to,margin=.24) {
   const sites=byCell.get(key(Math.floor(x/8),Math.floor(z/8)));

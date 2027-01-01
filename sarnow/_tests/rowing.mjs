@@ -39,8 +39,8 @@ for(const [x,z,yaw,blocked,inside=false] of [
   [-80,370,Math.PI,b=>terrain(b.x,b.z)<=-.85 && b.z>410], // island shore
   [12,365,Math.PI/2,b=>shore(b.x,b.z)<=-5.8 && b.x>60], // mainland
   [-31,343,0,b=>b.z>=322.9 && b.z<323],                 // boat shed
-  [5,355,0,b=>b.z>=328.3 && b.z<329],                   // Seehalle
-  [-9,360,0,b=>b.z>=349.3 && b.z<350,true]              // moored skiff
+  [14,355,0,b=>b.z>=328.3 && b.z<329],                   // Seehalle
+  [0,360,0,b=>b.z>=349.3 && b.z<350,true]              // moored skiff
 ]) {
   const boat=createBoat(inside);
   boardBoat(boat);

@@ -1,3 +1,5 @@
+import {loggiaHeight,loggiaWalls} from './loggiaPlan.js';
+import {e2Plan} from './e2Plan.js';
 import {retreatsBlocked,retreatFloor,retreatSites} from './hillRetreats.js';
 import {railNear,railWalk,railwayViews} from './lembergLine.js';
 import {groundworks,onStage,stageY} from './longPond.js';
@@ -201,6 +203,12 @@ export function terrain(x,z) {
     if(ch&&ch.edge<6)return base;
   }
   const land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  // Carry the parterre datum to the feet of both loggia stairs. The
+  // bank regains the higher rose enclosure by the base of its wall.
+  if(z>16 && z<27 && Math.abs(x)>49 && Math.abs(x)<59) {
+    const weight=fall(16,20.5,z)*(1-fall(25.25,27,z))*(1-fall(56,59,Math.abs(x)));
+    return land+(20.30-land)*weight;
+  }
   // Keep the upper gravel dead level. Six shallow risers give way to
   // a lawn falling 1 in 40, then blend back to the lake approach.
   if(z>=20.5 && z<172 && Math.abs(x)<51 && (z>96 || Math.abs(x)<=49)) {
@@ -291,7 +299,7 @@ function parkHeight(x,z) {
     const yard=Math.max(-91.35-x,x+66,2.4-z,z-18.8);
     park+=(20.72-park)*(1-fall(0,2.7,Math.min(edge,yard)));
   }
-  if(x<0 && x> -75 && z> -68 && z<18) park=northWalkTerrain(x,z,park);
+  if(x<0 && x> -96 && z> -68 && z<18) park=northWalkTerrain(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=bankDistance(x,z,lakeEdges),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
@@ -411,6 +419,8 @@ export function ground(x,z) {
     if(Math.abs(u+7.42)<.96 && v<=-10.4 && v>=-11.68) return 15.24+.69*(11.68+v)/1.28;
     if(Math.abs(u)<5.25 && v< -10.4 && v>=-12.7) return 15.24+.69*(12.7+v)/2.3;
   }
+  const deckY=loggiaHeight(x,z);
+  if(deckY!==undefined) return deckY;
   if(Math.abs(x)<62 && z>=0 && z<westTop) return palaceFloor;
   if(Math.abs(x)<6.45 && z>=westTop && z<westFoot) return palaceFloor-(z-westTop)*riser/westGoing;
   if(hallAccess(x,z)===true) return hall.floor;
@@ -435,9 +445,8 @@ const walls=[
   ...[...stableLots,...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   [-48,48,-22,0],[-13,13,-24.5,2.5],[48,62,-61,2],[-62,-48,-61,2],
   [-3.90,-3.18,court.z-apronDepth,court.z-apronDepth+.72],[3.18,3.90,court.z-apronDepth,court.z-apronDepth+.72],
-  [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-62,-6.53,9.56,westTop],[6.53,62,9.56,westTop],
-  // Short balustrade returns above the banks at the ends of the terrace.
-  [-61.83,-61.36,6.6,9.8],[61.36,61.83,6.6,9.8],
+  [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-44,-6.53,9.56,westTop],[6.53,44,9.56,westTop],
+  ...e2Plan(false).floors.map(([e,s,u,v])=>[s,v,-11-u,-11-e]),
   // Allow a lateral step only where the lowest tread meets the gravel.
   [-6.45,-6.45,westTop,westFoot-2*westGoing],[6.45,6.45,westTop,westFoot-2*westGoing],
   [-37,-25,299,320],
@@ -499,6 +508,11 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(Math.abs(x)>43 && Math.abs(x)<63 && z>1 && z<25) {
+    if(mounted && loggiaHeight(x,z)!==undefined && !(Math.abs(x)>=60.5 && Math.abs(z-4.8)<1.05)) return false;
+    for(const [l,r,n,f] of loggiaWalls)
+      if(x>l-.27 && x<r+.27 && z>n-.27 && z<f+.27) return false;
+  }
   if(woodlandDeck(x,z)!==null) return !mounted;
   if(z>705 && z<740 && x> -99 && x< -77){
     if(loggiaBlocked(x,z,mounted)||haltBlocked(x,z))return false;
@@ -610,7 +624,7 @@ export const views=[
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-132.0,z:219.45,yaw:house.angle,pitch:.089},
   {label:'Orangery',x:-50,z:60,yaw:-Math.PI/2,pitch:.028},
-  {label:'Rose garden',x:61,z:23,yaw:3.14,pitch:-.075},
+  {label:'Rose garden',x:61,z:30,yaw:3.14,pitch:-.075},
   {label:'Kitchen court',x:73.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:61,z:129,yaw:0,pitch:.27},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},

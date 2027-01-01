@@ -389,7 +389,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const halfX=w/(2*focal),halfY=h/(2*focal);
     const side=Math.min(w,h);
     const seen=viewTest([x,worldY,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
-    const approach=!agl && !enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
+    const approach=!agl && !enclosed && !camera.inSee && !parish && (doorDistance(camera)<(still?10:6) || (Math.abs(x)>60 && Math.abs(x)<96 && z> -21 && z<10));
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace?palaceWindows(camera,seen):threshold?seen:null;
     const staffDue=staff.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen);

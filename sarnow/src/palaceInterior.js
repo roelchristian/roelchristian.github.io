@@ -1,3 +1,4 @@
+import {buildE2Interior,buildE2Panes} from './e2Wings.js';
 import {buildApartments} from './stateApartments.js';
 import {loomGLSL} from './looms.js';
 import {upholsteryGLSL} from './upholstery.js';
@@ -58,7 +59,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
     const a=pt(-half,glazed),b=pt(half,glazed),l=pt(-half,head),r=pt(half,head);
     if(panes!==true) {
       panes.push({across:!!ds,sign:ds?-ds:de,
-        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:door?palaceFloor:a[1],t:r[1],
+        l:Math.min(a[0],r[0]),r:Math.max(a[0],r[0]),b:light?.loggia?palaceFloor+storey:door?palaceFloor:a[1],t:r[1],
         n:Math.min(a[2],r[2]),f:Math.max(a[2],r[2])});
       return;
     }
@@ -80,6 +81,13 @@ function lining([e,s,side,w],door,plan,panes=false) {
   for(const i of [-1,1]) block(i*(half+.016),sill,-reveal/2,.036,head-sill,reveal,shade);
   block(0,head,-reveal/2,w,.041,reveal,shade);
   if(!door) block(0,sill-.044,-reveal/2,w,.044,reveal,frame);
+  if(light?.loggia) {
+    for(const sign of [-1,1]) {
+      block(sign*(half+.014),0,-reveal/2,.04,sill,reveal,shade);
+      block(sign*(half+.071),0,.08,.142,sill,.18,frame);
+    }
+    block(0,-.055,-reveal/2,w+.04,.068,reveal+.06,0xd7c8ab);
+  }
   const arch=!!light?.rise;
   const jamb=light?.jamb??head;
   const transom=light?jamb:head-.63;
@@ -200,6 +208,7 @@ function glazing(panes) {
     for(const q of plan.outerDoors) lining(q,true,plan,panes);
   }
   for(const q of atticPlan.windows) lining(q,false,atticPlan,panes);
+  buildE2Panes(panes);
 }
 export const paneBounds=[];
 glazing(paneBounds);
@@ -228,6 +237,7 @@ export function buildInterior() {
   buildBackStairs();
   buildCellars();
   buildAttic();
+  buildE2Interior();
   surface(0);
 }
 

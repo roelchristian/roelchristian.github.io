@@ -3,7 +3,7 @@ export function palaceLights(upper) {
   const windows=[];
   for(const r of [-1,1]) {
     for(const e of [-9.56,-5.45,-1.32,2.79,6.9,11,15.1,19.21,23.31,27.45,31.56,35.6,39.32,43.04,46.76]) {
-      if(!upper && (r<0 ? e===11 : e===2.79 || e===23.31 || e===27.45)) continue;
+      if(!upper && (r<0 ? e===11 || e===2.79 : e===2.79 || e===23.31 || e===27.45)) continue;
       windows.push([e,r*62,r<0?'N':'S',1.47]);
     }
     for(const s of [50.48,55,59.52]) {
@@ -25,7 +25,8 @@ export function sash([e,s,side,w],upper) {
   const centre=Math.abs(s)<13;
   const arch=upper ? balcony || (centre && side==='W') :
     centre || (Math.abs(s)>48 && Math.abs(s)<62) || (Math.abs(s)===62 && (e< -8 || e>45));
-  const sill=raised?2.56:balcony?1.28:upper?1.11:1.5;
+  const loggia=upper && side==='W' && e===-12 && Math.abs(s)===50.48;
+  const sill=loggia?3.04:raised?2.56:balcony?1.28:upper?1.11:1.5;
   const head=upper?(raised||service?4.24:4.76):4.49;
   const rise=arch?w*.375:0,jamb=head-rise;
   const rows=jamb-sill<2.6?3:4;
@@ -36,7 +37,7 @@ export function sash([e,s,side,w],upper) {
     (s===62 && e>14 && e<22) || (s< -21 && s> -28) ||
     (e===49 && Math.abs(s)<54) :
     (s===-62 && e>13) || (s===-48 && e>10) || (e===49 && s<0);
-  return {sill,head,rise,jamb,rows,removable};
+  return {sill,head,rise,jamb,rows,removable,loggia};
 }
 
 // Project the same centres onto the projecting masonry of each elevation.

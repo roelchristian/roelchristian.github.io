@@ -1,3 +1,4 @@
+import {gardenWings} from './estateWingsMap.js';
 import {railwayLines,railwayViews,railwayStops,dniester} from './lembergLine.js';
 import {stationFootprint} from './lembergStations.js';
 import {skiff} from './longPond.js';
@@ -1577,6 +1578,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     for(const [x,z] of urnCentres) ellipse(x,z,.8,.8,gravel,stone,.75);
     ellipse(0,60,1.24,1.24,stone,gravel,.8);
   }
+  if(!building || !camera.inPalace) gardenWings(rect,wall,ink,stone,scale);
   if(!building || !camera.inPalace) line([[-62,-61],[-48,-61],[-48,-22],[-13,-22],[-13,-24.5],[13,-24.5],
         [13,-22],[48,-22],[48,-61],[62,-61],[62,2],
         [48,2],[48,0],[13,0],[13,2.5],[-13,2.5],[-13,0],[-48,0],[-48,2],[-62,2]],

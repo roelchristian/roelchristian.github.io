@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {roads} from '../src/grounds.js';
-import {rosePoint,approachLength,roseAxis,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
+import {rosePoint,approachLength,roseAxis,roseGate,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
 import {canStand,ground,terrain} from '../src/estate.js';
 import {buildRoseGarden,rosePlantings} from '../src/rose-detail.js';
 import {localMesh} from '../src/mesh.js';
 import {travel,eyeHeight} from '../src/travel.js';
+import {loggiaStair} from '../src/loggiaPlan.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
 
 // Building the beds registers their real collisions, including the two
@@ -25,7 +26,7 @@ assert.ok(triangles<111000,'Rose walk and plantings exceed the garden budget');
 let near=0,far=0,plants=0;
 renderPlants(51,37,()=>true,(count,matrix)=>{
   near+=count;
-  assert.ok(matrix[12]>52 && matrix[12]<70 && matrix[14]>=19 && matrix[14]<=65);
+  assert.ok(matrix[12]>52 && matrix[12]<70 && matrix[14]>=roseGate && matrix[14]<=65);
   plants++;
 });
 renderPlants(51,37,()=>true,count=>far+=count,true);
@@ -33,9 +34,22 @@ assert.equal(plants,8*7+24);
 assert.ok(far<near);
 renderPlants(51,37,()=>false,()=>assert.fail('Hidden rose'));
 console.log(triangles,'triangles including shared rose models.');
+for(const side of [-1,1]) {
+  const {axis,foot,lower}=loggiaStair;
+  for(let dx=-2;dx<=2;dx+=.5) {
+    assert.equal(ground(side*axis+dx,foot+.05),lower);
+    assert.ok(canStand(side*axis+dx,foot+.05));
+  }
+  const [walk]=roads.find(([p,w])=>
+    w===1.9 && p.at(-1)[0]===49*side && p.at(-1)[1]===25);
+  for(let i=1;i<walk.length;i++) for(let j=0;j<50;j++) {
+    const [a,b]=walk[i-1],[c,d]=walk[i],x=a+(c-a)*j/50,z=b+(d-b)*j/50;
+    assert(canStand(x,z),'Loggia approach '+[x,z]);
+  }
+}
 const [line,width]=roads.find(([p])=>p[0][0]===62 && p[0][1]===4.8);
 assert.equal(width,roseWidth);
-assert.deepEqual(line.slice(-2),[[roseAxis,19],[roseAxis,65]]);
+assert.deepEqual(line.slice(-2),[[roseAxis,roseGate],[roseAxis,65]]);
 assert.equal(ground(...line[0]),palaceFloor);
 for(const sign of [-1,0,1]) {
   let last=palaceFloor;
@@ -59,10 +73,10 @@ for(let i=0;i<410;i++) {
 // From the end of the curve a straight walk must clear the seats and
 // both wickets with the horse's full look-ahead, in either direction.
 for(const mounted of [true,false]) for(const sign of [1,-1]) {
-  const z=sign===1?16.5:68,motion={};
+  const z=sign===1?24.5:68,motion={};
   const camera={x:roseAxis,z,y:ground(roseAxis,z)+eyeHeight(mounted),yaw:sign===1?Math.PI:0};
-  for(let i=0;i<750 && sign*(camera.z-z)<50.5;i++)
+  for(let i=0;i<750 && sign*(camera.z-z)<42.5;i++)
     travel(camera,1/30,{mounted,still:true,f:1,followRoads:true},motion);
-  assert.ok(sign*(camera.z-z)>=50.5 && Math.abs(camera.x-roseAxis)<.02);
+  assert.ok(sign*(camera.z-z)>=42.5 && Math.abs(camera.x-roseAxis)<.02);
 }
 console.log('Terrace curve, turning space, chapel grades and passage through the rose gates passed.');

@@ -1,3 +1,6 @@
+import {buildLoggias} from './palaceLoggias.js';
+import {buildE2Exterior} from './e2Wings.js';
+import {e2Plan} from './e2Plan.js';
 import {woodlandDeck} from './landing.js';
 import {workingRoom} from './workingRooms.js';
 import {inOffice} from './economyWorksPlan.js';
@@ -684,6 +687,11 @@ const addedViews=Object.fromEntries([false,true].flatMap(upper=>
     [e,s,e>0?Math.PI:0,-.12,upper]
   ])));
 const palaceViews={
+  ...Object.fromEntries([false,true].flatMap(upper=>e2Plan(upper).labels
+    .filter(r=>r[3]!=='Pavilion stair hall')
+    .map(([e,x,,name])=>['pavilion-'+name.toLowerCase().replaceAll('’','').replaceAll(' ','-'),[e,x,Math.PI,-.12,upper]]))),
+  'north-loggia':[-21,-52,Math.PI,-.19,true],
+  'south-loggia':[-21,52,Math.PI,-.19,true],
   ...addedViews,
   'picture-gallery':[-5.37,-29.5,-1.47,.025,true],
   'muniment-gallery':[-5.37,-29.5,-1.47,-.05],
@@ -1052,6 +1060,9 @@ async function openTour(recovery,webgl,progress,recover) {
   function* buildScene() {
     yield* parkSteps();
     buildPalace();
+    yield 69;
+    buildLoggias();
+    buildE2Exterior();
     buildNests();
     yield 70;
   }

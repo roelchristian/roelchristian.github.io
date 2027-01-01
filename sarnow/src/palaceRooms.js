@@ -130,8 +130,8 @@ export function buildPalaceRooms(plan=groundPlan) {
     const axis=Number(side==='W'||side==='E'), sign='WN'.includes(side)?1:-1;
     const u=axis?s:e, edge=(axis?e:s)+sign*plan.thickness;
     const door=!upper && plan.outerDoors.some(([x,y])=>x===e && y===s);
-    const {sill:low,head:high}=door?{sill:0,head:s===0?4.32:3.44}:sash([e,s,side,w],upper);
-    return {axis,edge,l:u-w/2,r:u+w/2,low,high};
+    const {sill,head:high,loggia}=door?{sill:0,head:s===0?4.32:3.44}:sash([e,s,side,w],upper);
+    return {axis,edge,l:u-w/2,r:u+w/2,low:loggia?0:sill,high};
   });
   cuts.sort((a,b)=>a.l-b.l);
   function partitions() {
@@ -200,6 +200,8 @@ export function buildPalaceRooms(plan=groundPlan) {
             const count=Math.max(1,Math.round((b-a-.24)/.93)),step=(b-a-.24)/count;
             for(let i=0;i<count;i++) {
               const l=a+.12+i*step,r=l+step;
+              // A French casement drops below the dado to the terrace floor.
+              if(windows.some(q=>q.low<1.04 && q.l<r && q.r>l))continue;
               const panel=(inset,d)=>[p(l+inset,.29+inset,d),p(r-inset,.29+inset,d),
                 p(r-inset,.98-inset,d),p(l+inset,.98-inset,d)];
               const outside=panel(.038,.003),bead=panel(.054,.022),inside=panel(.078,.008);

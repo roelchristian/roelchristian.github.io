@@ -1,8 +1,10 @@
 import {extendPlan,extensionLabels} from './stateApartments.js';
+import {loggiaDoors} from './loggiaPlan.js';
 import {floorPlan} from './palacePlan.js';
 
 // Plate XXXII, the Hauptgeschoss. The doors at 5 serve the two pantries.
 export const firstPlan=floorPlan(true);
+firstPlan.loggiaDoors=loggiaDoors;
 const {eastWest,northSouth}=firstPlan;
 
 // Upper hall, great saloon and anteroom

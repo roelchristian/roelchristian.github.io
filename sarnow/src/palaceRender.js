@@ -64,7 +64,7 @@ export function doorDistance({x,y,z}) {
   return distance;
 }
 export function exteriorLight(camera) {
-  if(camera.inPalace) return 0;
+  if(camera.inPalace) return camera.palaceRise===storey && camera.z>2 ? 1 : 0;
   const t=Math.max(0,Math.min(1,(doorDistance(camera)-1.4)/3.6));
   return t*t*(3-2*t);
 }
@@ -75,7 +75,7 @@ export function exteriorLight(camera) {
 export function palaceWindows(camera,seen) {
   const {x,y,z}=camera;
   if(y<palaceFloor-.1) return null;
-  if(doorDistance(camera)<3.1) return seen;
+  if(doorDistance(camera)<3.1 || (camera.palaceRise===storey && z>-.5 && Math.abs(x)>=43)) return seen;
   const visible=palaceVisibility(camera,seen),windows=[];
   for(const pane of paneBounds) {
     const {across,sign}=pane;

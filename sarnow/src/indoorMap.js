@@ -1,3 +1,6 @@
+import {indoorWings,terraceLabels} from './estateWingsMap.js';
+import {e2Room,e2Plan} from './e2Plan.js';
+import {upperLoggia} from './loggiaPlan.js';
 import {CASTLE} from './castlePlan.js';
 import {castleMap} from './castleTower.js';
 const towerRooms=['Vaulted chamber','Count’s cabinet','Instrument room','Viewing gallery','Star charts','Observatory'];
@@ -123,6 +126,14 @@ function roomLabels({walls,openings},rooms) {
   return grid;
 }
 export function palaceRoom(x,z,rise=0) {
+  if(palaceLevel(rise)===1 && upperLoggia(x,z)) {
+    const r=terraceLabels[Number(x>0)];
+    return r[2]+' · '+r[3];
+  }
+  if(Math.abs(x)>=62 && (palaceLevel(rise)===0 || palaceLevel(rise)===1)) {
+    const r=e2Room(x,z,palaceLevel(rise)===1);
+    if(r)return r[2]+' · '+r[3];
+  }
   const library=libraryLevel(x,z,rise);
   if(library) return '8 · '+library;
   const level=palaceLevel(rise)+1;
@@ -266,7 +277,7 @@ function palace(ctx,c,camera,scale,inset) {
   ctx.fillRect(-9,-48,19,96);
   ctx.fillRect(-12,-13,25,26);
   for(const s of [-62,48]) ctx.fillRect(-12,s,12+(plans[level+1].eastLimit??49),14);
-  if(!camera.isFloorPreview) roomWash(ctx,c,plans[level+1],camera);
+  if(!camera.isFloorPreview && Math.abs(camera.x)<62 && camera.z<=1) roomWash(ctx,c,plans[level+1],camera);
   ctx.fillStyle=c.wall;
   for(const [a,b,u,v] of walls) ctx.fillRect(a,b,Math.max(.23,u-a),Math.max(.23,v-b));
   for(const [a,b] of columns) {
@@ -347,7 +358,10 @@ function palace(ctx,c,camera,scale,inset) {
     });
     ctx.restore();
   }
-  annotations(ctx,c,keys,camera,scale,inset);
+  if(level===0||upper) {
+    indoorWings(ctx,c,upper,scale);
+    annotations(ctx,c,[...keys,...e2Plan(upper).labels,...(upper?terraceLabels:[])],camera,scale,inset);
+  } else annotations(ctx,c,keys,camera,scale,inset);
 }
 
 function burialMap(ctx,c,site) {
@@ -599,7 +613,7 @@ export function indoorBounds(camera,survey) {
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
   }
-  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-29.5,width:61,height:124};
+  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-18.25,width:85.5,height:176};
   if(camera.inSee) {
     const c=Math.abs(Math.cos(house.angle)),s=Math.abs(Math.sin(house.angle));
     return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};

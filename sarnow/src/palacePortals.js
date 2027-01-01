@@ -2,7 +2,7 @@ import {leafDetail} from './exteriorDetail.js';
 import {box,localMesh,surface} from './mesh.js';
 import {courtLeaf} from './palaceFronts.js';
 import {terraceLeaf,terraceGlass} from './terraceDoor.js';
-import {thresholds,palaceFloor} from './palaceThresholds.js';
+import {portals as thresholds,palaceFloor} from './palaceThresholds.js';
 import {palette as C} from './palacePalette.js';
 
 function serviceLeaf(span) {

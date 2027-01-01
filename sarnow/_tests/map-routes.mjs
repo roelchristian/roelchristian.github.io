@@ -26,8 +26,21 @@ for(const [a,b] of [[room('Map room'),room('Family archive')],[bed,room('Great s
   assert.equal(palaceLevel(walker.palaceRise),b.level);
   if(!route.via) assert.deepEqual(route.points.at(-1),[b.x,b.z]);
 }
-// A separate entrance serves the south cellar entry.
-assert.equal(planRoute(hall,room('Cellar entry')).via,'exit');
+// The old outside door now leads to the flower gallery.
+for(const name of ['Cellar entry','Flower gallery','Sculpture gallery','Garden music room','Summer drawing room']) {
+  const route=planRoute(hall,room(name));
+  assert.equal(route.via,null,name);
+  check(route.points,(x,z)=>palaceStep({...hall},x,z));
+}
+for(const name of ['Connoisseur’s cabinet','Porcelain cabinet']) {
+  const destination=palaceDestinations.find(v=>v.label===name && Math.abs(v.x)>76);
+  for(const [a,b,via] of [[hall,destination,'stairs-up'],[destination,hall,'stairs-down']]) {
+    const route=planRoute(a,b),walker={...a};
+    assert.equal(route.via,via);
+    check(route.points,(x,z)=>palaceStep(walker,x,z));
+    assert.equal(palaceLevel(walker.palaceRise),b.level);
+  }
+}
 assert.equal(planRoute(views[1],bed).via,'entrance');
 for(const mounted of [false,true]) {
   const start={...views[1],mounted};
@@ -112,4 +125,13 @@ for(const [start,end] of [[windowView,lake],[lake,windowView]]) {
   }
   assert.equal(walker.palaceRise,end.palaceRise);
   assert.deepEqual([walker.x,walker.z],[end.x,end.z]);
+}
+
+// The open upper terrace is reached via a French casement on the first floor.
+for(const label of ['North loggia','South loggia']) {
+  const start=room('Great saloon'),goal=room(label),walker={...start};
+  const route=planRoute(start,goal);
+  assert.equal(route.via,null);
+  check(route.points,(x,z)=>palaceStep(walker,x,z));
+  assert.deepEqual(route.points.at(-1),[goal.x,goal.z]);
 }

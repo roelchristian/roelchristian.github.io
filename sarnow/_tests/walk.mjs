@@ -4,7 +4,7 @@ import {project,heading} from '../src/map.js';
 import {buildPark} from '../src/park.js';
 import {buildPalace} from '../src/palace.js';
 import {batches} from '../src/mesh.js';
-import {ground,terrain,canStand,views,fall} from '../src/estate.js';
+import {ground,terrain,canStand,views} from '../src/estate.js';
 
 // Positive X is south and positive Z is west. Map headings must agree
 // with forward motion in both ground and aerial views.
@@ -25,18 +25,18 @@ for(const block of batches.values()) {
 }
 for(const v of views.filter(v=>!v.y)) assert.ok(canStand(v.x,v.z),v.label);
 assert.equal(ground(0,7),palaceFloor);
-assert.equal(ground(-9,335),.94);
+assert.equal(ground(0,335),.94);
 assert.ok(!canStand(0,-10));       // centre range
 assert.ok(!canStand(54,-40));      // extended wing
 assert.ok(!canStand(12,9.8));      // balustrade
 assert.ok(!canStand(0,60));        // fountain
-assert.ok(!canStand(-9,355));      // beyond pier
+assert.ok(!canStand(0,355));      // beyond pier
 assert.ok(!canStand(-5,336));      // off pier
 
-// Leave the terrace, skirt the fountain, then follow the bend to the lake.
+// Leave the terrace, skirt the fountain, then follow the axis to the lake.
 let previous=palaceFloor;
 for(let z=7;z<=341;z+=.125) {
-  const x=Math.sqrt(Math.max(0,36-(z-60)**2))-9*fall(174,307,z);
+  const x=Math.sqrt(Math.max(0,36-(z-60)**2));
   assert.ok(canStand(x,z),'Blocked at '+x+', '+z);
   const height=ground(x,z);
   assert.ok(Math.abs(previous-height)<.36,'Step at '+z);
@@ -83,7 +83,7 @@ import {fountainRadius,apronRadius} from '../src/fountain.js';
 assert.deepEqual(lakeCircuit[0],lakeCircuit.at(-1));
 const length=lakeCircuit.slice(1).reduce((s,[x,z],i)=>
   s+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
-assert.equal(Math.round(length),2075);
+assert.equal(Math.round(length),2080);
 assert.deepEqual(pleasureCircuit[0],pleasureCircuit.at(-1));
 for(const drive of [northDrive,southDrive]) {
   const [x,z]=drive.at(-1);
@@ -110,7 +110,7 @@ for(const [i,[x,z,dx,dz,w,level=0]] of bridges.entries()) {
   assert.ok(!canStand(x-dz*rail,z+dx*rail));
 }
 for(const [x,z] of [...farmBuildings,...millBuildings,...lodges]) assert.ok(!canStand(x,z));
-assert.ok(canStand(-15,341) && !canStand(-17,341));
+assert.ok(canStand(-6,341) && !canStand(-8,341));
 assert.ok(canStand(111,189) && !canStand(172,111));
 assert.ok(canStand(-442.73,232.58) && !canStand(-450,230.33));
 assert.ok(!canStand(-390,285) && !canStand(-108,704));
@@ -244,14 +244,14 @@ console.log('Seehaus sweep, turf, gravel apron and approach passed.');
 import {hall,deckEdge} from '../src/seehalle.js';
 import {wadeDepth} from '../src/estate.js';
 for(const [z,y] of [[312,1.53],[318,.94],[343.24,.758],[343.6,.576]]) {
-  assert.ok(canStand(-9,z));
-  assert.ok(Math.abs(ground(-9,z)-y)<1e-8);
-  assert.equal(wadeDepth(-9,z),null);
+  assert.ok(canStand(0,z));
+  assert.ok(Math.abs(ground(0,z)-y)<1e-8);
+  assert.equal(wadeDepth(0,z),null);
 }
-assert.ok(!canStand(-9,343.85) && !canStand(-7.41,320,true));
+assert.ok(!canStand(0,343.85) && !canStand(1.59,320,true));
 for(const sign of [-1,1]) {
-  assert.ok(!canStand(-9+sign*3.68,342.84));
-  assert.ok(canStand(-9+sign*3.68,341.55));
+  assert.ok(!canStand(sign*3.68,342.84));
+  assert.ok(canStand(sign*3.68,341.55));
 }
 for(const u of [-3,-2,0,2,3]) {
   const x=hall.x+u,edge=hall.z+deckEdge(u);

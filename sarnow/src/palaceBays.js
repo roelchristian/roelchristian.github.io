@@ -260,6 +260,19 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     const balcony=east && u===0,sideEnd=outer && (i===0||i===upper.length-1);
     window(u,balcony?5.97:5.38+sill,balcony?2.3:centre?2.02:1.67,true,!!rise,balcony,
       centre||end||sideEnd||(gallery && i===4),5.38+head,light);
+    if(light.loggia) {
+      apertures[1].at(-1)[2]=5.38;
+      // Open doors folded against the reveals below a fixed transom.
+      for(const sign of [-1,1]){
+        const a=u+sign*.718;
+        block(u+sign*.912,5.38,.12,.204,sill,.22,C.stone);
+        for(const t of [.06,.747])block(a,5.38,t,.074,sill,.074,C.frame);
+        for(const dy of [.42,1.28,2.14,2.91]) block(a,5.38+dy,.40,.076,.062,.67,C.frame);
+        block(a,5.38,.40,.062,.42,.63,C.oak);
+        block(a,5.8,.4,.043,sill-.42,.039,C.frame);
+        block(a-sign*.044,6.37,.68,.068,.17,.044,0xb78842);
+      }
+    }
     if(west) guard(u);
     if(i>0 && (end||west||east&&Math.abs(u-pitch/2)>4)) pilaster((u+upper[i-1].u)/2);
   }

@@ -103,7 +103,7 @@ for(const sign of [-1,1]) {
   assert(!canStand(6.45*sign,11.2));
   assert(canStand(6.45*sign,15.95));
 }
-console.log('Six continuous palace entrances, two court steps, jambs, garden stair and resumed visits passed.');
+console.log('Five continuous palace entrances, two court steps, jambs, garden stair and resumed visits passed.');
 close(palaceFloor-courtGrade,.28);
 close(courtGoing,.43);
 const foot=court.z-stepFoot;
@@ -130,4 +130,7 @@ for(const x of [-2.9,0,2.9]) {
   }
 }
 
-for(const x of [-62,-61,-60,-59,-58,-57]) assert(Math.abs(ground(x,10.35)-20.72)<.001);
+// The lower walk remains level beyond the loggia. The former end
+// of the open bank is now a continuous full-height masonry terrace.
+for(const x of [-61,-60,-59,-58,-57]) close(ground(x,10.35),palaceFloor);
+for(const x of [-66,-67,-68]) close(ground(x,12),20.72);

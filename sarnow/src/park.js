@@ -114,8 +114,8 @@ const greens=[0x465e32,0x607b39,0x354f32,0x75873e,0x4f6b33,0x394f2f];
 // lawn inside the masonry instead of relying on depth order. Only split
 // cells at the plinth, leaving the survey grid and planting seed intact.
 function besidePalace(a,b,c,d,grass) {
-  const xs=[a[0],...[-61.8,-48.2,-12.8,12.8,48.2,61.8].filter(x=>x>a[0] && x<c[0]),c[0]];
-  const zs=[a[2],...[-59.8,-23.8,-20.8,-2.2,.8].filter(z=>z>a[2] && z<c[2]),c[2]];
+  const xs=[a[0],...[-87.8,-76.2,-61.8,-48.2,-12.8,12.8,48.2,61.8,76.2,87.8].filter(x=>x>a[0] && x<c[0]),c[0]];
+  const zs=[a[2],...[-59.8,-23.8,-20.8,-16.8,-16.09,-11.49,-2.2,.8].filter(z=>z>a[2] && z<c[2]),c[2]];
   function point(x,z) {
     const u=(x-a[0])/(c[0]-a[0]),v=(z-a[2])/(c[2]-a[2]);
     return [x,(a[1]*(1-u)+b[1]*u)*(1-v)+(d[1]*(1-u)+c[1]*u)*v,z];
@@ -123,6 +123,9 @@ function besidePalace(a,b,c,d,grass) {
   for(let i=1;i<xs.length;i++) for(let j=1;j<zs.length;j++) {
     const l=xs[i-1],r=xs[i],n=zs[j-1],f=zs[j],x=Math.abs((l+r)/2),z=(n+f)/2;
     if(x<61.8 && (x<12.8?z> -23.8 && z<.8:x>48.2?z> -59.8 && z<.8:z> -20.8 && z< -2.2)) continue;
+    // Take the lawn out of the enclosed galleries and their end rooms.
+    // Keep a 20 cm overlap under the wall. No seam crosses a doorway.
+    if(x>=61.8 && x<87.8 && (x<76.2?z> -16.09 && z< -11.49:z> -16.8 && z<.8))continue;
     quad(point(l,n),point(r,n),point(r,f),point(l,f),grass);
   }
 }
@@ -219,7 +222,7 @@ function* meadow() {
       if(Math.abs(u-85)<10 && Math.abs(v-46)<14)return true;
       // Resolve the short changes of grade beside the rose gates and
       // the arc off the terrace without refining the wider estate.
-      if((u>37 && u<74 && v>1 && v<22) ||
+      if((u>37 && u<74 && v>1 && v<28) || (u> -59 && u< -49 && v>18 && v<28) ||
          (v>36 && v<48 && (u>46 && u<54 || u>65 && u<81))) return 3;
       if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
           (u> -431 && u< -272 || u> -98 && u<80)) && nearBed(u,v,r)) return 4;
@@ -255,7 +258,7 @@ function* meadow() {
       const grass=lowerColour[i]=meadowTint(rows,i,j,grain);
       const colA=upperColour[i-1],colB=upperColour[i],colD=lowerColour[i-1];
       if(z<=-2244) continue;
-      if(x> -62 && coords[i-1]<62 && z> -60 && coords[j-1]<1) {
+      if(coords[j-1]<1 && (x> -62 && coords[i-1]<62 && z> -60 || x> -88 && coords[i-1]<88 && z> -17)) {
         besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
         continue;
       }
@@ -615,7 +618,7 @@ function chapelGrounds() {
       [101,16],[108,18],[106,23],[68.8,1],[70,-21],[70,-30],[71,-44],[73,-59]])
     tree(x,z,10+rng()*4,true);
   for(const [x,z] of [[80,60],[84,65],[91,62],[94,55],[71,0],[71,-5],
-      [71,-10],[103,-21],[106,-26]]) tree(x,z,6.5,true,0x637b39);
+      [66.8,-6.8],[103,-21],[106,-26]]) tree(x,z,6.5,true,0x637b39);
 
   // Clipped hedge with a gap on each side for the chaplain's walk.
   surface(34);

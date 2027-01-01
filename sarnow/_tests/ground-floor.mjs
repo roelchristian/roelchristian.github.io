@@ -9,10 +9,10 @@ import {canStand} from '../src/estate.js';
 import {localMesh,batches} from '../src/mesh.js';
 import {travel} from '../src/travel.js';
 
-// Flood the plan on a 10 cm grid. The cellar slide is accessible only
-// from the south yard. All other spaces must communicate with the hall.
-const stride=640, grid=new Uint8Array(stride*1260);
-const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+63)*10);
+// Flood the plan on a 10 cm grid. The cellar entrance now opens
+// onto the flower gallery and communicates with the south passage.
+const stride=640, grid=new Uint8Array(stride*1800);
+const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+90)*10);
 function explore(e,s,id) {
   const start=cell(e,s);
   assert.equal(grid[start],0);
@@ -21,7 +21,7 @@ function explore(e,s,id) {
   for(const k of queue) {
     for(const i of [k-1,k+1,k-stride,k+stride]) {
       if(grid[i]) continue;
-      const east=(i%stride)/10-13,south=Math.floor(i/stride)/10-63;
+      const east=(i%stride)/10-13,south=Math.floor(i/stride)/10-90;
       if(insidePalace(south,-11-east)) {
         grid[i]=id;
         queue.push(i);
@@ -30,22 +30,22 @@ function explore(e,s,id) {
   }
 }
 explore(7,0,1);
-explore(2.79,60,2);
+assert.equal(grid[cell(2.79,60)],1);
 assert.equal(rooms.length,59);
 for(const [e,s,key,name] of rooms) {
-  assert.equal(grid[cell(e,s)],key==='29'?2:1,name);
+  assert.equal(grid[cell(e,s)],1,name);
   assert.equal(palaceRoom(s,-11-e),key+' · '+name);
 }
 for(const [e,s] of columns) assert(!insidePalace(s,-11-e));
-assert.equal(openings.length,104);
-assert.equal(windows.length,105);
+assert.equal(openings.length,105);
+assert.equal(windows.length,104);
 for(const [e,s,axis,width,depth] of openings) {
   for(const delta of [-1,0,1]) {
     const offset=delta*(depth/2+.3);
     assert.equal(grid[cell(e+(axis==='S'?offset:0),s+(axis==='E'?offset:0))],1);
   }
 }
-assert.equal(thresholds.length,6);
+assert.equal(thresholds.length,5);
 for(const door of thresholds) {
   const outside=crossPalace(false,door), inside=crossPalace(true,door);
   assert(canStand(outside.x,outside.z));

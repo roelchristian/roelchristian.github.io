@@ -3,7 +3,7 @@
 import {box,ring,tri,quad,randomStream,tint,surface,TAU,unit,cross} from './mesh.js';
 import {buildRoseMargins} from './parkFlora.js';
 import {roses} from './grounds.js';
-import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
+import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseGate,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
 import {trees,terrain} from './estate.js';
 
 const iron=0x30453f;
@@ -366,7 +366,7 @@ function gardenPaving() {
     const p=(s,t)=>{
       const [x,z]=point(s,t);
       // The enclosed beds and the chapel square are level terraces.
-      const h=x>=52.5 && x<=69.5 && z>=19 && z<=65?ground:terrain(x,z);
+      const h=x>=52.5 && x<=69.5 && z>=roseGate && z<=65?ground:terrain(x,z);
       return [x,h+lift,z];
     };
     quad(p(a,lo),p(b,lo),p(b,hi),p(a,hi),colour);
@@ -389,13 +389,13 @@ function gardenPaving() {
       }
     }
   }
-  flags(rosePoint,-.81,approachLength,.99,52,3);
+  flags(rosePoint,-.81,approachLength,.99,66,3);
   flags(along,49,52.5,.99,8,3);
   flags(along,69.5,76,.99,16,3);
   // Carry the two routes from the house into the chapel walk. Leave
   // the return towards the lake in buff gravel between the two sills.
   const half=1, width=.91;
-  flags(across,19,42-half,width,30,2);
+  flags(across,roseGate,42-half,width,20,2);
   flags(across,42+half,44.55,width,2,2);
   flags(across,63.45,65,width,2,2);
   flags(along,52.5,roseAxis-half,width,17,2);
@@ -404,7 +404,7 @@ function gardenPaving() {
   for(const side of [-1,1]) {
     // Flush dark string courses stop short of the wicket mouldings.
     const edge=(s,t)=>[roseAxis+side*.953+t,s];
-    course(edge,19.15,41,-.043,.043,0xa89b86,.041);
+    course(edge,roseGate+.15,41,-.043,.043,0xa89b86,.041);
     const rim=(s,t)=>[s,42+side*.953-t];
     course(rim,52.65,roseAxis-1,-.043,.043,0xa89b86,.041);
     course(rim,roseAxis+1,69.35,-.043,.043,0xa89b86,.041);
@@ -438,7 +438,7 @@ function walks() {
   box(roseAxis,ground+.014,42,17,.016,roseWidth,0xdcc6a1);
   for(const side of [-1,1]) {
     const edge=42+side*half;
-    const end=side<0?19:65;
+    const end=side<0?roseGate:65;
     surface(35);
     box(roseAxis,ground+.003,(edge+end)/2,roseWidth,.027,Math.abs(edge-end),0xdcc6a1);
     surface(16);
@@ -611,12 +611,12 @@ export function rosePlantings(make) {
     }
     add(x,z,rand()*TAU,id+4,(rng,far)=>shrub(0,0,true,centres[id],rng,far),1.36);
   }
-  for(const side of [-1,1]) for(const [i,z] of [21.75,32.75,38.25,45.75,51.25,62.25].entries())
+  for(const side of [-1,1]) for(const [i,z] of [29.33,34,38.67,45.75,51.25,62.25].entries())
     add(side>0?52.5:69.5,z,side>0?0:Math.PI,8+i%2,
       (rng,far)=>trainedRoses(0,0,1,i%2?ivory:alba,rng,far),2.36);
-  for(const [x,z,a,col] of [[66.2,65,-1,2],[69.5,45.4,0,3],[69.5,27,0,2],[69.5,59,0,3],
-    [52.5,27,0,3],[52.5,47,2,2],[52.5,57,2,3],[57.2,19,1,2],[65,19,1,3],
-    [54.6,19,-1,3],[55,65,-1,2],[57.6,65,1,2]])
+  for(const [x,z,a,col] of [[66.2,65,-1,2],[69.5,45.4,0,3],[69.5,32,0,2],[69.5,59,0,3],
+    [52.5,32,0,3],[52.5,47,2,2],[52.5,57,2,3],[57.2,roseGate,1,2],[65,roseGate,1,3],
+    [54.6,roseGate,-1,3],[55,65,-1,2],[57.6,65,1,2]])
     add(x,z,a*Math.PI/2,col+8,(rng,far)=>rambler(0,0,0,col===2?centifolia:ivory,rng,far),2.25);
 
   // Vary the changeover per plant. A rider keeps the fine petal folds

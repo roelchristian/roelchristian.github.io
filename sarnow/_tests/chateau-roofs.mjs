@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {face} from '../src/palace.js';
+import {buildRoofs} from '../src/palaceRoofs.js';
+import {palaceFloor} from '../src/palaceThresholds.js';
+import {localMesh} from '../src/mesh.js';
+
+// Inspect the generated slate, not constants in the builder. Check the
+// actual seam over the passage at both ends of each connecting range.
+const {data}=localMesh(()=>buildRoofs(face));
+const heights=new Float32Array(500*256);
+const xAt=i=>(i-250)*.25+.125, zAt=j=>(j-245)*.25+.125;
+for(let v=0;v<data.count;v+=3) {
+  if(data.bytes[v*20+19]!==11) continue;
+  const [x,y,z,,,a,b,c,,,d,e,f]=data.xyz.subarray(v*5,v*5+13);
+  const det=(a-x)*(f-z)-(d-x)*(c-z);
+  if(Math.abs(det)<1e-6) continue;
+  const i0=Math.max(0,Math.floor(250+Math.min(x,a,d)*4));
+  const j0=Math.max(0,Math.floor(245+Math.min(z,c,f)*4));
+  for(let i=i0;i<500 && xAt(i)<=Math.max(x,a,d);i++) {
+    for(let j=j0;j<256 && zAt(j)<=Math.max(z,c,f);j++) {
+      const tx=xAt(i)-x,tz=zAt(j)-z;
+      const u=(tx*(f-z)-tz*(d-x))/det, w=((a-x)*tz-(c-z)*tx)/det;
+      if(u< -1e-6 || w< -1e-6 || u+w>1.000001) continue;
+      heights[500*j+i]=Math.max(heights[500*j+i],y+u*(b-y)+w*(e-y)-palaceFloor);
+    }
+  }
+}
+const roof=(x,z)=>heights[500*(245+Math.floor(4*z))+250+Math.floor(4*x)];
+for(const sign of [-1,1]) {
+  const lake=roof(sign*55,-6.5), court=roof(sign*55,-54);
+  assert.ok(roof(0,-11)>lake+2 && lake>court+1.5 && court>22);
+  assert.ok(roof(sign*60,-6.5)<lake-4,'narrow lake crown');
+  for(let s=0;s<61;s+=.25) for(let z=-20;z< -2;z+=.25)
+    assert.ok(roof(sign*s,z)>12,'slate over the main range at '+[sign*s,z]);
+  for(let z=-59;z< -6;z+=.25) for(let s=49;s<61;s+=.25)
+    assert.ok(roof(sign*s,z)>12,'slate over the wing at '+[sign*s,z]);
+}
+assert.ok(data.count/3<8500,'bound the permanent roof mesh');

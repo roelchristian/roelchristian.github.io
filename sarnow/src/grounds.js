@@ -3,7 +3,7 @@ import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
 import {courtOval} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
-import {roseApproach,rosePoint,roseAxis,roseWidth} from './roseWalk.js';
+import {roseApproach,rosePoint,roseAxis,roseWidth,roseGate} from './roseWalk.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {keeper,skiff} from './longPond.js';
@@ -224,11 +224,13 @@ export const cartRoad=[...yardRoad,...orchardRoad.slice(1),...farmBend.slice(1)]
 // Keep coaches on the east side of the railings. The service gate and
 // tradesmen’s walk lead past the pantry to the covered kitchen passage.
 walk(3.5,[[46,-75],[46,-139]]);
-walk(2,[[55.14,-61.5],[55.14,-66.6],[75.4,-66.6],[75.4,-13.79],[62.5,-13.79]]);
+// The former garden-side exit now opens into the flower gallery.
+// Turn off at the pantry gate instead of paving under the gallery floor.
+walk(2,[[55.14,-61.5],[55.14,-66.6],[75.4,-66.6],[75.4,-26.7]]);
 walk(2,[[75.4,-75],[75.4,-66.6]]);
 walk(1.95,[[75.4,-26.7],[81.48,-26.7]]);
 walk(2,[[62.5,-36.55],[72,-37],[81.48,-37.45]]);
-walk(1.7,[[87.26,-18.48],[87.26,-17.6],[96.1,-17.6],[96.1,-33],[95.52,-33]]);
+walk(1.7,[[87.26,-18.48],[87.26,-18],[96.1,-18],[96.1,-33],[95.52,-33]]);
 walk(1.7,[[96.1,-33],[96.1,-50.5],[91.125,-50.5]]);
 walk(1.95,[[75.4,-50.5],[87.125,-50.5],[91.125,-50.5],[91.125,-47.52]]);
 walk(1.95,[[87.125,-50.5],[87.125,-53.48]]);
@@ -249,11 +251,16 @@ export const fences=[...rails,...millFences,...churchFences,...houseFences,...ci
 // Paths are narrower than the carriage threshold and join the old
 // grotto and lakeside walking circuits at their surveyed forks.
 for(const side of [-1,1]) {
-  walk(2.25,[17.2,25,42,42.2,60,68,77.8,95,101,104].map(z=>[49*side,z]));
+  walk(2.25,[25,42,42.2,60,68,77.8,95,101,104].map(z=>[49*side,z]));
   walk(2,[[0,101],[43*side,101],[49*side,101]]);
   walk(2,[[49*side,104],[41*side,106.5],[41*side,145],[0,145]]);
   walk(2,[[0,106.5],[41*side,106.5]]);
-  walk(1.9,[[0,17.2],[18*side,14.05],[35*side,14.05],[49*side,17.2]]);
+  // Between the clipped mitres and the loggia bases, follow the diagonal
+  // rather than running the old straight walk beneath the masonry.
+  walk(1.9,[[0,17.2],[18*side,14.05],[35*side,14.05],[41*side,18.3],
+    [45.7*side,22.3],[49*side,25]]);
+  walk(1.8,[[53*side,24.45],[53*side,25]]);
+  if(side===1) walk(1.8,[[49,25],[53,25],[56,25],[61,25]]);
 }
 
 walk(2.1,[[41,145],[44,166],[48,189]],true);
@@ -305,11 +312,11 @@ function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);
 // A positive turn opens towards its left normal, into the garden.
 export const wickets=[
   [52.5,42,0,1,-1,1],[69.5,42,0,1,1,1],
-  [61,19,1,0,1,1.4],[61,65,1,0,-1,1.4]
+  [61,roseGate,1,0,1,1.4],[61,65,1,0,-1,1.4]
 ].map(([x,z,u,v,turn,gap])=>{
   const half=u?8.5:23;
   const post=s=>[x+s*u,z+s*v];
-  wall(...post(-half),...post(-gap),1.88,'rose');
+  wall(...post(u?-half:roseGate-z),...post(-gap),1.88,'rose');
   wall(...post(gap),...post(half),1.88,'rose');
   return {x,z,u,v,turn,gap,hinge:gap-.31};
 });
@@ -332,8 +339,10 @@ for(const [a,b] of [[15,21],[31,38]]) wall(a,-80,b,-80,1.6,'iron');
 // The long kitchen wall screens deliveries. Two pedestrian openings
 // line up with the serving doors and leave the dry passage uninterrupted.
 wall(52,-79,52,-156,1.9);
-wall(79,-16,79,-25,1.65);wall(79,-28.5,79,-34.25,1.65);
-wall(79,-39.75,79,-47.7,1.65);wall(79,-16,98,-16,1.65);
+// Return the screen to the masonry between the first two windows.
+// The pavilion itself closes the west side of the kitchen yard.
+wall(80.25,-17.35,79,-25,1.65);wall(79,-28.5,79,-34.25,1.65);
+wall(79,-39.75,79,-47.7,1.65);wall(88.35,-16,98,-16,1.65);
 wall(98,-16,98,-48,1.65);
 wall(79,-48,89,-48,1.65);wall(93.2,-48,95,-48,1.65);
 wall(85,-65,105,-65,1.65);
@@ -347,7 +356,7 @@ wall(92,-108,92,-157,1.65);wall(92,-157,130,-157,1.65);
 export const crossings=[[72,-37,20,4.2],[89.125,-50.5,6.4,2.4],
   [91.125,-48.15,2.2,2.3],[87.125,-52.85,2.2,2.3]];
 export const roses=[];
-for(const x of [56.3,65.7]) for(const z of [26,37,48,59]) roses.push([x,z]);
+for(const x of [56.3,65.7]) for(const z of [31,37.5,48,59]) roses.push([x,z]);
 
 // The local road sheet carries both coverage and surface. Paint through
 // routes last, so wheel tracks continue across the mouths of side paths.

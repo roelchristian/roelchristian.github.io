@@ -8,14 +8,16 @@ import {buildBorders} from './peonies.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 
 const outline=[[3,8],[7.5,3.5],[27.5,3.5],[29,5],[29,29],[27.5,30.5],[4.5,30.5],[3,29],[3,8]];
+// Cut a broader mitre at the two corners beneath the terrace loggias.
+const houseOutline=outline.map(([u,v],i)=>[u-(i===5?1.5:0),v-(i===4?1.5:0)]);
 const world=(sx,sz,[u,v])=>[sx*u*45/29,60+sz*v*40/30.5];
-export const parterreOutline=(sx,sz)=>outline.map(p=>world(sx,sz,p));
+export const parterreOutline=(sx,sz)=> (sz<0?houseOutline:outline).map(p=>world(sx,sz,p));
 
 export function inParterreBed(x,z) {
   const u=Math.abs(x)*29/45,v=Math.abs(z-60)*30.5/40;
   if(u<2.75 || u>29.25 || v<3.25 || v>30.75) return false;
   // A visitor's shoulder clears even the diagonally cut corners.
-  return u+v>=10.64 && u+v<=58.36 && u-v<=24.36 && v-u<=26.36;
+  return u+v>=10.64 && u+v<=(z<60?56.86:58.36) && u-v<=24.36 && v-u<=26.36;
 }
 
 const lerp=(a,b,t)=>a.map((v,i)=>v+t*(b[i]-v));
@@ -76,8 +78,8 @@ function sweep(rows,profile,y,rng) {
 }
 function edging(sx,sz,y,rng) {
   const outer=parterreOutline(sx,sz);
-  const inside=[[3.8,8.33],[7.83,4.3],[27.17,4.3],[28.2,5.33],[28.2,28.67],
-    [27.17,29.7],[4.83,29.7],[3.8,28.67],[3.8,8.33]].map(p=>world(sx,sz,p));
+  const inside=[[3.8,8.33],[7.83,4.3],[27.17,4.3],[28.2,5.33],[28.2,sz<0?27.17:28.67],
+    [sz<0?25.67:27.17,29.7],[4.83,29.7],[3.8,28.67],[3.8,8.33]].map(p=>world(sx,sz,p));
   const rows=[];
   surface(38);
   for(let k=1;k<outer.length;k++) {
@@ -346,7 +348,7 @@ function quarter(sx,sz,y,trees,rng) {
   const turf=randomStream(72314+sx*53+sz);
   for(let i=0;i<880;i++) {
     const u=4.1+23.8*turf(),v=4.6+24.8*turf();
-    if(u+v<12.7 || u+v>56.2 || u-v>22.2 || v-u>24.2) continue;
+    if(u+v<12.7 || u+v>(sz<0?54.7:56.2) || u-v>22.2 || v-u>24.2) continue;
     sward(sx*u*45/29,y+.105,60+sz*v*40/30.5,.039+.031*turf());
   }
   for(const side of [-1,1]) {
@@ -438,7 +440,7 @@ const mirror=(x,d)=>[[x,60-d],[x,60+d]];
 export const orangeTubs=[
   ...[-53.6,-59.6,-65.6,-71.6].flatMap(x=>mirror(x,3.95)),
   ...mirror(-76,13.6),...mirror(-76,29.1),
-  ...Array.from({length:12},(_,i)=>[46.08,22+i*6.9])
+  ...Array.from({length:12},(_,i)=>[46.08,i?22+i*6.9:25.65])
 ];
 export const esplanadeUrns=mirror(-77.85,4.05);
 export const esplanadeSeats=mirror(-78.45,8.15);

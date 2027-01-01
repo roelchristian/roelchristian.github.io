@@ -15,7 +15,7 @@ const schedule=[
   'SW','S','SW','SW','SW','SW','SW','EN',
   'NW','NW','NW','NE','N','NW','WN','ES','EN','EN','WN','WN',
   'WN','WN','WN','EN','EN','S','NE','N','SW','SW','EN','WN','SW',
-  'W','WN','NW','NW','WN','NW','NW','SE','SW','S','SW','NW',
+  'W','WN','NW','NW','WN','NW','NW','S','SE','SW','S','SW','NW',
   'NW','NW','NW','NW','EN','ES','WN','SW'
 ];
 // Plate XXXII, from the anteroom southwards. Leave the bell recess

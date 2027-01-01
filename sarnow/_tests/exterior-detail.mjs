@@ -4,7 +4,7 @@ import {buildPark} from '../src/park.js';
 import {views,terrain} from '../src/estate.js';
 import {localMesh,batches} from '../src/mesh.js';
 import {collectExteriors,exteriorPass,leafDetail,ornamentBudget} from '../src/exteriorDetail.js';
-import {thresholds} from '../src/palaceThresholds.js';
+import {portals as thresholds} from '../src/palaceThresholds.js';
 import {palacePortals} from '../src/palacePortals.js';
 import {viewTest} from '../src/visibility.js';
 

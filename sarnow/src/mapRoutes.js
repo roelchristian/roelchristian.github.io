@@ -1,3 +1,5 @@
+import {e2Height,e2Stair,flight} from './e2Plan.js';
+import {upperLoggia} from './loggiaPlan.js';
 import {pondPath,keeperWalk} from './valleyPlan.js';
 import {forestTracks} from './medForest.js';
 import {districtRoutes} from './districtPlan.js';
@@ -37,7 +39,7 @@ const flats=[cellarPlan,groundPlan,firstPlan,atticPlan];
 const sheets=new Map();
 // Survey metres, with one metre of guard cells around the enlarged wings.
 // Build a floor only on the first route request, never when opening the map.
-const step=.125,halfWidth=63,east=50,west=-13,offset=11+east;
+const step=.125,halfWidth=89,east=50,west=-32,offset=11+east;
 const W=2*halfWidth/step,H=(east-west)/step;
 const pixel=(x,z)=>Math.round((x+halfWidth)/step)+W*Math.round((z+offset)/step);
 const world=i=>[(i%W)*step-halfWidth,Math.floor(i/W)*step-offset];
@@ -78,11 +80,34 @@ function floorSheet(level) {
     const z=i*step-offset,e=-11-z;
     for(let j=0;j<W;j++) {
       const x=j*step-halfWidth,s=Math.abs(x);
+      if((s>62 && (level<0 || level>1 || s>88 || e< -12 || e>6)) ||
+          (e< -12 && !(level===1 && s>=43 && s<=63))) {
+        mask[i*W+j]=1;
+        continue;
+      }
+      if(level===0 && s>=60.85 && s<=62 && Math.abs(e-2.79)<.52) {
+        mask[i*W+j]=0;
+        continue;
+      }
+      if(level===1 && e< -10.8 && s>=43 && s<=63) {
+        const deck=upperLoggia(x,z);
+        if(deck!==undefined) {
+          mask[i*W+j]=deck?0:1;
+          continue;
+        }
+      }
+      if(s>62 && (level===0 || level===1)) {
+        mask[i*W+j]=e2Height(x,z,level===1)===null || e2Stair(x,z)!==null ? 1 : 0;
+        continue;
+      }
       if(s>62 || (s<=13?e< -12 || e>13:s<48?e< -9 || e>10:e< -12 || e>(plan.eastLimit??49)) ||
         (s<21 && s>10 && x<0 && e<0 && (level===0?!clearLibraryFoot(x,z):
           level===1 && inWell(e,x) && !galleryStep(x,z,storey)))) mask[i*W+j]=1;
     }
   }
+  // Keep at most the adjacent pair during a stair transfer (under
+  // 1.9 MiB for both masks, including the gallery and terrace extensions).
+  if(sheets.size===2)sheets.delete(sheets.keys().next().value);
   sheets.set(level,mask);
   return mask;
 }
@@ -167,13 +192,19 @@ function indoors(a,b,level,goal) {
       if(next.points.length) next.points.unshift(a);
       return next;
     }
-    if(cellarEntry(a) && (goal!==0 || !cellarEntry(b))) {
-      const path=floorPath(mask,a,[60.5,-13.79]);
-      if(path.length) path.push(sideDoor);
-      return {points:path,via:'exit'};
-    }
-    if(goal===0 && cellarEntry(b) && !cellarEntry(a)) b=front;
   }
+  // Each upper pavilion has a private stair. There is no connection
+  // across the roof of a single-storey gallery.
+  const pavilion=p=>Math.abs(p[0])>=76?Math.sign(p[0]):0;
+  const from=level===1?pavilion(a):0, to=goal===1?pavilion(b):0;
+  if(from!==to && (from || (to && level===0))) {
+    const x=(from||to)*(flight.inner+flight.outer)/2;
+    const foot=[x,-11-flight.foot-.52],head=[x,-11-flight.head+.52];
+    const path=floorPath(mask,a,from?head:foot);
+    if(path.length) path.push(from?foot:head);
+    return {points:path,via:from?'stairs-down':'stairs-up'};
+  }
+  if(to && !from && level===1) goal=0;
   if(goal!==level) {
     const up=goal>level,choices=[1,2];
     if(level===0 && up || level===1 && !up) choices.push(0);
@@ -192,9 +223,8 @@ function indoors(a,b,level,goal) {
   }
   return {points:floorPath(mask,a,b)};
 }
-const front=point(thresholds[0]),terrace=point(thresholds[1]),sideDoor=point(thresholds[4]);
-// Room 29 has its own door off the south yard, with no door to the passage.
-const cellarEntry=([x,z])=>x>56.18 && z< -11.64 && z> -15.79;
+const front=point(thresholds[0]),terrace=point(thresholds[1]);
+
 
 // Small binary heap shared by the road network and local water/foot searches.
 function push(heap,id,cost) {
@@ -519,8 +549,7 @@ function leg(camera,target) {
     if(points.length) points.push(level?[x-.79,z+1.04]:[x+5.45,z]);
     return {points,via:level?'stairs-down':'exit'};
   }
-  const door=target.inPalace && !target.palaceRise && cellarEntry(b)?sideDoor:
-    (camera.inPalace?b:a)[1]>-10?terrace:front;
+  const door=(camera.inPalace?b:a)[1]>-10?terrace:front;
   if(camera.inPalace)
     return indoors(a,target.inPalace?b:door,palaceLevel(camera.palaceRise),target.inPalace?palaceLevel(target.palaceRise):0);
   if(camera.boat) {
@@ -537,7 +566,7 @@ function leg(camera,target) {
     return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
   if(island(b)) return {via:'board',points:byRoad(a,[0,342],ride)};
   if(target.inPalace) {
-    const path=byRoad(a,door===front?[0,-29.8]:door===sideDoor?[45,-13.79]:[0,7.2],ride);
+    const path=byRoad(a,door===front?[0,-29.8]:[0,7.2],ride);
     if(path.length)path.push(door);
     return {via:'entrance',points:path};
   }

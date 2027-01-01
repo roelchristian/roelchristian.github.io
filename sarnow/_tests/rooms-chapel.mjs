@@ -10,7 +10,7 @@ import {indoorBounds,indoorTitle} from '../src/indoorMap.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {localMesh,batches} from '../src/mesh.js';
 
-assert.equal(doors.length,100);
+assert.equal(doors.length,101);
 for(const door of doors) {
   assert.equal(doorAngle(door,door.s,-11-door.e),Math.PI/2);
   assert.equal(doorAngle(door,100,100),0);

@@ -1,3 +1,4 @@
+import {loggiaDoors} from '../src/loggiaPlan.js';
 import {centralLift} from '../src/palaceRoofs.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
@@ -49,6 +50,8 @@ for(const {data} of batches.values()) {
     }
   }
 }
+assert.equal(axes.size,29,'Two former window axes are now open French doors');
+for(const [,x] of loggiaDoors) axes.add(Math.round(x*100));
 assert.equal(axes.size,31);
 assert.equal(upperBays.size,13,'seven raised central bays and two groups of three');
 assert.ok(ridges[0]>ridges[2]+2 && ridges[2]>ridges[1]+2 && ridges[1]>18,'Distinct central, terminal and linking roofs');

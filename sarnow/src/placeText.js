@@ -4,6 +4,14 @@ import {worksNames} from './economyWorksPlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
   ...gardenNames,
+  'Sculpture gallery':['Galeria rzeźby','Skulpturengalerie'],
+  'Flower gallery':['Galeria kwiatowa','Blumengalerie'],
+  'Garden music room':['Ogrodowy salon muzyczny','Gartenmusikzimmer'],
+  'Summer drawing room':['Salon letni','Sommersalon'],
+  'Pavilion stair hall':['Sień schodowa pawilonu','Pavillontreppenhaus'],
+  'Connoisseur’s cabinet':['Gabinet kolekcjonera','Sammlerkabinett'],
+  'North loggia':['Loggia północna','Nordloggia'],
+  'South loggia':['Loggia południowa','Südloggia'],
   'Guest parlour':['Salon gościnny','Gästesalon'],
   'Guest bedchamber':['Sypialnia gościnna','Gästekammer'],
   'Valet’s room':['Pokój kamerdynera','Kammerdienerzimmer'],
