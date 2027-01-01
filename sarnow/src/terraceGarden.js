@@ -2,7 +2,9 @@
 // Long masonry edges need intermediate samples of the displacement field.
 import {filterTriangles,box,ring,quad,tri,surface,tint,TAU} from './mesh.js';
 import {lift} from './gradeField.js';
-import {towerWalks} from './towerWalkPlan.js';
+import {limeFlights,limeLevel} from './terracePlan.js';
+import {gardenSurface} from './gardenYear.js';
+import {towerWalks,limeWalkZ} from './towerWalkPlan.js';
 import {beds,flights,firstKnots,firstYews,grassSteps,sideBasins,sideRadius,sideApron,sideX,lowerZ,stagZ,stagApron,crossHalf,seats,seatRadius,seatArc} from './terracePlan.js';
 import {register} from './exteriorDetail.js';
 const cream=0xe6d7b9,shade=0xbaaa90,stone=0xd7c5a2,bronze=0x394e47,boxwood=0x45612e;
@@ -155,7 +157,7 @@ function jet(x,z,y){
 // and dark earth remain visible when the summer bedding is lifted.
 function ribbon(x,z,h){
   for(const offset of [-14,0,14]){
-    const u=x+offset,colour=offset===0?0xede3bb:0x9a839f;
+    const u=x+offset,colour=x<0?(offset===0?0xf7efde:0xa3a4cd):(offset===0?0xf4c863:0xbd5349);
     const section=(i,k,y)=>{
       const t=i/16;
       return point(u+11*(t-.5),z+.68*k*Math.sin(t*Math.PI),h+y);
@@ -322,7 +324,7 @@ function panel({p,kind}){
   if(kind==='ribbon')ribbon(x,z,h);
   if(kind==='oval')oval(x,z,h);
   if(kind==='rose'){
-    rosette(x,z,h,3.85,4,abs(x)<sideX?0xc26c71:0xe5bd85);
+    rosette(x,z,h,3.85,4,x<0?(abs(x)<sideX?0xece4d0:0xb69abb):(abs(x)<sideX?0xc34a56:0xe5b565));
     for(const s of [-1,1]){
       const u=x+s*5.05;
       const petal=(i,r,y)=>point(u+.88*r*cos(i*TAU/16),z+2.21*r*sin(i*TAU/16),h+y);
@@ -372,7 +374,36 @@ function apron(l,r,z,b,h){
     quad(point(x,a,h+.064),point(u,a,h+.064),point(u,v,h+.064),point(x,v,h+.064),0xd9c5a2);
   }
 }
+function limeStairs(){
+  surface(16);
+  for(const start of limeFlights)for(let j=0;j<10;j++){
+    const u=start+.5*j,h=limeLevel(u)+.106;
+    for(let k=-4;k<4;k++){
+      const p=(a,b,c=0)=>point(-u-a,limeWalkZ+k+b,h+c);
+      quad(p(0,0),p(.5,0),p(.5,1),p(0,1),j%2?cream:stone);
+      quad(p(.5,0),p(.5,0,-.26),p(.5,1,-.26),p(.5,1),shade);
+    }
+  }
+}
+function orangeTrees(){
+  gardenSurface(24,'summer');
+  for(const s of [-1,1])for(const z of [31,45,63,78]){
+    const x=s*48.95,y=26.3-lift(x,z);
+    ring(x,y+.05,z,.32,.68,.43,0x476550,8);
+    for(const h of [.17,.65])ring(x,y+h,z,.45,.055,.45,0xd4b475,8);
+    ring(x,y+.72,z,.052,.92,.04,0x765133,6);
+    ring(x,y+1.39,z,.36,.58,.81,0x31572e,9);
+    ring(x,y+1.97,z,.81,.62,.34,0x487340,9);
+    register([x,y+2,z],1,()=>{
+      gardenSurface(24,'summer');
+      for(let i=0;i<9;i++)ring(x+.76*sin(i*2.4),y+1.81+.14*(i%3),z+.76*cos(i*2.4),.075,.12,.055,0xf2aa37,5);
+      surface(0);
+    });
+  }
+  surface(0);
+}
 export function buildTerraces(){
+  limeStairs(); orangeTrees();
   apron(-49,49,20.5,flights[0].top,26.3);
   for(const s of [-1,1]){
     for(let i=49;i<84;i+=2)apron(i*s>0?i:-i-2,s>0?i+2:-i,i-29,flights[0].top,26.3);

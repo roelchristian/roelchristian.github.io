@@ -1,7 +1,7 @@
 import {roseAxis,roseRight,roseOrigin,roseTangent,roseRadius} from './roseWalk.js';
 // The four entrances stay on the cardinal points of the breakfast walk.
 // Ease the bays between them to follow the lilacs and the old limes.
-export const breakfast=[136,26,13,14],croquet=[222,118,23,10];
+export const breakfast=[136,26,13,14],croquet=[246,224,40,32];
 export function breakfastRadius(t){
   return 1+Math.sin(2*t)**2*(.046+.079*Math.cos(3*t+.2));
 }
@@ -50,9 +50,9 @@ function terraces(x,z,h){
     const start=roseRight-10*porch;
     // Finish the bank at the edge of the fixed green. Ease back to
     // the wider terrace as the walk passes either end of the lawn.
-    const edge=croquet[0]-croquet[2]/2;
+    const edge=210.5;
     const span=8+10*chapel+10*porch;
-    const nearGreen=blend((Math.abs(z-croquet[1])-croquet[3]/2)/6);
+    const nearGreen=blend((Math.abs(z-118)-5)/6);
     const arrival=1-blend((x-start)/(span-nearGreen*Math.max(0,start+span-edge)));
     level+=arrival*(family-level);
     const bank=blend((20-z)/16);

@@ -2,6 +2,7 @@ import {lakeFootBanks} from './lakeFoot.js';
 import {brookWalks,footBridge} from './erlenBrookPlan.js';
 import {inletPaths} from './inletWalk.js';
 import {rideTurf} from './lakeRide.js';
+import {hallSweep,contourRound,gardenRounds} from './parkroads.js';
 // Finished sections are in metres above the lake. The terrace lift is
 // already in the renderer and carriage camera, so take it out exactly once.
 import {seeSite} from './seeWalk.js';
@@ -120,7 +121,7 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
   }
   // A shared endpoint already has the exact road level. A second fade
   // would reinstate the underlying bank at the ends of the new paths.
-  if(outerWalks.some(([walk])=>line===walk) || line===southDrive)
+  if(outerWalks.some(([walk])=>line===walk) || line===southDrive || gardenRounds.includes(line) || line===hallSweep)
     for(const p of points)if(line!==southDrive || b.s-p.s<12)p.weight=1;
   // A single tangent joins the downhill edge of the carriageway to
   // the shore path. Keep the turn out of the formal avenue level.
@@ -211,14 +212,16 @@ export function setParkGrades(base){
   // finished metres before tying the mill path to the common bend.
   form(grottoWalk,2,6,.088,at,0,Infinity,6,.014);
 
-  form(southWalk,2.1,6,.108,at,0,Infinity,4,.014);
+
+
+  form(southWalk,2.1,9,.072,at,0,Infinity,4,.014);
   // Where the two footpaths skirt the drive below the grotto, retain
   // a gentle continuous grade for the full width of the carriage.
   const shoulder=inlandArc.filter(([x,z])=>x< -47&&x> -109&&z<250);
   form(shoulder,3.8,5,.075,at,0,Infinity,7);
   form(millLink,1.8,4,.075,at,0,Infinity,.5);
-  form(highWalk,1.85,21,.077,at,0,Infinity,.5);
-  form(woodReturn,1.6,13,.087,at,0,Infinity,3,.009);
+  form(highWalk,1.85,21,.068,at,0,Infinity,.5);
+  form(woodReturn,1.6,14,.064,at,0,Infinity,3,.009);
   // Keep the pull-offs on the same easy grade as the through road.
   for(const bay of [erlenSweep,prospectSweep])form(bay,5.2,6,.074,at,0,Infinity,5);
   form(guestSweep,4.5,2.5,.074,at,0,Infinity,4,.01);
@@ -246,6 +249,13 @@ export function setParkGrades(base){
   for(const line of [fruitWalk,meadowWalk,ponyRide])
     form(line,line===ponyRide?3:1.6,9,.078,at,0,Infinity,8,.008);
   for(const [line,width] of outerWalks) form(line,width,15,.072,at,0,Infinity,1.5,.007);
+  form(hallSweep,3.9,11,.058,at);
+  for(const [i,line] of gardenRounds.entries()){
+    if(i===5||hallSweep.includes(line[0]))continue;
+    const length=line.slice(1).reduce((m,[x,z],k)=>m+Math.hypot(x-line[k][0],z-line[k][1]),0);
+    const average=Math.abs(at(...line[0])-at(...line.at(-1)))/length;
+    form(line,1.9,i===12||line===contourRound?13:6,Math.max(.053,average+.004),at,0,Infinity,3,.006);
+  }
 }
 
 export function parkGrade(x,z,h){

@@ -1,3 +1,4 @@
+import {roundNames} from './gardenRounds.js';
 import {homeFarmText} from './homeFarmText.js';
 import {grandText} from './grandText.js';
 import {worksNames} from './economyWorksPlan.js';
@@ -78,7 +79,7 @@ export const placeText={
   'Spare beds':['Łóżka zapasowe','Reservebetten'],
   'Tank loft':['Zbiornik na wodę','Wasserbehälter'],
   'Old store above the chapel':['Dawny skład nad kaplicą','Alte Kammer über der Kapelle'],
-  ...gardenNames,...bosquetNames,...terraceNames,
+  ...roundNames,...gardenNames,...bosquetNames,...terraceNames,
   'Grand esplanade':['Wielka esplanada','Große Esplanade'],
   'North inner court':['Dziedziniec północny','Nördlicher Innenhof'],
   'South inner court':['Dziedziniec południowy','Südlicher Innenhof'],

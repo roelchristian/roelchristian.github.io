@@ -20,7 +20,10 @@ const circuitSeats=[
   [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
   [119.3,666.4,2.32],grottoSeat,
   // Look across the carriage road towards the southern gravel spit.
-  [319.3,439.2,-.03],[107.2,252.7,.701]
+  [319.3,439.2,-.03],[107.2,252.7,.701],
+  [143.5,239,.2],[144.5,244,.2],[-23,708,-.75],
+  [222,116,0],[-32,204,0],[32,204,0],[259,246,Math.PI],[239,279,Math.PI],
+  [175,-53,1.4],[-165,106,0],[-242,105,-.4]
 ].map((seat,i)=>{
   const [x,z,angle]=seat;
   return {x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0,hasBay:recessed.includes(seat)};

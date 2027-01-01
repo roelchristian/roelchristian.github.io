@@ -1,4 +1,5 @@
 import {workerViews} from './villageWorkersPlan.js';
+import {gardenBench,roundViews,sheltered as gardenRoof} from './gardenRounds.js';
 import {lift} from './gradeField.js';
 import {lawnAxes} from './parkPlanting.js';
 import {setParkGrades,parkGrade} from './parkGrade.js';
@@ -273,6 +274,9 @@ const millBenches=[
 import {ridingHallAccess,ridingHallRise} from './ridingHallPlan.js';
 import {ridingGroundsBlocked} from './ridingGroundsPlan.js';
 export function terrain(x,z) {
+  return gardenBench(x,z,estateLand(x,z),estateLand);
+}
+function estateLand(x,z) {
   let h=roadSurface(x,z);
   // Cut the upper shoulder behind the bay. Keep the gravel outside
   // the masonry and the two service thresholds level with their steps.
@@ -639,6 +643,7 @@ export function onIsland(x,z) {
 }
 import {inletDeck,inletView} from './inletWalk.js';
 export function ground(x,z) {
+  if(gardenRoof(x,z))return terrain(x,z)+.065;
   const inletY=inletDeck(x,z);
   if(typeof inletY==='number')return inletY;
   if(x>=129 && x<=153 && z>=-377 && z<=-331)
@@ -1094,3 +1099,4 @@ views.push({label:'Island obelisk',slug:'island-obelisk',x:-8,z:491.3,yaw:1.53,p
   aliases:'Sarnowski monument obelisk na wyspie Inselobelisk'});
 
 views.push(inletView);
+views.push(...roundViews);

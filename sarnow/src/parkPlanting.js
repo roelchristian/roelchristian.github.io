@@ -1,3 +1,4 @@
+import {gardenReserve} from './gardenRounds.js';
 import {highSeat,woodSeat} from './parkWalks.js';
 // Southings and westings. Each group has its own seed in parkGroves.
 // Sparse oaks at the hay margins leave the middle clear for a scythe.
@@ -93,6 +94,7 @@ export function parkOpening(x,z){
   if(z>310 && z<455 && x>130 &&
      (Math.abs(x-z*414/439)<10 || Math.abs(x-z*230/423)<9))return true;
   if(z>625 && z<647 && x>169 && x<195)return true;
+  if(gardenReserve(x,z))return true;
   if(z<0){
     // The chapel and South Lawn look straight to the garden wall.
     // Keep both the former paddock and the new working yards clear.

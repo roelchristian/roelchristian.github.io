@@ -1,6 +1,7 @@
 import {workerLots} from './villageWorkersPlan.js';
 import {buildVillageWorkers} from './villageWorkers.js';
 import {buildVillageFields} from './villageFields.js';
+import {buildGardenRounds} from './gardenPavilions.js';
 import {breakfast} from './playLawn.js';
 import {buildTerraces} from './terraceGarden.js';
 import {buildBosquets,buildTowerWalks} from './bosquets.js';
@@ -809,6 +810,7 @@ export function* parkSteps() {
     plume([x,y,z],angle,2.4*r,2.42*h,col,72+Math.floor(rand()*5),3);
   },terrain);
   buildParkAmenities(terrain);
+  buildGardenRounds(terrain,renderedGround);
   buildParkSeats(terrain); buildCircuitSeats(terrain);
   buildParkFlora();
   addInnYard(); addDomesticLife(); buildPrivies(terrain);

@@ -7,7 +7,7 @@ export const gardenPlaces=[
   {label:'Breakfast garden',slug:'breakfast-garden',x:136,z:34,yaw:0,pitch:-.17,aliases:'southern lawn coffee'},
   {label:'North lawn',slug:'carpet-bed',x:-102,z:152,yaw:0,pitch:-.14},
   {label:'Tree nursery trials',slug:'tree-nursery',x:-241.76,z:-37,yaw:Math.PI/2,pitch:-.21,aliases:'botanical collection specimens arboretum'},
-  {label:'Croquet lawn',slug:'croquet',x:222,z:125,yaw:Math.PI,pitch:-.14},
+  {label:'Croquet lawn',slug:'croquet',x:246,z:242,yaw:0,pitch:-.14},
   {label:'North terrace prospect',slug:'terrace-north',x:-4.65,z:8.15,yaw:Math.PI+.026,pitch:-.057},
   {label:'South terrace prospect',slug:'terrace-south',x:4.65,z:8.15,yaw:Math.PI-.026,pitch:-.057},
 ];
@@ -22,6 +22,7 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z
 // The garden transfers are on the outer drives. These are request
 // stops on a palace outing, independent of the numbered post-road stages.
 export const gardenTransfers={
+  'hall-halt':'Seehalle',
   'upper-halt':'Upper Sarnów','lower-halt':'Lower Sarnów','millers-halt':'Mill hamlet',
   'grooms-halt':'Grooms’ cottages','cottages-halt':'Farm cottages',
   'north-terrace':'North terrace halt','south-terrace':'South terrace halt',
@@ -33,6 +34,9 @@ export const gardenTransfers={
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
   switch(target.slug) {
+    case 'games-pavilion': case 'tennis-lawn': case 'croquet': return 'south-garden';
+    case 'south-prospect': return 'south-terrace';
+    case 'family-loggia': return 'lawn-halt';
     case 'north-tower-terrace': return 'north-terrace';
     case 'south-tower-terrace': return 'south-terrace';
     // Alight on the outer drives and continue along the lime walk.
@@ -52,7 +56,8 @@ export function gardenTransfer(target){
     case 'Farm cottages': return 'cottages-halt';
     case 'Garden pump': case 'Orangery': case 'Palm house': case 'Winter galleries': case 'Peach house':
     case 'Tree nursery trials': case 'Gardener’s house': case 'Stokehouse': case 'Coal store': return 'glasshouse-halt';
-    case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': case 'Marian grotto': return 'lake-halt';
+    case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': return 'hall-halt';
+    case 'Marian grotto': return 'lake-halt';
     case 'Fruit walk': case 'Pony meadow': case 'Eastern park': case 'Counting room': return 'east-halt';
     case 'Lower mill': case 'Mill yard': case 'Linseed press': return 'mill-halt';
     case 'Stable yard': case 'Paddock': case 'Stable avenue': case 'Covered riding school': case 'Open manège': case 'North paddock': return 'stable-halt';

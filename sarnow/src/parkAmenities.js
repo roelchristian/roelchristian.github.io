@@ -1,3 +1,4 @@
+import {roundBlocked,sheltered} from './gardenRounds.js';
 // South and west of the palace, in metres. Fixed items reserve their
 // footprints at every quality. Small portable things follow the garden day.
 import {croquet} from './playLawn.js';
@@ -37,6 +38,7 @@ export const parkFixtures=[
 ];
 
 export function parkAmenityBlocked(x,z,mounted=false){
+  if(roundBlocked(x,z,mounted))return true;
   if(z< -320||z>1257||x< -392||x>418)return false;
   const pad=mounted?.58:.25;
   for(const f of parkFixtures){
@@ -55,6 +57,7 @@ export function parkSheltered({x,z,aerial}){
   if(!aerial && ((x>129 && x<153 && z> -377 && z< -331) ||
      (x>138 && x<144 && z>=-331 && z< -318)))return true;
   if(aerial)return false;
+  if(sheltered(x,z))return true;
   for(const f of [hut,oakHut,retreat]){
     const a=x-f.x,b=z-f.z;
     if(Math.abs(a*f.c+b*f.s)<1.57 && Math.abs(b*f.c-a*f.s)<1.04)return true;

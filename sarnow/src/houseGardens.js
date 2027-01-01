@@ -220,7 +220,7 @@ function lawnGroups(g,rng){
   // A temporary family croquet setting with painted hoops and ash mallet.
   gardenSurface(24,'reading');
   const ivory=0xe6dabc,[cx,cz]=croquet;
-  for(const [u,v] of [[cx-8,cz-3],[cx-8,cz+3],[cx+8,cz-3],[cx+8,cz+3],[cx-4,cz],[cx+4,cz]]){
+  for(const [u,v] of [[cx-10,cz-6],[cx-10,cz+6],[cx+10,cz-6],[cx+10,cz+6],[cx-5,cz],[cx+5,cz]]){
     const Y=g(u,v);
     for(const d of [-.073,.073]){
       const z=v+d;

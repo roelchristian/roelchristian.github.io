@@ -1,3 +1,4 @@
+import {hallSweep,hallHalt} from './parkroads.js';
 import {settlementViews} from './villageGrowthPlan.js';
 import {millersHalt,millersLane,groomsHalt,groomsLane} from './villageWorkersPlan.js';
 import {lift} from './gradeField.js';
@@ -173,10 +174,12 @@ function gardenSpan(kind){
     const join=southDrive.at(-1);
     const road=[...sweep,...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
       ...southDrive.slice(0,-1),...inlandArc.slice(junction(inlandArc,join),inlandArc.indexOf(northTerraceHalt)+1)];
-    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt,southTerraceHalt,lakeHalt,northTerraceHalt,lawnHalt],
+    const start=junction(road,hallSweep[0]),finish=junction(road,hallSweep.at(-1));
+    road.splice(start,finish-start+1,...hallSweep);
+    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt,southTerraceHalt,lakeHalt,northTerraceHalt,lawnHalt,hallHalt],
       [southDrive[0],road[junction(road,join)]]);
   }
-  const index=['south-garden','south-chapel','south-terrace','lake-halt','north-terrace','lawn-halt'].indexOf(kind)+1;
+  const index=['south-garden','south-chapel','south-terrace','lake-halt','north-terrace','lawn-halt','hall-halt'].indexOf(kind)+1;
   return [gardenBase,gardenTrip.halts.find(h=>h.index===index).s];
 }
 // Reserve separate intervals for the eastern circuit and the three

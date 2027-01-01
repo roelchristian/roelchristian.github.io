@@ -390,3 +390,38 @@ for(const [line,width] of inletPaths){
   parkRoads.push([line,width]);
   throughWalks.add(line);
 }
+// Garden rounds meet the exact nodes used by the walking graph. The
+// service gate of the dairy opens uphill, away from the verandah.
+import {lawnWalk,pastureWalk} from './parkWalks.js';
+import {southernPromenade,woodlandWalk} from './hillPlan.js';
+const closest=(line,x,z)=>line.reduce((a,b)=>
+  Math.hypot(a[0]-x,a[1]-z)<Math.hypot(b[0]-x,b[1]-z)?a:b);
+export const gardenRounds=[];
+function promenade(w,...stations){
+  const line=path(w,stations.map(plot));
+  line[0]=stations[0];line[line.length-1]=stations.at(-1);
+  throughWalks.add(line);
+  gardenRounds.push(line);
+  return line;
+}
+promenade(1.65,closest(lawnWalk,133,-32),[143,-27],[145,-12],[153,-8],closest(lawnWalk,163,-7));
+promenade(1.55,[149,26],[149,14],[153,-8]);
+promenade(2.1,closest(southDrive,239,147),[234,161],[221,174],[221,199],[220,224],[224,242],[246,242],[271,241],[276,220],[262,203],[244,191],closest(deerLink,239,193));
+promenade(1.7,[224,242],[219,255],[229,278],[253,280],[274,277],[275,257],[271,241]);
+promenade(1.7,[219,255],[236,255],[246,255],[275,257]);
+promenade(1.55,closest(iceWalk,230,254),[236,255]);
+promenade(1.65,closest(pastureWalk,394,137),[396,145],[399,147],[404,145],[410,149],[412,164],closest(pastureWalk,406,185));
+promenade(1.4,closest(pastureWalk,388,110),[397,101],[406,107],[417,126],[417,142],[410,149]);
+export const contourRound=promenade(2.05,closest(southernPromenade,402,-11),
+ [415,4],[430,21],[447,27],[461,17],[461,-6],[450,-16],[442,-36],[445,-49],[455,-61],closest(woodlandWalk,459,-88));
+promenade(1.55,closest(lakeCircuit,207,638),[231,639],[237,645],[224,652],[205,658],[183,662],[165,654],[167,648],closest(lakeCircuit,181,644));
+promenade(1.7,exedraWalk[7],[-18,711],[-21,703],[-27,695],[-38,686],landingWalk[1]);
+promenade(1.5,[-21,703],[-11,695],[5,690],[18,694],closest(woodlandPromenades[1],26,697));
+promenade(1.65,closest(woodReturn,127,765),[107,778],[87,797],[94,806],[121,804],[151,808],closest(highWalk,161,830));
+// Follow the north bank to an alighting point below the grotto. The
+// wheel tracks return to the through road short of the tower steps.
+export const hallSweep=path(3.9,[[-91,225],[-91,241],[-78,256],[-63,270],[-62,278],
+  [-71,282],[-93,274],[-113,269],[-124,264]].map(plot));
+pleasureRoads.add(hallSweep);
+export const hallHalt=closest(hallSweep,-62,278);
+promenade(1.95,hallHalt,closest(grottoWalk,-55,278),closest(lakePromenade,-58,290));

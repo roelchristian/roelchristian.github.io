@@ -14,7 +14,16 @@ export function tread(f,z){
   for(const [offset,n] of f.intervals) k+=min(n,max(0,(z-f.top-offset)/.4));
   return f.level-.15*k;
 }
+// The four flights occupy the first 39 m of the falling northern avenue.
+// Make the pauses long enough for a pair walking abreast to turn.
+export const limeFlights=[146,156.8,166,175.5];
+export function limeLevel(a){
+  let y=26.3;
+  for(const start of limeFlights)y-=1.5795*clip((a-start)/5);
+  return y;
+}
 export function terraceStep(x,z){
+  if(x<=-143&&x>=-182&&abs(z-limeWalkZ)<3.85)return limeLevel(-x)+.09-lift(x,z);
   if(z<upperStairZ||z>174||abs(x)>143)return towerStep(x,z);
   for(const f of flights)if(z>=f.top&&z<=f.foot)
     for(const [l,r] of f.runs)if(x>l&&x<r)return tread(f,z)+.065-lift(x,z);
@@ -23,8 +32,8 @@ function northernGrade(a){
   if(a<=143)return 26.3;
   if(a<182)return 26.3-(a-143)*6.318/39;
   if(a<240)return 19.982-(a-182)*4.982/58;
-  if(a<280)return 15-(a-240)*.1;
-  return 11-(a-280)*.08;
+  if(a<280)return 15-(a-240)*.0625;
+  return 12.5-(a-280)*.078;
 }
 // Lengthen the transition only on the footpath out of the south gate.
 // At either corner the gravel drive retains its independent camber.
@@ -36,7 +45,12 @@ function padWeight(x,z){
 export function formalGrade(x,z,h){
   let y=gardenPlanes(x,z,h);
 
-  return z>=86&&abs(x)>121&&abs(x)<169?towerGrade(x,z,y):y;
+  if(z>=86&&abs(x)>121&&abs(x)<169)y=towerGrade(x,z,y);
+  if(x<=-143&&x>=-182&&abs(z-limeWalkZ)<8){
+    const d=abs(z-limeWalkZ);
+    y+=(limeLevel(-x)-lift(x,z)-y)*(1-ease((d-3.95)/4));
+  }
+  return y;
 }
 function gardenPlanes(x,z,h){
   // Carry the axial walk down to the carriage crossing, with the
@@ -101,7 +115,7 @@ export const beds=[],pools=[],terracePaths=[];
 // Retain the gallery knots and repeat their outlines below the stairs.
 export const firstKnots=[],firstYews=[];
 for(const s of [-1,1]){
-  for(const [u,z,w,d,lobes] of [[17.5,lowerZ,7.8,7.6,8],[47,lowerZ,5.3,6.2,4],[65,65,10.6,8.7,8],[57,45,3.6,4.3,4]]){
+  for(const [u,z,w,d,lobes] of [[17.5,lowerZ,5.6,5.5,4],[65,65,10.6,8.7,8],[57,45,3.6,4.3,4]]){
     const x=s*u;
     const outline=Array.from({length:lobes*6},(_,i)=>{
       const a=i*2*PI/(lobes*6),r=.84+.16*cos(lobes*a);
@@ -157,10 +171,12 @@ function inside(p,x,z){
   return hit;
 }
 export function terraceBlocked(x,z,mounted=false){
+  if(mounted&&x< -143&&x> -182&&abs(z-limeWalkZ)<4)return true;
   if(abs(x)>136&&towerBlocked(x,z,mounted))return true;
   const a=abs(x);
   if(z<19||z>205||a>143.3)return false;
   if(abs(a-sideX)<5 && hypot(a-sideX,min(abs(z-stagZ),abs(z-flowerZ),abs(z-lowerZ)))<sideRadius+(mounted?1.15:.48))return true;
+  if(abs(a-48.95)<.65&&[31,45,63,78].some(v=>abs(z-v)<.65))return true;
   if(a<8 && hypot(a,z-stagZ)<stagRadius+(mounted?1.15:.48))return true;
   for(const f of flights)if(z>f.top-.36&&z<f.foot+.36)
     return mounted||!f.runs.some(([l,r])=>x>l+.46&&x<r-.46);
