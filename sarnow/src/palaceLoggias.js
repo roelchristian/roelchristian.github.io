@@ -2,9 +2,9 @@ import {watchLamp} from './palaceOrnament.js';
 import {lantern} from './illumination.js';
 // Garden additions share the two existing floor datums. Use the same
 // column centres for the colonnade, its openings and the walk.
-import {box,quad,tri,ring,surface} from './mesh.js';
+import {box,quad,tri,ring,surface,tint} from './mesh.js';
 import {bayCraft,limewash} from './palaceBays.js';
-import {register,palaceWindow,cornice} from './exteriorDetail.js';
+import {register,palaceWindow,cornice,patera} from './exteriorDetail.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
@@ -85,21 +85,37 @@ function arch(x,z,w,along,curve){
   const r=w/2-.42,h=Math.min(1.46,r*.84);
   const pt=curve??((u,v,t)=>[x+(along?t:u),Y+v,z+(along?u:t)]);
   const path=(a,t,d=0)=>pt((r+d)*Math.cos(a),3.06+(h+d)*Math.sin(a),t);
-  const segments=w>6?12:w>4?8:6;
+  const segments=w>6?16:w>4?12:10;
+  // Alternate the shallow limewash lifts and the beds of the soffit.
+  const wash=tint(ground,.982+.014*Math.sin(pt(0,0,0)[2]*3.7+w)),shade=tint(wash,.905);
+  surface(16);
   for(let i=0;i<segments;i++){
     const a=i*Math.PI/segments,b=(i+1)*Math.PI/segments;
-    quad(path(a,-.34),path(a,.34),path(b,.34),path(b,-.34),stone);
+    quad(path(a,-.34),path(a,.34),path(b,.34),path(b,-.34),i%2?stone:tint(stone,.958));
     for(const t of [-.34,.34]){
-      quad(path(a,t),path(b,t),pt(r*Math.cos(b),4.94,t),pt(r*Math.cos(a),4.94,t),ground);
+      const l=path(a,t),q=path(b,t),u=pt(r*Math.cos(b),4.94,t),v=pt(r*Math.cos(a),4.94,t);
+      surface(12);
+      tri(l,q,u,wash,wash,shade);
+      tri(l,u,v,wash,shade,shade);
+      surface(16);
+      quad(path(a,t*1.012),path(b,t*1.012),path(b,t*1.012,.19),path(a,t*1.012,.19),i%2?ivory:stone);
     }
   }
+  surface(12);
   for(const s of [-1,1]){
     // Adjacent spandrels meet over the capital. Only their faces show.
     const a=s*r,b=s*(r+.42);
-    for(const t of [-.34,.34])quad(pt(a,3.06,t),pt(b,3.06,t),pt(b,4.94,t),pt(a,4.94,t),ground);
+    for(const t of [-.34,.34])quad(pt(a,3.06,t),pt(b,3.06,t),pt(b,4.94,t),pt(a,4.94,t),wash);
+  }
+  surface(16);
+  for(const side of [-1,1]){
+    const t=side*.39;
+    quad(pt(-w/2,4.865,t),pt(w/2,4.865,t),pt(w/2,4.94,t),pt(-w/2,4.94,t),ivory);
+    quad(pt(-w/2,4.865,t),pt(w/2,4.865,t),pt(w/2,4.865,side*.34),pt(-w/2,4.865,side*.34),stone);
   }
   register(pt(0,3.9,0),w/2+.7,()=>{
     surface(16);
+    quad(pt(-.13,3+h,-.405),pt(.13,3+h,-.405),pt(.13,3+h,.405),pt(-.13,3+h,.405),stone);
     // Projecting wedge and a second, narrower order outside the arch ring.
     for(const t of [-.405,.405]){
       quad(pt(-.13,3+h,t),pt(.13,3+h,t),pt(.22,3.40+h,t),pt(-.22,3.40+h,t),ivory);
@@ -110,8 +126,24 @@ function arch(x,z,w,along,curve){
       const a=i*Math.PI/segments,b=(i+1)*Math.PI/segments;
       const edge=t*.946;
       quad(path(a,edge),path(b,edge),path(b,edge,.18),path(a,edge,.18),i%2?ivory:stone);
+      quad(path(a,edge,.18),path(b,edge,.18),path(b,t,.18),path(a,t,.18),stone);
+      quad(path(a,t,.28),path(b,t,.28),path(b,t*.91,.28),path(a,t*.91,.28),stone);
       quad(path(a,t,.18),path(b,t,.18),path(b,t,.215),path(a,t,.215),plinth);
       quad(path(a,t,.215),path(b,t,.215),path(b,t,.28),path(a,t,.28),ivory);
+    }
+    // Struck joints cross the intrados and return onto both arch rings.
+    for(let i=1;i<segments;i++){
+      const a=Math.PI*i/segments,d=.009/r;
+      quad(path(a-d,-.34,-.005),path(a+d,-.34,-.005),path(a+d,.34,-.005),path(a-d,.34,-.005),plinth);
+      for(const t of [-.354,.354])
+        quad(path(a-d,t),path(a+d,t),path(a+d,t,.18),path(a-d,t,.18),plinth);
+    }
+  },()=>{
+    surface(16);
+    for(const side of [-1,1]){
+      const face=(u,y,t)=>pt(u,y,t*side);
+      patera(face,0,3.205+h,.409,.115,stone);
+      for(const dir of [-1,1])patera(face,dir*(r-.16),4.53,.344,.175,ivory);
     }
   });
 }
@@ -126,6 +158,16 @@ function urn(x,z){
   });
 }
 
+// The permanent silhouettes fit inside these faceted limestone turnings.
+// Both decks share the same neck, lower swell and square bedding.
+const turningProfile=[[.19,.142],[.30,.112],[.395,.139],[.61,.087],[.86,.124],[.98,.144]];
+function turning(x,y,z) {
+  const levels=turningProfile;
+  for(let i=1;i<levels.length;i++){
+    const [h,r]=levels[i-1],[t,q]=levels[i];
+    ring(x,y+h,z,r,t-h,q,i===1||i===4?stone:ivory,5,1,false);
+  }
+}
 function rail(x,z,u,v,y,shortReturn=false){
   const dx=u-x,dz=v-z,len=Math.abs(dx+dz),n=Math.ceil(len/(shortReturn?.55:.495));
   for(const [h,w,d,c] of [[0,.32,.19,stone],[.98,.39,.14,ivory]])
@@ -136,7 +178,7 @@ function rail(x,z,u,v,y,shortReturn=false){
       const t=(i+.5)/n,a=x+t*dx,b=z+t*dz;
       // The slim turnings are read in silhouette from both directions.
       for(const side of [-1,1]){
-        const at=(w,h)=>[a+w,y+h,b+w*side];
+        const at=(w,h)=>[a+.64*w,y+h,b+.64*w*side];
         if(shortReturn)quad(at(-.083,.19),at(.083,.19),at(.083,.98),at(-.083,.98),ivory);
         else {
           quad(at(-.115,.19),at(.115,.19),at(.051,.46),at(-.051,.46),stone);
@@ -145,6 +187,13 @@ function rail(x,z,u,v,y,shortReturn=false){
       }
     }
   }
+  if(!shortReturn)register([(x+u)/2,y+.56,(z+v)/2],len/2+.7,()=>{
+    surface(16);
+    for(let i=0;i<n;i++){
+      const t=(i+.5)/n;
+      turning(x+t*dx,y,z+t*dz);
+    }
+  });
   // Keep the return balusters visible on every tier.
   turnings();
 }
@@ -241,6 +290,12 @@ function ceiling(sign){
 function coping(x,z,w,d) {
   surface(16);
   box(x,Y+4.92,z,w,.39,d,ivory);
+  const band=(u,h,t)=>[x+u,Y+4.99+(h-11.245)*.69,z+d/2+t*.42];
+  cornice(band,w,Math.round(w/.475));
+  for(const side of [-1,1]){
+    const end=(u,h,t)=>[x+side*(w/2+t*.42),Y+4.99+(h-11.245)*.69,z+u];
+    cornice(end,d,Math.round(d/.475));
+  }
   box(x,Y+4.95,z,w+.15,.077,d+.15,plinth);
   box(x,Y+5.18,z,w+.28,.105,d+.28,stone);
   surface(14);
@@ -317,6 +372,75 @@ function balcony(sign) {
   balconyFittings(sign);
 }
 
+// The gallery pier remains square on its surveyed footprint. Keep the
+// recessed panels on all four sides as the arcade turns past the garden.
+function arcadePier(x,z){
+  surface(16);
+  shaft(x,Y,z,.78,4.94,.78,stone);
+  shaft(x,Y,z,.88,.37,.88,plinth,'top');
+  shaft(x,Y+.37,z,.92,.105,.92,ivory,'top');
+  box(x,Y+2.84,z,.96,.22,.96,ivory);
+  shaft(x,deck,z,.56,1.13,.56,stone,'base');
+  box(x,deck+1.13,z,.67,.095,.67,ivory);
+  register([x,Y+3.23,z],3.5,()=>{
+    surface(16);
+    shaft(x,Y+2.71,z,.86,.13,.86,ivory,'base');
+    shaft(x,Y+2.8,z,.925,.047,.925,plinth,'base');
+    shaft(x,deck+1.04,z,.61,.09,.61,plinth,'base');
+    for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1]]){
+      const p=(u,h,t)=>[x+u*dz+t*dx,Y+h,z-u*dx+t*dz];
+      const {panel}=towerFace(p);
+      for(const [y,h,w,d] of [[.54,2.1,.56,.39],[3.17,1.56,.49,.39],[storey+.24,.73,.36,.28]]){
+        panel(0,y,d+.006,w,h,plinth);
+        panel(0,y+.044,d+.012,w-.088,h-.088,ivory);
+        panel(0,y+.078,d+.018,w-.156,h-.156,stone);
+      }
+    }
+  });
+}
+
+// Interpolate on the actual deck chords so the narrow paving joints
+// and the ceiling borders meet the same radial seams at every bend.
+function galleryBay(P,j,dye){
+  const at=(u,h,r)=>{
+    const k=u<.5?0:1,t=2*u-k;
+    const a=P((j+k/2)/arcadeBays,h,r),b=P((j+(k+1)/2)/arcadeBays,h,r);
+    return [a[0]+(b[0]-a[0])*t,a[1],a[2]+(b[2]-a[2])*t];
+  };
+  const strip=(a,b,l,r,y,c)=>quad(at(a,y,l),at(a,y,r),at(b,y,r),at(b,y,l),c);
+  const diamond=(u,y,r,w,d,c)=>quad(at(u-w,y,r),at(u,y,r-d),at(u+w,y,r),at(u,y,r+d),c);
+  surface(16);
+  for(const a of [0,.5]){
+    for(const side of [-1,1]){
+      for(const y of [0,storey])strip(a,a+.5,.695*side,.735*side,y+.006,dye);
+      strip(a,a+.5,.62*side,.68*side,4.928,stone);
+    }
+    strip(a,a+.5,-.62,.62,4.932,0xe6ddc7);
+  }
+  register(at(.5,2.7,0),4.6,()=>{
+    surface(16);
+    for(const a of [0,.5]){
+      for(const y of [0,storey]){
+        for(const side of [-1,1]){
+          strip(a,a+.5,.657*side,.67*side,y+.007,plinth);
+          strip(a,a+.5,.329*side,.334*side,y+.007,plinth);
+        }
+        for(const u of [a,a+.25])strip(u,u+.004,-.65,.65,y+.008,plinth);
+        diamond(a+.25,y+.01,0,.05,.073,dye);
+        diamond(a+.25,y+.012,0,.025,.036,ivory);
+      }
+      // Shallow painted soffit with a central boss and stepped margins.
+      strip(a+.024,a+.476,-.574,.574,4.916,0x657e87);
+      strip(a+.041,a+.459,-.548,.548,4.909,ivory);
+      strip(a+.057,a+.443,-.52,.52,4.901,0xe3dfc8);
+      diamond(a+.25,4.893,0,.126,.19,stone);
+      diamond(a+.25,4.887,0,.094,.145,ivory);
+      const [x,y,z]=at(a+.25,4.887,0);
+      ring(x,y-.072,z,.108,.072,.185,brass,8);
+    }
+  });
+}
+
 // Both decks and the balustrades use the same radial stations as the map.
 function arcade(sign){
   const P=(u,h,r)=>{
@@ -324,6 +448,7 @@ function arcade(sign){
     return [sign*x,Y+h,z];
   };
   const count=arcadeBays*2;
+  for(let j=0;j<arcadeBays;j++)galleryBay(P,j,sign<0?verde:porphyry);
   for(let j=0;j<count;j++) {
     const a=j/count,b=(j+1)/count;
     surface(14);
@@ -333,17 +458,40 @@ function arcade(sign){
       quad(P(a,-3.8,side),P(b,-3.8,side),P(b,0,side),P(a,0,side),plinth);
       surface(16);
       quad(P(a,4.94,side),P(b,4.94,side),P(b,storey,side),P(a,storey,side),ivory);
+      // The hall dentil course follows each half-bay around the bend.
+      const d=(u,h,t)=>P(a+(b-a)*(.5+u),4.94+(h-11.245)*.76,side*(1+t*.22));
+      const len=Math.hypot(...P(a,0,side).map((v,i)=>v-P(b,0,side)[i]));
+      cornice((u,h,t)=>d(u/len,h,t),len,Math.round(len/.475));
       // Continuous coping with a solid foot and open balusters.
       for(const y of [0,storey]) {
         for(const [h,t,c] of [[0,.19,stone],[.98,.14,ivory]]){
           const l=side,r=.872*side;
           for(const s of [l,r])quad(P(a,y+h,s),P(b,y+h,s),P(b,y+h+t,s),P(a,y+h+t,s),c);
           quad(P(a,y+h+t,l),P(a,y+h+t,r),P(b,y+h+t,r),P(b,y+h+t,l),c);
+          if(h)quad(P(a,y+h,l),P(b,y+h,l),P(b,y+h,r),P(a,y+h,r),stone);
         }
+        // Leave the end station to the pier. Anchor each group to the
+        // same chord as the rail beneath it, including the last bay.
+        const s=.936*side;
+        const start=P(a,y,s),end=P(b,y,s);
+        const point=t=>[start[0]+t*(end[0]-start[0]),start[1],start[2]+t*(end[2]-start[2])];
+        const turns=[];
         for(let k=0;k<4;k++){
-          const u=a+(b-a)*(k+.5)/4,s=.936*side;
-          quad(P(u-.0035,y+.19,s),P(u+.0035,y+.19,s),P(u+.002,y+.98,s),P(u-.002,y+.98,s),stone);
+          const f=(k+.5)/4;
+          if((j%2===0&&k===0)||(j%2===1&&k===3))continue;
+          const u=a+(b-a)*f;
+          turns.push(point(f));
+          const w=.085*(b-a)/len;
+          const turn=(l,h,r,t,c)=>quad(P(u-w*l,y+h,s),P(u+w*l,y+h,s),P(u+w*r,y+t,s),P(u-w*r,y+t,s),c);
+          turn(1,.19,.44,.47,stone);
+          turn(.44,.47,1,.98,ivory);
         }
+        register(point(.5),len/2+1.2,()=>{
+          surface(16);
+          for(const pos of turns)turning(...pos);
+          for(const r of [side*1.012,side*.86])
+            quad(P(a,y+.991,r),P(b,y+.991,r),P(b,y+1.036,r),P(a,y+1.036,r),stone);
+        });
       }
     }
   }
@@ -355,10 +503,7 @@ function arcade(sign){
       return [sign*(s-t*(v-z)/len),Y+h,r+t*(u-x)/len];
     };
     arch(0,0,len,false,pt);
-    box(u*sign,Y,v,.78,4.94,.78,stone);
-    box(u*sign,Y+2.84,v,.96,.22,.96,ivory);
-    shaft(u*sign,deck,v,.56,1.13,.56,stone,'base');
-    box(u*sign,deck+1.13,v,.67,.095,.67,ivory);
+    arcadePier(u*sign,v);
   }
 }
 // The two terminal rooms remain closed at the arcade. The ordinary windows

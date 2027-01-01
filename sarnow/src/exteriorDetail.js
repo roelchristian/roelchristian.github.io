@@ -130,7 +130,7 @@ function boss(p,x,y,z,r,col,n=8) {
   const rim=(i,k,d)=>p(x+r*k*Math.cos(i*TAU/n),y+r*k*Math.sin(i*TAU/n),z+r*d);
   for(let i=0;i<n;i++) tri(rim(i,1,0),rim(i+1,1,0),p(x,y,z+r*.48),col);
 }
-function patera(p,x,y,z,r,col) {
+export function patera(p,x,y,z,r,col) {
   for(let i=0;i<8;i++) {
     const point=(a,k,t)=>p(x+r*k*Math.cos(a),y+r*k*Math.sin(a),z+t*r);
     const a=i*TAU/8,foot=point(a,.14,.07),tip=point(a,1,0),ridge=point(a,.63,.32);
