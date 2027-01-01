@@ -1,3 +1,5 @@
+import {districtLoad} from './districtLoad.js';
+import {approachPoint} from './mobileTravel.js';
 import {lift as gradeLift} from './gradeField.js';
 import {nearNahujChurch} from './nahujParish.js';
 import {nahujShelter} from './districtVillages.js';
@@ -361,24 +363,37 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   }
   let drawRoses;
   let fields;
-  function* outside() {
+  const predict=approachPoint();
+  let districts,unsorted=false;
+  const range=({bounds:v})=>Math.max(0,-v.r,v.l,-v.f,v.n);
+  function prepareDistrict(block) {
+    const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
+    if(parts.length)land.push({parts,layer:block.layer,bounds:enclose(parts.map(part=>part.bounds)),order:block.order});
+    block.data=null;
+    unsorted=true;
+  }
+  function orderLand(){
+    if(!unsorted)return;
+    land.sort((a,b)=>range(a)-range(b)||a.order-b.order);
+    unsorted=false;
+  }
+  function* outside(initial) {
     if(land) return;
     const blocks=yield* sceneSteps(buildScene);
     let index=0;
     drawRoses=rosePlantings(build=>({...prepare(localMesh(build)),rose:true}));
     land=[];
+    districts=districtLoad(initial,prepareDistrict,true);
     for(const block of blocks) {
       // Keep one culling and sort key for the original spatial cell.
       // Reading its pages in order avoids coalescing the whole landscape.
-      const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
-      if(parts.length) land.push({parts,layer:block.layer,bounds:enclose(parts.map(part=>part.bounds))});
-      block.data=null;
+      block.order=index;
+      if(!districts.defer(block,1)) prepareDistrict(block);
       if(++index%32===0) yield 70+22*index/blocks.length;
     }
     // Draw the palace and garden before the distant woods. Sort only once
     // so coplanar details always have the same order as the camera turns.
-    const range=({bounds:v})=>Math.max(0,-v.r,v.l,-v.f,v.n);
-    land.sort((a,b)=>range(a)-range(b));
+    orderLand();
     yield 92;
     walks=roadMask(2048,216,12,0);
     drive=roadMask(1024,144,house.x,house.z);
@@ -451,13 +466,17 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const staffDue=staff.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen);
     const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
     const windDue=!still && !parish && !camera.inSee && (!enclosed || throughWindow) && seconds-lastWater>=1/12;
+    if(districts?.count) {
+      if(!districts.advance(camera,w/h,predict(camera,now)))return false;
+      orderLand();
+    }
     if(last===key && !staffDue && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
     windFrame(weather,seconds,enclosed && !throughWindow,breeze);
     const travel=drift(seconds,breeze),[snowLine,cloudBase,scud,pool]=mountainWeather(weather);
     movingStud=false;
     visibleWater=false;
     lastWater=seconds;
-    if(!land && needsOutside(camera,threshold)) finishSteps(outside());
+    if(!land && needsOutside(camera,threshold)) finishSteps(outside(camera));
     if(!enclosed || throughWindow) shadeField.update(x,z);
     const flash=fireworkFlash(fireworks,still);
     const gardens=gardenMask(weather,minutes/60);
@@ -1458,7 +1477,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     return true;
   };
   render.prepareOutside=async(camera,progress)=>{
-    if(needsOutside(camera,doorwayView(camera))) await loadSteps(outside(),progress);
+    if(needsOutside(camera,doorwayView(camera))) await loadSteps(outside(camera),progress);
   };
   return render;
 }

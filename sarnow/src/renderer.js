@@ -86,6 +86,8 @@ import {daylight} from './daylight.js';
 import {width as weatherWidth,height as weatherHeight,wallWeather} from './palaceWeather.js';
 import {wicketAngles} from './roseWall.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
+import {approachPoint} from './mobileTravel.js';
+import {districtLoad} from './districtLoad.js';
 import {horse,earFlick} from './horse.js';
 import {terrain,trees,lakeMargin,lake,fall as smoothStep} from './estate.js';
 import {roadSheet} from './roadSurface.js';
@@ -107,7 +109,7 @@ const lakeBounds={
   n:Math.min(...lake.map(p=>p[1]))-12,f:Math.max(...lake.map(p=>p[1]))+12,b:0,t:0
 };
 
-export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress,classic=false) {
+export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,progress,classic=false,initial=null) {
   // Decode the printed sheets alongside shader preparation on direct entry.
   // Reuse the same images below and keep the ordinary approach lazy.
   const retry=new URL(import.meta.url).searchParams.get('retry');
@@ -176,7 +178,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const total=blocks.reduce((sum,b)=>sum+b.data.count*20,0);
   const terrainGrid=!classic && !lightweight && horizonGrid(),screens=[];
   let submitted=0,batch=0;
-  for(const block of blocks) {
+  const predict=approachPoint();
+  const districts=districtLoad(initial,prepareBlock);
+  let capacity=0,counts,offsets;
+  function prepareBlock(block) {
     const bytes=block.data.count*20;
     // The original Safari path keeps the authored triangle order, with
     // one vertex buffer per exterior block and no extra index buffer.
@@ -203,12 +208,22 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     }
     submitted+=bytes;
     batch+=bytes+(indices?.byteLength??0);
-    if(batch>=8*1024*1024) {
+    if(!classic && block.runs.length>capacity) {
+      capacity=block.runs.length;
+      if(counts){counts=new Int32Array(capacity);offsets=new Int32Array(capacity);}
+    }
+  }
+  const aspectAtEntry=(canvas.clientWidth||canvas.width)/(canvas.clientHeight||canvas.height);
+  let yielded=performance.now();
+  for(const block of blocks) {
+    if(districts.defer(block,aspectAtEntry))continue;
+    prepareBlock(block);
+    if(batch>=8*1024*1024 || (initial?.mobile && performance.now()-yielded>=11)) {
       progress('Loading the estate · '+Math.floor(70+30*submitted/total)+'%');
       gl.flush();
       await nextFrame();
       checkContext(gl,'geometry upload');
-      batch=0;
+      batch=0;yielded=performance.now();
     }
   }
   progress('Preparing the gardens and water…');
@@ -218,8 +233,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const multi=!classic && !lightweight && gl.getExtension('WEBGL_multi_draw');
   const commands=drawCommands(gl,multi,meter);
   const drawRidges=ridgeRenderer(gl,ridges,commands),drift=mountainDrift();
-  const capacity=classic?0:Math.max(...blocks.map(b=>b.runs.length));
-  const counts=new Int32Array(capacity),offsets=new Int32Array(capacity);
+  counts=new Int32Array(capacity);offsets=new Int32Array(capacity);
   function indexed(block,n) {
     if(n===1) commands.drawElements(gl.TRIANGLES,counts[0],block.indexType,offsets[0]);
     else if(multi) commands.indexed(gl.TRIANGLES,counts,block.indexType,offsets,n);
@@ -594,12 +608,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(u.gardenMask) gl.uniform1i(u.gardenMask,gardens);
     if(u.marketMask) gl.uniform1i(u.marketMask,marketMask);
   }
-  function cast(x,z,angle,sun,wickets,now,running) {
+  function cast(x,z,angle,sun,wickets,now,running,rapid) {
     // Refresh at intervals during the swing, and exactly at both stops.
     // Keep the exact projection used to write the depth map until the
     // light moves by about a tenth of a degree. A fresh matrix with an
     // old map would drag shadows across the façade.
-    const reusable=origin && gardens===shadowGardens && shadowFrost===(season.temp<=0) && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2])) &&
+    const reusable=origin && gardens===shadowGardens && shadowFrost===(season.temp<=0) && shadowLaundry===laundryOut(season,light.hour) && shadowDate===season.day && holdLight(running,now-lastShadow,Math.hypot(sun[0]-shadowDir[0],sun[1]-shadowDir[1],sun[2]-shadowDir[2]),rapid) &&
        Math.hypot(origin[0]-x,origin[2]-z)<91;
     if(reusable &&
        wickets.every((a,i)=>a===shadowWickets[i] || (a>0 && a<Math.PI/2 && Math.abs(a-shadowWickets[i])<.23)) &&
@@ -636,7 +650,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.uniform3fv(depth.u.shadowOrigin,origin);
     gl.uniform3fv(depth.u.shadowDir,shadowDir);
     const lit=patch?.test??sunTest(origin,shadowDir),observer=[x,terrain(x,z)+2,z];
-    for(const b of blocks) if(Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) {
+    for(const b of blocks) if(b.vao && Math.hypot(b.x-origin[0],b.z-origin[2])<215+b.radius) {
       if(classic) draw(b);
       // Use a stable shadow texel footprint, with full near geometry and
       // progressively simpler distant casters. This pass never uses camera occlusion.
@@ -864,12 +878,19 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       renderScale=scale;
       resize(scale);
     }
+    const ahead=camera.mobile?predict(camera,now):null;
+    const rapid=!!ahead && !camera.lockResolution && (camera.mounted || camera.carriage || camera.economy || camera.mapRoute?.effectiveRate>1);
+    if(districts.count) {
+      const ready=districts.advance(camera,canvas.width/canvas.height,ahead);
+      gl.bindVertexArray(null);
+      if(!ready){gl.flush();return false;}
+    }
     const threshold=doorwayView(camera);
     const shift=threshold?.service?threshold.y-threshold.insideY:0;
     const eyeRise=groundLift(x,z);
     const outsideY=y+(camera.service?shift:0);
     const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || parish===vault || !!camera.service;
-    if(!agl && !rooms && !enclosed && Math.hypot(x,z+20)<165) getPalace.warm();
+    if(!agl && !rooms && !enclosed && (Math.hypot(x,z+20)<165 || (ahead && Math.hypot(ahead.x,ahead.z+20)<165))) getPalace.warm();
     const showBotany=!agl && camera.detailed && !enclosed && !camera.inSee && !parish;
     // Fetch the two sheets at different points on the approach. A direct
     // arrival still requests both straight away in the indoor pass.
@@ -889,6 +910,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         for(const door of serviceDoors) {
           const d=(x-door.x)**2+(z-door.z)**2;
           if(d<dist && (!yardPlans.has(door.service) || d<8**2)) {nearest=door;dist=d;}
+        }
+        if(!nearest && ahead && !camera.mounted && !camera.carriage) {
+          for(const door of serviceDoors) {
+            const d=(ahead.x-door.x)**2+(ahead.z-door.z)**2;
+            if(d<dist && d<100){nearest=door;dist=d;}
+          }
         }
         if(nearest) indoor.approach(nearest.service);
       }
@@ -961,7 +988,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     }
     const fires=smoke.collect(x,z,outdoors,light.hour,report);
     if(meter?.enabled){timer.begin();meter.pass?.('shadow');}
-    const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running);
+    const recast=outdoors && cast(x,z,angle,light.sun,wickets,now,running,rapid);
     // From the crest, a level gaze takes in both millponds. The near-bank
     // pitch shortcut would leave their bed dry. At this distance fade to
     // a filtered sky reflection and avoid drawing the valley a second time.
@@ -1216,11 +1243,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(classic && !camera.inPalace && !camera.scope) {
         // Draw the original whole blocks outdoors. From the palace keep
         // the smaller, unindexed runs that fit through its windows.
-        for(const b of blocks) if(visible(b,b.radius)) draw(b);
+        for(const b of blocks) if(b.vao && visible(b,b.radius)) draw(b);
       } else {
         const ground=terrainGrid && !reflect && !enclosed && !camera.inSee && !parish;
         const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens),6):landscape;
         for(const b of blocks) {
+          if(!b.vao) continue;
           if(camera.inPalace && !reflect && !visibleFromPalace(b)) continue;
           drawVisible(b,visibleLand,eye,pixel);
         }
@@ -1403,7 +1431,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     } else if(relight || key!==last || mirrorDue ||
               (!reflectedView || birdDue && birds.swimmers && now-reflectedView.time>=167)) {
       const force=relight && !running || reflectedView?.day!==day || !last;
-      if(refreshMirror(reflectedView,now,position,forward,fx,fy,force)) {
+      if(refreshMirror(reflectedView,now,position,forward,fx,fy,force,rapid)) {
         pass(true);
         reflectedView={time:now,eye:position,forward,right,up,fx,fy,day};
         mirrored=true;

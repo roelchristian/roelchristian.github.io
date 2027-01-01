@@ -32,3 +32,5 @@
   #plan #destination-card div button { font-size:12px }
   #plan #destination-card output:not([hidden]) { margin:5px 1px }
 }
+#plan #destination-card #travel-to { min-height:44px }
+#plan #destination-card output[aria-busy=true] { color:var(--teal) }
