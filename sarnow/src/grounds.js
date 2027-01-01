@@ -334,11 +334,14 @@ for(const x of [47.8,61.3]) for(const z of [26,37,48,59]) roses.push([x,z]);
 const villageLanes=new Set([...villageRoads,...edgeRoads,...growthRoads,...worksRoads,...housePaths,...civicPaths,
   ...valleyRoads.slice(0,2)]);
 const principal=new Set([...paths.slice(0,3),approachRoads[0]]);
+// The horse standing and the flared approach are gravel, with no wheel ruts.
+import {summitWalks} from './castlePlan.js';
+const summitGravel=new Set(summitWalks.map(([points])=>points));
 export const finish={foot:0,carriage:110,village:174,drive:255};
 export function roadMaterial(route) {
   const [line,width]=route;
   if(principal.has(route) || line===limeDrive) return finish.drive;
-  if(width<2.5) return finish.foot;
+  if(width<2.5 || summitGravel.has(line)) return finish.foot;
   return villageLanes.has(route)?finish.village:finish.carriage;
 }
 // A loaded cart cuts inside the centreline as it turns. Round the inner

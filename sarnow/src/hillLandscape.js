@@ -1,13 +1,15 @@
+import {fern,flower} from './parkFlora.js';
+import {bush,sward} from './botany.js';
 import {spray} from './canopy.js';
 import {treeWind} from './mesh.js';
 import {castleClearing} from './castlePlan.js';
 import {prospect} from './carpathians.js';
 import {sedgeWind} from './herbs.js';
 import {estateTree} from './estateTrees.js';
-import {BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
+import {BELWEDER,bridleway,hillFootpath,hillDistance,southernPromenade,woodlandWalk,retreatCentres} from './hillPlan.js';
 import {register} from './exteriorDetail.js';
 import {ledges,along,flights,railLines} from './hillWalk.js';
-import {terrain,trees,canStand} from './estate.js';
+import {terrain,trees,canStand,treeWithin} from './estate.js';
 import {box,ring,quad,tri,randomStream,tint,surface,TAU} from './mesh.js';
 
 const {x:X,z:Z,yaw}=BELWEDER;
@@ -134,7 +136,8 @@ function fir(x,z,h) {
 export function buildHill(tree) {
   const rng=randomStream(4651895);
   const tones=[0x4d6734,0x617939,0x697e3e,0x425d36,0x73843d];
-  tree(X-5.6*c-3.1*s,Z-5.6*s+3.1*c,19,true,0x526e34);
+  // Set the specimen back from the widened gravel at the castle fork.
+  tree(X-6.8*c-3.1*s,Z-6.8*s+3.1*c,19,true,0x526e34);
   // Reserve the cart tracks and the turning place for the returning rider.
   function plant(x,z) {
     if(castleClearing(x,z) || x<360 || z< -376 || z>133 || hillDistance(x,z)<3.2 || Math.hypot(x-X,z-Z)<14) return;
@@ -220,4 +223,74 @@ export function buildHill(tree) {
     const a=yaw+(rng()-.5)*2.4,r=6.8+10*rng();
     stone(X+r*Math.sin(a),Z-r*Math.cos(a),.42+.73*rng(),.19+.57*rng(),rng);
   }
+  promenadePlanting(tree);
+}
+
+// Each group occupies just one side of a bend. The chainages are measured
+// from the deer walk or from the parting of the bridleway. Leave the nearer
+// bank bare at a prospect, even where the return limb passes just above it.
+function promenadePlanting(tree) {
+  const pasture=['oak','lime','cherry'], coppice=['beech','hornbeam','maple'];
+  const hollow=['fir','beech','hornbeam'], ledge=['maple','cherry','hornbeam'];
+  const groups=[
+    [66,-1,pasture],[117,1,pasture],[188,-1,coppice],
+    [29,1,coppice],[58,-1,hollow],[75,1,hollow],[112,1,coppice],
+    [192,-1,ledge],[228,-1,hollow],[249,1,coppice],[304,1,coppice],
+    [326,-1,ledge],[394,-1,coppice],[514,1,coppice],[561,-1,hollow],
+    [592,-1,hollow],[666,1,coppice],[709,-1,hollow],[752,1,hollow],[767,-1,coppice],[794,1,ledge],
+    [823,-1,coppice],[870,1,coppice],[893,-1,ledge],[1002,1,ledge],
+    [1094,-1,ledge],[1143,1,ledge],[1182,-1,ledge]
+  ];
+  for(const [index,[station,side,kinds]] of groups.entries()) {
+    const path=index<3?southernPromenade:woodlandWalk;
+    const rand=randomStream(654761+station*281+side);
+    const [a,b,u,v]=along(path,station);
+    const place=(t,d)=>[a+t*u-side*d*v,b+t*v+side*d*u];
+    const dry=kinds===ledge||kinds===pasture;
+    const open=(x,z,r)=>hillDistance(x,z)>r && !castleClearing(x,z) &&
+      Math.hypot(x-X,z-Z)>48 && !retreatCentres.some(([p,q])=>Math.hypot(x-p,z-q)<16);
+    // An old standard, one younger tree behind it and an irregular fringe.
+    // The fir groups close the hollow. Lighter maples pick out the last
+    // ledges without obscuring the curtain wall on the final turn.
+    for(let i=0;i<3;i++) {
+      const [x,z]=place([0,-7,6][i]+rand()*3-1.5,[4.4,10,7][i]+rand()*2);
+      if(!open(x,z,3.8)||treeWithin(x,z,4.5)||!canStand(x,z,true))continue;
+      const h=Math.min(headroom(x,z),(kinds===ledge?10:17)-3*i+rand()*3);
+      if(h>5)tree(x,z,h,false,0x647738,kinds[i]);
+    }
+    // Hazels beneath the beeches, flowering thorn on the exposed banks.
+    // Low stools keep their bent stems when the leaves have fallen.
+    for(let i=0;i<7;i++) {
+      const t=(rand()-.5)*16,[x,z]=place(t,3.6+rand()*2.8);
+      if(!open(x,z,3.2)||treeWithin(x,z,1.3)||!canStand(x,z))continue;
+      const h=Math.min(headroom(x,z),(.86+rand()*.91)*(1-.061*Math.abs(t)));
+      if(h<.6)continue;
+      const y=terrain(x,z),kind=dry?'hawthorn':'hazel';
+      bush(x,y,z,h*.68);
+      treeWind(kind,y,h,()=>{
+        surface(39);
+        for(let k=0;k<4;k++) {
+          const angle=2.4*k+rand(),dx=Math.cos(angle),dz=Math.sin(angle);
+          const at=(r,w,f)=>[x+dx*r*h-dz*w,y+h*f,z+dz*r*h+dx*w];
+          tri(at(0,-.041,-.11),at(0,.041,-.11),at(.36,0,.78),0x66553e);
+          spray(...at(.28,0,.57),h*1.25,h,tint(dry?0x74873c:0x49672e,.87+rand()*.25),
+            angle+1.57,.3,0,72+k);
+        }
+        if(dry)spray(x,y+.79*h,z,h,.55*h,0x819049,rand()*TAU,.57,4,76);
+      });
+    }
+    // The verge follows the curve even when the upper trees stand back
+    // from the turn. The smallest fronds are built only at close range.
+    for(let i=0;i<10;i++) {
+      const t=(rand()-.5)*24,[p,q,dx,dz]=along(path,station+t);
+      const d=side*(1.78+rand()*.93),x=p-dz*d,z=q+dx*d;
+      if(!open(x,z,1.7))continue;
+      const y=terrain(x,z),seed=station*117+i;
+      sward(x,y,z,.21+.21*rand());
+      if(dry)flower(x,y,z,randomStream(seed),kinds===ledge);
+      else if(i===0)fern(x,y,z,randomStream(seed));
+      else if(i%2)register([x,y,z],1.5,()=>fern(x,y,z,randomStream(seed)));
+    }
+  }
+  surface(0);
 }

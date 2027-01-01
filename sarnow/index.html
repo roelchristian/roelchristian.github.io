@@ -35,15 +35,15 @@
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
-  <link rel="stylesheet" href="./style.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
-  <link rel="stylesheet" href="./settings.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
-  <link rel="stylesheet" href="./mobile.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
-  <link rel="stylesheet" href="./journey.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
-  <link rel="stylesheet" href="./planner.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
-  <link rel="stylesheet" href="./coach.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
-  <link rel="stylesheet" href="./travel-controls.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
-  <link rel="stylesheet" href="./flight.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
-  <link rel="stylesheet" href="./airmap.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate6a">
+  <link rel="stylesheet" href="./style.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
+  <link rel="stylesheet" href="./settings.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
+  <link rel="stylesheet" href="./mobile.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
+  <link rel="stylesheet" href="./journey.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
+  <link rel="stylesheet" href="./planner.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
+  <link rel="stylesheet" href="./coach.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
+  <link rel="stylesheet" href="./travel-controls.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
+  <link rel="stylesheet" href="./flight.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
+  <link rel="stylesheet" href="./airmap.css?v=pond-country-1885-01&amp;ui=map-touch-1885-01-gate1-load1-estate7a">
   <style>
     #status {
       --gules:#ae1932; --silver:#b4b0a8; --level:100%;
@@ -479,7 +479,7 @@
       const style=new URL(document.querySelector('link[rel=stylesheet]').href);
       const release=style.searchParams.get('v');
       const stamp=Number(address.searchParams.get('retry'));
-      const version='?park=belweder1885c&v='+encodeURIComponent(release)+'&staged=2&iceVault=2&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=1&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&dependencies=4&lemberg=1885d&sarnau=2&galicya=1885&parkGate=1&load=1&estate=6a'+(stamp?'&retry='+stamp:'');
+      const version='?park=belweder1885c&v='+encodeURIComponent(release)+'&staged=2&iceVault=2&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=1&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&dependencies=4&lemberg=1885d&sarnau=2&galicya=1885&parkGate=1&load=1&estate=7a'+(stamp?'&retry='+stamp:'');
       if(stamp) {
         for(const link of document.querySelectorAll('link[rel=stylesheet]')) {
           const url=new URL(link.href);
