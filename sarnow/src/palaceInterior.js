@@ -111,11 +111,12 @@ function lining([e,s,side,w],door,plan,panes=false) {
       P(half,head-.034,near),P(-half,head-.034,near),shade);
     quad(P(-half,sill+.032,far),P(half,sill+.032,far),P(half,sill+.032,near),
       P(-half,sill+.032,near),0xd2bc98);
-    // Chamfered stool and shadow line above the apron.
+    // A French door has a fixed transom, not a projecting window stool.
+    const stool=light.loggia?.09:.255;
     quad(P(-half,sill+.012,near),P(half,sill+.012,near),
-      P(half,sill+.012,.255),P(-half,sill+.012,.255),0xfff3db);
-    for(const [a,b,d,k,c] of [[.012,-.004,.255,.277,frame],[-.004,-.03,.277,.277,0xd8c59f],
-      [-.03,-.053,.277,.255,0x997756]]) {
+      P(half,sill+.012,stool),P(-half,sill+.012,stool),0xfff3db);
+    for(const [a,b,d,k,c] of [[.012,-.004,stool,stool+.022,frame],[-.004,-.03,stool+.022,stool+.022,0xd8c59f],
+      [-.03,-.053,stool+.022,stool,0x997756]]) {
       const r=half+.185;
       quad(P(-r,sill+a,d),P(r,sill+a,d),P(r,sill+b,k),P(-r,sill+b,k),c);
     }
@@ -173,7 +174,8 @@ function lining([e,s,side,w],door,plan,panes=false) {
   }
   // Two opening leaves, with a rebated meeting stile and a fixed head.
   // The exterior pair follows the same grid on the far face of the reveal.
-  block(0,sill-.105,.119,w+.37,.105,.27,frame);
+  if(!light.loggia)block(0,sill-.105,.119,w+.37,.105,.27,frame);
+  else block(0,sill-.067,.065,w,.067,.12,frame);
   if(insert) surface(245,roomLight);
   leaf(0,sill,.09,w,.067,.075,frame);
   leaf(0,jamb-.067,.09,w,.067,.075,frame);

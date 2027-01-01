@@ -65,7 +65,7 @@ test('Both tiers of pavilion glazing, roofs and furnishings use bounded static g
   const panes=[];
   buildE2Panes(panes);
   assert.equal(panes.length,e2Plan(true).windows.length+e2Plan(false).windows.length);
-  for(const [build,limit] of [[buildE2Exterior,11500],[buildE2Interior,32000],[()=>buildE2Panes(true),2*panes.length]]){
+  for(const [build,limit] of [[buildE2Exterior,13000],[buildE2Interior,37000],[()=>buildE2Panes(true),2*panes.length]]){
     const {data:{count,xyz}}=localMesh(build);
     assert.ok(count>0 && count/3<=limit);
     for(let i=0;i<count;i++){
@@ -147,5 +147,10 @@ test('The garden glass matches each indoor light and the plinth clears the finis
     glazing++;
   }
   assert(plinth>0&&slates>0);
-  assert.equal(glazing,panes.length*6);
+  // Each lower light has an eight-triangle fan above its rectangular
+  // sash; all its vertices must lie within the corresponding pane.
+  assert.equal(glazing,panes.length*6+e2Plan(false).windows.length*24);
+  const lower=e2Plan(false).windows.length;
+  for(const p of panes.slice(0,lower))assert(Math.abs(p.t-(palaceFloor+4.78))<.00001);
+  for(const p of panes.slice(lower))assert(Math.abs(p.t-(palaceFloor+storey+4.68))<.00001);
 });

@@ -5,7 +5,7 @@ import {register} from './exteriorDetail.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
-import {loggiaStair,loggiaPiers,ionicBays,loggiaTables,loggiaTubs} from './loggiaPlan.js';
+import {loggiaStair,loggiaPiers,ionicBays,loggiaTables,loggiaTubs,loggiaBenches} from './loggiaPlan.js';
 
 const {ivory,stone,plinth,ground}=C,deck=Y+storey,brass=0xb18843;
 
@@ -165,12 +165,45 @@ function table(x,y,z,c){
     surface(16);
     ring(x,y+.806,z,.14,.27,.185,ivory,9);
     ring(x,y+1.076,z,.19,.09,.039,brass,8);
+    box(x,y+.807,z+.37,.36,.022,.25,0x6a4835);
+    box(x,y+.83,z+.37,.327,.014,.22,0xd7bd93);
+    box(x,y+.843,z+.37,.36,.016,.25,0x45645c);
     for(const s of [-1,1]){
       const a=x+s*.61;
       ring(a,y+.806,z,.15,.024,.158,ivory,10);
       ring(a,y+.83,z,.062,.09,.084,ivory,9);
       ring(a,y+.92,z,.069,.006,.069,0x6f4737,9);
       box(x+s*1.665,y+.96,z,.04,.047,.581,brass);
+    }
+  });
+}
+// Sheltered oak seats and a lighter painted terrace pattern. Long
+// axes parallel the arcade, clear of door and stair approaches.
+function bench(x,y,z,sign,upper){
+  const w=.68,d=1.94,wood=upper?0x58736c:C.oak,metal=upper?0x394941:0x74513c;
+  const rear=x-sign*.28;
+  surface(0);
+  for(const a of [-1,1]){
+    const v=z+a*(d/2-.16);
+    for(const b of [-1,1])box(x+b*.26,y,v,.067,.43,.07,metal);
+    box(rear,y+.42,v,.064,.58,.074,metal);
+    box(x,y+.66,z+a*(d/2-.085),w,.058,.089,wood);
+  }
+  box(x,y+.43,z,.61,.058,d,wood);
+  box(rear,y+.64,z,.065,.348,d,wood);
+  if(!upper){
+    box(x+sign*.045,y+.49,z,.44,.072,d-.24,sign<0?0x526b65:0x936054);
+    box(x-sign*.192,y+.56,z,.09,.36,d-.24,sign<0?0x526b65:0x936054);
+  }
+  register([x,y+.5,z],1.25,()=>{
+    surface(18);
+    for(let i=0;i<4;i++)box(x+(i-1.5)*.125,y+.489,z,.009,.008,d,metal);
+    for(let i=0;i<2;i++)box(rear+sign*.04,y+.744+i*.128,z,.012,.014,d,metal);
+    for(const a of [-1,1])ring(x+sign*.22,y+.72,z+a*(d/2-.085),.035,.044,.035,brass,6);
+    if(!upper){
+      surface(0);
+      box(x+sign*.05,y+.568,z-.53,.33,.056,.37,0xe2c8a7);
+      for(let i=0;i<3;i++)box(x+sign*.05,y+.625,z-.64+i*.083,.34,.008,.02,0x8c5145);
     }
   });
 }
@@ -304,6 +337,7 @@ export function buildLoggias(){
       pavement(sign,y);
       for(const [u,z] of loggiaTables)table(u*sign,y+.008,z,sign>0?0x934e41:0x47625d);
       for(const [u,z] of loggiaTubs)tub(u*sign,y+.008,z);
+      for(const [u,z] of loggiaBenches)bench(u*sign,y+.008,z,(u<53?1:-1)*sign,y===deck);
     }
   }
   surface(0);

@@ -72,10 +72,11 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     const y=top-rise, foot=west && door?3.26:door?v+.69:v;
     const rows=y-foot<2.6 ? 3 : 4;
     const glass=tint(C.glass,.80+.31*rand());
-    recordOpening(p,u,v,r,top,rise);
-    apertures[Number(upper)].push([u-r,u+r,west && door?0:foot,y,rise]);
-    surround(u,v,r,y,rise);
-    palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper,light?.w);
+    const loggia=!!light?.loggia,base=loggia?5.38:v;
+    recordOpening(p,u,base,r,top,rise);
+    apertures[Number(upper)].push([u-r,u+r,west && door?0:loggia?5.38:foot,y,rise]);
+    surround(u,base,r,y,rise);
+    palaceWindow(p,u,base,foot,w,y,rise,rows,door||loggia,ornate,upper,light?.w);
     // Only the axial bay of the garden hall reaches the pavement.
     const [sx,,sz]=p(u,v,0);
     const room=palaceLight(sx,sz,upper);
@@ -90,7 +91,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     // Gather the curtains at different heights in each apartment.
     surface(15,room?room+60:0);
     const draw=(upper ? .83 : .47)*rand();
-    if(draw>.2 && !door) for(const s of [-1,1]) {
+    if(draw>.2 && !door && !loggia) for(const s of [-1,1]) {
       const edge=u+s*r;
       const tie=.28+.15*rand();
       const fold=(dy,k)=>p(edge-s*draw*k,foot+dy*(y-foot),.085);
@@ -134,7 +135,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
         panel(u+s*r/2,v+.142,.105,r-.28,.406,tint(C.frame,.95));
       }
       block(u,v-.08,.18,w+.5,.08,.46,C.stone);
-    } else {
+    } else if(!loggia) {
       if(!west||!upper) {
         panel(u,v-.36,.035,w-.12,.23,shadow);
         panel(u,v-.33,.05,w-.18,.20,upper?C.plaster:C.ground);
@@ -261,7 +262,6 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     window(u,balcony?5.97:5.38+sill,balcony?2.3:centre?2.02:1.67,true,!!rise,balcony,
       centre||end||sideEnd||(gallery && i===4),5.38+head,light);
     if(light.loggia) {
-      apertures[1].at(-1)[2]=5.38;
       // Open doors folded against the reveals below a fixed transom.
       for(const sign of [-1,1]){
         const a=u+sign*.718;
@@ -273,7 +273,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
         block(a-sign*.044,6.37,.68,.068,.17,.044,0xb78842);
       }
     }
-    if(west) guard(u);
+    if(west && !light.loggia) guard(u);
     if(i>0 && (centre||end)) {
       const axis=(u+upper[i-1].u)/2;
       // The inner pair sits above the porch. Leave the carriage entrance clear.
