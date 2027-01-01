@@ -114,20 +114,20 @@ for(const dir of [1,-1]) {
 // An off-centre rider is guided in gradually. Releasing forward stops
 // both the horse and the automatic turn, even before reaching the centre.
 {
-  const {camera,motion,move}=trip(112,-366.6,Math.PI/2);
+  const {camera,motion,move}=trip(-188.6,-532,0);
   move({},3);
-  assert.ok(Math.hypot(camera.x-112,camera.z+366.6)<1);
+  assert.ok(Math.hypot(camera.x+188.6,camera.z+532)<1);
   const {x,z,yaw}=camera;
   move({f:0},10);
   assert.deepEqual([camera.x,camera.z,camera.yaw,motion.pace],[x,z,yaw,0]);
   move({},30);
-  assert.ok(Math.abs(camera.z+368)<.5 && camera.x>125);
+  assert.ok(Math.abs(camera.x+190)<.5 && camera.z< -545);
 }
 
 // On the open cart road, each override should match unassisted travel
 // exactly, including when the previous frame was already guiding the rider.
 for(const input of [{followRoads:false},{mounted:false},{survey:true},{turn:1},{r:-1},{f:-1}]) {
-  const rider=trip(112,-366.6,Math.PI/2);
+  const rider=trip(-188.6,-532,0);
   rider.move({},3);
   const {x,z,yaw}=rider.camera;
   const free=trip(x,z,yaw);
@@ -138,12 +138,12 @@ for(const input of [{followRoads:false},{mounted:false},{survey:true},{turn:1},{
 }
 
 // Stay free alongside the road and when crossing it at right angles.
-for(const [z,yaw] of [[-372,Math.PI/2],[-372,Math.PI]]) {
-  const {camera,move}=trip(118,z,yaw);
+for(const [x,yaw] of [[-194,0],[-194,Math.PI/2]]) {
+  const {camera,move}=trip(x,-538,yaw);
   move({},18);
   assert.equal(camera.yaw,yaw);
-  if(yaw===Math.PI) assert.ok(camera.z>-365);
-  else assert.equal(camera.z,z);
+  if(yaw===Math.PI/2) assert.ok(camera.x> -187);
+  else assert.equal(camera.x,x);
 }
 console.log('Road following, bridge, gate, forks, manual steering and mode changes passed.');
 

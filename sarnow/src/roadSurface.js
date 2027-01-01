@@ -6,6 +6,9 @@ import {roads,privateWalks} from './grounds.js';
 import {hillRoads} from './hillWalk.js';
 const side=1024,rows=122,across=352,pitch=15,columns=Math.floor(side/pitch);
 const cell=20,step=cell/(pitch-2),offset=across*cell/2;
+// Keep a full diagonal of bilinear samples past each verge without
+// spending scarce tiles on the unused outer bank.
+const verge=2.2;
 // Only the riding road carries wheels above the southern lane. The wide
 // turning aprons beside the terrace stay free of painted wheel tracks.
 const lines=[...roads,hillRoads[0]];
@@ -27,7 +30,7 @@ export function roadSheet(forest) {
       const X=a+u*step,Z=b+v*step;
       const t=Math.max(0,Math.min(1,(X*dx+Z*dz)/len2));
       const d2=(X-t*dx)**2+(Z-t*dz)**2;
-      if(d2>(half+3)**2) continue;
+      if(d2>(half+verge)**2) continue;
       // The coarse bounds also touch empty corners. Reserve a tile
       // only when the first sample actually reaches the road verge.
       if(!start) {
@@ -47,7 +50,7 @@ export function roadSheet(forest) {
     for(let n=1;n<line.length;n++) {
       const [x,z]=line[n-1],[u,v]=line[n],dx=u-x,dz=v-z,len2=dx*dx+dz*dz;
       if(len2<.0001) continue;
-      const r=width*.5+3+step*.5;
+      const r=width*.5+verge+step*.5;
       const index=t=>Math.floor((t+offset)/cell);
       const i0=index(Math.min(x,u)-r),i1=index(Math.max(x,u)+r);
       const j0=index(Math.min(z,v)-r),j1=index(Math.max(z,v)+r);

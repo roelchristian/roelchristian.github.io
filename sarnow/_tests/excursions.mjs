@@ -9,16 +9,16 @@ import {buildLakeWalks} from '../src/lakeWalks.js';
 import {buildHouseGardens} from '../src/houseGardens.js';
 import {buildParkCollection} from '../src/parkCollection.js';
 
-test('Three arrivals and ten excursions use passable ground and connected stops',()=>{
+test('Three arrivals and eleven excursions use passable ground and connected stops',()=>{
   buildResidence();buildLakeWalks();buildHouseGardens();buildParkCollection();
-  assert.equal(new Set(outings.map(o=>o[0])).size,13);
+  assert.equal(new Set(outings.map(o=>o[0])).size,14);
   for(const [id] of outings){
     const {start,trip}=journeyFor(id);
     assert.ok(canStand(start.x,start.z),id);
     if(!trip){assert.equal(id,'residence');continue;}
     if(trip.mode==='coach'){
       assert.equal(trip.to,0);
-      assert.equal(trip.lake,id==='guest-drive'?'guest':id==='pleasure-drive');
+      assert.equal(trip.lake,id==='east-drive'?'east':id==='guest-drive'?'guest':id==='pleasure-drive');
       assert.equal(trip.from,trip.lake?0:6);
       continue;
     }
