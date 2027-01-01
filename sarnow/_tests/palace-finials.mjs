@@ -1,3 +1,4 @@
+import {summerTower} from '../src/loggiaPlan.js';
 import assert from 'node:assert/strict';
 import {localMesh,sceneBlocks} from '../src/mesh.js';
 import {buildFinials,buildStandard} from '../src/palaceFinials.js';
@@ -35,8 +36,8 @@ for(const a of [0,Math.PI/2,Math.PI,3.9,-.65]) {
   assert(vane.length<=3*25);
   const projection=[];
   for(const {x,y,z} of vane) {
-    near((x-140)*Math.sin(a)-(z-64)*Math.cos(a),0);
-    projection.push((x-140)*Math.cos(a)+(z-64)*Math.sin(a));
+    near((x-140)*Math.sin(a)-(z-summerTower.z)*Math.cos(a),0);
+    projection.push((x-140)*Math.cos(a)+(z-summerTower.z)*Math.sin(a));
     assert(y>25.5 && y<26.38);
   }
   near(Math.max(...projection),2.17);

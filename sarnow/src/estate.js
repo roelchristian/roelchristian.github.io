@@ -254,7 +254,7 @@ export function terrain(x,z) {
   if(z>-10 && z<130 && x>-199 && x<165){
     const a=Math.abs(x);
     function bench(y,d,w){if(d<w)h+=(y-h)*(1-fall(0,w,d));}
-    bench(20.72,Math.max(89-a,a-148,39-z,z-73),x<0?3.5:7);
+    bench(20.72,Math.max(90-a,a-148,39-z,z-87),x<0?3.5:7);
     bench(20.72,Math.max(71-x,x-97,65-z,z-117),8);
     if(x>=49 && x<71 && Math.abs(z-93)<4)bench(20.3+.42*fall(49,71,x),Math.abs(z-93)-1.1,2.9);
     // The breakfast terrace keeps its own level on the south side.
@@ -664,7 +664,7 @@ export function wadeDepth(x,z) {
 export function canStand(x,z,mounted=false) {
   if(terraceBlocked(x,z,mounted)||bosquetBlocked(x,z,mounted))return false;
   if(esplanadeRail(x,z) || (mounted && (esplanadeFloor(x,z)!==undefined || Math.abs(x)<6.45 && z>=westTop && z<westFoot)))return false;
-  if(Math.abs(x)>47 && Math.abs(x)<150 && z>1 && z<74) {
+  if(Math.abs(x)>47 && Math.abs(x)<150 && z>1 && z<87) {
     if(arcadeBlocked(x,z))return false;
     if(mounted && loggiaHeight(x,z)!==undefined) return false;
     for(const [l,r,n,f] of loggiaWalls)

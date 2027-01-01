@@ -2114,8 +2114,9 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   }
   if(!building && here(0,70,344)) drawBosquets({ellipse,rect,line,hedge,stone,gravel,water,lawn,rose,here},scale);
   if(!building && here(0,112,180) && scale>=.12){
-    line([[-49,16],[49,16],[85,56],[85,96],[-85,96],[-85,56],[-49,16]],gravel,.6,gravel);
-    rect(-67,112,134,42,gravel,stone);
+    const [upper,lower]=gardenFlights;
+    line([[-49,16],[49,16],[85,56],[85,upper.top],[-85,upper.top],[-85,56],[-49,16]],gravel,.6,gravel);
+    rect(-67,upper.foot,134,lower.top-upper.foot,gravel,stone);
     rect(-84,174,168,30,gravel,stone);
     for(const {p,kind} of terraceBeds)line(p,hedge,.7,kind==='rose'&&detail?rose:lawn);
     ellipse(0,stagZ,stagApron,stagApron,stone,gravel,.7);
@@ -2155,7 +2156,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(close) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);
   if(walking && !camera.inPalace && (here(-79,-3,14)||here(79,-3,14)))
     drawCabinetGardens({ellipse,line,rect,hedge,stone,rose,gravel});
-  if(estate && (!building || !camera.inPalace) && here(0,0,150))
+  if(estate && (!building || !camera.inPalace) && here(0,0,172))
     gardenWings(rect,line,colours(),scale,!!camera.courtRise);
   if(scale>1.1 && !camera.inPalace) {
     rect(-3.18,court.z-courtFoot,6.36,courtFoot,gravel,stone);

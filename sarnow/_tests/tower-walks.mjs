@@ -11,10 +11,10 @@ import {canStand,ground,terrain} from '../src/estate.js';
 const world=(x,z)=>ground(x,z)+lift(x,z);
 for(const {s,line,bend,terrace,flights} of towerWalks){
   const side=s<0?'north':'south';
-  test(side+' walk has one outward turn after 160 metres and a continuous walking route',()=>{
-    assert.deepEqual(line[0],[140*s,73.3]);
+  test(side+' walk has one outward turn at the original bend and a continuous walking route',()=>{
+    assert.deepEqual(line[0],[140*s,87.3]);
     assert.deepEqual(line.at(-1),[156.5*s,257.4]);
-    assert(line.some(([x,z])=>x===140*s && z===72+160));
+    assert(line.some(([x,z])=>x===140*s && z===232));
     assert(bosquetPaths.some(([l,w])=>l===line&&w===5.5));
     let previous;
     for(let j=1;j<line.length;j++){

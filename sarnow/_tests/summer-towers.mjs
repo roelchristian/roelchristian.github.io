@@ -4,7 +4,7 @@ import {collectExteriors} from '../src/exteriorDetail.js';
 import {buildLoggias} from '../src/palaceLoggias.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
 import {storey} from '../src/palaceStairs.js';
-import {summerOctagon,upperLoggia,arcadeEnd} from '../src/loggiaPlan.js';
+import {summerOctagon,upperLoggia,arcadeEnd,summerTower} from '../src/loggiaPlan.js';
 
 let base;
 const cells=collectExteriors(()=>{base=localMesh(buildLoggias).data;});
@@ -16,7 +16,7 @@ for(const sign of [-1,1]){
   for(const data of [base,detail]){
     const {count,bytes,xyz}=data;
     for(let i=0;i<count;i++){
-      const x=sign*xyz[5*i]-140,y=xyz[5*i+1]-palaceFloor,z=xyz[5*i+2]-64;
+      const x=sign*xyz[5*i]-140,y=xyz[5*i+1]-palaceFloor,z=xyz[5*i+2]-summerTower.z;
       const material=bytes[i*20+19];
       if(material===11 && x>=-9){
         assert(y>=19.399 && y<=24.801);
@@ -29,7 +29,7 @@ for(const sign of [-1,1]){
       if(material!==15 || x< -9 || data!==base)continue;
       const face=(Math.round(Math.atan2(z,x)*4/Math.PI)+7)%8;
       const [u,v]=summerOctagon[face],[r,s]=summerOctagon[(face+1)%8];
-      const nx=((r+u)/2-140)/8,nz=((s+v)/2-64)/8;
+      const nx=((r+u)/2-140)/8,nz=((s+v)/2-summerTower.z)/8;
       assert(close(x*nx+z*nz,8.123),'Glass inset differs from surveyed flat');
       panes[face][y<5?0:y<10?1:y<15?2:3].push([z*nx-x*nz,y]);
     }
@@ -50,8 +50,7 @@ for(const sign of [-1,1]){
     assert(close(Math.min(...ys),i===3?[.025,storey,11.35][j]:[(i===1?.025:.73),6.09,11.35][j]));
     assert(close(Math.max(...ys),[4.71,8.97,14.53][j]));
   }
-  assert(upperLoggia(sign*(arcadeEnd-.5),64));
-  assert.equal(upperLoggia(sign*arcadeEnd,64),false);
+  assert(upperLoggia(sign*(arcadeEnd-.5),summerTower.z));
+  assert.equal(upperLoggia(sign*arcadeEnd,summerTower.z),false);
 }
 console.log('Both octagons have four glazed storeys with paired upper lights, two closed arcade entrances and upward copper facets.');
-

@@ -2,6 +2,7 @@
 // Long masonry edges need intermediate samples of the displacement field.
 import {box,ring,quad,tri,surface,tint,TAU} from './mesh.js';
 import {lift} from './gradeField.js';
+import {towerWalks} from './towerWalkPlan.js';
 import {beds,flights,firstKnots,firstYews} from './terracePlan.js';
 import {register} from './exteriorDetail.js';
 const cream=0xe6d7b9,shade=0xbaaa90,stone=0xd7c5a2,bronze=0x394e47,boxwood=0x45612e;
@@ -173,8 +174,8 @@ function panel({p,kind}){
   const m=p.length-1;
   let x=0,z=0;
   for(let i=0;i<m;i++){x+=p[i][0]/m;z+=p[i][1]/m}
-  const h=z<96?26.3:z<154?21.5:15.5;
-  if(kind==='rose')rosette(x,z,h,5.6,abs(x)===36?8:4,abs(x)===36?0xe5bd85:0xc26c71);
+  const h=z<flights[0].top?26.3:z<154?21.5:15.5;
+  if(kind==='rose')rosette(x,z,h,3.85,abs(x)===36?8:4,abs(x)===36?0xe5bd85:0xc26c71);
   if(kind==='lawn')for(const a of [16,44])rosette(Math.sign(x)*a,189,h,5,4,0xe5d4ab);
   const v=(i,t,d)=>point(x+(p[i][0]-x)*t,z+(p[i][1]-z)*t,h+d);
   for(let i=0;i<m;i++){
@@ -208,16 +209,16 @@ function apron(l,r,z,b,h){
   }
 }
 export function buildTerraces(){
-  apron(-49,49,20.5,96,26.3);
+  apron(-49,49,20.5,flights[0].top,26.3);
   for(const s of [-1,1]){
-    for(let i=49;i<84;i+=2)apron(i*s>0?i:-i-2,s>0?i+2:-i,i-29,96,26.3);
+    for(let i=49;i<84;i+=2)apron(i*s>0?i:-i-2,s>0?i+2:-i,i-29,flights[0].top,26.3);
     arbour(s*69);
   }
-  apron(-67,67,112,154,21.5);
+  apron(-67,67,flights[0].foot,154,21.5);
   apron(-84,84,174,204,15.5);
   for(const f of flights){
     for(const [l,r] of f.runs)stair(f,l,r);
-    for(const s of [-1,1])for(const [a,b] of [[f.top===96?16:17,55],[61,67]]){
+    for(const s of [-1,1])for(const [a,b] of [[f===flights[0]?16:17,55],[61,67]]){
       const [l,r]=s<0?[-b,-a]:[a,b];
       ledge(l,r,f.top,f.level);
       for(let z=f.top+2;z<f.foot;z+=4){
@@ -232,9 +233,9 @@ export function buildTerraces(){
   }
   for(const bed of beds)panel(bed);
   firstParterre();
-  for(const s of [-1,1])for(const [z,b,h] of [[76,96,26.3],[112,154,21.5],[174,204,15.5]]){
+  for(const {s,flights:[entry]} of towerWalks)for(const [z,b,h] of [[entry.foot,flights[0].top,26.3],[flights[0].foot,154,21.5],[174,204,15.5]]){
     apron(s<0?-143:137,s<0?-137:143,z,b,h);
-    if(z===112)for(const v of [114,152])apron(s<0?-137:67,s<0?-67:137,v-2,v+2,h);
+    if(z===flights[0].foot)for(const v of [z+2,152])apron(s<0?-137:67,s<0?-67:137,v-2,v+2,h);
   }
   cascade();surface(0);
 }

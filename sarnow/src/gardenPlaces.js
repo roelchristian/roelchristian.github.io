@@ -1,3 +1,5 @@
+import {loggiaStair} from './loggiaPlan.js';
+import {flowerApronZ} from './towerWalkPlan.js';
 // Appended after the existing viewpoints so saved route indices stay stable.
 export const gardenPlaces=[
   {label:'Palace prospect',slug:'western-terrace',x:-7,z:719,yaw:.0097,pitch:-.004,aliases:'woodland walks western bank viewing terrace meadow promenada Waldweg'},
@@ -9,10 +11,10 @@ export const gardenPlaces=[
   {label:'South terrace prospect',slug:'terrace-south',x:4.65,z:8.15,yaw:Math.PI-.026,pitch:-.057},
 ];
 export const gardenAdditions=[
-  {label:'Lime lawn',slug:'lime-lawn',x:-130,z:121,yaw:Math.PI-.15,pitch:-.035,aliases:'north terrace'},
+  {label:'Lime lawn',slug:'lime-lawn',x:-130,z:flowerApronZ+7,yaw:Math.PI-.15,pitch:-.035,aliases:'north terrace'},
   {label:'Lower lawns',slug:'lower-lawns',x:0,z:189,yaw:Math.PI,pitch:.04},
   {label:'Reading arbour',slug:'reading-arbour',x:122,z:23,yaw:-Math.PI/2,pitch:.06,aliases:'reading pergola Pergola'},
-  {label:'South loggia steps',slug:'chapel-rectory',x:101,z:68,yaw:0,pitch:.08}
+  {label:'South loggia steps',slug:'chapel-rectory',x:loggiaStair.axis,z:loggiaStair.foot+4,yaw:0,pitch:.08}
 ];
 export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z:42,yaw:Math.PI-.065,pitch:-.1,
   aliases:'southern flower walk promenade borders Blumenweg aleja kwiatowa'};
@@ -30,7 +32,10 @@ export function gardenTransfer(target){
   switch(target.slug) {
     case 'north-tower-terrace': return 'north-terrace';
     case 'south-tower-terrace': return 'south-terrace';
-    case 'north-tower-walk': case 'south-tower-walk': return null;
+    // Alight on the outer drives and continue along the lime walk.
+    // The lower lakeside halts serve only the distant terrace ends.
+    case 'north-tower-walk': case 'north-garden-arcade': case 'lime-lawn': case 'beech-walk': return 'north-garden';
+    case 'south-tower-walk': case 'south-garden-arcade': case 'chapel-rectory': return 'south-garden';
     case 'north-fountain-garden': case 'north-stair': case 'hornbeam-labyrinth':
     case 'great-lime-walk': return 'north-garden';
     case 'south-fountain-garden': case 'south-stair': case 'green-theatre': return 'south-garden';
@@ -92,7 +97,7 @@ export const gardenNames={
 // New walks are appended after all previously saved destinations.
 export const westernViews=[
   {label:'Lime stair',slug:'lime-stair',x:-58,z:95,yaw:Math.PI,pitch:-.33,aliases:'west garden steps'},
-  {label:'North promenade',slug:'beech-walk',x:-84,z:114,yaw:-.515,pitch:-.145,aliases:'terrace lawn'},
+  {label:'North promenade',slug:'beech-walk',x:-84,z:flowerApronZ,yaw:-.515,pitch:-.145,aliases:'terrace lawn'},
   {label:'South promenade',slug:'chapel-promenade',x:84,z:152,yaw:2.18,pitch:-.14,aliases:'terrace lawn'},
   {label:'Lake promenade',slug:'lake-promenade',x:0,z:299.65,yaw:Math.PI,pitch:-.14,aliases:'landing lanterns shore'}
 ];

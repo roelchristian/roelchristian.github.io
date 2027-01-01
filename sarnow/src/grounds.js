@@ -5,7 +5,7 @@ import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
 import {courtGateZ,courtOval,court,serviceAxis,gardenAxis,pavilionEnd} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
-import {loggiaStair} from './loggiaPlan.js';
+import {limeWalkZ,flowerApronZ} from './towerWalkPlan.js';
 import {sideFork,roseCentre,roseAxis,roseWidth,roseGate,roseEnd,roseLeft,roseRight,roseCross} from './roseWalk.js';
 import {allParkSeats as parkSeats,benchBays} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
@@ -168,9 +168,9 @@ walk(1.85,[[-152,24],[-152,22]]);
 import {northPaths,northWicket} from './northWalk.js';
 paths.push(...northPaths);
 // Restore the footpath across the north lawn to the old mill walk.
-export const limeWalk=walk(3,[[-140,114],[-149,116],[-158,124],seeJoin]);
+export const limeWalk=walk(3,[[-140,flowerApronZ],[-149,flowerApronZ],seeJoin]);
 export const beechWalk=walk(3,[[-140,189],[-155,186],lowerWalk[0]]);
-walk(2.25,[northGardenHalt,[-284,106],[-284,85.5]],true);
+walk(2.25,[northGardenHalt,[-289,110],[-285,107],[-284,103],[-284,limeWalkZ]],true);
 
 // The wing steps and garden seats are reached from the lake terrace.
 walk(2.25,[[0,13.86],[0,18.4],[0,20.55]].map(p=>toHill(...p)));
@@ -202,15 +202,15 @@ for(const sign of [-1,1]){
 }
 // The new rose enclosure is detached from the chapel axis. Enter
 // through any of its four gates, keeping the croquet lawn clear.
-const roseSpine=walk(roseWidth,[85.5,roseGate,roseCross,roseEnd,163].map(z=>[roseCentre,z]));
-walk(roseWidth,[[149,116],[165,124],[roseLeft,roseCross],[roseCentre,roseCross],[roseRight,roseCross],[222,125]]);
-walk(2.2,[[240.5,85.5],[237.5,107],[237,128],gardenHalt],true);
+const roseSpine=walk(roseWidth,[limeWalkZ,roseGate,roseCross,roseEnd,163].map(z=>[roseCentre,z]));
+walk(roseWidth,[[165,124],[roseLeft,roseCross],[roseCentre,roseCross],[roseRight,roseCross],[222,125]]);
+walk(2.2,[[240.5,limeWalkZ],[237.5,107],[237,128],gardenHalt],true);
 walk(2,[[222,125],[237,128]]);
 walk(2,[[roseRight,roseCross],[214,140],[230,143],gardenHalt],true);
 walk(1.8,[[115,23],[120,23],[124,23],[126.7,26],[123,26]]);
-walk(1.85,[[149,85.5],[154,69],[154,36],[152,26],[146,12],[125,8],[114,-10],[114,-50.5]],true);
+walk(1.85,[[149,limeWalkZ],[154,69],[154,36],[152,26],[146,12],[125,8],[114,-10],[114,-50.5]],true);
 walk(1.65,[[149,26],[152,26],[155,26]]);
-walk(3,[[140,114],[149,116],[165,124]]);
+walk(3,[[140,flowerApronZ],[149,flowerApronZ],[165,124]]);
 walk(3,[[140,189],[151,183],chapelHalt]);
 walk(1.55,breakfastLoop);
 import {bosquetPaths} from './bosquetsPlan.js';
@@ -262,7 +262,6 @@ export const fences=[...rails,...millFences,...churchFences,...houseFences,...ci
 for(const side of [-1,1]) {
   walk(1.8,[[16*side,head[1]],[16*side,gate[1]],[16*side,gate[1]+3],[41*side,-96.5],
     [43*side,-87],[43*side,wicketZ],[43*side,-46],[31*side,-46],[31*side,-42],[31*side,-30]]);
-  walk(1.8,[[side*loggiaStair.axis,loggiaStair.foot],[side*101,77.8],[side*101,85.5]]);
 }
 
 export const lowerCrossWalk=walk(2.35,[[58,202],[58,208],southFork],true);

@@ -61,14 +61,14 @@ function ball(x,y,z,r) {
 export function buildFinials() {
   surface(16);
   for(const x of [-140,140]) {
-    ring(x,foot-.05,64,.05,1.77,.027,iron,6,1,false);
-    ball(x,foot+.20,64,.23);
-    ball(x,foot+1.71,64,.09);
+    ring(x,foot-.05,summerTower.z,.05,1.77,.027,iron,6,1,false);
+    ball(x,foot+.20,summerTower.z,.23);
+    ball(x,foot+1.71,summerTower.z,.09);
   }
   // Both painted faces clear the fixed spindle.
-  for(const side of [-1,1]) arms((x,y)=>[-140+x,foot+1.01+y,64+side*.045],false);
+  for(const side of [-1,1]) arms((x,y)=>[-140+x,foot+1.01+y,summerTower.z+side*.045],false);
   for(const side of [-1,1]) for(let i=0;i<4;i++) {
-    const edge=(j,d)=>[-140+side*border[j][0],foot+1.01+border[j][1],64+d];
+    const edge=(j,d)=>[-140+side*border[j][0],foot+1.01+border[j][1],summerTower.z+d];
     quad(edge(i,-.045),edge(i,.045),edge(i+1,.045),edge(i+1,-.045),gold);
   }
 
@@ -104,7 +104,7 @@ function vane(p) {
 export function buildStandard(bearingRadians,speedKph,phaseRadians,hoisted) {
   surface(16);
   const c=Math.cos(bearingRadians),s=Math.sin(bearingRadians);
-  vane((u,h)=>[140+u*c,foot+1.14+h,64+u*s]);
+  vane((u,h)=>[140+u*c,foot+1.14+h,summerTower.z+u*s]);
   if(!hoisted) return;
   surface(0);
   const wind=Math.max(0,Math.min(1,speedKph/26));
