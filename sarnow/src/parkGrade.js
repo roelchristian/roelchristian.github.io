@@ -1,5 +1,6 @@
 import {westRoads,westCoach,westLane,westRide,westWalks,ravineApproach} from './westRoutes.js';
 import {ravineBridge} from './westBridge.js';
+import {highRide,lakeRide as woodlandRide} from './landPlan.js';
 import {outRoads,bereznicaTracks} from './outfarmPlan.js';
 import {timberApproach} from './parkroads.js';
 import {hillDistance} from './hillPlan.js';
@@ -332,6 +333,10 @@ export function setParkGrades(base){
   }
   form(westRide,2.9,14,.078,at,0,Infinity,4,.009);
   form(westLane,3.8,12,.064,at,0,Infinity,3,.012);
+  // Retain an even bridle surface through the high meadow.
+  form(highRide.filter(([x,z])=>z>=1046&&x<=-194),3.1,17,.079,at,0,Infinity,0,.008);
+  form(highRide.filter(([,z])=>z>1110&&z<1330),3.1,8,.085,at,0,Infinity,9,.008);
+  form(woodlandRide.filter(([,z])=>z<570),2.15,5,.115,at,0,Infinity,4,.006);
   // Join the farm road above the inlet. The sheepfold and hay tracks
   // take their starting levels from the finished parent road.
   form(outRoads[2][0].slice(0,8),4,9,.086,at,0,Infinity,0,.006,true);
@@ -371,6 +376,7 @@ export function parkGrade(x,z,h){
       shoulder=Math.min(shoulder,.63+.37*ease((d-radius)/8));
     if(shoulder<1&&pathLines.has(line))weight*=shoulder;
     if(protect<1)weight*=protect;
+    if(line===westRide && z<1120)protect*=ease((d-2)/7);
     if(line===westCoach)protect=ease(d/2.5);
     // Across the fork, grade the cart track and both spurs on a shared
     // plane so changing the nearest centreline cannot introduce a step.

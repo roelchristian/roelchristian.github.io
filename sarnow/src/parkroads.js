@@ -106,7 +106,7 @@ const seeHead=[-159.4,129.55];
 const yardHead=[196,-184];
 export const northDrive=path(3.8,[
   ...[seeHead,[-164,134],[-174,135],[-197,139],[-219,157],[-224,178],
-    [-214,203],[-191,234],[-173,252],[-169,267]].map(plot),northJoin
+    [-214,203],[-191,234],[-173,252],[-159,267]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
   // Skirt the orchard and enter the park at the corner of the potager.
@@ -114,7 +114,7 @@ export const southDrive=path(3.8,[
     [208,-88],[212,-76],[218,-68],[226,-58],
     [239,-39],[266,-26],[298,-15],[327,2],[343,24],[347,53],[345,88],
     [332,114],[305,133],[275,141],[239,147],[217,157],[186,165],
-    [176,176],[179,191],[184,210],[181,236],[171,258],[155,270],[133,278]].map(plot),southJoin
+    [176,176],[179,191],[184,210],[181,236],[171,258],[155,265],[133,259],[119,260],[112,268]].map(plot),southJoin
 ]);
 northDrive[0]=seeHead;
 southDrive[0]=yardHead;
