@@ -51,7 +51,7 @@ export function gateIron({block,p},u,v,w,h,side) {
 // Two spare tyres and a repaired wheel under the smithy windows.
 // Lean each tyre in towards the wall, with the foot on the ground.
 export function wheelwright({p,block},v) {
-  for(const [u,r,d,spokes] of [[-10.17,.69,.045,false],[-9.33,.58,.16,false],[-7.81,.73,.09,true]]) {
+  for(const [u,r,d,spokes] of [[10.17,.69,.045,false],[9.33,.58,.16,false],[7.81,.73,.09,true]]) {
     const pt=(angle,radius,dz=0)=>{
       const y=r+Math.sin(angle)*radius;
       return p(u+Math.cos(angle)*radius,y,v+.44+d-.21*y+dz);

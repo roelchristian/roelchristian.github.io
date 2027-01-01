@@ -93,6 +93,7 @@ import {pondRevision} from './pondClimate.js';
 import {pondWater} from './ponds.js';
 import {millBuildings} from './mill.js';
 import {paddock,paddockView} from './paddockPlan.js';
+import {yardDoors} from './yardPlan.js';
 import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
@@ -1830,8 +1831,17 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     for(const [x,z,kind] of fruitRows) ellipse(x,z,kind==='pear'?1.25:1.8,1.55,hedge,ink,.4);
   if(yardsVisible) line(paddock,hedge,Math.max(.85,.25*scale));
   if(close) for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
-  if(street) for(const lots of [millBuildings,farmBuildings,lodges])for(const [x,z,a,b] of lots)
-    if(here(x,z,a+b) && (houses || Math.max(a,b)>16))rect(x-a/2,z-b/2,a,b,house);
+  if(street) for(const lots of [millBuildings,farmBuildings,lodges])for(const [x,z,a,b] of lots) {
+    if(!here(x,z,a+b) || (!houses && Math.max(a,b)<=16))continue;
+    // At walking scale distinguish loading platforms and equipment from roofs.
+    const fitting=lots===farmBuildings && z< -450 && Math.max(a,b)<8;
+    if(!fitting || walking)rect(x-a/2,z-b/2,a,b,fitting?stone:house);
+  }
+  if(close && here(-180,-596,175))for(const {x,z,dx,dz,width} of yardDoors) {
+    if(z>=-450 || !here(x,z,width))continue;
+    const u=dz*width/2,v=dx*width/2;
+    line([[x-u,z-v],[x+u,z+v]],gravel,Math.max(1.6,scale*.4));
+  }
   if(houses && scale<=1.1) {
     // Keep the gate piers further apart than the width of the road symbol.
     const [gx,gy]=point(gateX,gateZ);

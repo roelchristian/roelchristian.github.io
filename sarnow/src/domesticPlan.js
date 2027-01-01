@@ -57,8 +57,8 @@ put('barrow',137.35,-105.72,1.43);
 put('sacks',134.1,-136.2,-Math.PI/2);
 put('midden',121.3,-156.65,.03);
 // Deliveries alongside the granary ramp, threshing barn and wash-house.
-put('sacks',-68.75,-615,Math.PI/2);
-put('barrow',-68.1,-610.5,.32);
+put('sacks',-87.25,-615,Math.PI/2);
+put('barrow',-87.55,-610.5,1.27);
 put('sacks',-137,-614.8,1.54);
 put('barrow',-137,-619.77,1.41);
 put('midden',-215,-615,.28);

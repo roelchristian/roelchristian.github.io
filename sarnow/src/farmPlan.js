@@ -23,7 +23,12 @@ export const orchardRails=[
 ];
 for(const [a,b,x,z] of orchardRails)
   farmBuildings.push([(a+x)/2,(b+z)/2,Math.abs(a-x)+.14,Math.abs(b-z)+.14]);
-farmBuildings.push([-68.45,-623,3.1,5.5],[-68.45,-633,3.1,5.5],[145,-191,1.8,1.8]);
+// The north loading front faces the road ascending from the threshing yard.
+// Distances down the wall and projections from it also set the timber stages.
+export const stage={offset:5,length:5.5,depth:3.1};
+const [gx,gz,gw]=ranges.find(r=>r[4]==='granary');
+for(const side of [-1,1])farmBuildings.push([gx-(gw+stage.depth)/2,gz+side*stage.offset,stage.depth,stage.length]);
+farmBuildings.push([145,-191,1.8,1.8]);
 
 export const farmWalls=[
   [231,-65,231,-84,1.9],[231,-84,212,-84,1.9],[212,-84,212,-102,1.9],[212,-108,212,-142,1.9],
@@ -40,7 +45,7 @@ for(const z of cottages) {
   for(const offset of [-1.93,1.93]) farmBeds.push([cottageLine-12,z+offset,11,2.14]);
   farmBuildings.push([cottageLine+5.73,z+6.45,1,2.9]);
 }
-farmBuildings.push([-163.78,-541,.82,4]); // wheelwright's tyres
+farmBuildings.push([-163.78,-523,.82,4]); // wheelwright's tyres
 
 // The public cart road and the field track use these very same forks.
 // Maintain a through road beside the three yards at harvest time.
@@ -80,6 +85,7 @@ farmRoads.push([[[142,-197],[143,-197],[207,-197],[213,-197]],1.85]);
 export const workLots=[
   ['sort',145,-193.35,2.65,1.03],['tub',145,-192.25,.53,.53],['ladder',156.95,-191.7,1.12,1.86],
   ['ladder',193,-212.5,1.12,1.86],['bench',176,-171.1,2.26,.65],
+  ['cart',-211.35,-577.5,1.92,4.48],['staves',-237.95,-655,1.65,4.2],
   ['pump',-139,-650,3.86,1.24],['rick',-165,-577,4.3,3.1],
   ['rick',-165,-582,4.3,3.1],['cooper',-236.65,-637,3.15,1.2],
   ['cooper',-236.65,-639.6,3.15,1.2]
