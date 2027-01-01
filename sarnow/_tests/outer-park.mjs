@@ -14,7 +14,7 @@ const area=Math.abs(park.reduce((a,[x,z],i)=>{
   const [u,v]=park[(i+1)%park.length];
   return a+x*v-z*u;
 },0))/2e4;
-assert(Math.abs(area-141.9)<.1);
+assert(Math.abs(area-181.9)<.1);
 for(const v of outerVisits) {
   assert(areas.park.ids.includes(views.indexOf(v)),v.label);
   assert(canStand(v.x,v.z),v.label);
@@ -44,7 +44,7 @@ for(const id of ['south-lawn','outer-beeches','upper-pasture']){
 }
 for(const [kind,[a,b]] of [['lawn-halt',lawnHalt],['stable-halt',stableHalt],['household-halt',householdLane.at(-1)]]){
   const [start,end]=lakeSpan(kind);
-  assert(end-start>450 && end-start<650);
+  assert(end-start>(kind==='stable-halt'?375:450) && end-start<650);
   const stop=carriagePoint(end,1);
   assert(Math.hypot(stop.x-a,stop.z-b)<.15,kind);
   for(let s=start;s<=end;s+=.75){

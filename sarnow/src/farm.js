@@ -1,4 +1,4 @@
-import {folwarkPlans} from './folwarkPlan.js';
+import {folwarkPlans,farmGate} from './folwarkPlan.js';
 import {barnRoof,shedBay,smithHood,storeFront,loadingGear,parkedCart,cooperStock} from './farmCraft.js';
 import {gardenSurface} from './gardenYear.js';
 import {yardShell} from './serviceLeaves.js';
@@ -81,7 +81,9 @@ function range([x,z,w,d,kind],id) {
   const grain=kind==='granary', barn=kind==='barn', shed=kind==='shed';
   const h=home?3.35:grain?7.4:forge||barn?5.2:4.05;
   const rise=Math.min(5.2,D*.36);
-  const wall=home||laundry?cream:forge?brick:barn?wood:shed?0x816649:grain?0xdec69e:0xd4b18a;
+  const domestic=home||laundry||['bailiff','dairy','mangle','saddler'].includes(kind);
+  const cottageWash=[0xe9d6b0,0xe8dcc1,0xe3ceac,0xeadfc6];
+  const wall=home?cottageWash[cottages.indexOf(z)]:kind==='dairy'?0xf0e7d1:kind==='cowhouse'?0xc79a78:domestic?cream:forge?brick:barn?wood:shed?0x816649:grain?0xdec69e:0xd4b18a;
   surface(barn||shed?25:forge?37:30);
   block(0,-.35,0,W,h+.35,D,tint(wall,.96+.055*Math.abs(Math.sin(z))));
   surface(0);
@@ -92,14 +94,15 @@ function range([x,z,w,d,kind],id) {
   roof(0,h,0,W+1,D+1,rise,W-D*.72,.13,home?0x8a644c:forge?0x585954:0x675c4e,false,forge?4:42);
   hipCovers(local,W+1,D+1,h,rise,W-D*.72,.065,forge?0x686b67:home?0x765039:0x55483b);
   block(0,h+rise-.09,0,W-D*.72+.29,.16,.27,forge?0x474846:0x574332);
-  if(home||laundry||forge) for(const i of (home?[1]:[-1,1])) {
+  if(home||laundry||forge||kind==='bailiff') for(const i of (home||kind==='bailiff'?[1]:[-1,1])) {
+    const flue=laundry&&i<0?-2.8:i*W*.25;
     const t=forge?1.45:.8, top=h+rise+(forge?3.1:1.05);
     surface(37);
-    block(i*W*.25,h,0,t,top-h,t,brick);
-    block(i*W*.25,top-.39,0,t+.12,.14,t+.12,0x8f5540);
+    block(flue,h,0,t,top-h,t,brick);
+    block(flue,top-.39,0,t+.12,.14,t+.12,0x8f5540);
     surface(0);
-    block(i*W*.25,top+.21,0,t-.24,.025,t-.24,0x352d25);
-    block(i*W*.25,top,0,t+.23,.21,t+.23,stone);
+    block(flue,top+.21,0,t-.24,.025,t-.24,0x352d25);
+    block(flue,top,0,t+.23,.21,t+.23,stone);
     if(forge) for(const s of [-1,1]) {
       // Smoke and rain streak the brickwork immediately below the cap.
       const at=(a,b)=>p(i*W*.25+a,top+b,s*(t/2+.008));
@@ -108,7 +111,7 @@ function range([x,z,w,d,kind],id) {
         tri(at(a-.1,-.38),at(a+.1,-.38),at(a+.03,-.72-.81*Math.abs(Math.cos(j*13+x))),0x745044);
       }
     }
-    if(i===1) hearth(p(i*W*.25,top+.235,0),forge?'forge':laundry?'wash':'house');
+    if(i===1) hearth(p(flue,top+.235,0),forge?'forge':laundry?'wash':'house');
   }
   if(grain) {
     // Reverse the loft frame so its projecting hoist is over the north gate.
@@ -123,28 +126,67 @@ function range([x,z,w,d,kind],id) {
   if(shed) shedBay(local,id,D);
   if(barn) barnRoof(local,W,D,h,rise);
   if(kind==='store' && id!=='store1') storeFront(local,W,D,h);
-  if(home) woodpile(local,-D/2,3+Math.abs(z)%3,z);
-  if(laundry) yardLamp(local,1.34,2.34,-D/2,-1);
+  if(home) {
+    woodpile(local,-D/2,3+Math.abs(z)%3,z);
+    // Reset the whitewash each spring. Only the close view needs chisel cuts
+    // in the painted lintel and the little row of painted diamonds over the door.
+    const v=D/2,col=[0x526e6b,0x89513a,0x45615b,0x745638][cottages.indexOf(z)];
+    block(0,2.64,v+.111,2.14,.19,.18,col);
+    for(const k of [-1,1]) block(k*.92,2.47,v+.095,.13,.23,.15,col);
+    register(p(0,2.64,v+.21),1.34,()=>{
+      for(let i=-3;i<=3;i++) {
+        const at=(u,h)=>p(.247*i+u,2.735+h,v+.205);
+        quad(at(-.074,0),at(0,-.06),at(.074,0),at(0,.06),cream);
+        tri(at(-.02,-.016),at(.014,-.016),at(0,.022),col);
+      }
+    });
+  }
+  if(laundry) yardLamp(local,-9.19,2.34,D/2,1);
+  // Ventilated cowhouse lanterns. A shadow line and cap read across the yard.
+  if(kind==='cowhouse') for(const u of [-9,0,9]) {
+    block(u,h+rise-.08,0,1.41,.93,1.12,0x43372e);
+    roof(u,h+rise+.85,0,1.78,1.51,.47,.42,.1,0x54483c);
+    for(const k of [-1,1])for(let i=0;i<4;i++)
+      block(u,h+rise+.14+.18*i,k*.58,1.52,.09,.15,wood);
+  }
+  if(kind==='bailiff'||kind==='dairy'||kind==='saddler'){
+    // A sloping hood over the milk handover and the counting-room step.
+    const sign=kind==='bailiff'?1:-1,v=sign*D/2;
+    const at=(u,t,b=0)=>p(u,3.24-t*.24+b,v+sign*t);
+    surface(42);
+    quad(at(-2,0),at(2,0),at(2,1.41),at(-2,1.41),0x695c49);
+    surface(61);
+    block(0,2.76,v+1.36*sign,4.05,.15,.14,wood);
+    for(const k of [-1,1]) {
+      block(k*1.61,2.71,v+.69*sign,.11,.14,1.33,wood);
+      rail(at(k*1.61,0,-1.27),at(k*1.61,1.15,-.22),.11,wood);
+    }
+    surface(0);
+    yardLamp(local,2.33,2.58,v,sign);
+  }
   const n=home||laundry?5:2*Math.floor(W/12)+1;
   for(const side of [-1,1]) {
     const v=side*D/2;
     for(let j=0;j<n;j++) {
-      const u=W*((j+.5)/n-.5),centre=j===(n-1)/2;
-      const gate=(centre || (barn||forge)&&Math.abs(j-(n-1)/2)===3) && !home && !laundry;
+      const nominal=Math.min(4.4,W/n-.7);
+      const [u,doorWidth]=farmGate(kind,W*(j-(n-1)/2)/n,side,home||laundry?1.31:nominal);
+      const centre=doorWidth>0;
+      const gate=doorWidth>2 || (barn||forge)&&Math.abs(j-(n-1)/2)===3;
       if(gate) {
-        const width=Math.min(4.4,W/n-.7), height=Math.min(4.2,h-.66);
+        const width=nominal, height=Math.min(4.2,h-.66);
         bay(u,.04,v,width,height,side,'barn');
         gateIron(local,u,v,width,height,side);
         cartWear(local,u,v,width,side);
       }
       else if(centre) {
-        bay(u,.15,v,1.31,2.42,side,'door');
+        const base=home||laundry?.15:.04;
+        bay(u,base,v,doorWidth,2.42,side,'door');
         const [a,,b]=p(u,0,v+side*.5),bottom=terrain(a,b)-y-.2;
-        block(u,bottom,v+side*.31,1.76,.15-bottom,.62,stone);
+        block(u,bottom,v+side*.31,doorWidth+.45,base-bottom,.62,stone);
       }
       else if(home||laundry) bay(u,1,v,1.04,1.39,side,'shutter');
-      else if(!barn&&!shed) bay(u,1.48,v,1.17,1.34,side);
-      if(!gate && !(centre&&(home||laundry)))
+      else if(!barn&&!shed) bay(u,1.48,v,1.17,1.34,side,domestic?'shutter':'window');
+      if(!gate && !centre)
         weatherBay(local,u,v,W/n,side,kind);
       if((grain||barn||shed)&&!gate) {
         block(u,h-1.53,v,1.44,.81,.1,0x43342a);
@@ -348,6 +390,8 @@ function orchardGrass(x,z) {
   surface(0);
 }
 
+const [[northRail,westRail,southRail]]=orchardRails;
+const pressX=northRail-3,pressZ=westRail-21;
 function orchard(tree,pear) {
   for(const [a,b,x,z] of orchardRails) {
     const n=Math.ceil(Math.hypot(x-a,z-b)/3);
@@ -368,14 +412,14 @@ function orchard(tree,pear) {
     const grow=kind==='pear'?pear:tree;
     grow(x,z,h+(kind==='pear'?.72:0),false,tint(0x668235,.89+rnd()*.23));
     orchardGrass(x,z);
-    if(kind==='apple' && (x===163 || x===187 || x===199) &&
-        (z===-179.75 || z===-200 || z===-221)) fruitProp(x,z,h);
+    if(kind==='apple' && [15,39,51].includes(x-northRail) &&
+        [-9.75,-30,-51].includes(z-westRail)) fruitProp(x,z,h);
     // The whitewashed stems and their forks belong to the fruit tree
     // mesh. Preserve the survey seed for the height of the next tree.
     for(let k=0;k<3;k++) rnd();
   }
   // Timber screw press by the wicket.
-  const x=145,z=-191,y=terrain(x,z);
+  const x=pressX,z=pressZ,y=terrain(x,z);
   for(const t of [-1,1]) {
     const u=x+t*.76,base=terrain(u,z)-.16;
     box(u,base,z,.16,y+2.2-base,.19,wood);
@@ -392,7 +436,7 @@ function orchard(tree,pear) {
 // A forked prop carries an old fruiting lateral. The lower portion
 // reaches under the whitewash. Windfalls lie below the fork.
 function fruitProp(x,z,h) {
-  const s=x===187?-1:1,y=terrain(x,z),a=x+1.58*s,b=z-.43;
+  const s=x-northRail===39?-1:1,y=terrain(x,z),a=x+1.58*s,b=z-.43;
   const limb=[a,y+h*.34,b],tip=[x+s*2.2,y+h*.34+.1,z-.63];
   const base=[a+.09*s,terrain(a,b)-.11,b-.16],neck=[a,y+h*.34-.29,b];
   surface(39);
@@ -435,7 +479,7 @@ function espaliers() {
   surface(0);
 }
 
-// The garden visible from the mill road in Chapter I. Keep the central
+// The first cottage garden, seen from the rear door. Keep the central
 // walk clear, with bean poles at the back and low woven edging by the door.
 function cottageGarden() {
   const rand=randomStream(1869);
@@ -443,7 +487,7 @@ function cottageGarden() {
     const z=cottages[0]+1.04*k;
     surface(61);
     for(let i=0;i<=10;i++) {
-      const x=cottageLine-16.42+.88*i,y=terrain(x,z);
+      const x=cottageLine+9.58+.88*i,y=terrain(x,z);
       box(x,y-.05,z,.052,.458+rand()*.06,.052,wood);
       if(i===10)continue;
       for(let j=0;j<4;j++) {
@@ -452,7 +496,7 @@ function cottageGarden() {
       }
     }
     for(let i=0;i<6;i++) {
-      const x=cottageLine-15.92+i*1.48,z=cottages[0]+6.39*k,y=terrain(x,z);
+      const x=cottageLine+10.08+i*1.48,z=cottages[0]+6.39*k,y=terrain(x,z);
       surface(61);
       box(x,y,z,.055,1.84+.28*rand(),.055,wood);
       surface(90);
@@ -476,7 +520,7 @@ export function buildFarm(tree,pear=tree) {
   farmWork();
   for(let i=0;i<6;i++) tree(-264,-551-i*8.46,7+rnd()*2);
   // Continue the apple row as low, trained trees in the strip between
-  // the old cottages and the four-family ranges. Leave the cart lane open.
+  // the field road and the four-family ranges. Leave the cart lane open.
   for(let i=0;i<13;i++){
     const h=7+rnd()*2;
     if(i<6)tree(-309,-478-i*10.35,h);
@@ -516,8 +560,8 @@ function basket(x,y,z,r) {
 function farmWork() {
   surface(61);
   // A pair of leaves folded back against the rails at each entrance.
-  for(const x of [148,202]) for(const s of [-1,1]) {
-    const u=x+(x===148?.19:-.19),z=-197+2*s,y=terrain(x,z);
+  for(const x of [northRail,southRail]) for(const s of [-1,1]) {
+    const u=x+(x===northRail?.19:-.19),z=westRail-27+2*s,y=terrain(x,z);
     for(const t of [0,1.87]) box(u,y+.13,z+s*t,.085,1.13,.095,oak);
     for(const h of [.21,.66,1.11]) box(u,y+h,z+s*.94,.074,.094,1.88,ash);
     rail([u,y+.26,z],[u,y+1.16,z+s*1.87],.065,wood);
@@ -528,18 +572,18 @@ function farmWork() {
     });
   }
   // Press bed, juice lip and staved collecting tub.
-  box(145,terrain(145,-191)+.29,-191.98,.23,.06,.65,ash);
-  const base=terrain(145,-191);
-  ring(145,base-.06,-192.25,.21,.28,.26,wood);
-  ring(145,base+.223,-192.25,.23,.006,.23,0x362b21);
-  register([145,base+1,-191],2,()=>{
+  box(pressX,terrain(pressX,pressZ)+.29,pressZ-.98,.23,.06,.65,ash);
+  const base=terrain(pressX,pressZ);
+  ring(pressX,base-.06,pressZ-1.25,.21,.28,.26,wood);
+  ring(pressX,base+.223,pressZ-1.25,.23,.006,.23,0x362b21);
+  register([pressX,base+1,pressZ],2,()=>{
     for(let i=0;i<24;i++) {
       const a=i*Math.PI/12;
-      box(145+.609*Math.cos(a),base+.36,-191+.609*Math.sin(a),.027,.89,.017,oak,-a);
+      box(pressX+.609*Math.cos(a),base+.36,pressZ+.609*Math.sin(a),.027,.89,.017,oak,-a);
     }
-    for(let i=0;i<16;i++) ring(145,base+1.31+i*.069,-191,.113,.028,.099,iron,8);
+    for(let i=0;i<16;i++) ring(pressX,base+1.31+i*.069,pressZ,.113,.028,.099,iron,8);
     for(const s of [-1,1]) for(const h of [.41,1.98])
-      box(145+.76*s,base+h,-191,.19,.11,.294,iron);
+      box(pressX+.76*s,base+h,pressZ,.19,.11,.294,iron);
   });
   for(const [kind,x,z] of workLots) {
     const y=terrain(x,z),rand=randomStream(Math.round(x*521-z*37));

@@ -29,10 +29,10 @@ export const outings=[
   ['deer-walk',['Deer and woodland','Zwierzyniec i las','Wildpark und Wald'],['South lawn','Deer walk','Deer park']],
   ['western-sunset',['The western bank at sunset','Zachód słońca nad jeziorem','Abend am Westufer'],['Alder bridge','Alder loggia','Lake house','Palace prospect']],
   ['evening-gardens',['Evening promenade','Spacer wieczorny','Abendpromenade'],['Terrace','Rose garden','Chapel','Lower lawns','Landing','Marian grotto','Lime lawn','Palm house','Parterre','Terrace']],
-  ['south-lawn',['The south lawn and orchard','Trawnik południowy i sad','Südrasen und Obstgarten'],['Kitchen court','South lawn','Family orchard','Household court','Stable yard','Paddock']],
+  ['south-lawn',['The south lawn and orchard','Trawnik południowy i sad','Südrasen und Obstgarten'],['Kitchen court','Household court','South lawn','Family orchard','Wash-house','Home farm court']],
   ['outer-beeches',['Beyond the beech wood','Za buczyną','Jenseits des Buchenwalds'],['High walk','Beech glade','Oak shelter','Woodland prospect']],
   ['upper-pasture',['Across the southern pasture','Przez południowe pastwisko','Über die Südweide'],['Green theatre','Upper hay walk','Deer wicket','Deer walk']],
-  ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable yard','Family orchard','Orchard fork','Estate administration','Granary','Home farm','Farm labourers’ houses']]
+  ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable avenue','Stable yard','Covered riding school','Paddock','Estate administration','Granary','Home farm','Farm labourers’ houses']]
 ];
 
 // Split a closed circuit into open reaches. A route straight back to

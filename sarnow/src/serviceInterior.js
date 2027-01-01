@@ -370,13 +370,32 @@ function workshop(p,quarterTurn=false) {
       block(e-w/2-.015,.073,s,.018,.301,d-.131,oak);
       for(const sign of signs) block(e+.231,.505,s+sign*.145,.082,.025,.039,iron,63);
       block(e-w/2-.037,.292,s,.042,.019,.125,brass,63);
+    } else if(kind==='bootrack') {
+      // Drying boots below, work light and tins of blacking above.
+      bench(.83);
+      board(e,.12,s,w,.55,dark);
+      for(let j=-2;j<=2;j++) {
+        const a=e+j*.66,leather=j===-1?0x704734:0x302b27;
+        for(const i of signs) {
+          block(a+i*.109,.18,s+.04,.16,.108,.35,leather);
+          block(a+i*.109,.28,s-.04,.155,j===2?.18:.34,.16,leather);
+        }
+      }
+      for(const a of [-1.07,-.78,.51]) {
+        round(e+a,.85,s,.108,.071,.108,iron,63);
+        round(e+a,.921,s,.101,.008,.101,0xbfa369,63);
+      }
+      for(const a of [-.35,1.26]) {
+        block(e+a,.85,s+.06,.33,.072,.126,dark);
+        block(e+a,.922,s+.06,.36,.035,.138,pine);
+      }
     } else if(kind==='pegs') {
       bench(.44);
-      block(e,1.62,s-.18,w,.115,.06,oak);
+      block(e,1.62,s-k*.18,w,.115,.06,oak);
       for(let i=-3;i<=3;i++) {
         const a=e+i*w/7;
-        block(a,1.61,s-.1,.033,.043,.16,brass,63);
-        if(i%2) block(a,.66,s-.06,.295,.96,.07,i===1?0xb1a184:0x475660,67);
+        block(a,1.61,s-k*.1,.033,.043,.16,brass,63);
+        if(i%2) block(a,.66,s-k*.06,.295,.96,.07,i===1?0xb1a184:0x475660,67);
       }
     } else if(kind==='range') {
       block(e,0,s,w,.16,d,0x655b51,0);
@@ -731,7 +750,7 @@ function furnishing(p) {
   const sill=b=>cook?(b.s<0?.76:.86):house&&p.attic?.54:.79;
   const head=b=>cook?(b.s<0?2.4:3.28):house?(p.attic?1.48:2.42):p.attic?2.29:2.55;
   for(const {e,s,w,d} of p.walls) {
-    if(!house || p.attic || (w!==.45 && d!==.45)) {
+    if(p.attic || (w!==.45 && d!==.45)) {
       masonry(e,s,w,d);
       continue;
     }
@@ -862,9 +881,9 @@ function furnishing(p) {
     }
     slab(0,edge,p.w,p.d);
   } else if(p.attic) {
-    block(6.25,h,15,8.65,.12,24.15,cream,0);
-    for(const s of [5.9,11.3,16.7,22.1,26.6])
-      block(6.25,h-.134,s,8.5,.134,.144,oak);
+    block(7.5,h,21,11.15,.12,36.15,cream,0);
+    for(const s of [4.5,9.5,14.5,19.5,24.5,29.5,34.5,38.5])
+      block(7.5,h-.134,s,11,.134,.144,oak);
   }
   if(cook) {
     for(const [l,r,n,f] of [[5,27,.45,5.9],[.45,31.55,8.1,14.55],[.45,4.55,-15.55,0],[27.45,31.55,-15.55,0]]) {
@@ -1031,15 +1050,15 @@ export function serviceLight() {
   for(const p of [kitchen,kitchenUpper,kitchenAttic,lower,upper,attic]) {
     const cook=p.id==='kitchen',floor=floorIndex(p);
     const ox=cook?(floor?80+80*floor:0):320+53*floor;
-    const sx=cook?5:4,limit=ox+(cook?(floor?80:160):53);
+    const sx=cook?5:3.25,sy=cook?11:8.75,limit=ox+(cook?(floor?80:160):53);
     function paint({e,s,w=0,d=0},channel,radius,intensity) {
       const a=cook?s+(floor?0:16):e,b=cook?e:s;
       if(cook)[w,d]=[d,w];
       const i0=Math.max(ox,Math.floor(ox+2+(a-w/2-radius)*sx));
       const i1=Math.min(limit,ox+2+(a+w/2+radius)*sx);
-      for(let j=Math.max(0,Math.floor(4+(b-d/2-radius)*11));j<Math.min(384,4+(b+d/2+radius)*11);j++)
+      for(let j=Math.max(0,Math.floor(4+(b-d/2-radius)*sy));j<Math.min(384,4+(b+d/2+radius)*sy);j++)
         for(let i=i0;i<i1;i++) {
-          const x=Math.max(0,Math.abs((i-ox-1.5)/sx-a)-w/2),y=Math.max(0,Math.abs((j-3.5)/11-b)-d/2);
+          const x=Math.max(0,Math.abs((i-ox-1.5)/sx-a)-w/2),y=Math.max(0,Math.abs((j-3.5)/sy-b)-d/2);
           const k=(j*480+i)*4+channel;
           data[k]=Math.max(data[k],255*(cook?intensity(y,x):intensity(x,y)));
         }
@@ -1089,7 +1108,7 @@ float noise(vec2 p){return texture(grain,p/256.).r;}
 void main() {
   vec3 view=eye-pos;
   vec3 N=dot(n,view)>0.?n:-n;
-  bool cook=pos.x<160.;
+  bool cook=pos.z>${((kitchen.west-kitchen.w+lower.west)/2).toFixed(3)};
   float type=round(pigment.a),h=pos.y-${serviceFloor};
   float floorNo=cook?(h>=8.399?2.:h>=4.479?1.:0.):clamp(floor((h+.001)/3.32),0.,2.);
   vec2 uv=cook?vec2(${kitchen.west}.-pos.z,pos.x-${kitchen.north}.):vec2(${lower.west}.-pos.z,pos.x-${lower.north}.);
@@ -1156,7 +1175,7 @@ void main() {
   else base+=.029*tex;
   vec2 shadeUV=uv+vec2(-N.z,N.x)*.14;
   shadeUV=cook?shadeUV.yx*vec2(5.,11.)+vec2(82.+80.*floorNo,4.):
-               shadeUV*vec2(4.,11.)+vec2(322.+53.*floorNo,4.);
+               shadeUV*vec2(3.25,8.75)+vec2(322.+53.*floorNo,4.);
   vec4 m=texture(reflected,shadeUV/vec2(480.,384.));
   float edge=min(abs(h),abs((floorNo>1.?2.7:cook?(floorNo>0.?3.62:4.18):3.03)-h));
   float relief=dot(N,vec3(.118,.092,-.081));
@@ -1178,7 +1197,7 @@ void main() {
     float oven=exp(-1.07*abs(uv.x-${(oven.e).toFixed(3)})-1.19*abs(uv.y-${(oven.s-oven.d/2).toFixed(3)})-.55*h);
     if(floorNo<.5) light+=vec3(.43,.18,.041)*(fire+oven);
   }
-  else light+=beam*transmitted(pos-vec3(${lower.north}.,${serviceFloor},${lower.west}.),N,12.);
+  else light+=beam*transmitted(pos-vec3(${lower.north}.,${serviceFloor},${lower.west}.),N,${lower.w}.);
   vec3 lit=base*light*occlusion;
   if(type==62.) lit+=vec3(1.,.61,.19)*(.41+dusk);
   if(type==63.) lit+=vec3(1.,.81,.59)*(.36-.2*dusk)*pow(max(0.,dot(reflect(-normalize(view),N),normalize(vec3(.3,.76,.4)))),12.);

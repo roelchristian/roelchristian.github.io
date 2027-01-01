@@ -152,8 +152,10 @@ export function stableGrove(occupied) {
   const litter=randomStream(189503);
   // The stable belt backs the paddock without closing the pony meadow.
   const behindStud={
-    chestnut:[[202,-323,16],[204,-335,17]],lime:[[214,-401,17],[226,-402,18]],
-    hornbeam:[[206,-347,12],[248,-399,13]],fir:[[239,-401,12],[201,-340,10],[253,-398,14]]
+    chestnut:[[92,-219,15],[92,-236,16],[92,-275,15],[92,-292,16]],
+    lime:[[63,-172,17],[70,-178,18],[137,-165,16],[145,-171,16]],
+    hornbeam:[[82,-172,12],[89,-175,13],[103,-174,13],[122,-175,12]],
+    fir:[[73,-169,12],[119,-170,10],[133,-173,12],[92,-168,13]]
   };
   for(const group of [fork,wood,behindStud]) for(const [kind,sites] of Object.entries(group)) {
     for(const [x,z,h] of sites) {

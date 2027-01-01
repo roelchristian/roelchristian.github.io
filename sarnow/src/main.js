@@ -826,9 +826,9 @@ async function openTour(recovery,webgl,progress,recover) {
   destinations['seehaus-oval']='Lake house';
   if(Object.hasOwn(seeViews,entry)) destinations[entry]='Lake house';
   const serviceViews={
-    'annexe-yard':[231,-176,Math.PI,.31],
+    'annexe-yard':[100,-113,Math.PI,.08],
     'estate-office':[-45,-540,Math.PI,.045],
-    'cart-shed':[221.5,-302.8,-Math.PI/2,.08]
+    'cart-shed':[152,-280,0,.08]
   };
   if(Object.hasOwn(serviceViews,entry)) destinations[entry]=entry==='estate-office'?'Estate administration':entry==='annexe-yard'?'Servants’ annexe':'Stable yard';
   destinations['rose-walk']='Terrace';
@@ -864,7 +864,7 @@ async function openTour(recovery,webgl,progress,recover) {
       updateDoor();
     }
   } else if(yard && entry!=='granary') {
-    go(views.findIndex(v=>v.label===(yard.kind?'Home farm':'Stable yard')));
+    go(views.findIndex(v=>v.label===(yard.kind?(yard.x<0?'Home farm':yard.id==='laundry'?'Wash-house':'Home farm court'):'Stable yard')));
     passDoor(serviceDoors.find(site=>site.service===yard.id));
     if(yardViews.has(yard.id)) {
       const [a,b,yaw,pitch]=yardViews.get(yard.id);

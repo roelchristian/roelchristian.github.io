@@ -3,11 +3,26 @@
 import {ranges} from './farmPlan.js';
 
 const names={
+  dairy:['Dairy'],cowhouse:['Cowhouse'],mangle:['Mangling room'],fodder:['Feed store'],
+  cartwright:['Cartwright’s shop'],bailiff:['Bailiff’s house'],saddler:['Harness workshop'],
   granary:['Granary'], forge:['Smithy'], barn:['Threshing barn','Hay barn'],
   laundry:['Wash-house'], glass:['Forcing house'],
   shed:['Implement shed','Cart shed','Timber shed','Fodder shed'],
   store:['Provision store','Seed store','Cooperage','Estate stores']
 };
+// Keep the eastern linen hatch on the clean side, directly on the lane.
+// Local v points north for a range whose ridge runs east to west.
+export function farmGate(kind,u,v,width) {
+  if(kind==='laundry' && v>0) {
+    if(u===0) return [-8,1.31];
+    if(u<0 && u>-10) return [-2.8,0];
+  }
+  // The dairy backs on to the screen wall of the riding ground.
+  if(kind==='dairy' && v>0) return [u,0];
+  if(u!==0) return [u,0];
+  if(['dairy','mangle','bailiff','saddler'].includes(kind)) return [0,1.54];
+  return [0,width];
+}
 const count={};
 function plan([x,z,w,d,kind]) {
   const i=count[kind]=(count[kind]||0)+1;
@@ -27,9 +42,9 @@ function plan([x,z,w,d,kind]) {
   else for(const s of ['-','+']) {
     const side=(long?'z':'x')+s,end=(long?'x':'z')+s;
     for(let j=-(n-1)/2;j<=(n-1)/2;j++) {
-      const u=W*j/n;
-      if(!j || (barn||forge)&&Math.abs(j)===3)
-        doors.push([side,u,home?1.31:Math.min(4.4,W/n-.7)]);
+      const [u,width]=farmGate(kind,W*j/n,(s==='+')===long?1:-1,home?1.31:Math.min(4.4,W/n-.7));
+      if(width || (barn||forge)&&Math.abs(j)===3)
+        doors.push([side,u,width||Math.min(4.4,W/n-.7)]);
       else if(!barn&&!shed) windows.push([side,u,home?1.04:1.17]);
     }
     if(barn||shed) doors.push([end,0,3.52]);
@@ -81,21 +96,18 @@ function plan([x,z,w,d,kind]) {
     case 'store':
     case 'shed': {
       if(id==='store1') {
-        // The household keeps its own short supply of oats and hay.
-        // Separate the grooms’ night room from the provision bays.
-        room('Grain bins',-7.9,0,10.6,17.4);
-        room('Grooms’ room',10.65,0,5.1,17.4);
-        for(const s of signs) {
-          item('partition',8,s*4.87,.18,7.51);
-          item('bed',11.72,s*6.36,1.35,2.18);
-          item('chest',8.84,s*4.92,.85,1.75);
-          item(s>0?'crates':'casks',5,s*7.03,4.35,2.4);
-          item('bin',-5.05,s*7,4.5,2.45);
-          item(s>0?'sacks':'hay',-10.27,s*7,4.75,2.45);
+        room('Grain bins',-9,0,11,D);
+        room('Weighing floor',0,0,7,D);
+        room('Provision store',9,0,11,D);
+        for(const t of signs) {
+          item('bin',-5.6,t*4.35,5,2.54);
+          item(t<0?'hay':'sacks',-11.5,t*4.35,5.3,2.54);
+          item(t<0?'casks':'crates',6,t*4.4,5,2.38);
+          item(t<0?'crates':'sacks',11.4,t*4.4,4.8,2.38);
         }
-        item('table',11.9,0,1.68,1);
-        item('bench',11.9,1.02,1.68,.44);
-        for(const u of [-8,0,10.3]) light(u);
+        item('ledger',3.9,.42,2.48,1.16);
+        item('scale',-4,0,2,1.22);
+        for(const u of [-9,0,9]) light(u);
         break;
       }
       const cargo={
@@ -116,38 +128,115 @@ function plan([x,z,w,d,kind]) {
       break;
     }
     case 'laundry':
-      for(const s of signs) {
-        light(s*4,1.5);
-        item('copper',s*5,0,1.7,1.92);
-        item('tub',s*7.4,1.4,1.2,1.2);
-        item('tub',s*7.4,-1.4,1.2,1.2);
-        item('linen',s*5,4.22,4.2,1.05);
-        item('rail',s*5,-4.96,7,.72);
+      room('Linen issue',-11,0,8,D);
+      room('Wash-house',4,0,20,D);
+      for(const t of signs) item('partition',-6,t*3.405,.18,4.56);
+      for(const u of [-12,-8]) light(u);
+      item('linen',-11.63,3.21,4.72,1.14);
+      item('sewing',-11.76,1.26,2.3,.86);
+      item('bench',-11.76,.42,2.1,.46);
+      item('rail',-10.64,-4.6,7,.72);
+      for(const u of [-2.8,7.75]) {
+        item('copper',u,-.22,1.7,1.92);
+        item('tub',u+1.61,1.31,1.2,1.2);
+        item('tub',u+1.61,-1.81,1.2,1.2);
+        light(u,2.48);
+      }
+      item('rail',7,-4.95,7,.72);
+      item('linen',4,4.22,4.2,1.05);
+      item('mangle',12.74,.51,2.55,1.41);
+      light(12.5);
+      break;
+    case 'mangle':
+      for(const t of signs) {
+        light(t*4);
+        item('mangle',t*4,.3,2.55,1.41);
+        item('linen',t*3.75,-3.45,3.8,1.1);
+        item('bench',t*3.75,3.5,3.42,.52);
+      }
+      break;
+    case 'dairy':
+      room('Milk room',-5,0,18,D);
+      room('Butter room',9,0,10,D);
+      for(const t of signs) {
+        light(t*6);
+        item('partition',4,t*2.645,.18,3.04);
+        item('milk',-7,t*3.01,10.5,1.32);
+        item('cheese',9,t*3.01,7.4,1.32);
+        item('churn',9+t*1.6,0,.88,.88);
+      }
+      item('ledger',-6,0,2.16,.94);
+      item('tub',-11,0,1.32,1.32);
+      break;
+    case 'cowhouse':
+      for(const t of signs) {
+        light(t*9);
+        for(const s of signs) {
+          item('manger',t*9,s*3.68,12.8,3.17);
+          item('post',t*8,s*1.73,.38,.38);
+        }
       }
       light(0);
       break;
+    case 'cartwright':
+    case 'fodder':
+      for(const s of signs) {
+        light(s*W*.26);
+        for(const t of signs) {
+          item(kind==='cartwright'?(t<0?'boards':'wheels'):(t<0?'hay':'sheaves'),s*W*.29,t*4.41,W*.35,1.9);
+          item(kind==='cartwright'?'work':'sacks',s*W*.34,t*1.62,3.15,1.27);
+        }
+      }
+      break;
+    case 'bailiff':
+      for(const t of signs) {
+        item('partition',2.31,t*2.645,.18,3.04);
+        light(t*5);
+      }
+      room('Estate office',-3,0,10,D);
+      room('Living room',5.5,0,6.1,D);
+      item('ledger',-4,1.4,3.82,1.2);
+      item('bench',-4,.35,2.2,.41);
+      item('shelf',-7.93,-1.96,.68,2.68);
+      item('chest',-7.82,1.96,.85,1.75);
+      item('stove',4.22,-2.46,1.51,1.28);
+      item('bed',7.43,-2.4,1.38,2.19);
+      item('table',5.1,1.86,2.54,1.01);
+      item('bench',5.1,2.89,2.2,.42);
+      break;
+    case 'saddler':
+      room('Harness bench',-6,0,10.9,D);
+      room('Harness workshop',6,0,10.9,D);
+      for(const s of signs) {
+        light(s*5);
+        item('tack',s*6.5,2.98,7.6,.7);
+        item('work',s*6.5,-2.74,6.4,1.17);
+      }
+      item('bench',-5,.18,3.04,.82);
+      item('sewing',7,0,2.9,.86);
+      item('boots',4.28,1,.66,.54);
+      break;
     case 'cottage':
       for(const s of signs) {
-        // A heated room on either side of a cross passage.
-        room(s<0?'Living room':'Sleeping room',s*6.3,0,8.4,9.8);
-        for(const t of signs) item('partition',s*1.96,t*3.05,.18,3.85);
-        light(s*6.4);
-        if(s>0||i%2) item('bed',s*9.62,-2.55,1.26,2.19);
-        else item('linen',s*9.19,-2.55,2.71,1.28);
-        item('chest',s*9.62,2,.85,1.75);
-        item('shelf',s*2.47,3.12,.65,2.34);
-        item('bench',s*6.25,1.95,2.2,.44);
-        item(s>0?'bed':'table',s*6.25,s>0?-2.65:.95,s>0?1.36:2.28,s>0?2.16:1.02);
+        // The cross passage runs from the lane straight to the garden.
+        room(s<0?'Living room':'Sleeping room',s*5.4,0,6.7,8.4);
+        for(const t of signs) item('partition',s*1.96,t*2.645,.18,3.04);
+        light(s*5.4);
+        if(s>0) item('bed',7.52,-2.55,1.26,2.19);
+        item('chest',s*7.62,2,.85,1.75);
+        item('shelf',s*2.47,2.79,.65,2.34);
+        item('bench',s*5.25,2.41,2.2,.44);
+        item(s>0?'bed':'table',s*5.25,s>0?-2.65:1.39,s>0?1.36:2.28,s>0?2.16:1.02);
       }
-      room('Passage',0,0,3.7,9.8);
-      item('stove',5.5,0,1.51,1.28);
+      room('Passage',0,0,3.7,8.4);
+      item('stove',4.5,0,1.51,1.28);
       if(i===1) {
-        item('barrow',-3.17,1.15,1.45,.63);
-        item('sewing',-7.9,-2.39,1.98,.83);
-        item('bench',-7.87,-1.52,1.97,.41);
+        item('barrow',-3.17,.93,1.45,.63);
+        item('sewing',-7.08,-2.69,1.98,.83);
+        item('bench',-7.08,-1.82,1.97,.41);
         item('boots',3.1,1.03,.66,.54);
-      }
-      item(['spindle','spindle','bench','cradle'][i-1],-5.9,-2.95,1.54,.87);
+      } else item('bed',-7.39,-2.48,1.26,2.19);
+      item(['spindle','spindle','bench','cradle'][i-1],-5.2,-2.95,1.54,.87);
       item('range',-3.25,-2.84,2.2,1.52);
       light(0);
       break;

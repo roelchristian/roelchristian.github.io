@@ -103,14 +103,14 @@ parkRoads.push([pleasureCircuit,3.8]);
 // The north drive continues from the nursery at the edge of the lime lawn.
 export {seeSite,seePoint};
 const seeHead=[-159.4,129.55];
-const yardHead=[207,-232];
+const yardHead=[196,-184];
 export const northDrive=path(3.8,[
   ...[seeHead,[-164,134],[-174,135],[-197,139],[-219,157],[-224,178],
     [-214,203],[-191,234],[-173,252],[-169,267]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
   // Skirt the orchard and enter the park at the corner of the potager.
-  ...[yardHead,[207,-212],[207,-197],[207,-181],[207,-155],[207,-105],
+  ...[yardHead,[200,-165],[207,-155],[207,-105],
     [208,-88],[212,-76],[218,-68],[226,-58],
     [239,-39],[266,-26],[298,-15],[327,2],[343,24],[347,53],[345,88],
     [332,114],[305,133],[275,141],[239,147],[217,157],[186,165],
@@ -256,29 +256,25 @@ export const millCourt=path(4.6,[[819,99],...[
 ].map(plot)]);
 
 // Avenue through the gate lodges and the eastern service yards.
-const split=plot([-96,-185]), stable=plot([123,-225]), farm=plot(yardHead);
+const split=plot([-96,-185]), stable=plot([54,-255]), farm=plot(yardHead);
 const seeFork=[1161,432];
 export const seeTurn=site(seeFork),serviceTurn=site(split);
 export const limeDrive=path(6,[[995,22],[992,65],[1004,99],[1042,143],[1110,193],drive,[1215,300],
   [1225,337],[1217,375],[1187,409],seeFork,split]);
-// Leave the avenue on the outside of its bend. The green wedge screens the stable wall.
+// Align the last straight with the centre of the clock and the arch.
+// The fork at 54 m lets carts turn west before the gravel apron.
 export function stableLane(start) {
-  const line=path(4.7,[plot(start),...[[-24,-271],[12,-272],[43,-247],[78,-229],[103,-226]].map(plot),stable]);
+  const line=path(5.6,[plot(start),plot([-35,-255]),plot([0,-255]),plot(returnSweep[0]),stable]);
   line[0]=start;
   return line;
 }
-// One central lane from the orchard fork. The carriages peel off into
-// the clean court before the lane continues to the outer farm gate.
-export const orchardLink=path(4.4,[stable,...[[134,-231],[157,-233],[188,-233]].map(plot),farm]);
-export const orchardRoad=path(4.5,[[248,-232],[248,-257],[248,-285.5],[248,-311]].map(plot));
-export const stableHalt=orchardRoad[orchardRoad.findIndex(([,z])=>Math.abs(z+285.5)<.01)-1];
-export const rearGate=path(4.3,[[248,-285.5],[265,-285.5],[286,-285.5],[300,-285.5]].map(plot));
-export const householdLane=path(4,[[230,-232],[230,-210],[230,-194]].map(plot));
-path(2.1,[[248,-311],[248,-350]].map(plot));
-path(1.8,[[221.5,-265],[221.5,-291],[221.5,-322]].map(plot));
-path(1.8,[[221.5,-291],[211,-291],[211,-256],[229,-251],[248,-251]].map(plot));
-path(1.7,[[268,-238],[248,-238]].map(plot));
-path(1.8,[[230,-232],[217,-232],[211,-238],[211,-256]].map(plot));
+export const orchardLink=path(4.4,[stable,...[[60,-235],[61,-206],[74,-188],[99,-182],
+  [129,-183],[158,-188],[181,-184]].map(plot),farm]);
+export const orchardRoad=path(5.6,[stable,...[[94,-255],[104,-255],[122,-255],[145,-255]].map(plot)],false);
+export const stableHalt=orchardRoad.at(-1);
+export const rearGate=path(4,[[145,-255],[153,-243],[161,-237],[170,-237],[189,-237],[196,-237]].map(plot));
+path(4,[[145,-255],[153,-269],[161,-275],[170,-275],[189,-275],[196,-275]].map(plot));
+export const householdLane=path(4,[[129,-183],[126,-169],[121,-157],[114,-154]].map(plot));
 // Finish the return on the stable approach and the head of the avenue.
 // Narrow strips are never added to the driving graph.
 pleasureRoads.add(returnSweep);
@@ -291,7 +287,7 @@ pleasureRoads.add(northWoodDrive);
 parkRoads.push([northEastDrive,4.2],[northWoodDrive,4]);
 parkRoads.push([eastDrive,4.1],[eastWalk,1.85],[farmLane,4.2]);
 // Round the north end of the cottages, preserving the bridleway and stair junctions.
-export const southLane=path(4.2,[farm,...[[217,-220],[230,-210],[246,-202],[266,-187]].map(plot),
+export const southLane=path(4.2,[farm,...[[203,-174],[222,-171],[239,-178],[253,-186],[269,-185]].map(plot),
   [1131,879],[1126,900],[1145,920],[1229.78947,999.21052],[1262,1030]]);
 
 

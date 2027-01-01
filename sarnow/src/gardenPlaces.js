@@ -25,7 +25,7 @@ export const gardenTransfers={
   'glasshouse-halt':'Glasshouse halt','north-garden':'North garden halt','south-garden':'South garden halt','south-chapel':'South lawn halt','lake-halt':'Lake walk halt',
   'stable-halt':'Stable yard','household-halt':'Household court','lawn-halt':'South lawn',
   'east-halt':'Eastern park','farm-halt':'Home farm','office-halt':'Estate administration',
-  'workers-halt':'Farm labourers’ houses','mill-halt':'Lower mill'
+  'workers-halt':'Farm labourers’ houses','farm-court-halt':'Home farm court','mill-halt':'Lower mill'
 };
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
@@ -47,11 +47,12 @@ export function gardenTransfer(target){
     case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': case 'Marian grotto': return 'lake-halt';
     case 'Fruit walk': case 'Pony meadow': case 'Eastern park': case 'Counting room': return 'east-halt';
     case 'Lower mill': case 'Mill yard': case 'Linseed press': return 'mill-halt';
-    case 'Stable yard': case 'Paddock': return 'stable-halt';
+    case 'Stable yard': case 'Paddock': case 'Stable avenue': case 'Covered riding school': return 'stable-halt';
     case 'Household court': case 'Servants’ annexe': return 'household-halt';
     case 'Family orchard': case 'South lawn': return 'lawn-halt';
     case 'Estate administration': return 'office-halt';
-    case 'Farm labourers’ houses': case 'Hryniuks’ former cottage': return 'workers-halt';
+    case 'Farm labourers’ houses': return 'workers-halt';
+    case 'Home farm court': case 'Hryniuks’ former cottage': case 'Wash-house': return 'farm-court-halt';
     case 'Home farm': case 'Farm smithy': case 'Granary': case 'Threshing barn': return 'farm-halt';
   }
   return target.label==='South summer house'||target.label==='South promenade'?'south-chapel':

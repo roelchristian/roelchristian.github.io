@@ -31,24 +31,24 @@ export const eastDrive=sweep([-280,-200],
   [[-300,-216],[-302,-254],[-284,-301]],
   [[-262,-357],[-221,-383],[-169,-375]],
   [[-119,-367],[-92,-349],eastHalt],
-  [[-15,-385],[9,-405],[53,-387]],
-  [[98,-369],[153,-378],[182,-332]],
-  [[211,-286],[171,-253],[134,-247]],
-  [[115,-244],[99,-237],[78,-229]]);
+  [[-23,-382],[-11,-369],[-12,-335]],
+  [[-13,-294],[-55,-277],[-48,-253]]);
 export const eastWalk=sweep(eastHalt,
   [[-48,-356],[-42,-351],[-46,-343]],
   [[-49,-337],[-51,-334],[-51,-327]]);
 
-// Freight stays outside the stable ranges. The cross lane at 230
-// feeds the household court, the southern branch the carriage sheds.
-export const eastService=sweep([207,-232],
-  [[215,-232],[222,-232],[230,-232]],
-  [[236,-232],[242,-232],[248,-232]],
-  [[266,-232],[276,-222],[289,-230]],
-  [[300,-237],[300,-247],[300,-261]],
-  [[300,-268],[300,-278],[300,-285.5]],
-  [[300,-319],[294,-347],eastBoundary[11]],
-  [[322,-371.75],[336,-380],[344,-386]]);
+// The loaded wagon stays behind the stable ranges, crossing the yard
+// through the open space between the cartwright and the provision store.
+export const eastService=sweep([196,-184],
+  [[196,-202],[196,-215],[196,-237]],
+  [[196,-251],[196,-263],[196,-275]],
+  [[196,-291],[195,-301],[195,-315]],
+  [[195,-323],[193,-336],[198,-341]],
+  [[205,-348],[215,-345],[215,-365]],
+  [[215,-384],[214,-396],[215,-402]],
+  [[216,-409],[229,-408],[237,-408]],
+  [[245,-408],[251,-407],[252,-412]],
+  [[253,-417],[256,-429],[256,-445.44444444444446]]);
 
 // Modified A. The old hedgerow along the cart road still separates the
 // forge and the labourers' gardens. Take the extra ground in the beech

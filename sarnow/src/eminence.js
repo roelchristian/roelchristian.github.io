@@ -71,9 +71,11 @@ export function rawLift(x,z) {
     const barns=b+(cottages-b)*row*fade((d-84)/58);
     const yard=barns*(1-grade(d-362,193,40));
     let level=front+w*(yard-front);
-    // Keep the lift constant under each complete roof, including its eaves.
-    const edge=Math.max(210-x,x-256,143-d,d-203);
-    if(edge<16)level+=(4.3-level)*(1-fade(edge/16));
+    // The walk from the kitchen is level. Keep its posts, the stable
+    // clock, the riding school and all yard roofs free of mesh distortion.
+    const pad=Math.min(Math.max(70-x,x-133,66-d,d-154),
+      Math.max(68-x,x-265,188-d,d-414));
+    if(pad<46)level+=(6-level)*(1-fade(pad/46));
     return level;
   }
   return h;

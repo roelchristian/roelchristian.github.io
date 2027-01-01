@@ -36,20 +36,17 @@ export const fruitWalk=line([-51,-327],
   [[-103.5,-308.1],[-137,-292],[-180.4,-319.3]],
   [[-223.8,-346.6],[-260.5,-335.4],[-235,-366.4]],
   [[-201.5,-372.6],[-120.9,-336.6],eastWalk[2]]);
-export const meadowWalk=line(fruitWalk[0],[[3.1,-317.2],[57.7,-304.5],[105.9453125,-373.81640625]]);
-export const ponyRide=line([104.8,-230],
-  [[98,-248],[87,-260],[70.1,-267.2]],
-  [[116.4,-273.8],[145.3,-286.6],[156.9,-305.6]],
-  [[163.5,-327.1],[148.6,-342],[112.2,-350.3]]);
-export const ponyTurf=line([77.5,-237.4],
-  [[42,-264],[8,-278],[-24.2,-280.8]],
-  [[-24.2,-289],[-24.2,-297],[-24.2,-305.6]],
-  [[25.4,-292],[66.3,-320.5],[108.5,-366.4]],
-  [[207.7,-349],[207.7,-269.7],[138.3,-253.6]],
-  [[116,-249],[95,-244],[77.5,-237.4]]);
-// Travel north up the stable lane, then west between the limes.
-export const returnSweep=line([39.41394622905973,-249.610209984172],
-  [[17,-268],[0,-249.8],[0,-227.5]]);
+export const meadowWalk=line(fruitWalk[0],
+  [[-38,-314],[-17,-305],[-7,-287]],
+  [[5,-265],[43,-269],[60,-287]],
+  [[69,-300],[63,-319],[57,-340]]);
+export const ponyRide=line([56,-340],
+  [[62,-367],[59,-391],[71,-397]],
+  [[88,-405],[109,-399],[116,-384]],
+  [[119,-376],[119,-365],[119,-355]]);
+export const ponyTurf=[[5,-279],[5,-398],[13,-411],[56,-411],[56,-279]];
+// A departing carriage turns off the lime drive and into the chestnuts.
+export const returnSweep=line([28,-255],[[10,-255],[0,-244],[0,-227.5]]);
 export const grassPaths=new Set([fruitWalk,meadowWalk,woodReturn,ponyRide]);
 
 // Leave the camera just in front of the furniture, facing the prospect.
@@ -59,7 +56,7 @@ export const parkVisits=[
   {label:'Beech shelter',slug:'beech-shelter',x:135,z:835.2,yaw:0,pitch:.08,aliases:'western walk rain'},
   {label:'Willow cove',slug:'willow-cove',x:181,z:631,yaw:.46,pitch:.09,aliases:'picnic woodland landing'},
   {label:'Fruit walk',slug:'fruit-walk',x:-180.4,z:-319.3,yaw:-.99,pitch:.04,aliases:'ha-ha pears apples'},
-  {label:'Pony meadow',slug:'pony-meadow',x:70.1,z:-267.2,yaw:1.05,pitch:.06,aliases:'riding turf horses'}
+  {label:'Pony meadow',slug:'pony-meadow',x:57,z:-340,yaw:1.05,pitch:.06,aliases:'riding turf horses'}
 ];
 
 // The beech wood climbs round the head of the alder brook. Both junctions
@@ -87,8 +84,8 @@ export const pastureWalk=line(southernPromenade[36],
   [[350,292],[335,301],[(921-565)/1.1,(953-617)/1.1]]);
 // Join the existing chapel walk and breakfast gate. The lawn is a single
 // sweep of turf, with the handcart way hidden beyond the eastern hornbeams.
-export const lawnWalk=line([114,-50.5],
-  [[119,-71],[116,-115],[142,-125]],
+export const lawnWalk=line([125,-8],
+  [[134,-45],[129,-113],[142,-125]],
   [[168,-135],[182,-107],[180,-71]],
   [[178,-35],[173,-8],[139.203125,10.90625]]);
 export const outerWalks=[[beechRise,2.35],[oakReturn,2.3],[pastureWalk,1.95],[lawnWalk,2.25]];

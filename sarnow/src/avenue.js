@@ -357,6 +357,14 @@ export function buildAvenue(occupied) {
       lastPair=d;
     }
   }
+  // A paired avenue, punctuated at the western service turn. The crown
+  // uses the same compact scaffold as the court limes on small screens.
+  const seeds=randomStream(188512);
+  for(let i=0;i<10;i++)for(const side of [-1,1]){
+    if(i===5 && side===1)continue;
+    const x=11+9*i,z=-255+side*8,h=14.5+1.3*seeds(),y=terrain(x,z);
+    treeWind('chestnut',y,h,()=>growAvenueTree(x,y,z,h,seeds,true,true));
+  }
   frameCourt();
   for(const side of [-1,1]) {
     for(const u of courtYewCentres) courtYew(side*u);

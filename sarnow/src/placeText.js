@@ -1,3 +1,5 @@
+import {homeFarmText} from './homeFarmText.js';
+import {grandText} from './grandText.js';
 import {worksNames} from './economyWorksPlan.js';
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
@@ -5,6 +7,9 @@ import {bosquetNames} from './bosquetsPlan.js';
 import {terraceNames} from './terracePlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
+  ...homeFarmText,...grandText,
+  'Home farm court':['Podwórze folwarczne','Meierhof'],
+  'Stable avenue':['Aleja kasztanowa','Kastanienallee'],
   'Intake':['Przyjmowanie książek','Buchannahme'],
   'Packing':['Pakownia','Packraum'],
   'Porter':['Portjer','Portier'],

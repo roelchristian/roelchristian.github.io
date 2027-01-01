@@ -1,4 +1,3 @@
-import {returnSweep} from './parkWalks.js';
 import {lift} from './gradeField.js';
 import {courtOval} from './palaceThresholds.js';
 import {placeText} from './placeText.js';
@@ -8,7 +7,7 @@ import {southernNames,districtCoach,districtStops,villageStops,measureCoach} fro
 import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
-import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
+import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,seeBranch,cartRoad,farmRoute} from './grounds.js';
 import {millRoad,millCourt,guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardLink,orchardRoad,householdLane,stableHalt} from './parkroads.js';
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
@@ -181,7 +180,7 @@ function gardenSpan(kind){
 // Reserve separate intervals for the eastern circuit and the three
 // agricultural transfers. Map previews never displace a parked coach.
 const eastBase=2**30,spacing=65536,localTrips=[];
-const branches=['east','farm-halt','office-halt','workers-halt','stable-halt','household-halt','mill-halt'];
+const branches=['east','farm-halt','office-halt','workers-halt','stable-halt','household-halt','mill-halt','farm-court-halt'];
 const grandBase=lakeBase+65536;
 let grandTrip;
 // Take the longer drives only on the grand circuit. The short outings
@@ -191,9 +190,8 @@ function northernBranch(road,branch){
   road.splice(start,end-start+1,...branch);
 }
 function meadowReturn(){
-  const end=junction(stableApproach,eastDrive.at(-1));
-  return [...eastDrive,...stableApproach.slice(junction(stableApproach,returnSweep[0])+1,end).reverse(),
-    ...returnSweep,...drive.slice(junction(drive,returnSweep.at(-1))+1)];
+  // End the pleasure circuit on the original drive, before the allée.
+  return [...eastDrive,...drive.slice(junction(drive,eastDrive.at(-1))+1)];
 }
 function easternSpan(kind){
   const id=branches.indexOf(kind==='east-halt'?'east':kind);
@@ -220,13 +218,16 @@ function easternSpan(kind){
       // Share the surveyed carriage approach. Stop before the harness
       // crossings so a waiting vehicle leaves the work lanes clear.
       const spur=kind==='stable-halt'?orchardRoad:householdLane;
-      const end=kind==='stable-halt'?spur.indexOf(stableHalt)+1:spur.length;
-      road=[...sweep,...cartRoad,...farmLane.slice(1,junction(farmLane,spur[0])),...spur.slice(0,end)];
-      forks=[orchardLink[0],cartRoad.at(-1),spur[0]];
+      road=[...sweep,...cartRoad.slice(0,junction(cartRoad,spur[0])),...spur];
+      forks=[spur[0]];
     }else{
       const gate=farmLane.at(-1);
       forks=[orchardLink[0],cartRoad.at(-1),gate];
-      if(id===2){
+      if(kind==='farm-court-halt'){
+        const end=junction(farmRoute,[215,-365]);
+        road=[...sweep,...farmRoute.slice(0,end+1)];
+        forks.pop();
+      }else if(id===2){
         road=[...sweep,...farmRoute.slice(0,junction(farmRoute,officeLane[0])),...officeLane.slice(0,4)];
         forks.push(officeLane[0]);
       }else{
@@ -605,7 +606,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   pond.onclick=()=>departTo(0,automatic,true,'pond');
   const guest=button('carriage-destination');
   guest.onclick=()=>departTo(0,automatic,true,'guest');
-  const parkButtons=['lake-halt','east','grand','stable-halt','farm-halt','office-halt','workers-halt','mill-halt'].map(kind=>{
+  const parkButtons=['lake-halt','east','grand','stable-halt','household-halt','farm-court-halt','farm-halt','office-halt','workers-halt','mill-halt'].map(kind=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(0,automatic,true,kind);
     return {b,kind};

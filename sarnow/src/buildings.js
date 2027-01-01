@@ -1,3 +1,5 @@
+import {studPlans} from './studPlan.js';
+import {grandShell} from './stableDetails.js';
 import {openShell,yardShell} from './serviceLeaves.js';
 import {casement as casementTrim,thresholdTrim,villageRoof} from './exteriorDetail.js';
 import {elevation,doorHood,roofTrim,gardenRoof,stack} from './estateJoinery.js';
@@ -136,6 +138,8 @@ export function outbuilding(lot) {
     id==='kitchen'||id==='annexe'?openShell(id,terrain,build):yardShell(x,z,terrain,build);
 }
 function shell([kind,x,z,w,d,h]) {
+  const stud=studPlans.find(p=>p.x===x&&p.z===z);
+  if(stud) return grandShell(stud,terrain,frame);
   const long=w>d, W=long?w:d,D=long?d:w;
   const base=terrain(x,z), angle=long?0:Math.PI/2;
   const {block,roof}=frame(x,base,z,angle);
@@ -299,6 +303,14 @@ function enclosures() {
     box(side*(66.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
   buildRoseWall(frame,finial);
   for(const [a,b,c,d,h,kind] of walls) {
+    if(kind==='hornbeam' && b< -150){
+      const n=Math.ceil(Math.hypot(c-a,d-b)/2.4);
+      for(let i=0;i<n;i++){
+        const x=a+(c-a)*(i+.5)/n,z=b+(d-b)*(i+.5)/n;
+        box(x,terrain(x,z)-.21,z,Math.abs(c-a)/n+.88,h+.21,Math.abs(d-b)/n+.88,
+          tint(0x496436,.96+.05*Math.cos(i*1.4)));
+      }
+    }
     if(kind==='hornbeam'||kind==='gallery' || kind==='rose' || kind==='churchyard') continue;
     // Step the coping bay by bay so the base remains bedded on the slope.
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
@@ -367,32 +379,7 @@ function enclosures() {
   for(const [x,z,w,d] of crossings) servingGallery(x,palaceFloor,z,w,d,frame);
   courtGates(terrain);
   surface(0);
-  // Trough, cast-iron pump and the turned lip of the spout.
-  const basin=terrain(257,-273),pump=terrain(257,-268);
-  box(257,basin-.24,-273,1.63,.87,7.7,plinth);
-  for(const s of [-1,1]) {
-    box(257+s*.74,basin+.62,-273,.19,.18,7.77,trim);
-    box(257,basin+.62,-273+s*3.79,1.3,.18,.19,trim);
-  }
-  box(257,basin+.63,-273,1.3,.055,7.43,0x659499);
-  ring(257,pump-.15,-268,.26,2.42,.21,iron,10);
-  for(const h of [.14,.48,1.71,2.19]) ring(257,pump+h,-268,.29,.074,.29,iron,10);
-  ring(257,pump+2.26,-268,.3,.21,.045,iron,10);
-  box(257,pump+1.86,-268.76,.18,.17,1.5,iron);
-  ring(257,pump+1.69,-269.44,.13,.34,.096,iron,8);
-  box(257,pump+1.49,-267.49,.095,.66,.09,iron);
-  box(257,pump+2.12,-267.7,.098,.1,.55,iron);
-  box(257,pump+1.44,-267.35,.13,.115,.39,wood);
-  // Two outlets share the cast-iron riser. The lower brass tap feeds
-  // a small drinking bowl on the stable side, clear of passing wheels.
-  const brass=0xc29d52;
-  box(256.64,pump+1.47,-268,.47,.074,.074,brass);
-  ring(256.42,pump+1.35,-268,.052,.19,.046,brass,8);
-  box(256.62,pump+.79,-268,.56,.097,.13,iron);
-  ring(256.42,pump+.87,-268,.13,.19,.35,iron,14);
-  ring(256.42,pump+1.06,-268,.36,.05,.36,brass,14);
-  ring(256.42,pump+1.11,-268,.305,.005,.305,0x659499,14);
-  trees.push([257,-268,.97]);
+
 }
 
 export function buildCourts(crown) {

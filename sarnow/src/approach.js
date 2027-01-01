@@ -61,7 +61,7 @@ const road=[
 // The coach, the riding guide and the farm gates use this same line.
 export const outerCart=[highRoad.at(-2),[-461,-343],[-403,-376],[-355,-420],
   [-256,-476],[-190,-486],[-150,-492],[0,-502],[120,-479],[184,-465],
-  [265,-443],[344,-386],[378,-305],[431,-330]];
+  [227,-453.32],[256,-445.44444444444446],[265,-443],[344,-386],[378,-305],[431,-330]];
 export const approachRoads=[
   [road,6],
   // Keep the cart road at index 4. Paths to the porters come last.

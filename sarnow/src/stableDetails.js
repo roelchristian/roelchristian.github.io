@@ -1,6 +1,4 @@
-// Plates XXIV and XXIX. The stable doors open south into the yard.
-// Opposite, the coach house has three bays. The joinery, tack and cart
-// are interpretations of the uses given on the plan.
+// The grand stables. Only loose fittings and fence lines need separate collision.
 import {box,ring,quad,tri,TAU,tint,randomStream,surface} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {yardLamp} from './yardDetails.js';
@@ -9,16 +7,17 @@ import {studPlans} from './studPlan.js';
 const iron=0x343631, oak=0x875830, ash=0xc49560, stone=0xc5b39c;
 const chalk=0xf5e4c2, brass=0xc59a55, pine=0x415749, glass=0x384a4c;
 const brick=0xa46649, leather=0x573423, lead=0x505351;
+const fence=[[75.5,-355,.17,65],[93,-322.5,35,.17],[93,-387.5,35,.17],
+  [110.5,-337.5,.17,30],[110.5,-372.5,.17,30]];
 export const stableLots=[
-  [242,-326.3,2.17,6.15],    // waggon and shafts
-  [242.2,-277,1.25,1.12],      // stone mounting steps
-  [242,-298,.28,4.9],         // hitching rail
-  [241.9,-306,.28,3.75],
-  [258.6,-294.5,1.25,1.15],  // pail and water barrel
-  [240.2,-287.2,1.28,1.24],
-  [257,-273,1.66,7.8],        // stone trough
-  [244,-257,1.14,1.14], [252,-257,1.14,1.14],
-  [244.34,-259.2,.12,3.55], [251.66,-259.2,.12,3.55]
+  [163,-268,2.17,6.15],[127,-226,1.25,1.12],
+  [133,-227,.28,4.9],[158,-227,.28,3.75],
+  [138,-225,1.25,1.15],[137,-284,1.28,1.24],
+  [145,-225,6.68,1.7],[145,-285,6.68,1.7],
+  [140.87,-225,.86,.86],[140.87,-285,.86,.86],
+  [103.5,-248.5,1,7],[103.5,-261.5,1,7],
+  [122.5,-248.5,1,7],[122.5,-261.5,1,7],
+  ...fence
 ];
 
 // A narrow strip in the vertical plane of the door or wheel.
@@ -31,8 +30,8 @@ function loop(f,x,y,v,w,h,thickness,col) {
   for(let j=0;j<20;j++) quad(pt(j,0),pt(j+1,0),pt(j+1,thickness),pt(j,thickness),col);
 }
 
-function doubleDoor(f,u,height,coach) {
-  const {p,block}=f,w=coach?2.38:1.48,h=height-(coach?1.24:1.06),rise=coach?.52:.37;
+function doubleDoor(f,u,height,coach,w) {
+  const {p,block}=f,h=height-(coach?1.24:1.06),rise=coach?.52:.37;
 
   block(u,-.21,.14,2*w+.17,.25,.37,stone);
   // The tall carriage stable has a fixed ventilator between the
@@ -73,72 +72,6 @@ function vent(f,u,h) {
   roof(u,h+1.33,0,2.01,2.01,.94,.2,.2,lead);
   ring(...p(u,h+2.26,0),.067,.33,.045,iron,6);
   ring(...p(u,h+2.57,0),.119,.17,.089,brass,7);
-}
-
-function range(x,z,length,depth,h,n,coach,terrain,frame) {
-  const angle=coach?Math.PI/2:-Math.PI/2;
-  const y=terrain(x,z), f=frame(x+(coach?-1:1)*depth/2,y,z,angle);
-  const {block,p,bay}=f, pitch=length/n;
-  for(const s of [-1,1]) yardLamp(f,s*(pitch/2-(coach?0:1.55)),coach?2.79:2.6,0,1);
-  for(let i=0;i<n;i++) {
-    const u=(i+.5-n/2)*pitch;
-    doubleDoor(f,u,h,coach);
-    // Flagged aprons fall away from the timber leaves. The slot of
-    // the drain and its crossbars sit at the low end of each apron.
-    const width=coach?4.85:3.15;
-    const row=v=>{
-      const level=s=>{
-        const [a,,b]=p(u+s*width/2,0,v);
-        return terrain(a,b)-y+.048;
-      };
-      const l=level(-1),r=level(1);
-      return (a,t=0)=>p(u+a-width/2,l+(r-l)*a/width+t,v);
-    };
-    const top=row(.19),edge=row(1.46),end=row(1.62);
-    surface(14);
-    quad(top(0,.025),top(width,.025),edge(width),edge(0),stone);
-    surface(0);
-    quad(edge(0),edge(width),end(width),end(0),iron);
-    for(let j=0;j<width-.05;j+=.108)
-      quad(edge(j,.006),edge(j+.037,.006),end(j+.037,.006),end(j,.006),0x787269);
-    wornEntry(p,u,width,coach,top,edge);
-    if(i===n-1) continue;
-    const a=u+pitch/2;
-    for(const d of coach?[-1.68,1.68]:[0]) {
-      bay(a+d,1.54,0,1.27,1.35,1);
-      for(let k=-2;k<=2;k++)block(a+d+k*.231,1.54,.15,.025,1.37,.026,iron);
-    }
-    if(coach) continue;
-    // Pegs with leather collars and the brass fittings on the hames.
-    for(const d of [-1,1]) {
-      const b=a+d*1.26;
-      block(b,1.89,.14,.066,.079,.32,oak);
-      if(i%2===0 && d===1) continue;
-      loop(f,b,1.45,.269,.215,.445,.073,leather);
-      loop(f,b,1.45,.277,.215,.445,.019,brass);
-      for(const s of [-1,1]) {
-        block(b+s*.238,1.38,.292,.048,.18,.04,brass);
-        strap(f,b+s*.244,1.44,b+s*.145,.79,.28,.038,leather);
-      }
-    }
-  }
-  for(const s of [-1,1]) {
-    const a=s*(length/2-.23);
-    surface(16);
-    for(let i=0;i<6;i++) block(a,.42+i*.49,.069,i%2?.59:.42,.42,.113,stone);
-    surface(0);
-    const b=a-s*.55;
-    // A damp fan below the downpipe, with a few washed-out joints.
-    for(let j=-5;j<=5;j++) {
-      const t=b+j*.083,top=.44+(.53+.076*Math.cos(j*31))*(1-Math.abs(j)/6);
-      tri(p(t,.412,.014),p(t+.121,.412,.014),p(t+.04,top,.014),j%2?0xb79673:0xbb9c79);
-    }
-    ring(...p(b,-.46,.31),.084,h+.23,.084,lead,6);
-    block(b,h-.26,.28,.29,.23,.34,lead);
-    for(const h of [.68,2,3.27]) block(b,h,.19,.21,.074,.46,iron);
-  }
-  block(0,h-.118,.51,length+.8,.13,.125,lead);
-  if(!coach) for(const u of length>30?[-10,10]:[0]) vent(frame(x,y,z,angle),u,h+3.9);
 }
 
 // Axles run across the yard, with the shafts pointing towards the fork.
@@ -186,66 +119,158 @@ function wagon(terrain,frame) {
   block(1.16,1.51,0,.48,.087,1.58,ash);
 }
 
-// The carriage range carries a small clock between its ventilators.
-// Both dials share the timber drum and the same pair of gilded hands.
-function stableClock(frame,x,y,z) {
-  const {block,roof}=frame(x,y,z);
-  block(0,-.84,0,2.06,3.01,2.06,pine);
-  for(const h of [.06,2.08]) block(0,h,0,2.32,.16,2.32,chalk);
-  for(const i of [-1,1]) for(const j of [-1,1])
-    block(i,.2,j,.16,1.9,.16,chalk);
-  roof(0,2.24,0,2.58,2.58,1.16,.42,.42,lead);
-  ring(x,y+3.39,z,.12,.55,.05,iron,6);
-  ring(x,y+3.92,z,.13,.21,.09,brass,8);
-  for(const side of [-1,1]) {
-    const f=frame(x,y+1.15,z,side*Math.PI/2);
-    const at=(a,r,v)=>f.p(Math.sin(a)*r,Math.cos(a)*r,v);
-    for(let j=0;j<36;j++) {
-      const a=j*TAU/36,b=(j+1)*TAU/36;
-      tri(f.p(0,0,1.04),at(a,.79,1.04),at(b,.79,1.04),chalk);
-      quad(at(a,.79,1.04),at(b,.79,1.04),at(b,.86,1.06),at(a,.86,1.06),brass);
-      if(j%3===0) strap(f,.57*Math.sin(a),.57*Math.cos(a),.74*Math.sin(a),.74*Math.cos(a),1.05,.055,iron);
-    }
-    for(const [a,r] of [[-1,.41],[1.05,.6]])
-      strap(f,0,0,r*Math.sin(a),r*Math.cos(a),1.06,.061,iron);
-    f.block(0,-.05,1.07,.1,.1,.03,brass);
+// Open timber leaves are cut by yardShell. Each wall has the outward +v
+// normal, so the plan's signed offset is reversed on two of the faces.
+function casement(f,u,y,w,h,grand=false) {
+  const {block,p}=f,r=w/2,rise=Math.min(r,h*.4),spring=y+h-rise;
+  surface(15);
+  quad(p(u-r,y,.056),p(u+r,y,.056),p(u+r,spring,.056),p(u-r,spring,.056),glass);
+  const edge=(i,k,v)=>p(u+(r+k)*Math.cos(i*Math.PI/12),spring+(rise+k)*Math.sin(i*Math.PI/12),v);
+  for(let i=0;i<12;i++)tri(p(u,spring,.056),edge(i,0,.056),edge(i+1,0,.056),glass);
+  surface(0);
+  for(let i=0;i<12;i++)quad(edge(i,0,.12),edge(i+1,0,.12),edge(i+1,.18,.12),edge(i,.18,.12),grand?chalk:stone);
+  for(const s of [-1,1])block(u+s*(r+.09),y,.086,.185,spring-y,.17,grand?chalk:stone);
+  block(u,y-.15,.093,w+.53,.17,.32,stone);
+  block(u,spring-.07,.103,w+.37,.102,.134,chalk);
+  block(u,y,.083,.062,spring-y,.072,pine);
+  register(p(u,y+h/2,0),h*.74+.71,()=>{
+    for(let j=1;j<6;j++)strap(f,u,spring,u+r*Math.cos(j*Math.PI/6),spring+rise*Math.sin(j*Math.PI/6),.098,.04,chalk);
+    for(const s of [-1,1])block(u+s*w*.25,y,.083,.043,spring-y,.073,pine);
+    for(const t of [.33,.67])block(u,y+t*(spring-y),.082,w,.05,.067,pine);
+  });
+}
+
+const ochre=0xe8ce9f,slate=0x505e62;
+export function grandShell(q,terrain,frame) {
+  const {x,z,w,d,id,windows,doors}=q,base=terrain(x,z)+.04;
+  const f=frame(x,base,z),{block,roof}=f;
+  const school=id==='ridingSchool',front=id==='harness'||id==='orders',h=school?8.35:5.6;
+  surface(30);block(0,-.3,0,w,h+.3,d,ochre);
+  surface(13);block(0,-1,0,w+.14,1.57,d+.14,stone);
+  surface(0);
+  block(0,.55,0,w+.25,.15,d+.25,chalk);
+  block(0,h-.42,0,w+.29,.22,d+.29,chalk);
+  roof(0,h,0,w+.82,d+.82,school?4.46:3.52,w>d?w-13:.16,d>w?d-13:.16,slate);
+  if(front){
+    const s=id==='harness'?1:-1;
+    block(0,4,s*21,w+.14,2.85,10,ochre);
+    block(0,6.51,s*21,w+.55,.22,10.43,chalk);
+    roof(0,6.85,s*21,w+1,10.96,3.68,10,.12,slate);
+    vent(f,0,9.05);
+  }else for(const s of [-1,1]){
+    const along=w>d;
+    vent(frame(x+(along?s*w*.23:0),base,z+(along?0:s*d*.23)),0,h+(school?4.46:3.52));
+  }
+  function plane([side,a]){
+    const dx=side==='x+'?1:side==='x-'?-1:0,dz=side==='z+'?1:side==='z-'?-1:0;
+    return [frame(x+dx*w/2,base,z+dz*d/2,Math.atan2(-dx,dz)),a*(dz||-dx)];
+  }
+  for(const bay of windows){
+    const [g,u]=plane(bay),grand=front&&bay[0]==='x-',large=bay[2]>3;
+    casement(g,u,grand?large?.89:1.03:school?3.04:1.48,bay[2],grand?large?4.68:3.21:school?3.22:1.91,grand);
+    if(grand&&!large)g.block(u+(id==='harness'?2.03:-2.03),.71,.086,.3,4.46,.21,chalk);
+  }
+  for(const door of doors){
+    const [g,u]=plane(door),wide=door[2]>2,coach=id==='coach'&&door[2]>4;
+    const h=coach?3.62:door[2]>4?4.12:wide?3.18:2.37;
+    doubleDoor(g,u,h+(coach?1.24:1.06),coach,door[2]/2);
+    if(wide)yardLamp(g,u+door[2]/2+.64,2.84,0,1);
+    const row=v=>(a,t=0)=>g.p(u+a-door[2]/2,.025+t,v);
+    surface(14);
+    quad(row(.1)(0),row(.1)(door[2]),row(1.57)(door[2]),row(1.57)(0),stone);
+    surface(0);wornEntry(g.p,u,door[2],coach,row(.1),row(1.57));
   }
 }
 
-// Both wrought-iron leaves stand open against the returns, well clear
-// of the coach road. The outer pier replaces the ordinary wall cap.
-function stableGate(terrain,frame) {
+function clockArch(terrain,frame) {
+  const y=terrain(113,-255)+.04;
+  const f=frame(113,y,-255,Math.PI/2),{block,roof,p}=f;
+  block(0,6,0,20,5.15,20,ochre);
   for(const s of [-1,1]) {
-    const x=248+4*s,z=-257,y=terrain(x,z);
-    const {block,p}=frame(x,y,z,-Math.PI/2);
-    surface(16);
-    block(0,-.42,0,1.14,.93,1.14,stone);
-    block(0,.51,0,.95,2.46,.95,chalk);
-    for(const [h,w] of [[.51,1.1],[2.62,1.04],[2.81,1.23],[2.97,1.09]])
-      block(0,h,0,w,.15,w,stone);
-    ring(x,y+3.12,z,.32,.25,.19,stone,8);
-    ring(x,y+3.37,z,.19,.32,.34,chalk,8);
-    ring(x,y+3.69,z,.34,.29,.13,chalk,8);
-    surface(0);
-    for(const h of [.25,.51,1.69]) block(2.2,h,-s*.34,3.55,.076,.08,iron);
-    for(let j=0;j<=18;j++) {
-      const u=.46+3.49*j/18,h=1.91+.37*(j/18)**2;
-      block(u,.25,-s*.34,.043,h-.25,.043,iron);
-      if(j%2===0) ring(...p(u,h,-s*.34),.073,.17,.003,iron,4);
+    block(6.5*s,-.26,0,7,6.26,20,ochre);
+    block(6.5*s,-.35,0,7,.97,20.15,stone);
+    block(6.5*s,2.86,0,7.19,.19,20.24,chalk);
+  }
+  for(const h of [6.79,10.78])block(0,h,0,20.47,.26,20.47,chalk);
+  roof(0,11.15,0,20.83,20.83,2.95,13,4,slate);
+  const arc=(j,r,d)=>p(Math.cos(Math.PI*j/24)*r,3+Math.sin(Math.PI*j/24)*r,d);
+  for(let i=0;i<24;i++) {
+    quad(arc(i,3,-10),arc(i+1,3,-10),arc(i+1,3,10),arc(i,3,10),0xb39e7b);
+    for(const t of [-10,10]){
+      const a=arc(i,3,t),b=arc(i+1,3,t);
+      quad(a,b,[b[0],y+6,b[2]],[a[0],y+6,a[2]],ochre);
+      const v=t*1.025;
+      quad(arc(i,3,v),arc(i+1,3,v),arc(i+1,3.75,v),arc(i,3.75,v),tint(chalk,i%2?.95:1.04));
     }
+  }
+  for(const s of [-1,1]){
+    const face=frame(113-s*10,y,-255,s*Math.PI/2);
+    for(const k of [-1,1]){
+      face.block(k*3.4,0,.129,.8,3,.28,chalk);
+      face.block(k*9.5,.51,.114,.92,10.22,.24,chalk);
+      casement(face,k*6.39,1.47,1.93,3.12,true);
+      casement(face,k*6.39,7.52,1.84,2.77,true);
+      yardLamp(face,k*4.34,3.84,.06,1);
+      for(let i=1;i<=10;i++)face.block(k*9.5,i*.62,.242,.93,.034,.03,stone);
+    }
+    casement(face,0,7.47,2.66,2.87,true);
+    face.block(0,6.16,.3,1.07,1.07,.26,stone);
+    const g=(u,h)=>face.p(u,h,.45);
+    quad(g(-.46,7.17),g(.46,7.17),g(.36,6.55),g(-.36,6.55),pine);
+    tri(g(-.36,6.55),g(.36,6.55),g(0,6.27),pine);
+    strap(face,-.32,6.85,.32,6.85,.472,.109,brass);
+    strap(face,0,6.47,0,7.08,.472,.102,brass);
+  }
+  block(0,13.47,0,4.13,4.04,4.13,ochre);
+  block(0,17.4,0,4.63,.25,4.63,chalk);
+  const copper=0x49675c;
+  roof(0,17.65,0,4.94,4.94,.53,3.38,3.38,copper);
+  roof(0,18.18,0,3.38,3.38,.84,1.6,1.6,copper,false,4,false);
+  roof(0,19.02,0,1.6,1.6,1.53,.17,.17,copper,false,4,false);
+  ring(...p(0,20.55,0),.19,.28,.19,brass,8);
+  block(0,20.68,0,.084,1.26,.084,brass);
+  block(0,21.42,0,1.51,.09,.073,brass);
+  tri(p(.44,21.18,0),p(.44,21.73,0),p(1.02,21.48,0),brass);
+  for(const side of [-1,1]){
+    const g=frame(113,y+15.48,-255,side*Math.PI/2);
+    const at=(a,r,v)=>g.p(Math.sin(a)*r,Math.cos(a)*r,v);
+    for(let j=0;j<36;j++){
+      const a=j*TAU/36,b=(j+1)*TAU/36;
+      tri(g.p(0,0,2.09),at(a,1.34,2.09),at(b,1.34,2.09),chalk);
+      quad(at(a,1.34,2.09),at(b,1.34,2.09),at(b,1.53,2.18),at(a,1.53,2.18),brass);
+      if(j%3===0)strap(g,.98*Math.sin(a),.98*Math.cos(a),1.25*Math.sin(a),1.25*Math.cos(a),2.13,.084,iron);
+    }
+    for(const [a,r] of [[-1,.84],[.49,1.09]])strap(g,0,0,r*Math.sin(a),r*Math.cos(a),2.18,.09,iron);
   }
 }
 
 export function buildStableDetails(tree,terrain,frame) {
   const rnd=randomStream(1889);
-  // The models and their open thresholds share a single survey.
-  for(const {id,x,z,w,d,h,doors} of studPlans) {
-    if(w>d)continue;
-    const n=doors.filter(([face])=>face===doors[0][0]).length;
-    range(x,z,d,w,h+.5,n,id==='coach',terrain,frame);
-    if(id==='carriage')stableClock(frame,x,terrain(x,z)+8.75,z);
+  clockArch(terrain,frame);
+  for(const [x,z,w,d] of fence){
+    const L=Math.max(w,d),n=Math.ceil(L/3.3);
+    const f=frame(x,terrain(x,z),z,w>d?0:Math.PI/2);
+    for(let j=0;j<=n;j++)f.block((j/n-.5)*L,-.32,0,.15,1.76,.15,pine);
+    for(const h of [.43,1.19])f.block(0,h,0,L,.14,.094,chalk);
   }
-  stableGate(terrain,frame);
+  for(const [x,z,w,d] of stableLots.slice(6,8)){
+    const y=terrain(x,z);
+    const a=x-4.13;
+    ring(a,y-.15,z,.26,2.42,.21,iron,10);
+    for(const h of [.14,.48,1.71,2.19])ring(a,y+h,z,.29,.074,.29,iron,10);
+    ring(a,y+2.26,z,.3,.21,.045,iron,10);
+    box(a+.76,y+1.86,z,1.5,.17,.18,iron);
+    ring(a+1.44,y+1.69,z,.13,.34,.096,iron,8);
+    box(a-.51,y+1.49,z,.09,.66,.095,iron);
+    box(a-.3,y+2.12,z,.55,.1,.098,iron);
+    box(a-.65,y+1.44,z,.39,.115,.13,oak);
+    box(x,y-.15,z,w,.88,d,stone);
+    box(x,y+.74,z,w-.27,.023,d-.27,0x547876);
+    for(const s of [-1,1]){
+      box(x+s*(w-.15)/2,y+.73,z,.16,.18,d,stone);
+      box(x,y+.73,z+s*(d-.15)/2,w,.18,.16,stone);
+    }
+  }
   wagon(terrain,frame);
   for(const [x,z,w,d] of stableLots.slice(2,4)) {
     const y=terrain(x,z), {block,p}=frame(x,y,z,-Math.PI/2);

@@ -24,7 +24,11 @@ function jamb(i,side) {
   const t=5/Math.hypot(u-x,v-z);
   return [x+t*(u-x),z+t*(v-z)];
 }
-run('farm',...east.slice(6,11),jamb(11,-1));
+// Cut a wicket and a separate cart gate on the surveyed boundary.
+const edgeAt=x=>[x,-437+(x-160)*25/92];
+run('farm',...east.slice(6,10),edgeAt(225));
+run('farm',edgeAt(229),edgeAt(248));
+run('farm',[257,-412+5*47/61],jamb(11,-1));
 run('farm',jamb(11,1),east[12],east[13],jamb(14,-1));
 run('farm',jamb(14,1),east[15],[275,-89],[280,-63]);
 // From south to north the pasture is to the east (-z); the return

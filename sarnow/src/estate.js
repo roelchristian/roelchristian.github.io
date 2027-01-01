@@ -338,20 +338,35 @@ export function terrain(x,z) {
     const cross=Math.abs(.73994*a+.6727*b);
     h+=(1.13-h)*fall(6,9.8,run)*(1-fall(15,22,run))*(1-fall(2.25,6,cross));
   }
-  // Work the natural crossfall into a broad ramp between the two stable
-  // ranges. Ease the shoulders beyond the thresholds, after road grading.
-  if(x>136 && x<321 && z< -126 && z> -370) {
-    const household=Math.max(210-x,x-254,145+z,-z-202);
-    const stables=Math.max(211-x,x-287,237+z,-z-338);
-    if(household<16) h+=(24.5-h)*(1-fall(0,16,household));
-    const stud=25.5+.54*fall(239,250,x);
-    if(stables<30) h+=(stud-h)*(1-fall(0,30,stables));
-    // The connecting lane crosses the hill road between the yards.
-    // Interpolate in finished heights so the two lift fields do not add a dip.
-    if(z< -202 && z> -237 && x>158 && x<275){
-      const y=28.8+(stud+3.85-28.8)*fall(202,237,-z);
-      const d=Math.max((210-x)*.42,x-250);
-      h+=(y-lift(x,z)-h)*(1-fall(0,21,d))*fall(0,4,Math.min(-z-202,z+237));
+  // Set the complete buildings on level benches, including the rockers
+  // of the two rear gates. Let the eastern farm rise gently off the setts.
+  if(x>20 && x<322 && z< -37 && z> -470){
+    const e=-z;
+    const kitchen=Math.max(74-x,x-129,61-e,e-150);
+    if(kitchen<24) h+=(palaceFloor-h)*(1-fall(0,24,kitchen));
+    const court=Math.max(97-x,x-233,193-e,e-313);
+    const farm=Math.max(73-x,x-260,320-10*fall(232,244,x)-e,e-411);
+    const pad=Math.min(court,farm);
+    if(pad<52) {
+      // A single longitudinal fall in the lane between two level yards.
+      // Hold the farm centre level, then rise on leaving the east gate.
+      const plots=fall(232,244,x);
+      const rise=fall(310-14*plots,323-11*plots,e);
+      const shoulder=Math.max(0,e-410);
+      // Ease the rise between the dairy and cowhouse. On the cottage
+      // lane it belongs in the gap between the last two houses.
+      const byre=1-fall(187,204,x);
+      const upper=fall(373-10*byre+2.5*plots,380-9.5*byre-1.5*plots,e);
+      const level=28+1.04*rise+fall(155,171,x)*(.78*upper+.072*shoulder);
+      const delta=lift(x,z);
+      h+=(level-delta-h)*(1-fall(0,52,pad));
+      // The eastern cart gate climbs to meet the public road. Do not
+      // add the taper of the terrace to the rise of the road itself.
+      if(e>410 && x>191) {
+        const run=Math.min(35,shoulder);
+        const edge=Math.max(228-x,x-260,e-443);
+        h+=(29.82+.094*run-delta-h)*(1-fall(0,18,edge))*fall(410,414,e);
+      }
     }
   }
   return formalGrade(x,z,foothillBed(x,z,h));
@@ -883,20 +898,20 @@ export const views=[
   {label:'Village survey',x:-530,z:-167,y:153,yaw:-1.75,pitch:-.73},
   {label:'Forge',aliases:'village smith blacksmith kuźnia',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
   {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10},
-  {label:'Stable yard',x:248,z:-299,yaw:-.82,pitch:.105},
+  {label:'Stable yard',x:138,z:-249,yaw:-1.82,pitch:.105},
   {label:'Granary',x:-101,z:-632,yaw:1.83,pitch:.28},
-  {label:'Orchard fork',x:123,z:-225,yaw:1.29,pitch:.012},
+  {label:'Orchard fork',x:196,z:-184,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
   {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
   ...edgeViews,...outViews,...landViews,woodView,
   {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329},
   peonyView,
   {label:'Kitchen',x:94.35,z:-45,yaw:Math.PI/2,pitch:.01},
-  {label:'Servants’ annexe',x:220.125,z:-150.28,yaw:0,pitch:.01},
+  {label:'Servants’ annexe',x:105.125,z:-90.8,yaw:0,pitch:.01},
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
   ...villageViews.filter(v=>v.slug!=='smith'),
-  {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:-331.9,z:-490,yaw:Math.PI/2,pitch:.04},
-  {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:142,z:-197.2,yaw:1.76,pitch:.035},
+  {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:241,z:-322,yaw:Math.PI/2,pitch:.04},
+  {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:239,z:-218,yaw:1.76,pitch:.035},
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
     x:-233.1,z:-53,yaw:-1.29,pitch:-.19},paddockView
@@ -995,8 +1010,8 @@ views.push(seePier,{label:'Covered walk',slug:'seehaus-walk',x:walkX,z:walkZ,
   yaw:Math.atan2(porchX-walkX,walkZ-porchZ),pitch:-.065,aliases:'Seehaus Erlenloggia arcade kryte przejście Laubengang'});
 
 // Append the new walks without renumbering earlier saved viewpoints.
-views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:152,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:230,z:-184,
-  yaw:Math.PI,pitch:.06,aliases:'wash-house laundry drying green store service yard pralnia Wäscherei'});
+views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:152,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:98,z:-115,
+  yaw:Math.PI,pitch:.06,aliases:'stores service yard kitchen courtyard officyna Wirtschaftshof'});
 
 views.push(
   {label:'North wood',slug:'north-wood',x:northWoodHalt[0],z:northWoodHalt[1],yaw:1.05,pitch:.04,aliases:'beech ride las północny Nordholz'},
@@ -1009,3 +1024,11 @@ views.push(...porters.map(({x,z,sign},i)=>({
   aliases:'park gate lodge brama stróżówka Pförtnerhaus '+(i?'poczekalnia Wartehaus':'portiernia'),
   x:x-3,z:z-sign*3.94,yaw:Math.atan2(3,-sign*4),pitch:.08
 })));
+
+// Keep all existing tour indices stable, including the northern grain farm.
+views.push(
+  {label:'Stable avenue',slug:'stable-avenue',aliases:'Grand stables clock chestnuts',x:26,z:-255,yaw:Math.PI/2,pitch:.052},
+  {label:'Covered riding school',slug:'riding-school',aliases:'manège indoor arena ujeżdżalnia Reithalle',x:119,z:-355,yaw:Math.PI/2,pitch:.08},
+  {label:'Home farm court',slug:'home-farm-court',aliases:'folwark dairy harness workshop',x:214,z:-368,yaw:-2.1,pitch:.02},
+  {label:'Wash-house',slug:'laundry-yard',aliases:'laundry drying green pralnia Wäscherei',x:206,z:-230,yaw:Math.PI/2,pitch:.03}
+);

@@ -105,9 +105,9 @@ range('butter',-435,1543,11.5,7);
 keep('cheese',-431,1550,3.1,1.1);
 lane(1.85,[-455,1566],[-456,1551],[-452,1546],[-444,1555],[-436,1554],[-435,1547]);
 stop('Wólka butter room','Maślarnia w Wólce','Butterkammer in Wólka',-436,1554,-435,1543,'dairy cheese butter');
-keep('dryer',143,-213,6.2,3.4);
-lane(1.4,[143,-197],[143,-210.7]);
-stop('Fruit drying shed','Suszarnia owoców','Obstdarre',143,-206,143,-213,'orchard pears apples');
+keep('dryer',238,-238,6.2,3.4);
+lane(1.4,[241,-218],[238,-227],[238,-235.7]);
+stop('Fruit drying shed','Suszarnia owoców','Obstdarre',238,-227,238,-238,'orchard pears apples');
 
 // The forester's nursery and the two separate watch stations are set
 // just inside the wood edge. The kiln and billets use an older clearing.
