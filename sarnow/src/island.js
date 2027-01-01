@@ -2,7 +2,7 @@ import {gardenSurface} from './gardenYear.js';
 import {carveBasRelief} from './sarnRelief.js';
 import {register} from './exteriorDetail.js';
 import {reedWind,sedgeWind} from './herbs.js';
-import {box,ring,tri,quad,tint,randomStream,surface,TAU} from './mesh.js';
+import {box,ring,tri,quad,unit,cross,tint,randomStream,surface,TAU} from './mesh.js';
 
 export const islandPier={x:-99,z:395};
 export const islandWalk=[[-99,406],[-99,408],[-99.6,410],[-101.4,413],
@@ -172,6 +172,96 @@ function woodFloor(terrain){
 }
 // Measured from lake level. The square arrises continue without a break
 // from the granite cornice to the bed joint under the pyramidion.
+// The third labour. Local -Z faces the palace, with a turn towards the walk.
+function heracles(y) {
+  const copper=0x50796c,shadow=0x37584e,hind=0x688979,gilt=0xc99b52;
+  const turn=.37, c=Math.cos(turn),s=Math.sin(turn);
+  const world=([u,v,w])=>[c*u+s*w,y+v,491+c*w-s*u];
+  // Sweep elliptical sections along each contour. Carry the transverse axis
+  // through the bends so that the wrists and hocks do not twist.
+  function cast(col,sections,n=7) {
+    let axis=Math.abs(sections[1][0]-sections[0][0])>.1?[0,0,1]:[1,0,0],prev;
+    sections.forEach(([x,h,z,r,d=r],i)=>{
+      const a=sections[i-1]||sections[i],b=sections[i+1]||sections[i];
+      const t=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
+      const side=unit(cross(axis,t));
+      axis=cross(t,side);
+      const row=Array.from({length:n},(_,k)=>{
+        const u=r*Math.cos(k*TAU/n),v=d*Math.sin(k*TAU/n);
+        return world([x,h,z].map((p,j)=>p+u*axis[j]+v*side[j]));
+      });
+      for(let k=0;k<n;k++) {
+        const j=(k+1)%n;
+        if(prev) quad(prev[k],prev[j],row[j],row[k],col);
+        else tri(row[j],row[k],world([x,h,z]),col);
+        if(i===sections.length-1) tri(row[k],row[j],world([x,h,z]),col);
+      }
+      prev=row;
+    });
+  }
+  // Weight on the right leg, the other knee flexed beneath the pelt.
+  for(const k of [-1,1]) {
+    const z=k<0?.13:-.25;
+    cast(copper,[[k*.36,0,z-.09,.135,.26],[k*.36,.10,z-.09,.14,.25],
+      [k*.36,.23,z,.087],[k*.34,.55,z+.04,.15],[k*.31,.84,z-.06,.13],
+      [k*.26,1.18,z*.45,.208],[k*.17,1.53,0,.19]]);
+    cast(copper,[[k*.46,2.27,0,.17],[k*.58,2.21,-.07,.19],
+      [k*.73,2.04,-.18,.155],[k*.86,1.99,-.28,.11],
+      [k*.86,2.17,-.39,.128],[k*.76,2.43,-.42,.079],[k*.73,2.54,-.4,.103],
+      [k*.72,2.62,-.38,.06]]);
+  }
+  cast(copper,[[0,1.35,0,.34,.23],[-.03,1.72,0,.299,.2],[0,2,-.04,.41,.24],
+    [0,2.2,-.04,.51,.278],[0,2.35,-.02,.48,.19],[0,2.46,-.09,.18,.15],
+    [-.04,2.6,-.16,.14]],10);
+  cast(shadow,[[.05,1.04,.07,.43,.31],[0,1.35,0,.44,.31],
+    [-.03,1.62,0,.336,.244],[-.03,1.68,0,.318,.222]],11);
+  cast(copper,[[-.11,2.48,-.26,.1],[-.08,2.65,-.23,.196,.21],
+    [-.06,2.82,-.21,.2,.225],[-.06,2.96,-.2,.12]]);
+  cast(shadow,[[-.11,2.41,-.36,.06],[-.09,2.55,-.32,.16,.14],
+    [-.08,2.66,-.34,.174,.095]]);
+  cast(shadow,[[-.05,2.79,-.19,.22,.24],[-.05,2.94,-.19,.225,.23],
+    [-.05,3.03,-.18,.113]]);
+  cast(copper,[[-.145,2.67,-.47,.048],[-.12,2.8,-.401,.035]],5);
+  // The live hind lies behind the neck, legs gathered in the hands.
+  cast(hind,[[-1.09,2.75,.15,.105],[-.91,2.73,.16,.27,.33],
+    [-.61,2.74,.19,.286,.325],[0,2.73,.24,.212,.26],
+    [.59,2.75,.17,.27,.346],[.84,2.8,.11,.206,.266],
+    [1.03,3.02,.04,.154],[1.15,3.29,0,.113]],9);
+  cast(hind,[[1,3.32,.01,.086],[1.19,3.35,0,.156,.18],
+    [1.4,3.28,-.035,.104],[1.58,3.23,-.06,.071]]);
+  cast(hind,[[-.92,2.85,.16,.08],[-1.24,2.63,.19,.035]],5);
+  for(const k of [-1,1]) {
+    for(const offset of [-.065,.065]) {
+      const u=k*.73+offset;
+      cast(hind,[[u,2.72,.11,.12],[u+k*.09,2.59,-.18,.078],
+        [u,2.54,-.4,.052],[u-k*.17,2.21+offset,-.51,.038],
+        [u-k*.18,2.14+offset,-.51,.055]],5);
+    }
+    cast(hind,[[1.13,3.43,k*.07,.04],[1.03,3.52,k*.195,.071],[.95,3.59,k*.29,.014]],5);
+    const z=k*.18;
+    cast(gilt,[[1.17,3.46,z*.4,.042],[1.08,3.67,z,.038],
+      [.87,3.82,z*1.45,.028],[.77,4.03,z*1.8,.009]],5);
+    cast(gilt,[[1.09,3.65,z,.03],[1.29,3.88,z*1.4,.009]],5);
+    cast(gilt,[[.88,3.81,z*1.45,.025],[.59,3.91,z*1.65,.008]],5);
+  }
+}
+
+function islandColumn() {
+  const stone=0xe3d4b9,edge=0xc6b698;
+  // Attic base, slight entasis and a broad Doric echinus.
+  const profile=[[2.10,.78],[2.22,.84],[2.32,.76],[2.41,.69],[2.49,.74],
+    [2.57,.676],[5.7,.646],[11.98,.527],[12.04,.572],[12.11,.54],
+    [12.23,.55],[12.36,.696],[12.44,.74]];
+  for(let i=1;i<profile.length;i++) {
+    const [a,r]=profile[i-1],[b,t]=profile[i];
+    ring(0,a,491,r,b-a,t,i===3||i===9?edge:stone,20,1,i===profile.length-1);
+  }
+  box(0,12.44,491,1.58,.19,1.58,stone);
+  box(0,12.63,491,1.37,.13,1.37,edge);
+  ring(0,12.76,491,.655,.12,.63,0x3d584f,16);
+  heracles(12.88);
+}
+
 function monument(terrain) {
   const granite=0x887f74,light=0xb1a799,bronze=0x8d7346;
   const slab=(base,top,w,col)=>box(0,base,491,w,top-base,w,col);
@@ -187,13 +277,7 @@ function monument(terrain) {
   slab(1.84,1.91,1.87,light);
   slab(1.91,2.02,2.02,granite);
   slab(2.02,2.10,1.84,light);
-  const square=(y,r)=>[[-r,y,491-r],[r,y,491-r],[r,y,491+r],[-r,y,491+r]];
-  const base=square(2.10,.725),neck=square(9.30,.425),apex=[0,10,491];
-  for(let i=0;i<4;i++) {
-    const j=(i+1)%4;
-    quad(base[i],base[j],neck[j],neck[i],0xe5d5b6);
-    tri(neck[i],neck[j],apex,0xd3bd96);
-  }
+  islandColumn();
   // Only upload the chased bronze arms and fixing studs at close range.
   register([0,1.38,490.12],.8,()=>{
     surface(0);

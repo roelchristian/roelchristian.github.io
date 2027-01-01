@@ -1102,8 +1102,8 @@ for(const v of [...settlementViews,...workerViews]){
   views.push(v);
 }
 
-views.push({label:'Island obelisk',slug:'island-obelisk',x:-8,z:491.3,yaw:1.53,pitch:.32,
-  aliases:'Sarnowski monument obelisk na wyspie Inselobelisk'});
+views.push({label:'Column of Heracles',slug:'island-obelisk',x:-16,z:491.1,yaw:1.565,pitch:.338,
+  aliases:'Heracles Hercules Herakles Herkules Ceryneian hind island column Sarnowski monument obelisk na wyspie Inselobelisk'});
 
 views.push(inletView);
 views.push(...roundViews);
