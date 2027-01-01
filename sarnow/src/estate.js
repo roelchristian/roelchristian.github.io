@@ -259,6 +259,8 @@ const millBenches=[
   [-496,41,11,5,-4.15],[-463,54,7,4,-2.35],[-501,60,6.5,4,-1.55],
   [-512,71,2.75,7.4,-.46],[-496,81,10.7,5.25,.6]
 ];
+import {ridingHallAccess,ridingHallRise} from './ridingHallPlan.js';
+import {ridingGroundsBlocked} from './ridingGroundsPlan.js';
 export function terrain(x,z) {
   let h=roadSurface(x,z);
   // Cut the upper shoulder behind the bay. Keep the gravel outside
@@ -368,6 +370,15 @@ export function terrain(x,z) {
         h+=(29.82+.094*run-delta-h)*(1-fall(0,18,edge))*fall(410,414,e);
       }
     }
+  }
+  // A common level for the indoor and outdoor schools, with grass banks
+  // feathered back to the carriage drive. Leave the paddocks on the slope.
+  if(x>55 && x<170 && z< -304 && z> -407){
+    const arena=Math.max(75.5-x,x-110.5,-387.5-z,z+322.5);
+    const hall=Math.max(129-x,x-153,-377-z,z+331);
+    const link=Math.max(138-x,x-144,-331-z,z+318);
+    const d=Math.min(arena,hall,link,Math.max(110-x,x-129,Math.abs(z+355)-4));
+    h+=(22.96-h)*(1-fall(4,14,d));
   }
   return formalGrade(x,z,foothillBed(x,z,h));
 }
@@ -608,6 +619,10 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 export function ground(x,z) {
+  if(x>=129 && x<=153 && z>=-377 && z<=-331)
+    return terrain(x,z)+ridingHallRise(x,z);
+  if(x>=75.5 && x<=110.5 && z>=-387.5 && z<=-322.5)return terrain(x,z)+.06;
+  if(x>=138 && x<=144 && z>=-331 && z<=-318)return terrain(x,z)+.04;
   const spanY=burnDeck(x,z);
   if(typeof spanY==='number')return spanY;
   const roomFloor=nahujFloor(x,z,terrain);
@@ -759,6 +774,11 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(x>2 && x<155 && z< -275 && z> -410){
+    const access=ridingHallAccess(x,z,mounted);
+    if(access!==null)return access;
+    if(ridingGroundsBlocked(x,z,mounted))return false;
+  }
   if(courtScreenBlocked(x,z))return false;
   if(terraceBlocked(x,z,mounted)||bosquetBlocked(x,z,mounted))return false;
   if(esplanadeRail(x,z) || (mounted && (esplanadeFloor(x,z)!==undefined || Math.abs(x)<6.45 && z>=westTop && z<westFoot)))return false;
@@ -1028,7 +1048,12 @@ views.push(...porters.map(({x,z,sign},i)=>({
 // Keep all existing tour indices stable, including the northern grain farm.
 views.push(
   {label:'Stable avenue',slug:'stable-avenue',aliases:'Grand stables clock chestnuts',x:26,z:-255,yaw:Math.PI/2,pitch:.052},
-  {label:'Covered riding school',slug:'riding-school',aliases:'manège indoor arena ujeżdżalnia Reithalle',x:119,z:-355,yaw:Math.PI/2,pitch:.08},
+  {label:'Covered riding school',slug:'riding-school',x:141,z:-315,yaw:0,pitch:-.12,aliases:'riding hall indoor arena horses kryta ujeżdżalnia Reithalle'},
   {label:'Home farm court',slug:'home-farm-court',aliases:'folwark dairy harness workshop',x:214,z:-368,yaw:-2.1,pitch:.02},
   {label:'Wash-house',slug:'laundry-yard',aliases:'laundry drying green pralnia Wäscherei',x:206,z:-230,yaw:Math.PI/2,pitch:.03}
+);
+
+views.push(
+  {label:'Open manège',slug:'open-manege',x:120,z:-355,yaw:-Math.PI/2,pitch:.06,aliases:'outdoor arena manege plac do jazdy Reitplatz'},
+  {label:'North paddock',slug:'north-paddock',x:60,z:-355,yaw:-Math.PI/2,pitch:.05,aliases:'exercise paddocks grazing padok północny Nordkoppel'}
 );

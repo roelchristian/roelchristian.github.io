@@ -1,3 +1,5 @@
+import {ridingRails,arena,northPaddock,coveredRide} from './ridingGroundsPlan.js';
+import {rideSections} from './ridingRoutes.js';
 import {mapSurface,previewLine,routeFrame} from './mapSurface.js';
 import {routeControls} from './routeControls.js';
 import {outerVisits,parkVisits,ponyTurf} from './parkWalks.js';
@@ -103,7 +105,7 @@ import {drawWater,drawBridges,pondsInFrame} from './mapWater.js';
 import {pondRevision} from './pondClimate.js';
 import {pondWater} from './ponds.js';
 import {millBuildings} from './mill.js';
-import {paddock,paddockView} from './paddockPlan.js';
+import {paddockView} from './paddockPlan.js';
 import {yardDoors} from './yardPlan.js';
 import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
@@ -169,7 +171,7 @@ const districtPins=[0,...railIds.slice(1),...northStationViews.map(v=>views.inde
   views.indexOf(townViews[0]),views.indexOf(stationViews[0]),views.indexOf(lowerViews[1])];
 const rx=railwayLines.flat().map(p=>p.x),rz=railwayLines.flat().map(p=>p.z);
 const topRail=Math.min(...rx)-3300,bottomRail=Math.max(...rx)+3300,leftRail=Math.max(...rz)+3800,rightRail=Math.min(...rz)-3800;
-const courtPins=['stable-avenue','riding-school','home-farm-court','laundry-yard','hryniuk'].map(gardenPin);
+const courtPins=['stable-avenue','riding-school','open-manege','north-paddock','home-farm-court','laundry-yard','hryniuk'].map(gardenPin);
 const arrivalPins=['lime-avenue','dniester','stryj','carriage-porch'].map(gardenPin);
 export const areas={
   rail:{x:(topRail+bottomRail)/2,z:(leftRail+rightRail)/2,width:leftRail-rightRail,height:bottomRail-topRail,ids:railIds},
@@ -185,7 +187,7 @@ const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // the buildings, while the blue arrow stays at the observer's feet.
 const parkWoods=groveGroups.concat(woodLots.map(l=>({angle:0,...l})));
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
-const sites={'Stag fountain':[0,stagZ],'North fountain garden':[-197,49.5],'South fountain garden':[197,49.5],'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
+const sites={'Covered riding school':[141,-354],'Open manège':[93,-355],'North paddock':[30,-355],'Stag fountain':[0,stagZ],'North fountain garden':[-197,49.5],'South fountain garden':[197,49.5],'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
   [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[95,29],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[120,23],'Rose garden':[roseCentre,roseCross],Granary:ranges.find(r=>r[4]==='granary').slice(0,2)};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -339,8 +341,12 @@ export function areaTitle({x,z},span,index) {
     const [a,b]=sites['Lake house'];
     if(Math.hypot(x-a,z-b)<33) return 'Lake house';
   }
+  if(span<=480 && z< -275 && z> -410){
+    if(x>=126 && x<=156 && z< -313 && z> -381)return 'Covered riding school';
+    if(x>=72 && x<=123 && z< -319 && z> -391)return 'Open manège';
+    if(x>=2 && x<=62)return 'North paddock';
+  }
   if(z>285 || (z>216 && Math.abs(x)<90)) return 'Great Lake';
-  if(span<=360 && x>=2 && x<=64 && z>=-413 && z<=-278) return 'Paddock';
   if(span<=360 && x>=236 && x<=301 && z>=-246 && z<=-190) return 'Family orchard';
   if(span<=360 && x>=70 && x<=162 && z>=-394 && z<=-320) return 'Covered riding school';
   if(span<=540 && x>=95 && x<=194 && z>=-315 && z<=-198) return 'Stable yard';
@@ -2071,11 +2077,33 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(walking && Math.abs(centre.x-271)<h/(2*scale)+30 && Math.abs(centre.z+218)<w/(2*scale)+30)
     for(const [x,z,kind] of fruitRows) ellipse(x,z,kind==='pear'?1.25:1.8,1.55,hedge,ink,.4);
   if(yardsVisible) {
-    line(paddock,hedge,Math.max(.85,.25*scale));
-    line([[110.5,-352.5],[110.5,-322.5],[75.5,-322.5],[75.5,-387.5],[110.5,-387.5],[110.5,-357.5]],hedge,Math.max(.85,.23*scale));
     if(here(105,-77,19))rect(103.43,-93,3.4,31.5,stone);
     if(here(60,-255,49)) for(let x=11;x<=92;x+=9)for(const z of [-247,-263])
       if(x!==56 || z!==-247)ellipse(x,z,3.4,3.4,hedge,ink,.4);
+  }
+  if(street && here(90,-350,107)){
+    for(const [bounds,fill] of [[arena,gravel],[northPaddock,lawn],[coveredRide,stone]]){
+      const [a,b,c,d]=bounds;
+      rect(a,b,c-a,d-b,fill,fill);
+    }
+    if(houses)for(const [a,b,c,d] of ridingRails)line([[a,b],[c,d]],fence,1);
+    rect(129,-377,24,46,house);
+    if(walking){
+      rect(129.6,-376.4,22.8,44.8,gravel,gravel);
+      rect(147,-339,5.5,7.5,wood);
+      rect(150,-347,2.5,8,stone);
+      if(close)for(let j=1;j<12;j++)line([[150,-347+j*2/3],[152.5,-347+j*2/3]],ink,.5);
+      for(const z of [-377,-331])line([[139,z],[143,z]],gravel,Math.max(2,scale));
+      line([[129,-357],[129,-353]],gravel,Math.max(2,scale));
+    }
+  }
+  // Dotted bridleways are separate from the solid selected itinerary.
+  if(estate && !elevation && here(-210,150,960)){
+    ctx.save();ctx.setLineDash([3,5]);ctx.globalAlpha=.78;
+    const coloursByRide=[ink,lakeInk,dark?'#e8ac83':'#984827'];
+    for(const {points,x,z,r,index} of rideSections)if(here(x,z,r))
+      line(points,coloursByRide[index],full?1.55:1.1);
+    ctx.restore();
   }
   if(close) for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
   if(close && here(-466,106,30))rect(-486,90,38,31,gravel);

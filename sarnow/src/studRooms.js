@@ -733,34 +733,7 @@ export function buildStud(p,y,rigs=[]) {
         break;
     }
   }
-  const school=p.id==='ridingSchool',lift=school?3.18:0;
-  if(school){
-    // Raised tie beams, braces, boarded kicking wall and churned tan.
-    const {block}=frame(point,long);
-    surface(117);
-    block(0,.004,0,L-.69,.04,D-.69,0xb59065);
-    surface(0);
-    for(let j=-4;j<=4;j++) {
-      const u=j*4.8;
-      block(u,6.13,0,.21,.24,23.25,walnut);
-      for(const s of signs) {
-        const truss=frame((v,h,t)=>point(u+t,h,v),false);
-        truss.strip([0,7.79,0],[s*11.6,6.19,0],.173,oak);
-        truss.strip([s*11.49,4.18,0],[s*8.96,6.19,0],.15,walnut);
-        truss.strip([s*6,6.19,0],[s*6,7.03,0],.148,walnut);
-      }
-    }
-    for(const s of signs)for(const t of signs){
-      const a=s<0?(t<0?-3:1):0,b=t*22.63;
-      block((a+b)/2,0,s*11.51,Math.abs(a-b),1.29,.23,oak);
-      block((a+b)/2,1.29,s*11.51,Math.abs(a-b),.09,.3,honey);
-      for(let i=0;i<230;i++){
-        const u=(rnd()-.5)*38+1.25,v=s*(8.68+rnd()*1.9);
-        quad(point(u,.048,v),point(u+.13,.048,v),point(u+.17,.048,v+.08),point(u+.03,.048,v+.08),tint(0x8b6f4c,.81+.48*rnd()));
-      }
-    }
-  }
-  for(const [x,z] of p.lamps)lamp([p.x+x,y+lift,p.z+z],p.h-lift);
+  for(const [x,z] of p.lamps)lamp([p.x+x,y,p.z+z],p.h);
 }
 
 // Local marks are tied to the fitting, independently of the horse pose

@@ -119,15 +119,3 @@ for(const tack of [true,false]){
   for(const u of [3.35,9.3,14])item('oats',u,5,3.1,3.4);
   room('Night groom’s room',-11,0,12,19);room('Feed store',6.2,0,22.4,19);
 }
-{
-  const {item,bays,light,room}=range('ridingSchool','Covered riding school',141,-354,24,46,8,
-    [['z+',0,4.6],['x-',-1,3.8]]);
-  for(const s of both) {
-    bays(s>0?'x+':'x-',[-19,-14,-9,-5,4,9,14,19],2.65);
-    bays(s>0?'z+':'z-',[-8,-5,5,8],2);
-    for(const u of [-18,-9,0,9,18])light(u,s*7.3);
-  }
-  item('gallery',-21,0,3,20);
-  room('Observation gallery',-20,0,6,24);
-  room('Covered riding school',3,0,40,24);
-}

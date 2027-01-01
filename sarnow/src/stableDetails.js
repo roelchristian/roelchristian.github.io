@@ -7,8 +7,6 @@ import {studPlans} from './studPlan.js';
 const iron=0x343631, oak=0x875830, ash=0xc49560, stone=0xc5b39c;
 const chalk=0xf5e4c2, brass=0xc59a55, pine=0x415749, glass=0x384a4c;
 const brick=0xa46649, leather=0x573423, lead=0x505351;
-const fence=[[75.5,-355,.17,65],[93,-322.5,35,.17],[93,-387.5,35,.17],
-  [110.5,-337.5,.17,30],[110.5,-372.5,.17,30]];
 export const stableLots=[
   [163,-268,2.17,6.15],[127,-226,1.25,1.12],
   [133,-227,.28,4.9],[158,-227,.28,3.75],
@@ -17,7 +15,6 @@ export const stableLots=[
   [140.87,-225,.86,.86],[140.87,-285,.86,.86],
   [103.5,-248.5,1,7],[103.5,-261.5,1,7],
   [122.5,-248.5,1,7],[122.5,-261.5,1,7],
-  ...fence
 ];
 
 // A narrow strip in the vertical plane of the door or wheel.
@@ -144,13 +141,13 @@ const ochre=0xe8ce9f,slate=0x505e62;
 export function grandShell(q,terrain,frame) {
   const {x,z,w,d,id,windows,doors}=q,base=terrain(x,z)+.04;
   const f=frame(x,base,z),{block,roof}=f;
-  const school=id==='ridingSchool',front=id==='harness'||id==='orders',h=school?8.35:5.6;
+  const front=id==='harness'||id==='orders',h=5.6;
   surface(30);block(0,-.3,0,w,h+.3,d,ochre);
   surface(13);block(0,-1,0,w+.14,1.57,d+.14,stone);
   surface(0);
   block(0,.55,0,w+.25,.15,d+.25,chalk);
   block(0,h-.42,0,w+.29,.22,d+.29,chalk);
-  roof(0,h,0,w+.82,d+.82,school?4.46:3.52,w>d?w-13:.16,d>w?d-13:.16,slate);
+  roof(0,h,0,w+.82,d+.82,3.52,w>d?w-13:.16,d>w?d-13:.16,slate);
   if(front){
     const s=id==='harness'?1:-1;
     block(0,4,s*21,w+.14,2.85,10,ochre);
@@ -159,7 +156,7 @@ export function grandShell(q,terrain,frame) {
     vent(f,0,9.05);
   }else for(const s of [-1,1]){
     const along=w>d;
-    vent(frame(x+(along?s*w*.23:0),base,z+(along?0:s*d*.23)),0,h+(school?4.46:3.52));
+    vent(frame(x+(along?s*w*.23:0),base,z+(along?0:s*d*.23)),0,h+(3.52));
   }
   function plane([side,a]){
     const dx=side==='x+'?1:side==='x-'?-1:0,dz=side==='z+'?1:side==='z-'?-1:0;
@@ -167,7 +164,7 @@ export function grandShell(q,terrain,frame) {
   }
   for(const bay of windows){
     const [g,u]=plane(bay),grand=front&&bay[0]==='x-',large=bay[2]>3;
-    casement(g,u,grand?large?.89:1.03:school?3.04:1.48,bay[2],grand?large?4.68:3.21:school?3.22:1.91,grand);
+    casement(g,u,grand?large?.89:1.03:1.48,bay[2],grand?large?4.68:3.21:1.91,grand);
     if(grand&&!large)g.block(u+(id==='harness'?2.03:-2.03),.71,.086,.3,4.46,.21,chalk);
   }
   for(const door of doors){
@@ -247,12 +244,6 @@ function clockArch(terrain,frame) {
 export function buildStableDetails(tree,terrain,frame) {
   const rnd=randomStream(1889);
   clockArch(terrain,frame);
-  for(const [x,z,w,d] of fence){
-    const L=Math.max(w,d),n=Math.ceil(L/3.3);
-    const f=frame(x,terrain(x,z),z,w>d?0:Math.PI/2);
-    for(let j=0;j<=n;j++)f.block((j/n-.5)*L,-.32,0,.15,1.76,.15,pine);
-    for(const h of [.43,1.19])f.block(0,h,0,L,.14,.094,chalk);
-  }
   for(const [x,z,w,d] of stableLots.slice(6,8)){
     const y=terrain(x,z);
     const a=x-4.13;

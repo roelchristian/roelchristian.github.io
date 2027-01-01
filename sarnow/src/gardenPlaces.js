@@ -47,7 +47,7 @@ export function gardenTransfer(target){
     case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': case 'Marian grotto': return 'lake-halt';
     case 'Fruit walk': case 'Pony meadow': case 'Eastern park': case 'Counting room': return 'east-halt';
     case 'Lower mill': case 'Mill yard': case 'Linseed press': return 'mill-halt';
-    case 'Stable yard': case 'Paddock': case 'Stable avenue': case 'Covered riding school': return 'stable-halt';
+    case 'Stable yard': case 'Paddock': case 'Stable avenue': case 'Covered riding school': case 'Open manège': case 'North paddock': return 'stable-halt';
     case 'Household court': case 'Servants’ annexe': return 'household-halt';
     case 'Family orchard': case 'South lawn': return 'lawn-halt';
     case 'Estate administration': return 'office-halt';

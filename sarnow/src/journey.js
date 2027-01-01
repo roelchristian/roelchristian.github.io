@@ -5,11 +5,13 @@ import {routeControls,canGuide} from './routeControls.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {t} from './i18n.js';
 import {stops,travelSpeed,reachableStop} from './planner.js';
+import {views} from './estate.js';
 import {yardDoors} from './yardPlan.js';
 
 const send=(name,detail)=>document.dispatchEvent(new CustomEvent(name,{detail}));
 const listen=(name,fn)=>document.addEventListener(name,e=>fn(e.detail));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const mountingPlaces=views.filter(v=>['Stable yard','Covered riding school','Open manège','North paddock'].includes(v.label));
 const yards=yardDoors.filter(d=>['stable','coach','carriage'].includes(d.service));
 const byId=id=>document.getElementById(id);
 const write=(b,text)=>{if(b.textContent!==text)b.textContent=text;};
@@ -175,6 +177,8 @@ export function setupJourney(camera,coach,pads,modes,ride) {
     if(!sequence)return;
     const target=sequence.legs[++sequence.index];
     if(target){
+      // A visitor approaching the stables on foot mounts at the yard.
+      if(target.mounted && !camera.mounted && !ride.disabled)ride.click();
       sequence.auto=auto??sequence.auto;
       route(target,sequence.auto);
       if(camera.mapRoute && rate!=null) camera.mapRoute.rate=rate;
@@ -215,7 +219,7 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   function localAction(){
     if(camera.carriage || camera.boat || ride.disabled || camera.stair || camera.water ||
       coach.choosing() || coach.available() || modes.open() || !byId('church-door').hidden)return '';
-    if(distance(camera,{x:248,z:-299})<10)return camera.mounted?'Dismount':'Mount';
+    if(mountingPlaces.some(v=>distance(camera,v)<(v.label==='Stable yard'?10:4)))return camera.mounted?'Dismount':'Mount';
     for(const d of yards) if(distance(camera,d)<7 && (camera.x-d.x)*d.dx+(camera.z-d.z)*d.dz>0)
       return camera.mounted?'Dismount':d.service==='coach'?'Request carriage':'Mount';
     return '';

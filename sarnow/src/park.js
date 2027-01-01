@@ -116,7 +116,10 @@ import {buildParkSeats,buildCircuitSeats} from './parkSeats.js';
 import {buildParkSpecimens} from './parkSpecimens.js';
 import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerTurf} from './lowerPark.js';
-import {buildPaddock} from './stableGrove.js';
+import {buildRidingHall} from './ridingHall.js';
+import {buildRidingGrounds} from './ridingGrounds.js';
+import {nearRide} from './ridingRoutes.js';
+
 import {buildAvenue,stableGrove} from './avenue.js';
 import {toHill,roads,lodges,villageLots,kitchenPears} from './grounds.js';
 
@@ -436,6 +439,8 @@ function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
   if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
+  if((x>0 && x<161 && z< -274 && z> -412 &&
+      (x<61 || (z< -312 && z> -394))) || nearRide(x,z,2.6))return;
   const clearance=Math.max(.5,h*.57);
   if(x>77-clearance && x<120+clearance && z< -17+clearance && z> -66-clearance)return;
   if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;
@@ -732,7 +737,9 @@ export function* parkSteps() {
   buildFollies();
   buildBridges(); buildFootbridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   yield 55;
-  buildPaddock();
+
+  buildRidingGrounds();
+  buildRidingHall();
   buildStableDetails(tree,terrain,frame);
   // Isolate the changed planting from subsequent village scenery.
   const savedPlanting=rng;

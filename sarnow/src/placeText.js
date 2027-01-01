@@ -382,6 +382,8 @@ export const placeText={
   'Lime avenue':['Aleja lipowa','Lindenallee'],
   'Dniester fountain':['Fontanna Dniestru','Dnjestrbrunnen'],
   'Stryj fountain':['Fontanna Stryja','Stryjbrunnen'],
+  'Open manège':['Otwarta ujeżdżalnia','Reitplatz'],
+  'North paddock':['Padok północny','Nordkoppel'],
   'Paddock':['Padok','Koppel'],
   'Stable yard':['Dziedziniec stajenny','Stallhof'],
   'South summer house':['Altana południowa','Südliches Gartenhaus'],
