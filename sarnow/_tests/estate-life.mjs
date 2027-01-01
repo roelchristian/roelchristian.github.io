@@ -46,11 +46,11 @@ for(const [x,z] of [
 ]) assert.ok(yardMark(x,z)>190,'Missing wheel marks at '+[x,z]);
 for(const [x,z] of [[-84,-622],[-175,-571],[-161,-590]])
   assert.equal(yardMark(x,z),128,'Superseded cart track at '+[x,z]);
-for(const [x,z] of [[-330,-490],[-333,-524],[-330,-592]]) assert.ok(yardMark(x,z)<75);
+for(const [x,z] of [[205,-300],[240,-360],[240,-390]]) assert.ok(yardMark(x,z)<75);
 assert.equal(yardMark(173,-275),128,'No farmyard tracks in the eastern meadow');
-// Tyres at all three coach gates and the softer tracks to the horse boxes.
-for(const [x,z] of [[100,-135],[99,-149],[97,-119]]) assert.ok(yardMark(x+65,z)>190);
-for(const [x,z] of [[77,-94],[78,-121],[76,-131],[77,-150]]) assert.ok(yardMark(x+65,z)<75);
+// Check the forecourt of every carriage gate and the hoof tracks opposite.
+for(const x of [130,140,152,162]) assert.ok(yardMark(x,-287)>190);
+for(const x of [130,152,165]) assert.ok(yardMark(x,-223)<75);
 buildPark();
 for(const use of ['forge','house','bake','range','wash','inn']) {
   const f=[...flues.values()].find(f=>f.use===use);

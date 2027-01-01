@@ -14,21 +14,23 @@ export const parkSeats=[
 export const grottoSeat=[-84.05,239.18,-1.18];
 const upperSeat=[-55.5,206.2,-.35],southSeat=[48,207.5,1.25];
 const recessed=[upperSeat,southSeat,grottoSeat];
+const spit=[319.3,439.45,-.03],southern=[107.2,252.7,.52];
 const circuitSeats=[
   [...seePoint(29.25,7.2),seeSite.angle+.208],[...seePoint(-31.4,10.3),seeSite.angle],
   [-53,94,.23],upperSeat,southSeat,
   [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
   [119.3,666.4,2.32],grottoSeat,
   // Look across the carriage road towards the southern gravel spit.
-  [319.3,439.2,-.03],[107.2,252.7,.701],
+  spit,southern,
   [143.5,239,.2],[144.5,244,.2],[-23,708,-.75],
   [222,116,0],[-32,204,0],[32,204,0],[259,246,Math.PI],[239,279,Math.PI],
   [175,-53,1.4],[-165,106,0],[-242,105,-.4]
 ].map((seat,i)=>{
   const [x,z,angle]=seat;
-  return {x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0,hasBay:recessed.includes(seat)};
+  return {x,z,angle,prospect:seat===spit?"spit":seat===southern?"southern":null,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0,hasBay:recessed.includes(seat)};
 });
 export const allParkSeats=[...parkSeats,...circuitSeats];
+export const spitSeat=circuitSeats.find(b=>b.prospect==="spit"),southernSeat=circuitSeats.find(b=>b.prospect==="southern");
 
 export function parkSeatBlocked(x,z) {
   if(x< -287 || x>352 || z< -95 || z>712) return false;

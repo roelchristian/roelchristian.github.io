@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {lakeCircuit} from '../src/parkroads.js';
 import {terrain,lakeMargin} from '../src/estate.js';
 import {roads} from '../src/grounds.js';
-import {allParkSeats} from '../src/parkSeats.js';
+import {spitSeat,southernSeat} from '../src/parkSeats.js';
 import {veteranTrees} from '../src/parkSpecimens.js';
 import {openProspect} from '../src/pleasureGround.js';
 import {gardenMask} from '../src/gardenYear.js';
@@ -24,7 +24,7 @@ for(const {x,z,kind} of veteranTrees){
     }
   }
 }
-for(const [station,seat] of [[1659,allParkSeats.at(-2)],[1981,allParkSeats.at(-1)]]){
+for(const [station,seat] of [[2244,spitSeat],[2549,southernSeat]]){
   const {x,z,c,s}=seat;
   let nearest=Infinity,chainage=0,length=0;
   for(let j=1;j<lakeCircuit.length;j++){
@@ -34,11 +34,11 @@ for(const [station,seat] of [[1659,allParkSeats.at(-2)],[1981,allParkSeats.at(-1
     length+=l;
   }
   assert(Math.abs(chainage-station)<1);
-  assert(nearest>(station===1659?3.8:2.45)/2+Math.hypot(1.29,.68),'Bench projects over gravel');
+  assert(nearest>(seat===spitSeat?3.8:2.45)/2+Math.hypot(1.29,.68),'Bench projects over gravel');
   // Keep a continuous prospect over the brow of the lawn. A submerged
   // point behind the visible bank does not count towards the open water.
   const eye=terrain(x,z)+1.17;
-  if(station===1981)for(let d=1;d<60;d++)assert(openProspect(x-d*s,z+d*c));
+  if(seat===southernSeat)for(let d=1;d<60;d++)assert(openProspect(x-d*s,z+d*c));
   let horizon=-Infinity,reach=0,best=0;
   for(let d=1;d<390;d+=2){
     const X=x-d*s,Z=z+d*c,y=terrain(X,Z);

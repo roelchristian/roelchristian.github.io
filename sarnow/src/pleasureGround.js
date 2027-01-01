@@ -7,7 +7,7 @@ import {fern} from './parkFlora.js';
 import {gardenSurface} from './gardenYear.js';
 import {grassWind} from './herbs.js';
 import {fromHill} from './grounds.js';
-import {allParkSeats} from './parkSeats.js';
+import {southernSeat} from './parkSeats.js';
 import {reserve} from './parkGroves.js';
 import {estateTree,plume} from './estateTrees.js';
 import {bush,flowers,sward} from './botany.js';
@@ -41,7 +41,7 @@ export function openProspect(x,z) {
   if(z>242 && z<312 && x>40 && x<120){
     // The southern seat looks obliquely through the edge of the oak
     // group. Reserve room for a mature crown along the forward ray.
-    const {x:a,z:b,s,c}=allParkSeats.at(-1),u=x-a,w=z-b;
+    const {x:a,z:b,s,c}=southernSeat,u=x-a,w=z-b;
     if(w*c-u*s>0 && Math.abs(u*c+w*s)<9)return true;
   }
   return x>0 && z>172 && Math.abs(x-111)<14;

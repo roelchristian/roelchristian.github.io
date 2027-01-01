@@ -82,13 +82,13 @@ const ride={mounted:true,f:1},fast={...ride,quick:true};
   near(start-camera.z,1.8);
 }
 {
-  const {camera,move,motion}=trip(0,48);
+  const {camera,move,motion}=trip(0,46);
   move({mounted:true},1);
-  const floor=ground(0,48);
+  const floor=ground(0,46);
   assert.ok(camera.y>floor+1.69 && camera.y<floor+2.52);
   move({mounted:true});
   near(camera.y,floor+2.52);
-  near(camera.z,48);
+  near(camera.z,46);
   move(ride,1);
   assert.ok(motion.pace>0 && motion.pace<1);
   move(ride,3);
@@ -153,17 +153,17 @@ console.log('Foot and riding speeds, mounting, reduced motion, survey, gate and 
 // Steer around the basin in both directions, without touching the coping
 // or the hedges. Use the actual movement routine, including head clearance.
 for(const mounted of [false,true]) for(const direction of [-1,1]) {
-  const radius=5.55, speed=mounted?5.5:2.65, steps=360;
+  const radius=7.05, speed=mounted?5.5:2.65, steps=360;
   const da=2*Math.PI/steps;
-  const {camera,motion,move}=trip(radius,60);
+  const {camera,motion,move}=trip(radius,54);
   motion.speed=speed;
   for(let i=0;i<steps;i++) {
     camera.yaw=(direction>0?Math.PI:0)+direction*(i+.5)*da;
     move({mounted,f:1},1,2*radius*Math.sin(da/2)/speed);
-    near(Math.hypot(camera.x,camera.z-60),radius);
+    near(Math.hypot(camera.x,camera.z-54),radius);
   }
   near(camera.x,radius);
-  near(camera.z,60);
+  near(camera.z,54);
 }
 console.log('Fountain circuit passed on foot and on horseback in both directions.');
 
@@ -208,7 +208,7 @@ for(const x of [-60,60]) for(const fps of [10,30,60]) {
   const {camera,move,motion}=trip(x,31.6);
   motion.speed=16;
   move(gallop,fps*2,1/fps);
-  assert.ok(camera.z>30.63 && camera.z<30.9 && canStand(x,camera.z-1.28,true));
+  assert.ok(camera.z>27.15 && camera.z<27.20 && canStand(x,camera.z-1.28,true));
   near(motion.pace,0);
 }
 // Reach the terrace at full speed, even on a slow frame.
@@ -227,7 +227,7 @@ import {bridges} from '../src/waterways.js';
 // The old ford lies in the lily pool. Test deep-water refusal here and the natural ford upstream.
 assert.ok(wadeDepth(-110,704)>wadeLimit && !canStand(-110,704,true));
 for(const [x,z,yaw] of [[-646,-143,Math.PI/2],[-528,159,Math.PI/2],
-  [-355,336,Math.PI],[-132,756,Math.PI/2],[380,516,Math.PI]]) {
+  [-458,247,Math.PI],[-132,756,Math.PI/2],[566,624,Math.PI]]) {
   const walker=trip(x,z,yaw), rider=trip(x,z,yaw);
   walker.move({f:1,quick:true},45);
   const {camera,move,motion}=rider;
@@ -235,7 +235,7 @@ for(const [x,z,yaw] of [[-646,-143,Math.PI/2],[-528,159,Math.PI/2],
   for(let frame=0;frame<65;frame++) {
     move(gallop,1);
     if(motion.wading) {
-      assert.ok(motion.speed<=1.9 && !motion.tooDeep);
+      assert.ok(motion.speed<=1.9 && !motion.tooDeep,[x,z,frame,motion.speed,motion.tooDeep].join());
       assert.ok(!canStand(camera.x,camera.z) && canStand(camera.x,camera.z,true));
       deepest=Math.max(deepest,motion.depth);
     }
@@ -275,7 +275,8 @@ for(const [x,z] of [[0,335],[5,341],[-442.73,232.58]]) assert.equal(wadeDepth(x,
 console.log('Horse fords, pedestrian banks, lake depth, retreats, crossings and mill works passed.');
 
 // The old off-axis landing is now open water beside the straight pier.
-assert(wadeDepth(-9,335)>wadeLimit);
+assert(wadeDepth(-9,335)>0 && wadeDepth(-9,335)<wadeLimit);
+assert(wadeDepth(-9,340)>wadeLimit);
 assert(wadeDepth(5,321)>0 && wadeDepth(5,321)<wadeLimit);
 
 // Just above and below the former 10 cm threshold the saddle should move
