@@ -297,7 +297,7 @@ header .date {
   margin-top:3px; font-weight:500; letter-spacing:.015em;
   line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap;
 }
-#short-date,#current-area,#compact-readings { display:none }
+#short-date,#short-temp { display:none }
 #journey-readings {
   position:absolute; top:calc(100% + 4px); left:calc(var(--crest) + var(--title-gap));
   display:flex; gap:10px; align-items:center; white-space:nowrap;
@@ -428,33 +428,43 @@ body.economy-glass dialog::backdrop { -webkit-backdrop-filter:none; backdrop-fil
   body header {
     --toolbar:224px;
     width:calc(100vw - 2 * var(--edge) - var(--toolbar) - 6px);
-    height:48px; min-height:0; flex-direction:column; align-items:flex-start; gap:0;
+    height:48px; min-height:0; flex-direction:column; align-items:flex-start; justify-content:center; gap:0;
   }
   body header > div { display:block; width:100% }
   body header :is(img,h1,.province,#visit-date) { display:none }
   body header #short-date { display:inline }
-  body header #current-area {
-    display:block; font-size:16px; font-weight:650; line-height:18px;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.02em;
+  body header .date {
+    display:block; margin:0; font-size:16px; font-weight:650; line-height:22px; letter-spacing:-.02em;
   }
-  body header .date { display:block; margin:0; font-size:11px; line-height:15px; letter-spacing:0 }
-  header #journey-readings { position:static; gap:5px; font-size:11px; line-height:15px }
+  header #journey-readings { position:static; gap:5px; font-size:12px; line-height:18px }
   #journey-readings > span + span { padding-inline-start:5px }
-  #journey-readings svg, #journey-readings #air-sky svg { width:13px; height:13px }
+  #journey-readings svg, #journey-readings #air-sky svg { width:14px; height:14px }
 }
-@media (max-width:489px) {
-  header #journey-readings { display:none }
-  header #compact-readings {
-    display:block; white-space:nowrap; font-size:11px; font-weight:550; line-height:15px;
-    font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #000,0 0 7px #0009;
+@media (max-width:519px) {
+  header #air-temp { display:none }
+  header #short-temp { display:inline }
+  header #journey-readings { gap:4px; font-size:11px }
+  #journey-readings > span { gap:2px }
+  #journey-readings > span + span { padding-inline-start:4px }
+}
+@media (max-width:459px) {
+  /* Keep each icon with its reading when travelling on a narrow screen. */
+  header #journey-readings:not([hidden]) {
+    display:grid; grid-template-columns:max-content max-content; row-gap:0; line-height:15px;
   }
+  header #journey-readings > span:last-child {
+    grid-column:1 / -1; border:0; padding:0;
+  }
+  body header:has(#journey-readings > span:last-child:not([hidden])) .date { line-height:18px }
+}
+@media (max-width:389px) {
+  body header .date { font-size:14px }
+  header #journey-readings { font-size:10px }
+  #journey-readings svg, #journey-readings #air-sky svg { width:12px; height:12px }
 }
 @media (max-width:359px) {
   body header { --toolbar:180px }
   #header-more #quick-weather.fixed-sky::after { position:static; width:auto; height:auto; background:none; box-shadow:none }
-}
-@media (max-width:389px) {
-  header #compact-readings { font-size:10px; letter-spacing:-.025em }
 }
 
 /* Phone navigation shares the header's 48px capsule and 44px tap areas. */

@@ -35,9 +35,9 @@
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
-  <link rel="stylesheet" href="./style.css?v=explorer-zoom-1885-1&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
+  <link rel="stylesheet" href="./style.css?v=mobile-calendar-1885-1&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./settings.css?v=clock-1885-03&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
-  <link rel="stylesheet" href="./mobile.css?compact=3&amp;v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2-levels2">
+  <link rel="stylesheet" href="./mobile.css?compact=4&amp;v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2-levels2">
   <link rel="stylesheet" href="./journey.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./planner.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./coach.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
@@ -101,10 +101,9 @@
   </div>
   <header>
     <img src="./arms.svg" alt="">
-    <div><h1>Sarnów</h1><div id="current-area" role="heading" aria-level="1"></div><div class="date"><span class="province">Galicia &nbsp;·&nbsp; </span><span id="short-date"></span><span id="visit-date"></span>1885</div></div>
-    <div id="compact-readings"></div>
+    <div><h1>Sarnów</h1><div class="date"><span class="province">Galicia &nbsp;·&nbsp; </span><span id="short-date"></span><span id="visit-date"></span>1885</div></div>
     <section id="journey-readings" hidden>
-      <span><span id="air-sky" role="img"></span><span id="air-temp"></span></span>
+      <span><span id="air-sky" role="img"></span><span id="air-temp"></span><span id="short-temp"></span></span>
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l5 9 3-5 5 10ZM7 11l3 1 2-2"/></svg><span id="altitude"></span></span>
       <span hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19a10 10 0 1 1 16 0ZM12 15l5-7M5 13h1m6-8v1m6 7h1"/></svg><span id="road-speed"></span></span>
     </section>

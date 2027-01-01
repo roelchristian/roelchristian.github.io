@@ -160,7 +160,10 @@ export function timeControls(clock,changeSetting) {
       date.textContent=t(dateLabel(day));
       document.getElementById('visit-date').textContent=date.textContent+' ';
       const civil=civilDate(day);
-      document.getElementById('short-date').textContent=pad(civil.getUTCDate())+'.'+pad(civil.getUTCMonth()+1)+'.';
+      document.getElementById('short-date').textContent=new Intl.DateTimeFormat(
+        document.documentElement.lang==='en'?'en-GB':document.documentElement.lang,
+        {day:'numeric',month:'short',timeZone:'UTC'}
+      ).format(civil)+' ';
       year.value=day;
       year.setAttribute('aria-valuetext',date.textContent);
       seasons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.season===season));
@@ -259,7 +262,7 @@ export function timeControls(clock,changeSetting) {
 export function journeyReadings(ground) {
   const panel=document.getElementById('journey-readings');
   const temp=document.getElementById('air-temp'),height=document.getElementById('altitude');
-  const speed=document.getElementById('road-speed'),compact=document.getElementById('compact-readings');
+  const speed=document.getElementById('road-speed'),shortTemp=document.getElementById('short-temp');
   let last=-Infinity,lastMode,lastLanguage;
   const put=(node,value)=>{if(node.textContent!==value) node.textContent=value;};
   return (now,temperature,camera,ridden=0,inside=false,minutes=900)=>{
@@ -275,13 +278,16 @@ export function journeyReadings(ground) {
     const label=lang==='pl'?'Wewnątrz':lang==='de'?'Innen':'Indoors';
     const degrees=indoor?palaceTemperature(camera,temperature,minutes):temperature;
     put(temp,(indoor?label+' ':'')+decimal(degrees)+' °C');
+    if(shortTemp) {
+      put(shortTemp,Math.round(degrees)+'°C');
+      shortTemp.title=temp.textContent;
+    }
     temp.title=indoor?(lang==='pl'?'Na zewnątrz':lang==='de'?'Außen':'Outside')+' '+decimal(temperature)+' °C':'';
     put(height,Math.round(348+level)+' m');
     const show=mode!=='foot';
     if(speed.parentElement.hidden===show) speed.parentElement.hidden=!show;
     const kph=3.6*(c?(c.rate?c.velocity:0):ridden);
     if(show) put(speed,decimal(kph)+' km/h');
-    if(compact) put(compact,Math.round(degrees)+'°C · '+Math.round(348+level)+'m'+(show?' · '+Math.round(kph)+'km/h':''));
     if(panel.hidden) panel.hidden=false;
   };
 }
