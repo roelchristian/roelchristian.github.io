@@ -108,3 +108,22 @@ export function doorFurniture({p,block},light) {
     light(p,x+dx,h,.019,.019,[[0,.239],[.011,.203,oxide]],false,brass);
   surface(16);
 }
+
+// Six panes, an oil reservoir and a vented hood. Only the panes emit.
+// The centre supplied to the lighting pass is half way up the glass.
+export function watchLamp([x,y,z]) {
+  const collar=(h,r,t,b,c)=>ring(x,y+h,z,r,t,b,c,6);
+  surface(16);
+  collar(-.24,.067,.076,.146,brass);
+  surface(0,lantern([x,y,z],.255));
+  ring(x,y-.164,z,.129,.328,.168,0xe7d6ac,6,1,false);
+  surface(16);
+  for(let j=0;j<6;j++){
+    const p=(a,r,h)=>[x+r*Math.cos(j*TAU/6+a),y+h,z+r*Math.sin(j*TAU/6+a)];
+    quad(p(-.076,.133,-.164),p(.076,.133,-.164),p(.06,.172,.164),p(-.06,.172,.164),C.iron);
+  }
+  collar(.164,.194,.031,.194,brass);
+  collar(.195,.2,.103,.063,oxide);
+  collar(.298,.057,.052,.057,C.iron);
+  collar(.35,.079,.04,.021,brass);
+}

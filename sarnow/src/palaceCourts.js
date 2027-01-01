@@ -1,3 +1,5 @@
+import {watchLamp} from './palaceOrnament.js';
+import {lantern} from './illumination.js';
 import {register} from './exteriorDetail.js';
 // Scheme B. Both courts are reached independently from the carriage court.
 // No furniture or room loading is needed for the two exterior staircases.
@@ -142,6 +144,12 @@ function railing(s,z,length){
       tri(cap(a,-1),cap(a,1),[x,deck+1.24,z],0xa5814c);
       tri(cap(-1,a),cap(1,a),[x,deck+1.24,z],0x84603a);
     }
+    // Reserve the lake side for an unobstructed view.
+    if(z===lakeWalk.back && (i===1 || i===6 || i===11)){
+      box(x,deck+1.19,z,.076,.43,.076,C.iron);
+      box(x,deck+1.57,z,.147,.055,.147,bronze);
+      watchLamp([x,deck+1.865,z]);
+    }
     if(i===bays)break;
     const centre=x+s*span/2;
     const band=(u,y,v,h,w,col,offset=0)=>{
@@ -226,6 +234,19 @@ function coveredWalk(){
       wall(x,0,.078,.16,2.6,.09,C.ivory);
       if(s===1)box(x,deck+2.5,-2.86,.18,.12,2.4,C.ivory);
       if(i===7)continue;
+      if(s===1){
+        // Recessed blue-grey ceiling fields and a pair of oak border strips.
+        const field=(w,b,h,c)=>quad(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(
+          ([u,v])=>[x+1.2+w*u,deck+h,-2.86+b*v]),c);
+        field(1.1,1.02,2.608,shade);
+        field(1.04,.96,2.597,0x728486);
+        field(.945,.865,2.586,0xdacfb5);
+        for(const a of [-1,1])box(x+1.2,deck+.002,-2.86+a*.965,2.4,.006,.048,C.oak);
+      }
+      wall(x+1.2,1.015,.014,2.18,1.33,.036,0xc8bda5);
+      wall(x+1.2,1.06,.033,2.09,1.24,.015,0xe6dbc3);
+      wall(x,2.31,.087,.276,.115,.165,shade);
+      wall(x,2.425,.095,.318,.064,.184,C.ivory);
       for(const a of [.66,1.74])wall(x+a,.2,.045,.96,.61,.025,0x917455);
       register([x+1.2,deck+1.25,-2.86+s],1.85,()=>{
         surface(16);
@@ -237,7 +258,12 @@ function coveredWalk(){
       });
       if((i+7)%4===(s===1?0:2)){
         wall(x+1.2,1.71,.045,.18,.47,.096,C.iron);
+        surface(0,lantern([x+1.2,deck+1.934,-2.86+s*1.049],.24));
         wall(x+1.2,1.78,.151,.172,.308,.14,0xead6a5);
+        surface(16);
+        wall(x+1.2,2.126,.14,.162,.058,.152,C.iron);
+        wall(x+1.2,2.184,.14,.082,.045,.098,bronze);
+        wall(x+1.2,1.685,.123,.103,.055,.13,bronze);
         for(const h of [1.74,2.085])wall(x+1.2,h,.147,.235,.041,.204,bronze);
         for(const d of [-.085,.085])wall(x+1.2+d,1.78,.22,.017,.306,.018,C.iron);
       }
@@ -258,21 +284,54 @@ function stair(s){
   for(let k=0;k<=3;k++) {
     const h=5.5*k,dir=k%2?-1:1,x=k===1?46:42.9;
     slab(44.5,h-.22,k%2?-12.5:-25.5,6.8,.22,3,C.stone);
-    if(k===3)break;
+    const landing=k%2?-16.5:-29.5,level=Y+.055+h;
+    const edge=landing-1.28*dir;
+    // Inset stone margins on each return, with a darker skirting at the wall.
+    for(const a of [-1,1]){
+      box(s*48.5,level+.001,landing+a*1.27,6.3,.006,.09,C.plinth);
+      box(s*(48.5+a*3.105),level+.001,landing,.09,.006,2.46,C.plinth);
+    }
+    if(k<3){
+      box(s*48.5,level,landing-dir*1.376,6.58,.31,.096,shade);
+      box(s*48.5,level+.31,landing-dir*1.36,6.58,.058,.126,C.ivory);
+      box(s*48.5,level+1.62,edge-dir*.116,.22,.56,.076,C.iron);
+      box(s*48.5,level+1.76,edge+dir*.033,.085,.055,.34,bronze);
+      watchLamp([s*48.5,level+2.055,edge+dir*.145]);
+    }else{
+      // Paired lamps mark the turn onto the narrow roof bridge.
+      for(const u of [46.45,50.55]){
+        box(s*u,level+1.04,-15,.182,.26,.18,C.iron);
+        watchLamp([s*u,level+1.54,-15]);
+      }
+      break;
+    }
     for(let j=0;j<32;j++){
       const z=-23+(j-15.5)*dir*10/32,top=h+(j+1)*5.5/32;
       const point=(side,v,d)=>[s*(x+4+side*1.27),Y+.055+top+v,z+d*dir*5/32];
       quad(point(-1,0,-1),point(1,0,-1),point(1,0,1),point(-1,0,1),C.stone);
       quad(point(-1,0,-1),point(1,0,-1),point(1,-5.5/32,-1),point(-1,-5.5/32,-1),shade);
+      const lip=(a,t)=>point(a,.004,t);
+      quad(lip(-1,-1),lip(1,-1),lip(1,-.8),lip(-1,-.8),0xe7dcc6);
       if(j%2===0)for(const a of [-1,1]){
         const rail=(v,d)=>[s*(x+4+a*1.21),Y+.055+top+v,z+d];
-        quad(rail(0,-.031),rail(0,.031),rail(1.16,.031),rail(1.16,-.031),C.iron);
+        quad(rail(0,-.031),rail(0,.031),rail(1.075,.031),rail(1.075,-.031),C.iron);
+        if(j%8===0){
+          box(s*(x+4+a*1.21),Y+.055+top,z,.109,.119,.111,C.plinth);
+          box(s*(x+4+a*1.21),Y+.055+top+.92,z,.088,.06,.088,bronze);
+        }
       }
     }
     for(const a of [-1,1]){
       const u=(x+4+a*1.21)*s;
-      const p=(t,w)=>[u+w,Y+.055+h+1.16+t*5.5,-23+dir*10*(t-.5)];
-      quad(p(0,-.06),p(0,.06),p(1,.06),p(1,-.06),C.oak);
+      const p=(t,w,v=0)=>[u+w,Y+.055+h+1.16+t*5.5+v,-23+dir*10*(t-.5)];
+      quad(p(0,-.06),p(0,.06),p(1,.06),p(1,-.06),0x8c6040);
+      for(const w of [-.06,.06])
+        quad(p(0,w),p(1,w),p(1,w,-.075),p(0,w,-.075),C.oak);
+      for(const t of [0,1]){
+        const [px,py,pz]=p(t,0);
+        box(px,py-1.16,pz,.115,1.2,.115,C.iron);
+        box(px,py+.04,pz,.143,.055,.143,bronze);
+      }
     }
   }
   // Narrow screens through the central well and open railing to the court.

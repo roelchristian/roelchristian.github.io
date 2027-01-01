@@ -47,7 +47,7 @@ for(let i=0;i<count*5;i+=15) {
     'Blocked roof walk at '+[l,r,b,t,back,front]);
 }
 // Both exterior staircases must survive spatial batching, without
-// carrying lighting tags or obscuring the retained room survey indoors.
+// carrying household room tags or obscuring the retained room survey indoors.
 const blocks=sceneBlocks(buildPalace);
 const courts=blocks.filter(b=>b.layer===courtLayer);
 assert.deepEqual(courts.map(b=>b.x),[-34,34]);
@@ -57,6 +57,15 @@ for(const block of courts){
   assert(!visibleFromPalace(block));
   const {bytes,count}=block.data;
   assert(count>0 && block.radius>0);
-  for(let i=0;i<count;i+=3) assert.equal(bytes[i*20+15],0);
+  // Only the six panes on each of the five landing lamps may emit.
+  let panes=0;
+  for(let i=0;i<count;i+=3){
+    const id=bytes[i*20+15];
+    if(id===121){
+      assert.equal(bytes[i*20+19],0);
+      panes++;
+    }else assert.equal(id,0);
+  }
+  assert.equal(panes,5*6*2);
 }
 console.log('Inner court entrances, three flights, roof crossing, opposite descent, visit restoration and carriage oval passed.');

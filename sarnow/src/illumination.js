@@ -156,6 +156,9 @@ vec3 lamplight(float kind,float room,vec3 p,vec3 normal,vec3 albedo) {
     light=(palace?festalLight(room):windowLight(room))*(.75+.4*shade);
   }
   float strength=smoothstep(.08,.64,dusk);
+  // Opaque lamp panes keep their own flame even beyond the nearest
+  // 24 pools of light. Match the light shader without doubling the core.
+  if(kind==0. && room==121.) return strength*vec3(1.,.63,.26);
   for(int i=0;i<lampCount;i++) {
     vec3 delta=lamps[i].xyz-p;
     float d2=dot(delta,delta);

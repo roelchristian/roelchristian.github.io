@@ -1,3 +1,5 @@
+import {watchLamp} from './palaceOrnament.js';
+import {lantern} from './illumination.js';
 // Garden additions share the two existing floor datums. Use the same
 // column centres for the colonnade, its openings and the walk.
 import {box,quad,tri,ring,surface} from './mesh.js';
@@ -221,7 +223,9 @@ function ceiling(sign){
       // Suspended hexagonal lanterns over the unobstructed centre walk.
       ring(x,Y+4.02,z,.022,.89,.022,bronze,5,1,false);
       ring(x,Y+4.01,z,.28,.22,.038,bronze,6);
+      surface(0,lantern([x,Y+3.77,z],.34));
       ring(x,Y+3.53,z,.19,.48,.265,0xe5ce93,6,1,false);
+      surface(16);
       ring(x,Y+3.39,z,.045,.14,.213,bronze,6);
       for(let k=0;k<6;k++){
         const a=k*Math.PI/3;
@@ -325,7 +329,8 @@ function towerLight(p,foot,head,rise,rows,door) {
   };
   // The glazing and its stone surround share a springing line.
   for(const [w,d,c] of [[.22,.10,ivory],[0,.123,C.glass]]){
-    if(w)surface(16);else surface(15,121);
+    // A dim watch light behind the upper pairs, ordinary glazing below.
+    if(w)surface(16);else surface(15,foot>15?58:0);
     panel(-r-w,foot,r+w,head+(rise?0:w),d,c);
     if(rise)for(let j=1;j<6;j++)tri(arch(0,w,d),arch(j,w,d),arch(j+1,w,d),c);
   }
@@ -438,6 +443,15 @@ function summerHouse(sign) {
     towerLight(p,approach?storey:6.09,8.97,0,3,approach);
     towerLight(p,11.35,13.41,1.12,3,false);
     belvedere(p,band);
+    // The bronze brackets flank the door jambs, clear of the gallery.
+    if(walkDoor)for(const h of approach?[0,storey]:[0]){
+      for(const side of [-1,1]){
+        const u=side*1.94;
+        surface(16);
+        box(...p(u,h+1.91,.23),.075,.067,.46,bronze,Math.atan2(-sign*nx,nz));
+        watchLamp(p(u,h+2.217,.42));
+      }
+    }
     register(p(0,7.6),8.6,()=>{
       surface(16);
       for(const s of [-1,1])for(let j=1;j<26;j++){
