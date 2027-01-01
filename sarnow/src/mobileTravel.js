@@ -8,7 +8,7 @@ export function walkingStick() {
     if(!m || !(dt>0)) {reset();return [0,0];}
     if(x*a+y*b<0) reset();
     const gain=(.4+.6*m)*(threshold?.62:inside?.84:1);
-    const response=-Math.expm1(-Math.min(dt,.1)*(m<Math.hypot(a,b)?34:20));
+    const response=-Math.expm1(-Math.min(dt,.1)*(m*gain<Math.hypot(a,b)?34:20));
     a+=(x*gain-a)*response;
     b+=(y*gain-b)*response;
     return [a,b];
