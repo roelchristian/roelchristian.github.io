@@ -196,7 +196,8 @@ export function resumePosition(saved) {
   }
   const inSee=saved.inSee===true, seeLevel=inSee?saved.seeLevel:0;
   if(![-1,0,1].includes(seeLevel)) return;
-  const {x,z,yaw,pitch,label,riding,survey,inPalace,skiff}=saved;
+  let {x,z,yaw,pitch}=saved;
+  const {label,riding,survey,inPalace,skiff}=saved;
   if(![x,z,yaw,pitch].every(Number.isFinite) || !insideBoundary(x,z) ||
      pitch<(survey?-Math.PI/2:-1.48) || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
   const view=views.find(v=>v.label===label);
@@ -256,7 +257,9 @@ export function resumePosition(saved) {
     if(!palaceStep(step,x,z)) {
       // A pre-B visit in a displaced room can now be in a wall or the void.
       if(x< -42 || x> -10 || z< -25 || z>1 || step.palaceRise<0 || step.palaceRise>5.38) return;
-      return resumePosition({...saved,x:-24.38,z:-4.9,palaceRise:5.38,yaw:-1.46,pitch:.03});
+      // Validate the landing once. A later refurnishing can obstruct it too.
+      x=-26.3;z=-4.9;yaw=-1.46;pitch=.03;step.palaceRise=5.38;
+      if(!palaceStep(step,x,z))return;
     }
     palaceRise=step.palaceRise;
     y=palaceFloor+palaceRise+eyeHeight(false);

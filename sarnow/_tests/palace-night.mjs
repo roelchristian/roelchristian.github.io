@@ -2,8 +2,6 @@ import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {buildPalace} from '../src/palace.js';
 import {batches,localMesh} from '../src/mesh.js';
-import {groundPlan} from '../src/palacePlan.js';
-import {firstPlan} from '../src/palaceFirst.js';
 import {buildPanes} from '../src/palaceInterior.js';
 import {windowLights,palaceLight} from '../src/illumination.js';
 
@@ -17,29 +15,23 @@ for(const {data:{bytes,xyz,count}} of batches.values()) {
     if(bytes[i*20+19]!==15 || id>60) continue;
     const k=i*5,x=xyz[k],y=xyz[k+1],z=xyz[k+2];
     const dx=xyz[k+5]-x,dz=xyz[k+7]-z;
-    if(Math.abs(dx)+Math.abs(dz)<1.5 || y<palaceFloor+.65 || y>palaceFloor+10 || y!==xyz[k+6]) continue;
+    if(Math.abs(dx)+Math.abs(dz)<1.25 || y<palaceFloor+.65 || y>palaceFloor+10 || y!==xyz[k+6]) continue;
     sheets.push({x:x+dx/2,z:z+dz/2,upper:y>=palaceFloor+5.38,id});
   }
 }
 const {data:{bytes}}=localMesh(buildPanes);
+import {levels} from '../src/schemePlan.js';
 let index=0;
-for(const plan of [groundPlan,firstPlan]) {
-  for(const [e,s,side] of plan.windows) {
-    // The new east front repeats the old lighting schedule except at
-    // the two ground-level court entries and the enclosed return bays.
-    if(Math.abs(s)===48 && e<27 || !plan.upper && side==='E' && Math.abs(s)===29.9) {
-      index++;
-      continue;
-    }
-    const advance=side==='E' && Math.abs(s)<48?16:0;
-    const sheet=sheets.find(q=>q.upper===!!plan.upper && Math.hypot(q.x-s,q.z+11+e+advance)<2.1);
-    assert(sheet,'missing outside glass at '+[e,s]);
-    for(let i=0;i<6;i++) assert.equal(bytes[20*(6*index+i)+15],sheet.id,'lighting at '+[e,s]);
+for(const plan of levels){
+  for(const [e,s,side] of [...plan.windows,...plan.outerDoors]){
+    const id=plan.level===2?0:palaceLight(s,-11-e,plan.upper);
+    for(let i=0;i<6;i++)assert.equal(bytes[20*(6*index+i)+15],id,'inside at '+[e,s]);
     index++;
   }
-  index+=plan.outerDoors.length;
 }
-
+const mismatch=sheets.filter(({x,z,upper,id})=>id!==palaceLight(x,z,upper));
+assert(sheets.length>450);
+assert.deepEqual(mismatch,[]);
 const saloon=palaceLight(0,1,true), hall=palaceLight(0,-24,false);
 for(const x of [-8,-4,4,8]) assert.equal(palaceLight(x,2.5,true),saloon);
 const level=(hour,id,dusk=1)=>windowLights({hour,dusk})[3*id];

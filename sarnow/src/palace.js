@@ -1,3 +1,4 @@
+import {palaceLight} from './illumination.js';
 import {buildEsplanade} from './esplanade.js';
 import {cornice,register} from './exteriorDetail.js';
 import {clearOpenings,recordProjection} from './palaceWeather.js';
@@ -136,7 +137,7 @@ function downpipe({p,block},u) {
 }
 
 // Sills, jambs and fixed transoms of the four service entrances.
-function serviceDoor({block,panel},u,w) {
+function serviceDoor({block,panel,p},u,w) {
   surface(16);
   block(u,-.044,.2,w+.57,.083,.45,C.stone);
   for(const sign of [-1,1]) {
@@ -147,7 +148,8 @@ function serviceDoor({block,panel},u,w) {
     surface(16);
   }
   block(u,2.84,.11,w,.092,.183,C.oak);
-  surface(15);
+  const [x,,z]=p(u,2.932,0);
+  surface(15,palaceLight(x,z,false));
   panel(u,2.932,.112,w,.508,C.glass);
   surface(16);
   for(let j=-2;j<=2;j++) panel(u+j*w/5,2.932,.14,.039,.508,C.frame);

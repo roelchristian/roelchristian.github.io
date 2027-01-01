@@ -1,5 +1,5 @@
 import {watchLamp} from './palaceOrnament.js';
-import {lantern} from './illumination.js';
+import {lantern,palaceLight} from './illumination.js';
 import {register} from './exteriorDetail.js';
 // Scheme B. Both courts are reached independently from the carriage court.
 // No furniture or room loading is needed for the two exterior staircases.
@@ -17,7 +17,8 @@ function colonnade(f,span,n,opening=-1){
     surface(16);
     panel(u,y-.12,.025,w+.39,h+.26,C.ivory);
     panel(u,y-.045,.045,w+.13,h+.11,C.recess);
-    surface(15);
+    const [x,,z]=p(u,y,0);
+    surface(15,palaceLight(x,z,y>5.38));
     panel(u,y,.064,w,h,C.glass);
     surface(16);
     panel(u,y,.082,.07,h,C.frame);
