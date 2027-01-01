@@ -2,14 +2,14 @@ import {roadRoutes} from './roadRoutes.js';
 
 // Measure distance along each centreline once. Segment lengths vary from
 // centimetres at the gate to over 70 metres in the stable yard.
-const routes=roadRoutes.map(({points,width,hairpins})=>{
+const routes=roadRoutes.map(({points,width,hairpins,widenAt=Infinity,courtWidth=width})=>{
   let length=0;
   const segments=[];
   for(let i=1;i<points.length;i++) {
     const [x,z]=points[i-1],dx=points[i][0]-x,dz=points[i][1]-z;
     const span=Math.hypot(dx,dz);
     if(!span) continue;
-    segments.push({index:segments.length,x,z,u:dx/span,v:dz/span,start:length,span});
+    segments.push({radius:(i>widenAt?courtWidth:width)/2,index:segments.length,x,z,u:dx/span,v:dz/span,start:length,span});
     length+=span;
   }
   // The bridleway hairpins consist of short, individually gentle chords.
@@ -22,7 +22,7 @@ const routes=roadRoutes.map(({points,width,hairpins})=>{
   const loop=Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<.01;
   // Reject remote roads before projecting onto individual bends.
   let left=Infinity,right=-Infinity,near=Infinity,far=-Infinity;
-  const radius=width/2;
+  const radius=Math.max(width,courtWidth)/2;
   for(const [x,z] of points) {
     left=Math.min(left,x-radius);right=Math.max(right,x+radius);
     near=Math.min(near,z-radius);far=Math.max(far,z+radius);
@@ -52,7 +52,7 @@ export function roadAt(x,z) {
   for(const route of routes) {
     if(x<route.left || x>route.right || z<route.near || z>route.far) continue;
     const hit=project(route,x,z);
-    if(hit.distance<=route.radius && (!best || hit.distance<best.distance)) best=hit;
+    if(hit.distance<=hit.segment.radius && (!best || hit.distance<best.distance)) best=hit;
   }
   return best;
 }
@@ -90,7 +90,7 @@ function choose(x,z,u,v,previous) {
   for(const route of routes) {
     if(route===previous || x<route.left || x>route.right || z<route.near || z>route.far) continue;
     const hit=project(route,x,z);
-    if(hit.distance>route.radius) continue;
+    if(hit.distance>hit.segment.radius) continue;
     const [a,b]=previous?pointAt(route,hit.position):[x,z];
     for(const dir of [1,-1]) {
       const remaining=dir===1?route.length-hit.position:hit.position;
@@ -103,7 +103,7 @@ function choose(x,z,u,v,previous) {
         alignment=(u*(c-a)+v*(d-b))/(Math.hypot(c-a,d-b)||1);
       }
       if(alignment<(previous?-.16:.65)) continue;
-      const score=hit.distance/route.radius+1-alignment;
+      const score=hit.distance/hit.segment.radius+1-alignment;
       if(score<best) {
         best=score;
         choice={...hit,dir};
@@ -145,7 +145,7 @@ export function followRoad(camera,motion,dt,speed,steering) {
     const {route,dir}=motion.road;
     hit=project(route,x,z);
     hit.dir=dir;
-    if(hit.distance>route.radius+.35) hit=null;
+    if(hit.distance>hit.segment.radius+.35) hit=null;
   }
   if(!hit) hit=choose(x,z,Math.sin(yaw),-Math.cos(yaw));
   motion.road=hit;

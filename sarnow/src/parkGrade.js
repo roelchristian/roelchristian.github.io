@@ -7,9 +7,10 @@ import {hallSweep,contourRound,gardenRounds} from './parkroads.js';
 // already in the renderer and carriage camera, so take it out exactly once.
 import {seeSite} from './seeWalk.js';
 import {lift} from './gradeField.js';
+import {courtGateZ,courtGrade} from './palaceThresholds.js';
 import {towerWalks} from './towerWalkPlan.js';
 import {orchardLink,lakeCircuit,lakeCoach,woodlandPromenades,lowerWalk,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
-import {eastDrive,northEastDrive,northWoodDrive} from './eastPark.js';
+import {arrivalBend,eastDrive,northEastDrive,northWoodDrive} from './eastPark.js';
 import {roads,seeBranch,stableApproach} from './grounds.js';
 import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
 
@@ -21,6 +22,19 @@ const grid=new Map();
 function swell(x,z,a,b,rx,rz){
   const t=1-((x-a)/rx)**2-((z-b)/rz)**2;
   return t>0?t*t:0;
+}
+// World elevations on the 200 m axis. The first and last 25 m ease
+// quadratically into the level head and court. Include the lime walks,
+// tapering the side banks before the approach to the stable clock.
+function limeRise(x,z,h){
+  const d=courtGateZ-z,side=Math.abs(x);
+  if(d<=0 || d>=258 || side>=50)return h;
+  const drop=d<25?d*d/50:d<=175?d-12.5:d<200?175-(200-d)**2/50:175;
+  const cross=.014*Math.min(side,3.5)*ease(d/12)*ease((200-d)/12);
+  const y=courtGrade+lift(0,courtGateZ)-4.5*drop/175-cross;
+  const width=25-12*ease((d-200)/24);
+  const bank=width+(x>0?17:25);
+  return h+(y-lift(x,z)-h)*ease((bank-side)/(bank-width))*ease((258-d)/46);
 }
 function meadow(x,z,h){
   if(z< -253 && z> -431){
@@ -170,6 +184,17 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
       for(const p of points)p.h=a.y+(level-a.y)*Math.min(1,p.s/23);
     }
   }
+  // Ease the fall from the stable fork. The two carriage tracks
+  // share the same platform until their wheelways separate.
+  if(line===returnSweep){
+    const ramp=10;
+    for(const p of points){
+      const d=p.s;
+      const run=d<ramp?d*d/(2*ramp):d>b.s-ramp?b.s-ramp-(b.s-d)**2/(2*ramp):d-ramp/2;
+      p.h=a.y+(b.y-a.y)*run/(b.s-ramp);
+      p.weight=ease((b.s-d)/8);
+    }
+  }
   const radius=width/2;
   for(let i=1;i<points.length;i++){
     const p=points[i-1],q=points[i],u=q.x-p.x,v=q.z-p.z;
@@ -190,12 +215,15 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
 export function setParkGrades(base){
   grid.clear();
   const at=(x,z)=>parkGrade(x,z,base(x,z))+lift(x,z);
-  // Stop short of both the gate sill and the lime avenue crest.
-  form([...limeDrive,...roads[0][0].slice(1)],6,22,.073,at,66,655,25);
+  // Fit the winding road up to its tangent. The formal straight has
+  // its own profile, independent of the length of the northern loop.
+  const arrival=roads[0][0];
+  const head=arrival.indexOf(arrivalBend.at(-1));
+  form([...limeDrive,...arrival.slice(1,head+1)],6,22,.073,at,66,Infinity,15);
   form(seeBranch,4.5,54,.068,at,0,Infinity,10);
-  form(stableApproach,4.7,10,.073,at);
+  form(stableApproach,5,10,.07,at,0,Infinity,6);
   form(orchardLink,4.4,12,.059,at,0,Infinity,2);
-  form(eastDrive,4,14,.073,at,0,Infinity,16);
+  form(eastDrive,4.8,14,.073,at,0,Infinity,16);
   form(northEastDrive,4.2,13,.074,at,0,Infinity,12);
   form(northWoodDrive,4,20,.061,at,0,Infinity,5);
   form(returnSweep,4.7,9,.07,at);
@@ -260,7 +288,7 @@ export function setParkGrades(base){
 
 export function parkGrade(x,z,h){
   if(x< -629 || x>635 || z< -433 || z>1340)return h;
-  h=meadow(x,z,h);
+  h=limeRise(x,z,meadow(x,z,h));
   const layers=grid.get(cell(x,z));
   if(!layers)return h;
   const liftY=lift(x,z);
@@ -286,7 +314,7 @@ export function parkGrade(x,z,h){
     // section over the two slopes and forcing a steeper ramp beyond.
     // Carry the Seehaus bank down the leat walk. Its former short
     // verge put a steep lip just below the northern carriage halt.
-    const verge=line===seeBranch ? 14+40*ease((z-120)/7)*ease((x+346)/28)*ease((-247-x)/28) :
+    const verge=line===returnSweep?2+7*ease((39-x)/15):line===seeBranch ? 14+40*ease((z-120)/7)*ease((x+346)/28)*ease((-247-x)/28) :
       line===inlandArc && z<243 ? bank-13*ease((15-Math.abs(x))/10) : bank;
     h+=(y-liftY-cross-h)*weight*ease((radius+verge-d)/verge);
   }

@@ -2,7 +2,7 @@ import {hallSweep,hallHalt} from './parkroads.js';
 import {settlementViews} from './villageGrowthPlan.js';
 import {millersHalt,millersLane,groomsHalt,groomsLane} from './villageWorkersPlan.js';
 import {lift} from './gradeField.js';
-import {courtOval} from './palaceThresholds.js';
+import {courtGateZ,courtOval} from './palaceThresholds.js';
 import {placeText} from './placeText.js';
 import {medBridges} from './medWater.js';
 import {medNames} from './medPlan.js';
@@ -40,6 +40,8 @@ for(let i=1;i<=14;i++){
   const a=(Math.PI/2-slope)*(1-i/14);
   sweep.push([radius*(1-Math.cos(a)),centreZ+radius*Math.sin(a)]);
 }
+// Use the other half of the oval for departures towards the stables.
+const departure=sweep.map(([x,z])=>[-x,z]);
 const drive=[...roadRoutes[1].points.slice(0,-1),...sweep.slice().reverse()];
 
 const line=[...drive.slice(17).reverse(),...coachTurn,
@@ -139,7 +141,7 @@ function junction(line,p) {
   return i;
 }
 function pondApproach(){
-  return [...sweep,...cartRoad,...southLane.slice(1),
+  return [...departure,...cartRoad,...southLane.slice(1),
     ...southRoad.slice(1,junction(southRoad,pondDrive[0]))];
 }
 function pondTurns(){
@@ -172,7 +174,7 @@ let gardenTrip;
 function gardenSpan(kind){
   if(!gardenTrip){
     const join=southDrive.at(-1);
-    const road=[...sweep,...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
+    const road=[...departure,...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
       ...southDrive.slice(0,-1),...inlandArc.slice(junction(inlandArc,join),inlandArc.indexOf(northTerraceHalt)+1)];
     const start=junction(road,hallSweep[0]),finish=junction(road,hallSweep.at(-1));
     road.splice(start,finish-start+1,...hallSweep);
@@ -239,12 +241,12 @@ function easternSpan(kind){
       road=[...drive.slice(17).reverse(),...coachTurn,...highRoad.slice(10,-1),...toFrontage(lowerRoad,'Lower Sarnów')];
       forks=[];
     }else if(kind==='grooms-halt'){
-      road=[...sweep,...farmRoute.slice(0,junction(farmRoute,groomsLane[0])),...groomsLane.slice(0,junction(groomsLane,groomsHalt)+1)];
+      road=[...departure,...farmRoute.slice(0,junction(farmRoute,groomsLane[0])),...groomsLane.slice(0,junction(groomsLane,groomsHalt)+1)];
       forks=[orchardLink[0],cartRoad.at(-1),farmLane.at(-1),groomsLane[0]];
     }else if(kind==='cottages-halt'){
       const [lane]=farmRoads.find(([p])=>p[0][0]===-355 && p[0][1]===-420);
       const gate=outerCart[junction(outerCart,[-190,-486])];
-      road=[...sweep,...farmRoute.slice(0,junction(farmRoute,gate)),...outerCart.slice(junction(outerCart,lane[0])+1,junction(outerCart,gate)+1).reverse(),
+      road=[...departure,...farmRoute.slice(0,junction(farmRoute,gate)),...outerCart.slice(junction(outerCart,lane[0])+1,junction(outerCart,gate)+1).reverse(),
         ...lane.slice(0,junction(lane,[-344,-558])+1)];
       forks=[orchardLink[0],cartRoad.at(-1),farmLane.at(-1),lane[0]];
     }else if(kind==='mill-halt'){
@@ -261,20 +263,20 @@ function easternSpan(kind){
       // Share the surveyed carriage approach. Stop before the harness
       // crossings so a waiting vehicle leaves the work lanes clear.
       const spur=kind==='stable-halt'?orchardRoad:householdLane;
-      road=[...sweep,...cartRoad.slice(0,junction(cartRoad,spur[0])),...spur];
+      road=[...departure,...cartRoad.slice(0,junction(cartRoad,spur[0])),...spur];
       forks=[spur[0]];
     }else{
       const gate=farmLane.at(-1);
       forks=[orchardLink[0],cartRoad.at(-1),gate];
       if(kind==='farm-court-halt'){
         const end=junction(farmRoute,[215,-365]);
-        road=[...sweep,...farmRoute.slice(0,end+1)];
+        road=[...departure,...farmRoute.slice(0,end+1)];
         forks.pop();
       }else if(id===2){
-        road=[...sweep,...farmRoute.slice(0,junction(farmRoute,officeLane[0])),...officeLane.slice(0,4)];
+        road=[...departure,...farmRoute.slice(0,junction(farmRoute,officeLane[0])),...officeLane.slice(0,4)];
         forks.push(officeLane[0]);
       }else{
-        road=[...sweep,...farmRoute];
+        road=[...departure,...farmRoute];
         forks.push(farmRoute[junction(farmRoute,[-190,-486])]);
         if(id===3){
           const field=valleyRoads[4][0];
@@ -310,7 +312,7 @@ export function lakeSpan(kind=true){
     }
     if(!guest)for(const reach of lakeCoach)northernBranch(lap,reach);
     const branch=drive[at(drive,seeBranch[0])];
-    const western=[...sweep,...cartRoad.slice(0,at(cartRoad,southDrive[0])),
+    const western=[...departure,...cartRoad.slice(0,at(cartRoad,southDrive[0])),
       ...southDrive.slice(0,-1),...lap.reverse(),...northDrive.slice(0,-1).reverse(),
       ...seeBranch.slice(1,at(seeBranch,northDrive[0])).reverse(),branch];
     // Round the actual points retained from the circuit. The drive ends
@@ -436,6 +438,10 @@ export function roadLoad(s,dir,ground) {
      (x-prospectHalt[0])**2+(z-prospectHalt[1])**2<16**2));
   // A collected trot through the bays, then a walk across the arch.
   let scenicLimit=approach<49**2 ? 1.62+Math.max(0,Math.sqrt(approach)-18)*.102 : Infinity;
+  // Collect the pair over the open lawn. Keep a walk through the grille
+  // until the hind wheels have cleared it in either direction.
+  if(Math.abs(x)<8 && z>courtGateZ-64 && z<courtGateZ+17)
+    scenicLimit=Math.min(scenicLimit,1.62+.075*Math.max(0,Math.abs(z-courtGateZ)-9));
   // Ease down before the pair reach either promenade in both directions.
   if(s>=gardenBase && s<eastBase && z>190 && x<80){
     const gap=Math.min(Math.hypot(x,z-lakeCrossing[1]),Math.hypot(x-southCrossing[0],z-southCrossing[1]));

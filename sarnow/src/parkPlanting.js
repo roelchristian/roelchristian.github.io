@@ -95,13 +95,21 @@ export function parkOpening(x,z){
      (Math.abs(x-z*414/439)<10 || Math.abs(x-z*230/423)<9))return true;
   if(z>625 && z<647 && x>169 && x<195)return true;
   if(gardenReserve(x,z))return true;
+  // The north octagon stands at (-140,78). Retain a clear strip
+  // through the nursery from the carriage at (-185,-243).
+  if(z> -243 && z<78 && Math.abs(x+185-(z+243)*45/321)<11)return true;
   if(z<0){
     // The chapel and South Lawn look straight to the garden wall.
     // Keep both the former paddock and the new working yards clear.
     if(x>111 && x<186 && z> -110 && z< -20)return true;
     if(x>48 && x<100 && z> -146 && z< -94)return true;
     if(x>205 && x<302 && z> -399 && z< -141)return true;
-    if(z> -127 && z< -72 && Math.abs(x)<26)return true;
+    // Hold the grass between the last stools and both court wings.
+    // Keep spontaneous growth clear of the double lime files too.
+    if(z> -164 && z< -72 && Math.abs(x)<52)return true;
+    if(z> -307 && z<= -164 && Math.abs(x)<30)return true;
+    // Thin the centre of the west meadow, retaining the north oaks.
+    if(x> -396 && x< -245 && ((x+325)/70)**2+((z+54)/35)**2<1)return true;
     if(z< -381 && z> -475 && x< -215 && x> -258)return true;
     return false;
   }

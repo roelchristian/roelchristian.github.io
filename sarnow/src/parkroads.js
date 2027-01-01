@@ -2,7 +2,7 @@ import {limeWalkZ} from './towerWalkPlan.js';
 import {parkOpening} from './parkPlanting.js';
 import {seeSite,seePoint} from './seeWalk.js';
 import {outerWalks,landingWalk,seeBankWalk,exedraWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
-import {eastService,eastDrive,eastWalk,northEastDrive,northWoodDrive} from './eastPark.js';
+import {stableBypass,eastService,eastDrive,eastWalk,northEastDrive,northWoodDrive} from './eastPark.js';
 // Plate XVI, 1 : 6,000. The 200 m bar spans 220 pixels. Coordinates
 // relative to the upper left of the plan, including 75 px of west margin.
 const site = ([u,v]) => [(v-565)/1.1, (953-u)/1.1];
@@ -263,10 +263,9 @@ export const limeDrive=path(6,[[995,22],[992,65],[1004,99],[1042,143],[1110,193]
   [1225,337],[1217,375],[1187,409],seeFork,split]);
 // Align the last straight with the centre of the clock and the arch.
 // The fork at 54 m lets carts turn west before the gravel apron.
-export function stableLane(start) {
-  const line=path(5.6,[plot(start),plot([-35,-255]),plot([0,-255]),plot(returnSweep[0]),stable]);
-  line[0]=start;
-  return line;
+export function stableLane() {
+  parkRoads.push([stableBypass,5]);
+  return stableBypass;
 }
 export const orchardLink=path(4.4,[stable,...[[60,-235],[61,-206],[74,-188],[99,-182],
   [129,-183],[158,-188],[181,-184]].map(plot),farm]);
@@ -285,7 +284,7 @@ pleasureRoads.add(eastDrive);
 pleasureRoads.add(northEastDrive);
 pleasureRoads.add(northWoodDrive);
 parkRoads.push([northEastDrive,4.2],[northWoodDrive,4]);
-parkRoads.push([eastDrive,4.1],[eastWalk,1.85],[farmLane,4.2]);
+parkRoads.push([eastDrive,4.8],[eastWalk,1.85],[farmLane,4.2]);
 // Round the north end of the cottages, preserving the bridleway and stair junctions.
 export const southLane=path(4.2,[farm,...[[203,-174],[222,-171],[239,-178],[253,-186],[269,-185]].map(plot),
   [1131,879],[1126,900],[1145,920],[1229.78947,999.21052],[1262,1030]]);

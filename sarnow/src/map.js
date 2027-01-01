@@ -4,11 +4,11 @@ import {workerRoads,workerViews} from './villageWorkersPlan.js';
 import {fieldGardens,fieldRoads} from './villageFieldsPlan.js';
 import {roundViews,houses as leisureHouses,tennis} from './gardenRounds.js';
 import {schoolFittings} from './ridingHallPlan.js';
-import {fieldFurniture,schoolTroughs,ridingRails,arena,northPaddock,coveredRide} from './ridingGroundsPlan.js';
+import {fieldFurniture,schoolTroughs,ridingRails,arena,paddockBounds,coveredRide} from './ridingGroundsPlan.js';
 import {rideSections} from './ridingRoutes.js';
 import {mapSurface,previewLine,routeFrame} from './mapSurface.js';
 import {routeControls} from './routeControls.js';
-import {outerVisits,parkVisits,ponyTurf} from './parkWalks.js';
+import {outerVisits,parkVisits} from './parkWalks.js';
 import {parkFixtures} from './parkAmenities.js';
 import {outerCart,yewRuns} from './approach.js';
 import {gardenFittings} from './gardenFittings.js';
@@ -1915,8 +1915,6 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       }
     }
   }
-  if(!building && street && scale>.12 && Math.abs(centre.x-82)*scale<h/2+150*scale && Math.abs(centre.z+300)*scale<w/2+110*scale)
-    line(ponyTurf,hedge,.6,colours()===palettes.dark?'#80a46b38':'#99b36352');
   // Put the gravel below the road ink so the wicket bends and oval stay visible.
   if(street && here(0,courtOval.z,46)) rect(-44,courtGateZ,88,court.z+2.5-courtGateZ,gravel,stone);
   if(!building && street) drawParkLimits(ctx,centre,scale,full,here);
@@ -2114,11 +2112,11 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     for(const [x,z,kind] of fruitRows) ellipse(x,z,kind==='pear'?1.25:1.8,1.55,hedge,ink,.4);
   if(yardsVisible) {
     if(here(105,-77,19))rect(103.43,-93,3.4,31.5,stone);
-    if(here(60,-255,49)) for(let x=11;x<=92;x+=9)for(const z of [-247,-263])
-      if(x!==56 || z!==-247)ellipse(x,z,3.4,3.4,hedge,ink,.4);
+    if(here(76,-255,20)) for(let x=62;x<=89;x+=9)for(const z of [-247,-263])
+      ellipse(x,z,3.4,3.4,hedge,ink,.4);
   }
-  if(street && here(90,-350,107)){
-    for(const [bounds,fill] of [[arena,gravel],[northPaddock,lawn],[coveredRide,stone]]){
+  if(street && here(82,-350,112)){
+    for(const [bounds,fill] of [[arena,gravel],...paddockBounds.map(bounds=>[bounds,lawn]),[coveredRide,stone]]){
       const [a,b,c,d]=bounds;
       rect(a,b,c-a,d-b,fill,fill);
     }
@@ -2189,6 +2187,13 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     ellipse(x,courtOval.z,5.75,5.75,water,lakeInk);
     if(detail)ellipse(x,courtOval.z,1.55,1.1,stone,ink);
   }
+  // Cull the longer avenue independently of the screen and court.
+  if(walking && here(0,courtGateZ-132,75))for(const distance of courtLimeDistances){
+    const z=courtGateZ-distance;
+    if(!here(0,z,28))continue;
+    for(const x of courtLimeRows)for(const side of [-1,1])
+      ellipse(side*x,z,3.55,3.55,wood,hedge,.45);
+  }
   if(walking && here(0,courtGateZ-38,96))for(const sign of [-1,1]){
     const pier=(x,w)=>rect(sign*x-w/2,courtGateZ-w/2,w,w,stone,ink);
     pier(5.15,1.62);
@@ -2199,8 +2204,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
         line([[sign*x,courtGateZ],[sign*x,courtGateZ+d]],fence,1);
     }
     for(const x of courtYewCentres) rect(sign*x-2,courtGateZ-2.1,4,1.15,hedge,hedge);
-    for(const x of courtLimeRows)for(const distance of courtLimeDistances)
-      ellipse(sign*x,courtGateZ-distance,3.55,3.55,wood,hedge,.45);
+
     if(detail)for(const [z,d] of [[-86,19],[-62,15.5]])rect(sign*46-1,z,2,d,rose,hedge);
     for(const z of [-50,-55,-60,-65,-70,-75,-85])
       ellipse(sign*49,z,3,3,wood,hedge,.5);

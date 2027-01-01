@@ -3,6 +3,7 @@ import {workerLots,workerRoads} from './villageWorkersPlan.js';
 import {fieldRoads,fieldGardens} from './villageFieldsPlan.js';
 import {studPlans} from './studPlan.js';
 import {seeArcadeRoof} from './seeWalk.js';
+import {arrivalBend} from './eastPark.js';
 import {grassPaths,returnSweep} from './parkWalks.js';
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
@@ -41,9 +42,9 @@ function walk(width,path,round=false) {
 function oval(x,z,rx,rz,width) {
   paths.push([Array.from({length:65},(_,i)=>[x+rx*Math.cos(i*Math.PI/32),z+rz*Math.sin(i*Math.PI/32)]),width]);
 }
-// Keep the two approach curves tangent at the stable fork. The final
-// 128 m run straight between the four lime rows before the iron gates.
-const gate=[0,courtGateZ], head=[0,courtGateZ-128], fork=[-48,-253];
+// The stable turn now lies beyond the eastern end of the avenue.
+// The last 200 metres are reserved for the uninterrupted court axis.
+const gate=[0,courtGateZ], head=arrivalBend.at(-1);
 function bend(start,a,b,end,steps) {
   return Array.from({length:steps},(_,i)=>{
     if(!i) return start;
@@ -51,12 +52,11 @@ function bend(start,a,b,end,steps) {
     return start.map((x,k)=>x*r**3+3*a[k]*r*r*t+3*b[k]*r*t*t+end[k]*t**3);
   });
 }
-walk(6,[
-  ...bend(serviceTurn,[-71,-194],[-84,-242],fork,28),
-  ...bend(fork,[-24,-260-1/3],[0,-252],head,22),
-  head,gate,[0,courtOval.z-courtOval.rz]
+walk(7,[
+  ...bend(serviceTurn,[-62,-191],[-86,-249],arrivalBend[0],36),
+  ...arrivalBend,gate,[0,courtOval.z-courtOval.rz]
 ]);
-export const stableApproach=stableLane(fork);
+export const stableApproach=stableLane();
 oval(0,courtOval.z,courtOval.rx,courtOval.rz,courtOval.width);
 walk(3.6,[[0,courtOval.z+courtOval.rz],[0,court.z-2.75]]);
 
@@ -223,8 +223,8 @@ paths.push(...bosquetPaths,...terracePaths);
 for(const [line] of paths.slice(gardenStart))privateWalks.add(line);
 // Shared centreline from the court to the fork south of the orchard.
 // Use the return sweep in reverse to leave the old yard entirely in grass.
-const turn=stableApproach.findIndex(([x,z])=>Math.hypot(x-returnSweep[0][0],z-returnSweep[0][1])<.01);
-export const cartRoad=[gate,...Array.from({length:31},(_,i)=>[0,gate[1]-4*(i+1)]),...returnSweep.slice().reverse(),...stableApproach.slice(turn+1),...orchardLink.slice(1)];
+const turn=stableApproach.indexOf(returnSweep[0]);
+export const cartRoad=[gate,...Array.from({length:Math.round((gate[1]-head[1])/4)-1},(_,i)=>[0,gate[1]-4*(i+1)]),...returnSweep.slice().reverse(),...stableApproach.slice(turn+1),...orchardLink.slice(1)];
 // The agricultural route leaves the private grounds at the south-east
 // gate. The orchard remains accessible independently of the new farm.
 const junction=(line,p)=>line.findIndex(([x,z])=>Math.hypot(x-p[0],z-p[1])<.01);
@@ -275,7 +275,10 @@ export const fences=[...rails,...millFences,...churchFences,...houseFences,...ci
 // Keep the cross-walk and inner-court junctions at their surveyed stations.
 export const courtWalks=[-1,1].map(side=>{
   const at=(x,d)=>[side*x,courtGateZ+d];
-  const path=[[16*side,head[1]],at(16,0)];
+  // Hold the centre of each lime walk until its last trees. On open
+  // grass bring the path in to its wicket with a tangent at each end.
+  const path=[[18.5*side,head[1]],
+    ...bend(at(18.5,-64),at(18.5,-40),at(16,-24),at(16,0),12),at(16,0)];
   for(let i=0;i<=6;i++){
     const a=i*Math.PI/12;
     path.push(at(20-4*Math.cos(a),1+4*Math.sin(a)));

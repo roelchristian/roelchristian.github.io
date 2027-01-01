@@ -27,12 +27,20 @@ function sweep(start,...curves) {
 // obliquely through the north meadow. The southern loop returns above
 // the orchard, short of the service traffic at the kitchen garden.
 export const eastHalt=[-51,-368];
-export const eastDrive=sweep([-280,-200],
+// The meadow return meets the carriage drive at the midpoint of the
+// eastern bend. Both roads pass through the very same survey vertex.
+export const arrivalBend=sweep([-68,-285],[[-60,-301],[-43,-294],[-29,-309]],
+  [[-15,-324],[0,-324],[0,-299.5]]);
+const middle=arrivalBend.findIndex(([x,z])=>x===-29 && z===-309)+6;
+export const stableTurn=[43,-309];
+export const stableBypass=sweep(eastHalt,
+  [[5,-403],[47,-358],stableTurn],
+  [[40,-278],[40,-255],station(54,-255)]);
+export const eastDrive=sweep(station(-280,-200),
   [[-300,-216],[-302,-254],[-284,-301]],
   [[-262,-357],[-221,-383],[-169,-375]],
-  [[-119,-367],[-92,-349],eastHalt],
-  [[-23,-382],[-11,-369],[-12,-335]],
-  [[-13,-294],[-55,-277],[-48,-253]]);
+  [[-119,-367],[-92,-379],eastHalt],
+  [[-32,-363],[-32,-326],arrivalBend[middle]]);
 export const eastWalk=sweep(eastHalt,
   [[-48,-356],[-42,-351],[-46,-343]],
   [[-49,-337],[-51,-334],[-51,-327]]);

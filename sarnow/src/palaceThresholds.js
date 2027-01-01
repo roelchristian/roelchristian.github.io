@@ -41,9 +41,9 @@ export const portals=[...outerDoors,[pavilionEast,serviceAxis,'E',1.8],
 // The entrance sweep is measured to the centre of the wheel tracks.
 export const courtOval={z:-71,rx:38,rz:19,width:5.8};
 export const courtGateZ=-99.5;
-// Share the planting survey with both map scales. Leave the last 48 m open.
-export const courtYewCentres=[23,32,41], courtLimeRows=[12,20];
-export const courtLimeDistances=Array.from({length:11},(_,i)=>48+8*i);
+// Share the planting survey with both map scales. Leave the last 64 m open.
+export const courtYewCentres=[23,32,41], courtLimeRows=[14,23];
+export const courtLimeDistances=Array.from({length:18},(_,i)=>64+8*i);
 export const courtFountains=[-19,19];
 // The gallery doors still require hinged leaves and linings, but no
 // longer cross the indoor/outdoor boundary.

@@ -2,7 +2,7 @@
 // a grass ride stays out of the coach graph, including across the manège.
 import {eastDrive,eastHalt,northEastDrive,northWoodDrive,eastService} from './eastPark.js';
 import {lakeRide,lakeCircuit,millRoad,limeDrive,southDrive,rearGate,millWalk,parkRoads,southLane} from './parkroads.js';
-import {pastureWalk} from './parkWalks.js';
+import {pastureWalk,bridleCrossing} from './parkWalks.js';
 
 const distance=([x,z],[u,v])=>Math.hypot(x-u,z-v);
 function section(path,a=path[0],b=path.at(-1)){
@@ -31,14 +31,14 @@ const school=join(forecourt,
 // From the northern gates follow the meadow loop to the village fork.
 // Cross the mill leat by its cart bridge, then take the entire wood ride.
 const millLink=parkRoads.find(([line,width])=>width>3&&distance(line[0],millWalk.at(-1))<.01)?.[0]??[millWalk.at(-1),[-423.63636,121.81818]];
-const north=join([[120,-355],[-17,-355],[-34,-361],eastHalt],
+const north=join([[120,-355],bridleCrossing,[-17,-355],[-34,-361],eastHalt],
   section(eastDrive,eastHalt,northEastDrive.at(-1)),[...northEastDrive].reverse(),
   section(eastDrive,northEastDrive[0],eastDrive[0]),[...limeDrive].reverse().filter(([x])=>x<=-280),
   [[-515,-46]],section(millRoad,millRoad.at(-1),millLink.at(-1)),[...millLink].reverse(),
   [[-451,296],[-465,303]],section(lakeCircuit,[-476,312],northWoodDrive[0]),northWoodDrive,
   section(lakeCircuit,northWoodDrive.at(-1),[-476,312]),[[-465,303],[-451,296]],millLink,
   section(millRoad,millLink.at(-1),millRoad.at(-1)),section(limeDrive,limeDrive[0],eastDrive[0]),
-  section(eastDrive,eastDrive[0],eastHalt),[[-34,-361],[-17,-355],[120,-355]]);
+  section(eastDrive,eastDrive[0],eastHalt),[[-34,-361],[-17,-355],bridleCrossing,[120,-355]]);
 const southernGate=join([yard],rearGate,section(eastService,rearGate.at(-1),eastService[0]));
 const south=join(southernGate,
   section(southLane,southLane[0],[293,-158]),
@@ -57,10 +57,11 @@ for(const side of [-1,1])for(let i=1;i<=32;i++){
 }
 figures.push([60,-355]);
 // The outer grass exercise track leaves both turnout gates clear.
-export const paddockRound=join([[60,-355],[63,-358],[64,-365],[64,-398],[62,-406],
-  [58,-410],[51,-413],[11,-413],[4,-411],[-1,-406],[-3,-399],[-3,-287],
-  [-1,-279],[4,-274],[11,-272],[51,-272],[58,-274],[62,-278],[64,-286],
-  [64,-345],[63,-351],[60,-355]]);
+export const paddockRound=join([[60,-355],[62,-359],[64,-365],[64,-414],
+  [62,-420],[58,-424],[52,-426],[14,-426],[9,-424],[5,-420],[4,-415],
+  [4,-391],[6,-385],[10,-382],[22,-377],[33,-367],[42,-352],
+  [48,-337],[48,-292],[49,-286],[54,-282],[62,-282],[67,-285],
+  [69,-291],[69,-344],[68,-349],[65,-353],[60,-355]]);
 export const ridingPaths=[school,north,south,join(figures),paddockRound,greatLake];
 
 // Only test short segments in the relevant 32 m cell when planting trees.

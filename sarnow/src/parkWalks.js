@@ -1,7 +1,7 @@
 // Metres south and west of the house. Use the same short chords for the
 // ground, the cartography and the route finder, including the shared descent.
 import {seePoint,seePaths} from './seeWalk.js';
-import {eastWalk} from './eastPark.js';
+import {eastWalk,eastDrive,stableBypass,stableTurn,arrivalBend} from './eastPark.js';
 function line(start,...curves){
   const points=[start];
   for(const [a,b,c] of curves){
@@ -34,19 +34,24 @@ export const woodReturn=line(highWalk[15],
 export const {arcade:alderLink,stage:landingWalk,exedra:exedraWalk,bank:seeBankWalk}=seePaths(seePoint);
 export const fruitWalk=line([-51,-327],
   [[-103.5,-308.1],[-137,-292],[-180.4,-319.3]],
-  [[-223.8,-346.6],[-260.5,-335.4],[-235,-366.4]],
-  [[-201.5,-372.6],[-120.9,-336.6],eastWalk[2]]);
+  [[-223.8,-346.6],[-251,-333.8],[-228,-354]],
+  [[-205,-365],[-120.9,-336.6],eastWalk[2]]);
+// Cross the two carriage branches at surveyed stations before the
+// pony meadow. Keep the walkers east of both return curves.
+const footCrossing=(road,x,z)=>road.reduce((a,b)=>
+  Math.hypot(a[0]-x,a[1]-z)<Math.hypot(b[0]-x,b[1]-z)?a:b);
+export const bridleCrossing=footCrossing(stableBypass,32,-355);
 export const meadowWalk=line(fruitWalk[0],
-  [[-38,-314],[-17,-305],[-7,-287]],
-  [[5,-265],[43,-269],[60,-287]],
-  [[69,-300],[63,-319],[57,-340]]);
-export const ponyRide=line([56,-340],
-  [[62,-367],[59,-391],[71,-397]],
+  [[-46,-332],[-44,-341],footCrossing(eastDrive,-38,-343)],
+  [[-15,-355],[4,-355],bridleCrossing],
+  [[46,-355],[50,-355],[57,-355]]);
+export const ponyRide=line(meadowWalk.at(-1),
+  [[62,-367],[61,-391],[71,-397]],
   [[88,-405],[109,-399],[116,-384]],
   [[119,-376],[119,-365],[119,-355]]);
-export const ponyTurf=[[5,-279],[5,-398],[13,-411],[56,-411],[56,-279]];
-// A departing carriage turns off the lime drive and into the chestnuts.
-export const returnSweep=line([28,-255],[[10,-255],[0,-244],[0,-227.5]]);
+export const ponyTurf=[[46,-280],[44,-350],[3,-381],[3,-427],[68,-427],[68,-280]];
+// Departures round the end of the limes without crossing either walk.
+export const returnSweep=line(stableTurn,[[25,-340],[0,-333],arrivalBend.at(-1)]);
 export const grassPaths=new Set([fruitWalk,meadowWalk,woodReturn,ponyRide]);
 
 // Leave the camera just in front of the furniture, facing the prospect.
@@ -56,7 +61,7 @@ export const parkVisits=[
   {label:'Beech shelter',slug:'beech-shelter',x:135,z:835.2,yaw:0,pitch:.08,aliases:'western walk rain'},
   {label:'Willow cove',slug:'willow-cove',x:181,z:631,yaw:.46,pitch:.09,aliases:'picnic woodland landing'},
   {label:'Fruit walk',slug:'fruit-walk',x:-180.4,z:-319.3,yaw:-.99,pitch:.04,aliases:'ha-ha pears apples'},
-  {label:'Pony meadow',slug:'pony-meadow',x:57,z:-340,yaw:1.05,pitch:.06,aliases:'riding turf horses'}
+  {label:'Pony meadow',slug:'pony-meadow',x:57,z:-355,yaw:1.05,pitch:.06,aliases:'riding turf horses'}
 ];
 
 // The beech wood climbs round the head of the alder brook. Both junctions

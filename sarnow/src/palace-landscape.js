@@ -58,7 +58,9 @@ function carriageSweep(rand) {
 function wicketWalk(path) {
   surface(35);
   let previous;
-  for(let i=1;i<path.length-1;i++) {
+  // The taper outside the grille follows the terrain, not the court datum.
+  const sill=path.findIndex(([,z])=>z===courtGateZ);
+  for(let i=sill;i<path.length-1;i++) {
     const [x,z]=path[i],[a,b]=path[i-1],[u,v]=path[i+1];
     const incoming=Math.hypot(x-a,z-b),outgoing=Math.hypot(u-x,v-z);
     const dx=(x-a)/incoming+(u-x)/outgoing,dz=(z-b)/incoming+(v-z)/outgoing;
@@ -73,7 +75,7 @@ function wicketWalk(path) {
       }
     }
     previous=row;
-    if(i>1 && a===x && x===u)break; // straight again at the cross-walk
+    if(i>sill && a===x && x===u)break; // straight again at the cross-walk
   }
 }
 

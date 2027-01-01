@@ -5,7 +5,10 @@ import {batches} from '../src/mesh.js';
 import {buildPark} from '../src/park.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {canStand,trees,ground} from '../src/estate.js';
-import {roads,buildings,walls} from '../src/grounds.js';
+import {eastDrive,arrivalBend} from '../src/eastPark.js';
+import {returnSweep} from '../src/parkWalks.js';
+import {lift} from '../src/gradeField.js';
+import {roads,buildings,walls,stableApproach,cartRoad} from '../src/grounds.js';
 import {ranges} from '../src/farmPlan.js';
 import {limeDrive} from '../src/parkroads.js';
 import {gateX} from '../src/parkGate.js';
@@ -36,6 +39,22 @@ for(let i=1;i<line.length;i++) {
     }
   }
 }
+// The stable bypass must remain clear of the two turnouts and counting room.
+assert(roads[0][0].includes(eastDrive.at(-1)));
+assert(stableApproach.includes(returnSweep[0]));
+assert(cartRoad.includes(arrivalBend.at(-1)));
+for(const path of [stableApproach,returnSweep,eastDrive]){
+  for(let i=1;i<path.length;i++){
+    const [x,z]=path[i-1],dx=path[i][0]-x,dz=path[i][1]-z;
+    const h=Math.hypot(dx,dz);
+    for(let d=0;d<h;d+=.5)for(const w of [-2,0,2]){
+      const u=x+(d*dx-w*dz)/h,v=z+(d*dz+w*dx)/h;
+      assert(canStand(u,v,true),'Blocked park return at '+[u,v]);
+    }
+  }
+}
+const level=z=>ground(0,z)+lift(0,z);
+assert(Math.abs(level(-99.5)-level(-299.5)-4.5)<.05);
 assert.equal(sample(-480,-36),0);
 assert.equal(sample(0,-45),0);
 // Measure back from the turning circle, not from the palace door.
@@ -49,21 +68,22 @@ function approach(metres) {
   assert.fail('Beyond the drive');
 }
 
-// The four regular files end 48 m before the grille. No extra trunk or
+// The four regular files end 64 m before the grille. No extra trunk or
 // off-axis planting should cut into the drive or its two sheltered walks.
-const formal=trees.filter(([x,z])=>Math.abs(x)<24 && z>=-227.5 && z< -99.5);
-assert.equal(formal.length,44,'Unexpected planting in the lime walks');
+const formal=trees.filter(([x,z])=>Math.abs(x)<24 && z>=-299.5 && z< -99.5);
+assert.equal(formal.length,72,'Unexpected planting in the lime walks');
 for(const side of [-1,1]) {
-  for(const offset of [12,20]) for(let i=4;i<15;i++) {
+  for(const offset of [14,23]) for(let i=6;i<24;i++) {
     const z=-115.5-i*8,x=side*offset;
     assert(formal.some(([u,v])=>x===u && z===v),'Missing avenue lime at '+[x,z]);
     assert(!canStand(x,z),'Walking through a lime');
   }
-  for(let z=-227.5;z< -100;z+=.5) {
-    assert.ok(canStand(side*16,z),'Blocked promenade at '+[side*16,z]);
+  for(let z=-299.5;z< -100;z+=.5) {
+    const t=Math.min(1,(-99.5-z)/64);
+    assert.ok(canStand(side*(16+2.5*t*t*(3-2*t)),z),'Blocked promenade at '+[side*16,z]);
   }
 }
-for(const metres of [227.5+courtOval.z-courtOval.rz,104,76,40,26.5]) {
+for(const metres of [299.5+courtOval.z-courtOval.rz,104,76,40,26.5]) {
   const [x,z]=approach(metres);
   assert(Math.abs(x)<.001 && Math.abs(z-courtOval.z+courtOval.rz+metres)<.001,'Entrance axis lost');
   for(const [u,v] of trees) {
@@ -74,8 +94,8 @@ for(const metres of [227.5+courtOval.z-courtOval.rz,104,76,40,26.5]) {
 // Once clear of the last lime the two wing ends are simultaneously
 // visible. Leave at least five metres about both oblique sightlines.
 for(const side of [-1,1])for(const [x,z] of trees) {
-  if(z<=-147.5 || z>=-99.5) continue;
-  const sight=62*side*(z+147.5)/86.5;
+  if(z<=-163.5 || z>=-99.5) continue;
+  const sight=62*side*(z+163.5)/102.5;
   assert(Math.abs(x-sight)>5,'Tree obscures a wing as the court opens');
 }
 // Check planted trunks against the as-built plan, including the
@@ -111,10 +131,10 @@ for(const {data,x,z} of batches.values()) {
 }
 assert(high>50 && low>50,'Restore the layered winter screen behind the paddock');
 for(const speed of [5.5,11,16]) {
-  const [x,z,yaw]=approach(150),motion={speed};
+  const [x,z,yaw]=approach(225),motion={speed};
   const camera={x,z,yaw,mounted:true,y:ground(x,z)+eyeHeight(true)};
   const input={mounted:true,f:1,followRoads:true,quick:speed===11,galloping:speed===16};
-  for(let d=150;d>4;d-=speed/10) {
+  for(let d=225;d>4;d-=speed/10) {
     travel(camera,.1,input,motion);
     const [a,b]=approach(d-speed/10);
     assert.ok(motion.road && Math.hypot(camera.x-a,camera.z-b)<2,'Lost the last bend at '+speed+' m/s');

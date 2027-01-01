@@ -11,12 +11,13 @@ import {parkVehicle} from './parkSurface.js';
 import {passingBays} from './parkroads.js';
 import {civicPaths} from './civic.js';
 
-// IV, XVI and XVIII trace successive parts of the same six-metre drive.
+// IV, XVI and XVIII trace successive parts of the same drive, widening at the inner bend.
 // Follow it past the farm fork to the court, omitting duplicate join points.
-const [approach,width]=approachRoads[0], [court]=roads[0];
+const [approach,width]=approachRoads[0], [court,courtWidth]=roads[0];
 export const roadRoutes=[
   {points:hillRoads[0][0],width:hillRoads[0][1],hairpins:true},
-  {points:[...approach,...limeDrive.slice(1),...court.slice(1)],width},
+  {points:[...approach,...limeDrive.slice(1),...court.slice(1)],width,
+    widenAt:approach.length+limeDrive.length-2,courtWidth},
   ...[...regionRoutes,...sideRoads,...townRoads,...stationRoads,...districtRoutes].map(([points,width])=>({points,width}))
 ];
 

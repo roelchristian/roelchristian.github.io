@@ -812,7 +812,7 @@ export function wadeDepth(x,z) {
 export function canStand(x,z,mounted=false) {
   const inletAccess=inletDeck(x,z,mounted);
   if(inletAccess!==null)return inletAccess!==false;
-  if(x>2 && x<155 && z< -275 && z> -410){
+  if(x>2 && x<155 && z< -275 && z> -429){
     const access=ridingHallAccess(x,z,mounted);
     if(access!==null)return access;
     if(ridingGroundsBlocked(x,z,mounted))return false;
@@ -1030,7 +1030,7 @@ views.push(...roadViews,woodlandPier,...gardenAdditions,flowerView);
 // Preserve every existing saved view index.
 views.push(
   {label:'Carriage porch',slug:'carriage-porch',x:0,z:court.z-9.5,yaw:Math.PI,pitch:.28,aliases:'boarding carriage stop podjazd Vorfahrt'},
-  {label:'Lime avenue',slug:'lime-avenue',x:0,z:-223,yaw:Math.PI,pitch:.026,aliases:'Aleja lipowa Lindenallee'},
+  {label:'Lime avenue',slug:'lime-avenue',x:0,z:-298,yaw:Math.PI,pitch:.026,aliases:'Aleja lipowa Lindenallee'},
   {label:'Dniester fountain',slug:'dniester',x:-13,z:courtOval.z-11,yaw:-2.642,pitch:.058,aliases:'Dniestr Dnjestr'},
   {label:'Stryj fountain',slug:'stryj',x:13,z:courtOval.z-11,yaw:2.642,pitch:.058,aliases:'Stryj Stryi'}
 );
@@ -1085,7 +1085,7 @@ views.push(...porters.map(({x,z,sign},i)=>({
 
 // Keep all existing tour indices stable, including the northern grain farm.
 views.push(
-  {label:'Stable avenue',slug:'stable-avenue',aliases:'Grand stables clock chestnuts',x:26,z:-255,yaw:Math.PI/2,pitch:.052},
+  {label:'Stable avenue',slug:'stable-avenue',aliases:'Grand stables clock chestnuts',x:67,z:-255,yaw:Math.PI/2,pitch:.052},
   {label:'Covered riding school',slug:'riding-school',x:141,z:-315,yaw:0,pitch:-.12,aliases:'riding hall indoor arena horses kryta ujeżdżalnia Reithalle'},
   {label:'Home farm court',slug:'home-farm-court',aliases:'folwark dairy harness workshop',x:214,z:-368,yaw:-2.1,pitch:.02},
   {label:'Wash-house',slug:'laundry-yard',aliases:'laundry drying green pralnia Wäscherei',x:206,z:-230,yaw:Math.PI/2,pitch:.03}
