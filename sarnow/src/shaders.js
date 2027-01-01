@@ -1763,7 +1763,7 @@ void main(){
       vec2 uvLeaf=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
       float leaves=noise(uvLeaf*(pos.y>25.?13.:42.))-.5;
       base+=vec3(.194,.22,.112)*leaves+.096*(noise(uvLeaf*3.)-.5);
-      if(type>=70. && abs(pos.x)<52. && pos.z> -99.5 && pos.z< -23. && d<55.) {
+      if(type>=70. && abs(pos.x)<52. && pos.z> -118.5 && pos.z< -23. && d<55.) {
         // Mottled light through clusters of leaves on the court limes.
         float spray=noise(uvLeaf*5.8+vec2(.68*leaves,.64*tex));
         float fleck=smoothstep(.51,.83,spray+.46*leaves)-.33;
@@ -1783,7 +1783,7 @@ void main(){
     float stone=smoothstep(.64,.92,grit)-smoothstep(.64,.92,1.-grit);
     base+=.079*tex+.061*(noise(pos.xz*2.)-.5)+.094*stone+.86*flint(pos.xz,d);
     if(type==5. && room>118.5) base=regionalGravel(base,pictureUV.x,d,tex);
-    if(type==35. && abs(pos.x)<44. && pos.z> -99.5 && pos.z< -25.) {
+    if(type==35. && abs(pos.x)<46. && pos.z> -118.5 && pos.z< -25.) {
       // The wheel lines follow the camber and converge on the apron.
       vec2 q=vec2(pos.x,pos.z+${(-courtOval.z).toFixed(2)});
       float offset=(length(q/vec2(${courtOval.rx.toFixed(2)},${courtOval.rz.toFixed(2)}))-1.)*31.5;

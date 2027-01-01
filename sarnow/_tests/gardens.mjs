@@ -145,9 +145,6 @@ for(const {x,z} of roseSeats) {
 }
 for(const s of [-1,1]) for(const z of [-50,-55,-60,-65,-70,-75,-85]) assert.ok(!canStand(s*49,z));
 assert(canStand(0,-60) && canStand(0,-60,true));
-for(const side of [-1,1]) for(const [x,z] of [[19,courtOval.z],[25.4,courtOval.z],[19,courtOval.z-6.4]]) {
-  assert(!canStand(side*x,z) && !canStand(side*x,z,true));
-}
 for(let i=0;i<360;i++) {
   const a=i*TAU/360;
   for(const d of [-2,0,2]) {

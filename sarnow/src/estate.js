@@ -57,7 +57,7 @@ import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
 import {courtGround,courtWell as courtSurvey,courtStairPath as roofSteps} from './courtPlan.js';
-import {courtScreenBlocked,court,gardenAxis,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
+import {courtScreenBlocked,courtGateZ,court,gardenAxis,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {loggiaBlocked,loggiaFloor,loggiaView} from './erlenLoggia.js';
 import {haltBlocked} from './erlenGrove.js';
@@ -925,7 +925,6 @@ export function canStand(x,z,mounted=false,previousFloor) {
   if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || (x> -633 && x< -450 && z> -164 && z< -8 && approachBlocked(x,z,mounted)) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
-  if(Math.hypot(Math.abs(x)-19,z-courtOval.z)<6.72) return false;
   if(Math.abs(x-house.x)<35 && Math.abs(z-house.z)<34) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:v>0?6.98:6.78)) {
@@ -969,7 +968,7 @@ export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
 });
 export const views=[
   {label:'Parterre',x:0,z:89,yaw:0,pitch:.065},
-  {label:'Court',x:0,z:-93,yaw:Math.PI,pitch:.104},
+  {label:'Court',x:0,z:courtGateZ+6,yaw:Math.PI,pitch:.104},
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI,pitch:-.105},
   {label:'Landing',x:0,z:339.88,yaw:Math.PI,pitch:-.025},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
@@ -1072,8 +1071,8 @@ views.push(...roadViews,woodlandPier,...gardenAdditions,flowerView);
 views.push(
   {label:'Carriage porch',slug:'carriage-porch',x:0,z:court.z-9.5,yaw:Math.PI,pitch:.28,aliases:'boarding carriage stop podjazd Vorfahrt'},
   {label:'Lime avenue',slug:'lime-avenue',x:0,z:-298,yaw:Math.PI,pitch:.026,aliases:'Aleja lipowa Lindenallee'},
-  {label:'Dniester fountain',slug:'dniester',x:-13,z:courtOval.z-11,yaw:-2.642,pitch:.058,aliases:'Dniestr Dnjestr'},
-  {label:'Stryj fountain',slug:'stryj',x:13,z:courtOval.z-11,yaw:2.642,pitch:.058,aliases:'Stryj Stryi'}
+  {label:'Oval lawn',slug:'oval-lawn',x:0,z:courtOval.z-23,yaw:Math.PI,pitch:.085,aliases:'gazon trawnik Rasen cour d’honneur'},
+  {label:'Court grille',slug:'court-grille',x:0,z:courtGateZ-8,yaw:Math.PI,pitch:.062,aliases:'brama paradna Ehrenhofgitter'}
 );
 views.push(...westernViews,
   {label:'Eastern park',slug:'eastern-park',x:eastHalt[0],z:eastHalt[1],yaw:Math.PI,pitch:.045,aliases:'Eastern meadow East lawn Park wschodni Ostpark'},

@@ -7,7 +7,7 @@ import {perch} from './birdPerches.js';
 import {plume} from './estateTrees.js';
 import {treeWind,winterBoughs,TAU,box,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
 import {terrain,trees} from './estate.js';
-import {buildRiverFountains} from './riverFountains.js';
+import {buildCourtLawn} from './courtLawn.js';
 
 const gravel=0xdecaaa;
 const {sin,cos}=Math;
@@ -18,7 +18,7 @@ const {sin,cos}=Math;
 // the software renderer. The portico flags finish 44 mm above grade.
 function carriageSweep(rand) {
   const {rx,rz,z,width}=courtOval;
-  const edges=[courtGateZ,court.z],half=width/2,verge=44;
+  const edges=[courtGateZ,court.z],half=width/2,verge=46;
   const angles=Array.from({length:128},(_,i)=>i*TAU/128);
   for(const x of [-verge,verge]) for(const v of edges)
     angles.push((Math.atan2(x/rx,(v-z)/rz)+TAU)%TAU);
@@ -78,7 +78,7 @@ function promenade(path) {
     for(const k of [1,2])quad(prev[k],next[k],next[k+1],prev[k+1],ivory);
     surface(16);
     for(const k of [0,3]) {
-      const d=courtGateZ-(prev[0][2]+z)/2;
+      const d=courtGateZ+19-(prev[0][2]+z)/2;
       const recess=(side<0?k===0:k===3) && (Math.abs(d-92)<=2 || Math.abs(d-164)<=2);
       if(recess)surface(35);
       quad(prev[k],next[k],next[k+1],prev[k+1],recess?ivory:tint(0xcebfa6,1+.025*sin(i*5+k)));
@@ -121,7 +121,7 @@ function promenade(path) {
     quad(slab(b-.012,-1),slab(b,-1),slab(b,1),slab(b-.012,1),0xa49b86);
   }
   for(const d of [92,164]) {
-    const z=courtGateZ-d, round=d===92, r=round?2.5:1.5;
+    const z=courtGateZ+19-d, round=d===92, r=round?2.5:1.5;
     const p=(u,v,h=.04)=>station(side*u,z+v,h);
     surface(35);
     const end=round?23:25.25;
@@ -441,11 +441,11 @@ export function buildPalaceLandscape() {
   surface(35);
   let previous;
   const tone=[.86,1,.99,.89,.99,1,.99,.89,.99,1,.86];
-  for(let i=0;i<=100;i++){
-    const z=courtGateZ-2*i,w=.09*sin(.55*i)+.055*cos(.83*i);
+  for(let i=0;i<=91;i++){
+    const z=courtGateZ-Math.min(181,2*i),w=.09*sin(.55*i)+.055*cos(.83*i);
     const row=[-3.5,-3.26,-.96,-.79,-.62,0,.62,.79,.96,3.26,3.5].map((a,j)=>{
       const x=a+(Math.abs(a)<1?w:0);
-      const h=i===0?.023:i===100?-.025:.044-(j===3||j===7?.011:0);
+      const h=i===0?.023:i===91?-.025:.044-(j===3||j===7?.011:0);
       return [[x,terrain(x,z)+h,z],tint(gravel,tone[j]+.019*sin(j*3+i*.45))];
     });
     if(previous)for(let j=0;j<row.length-1;j++){
@@ -456,7 +456,7 @@ export function buildPalaceLandscape() {
     previous=row;
   }
   for(const path of courtWalks) { promenade(path); wicketWalk(path); }
-  buildRiverFountains();
+  buildCourtLawn();
   for(const side of [-1,1]) {
     runnels(side,rand);
     edging(side,-87,-83,rand);

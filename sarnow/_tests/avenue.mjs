@@ -54,7 +54,7 @@ for(const path of [stableApproach,returnSweep,eastDrive]){
   }
 }
 const level=z=>ground(0,z)+lift(0,z);
-assert(Math.abs(level(-99.5)-level(-299.5)-4.5)<.05);
+assert(Math.abs(level(-118.5)-level(-299.5)-4.5)<.05);
 assert.equal(sample(-480,-36),0);
 assert.equal(sample(0,-45),0);
 // Measure back from the turning circle, not from the palace door.
@@ -68,22 +68,22 @@ function approach(metres) {
   assert.fail('Beyond the drive');
 }
 
-// The inner files end 64 m and the outer pair 56 m before the grille. No extra trunk or
+// The inner files end 45 m and the outer pair 37 m before the grille. No extra trunk or
 // off-axis planting should cut into the drive or its two sheltered walks.
-const formal=trees.filter(([x,z])=>Math.abs(x)<24 && z>=-299.5 && z< -99.5);
+const formal=trees.filter(([x,z])=>Math.abs(x)<24 && z>=-299.5 && z< -118.5);
 assert.equal(formal.length,74,'Unexpected planting in the lime walks');
 assert.equal(new Set(courtLimes.map(t=>[t.x,t.z].join())).size,74);
 assert.equal(courtFootways.length,6);
 for(const path of courtPromenades)assert(roads.some(([line,w])=>line===path && w===2.6));
 for(const side of [-1,1]) {
-  for(const d of [92,164])assert(courtScreenBlocked(side*24.5,-99.5-d));
+  for(const d of [73,145])assert(courtScreenBlocked(side*24.5,-118.5-d));
   for(const offset of [14,23]) for(let i=offset===23?5:6;i<24;i++) {
     const z=-115.5-i*8,x=side*offset;
     assert(formal.some(([u,v])=>x===u && z===v),'Missing avenue lime at '+[x,z]);
     assert(!canStand(x,z),'Walking through a lime');
   }
-  for(let z=-299.5;z< -100;z+=.5) {
-    const t=Math.min(1,(-99.5-z)/64);
+  for(let z=-299.5;z< -119;z+=.5) {
+    const t=Math.min(1,(-118.5-z)/45);
     assert.ok(canStand(side*(16+2.5*t*t*(3-2*t)),z),'Blocked promenade at '+[side*16,z]);
   }
 }
@@ -91,14 +91,14 @@ for(const metres of [299.5+courtOval.z-courtOval.rz,104,76,40,26.5]) {
   const [x,z]=approach(metres);
   assert(Math.abs(x)<.001 && Math.abs(z-courtOval.z+courtOval.rz+metres)<.001,'Entrance axis lost');
   for(const [u,v] of trees) {
-    if(v<=z || v>=-99.5) continue;
+    if(v<=z || v>=-118.5) continue;
     assert.ok(Math.abs(u)>5,'Tree intrudes on the portico view at '+metres+' m');
   }
 }
 // Once clear of the last lime the two wing ends are simultaneously
 // visible. Leave at least five metres about both oblique sightlines.
 for(const side of [-1,1])for(const [x,z] of trees) {
-  if(z<=-163.5 || z>=-99.5) continue;
+  if(z<=-163.5 || z>=-118.5) continue;
   const sight=62*side*(z+163.5)/102.5;
   assert(Math.abs(x-sight)>5,'Tree obscures a wing as the court opens');
 }
@@ -108,7 +108,7 @@ const lots=[...ranges,...buildings.map(([,x,z,w,d])=>[x,z,w,d])];
 for(const [x,z,radius] of trees) {
   if(x< -68 || x>32 || z< -193 || z> -81) continue;
   // The two stone piers use the trunk index for collision as well.
-  if(z===-99.5 && Math.abs(x)===5.15 && radius===1.24) continue;
+  if(z===-118.5 && Math.abs(x)===5.15 && radius===1.24) continue;
   for(const [a,b,w,d] of lots) {
     assert(Math.abs(x-a)>=w/2+radius || Math.abs(z-b)>=d/2+radius,
       'Tree within a service building at '+[x,z]);

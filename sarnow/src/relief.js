@@ -149,16 +149,16 @@ export function rise(x,z,old) {
     const level=22.68-.95*((z+70)/30)**2;
     h+=(level-h)*fade(19,7,Math.abs(x))*fade(-100,-85,z);
   }
-  // Keep the gravel and basin copings on the same datum. Make up
+  // Keep the gravel and lawn edging on the same datum. Make up
   // the extra metre at the gate gradually along the lime avenue.
   if(z< -24.5 && z> -175 && Math.abs(x)<77) {
     const side=Math.abs(x);
-    const width=44.5+15.5*fade(-58,-84,z)-35*fade(-106,-155,z);
+    const width=46.5+13.5*fade(-58,-84,z)-35*fade(-120,-155,z);
     const flank=fade(width+(z> -58?7.5:7.5+8*fade(-58,-84,z)),width,side);
     // Crown the approach just outside the gates, keeping the flags
     // below a seated visitor’s sightline until the last row of limes.
-    const crown=.05*fade(-123,-105,z)*fade(-99.5,-105,z)*fade(15,6,side);
-    const level=courtGrade-2.62*fade(-100,-165,z)+crown;
+    const crown=.05*fade(-142,-124,z)*fade(-118.5,-124,z)*fade(15,6,side);
+    const level=courtGrade-2.62*fade(-119,-165,z)+crown;
     h+=(level-h)*flank*fade(-175,-135,z);
     // Run the pantry sill out to the first flag and fall to the wicket.
     if(x>48 && x<77 && z> -86 && z< -68){

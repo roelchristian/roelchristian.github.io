@@ -32,21 +32,21 @@ function swell(x,z,a,b,rx,rz){
   const t=1-((x-a)/rx)**2-((z-b)/rz)**2;
   return t>0?t*t:0;
 }
-// World elevations on the 200 m axis. The first and last 25 m ease
+// World elevations on the 181 m axis. The first and last 25 m ease
 // quadratically into the level head and court. Include the lime walks,
 // tapering the side banks before the approach to the stable clock.
 function limeRise(x,z,h){
   const d=courtGateZ-z,side=Math.abs(x);
-  if(d<=0 || d>=258 || side>=50)return h;
-  const drop=d<25?d*d/50:d<=175?d-12.5:d<200?175-(200-d)**2/50:175;
+  if(d<=0 || d>=239 || side>=50)return h;
+  const drop=d<25?d*d/50:d<=156?d-12.5:d<181?156-(181-d)**2/50:156;
   // Shallow turf grips outside the gravel, rising gently to the inner trees.
   const grip=.067*ease((side-3.5)/1.6)*ease((8-side)/2.9);
   const rise=.045*ease((side-8)/5)*ease((17-side)/4);
-  const cross=(.014*Math.min(side,3.5)+grip-rise)*ease(d/12)*ease((200-d)/12);
-  const y=courtGrade+lift(0,courtGateZ)-4.5*drop/175-cross;
-  const width=25-12*ease((d-200)/24);
+  const cross=(.014*Math.min(side,3.5)+grip-rise)*ease(d/12)*ease((181-d)/12);
+  const y=courtGrade+lift(0,courtGateZ)-4.5*drop/156-cross;
+  const width=25-12*ease((d-181)/24);
   const bank=width+(x>0?17:25);
-  return h+(y-lift(x,z)-h)*ease((bank-side)/(bank-width))*ease((258-d)/46);
+  return h+(y-lift(x,z)-h)*ease((bank-side)/(bank-width))*ease((239-d)/46);
 }
 function meadow(x,z,h){
   // A shallow swale below the lodge pasture, a dry oak knoll and two

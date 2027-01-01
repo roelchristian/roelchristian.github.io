@@ -278,7 +278,7 @@ export const courtWalks=[-1,1].map(side=>{
   // Hold the centre of each lime walk until its last trees. On open
   // grass bring the path in to its wicket with a tangent at each end.
   const path=[[18.5*side,head[1]],
-    ...bend(at(18.5,-64),at(18.5,-40),at(16,-24),at(16,0),12),at(16,0)];
+    ...bend(at(18.5,-45),at(18.5,-30),at(16,-15),at(16,0),12),at(16,0)];
   for(let i=0;i<=6;i++){
     const a=i*Math.PI/12;
     path.push(at(20-4*Math.cos(a),1+4*Math.sin(a)));
@@ -366,11 +366,11 @@ for(const sign of [-1,1]) {
   // A recessed pedestrian wicket on each lime walk. The angled panels
   // return to the original wing line, preserving the private north path.
   wall(sign*5.15,courtGateZ,sign*14.3,courtGateZ,1.55,'iron');
-  wall(sign*17.7,courtGateZ,sign*44,courtGateZ,1.55,'iron');
+  wall(sign*17.7,courtGateZ,sign*46,courtGateZ,1.55,'iron');
   const {z,gap}=northWicket;
   // The pantry leaves need clearance on the south side of the end bay.
   const x=sign<0?northWicket.x:60.5;
-  wall(sign*44,courtGateZ,x,-84,1.55,'iron');
+  wall(sign*46,courtGateZ,x,-84,1.55,'iron');
   wall(x,-84,x,z-gap/2,1.55,'iron');
   wall(x,z+gap/2,x,-77,1.55,'iron');
 }

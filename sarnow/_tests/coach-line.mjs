@@ -39,14 +39,14 @@ test('Outbound and return carriages share a tangent and every boarding point',()
   }
 });
 
-test('Palace boarding follows the portico, the river fountains and the straight avenue',()=>{
+test('Palace boarding follows the portico, the oval lawn and the straight avenue',()=>{
   let gate,head;
   for(let s=0;s<=300;s+=.25) {
     const {x,z}=carriagePoint(s,1);
-    assert.ok(Math.hypot(Math.abs(x)-19,z-courtOval.z)>9.5,'Insufficient coach clearance at '+[x,z]);
-    if(z<=-99.5 && gate===undefined)gate=s;
+    assert.ok(Math.hypot(x/36,(z-courtOval.z)/22)>1,'Insufficient coach clearance at '+[x,z]);
+    if(z<=-118.5 && gate===undefined)gate=s;
     if(z<=-227.5){head=s;break;}
     if(gate!==undefined)assert.ok(Math.abs(x)<.1,'Drive misses the lime avenue at '+[x,z]);
   }
-  assert.ok(gate>90 && Math.abs(head-gate-128)<.5);
+  assert.ok(gate>90 && Math.abs(head-gate-109)<.5);
 });

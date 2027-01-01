@@ -53,6 +53,8 @@ export function rawLift(x,z) {
     const bend=50*fade((-x+50)/200);
     const d=-z;
     let front=h*(1-grade(d-104,451-bend,74));
+    // Level the extended forecourt locally. Preserve the approach beyond the limes.
+    front+=(h-front)*fade((176-d)/56)*fade((70-Math.abs(x))/22);
     if(x< -295)front*=1-fade((-295-x)/60)*fade((d-357)/94);
     // A single level for the chancery, records office and weighing yard.
     if(x<43 && x> -166 && d>237 && d<418)
