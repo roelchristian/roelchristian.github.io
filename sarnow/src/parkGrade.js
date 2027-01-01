@@ -30,7 +30,10 @@ function limeRise(x,z,h){
   const d=courtGateZ-z,side=Math.abs(x);
   if(d<=0 || d>=258 || side>=50)return h;
   const drop=d<25?d*d/50:d<=175?d-12.5:d<200?175-(200-d)**2/50:175;
-  const cross=.014*Math.min(side,3.5)*ease(d/12)*ease((200-d)/12);
+  // Shallow turf grips outside the gravel, rising gently to the inner trees.
+  const grip=.067*ease((side-3.5)/1.6)*ease((8-side)/2.9);
+  const rise=.045*ease((side-8)/5)*ease((17-side)/4);
+  const cross=(.014*Math.min(side,3.5)+grip-rise)*ease(d/12)*ease((200-d)/12);
   const y=courtGrade+lift(0,courtGateZ)-4.5*drop/175-cross;
   const width=25-12*ease((d-200)/24);
   const bank=width+(x>0?17:25);

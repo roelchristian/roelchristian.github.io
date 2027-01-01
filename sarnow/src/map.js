@@ -57,7 +57,7 @@ import {destinations,roomMatches,roomIds,normalise,nameOf,navigation} from './ma
 import {palaceLevel} from './palaceAccess.js';
 import {t} from './i18n.js';
 import {placeText} from './placeText.js';
-import {court,courtFoot,stepFoot,courtOval,courtGateZ,courtYewCentres,courtLimeRows,courtLimeDistances,courtFountains,courtGoing,westTop,westFoot} from './palaceThresholds.js';
+import {court,courtFoot,stepFoot,courtOval,courtGateZ,courtYewCentres,courtLimes,courtFountains,courtGoing,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews,holdingViews} from './villageRoomsPlan.js';
 import {BELWEDER,bridgePoint,southernPromenade,woodlandWalk,hillPathKind} from './hillPlan.js';
 import {veteranTrees} from './parkSpecimens.js';
@@ -117,7 +117,7 @@ import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmP
 import {hall} from './seehalle.js';
 import {trees,views,palaceWalks,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
-import {kitchenPears,glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
+import {courtPromenades,kitchenPears,glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -2187,12 +2187,29 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     ellipse(x,courtOval.z,5.75,5.75,water,lakeInk);
     if(detail)ellipse(x,courtOval.z,1.55,1.1,stone,ink);
   }
-  // Cull the longer avenue independently of the screen and court.
-  if(walking && here(0,courtGateZ-132,75))for(const distance of courtLimeDistances){
-    const z=courtGateZ-distance;
-    if(!here(0,z,28))continue;
-    for(const x of courtLimeRows)for(const side of [-1,1])
-      ellipse(side*x,z,3.55,3.55,wood,hedge,.45);
+  // Keep the pedestrian alleys legible between the two pairs of rows.
+  // Symbols use the planting survey, including the two longer outer files.
+  if(yardsVisible && here(0,courtGateZ-100,108)) {
+    for(const {x,z,h:height} of courtLimes) {
+      const r=Math.min(3.85,height*.17);
+      ellipse(x,z,r,r,wood,hedge,.45);
+    }
+    for(const sign of [-1,1]){
+      const x=16*sign;
+      const strip=courtPromenades[sign<0?0:1];
+      if(close)line(strip,stone,2.9*scale);
+      line(strip,gravel,2.6*scale);
+      if(!walking)continue;
+      line([[x,courtGateZ-6],[x,courtGateZ+1]],stone,2.6*scale);
+      for(const d of [92,164]){
+        const z=courtGateZ-d;
+        if(!here(sign*23,z,4))continue;
+        if(d===92)ellipse(sign*23,z,2.5,2.5,gravel,gravel);
+        const depth=d===92?5:3;
+        rect(sign*19.8,z-depth/2,sign*(d===92?3.2:5.45),depth,gravel,gravel);
+        if(close)rect(sign*24.5-.3,z-1,.6,2,wood,ink);
+      }
+    }
   }
   if(walking && here(0,courtGateZ-38,96))for(const sign of [-1,1]){
     const pier=(x,w)=>rect(sign*x-w/2,courtGateZ-w/2,w,w,stone,ink);

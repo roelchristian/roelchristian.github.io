@@ -5,7 +5,7 @@ import {courtGrade,courtOval,courtGateZ,court} from './palaceThresholds.js';
 import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {plume} from './estateTrees.js';
-import {treeWind,winterBoughs,TAU,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
+import {treeWind,winterBoughs,TAU,box,quad,tri,ring,tint,surface,randomStream} from './mesh.js';
 import {terrain,trees} from './estate.js';
 import {buildRiverFountains} from './riverFountains.js';
 
@@ -46,9 +46,122 @@ function carriageSweep(rand) {
     }
   }
   // Bury the lip of the threshold in the avenue surface.
-  for(const x of [-3,0]) {
+  for(const x of [-3.5,0]) {
     const edge=(u,v,y)=>[u,terrain(u,v)+y,v];
-    quad(edge(x,courtGateZ,.022),edge(x+3,courtGateZ,.022),edge(x+3,courtGateZ-1,-.01),edge(x,courtGateZ-1,-.01),gravel);
+    quad(edge(x,courtGateZ,.022),edge(x+3.5,courtGateZ,.022),edge(x+3.5,courtGateZ-1,-.01),edge(x,courtGateZ-1,-.01),gravel);
+  }
+}
+
+// The lime promenades have their own fine limestone surface. Two shallow
+// falls shed rain into the turf. Reuse the court materials and mesh batches.
+const ivory=0xeee1c7;
+function promenade(path) {
+  const [axis,start]=path[0],side=Math.sign(axis);
+  const station=(x,z,h)=>[x,terrain(x,z)+h,z];
+  const paving=courtGateZ-6, count=Math.ceil((paving-start)/2);
+  // Subdivide the surveyed segments, retaining every turn of the outer
+  // walk. The centreline is shared with the route and minimap.
+  const centre=z=>{
+    const i=path.findIndex(([,v])=>v>=z);
+    if(i<=0)return axis;
+    const [x,a]=path[i-1],[u,b]=path[i];
+    return x+(u-x)*(z-a)/(b-a);
+  };
+  const levels=Array.from({length:count},(_,i)=>start+(paving-start)*(i+1)/count);
+  for(const [,z] of path)if(z>start && z<paving && !levels.includes(z))levels.push(z);
+  levels.sort((a,b)=>a-b);
+  const row=z=>[-1.3,-1.19,0,1.19,1.3].map((d,j)=>station(centre(z)+d,z,z===paving?.044:(j===2?.059:.04)));
+  let prev=row(start);
+  for(const [i,z] of levels.entries()) {
+    const next=row(z);
+    surface(35);
+    for(const k of [1,2])quad(prev[k],next[k],next[k+1],prev[k+1],ivory);
+    surface(16);
+    for(const k of [0,3]) {
+      const d=courtGateZ-(prev[0][2]+z)/2;
+      const recess=(side<0?k===0:k===3) && (Math.abs(d-92)<=2 || Math.abs(d-164)<=2);
+      if(recess)surface(35);
+      quad(prev[k],next[k],next[k+1],prev[k+1],recess?ivory:tint(0xcebfa6,1+.025*sin(i*5+k)));
+      if(recess)surface(16);
+    }
+    prev=next;
+  }
+  // Short comb strokes left beside the kerbs, swept clear at the gates.
+  surface(35);
+  for(let i=0;i<17;i++){
+    const z=start+3+i*8, x=axis+(i%2?1:-1)*.91;
+    for(let j=0;j<4;j++){
+      const a=x+j*.045;
+      tri(station(a,z,.056),station(a+.035,z+.7,.057),station(a+.02,z,.056),0xded1b9);
+    }
+  }
+  gardenSurface(0,'autumn');
+  const scatter=randomStream(1885+axis);
+  for(let i=0;i<84;i++){
+    const x=axis+(i%2?1:-1)*(1.34+scatter()*.85),z=start+scatter()*136;
+    const v=station(x,z,.035);
+    tri([x-.07,v[1],z],[x+.03,v[1]+.03,z+.075],[x+.067,v[1],z-.03],
+      [0xb69542,0xa57631,0xc6a447][i%3]);
+  }
+  // Broad staggered slabs taper between the open leaves. Finish one
+  // metre inside the wicket where the first quadrant starts.
+  surface(16);
+  const slab=(v,f)=>{
+    const width=1.3-.4*Math.min(1,v/6);
+    return station(centre(paving+v)+width*f,paving+v,.044);
+  };
+  for(let i=0;i<10;i++) {
+    const joints=i%2?[-1,-.5,.5,1]:[-1,0,1];
+    const a=i*.7,b=a+.7;
+    for(let j=1;j<joints.length;j++) {
+      const l=joints[j-1],r=joints[j],u=r-.012;
+      quad(slab(a,l),slab(b-.012,l),slab(b-.012,u),slab(a,u),tint(0xe4d6bc,1+.026*sin(4*i+j)));
+      quad(slab(a,u),slab(b-.012,u),slab(b-.012,r),slab(a,r),0x988f7b);
+    }
+    quad(slab(b-.012,-1),slab(b,-1),slab(b,1),slab(b-.012,1),0xa49b86);
+  }
+  for(const d of [92,164]) {
+    const z=courtGateZ-d, round=d===92, r=round?2.5:1.5;
+    const p=(u,v,h=.04)=>station(side*u,z+v,h);
+    surface(35);
+    const end=round?23:25.25;
+    for(const u of [19.8,(19.8+end)/2]) {
+      const v=u+(end-19.8)/2;
+      quad(p(u,-r),p(u,r),p(v,r),p(v,-r),ivory);
+    }
+    if(round) {
+      const arc=(i,r,h)=>p(23+r*sin(i*Math.PI/12),r*cos(i*Math.PI/12),h);
+      for(let i=0;i<12;i++) {
+        surface(35);
+        tri(p(23,0),arc(i,r),arc(i+1,r),ivory);
+        surface(34);
+        const hedge=(j,k)=>arc(j,...[[r,0],[r+.05,.99],[r+.56,.99],[r+.61,0]][k]);
+        for(let k=0;k<3;k++)quad(hedge(i,k),hedge(i+1,k),hedge(i+1,k+1),hedge(i,k+1),
+          [0x384c28,0x536632,0x324327][k]);
+      }
+    } else {
+      surface(34);
+      box(side*25.52,terrain(side*25.52,z)-.12,z,.54,1.14,3,0x41572c);
+    }
+    // Green timber slats on cast-iron standards, one older stone seat.
+    const y=terrain(side*24.5,z)+.04,stone=side<0 && round;
+    const seat=(u,h,v,w,b,l,c)=>box(side*(24.5+u),y+h,z+v,w,b,l,c);
+    surface(stone?16:0);
+    for(const v of [-.78,.78]) {
+      if(stone)seat(0,-.12,v,.43,.48,.24,0xbfb49e);
+      else {
+        for(const u of [-.19,.19])seat(u,-.12,v,.062,u>0?1.05:.78,.065,0x252e29);
+        seat(0,.38,v,.56,.05,.08,0x252e29);
+        seat(0,.66,v,.47,.044,.065,0x354538);
+      }
+    }
+    if(stone) {
+      seat(0,.36,0,.61,.11,2.18,0xddd1b7);
+      seat(.25,.47,0,.11,.48,2.12,0xcec2ac);
+    } else {
+      for(let j=0;j<4;j++)seat(-.205+.133*j,.43,0,.12,.045,2.04,0x304b3a);
+      for(let j=0;j<3;j++)seat(.135,.57+j*.13,0,.043,.11,2.04,j===2?0x49604a:0x324e3b);
+    }
   }
 }
 
@@ -58,9 +171,8 @@ function carriageSweep(rand) {
 function wicketWalk(path) {
   surface(35);
   let previous;
-  // The taper outside the grille follows the terrain, not the court datum.
-  const sill=path.findIndex(([,z])=>z===courtGateZ);
-  for(let i=sill;i<path.length-1;i++) {
+  const turn=path.findIndex(([,z])=>z>=courtGateZ+1);
+  for(let i=turn;i<path.length-1;i++) {
     const [x,z]=path[i],[a,b]=path[i-1],[u,v]=path[i+1];
     const incoming=Math.hypot(x-a,z-b),outgoing=Math.hypot(u-x,v-z);
     const dx=(x-a)/incoming+(u-x)/outgoing,dz=(z-b)/incoming+(v-z)/outgoing;
@@ -75,7 +187,7 @@ function wicketWalk(path) {
       }
     }
     previous=row;
-    if(i>sill && a===x && x===u)break; // straight again at the cross-walk
+    if(i>turn && a===x && x===u)break; // straight again at the cross-walk
   }
 }
 
@@ -324,7 +436,26 @@ function growLime(rand,x,y,z,h,open) {
 export function buildPalaceLandscape() {
   const rand=randomStream(1879);
   carriageSweep(rand);
-  for(const path of courtWalks) wicketWalk(path);
+  // Buff gravel and worn wheel lines. Match the existing gate lip and
+  // feather the far end into the turning drive.
+  surface(35);
+  let previous;
+  const tone=[.86,1,.99,.89,.99,1,.99,.89,.99,1,.86];
+  for(let i=0;i<=100;i++){
+    const z=courtGateZ-2*i,w=.09*sin(.55*i)+.055*cos(.83*i);
+    const row=[-3.5,-3.26,-.96,-.79,-.62,0,.62,.79,.96,3.26,3.5].map((a,j)=>{
+      const x=a+(Math.abs(a)<1?w:0);
+      const h=i===0?.023:i===100?-.025:.044-(j===3||j===7?.011:0);
+      return [[x,terrain(x,z)+h,z],tint(gravel,tone[j]+.019*sin(j*3+i*.45))];
+    });
+    if(previous)for(let j=0;j<row.length-1;j++){
+      const [a,b,c,d]=[row[j],previous[j],previous[j+1],row[j+1]];
+      tri(a[0],b[0],c[0],a[1],b[1],c[1]);
+      tri(a[0],c[0],d[0],a[1],c[1],d[1]);
+    }
+    previous=row;
+  }
+  for(const path of courtWalks) { promenade(path); wicketWalk(path); }
   buildRiverFountains();
   for(const side of [-1,1]) {
     runnels(side,rand);

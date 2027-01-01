@@ -21,6 +21,34 @@ export function birthdayWindow(clock,travelRate) {
 // Crossings use estate time. Once begun, the bells and rockets move in
 // real seconds, including when the visitor holds the sky at a fixed hour.
 export function estateEvents(clock,bell) {
+  // Use the already unlocked bell context. No loop or audio nodes survive
+  // a passing insect. The afternoon flight falls quiet in rain and cold.
+  let nextFlight=0;
+  function pollLimes(now,view) {
+    if(now<nextFlight)return;
+    nextFlight=now+600;
+    const {day,minutes,weather}=clock;
+    if(day<161 || day>205 || minutes<510 || minutes>1080 ||
+       !view || !weather || weather.temp<14 || weather.sky?.[1]>.03 ||
+       view.z< -310 || view.z> -144 || Math.abs(view.x)>28)return;
+    const dx=Math.abs(view.x)-18.5, dz=Math.max(0,-299.5-view.z,view.z+155.5);
+    const gain=.009*Math.max(0,1-Math.hypot(dx,dz)/12);
+    const ctx=bell.audio;
+    if(!gain || ctx?.state!=='running' || !ctx.createOscillator || globalThis.document?.hidden)return;
+    nextFlight=now+2350+1450*(1+Math.sin(now));
+    const t=ctx.currentTime,bee=ctx.createOscillator(),level=ctx.createGain();
+    bee.type='triangle';
+    const hz=202+21*Math.sin(now*.01);
+    bee.frequency.setValueAtTime(hz,t);
+    bee.frequency.linearRampToValueAtTime(hz+33,t+.48);
+    bee.frequency.linearRampToValueAtTime(hz-17,t+1.55);
+    level.gain.setValueAtTime(0,t);
+    level.gain.linearRampToValueAtTime(gain,t+.57);
+    level.gain.linearRampToValueAtTime(0,t+1.6);
+    bee.connect(level).connect(ctx.destination);
+    bee.onended=()=>{bee.disconnect();level.disconnect();};
+    bee.start(t);bee.stop(t+1.65);
+  }
   const reports=createFireworkSound();
   let silent=false,previous,seek,stamp,show,age,programmeRate,duration;
   function update(now,listener,travelRate) {
@@ -46,6 +74,7 @@ export function estateEvents(clock,bell) {
       if(hour && from<hour) bell.ring(speed);
     }
     bell.update();
+    pollLimes(now,listener);
 
     // The clock starts the display. Once launched it can outlive the
     // half-hour (even midnight in fast lapse). A deliberate seek cancels it.

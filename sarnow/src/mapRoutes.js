@@ -22,7 +22,7 @@ import {shedFloor} from './boathouse.js';
 import {islandDeck,islandPier,islandWalk} from './island.js';
 import {boathouseHome,woodlandPier,woodlandDeck} from './landing.js';
 import {boatClear,shed} from './rowing.js';
-import {roads,guestHalt,courtWalks,kitchenWalks} from './grounds.js';
+import {roads,guestHalt,courtFootways,kitchenWalks} from './grounds.js';
 import {seePier,seeDeck} from './seeWalk.js';
 import {alderLink,landingWalk,seeBankWalk,exedraWalk} from './parkWalks.js';
 import {parkVehicle} from './parkSurface.js';
@@ -324,7 +324,7 @@ const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
 const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
-const onFoot=new Set([...courtWalks,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const onFoot=new Set([...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
 function buildRoads() {

@@ -287,9 +287,17 @@ export const courtWalks=[-1,1].map(side=>{
     const a=i*Math.PI/12;
     path.push(at(37+6*Math.sin(a),11-6*Math.cos(a)));
   }
-  return walk(1.8,[...path,[43*side,wicketZ],[43*side,-46],
-    [31*side,-46],[31*side,-42],[31*side,-30]]);
+  return [...path,[43*side,wicketZ],[43*side,-46],
+    [31*side,-46],[31*side,-42],[31*side,-30]];
 });
+// The two gravel walks share the gate station with the narrower court paths.
+export const courtPromenades=courtWalks.map(line=>walk(2.6,line.slice(0,line.findIndex(p=>p[1]===courtGateZ)+1)));
+export const courtFootways=[...courtPromenades,...courtWalks.map((line,i)=>
+  walk(1.8,line.slice(courtPromenades[i].length-1))),
+  walk(1.85,[courtPromenades[0][0],[-18.5,-304],[-23,-306],
+    arrivalBend.find(([x,z])=>x===-29 && z===-309)],true),
+  walk(1.85,[courtPromenades[1][0],[18.5,-305],[27,-309],returnSweep[0]],true)];
+for(const line of courtFootways) privateWalks.add(line);
 
 export const lowerCrossWalk=walk(2.35,[[58,202],[58,208],southFork],true);
 for(const line of [lowerCrossWalk,limeWalk,beechWalk,gardenLink]){

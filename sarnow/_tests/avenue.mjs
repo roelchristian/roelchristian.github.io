@@ -1,4 +1,4 @@
-import {courtOval} from '../src/palaceThresholds.js';
+import {courtOval,courtLimes,courtScreenBlocked} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {driveSheet,markDrive} from '../src/avenue.js';
 import {batches} from '../src/mesh.js';
@@ -8,7 +8,7 @@ import {canStand,trees,ground} from '../src/estate.js';
 import {eastDrive,arrivalBend} from '../src/eastPark.js';
 import {returnSweep} from '../src/parkWalks.js';
 import {lift} from '../src/gradeField.js';
-import {roads,buildings,walls,stableApproach,cartRoad} from '../src/grounds.js';
+import {courtPromenades,courtFootways,roads,buildings,walls,stableApproach,cartRoad} from '../src/grounds.js';
 import {ranges} from '../src/farmPlan.js';
 import {limeDrive} from '../src/parkroads.js';
 import {gateX} from '../src/parkGate.js';
@@ -68,12 +68,16 @@ function approach(metres) {
   assert.fail('Beyond the drive');
 }
 
-// The four regular files end 64 m before the grille. No extra trunk or
+// The inner files end 64 m and the outer pair 56 m before the grille. No extra trunk or
 // off-axis planting should cut into the drive or its two sheltered walks.
 const formal=trees.filter(([x,z])=>Math.abs(x)<24 && z>=-299.5 && z< -99.5);
-assert.equal(formal.length,72,'Unexpected planting in the lime walks');
+assert.equal(formal.length,74,'Unexpected planting in the lime walks');
+assert.equal(new Set(courtLimes.map(t=>[t.x,t.z].join())).size,74);
+assert.equal(courtFootways.length,6);
+for(const path of courtPromenades)assert(roads.some(([line,w])=>line===path && w===2.6));
 for(const side of [-1,1]) {
-  for(const offset of [14,23]) for(let i=6;i<24;i++) {
+  for(const d of [92,164])assert(courtScreenBlocked(side*24.5,-99.5-d));
+  for(const offset of [14,23]) for(let i=offset===23?5:6;i<24;i++) {
     const z=-115.5-i*8,x=side*offset;
     assert(formal.some(([u,v])=>x===u && z===v),'Missing avenue lime at '+[x,z]);
     assert(!canStand(x,z),'Walking through a lime');

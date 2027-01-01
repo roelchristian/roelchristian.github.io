@@ -41,9 +41,21 @@ export const portals=[...outerDoors,[pavilionEast,serviceAxis,'E',1.8],
 // The entrance sweep is measured to the centre of the wheel tracks.
 export const courtOval={z:-71,rx:38,rz:19,width:5.8};
 export const courtGateZ=-99.5;
-// Share the planting survey with both map scales. Leave the last 64 m open.
+// Both maps and the planted avenue share the same survey. The outer files
+// continue one station beyond the inner files towards the court.
 export const courtYewCentres=[23,32,41], courtLimeRows=[14,23];
 export const courtLimeDistances=Array.from({length:18},(_,i)=>64+8*i);
+const generations={
+  V:['veteran',23,27], M:['mature',19,24], Y:['young',13,17], N:['new',6,9]
+};
+export const courtLimes=[
+  [-14,'MMVMMYMVMMVMYVMMMV'],[-23,'MYMVMMNMMVMVMMYVMMV'],
+  [ 14,'VMYMMVMMYMVMVMMYMV'],[ 23,'YMVMMNMVMYMVMMNMYMV']
+].flatMap(([x,file])=>Array.from(file,(key,i)=>{
+  const [age,min,max]=generations[key],z=courtGateZ-courtLimeDistances.at(-1)+8*(file.length-1-i);
+  const h=min+(max-min)*(.5+.49*Math.sin(x*17.41+z*8.06));
+  return {x,z,h,age};
+}));
 export const courtFountains=[-19,19];
 // The gallery doors still require hinged leaves and linings, but no
 // longer cross the indoor/outdoor boundary.
@@ -85,7 +97,14 @@ export function palaceOnFoot(x,z) {
 // is built. Keep the evergreen panels out of the seasonal tub/trunk index.
 export function courtScreenBlocked(x,z) {
   const d=z-courtGateZ;
-  if(d< -2.36 || d>4.42) return false;
+  if(d< -2.36 || d>4.42) {
+    const a=Math.abs(x)-23;
+    if(a<-.25 || a>3.38) return false;
+    if(Math.abs(a-1.5)<.6 && Math.min(Math.abs(d+92),Math.abs(d+164))<1.4) return true;
+    if(Math.abs(a-2.52)<.52 && Math.abs(d+164)<1.74) return true;
+    const radius=a*a+(d+92)**2;
+    return radius>2.25**2 && radius<3.36**2;
+  }
   const u=Math.abs(x);
   if(d< -.69) for(const centre of courtYewCentres)
     if(Math.abs(u-centre)<2.25) return true;
