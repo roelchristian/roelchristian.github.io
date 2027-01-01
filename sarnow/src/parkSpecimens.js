@@ -11,6 +11,9 @@ const oak={bark:0x544534,leaf:0x536931,spread:.49,girth:.031,arms:15};
 const beech={bark:0x787468,leaf:0x48612f,spread:.38,girth:.024,arms:11};
 const copper={...beech,leaf:0x673c38};
 const birch={bark:0xd5cdb7,leaf:0x839443,spread:.21,girth:.013,arms:8};
+// Set the veteran copper beech on the outside of the Seehaus bend,
+// clear of the winter gallery and the service path behind the glass.
+const copperAtTurn=[-200,31];
 const planting=[
   [copper,43,-111,21],[oak,61,-132,19],[oak,85,-144,17],
   // The broadest crowns shade the two seats, set back from the gravel.
@@ -22,7 +25,7 @@ const planting=[
   [birch,-420,-97,17],[birch,-425,-95,13],[birch,-417,-103,16],
   [beech,-365,-187,23],[beech,-375,-193,16],
   // The high sweep and the turn down to the Seehaus.
-  [oak,-276,-143,19],[copper,-229,-188,21],[beech,-192,-28,15],[copper,-181,29,17],
+  [oak,-276,-143,19],[copper,-229,-188,21],[beech,-180,-28,15],[copper,...copperAtTurn,17],
   [birch,-242,-158,16],[birch,-237,-156,11],[birch,-244,-151,18],
   [birch,-119,-5,16],[birch,-123,-2,13],[birch,-130,-1,15]
 ];
@@ -124,7 +127,7 @@ function growSpecimen(kind,x,z,h) {
 // The beech pair on the lower walk and the copper beech at the turn
 // already belong to the old planting. Keep their original centres.
 export const veteranTrees=[
-  ['lime',-319,-135],['oak',69,158],['copper',-181,29],
+  ['lime',-319,-135],['oak',69,158],['copper',...copperAtTurn],
   ['willow',-288,417],['beech',-272,-7],['pollard',-480,240],
   ['pear',-178,148],['split',173,628]
 ].map(([kind,x,z])=>({kind,x,z}));

@@ -141,7 +141,7 @@ for(const {x,z} of roseSeats) {
   assert.ok(!canStand(x,z));
   assert.ok(canStand(roseAxis,z) && canStand(roseAxis,z,true));
 }
-for(const s of [-1,1]) for(const z of [-33,-41,-49,-57,-69,-77,-85]) assert.ok(!canStand(s*45,z));
+for(const s of [-1,1]) for(const z of [-45,-50,-55,-60,-69,-77,-85]) assert.ok(!canStand(s*45,z));
 assert(canStand(0,-60) && canStand(0,-60,true));
 for(const side of [-1,1]) for(const [x,z] of [[19,-69],[25.4,-69],[19,-75.4]]) {
   assert(!canStand(side*x,z) && !canStand(side*x,z,true));

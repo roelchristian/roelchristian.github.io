@@ -46,8 +46,7 @@ function terraces(x,z,h){
     // The reading walk meets the lawn from the side, with a small
     // drop to the turf and a 1:500 crossfall towards the court drain.
     const porch=blend((z-26)/4);
-    let family=21.11+.34*porch-.49*chapel;
-    if(z>62 && z<82)family-=.002*(z-72)*blend(Math.max(66-z,z-78)/4);
+    const family=21.11+.34*porch-.49*chapel;
     const start=roseRight-10*porch;
     // Finish the bank at the edge of the fixed green. Ease back to
     // the wider terrace as the walk passes either end of the lawn.

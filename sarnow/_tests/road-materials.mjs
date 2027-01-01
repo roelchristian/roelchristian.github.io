@@ -57,8 +57,9 @@ for(const [line] of roads) if(parkSurface(line)) styles.set(parkSurface(line),pa
 assert.equal(styles.get('grass'),0);
 assert.equal(new Set(styles.values()).size,7);
 
+import {roseAxis,roseCross,roseEnd} from '../src/roseWalk.js';
 import {surfacedRoads} from '../src/grounds.js';
 const stripAt=(x,z)=>surfacedRoads.find(([[[a,b]]])=>a===x && b===z)[0];
-assert.equal(parkSurface(stripAt(84,59.55)),'garden');
-assert.equal(parkSurface(stripAt(84,78.45)),'flags');
+assert.equal(parkSurface(stripAt(roseAxis,roseCross+2.55)),'garden');
+assert.equal(parkSurface(stripAt(roseAxis,roseEnd-1.55)),'flags');
 assert.equal(parkSurface(stripAt(122,143.5)),'brick');

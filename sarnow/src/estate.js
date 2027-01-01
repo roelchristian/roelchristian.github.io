@@ -11,7 +11,7 @@ import {workingRoom} from './workingRooms.js';
 import {worksViews,officeAccess,officeFloor,inOffice} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {forestViews,forestLots,medForestBlocked} from './medForest.js';
-import {lawnGrade} from './playLawn.js';
+import {lawnGrade,breakfast,croquet} from './playLawn.js';
 import {medBed} from './medWater.js';
 import {medLots,medViews,medBlocked} from './medHoldings.js';
 import {medPins} from './medPlan.js';
@@ -233,7 +233,11 @@ export function terrain(x,z) {
     bench(20.72,Math.max(89-a,a-148,39-z,z-73),x<0?3.5:7);
     bench(20.72,Math.max(71-x,x-97,65-z,z-117),8);
     if(x>=49 && x<71 && Math.abs(z-93)<4)bench(20.3+.42*fall(49,71,x),Math.abs(z-93)-1.1,2.9);
-    bench(21.08,Math.max(103-x,x-127,82-z,z-94),5);
+    // A level breakfast terrace, and a fall of 1 in 500 to the stone
+    // drain along the west edge of the croquet green.
+    bench(21.11,Math.max(Math.abs(x-breakfast[0])-3.5,Math.abs(z-breakfast[1])-2.5),6);
+    bench(21.08-.002*(z-croquet[1]),Math.max(Math.abs(x-croquet[0])-croquet[2]/2-.5,
+      Math.abs(z-croquet[1])-croquet[3]/2-1),5);
     bench(palaceFloor,Math.max(63-a,a-89,-3-z,z-5.8),6);
     if(h>palaceFloor-.06)bench(palaceFloor-.06,Math.max(90-x,x-112,-4-z,z-39),4);
     if(x< -110 && z<30)h=glassWalkTerrain(x,z,h);

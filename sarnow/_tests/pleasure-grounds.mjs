@@ -6,6 +6,7 @@ import {visibleViews,matches} from '../src/map.js';
 import {woodlandPromenades,lakeCircuit} from '../src/parkroads.js';
 import {parkSurface,parkVehicle} from '../src/parkSurface.js';
 import {buildParkCollection,specimens} from '../src/parkCollection.js';
+import {breakfast,croquet} from '../src/playLawn.js';
 import {buildHouseGardens} from '../src/houseGardens.js';
 import {buildLakeWalks} from '../src/lakeWalks.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
@@ -37,6 +38,7 @@ test('Garden additions fit the static vertex budget and leave the garden arrival
   assert.ok(n>20000 && n<44000 && n+close<46734,n);
 
   // Test the actual calendar tags packed into the service and hoop meshes.
+  const [bx,bz]=breakfast,[cx,cz]=croquet;
   const dry={day:180,temp:18,sky:[0,0,0]},rain={...dry,sky:[0,1,0]};
   const noon=gardenMask({...dry,temp:24},12),morning=gardenMask(dry,9),wet=gardenMask(rain,9),night=gardenMask(dry,21);
   const found=new Set();
@@ -46,14 +48,14 @@ test('Garden additions fit the static vertex budget and leave the garden arrival
       const tag=bytes[i*20+15]-256;
       if(bytes[i*20+19]!==24 || tag> -64 || tag< -94)continue;
       const x=xyz[i*5],z=xyz[i*5+2];
-      if(Math.abs(x-118.86)<1.7 && Math.abs(z-45.01)<1.7 && xyz[i*5+1]>23){
+      if(Math.abs(x-bx-.86)<1.7 && Math.abs(z-bz+.99)<1.7 && xyz[i*5+1]>23){
         const bit=1<<(-64-tag);
         assert.ok((bit&noon) && !(bit&morning) && !(bit&wet) && !(bit&night));
         found.add('shade');
         continue;
       }
-      if(Math.abs(x-118)<.65 && Math.abs(z-46)<.65)found.add('porcelain');
-      else if(Math.abs(x-105.5)<.1 && Math.abs(z-69)<.1)found.add('hoop');
+      if(Math.abs(x-bx)<.65 && Math.abs(z-bz)<.65)found.add('porcelain');
+      else if(Math.abs(x-cx+8)<.1 && Math.abs(z-cz+3)<.1)found.add('hoop');
       else continue;
       const bit=1<<(-64-tag);
       assert.ok((bit&morning) && !(bit&wet) && !(bit&night));
@@ -91,10 +93,11 @@ test('Pedestrian diversions rejoin the lakeside drive above water',()=>{
 });
 
 test('The breakfast furniture sits level and the croquet green drains towards the west',()=>{
-  for(let x=114.5;x<=121.5;x+=.5)for(let z=43.5;z<=48.5;z+=.5)
+  const [bx,bz]=breakfast,[cx,cz,w,d]=croquet;
+  for(let x=bx-3.5;x<=bx+3.5;x+=.5)for(let z=bz-2.5;z<=bz+2.5;z+=.5)
     assert.ok(Math.abs(terrain(x,z)-21.11)<1e-6);
-  for(let x=102;x<=125;x+=.5)for(let z=67;z<=77;z+=.5){
-    assert.ok(Math.abs(terrain(x,z)-(21.11-.002*(z-72)))<1e-6,[x,z].join(','));
+  for(let x=cx-w/2;x<=cx+w/2;x+=.5)for(let z=cz-d/2;z<=cz+d/2;z+=.5){
+    assert.ok(Math.abs(terrain(x,z)-(21.08-.002*(z-cz)))<1e-6,[x,z].join(','));
     assert.ok(canStand(x,z),[x,z].join(','));
   }
 });

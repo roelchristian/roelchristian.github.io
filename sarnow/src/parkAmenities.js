@@ -1,5 +1,6 @@
 // South and west of the palace, in metres. Fixed items reserve their
 // footprints at every quality. Small portable things follow the garden day.
+import {croquet} from './playLawn.js';
 import {highSeat,woodSeat} from './parkWalks.js';
 import {box,quad,tri,ring,tint,surface} from './mesh.js';
 import {register} from './exteriorDetail.js';
@@ -9,6 +10,7 @@ import {officeLevels} from './economyWorksPlan.js';
 const oak=0x956d45,bark=0x60462f,green=0x385949,blue=0x325377,cream=0xf2e6cd,
   brass=0xb38b51,stone=0xd6c5a4,grey=0x95856e,signs=[-1,1],pi=Math.PI;
 const fixture=(kind,[x,z],angle,w=1.96,d=.57)=>({kind,x,z,angle,w,d,c:Math.cos(angle),s:Math.sin(angle)});
+const lawnEdge=croquet[0]+croquet[2]/2;
 const hut=fixture('shelter',[135,830],pi+.03,3.38,2.16);
 export const parkFixtures=[
   fixture('prospect',highSeat,0,3.3,.9),
@@ -19,8 +21,8 @@ export const parkFixtures=[
   fixture('deer',[279,175],2.82),
   fixture('landing',[6,294],pi+.32),
   fixture('tea',[109.42,187.42],0,.79,.86),
-  fixture('croquet',[126.5,70.6],-1.44,.54,.57),
-  fixture('croquet',[126.39,71.61],-1.74,.54,.57),
+  fixture('croquet',[lawnEdge+1.5,croquet[1]-1.4],-1.44,.54,.57),
+  fixture('croquet',[lawnEdge+1.39,croquet[1]-.39],-1.74,.54,.57),
   fixture('gallery',[-164.93,78.3],1.37,.54,.57),
   fixture('gallery',[-164.95,79.3],1.76,.54,.57)
 ];

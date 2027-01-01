@@ -1,4 +1,5 @@
 import {gravelCourses} from './parkSurface.js';
+import {breakfast} from './playLawn.js';
 import {buildParkAmenities} from './parkAmenities.js';
 import {buildGardenStair} from './gardenStair.js';
 import {buildGardenFittings} from './gardenFittings.js';
@@ -44,7 +45,7 @@ import {footBridge} from './erlenBrookPlan.js';
 import {box as erlenBox} from './mesh.js';
 import {crossingGardens} from './crossingGardens.js';
 import {buildGroves} from './parkGroves.js';
-import {buildNorthPlanting} from './northPlanting.js';
+import {buildNorthPlanting,northTrees} from './northPlanting.js';
 import {buildPleasureGround,hayColour} from './pleasureGround.js';
 import {castleGarden} from './castleGarden.js';
 import {summitPaving} from './summitPaving.js';
@@ -241,7 +242,7 @@ function* meadow() {
       if(u> -117 && u< -92 && v>89 && v<117) return 3;
       if((u> -113 && u< -42 && v>94 && v<160) ||
          (u>40 && u<106 && v>136 && v<195))return true;
-      if(Math.abs(u-118)<16 && Math.abs(v-46)<17)return true;
+      if(Math.abs(u-breakfast[0])<breakfast[2]+3 && Math.abs(v-breakfast[1])<breakfast[3]+3)return true;
       // Resolve the short changes of grade beside the rose gates and
       // the arc off the terrace without refining the wider estate.
       if((u>49 && u<87 && v>1 && v<35) || (u> -59 && u< -49 && v>18 && v<28) ||
@@ -422,6 +423,9 @@ function tree(x,z,h,detail=false,colour,kind) {
   // the same root plate. Thin only after the usual colour and crown
   // draws, leaving the next stand, named specimens and the drive intact.
   if(!kind && h>10 && x<0 && treeWithin(x,z,2) && inside(park,x,z))return;
+  // Reserve the surveyed shade trees before scattering the woodland.
+  // Consume their neighbours’ random draws above so later stands stay put.
+  if(!kind && x<0 && northTrees.some(([u,v])=>(x-u)**2+(z-v)**2<5.5**2))return;
   const y=terrain(x,z),w=h*.023;
   if(!kind) {
     const n=randomStream(Math.round(x*271+z*1423))();
