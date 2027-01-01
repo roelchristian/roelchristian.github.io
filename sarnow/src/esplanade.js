@@ -1,7 +1,7 @@
 import {gardenCap,gardenWalk} from './terracePlan.js';
 import {register} from './exteriorDetail.js';
 import {box,quad,tri,ring,surface,tint} from './mesh.js';
-import {palaceFloor as Y,westTop,thresholds} from './palaceThresholds.js';
+import {palaceFloor as Y,westTop,thresholds,gardenAxis,salonTerrace} from './palaceThresholds.js';
 import {palette as C} from './palacePalette.js';
 import {seatBays,seatZ,tubOffset,coping,inner,turn,elbow,high,low,end} from './esplanadePlan.js';
 
@@ -136,7 +136,7 @@ function rose(a,b,angle,side){
     tri(ridge,next,p(0,0,.432),C.stone);
   }
 }
-function rail(sign,[x,z],[u,v],bays,urns) {
+function rail(sign,[x,z],[u,v],bays,urns,omitStart=false) {
   surface(16,gardenCap);
   const angle=Math.atan2(v-z,(u-x)*sign),span=Math.hypot(v-z,u-x);
   const at=t=>[(x+(u-x)*t)*sign,z+(v-z)*t];
@@ -181,7 +181,7 @@ function rail(sign,[x,z],[u,v],bays,urns) {
     }
     const [a,b]=at(j/bays);
     // Each corner has one pier shared by the two adjoining runs.
-    if(j===bays && u!==end)continue;
+    if((j===0 && omitStart) || (j===bays && u!==end))continue;
     box(a,Y,b,.73,1.32,.73,C.stone,angle);
     for(const [h,k,w,col] of [[.18,.102,.88,C.ivory],[.282,.048,.79,C.stone],
       [1.18,.056,.79,C.stone],[1.236,.034,.82,C.plinth],[1.27,.096,.88,C.ivory],
@@ -266,6 +266,17 @@ export function buildEsplanade(){
     quad(b,c,[c[0],Y-5,c[2]],[b[0],Y-5,6],C.plinth);
     for(let i=0;i<3;i++)rail(sign,coping[i],coping[i+1],[1,6,8][i],i!==0);
     rail(sign,...inner,6,false);
+    // Two short returns die into the facade. Each front corner has
+    // one shared pier, with the paired doors clear between them.
+    const {back,front,half}=salonTerrace,l=gardenAxis-half,r=gardenAxis+half;
+    surface(16,gardenWalk);
+    box(sign*gardenAxis,Y-.25,(back+front)/2,2*half,.27,front-back,C.plinth);
+    for(let i=0;i<6;i++)for(let j=0;j<2;j++)
+      box(sign*(l+(i+.5)*half/3),Y+.02,back+(j+.5)*(front-back)/2,
+        half/3-.009,.015,(front-back)/2-.008,tint(C.stone,.98+.01*((i+j)%4)));
+    rail(sign,[l,front],[r,front],1,false);
+    rail(sign,[r,front],[r,back],1,false);
+    rail(sign,[l,back],[l,front],1,false,true);
   }
   landing();
   for(const x of seatBays)for(const sign of [-1,1])gardenSeat(sign*x);

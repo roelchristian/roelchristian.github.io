@@ -59,7 +59,7 @@ import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
 import {courtGround,courtWell as courtSurvey,courtStairPath as roofSteps} from './courtPlan.js';
-import {courtScreenBlocked,courtGateZ,court,gardenAxis,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
+import {salonTerrace,onSalonTerrace,courtScreenBlocked,courtGateZ,court,gardenAxis,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {loggiaBlocked,loggiaFloor,loggiaView} from './erlenLoggia.js';
 import {haltBlocked} from './erlenGrove.js';
@@ -696,6 +696,7 @@ export function onIsland(x,z) {
 import {northDeck,northShelterBlocked,northShelterView} from './northShelter.js';
 import {inletDeck,inletView} from './inletWalk.js';
 export function ground(x,z,previousFloor) {
+  if(onSalonTerrace(x,z))return palaceFloor+.035;
   if(x>164&&x<168&&z>399&&z<402){
     const deck=iceLandingFloor(x,z);
     if(deck!==null)return deck;
@@ -872,6 +873,9 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false,previousFloor) {
+  if(z>=salonTerrace.back && z<salonTerrace.front+.66 &&
+    Math.abs(Math.abs(x)-gardenAxis)<salonTerrace.half+.66)
+    return !mounted && onSalonTerrace(x,z);
   if(x>161&&x<169&&z>396&&z<403&&iceLandingBlocked(x,z,mounted))return false;
   if(z>640 && z<1885){
     if(westBridgeBlocked(x,z,mounted)||westLandBlocked(x,z,mounted))return false;

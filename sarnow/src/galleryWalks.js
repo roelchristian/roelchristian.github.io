@@ -1,7 +1,7 @@
 // The east gallery and the foot of the palace flight share one datum.
 // The through course owns the full junction. The shorter runs butt up
 // against it, with no second pavement or raised lip at the crossing.
-import {gardenAxis,palaceFloor} from './palaceThresholds.js';
+
 import {palmWalkWidth,palmWalkX,palmAxis,palmCentre,toHill} from './grounds.js';
 import {register} from './exteriorDetail.js';
 import {quad,randomStream,surface,tint} from './mesh.js';
@@ -40,17 +40,7 @@ export function buildGalleryWalks(terrain) {
     }
     for(const d of [0,length]) quad(pt(d,-half),pt(d,half),pt(d,half,-.095),pt(d,-half,-.095),edge);
   }
-  // Three courses of broad flags form each flush threshold. Keep the
-  // central run aligned with the gravel all the way to the rose walk.
   surface(16);
-  for(const sign of [-1,1]) {
-    const x=sign*gardenAxis,z=-2;
-    for(let i=0;i<3;i++) for(let j=-1;j<=1;j++){
-      const s=x+j, t=z+i*.76;
-      const point=(a,b)=>[s+a,palaceFloor+.035+.006*i,t+b];
-      quad(point(-.494,.004),point(.494,.004),point(.494,.756),point(-.494,.756),tint(0xd6ccb8,.99+.01*Math.cos(i*3+j)));
-    }
-  }
   flags(palmCentre-11.3,palmAxis-39,31.3,2,true);
   flags(palmCentre,palmAxis-39,3,2.2,false);
   flags(palmCentre,palmAxis+36,3,2.2,false);

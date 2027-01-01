@@ -1,6 +1,6 @@
 import {upperLoggia,loggiaBounds} from './loggiaPlan.js';
 import {e2Height,pavilionEnd,pavilionAxis} from './e2Plan.js';
-import {thresholds,openingAt,courtFoot} from './palaceThresholds.js';
+import {thresholds,openingAt,courtFoot,gardenAxis,onSalonTerrace} from './palaceThresholds.js';
 export {thresholds,palaceOnFoot} from './palaceThresholds.js';
 import {backStairRise,cellarRise,atticRise} from './backStairPlan.js';
 import {cellarPlan,cellarHeight} from './cellarPlan.js';
@@ -83,6 +83,7 @@ const approach=3.85;
 export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
   if(survey || inChurch || (inPalace && palaceRise) || Math.abs(x)>pavilionAxis+3 || z>loggiaBounds.back+approach || z< -82) return null;
   for(const site of thresholds) {
+    if(!inPalace && Math.abs(site.x)===gardenAxis && !onSalonTerrace(x,z))continue;
     const a=x-(inPalace?site.ix:site.x), b=z-(inPalace?site.iz:site.z);
     const distance=(inPalace?-1:1)*(a*site.dx+b*site.dz);
     if(distance>0 && distance<(inPalace?(site.terrace?3.5:2.75):site.court?courtFoot+2.1:site.terrace?5:approach) &&
@@ -93,7 +94,7 @@ export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
 export function crossPalace(entering,site) {
   const {x,z,ix,iz,dx,dz,angle,court}=site;
   // Leave room to remount beyond the portico.
-  const d=court?courtFoot+1.8:2.2;
+  const d=court?courtFoot+1.8:Math.abs(x)===gardenAxis?.72:2.2;
   const inset=court || ix===0?3.25:1.58;
   return {palaceRise:0,inPalace:entering,inChurch:false,parish:null,
     x:entering?ix-inset*dx:x+d*dx,z:entering?iz-inset*dz:z+d*dz,

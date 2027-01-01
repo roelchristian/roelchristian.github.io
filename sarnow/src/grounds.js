@@ -194,11 +194,10 @@ function haltAt(x,z) {
 export const lawnHalt=haltAt(207,-105);
 export const gardenHalt=haltAt(239,147),chapelHalt=haltAt(176,176);
 const gardenStart=paths.length;
-// A direct walk from each gallery door joins the existing garden walks.
-// Include the short level landing in the same survey used for routing.
+// The gravel now stops short of the closed salon balustrades.
 for(const sign of [-1,1]){
   const s=sign*gardenAxis;
-  walk(2,[[s,-1.52],[s,0],sign<0?[s,4.8]:sideFork]);
+  walk(2,[[s,.65],sign<0?[s,4.8]:sideFork]);
 }
 // Keep the through walks across the open lawn.
 const roseSpine=walk(roseWidth,[limeWalkZ,roseGate,roseCross,roseEnd,163].map(z=>[roseCentre,z]));

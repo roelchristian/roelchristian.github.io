@@ -100,17 +100,17 @@ for(const [a,b] of [[courtView,palmHouse],[palmHouse,courtView]]) {
   assert(passes(points,-pavilionEnd-3,0));
   assert(passes(points,-152,24));
 }
-const northLanding={x:-gardenAxis,z:-1},foot={x:northStair.x,z:northStair.foot+1};
+const northLanding={x:-gardenAxis,z:1},foot={x:northStair.x,z:northStair.foot+1};
 for(const [a,b] of [[northLanding,foot],[foot,northLanding]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
   for(const z of [northStair.top,northStair.foot]) assert(passes(points,northStair.x,z));
 }
-// The return wing and esplanade now enclose the private garden.
+// The gardens connect laterally to the esplanade.
 for(const [a,b] of [[foot,palmHouse],[palmHouse,foot]]) {
   const {points,via}=planRoute(a,b);
-  assert.equal(via,'entrance');
-  assert(thresholds.some(t=>t.x===points.at(-1)[0] && t.z===points.at(-1)[1]));
+  assert.equal(via,null);
+  check(points,canStand);
 }
 for(const [a,b] of [[gallery,stove],[stove,gallery]]) {
   const {points}=planRoute(a,b);

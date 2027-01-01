@@ -24,6 +24,13 @@ export const pavilionWidth=22, pavilionWest=-50, pavilionEast=6;
 export const pavilionAxis=galleryEnd+pavilionWidth/2, pavilionEnd=galleryEnd+pavilionWidth;
 export const serviceAxis=galleryEnd+2;
 export const galleryWest=-4, galleryEast=6, gardenAxis=(galleryStart+galleryEnd)/2;
+// The two salon doors open into closed stone balconies. Coordinates
+// describe the rail centre lines, measured from the gallery axis.
+export const salonTerrace={back:-2,front:-.45,half:2.1};
+export function onSalonTerrace(x,z){
+  const {back,front,half}=salonTerrace;
+  return z>=back && z<front-.52 && Math.abs(Math.abs(x)-gardenAxis)<half-.52;
+}
 export const galleryOpening=(s,e,upper)=>s>=60.85 && s<=62 &&
   Math.abs(e-(upper?11.65:2.79))<(upper?.46:.53);
 const normals={E:[0,-1,0],S:[1,0,Math.PI/2],W:[0,1,Math.PI],N:[-1,0,-Math.PI/2]};

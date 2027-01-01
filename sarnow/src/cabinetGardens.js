@@ -1,6 +1,6 @@
 // Two small retreats opening off the gallery walks. The pavilion
 // windows look across low planting to the opposite arcade.
-import {gardenAxis} from './palaceThresholds.js';
+import {gardenAxis,salonTerrace} from './palaceThresholds.js';
 import {box,ring,surface,quad,tri,tint,TAU} from './mesh.js';
 import {boxSprig,flowers} from './botany.js';
 import {gardenSurface} from './gardenYear.js';
@@ -23,6 +23,11 @@ const beds=Array.from({length:4},(_,i)=>{
 const seat=north[0]-3.05;
 const petals=beds.map(([inside,outside])=>[...inside,...outside.slice().reverse()]);
 export function drawCabinetGardens({ellipse,rect,line,hedge,stone,rose,gravel}) {
+  const {back,front,half}=salonTerrace;
+  for(const x of [-gardenAxis,gardenAxis]){
+    rect(x-half,back,2*half,front-back,gravel);
+    line([[x-half,back],[x-half,front],[x+half,front],[x+half,back]],stone,.42);
+  }
   rect(north[0],north[1]-.77,-gardenAxis-north[0],1.54,gravel,gravel);
   ellipse(...north,3.91,3.91,gravel,gravel);
   line(screen,hedge,1.4);

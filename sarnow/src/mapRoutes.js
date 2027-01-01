@@ -42,7 +42,7 @@ import {groundFurniture} from './palacePlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {doorsByLevel} from './palaceDoors.js';
 import {palaceLevel,thresholds} from './palaceAccess.js';
-import {openingAt,court,courtOval,gardenAxis} from './palaceThresholds.js';
+import {openingAt,court,courtOval,gardenAxis,onSalonTerrace} from './palaceThresholds.js';
 import {stairWells,runs,flights,storey} from './palaceStairs.js';
 
 const point=p=>[p.x,p.z],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -253,12 +253,11 @@ function indoors(a,b,level,goal) {
 }
 const front=point(thresholds[0]),terrace=point(thresholds[1]);
 const gardenDoors=thresholds.filter(t=>Math.abs(t.x)===gardenAxis).map(point);
-// The diagonal balustrades close off both small gallery gardens. Their
-// only public exits are the garden doors in the subsidiary galleries.
-function gardenDoor([x,z]) {
+// The salon terraces are cul-de-sacs. Reach the private gardens
+// laterally from the level ends of the main terrace.
+function gardenSide([x,z]){
   const a=Math.abs(x);
-  if(a<66 || a>galleryEnd || z< -6.99 || z>=innerEdge(a)) return;
-  return gardenDoors.find(([u])=>x*u>0);
+  return a>=66 && a<galleryEnd && z>=-6.99 && z<innerEdge(a)?Math.sign(x):0;
 }
 function gardenPath(a,b) {
   const below=([x,z])=>x<0 && z>northStair.top;
@@ -684,12 +683,29 @@ function leg(camera,target) {
     if(points.length) points.push(level?[x-.79,z+1.04]:[x+5.45,z]);
     return {points,via:level?'stairs-down':'exit'};
   }
-  const startGate=!camera.inPalace && gardenDoor(a),endGate=!target.inPalace && gardenDoor(b);
+  const startGate=!camera.inPalace && onSalonTerrace(...a);
+  const endGate=!target.inPalace && onSalonTerrace(...b);
+  const gate=x=>gardenDoors.find(([u])=>u*x>0);
   if(startGate) {
-    if(startGate===endGate) return {points:gardenPath(a,b)};
-    return {points:gardenPath(a,startGate),via:'entrance'};
+    if(endGate && a[0]*b[0]>0)return {points:[a,b]};
+    return {points:[a,gate(a[0])],via:'entrance'};
   }
-  const door=camera.inPalace && endGate?endGate:(camera.inPalace?b:a)[1]>-10?terrace:front;
+  const fromGarden=!camera.inPalace && gardenSide(a),toGarden=!endGate && !target.inPalace && gardenSide(b);
+  const landing=s=>({x:s*64,z:4.8});
+  if(fromGarden){
+    if(fromGarden===toGarden)return {points:gardenPath(a,b)};
+    const exit=landing(fromGarden),path=gardenPath(a,point(exit));
+    if(!path.length)return {points:[]};
+    const rest=leg(exit,target);
+    return rest.points.length?{...rest,points:path.concat(rest.points.slice(1))}:rest;
+  }
+  if(toGarden){
+    const entry=landing(toGarden),first=leg(camera,entry);
+    if(first.via || !first.points.length)return first;
+    const path=gardenPath(point(entry),b);
+    return {points:path.length?first.points.concat(path.slice(1)):[]};
+  }
+  const door=camera.inPalace && endGate?gate(b[0]):(camera.inPalace?b:a)[1]>-10?terrace:front;
   if(camera.inPalace)
     return indoors(a,target.inPalace?b:door,palaceLevel(camera.palaceRise),target.inPalace?palaceLevel(target.palaceRise):0);
   if(camera.boat) {

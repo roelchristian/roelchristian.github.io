@@ -37,7 +37,7 @@ assert.equal(ornaments.length,2);
 for(const [x,z] of ornaments){
   assert(!canStand(x,z),'Missing garden ornament '+[x,z]);
   const sign=Math.sign(x);
-  for(let v=-1.5;v<=4.8;v+=.25)for(const dx of [-.75,0,.75])
+  for(let v=.5;v<=4.8;v+=.25)for(const dx of [-.75,0,.75])
     assert(canStand(sign*gardenAxis+dx,v),'Blocked gallery walk '+[sign,v,dx]);
   for(let u=gardenAxis;u<Math.abs(x)-1.5;u+=.1)
     assert(canStand(sign*u,z),'Blocked approach to garden ornament '+[sign*u,z]);
