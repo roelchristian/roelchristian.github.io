@@ -1,6 +1,6 @@
 import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
 import {dining} from './southDining.js';
-import {hallGroups,hallFurniture} from './halls.js';
+import {hallGroups,residenceHallFurniture} from './halls.js';
 import {buildUpperHall,upperHallFurniture} from './upperHall.js';
 import {writingDesk,ledger,bookcase} from './southCount.js';
 import {peonies,bath} from './southCountess.js';
@@ -527,10 +527,7 @@ export function furnish(rooms,level) {
       if(w>4&&d>5)place(b-12.33,r-.64,'N',1.64,.77,'table');
     }
   }
-  if(level===0)for(const [a,b,c,d] of hallFurniture) {
-    const offset=a+c<0?-.65:19;
-    furniture.push([a+offset,b,c+offset,d]);
-  }
+  if(level===0)furniture.push(...residenceHallFurniture);
   if(level===1) {
     for(const [a,b,c,d] of dining.furniture)furniture.push([a+21.69,b+18.325,c+21.69,d+18.325]);
     for(const [a,b,c,d] of upperHallFurniture)furniture.push([a+18.55,b,c+18.55,d]);

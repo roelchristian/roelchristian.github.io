@@ -1,4 +1,4 @@
-import {baluster,standard,sconce,dressing,turning,marble,wool,metal,field} from './stairCraft.js';
+import {baluster,landingUrn,standard,sconce,dressing,turning,marble,wool,metal,field} from './stairCraft.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {stateArms} from './stateArms.js';
 import {box,quad,ring,surface} from './mesh.js';
@@ -46,17 +46,30 @@ function stair(index,run,flights) {
   const top=flights.filter(f=>f[2]).sort((a,b)=>a[0]-b[0]);
   function guard(a,b) {
     if(b-a<.35) return;
+    if(state) {
+      // Mortise the gallery rail into the two existing return newels.
+      // Intermediate dies carry the vases, leaving an open central bay.
+      const centre=(a+b)/2, left=centre-1.19, right=centre+1.19;
+      block(0,centre,storey,.16,b-a+.012,.105,stone);
+      block(0,centre,storey+.885,.164,b-a+.012,.045,cream);
+      block(0,centre,storey+.93,.139,b-a+.012,.018,brass);
+      block(0,centre,storey+.948,.14,b-a+.012,.087,walnut);
+      for(const [l,r,n] of [[a,left-.15,2],[left+.15,right-.15,10],[right+.15,b,2]]) {
+        for(let j=0;j<n;j++) {
+          const v=l+(j+.5)*(r-l)/n;
+          block(0,v,storey+.105,.136,.136,.08,stone);
+          baluster(p,0,v,storey+.185);
+          block(0,v,storey+.805,.14,.14,.08,cream);
+        }
+      }
+      for(const v of [left,right]) landingUrn(p,block,v,storey);
+      return;
+    }
     const n=Math.ceil((b-a)/.21);
     block(-.068,(a+b)/2,storey,.14,b-a,.105,stonework);
     block(-.068,(a+b)/2,storey+.97,.12,b-a,.08,walnut);
-    for(let j=0;j<=n;j++) {
-      const v=a+j*(b-a)/n;
-      if(state) {
-        block(-.068,v,storey+.105,.127,.127,.119,stone);
-        baluster(p,-.068,v,storey+.224);
-        block(-.068,v,storey+.844,.13,.13,.126,cream);
-      } else block(-.068,v,storey+.105,.04,.04,.87,wood?walnut:iron);
-    }
+    for(let j=0;j<=n;j++)
+      block(-.068,a+j*(b-a)/n,storey+.105,.04,.04,.87,wood?walnut:iron);
   }
   let start=lo;
   for(const [l,r] of top) {guard(start,l);start=r;}
@@ -69,6 +82,29 @@ function stair(index,run,flights) {
       block(length/2,v,storey+.043,length,w+.024,.029,cream);
     }
     surface(0,3);
+    // The staircase now occupies a free-standing bay. Back its plaster
+    // panels and crest, leaving passages beneath both sloping soffits.
+    const ceiling=storey+5.6;
+    block(length-.014,mid,half,.056,width,ceiling-half,plaster);
+    block(length-.115,mid,10.47,.172,width,ceiling-10.47,plaster);
+    for(const side of [-1,1]) {
+      const edge=side<0?lo:hi;
+      block(length/2,edge+side*.06,2.30,length,.15,ceiling-2.30,plaster);
+      for(const u of [.135,run-.135]) {
+        block(u,edge+side*.016,0,.27,.239,2.31,stone);
+        block(u,edge+side*.013,0,.302,.27,.172,cream);
+        block(u,edge+side*.013,2.13,.302,.27,.177,cream);
+      }
+      for(const h of [2.3,6.32,10.49]) {
+        block(length/2,edge+side*.15,h,length,.072,.111,stone);
+        block(length/2,edge+side*.151,h+.111,length,.085,.052,cream);
+      }
+      for(const u of [1.26,3.81,6.36]) {
+        block(u,edge+side*.14,6.74,2.19,.026,3.45,stone);
+        block(u,edge+side*.156,6.79,2.09,.032,3.35,cream);
+        block(u,edge+side*.173,6.90,1.87,.029,3.13,0xd7c8b0);
+      }
+    }
     stairPlaster(p,block,length);
     // Return the mouldings into the stair hall. Cover the cut ends of
     // both storeys with a continuous dado and three framed panels.
@@ -101,7 +137,8 @@ function stair(index,run,flights) {
     for(const [l,r,back] of flights) {
       runner(back?-.57:-3.19,back?.034:-.034,(l+r)/2,back?storey:0,r-l-.775);
     }
-    for(const [u,y,d] of [[run+.75,half,1.568],[-1.272,storey,1.404]]) {
+    runner(run-.034,run+.034,5.595,half,2.095);
+    for(const [u,y,d] of [[run+.784,half,1.5],[-1.272,storey,1.404]]) {
       block(u,5.57,y+.002,d,6.46,.010,madder);
       for(const side of [-1,1]) {
         block(u,5.57+side*3.171,y+.012,d,.118,.002,selvedge);
@@ -166,8 +203,7 @@ function stair(index,run,flights) {
       // sawtooth profile below the balusters.
       if(back && v<4) {
         slope((lo+v0)/2,half-.30,v0-lo+.012,.52,stone);
-        // The blind west wall carries a second rail on bronze brackets.
-        // The opposite return has windows down to the half-landing.
+        // The wider west reveal accommodates a second rail on brackets.
         slope(lo+.19,half+.906,.07,.032,brass);
         slope(lo+.19,half+.938,.091,.067,walnut);
         for(let i=0;i<6;i++) {
@@ -227,9 +263,9 @@ function stair(index,run,flights) {
       for(let i=0;i<count;i++) {
         const u=at((i+.5)*going), y=base+(i+1)*rise;
         if(state) {
-          block(u,c,y,.144,.144,.13,stone);
-          baluster(p,u,c,y+.13);
-          block(u,c,y+.75,.144,.144,.112,stone);
+          block(u,c,y+.035,.144,.144,.149,stone);
+          baluster(p,u,c,y+.184,true);
+          block(u,c,y+.734,.144,.144,.099,stone);
         } else {
           block(u,c,y,.042,.042,.9,wood?walnut:iron);
           block(u,c,y+.41,.061,.061,.084,wood?oak:iron);
@@ -329,6 +365,8 @@ export function stairRise(x,z,previous) {
       }
     }
     if(i===0 && u>=-.37 && u<-.23 && v>=3.88 && v<=7.31) return null;
+    // Do not let the walker enter the two piers at the soffit mouths.
+    if(i===0 && u<.48 && (v<lo+.32 || v>hi-.32)) return null;
     if(close(0) && !stairBlocked(x,z)) return 0;
     return null;
   }
@@ -350,9 +388,9 @@ export function buildPalaceStairs(stateOnly=false) {
 // into it with the family arms, a keyed arch and a pair of fluted pilasters.
 function stairPlaster(p,block,length) {
   const gold=0xd9b675, umber=0x9d8462;
-  // Three tall plaster panels face the east windows across the stair.
+  // Three tall plaster panels over the west return.
   for(const u of [1.21,3.62,6.03]) {
-    block(u,1.532,6.82,2.012,.082,3.29,stone);
+    block(u,1.543,6.82,2.012,.082,3.29,stone);
     block(u,1.554,6.864,1.924,.093,3.202,cream);
     block(u,1.572,6.96,1.732,.082,3.01,0xdbcbb1);
     for(const side of [-1,1]) {

@@ -854,6 +854,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       if(meter.enabled && total) meter.count(3*total);
     }
+    const feast=feasts.update(weather.day,minutes,false);
     drawLeaf=draw;
     if(!inPalace && parish!==vault && parish!==crypt){
       entryLeaves??=estateDoors(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,true));
@@ -867,7 +868,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     hearthView.paint(camera,camera.service?roomSeen:visible,sky.hour,weather,seconds,still,
       (mesh,matrix)=>draw(mesh,matrix,false,false,inPalace));
     projectY=worldY;
-    const feast=feasts.update(weather.day,minutes,false);
     const festal=feasts.get(inPalace?'palace':parish?'church':'village');
     if(festal) draw(festal,null,false,false,inPalace);
     if(inPalace || approach) {

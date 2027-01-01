@@ -20,8 +20,9 @@ export function turning(p,u,v,y,profile,n=10) {
 const spindle=[[0,.081],[.04,.078,buff],[.066,.055,ivory],[.11,.061,0xd8c7ab],
   [.18,.097,ivory],[.24,.095,ivory],[.335,.061,0xe4d4bb],[.47,.039,ivory],
   [.505,.058,0xcab89c],[.534,.057,ivory],[.56,.044,buff],[.62,.076,ivory]];
-export function baluster(p,u,v,y) {
-  turning(p,u,v,y,spindle,8);
+const rakingSpindle=spindle.map(([h,r,c])=>[h*.55/.62,r,c]);
+export function baluster(p,u,v,y,raking=false) {
+  turning(p,u,v,y,raking?rakingSpindle:spindle,8);
 }
 
 // Pair of cast standards. Flutes taper into the raised collars. A
@@ -134,4 +135,41 @@ export function dressing(p,length,axis) {
     tri(base,l,spine,buff);tri(base,spine,r,ivory);
     tri(l,tip,spine,0xdbcbb4);tri(r,tip,spine,ivory);
   }
+}
+
+// Matched covered breccia vases with gilt-bronze mounts. Their dies
+// interrupt the gallery rail without projecting into either return.
+export function landingUrn(p,block,v,y) {
+  const wine=0x743c36, vein=0x92584a;
+  for(const [h,w,d,c] of [[0,.346,.11,buff],[.11,.31,.055,ivory],
+    [.165,.274,.75,ivory],[.915,.301,.05,buff],[.965,.347,.075,ivory],
+    [1.04,.274,.036,bronze],[1.076,.252,.068,wine],[1.144,.246,.015,honey]])
+    block(0,v,y+h,w,w,d,c);
+  for(const s of [-1,1]) {
+    block(s*.137,v,y+.231,.016,.196,.62,honey);
+    block(s*.144,v,y+.253,.012,.158,.576,wine);
+  }
+  surface(metal,3);
+  turning(p,0,v,y+1.157,[[0,.115],[.031,.119,honey],[.05,.086,bronze],
+    [.095,.068,honey],[.125,.082,bronze],[.147,.124,honey]],12);
+  surface(marble,3);
+  turning(p,0,v,y+1.303,[[0,.122],[.075,.175,vein],[.198,.197,wine],
+    [.27,.172,wine],[.323,.105,vein],[.355,.114,wine]],16);
+  surface(metal,3);
+  turning(p,0,v,y+1.657,[[0,.117],[.023,.137,honey],[.045,.12,bronze],
+    [.084,.062,honey],[.088,.031,bronze],[.117,.042,honey],[.167,0,honey]],12);
+  // The two handles spring from the lip and turn back into the shoulder.
+  for(const sign of [-1,1]) {
+    let prev;
+    for(const [r,h] of [[.118,.378],[.209,.423],[.257,.409],[.268,.358],[.239,.29],[.174,.224]]) {
+      const row=[[-1,0],[0,1],[1,0],[0,-1]].map(([a,b])=>
+        p(a*.018,v+sign*(r+b*.018),y+1.303+h+b*.014));
+      if(prev) for(let k=0;k<4;k++) {
+        const j=(k+1)%4;
+        quad(prev[k],prev[j],row[j],row[k],k<2?honey:bronze);
+      }
+      prev=row;
+    }
+  }
+  surface(marble,3);
 }
