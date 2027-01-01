@@ -118,7 +118,9 @@ function sacristy(fine) {
     use(160);
     b(92.31,.887,30.64,.76,.128,.546,ivory);
     b(93.41,.887,30.743,.547,.067,.548,wine);
-  }else{
+    // The press faces the sacristy landing. Its panels and brasswork
+    // carry the silhouette even without the nearby hardware pass.
+    use(61);
     for(let i=0;i<4;i++){
       const x=95.31+i*.66;
       for(const [h,H] of [[.208,.665],[.976,1.121]])b(x,h,30.94,.507,H,.042,inset);
@@ -135,6 +137,26 @@ function sacristy(fine) {
       b(x,.451,31.03,.091,.45,.015,green);
       veneer(x,.467,31.042,.091,.038,gold);
     }
+    // A small ivory crucifix between two shaded wall lights above the
+    // vesting chest. Keep the worktop free for the laid-out vestments.
+    use(61);
+    b(93.48,1.31,30.218,.091,1.17,.084,ebony);
+    b(93.48,2.112,30.218,.724,.079,.084,ebony);
+    use(67);
+    turn(93.48,1.54,30.3,.027,.34,.051,ivory,5);
+    turn(93.48,1.88,30.3,.052,.226,.092,ivory,6);
+    turn(93.46,2.106,30.31,.071,.113,.055,ivory,6);
+    for(const k of sides){
+      b(93.48+k*.158,2.089,30.301,.302,.048,.045,ivory);
+      const x=93.48+k*.884;
+      use(69);
+      b(x,1.53,30.178,.106,.35,.06,bronze);
+      b(x,1.62,30.353,.049,.043,.348,gold);
+      turn(x,1.64,30.5,.055,.115,.127,gold,7);
+      use(100);
+      turn(x,1.755,30.5,.123,.207,.077,ivory,7);
+    }
+  }else{
     use(18);
     turn(91.15,1.583,34.205,.117,.061,.034,gold);
     b(91.15,1.103,33.996,.041,.047,.041,bronze);
