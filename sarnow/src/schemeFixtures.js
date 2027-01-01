@@ -813,7 +813,14 @@ export function furnish(rooms,level) {
     if(level===0&&(['Family parlour','Card room','Family dining room','Pantry','Breakfast room','Court tea room','Lake tea room'].includes(name)))continue;
     if(name==='Upper hall'||(level<2&&name==='Serving pantry'))continue;
     if(level===1&&['Great dining room','Anteroom','South lobby','Service lobby','Return lobby','Servery','China'].includes(name))continue;
-    if(name==='Garden hall'||name==='Entrance hall') {
+    if(name==='Garden hall') {
+      for(const i of [-1,1]) {
+        rug(-6.28,i*5.43,5.2,5.35,0x774539,true);
+        rug(-6.88,i*14.25,4.65,4.17,0x35594b,false,'wilton');
+      }
+      continue;
+    }
+    if(name==='Entrance hall') {
       rug(e,s,d*.55,w*.39,0x774539,true);
       continue;
     }

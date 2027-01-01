@@ -36,7 +36,8 @@ function opening(site,x,z,rise,previous,still) {
   // In reduced motion the pair is already open throughout the approach.
   // Ease it shut only at a distance, before the furnished rooms disappear.
   if(still) return ease((21-d)/12);
-  const approach=ease((2.38-d)/1.91);
+  // Give the terrace pair time to clear a walker approaching either jamb.
+  const approach=site.terrace?ease((2.9-d)/1.91):ease((2.38-d)/1.91);
   return Math.max(approach,Math.min(previous,ease((3.75-d)/2)));
 }
 
@@ -85,5 +86,11 @@ export function palacePortals(upload,draw) {
   }
   const doors=(x,z,still,rise=0,visible,detailed=false)=>render(x,z,still,rise,visible,false,detailed);
   doors.glass=(x,z,still,rise=0,visible)=>render(x,z,still,rise,visible,true);
+  // The chase camera can be several metres behind the walker. Use the
+  // same position for the opaque, reflected, glazed and software passes.
+  doors.atCamera=(camera,still,visible,detailed=false,panes=false)=>{
+    const {x,z}=camera.walker??camera;
+    render(x,z,still,camera.palaceRise??0,visible,panes,detailed);
+  };
   return doors;
 }

@@ -835,9 +835,25 @@ function stoneBand(side) {
 // The new entrance hall spans the entire 26 m front. The old cloakroom
 // partitions have gone. Hang the glasses on the stair wall and keep the two
 // lobby doors clear. Both the collision plan and the mesh use these centres.
-const residenceFittings=fittings.filter(([e])=>e<0).map(([e,s,w,d,face,make])=>
-  // The garden hall now ends at depth 13. Return both flues to its east wall.
-  [make===stove?1.22:e-.65,s,w,d,face,make]);
+// The garden hall is 34 m wide. Keep the window walk behind the
+// two groups and the cross passage behind the sofas free of furniture.
+const residenceFittings=[];
+for(const i of sides) {
+  const inward=i>0?'N':'S';
+  residenceFittings.push(
+    [1.22,i*8.5,1.19,1.16,'W',stove],
+    [1.60,i*4.75,1.98,.61,'W',glass],
+    [-6.88,i*5.43,1.04,1.04,'S',saloonTable],
+    [-6.88,i*4.18,.79,.78,i>0?'S':'N',fauteuil],
+    [-6.88,i*6.68,.79,.78,inward,fauteuil],
+    [-4.98,i*5.43,2.98,.95,'W',seat],
+    [-11.92,i*5.67,.85,.85,'E',palm],
+    [-11.92,i*13.22,.85,.85,'E',palm],
+    [-6.88,i*15.86,2.98,.95,inward,seat],
+    [-6.88,i*14.25,.77,.77,inward,table],
+    [-5.47,i*14.25,.79,.78,'W',fauteuil],
+    [-8.29,i*14.25,.79,.78,'E',fauteuil]);
+}
 residenceFittings.push(
   [20.45,-8.92,1.23,.61,'E',clock],
   [20.49,8.92,2.06,.72,'E',press],

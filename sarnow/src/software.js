@@ -907,7 +907,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     }
     if(!enclosed || throughWindow) {
       portals??=palacePortals(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,true));
-      portals(x,z,still,camera.palaceRise,throughWindow || seen);
+      portals.atCamera(camera,still,throughWindow || seen);
     }
     if(camera.service) projectY=worldY-shift;
     hearthView.paint(camera,camera.service?roomSeen:visible,sky.hour,weather,seconds,still,

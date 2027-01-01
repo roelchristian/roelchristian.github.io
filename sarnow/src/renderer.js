@@ -1418,7 +1418,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       // joinery and verge detail underneath a passing survey camera.
       if(!reflect && agl<140) moreExteriors=drawLowerValley(camera,landscape)||moreExteriors;
       if(!camera.inPalace) entranceLeaves(camera,landscape,still);
-      portals(camera.walker?.x??x,camera.walker?.z??z,still,camera.palaceRise,landscape,ornamental);
+      portals.atCamera(camera,still,landscape,ornamental);
       gl.uniformMatrix4fv(portalModel,false,resetModel);
       if(Math.hypot(x-latin.x,z-latin.z)<130) {
         gl.uniformMatrix4fv(land.u.model,false,clapperPose(towerBase,now/1000,still));
@@ -1548,7 +1548,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.depthMask(false);
         draw(panes);
         portalModel=palace.u.model;
-        portals.glass(x,z,still,camera.palaceRise,seen);
+        portals.atCamera(camera,still,seen,false,true);
         gl.uniformMatrix4fv(portalModel,false,resetModel);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
