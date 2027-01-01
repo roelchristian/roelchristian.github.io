@@ -3,6 +3,7 @@
 import {glass,glaze,wallSilk} from './jozefLight.js';
 
 export const libraryFunctions=`
+uniform float libraryEmbers;
 float westBay(float x,bool maps) {
   if(maps) return x< -62.5?-64.25:-60.75;
   float pitch=27.2/7.;
@@ -97,7 +98,29 @@ export const libraryLighting=`
     lit*=screen*(.887+.14*daylight*dot(N,lightDir));
     lit+=base*daylightBeam*daylightPatch*(.16+.62*max(0.,dot(N,solar)))*screen;
     if(maps) lit+=base*warm*((.085+1.28*dusk)*nearLamp+(.166+1.24*dusk)*pool);
-    else lit+=base*warm*dusk*(1.56*nearLamp+.78*pool)*(1.-.42*east);
+    else {
+      float cold=1.-smoothstep(-2.,11.,outsideTemp);
+      // Blue-grey light stays in the reveals. The table lamps come into
+      // their own sooner at winter twilight, well below the gallery.
+      float reveal=(1.-smoothstep(.15,3.4,-pos.z))*(1.-smoothstep(4.6,5.6,p.y));
+      lit*=vec3(1.)+vec3(-.088,-.022,.094)*cold*reveal*daylight;
+      float wick=dusk*(1.+.68*cold*daylight);
+      vec3 oil=mix(warm,vec3(1.,.656,.335),cold);
+      lit+=base*oil*(wick*(1.56+.48*cold)*nearLamp+.78*dusk*pool)*(1.-.42*east);
+      // Only the open grate throws light on the parquet and nearby oak.
+      // Restrict the reflection to the room side of the chimney breast.
+      if(libraryEmbers>0. && pos.x< -42. && pos.z> -7. && p.y<4.6) {
+        vec3 fire=vec3(-47.585,.51,-2.58)-vec3(pos.x,p.y,pos.z);
+        float r2=dot(fire,fire);
+        vec3 dir=fire*inversesqrt(max(.001,r2));
+        float washFire=(1.-smoothstep(5.,18.,r2))/(1.+.93*r2);
+        float opening=smoothstep(-.24,.28,-fire.x+.41-.46*abs(fire.z));
+        float bounce=.27+.73*max(0.,dot(N,dir));
+        float sheen=(type==61. || type==69.)?.16*pow(max(0.,dot(ray,dir)),12.):0.;
+        lit+=vec3(1.,.466,.157)*libraryEmbers*opening*washFire*
+             (.78+.92*dusk)*(base*bounce+vec3(sheen));
+      }
+    }
     // Soft reflected lamplight keeps the bindings legible in the recess.
     lit+=base*warm*(.094*dusk*east);
     resin*=1.-.13*east;
