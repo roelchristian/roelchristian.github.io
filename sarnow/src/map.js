@@ -149,6 +149,7 @@ export function heading(yaw) {
 }
 
 // Keep roads and water distinct in both the navigator and the minimap.
+import {climate,openingDay} from './seasons.js';
 const palettes={
   light:{
     paper:'#f8f8f6',ink:'#868e94',lakeInk:'#77b4da',water:'#a6d4f5',shallows:'#ecf8fa',ice:'#d7e8ed',lawn:'#e1efda',
@@ -559,7 +560,7 @@ const walk=lakeAxis;
 // Keep the actual openings between runs. Draw beneath the roads so even a
 // path wider on paper than on the ground has an unbroken crossing.
 let parkLimits;
-function drawParkLimits(ctx,centre,scale,full,here) {
+function drawParkLimits(ctx,centre,scale,full,here,season) {
   if(scale<(full ? .075 : .15) || !demesne.length) return;
   if(!parkLimits) {
     const lines=new Map();
@@ -578,7 +579,7 @@ function drawParkLimits(ctx,centre,scale,full,here) {
   }
   const {lines,x,z,r}=parkLimits;
   if(!here(x,z,r)) return;
-  const {wall,fence,hedge,bridge}=colours();
+  const {wall,fence,hedge,bridge}=season;
   ctx.save();
   ctx.scale(scale,scale);
   ctx.translate(centre.z,-centre.x);
@@ -914,7 +915,7 @@ function drawHeights(ctx,centre,scale,w,h,full,camera) {
 // The map and the small moving plan share the same north-up contours.
 // Sample the same stands as the walk. Fade the symbols in as the
 // map approaches the scale of individual trees.
-function canopy(ctx,centre,scale,w,h,dark) {
+function canopy(ctx,centre,scale,w,h,dark,hedge) {
   const step=Math.max(1,2**Math.round(Math.log2(14/(spacing*scale))));
   const metres=step*spacing;
   const from=(x,size)=>Math.floor((x-(size/2+12)/scale)/metres);
@@ -942,7 +943,7 @@ function canopy(ctx,centre,scale,w,h,dark) {
       crowns.rect(x-.15*r,y+.7*r,.3*r,.66*r);
     }
   }
-  ctx.fillStyle=dark?'#58896e':'#78a681';ctx.fill(crowns);
+  ctx.fillStyle=hedge;ctx.fill(crowns);
   ctx.fillStyle=dark?'#80ad8d':'#497956';ctx.fill(firs);
 }
 
@@ -997,7 +998,7 @@ function surveyOnMap(ctx,centre,dark) {
 // Trace each island once. Keep like cells on the right and round
 // corners between edge midpoints. A zero border closes clipped polygons.
 // The high bit marks west edges already included in a ring.
-function landWash(ctx,cells,W,dark) {
+function landWash(ctx,cells,W,{wood,arable}) {
   const washes=[null,new Path2D(),new Path2D()];
   for(let start=W;start<cells.length-W;start++) {
     const code=cells[start];
@@ -1024,10 +1025,10 @@ function landWash(ctx,cells,W,dark) {
     } while(i!==start || dy!==-1);
     path.closePath();
   }
-  ctx.fillStyle=dark?'#253b35':'#cee7d0';ctx.fill(washes[1],'evenodd');
-  ctx.fillStyle=dark?'#343536':'#f3f1e8';ctx.fill(washes[2],'evenodd');
+  ctx.fillStyle=wood;ctx.fill(washes[1],'evenodd');
+  ctx.fillStyle=arable;ctx.fill(washes[2],'evenodd');
 }
-function forestOnMap(ctx,centre,scale,dark,w,h,treesVisible) {
+function forestOnMap(ctx,centre,scale,dark,w,h,treesVisible,season) {
   const pitch=Math.max(2.7,Math.max(w,h)/250,Math.sqrt(w*h)/208);
   const step=2**Math.max(0,Math.ceil(2*Math.log2(pitch/scale))/2);
   const row=Math.floor((centre.x-h/(2*scale))/step)-1;
@@ -1047,14 +1048,14 @@ function forestOnMap(ctx,centre,scale,dark,w,h,treesVisible) {
   ctx.save();
   ctx.translate((col-1)*step,(row-1)*step);
   ctx.scale(step,step);
-  landWash(ctx,cells,W,dark);
+  landWash(ctx,cells,W,season);
   ctx.restore();
   ctx.translate(-centre.z,centre.x);
   ctx.scale(1/scale,1/scale);
   const opacity=treesVisible?.21*fall(.85,1.65,scale):0;
   if(opacity>0) {
     ctx.globalAlpha*=opacity;
-    canopy(ctx,centre,scale,w,h,dark);
+    canopy(ctx,centre,scale,w,h,dark,season.hedge);
   }
   ctx.restore();
 }
@@ -1532,8 +1533,60 @@ for(const box of holdingBounds){
   if(!cropGroups.has(crop))cropGroups.set(crop,[]);
   cropGroups.get(crop).push(box);
 }
-function drawHoldings(ctx,{x,z,scale},w,h,dark,stroke,width){
-  const colours=dark?farmDark:farmLight;
+// Both sheets use the walk's civil day and settled cover. Quantise the
+// latter so a slow thaw does not rebuild the inset on every clock tick.
+export function mapSeasonKey(camera){
+  const weather=camera.travelWeather?.();
+  const cover=Math.max(0,Math.min(1,weather?.cycle?.[3]??0));
+  return (weather?.day??openingDay)*16+Math.round(cover*12);
+}
+function wash(a,b,t){
+  if(t<=0)return a;
+  if(t>=1)return b;
+  const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);
+  const channel=s=>Math.round(((x>>s)&255)*(1-t)+((y>>s)&255)*t);
+  return '#'+((1<<24)+(channel(16)<<16)+(channel(8)<<8)+channel(0)).toString(16).slice(1);
+}
+export function mapSeason(key,dark){
+  const day=Math.floor(key/16),snow=(key%16)/12;
+  const [leaf,flush,autumn]=climate(day).cycle;
+  const base=dark?palettes.dark:palettes.light;
+  const pick=(light,night)=>dark?night:light;
+  const white=pick('#f3f7fa','#485563'),soil=pick('#e4d7c6','#473c36');
+  function vegetation(summer,bare,spring,fall,frost){
+    const foliage=wash(wash(summer,spring,flush),fall,autumn);
+    return wash(wash(bare,foliage,leaf),white,frost*snow);
+  }
+  const wood=vegetation(base.wood,pick('#c5c6bd','#30373c'),pick('#c1dfa9','#364f35'),pick('#e5ba85','#624231'),.54);
+  const lawn=vegetation(base.lawn,pick('#e4dfcf','#393932'),pick('#dbefc3','#38503a'),pick('#ece1bf','#4a4534'),.95);
+  const hedge=vegetation(base.hedge,pick('#959e96','#55605d'),pick('#89b570','#69955d'),pick('#bb864e','#aa754c'),.38);
+  const stage=(a,b,d=day)=>{
+    const t=Math.min(1,Math.max(0,(d-a)/(b-a)));
+    return t*t*(3-2*t);
+  };
+  const bloom=stage(122,157)*(1-stage(242,287));
+  const rose=wash(wash(soil,base.rose,bloom),white,.86*snow);
+  const farms={...(dark?farmDark:farmLight)};
+  // Match the intervals in harvestSeason, with staggered cereal cuts.
+  function grain(ripe,delay){
+    const age=day-delay;
+    const green=pick('#cfdfac','#394c32');
+    let field=wash(soil,green,stage(71,129));
+    field=wash(field,ripe,stage(155,194,age));
+    field=wash(field,pick('#e7cc92','#584930'),stage(199,205,age));
+    return wash(wash(field,soil,stage(263,287,age)),white,.78*snow);
+  }
+  const growth=stage(87,140)*(1-stage(245,287));
+  for(const crop of ['potatoes','clover','flax'])
+    farms[crop]=wash(wash(soil,farms[crop],growth),white,.8*snow);
+  for(const [crop,delay] of [['barley',6.63],['wheat',.98],['oats',0],['arable',.98]])
+    farms[crop]=grain(farms[crop],delay);
+  farms.orchard=wash(wood,hedge,.16);
+  farms.pasture=wash(lawn,wood,.24);
+  farms.hay=wash(lawn,farms.arable,.24);
+  return {...base,wood,lawn,hedge,rose,farms,arable:grain(pick('#f3ecd7','#403e36'),.98)};
+}
+function drawHoldings(ctx,{x,z,scale},w,h,colours,stroke,width){
   const dx=(h/2+1.5)/scale,dz=(w/2+1.5)/scale;
   for(const [crop,group] of cropGroups){
     let seen=false;
@@ -1626,7 +1679,9 @@ export function drawNorthCanopy(ctx,{x,z,scale},w,h,mini,wood) {
   return live;
 }
 export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,caption) {
-  const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
+  const dark=colours()===palettes.dark;
+  const season=mapSeason(mapSeasonKey(camera),dark);
+  const {arable,paper,ink,lakeInk,water,lawn,wall,gravel,wood,bridge,fence,roof,house,glass,hedge,rose,stone}=season;
   const scale=centre.scale,level=mapDetail(scale,!full);
   const estate=level>=1,street=level>=2,houses=level>=3,yardsVisible=level>=4;
   const walking=level>=5,close=level>=6,detail=full && close;
@@ -1673,8 +1728,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     line([[x,z],[x+a,z],[x+a,z+b],[x,z+b]],stroke,.73,fill);
   }
   ctx.fillStyle=paper;ctx.fillRect(-w/2,-h/2,w,h);
-  const dark=colours()===palettes.dark;
-  const arable=dark?'#343536':'#f3f1e8',boundary=dark?'#525652':'#dcdcd1';
+  const boundary=dark?'#525652':'#dcdcd1';
   if(parcels){
     for(const plot of fieldSurvey??=cropStrips()) {
       if(!visible(plot.points,.72)) continue;
@@ -1690,11 +1744,11 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   const country=Math.max(Math.abs(centre.x)+h/(2*scale),Math.abs(centre.z)+w/(2*scale))>clearCentre;
   if(country) {
     prepareSurvey();
-    forestOnMap(ctx,centre,scale,dark,w,h,walking);
+    forestOnMap(ctx,centre,scale,dark,w,h,walking,season);
     // A continuous wash replaces individual holdings on the district map.
     if(parcels){
       const dx=h/(2*scale),dz=w/(2*scale);
-      const strip={orchard:wood,meadow:lawn,garden:dark?'#3c443c':'#ebeede',grain:arable};
+      const strip={orchard:wood,meadow:lawn,garden:lawn,grain:arable};
       for(const plot of districtPlots){
         if(plot.minX>centre.x+dx||plot.maxX<centre.x-dx||plot.minZ>centre.z+dz||plot.maxZ<centre.z-dz)continue;
         line(plot.points,boundary,.62,strip[plot.kind]||arable);
@@ -1704,7 +1758,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
   }
   // The cultivated clearings take precedence over the broad woodland wash.
-  drawHoldings(ctx,centre,w,h,dark,houses&&boundary,parcels?.72:.52);
+  drawHoldings(ctx,centre,w,h,season.farms,houses&&boundary,parcels?.72:.52);
   if(walking){
     ctx.beginPath();
     for(const [x,z] of districtFruit)if(here(x,z,3)){
@@ -1714,8 +1768,8 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     ctx.fillStyle=hedge;ctx.fill();
     ctx.lineWidth=.45;ctx.strokeStyle=ink;ctx.stroke();
   }
-  if(here(-95,420,1020))line(park,dark?'#53674b':'#a3b58a',.75,lawn);
-  if(here(85,1410,225))line(westMeadow,boundary,.65,dark?'#646840':'#e6dfaf');
+  if(here(-95,420,1020))line(park,hedge,.75,lawn);
+  if(here(85,1410,225))line(westMeadow,boundary,.65,season.farms.hay);
   // Retain the clearing when field boundaries have merged.
   if(estate && here(1695,925,675))for(const plot of bereznicaPlots){
     const fill=plot.kind==='grain'?arable:lawn;
@@ -1731,7 +1785,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
         const r=Math.max(.75,height*.29*scale);
         ctx.moveTo(u+r,v);ctx.arc(u,v,r,0,2*Math.PI);
       }
-      ctx.fillStyle=dark?'#52735c':'#a5c39b';ctx.fill();
+      ctx.fillStyle=hedge;ctx.fill();
     }
     if(centre.z-w/(2*scale)<-4800) {
       if(close) {
@@ -1918,7 +1972,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     for(let i=0;i<9;i++) for(let j=0;j<9;j++)
       ellipse(111+i*6.05,-173-j*6.05,1.9,1.9,hedge,hedge,.35);
   }
-  drawWater(ctx,centre,colours(),camera.lakeFrozen,w,h);
+  drawWater(ctx,centre,season,camera.lakeFrozen,w,h);
   if(scale>.65 && here(1860,-374,18)) rect(1860,-374.5,1.94,13,bridge);
   if(scale>1.2 && here(2063,-354,12)) {
     for(const s of [-1,1]) line([[2060,-354+s*1.8],[2066,-354+s*.85]],stone,1.25);
@@ -2060,7 +2114,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   }
   // Put the gravel below the road ink so the wicket bends and oval stay visible.
   if(street && here(0,courtOval.z,46)) rect(-46,courtGateZ,92,court.z+2.5-courtGateZ,gravel,stone);
-  if(!building && street) drawParkLimits(ctx,centre,scale,full,here);
+  if(!building && street) drawParkLimits(ctx,centre,scale,full,here,season);
   drawRoads(ctx,centre,scale,!full,w,h);
   if(close && here(...pondPost,4)){
     const [x,z]=pondPost;
@@ -2472,7 +2526,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(walking && !camera.inPalace && (here(-79,-3,14)||here(79,-3,14)))
     drawCabinetGardens({ellipse,line,rect,hedge,stone,rose,gravel});
   if(estate && (!building || !camera.inPalace) && here(0,0,172))
-    gardenWings(rect,line,colours(),scale,!!camera.courtRise);
+    gardenWings(rect,line,season,scale,!!camera.courtRise);
   if(scale>1.1 && !camera.inPalace) {
     rect(-3.18,court.z-courtFoot,6.36,courtFoot,gravel,stone);
     if(scale>3) for(const d of [0,courtGoing]) {
@@ -4174,7 +4228,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       paint();
     } else if(Number.isFinite(camera.x) && Number.isFinite(camera.z)) update(lastSurvey);
   });
-  let lakeFrozen=false,citrusOut=tubsOutside(camera),lastPonds=pondRevision(),planted=northReady;
+  let seasonKey=mapSeasonKey(camera),lakeFrozen=false,citrusOut=tubsOutside(camera),lastPonds=pondRevision(),planted=northReady;
   function update(survey) {
     refreshRoute();
     if(plan.open) updatePace();
@@ -4194,7 +4248,9 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       }
       if(plan.open && viewport && pondsInFrame({...viewport,w:surface.clientWidth,h:surface.clientHeight})) paint();
     }
-    if(lakeFrozen!==camera.lakeFrozen || citrusOut!==outdoors || planted!==northReady) {
+    const nextSeason=mapSeasonKey(camera);
+    if(nextSeason!==seasonKey || lakeFrozen!==camera.lakeFrozen || citrusOut!==outdoors || planted!==northReady) {
+      seasonKey=nextSeason;
       planted=northReady;
       citrusOut=outdoors;
       lakeFrozen=camera.lakeFrozen;
