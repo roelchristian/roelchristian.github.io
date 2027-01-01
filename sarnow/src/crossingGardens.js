@@ -1,6 +1,7 @@
 // Three short gravel spurs off the carriage circuit. The end of each
 // centreline is the standing place in front of the seat, not its back.
 import {terrain,trees,treeWithin,canStand} from './estate.js';
+import {clearParkTree} from './northClearance.js';
 import {estateTree,plume} from './estateTrees.js';
 import {bush,flowers,foldedLeaf,sward} from './botany.js';
 import {box,ring,tri,quad,surface,randomStream,TAU,treeWind,crownForks} from './mesh.js';
@@ -180,12 +181,13 @@ export function crossingGardens(){
     [-341,339,20,'lime'],[-332,336,18,'lime'],[-319,345,12,'willow'],[-349,358,10,'willow'],
     [-337,325,3,'elder'],[-351,372,2,'dogwood'],[379,539,13,'birch'],[392,543,11,'birch'],[376,548,23,'beech'],[393,558,21,'beech'],
     [394,539.5,11,'alder'],[382,534,10,'willow'],[414,546,12,'alder'],[412,522,15,'beech'],
-    [-124,719,13,'alder'],[-121,734,8,'pollard'],[-105,713,10,'alder'],[-96,736,13,'alder'],
+    [-120,719,13,'alder'],[-121,734,8,'pollard'],[-105,713,10,'alder'],[-96,736,13,'alder'],
     [-86,719,3,'hazel'],[-119,713,2,'dogwood']
   ]){
-    if(!canStand(x,z)||treeWithin(x,z,2.6))continue;
+    if(!canStand(x,z))continue;
+    if(x<0 ? !clearParkTree(x,z) : treeWithin(x,z,2.6))continue;
     const r=.022*h;
-    if(h>4)trees.push([x,z,r+.37]);
+    if(h>4)trees.push(x<0 && kind==='alder'?[x,z,r+.37,undefined,h*.25]:[x,z,r+.37]);
     if(kind==='birch')birch(x,terrain(x,z),z,h);
     else estateTree(x,terrain(x,z),z,h,r,kind);
   }

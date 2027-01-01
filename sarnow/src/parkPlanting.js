@@ -33,6 +33,10 @@ export const parkBelts=[
   [352,211,36,14,1.03,6,'oak'],[294,97,29,12,.32,6,'oak']
 ];
 
+// The final two bends before the carriage bridge overlook the pool.
+// Start and end southing, initial westing, slope and half-width in metres.
+export const brookGaps=[[-155,-102,682.12,-.04,6],[-155,-110,709+16/43,-8/43,6]];
+
 // Existing near-bank gaps are kept by clearVista. Leave just one oblique
 // view from the wooded shoulder. Allow for mature lateral branches, not
 // only the centre of a trunk. Keep the first few metres behind each seat
@@ -45,6 +49,8 @@ export function parkOpening(x,z){
   }
   if(z<90 || z>849)return false;
   if(z>603){
+    if(z>670 && z<720)for(const [a,b,start,slope,r] of brookGaps)
+      if(x>a && x<b && Math.abs(z-start-slope*(x-a))<r)return true;
     if(z<highSeat[1]+10 && Math.abs(x-highSeat[0]*z/highSeat[1])<14+Math.max(0,highSeat[1]-z)*.054)return true;
     if(z<woodSeat[1]+10 && Math.abs(x-woodSeat[0]*z/woodSeat[1])<14+Math.max(0,woodSeat[1]-z)*.023)return true;
     if(z<659 && Math.abs(x-190)<9)return true; // keep boats visible from the bank

@@ -145,6 +145,7 @@ export function buildGroves(){
   const {put,clear}=reserve(true);
   plantGroups(groveGroups.slice(0,-parkBelts.length),put,clear,false);
   plantBelts({put,clear});
+  return {put,clear};
 }
 
 export function plantBelts({put,clear}=reserve(true)){

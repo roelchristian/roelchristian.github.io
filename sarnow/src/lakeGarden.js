@@ -1,3 +1,4 @@
+import {clearParkTree} from './northClearance.js';
 import {gardenSurface} from './gardenYear.js';
 import {register} from './exteriorDetail.js';
 import {fern} from './parkFlora.js';
@@ -424,13 +425,16 @@ function shrubbery(terrain,trees) {
     [-19,-42,6,'cherry'],[18,-38,5.8,'hawthorn'],[-28,-17,7,'pear'],
     [-24,28,5.1,'hawthorn'],[22,38,6.7,'cherry'],[31,31,8,'maple'],
     [-40,61,12,'hornbeam'],[-37,67,15,'beech'],[-37,60,5.1,'hazel'],
-    [15,68,9,'hornbeam'],[18,71,12,'lime'],[13,65,4.7,'hawthorn'],
-    [-55,106,11,'alder'],[-51,108,7.3,'alder'],[26,113,8.4,'maple'],
+    [15,68,9,'hornbeam'],[21,62,12,'lime'],[13,65,4.7,'hawthorn'],
+    [-55,106,11,'alder'],[-57.5,110,7.3,'alder'],[26,113,8.4,'maple'],
     [-51,134,9,'willow'],[-54,136,8,'alder'],[-31,126,8.7,'willow']
   ]) {
     const [x,z]=toHill(u,v),y=terrain(x,z);
-    estateTree(x,y,z,h,h*.019,kind,v<50);
-    trees.push([x,z,.23+h*.019]);
+    if(clearParkTree(x,z)){
+      estateTree(x,y,z,h,h*.019,kind,v<50);
+      const crown=kind==='lime'?h*.32:kind==='alder'?h*.25:undefined;
+      trees.push([x,z,.23+h*.019,undefined,crown]);
+    }
     for(let i=0;i<18;i++) {
       const t=i*2.4+u,d=.45+2.8*rnd();
       roughGrass(u+d*Math.cos(t),v+d*Math.sin(t),.15+.13*rnd(),terrain,rnd);

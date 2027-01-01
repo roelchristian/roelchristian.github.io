@@ -42,6 +42,7 @@ import {footBridge} from './erlenBrookPlan.js';
 import {box as erlenBox} from './mesh.js';
 import {crossingGardens} from './crossingGardens.js';
 import {buildGroves} from './parkGroves.js';
+import {buildNorthPlanting} from './northPlanting.js';
 import {buildPleasureGround,hayColour} from './pleasureGround.js';
 import {castleGarden} from './castleGarden.js';
 import {summitPaving} from './summitPaving.js';
@@ -67,7 +68,8 @@ import {sedgeWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {buildShore} from './shoreline.js';
 import {buildRiverBanks} from './riverBanks.js';
-import {buildGroundcover} from './groundcover.js';
+import {buildGroundcover,inside} from './groundcover.js';
+import {park} from './landPlan.js';
 import {nearBed} from './roadGrade.js';
 import {nearDrain,cut} from './roadWear.js';
 import {addInnYard} from './innYard.js';
@@ -85,7 +87,7 @@ import {edgeLots} from './villageEdgesPlan.js';
 import {buildIsland} from './island.js';
 import {estateTree,plume} from './estateTrees.js';
 import {finishSteps,box,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
-import {terrain,ground,shore,trees} from './estate.js';
+import {terrain,ground,shore,trees,treeWithin} from './estate.js';
 
 import {buildHouses} from './houses.js';
 import {buildCivic} from './civic.js';
@@ -406,6 +408,10 @@ function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
   if(clearVista(x,z) || !wingPlantingClear(x,z)) return;
+  // Overlapping woodland ellipses can put two full-grown trunks on
+  // the same root plate. Thin only after the usual colour and crown
+  // draws, leaving the next stand, named specimens and the drive intact.
+  if(!kind && h>10 && x<0 && treeWithin(x,z,2) && inside(park,x,z))return;
   const y=terrain(x,z),w=h*.023;
   if(!kind) {
     const n=randomStream(Math.round(x*271+z*1423))();
@@ -793,7 +799,9 @@ export function* parkSteps() {
   buildFootBridge((s,t,y,l,d,h,col)=>erlenBox(ex+s,y,ez+t,l,h,d,col),(s,t,y)=>[ex+s,y,ez+t]);
   buildBrookGarden();
   buildErlenGrove();
-  buildGroves(); buildPleasureGround(renderedGround); buildShoreGardens(); buildParkMargins();
+  const plantingIndex=buildGroves();
+  buildPleasureGround(renderedGround); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
+  buildNorthPlanting(plantingIndex);
   yield 67;
 }

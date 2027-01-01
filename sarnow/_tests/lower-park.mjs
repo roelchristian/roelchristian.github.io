@@ -7,8 +7,17 @@ import {areaTitle,matches,visibleViews} from '../src/map.js';
 import {lowerView} from '../src/lowerPark.js';
 import {parkSeats,buildParkSeats} from '../src/parkSeats.js';
 import {buildParkFlora} from '../src/parkFlora.js';
+import {northTrees,northReady} from '../src/northPlanting.js';
 
 buildPark();
+// Grove reservations outlive the initial planting pass. Check against
+// the complete estate, including all earlier specimens and fixtures.
+assert(northReady);
+for(const [x,z,,,radius] of northTrees){
+  const stems=trees.filter(([a,b])=>a===x && b===z);
+  assert.equal(stems.length,1,'Missing or doubled northern tree at '+[x,z]);
+  assert.equal(stems[0][4],radius);
+}
 const i=views.indexOf(lowerView);
 assert.deepEqual(matches('lower park'),[i]);
 assert.ok(visibleViews(lowerView,810,650).includes(i));

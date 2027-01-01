@@ -54,6 +54,9 @@ import {croquet,breakfastLoop} from './playLawn.js';
 import {courtBays,chapelBeds} from './residence.js';
 import {breakfast,carpet,breakfastLane} from './houseGardens.js';
 import {groveGroups} from './parkGroves.js';
+import {northReady,northTrees} from './northPlanting.js';
+import {brookGaps} from './parkPlanting.js';
+import {inside} from './groundcover.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
 import {throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane} from './parkroads.js';
@@ -67,7 +70,7 @@ import {readAt} from './forestFinds.js';
 import {sapling,spacing} from './woodland.js';
 import {woodView,warningDistance,valleyRoads} from './valleyPlan.js';
 import {valleyLimit,inWoods,clearCentre,warningEdge as toEdge} from './forestPlan.js';
-import {woods,meadows,fields,landViews} from './landPlan.js';
+import {woods,meadows,fields,landViews,park} from './landPlan.js';
 import {cartPlaces,marketMask} from './market.js';
 import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
 import {edgeViews,crofts,yards,fruitTrees,edgeFences,edgeRoads} from './villageEdgesPlan.js';
@@ -1295,6 +1298,65 @@ function mapDetail(scale,mini=false) {
   const s=mini?scale*.8:scale;
   return s>=2.4?6:s>=360/350?5:s>=360/700?4:s>=.24?3:s>=.12?2:s>=.06?1:0;
 }
+// At street scale, replace the northern grove washes with the trees that
+// survived the path, water and spacing checks. Keep the drawing below the
+// road ink. A single fill avoids dark seams between overlapping crowns.
+const northernPark=(x,z)=>x< -64 && x>=-512 && z>=-512 && z<960 && inside(park,x,z);
+const northCell=v=>Math.floor((v+512)/64);
+export function northernCanopy(stems) {
+  // Seven rows and 23 columns. Store references to the collision survey
+  // as indices, at most 4096 entries / 25 KiB. A larger park can still
+  // draw directly from the survey without retaining a larger index.
+  const head=new Uint16Array(7*23),next=new Uint16Array(4096),ids=new Uint32Array(4096);
+  let n=0;
+  for(let i=0;i<stems.length;i++) {
+    const [x,z,r,kind,crown]=stems[i];
+    if(kind || (r<.49 && !crown) || !northernPark(x,z)) continue;
+    if(n===ids.length) return null;
+    const key=northCell(x)*23+northCell(z);
+    ids[n]=i;next[n]=head[key];head[key]=++n;
+  }
+  return (x,z,dx,dz,paint)=>{
+    const lastX=Math.min(6,northCell(x+dx)),lastZ=Math.min(22,northCell(z+dz));
+    for(let i=Math.max(0,northCell(x-dx));i<=lastX;i++)
+      for(let j=Math.max(0,northCell(z-dz));j<=lastZ;j++)
+        for(let k=head[i*23+j];k;k=next[k-1])paint(stems[ids[k-1]]);
+  };
+}
+let northernIndex;
+export function drawNorthCanopy(ctx,{x,z,scale},w,h,mini,wood) {
+  const level=mapDetail(scale,mini);
+  if(level<1)return false;
+  const live=level>=2 && northReady;
+  const dx=h/(2*scale)+12,dz=w/(2*scale)+12;
+  if(x-dx> -64 || x+dx< -512 || z-dz>960 || z+dz< -512)return live;
+  let drawn=false;
+  function paint([a,b,r,,crown]){
+    if(!live && !crown)return;
+    // The survey has a measured spread for new groups. Older stems
+    // retain the same trunk-to-crown estimate as on the walking map.
+    const radius=(crown??Math.min(11,(r-.35)*14))*scale;
+    const u=(z-b)*scale,v=(a-x)*scale;
+    if(radius<.55 || Math.abs(u)>w/2+radius || Math.abs(v)>h/2+radius)return;
+    if(!drawn){ctx.beginPath();drawn=true;}
+    ctx.moveTo(u+radius,v);ctx.arc(u,v,radius,0,Math.PI*2);
+  }
+  if(northReady) {
+    if(northernIndex===undefined)northernIndex=northernCanopy(trees);
+    if(northernIndex)northernIndex(x,z,dx,dz,paint);
+    else for(const stem of trees)
+      if(!stem[3] && (stem[2]>=.49 || stem[4]) && northernPark(stem[0],stem[1]))paint(stem);
+  } else {
+    // Recovery maps do not build the meshes or the collision survey.
+    for(const tree of northTrees)paint(tree);
+  }
+  if(drawn){
+    ctx.save();
+    if(level<5 || mini)ctx.globalAlpha*=.73;
+    ctx.fillStyle=wood;ctx.fill();ctx.restore();
+  }
+  return live;
+}
 function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   const {paper,ink,lakeInk,water,lawn,wall,gravel,wood,bridge,fence,roof,house,glass,hedge,rose,stone}=colours();
   const scale=centre.scale,level=mapDetail(scale,!full);
@@ -1477,13 +1539,28 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   }
   // At small scales the individual crowns would be subpixel. Show the
   // planted areas under the roadwork, including in map-only recovery.
+  const northMapped=drawNorthCanopy(ctx,centre,w,h,!full,wood);
   if(scale>.033 && (!full || !walking || !trees.length)) {
     ctx.save();
     ctx.globalAlpha=.73;
     ctx.fillStyle=wood;
+    // On the overview and in map-only recovery, the old grove outlines
+    // must still yield to both of the open views along the alder brook.
+    if(!northMapped && here(-128,696,38)){
+      ctx.beginPath();
+      ctx.rect(-w/2,-h/2,w,h);
+      for(const [a,b,z,slope,r] of brookGaps){
+        const end=z+(b-a)*slope;
+        ctx.moveTo(...point(a,z-r));ctx.lineTo(...point(b,end-r));
+        ctx.lineTo(...point(b,end+r));ctx.lineTo(...point(a,z+r));
+        ctx.closePath();
+      }
+      ctx.clip('evenodd');
+    }
     for(const {x,z,rx,rz,angle} of parkWoods){
       if(Math.abs(x-centre.x)*scale>h*.5+rx*scale ||
          Math.abs(z-centre.z)*scale>w*.5+rx*scale)continue;
+      if(northMapped && northernPark(x,z))continue;
       const c=Math.cos(angle),s=Math.sin(angle);
       ctx.beginPath();
       for(let i=0;i<22;i++) {
@@ -1499,7 +1576,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     // Seasonal tubs and permanent fittings share the tree collision grid.
     if(kind===true || kind==='fixture')continue;
     if(Math.abs(x-centre.x)*scale>h*.5+8 || Math.abs(z-centre.z)*scale>w*.5+8) continue;
-    if(r>1 || r<.49) continue;
+    if(r>1 || r<.49 || (northMapped && northernPark(x,z))) continue;
     const radius=(r-.35)*14;
     if(radius*scale<.8) continue;
     ellipse(x,z,radius,radius,wood,wood,.4);
@@ -3288,7 +3365,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       paint();
     } else if(Number.isFinite(camera.x) && Number.isFinite(camera.z)) update(lastSurvey);
   });
-  let lakeFrozen=false,citrusOut=tubsOutside(camera),lastPonds=pondRevision();
+  let lakeFrozen=false,citrusOut=tubsOutside(camera),lastPonds=pondRevision(),planted=northReady;
   function update(survey) {
     refreshRoute();
     if(plan.open) updatePace();
@@ -3308,7 +3385,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       }
       if(plan.open && viewport && pondsInFrame({...viewport,w:surface.clientWidth,h:surface.clientHeight})) paint();
     }
-    if(lakeFrozen!==camera.lakeFrozen || citrusOut!==outdoors) {
+    if(lakeFrozen!==camera.lakeFrozen || citrusOut!==outdoors || planted!==northReady) {
+      planted=northReady;
       citrusOut=outdoors;
       lakeFrozen=camera.lakeFrozen;
       previous='';
