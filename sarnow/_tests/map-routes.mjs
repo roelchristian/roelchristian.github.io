@@ -27,12 +27,12 @@ for(const [a,b] of [[room('Map room'),room('Family archive')],[bed,room('Great s
   if(!route.via) assert.deepEqual(route.points.at(-1),[b.x,b.z]);
 }
 // Reach the cellar stair and both galleries on the ground floor.
-for(const name of ['South back stair','Flower gallery','Sculpture gallery','Garden music room','Summer drawing room']) {
+for(const name of ['South back stair','Flower gallery','Sculpture gallery','Small music salon','Summer drawing room']) {
   const route=planRoute(hall,palaceDestinations.find(v=>v.level===0 && v.label===name));
   assert.equal(route.via,null,name);
   check(route.points,(x,z)=>palaceStep({...hall},x,z));
 }
-for(const name of ['Connoisseur’s cabinet','Porcelain cabinet']) {
+for(const name of ['Cabinet of antiquities','Porcelain cabinet']) {
   const destination=palaceDestinations.find(v=>v.label===name && Math.abs(v.x)>76);
   for(const [a,b,via] of [[hall,destination,'stairs-up'],[destination,hall,'stairs-down']]) {
     const route=planRoute(a,b),walker={...a};

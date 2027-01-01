@@ -1,3 +1,6 @@
+import {park} from './landPlan.js';
+import {inside} from './groundcover.js';
+import {gateX,gateZ,halfSpan} from './parkGate.js';
 import {westPier} from './westVisits.js';
 import {westWalks,westRide} from './westRoutes.js';
 import {limeWalkZ} from './towerWalkPlan.js';
@@ -493,7 +496,9 @@ function clearFootway(path,free){
   }
   return out;
 }
+const gateApproach={x:gateX-5,z:gateZ};
 function byRoad(a,b,ride) {
+  const approachingGate=b[0]===gateApproach.x && b[1]===gateZ;
   const free=(x,z)=>canStand(x,z,ride);
   // Preserve a straight bearing over the full length of the northern arm,
   // even when both endpoints fall between network survey stations.
@@ -576,7 +581,10 @@ function byRoad(a,b,ride) {
       const width=Math.min(node.width,other.width);
       // Keep walkers under the gallery rather than in the carriage pull-in.
       const pullIn=!ride && node.points===guestSweep && other.points===guestSweep;
-      const g=best[node.id]+d*(pullIn?2:ride && (node.walk||other.walk)?4:ride && width<2.4?width<1.7?4:1.8:1);
+      // Prefer the outside roads to leaving through the very gate we
+      // are about to enter. Keep isolated tracks connected to the graph.
+      const detour=approachingGate && inside(park,...other.p) ? 50 : 1;
+      const g=best[node.id]+d*detour*(pullIn?2:ride && (node.walk||other.walk)?4:ride && width<2.4?width<1.7?4:1.8:1);
       if(g>=best[other.id])continue;
       before[other.id]=node.id;best[other.id]=g;
       push(heap,other,g+distance(other.p,end.node.p));
@@ -834,6 +842,18 @@ function leg(camera,target) {
   }
   return {points:byRoad(a,b,ride)};
 }
+function courtArrival(camera,target) {
+  if(target.label!=='Court' || inside(park,camera.x,camera.z)) return leg(camera,target);
+  // Preserve transfers and station exits. At the sill itself continue
+  // forwards, even if the visitor is already between the gate leaves.
+  const near=camera.x>=gateApproach.x && camera.x<gateX && Math.abs(camera.z-gateZ)<halfSpan-1;
+  const approach=near?{points:[point(camera)]}:leg(camera,gateApproach);
+  if(approach.via || !approach.points.length) return approach;
+  const drive=leg({x:gateX+3,z:gateZ,mounted:camera.mounted},target);
+  if(!drive.points.length) return drive;
+  return {...drive,railway:approach.railway,points:[...approach.points,[gateX,gateZ],...drive.points]};
+}
+
 export function planRoute(camera,target) {
   if(target.crossing && !camera.boat && Math.hypot(camera.x,camera.z-339.88)<2){
     const {points}=leg({ ...camera,boat:{x:0,z:347.5,inside:false}},target);
@@ -842,6 +862,6 @@ export function planRoute(camera,target) {
   const reach=target.promenade;
   if(reach && !!camera.mounted===!!target.mounted && !camera.boat && Math.hypot(camera.x-reach[0][0],camera.z-reach[0][1])<4.1)
     return {target,points:[[camera.x,camera.z],...reach.slice(1)],via:null,mode:camera.mounted?'ride':'walk'};
-  const {points,via=null,railway}=leg(camera,target);
+  const {points,via=null,railway}=courtArrival(camera,target);
   return {target,points,railway,via:points.length?via:'bearing',mode:camera.boat?'boat':camera.mounted?'ride':'walk'};
 }
