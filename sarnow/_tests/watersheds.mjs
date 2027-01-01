@@ -44,7 +44,12 @@ assert.equal(burnBridges.length,11);
 for(const b of burnBridges){
   const [x,z,u,v,,,half=10]=b;
   assert.equal(canStand(x,z),true);
-  assert.equal(canStand(x,z,true),b!==reedBridge);
+  assert.equal(canStand(x,z,true),true);
+  if(b===reedBridge)for(const sign of [-1,1]){
+    // A mount can pass off centre. The two rails still block pedestrians.
+    assert.ok(canStand(x-sign*v*.65,z+sign*u*.65,true));
+    assert.ok(!canStand(x-sign*v*(b[4]/2-.08),z+sign*u*(b[4]/2-.08)));
+  }
   close(ground(x,z),deckLevel(b,0));
   for(const s of [-1,1])close(terrain(x+s*u*(half+.01),z+s*v*(half+.01)),deckLevel(b,half),.05);
 }

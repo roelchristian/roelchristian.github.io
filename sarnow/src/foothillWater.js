@@ -55,7 +55,7 @@ export function foothillBed(x,z,h){
   return h+delta*(delta>0?join:1)*(1-smooth((edge-.35)/(index===4?6:23)));
 }
 
-// Intersect the actual reed walk with the overflow, avoiding a step
+// Intersect the bridle path through the reeds with the overflow, avoiding a step
 // where the gravel turns away from the drive.
 function reedDeck(){
   for(let j=1;j<pondPath.length;j++){
@@ -66,7 +66,7 @@ function reedDeck(){
       const t=((s.x-x)*s.dz-(s.z-z)*s.dx)/det,u=((s.x-x)*dz-(s.z-z)*dx)/det;
       if(t<0||t>1||u<0||u>1)continue;
       const len=Math.hypot(dx,dz);
-      return [x+t*dx,z+t*dz,dx/len,dz/len,1.78,s.y+s.dy*u,3.6];
+      return [x+t*dx,z+t*dz,dx/len,dz/len,2.5,s.y+s.dy*u,3.6];
     }
   }
 }
@@ -82,7 +82,9 @@ export function burnDeck(x,z,mounted=false) {
     if(Math.abs(dx)>15||Math.abs(dz)>15)continue;
     const s=dx*u+dz*v,t=Math.abs(dx*v-dz*u);
     if(Math.abs(s)>half||t>w*.5+.12)continue;
-    if(mounted && b===reedBridge || (Math.abs(s)<half-.8 && t>w*.5-.16))return false;
+    // Keep riders clear of the rails on the narrow bridle crossing.
+    const inset=mounted && b===reedBridge?.46:.16;
+    if(Math.abs(s)<half-.8 && t>w*.5-inset)return false;
     return deckLevel(b,s);
   }
   return null;
