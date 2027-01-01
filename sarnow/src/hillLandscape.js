@@ -1,3 +1,4 @@
+import {buildMilestones} from './hillMilestones.js';
 import {fern,flower} from './parkFlora.js';
 import {bush,sward} from './botany.js';
 import {spray} from './canopy.js';
@@ -104,12 +105,15 @@ function stone(x,z,r,h,rng) {
   // Preserve the original woodland stream. Facet count cannot move trees.
   const a=rng()*TAU;
   for(let i=0;i<10;i++) rng();
+  // The verges run into the same clearing as the terrace.
+  if(Math.hypot(x-X,z-Z)<25+r)return;
   surface(248);
   rock(x,terrain(x,z),z,Math.cos(a),Math.sin(a),r,r*.68,h,randomStream(Math.floor(a*1e8)),false);
   surface(0);
 }
 function outcrop({x,z,c,s,w,d,h},i) {
-  const y=terrain(x,z),seed=78341+i*103;
+  // Keep the lower beds' original shapes after clearing the eight summit ledges.
+  const y=terrain(x,z),seed=78341+(i+8)*103;
   surface(248);
   rock(x,y,z,c,s,w,d,h,randomStream(seed),true);
   const apron=(count,scale,offset)=>{
@@ -246,11 +250,8 @@ export function buildHill(tree) {
     }
   }
   surface(0);
-  // A few broken outcrops on the face below the terrace.
-  for(let i=0;i<32;i++) {
-    const a=yaw+(rng()-.5)*2.4,r=6.8+10*rng();
-    stone(X+r*Math.sin(a),Z-r*Math.cos(a),.42+.73*rng(),.19+.57*rng(),rng);
-  }
+  // Leave the brow below the parapet open to the palace and lake.
+  buildMilestones(terrain);
   promenadePlanting(tree);
   buildLower();
   buildMiddle(tree);

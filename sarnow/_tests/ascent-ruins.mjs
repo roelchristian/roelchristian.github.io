@@ -3,9 +3,15 @@ import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 import {buildHill} from '../src/hillLandscape.js';
 import {hillRoads,blockedByRock,ascentSites} from '../src/hillWalk.js';
+import {BELWEDER} from '../src/hillPlan.js';
 import {canStand} from '../src/estate.js';
 
-const cells=collectExteriors(()=>{localMesh(()=>buildHill(()=>{}));});
+const cells=collectExteriors(()=>{
+  const {count,bytes,xyz}=localMesh(()=>buildHill(()=>{})).data;
+  // Check loose stones as well as the solid ledges tested by belweder.mjs.
+  for(let i=0;i<count;i++)if(bytes[20*i+19]===248)
+    assert(Math.hypot(xyz[5*i]-BELWEDER.x,xyz[5*i+2]-BELWEDER.z)>25);
+});
 assert.equal(ascentSites.length,5);
 assert.deepEqual(ascentSites.filter(s=>s.names).map(s=>s.names[1]),['Brama Dolna','Źródło Zamkowe','Przedzamcze']);
 for(const {rects} of ascentSites)for(const {x,z} of rects){

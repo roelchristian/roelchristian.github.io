@@ -93,9 +93,10 @@ for(const [name,p] of Object.entries(hillStops)) {
   assert(canStand(p.x,p.z),name);
   assert(Number.isFinite(p.pitch+p.yaw));
 }
-assert(ledges.length>=20);
+assert.equal(ledges.length,19); // Only the two lower cuttings retain exposed beds.
 for(const {x,z,w} of ledges) {
   assert(hillDistance(x,z)>=w+2.45);
+  assert(Math.hypot(x-X,z-Z)>30+w);
   assert(blockedByRock(x,z,false) && !canStand(x,z,true));
 }
 for(const line of [bridleway,hillFootpath]) {
